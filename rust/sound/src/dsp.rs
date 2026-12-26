@@ -41,6 +41,8 @@ pub enum Kind {
     HighShelf(f32),
     LowShelf(f32),
     Peak(f32),
+    /// All of it let through, its phase alone turned, once round from under it to over it.
+    Turn,
 }
 impl Biquad {
     pub fn new(kind: Kind, hz: f32, q: f32, rate: f32) -> Biquad {
@@ -57,6 +59,7 @@ impl Biquad {
             Kind::Low => ([(1.0 - c) / 2.0, 1.0 - c, (1.0 - c) / 2.0], [1.0 + al, -2.0 * c, 1.0 - al]),
             Kind::High => ([(1.0 + c) / 2.0, -(1.0 + c), (1.0 + c) / 2.0], [1.0 + al, -2.0 * c, 1.0 - al]),
             Kind::Band => ([al, 0.0, -al], [1.0 + al, -2.0 * c, 1.0 - al]),
+            Kind::Turn => ([1.0 - al, -2.0 * c, 1.0 + al], [1.0 + al, -2.0 * c, 1.0 - al]),
             Kind::Peak(db) => {
                 let g = 10f32.powf(db / 40.0);
                 ([1.0 + al * g, -2.0 * c, 1.0 - al * g], [1.0 + al / g, -2.0 * c, 1.0 - al / g])
@@ -191,8 +194,60 @@ impl Delay {
         let b = self.buf[self.at.wrapping_sub(i + 1) & self.mask];
         a + (b - a) * f
     }
+    /// `late` whole samples ago (0: the last pushed).
+    #[inline]
+    pub fn back(&self, late: usize) -> f32 {
+        self.buf[self.at.wrapping_sub(late) & self.mask]
+    }
     pub fn clear(&mut self) {
         self.buf.fill(0.0);
+    }
+}
+
+/// A sound made unlike itself, as loud at every pitch: three lines in a row, each passing all of it on, late by its own (some ms).
+#[derive(Clone, Debug)]
+pub struct Unlike {
+    lines: [Delay; 3],
+    late: [usize; 3],
+}
+impl Unlike {
+    /// `ms`: its lines' lengths.
+    pub fn new(ms: [f32; 3], rate: f32) -> Unlike {
+        let late = ms.map(|m| ((m * 0.001 * rate) as usize).max(1));
+        Unlike { lines: late.map(|n| Delay::new(n + 2)), late }
+    }
+    #[inline]
+    pub fn run(&mut self, x: f32) -> f32 {
+        const G: f32 = 0.55;
+        let mut y = x;
+        for (line, late) in self.lines.iter_mut().zip(self.late) {
+            let was = line.back(late - 1);
+            let v = y + G * was;
+            line.push(v);
+            y = was - G * v;
+        }
+        y
+    }
+    pub fn clear(&mut self) {
+        self.lines.iter_mut().for_each(Delay::clear);
+    }
+}
+
+/// A sound turned about, as loud at every pitch and none of it late (no line in it that could ring or be heard as a room): more to one ear here and to the other there by
+/// its pitches, it makes a thing wide, and leaves of the two together what it was.
+#[derive(Clone, Copy, Debug)]
+pub struct Turned([Biquad; 6]);
+const TURNS: [f32; 6] = [170.0, 390.0, 880.0, 1950.0, 4200.0, 9000.0];
+impl Turned {
+    pub fn new(rate: f32) -> Turned {
+        Turned(TURNS.map(|hz| Biquad::new(Kind::Turn, hz, 0.8, rate)))
+    }
+    #[inline]
+    pub fn run(&mut self, x: f32) -> f32 {
+        self.0.iter_mut().fold(x, |x, f| f.run(x))
+    }
+    pub fn clear(&mut self) {
+        self.0.iter_mut().for_each(Biquad::clear);
     }
 }
 
@@ -222,3 +277,55 @@ pub fn hann(t: f32) -> f32 {
     if !(0.0..=1.0).contains(&t) { 0.0 } else { 0.5 - 0.5 * (TAU * t).cos() }
 }
 pub const HALF_PI: f32 = PI / 2.0;
+
+/// A filter whose pitch moves, steady however fast it does (a state-variable one): its low, its band (as loud at its middle as what goes in) and its high part.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Swept {
+    s: [f32; 2],
+    g: f32,
+    k: f32,
+    a: f32,
+}
+impl Swept {
+    #[inline]
+    pub fn tune(&mut self, hz: f32, q: f32, rate: f32) {
+        self.g = (std::f32::consts::PI * (hz.max(10.0) / rate).min(0.45)).tan();
+        self.k = 1.0 / q;
+        self.a = 1.0 / (1.0 + self.g * (self.g + self.k));
+    }
+    #[inline]
+    pub fn run(&mut self, x: f32) -> [f32; 3] {
+        let v1 = self.a * (self.s[0] + self.g * (x - self.s[1]));
+        let v2 = self.s[1] + self.g * v1;
+        self.s = [2.0 * v1 - self.s[0], 2.0 * v2 - self.s[1]];
+        [v2, v1 * self.k, x - self.k * v1 - v2]
+    }
+}
+/// What white noise (`Noise::white`) is multiplied by for a power of one once through a band at `hz`, `q` narrow.
+pub fn even(hz: f32, q: f32, rate: f32) -> f32 {
+    (3.0 * 0.5 * rate * q / (1.571 * hz)).sqrt()
+}
+
+/// What swells and sinks round one, so many times a second, never twice alike.
+#[derive(Clone, Copy, Debug)]
+pub struct Swell {
+    per: f32,
+    deep: f32,
+    ends: [f32; 2],
+    u: f32,
+}
+impl Swell {
+    pub fn new(per: f32, deep: f32, noise: &mut Noise) -> Swell {
+        let of = |n: &mut Noise| 1.0 + deep * n.white();
+        Swell { per, deep, ends: [of(noise), of(noise)], u: noise.share() }
+    }
+    /// On by `dt` s; what it is then.
+    pub fn on(&mut self, dt: f32, noise: &mut Noise) -> f32 {
+        self.u += dt * self.per;
+        if self.u >= 1.0 {
+            self.u = self.u.fract();
+            self.ends = [self.ends[1], 1.0 + self.deep * noise.white()];
+        }
+        self.ends[0] + (self.ends[1] - self.ends[0]) * smooth(0.0, 1.0, self.u)
+    }
+}

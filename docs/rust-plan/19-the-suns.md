@@ -1,8 +1,8 @@
 # 19. The suns: each kind of star its own sight, from a planet, in space and from close
 
 Part of [RUST_PLAN](../RUST_PLAN.md); the plan of the phase "The suns" of [finishing the game](14-finishing-the-game.md), which comes right
-after [the new light](15-the-new-light.md) and sits on it. **Researched and planned on 2026-12-23; nothing built; the owner took every choice
-as recommended, the same day.** The owner, 2026-12-23: "do a high intensity research on suns and how we could implement them in the game, accurately but also taking
+after [the new light](15-the-new-light.md) and sits on it. **Researched and planned on 2026-12-23; step 1 done on 2026-12-24, with [the measures asked for before step 2](19-the-suns/04-the-steps.md#to-measure-first); the owner took every choice
+as recommended, the same day; steps 2 and 3 done on 2026-12-25; steps 4 and 5 the same day, with P3W-451 as in its episode, the gas a storm throws and the loops its flare leaves (5e, asked for with NASA's film that day); dead stars from close (5d), added to it and done that day; the owner's yes (step 6) came then too. On the owner's word of that day: "Finish the sun plan, the new light is fully done".** The owner, 2026-12-23: "do a high intensity research on suns and how we could implement them in the game, accurately but also taking
 into account stargate's lore"; and 2026-12-21 ([06](06-the-phases.md), "To do after phase 9"): rework the sun as it is drawn, its colour and its
 light in space, and how it lights the ground; there realism may give way a little, for worlds that look more of science fiction.
 
@@ -14,6 +14,8 @@ light in space, and how it lights the ground; there realism may give way a littl
 | [02-the-design.md](19-the-suns/02-the-design.md) | The design, on the new light's: one description of a sun, from a planet, in space, from close, each kind, two suns; every liberty named |
 | [03-the-lore.md](19-the-suns/03-the-lore.md) | Every episode and film found where a sun matters, as a table; where the show and the science differ, and which we take |
 | [04-the-steps.md](19-the-suns/04-the-steps.md) | The steps with what done means, hours as guesses, what to measure first, the risks, what is left out |
+| [05-flares-and-ovals.md](19-the-suns/05-flares-and-ovals.md) | The two rules the owner said yes to on 2026-12-24, ready to build: red dwarfs' daily flares, hot stars' oval; what a player will meet of each; a great flare's figure to put right |
+| [06-from-close.md](19-the-suns/06-from-close.md) | Steps 5 to 5e: the suns from close, P3W-451 as in its episode, the gas a storm throws, the loops that rain after it, neutron stars, pulsars and magnetars from close, all built |
 
 ## In short
 
@@ -52,35 +54,38 @@ light in space, and how it lights the ground; there realism may give way a littl
    the stars out, under an ember or a piercing point. Today: as bright as day. **Recommended: the dusk.** It makes those worlds unlike any other,
    and the eye opens as it does at night. One number brings today's back.
 4. **A black hole's sun.** True: from its world a thin bright disc and no hole to see. The show's P3W-451: the hole itself, large.
-   **Recommended: the true disc on seeded worlds, the show's hole for P3W-451 alone**; the shadow, the arch and the bent stars for all of them
+   **Recommended: the true disc on seeded worlds, the show's hole for P3W-451 alone** (since 2026-12-25 beside its sun, as in the episode, no longer in its place); the shadow, the arch and the bent stars for all of them
    from near, in the last step.
 5. **"From close" last, and able to wait.** It is a third of the hours and the sight fewest players will reach. **Recommended: the other steps
-   first; then the owner says whether it comes now or after "Ready to play".**
+   first; then the owner says whether it comes now or after "Ready to play".** It comes now (the owner, 2026-12-25).
 6. **The show's pictures.** How Chulak's sky, P9Q-281's dawn, K'Tau's red sky, P3W-451 and the Destiny in a star looked was not looked at: no
    site that shows them could be read, and none of the owner's pictures was asked for. **Recommended: a dozen pictures tagged by the owner
-   before step 4**, so the show's worlds are drawn with them at hand. Asked for on 2026-12-23 by seven tags in the frame tiles (amber until a picture has them).
+   before step 4**, so the show's worlds are drawn with them at hand. Asked for on 2026-12-23 by seven tags in the frame tiles (amber until a picture has them). **Looked for in the episodes on 2026-12-25**: [what they show](19-the-suns/03-the-lore.md#how-they-looked-on-screen).
 
-Smaller, and not put to the owner yet: whether hot stars that spin fast may be drawn oval with brighter poles (true; it adds one seeded number and moves no world),
-and whether flares may be in from the first step that draws (recommended: yes, they come from the storms the rules already time).
+Two smaller, both **yes** (the owner, 2026-12-24: "yes to the daily flares and the oval hot stars"): **red dwarfs have small flares by the day**, the great ones being too rare
+to meet (step 2), and **hot stars that spin fast are oval, their poles brighter** (step 4; one seeded number more, no world moves).
+Both rules are ready to build from: [part 05](19-the-suns/05-flares-and-ovals.md). The oval is for the star map and for space: from the ground no such sun is wide enough to show it.
+
+**Settled the same day**: nothing of step 2 or after is built before the new light, not even what could be ("Wait for the light").
 
 ## The steps, in short
 
 Six, the overview's five names kept, one added first, "from close" moved last ([why](19-the-suns/04-the-steps.md#the-cut)):
 
-1. **One description of a sun**, in the rules, read by the sky and the star map.
-2. **From a planet**: its disc, edge, face, corona, glare, dawn and dusk, its light on the land.
-3. **In space**: from a point to a disc, its glare, the corona behind a world.
-4. **Each kind of star, and two suns**: the kinds' looks, a black hole's disc, dark suns' dusk, two shadows.
-5. **From close**: its surface, its edge, its flares; a black hole from near.
-6. **Before and after, for the owner's yes.**
+1. **One description of a sun**, in the rules, read by the star map, and by the sky from step 2. **Done**, 2026-12-24.
+2. **From a planet**: its disc, edge, face, corona, glare, dawn and dusk, its light on the land. **Done**, 2026-12-25.
+3. **In space**: from a point to a disc, its glare, the corona behind a world. **Done**, 2026-12-25.
+4. **Each kind of star, and two suns**: the kinds' looks, a black hole's disc, dark suns' dusk, two shadows. **Done**, 2026-12-25.
+5. **From close**: its surface, its edge, its flares; a black hole from near. **Done**, 2026-12-25.
+6. **Before and after, for the owner's yes.** **Done**, 2026-12-25: "make those new suns the default straight away, old ones can be dropped".
 
-All of it behind the new light's switch until that yes.
+They are the game's only suns since. 5d, [dead stars from close](19-the-suns/06-from-close.md), was added on that day and done: nothing of this plan is left.
 
 ## What it changes for other plans
 
 - **[The new light](15-the-new-light.md)**: nothing of its design. It uses the three places it kept: `falls` looping over the suns, the eye's
   white, the disc's own glare past the ceiling.
 - **[The weather](../RUST_WEATHER_PLAN.md)**: its clouds will shade each sun; nothing to change there now.
-- **The star map** (`ui/src/map`): its stars' colours move in step 1.
+- **The star map** (`ui/src/map`): its stars' colours moved in step 1.
 - **Every world's land, air and orbits**: untouched. Where a seeded number is added (a hot star's spin), it has a stream of its own.
 - **The rules' tests held to today's answers**: untouched; the face is a new thing beside them.

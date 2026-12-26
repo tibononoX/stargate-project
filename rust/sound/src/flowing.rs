@@ -1,5 +1,4 @@
-//! Water heard near, voice by voice: **propositions, not in the game** (docs/rust-plan/21-the-sound/06-the-steps.md, S4): the game plays `made::River`,
-//! `made::Surf` and `made::Sea` until the owner has chosen. What makes water sound like water is the air in it: each bubble rings at its size (Minnaert's pitch,
+//! Water heard near, voice by voice (docs/rust-plan/21-the-sound/06-the-steps.md, S4), beside the wide sounds that are left of it far off (`made::Surf`, `made::Sea`). What makes water sound like water is the air in it: each bubble rings at its size (Minnaert's pitch,
 //! van den Doel's dying: a millimetre's gone in three thousandths of a second; longer, and it is a glass that rings), and they come in groups, a hollow of a brook
 //! letting go a run of about one size, then another. The recipes are the web game's (`lib/ambience/liquids.ts`), made here as they play, for a point on a bank.
 use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth};
@@ -40,9 +39,9 @@ pub const fn nature(v: Voice) -> Nature {
     match v {
         Voice::Brook => Nature { runs: 7.0, alone: 60.0, size: [1.0, 4.5], rings: 1.0, splashes: 20.0, splash: 0.5, rush: 0.4, stones: 0.0, k: 0.91 },
         Voice::Lap => Nature { runs: 2.0, alone: 3.0, size: [1.4, 6.0], rings: 1.0, splashes: 0.4, splash: 0.7, rush: 1.0, stones: 0.0, k: 2.95 },
-        Voice::Sand => Nature { runs: 0.0, alone: 900.0, size: [0.3, 1.2], rings: 1.0, splashes: 60.0, splash: 1.0, rush: 1.0, stones: 0.0, k: 2.07 },
-        Voice::Shingle => Nature { runs: 0.0, alone: 500.0, size: [0.4, 1.6], rings: 1.0, splashes: 70.0, splash: 1.0, rush: 0.5, stones: 900.0, k: 1.46 },
-        Voice::Rocks => Nature { runs: 1.2, alone: 350.0, size: [4.0, 13.0], rings: 1.0, splashes: 520.0, splash: 1.7, rush: 0.2, stones: 0.0, k: 1.6 },
+        Voice::Sand => Nature { runs: 0.0, alone: 900.0, size: [0.3, 1.2], rings: 1.0, splashes: 60.0, splash: 1.0, rush: 1.0, stones: 0.0, k: 1.27 },
+        Voice::Shingle => Nature { runs: 0.0, alone: 500.0, size: [0.4, 1.6], rings: 1.0, splashes: 70.0, splash: 1.0, rush: 0.5, stones: 900.0, k: 1.13 },
+        Voice::Rocks => Nature { runs: 1.2, alone: 350.0, size: [4.0, 13.0], rings: 1.0, splashes: 520.0, splash: 1.7, rush: 0.2, stones: 0.0, k: 1.14 },
     }
 }
 
@@ -122,7 +121,7 @@ pub struct Flowing {
     noise: Noise,
     rings: Rings,
     runs: [Run; 4],
-    /// Samples to the next run, the next lone bubble, the next splash, the next wave on a bank.
+    /// To the next run, the next lone bubble, the next splash, the next wave on a bank, each in the mean time between two of them now.
     waits: [f32; 4],
     /// The splashes in the air, dying.
     spatter: f32,
@@ -143,6 +142,11 @@ fn own(swell: u32, wave: u32, what: u32) -> f32 {
     n.white();
     n.share()
 }
+/// A wave of a swell: how late it is, a share of the time between two; how great. They come in sets, a few great ones, then lesser ones.
+pub(crate) fn wave_of(swell: u32, wave: u32) -> (f32, f32) {
+    let set = 0.93 + 0.4 * (std::f32::consts::TAU * ((wave % 6700) as f32 / 6.7 + 0.3 * own(swell, wave / 7, 3))).cos();
+    (0.25 * own(swell, wave, 1), (0.45 + 0.55 * own(swell, wave, 2)) * set)
+}
 /// Between two sizes, spread evenly by their ratio.
 fn scaled(n: &mut Noise, [lo, hi]: [f32; 2]) -> f32 {
     lo * (hi / lo).powf(n.share())
@@ -150,32 +154,36 @@ fn scaled(n: &mut Noise, [lo, hi]: [f32; 2]) -> f32 {
 fn between(n: &mut Noise, lo: f32, hi: f32) -> f32 {
     lo + (hi - lo) * n.share()
 }
-/// Samples to the next of what comes so many times a second, by chance.
-fn next(n: &mut Noise, a_second: f32, rate: f32) -> f32 {
-    -(n.share().max(1e-6)).ln() * rate / a_second.max(1e-3)
+/// To the next of what comes by chance, in the mean time between two.
+fn next(n: &mut Noise) -> f32 {
+    -(n.share().max(1e-6)).ln()
 }
+/// s before it breaks a wave is first heard.
+const HEAVES: f32 = 1.1;
 /// How a wave goes on a beach, s after it breaks: what lies low in it, its foam's hiss, its foam's pops, what it draws back.
 fn wave_at(t: f32, voice: Voice) -> [f32; 4] {
-    let after = |from: f32, falls: f32| if t < from { 0.0 } else { (-(t - from) / falls).exp() };
-    let heaves = 0.22 * smooth(-1.1, 0.0, t) * if t < 0.0 { 1.0 } else { (-t / 0.3).exp() };
+    let after = |from: f32, falls: f32| (-(t - from).max(0.0) / falls).exp();
+    let heaves = 0.22 * smooth(-HEAVES, 0.0, t) * if t < 0.0 { 1.0 } else { (-t / 0.3).exp() };
     if voice == Voice::Rocks {
         return [
-            heaves + smooth(0.0, 0.03, t) * after(0.0, 0.5),
-            0.7 * smooth(0.0, 0.05, t) * after(0.05, 0.3) + 0.2 * smooth(0.6, 1.5, t) * after(1.5, 1.6),
+            heaves + smooth(-0.03, 0.09, t) * after(0.09, 0.5),
+            0.7 * smooth(-0.03, 0.12, t) * after(0.12, 0.35) + 0.2 * smooth(0.6, 1.5, t) * after(1.5, 1.6),
             smooth(0.4, 0.9, t) * after(0.9, 0.9),
             smooth(1.5, 2.6, t) * after(2.6, 1.6),
         ];
     }
-    let up = smooth(0.3, 1.2, t) * after(1.2, 0.9);
+    // (It topples along its crest, a third of a second and more: never as if switched on.)
+    let falls = smooth(-0.15, 0.4, t);
+    let up = smooth(0.2, 1.3, t) * after(1.3, 0.9);
     let back = smooth(2.1, 3.3, t) * after(3.3, 1.2);
-    [heaves + smooth(0.0, 0.05, t) * after(0.05, 0.6), 0.55 * smooth(0.0, 0.08, t) * after(0.08, 0.4) + 0.6 * up + 0.35 * back, smooth(0.4, 1.0, t) * after(1.0, 1.5), back]
+    [heaves + falls * after(0.4, 0.6), 0.55 * falls * after(0.4, 0.5) + 0.6 * up + 0.35 * back, smooth(0.4, 1.0, t) * after(1.0, 1.5), back]
 }
 
 impl Flowing {
     /// A brook's, or a still bank's.
     pub fn new((voice, nature): (Voice, Nature), seed: u32, much: f32, every: f32, rate: f32) -> Flowing {
         let mut noise = Noise::new(seed);
-        let waits = [0.1, 0.02, 0.05, 1.0].map(|s| s * rate * noise.share());
+        let waits = [0; 4].map(|_| next(&mut noise));
         Flowing {
             voice,
             nature,
@@ -242,17 +250,19 @@ impl Flowing {
             *r = run;
         }
     }
-    /// What comes by chance so many times a second within a block of so many samples: from which sample each does.
+    /// What comes by chance so many times a second within a block of so many samples: from which sample each does. (The wait goes by as fast as they come now:
+    /// one drawn in the lull before a wave is over as it breaks.)
     fn chances(&mut self, which: usize, a_second: f32, long: usize, rate: f32, mut each: impl FnMut(&mut Flowing, usize)) {
         if a_second <= 0.0 {
             return;
         }
-        while self.waits[which] < long as f32 {
-            let at = self.waits[which].max(0.0) as usize;
+        let each_s = a_second / rate;
+        while self.waits[which] < long as f32 * each_s {
+            let at = ((self.waits[which] / each_s).max(0.0) as usize).min(long - 1);
             each(self, at);
-            self.waits[which] += next(&mut self.noise, a_second, rate);
+            self.waits[which] += next(&mut self.noise);
         }
-        self.waits[which] -= long as f32;
+        self.waits[which] -= long as f32 * each_s;
     }
     /// A brook babbles over its stones; more water makes bigger hollows, more splashes, a lower and louder rush; a great river, deep and wide, hardly speaks.
     fn brook(&mut self, out: &mut [f32], rate: f32) {
@@ -347,8 +357,9 @@ impl Flowing {
         let mut all = [[0.0f32; 4]; 2];
         for (back, ahead) in [(0u32, 0.0f32), (0, step), (1, 0.0), (1, step)] {
             let w = self.wave.wrapping_sub(back);
-            let t = self.t + ahead + back as f32 * every - 0.25 * every * own(self.swell, w, 1);
-            let size = (0.45 + 0.55 * own(self.swell, w, 2)) * (0.35 + 0.65 * heavy);
+            let (late, size) = wave_of(self.swell, w);
+            let t = self.t + ahead + back as f32 * every - late * every - HEAVES;
+            let size = size * (0.35 + 0.65 * heavy);
             for (sum, e) in all[usize::from(ahead > 0.0)].iter_mut().zip(wave_at(t, self.voice)) {
                 *sum += e * size;
             }
@@ -394,7 +405,7 @@ impl Flowing {
         for (k, (o, hit)) in out.iter_mut().zip(hits).enumerate() {
             let at = |i: usize| now[i] + (then[i] - now[i]) * k as f32 / long;
             // (The water tumbles as it falls: never an even hiss.)
-            let tumbling = 0.75 + 4.0 * self.tumbles.low(self.noise.white());
+            let tumbling = (0.95 + 17.0 * self.tumbles.low(self.noise.white())).max(0.1);
             self.spatter = self.spatter * dies + hit;
             let w = self.noise.white();
             let low = self.bands[0].run(self.noise.brown() + 0.5 * self.noise.pink()) * at(0) * if self.voice == Voice::Rocks { 2.6 } else { 1.6 };
@@ -407,6 +418,23 @@ impl Flowing {
         if self.t >= every {
             self.t -= every;
             self.wave = self.wave.wrapping_add(1);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// No part of a wave comes as if switched on: from one block to the next each goes up or down by little; and all of it is over before it is let go.
+    #[test]
+    fn a_wave_swells_and_sinks_and_is_never_switched_on() {
+        for voice in [Voice::Sand, Voice::Shingle, Voice::Rocks] {
+            let at = |k: i32| wave_at(k as f32 * 0.0027 - 2.0, voice);
+            let most = (0..6000).map(|k| (0..4).map(|i| (at(k + 1)[i] - at(k)[i]).abs()).fold(0.0, f32::max)).fold(0.0, f32::max);
+            println!("{voice:?}: {most:.3} of a wave from one block to the next, at the most");
+            assert!(most < if voice == Voice::Rocks { 0.05 } else { 0.02 }, "{voice:?}: {most}");
+            assert!(wave_at(-HEAVES, voice).iter().chain(&wave_at(9.0, voice)).all(|e| *e < 0.02), "{voice:?}");
         }
     }
 }

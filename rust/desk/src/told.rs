@@ -1,4 +1,5 @@
 use draw::smooth::Edges;
+use ui::settings::Level;
 use world::worlds::{Stand, Which};
 
 use crate::start::From;
@@ -12,8 +13,9 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --shot=<file>     the view drawn once, its colours written there, no window
   --time=200        so many frames timed, no window
   --tries=out/tries   the view again with each version of the shaders in that folder (tools/today/tries.mjs), from this one start: with --time
-                    each timed, with --shot=out/x each one's picture (out/x-<its name>.rgba); those built in first, and last again
-  --weigh=near.living   what each of its functions costs its compiler, no window
+                    each timed, with --shot=out/x each one's picture (out/x-<its name>.rgba); those built in first, and last again;
+                    with --views, so at each view of the list: timed with --time, else its pictures
+  --weigh=colour.living.7   what each of its functions costs its compiler, no window (colour.living.7:groundAt,iceSeen_: those alone); with --world, of that world's
   --quiet           no sound played
   --load            the game opened as it is played, closed once all of it is in round the eye: how long each part of its load took
   --warm            no window: the shaders compiled and the world's slow parts made and kept, so that the next start is short; after a build (with --resume: where one was)
@@ -22,6 +24,10 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --world=3000      a world of that seed, whole, flown over freely: no view (its other bodies as with --live)
   --gate=0.1,0.9,0.2,4.7  its gate said to stand there (the way to it from its planet's middle, how it faces, radians): where today's game has it
   --edges=frames    how edges are smoothed: off, simple (in each frame alone), frames (over several frames, as it is without this); F7 in the window
+  --new-light       said no more, taken still: the game's own light since 2026-12-25 (docs/rust-plan/15-the-new-light)
+  --creepers=0.6    how much of its creeping plant a gate wears, 0 to 1, whatever its world drew; 0.6,7: as world 7 has it
+  --glow=1          how much of the glow round what is brighter than the screen can show: 0, none; F2 in the window turns it off or on
+  --new-suns        said no more, taken still: the game's own suns since 2026-12-25 (docs/rust-plan/19-the-suns)
   --rings=out/ring  the near ground as it is kept round where one stands, a picture a ring (out/ring-0.rgba ...), 2048 a side; with --shot
   --from-report=logs/fault-….txt   the world, the place and the moment a report of a fault tells of (with --shot, or in the window)
   --spot='3000 5.08N 29.93E ...'  where the developer's panel says a run was, read off a picture of it: world, place, look, moment, on foot or flying
@@ -33,6 +39,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --resume          from where the last run told so was (resume.txt, kept every 2 s and as it closes); none there: as told (--resume=new: as told, and kept)
   --drive=<folder>  given orders by files written there, while open: rust/docs/recipes/driving-an-open-copy.md (a development build's alone); its
                     window behind the others, silent, --size its size; the player's settings read, never written
+  --reads=<file>    a file of such orders read, and no more: each line that is not one said, with why
   --pads            with --drive: the game controllers read too, as in the game played (without it a driven copy hears none)
   --logs=<folder>   where reports of faults are written; without it logs/
   --who=<name>      whose copy it is, in the window's title (a session trying things names its own; <name>, timing if it times)
@@ -57,6 +64,10 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
                     there, as they were written before, not drawn again (minutes each)
   --views=out/list.txt  many pictures from one start: each view of a list, a line each, `name latitude,longitude hour metres,left,down` (`gate` for a
                     place: over the gate), written to --shot's name, -<the view's> and .rgba
+                    after these four words, what else is there: on=foot, world=12, worlds=beside, dialled=9000 (ms), fires=30, jumper=inside or jumper=31 (m), trip=2.5 (s);
+                    with --time=200 what each pass takes in each, in the place of its picture
+  --alike           with --views and --now, each begun as if alone, its world opened anew: the same picture each time, within 1 of 255, whatever was seen
+                    before it, for twice the time; and the frame after each, no time gone by
   --before-air      its land drawn without its air, its colour as it is lit (with --shot)
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
@@ -67,6 +78,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --sunmap=185      how far round the eye the sun's near map of its trees reaches, m: as a view of today's had it
   --suns-timed      both sun's maps drawn at every beat, as at their worst in play, their card times with F8's
   --lights=12.5,14  the northern lights held there: their time and their flow, s
+  --quality=ultra   with --shot, --time or --views: drawn by that Graphics setting, low, medium, high (as it is without this) or ultra
   --clear           without clouds, fog or rain, at any hour
   --levels          the far land coloured by its map's levels and baked pages (as F4)
   --wide=1.0264     the tangent of half the window's width
@@ -94,6 +106,11 @@ pub struct Told {
     pub live: Option<Which>,
     /// How edges are smoothed; none: over several frames.
     pub edges: Option<Edges>,
+    pub quality: Option<Level>,
+    /// `--glow`: how much of the glow round what is brighter than the screen can show is laid with it (none: the eye's own, 1; F2).
+    pub glow: Option<f64>,
+    /// `--creepers`: how much of its creeping plant a gate wears (0 to 1), whatever its world's own draw, and the seed its habit is drawn from (its world's); none: its own.
+    pub creepers: Option<(f64, Option<u32>)>,
     /// Where the rings of the near ground, as they are kept, are written.
     pub rings: Option<String>,
     pub world: Option<Which>,
@@ -129,6 +146,7 @@ pub struct Told {
     pub scales: Option<Vec<f64>>,
     /// `--views`: the list of the views to take one after another (`views.rs`).
     pub views: Option<String>,
+    pub alike: bool,
     /// `--reference`: straight down at so many heights (km), each view as drawn against its reference (`reference.rs`).
     pub reference: Option<Vec<f64>>,
     /// `--again`: its references read from where `--shot` wrote them before.
@@ -179,6 +197,9 @@ fn numbers<const N: usize>(value: &str) -> Option<[f64; N]> {
     value.split(',').map(|v| v.parse().ok()).collect::<Option<Vec<f64>>>()?.try_into().ok()
 }
 
+#[cfg(feature = "driven")]
+pub use crate::driven::reads;
+
 /// What a window is called: a session's copy by whose it is and what it was opened for (the owner, 2026-12-24: "more contextual to describe what the
 /// session running it does"), any other by its program's name; then its figures, if there are any.
 pub fn title(program: &str, who: Option<&str>, what: Option<&str>, figures: &str) -> String {
@@ -190,10 +211,43 @@ pub fn title(program: &str, who: Option<&str>, what: Option<&str>, figures: &str
     if figures.is_empty() { name } else { format!("{name} | {figures}") }
 }
 
+/// `2560x1440`.
+fn sized(value: &str) -> Option<[u32; 2]> {
+    let (w, h) = value.split_once('x')?;
+    Some([w.parse().ok()?, h.parse().ok()?])
+}
+impl By {
+    /// One of its words that say but yes, taken; or not one of them.
+    fn takes(&mut self, word: &str) -> bool {
+        *match word {
+            "--vulkan" => &mut self.vulkan,
+            "--fxc" => &mut self.fxc,
+            "--by-text" => &mut self.text,
+            "--unchecked" => &mut self.unchecked,
+            // (The game's own since 2026-12-25: it says nothing any more.)
+            "--new-light" | "--new-suns" => return true,
+            _ => return false,
+        } = true;
+        true
+    }
+}
+
 impl Told {
-    /// Its window's title, with these figures; what it was opened for as its turn at the computer says it (`scripts/turn.mjs`).
+    /// The session whose copy it is, and what it opened it for as its turn at the computer says it (`scripts/turn.mjs`), empty if that is not
+    /// said; none: the owner's own.
+    pub fn session(&self) -> Option<[String; 2]> {
+        self.who.clone().map(|who| [who, std::env::var("STARGATE_FOR").unwrap_or_default()])
+    }
+    /// Its window's title, with these figures.
     pub fn titled(&self, program: &str, figures: &str) -> String {
-        title(program, self.who.as_deref(), std::env::var("STARGATE_FOR").ok().as_deref(), figures)
+        let of = self.session();
+        title(program, of.as_ref().map(|o| &*o[0]), of.as_ref().map(|o| &*o[1]), figures)
+    }
+    /// The same of a driven copy, what it is at (`Driver::doing`) by whose it is: at the end it was cut off, what it is for being long.
+    pub fn titled_at(&self, program: &str, doing: &str, figures: &str) -> String {
+        let of = self.session();
+        let who = format!("{}, {doing}", of.as_ref().map_or(program, |o| &o[0]));
+        title(program, Some(&who), of.as_ref().map(|o| &*o[1]), figures)
     }
     pub fn of(args: impl Iterator<Item = String>) -> Result<Told, String> {
         let mut t = Told { view: "1km".into(), ..Told::default() };
@@ -202,10 +256,7 @@ impl Told {
             let wrong = || format!("{a}?\n{HELP}");
             match name {
                 "--help" => t.help = true,
-                "--vulkan" => t.by.vulkan = true,
-                "--fxc" => t.by.fxc = true,
-                "--by-text" => t.by.text = true,
-                "--unchecked" => t.by.unchecked = true,
+                name if t.by.takes(name) => {}
                 "--full" => t.full = true,
                 "--free" => t.free = true,
                 "--lose" => t.lose = true,
@@ -227,6 +278,9 @@ impl Told {
                 "--drive" if cfg!(feature = "driven") && !value.is_empty() => t.drive = Some(value.into()),
                 "--rings" => t.rings = Some(value.into()),
                 "--edges" => t.edges = Some([("off", Edges::Off), ("simple", Edges::Simple), ("frames", Edges::Frames)].into_iter().find(|e| e.0 == value).ok_or_else(wrong)?.1),
+                "--quality" => t.quality = Some(Level::ALL.into_iter().find(|l| l.name().eq_ignore_ascii_case(value)).ok_or_else(wrong)?),
+                "--creepers" => t.creepers = Some(crate::creepers::told(value).ok_or_else(wrong)?),
+                "--glow" => t.glow = Some(value.parse().ok().filter(|v| (0.0..=10.0).contains(v)).ok_or_else(wrong)?),
                 "--fault" => t.fault = Some(value.into()),
                 "--from-report" => {
                     let was = crate::reports::read(value)?;
@@ -256,6 +310,7 @@ impl Told {
                 "--scales" => t.scales = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
                 "--reference" => t.reference = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
                 "--views" => t.views = Some(value.into()),
+                "--alike" => t.alike = true,
                 "--again" => t.again = true,
                 "--before-air" => t.before_air = true,
                 "--pops-see" => t.pops_see = value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?,
@@ -283,10 +338,7 @@ impl Told {
                 "--at" => (t.from.on, t.fly) = (Some(numbers(value).ok_or_else(wrong)?), true),
                 "--tries" => t.tries = Some(value.into()),
                 "--time" => t.time = Some(value.parse().map_err(|_| wrong())?),
-                "--size" => {
-                    let (w, h) = value.split_once('x').ok_or_else(wrong)?;
-                    t.size = Some([w.parse().map_err(|_| wrong())?, h.parse().map_err(|_| wrong())?]);
-                }
+                "--size" => t.size = Some(sized(value).ok_or_else(wrong)?),
                 "--eye" => t.eye = Some(value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?),
                 view if !view.starts_with("--") => t.view = view.into(),
                 _ => return Err(wrong()),
@@ -312,6 +364,8 @@ mod tests {
         assert_eq!(of(Some("UI - Jumper HUD"), Some("")), "Stargate Galaxy (UI - Jumper HUD) | moon: 10 frames a second");
         assert_eq!(of(None, Some("The sea")), "Stargate Galaxy | moon: 10 frames a second", "the owner's own");
         assert_eq!(title("Ascended Editor", Some("A trial"), None, ""), "Ascended Editor (A trial)");
+        let driven = Told { who: Some("A trial".into()), ..Told::default() }.titled_at("Stargate Galaxy", "wait settled (3 of 9, 0:12)", "3000");
+        assert!(driven.contains("A trial, wait settled (3 of 9, 0:12)") && driven.ends_with(" | 3000"), "before what it was opened for: {driven}");
     }
     #[test]
     fn what_is_not_known_is_refused() {
@@ -321,6 +375,10 @@ mod tests {
         assert!(of("--vulcan").is_err() && of("--size=12").is_err() && of("--time=").is_err());
         assert!(of("--world=3000 --suns-timed").is_ok_and(|t| t.suns_timed && t.window()));
         assert!(of("--drive").is_err());
+        assert!(of("--world=3000 --new-light").is_ok_and(|t| t.window()) && of("--world=3000 --old-light").is_err());
+        assert!(of("--world=3000 --glow=0").is_ok_and(|t| t.glow == Some(0.0)) && of("--world=3000 --glow=-1").is_err() && of("--world=3000 --glow=x").is_err());
+        assert!(of("--world=3000 --quality=ultra").is_ok_and(|t| t.quality == Some(Level::Ultra)) && of("--world=3000 --quality=best").is_err());
+        assert!(of("--world=3000 --new-suns").is_ok_and(|t| t.window()));
     }
     /// The game's and the editor's, whose options are read here too (the owner, 2026-12-23: "Sound should be disabled in a driven copy").
     #[test]
@@ -337,7 +395,8 @@ mod tests {
         assert!(of("--world=3000 --pops-finer=31 --at=-75,10").is_ok_and(|t| t.pops_finer == Some(31) && t.from.on == Some([-75.0, 10.0]) && !t.window()));
         assert!(of("--pops=30 --at=-75").is_err());
         assert!(of("--world=3000 --scales=150,400 --at=-75,10").is_ok_and(|t| t.scales == Some(vec![150.0, 400.0]) && !t.window()));
-        assert!(of("--world=3000 --views=out/list.txt --shot=out/v").is_ok_and(|t| t.views.is_some() && !t.window()));
+        assert!(of("--world=3000 --views=out/list.txt --shot=out/v").is_ok_and(|t| t.views.is_some() && !t.window() && !t.alike));
+        assert!(of("--world=3000 --views=out/list.txt --alike --shot=out/v").is_ok_and(|t| t.alike));
         assert!(of("--world=3000 --reference=250,1100 --at=0.71,41.05").is_ok_and(|t| t.reference == Some(vec![250.0, 1100.0]) && !t.window()));
     }
 }

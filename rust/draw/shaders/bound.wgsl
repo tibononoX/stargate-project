@@ -58,10 +58,9 @@ fn look_u_skyView(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_sky
 fn look_u_through(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_through, held, p, lod); }
 fn look_u_manyTimes(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_manyTimes, held, p, lod); }
 fn look_u_skyLight(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_skyLight, held, p, lod); }
-fn look_u_gateWaves(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_gateWaves, held, p, lod); }
+fn look_u_gateWaves(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_gateWaves, turned, p, lod); }
 fn shade_u_landMap(p: vec3f) -> f32 { return textureSampleCompareLevel(u_landMap, shaded, p.xy, p.z); }
 // (The same picture read as it is, a point of it: what a tree's corner asks, forest.ts round_.)
-fn look_u_landDepth(p: vec2f, lod: f32) -> vec4f { let size = vec2f(textureDimensions(u_landMap)); return vec4f(textureLoad(u_landMap, vec2i(clamp(p * size, vec2f(0.0), size - 1.0)), 0)); }
 
 // 3: a pass's and a draw's own.
 struct Draw { u_see: mat4x4f }
@@ -75,7 +74,8 @@ struct Draw { u_see: mat4x4f }
 @group(3) @binding(7) var u_sunMap2: texture_depth_2d;
 @group(3) @binding(8) var u_sunMap3: texture_depth_2d;
 @group(3) @binding(9) var u_ground: texture_2d_array<f32>;
-@group(3) @binding(10) var u_farAirs: texture_2d<f32>;
+// (The air before the far land: its light, and what it lets through, a layer each.)
+@group(3) @binding(10) var u_farAirs: texture_2d_array<f32>;
 @group(3) @binding(11) var u_aurora: texture_2d<f32>;
 @group(3) @binding(12) var u_planetAirs: texture_2d<f32>;
 @group(3) @binding(13) var u_planetGrounds: texture_2d_array<f32>;
@@ -128,7 +128,7 @@ fn shade_u_sunMap2(p: vec3f) -> f32 { return textureSampleCompareLevel(u_sunMap2
 fn shade_u_sunMap3(p: vec3f) -> f32 { return textureSampleCompareLevel(u_sunMap3, shaded, p.xy, p.z); }
 fn look_u_ground(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_ground, paint, p.xy, i32(round(p.z)), lod); }
 fn lookBy_u_ground(p: vec3f, dx: vec2f, dy: vec2f) -> vec4f { return textureSampleGrad(u_ground, paint, p.xy, i32(round(p.z)), dx, dy); }
-fn look_u_farAirs(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_farAirs, rounds, p, lod); }
+fn look_u_farAirs(p: vec2f, layer: i32) -> vec4f { return textureSampleLevel(u_farAirs, rounds, p, layer, 0.0); }
 fn look_u_aurora(p: vec2f, lod: f32) -> vec4f { return textureSampleLevel(u_aurora, held, p, lod); }
 fn fetch_u_planetAirs(p: vec2i, lod: i32) -> vec4f { return textureLoad(u_planetAirs, p, lod); }
 fn look_u_planetGrounds(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_planetGrounds, turned, p.xy, i32(round(p.z)), lod); }

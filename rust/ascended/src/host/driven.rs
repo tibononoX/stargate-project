@@ -15,7 +15,8 @@ use winit::keyboard::KeyCode;
 use winit::window::WindowAttributes;
 
 use super::Program;
-use crate::layout::Layout;
+use crate::layout::{Layout, Out};
+use crate::tabs::Which;
 use crate::views::Views;
 
 const NOT_THERE: &str = "its first world is still being made";
@@ -23,6 +24,12 @@ const NOT_THERE: &str = "its first world is still being made";
 pub(super) struct Driving {
     driver: Driver,
     seen: Seen,
+    /// The windows out to be pictured with the editor's, each into its own file.
+    outs: Vec<(Which, PathBuf)>,
+    /// The owner's ear at its world, while they ask for it.
+    ear: desk::ear::Ear,
+    /// What its window's title says it is at.
+    said: String,
 }
 /// What it is asked from one frame to the next.
 struct Seen {
@@ -43,15 +50,22 @@ impl Driving {
         let driver = Driver::new(folder, t.who.as_deref())?;
         let folder = driver.folder().into();
         let seen = Seen { folder, shooting: Shooting::default(), main: Screen::default(), screen: Screen::default(), over: Over::default(), grounds: Default::default(), began: Instant::now() };
-        Ok(Some(Driving { driver, seen }))
+        Ok(Some(Driving { driver, seen, outs: Vec::new(), ear: Default::default(), said: String::new() }))
     }
     /// A pass of the editor's window, as it was laid out.
     pub fn laid(&mut self, ctx: &egui::Context, full: &egui::FullOutput) {
         self.seen.main.read(ctx, full);
     }
     /// A frame about to be shown, the view at `view` in it: its picture kept, if an order asked for it.
-    pub fn shown(&mut self, card: &desk::card::Card, picture: &wgpu::Texture, view: Option<[u32; 4]>) {
+    pub fn shown(&mut self, card: &desk::card::Card, picture: &wgpu::Texture, view: Option<[u32; 4]>, out: &[Out]) {
+        if let Some(to) = self.seen.shooting.wanted() {
+            self.outs = out.iter().map(|o| (o.which, to.with_extension(format!("{}.png", o.which.name().replace(' ', "-"))))).collect();
+        }
         self.seen.shooting.taken(card, picture, view);
+    }
+    /// The file a window out is pictured into now, if one was asked for since it was last drawn.
+    pub fn out(&mut self, which: Which) -> Option<PathBuf> {
+        self.outs.iter().position(|o| o.0 == which).map(|k| self.outs.swap_remove(k).1)
     }
 }
 
@@ -78,6 +92,17 @@ impl Program {
             d.driver.beat(&mut Playing { program: self, events, seen: &mut d.seen }, now);
             if d.driver.closes && d.driver.rests().is_some() {
                 events.exit();
+            }
+            // (In its title alone: in its heading its own words would be among those an order waits for.)
+            let doing = d.driver.doing();
+            if let Some(w) = &self.window
+                && d.said != doing
+            {
+                w.set_title(&self.o.told.titled_at("Ascended Editor", &doing, ""));
+                d.said = doing;
+            }
+            if let (Some(w), Some(v)) = (&self.window, self.views.as_ref().map(|v| &v.world)) {
+                d.ear.beat(&v.flown, w.has_focus() && v.rect.is_some(), now, (&v.screened.ui.settings.sound, &self.o.root));
             }
         }
         self.driven = Some(d);
@@ -153,6 +178,8 @@ impl Drives for Playing<'_> {
                 }
                 false => self.program.moved(x, y),
             },
+            // (No controller is heard here.)
+            Input::Pad(_) => {}
             Input::Text(t) => {
                 let fields = self.program.ctx.egui_wants_keyboard_input();
                 match self.program.views.as_mut().filter(|vs| !fields && vs.seen().keyed && !vs.apart()) {
@@ -186,6 +213,10 @@ impl Drives for Playing<'_> {
         if let Some(t) = views.ground() {
             let (way, each) = t.look.eye.facing();
             return Ok(Facing { way, each, by: Some((Button::Left, middle)) });
+        }
+        if views.shown == crate::views::Shown::Wormhole {
+            let w = views.wormhole.as_ref().filter(|w| w.is_wet()).ok_or("in the wormhole the eye goes by itself: one looks round at the water, before it and after it")?;
+            return Ok(Facing { way: w.water.way(), each: [crate::wormhole::water::TURN, -crate::wormhole::water::TURN].map(f64::to_degrees), by: Some((Button::Left, middle)) });
         }
         if let Some(s) = views.place() {
             return Ok(Facing { way: [s.look.turned, 0.0], each: [crate::sounds::map::TURN, 1.0], by: Some((Button::Left, middle)) });
@@ -233,8 +264,7 @@ impl Drives for Playing<'_> {
         }
         let v = views.seen();
         let plants = || v.stood.waits().map(|_| "its plants to be stood".to_string());
-        let paints = || v.faced.waits().then(|| "its rock's paints".to_string());
-        views.loading().map(|l| over::loads(&l)).or_else(|| over::waits(&v.flown)).or_else(plants).or_else(paints)
+        views.loading().map(|l| over::loads(&l)).or_else(|| over::waits(&v.flown)).or_else(plants)
     }
     fn here(&mut self, all: bool) -> String {
         let p = &mut *self.program;
@@ -246,6 +276,9 @@ impl Drives for Playing<'_> {
         }
         if let Some(s) = views.place() {
             return shown + &s.said();
+        }
+        if let Some(w) = views.trip() {
+            return shown + &w.said();
         }
         let v = views.seen();
         shown + &self.seen.over.told(&v.flown, p.caught.on, all)
@@ -279,6 +312,21 @@ impl Drives for Playing<'_> {
                 _ => self.seen.grounds.heard(views, words, first),
             };
         }
+        if let (Order::Wormhole(words) | Order::Wormholes(words, _), Some(s)) = (order, &p.screen) {
+            if first {
+                p.layout.dock.show(crate::tabs::Which::Wormhole);
+                p.layout.dock.show(crate::tabs::Which::View);
+            }
+            return match order {
+                Order::Wormholes(_, to) => self.seen.grounds.moments(views, &s.card, (words, &self.seen.folder.join(to)), first),
+                _ => self.seen.grounds.ridden(views, words, first),
+            };
+        }
+        // (The Wormhole Viewer's own: what it left before is lit anew.)
+        if let (Order::Hour(h), Some(w)) = (order, views.trip()) {
+            w.to_hour = Some(h.clamp(0.0, 23.99));
+            return Poll::Ready(w.hour.map(|_| String::new()).ok_or("no day goes by there".into()));
+        }
         let v = if matches!(order, Order::World(_)) { &mut views.world } else { views.shown() };
         if v.orbit.is_some() && matches!(order, Order::Go(..)) {
             return Poll::Ready(Err("this view's eye is turned round its spot: go is the World view's".into()));
@@ -292,7 +340,7 @@ impl Program {
     fn stated(&mut self, file: &std::path::Path) -> Result<String, String> {
         std::fs::metadata(file).map_err(|e| format!("{}: {e}", file.display()))?;
         let s = crate::state::read(file);
-        self.layout = Layout::new(s.front, s.kept, (s.dock.as_ref(), &[])).set(s.settings);
+        self.layout = Layout::new(s.front, s.kept, (s.dock.as_ref(), &[])).set(s.settings).run_by(self.layout.whose.take());
         if let Some(v) = self.views.as_mut().and_then(|vs| vs.trees.as_mut()) {
             v.cleared();
         }

@@ -119,6 +119,7 @@ pub fn kind(x: &SystemBody) -> String {
             Some((StellarKind::Supergiant, c)) => format!("{c:?}-class supergiant"),
             Some((StellarKind::WolfRayet, _)) => "Wolf-Rayet star".into(),
             Some((StellarKind::NeutronStar, _)) => "neutron star".into(),
+            Some((StellarKind::BlackHole, _)) => "black hole".into(),
             Some((k, _)) => format!("{k:?}").to_lowercase(),
             None => "star".into(),
         },
@@ -147,9 +148,7 @@ pub fn kind(x: &SystemBody) -> String {
 /// Its colour, 0 to 1: a star's light, a world's own.
 pub fn colour(x: &SystemBody) -> [f32; 3] {
     if let Some(s) = &x.star {
-        let c = rules::light::atmosphere::star_color(s.temperature.max(1000.0));
-        let top = c.iter().copied().fold(1e-9, f64::max);
-        return c.map(|v| (v / top) as f32);
+        return super::looks::light_of(s).map(|v| v as f32);
     }
     if let Some(w) = x.world() {
         return [w.color.r, w.color.g, w.color.b].map(|v| (if v > 1.0 { v / 255.0 } else { v }) as f32);

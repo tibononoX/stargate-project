@@ -9,25 +9,30 @@ use draw::bound::made::Painted;
 use draw::scene::Scene;
 use draw::sown::MANY;
 use draw::stones::{FORMS, Kinds, Level, ROWS, slot};
-use draw::strewn::{Drawn, Triangles};
+use draw::strewn::{Drawn, Model, Triangles};
 pub use forms::rocks::kinds::Stone;
 use forms::rocks::shape::Shape;
 use forms::rocks::whole::{Form, form_of};
 use forms::things::Ball;
 use sim::met::Lies;
 
+use crate::dress::Dress;
 use crate::lips::{Footing, footing};
 
-/// Between so many pixels across, a stone's whole model gives way to its middle level (draw/shaders/stones/kinds.wgsl `stoneLess_`).
-const LEVELS: [f64; 2] = [105.0, 130.0];
+/// Between so many pixels across, a stone's whole model gives way to its middle level (draw/shaders/stones/kinds.wgsl `stoneLess_`): over a step or two
+/// of whoever walks to it, or it stood there in dots for as long as he did.
+const LEVELS: [f64; 2] = [122.0, 130.0];
 /// From what size on, m, a stone of the small cells throws a shadow, and one meets it.
 pub const FELT: f64 = 0.45;
 /// How much a stone's middle level adds to the kind it is told by.
 const MIDDLE: f32 = 64.0;
 
+/// (As many as a kind may have, each with a place on the card: fewer here, and some would be left out with no word.)
+const _: () = assert!(FORMS == forms::rocks::kinds::FORMS_MOST);
+
 /// Each of some kinds' forms made: on a job's thread.
 pub fn made<'a>(kinds: impl IntoIterator<Item = &'a Stone>) -> Vec<Vec<Form>> {
-    kinds.into_iter().map(|k| (0..k.forms.min(FORMS)).map(|n| form_of(k, n)).collect()).collect()
+    kinds.into_iter().map(|k| (0..k.forms).map(|n| form_of(k, n)).collect()).collect()
 }
 /// A world's own kinds, each by its thing's number.
 pub fn of_world(all: Vec<Stone>) -> Vec<(usize, Stone)> {
@@ -35,19 +40,37 @@ pub fn of_world(all: Vec<Stone>) -> Vec<(usize, Stone)> {
 }
 
 /// A kind kept: its number, itself, its forms' shapes, what each covers of its ground.
-type Kept = (usize, Stone, Vec<Arc<Shape>>, Vec<Footing>);
+pub(crate) type Kept = (usize, Stone, Vec<Arc<Shape>>, Vec<Footing>);
 /// A world's own stones on the card; those shown apart (the Ascended Editor's).
 pub struct Stones {
     kinds: Vec<Kept>,
     shown: Vec<Kept>,
     block: Box<Kinds>,
+    /// What they wear; whether some came since it was last asked for.
+    dress: Dress,
+    undressed: bool,
 }
 impl Default for Stones {
     fn default() -> Stones {
-        Stones { kinds: Vec::new(), shown: Vec::new(), block: Box::new(Kinds::zeroed()) }
+        Stones::new(Dress::default())
     }
 }
 impl Stones {
+    pub fn new(dress: Dress) -> Stones {
+        Stones { kinds: Vec::new(), shown: Vec::new(), block: Box::new(Kinds::zeroed()), dress, undressed: false }
+    }
+    /// The pictures they wear that are still to be asked for (`Scene::looks_asked`); none: all are.
+    pub fn to_wear(&mut self) -> Option<Vec<draw::looks::Look>> {
+        if !std::mem::take(&mut self.undressed) {
+            return None;
+        }
+        self.dress.wear(self.kinds.iter().map(|k| k.1.wears), self.shown.iter().map(|k| k.1.wears))
+    }
+    /// Those asked last are on the card: worn from now on.
+    pub fn worn(&mut self, queue: &wgpu::Queue, scene: &Scene) {
+        self.dress.painted();
+        self.tell(queue, scene);
+    }
     fn get(&self, kind: usize) -> Option<&Kept> {
         self.kinds.iter().chain(&self.shown).find(|k| k.0 == kind)
     }
@@ -59,19 +82,23 @@ impl Stones {
     pub fn shown_kinds(&self) -> core::ops::Range<usize> {
         crate::sown::SHOWN..crate::sown::SHOWN + self.shown.len()
     }
-    /// Its world's onto the card.
-    pub fn put(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, kinds: Vec<(usize, Stone)>, made: Vec<Vec<Form>>) {
-        self.kinds = put(card.0, scene, kinds, made);
-        self.tell(card.1, scene);
+    /// Its world's, their models given to the scene.
+    pub(crate) fn put(&mut self, queue: &wgpu::Queue, scene: &Scene, kinds: Vec<Kept>) {
+        self.kinds = kinds;
+        self.undressed = true;
+        self.tell(queue, scene);
     }
     /// Kinds shown apart, past the world's own (the Ascended Editor's, any rock and any way whatever its world): as kinds `sown::SHOWN` on, five at the
     /// most; those shown before let go.
     pub fn show(&mut self, card: (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, kinds: Vec<Stone>, made: Vec<Vec<Form>>) {
-        self.shown = put(card.0, scene, (crate::sown::SHOWN..MANY).zip(kinds).collect(), made);
+        let kinds: Vec<_> = (crate::sown::SHOWN..MANY).zip(kinds).collect();
+        modelled(card.0, &kinds, &made).into_iter().for_each(|(at, m)| scene.things.put(at, m));
+        self.shown = kept(kinds, made);
+        self.undressed = true;
         self.tell(card.1, scene);
     }
     fn tell(&mut self, queue: &wgpu::Queue, scene: &Scene) {
-        *self.block = block_of(self.kinds.iter().chain(&self.shown).map(|k| (k.0, &k.1)));
+        *self.block = block_of(self.kinds.iter().chain(&self.shown).map(|k| (k.0, &k.1)), &self.dress);
         scene.stones_told(queue, &self.block);
     }
     /// Each one's ball into those of all the things, by its kind; none of a kind the world has not.
@@ -119,7 +146,11 @@ impl Stones {
         let k = self.get(kind)?;
         Some((k.3.get(Stones::form(k, chance))?, Lies { turned: k.1.turned, lean: k.1.lean }))
     }
-    /// A kind's own numbers as its pictures are painted, of its first form; its ball.
+    /// The form a kind is painted as for its pictures (`Stone::afar`).
+    pub fn afar(&self, kind: usize) -> usize {
+        self.get(kind).map_or(0, |k| k.1.afar())
+    }
+    /// A kind's own numbers as its pictures are painted; its ball.
     pub fn painted(&self, kind: usize) -> Option<(Painted, ([f64; 3], f64))> {
         let ball = self.get(kind)?.1.ball;
         let mut n = Painted::zeroed();
@@ -127,15 +158,24 @@ impl Stones {
         Some((n, (ball.centre, ball.radius)))
     }
 }
-/// Some kinds' forms onto the card, their shapes kept.
-fn put(device: &wgpu::Device, scene: &mut Scene, kinds: Vec<(usize, Stone)>, made: Vec<Vec<Form>>) -> Vec<Kept> {
+/// Some kinds' forms on the card at their levels, each by the number it is given as: on any thread that has the card.
+pub(crate) fn modelled(device: &wgpu::Device, kinds: &[(usize, Stone)], made: &[Vec<Form>]) -> Vec<(usize, Model)> {
+    let mut out = Vec::new();
+    for ((kind, _), forms) in kinds.iter().zip(made) {
+        for (n, f) in forms.iter().enumerate() {
+            for (level, m) in [(Level::Full, &f.full), (Level::Middle, &f.middle), (Level::Rough, &f.rough)] {
+                out.push((slot(*kind, n, level), Model::of(device, &m.corners, Triangles::Narrow(&m.triangles), Drawn::Stones)));
+            }
+        }
+    }
+    out
+}
+/// Some kinds kept, by their forms' shapes.
+pub(crate) fn kept(kinds: Vec<(usize, Stone)>, made: Vec<Vec<Form>>) -> Vec<Kept> {
     let mut out = Vec::with_capacity(kinds.len());
     for ((kind, stone), forms) in kinds.into_iter().zip(made) {
         let (mut shapes, mut footings) = (Vec::with_capacity(forms.len()), Vec::with_capacity(forms.len()));
-        for (n, f) in forms.into_iter().enumerate() {
-            for (level, m) in [(Level::Full, &f.full), (Level::Middle, &f.middle), (Level::Rough, &f.rough)] {
-                scene.things.put(device, slot(kind, n, level), &m.corners, Triangles::Narrow(&m.triangles), Drawn::Stones);
-            }
+        for f in forms {
             footings.push(footing(&f.shape, f.buried));
             shapes.push(Arc::new(f.shape));
         }
@@ -144,20 +184,20 @@ fn put(device: &wgpu::Device, scene: &mut Scene, kinds: Vec<(usize, Stone)>, mad
     out
 }
 /// Their block, as draw/shaders/stones/kinds.wgsl has it.
-fn block_of<'a>(kinds: impl Iterator<Item = (usize, &'a Stone)>) -> Kinds {
+fn block_of<'a>(kinds: impl Iterator<Item = (usize, &'a Stone)>, dress: &Dress) -> Kinds {
     let mut b = Kinds::zeroed();
+    let [mat, tufts] = dress.mosses;
     for (kind, k) in kinds.filter(|k| k.0 < MANY) {
         let (p, c, flag) = (&k.paint, k.ball.centre, |on: bool| f64::from(u8::from(on)));
         let rows: [[f64; 4]; ROWS] = [
             [c[0], c[1], c[2], k.ball.radius],
             [p.colour[0], p.colour[1], p.colour[2], flag(p.of_world)],
-            p.grain,
-            [p.beds[0], p.beds[1], p.beds[2], p.bands],
             [f64::from(k.turned as u8), k.lean, p.sheen, p.polish],
             [p.varnish, p.salt, p.streaks, p.flutes],
             [p.scratches, p.fresh, p.lichen, p.moss],
-            [p.lichens[0][0], p.lichens[0][1], p.lichens[0][2], 0.0],
-            [p.lichens[1][0], p.lichens[1][1], p.lichens[1][2], 0.0],
+            [p.lichens[0][0], p.lichens[0][1], p.lichens[0][2], mat],
+            [p.lichens[1][0], p.lichens[1][1], p.lichens[1][2], tufts],
+            dress.row(&k.wears),
         ];
         for (r, row) in rows.into_iter().enumerate() {
             b.rows[kind * ROWS + r] = row.map(|v| v as f32);
@@ -191,7 +231,7 @@ mod tests {
         let s = stones();
         let kind = s.kinds().next().unwrap_or_default();
         let is = |px: f64| s.drawn(kind, 0.4, px).map(|d| d.map(|m| m.is_some()));
-        assert_eq!([is(300.0), is(118.0), is(40.0)], [Some([true, false]), Some([true, true]), Some([false, true])]);
+        assert_eq!([is(300.0), is(126.0), is(40.0)], [Some([true, false]), Some([true, true]), Some([false, true])]);
         for chance in [0.0, 0.3, 0.6, 0.999] {
             let drawn = s.drawn(kind, chance, 300.0).and_then(|d| d[0]).map(|d| d.0).unwrap_or_default();
             let form = (0..FORMS).find(|f| slot(kind, *f, Level::Full) == drawn).unwrap_or(99);
@@ -206,13 +246,14 @@ mod tests {
     #[test]
     fn their_block_has_the_world_s_own_alone() {
         let s = stones();
-        let b = block_of(s.kinds.iter().map(|k| (k.0, &k.1)));
+        let b = block_of(s.kinds.iter().map(|k| (k.0, &k.1)), &s.dress);
         for kind in 0..MANY {
             let own = s.get(kind);
             assert_eq!(b.rows[kind * ROWS][3] > 0.0, own.is_some(), "{kind}");
             if let Some(k) = own {
                 assert_eq!(b.rows[kind * ROWS + 1][3] > 0.5, k.1.paint.of_world);
-                assert_eq!(b.rows[kind * ROWS + 4][0], k.1.turned as u8 as f32);
+                assert_eq!(b.rows[kind * ROWS + 2][0], k.1.turned as u8 as f32);
+                assert!(b.rows[kind * ROWS + 7][0] < 0.0, "none of its pictures is painted yet");
             }
         }
         let mut balls = vec![Ball::NONE; MANY];

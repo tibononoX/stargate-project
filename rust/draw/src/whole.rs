@@ -3,19 +3,23 @@ use base::bytemuck;
 use rules::galaxy::{GalaxySky, STAR_CELLS};
 use rules::light::air::TABLE;
 use world::moment::{Back, Moment, Over};
-use world::sky::PLANETS;
+use world::sky::{PLANETS, SunsTold};
 use world::sky::given::AIR_TEXELS;
 
 use crate::aurora::Aurora;
 use crate::bound::{What, made};
 use crate::data::Data;
-use crate::globed::{Globed, SkyGrounds};
+use crate::globed::{Elsewhere, Globed, SkyGrounds};
 use crate::groups::Source;
+use crate::opened::Of;
 use crate::paint::Paint;
 use crate::rings::{self, Rings};
 use crate::scene::{Scene, Standing, grouped};
-use crate::shade::Shade;
+use crate::shade::{self, Shade};
 use crate::tables::Tables;
+
+/// What a sky's suns are told by is as large as the card has it.
+const _: () = assert!(size_of::<SunsTold>() == size_of::<made::SunFaces>());
 
 /// What else a world drawn whole has on the card: its air's tables, the other planets' airs, its sky's own numbers.
 pub(crate) struct Whole {
@@ -30,6 +34,8 @@ pub(crate) struct Whole {
     /// How high the eye is over its land, m, and how wide a pixel is at the least, a share of how far it is (`ground_rings`).
     over: (f64, f64),
     shade: Shade,
+    /// The far air's, wider and coarser (`Scene::air_shade_made`).
+    pub(crate) air_shade: Option<Shade>,
     aurora: Aurora,
     globed: Globed,
     /// The sky's bodies' grounds, made the first time one comes.
@@ -43,11 +49,11 @@ impl Whole {
 
 impl Scene {
     /// A world drawn whole: its land, its sky, its light, all by what each moment tells (`told`).
-    pub fn over(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, o: &Over) -> Result<(), String> {
+    pub fn over(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, o: &Of) -> Result<(), String> {
         use wgpu::TextureFormat as F;
         let [wide, high] = TABLE;
         let mut put = |name: &str, t: &wgpu::Texture| self.data.pictures.insert(name.into(), t.create_view(&Default::default()));
-        let through = picture(device, queue, "u_through", [wide as u32, high as u32], F::Rgba32Float, bytemuck::cast_slice(&o.light.through));
+        let through = picture(device, queue, "u_through", [wide as u32, high as u32], F::Rgba32Float, bytemuck::cast_slice(&o.through));
         put("u_through", &through);
         let airs = picture(device, queue, "u_planetAirs", [AIR_TEXELS as u32, PLANETS as u32], F::Rgba32Float, bytemuck::bytes_of(&Moment::default().airs));
         put("u_planetAirs", &airs);
@@ -57,12 +63,13 @@ impl Scene {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let tables = Tables::new(device, &self.programs, &mut self.data, o.light.sky.air.top)?;
-        let paint = Paint::new(device, queue, &self.programs, &mut self.data, o.light.sky.seed)?;
-        let shade = Shade::new(device, &self.programs, &mut self.data)?;
+        let tables = Tables::new(device, &self.programs, &mut self.data, o.top)?;
+        let paint = Paint::new(device, queue, &self.programs, &mut self.data, (o.seed, o.stuff))?;
+        let shade = Shade::new(device, &self.programs, &mut self.data, shade::LAND)?;
         let aurora = Aurora::new(device, &mut self.data, self.pictures.size);
-        self.live_for(device, queue, o.place(), o.land.room())?;
-        self.whole = Some(Whole { tables, through, airs, sky, paint, rings: None, over: (0.0, 0.0), shade, aurora, globed: Globed::new(device), grounds: None });
+        self.live_for(device, queue, &o.place, o.room)?;
+        self.whole = Some(Whole { tables, through, airs, sky, paint, rings: None, over: (0.0, 0.0), shade, air_shade: None, aurora, globed: Globed::new(device), grounds: None });
+        self.air_shade_made(device)?;
         self.sky_group(device)
     }
     /// The star's light through its air told again, its table made again (`Light::look_from_high`).
@@ -78,6 +85,12 @@ impl Scene {
     /// How many tiles of the near ground's rings were painted so far: for timings.
     pub fn tiles_painted(&self) -> usize {
         self.whole.as_ref().and_then(|w| w.rings.as_ref()).map_or(0, |r| r.painted)
+    }
+    /// The ground's textures to be painted again, by the shaders as they are now (`crate::paint`); the near ground kept is of the old ones till `ground_anew`.
+    pub fn textures_anew(&mut self) {
+        if let Some(w) = &mut self.whole {
+            w.paint.anew();
+        }
     }
     /// The near ground to be painted again, all of it.
     pub fn ground_anew(&mut self) {
@@ -115,10 +128,19 @@ impl Scene {
         Ok(())
     }
     /// What a moment tells. False: its programs are not there yet.
-    pub fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, m: &Moment, shade: &world::pieces::shade::Shade) -> bool {
-        self.sun_seen.ask(queue, &m.see, m.sun);
-        let Some(w) = &mut self.whole else { return false };
-        for (name, data) in [("fr", bytemuck::bytes_of(&*m.frame)), ("lattices", bytemuck::bytes_of(&m.lattices))] {
+    pub fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, m: &Moment, o: &Over) -> bool {
+        // (Its others where they are seen, or as the frame tells them: their ways as the sky has them, turned to the land's frame.)
+        let other = |i: usize| {
+            if i as i32 >= m.frame.u_sunCount {
+                return [0.0; 4];
+            }
+            let s = m.frame.u_suns[i];
+            let [x, y, z, _] = m.faces.sun[i + 1].seen;
+            [x, y, -z, s.w]
+        };
+        self.sun_seen.ask(queue, &m.see, [m.sun, other(0), other(1)]);
+        let Some(w) = &self.whole else { return false };
+        for (name, data) in [("fr", bytemuck::bytes_of(&*m.frame)), ("lattices", bytemuck::bytes_of(&m.lattices)), ("suns_", bytemuck::bytes_of(&m.faces))] {
             if let Some(b) = self.data.buffers.get(name) {
                 queue.write_buffer(b, 0, data);
             }
@@ -126,18 +148,31 @@ impl Scene {
         queue.write_buffer(&w.sky, 0, bytemuck::bytes_of(&*m.sky));
         // (The sun in the eye laid over all at the end, its glare none before: shafts.rs.)
         crate::shafts::made_blind(queue, &w.sky, &m.sky);
-        let glare = self.data.buffers.get("fr").map_or(([0.0; 4], [[0.0; 4]; 2]), |fr| crate::shafts::made_blind(queue, fr, &m.frame));
-        let (b, laid) = crate::shafts::told(&m.see, m.sun, m.shafts, glare, self.pictures.size);
+        let none = ([0.0; 4], [[0.0; 4]; 2]);
+        let glare = self.data.buffers.get("fr").map_or(none, |fr| crate::shafts::made_blind(queue, fr, &m.frame));
+        let (rays, glare) = if self.hidden.no_sun_in_the_eye() { ([0.0; 3], none) } else { (m.shafts, glare) };
+        let (mut b, laid) = crate::shafts::told(&m.see, m.sun, rays, glare, self.pictures.size);
+        b.pool = if self.hidden.hides("sheet") { 0.0 } else { self.horizon.middle };
+        b.glows = self.aside.glow.as_mut().map_or(0.0, |g| g.told(&m.see, self.pictures.size[1]));
         if let Some(into) = self.data.buffers.get("shafts") {
             queue.write_buffer(into, 0, bytemuck::bytes_of(&b));
         }
         self.sun_laid = laid;
-        self.aside.standing = Some(Standing { see: m.see, way: bytemuck::cast(m.frame.u_way), sky: Some(bytemuck::cast(m.sky.u_way)), stood: Some(m.stood), clock: m.frame.u_wind.w });
+        self.aside.standing = Some(Standing { see: m.see, way: bytemuck::cast(m.frame.u_way), sky: Some(bytemuck::cast(m.sky.u_way)), stood: Some(m.stood), clock: m.frame.u_wind.w, open: m.frame.u_adapted.y });
         queue.write_buffer(&self.draws, 0, bytemuck::bytes_of(&m.see));
         write(queue, &w.airs, bytemuck::bytes_of(&m.airs));
+        let Some(w) = &mut self.whole else { return false };
         self.climbed |= m.frame.u_farAir.w > 0.5;
-        if shade.draws && !w.shade.draw(queue, encoder, &self.programs, &self.groups.shared, &self.data, shade) {
+        let (shade, airs) = (&o.shade, &o.air_shade);
+        if shade.draws && !w.shade.draw(queue, encoder, &self.programs, &self.groups.shared, &self.data, (&shade.quarters, &shade.see)) {
             return false;
+        }
+        if let (Some(a), Some(b)) = (&w.air_shade, self.data.buffers.get(shade::AIR_SEES)) {
+            let ([x, y, z, at], much) = (bytemuck::cast::<[f32; 16], [[f32; 4]; 4]>(m.air_sees.0), m.air_sees.1);
+            queue.write_buffer(b, 0, bytemuck::bytes_of::<shade::AirSees>(&[x, y, z, at, [much, 0.0, 0.0, 0.0]]));
+            if airs.draws && !a.draw(queue, encoder, &self.programs, &self.groups.shared, &self.data, (&airs.quarters, &airs.see)) {
+                return false;
+            }
         }
         let lights = m.frame.u_auroraOn;
         self.northern = lights.x > 0.0 && lights.y > 0.0;
@@ -211,8 +246,8 @@ impl Scene {
     /// Another world's ground from afar, baked by this scene's own program from that world's map (`maps`, `ground::map_cubes`), its numbers
     /// (`world`, its `world_`) and its frame (its moment as it would be told there: `m`), kept `side` points a face (`Globed::kept`):
     /// the very colours it would have on its ball were one on it. None till the program is there. None of this world's finer tiles are read (its
-    /// frame's `u_levelReach` none): they are not that world's.
-    pub fn bake_elsewhere<N: bytemuck::Pod>(&self, device: &wgpu::Device, queue: &wgpu::Queue, (world, maps): (&N, &[(&str, &wgpu::TextureView)]), m: &Moment, side: u32) -> Option<wgpu::Texture> {
+    /// frame's `u_levelReach` none): they are not that world's. What it is baked in and kept from (`into`) is made beforehand, on any thread.
+    pub fn bake_elsewhere<N: bytemuck::Pod>(&self, device: &wgpu::Device, queue: &wgpu::Queue, (world, maps): (&N, &[(&str, &wgpu::TextureView)]), m: &Moment, into: &mut Elsewhere) -> Option<wgpu::Texture> {
         let (Some(_), Some(layout), Some(binds)) = (&self.whole, self.programs.own.get("globed"), self.programs.binds.get("globed")) else { return None };
         let numbers = |label: &str, bytes: &[u8]| {
             let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: bytes.len() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
@@ -226,11 +261,10 @@ impl Scene {
         let shared = [0, 1, 2].map(|g| source.group(device, "another world's", &self.programs.shared[g], made::SHARED[g]));
         let [Ok(a), Ok(b), Ok(c)] = shared else { return None };
         let own = (source.group(device, "another world's", layout, binds).ok()?, binds.iter().any(|b| b.what == What::Draw));
-        let mut g = Globed::new(device);
         let mut encoder = device.create_command_encoder(&Default::default());
-        g.bake(&mut encoder, &self.programs, &[a, b, c], Some(&own));
+        let kept = into.bake(&mut encoder, &self.programs, &[a, b, c], &own)?;
         queue.submit([encoder.finish()]);
-        g.kept(device, queue, side)
+        Some(kept)
     }
     /// Its ground's faces, one under the other, once baked: for tools and tests.
     pub fn globe_read(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<Vec<u8>, String> {
@@ -239,14 +273,6 @@ impl Scene {
     /// Its ground's textures, once it is a world drawn whole.
     pub fn painted(&self) -> Option<&wgpu::Texture> {
         self.whole.as_ref().map(|w| w.paint.texture())
-    }
-    /// Other layers read in the place of its ground's own by all that reads them (theirs first, then what a program made elsewhere is to read: the Ascended
-    /// Editor's rocks as proposed); none, its own again.
-    pub fn ground_lent(&mut self, device: &wgpu::Device, layers: Option<&wgpu::Texture>) -> Result<(), String> {
-        let Some(t) = layers.or(self.painted()) else { return Ok(()) };
-        let view = t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() });
-        self.data.pictures.insert(crate::paint::NAME.into(), view);
-        self.regroup(device)
     }
 }
 

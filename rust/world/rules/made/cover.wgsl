@@ -26,6 +26,18 @@ fn side_(m: f32, field: f32, s: f32) -> f32 {
   return smoothstep(-s, s, m + field);
 }
 
+// Whether some of a bog may lie there, by what is known of a place before its covers are told: never no where `coverWeights` lays one flat enough for its pools
+// (`poolOf`), its borders' field taken as wide as it goes, 2 either way. up: how far up its ground faces; low: how high over still water it is, m (1000: none near).
+fn bogMay_(summer: f32, rain: f32, half_: f32, term: f32, floor_: f32, up: f32, low: f32) -> bool {
+  let warm: f32 = summer - half_;
+  let wets: f32 = rain / max(0.02, 0.02 * warm + term);
+  // (Low by still water, higher where dry country's woods along it begin.)
+  let by_: bool = warm < 6.0 && low < select(3.4, 10.5, wets < 1.5);
+  let raised_: bool = warm < 6.0 && floor_ > 0.65;
+  let blanket_: bool = rain > 0.9 && summer < 18.0 && warm < 15.0 && warm > 0.0;
+  return up > 0.99 && (by_ || (wets > 1.3 && (raised_ || blanket_)));
+}
+
 // (So high over its sea, m, for its covers; sealess: 1 where that does not reach, cover.ts inland.)
 fn overSea(above: f32, sealess: f32) -> f32 {
   return select(above, abs(above) + 1.8, sealess > 0.5);
@@ -287,6 +299,63 @@ fn choiceAt(q: vec3f, px: f32) -> f32 {
 // What the driest moment lacks of being wet enough, mm (cover.ts coverClimate; climate.ts wetEnough).
 fn dryOf(rain: f32, driest: f32) -> f32 {
   return min(60.0, 100.0 - rain * 40.0) - rain * driest * 1000.0 / 12.0;
+}
+
+// How much there is of a cover.
+fn coverShare(cover: i32) -> f32 {
+  switch (cover) {
+    case 0: { return cw0_; }
+    case 1: { return cw1_; }
+    case 2: { return cw2_; }
+    case 3: { return cw3_; }
+    case 4: { return cw4_; }
+    case 5: { return cw5_; }
+    case 6: { return cw6_; }
+    case 7: { return cw7_; }
+    case 8: { return cw8_; }
+    case 9: { return cw9_; }
+    case 10: { return cw10_; }
+    case 11: { return cw11_; }
+    case 12: { return cw12_; }
+    case 13: { return cw13_; }
+    case 14: { return cw14_; }
+    case 15: { return cw15_; }
+    case 16: { return cw16_; }
+    case 17: { return cw17_; }
+    case 18: { return cw18_; }
+    case 19: { return cw19_; }
+    case 20: { return cw20_; }
+    case 21: { return cw21_; }
+    case 22: { return cw22_; }
+    case 23: { return cw23_; }
+    case 24: { return cw24_; }
+    case 25: { return cw25_; }
+    case 26: { return cw26_; }
+    case 27: { return cw27_; }
+    case 28: { return cw28_; }
+    case 29: { return cw29_; }
+    case 30: { return cw30_; }
+    case 31: { return cw31_; }
+    default: { return 0.0; }
+  }
+}
+// The covers there are, a bit each.
+fn coversThere() -> u32 {
+  return select(0u, 1u, cw0_ > 0.0) | select(0u, 2u, cw1_ > 0.0) | select(0u, 4u, cw2_ > 0.0) | select(0u, 8u, cw3_ > 0.0) | select(0u, 16u, cw4_ > 0.0) | select(0u, 32u, cw5_ > 0.0) | select(0u, 64u, cw6_ > 0.0) | select(0u, 128u, cw7_ > 0.0) | select(0u, 256u, cw8_ > 0.0) | select(0u, 512u, cw9_ > 0.0) | select(0u, 1024u, cw10_ > 0.0) | select(0u, 2048u, cw11_ > 0.0) | select(0u, 4096u, cw12_ > 0.0) | select(0u, 8192u, cw13_ > 0.0) | select(0u, 16384u, cw14_ > 0.0) | select(0u, 32768u, cw15_ > 0.0) | select(0u, 65536u, cw16_ > 0.0) | select(0u, 131072u, cw17_ > 0.0) | select(0u, 262144u, cw18_ > 0.0) | select(0u, 524288u, cw19_ > 0.0) | select(0u, 1048576u, cw20_ > 0.0) | select(0u, 2097152u, cw21_ > 0.0) | select(0u, 4194304u, cw22_ > 0.0) | select(0u, 8388608u, cw23_ > 0.0) | select(0u, 16777216u, cw24_ > 0.0) | select(0u, 33554432u, cw25_ > 0.0) | select(0u, 67108864u, cw26_ > 0.0) | select(0u, 134217728u, cw27_ > 0.0) | select(0u, 268435456u, cw28_ > 0.0) | select(0u, 536870912u, cw29_ > 0.0) | select(0u, 1073741824u, cw30_ > 0.0) | select(0u, 2147483648u, cw31_ > 0.0);
+}
+// Their tones by their shares, north or south, one cover after another of those there are.
+var<private> tonesNow_: array<vec3f, 3>;
+fn tonesHere(north: f32) {
+  tonesNow_ = array<vec3f, 3>();
+  var left: u32 = coversThere();
+  while (left != 0u) {
+    let cover: i32 = i32(firstTrailingBit(left));
+    left &= left - 1u;
+    let w: f32 = coverShare(cover);
+    tonesNow_[0] += w * toneOf(north, cover, 0);
+    tonesNow_[1] += w * toneOf(north, cover, 1);
+    tonesNow_[2] += w * toneOf(north, cover, 2);
+  }
 }
 
 // A cover's tone now (0 its plants, 1 its canopy, 2 its soil), north (h 0) or south (h 1).

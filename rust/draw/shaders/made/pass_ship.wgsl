@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/flora, made/globe, ship
+//! uses: falls/ship, made/flora, made/globe, ship
 
 var<private> v_at: vec3f;
 
@@ -13,7 +13,8 @@ fn main_() {
     let far: f32 = length(v_local_ship.xy);
     let ahead: f32 = dot(normalize(v_normal), normalize(shp.u_shipEye - v_world));
     var glow: vec3f = vec3f(1.0, 0.95, 0.84) * pow(max(1.0 - far, 0.0), 2.0) * smoothstep(-0.1, 0.7, ahead) * shp.u_head * 0.8;
-    glow = seen__ship(((reflects(glow) * 20000.0) * shp.u_cd), 0.0);
+    // (Never by more than an eye open as by day has it: by the night's it was white to its rim, a slab two metres wide.)
+    glow = seen__ship(((reflects(glow) * 20000.0) * min(shp.u_cd, 1e-3)), 0.0);
     o = vec4f(glow, 0.0);
     return;
   }
@@ -27,6 +28,7 @@ fn main_() {
     o = vec4f(glow, 0.0);
     return;
   }
+  sunShip_ = shipOpen_(v_hull, v_chart, v_shine_ship.w);
   var mat: i32 = i32(v_how_ship.x + 0.5);
   var n: vec3f = normalize(v_normal);
   var col: vec3f = v_colour;
@@ -42,11 +44,15 @@ fn main_() {
     let mirror: f32 = 0.05 + 0.95 * pow(1.0 - c, 5.0);
     let r: vec3f = reflect(-v, n);
     let tint: f32 = 0.2;
-    // (The sky_ship and the ground in it as bright as they light level ground; the star's glint as a mirror's, a rough one's; its own tint lit by the sky_ship.)
-    let seen_ship: vec3f = sky_ship(r) + shp.u_direct * pow(max(dot(r, shp.u_sun), 0.0), 400.0) * 64.0 * v_shine_ship.w;
+    // (The sky in it as it is that way, with the trees round it, the ground as bright as it lights level ground; the star's glint as a mirror's, a rough one's; its own tint lit by the sky_ship.)
+    let seen_ship: vec3f = sky_ship(r, 0.0) + fallsShip_().direct * pow(max(dot(r, fallsShip_().to), 0.0), 400.0) * 64.0 * sunShip_;
     let shows: f32 = mirror + tint * (1.0 - mirror);
-    o = vec4f(seen__ship(seen_ship * mirror + reflects(col) * (open__ship(n) + lamps_(n)) * tint * (1.0 - mirror), shows), shows);
+    o = vec4f(seen__ship(seen_ship * mirror + reflects(col) * (open__ship(n) + besideShip_(n) + lamps_(n)) * tint * (1.0 - mirror), shows), shows);
     return;
+  }
+  // (Its hull's paint: `worn_ship` below.)
+  if (mat == 0 || mat == 2 || mat == 11 || (mat >= 13 && mat <= 16)) {
+    wearsHull_();
   }
   if (mat == 20) {
     col *= 0.8 + 0.3 * fbm_ship(v_at.xz * 1.4);
@@ -106,7 +112,7 @@ fn main_() {
   // (Out, as what is by them; lit, their own light.)
   if (mat == 5 || mat == 17) {
     let r: vec3f = reflects(col);
-    o = vec4f(seen__ship(r * (0.22 * (shp.u_ambient + lamps_(n)) + ((4000.0 * glowing(v_hull, n)) * shp.u_cd) * glowTint(v_hull, n)), 1.0), 1.0);
+    o = vec4f(seen__ship(r * (0.22 * (fallsShip_().ambient + lamps_(n)) + ((4000.0 * glowing(v_hull, n)) * shp.u_cd) * glowTint(v_hull, n)), 1.0), 1.0);
     return;
   }
   if (mat == 9) {

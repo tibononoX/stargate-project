@@ -1,11 +1,13 @@
 //! The turns at the computer (scripts/turn.mjs, docs/WORKFLOW.md): who has one, who waits and in what order, what was done.
 use std::io::{Read, Seek, SeekFrom};
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
 use serde_json::Value;
 
 use super::guess::{over, usual};
+use super::steps::{Step, steps};
 use super::{lines, mark, text, texts, whole, yes};
 
 /// scripts/turn.mjs's own numbers: heavy jobs at once, how long a timing waits for others to join it.
@@ -22,6 +24,8 @@ pub enum Mode {
     Slow,
     Normal,
 }
+/// No limit for a third turn: the memory alone counts.
+pub const FREE: i64 = i64::MAX;
 impl Mode {
     pub const ALL: [Mode; 3] = [Mode::Slower, Mode::Slow, Mode::Normal];
     pub fn name(self) -> &'static str {
@@ -43,9 +47,9 @@ impl Mode {
     pub fn timings(self) -> bool {
         self != Mode::Slower
     }
-    /// A third turn may start while the processor stays under this, percent; never, 0.
+    /// A third turn may start while the processor stays under this, percent; never, 0; whatever it does, `FREE`.
     pub fn third(self) -> i64 {
-        [0, 70, 95][self as usize]
+        [0, 120, FREE][self as usize]
     }
 }
 /// The session that merges every branch (scripts/workflowHook.mjs), by its short name; those that did before it, whose notes still stand.
@@ -53,7 +57,7 @@ pub const MERGES: &str = "merging";
 /// Who the owner is there, when they play: no session.
 pub const OWNER: &str = "owner";
 const MERGED: [&str; 2] = ["stargate-game", "optimization"];
-pub const GATHER_MS: i64 = 15 * 60_000;
+pub const GATHER_MS: i64 = 60 * 60_000;
 /// How long a run of pictures lets others go before it while another one runs.
 pub const PASSED_MS: i64 = 5 * 60_000;
 /// A ticket is written again every 2 s as it waits, every 30 s as it runs: one older than this is a dead one's.
@@ -82,6 +86,8 @@ pub struct Ticket {
     pub timing: bool,
     /// Before all the others: a merge of this very app.
     pub first: bool,
+    /// A short job, by its session's words and how its last ones turned out: before the longer ones.
+    pub brief: bool,
     /// The owner put it before all others by hand: its place among those (`put_first`).
     pub put: Option<usize>,
     /// Its session is of a kind the owner favours.
@@ -93,6 +99,10 @@ pub struct Ticket {
     pub what: String,
     pub purpose: String,
     pub root: String,
+    /// The steps it is to go through, by its scripts; those it went through; the crate or the tests it is at (`read/steps.rs`).
+    pub plan: Vec<String>,
+    pub steps: Vec<Step>,
+    pub now: String,
     pub asked: i64,
     pub started: Option<i64>,
     /// What it ran is over, but left a copy of the game or of the editor open: it holds the turn until that is closed.
@@ -143,13 +153,16 @@ pub struct Past {
     pub ended: i64,
     pub good: bool,
     pub load: Option<Load>,
+    /// What it was for, and the kinds of work it did: pictures or a copy driven, tests, a build.
+    pub about: Arc<str>,
+    pub does: [bool; 3],
 }
 impl Done {
     pub fn past(&self) -> Past {
         let t = &self.ticket;
         let kind = if t.timing { String::new() } else if several(t) { SEVERAL.into() } else if t.kind.is_empty() { guessed(t).into() } else { t.kind.clone() };
         let started = t.started.unwrap_or(self.ended);
-        Past { who: t.who.clone(), tree: t.tree().into(), kind, timing: t.timing, play: t.play, asked: t.asked, started, ended: self.ended, good: self.good, load: self.load.clone() }
+        Past { who: t.who.clone(), tree: t.tree().into(), kind, timing: t.timing, play: t.play, asked: t.asked, started, ended: self.ended, good: self.good, load: self.load.clone(), about: plain(t).into(), does: does(t) }
     }
 }
 /// A turn that does more than one kind of work: told apart from those of one kind, or their time would seem that kind's.
@@ -169,13 +182,16 @@ fn guessed(t: &Ticket) -> &'static str {
     let of = |text: &str| kinds(text).iter().zip(["pictures", "tests", "build"]).find(|k| *k.0).map(|k| k.1);
     of(&t.purpose).or_else(|| of(&t.what)).unwrap_or("")
 }
-/// Whether it names more than one kind of work: a copy driven and pictures are one, the game run. By what it is for; its command, where that names none.
-fn several(t: &Ticket) -> bool {
+/// The kinds of work it names, a copy driven and pictures being one, the game run. By what it is for; its command, where that names none.
+fn does(t: &Ticket) -> [bool; 3] {
     let named = kinds(&t.purpose);
     let [pictures, tests, build] = if named.contains(&true) { named } else { kinds(&t.what) };
     let purpose = t.purpose.to_lowercase();
     let driven = t.kind == OPENS || ["driven copy", "copy opened", "opened once"].iter().any(|w| purpose.contains(w));
-    [pictures || driven, tests, build].iter().filter(|k| **k).count() > 1
+    [pictures || driven, tests, build]
+}
+fn several(t: &Ticket) -> bool {
+    does(t).iter().filter(|k| **k).count() > 1
 }
 /// A note left to the session that merges: what is finished is handed over by one.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -196,6 +212,10 @@ pub struct Turns {
     pub next: Vec<Ticket>,
     /// Since when the owner has them paused: what runs ends, nothing new starts but their own game.
     pub paused: Option<i64>,
+    /// The game's hidden runs are seen in a window.
+    pub shown: bool,
+    /// A session's open copy is heard while its window has the focus.
+    pub heard: bool,
     pub mode: Mode,
     pub favour: Favour,
     /// What the sessions were last told of the plan's pace.
@@ -206,6 +226,8 @@ pub struct Turns {
     pub done: Vec<Done>,
     /// All those of a month, from the oldest.
     pub past: Arc<Vec<Past>>,
+    /// The jobs of a month found not to compile while they waited (scripts/turnCheck.mjs): when, whose.
+    pub caught: Arc<Vec<(i64, String)>>,
     /// The short names met in the turns and the notes: the sessions that work by them.
     pub names: Vec<String>,
     /// From the oldest.
@@ -218,6 +240,7 @@ fn ticket(v: &Value) -> Ticket {
         who: text(v, "who"),
         timing: yes(v, "timing"),
         first: yes(v, "first"),
+        brief: yes(v, "brief"),
         put: None,
         fav: false,
         kind: text(v, "kind"),
@@ -225,6 +248,9 @@ fn ticket(v: &Value) -> Ticket {
         what: text(v, "what"),
         purpose: text(v, "purpose"),
         root: text(v, "root"),
+        plan: texts(v, "plan"),
+        steps: steps(v),
+        now: String::new(),
         asked: whole(v, "asked").unwrap_or(0),
         started: whole(v, "started"),
         kept: v.get("kept").is_some(),
@@ -232,12 +258,33 @@ fn ticket(v: &Value) -> Ticket {
     }
 }
 
+/// Whether `t` may use what `o` makes, as `uses` of scripts/turn.mjs has it: an earlier job of its own session, in the same folder. It waits until that is over, and
+/// is never put before it (the owner, 2026-12-25: "make sure runs that depends on other runs can't be pushed further up than the ones they depend on").
+pub fn uses(t: &Ticket, o: &Ticket) -> bool {
+    let before = (o.asked, &o.id) < (t.asked, &t.id);
+    before && o.who == t.who && o.root == t.root && !o.timing && !o.play && !t.play && o.kind != OPENS && !(o.kept && o.started.is_some())
+}
+/// Those the owner put first by hand, each with what it waits for of its own session just before it: `lifted` of scripts/turn.mjs.
+pub fn lifted(ids: &[String], tickets: &[Ticket]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for me in ids.iter().filter_map(|id| tickets.iter().find(|t| t.id == *id)) {
+        let mut own: Vec<&Ticket> = tickets.iter().filter(|o| o.started.is_none() && uses(me, o)).collect();
+        own.sort_by_key(|t| (t.asked, &t.id));
+        for t in own.into_iter().chain([me]) {
+            if !out.contains(&t.id) {
+                out.push(t.id.clone());
+            }
+        }
+    }
+    out
+}
+
 /// Whether the waiting timings hold back the heavy jobs that have not started; one that waits for open copies, only the `opening` of one more.
 /// Beside a timing that runs nothing starts, so the next one follows it at once.
 pub fn door_closed(tickets: &[Ticket], now: i64, opening: bool) -> bool {
     let timings: Vec<&Ticket> = tickets.iter().filter(|t| t.timing && t.started.is_none() && (opening || t.copies.is_empty())).collect();
     let Some(first) = timings.iter().map(|t| t.asked).min() else { return false };
-    timings.len() >= 2 || timings.iter().any(|t| t.put.is_some()) || tickets.iter().all(|t| t.started.is_none() || t.timing) || now - first >= GATHER_MS
+    timings.iter().any(|t| t.put.is_some()) || tickets.iter().all(|t| t.started.is_none() || t.timing) || now - first >= GATHER_MS
 }
 
 /// Those that run the game, the owner's own apart.
@@ -266,15 +313,20 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
     let played: Vec<Ticket> = timings.extract_if(.., |t| t.play).collect();
     // (So many run the game at once: the others that do wait, whatever is free.)
     let mut room = mode.games().saturating_sub(games(tickets).count());
-    let shut = door_closed(tickets, now, true);
+    // (A timing that waits for its own session's job shuts nobody out.)
+    let free: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_some() || !tickets.iter().any(|o| uses(t, o))).cloned().collect();
+    let shut = door_closed(&free, now, true);
     let mut held: Vec<Ticket> = left.extract_if(.., |t| (room == 0 && plays(t)) || (shut && t.kind == OPENS)).collect();
     let mut beside: Vec<Ticket> = tickets.iter().filter(|t| t.started.is_some()).cloned().collect();
     let running = beside.len();
     let favoured = left.iter().any(|t| t.fav);
+    let short = free.iter().any(|t| t.brief && t.started.is_none() && !t.timing);
+    let long = |t: &Ticket| short && !t.brief && now - t.asked < SOON_MS;
     while !left.is_empty() {
         let played = beside.iter().any(plays);
         let late = |t: &Ticket| played && plays(t) && now - t.asked < PASSED_MS;
-        left.sort_by_key(|t| (put(t), !t.first, fair(t, favoured), late(t), beside.iter().any(|r| r.who == t.who), t.asked, t.id.clone()));
+        let after: Vec<String> = left.iter().filter(|t| left.iter().any(|o| uses(t, o))).map(|t| t.id.clone()).collect();
+        left.sort_by_key(|t| (after.contains(&t.id), put(t), !t.first, fair(t, favoured), long(t), late(t), beside.iter().any(|r| r.who == t.who), t.asked, t.id.clone()));
         let next = left.remove(0);
         if plays(&next) {
             room = room.saturating_sub(1);
@@ -286,30 +338,39 @@ fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
     }
     held.sort_by_key(|t| (t.asked, t.id.clone()));
     let (first, heavy): (Vec<Ticket>, Vec<Ticket>) = beside.split_off(running).into_iter().partition(|t| t.first);
-    let mut all = if door_closed(tickets, now, false) { [played, first, timings, heavy, held].concat() } else { [played, first, heavy, timings, held].concat() };
+    let mut all = if door_closed(&free, now, false) { [played, first, timings, heavy, held].concat() } else { [played, first, heavy, timings, held].concat() };
     all.sort_by_key(|t| if t.play { 0 } else { put(t).saturating_add(1) });
-    all
+    // (None before what it uses: the first whose own are all told already, each time.)
+    let mut out: Vec<Ticket> = Vec::new();
+    while !all.is_empty() {
+        let k = (0..all.len()).find(|k| !all.iter().any(|o| uses(&all[*k], o))).unwrap_or(0);
+        out.push(all.remove(k));
+    }
+    out
 }
 
 /// When each of those that wait should start, by how long those before it should still take (`guess`); none where that is not known.
-/// (A third beside two is not foreseen: it starts by what the processor does.)
+/// (A third beside two is foreseen where the processor has no say in it.)
 pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64, mode: Mode) -> Vec<Option<i64>> {
+    let most = if mode.third() == FREE { WITH_ROOM } else { AT_ONCE };
     let mut slots: Vec<Option<i64>> = running.iter().map(|t| over(done, t, now)).collect();
     if let Some(alone) = running.iter().position(|t| t.timing) {
-        slots = vec![slots[alone]; AT_ONCE];
+        slots = vec![slots[alone]; most];
     }
-    slots.resize(slots.len().max(AT_ONCE), Some(now));
+    slots.resize(slots.len().max(most), Some(now));
     // When each of those that run the game should be over: with as many as may, another starts after the first of them only.
     let mut played: Vec<Option<i64>> = games(running).map(|t| over(done, t, now)).collect();
     played.resize(played.len().max(mode.games()), Some(now));
-    let one = |t: &Ticket| {
+    // When each is over, for those that wait for it.
+    let mut ends: Vec<(&Ticket, Option<i64>)> = running.iter().map(|t| (t, over(done, t, now))).collect();
+    let mut one = |t: &Ticket, after: Option<i64>| {
         // (Until its copies are closed: nobody knows, and the others go on.)
         if !t.copies.is_empty() || (t.timing && !t.play && !mode.timings()) {
             return None;
         }
         let long = usual(done, t);
         if t.timing {
-            let start = slots.iter().copied().collect::<Option<Vec<i64>>>().and_then(|all| all.into_iter().max());
+            let start = slots.iter().copied().collect::<Option<Vec<i64>>>().and_then(|all| all.into_iter().max()).zip(after).map(|(a, b)| a.max(b));
             slots.fill(start.zip(long).map(|(s, l)| s + l));
             return start;
         }
@@ -319,16 +380,24 @@ pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64, mode
             Some(g) => Some(slots[k]?.max(played[g]?)),
             None => slots[k],
         };
+        let start = start.zip(after).map(|(a, b)| a.max(b));
         slots[k] = start.zip(long).map(|(s, l)| s + l);
         if let Some(g) = game {
             played[g] = slots[k];
         }
         start
     };
-    next.iter().map(one).collect()
+    let mut out = Vec::new();
+    for t in next {
+        let after = ends.iter().filter(|(o, _)| uses(t, o)).try_fold(now, |a, (_, end)| end.map(|e| a.max(e)));
+        let start = one(t, after);
+        ends.push((t, start.zip(usual(done, t)).map(|(s, l)| s + l)));
+        out.push(start);
+    }
+    out
 }
 
-const PARTS: [(&str, &str); 11] = [
+pub const PARTS: [(&str, &str); 11] = [
     ("desk", "the game"),
     ("ascended", "the editor"),
     ("draw", "the drawing"),
@@ -407,7 +476,22 @@ fn fresh(file: &Path, at: &mut u64) -> (bool, Vec<Value>) {
 pub const PAUSED: &str = "paused.json";
 /// The turns paused, or started again.
 pub fn pause(dir: &Path, on: bool, now: i64) -> std::io::Result<()> {
-    let file = dir.join(PAUSED);
+    put_there(dir, PAUSED, on, now)
+}
+/// The game's hidden runs seen in a window (2026-12-25: "a switch somewhere to have all sessions show what they do"), as the game itself reads it
+/// (`desk/src/shown.rs`, told where by scripts/turn.mjs): there, they are.
+pub const SHOWN: &str = "show.json";
+pub fn show(dir: &Path, on: bool, now: i64) -> std::io::Result<()> {
+    put_there(dir, SHOWN, on, now)
+}
+/// A session's open copy heard while its window has the focus (the same day: "only the one I focus manually tho, and muted if not focused"), as the copy
+/// reads it (`desk/src/ear.rs`).
+pub const HEARD: &str = "sound.json";
+pub fn hear(dir: &Path, on: bool, now: i64) -> std::io::Result<()> {
+    put_there(dir, HEARD, on, now)
+}
+fn put_there(dir: &Path, name: &str, on: bool, now: i64) -> std::io::Result<()> {
+    let file = dir.join(name);
     match on {
         true => std::fs::create_dir_all(dir).and_then(|()| std::fs::write(file, serde_json::json!({ "at": now }).to_string())),
         false => std::fs::remove_file(file),
@@ -421,40 +505,49 @@ fn put(dir: &Path) -> Vec<String> {
 }
 /// How freely the sessions are to use the plan (the owner, 2026-12-24: "sessions becomes more inclined to used tokens (use workers etc) when we're short of
 /// where we should be to hit the target, and slow down a bit when we're ahead"). Its words are scripts/workflowHook.mjs's, which tells them.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Level {
+    Tight,
     Save,
     #[default]
     Usual,
     More,
 }
 impl Level {
-    const WORDS: [(Level, &str); 3] = [(Level::Save, "save"), (Level::Usual, "usual"), (Level::More, "more")];
+    const WORDS: [(Level, &str); 4] = [(Level::Tight, "tight"), (Level::Save, "save"), (Level::Usual, "usual"), (Level::More, "more")];
     pub fn word(self) -> &'static str {
         Self::WORDS[self as usize].1
     }
 }
 /// A level, since when, and the figures it comes from, percent: written while the overview is open, for the sessions' hook, which believes none that is old.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Pace {
     pub level: Level,
     pub since: i64,
     pub at: i64,
     /// Used; where it ends as things go; the goal; what the last 24 hours took, and what a day may take.
     pub figures: [i64; 5],
+    /// How much of what goes now may go, percent: 50, half as much.
+    pub times: i64,
+    /// What each session took in the last 24 hours, by its id, in tenths of a percent of the plan.
+    pub took: Vec<(String, i64)>,
 }
 impl Pace {
     fn of(v: &Value) -> Option<Pace> {
         let word = text(v, "level");
         let level = Level::WORDS.iter().find(|w| w.1 == word)?.0;
-        Some(Pace { level, since: whole(v, "since")?, at: whole(v, "at")?, figures: ["used", "ends", "goal", "day", "may"].map(|k| whole(v, k).unwrap_or(0)) })
+        let took = v.get("took").and_then(Value::as_object).into_iter().flatten().filter_map(|(id, t)| Some((id.clone(), t.as_i64()?))).collect();
+        Some(Pace { level, since: whole(v, "since")?, at: whole(v, "at")?, figures: ["used", "ends", "goal", "day", "may"].map(|k| whole(v, k).unwrap_or(0)), times: whole(v, "times").unwrap_or(100), took })
     }
 }
 pub const PACE: &str = "pace.json";
 pub fn pace(dir: &Path, p: &Pace) -> std::io::Result<()> {
     let [used, ends, goal, day, may] = p.figures;
-    std::fs::write(dir.join(PACE), serde_json::json!({ "level": p.level.word(), "since": p.since, "at": p.at, "used": used, "ends": ends, "goal": goal, "day": day, "may": may }).to_string())
+    let took: serde_json::Map<String, Value> = p.took.iter().map(|(id, t)| (id.clone(), Value::from(*t))).collect();
+    std::fs::write(dir.join(PACE), serde_json::json!({ "level": p.level.word(), "since": p.since, "at": p.at, "used": used, "ends": ends, "goal": goal, "day": day, "may": may, "times": p.times, "took": took }).to_string())
 }
+/// What waited this long is passed no more by the short jobs: scripts/turn.mjs, `SOON_MS`.
+pub const SOON_MS: i64 = 15 * 60_000;
 /// What waited this long is passed no more by those favoured: scripts/turn.mjs, `FAIR_MS`.
 pub const FAIR_MS: i64 = 20 * 60_000;
 /// The kinds of sessions the owner favours: that script knows them by their short names alone. None: no file.
@@ -463,13 +556,15 @@ pub fn favour(dir: &Path, f: &Favour) -> std::io::Result<()> {
     let file = dir.join(FAVOUR);
     if f.tags.is_empty() { std::fs::remove_file(file) } else { std::fs::write(file, serde_json::json!({ "tags": f.tags, "whos": f.whos }).to_string()) }
 }
-/// Puts one before all that wait, those put first earlier too; or back in its place.
-pub fn put_first(dir: &Path, id: &str, on: bool) -> std::io::Result<()> {
+/// Puts one before all that wait, those put first earlier too.
+pub fn put_first(dir: &Path, id: &str) -> std::io::Result<()> {
     // (Those that wait no more are let go.)
     let mut ids: Vec<String> = put(dir).into_iter().filter(|o| o != id && dir.join(format!("{o}.ticket")).exists()).collect();
-    if on {
-        ids.insert(0, id.into());
-    }
+    ids.insert(0, id.into());
+    put_order(dir, &ids)
+}
+/// Those the owner put first by hand, all of them, in the order they laid them in.
+pub fn put_order(dir: &Path, ids: &[String]) -> std::io::Result<()> {
     std::fs::write(dir.join(FIRST), serde_json::json!({ "ids": ids }).to_string())
 }
 
@@ -491,6 +586,9 @@ pub struct Reading {
     at: u64,
     done: Vec<Done>,
     past: Arc<Vec<Past>>,
+    checked: u64,
+    at_work: BTreeMap<String, (Vec<Step>, String)>,
+    caught: Arc<Vec<(i64, String)>>,
     names: Vec<String>,
     notes: Vec<Note>,
 }
@@ -506,7 +604,14 @@ impl Reading {
             let one = std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str(&t).ok()).map(|v| ticket(&v));
             tickets.extend(one.filter(|t| t.play || mark(&file).is_some_and(|m| now - m.0 <= DEAD_MS)));
         }
-        let first = put(dir);
+        for t in tickets.iter_mut().filter(|t| t.started.is_some()) {
+            // (Being written: as it was at the last look, or its bar would leap.)
+            let of = std::fs::read_to_string(dir.join(format!("{}.steps", t.id))).ok().and_then(|s| serde_json::from_str::<Value>(&s).ok());
+            let of = of.map(|v| (steps(&v), text(&v, "now"))).or_else(|| self.at_work.remove(&t.id));
+            (t.steps, t.now) = of.unwrap_or_default();
+        }
+        self.at_work = tickets.iter().filter(|t| !t.steps.is_empty()).map(|t| (t.id.clone(), (t.steps.clone(), t.now.clone()))).collect();
+        let first = lifted(&put(dir), &tickets);
         let told = std::fs::read_to_string(dir.join(FAVOUR)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).unwrap_or(Value::Null);
         let pace = std::fs::read_to_string(dir.join(PACE)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).and_then(|v| Pace::of(&v));
         let favour = Favour { tags: texts(&told, "tags"), whos: texts(&told, "whos") };
@@ -539,6 +644,13 @@ impl Reading {
             self.names.sort();
             self.names.dedup();
         }
+        let (anew, added) = fresh(&dir.join("checks.jsonl"), &mut self.checked);
+        let wrong: Vec<(i64, String)> = added.iter().filter(|v| whole(v, "wrong").is_some_and(|n| n > 0)).map(|v| (whole(v, "at").unwrap_or(0), text(v, "who"))).collect();
+        if anew || !wrong.is_empty() {
+            let caught = Arc::make_mut(&mut self.caught);
+            caught.retain(|c| !anew && now - c.0 < PAST);
+            caught.extend(wrong);
+        }
         let told = std::fs::read_to_string(dir.join(MODE)).ok().and_then(|t| serde_json::from_str(&t).ok()).map_or(String::new(), |v| text(&v, "mode"));
         let mode = Mode::ALL.into_iter().find(|m| m.word() == told).unwrap_or_default();
         let next = queue(&tickets, now, mode);
@@ -547,6 +659,6 @@ impl Reading {
         let gather = timings.filter(|_| mode.timings() && !door_closed(&tickets, now, false)).map(|t| t + GATHER_MS);
         let mut running: Vec<Ticket> = tickets.into_iter().filter(|t| t.started.is_some()).collect();
         running.sort_by_key(|t| t.started);
-        Turns { running, next, paused, mode, favour, pace, gather, done: self.done.clone(), past: self.past.clone(), names: self.names.clone(), notes: self.notes.clone() }
+        Turns { running, next, paused, shown: dir.join(SHOWN).exists(), heard: dir.join(HEARD).exists(), mode, favour, pace, gather, done: self.done.clone(), past: self.past.clone(), caught: self.caught.clone(), names: self.names.clone(), notes: self.notes.clone() }
     }
 }

@@ -47,6 +47,20 @@ pub fn green_of(straw: f64) -> V3 {
     times(mix(plants_of(5778.0, 1.0), STRAW, straw), 1.06 + 0.2 * straw)
 }
 
+/// The salt of a world's mosses, among the plant maker's for the stones (`rocks/kinds.rs`).
+const MOSSES: u32 = 6087;
+/// The two mosses of a world's stones, the one in mats and the one in tufts: each a green of its own by the world's `seed`, from deep to golden, in its
+/// world's pigment by its star as its leaves are; the same all year, no moss turns in autumn (docs/flora/21-sources.md, F249).
+pub fn mosses(seed: u32, w: &TreeWorld) -> [V3; 2] {
+    let mut r = Stream::new(seed, MOSSES);
+    [0.86, 0.96].map(|all| {
+        let [straw, hue, light]: [f64; 3] = std::array::from_fn(|_| r.share());
+        let own = held(times(turned(in_world(green_of(0.02 + 0.24 * straw), w), 30.0 * (hue - 0.5)), all * (0.85 + 0.3 * light)));
+        // (Dark under a dim red star, as its leaves, never black: its shoots would not be seen.)
+        times(own, 1f64.max(0.24 / own[0].max(own[1]).max(own[2]).max(1e-3)))
+    })
+}
+
 /// What sets a species' leaves apart from its world's others: wax, silver hairs, another colour all year; or nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -95,6 +109,26 @@ fn held(c: V3) -> V3 {
     let most = c[0].max(c[1]).max(c[2]);
     let pure = 1.0 - c[0].min(c[1]).min(c[2]) / most;
     times(c, 1f64.min((MOST[0] + (MOST[1] - MOST[0]) * pure) / most))
+}
+/// What creeps over a world's ground and its gate: its two tones, from its climbers' own (`cols`), and its young shoots'. Greens from deep to fresh for the most;
+/// golden, silvery or a wine's red now and then; the shoots bronze, pale or a bright green, as those of the Earth's creepers.
+pub fn crept(cols: Tones, r: &mut Stream) -> (Tones, V3) {
+    let [which, hue, light, young]: [f64; 4] = std::array::from_fn(|_| r.share());
+    let own = cols.map(|c| {
+        let t = times(turned(c, 34.0 * (hue - 0.5)), 0.78 + 0.5 * light);
+        held(match which {
+            w if w < 0.1 => mix(times([1.42, 0.62, 0.62], 1.35 * bright(t)), t, 0.28),
+            w if w < 0.2 => mix(t, times(SILVER, 0.75), 0.5),
+            w if w < 0.34 => std::array::from_fn(|k| t[k] * [1.5, 1.2, 0.95][k]),
+            _ => t,
+        })
+    });
+    let shoot = match young {
+        y if y < 0.35 => mix(own[0], [0.5, 0.2, 0.14], 0.75),
+        y if y < 0.6 => std::array::from_fn(|k| own[0][k] * [1.75, 1.6, 1.55][k]),
+        _ => std::array::from_fn(|k| own[0][k] * [1.4, 1.45, 0.95][k]),
+    };
+    (own, held(shoot))
 }
 /// What its leaves' own colours are multiplied by to come to another, a little of its own left in it.
 fn to(cols: &Tones, want: Tones, left: f64) -> Tones {

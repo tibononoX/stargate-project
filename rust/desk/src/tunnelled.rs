@@ -5,7 +5,7 @@ use draw::bound::made;
 use draw::scene::Scene;
 use draw::trip::{Onto, Shape};
 use sim::trip::told::{self, By, Mesh, Room, Step, Target};
-use sim::trip::{Trip, WORMHOLE};
+use sim::trip::{Lines, Trip, WormholeParams};
 
 use crate::card::Card;
 
@@ -41,6 +41,9 @@ pub enum Shows {
     Over,
 }
 pub struct Tunnelled {
+    /// The numbers it is drawn with, and when the lines of a trip's start come: the game's own, or an editor's.
+    pub numbers: WormholeParams,
+    pub lines: Lines,
     trip: Trip,
     room: Room,
     block: Box<made::Trip>,
@@ -53,7 +56,20 @@ pub struct Tunnelled {
 impl Tunnelled {
     /// A trip along this way through the galaxy (light years), the same for the same two addresses (`sim::trip::seed_of`).
     pub fn new(way: &[[f64; 3]], seed: u32) -> Tunnelled {
-        Tunnelled { trip: Trip::new(way, seed, EXPECTED, &WORMHOLE, false), room: Room::new(true), block: Box::new(bytemuck::Zeroable::zeroed()), wall: None, drawn: false, cloth: None }
+        Tunnelled::with(way, seed, crate::saved::way().numbers, EXPECTED, false)
+    }
+    /// The same by other numbers, a world that takes so long to come, s, and less motion where asked for (`calm`).
+    pub fn with(way: &[[f64; 3]], seed: u32, numbers: WormholeParams, expected: f64, calm: bool) -> Tunnelled {
+        Tunnelled {
+            trip: Trip::new(way, seed, expected, &numbers, calm),
+            numbers,
+            lines: crate::saved::way().lines,
+            room: Room::new(true),
+            block: Box::new(bytemuck::Zeroable::zeroed()),
+            wall: None,
+            drawn: false,
+            cloth: None,
+        }
     }
     /// The tunnel from the world of this seed to that one's, along the way its wormhole goes through the galaxy; a straight one where either has no place
     /// in it: whatever the two are, it hides the world there while it loads.
@@ -78,6 +94,36 @@ impl Tunnelled {
     /// Whether a frame of it was drawn.
     pub fn shown(&self) -> bool {
         self.drawn
+    }
+    /// How it stands, for what it sounds like.
+    pub fn riding(&self) -> sound::ride::Riding {
+        let (t, stars) = (&self.trip, self.trip.slit_heard());
+        let s = |x: Option<f64>| x.map(|x| x as f32);
+        sound::ride::Riding {
+            t: t.time as f32,
+            leans: t.leans() as f32,
+            bend: t.bends() as f32,
+            white: s(t.white_from()),
+            stars: s(stars.first),
+            closes: s(stars.closes),
+            pace: self.numbers.slit_pace as f32,
+            loud: 1.0,
+        }
+    }
+    /// The bands of light that pass, from the so-manieth on, till so far on in its time.
+    pub fn passes(&self, from: usize, until: f64) -> impl Iterator<Item = sound::ride::Band> + '_ {
+        let of = |b: &sim::trip::Band| sound::ride::Band { at: b.at as f32, goes: b.goes as f32, long: b.long as f32, bright: b.bright as f32 };
+        self.trip.bands().iter().skip(from).take_while(move |b| b.at < until).map(of)
+    }
+    pub fn seed(&self) -> u32 {
+        self.trip.seed()
+    }
+    /// Its trip as it stands; taken to another moment, or another trip put in its place, stepped there by whoever has it (the Ascended Editor's bar).
+    pub fn trip(&self) -> &Trip {
+        &self.trip
+    }
+    pub fn goes_to(&mut self, trip: Trip) {
+        self.trip = trip;
     }
     /// The world there is ready: the trip may end.
     pub fn ready(&mut self) {
@@ -109,8 +155,8 @@ impl Tunnelled {
             scene.trip_begun(&card.device, wall)?;
         }
         let (block, wall, mut shows, mut failed) = (&mut *self.block, &mut self.wall, Shows::Tunnel, None);
-        let view = self.trip.view(dt.min(0.05));
-        told::draw(&mut self.room, &view, &WORMHOLE, [size[0] as usize, size[1] as usize], 1.0, &mut |step| match step {
+        let view = self.trip.view(dt.min(0.05)).from_within(&self.lines);
+        told::draw(&mut self.room, &view, &self.numbers, [size[0] as usize, size[1] as usize], 1.0, &mut |step| match step {
             Step::Wall { size, .. } => {
                 *wall = Some([size[0] as u32, size[1] as u32]);
                 failed = scene.trip_begun(&card.device, [size[0] as u32, size[1] as u32]).err().or(failed.take());
@@ -129,7 +175,7 @@ impl Tunnelled {
                     (By::Star, _) => "tripStar",
                     (By::Light, _) => "tripLight",
                     (By::Shown, _) => "tripShown",
-                    (By::Picture, _) => "tripPicture",
+                    (By::Picture, _) => "tripLines",
                 };
                 let shape = match d.mesh {
                     Mesh::Tube => Shape::Tube,
@@ -149,6 +195,19 @@ impl Tunnelled {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What is heard goes by the trip's own moments.
+    #[test]
+    fn its_sound_has_the_trips_own_moments() {
+        use sim::trip::{ARRIVAL, ENTRY, LINES, MOUTH, slit::SLIT};
+        use sound::ride::parts;
+        let same = |a: &[f32], b: &[f64]| assert_eq!(a.to_vec(), b.iter().map(|x| *x as f32).collect::<Vec<_>>());
+        same(&parts::LINES, &[LINES.all, LINES.gone]);
+        same(&parts::TURNS, &[ENTRY.turns_from, ENTRY.turns_to]);
+        same(&[parts::COMES], &[ARRIVAL.comes]);
+        same(&parts::MOUTH, &[MOUTH.goes, MOUTH.closes]);
+        same(&parts::STARS, &[SLIT.bands, SLIT.lit, SLIT.gone]);
+    }
 
     /// Two gates with no way between them through the galaxy: a straight tunnel, which goes on till the world there is ready, then ends.
     #[test]

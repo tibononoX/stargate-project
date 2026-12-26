@@ -35,7 +35,7 @@ const KEYS: &str = "Hold a mouse button to look round; W A S D, Space and Ctrl t
 F6: on foot, or flying again; on foot W A S D, Shift to sprint, Left Alt tapped to walk, Space, C; F by the puddle jumper (11 m to the gate's right, not drawn yet): sat in its pilot's seat; there \
 U its engine, W S A D Space C to go, the mouse its stick, Q E to roll, X flight mode (W S then its throttle), Left Alt to look round, Y held to leave it; in its other seats the mouse looks round; \
 PageUp and PageDown: an hour later, or sooner (a whole world's alone); F10: no waiting for the screen; F8: what the last frames took; \
-F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
+F2: the glow round what is bright, or none; F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
 F5: the jumper's HUD hidden, or not; F11; Escape.";
 /// What F4's colours tell (farPages.wgsl `levelsTinted`).
 const LEVELS_TOLD: &str = "drawn live, the map's finest level there: grey the base map alone, green the first, yellow the second, orange the third, red the fourth; \
@@ -141,6 +141,7 @@ struct Running {
     frames: u32,
     /// The longest frame since it was last told, and when the last one ended.
     longest: (Duration, Instant),
+    steps: crate::in_step::InStep,
     /// The menus, the hints, the map over the game; whether they held the keys at the last frame; when the next frame may be drawn.
     screened: Screened,
     holding: bool,
@@ -148,6 +149,10 @@ struct Running {
     caught: crate::caught::Caught,
     pads: crate::pads::Pads,
     paced: Instant,
+    /// When the next one is waited for, while it is.
+    due: Option<Instant>,
+    /// What a frame says, printed aside.
+    aside: base::aside::Aside,
     /// The worlds' grounds kept on the card, for the map and the sky.
     grounds: crate::skyward::Skyward,
     /// A mark asked for by the player (F12), left at the next chance.
@@ -226,7 +231,7 @@ impl Running {
             f.settle_anew(&o.pool);
             f.look_from_high(!o.told.old_look, &screen.card, &s);
             f.tint_levels(o.told.levels);
-            f.over.suns.every = o.told.suns_timed;
+            (f.over.suns.every, f.creepers) = (o.told.suns_timed, o.told.creepers);
             if o.told.keep.is_some() {
                 f.keep();
             }
@@ -237,11 +242,11 @@ impl Running {
         };
         scene.resize(&screen.card.device, &screen.card.queue, size)?;
         scene.smoothing().edges = o.told.edges.unwrap_or_default();
+        scene.glow_as(o.told.glow.unwrap_or(1.0));
         o.reports.card(&screen.card);
         o.reports.watch(&mut scene);
-        if o.told.full {
-            window.set_fullscreen(Some(Fullscreen::Borderless(None)));
-        }
+        screened.mapping.ask(&screen.card, &o.pool, screen.config.format);
+        screened.full = o.told.full.then_some(screened.ui.settings.graphics.full_screen);
         println!("{}\n{KEYS}", screen.card.name);
         let mut flown = flown;
         flown.iter_mut().for_each(|f| f.hud_keeps(&o.told, &o.root));
@@ -282,6 +287,7 @@ impl Running {
             title: String::new(),
             frames: 0,
             longest: (Duration::ZERO, Instant::now()),
+            steps: Default::default(),
             holding: screened.loads(),
             screened,
             caught: crate::caught::Caught::driven(o.told.drive.is_some()),
@@ -289,6 +295,8 @@ impl Running {
             driven: driven::Driving::new(&o.told)?,
             pads: Default::default(),
             paced: Instant::now(),
+            due: None,
+            aside: base::aside::Aside::new(),
             marks: false,
         })
     }
@@ -307,11 +315,17 @@ impl Running {
         let card = &self.screen.card;
         let format = self.screen.config.format;
         self.scene = Some(match &mut self.flown {
-            Some(f) => f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &o.root.join("cache")))?,
+            Some(f) => {
+                let mut next = f.again(card, &o.pool, (scene.size(), format), open::trust(card, o.told.by, &o.root.join("cache")))?;
+                next.glow_as(scene.glows());
+                next
+            }
             None => scene.again(&card.device, &card.queue, &o.pool, format)?,
         });
         o.reports.card(&self.screen.card);
         self.screened.lost();
+        self.screened.mapping.ask(&self.screen.card, &o.pool, format);
+        self.grounds.afar.lost();
         self.scene.iter_mut().for_each(|s| o.reports.watch(s));
         o.reports.black.say(format_args!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));
         self.telemetry.said(&format!("the card was lost; another in {:.2} s", from.elapsed().as_secs_f64()));
@@ -320,10 +334,10 @@ impl Running {
         Ok(())
     }
 
-    fn beat(&mut self, o: &Opened) -> Result<crate::screened::Asked, String> {
+    fn beat(&mut self, o: &Opened) -> Result<crate::screened::Wishes, String> {
         let began = self.profiler.now();
         if self.began > 0 && began - self.began > LATE {
-            println!("a frame took {:.0} ms:\n{}", (began - self.began) as f64 / 1e6, self.profiler.told(self.began));
+            self.aside.said(format!("a frame took {:.0} ms:\n{}", (began - self.began) as f64 / 1e6, self.profiler.told(self.began)));
             self.telemetry.late(began - self.began, &self.profiler.since(self.began));
             self.screened.watch.late(began - self.began, &self.profiler.since(self.began));
         }
@@ -358,14 +372,17 @@ impl Running {
                 crate::web::said(&_wrong.1);
             }
         }
+        let asked = self.draw(o);
+        // (Right after the beats this picture shows: before the next one's, a step was heard a picture late.)
         if let (Some(h), Some(f)) = (&mut self.heard, &self.flown) {
             let _heard = self.profiler.span(Lane::Frame, &"what is heard");
-            h.beat(f, self.told.elapsed().as_secs_f64());
+            self.screened.heard_by(h.beat(f, o.began.elapsed().as_secs_f64()));
         }
-        self.draw(o)
+        asked
     }
 
-    fn draw(&mut self, o: &Opened) -> Result<crate::screened::Asked, String> {
+
+    fn draw(&mut self, o: &Opened) -> Result<crate::screened::Wishes, String> {
         use wgpu::CurrentSurfaceTexture as T;
         let (s, Some(scene)) = (&mut self.screen, &mut self.scene) else { return Ok(Default::default()) };
         let Some(surface) = &s.surface else { return Ok(Default::default()) };
@@ -396,15 +413,13 @@ impl Running {
             self.screened.input.may_ask = self.pads.may_ask();
         }
         drop(pads);
-        if self.holding {
-            self.held.pads.clear();
-        } else {
-            self.held.pads.clone_from(&self.pads.list);
-        }
+        self.pads.to_play(&mut self.held.pads, self.holding);
         let there = if let Some(f) = &mut self.flown {
             self.held.map = matches!(self.screened.ui.shown(), Some(ui::Shown::Map(_)));
             let with = crate::played::With { card: &s.card, pool: &o.pool, reports: &o.reports, profiler: &self.profiler };
-            crate::played::beat(f, scene, (&self.fly, &mut self.held, &mut self.grounds), with, &mut encoder, s.config.width)?
+            let there = crate::played::beat(f, scene, (&self.fly, &mut self.held, &mut self.grounds), with, &mut encoder, s.config.width)?;
+            self.screened.input.map |= core::mem::take(&mut f.controls.maps);
+            there
         } else {
             scene.look(&s.card.queue, &Packet { eye: self.fly.eye });
             true
@@ -419,9 +434,13 @@ impl Running {
             let _screens = self.profiler.span(Lane::Frame, &"the screens");
             self.screened.draw(&s.card, &mut encoder, &into, [s.config.width, s.config.height], s.config.format, self.flown.as_ref(), grounds)
         };
+        let orders = {
+            let _closed = self.profiler.span(Lane::Frame, &"the card's orders written");
+            encoder.finish()
+        };
         {
             let _sent = self.profiler.span(Lane::Frame, &"sent to the card");
-            s.card.queue.submit([encoder.finish()]);
+            s.card.queue.submit([orders]);
         }
         if let Some(f) = &mut self.flown {
             f.sent(scene);
@@ -439,13 +458,16 @@ impl Running {
         }
         self.frames += 1;
         let ended = Instant::now();
-        self.telemetry.frame(ended - self.longest.1);
+        // (How long it took from when it was to begin, the card's own with it, as its last one read.)
+        let card = s.times.as_ref().map_or(0.0, |t| t.last.iter().map(|(_, ms)| ms).sum::<f64>()) / 1000.0;
+        let seen = self.steps.sent(surface, ended.saturating_duration_since(self.paced) + Duration::from_secs_f64(card));
+        self.telemetry.frame(ended - self.longest.1, seen);
         self.longest = (self.longest.0.max(ended - self.longest.1), ended);
         Ok(asked)
     }
 
     /// What the screens asked put to work.
-    fn answered(&mut self, events: &ActiveEventLoop, a: crate::screened::Asked) {
+    fn answered(&mut self, events: &ActiveEventLoop, a: crate::screened::Wishes) {
         if a.quit {
             #[cfg(target_arch = "wasm32")]
             crate::web::left();
@@ -476,6 +498,7 @@ impl Running {
         // (At the jumper's controls, the use key held with a display out: the cursor, to pick its rows.)
         let cursor = !a.holds && self.flown.as_ref().is_some_and(Flown::hud_cursor);
         self.caught.keep(&self.window, if tunnel { self.screened.ui.holds() } else { a.holds || dhd || cursor });
+        self.caught.look(&self.window, self.screened.ui.pointer);
         if self.caught.let_go(&self.window) {
             for down in [true, false] {
                 self.keyed(KeyCode::Escape, (down, false), None);
@@ -524,6 +547,13 @@ impl Running {
             KeyCode::F11 => self.window.set_fullscreen(if self.window.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) }),
             KeyCode::F9 => s.card.lose(),
             KeyCode::F12 => self.marks = self.screened.ui.dev.1,
+            KeyCode::F2 if self.screened.ui.dev.1 => {
+                if let Some(scene) = &mut self.scene {
+                    let much = if scene.glows() > 0.0 { 0.0 } else { 1.0 };
+                    scene.glow_as(much);
+                    println!("the glow round what is bright: {much}");
+                }
+            }
             KeyCode::F4 => {
                 if let Some(f) = &mut self.flown {
                     let on = !f.levels_tinted();
@@ -532,11 +562,7 @@ impl Running {
                 }
             }
             KeyCode::F5 => self.flown.iter_mut().for_each(|f| f.hud.hid = !f.hud.hid),
-            KeyCode::F7 => {
-                if let Some(scene) = &mut self.scene {
-                    println!("edges smoothed {}", scene.smoothing().turned());
-                }
-            }
+            KeyCode::F7 => self.scene.iter_mut().for_each(|scene| println!("edges smoothed {}", scene.smoothing().turned())),
             KeyCode::F8 => {
                 let mut each: String = s.times.iter().flat_map(|t| &t.last).map(|(n, ms)| format!("{ms:>8.3} ms Card {n}\n")).collect();
                 if let Some(ms) = self.flown.as_ref().and_then(Flown::beside_took) {
@@ -637,11 +663,14 @@ impl App {
             WindowEvent::MouseInput { state: ElementState::Pressed, button: winit::event::MouseButton::Left, .. } if !pointed => r.clicked(),
             WindowEvent::MouseWheel { delta, .. } => r.wheeled(delta),
             WindowEvent::RedrawRequested => {
-                match r.beat(&self.o) {
+                let asked = r.beat(&self.o);
+                let from = r.profiler.now();
+                match asked {
                     Ok(a) => r.answered(events, a),
                     Err(e) => done = Err(e),
                 }
                 r.tell(&self.o);
+                r.profiler.note(&"what was asked done, what is told", Lane::Frame, from, r.profiler.now() - from);
                 if self.o.told.load && r.flown.as_ref().is_none_or(|f| f.loading().is_none()) {
                     events.exit();
                 }
@@ -722,10 +751,15 @@ impl ApplicationHandler for App {
         #[cfg(not(feature = "driven"))]
         let each = r.screened.frame_time().map(Duration::from_secs_f64);
         if let Some(each) = each {
-            let (now, next) = (Instant::now(), r.paced + each);
+            let (now, next) = (Instant::now(), r.steps.next(r.paced, each));
             if now < next {
                 events.set_control_flow(ControlFlow::WaitUntil(next));
+                r.due = Some(next);
                 return;
+            }
+            // (How long after its time it was woken: a frame late for that was told late for nothing.)
+            if let Some(late) = r.due.take().map(|due| now.saturating_duration_since(due).as_nanos() as u64) {
+                r.profiler.note(&"woken after its time", Lane::Frame, r.profiler.now().saturating_sub(late).max(1), late);
             }
             r.paced = if now - next < each { next } else { now };
         }

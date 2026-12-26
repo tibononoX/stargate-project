@@ -1,0 +1,37 @@
+# The suns seen from their worlds (docs/rust-plan/19-the-suns/04-the-steps.md, step 2): found on 2026-12-25 by the rules and the worlds as they are placed; a place or an hour
+# moves with the rules of the land and of the orbits. As tools/today/light.views has a line. The hours are counted from the day --now=1765000000000 falls in: another --now is another moment.
+# Taken by: node tools/today/light.mjs take <folder> --list=suns [view,view] --clear
+# The same, the disc just hidden to nine tenths. As above; sun 33.95 up, 110.6 right; eclipsed 0.9000; 4.22 min watched before it is total.
+eclipse-592-nine gate:-17.3,10.0 3107.7187796 1.7,-110.64,-30.95 on=foot world=592
+# Total eclipse by a moon, its middle. Open sand, a strong corona. Main K 4910 K, activity 1.8. Disc 0.764 deg wide, 34.0 up, 112.3 right of the gate's own view; 3 deg above the look's middle.
+eclipse-592-middle gate:-17.3,10.0 3107.8284126 1.7,-112.30,-31.03 on=foot world=592
+# Total eclipse by a moon, low over ice: a sun as ours, and the land in the picture; its middle. Main G 5800 K, activity 0.5. Disc 0.498 deg wide, 16.7 up, 157.4 right-hand azimuth -157.4 (behind the gate's view).
+eclipse-4831-middle gate:-2.4,-13.8 42349.1614415 1.7,157.39,-13.71 on=foot world=4831
+# The same, the disc half behind the giant's edge. As above; eclipsed 0.4952; 5 min watched before the view named gone.
+giant-272-half gate:4.8,-13.2 5554.4329297 1.7,125.21,-24.94 on=foot world=272
+# The same with a great giant and an orange sun, over a desert, clear. Main K 4620 K, activity 4.8. Disc 0.916 deg wide, 28.0 up, 124.6 left of the gate's view.
+giant-272-gone gate:4.8,-13.2 5554.4674124 1.7,124.64,-25.02 on=foot world=272
+# A great, stormy red dwarf with the most spots, low at dusk. Main M 2580 K, activity 22.4. Disc 2.974 deg wide, 9.0 up going down, 67.2 left of the gate's view, 5 deg above the look's middle.
+dusk-5046 gate:8.5,14.7 642.7560000 1.7,67.23,-4.03 on=foot world=5046
+# The same star, near noon. Main M 2580 K, activity 22.4. 2.974 deg wide, 35.0 up, 171.2 left.
+noon-5046 gate:-7.0,-12.1 636.0000000 1.7,171.22,-31.04 on=foot world=5046
+# A red dwarf over a sand sea, on a world with one face to its sun (it stands still). Main M 2820 K, activity 7.0. 2.352 deg wide, 12.0 up always, 69.0 right.
+day-4605 gate:-16.0,-5.8 7959.3840000 1.7,-69.00,-8.03 on=foot world=4605
+# An active, less red dwarf, sun well up. Main M 3580 K, activity 18.4. 1.516 deg wide, 37.5 up, 155.7 left.
+day-3721 gate:-2.4,-13.8 7287.6000000 1.7,155.65,-33.53 on=foot world=3721
+# A hot star's world, midday, the sun low enough to have land in the view. Main A 9870 K, activity 1.2. 0.171 deg wide, 31.2 up at noon, 123.3 right.
+noon-3756 gate:-19.7,3.5 3972.0000000 1.7,-123.34,-27.16 on=foot world=3756
+# The same, dusk. As above; 9.0 up going down, 136.9 left; land 0.3 deg. Own weather Clear.
+dusk-3756 gate:2.4,-13.8 3978.4200000 1.7,136.88,-4.01 on=foot world=3756
+# Two suns that both light the day, 22 deg apart, both in the view. A close pair. Main G 5550 K, activity 0.7: 0.501 deg wide, 33.7 up, 117.2 right.
+apart-182 gate:-15.3,12.9 947.5548421 1.7,-104.65,-26.87 on=foot world=182
+# The same pair, both discs side by side. G 5550 K 0.501 deg wide at 39.7 up, 159.8 right; K 5060 K 0.361 deg wide at 39.6 up; 0.94 deg apart, 0.262 of its light, neither hidden. Land 1.5 deg.
+near-182 gate:-12.1,-7.0 3206.3048421 1.7,-160.38,-35.68 on=foot world=182
+# A close pair with a red one, both discs wide and near each other. Main K 5050 K: 0.677 deg wide, 16.5 up, 105.4 right, spots 0.49 %. Main M 3590 K: 0.501 deg wide, 15.4 up, 1.31 deg from it, 0.165 of its light, neither hidden.
+near-5094 gate:-15.3,12.9 5752.8341482 1.7,-105.76,-11.96 on=foot world=5094
+# A sun as the Earth's, open land: midday. Main G 5830 K, activity 0.4. 0.530 deg wide, 61.9 up, 171.5 left.
+noon-3517 gate:-7.0,-12.1 9588.0000000 1.7,171.49,-57.92 on=foot world=3517
+# The same, dusk. As above; 9.05 up going down, 82.0 right; land 1.7 deg. Own weather Scattered.
+dusk-3517 gate:-13.0,-10.9 9594.3720000 1.7,-82.02,-4.05 on=foot world=3517
+# Chulak: both discs near each other. G 5700 K 0.517 deg wide at 36.6 up, 8.1 right; M 2790 K 0.102 deg wide at 36.3 up, 0.67 deg from it, 0.0023 of its light, before it, not in front of the disc. Land 3.9 deg.
+near-1700000203 gate:-9.0,10.7 1952.1710811 1.7,-7.69,-32.45 on=foot world=1700000203

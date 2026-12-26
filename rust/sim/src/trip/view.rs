@@ -1,6 +1,6 @@
 //! What is drawn of a trip at a moment (today's `Trip.view`, its `TripView`): what `told::draw` hands the card.
 use super::rings::{RINGS, ring_at, rings_of};
-use super::slit::SLIT;
+use super::slit::{GOES, SLIT};
 use super::tunnel::{cross, dot, least, most, place_along, smooth, unit};
 use super::{ARRIVAL, ASIDE, BANDS, BREAKS, Band, ENTRY, Entry, FLASHES, MOUTH, RUSHES, Trip, WHOLE};
 use base::sums::{cos, exp, sin};
@@ -63,6 +63,26 @@ pub struct View<'a> {
     pub there: f64,
 }
 
+/// Taken from the place behind the water, whose view it is: that place breaks up into lines from the first moment on, all lines, then gone (s since one was
+/// taken).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lines {
+    /// (Before one is taken: it is breaking up already in the first picture.)
+    pub begins: f64,
+    pub all: f64,
+    pub thin: f64,
+    pub gone: f64,
+}
+pub const LINES: Lines = Lines { begins: -0.3, all: 1.15, thin: 1.0, gone: 1.95 };
+impl View<'_> {
+    /// The same begun with no flash (the owner, 2026-12-25): one's last view as it was, drawn out into lines, no white over it.
+    pub fn from_within(self, l: &Lines) -> Self {
+        let t = self.time;
+        let picture = if self.picture > 0.0 || t < l.gone { 1.0 - smooth(l.thin, l.gone, t) } else { 0.0 };
+        View { picture, smear: smooth(l.begins, l.all, t), white: if t < ENTRY.back { 0.0 } else { self.white }, ..self }
+    }
+}
+
 /// The bands of light now: the `BANDS` nearest the eye of those in sight, the nearest first; none with the tunnel's mouth, as bright a ring going by.
 fn lit(bands: &[Band], time: f64, slit: Option<f64>) -> [f32; 3 * BANDS] {
     let mut near = [(0f64, Band { at: 0.0, goes: 0.0, long: 0.0, bright: 0.0 }); BANDS];
@@ -119,10 +139,12 @@ impl Trip {
         let closed = self.closed();
         let open = if since.is_none() || until > 0.0 { 0.0 } else { 1.0 - closed };
         // Leaning into the bend; a slight tremble, more in the bends (none for who asks for less motion).
-        let (cl, sl) = (cos(self.lean), sin(self.lean));
+        // (Upright while the way is straight: the slit lies level, as in the film.)
+        let lean = self.lean * (1.0 - self.straight());
+        let (cl, sl) = (cos(lean), sin(lean));
         let up = [0, 1, 2].map(|j| self.up[j] * cl + across[j] * sl);
         let right = [0, 1, 2].map(|j| across[j] * cl - self.up[j] * sl);
-        let shake = if self.calm { 0.0 } else { ((p.trembles * PI) / 180.0) * (0.6 + 0.8 * least(1.0, self.lean.abs() / 0.3)) };
+        let shake = if self.calm { 0.0 } else { ((p.trembles * PI) / 180.0) * (0.6 + 0.8 * least(1.0, lean.abs() / 0.3)) };
         let phase = f64::from(self.seed % 97) * 0.37;
         let dx = shake * (0.6 * sin(33.3 * time + phase) + 0.4 * sin(55.9 * time + 2.0 * phase));
         let dy = shake * (0.6 * sin(25.8 * time + 3.0 * phase) + 0.4 * sin(45.9 * time + phase));
@@ -146,7 +168,7 @@ impl Trip {
             rings: &self.rings,
             eye: self.eye,
             level: [across[0], across[1], across[2], self.up[0], self.up[1], self.up[2]].map(|v| v as f32),
-            lean: self.lean,
+            lean,
             time,
             gone: self.gone,
             left: far,
@@ -168,7 +190,7 @@ impl Trip {
             streaks: if calm { 0.0 } else { smooth(back, drawn, time) * (1.0 - smooth(turns_to - 0.4, turns_to + 0.7, time)) },
             specks: if calm { 0.0 } else { p.specks * smooth(turns_to - 0.6, turns_to + 0.4, time) * (1.0 - 0.6 * open) },
             slit: since.filter(|since| !(*since < 0.0 || (*since > SLIT.gone && closed >= 1.0))).unwrap_or(-1.0),
-            stream: since.filter(|since| !(*since < SLIT.bands)).map_or(0.0, |_| p.stream * (1.0 - closed)),
+            stream: since.filter(|since| !(*since < SLIT.bands)).map_or(0.0, |since| p.stream * (1.0 - closed) * (1.0 - p.straight * smooth(GOES[0], GOES[1], since))),
             which: ((u64::from(self.seed) + 7919 * u64::from(self.times)) % 1_000_003 * 2) as u32,
             edge,
             rim: if until > 0.0 { smooth(45.0, 20.0, edge) } else { 0.0 },

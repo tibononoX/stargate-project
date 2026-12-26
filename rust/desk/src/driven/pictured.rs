@@ -28,11 +28,26 @@ impl Shooting {
         }
         Some(self.done.take().map_or(Poll::Pending, Poll::Ready))
     }
+    /// The file the next frame's picture goes to, if one is asked for.
+    pub fn wanted(&self) -> Option<&Path> {
+        self.wanted.as_ref().map(|w| w.0.as_path())
+    }
     /// A picture that is not the window's, sent to the card already: written, and kept by its name for a sheet.
     pub fn of(&mut self, card: &Card, picture: &wgpu::Texture, name: &str, to: &Path) -> Result<String, String> {
         let p = read(card, picture, None)?;
         self.kept.keep(name, &p);
         written(&p, to)
+    }
+    /// The same of a scene's own picture (`Scene::picture`), whose first row is the lowest.
+    pub fn of_scene(&mut self, card: &Card, picture: &wgpu::Texture, name: &str, to: &Path) -> Result<String, String> {
+        let (wide, high, rows) = read(card, picture, None)?;
+        let p = (wide, high, rows.chunks_exact(wide as usize * 3).rev().flatten().copied().collect());
+        self.kept.keep(name, &p);
+        written(&p, to)
+    }
+    /// Those kept put in this order, by their names.
+    pub fn ordered(&mut self, names: &[String]) {
+        self.kept.ordered(names);
     }
     /// Those kept in one, so wide, px, so many across.
     pub fn sheet(&mut self, to: &Path, [wide, across]: [u32; 2]) -> Result<String, String> {
@@ -64,6 +79,10 @@ fn read(card: &Card, picture: &wgpu::Texture, part: Option<[u32; 4]>) -> Result<
     let all = draw::pictures::read(&card.device, &card.queue, picture)?;
     let blue_first = matches!(picture.format().remove_srgb_suffix(), wgpu::TextureFormat::Bgra8Unorm);
     Ok(cut(&all, [picture.width(), picture.height()], part, blue_first))
+}
+/// A picture sent to the card already, written; it is not kept for a sheet.
+pub fn of_card(card: &Card, picture: &wgpu::Texture, to: &Path) -> Result<String, String> {
+    written(&read(card, picture, None)?, to)
 }
 /// A picture written as a PNG; what it says of it.
 #[cfg(target_arch = "wasm32")]

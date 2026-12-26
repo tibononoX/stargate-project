@@ -25,6 +25,14 @@ pub(super) fn stands(f: &Flown) -> Vec<(&'static str, [f64; 3])> {
 pub fn toward(f: &Flown, name: &str) -> Result<[f64; 2], String> {
     let all = stands(f);
     let want = name.to_lowercase();
+    if want.ends_with("sun") {
+        // (As the land lies, the sky's third way is its other way round.)
+        let hour = &f.over.light.hour;
+        let [x, y, z] = if want.contains("other") { hour.suns.first().ok_or("no other sun")?.at } else { hour.sun.at };
+        let d = f.walking.own_way([x, y, -z]);
+        let (far, right) = aside([0.0; 2], f.at.yaw, [d[0], d[2]]);
+        return Ok([right, d[1].atan2(far).to_degrees() - way(f)[1]]);
+    }
     // (Those that stand there; else a part of the jumper, its ramp, a seat.)
     let to = match all.iter().find(|(n, _)| n.to_lowercase().ends_with(&want)) {
         Some((_, to)) => *to,

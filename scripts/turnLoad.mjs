@@ -14,7 +14,9 @@ export const ROOM = 60;
  *  the sessions can use from the computer, I'll let you decide the figures"; of the first: "maximum of 50% of everything [...] so I can continue using the computer").
  *    cap    the share of the processor's threads, percent, that Windows holds all the turns' programs to (scripts/turnCap.ps1), the others left to the
  *           owner's own; 0, all of them. A timing is held in the first only, where none starts: its figures would be wrong.
- *    third  a third job starts beside two while the processor, by what it did of late and what such a job takes, stays under this; 0, never
+ *    third  a third job starts beside two while the processor, by what it did of late and what such a job takes, stays under this; 0, never; Infinity, whatever
+ *           the processor does (the owner, 2026-12-25: "Yes, make both"; under 120 before it, it said no for 4.3 hours of a day: docs/workflow/11, W1). Slow has since then
+ *           what Normal had ("slow should have the current normal mode behavior"; 70 before). Over a hundred: a job was measured alone, and takes less beside others
  *    games  turns that run the game at once: nothing can hold the graphics card under a share; one copy takes 14 to 46 % of it
  *  (Their names there, since "Rename those in Slower, Slow, Normal", 2026-12-24: slow is Slower, normal is Slow, full is Normal. The words here and in mode.json
  *  stay, or a mode picked before would be read as another.)
@@ -22,8 +24,8 @@ export const ROOM = 60;
  *  one alone 3 and 10 %, a fourth job nothing more: the processor has 8 cores for its 16 threads.) */
 export const MODES = {
   slow: { cap: 50, third: 0, games: 1, timings: false },
-  normal: { cap: 75, third: 70, games: 2, timings: true },
-  full: { cap: 0, third: 95, games: 2, timings: true },
+  normal: { cap: 75, third: 120, games: 2, timings: true },
+  full: { cap: 0, third: Infinity, games: 2, timings: true },
 };
 /** How far back "of late" goes. */
 export const LATELY_MS = 30_000;
@@ -44,8 +46,8 @@ export function takes(done, t) {
 }
 
 /** Whether there is room for one more job that takes `need`: `busy`, the processor of late, undefined until it was watched long enough; `young`, what those
- *  take that started since, which it does not show yet; `free`, GB; `third`, the mode's. */
-export const roomy = ({ busy, young, need, free, third }) => busy !== undefined && free >= FREE_GB && busy + young.reduce((a, b) => a + b, 0) + need <= third;
+ *  take that started since, which it does not show yet; `free`, GB; `third`, the mode's: without a limit, only the memory counts. */
+export const roomy = ({ busy, young, need, free, third }) => free >= FREE_GB && (third === Infinity || (busy !== undefined && busy + young.reduce((a, b) => a + b, 0) + need <= third));
 
 /** The processor's mean of late, percent, looked at each time it is asked; undefined until it was looked at long enough. */
 export function lately(look = spent, now = Date.now) {

@@ -1,0 +1,45 @@
+// The steps of what a turn runs (the owner, 2026-12-25: "to actually show the progression of the current thing being done in the turn instead of it being a simple
+// timer", "mix both in one bar"): those its command and its scripts are to go through, by their words; and those it went through, which scripts/turnCap.ps1 sees by
+// the programs that run and writes in `<ticket>.steps` beside the turns. The owner's overview draws the bar by them (rust/overview/src/read/steps.rs).
+import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import path from 'node:path';
+
+/** More is no plan: a loop, or a tool's own long script. */
+const MOST = 12;
+const OF = [
+  [/\bcargo(?:\.exe)?\s+(?:\+\S+\s+)?(?:clippy|check|c)\b/g, ['check']],
+  [/\bcargo(?:\.exe)?\s+(?:\+\S+\s+)?(?:build|b|run|r)\b/g, ['build']],
+  [/\bcargo(?:\.exe)?\s+(?:\+\S+\s+)?(?:test|t|bench)\b/g, ['build', 'test']],
+  [/\bvitest\b/g, ['test']],
+  [/\bdrive\.mjs\b[^\n]*--open|\b(?:desk|ascended)[\w-]*\.exe/g, ['game']],
+];
+
+/** Those told by the text of a command and its scripts, in order: "check", "build", "test", "game", two alike in a row being one; undefined, none is told. */
+export function plan(text) {
+  const lines = text.split('\n').filter((l) => !/^\s*(#|\/\/)/.test(l)).join('\n');
+  const all = OF.flatMap(([what, kinds]) => [...lines.matchAll(what)].map((m) => ({ at: m.index, kinds }))).sort((a, b) => a.at - b.at);
+  const out = all.flatMap((o) => o.kinds).filter((k, i, a) => k !== a[i - 1]);
+  return out.length && out.length <= MOST ? out : undefined;
+}
+
+/** Those a turn went through, for those done; its file taken away. */
+export function gone(dir, id) {
+  const file = path.join(dir, `${id}.steps`);
+  if (!existsSync(file)) return undefined;
+  try {
+    const { steps } = JSON.parse(readFileSync(file, 'utf8'));
+    return steps?.length ? steps : undefined;
+  } catch {
+    return undefined;
+  } finally {
+    rmSync(file, { force: true });
+  }
+}
+
+/** What a turn that was ended from outside left behind. */
+export function swept(dir, now, day = 24 * 3600_000) {
+  for (const f of readdirSync(dir).filter((f) => /\.steps(\.new)?$/.test(f))) {
+    const file = path.join(dir, f);
+    if (now - (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? now) > day) rmSync(file, { force: true });
+  }
+}

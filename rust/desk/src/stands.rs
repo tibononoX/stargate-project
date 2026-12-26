@@ -2,19 +2,39 @@
 //! the land's light on it, its ground.
 use draw::scene::Scene;
 use forms::gate::told::Light;
+use base::jobs::{Pool, State};
 
 use crate::card::Card;
 use crate::gated::{BALL, Gated, Seen};
 
+/// Over a world by ship from so high, m, nothing that stands on it is seen: a gate and its DHD, some 9 m round, are under a pixel.
+const FAR_OVER: f64 = 20_000.0;
+
 impl crate::flown::Flown {
+    /// Whether it is flown over so high that nothing standing on its land is seen, played: what stands there is made ready aside, a part at a time.
+    pub(crate) fn far_over(&self) -> bool {
+        !self.settles() && !self.trip.going() && self.high() > FAR_OVER
+    }
     /// The gate this frame: told as it is seen where the chart is its own and the eye sees it (`sight.rs`), left out anywhere else and on any other world.
-    pub(crate) fn gate_beat(&self, gated: &mut Option<Gated>, card: &Card, scene: &mut Scene, _: &world::pieces::Seen, focal: f64) {
+    pub(crate) fn gate_beat(&mut self, gated: &mut Option<Gated>, (card, pool): (&Card, &Pool), scene: &mut Scene, focal: f64) {
         let which = self.over.place().mapped.facts.which;
         if which.body != world::other_world::Body::Gate {
             return scene.gate_told(&card.queue, None, false);
         }
         if gated.is_none() {
-            *gated = Gated::of_seed(which.seed);
+            // (Gone over to by ship, so high over its land that none of it would be seen: made on a job's thread, there long before it is.)
+            if self.far_over() {
+                let ago = self.dialled;
+                let asked = self.others.gate_made.get_or_insert_with(|| crate::gate_ahead::made(card, pool, which.seed, Some(ago)));
+                match asked.take() {
+                    State::Waiting => return scene.gate_told(&card.queue, None, false),
+                    State::Done(g) => (*gated, self.others.gate_made) = (g, None),
+                    State::Failed => self.others.gate_made = None,
+                }
+            }
+            if gated.is_none() {
+                *gated = Gated::of_seed(which.seed);
+            }
         }
         let (chart, at) = (&self.over.under.chart, &self.at);
         let [ex, ez] = chart.flat(at.up, self.over.radius());
@@ -33,6 +53,9 @@ impl crate::flown::Flown {
             let ground = gated.ground.get_or_insert_with(|| world::moment::gate_foot::GateFoot::new(&place));
             if let Some(foot) = ground.foot(&place, squares, f, &self.over.light.sky.colors) {
                 gated.foot = foot;
+            }
+            if gated.along.is_none() {
+                gated.along = ground.along(&place, squares, world::moment::gate_foot::WATER);
             }
             if gated.dhd_high.is_none() {
                 gated.dhd_high = ground.high_at(&place, squares, [forms::dhd::told::SPOT[0], forms::dhd::told::SPOT[1]]);
@@ -53,8 +76,9 @@ impl crate::flown::Flown {
             }
             gated.doing = dialled.beat(&dhd.keys, now, &mut dhd.look);
         }
-        crate::posed::gate_posed(self.posed, (&mut gated.doing, gated.dhd.as_mut()));
-        scene.gate_light(&card.queue, &if chart.at_gate { dialled.light(&gated.doing, gated.horizon.glow(), now, self.over.light.open()[1]) } else { sim::gate_light::numbers(None, self.over.light.open()[1], &[]).flat() });
+        self.gate_posed((&mut gated.doing, gated.dhd.as_mut()), dialled, now);
+        let its = if chart.at_gate { dialled.light(&gated.doing, gated.horizon.glow(), (now, gated.horizon.clock()), &self.over.light) } else { sim::gate_light::numbers(None, self.over.light.open()[1], &[]) };
+        self.lamps_told(card, scene, its, chart.at_gate);
         let wormhole = dialled.moves.and_then(|m| m.wormhole).map(|w| (w.passage, w.vortex));
         gated.horizon.beat(card, scene, wormhole, (now, self.when.since), here.as_ref().filter(|_| in_view));
         gated.kawoosh.beat(card, scene, wormhole, now, here.as_ref().filter(|_| in_view), gated.horizon.bent);

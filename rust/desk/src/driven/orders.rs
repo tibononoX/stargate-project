@@ -22,37 +22,50 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   hold W, release W  held till let go of (release: all of them)
   type \"3000\"       typed
   turn 40 -5 [1]    the view turned right and up, degrees, over so many seconds, by the mouse, while it is caught
-  face \"DHD\" [1]    the view turned to look at it: \"gate\", \"DHD\", \"jumper\", its ramp, a seat
+  face \"DHD\" [1]    the view turned to look at it: \"gate\", \"DHD\", \"jumper\", its ramp, a seat, \"the sun\"
   mouse 300 -20 [1] the mouse moved so far right and down, as the device counts
+  pad X+left:-1,0 1 a controller's button X down and its left stick pushed left (each right and down +, -1 to 1), 1 s, then let go; its buttons A, LB,
+                    d-pad-up, right-stick-in...; pad hold X: till the next pad; pad alone: all let go
   point 812,300     the pointer put there, px of the window; point \"Grass\": on what is so named
   click [right|double] [812,300 | \"Grass\" 2]   pressed there, or where the pointer is
   drag [right] 100,200 300,400 [0.5]   its button held from one to the other (places or names), the mouse moved as much
   wheel -3          turned, lines
   pick \"Page\" \"Cacti\"   one of a dropdown's: opened, then clicked
   set \"Height\" 2.5  a bar moved till its figure is that one (a length in m); set \"Height\" 40%: so far along it
-  wait 2            seconds; wait settled [120]: till all is in round the eye; wait \"Saved\" [10]: till it is on the screen; wait no \"Saved\" [10]
+  wait 2            seconds, 60 at the most; wait settled [120]: till all is in round the eye; wait \"Saved\" [10]: till it is on the screen; wait no \"Saved\" [10]
   here [all]        where one is, what stands round one, what F would do; all: the frames' figures, the clock and the like too
   screen [all | \"words\"]  the same, then the screen as text, its controls and its words (all: the compass's too); or its lines with those words alone
   shot a.png [view] the window's picture, or the view's alone, written in the folder the orders come from
   sheet a.png       the pictures taken since the last sheet, small, side by side, each with its name
   frames [5]        how many frames a second, and the longest, over so many seconds
   world 3000        another world, opened in place (3000,planet-3000-3-moon-3: another of its bodies)
-  go 25.871,41.296 [60]   over that latitude and longitude, so high, m, flying
+  go 25.871,41.296 [60]   over that latitude and longitude, so high, m, flying; sat at a jumper's controls, the jumper there with one
+  near 3            out in space, so many of its sun's radii from that sun's middle, on the side of the world one is on, in the jumper if one sits in it; then face \"the sun\"
   spot \"3000 5.082912N 29.937443E 1.7m h94.2 d12.0 t29561280 foot c47\"   where the developer's panel says a recorded run was: its world opened,
                     the eye put there, turned so, at that moment, on foot or flying; a figure read wrong is told
   be \"the pilot's seat\"   put there at once, not walked: seated, the engine on, its HUD up; any seat; \"the gate\": on foot before it, from
                     wherever one is (to begin one's own work there; the walk, the ramp, the seats, the DHD are tried by the orders by goal)
   hour 14.5         the hour where one is
+  flare 2 [1]       a flare on the sun, that adds so many times its light at its height, so many minutes of life from now (one is a second); 0: none
   state page.json   the editor's: its tabs, its pages and its windows as that file keeps them
   ground \"Sand\" [\"Low sun\" \"10 m\" \"A slope\" B]   the editor's Texture Viewer, that kind, all else as those words of its tab's say (a light, a
                     distance, a shape, what is shown, a kind it meets, propositions by their letters, today's): done once it is drawn
   grounds \"Sand\" sand.png [today's B]   that kind by each light, at each distance and shape, today's beside its propositions (or those named), in one
   sound \"Woods\" [\"Dusk\" \"A wind\" \"only Birds\" \"facing 90\"]   the editor's Audio Tuner, on that cover (or \"The world opened\"), all else as those words of
                     its tab's say: what is heard there, layer by layer, and where each sound is, its loudness, its pitches, its checks; no words: as it is
-                    now. \"A\": the leaves' proposition A let out beside today's (\"of Water\": whose). A copy given orders is silent
-  sounds woods.png [\"Woods\" \"Dawn\" A \"30 s\"]   the same, then a minute of it (or so long) written: its sound (.wav), its picture in time and
-                    by pitch, its figures (.txt); today's and the proposition both, at one loudness
-  close             the program closed";
+                    now. \"Past a jumper\", \"An owl, in a wood\": the places where one thing is heard. A copy given orders is silent
+  sounds woods.png [\"Woods\" \"Dawn\" \"30 s\"]   the same, then a minute of it (or so long) written: its sound (.wav), its picture in time and
+                    by pitch, its figures (.txt)
+  wormhole \"Earth\" \"Chulak\" \"6.2 s\"   the editor's Wormhole Viewer: that trip held at that moment (or \"-0.4 s\", before one is taken, \"into the water\", \"the stars\", \"the blue bands\", \"all white\",
+                    \"out of the water\", \"from 3 s to 5 s\" over and over; none: played), all else as the game has it but for the words of its tab (\"takes 12 s\",
+                    \"Half as fast\", \"less motion\", \"Speed 30\"), and at the water \"from behind\", \"looking -40 5\" (to the right, up), \"the eye at 2.6 1.7 -0.5\" (aside, high,
+                    before it), \"its streaks #80ccea\"; no words: as it is
+  wormholes in.png [\"-0.4 s\" \"the stars\" \"from behind\"]   those moments of it on one sheet, from one start (none named: nine, from half through the water to out of it): each at
+                    the gate's water at noon, in low sun and at midnight, the tunnel's once; its other words as wormhole's; then all as it was
+  sound             in the game: what is heard now, each sound's loudness and where it is (the first time: it is heard from then on, by no device)
+  sounds trip.wav   in the game: all that was heard since the last time, written, and how loud it was
+  stay 10           kept open so many minutes with no order (else it closes by itself after 3), 30 at the most
+  close             the program closed: heard at once if it is sent alone, whatever is in hand; the last of a list, done even if one before it goes wrong";
 
 /// A place of the window: px, or what is so named (which of several, from 1).
 #[derive(Clone, Debug, PartialEq)]
@@ -97,6 +110,8 @@ pub enum Order {
     /// What stands in the world, by its name.
     Face(String, f64),
     Mouse([f64; 2], f64),
+    /// A controller held so, for so many seconds; none: till the next.
+    Pad(super::Pad, Option<f64>),
     Point(Place),
     Click(Button, u32, Option<Place>),
     Drag(Button, Place, Place, f64),
@@ -119,11 +134,15 @@ pub enum Order {
     World(Which),
     /// Latitude, longitude, degrees; how high, m.
     Go([f64; 2], f64),
+    /// How far from the sun's middle, in its radii.
+    Near(f64),
     /// The eye put at a spot read off a picture of the developer's panel.
     Spot(crate::spot::Spot),
     /// Put at once in a seat, or before the gate.
     Be(String),
     Hour(f64),
+    /// How much a flare made on the sun adds at its height, its light = 1; how many minutes of life till then.
+    Flare(f64, f64),
     State(PathBuf),
     /// The Ascended Editor's Texture Viewer shown, as its dropdowns' words say; its pictures of a kind, in one.
     Ground(Vec<String>),
@@ -132,9 +151,19 @@ pub enum Order {
     Sound(Vec<String>),
     /// So much of it written: its sound, its picture, its figures.
     Sounds(Vec<String>, PathBuf),
+    /// Its Wormhole Viewer's trip shown, as its tab's words say.
+    Wormhole(Vec<String>),
+    /// Several moments of it, those at the water by three lights, on one sheet; each by itself in a folder of its name.
+    Wormholes(Vec<String>, PathBuf),
+    /// How long it is kept open with no order, s.
+    Stay(f64),
     Close,
 }
 
+/// Seconds waited for by their number, at the most: one of 300, meant as frames, left the game standing still on its owner's screen (2026-12-25).
+const RESTS: f64 = 60.0;
+/// Minutes kept open with no order, at the most.
+const STAYS: f64 = 30.0;
 /// How long what is waited for may take where nothing is said, s.
 const SETTLES: f64 = 120.0;
 const COMES: f64 = 10.0;
@@ -228,6 +257,26 @@ fn pair(text: &str) -> Option<[f64; 2]> {
     Some([a.parse().ok()?, b.parse().ok()?])
 }
 
+/// "X+left:-1,0": a controller's buttons down, its sticks pushed.
+fn pad(named: &str) -> Result<super::Pad, String> {
+    let mut p = super::Pad::default();
+    for part in named.split('+') {
+        let stick = part.split_once(':').and_then(|(which, at)| Some((["left", "right"].iter().position(|s| *s == which)?, pair(at)?)));
+        if let Some((k, at)) = stick {
+            p.sticks[2 * k..2 * k + 2].copy_from_slice(&at.map(|v| v.clamp(-1.0, 1.0)));
+        } else {
+            let is = |b: &&str| b.replace(' ', "-").eq_ignore_ascii_case(part);
+            p.down.push(ui::controls::PAD_BUTTONS.iter().position(|b| is(&b)).ok_or(format!("no button of a controller named \"{part}\""))?);
+        }
+    }
+    Ok(p)
+}
+
+/// Seconds that may be waited for by their number.
+fn few(s: f64) -> Result<f64, String> {
+    if s > RESTS { Err(format!("{s} seconds of nothing, {RESTS} at the most: wait for what you need (settled, \"words\", \"the ramp\" down)")) } else { Ok(s) }
+}
+
 /// A line read; none: nothing on it.
 pub fn read(line: &str) -> Result<Option<Order>, String> {
     let mut words = cut(line)?.into_iter();
@@ -253,6 +302,11 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         "turn" => Order::Turn([w.needed("how far right")?, w.needed("how far up")?], w.number().unwrap_or(0.5)),
         "face" => Order::Face(w.text("what")?, w.number().unwrap_or(0.5)),
         "mouse" => Order::Mouse([w.needed("how far right")?, w.needed("how far down")?], w.number().unwrap_or(0.2)),
+        "pad" => {
+            let holds = w.word("hold");
+            let pad = if w.all.peek().is_some() { pad(&w.text("which button")?)? } else { return Ok(Some(Order::Pad(super::Pad::default(), None))) };
+            Order::Pad(pad, if holds { None } else { Some(w.number().unwrap_or(0.0)) })
+        }
         "point" => Order::Point(place(&mut w)?),
         "click" => {
             let button = w.button();
@@ -269,7 +323,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         },
         "frames" => Order::Frames(w.number().unwrap_or(5.0)),
         "wait" => match w.number() {
-            Some(s) => Order::Wait(For::Seconds(s), s),
+            Some(s) => Order::Wait(For::Seconds(few(s)?), s),
             None if w.word("settled") => Order::Wait(For::Settled, w.number().unwrap_or(SETTLES)),
             None => {
                 let no = w.word("no");
@@ -296,7 +350,9 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             let named = w.text("where")?;
             Order::Go(pair(&named).ok_or(format!("{named}: a latitude and a longitude, degrees: 25.871,41.296"))?, w.number().unwrap_or(60.0))
         }
+        "near" => Order::Near(w.needed("how many of the sun's radii")?.max(1e-6)),
         "hour" => Order::Hour(w.needed("which hour")?),
+        "flare" => Order::Flare(w.needed("how many times the sun's light")?, w.number().unwrap_or(1.0)),
         "state" => Order::State(w.text("which file")?.into()),
         "ground" => Order::Ground(w.rest()),
         "grounds" => {
@@ -304,10 +360,16 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             Order::Grounds([vec![kind], w.rest()].concat(), to.into())
         }
         "sound" => Order::Sound(w.rest()),
+        "wormhole" => Order::Wormhole(w.rest()),
+        "wormholes" => {
+            let to = w.text("into which file")?;
+            Order::Wormholes(w.rest(), to.into())
+        }
         "sounds" => {
             let to = w.text("into which file")?;
             Order::Sounds(w.rest(), to.into())
         }
+        "stay" => Order::Stay(60.0 * w.needed("how many minutes").and_then(|m| if m > STAYS { Err(format!("{m} minutes: {STAYS} at the most")) } else { Ok(m) })?),
         "close" => Order::Close,
         _ => return Err(format!("no order \"{first}\"")),
     };
@@ -444,6 +506,9 @@ mod tests {
             ("turn 40 -5", Order::Turn([40.0, -5.0], 0.5)),
             ("face \"DHD\"", Order::Face("DHD".into(), 0.5)),
             ("mouse 300 -20 1", Order::Mouse([300.0, -20.0], 1.0)),
+            ("pad X+left:-1,0 1", Order::Pad(super::super::Pad { sticks: [-1.0, 0.0, 0.0, 0.0], down: vec![2] }, Some(1.0))),
+            ("pad hold d-pad-up", Order::Pad(super::super::Pad { sticks: [0.0; 4], down: vec![12] }, None)),
+            ("pad", Order::Pad(super::super::Pad::default(), None)),
             ("point 812,300", Order::Point(Place::At([812.0, 300.0]))),
             ("click", Order::Click(Button::Left, 1, None)),
             ("click right \"Its grass\"", Order::Click(Button::Right, 1, Some(named("Its grass", None)))),
@@ -483,16 +548,21 @@ mod tests {
             ("shot \"out/a b.png\"", Order::Shot("out/a b.png".into(), false)),
             ("world 3000", Order::World(Which::gate(3000))),
             ("go 25.871,41.296", Order::Go([25.871, 41.296], 60.0)),
+            ("near 3", Order::Near(3.0)),
             (
                 "spot \"3000 5.5N 29.25W 1.7m h94.5 d12.5 t29561280 foot\"",
                 Order::Spot(crate::spot::Spot { which: Which::gate(3000), on: [5.5, -29.25], high: 1.7, facing: 94.5, up: -12.5, time: 29_561_280.0, walks: true }),
             ),
             ("hour 14.5", Order::Hour(14.5)),
+            ("flare 2 0.5", Order::Flare(2.0, 0.5)),
             ("state page.json", Order::State("page.json".into())),
             ("ground Sand \"Low sun\" b", Order::Ground(["Sand", "Low sun", "b"].map(String::from).into())),
             ("grounds Sand sand.png b", Order::Grounds(["Sand", "b"].map(String::from).into(), "sand.png".into())),
             ("sound Woods \"A wind\"", Order::Sound(["Woods", "A wind"].map(String::from).into())),
-            ("sounds w.png Woods A \"30 s\"", Order::Sounds(["Woods", "A", "30 s"].map(String::from).into(), "w.png".into())),
+            ("wormholes in.png \"6.2 s\"", Order::Wormholes(vec!["6.2 s".into()], "in.png".into())),
+            ("wormhole Earth Chulak \"6.2 s\"", Order::Wormhole(["Earth", "Chulak", "6.2 s"].map(String::from).into())),
+            ("sounds w.png Woods Dusk \"30 s\"", Order::Sounds(["Woods", "Dusk", "30 s"].map(String::from).into(), "w.png".into())),
+            ("stay 10", Order::Stay(600.0)),
             ("close", Order::Close),
         ] {
             assert_eq!(one(line), order, "{line}");
@@ -507,9 +577,12 @@ mod tests {
             ("key", "which key"),
             ("key Hyper", "no key named"),
             ("click \"Go", "not closed"),
+            ("pad Q", "no button"),
             ("point", "where?"),
             ("point 3", "where?"),
             ("wait", "for what"),
+            ("wait 300", "60 at the most"),
+            ("stay 60", "30 at the most"),
             ("engine", "on, or off"),
             ("sit", "in which seat"),
             ("dial", "which world"),
@@ -538,8 +611,8 @@ mod tests {
     #[test]
     fn each_order_has_its_line_of_help() {
         for word in [
-            "sit", "use", "walk", "engine", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "spot", "hour",
-            "state", "close",
+            "sit", "use", "walk", "engine", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "pad", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "spot", "hour",
+            "state", "stay", "close", "wormhole",
         ] {
             assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");
         }

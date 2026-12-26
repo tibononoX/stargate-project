@@ -1,4 +1,5 @@
 //! He walks in the jumper as it lies on a slope and as it flies (tickets 131 to 133): in a world opened, on the card.
+#![allow(clippy::unwrap_used)]
 mod common;
 
 use std::path::PathBuf;
@@ -121,7 +122,8 @@ fn through_it(f: &mut Flown, wanted: f64, shot: Shot) {
     f.step(&Asked { walks: true, ..Asked::default() });
     // (Its ramp down, anew where it was: it rests on the ground it is let down on.)
     for _ in 0..if wanted == 5.0 { 1 } else { 2 } {
-        f.boarding.as_mut().unwrap().ramp();
+        let b = f.ship.as_ref().unwrap().flying.ship;
+        f.boarding.as_mut().unwrap().ramp(&b);
         for _ in 0..450 {
             goes(f, [0.0, 0.0], false, 0, 0.0);
         }

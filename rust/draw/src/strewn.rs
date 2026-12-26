@@ -6,7 +6,7 @@ pub const GRAIN: [&str; 2] = ["u_relief", "u_marks"];
 
 /// A block of four bytes a place, with its smaller ones (`sizes`: the first `side` a side, each next half as wide).
 pub(crate) fn block(device: &wgpu::Device, queue: &wgpu::Queue, label: &str, side: u32, sizes: &[&[u8]]) -> wgpu::TextureView {
-    let bytes: Vec<u8> = sizes.iter().flat_map(|s| s.iter().copied()).collect();
+    let bytes = sizes.concat();
     let d = wgpu::TextureDescriptor {
         label: Some(label),
         size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: side },
@@ -18,14 +18,21 @@ pub(crate) fn block(device: &wgpu::Device, queue: &wgpu::Queue, label: &str, sid
         view_formats: &[],
         texture_binding_view_dimension: None,
     };
-    device.create_texture_with_data(queue, &d, wgpu::util::TextureDataOrder::MipMajor, &bytes).create_view(&Default::default())
+    crate::pictures::laid(device, queue, &d, &bytes).create_view(&Default::default())
 }
 
+/// The rocks' grain on the card, made on any thread that has it: each block with its smaller ones, the first `side` a side.
+pub struct Grain([wgpu::TextureView; 2]);
+impl Grain {
+    pub fn of(device: &wgpu::Device, queue: &wgpu::Queue, side: u32, blocks: [&[&[u8]]; 2]) -> Grain {
+        Grain([0, 1].map(|k| block(device, queue, GRAIN[k], side, blocks[k])))
+    }
+}
 impl crate::scene::Scene {
-    /// The rocks' grain given: each block with its smaller ones, the first `side` a side. From then on it is what the things' shaders read.
-    pub fn grain(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, side: u32, blocks: [&[&[u8]]; 2]) -> Result<(), String> {
-        for (name, sizes) in GRAIN.iter().zip(blocks) {
-            self.data.pictures.insert((*name).to_string(), block(device, queue, name, side, sizes));
+    /// The rocks' grain given: from then on it is what the things' shaders read.
+    pub fn grain(&mut self, device: &wgpu::Device, grain: Grain) -> Result<(), String> {
+        for (name, block) in GRAIN.iter().zip(grain.0) {
+            self.data.pictures.insert((*name).to_string(), block);
         }
         self.regroup(device)
     }
@@ -50,7 +57,7 @@ pub struct Lot {
 }
 /// A kind's model on the card: its corners (a stone's nine numbers each; the others', twelve), which makes each corner of each triangle, in numbers of 16
 /// bits or of 32; which programs draw it.
-struct Model {
+pub struct Model {
     corners: wgpu::Buffer,
     index: (wgpu::Buffer, wgpu::IndexFormat),
     count: u32,
@@ -90,13 +97,10 @@ impl Default for Things {
         Things { models: Vec::new(), lying: None, lots: Vec::with_capacity(LOTS) }
     }
 }
-impl Things {
-    /// A kind's model put on the card, drawn by those programs.
-    pub fn put(&mut self, device: &wgpu::Device, kind: usize, corners: &[f32], triangles: Triangles<'_>, by: Drawn) {
+impl Model {
+    /// A model on the card, made on any thread that has it, drawn by those programs.
+    pub fn of(device: &wgpu::Device, corners: &[f32], triangles: Triangles<'_>, by: Drawn) -> Model {
         use base::bytemuck::cast_slice;
-        if self.models.len() <= kind {
-            self.models.resize_with(kind + 1, || None);
-        }
         let made = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
         let (index, count) = match triangles {
             Triangles::Narrow(t) => {
@@ -106,7 +110,16 @@ impl Things {
             }
             Triangles::Wide(t) => ((made("a thing's triangles", cast_slice(t), wgpu::BufferUsages::INDEX), wgpu::IndexFormat::Uint32), t.len()),
         };
-        self.models[kind] = Some(Model { corners: made("a thing's corners", cast_slice(corners), wgpu::BufferUsages::VERTEX), index, count: count as u32, by });
+        Model { corners: made("a thing's corners", cast_slice(corners), wgpu::BufferUsages::VERTEX), index, count: count as u32, by }
+    }
+}
+impl Things {
+    /// A kind's model given.
+    pub fn put(&mut self, kind: usize, model: Model) {
+        if self.models.len() <= kind {
+            self.models.resize_with(kind + 1, || None);
+        }
+        self.models[kind] = Some(model);
     }
     pub fn has(&self, kind: usize) -> bool {
         self.models.get(kind).is_some_and(Option::is_some)
@@ -117,7 +130,7 @@ impl Things {
         if self.lying.as_ref().is_none_or(|b| b.size() < bytes.len() as u64) {
             self.lying = Some(device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("the things lying"),
-                size: (bytes.len() as u64).next_power_of_two().max(1 << 14),
+                size: (bytes.len() as u64).next_power_of_two().max(1 << 18),
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             }));
@@ -144,6 +157,15 @@ impl Things {
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>, by: Drawn) {
         let Some(lying) = &self.lying else { return };
         self.draw_with(p, by, lying, &self.lots);
+    }
+    /// The ground under each of a world's own kinds near, a part of the window each (`under`).
+    pub(crate) fn draw_under(&self, p: &mut wgpu::RenderPass<'_>) {
+        let Some(lying) = &self.lying else { return };
+        let each = size_of::<Lain>() as u64;
+        for l in self.lots.iter().filter(|l| self.models.get(l.kind).is_some_and(|m| m.as_ref().is_some_and(|m| m.by == Drawn::Sown))) {
+            p.set_vertex_buffer(0, lying.slice(u64::from(l.first) * each..u64::from(l.first + l.count) * each));
+            p.draw(0..4, 0..l.count);
+        }
     }
     /// Some of them, told in a list of their own (`lying`, by `lots`): those drawn by those programs.
     pub(crate) fn draw_with(&self, p: &mut wgpu::RenderPass<'_>, by: Drawn, lying: &wgpu::Buffer, lots: &[Lot]) {

@@ -5,10 +5,10 @@ use crate::programs::{Made, Programs};
 
 pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 const NAME: &str = "u_aurora";
-/// Over what is there as light adds in an eye: 1 - (1 - a) (1 - b).
-pub const OVER: wgpu::BlendState = {
-    let screen = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::OneMinusSrc, operation: wgpu::BlendOperation::Add };
-    wgpu::BlendState { color: screen, alpha: screen }
+/// Over what is there: added, what the picture tells besides (how fast what is there goes) kept.
+pub const ADDED: wgpu::BlendState = wgpu::BlendState {
+    color: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add },
+    alpha: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::Zero, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add },
 };
 
 pub struct Aurora {

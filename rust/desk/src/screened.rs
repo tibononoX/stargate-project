@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use web_time::Instant;
 
 use draw::scene::Scene;
-use ui::settings::{Api, Edges, Settings};
+use ui::settings::{Api, Edges, Graphics, Settings};
 use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::keyboard::KeyCode;
 use world::moment::Reach;
@@ -12,12 +12,12 @@ use world::pieces::nodes::Detail;
 
 use crate::card::Card;
 use crate::flown::Flown;
-use crate::hinted::Hinted;
+use crate::hinted::{Fresh, Hinted};
 
 /// The settings' file, beside the program's own files (out of git).
 pub const FILE: &str = "settings.json";
 /// What the screens ask of the program.
-pub type Asked = ui::Asked;
+pub type Wishes = ui::Asked;
 
 /// The key of the window a button of the developer's panel stands for.
 pub fn key_of(d: ui::Do) -> winit::keyboard::KeyCode {
@@ -27,6 +27,7 @@ pub fn key_of(d: ui::Do) -> winit::keyboard::KeyCode {
         ui::Do::Later => KeyCode::PageUp,
         ui::Do::Sooner => KeyCode::PageDown,
         ui::Do::Edges => KeyCode::F7,
+        ui::Do::Glow => KeyCode::F2,
         ui::Do::Waits => KeyCode::F10,
         ui::Do::Times => KeyCode::F8,
         ui::Do::Lose => KeyCode::F9,
@@ -41,18 +42,25 @@ pub struct Screened {
     painter: Option<draw::screens::Screens>,
     /// The star map's own drawing, under the screens.
     mapper: Option<draw::map::Mapper>,
+    /// The same being made ahead.
+    pub(crate) mapping: crate::maps_ahead::MapsAhead,
     pub input: ui::Input,
     file: Option<PathBuf>,
     began: Instant,
     here: ui::Here,
+    /// The build's word, shown while the game has none of its own.
+    built: Option<ui::Toast>,
     /// What the hints were last made for.
     hinted: Option<Hinted>,
+    fresh: Fresh,
     /// The world last named for the map, and the body its system's map calls it.
     galaxy: Option<(world::other_world::Which, Option<String>)>,
     /// What the developer's panel is told of the frames and of how fast one goes.
     pub watch: crate::watched::Watch,
     /// The mouse turns the view (the window's catch): the dot in its middle.
     pub aim: bool,
+    /// The game started full screen by a word (`--full`), whatever its settings had: what those said then. So till that setting is changed.
+    pub full: Option<bool>,
 }
 
 impl Screened {
@@ -66,14 +74,18 @@ impl Screened {
             ui: ui::Screens::new(settings, dev),
             painter: None,
             mapper: None,
+            mapping: Default::default(),
             input: ui::Input::default(),
             file,
             began: Instant::now(),
             here: ui::Here::default(),
             hinted: None,
+            fresh: Fresh::default(),
+            built: None,
             galaxy: None,
             watch: Default::default(),
             aim: false,
+            full: None,
         }
     }
     /// The game's screens for another program's view (the Ascended Editor): the player's settings read from `file`, never written.
@@ -141,12 +153,10 @@ impl Screened {
 
     /// The card was lost: what was on it is made again on the next.
     pub fn lost(&mut self) {
-        (self.painter, self.mapper) = (None, None);
+        (self.painter, self.mapper, self.mapping) = Default::default();
         self.ui.again();
     }
 
-    /// The screens drawn over `into`, a window `size` px, as `flown` is now; `grounds`, the worlds' grounds on the card's cubes (the star map's: what it
-    /// is told of them, and the cubes by the number it names them by). Gives what they ask.
     #[allow(clippy::too_many_arguments)]
     pub fn draw(
         &mut self,
@@ -167,10 +177,19 @@ impl Screened {
                 self.ui.settings.game.hud_outside = f.hud.outside.on;
                 self.write();
             }
-            let now = Hinted::of(f);
+            if f.hud.onland.turned.take() {
+                self.ui.settings.game.on_land = f.hud.onland.much;
+                self.write();
+            }
+            if f.hud.avoids.turned.take() {
+                self.ui.settings.game.avoids = f.hud.avoids.on;
+                self.write();
+            }
+            let now = self.fresh.told(Hinted::of(f), self.input.time);
             if self.hinted != Some(now) {
                 (self.here.hints, self.hinted) = (now.said(&self.ui.settings.controls.controls()), Some(now));
             }
+            self.here.toast = f.ramp_warned().map(|text| ui::Toast { text, busy: true }).or(self.built);
             self.here.fits = Some(crate::whereabouts::fits(f));
             if full {
                 self.watch.open = self.ui.shown;
@@ -195,9 +214,10 @@ impl Screened {
         self.here.tunnel = flown.is_some_and(|f| f.trip.covers());
         let loading = self.here.loading.is_some();
         self.here.aim &= !loading;
-        // (The compass at the top of the view on foot, no screen open.)
-        self.here.compass = flown.filter(|_| self.ui.shown.is_none() && !loading).and_then(crate::whereabouts::compass_of);
+        // (The compass at the top of the view on foot, no screen open; none in the place behind a gate's water, which has no north.)
+        self.here.compass = flown.filter(|f| self.ui.shown.is_none() && !loading && !f.crossing.within).and_then(crate::whereabouts::compass_of);
         let (shapes, asked) = self.ui.frame(&mut self.input, &self.here);
+        self.mapper = self.mapper.take().or_else(|| self.mapping.take());
         if let Some(map) = &shapes.map {
             let mapper = self.mapper.get_or_insert_with(|| draw::map::Mapper::new(&card.device, format));
             mapper.draw(&card.device, &card.queue, encoder, into, size, map, cubes);
@@ -231,24 +251,41 @@ impl Screened {
     }
     /// A world being opened before there is one (`Flown::new_told`): its loading screen, told outright.
     pub fn loading(&mut self, l: Option<crate::loading::Loading>) {
-        self.here.loading = l.map(crate::loading::shown);
+        self.opens(l.map(crate::loading::shown));
+    }
+    /// A loading screen in the caller's own words (a hidden run's window, `shown.rs`).
+    pub fn opens(&mut self, o: Option<ui::loading::Opening>) {
+        self.here.loading = o;
     }
     /// The build's word, a toast top right till another; none, nothing.
     pub fn building(&mut self, said: Option<ui::Toast>) {
-        self.here.toast = said;
+        (self.built, self.here.toast) = (said, said);
     }
 
     /// The settings put to work: in the world flown, its scene, the window.
     /// The Sound page's settings, heard from the next beat.
-    pub fn heard(&self, h: &mut crate::heard::Heard) {
+    pub fn heard(&mut self, h: &mut crate::heard::Heard) {
         h.set(&self.ui.settings.sound);
+        self.heard_by(h);
     }
-    pub fn apply(&self, flown: Option<&mut Flown>, scene: Option<&mut Scene>, window: &winit::window::Window) {
+    /// What it is heard through in fact, for its page to say: another device may be plugged in at any time; what was done on the screens, heard.
+    pub fn heard_by(&mut self, h: &mut crate::heard::Heard) {
+        h.screens(std::mem::take(&mut self.ui.did));
+        let (s, by) = (&mut self.ui.settings.sound, h.through());
+        (s.found, s.offered, s.headphones) = (by, h.offered(), by == ui::settings::Through::Headphones);
+    }
+    pub fn apply(&mut self, flown: Option<&mut Flown>, scene: Option<&mut Scene>, window: &winit::window::Window) {
         self.applied(flown, scene);
-        let full = window.fullscreen().is_some();
-        if full != self.ui.settings.graphics.full_screen {
-            window.set_fullscreen(self.ui.settings.graphics.full_screen.then_some(winit::window::Fullscreen::Borderless(None)));
+        let asked = self.asked_full();
+        if window.fullscreen().is_some() != asked {
+            window.set_fullscreen(asked.then_some(winit::window::Fullscreen::Borderless(None)));
         }
+    }
+    /// Whether the window is to be full screen: as its setting has it, or as it was started, till that is changed.
+    fn asked_full(&mut self) -> bool {
+        let own = self.ui.settings.graphics.full_screen;
+        self.full = self.full.filter(|then| *then == own);
+        own || self.full.is_some()
     }
     /// The settings put to work in the world and its scene alone, not the window (the Ascended Editor's, whose window is its own).
     pub fn applied(&self, flown: Option<&mut Flown>, scene: Option<&mut Scene>) {
@@ -256,25 +293,13 @@ impl Screened {
         let g = &s.graphics;
         if let Some(f) = flown {
             f.widen(s.game.wide);
-            f.motion = f64::from(s.game.motion);
+            (f.motion, f.rays) = (f64::from(s.game.motion), f64::from(s.game.rays));
             f.hud.modes.arriving.bringing.off = !s.game.brings;
-            f.hud.outside.on = s.game.hud_outside;
+            (f.hud.outside.on, f.hud.onland.much, f.hud.avoids.on) = (s.game.hud_outside, s.game.on_land, s.game.avoids);
             let c = s.controls.controls();
             (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4]], f64::from(c.look), c.looks);
             f.hud.displays.named(&f.controls.binds);
-            f.detailed(g.land.of([
-                Detail { k: 2.5, finest: 120.0, morph: 0.3, high: 2.0 },
-                Detail { k: 3.0, finest: 160.0, morph: 0.3, high: 2.5 },
-                Detail::default(),
-                Detail { k: 6.0, finest: 300.0, morph: 0.3, high: 3.0 },
-            ]));
-            let near = g.ground.of([200.0f32, 230.0, 270.0, 400.0]) - 35.0;
-            f.over.under.reach = Reach {
-                near: [near * 130.0 / 235.0, near],
-                grass: g.grass.of([200.0, 500.0, 750.0, 1000.0]),
-                trees: g.trees.of([3000.0, 5000.0, 6500.0, 8000.0]),
-                parallax: g.ground.of([0.0, 6.0, 10.0, 15.0]),
-            };
+            drawn_by(f, g);
         }
         if let Some(scene) = scene {
             scene.smoothing().edges = match g.edges {
@@ -308,4 +333,47 @@ impl Screened {
 /// A run that plays, not one that tries or times something: it reads the player's settings and writes them.
 pub fn plays(t: &crate::told::Told) -> bool {
     t.shot.is_none() && t.time.is_none() && t.tour.is_none() && t.level.is_none() && t.pops.is_none() && t.pops_finer.is_none() && t.reference.is_none() && t.weigh.is_none() && t.sunmap.is_none() && t.lights.is_none()
+}
+
+/// A picture's or a timing's told a quality (`--quality`).
+pub fn drawn_at(f: &mut Flown, level: ui::settings::Level) {
+    let mut g = Graphics::default();
+    g.at(level);
+    drawn_by(f, &g);
+}
+/// How fine a world is drawn and how far, by the player's Graphics settings.
+fn drawn_by(f: &mut Flown, g: &Graphics) {
+    f.detailed(g.land.of([
+        Detail { k: 2.5, finest: 120.0, morph: 0.3, high: 2.0 },
+        Detail { k: 3.0, finest: 160.0, morph: 0.3, high: 2.5 },
+        Detail::default(),
+        Detail { k: 6.0, finest: 300.0, morph: 0.3, high: 3.0 },
+    ]));
+    let near = g.ground.of([200.0f32, 230.0, 270.0, 400.0]) - 35.0;
+    f.over.under.reach = Reach {
+        near: [near * 130.0 / 235.0, near],
+        grass: g.grass.of([200.0, 500.0, 750.0, 1000.0]),
+        trees: g.trees.of([3000.0, 5000.0, 6500.0, 8000.0]),
+        models: g.trees.of([60.0, 100.0, 150.0, 150.0]),
+        parallax: g.ground.of([0.0, 6.0, 10.0, 15.0]),
+    };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Started full screen by a word, it is so whatever its settings had, till that setting is changed: by it from then on.
+    #[test]
+    fn full_screen_by_a_word_holds_till_its_setting_is_changed() {
+        let mut s = Screened::new(None, false);
+        s.ui.settings.graphics.full_screen = false;
+        assert!(!s.asked_full(), "in a window as its settings have it");
+        s.full = Some(false);
+        assert!(s.asked_full() && s.asked_full(), "full screen as it was asked, and stays so");
+        s.ui.settings.graphics.full_screen = true;
+        assert!(s.asked_full(), "by its setting now");
+        s.ui.settings.graphics.full_screen = false;
+        assert!(!s.asked_full(), "back in its window by its setting");
+    }
 }

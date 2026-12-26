@@ -40,43 +40,73 @@ fn offFeet(p: vec2f) -> f32 {
   return select(d, 0.0, inside);
 }
 
-fn contactShade(d: f32) -> f32 {
-  return min(1.0, exp(-d / 0.035) + 0.25 * exp(-d / 0.16));
-}
+// Where the gate's legs come out of the ground, m from its middle along it, from the ring's inner edge to its outer one; how high its middle stands over that ground.
+// Then how thick half of the ring is, m (y), so far out from its middle (x): five times thinner at its inner edge than at its outer one. As
+// forms/src/gate/layout.rs has it, held to it by desk/src/lips.rs. (Taken as thick all along as at its outer edge, each leg had a black square on the ground at its
+// thin end: ticket 155.)
+const LEG_: vec3f = vec3f(1.4315, 2.5161, 2.1351);
+const LEG_THICK_: array<vec2f, 5> = array<vec2f, 5>(vec2f(2.571, 0.046), vec2f(2.706, 0.11), vec2f(3.0, 0.135), vec2f(3.06, 0.183), vec2f(3.3, 0.236));
+// The DHD's foot, as wide as a stone so many m from its middle to its side.
+const FEET_WIDE_: f32 = 0.25;
 
-fn contactAt(p: vec2f) -> f32 {
-  if (length(p) > 3.006072 && length(p - vec2f(-4.1, 4.6)) > 0.89) {
-    return 0.0;
+// How far from the gate's nearer leg a place is, m, by that leg's own outline at the ground, 0 within it; how thick half of the leg is there, m.
+fn offLegs_(p: vec2f) -> vec2f {
+  let x: f32 = clamp(abs(p.x), LEG_.x, LEG_.y);
+  let r: f32 = length(vec2f(x, LEG_.z));
+  var thick: f32 = LEG_THICK_[0].y;
+  for (var i: i32 = 1; i < 5; i++) {
+    let a: vec2f = LEG_THICK_[i - 1];
+    let b: vec2f = LEG_THICK_[i];
+    thick = select(thick, mix(a.y, b.y, min((r - a.x) / (b.x - a.x), 1.0)), r > a.x);
   }
-  let dz: f32 = max(0.0, abs(p.y) - 0.23595);
-  let leg: f32 = min(length(vec2f(max(0.0, max(1.431474 + p.x, -p.x - 2.516072)), dz)), length(vec2f(max(0.0, max(1.431474 - p.x, p.x - 2.516072)), dz)));
-  return max(contactShade(leg), 0.85 * contactShade(offFeet(p)));
+  return vec2f(length(vec2f(abs(p.x) - x, max(abs(p.y) - thick, 0.0))), thick);
 }
 
+// Whether a place is too far from both for any of it.
+fn offGate_(p: vec2f) -> bool {
+  return length(p) > 3.006072 && length(p - vec2f(-4.1, 4.6)) > 0.89;
+}
+
+// What the ground does round the gate's legs and the DHD's feet, as round a stone as wide as they are there (`stoneBy`): how shut in it is against them (x), how
+// far its wind's ripples have died down (y), 0 to 1.
+fn gateBy_(p: vec2f) -> vec2f {
+  if (offGate_(p)) {
+    return vec2f(0.0);
+  }
+  let leg: vec2f = offLegs_(p);
+  let legs: vec2f = vec2f(leg.x) / (vec2f(0.34, 0.55) * leg.y + vec2f(0.01, 0.02));
+  let feet: vec2f = vec2f(offFeet(p)) / (vec2f(0.34, 0.55) * FEET_WIDE_ + vec2f(0.01, 0.02));
+  return max(exp(-legs * legs), exp(-feet * feet));
+}
+
+// The ground settled against them, m: a low lip, as round a stone; each world its own, how high, how wide and how ragged, a little higher on one face, and of
+// the leg's thin end so many times less (world/src/numbers `bulges_of`). The highest it is on this world; then how high there.
+fn bermTop_() -> f32 {
+  return 0.6 * max(world_.bulge_.x * (1.0 + abs(world_.bulgeLook_.w)), world_.bulge_.z) * (1.0 + 0.5 * world_.bulgeLook_.x);
+}
 fn bulgeAt(p: vec2f) -> f32 {
-  if (length(p) > 3.006072 && length(p - vec2f(-4.1, 4.6)) > 0.89) {
+  if (offGate_(p)) {
     return 0.0;
   }
   let ragged: f32 = 1.0 + world_.bulgeLook_.x * (bulgeSmooth(p, world_.bulgeLook_.y) - 0.5);
-  let dz: f32 = max(0.0, abs(p.y) - 0.23595);
-  let lean: f32 = 1.0 + world_.bulgeLook_.w * sign(p.y);
-  var most: f32 = 0.0;
-  for (var s: i32 = 0; s < 2; s++) {
-    let side: f32 = select(1.0, -1.0, s == 0);
-    let dx: f32 = max(0.0, max(world_.bulgeLook_.z * (1.431474 - side * p.x), side * p.x - 2.516072));
-    most = max(most, world_.bulge_.x * lean * bulgeBump(length(vec2f(dx, dz)), world_.bulge_.y));
-  }
-  most = max(most, world_.bulge_.z * bulgeBump(offFeet(p), world_.bulge_.w));
-  return most * ragged;
+  let lean: f32 = 1.0 + world_.bulgeLook_.w * clamp(p.y / 0.1, -1.0, 1.0);
+  let leg: vec2f = offLegs_(p);
+  let whole: f32 = leg.y / LEG_THICK_[4].y;
+  let legs: f32 = world_.bulge_.x * lean * mix(1.0 / world_.bulgeLook_.z, 1.0, whole) * bulgeBump(leg.x, 1.5 * world_.bulge_.y * mix(0.4, 1.0, whole));
+  let feet: f32 = world_.bulge_.z * bulgeBump(offFeet(p), 1.5 * world_.bulge_.w);
+  return 0.6 * max(legs, feet) * ragged;
 }
 
 fn moundsNear(p: vec2f) -> vec4i {
   let g: vec2f = (p - mounds_.moundsAt_.xy) / mounds_.moundsAt_.z;
-  if (mounds_.moundsAt_.w < 0.5 || g.x < 0.0 || g.y < 0.0 || g.x >= 16.0 || g.y >= 16.0) {
+  if (mounds_.moundsAt_.w < 0.5 || g.x < 0.0 || g.y < 0.0 || g.x >= 32.0 || g.y >= 32.0) {
     return vec4i(0);
   }
+  // (Four cells in each, their four lips' numbers in eight bits apiece: desk/src/lips.rs `Cells`.)
   let c: vec2i = vec2i(g);
-  return mounds_.moundCell_[c.y * 16 + c.x];
+  let four: vec4i = mounds_.moundCell_[c.y * 8 + (c.x >> 2u)];
+  let own: i32 = four[c.x & 3];
+  return vec4i(own & 255, (own >> 8u) & 255, (own >> 16u) & 255, (own >> 24u) & 255);
 }
 
 fn moundOne(k: i32, p: vec2f) -> f32 {
@@ -87,6 +117,46 @@ fn moundOne(k: i32, p: vec2f) -> f32 {
   let w: f32 = 0.5625 * m.z + 0.03;
   let d: f32 = max(0.0, length(p - m.xy) - m.z);
   return select(m.w * exp(-(d / w) * (d / w)), 0.0, d > 3.0 * w);
+}
+
+// What the ground does round a stone near (docs/plant-maker-plan/23, T5): how shut in it is against it (x), how far its wind's ripples have died down
+// there (y), 0 to 1. From where its lip starts, under it (desk/src/lips.rs INSET): none is as round as this, and from its side it stood out as a dark crescent.
+fn stoneBy(k: i32, p: vec2f) -> vec2f {
+  if (k == 0) {
+    return vec2f(0.0);
+  }
+  let m: vec4f = mounds_.mound_[k - 1];
+  let d: f32 = max(0.0, length(p - m.xy) - m.z);
+  let w: vec2f = vec2f(d) / vec2f(0.34 * m.z + 0.01, 0.55 * m.z + 0.02);
+  return exp(-w * w);
+}
+
+// How far from the eye that goes, m: to where the ground's relief ends, or nearer where there are more lips than the block holds; and how much of it is left.
+fn stonesEnd_() -> f32 {
+  return clamp(mounds_.moundsAt_.w, 1.0, max(fr.u_parallax, 1.0));
+}
+fn stonesNear(off: f32) -> f32 {
+  let far: f32 = stonesEnd_();
+  return 1.0 - smoothstep(0.6 * far, far, off);
+}
+
+// How far from where it starts a stone shows on its ground, m: its lip over 1.5 mm, its ripples dying down (desk/src/lips.rs `reach`).
+fn lipReach_(m: vec4f) -> f32 {
+  return max((0.5625 * m.z + 0.03) * sqrt(log(max(m.w / 0.0015, 1.0))), 1.9 * (0.55 * m.z + 0.02));
+}
+
+// The highest of a square's lips, m.
+fn lipTop_(near: vec4i) -> f32 {
+  var top: f32 = 0.0;
+  for (var i = 0; i < 4; i++) {
+    if (near[i] > 0) { top = max(top, mounds_.mound_[near[i] - 1].w); }
+  }
+  return top;
+}
+
+fn stonesBy(p: vec2f) -> vec2f {
+  let near: vec4i = moundsNear(p);
+  return max(max(stoneBy(near.x, p), stoneBy(near.y, p)), max(stoneBy(near.z, p), stoneBy(near.w, p)));
 }
 
 fn moundAt(p: vec2f, near: vec4i) -> f32 {

@@ -1,7 +1,7 @@
 //! The place of a third turn: shut or open, and by what (the owner, 2026-12-24: "show if it's locked/unavailable or not including concise text for its
 //! conditions to become available"). The rules are the turns' script's own (scripts/turn.mjs, `room`; scripts/turnLoad.mjs, `roomy`, `takes`).
 use crate::live::Live;
-use crate::read::turns::{AT_ONCE, Done, FREE_GB, LATELY_MS, REST, Ticket, Turns, UNKNOWN, WITH_ROOM, plays};
+use crate::read::turns::{AT_ONCE, Done, FREE, FREE_GB, LATELY_MS, REST, Ticket, Turns, UNKNOWN, WITH_ROOM, plays};
 
 /// What keeps it shut, or what the computer has to have for it, which changes every second: `told`.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -10,7 +10,7 @@ pub enum Third {
     #[default]
     Taken,
     Shut(&'static str),
-    /// The mode's limit for the processor, what the next job takes of it, and those begun of late, each since when: percent.
+    /// The mode's limit for the processor (`FREE`, none), what the next job takes of it, and those begun of late, each since when: percent.
     By { limit: i64, needs: i64, young: Vec<(i64, i64)> },
 }
 /// As it stands now.
@@ -82,8 +82,12 @@ impl Third {
         let free = live.memory[1] - live.memory[0];
         if free < FREE_GB {
             shut(format!("{free:.0} GB of memory free, opens from {FREE_GB:.0}"))
+        } else if *limit == FREE {
+            Some(Told { open: true, words: format!("{free:.0} GB of memory free, shuts under {FREE_GB:.0}") })
         } else if under <= 0 {
             shut("the last job has just begun".into())
+        } else if under >= 100 {
+            Some(Told { open: true, words: format!("processor at {busy} %, room for one more") })
         } else if busy > under {
             shut(format!("processor at {busy} %, opens under {under} %"))
         } else {

@@ -1,4 +1,5 @@
 use base::stream::Stream;
+use rules::collapsed::collapsed;
 use rules::environment::{ALIEN_BIOMES, Biome, Environment, surface_temperature};
 use rules::geology::{Regime, has_water};
 use rules::system::{Life, PlanetBody};
@@ -89,8 +90,26 @@ pub fn kit_numbers(kit: Kit, cells: &[f32], climate: &[f32], env: &Environment, 
     };
     KitNumbers { no_water: 1.0, no_plants: 1.0, caps, high: at(&heights, low), rust, old_sea }
 }
-pub fn kit_of(env: &Environment, body: &PlanetBody) -> Kit {
+pub fn kit_of(env: &Environment, seed: u32, body: &PlanetBody) -> Kit {
     let water = has_water(env) && body.regime != Regime::Heatpipe;
-    let grows = env.biome != Biome::Crystal && (body.life == Life::Complex || env.atmosphere.gases.o2 >= OXYGEN_FOR_PLANTS);
+    // (The show's world beside its black hole has air still, and nothing alive.)
+    let grows = env.biome != Biome::Crystal && !collapsed(seed) && (body.life == Life::Complex || env.atmosphere.gases.o2 >= OXYGEN_FOR_PLANTS);
     Kit { water, plants: water && grows, alien: ALIEN_BIOMES.contains(&env.biome) }
+}
+
+#[cfg(test)]
+mod tests {
+    /// Where its ice lies goes by its warmth (`caps`), near as from afar: what a point of the near land keeps of it goes down to the coldest there is. (From
+    /// -200 degC on, a moon whose ice begins colder than that had none of it near.)
+    #[test]
+    fn a_point_keeps_the_warmth_of_the_coldest_moon() {
+        let rules = include_str!("../../rules/made/pieces.wgsl");
+        let from = rules.lines().find_map(|l| l.strip_prefix("const KEPT_COLDEST_: f32 = ")?.strip_suffix(';')?.parse::<f64>().ok()).expect("where it begins");
+        // (All a point keeps: 20 bits, 2048 of them a degree.)
+        let to = from + f64::from((1u32 << 20) - 1) / 2048.0;
+        assert!(from <= -273.0 && to > 200.0, "{from} to {to} degC");
+        for told in ["/ 2048.0 + KEPT_COLDEST_", "(warmth - KEPT_COLDEST_) * 2048.0"] {
+            assert!(rules.contains(told), "pieces.wgsl lacks: {told}");
+        }
+    }
 }

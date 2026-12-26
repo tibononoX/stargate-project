@@ -6,6 +6,8 @@ struct Frame {
   u_across: vec3f,
   u_adapted: vec2f,
   u_airglow: vec3f,
+  // (How closed the wood round the gate is, 0 to 1: `shutOver_`. In a hole between two numbers: nothing after it moves.)
+  u_shut: f32,
   u_airs: vec4f,
   u_airs2: vec4f,
   u_albedo: f32,
@@ -27,6 +29,8 @@ struct Frame {
   u_aurora_time: vec2f,
   u_aurora_top: vec3f,
   u_auroraOn: vec2f,
+  // (Its first: free. Its second: draw/src/smooth.rs `grain`.)
+  u_light: vec2f,
   u_b: vec3f,
   u_bandCount: i32,
   u_bands: array<vec4f, 12>,
@@ -89,7 +93,7 @@ struct Frame {
   u_grassReach: f32,
   u_gridShown: f32,
   u_groundLight: vec3f,
-  u_groundMeans: array<vec4f, 22>,
+  u_groundMeans: array<vec4f, 64>,
   u_groundOn: f32,
   u_hazeDust: vec3f,
   u_hazeEye: f32,
@@ -164,6 +168,7 @@ struct Frame {
   u_rock: vec3f,
   u_sea: f32,
   u_season: f32,
+  u_shed: array<vec4f, 2>,
   u_seen: vec2f,
   u_shaded: f32,
   u_shady: vec3f,
@@ -192,6 +197,8 @@ struct Frame {
   u_sunsee3: mat4x4f,
   u_sunsGlare: array<vec4f, 2>,
   u_sunShows: f32,
+  // (How much of the day's sky an eclipse leaves over its land. In the hole between two numbers: nothing after it moved.)
+  u_skyShows: f32,
   u_sunsLight: array<vec4f, 2>,
   u_sunTo: vec3f,
   u_sunway: vec3f,
@@ -217,6 +224,12 @@ struct Frame {
   u_wideIn: array<vec3f, 5>,
   u_wind: vec4f,
   u_zero: i32,
+  // (The woods he stands in or came by last: their crowns' colour seen from beside, as many firs among them. Last, so that nothing moves: `woodsMirrored_`.)
+  u_beside: vec4f,
+  // (What the northern lights cast under the middle of their ring, by colour; how much more light the eye there sees colours by, cd/m²: world/src/sky/northern.rs.)
+  u_auroraLand: vec4f,
+  // (How closed the wood is he stands in, 0 to 1, in the open 0; how high its ground is there, m on the chart: `woodsAbout_`.)
+  u_wooded: vec2f,
 }
 
 struct Tree {
@@ -249,6 +262,7 @@ struct Afar {
   u_albedo: f32,
   u_kindYears: array<vec4f, 124>,
   u_looks: array<vec4f, 62>,
+  u_models: f32,
   u_pool: array<vec4f, 217>,
   u_reach: f32,
   u_spheres: array<vec4f, 217>,
@@ -526,6 +540,7 @@ struct Ship {
   u_glow: f32,
   u_groundLight: vec3f,
   u_head: f32,
+  u_holds: array<vec4f, 2>,
   u_lid: array<vec3f, 6>,
   u_lift: f32,
   u_light: mat4x4f,
@@ -601,10 +616,16 @@ struct Gate_ {
   gateDisc_: vec4f,
   gatePlume_: vec4f,
   gatePlumeLight_: vec4f,
+  // (The chevrons' light and their places: read by the processor alone, sim/src/gate_light.rs; the card has them among the small lamps.)
   gateChevrons_: vec4f,
   gateLamps_: array<vec4f, 9>,
   lavaOn_: vec4f,
   lavaAt_: array<vec4f, 8>,
+  // The small lamps (sim/src/lamps.rs): the first corner of the ground they light, x and z, how many of its boxes a metre is, how many lamps there are;
+  // each one's place and reach, then its light; each box's lamps, a bit each.
+  lampsBy_: vec4f,
+  lampsAre_: array<vec4f, 256>,
+  lampsIn_: array<vec4u, 576>,
 }
 
 @group(0) @binding(2) var<uniform> gate_: Gate_;
@@ -626,3 +647,7 @@ struct Torch_ {
 }
 
 @group(0) @binding(3) var<uniform> torch_: Torch_;
+
+// How much brighter than the picture has it what the lamps light here truly is, cd/m²: their light is told for an eye used to it
+// (world/src/moment/light.rs `used_to`), and the night's blue-grey goes by the light itself. Set by `lampsSeen` (falls/lamps); 0 by day.
+var<private> lampSeen_: f32 = 0.0;

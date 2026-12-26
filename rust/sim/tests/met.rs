@@ -45,6 +45,24 @@ fn a_rock_is_met_as_today() {
     assert!(near(&[post.x0, post.x1, post.z0, post.z1, post.top0], &reals(&all[3]["post"])) && near(post.poly.as_deref().unwrap(), &reals(&all[3]["poly"])));
 }
 
+/// Every other stone is its form's mirror image, the bedrock never; a mirrored one's middle, its upright and the way its length lies as they were; what stops a
+/// walker is mirrored with it.
+#[test]
+fn every_other_stone_is_its_mirror_image() {
+    let step = std::f64::consts::TAU / 1024.0;
+    let across = |t: [f64; 9]| (t[1] * t[5] - t[2] * t[4]) * t[6] + (t[2] * t[3] - t[0] * t[5]) * t[7] + (t[0] * t[4] - t[1] * t[3]) * t[8];
+    for turned in [Turned::Any, Turned::UpSlope, Turned::DownSlope, Turned::Alike] {
+        for k in 0..1024 {
+            // (As the card reads it too, in half as many digits.)
+            let to = laid(Lies { turned, lean: 0.1 }, f64::from((f64::from(k) * step) as f32), [0.2, 1.0, -0.1]);
+            let mirrored = turned != Turned::Alike && k % 2 == 1;
+            assert!((across(to) - if mirrored { -1.0 } else { 1.0 }).abs() < 1e-6, "{turned:?} {k}: {}", across(to));
+        }
+    }
+    let text = include_str!("../../draw/shaders/stones/kinds.wgsl");
+    assert!(text.contains("turned != 1 && (i32(turn_in * 162.97466 + 0.5) & 1) == 1") && (1024.0 / std::f64::consts::TAU - 162.97466).abs() < 1e-5);
+}
+
 /// A stone that came down its slope lies along it, and a river's dips up it, its upper end down the slope; on the level any way. Each a frame still
 /// square, its ground's way up its own but for its lean.
 #[test]
@@ -67,4 +85,12 @@ fn a_stone_lies_as_its_slope_has_it() {
         let level: Vec<f64> = turns().map(|t| laid(Lies { turned, lean }, t, [0.0, 1.0, 0.0])[0]).collect();
         assert!(level.iter().any(|x| *x < -0.9) && level.iter().any(|x| *x > 0.9), "{turned:?}: any way on the level");
     }
+}
+
+/// A tower of ice stands upright on the steep end of its glacier, any way round: lying as its ground did, a crowd of them stuck out of it like planks.
+#[test]
+fn a_tower_of_ice_stands_upright_on_a_steep_slope() {
+    let all: Vec<[f64; 9]> = (0..32).map(|i| laid(Lies { turned: Turned::Upright, lean: 0.0 }, f64::from(i) / 32.0 * std::f64::consts::TAU, [0.8, 1.0, 0.4])).collect();
+    assert!(all.iter().all(|to| to[4] > 7f64.to_radians().cos()), "{:?}", all[0]);
+    assert!(all.iter().any(|to| to[0] < -0.9) && all.iter().any(|to| to[0] > 0.9));
 }

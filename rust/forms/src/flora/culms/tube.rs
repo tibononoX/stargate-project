@@ -163,9 +163,10 @@ fn draw_branch(m: &mut Mesh, b: &Branch) {
 
 /// How long a culm's sprays are, m, so many of them on it: by what its plume asks to be covered; never half again and more what they are usually, a young
 /// one thin rather than of giant leaves.
-fn spray_long(g: &Culms, culm: &Culm, many: f64) -> f64 {
+fn spray_long(g: &Culms, culm: &Culm, many: f64, far: bool) -> f64 {
+    let (few, most) = if far { (0.15, 3.8) } else { (0.45, 2.6) };
     let plume = culm.long * (1.0 - g.line) * 1.2 * g.own.reach * culm.long;
-    (3.1 * g.own.big * (plume / many.max(0.45 * f64::from(g.own.sprays))).sqrt()).clamp(0.25, 2.6)
+    (3.1 * g.own.big * (plume / many.max(few * f64::from(g.own.sprays))).sqrt()).clamp(0.25, most)
 }
 /// Its leaves: sprays in turn over its branches by their length, most on their outer halves, and up its whip's tip, hanging; darker under and inside its
 /// plume, lit as the plume is.
@@ -175,7 +176,9 @@ fn sprays(m: &mut Mesh, g: &Culms, o: &Matter, (culm, on): (&Culm, &[Branch]), r
     let long_of = |b: &Branch| length(sub(b.pts[b.pts.len() - 1], b.pts[0]));
     let whip = 0.16 * culm.long;
     let sum = whip + on.iter().map(|b| long_of(b)).sum::<f64>();
-    let size = spray_long(g, culm, f64::from(many));
+    let size = spray_long(g, culm, f64::from(many), level.far);
+    // (The far level's are longer, being fewer: each begins that much farther back, its middle where the middle level's was.)
+    let back = 0.08 + if level.far { (0.5 - 0.5 * spray_long(g, culm, 2.5 * f64::from(many), false) / size).max(0.0) } else { 0.0 };
     let tone = r.share();
     // (The middle of what it stands in: its clump, or itself in a grove.)
     let whole = if g.apart > 0.0 { [rings[0].at[0], 0.35 * culm.long, rings[0].at[2]] } else { [0.0, 0.35 * culm.long, 0.0] };
@@ -212,7 +215,7 @@ fn sprays(m: &mut Mesh, g: &Culms, o: &Matter, (culm, on): (&Culm, &[Branch]), r
         let face = unit(add(add(mul(UP, 0.75), mul(unit([to[0], 0.0, to[2]]), 0.6)), mul(flat, 1.3 * (turn - 0.5))));
         let normal = unit(sub(face, mul(to, dot(face, to))));
         let long = size * lerp(0.78, 1.22, tall);
-        let a = add(add(p, mul(to, -0.08 * long)), mul(UP, 0.12 * long * (lift - 0.3)));
+        let a = add(add(p, mul(to, -back * long)), mul(UP, 0.12 * long * (lift - 0.3)));
         let tip = add(a, mul(to, long));
         let middle = mul(add(a, tip), 0.5);
         let from = sub(middle, sub(heart, mul(UP, 0.5 * size)));
@@ -229,12 +232,12 @@ fn sprays(m: &mut Mesh, g: &Culms, o: &Matter, (culm, on): (&Culm, &[Branch]), r
 }
 
 /// One level: its culms and its branches, coarser and coarser till they are within their share, then its leaves in the rest (`c`: how coarse it begins).
-fn level_of(g: &Culms, laid: &Laid, own: u32, o: &Matter, (age, mid): (Age, bool), spray: &Spray) -> Mesh {
-    let most = most_triangles(g, age, mid);
+fn level_of(g: &Culms, laid: &Laid, own: u32, o: &Matter, (age, at): (Age, usize), spray: &Spray) -> Mesh {
+    let (most, mid) = (most_triangles(g, age, at), at > 0);
     let leafy: f64 = laid.culms.iter().map(|c| c.leafy).sum();
     let few = RATIO[age as usize].min(1.0);
     let share = if leafy > 0.0 { WOOD_SHARE[usize::from(few < 1.0)] } else { 1.0 };
-    let mut c = if mid { 2.0 } else { 1.0 };
+    let mut c = [1.0, 2.0, 3.5][at];
     loop {
         let mut m = Mesh { out: Vec::new() };
         let sides = if mid { round(0.55 * f64::from(g.own.sides) + 0.7) } else { f64::from(g.own.sides) } / if c > if mid { 3.0 } else { 1.6 } { 1.3 } else { 1.0 };
@@ -258,9 +261,9 @@ fn level_of(g: &Culms, laid: &Laid, own: u32, o: &Matter, (age, mid): (Age, bool
             c *= (m.triangles() / (share * most)).max(1.12);
             continue;
         }
-        let asked = f64::from(g.own.sprays) * if mid { 0.75 } else { 1.0 } * leafy;
+        let asked = f64::from(g.own.sprays) * [1.0, 0.75, 0.3][at] * leafy;
         let cards = ((most - m.triangles()) / 2.0).min(asked);
-        let (mut level, mut r) = (Level::new(mid), Stream::new(own, SALTS[8]));
+        let (mut level, mut r) = (Level::new(at), Stream::new(own, SALTS[8]));
         for (culm, (rings, on)) in laid.culms.iter().zip(&held) {
             let many = (cards * culm.leafy / leafy.max(1e-9)).floor() as u32;
             sprays(&mut m, g, o, (culm, on), rings, many, (spray, &mut level, &mut r));
@@ -271,12 +274,12 @@ fn level_of(g: &Culms, laid: &Laid, own: u32, o: &Matter, (age, mid): (Age, bool
 
 /// How far a bamboo reaches from its middle, as its full level draws it, m.
 pub(super) fn reach_of(g: &Culms, laid: &Laid, own: u32, o: &Matter) -> f64 {
-    let full = level_of(g, laid, own, o, (Age::Grown, false), &spray_of(g, laid, o).0);
+    let full = level_of(g, laid, own, o, (Age::Grown, 0), &spray_of(g, laid, o).0);
     full.out.chunks_exact(STRIDE).fold(0f64, |most, c| most.max(length([c[0], c[2]])))
 }
 /// Its spray, and how long its card usually is, m: near its tallest culm's own size.
 fn spray_of(g: &Culms, laid: &Laid, o: &Matter) -> (Spray, f64) {
-    let nominal = spray_long(g, &laid.culms[0], f64::from(g.own.sprays));
+    let nominal = spray_long(g, &laid.culms[0], f64::from(g.own.sprays), false);
     // (Never under a third of its card, or a mountain's small ones would be a dust; few to a spray, each its own: many in even pairs were a fern's frond.)
     let spray = o.leaf.spray((2.0 * o.leaf.long).clamp(0.34 * nominal, 0.44 * nominal), nominal);
     (Spray { pairs: spray.pairs.min(4.0), ..spray }, nominal)
@@ -286,12 +289,11 @@ fn spray_of(g: &Culms, laid: &Laid, o: &Matter) -> (Spray, f64) {
 fn boxed<'a>(corners: impl Iterator<Item = &'a [f64]>) -> (V3, V3) {
     corners.fold(([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]), |(lo, hi), c| (std::array::from_fn(|k| lo[k].min(c[k])), std::array::from_fn(|k| hi[k].max(c[k]))))
 }
-/// A bamboo at an age as `mesh::tree` keeps a tree: both its levels, its leaves' box (a dead one's: all of it), its leaf's and its culms' numbers; how
+/// A bamboo at an age as `mesh::tree` keeps a tree: its levels, its leaves' box (a dead one's: all of it), its leaf's and its culms' numbers; how
 /// high it stands.
 pub(super) fn tree_of(g: &Culms, laid: &Laid, own: u32, age: Age, o: &Matter) -> (Tree, f64) {
     let (spray, nominal) = spray_of(g, laid, o);
-    let full = level_of(g, laid, own, o, (age, false), &spray);
-    let mid = level_of(g, laid, own, o, (age, true), &spray);
+    let [full, mid, far] = [0, 1, 2].map(|at| level_of(g, laid, own, o, (age, at), &spray));
     let (mut lo, hi) = boxed(full.out.chunks_exact(STRIDE));
     let tall = hi[1];
     // (Its foot at the ground: nothing under it is seen.)
@@ -305,7 +307,8 @@ pub(super) fn tree_of(g: &Culms, laid: &Laid, own: u32, age: Age, o: &Matter) ->
     let tree = Tree {
         full: narrow(full),
         mid: narrow(mid),
-        ends: [0; 2],
+        far: narrow(far),
+        ends: [0; 3],
         // (A dead one's branches, which its culms' colour paints, straw with it.)
         bark: if age.dead() { mix(o.bark.col, STRAW, 0.85) } else { o.bark.col },
         // (A fountain's leaves hang round its box's sides: shaded from low in its middle up and out, or none of them would be inside.)

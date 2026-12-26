@@ -55,6 +55,60 @@ fn every_slot_is_read_and_set_the_same_way() {
     assert_eq!(controls::key_name(&Key::of("KeyW")), "W");
 }
 
+/// A controller's Menu opens Esc's menu; its cross goes down it, A does what is in hand, B goes back; a bar in hand is set left and right.
+#[test]
+fn a_controller_goes_about_in_the_menus() {
+    let mut s = Screens::new(Settings::default(), false);
+    let mut t = 1.0;
+    // (A button pressed, then half a second for what it opens to be there.)
+    let mut press = |s: &mut Screens, k: usize| {
+        let mut i = Input { size: [1920, 1080], time: t, pad: vec![(None, k)], ..Input::default() };
+        s.frame(&mut i, &Here::default());
+        for _ in 0..10 {
+            t += 0.05;
+            idle(s, t);
+        }
+    };
+    let [a, b, after, menu, down, left, right] = [0, 1, 5, 9, 13, 14, 15];
+    press(&mut s, a);
+    assert_eq!(s.shown, None, "in play A is play's");
+    press(&mut s, menu);
+    assert_eq!(s.shown, Some(Shown::Paused));
+    press(&mut s, a);
+    assert_eq!(s.shown, None, "the first in hand: Resume");
+    press(&mut s, menu);
+    press(&mut s, down);
+    press(&mut s, down);
+    press(&mut s, a);
+    assert!(matches!(s.shown, Some(Shown::Options(_))), "two down: Options: {:?}", s.shown);
+    press(&mut s, down);
+    press(&mut s, after);
+    assert_eq!(s.shown, Some(Shown::Options(Page::Graphics)), "a control in hand is no typing");
+    press(&mut s, b);
+    assert_eq!(s.shown, Some(Shown::Paused));
+    s.show(Some(Shown::Options(Page::Interface)));
+    press(&mut s, down);
+    let was = s.settings.interface.clone();
+    press(&mut s, right);
+    press(&mut s, left);
+    assert_ne!(s.settings.interface, was, "from the pages to a bar, and it set lower");
+    assert!(matches!(s.shown, Some(Shown::Options(Page::Interface))));
+    press(&mut s, after);
+    assert_eq!(s.shown, Some(Shown::Options(Page::Interface)), "the last page");
+    press(&mut s, b);
+    press(&mut s, b);
+    assert_eq!(s.shown, None);
+    s.show(Some(Shown::Map(ui::MapLevel::Ground)));
+    press(&mut s, after);
+    assert_eq!(s.shown, Some(Shown::Map(ui::MapLevel::Planet)));
+    press(&mut s, 8);
+    assert_eq!(s.shown, None, "View shuts the map");
+    press(&mut s, 8);
+    assert_eq!(s.shown, None, "in play it is play's, which asks for the map as it is held");
+    s.frame(&mut Input { size: [1920, 1080], time: 60.0, map: true, ..Input::default() }, &Here::default());
+    assert!(matches!(s.shown, Some(Shown::Map(_))), "{:?}", s.shown);
+}
+
 #[test]
 fn esc_opens_the_menu_and_shuts_it() {
     let mut s = Screens::new(Settings::default(), false);
@@ -110,6 +164,8 @@ fn options_is_opened_by_a_click() {
     let ppp = ui::look::pixels_per_point(SIZE);
     let x = (5.0 + 10.0) * ui::look::UNIT * ppp;
     let mut y = 0.0;
+    // (A click on a button is heard, one beside them is not.)
+    let (mut heard, mut quiet) = (false, false);
     while y < SIZE[1] as f32 && !matches!(s.shown, Some(Shown::Options(_))) {
         if s.shown.is_none() {
             s.show(Some(Shown::Paused));
@@ -118,10 +174,15 @@ fn options_is_opened_by_a_click() {
             }
         }
         at(&mut s, &mut t, [x, y], Vec::new());
+        let was = s.shown;
+        s.did = ui::Did::default();
         at(&mut s, &mut t, [x, y], vec![(0, true)]);
         at(&mut s, &mut t, [x, y], vec![(0, false)]);
+        assert!(s.shown == was || s.did.pressed, "a button pressed and not heard, {y} down");
+        (heard, quiet) = (heard | s.did.pressed, quiet | !s.did.pressed);
         y += 6.0;
     }
+    assert!(heard && quiet, "every click heard, or none");
     assert!(matches!(s.shown, Some(Shown::Options(_))), "a click on Options opens them");
     for _ in 0..20 {
         at(&mut s, &mut t, [0.0, 0.0], Vec::new());
@@ -399,4 +460,32 @@ fn a_device_is_picked_to_be_read_whole_in_a_page_alone() {
     beat(&mut s, true, at, vec![(0, true)]);
     assert!(beat(&mut s, true, at, vec![(0, false)]), "a click asks for the browser's list");
     assert!(!beat(&mut s, true, at, Vec::new()), "once");
+}
+
+/// Over a system on the star map the pointer is a hand, as it asks; over nothing, as it is (ticket 53: asked of egui, never told to the window).
+#[test]
+fn the_pointer_is_a_hand_over_a_system_of_the_star_map() {
+    use ui::book::{Book, Entry};
+    let entry = |id: u32| Entry { id, name: format!("World {id}"), address: rules::address::seeded_address(id, |_| false).map(|a| a.0).unwrap_or_default(), poo: 'a', ..Entry::default() };
+    let book = Book { here: entry(3000), others: (1..=60).map(entry).collect(), lit: None };
+    let here = Here { map: Some(ui::Map { world: "World 3000".into(), seed: 3000, book: Some(book), ..Default::default() }), ..Here::default() };
+    let mut s = Screens::new(Settings::default(), false);
+    s.show(Some(Shown::Map(ui::MapLevel::Galaxy)));
+    let mut t = 0.0;
+    let mut looks = |s: &mut Screens, p: [f32; 2]| {
+        t += 0.05;
+        s.frame(&mut Input { size: [1920, 1080], time: t, pointer: Some(p), ..Input::default() }, &here);
+        s.pointer
+    };
+    for _ in 0..60 {
+        looks(&mut s, [0.0, 0.0]);
+    }
+    let all: Vec<ui::CursorIcon> = (0..27 * 48).map(|k| looks(&mut s, [(k % 48 * 40 + 10) as f32, (k / 48 * 40 + 10) as f32])).collect();
+    let hands = all.iter().filter(|c| **c == ui::CursorIcon::PointingHand).count();
+    assert!(hands > 0 && hands < all.len() / 2, "a hand at {hands} of {} places", all.len());
+    s.show(None);
+    for _ in 0..20 {
+        looks(&mut s, [960.0, 540.0]);
+    }
+    assert_eq!(looks(&mut s, [960.0, 540.0]), ui::CursorIcon::Default, "the map shut");
 }

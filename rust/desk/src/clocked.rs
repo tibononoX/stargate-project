@@ -5,7 +5,8 @@ use web_time::{SystemTime, UNIX_EPOCH};
 
 pub use sim::clock::Pace;
 use sim::clock::day_ms;
-use world::moment::When;
+use world::moment::{Over, When};
+use world::worlds::Body;
 
 use crate::flown::Flown;
 use crate::start::From;
@@ -22,6 +23,25 @@ pub(crate) fn starts(from: &From, day: &rules::environment::Day) -> (When, Pace)
     // (Told a moment, what is played begins at it too, so that a picture of it is the same each time.)
     let played = if pace == Pace::Live { now_ms() } else { time };
     (When { time, played, since: 0.0, forced: from.weather() }, pace)
+}
+
+/// A world's hour told by its sky, as seen from far over it: where its sun is there, which way its land lies in the system's ways.
+fn hour_told(over: &mut Over, when: &When) {
+    let (up, y) = ([0.0, 1.0, 0.0], 10.0 * over.radius());
+    let eye = world::sky::Eye { up, frame: over.under.chart.frame(up), y, high: y, aloft: Some(1.0) };
+    over.light.sky.at(when.time, when.forced, &eye, &mut over.light.hour);
+}
+/// An hour asked for over another body of the gate's system: its day is its sun's there, not one counted from the epoch as a gate's is, and the moment is put
+/// right by as much as its clock is off (ticket 2: 12 h asked for on a moon showed 18.72, its land in the dark).
+pub(crate) fn at_hour(over: &mut Over, when: &mut When, hour: Option<f64>) {
+    let (body, day) = (over.place().mapped.facts.which.body, over.place().gate.env.day);
+    let Some(hour) = hour.filter(|_| body != Body::Gate && day.locked.is_none()) else { return };
+    // (Its year goes on meanwhile: a few times over it is right to the second.)
+    for _ in 0..4 {
+        hour_told(over, when);
+        let off = (hour - over.light.hour.heavens.hour + 12.0).rem_euclid(24.0) - 12.0;
+        when.time += off / 24.0 * day_ms(day.minutes);
+    }
 }
 
 /// Both, and the eye's, `s` seconds on, the world's day lasting `day` ms: the clocks held, a loading screen over all.

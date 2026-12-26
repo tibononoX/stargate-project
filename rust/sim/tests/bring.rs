@@ -46,7 +46,7 @@ fn brought(from: V3, to: &To, bodies: &[space::Body], set: f64, ground: &dyn Fn(
     let sky = Sky { bodies, axes: [[1.0, 0.0, 0.0], UP, [0.0, 0.0, 1.0]], grounds: &[] };
     let chart = Chart { at: unit(to.at), radius: EARTH.radius };
     let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way_to(p), |w: V3| chart.flat_at(w), |w: V3| chart.frame_at(w));
-    let land = Land { ground, radio: ground, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
+    let land = Land { ground, radio: ground, stands: None, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
     let [x, z] = chart.flat_at(unit(from));
     let mut f = Flying::new(Body::parked([x, length(from) - EARTH.radius, z], 0.0).running(true).flight_mode(true));
     let mut hand = Bring::new(set);
@@ -61,7 +61,7 @@ fn brought(from: V3, to: &To, bodies: &[space::Body], set: f64, ground: &dyn Fn(
         let out = |v: V3| [0, 1, 2].map(|c| frame[0][c] * v[0] + frame[1][c] * v[1] + frame[2][c] * v[2]);
         let (at, v) = match f.aloft {
             Some(a) => (a.p, f.goes(EARTH.spin).unwrap()),
-            None => (way.map(|c| c * (EARTH.radius + f.ship.at[1])), out(f.ship.v)),
+            None => (way.map(|c| c * (EARTH.radius + f.ship.at[1])), out(by_hand::going(&f))),
         };
         let high = f.ship.at[1] - ground(f.ship.at[0], f.ship.at[2]);
         least = least.min(high);

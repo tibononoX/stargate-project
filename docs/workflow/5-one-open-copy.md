@@ -11,6 +11,8 @@ as a hand would give them: walk, turn, press, click, dial, fly, change of world,
 
 - **Before you hand a piece over**, do its main thing there as a player would, not a picture of it alone: go up to it, use it, look at it from near and from afar. Your note to `merging` says what you tried
   and what you saw; `merging` asks for it where it lacks. A piece that shows nothing in the game (docs, scripts, tests) says so.
+- **Never left standing**: you know your orders beforehand, one command opens the copy, does them and closes it whatever goes wrong (`tools/drive.mjs … --do=<file>`), and you write no script round it. You
+  think between two orders: a copy closes by itself after three minutes without one (`stay 10` for ten), and holds nobody up (2026-12-25: three stood open that day with nothing to do).
 - **It takes the place of no test**, and it is not for these: a timing (a driven copy is slowed), the counts and comparisons made with no window (pops, sizes of detail, a picture against another
   build's), what is heard, a pad's sticks. Those go on as before.
 - **It can't do what you need?** A note to `ascended-editor`, which keeps the tool; never a start for each picture in its place.

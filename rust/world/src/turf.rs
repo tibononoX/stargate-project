@@ -3,14 +3,14 @@
 //! those heights (the corners of the finest pieces' grid round it, so that its grass stands on the very triangles the land is drawn by; where
 //! those are too many, or on two faces of the map's cube, the ground itself every fifth of its side); its covers at its four corners, packed in
 //! two numbers.
-use std::collections::HashMap;
-
+use base::quick::QuickMap;
 use rules::light::V3;
 
 use crate::map::ways::{face_way, way_face};
 use crate::moment::Chart;
+use crate::numbers::grass::GRASSY;
 use crate::pieces::nodes::{GRID, LEAF, across};
-use crate::worlds::{Covered, Ground, Placed, Squares};
+use crate::worlds::{Covered, Ground, Own, Placed, Squares};
 
 /// A patch's side, m; how many corners of the ground's grid it holds each way; how many numbers it is told in.
 pub const PATCH: f64 = 4.0;
@@ -21,18 +21,35 @@ const KEPT: usize = 4000;
 
 pub struct Turf {
     reader: Ground,
+    /// The squares its far cells read.
+    own: Own,
     /// The covers at the patches' corners, by their place in the grid of patches: read once a chart.
-    corners: HashMap<(i32, i32), Covered>,
+    corners: QuickMap<(i32, i32), Covered>,
     chart: Option<Chart>,
 }
 impl Turf {
     /// For maps of so many cells along a face's side.
     pub fn new(size: usize) -> Turf {
-        Turf { reader: Ground::new(size), corners: HashMap::with_capacity(KEPT + 4), chart: None }
+        Turf { reader: Ground::new(size), own: Own::default(), corners: QuickMap::with_capacity_and_hasher(KEPT + 4, Default::default()), chart: None }
     }
     /// The ground's height at a place of the chart, m over the gate's; none while its squares are not there.
     fn bed(&mut self, p: &Placed, way: V3, squares: &Squares) -> Option<f64> {
         self.reader.hold(p, way, |k| squares.get(k)).then(|| self.reader.bed(p, way))
+    }
+    /// The same at every place of a grid of them: eight at a time off its first's tile, one or two of the drawn land's steps past its edge at the most.
+    fn beds<const N: usize>(&mut self, p: &Placed, way: impl Fn(usize) -> V3, squares: &Squares) -> Option<[f64; N]> {
+        let ways: [V3; N] = core::array::from_fn(way);
+        let mut out = [0.0; N];
+        if !Ground::one_tile(p, &ways) {
+            for (o, w) in out.iter_mut().zip(ways) {
+                *o = self.bed(p, w, squares)?;
+            }
+        } else if self.reader.hold(p, ways[0], |k| squares.get(k)) {
+            self.reader.beds(p, &ways, &mut out);
+        } else {
+            return None;
+        }
+        Some(out)
     }
     /// The covers at a corner of the grid of patches, soft over a patch's width.
     fn corner(&mut self, p: &Placed, chart: &Chart, squares: &Squares, at: (i32, i32)) -> Option<Covered> {
@@ -71,26 +88,20 @@ impl Turf {
         let most = |of: fn(&(usize, f64, f64)) -> f64| corners.iter().map(of).fold(f64::NEG_INFINITY, f64::max).floor() + 1.0;
         let (i0, j0, i1, j1) = (least(|c| c.1), least(|c| c.2), most(|c| c.1), most(|c| c.2));
         let room = (BLOCK - 1) as f64;
+        let high: [f64; BLOCK * BLOCK];
         if corners.iter().all(|c| c.0 == o.0) && i1 - i0 <= room && j1 - j0 <= room && i0 >= 0.0 && j0 >= 0.0 && i0 + room <= whole && j0 + room <= whole {
             let told = [(ex.1 - o.1) / PATCH, (ex.2 - o.2) / PATCH, (ez.1 - o.1) / PATCH, (ez.2 - o.2) / PATCH, o.1 - i0, o.2 - j0];
             for (k, v) in told.into_iter().enumerate() {
                 out[4 + k] = v as f32;
             }
-            for l in 0..BLOCK {
-                for k in 0..BLOCK {
-                    let way = p.globe.from_map(face_way(o.0, (i0 + k as f64) / whole, (j0 + l as f64) / whole));
-                    out[10 + l * BLOCK + k] = self.bed(p, way, squares)? as f32;
-                }
-            }
+            let way = |n: usize| p.globe.from_map(face_way(o.0, (i0 + (n % BLOCK) as f64) / whole, (j0 + (n / BLOCK) as f64) / whole));
+            high = self.beds(p, way, squares)?;
         } else {
             let step = PATCH / room;
             (out[4], out[7]) = ((1.0 / step) as f32, (1.0 / step) as f32);
-            for l in 0..BLOCK {
-                for k in 0..BLOCK {
-                    out[10 + l * BLOCK + k] = self.bed(p, chart.way([x0 + k as f64 * step, z0 + l as f64 * step], r), squares)? as f32;
-                }
-            }
+            high = self.beds(p, |n| chart.way([x0 + (n % BLOCK) as f64 * step, z0 + (n / BLOCK) as f64 * step], r), squares)?;
         }
+        out[10..].iter_mut().zip(high).for_each(|(o, h)| *o = h as f32);
         let four = [(i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)].map(|at| self.corner(p, chart, squares, at));
         let [Some(a), Some(b), Some(c), Some(d)] = four else { return None };
         [out[NUMBERS - 2], out[NUMBERS - 1]] = pack_covers([&a, &b, &c, &d], None);
@@ -128,8 +139,8 @@ impl Ring {
 impl Turf {
     /// A cell of a ring of far grass, (i, j) cells from the chart's middle: its cards written into `cards` (emptied first; `CARD` numbers each),
     /// each anywhere in its share of the cell, on its ground, with its covers there; its middle (x, y, z on the chart) and how far round it its
-    /// cards reach, m. None: its ground's squares are not there yet. Today's `FarGrass.make`.
-    pub fn cell(&mut self, p: &Placed, chart: &Chart, squares: &Squares, r: usize, (i, j): (i32, i32), cards: &mut Vec<f32>) -> Option<[f64; 4]> {
+    /// cards reach, m. It reads squares of its own (`Ground::hold_own`): for a job's thread. Today's `FarGrass.make`.
+    pub fn cell(&mut self, p: &Placed, chart: &Chart, r: usize, (i, j): (i32, i32), cards: &mut Vec<f32>) -> Option<[f64; 4]> {
         let of = ring(r);
         let (cell, radius) = (of.cell, p.globe.radius);
         let (x0, z0) = (f64::from(i) * cell, f64::from(j) * cell);
@@ -138,9 +149,21 @@ impl Turf {
         let step = cell / (n - 1) as f64;
         let mut high = [0f32; 81];
         for b in 0..n {
+            let ways: [V3; 9] = core::array::from_fn(|a| chart.way([x0 + a.min(n - 1) as f64 * step, z0 + b as f64 * step], radius));
+            let one = Ground::one_tile(p, &[ways[0], ways[n - 1]]);
+            let mut row = [0.0; 9];
             for a in 0..n {
-                high[b * n + a] = self.bed(p, chart.way([x0 + a as f64 * step, z0 + b as f64 * step], radius), squares)? as f32;
+                if (a == 0 || !one) && !self.reader.hold_own(p, ways[a], &mut self.own) {
+                    return None;
+                }
+                if !one {
+                    row[a] = self.reader.bed(p, ways[a]);
+                }
             }
+            if one {
+                self.reader.beds(p, &ways[..n], &mut row[..n]);
+            }
+            (0..n).for_each(|a| high[b * n + a] = row[a] as f32);
         }
         // (The height at a place in it, shares of its side, and its slope there along x and z.)
         let height_in = |u: f64, v: f64| -> [f64; 3] {
@@ -158,7 +181,7 @@ impl Turf {
             let k = b * (m + 1) + a;
             if read[k].is_none() {
                 let way = chart.way([x0 + a as f64 * cell / m as f64, z0 + b as f64 * cell / m as f64], radius);
-                if !turf.reader.hold(p, way, |k| squares.get(k)) {
+                if !turf.reader.hold_own(p, way, &mut turf.own) {
                     return None;
                 }
                 read[k] = Some(turf.reader.covers(p, way, cell / m as f64));
@@ -219,4 +242,11 @@ pub fn pack_covers(four: [&Covered; 4], place: Option<[f64; 2]>) -> [f32; 2] {
     let thin = four.iter().map(|v| f64::from(v.thin)).sum::<f64>() / 4.0;
     let first = top as f64 + 32.0 * (second as f64 + 32.0 * (base::sums::round(15.0 * f64::from(a.north)) + 16.0 * (of[0] + 32.0 * of[1])));
     [first as f32, (base::sums::round(255.0 * thin.clamp(0.0, 1.0)) + 256.0 * (of[2] + 32.0 * of[3])) as f32]
+}
+
+/// Whether any grass can stand on a patch (its numbers): one of its two covers, as `pack_covers` told them, has some. On none, the card is not told of it:
+/// each tuft worked out there would be of no height (`grass/tuft.wgsl`, `grassyOf`).
+pub fn grows(patch: &[f32; NUMBERS]) -> bool {
+    let covers = patch[NUMBERS - 2] as u32;
+    [covers & 31, (covers >> 5) & 31].iter().any(|c| GRASSY[*c as usize] > 0.0)
 }

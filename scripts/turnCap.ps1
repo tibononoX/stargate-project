@@ -2,13 +2,17 @@
 # have the others to themselves, go first. How many goes by the mode they picked in their overview (scripts/turnLoad.mjs, MODES; mode.json, beside the turns),
 # looked at every second, so that what already runs is held too, and let go of again. scripts/turn.mjs starts one of these beside each turn that runs, which
 # ends with it; it says "held" once the turn is, before its command is started: whatever is started is held as what started it.
-#   -Of      the turn's program: it, and all that comes of it, whatever became of those between      -Also   copies of the game it keeps open, by their numbers
+#   -Of      the turn's program: it, and all that comes of it      -Also   copies of the game it keeps open, by their numbers
+#   -Ticket  its ticket's name, which all that it starts has in its environment (STARGATE_TICKETS, with those of the turns it runs in): so what was started by a program over between two looks is known as well (Git Bash
+#            starts most of what it runs so: on 2026-12-24 four turns that worked were lost sight of, and stopped as hung)
 #   -Slow, -Normal, -Full   the shares of the processor, percent; 0, all of it
 # It also stops what the turn runs where that hangs (the owner, 2026-12-24: "Prevent sessions from having hanging stuff like this"): the turn then ends, and its
 # session is told by that. The reason goes in <-Of>.stopped, beside the turns.
+# It says as well what the turn is at, by the programs that run: `<-Ticket>.steps`, beside the turns, {steps: [{kind, from, marks: [[name, at], ...]}], now}, times in ms since it
+# began (the owner, 2026-12-25: "to actually show the progression of the current thing being done"). A mark: a crate compiled, a program of tests over.
 #   -Still   so many seconds with next to nothing done by any of it; 0, never      -Long   so many seconds in all; 0, never
 # (Not a group of Windows' own, a job object: Node ties what it starts to itself by one, and with another around it an open game was closed with its turn.)
-param([int]$Of, [string]$Dir, [int]$Slow, [int]$Normal, [int]$Full, [string]$Also, [int]$Still, [int]$Long)
+param([int]$Of, [string]$Dir, [int]$Slow, [int]$Normal, [int]$Full, [string]$Also, [string]$Ticket, [int]$Still, [int]$Long)
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System;
@@ -66,6 +70,55 @@ public static class Turns {
             System.Threading.Thread.Sleep(200);
         }
     }
+    [DllImport("kernel32.dll")] static extern bool ReadProcessMemory(IntPtr h, IntPtr at, byte[] into, IntPtr size, out IntPtr read);
+    [DllImport("ntdll.dll")] static extern int NtQueryInformationProcess(IntPtr h, int what, IntPtr[] into, int size, out int read);
+    static byte[] Read(IntPtr h, long at, int size) {
+        byte[] into = new byte[size];
+        IntPtr read;
+        return ReadProcessMemory(h, new IntPtr(at), into, new IntPtr(size), out read) ? into : null;
+    }
+    // Whether a program's environment holds `mark`; null, it cannot be read, or not yet. (Its block, by the addresses Windows keeps in 64 bits.)
+    public static bool? Has(uint id, byte[] mark) {
+        IntPtr h = OpenProcess(0x1010, false, id);
+        if (h == IntPtr.Zero) return null;
+        try {
+            IntPtr[] about = new IntPtr[6];
+            int n;
+            if (NtQueryInformationProcess(h, 0, about, 6 * IntPtr.Size, out n) != 0) return null;
+            byte[] at = Read(h, about[1].ToInt64() + 0x20, 8);
+            if (at == null) return null;
+            long told = BitConverter.ToInt64(at, 0);
+            byte[] where = Read(h, told + 0x80, 8), size = Read(h, told + 0x3F0, 8);
+            if (where == null || size == null) return null;
+            long many = BitConverter.ToInt64(size, 0);
+            if (many <= 0 || many > 1 << 20) return null;
+            byte[] all = Read(h, BitConverter.ToInt64(where, 0), (int)many);
+            if (all == null) return null;
+            return System.Text.Encoding.Unicode.GetString(all).Contains(System.Text.Encoding.Unicode.GetString(mark));
+        } finally { CloseHandle(h); }
+    }
+    static byte[] mark;
+    static long began;
+    public static void Marked(string ticket, uint first) { mark = System.Text.Encoding.Unicode.GetBytes(";" + ticket + ";"); began = Made(first); }
+    // Those looked at, and when each was made: none is asked twice.
+    static readonly Dictionary<uint, long> asked = new Dictionary<uint, long>();
+    public static void Anew() { asked.Clear(); }
+    // Adds those that carry the turn's ticket, whoever started them.
+    static void Carry(List<Entry> all, Dictionary<uint, long> there) {
+        if (mark == null || IntPtr.Size != 8) return;
+        HashSet<uint> now = new HashSet<uint>();
+        long time = DateTime.UtcNow.ToFileTimeUtc();
+        foreach (Entry e in all) {
+            now.Add(e.Id);
+            long made = ours.ContainsKey(e.Id) ? 0 : Made(e.Id), was;
+            if (made < began || made == 0 || (asked.TryGetValue(e.Id, out was) && was == made)) continue;
+            bool? has = Has(e.Id, mark);
+            // (One just made may have none yet: looked at again for a few seconds.)
+            if (has != null || time - made > 5 * 10000000L) asked[e.Id] = made;
+            if (has == true) { ours[e.Id] = there[e.Id] = made; used.Remove(e.Id); shared.Remove(e.Id); }
+        }
+        foreach (uint id in new List<uint>(asked.Keys)) if (!now.Contains(id)) asked.Remove(id);
+    }
     static long Made(uint id) {
         IntPtr h = OpenProcess(0x1000, false, id);
         if (h == IntPtr.Zero) return 0;
@@ -75,6 +128,93 @@ public static class Turns {
         return ok ? made : 0;
     }
     public static bool Add(uint id) { long made = Made(id); if (made != 0) ours[id] = made; return made != 0; }
+    // What a program was started with; null, it cannot be read, or not yet.
+    static string Command(uint id) {
+        IntPtr h = OpenProcess(0x1010, false, id);
+        if (h == IntPtr.Zero || IntPtr.Size != 8) return null;
+        try {
+            IntPtr[] about = new IntPtr[6];
+            int n;
+            if (NtQueryInformationProcess(h, 0, about, 6 * IntPtr.Size, out n) != 0) return null;
+            byte[] at = Read(h, about[1].ToInt64() + 0x20, 8);
+            byte[] line = at == null ? null : Read(h, BitConverter.ToInt64(at, 0) + 0x70, 16);
+            if (line == null) return null;
+            int size = BitConverter.ToUInt16(line, 0);
+            byte[] all = size == 0 ? null : Read(h, BitConverter.ToInt64(line, 8), size);
+            return all == null ? null : System.Text.Encoding.Unicode.GetString(all);
+        } finally { CloseHandle(h); }
+    }
+    class Step { public string Kind; public long From; public List<KeyValuePair<string, long>> Marks = new List<KeyValuePair<string, long>>(); }
+    static readonly List<Step> steps = new List<Step>();
+    // What each of the turn's programs is: "c" and a crate it compiles, "t" and a program of tests, "k" and what a cargo does, "g" the game; empty, nothing told.
+    static readonly Dictionary<uint, string> what = new Dictionary<uint, string>();
+    static readonly Dictionary<uint, long> met = new Dictionary<uint, long>();
+    static Dictionary<uint, string> names = new Dictionary<uint, string>();
+    static string last = "";
+    static System.Text.RegularExpressions.Match In(string s, string what) { return System.Text.RegularExpressions.Regex.Match(s, what, System.Text.RegularExpressions.RegexOptions.IgnoreCase); }
+    static string Told(string name, uint id) {
+        System.Text.RegularExpressions.Match test = In(name, @"^([\w-]+)-[0-9a-f]{16}\.exe$");
+        if (test.Success) return "t" + test.Groups[1].Value;
+        if (In(name, @"^(desk|ascended|stargate 3d)").Success) return "g";
+        if (!In(name, @"^(rustc|clippy-driver|sccache|cargo|node)\.exe$").Success) return "";
+        string line = Command(id);
+        if (line == null) return null;
+        if (In(name, "^node").Success) return line.Contains("vitest") ? "tvitest" : "";
+        if (In(name, "^cargo").Success) {
+            System.Text.RegularExpressions.Match does = In(line, @"\s(check|clippy|build|b|test|t|run|r|bench)(\s|$)");
+            return !does.Success ? "" : In(does.Groups[1].Value, "^c").Success ? "kcheck" : "kbuild";
+        }
+        System.Text.RegularExpressions.Match crate = In(line, @"--crate-name\s+(\w+)");
+        if (!crate.Success || crate.Groups[1].Value.StartsWith("build_script") || crate.Groups[1].Value.StartsWith("___")) return "";
+        return "c" + crate.Groups[1].Value + (In(line, @"\s--test(\s|$)").Success ? "+" : "");
+    }
+    // What the turn is at, `now` ms since it began, written in `file` when it has changed. After a look.
+    public static void Steps(string file, long now) {
+        foreach (uint id in new List<uint>(what.Keys)) {
+            if (ours.ContainsKey(id)) continue;
+            string was = what[id];
+            what.Remove(id);
+            met.Remove(id);
+            Step at = steps.Count > 0 ? steps[steps.Count - 1] : null;
+            if (at == null || was == "" || (was[0] == 't') != (at.Kind == "test") || (was[0] != 't' && was[0] != 'c') || at.Kind == "game") continue;
+            // (Those that end together are one mark; so many are enough.)
+            bool near = at.Marks.Count > 0 && now - at.Marks[at.Marks.Count - 1].Value < 500;
+            if (!near && at.Marks.Count < 40) at.Marks.Add(new KeyValuePair<string, long>(was.Substring(1), now));
+        }
+        string crate = null, test = null, does = "build";
+        bool game = false;
+        // (Tests that go on beside a check or a build begun after them are no step of their own as the compiler rests.)
+        foreach (uint id in ours.Keys) {
+            string of, name;
+            if (shared.Contains(id)) continue;
+            if (!what.TryGetValue(id, out of)) {
+                if (!names.TryGetValue(id, out name)) continue;
+                of = Told(name, id);
+                if (of == null) continue;
+                what[id] = of;
+                met[id] = now;
+            }
+            if (of == "") continue;
+            if (of[0] == 'c') crate = of.Substring(1); else if (of[0] == 't') { if (steps.Count == 0 || steps[steps.Count - 1].Kind == "test" || met[id] >= steps[steps.Count - 1].From) test = of.Substring(1); } else if (of[0] == 'k') does = of.Substring(1); else game = true;
+        }
+        string kind = crate != null ? does : test != null ? "test" : game ? "game" : null;
+        if (kind != null && (steps.Count == 0 || steps[steps.Count - 1].Kind != kind)) {
+            if (steps.Count < 24) steps.Add(new Step { Kind = kind, From = steps.Count == 0 ? 0 : now });
+        }
+        if (steps.Count == 0) return;
+        System.Text.StringBuilder s = new System.Text.StringBuilder("{\"steps\":[");
+        foreach (Step one in steps) {
+            if (one != steps[0]) s.Append(',');
+            s.Append("{\"kind\":\"" + one.Kind + "\",\"from\":" + one.From + ",\"marks\":[");
+            for (int k = 0; k < one.Marks.Count; k++) s.Append((k > 0 ? "," : "") + "[\"" + one.Marks[k].Key + "\"," + one.Marks[k].Value + "]");
+            s.Append("]}");
+        }
+        s.Append("],\"now\":\"" + (crate ?? test ?? "") + "\"}");
+        if (s.ToString() == last) return;
+        System.IO.File.WriteAllText(file + ".new", s.ToString());
+        if (System.IO.File.Exists(file)) System.IO.File.Replace(file + ".new", file, null); else System.IO.File.Move(file + ".new", file);
+        last = s.ToString();
+    }
     static List<Entry> All() {
         List<Entry> list = new List<Entry>();
         IntPtr all = CreateToolhelp32Snapshot(2, 0);
@@ -90,7 +230,7 @@ public static class Turns {
     // others start is not the turn's.
     static void Follow() {
         List<Entry> all = All();
-        Dictionary<uint, string> names = new Dictionary<uint, string>();
+        names = new Dictionary<uint, string>();
         foreach (Entry e in all) names[e.Id] = e.Name;
         asks = false;
         // (The server that compiles a library met for the first time, for every worktree: no turn started it, their builds are what it works for.)
@@ -114,6 +254,7 @@ public static class Turns {
                 if (made != 0 && Came(parent, now, made)) { ours[e.Id] = there[e.Id] = made; more = true; used.Remove(e.Id); if (shared.Contains(e.Parent)) shared.Add(e.Id); else shared.Remove(e.Id); }
             }
         }
+        Carry(all, there);
         foreach (uint id in new List<uint>(ours.Keys)) { long now; if (!there.TryGetValue(id, out now) || (now != 0 && now != ours[id])) { ours.Remove(id); shared.Remove(id); used.Remove(id); } }
     }
     // Holds them to `share` percent of the threads, the last ones; 0, all of them.
@@ -143,21 +284,33 @@ public static class Turns {
 $turn = [Diagnostics.Process]::GetProcessById($Of)
 [void]$turn.Handle
 if (-not [Turns]::Add($Of)) { throw 'no such turn' }
+if ($Ticket) { [Turns]::Marked($Ticket, $Of) }
 foreach ($id in ($Also -split ',' | Where-Object { $_ })) { [void][Turns]::Add([uint32]$id) }
 $file = Join-Path $Dir 'mode.json'
 $mode = ''
 $worked = 0.0
-$quiet = [Diagnostics.Stopwatch]::StartNew()
+$quiet = 0.0
+$last = 0.0
+$sure = 0
 $whole = [Diagnostics.Stopwatch]::StartNew()
 for ($k = 0; -not $turn.HasExited; $k++) {
     if (Test-Path -LiteralPath $file) { try { $mode = (Get-Content -Raw -LiteralPath $file | ConvertFrom-Json).mode } catch { } } else { $mode = '' }
     $share = switch ($mode) { 'slow' { $Slow } 'full' { $Full } default { $Normal } }
     $did = [Turns]::Look($Of, $share)
     if ($k -eq 0) { if (-not $did) { throw 'not held' }; [Console]::Out.WriteLine('held'); [Console]::Out.Flush() }
+    # (Where another reads it at that moment, it is written at the next look.)
+    if ($Ticket) { try { [Turns]::Steps((Join-Path $Dir "$Ticket.steps"), $whole.ElapsedMilliseconds) } catch { } }
     # (Next to nothing: under 1.5 % of one thread. A hung program's own clock ticks on.)
     $worked += [Turns]::Worked($Of)
-    if ($worked -gt 0.15 + 0.015 * $quiet.Elapsed.TotalSeconds) { $worked = 0; $quiet.Restart() }
-    $why = if ($Still -and $quiet.Elapsed.TotalSeconds -ge $Still) { 'still' } elseif ($Long -and $whole.Elapsed.TotalSeconds -ge $Long) { 'long' }
+    # (By what was looked at, two seconds a look at most: where the computer is full this waits for its own turn, and that time says nothing of the others.)
+    $at = $whole.Elapsed.TotalSeconds
+    $quiet += [Math]::Min(2, $at - $last)
+    $last = $at
+    if ($worked -gt 0.15 + 0.015 * $quiet) { $worked = $quiet = 0.0; $sure = 0 }
+    # (Before it is stopped every program is asked anew whether it is the turn's, and three more looks are had: one missed once, that works, would be stopped with
+    # it. 2026-12-25, a test beside three heavy jobs.)
+    if ($Still -and $quiet -ge $Still) { if ($sure -eq 0) { [Turns]::Anew() }; $sure++ }
+    $why = if ($sure -gt 3) { 'still' } elseif ($Long -and $whole.Elapsed.TotalSeconds -ge $Long) { 'long' }
     if ($why) {
         [IO.File]::WriteAllText((Join-Path $Dir "$Of.stopped"), $why)
         [Turns]::Stop($Of)

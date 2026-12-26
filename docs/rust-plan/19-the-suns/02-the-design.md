@@ -26,12 +26,12 @@ drawing needs, in true units:
 | Its colour as light | Its warmth: a table for O to M dwarfs (17.2), a black body's elsewhere; the Sun's stays white | Red dwarfs orange, hot stars one blue |
 | **How much of its light an eye gets** | Its warmth (17.1's last column, as a rule) | 22 % for a red dwarf, 80 % for an A star, almost none for a brown dwarf |
 | Its edge | Its warmth: how much darker, by colour; how soft (a supergiant's, a Wolf-Rayet's) | 17.3 |
-| Its shape | Round. Oval with brighter poles for hot stars that spin fast, **if the owner wants them** (a new seeded number, on a stream of its own: no world moves) | Altair |
+| Its shape | Round. Oval with brighter poles for hot stars that spin fast (the owner's yes, 2026-12-24; [the rule](05-flares-and-ovals.md#the-ovals-the-rule); a new seeded number, on a stream of its own: no world moves) | Altair |
 | Its spots | How much of it they cover, how dark, in which belts: from `activity` and where it is in its cycle (`cycle_hours`, `cycle_offset`), cooler stars more | 17.4 |
 | Its cells | How many across it: none to be seen on dwarfs from far, a few great ones on giants and supergiants | 17.4 |
 | Its bands | A brown dwarf's | As a giant planet's |
 | Its corona | How far, how bright, round or in streamers by its cycle; none for A, B and O stars | 17.4 |
-| **Its flare, now** | From the storms the rules already time (`SpaceWeather::at`): where on the face, how much light it adds, how blue | 17.4: a red dwarf's light doubled and more for minutes |
+| **Its flare, now** | From the storms the rules already time (`SpaceWeather::at`): where on the face, how much light it adds, how blue; a red dwarf's small daily ones from a stream of their own ([part 05](05-flares-and-ovals.md)) | 17.4: a red dwarf's light doubled and more for minutes |
 | A dead star's | A neutron star: a point, blue-white. A black hole: its disc's size, tilt, inner and outer warmth; none without a disc | 17.5 |
 
 The star map's `star_look` is rewritten to read it, and loses its own colours: the map and the sky then show the same star. The flare and the aurora come from one
@@ -77,7 +77,7 @@ The dearest step and the least seen: it comes last and may be put off ([the step
 - **The surface** from a few tens of radii in: the disc becomes a ball whose face is the same description, finer: cells everywhere (a scatter on
   the ball, each cell born and dying in its place), spots with their rings, brighter patches near the edge.
 - **The edge**: a thin pink fringe, and a few arches standing on it, placed by the star's seed, more with its storms. A flare is a patch that
-  flashes and an arch that brightens.
+  flashes and an arch that brightens; a storm's throws its gas into space ([step 5c](06-from-close.md#step-5c-gas-thrown-into-space-done-2026-12-25)).
 - **How bright**: the eye closes on it, as on any light. At the level of truth recommended the face is shown as through a dark glass: its
   contrast is true (cells faint, spots dark), the glare held down so that it reads. This is a liberty, named below.
 - **Heat and harm are not in this plan.** Today nothing harms a jumper there. The show has ships fly in stars ([the lore](03-the-lore.md)); a rule for it
@@ -96,7 +96,7 @@ The dearest step and the least seen: it comes last and may be put off ([the step
 | Giant | An orange disc twice the Sun's, mottled by a few great cells | Great slow cells, a soft edge | The cells |
 | Supergiant | The same, redder or blue-white; its edge soft | A ball of a few cells with no sharp edge | The soft edge |
 | Wolf-Rayet | A blue-white point in a soft glow | A ball lost in its own wind: no edge | The soft glow |
-| Neutron star, pulsar, magnetar | A piercing blue-white point; steady. Dusk at noon | A point still (12 km). A pulsar's beams are not drawn in space; on the map they stay, as a diagram | The point's colour; the dusk |
+| Neutron star, pulsar, magnetar | A piercing blue-white point; steady. Dusk at noon | A point from afar; from close its ball, a pulsar's beams, jets and rings, a magnetar's field: [step 5d](06-from-close.md#step-5d-dead-stars-from-close-done), asked for by the owner on 2026-12-25 | The point's colour; the dusk |
 | Black hole with a disc | **A thin bright disc**, edge on (a line with a swollen middle) or face on (a ring of light, white within, orange without), about 1.6 times the Sun's width | From some thousands of its radii: the shadow, the far side's arch, the bright side, by a table of bent light ([18.2](../../render-tricks/10-how-suns-are-drawn.md)) | All of it (choice 4) |
 | Black hole without | Nothing: a dark world, lit by its other sun if it has one | The stars bent round a small dark disc, by the same table | The bending, from near only |
 
@@ -115,7 +115,7 @@ as it takes a flare: one more input. Building the stories is not this plan's.
 | **The dark glass**: a sun's face reads on a wide disc and from near | Under its glare an eye sees no face on any sun but the dimmest | The owner asked for suns from close; a white glare alone is nothing to look at | Recommended |
 | **The streaks** are an eye's, and steady | A true eye's streaks shimmer | Shimmer over the sky is restless | Recommended |
 | **A black hole's disc is as wide as a sun from its world** | True only if it has a mate that feeds it; the rules give it none | The rules' holes are lone; a disc needs its light from somewhere | Kept from today |
-| **P3W-451's hole shows its shadow from the planet** | A hole one could see so would tear the planet | The show: the hole is that world's story | For that world alone |
+| **P3W-451's hole shows its shadow from the planet** | A hole one could see so would tear the planet | The show: the hole is that world's story, the dead one of its two suns (step 5b) | For that world alone |
 | **A pulsar's beams on the star map** | Not seen in empty space | The map is a diagram | Kept from today |
 | Colours pushed, loops and corona by day, shadows of holes on every hole's world | None of it is seen | A science-fiction look | Only at the third level (choice 1) |
 

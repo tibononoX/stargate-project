@@ -142,6 +142,10 @@ pub fn heard(r: &Ring, spread: Spread) -> Heard {
 }
 /// `Spread::Area` of any share.
 pub fn over_area(r: &Ring, f: impl Fn(&Patch) -> f32, hush: f32, over: f32) -> Heard {
+    from_under(r, f, (hush, over), 1.0)
+}
+/// The same, what is where one stands heard from over one (`lift` 1), from all round (0), from round one's feet (under it).
+pub fn from_under(r: &Ring, f: impl Fn(&Patch) -> f32, (hush, over): (f32, f32), lift: f32) -> Heard {
     let mut power = [0.0f32; DIRS];
     let above = f(&r.here) * over;
     let mut far = 0.0;
@@ -152,7 +156,7 @@ pub fn over_area(r: &Ring, f: impl Fn(&Patch) -> f32, hush: f32, over: f32) -> H
             far += w * DISTS[j];
         }
     }
-    gathered(&power, above, far)
+    gathered(&power, (above, lift), far)
 }
 /// `Spread::Line` of any share.
 pub fn along_line(r: &Ring, f: impl Fn(&Patch) -> f32) -> Heard {
@@ -167,37 +171,35 @@ pub fn along_line(r: &Ring, f: impl Fn(&Patch) -> f32) -> Heard {
             far += w * d;
         }
     }
-    gathered(&power, 0.0, far)
+    gathered(&power, (0.0, 1.0), far)
 }
-fn gathered(power: &[f32; DIRS], above: f32, far: f32) -> Heard {
+fn gathered(power: &[f32; DIRS], (above, lift): (f32, f32), far: f32) -> Heard {
     let all = power.iter().sum::<f32>() + above;
     if all <= 1e-9 {
         return NONE;
     }
     let mut h = Heard { db: 10.0 * all.log10(), far: far / all, ..NONE };
-    sides(power, above, &mut h);
+    sides(power, (above, lift), &mut h);
     h
 }
-/// Sixteen directions into four sides: centred on the strongest, each its directions' mean way and their share; what is above, up.
-fn sides(power: &[f32; DIRS], above: f32, h: &mut Heard) {
+/// Which of the four sides a direction is one of: they stay where they are, so that what each sounds of does.
+pub fn side_of(k: usize) -> usize {
+    (k + DIRS / STREAMS / 2) % DIRS / (DIRS / STREAMS)
+}
+/// Sixteen directions into four sides, each its directions' mean way and their share; what is above, up, a part of each.
+fn sides(power: &[f32; DIRS], (above, lift): (f32, f32), h: &mut Heard) {
     let all = power.iter().sum::<f32>() + above;
-    let top = (0..DIRS).max_by(|a, b| power[*a].total_cmp(&power[*b])).unwrap_or(0);
     let mut spread = 0.0;
     for s in 0..STREAMS {
-        let mut v = Vec3::ZERO;
-        let mut p = 0.0;
-        for i in 0..DIRS / STREAMS {
-            let k = (top + DIRS - DIRS / STREAMS / 2 + s * (DIRS / STREAMS) + i) % DIRS;
+        let mut p = above / STREAMS as f32;
+        let mut v = Vec3::Y * p * lift;
+        for k in (0..DIRS).filter(|k| side_of(*k) == s) {
             v += dir_of(k) * power[k];
             p += power[k];
         }
-        if s == 0 {
-            v += Vec3::Y * above;
-            p += above;
-        }
         let len = v.length();
         spread += if p > 0.0 { p - len } else { 0.0 };
-        h.sides[s] = (if len > 1e-9 { v / len } else { Vec3::Y }, p / all);
+        h.sides[s] = (if len > 1e-9 { v / len } else { dir_of(s * DIRS / STREAMS) }, p / all);
     }
     h.spread = (0.25 + spread / all).clamp(0.25, 0.9);
 }

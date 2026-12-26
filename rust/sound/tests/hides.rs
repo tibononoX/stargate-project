@@ -1,4 +1,4 @@
-//! What hides a sound besides the hills, as proposed (docs/systems/sounds-proposed.md): no window, no world, no device.
+//! What hides a sound besides the hills (docs/systems/the-lands-voices.md): no window, no world, no device.
 use std::cell::Cell;
 use std::sync::Arc;
 

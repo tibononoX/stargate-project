@@ -1,6 +1,6 @@
 //! The game's window driven by orders (`crate::driven`): what they do is given as Windows' own events are, by the same doors, and what they ask is told of
 //! the world flown. While it is driven its owner's hands do nothing in it: its window stands behind the others, its mouse is never caught, no controller
-//! is read, nothing is heard of it, and the player's settings are read, never written.
+//! is read, no device plays it (what it hears is kept to be written once asked for, `taped`), and the player's settings are read, never written.
 use std::path::PathBuf;
 use std::task::Poll;
 use std::time::Duration;
@@ -20,6 +20,8 @@ use crate::told::Told;
 pub(super) struct Driving {
     driver: Driver,
     seen: Seen,
+    /// The owner's ear at it, while they ask for it.
+    ear: crate::ear::Ear,
 }
 /// What it is asked from one frame to the next.
 struct Seen {
@@ -36,7 +38,11 @@ impl Driving {
         let Some(folder) = &t.drive else { return Ok(None) };
         let driver = Driver::new(folder, t.who.as_deref())?;
         let seen = Seen { folder: driver.folder().into(), shooting: Shooting::default(), screen: Screen::default(), over: Over::default(), began: Instant::now() };
-        Ok(Some(Driving { driver, seen }))
+        Ok(Some(Driving { driver, seen, ear: Default::default() }))
+    }
+    /// What it is at, for its window's title.
+    pub fn doing(&self) -> String {
+        self.driver.doing()
     }
     /// A frame about to be shown: its picture kept, if an order asked for it.
     pub fn shown(&mut self, card: &crate::card::Card, picture: &wgpu::Texture) {
@@ -73,6 +79,11 @@ impl App {
             d.driver.beat(&mut Playing { app: self, events, seen: &mut d.seen }, now);
             if d.driver.closes && d.driver.rests().is_some() {
                 events.exit();
+            }
+            if let Some(r) = &self.running
+                && let Some(f) = &r.flown
+            {
+                d.ear.beat(f, r.window.has_focus(), now, (&r.screened.ui.settings.sound, &self.o.root));
             }
         }
         if let Some(r) = &mut self.running {
@@ -132,6 +143,12 @@ impl Drives for Playing<'_> {
                     Input::Text(t) => r.screened.input.text.push_str(&t),
                     Input::Ask(a) => r.screened.input.asks.push(a),
                     Input::Mouse([x, y]) => r.moved(x, y),
+                    Input::Pad(p) => {
+                        let was = r.pads.list.first().map(|h| h.buttons.clone()).unwrap_or_default();
+                        r.screened.input.pad.extend(p.down.iter().filter(|k| !was.get(**k).is_some_and(|b| b.0)).map(|k| (None, *k)));
+                        r.pads.list = vec![p.held()];
+                        r.pads.shown(&mut r.screened.input.pads);
+                    }
                     _ => {}
                 }
             }
@@ -200,6 +217,22 @@ impl Drives for Playing<'_> {
             return went;
         }
         let App { o, running, .. } = &mut *self.app;
+        // (Its own sound, kept from when it is first asked for.)
+        if let (Order::Sound(words) | Order::Sounds(words, _), Some(r)) = (order, running.as_mut())
+            && words.is_empty()
+        {
+            let Some(h) = &mut r.heard else {
+                r.heard = Some(crate::heard::Heard::taped(&o.root));
+                return Poll::Ready(Ok("kept from now on: ask again for what is heard".into()));
+            };
+            return Poll::Ready(match order {
+                Order::Sounds(_, to) => h.written(&self.seen.folder.join(to)),
+                _ => Ok(r.flown.as_ref().map_or(h.said(), |f| {
+                    let there = crate::round::There::of(f);
+                    format!("{}; {}; its season: {:?}; {}", h.said(), f.lay.said(), there.season, h.who(&there))
+                })),
+            });
+        }
         let Some(f) = running.as_mut().and_then(|r| r.flown.as_mut()) else { return Poll::Ready(Err("no world is flown over".into())) };
         self.seen.over.does(f, &o.pool, order, first).unwrap_or_else(|| Poll::Ready(Err("the Ascended Editor's alone".into())))
     }

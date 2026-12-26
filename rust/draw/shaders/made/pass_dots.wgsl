@@ -1,9 +1,12 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, dots, made/crowns, made/dots, made/flora, made/globe
+//! uses: afar, dots, falls/leaves, made/crowns, made/dots, made/flora, made/globe
 
 fn main_() {
   let its: u32 = v_its.x;
-  if (!shownBy(vec2f(0.0, f32((its >> 23u) & 255u) / 255.0))) {
+  // (It takes its picture's place, or its model's, some ten to fifty pixels wide: other pixels each frame, as theirs. Where trees end it is one or two:
+  // the same ones, or it would flicker.)
+  let shown_: vec2f = vec2f(0.0, f32((its >> 23u) & 255u) / 255.0);
+  if (!select(shownBy(shown_), shownNow(shown_), fwidth(v_on.x) < 1.0 / 6.0)) {
     discard;
   }
   let lies: vec2f = unpack2x16snorm(v_its.y);
@@ -59,7 +62,7 @@ fn main_() {
   if (is_ < 0) {
     discard;
   }
-  let ao: f32 = select(STEM_AO, clamp((s.w - 0.25) / 0.75, 0.0, 1.0), leaf);
+  let ao: f32 = select(stemLeft(leaves_), clamp((s.w - 0.25) / 0.75, 0.0, 1.0), leaf);
   let facing: f32 = dot(vec3f(xy, z), sun);
   let d: f32 = litFacing(facing, select(0.0, 1.0, leaf));
   var t2_: f32;
@@ -89,12 +92,9 @@ fn main_() {
     return;
   }
   let col: vec3f = reflects(own_) * v_tone * (from30(v_light.x) * mix(0.5, 1.0, ao) * (1.0 + 0.16 * (up - 0.5)) + from30(v_light.y) * lit * (always + d * mix(0.75, 1.0, ao)));
-  // (For the screen, sRGB, colour by colour, as asSeen ends: its fit of three roots.)
-  let r_: vec3f = richer(col) + from30(v_light.z);
-  let t_: vec3f = clamp(mix(r_, dot(r_, vec3f(0.02, 0.55, 0.43)) * vec3f(0.75, 1.02, 1.55), v_rods), vec3f(0.0), vec3f(1.0));
-  let s1_: vec3f = sqrt(t_);
-  let s2_: vec3f = sqrt(s1_);
-  o = vec4f(dithered(min(0.662002687 * s1_ + 0.68412206 * s2_ - 0.323583601 * sqrt(s2_) - 0.022541147 * t_, vec3f(1.0))), c.w);
+  let r_: vec3f = col + from30(v_light.z);
+  // (Its light itself: the curve's share at its crown's mean, by which its light is held to four, undone.)
+  o = vec4f(dithered(mix(r_, dot(r_, vec3f(0.02, 0.55, 0.43)) * vec3f(0.75, 1.02, 1.55), v_rods) * bitcast<f32>(v_group.y)), c.w);
 }
 
 var<private> o: vec4f;

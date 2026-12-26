@@ -19,6 +19,7 @@ in its trees; each with its levels of detail and a name; colours by their planet
 | [08](seeded-trees-plan/08-every-kind-of-tree.md) | **Every kind of tree**: how conifers, palms, tree ferns, forked trees, swollen trunks, props and plank roots are grown, where each grows; crowns up close |
 | [09](seeded-trees-plan/09-into-the-game.md) | **Into the game**: a species for each place a world's forest has, their ages, how they are kept, drawn and stood there; how far phase 4 is |
 | [10](seeded-trees-plan/10-light-wind-and-weight.md) | **Light, wind and weight, the Rust game only**: fallen trees laid end to end, young trees on dead ones, crowns toward the light, wind-bent trees and palms leaning seaward, sagging boughs |
+| [11](seeded-trees-plan/11-no-two-neighbours-alike.md) | **No two neighbours alike** (phase 6, the owner's OK on 2026-12-25), the Rust game only: one shape an age today; a look by its place, mirrored, taller or broader; the steps |
 
 ## Where it stands (2026-12-23)
 
@@ -26,7 +27,7 @@ in its trees; each with its levels of detail and a name; colours by their planet
 |---|---|
 | 1 to 4 | In the game: each world its own species, their seven ages, their year, how they stand; no hand-made tree is left. They lean, sag and fall too ([part 10](seeded-trees-plan/10-light-wind-and-weight.md)) and move in the wind |
 | 5, those that glow at night | Not built, and in no phase: [the backlog](backlog/03-the-3d-game.md) |
-| 6, no two neighbours alike | Not built: a step of its own, tied to no other plan |
+| 6, no two neighbours alike | **Agreed by the owner on 2026-12-25** ("you have my ok for the three items waiting for me"), planned ([part 11](seeded-trees-plan/11-no-two-neighbours-alike.md)); turned apart, mirrored, taller and broader built that night (N1, N2), being looked at |
 | 7, all that grows | [The plant maker](PLANT_MAKER_PLAN.md)'s, done |
 
 What follows was written of the web game, before.

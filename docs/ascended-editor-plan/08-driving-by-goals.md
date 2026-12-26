@@ -94,7 +94,7 @@ Each leaves every order of today working. Hours are of a session's own work, not
 ### DG1. The answers
 
 `here` and `screen` cut to what is of use; what F would do, which seat, the ramp's and the door's state; the view caught by itself; `here` and a picture with every failure; `sheet`.
-**Done means**: the jumper's old run done again with today's keys never presses F at nothing nor sits in the wrong seat unknowingly; no session needs `grep`. Tests: what F would do, told from near, from too far and from behind; each seat by its name.
+**It ends when**: the jumper's old run done again with today's keys never presses F at nothing nor sits in the wrong seat unknowingly; no session needs `grep`. Tests: what F would do, told from near, from too far and from behind; each seat by its name.
 A quarter to half an hour.
 
 **Built 2026-12-23**, in `desk/src/driven/round.rs` (what stands round one and how it is) and `sheet.rs`. What the code showed better than the design above:
@@ -114,7 +114,7 @@ pictures before). F was never pressed at nothing, the pilot's seat told from the
 ### DG2. Walk, use, sit
 
 The grid and the way over it, `walk`, `use`, `sit`, `power`, `leave`, each waiting for its effect; `wait "the ramp" down` for the rest.
-**Done means**: from each of eight places round the jumper, 15 m off, `sit "the pilot's seat"` gets there with one command, on level ground and on a slope, with trees between; shut in, it says so within 10 s. Tests: a way round a wall, through a door, none at all; the
+**It ends when**: from each of eight places round the jumper, 15 m off, `sit "the pilot's seat"` gets there with one command, on level ground and on a slope, with trees between; shut in, it says so within 10 s. Tests: a way round a wall, through a door, none at all; the
 jumper boarded from its nose, with no window (as `he_walks_aboard_and_sits_down` does now, which could then use it).
 Half an hour to an hour and a half. The risk is here: the jumper's floors, at a height of their own over the land, on a slope most of all.
 
@@ -145,7 +145,7 @@ in 6 s, with why: no jump gets up it (ticket 99, the game's own). The DHD's book
 ### DG3. Dial and be
 
 `dial`, `through`, `be`: what the DHD's three commands and seven clicks do in one; seated at once by what `--resume` keeps already (`resume.rs`: the jumper, its power, the seat).
-**Done means**: a world dialled and gone through with one command; seated and powered with one, the HUD up. A quarter to three quarters of an hour.
+**It ends when**: a world dialled and gone through with one command; seated and powered with one, the HUD up. A quarter to three quarters of an hour.
 
 **Built 2026-12-23**, in `desk/src/driven/`: `dial.rs` (which world a name means, what is to be pressed next by how the gate is, pure), `be.rs`, the rest in `goals.rs`. What the code showed better than
 the design above:
@@ -169,7 +169,7 @@ at by its dome since, whatever the ground's lean. With the address book open `di
 
 ### DG4. Fly
 
-`fly up`, `fly to`, `land`, by the jumper's own stick and throttle, its own guards on. **Done means**: from the gate to a place 20 km off and down again, with one command, nothing struck.
+`fly up`, `fly to`, `land`, by the jumper's own stick and throttle, its own guards on. **It ends when**: from the gate to a place 20 km off and down again, with one command, nothing struck.
 Half an hour to an hour and a half; the least needed, so last.
 
 With each: the recipe ([driving an open copy](../../rust/docs/recipes/driving-an-open-copy.md)) says the goal first and the keys after, or sessions will go on by keys.

@@ -8,6 +8,7 @@ use sim::foot::{Ground, Mover};
 use sim::ship::Body;
 
 use crate::dhded::Dhded;
+use crate::dialled::Dialled;
 use crate::flown::Flown;
 use crate::gated::Doing;
 use crate::personed::Personed;
@@ -51,7 +52,7 @@ impl Flown {
     }
     /// How far it is flown, for its lamps: 1 in flight mode.
     pub(crate) fn ship_flown(&self, b: &Body) -> f64 {
-        self.posed.and_then(|p| p.ship).map_or(if b.flies { 1.0 } else { 0.0 }, |l| l.drive)
+        self.posed.and_then(|p| p.ship).map_or(if b.on && b.flies { 1.0 } else { 0.0 }, |l| l.drive)
     }
     /// The jumper's level of detail drawn now, once it is drawn.
     pub fn ship_level(&self) -> Option<usize> {
@@ -71,16 +72,21 @@ pub(crate) fn man_posed(posed: Option<Posed>, person: Option<&mut Personed>, s: 
     true
 }
 
-/// What the gate and its DHD show, as asked, over what their machine has them show.
-pub(crate) fn gate_posed(posed: Option<Posed>, (shown, dhd): (&mut Doing, Option<&mut Dhded>)) {
-    let Some(p) = posed else { return };
-    if let Some(doing) = p.gate {
-        *shown = doing;
-    }
-    if let (Some(lit), Some(dhd)) = (p.dhd, dhd) {
-        for (k, key) in dhd.look.keys.iter_mut().enumerate() {
-            *key = if lit && k % 6 == 0 { DhdButton::Active } else { DhdButton::Idle };
+impl Flown {
+    /// What the gate and its DHD show, as asked, over what their machine has them show.
+    pub(crate) fn gate_posed(&self, (shown, dhd): (&mut Doing, Option<&mut Dhded>), dialled: &mut Dialled, now: f64) {
+        if self.wading.is_some() {
+            crate::wading_water::open(shown, dialled, now);
         }
-        (dhd.look.dome, dhd.look.dome_next) = (if lit { DomeLight::Lit } else { DomeLight::Dark }, false);
+        let Some(p) = self.posed else { return };
+        if let Some(doing) = p.gate {
+            *shown = doing;
+        }
+        if let (Some(lit), Some(dhd)) = (p.dhd, dhd) {
+            for (k, key) in dhd.look.keys.iter_mut().enumerate() {
+                *key = if lit && k % 6 == 0 { DhdButton::Active } else { DhdButton::Idle };
+            }
+            (dhd.look.dome, dhd.look.dome_next) = (if lit { DomeLight::Lit } else { DomeLight::Dark }, false);
+        }
     }
 }

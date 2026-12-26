@@ -2,9 +2,12 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, expect, test } from 'vitest';
-import { AT_ONCE, FAIR_MS, GATHER_MS, PASSED_MS, WITH_ROOM, copies, copyOpened, doorClosed, kindOf, longest, mayStart, mode, opens, paused, read, stuck, tellsTime, told, unread } from './turn.mjs';
+import { afterAll, expect, test, vi } from 'vitest';
+import { AT_ONCE, FAIR_MS, GATHER_MS, PASSED_MS, SOON_MS, WITH_ROOM, copies, copyOpened, doorClosed, kindOf, lifted, longest, mayStart, mode, opens, paused, read, stuck, tellsTime, told, unread } from './turn.mjs';
 import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, summed, takes } from './turnLoad.mjs';
+
+// (Several start PowerShell or Node: seconds each, where three jobs take all of the processor.)
+vi.setConfig({ testTimeout: 30_000 });
 
 const t = (id, who, asked, more = {}) => ({ id, who, asked, ...more });
 
@@ -22,11 +25,33 @@ test('a session with a job running lets one with none go first', () => {
   expect(mayStart(all, 'c', 10)).toBe(true);
 });
 
+test('a job waits for what its own session asked before it, however it is put forward', () => {
+  const build = t('a', 'suns', 1, { kind: 'build', root: 'x' });
+  const shots = t('b', 'suns', 2, { kind: 'pictures', root: 'x' });
+  const other = t('c', 'editor', 3);
+  const may = (all) => all.filter((o) => mayStart(all, o.id, 10)).map((o) => o.id).join('');
+  expect(may([build, { ...shots, put: 0 }, other])).toBe('ac');
+  // While the build runs too, with a turn free; not once it is over.
+  expect(may([{ ...build, started: 1 }, { ...shots, put: 0, brief: true }])).toBe('');
+  expect(may([shots])).toBe('b');
+  // In another folder it uses nothing of it; beside a copy that is open its session goes on.
+  expect(may([build, { ...shots, root: 'y' }])).toBe('ab');
+  expect(may([{ ...build, kind: 'open', started: 1 }, { ...shots, kind: 'tests' }])).toBe('b');
+  // A timing that waits for its own build holds nobody back, that build least of all.
+  const timing = { ...shots, kind: undefined, timing: true, put: 0 };
+  expect(may([build, timing, other])).toBe('ac');
+  expect(may([timing, other])).toBe('b');
+  // Put first, it brings what it waits for along, just before it; the last one put is before them still.
+  expect(lifted(['b'], [build, shots, other])).toEqual(['a', 'b']);
+  expect(lifted(['c', 'b', 'a', 'gone'], [build, shots, other])).toEqual(['c', 'a', 'b']);
+  expect(lifted(['b'], [{ ...build, started: 1 }, shots])).toEqual(['b']);
+});
+
 test('a timing runs alone, and nothing starts beside it', () => {
   const running = [t('a', 'main', 1, { started: 1 }), t('b', 'load', 2, { timing: true })];
   expect(mayStart(running, 'b', 10)).toBe(false);
   expect(mayStart([running[1]], 'b', 10)).toBe(true);
-  const timing = [t('b', 'load', 2, { timing: true, started: 5 }), t('c', 'plants', 6), t('d', 'plants', 7, { timing: true })];
+  const timing = [t('b', 'load', 2, { timing: true, started: 5 }), t('c', 'plants', 6), t('d', 'stones', 7, { timing: true })];
   expect(mayStart(timing, 'c', 10)).toBe(false);
   expect(mayStart(timing, 'd', 10)).toBe(false);
   // (The next timing follows it at once, whoever asked before: the line has it first.)
@@ -34,13 +59,13 @@ test('a timing runs alone, and nothing starts beside it', () => {
   expect(mayStart(timing.slice(1), 'd', 10)).toBe(true);
 });
 
-test('timings are gathered: heavy jobs go on until two wait, or one has waited long', () => {
+test('timings are gathered: heavy jobs go on until one has waited long, however many wait', () => {
   const one = [t('a', 'main', 1, { started: 1 }), t('b', 'load', 2, { timing: true }), t('c', 'plants', 3)];
   expect(doorClosed(one, 10)).toBe(false);
   expect(mayStart(one, 'c', 10)).toBe(true);
   expect(mayStart(one, 'c', 2 + GATHER_MS)).toBe(false);
-  const two = [...one, t('d', 'plants', 4, { timing: true })];
-  expect(mayStart(two, 'c', 10)).toBe(false);
+  const two = [...one, t('d', 'stones', 4, { timing: true })];
+  expect([mayStart(two, 'c', 10), mayStart(two, 'c', GATHER_MS), mayStart(two, 'c', 2 + GATHER_MS)]).toEqual([true, true, false]);
   // The first done, the second goes before the heavy jobs that wait.
   const next = two.filter((o) => o.id !== 'a' && o.id !== 'b');
   expect(mayStart(next, 'd', 10)).toBe(true);
@@ -98,6 +123,16 @@ test('a copy is told by who opened it, and forgotten once closed; its own checko
     expect(copies(at, 'elsewhere', () => new Map([[7, 'desk.exe'], [8, 'desk.exe']]))).toEqual(['editor']);
     expect(copies(at, own, () => new Map([[7, 'desk.exe']]))).toEqual([]);
     expect(readdirSync(at)).toEqual(['7.copy']);
+    // By whatever name it runs, and not another program that has its number since.
+    copyOpened(9, at, 'F:/x/covers.exe');
+    expect(copies(at, 'elsewhere', () => new Map([[9, 'Covers.exe']]))).toEqual(['editor']);
+    expect(readdirSync(at)).toEqual(['9.copy']);
+    expect(copies(at, 'elsewhere', () => new Map([[9, 'svchost.exe']]))).toEqual([]);
+    expect(readdirSync(at)).toEqual([]);
+    // As Windows tells it, and where it does not answer.
+    copyOpened(process.pid, at, process.execPath);
+    expect(copies(at, 'elsewhere')).toEqual(['editor']);
+    expect(copies(at, 'elsewhere', () => new Map())).toEqual(['editor']);
   } finally {
     if (before === undefined) delete process.env.STARGATE_TURN;
     else process.env.STARGATE_TURN = before;
@@ -150,7 +185,8 @@ const run = (...args) =>
 
 test('for real: four at once are never more than two, exit codes pass through, no turn is left', async () => {
   const log = path.join(dir, 'log').replaceAll('\\', '/');
-  const job = `const f=require('fs');f.appendFileSync('${log}','+');setTimeout(()=>{f.appendFileSync('${log}','-');process.exit(3)},700)`;
+  // (Long enough for two to meet where the computer is busy: 700 ms was not, 2026-12-24.)
+  const job = `const f=require('fs');f.appendFileSync('${log}','+');setTimeout(()=>{f.appendFileSync('${log}','-');process.exit(3)},2500)`;
   await run('--who=optimization', '--to=main', '--say=hello');
   const all = await Promise.all(['main', 'plants', 'editor', 'load'].map((w) => run(`--who=${w}`, '--', process.execPath, '-e', job)));
   expect(all.map((r) => r.code)).toEqual([3, 3, 3, 3]);
@@ -260,15 +296,16 @@ writeFileSync(${JSON.stringify(own)}, String(c.pid));
   return [said, own];
 };
 
-test.runIf(process.platform === 'win32')('a turn that leaves a copy open is held until the copy is closed, then written once', { timeout: 40_000 }, async () => {
+test.runIf(process.platform === 'win32')('a turn that leaves a copy open is held until the copy is closed, then written once', { timeout: 90_000 }, async () => {
   const at = mkdtempSync(path.join(os.tmpdir(), 'kept-'));
+  // (A turn starts PowerShell, seconds where three jobs take all of the processor.)
   const until = async (what) => {
-    for (let k = 0; k < 150; k++) {
+    for (let k = 0; k < 300; k++) {
       const got = what();
       if (got) return got;
       await new Promise((r) => setTimeout(r, 100)); // Not an animation: a test's own wait.
     }
-    throw new Error('waited 15 s for nothing');
+    throw new Error('waited 30 s for nothing');
   };
   let copy;
   try {
@@ -305,6 +342,17 @@ test("the owner's own game goes before all, waits for what runs, then nothing st
   expect(go([...playing, t('h', 'owner', 12, play)])).toEqual(['h']);
   expect(stuck([t('a', 'sea', 1, { started: 1, kept: [7] }), t('g', 'owner', 9, play)], 'g')).toBe(false);
 });
+
+test('a job is told where the owner says whether hidden runs are seen and open copies heard; a timing is not', () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'seen-'));
+  const told = (...more) => execFileSync(process.execPath, [path.join(import.meta.dirname, 'turn.mjs'), '--who=sea', '--for=a trial, one minute', ...more, '--', process.execPath, '-p', '"told "+[process.env.STARGATE_SHOW,process.env.STARGATE_SOUND]'], { env: { ...process.env, STARGATE_TURNS: at, STARGATE_SHOW: 'old', STARGATE_SOUND: 'old' }, encoding: 'utf8' });
+  try {
+    expect(told()).toContain(`told ${path.join(at, 'show.json')},${path.join(at, 'sound.json')}`);
+    expect(told('--timing')).toMatch(/told ,\s/);
+  } finally {
+    rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+}, 60_000);
 
 test('paused, what runs ends and nothing starts but their own game, until they start the turns again', () => {
   const at = mkdtempSync(path.join(os.tmpdir(), 'pause-'));
@@ -414,18 +462,21 @@ test('a third job starts beside two only where there is room for it, in its turn
   expect(['c', 'd'].filter((id) => mayStart(all, id, 10))).toEqual([]);
   expect(['c', 'd'].filter((id) => mayStart(all, id, 10, room))).toEqual(['c']);
   expect(mayStart([...all.slice(0, 2), { ...all[2], started: 5 }, all[3]], 'd', 10, room)).toBe(false);
-  // Never beside a timing, nor while two of those wait, nor paused.
+  // Never beside a timing, nor once those have waited long enough, nor paused.
   expect(mayStart([t('z', 'load', 1, { timing: true, started: 1 }), all[2]], 'c', 10, room)).toBe(false);
-  expect(mayStart([...all, t('y', 'load', 5, { timing: true }), t('z', 'sea', 6, { timing: true })], 'c', 10, room)).toBe(false);
+  expect([10, 5 + GATHER_MS].map((now) => mayStart([...all, t('y', 'load', 5, { timing: true }), t('z', 'sea', 6, { timing: true })], 'c', now, room))).toEqual([true, false]);
   expect(mayStart(all, 'c', 10, { ...room, stopped: true })).toBe(false);
 });
 
 test('there is room by the processor of late, what has just started and what the job takes, under the share of the mode', () => {
-  const at = { busy: 50, young: [], need: 25, free: 30, third: MODES.normal.third };
-  expect(roomy(at)).toBe(false);
+  const at = { busy: 90, young: [], need: 25, free: 30, third: MODES.normal.third };
+  expect(roomy(at)).toBe(true);
+  expect(roomy({ ...at, busy: 96 })).toBe(false);
   expect(roomy({ ...at, third: MODES.full.third })).toBe(true);
-  expect(roomy({ ...at, busy: 40 })).toBe(true);
-  expect(roomy({ ...at, busy: 40, young: [10] })).toBe(false);
+  // (In Normal whatever the processor does, or before it was looked at; the memory still counts.)
+  for (const busy of [100, undefined]) expect(roomy({ ...at, busy, young: [90], third: MODES.full.third })).toBe(true);
+  expect(roomy({ ...at, busy: 10, free: 8, third: MODES.full.third })).toBe(false);
+  expect(roomy({ ...at, young: [10] })).toBe(false);
   expect(roomy({ ...at, busy: undefined })).toBe(false);
   expect(roomy({ ...at, busy: 10, free: 8 })).toBe(false);
 });
@@ -549,7 +600,7 @@ test('what the owner puts first by hand goes before all, the overview\'s merge a
 test('what is put first is read from the file their overview writes, and a spoilt one holds nobody up', () => {
   const at = mkdtempSync(path.join(os.tmpdir(), 'first-'));
   try {
-    for (const id of ['x', 'y']) writeFileSync(path.join(at, `${id}.ticket`), JSON.stringify({ id, who: 'sea', pid: process.pid, asked: 1 }));
+    for (const id of ['x', 'y']) writeFileSync(path.join(at, `${id}.ticket`), JSON.stringify({ id, who: 'sea', root: id, pid: process.pid, asked: 1 }));
     const puts = () => read(at, Date.now(), false).map((o) => o.put);
     const favs = () => read(at, Date.now(), false).map((o) => !!o.fav);
     expect(favs()).toEqual([false, false]);
@@ -557,12 +608,23 @@ test('what is put first is read from the file their overview writes, and a spoil
     expect(favs()).toEqual([true, true]);
     expect(puts()).toEqual([undefined, undefined]);
     writeFileSync(path.join(at, 'first.json'), '{"ids":["gone","y"]}');
-    expect(puts()).toEqual([undefined, 1]);
+    expect(puts()).toEqual([undefined, 0]);
     writeFileSync(path.join(at, 'first.json'), '{"ids"');
     expect(puts()).toEqual([undefined, undefined]);
   } finally {
     rmSync(at, { recursive: true, force: true });
   }
+});
+
+test('a short job goes before the longer ones, but not before one that has waited long, nor those the owner favours', () => {
+  const all = [t('a', 'main', 1, { started: 1 }), t('b', 'plants', 2), t('c', 'hud', 3, { brief: true })];
+  const go = (tickets, now = 10) => tickets.map((o) => o.id).filter((id) => mayStart(tickets, id, now));
+  expect(go(all)).toEqual(['c']);
+  expect(go(all, 2 + SOON_MS)).toEqual(['b']);
+  expect(go([...all, t('d', 'sea', 4, { fav: true })])).toEqual(['d']);
+  expect(go([...all, t('m', 'merging', 4, { first: true })])).toEqual(['m']);
+  // (A timing whose time has come is passed by none.)
+  expect(go([...all, t('z', 'load', 5, { timing: true })], 5 + GATHER_MS)).toEqual([]);
 });
 
 test('the sessions the owner favours go before the others that wait, but not before one that has waited long, nor a merge of the overview', () => {
@@ -584,7 +646,7 @@ test('what hangs in a turn is stopped, all of it, and its session told why; what
   const script = new URL('./turn.mjs', import.meta.url).pathname.replace(/^\/(?=\w:)/, '');
   const runs = (who, code) =>
     new Promise((done) => {
-      const child = spawn(process.execPath, [script, `--who=${who}`, '--for=a trial, one minute', '--', process.execPath, '-e', code], { env: { ...process.env, STARGATE_TURNS: at, STARGATE_STILL: '4000' } });
+      const child = spawn(process.execPath, [script, `--who=${who}`, '--for=a trial, one minute', '--', process.execPath, '-e', code], { env: { ...process.env, STARGATE_TURNS: at, STARGATE_STILL: '8000' } });
       let said = '';
       for (const out of [child.stdout, child.stderr]) out.on('data', (d) => (said += d));
       child.on('exit', (c) => done([c, said]));
@@ -592,8 +654,13 @@ test('what hangs in a turn is stopped, all of it, and its session told why; what
   try {
     // (The one that hangs is the child of a child, as a test's program is.)
     const still = `require('node:child_process').spawnSync(process.execPath,['-e','console.log("inner "+process.pid);setInterval(()=>{},1e6)'],{stdio:'inherit'})`;
-    const works = `const t=Date.now();const f=()=>{const a=Date.now();while(Date.now()-a<400);if(Date.now()-t<9000)setTimeout(f,100)};f()`;
-    const [hung, worked] = await Promise.all([runs('sea', still), runs('land', works)]);
+    const works = `const t=Date.now();const f=()=>{const a=Date.now();while(Date.now()-a<400);if(Date.now()-t<13000)setTimeout(f,100)};f()`;
+    // (Started by one that is over at once, as Git Bash starts most of what it runs: what waits for it does nothing itself. On 2026-12-24 four such turns were stopped as they worked.)
+    const lost = (code) => `require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(`require('node:child_process').spawn(process.execPath,['-e',${JSON.stringify(code)}],{detached:true,stdio:'inherit'}).unref()`)}],{stdio:'inherit'});setTimeout(()=>{},13500)`;
+    const [hung, worked, away, gone] = await Promise.all([runs('sea', still), runs('land', works), runs('far', lost(works)), runs('gone', lost('console.log("inner "+process.pid);setInterval(()=>{},1e6)'))]);
+    expect([away[0], away[1].includes('STOPPED')]).toEqual([0, false]);
+    expect([gone[0], gone[1].includes('STOPPED: it hung')]).toEqual([124, true]);
+    expect(() => process.kill(Number(/inner (\d+)/.exec(gone[1])[1]), 0)).toThrow();
     expect(hung[0]).toBe(124);
     expect(hung[1]).toContain('STOPPED: it hung');
     expect(() => process.kill(Number(/inner (\d+)/.exec(hung[1])[1]), 0)).toThrow();

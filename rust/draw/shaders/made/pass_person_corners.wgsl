@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, made/blocks, made/flora, made/inputs
+//! uses: bound, carries, made/blocks, made/flora, made/inputs
 
 var<private> v_at: vec3f;
 
@@ -9,7 +9,9 @@ fn main_() {
   v_color = a_color;
   v_paint_person = a_paint;
   v_look_person = a_look;
-  round__person(v_at);
+  let with_: Carries_ = carries_(v_at);
+  v_air_person = with_.air;
+  v_shine_person = with_.shine;
   gl_Position = dr.u_see * vec4f(v_at - fr.u_eyeAt, 1.0);
 }
 

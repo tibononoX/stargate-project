@@ -1,17 +1,22 @@
 //! What each body of the star system map looks like, as today's (lib/starMapLooks.ts; drawn by today's programs, `bodies.rs`): flat tones with
-//! crisp edges, from what the body is and its seed. A star by its kind and heat; the gate's world by its land, seas, ice and clouds; the gas giant
+//! crisp edges, from what the body is and its seed. A star by its face, as the sky has it (`rules::face`; its colours are no longer today's); the gate's world by its land, seas, ice and clouds; the gas giant
 //! it goes round with its sky's bands, storm and rings; a neighbour by its colour and its air; a moon by its ground; the Solar System's worlds as
 //! they are known. One stand-in: the gate's world's land is the colours Play in 3D lays its land with (`rules::palette::land_cover`), where
 //! today's takes the 2D game's palette.
 use rules::bodies::{Role, SystemBodies, SystemBody};
 use rules::color::{Hex, Rgb, rgb};
 use rules::environment::Biome;
+use rules::face::{HoleDisc, color_of, face_of};
 use rules::giant::{GiantKind, giant_colors, ring_colors};
+use rules::light::star_light::{SUN_SURFACE, eye_share, glow_color, surface};
+use rules::light::{V3, lum, reflects, written};
 use rules::moons::MoonSurface;
+use rules::oval::Oval;
 use rules::sky::BodyAir;
+use rules::spots::spotted;
 use rules::stars::{Star, StellarKind};
 
-use super::painted::{C3, Random, heat_colour};
+use super::painted::{C3, Random, on_screen};
 
 fn c3(c: Rgb) -> C3 {
     [c.r / 255.0, c.g / 255.0, c.b / 255.0]
@@ -27,15 +32,10 @@ const BLACK: Rgb = rgb(0.0, 0.0, 0.0);
 fn tone(c: Rgb, k: f64) -> Rgb {
     if k >= 0.0 { mix(c, WHITE, k) } else { mix(c, BLACK, -k) }
 }
-fn heat(kelvin: f64) -> Rgb {
-    let [r, g, b] = heat_colour(kelvin);
-    rgb(r, g, b)
-}
-
 // ------------------------------------------------------------------------------------------ stars
 
-/// A star's look (today's `StarLook`): its face in its middle and at its edge, the light round it, how strong and how far (its radii past its
-/// edge); dark spots, pale cells, bands; a black hole's disc by heat, or none; its own number.
+/// A star's look: its face (`rules::face`, the one the sky reads) in the map's flat tones, as through a dark glass: its middle and its edge, the light
+/// round it, how strong and how far (its radii past its edge); dark spots, pale cells, bands; a black hole's disc by heat, or none; its own number.
 #[derive(Clone, Debug, PartialEq)]
 pub struct StarLook {
     pub kind: StellarKind,
@@ -48,45 +48,112 @@ pub struct StarLook {
     pub cells: f64,
     pub bands: f64,
     pub disc: Option<[C3; 3]>,
+    pub oval: Option<Pressed>,
     pub seed: f64,
 }
-
-/// A black hole's edge's colours, hot, middle, cool (lib/blackHole.ts `edgeColors`).
-fn edge_colours(c: Rgb) -> [Rgb; 3] {
-    [mix(c, rgb(255.0, 232.0, 165.0), 0.85), mix(c, rgb(255.0, 125.0, 28.0), 0.9), mix(c, rgb(140.0, 26.0, 8.0), 0.92)]
+/// A fast hot star's oval: its waist's and its poles' colours beside its core's; its waist's radius, its own round one 1; how much wider than tall; how its warmth goes from
+/// the one to the other (`Oval::power`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Pressed {
+    pub waist: C3,
+    pub pole: C3,
+    pub broad: f64,
+    pub tall: f64,
+    pub power: f64,
+}
+/// (Its waist's dark shown by less than its edge's is, a quarter of it: it is a white less blue, not a grey belt; but never brighter than its poles, whose blue is dimmer.)
+fn pressed(own: f64, o: &Oval) -> Pressed {
+    let core = on_screen(glow_color(own));
+    let bright = |k: f64| lum(on_screen(glow_color(k)).map(reflects));
+    let tone = |k: f64| {
+        let dark = (surface(k) / surface(o.pole_k)).powf(0.5 * EDGED) * (bright(o.pole_k) / bright(k)).min(1.0);
+        let light = on_screen(glow_color(k));
+        [0, 1, 2].map(|c| written(reflects(light[c]) * dark) / core[c].max(1e-6))
+    };
+    Pressed { waist: tone(o.waist_k), pole: tone(o.pole_k), broad: o.waist, tall: o.waist / o.pole, power: o.power() }
 }
 
-pub fn star_look(star: &Star, seed: u32) -> StarLook {
-    // (A swollen star is cooler than a dwarf of the same colour.)
-    let swollen = matches!(star.kind, StellarKind::Giant | StellarKind::Supergiant);
-    let t = star.temperature;
-    let colour = heat(if swollen && t < 5600.0 { t - 500.0 } else if t == 0.0 { 6000.0 } else { t });
-    let units: Vec<u16> = star.id.encode_utf16().collect();
-    let mut random = Random::new(seed, 900 + units.len() as u32 + units.last().map_or(0, |c| u32::from(*c)));
-    let own = (random.next() * 997.0).round();
-    let base = StarLook { kind: star.kind, core: [0.0; 3], limb: [0.0; 3], glow: [0.0; 3], shine: 0.0, reach: 0.0, spots: 0.0, cells: 0.0, bands: 0.0, disc: None, seed: own };
-    // (A cool star's middle pales towards a warm light, a hot one's towards white.)
-    let pale = if t < 6300.0 { hex(0xfff0c8) } else { WHITE };
-    let face = |core: f64, limb: f64, shine: f64, reach: f64| StarLook { core: c3(mix(colour, pale, core)), limb: c3(tone(colour, limb)), glow: c3(colour), shine, reach, ..base.clone() };
-    match star.kind {
-        StellarKind::BlackHole => {
-            let [hot, mid, cool] = edge_colours(heat(t.max(6000.0)));
-            let disc = star.disc == Some(true);
-            StarLook { glow: if disc { c3(mid) } else { [0.6, 0.68, 0.85] }, shine: if disc { 0.22 } else { 0.05 }, reach: 5.0, disc: disc.then(|| [c3(hot), c3(mid), c3(cool)]), ..base }
-        }
-        StellarKind::NeutronStar | StellarKind::Pulsar | StellarKind::Magnetar => {
-            StarLook { core: [1.0; 3], limb: [0.84, 0.91, 1.0], glow: if star.kind == StellarKind::Magnetar { [0.68, 0.6, 1.0] } else { [0.62, 0.78, 1.0] }, shine: 0.62, reach: 6.0, ..base }
-        }
-        StellarKind::WhiteDwarf => face(0.75, 0.35, 0.75, 4.5),
-        StellarKind::BrownDwarf => StarLook { bands: 1.0, ..face(0.08, -0.35, 0.22, 1.6) },
-        StellarKind::Giant => StarLook { cells: 0.5, ..face(if t < 4600.0 { 0.22 } else { 0.36 }, -0.06, 0.42, 1.15) },
-        StellarKind::Supergiant => StarLook { cells: if t > 10_000.0 { 0.12 } else { 0.7 }, ..face(if t < 4600.0 { 0.18 } else { 0.36 }, if t < 4600.0 { -0.12 } else { -0.08 }, 0.42, 1.0) },
-        StellarKind::WolfRayet => face(0.8, 0.45, 0.75, 4.2),
-        // (The cool ones spotted, by their storms; the hotter, the cleaner and the brighter.)
-        StellarKind::Main => StarLook {
-            spots: if t < 6700.0 { (0.26 * star.activity.sqrt() * if t < 3900.0 { 1.3 } else { 1.0 }).clamp(0.05, 1.0) } else { 0.0 },
-            ..face(0.62, 0.02, if t > 9000.0 { 0.66 } else { 0.52 }, if t < 3900.0 { 1.7 } else { 2.3 })
-        },
+/// Where on its disc a star's edge is read (the cosine µ of the angle its ground is seen at): some 3 % of its radius within it.
+const RIM: f64 = 0.24;
+/// The dimmest surface shown as bright as any star's, cd/m²: a lamp's that dazzles. Under it a star is an ember, a map's own: shown still, darker by
+/// so much each time it gives ten times less, down to under a half.
+const DAZZLES: f64 = 1e5;
+const DIMS: (f64, f64) = (0.12, 0.45);
+/// How much of its edge's darkening is shown (in tens to the power): all of it, a white star would be a grey ball, lit and not light.
+const EDGED: f64 = 0.4;
+/// The most cells across a face that are seen on it, and the faintest; how much stronger than their own they are drawn; how much cooler and darker
+/// the star is between them, where its gas sinks: redder, never grey.
+const CELLS: (f64, f64) = (20.0, 0.3);
+const BETWEEN: (f64, f64, f64) = (1.4, 0.4, 0.2);
+
+/// The colour of a star's own light, as a screen has it: of its marks, its name, what it lights.
+pub fn light_of(star: &Star) -> C3 {
+    on_screen(color_of(star))
+}
+/// The colour of all a system's stars' light together, as it is seen from too far to tell them apart: each by how bright it is to an eye; where none
+/// gives any, its first one's.
+pub fn light_of_all(stars: &[Star]) -> C3 {
+    let all = stars.iter().fold([0.0; 3], |all: V3, s| {
+        let (c, k) = (color_of(s), s.luminosity * eye_share(s.temperature));
+        [all[0] + c[0] * k, all[1] + c[1] * k, all[2] + c[2] * k]
+    });
+    match stars.first() {
+        Some(first) if all.iter().all(|v| *v <= 0.0) => light_of(first),
+        _ => on_screen(all),
+    }
+}
+fn ember(surface: f64) -> f64 {
+    (1.0 + DIMS.0 * (surface * SUN_SURFACE / DAZZLES).max(1e-30).log10()).clamp(DIMS.1, 1.0)
+}
+/// A black hole's disc, by heat: blue-white within, white, then orange to its rim; cooler outwards as such a disc is (by its radius to the power -3/4), its
+/// middle tone where the map's program lays it, a third of the way out; hardly darker as it is cooler (as it truly is, nothing but its middle would be seen).
+fn disc_colours(d: &HoleDisc) -> [C3; 3] {
+    let wide = (d.within / d.rim).max(1.0).powf(4.0 / 3.0);
+    [d.within, d.within * (1.0 + 0.32 * (wide - 1.0)).powf(-0.75), d.rim].map(|t| {
+        let shade = written((surface(t) / surface(d.within)).powf(0.05));
+        on_screen(glow_color(t)).map(|v| v * shade)
+    })
+}
+
+/// `oval`: its own, if it is one (`rules::oval::oval_of`).
+pub fn star_look(star: &Star, oval: Option<Oval>, seed: u32, now: f64) -> StarLook {
+    let face = face_of(star, seed, now);
+    // (Its middle, and its edge as much darker and redder as its own light has it.)
+    let shade = ember(face.surface);
+    let cells = face.cells.filter(|c| c.across < CELLS.0 && c.bright > CELLS.1).map_or(0.0, |c| c.bright);
+    let light = if cells > 0.0 { glow_color(star.temperature * (1.0 - BETWEEN.1 * cells)) } else { face.color };
+    let shade = shade * (1.0 - BETWEEN.2 * cells);
+    let core = on_screen(light).map(|v| v * shade);
+    let edge = [0, 1, 2].map(|c| light[c] * RIM.powf(face.edge.powers[c]));
+    let dark = edge.into_iter().fold(1e-9, f64::max) / light.into_iter().fold(1e-9, f64::max);
+    let limb = on_screen(edge).map(|v| v * written(dark.powf(EDGED)) * shade);
+    // (How far its light is drawn round it is the map's own: by its kind, and brighter for a hot one.)
+    let (shine, reach) = match star.kind {
+        StellarKind::BlackHole => (if face.disc.is_some() { 0.22 } else { 0.05 }, 5.0),
+        StellarKind::NeutronStar | StellarKind::Pulsar | StellarKind::Magnetar => (0.62, 6.0),
+        StellarKind::WhiteDwarf => (0.75, 4.5),
+        StellarKind::BrownDwarf => (0.22, 1.6),
+        StellarKind::Giant => (0.42, 1.15),
+        StellarKind::Supergiant => (0.42, 1.0),
+        StellarKind::WolfRayet => (0.75, 4.2),
+        StellarKind::Main => (if star.temperature > 9000.0 { 0.66 } else { 0.52 }, if star.temperature < 3900.0 { 1.7 } else { 2.3 }),
+    };
+    let disc = face.disc.as_ref().map(disc_colours);
+    // (A hole with none: the ring of what light passes it, the stars'.)
+    let glow = if star.kind == StellarKind::BlackHole { disc.map_or([0.6, 0.68, 0.85], |d| d[1]) } else { on_screen(face.color).map(|v| v * ember(face.surface)) };
+    StarLook {
+        kind: star.kind,
+        core,
+        limb,
+        glow,
+        shine,
+        reach,
+        spots: face.spots.map_or(0.0, |s| spotted(&s)),
+        cells: (BETWEEN.0 * cells).min(1.0),
+        bands: face.bands,
+        disc,
+        oval: oval.map(|o| pressed(star.temperature, &o)),
+        seed: face.own,
     }
 }
 
@@ -448,7 +515,7 @@ pub fn world_look(map: &SystemBodies, body: &SystemBody, now: f64) -> Option<Wor
 /// The colour a body's orbit and name are drawn in: its own, light enough to read on the dark (today's `markColor`).
 pub fn mark_colour(map: &SystemBodies, body: &SystemBody) -> C3 {
     if let Some(s) = &body.star {
-        return c3(tone(heat(if s.temperature == 0.0 { 9000.0 } else { s.temperature }), 0.15));
+        return light_of(s).map(|v| v + (1.0 - v) * 0.15);
     }
     let c = if body.gate && body.name.is_none() {
         land_of(&map.env, map.seed).0
@@ -469,7 +536,7 @@ pub fn lights(map: &SystemBodies) -> Vec<(usize, C3)> {
         .iter()
         .map(|(i, s)| {
             let k = if near.len() > 1 { 0.2 + 0.95 * s.luminosity / total } else { 1.06 };
-            (*i, heat_colour(s.temperature).map(|v| k * (0.62 + 0.38 * v / 255.0)))
+            (*i, light_of(s).map(|v| k * (0.62 + 0.38 * v)))
         })
         .collect();
     out.sort_by(|a, b| b.1[1].total_cmp(&a.1[1]));
@@ -483,6 +550,58 @@ pub fn lights(map: &SystemBodies) -> Vec<(usize, C3)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rules::oval::oval_of;
+
+    const NOW: f64 = 1.765e12;
+
+    /// One star, one face (docs/rust-plan/19-the-suns/02-the-design.md): the map has no colours of stars of its own.
+    #[test]
+    fn a_star_is_drawn_by_the_face_the_sky_has_of_it() {
+        let (mut met, mut ovals) = (std::collections::HashSet::new(), 0);
+        for seed in 0..1500u32 {
+            let system = rules::system::star_system(&rules::environment::seeded_planet(seed), seed);
+            for star in &system.stars {
+                let oval = oval_of(&system, star, seed);
+                let (look, face) = (star_look(star, oval, seed, NOW), face_of(star, seed, NOW));
+                // (An oval's waist is cooler than its poles: redder, never brighter; they are no more than white.)
+                if let Some(o) = look.oval {
+                    let [waist, pole] = [o.waist, o.pole].map(|t| [0, 1, 2].map(|c| t[c] * look.core[c]));
+                    assert!(o.tall > 1.009 && o.broad > 1.0 && pole.iter().all(|c| *c < 1.02), "seed {seed}: {look:?}");
+                    assert!(lum(waist.map(reflects)) <= lum(pole.map(reflects)) + 1e-9 && waist[2] * pole[0] <= pole[2] * waist[0] + 1e-9, "seed {seed}: {look:?}");
+                    ovals += 1;
+                }
+                assert_eq!((look.seed, look.bands, look.disc.is_some()), (face.own, face.bands, face.disc.is_some()));
+                assert_eq!(look.spots > 0.0, face.spots.is_some());
+                // (Its great cells are paler than what is between them, by the program's own sum: star.wgsl.)
+                if look.cells > 0.3 {
+                    let paler = 0.4 * look.cells * ((1.0 - look.core[0]) + (0.94 - look.core[1]) + (0.8 - look.core[2]).max(0.0)) / 3.0;
+                    assert!(paler > 0.03, "seed {seed}: its cells are not seen, {paler}: {look:?}");
+                }
+                // (A hole's disc: blue-white within, bright cream and no grey, orange at its rim.)
+                if let Some([hot, mid, cool]) = look.disc {
+                    assert!(hot[2] > hot[0] && mid[0] > 0.8 && (0.4..0.9).contains(&(mid[2] / mid[0])), "seed {seed}: {look:?}");
+                    assert!(cool[0] > 0.6 && cool[2] < 0.6 * cool[0], "seed {seed}: {look:?}");
+                }
+                if star.kind != StellarKind::BlackHole {
+                    // (Its colour is its light's, whatever shade the map shows it in; between great cells, redder.)
+                    let (top, most) = (look.core.into_iter().fold(0.0, f64::max), face.color.into_iter().fold(0.0, f64::max));
+                    for c in 0..3 {
+                        let off = look.core[c] / top - written(face.color[c] / most);
+                        assert!(off.abs() < 1e-9 || (look.cells > 0.0 && off < 0.0 && c > 0), "seed {seed}: {look:?}");
+                    }
+                    // (Its edge darker, and the redder: a blue star's red there is as bright, to a hair.)
+                    assert!(look.limb.iter().zip(look.core).all(|(l, c)| *l <= c + 0.01) && look.limb.iter().sum::<f64>() < look.core.iter().sum() && look.limb[2] * look.core[0] <= look.limb[0] * look.core[2] + 1e-9, "seed {seed}: {look:?}");
+                }
+                met.insert(star.kind);
+            }
+        }
+        assert!(met.len() >= 9 && ovals > 0, "{met:?}, {ovals} ovals");
+        // (Colours by heat are the painted galaxy's own, no system's star's.)
+        let old = concat!("heat", "_colour(");
+        for (file, text) in [("looks", include_str!("looks.rs")), ("laid", include_str!("laid.rs")), ("galaxy", include_str!("galaxy.rs")), ("system", include_str!("system.rs"))] {
+            assert!(!text.contains(old) && !text.contains(concat!("star", "_color(")), "{file}.rs colours a star by itself");
+        }
+    }
 
     #[test]
     fn ice_and_seeds_as_today_s() {
@@ -500,8 +619,12 @@ mod tests {
             let map = rules::bodies::system_bodies(&rules::system::star_system(&env, seed), &env, seed);
             for b in &map.bodies {
                 match &b.star {
-                    Some(s) => assert!(star_look(s, seed).reach > 0.0 || s.kind == StellarKind::BlackHole),
-                    None => assert!(world_look(&map, b, 1.765e12).is_some(), "{seed}: {}", b.id),
+                    Some(s) => {
+                        let l = star_look(s, oval_of(&map.system, s, seed), seed, NOW);
+                        let fine = l.reach > 0.0 && [l.core, l.limb, l.glow].iter().flatten().all(|v| (0.0..=1.0).contains(v));
+                        assert!(fine && (0.0..=1.0).contains(&l.spots), "{seed}: {l:?}");
+                    }
+                    None => assert!(world_look(&map, b, NOW).is_some(), "{seed}: {}", b.id),
                 }
             }
             assert!(!lights(&map).is_empty());

@@ -1,10 +1,20 @@
-//! uses: bound, grass/grasses, made/blocks, made/flora, made/inputs, made/lamps
+//! uses: bound, carries, falls/lamps, grass/grasses, grass/heads, made/blocks, made/flora, made/inputs
 
 // A blade's corners: today's things-blades, as it was made into made/pass_blades_corners. Run by pass/blades_corners.wgsl.
 
 var<private> v_at: vec3f;
 
+var<private> v_head: vec4f;
+
+// How far a seed stem leans, of what a leaf does: a stalk is stiff (as painted far off: forms::grass::stems `STEM_STIFF`).
+const STEM_STIFF_: f32 = 0.6;
+
 fn main_() {
+  // (None of it there, or gone so far off: left out before anything else is worked out for it. Most of a patch's farther tufts, and all of those a bare place has none of.)
+  if (a_tone.w <= 0.0 || a_lie.z <= 0.0) {
+    gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
   let w_: f32 = fract(a_form.z + a_blade.z * 0.618 + a_blade.w);
   let c_: f32 = cos(a_form.y);
   let s_: f32 = sin(a_form.y);
@@ -13,10 +23,11 @@ fn main_() {
   let turn: f32 = a_form.y + a_root.z;
   let to: vec2f = vec2f(cos(turn), sin(turn));
   // (Its kind's, of its world's (grasses.wgsl `grassRow`): so many of its blades seed stems, taller and thin, so many dead.)
-  let kind: i32 = i32(a_lie.w + 0.5);
+  let kind: i32 = i32(a_lie.w + 0.5) & 63;
   let k0: vec4f = grassRow(kind, 0);
   let k1: vec4f = grassRow(kind, 1);
-  let stem: bool = fract(w_ * 13.37) < k1.y;
+  // (None on a tuft that stands near the feet alone, tuft.wgsl: as many heads there as farther, some 40 a square metre where one blade in five has one.)
+  let stem: bool = fract(w_ * 13.37) < k1.y && a_lie.w < 63.5;
   let dead: bool = fract(w_ * 17.71) < k1.z;
   // (A bent blade's last triangle, its foot marked by its up + 1 (blades): a seed stem's head, a panicle widest at its foot on its last 30 %,
   // over a thin stalk.)
@@ -37,12 +48,66 @@ fn main_() {
   // (Gusts cross it: quick to bend, slow to let go.)
   let front: f32 = fract(a_form.w - fr.u_wind.w * 0.16);
   let gust: f32 = smoothstep(1.0, 0.86, front) * smoothstep(0.0, 0.86, front);
-  var lean: vec2f = to * (0.25 + 0.5 * fract(w_ * 11.7)) * k1.x + fr.u_wind.xy * fr.u_wind.z * (0.25 + gust + 0.08 * sin(fr.u_wind.w * 5.0 + w_ * 40.0));
+  var lean: vec2f = to * (0.25 + 0.5 * fract(w_ * 11.7)) * k1.x * select(1.0, STEM_STIFF_, stem) + fr.u_wind.xy * fr.u_wind.z * (0.25 + gust + 0.08 * sin(fr.u_wind.w * 5.0 + w_ * 40.0));
   // (Pushed aside by whoever walks through it, and where they went these last seconds, standing again by and by: short grass trodden down
   // underfoot, tall grass parted round their body: `trodden_`.)
   let pushed: vec3f = trodden_(p, y, a_form.x);
   let near: f32 = pushed.z * (1.0 - smoothstep(0.3, 0.9, a_form.x));
   lean += pushed.xy * 1.6;
+  let ship: vec3f = underShip_(p);
+  let cap: f32 = ship.y;
+  // (Only what is taller than what is over it is bent: as much as it is.)
+  let pressed: f32 = min(ship.x * clamp(1.0 - cap / max(tall, 1e-3), 0.0, 1.0) * 2.0, 1.0);
+  lean += vec2f(sign(-ship.z + 1e-3), 0.0) * pressed * 1.6;
+  tall = mix(tall, min(tall, cap), min(1.0, ship.x));
+  let bend: f32 = up * up * tall;
+  // (A stem's stalk thin; its head's triangle wide enough for the head cut out of it, a plain blade's corners 1.15 out as wide as a bent one's: heads.wgsl.)
+  let form: f32 = grassRow(kind, 4).w;
+  // (Three quarters as wide as painted: as wide, near the eye, they were clubs.)
+  let shape: f32 = select(1.0, select(0.35, 0.75 * headWide_(i32(form + 0.5)) * select(1.0, 0.87, plain) / HEAD_ * headThin_(wide, p, i32(form + 0.5)), head), stem);
+  v_head = vec4f(0.0);
+  if (stem && (head || up > 0.99)) {
+    v_head = vec4f(a_blade.x * select(1.0, 0.87, plain), select(1.0, 0.0, head), form, fract(w_ * 9.1 + a_form.z));
+  }
+  // (Narrowing over its kind's share of its length, today's meadow's 0.45 of its width at its tip by 0.3; seen edge-on as it twists; a head neither.)
+  let twist: f32 = select(max(0.25, abs(cos(6.283 * grassRow(kind, 3).w * up))), 1.0, stem && head);
+  v_at = vec3f(p.x, y - 0.01, p.y) + vec3f(-to.y, 0.0, to.x) * a_blade.x * wide * shape * select(1.0 - up * 1.5 * grassRow(kind, 2).w, 1.0, stem && head) * twist + vec3f(lean.x * bend, up * tall * (1.0 - 0.22 * min(1.6, dot(lean, lean)) * up) * (1.0 - 0.5 * near), lean.y * bend);
+  v_ground_blades = normalize(vec3f(a_lie.x, sqrt(max(0.0, 1.0 - dot(a_lie.xy, a_lie.xy))), a_lie.y));
+  v_fade = a_lie.z;
+  // (Folded along its middle: one half of it turned to the light, the other away.)
+  v_out = normalize(v_ground_blades + 0.25 * vec3f(to.x, 0.0, to.y) + 0.45 * sign(a_blade.x) * vec3f(-to.y, 0.0, to.x));
+  // (Darker at its foot, lighter at its tip, a field of them its ground's colour.)
+  v_color = a_tone.xyz * (0.94 + 0.12 * fract(w_ * 5.7));
+  // (Each a little its own: yellower or bluer, as light on the whole.)
+  let hue_: f32 = 2.0 * fract(w_ * 41.3) - 1.0;
+  v_color *= vec3f(1.0 + 0.07 * hue_, 1.0 - 0.01 * hue_, 1.0 - 0.16 * hue_);
+  // (Straw where it is dead; a stem's head at its tip.)
+  if (dead) {
+    v_color = mix(v_color, grassRow(kind, 3).xyz * mix(0.85, 1.1, up), 0.7);
+  }
+  if (stem) {
+    // (No two alike: some of their young colour still, some gone to straw, as many of each. All of one, they were a sheet laid over the grass.)
+    let ripe_: vec3f = clamp(grassRow(kind, 3).xyz / max(grassRow(kind, 4).xyz, vec3f(0.02)), vec3f(0.6), vec3f(1.6));
+    let its_: vec3f = grassRow(kind, 4).xyz * pow(ripe_, vec3f(1.1 * (fract(w_ * 23.7) - 0.5))) * (0.86 + 0.28 * fract(w_ * 9.1));
+    v_color = mix(v_color, its_, select(0.25 * up, 0.9, head || up > 0.99));
+  }
+  v_color *= swardLit_(a_form.x, a_tone.w, select(up, max(up, 0.85), head));
+  v_thin_blades = up;
+  let with_: Carries_ = carries_(v_at);
+  v_air_blades = with_.air;
+  v_shine_blades = with_.shine;
+  // (Blades stand: they turn a side to the gate.)
+  var t1_: vec3f;
+  var t2_: vec3f;
+  gateOn(v_at, normalize(v_out - 0.5 * vec3f(v_at.x, 0.0, v_at.z) / max(length(v_at.xz), 0.5)), &t1_, &t2_);
+  v_blue = t1_;
+  v_orange = t2_;
+  // (A blade past those of the six its kind shows: left out.)
+  gl_Position = select(vec4f(2.0, 2.0, 2.0, 1.0), dr.u_see * vec4f(v_at, 1.0), a_blade.z * 6.0 + 0.5 < k1.w);
+}
+
+// How much a tuft at `p` is pressed, how high what is over it stands, m, how far aside of the ship's middle it is.
+fn underShip_(p: vec2f) -> vec3f {
   // (Pressed down under the puddle jumper parked by the gate, as where one stands, out from under its middle: under its belly no higher than it, under its
   // ramp once down flat on the ground; never into its cabin. Turned half a turn, its nose along -z: SHIP_GRASS.)
   // (Into its own frame, turned as it stands, u_shipYaw its yaw's cosine and sine: glShip.ts intoShip.)
@@ -51,61 +116,29 @@ fn main_() {
   let aside: f32 = 1.0 - smoothstep(1.81 - 0.1, 1.81 + 0.15, abs(s.x));
   let hull: f32 = aside * smoothstep(-2.62 - 0.15, -2.62 + 0.1, s.y) * (1.0 - smoothstep(4.56 - 0.1, 4.56 + 0.15, s.y));
   let ramp: f32 = aside * fr.u_shipAt.z * smoothstep(-5.08 - 0.15, -5.08, s.y) * (1.0 - smoothstep(-2.62, -2.62 + 0.2, s.y));
-  var pressed: f32 = max(hull, ramp);
-  let cap: f32 = select(0.30, mix(0.03, 0.43, clamp((s.y - -5.08) / 2.46, 0.0, 1.0)), ramp > hull);
-  // (Only what is taller than what is over it is bent: as much as it is.)
-  pressed *= clamp(1.0 - cap / max(tall, 1e-3), 0.0, 1.0) * 2.0;
-  pressed = min(pressed, 1.0);
-  lean += vec2f(sign(-s.x + 1e-3), 0.0) * pressed * 1.6;
-  tall = mix(tall, min(tall, cap), min(1.0, max(hull, ramp)));
-  let bend: f32 = up * up * tall;
-  // (A stem's stalk thin, its head wide: a plain blade's corners 1.15 out, its head as wide as a bent one's.)
-  let shape: f32 = select(1.0, select(0.35, select(2.6, 2.261, plain) * headNear_(headWide_(i32(grassRow(kind, 4).w + 0.5)), length(fr.u_eyeAt - vec3f(p.x, y, p.y))), head), stem);
-  // (Narrowing over its kind's share of its length, today's meadow's 0.45 of its width at its tip by 0.3; seen edge-on as it twists.)
-  let twist: f32 = max(0.25, abs(cos(6.283 * grassRow(kind, 3).w * up)));
-  v_at = vec3f(p.x, y - 0.01, p.y) + vec3f(-to.y, 0.0, to.x) * a_blade.x * wide * shape * (1.0 - up * 1.5 * grassRow(kind, 2).w) * twist + vec3f(lean.x * bend, up * tall * (1.0 - 0.22 * min(1.6, dot(lean, lean)) * up) * (1.0 - 0.5 * near), lean.y * bend);
-  v_ground_blades = normalize(vec3f(a_lie.x, sqrt(max(0.0, 1.0 - dot(a_lie.xy, a_lie.xy))), a_lie.y));
-  v_fade = a_lie.z;
-  v_out = normalize(v_ground_blades + 0.25 * vec3f(to.x, 0.0, to.y));
-  // (Darker at its foot, lighter at its tip, a field of them its ground's colour.)
-  v_color = a_tone.xyz * mix(0.74, 1.22, up) * (0.94 + 0.12 * fract(w_ * 5.7));
-  // (Straw where it is dead; a stem's head at its tip.)
-  if (dead) {
-    v_color = mix(v_color, grassRow(kind, 3).xyz * mix(0.85, 1.1, up), 0.7);
-  }
-  if (stem) {
-    v_color = mix(v_color, grassRow(kind, 4).xyz * (0.92 + 0.16 * fract(w_ * 9.1)), select(0.25 * up, 0.9, head || up > 0.99));
-  }
-  v_thin_blades = up;
-  round__blades(v_at);
-  // (Blades stand: they turn a side to the gate.)
-  var t1_: vec3f;
-  var t2_: vec3f;
-  gateOn(v_at, normalize(v_out - 0.5 * vec3f(v_at.x, 0.0, v_at.z) / max(length(v_at.xz), 0.5)), &t1_, &t2_);
-  v_blue = t1_;
-  v_orange = t2_;
-  // (None of it there, or a blade past those of the six its kind shows: left out.)
-  gl_Position = select(vec4f(2.0, 2.0, 2.0, 1.0), dr.u_see * vec4f(v_at, 1.0), v_fade > 0.0 && a_blade.z * 6.0 + 0.5 < k1.w);
+  return vec3f(max(hull, ramp), select(0.30, mix(0.03, 0.43, clamp((s.y - -5.08) / 2.46, 0.0, 1.0)), ramp > hull), s.x);
 }
 
-// How wide a head of its form is near, of an open panicle's, as its pictures paint them (forms::grass::paint `head_line`): an ear of wheat slender,
-// a plume wide.
+// How much slimmer a head is near the eye than its kind's leaves' breadth makes it: no wider there than an ear on a leaf of 24 mm, its pictures' width by 18 m
+// (far as near). As broad as its leaves, a broad-leaved grass had ears 6 cm wide: leaves themselves (World 27, 2026-12-25). A panicle and a plume are more air
+// than seed: as wide as they reach, filled where a pixel holds all of it, they were leaves too; as wide as their seeds together, then.
+fn headThin_(wide: f32, p: vec2f, form: i32) -> f32 {
+  let airy: f32 = select(1.0, 0.45, headWide_(form) > 1.7);
+  return mix(airy * min(1.0, 0.012 / max(wide, 1e-4)), 1.0, smoothstep(8.0, 18.0, length(p - fr.u_eyeAt.xz)));
+}
+
+// How wide a head of its form is, of its blade's half width, as its pictures paint them (forms::grass::paint `head_line`): an ear of wheat slender, a
+// plume wide.
 fn headWide_(form: i32) -> f32 {
   switch form {
-    case 2, 5: { return 0.58; }
-    case 3: { return 0.42; }
-    case 4: { return 0.73; }
-    case 6: { return 1.23; }
-    case 7: { return 0.5; }
-    case 8: { return 0.69; }
-    default: { return 1.0; }
+    case 2, 5: { return 1.5; }
+    case 3: { return 1.1; }
+    case 4: { return 1.9; }
+    case 6: { return 2.4; }
+    case 7: { return 1.3; }
+    case 8: { return 1.8; }
+    default: { return 2.6; }
   }
-}
-
-// That width by how far off: up close one triangle as wide as an open panicle is a flat flag, its grains and the gaps between them one plate; so slender as
-// an ear there, its whole outline by 16 m, where its pictures take over (the owner's rule, 2026-12-22: far as near).
-fn headNear_(wide: f32, off: f32) -> f32 {
-  return mix(min(wide, 0.4), wide, smoothstep(3.0, 16.0, off));
 }
 
 // How a tuft at `p` on its ground `y` high, its blades some `tall` m, is pushed by whoever walks through it and where they went these last seconds

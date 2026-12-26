@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: made/blocks, made/cover, made/ground, made/inputs
+//! uses: falls, falls/leaves, made/blocks, made/cover, made/ground, made/inputs
 
 var<private> v_k: vec3f;
 
@@ -11,8 +11,6 @@ var<private> v_k: vec3f;
 var<private> own_: vec4f;
 
 var<private> k_: vec3f;
-
-const v_look: vec2f = vec2f(0.0);
 
 var<private> crownNorth_: f32 = 1.0;
 
@@ -30,35 +28,9 @@ var<private> crownedBy_: f32 = 0.0;
 
 var<private> crownLit_: vec3f = vec3f(0.0);
 
-// (The light the land's functions read: the eye's, but in a program that lights pixel by pixel (glTrial.ts's terrain: its own LIGHT_DIRECT, LIGHT_AMBIENT).)
 fn edge(v: f32, w: f32) -> f32 {
   let e: f32 = max(fwidth(v), w);
   return smoothstep(-e, e, v);
-}
-
-// Its woods as their trees are seen from afar, lit as they are (canopy.ts, docs/land-up-close-plan/12-the-trees.md).
-// (The light the land's functions read: the eye's, but in a program that lights pixel by pixel (glTrial.ts's terrain: its own LIGHT_DIRECT, LIGHT_AMBIENT).)
-// (Before its colour is made a little richer: as many times brighter as col is, each of its three numbers apart.)
-// (d: how much of the sun it has by how it faces it, litFacing.)
-fn litFacing(facing: f32, foliage: f32) -> f32 {
-  return select(smoothstep(-0.05, 0.6, facing), smoothstep(-0.25, 0.75, facing), foliage > 0.5);
-}
-
-fn litLight(col: vec3f, d: f32, up: f32, foliage: f32, ao: f32, through: f32, open_: f32) -> vec3f {
-  // (As much as it faces the light, whatever the sun's height: docs/real-sky-plan/05 phase 2. Before, more of it under a low sun.)
-  let boost: f32 = 0.8;
-  let light: vec3f = landAmbient_ * (0.9 + 0.16 * up) * mix(0.5, 1.0, ao) + landDirect_ * d * open_ * boost * mix(0.75, 1.0, ao);
-  var c: vec3f = col * light;
-  // (Sunlit leaves glow yellow-green: the Witness's.)
-  c = mix(c, c * vec3f(1.12, 1.14, 0.7) + col * landDirect_ * vec3f(0.06, 0.08, 0.0), 0.4 * foliage * d * open_);
-  c += col * landDirect_ * open_ * foliage * 0.45 * through * through * through * vec3f(1.05, 1.1, 0.6);
-  // (The sunlit ground's from below, as much as it faces it, less in its own shade: light.ts groundLight. Before, the grass's colour as it is shown, three
-  // times what it reflects.)
-  return c + col * landGround_ * (0.5 - 0.5 * up) * (0.4 + 0.6 * open_);
-}
-
-fn richer(c: vec3f) -> vec3f {
-  return max(mix(vec3f(dot(c, vec3f(0.3, 0.59, 0.11))), c, 1.1), vec3f(0.0));
 }
 
 // How steeply a way goes up over ground whose own way up is n (its tangent).
@@ -163,9 +135,10 @@ fn crownsHere(firs: f32, groves: f32, fine: f32) -> vec3f {
   return crown_;
 }
 
-// Their light, over their colour: as a far tree is lit (forest.ts dotFs), by its crown's mean face to the eye (way: from the eye there; sun: the way to it), as
+// Their light, over their colour: as a far tree is lit (forest.ts dotFs), by its crown's mean face to the eye (way: from the eye there), as
 // the ground there has its axes.
-fn crownLight(way: vec3f, sun: vec3f, open_: f32) -> vec3f {
+fn crownLight(l: Falls_, way: vec3f, open_: f32) -> vec3f {
+  let sun: vec3f = l.to;
   let ao: f32 = mix(crownTone(4).w, crownTone(0).w, firs_);
   let n: vec2f = mix(crownWay(4), crownWay(0), firs_);
   let flat_: f32 = sqrt(max(1e-4, 1.0 - crownUp_ * crownUp_));
@@ -173,7 +146,7 @@ fn crownLight(way: vec3f, sun: vec3f, open_: f32) -> vec3f {
   let facing: f32 = n.x * (sun.y - crownUp_ * to) / flat_ + n.y * to;
   // (Their faces round, not one flat: some turned more to the sun than the whole, some less.)
   let d: f32 = (litFacing(0.8 * facing - 0.4, 1.0) + litFacing(0.8 * facing, 1.0) + litFacing(0.8 * facing + 0.4, 1.0)) / 3.0;
-  return richer(litLight(crown_, d, n.x * flat_ + n.y * crownUp_, 1.0, ao, max(-to, 0.0), open_)) / max(crown_, vec3f(0.02));
+  return litLight(l, crown_, d, n.x * flat_ + n.y * crownUp_, 1.0, ao, max(-to, 0.0), open_) / max(crown_, vec3f(0.02));
 }
 
 fn woodGaps(full: f32, up: f32, hides: f32) -> f32 {
@@ -190,6 +163,26 @@ fn crownsShown(full: f32, up: f32, off: f32) -> f32 {
     t1_ = all_ / mix(woodGaps(full, up, 0.30), 1.0, gone);
   }
   return 1.0 - t1_;
+}
+
+// What wet ground gives back of what is over it (docs/render-tricks/15-reflections.md): where crowns close over it by `shut`, their own colour in the light they
+// have, and of the sky (`sky`) no more than their gaps let through that way; in the open, the sky alone. As rough as wet ground is, no lower than some
+// 20 degrees up: far off it mirrors higher than still water does. (The owner, 2026-12-25: it "ignores completely the trees".)
+// n: its finest slope; look: to the eye; open_: how much of the light no hill keeps from it.
+fn woodsMirrored_(l: Falls_, shut: f32, n: vec3f, look: vec3f, sky: vec3f, open_: f32) -> vec3f {
+  if (shut <= 0.0) { return sky; }
+  let to: vec3f = reflect(-look, n);
+  return mix(crownsBeside_(l, shut, to, open_), sky, woodGaps(shut, max(to.y, 0.35), 0.95));
+}
+// The crowns of the wood the eye is in, or was in last, as they are seen from beside the way `to`, closed by `shut`: as light.
+fn crownsBeside_(l: Falls_, shut: f32, to: vec3f, open_: f32) -> vec3f {
+  crownUp_ = 0.0;
+  crown_ = fr.u_beside.xyz;
+  firs_ = fr.u_beside.w;
+  // (Those crowns stand higher than the floor, in less of their own shade.)
+  let over_: f32 = 0.6 * shut;
+  let sunlit: f32 = open_ * woodGaps(over_, l.to.y, 0.30);
+  return reflects(crown_) * crownLight(groundHere_(underCrowns_(l, over_, open_)), to, sunlit);
 }
 
 fn floorShare(wood: f32, soil: f32) -> f32 {

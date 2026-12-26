@@ -25,6 +25,12 @@ costs and trying to keep it low".
 | [12-fallen-leaves.md](20-the-ground/12-fallen-leaves.md) | **Asked for and begun on 2026-12-24**: fallen leaves by the wood and the season, thick under a broadleaf wood in autumn; what lies there today and goes; how many, when and where, land by land |
 | [13-small-stones.md](20-the-ground/13-small-stones.md) | **Asked for on 2026-12-24, settled with World - Plant generator, the owner's yes, begun**: solid stones from 5 cm out of the ground (0.3 m wide, slate wider), painted ones under that, and one spread for all sizes: gathered in groups, bare ground between |
 | [14-what-layers-change.md](20-the-ground/14-what-layers-change.md) | What the ground in layers (part 10) changes in the plan's other parts, step by step |
+| [15-ice.md](20-the-ground/15-ice.md) | **Asked for and begun on 2026-12-24**: a glacier bare and blue-grey in summer, its bands of stones, its crevasses; ice with a ground of its own, three propositions, one seen into; then, by the owner's pictures, ice standing, ice cliffs, open cracks |
+| [16-into-the-game.md](20-the-ground/16-into-the-game.md) | **Agreed and begun on 2026-12-24** ("Yes, all of them"): every new ground, the stones laid on it and the fallen leaves into the game, in five pieces, held to what the owner asked of each |
+| [17-seen-from-above.md](20-the-ground/17-seen-from-above.md) | **Asked for and begun on 2026-12-24**: every ground seen from 14 to 250 m, blotchy as it was; what is seen of each from there; denser real grass |
+| [18-the-lands-own-shapes.md](20-the-ground/18-the-lands-own-shapes.md) | **Asked for and begun on 2026-12-25**: the shapes of 5 to 200 m that bend the ground, in every biome: what is wrong with today's two, seven rules for all, the forms biome by biome, drawn first |
+| [19-frozen-shapes.md](20-the-ground/19-frozen-shapes.md) | **Researched on 2026-12-25**, for the land's own shapes (part 18, being drawn by Game - Rust conversion): frozen ground from 5 to 200 m, its polygons, lakes, peat mounds and lobes in figures, how such a plain looks under snow, what was wrong in the first drawings, five plains to choose from, rules that work at one point |
+| [20-the-other-shapes.md](20-the-ground/20-the-other-shapes.md) | **Researched on 2026-12-25**, with part 19: moors, stony deserts, sand seas, badlands, lava and savannas from 5 to 200 m, what each drawing needs first; woods' floors, meadows, beaches and bare rock; rules that work at one point |
 | [render tricks 21](../render-tricks/13-where-things-meet-the-ground.md) | The techniques for it, each with its cost and whether it holds from near to far |
 
 ## In short
@@ -78,19 +84,18 @@ against "no grass painted on bare ground" (recommended: yes, as the ground's ski
 
 ## The steps, in short
 
-**First, since 2026-12-23 (the owner: "I should get pictures of propositions for each textures before going further in the ground work"): T1 the Texture Viewer, T2 the tools and the
-propositions for earth, sand and rock, T3 the other kinds', T4 the chosen ones into the game** ([part 9](20-the-ground/09-making-the-textures.md)). All below waits for them but G1 and G2,
-which change nothing one can see.
+**First, since 2026-12-23 (the owner: "I should get pictures of propositions for each textures before going further in the ground work"), all four **done on 2026-12-24**: T1 the Texture Viewer, T2 the tools and the
+propositions for earth, sand and rock, T3 the other kinds', T4 the chosen ones into the game** ([part 9](20-the-ground/09-making-the-textures.md)). What is below waits for them no more.
 
 1. **G1. What each part costs**: done, 2026-12-23 ([the table](20-the-ground/01-what-there-is.md#part-by-part-g1-2026-12-23)).
 2. **G2. Kept, not worked out again**: left out, by what G1 found: 0.35 ms to win at the most, on a flat desert, nothing elsewhere.
 3. **G3. A kind's card**: the numbers, in the rules.
-4. **G4. Two faces by place**: 22 looks of 11 kinds.
+4. **G4. Two faces by place**: built with T4, 2026-12-24, 28 looks with the ice's.
 5. **G5. Where each kind lies**: by the land's shape; the soil's colour by drainage.
 6. **G6. Gloss and the wet answer**, after the new light.
-7. **G7. Ice, then clinker.**
+7. **G7. Ice, then clinker.** Ice in the game, 2026-12-24 ([part 15](20-the-ground/15-ice.md)).
 8. **G8 and G9, with the weather**: the five amounts taken; cold and drought.
-9. **G14 to G17, what stands on it and what crosses it**: one rule for every thing, sides and causes, its dirt with the weather, puffs and muddy boots.
+9. **G14 to G17, what stands on it and what crosses it**: one rule for every thing (G14, done 2026-12-24), sides and causes, its dirt with the weather, puffs and muddy boots.
 
 ## What it changes for other plans
 

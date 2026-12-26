@@ -1,5 +1,6 @@
 //! What the rules are given for a patch of the planet's ground, worked out in 64 bits from its middle, so that they go from there in small numbers: where its
 //! map lies under it, where its noises' cells begin, the volcanoes that reach it. A tile of trees is one (`trees`); so will be a piece of the land drawn.
+pub mod around;
 pub mod fires;
 pub mod held;
 pub mod read;
@@ -75,6 +76,10 @@ impl Globe {
     }
     pub fn to_map(&self, d: V3) -> V3 {
         on_map(&self.turn, d)
+    }
+    /// The planet's axis, in its own frame.
+    pub fn pole(&self) -> V3 {
+        [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]].map(|v| self.to_map(v)[1])
     }
     pub fn from_map(&self, q: V3) -> V3 {
         off_map(&self.turn, q)

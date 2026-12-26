@@ -84,7 +84,8 @@ look too deep; through a screen's curve the hottest star is a pale blue, about #
   800 radii, 3,600 K). Betelgeuse measures 56 thousandths of a second across in visible light and 43 in the near infrared, 640 to 764 Suns' radii
   [R in part, Wikipedia]. A Wolf-Rayet star's seen surface lies in its own wind [M]: soft too.
 - **A star that spins fast is oval, its poles brighter**: Altair's equator is 2.03 Suns' radii and its pole 1.63 (a quarter wider than tall), its
-  pole 8,450 K and its equator 6,860 K, the equator's band 60 to 70 % as bright as the pole; it turns at 92 % of the speed that would tear it
+  pole 8,450 K and its equator 6,860 K, the equator's band 60 to 70 % as bright as the pole in the infrared (1.65 microns), about half to an eye (our
+  sum; 17.9); it turns at 92 % of the speed that would tear it
   (Monnier et al. 2007 [R]). Hot stars do so; the Sun's kind and cooler turn slowly.
 
 ## 17.4 Its face: cells, spots, flares, what stands round it
@@ -98,7 +99,7 @@ look too deep; through a screen's curve the hottest star is a pale blue, about #
   8.5 % of the disc (the same, four stars measured by Kepler); on the Sun, under half a percent [M]. A spot on a 3,300 K star, 500 K cooler,
   is a quarter as bright in green (my sum): well seen. Great spot groups of the Sun are seen by eye at sunset [M].
 - **Flares**. The Sun's add under a ten-thousandth to its light [M]: never seen. A red dwarf's are: Proxima Centauri, 18 March 2016, **68
-  times its own light** for an eye, some 38 times over two minutes, the whole lasting about an hour, three lesser ones after it each more than
+  times its own light** in blue-green (the g' band), some 25 times to an eye (our sum; "for an eye" was said here until 2026-12-24), 38 times (g') over two minutes, the whole lasting about an hour, three lesser ones after it each more than
   doubling it; 24 great flares in 1,344 hours watched (one every 56 hours); at least five such giants a year (Howard et al. 2018 [R]). A flare is a
   patch at 9,000 K and more (14,000 to 42,000 K measured on others [S]): blue-white on an orange disc.
 - **The corona**. A millionth of the disc's brightness just off its edge, a thousand-millionth one diameter out; one to two million K; out to
@@ -133,10 +134,47 @@ look too deep; through a screen's curve the hottest star is a pale blue, about #
   lobe is a teardrop pointing at its mate, and pours through the point (Wikipedia, "Contact binary", "Roche lobe" [R]). The game's rule (`detached`)
   keeps every seeded pair apart: none pours.
 
+## 17.7 The galaxy's own colour
+
+- **From outside, the Milky Way is white, a little warm**: as fresh spring snow an hour after dawn, a light of 4,840 K (Newman and Licquia, Pittsburgh, 2012,
+  from galaxies like it in the Sloan survey [S]; its g-r is 0.682, among the reddest of spirals, Licquia, Newman and Brinchmann 2015 [S]). No blue arms on an orange heart.
+- **Its middle is redder than its arms, by little**: a bulge and the inner disc round it are almost of one colour (Peletier and Balcells 1996 [S]); from there out, B-R falls by
+  some 0.6 (de Jong 1996 [S]), by the stars' age more than by dust. Our own sum: some 4,300 K in the middle, 5,000 to 6,000 between the outer arms, 7,000 along
+  them; painted so, all its light together is some 5,000 K.
+- **Nothing in it is bluer than its hottest stars** (0.55, 0.68, 1 as a screen has it, the Sun's white). Dust takes some 1.3 times as much of blue as of green, and 0.8 of red [M]: brown lanes.
+- **Clouds of gas round young stars are pink**, not salmon: hydrogen's red line with its blue ones, some of nitrogen's red and oxygen's green. By the eye's curves, with lines of
+  4, 1, 0.4, 1.6 and 0.5 [M]: 1, 0.15, 0.75 as light; more oxygen, and one is white or green. The stars within add their blue-white.
+
+## 17.8 A red dwarf's small flares
+
+Looked up and checked at the sources on 2026-12-24 [R in part, unless said]; the game's rule made of them: [rust-plan 19, part 05](../rust-plan/19-the-suns/05-flares-and-ovals.md).
+
+- **How many**: Proxima, some 63 a day that add half a hundredth or more (Davenport 2016, a wide visible band); GJ 1243, young and active, 15 a day seen by Kepler; quiet red
+  dwarfs there 0.03 to 0.3 a day (Hawley 2014); AD Leonis 3.3 a day over 2 %, the greatest 28 % (Hunt-Walker 2012). Small ones are many, great ones few: ten times the light, some 16 times rarer.
+- **Who**: about a quarter of the small red dwarfs near us flare at all often, at least 13 times more than the rest (Medina 2020, whose logarithms are natural ones). Active for 0.4 to 2
+  thousand million years at M0 to M3, 4.5 to 8 at M4 to M7 (West 2008).
+- **How**: up in a minute or so, half gone as soon, a slow tail; its shape is Davenport's of 2014. By chance alone: no side of the star, none setting off the next (Hawley 2014; Doyle 2019 [S]).
+- **A figure is of its band**: 1 % more light in TESS's red band is some 4 % to an eye on an M0 star, 10 % on an M4, 20 % on Proxima; in blue-green it is the other way, 0.4 for 1 (our sums, by the stars' true colours).
+- **What one notices**: slow changes of an office's light under some 20 to 30 % go unseen by who is busy [S]; outdoors, nothing found: a guess of 20 to 30 %.
+
+## 17.9 Hot stars that spin fast
+
+- **Where it begins**: sharply, at 6,550 K (Beyer and White 2024): those just hotter turn at some 63 km/s (as seen, their axes any way), those just cooler at 7.
+- **How fast**: A stars mostly at 160 to 240 km/s, about half of what would tear them or more, 10 to 24 % of them slow (Royer 2007; Zorec and Royer 2012); B stars, half between 0.4 and 0.8 of it (Huang 2010);
+  O stars slow, three in four under 150 km/s (Holgado 2022).
+- **Measured, waist over pole in radius, and warmth**: Altair 1.24, 8,450 and 6,860 K; Vega 1.13 (we see its pole), 10,070 and 8,910; Regulus 1.31, 14,520 and 11,010; Alderamin 1.27, 8,588 and 6,574;
+  Rasalhague 1.20, 9,300 and 7,460; Caph 1.24, 7,208 and 6,167; Achernar 1.35, 17,124 and 12,673 [S]. (Monnier 2007 and 2012, Che 2011, Zhao 2009, Domiciano de Souza 2014.) The most there can be: 1.5.
+- **Why the waist is cooler**: it is farther from the middle and half carried by its turning. Von Zeipel's old law makes it too dark; Espinosa Lara and Rieutord's of 2011 fits the measured ones.
+
 ## Sources
 
 Harre and Heller 2021, Astron. Nachr. 342, arXiv 2101.06254 · Howard et al. 2018, arXiv 1804.02001 · James, von Tunzelmann, Franklin and Thorne
 2015, arXiv 1502.03808 · Monnier et al. 2007, Science 317, arXiv 0706.0867 · Herbst et al. 2020, arXiv 2011.03761 · Berdyugina 2005, Living
-Rev. Sol. Phys. 2, 8 (not opened: its site asks to sign in) · Paladini et al. 2018, Nature 553 [S] · Cranmer 2021, RNAAS 5, 201 [S] · Claret
-2019 (through Harre and Heller) · Wikipedia: Limb darkening, Solar corona, Stellar corona, Wolf-Rayet star, RX J1856.5−3754, Contact binary, Roche
+Rev. Sol. Phys. 2, 8 (not opened: its site asks to sign in) · for 17.8: Davenport et al. 2016, arXiv 1608.06672, and 2014, 1411.3723; Hawley et al. 2014, 1410.7779; Hunt-Walker
+et al. 2012, 1206.5019; Medina et al. 2020, 2010.15635; West et al. 2008, 0712.1590; Doyle et al. 2019, 1908.02698 [S]; also held to: Vida 2019, 1907.12580; Howard 2019, 1904.10421; Maehara 2021,
+2009.14412; Gunther 2020, 1901.00443; Paudel 2018, 1803.07708; Silverberg 2016, 1607.03886 · for 17.9: Beyer and White 2024, 2408.02638; Royer et al. 2007, astro-ph/0610785; Zorec and Royer 2012, 1201.2052; Huang
+et al. 2010, 1008.1761; Holgado et al. 2022, 2207.12776; Espinosa Lara and Rieutord 2011, 1109.3038; Monnier et al. 2012, 1211.6055; Che et al. 2011, 1105.0740; Zhao et al. 2009, 0906.2241; Domiciano de Souza et al.
+2014 [S]; the dwarfs' table of Pecaut and Mamajek · Paladini et al. 2018, Nature 553 [S] · Cranmer 2021, RNAAS 5, 201 [S] · Claret
+2019 (through Harre and Heller) · Newman and Licquia 2012 (Universe Today, the University of Pittsburgh's own pages) and Licquia, Newman and Brinchmann 2015, arXiv 1508.04446 [S] · de Jong 1996, arXiv
+astro-ph/9604010 [S] · Peletier and Balcells 1996 [S] · Wikipedia: Limb darkening, Solar corona, Stellar corona, Wolf-Rayet star, RX J1856.5−3754, Contact binary, Roche
 lobe, Betelgeuse (read 2026-12-23). The sums: `colour.mjs`, kept out of the repository with the research's notes.

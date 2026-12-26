@@ -1,4 +1,4 @@
-//! What hides a sound besides the land's own hills: **a proposition, not in the game** (docs/rust-plan/21-the-sound/06-the-steps.md, S9). The woods between it and the
+//! What hides a sound besides the land's own hills (docs/rust-plan/21-the-sound/06-the-steps.md, S9). The woods between it and the
 //! ear, which take its highs; and the few plain things that stand near: the gate, its DHD, the jumper, boulders. A sound bends round a thing's edges: each way
 //! round it is longer by so much, and loses by how many half waves that is (Maekawa's rule), the highs most; the ways add up, so that a thing small against the
 //! wave hides nothing, a great one much.

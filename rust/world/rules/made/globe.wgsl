@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, fires, grassSeen, hash, kit, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, relief, sea, world, fromHigh, seaDepth, openSea, overBeds
+//! uses: bound, falls, fires, fromHigh, grassSeen, hash, ice, kit, lakeIce, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, northernOn, openSea, overBeds, relief, sea, seaDepth, shed, world
 
 // (p counted from a whole cell of its lattice, c: worked out so from a place near by, p stays small, exact however far the lattice goes.)
 fn same3In(c: vec3i, p: vec3f, n: i32) -> f32 {
@@ -218,30 +218,114 @@ var<private> canopyFar_: f32 = 0.0;
 
 var<private> woodsFar_: f32 = 0.0;
 
-fn dithered(c: vec3f) -> vec3f {
+// How the game's light is shown (docs/rust-plan/15-the-new-light, rust/docs/systems/the-light-shown.md): the scene's picture holds light, in the eye's own units, and
+// one pass gives it to the screen at the end (pass/tone.wgsl). A program that only lights ends in `dithered(asSeen(light))`; one that mixes what is painted in the
+// screen's numbers calls `shown`, and `painted` on what it mixed.
+
+// The most a picture of light holds: 16 bits end at 65,504, and what is laid over it adds to it.
+const CEILING_: f32 = 60000.0;
+
+// The noise that keeps soft skies from bands: half a step of the screen's each way.
+fn noised(c: vec3f) -> vec3f {
   let n: vec3f = fract(52.9829189 * fract(gl_FragCoord.x * vec3f(0.06711056, 0.00583715, 0.04113713) + gl_FragCoord.y * vec3f(0.00583715, 0.06711056, 0.07193321)));
   return c + (n - 0.5) / 255.0;
 }
 
-fn asSeen(x_in: vec3f) -> vec3f {
+// What a program ends with: held to what its picture may hold (a float keeps what is no number, and what passes white).
+fn dithered(c: vec3f) -> vec3f {
+  return clamp(c, vec3f(0.0), vec3f(CEILING_));
+}
+
+// The eye's night sight, a light for a light: what the rods see of it, as a blue-grey. Laid by each program, not once for the whole picture: a program alone knows how
+// much more light a lamp-lit pixel truly holds than it is told (`lampSeen_`).
+fn rodded(x_in: vec3f) -> vec3f {
   var x = x_in;
   x = max(x, vec3f(0.0));
-  let cd: f32 = select(1e9, dot(x, vec3f(0.2126, 0.7152, 0.0722)) * fr.u_adapted.y, fr.u_adapted.y > 0.0);
+  let cd: f32 = select(1e9, dot(x, vec3f(0.2126, 0.7152, 0.0722)) * fr.u_adapted.y + lampSeen_ + fr.u_auroraLand.w, fr.u_adapted.y > 0.0);
   // (None at all from 10^0.5 cd/m² up, where the cones see alone: no logarithm worked out a pixel by day.)
   if (cd < 3.1623) {
     let rods: f32 = 0.85 * (1.0 - smoothstep(-2.5, 0.5, log(max(cd, 1e-9)) * 0.4342945));
     // (What the rods see of it, blue-green the most, as a blue-grey.)
     x = mix(x, dot(x, vec3f(0.02, 0.55, 0.43)) * vec3f(0.75, 1.02, 1.55), rods);
   }
+  return x;
+}
+
+// The game's own curve: the light as the eye takes it, 0 to 1.
+fn curved(x: vec3f) -> vec3f {
   let m: f32 = max(x.x, max(x.y, x.z));
   let kept: vec3f = x * ((1.0 - exp(-m)) / max(m, 1e-6));
   // (What is very bright, the sun and the moon, its aureole, goes white as it does in the eye.)
-  let t: vec3f = clamp(mix(kept, 1.0 - exp(-x), 0.25 + 0.6 * smoothstep(2.0, 14.0, m)), vec3f(0.0), vec3f(1.0));
-  // (Made for the screen as it takes it, sRGB (IEC 61966-2-1), by its usual fit of three roots, within 0.007 of it: the light itself is linear, the
-  // screen's numbers are not; shown as they were, every colour came out darker and more saturated than it is (docs/real-sky-plan/05 phase 2).)
+  return clamp(mix(kept, 1.0 - exp(-x), 0.25 + 0.6 * smoothstep(2.0, 14.0, m)), vec3f(0.0), vec3f(1.0));
+}
+
+// (Made for the screen as it takes it, sRGB (IEC 61966-2-1), by its usual fit of three roots, within 0.007 of it: the light itself is linear, the
+// screen's numbers are not; shown as they were, every colour came out darker and more saturated than it is (docs/real-sky-plan/05 phase 2).)
+fn encoded(t: vec3f) -> vec3f {
   let s1: vec3f = sqrt(t);
   let s2: vec3f = sqrt(s1);
   return clamp(0.662002687 * s1 + 0.68412206 * s2 - 0.323583601 * sqrt(s2) - 0.022541147 * t, vec3f(0.0), vec3f(1.0));
+}
+
+// Light, as the screen has it.
+fn shown(x: vec3f) -> vec3f { return encoded(curved(rodded(x))); }
+
+// Light, as the scene's picture holds it.
+fn asSeen(x: vec3f) -> vec3f {
+  return min(rodded(x), vec3f(CEILING_));
+}
+
+// The curve undone: the brightest of the three has the same share of it in both its halves; the others by two steps of Newton's. (White is then 9.2 of the eye's
+// units: what passes it is lost.)
+fn uncurved(t_in: vec3f) -> vec3f {
+  let t: vec3f = clamp(t_in, vec3f(0.0), vec3f(0.9999));
+  let far: vec3f = -log(1.0 - t);
+  let m: f32 = max(far.x, max(far.y, far.z));
+  if (m <= 0.0) {
+    return vec3f(0.0);
+  }
+  let k: f32 = 0.25 + 0.6 * smoothstep(2.0, 14.0, m);
+  let g: f32 = (1.0 - k) * (1.0 - exp(-m)) / m;
+  var x: vec3f = far;
+  for (var i: i32 = 0; i < 2; i++) {
+    let e: vec3f = k * exp(-x);
+    x = max(x - (x * g + k - e - t) / (g + e), vec3f(0.0));
+  }
+  return x;
+}
+
+// The screen's encoding undone, by the eighth root of the light (`encoded`, three roots of it): two steps of Newton's from the usual fit of a cube. (Held from a half
+// up: under it the fit is flat.)
+fn unencoded(c_in: vec3f) -> vec3f {
+  let c: vec3f = clamp(c_in, vec3f(0.0), vec3f(1.0));
+  var u: vec3f = max(sqrt(sqrt(sqrt(c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878)))), vec3f(0.5));
+  for (var i: i32 = 0; i < 2; i++) {
+    let u2: vec3f = u * u;
+    let u4: vec3f = u2 * u2;
+    u -= (0.662002687 * u4 + 0.68412206 * u2 - 0.323583601 * u - 0.022541147 * u4 * u4 - c) / (2.648010748 * u2 * u + 1.36824412 * u - 0.323583601 - 0.180329176 * u4 * u2 * u);
+  }
+  let u2: vec3f = u * u;
+  let u4: vec3f = u2 * u2;
+  return u4 * u4;
+}
+
+// What is painted in the screen's numbers, as the scene's picture holds it: the light that is shown so.
+fn painted(c: vec3f) -> vec3f {
+  return uncurved(unencoded(c));
+}
+// The same of a light that is added: none where it is painted black. (`encoded` shows all light under 0.0008 as black, so black is painted as that much of it:
+// added over a whole view, it lifted every dark place by one or two of 255.)
+fn paintedOn(c: vec3f) -> vec3f {
+  return max(painted(c) - painted(vec3f(0.0)), vec3f(0.0));
+}
+// The same of what is laid over what is there, its colour told times how much of it there is (its fourth): nothing where there is none. (White held a little under:
+// at its full it is 9.2 of the eye's units, of which a tenth laid over the dark is half way to white already; at 0.98, 3.1.)
+fn paintedOver(c_in: vec4f) -> vec4f {
+  let c: vec4f = clamp(c_in, vec4f(0.0), vec4f(1.0));
+  if (c.w <= 0.0) {
+    return vec4f(0.0);
+  }
+  return vec4f(painted(min(c.xyz / c.w, vec3f(0.98))) * c.w, c.w);
 }
 
 // How thick the gas, the dust, the haze and the ozone are so high up (radii; under the gate's ground, thicker).
@@ -331,7 +415,9 @@ fn reflects(c_in: vec3f) -> vec3f {
 // How far past bare rock's slope a slope is whose up is ny, so high over the gate's ground (relief.ts STEEP_ROCK: by its height over the sea, the
 // planet viewer's too, system/surface.ts).
 fn steepOver(ny: f32, high: f32) -> f32 {
-  return 0.81 - ny + 0.00003 * (high - fr.u_sea - 1000.0);
+  // (By its height over its sea alone: a world with none has no such height, and its land, some 7 km and more over what its map counts from, was bare rock all over near,
+  // however flat, its ice under it: an icy moon was white from afar and dark gravel at one's feet.)
+  return 0.81 - ny + 0.00003 * (high - fr.u_sea - 1000.0) * (1.0 - isDry());
 }
 
 // The same for what tints a whole country, sooner (look.ts COUNTRY_GOES): never specks.
@@ -352,14 +438,20 @@ fn sunOnLand(up: f32, sun: f32) -> vec3f {
   return select(left, left * clamp(sun / 0.0094 + 0.5, 0.0, 1.0), isDry() > 0.5);
 }
 
+// The strongest other sun there, once `starLitAt` is asked: the way to it, its light, which `ambient` has as it falls on level ground (draw/shaders/falls/suns.wgsl).
+var<private> besideTo_: vec3f;
+var<private> besideLight_: vec3f;
+
 fn starLitAt(d: vec3f, high: f32, direct: ptr<function, vec3f>, ambient: ptr<function, vec3f>, from_: ptr<function, vec3f>) {
   let up: f32 = max(0.0, high - fr.u_land.x) / world_.R_;
   let sun: vec3f = carried(fr.u_sunAt, d, fr.u_chart[1]) * fr.u_chart;
   let star: vec3f = fr.u_star * (fr.u_eye / 3.1415927);
   let sunDirect: vec3f = star * fr.u_sunShows * sunOnLand(up, sun.y);
-  *ambient = star * fr.u_sunShows * skyLightAt(up, sun.y);
+  *ambient = star * fr.u_skyShows * skyLightAt(up, sun.y);
   *direct = sunDirect;
   *from_ = sun;
+  besideLight_ = vec3f(0.0);
+  var strong_: bool = true;
   // (Its other bodies' (light.ts starLight): by day only the bright (a second sun, a lit giant), a moon's a hundred-thousandth of the sun's or less. Each
   // through the air its own way; the strongest down its way, one within 3 degrees of it with it (a close pair's: one shadow), the rest as they light level
   // ground.)
@@ -382,28 +474,31 @@ fn starLitAt(d: vec3f, high: f32, direct: ptr<function, vec3f>, ambient: ptr<fun
       *direct += bodyDirect;
     } else if (dot(bodyDirect, vec3f(0.2126, 0.7152, 0.0722)) > now) {
       *ambient += (*direct) * max(0.0, (*from_).y);
+      if (strong_ && (*direct).y > besideLight_.y) {
+        besideLight_ = *direct;
+        besideTo_ = *from_;
+      }
       *direct = bodyDirect;
       *from_ = body;
+      strong_ = fr.u_bodyLight[m].w > 1.5;
     } else {
       *ambient += bodyDirect * max(0.0, body.y);
+      if (fr.u_bodyLight[m].w > 1.5 && bodyDirect.y > besideLight_.y) {
+        besideLight_ = bodyDirect;
+        besideTo_ = body;
+      }
     }
+  }
+  if (besideLight_.y > 0.0) {
+    var its_: vec3f = besideLight_;
+    var gone_: vec3f = vec3f(0.0);
+    mistVeil(high, &its_, &gone_, besideTo_.y);
+    besideLight_ = its_;
   }
   // (Through the weather's fog and dust over it: its direct light dimmed, the shade given what they scatter on down; docs/real-sky-plan/05 phase 6.)
   mistVeil(high, direct, ambient, (*from_).y);
   // (And the night's own light, the airglow's and the stars', as the sky's: docs/real-sky-plan/05 phase 5.)
-  *ambient += fr.u_night * (fr.u_eye / 3.1415927);
-}
-
-fn stone(at: vec3f, eye: vec3f, c: vec3f, n: vec3f, open_: f32, sky_: f32) -> vec3f {
-  let to: vec3f = normalize(vec3f(eye.x - at.x, 0.0, eye.z - at.z));
-  let sky: vec3f = normalize(to * 0.6 + vec3f(-0.2 * to.z, 0.8, 0.2 * to.x));
-  let shade: f32 = clamp(1.04 + 0.95 * (dot(n, sky) - 0.6), 0.45, 1.35);
-  let sun: f32 = clamp(1.0 + 1.0 * (dot(n, fr.u_sunTo) - 0.62), 0.55, 1.4);
-  // (Its shade the sky's light alone, blue as the air makes it; the sun's added where it falls, as much as faces it straight at most: docs/real-sky-plan/05
-  // phase 2. Before, the 2D's: the shade lit by all of the light, sun too, tinted blue by hand.)
-  // (And the sunlit ground's, as much as it faces the ground: on an airless world all the shade has.)
-  let shaded: vec3f = landAmbient_ * shade * sky_ + landGround_ * (0.5 - 0.5 * n.y);
-  return c * (shaded + landDirect_ * 0.725 * sun * open_ * edge(dot(n, fr.u_sunTo) - 0.04, 0.02));
+  *ambient += (fr.u_night + northernOn_(d)) * (fr.u_eye / 3.1415927);
 }
 
 // What it is made of the way d, at the flat place p, so high (m, over the gate's ground), on ground facing n, m its map there: its colour; a: how much of it is
@@ -527,9 +622,10 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
     cw29_ += green_;
   }
   let north: f32 = smoothstep(-0.05, 0.05, (fr.u_toMap * d).y);
-  let grass: vec3f = mix(tonesOf(32, 0), tonesOf(0, 0), north);
-  let leaf: vec3f = mix(tonesOf(32, 1), tonesOf(0, 1), north);
-  let soil0_: vec3f = mix(tonesOf(32, 2), tonesOf(0, 2), north);
+  tonesHere(north);
+  let grass: vec3f = tonesNow_[0];
+  let leaf: vec3f = tonesNow_[1];
+  let soil0_: vec3f = tonesNow_[2];
   stonyBy(n.y, steepOver(n.y, landHigh_), 0.0, farSteepW_);
   let soil: vec3f = soil0_ * bareTint(soil0_, fr.u_rock * 0.98, 0.0, 0.0, rain);
   // How much of it is wooded, its woods thinning towards their limit (land.ts woodedAt), its trees standing as the near land's do (turf.ts woodsAt); how
@@ -548,7 +644,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   // (Its meadows as the near land's on average (glTrial.ts basesAt: MEADOW_MEAN), under their grass as it is seen past its last tufts (grassSeen.ts); its
   // woods their own trees' crowns (canopy.ts), as they are painted where no tree is drawn; its rock the near land's, its bands' mean.)
   var open: vec3f = mix(grassed(grass * vec3f(0.865, 0.9425, 0.8275), crownUp_, summer, stood_ * trees_ * mix(0.2, 1.0, grown_)), soil, bareSoil);
-  open = among(among(open, soil, tundra_), fr.u_floor, floor_);
+  open = among(among(open, soil, tundra_), floorNow_(leaf, firShare(warm, field), north), floor_);
   // (Its crowns' colour, and their light in litGround, the near land's own for this pixel, worked out already (glTrial.ts farLand): a second copy of either had made the land's
   // programs 80 % longer to compile. Where the near land has no wood, its canopy's leaves.)
   farCrowns(warm, field, north);
@@ -612,7 +708,9 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   ice = mix(ice, smoothstep(-1.0, 1.0, (world_.kit_.z - summer) / 1.5), isDry());
   ice = glacierTongues(ice, summer, w.y, m.w * fr.u_land.y, sea, rain, px);
   ice = iceTongues(ice, summer, w.y, m.w * fr.u_land.y, sea);
-  c = mix(c, fr.u_snow, ice);
+  if (ice > 0.0) {
+    c = mix(c, iceFar_(q, glacierBare_, rain, px, stone), ice);
+  }
   if (burns()) {
     c = fireFar(c, burnt);
   }
@@ -638,13 +736,15 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   // warmth over water is its surface's: never colder for its depth), its shallows a little sooner.
   let river: f32 = clamp(w.y, 0.0, 1.0) * (1.0 - sea);
   let floes: f32 = seaHas_.w;
-  let still: vec3f = mix(seaHas_.xyz, fr.u_snow, floes);
+  // (A lake's ice clear under its snow, as near: lakeIce.wgsl.)
+  let snowed_: f32 = lakeSnowed_(summer);
+  let still: vec3f = mix(seaHas_.xyz, mix(fr.u_snow, lakeIceOf_(seaHas_.xyz, snowed_), lakes), floes);
   c = mix(c, mix(vec3f(0.06, 0.16, 0.24), fr.u_snow, floes), river);
   canopyFar_ *= (1.0 - bare) * (1.0 - ice) * (1.0 - min(1.0, burnt.x + burnt.y + burnt.z)) * (1.0 - gravel) * (1.0 - salt) * (1.0 - river) * (1.0 - sea) * (1.0 - lies * (1.0 - 0.45 * min(1.0, lushWoods)));
   c = farMosaic(c, d, px, woods);
   let ponds_: f32 = pondsFar(sea + river);
   canopyFar_ *= 1.0 - ponds_;
-  return vec4f(mix(mix(c, mix(seaAt(-4.0), fr.u_snow, floes), ponds_), still, sea), (sea + river + ponds_) * (1.0 - floes));
+  return vec4f(mix(mix(c, mix(seaAt(-4.0), lakeIceOf_(seaAt(-4.0), snowed_), floes), ponds_), still, sea), (sea + river + ponds_) * (1.0 - floes));
 }
 
 // The ground or the sea the way d as it is lit (starLitAt), as the eye has it before its curve (asSeen): what it reflects times its light; open_: how much
@@ -666,10 +766,8 @@ fn litBy(g: vec4f, d: vec3f, high: f32, n_in: vec3f, px: f32, look: vec3f, m: ve
     return g.xyz;
   }
   n = normalize(mix(n, vec3f(0.0, 1.0, 0.0), g.w));
-  var direct: vec3f;
-  var ambient: vec3f;
-  var from_: vec3f;
-  starLitAt(d, high, &direct, &ambient, &from_);
+  let falls_: Falls_ = fallsAt_(d, high);
+  let from_: vec3f = falls_.to;
   // (In the near land's bands (glTrial.ts, docs/land-up-close-plan/10 R2): as much of the light as it faces, level ground lit as it faces it; the sunlit
   // ground round it lighting what is turned to it, by its own colour. No clouds' shade: none in Play in 3D for now, the owner's request, 2026-12-11.)
   let facing: f32 = dot(n, from_);
@@ -679,14 +777,14 @@ fn litBy(g: vec4f, d: vec3f, high: f32, n_in: vec3f, px: f32, look: vec3f, m: ve
   if (fr.u_dust.z > 0.0) {
     lit = mix(lit, dustLit(facing, dot(n, look), acos(clamp(dot(look, from_), -1.0, 1.0))), fr.u_dust.z);
   }
-  var light: vec3f = ambient + direct * lit * open_ * (1.0 - shadeOnFloor(woodsFar_, facing)) + direct * g.xyz * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
+  var light: vec3f = falls_.ambient + falls_.direct * lit * open_ * (1.0 - shadeOnFloor(woodsFar_, facing)) + falls_.direct * g.xyz * 0.5 * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
   // (Its woods their trees' light, as the near land's: glTrial.ts.)
   if (canopyFar_ > 0.0 && canopy_ > 0.0 && fr.u_dust.z <= 0.0) {
     light = mix(light, crownLit_, canopyFar_);
   }
-  var c: vec3f = pageLit(reflects(g.xyz) * light, ambient, direct, lit, n, look, from_, open_);
+  var c: vec3f = pageLit(reflects(g.xyz) * light, falls_, lit, n, look, open_);
   if (fr.u_globe.w >= 1.5) {
-    return select(c, seaWaved(c, g.w, d, look, from_, px, step(3.0, high - fr.u_land.x), ambient, direct * open_), g.w > 0.0);
+    return select(c, seaWaved(c, g.w, d, look, from_, px, step(3.0, high - fr.u_land.x), falls_.ambient, falls_.direct * open_), g.w > 0.0);
   }
   // The star in the sea: its light off the water as off a mirror a little rough (Blinn's, as much light as comes in; Schlick's share of it reflected,
   // 2 % straight down, all of it grazing).
@@ -702,8 +800,9 @@ fn litBy(g: vec4f, d: vec3f, high: f32, n_in: vec3f, px: f32, look: vec3f, m: ve
   return c;
 }
 
+// What is seen through an air, by what it lets through of it, by colour, and the light it adds (all as `asSeen` gives them).
 fn throughAir(c: vec3f, through: vec3f, shines: vec3f) -> vec3f {
-  return 1.0 - (1.0 - min(c * through, vec3f(1.0))) * (1.0 - shines);
+  return c * through + shines;
 }
 
 // All of the planet and its air the way d (as the planet has it), over what is behind it; px: how much of the way a pixel is.
@@ -736,7 +835,6 @@ fn globeOver(behind: vec3f, d: vec3f, px: f32) -> vec3f {
       through *= far;
     }
   }
-  through = mix(vec3f(dot(through, vec3f(0.2126, 0.7152, 0.0722))), through, 0.25);
   return throughAir(behind, through, asSeen(fr.u_globe.z * light));
 }
 

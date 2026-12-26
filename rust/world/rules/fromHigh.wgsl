@@ -12,7 +12,7 @@ fn hiddenForms(px: f32) -> f32 {
 
 // The share of such land too steep for soil, so high over the gate's ground: what the near land shows as bare rock on its steep sides.
 fn hiddenSteep(mountains: f32, high: f32, px: f32) -> f32 {
-  let ny: f32 = clamp(0.81 + 0.00003 * (high - fr.u_sea - 1000.0), 0.3, 0.995);
+  let ny: f32 = clamp(0.81 + 0.00003 * (high - fr.u_sea - 1000.0) * (1.0 - isDry()), 0.3, 0.995);
   let t: f32 = sqrt(1.0 - ny * ny) / ny;
   let mid: f32 = 0.65 * mountains - 0.096;
   return hiddenForms(px) * (1.0 - smoothstep(mid - 0.28, mid + 0.28, t));
@@ -150,6 +150,10 @@ fn airWhole(at: vec3f, way: vec3f, off: f32, weather: vec2f, low: f32, behind: v
 // 200,000 km lit patches; from 3,000 km none, from 6,800 km hardly. From as high as the planet's radius each pixel sums its own way as the picture
 // does (its steps, its lean, the haze by place), all of them from twice that, where the planet is small enough for that to cost little: 0.35 ms
 // more from 40,000 km at 2560 x 1440, where it would be 7 ms more with the land filling the window (from 120 or 400 km).
+// In 8 steps, not the picture's 16 (2026-12-24): from up there no way to the land runs far through the thick of the air but at the very rim, and the
+// planet comes out the same, by day, by night and across the day's edge, from 9,000, 14,000 and 40,000 km (1.1, 0.7 and 0.1 ms less).
+const SEEN_STEPS_: i32 = 8;
+
 fn airToSeen(way: vec3f, off: f32, high: f32, through: ptr<function, vec3f>, light: ptr<function, vec3f>) {
   airTo(way, off, high, through, light);
   let k: f32 = step(1.5, fr.u_globe.w) * smoothstep(1.0, 2.0, fr.u_globe.y);
@@ -162,7 +166,7 @@ fn airToSeen(way: vec3f, off: f32, high: f32, through: ptr<function, vec3f>, lig
   var l: vec3f;
   let was: bool = airPlaced_;
   airPlaced_ = true;
-  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, tableSteps(), tableLean(high - fr.u_globe.y * world_.R_), &t, &l);
+  airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), to, min(into, off / world_.R_), off / world_.R_, SEEN_STEPS_, tableLean(high - fr.u_globe.y * world_.R_), &t, &l);
   airPlaced_ = was;
   *through = mix(*through, t, k);
   *light = mix(*light, l, k);
@@ -249,6 +253,10 @@ fn floesBy(today: f32, t: f32, d: vec3f, q: vec3f, px: f32) -> f32 {
   if (fr.u_globe.w < 1.5) {
     return today;
   }
+  return floesOf_(t, d, q, px);
+}
+// The same whatever the switch.
+fn floesOf_(t: f32, d: vec3f, q: vec3f, px: f32) -> f32 {
   // (So far from its edge that no floe of it can lie there, nor any gap.)
   if (abs(t) >= 2.0) {
     return step(0.0, t);
@@ -293,14 +301,26 @@ fn iceNear(today: f32, summer: f32, now: f32, deep: f32, over: f32, q: vec3f, px
   if (fr.u_globe.w < 1.5) {
     return today;
   }
+  return iceBy_(summer, now, deep, over, q, px);
+}
+// The same whatever the switch: what one stands on asks it (ground.wgsl `icedAt`).
+fn iceBy_(summer: f32, now: f32, deep: f32, over: f32, q: vec3f, px: f32) -> f32 {
   // (Too warm for any, whatever its country and its depth: `sooner` 3 at the most.)
   if (summer > 6.5 && now > 2.6) {
     return 0.0;
   }
-  let country: f32 = 0.6 * lookAt_(20, LOOK20_, q, 97) + 0.4 * lookAt_(21, LOOK21_, q, 98);
-  let sooner: f32 = 1.5 * smoothstep(-300.0, 0.0, -deep) - 3.0 * (country - 0.5);
+  let shallow: f32 = 1.5 * smoothstep(-300.0, 0.0, -deep);
   let lakes: f32 = smoothstep(1.0, 3.0, abs(over));
-  return max(floesBy(0.0, (0.5 - (summer - sooner)) / 1.5, nearWay_, q, px), 0.97 * floesBy(0.0, (-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / 0.3, nearWay_, q, px));
+  // (Frozen all year whatever its country, or all of it for the season and none of it for the year: `country` 1.74 at the most either way, `floesOf_` whole from 2.)
+  if (0.5 - summer + shallow > 4.75) {
+    return 1.0;
+  }
+  if (0.5 - summer + shallow < -4.75 && -1.0 - now + shallow - 2.2 * (1.0 - lakes) > 2.35) {
+    return 0.97;
+  }
+  let country: f32 = 0.6 * lookAt_(20, LOOK20_, q, 97) + 0.4 * lookAt_(21, LOOK21_, q, 98);
+  let sooner: f32 = shallow - 3.0 * (country - 0.5);
+  return max(floesOf_((0.5 - (summer - sooner)) / 1.5, nearWay_, q, px), 0.97 * floesOf_((-1.0 - now + sooner - 2.2 * (1.0 - lakes)) / 0.3, nearWay_, q, px));
 }
 
 // Water (part 11, A5), behind the same switch. A lake district's lakes (tileShapes.wgsl districtLake: three sizes, 16, 4 and 1 km apart, each some

@@ -4,6 +4,7 @@ pub mod bushes;
 pub mod cacti;
 pub mod cacti_rows;
 pub mod covers;
+pub mod creeping;
 pub mod family_rows;
 pub mod fungi;
 pub mod grass;
@@ -93,8 +94,8 @@ fn three(v: [f64; 3]) -> V3<f32> {
     V3 { x, y, z }
 }
 
-/// How high and how wide the ground is pushed up round the gate's legs and the dialling device's, m; how ragged, in shapes so wide, how many times narrower
-/// inside the ring, how much higher on one face; where its noise is read.
+/// How high and how wide the ground is pushed up round the gate's legs and the dialling device's, m; how ragged, in shapes so wide, how many times lower
+/// against a leg's thin end, inside the ring, how much higher on one face; where its noise is read.
 pub fn bulges_of(seed: u32) -> ([f64; 4], [f64; 4], f64) {
     let mut random = Stream::new(seed, 0xb01e);
     let mut pick = |lo: f64, hi: f64| random.between(lo, hi);
@@ -136,6 +137,7 @@ pub fn of(world: &Whose, map: &GlobeMap) -> World_ {
     stones::laid(&mut w, map, &covers, world);
     bushes::laid(&mut w, &bushes::bushes_of(map, &covers, world));
     herbs::laid(&mut w, &herbs::herbs_of(map, &covers, world, grass.as_ref()));
+    creeping::laid(&mut w, world.seed, trees.as_ref());
     w
 }
 /// A block's grass laid anew from a world's grass (none: none grows): how many kinds, their rows, each cover's slots, the kinds under trees. A
@@ -221,6 +223,8 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Op
         herbKinds_: [four([0.0; 4]); herbs::ROWS],
         herbHere_: [four([0.0; 4]); herbs::HERE],
         stoneUnder_: [four([0.0; 4]); stones::KINDS.len()],
+        stoneIce_: four([0.0; 4]),
+        creepers_: four([0.0; 4]),
     }
 }
 /// A world's own trees (none where nothing grows), which its block tells of by `tree_rows`.

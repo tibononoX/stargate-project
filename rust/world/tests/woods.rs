@@ -43,6 +43,39 @@ fn the_trees_near_a_gate_stand_on_its_ground() {
     }
     println!("their feet {worst:.3} m from their ground at most; kinds {kinds:?}; a tile is {TILE} cells");
     assert!(worst < 0.6, "{worst}");
+    // (How often the nearest of a tree's own species and age, within 15 m, is the very same tree twice: of one shape, the same side of it seen. The dead alone may be,
+    // their looks all one.)
+    let (mut twins, mut pairs) = (0, 0);
+    for t in &all {
+        let off = |o: &&world::woods::Standing| (o.cell[0] - t.cell[0]).hypot(o.cell[1] - t.cell[1]);
+        let nearest = all.iter().filter(|o| o.tree == t.tree && o.face == t.face && off(o) > 0.01 && off(o) < 2.7).min_by(|a, b| off(a).total_cmp(&off(b)));
+        let Some(o) = nearest else { continue };
+        pairs += 1;
+        twins += usize::from((o.turn - t.turn).cos() > 0.94 && o.shape() == t.shape());
+    }
+    println!("of {pairs} trees with one of their own species and age within 15 m, {twins} are that one twice");
+    assert!(twins * 50 < pairs, "{twins} of {pairs}");
+}
+
+/// No two trees within three cells of one another have one look, over tiles, blocks and the middle of a face; none of the eight round one is turned as it is.
+#[test]
+fn no_two_neighbours_have_one_look() {
+    use world::woods::look_of;
+    let at = |i: i32, j: i32| look_of([f64::from(i) + 0.4, f64::from(j) + 0.7]);
+    for i in -20..20 {
+        for j in -20..20 {
+            for a in -3..=3i32 {
+                for b in -3..=3i32 {
+                    if (a, b) != (0, 0) {
+                        assert_ne!(at(i, j), at(i + a, j + b), "{i} {j}, {a} {b}");
+                    }
+                    if (a, b) != (0, 0) && a.abs() < 2 && b.abs() < 2 {
+                        assert_ne!(at(i, j) & 3, at(i + a, j + b) & 3, "{i} {j}, {a} {b}: the same side");
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// Every species of world 3000 is grown and meshed at each of its ages.
@@ -72,4 +105,29 @@ fn a_trunk_is_as_thick_as_its_kind_and_age() {
     feet[Kind::Oak as usize] = 0.75;
     assert!((trunk_of(&feet, oak + 3) - 1.6 * 0.75).abs() < 1e-6, "its world's own oak, old");
     assert!((trunk_of(&feet, Kind::Birch as usize * AGES + 2) - TRUNK[Kind::Birch as usize]).abs() < 1e-12, "none of its own: by hand");
+}
+
+/// The tiles round a place asked one at a time are those of its list, and the list is all whose nearest side is within reach: none missing, the nearest first.
+#[test]
+fn a_tile_within_reach_is_one_of_the_list_s() {
+    use world::patch::around::Around;
+    use world::patch::trees::{Tile, What};
+    let pool = Pool::for_this_computer();
+    let p = Placed::new(Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(3000)).unwrap()), Crew(Some(&pool)))), Stand::Drawn, Crew(Some(&pool)));
+    let mut near = Vec::new();
+    for (up, reach) in [([0.0, 1.0, 0.0], 5000.0), ([0.6, 0.64, 0.48], 900.0), ([0.7071, 0.70710678, 0.001], 2500.0)] {
+        for what in [What::Trees, What::Big] {
+            let a = Around::of(&p, up, reach, what);
+            a.list(&mut near);
+            assert!(near.len() > 4, "{} within {reach} m", near.len());
+            assert!(near.iter().all(|t| a.holds(*t)), "one of the list's asked alone");
+            let at = near[0];
+            let far = |t: &Tile| (t.i - at.i).pow(2) + (t.j - at.j).pow(2);
+            assert!(near.is_sorted_by_key(far), "the nearest first");
+            let wide = near.iter().map(|t| (t.i - at.i).abs().max((t.j - at.j).abs())).max().unwrap();
+            let all = (-2 * wide..=2 * wide).flat_map(|j| (-2 * wide..=2 * wide).map(move |i| Tile { i: at.i + i, j: at.j + j, ..at }));
+            assert_eq!(all.filter(|t| a.holds(*t)).count(), near.len(), "none held that the list has not");
+            assert!(!a.holds(Tile { face: (at.face + 1) % 6, ..at }), "none of another face's");
+        }
+    }
 }

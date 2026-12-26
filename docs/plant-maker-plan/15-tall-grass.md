@@ -68,3 +68,30 @@ seed stems 1.4 times its blades, the cards 1.35 times its height); a giant's own
 Others walking (other players, the person when the eye is far from him): only one's own way. The jumper parked presses grass as before (`u_shipAt`),
 not yet told in this game. The sound of grass brushed aside. What tall grass hides behind it is still drawn (culling, LOOK_RULES). The far cards do
 not part: they begin at 32 m.
+
+## Heads near the eye
+
+2026-12-24, seen by the Rust game's session on world 27: a wood's grass "plain white … like paper strips", near and far. Four causes:
+
+- **A head was one flat triangle**, half a metre long, of one colour. Now it is cut out of that triangle a pixel at a time, by its form
+  (`rust/draw/shaders/grass/heads.wgsl` `headCut_`): an ear of overlapping scales, a plume of hairs ragged at its edge, a panicle of thin branches with
+  their grains, a rush's cluster on its side. No corner more is drawn; what is cut away is dropped before it is lit. What is finer than two or three
+  pixels goes into its mean, a slender shape, never dots, and that fills out to the outline of its pictures by the time they take over (far as near).
+- **Four times too many near the feet**: the denser grass had its seed stems too, 146 plumes a square metre on that wood. The tufts that stand near the
+  feet alone have none now (`tuft.wgsl`, 64 more in `t_lie.w`): as many heads there as at 20 m.
+- **A silver head gave back 0.6 of the light**, near snow's. As shown it gives a third, as dry grass does, and is a little warmer (`dried`, `head_most`,
+  `rust/world/src/numbers/grass/mod.rs`), near and far alike; a gold one is as it was. It is laid on **after** a world's kinds are chosen: they are picked
+  the most unlike one another, their heads' colours too, and changed in the table (tried first) world 27 grew another grass, half as tall.
+- **A plume was painted far off nearly a metre long**: half its stem. A third of it now, a quarter slimmer (`HEAD_FROM`, `forms/src/grass/stems.rs`).
+- **Timed** (alone, by turns, each twice, that wood at 2560 x 1440): 134 frames a second before, 133 after; the grass and things 0.12 ms more.
+- **For whoever goes on**: near, an ear covers about half of what its picture does where one takes over from the other (as the old triangle did); wider
+  near, it was a club. A head near is a flat strip that keeps its turn: seen edge-on it is thin.
+
+## Slimmer, straighter ears
+
+2026-12-25, with the owner's OK. On world 27 the ears close by were broad red leaves lying every way on the grass. Three causes, three mends:
+
+- **As wide as a finger**: an ear near is a third of its triangle wide now, not half (`heads.wgsl`), and fills out to its picture's width by the time that takes over.
+- **Leaning as far as leaves do**: a stalk is stiff. Seed stems lean 0.6 of what a leaf does, near (`blade_corners.wgsl` `STEM_STIFF_`) and in the pictures seen far off
+  (`forms/src/grass/stems.rs` `STEM_STIFF`) alike.
+- **All of one colour**: each ear keeps some of its young colour or has gone to straw, as many of each.

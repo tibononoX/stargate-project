@@ -303,6 +303,23 @@ waits with the speed pass. Its cost, with step 6's: at the end of step 6.
   | a steppe from 1.5 km up | 5.4 | 5.1 |
 
   From 900 km up as before. The picture: the same to 1 of 255 in all eight. Tried and not kept: the covers' shares worked out with one division in place of many, and left early where one takes all (under 0.1 ms, on some views none).
+- **Near worlds, lighter** (2026-12-24; [a world flown over](../../../rust/docs/systems/a-world-flown-over.md)): each world drawn beside one's own drew the picture of its far air every beat, 0.43 ms, on a moon
+  without air too, where nothing reads it: none is drawn there now. And its scene is drawn only in the part of the window its ball and its air take. On the card at 1600x900, seed 107's small moon from
+  1,500 km 0.54 to 0.12-0.28 ms a frame (two timings), its middle moon from 3,000 km 0.82 to 0.41-0.44, all of it by the air; the part of the window saves world 3000 from its moon, 9,000 km off, 0.3 ms of its sky (5.05 to 4.75 in all; 11.4 to 10.7 at 2560x1440), a moon nothing. Where there is air, the picture's two halves (its light, what it lets through) come of one sum, no longer each of its own.
+- **A near planet with its far land prepared** (2026-12-24, the owner: "Yes, give it"; [the land baked for afar](../../../rust/docs/systems/the-land-baked-for-afar.md)): a planet drawn beside one's own world looks as from its
+  own orbit, and costs half: world 3000 from its moon, 9,000 km off, 4.24 to 2.17 ms a frame at 1600x900, 9.26 to 4.67 at 2560x1440, for some 210 MB more of the card's memory; a moon without air has it only as one nears it. Flying over
+  to it, both worlds keep what was prepared. On the same way two late frames mended, one there before: the first beat of a world drawn beside took its eye from a place not worked out yet (222 ms, its whole
+  far land looked through), and the world left had all its map's squares sent to the card again (60 ms): 47 ms at most now, on that test's flight.
+- **From world to world without late frames** (2026-12-25; [a world flown over](../../../rust/docs/systems/a-world-flown-over.md)): the scene of a world drawn beside one's own is opened on a job's thread (40 ms of a frame
+  before), so is that of the world one leaves, as its switch comes near; what a world begins with is worked out on one, and a moon's map goes on the card four squares a frame. From the planet to seed 107's small
+  moon, 1600x900: the switch 55 to 6 ms, the slowest frame 126 to 39. All the worlds drawn in a frame are drawn in the same pictures but for their colour and their depth: some 120 MB less of the card's memory a near
+  world, 280 at 2560x1440. The picture the same.
+  The day's second part: the grounds of the other planets of one's sky, 13 to 23 ms of a frame each, are made on a job's thread, their mean taken from a table, and one come in no longer has every
+  planet's light worked out again; a world drawn beside has its far land asked for once all it needs to be drawn whole is there; at the switch the other planets' balls keep their ground (for one frame they stood
+  plain, without their bands). That flight timed alone: half its frames in 2.2 ms, the switch 7.8, three over 14 on the way (34, 27, 17), one after another.
+- **A small moon of ice white from afar and near** (2026-12-25; [the land's plates and its sea](../../../rust/docs/systems/plates-and-sea.md)): it went dark, then dark in patches, as one came near: its lumps stand kilometres over its
+  sphere, and the near land took all of it for mountains, bare rock over its ice (`ground.wgsl` `coversHere`). And a moon whose ice begins under -200 degC had none of it near (`KEPT_COLDEST_`).
+- **The far planet's colours** (2026-12-24): its covers' tones summed over those there are, not all 32 each time: 0.1 ms less from 12 km up and over wooded slopes. The picture the same to 1 of 255.
 - In the Planet Viewer: "Its ground underfoot", a square of 0.5 to 5 km round the place clicked: by a low star, by what made it, by how wet it is.
 - **Water one walks through** (not in the plan; the owner, 2026-12-23: "have the player walk through the water for now, no collision with it, so that underwater land can be seen too";
   [the sea](../../../rust/docs/systems/the-sea-seen.md)): on foot or flying free, one goes down through rivers, lakes and the sea to the bed, down to 250 m under its top, its floor level from

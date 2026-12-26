@@ -1,8 +1,8 @@
-//! What stops the jumper besides the ground (ticket 138): trunks, rocks, the gate's ring and its DHD, met by balls along its hull. It is put back out of
+//! What stops the jumper: the ground where it goes into it faster than its legs hold it (`grounded`); besides the ground (ticket 138), trunks, rocks, the gate's ring and its DHD, met by balls along its hull. It is put back out of
 //! what it went into and loses the way it went into it, a little given back; along it, it slides on. Its turn is left to it. Pure.
 use base::sums::length;
 
-use crate::ship::{Body, V3, add, dot, matrix_of, out_of};
+use crate::ship::{Body, FEET, V3, add, dot, matrix_of, out_of};
 
 /// Its hull as balls: their middles in its own frame (to its left, up, along to its nose), and how far each reaches, m: some 9.1 m long, 3.6 wide and
 /// 2.75 high, its corners cut.
@@ -105,6 +105,33 @@ fn deepest(at: V3, turn: &[f64; 9], hard: &[Hard]) -> Option<(V3, f64)> {
     }
     worst
 }
+/// Its belly deeper in the ground than its legs ever give, m, it went into it; the ground's slope is read over so much, m; how much of what it went in by is
+/// lost along the ground too.
+const DEEP: f64 = 0.6;
+const SLOPE: f64 = 1.5;
+const SCRAPES: f64 = 0.4;
+/// It flown, or fallen, into the ground, faster than its legs stop it (`ship`, whose ground only pushes up): it is put back on it and loses the way it went
+/// into it, some of the rest with it, and slides on along it; how fast it struck, m/s (0: it did not).
+pub fn grounded(now: &Body, ground: &dyn Fn(f64, f64) -> f64) -> (Body, f64) {
+    let (mut b, turn) = (*now, matrix_of(now.q));
+    let deep = |foot: &V3| {
+        let p = add(now.at, out_of(&turn, *foot), 1.0);
+        (ground(p[0], p[2]) - p[1], p)
+    };
+    let Some((sunk, [x, _, z])) = FEET.iter().map(deep).max_by(|a, b| a.0.total_cmp(&b.0)).filter(|d| d.0 > DEEP && !now.asleep) else { return (b, 0.0) };
+    let rises = [ground(x + SLOPE, z) - ground(x - SLOPE, z), ground(x, z + SLOPE) - ground(x, z - SLOPE)].map(|r| r / (2.0 * SLOPE));
+    let way = told([-rises[0], 1.0, -rises[1]]).map_or([0.0, 1.0, 0.0], |t| t.0);
+    b.at[1] += sunk;
+    let into = -dot(b.v, way);
+    if into <= 0.0 {
+        return (b, 0.0);
+    }
+    let along = add(b.v, way, into);
+    let left = told(along).map_or(0.0, |(_, fast)| (1.0 - SCRAPES * into / fast).max(0.0));
+    b.v = add(along.map(|c| c * left), way, (BACK * into).min(BACK_MOST));
+    b.ahead = 0.0;
+    (b, into)
+}
 /// A beat of it gone from `was` to `now`, met by what is hard: where it is then, and how fast it struck, m/s (0: nothing).
 pub fn struck(was: V3, now: &Body, hard: &[Hard]) -> (Body, f64) {
     let mut b = *now;
@@ -143,6 +170,11 @@ pub fn struck(was: V3, now: &Body, hard: &[Hard]) -> (Body, f64) {
     }
     if met {
         b.at = at;
+        // (No faster than it went, all put back: held against a trunk by its drive, it stays put, and its glass tells 0.)
+        let (goes, most) = (length(b.v), length(now.v) * length(add(at, was, -1.0)) / length(whole).max(1e-9));
+        if goes > most {
+            b.v = b.v.map(|c| c * most / goes);
+        }
         // (Its way turned at once: what it remembers of the land ahead lies elsewhere from it.)
         if let Some(l) = &mut b.floor {
             l.gone(now.v, b.v, 0.0);
@@ -192,6 +224,29 @@ mod tests {
             assert!(hit == 0.0 && (b.at[2] - 60.0).abs() < 0.5, "{x} {y}: {hit}");
         }
         assert_eq!(thrown([2.5, 4.0, 0.0], 50.0, 1.0, &[TRUNK]).1, 0.0, "beside the trunk");
+    }
+    /// Its drive pushing it on against a trunk, dead ahead of it or a little aside: it stays put, and goes as good as nowhere by its own word.
+    #[test]
+    fn held_against_a_trunk_it_goes_nowhere() {
+        for x in [0.0, 0.2] {
+            let mut b = Body { asleep: false, touching: false, v: [0.0, 0.0, 20.0], ..Body::parked([x, 4.0, 22.0], 0.0) };
+            let (mut from, mut most) = (0.0, 0.0_f64);
+            for k in 0..720 {
+                let was = b.at;
+                // (12 g, all its drive bears: on ahead, and against what throws it aside.)
+                b.v[2] += 118.0 * BEAT;
+                b.v[0] -= b.v[0].clamp(-118.0 * BEAT, 118.0 * BEAT);
+                b.at = add(b.at, b.v, BEAT);
+                b = struck(was, &b, &[TRUNK]).0;
+                if k == 240 {
+                    from = b.at[2];
+                } else if k > 240 && x == 0.0 {
+                    most = most.max(length(b.v));
+                }
+            }
+            println!("{x} m aside: from {from:.2} m along to {:.2}, {:.2} aside; {most:.2} m/s told at the most", b.at[2], b.at[0]);
+            assert!(x > 0.0 || (b.at[2] - from).abs() < 0.1 && most < 0.5, "it goes on, by its own word: {most} m/s");
+        }
     }
     /// Struck aside, it slides on along it; over a post's top it stands off it; put in something, it is not held there: it comes out of it, pushed aside once nearly out.
     #[test]

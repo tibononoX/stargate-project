@@ -44,6 +44,15 @@ pub struct Holo {
     told: Option<([u32; 2], u32, u32)>,
 }
 
+impl Holo {
+    /// As another scene has it on the card (`carried.rs`).
+    pub(crate) fn hands(&mut self, from: &Holo) {
+        if from.colour.is_some() {
+            *self = Holo { size: from.size, colour: from.colour.clone(), deep: from.deep.clone(), flat: from.flat.clone(), places: from.places.clone(), told: None };
+        }
+    }
+}
+
 /// How its programs meet its depth: the nearest drawn, and kept.
 pub fn depth() -> wgpu::DepthStencilState {
     wgpu::DepthStencilState {

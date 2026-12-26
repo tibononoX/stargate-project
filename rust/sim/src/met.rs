@@ -16,7 +16,8 @@ pub struct Lies {
     pub turned: Turned,
     pub lean: f64,
 }
-/// From a stone's own frame to the world's, nine numbers by columns: turned by its own share (`turn`, 0 to 2π), on ground whose way up is `ground`.
+/// From a stone's own frame to the world's, nine numbers by columns: turned by its own share (`turn`, 0 to 2π, one of 1024), on ground whose way up is
+/// `ground`; every other one but the bedrock its form's mirror image, across it.
 /// A CHANGE TO THIS IS A CHANGE TO draw/shaders/stones/kinds.wgsl `stoneLaid_`: it is drawn where it is met.
 pub fn laid(lies: Lies, turn_in: f64, ground: [f64; 3]) -> [f64; 9] {
     let unit = |v: [f64; 3]| v.map(|c| c / length(v));
@@ -25,6 +26,8 @@ pub fn laid(lies: Lies, turn_in: f64, ground: [f64; 3]) -> [f64; 9] {
     if lies.turned == Turned::Alike {
         g = unit([g[0], g[1] + 1.0, g[2]]);
         turn *= 0.05;
+    } else if lies.turned == Turned::Upright {
+        g = unit([g[0], g[1] + 6.0, g[2]]);
     } else {
         if lies.lean > 0.0 {
             g = unit([g[0] + lies.lean * sin(7.0 * turn), g[1], g[2] + lies.lean * cos(7.0 * turn)]);
@@ -37,10 +40,11 @@ pub fn laid(lies: Lies, turn_in: f64, ground: [f64; 3]) -> [f64; 9] {
             turn = (if slope > 1e-5 { atan2(up[2], up[0]) } else { 0.0 }) + PI * off + if either { PI } else { 0.0 };
         }
     }
-    let (c, s) = (cos(turn), sin(turn));
+    let mirrored = lies.turned != Turned::Alike && round(turn_in / PI * 512.0) as i64 & 1 == 1;
+    let (c, s, side) = (cos(turn), sin(turn), if mirrored { -1.0 } else { 1.0 });
     let x = unit([g[1], -g[0], 0.0]);
     let z = [x[1] * g[2] - x[2] * g[1], x[2] * g[0] - x[0] * g[2], x[0] * g[1] - x[1] * g[0]];
-    [c * x[0] + s * z[0], c * x[1] + s * z[1], c * x[2] + s * z[2], g[0], g[1], g[2], -s * x[0] + c * z[0], -s * x[1] + c * z[1], -s * x[2] + c * z[2]]
+    [c * x[0] + s * z[0], c * x[1] + s * z[1], c * x[2] + s * z[2], g[0], g[1], g[2], side * (c * z[0] - s * x[0]), side * (c * z[1] - s * x[1]), side * (c * z[2] - s * x[2])]
 }
 
 /// A rock where it lies: its foot on the chart, m; how big; from its own frame to the world's; its shape.
@@ -178,4 +182,11 @@ pub fn gate_built(shut: bool, out: &mut Vec<Solid>) {
     if shut {
         out.push(Solid::boxed([-2.5, 2.5], [-0.06, 0.06], 99.0));
     }
+}
+/// What stops one in the place behind the gate's water: none leaves it but by the water. Walls to its sides, and one far enough in never to be met.
+pub fn within_built(out: &mut Vec<Solid>) {
+    let [side, end] = [2.35, -5.5];
+    out.push(Solid::boxed([-side - 1.0, -side], [end - 1.0, -0.2], 99.0));
+    out.push(Solid::boxed([side, side + 1.0], [end - 1.0, -0.2], 99.0));
+    out.push(Solid::boxed([-side - 1.0, side + 1.0], [end - 1.0, end], 99.0));
 }

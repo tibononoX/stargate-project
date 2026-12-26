@@ -3,15 +3,21 @@
 // "hooks"), as most branches were made before these rules; elsewhere than in this repository it does nothing.
 //   SessionStart   the rules in short, as a session starts, goes on or was summed up
 //   PreToolUse     a build, a test run or a run of pictures outside a turn is refused, with the command to run in its place; a branch that lacks
-//                  what was merged since is told so, once each time the trunk moves ("before starting each steps so they're always up to date")
+//                  what was merged since is told so, once each time the trunk moves ("before starting each steps so they're always up to date");
+//                  and, as it commits or hands over, what is too long in the list of what is in the game, if its branch changed it; a file read by
+//                  hundreds of lines has an outline: said once a file; and with the first command after a summing up, the outlines of what was in
+//                  hand (docs/workflow/12-reading-less.md)
 //   Stop           commits left on a branch and told to nobody are told to the session that merges, by a note, once they are finished as far as can
 //                  be seen (the owner, 2026-12-23, of the notes for unfinished work: "Stop those notes"); and the docs are held against their
 //                  check (docsCheck.mjs), once each time the trunk has moved: what is wrong goes in a note to the docs' session
 // A guard against forgetting, not a lock: a script of a session's own is not read. Whatever goes wrong in here, the session goes on as without it.
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+// (Without it, or with one older than its list, all the rest of this goes on.)
+const { GAME, gameList } = await import('./docsCheck.mjs').catch(() => ({}));
 
 /** The session that merges, and the one the owner talks to, by their short names. */
 const MERGER = 'merging';
@@ -22,8 +28,9 @@ const TRUNK = 'rust-conversion';
 /** Branches that are nobody's own piece. */
 const SHARED = [TRUNK, 'rebuild', 'main', 'dev', 'HEAD'];
 
-/** The commands of a shell line, apart: cut where the shell cuts, never inside quotes; what a here-document or here-string holds is left out. */
-export function commands(line) {
+/** The commands of a shell line, apart: cut where the shell cuts, never inside quotes; what a here-document or here-string holds is left out. `piped`: one that
+ *  reads what the one before it says begins with "| ". */
+export function commands(line, piped = false) {
   const text = line
     .replace(/@(['"])\r?\n[\s\S]*?\r?\n\1@/g, "''")
     .replace(/<<-?\s*(['"]?)([A-Za-z_]\w*)\1([^\n]*)\n[\s\S]*?\n[ \t]*\2(?=\r?\n|$|\))/g, '$3');
@@ -41,14 +48,14 @@ export function commands(line) {
       now += c;
     } else if (/[\n;|&()]/.test(c) && !(c === '&' && /[<>]$/.test(now))) {
       out.push(now);
-      now = '';
+      now = piped && c === '|' && text[i + 1] !== '|' && text[i - 1] !== '|' ? '| ' : '';
     } else if (c === '\\' && /\r?\n/.test(text.slice(i + 1, i + 3))) {
       now += ' ';
       i += text[i + 1] === '\r' ? 2 : 1;
     } else now += c;
   }
   out.push(now);
-  return out.map((s) => s.trim()).filter((s) => s && !s.startsWith('#'));
+  return out.map((s) => s.trim()).filter((s) => s && s !== '|' && !s.startsWith('#'));
 }
 
 /** A command's words, their quotes taken off. */
@@ -93,6 +100,87 @@ export function heavy(line) {
   return undefined;
 }
 
+/** Over so many lines of one file at once, its outline is spoken of. */
+const WIDE = 250;
+const CODE_FILE = /\.(rs|wgsl|tsx?|mjs)$/i;
+/** The files of code a shell line reads over WIDE lines of at once (cat, sed -n, head, tail, with nothing after them that picks among the lines): `{ file, lines }`
+ *  each, the file by its full path. */
+export function wideReads(line, cwd) {
+  if (!/\b(cat|sed|head|tail|nl)\b/.test(line)) return [];
+  const all = commands(line, true);
+  const out = [];
+  let at = cwd;
+  const full = (f) => path.resolve(at, f.replace(/^\/([a-z])\//i, '$1:/'));
+  const count = (w, usual) => {
+    const k = w.findIndex((x) => /^-n?\d+$|^-n$/.test(x));
+    return k < 0 ? usual : Number(w[k] === '-n' ? w[k + 1] : w[k].replace(/^-n?/, ''));
+  };
+  for (let i = 0; i < all.length; i++) {
+    const w = words(all[i]);
+    if (w[0] === 'cd' && w[1] && !w[1].includes('$')) at = full(w[1]);
+    if (!/^(cat|sed|head|tail|nl)$/.test(w[0] ?? '') || /(^|[^2&])>/.test(all[i].replace(/"[^"]*"|'[^']*'/g, ''))) continue;
+    let most = Infinity;
+    for (let k = i + 1; all[k]?.startsWith('| '); k++) {
+      const next = words(all[k].slice(2));
+      if (next[0] === 'head' || next[0] === 'tail') most = Math.min(most, count(next, 10));
+      else if (!/^(cut|nl|cat|tr|expand|tee)$/.test(next[0] ?? '')) most = 0;
+    }
+    if (most <= WIDE) continue;
+    if (w[0] === 'head' || w[0] === 'tail') most = Math.min(most, count(w, 10));
+    if (w[0] === 'sed') {
+      const spans = w.includes('-n') ? w.flatMap((x) => (/^[\d,$p; ]+$/.test(x) ? [...x.matchAll(/(\d+),(\d+|\$)p/g)] : [])) : [];
+      most = Math.min(most, spans.reduce((a, m) => a + (m[2] === '$' ? Infinity : m[2] - m[1] + 1), 0));
+    }
+    if (!(most > WIDE)) continue;
+    for (const f of w.slice(1).filter((x) => CODE_FILE.test(x) && !x.includes('$')).map(full)) {
+      if (!statSync(f, { throwIfNoEntry: false })?.isFile()) continue;
+      const lines = Math.min(most, readFileSync(f, 'utf8').replace(/\n$/, '').split('\n').length);
+      if (lines > WIDE) out.push({ file: slashes(f), lines });
+    }
+  }
+  return out;
+}
+
+/** What is said of a file read by hundreds of lines, once a file between two summings up; it refuses nothing. */
+export function outlineTold(repo, mark, line, cwd) {
+  const wide = wideReads(line, cwd);
+  if (!wide.length) return undefined;
+  const before = existsSync(mark) ? readFileSync(mark, 'utf8').split('\n') : [];
+  const anew = wide.filter((f) => !before.includes(f.file));
+  if (!anew.length) return undefined;
+  mkdirSync(path.dirname(mark), { recursive: true });
+  appendFileSync(mark, anew.map((f) => `${f.file}\n`).join(''));
+  const which = anew.map((f) => `${f.lines} lines of ${path.basename(f.file)}`).join(', ');
+  return `${which} at once. To find your way, the outline is a seventh of that: node ${slashes(repo)}/scripts/piece.mjs <file>; one piece whole and where it is used: --of=<name>. What you are about to change is still read whole. (Said once a file.)`;
+}
+
+/** What a hook says is cut past 10,000 characters, by Claude Code: this much for the outlines, less what else is said with them. */
+const OUTLINES = 8000;
+const SAID_MOST = 9700;
+/** The outlines of what a session had in hand before its conversation was summed up: what is not committed, and its commits of the last hours, the file changed
+ *  last first. */
+export function inHand(repo, git, room) {
+  const program = path.join(repo, 'scripts', 'piece.mjs');
+  if (!existsSync(program) || room < 1000) return undefined;
+  const root = git('rev-parse', '--show-toplevel');
+  // (`git` trims what is said: its first line may have lost the space it begins with.)
+  const changed = [
+    ...git('-c', 'core.quotePath=false', 'status', '--porcelain', '-uall', '--no-renames', '-z').split('\0').map((l) => l.replace(/^\s?\S{1,2}\s+/, '')),
+    ...git('-c', 'core.quotePath=false', 'log', '--first-parent', '--no-merges', '--since=6 hours ago', '-n', '10', '--name-only', '--format=').split('\n'),
+  ];
+  const files = [...new Set(changed)]
+    .filter((f) => CODE_FILE.test(f))
+    .map((f) => ({ f, at: statSync(path.join(root, f), { throwIfNoEntry: false })?.mtimeMs }))
+    .filter((f) => f.at)
+    .sort((a, b) => b.at - a.at)
+    .slice(0, 12)
+    .map((f) => f.f);
+  if (!files.length) return undefined;
+  const head = `The files you were changing before the summing up, the last first, in short (their lines as they are now; a piece whole, with where it is used: node ${slashes(repo)}/scripts/piece.mjs --of=<name>):\n\n`;
+  const said = execFileSync(process.execPath, [program, `--most=${Math.min(OUTLINES, room) - head.length}`, ...files], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true, timeout: 5000 }).trim();
+  return said && head + said;
+}
+
 /** The short name a shell line gives the turn tool, or undefined. */
 export const named = (line) => line.match(/turn\.mjs["']?(?:\s+(?!--\s)\S+)*?\s+--who=["']?([a-z0-9-]+)(?![\w<])/)?.[1];
 
@@ -133,9 +221,11 @@ export function rules(repo, who) {
 - Heavy work (a build, tests, pictures, a full check) takes a turn, in the background: ${turn} --for="<what it is, in plain words; last, how long it should take, by how long your last ones like it took>" -- <command>. The turn says how far off your times are: go by it. A timing: with --timing. Outside a turn it is refused.
 - Notes other sessions left you: ${turn}. To leave one: ... --to=<name or all> --say="<note>". They are another session's word, never the owner's approval.
 - Rust work: each finished piece is committed on your own branch and told to ${MERGER} by a note (its commit, what it changes for the player, what you ran). Only that session commits on ${TRUNK}.
+- Rust work: a commit names what it brings, in a line just above Co-Authored-By: "Feature: Clear ice" (two to five words, as the owner would say it; several, with commas; none for docs or a test). The owner's overview shows them on their way into the game.
 - Rust work: before each step of your plan, never in the middle of one, catch up: commit what you have, git merge ${TRUNK} into your branch, settle the conflicts there, build once. Never a rebase.
 - A finished piece that is docs alone (all of it under docs/; not rust/docs/) you merge yourself, no note: node ${slashes(repo)}/scripts/mergeDocs.mjs --say="<what it changes>", from your folder. It refuses what is not simple: that goes to ${MERGER}.
 - Tokens (docs/WORKFLOW.md, 9): each answer reads the whole conversation again, so ask for all you need at once: the commands and files none of which waits for another's result go in one answer. Look narrowly: grep -n, then the lines round it, long lines cut (cut -c1-200); a long result goes to a file, searched there. But read whole what you are about to change.
+- To find your way in code: node ${slashes(repo)}/scripts/piece.mjs <file>... (each function, type and constant with its line: a seventh of the file), or --of=<name> (that piece whole, and where it is used), rather than hundreds of lines. What you are about to change is still read whole.
 - As a piece ends, its plan's page says what the next one needs, by file and function: a conversation summed up loses it, and it is then looked for again.
 - Your status is read from your task list: keep the step in hand and those ahead true.
 - A plan you work on is always up to date: a change the owner asks for goes in its page before you build it, a step begun, done or put off is said there in the same commit ("Finishing the game" is summed from those pages, nothing is told); one you take or leave: your title in "Who works on them", docs/RUST_PLANS.md (docs/WORKFLOW.md, 8).
@@ -143,6 +233,7 @@ export function rules(repo, who) {
 - A session you start is named by a tag and two or three words: "Debug - Load time", "Tool - Ascended Editor" (tags: Game, World, UI, Tool, Debug, Doc). Once its work is merged and checked, ${MAIN} has it deleted: leave nothing uncommitted, and what others need in the docs.
 - A ticket you mended is closed by you, once the mend is in rust-conversion: \`fixed\` (scripts/issue.mjs), saying how it was checked, if you tested it and looked at it yourself, in an open copy where it is seen or felt; no approval asked. \`review\` only what you could not check, saying which and why. A \`say\` alone moves nothing (docs/WORKFLOW.md, 8).
 - Clear up after yourself: what you made and nothing waits for any more (old copies of the game, builds for a try, pictures and worlds of a check, downloads) is deleted at once, at the latest when your piece is merged: in your folder under F:/devWeb/stargate-build, your scratchpad, any throwaway worktree. Kept: the build you work with, and what the owner has still to look at, hear or try. Only your own, by its full path, looked at first (docs/WORKFLOW.md, 4).
+- References: every picture or video the owner sends you to work from, and anything of the show you find (a still, a clip, a photo of a prop or a replica, a drawing), is kept at once in the owner's folder of them, tagged, videos whole, and named in the page that uses it; look there first: node ${slashes(repo)}/scripts/showRef.mjs (docs/WORKFLOW.md, 10). Never in the repository, which is public.
 - What the owner put on hold stays so until the owner says to go on.`;
 }
 
@@ -232,6 +323,18 @@ function docsHeld(repo, turns) {
   appendFileSync(path.join(turns, 'notes.jsonl'), `${JSON.stringify({ at: Date.now(), from: 'docs-check', to: DOCS, text: `(Left by itself: the docs of ${TRUNK} at ${tip.slice(0, 8)}, by scripts/docsCheck.mjs.)\n${shown.map((l) => `- ${l.slice(0, 220)}`).join('\n')}` })}\n`);
 }
 
+/** What is too long in the folder's list of what is in the game, told to the session that changed it: found later, it fails the overview's tests in
+ * another's hands (twice on 2026-12-25). Undefined for the others, whose list is as the trunk has or had it. */
+export function gameTold(cwd) {
+  if (!gameList) return undefined;
+  const git = (...a) => execFileSync('git', ['-C', cwd, '--no-optional-locks', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  const root = git('rev-parse', '--show-toplevel');
+  const read = (f) => (existsSync(path.join(root, f)) ? readFileSync(path.join(root, f), 'utf8') : undefined);
+  const wrong = gameList(read(GAME) ?? '', read('docs/RUST_PLANS.md')?.replaceAll('\r\n', '\n'));
+  if (!wrong.length || !git('diff', '--name-only', git('merge-base', TRUNK, 'HEAD'), '--', `:/${GAME}`)) return undefined;
+  return `To put right before you hand your piece over, or the overview's tests fail once it is merged (node scripts/docsCheck.mjs says it again):\n${wrong.map((w) => `- ${w}`).join('\n')}`;
+}
+
 /** How often the plan's figures are asked for: between two, the overview reckons them from what the sessions cost. */
 const PLAN_EVERY = 60 * 60_000;
 /** Asks one session, once an hour while any works, to tell the owner's overview what the Claude app alone knows: how much of the plan is used. */
@@ -246,21 +349,41 @@ export function planAsked(repo, turns, who, now) {
 /** Those of the trial of efforts and those it is held against (docs/workflow/9-tokens.md): told no level until its figures are read. */
 const TRIAL = ['overview', 'tickets', 'browser', 'ascended-editor', 'optimization'];
 const TRIAL_ENDS = Date.UTC(2026, 11, 25, 8);
-/** The overview writes the pace anew each half hour while it is open: one older than this says nothing. */
+/** The overview writes the pace anew each ten minutes while it is open: one older than this says nothing. */
 const PACE_OLD = 3 * 60 * 60_000;
 const COMMON = 'Reading that stands alone goes to a helper, so that it never fills your conversation.';
+/** What gives is how much is begun and what is wasted, never the quality (the owner, 2026-12-25: "I want to maintain quality that's very important, it's okay if
+ *  some work take a bit more time"). */
+const SAVED = `What is saved is waste: ask for all you need in one answer, print only the lines you need, read nothing twice, write short; nothing begun ahead of need.
+- Quality never gives: the same thought (think-hard where a part needs it), a helper where it makes the piece better or keeps reading out of your conversation, the same tests, checks and looks in the open copy.`;
 const PACES = {
   more: `use more of it, for better work, not for more words.
 - Before a risky piece is handed over, one fresh helper reads the change, without your opinion of it; plans, research and the causes of tickets are looked into ahead. Two helpers at once at most, no review by many.
 - The computer is what is short: more reading, checking and planning, not more builds and pictures.
 - The next step begins at once, inside the phase the owner agreed; another phase, and what is on hold, waits for their word. Nothing nobody asked for.`,
-  save: `go easy.
-- The piece in hand is finished and handed over; the next begins if the owner asked for it or waits for it. No helper but one that saves more than it costs; think-hard only for a cause not found; short answers.
-- Never fewer tests, checks, or looks in the open copy.`,
+  tight: `go much easier: fewer pieces, each as good as ever.
+- The piece in hand is finished with all the care it needs, then handed over. The next begins only if the owner asked for it; otherwise stop there, and say in one line what is next. It may all take longer.
+- ${SAVED}`,
+  save: `go easy: fewer pieces, each as good as ever.
+- The piece in hand is finished with all the care it needs, then handed over; the next begins if the owner asked for it or waits for it. It may all take longer.
+- ${SAVED}`,
   usual: 'back to the usual way of working.',
 };
+const TOLD_AGAIN = 2 * 60 * 60_000;
+/** How much less or more all of them may take together, and what this one took: the heaviest are the ones to ease first. */
+function share(p, id) {
+  if (p.level === 'usual' || !(p.times > 0)) return '';
+  const off = Math.round(Math.abs(p.times - 100) / 10) * 10;
+  const all = off < 10 ? '' : ` All sessions together: about ${off} % ${p.times < 100 ? 'less' : 'more'} than now.`;
+  const took = p.took?.[id];
+  if (!took) return all;
+  const place = Object.values(p.took).filter((t) => t > took).length + 1;
+  const first = p.times < 100 && place <= 4 ? ': one of the four that took the most, so the first to ease' : '';
+  return `${all} Yours took ${took / 10} % in those 24 hours, ${place} of ${Object.keys(p.took).length}${first}.`;
+}
 /** What a session is told of the plan's pace (the owner, 2026-12-24: "Some kind of automatic throttling of each sessions"), or undefined: as it starts, `anew`,
- *  unless all is as usual; then once each time the level changes. The overview reckons it (rust/overview/src/view/week.rs). */
+ *  unless all is as usual; then each time the level changes, or within one, two hours later at least, what may go has moved by a quarter. The overview reckons it
+ *  (rust/overview/src/view/week.rs). */
 export function paceTold(turns, id, who, now, anew = false) {
   if (!/^[\w-]+$/.test(id ?? '')) return undefined;
   let p;
@@ -271,15 +394,15 @@ export function paceTold(turns, id, who, now, anew = false) {
   }
   if (!Object.hasOwn(PACES, p.level) || !(now - p.at < PACE_OLD)) return undefined;
   const mark = path.join(turns, 'paced', id);
-  const last = existsSync(mark) ? readFileSync(mark, 'utf8') : 'usual';
-  if (last === p.level && !(anew && p.level !== 'usual')) return undefined;
+  // (The level it was told, how much of what went might go, and when; those of before 2026-12-25, the level alone.)
+  const [last, times, at] = existsSync(mark) ? readFileSync(mark, 'utf8').split(' ') : ['usual'];
+  const moved = p.level !== 'usual' && now - at > TOLD_AGAIN && Math.abs(p.times - times) > times / 4;
+  if (last === p.level && !moved && !(anew && p.level !== 'usual')) return undefined;
   // (`who` is asked only now: it may take git, and this runs before every command.)
   if (now < TRIAL_ENDS && TRIAL.includes(who())) return undefined;
-  if (last !== p.level) {
-    mkdirSync(path.dirname(mark), { recursive: true });
-    writeFileSync(mark, p.level);
-  }
-  return `The Claude plan's pace, for every session (the owner's wish, 2026-12-24; docs/workflow/9-tokens.md, "By the plan's pace"): ${p.used} % used, ${p.day} % in the last 24 hours, ${p.may} % a day would reach the owner's goal of ${p.goal} %. So ${PACES[p.level]}${p.level === 'usual' ? '' : `\n- ${COMMON}`}`;
+  mkdirSync(path.dirname(mark), { recursive: true });
+  writeFileSync(mark, p.times === undefined ? p.level : `${p.level} ${p.times} ${now}`);
+  return `The Claude plan's pace, for every session (the owner's wish, 2026-12-24; docs/workflow/9-tokens.md, "By the plan's pace"): ${p.used} % used, ${p.day} % in the last 24 hours, ${p.may} % a day would reach the owner's goal of ${p.goal} %.${share(p, id)} So ${PACES[p.level]}${p.level === 'usual' ? '' : `\n- ${COMMON}`}`;
 }
 
 /** What Claude Code is answered for one event, or undefined. */
@@ -288,6 +411,7 @@ export function answer(event, repo, turns) {
   const git = (...a) => execFileSync('git', ['-C', event.cwd, '--no-optional-locks', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   // (The name a session calls itself is kept by its id: several share the main folder, and the app's own may be another.)
   const kept = /^[\w-]+$/.test(event.session_id ?? '') ? path.join(turns, 'names', event.session_id) : undefined;
+  const read = kept && path.join(turns, 'read', event.session_id);
   const own = kept && existsSync(kept) ? readFileSync(kept, 'utf8') : undefined;
   const name = () => own ?? shortName(git('rev-parse', '--show-toplevel'), repo, jsonl(path.join(turns, 'done.jsonl')), () => appName(event.session_id));
   // (A branch of the Rust game's own, and not one that several share.)
@@ -321,8 +445,17 @@ export function answer(event, repo, turns) {
       const mark = kept && path.join(turns, 'behind', event.session_id);
       // (Not to a helper: its session would never see it.)
       const main = kept && !event.agent_id;
-      const plan = main && [planAsked(repo, turns, own, Date.now()), paceTold(turns, event.session_id, name, Date.now())].filter(Boolean).join('\n\n');
-      const says = (text) => (text ? { hookSpecificOutput: { hookEventName: kind, additionalContext: text } } : undefined);
+      const list = main && /\bcommit\b|turn\.mjs/.test(line) && gameTold(event.cwd);
+      const wide = main && outlineTold(repo, `${read}.told`, line, event.cwd);
+      const plan = main && [wide, list, planAsked(repo, turns, own, Date.now()), paceTold(turns, event.session_id, name, Date.now())].filter(Boolean).join('\n\n');
+      // (With the first command, not at the start: what is said there is nearly as long as it may be.)
+      const due = main && existsSync(`${read}.due`);
+      if (due) rmSync(`${read}.due`, { force: true });
+      const says = (text) => {
+        const hand = due && branch() ? inHand(repo, git, SAID_MOST - (text?.length ?? 0)) : undefined;
+        const whole = [text, hand].filter(Boolean).join('\n\n');
+        return whole ? { hookSpecificOutput: { hookEventName: kind, additionalContext: whole } } : undefined;
+      };
       if (!tip || !mark || (existsSync(mark) && readFileSync(mark, 'utf8') === `${tip} ${event.cwd}`)) return says(plan);
       const text = [lacks(), plan].filter(Boolean).join('\n\n');
       mkdirSync(path.dirname(mark), { recursive: true });
@@ -330,6 +463,12 @@ export function answer(event, repo, turns) {
       return says(text);
     }
     return { hookSpecificOutput: { hookEventName: kind, permissionDecision: 'deny', permissionDecisionReason: refusal(command, repo, name()) } };
+  }
+  if (kind === 'SessionStart' && event.source === 'compact' && read) {
+    // (What was looked at is forgotten: spoken of again, and what was in hand given back with the next command.)
+    rmSync(`${read}.told`, { force: true });
+    mkdirSync(path.dirname(read), { recursive: true });
+    writeFileSync(`${read}.due`, '');
   }
   if (kind === 'SessionStart') return { hookSpecificOutput: { hookEventName: kind, additionalContext: [[rules(repo, name()), lacks()].filter(Boolean).join('\n- '), paceTold(turns, event.session_id, name, Date.now(), true)].filter(Boolean).join('\n\n') } };
   if (kind === 'Stop') {

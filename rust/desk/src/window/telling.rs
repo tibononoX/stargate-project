@@ -43,6 +43,10 @@ impl Running {
             self.fly.speed
         );
         self.title = o.told.titled("Stargate Galaxy", &figures);
+        #[cfg(feature = "driven")]
+        if let Some(d) = &self.driven {
+            self.title = o.told.titled_at("Stargate Galaxy", &d.doing(), &figures);
+        }
         o.reports
             .black
             .say(format_args!("{frames:.0} frames a second, the land {land:.1} ms, {height} up{}", if self.flown.as_ref().is_some_and(|f| f.walks) { ", on foot" } else { "" }));
@@ -53,7 +57,7 @@ impl Running {
         self.telemetry.told(self.screen.times.as_ref().map(|t| &t.last[..]), &self.profiler, || crate::telemetry::Place {
             world: flown.map_or_else(|| view.clone(), |f| f.over.place().mapped.facts.seed.to_string()),
             high,
-            foot: flown.is_some_and(|f| f.walks),
+            foot: flown.is_some_and(Flown::on_the_land),
         });
         if self.screened.ui.dev.0 {
             let s = &self.screen;

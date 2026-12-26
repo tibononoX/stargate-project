@@ -144,7 +144,8 @@ impl Reader {
         }
         if machine {
             self.clock = machine::clock();
-            new |= taken(&mut self.machine, machine::read());
+            let read = machine::read(&self.machine);
+            new |= taken(&mut self.machine, read);
             new |= taken(&mut self.logs.1, self.logs.0.read(&place.repo));
         }
         new |= taken(&mut self.issues.1, self.issues.0.read(&place.issues));
@@ -207,7 +208,7 @@ impl Reader {
         if self.beside && seen.favour != self.turns.1.favour {
             turns::favour(&place.turns, &seen.favour).ok();
         }
-        if let Some(pace) = seen.week.as_ref().and_then(|w| w.pace).filter(|p| self.beside && self.turns.1.pace.as_ref() != Some(p)) {
+        if let Some(pace) = seen.week.as_ref().and_then(|w| w.pace.clone()).filter(|p| self.beside && self.turns.1.pace.as_ref() != Some(p)) {
             turns::pace(&place.turns, &pace).ok();
         }
         Some(seen)

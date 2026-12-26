@@ -7,7 +7,7 @@ use base::jobs::{Asked, Need, Pool, State};
 use base::table::Id;
 use rules::galaxy::{Galaxy, GalaxySky, galaxy_sky};
 use world::kept::Keeper;
-use world::worlds::{Eye, Placed, Squares, Stand, Which, World, Worlds};
+use world::worlds::{Begun, Eye, Placed, Squares, Stand, Which, World, Worlds};
 
 /// What the Ascended Editor saved, as each world made is given it (`desk::saved`), and the grass's forms its grass is made from.
 pub type Saved = std::sync::Arc<world::saved::Saved>;
@@ -24,6 +24,13 @@ pub struct Made {
     worlds: Worlds,
     id: Id<World>,
     stars: Option<Asked<Option<GalaxySky>>>,
+}
+impl crate::switching::Others {
+    /// The worlds beside, the eye over each, the squares its land's pieces wait for and those its land baked for afar asks for.
+    pub(crate) fn asks(&self) -> impl Iterator<Item = (Id<World>, Eye, [&[world::tiles::TileKey]; 2])> {
+        let of = |b: &crate::beside::Beside| self.ahead.get(b.id).map(|a| (b.world, b.on, [&a.over.land.wanted[..], &a.over.land.afar.asks[..]]));
+        self.beside.iter().filter_map(of)
+    }
 }
 impl Made {
     /// Waited for, with room for so many squares; its land today's game's, without its mountains' ranges, where `today_s` says.
@@ -55,14 +62,15 @@ impl Made {
         &mut self,
         on: Eye,
         (waited, afar): (&[world::tiles::TileKey], &[world::tiles::TileKey]),
-        beside: impl Iterator<Item = (Id<World>, Eye, &'a [world::tiles::TileKey])>,
+        beside: impl Iterator<Item = (Id<World>, Eye, [&'a [world::tiles::TileKey]; 2])>,
         pool: &Pool,
     ) {
         self.worlds.also(self.id, waited);
         self.worlds.afar(self.id, afar);
         let (mut eyes, mut n) = ([(self.id, on); 1 + SCENES], 1);
-        for (id, there, its) in beside.take(SCENES) {
-            self.worlds.also(id, its);
+        for (id, there, [waited, afar]) in beside.take(SCENES) {
+            self.worlds.also(id, waited);
+            self.worlds.afar(id, afar);
             (eyes[n], n) = ((id, there), n + 1);
         }
         self.worlds.beat(&eyes[..n], pool);
@@ -70,6 +78,14 @@ impl Made {
     /// Another world of its system made ahead, unseen: none where there is no room for one more, or no such world to stand on.
     pub fn ahead(&mut self, which: Which, pool: &Pool) -> Option<Id<World>> {
         self.worlds.ask(which, Need::Ahead, pool)
+    }
+    /// The same, what it begins with made on a job's thread first (`Worlds::begins`): then `begun`.
+    pub(crate) fn begins(&self, which: Which, pool: &Pool) -> Asked<Option<Begun>> {
+        let begins = self.worlds.begins(which);
+        pool.ask(Need::UnderTheFeet, move |_| begins())
+    }
+    pub(crate) fn begun(&mut self, b: Begun, pool: &Pool) -> Option<Id<World>> {
+        self.worlds.begun(b, Need::Ahead, pool)
     }
     /// What the Ascended Editor saved, read again: laid over the code's for every world made from now.
     pub(crate) fn saved_anew(&mut self, saved: Saved) {
@@ -87,6 +103,10 @@ impl Made {
     pub(crate) fn mapped(&self, id: Id<World>) -> bool {
         self.worlds.get(id).is_some_and(|w| !matches!(w.stage, world::worlds::Stage::Facts(_)))
     }
+    /// Its own, among those held.
+    pub(crate) fn own(&self) -> Id<World> {
+        self.id
+    }
     /// One of them, once it is placed.
     pub fn placed(&self, id: Id<World>) -> Option<Arc<Placed>> {
         self.worlds.get(id).filter(|w| w.ready()).and_then(World::placed).cloned()
@@ -95,6 +115,10 @@ impl Made {
         if id != self.id {
             self.worlds.let_go(id);
         }
+    }
+    /// The same, given to whoever lets go of it aside.
+    pub fn taken(&mut self, id: Id<World>) -> Option<World> {
+        if id == self.id { None } else { self.worlds.taken(id) }
     }
     /// One made ahead its own from now on; the one it was, which stays held.
     pub fn enter(&mut self, id: Id<World>) -> Id<World> {

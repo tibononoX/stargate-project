@@ -31,6 +31,37 @@ What stands out:
   but only Tool - Merging works at `medium`, on simpler things, so this alone proves nothing.
 - **Merging.** $86 a day; 50 of its 135 merges touch nothing but docs.
 
+**Looked at again on 2026-12-25**, the 21.6 hours since the changes against the 21.6 before:
+
+- **Looking one after another fell by a quarter** (1,647 answers to 1,254), results over 16,000 characters by 17 % (803 to 666): T3 and T4 are kept to.
+- **T2 did not reach what the app hands over**: the claude.ai skills it names are still listed and the connector Claude Docs still there. The app counts 21,700 tokens of connectors' tools and
+  6,700 of skills in each answer: some 7 % of all cost, part of it tools in use. What is left to switch off is about 1 %, and only in the owner's own settings.
+- **A long skill stays for good.** Once called, its text is given again after each summing up: `update-config` and `claude-api` some 18,000 tokens each, `workflow-authoring` 5,000. Some $12 a day.
+  Call those in a helper, which ends with them.
+
+## Looked at again, over the plan's week (2026-12-25)
+
+The owner: "a more thorough analysis of what uses tokens the most during development, and have statistics based on that so we can highlight which sessions or categories uses the most". By Tool -
+Overview app: 449 records, 59,400 answers, $6,680; the last 48 hours of it, $3,050. Each thing is followed from when it comes in to the last answer that reads it again, so its share is all it costs;
+99 % is told. The overview's tokens tab tells it from now on by category, by session and by what was done (`rust/overview/src/read/acts.rs`).
+
+| What it goes to, 48 hours | Share | |
+|---|---|---|
+| What commands and files gave | 32 % | Files read and searched are 17 of it, git 4.5, builds and tests 1 |
+| Thinking | 25 % | 14 to write it, the rest to keep it and read it again |
+| Summing up, and what is taken in after | 16 % | 460 times in 48 hours: some $1 each |
+| Its own commands, code and words | 13 % | What it says to the owner is half a percent |
+| Given by the app and the project: tools, skills, rules | 12 % | T2 above; most of it is again after each summing up |
+| Messages, the owner's and the sessions' | 1 % | |
+
+- **By what an answer was at** (a week / 48 hours): reading files 37 / 27 %, builds and tests 14 / 12, writing 12 / 13, git and merging 12 / 19, notes and other sessions 10 / 17. So reading has gone
+  down with T3 and T4 (answers that only look, one after another: $761 in the week, $120 of it in the last 48 hours), while **git, notes and other sessions have grown to over a third**: that is what working side by side costs,
+  and the next place to look.
+- **By category**, the week: Game 34 %, World 22, Tool 12, Debug 8, UI 8, Doc 4, before the names had one 12. **By session**: Game - Rust conversion 28 %, World - Plant generator 17, UI - Jumper HUD
+  8, Tool - Ascended Editor 7, Debug - Optimization 5: two sessions are 45 %.
+- **Helpers were a quarter of the week, 8 % of its last 48 hours.**
+- An answer costs 11 to 15 cents whatever it does, for it reads 250,000 tokens again: fewer answers is still what saves the most.
+
 ## Already right: leave it
 
 - **What is kept lasts an hour**, not five minutes. It costs more to keep ($330), but waits of 5 to 60 minutes would else cost some $760. Anthropic advises the same for long commands.
@@ -44,7 +75,7 @@ estimates from the figures above, and overlap.
 
 | | What | Brings | State |
 |---|---|---|---|
-| T1 | **`medium` effort where the work allows, higher by itself where it is needed** (how: below). A trial first, a day: Tool - Overview app, Debug - Tickets and Game - Browser version, each against its own day before: cost a merged piece, and what comes back to be mended | up to 8 % | **Begun** on 2026-12-24, about 08:35: the trial, below |
+| T1 | **`medium` effort where the work allows, higher by itself where it is needed** (how: below). A trial first, a day: Tool - Overview app, Debug - Tickets and Game - Browser version, each against its own day before: cost a merged piece, and what comes back to be mended | up to 8 % | The trial is over (2026-12-25): **no clear saving**, no clear harm (its result, below). **Not kept**: the owner, 2026-12-25, "Put them back". `think-hard` stays |
 | T2 | **Off for this project: what its sessions do not use** (how: below) | some 1 to 3 %, not the 5 first said | **In place** since 2026-12-24, 08:37; little seen so far (below) |
 | T3 | **Look at all one needs in one go**: the commands and the files none of which waits for another's result go in one answer | some 4 % | Agreed; in the short rules (7) |
 | T4 | **Look narrowly**: `grep -n` first, then the lines round it; `cut -c1-200` where lines are long; a long result to a file and searched there. In code, read the whole of what one is about to change | some 3 % | Agreed; in the short rules |
@@ -77,6 +108,31 @@ At its end: the same figures; how often `think-hard` was called and for what; an
 so a merge's cost alone settles nothing: it is kept if the three cost clearly less while the two left alone do not, and nothing more came back. Any of the three may ask for its effort back
 at once.
 
+**Its result** (read on 2026-12-25, 08:45). Both days counted again from 08:35 to 08:35, records of the same title together and the merges of `rust-conversion` into a branch left out, so the day
+before differs a little from the table above (Overview app had 16 merges, not 23):
+
+| | Effort | Cost | Answers | Written an answer | Merges | A merge |
+|---|---|---|---|---|---|---|
+| Tool - Overview app | `high` → `medium` | $118 → $78 | 876 → 623 | 1,613 → 1,330 (-18 %) | 16 → 20 | $7.40 → $3.90 |
+| Debug - Tickets | `high` → `medium` | $78 → $80 | 628 → 669 | 1,193 → 1,100 (-8 %) | 7 → 11 | $11.10 → $7.20 |
+| Game - Browser version | `xhigh` → `medium` | $90 → $4 | 803 → 56 | hardly worked: says nothing | 13 → 3 | - |
+| Left as it is: Tool - Ascended Editor | `xhigh` | $147 → $53 | 1,043 → 429 | 1,549 → 1,232 (-20 %) | 11 → 8 | $13.40 → $6.70 |
+| Left as it is: Debug - Optimization | `xhigh` | $125 → $95 | 982 → 746 | 1,257 → 1,116 (-11 %) | 11 → 4 | $11.40 → $23.70 |
+
+- **No saving to be seen.** The two at `medium` wrote 18 and 8 % less an answer; the two left alone wrote 20 and 11 % less with nothing changed. A merge's cost halved in one of each pair and
+  doubled in the other left alone: it follows the day's work, not the effort. The rule set beforehand (the three clearly less, the two not) is not met.
+- **Why it could not be much**: without the `think-hard` turns the two wrote 26 and 16 % less, but writing is a fifth of the cost; what an answer reads again stayed at 250,000 tokens. Beyond what
+  the two others show, a percent or two at best [a sum], which one day cannot tell from chance.
+- **`think-hard` works by itself**: called three times in some 1,350 answers, none asked for. Tickets twice, for the lakes with straight shores and cliffs (tickets 42 and 148: 72 answers, then 5);
+  Overview app once, to rethink three of its pages (22). Each time `xhigh` to the end of that turn, then `medium` again. Those 99 answers cost $20 of the two's $158.
+- **What came back: about as much as the day before.** No ticket opened again on either day (38 fixed by Tickets, 64 the day before). Tickets: one piece refused at the merge, for its pages; the
+  lakes took five merges to be right, where three mends of the day before (97, 99, 105) had also needed a second. Overview app put right three of its own pieces of the day: the watch that stops
+  hung jobs stopped working ones (mended twice), the plan's pace told 17 % for 29, the line's times. The day before: every timing failed at once, and two tests that came and went.
+- **What it cannot say**: one day, two sessions that worked, other work each day. It shows no harm; it does not prove there is none.
+
+**Settled**: the owner, 2026-12-25, "Put them back": each has what it had (`high`, `high`, `xhigh`) since that morning, from its next turn on. "Save" does not mean `medium`. The gain is too small to see, and quality comes first. `think-hard` stays, for all. What
+saves is fewer answers and less read (T3, T4, T6).
+
 **What is switched off, and where** (T2). The app reads a worktree session's settings and skills from the main folder's `.claude/` alone, which git does not keep; tried in a worktree's own, the
 skill was not seen (2026-12-24). There: `disableClaudeAiConnectors`, and `skillOverrides` for the skills never called here (in all the records, eight were: dataviz, built-in-browser,
 workflow-authoring, plugin-authoring, deep-research, update-config, claude-api, code-review). Whether they reach what the app itself hands over (the claude.ai skills, the artifacts' tools) its docs do
@@ -89,20 +145,25 @@ in claude.ai, for all their projects at once.
 The owner, 2026-12-24: "can you tie this up so sessions becomes more inclined to used tokens (use workers etc) when we're short of where we should be to hit the target, and slow down a bit when
 we're ahead? Some kind of automatic throttling of each sessions". Agreed between Tool - Overview app and Doc - Research and plans the same day.
 
-The overview reckons a level by what a day may take to reach the owner's goal over what the last 24 hours took (`rust/overview/src/view/week.rs`, `level`), and writes it in `pace.json` beside the
-turns while it is open. `scripts/workflowHook.mjs` tells it to each session as it starts, then once each time it changes; one older than 3 hours counts for nothing.
+The overview reckons a level by what a day may take to reach the owner's goal over what goes now: the last 24 hours, a third of it the last six (`rust/overview/src/view/week.rs`, `level`). Between
+two readings of the Claude app it goes by what the sessions cost, a percent for as many dollars as the readings of the last two days show, not the week as a whole: on 2026-12-25 the week said 8 %
+a thousand dollars and those hours 16, and 29 % a day was told as 17. Checked on that day's 19 readings, six hours ahead it is off by half a percent, by 3.6 before. It writes the level in `pace.json` beside the
+turns while it is open. `scripts/workflowHook.mjs` tells it to each session as it starts, then each time it changes, or what may go has moved by a quarter since (two hours later at least), with how much less or more all are to take and what that session took in the last 24 hours: the four heaviest ease first; one older than 3 hours counts for nothing.
 
 | Level | When | What a session does |
 |---|---|---|
-| **More** | A day may take over 1.2 times as much | One fresh helper reads a risky piece before it is handed over, given the change and not one's opinion; plans, research and tickets' causes looked into ahead; the next step begun at once, inside the phase agreed. Two helpers at once at most, no review by many |
+| **More** | A day may take over 1.15 times as much | One fresh helper reads a risky piece before it is handed over, given the change and not one's opinion; plans, research and tickets' causes looked into ahead; the next step begun at once, inside the phase agreed. Two helpers at once at most, no review by many |
 | **As usual** | Between | Nothing changes |
-| **Save** | Under 0.8 times, or within 2 % of the goal | The piece in hand finished; the next if the owner asked for it or waits for it; helpers only where they save more than they cost. **Never fewer tests, checks or looks in the open copy** |
+| **Save** | Under 0.9 times | The piece in hand finished with all its care; the next if the owner asked for it or waits for it. Waste goes: nothing read twice, nothing begun ahead of need |
+| **Tight** | Under 0.65 times | The same, and the next only if the owner asked for it: otherwise it stops there and says what is next |
 
 - At every level, reading that stands alone goes to a helper: it never fills the main conversation.
+- **Quality never gives**, at any level (the owner, 2026-12-25: "I want to maintain quality that's very important, it's okay if some work take a bit more time"): the same thought, tests, checks and
+  looks in the open copy, and a helper where it makes the piece better. What gives is how much is begun, and what is wasted.
 - "More" is for better work, never padding or what nobody asked for. The computer is shorter than the tokens: it goes to reading, checking and planning, not to builds and pictures.
-- A level holds two hours at least, and goes back only past a margin (1.1, 0.9), so that it does not come and go; "save" begins at once.
+- A level holds an hour at least, and goes back only past a margin (1.05, 1.0, 0.75), so that it does not come and go; a tighter one begins at once.
 - The percent is of the whole account, other projects too, so the level is one for all. Fable's own limit is left out of it.
-- **Nobody's effort setting is touched.** If the trial above says `medium` holds, "save" could be `medium` and the others `high`: the owner's to say, with its result.
+- **Nobody's effort setting is touched.** The trial above showed no saving at `medium`, and it was not kept: "save" does not mean `medium`.
 - **Until the trial is read** (2026-12-25, 09:00) its three sessions and the two they are held against are told no level: it would spoil the comparison.
 - It wakes no session that rests or waits for the owner.
 

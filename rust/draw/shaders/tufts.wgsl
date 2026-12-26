@@ -38,6 +38,10 @@ struct Bladed {
   @location(5) v_shine: vec4f,
   @location(6) v_blue: vec3f,
   @location(7) v_orange: vec3f,
+  // (On a seed stem's head: how far aside its stalk, how far up it; its form (0: a blade), its own share, the same all over it, or a hair's own would change
+  // from a pixel to the next: grass/heads.wgsl.)
+  @location(8) v_head: vec2f,
+  @location(9) @interpolate(flat) v_form: vec2f,
 }
 
 // The grass far off: cards of painted tufts, in rings each twice as far out. Each card's own numbers as the processor tells it (where it stands, its

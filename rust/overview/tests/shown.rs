@@ -30,6 +30,10 @@ mod gate;
 mod issues;
 #[path = "shown/modes.rs"]
 mod modes;
+#[path = "shown/pages.rs"]
+mod pages_of;
+#[path = "shown/spending.rs"]
+mod spending;
 #[path = "shown/sessions.rs"]
 mod sessions;
 
@@ -92,6 +96,7 @@ impl All {
         let machine = Machine {
             disks: vec![Disk { name: 'C', free: 12, whole: 500 }],
             open: vec![Open { name: "The game".into(), path: "x:/repo/.claude/worktrees/b/rust/target/live/desk.exe".into() }],
+            low: Vec::new(),
         };
         let commit = Commit {
             id: "abc".into(),
@@ -166,6 +171,7 @@ fn what_stops_a_session_waits_first_then_questions_then_things_to_try_then_the_s
         v.waits.iter().map(|w| (w.kind, w.who.as_str())).collect::<Vec<_>>(),
         [(Kind::Blocked, "Load time"), (Kind::Question, "Plants"), (Kind::Try, "Sea waves"), (Kind::Stopped, "Old moons")]
     );
+    assert_eq!(v.waits.iter().map(|w| w.session.as_deref()).collect::<Vec<_>>(), ["c", "b", "a", "d"].map(Some), "each opens its own");
     all.told.away = vec!["t1".into(), v.waits[3].id.clone()];
     assert_eq!(all.view(NOW).waits.len(), 2, "what the owner put away stays away");
     all.sessions[3].record.listed = 5;
@@ -262,6 +268,15 @@ fn the_turns_are_paused_and_started_again() {
     assert_eq!(v.gather.as_deref(), Some("Paused: what runs ends, then nothing starts until you press Start."));
     overview::read::turns::pause(&dir, false, NOW).expect("taken away");
     assert_eq!(read().paused, None);
+    // The game's hidden runs, seen or not, the same way: a file of its own, there while they are.
+    for on in [true, false] {
+        overview::read::turns::show(&dir, on, NOW).expect("put");
+        assert_eq!((read().shown, read().heard, dir.join("show.json").exists()), (on, false, on));
+    }
+    for on in [true, false] {
+        overview::read::turns::hear(&dir, on, NOW).expect("put");
+        assert_eq!((read().shown, read().heard, dir.join("sound.json").exists()), (false, on, on));
+    }
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -281,6 +296,7 @@ fn the_owner_s_own_game_is_told_as_theirs() {
     assert_eq!((v.slots[0].who.as_str(), v.slots[0].play, v.slots[0].kept, v.slots[0].usual, v.free), ("You", true, false, None, 0));
     let b = v.past.expect("asked for");
     assert_eq!((b.tiles[0].figure.as_str(), b.kinds[0].name.as_str(), b.sessions[0].name.as_str()), ("1", "Your game", "You"));
+    assert!(b.longest.iter().all(|r| r.who != "You"));
 }
 
 /// Of an hour: one alone for 20 minutes, then a timing for 20, then nothing; what each waited stands where it was waited, and what was not read is not told.
@@ -291,20 +307,24 @@ fn the_turns_looked_back_on_add_up() {
     let load = Load { cpu: 60, room: 120, ..Load::default() };
     let timing = Past { timing: true, kind: String::new(), good: false, ..turn("plants", 50, 40, 20) };
     all.turns.past = Arc::new(vec![Past { load: Some(load), ..turn("sea-waves", 60, 60, 40) }, timing]);
+    all.turns.caught = Arc::new(vec![(NOW - 10 * MINUTE, "plants".into()), (NOW - 9 * MINUTE, "gone".into()), (NOW - 900 * MINUTE, "plants".into())]);
     let b = all.view(NOW).past.expect("asked for");
     let figures: Vec<_> = b.tiles.iter().map(|t| (t.figure.as_str(), t.under.as_str())).collect();
     assert_eq!(figures[0], ("2", "1 failed"));
-    assert_eq!(figures[1], ("10 min", "10 min longest, 10 min in all"));
+    assert_eq!(figures[4], ("20 min", "0 within a minute, 2 caught in line"));
+    assert_eq!(b.sessions.iter().map(|s| s.caught).collect::<Vec<_>>(), [1, 0]);
+    assert_eq!(figures[1], ("10 min", "1 in 10 over 10 min"));
     // (A third of the hour by one of the two, a third by both.)
-    assert_eq!(figures[3], ("1.0", "a timing for two, over 1 h 00"));
-    assert_eq!(figures[4], ("60 %", "read for 1 of them"));
-    assert_eq!(figures[5].0, "2 min");
+    assert_eq!(figures[3], ("1.0", "of 3, the processor at 60 %"));
     let taken: Vec<i64> = b.stretches.iter().map(|s| (s.taken * 100.0).round() as i64).collect();
     assert_eq!(taken, [50, 50, 50, 50, 100, 100, 100, 100, 0, 0, 0, 0], "five minutes each");
-    assert_eq!(b.stretches.iter().map(|s| s.waited / MINUTE).collect::<Vec<_>>(), [0, 0, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0]);
+    // (Where it began, what it had waited.)
+    assert_eq!(b.stretches.iter().filter_map(|s| s.waited).map(|w| w / MINUTE).collect::<Vec<_>>(), [0, 10]);
+    assert_eq!(b.failed.iter().chain(&b.longest).map(|r| (r.who.as_str(), r.end.as_str())).collect::<Vec<_>>(), [("Plants", "20 min"), ("Plants", "20 min"), ("Sea waves", "20 min")]);
     assert_eq!((b.stretches[0].processor, b.stretches[5].processor), (Some(0.6), None));
     assert_eq!(b.sessions.iter().map(|s| (s.name.as_str(), s.turns, s.failed)).collect::<Vec<_>>(), [("Plants", 1, 1), ("Sea waves", 1, 0)]);
-    assert_eq!(b.kinds.iter().map(|k| (k.name.as_str(), k.usual)).collect::<Vec<_>>(), [("Tests and checks", Some(20 * MINUTE)), ("Timings", None)]);
+    assert_eq!(b.sessions.iter().map(|s| (s.ran, s.lost)).collect::<Vec<_>>(), [(20 * MINUTE, 20 * MINUTE), (20 * MINUTE, 0)], "what failed ran as long as it did");
+    assert_eq!(b.kinds.iter().map(|k| (k.name.as_str(), k.usual)).collect::<Vec<_>>(), [("Timings", None), ("Tests and checks", Some(20 * MINUTE))]);
     all.turns.past = Arc::default();
     assert!(all.view(NOW).past.is_some_and(|b| b.tiles.is_empty() && b.stretches.is_empty()));
 }
@@ -383,7 +403,7 @@ fn the_game_s_page_tells_what_is_new_since_it_was_played() {
     use overview::read::runs::Run;
     let mut all = All::made();
     let feature = |name: &str, since: Option<i64>| Feature { name: name.into(), words: "Seen".into(), since };
-    all.trunk.features = vec![Area { n: 1, name: "The land".into(), features: vec![feature("Seas", None), feature("Caves", Some(NOW - HOUR))] }];
+    all.trunk.features = vec![Area { n: 1, name: "The land".into(), features: vec![feature("Seas", None), feature("Caves", Some(NOW - HOUR))], ..Area::default() }];
     all.trunk.commits[0].kind = Kind::Game;
     let v = all.view(NOW);
     assert_eq!((v.tree.played.as_str(), v.tree.counts[5].0, v.tree.knots[0].fresh), ("", 0, false), "never played: nothing is told as new");
@@ -509,8 +529,8 @@ fn every_page_is_drawn_with_everything_or_with_nothing_to_show() {
 #[test]
 fn each_kind_of_job_has_an_icon_of_its_own() {
     let of = |kind: &str, timing: bool, play: bool| Ticket { id: format!("{kind}{timing}{play}"), kind: kind.into(), timing, play, started: Some(NOW), ..Ticket::default() };
-    let tickets = [of("", true, true), of("", true, false), of("open", false, false), of("pictures", false, false), of("tests", false, false), of("build", false, false), of("", false, false)];
-    let kinds = [Job::Yours, Job::Timing, Job::Copy, Job::Pictures, Job::Tests, Job::Build, Job::Other];
+    let tickets = [of("", true, true), of("", true, false), of("open", false, false), of("pictures", false, false), of("tests", false, false), of("build", false, false), Ticket { id: "m".into(), who: "merging".into(), ..of("tests", false, false) }, of("", false, false)];
+    let kinds = [Job::Yours, Job::Timing, Job::Copy, Job::Pictures, Job::Tests, Job::Build, Job::Merge, Job::Other];
     let mut all = All::made();
     all.turns.done = tickets.iter().rev().map(|t| Done { ticket: t.clone(), ended: NOW, good: true, load: None }).collect();
     (all.turns.running, all.turns.next) = (tickets.to_vec(), tickets.to_vec());
@@ -655,7 +675,7 @@ fn each_page_is_opened_by_its_tab_from_every_other() {
     }
     // (Down the plan opened: its sessions, and nothing else there, open their page.)
     let sessions = (10..60).filter(|k| {
-        let mut shown = Shown { page: Page::Plans, ..Shown::default() };
+        let mut shown = Shown { page: Page::Plans, plan: Some("Now".into()), ..Shown::default() };
         click(&ctx, &v, &mut shown, false, Pos2::new(1100.0, *k as f32 * 20.0), &mut time);
         shown.page == Page::Sessions
     });

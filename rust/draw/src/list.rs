@@ -84,7 +84,7 @@ const fn drawn(name: &'static str, programs: &'static [&'static str], reads: &'s
     Pass { name, programs, reads, into: Into::Colours { colours, depth, one: None }, when: When::Always }
 }
 
-/// A frame, in its order. The marks: 1 the land, then 1 and a tile's kind above it; 2 the gate, 0 what else stands before the land.
+/// A frame, in its order. The marks: 1 the land, then 1 and a tile's kind above it; 2 the gate, 64 the person one plays, 0 what else stands before the land.
 pub const FRAME: &[Pass] = &[
     Pass { when: When::Climbing, ..drawn("air", &["air"], &[], &[(Res::FarAir, true)], None) },
     drawn("pack", &["pack"], &[], &[(Res::Packed, true)], Some((Res::Depth, Deep::New))),
@@ -103,22 +103,24 @@ pub const FRAME: &[Pass] = &[
     // (Those farther, by their pictures from all sides: each pixel at the depth its picture has there.)
     drawn("afar", &["afar"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
     // (Those farther still, each a dot as wide as it is seen, off its small pictures; groups of them in one farther yet.)
-    // (Then, all that stands drawn, how much of the sun's disc it leaves seen: read a frame or two later.)
-    drawn("dots", &["dots", "sunseen"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
-    // (The gate's lines after it, laid over their stone as much as they cover.)
-    drawn("colour", &["colour", "gateLines"], &[Res::Packed, Res::Normal, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
+    drawn("dots", &["dots"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
+    // (The shade of what grows near over it, then the gate's lines, laid over their stone as much as they cover.)
+    drawn("colour", &["colour", "under", "gateLines"], &[Res::Packed, Res::Normal, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
     // (Another world's land first, where its own scene drew it nearer than all this one's: the sky then only where neither drew anything.)
     drawn("sky", &["others", "sky", "over"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
-    // (What is seen through, last, over all that is behind it: the event horizon, its depth first, and the kawoosh laid on the view; then the jumper's
+    // (What is seen through, last, over all that is behind it: the event horizon, its depth first, and the kawoosh laid on the view; the place behind the
+    // water in the world's stead once the eye is past it, and the outline left in the water (`through.rs`); then the jumper's
     // glass and its glows, over all that is seen through them or round them, the sky too.)
-    drawn("through", &["sheetdeep", "sheet", "lay", "shipGlass", "shipGlow"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
-    drawn("smooth", &["smooth"], &[Res::Colour, Res::Depth, Res::History], &[(Res::View, true), (Res::Smoothed, true)], None),
-    // (The sun's light through what stands before it, spread from round it, then laid over the view: none while it is not near the view.)
-    drawn("rays", &["rays"], &[Res::View], &[(Res::Shafts, true)], None),
-    drawn("shafts", &["shafts"], &[Res::Shafts], &[(Res::View, false)], None),
-    // (What is seen of the jumper's speed: the air its nose heats, the grains it goes by in space. Then its HUD on its glass, at the glass's depth: what the
+    // (All that stands drawn, and the water's place, how much of its suns' discs they leave seen: read a frame or two later.)
+    drawn("through", &["sheetdeep", "sunseen", "sheet", "lay", "beyond", "beyondHim", "imprint", "shipGlass", "shipGlow"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
+    // (Edges smoothed in light; the sun's light spread out of it; then all of it given to the screen, once.)
+    drawn("smooth", &["smooth"], &[Res::Colour, Res::Depth, Res::History], &[(Res::Smoothed, true)], None),
+    // (None while the sun is not near the view.)
+    drawn("rays", &["rays"], &[Res::Smoothed, Res::Depth], &[(Res::Shafts, true)], None),
+    drawn("tone", &["tone"], &[Res::Smoothed, Res::Shafts, Res::Depth], &[(Res::View, true)], None),
+    // (What its HUD lays on the land itself, by the depth it was drawn with. What is seen of the jumper's speed: the air its nose heats, the grains it goes by in space. Then its HUD on its glass, at the glass's depth: what the
     // cockpit has nearer hides it; a display's pane asks how much land is behind it.)
-    drawn("hud", &["sped", "hud"], &[Res::Depth], &[(Res::View, false)], Some((Res::Depth, Deep::Read))),
+    drawn("hud", &["onland", "sped", "hud"], &[Res::Depth], &[(Res::View, false)], Some((Res::Depth, Deep::Read))),
     drawn("keep", &["keep"], &[Res::Smoothed], &[(Res::History, true)], None),
     Pass { when: When::Shown, ..drawn("show", &["show"], &[Res::View], &[(Res::Screen, true)], None) },
 ];

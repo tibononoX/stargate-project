@@ -82,7 +82,13 @@ impl Drives for Page {
             Input::Pointer(at) => self.at = *at,
             Input::Button(_, down) => (self.down, self.free) = (*down, self.free && !*down),
             Input::Key { code: KeyCode::KeyL, down: true, .. } => self.lamp = !self.lamp,
-            Input::Ask(_) => self.screen.controls[3].at = Some([300.0, 300.0, 40.0, 20.0]),
+            Input::Ask(_) => {
+                self.screen.controls[3].at = Some([300.0, 300.0, 40.0, 20.0]);
+                // (Two of its name: the one in sight is told first.)
+                if self.screen.controls[0].name == "Far" {
+                    self.screen.controls.swap(0, 3);
+                }
+            }
             _ => {}
         }
         self.heard.push((self.frame, self.now, i));
@@ -160,6 +166,17 @@ fn keys_are_held_as_long_as_asked_and_let_go_of() {
     let (frames, s) = of(KeyCode::F6);
     assert!(frames >= 2 && (0.06..0.12).contains(&s), "a tap is seen by a beat: {frames} frames, {s} s");
     assert!(of(KeyCode::KeyD).1 >= 0.2);
+    drop(d);
+    std::fs::remove_dir_all(folder).expect("its folder let go of");
+}
+
+#[test]
+fn the_second_of_two_out_of_sight_is_still_the_one_clicked_once_in_view() {
+    let ((mut d, folder), mut p) = (driver("second"), Page::new());
+    p.screen.controls[0] = control(6, "button", "Far", None);
+    let said = answered_to(&mut p, &mut d, "click \"Far\" 2");
+    assert!(said.starts_with("done 1 of 1\n"), "{said}");
+    assert_eq!(p.buttons(), [(true, [320.0, 310.0]), (false, [320.0, 310.0])]);
     drop(d);
     std::fs::remove_dir_all(folder).expect("its folder let go of");
 }
@@ -277,6 +294,64 @@ fn an_order_tells_what_it_changed_and_one_gone_wrong_where_one_is_with_a_picture
     let said = answered_to(&mut p, &mut d, "key K\nhere\nhere all\nscreen \"height\"\nscreen \"moon\"");
     assert!(!said.contains("lamp") && said.contains("here  ->  World 3000\n") && said.contains("    Frames: 60\n"), "{said}");
     assert!(said.contains("screen \"height\"  ->  slider \"Height\"") && said.contains("->  no \"moon\" on the screen"), "{said}");
+    drop(d);
+    std::fs::remove_dir_all(folder).expect("its folder let go of");
+}
+
+#[test]
+fn a_list_that_ends_in_close_closes_whatever_goes_wrong_before_it() {
+    let ((mut d, folder), mut p) = (driver("closes"), Page::new());
+    let said = answered_to(&mut p, &mut d, "key F6\njump");
+    assert!(said.starts_with("nothing done") && !d.closes, "not asked to close, it stays: {said}");
+    let said = answered_to(&mut p, &mut d, "click \"No such\"\nkey F6\nclose");
+    assert!(said.contains("not done  key F6\n") && said.ends_with(CLOSED) && !said.contains("not done  close") && d.closes, "{said}");
+    d.closes = false;
+    let said = answered_to(&mut p, &mut d, "key F6\njump\nclose  # and then\n\n");
+    assert!(said.starts_with("nothing done") && said.contains("line 2: jump") && said.ends_with(CLOSED) && d.closes, "{said}");
+    drop(d);
+    std::fs::remove_dir_all(folder).expect("its folder let go of");
+}
+
+#[test]
+#[cfg(not(target_arch = "wasm32"))]
+fn close_sent_alone_is_heard_while_a_list_is_in_hand() {
+    let ((mut d, folder), mut p) = (driver("at-once"), Page::new());
+    std::fs::write(folder.join("a.orders"), "hold W\nwait 50\nkey F6").expect("written");
+    let mut frames = |d: &mut Driver, many: u32| {
+        (0..many).for_each(|_| {
+            let now = p.now;
+            d.beat(&mut p, now);
+            p.drawn();
+        });
+    };
+    frames(&mut d, 30);
+    assert!(d.doing().starts_with("wait 50 (2 of 3, 0:00)"), "{}", d.doing());
+    // (Another list sent behind it waits its turn: `close` alone goes before.)
+    std::fs::write(folder.join("b.orders"), "key F6\nclose").expect("written");
+    std::fs::write(folder.join("c.orders"), "close\n").expect("written");
+    frames(&mut d, 60);
+    let told = |name: &str| std::fs::read_to_string(folder.join(name)).unwrap_or_default();
+    assert!(d.closes && d.rests().is_some() && d.held.keys.is_empty() && told("c.answer").starts_with("done 1 of 1"), "{}", told("c.answer"));
+    assert!(told("a.answer").starts_with("closed at 2 of 3\nok") && told("a.answer").ends_with("not done  wait 50\nnot done  key F6\n"), "{}", told("a.answer"));
+    drop(d);
+    std::fs::remove_dir_all(folder).expect("its folder let go of");
+}
+
+#[test]
+#[cfg(not(target_arch = "wasm32"))]
+fn left_with_no_order_it_closes_by_itself_later_if_told_to_stay() {
+    let ((mut d, folder), mut p) = (driver("left"), Page::new());
+    answered_to(&mut p, &mut d, "key F6");
+    let from = p.now;
+    d.beat(&mut p, from + LEFT - 1.0);
+    assert!(!d.closes && d.doing() == "no order for 2:59, closes by itself at 3:00", "{}", d.doing());
+    p.now = from + LEFT - 1.0;
+    answered_to(&mut p, &mut d, "stay 10");
+    let from = p.now;
+    d.beat(&mut p, from + 590.0);
+    assert!(!d.closes, "{}", d.doing());
+    d.beat(&mut p, from + 601.0);
+    assert!(d.closes);
     drop(d);
     std::fs::remove_dir_all(folder).expect("its folder let go of");
 }

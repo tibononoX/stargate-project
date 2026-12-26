@@ -60,6 +60,7 @@ World 3000 from the click till all is there, the owner's machine with nothing el
 
 - **Nothing changed**, 4.4 s: the window and the card 0.5, the maps 0.5, the gate, the sky and the land 0.4, then all beside one another: the trees' models till some 2.5 s, the pieces, tiles, grass and shadow, each done within the last half second.
 - **Shaders changed**: one program's compiling, 22 s (`colour.living.7`: 7 of ours, 15 of the driver's), which nothing divides; it took 7 before 2026-12-22. (Not for F4's tint, which asks for the far land's ground a second time: asked for once, it took as long.) `--warm` beforehand leaves 4.4.
+- 2026-12-26, the world's shaders grown: nothing kept, 50 s, of which 44 its shaders; now 43, of which 37 ([programs](programs-and-shaders.md), Cost).
 - The jobs' threads work 29 s in place of 128: a tile of trees is read in 7 ms, made in 57. The first load after the rules changed makes them all: some 10 s.
 - The dev runner's build before it, a file touched: some 6 s.
 

@@ -7,7 +7,7 @@
 //! `Glow`), which the caller passes each frame.
 use std::f64::consts::PI;
 
-use base::sums::{cos, length, sin, smooth, sqrt};
+use base::sums::{cos, length, power, sin, smooth, sqrt};
 use forms::gate::layout::RAISED;
 use forms::gate::told::{Footing, centre_for};
 
@@ -16,6 +16,7 @@ use crate::vortex::behind::{Lamp, Vortex, plume_lamp};
 use crate::vortex::{Kind, Passage, SHUTS};
 
 pub mod glow;
+pub mod seen;
 pub use glow::{DEFAULT_GLOW_COLOR, FLICKER_MAX, Glow};
 
 /// How far the gate's light goes, m (none past it; faded out from 60 % of it).
@@ -85,11 +86,12 @@ pub struct Block {
     pub gate_on: [f32; 4],
     /// The disc's light by colour, its radius.
     pub gate_disc: [f32; 4],
-    /// The kawoosh's middle (m out) and size.
+    /// The kawoosh's middle (m out) and size; how bright its light truly is (`brighter`); its water's own clock, s (`seen`: its waves on what it lights run by it).
     pub gate_plume: [f32; 4],
     pub gate_plume_light: [f32; 4],
     /// A chevron's light by colour, how many are lit.
     pub gate_chevrons: [f32; 4],
+    /// Each one's place, and how far the event horizon's light drowns it (`as_seen`).
     pub gate_lamps: [[f32; 4]; MOST],
     /// How many molten patches, how open the eye is.
     pub lava_on: [f32; 4],
@@ -192,6 +194,39 @@ impl Block {
                 *c *= k;
             }
         }
+        self
+    }
+}
+
+impl Block {
+    /// As the card takes it: its disc and its kawoosh asked for as far as their light shows (`gateOn_`, 1.5 m at the least), its chevrons among the small lamps.
+    pub fn as_far_as_it_shows(mut self) -> (Block, Vec<crate::lamps::Lamp>) {
+        let by = |c: [f32; 4]| [0, 1, 2].map(|k| f64::from(c[k]));
+        let [disc, ball] = [f64::from(self.gate_disc[3]), f64::from(self.gate_plume[1])].map(|r| PI * r * r);
+        let far = crate::lamps::face_reach(by(self.gate_disc), disc).max(crate::lamps::face_reach(by(self.gate_plume_light), ball));
+        if self.gate_on[0] > 0.5 {
+            self.gate_on[0] = far.clamp(1.5, GLOWS) as f32;
+        }
+        let light = by(self.gate_chevrons);
+        let lamps = self.gate_lamps[..self.gate_chevrons[3] as usize].iter().map(|at| {
+            let shows = crate::lamps::reach(light);
+            let far = shows * power(f64::min(1.0, seen::BESIDE_IT / f64::max(shows, 1e-6)), f64::from(at[3]));
+            crate::lamps::Lamp { at: by(*at), light, far }
+        }).collect();
+        (self, lamps)
+    }
+}
+
+/// How far before the gate its light is read for the eye used to it, on level ground, m.
+pub const READ_AT: f64 = 5.0;
+impl Block {
+    /// Its light on level ground `READ_AT` before it, by colour, in the units it was told in: the event horizon's and the kawoosh's, the chevrons'.
+    pub fn on_the_ground(&self) -> [[f64; 3]; 2] {
+        light_at(self, [0.0, 0.0, READ_AT], [0.0, 1.0, 0.0]).into()
+    }
+    /// How many cd/m² more a thing lit by a 1 of it is than its picture says (`world::moment::Used`), where the shaders read it.
+    pub fn brighter(mut self, cd: f64) -> Block {
+        self.gate_plume[2] = cd as f32;
         self
     }
 }

@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: fromHigh, made/air, made/airFar, made/blocks, made/light, made/sky, world
+//! uses: fromHigh, made/air, made/airFar, made/blocks, made/sky, world
 
 // The air between the eye and a place (docs/real-sky-plan/05 phase 6): what it leaves of the light from it, by colour (Beer's law, all the air along
 // the way, as thick as it is at each height, the way straight from the eye's height to the place's over the planet's round: its fall over so far

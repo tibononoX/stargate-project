@@ -1,6 +1,6 @@
 //! The families of voices a hearing may have over the code's, beside the wind's (`blown`): water (`flowing`, along its `banks`), what hides a sound (`hides`), the
 //! night's callers (`nights`). Each voice is its numbers, by names that carry their units, each between what it may be: so a file holds it, a proposition's or one
-//! chosen (`own.rs`). **None of them is in the game** until its owner has heard and saved it (docs/rust-plan/21-the-sound/06-the-steps.md).
+//! chosen (`own.rs`). All of them are in the game (`Own::game`).
 use crate::flowing::{self, Voice};
 use crate::hides::{self, Veil};
 use crate::nights;
@@ -101,6 +101,8 @@ impl Voiced for nights::Voice {
             nights::Voice::Frog => "frog",
             nights::Voice::Owl => "owl",
             nights::Voice::Nightjar => "nightjar",
+            nights::Voice::Cicada => "cicada",
+            nights::Voice::Grasshopper => "grasshopper",
         }
     }
     fn nature(self) -> nights::Nature {

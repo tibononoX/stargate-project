@@ -88,6 +88,8 @@ pub struct Painter {
     pub marks: Vec<Mark>,
     pub letters: Option<Letters>,
     pub unit: f64,
+    /// How much less of what is laid now there is, 0 to 1: it is on its way in or out.
+    pub less: f32,
     /// The same at the width of the view the player set (0: not told, the same): what is made once and kept, letters and small pictures, is made for it.
     pub own: f64,
 }
@@ -102,9 +104,12 @@ impl Painter {
             self.marks.reserve(MOST);
         }
         self.marks.clear();
-        self.unit = unit;
+        (self.unit, self.less) = (unit, 0.0);
     }
-    fn push(&mut self, m: Mark) {
+    fn push(&mut self, mut m: Mark) {
+        if self.less > 0.0 {
+            m[2] = m[2].map(|c| c * (1.0 - self.less));
+        }
         if self.marks.len() < MOST {
             self.marks.push(m);
         }
@@ -270,6 +275,26 @@ impl Painter {
         }
         wide
     }
+    /// A word laid along a curve, each letter turned as the curve goes: `at`, where the pen is so far from the word's middle (px) and which way it goes there (a
+    /// unit); raised so far over the curve (px); each letter as much of it as `by` says of where it is.
+    pub fn along(&mut self, word: &str, ink: &Ink, raised: f64, at: &dyn Fn(f64) -> ([f64; 2], [f64; 2]), by: &dyn Fn([f64; 2]) -> f32) {
+        let spacing = ink.spacing * self.unit;
+        let mut x = -0.5 * self.wide(word, ink);
+        for c in word.chars() {
+            let Some((advance, g)) = self.letters.as_ref().map(|l| (f64::from(l.advance(ink.size, c)), l.of(ink.size, c).copied())) else { return };
+            if let Some(g) = g.filter(|g| g.size[0] > 2 * 3) {
+                let (q, [wx, wy]) = at(x + 0.5 * advance);
+                // (From the letter's middle on its line: so far along the curve, so far down from it.)
+                let on = |a: f64, d: f64| [(q[0] + a * wx - d * wy) as f32, (q[1] + a * wy + d * wx) as f32];
+                let [w, h] = g.size.map(f64::from);
+                let (a, d) = (f64::from(g.from[0]) - 0.5 * f64::from(g.advance), f64::from(g.from[1]) - raised);
+                let ([x0, y0], [x1, y1], [x2, y2]) = (on(a, d), on(a + w, d), on(a, d + h));
+                let picture = [f32::from(g.at[0]), f32::from(g.at[1])];
+                self.push([[x0, y0, x1, y1], [x2, y2, picture[0], picture[1]], Self::colour(ink.colour, ink.alpha * by(q)), [12.0, HALO, w as f32, h as f32]]);
+            }
+            x += advance + spacing;
+        }
+    }
     /// A see-through dark pane laid under the marks laid since the mark `from`: its top left, its top right and its bottom left (px; the fourth across
     /// from its first), fading to nothing over so far inside its every edge (points); so dark at its middle. A piece of a taller pane (its pieces one
     /// under the other, so that it bends): how far below that pane's top its own top is and how far below it that pane's bottom is (px). One given the
@@ -349,7 +374,7 @@ fn normal(a: [f64; 2], b: [f64; 2]) -> f64 {
 }
 /// Whether a mark's light goes as the square of how much of it there is (`hud.wgsl`'s last lines: the edge's lines are made to that): a line, a letter, a triangle, a ring.
 fn squared(m: &Mark) -> bool {
-    matches!(m[3][0] as u32, 0..=2 | 8 | 9)
+    matches!(m[3][0] as u32, 0..=2 | 8 | 9 | 12)
 }
 
 /// The way between two ways square to two lines that meet (their corner's mitre).

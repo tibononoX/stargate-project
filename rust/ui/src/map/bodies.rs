@@ -5,6 +5,7 @@
 use egui::Pos2;
 use packet::map::{Draw, Meets, Program, Told, Value};
 use rules::bodies::{Role, SystemBodies};
+use rules::collapsed::collapsed;
 use rules::moons::AU_KM;
 use rules::stars::StellarKind;
 
@@ -134,6 +135,10 @@ impl Scene<'_> {
             Look::Star(l) => {
                 told.extend([("u_core", f(&l.core)), ("u_limb", f(&l.limb)), ("u_glow", f(&[l.glow[0], l.glow[1], l.glow[2], l.shine])), ("u_reach", f(&[l.reach]))]);
                 told.push(("u_face", f(&[l.spots, l.cells, l.bands, l.seed])));
+                if let Some(o) = &l.oval {
+                    let [waist, pole] = [(o.waist, o.broad), (o.pole, o.tall)].map(|(c, w)| f(&[c[0], c[1], c[2], w]));
+                    told.extend([("u_waist", waist), ("u_pole", pole), ("u_power", f(&[o.power]))]);
+                }
             }
             Look::World(w) => self.world(i, w, s.r, az, &mut told),
             Look::Bare => {}
@@ -260,6 +265,9 @@ impl Scene<'_> {
         for (i, x) in self.b.bodies.iter().enumerate() {
             if let (Some(s), Look::Star(l)) = (&x.star, &self.looks[i]) {
                 self.star_lines(i, s, l, &mut scene);
+                if s.kind == StellarKind::BlackHole && collapsed(self.b.seed) {
+                    self.gas_drawn(i, &mut scene);
+                }
             }
         }
         // (The marks: a small gate round the gate's world, or round its giant while it is too small to see; a thin ring round what is picked or
@@ -326,6 +334,45 @@ impl Scene<'_> {
         out
     }
 
+    /// The gas the show's black hole draws off the sun beside it (draw/shaders/stream.wgsl has it in the sky): a cone at the sun, then a long thin stream in clumps,
+    /// orange, pink, violet, to its disc's rim.
+    fn gas_drawn(&self, hole: usize, out: &mut Ribbons) {
+        let Some(sun) = self.b.bodies.iter().position(|b| b.star.as_ref().is_some_and(|s| s.id == self.b.system.star.id)) else { return };
+        let (from, to, wide) = (self.laid.at[sun], self.laid.at[hole], self.laid.size[sun]);
+        let way = sub(to, from);
+        // (Its disc is drawn eleven of the hole's own radii wide, its shadow two and six tenths.)
+        let (long, rim) = (length(way), 0.8 * 11.0 / 2.598 * self.laid.size[hole]);
+        let starts = 0.8 * wide;
+        if long <= wide + rim {
+            return;
+        }
+        // (A number a clump, softly from one to the next.)
+        let number = |k: f64| ((k * 12.9898).sin() * 43_758.545).rem_euclid(1.0);
+        let soft = |x: f64| {
+            let (k, f) = (x.floor(), x - x.floor());
+            number(k) + (number(k + 1.0) - number(k)) * f * f * (3.0 - 2.0 * f)
+        };
+        const TONES: [C3; 3] = [[1.0, 0.62, 0.26], [0.92, 0.6, 0.6], [0.6, 0.52, 0.98]];
+        let line: Vec<LinePoint> = (0..=140)
+            .map(|k| {
+                let u = f64::from(k) / 140.0;
+                let off = starts + (long - rim - starts) * u;
+                let (a, b, share) = if u < 0.45 { (TONES[0], TONES[1], u / 0.45) } else { (TONES[1], TONES[2], ((u - 0.45) / 0.4).min(1.0)) };
+                let colour = [0, 1, 2].map(|c| a[c] + (b[c] - a[c]) * share);
+                let clump = soft(u * 13.0 - self.seconds * 0.05);
+                // (It rises from the sun's ground: nothing of it over its face.)
+                let rises = ((off - starts) / (0.9 * wide)).min(1.0);
+                // (A smooth cone at the sun: its clumps show once it is a stream.)
+                let calm = ((off / wide - 1.0) / 3.0).clamp(0.0, 1.0);
+                let half = wide * (0.75 * (-off / (1.8 * wide)).exp() + 0.3 * (1.0 + (clump - 0.5) * calm));
+                let v = add(from, scale(way, off / long));
+                let px = self.at(v).map_or(1.0, |(_, _, ahead)| f64::from(self.seen.size(1.0, ahead)));
+                self.point(v, colour, rises * rises * (0.5 + 0.35 * clump) * (1.0 - 0.3 * u), (half * px).max(1.2))
+            })
+            .collect();
+        out.line(&line, true);
+    }
+
     /// A pulsar's two beams, sweeping round; a magnetar's field, arched from pole to pole (glMap.ts `starLines`).
     fn star_lines(&self, i: usize, star: &rules::stars::Star, look: &StarLook, out: &mut Ribbons) {
         if !matches!(star.kind, StellarKind::Pulsar | StellarKind::Magnetar) {
@@ -356,16 +403,15 @@ impl Scene<'_> {
             }
         }
         // (Its beams lean from its axis and sweep round with it, slowed: a real one turns in a blink.)
-        let period = (star.spin.unwrap_or(1.0) * 20.0).clamp(2.4, 9.0);
-        let a = (self.seconds % period) / period * std::f64::consts::TAU;
-        let (lean, long) = (0.5f64, size * 22.0);
+        let Some(period) = rules::dead::turns_in(star) else { return };
+        let (way, long) = (rules::dead::beam(axis, self.seconds / period), size * 22.0);
         let px = long * per;
         for side in [1.0, -1.0] {
             let line: Vec<LinePoint> = (0..=12)
                 .map(|j| {
                     let t = f64::from(j) / 12.0;
                     let r = side * long * t;
-                    self.point(place(r * lean.cos(), r * lean.sin() * a.cos(), r * lean.sin() * a.sin()), [0.66, 0.82, 1.0], 0.62 * (1.0 - t).powf(1.4), 1.5 + px * 0.075 * t)
+                    self.point(add(at, scale(way, r)), [0.66, 0.82, 1.0], 0.62 * (1.0 - t).powf(1.4), 1.5 + px * 0.075 * t)
                 })
                 .collect();
             out.line(&line, true);

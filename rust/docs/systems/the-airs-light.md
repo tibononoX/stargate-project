@@ -3,7 +3,7 @@
 ## Job
 
 What a world's air does to its star's light: what each part of it scatters and takes by height, how much is left anywhere, what the whole sky sends down to the land; its glow at night, its fog, its aurora; how bright its day is; how another planet's air looks from far off.
-**Not its job**: where the bodies are ([the bodies of a sky](the-bodies-of-a-sky.md)); who shines on a world at an hour, and the cards' numbers ([a sky at an hour](a-sky-at-an-hour.md)).
+**Not its job**: where the bodies are ([the bodies of a sky](the-bodies-of-a-sky.md)); what a star is like itself ([a sun's face](a-suns-face.md)); who shines on a world at an hour, and the cards' numbers ([a sky at an hour](a-sky-at-an-hour.md)).
 
 ## Owns
 
@@ -16,9 +16,9 @@ What a world's air does to its star's light: what each part of it scatters and t
 - `rules/tests/skies.rs`
 - `rules/tests/air_from_above.rs`
 
-**Door**: `optics`, `star_color`, `night_glow`, `sky_exposure`, `night`, `overcast`; `air_layers`, `AirLayers`, `sun_left`, `sun_on_land`, `air_mass_table`; `mist_of`, `mist_at_eye`, `mist_veil`; `many_table`, `sky_light_at`, `SkyLight`; `PlanetAir`, `spread_of`, `reach_of`; `aurora_at`, `aurora_on_land`; `lum`, `reflects`, `SUN_CD`.
+**Door**: `LAST_RIBBON` (how far the ribbons of an aurora go into its ring, km), `optics`, `star_color`, `night_glow`, `exposure_to` (how far an eye opens by day to a light of a colour, so strong), `sky_exposure`, `night`, `overcast`; `air_layers`, `AirLayers`, `sun_left`, `sun_on_land`, `air_mass_table`; `mist_of`, `mist_at_eye`, `mist_veil`; `many_table`, `sky_light_at`, `SkyLight`; `PlanetAir`, `Spread` (`of` an air, once; `over` a ground), `reach_of`; `aurora_at`, `aurora_on_land`; `lum`, `reflects`, `written`, `SUN_CD`.
 
-Door sum: `d21f22b5`
+Door sum: `755b5f69`
 
 ## In and out
 
@@ -47,7 +47,7 @@ An airless world has layers of a made-up height that hold nothing: divided by no
 
 ## Cost
 
-2026-12-17, one core: a way to the star 8 µs; the table a card reads (256 by 64) 126 ms, so it can be made row by row (`air_mass_row`); the many times scattered light 230 ms; `sky_light_at` 4 ms; a planet's `spread_of` 0.3 ms; an aurora's light on the land 0.2 ms; the rest under 2 µs.
+2026-12-17, one core: a way to the star 8 µs; the table a card reads (256 by 64) 126 ms, so it can be made row by row (`air_mass_row`); the many times scattered light 230 ms; `sky_light_at` 4 ms; a planet's `Spread::of` 0.3 ms at a phase, told over a ground (`over`) next to nothing; an aurora's light on the land 0.2 ms; the rest under 2 µs.
 
 ## State
 

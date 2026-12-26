@@ -22,7 +22,7 @@ fn a_sky_asks_for_no_memory() {
     let sky = Sky::new(&p).expect("its sky");
     let table = world::sky::light::SkyLight { values: vec![[0.1; 3]; 1024], top: sky.air.top };
     let (mut hour, mut frame, mut tones) = (Hour::default(), Box::new(<Frame as base::bytemuck::Zeroable>::zeroed()), Box::new([[0.0; 3]; 192]));
-    // (Beats at life's pace; then each hours after the last.)
+    // (Beats at life's pace; then each hours after the last: its suns' faces made again, their flares looked for.)
     for step in [16.0, 8e6] {
         let mut took = Vec::new();
         for k in 0..400 {
@@ -31,9 +31,10 @@ fn a_sky_asks_for_no_memory() {
             ON.set(k > 200);
             sky.at(1.765e12 + step * f64::from(k), None, &eye, &mut hour);
             sky.tones.now(hour.season, &mut tones);
-            let seen = Seen { adapt: 0.2, drawn_at: 0.2, stars: 1.0, sun_seen: 1.0, look: None };
+            let seen = Seen { adapt: 0.2, drawn_at: 0.2, stars: 1.0, suns_seen: [1.0; 3], look: None };
             sky.give(&hour, &eye, &seen, &mut frame);
             sky.give_seasons(&hour, &tones, &mut frame);
+            std::hint::black_box(sky.give_faces(&hour, &eye, &seen, None));
             give_light(&sky.land_light(&hour, &eye, &table, 100.0, 3.0), [0.1; 3], &mut frame);
             ON.set(false);
             took.push(from.elapsed());

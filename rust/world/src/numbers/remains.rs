@@ -16,14 +16,20 @@ use super::trees::{WorldTrees, place_of};
 use crate::map::covers::QuickBiome as Q;
 use crate::map::{GlobeMap, WET};
 
-/// The things' kind each is, in their forms' order: today's own numbers, so that the rules place them as they did.
+/// The things' kind each is, in their forms' order: today's own numbers, so that the rules place them as they did; the small mounds' own (world/rules/treePlaces.wgsl
+/// `SMALL_NEST_`).
 pub const fn kind_of(form: Form) -> usize {
     match form {
         Form::Stump => 9,
         Form::Drift => 28,
         Form::Uprooted => 32,
         Form::Nest => 23,
+        Form::SmallNest => 58,
     }
+}
+/// How big one is, least and how much more, m, whose kind is none of today's.
+pub fn sized(kind: usize) -> Option<[f64; 2]> {
+    (kind == kind_of(Form::SmallNest)).then(|| Form::SmallNest.sized())
 }
 /// Trees whose stems are no wood that stands as a stump or drifts: palms, tree ferns, cacti, bamboos.
 fn woody(kind: Kind) -> bool {

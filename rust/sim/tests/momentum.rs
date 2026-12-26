@@ -98,6 +98,74 @@ fn hover_and_flight_change_over_with_no_jolt() {
     }
 }
 
+/// Put in hover at so fast, it slows from that moment on, not as its pods are in: half a second on it is slower already, and it has a hover's speed soon.
+#[test]
+fn going_to_hover_it_slows_down_at_once() {
+    let (ground, air) = (|_: f64, _: f64| 0.0, |_: f64| 700.0);
+    let world = World { air: Some(&air), ..World::plain(9.81, &ground) };
+    for speed in [100.0, 300.0, 600.0] {
+        let out = sim::ship::Way { at: 1.0, speed: 0.0 };
+        let mut b = Body { v: [0.0, 0.0, speed], flies: true, on: true, drive: 1.0, pods: out, asleep: false, touching: false, ..Body::parked([0.0, 1500.0, 0.0], 0.0) };
+        b = b.flight_mode(false);
+        let (mut half, mut inn, mut slow) = (0.0, None, None);
+        for k in 1..3000 {
+            b = flown(&b, &Ask::default(), &world, DT, &FLIGHT);
+            half = if k == 60 { speed - b.v[2] } else { half };
+            inn = inn.or((b.pods.at == 0.0).then_some(k));
+            slow = slow.or((b.v[2] < 12.0).then_some(k));
+        }
+        let [inn, slow] = [inn, slow].map(|k| f64::from(k.unwrap()) * DT);
+        println!("to hover from {speed} m/s: {half:.0} m/s less after half a second, its pods in after {inn:.1} s, under 12 m/s after {slow:.1} s");
+        assert!(half > 8.0 && slow < 3.0 + speed / 110.0, "{half} {slow}");
+    }
+}
+/// Its engine off in flight mode and on again, it flies on as it did; come to rest on the ground meanwhile, it hovers.
+#[test]
+fn its_engine_on_again_it_is_in_the_mode_it_had() {
+    let ground = |_: f64, _: f64| 0.0;
+    let world = World::plain(9.81, &ground);
+    let up = Body { v: [0.0, 0.0, 60.0], asleep: false, touching: false, ..Body::parked([0.0, 900.0, 0.0], 0.0) }.running(true);
+    for flies in [true, false] {
+        let mut b = up.flight_mode(flies).running(false);
+        for _ in 0..240 {
+            b = flown(&b, &Ask::default(), &world, DT, &FLIGHT);
+        }
+        assert!(!b.on && b.floor.is_none() && b.running(true).flies == flies);
+        for _ in 0..12_000 {
+            b = flown(&b, &Ask::default(), &world, DT, &FLIGHT);
+        }
+        assert!(b.asleep && !b.running(true).flies, "{:?}", b.at);
+    }
+}
+/// Nothing keeping it off the ground, it goes where it points: down to it, where it is stopped, and against a hillside, which it slides up along; it is never
+/// left under it. With it on, it is never there at all.
+#[test]
+fn let_go_into_the_ground_it_is_stopped_by_it() {
+    let (flat, hill) = (|_: f64, _: f64| 0.0, |_: f64, z: f64| (0.8 * (z - 300.0)).max(0.0));
+    let grounds: [&dyn Fn(f64, f64) -> f64; 2] = [&flat, &hill];
+    for (k, ground) in grounds.into_iter().enumerate() {
+        for avoids in [false, true] {
+            let (world, f) = (World::plain(9.81, ground), sim::ship::Flight { avoids, ..FLIGHT });
+            let out = sim::ship::Way { at: 1.0, speed: 0.0 };
+            // (Down at the flat ground; level at the hillside.)
+            let v = if k == 0 { [0.0, -40.0, 150.0] } else { [0.0, 0.0, 200.0] };
+            let mut b = Body { v, flies: true, on: true, drive: 1.0, pods: out, asleep: false, touching: false, ..Body::parked([0.0, 60.0, 0.0], 0.0) };
+            let tips: f64 = if k == 0 { 0.13 } else { 0.0 };
+            b.q = [tips.cos(), tips.sin(), 0.0, 0.0];
+            let (mut low, mut hit) = (f64::INFINITY, 0f64);
+            for _ in 0..720 {
+                b = flown(&b, &Ask { throttle: 0.2, ..Ask::default() }, &world, DT, &f);
+                let (on, struck) = sim::struck::grounded(&b, ground);
+                (b, hit) = (on, hit.max(struck));
+                low = low.min(b.height_over(ground));
+            }
+            println!("ground {k}, kept off {avoids}: {low:.1} m over it at the least, struck at {hit:.0} m/s, then at {:?} going {:?}", b.at.map(f64::round), b.v.map(f64::round));
+            assert!(b.v.iter().all(|c| c.is_finite()) && low > -0.7, "{low}");
+            assert!(if avoids { low > 3.0 && hit == 0.0 } else { low < 0.5 }, "{low} {hit}");
+        }
+    }
+}
+
 /// Its engine cut in space, over its planet at some speed, its drive carrying it along the ground there: an orbit, the same after a turn round it; cut as it
 /// stands still, it falls; cut far out, it goes round its sun.
 #[test]
@@ -112,7 +180,7 @@ fn its_engine_off_it_drifts_in_orbit() {
     for (high, drive, orbits) in [(4e5, 5_000.0, true), (4e5, 4e5, true), (4e5, 0.0, false), (4e8, 3e9, true)] {
         let chart = Chart { at: UP, radius: EARTH.radius };
         let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way_to(p), |w: V3| chart.flat_at(w), |w: V3| chart.frame_at(w));
-        let land = Land { ground: &flat, radio: &flat, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
+        let land = Land { ground: &flat, radio: &flat, stands: None, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
         let mut f = Flying::new(Body::parked([0.0, high, 0.0], 0.0).running(true).flight_mode(true));
         let go = |f: &mut Flying, seconds: f64, dt: f64| {
             for _ in 0..(seconds / dt) as usize {

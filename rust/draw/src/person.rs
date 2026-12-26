@@ -29,8 +29,15 @@ pub struct Person {
     cast: Option<(wgpu::Buffer, wgpu::BindGroup)>,
 }
 impl Person {
+    /// As another scene has him on the card (`carried.rs`).
+    pub(crate) fn hands(&mut self, from: &Person) {
+        if from.corners.is_some() {
+            (self.corners, self.triangles, self.count, self.cast) = (from.corners.clone(), from.triangles.clone(), from.count, None);
+        }
+    }
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>) {
         if self.shown {
+            p.set_stencil_reference(crate::frame::OF_HIM);
             self.body(p);
         }
     }
@@ -54,6 +61,8 @@ impl crate::scene::Scene {
         let d = wgpu::BufferDescriptor { label: Some(BLOCK), size: size_of::<made::Person>() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
         self.data.buffers.insert(BLOCK.into(), device.create_buffer(&d));
         self.data.bytes += d.size;
+        // (In the jumper he is lit as it is within: its block, there before there is one.)
+        self.ship_block(device);
         self.person.cast = None;
         self.regroup(device)
     }
@@ -69,7 +78,7 @@ impl crate::scene::Scene {
         }
     }
     /// His shadow added to the sun's near map, just drawn again as the light sees by `see`: as he was last told.
-    pub fn person_cast(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), see: &[f32; 16]) {
+    pub(crate) fn person_cast(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), encoder: &mut wgpu::CommandEncoder, onto: usize, see: &[f32; 16]) {
         const NAME: &str = "personshade";
         let (Some(suns), Some(Made::Draws(program)), true) = (&self.suns, self.programs.get(NAME, None), self.person.here && self.person_has()) else { return };
         if self.person.cast.is_none() {
@@ -81,17 +90,13 @@ impl crate::scene::Scene {
         }
         let Some((sees, group)) = &self.person.cast else { return };
         queue.write_buffer(sees, 0, bytemuck::bytes_of(see));
-        let mut encoder = device.create_command_encoder(&Default::default());
-        {
-            let depth = wgpu::RenderPassDepthStencilAttachment { view: &suns.maps[0], depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }), stencil_ops: None };
-            let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("him in the sun's map"), depth_stencil_attachment: Some(depth), ..Default::default() });
-            p.set_pipeline(program);
-            for (g, shared) in self.groups.shared.iter().enumerate() {
-                p.set_bind_group(g as u32, shared, &[]);
-            }
-            p.set_bind_group(3, group, &[0]);
-            self.person.body(&mut p);
+        let depth = wgpu::RenderPassDepthStencilAttachment { view: &suns.maps[onto], depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }), stencil_ops: None };
+        let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("him in the sun's map"), depth_stencil_attachment: Some(depth), ..Default::default() });
+        p.set_pipeline(program);
+        for (g, shared) in self.groups.shared.iter().enumerate() {
+            p.set_bind_group(g as u32, shared, &[]);
         }
-        queue.submit([encoder.finish()]);
+        p.set_bind_group(3, group, &[0]);
+        self.person.body(&mut p);
     }
 }

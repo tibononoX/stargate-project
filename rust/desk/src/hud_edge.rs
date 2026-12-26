@@ -418,18 +418,18 @@ fn tab_words(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Opt
     // (Bringing itself in, that in the mode's place, closer, its bar shorter.)
     let (mode, ink) = match f.read.brings {
         Some((says, warns)) => (says, Ink { size: SAID, colour: if warns { AMBER } else { GOLD }, alpha: 1.0, spacing: 0.6 }),
-        None => (mode, Ink { size: SAID, colour: LIGHT, alpha: 1.0, spacing: 2.6 }),
+        None => (mode, Ink { size: SAID, colour: if f.read.free && f.mode == Mode::Flight { AMBER } else { LIGHT }, alpha: 1.0, spacing: 2.6 }),
     };
     let wide = p.word([from, start[1]], mode, &ink, Align::Start);
     if let Some(goes) = f.read.goes {
-        bar(p, [from + wide + 12.0 * u, end[0] - 12.0 * u], start[1], (goes, f.read.asks), f.read.most.as_str());
+        bar(p, [from + wide + 12.0 * u, end[0] - 12.0 * u], start[1], (goes, f.read.asks), (f.read.most.as_str(), f.read.less));
     }
     Some([start[0], start[1] - 22.0 * u, end[0], start[1] + 6.0 * u])
 }
 
 /// How much of the most it may go here it goes (docs/rust-plan/16-flying-better/05): a bar, gold so far along; under it the throttle's mark, where that
 /// throttle takes it, and across it the notch its keys stop at; over its end who holds it back in space, else that most.
-fn bar(p: &mut Painter, [x0, x1]: [f64; 2], line: f64, (goes, asks): (f64, Option<[f64; 2]>), said: &str) {
+fn bar(p: &mut Painter, [x0, x1]: [f64; 2], line: f64, (goes, asks): (f64, Option<[f64; 2]>), (said, less): (&str, f32)) {
     let u = p.unit;
     let (y, at) = (line - 1.5 * u, |k: f64| x0 + k * (x1 - x0));
     p.line([x0, y], [x1, y], &Pen::of(LIGHT, 0.4, 3.0));
@@ -448,7 +448,9 @@ fn bar(p: &mut Painter, [x0, x1]: [f64; 2], line: f64, (goes, asks): (f64, Optio
         let Some((_, rest)) = said.split_once(' ') else { break };
         said = rest;
     }
+    p.less = p.less.max(less);
     p.word([x1, line - 6.5 * u], said, &ink, Align::End);
+    p.less = 0.0;
 }
 
 /// Where it goes, at infinity: a small gold point between two brackets, not the ringed mark of today's aircraft (the owner, 2026-12-22: "the vector
@@ -489,7 +491,8 @@ fn figures(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Optio
     };
     let said = speed(f.speed, &mut words);
     let ends = say(p, said, &words, (&of_speed, if f.read.left.is_some() { &of_speed } else { &unit }));
-    let mut x = if f.read.left.is_some() { ends + 4.0 * u } else { start[0] + HEIGHT * u };
+    let mut x = if f.read.left.is_some() { ends + 4.0 * u } else { ends.max(start[0] + HEIGHT * u) };
+    p.less = f.read.less;
     if let Some(what) = f.height.0 {
         x += p.word([x, line], what, &Ink { colour: CYAN, ..unit }, Align::Start) + gap;
     }
@@ -503,7 +506,7 @@ fn figures(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Optio
         let mut told = Words::default();
         let _ = core::fmt::Write::write_fmt(&mut told, format_args!("{} {} {said}", if f.mode == Mode::Space { "FLIGHT" } else { "SPACE" }, words.as_str()));
         let (x0, x1) = ((x + 12.0 * u).max(end[0] - 100.0 * u), end[0] - 12.0 * u);
-        bar(p, [x0, x1], line, (up / CLIMB, None), told.as_str());
+        bar(p, [x0, x1], line, (up / CLIMB, None), (told.as_str(), 0.0));
         let there = x0 + (x1 - x0) / CLIMB;
         p.line([there, line - 4.5 * u], [there, line + 1.5 * u], &Pen::of(WHITE, 1.0, 1.4));
     }
@@ -520,6 +523,7 @@ fn figures(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Optio
             p.word([x, line], said, &small, Align::Start);
         }
     }
+    p.less = 0.0;
     Some([start[0], line - p.cap(FIGURE) - 6.0 * u, end[0], line + 6.0 * u])
 }
 
@@ -563,6 +567,8 @@ mod tests {
             (Mode::Hover, 1.0, 88.8, (Some("R"), 9_888.0), Some(("alt", 9_888.0))),
             (Mode::Flight, 1.0, 888.8, (None, 9_888.0), Some(("R", 9_888.0))),
             (Mode::Flight, -1.0, 999.9, (None, 88_800.0), Some(("R", 88_800.0))),
+            (Mode::Flight, 1.0, 88_880.0, (None, 98_800.0), Some(("R", 98_800.0))),
+            (Mode::Flight, 1.0, 8_880.0, (None, 28_800.0), Some(("R", 28_800.0))),
             (Mode::Space, 1.0, 3_870.0, (None, 888_800.0), Some(("AP", 888_800.0))),
             (Mode::Space, 1.0, 888_000.0, (None, 8.888e7), Some(("AP", 8.888e7))),
             (Mode::Space, 1.0, 8.8e7, (None, 2.88e8), Some(("AP", f64::INFINITY))),
@@ -581,7 +587,7 @@ mod tests {
                 let _ = core::fmt::Write::write_str(&mut most, if mode == Mode::Space { "Planet 11 VIII" } else { "888.8 km/s" });
                 let set = f64::abs(throttle);
                 let brings = left.filter(|_| mode != Mode::Hover).map(|l| if l > 60.0 { ("BRINGING IN", false) } else { ("NO WAY IN", true) });
-                let read = Read { goes: Some(set), asks: (mode != Mode::Hover).then_some([set, 0.75]), most, left, brings, climb: (mode == Mode::Flight && height.1 > 50_000.0).then_some([0.9, 98_800.0]) };
+                let read = Read { goes: Some(set), asks: (mode != Mode::Hover).then_some([set, 0.75]), most, left, brings, free: false, climb: (mode == Mode::Flight && height.1 > 50_000.0).then_some([0.9, 98_800.0]), less: 0.0 };
                 let flight = Flight { mode, throttle, nose: [0.0, 0.0, -1.0], going: None, speed, height, under, engine: Engine { on: runs, ..Engine::RUNS }, read };
                 p.begin(1.0 / wider);
                 p.own = 1.0;

@@ -85,7 +85,7 @@ pub fn year_of(env: &Environment, seed: u32) -> Year {
     if let Some(year) = env.year {
         return year;
     }
-    let Some(giant) = planet_giant(seed, Some(env)) else { return rolled_year(env, seed) };
+    let Some(giant) = planet_giant(seed, env) else { return rolled_year(env, seed) };
     let mut random = Stream::new(seed, 77);
     let hours = log_at(random.share(), 48.0, YEAR_HOURS.1).max((4.0 * env.day.minutes) / 60.0);
     let tilt = 90f64.min(giant.tilt.abs() * if giant.kind == GiantKind::Ice { 1.5 } else { 1.0 });
@@ -245,7 +245,7 @@ pub fn season_temperature(env: &Environment, seed: u32, now: f64) -> f64 {
 
 /// How much its giant kneads a moon, 0 to 1.
 pub fn tidal_heat(env: &Environment, seed: u32) -> f64 {
-    giant_tides(planet_giant(seed, Some(env)).map(|g| g.orbit), seed)
+    giant_tides(planet_giant(seed, env).map(|g| g.orbit), seed)
 }
 pub fn giant_tides(orbit: Option<GiantOrbit>, seed: u32) -> f64 {
     let Some(orbit) = orbit else { return 0.0 };

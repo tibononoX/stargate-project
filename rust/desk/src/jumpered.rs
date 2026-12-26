@@ -17,9 +17,18 @@ impl crate::flown::Flown {
     fn in_space(&self) -> Option<(SpaceLit, [f64; 3])> {
         let (fl, light, f) = (&self.ship.as_ref()?.flying, &self.over.light, &self.moment.frame);
         fl.aloft.as_ref()?;
+        let open = f64::from(f.u_eye);
         let (sun, g) = (&light.hour.sun, f.u_groundLight);
-        let lit = space_lit(light.sky.star, [sun.light, fl.sun], f64::from(f.u_eye), [g.x, g.y, g.z].map(f64::from), [self.over.radius(), self.at.y]);
+        let mut lit = space_lit(light.hour.star, [sun.light, fl.sun], open, [g.x, g.y, g.z].map(f64::from), [self.over.radius(), self.at.y]);
+        // (By a star near enough to be a fire in the view, in that fire's colour, and held as it is.)
+        lit.direct = light.hour.cast[0].on(lit.direct);
+        lit.ground = self.others.lit_below(lit.ground, open);
         Some((lit, [sun.at[0], sun.at[1], -sun.at[2]]))
+    }
+    /// What the ground under it sends up to the jumper in space, for an eye open as by day.
+    pub(crate) fn sent_up(&self) -> Option<[f64; 3]> {
+        let open = f64::from(self.moment.frame.u_eye);
+        self.in_space().filter(|_| open > 0.0).map(|(lit, _)| lit.ground.map(|c| c / open))
     }
     /// The light outside where the eye is, lux on level ground (out of the air, on a face turned to the sun), as the frame before was told it; high up
     /// no less than what is in view there closes the eye for.
@@ -56,6 +65,17 @@ impl crate::flown::Flown {
         let off = told([p.at[0] - ex, p.at[1] - self.at.y, p.at[2] - ez]);
         Some(([0, 1, 2].map(|k| stood.at[k] + off[k]), [0, 3, 6].map(|c| told([p.turn[c], p.turn[c + 1], p.turn[c + 2]]))))
     }
+    /// The jumper this frame, timed; none of it in the first beats of a world gone over to (`tripping.rs`).
+    pub(crate) fn ships_beat(&self, shipped: &mut Option<crate::shipped::Shipped>, by: (&Card, &base::jobs::Pool), scene: &mut Scene, seen: &world::pieces::Seen, focal: f64) -> Result<crate::flown::Timed, String> {
+        let from = web_time::Instant::now();
+        match (&mut *shipped, &self.ship) {
+            _ if !self.jumper_yet() => {}
+            (Some(s), _) => self.jumper_beat(s, by, scene, seen, focal)?,
+            (None, Some(_)) => self.jumper_beat(shipped.insert(Default::default()), by, scene, seen, focal)?,
+            (None, None) => {}
+        }
+        Ok((&"the jumper", from, from.elapsed()))
+    }
     /// The jumper this frame, where there is one on this world's chart.
     pub(crate) fn jumper_beat(&self, shipped: &mut crate::shipped::Shipped, (card, pool): (&Card, &base::jobs::Pool), scene: &mut Scene, _: &world::pieces::Seen, focal: f64) -> Result<(), String> {
         scene.smoothing().ridden = self.ridden();
@@ -79,10 +99,12 @@ impl crate::flown::Flown {
         let [ex, ez] = chart.flat(at.up, self.over.radius());
         let size = scene.size();
         let eye = Seen { eye: [ex, at.y, ez], axes: crate::dhd_hand::view_axes(at), px: focal, size: (f64::from(size[0]), f64::from(size[1])) };
-        let map = self.over.suns.draws[0].as_ref().filter(|d| d.shines).map(|d| d.see);
+        let map = self.over.suns.cast();
         // (Drawn into the view only where the eye sees it: its ball, whichever way it is turned, out of the view or behind hills and thick woods, and it
         // only casts. From inside it, always.)
         let seen = self.sight.shows(parked.at, REACH).then_some(&eye);
-        shipped.beat((card, pool, self.whole), scene, (&parked, &look), sun, &lit, map.as_ref(), seen)
+        // (It stood still on its chart there, and the near map's own grain speckled its rim, till another world's frame took it: 2026-12-25.)
+        shipped.alone = space.is_some();
+        shipped.beat((card, pool, self.whole), scene, (&parked, &look), sun, &lit, map.as_ref().map(|(k, see)| (*k, see)), seen)
     }
 }

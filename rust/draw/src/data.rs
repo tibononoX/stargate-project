@@ -10,6 +10,8 @@ use crate::given::{Format, Given, Picture};
 pub struct Data {
     pub buffers: HashMap<String, wgpu::Buffer>,
     pub pictures: HashMap<String, wgpu::TextureView>,
+    /// The air's picture's two layers, as its pass draws into them.
+    pub(crate) airs: [wgpu::TextureView; 2],
     pub samplers: HashMap<&'static str, wgpu::Sampler>,
     pub pieces: wgpu::Buffer,
     pub grid: wgpu::Buffer,
@@ -31,6 +33,8 @@ pub(crate) fn grass_list(device: &wgpu::Device, name: &str, bytes: usize, usage:
 
 /// What another pass draws into besides being read: the air's picture, as the eye climbs.
 const DRAWN: &str = "u_farAirs";
+/// Its size: so many ways round; so many heights of so many distances; its light and what it lets through (`pass/air.wgsl`).
+pub(crate) const AIR: [u32; 3] = [96, 1280, 2];
 
 impl Data {
     /// Its grass's lists, near and far, if it has none: not in a scene drawn only beside another's (`Scene::new_beside`), whose eye is never near
@@ -56,13 +60,17 @@ impl Data {
             device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents: &whole, usage: usage | wgpu::BufferUsages::COPY_DST })
         };
         let uniform = wgpu::BufferUsages::UNIFORM;
-        let blocks: [(&str, &[u8]); 11] = [
+        let blocks: [(&str, &[u8]); 13] = [
             // (None laid in beside: `Scene::beside_airs`.)
-            (crate::scene::BESIDES, bytemuck::bytes_of(&[-1.0f32; 4])),
+            (crate::scene::BESIDES, bytemuck::bytes_of(&[[-1.0f32; 4], [1.0; 4]])),
             // (No ring painted, till those of a whole world are: `Rings`.)
             ("rings", &[0; size_of::<crate::rings::Block>()]),
             ("smoothing", &[0; size_of::<crate::smooth::Block>()]),
             ("shafts", &[0; size_of::<crate::shafts::Block>()]),
+            // (Its suns drawn as they were, till they are told as they are: `Scene::told`.)
+            ("suns_", &[0; size_of::<made::SunFaces>()]),
+            // (No gate's water gone through.)
+            ("thr", &[0; size_of::<crate::scene::Through>()]),
             ("fr", bytemuck::bytes_of(&*g.frame)),
             ("world_", bytemuck::bytes_of(&g.world)),
             ("gate_", bytemuck::bytes_of(&g.gate)),
@@ -99,7 +107,10 @@ impl Data {
         let index = buffer("the grid's triangles", &g.index, wgpu::BufferUsages::INDEX);
         let mut pictures = HashMap::new();
         let mut depths = None;
-        for p in &g.pictures {
+        // (Always of its own size: a pass draws it, whatever a view recorded holds of today's.)
+        let (whole, airs) = air(device);
+        pictures.insert(DRAWN.to_string(), whole);
+        for p in g.pictures.iter().filter(|p| p.name != DRAWN) {
             let (view, size) = match p.format {
                 Format::Depth => depths.get_or_insert_with(|| Depths::new(device)).made(device, queue, p)?,
                 Format::Colour(format, each) => picture(device, queue, p, format, each)?,
@@ -108,18 +119,8 @@ impl Data {
             pictures.insert(p.name.clone(), view);
         }
         // (What a mean is taken of: a point, till a tree's pictures are made.)
-        for name in crate::pictured::FINE.into_iter().chain(crate::pictured::NAMES).chain(crate::pictured::FAR_NAMES).chain(crate::pictured::SMALL).chain(crate::specks::NAMES).chain([crate::meadow::PICTURES]) {
-            let t = device.create_texture(&wgpu::TextureDescriptor {
-                label: Some(name),
-                size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format: crate::pictured::FORMAT,
-                usage: wgpu::TextureUsages::TEXTURE_BINDING,
-                view_formats: &[],
-                texture_binding_view_dimension: None,
-            });
+        for name in crate::pictured::FINE.into_iter().chain(crate::pictured::NAMES).chain(crate::pictured::FAR_NAMES).chain(crate::pictured::SMALL).chain(crate::specks::NAMES).chain([crate::looks::NAME, crate::meadow::PICTURES]) {
+            let t = point(device, name, 1, crate::pictured::FORMAT);
             let dimension = (!crate::pictured::FINE.contains(&name)).then_some(wgpu::TextureViewDimension::D2Array);
             pictures.insert(name.to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension, ..Default::default() }));
         }
@@ -129,21 +130,26 @@ impl Data {
         }
         // (The rings' pictures: a point each where no whole world has its own.)
         for (k, name) in crate::rings::NAMES.iter().enumerate() {
-            let t = device.create_texture(&wgpu::TextureDescriptor {
-                label: Some(name),
-                size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: crate::rings::RINGS as u32 },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format: if k == 2 { crate::rings::MORE } else { crate::rings::FORMAT },
-                usage: wgpu::TextureUsages::TEXTURE_BINDING,
-                view_formats: &[],
-                texture_binding_view_dimension: None,
-            });
+            let t = point(device, name, crate::rings::RINGS as u32, if k == 2 { crate::rings::MORE } else { crate::rings::FORMAT });
             pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
         }
-        Ok(Data { buffers, pictures, samplers: samplers(device), pieces, grid, index, bytes })
+        Ok(Data { buffers, pictures, airs, samplers: samplers(device), pieces, grid, index, bytes })
     }
+}
+
+/// A picture of one point, in so many layers, till what it stands for is made.
+fn point(device: &wgpu::Device, name: &str, layers: u32, format: wgpu::TextureFormat) -> wgpu::Texture {
+    device.create_texture(&wgpu::TextureDescriptor {
+        label: Some(name),
+        size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: layers },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    })
 }
 
 /// The shape a picture is read in, as the shaders tell it.
@@ -160,13 +166,32 @@ fn is_depth(name: &str) -> bool {
     made::SHARED.iter().copied().flatten().chain(made::PROGRAMS.iter().flat_map(|p| p.own)).any(of)
 }
 
+/// The air's picture: as it is read, and each layer as it is drawn into.
+fn air(device: &wgpu::Device) -> (wgpu::TextureView, [wgpu::TextureView; 2]) {
+    let [width, height, depth_or_array_layers] = AIR;
+    let texture = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some(DRAWN),
+        size: wgpu::Extent3d { width, height, depth_or_array_layers },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba16Float,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::RENDER_ATTACHMENT,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    });
+    let layer = |base_array_layer| {
+        texture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2), base_array_layer, array_layer_count: Some(1), ..Default::default() })
+    };
+    (texture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }), [layer(0), layer(1)])
+}
+
 fn picture(device: &wgpu::Device, queue: &wgpu::Queue, p: &Picture, format: wgpu::TextureFormat, each: u32) -> Result<(wgpu::TextureView, u64), String> {
     let dimension = shape_of(&p.name);
     let [width, height, layers] = if dimension == wgpu::TextureViewDimension::Cube { [p.size[0], p.size[1], 6] } else { p.size };
     let missing = p.levels.is_empty();
     let format = if missing && is_depth(&p.name) { wgpu::TextureFormat::Depth32Float } else { format };
     let size = wgpu::Extent3d { width, height, depth_or_array_layers: layers };
-    let drawn = if p.name == DRAWN { wgpu::TextureUsages::RENDER_ATTACHMENT } else { wgpu::TextureUsages::empty() };
     let texture = device.create_texture(&wgpu::TextureDescriptor {
         label: Some(&p.name),
         size,
@@ -174,7 +199,7 @@ fn picture(device: &wgpu::Device, queue: &wgpu::Queue, p: &Picture, format: wgpu
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
         format,
-        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | drawn,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
         texture_binding_view_dimension: None,
     });

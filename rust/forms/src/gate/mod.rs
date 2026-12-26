@@ -8,6 +8,7 @@ pub mod carving;
 pub mod chevron;
 pub mod drawn;
 pub mod frame;
+pub mod joined;
 pub mod layout;
 pub mod lit;
 pub mod maze;
@@ -21,6 +22,7 @@ pub use back::{back_mesh, side_mesh};
 pub use blade::{blade_edges, blade_mesh};
 pub use build::Build;
 pub use frame::{cut_angle, past_edge};
+pub use joined::{JOINED, joined};
 pub use ring::{SIGN, raise, ring_mesh};
 
 pub type V2 = [f64; 2];

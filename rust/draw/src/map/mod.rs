@@ -14,6 +14,28 @@ use base::bytemuck;
 use blocks::Block;
 use packet::map::{Draw, Map, Meets, Program, Told, Value};
 
+/// A star's, as star.wgsl has it: what its corners read first (made/star_corners.wgsl).
+const STAR: Block = Block {
+    bytes: 240,
+    rows: &[
+        ("u_quad", 0, 4, 1),
+        ("u_lens", 16, 4, 1),
+        ("u_depth", 32, 1, 1),
+        ("u_zero", 36, 1, 1),
+        ("u_px", 40, 1, 1),
+        ("u_detail", 44, 1, 1),
+        ("u_show", 48, 1, 1),
+        ("u_frame", 64, 9, 1),
+        ("u_core", 112, 3, 1),
+        ("u_limb", 128, 3, 1),
+        ("u_glow", 144, 4, 1),
+        ("u_reach", 160, 1, 1),
+        ("u_face", 176, 4, 1),
+        ("u_waist", 192, 4, 1),
+        ("u_pole", 208, 4, 1),
+        ("u_power", 224, 1, 1),
+    ],
+};
 /// The far stars' block, as points.wgsl has it.
 const POINTS: Block = Block { bytes: 80, rows: &[("u_right", 0, 3, 1), ("u_up", 16, 3, 1), ("u_back", 32, 3, 1), ("u_lens", 48, 4, 1), ("u_dpr", 64, 1, 1), ("u_show", 68, 1, 1)] };
 /// The galaxy's stars' and the systems' blocks, as stars.wgsl and marks.wgsl have them.
@@ -30,6 +52,22 @@ const DEPTH: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 /// Over what is there, each colour already multiplied by how opaque it is (today's `blendFunc(ONE, ONE_MINUS_SRC_ALPHA)`).
 const OVER: wgpu::BlendComponent =
     wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha, operation: wgpu::BlendOperation::Add };
+/// What the maps are drawn with (ui/src/map: `Meets::`), for them to be made ahead: a test holds the list to what they ask.
+const READY: [(Program, Meets); 13] = [
+    (Program::Space, Meets::Over),
+    (Program::Points, Meets::Over),
+    (Program::Stars, Meets::Over),
+    (Program::Marks, Meets::Over),
+    (Program::Disc, Meets::Over),
+    (Program::Line, Meets::Hidden),
+    (Program::Line, Meets::Over),
+    (Program::Star, Meets::Body),
+    (Program::Star, Meets::Solid),
+    (Program::Hole, Meets::Body),
+    (Program::Hole, Meets::Solid),
+    (Program::World, Meets::Body),
+    (Program::World, Meets::Solid),
+];
 /// Each draw's numbers begin on so many bytes.
 const STEP: u64 = 256;
 
@@ -38,7 +76,7 @@ fn block(p: Program) -> &'static Block {
         Program::Space => &blocks::SPACE,
         Program::Points => &POINTS,
         Program::Line => &blocks::LINE,
-        Program::Star => &blocks::STAR,
+        Program::Star => &STAR,
         Program::Hole => &blocks::HOLE,
         Program::World => &blocks::WORLD,
         Program::Disc => &blocks::DISC,
@@ -52,15 +90,15 @@ fn texts(p: Program) -> [&'static str; 2] {
         Program::Space => [include_str!("../../shaders/map/made/space_corners.wgsl"), include_str!("../../shaders/map/made/space.wgsl")],
         Program::Points => [include_str!("../../shaders/map/points.wgsl"); 2],
         Program::Line => [include_str!("../../shaders/map/made/line_corners.wgsl"), include_str!("../../shaders/map/made/line.wgsl")],
-        Program::Star => [include_str!("../../shaders/map/made/star_corners.wgsl"), include_str!("../../shaders/map/made/star.wgsl")],
-        Program::Hole => [include_str!("../../shaders/map/made/hole_corners.wgsl"), include_str!("../../shaders/map/made/hole.wgsl")],
+        Program::Star => [include_str!("../../shaders/map/made/star_corners.wgsl"), include_str!("../../shaders/map/star.wgsl")],
+        Program::Hole => [include_str!("../../shaders/map/made/hole_corners.wgsl"), concat!(include_str!("../../shaders/bent.wgsl"), include_str!("../../shaders/map/hole.wgsl"))],
         Program::World => [include_str!("../../shaders/map/made/world_corners.wgsl"), include_str!("../../shaders/map/made/world.wgsl")],
         Program::Disc => [include_str!("../../shaders/map/made/disc_corners.wgsl"), include_str!("../../shaders/map/made/disc.wgsl")],
         Program::Stars => [include_str!("../../shaders/map/stars.wgsl"); 2],
         Program::Marks => [include_str!("../../shaders/map/marks.wgsl"); 2],
     }
 }
-const GLOW: [&str; 2] = [include_str!("../../shaders/map/made/glow_corners.wgsl"), include_str!("../../shaders/map/made/glow.wgsl")];
+const GLOW: [&str; 2] = [include_str!("../../shaders/map/made/glow_corners.wgsl"), include_str!("../../shaders/map/glow.wgsl")];
 const HALVE: &str = include_str!("../../shaders/map/halve.wgsl");
 
 /// A draw's numbers laid into its block, by their names: a list's each on a four of floats, a matrix by columns of four.
@@ -110,6 +148,19 @@ pub struct Mapper {
 }
 
 impl Mapper {
+    /// All it draws with made, on a job's thread before any map is opened: its programs, the galaxy's glow, Earth's land. Made as a map was first opened,
+    /// they were 95 and 200 ms of that frame (2026-12-25).
+    pub fn ready(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat) -> Mapper {
+        let mut m = Mapper::new(device, format);
+        for (p, meets) in READY {
+            m.pipeline(device, p, meets);
+        }
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("map glow") });
+        m.glow(device, &mut encoder);
+        m.earth(queue);
+        queue.submit([encoder.finish()]);
+        m
+    }
     pub fn new(device: &wgpu::Device, format: wgpu::TextureFormat) -> Mapper {
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("map told"),
@@ -295,6 +346,21 @@ impl Mapper {
             entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&whole) }, wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&self.smooth) }],
         });
         self.glow = Some((texture, group));
+    }
+
+    /// How many programs it has made: none more, once ready.
+    pub fn programs(&self) -> usize {
+        self.pipelines.len()
+    }
+
+    /// Earth's land put on the card, once.
+    fn earth(&mut self, queue: &wgpu::Queue) {
+        if !self.earth.3 {
+            let [w, h] = earth::SIZE;
+            let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w as u32 * 4), rows_per_image: Some(h as u32) };
+            queue.write_texture(self.earth.0.as_image_copy(), &earth::picture(earth::SIZE), layout, self.earth.0.size());
+            self.earth.3 = true;
+        }
     }
 
     fn pipeline(&mut self, device: &wgpu::Device, p: Program, meets: Meets) -> &wgpu::RenderPipeline {
@@ -493,12 +559,9 @@ impl Mapper {
                 self.grounds.insert(*k, ((*g).clone(), cube_group(device, &self.cubes, (g, &self.smooth), &self.earth)));
             }
         }
-        // (Earth's land put on the card the first time a world is drawn, as today's does once Earth is.)
-        if !self.earth.3 && map.draws.iter().any(|d| matches!(d, Draw::Quad { program: Program::World, .. })) {
-            let [w, h] = earth::SIZE;
-            let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w as u32 * 4), rows_per_image: Some(h as u32) };
-            queue.write_texture(self.earth.0.as_image_copy(), &earth::picture(earth::SIZE), layout, self.earth.0.size());
-            self.earth.3 = true;
+        // (Earth's land put on the card the first time a world is drawn, as today's does once Earth is; made ahead, it is there: `ready`.)
+        if map.draws.iter().any(|d| matches!(d, Draw::Quad { program: Program::World, .. })) {
+            self.earth(queue);
         }
         let (bytes, drawn) = self.sent(device, queue, map);
         if map.draws.iter().any(|d| matches!(d, Draw::Quad { program: Program::Disc, .. })) {

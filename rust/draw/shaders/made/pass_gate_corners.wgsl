@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, made/flora, made/inputs
+//! uses: bound, carries, made/flora, made/inputs
 
 var<private> v_at: vec3f;
 
@@ -43,18 +43,11 @@ fn main_() {
     t4_ = a_out.xy;
   }
   v_out = vec3f(turned_gate(t4_) * select(1.0, gt.u_bulge, blade), a_out.z);
-  v_blue = vec3f(0.0);
-  v_orange = vec3f(0.0);
-  if (gt.u_own > 0.5 && v_part.x < 5) {
-    var t5_: vec3f;
-    var t6_: vec3f;
-    spillAt((gt.u_place * vec4f(at * 3.300, 1.0)).xyz, normalize(mat3x3f(gt.u_place[0].xyz, gt.u_place[1].xyz, gt.u_place[2].xyz) * v_out), &t5_, &t6_);
-    v_blue = t5_;
-    v_orange = t6_;
-  }
   let world: vec3f = (gt.u_place * vec4f(at * 3.300, 1.0)).xyz;
   v_world = world;
-  round__gate(world);
+  let with_: Carries_ = carries_(world);
+  v_air_gate = with_.air;
+  v_shine_gate = with_.shine;
   gl_Position = placed_gate(at);
 }
 

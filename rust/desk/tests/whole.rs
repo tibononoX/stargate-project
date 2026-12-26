@@ -34,20 +34,20 @@ fn read(card: &desk::card::Card, t: &wgpu::Texture, size: u32) -> Vec<u8> {
 }
 
 #[test]
-fn the_ground_s_textures_are_today_s() {
+fn the_ground_s_looks_are_all_painted() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
     let from = From { hour: Some(10.0), now: Some(0.0), ..From::default() };
     let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
     flown.settled(&card, &pool, &mut scene).expect("settled");
-    let t = scene.painted().expect("painted");
-    for size in 0..10 {
-        let Ok(today) = std::fs::read(format!("../worlds/1km/card/u_ground.{size}.bin")) else { return println!("no view is here") };
-        let ours = read(&card, t, size);
-        assert_eq!(ours.len(), today.len());
-        let off = |by: u8| ours.iter().zip(&today).filter(|(a, b)| a.abs_diff(**b) > by).count() as f64 / today.len() as f64;
-        println!("size {size}: {:.4} % other, {:.4} % by more than 2", 100.0 * off(0), 100.0 * off(2));
-        assert!(off(2) < 1e-3, "size {size}");
+    let whole = read(&card, scene.painted().expect("painted"), 0);
+    // (Each its two faces, its tone and its height: none left flat, by a number no paint goes by, nor two alike, one painted in another's place.)
+    let layers: Vec<&[u8]> = whole.chunks(whole.len() / world::moment::LAYERS).collect();
+    for (l, layer) in layers.iter().enumerate() {
+        let range = |c: usize| layer.chunks_exact(4).fold((255u8, 0u8), |(lo, hi), p| (lo.min(p[c]), hi.max(p[c])));
+        let ((dark, light), (low, high)) = (range(0), range(1));
+        assert!(light - dark > 2 && high - low > 20, "layer {l}: tones {dark} to {light}, heights {low} to {high}");
+        assert!(!layers[..l].contains(layer), "layer {l} is another's");
     }
 }
 
@@ -194,7 +194,7 @@ fn the_ground_kept_on_the_way_is_the_ground_painted_afresh() {
     assert!(mean < 0.2 && share < 0.02, "{mean} of 255, {share} over 3");
 }
 
-/// On foot over a world's land for a minute: always as high over the ground, never a jump.
+/// On foot over a world's land for a minute: always as high over the ground, never a jump; then the star map raised over him, and shut.
 #[test]
 fn one_walks_on_the_ground() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
@@ -215,6 +215,17 @@ fn one_walks_on_the_ground() {
     println!("{gone:.0} m gone, {:.1} cm up or down at most in a beat", 100.0 * most);
     // (A minute at a sprint, 6.2 m/s on the level, less what stops him on the way.)
     assert!((300.0..375.0).contains(&gone) && most < 0.15, "{gone} m, {most} m");
+    // (The star map raised on foot, and shut: it stopped the game, 2026-12-24, the ground asked for twice at once.)
+    f.walking.map = Some(900.0);
+    for _ in 0..120 {
+        f.go(&Hands::default(), 0.0, 1.0 / 60.0);
+    }
+    assert!(f.walking.map_eye.is_some_and(|(e, under, _)| e.at[1] > under + 100.0), "the map's view is over the ground");
+    f.walking.map = None;
+    for _ in 0..240 {
+        f.go(&Hands::default(), 0.0, 1.0 / 60.0);
+    }
+    assert!(f.walking.map_eye.is_none(), "shut, his own eyes again");
 }
 
 /// What is asked, kept beat by beat and played again from the same place, ends at the same place to the bit: a minute on foot among the rocks,

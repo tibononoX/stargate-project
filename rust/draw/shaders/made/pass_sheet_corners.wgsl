@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: horizon, made/blocks, made/flora
+//! uses: carries, horizon, made/blocks, made/flora
 
 fn main_() {
   // (Its last points round it are its first, to the last bit: worked out apart, they left a crack where they meet.)
@@ -40,7 +40,9 @@ fn main_() {
     p += sht.u_whirl.z * f * f * vec2f(cos(wind), sin(wind));
   }
   v_world = vec3f(p * 2.6005 + vec2f(0.0, sht.u_centre), (bentAt(a_st.x, sht.u_bent) + high - out_) * 2.6005);
-  round__sheet(v_world);
+  let with_: Carries_ = carries_(v_world);
+  v_air_sheet = with_.air;
+  v_shine_sheet = with_.shine;
   gl_Position = seen_sheet(v_world);
 }
 

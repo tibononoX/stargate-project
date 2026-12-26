@@ -1,6 +1,6 @@
 //! How long a turn should take: by what its session told, by those before it; and what is left of one that runs.
 use overview::read::guess::{over, said, usual, whole as in_all};
-use overview::read::turns::{Done, Ticket};
+use overview::read::turns::{Done, Mode, Ticket, queue, starts};
 use overview::read::{lines, text, whole, yes};
 
 const MIN: i64 = 60_000;
@@ -19,6 +19,9 @@ fn the_time_a_session_tells_is_read_from_its_words() {
         ("ten views before and after, some four minutes", 240),
         ("its tests; under a minute", 60),
         ("half a minute", 30),
+        ("its tests, 45 s", 45),
+        ("built, 1 min 55 s", 115),
+        ("one's own, ten seconds", 10),
         ("one start each, a minute and a half", 90),
         ("two and a half minutes", 150),
         ("Two minutes and a half.", 150),
@@ -105,4 +108,43 @@ fn how_far_off_the_guesses_were() {
         }
     }
     println!("{of} turns: {told} guessed, {third} within a third, {twice} within twice; {} ms", begun.elapsed().as_millis());
+}
+
+/// How far off the times of the line were: at each third minute kept, those that ran, waited and were done then, each start foreseen beside the one that came;
+/// run by hand, it checks nothing: a line each, minutes told, minutes waited, its place, how many waited, what ran, its kind.
+#[test]
+#[ignore = "reads this computer's own turns"]
+fn how_far_off_the_line_was() {
+    let (Some(dir), Some(to)) = (std::env::var_os("STARGATE_TURNS"), std::env::var_os("LINE_TO")) else { return };
+    let mut all: Vec<(Done, Mode)> = lines(&std::path::Path::new(&dir).join("done.jsonl")).iter().map(|v| {
+        let [who, what, purpose, kind, id] = ["who", "what", "purpose", "kind", "asked"].map(|k| text(v, k));
+        let ticket = Ticket {
+            id, who, what, purpose, kind, timing: yes(v, "timing"), kept: yes(v, "kept"), play: yes(v, "play"), first: yes(v, "first"), brief: yes(v, "brief"), asked: whole(v, "asked").unwrap_or(0), started: whole(v, "started"), ..Ticket::default()
+        };
+        let mode = match text(v, "mode").as_str() { "slow" => Mode::Slower, "normal" => Mode::Slow, _ => Mode::Normal };
+        (Done { ticket, ended: whole(v, "ended").unwrap_or(0), good: whole(v, "code") == Some(0), load: None }, mode)
+    }).collect();
+    all.sort_by_key(|d| d.0.ended);
+    let mut out = String::new();
+    let (first, last) = (all[100].0.ended, all[all.len() - 1].0.ended);
+    let mut now = first;
+    while now < last {
+        let k = all.partition_point(|d| d.0.ended <= now);
+        let done: Vec<Done> = all[k.saturating_sub(400)..k].iter().map(|d| d.0.clone()).collect();
+        let on = &all[k..(k + 80).min(all.len())];
+        let began = |d: &Done| d.ticket.started.unwrap_or(d.ended);
+        // (One that runs was not known to keep its copy open yet.)
+        let running: Vec<Ticket> = on.iter().filter(|d| began(&d.0) <= now).map(|d| d.0.ticket.clone()).collect();
+        let waits: Vec<Ticket> = on.iter().filter(|d| d.0.ticket.asked <= now && began(&d.0) > now).map(|d| Ticket { started: None, ..d.0.ticket.clone() }).collect();
+        let mode = on.iter().find(|d| began(&d.0) <= now).map_or(Mode::Normal, |d| d.1);
+        let both: Vec<Ticket> = running.iter().chain(&waits).cloned().collect();
+        let next = queue(&both, now, mode);
+        for (at, (t, start)) in next.iter().zip(starts(&running, &next, &done, now, mode)).enumerate() {
+            let came = on.iter().find(|d| d.0.ticket.asked == t.asked && d.0.ticket.who == t.who).map_or(now, |d| began(&d.0));
+            let min = |ms: i64| ms as f64 / MIN as f64;
+            out += &format!("{now},{},{:.2},{at},{},{},{},{},{mode:?},{}\n", start.map_or(-1.0, |s| min(s - now)), min(came - now), next.len(), running.len(), t.kind, t.timing, min(now - t.asked));
+        }
+        now += 3 * MIN;
+    }
+    std::fs::write(to, out).expect("written");
 }

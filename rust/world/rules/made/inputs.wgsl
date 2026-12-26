@@ -45,6 +45,74 @@ var<private> pieceCraters_: vec2f = vec2f(0.0);
 // Whether a river is near enough there for each pixel to draw it (riverPixels.ts).
 var<private> riversBy_: bool = false;
 
+// A place's water between points some of which are a glacier's ice: `raw`, all of them mixed, the ice's own "how far across" left out of their salt; `told`, what
+// its ice tells (how bare, how far across) by how much of it there is, and that. Mixed with the wet ground beside it, whose water is told a few metres under it
+// where the ice's is 60 and more, the ice was bare no farther than a step from its own point: white teeth all along it. So it stays told by its own points, less
+// and less bare over the last quarter of the way to where it has none.
+fn besideIce_(raw: vec4f, told: vec3f) -> vec4f {
+  let bare: f32 = smoothstep(0.0, 0.25, told.z) * (-60.0 - told.x / max(told.z, 1e-6));
+  if (bare < 0.08 || raw.x >= -0.5) {
+    return raw;
+  }
+  return vec4f(-60.0 - bare, 0.0, told.y / told.z, raw.w);
+}
+fn ofIce_(a: vec4f, by: f32) -> vec3f { return select(vec3f(0.0), by * vec3f(a.x, a.z, 1.0), a.x < -60.02); }
+fn noSalt_(a: vec4f) -> vec4f { return vec4f(a.xy, select(a.z, 0.0, a.x < -60.02), a.w); }
+// Of two places' waters, `k` of the second: a piece's and its parent's.
+fn waterBetween_(a: vec4f, b: vec4f, k: f32) -> vec4f {
+  return besideIce_(mix(noSalt_(a), noSalt_(b), k), ofIce_(a, 1.0 - k) + ofIce_(b, k));
+}
+// Whether a crack in the ice is near, by the points its slopes were read from (pieces.wgsl cutPacked_).
+var<private> cutNear_: bool = false;
+// Of a cell's four points, `w` the way across it.
+fn waterIn_(by_: vec4u, w: vec2f) -> vec4f {
+  let a: vec4f = waterFrom(by_.x);
+  let b: vec4f = waterFrom(by_.y);
+  let c: vec4f = waterFrom(by_.z);
+  let d: vec4f = waterFrom(by_.w);
+  if (!any((by_ >> vec4u(19u)) <= vec4u(ICE_PACKED_))) {
+    return mix(mix(a, b, w.x), mix(c, d, w.x), w.y);
+  }
+  if (any((by_ & vec4u(CUT_BITS_)) != vec4u(0u))) {
+    cutNear_ = cutNear_ || max(max(cutOf_(by_.x), cutOf_(by_.y)), max(cutOf_(by_.z), cutOf_(by_.w))) >= 0.0;
+  }
+  let raw: vec4f = mix(mix(noSalt_(a), noSalt_(b), w.x), mix(noSalt_(c), noSalt_(d), w.x), w.y);
+  let v: vec2f = 1.0 - w;
+  return besideIce_(raw, ofIce_(a, v.x * v.y) + ofIce_(b, w.x * v.y) + ofIce_(c, v.x * w.y) + ofIce_(d, w.x * w.y));
+}
+// How much deeper its water is from one pixel to the next, m: how soft its edge is drawn. None where a glacier's ice ends, told 60 m under it: its flank was wet there.
+fn waterStep_() -> f32 {
+  // (Kept by a name first: the slope of two bare numbers' choice is a double's to the card's compiler, which it has none of.)
+  let iced: f32 = select(0.0, 1.0, pieceWater_.x < -60.02);
+  return select(fwidth(pieceWater_.x), 0.0, fwidth(iced) > 0.0);
+}
+
+// The slopes of the face drawn there, as `slopesAt` tells a point's finest (its first two). `ab`: how its place on its piece's grid changes from a pixel to the next, across
+// then down; `high`: how its height does, m; `cell`: how wide its grid's cells are, m.
+fn faceSlopes_(ab: vec4f, high: vec2f, cell: f32) -> vec2f {
+  let det: f32 = ab.x * ab.w - ab.y * ab.z;
+  if (abs(det) < 1e-14) {
+    return vec2f(0.0);
+  }
+  let up: vec2f = vec2f(high.x * ab.w - high.y * ab.y, high.y * ab.x - high.x * ab.z) / (det * cell);
+  return vec2f(-up.x, up.y) / sqrt(1.0 + dot(up, up));
+}
+// The finest slopes there, `s`, or its drawn face's where that stands far steeper, on a glacier's ice: a crack's wall is narrower than the grid's cells, so that the triangles
+// that hang down it do so over ground which lies level by its own points, and snow hung down them in white teeth. And its face's wherever that is a wall by itself: one hung from its
+// lip by two points and to its foot by one had most of its lip's own level, and was a white panel.
+// How much that face looks up, 1 level (ice's alone).
+var<private> faceUp_: f32 = 1.0;
+fn iceFaced_(s: vec2f, ab: vec4f, high: vec2f, cell: f32) -> vec2f {
+  if (pieceWater_.x >= -60.02) {
+    return s;
+  }
+  let face: vec2f = faceSlopes_(ab, high, cell);
+  let up: f32 = sqrt(max(0.0, 1.0 - dot(face, face)));
+  faceUp_ = up;
+  let steeper: f32 = sqrt(max(0.0, 1.0 - dot(s, s))) - up;
+  return mix(s, face, max(smoothstep(0.2, 0.5, steeper), smoothstep(0.02, 0.1, steeper) * (1.0 - smoothstep(0.62, 0.74, up))));
+}
+
 fn slopesAt(slot: i32, t: vec2f) -> vec4f {
   let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
   let f: vec2f = clamp(t, vec2f(0.0), vec2f(64.0));
@@ -59,8 +127,8 @@ fn slopesAt(slot: i32, t: vec2f) -> vec4f {
     if (any((by_ & vec4u(262144u)) != vec4u(0u))) {
       riversBy_ = true;
     }
-    by_ &= vec4u(~507904u);
-    pieceWater_ = mix(mix(waterFrom(by_.x), waterFrom(by_.y), w.x), mix(waterFrom(by_.z), waterFrom(by_.w), w.x), w.y);
+    by_ &= vec4u(~RIVER_BITS_);
+    pieceWater_ = waterIn_(by_, w);
   } else if (cratersKept()) {
     pieceCraters_ = mix(mix(cratersFrom(a_.z), cratersFrom(b_.z), w.x), mix(cratersFrom(c_.z), cratersFrom(e_.z), w.x), w.y);
   }
@@ -69,6 +137,29 @@ fn slopesAt(slot: i32, t: vec2f) -> vec4f {
   let c: vec2u = c_.xy;
   let e: vec2u = e_.xy;
   return slopesFrom(mix(mix(slopesRaw(a), slopesRaw(b), w.x), mix(slopesRaw(c), slopesRaw(e), w.x), w.y));
+}
+
+// How much lower than its ground a crack makes a piece's triangles there, m, by their corners (given.rs `triangles`); how deep it is so far along it, by the points between them.
+fn cutOn_(slot: i32, ab: vec2f) -> vec3f {
+  let f: vec2f = clamp(ab, vec2f(0.0), vec2f(32.0));
+  let i: vec2i = min(vec2i(f), vec2i(31));
+  let w: vec2f = f - vec2f(i);
+  let at: vec2i = vec2i(slot % 32, slot / 32) * 65 + 2 * i;
+  let one: vec2i = select(vec2i(0, 1), vec2i(1, 0), w.x > w.y);
+  let a: f32 = max(0.0, cutOf_(fetch_u_slopes(at, 0).z));
+  let b: f32 = max(0.0, cutOf_(fetch_u_slopes(at + 2 * one, 0).z));
+  let c: f32 = max(0.0, cutOf_(fetch_u_slopes(at + 2, 0).z));
+  let deep: f32 = max(cutOf_(fetch_u_slopes(at + 1, 0).z), max(cutOf_(fetch_u_slopes(at + one, 0).z), cutOf_(fetch_u_slopes(at + one + 1, 0).z)));
+  return vec3f(a + max(w.x, w.y) * (b - a) + min(w.x, w.y) * (c - b), deep, max(a, max(b, c)));
+}
+// The same on a piece as it is drawn, as far as it has turned into its parent its parent's (slots, abk: v_slots, v_abk).
+fn cutUnder_(slots: vec4i, abk: vec3f) -> vec3f {
+  let own: vec3f = cutOn_(slots.x, abk.xy);
+  if (slots.y < 0 || abk.z <= 0.0) {
+    return own;
+  }
+  let of_: vec3f = cutOn_(slots.y, 0.5 * (vec2f(slots.zw) * 32.0 + abk.xy));
+  return vec3f(mix(own.x, of_.x, abk.z), max(own.y, of_.y), max(own.z, of_.z));
 }
 
 // How deep the water is over a place of a piece (its points twice as fine as its mesh's), m, none under 0.
@@ -571,184 +662,4 @@ fn stoneOf_(i: i32) -> f32 {
 
 fn apartOf_(i: i32) -> f32 {
   return select(select(select(select(select(select(select(select(select(select(select(0.0, 1.0, i == 31), 1.0, i == 30), 1.0, i == 29), 1.0, i == 26), 1.0, i == 24), 1.0, i == 22), 1.0, i == 21), 1.0, i == 19), 1.0, i == 16), 1.0, i == 9), 1.0, i == 7);
-}
-
-// Cells, period a side: the distance to the nearest point and to the next, the nearest's own random, the way to it (cells).
-fn fainter_(w: f32, x: f32) -> f32 {
-  let t: f32 = clamp(x / w, 0.0, 1.0);
-  return t * (3.0 - 2.0 * t);
-}
-
-// Flat tones with a soft edge a texel or so wide (crisp, never photographic).
-fn edged_(e: f32, v: f32) -> f32 {
-  return smoothstep(e - 0.02, e + 0.02, v);
-}
-
-// A material's brightness and height there (its variant the second's own numbers). Its shapes small against the layer, eight or more a side and
-// even over it: one shape the eye could pick out, once a repeat, is seen again in rows (the three sizes and the land's own noises vary it more
-// broadly). Its heights in several sizes, each smaller one over the larger (the owner, 2026-12-13: "the painted heights need more details"), seen in
-// depth near (GROUND_GLSL groundHeight); its tones as they were, a few broad ones.
-fn painted(uv: vec2f) -> vec2f {
-  let v: f32 = f32(fr.u_paint_variant);
-  var rel: vec2f;
-  if (fr.u_paint_material == 0) {
-    // Grass: clumps and tufts in patches, greener and drier; blades lying every way over them, a fine thatch.
-    let big: f32 = fbm(uv, 8 + 2 * fr.u_paint_variant, 1);
-    let tuft: f32 = fbm(uv, 32, 5);
-    let clump: f32 = edged_(0.5, big);
-    let b1: vec3f = cells(uv, 40, 41, &rel);
-    var blade: f32 = stick(rel, b1.z, 0.42, 0.07) * step(0.35, b1.z);
-    let b2: vec3f = cells(uv + 0.37, 56, 43, &rel);
-    blade = max(blade, 0.8 * stick(rel, b2.z, 0.4, 0.08) * step(0.45, b2.z));
-    let thatch: f32 = fbm(uv, 64, 45);
-    return vec2f(0.4 + 0.16 * clump + 0.14 * edged_(0.55, tuft) + 0.05 * (tuft - 0.5) + 0.04 * blade, 0.3 * big + 0.3 * tuft + 0.28 * blade + 0.12 * thatch);
-  }
-  if (fr.u_paint_material == 1) {
-    // Earth: damper and drier patches, clods, pebbles and grit; its second variant dry, cracked here and there.
-    let c: vec3f = cells(uv, 12 + 4 * fr.u_paint_variant, 1, &rel);
-    let clod: f32 = dome(rel, 0.75);
-    let s: vec3f = cells(uv, 40, 7, &rel);
-    let stone: f32 = (1.0 - edged_(0.16 + 0.05 * s.z, s.x)) * step(0.8, s.z);
-    let pebble: f32 = dome(rel, 0.18 + 0.06 * s.z) * step(0.7, s.z);
-    let g: vec3f = cells(uv, 96, 15, &rel);
-    let grit: f32 = dome(rel, 0.3) * step(0.4, g.z);
-    let crack: f32 = v * (1.0 - fainter_(0.04, c.y - c.x)) * edged_(0.5, fbm(uv, 8, 17));
-    let grain: f32 = fbm(uv, 10, 13);
-    let fine: f32 = fbm(uv, 48, 19);
-    return vec2f(0.46 + 0.14 * edged_(0.52, grain) + 0.04 * (c.z - 0.5) + 0.1 * stone - 0.16 * crack, 0.24 * clod + 0.3 * pebble + 0.12 * grit + 0.22 * grain + 0.12 * fine - 0.28 * crack);
-  }
-  if (fr.u_paint_material == 2) {
-    // Litter: leaves and needles lying over one another, each its own tone, twigs over them, the soil's grain under.
-    var b: f32 = 0.42;
-    var h: f32 = 0.1 * fbm(uv, 24, 27);
-    for (var k: i32 = 0; k < 3; k++) {
-      let c: vec3f = cells(uv + 0.13 * f32(k), 20 + 6 * k, 20 + 5 * k, &rel);
-      let a: f32 = 6.283 * c.z;
-      let r: vec2f = vec2f(rel.x * cos_(a) + rel.y * sin_(a), rel.y * cos_(a) - rel.x * sin_(a));
-      let leaf: f32 = 1.0 - edged_(0.32, length(r * vec2f(1.0, 2.2 + v)));
-      // (A leaf curled up a little at its edges, not flat.)
-      let curl: f32 = leaf * (0.75 + 0.25 * smoothstep(0.1, 0.32, length(r * vec2f(1.0, 2.2 + v))));
-      b = mix(b, 0.3 + 0.45 * fract(c.z * 7.3), leaf);
-      h = max(h, curl * (0.35 + 0.15 * f32(k)));
-    }
-    let n1: vec3f = cells(uv, 44, 35, &rel);
-    let needle: f32 = stick(rel, n1.z, 0.4, 0.05) * step(0.3, n1.z);
-    b = mix(b, 0.34, 0.6 * needle);
-    h = max(h, 0.62 * needle);
-    let t1: vec3f = cells(uv, 10, 37, &rel);
-    let twig: f32 = stick(rel, t1.z, 0.45, 0.035) * step(0.62, fract(t1.z * 3.7));
-    b = mix(b, 0.5, twig);
-    return vec2f(b, max(h, 0.9 * twig));
-  }
-  if (fr.u_paint_material == 3) {
-    // Rock: flat faces, each tilted its own way (seen in the light more than in its tone), smaller faces broken off them, pits, cracks in some places,
-    // lichen in patches.
-    let c: vec3f = cells(uv, 8 + 2 * fr.u_paint_variant, 1, &rel);
-    let a: f32 = 6.283 * c.z;
-    let face: f32 = 0.5 + 0.9 * dot(rel, vec2f(cos_(a), sin_(a))) * (0.4 + 0.6 * fract(c.z * 5.1));
-    let crack: f32 = (1.0 - smoothstep(0.0, 0.07, c.y - c.x)) * edged_(0.55, fbm(uv, 8, 29));
-    let small: vec3f = cells(uv, 24, 9, &rel);
-    let chip: f32 = 0.5 + 0.5 * dot(rel, vec2f(0.6, 0.8)) * small.z;
-    let f2: vec3f = cells(uv, 40, 31, &rel);
-    let facet: f32 = 0.5 + 0.6 * dot(rel, vec2f(cos_(6.283 * f2.z), sin_(6.283 * f2.z)));
-    let p: vec3f = cells(uv, 70, 33, &rel);
-    let pit: f32 = (1.0 - edged_(0.14, p.x)) * step(0.6, p.z);
-    let lichen: f32 = edged_(0.62, fbm(uv, 10, 21));
-    return vec2f(0.48 + 0.06 * (c.z - 0.5) + 0.05 * (small.z - 0.5) + 0.12 * lichen - 0.22 * crack - 0.05 * pit, 0.5 * face + 0.2 * chip + 0.14 * facet + 0.06 * fbm(uv, 48, 39) - 0.16 * crack - 0.1 * pit);
-  }
-  if (fr.u_paint_material == 4) {
-    // Scree: stones, each round with a rough top, smaller stones and gravel in the gaps between them, grit, dark gaps.
-    let c: vec3f = cells(uv, 22 + 8 * fr.u_paint_variant, 1, &rel);
-    let stone: f32 = sqrt(max(0.0, 1.0 - c.x * c.x / 0.36));
-    let rough: f32 = fbm(uv, 64, 47);
-    let m: vec3f = cells(uv + 0.29, 50, 49, &rel);
-    let middle: f32 = dome(rel, 0.48);
-    let g: vec3f = cells(uv, 64, 5, &rel);
-    let gravel: f32 = sqrt(max(0.0, 1.0 - g.x * g.x / 0.3));
-    let q: vec3f = cells(uv, 128, 53, &rel);
-    let grit: f32 = dome(rel, 0.35);
-    let gap: f32 = 1.0 - smoothstep(0.0, 0.08, c.y - c.x);
-    var h: f32 = max(0.72 * stone + 0.08 * rough * stone, max(0.42 * middle, 0.24 * gravel)) + 0.05 * grit - 0.1 * gap;
-    return vec2f(0.36 + 0.3 * c.z + 0.08 * (g.z - 0.5) - 0.2 * gap + 0.05 * (rough - 0.5) * stone, h);
-  }
-  if (fr.u_paint_material == 5) {
-    // Snow: soft drifts, the wind's ripples on them, small scoops the wind took out, a fine crust; its second variant smaller drifts in their place
-    // (ripples, laid metres apart, had shown from afar as a faint weave, 2026-12-12).
-    let drift: f32 = fbm(uv, 8 + 2 * fr.u_paint_variant, 1);
-    let w: f32 = fbm(uv, 5, 7);
-    // (Across it a little, by whole turns over the layer: no seam where it meets itself.)
-    var t1_: f32;
-    if (fr.u_paint_variant > 0) {
-      t1_ = fbm(uv, 22, 9);
-    } else {
-      t1_ = 0.5 + 0.5 * sin_(6.283 * (uv.y * 14.0 + 1.6 * w + uv.x));
-    }
-    let ripple: f32 = t1_;
-    let s: vec3f = cells(uv, 26, 43, &rel);
-    let scoop: f32 = dome(rel, 0.5) * step(0.65, s.z);
-    let crust: f32 = fbm(uv, 64, 45);
-    return vec2f(0.5 + 0.06 * edged_(0.55, drift) + 0.04 * (ripple - 0.5), 0.62 * drift + 0.12 * ripple + 0.08 * crust - 0.14 * scoop);
-  }
-  if (fr.u_paint_material == 6) {
-    // Sand: ripples across it, bent, steeper on their lee side, a few pebbles in it, a fine grain; its second variant soft patches in their place (as
-    // snow's).
-    let w: f32 = fbm(uv, 3, 1);
-    let x: f32 = fract(uv.y * 18.0 + 1.4 * w + uv.x * 2.0);
-    var t2_: f32;
-    if (fr.u_paint_variant > 0) {
-      t2_ = fbm(uv, 12, 5);
-    } else {
-      t2_ = select((1.0 - x) / 0.3, x / 0.7, x < 0.7);
-    }
-    let ripple: f32 = t2_;
-    let grain: f32 = rnd(vec2i(uv * SIDE), i32(SIDE), 31);
-    let p: vec3f = cells(uv, 36, 51, &rel);
-    let pebble: f32 = dome(rel, 0.2) * step(0.86, p.z);
-    return vec2f(0.48 + 0.08 * edged_(0.5, ripple) + 0.06 * (grain - 0.5) + 0.06 * pebble, 0.72 * ripple + 0.05 * grain + 0.35 * pebble);
-  }
-  if (fr.u_paint_material == 7) {
-    // Humus: dark soil where things rot, crumbs and clumps, thin roots across it, soft pads of moss; its second variant more of the roots and the moss.
-    let c: vec3f = cells(uv, 16, 71, &rel);
-    let clump: f32 = dome(rel, 0.6) * step(0.35, c.z);
-    let crumb: f32 = fbm(uv, 40, 73);
-    let r1: vec3f = cells(uv, 12, 75, &rel);
-    let root: f32 = stick(rel, r1.z, 0.48, 0.03) * step(0.55 - 0.15 * v, fract(r1.z * 5.3));
-    let moss: f32 = edged_(0.6 - 0.06 * v, fbm(uv, 10, 77));
-    let fine: f32 = fbm(uv, 64, 79);
-    return vec2f(0.42 + 0.08 * edged_(0.5, crumb) + 0.1 * root + 0.06 * moss - 0.05 * clump, 0.3 * clump + 0.3 * crumb + 0.25 * root + 0.12 * moss + 0.1 * fine);
-  }
-  if (fr.u_paint_material == 8) {
-    // Gravel: small angular stones close together, flat-topped, a few larger pebbles among them, soil's grain between; its second variant coarser.
-    let g: vec3f = cells(uv, 48 - 12 * fr.u_paint_variant, 81, &rel);
-    let facet: f32 = 0.75 + 0.4 * dot(rel, vec2f(cos_(6.283 * g.z), sin_(6.283 * g.z)));
-    let stone: f32 = min(1.0, 1.5 * dome(rel, 0.62)) * facet;
-    let f: vec3f = cells(uv, 96, 83, &rel);
-    let fine: f32 = dome(rel, 0.5);
-    let p: vec3f = cells(uv, 18, 85, &rel);
-    let pebble: f32 = dome(rel, 0.3) * step(0.78, p.z);
-    let gap: f32 = 1.0 - fainter_(0.1, g.y - g.x);
-    return vec2f(0.4 + 0.24 * g.z + 0.06 * (f.z - 0.5) - 0.14 * gap + 0.06 * pebble, max(0.55 * stone, max(0.25 * fine, 0.85 * pebble)) - 0.08 * gap + 0.05 * fbm(uv, 64, 87));
-  }
-  if (fr.u_paint_material == 9) {
-    // Crust: a dry ground's skin in plates, cracked between them, their edges curled up a little, flakes off them, a few pebbles left on it (a desert's
-    // pavement); its second variant smaller plates, more pebbles.
-    let c: vec3f = cells(uv, 10 + 6 * fr.u_paint_variant, 91, &rel);
-    let edge: f32 = c.y - c.x;
-    let crack: f32 = 1.0 - smoothstep(0.0, 0.035, edge);
-    let curl: f32 = 1.0 - smoothstep(0.02, 0.2, edge);
-    let fl: vec3f = cells(uv, 44, 93, &rel);
-    let flake: f32 = (1.0 - edged_(0.2, fl.x)) * step(0.72, fl.z);
-    let p: vec3f = cells(uv, 30, 95, &rel);
-    let pebble: f32 = dome(rel, 0.22) * step(0.82 - 0.1 * v, p.z);
-    let grain: f32 = fbm(uv, 48, 97);
-    return vec2f(0.5 + 0.05 * (c.z - 0.5) - 0.18 * crack + 0.05 * flake - 0.08 * pebble + 0.04 * (grain - 0.5), 0.45 + 0.12 * curl - 0.4 * crack + 0.08 * flake + 0.35 * pebble + 0.08 * grain);
-  }
-  // Mud: smooth, wetter (darker) hollows, lumps, dried cracks in its second variant.
-  let m: f32 = fbm(uv, 8, 1);
-  let c: vec3f = cells(uv, 12, 3, &rel);
-  let crack: f32 = v * (1.0 - fainter_(0.05, c.y - c.x));
-  let l: vec3f = cells(uv, 30, 61, &rel);
-  let lump: f32 = dome(rel, 0.4) * step(0.5, l.z);
-  let wet: f32 = 1.0 - edged_(0.42, m);
-  return vec2f(0.52 - 0.18 * wet - 0.25 * crack + 0.05 * (c.z - 0.5), 0.8 * m + 0.15 * lump + 0.05 * fbm(uv, 48, 63) - 0.35 * crack);
 }

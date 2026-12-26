@@ -8,16 +8,20 @@ tile 1 fires=no_fire made/fire=no_fire made/firePaint=no_fire
 tile 2 planet=no_planet
 tile 3
 # The same four with the near land in them: its ground's textures and their depth.
-tile 4 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet made/pass_colour=made/near_kept
-tile 5 fires=no_fire made/fire=no_fire made/firePaint=no_fire made/pass_colour=made/near_kept
+tile 4 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet lakeIce=no_lake ground/lake_flat=no_lake made/pass_colour=made/near_kept
+tile 5 fires=no_fire made/fire=no_fire made/firePaint=no_fire lakeIce=no_lake ground/lake_flat=no_lake made/pass_colour=made/near_kept
 tile 6 planet=no_planet made/pass_colour=made/near_kept
 tile 7 made/pass_colour=made/near_kept
 # Open sea and nothing else, near or far: none of the land's.
 tile 8 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet made/pass_colour=open_sea
 # 4 and 5 once more, where all of a tile is past the near ground: none of that one's rings, colours and depth.
-tile 9 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet feet=no_feet made/pass_colour=made/near_kept
-tile 10 fires=no_fire made/fire=no_fire made/firePaint=no_fire feet=no_feet made/pass_colour=made/near_kept
-# program: its vertices, its pixels, by which kinds
+tile 9 fires=no_fire made/fire=no_fire made/firePaint=no_fire planet=no_planet feet=no_feet lakeIce=no_lake ground/lake_flat=no_lake made/pass_colour=made/near_kept
+tile 10 fires=no_fire made/fire=no_fire made/firePaint=no_fire feet=no_feet lakeIce=no_lake ground/lake_flat=no_lake made/pass_colour=made/near_kept
+# 5 once more, where a glacier's clear ice is near, seen into (7 draws for it meanwhile, its ice flat).
+tile 11 fires=no_fire made/fire=no_fire made/firePaint=no_fire ground/ice_flat=ground/ice_deep lakeIce=no_lake ground/lake_flat=no_lake made/pass_colour=made/near_kept
+# 5 once more, where a frozen lake may be: its cracks, its snow, its ice seen into; none of the kinds above but those a volcano reaches has any of it.
+tile 12 fires=no_fire made/fire=no_fire made/firePaint=no_fire ground/lake_flat=ground/lake_deep made/pass_colour=made/near_kept
+# program: its vertices, its pixels, by which kinds; a module in the place of another in it alone, by `a=b`
 draw air pass/window pass/air
 draw pack pass/pack_corners pass/pack
 draw coarse pass/window pass/coarse world
@@ -30,11 +34,52 @@ draw aurora pass/sky_corners pass/aurora
 draw over pass/sky_corners pass/over
 # The land's own shadow: draw/src/shade.rs.
 draw shade pass/shade_corners -
-# The ground's textures: draw/src/paint.rs.
-draw paint pass/window pass/paint
+# The ground's textures: draw/src/paint.rs. A painter for each family of its grounds, made side by side: one for all of them was the longest there is, 31 s, and held a first start up (2026-12-24).
+draw paint.0 pass/window pass/paint ground/faces=ground/parts/earth
+draw paint.1 pass/window pass/paint ground/faces=ground/parts/rock
+draw paint.2 pass/window pass/paint ground/faces=ground/parts/sand
+draw paint.3 pass/window pass/paint ground/faces=ground/parts/broken
+draw paint.4 pass/window pass/paint ground/faces=ground/parts/skin
+draw paint.5 pass/window pass/paint ground/faces=ground/parts/ice
+draw paint.6 pass/window pass/paint ground/faces=ground/parts/grown
+draw paint.7 pass/window pass/paint ground/faces=ground/parts/laid
+draw paint.8 pass/window pass/paint made/pass_paint=ground/parts/cracked
 draw halve pass/window pass/halve
-# The planet's ground from afar, unlit, on a cube for the star map: draw/src/globed.rs.
-draw globed pass/window pass/globed world
+# The pictures a world's stones and barks wear, a look each in the place of `stones/look`: each made for a world that wears it alone (draw/src/looks.rs).
+draw look.granite.a pass/window pass/look stones/look=stones/looks/granite/a
+draw look.granite.b pass/window pass/look stones/look=stones/looks/granite/b
+draw look.granite.c pass/window pass/look stones/look=stones/looks/granite/c
+draw look.basalt.a pass/window pass/look stones/look=stones/looks/basalt/a
+draw look.basalt.b pass/window pass/look stones/look=stones/looks/basalt/b
+draw look.basalt.c pass/window pass/look stones/look=stones/looks/basalt/c
+draw look.sandstone.a pass/window pass/look stones/look=stones/looks/sandstone/a
+draw look.sandstone.b pass/window pass/look stones/look=stones/looks/sandstone/b
+draw look.limestone.a pass/window pass/look stones/look=stones/looks/limestone/a
+draw look.limestone.b pass/window pass/look stones/look=stones/looks/limestone/b
+draw look.slate.a pass/window pass/look stones/look=stones/looks/slate/a
+draw look.slate.b pass/window pass/look stones/look=stones/looks/slate/b
+draw look.quartz.a pass/window pass/look stones/look=stones/looks/quartz/a
+draw look.quartz.b pass/window pass/look stones/look=stones/looks/quartz/b
+draw look.ice.a pass/window pass/look stones/look=stones/looks/ice/a
+draw look.ice.b pass/window pass/look stones/look=stones/looks/ice/b
+draw look.scoria.a pass/window pass/look stones/look=stones/looks/scoria/a
+draw look.scoria.b pass/window pass/look stones/look=stones/looks/scoria/b
+draw look.scoria.c pass/window pass/look stones/look=stones/looks/scoria/c
+draw look.gneiss.a pass/window pass/look stones/look=stones/looks/gneiss/a
+draw look.gneiss.b pass/window pass/look stones/look=stones/looks/gneiss/b
+draw look.conglomerate.a pass/window pass/look stones/look=stones/looks/conglomerate/a
+draw look.conglomerate.b pass/window pass/look stones/look=stones/looks/conglomerate/b
+draw look.lichen.a pass/window pass/look stones/look=stones/looks/lichen/a
+draw look.moss.a pass/window pass/look stones/look=stones/looks/moss/a
+draw look.bark.a pass/window pass/look stones/look=stones/looks/bark/a
+draw look.bark.b pass/window pass/look stones/look=stones/looks/bark/b
+draw look.bark.c pass/window pass/look stones/look=stones/looks/bark/c
+draw look.bark.d pass/window pass/look stones/look=stones/looks/bark/d
+draw look.bark.e pass/window pass/look stones/look=stones/looks/bark/e
+# The planet's ground from afar, unlit, on a cube for the star map: draw/src/globed.rs. One for
+# every world, by its own numbers: from an airless moon the sky's planets are painted too, and with a program of airless worlds had no woods, no desert
+# nor grass, one pale land (ticket 24).
+draw globed pass/window pass/globed
 # The land baked for afar, a page at a time: draw/src/afar.rs.
 draw baked pass/window pass/baked world
 # The near ground painted from above, kept in rings: draw/src/rings.rs.
@@ -50,9 +95,8 @@ draw afar pass/afar_corners pass/afar
 draw dots pass/dots_corners pass/dots
 # How much of the sun's disc all that stands leaves seen: draw/src/sunseen.rs.
 draw sunseen pass/sunseen_corners pass/sunseen
-# The sun's light through what stands before it, then laid over the view: draw/src/shafts.rs.
+# The sun's light through what stands before it, which `tone` lays over the view: draw/src/shafts.rs.
 draw rays pass/window pass/rays
-draw shafts pass/window pass/shafts
 # The things of a world's own kinds (the plant maker's, its low cacti first): by their models, as a plant's, their depth first; past them by their
 # pictures; in the sun's maps. Each kind's numbers its world's (`sownKinds`): draw/src/sown.rs.
 draw sown_early pass/sown_corners pass/sown_early world
@@ -61,12 +105,14 @@ draw sownFar pass/sownFar_corners pass/specks world
 draw sownShade pass/sownShade_corners pass/plantshade
 # A world's own stones (the plant maker's slice 5): by their models; past them by their pictures; in the sun's maps; those pictures made. Each kind's
 # numbers its world's (`stoneKinds`): draw/src/stones.rs.
-draw stones pass/stones_corners pass/stones
+draw stones pass/stones_corners pass/stones world
 draw stoneFar pass/stoneFar_corners pass/specks world
 draw stoneShade pass/stoneShade_corners pass/rockshade
 draw stonePainter pass/painter_corners pass/stonePainter
 # The gate by its model's corners, then the lines engraved in it: draw/src/gate.rs.
 draw gate pass/gate_corners pass/gate world
+# The shade of what grows near on its ground.
+draw under pass/under_corners pass/under world
 draw gateLines pass/gateLines_corners pass/gateLines world
 draw gateshade pass/gateshade_corners pass/rockshade
 # Its DHD, and its shadow: draw/src/dhd.rs.
@@ -80,7 +126,7 @@ draw shipSun pass/shipSun_corners pass/rockshade
 draw shipShade pass/shipShade_corners pass/rockshade
 # The person one plays, and his shadow: draw/src/person.rs.
 draw person pass/person_corners pass/person world
-draw personshade pass/personShade_corners pass/rockshade
+draw personshade pass/personShade_corners pass/personShade
 # The grass near: its tufts' numbers worked out, then their blades: draw/src/grass.rs.
 run tufts pass/tufts.work world
 draw blades pass/blades_corners pass/blades world
@@ -101,7 +147,15 @@ draw mean2 pass/window pass/mean2
 draw others pass/sky_corners pass/others
 draw sky pass/sky_corners pass/sky
 draw smooth pass/window pass/smooth
+# The one pass that gives the light to the screen (docs/rust-plan/15-the-new-light).
+draw tone pass/window pass/tone
+# The glow round what is brighter than the screen can show: draw/src/glow.rs.
+draw glowFrom pass/window pass/glowFrom
+draw glowDown pass/window pass/glowDown
+draw glowUp pass/window pass/glowUp
 draw keep pass/window pass/keep
+# What the jumper's HUD lays on the land itself, by the depth the view was drawn with: draw/src/onland.rs.
+draw onland pass/window pass/onland
 # What is seen of the jumper's speed: the grains it goes by in space: draw/src/sped.rs.
 draw sped pass/sped_corners pass/sped
 # The jumper's HUD on its glass, over the view once all else is drawn: draw/src/hud.rs.
@@ -128,19 +182,23 @@ draw foam pass/square_corners pass/foam
 draw smear pass/triangle_corners pass/smear
 draw sheetdeep pass/sheet_corners pass/sheet world
 draw sheet pass/sheet_corners pass/sheet world
+# The place behind that water, once the eye is past it, and one seen in it; the outline left in the water: draw/src/through.rs.
+draw beyond pass/beyond_corners pass/beyond
+draw beyondHim pass/beyond_corners pass/beyond beyond/place=beyond/him
+draw imprint pass/imprint_corners pass/imprint
 # The kawoosh, into its own picture (draw/src/kawoosh.rs): its depth and how much it covers, then its colour there; its picture laid over the view.
 draw puffs0 pass/puffs_corners pass/puffs world
 draw puffs1 pass/puffs_corners pass/puffs world
 draw lay pass/unit_corners pass/lay
 # The tunnel of a trip through the gate (draw/src/trip.rs): its wall, the streaks of the view left, the stars closing to a slit, its picture
-# lit and shown, and the last view of the world left breaking up.
+# lit and shown, and one's last view drawn out into lines.
 draw tripTube pass/tripTube_corners pass/tripTube
 draw tripStreak pass/tripStreak_corners pass/tripStreak
 draw tripSlit pass/tripSlit_corners pass/tripSlit
 draw tripStar pass/tripStar_corners pass/tripStar
 draw tripLight pass/tripWhole_corners pass/tripLight
 draw tripShown pass/tripWhole_corners pass/tripShown
-draw tripPicture pass/tripWhole_corners pass/tripPicture
+draw tripLines pass/tripWhole_corners pass/tripLines
 draw tripSlitOver pass/tripSlit_corners pass/tripSlit
 draw tripStreakOver pass/tripStreak_corners pass/tripStreak
 draw tripHalf pass/tripWhole_corners pass/tripHalf

@@ -36,10 +36,13 @@ fn plain() -> Given {
     }
 }
 
+/// One window for all that this program's tests draw, one after the other (`desk/src/shown.rs`).
+static SHOWN: std::sync::LazyLock<desk::shown::Shown> = std::sync::LazyLock::new(Default::default);
 /// None where there is no such card.
 pub fn card(vulkan: bool) -> Option<Card> {
-    let card = Card::new(By { vulkan, ..By::default() }).map_err(|e| println!("{e}")).ok()?;
+    let mut card = Card::new(By { vulkan, ..By::default() }).map_err(|e| println!("{e}")).ok()?;
     println!("{}", card.name);
+    card.shown = SHOWN.clone();
     Some(card)
 }
 pub fn scene(card: &Card, pool: &Pool) -> Scene {

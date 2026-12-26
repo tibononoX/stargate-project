@@ -14,7 +14,7 @@ use rules::heavens::{
 use rules::light::air::{AirLayers, air_layers, air_mass_row, mist_at_eye, mist_of, mist_veil, sun_left, sun_on_land};
 use rules::light::atmosphere::{night, night_glow, optics, overcast, sky_exposure, star_color, sun_above};
 use rules::light::aurora::{aurora_at, aurora_light, aurora_on_land};
-use rules::light::planet_air::{PlanetAir, spread_of};
+use rules::light::planet_air::{PlanetAir, Spread};
 use rules::light::sky_light::{many_table, sky_light_at};
 use rules::light::{V3, each};
 use rules::system::{space_weather, star_system};
@@ -90,7 +90,7 @@ fn told(apart: &mut Apart, seed: u32, line: &Value, env: &Environment, a: &AirLa
         seed,
         "spread",
         &line["spread"],
-        &[0.0, 1.0, 2.6].map(|alpha| [spread_of(seen.as_ref(), false, ground, alpha), spread_of(None, false, ground, alpha), spread_of(None, true, ground, alpha)]),
+        &[0.0, 1.0, 2.6].map(|alpha| [(seen.as_ref(), false), (None, false), (None, true)].map(|(air, lambert)| Spread::of(air, lambert, alpha).over(air, lambert, ground))),
         LAST_PLACES,
     );
     apart.look(seed, "albedo", &line["albedo"], &planet_albedo(&Veil { air: *a, clouds: env.atmosphere.clouds, cloud_depth: 3.7 }, 0.5, 0.1, ground), LAST_PLACES);

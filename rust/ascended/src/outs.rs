@@ -38,11 +38,13 @@ pub struct Outs {
 
 impl Outs {
     /// A window made for each tab out that has none, those put back let go of (shut with them). `owner`: the editor's window, kept under them.
-    pub fn sync(&mut self, events: &ActiveEventLoop, layout: &Layout, owner: &Window, (card, format): (&Card, wgpu::TextureFormat)) -> Result<(), String> {
+    /// `driven`: behind the others, as the editor's.
+    pub fn sync(&mut self, events: &ActiveEventLoop, layout: &Layout, owner: &Window, (card, format): (&Card, wgpu::TextureFormat), driven: bool) -> Result<(), String> {
         self.windows.retain(|w| layout.out.iter().any(|o| o.which == w.which));
         for o in &layout.out {
             if self.windows.iter().all(|w| w.which != o.which) {
-                let window = Arc::new(events.create_window(attributes(o, owner)).map_err(|e| e.to_string())?);
+                let a = attributes(o, owner, layout.whose.as_ref());
+                let window = Arc::new(events.create_window(if driven { desk::driven::behind(a) } else { a }).map_err(|e| e.to_string())?);
                 let (surface, config) = surface(card, &window, format)?;
                 self.windows.push(Win {
                     which: o.which,
@@ -58,6 +60,8 @@ impl Outs {
                 });
             }
         }
+        // (The Sound Map goes with the world, frame by frame.)
+        self.windows.iter().filter(|w| w.which == Which::SoundMap).for_each(|w| w.window.request_redraw());
         if let Some(w) = layout.raise.and_then(|r| self.windows.iter().find(|w| w.which == r)) {
             w.window.focus_window();
         }
@@ -103,9 +107,9 @@ pub fn redraws(asked: ViewportId, outs: &[Out]) -> Vec<ViewportId> {
     if asked == ViewportId::ROOT { all.collect() } else { all.filter(|v| *v == asked).collect() }
 }
 
-fn attributes(o: &Out, owner: &Window) -> winit::window::WindowAttributes {
+fn attributes(o: &Out, owner: &Window, whose: Option<&[String; 2]>) -> winit::window::WindowAttributes {
     let mut a = Window::default_attributes()
-        .with_title(format!("Ascended Editor: {}", o.which.name()))
+        .with_title(crate::whose::titled(o.which.name(), whose))
         .with_inner_size(winit::dpi::PhysicalSize::new(o.size[0], o.size[1]))
         .with_decorations(false);
     if let Some([x, y]) = o.at {
@@ -256,7 +260,7 @@ impl Win {
         painter.draw(&card.device, &card.queue, &mut encoder, &into, [self.config.width, self.config.height], shapes);
         card.queue.submit([encoder.finish()]);
         card.queue.present(frame);
-        self.window.set_cursor(crate::host::cursor(self.edge.map_or(cursor, ui::chrome::sizing)));
+        self.window.set_cursor(desk::caught::looks(self.edge.map_or(cursor, ui::chrome::sizing)));
         if delay.is_zero() {
             self.window.request_redraw();
         } else if delay < Duration::from_secs(60) {

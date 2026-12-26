@@ -9,6 +9,7 @@ use base::num::V3;
 use crate::bound::made;
 use crate::data::Data;
 use crate::groups::Source;
+use crate::moves::Moves;
 use crate::pictured::{FINE, FORMAT, frame_of, onto, smaller};
 use crate::programs::{Made, Programs};
 use crate::strewn::Things;
@@ -60,11 +61,13 @@ pub struct Specks {
 /// The things far off, by the tile: each tile's, kept; the tiles shown this frame.
 #[derive(Default)]
 pub struct Tiles {
-    tiles: HashMap<u64, (wgpu::Buffer, u32)>,
+    tiles: HashMap<u64, (wgpu::Buffer, u32, u32)>,
+    /// Where each tile stands on the chart now: its place among these is the last of its three.
+    moves: Moves,
     shown: Vec<u64>,
 }
 impl Tiles {
-    /// A tile's things, kept under its number, after its move onto the chart now (trees.rs `MOVE`); moved again; let go; those shown.
+    /// A tile's things, kept under its number, after its move onto the chart now (moves.rs); moved again; let go; those shown.
     pub fn put(&mut self, device: &wgpu::Device, key: u64, all: &[Far], moved: [f32; 4]) {
         if all.is_empty() {
             return;
@@ -72,29 +75,32 @@ impl Tiles {
         if self.tiles.capacity() == 0 {
             self.tiles.reserve(TILES);
             self.shown.reserve(TILES);
+            self.moves.room(TILES);
         }
-        // (Written where it is mapped: its move, then its own; nothing asked for on the way.)
+        // (Written where it is mapped: nothing asked for on the way.)
         let (count, all) = (all.len() as u32, bytemuck::cast_slice::<_, u8>(all));
         let usage = wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST;
-        let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some("a tile's things"), size: crate::trees::MOVE + all.len() as u64, usage, mapped_at_creation: true });
-        if let Ok(mut into) = b.slice(..crate::trees::MOVE).get_mapped_range_mut() {
-            into.copy_from_slice(bytemuck::bytes_of(&moved));
-        }
-        if let Ok(mut into) = b.slice(crate::trees::MOVE..).get_mapped_range_mut() {
+        let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some("a tile's things"), size: all.len() as u64, usage, mapped_at_creation: true });
+        if let Ok(mut into) = b.slice(..).get_mapped_range_mut() {
             into.copy_from_slice(all);
         }
         b.unmap();
-        self.tiles.insert(key, (b, count));
+        self.gone(key);
+        let at = self.moves.put(moved);
+        self.tiles.insert(key, (b, count, at));
     }
-    pub fn moved(&self, queue: &wgpu::Queue, key: u64, moved: [f32; 4]) {
-        if let Some((b, _)) = self.tiles.get(&key) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(&moved));
+    pub fn moved(&mut self, key: u64, moved: [f32; 4]) {
+        if let Some((_, _, at)) = self.tiles.get(&key) {
+            self.moves.set(*at, moved);
         }
     }
     pub fn gone(&mut self, key: u64) {
-        self.tiles.remove(&key);
+        if let Some((_, _, at)) = self.tiles.remove(&key) {
+            self.moves.gone(at);
+        }
     }
-    pub fn show(&mut self, keys: &[u64]) {
+    pub fn show(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, keys: &[u64]) {
+        self.moves.tell(device, queue);
         self.shown.clear();
         self.shown.extend(keys.iter().filter(|k| self.tiles.contains_key(k)));
     }
@@ -103,17 +109,28 @@ impl Tiles {
         (self.shown.iter().filter_map(|k| self.tiles.get(k)).map(|t| t.1).sum(), self.shown.len())
     }
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>) {
-        for (b, count) in self.shown.iter().filter_map(|k| self.tiles.get(k)) {
-            p.set_vertex_buffer(0, b.slice(crate::trees::MOVE..));
-            p.set_vertex_buffer(1, b.slice(..crate::trees::MOVE));
+        for (b, count, at) in self.shown.iter().filter_map(|k| self.tiles.get(k)) {
+            let Some(moved) = self.moves.of(*at) else { continue };
+            p.set_vertex_buffer(0, b.slice(..));
+            p.set_vertex_buffer(1, moved);
             p.draw(0..4, 0..*count);
         }
     }
 }
 
-impl Specks {
-    /// Room for so many kinds' pictures.
-    pub fn new(device: &wgpu::Device, data: &Data, programs: &Programs, layers: u32) -> Result<Specks, String> {
+/// What a program binds of its own.
+fn own_of(name: &str) -> Result<&'static [crate::bound::Bind], String> {
+    made::PROGRAMS.iter().find(|p| p.name == name).map(|p| p.own).ok_or(format!("no {name}"))
+}
+/// The things' pictures themselves, nothing in them yet, made on any thread that has the card.
+pub struct Room {
+    pictures: [wgpu::Texture; 2],
+    fine: [wgpu::Texture; 2],
+    deep: wgpu::TextureView,
+}
+impl Room {
+    /// For so many kinds' pictures.
+    pub fn of(device: &wgpu::Device, layers: u32) -> Room {
         use wgpu::TextureUsages as U;
         let picture = |label, side: u32, layers: u32, sizes: u32, format, usage| {
             device.create_texture(&wgpu::TextureDescriptor {
@@ -132,30 +149,46 @@ impl Specks {
         let pictures = ["the things' colours", "the things' ways"].map(|n| picture(n, side, layers.max(2), SIZES, FORMAT, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC));
         let fine = ["a thing drawn fine", "its ways drawn fine"].map(|n| picture(n, drawn, 1, 1, FORMAT, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING));
         let deep = picture("a thing's depth", drawn, 1, 1, wgpu::TextureFormat::Depth32Float, U::RENDER_ATTACHMENT).create_view(&Default::default());
-        let own = |name: &str| made::PROGRAMS.iter().find(|p| p.name == name).map(|p| p.own).ok_or(format!("no {name}"));
-        let of = |name: &str| Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &[] }.group(device, "a thing's sides", &programs.own[name], own(name)?);
-        let lists = [of(Paints::Plant.program())?, of(Paints::Stone.program())?];
+        Room { pictures, fine, deep }
+    }
+}
+impl Specks {
+    /// The things' pictures, made in that room.
+    fn new(device: &wgpu::Device, data: &Data, programs: &Programs, Room { pictures, fine, deep }: Room) -> Result<Specks, String> {
+        let lists = Specks::lists(device, data, programs)?;
         let views = [fine[0].create_view(&Default::default()), fine[1].create_view(&Default::default())];
         let but = [(FINE[0], &views[0]), (FINE[1], &views[1])];
-        let first = Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &but }.group(device, "a thing drawn fine", &programs.own["mean4"], own("mean4")?)?;
+        let first = Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &but }.group(device, "a thing drawn fine", &programs.own["mean4"], own_of("mean4")?)?;
         Ok(Specks { pictures, fine, deep, lists, first })
     }
 
+    fn lists(device: &wgpu::Device, data: &Data, programs: &Programs) -> Result<[wgpu::BindGroup; 2], String> {
+        let of = |by: Paints| {
+            let name = by.program();
+            Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &[] }.group(device, "a thing's sides", &programs.own[name], own_of(name)?)
+        };
+        Ok([of(Paints::Plant)?, of(Paints::Stone)?])
+    }
+    /// What they are painted with is another now: the pictures its stones wear (`looks.rs`).
+    pub(crate) fn painted_with(&mut self, device: &wgpu::Device, data: &Data, programs: &Programs) -> Result<(), String> {
+        self.lists = Specks::lists(device, data, programs)?;
+        Ok(())
+    }
+
     /// Each side's own numbers for a kind: how its ball (its middle, how far round) is seen flat from there, with its kind's own (`of`).
-    fn sides(of: &made::Painted, centre: [f64; 3], radius: f64) -> Vec<made::Painted> {
+    fn sides(of: &made::Painted, centre: [f64; 3], radius: f64) -> [made::Painted; (FRAMES * FRAMES) as usize] {
         let dot = |a: [f64; 3]| a[0] * centre[0] + a[1] * centre[1] + a[2] * centre[2];
-        (0..FRAMES * FRAMES)
-            .map(|n| {
-                let [way, right, up] = frame_of(n % FRAMES, n / FRAMES, FRAMES);
-                let mut m = [0f32; 16];
-                for k in 0..3 {
-                    (m[k * 4], m[k * 4 + 1], m[k * 4 + 2]) = ((right[k] / radius) as f32, (up[k] / radius) as f32, (-way[k] / (2.0 * radius)) as f32);
-                }
-                (m[12], m[13], m[14], m[15]) = ((-dot(right) / radius) as f32, (-dot(up) / radius) as f32, (dot(way) / (2.0 * radius)) as f32, 1.0);
-                let three = |v: [f64; 3]| V3::from(v.map(|c| c as f32));
-                made::Painted { u_view: bytemuck::cast(m), u_right: three(right), u_up: three(up), ..*of }
-            })
-            .collect()
+        core::array::from_fn(|n| {
+            let n = n as u32;
+            let [way, right, up] = frame_of(n % FRAMES, n / FRAMES, FRAMES);
+            let mut m = [0f32; 16];
+            for k in 0..3 {
+                (m[k * 4], m[k * 4 + 1], m[k * 4 + 2]) = ((right[k] / radius) as f32, (up[k] / radius) as f32, (-way[k] / (2.0 * radius)) as f32);
+            }
+            (m[12], m[13], m[14], m[15]) = ((-dot(right) / radius) as f32, (-dot(up) / radius) as f32, (dot(way) / (2.0 * radius)) as f32, 1.0);
+            let three = |v: [f64; 3]| V3::from(v.map(|c| c as f32));
+            made::Painted { u_view: bytemuck::cast(m), u_right: three(right), u_up: three(up), ..*of }
+        })
     }
 
     /// One kind's pictures made, into its layer: seen from each way, then brought to their size and to their half sizes.
@@ -197,22 +230,27 @@ impl crate::scene::Scene {
             return false;
         }
         if self.specks.is_none() {
-            self.specks = Specks::new(card.0, &self.data, &self.programs, layers).ok();
-            // (From now on they are what the things seen by them read.)
-            if let Some(s) = &self.specks {
-                for (name, t) in NAMES.iter().zip(&s.pictures) {
-                    self.data.pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
-                }
-                if self.regroup(card.0).is_err() {
-                    self.specks = None;
-                }
-            }
+            self.things_room(card.0, Room::of(card.0, layers));
         }
         let Some(s) = &self.specks else { return false };
         let mut encoder = card.0.create_command_encoder(&Default::default());
         s.paint(card, &mut encoder, (&self.programs, &self.groups.shared, &self.data, &self.things), (kind, slot, by_what), of, ball);
         card.1.submit([encoder.finish()]);
         true
+    }
+    /// Whether there is room for the things' pictures; the room for them given, made aside: from then on they are what the things seen by them read.
+    pub fn has_things_room(&self) -> bool {
+        self.specks.is_some()
+    }
+    pub fn things_room(&mut self, device: &wgpu::Device, room: Room) {
+        self.specks = Specks::new(device, &self.data, &self.programs, room).ok();
+        let Some(s) = &self.specks else { return };
+        for (name, t) in NAMES.iter().zip(&s.pictures) {
+            self.data.pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
+        }
+        if self.regroup(device).is_err() {
+            self.specks = None;
+        }
     }
     /// What the things seen by their pictures are told of the window: its size, px.
     pub fn things_specks(&self, queue: &wgpu::Queue, window: [f32; 2]) {

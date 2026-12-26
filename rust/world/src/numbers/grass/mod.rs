@@ -207,6 +207,7 @@ pub fn grass_with(map: &GlobeMap, covers: &[Option<Q>], seed: u32, world: &TreeW
     let (slots, shade) = slots_of(&niches, &read, &lines);
     let covers = covers_grass(&kinds, &niches);
     tinted(&mut kinds, &niches, &covers);
+    kinds.iter_mut().for_each(|k| k.head_tone = dried(k.head_tone));
     let seen = vec![[[1.0, 0.0]; 3]; kinds.len()];
     Some(WorldGrass { lines, kinds, homes, niches, slots, shade, covers, seen })
 }
@@ -233,6 +234,24 @@ fn tinted(kinds: &mut [Grass], niches: &[Niche], covers: &[Option<CoverGrass>; 3
             g.tint = std::array::from_fn(|i| (g.green[i] / on.green[i].max(0.01)).clamp(0.0, TINTED));
         }
     }
+}
+
+/// How bright a head without a hue of its own is at the most, by the eye: a third of the light given back, as dry grass gives; a gold one more. (A
+/// silver one was at 0.79, 0.6 of the light, near snow's: a wood's floor was white with them, World 27, 2026-12-24.)
+pub const HEAD_LIGHT: f64 = 0.6;
+/// A head's colour as it is shown: one too bright duller, and a little warmer (straw, not chalk). Laid on once a world's kinds are chosen: they are told
+/// apart by their heads' colours too, and a world would have had others.
+fn dried(c: [f64; 3]) -> [f64; 3] {
+    let over = (head_light(c) / head_most(c)).max(1.0);
+    let warm = ((over - 1.0) / 0.1).min(1.0);
+    std::array::from_fn(|i| c[i] / over * (1.0 - [0.0, 0.02, 0.09][i] * warm))
+}
+/// The brightest it may be, by how far from grey it is.
+pub fn head_most(c: [f64; 3]) -> f64 {
+    HEAD_LIGHT + 0.4 * (c.iter().fold(0.0, |m: f64, v| m.max(*v)) - c.iter().fold(1.0, |m: f64, v| m.min(*v)))
+}
+pub fn head_light(c: [f64; 3]) -> f64 {
+    0.3 * c[0] + 0.55 * c[1] + 0.15 * c[2]
 }
 
 /// What a niche's places add up to: their weight, then each of a place's numbers by it.

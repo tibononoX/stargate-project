@@ -531,6 +531,7 @@ pub fn seeded_stars(seed: u32) -> Stars {
         // (The dead one lights nothing: the planet goes round the other.)
         let temperature = pick_main(r);
         let host = main_star(b, temperature, r);
+        let first = if crate::collapsed::collapsed(seed) { crate::collapsed::drawing_in(first, &host) } else { first };
         let hostile = 1f64.min(hostile_odds(&host) + 0.15);
         return lit_by(StarLayout::WidePair, vec![host, first], log_pick(r, 30.0, 400.0), hostile);
     }

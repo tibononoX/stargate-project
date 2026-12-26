@@ -58,6 +58,10 @@ pub enum Warmth {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum DroneOf {
     Bees(f32),
+    /// Flies or midges, Hz.
+    Flies(f32),
+    /// The birds of a cover too far to be told apart, and when they sing.
+    Flock(crate::flock::Kinds, Active),
     Bladders([f32; 5]),
     Pipes([f32; 5], f32),
 }
@@ -128,11 +132,27 @@ fn earthly(b: Biome) -> Option<Earthly> {
     let e = |birds, songs, night, insects, frogs, beasts, bees| Some(Earthly { birds, songs, night, insects, frogs, beasts, bees });
     match b {
         Biome::Forest => e((3.0, 6.0), &[Whistle, Warble, Trill, Chirps, Coo, Caw], &[(Hoot, 0.7)], &[(Cr, 0.7), (Ci, 0.3), (Gr, 0.15)], 0.4, &[(Bugle, 0.3), (Howl, 0.15)], 0.3),
-        Biome::Jungle => e((4.0, 6.0), &[Whistle, Warble, Trill, Chirps, Caw, Coo, Whistle], &[(Hoot, 0.6), (Churr, 0.3)], &[(Cr, 0.9), (Ka, 0.7), (Ci, 0.9)], 1.0, &[(Roar, 0.6), (Whoop, 0.3)], 0.1),
+        Biome::Jungle => e(
+            (4.0, 6.0),
+            &[Whistle, Warble, Trill, Chirps, Caw, Coo, Whistle],
+            &[(Hoot, 0.6), (Churr, 0.3)],
+            &[(Cr, 0.9), (Ka, 0.7), (Ci, 0.9)],
+            1.0,
+            &[(Roar, 0.6), (Whoop, 0.3)],
+            0.1,
+        ),
         Biome::Plains => e((2.0, 4.0), &[Trill, Warble, Chirps, Whistle], &[(Churr, 0.3)], &[(Gr, 0.9), (Cr, 0.8)], 0.2, &[(Whoop, 0.15)], 0.3),
         Biome::Swamp => e((2.0, 4.0), &[Whistle, Caw, Trill, Chirps], &[(Hoot, 0.5)], &[(Cr, 0.8), (Ci, 0.5), (Ka, 0.4)], 1.0, &[(Bellow, 0.4)], 0.0),
         Biome::Beach => e((1.0, 3.0), &[Cry, Pipe, Cry], &[], &[(Cr, 0.3)], 0.0, &[], 0.0),
-        Biome::Savanna => e((3.0, 5.0), &[Whistle, Chirps, Warble, Coo, Caw], &[(Churr, 0.5), (Hoot, 0.3)], &[(Ci, 0.8), (Cr, 0.8), (Gr, 0.6)], 0.6, &[(Roar, 0.7), (Whoop, 0.6), (Bellow, 0.25)], 0.2),
+        Biome::Savanna => e(
+            (3.0, 5.0),
+            &[Whistle, Chirps, Warble, Coo, Caw],
+            &[(Churr, 0.5), (Hoot, 0.3)],
+            &[(Ci, 0.8), (Cr, 0.8), (Gr, 0.6)],
+            0.6,
+            &[(Roar, 0.7), (Whoop, 0.6), (Bellow, 0.25)],
+            0.2,
+        ),
         Biome::Taiga => e((2.0, 4.0), &[Whistle, Trill, Chirps, Caw], &[(Hoot, 0.8)], &[(Cr, 0.2)], 0.3, &[(Howl, 0.7), (Bugle, 0.4)], 0.1),
         Biome::Tundra => e((1.0, 3.0), &[Pipe, Trill, Whistle], &[(Hoot, 0.3)], &[], 0.3, &[(Howl, 0.4)], 0.0),
         Biome::Mediterranean => e((2.0, 4.0), &[Warble, Whistle, Chirps, Coo], &[(Hoot, 0.4), (Churr, 0.3)], &[(Ci, 1.0), (Cr, 0.9), (Gr, 0.5)], 0.1, &[], 0.8),
@@ -158,7 +178,16 @@ fn chord(r: &mut Stream, base: f32, n: usize) -> [f32; 5] {
 pub(crate) fn singer_of(r: &mut Stream, kind: SongKind, class: Class, active: Active, many: Option<u32>, richness: f32) -> Singer {
     let (pitch, rate, far, _) = song(kind);
     let many = many.unwrap_or_else(|| 1 + (r.share() * 3.0) as u32);
-    Singer { kind, class, active, seed: r.whole(), pitch: between(r, pitch).round(), rate: between(r, rate) * (0.6 + 0.4 * richness), many: if far { 1 } else { many + 1 }, far: if far { (700.0, 3000.0) } else { (12.0, 120.0) } }
+    Singer {
+        kind,
+        class,
+        active,
+        seed: r.whole(),
+        pitch: between(r, pitch).round(),
+        rate: between(r, rate) * (0.6 + 0.4 * richness),
+        many: if far { 2 } else { many + 1 },
+        far: if far { (700.0, 3000.0) } else { (12.0, 120.0) },
+    }
 }
 pub(crate) fn chorus_of(r: &mut Stream, kind: ChorusKind, richness: f32) -> ChorusOf {
     let (class, active, level, many, warmth) = chorus_figures(kind);

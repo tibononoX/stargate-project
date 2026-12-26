@@ -6,10 +6,22 @@ fn airTo(way: vec3f, off: f32, high: f32, through: ptr<function, vec3f>, light: 
   let k: f32 = 0.5 + 63.0 * clamp((log2(off) - fr.u_farAir.x) / (fr.u_farAir.y - fr.u_farAir.x), 0.0, 1.0);
   let h: f32 = clamp((high - -3000.0) / 800.0, 0.0, 18.999);
   let h0: f32 = floor(h);
-  let at0: vec2f = vec2f(round_, (h0 * 64.0 + k) / 2560.0);
-  let at1: vec2f = at0 + vec2f(0.0, 64.0 / 2560.0);
-  *light = fr.u_farAir.z * mix(look_u_farAirs(at0, 0.0).xyz, look_u_farAirs(at1, 0.0).xyz, h - h0);
-  *through = mix(look_u_farAirs(at0 + vec2f(0.0, 0.5), 0.0).xyz, look_u_farAirs(at1 + vec2f(0.0, 0.5), 0.0).xyz, h - h0);
+  let at0: vec2f = vec2f(round_, (h0 * 64.0 + k) / 1280.0);
+  let at1: vec2f = at0 + vec2f(0.0, 64.0 / 1280.0);
+  *light = fr.u_farAir.z * mix(look_u_farAirs(at0, 0).xyz, look_u_farAirs(at1, 0).xyz, h - h0);
+  *through = mix(look_u_farAirs(at0, 1).xyz, look_u_farAirs(at1, 1).xyz, h - h0);
+}
+
+// How much of the star's own light, scattered once, each step of `airLight` has, where the land shades the air: laid by `landInAir_` (falls/airs) for the far air's
+// picture and the far trees' dots, with the new light (docs/rust-plan/15-the-new-light, L4a); all of it for whoever lays none.
+var<private> airShaded_: bool = false;
+var<private> airOpens_: array<f32, 16>;
+// Where a step of so many ends, from 0 to 1 of the way.
+fn stepEnds_(i: i32, steps: i32, lean: f32) -> f32 {
+  let u: f32 = (f32(i) + 1.0) / f32(steps);
+  // (Never pow(0.0, k): Direct3D's may give NaN, which its min() turns white. The last step ends at t1 exactly.)
+  let p: f32 = pow(max(select(1.0 - u, u, lean >= 0.0), 1e-6), abs(lean));
+  return select(select(1.0 - p, p, lean >= 0.0), 1.0, i == steps - 1);
 }
 
 // The air from o (its place, from the planet's middle) the way d, between t0 and t1 (radii): what it lets through, and the light it sends to the eye (the star's
@@ -69,12 +81,8 @@ if (moons == 5 && fr.u_bodyLight[5].w > 0.0) {
   var thr: vec3f = vec3f(1.0);
   var sum: vec3f = vec3f(0.0);
   var before: f32 = 0.0;
-  let k: f32 = abs(lean);
   for (var i: i32 = 0; i < steps + fr.u_zero; i++) {
-    let u: f32 = (f32(i) + 1.0) / f32(steps);
-    // (Never pow(0.0, k): Direct3D's may give NaN, which its min() turns white. The last step ends at t1 exactly.)
-    let p: f32 = pow(max(select(1.0 - u, u, lean >= 0.0), 1e-6), k);
-    let to: f32 = select(select(1.0 - p, p, lean >= 0.0), 1.0, i == steps - 1);
+    let to: f32 = stepEnds_(i, steps, lean);
     let dt: f32 = (to - before) * (t1 - t0);
     let at: vec3f = o + d * (t0 + 0.5 * (before + to) * (t1 - t0));
     before = to;
@@ -89,7 +97,11 @@ if (moons == 5 && fr.u_bodyLight[5].w > 0.0) {
     let w: vec3f = within(ext * dt) * dt;
     let h0: f32 = max(high, 0.0);
     let sun: f32 = dot(at, fr.u_sunAt) / r;
-    var S: vec3f = sunThrough(h0, sun) * (sg * gasPhase + sd * dustPhase + sh * hazePhase) + manyTimes(h0, sun) * scatter;
+    var once: vec3f = sunThrough(h0, sun) * (sg * gasPhase + sd * dustPhase + sh * hazePhase);
+    if (airShaded_) {
+      once *= airOpens_[i];
+    }
+    var S: vec3f = once + manyTimes(h0, sun) * scatter;
     if (0 < moons) {
       let mu: f32 = dot(at, fr.u_bodyAt[0]) / r;
       S += fr.u_bodyLight[0].xyz * (sunThrough(h0, mu) * (sg * gasPhaseM[0] + sd * dustPhaseM[0] + sh * hazePhaseM[0]) + manyTimes(h0, mu) * scatter);

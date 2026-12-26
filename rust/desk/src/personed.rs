@@ -6,7 +6,7 @@ use draw::scene::Scene;
 use forms::person::model::{Model, Triangles, read_model};
 use sim::aboard::within::Held;
 use sim::foot::{Ground, Mover};
-use sim::person::body::{Walker, Who, driven, walked, walker_again, walker_at};
+use sim::person::body::{Did, Walker, Who, driven, walked, walker_again, walker_at};
 use sim::person::motion::{Motion, motion_of};
 
 use crate::card::Card;
@@ -78,6 +78,47 @@ impl Personed {
     pub fn chest(&self, p: [f64; 3]) -> Option<[f64; 3]> {
         let at = self.walker.as_ref().map(|w| sim::person::body::point_of(w, &self.model, forms::person::skeleton::bone::UPPER_CHEST, p))?;
         Some(self.held.map_or(at, |h| h.at(at)))
+    }
+    /// His outline as he stands now, in the plane of a gate's water (its own frame: to its side, over its ground, m): his limbs, each a line and how thick.
+    pub fn outline(&self) -> Option<crate::crossing::Limbs> {
+        let (mut limbs, mut thick) = ([[0.0; 4]; draw::through::LIMBS], [0.0; draw::through::LIMBS]);
+        for (k, (a, b, r)) in self.limbs()?.into_iter().enumerate() {
+            limbs[k] = [a[0], a[1], b[0], b[1]].map(|v| v as f32);
+            thick[k] = r as f32;
+        }
+        Some((limbs, thick))
+    }
+    /// Where the water's plane cuts him now (`stirring.rs`), in the same frame; his clothes and what he bears a little over his limbs.
+    pub fn cut(&self) -> crate::stirring::Cuts {
+        self.limbs().map_or([None; draw::through::LIMBS], |all| all.map(|(a, b, r)| crate::stirring::cut(a, b, 1.3 * r)))
+    }
+    /// His limbs, each from where to where and how thick, m.
+    fn limbs(&self) -> Option<[([f64; 3], [f64; 3], f64); draw::through::LIMBS]> {
+        use forms::person::skeleton::{Sided as S, bone, reference, sided};
+        let w = self.walker.as_ref()?;
+        let at = |b: usize| w.pose.at[b];
+        let [hx, hy, hz] = reference(bone::HEAD);
+        let crown = sim::person::body::point_of(w, &self.model, bone::HEAD, [hx, hy + 0.11, hz]);
+        let of = |s: S, side: usize| at(sided(s, side));
+        let trunk = [(at(bone::HIPS), at(bone::NECK), 0.135), (at(bone::HEAD), crown, 0.095), (of(S::UpperArm, 0), of(S::UpperArm, 1), 0.08), (of(S::UpperLeg, 0), of(S::UpperLeg, 1), 0.10)];
+        let sides = [0, 1].into_iter().flat_map(|k| {
+            [(S::UpperArm, S::LowerArm, 0.055), (S::LowerArm, S::Hand, 0.045), (S::Hand, S::Fingertips, 0.04), (S::UpperLeg, S::LowerLeg, 0.085), (S::LowerLeg, S::Foot, 0.06), (S::Foot, S::Toes, 0.05)].map(|(a, b, r)| (of(a, k), of(b, k), r))
+        });
+        let mut all = trunk.into_iter().chain(sides);
+        Some(std::array::from_fn(|_| all.next().map_or(([0.0; 3], [0.0; 3], 0.0), |(a, b, r)| (a, b, r * self.model.size))))
+    }
+    /// What he did as he last moved, where he is reckoned.
+    pub fn did(&self) -> &[Did] {
+        self.walker.as_ref().map_or(&[], |w| &w.did[..])
+    }
+    /// How high the sole under each foot's toes is over what lies there (`stood`), m, his left first; none: that foot is in the air.
+    pub fn soles(&self, stood: &dyn Fn(f64, f64) -> f64) -> [Option<f64>; 2] {
+        use forms::person::skeleton::{Sided, reference, sided};
+        [0, 1].map(|side| {
+            let (w, toes) = (self.walker.as_ref().filter(|w| w.feet[side].planted)?, sided(Sided::Toes, side));
+            let [x, y, z] = w.pose.at[toes];
+            Some(y - reference(toes)[1] * self.model.size - stood(x, z))
+        })
     }
     /// How high the ground is that each of his feet was put on, his left first.
     pub fn footing(&self) -> Option<[f64; 2]> {

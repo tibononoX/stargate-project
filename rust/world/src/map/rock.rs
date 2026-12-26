@@ -143,3 +143,15 @@ impl RockShape {
         self.radius * (self.base_of(self.own(way)) - 1.0)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    /// The near land knows such a moon by its radius (its ice lies over its rock, however high its lumps stand): the same one.
+    #[test]
+    fn the_near_land_knows_a_rock_by_the_same_radius() {
+        let rules = include_str!("../../rules/made/ground.wgsl");
+        let under = rules.lines().find_map(|l| l.strip_prefix("const ROCK_UNDER_: f32 = ")?.strip_suffix(';')?.parse::<f64>().ok());
+        assert_eq!(under, Some(super::ROCK_UNDER));
+        assert!(rules.contains("if (world_.R_ < ROCK_UNDER_) {"), "ground.wgsl asks no more whether it is one");
+    }
+}

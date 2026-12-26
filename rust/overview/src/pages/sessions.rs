@@ -9,7 +9,7 @@ use super::home::figures;
 use super::issues;
 use super::{Asked, Page, Shown, jobs, openers, turns};
 use crate::clock::{HOUR, ago, left, now, since};
-use crate::parts::{self, clicked, columns, counting, heading, laid, none, say, scrolled, step, steps, tip, under};
+use crate::parts::{self, clicked, columns, counting, heading, laid, none, pointed, say, scrolled, step, step_bits, steps, tip, under};
 use crate::read::sessions::unlinked;
 use crate::view::sessions::{Day, How, One, To};
 use crate::view::{Row, View};
@@ -132,6 +132,8 @@ fn line(ui: &mut Ui, s: &One, on: bool) -> Response {
             let ahead = bar.left() + bar.width() * s.done as f32 / s.list.len() as f32;
             p.rect_filled(Rect::from_min_max(pos2(ahead, bar.top()), bar.max), 0.0, look::faded(look::GROUND, 0.6));
         }
+        let bits = step_bits(bar, s.list.iter().map(|s| (s.text.as_str(), s.at)));
+        return pointed(ui, seen, &bits, "");
     }
     seen
 }
@@ -286,7 +288,8 @@ fn today(ui: &mut Ui, r: Rect, d: &Day) {
     let seen = ui.interact(Rect::from_min_max(rest.min, pos2(rest.right(), lane + 0.9 * UNIT)), ui.scope_id().with("day"), Sense::hover());
     let Some(at) = seen.hover_pos() else { return };
     let words = if at.y >= lane - 0.15 * UNIT {
-        d.turns.iter().rev().find(|t| at.x >= x(t.asked) - 2.0 && at.x <= x(t.to) + 2.0).map(|t| t.tip.clone())
+        let ran = d.turns.iter().rev().find(|t| at.x >= x(t.from) - 2.0 && at.x <= x(t.to) + 2.0).map(|t| t.tip.clone());
+        ran.or_else(|| d.turns.iter().rev().find(|t| at.x >= x(t.asked) && at.x <= x(t.from)).map(|t| format!("Waited {} in line", crate::clock::took(t.from - t.asked))))
     } else {
         let hour = |h: &&(i64, i64)| at.x >= x(h.0) && at.x < x(h.0 + HOUR);
         d.hours.iter().find(hour).map(|h| format!("{} tokens written from {:02} to {:02} h", crate::view::tokens::count(h.1), (h.0 - d.from) / HOUR, (h.0 - d.from) / HOUR + 1))

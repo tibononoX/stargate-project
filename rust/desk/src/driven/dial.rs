@@ -56,6 +56,10 @@ pub fn next(d: &Dialled, keys: &[DhdKey], to: u32) -> Result<Next, String> {
     let want = dial_sequence(here, there).ok_or_else(|| format!("{called} cannot be dialled from here: this gate's own point of origin is in its address"))?;
     let gate = m.gate(d.here).ok_or("no gate here")?;
     let calm = d.leads().is_some_and(|l| l.planet == to && l.ready);
+    // (The wormhole one came by, open still: shut first, as whoever came through it may.)
+    if d.may_shut() && gate.phase == GatePhase::Open {
+        return Ok(Next::Press(Spot::Dome));
+    }
     of_gate(&gate, &want, (to, calm), |id| name(m, id), |letter| keys.iter().position(|k| k.glyph.letter == letter))
 }
 /// By how the gate is: `want`, the letters to press; `calm`, whether it leads there and takes one.
@@ -82,7 +86,9 @@ fn of_gate(g: &GateState, want: &str, (to, calm): (u32, bool), called: impl Fn(u
         GatePhase::Dialing | GatePhase::Encoding => Ok(Next::Press(Spot::Dome)),
         GatePhase::Failed if dialled == want => Err("dialled whole, and the gate did not lock: the gate there is busy, or is not there".into()),
         GatePhase::Failed if g.until.is_none() => Ok(Next::Press(Spot::Dome)),
-        GatePhase::Locked if g.peer == Some(to) => Ok(Next::Press(Spot::Dome)),
+        GatePhase::Locked if g.peer.is_none_or(|p| p == to) => Ok(Next::Press(Spot::Dome)),
+        // (P3W-451's.)
+        GatePhase::Open | GatePhase::Closing if g.peer.is_none() => Err("it opened for a moment and leads nowhere: no gate is reached from here".into()),
         GatePhase::Locked => Ok(Next::Wait("waiting for the gate to let go of another address", LETS_GO)),
         GatePhase::Open if g.peer == Some(to) => Ok(Next::Wait("waiting for the wormhole to be calm", GATE)),
         // (Open to elsewhere: shut first.)
@@ -145,8 +151,16 @@ mod tests {
         }
         let abydos = named(&d.machine, HERE, "Abydos").expect("Abydos");
         assert!(next(&d, &keys, abydos).is_err_and(|e| e.contains("gone") && e.contains("Anubis")));
-        // (The other end of the same wormhole.)
-        let there = d.there(alaris);
-        assert!(next(&there, &keys, chulak).is_err_and(|e| e.contains("comes in from World 3000")));
+        // (The other end of the same wormhole: he who came through it shuts it, then dials.)
+        let mut there = d.there(alaris);
+        assert!(there.may_shut());
+        assert_eq!(next(&there, &keys, chulak).ok(), Some(Next::Press(Spot::Dome)));
+        there.press_part(Spot::Dome, &keys, now);
+        for _ in 0..1000 {
+            now += 16.0;
+            there.beat(&keys, now, &mut look);
+        }
+        assert!(there.machine.gate(alaris).is_none_or(|g| g.phase == GatePhase::Idle) && !there.may_shut(), "shut, and no longer his to shut");
+        assert!(matches!(next(&there, &keys, chulak), Ok(Next::Press(Spot::Key(_)))));
     }
 }

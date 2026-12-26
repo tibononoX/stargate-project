@@ -116,14 +116,18 @@ fn the_third_turn_says_what_opens_it() {
     let told = |t: &Turns, l: &Live| third(t).told(l, NOW).map(|t| (t.open, t.words));
     let of = |open, words: &str| Some((open, words.to_string()));
     let quiet = live(0.4, 30.0);
-    let normal = all(Mode::Slow, &two, std::slice::from_ref(&build));
-    assert_eq!(told(&normal, &quiet), of(true, "processor at 40 %, shuts over 48 %"));
-    assert_eq!(told(&normal, &live(0.61, 30.0)), of(false, "processor at 61 %, opens under 48 %"));
-    assert_eq!(told(&all(Mode::Normal, &two, std::slice::from_ref(&build)), &live(0.61, 30.0)), of(true, "processor at 61 %, shuts over 73 %"));
-    assert_eq!(told(&normal, &live(0.4, 9.0)), of(false, "9 GB of memory free, opens from 12"));
-    assert_eq!(told(&normal, &Live::default()), of(false, "the computer is being read"));
+    let slow = all(Mode::Slow, &two, std::slice::from_ref(&build));
+    assert_eq!(told(&slow, &quiet), of(true, "processor at 40 %, shuts over 98 %"));
+    assert_eq!(told(&slow, &live(0.99, 30.0)), of(false, "processor at 99 %, opens under 98 %"));
+    let light = Turns { done: vec![ran("c", 12); 3], ..slow.clone() };
+    assert_eq!(told(&light, &live(1.0, 30.0)), of(true, "processor at 100 %, room for one more"));
+    assert_eq!(told(&all(Mode::Normal, &two, std::slice::from_ref(&build)), &live(0.61, 30.0)), of(true, "30 GB of memory free, shuts under 12"));
+    assert_eq!(told(&slow, &live(0.4, 9.0)), of(false, "9 GB of memory free, opens from 12"));
+    assert_eq!(told(&slow, &Live::default()), of(false, "the computer is being read"));
     let young = [two[0].clone(), on("c", "build", 5000)];
-    assert_eq!(told(&all(Mode::Slow, &young, std::slice::from_ref(&build)), &quiet), of(false, "processor at 40 %, opens under 26 %"), "the one begun isn't seen yet");
+    let free = all(Mode::Normal, &young, std::slice::from_ref(&build));
+    assert_eq!([told(&free, &live(1.0, 30.0)), told(&free, &live(0.1, 9.0))], [of(true, "30 GB of memory free, shuts under 12"), of(false, "9 GB of memory free, opens from 12")]);
+    assert_eq!(told(&all(Mode::Slow, &young, std::slice::from_ref(&build)), &live(0.8, 30.0)), of(false, "processor at 80 %, opens under 76 %"), "the one begun isn't seen yet");
     // (By the turns alone, whatever the computer does.)
     let timing = Ticket { timing: true, ..ticket("t", "t", 1) };
     let timing_waits = timing.clone();
@@ -173,12 +177,14 @@ fn one_in_line_is_put_first_by_hand() {
     let kept = || std::fs::read_to_string(dir.join(FIRST)).expect("kept");
     for id in ["b", "e"] {
         std::fs::write(dir.join(format!("{id}.ticket")), "{}").expect("written");
-        put_first(&dir, id, true).expect("put");
+        put_first(&dir, id).expect("put");
     }
     assert_eq!(kept(), r#"{"ids":["e","b"]}"#, "the last one put goes before");
+    put_first(&dir, "b").expect("put");
+    assert_eq!(kept(), r#"{"ids":["b","e"]}"#, "one put before goes to the top again");
     std::fs::remove_file(dir.join("b.ticket")).expect("gone");
-    put_first(&dir, "e", false).expect("back");
-    assert_eq!(kept(), r#"{"ids":[]}"#);
+    put_first(&dir, "e").expect("put");
+    assert_eq!(kept(), r#"{"ids":["e"]}"#, "one that waits no more is let go");
     std::fs::remove_dir_all(&dir).ok();
 
     let mut seen = All::made();
@@ -189,13 +195,42 @@ fn one_in_line_is_put_first_by_hand() {
     assert_eq!(puts(&seen), [None, Some(true), None]);
 }
 
+/// A run that uses what its session asked for before it is never before that (the owner, 2026-12-25: "can't be pushed further up than the ones they depend
+/// on"): put first, it takes it along. The same cases as in scripts/turn.test.mjs.
+#[test]
+fn a_run_is_never_before_what_it_waits_for() {
+    use overview::read::{guess::usual, turns::{lifted, starts}};
+    let build = Ticket { kind: "build".into(), purpose: "Built, 10 min".into(), ..ticket("a", "suns", 1) };
+    let shots = Ticket { kind: "pictures".into(), purpose: "Ten pictures, 2 min".into(), ..ticket("b", "suns", 2) };
+    let other = ticket("c", "editor", 3);
+    let ids = |all: &[Ticket]| queue(all, 9, Mode::Normal).into_iter().map(|t| t.id).collect::<String>();
+    assert_eq!(ids(&[build.clone(), Ticket { put: Some(0), brief: true, ..shots.clone() }, other.clone()]).replace('c', ""), "ab");
+    assert_eq!(ids(&[build.clone(), Ticket { timing: true, put: Some(0), ..shots.clone() }]), "ab");
+    let put = |put: &[&str], all: &[Ticket]| lifted(&put.iter().map(|p| p.to_string()).collect::<Vec<_>>(), all).concat();
+    let all = [build.clone(), shots.clone(), other];
+    assert_eq!([put(&["b"], &all), put(&["c", "b", "a", "gone"], &all)], ["ab", "cab"]);
+    let on = Ticket { started: Some(1), ..build.clone() };
+    assert_eq!(put(&["b"], &[on.clone(), shots.clone()]), "b");
+    assert_eq!(put(&["b"], &[Ticket { root: "y".into(), ..build.clone() }, shots.clone()]), "b", "in another folder it uses nothing of it");
+    // Beside the build a turn is free, but it starts once that is over.
+    let long = usual(&[], &build).expect("told");
+    assert_eq!(starts(&[on], std::slice::from_ref(&shots), &[], 1, Mode::Normal), [Some(1 + long)]);
+    assert_eq!(starts(&[], &[build, shots], &[], 1, Mode::Normal), [Some(1), Some(1 + long)]);
+}
+
 /// The kinds of sessions the owner favours: theirs go before the others, as scripts/turn.mjs has it, which knows them by the names written for it here.
 #[test]
 fn a_kind_of_session_is_favoured_in_line() {
-    use overview::read::turns::{FAIR_MS, FAVOUR, Favour, favour};
+    use overview::read::turns::{FAIR_MS, FAVOUR, Favour, SOON_MS, favour};
     let line = [Ticket { started: Some(1), ..ticket("a", "a", 1) }, ticket("b", "b", 2), Ticket { fav: true, ..ticket("c", "hud", 3) }, Ticket { first: true, ..ticket("m", "merging", 4) }];
     let ids = |now| queue(&line, now, Mode::Normal).into_iter().map(|t| t.id).collect::<String>();
     assert_eq!([ids(9), ids(2 + FAIR_MS)], ["mcb", "mbc"], "one that has waited long is passed no more");
+
+    // A short job goes before the longer ones, after those: as in scripts/turn.test.mjs.
+    let short = [line[0].clone(), line[1].clone(), Ticket { brief: true, ..ticket("s", "sea", 5) }];
+    let ids = |all: &[Ticket], now| queue(all, now, Mode::Normal).into_iter().map(|t| t.id).collect::<String>();
+    assert_eq!([ids(&short, 9), ids(&short, 2 + SOON_MS)], ["sb", "bs"]);
+    assert_eq!(ids(&[&short[..], &line[2..]].concat(), 9), "mcsb");
 
     let mut seen = All::made();
     seen.sessions[0].title = "UI - Sea waves".into();
@@ -236,7 +271,7 @@ fn the_line_s_buttons_are_clicked() {
             click(&ctx, &v, &mut shown, true, at, &mut time);
         }
         let mut out: Vec<(String, bool)> = shown.asked.iter().filter_map(|a| match a {
-            Asked::First(id, on) => Some((id.clone(), *on)),
+            Asked::First(id) => Some((id.clone(), true)),
             Asked::Favour(tags) => Some((tags.join("+"), true)),
             _ => None,
         }).collect();
@@ -245,11 +280,12 @@ fn the_line_s_buttons_are_clicked() {
     };
     let of = |all: &[(&str, bool)]| all.iter().map(|(id, on)| (id.to_string(), *on)).collect::<Vec<_>>();
     // (Down the arrows' column, then along the heading's line, wherever it stands.)
-    let arrows = asked(&all, &mut (0..60).map(|k| Pos2::new(856.0, 400.0 + 10.0 * k as f32)));
-    assert_eq!(arrows, of(&[("b", false), ("c", true), ("d", true)]));
+    let mut arrows = asked(&all, &mut (0..60).map(|k| Pos2::new(1565.0, 400.0 + 10.0 * k as f32)));
+    arrows.retain(|(id, _)| ["b", "c", "d"].contains(&id.as_str()));
+    assert_eq!(arrows, of(&[("b", true), ("c", true), ("d", true)]));
     all.turns.favour.tags = vec!["UI".into()];
-    let mut along = |y: f32| asked(&all, &mut (0..45).map(|k| Pos2::new(500.0 + 13.0 * k as f32, y)));
+    let mut along = |y: f32| asked(&all, &mut (0..45).map(|k| Pos2::new(1050.0 + 13.0 * k as f32, y)));
     // (Auto lets all go; so does UI, the one lit; Debug is lit beside it.)
-    let kinds = (0..12).map(|k| along(400.0 + 20.0 * k as f32)).find(|f| !f.is_empty());
+    let kinds = (0..12).map(|k| along(360.0 + 20.0 * k as f32)).find(|f| !f.is_empty());
     assert_eq!(kinds, Some(of(&[("", true), ("UI+Debug", true)])));
 }

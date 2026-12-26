@@ -23,7 +23,7 @@ use base::stream::Stream;
 use rings::{RINGS, ROWS};
 use tunnel::{Bears, Tunnel, V3, most, place_along, tunnel_of, unit};
 pub use params::{WORMHOLE, WormholeParams};
-pub use view::View;
+pub use view::{LINES, Lines, View};
 
 /// Stepping in, s from its first picture, all white: white till when; wholly out of it; one's last view all streaks, gone; the eye turns into the
 /// tunnel, from, to.
@@ -246,6 +246,16 @@ impl Trip {
     /// When one comes out, s from now (none: the world isn't there yet).
     pub fn arrives_in(&self) -> Option<f64> {
         self.ready_at.map(|_| most(0.0, self.ends_at() + ARRIVAL.held - self.time))
+    }
+    /// Its bands of light, as they pass; its seed; how hard it bends now, 0 to 1 (as the eye leans into it): what its sound is made by.
+    pub fn bands(&self) -> &[Band] {
+        &self.bands
+    }
+    pub fn seed(&self) -> u32 {
+        self.seed
+    }
+    pub fn bends(&self) -> f64 {
+        (self.lean.abs() / (self.p.leans.to_radians() * 1.25).max(1e-6)).min(1.0)
     }
     /// The stars closing in, as their sound needs it.
     pub fn slit_heard(&self) -> SlitHeard {

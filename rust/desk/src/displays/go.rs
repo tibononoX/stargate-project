@@ -107,6 +107,8 @@ pub struct State {
     rows: Vec<Row>,
     /// The list is to be made again: it was called, another kind is kept, a mark was set.
     anew: bool,
+    /// How many places its land had when the list was last made.
+    lands: usize,
     keep: usize,
     /// The row in hand, how far the hand's band has come to it; the first shown, how far the list has come to it.
     sel: usize,
@@ -143,6 +145,7 @@ impl Default for State {
             known: Vec::new(),
             rows: Vec::new(),
             anew: true,
+            lands: 0,
             keep: 0,
             sel: 0,
             lit: 0.0,
@@ -348,6 +351,8 @@ impl State {
 
     /// Its world's bodies known, once a world; what was picked on another world let go, its own marks taken up.
     pub fn of(&mut self, which: Which, bodies: &SystemBodies, places: &Places) {
+        // (The land's are found a moment after its world is there.)
+        self.anew |= core::mem::replace(&mut self.lands, places.list.len()) != places.list.len();
         if self.of == Some(which) {
             return;
         }
@@ -366,10 +371,12 @@ impl State {
         self.rows.clear();
         let h = n.here;
         let none = Words::default();
-        if self.keep <= LAND_ONLY {
+        if self.keep <= LAND_ONLY
+            && let Some(at) = h.gate
+        {
             let mut fact = none;
             let _ = write!(fact, "its DHD dials it");
-            self.rows.push(Row { of: Of::Gate, kind: Kind::Gate, name: words("Stargate"), fact, at: h.gate, radius: 0.0, wide: 0.0 });
+            self.rows.push(Row { of: Of::Gate, kind: Kind::Gate, name: words("Stargate"), fact, at, radius: 0.0, wide: 0.0 });
         }
         if self.keep == 0 || self.keep == MARKS_ONLY {
             for m in self.marks.iter().rev() {
@@ -419,7 +426,9 @@ impl State {
     }
     /// The gate, one's marks and the land's places: where each is from the planet's middle, its kind, whether it is picked.
     pub fn near(&self, n: &Near<'_>, out: &mut dyn FnMut(V3, Kind, bool)) {
-        out(n.here.gate, Kind::Gate, self.picked == Some(Of::Gate));
+        if let Some(gate) = n.here.gate {
+            out(gate, Kind::Gate, self.picked == Some(Of::Gate));
+        }
         for m in &self.marks {
             out(m.at, Kind::Mark, self.picked == Some(Of::Mark(m.n)));
         }
@@ -460,7 +469,7 @@ impl State {
     /// What is kept as the target, the gate too: which, where, its radius.
     pub fn aim(&self, n: &Near<'_>) -> Option<Aim> {
         let of = self.picked?;
-        let (at, radius) = if of == Of::Gate { (n.here.gate, 0.0) } else { self.target(n).map(|(at, radius, _)| (at, radius))? };
+        let (at, radius) = if of == Of::Gate { (n.here.gate?, 0.0) } else { self.target(n).map(|(at, radius, _)| (at, radius))? };
         Some(Aim { of, at, radius })
     }
     /// Where what is picked is now, from the planet's middle, its radius, its name; none for the gate, which has its own mark.
@@ -528,7 +537,7 @@ fn known(b: &SystemBody, name: &str) -> Known {
     let airs = |a: BodyAir| match a {
         BodyAir::None => "no air",
         BodyAir::Thin => "thin air",
-        BodyAir::Earthlike => "air like the Earth's",
+        BodyAir::Earthlike => "Earth-like air",
         BodyAir::Thick => "thick air",
         BodyAir::Hazy => "a haze",
         BodyAir::Giant | BodyAir::IceGiant => "no ground",
@@ -545,8 +554,7 @@ fn known(b: &SystemBody, name: &str) -> Known {
             let of = if kind == PlanetKind::IceGiant { "ice giant" } else { "gas" };
             write!(fact, "{of} · {moons} moon{}", if moons == 1 { "" } else { "s" })
         }
-        (None, Some(w)) if moon => write!(fact, "{} · {:.2} g", airs(w.air), w.gravity),
-        (None, Some(w)) => write!(fact, "{:.2} g · {}", w.gravity, airs(w.air)),
+        (None, Some(w)) => write!(fact, "{} · {:.2} g", airs(w.air), w.gravity),
         (None, None) => Ok(()),
     };
     Known { kind: if moon { Kind::Moon } else { Kind::Planet }, ball, name: words(name), fact }

@@ -12,9 +12,9 @@ Where the sun, the moons, the giant, the other suns and planets are at a moment 
 - `rules/src/heavens/reflects.rs`
 - `rules/src/heavens/giant_face.rs`
 
-**Door**: `SkySystem` (`of`, `at`, `body_of`: a planet's place on the map by its place among the planets), `Seat`, `Heavens`, `MoonNow`, `SunNow`, `PlanetNow`, `GiantNow`, `Round`, `gate_basis`; `GiantFace`, `giant_face`, `giant_albedo`; `moon_phase`, `lambert_phase`, `albedo_of`, `law_of`, `planetshine`, `planet_over`, `planet_albedo`, `Veil`; `covered`, `seen_middle`, `sun_on_moon`, `lit_share`, `apart`, `hill_of`, `laplace_axis`.
+**Door**: `SkySystem` (`of`, `at`, `body_of`: a planet's place on the map by its place among the planets, `sun`: the star it goes round, there), `Seat`, `Heavens`, `MoonNow`, `SunNow`, `PlanetNow`, `GiantNow`, `Round`, `gate_basis`; `GiantFace`, `giant_face`, `giant_albedo`; `moon_phase`, `lambert_phase`, `albedo_of`, `law_of`, `planetshine`, `planet_over`, `planet_albedo`, `Veil`; `covered`, `seen_middle`, `sun_on_moon`, `lit_share`, `apart`, `hill_of`, `laplace_axis`.
 
-Door sum: `22df3d34`
+Door sum: `2a74a7cc`
 
 ## In and out
 

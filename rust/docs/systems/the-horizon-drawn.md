@@ -3,7 +3,7 @@
 ## Job
 
 The open gate's water on the card: its picture, a square one of the surface drawn each frame as today's `HorizonRenderer` tells it, off a map of each place's own moment in its shimmer made once a size; and its sheet, that picture laid on a bent, waved disc in the gate, over what is behind it.
-**Not its job**: what they are told ([the wormhole opening and closing](the-wormhole-opening.md): `sim::horizon::told`); when a wormhole is there ([the gate dialled](the-gate-dialled.md)).
+**Not its job**: the place behind it, and whatever goes through it ([through the gate's water](through-the-water.md)); what they are told ([the wormhole opening and closing](the-wormhole-opening.md): `sim::horizon::told`); when a wormhole is there ([the gate dialled](the-gate-dialled.md)).
 
 ## Owns
 
@@ -19,9 +19,9 @@ The open gate's water on the card: its picture, a square one of the surface draw
 - `draw/shaders/pass/smear.wgsl`
 - `desk/src/horizoned.rs`
 
-**Door**: `draw::horizon`: `put`, `put_foam`, `put_smear`, `put_sheet` (a uniform laid by today's name), `Step`, `BLOCK`, `SHEET`, `FOAM`, `SMEAR`, `PHASE`, `DISC`, `ASIDE`, `FORMAT`; `Scene::horizon_put`, `horizon_has`, `horizon_sized`, `horizon_pictured`, `horizon_told`; `desk::horizoned`: `Horizoned` (`beat`, `glow`).
+**Door**: `draw::horizon`: `put`, `put_foam`, `put_smear`, `put_sheet` (a uniform laid by today's name), `Step`, `BLOCK`, `SHEET`, `FOAM`, `SMEAR`, `PHASE`, `DISC`, `ASIDE`, `FORMAT`; `Scene::horizon_put`, `horizon_has`, `horizon_sized`, `horizon_pictured`, `horizon_told`; `desk::horizoned`: `Horizoned` (`beat`, `glow`, `clock`: its water's own).
 
-Door sum: `8628dcfd`
+Door sum: `f6fea076`
 
 ## In and out
 
@@ -49,4 +49,4 @@ A square of 256 to 1,536 px a side shaded each frame while a wormhole is there (
 
 ## State
 
-Written on 2026-12-20 (phase 6, step e). Seen on world 3000, dialled: the water in the gate. Its foam is drawn as it opens. **To compare with today's at the phase's end**: as it opens, the trees behind the gate show through its upper part (its picture not whole yet, as it seems, or its sheet bent back among them). Not yet: the picture's smaller sizes (read at its first only: it may glitter from afar), the small copy its light is measured on (the default look's light stands in, without its flicker), its sheet's depth where a whirlpool shows, lightning on it, the bloom.
+Written on 2026-12-20 (phase 6, step e). Seen on world 3000, dialled: the water in the gate. Its foam is drawn as it opens. **To compare with today's at the phase's end**: as it opens, the trees behind the gate show through its upper part (its picture not whole yet, as it seems, or its sheet bent back among them). Not yet: the picture's smaller sizes (read at its first only: it may glitter from afar), the small copy its light is measured on (the default look's light stands in; its flicker is made: [the gate dialled](the-gate-dialled.md)), its sheet's depth where a whirlpool shows, lightning on it, the bloom.

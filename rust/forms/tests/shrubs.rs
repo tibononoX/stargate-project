@@ -4,6 +4,7 @@
 use std::time::Instant;
 
 use forms::flora::STRIDE;
+use forms::flora::shut::TOLD;
 use forms::flora::shrubs::{Blade, FORMS, FULL_MOST, GROWN, Grounds, HOMES, Home, MID_MOST, MOST, STANDS, Shrub, shrubs};
 use forms::place::{TreePlace, TreeWorld};
 use forms::year::Habit;
@@ -52,7 +53,7 @@ fn holds(k: &Shrub, what: &str) {
         for (i, c) in p.full.chunks_exact(STRIDE).chain(p.mid.chunks_exact(STRIDE)).enumerate() {
             assert!(c.iter().all(|v| v.is_finite()), "{what}: a corner");
             let n = f64::from(c[3] * c[3] + c[4] * c[4] + c[5] * c[5]).sqrt();
-            assert!((n - 1.0).abs() < 1e-3, "{what}: a way out {n} long");
+            assert!(n > TOLD[0] - 1e-3 && n < TOLD[1] + 1e-3, "{what}: {n} of the light left");
             let at = [0, 1, 2].map(|q| f64::from(c[q]));
             (far, low) = (far.max(at[0].hypot(at[2])), low.min(at[1]));
             // (Its height its full model's: its middle level's leaves are bigger.)
@@ -60,6 +61,18 @@ fn holds(k: &Shrub, what: &str) {
             let off = at[0].hypot(at[2]).hypot(at[1] - made.ball.centre[1] * k.high);
             assert!(off <= made.ball.radius * k.high * 1.001, "{what}: out of its ball");
         }
+        // (The light left in it: a crown's top in nearly all of it, its heart in less; its two levels as light as each other.)
+        let lit = |of: &[f32]| {
+            let (mut all, mut n, mut top, mut least) = (0f64, 0f64, 0f64, 1f64);
+            for c in of.chunks_exact(STRIDE).filter(|c| c[9].round() == 55.0) {
+                let left = f64::from(c[3] * c[3] + c[4] * c[4] + c[5] * c[5]).sqrt();
+                (all, n, top, least) = (all + left, n + 1.0, top.max(left), least.min(left));
+            }
+            (all / n.max(1.0), top, least)
+        };
+        let ([a, top, least], b) = (<[f64; 3]>::from(lit(&p.full)), lit(&p.mid).0);
+        println!("{what}: {a:.2} of the light left in its leaves ({least:.2} to {top:.2}), {b:.2} at its middle level");
+        assert!(a == 0.0 || (top > 0.7 && least < a && (a - b).abs() < 0.08), "{what}: {a:.2} of the light left ({least:.2} to {top:.2}), {b:.2} at its middle level");
         assert!(low > -0.1 * k.high - 0.01, "{what}: {low} m under its ground");
         assert!(far < 1.1 * k.wide * k.high + 0.3 * k.high, "{what}: {far} m out for {}", 0.5 * k.wide * k.high);
         // (None stunted: its crown some half as wide as it is said to be, at the least; less, the young's and what was browsed round a leader that got away.)

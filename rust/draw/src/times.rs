@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-// (The frame's passes, and the jumper's hologram's: `holo.rs`.)
-const PASSES: u32 = crate::list::FRAME.len() as u32 + 2;
+// (The frame's passes, the jumper's hologram's, `holo.rs`, and the glow's, `glow.rs`.)
+const PASSES: u32 = crate::list::FRAME.len() as u32 + 3;
 /// How many frames' answers are on their way at once.
 const AWAY: usize = 4;
 
@@ -24,6 +24,11 @@ pub struct Times {
     pub last: Vec<(&'static str, f64)>,
     /// How many frames were read.
     pub read: usize,
+}
+
+/// The marks of one of several passes told as one (`Times::several`): none, but for the first and the last.
+pub(crate) fn one_of(set: &wgpu::QuerySet, k: u32, [first, last]: [bool; 2]) -> Option<wgpu::RenderPassTimestampWrites<'_>> {
+    (first || last).then_some(wgpu::RenderPassTimestampWrites { query_set: set, beginning_of_pass_write_index: first.then_some(k), end_of_pass_write_index: last.then_some(k + 1) })
 }
 
 impl Times {
@@ -75,6 +80,12 @@ impl Times {
     pub fn computing(&mut self, name: &'static str) -> wgpu::ComputePassTimestampWrites<'_> {
         let k = self.next(name);
         wgpu::ComputePassTimestampWrites { query_set: &self.set, beginning_of_pass_write_index: Some(k), end_of_pass_write_index: Some(k + 1) }
+    }
+
+    /// Several passes, one after the other, told as one: where their marks go (`one_of`).
+    pub(crate) fn several(&mut self, name: &'static str) -> (&wgpu::QuerySet, u32) {
+        let k = self.next(name);
+        (&self.set, k)
     }
 
     /// The frame's passes all told: their marks copied, before it is sent.

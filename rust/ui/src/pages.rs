@@ -6,7 +6,7 @@ use crate::controls::Controls;
 use crate::look::{self, CYAN, LINE, TEXT, UNIT};
 
 use crate::pick::Pick;
-use crate::settings::{Api, Edges, Game, Graphics, Interface, LIMITS, Level, Range, SOUNDS, Settings, Sound, Units, WIDES};
+use crate::settings::{Api, Edges, Game, Graphics, Interface, LIMITS, Level, OnLand, Range, SOUNDS, Settings, Sound, Through, Units, WIDES};
 use crate::stored::Stored;
 use crate::Page;
 
@@ -53,9 +53,13 @@ pub(crate) fn bar_sized(ui: &mut Ui, v: &mut f32, [lo, hi, step]: [f32; 3], (siz
     let (r, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
     let was = *v;
     response.widget_info(|| egui::WidgetInfo::slider(true, f64::from(was), ""));
-    if let Some(p) = response.interact_pointer_pos().filter(|_| response.dragged() || response.clicked()) {
+    if let Some(p) = response.interact_pointer_pos().filter(|_| response.dragged() || response.clicked_by(egui::PointerButton::Primary)) {
         let t = ((p.x - r.left()) / r.width()).clamp(0.0, 1.0);
         *v = (lo + ((t * (hi - lo)) / step).round() * step).clamp(lo, hi);
+    }
+    let steps = crate::padded::stepped(ui, &response);
+    if steps != 0.0 {
+        *v = (lo + ((*v - lo) / step).round() * step + steps * step).clamp(lo, hi);
     }
     let share = (*v - lo) / (hi - lo);
     let w = r.width() / SEGMENTS as f32;
@@ -113,8 +117,14 @@ fn game(ui: &mut Ui, g: &mut Game) -> bool {
     changed |= row(
         ui,
         "Motion of the view",
-        "For comfort: how much the view moves with what one does: one's head with one's steps; in the jumper, the seat as it turns and is pushed, its tremble as the air presses on it, the view widening with speed. 100 % as the game has it; at 0 % the view is still, and the screens open and shut at once.",
+        "For comfort: how much the view moves with what one does: one's head with one's steps; in the jumper, the seat as it turns and is pushed (in space, only as one steers), its tremble as the air presses on it, the view widening with speed. 100 % as the game has it; at 0 % the view is still, and the screens open and shut at once.",
         |ui| bar(ui, &mut g.motion, [0.0, 1.0, 0.05], |v| format!("{:.0} %", v * 100.0)),
+    );
+    changed |= row(
+        ui,
+        "Sun's rays and flares",
+        "For comfort: the fine rays an eye sees round a bright sun; how much a red sun brightens the day as it flares, for some minutes. 100 % as they are, 0 % none. Seen with the new light alone (F1).",
+        |ui| bar(ui, &mut g.rays, [0.0, 1.0, 0.05], |v| format!("{:.0} %", v * 100.0)),
     );
     look::heading(ui, "The jumper");
     changed |= row(
@@ -125,9 +135,21 @@ fn game(ui: &mut Ui, g: &mut Game) -> bool {
     );
     changed |= row(
         ui,
+        "Keeps off the ground",
+        "In flight mode, the jumper climbs over the hills and the treetops ahead by itself, 7 m over them at the least. Off, it goes where you point it: into the trees, along a river, and into the ground, which stops it. Its mode is then amber on its HUD. With nobody at its controls, or as it brings itself in, it keeps off the ground all the same; hovering, it always comes down gently. As you fly, a key turns it on or off (Controls, In the jumper).",
+        |ui| choices(ui, &mut g.avoids, &[(true, "On"), (false, "Off")]),
+    );
+    changed |= row(
+        ui,
         "HUD from outside",
         "Seeing the jumper from outside, what its windshield shows is laid on the window: its mode, speed and heights along the foot, where you go and your places over the view, its displays at the sides with the same keys. As you fly, a key turns it on or off (Controls, The jumper's displays).",
         |ui| choices(ui, &mut g.hud_outside, &[(true, "On"), (false, "Off")]),
+    );
+    changed |= row(
+        ui,
+        "Marks on the land",
+        "What the jumper's HUD lays on the ground itself. Hovering under 60 m, its own outline, where it will be in a second: green where it may set down, amber and barred where it may not. In the dark, from 20 m up, a line on each ridge. As you call what is under it, a ring of light goes 3 km out over the ground, and water, cliffs and the gate stay lit for 2 seconds. From 5 km up, great rivers and ranges have their length or their height written along them. Landing: the outline alone. As you fly, a key does it too (L at first): the controls have it, with the jumper's displays.",
+        |ui| choices(ui, &mut g.on_land, &[(OnLand::All, "All"), (OnLand::Outline, "Landing"), (OnLand::Off, "Off")]),
     );
     look::heading(ui, "Units");
     changed |=
@@ -154,7 +176,7 @@ fn graphics(ui: &mut Ui, g: &mut Graphics) -> bool {
     let parts: [(&str, &str, &mut Level); 4] = [
         ("Land", "How fine the land is drawn round one and how far off it stays fine: its hills' and its mountains' shape, its coasts.", &mut g.land),
         ("Ground up close", "How far round one the ground has its fine look, its grass, earth and stones painted on it, and how deep its stones and ripples seem.", &mut g.ground),
-        ("Trees", "How far the trees are drawn one by one: 3 km at Low, 5 at Medium, 6.5 at High, 8 at Ultra; past it, their woods are painted.", &mut g.trees),
+        ("Trees", "How far the trees are drawn one by one: 3 km at Low, 5 at Medium, 6.5 at High, 8 at Ultra; past it, their woods are painted. And how far they are models before flat pictures, one 20 m across: 60 m at Low, bushes sooner too, 100 at Medium, 150 at High and Ultra.", &mut g.trees),
         ("Grass and small things", "How far the grass is drawn: 200 m at Low, 500 at Medium, 750 at High, 1 km at Ultra.", &mut g.grass),
     ];
     let mut part = false;
@@ -188,6 +210,19 @@ fn graphics(ui: &mut Ui, g: &mut Graphics) -> bool {
     changed
 }
 
+/// What it is heard through, a dropdown: found by itself, or one of them.
+fn through(ui: &mut Ui, s: &mut Sound) -> bool {
+    let was = s.through;
+    let said = |t: String| egui::RichText::new(t).font(look::read(1.0));
+    look::dropped(ui, egui::ComboBox::from_id_salt("heard through").selected_text(said(s.told())).width(20.0 * UNIT).height(16.0 * UNIT), |ui| {
+        for (t, _) in Through::ALL.into_iter().zip(s.offered).filter(|(_, can)| *can) {
+            if ui.selectable_label(t == s.through, said(t.name().to_string())).clicked() {
+                s.through = t;
+            }
+        }
+    });
+    s.through != was
+}
 fn sound(ui: &mut Ui, s: &mut Sound) -> bool {
     let mut changed = false;
     look::heading(ui, "Volume");
@@ -204,9 +239,8 @@ fn sound(ui: &mut Ui, s: &mut Sound) -> bool {
         changed |= row(ui, name, help, |ui| bar(ui, v, [0.0, 1.0, 0.01], |v| format!("{:.0} %", v * 100.0)));
     }
     look::heading(ui, "Heard through");
-    changed |= row(ui, "Heard through", "Headphones: each sound placed round one as it would reach each ear. Speakers: left and right alone, for sound in a room.", |ui| {
-        choices(ui, &mut s.headphones, &[(true, "Headphones"), (false, "Speakers")])
-    });
+    let help = "Automatic: as your computer says the device is, and again when another is plugged in. Headphones: each sound placed round one as it would reach each ear. Speakers: each sound from where they stand in the room.";
+    changed |= row(ui, "Heard through", help, |ui| through(ui, s));
     changed |= row(ui, "Loud and quiet", "Night: the loud brought nearer the quiet. Cinema: as far apart as in a film.", |ui| {
         choices(ui, &mut s.range, &[(Range::Night, "Night"), (Range::Normal, "Normal"), (Range::Cinema, "Cinema")])
     });

@@ -3,21 +3,23 @@ use std::sync::Arc;
 
 use base::glam::Vec3;
 use rules::gate::CueName;
+use sound::RATE;
 use sound::beds::{BARE, Land, Patch};
 use sound::clips::Clips;
 use sound::ears::{Ears, HEADS};
-use sound::events::{self, Alarm, Body, From, GateLoops, GateNow, Jumper, JumperNow, of_cue};
-use sound::foley::Ground;
+use sound::events::{self, Alarm, Body, From, GateLoops, GateNow, Jumper, JumperNow, Stands, of_cue};
+use sound::foley::{Ground, HitKind};
 use sound::frame::Frame;
 use sound::life::Moment;
 use sound::loudness::Range;
+use sound::made::{Gen, Wind};
 use sound::mixer::{Mixer, Order};
 use sound::place::{Air, EARTH, NO_AIR, Nothing};
 use sound::render::{band, channel, level, render};
+use sound::ride::Told;
 use sound::score::{Hearing, Listener};
 use sound::table::{Src, TABLE};
 use sound::wind::{BREEZE, Spot};
-use sound::RATE;
 
 const ALL: [CueName; 17] = [
     CueName::EarthChev,
@@ -116,7 +118,7 @@ fn the_gate_is_heard_from_its_place_its_kawoosh_over_a_chevron_its_hum_hushed_by
     let gate = |f: &Frame| at(f, Vec3::new(25.0, 3.0, 0.0));
     let chevron = heard(&clips, EARTH, 2.5, |h, f, t| {
         if t == 0.0 {
-            events::cue(h, CueName::DhdChev, Some(2), 0, gate(f), gate(f));
+            events::cue(h, CueName::DhdChev, Some(2), 0, &Stands::upright(gate(f), gate(f)));
         }
     });
     let (l, r) = sides(&chevron);
@@ -124,12 +126,14 @@ fn the_gate_is_heard_from_its_place_its_kawoosh_over_a_chevron_its_hum_hushed_by
     assert!(highs(&chevron, 1) - highs(&chevron, 0) > 4.0, "chevron left {l:.1} right {r:.1}");
     let kawoosh = heard(&clips, EARTH, 2.5, |h, f, t| {
         if t == 0.0 {
-            events::cue(h, CueName::GateOpen, None, 0, gate(f), gate(f));
+            events::cue(h, CueName::GateOpen, None, 0, &Stands::upright(gate(f), gate(f)));
         }
     });
     let _ = (l, r);
     let (k, c) = (loudest(&kawoosh, 1), loudest(&chevron, 1));
-    assert!(k > c + 4.0, "kawoosh {k:.1} chevron {c:.1}");
+    // (By its loudest tenth of a second, as their files have them: 2.7 dB over the first chevron, 1.7 over the fourth. It is longer and deeper: all of it far over.)
+    let whole = |pcm: &[f32]| level(&channel(pcm, 2, 1));
+    assert!(k > c + 1.0 && whole(&kawoosh) > whole(&chevron) + 4.0, "kawoosh {k:.1} {:.1} chevron {c:.1} {:.1}", whole(&kawoosh), whole(&chevron));
     // (The iris shut over the hum at 2.5 s: the half second before against the half second after, before the ear gets used to it.)
     let mut g = GateLoops::default();
     let hum = heard(&clips, EARTH, 3.1, |h, f, t| g.set(h, &GateNow { at: gate(f), wormhole: true, iris: t > 2.45, alarm: None, ring: None }));
@@ -140,7 +144,7 @@ fn the_gate_is_heard_from_its_place_its_kawoosh_over_a_chevron_its_hum_hushed_by
     assert!(open > -50.0 && open - shut > 4.5, "the hum open {open:.1}, behind the iris {shut:.1}");
     let none = heard(&clips, NO_AIR, 2.5, |h, f, t| {
         if t == 0.0 {
-            events::cue(h, CueName::GateOpen, None, 0, gate(f), gate(f));
+            events::cue(h, CueName::GateOpen, None, 0, &Stands::upright(gate(f), gate(f)));
         }
     });
     assert!(sides(&none).1 < -90.0, "a kawoosh without air: {:.1}", sides(&none).1);
@@ -199,30 +203,34 @@ fn the_jumper_s_engine_winds_up_and_down() {
     assert!(runs > -60.0 && engine[3] < runs - 30.0 && engine[37] < runs - 30.0, "heard as it runs, not before nor after");
     assert!([7, 9, 28].iter().all(|&k| (runs - 25.0..runs + 6.0).contains(&engine[k])), "heard as it winds");
     let hatch = of(EARTH, &|_| 1.0, 0.0, 4.0);
-    println!("out of the hatch at four seconds: {:.0?}", &hatch[17..26]);
+    println!("out of the hatch at four seconds: {:.0?}", &hatch[17..]);
     // (Louder out of it, till the ear is used to it; never from nothing again.)
-    assert!(hatch[20..].iter().all(|l| *l > hatch[30] - 4.0), "it goes on as it went");
+    assert!(hatch[20..].iter().all(|l| *l > hatch[37] - 4.0), "it goes on as it went");
     // (By itself, with nothing else to be heard.)
     let (none, falls) = (of(NO_AIR, &|_| 0.0, 0.0, 99.0), of(NO_AIR, &|_| 0.0, 0.8, 99.0));
     println!("its engine off, fallen through air: {:.0} dB; not: {:.0}", falls[20], none[20]);
     assert!(falls[20] > -60.0 && none[20] < -200.0, "the air over it, its engine off");
 }
 
-/// Eyes shut in the jumper's cabin: its engines pushing are told from its coasting, the air it goes through from space; its change of mode is one low note, gone in
-/// two seconds.
+/// Eyes shut in the jumper's cabin: its engines pushing are told from its coasting; its change of mode is one low note, gone in two seconds. From outside, the air it
+/// goes through is told from space; in its cabin there is a trace of it at the most (the owner, 2026-12-25).
 #[test]
 fn the_jumper_s_speed_is_told_by_ear() {
     let clips = todays();
-    let of = |strain: f32, press: f32| {
+    let of = |aboard: bool, strain: f32, press: f32| {
         let mut j = Jumper::default();
-        let pcm = heard(&clips, EARTH, 3.0, |h, f, _| j.set(h, &JumperNow { up: 1.0, aboard: true, at: at(f, Vec3::ZERO), strain, press }, 9));
+        let pcm = heard(&clips, EARTH, 3.0, |h, f, _| j.set(h, &JumperNow { up: 1.0, aboard, at: at(f, Vec3::new(0.0, 0.0, 15.0)), strain, press }, 9));
         let one = channel(&pcm[RATE as usize * 2..], 2, 0);
         (level(&one), band(&one, 250.0, 1200.0, RATE))
     };
-    let (coasts, pushes, dives) = (of(0.0, 0.0), of(1.0, 0.0), of(0.0, 1.0));
-    println!("dB, all of it and its middle: coasting in space {coasts:.1?}, pushed there {pushes:.1?}, coasting through thick air {dives:.1?}");
+    let (coasts, pushes, dives) = (of(true, 0.0, 0.0), of(true, 1.0, 0.0), of(true, 0.0, 1.0));
+    let (by, through) = (of(false, 0.0, 0.0), of(false, 0.0, 1.0));
+    println!(
+        "dB, all of it and its middle: coasting in space {coasts:.1?}, pushed there {pushes:.1?}, coasting through thick air {dives:.1?}; from outside {by:.1?}, through thick air {through:.1?}"
+    );
     assert!(pushes.0 > coasts.0 + 4.0, "pushed {pushes:?}, coasting {coasts:?}");
-    assert!(dives.0 > coasts.0 + 8.0 && dives.1 > coasts.1 + 8.0, "in the air {dives:?}, in space {coasts:?}");
+    assert!(dives.0 < coasts.0 + 1.5 && dives.1 < coasts.1 + 1.5, "a trace at the most: in the air {dives:?}, in space {coasts:?}");
+    assert!(through.0 > by.0 + 8.0 && through.1 > by.1 + 5.0, "from outside: in the air {through:?}, in space {by:?}");
     let j = Jumper::default();
     let with = |notes: bool| {
         let pcm = heard(&clips, EARTH, 3.0, |h, _, t| {
@@ -235,4 +243,94 @@ fn the_jumper_s_speed_is_told_by_ear() {
     let (note, none) = (with(true), with(false));
     println!("the note at its height, then two seconds on: {note:.1?}; without it {none:.1?}");
     assert!(note[0] > none[0] + 5.0 && note[0] < pushes.0 + 8.0 && (note[1] - none[1]).abs() < 1.0, "{note:?}, without it {none:?}");
+}
+
+/// The mixer takes nothing for a while (its device stands still): what is said once reaches it all the same when it goes on, in its order; nothing heard once is kept for then.
+#[test]
+fn what_is_said_once_reaches_a_mixer_that_was_behind() {
+    // (Behind after it took some; and from the very first, a device that wakes late: it is told that there is one.)
+    behind(false);
+    behind(true);
+}
+fn behind(from_the_first: bool) {
+    let (tx, mut rx) = rtrb::RingBuffer::new(64);
+    let mut h = Hearing::new(tx, Ears::Headphones(HEADS[1]), Range::Normal, Arc::new(Clips::default()));
+    let l = Listener { at: [0.0; 3], ahead: [0.0, 0.0, 1.0], top: [0.0, 1.0, 0.0], up: [0.0, 1.0, 0.0], air: EARTH };
+    let beats = |h: &mut Hearing, from: usize, to: usize| (from..to).for_each(|k| h.beat(k as f64 / 60.0, &l, &Nothing, &Flat, &NOON, &CALM));
+    let mut takes = || -> Vec<&str> {
+        std::iter::from_fn(|| rx.pop().ok())
+            .filter_map(|o| match o {
+                Order::Ride(Told::Begins(..)) => Some("begins"),
+                Order::Ride(Told::Over) => Some("over"),
+                Order::Start(..) => Some("starts"),
+                Order::Stop(_) => Some("stops"),
+                _ => None,
+            })
+            .collect()
+    };
+    h.ride(Told::Begins(4));
+    beats(&mut h, 0, 2);
+    let mut said = if from_the_first { Vec::new() } else { takes() };
+    if from_the_first {
+        h.is_played();
+    }
+    beats(&mut h, 2, 200);
+    let t = h.play("engine", Some([0.0, 0.0, 5.0]), 0.0, Gen::Wind(Wind::new(1, 5.0)), true);
+    h.ride(Told::Over);
+    for _ in 0..40 {
+        events::body(&mut h, Body::Step, Ground::Grass, 0.5, 0.0, None, 1);
+    }
+    beats(&mut h, 200, 400);
+    h.stop(t);
+    for k in 0..200 {
+        said.extend(takes());
+        beats(&mut h, 400 + k, 401 + k);
+    }
+    assert_eq!(said, ["begins", "starts", "over", "stops"]);
+}
+
+/// A sprint through tall grass by a river at night, eighteen things sounding on round one: every footfall has its voice.
+#[test]
+fn no_step_is_lost_where_much_is_heard() {
+    let clips = todays();
+    let mut lost = (0, 0);
+    heard(&clips, EARTH, 6.0, |h, f, t| {
+        if t == 0.0 {
+            for k in 0..18 {
+                let a = k as f32 * 0.7;
+                h.play("bank", Some(at(f, Vec3::new(6.0 * a.sin(), 0.0, 6.0 * a.cos()))), 20.0, Gen::Wind(sound::made::Wind::new(k + 1, 5.0)), true);
+            }
+            lost.0 = h.unplayed;
+        }
+        // (A foot down each 0.3 s, all that goes with it.)
+        let (k, foot) = ((t * 10.0).round() as u32, Some(at(f, Vec3::new(0.2, -1.6, 0.0))));
+        if k % 3 == 0 {
+            for did in [Body::Ball, Body::Push, Body::Cloth, Body::Gear] {
+                events::body(h, did, Ground::Grass, 0.9, 0.0, foot, k);
+            }
+            events::brushed(h, 1.0, 0.9, foot, k);
+        }
+        lost.1 = h.unplayed;
+    });
+    assert_eq!(lost.0, lost.1, "steps with no voice");
+}
+
+/// The screens' own: a press, a bar's tick, a screen opened and shut: soft, the tick the softest, each over within half a second, heard with no air at all.
+#[test]
+fn the_screens_are_heard_softly_and_briefly() {
+    let clips = todays();
+    let mut most = Vec::new();
+    for did in [HitKind::Tick, HitKind::Press, HitKind::Opens, HitKind::Shuts] {
+        let pcm = heard(&clips, NO_AIR, 1.2, |h, _, t| {
+            if t == 0.0 {
+                events::on_screen(h, did, 3);
+            }
+        });
+        let one = channel(&pcm, 2, 0);
+        let after = level(&one[(0.6 * RATE) as usize..]);
+        println!("{did:?}: its loudest tenth {:.1} dB, after half a second {after:.0}", loudest(&pcm, 0));
+        assert!(after < -75.0, "{did:?} lasts");
+        most.push(loudest(&pcm, 0));
+    }
+    assert!(most[1..].iter().all(|l| (-42.0..-24.0).contains(l) && *l > most[0]) && most[0] > -58.0, "{most:.1?}");
 }

@@ -3,239 +3,34 @@
 //! (`quarry.rs`): each kind's model (a bush's, one a plant: `Own::plants`), its corners told once, put on the card as the kind its rules write it by
 //! (`draw::sown`), drawn by their own programs (`draw::sown`); their numbers in their block (each one's ball, scale, how it is turned, its look far
 //! off now) and their years in the trees' list, told again as the season goes on.
+mod own;
+
 use std::collections::HashMap;
 
 use base::bytemuck::Zeroable;
 use base::num::{Pad, V2, V3, V4};
 use draw::bound::made::{Painted, Tree};
 use draw::scene::Scene;
-use draw::sown::{AT, BLOWN, Kinds, LEVELS, MANY, MIDDLE, Turned};
+use draw::sown::{AT, BLOWN, Kinds, LEVELS, MANY, MIDDLE};
 use draw::stones::{Level, slot};
-use draw::strewn::{Drawn, Triangles};
+use draw::strewn::{Drawn, Model, Triangles};
 pub use forms::flora::cacti::LowCactus;
 use forms::flora::cacti::LowForm;
 pub use forms::flora::fungi::Mushroom;
 pub use forms::flora::herbs::Herb;
 pub use forms::flora::remains::Remains;
 pub use forms::flora::shrubs::Shrub;
-use forms::flora::year::{Blooms, Look, LookNow};
-use forms::flora::remains::Nest;
-use forms::flora::shrubs::{GROWN, Marked, STANDS};
+use forms::flora::shrubs::GROWN;
+use forms::flora::year::{Blooms, LookNow};
 use forms::flora::supple::{STILL, Supple};
-use forms::flora::{Plant, STRIDE};
+use forms::flora::STRIDE;
 use forms::things::{Ball, stone_of};
+pub use own::{Left, Lies, Own};
 
-/// The first of the things' kinds shown apart, the Ascended Editor's (`Sown::show`): past any world's own.
+/// The first of the things' kinds shown apart, the Ascended Editor's (`Sown::show`): past any world's own but what creeps, the last of all
+/// (`world::numbers::creeping::KIND`), which is not drawn while five are (`lying.rs` `draws`).
 pub const SHOWN: usize = AT + 16;
 
-/// How far a prickly pear's pads stray from facing east and west, radians, one standard deviation (~: some twist of their own on top, in its model).
-const PADS_SPREAD: f64 = 0.35;
-/// How far a termites' blade strays from north and south: they build it by the sun, each within some ten degrees.
-const BLADE_SPREAD: f64 = 0.12;
-
-/// One of a world's own kinds, whichever maker's: what the card is told of it, asked alike.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Own {
-    Cactus(Box<LowCactus>),
-    Mushroom(Box<Mushroom>),
-    Bush(Box<Shrub>),
-    Herb(Box<Herb>),
-    Left(Box<Remains>),
-}
-/// What lies among a world's trees, by the sorts a viewer's boxes name (the Ascended Editor's: `Lying::leave_out`): its bushes, its small plants, its
-/// mushrooms, its low cacti, its stones, and what is left on its ground (stumps, driftwood, uprooted and termites' mounds).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Lies {
-    Bushes,
-    SmallPlants,
-    Mushrooms,
-    Cacti,
-    Stones,
-    Wood,
-}
-/// Which of them are left out, in that order.
-pub type Left = [bool; 6];
-impl From<LowCactus> for Own {
-    fn from(k: LowCactus) -> Own {
-        Own::Cactus(Box::new(k))
-    }
-}
-impl From<Mushroom> for Own {
-    fn from(k: Mushroom) -> Own {
-        Own::Mushroom(Box::new(k))
-    }
-}
-impl From<Shrub> for Own {
-    fn from(k: Shrub) -> Own {
-        Own::Bush(Box::new(k))
-    }
-}
-impl From<Herb> for Own {
-    fn from(k: Herb) -> Own {
-        Own::Herb(Box::new(k))
-    }
-}
-impl From<Remains> for Own {
-    fn from(k: Remains) -> Own {
-        Own::Left(Box::new(k))
-    }
-}
-impl Own {
-    /// Its models: one; a bush's, its few plants, and the ball and the leaves' colour they have; a cholla's few.
-    fn plants(&self) -> (Vec<Plant>, Option<(Ball, [f64; 3])>) {
-        match self {
-            Own::Cactus(k) => (k.plants(), None),
-            Own::Mushroom(k) => (vec![k.made()], None),
-            Own::Herb(k) => (vec![k.made()], None),
-            Own::Left(k) => (k.plants(), None),
-            Own::Bush(k) => {
-                let made = k.made();
-                (made.plants, Some((made.ball, made.mean)))
-            }
-        }
-    }
-    /// How many plants it is, each at two levels (`draw::stones::slot`); none: one model, its kind's.
-    fn stands(&self) -> usize {
-        match self {
-            Own::Bush(_) => STANDS,
-            Own::Left(_) => forms::flora::remains::EACH,
-            Own::Cactus(k) if k.stands() > 1 => k.stands(),
-            _ => 0,
-        }
-    }
-    /// Whether one of its plants is one the wind has shaped.
-    fn blown(&self, nth: usize) -> bool {
-        matches!(self, Own::Bush(k) if nth == GROWN + 1 && matches!(k.ranges.marked, Marked::Blown(_)))
-    }
-    fn ball(&self) -> Ball {
-        match self {
-            Own::Cactus(k) => k.ball,
-            Own::Mushroom(k) => k.ball,
-            Own::Bush(k) => k.ball,
-            Own::Herb(k) => k.ball,
-            Own::Left(k) => k.ball,
-        }
-    }
-    fn scale(&self) -> f64 {
-        match self {
-            Own::Cactus(k) => k.scale,
-            Own::Mushroom(k) => k.scale,
-            Own::Bush(k) => k.scale,
-            Own::Herb(k) => k.scale,
-            Own::Left(k) => k.scale,
-        }
-    }
-    fn sized(&self) -> [f64; 2] {
-        match self {
-            Own::Cactus(k) => k.sized,
-            Own::Mushroom(k) => k.sized,
-            Own::Bush(k) => k.sized,
-            Own::Herb(k) => k.sized,
-            Own::Left(k) => k.sized,
-        }
-    }
-    /// What its pictures far off are tinted from: a cactus's skin (its only leaves are its buds' cards), a cholla's through its spines, a mushroom's mean, a bush's leaves'.
-    fn tint(&self) -> [f64; 3] {
-        match self {
-            Own::Cactus(k) => k.seen(),
-            Own::Mushroom(k) => k.mean,
-            Own::Bush(k) => k.mean,
-            Own::Herb(k) => k.mean,
-            Own::Left(k) => k.mean,
-        }
-    }
-    /// Its year's look its pictures are painted in: most in flower.
-    fn picture_look(&self, blooms: &Blooms) -> Look {
-        match self {
-            Own::Cactus(k) => k.picture_look(Some(blooms)),
-            Own::Mushroom(k) => k.picture_look(),
-            Own::Bush(k) => k.picture_look(),
-            Own::Herb(k) => k.picture_look(),
-            Own::Left(k) => k.picture_look(),
-        }
-    }
-    fn look(&self, phase: f64, blooms: &Blooms) -> LookNow {
-        match self {
-            Own::Cactus(k) => k.look(phase, Some(blooms)),
-            Own::Mushroom(k) => k.look(),
-            Own::Bush(k) => k.look(phase),
-            Own::Herb(k) => k.look(phase),
-            Own::Left(k) => k.look(),
-        }
-    }
-    fn lies(&self) -> Lies {
-        match self {
-            Own::Cactus(_) => Lies::Cacti,
-            Own::Mushroom(_) => Lies::Mushrooms,
-            Own::Bush(_) => Lies::Bushes,
-            Own::Herb(_) => Lies::SmallPlants,
-            Own::Left(_) => Lies::Wood,
-        }
-    }
-    /// How many of it stand at `phase` of its year where there are winters; how many all year where there are none (0: every one, always).
-    fn standing(&self, phase: f64) -> f64 {
-        match self {
-            Own::Cactus(_) | Own::Bush(_) | Own::Herb(_) | Own::Left(_) => 1.0,
-            Own::Mushroom(k) => k.standing(phase),
-        }
-    }
-    fn steady(&self) -> f64 {
-        match self {
-            Own::Cactus(_) | Own::Bush(_) | Own::Herb(_) | Own::Left(_) => 0.0,
-            Own::Mushroom(k) => k.steady,
-        }
-    }
-    /// How many pixels wide its model is still drawn, its picture from there on (what carpets the ground sooner, what is thin farther).
-    fn reach(&self) -> f64 {
-        match self {
-            Own::Bush(k) if k.low() => 48.0,
-            Own::Cactus(_) | Own::Bush(_) | Own::Mushroom(_) | Own::Left(_) => 22.0,
-            Own::Herb(k) => k.ranges.reach,
-        }
-    }
-    /// As which of today's kinds the snow and the cold hide it (draw/shaders/sown/kinds.wgsl `sownAs`).
-    fn follows(&self) -> u8 {
-        match self {
-            Own::Bush(k) if k.low() => 18,
-            Own::Cactus(_) | Own::Bush(_) | Own::Left(_) => 22,
-            Own::Mushroom(_) => 17,
-            Own::Herb(k) => k.part,
-        }
-    }
-    /// How it is turned, by how much it strays from that, radians.
-    fn turned(&self) -> (Turned, f64) {
-        match self {
-            Own::Cactus(k) if k.form == LowForm::Barrel => (Turned::ToTheSun, forms::flora::cacti::LEAN_SPREAD),
-            Own::Cactus(k) if k.form == LowForm::Pads => (Turned::EastWest, PADS_SPREAD),
-            Own::Left(k) if k.nest == Some(Nest::Blade) => (Turned::EastWest, BLADE_SPREAD),
-            Own::Cactus(_) | Own::Mushroom(_) | Own::Bush(_) | Own::Herb(_) | Own::Left(_) => (Turned::Any, 0.0),
-        }
-    }
-    /// Whether it stands in beds so close that its middle level is its model, as today's reeds were.
-    fn beds(&self) -> bool {
-        matches!(self, Own::Herb(k) if k.beds())
-    }
-    /// Whether it lies in the small things' cells, looked for no farther than they are.
-    fn small(&self) -> bool {
-        match self {
-            Own::Cactus(_) | Own::Left(_) => false,
-            Own::Mushroom(_) => true,
-            Own::Bush(k) => k.low(),
-            Own::Herb(k) => k.low(),
-        }
-    }
-    /// Its colour far off now, before how many of it stand: a cactus's and a mushroom's in its tones, a bush's its twigs' too, its flowers', a small plant's its flowers' too.
-    fn far(&self, now: &LookNow) -> [f64; 3] {
-        match self {
-            Own::Bush(k) => k.far(now),
-            Own::Herb(k) => k.far(now),
-            Own::Cactus(_) | Own::Mushroom(_) | Own::Left(_) => {
-                let t = self.tint();
-                core::array::from_fn(|c| t[c] * 0.5 * (now.tone_a[c] + now.tone_b[c]) * now.leaves)
-            }
-        }
-    }
-}
 /// A world's own kinds, each with the things' kind its rules write it by: its low cacti, its mushrooms, its bushes, its small plants, what is left on its ground.
 pub fn of_world(low: Vec<LowCactus>, fungi: Vec<Mushroom>, bushes: Vec<Shrub>, herbs: Vec<(usize, Herb)>, left: Vec<(usize, Remains)>) -> Vec<(usize, Own)> {
     let low = low.into_iter().enumerate().map(|(i, k)| (world::numbers::trees::LOW_AT + i, Own::from(k)));
@@ -256,7 +51,7 @@ pub fn made<'a>(kinds: impl IntoIterator<Item = &'a Own>) -> Vec<Made> {
     kinds.into_iter().take(MANY).map(of).collect()
 }
 /// One's model and its numbers: its skin its bark (mats 35 and 36 paint with it); its crown the whole of it, its bounds over its ground (only its
-/// buds are leaves); a bush's leaf and its bark told as a tree's are (`pool::numbers_of`),
+/// buds are leaves; none of what creeps, whose leaves none hides); a bush's leaf and its bark told as a tree's are (`pool::numbers_of`),
 /// a small plant's leaf and head, a cholla's spines and wood as their own shaders read them (draw/shaders/herbs.wgsl, chollas.wgsl).
 fn of(kind: &Own) -> Made {
     let (plants, measured) = kind.plants();
@@ -277,7 +72,7 @@ fn of(kind: &Own) -> Made {
         Own::Herb(k) => k.painted(),
         Own::Cactus(k) => k.painted(),
         Own::Left(k) => k.painted(),
-        Own::Mushroom(_) => ([0.0; 12], [0.0; 12]),
+        Own::Mushroom(_) | Own::Creeper(_) => ([0.0; 12], [0.0; 12]),
     };
     let part = |of: &[f64; 12], k: usize| four([of[4 * k], of[4 * k + 1], of[4 * k + 2], of[4 * k + 3]]);
     let numbers = Tree {
@@ -297,7 +92,7 @@ fn of(kind: &Own) -> Made {
         u_toneBs: [Pad { v: V3::from([1.0; 3]), pad: 0.0 }; 2],
         ..Tree::zeroed()
     };
-    Made { models, numbers, measured }
+    Made { models, numbers: if matches!(kind, Own::Creeper(_)) { Tree { u_crown: three([0.0, -90.0, 0.0]), ..numbers } } else { numbers }, measured }
 }
 
 /// A world's own kinds on the card: the kinds, their numbers in the trees' list, its flowers' colours, their block, when of its year they were told;
@@ -313,11 +108,13 @@ pub struct Sown {
     left: Left,
     /// The one of the world's own kinds shown where it is asked, whatever is left out.
     asked: Option<usize>,
+    /// Whether they are pictures sooner (`sooner`).
+    soon: bool,
 }
 impl Sown {
     /// Its world's flowers' colours given.
     pub fn new(blooms: Blooms) -> Sown {
-        Sown { kinds: Vec::new(), numbers: Vec::new(), shown: Vec::new(), shown_numbers: Vec::new(), blooms, block: Box::new(Kinds::zeroed()), told: None, left: [false; 6], asked: None }
+        Sown { kinds: Vec::new(), numbers: Vec::new(), shown: Vec::new(), shown_numbers: Vec::new(), blooms, block: Box::new(Kinds::zeroed()), told: None, left: [false; 6], asked: None, soon: false }
     }
     /// The things' kinds they are.
     pub fn kinds(&self) -> impl Iterator<Item = usize> + Clone + '_ {
@@ -344,21 +141,25 @@ impl Sown {
             self.laid_out();
         }
     }
+    /// Whether they are pictures sooner, as at the lowest quality (`Own::reach`), told the card with the next beat.
+    pub fn sooner(&mut self, soon: bool) {
+        if self.soon != soon {
+            self.soon = soon;
+            self.laid_out();
+        }
+    }
     /// Their block made again, but for the way the wind blows, which is the world's; told with the next beat.
     fn laid_out(&mut self) {
         let lee = self.block.lee;
-        *self.block = Kinds { lee, ..block_of(self.kinds.iter().chain(&self.shown), (self.left, self.asked)) };
+        *self.block = Kinds { lee, ..block_of(self.kinds.iter().chain(&self.shown), (self.left, self.asked, self.soon)) };
         self.told = None;
     }
     fn get(&self, kind: usize) -> Option<&Own> {
         self.kinds.iter().chain(&self.shown).find(|k| k.0 == kind).map(|k| &k.1)
     }
-    /// Their models onto the card, their numbers into their block, told at once (the season's looks with the next beat).
-    pub fn put(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, kinds: Vec<(usize, Own)>, made: &[Made]) {
+    /// Its world's, their models given to the scene: their numbers into their block, told at once (the season's looks with the next beat).
+    pub fn put(&mut self, queue: &wgpu::Queue, scene: &Scene, kinds: Vec<(usize, Own)>, made: &[Made]) {
         self.take(kinds, made);
-        for (kind, m) in self.kinds().zip(made) {
-            put(device, scene, kind, m);
-        }
         scene.sown_told(queue, &self.block);
         self.sway(queue, scene);
     }
@@ -371,9 +172,7 @@ impl Sown {
     /// Kinds shown apart, past the world's own (the Ascended Editor's, any form whatever its world): their models onto the card as kinds
     /// `SHOWN` on, their numbers into their block; those shown before let go.
     pub fn show(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), scene: &mut Scene, kinds: Vec<Own>, made: &[Made]) {
-        for (kind, m) in self.keep_shown(kinds, made).zip(made) {
-            put(device, scene, kind, m);
-        }
+        modelled(device, self.keep_shown(kinds, made), made).into_iter().for_each(|(at, m)| scene.things.put(at, m));
         scene.sown_told(queue, &self.block);
         self.sway(queue, scene);
     }
@@ -434,7 +233,7 @@ impl Sown {
     }
     /// How many pixels wide a kind's model is still drawn.
     pub fn reach(&self, kind: usize) -> f64 {
-        self.get(kind).map_or(22.0, Own::reach)
+        self.get(kind).map_or(22.0, |k| k.reach(self.soon))
     }
     /// How many plants a kind is; none: one model, its kind's own.
     pub fn stands(&self, kind: usize) -> usize {
@@ -470,9 +269,13 @@ impl Sown {
             scene.sown_told(queue, &self.block);
         }
     }
-    /// Whether a kind throws a shadow near though it is small: a fern, a reed.
+    /// Whether a kind throws a shadow near though it is small: a fern, a reed, a small termites' mound.
     pub fn casts(&self, kind: usize) -> bool {
-        matches!(self.get(kind), Some(Own::Herb(k)) if k.casts())
+        match self.get(kind) {
+            Some(Own::Herb(k)) => k.casts(),
+            Some(Own::Left(k)) => k.form == forms::flora::remains::Form::SmallNest,
+            _ => false,
+        }
     }
     /// What stops a walker of a kind, its radius at its foot for a model a metre high: a barrel's body, a stump's trunk, a termites' mound's; none of the others, walked through as plants are.
     pub fn foot(&self, kind: usize) -> Option<f64> {
@@ -501,13 +304,17 @@ impl Sown {
     }
 }
 
-/// A kind's models onto the card: its own, or each of its plants' at its two levels.
-fn put(device: &wgpu::Device, scene: &mut Scene, kind: usize, made: &Made) {
-    let several = made.models.len() > 1;
-    for (i, (corners, triangles)) in made.models.iter().enumerate() {
-        let at = if several { slot(kind, i / 2, if i % 2 == 0 { Level::Full } else { Level::Middle }) } else { kind };
-        scene.things.put(device, at, corners, Triangles::Wide(triangles), Drawn::Sown);
+/// Some kinds' models on the card, each by the number it is given as: a kind's own, or each of its plants' at its two levels. On any thread that has the card.
+pub(crate) fn modelled(device: &wgpu::Device, kinds: impl Iterator<Item = usize>, made: &[Made]) -> Vec<(usize, Model)> {
+    let mut out = Vec::new();
+    for (kind, m) in kinds.zip(made) {
+        let several = m.models.len() > 1;
+        for (i, (corners, triangles)) in m.models.iter().enumerate() {
+            let at = if several { slot(kind, i / 2, if i % 2 == 0 { Level::Full } else { Level::Middle }) } else { kind };
+            out.push((at, Model::of(device, corners, Triangles::Wide(triangles), Drawn::Sown)));
+        }
     }
+    out
 }
 /// As many kinds as are made, each bush with the ball and the leaves' colour its plants have.
 fn measured(kinds: Vec<(usize, Own)>, made: &[Made]) -> Vec<(usize, Own)> {
@@ -522,7 +329,7 @@ fn measured(kinds: Vec<(usize, Own)>, made: &[Made]) -> Vec<(usize, Own)> {
 
 /// Their block, but for their looks: each one's ball, its scale, how it is turned and by how much it strays, how many stand all year
 /// (none told for one shown apart: it is always there). A world's own kind left out has no ball, as one its world has not: none of it is drawn.
-fn block_of<'a>(kinds: impl Iterator<Item = &'a (usize, Own)>, (left, asked): (Left, Option<usize>)) -> Kinds {
+fn block_of<'a>(kinds: impl Iterator<Item = &'a (usize, Own)>, (left, asked, soon): (Left, Option<usize>, bool)) -> Kinds {
     let mut b = Kinds::zeroed();
     for (kind, k) in kinds.filter(|k| k.0 < MANY) {
         let (turned, spread) = k.turned();
@@ -530,7 +337,7 @@ fn block_of<'a>(kinds: impl Iterator<Item = &'a (usize, Own)>, (left, asked): (L
         let out = *kind < SHOWN && left[k.lies() as usize] && asked != Some(*kind);
         b.balls[*kind] = [c[0], c[1], c[2], if out { 0.0 } else { k.ball().radius }].map(|v| v as f32);
         b.own[*kind] = [k.scale() as f32, f32::from(turned as u8), spread as f32, if *kind < SHOWN { k.steady() as f32 } else { 0.0 }];
-        b.ways[*kind] = [k.reach() as f32, f32::from(k.follows()), f32::from(u8::from(k.stands() > 0)), 0.0];
+        b.ways[*kind] = [k.reach(soon) as f32, f32::from(k.follows()), f32::from(u8::from(k.stands() > 0)), 0.0];
         b.looks[2 * kind] = [t[0] as f32, t[1] as f32, t[2] as f32, 1.0];
         b.looks[2 * kind + 1] = b.looks[2 * kind];
     }
@@ -573,6 +380,7 @@ mod tests {
     use super::*;
     use forms::flora::cacti::LOW_FORMS;
     use forms::flora::fungi::Form;
+    use forms::flora::shrubs::{Marked, STANDS};
     use forms::place::{TreePlace, TreeWorld};
 
     const EARTH: TreeWorld = TreeWorld { gravity: 1.0, pressure: 1.0, mass: 29.0, oxygen: 0.21, co2: 420.0, star: 5778.0, sun: 1.0, harsh: 0.0 };
@@ -601,8 +409,8 @@ mod tests {
         use forms::flora::shrubs::Form as F;
         [F::Stool, F::Hedge, F::Holly, F::Bilberry, F::Heather, F::ThornBush, F::Broom, F::Understorey].map(|f| Shrub::of(f, 9, &WOOD, &EARTH)).to_vec()
     }
-    /// What is left on a world's ground: a stump, driftwood, an uprooted mound, a termites' mound.
-    fn four_left() -> Vec<(usize, Remains)> {
+    /// What is left on a world's ground: a stump, driftwood, an uprooted mound, a termites' mound, a small one.
+    fn five_left() -> Vec<(usize, Remains)> {
         use forms::flora::remains::{FORMS, Ground, Wood};
         let wood = Wood { thick: 0.4, bark: [0.3, 0.25, 0.2], under: [0.5, 0.42, 0.3] };
         let ground = Ground { savanna: Some(WOOD), wood: Some(wood), earth: [0.5, 0.3, 0.2], green: [0.28, 0.36, 0.15] };
@@ -624,8 +432,8 @@ mod tests {
     /// a picture's layer.
     #[test]
     fn a_world_s_own_kinds_are_put_as_its_rules_write_them() {
-        let kinds = of_world(four_low(), four_fungi(), eight_bushes(), four_herbs(), four_left());
-        assert_eq!(kinds.iter().map(|k| k.0).collect::<Vec<_>>(), [43, 44, 45, 46, 17, 47, 48, 49, 0, 18, 22, 24, 34, 35, 56, 57, 10, 14, 38, 33, 9, 28, 32, 23]);
+        let kinds = of_world(four_low(), four_fungi(), eight_bushes(), four_herbs(), five_left());
+        assert_eq!(kinds.iter().map(|k| k.0).collect::<Vec<_>>(), [43, 44, 45, 46, 17, 47, 48, 49, 0, 18, 22, 24, 34, 35, 56, 57, 10, 14, 38, 33, 9, 28, 32, 23, 58]);
         assert!(kinds.iter().all(|k| stone_of(k.0).is_none() && k.0 < crate::quarry::LAYERS && k.0 < SHOWN));
         let made = made(kinds.iter().map(|k| &k.1));
         let mut s = sown();
@@ -653,8 +461,11 @@ mod tests {
             assert_eq!(b.own[*kind][..2], [k.scale() as f32, f32::from(k.turned().0 as u8)], "{kind}");
             assert_eq!(b.own[*kind][3] > 0.0, matches!(k, Own::Mushroom(_)), "{kind}: a mushroom alone has a season");
             let carpets = matches!(k, Own::Bush(k) if k.low());
-            assert_eq!(f64::from(b.ways[*kind][0]), s.reach(*kind), "{kind}: its model is listed as far as its picture comes in");
-            assert!(!carpets || b.ways[*kind][..2] == [48.0, 18.0], "{kind}: a low bush carpets its ground");
+            assert!((f64::from(b.ways[*kind][0]) - s.reach(*kind)).abs() < 1e-4, "{kind}: its model is listed as far as its picture comes in");
+            assert!(!carpets || b.ways[*kind][0] >= 32.0 && b.ways[*kind][1] == 18.0, "{kind}: a low bush carpets its ground");
+            // (Its picture there before its model is looked for no more, in a window 2160 points high.)
+            let (most, cells) = (k.sized().iter().sum::<f64>(), crate::lying::REACH[usize::from(k.small())]);
+            assert!(2.0 * k.ball().radius * most * 1875.0 / (1.27 * s.reach(*kind)) < cells, "{kind}: gone before its picture is there");
             assert!(!matches!(k, Own::Herb(h) if f32::from(h.part) != b.ways[*kind][1]), "{kind}: a small plant is hidden as its part was");
             let leaf = m.numbers.u_leafA.x > 0.0 || m.numbers.u_leafA.y > 0.0;
             assert_eq!(leaf, several || matches!(k, Own::Herb(_)), "{kind}: a bush and a small plant have a leaf of their own, a cholla its coat of spines, what is left its earth");
@@ -663,6 +474,10 @@ mod tests {
         }
         let has = |i: usize| kinds.iter().any(|k| k.0 == i);
         assert!((0..MANY).all(|i| has(i) == (s.block.balls[i][3] > 0.0)), "none of a kind it has not");
+        // (At the lowest quality none is a model farther than at the others, on the card as here.)
+        let far = kinds.iter().map(|k| s.reach(k.0)).collect::<Vec<_>>();
+        s.sooner(true);
+        assert!(kinds.iter().zip(far).all(|(k, was)| s.reach(k.0) >= was && s.block.ways[k.0][0] == s.reach(k.0) as f32));
         // (A world with none: its block empty, nothing drawn in their place.)
         s.take(Vec::new(), &[]);
         assert_eq!(*s.block, Kinds::zeroed());
@@ -723,7 +538,7 @@ mod tests {
     /// A sort left out has no ball on the card, near or far, one shown apart keeps its own; back as they were once no longer left out; the wind the same all along.
     #[test]
     fn a_sort_left_out_is_none_of_it_on_the_card() {
-        let own = || of_world(four_low(), four_fungi(), eight_bushes(), four_herbs(), four_left());
+        let own = || of_world(four_low(), four_fungi(), eight_bushes(), four_herbs(), five_left());
         let kinds: Vec<Own> = own().into_iter().map(|k| k.1).collect();
         let models = made(&kinds);
         let mut s = sown();

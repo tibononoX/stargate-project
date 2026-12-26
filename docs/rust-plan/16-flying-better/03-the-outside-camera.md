@@ -31,7 +31,7 @@ In all some 8 to 10 h.
 ### The camera asked for
 
 The owner, 2026-12-24, with a video of a jet low through the Welsh valleys in Microsoft Flight Simulator 2024 (the Mach Loop, 160 s, seen from behind): "Here is an exemple of the kind of external camera I want. Maybe just a little bit more stiff, and
-with roll following the jumper instead of being locked to the horizon (with the same dampening, smoothing etc)". Measured in it, by its pictures four a second through two hard changes of bank:
+with roll following the jumper instead of being locked to the horizon (with the same dampening, smoothing etc)". The video is kept whole with the references: `clips/mach-loop-camera_outside-camera.mp4`, tag "Outside camera" (docs/workflow/10-show-references.md). Measured in it, by its pictures four a second through two hard changes of bank:
 
 | | The video | Ours |
 |---|---|---|
@@ -43,6 +43,20 @@ with roll following the jumper instead of being locked to the horizon (with the 
 
 Then, having seen it said: "When yawing the jumper should move more towards the left/right part of the screen". **Built**: the place it looks from follows a yaw nearly as the jumper does while the view stays as far behind, so that the jumper goes well over to that side, and back to
 the middle as the yaw ends, by the same spring; its pulls and banks as in the video.
+
+## The owner's second look, 2026-12-24
+
+Flown by the owner: "External camera is much better but there is still room for improvements, the jumper doesn't move enough to the sides the the screen and we can see it's yaw too early, same for pitch and up/down of the screen, not moving enough. Also default
+camera looks too much down, and add bindings to orbit it around the jumper like with holding left alt, and don't cap the rotation like it is right, 360 around it should be possible". And of the seat's view: "Internal camera motion is harsh and bugged I think, not smooth enough and reacts
+too easily".
+
+| | Step | What was wrong | What is built | State |
+|---|---|---|---|---|
+| 6 | **Farther aside, up and down** | How far it slides was set for a turn of 60° a second, which it only makes slowly in flight mode; hovering it turns 30° a second at the most, and in flight less the faster it goes. A pull slid it a third as far as a yaw | the slide by how hard it turns, most of it from a moderate turn on, as well up and down as aside; its own turn seen last | **done** |
+| 7 | **Level by default** | the view 3.4° down always, and up to 26° more wherever it hovered or stood under 15 m, parked too | level; down at the feet only as it really comes down to land | **done** |
+| 8 | **All round it, by a binding of its own** | Left Alt turned the view round it, but only 150° each way and 74° up or down, and nothing said so on the window | "Look round the jumper from outside", held or tapped, Left Alt at first, changed on the Controls page; its hint at the bottom right; the right stick pressed and pushed, on a controller. Round it with no end; up and down it stops straight over and straight under it (the owner, the same day: "Orbit view shouldn't be fully free on pitch, to avoid having it upside down, so stop it when it reaches the top of bottom"), and at the ground by it | **done** |
+
+The seat's view: [part 4](04-the-feel-of-speed.md), step 6.
 
 ## What must hold
 

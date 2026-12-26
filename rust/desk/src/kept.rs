@@ -131,16 +131,16 @@ impl draw::dxil::Dxil for Kept {
         let (from, part) = (self.own(key, "hlsl"), self.own(key, "part"));
         std::fs::write(&from, hlsl).map_err(|e| e.to_string())?;
         // (HLSL 2018: what naga writes. As wgpu asks for it.)
-        let told = unseen(&self.compiler)
-            .args(["-nologo", "-HV", "2018", "-no-warnings", "-Ges", "-E", entry, "-T", stage, "-Fo"])
-            .arg(&part)
-            .arg(&from)
-            .output()
-            .map_err(|e| e.to_string());
+        let asked = || unseen(&self.compiler).args(["-nologo", "-HV", "2018", "-no-warnings", "-Ges", "-E", entry, "-T", stage, "-Fo"]).arg(&part).arg(&from).output().map_err(|e| e.to_string());
+        let mut told = asked();
+        // (Ended with no word of why, it was cut short from outside, seen once: what is wrong in a text it says. Asked once more.)
+        if told.as_ref().is_ok_and(|t| !t.status.success() && t.stderr.is_empty()) {
+            told = asked();
+        }
         let _ = std::fs::rename(&from, self.file(key, "hlsl"));
         let told = told?;
         if !told.status.success() {
-            return Err(String::from_utf8_lossy(&told.stderr).into_owned());
+            return Err(format!("{} (the compiler ended with {})", String::from_utf8_lossy(&told.stderr), told.status));
         }
         let code = std::fs::read(&part).map_err(|e| e.to_string())?;
         self.named(key, &part);

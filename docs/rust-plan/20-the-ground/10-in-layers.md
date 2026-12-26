@@ -2,7 +2,7 @@
 
 Part of [the ground](../20-the-ground.md). The owner, 2026-12-24, with fifteen pictures of a game's ground textures: "These are exemples of how textures can be improved, to look more
 natural etc, you can see some actuall draws small stones with parallax etc, so maybe you can build a system to ahve to textures be procedurally generated too, and modular so you can
-have like "stones texture" that can mix with snow/dirt/sand etc". Asked for by Game - Rust conversion, whose first idea it starts from. **Proposed, 2026-12-24; M1 and most of M2
+have like "stones texture" that can mix with snow/dirt/sand etc" (kept in F:/Stargate/shows-refs, tag `Ground`). Asked for by Game - Rust conversion, whose first idea it starts from. **Proposed, 2026-12-24; M1 and most of M2
 written the same day for stones, in the editor's viewer alone ([what they showed](#what-the-first-stones-showed)), seen and tested there.** Marks: **[C]** read in our code that day; [R] a page read that day; [S] a search's summary of a page, the page itself not opened; [M] from memory,
 a guess. Hours and costs are guesses.
 
@@ -60,7 +60,7 @@ how many layers a game affords, what a tile costs, and how a thing is made to si
 | Reads for one thing | 1 to 3 a size | 1 a size |
 | Limit | | Not for ground that is **all** stones or leaves: that stays a base |
 
-**Half of it is there**: the game's small stones are laid so [C: `world/rules/littered.wgsl`], one at most to a cell and wholly inside it, so that one cell is read for each size. They are drawn by a
+**Half of it is there**: the game's small stones are laid so [C: `world/rules/littered.wgsl`, gone since the fourth piece of part 16], one at most to a cell and wholly inside it, so that one cell is read for each size. They are drawn by a
 short formula; a painted piece takes its place.
 
 ### What a sheet holds
@@ -179,10 +179,10 @@ takes its place under the same names.
 
 | Step | What it brings | What the owner sees | Done when | Hours |
 |---|---|---|---|---|
-| **M1. The laying** (**begun, 2026-12-24**) | A sheet of broken stones; the rule that lays it, in the editor's viewer alone; an amount, and a depth for the base | **Stones on earth, sand and snow, from few to many**: one sheet, three grounds | The owner has seen the pictures; no piece cut; a tile's paint timed with and without | 5 to 8 |
+| **M1. The laying** (**Done**, 2026-12-24) | A sheet of broken stones; the rule that lays it, in the editor's viewer alone; an amount, and a depth for the base | **Stones on earth, sand and snow, from few to many**: one sheet, three grounds | The owner has seen the pictures; no piece cut; a tile's paint timed with and without | 5 to 8 |
 | **M2. How it sits** (**begun, 2026-12-24**, with M1: wash, foot, sand's tail, snow's thaw, snow deepening; left: crust, mud, ice) | The wash, the foot, sand's tail, snow's ring, stones on ice and rock | The same three grounds, before and after; snow deepening over stones in five pictures | The owner is happy with one stone on each base, seen at a boot | 4 to 6 |
-| **M3. The other things** (**begun, 2026-12-24**, [fallen leaves](12-fallen-leaves.md) first: the owner's word) | Rounded stones, sticks, leaves, needles, straw, with their pairs | A wood's floor, a steppe, a beach | Each chosen, as in T3 | 6 to 9 |
-| **M4. Into the game** | In the place of today's small stones, both where the rings are painted and where the ground is worked out anew; the mean past them. **With T4** | Before and after, at a boot, 10 m and 100 m | The test of means; timed walking, on steep scree and in the browser | 6 to 9 |
+| **M3. The other things** (**begun, 2026-12-24**, [fallen leaves](12-fallen-leaves.md) first: the owner's word; leaves and needles in the game that day; sticks 2026-12-25; left: straw) | Rounded stones, sticks, leaves, needles, straw, with their pairs | A wood's floor, a steppe, a beach | Each chosen, as in T3 | 6 to 9 |
+| **M4. Into the game** (**Done**, 2026-12-24: [part 16](16-into-the-game.md), its fourth piece) | In the place of today's small stones, both where the rings are painted and where the ground is worked out anew; the mean past them. **With T4** | Before and after, at a boot, 10 m and 100 m | The test of means; timed walking, on steep scree and in the browser | 6 to 9 |
 | **M5. What lies where** | The table above, by cover, slope, hollow and wood. **With G5** | The land from 10 to 50 m | Each cover pictured; no things of life on a dead world | 3 to 5 |
 
 **24 to 37 hours.** T3 gives some 4 to 7 back: its bases are painted without stones, twigs and leaves, and its gravel, scree and litter use the same pieces. **So 17 to 33 more than the plan had.**
@@ -206,7 +206,9 @@ M1 comes before T3, since it settles what a base must leave out.
 
 1. **Stones on three grounds** (M1): is this the manner? Everything after hangs on it.
 2. **Small sticks painted in the ground?** The rule since 2026-12-13 is "not individual branches", said of branches as things strewn on the ground. These would be painted in its relief, a finger thick
-   and a forearm long. The pictures sent show some. Recommended: try them in M3, and leave them out if the answer is still no.
+   and a forearm long. The pictures sent show some. Recommended: try them in M3, and leave them out if the answer is still no. **Tried in the game on 2026-12-25** (its shaders alone,
+   nothing committed), World 3000's autumn wood, few and many: broken twigs of three straight lengths, some 13 to 60 cm long, up to 2 cm thick, some under the leaves.
+   **Yes, 2026-12-25**, the owner shown none, few and many: many in the thick of a wood, few at its edge (`draw/shaders/ground/sticks.wgsl`, laid by `leaves_laid.wgsl`).
 
 ## Sources
 

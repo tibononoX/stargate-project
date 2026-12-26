@@ -18,6 +18,9 @@ pub struct LandLight {
     pub from: V3,
     pub direct: V3,
     pub ambient: V3,
+    /// The strongest other sun's way, as `from`, and its light, which `ambient` has as it lights level ground: what faces it has more, what is turned from
+    /// it less (draw/shaders/falls/suns.wgsl). Noughts: none.
+    pub beside: [V3; 2],
 }
 impl LandLight {
     /// What the sunlit ground round about, which reflects so much, sends up.
@@ -30,6 +33,9 @@ impl LandLight {
         [level, each(|i| level[i] * DUST_ALBEDO[i])]
     }
 }
+/// Another sun that gives less, a share of all the light there, is not told apart: no slope would show it, and each pixel would ask.
+const FAINT: f64 = 0.003;
+
 fn times(a: V3, b: V3) -> V3 {
     each(|i| a[i] * b[i])
 }
@@ -56,32 +62,48 @@ impl Sky {
         // (Two lights nearer than 3° cast one shadow.)
         let (k, together) = (open / PI, cos((3.0 * PI) / 180.0));
         let sun = h.sun.at;
-        let sunlight = self.star.map(|c| c * ((1.0 - h.eclipsed) * k));
-        let mut ambient = times(sunlight, table.on(high, sun[1]));
+        let sunlight = h.star.map(|c| c * ((1.0 - h.eclipsed) * k));
+        let mut ambient = times(h.star.map(|c| c * (h.over_land() * k)), table.on(high, sun[1]));
         let (mut direct, mut from) = (times(sunlight, through(sun[1])), sun);
+        let (mut beside, mut strong) = ([[0.0; 3]; 2], true);
+        let keep = |way: V3, its: V3, beside: &mut [V3; 2]| {
+            if lum(its) > lum(beside[1]) {
+                *beside = [way, its];
+            }
+        };
         for (i, body) in h.lights.iter().enumerate() {
             let at = self.seen_at(h, i);
             if at[1] <= -0.1 {
                 continue;
             }
-            let light = times(self.star.map(|c| c * k), body.light);
+            let light = times(h.star.map(|c| c * k), body.light);
             let its = times(light, through(at[1]));
             ambient = plus(ambient, times(light, table.on(high, at[1])), 1.0);
             if lum(direct) > 0.0 && at[0] * from[0] + at[1] * from[1] + at[2] * from[2] > together {
                 direct = plus(direct, its, 1.0);
             } else if lum(its) > lum(direct) {
                 ambient = plus(ambient, direct, from[1].max(0.0));
-                (direct, from) = (its, at);
+                if strong {
+                    keep(from, direct, &mut beside);
+                }
+                (direct, from, strong) = (its, at, body.bright);
             } else {
                 ambient = plus(ambient, its, at[1].max(0.0));
+                if body.bright {
+                    keep(at, its, &mut beside);
+                }
             }
         }
         ambient = plus(ambient, self.night, k);
         let from = if from[1] > 0.0 { [from[0], from[1], -from[2]] } else { [0.0, 1.0, 0.0] };
         let n = length(from);
         let from = from.map(|c| c / n);
-        let (direct, ambient) = mist_veil(mist_at_eye(h.mist, eye.y), from[1], direct, ambient);
-        LandLight { from, direct, ambient }
+        let mist = mist_at_eye(h.mist, eye.y);
+        let (direct, ambient) = mist_veil(mist, from[1], direct, ambient);
+        // (Down to a little under the edge, as a hill's side has it.)
+        let [[x, up, ahead], its] = beside;
+        let beside = if lum(its) > FAINT * (lum(direct) + lum(ambient)) { [[x, up, -ahead], mist_veil(mist, up, its, [0.0; 3]).0] } else { [[0.0; 3]; 2] };
+        LandLight { from, direct, ambient, beside }
     }
 }
 

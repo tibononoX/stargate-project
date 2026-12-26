@@ -30,9 +30,11 @@ impl Flown {
     }
     /// Carried on by what the window holds, through the binds; a free eye by its own hands.
     pub fn held(&mut self, held: &mut Held, h: &Hands, speed: f64, s: f64) {
-        for _ in 0..self.paced.beats.due(s) {
+        // (Taken through the gate's water by a viewer: none of one's own.)
+        let beats = self.paced.beats.due(s);
+        for _ in 0..if self.wading.is_some() { 0 } else { beats } {
             let ship = self.ship.as_ref().map(|p| p.flying.ship);
-            let seen = Seen { walks: self.walks, seated: self.seated, pilots: self.pilots(), on: ship.is_some_and(|b| b.on), flies: ship.is_some_and(|b| b.flies), shows: self.hud_takes() };
+            let seen = Seen { walks: self.walks, seated: self.seated, pilots: self.pilots(), on: ship.is_some_and(|b| b.on), flies: ship.is_some_and(|b| b.flies), shows: self.hud_takes(), tabs: self.hud_tabs(), outside: self.chased.as_ref().and_then(Chased::orbit) };
             let mouse = core::mem::take(&mut held.mouse);
             let mut a = self.controls.read(held, mouse, seen, &self.at, (h, speed), BEAT);
             self.brought(&mut a, BEAT);
@@ -63,7 +65,8 @@ impl Flown {
         // (In the wormhole, to the end of its flash, nothing is taken from the player: one stands as one is put, and steps out by oneself (the owner,
         // 2026-12-23: "the player is basically locked out"). The jumper left flying keeps its throttle.)
         let still = Asked { walks: self.walks, yaw: self.at.yaw, pitch: self.at.pitch, throttle: a.throttle, ..Asked::default() };
-        let a = if self.trip.covers() { &still } else { a };
+        // (Nor as one goes on in, all of one's body through the water, nor as one comes out of it: the owner, 2026-12-25.)
+        let a = if self.trip.covers() || self.is_led() { &still } else { a };
         if a.walks != self.walks {
             self.timed(&"play: on foot or flying again", Self::walk);
         }
@@ -75,30 +78,43 @@ impl Flown {
         let sitting = self.boarding.as_ref().and_then(|b| b.sitting.as_ref());
         let (pilots, place, eye) = (self.pilots(), sitting.map_or_else(sim::seated::pilot, |s| s.place), sitting.and_then(|s| s.eye));
         // (Its world turns under it by real lengths, at any pace; none while its clock is held.)
-        let held = self.clock_held();
+        let (held, opens) = (self.clock_held(), self.loading().is_some());
         if let (Some(ship), Some(squares)) = (&mut self.ship, self.made.squares()) {
             let ask = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { a.fly[0] }, strafe: a.fly[1], lift: a.fly[2], yaw: a.fly[3], pitch: a.fly[4], roll: a.fly[5] };
             // (Left in flight mode, it holds the throttle it was set.)
             let alone = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { 0.0 }, ..Ask::default() };
             ship.motion = self.motion;
+            // (With nobody at its controls, or bringing itself in, it keeps off the ground whatever the player has.)
+            ship.avoids = self.hud.avoids.on || !pilots || self.hud.modes.arriving.bringing.has();
+            // (Put in the air as a run starts again, it stays there till the world round it is: behind the loading screen no key of its is heard, and flown
+            // on it, that screen never went, the world never all there.)
+            if ship.flying.ship.on && ship.flying.ship.flies {
+                ship.flying.ship.asleep = opens;
+            }
             let from = web_time::Instant::now();
-            ship.beat(&mut self.over, squares, (if pilots { ask } else { alone }, a.throttle), held, BEAT);
+            ship.beat(&mut self.over, (squares, self.forest.crests()), (if pilots { ask } else { alone }, a.throttle), held, BEAT);
             self.parts.push((&"play: the jumper's flight", from, from.elapsed()));
             // (Whoever is aboard it with it.)
             self.walking.goes_with(&crate::boarding::parked_of(&ship.flying.ship), BEAT);
             if self.seated {
                 // (The view key: from one's eyes or from outside it, as today's seated; pressed on the way, back.)
-                if a.does & VIEW != 0 {
+                let turns = a.does & VIEW != 0;
+                if turns {
                     let c = self.chased.get_or_insert_with(|| Chased::begun());
                     c.back = !c.back;
+                    c.left = if c.back { c.left } else { a.head };
+                }
+                if let Some(c) = self.chased.as_mut().filter(|c| c.back) {
+                    // (His head as he left it, to as he has it now, soon.)
+                    c.left = sim::views::homed(c.left, if turns { [0.0; 2] } else { a.head }, BEAT).0;
                 }
                 let (chart, r) = (self.over.under.chart, self.over.radius());
                 self.at = match &mut self.chased {
                     Some(c) => {
                         let under = core::cell::RefCell::new(&mut self.over.under);
                         c.motion = self.motion;
-                        let asks = crate::chased::Asks { far: self.outside_far.0, half: f64::from(self.wide.atan()), head: a.head };
-                        let seat = ship.eye_from(&chart, r, if c.back { [0.0; 2] } else { a.head }, (place, eye));
+                        let asks = crate::chased::Asks { far: self.outside_far.0, half: f64::from(self.wide.atan()), orbit: (!c.back && !turns && a.head != [0.0; 2]).then_some(a.head) };
+                        let seat = ship.eye_from(&chart, r, c.left, (place, eye));
                         c.eye(ship, (&chart, r), |x, z| under.borrow_mut().floor(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY), &asks, seat, BEAT)
                     }
                     None => ship.eye_from(&chart, r, a.head, (place, eye)),
@@ -124,7 +140,7 @@ impl Flown {
         }
         self.over.follow(&mut self.at);
         if let Some(squares) = self.made.squares().filter(|_| self.posed.is_none())
-            && let Some(ground) = self.over.under.bottom(self.at.up, squares)
+            && let Some(ground) = self.over.under.bottom(self.at.up, squares, self.at.y - self.lowest)
         {
             // (On foot on it; flying never in it, but through its water down to its bed, but round what a viewer shows, from under it too.)
             self.at.y = self.at.y.max(ground + self.lowest);
@@ -144,11 +160,11 @@ impl Flown {
         }
         let (Some(squares), chart, r) = (self.made.squares(), self.over.under.chart, self.over.radius()) else { return };
         let ([x, z], _) = crate::piloting::SPOT;
-        if self.over.under.bed(chart.way([x, z], r), squares).is_none() {
+        if self.over.under.bed(chart.way([x, z], r), squares, f64::INFINITY).is_none() {
             return;
         }
         let under = core::cell::RefCell::new(&mut self.over.under);
-        self.ship = Some(Piloting::parked(&chart, r, |x, z| under.borrow_mut().bed(chart.way([x, z], r), squares).unwrap_or(f64::NEG_INFINITY)));
+        self.ship = Some(Piloting::parked(&chart, r, |x, z| under.borrow_mut().bed(chart.way([x, z], r), squares, f64::INFINITY).unwrap_or(f64::NEG_INFINITY)));
     }
     /// What is done at its seat: its engine, its mode, its headlight (sitting down and standing up: `aboarding.rs`); on foot, the view key and the
     /// use key kept for the gate; his flashlight anywhere (`torch.rs`).
@@ -179,19 +195,19 @@ impl Flown {
         self.seated = self.ship.is_some();
     }
     /// On foot: carried on over the land as it is drawn and what lies on it (`walking.rs`).
-    fn afoot(&mut self, a: &Asked) {
+    pub(crate) fn afoot(&mut self, a: &Asked) {
+        // (Between two gates nothing of one's own moves, but one is stood before the gate there once over its world, unseen: what is made round one is made there. Out of it, straight out through its water by oneself, whichever way one looks, till right outside.)
+        if self.trip.going() && !self.trip.there() {
+            return;
+        }
+        let a = &self.led_way(BEAT).map_or(*a, |foot| Asked { foot, pace: 0, ..*a });
         let Some(squares) = self.made.squares() else { return };
         let place = self.over.place().clone();
         let forest = (!self.bare).then_some(&self.forest);
         // (The gate's own where the chart is its: its event horizon a wall till its wormhole is calm.)
         let wormhole = self.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.moves).and_then(|m| m.wormhole);
         let gate = self.by_gate().map(|_| wormhole.is_some_and(|w| !w.ready));
-        // (Between two gates nothing of one's own moves, but one is stood before the gate there once over its world, unseen: what is made round one is made there. Out of it, forward by oneself till right in front of it.)
-        if self.trip.going() && !self.trip.there() {
-            return;
-        }
-        let out = self.by_gate().is_some_and(|at| self.trip.steps_out(at[1], BEAT, a.foot != [0.0; 2]));
-        let a = if out { &Asked { foot: [0.0, -1.0], pace: 0, ..*a } } else { a };
+        self.walking.within = self.crossing.within;
         let asked = Input { x: a.foot[0], z: a.foot[1], pace: [Pace::Walk, Pace::Run, Pace::Sprint][usize::from(a.pace.min(2))], jump: a.jump, crouch: a.crouch };
         let ship = self.boarding.as_mut().zip(self.ship.as_ref()).map(|(b, s)| {
             let (now, chart, r) = (crate::boarding::parked_of(&s.flying.ship), self.over.under.chart, self.over.radius());
@@ -208,6 +224,7 @@ impl Flown {
     /// On foot, or flying again from there.
     pub fn walk(&mut self) {
         self.walks = !self.walks;
+        self.trip.stands();
         self.walking.anew();
     }
 }

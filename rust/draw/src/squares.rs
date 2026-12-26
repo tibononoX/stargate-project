@@ -40,8 +40,10 @@ impl OnCard {
     pub(crate) fn view(&self) -> wgpu::TextureView {
         self.tiles.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() })
     }
-    /// Those held now, each with its slot: those that came put on the card, those that went forgotten.
-    pub fn hold<'a>(&mut self, queue: &wgpu::Queue, now: impl Iterator<Item = (usize, TileKey, &'a TileNumbers)>) {
+    /// Those held now, each with its slot: those that came put on the card, no more than `most` of them (the others the next times), those that went
+    /// forgotten. Whether all of them are there.
+    pub fn hold<'a>(&mut self, queue: &wgpu::Queue, now: impl Iterator<Item = (usize, TileKey, &'a TileNumbers)>, mut most: usize) -> bool {
+        let mut whole = true;
         let mut come: [Option<(TileKey, &TileNumbers)>; SQUARES] = [None; SQUARES];
         for (slot, key, tile) in now {
             come[slot] = Some((key, tile));
@@ -53,7 +55,13 @@ impl OnCard {
             }
             if let Some(k) = was {
                 self.tell(queue, k, 0);
+                self.shown[slot] = None;
             }
+            if new.is_some() && most == 0 {
+                whole = false;
+                continue;
+            }
+            most -= usize::from(new.is_some());
             if let Some((k, t)) = new {
                 for (kind, numbers) in t.kinds().enumerate() {
                     self.layer(queue, (kind * SQUARES + slot) as u32, numbers);
@@ -62,6 +70,7 @@ impl OnCard {
             }
             self.shown[slot] = new.map(|n| n.0);
         }
+        whole
     }
     fn layer(&self, queue: &wgpu::Queue, z: u32, numbers: &[f32]) {
         let side = SIDE as u32;

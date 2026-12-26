@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 use base::jobs::Pool;
 use desk::card::Card;
+use desk::beats::BEAT;
 use desk::flown::Flown;
 use desk::open;
 use desk::start::From;
@@ -31,9 +32,10 @@ fn white(seen: &[u8]) -> f64 {
     seen.chunks_exact(4).filter(|p| p[..3].iter().all(|v| *v >= 250)).count() as f64 / (seen.len() / 4) as f64
 }
 
-/// The gate of world 3000, its first address dialled 20 s ago: walked into 0.4 m right of its middle, one is in the world of that address once
-/// it is made, 0.4 m to one's right of its gate's middle still, and steps out by oneself to right in front of it. The tunnel's white is all one
-/// sees as one arrives, and is gone 2.5 s later (ticket 89: it stayed for good).
+/// The gate of world 3000, its first address dialled 20 s ago: walked into 0.4 m right of its middle, its water touched, but not gone through by all of one's body, one may step back out, in that
+/// world still. Gone on further in, one is in the world of that address once it is made, 0.4 m to one's right of its gate's middle still, and walks out
+/// through its water by oneself to right outside it. The tunnel's white is all one sees as one arrives, and is gone 2.5 s later (ticket 89: it stayed for
+/// good).
 #[test]
 fn one_steps_through_the_gate_to_the_world_dialled() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
@@ -44,10 +46,25 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     // (All the way the player asks to run on, to jump and to turn: none of it is heard from the step in to the end of the flash.)
     let walking = Asked { walks: true, foot: [0.0, -1.0], ..Asked::default() };
     let wild = Asked { yaw: 1.0, pitch: 0.5, pace: 2, jump: true, ..walking };
+    // (Half through its water, then back out of it: nothing has taken one.)
+    let back = Asked { foot: [0.0, 1.0], ..walking };
+    let mut beats = 0;
+    for (way, till) in [(&walking, -0.3), (&back, 0.6)] {
+        while (f.by_the_gate().expect("by the gate")[1] - till) * way.foot[1] < 0.0 && beats < 1200 {
+            f.step(way);
+            f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+            beats += 1;
+        }
+        let z = f.by_the_gate().expect("by the gate")[1];
+        assert!((z - till).abs() < 0.2 && !f.trip.going() && f.crossing.within == (till < 0.0), "{z:.2} m before it, in {beats} beats");
+        if till < 0.0 {
+            seen(&card, &mut scene, "within");
+        }
+    }
     let (began, mut going) = (std::time::Instant::now(), 0);
     // (The world there held back till one has ridden 20 s: the ride goes on as long, and ends only once all that world shows is in, 9c v.)
     f.trip.holds = true;
-    let (mut arrived, mut frames) = (None, Vec::new());
+    let (mut arrived, mut frames, mut let_go, mut ended) = (None, Vec::new(), began, began);
     while f.trip.gone == 0 && began.elapsed().as_secs() < 180 {
         f.step(if f.trip.covers() { &wild } else { &walking });
         let from = std::time::Instant::now();
@@ -65,6 +82,9 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
             assert!(f.at.y.abs() < 50.0 && (f.at.yaw - std::f64::consts::PI).abs() < 1e-9, "{} m up, turned {}", f.at.y, f.at.yaw);
         }
         f.trip.holds = going < 1200;
+        // (From when it may end to when it does, in seconds: the jobs that make what is there take as many whatever the frames take.)
+        let now = std::time::Instant::now();
+        (let_go, ended) = (if f.trip.holds { now } else { let_go }, if f.trip.going() { now } else { ended });
         if f.trip.going() {
             std::thread::sleep(std::time::Duration::from_millis(2));
             going += 1;
@@ -77,7 +97,8 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     let which = f.over.place().mapped.facts.which;
     let there = f.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.machine.seed_of(d.here));
     assert_eq!((f.trip.gone, Some(which.seed), which.seed == 3000), (1, there, false), "there in {:.1} s", began.elapsed().as_secs_f64());
-    assert!(going > 1200 && going < 1200 + 60 * 20, "it ended once let go of, not before: {going} frames");
+    let after = ended.saturating_duration_since(let_go).as_secs_f64();
+    assert!(going > 1200 && after < 20.0, "it ended once let go of, not before: {going} frames, {after:.1} s after");
     let waits: Vec<&str> = f.waited().into_iter().filter(|w| w.0).map(|w| w.1).collect();
     assert!(waits.is_empty(), "all of it in as one comes out: {waits:?}");
     frames.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -89,17 +110,27 @@ fn one_steps_through_the_gate_to_the_world_dialled() {
     assert!(arrived > 0.99, "all white as one arrives: {arrived:.3}");
     // (One's back to it: the view as the arrival left it.)
     let still = Asked { walks: true, yaw: f.at.yaw, ..Asked::default() };
-    let mut flash = 0;
-    for k in 1..=150 {
+    let (mut flash, mut foretold, mut through) = (0, Vec::new(), None);
+    // (The white gone, then the way out of the water walked, right to where one stops.)
+    for k in 1..=260 {
         flash += u32::from(f.trip.covers());
         f.step(if f.trip.covers() { &wild } else { &still });
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
-        if std::env::var("TRIP_SHOTS").is_ok() && [30, 45, 60].contains(&k) {
+        foretold.extend(f.out_in().filter(|s| *s < 0.3).map(|s| f64::from(k) + s / BEAT));
+        if !f.crossing.within {
+            through.get_or_insert(k);
+        }
+        if std::env::var("TRIP_SHOTS").is_ok() && [30, 45, 60, 75, 90].contains(&k) {
             seen(&card, &mut scene, &format!("there-{k}"));
         }
     }
-    let left = white(&seen(&card, &mut scene, "there-150"));
-    println!("white: {arrived:.3} of the view as one arrives, {left:.3} of it 2.5 s later");
+    // (One beat a picture here, whatever the picture is told. Its sound is begun by when one will be through: `Behind::set`.)
+    let through = f64::from(through.expect("out through the water"));
+    let off = foretold.iter().map(|k| (k - through + 0.5) * BEAT).fold([0.0f64; 2], |[a, b], v| [a.min(v), b.max(v)]);
+    println!("through the water at frame {through}; foretold over the last 0.3 s to {off:+.3?} s, {} times", foretold.len());
+    assert!(foretold.len() > 10 && off[0] > -0.03 && off[1] < 0.03, "{off:?}");
+    let left = white(&seen(&card, &mut scene, "there-260"));
+    println!("white: {arrived:.3} of the view as one arrives, {left:.3} of it 4.3 s later");
     assert!((30..110).contains(&flash), "locked out to the end of the flash, and no longer: {flash} frames of it");
     assert!(left < 0.5, "the white is gone from over the world there: {left:.3} of the view still is");
     let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());

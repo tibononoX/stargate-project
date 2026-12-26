@@ -16,7 +16,8 @@ what should each biome sound like etc (that'll bring the audio tuner tool to the
 | [07-risks-ear-choices.md](21-the-sound/07-risks-ear-choices.md) | What this research did not do, what is needed from the game, the risks, what only the owner's ear can judge, the owner's nine choices, the sources |
 | [08-the-recordings.md](21-the-sound/08-the-recordings.md) | The list of recordings asked for (steps, songs, calls, far beasts, frogs, leaves): each one's page, licence, length, weight; what was left out and why. **Waits for the owner's yes; none fetched** |
 | [09-what-was-built.md](21-the-sound/09-what-was-built.md) | What S1 measured, what S2 does, what S3, S4, S6 and S9 propose, how a proposition is written and heard |
-| [the audio tuner](../ascended-editor-plan/10-the-audio-tuner.md) | The tool that comes first, in the Ascended Editor: hear any cover, hour and weather, a layer alone, today's beside propositions, measured |
+| [10-what-was-built-since.md](21-the-sound/10-what-was-built-since.md) | What went straight into the game: the day's birds (S5), steps (S7), perches and the hush (S8), the mix (S11), the gate, the ride, the recordings, the jumper (S12 to S16) |
+| [the audio tuner](../ascended-editor-plan/10-the-audio-tuner.md) | The tool that comes first, in the Ascended Editor: hear any cover, hour and weather, a layer alone, measured |
 
 ## In short
 
@@ -39,7 +40,7 @@ what should each biome sound like etc (that'll bring the audio tuner tool to the
 - **Loudness has never been measured as others measure it.** A meter first; then near -23 LUFS over a half hour of play, no peak over -1 dB.
 - **The weather's sound stays the weather's**: it hands amounts (wind, rain, wet, warmth), this plan says what each cover sounds like with them.
 - **The audio tuner comes first**, in the Ascended Editor, and nothing new goes in the game before the owner has heard it there beside today's
-  (agreed by the owner, 2026-12-23).
+  (agreed by the owner, 2026-12-23; no longer so since 2026-12-24: improved sounds go straight in, and are put right as the owner hears them).
 - **66 to 100 hours as a guess**: 14 to 21 for the tuner, 52 to 79 in the game over eleven steps, with the owner's listening besides.
 - **None of it was heard.** The research cannot hear, and the owner has not judged the Rust game's sound yet. The first thing the tuner gives is that.
 
@@ -58,5 +59,11 @@ The weather's absence is as large as any of these and is its own plan's work.
 
 ## Where it stands
 
-2026-12-23: researched and planned; **S1 done the same day** ([what it measured](21-the-sound/09-what-was-built.md#what-s1-measured): Normal at −31.5 LUFS over a half hour, a full scene at 4.8 % of a core), S2 built the same night ([what it does](21-the-sound/09-what-was-built.md#what-s2-does)) and **done, in the game, since the owner's "Put it in"** (2026-12-24), S3's voices of the wind [proposed](21-the-sound/09-what-was-built.md#what-s3-proposes), S4's water [too](21-the-sound/09-what-was-built.md#what-s4-proposes), S6's night [by made ways](21-the-sound/09-what-was-built.md#what-s6-proposes) and S9's what hides [as well](21-the-sound/09-what-was-built.md#what-s9-proposes) (2026-12-24), all by Game - Sound, all [written one way](21-the-sound/09-what-was-built.md#how-a-proposition-is-written-and-heard) with the audio tuner's. None of what is proposed is in the game. **The owner's nine choices are settled, each as recommended** (asked "Go with
+2026-12-23: researched and planned; **S1 done the same day** ([what it measured](21-the-sound/09-what-was-built.md#what-s1-measured): Normal at −31.5 LUFS over a half hour, a full scene at 4.8 % of a core), S2 built the same night ([what it does](21-the-sound/09-what-was-built.md#what-s2-does)) and **done, in the game, since the owner's "Put it in"** (2026-12-24), S3's voices of the wind [proposed](21-the-sound/09-what-was-built.md#what-s3-proposes), S4's water [too](21-the-sound/09-what-was-built.md#what-s4-proposes), S6's night [by made ways](21-the-sound/09-what-was-built.md#what-s6-proposes) and S9's what hides [as well](21-the-sound/09-what-was-built.md#what-s9-proposes) (2026-12-24), all by Game - Sound, their numbers all [held one way](21-the-sound/09-what-was-built.md#how-a-voices-numbers-are-held), which the audio tuner saves by.
+
+**2026-12-24, the owner: "just improve the sounds and put them in, I still haven't check most of them so keep iterating for now".** In the game since, none of it judged by their ear yet: S3, S4, S6 and S9 as proposed,
+S7's steps on 22 grounds and S11's mix; and, asked for that day, the gate and the DHD wider, the wormhole's ride, the jumper's sounds, the recordings cleaned (S12, S13, S15, S16; [what each does](21-the-sound/10-what-was-built-since.md)); that evening, S8: birds in the trees that stand there, who answer each other and fall silent at the kawoosh; and S10: the land's rare sounds, one every few minutes.
+And since: the sea and its surf, the day's insects, on the 25th the far beasts and the frogs afar. On the 25th the owner heard the gate and the jumper: the gate's sounds are its recordings again, the jumper's no longer ring (S18), and the place behind the gate's water has its sound (S17). **Left**: S5's real notes, only once the owner says yes to [the list](21-the-sound/08-the-recordings.md); the plain
+voices still there (the alien woods, flies); then the owner's ear on all of it.
+**The owner's nine choices are settled, each as recommended** (asked "Go with
 all the recommended choices for the sound?": "Yes, all of them"; [part 7](21-the-sound/07-risks-ear-choices.md#the-owners-choices)). The audio tuner is Tool - Ascended Editor's, after its Texture Viewer; it is a phase of its own in [Finishing the game](14-finishing-the-game.md).

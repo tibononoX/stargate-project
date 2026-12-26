@@ -1,25 +1,27 @@
-//! The trees drawn by their corners, near and in the middle distance: each tree of a world's pool at two levels on the card, the trees standing in view as
+//! The trees drawn by their corners, near and in the middle distance: each tree of a world's pool at three levels on the card, the trees standing in view as
 //! a list of places, a draw a tree and level.
 use base::bytemuck::{self, Pod, Zeroable};
 
 use crate::bound::made;
 use crate::data::Data;
+use crate::moves::Moves;
 
 /// The list of the pool's trees' own numbers, as the shaders name it; how many it has room for (a tree's number is told in 9 bits).
 pub const LIST: &str = "treesOf";
 pub const MOST: usize = 512;
-/// So many runs at the most, one of the pool's at each of its two levels: a list of them is made this large once, then kept (a frame asks for no
+/// Its levels: in full, its middle one, its far one, the last before its pictures.
+pub const LEVELS: usize = 3;
+/// One of them as it is given: its corners, which makes each corner of each triangle, where its twigs begin among those.
+pub type Given<'a> = (&'a [u8], &'a [u32], usize);
+/// So many runs at the most, one of the pool's at each of its levels: a list of them is made this large once, then kept (a frame asks for no
 /// memory).
-pub const RUNS: usize = 2 * MOST;
+pub const RUNS: usize = LEVELS * MOST;
 /// Where the plants among the things have their own numbers in it, a kind after another: after the trees' (`shaders/plants.wgsl`).
 pub const PLANTS_AT: usize = 448;
 /// A corner's bytes, as it is kept (`forms::mesh::packed`).
 pub const CORNER: u64 = 20;
 /// So many tiles of far trees kept at the most.
 const TILES: usize = 4096;
-/// A tile's move from the chart its trees were laid on to the chart now, (cos, sin) of its turn and (x, z), m: kept first in its buffer, before its
-/// trees, and read by each of them (`laid.rs` `TILED`; the chart laid anew, the tile is moved, not made again: desk/src/afield.rs).
-pub const MOVE: u64 = 16;
 
 /// A tree standing: its foot (m, from the eye's frame's middle) and its size; its turn, how light it is, its share of the dither (from, to); whether it
 /// lies, its half of the planet, its ground's slope along x and z; which of the pool it is; how it grew bent (`BEND`).
@@ -50,29 +52,26 @@ struct Level {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Run {
     pub tree: usize,
-    pub mid: bool,
+    pub level: u8,
     pub first: u32,
     pub count: u32,
 }
-/// A tile's trees, then its move, as a draw reads them.
-fn tiled(p: &mut wgpu::RenderPass<'_>, b: &wgpu::Buffer) {
-    p.set_vertex_buffer(0, b.slice(MOVE..));
-    p.set_vertex_buffer(1, b.slice(..MOVE));
-}
 #[derive(Default)]
 pub struct Trees {
-    made: Vec<Option<[Level; 2]>>,
+    made: Vec<Option<[Level; LEVELS]>>,
     places: Option<wgpu::Buffer>,
     runs: Vec<Run>,
     /// Those farther, by the tile: each tile's trees, kept; the tiles shown this frame (their trees seen as dots).
-    tiles: std::collections::HashMap<u64, (wgpu::Buffer, u32)>,
+    tiles: std::collections::HashMap<u64, (wgpu::Buffer, u32, u32)>,
+    /// Where each tile stands on the chart now: its place among these is the last of its three.
+    moves: Moves,
     /// (Each with how many of its first trees may be drawn as dots: its trees listed by their chance, those past their reach left out.)
     shown: Vec<(u64, u32)>,
     /// Those near enough to be drawn by their pictures that the eye sees this frame, by the patch (`desk/src/afield.rs`), and how many.
     afar: (Option<wgpu::Buffer>, u32),
 }
 
-fn level(device: &wgpu::Device, (corners, index, twigs): (&[u8], &[u32], usize)) -> Level {
+fn level(device: &wgpu::Device, (corners, index, twigs): Given<'_>) -> Level {
     use wgpu::util::DeviceExt;
     let wide = corners.len() as u64 / CORNER > 65535;
     let narrow: Vec<u16> = if wide { Vec::new() } else { index.iter().map(|i| *i as u16).collect() };
@@ -88,16 +87,24 @@ fn level(device: &wgpu::Device, (corners, index, twigs): (&[u8], &[u32], usize))
     }
 }
 
+/// A tree's levels on the card, made on any thread that has it.
+pub struct Levels([Level; LEVELS]);
+impl Levels {
+    pub fn of(device: &wgpu::Device, levels: [Given<'_>; LEVELS]) -> Levels {
+        Levels(levels.map(|l| level(device, l)))
+    }
+}
+
 impl Trees {
-    /// One of the pool put on the card: its two levels (each its corners and its triangles), its own numbers.
-    pub(crate) fn put(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), data: &Data, which: usize, [full, mid]: [(&[u8], &[u32], usize); 2], numbers: &made::Tree) {
+    /// One of the pool put on the card: its levels, its own numbers.
+    pub(crate) fn put(&mut self, queue: &wgpu::Queue, data: &Data, which: usize, levels: Levels, numbers: &made::Tree) {
         if which >= MOST {
             return;
         }
         if self.made.len() <= which {
             self.made.resize_with(which + 1, || None);
         }
-        self.made[which] = Some([level(device, full), level(device, mid)]);
+        self.made[which] = Some(levels.0);
         if let Some(list) = data.buffers.get(LIST) {
             queue.write_buffer(list, (which * size_of::<made::Tree>()) as u64, bytemuck::bytes_of(numbers));
         }
@@ -117,7 +124,7 @@ impl Trees {
         if self.places.as_ref().is_none_or(|b| b.size() < bytes.len() as u64) {
             self.places = Some(device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("the trees standing"),
-                size: (bytes.len() as u64).next_power_of_two().max(1 << 12),
+                size: (bytes.len() as u64).next_power_of_two().max(1 << 20),
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             }));
@@ -132,7 +139,7 @@ impl Trees {
         self.runs.clear();
         self.runs.extend(runs.iter().filter(|r| r.count > 0 && made.get(r.tree).is_some_and(Option::is_some)));
     }
-    /// A tile's trees, kept on the card under its number, and its move onto the chart now (`MOVE`); moved again; let go; those shown this frame.
+    /// A tile's trees, kept on the card under its number, and its move onto the chart now (`Moves`); moved again; let go; those shown this frame.
     pub fn tile_put(&mut self, device: &wgpu::Device, key: u64, all: &[Stood], moved: [f32; 4]) {
         if all.is_empty() {
             return;
@@ -141,29 +148,32 @@ impl Trees {
         if self.tiles.capacity() == 0 {
             self.tiles.reserve(TILES);
             self.shown.reserve(TILES);
+            self.moves.room(TILES);
         }
-        // (Written where it is mapped: its move, then its own; nothing asked for on the way.)
+        // (Written where it is mapped: nothing asked for on the way.)
         let (count, all) = (all.len() as u32, bytemuck::cast_slice::<_, u8>(all));
         let usage = wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST;
-        let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some("a tile's trees"), size: MOVE + all.len() as u64, usage, mapped_at_creation: true });
-        if let Ok(mut into) = b.slice(..MOVE).get_mapped_range_mut() {
-            into.copy_from_slice(bytemuck::bytes_of(&moved));
-        }
-        if let Ok(mut into) = b.slice(MOVE..).get_mapped_range_mut() {
+        let b = device.create_buffer(&wgpu::BufferDescriptor { label: Some("a tile's trees"), size: all.len() as u64, usage, mapped_at_creation: true });
+        if let Ok(mut into) = b.slice(..).get_mapped_range_mut() {
             into.copy_from_slice(all);
         }
         b.unmap();
-        self.tiles.insert(key, (b, count));
+        self.tile_gone(key);
+        let at = self.moves.put(moved);
+        self.tiles.insert(key, (b, count, at));
     }
-    pub fn tile_moved(&self, queue: &wgpu::Queue, key: u64, moved: [f32; 4]) {
-        if let Some((b, _)) = self.tiles.get(&key) {
-            queue.write_buffer(b, 0, bytemuck::bytes_of(&moved));
+    pub fn tile_moved(&mut self, key: u64, moved: [f32; 4]) {
+        if let Some((_, _, at)) = self.tiles.get(&key) {
+            self.moves.set(*at, moved);
         }
     }
     pub fn tile_gone(&mut self, key: u64) {
-        self.tiles.remove(&key);
+        if let Some((_, _, at)) = self.tiles.remove(&key) {
+            self.moves.gone(at);
+        }
     }
-    pub fn tiles_show(&mut self, keys: &[(u64, u32)]) {
+    pub fn tiles_show(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, keys: &[(u64, u32)]) {
+        self.moves.tell(device, queue);
         self.shown.clear();
         self.shown.extend(keys.iter().filter_map(|(k, upto)| self.tiles.get(k).map(|t| (*k, t.1.min(*upto)))));
     }
@@ -173,7 +183,7 @@ impl Trees {
         if self.afar.0.as_ref().is_none_or(|b| b.size() < bytes.len() as u64) {
             self.afar.0 = Some(device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("the trees seen by their pictures"),
-                size: (bytes.len() as u64).next_power_of_two().max(1 << 16),
+                size: (bytes.len() as u64).next_power_of_two().max(1 << 20),
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             }));
@@ -188,21 +198,31 @@ impl Trees {
         (self.shown.iter().filter_map(|(k, _)| self.tiles.get(k)).map(|t| t.1).sum(), self.shown.len())
     }
     pub(crate) fn draw_tiles(&self, p: &mut wgpu::RenderPass<'_>) {
-        for (b, upto) in self.shown.iter().filter_map(|(k, upto)| self.tiles.get(k).map(|t| (&t.0, *upto))) {
-            tiled(p, b);
-            p.draw(0..4, 0..upto);
+        for (k, upto) in &self.shown {
+            if self.tiled(p, *k).is_some() {
+                p.draw(0..4, 0..*upto);
+            }
         }
         // (Then the upper level of those on their way from one level of groups to the next, by corners of their own: shaders/pass/dots_corners.wgsl.)
-        for (b, upto) in self.shown.iter().filter_map(|(k, upto)| self.tiles.get(k).map(|t| (&t.0, *upto))) {
-            tiled(p, b);
-            p.draw(4..8, 0..upto);
+        for (k, upto) in &self.shown {
+            if self.tiled(p, *k).is_some() {
+                p.draw(4..8, 0..*upto);
+            }
         }
+    }
+    /// A tile's trees, then its move, as a draw reads them: how many there are; none, the tile is not there.
+    fn tiled(&self, p: &mut wgpu::RenderPass<'_>, key: u64) -> Option<u32> {
+        let (b, count, at) = self.tiles.get(&key)?;
+        p.set_vertex_buffer(0, b.slice(..));
+        p.set_vertex_buffer(1, self.moves.of(*at)?);
+        Some(*count)
     }
     /// Those tiles' trees, each a square of six corners.
     pub(crate) fn draw_tiles_of(&self, p: &mut wgpu::RenderPass<'_>, tiles: &[u64]) {
-        for (b, count) in tiles.iter().filter_map(|k| self.tiles.get(k)) {
-            tiled(p, b);
-            p.draw(0..6, 0..*count);
+        for k in tiles {
+            if let Some(count) = self.tiled(p, *k) {
+                p.draw(0..6, 0..count);
+            }
         }
     }
     pub(crate) fn draw_far(&self, p: &mut wgpu::RenderPass<'_>) {
@@ -211,13 +231,18 @@ impl Trees {
             p.draw(0..6, 0..self.afar.1);
         }
     }
+    /// How many corners those runs draw.
+    pub(crate) fn corners(&self, runs: &[Run]) -> u64 {
+        let of = |r: &Run| self.made.get(r.tree).and_then(Option::as_ref).map_or(0, |l| u64::from(l[usize::from(r.level)].count) * u64::from(r.count));
+        runs.iter().map(of).sum()
+    }
     /// How many stand drawn, and in how many draws.
     pub fn count(&self) -> (u32, usize) {
         (self.runs.iter().map(|r| r.count).sum(), self.runs.len())
     }
     /// One of the pool in full, alone, for its pictures: its wood and its leaves (`solid`), or its twigs; `side`, the draw's own number.
     pub(crate) fn draw_full(&self, p: &mut wgpu::RenderPass<'_>, which: usize, solid: bool, side: u32) {
-        let Some(Some([l, _])) = self.made.get(which) else { return };
+        let Some(Some([l, ..])) = self.made.get(which) else { return };
         let some = if solid { 0..l.twigs } else { l.twigs..l.count };
         if some.is_empty() {
             return;
@@ -235,7 +260,7 @@ impl Trees {
         let each = size_of::<Stood>() as u64;
         for r in runs {
             let Some(Some(levels)) = self.made.get(r.tree) else { continue };
-            let l = &levels[usize::from(r.mid)];
+            let l = &levels[usize::from(r.level)];
             p.set_vertex_buffer(0, l.corners.slice(..));
             p.set_vertex_buffer(1, places.slice(u64::from(r.first) * each..u64::from(r.first + r.count) * each));
             p.set_index_buffer(l.index.slice(..), if l.wide { wgpu::IndexFormat::Uint32 } else { wgpu::IndexFormat::Uint16 });
@@ -245,9 +270,17 @@ impl Trees {
 }
 
 impl crate::scene::Scene {
-    /// One of the pool put on the card: its two levels (each its corners and its triangles), its own numbers.
-    pub fn tree(&mut self, card: (&wgpu::Device, &wgpu::Queue), which: usize, levels: [(&[u8], &[u32], usize); 2], numbers: &made::Tree) {
-        self.trees.put(card, &self.data, which, levels, numbers);
+    /// One of the pool put on the card: its levels, its own numbers.
+    pub fn tree(&mut self, card: (&wgpu::Device, &wgpu::Queue), which: usize, levels: [Given<'_>; LEVELS], numbers: &made::Tree) {
+        self.tree_given(card.1, which, Levels::of(card.0, levels), numbers);
+    }
+    /// The same, its levels on the card already.
+    pub fn tree_given(&mut self, queue: &wgpu::Queue, which: usize, levels: Levels, numbers: &made::Tree) {
+        self.trees.put(queue, &self.data, which, levels, numbers);
+    }
+    /// How many corners those runs of trees draw.
+    pub fn trees_corners(&self, runs: &[Run]) -> u64 {
+        self.trees.corners(runs)
     }
     /// A tree's own numbers told anew: its year's.
     pub fn tree_told(&self, queue: &wgpu::Queue, which: usize, numbers: &made::Tree) {

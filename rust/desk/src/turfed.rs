@@ -1,15 +1,15 @@
 //! The grass near the eye: the patches of ground round it (`world::turf`) made as they come within reach, a few a beat, the nearest first, and kept;
 //! each beat those in view told to the card by bands (to 11 m the blades bend; to 20 m, to 32 m, plain ones), whose tufts' numbers the card then
 //! works out. Today's `camera/turf.ts` `Turf`.
-use std::collections::HashMap;
+
 use std::time::Duration;
 use web_time::Instant;
 
 use base::stream::Stream;
-use draw::grass::{MANY, TUFTS};
+use draw::grass::{MANY, TUFTS, WHOLE};
 use draw::scene::Scene;
 use world::moment::Chart;
-use world::turf::{NUMBERS, PATCH, Turf};
+use world::turf::{NUMBERS, PATCH, Turf, grows};
 use world::worlds::{Placed, Squares};
 
 use crate::card::Card;
@@ -20,8 +20,20 @@ use crate::sight::Sight;
 const REACH: f64 = 32.0;
 const BANDS: [f64; MANY] = [11.0, 20.0, REACH];
 const BLADES: usize = 6;
+/// So many of a patch's tufts worked out in a band: those that show where it begins, and those half grown past them (`grass/tuft.wgsl`).
+fn each(band: usize) -> u32 {
+    let from = if band == 0 { 0.0 } else { BANDS[band - 1] };
+    (TUFTS as f64 * (1.12 * WHOLE / from).min(1.0)).ceil() as u32
+}
 /// How long its patches may take to make a beat, the nearest first: those not made yet are not drawn.
 const PATCHES_TIME: Duration = Duration::from_millis(3);
+/// Over so high (m), those out of the view are made after those in it, in no more time than this: flown fast over the land, every frame made those under
+/// one, never seen, for as long as it may, and those ahead came late (2026-12-25).
+pub(crate) const ALOFT: f64 = 40.0;
+const REST: Duration = Duration::from_micros(500);
+/// And not at all while the eye goes farther than this in a beat, m: they are left behind before anyone looks at them, and were still a tenth of a frame's work
+/// (2026-12-26). Hovering they are: what is in the view is guessed by the ground under the eye, and a cliff's edge beside one is higher.
+const SLOW: f64 = 0.5;
 /// So many patches kept at the most.
 const KEPT: usize = 4000;
 /// From how high no blade is seen, m.
@@ -55,17 +67,20 @@ pub struct Turfed {
     /// None drawn whatever the place (the Ascended Editor's Nature Viewer, its grass's box unticked).
     pub off: bool,
     turf: Turf,
-    patches: HashMap<(i32, i32), [f32; NUMBERS]>,
+    patches: base::quick::QuickMap<(i32, i32), [f32; NUMBERS]>,
     chart: Option<Chart>,
-    /// Those to be made, by how far they are; each band's patches in view; all of them, band after band, as the card is told.
-    wanted: Vec<(f64, i32, i32)>,
+    /// Where the eye was a beat ago; whether some out of the view were left unmade, it going fast.
+    was: Option<[f64; 3]>,
+    left: bool,
+    /// Those to be made: whether after the others (out of the view), how far they are; each band's patches in view; all of them, band after band, as the card is told.
+    wanted: Vec<(bool, f64, i32, i32)>,
     lists: [Vec<f32>; MANY],
     told: Vec<f32>,
 }
 impl Turfed {
     pub fn new(p: &Placed) -> Turfed {
         let room = || Vec::with_capacity(512 * NUMBERS);
-        Turfed { off: false, turf: Turf::new(p.mapped.map.size), patches: HashMap::with_capacity(KEPT + 4), chart: None, wanted: Vec::with_capacity(1024), lists: [room(), room(), room()], told: Vec::with_capacity(1536 * NUMBERS) }
+        Turfed { off: false, turf: Turf::new(p.mapped.map.size), patches: base::quick::QuickMap::with_capacity_and_hasher(KEPT + 4, Default::default()), chart: None, was: None, left: false, wanted: Vec::with_capacity(1024), lists: [room(), room(), room()], told: Vec::with_capacity(1536 * NUMBERS) }
     }
     /// A beat: `chart`, the grass's own, its patches laid on it, and `by`, how far they are moved onto the chart now (world::moment `Under::grass`);
     /// `eye`, where it is on the chart now (x, its height, z); `high`, how high it is over its ground, m; `sight`: whether the eye sees a ball of the
@@ -78,6 +93,8 @@ impl Turfed {
         if self.chart != Some(*chart) {
             (self.chart, _) = (Some(*chart), self.patches.clear());
         }
+        let slow = self.was.is_none_or(|w| base::sums::length::<3>(core::array::from_fn(|k| eye[k] - w[k])) < SLOW);
+        (self.was, self.left) = (Some(eye), false);
         self.wanted.clear();
         for l in &mut self.lists {
             l.clear();
@@ -94,14 +111,24 @@ impl Turfed {
                     }
                     match self.patches.get(&(i, j)) {
                         Some(patch) => show(&mut self.lists, patch, (middle, by), off, sight),
-                        None => self.wanted.push((off, i, j)),
+                        None => {
+                            let first = high < ALOFT || sight.may_see([middle[0] + by[0], middle[1] + by[1]], eye[1] - high, off, PATCH);
+                            if first || slow {
+                                self.wanted.push((!first, off, i, j));
+                            } else {
+                                self.left = true;
+                            }
+                        }
                     }
                 }
             }
         }
-        self.wanted.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
-        let (began, may) = (Instant::now(), haste.may_take(PATCHES_TIME));
-        for (off, i, j) in self.wanted.iter().copied() {
+        self.wanted.sort_unstable_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+        let (began, may, rest) = (Instant::now(), haste.may_take(PATCHES_TIME), haste.may_take(REST));
+        for (after, off, i, j) in self.wanted.iter().copied() {
+            if after && began.elapsed() > rest {
+                break;
+            }
             let Some(patch) = self.turf.patch(p, chart, squares, (i, j)) else { continue };
             if self.patches.len() >= KEPT {
                 self.patches.clear();
@@ -116,17 +143,17 @@ impl Turfed {
         for l in &self.lists {
             self.told.extend_from_slice(l);
         }
-        let bands = [0, 1, 2].map(|k| ((self.lists[k].len() / NUMBERS) as u32, TUFTS as u32));
+        let bands = [0, 1, 2].map(|k| ((self.lists[k].len() / NUMBERS) as u32, each(k)));
         scene.grass_told(&card.queue, &self.told, bands);
     }
     /// Whether some patches within reach are still to be made.
     pub fn waits(&self) -> bool {
-        !self.wanted.is_empty() && self.wanted.iter().any(|w| !self.patches.contains_key(&(w.1, w.2)))
+        self.left || self.wanted.iter().any(|w| !self.patches.contains_key(&(w.2, w.3)))
     }
 }
-/// A patch in view, into its band's list: by how far its middle is. Its middle, and its corner as the card is told it, moved onto the chart now by `by`.
+/// A patch in view on which grass grows, into its band's list: by how far its middle is. Its middle, and its corner as the card is told it, moved onto the chart now by `by`.
 fn show(lists: &mut [Vec<f32>; MANY], patch: &[f32; NUMBERS], (middle, by): ([f64; 2], [f64; 2]), off: f64, sight: &Sight) {
-    if !sight.shows([middle[0] + by[0], f64::from(patch[3]), middle[1] + by[1]], 4.2) {
+    if !grows(patch) || !sight.shows([middle[0] + by[0], f64::from(patch[3]), middle[1] + by[1]], 4.2) {
         return;
     }
     if let Some(band) = (0..MANY).find(|b| off - 0.7 * PATCH <= BANDS[*b]) {
@@ -134,5 +161,23 @@ fn show(lists: &mut [Vec<f32>; MANY], patch: &[f32; NUMBERS], (middle, by): ([f6
         lists[band].extend_from_slice(patch);
         lists[band][at] = (f64::from(patch[0]) + by[0]) as f32;
         lists[band][at + 1] = (f64::from(patch[1]) + by[1]) as f32;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use draw::grass::ROOM;
+
+    #[test]
+    fn every_tuft_shown_is_worked_out_and_all_round_the_eye_there_is_room_for_them() {
+        let text = include_str!("../../draw/shaders/grass/tuft.wgsl");
+        assert!(text.contains(&format!("let share_: f32 = clamp({WHOLE:.1} / off, ")), "the shader thins them from another distance");
+        assert!(text.contains("smoothstep(0.0, 0.12, 1.12 - order / share_)"), "and by another rule");
+        assert_eq!(each(0), TUFTS as u32);
+        // (A patch is in the band its nearest corner is in: every patch that touches it, all round.)
+        let wide = |r: f64| std::f64::consts::PI * (r + 0.7 * PATCH).powi(2) / PATCH.powi(2);
+        let all: f64 = (0..MANY).map(|k| (wide(BANDS[k]) - if k == 0 { 0.0 } else { wide(BANDS[k - 1]) }) * f64::from(each(k))).sum();
+        assert!(all < 0.95 * ROOM as f64, "{all:.0} tufts of {ROOM}");
     }
 }

@@ -6,12 +6,13 @@ use rules::giant::GiantKind;
 use rules::heavens::{CLOUD_DEPTH, CLOUD_G, PhaseLaw, Veil, giant_albedo, lambert_phase, law_of, moon_phase, planet_over};
 use rules::light::air::{AirLayers, air_layers};
 use rules::light::atmosphere::night_glow;
-use rules::light::planet_air::{PlanetAir, spread_of};
+use rules::light::planet_air::{PlanetAir, Spread};
 use rules::light::{V3, each, lum, reflects};
 use rules::moons::{MoonSurface, World, neighbour_world};
 use rules::sky::system_motion;
 use rules::system::{PlanetBody, PlanetKind};
 use std::f64::consts::PI;
+use std::sync::Arc;
 
 use super::colors::of;
 use super::ground::ground_of;
@@ -32,7 +33,9 @@ pub struct Drawn {
     pub mean: V3,
     pub air: Option<PlanetAir>,
     pub lambert: bool,
+    /// How its light lies over its disc, over its ground, from full to new; the same whatever its ground, which it is told from.
     spreads: Vec<V3>,
+    by: Spreads,
 }
 /// Its air's own light at night, a radius of its layer's middle; that middle and half its width, its radii.
 #[derive(Clone, Copy, Debug, Default)]
@@ -40,8 +43,10 @@ pub struct Glow {
     pub light: V3,
     pub at: [f64; 2],
 }
-fn spreads(air: Option<&PlanetAir>, lambert: bool, mean: V3) -> Vec<V3> {
-    (0..=SPREADS).map(|k| spread_of(air, lambert, mean, (k as f64 / SPREADS as f64) * PI)).collect()
+/// How a body's light lies over its disc from full to new, whatever its ground: with air, some milliseconds to work out.
+type Spreads = Arc<[Spread]>;
+fn spreads(air: Option<&PlanetAir>, lambert: bool) -> Spreads {
+    (0..=SPREADS).map(|k| Spread::of(air, lambert, (k as f64 / SPREADS as f64) * PI)).collect()
 }
 /// `index`: its place among the system's planets.
 #[derive(Clone, Debug)]
@@ -52,19 +57,30 @@ pub struct Neighbour {
     pub glow: Glow,
     pub airy: bool,
     veil: Option<Veil>,
+    /// Its air as it is, its haze, its dust and its clouds with it, and as its own land is seen from high up (`clear`); which of the two it is drawn with.
+    airs: [Option<(Veil, Option<PlanetAir>)>; 2],
     /// What its ground reflects on the mean, as its seed estimates it, till its ground is baked.
     estimate: V3,
 }
 
 impl Drawn {
     fn new(reflected: V3, airless: Option<PhaseLaw>, mean: V3, air: Option<PlanetAir>) -> Drawn {
+        let mut d = Drawn { geometric: reflected, law: airless, mean, lambert: false, spreads: Vec::new(), by: spreads(air.as_ref(), false), air };
+        d.over(reflected, mean);
+        d
+    }
+    /// Over a ground that reflects `mean`, `reflected` with its air over it: as it was else (no more than a few sums: its planets' were all worked out
+    /// again as each one's ground was baked, 20 ms of a frame, till 2026-12-25).
+    fn over(&mut self, reflected: V3, mean: V3) {
         // (Airless, as the Moon is to its ground; with air, a Lambert ball's two thirds.)
-        let geometric = if airless.is_some() { reflected } else { reflected.map(|c| (2.0 / 3.0) * c) };
-        Drawn { geometric, law: airless, mean, lambert: false, spreads: spreads(air.as_ref(), false, mean), air }
+        self.geometric = if self.law.is_some() || self.lambert { reflected } else { reflected.map(|c| (2.0 / 3.0) * c) };
+        self.mean = mean;
+        self.spreads.clear();
+        self.spreads.extend(self.by.iter().map(|s| s.over(self.air.as_ref(), self.lambert, mean)));
     }
     /// A moon by what it reflects and its law.
     pub fn moon(albedo: f64, law: PhaseLaw) -> Drawn {
-        Drawn { geometric: [albedo; 3], law: Some(law), mean: [albedo; 3], air: None, lambert: false, spreads: spreads(None, false, [albedo; 3]) }
+        Drawn::new([albedo; 3], Some(law), [albedo; 3], None)
     }
     /// How its light lies over its disc at a phase (radians, 0 full).
     pub fn spread_at(&self, alpha: f64) -> V3 {
@@ -107,11 +123,14 @@ pub fn neighbour_of(bodies: &SystemBodies, index: usize) -> Neighbour {
 }
 fn rocky(index: usize, env: &Environment, seed: u32, body: &PlanetBody, age: f64, year_days: f64) -> Neighbour {
     let veil = veil_of(env, body);
+    let clear = clear(env, &veil);
+    let airs = [veil, clear].map(|v| Some((v, air_of(env, &v))));
+    let (veil, air) = if super::HAZE_ON_LAND { (veil, air_of(env, &veil)) } else { (clear, air_of(env, &clear)) };
     let mean = ground_of(env, seed, body, age, year_days);
     let albedo = planet_over(&veil, mean);
     let airy = env.atmosphere.pressure >= NO_AIR;
-    let drawn = Drawn::new(albedo, (!airy).then(|| dust_law(env)), mean, air_of(env, body));
-    Neighbour { index, reflects: albedo, drawn, glow: glow_of(env, &veil.air), airy: env.atmosphere.pressure > NO_AIR, veil: Some(veil), estimate: mean }
+    let drawn = Drawn::new(albedo, (!airy).then(|| dust_law(env)), mean, air);
+    Neighbour { index, reflects: albedo, drawn, glow: glow_of(env, &veil.air), airy: env.atmosphere.pressure > NO_AIR, veil: Some(veil), airs, estimate: mean }
 }
 fn dust_law(env: &Environment) -> PhaseLaw {
     law_of(if env.biome == Biome::Ice { MoonSurface::Ice } else { MoonSurface::Rock })
@@ -121,12 +140,21 @@ impl Neighbour {
     pub fn solid(&self) -> bool {
         self.veil.is_some()
     }
+    /// Drawn with its haze, its dust and its clouds, or without, as its own land is from high up (`Sky::hazy`): its ball is then of the colours one
+    /// lands on, no paler (ticket 24).
+    pub fn seen_through(&mut self, hazy: bool) {
+        if let Some((veil, air)) = self.airs[usize::from(!hazy)] {
+            let mean = self.drawn.mean;
+            (self.veil, self.drawn.air, self.drawn.by) = (Some(veil), air, spreads(air.as_ref(), false));
+            self.grounded(Some(mean));
+        }
+    }
     /// Its light once its ground is drawn, which reflects `mean` over its whole face (today's groundLight); none, by its estimate again.
     pub fn grounded(&mut self, mean: Option<V3>) {
         let mean = mean.unwrap_or(self.estimate);
         if let Some(veil) = &self.veil {
             self.reflects = planet_over(veil, mean);
-            self.drawn = Drawn::new(self.reflects, self.drawn.law, mean, self.drawn.air);
+            self.drawn.over(self.reflects, mean);
         }
     }
 }
@@ -141,8 +169,9 @@ fn giant(index: usize, kind: PlanetKind, map: &World) -> Neighbour {
     let hue = of(map.color, 1.0).map(reflects);
     let geometric = hue.map(|c| (c / lum(hue).max(1e-6)) * giant_albedo(kind));
     let spherical = geometric.map(|c| 1.5 * c);
-    let drawn = Drawn { geometric, law: None, mean: spherical, air: None, lambert: true, spreads: spreads(None, true, spherical) };
-    Neighbour { index, reflects: spherical, drawn, glow: Glow { light: [0.0; 3], at: [0.0, 1.0] }, airy: false, veil: None, estimate: spherical }
+    let mut drawn = Drawn { geometric, law: None, mean: spherical, air: None, lambert: true, spreads: Vec::new(), by: spreads(None, true) };
+    drawn.over(geometric, spherical);
+    Neighbour { index, reflects: spherical, drawn, glow: Glow { light: [0.0; 3], at: [0.0, 1.0] }, airy: false, veil: None, airs: [None, None], estimate: spherical }
 }
 
 /// Over its ground: its air and its clouds, a thick air's a Venus's.
@@ -151,13 +180,23 @@ fn veil_of(env: &Environment, body: &PlanetBody) -> Veil {
     let air = air_layers(env, body.scale_height * 1000.0, body.radius_km * 1000.0);
     Veil { air, clouds: if p >= NO_AIR { env.atmosphere.clouds } else { 0.0 }, cloud_depth: if p >= THICK_AIR { THICK_CLOUDS } else { CLOUD_DEPTH } }
 }
+/// The same as its land is seen from high up for now (`HAZE_ON_LAND`): its gas alone, neither haze, dust nor clouds; a thick one as it is, its deck all one sees of it.
+fn clear(env: &Environment, veil: &Veil) -> Veil {
+    let mut v = *veil;
+    if env.atmosphere.pressure < THICK_AIR {
+        let a = &mut v.air;
+        (a.dust_scatters, a.dust_takes, a.haze_scatters, a.haze_takes) = ([0.0; 3], [0.0; 3], [0.0; 3], [0.0; 3]);
+        v.clouds = 0.0;
+    }
+    v
+}
 /// As the sky draws it far off; a thick one's, only what is over its deck.
-pub fn air_of(env: &Environment, body: &PlanetBody) -> Option<PlanetAir> {
+fn air_of(env: &Environment, veil: &Veil) -> Option<PlanetAir> {
     let p = env.atmosphere.pressure;
     if p < NO_AIR {
         return None;
     }
-    let a = air_layers(env, body.scale_height * 1000.0, body.radius_km * 1000.0);
+    let a = &veil.air;
     let over = if p >= THICK_AIR { (DECK_TOP / p).min(1.0) } else { 1.0 };
     let (gas, dust, haze) = (a.gas_scatters[1] * a.gas, a.dust_scatters[1] * a.dust, a.haze_scatters[1] * a.haze);
     let tau = (if p >= THICK_AIR { THICK_CLOUDS } else { CLOUD_DEPTH }) * (1.0 - CLOUD_G);
@@ -167,7 +206,7 @@ pub fn air_of(env: &Environment, body: &PlanetBody) -> Option<PlanetAir> {
         mie: each(|c| (a.dust_scatters[c] * a.dust + a.haze_scatters[c] * a.haze) * over),
         takes: each(|c| (a.gas_takes[c] * a.gas + a.dust_takes[c] * a.dust + a.haze_takes[c] * a.haze + a.ozone_takes[c] * a.ozone[1]) * over),
         g: if dust + haze > 0.0 { (a.dust_g[1] * dust + a.haze_g * haze) / (dust + haze) } else { 0.0 },
-        clouds: env.atmosphere.clouds,
+        clouds: veil.clouds,
         deck: tau / (2.0 + tau),
     })
 }
@@ -184,7 +223,8 @@ pub(super) fn glow_of(env: &Environment, air: &AirLayers) -> Glow {
 pub fn home_seen(bodies: &SystemBodies, index: usize, moon: Option<MoonSurface>) -> Option<Neighbour> {
     moon.is_none().then(|| neighbour_of(bodies, index))
 }
-/// The world one is on, as the others' skies draw it.
-pub fn home_drawn(bodies: &SystemBodies, index: usize, moon: Option<MoonSurface>) -> Drawn {
-    moon.map_or_else(|| neighbour_of(bodies, index).drawn, |s| Drawn::moon(rules::heavens::albedo_of(s), law_of(s)))
+/// The world one is on, as the others' skies draw it: as `home_seen` has it, or a moon.
+pub fn home_drawn(seen: Option<&Neighbour>, moon: Option<MoonSurface>) -> Drawn {
+    let surface = moon.unwrap_or(MoonSurface::Rock);
+    seen.map_or_else(|| Drawn::moon(rules::heavens::albedo_of(surface), law_of(surface)), |n| n.drawn.clone())
 }

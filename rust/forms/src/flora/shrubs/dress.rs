@@ -2,15 +2,17 @@
 //! winter and through its gaps; its own leaves on its young shoots as its form bears them (`Lay`), lit a bough's mass at a time as a tree's crown is; its
 //! thorns; its flowers, that are its fruit later, where the real one has them (`Where`). Its middle level from the same joints: the same wood in fewer
 //! lengths, a third of its leaves, each bigger.
+use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::f64::consts::TAU;
 
 use base::stream::Stream;
-use base::sums::{cos, length, sin};
+use base::sums::{cos, length, power, sin};
 
 use super::super::parts::{card, limb};
 use super::{Blade, FULL_MOST, Lay, MID_MOST, Shrub, Where};
-use crate::flora::{Level, Mesh, V3, add, cross, dot, mat, mix, mul, sub, unit};
+use crate::flora::shut::{Shut, grown_in, levelled};
+use crate::flora::{Level, Mesh, STRIDE, V3, add, cross, dot, mat, mix, mul, sub, unit};
 use crate::grow::Skeleton;
 use crate::place::lerp;
 
@@ -21,6 +23,12 @@ const MID_GROW: f64 = 1.66;
 /// What a model is laid out to, under its most; of that, its wood's at the most.
 const AIMS: [usize; 2] = [FULL_MOST - 60, MID_MOST - 20];
 const WOOD: [usize; 2] = [1700, 380];
+/// A card's floats: two triangles.
+const CARD: usize = 6 * STRIDE;
+/// How much of its kind's colour a leaf is painted: what is left to its shade is its light's (`flora::shut`).
+const PAINTED: f64 = 0.94;
+/// The least light left in its leaves on the whole: one packed close (a lavender) passes more on from leaf to leaf than it lets by.
+const OPEN: f64 = 0.3;
 /// A bough bearing so many of its shoots is a mass of leaves of its own.
 const MASS: f64 = 1.0 / 14.0;
 
@@ -30,6 +38,8 @@ pub(super) struct Dressing<'a> {
     pub k: &'a Shrub,
     pub seed: u32,
     pub leafy: f64,
+    /// The sky's light left inside it, worked out from its full model, for both; how much of it that one's leaves have on the whole.
+    pub shut: &'a OnceCell<Option<(f64, Shut)>>,
 }
 /// A mass of leaves: its middle, how wide, its own tone.
 struct Heap {
@@ -61,8 +71,29 @@ impl Dressing<'_> {
         self.thorns(l, &mut m, &mut r, &shoots);
         let buds = (f64::from(self.k.ranges.flowers.many) * self.leafy) as usize;
         let room = AIMS[usize::from(l.mid)].saturating_sub(m.out.len() / 36 + 2 * if l.mid { buds.div_ceil(3) } else { buds }) / 2;
-        self.leaves((l, &mut m, &mut r), (&shoots, &heaps), room);
+        let first = m.out.len();
+        let own = self.leaves((l, &mut m, &mut r), (&shoots, &heaps), room);
+        let leaves = own.len();
         self.flowers((l, &mut m, &mut r), &shoots, buds);
+        // (Each leaf's tone by the light it grew in, then every corner's own: `flora::shut`.)
+        let middle = |card: &[f64]| -> V3 { core::array::from_fn(|q| card.chunks_exact(STRIDE).map(|c| c[q]).sum::<f64>() / 6.0) };
+        let lefts = |s: &Shut| m.out[first..].chunks_exact(CARD).take(leaves).map(|c| s.left(middle(c))).collect::<Vec<f64>>();
+        let mean = |s: &Shut| lefts(s).iter().sum::<f64>() / leaves.max(1) as f64;
+        if let Some((whole, shut)) = self.shut.get_or_init(|| Shut::of(&m).map(|s| (mean(&s).max(OPEN), s))) {
+            let cols = self.k.colours.cols;
+            let lefts = lefts(shut);
+            let level = levelled(&lefts, *whole);
+            for ((card, own), left) in m.out[first..].chunks_exact_mut(CARD).zip(own).zip(lefts) {
+                let middle = middle(card);
+                let col = mul(grown_in(power(left, level), own, cols), PAINTED);
+                card.chunks_exact_mut(STRIDE).for_each(|c| c[6..9].copy_from_slice(&col));
+                // (A card's corners are cut away: what is seen of it lies nearer its middle, the more so the bigger it is.)
+                shut.carried(card, level, |p| mix(p, middle, 0.6));
+            }
+            let past = first + CARD * leaves;
+            shut.carried(&mut m.out[..first], level, |p| p);
+            shut.carried(&mut m.out[past..], level, |p| p);
+        }
         m
     }
 
@@ -191,8 +222,8 @@ impl Dressing<'_> {
         (shoots, heaps)
     }
 
-    /// Its leaves: as many cards as its form asks, `room` at the most, in turn over its shoots, evenly.
-    fn leaves(&self, (l, m, r): (&mut Level, &mut Mesh, &mut Stream), (shoots, heaps): (&[Shoot], &[Heap]), room: usize) {
+    /// Its leaves: as many cards as its form asks, `room` at the most, in turn over its shoots, evenly; each one's own tone, 0 to 1, mostly its mass's.
+    fn leaves(&self, (l, m, r): (&mut Level, &mut Mesh, &mut Stream), (shoots, heaps): (&[Shoot], &[Heap]), room: usize) -> Vec<f64> {
         let (k, f) = (self.k, &self.k.ranges);
         let asked = (f64::from(f.leaves) * self.leafy * if l.mid { 0.34 } else { 1.0 }) as usize;
         let cards = asked.min(room).max(1);
@@ -201,6 +232,7 @@ impl Dressing<'_> {
         let (leaf, card_long) = (k.leaves_mat(), f.spray * k.high);
         let half = if f.blade == Blade::Whips { 0.3 } else { k.spray.half };
         let turn = r.share() * TAU;
+        let mut tones = Vec::with_capacity(cards);
         for i in 0..cards {
             let at = (i as f64 + r.share()) / cards as f64 * shoots.len() as f64;
             let s = &shoots[(at as usize).min(shoots.len() - 1)];
@@ -215,14 +247,11 @@ impl Dressing<'_> {
             let out = unit([s.to[0], 0.12 * k.high, s.to[2]]);
             let (foot, to, face) = placed(f.lay, s, (way, round, out), d, long);
             let ends = self.over_ground([foot, add(foot, mul(to, long))], half * long, face);
-            // (Its colour mostly its mass's, darker under it and deep inside.)
-            let middle = mix(ends[0], ends[1], 0.5);
-            let under = ((middle[1] - heap.at[1]) / heap.wide + 0.35).clamp(0.0, 1.1) / 1.1;
-            let tone = 0.6 * heap.tone + 0.4 * d[5];
-            let col = mul(mix(k.colours.cols[1], k.colours.cols[0], tone), 0.66 + 0.4 * under);
+            tones.push(0.6 * heap.tone + 0.4 * d[5]);
             let (mass, own) = (heap.at, l.own(leaf));
-            card(m, &ends, |_| half * long, face, col, own, |p| unit(add(add(mul(unit(sub(p, mass)), 0.7), mul(self.lit(p), 0.5)), mul(face, 0.14))));
+            card(m, &ends, |_| half * long, face, k.colours.cols[0], own, |p| unit(add(add(mul(unit(sub(p, mass)), 0.7), mul(self.lit(p), 0.5)), mul(face, 0.14))));
         }
+        tones
     }
 
     /// Its flowers' heads, its fruit's later: on its shoots' ends, along its wood, or in its leaves' corners.

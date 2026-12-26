@@ -1,6 +1,6 @@
 //! Where the waters near the ear meet their land: a brook's nearest reach, a still water's shore, the sea's beach, as a few places along each, told from the ring
-//! the land was asked on (`beds`); and what is to be heard there (`flowing`; docs/rust-plan/21-the-sound/06-the-steps.md, S4). Not in the game: `Hearing` asks for it
-//! only where a water has a voice of its own (`own`), tried by a tool or saved.
+//! the land was asked on (`beds`); and what is to be heard there (`flowing`; docs/rust-plan/21-the-sound/06-the-steps.md, S4). `Hearing` asks for it only where
+//! a water has a voice of its own (`own`), as all have in the game.
 use base::glam::Vec3;
 
 use crate::beds::{DIRS, DISTS, Of, Patch, Ring, Water, asked, breaks, dir_of};
@@ -220,7 +220,7 @@ pub fn near(r: &Ring, wind: f32, from: Vec3) -> Near {
         for (n, at) in b.at.iter().enumerate() {
             // (A wave comes in aslant, and breaks along the beach: some 25 m a second.)
             let along = [0.0, 1.0, -1.0, 2.0][n] * b.apart;
-            all.wants[5 + n] = at.map(|at| Want { at, voice, much, every: SWELL, after: 1.2 + along / 25.0, db: 6.0 * (much - 0.5) + level(share, b.apart, 12.0) });
+            all.wants[5 + n] = at.map(|at| Want { at, voice, much, every: SWELL, after: 0.1 + along / 25.0, db: 6.0 * (much - 0.5) + level(share, b.apart, 12.0) });
         }
         all.beds[1] = -13.0 * share;
     }

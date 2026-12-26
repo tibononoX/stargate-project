@@ -7,11 +7,11 @@ use super::issues::at_right;
 use super::openers::pin;
 use super::plans::pieces;
 use super::telemetry::rates;
-use super::{Asked, Page, Shown, jobs, trends, turns};
+use super::{Asked, Page, Shown, computer::trace, jobs, trends, turns};
 use crate::clock::{left, now};
 use crate::gate;
 use crate::live::Point;
-use crate::parts::{clicked, columns, heading, laid, none, say, scrolled, steps, tip, under};
+use crate::parts::{clicked, columns, heading, laid, none, pointed, say, scrolled, steps, tip, under};
 use crate::read::issues::State;
 use crate::read::record::At;
 use crate::read::told::{Plan, percent};
@@ -188,7 +188,7 @@ fn wait(ui: &mut Ui, r: Rect, v: &View, w: &Wait, shown: &mut Shown) {
             Some(n) => {
                 super::issues::show(shown, v, n);
             }
-            None => shown.asked.push(Asked::Claude),
+            None => shown.asked.push(w.session.clone().map_or(Asked::Claude, Asked::Session)),
         }
     }
     if shut.hovered() {
@@ -347,12 +347,12 @@ fn computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         let last = live.points.last().filter(|_| k < 2 || live.card.is_some()).map(of);
         let colour = if last.is_some_and(|l| l > 0.9) { look::AMBER } else { look::WHITE };
         p.text(inside.min + vec2(0.0, 1.15 * UNIT), Align2::LEFT_TOP, last.map_or("\u{2013}".into(), |l| format!("{:.0} %", 100.0 * l)), look::strong(1.4), colour);
-        turns::trace(p, Rect::from_min_max(pos2(inside.left(), inside.top() + 3.1 * UNIT), inside.max), &live.points, of);
+        trace(p, Rect::from_min_max(pos2(inside.left(), inside.top() + 3.1 * UNIT), inside.max), &live.points, of);
     }
     let mut x = rest.left();
     for d in &v.machine.disks {
         let words = format!("{}: {} GB free", d.name, d.free);
-        x = p.text(pos2(x, rest.top() + 0.4 * UNIT), Align2::LEFT_TOP, words, look::read(1.0), if d.free < 30 { look::AMBER } else { look::TEXT }).right() + 2.0 * UNIT;
+        x = p.text(pos2(x, rest.top() + 0.4 * UNIT), Align2::LEFT_TOP, words, look::read(1.0), if d.few() { look::AMBER } else { look::TEXT }).right() + 2.0 * UNIT;
     }
 }
 
@@ -384,7 +384,7 @@ fn telemetry(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
             p,
             inside,
             changes(t.before, t.after).map(|c| {
-                let (words, colour) = trends::words(c);
+                let (words, colour) = trends::changed(c);
                 k += 1;
                 (words, ["Average, today's trend", "1% low", "0.1% low"][k - 1], colour)
             }),
@@ -441,7 +441,9 @@ fn plan(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     for words in [format!("{} done", d.count), d.left.clone()].iter().filter(|w| !w.is_empty()) {
         y += say(p, pos2(x, y), laid(p, words, look::read(1.02), look::TEXT, r.right() - x, 2)) + 0.4 * UNIT;
     }
-    pieces(p, Rect::from_min_size(pos2(r.left(), rest.top() + 0.7 * UNIT), vec2(r.width(), 0.55 * UNIT)), &d.plan);
+    let along = Rect::from_min_size(pos2(r.left(), rest.top() + 0.7 * UNIT), vec2(r.width(), 0.55 * UNIT));
+    let bits = pieces(p, along, &d.plan);
+    pointed(ui, ui.interact(along.expand2(vec2(0.0, 0.3 * UNIT)), ui.scope_id().with("plan's bar"), Sense::hover()), &bits, "");
     let rest = under(rest, 2.0).1;
     let hand: Vec<_> = d.plan.phases.iter().enumerate().filter(|p| p.1.at() == At::Now).take(4).collect();
     rows(ui, rest, |ui| {
@@ -469,7 +471,7 @@ fn branches(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     figures(ui.painter(), top, all.map(|(n, word, look_at)| (n.to_string(), word, some(n, look_at))));
     rows(ui, rest, |ui| {
         for k in v.tree.knots.iter().filter(|k| k.merge && k.kind == crate::read::git::Kind::Game).take(room(rest)) {
-            let (_, seen) = row(ui, &k.row.when, &k.row.who, &k.row.text, 0.0);
+            let (_, seen) = row(ui, &k.row.when, &k.features.join(", "), &k.row.who, 0.0);
             if seen.on_hover_ui(|ui| tip(ui, &k.row.whole)).clicked() {
                 (shown.page, shown.branch) = (Page::Game, Some(k.id.clone()));
             }

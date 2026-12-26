@@ -3,6 +3,9 @@ fn ringFor(p: vec2f, narrow: f32) -> i32 { return -1; }
 fn ringColour(k: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec4f { return vec4f(0.0); }
 fn ringShape(k: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec4f { return vec4f(0.0); }
 fn ringMore(k: i32, p: vec2f) -> vec2f { return vec2f(0.0); }
+fn ringMoreSeen(k: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec2f { return vec2f(0.0); }
 fn ringHigh(k: i32, p: vec2f) -> f32 { return 0.0; }
 fn ringOpen(k: i32, p: vec2f, depth: f32, px: f32) -> f32 { return 1.0; }
-fn lipMet(p: vec2f) -> bool { return true; }
+fn ringPast_(k: i32, a: vec2f, b: vec2f) -> i32 { return k; }
+fn stoodAt_(p: vec2f, berm: bool, lips: vec4i, left: f32) -> f32 { return 0.0; }
+fn lipMet(p: vec2f, off: f32) -> bool { return true; }

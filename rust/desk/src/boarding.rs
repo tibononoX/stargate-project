@@ -8,7 +8,7 @@ use forms::jumper::solid::plate::Now;
 use forms::jumper::solid::{Floor, ShipSolid, solid_now, solid_of};
 use forms::jumper::told::{Look, Parked, out_of_ship};
 use sim::aboard::lamps::{LAMPS_ALL, LAMPS_DARK, Lamps, LampsKept, LampsWay, lamps_asked, lamps_kept, lamps_look, lamps_on, lamps_shown, lamps_soon};
-use sim::aboard::used::{ShipPart, does_to, looked_at, looked_within};
+use sim::aboard::used::{ShipPart, Twice, does_to, looked_at, looked_within};
 use sim::aboard::{PARKED_LOOK, blocks_near, blocks_near_in, down, floor_at, floors_near, floors_near_in, ship_room};
 use sim::foot::Solid;
 use sim::seated::{Seat, Stood};
@@ -57,6 +57,8 @@ pub struct Boarding {
     pub solid: ShipSolid,
     pub now: Now,
     ramp: (Way, f64),
+    /// Asked for off the ground, it waits to be asked again.
+    twice: Twice,
     door: (Way, f64),
     kept: LampsKept,
     lamps: LampsWay,
@@ -65,6 +67,8 @@ pub struct Boarding {
     /// The ramp's turn and the door's way what one walks on was made for.
     at: [f64; 2],
 }
+/// What asking for its ramp again does, as the key hints say it.
+pub const SURE_SAYS: &str = "Confirm: lower the ramp";
 /// Where it stands, as what one walks on in it reckons: at its foot, turned as it is.
 pub fn parked_of(b: &Body) -> Parked {
     Parked { at: sim::views::foot_of(b), turn: matrix_of(b.q) }
@@ -119,16 +123,32 @@ impl Boarding {
     pub fn with(solid: ShipSolid) -> Boarding {
         let now = solid_now(&solid, 0.0, 1.0);
         // (As today's parks it: its ramp up, its door open.)
-        Boarding { solid, now, ramp: (Way { at: 0.0, speed: 0.0 }, 0.0), door: (Way { at: 1.0, speed: 0.0 }, 1.0), kept: LampsKept::default(), lamps: LAMPS_DARK, sitting: None, ground: ShipGround { solids: Vec::new(), blocks: Vec::new(), parked: Parked { at: [0.0; 3], turn: [0.0; 9] } }, at: [0.0, 1.0] }
+        Boarding {
+            solid,
+            now,
+            ramp: (Way { at: 0.0, speed: 0.0 }, 0.0),
+            twice: Twice::default(),
+            door: (Way { at: 1.0, speed: 0.0 }, 1.0),
+            kept: LampsKept::default(),
+            lamps: LAMPS_DARK,
+            sitting: None,
+            ground: ShipGround { solids: Vec::new(), blocks: Vec::new(), parked: Parked { at: [0.0; 3], turn: [0.0; 9] } },
+            at: [0.0, 1.0],
+        }
     }
     /// A beat of `dt` s: its ramp and door on their way, its lamps as asked (`feet`: where one's feet are; `seated` in a pilot's seat), what
     /// one walks on in it as they are.
     pub fn beat(&mut self, b: &Body, feet: [f64; 3], seated: bool, dt: f64) {
+        self.twice = self.twice.beat(!b.touching, dt);
         self.ramp.0 = way_on(self.ramp.0, self.ramp.1, dt, [SECONDS, EASE]);
         self.door.0 = way_on(self.door.0, self.door.1, dt, forms::jumper::bulkhead::DOORS);
         // (Its engine on, all lit wherever one's feet are, its dashboard with its pilot, as today's: they went out a moment after it took off, one's feet
         // still where one had stood, ticket 97.)
-        self.kept = if b.on { LampsKept { lamps: Lamps { dash: seated, ..LAMPS_ALL }, away: 0.0 } } else { lamps_kept(self.kept, lamps_asked(self.kept.lamps, &parked_of(b), feet, seated), dt) };
+        self.kept = if b.on {
+            LampsKept { lamps: Lamps { dash: seated, ..LAMPS_ALL }, away: 0.0 }
+        } else {
+            lamps_kept(self.kept, lamps_asked(self.kept.lamps, &parked_of(b), feet, seated), dt)
+        };
         self.lamps = lamps_on(self.lamps, self.kept.lamps, dt);
         // (Made anew only as its ramp or its door moves.)
         let at = [self.solid.down * self.ramp.0.at, self.door.0.at];
@@ -166,13 +186,26 @@ impl Boarding {
     pub fn goes(&self) -> [[f64; 2]; 2] {
         [&self.ramp, &self.door].map(|w| [w.0.at, w.1])
     }
+    /// What of it is heard: how fast its ramp goes, down over none; how far down it is; its lamps asked for lit, overhead aft and fore, at its sides, its dashboard's.
+    pub fn sounds(&self) -> (Way, [bool; 4]) {
+        let l = self.kept.lamps;
+        (self.ramp.0, [l.aft, l.cockpit, l.sides, l.dash])
+    }
     /// What of it one looks at from `eye` along `way`, within `reach` m of one's eyes, and how far from them.
     pub fn looked(&self, b: &Body, eye: [f64; 3], way: [f64; 3], reach: f64) -> Option<(ShipPart, f64)> {
         looked_within(&self.solid, &self.now, &parked_of(b), (eye, way, eye), reach)
     }
-    /// The ramp up or down.
-    pub fn ramp(&mut self) {
-        self.ramp.1 = if self.ramp.1 > 0.0 { 0.0 } else { 1.0 };
+    /// The ramp asked up or down: down off the ground, only the second time (`waits` after the first).
+    pub fn ramp(&mut self, b: &Body) {
+        let (twice, goes) = self.twice.asked(self.ramp.1 <= 0.0, !b.touching);
+        self.twice = twice;
+        if goes {
+            self.ramp.1 = if self.ramp.1 > 0.0 { 0.0 } else { 1.0 };
+        }
+    }
+    /// Whether its ramp waits to be asked again before it goes down.
+    pub fn waits(&self) -> bool {
+        self.twice.waits()
     }
     /// How it is shown now (but its power, its drive and its pods, its body's).
     pub fn look(&self, b: &Body) -> Look {
@@ -212,14 +245,15 @@ impl Boarding {
     /// What the use key would do to what one looks at from `eye` along `way`, as the key hints say it: by where its ramp and its door were last
     /// sent, as today's (ticket 94). None: nothing there.
     pub fn says(&self, b: &Body, eye: [f64; 3], way: [f64; 3]) -> Option<&'static str> {
-        looked_at(&self.solid, &self.now, &parked_of(b), eye, way, eye).map(|part| does_to(part, [self.ramp.1, self.door.1]))
+        looked_at(&self.solid, &self.now, &parked_of(b), eye, way, eye)
+            .map(|part| if part == ShipPart::Ramp && self.waits() { SURE_SAYS } else { does_to(part, [self.ramp.1, self.door.1]) })
     }
     /// What the use key does to what one looks at from `eye` along `way` (`head`: one's head): a place sat in (its number), else the ramp or
     /// the door sent the other way; none: nothing there.
     pub fn used(&mut self, b: &Body, eye: [f64; 3], way: [f64; 3], head: [f64; 3]) -> Option<usize> {
         match looked_at(&self.solid, &self.now, &parked_of(b), eye, way, head)? {
             ShipPart::Place(k) => return Some(k),
-            ShipPart::Ramp => self.ramp(),
+            ShipPart::Ramp => self.ramp(b),
             ShipPart::Door => self.door.1 = if self.door.1 > 0.0 { 0.0 } else { 1.0 },
         }
         None
@@ -229,6 +263,33 @@ impl Boarding {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Off the ground its ramp goes down only as it is asked for twice within four seconds, warned of meanwhile; it comes up at once, and on the ground
+    /// goes down at once (the owner, 2026-12-25).
+    #[test]
+    fn its_ramp_is_asked_for_twice_off_the_ground() {
+        let (mut g, mut b) = (Boarding::default(), Body::parked([0.0, 10.0, 0.0], 0.0));
+        let on = |g: &mut Boarding, b: &Body, s: f64| (0..(s * 120.0) as usize).for_each(|_| g.beat(b, [f64::NAN; 3], true, 1.0 / 120.0));
+        g.ramp(&b);
+        assert!(g.goes()[0][1] > 0.0 && !g.waits(), "on the ground, at once");
+        g.ramp(&b);
+        b.touching = false;
+        g.ramp(&b);
+        assert!(g.goes()[0][1] == 0.0 && g.waits(), "asked once in the air");
+        on(&mut g, &b, 4.1);
+        assert!(!g.waits(), "let go of after a while");
+        g.ramp(&b);
+        assert!(g.goes()[0][1] == 0.0 && g.waits(), "asked anew, once");
+        on(&mut g, &b, 1.0);
+        g.ramp(&b);
+        assert!(g.goes()[0][1] > 0.0 && !g.waits(), "asked again");
+        g.ramp(&b);
+        assert!(g.goes()[0][1] == 0.0 && !g.waits(), "up at once");
+        g.ramp(&b);
+        b.touching = true;
+        on(&mut g, &b, 0.1);
+        assert!(!g.waits(), "landed, it waits for nothing");
+    }
 
     /// Down on ground that falls away from its hull, or climbs, its ramp's end is on it, and what one walks on with it (ticket 99); on level ground, as
     /// today's; over none, as on level.

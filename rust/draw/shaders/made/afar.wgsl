@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, made/airNear, made/blocks, made/crowns, made/flora, made/lamps
+//! uses: afar, bound, made/airNear, made/blocks, made/crowns, made/flora, falls/lamps
 
 var<private> v_look_afar: vec4f;
 
@@ -10,34 +10,21 @@ var<private> v_air_afar: vec4f;
 
 var<private> v_shine_afar: vec4f;
 
-fn landOpen_afar(rel: vec3f, n: vec3f) -> f32 {
-  if (fr.u_landShaded <= 0.0) {
-    return 1.0;
-  }
-  // (Read some three quarters of a point of its picture off the ground, 30 m where it reaches 40 km: its points are as wide as its height asks.)
-  let off: f32 = 0.00075 / length(vec3f(fr.u_landSee[0].x, fr.u_landSee[1].x, fr.u_landSee[2].x));
-  let q: vec3f = (fr.u_landSee * vec4f(rel + n * off, 1.0)).xyz * 0.5 + 0.5;
-  let inside: f32 = smoothstep(0.0, 0.05, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y)));
-  if (inside <= 0.0 || q.z >= 1.0) {
-    return 1.0;
-  }
-  var sum: f32 = 0.0;
-  for (var i: i32 = 0; i < 4; i++) {
-    sum += 0.25 * step(q.z - 0.0002, look_u_landDepth(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) / 2048.0, 0.0).x);
-  }
-  return mix(1.0, sum, inside * fr.u_landShaded);
-}
-
-fn round__afar(at: vec3f) {
-  var way: vec3f = at - fr.u_eyeAt;
-  let off: f32 = length(way);
-  way /= max(off, 0.001);
-  var through: vec3f;
-  v_air_afar = airAt(at, way, off, 1.0, &through);
-  v_shine_afar = vec4f(through, landOpen_afar(at - fr.u_eyeAt, vec3f(0.0, 1.0, 0.0)));
-}
-
 var<private> cover__afar: f32 = 1.0;
+
+// How wide a spray of its leaves is, m, and how far they are told apart: not where one is less than a pixel.
+var<private> spray_afar: f32;
+var<private> sprigs_afar: f32 = 0.0;
+
+// How many of its leaves it bears, those that are flowers among them: its pictures were made with as many (desk/src/pool.rs `want`).
+var<private> leaved_afar: f32 = 1.0;
+
+// What its pictures say is covered there, as it is.
+var<private> whole_afar: f32 = 1.0;
+
+// How far the next pixel across, and the next down, are on its square, in its tree's frame.
+var<private> along_afar: vec3f;
+var<private> down_afar: vec3f;
 
 fn yearColour(at: i32, is: i32, k: f32) -> vec3f {
   return select(fa.u_kindYears[at * 2].xyz * (0.86 + 0.2 * fract(k * 61.7)), fa.u_kindYears[at * 2 + 1].xyz * (0.82 + 0.36 * fract(k * 97.3)), is == 2);
@@ -50,40 +37,10 @@ fn octOf_afar(d_in: vec3f) -> vec2f {
   return vec2f(d.x + d.z, d.x - d.z);
 }
 
-fn litLight_afar(col: vec3f, d: f32, up: f32, foliage: f32, ao: f32, through: f32, open_: f32) -> vec3f {
-  // (As much as it faces the light, whatever the sun's height: docs/real-sky-plan/05 phase 2. Before, more of it under a low sun.)
-  let boost: f32 = 0.8;
-  let light: vec3f = fr.u_ambient * (0.9 + 0.16 * up) * mix(0.5, 1.0, ao) + fr.u_direct * d * open_ * boost * mix(0.75, 1.0, ao);
-  var c: vec3f = col * light;
-  // (Sunlit leaves glow yellow-green: the Witness's.)
-  c = mix(c, c * vec3f(1.12, 1.14, 0.7) + col * fr.u_direct * vec3f(0.06, 0.08, 0.0), 0.4 * foliage * d * open_);
-  c += col * fr.u_direct * open_ * foliage * 0.45 * through * through * through * vec3f(1.05, 1.1, 0.6);
-  // (The sunlit ground's from below, as much as it faces it, less in its own shade: light.ts groundLight. Before, the grass's colour as it is shown, three
-  // times what it reflects.)
-  return c + col * fr.u_groundLight * (0.5 - 0.5 * up) * (0.4 + 0.6 * open_);
-}
-
-fn litBy_afar(col: vec3f, facing: f32, up: f32, foliage: f32, ao: f32, through: f32, open_: f32) -> vec3f {
-  return richer(litLight_afar(col, litFacing(facing, foliage), up, foliage, ao, through, open_));
-}
-
-fn litTree_afar(col: vec3f, n: vec3f, foliage: f32, ao: f32, way: vec3f, open_: f32) -> vec3f {
-  return litBy_afar(col, dot(n, fr.u_sunTo), n.y, foliage, ao, max(dot(way, fr.u_sunTo), 0.0), open_);
-}
-
-fn lampsOn_1_afar(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
-  if (gate_.lavaOn_.x > 0.0) {
-    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
-  }
-  return torchOn(rel, n, wrap) + gate;
-}
-
-fn lampsOn_2_afar(at: vec3f, rel: vec3f, n: vec3f, wrap: f32) -> vec3f {
-  return lampsOn_1_afar(rel, n, wrap, gateLight_2(at, n));
-}
-
 fn impostorAt_colours_surfaces(layer: f32, radius: f32, p: vec3f, toward: vec3f, col: ptr<function, vec3f>, n: ptr<function, vec3f>, depth: ptr<function, f32>, foliage: ptr<function, f32>, ao: ptr<function, f32>) -> bool {
   let N: f32 = 12.0;
+  along_afar = dpdx(p);
+  down_afar = dpdy(p);
   let g: vec2f = (octOf_afar(toward) * 0.5 + 0.5) * (N - 1.0);
   let cell: vec2f = min(floor(g), vec2f(N - 2.0));
   let f: vec2f = g - cell;
@@ -96,6 +53,11 @@ fn impostorAt_colours_surfaces(layer: f32, radius: f32, p: vec3f, toward: vec3f,
   var w: vec3f = select(vec3f(f.x + f.y - 1.0, 1.0 - f.y, 1.0 - f.x), vec3f(1.0 - f.x - f.y, f.x, f.y), lower);
   w = w * w * w;
   w /= max(w.x + w.y + w.z, 1e-6);
+  // (Near, each spray of its leaves read off one of the three, by how near each is: blended, they were a soft lump where they tell a bough a little apart.)
+  if (sprigs_afar > 0.0) {
+    let pick: f32 = fract(sin(dot(floor(p / spray_afar), vec3f(12.9898, 78.233, 37.719)) + layer * 7.13) * 43758.5453);
+    w = mix(w, select(select(vec3f(0.0, 0.0, 1.0), vec3f(0.0, 1.0, 0.0), pick < w.x + w.y), vec3f(1.0, 0.0, 0.0), pick < w.x), sprigs_afar);
+  }
   if (lower) {
     take_colours_surfaces(layer, radius, cell, w.x, p, toward, &colour, &way, &rest);
     take_colours_surfaces(layer, radius, cell + vec2f(f32(1), f32(0)), w.y, p, toward, &colour, &way, &rest);
@@ -111,7 +73,8 @@ fn impostorAt_colours_surfaces(layer: f32, radius: f32, p: vec3f, toward: vec3f,
   *foliage = 0.0;
   *ao = 1.0;
   let bareness: f32 = rest.y / max(colour.w, 1e-4);
-  cover__afar = mix(min(1.0, colour.w * 1.15), smoothstep(0.42, 0.62, colour.w), smoothstep(0.12, 0.3, bareness));
+  cover__afar = mix(min(1.0, colour.w * 1.15), smoothstep(0.42, 0.62, colour.w), smoothstep(0.12, 0.3, bareness) * smoothstep(0.5, 1.0, leaved_afar));
+  whole_afar = colour.w;
   if (cover__afar < 0.04) {
     return false;
   }
@@ -138,10 +101,13 @@ fn take_colours_surfaces(layer: f32, radius: f32, cell: vec2f, w: f32, p: vec3f,
   var up: vec3f;
   frameOf(d, &right, &up);
   var f: vec2f = vec2f(dot(p, right), dot(p, up)) / radius;
+  // (By its square's own steps, not by where each pixel is read: from one bough to the next that jumps, and the card would take a coarser picture there.)
+  let x: vec2f = 0.5 * vec2f(dot(along_afar, right), dot(along_afar, up)) / (radius * N);
+  let y: vec2f = 0.5 * vec2f(dot(down_afar, right), dot(down_afar, up)) / (radius * N);
   let a0: vec2f = (cell + 0.5 + 0.5 * clamp(f, vec2f(-0.995), vec2f(0.995))) / N;
-  let c0: f32 = lookHere_u_colours(vec3f(a0, layer)).w;
+  let c0: f32 = lookFine_u_colours(vec3f(a0, layer), x, y).w;
   if (c0 > 0.05) {
-    let z: f32 = lookHere_u_surfaces(vec3f(a0, layer)).z / c0 * 2.0 - 1.0;
+    let z: f32 = lookFine_u_surfaces(vec3f(a0, layer), x, y).z / c0 * 2.0 - 1.0;
     let q: vec3f = p + toward * ((z * radius - dot(p, d)) / max(dot(toward, d), 0.3));
     f = vec2f(dot(q, right), dot(q, up)) / radius;
   }
@@ -149,8 +115,8 @@ fn take_colours_surfaces(layer: f32, radius: f32, cell: vec2f, w: f32, p: vec3f,
     return;
   }
   let at: vec2f = (cell + 0.5 + 0.5 * f) / N;
-  let c: vec4f = lookHere_u_colours(vec3f(at, layer));
-  let s: vec4f = lookHere_u_surfaces(vec3f(at, layer));
+  let c: vec4f = lookFine_u_colours(vec3f(at, layer), x, y);
+  let s: vec4f = lookFine_u_surfaces(vec3f(at, layer), x, y);
   if (c.w < 0.004) {
     return;
   }

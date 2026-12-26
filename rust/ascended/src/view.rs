@@ -59,8 +59,6 @@ pub struct View {
     pub stood: crate::stood::Stood,
     /// Its grass as the Nature Viewer's grass page asks: a kind's numbers tried, it alone, its pictures painted anew.
     pub sown: crate::families::sown::Sown,
-    /// Its rocks by the paints proposed, beside the game's own (the Nature Viewer's stones).
-    pub faced: crate::textures::faced::Faced,
     /// Its land's pages for afar read back, for the Planet Viewer.
     pub paged: crate::planet::pages::Paged,
     /// A viewer's: its eye turned round a spot.
@@ -75,13 +73,17 @@ pub struct View {
     bounded: Option<crate::bounded::Bounded>,
     /// A viewer's: which of the world's own grow in its patch (the Nature Viewer's boxes; its rows alone, none).
     pub grown: Grown,
-    /// A viewer's: the level all its trees are drawn at, in full (false) or their middle level (true); none, each by how far it is (its Level).
-    pub level: Option<bool>,
+    /// A viewer's: the level all its trees are drawn at, in full (0), their middle one (1), their far one (2); none, each by how far it is (its Level).
+    pub level: Option<u8>,
     /// The patches the forest was last told to keep its trees and its things to (each its middle a place of the planet, its reach).
     kept: Option<Kept>,
     /// egui's ids of its two pictures.
     pub ids: [u64; 2],
-    heard: Option<desk::heard::Heard>,
+    /// (Boxed: a view is handed on by value, each time a copy on the stack.)
+    heard: Option<Box<desk::heard::Heard>>,
+    /// Whose that is now; none ever opened of its own (a viewer's, a copy given orders).
+    its: Its,
+    pub(crate) quiet: bool,
     watch: desk::watch::Watch,
     pads: desk::pads::Pads,
     profiler: Profiler,
@@ -94,8 +96,8 @@ pub struct View {
     /// The overlays' picture, the view's size.
     pub(crate) over: Option<wgpu::Texture>,
     /// The size last lent to the painter, and the worlds gone over to by then: lent again once the pictures are made anew, or are
-    /// another scene's (a world opened in place, or gone to through the gate).
-    pub lent: Option<([u32; 2], u32)>,
+    /// another scene's (a world opened in place, or gone to through the gate), or the overlays' own is there at last.
+    pub lent: Option<([u32; 2], u32, bool)>,
     /// The keys are the view's (it was clicked last, and no field types).
     pub keyed: bool,
     /// The right button held over it: the mouse looks round while it is.
@@ -107,9 +109,32 @@ pub struct View {
     pub focused: bool,
     /// Its last frame was beaten: what it sent is read back.
     ran: bool,
+    pub(crate) rides: Rides,
+    /// What is heard of it is told by its viewer (`hears_ride`).
+    ridden: bool,
     /// Frames drawn since the last count, and when it began; frames a second.
     frames: (u32, Instant),
     pub rate: f64,
+}
+
+/// Whose a view's sound is: its world's as the game plays it; lent to the Audio Tuner's map, which is heard by it as one flies; or nobody's, another place heard
+/// in its stead.
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+pub enum Its {
+    #[default]
+    Own,
+    Lent,
+    Hushed,
+}
+
+/// What of the wormhole is in the world's picture (`crate::wormhole`): none of it; it alone, the world waiting where it is, unseen and unheard; its white, so much
+/// of it, over the world.
+#[derive(Clone, Copy, PartialEq, Default, Debug)]
+pub enum Rides {
+    #[default]
+    Not,
+    Covers,
+    White(f32),
 }
 
 impl View {
@@ -120,7 +145,6 @@ impl View {
         self.stood.turned(false);
         self.flown.show_things(&[]);
         self.sown.alone(None);
-        self.faced.ask(Path::new(""), None);
         if let Some(o) = &mut self.orbit {
             o.close = false;
         }
@@ -154,7 +178,7 @@ impl View {
         if flown.walks {
             flown.walk();
         }
-        let mut heard = (!told.quiet && orbit.is_none()).then(|| desk::heard::Heard::open(root));
+        let mut heard = (!told.quiet && orbit.is_none()).then(|| Box::new(desk::heard::Heard::measured(root)));
         if let Some(h) = &mut heard {
             screened.heard(h);
         }
@@ -168,7 +192,6 @@ impl View {
             screened,
             stood: Default::default(),
             sown: Default::default(),
-            faced: Default::default(),
             paged: Default::default(),
             ids: if orbit.is_some() { VIEWER } else { [WORLD, OVER] },
             orbit: orbit.map(crate::orbit::Orbit::new),
@@ -179,6 +202,8 @@ impl View {
             grown: Grown::ALL,
             level: None,
             kept: None,
+            its: Its::Own,
+            quiet: heard.is_none(),
             heard,
             watch: desk::watch::Watch::new(root, folder),
             pads: Default::default(),
@@ -194,6 +219,8 @@ impl View {
             pointer: None,
             focused: true,
             ran: false,
+            rides: Rides::Not,
+            ridden: false,
             frames: (0, Instant::now()),
             rate: 0.0,
         })
@@ -206,9 +233,8 @@ impl View {
         self.screened.lost();
         self.stood.again();
         self.sown.again();
-        self.faced.again();
         (self.bounded, self.kept) = (None, None);
-        (self.over, self.lent, self.grounds) = (None, None, Skyward::default());
+        (self.over, self.lent, self.grounds, self.rides) = (None, None, Skyward::default(), Rides::Not);
         Ok(())
     }
 
@@ -237,18 +263,18 @@ impl View {
         // (One that loads beats whether shown or not, the window looked at or not, or its world would never come: the seed changed with the Nature
         // Viewer in front, another window worked in meanwhile.)
         let loads = self.flown.loading().is_some();
-        let seen = self.rect.is_some() && self.focused;
+        let seen = self.rect.is_some() && self.focused && self.rides != Rides::Covers;
         self.ran = loads || seen;
         // (Silenced where it is while it is not seen: its last beat's sounds would go on for ever.)
-        if let Some(h) = &mut self.heard {
-            h.silence(!seen);
+        if let Some(h) = self.heard.as_mut().filter(|_| !(self.ridden && self.its == Its::Own)) {
+            h.silence(!seen || self.its == Its::Hushed || self.flown.is_waded());
         }
         if !self.ran {
             return Ok(());
         }
         self.sized(card)?;
         self.watch.look(card, pool, &mut self.scene);
-        if let Some(h) = self.heard.as_mut().filter(|_| seen) {
+        if let Some(h) = self.heard.as_mut().filter(|_| seen && self.its != Its::Hushed && !self.ridden && !self.flown.is_waded()) {
             h.beat(&self.flown, self.screened.input.time);
         }
         self.pads.read(&mut self.screened.input.pad);
@@ -265,9 +291,6 @@ impl View {
         }
         self.stood.beat(card, &mut self.scene, &mut self.flown);
         self.sown.beat(card, &mut self.scene);
-        if !loads {
-            self.faced.beat((card, pool), encoder, &mut self.scene, self.flown.over.place().mapped.facts.seed)?;
-        }
         if let Some(o) = &mut self.orbit {
             if let Some(framed) = self.stood.framing.take() {
                 o.home(framed);
@@ -323,6 +346,21 @@ impl View {
         }
     }
 
+    /// The wormhole in its picture from now on, or none of it.
+    pub(crate) fn rides_as(&mut self, card: &Card, to: Rides) -> Result<(), String> {
+        if std::mem::replace(&mut self.rides, to) == Rides::Not && to == Rides::Not {
+            return Ok(());
+        }
+        self.scene.trip_covers(to == Rides::Covers);
+        self.scene.trip_white((&card.device, &card.queue), if let Rides::White(w) = to { Some(w) } else { None })
+    }
+    /// Its picture drawn with the wormhole in it, in a beat's stead, once it is the size its rectangle asks.
+    pub(crate) fn ridden(&mut self, card: &Card, encoder: &mut wgpu::CommandEncoder) -> Result<(), String> {
+        self.scene.draw(&card.queue, encoder, None, None);
+        self.counted();
+        self.sized(card)
+    }
+
     /// The scene sent to the card: what it read back is taken.
     pub fn sent(&mut self) {
         if self.ran {
@@ -332,13 +370,22 @@ impl View {
 
     /// Its two pictures lent to the painter, once they are made anew.
     pub fn lend(&mut self, painter: &mut draw::screens::Screens, device: &wgpu::Device) {
-        let now = (self.scene.size(), self.flown.switches());
-        if self.lent == Some(now) || self.over.is_none() {
+        let now = self.pictured();
+        // (The overlays' is made as the world is beaten: not waited for while the wormhole covers it, or a view of another size would show nothing.)
+        if self.lent == Some(now) || (self.over.is_none() && self.rides != Rides::Covers) {
             return;
         }
         painter.lend(device, self.ids[0], Some(self.scene.picture()), false);
         painter.lend(device, self.ids[1], self.over.as_ref(), false);
         self.lent = Some(now);
+    }
+
+    fn pictured(&self) -> ([u32; 2], u32, bool) {
+        (self.scene.size(), self.flown.switches(), self.over.is_some())
+    }
+    /// Whether what is drawn is what is seen: its picture the size its rectangle asks, and lent.
+    pub(crate) fn seen(&self) -> bool {
+        self.wanted.is_none() && self.lent == Some(self.pictured())
     }
 
     /// The focus of the editor's window: without it the world waits and is silent.
@@ -352,7 +399,58 @@ impl View {
     }
     /// The game's own sound of it (none: it is silent).
     pub fn sounding(&self) -> Option<&desk::heard::Heard> {
-        self.heard.as_ref()
+        self.heard.as_deref()
+    }
+
+    /// Its sound is this from now on: as the game has it again, all of it, once it was lent.
+    pub fn sounds_as(&mut self, its: Its) {
+        if std::mem::replace(&mut self.its, its) != Its::Lent || its == Its::Lent {
+            return;
+        }
+        if self.quiet {
+            self.heard = None;
+        } else if let Some(h) = &mut self.heard {
+            h.given_back();
+            self.screened.heard(h);
+        }
+    }
+    /// Its sound lent, with its world and whether its sun rises there; `silent`, made where it had none of its own. None while its world is not in.
+    pub fn lends(&mut self, silent: impl FnOnce() -> desk::heard::Heard) -> Option<(&Flown, bool, &mut desk::heard::Heard)> {
+        self.sounds_as(Its::Lent);
+        let (_, rises) = self.sounded()?;
+        Some((&self.flown, rises, &mut **self.heard.get_or_insert_with(|| Box::new(silent()))))
+    }
+    /// Heard as one goes through the wormhole (`crate::wormhole`), as its viewer has it told (`beat`: by its own trip, in place of the game's); or not (`on`), silent where it
+    /// is. `anew`: its bar was taken elsewhere since. (The Audio Tuner has it, or hushed it: not a word.)
+    pub(crate) fn hears_ride(&mut self, (on, anew): (bool, bool), beat: impl FnOnce(&mut desk::heard::Heard, &Flown, f64)) {
+        let on = on && self.rect.is_some() && self.focused;
+        let began = !std::mem::replace(&mut self.ridden, true);
+        let Some(h) = self.heard.as_mut().filter(|_| self.its == Its::Own) else { return };
+        if anew || began {
+            h.taken_elsewhere();
+        }
+        h.silence(!on);
+        if on {
+            beat(h, &self.flown, self.screened.input.time);
+        }
+    }
+    /// The world's own again.
+    pub(crate) fn hears_no_ride(&mut self) {
+        if std::mem::take(&mut self.ridden) {
+            self.heard.iter_mut().for_each(|h| h.taken_elsewhere());
+        }
+    }
+    pub fn hearing(&mut self) -> Option<&mut desk::heard::Heard> {
+        self.heard.as_deref_mut()
+    }
+    /// Heard by this from now on: what a test measures.
+    pub fn heard_by(&mut self, h: desk::heard::Heard) {
+        self.quiet = false;
+        self.heard = Some(Box::new(h));
+    }
+    /// Its last frame was beaten: it is shown, one of the editor's windows looked at.
+    pub fn runs(&self) -> bool {
+        self.ran
     }
 
     /// Its world and whether its sun rises there, for the Audio Tuner; none while it is not in.

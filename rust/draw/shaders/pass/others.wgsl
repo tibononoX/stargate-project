@@ -13,9 +13,10 @@
 @group(3) @binding(108) var u_otherDeep1: texture_depth_2d;
 @group(3) @binding(109) var u_other2: texture_2d<f32>;
 @group(3) @binding(110) var u_otherDeep2: texture_depth_2d;
-// Which of the sky's planets each is, below nought none (`Scene::beside_airs`).
+// Which of the sky's planets each is, below nought none (`Scene::beside_airs`); how much more open this world's eye is than each one's own.
 struct Besides {
   which: vec4f,
+  open: vec4f,
 }
 @group(3) @binding(111) var<uniform> besides: Besides;
 
@@ -46,7 +47,7 @@ fn airOver(behind: vec3f, d: vec3f, way: vec3f, far: f32) -> vec3f {
   if (fr.u_skyHdr.x > 0.5) {
     c = throughAir(behind, through * veiled, asSeen(fr.u_skyHdr.y * look_u_skyView(skyAt(normalize(up)), 0.0).xyz * veiled + mistLight));
   } else {
-    c = throughAir(behind, mix(vec3f(dot(through, vec3f(0.2126, 0.7152, 0.0722))), through, 0.25), skyAlong(normalize(up)));
+    c = throughAir(behind, through, paintedOn(skyAlong(normalize(up))));
     c = mix(c, asSeen(mistLight / max(1.0 - veiled, 1e-4)), 1.0 - veiled);
   }
   if (fr.u_globe.x > 0.0) {
@@ -81,12 +82,15 @@ fn airUpTo(behind: vec3f, d: vec3f, far: f32) -> vec3f {
     light += through * more;
     through *= farther;
   }
-  through = mix(vec3f(dot(through, vec3f(0.2126, 0.7152, 0.0722))), through, 0.25);
   return throughAir(behind, through, asSeen(fr.u_globe.z * light));
 }
 
-// What the one in that place drew there.
+// What the one in that place drew there. Light: told by its own eye's opening, seen here by this world's (one eye sees both).
 fn otherAt(k: i32, p: vec2i) -> vec4f {
+  let its = drewAt(k, p);
+  return vec4f(its.xyz * besides.open[k], its.w);
+}
+fn drewAt(k: i32, p: vec2i) -> vec4f {
   if (k == 0) {
     return textureLoad(u_other, p, 0);
   }
@@ -107,7 +111,7 @@ fn pixels(@builtin(position) at: vec4f, @location(0) window: vec2f) -> Beside {
     // (How far along the way: its depth is so near over how far ahead, the way's length so many times that.)
     let far = SO_NEAR / deep * length(fr.u_way * vec3f(window, 1.0)) / world_.R_;
     let o = otherAt(select(select(2, 1, deep == deeps.y), 0, deep == deeps.x), p);
-    return Beside(vec4f(airOver(o.xyz, d, way, far), o.w), deep);
+    return Beside(vec4f(dithered(airOver(o.xyz, d, way, far)), o.w), deep);
   }
   // (Where they drew nothing but their sky: the air of the first whose air the way passes through; else this one's own sky.)
   for (var k: i32 = 0; k < 3; k++) {
@@ -124,7 +128,7 @@ fn pixels(@builtin(position) at: vec4f, @location(0) window: vec2f) -> Beside {
     let off = length(way - b.xyz * along);
     if (along > 0.0 && atan2(off, along) < -b.w * fr.u_planetLight[i].w) {
       let o = otherAt(k, p);
-      return Beside(vec4f(airOver(o.xyz, d, way, 1e30), o.w), AIR_DEEP);
+      return Beside(vec4f(dithered(airOver(o.xyz, d, way, 1e30)), o.w), AIR_DEEP);
     }
   }
   discard;

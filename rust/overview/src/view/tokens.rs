@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::runs::Span;
+use super::week::begun;
 use super::{Read, branches, first_large, many};
 use crate::clock::{Clock, DAY, HOUR};
 use crate::read::prices::{Cost, cost};
@@ -12,7 +13,7 @@ use crate::read::tokens::{Of, Spent};
 const MOST: i64 = 40;
 
 /// Merges of a session's branch under this many tell nothing of what one costs.
-const FEW: usize = 3;
+pub(super) const FEW: usize = 3;
 
 /// A session's part, or a model's.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -27,6 +28,8 @@ pub struct Part {
     /// What a merge of its branch cost; and the same over as long a time before.
     pub piece: Option<f64>,
     pub before: Option<f64>,
+    /// What it cost over as long a time before, where the records go back that far.
+    pub was: Option<f64>,
     /// All of it, in words.
     pub tip: String,
 }
@@ -47,6 +50,9 @@ pub struct Used {
     /// Those that cost the most first.
     pub sessions: Vec<Part>,
     pub models: Vec<Part>,
+    /// By what the sessions work on, their names' first word; by what the answers were at.
+    pub categories: Vec<Part>,
+    pub acts: Vec<Part>,
     /// How much of the records is read, percent; none, all.
     pub part: Option<u8>,
 }
@@ -87,10 +93,51 @@ fn merges(r: &Read) -> (i64, Vec<(i64, String)>) {
     (r.trunk.merges.iter().map(|m| m.0).min().unwrap_or(i64::MAX), all.collect())
 }
 
+/// What a session works on, by its name's first word: "World - Suns".
+pub(super) fn category(title: Option<&String>) -> &'static str {
+    title.and_then(|t| t.split_once(" - ")).and_then(|(tag, _)| super::TAGS.into_iter().find(|t| *t == tag)).unwrap_or("No category")
+}
+/// A session's title, one deleted by the title it had; those with none together.
+pub(super) fn titled(r: &Read, who: &str) -> String {
+    r.tokens.names.get(who).cloned().unwrap_or_else(|| "Sessions deleted, or long idle".into())
+}
+/// The round sum a scale ends at.
+pub fn nice(most: f64) -> f64 {
+    let ten = 10f64.powf(most.max(0.01).log10().floor());
+    [1.0, 2.0, 4.0, 6.0, 8.0, 10.0].map(|k| k * ten).into_iter().find(|n| *n >= most).unwrap_or(10.0 * ten)
+}
+/// The parts of a time by one thing each answer has, those that cost the most first; `within`, by another: told with each.
+fn ranked<'a>(of: &[(&'a Of, &Spent, Cost)], before: Option<&[(&'a Of, f64)]>, by: impl Fn(&Of) -> String, within: impl Fn(&Of) -> String) -> Vec<Part> {
+    let mut all: BTreeMap<String, (Part, BTreeMap<String, f64>)> = BTreeMap::new();
+    for (o, s, c) in of {
+        let (p, parts) = all.entry(by(o)).or_default();
+        p.spent += **s;
+        p.cost += *c;
+        p.helpers += if o.helper { c.all() } else { 0.0 };
+        *parts.entry(within(o)).or_default() += c.all();
+    }
+    let mut was: BTreeMap<String, f64> = BTreeMap::new();
+    for (o, c) in before.unwrap_or_default() {
+        *was.entry(by(o)).or_default() += c;
+    }
+    let told = |(name, (mut p, parts)): (String, (Part, BTreeMap<String, f64>))| {
+        let mut parts: Vec<(String, f64)> = parts.into_iter().collect();
+        parts.sort_by(|a, b| b.1.total_cmp(&a.1));
+        let first: Vec<String> = parts.iter().take(8).map(|(n, d)| format!("{n}: {}", money(*d))).collect();
+        p.was = before.map(|_| was.get(&name).copied().unwrap_or(0.0));
+        let then = p.was.map_or(String::new(), |w| format!("\n\nOver as long a time before: {}", money(w)));
+        p.tip = format!("{}\n\n{}{then}", words(&p.spent, &p.cost), first.join("\n"));
+        Part { name, ..p }
+    };
+    let mut all: Vec<Part> = all.into_iter().map(told).collect();
+    all.sort_by(|a, b| b.cost.all().total_cmp(&a.cost.all()));
+    all
+}
+
 pub fn used(r: &Read, over: Span, clock: Clock, now: i64) -> Used {
     // (All time: from the first hour kept.)
-    let from = over.from(clock, now).max(r.tokens.by.keys().next().map_or(0, |o| o.hour));
-    let title = |who: &str| r.tokens.names.get(who).cloned();
+    let plan = (over == Span::Plan).then(|| begun(r, now)).flatten();
+    let from = plan.map_or_else(|| over.from(clock, now), |p| p.0).max(r.tokens.by.keys().next().map_or(0, |o| o.hour));
     // (Kept by the hour: the one a time begins in is whole.)
     let of: Vec<(&Of, &Spent, Cost)> = r.tokens.by.iter().filter(|(o, _)| o.hour > from - HOUR).map(|(o, s)| (o, s, cost(o, s).unwrap_or_default())).collect();
     let mut out = Used { part: r.tokens.part, ..Used::default() };
@@ -103,7 +150,7 @@ pub fn used(r: &Read, over: Span, clock: Clock, now: i64) -> Used {
         out.unpriced += if cost(o, s).is_none() { s.answers } else { 0 };
         let helped = if o.helper { c.all() } else { 0.0 };
         out.helpers += helped;
-        let who = title(&o.who).unwrap_or_else(|| "Sessions deleted, or long idle".into());
+        let who = titled(r, &o.who);
         let ran = if o.effort.is_empty() { model(&o.model) } else { format!("{}, {}", model(&o.model), o.effort) };
         *by.entry(who.clone()).or_default().entry(ran).or_default() += c.all();
         for (list, name) in [(&mut sessions, who), (&mut models, model(&o.model))] {
@@ -113,6 +160,16 @@ pub fn used(r: &Read, over: Span, clock: Clock, now: i64) -> Used {
             p.helpers += helped;
         }
     }
+    // (As long a time before, if it is kept whole; the plan's week against the one before it, up to the same hour.)
+    let (since, until) = if plan.is_some() { (from - 7 * DAY, now - 7 * DAY) } else { (from.saturating_mul(2).saturating_sub(now), from) };
+    let whole = over != Span::All && r.tokens.by.keys().next().is_some_and(|o| o.hour <= since);
+    let before: Option<Vec<(&Of, f64)>> = whole.then(|| {
+        let first = Of { hour: since - HOUR + 1, ..Of::default() };
+        r.tokens.by.range(first..).take_while(|(o, _)| o.hour <= until - HOUR).map(|(o, s)| (o, cost(o, s).unwrap_or_default().all())).collect()
+    });
+    let session = |o: &Of| titled(r, &o.who);
+    out.categories = ranked(&of, before.as_deref(), |o| category(r.tokens.names.get(&o.who)).into(), session);
+    out.acts = ranked(&of, before.as_deref(), |o| o.act.name().into(), |o| category(r.tokens.names.get(&o.who)).into());
     let (known, merged) = merges(r);
     // (A time that begins before the merges known is told from the first of them.)
     let since = from.max(known);

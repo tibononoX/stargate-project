@@ -249,8 +249,9 @@ fn the_part_under_a_point_as_today() {
     println!("the part under {points} points: {found} on the DHD, {domes} of them its dome; {middles} views' middles on it; not today's: {}", off.len());
     assert!(off.is_empty(), "{}", off[..off.len().min(8)].join("\n"));
     // (What pressing asks of the gate's rules: today's own events.)
-    let pressed_key = serde_json::to_value(pressed(Spot::Key(4), &keys[0], 7)).unwrap();
+    let pressed_key = serde_json::to_value(pressed(Spot::Key(4), &keys[0], 7, false)).unwrap();
     assert_eq!(pressed_key, serde_json::json!({ "type": "pressGlyph", "planetId": 7, "glyph": keys[0][4].glyph.id }));
-    assert_eq!(pressed(Spot::Dome, &keys[0], 7), Some(GateEvent::PressActivate { planet_id: 7, can_close_inbound: false }));
-    assert_eq!(pressed(Spot::Key(99), &keys[0], 7), None);
+    assert_eq!(pressed(Spot::Dome, &keys[0], 7, false), Some(GateEvent::PressActivate { planet_id: 7, can_close_inbound: false }));
+    assert_eq!(pressed(Spot::Key(99), &keys[0], 7, false), None);
+    assert_eq!(pressed(Spot::Dome, &keys[0], 7, true), Some(GateEvent::PressActivate { planet_id: 7, can_close_inbound: true }));
 }

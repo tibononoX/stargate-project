@@ -13,6 +13,7 @@ use crate::textures::asked::SHEET;
 use crate::textures::kinds::KINDS;
 use crate::textures::look::Look;
 use crate::views::Views;
+use crate::wormhole::sheet::Sheet;
 
 /// How wide a sheet is, px, how many pictures across.
 const LAID: [u32; 2] = [2400, 3];
@@ -29,6 +30,8 @@ pub struct Grounds {
     was: Option<(Look, bool, Vec<String>)>,
     /// A place's sound being written.
     writing: Option<Writing>,
+    /// A trip's moments, being taken.
+    moments: Option<Sheet>,
 }
 
 /// Whether it is drawn as it was asked: then what is shown; or what is wrong with it.
@@ -73,6 +76,39 @@ impl Grounds {
             false if self.frames < MOST => Poll::Pending,
             false => Poll::Ready(Err("it was never heard: is its view before the others, is its world in?".into())),
         }
+    }
+    /// The Wormhole Viewer's trip as it is asked, drawn: then what it shows, in words. With no words, as it is now.
+    pub fn ridden(&mut self, views: &mut Views, words: &[String], first: bool) -> Poll<Result<String, String>> {
+        let w = views.want_wormhole();
+        if first {
+            self.frames = 0;
+            if !words.is_empty()
+                && let Err(e) = w.ask(words)
+            {
+                return Poll::Ready(Err(e));
+            }
+        }
+        // (Two frames of it at the least: the picture shown is the one before's.)
+        self.frames += 1;
+        match w.settled() && self.frames > 2 {
+            true => Poll::Ready(Ok(w.said())),
+            false if self.frames < MOST => Poll::Pending,
+            false => Poll::Ready(Err("it was never drawn: is its view before the others, is its world in?".into())),
+        }
+    }
+    /// The Wormhole Viewer's moments, each by its lights, on one sheet (`to`).
+    pub fn moments(&mut self, views: &mut Views, card: &Card, (words, to): (&[String], &Path), first: bool) -> Poll<Result<String, String>> {
+        views.want_wormhole();
+        let Views { wormhole: Some(w), world, .. } = views else { return Poll::Pending };
+        if first {
+            self.moments = match Sheet::of(w, words, world.here().hour) {
+                Ok(s) => Some(s),
+                Err(e) => return Poll::Ready(Err(e)),
+            };
+        }
+        let went = self.moments.as_mut().map_or(Poll::Ready(Err("it was let go of".into())), |s| s.goes(w, world, card, to));
+        self.moments = self.moments.take().filter(|_| went.is_pending());
+        went
     }
     /// A place heard as it is asked, then some of it written beside the window: its sound, its picture, its figures.
     pub fn written(&mut self, views: &mut Views, (words, to): (&[String], PathBuf), pool: &Pool, first: bool) -> Poll<Result<String, String>> {

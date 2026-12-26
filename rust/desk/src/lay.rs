@@ -25,6 +25,13 @@ const FLOWS: [f32; 2] = [0.1, 500.0];
 /// Water so deep splashes underfoot, m; so much bare rock, or loose stone, is walked on as that.
 const SPLASHES: f64 = 0.03;
 const MOSTLY: f32 = 0.5;
+/// m of water: over one's ears. So little over a still water's top, or so near a running one, the ground is wet.
+const DROWNS: f64 = 1.7;
+const EDGE: f64 = 0.15;
+const WASHED: f32 = 1.0;
+/// °C: snow is slush over the one, creaks under the other.
+const THAW: f64 = 1.0;
+const FROST: f64 = -9.0;
 /// All is asked again once the year has turned by so much (`Year::season`).
 const TURNED: f64 = 0.02;
 
@@ -36,13 +43,12 @@ pub fn number(c: Cover) -> u8 {
 pub fn carried(r: &River) -> f32 {
     ((r.flow() / FLOWS[0]).ln() / (FLOWS[1] / FLOWS[0]).ln()).clamp(0.0, 1.0)
 }
-/// What the sound is told of a place, `reach` m of it standing for all the ground near: its cover, its water.
-pub fn patch(h: &Here, reach: f32, year: Year) -> Patch {
+/// What the sound is told of a place, `reach` m of it standing for all the ground near: its cover, its water, ice (`ice`) or not.
+pub fn patch(h: &Here, reach: f32, year: Year, ice: bool) -> Patch {
     let still = if h.water <= 0.0 { Water::Dry } else if h.sea { Water::Sea } else { Water::Lake };
     let river = h.river.filter(|r| r.away() <= reach).map(|r| (carried(&r), r.half));
-    let ice = iced(h, h.water, year);
     let p = told(number(h.cover), (river, still), (snowed(h, year), ice), reach);
-    Patch { ground: Some(underfoot(h, year)), away: h.river.filter(|_| !ice).map_or(f32::INFINITY, |r| r.away()), over: -h.water as f32, ..p }
+    Patch { ground: Some(underfoot(h, year, ice)), away: h.river.filter(|_| !ice).map_or(f32::INFINITY, |r| r.away()), over: -h.water as f32, ..p }
 }
 /// The same of a cover by its number, the river that runs there (how much it carries, half its width, m), its standing water, whether snow lies and its water is ice: ice is silent, and grass under
 /// snow. (The Ascended Editor's places are told by it too.)
@@ -59,18 +65,30 @@ pub fn told(of: u8, (river, still): (Option<(f32, f32)>, Water), (snow, ice): (b
         None => Patch { water: Water::Dry, trees: c.trees, grass, of: Of::Cover(of), ..BARE },
     }
 }
-/// What the boots meet there: its ice or its water, its bare rock, the snow that lies, its loose stones where they are, else what its cover has.
-pub fn underfoot(h: &Here, year: Year) -> foley::Ground {
+/// What the boots meet there: its ice or its water, its bare rock, the snow that lies (hard in a frost, slush in a thaw), its loose stones where they are, else
+/// what its cover has, wet at a water's edge.
+pub fn underfoot(h: &Here, year: Year, ice: bool) -> foley::Ground {
+    use foley::Ground as G;
     if h.water > SPLASHES {
-        if iced(h, h.water, year) { foley::Ground::Ice } else { foley::Ground::Water }
-    } else if h.cliff.max(h.stony) > MOSTLY {
-        foley::Ground::Rock
-    } else if snowed(h, year) {
-        foley::Ground::Snow
-    } else if h.scree.max(h.gravel) > MOSTLY {
-        foley::Ground::Gravel
-    } else {
-        HEARD[usize::from(number(h.cover))].ground
+        return if ice { G::Ice } else if h.water > DROWNS { G::Seabed } else { G::Water };
+    }
+    if h.cliff.max(h.stony) > MOSTLY {
+        return G::Rock;
+    }
+    let ground = HEARD[usize::from(number(h.cover))].ground;
+    if snowed(h, year) || ground == G::Snow {
+        let c = warmth(h, year);
+        return if c > THAW { G::Slush } else if c < FROST { G::HardSnow } else { G::Snow };
+    }
+    if h.scree.max(h.gravel) > MOSTLY {
+        return G::Gravel;
+    }
+    let wet = h.water > -EDGE || h.river.is_some_and(|r| r.away() < WASHED);
+    match ground {
+        G::Sand if wet => G::DampSand,
+        G::Dirt | G::Grass if wet => G::Mud,
+        G::Litter if wet => G::WetLitter,
+        _ => ground,
     }
 }
 
@@ -92,12 +110,16 @@ pub struct Lay {
     ground: Option<foley::Ground>,
     /// How warm it is there now, °C.
     warmth: Option<f32>,
+    /// How far its year goes from its mean, °C.
+    swing: f32,
+    /// How far north it is there, its latitude's sine: its south has the other half's season.
+    north: f32,
     /// The season all of it was asked in.
     season: f64,
 }
 impl Default for Lay {
     fn default() -> Lay {
-        Lay { reader: None, of: None, places: [NEVER; PLACES], ground: None, warmth: None, season: 0.0 }
+        Lay { reader: None, of: None, places: [NEVER; PLACES], ground: None, warmth: None, swing: 0.0, north: 0.0, season: 0.0 }
     }
 }
 /// How far a place is from the ear, and east and north of it, m.
@@ -114,7 +136,7 @@ impl Lay {
     pub fn beat(&mut self, p: &Placed, squares: &Squares, chart: &Chart, (way, high): (V3, f64), season: f64) {
         let which = p.mapped.facts.which;
         if self.of.replace(which) != Some(which) {
-            (self.places, self.ground, self.warmth) = ([NEVER; PLACES], None, None);
+            (self.places, self.ground, self.warmth, self.swing) = ([NEVER; PLACES], None, None, 0.0);
         }
         if (season - self.season).abs() > TURNED {
             self.season = season;
@@ -133,10 +155,12 @@ impl Lay {
                 continue;
             }
             let here = reader.here(p, at);
+            // (Its standing water's ice as it is drawn, which holds one up; a brook's by its warmth alone.)
+            let ice = if here.water > 0.0 { reader.iced(p, at, year.season as f32) } else { iced(&here, here.water, year) };
             if i == 0 {
-                (self.ground, self.warmth) = (Some(underfoot(&here, year)), Some(warmth(&here, year) as f32));
+                (self.ground, self.warmth, self.swing, self.north) = (Some(underfoot(&here, year, ice)), Some(warmth(&here, year) as f32), here.half, here.north);
             }
-            self.places[i] = Place { patch: patch(&here, (REACH * far).max(UNDERFOOT), year), from: Some(way), waits: 0 };
+            self.places[i] = Place { patch: patch(&here, (REACH * far).max(UNDERFOOT), year, ice), from: Some(way), waits: 0 };
         }
         self.places.iter_mut().for_each(|p| p.waits = p.waits.saturating_sub(1));
     }
@@ -165,9 +189,31 @@ impl Lay {
     pub fn underfoot(&self) -> Option<foley::Ground> {
         self.ground
     }
+    /// How much low growth stands round one's legs, 0 to 1.
+    pub fn grown(&self) -> f32 {
+        self.places[0].patch.grass
+    }
     /// How warm it is where the ear is, now, °C; none: not known yet.
     pub fn warmth(&self) -> Option<f32> {
         self.warmth
+    }
+    /// How far the year goes there from its mean, °C; none until the land is asked.
+    pub fn swing(&self) -> f32 {
+        self.swing
+    }
+    /// Whether it is in its world's south.
+    pub fn south(&self) -> bool {
+        self.north < 0.0
+    }
+    /// In words: what is walked on and grows there, the waters round it (how far, which way from north by east), how many of its places are not known yet.
+    pub fn said(&self) -> String {
+        let of = |p: &Patch| if let Of::Cover(k) = p.of { HEARD[usize::from(k)].name } else { "nothing known" };
+        let waters: Vec<String> = (1..PLACES).filter(|i| self.places[*i].patch.water != Water::Dry).map(|i| {
+            let (far, [east, north]) = off(i);
+            format!("{:?} {far:.0} m at {:.0}°", self.places[i].patch.water, east.atan2(north).to_degrees().rem_euclid(360.0))
+        }).collect();
+        let unknown = self.places.iter().filter(|p| p.patch.of == Of::Unknown).count();
+        format!("on {:?}, in {}; its waters: {}; {unknown} of {PLACES} places not known", self.ground, of(&self.places[0].patch), if waters.is_empty() { "none".into() } else { waters.join(", ") })
     }
     /// Whether every place has been asked where the ear is.
     pub fn whole(&self) -> bool {
@@ -206,7 +252,7 @@ mod tests {
             let met = (0..PLACES).filter(|i| {
                 let (far, [_, n]) = off(*i);
                 let river = Some(River { off: (n - north).abs(), half: 2.0 });
-                matches!(patch(&here(Cover::Map(Q::Woods), -3.0, river), (REACH * far).max(UNDERFOOT), MAY).water, Water::River(_))
+                matches!(patch(&here(Cover::Map(Q::Woods), -3.0, river), (REACH * far).max(UNDERFOOT), MAY, false).water, Water::River(_))
             });
             assert!(met.count() >= 3, "{north} m north");
         }
@@ -215,15 +261,15 @@ mod tests {
     #[test]
     fn what_a_place_is_told_as() {
         let wood = Cover::Map(Q::Woods);
-        let dry = patch(&here(wood, -5.0, None), 10.0, MAY);
+        let dry = patch(&here(wood, -5.0, None), 10.0, MAY, false);
         assert!(dry.water == Water::Dry && dry.trees > 0.5 && dry.of == Of::Cover(number(wood)));
-        let brook = patch(&here(wood, -1.0, Some(River { off: 6.0, half: 2.0 })), 10.0, MAY);
+        let brook = patch(&here(wood, -1.0, Some(River { off: 6.0, half: 2.0 })), 10.0, MAY, false);
         assert!(matches!(brook.water, Water::River(f) if f < 0.3) && brook.trees > 0.4, "{brook:?}");
-        let great = patch(&here(wood, 4.0, Some(River { off: 6.0, half: 100.0 })), 10.0, MAY);
+        let great = patch(&here(wood, 4.0, Some(River { off: 6.0, half: 100.0 })), 10.0, MAY, false);
         assert!(matches!(great.water, Water::River(f) if f > 0.8) && great.trees == 0.0, "{great:?}");
-        assert_eq!(patch(&here(wood, 2.0, None), 10.0, MAY).water, Water::Lake);
-        assert_eq!(patch(&Here { sea: true, ..here(wood, 2.0, None) }, 10.0, MAY).water, Water::Sea);
-        assert_eq!(patch(&here(wood, -1.0, Some(River { off: 60.0, half: 2.0 })), 10.0, MAY).water, Water::Dry);
+        assert_eq!(patch(&here(wood, 2.0, None), 10.0, MAY, false).water, Water::Lake);
+        assert_eq!(patch(&Here { sea: true, ..here(wood, 2.0, None) }, 10.0, MAY, false).water, Water::Sea);
+        assert_eq!(patch(&here(wood, -1.0, Some(River { off: 60.0, half: 2.0 })), 10.0, MAY, false).water, Water::Dry);
         use foley::Ground as G;
         let meadow = here(Cover::Map(Q::Meadows), -3.0, None);
         for (h, g) in [
@@ -234,8 +280,12 @@ mod tests {
             (Here { water: 0.2, ..meadow }, G::Water),
             (here(Cover::Map(Q::BareRock), -3.0, None), G::Rock),
             (here(Cover::Bog, -0.2, None), G::Mud),
+            // (Wet at the water's edge; over one's ears, the bottom.)
+            (here(Cover::Map(Q::Meadows), -0.1, None), G::Mud),
+            (here(Cover::Map(Q::Beach), -0.1, None), G::DampSand),
+            (Here { water: 3.0, ..meadow }, G::Seabed),
         ] {
-            assert_eq!(underfoot(&h, MAY), g);
+            assert_eq!(underfoot(&h, MAY, false), g);
         }
     }
 
@@ -247,23 +297,23 @@ mod tests {
         let cold = |water, river| Here { summer: 10.0, half: 15.0, ..here(Cover::Map(Q::Meadows), water, river) };
         let (summer, winter) = (Year { season: 1.0, snows: true }, Year { season: -1.0, snows: true });
         assert!((warmth(&cold(0.0, None), winter) + 20.0).abs() < 1e-6 && (warmth(&cold(0.0, None), summer) - 10.0).abs() < 1e-6);
-        assert!(matches!(patch(&cold(-1.0, brook), 10.0, summer).water, Water::River(_)));
-        let still = patch(&cold(-1.0, brook), 10.0, winter);
+        assert!(matches!(patch(&cold(-1.0, brook), 10.0, summer, false).water, Water::River(_)));
+        let still = patch(&cold(-1.0, brook), 10.0, winter, true);
         assert!(still.water == Water::Dry && still.grass == 0.0, "{still:?}");
-        assert_eq!(patch(&cold(2.0, None), 10.0, winter).water, Water::Dry);
-        assert!(matches!(patch(&here(Cover::Map(Q::Meadows), -1.0, brook), 10.0, winter).water, Water::River(_)), "a mild winter's brook runs");
+        assert_eq!(patch(&cold(2.0, None), 10.0, winter, true).water, Water::Dry);
+        assert!(matches!(patch(&here(Cover::Map(Q::Meadows), -1.0, brook), 10.0, winter, false).water, Water::River(_)), "a mild winter's brook runs");
         // (Half a planet away it is summer then.)
-        assert!(matches!(patch(&Here { north: -0.7, ..cold(-1.0, brook) }, 10.0, winter).water, Water::River(_)));
+        assert!(matches!(patch(&Here { north: -0.7, ..cold(-1.0, brook) }, 10.0, winter, false).water, Water::River(_)));
         for (h, year, g) in [
             (cold(-3.0, None), summer, G::Grass),
-            (cold(-3.0, None), winter, G::Snow),
+            (cold(-3.0, None), winter, G::HardSnow),
             (cold(-3.0, None), Year { snows: false, ..winter }, G::Grass),
             (cold(1.0, None), winter, G::Ice),
             (Here { cliff: 1.0, ..cold(-3.0, None) }, winter, G::Rock),
             // (Where no summer thaws it, all year.)
             (Here { summer: -4.0, half: 5.0, ..cold(1.0, None) }, summer, G::Ice),
         ] {
-            assert_eq!(underfoot(&h, year), g, "{h:?}, {year:?}");
+            assert_eq!(underfoot(&h, year, iced(&h, h.water, year)), g, "{h:?}, {year:?}");
         }
         // (The sea, salt, later than a lake.)
         let shore = |sea, season| iced(&Here { sea, ..cold(3.0, None) }, 3.0, Year { season, snows: true });

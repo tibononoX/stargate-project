@@ -1,9 +1,10 @@
 //! The night's callers near (`nights`): each a point in its own place, where the land has its kind: insects in what grows, frogs at the fresh water's edge or on
-//! wet ground. Only those that have a voice of their own (`own`), tried by a tool or saved: else a chorus is its wide sound only.
+//! wet ground. Only those that have a voice of their own (`own`), as all have in the game: else a chorus is its wide sound only.
 use base::glam::Vec3;
 
 use super::{Hearing, How, Ticket, named};
 use crate::banks;
+use crate::beasts::Beast;
 use crate::beds::Ring;
 use crate::calls::{Phrase, SongKind};
 use crate::covers::CROWDS;
@@ -11,7 +12,9 @@ use crate::layers::{Layer, Voice as Named};
 use crate::life::{self, ChorusOf, Moment, Singer};
 use crate::made::{Drive, Gen};
 use crate::nights::{Bird, Caller, Callers, Nature, Voice};
-use crate::place::Around;
+use crate::place::{Around, Trees};
+use crate::songs::Song;
+use crate::sung::Sung;
 
 /// So many at once at the most, of all kinds.
 pub(super) const MOST: usize = 9;
@@ -47,6 +50,8 @@ impl Near {
 const HIGH: f32 = 25.0;
 /// Whoever moves faster than so many m/s is heard coming; how long one stays silent, s: at least, and by chance.
 const COMES: f32 = 0.3;
+/// m: one who passes higher over it, or lower, does not frighten it.
+const OVER: f32 = 25.0;
 const SILENT: (f64, f64) = (8.0, 9.0);
 
 impl Hearing {
@@ -66,7 +71,7 @@ impl Hearing {
             let of = (v, self.own.calls(v)?);
             let callers = of.1.callers?;
             let thick = r.all().filter(|(_, d)| *d <= callers.near[1] * 1.2).map(|(p, _)| self.living.crowded(i, p)).fold(0.0, f32::max);
-            let on = life::activity(c.class, c.active, m) * rich;
+            let on = self.fright.lives(c.class, c.active, m) * rich;
             Some((c, of, callers, if on > 0.02 { (callers.many * thick * on.sqrt()).ceil() as usize } else { 0 }))
         });
         for k in 0..MOST {
@@ -78,7 +83,9 @@ impl Hearing {
                 self.stop(one.ticket);
                 continue;
             };
-            if comes && far < callers.hushes {
+            // (By how near its foot one comes, however high it sits.)
+            let near = one.at - self.here;
+            if comes && near.with_y(0.0).length() < callers.hushes && near.y.abs() < OVER {
                 one.hushed = self.now + SILENT.0 + SILENT.1 * self.nears.share();
             }
             self.drive(one.ticket, Drive { a: life::pace(c.warmth, m.celsius), b: f32::from(u8::from(self.now < one.hushed)), ..Drive::default() });
@@ -94,12 +101,23 @@ impl Hearing {
                 let Some(free) = self.nights.kept.iter().position(Option::is_none) else { return };
                 let Some(at) = self.perch(&r, i, of.0, callers, (which, *many)) else { continue };
                 let ground = around.ground(at.x, at.z).unwrap_or(-high.max(0.0));
-                let over = if of.0 == Voice::BushCricket { 1.5 } else { 0.15 };
-                let at = self.here + at + Vec3::Y * (ground + over);
+                let over = match of.0 {
+                    Voice::BushCricket => 1.5,
+                    Voice::Cicada => 5.0,
+                    Voice::Grasshopper => 0.3,
+                    _ => 0.15,
+                };
+                // (A cicada is on a tree that stands there, halfway up.)
+                let at = match if of.0 == Voice::Cicada { around.tree([at.x, at.z], callers.near[0]) } else { Trees::Untold } {
+                    Trees::Tree(foot, tall) => self.here + foot + Vec3::Y * (0.5 * tall),
+                    Trees::Untold => self.here + at + Vec3::Y * (ground + over),
+                    Trees::Later | Trees::None => continue,
+                };
                 let row = named(if of.0 == Voice::Frog { "a frog" } else { "an insect" });
-                let source = Gen::Caller(Caller::new(*of, c.call, (c.seed, which), self.now, life::pace(c.warmth, m.celsius)));
+                let one = Caller::new(*of, c.call, (c.seed, which), self.now, life::pace(c.warmth, m.celsius));
+                let source = Gen::Caller(if self.own.songs { one.real(&self.clips) } else { one });
                 let how = How { layer: Layer::sung(c.class), voice: Named::Chorus(c.kind), ..How::of(row, true) };
-                let ticket = self.start(row, Some(at), 0.0, source, how);
+                let ticket = self.start(row, Some(at), of.0.over(), source, how);
                 self.nights.kept[free] = Some(Kept { ticket, of: *of, crowd: i, which, at, hushed: 0.0 });
             }
         }
@@ -131,13 +149,12 @@ impl Hearing {
     }
     /// One bird's phrase from a place on the planet, as the game's sing: its kind, its pitch (Hz), its take. For a tool, which hears one where it wants it.
     pub fn sings(&mut self, (kind, pitch, take): (SongKind, f32, u32), at: [f64; 3], db: f32) -> Ticket {
-        let bird = Voice::bird(kind).and_then(|v| Some((v, self.own.calls(v)?)));
-        let source = bird.map_or_else(|| Gen::Phrase(Phrase::new(kind, pitch, take)), |of| Gen::Bird(Bird::new(of, pitch, (4, take))));
+        let source = self.voiced(kind, pitch, (4, take));
         let at = self.frame.map(|f| f.local(at));
         let how = How { layer: Layer::Birds, voice: Named::Song(kind), ..How::of(named("song"), false) };
         self.start(named("song"), at, db, source, how)
     }
-    fn none_near(&mut self) {
+    pub(super) fn none_near(&mut self) {
         for k in 0..MOST {
             if let Some(one) = self.nights.kept[k].take() {
                 self.stop(one.ticket);
@@ -152,7 +169,20 @@ impl Hearing {
     }
     /// A singer's phrase: today's, or a night bird's own.
     pub(super) fn sung(&mut self, s: &Singer, pitch: f32, seed: u32) -> Gen {
-        let bird = Voice::bird(s.kind).and_then(|v| Some((v, self.own.calls(v)?)));
-        bird.map_or_else(|| Gen::Phrase(Phrase::new(s.kind, pitch, seed)), |of| Gen::Bird(Bird::new(of, pitch, (s.seed, seed))))
+        self.voiced(s.kind, pitch, (s.seed, seed))
+    }
+    /// `bird`: what it always is; `take`: this once.
+    fn voiced(&self, kind: SongKind, pitch: f32, (bird, take): (u32, u32)) -> Gen {
+        if let Some(real) = Some(()).filter(|()| self.own.songs).and_then(|()| Sung::new(&self.clips, kind, pitch, (bird, take))) {
+            return Gen::Sung(real);
+        }
+        if let Some(of) = Voice::bird(kind).and_then(|v| Some((v, self.own.calls(v)?))) {
+            return Gen::Bird(Bird::new(of, pitch, (bird, take)));
+        }
+        match kind {
+            _ if self.own.songs && Song::is(kind) => Gen::Song(Song::new(kind, pitch, (bird, take))),
+            _ if self.own.songs && Beast::is(kind) => Gen::Beast(Beast::new(kind, pitch, (bird, take))),
+            _ => Gen::Phrase(Phrase::new(kind, pitch, take)),
+        }
     }
 }

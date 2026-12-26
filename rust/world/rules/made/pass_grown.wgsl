@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/pieces, made/sky, made/treeStands, made/turf, made/wetGround, soils, stonePlaces, sums, treePlaces, world
+//! uses: bound, creepPlaces, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/pieces, made/sky, made/treeStands, made/turf, made/wetGround, soils, stonePlaces, sums, treePlaces, world
 
 fn main_() {
   o = vec4u(0u);
@@ -32,7 +32,7 @@ fn main_() {
   thingUp_ = normalize(fr.u_middle + stepIn(e));
   var kind_: i32 = -1;
   // (What lies there: none where none would be in full woods, before its land is read; which, once it is known how its trees stand: thingPlaces.ts.)
-  if (fr.u_what > 0 && !stoneMay_(site_ || ringed_(mayBe(q, 1.0, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0) >= 0, drawOf(h, 12u), !site_, q, thingUp_)) {
+  if (fr.u_what > 0 && !stoneMay_(site_ || ringed_(mayBe(q, 1.0, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0) >= 0 || creepAt_(q), drawOf(h, 12u), !site_, q, thingUp_)) {
     return;
   }
   // (What lies there, on the finest land's triangle under it, the one walked on: its three corners, how much of each. A tree: its own place alone.)
@@ -88,6 +88,9 @@ fn main_() {
       deep3 += share3[at3] * lastWater.x;
       own3[at3] = p;
       if (i == 0) {
+        // (What a glacier's ice tells there is how far across it, no salt.)
+        stoneAcross_ = lastWater.z;
+        lastWater.z = select(lastWater.z, 0.0, lastWater.x < -60.0);
         map0 = lastMap;
         shape0 = lastShape;
         salt0 = lastWater.z;
@@ -159,7 +162,9 @@ fn main_() {
       t3_ = ringed_(mayBe(q, wood, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0);
     }
     kind_ = t3_;
-    if (kind_ < 0 && !stoneStill_(water0.w)) {
+    // (By its own place's water: its last corner's was read since.)
+    lastWater = water0;
+    if (kind_ < 0 && creeps_ <= 0.0 && !stoneStill_(water0.w)) {
       return;
     }
   }
@@ -306,7 +311,9 @@ fn main_() {
   let wet_: bool = top >= 24 && top <= 29;
   if (fr.u_what > 0) {
     stonyBy(upBig_, steepOver(upBig_, y), shape0.y, 0.0);
+    stoneYear_ = vec2f(summer_, map0.z);
     kind_ = stoneHere_(kind_, top, c, (vec2f(in_) + 0.5) / 256.0, vec2f(upBig_, abs(dot(normalize(cross(own3[1] - own3[0], own3[2] - own3[0])), d))), water0.w, seaOver_);
+    kind_ = creepsHere_(kind_, top, f32(drawOf(h, 13u) >> 8u) / 16777216.0);
     if (kind_ < 0) {
       return;
     }
@@ -318,7 +325,7 @@ fn main_() {
     }
   } else {
     let tide_: bool = top == 27 || top == 28;
-    let grownLow_: bool = wet_ && fr.u_what == 2 && kind_ != 11 && !isStone_(kind_);
+    let grownLow_: bool = wet_ && fr.u_what == 2 && kind_ != 11 && kind_ != CREEPER_ && !isStone_(kind_);
     if (!select(seaOver_ >= 0.5 && sunk_ <= select(-0.4, 0.5, top == 25 && kind_ == 9), tide_ || seaOver_ >= 0.5 || sunk_ > -60.0, grownLow_)) {
       return;
     }
@@ -396,7 +403,13 @@ fn main_() {
     if (low_ == 37) {
       y = max(y, surface0 + level_());
     }
-    let size_: f32 = clamp(sizeIn(kind_, f32((h0 >> 16u) & 255u) / 255.0, grows), 0.0, 1.0);
+    // (Right under a wall of ice the larger of its blocks, heaps half of them over 3 m: under one 30 m high the rest were specks.)
+    let nth_: f32 = f32((h0 >> 16u) & 255u) / 255.0;
+    let fewer_: f32 = (1.0 - nth_) * (1.0 - nth_) * (1.0 - nth_);
+    // (Between the heaps, the small cells' too, 0.4 to 1.7 m, most of them small: under 0.6 m they were crumbs on bare snow.)
+    let footed_: f32 = smoothstep(0.0, 0.35, stoneNears_);
+    let least_: f32 = select(0.0, footed_ * mix(0.09, 0.57, nth_ * nth_), stoneLand_ == 3 && fr.u_what == 2);
+    let size_: f32 = clamp(max(least_, sizeIn(kind_, select(nth_, mix(nth_, 1.0 - fewer_ * fewer_, footed_), stoneLand_ == 3), grows)), 0.0, 1.0);
     // (Which of its world's rocks or stones it is: as it broke, or worn round; thingPlaces.ts brokenAt, formOf.)
     if (!isStone_(kind_) && (kind_ == 1 || kind_ == 11)) {
       let broken: f32 = min(0.92, 0.12 + 0.55 * (1.0 - smoothstep(0.0, 9.0, warm)) + 0.2 * (1.0 - smoothstep(0.15, 0.5, wets)) + 0.3 * rock + 0.35 * smoothstep(0.2, 0.6, steep.y));

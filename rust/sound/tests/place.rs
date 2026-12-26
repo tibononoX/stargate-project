@@ -165,7 +165,7 @@ fn no_sound_goes_without_air_and_thin_air_is_quiet_and_dull() {
     assert!(r.n == 0 && r.tail_gain == 0.0);
     let mut m = Mixer::new(Ears::Headphones(HEADS[1]), sound::RATE, Arc::new(Clips::default()));
     // (Through one's own body alone.)
-    m.order(Order::Start(0, Gen::Hit(Hit::new(HitKind::Step(sound::foley::Ground::Rock, 0.6), 1, sound::RATE)), Placing { body: 1.0, ..HERE }));
+    m.order(Order::Start(0, Gen::Take(sound::treads::tread(sound::foley::Ground::Rock, sound::treads::Act::Heel, 1, sound::RATE)), Placing { body: 1.0, ..HERE }));
     let x = channel(&render(&mut m, 0.5, |_, _| {}), 2, 0);
     assert!(level(&x) > -60.0, "one's steps heard through the body");
 }

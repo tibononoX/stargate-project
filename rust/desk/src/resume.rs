@@ -231,14 +231,17 @@ impl Resume {
     }
 }
 
+/// One parked, as it was: made parked, it would stand on the ground, asleep; in flight mode it is aloft, high in space too, where only aloft does it go out
+/// of its world, and awake (asleep, it stood in the air whatever its throttle, till it was asked up).
+fn as_it_was(b: sim::ship::Body, j: &Jumper) -> sim::ship::Body {
+    let aloft = j.on && j.flies;
+    sim::ship::Body { at: j.at, q: j.q, on: j.on, flies: j.flies, touching: b.touching && !aloft, asleep: b.asleep && !aloft, ..b }
+}
 /// The jumper put where it was (the ground under it is not waited for); one sat in its pilot's seat, if one was.
-fn jumper_at(f: &mut Flown, j: Jumper, seated: bool) {
+pub(crate) fn jumper_at(f: &mut Flown, j: Jumper, seated: bool) {
     let mut p = crate::piloting::Piloting::parked(&j.chart, f.over.radius(), |_, _| 0.0);
     (p.up, p.chart) = (j.up, j.chart);
-    let b = &mut p.flying.ship;
-    (b.at, b.q, b.on, b.flies) = (j.at, j.q, j.on, j.flies);
-    // (Made parked, it would stand on the ground: in flight mode it is aloft, high in space too, where only aloft does it go out of its world.)
-    b.touching &= !j.flies;
+    p.flying.ship = as_it_was(p.flying.ship, &j);
     (f.ship, f.seated) = (Some(p), false);
     if seated {
         sat_in(f, sim::seated::pilot());
@@ -340,6 +343,7 @@ impl Keeper {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
     use world::other_world::MoonId;
@@ -375,6 +379,16 @@ mod tests {
         let _ = std::fs::remove_dir_all(&logs);
     }
 
+    /// Left in flight, it flies on by its throttle as the run starts again; parked, it stays where it is.
+    #[test]
+    fn a_jumper_left_in_flight_flies_on() {
+        use sim::ship::{Ask, Body, FLIGHT, World, flown};
+        let j = Jumper { at: [0.0, 300.0, 0.0], q: [1.0, 0.0, 0.0, 0.0], on: true, flies: true, ..one().jumper.unwrap() };
+        let after = |j: &Jumper| (0..240).fold(as_it_was(Body::parked([0.0; 3], 0.0), j), |b, _| flown(&b, &Ask { throttle: 1.0, ..Ask::default() }, &World::plain(9.8, &|_, _| 0.0), 1.0 / 120.0, &FLIGHT));
+        let gone = |b: Body| (b.at[0] - j.at[0]).hypot(b.at[2] - j.at[2]);
+        assert!(gone(after(&j)) > 20.0, "{} m in two seconds", gone(after(&j)));
+        assert_eq!(gone(after(&Jumper { on: false, flies: false, ..j })), 0.0);
+    }
     #[test]
     fn a_place_written_is_read_the_same() {
         let r = one();

@@ -199,8 +199,8 @@ pub(crate) fn fronds(m: &mut Mesh, t: &Skeleton, f: &Frond, cols: &[V3; 2], seed
     };
     let room = ((limit - m.triangles()) / heads.len() as f64 / each).floor();
     let share = 1f64.min(room / (f.many + f.skirt));
-    // (Fewer, each broader, where there is no room for all.)
-    let (many, skirt, broad) = (3f64.max((f.many * share).floor()), (f.skirt * share).floor(), 1.8f64.min(1.0 / share.sqrt()));
+    // (Fewer, each broader, where there is no room for all: far off, where a blade is no more told apart, as broad as its crown needs to stay as thick.)
+    let (many, skirt, broad) = (3f64.max((f.many * share).floor()), (f.skirt * share).floor(), if level.far { 3.2f64.min(1.0 / share) } else { 1.8f64.min(1.0 / share.sqrt()) });
     for h in heads {
         let j = &t.joints[h];
         let up = if j.parent >= 0 { unit(sub(j.p, t.joints[j.parent as usize].p)) } else { [0.0, 1.0, 0.0] };

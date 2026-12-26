@@ -1,12 +1,26 @@
 //! What is made as it plays: one kind of sound a maker, each at the nominal level when driven at its fullest. Wide ones are made as several
 //! that do not sound alike (other seeds), each from its own side.
+use crate::beasts::Beast;
+use crate::beyond::Beyond;
 use crate::blown::Blown;
 use crate::calls::{Chorus, Phrase};
 use crate::clips::Clips;
+pub use crate::craft::Engine;
 use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth, turn};
+use crate::flock::Flock;
 use crate::flowing::Flowing;
+use crate::foley::Hit;
+use crate::grains::Take;
 use crate::nights::{Bird, Caller};
-use crate::foley::{Engine, Hit};
+use crate::rare::Rare;
+use crate::shore::{Open, Shore};
+use crate::songs::Song;
+use crate::strange::Strange;
+use crate::sung::Sung;
+use crate::swarm::Swarm;
+use crate::takes::Cut;
+use crate::wings::Wings;
+use crate::worn::Breath;
 
 /// A source, all its state kept here (none on the heap: it goes to the mixer's thread as it is).
 #[derive(Clone, Debug, Default)]
@@ -14,6 +28,8 @@ pub enum Gen {
     #[default]
     Silent,
     Clip(ClipPlay),
+    /// One take of a recording that holds several (`takes.rs`).
+    Cut(Cut),
     Wind(Wind),
     Leaves(Leaves),
     Sea(Sea),
@@ -24,21 +40,56 @@ pub enum Gen {
     Phrase(Phrase),
     Engine(Engine),
     Hit(Hit),
+    /// A boot on its ground, cloth, gear, a leg through grass (`treads.rs`, `worn.rs`); a breath.
+    Take(Take),
+    Breath(Breath),
     /// A cover's own voice of the wind, heard where it was tried or saved alone (`blown.rs`, `own.rs`); water, the night's callers and birds, the same (`flowing.rs`,
     /// `nights.rs`).
     Blown(Blown),
     Caller(Caller),
     Bird(Bird),
+    /// A day bird's own song (`songs.rs`).
+    Song(Song),
+    /// The same, or a far beast's call, by a real one's notes (`sung.rs`).
+    Sung(Sung),
     Flowing(Flowing),
+    /// One side of the place behind an open gate's water (`beyond.rs`).
+    Beyond(Beyond),
+    /// A far beast's call (`beasts.rs`).
+    Beast(Beast),
+    /// A crowd of insects afar (`swarm.rs`).
+    Swarm(Swarm),
+    /// An alien wood's, afar (`strange.rs`).
+    Strange(Strange),
+    /// Insects on the wing (`wings.rs`).
+    Wings(Wings),
+    /// The birds afar (`flock.rs`).
+    Flock(Flock),
+    /// The sea from afar: a shore, the open water (`shore.rs`).
+    Shore(Shore),
+    Open(Open),
+    /// One of the land's rare sounds (`rare.rs`).
+    Rare(Rare),
 }
-/// What drives one as it plays: a wind's speed, how hard an engine strains, the air presses on it, how far up it is wound; each maker reads its own.
+/// What drives one as it plays: a wind's speed, how hard an engine strains, the air presses on it, how far up it is wound, its pods out, how it moves about, its ramp down; each maker reads its own.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Drive {
     pub a: f32,
     pub b: f32,
     pub c: f32,
+    pub d: f32,
+    pub e: f32,
+    pub f: f32,
 }
 impl Gen {
+    /// Whether it plays on until it is stopped.
+    pub fn lasts(&self) -> bool {
+        match self {
+            Gen::Clip(c) => c.looped,
+            Gen::Silent | Gen::Cut(_) | Gen::Hit(_) | Gen::Take(_) | Gen::Breath(_) | Gen::Phrase(_) | Gen::Bird(_) | Gen::Song(_) | Gen::Sung(_) | Gen::Rare(_) | Gen::Beast(_) => false,
+            _ => true,
+        }
+    }
     /// `out` filled (not added to); false once it has ended.
     pub fn fill(&mut self, out: &mut [f32], clips: &Clips, rate: f32) -> bool {
         match self {
@@ -47,6 +98,7 @@ impl Gen {
                 false
             }
             Gen::Clip(c) => c.fill(out, clips, rate),
+            Gen::Cut(c) => c.fill(out, clips, rate),
             Gen::Wind(g) => g.fill(out, rate),
             Gen::Leaves(g) => g.fill(out, rate),
             Gen::Sea(g) => g.fill(out, rate),
@@ -55,26 +107,45 @@ impl Gen {
             Gen::Drone(g) => g.fill(out, rate),
             Gen::Chorus(g) => g.fill(out, rate),
             Gen::Phrase(g) => g.fill(out, rate),
-            Gen::Engine(g) => g.fill(out, rate),
+            Gen::Engine(g) => g.fill(out, clips, rate),
             Gen::Hit(g) => g.fill(out, rate),
+            Gen::Take(g) => g.fill(out, rate),
+            Gen::Breath(g) => g.fill(out, rate),
             Gen::Blown(g) => g.fill(out, rate),
             Gen::Flowing(g) => g.fill(out, rate),
-            Gen::Caller(g) => g.fill(out, rate),
+            Gen::Caller(g) => g.fill(out, clips, rate),
             Gen::Bird(g) => g.fill(out, rate),
+            Gen::Song(g) => g.fill(out, rate),
+            Gen::Sung(g) => g.fill(out, clips, rate),
+            Gen::Beyond(g) => g.fill(out, rate),
+            Gen::Rare(g) => g.fill(out, rate),
+            Gen::Beast(g) => g.fill(out, rate),
+            Gen::Shore(g) => g.fill(out, rate),
+            Gen::Swarm(g) => g.fill(out, rate),
+            Gen::Strange(g) => g.fill(out, rate),
+            Gen::Wings(g) => g.fill(out, rate),
+            Gen::Flock(g) => g.fill(out, clips, rate),
+            Gen::Open(g) => g.fill(out, rate),
         }
     }
     pub fn drive(&mut self, d: Drive) {
         match self {
-            Gen::Wind(g) => g.speed = d.a,
+            Gen::Wind(g) => (g.speed, g.passing) = (d.a, d.b),
             Gen::Leaves(g) => g.speed = d.a,
-            Gen::Blown(g) => g.speed = d.a,
+            Gen::Blown(g) => (g.speed, g.passing) = (d.a, d.b),
             Gen::Surf(g) => g.heavy = d.a,
+            Gen::Shore(g) => g.told(d.a, d.b),
+            Gen::Open(g) => g.wind = d.a,
             Gen::Flowing(g) => (g.much, g.every) = (d.a, d.b),
             Gen::Caller(g) => (g.pace, g.hushed) = (d.a.max(0.1), d.b > 0.0),
             Gen::River(g) => g.flow = d.a,
             Gen::Drone(g) => g.wind = d.a,
             Gen::Chorus(g) => g.pace = d.a.max(0.1),
-            Gen::Engine(g) => (g.strain, g.press, g.up) = (d.a, d.b, d.c),
+            Gen::Swarm(g) => g.pace = d.a.max(0.1),
+            Gen::Strange(g) => g.pace = d.a.max(0.1),
+            Gen::Flock(g) => g.busy = d.a,
+            Gen::Beyond(g) => g.to = [d.a, d.b],
+            Gen::Engine(g) => [g.strain, g.press, g.up, g.pods, g.moves, g.open] = [d.a, d.b, d.c, d.d, d.e, d.f],
             _ => {}
         }
     }
@@ -89,7 +160,7 @@ pub struct ClipPlay {
     pub looped: bool,
 }
 impl ClipPlay {
-    fn fill(&mut self, out: &mut [f32], clips: &Clips, rate: f32) -> bool {
+    pub(crate) fn fill(&mut self, out: &mut [f32], clips: &Clips, rate: f32) -> bool {
         let Some(pcm) = clips.pcm.get(self.clip) else {
             out.fill(0.0);
             return false;
@@ -107,19 +178,25 @@ impl ClipPlay {
                 live = false;
                 continue;
             }
+            // (A curve through four of its samples, not a line through two: a line took 3 dB of a recording's highs at 10 kHz where its rate is not the device's.)
             let f = (self.at - i as f64) as f32;
-            *o = pcm[i] + (pcm[i + 1] - pcm[i]) * f;
+            let (b, c) = (pcm[i], pcm[i + 1]);
+            let (a, d) = (pcm[i.saturating_sub(1)], pcm[(i + 2).min(n - 1)]);
+            *o = b + 0.5 * f * (c - a + f * (2.0 * a - 5.0 * b + 4.0 * c - d + f * (3.0 * (b - c) + d - a)));
             self.at += step;
         }
         live
     }
 }
 
-/// The wind over the land: low and broad, its body climbing with its speed, a whistle round edges in a strong one. Steady, no gusts (no weather
-/// yet): only the slow swell any wind has.
+/// The wind over the land: low and broad, its body climbing with its speed, a whistle round edges in a strong one; its gusts as they go by, or, told of none,
+/// the slow swell any wind has.
 #[derive(Clone, Copy, Debug)]
 pub struct Wind {
     pub speed: f32,
+    /// The gust now, times that; none told, 0.
+    pub passing: f32,
+    follows: f32,
     noise: Noise,
     body: Biquad,
     edge: Biquad,
@@ -127,13 +204,16 @@ pub struct Wind {
 }
 impl Wind {
     pub fn new(seed: u32, speed: f32) -> Wind {
-        Wind { speed, noise: Noise::new(seed), body: Biquad::default(), edge: Biquad::default(), phase: [0.0, 0.31, 0.67] }
+        Wind { speed, passing: 0.0, follows: 1.0, noise: Noise::new(seed), body: Biquad::default(), edge: Biquad::default(), phase: [0.0, 0.31, 0.67] }
     }
     fn fill(&mut self, out: &mut [f32], rate: f32) -> bool {
-        let v = self.speed.max(0.0);
         let per = rate / out.len() as f32;
-        let swell = 0.75 + 0.15 * turn(&mut self.phase[0], 0.07, per) + 0.1 * turn(&mut self.phase[1], 0.19, per);
-        self.body.set(Kind::Band, (110.0 + 30.0 * v) * (0.85 + 0.3 * swell), 0.55, rate);
+        self.follows += (if self.passing > 0.0 { self.passing } else { 1.0 } - self.follows) * (6.0 / per).min(1.0);
+        let v = self.speed.max(0.0) * self.follows;
+        let turns = 0.15 * turn(&mut self.phase[0], 0.07, per) + 0.1 * turn(&mut self.phase[1], 0.19, per);
+        // (Its level is by its mean speed; a gust's own rise is here.)
+        let swell = if self.passing > 0.0 { 0.75 * self.follows.powf(1.6) + 0.4 * turns } else { 0.75 + turns };
+        self.body.set(Kind::Band, (110.0 + 30.0 * v) * (0.85 + 0.3 * swell.min(1.0)), 0.55, rate);
         self.edge.set(Kind::Band, 520.0 + 45.0 * v + 80.0 * turn(&mut self.phase[2], 0.11, per), 9.0, rate);
         let whistle = 0.5 * smooth(9.0, 22.0, v);
         for o in out.iter_mut() {

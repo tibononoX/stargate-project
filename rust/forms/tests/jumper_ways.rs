@@ -4,9 +4,10 @@
 #![allow(clippy::unwrap_used)]
 use forms::jumper::V3;
 use forms::jumper::hull::{Jumper, in_one, make_jumper};
-use forms::jumper::mesh::{add, cross, dot, mul, sub};
-use forms::jumper::pods::{PARTS, POD_PARTS, Place, PodPart, Ways, arm, put};
-use forms::jumper::shape::SHAPE;
+use forms::jumper::mesh::{add, cross, dot, mat, mul, sub};
+use forms::jumper::pods::{PARTS, POD_PARTS, Place, PodPart, Ways, arm, mouth, put};
+use forms::jumper::shape::{SHAPE, ends, section};
+use forms::jumper::side::flank_of;
 use forms::jumper::weapons::{WeaponKind, rack, weapon_moved};
 use std::collections::{HashMap, HashSet};
 
@@ -86,6 +87,7 @@ fn a_pod_goes_out_through_nothing() {
     let held = [(Panel, AftBar), (Panel, ForeBar), (Engine, AftBar), (Engine, ForeBar), (Panel, Pinions), (Arm, Pinions)];
     let (j, ways) = (make_jumper(&SHAPE, 0), Ways::new());
     let hull = still(&j);
+    // (The arm's lengths but the plate, whose axle and pinions are the panel's: each clear of the others too.)
     for out in [0.0, 0.08, 0.16, 0.24, 0.32, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0] {
         let parts = pod_at(&j, &ways.places(out));
         for a in 0..PARTS {
@@ -121,20 +123,20 @@ fn a_weapon_bay_s_panel_goes_out_through_nothing() {
 }
 #[test]
 fn its_arm_goes_level_one_length_out_of_another() {
-    assert!(arm::fits_in_well());
+    assert!(arm::fits_in_well(), "shut, all of it in the well; out, its root's inner end still there");
     let ways = Ways::new();
-    let mut last = [0.0; 3];
+    let mut last = [0.0; 4];
     for k in 0..=100 {
         let places = ways.places(f64::from(k) / 100.0);
-        let now = [PodPart::Tray, PodPart::Knuckle, PodPart::Arm].map(|part| {
+        let now = [PodPart::Casing, PodPart::Flare, PodPart::Knuckle, PodPart::Arm].map(|part| {
             let p = places[part as usize];
             assert!((p.x[0] - 1.0).abs() < 1e-12 && p.at[1].abs() < 1e-12 && p.at[2].abs() < 1e-12, "{part:?} level: {p:?}");
             p.at[0]
         });
-        assert!(now[0] <= now[1] + 1e-12 && now[1] <= now[2] + 1e-12 && (0..3).all(|i| now[i] >= last[i] - 1e-12), "{now:?} after {last:?}");
+        assert!(now[0] <= now[1] + 1e-12 && now[1] <= now[2] + 1e-12 && now[2] <= now[3] + 1e-12 && (0..4).all(|i| now[i] >= last[i] - 1e-12), "{now:?} after {last:?}");
         last = now;
     }
-    assert!((last[2] - forms::jumper::pods::places::REACH).abs() < 1e-9);
+    assert!((last[3] - forms::jumper::pods::places::REACH).abs() < 1e-9);
 }
 #[test]
 fn its_pinions_roll_on_their_racks() {
@@ -184,9 +186,64 @@ fn its_pods_bays_are_open_at_the_hull_s_rear() {
         assert!(first > -1.0 && first < 1.0, "from behind one sees in as far as {first}");
     }
 }
+/// Shut, nothing is seen into a pod's bay by its mouth in the hull's rear, but through the seams round what closes it (the owner, 2026-12-25: "needs to
+/// fully enclose on the back"); out, one sees in.
+#[test]
+fn its_pods_shut_close_their_bays_at_the_rear() {
+    let j = make_jumper(&SHAPE, 0);
+    let mouth = mouth(&flank_of(&SHAPE, &section(&SHAPE, 0.04, &[], &[])));
+    let across = |y: f64| mouth.windows(2).find(|w| w[0][1] < y && y <= w[1][1]).map(|w| w[0][0] + (w[1][0] - w[0][0]) * (y - w[0][1]) / (w[1][1] - w[0][1]));
+    let seen = |out: f64| {
+        let near: Vec<Tri> = triangles(&in_one(&j, 0.0, out, 0.0, 0.0), |p| p).into_iter().filter(|t| t.iter().any(|p| p[0] > 1.2 && p[2] < 1.0)).collect();
+        let (mut open, mut all) = (0, 0);
+        for a in 0..40 {
+            for b in 0..60 {
+                let y = mouth[0][1] + (mouth[mouth.len() - 1][1] - mouth[0][1]) * (f64::from(b) + 0.5) / 60.0;
+                let Some(x0) = across(y) else { continue };
+                let x = x0 + (1.64 - x0) * (f64::from(a) + 0.5) / 40.0;
+                let first = near.iter().filter_map(|t| through([x, y, -9.0], [0.0, 0.0, 1.0], t)).filter(|k| *k > 0.0).fold(f64::MAX, f64::min) - 9.0;
+                all += 1;
+                open += i32::from(first > ends(&SHAPE).rear_at(y) + 0.1);
+            }
+        }
+        f64::from(open) / f64::from(all)
+    };
+    let [shut, out] = [seen(0.0), seen(1.0)];
+    println!("of its mouth, seen into: shut {shut:.3}, out {out:.3}");
+    assert!(shut < 0.12 && out > 0.75, "shut {shut}, out {out}");
+}
 #[test]
 fn what_it_costs_to_draw() {
     let all: Vec<usize> = (0..4).map(|level| in_one(&make_jumper(&SHAPE, level), 0.0, 0.0, 0.0, 0.0).len() / 48).collect();
     println!("its triangles, by level of detail: {all:?}");
     assert!(all[0] <= 100_000 && all[1] <= 70_000 && all[2] <= 40_000 && all[3] <= 14_000, "{all:?}");
+}
+
+/// Who sits in it is lit by the lamps near by as his seat is, on the mean: the seats' own numbers against those his program is told (`fallsAboard_`).
+#[test]
+fn who_sits_in_it_is_told_the_lamps_near_by_as_his_seat_is() {
+    let j = make_jumper(&SHAPE, 0);
+    let shader = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../draw/shaders/made/flora.wgsl")).expect("its shader");
+    let mut wrong = Vec::new();
+    for (name, room) in [("NEAR_FORE_", &j.fore), ("NEAR_AFT_", &j.aft)] {
+        let (mut lit, mut all) = ([0.0f64; 2], 0.0);
+        for t in room.chunks_exact(48).filter(|t| f64::from(t[13]) == mat::SEAT) {
+            let p = |k: usize| -> [f64; 3] { std::array::from_fn(|c| f64::from(t[16 * k + c])) };
+            let (a, b, c) = (p(0), p(1), p(2));
+            let across = cross(sub(b, a), sub(c, a));
+            let area = 0.5 * dot(across, across).sqrt();
+            for k in 0..2 {
+                lit[k] += area / 3.0 * (0..3).map(|q| f64::from(t[16 * q + 9 + k])).sum::<f64>();
+            }
+            all += area;
+        }
+        let mean = lit.map(|v| v / all);
+        let told = shader.lines().find_map(|l| l.strip_prefix(&format!("const {name}: vec2f = vec2f("))).expect("told there");
+        let told: Vec<f64> = told.trim_end_matches(");").split(", ").map(|v| v.parse().expect("a number")).collect();
+        println!("{name}: {mean:?} over {all:.1} m2, told {told:?}");
+        if all < 1.0 || (0..2).any(|k| (mean[k] - told[k]).abs() >= 0.01) {
+            wrong.push(name);
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:?}: not what the seats are lit by, told above");
 }

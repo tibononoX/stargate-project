@@ -17,6 +17,10 @@ const PLAIN: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
 fn main() {
     let began = Instant::now();
+    #[cfg(feature = "watch")]
+    if let Some(all) = desk::told::reads(std::env::args()) {
+        std::process::exit(i32::from(!all));
+    }
     let told = Told::of(std::env::args().skip(1)).and_then(|t| Ok((root()?, t)));
     let (root, t) = match told {
         Ok(told) if told.1.help => {
@@ -63,6 +67,7 @@ fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>, began: Instant) -> Re
     reports.card(&card);
     let mut scene = open::opened(&card, &pool, Given::read(&Folder(folder))?, PLAIN, open::trust(&card, t.by, &root.join("cache")))?;
     scene.smoothing().edges = t.edges.unwrap_or_default();
+    scene.glow_as(t.glow.unwrap_or(1.0));
     reports.watch(&mut scene);
     if let Some(size) = t.size {
         scene.resize(&card.device, &card.queue, size)?;

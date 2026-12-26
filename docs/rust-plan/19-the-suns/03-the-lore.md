@@ -6,7 +6,7 @@ make of each. How the show may be used: [the show and its sources](../../knowled
 How each line is known: **[ours]** our own pages ([lore-planets](../../lore-planets/02-milky-way-183.md), [scenarios](../../scenarios/01-the-patterns.md),
 [the story study](../../story-study/03-the-68-one-by-one.md)); **[W]** Wikipedia's page of that season or film, read on 2026-12-23; **[S]** a
 search's summary of fan guides; **[M]** from memory, to be checked against the episode. GateWorld's guides refuse to be read by a program: none
-was opened. **How a sun looked on screen is not in any of these**: it needs the owner's pictures ([for the owner](#what-is-missing)).
+was opened. **How each sun looked on screen** was looked for in the episodes: [below](#how-they-looked-on-screen).
 
 ## Stargate SG-1 and the films
 
@@ -18,7 +18,7 @@ was opened. **How a sun looked on screen is not in any of these**: it needs the 
 | 1.06 The First Commandment | Jamala's planet | Its sun's radiation burns; an old shield once tinted the sky orange [ours] | A hot white star with little ozone; the shield is a story's device over the sky's colour |
 | 1.15 Singularity | Hanka | The team is there for an eclipse [ours]; a black hole is what is watched [M] | The game's true eclipses, with the corona; a black hole sun's disc |
 | 2.15 The Fifth Race | P9Q-281 | Pleasant until its second sun rises; then 200 °F (93 °C) [ours] | A pair whose second sun is the hotter: its true rising is the clock (already a scenario) |
-| 2.16 A Matter of Time | P3W-451 | Beside a newly formed black hole: its pull comes through the gate, time runs slow, the gate cannot be shut [W] | The show's hole, drawn large from that world (a liberty, for it alone); slowed time is the scenario's |
+| 2.16 A Matter of Time | P3W-451 | Beside a newly formed black hole: its pull comes through the gate, time runs slow, the gate cannot be shut [W] | One of its two suns, collapsed: the show's hole beside the other, drawn large from that world, with the gas it draws off it (liberties, for it alone); its pull and slowed time are the scenario's |
 | 2.21 1969 | P2X-555, Earth | A flare on the wormhole's way throws the team to 1969; a second flare, its hour worked out, brings them home [W] | **Flares with a date**: the rules' storms are timed for all, so a flare's hour can be known ahead |
 | 4.06 Window of Opportunity | P4X-639 | Its sun throws off mass; storms in the planet's field feed an Ancient machine [ours] | A star set to storm often: flares seen on its disc, strong aurora |
 | 4.16 2010 | Earth | The Aschen mean to light Jupiter as a second sun [M] | Nothing to build; a story's threat |
@@ -55,6 +55,7 @@ was opened. **How a sun looked on screen is not in any of these**: it needs the 
 | A gate into a black hole, dropped in a sun, draws it off until it bursts (Exodus) | A star that loses mass swells and cools; it does not burst [M] | The show's, as a thing that happened once: Vorash is gone. Never a rule of the game |
 | A heavy element turns a sun red within days (Red Sky) | Nothing in such an amount does that [M] | The show's, as a story's state of that sun |
 | A planet beside a black hole, near enough for time to slow (A Matter of Time) | Slowed time one could notice needs to be within a few of the hole's radii: some hundred km for a hole of a star's mass, where its tides tear a planet apart (my sum) | The show's, for P3W-451 alone |
+| A star that collapses, and its mate shines on, its gas drawn off in a stream (A Matter of Time) | True of close pairs: the gas falls in a thin curved stream and swirls into a disc. Not across so wide a gap, and a planet between them would not keep its way [M] | The show's, for P3W-451 alone: the hole keeps its place beside the sun, going round with the world |
 | A flare across a wormhole travels in time (1969, Continuum, The Last Man, Time) | No such thing | The show's rule, as a story's device; our flares have true dates |
 | A second sunrise brings 93 °C (The Fifth Race) | A second sun 1.4 times as strong as the first would take bare ground from 20 °C to 93 °C at noon (my sum, by the fourth power) | Both agree: build it true |
 | A sun's ejection that would kill a world, every 15,000 years (Echoes) | The Sun's ejections light the aurora and break power lines; a world with a field and air lives [M] | The science for every world; the show's for Lantea, as a story |
@@ -70,8 +71,21 @@ was opened. **How a sun looked on screen is not in any of these**: it needs the 
 5. **A black hole in the sky** (P3W-451, the great gate): its disc; its shadow from near.
 6. **A flight by a sun** (the race, the Destiny): the last step, from close.
 
-## What is missing
+## How they looked on screen
 
-How each of these suns looked on screen. The owner's tagged pictures of the show are out of the repository (`D:\Stargate\ShowRefs`); pictures
-of Chulak's sky, P9Q-281's second sunrise, K'Tau's red sky, P3W-451's hole, the Destiny in a star and Lantea's sun would settle the look where
-the show has one. Asked for by seven tags in the frame tiles (2026-12-23).
+Looked for on 2026-12-25 in the episodes themselves; fourteen frames kept in the owner's folder of the show (`showRef.mjs`), under the tags named. Widths are shares of the
+picture's, a tenth being some 4.5° if its view is 45° wide. **Common to all of them but the Destiny's**: a middle near white or pale yellow, the colour in the edge and the
+glow alone; the edge gone in a hundredth of the picture; the glow brown-orange, down to a quarter of the disc's light by one and a half to two radii. So the show looks at its suns as the dark glass does.
+
+| Sun | Tag, file | What is seen | What we take |
+|---|---|---|---|
+| Chulak | "Chulak: the sky and its two suns"; `sg1-s01e01_1-09-12.480.png` | In one shot only: two white glares of one size through broken cloud, 14° apart, no clean disc, the same colour. No second shadow on the land in the rest, mostly overcast | Two suns up together. Ours gives its second 0.2 % of the light, by the rules: it is seen, and casts nothing |
+| P9Q-281 | none | **Never shown**: spoken of alone (2.15) | Ours |
+| K'Tau | "K'Tau: the red sky"; `sg1-s05e05_06-05.000.png`, `_14-21.800`, `_26-01.000` | A flat pale disc some 4° wide, **paler than its sky**; the sky red-orange above, cream at the ground; grass gone orange. The red is in the sky and the light, not in the sun | For the story that moves its sun: redden the light and the air, not the disc |
+| P3W-451 | "P3W-451: the black hole"; `sg1-s02e16_00-20.000.png`, `_00-45.000`, `_09-44.680` | From space: a stream of gas drawn off a star, yellow to violet, ending in a blue-white point, then a tilted knot of violet threads. From its world, on a screen: a great spiral like a storm's, lying over, its arms pale violet, its middle dark and a tenth of its width | From its world: beside its yellow sun, a wide tilted disc, violet-white, its arms wound in, dark in the middle; the stream of gas from the one to the other |
+| Hanka | "An eclipse in the show"; `sg1-s01e15_24-43.480.png` | Only on a telescope's blue screen: a black round disc, a thin ring stronger at its two sides. No streamers, no beads | Our corona, truer than theirs |
+| The Pegasus Project's hole | "Black hole"; `sg1-s10e03_38-19.000`, `_37-23.000` | A dark funnel's mouth a tenth to a seventh of the picture wide, in a disc wider than it; white-blue near it, blue, then violet, then brown at the rim; fine long streaks wound in. No bent light, no jets | The colours by distance, for P3W-451's own; the shadow and the bent stars stay the true ones |
+| Vorash's sun (Exodus) | "Sun"; `sg1-s04e22_37-24.480`, `_39-13.400` | From near: a pale middle with small cells, a hundredth of the picture each; orange at its edge with brown patches; **flames at its edge a seventh of its radius high, tongues and not loops** | The cells' size against the disc; the fringe's colour; true arches in place of flames |
+| The Destiny's star | "The Destiny in a star"; `sgu-s01e05_24-40.270`, `_31-22.964` | From very near: dark red plates with thin bright seams, as lava cooling; a thin bright line at the edge, a wide red haze over it. Inside: orange, then flat pale yellow | A cool star from near may be darker between its cells; no plates: they are not a star's |
+
+**Still not looked for**: Lantea's sun and its great flare (Atlantis 3.12), the blue supergiant of 2.19 Blockade (Universe).

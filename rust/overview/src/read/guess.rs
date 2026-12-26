@@ -1,6 +1,9 @@
 //! How long a turn should take, and what is left of one that runs: by what its session says of it ("two or three minutes"), put right by how its last
 //! ones turned out, else by those before it. Tried on the 737 turns that ended well of 2026-12-23 and 24, each by those before it alone, by
 //! `how_far_off_the_guesses_were`: two in three within twice, where by the last three alike it was fewer than one in two, and none for one in four.
+//! Tried again on the 1571 of 2026-12-23 to 25, with no lean either way and seven in ten within twice: other weights, the words alike, the kind, the same command
+//! before, what ran beside, a merge just before: none did better by more than a hundredth. The line's own times (`how_far_off_the_line_was`) are off by two
+//! minutes, the middle one; by one with every length known, the rest being those that come later and pass before. So: what a session tells is what counts.
 use super::turns::{Done, OPENS, Ticket, plain};
 
 /// The time told in some words, ms, the last one told: "half a minute", "some two minutes", "a minute and a half", "two or three minutes".
@@ -11,6 +14,8 @@ pub fn said(words: &str) -> Option<i64> {
     let mut out = None;
     for (k, unit) in of.iter().enumerate() {
         let unit = match *unit {
+            // ("45 s", "1 min 55 s", as the turn says it; not what an apostrophe leaves.)
+            "s" if word(k.checked_sub(1)).starts_with(|c: char| c.is_ascii_digit()) => 1e3,
             "seconds" => 1e3,
             "minute" | "minutes" | "min" => 6e4,
             "hour" | "hours" => 36e5,
@@ -31,7 +36,9 @@ pub fn said(words: &str) -> Option<i64> {
             ("and", "a", "quarter") => 0.25,
             _ => 0.0,
         };
-        out = much.map(|n| ((n + more) * unit) as i64).filter(|ms| *ms > 0).or(out);
+        let one = much.map(|n| ((n + more) * unit) as i64).filter(|ms| *ms > 0);
+        let on = of[k] == "s" && matches!(back(2), "min" | "minute" | "minutes");
+        out = one.map(|ms| if on { out.unwrap_or(0) + ms } else { ms }).or(out);
     }
     out
 }
@@ -95,7 +102,7 @@ pub fn usual(done: &[Done], t: &Ticket) -> Option<i64> {
 
 /// How much longer than they had run already those went on for that were past their guess: of 739 turns the 380 past theirs ended at 1.48 times it, the
 /// middle one of them, the 189 past that at 1.43 times that, the 94 past that one at 1.41 times it again.
-const MORE: f64 = 1.45;
+pub(super) const MORE: f64 = 1.45;
 /// How long one is reckoned to take in all once it has run for `ran`: its guess, and past that the next, by as much more as it goes on for.
 pub fn whole(guess: i64, ran: i64) -> i64 {
     let mut all = guess.max(1000);

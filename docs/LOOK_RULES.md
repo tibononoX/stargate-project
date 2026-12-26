@@ -20,7 +20,7 @@ A rule the owner replaced is taken out of here, not left beside the new one.
 
 - **The game as it is now is the reference** (2026-12-12). Never change or simplify how it looks unless the owner asked, not even with a stand-in for a while. What was
   never redone (the page's layout, its menus, the SVG gate) still matches the live app: `git show origin/dev:frontend/...`, or the site itself. Play in 3D is not held to
-  the 2D game's look.
+  the 2D game's look. **In the Rust game its light is the new one** since the owner's yes of 2026-12-25 (rust-plan/15-the-new-light.md).
 - Flat, crisp, one coherent art style: never photographic, never marbled (no wavy contour lines).
 - **No light comes from nowhere** (2026-12-08): the land, the gate, the DHD and its panel, the characters, the clouds and the rain have only what shines there (the suns,
   the moons, a giant, the aurora, the night sky as it is drawn, the gate's lamps, his flashlight in Play in 3D): never a minimum, though a night without a moon or a dark cave be pitch black. The clouds
@@ -30,12 +30,14 @@ A rule the owner replaced is taken out of here, not left beside the new one.
 - A biome shown in one season is shown in all of its seasons.
 - What stands on the ground takes its ground at its foot (the owner, 2026-12-13; camera/foot.ts): its colour and grain, most at the very base, less and less up
   it, ragged; a rock's up to some 45 cm, the gate's a metre, the DHD's half that, wholly its ground at the base. Rocks lie sunk in it, the worn ones the deepest.
-- The ground is pushed up round the gate's legs and the DHD's feet, and round each rock sunk in (the owner, 2026-12-13; camera/bulges.ts, mounds.ts): a low,
-  narrow, ragged berm, a few centimetres high and a decimetre or so wide, little of it inside the ring; each world its own; darker where it meets them, on
-  the ground and the stone. Never a wide mound ("it shouldn't be that wide"), never the mesh moved ("pure displacement ... tanks framerate"): seen in depth.
+- The ground is pushed up round each rock sunk in, and as little round the gate's legs and the DHD's feet (the owner, 2026-12-13): a low, narrow, ragged lip, a few
+  centimetres high and a decimetre or so wide; each world its own; a little darker where it meets them, on the ground and the stone, softly. Round the gate it is the rocks'
+  own, by the true outline of its legs, which are thin inside the ring (the owner, 2026-12-25, ticket 155: "it looks black and squary because of an old parallax bulged
+  I asked in the webgl version, but it doesn't look right"; the Rust game). Never a wide mound ("it shouldn't be that wide"), never the mesh moved ("pure displacement
+  ... tanks framerate"): seen in depth.
 - The ground's relief is seen in depth near (the owner, 2026-12-13; glTrial.ts GROUND_LAY, detail.ts parallax): its painted stones, grit and ripples stand out,
   hide what lies behind them as one moves and shade themselves from the sun, a decimetre or so deep at most (groundPaint.ts DEPTHS), where they are painted.
-- No small debris scattered as things on the ground near (twigs, branches, pebbles, sprigs): the owner's no, 2026-12-13 ("not individual branches"). In
+- No small debris scattered as things on the ground near (twigs, branches, pebbles, sprigs): the owner's no, 2026-12-13 ("not individual branches"); small sticks are painted in a wood's floor (their yes on pictures, 2026-12-25). In
   woods, bigger things instead: fallen trunks, its own dead trees' (trees/ageing.ts; the hand-made logs are gone, 2026-12-16).
 - The ground near: painterly and procedural, every world its own, with controlled layers of detail that make it believable (the owner, 2026-12-13: "I'm not
   aiming for photorealism, but controlled layers of detail that adds to the world"): sizes, materials, how they meet, wetness, colour; never photographic.
@@ -62,7 +64,9 @@ Menus, panels, tools and status pages: [UI_STYLE](UI_STYLE.md), the gate room's 
   wormhole one way: `camera-trial-told`). A new hint anywhere in Play in 3D goes in that corner, in that form.
 - **A hint shows only as its key is ready** (the owner, the same day): what that key would do now, not all a place allows at once. Through his eyes at the DHD, "Press
   F to press the symbol" while one that can be pressed is in the middle of the view, "Press F for the address book" on its red button while it is idle, "Hold F for
-  the mouse" on nothing; a key that works anywhere (the address book's) is not hinted.
+  the mouse" on nothing; a key that works anywhere (the address book's) is not hinted. **Few** (the owner, 2026-12-25: "declutter the hints at the bottom right and make
+  them more contextual"): in the Rust game three at the most, four with a display out; what works at any time is told for a few seconds as one comes to where it does,
+  then goes.
 
 ## Redone since the live app
 
@@ -86,6 +90,7 @@ Players whose graphics card doesn't draw the scene keep the SVG gate and its fla
 
 - Water lit from behind its middle, as in the show: solid white glints scattered over it, merging in the middle, small and close along the ring, where it curves away; soft
   steel blues measured in the clips. Calm, no rings: only what touches it makes some.
+- **By day it clearly gives off light, as the chevrons do, and no shadow shows on it** (Rust game; the owner, 2026-12-25): stronger than by night, its colour untouched, as built that day (`glows.wgsl`): "stay on that line".
 - Its back kills, in the 2D game and in 3D. In 3D it is a little see-through from behind once calm, never while it is deep water (`seeThrough`, vortex.ts `clearAt`).
 - **In 3D it is a real sheet held by the ring** (gateWorld.ts `SHEET`, vortex.ts `bendAt`): drawn out to the kawoosh, then swinging back, its ripples and its wave standing on
   it, and its calm water's waves, the very ones its picture draws: one function for both (`CALM_WATER`, `TOUCHED`), as high as the editor's "Waves in 3D" (`relief`). Where its
@@ -132,6 +137,13 @@ Players whose graphics card doesn't draw the scene keep the SVG gate and its fla
 It lights what is round it: the event horizon both ways, throwing its own waves out of focus, soft drifting patches, the whole evenly lit; the kawoosh floods the place blue, once
 up and once down; the chevrons warm what is by them. Violet-blue, strong at night, faint by day.
 
+In the Rust game, in the colour of what gives it (the owner, 2026-12-25: "should light up based on the color of the light source, right now it's only white/pale"): the water's own blue, white while the disc is white, the chevrons' orange; and in step with how big and how bright the disc and the kawoosh are seen, as it opens and as it shuts ("really in synch with the volume and brightness"). The calm water's light flickers a little (the owner, the same day: "following the actual normal ripples and flecks of the event horizon"): in soft patches, each at its own moments, never the whole view at once.
+
+In the Rust game, **the ground right at the water's foot is lit the most by it**, by night above all (the owner, 2026-12-25: "that dark 'shadow' shouldn't happen as the EH still emits light").
+
+In the Rust game, by night (the owner, 2026-12-24: "fix the gate's overly bright issue and the flashlight at night too", then the jumper's headlight): what a lamp lights is never washed to white, its colours kept, as an eye
+used to that lamp sees it; the land and the stars outside its light stay as they are without it (2026-12-22: "not make anything outside the beam dark"); by day nothing of it changes.
+
 ## The tunnel one travels through
 
 (Play in 3D, 2026-12-12 and 13, after clips of the show; lib/wormhole/; how it was made: [WORMHOLE_PLAN](WORMHOLE_PLAN.md))
@@ -139,13 +151,32 @@ up and once down; the chevrons warm what is by them. Violet-blue, strong at nigh
 - One travels to the world dialled through the wormhole, and its bends are that address's own way through the galaxy, as the galaxy explorer draws it (`wormholeWay`): **every turn
   of it, in order and to its side** (the owner, 2026-12-13: "make it follow the curve better, even if the trip takes longer"), each as a bend no sharper than the tube bears; a
   winding way makes a longer trip, up to 15 s of tunnel, past which its smallest zigzags are eased first. The eye leans into the bends as a flier does.
-- It begins the very moment one touches the surface, and nothing of it ever stands still: no pause, no frozen last view.
+- **Behind the water there is a place first** (the owner, 2026-12-25, by two clips; the Rust game: [In and out](wormhole-plan/in-and-out.md)): bright pale cyan, lit by itself, the same by day
+  and by night, no floor nor far end, long soft straight streaks drifting, the water's back with its glints behind one. Seen as soon as the eye, one's own or the camera, is
+  through the water; a thin white line and a soft pale glow as it goes through.
+- **The water has no rim seen from in there** (the owner, the same day: "The way the event horizon blend with what's behind should be improved"): whole in its middle, thinner and thinner outwards, the
+  place's streaks showing through it more and more, its glints finer, then gone, its light going on into the place. Never a disc with an edge.
+- **Its foot goes softly into the ground** (the owner, the same day: "a little 'blending' effect at the bottom of the EH where it meets the ground"): it goes down into it ("more 'in the ground'", never cut over it) and thins out there over 7 cm (13 were "a bit too soft"), a little unevenly, along the ground
+  as it lies, that ground seen through it; no line, no foam, nothing painted on either.
+- **The water ripples round whatever is in it for as long as it is** (the owner, the same day: "a constant ripple effect playing, visible in 1st and 3rd person, shaping like what is getting
+  inside"): small waves of the water itself, tilting its glints and its blue, close round the body's own cut in it, a rim or two a hand wide and none 0.3 m away, as in the owner's clip; seen from
+  both its sides; standing still in it too. Never rings drawn over it ("not fake ripples on top"), never waves over the whole of it ("WAAAY too strong").
+- **Coming out, the water's splash is heard as the body goes through it** (the same day: "perfectly synced"), not after.
+- **One may step back out of it as long as one's body is not all through the water** (the owner, 2026-12-25): one is one's own master to 0.5 m past it, for as long as one likes; from there one goes
+  on by oneself, and the tunnel takes one 1.3 m in. By how far in one is, never at the touch nor by the time. No white flash going in.
+- **The view stays as the player has it** (the same day), one's own eyes or from behind, in, through and out: never changed by itself.
+- **It takes one drawn out into lines** ("The Ark of Truth"): the place and whoever is in it break up into fine level lines, what is ahead first, each in the colours of the picture it came
+  from, then the dark between them, over the tunnel. Nothing of it stands still.
+- **One comes out as one went in**: the white thins into that place, one walks out through the water by oneself, the player with no say in it till one stands right outside (0.7 m), and one's outline stays in the water
+  a moment, closing in (0.6 s).
+- **Nothing that crosses the water shows on its other side**, whatever it is: cut at its plane, its shadow with it.
 - The tunnel keeps the modern look, "The Ark of Truth"'s and "Continuum"'s: blue cloud, crisp rings of light, the stars through its wall. **It feels fast** (the owner, the same
   day: "make it feel faster overall"): 25 radii a second, specks of light rushing past one, a slight tremble.
 - **Half way, the stars close in to a slit**, as in the 1994 movie and season 1 (slit.ts): a black hole ringed with stars, squeezed flat (its width stays, its height goes), then a band of
   bluish cloud above and one below, a paler steel blue than the tunnel but as crisp as it; the light at the end comes between them, or the tunnel closes round one again.
-  **All of it follows the way's bends** (the owner: "The star effect needs movement too, it should continue after the stars are gone and curve to follow the path"), and
-  stars go on streaming out of the slit between the bands: never a straight stretch drawn where the way turns, never a still moment.
+  **Straight, then bending, as in the film** (the owner, 2026-12-25: "stars appear, spread as the top and bottom bands go straight, then the stars disappear gradually as the bands starts
+  bending"): the way runs straight ahead from the first star till the slit has spread and the bands stand above and below; then the stars go out one after another, and only once almost
+  none is left do its own bends come back ("the bending should start really when the stars are really almost not there anymore"); none is left between the bands. Never a jump from the one to the other, never a still moment.
 - It hides that world's loading: its end never comes before that world is there, and nothing holds its drawing up (a thread of its own).
 - Its bands of light, each lighting the whole view, pass one at a time, never more than 1.5 a second whatever the sliders say (trip.ts `FLASHES`).
 
@@ -195,6 +226,7 @@ up and once down; the chevrons warm what is by them. Violet-blue, strong at nigh
 Real, nothing in it set by hand (2026-12-10; [REAL_SKY_PLAN](REAL_SKY_PLAN.md)): the planet turns on its axis as it goes round its sun, its moons go round it on their own orbits,
 all at their real sizes; its sky from the ground is its own air, the same as from space. The 2D game keeps its own sky.
 
+- The northern lights are shown stronger than they are, in the colours of their own gases, never greyed (the owner, 2026-12-25: "bumped visually", then "a bit too strong"), and light their land ("they should light up their ground"; `northern.wgsl`, `world/src/sky/northern.rs`).
 - The sun's glare is as strong as its disc is seen (the owner, 2026-12-13): none through the gate's stone, the land or what stands on it, broken by the
   crowns as the leaves hide it. Its light comes through the gaps of what stands before it and round its edges, spread from the bright sky round it
   (camera/sunSeen.ts, sunShafts.ts; render tricks part 04). Behind a moon or the giant, its glare comes from what is seen of it, never from its hidden middle

@@ -22,9 +22,9 @@ The DHD where it stands beside its gate, drawn as today's Play in 3D draws it (`
 - `forms/tests/dhd_picture.rs`
 - `tools/today/symbols.mjs`
 
-**Door**: `draw::dhd`: `Dhd` (`tell`), `put` (a uniform laid by today's name), `BLOCK`, `SYMBOLS`; `Scene::dhd_put` (its model, its symbols' picture, room for its block), `dhd_has`, `dhd_told`, `dhd_cast`. `desk::dhded`: `Dhded` (`new`, `beat`, `keys`, `look`, `triangles`). `forms::dhd::told`: `told` and `draws` (`Now`, `Light`, `Foot`, `Ranges`, `Kind`, `Draw`, `Room`, `Sink`, `Table`), `DhdLights` (`step`, `shine`), `Look`, `Spot`, `key_places`, `place_at`, `SPOT`, `put`, `put_whole`, `view`, `strong_of`. `forms::dhd::picture`: `symbol_picture`, `smaller`, `Picture`, `letter_outline`, `letter_turned`, `origin_lines`, `fitted`, `told_box`.
+**Door**: `draw::dhd`: `Dhd` (`tell`), `put` (a uniform laid by today's name), `BLOCK`, `SYMBOLS`; `Kept::of` (its model, its symbols' picture, room for its block: made on any thread), `Scene::dhd_given` (to the scene that draws it), `dhd_has`, `dhd_told`, `dhd_cast` (onto one of the suns' maps). `desk::dhded`: `Dhded` (`new`, `beat`, `keys`, `look`, `triangles`). `forms::dhd::told`: `told` and `draws` (`Now`, `Light`, `Foot`, `Ranges`, `Kind`, `Draw`, `Room`, `Sink`, `Table`), `DhdLights` (`step`, `shine`), `Look`, `Spot`, `key_places`, `place_at`, `SPOT`, `put`, `put_whole`, `view`, `strong_of`. `forms::dhd::picture`: `symbol_picture`, `smaller`, `Picture`, `letter_outline`, `letter_turned`, `origin_lines`, `fitted`, `told_box`.
 
-Door sum: `e2231efa`
+Door sum: `3d0e97fe`
 
 ## In and out
 
@@ -37,6 +37,8 @@ In: the gate's address and point of origin (which keys it has, which symbol each
 **Its keys' symbols are one picture** (`forms::dhd::picture`, today's `symbolPicture`): 1024 by 640, eight cells by five of 128, key i in column i mod 8 and row i / 8, a byte a pixel. Today's is written by the browser's canvas in the game's own font; here the font's outlines are read (`font.rs`, its file `picture/sg1-glyphs.ttf`, a copy of `web/src/assets/fonts/sg1-glyphs.ttf`) and filled by a scanline filler (`fill.rs`), each letter turned, fitted and made solid as today's; a gate's own point of origin is its path filled. The card is given every smaller size (`smaller`).
 
 **The program is today's, translated** (from `worlds/places/dhd`), but: where it is put is a whole matrix; it is seen from the eye (today's `u_view` is the view's matrix times where it is put); its own sun's way is in its block, not the frame's. One block (`dh`), written each frame by the uniforms' names.
+
+**Its bronze** (`metal.wgsl` `bronze_`, [the gate's](the-gate-drawn.md)): near black, soft golden brown clouds blown over it, a fine grain; on its keys a third of that, in tones alone, their signs to be read. **Its light** is the jumper's (`metalLit_`; its gloss, the sky that way and the trees round it: [mirrored.wgsl](the-sea-seen.md)), its dome polished: no band painted along its rim or its dish, no side in one flat tone. What it is still told of its light (`u_light`, `u_shade`) is read by nothing.
 
 **Its shadow**: its solid corners into the sun's near map, their depth alone (`dhdshade`), its keys not pressed, as today's.
 
@@ -54,6 +56,8 @@ Another gate's DHD: `Dhded::new` with its address and point of origin.
 ## Why so
 
 The font read here, not a picture kept: each gate has its own keys and its own point of origin.
+
+**Not today's, on purpose, since 2026-12-25**: its bronze, from the owner's photographs of a prop (the show's references, tag `DHD: its metal close up`), and its light (the owner: "the way the jumper reflects light isn't the same as the rest"). Its stand has no shade of its dish painted on it: today's darkens its upper half by 0.42 with a crisp edge, at any hour (the owner, the same day: "this weird shadow, darker half that shouldn't be here"); nor on its dish round its keys, nor at its stand's foot (the same day: "Remove both"). Its keys stay brown: the prop's blue, violet and ochre were the owner's "awful" (2026-12-08).
 
 ## Cost
 

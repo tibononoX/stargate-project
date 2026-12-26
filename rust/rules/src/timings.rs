@@ -29,6 +29,8 @@ pub struct Timings {
     pub locked_timeout: f64,
     pub inbound_locked_timeout: f64,
     pub wormhole_max: f64,
+    /// Where a gate leads nowhere.
+    pub nowhere_max: f64,
 }
 /// One glyph, from where the ring stops.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -63,4 +65,5 @@ pub const TIMINGS: Timings = Timings {
     locked_timeout: 15_000.0,
     inbound_locked_timeout: 15_800.0,
     wormhole_max: 2_280_000.0,
+    nowhere_max: 200.0,
 };

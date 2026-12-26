@@ -31,10 +31,16 @@ pub struct Shipped {
     /// Those levels being made by the jobs, and what each brought not given to the card yet: a frame makes none itself, unless all is asked now.
     asked: [Option<Asked<Made>>; 4],
     brought: [Option<(Vec<(usize, Vec<f32>, Vec<u32>)>, Vec<u8>)>; 4],
+    /// Where it stood when it was last drawn into the sun's near map, and the frame before; how surely it stands there now, 0 to 1.
+    cast: Option<Parked>,
+    before: Option<Parked>,
+    still: f32,
+    /// Told before each beat: in space, where nothing stands between it and its sun but itself, which its own picture has.
+    pub alone: bool,
 }
 impl Default for Shipped {
     fn default() -> Shipped {
-        Shipped { made: Default::default(), given: [false; 4], level: 3, pinned: None, room: Room::new(), asked: Default::default(), brought: Default::default() }
+        Shipped { made: Default::default(), given: [false; 4], level: 3, pinned: None, room: Room::new(), asked: Default::default(), brought: Default::default(), cast: None, before: None, still: 0.0, alone: false }
     }
 }
 /// A mesh's own number among the scene's: its level's hundred, then its part.
@@ -94,6 +100,15 @@ fn glyph_picture() -> Vec<u8> {
     }
     cover.iter().map(|c| (c.min(1.0) * 255.0).round() as u8).collect()
 }
+/// Whether it stands as it did, within so much, m, and a third of that by its turn.
+fn as_it_stood(was: &Parked, now: &Parked, by: f64) -> bool {
+    (0..3).all(|k| (was.at[k] - now.at[k]).abs() < by) && was.turn.iter().zip(&now.turn).all(|(a, b)| (a - b).abs() < by / 3.0)
+}
+/// Within what the sun's near map can tell (its pixels some 2 cm wide); and from one frame to the next, no more than its own shiver.
+const AS_CAST: f64 = 0.03;
+const AT_REST: f64 = 0.002;
+/// How many frames that near shade takes to come on it, once it stands.
+const COMES: f32 = 24.0;
 /// Today's view matrix, columns first: from the chart to the window, by the eye's place and axes and a metre's pixels a metre off.
 fn see_of(s: &Seen) -> [f64; 16] {
     let [right, up, back] = s.axes;
@@ -111,10 +126,10 @@ impl Shipped {
     pub fn level(&self) -> usize {
         self.level
     }
-    /// A frame: where it is parked and how it is shown, the sun's way on the chart, the light where it is, the sun's near map's view (none:
-    /// it casts nothing there), the eye (none: out of the view).
+    /// A frame: where it is parked and how it is shown, the sun's way on the chart, the light where it is, the view of the sun's map drawn this frame, the near one or the other
+    /// sun's (none: it casts nothing there), the eye (none: out of the view).
     #[allow(clippy::too_many_arguments)]
-    pub fn beat(&mut self, (card, pool, now): (&Card, &Pool, bool), scene: &mut Scene, (parked, look): (&Parked, &Look), sun: [f64; 3], lit: &WorldLight, map: Option<&[f32; 16]>, seen: Option<&Seen>) -> Result<(), String> {
+    pub fn beat(&mut self, (card, pool, now): (&Card, &Pool, bool), scene: &mut Scene, (parked, look): (&Parked, &Look), sun: [f64; 3], lit: &WorldLight, map: Option<(usize, &[f32; 16])>, seen: Option<&Seen>) -> Result<(), String> {
         let by = (&card.device, &card.queue);
         scene.ship_begun();
         if let Some(s) = seen {
@@ -153,6 +168,14 @@ impl Shipped {
             scene.ship_put(by, &given, &glyphs)?;
             self.given[level] = true;
         }
+        if map.is_some_and(|m| m.0 == draw::suns::NEAR) {
+            self.cast = Some(*parked);
+        }
+        // (Drawn into the map as it moves, it stands there for that frame alone: what shades it from near by would blink.)
+        let rests = self.before.replace(*parked).is_some_and(|was| as_it_stood(&was, parked, AT_REST));
+        let still = rests && !self.alone && self.cast.as_ref().is_some_and(|was| as_it_stood(was, parked, AS_CAST));
+        self.still = if !still { 0.0 } else if now { 1.0 } else { (self.still + 1.0 / COMES).min(1.0) };
+        scene.ship_stands(ship.holds, self.still);
         let mut failed = None;
         let mut sun_drawn = false;
         // (Seen a hair aside as the land is this frame, its edges smoothed with the land's.)
@@ -162,7 +185,7 @@ impl Shipped {
             Step::Draw(pass, part, table) => {
                 let (program, onto) = match pass {
                     Pass::Sun => ("shipSun", Onto::Sun),
-                    Pass::Cast => ("shipShade", Onto::Cast),
+                    Pass::Cast => ("shipShade", Onto::Cast(map.map_or(0, |m| m.0))),
                     Pass::Solid => ("ship", Onto::View),
                     Pass::Glass => ("shipGlass", Onto::View),
                     Pass::Glow => ("shipGlow", Onto::View),
@@ -174,7 +197,7 @@ impl Shipped {
             _ => {}
         };
         self.room.prepare((level, ship), parked, sun, look, &mut sink);
-        if let Some(m) = map {
+        if let Some((_, m)) = map {
             self.room.cast(ship, &m.map(f64::from), &mut sink);
         }
         if let Some(s) = seen {

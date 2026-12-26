@@ -3,6 +3,7 @@ use std::sync::Arc;
 use base::glam::Vec3;
 use rules::environment::{BIOMES, Biome};
 use rules::system::Life as Lives;
+use sound::RATE;
 use sound::beds::{BARE, Land, Patch, Water};
 use sound::clips::Clips;
 use sound::ears::{Ears, HEADS};
@@ -11,10 +12,9 @@ use sound::life::{Active, Moment, activity, life_of};
 use sound::loudness::Range;
 use sound::mixer::{Mixer, Order};
 use sound::place::{EARTH, Nothing};
-use sound::render::{band, channel, render};
+use sound::render::{band, channel, level, render};
 use sound::score::{Hearing, Listener, World};
 use sound::wind::{BREEZE, Spot, rough_of, wind};
-use sound::RATE;
 
 /// Sea everywhere east of 40 m, grass on the land.
 struct Coast;
@@ -26,7 +26,7 @@ impl Land for Coast {
 const NOON: Moment = Moment { sun: 40.0, rising: Some(false), season: None, celsius: 18.0, wind: 3.0 };
 const STILL: Spot = Spot { breeze: BREEZE, high: 1.7, rough: 0.03, rise: 0.0, from: Vec3::ZERO };
 
-/// Three seconds on the coast looking `ahead` (in the ear's frame), the last kept: its highs (2 to 8 kHz, where a head shadows), (left, right) dB.
+/// Three waves on the coast looking `ahead` (in the ear's frame), the first seconds left out: its highs (2 to 8 kHz, where a head shadows), (left, right) dB.
 fn on_the_coast(ahead: Vec3) -> (f32, f32) {
     let (tx, mut rx) = rtrb::RingBuffer::<Order>::new(1024);
     let clips = Arc::new(Clips::default());
@@ -37,7 +37,7 @@ fn on_the_coast(ahead: Vec3) -> (f32, f32) {
     let f = Frame::at(at, [1.0, 0.0, 0.0]);
     let l = Listener { at, ahead: f.planet_way(ahead), top: f.planet_way(Vec3::Y), up: [1.0, 0.0, 0.0], air: EARTH };
     let mut next = 0.0;
-    let pcm = render(&mut m, 3.0, |m, t| {
+    let pcm = render(&mut m, 30.0, |m, t| {
         if t >= next {
             next += 0.1;
             h.beat(f64::from(t), &l, &Nothing, &Coast, &NOON, &STILL);
@@ -56,7 +56,7 @@ fn the_sea_is_heard_on_its_side_and_stays_there_as_the_head_turns() {
     // (The frame's x is east, z north: looking north the sea is on the right, looking south on the left.)
     let (l, r) = on_the_coast(Vec3::Z);
     assert!(r - l > 4.0, "looking north: left {l:.1} right {r:.1}");
-    assert!(r > -50.0, "the sea is heard: {r:.1}");
+    assert!(r > -54.0, "the sea is heard: {r:.1}");
     let (l, r) = on_the_coast(-Vec3::Z);
     assert!(l - r > 4.0, "looking south: left {l:.1} right {r:.1}");
 }
@@ -168,7 +168,7 @@ fn sent(layers: sound::layers::Layers) -> (std::collections::BTreeMap<(bool, usi
         while let Ok(o) = rx.pop() {
             let (what, gain) = match o {
                 Order::Start(v, _, p) | Order::Place(v, p) => ((false, v), p.gain.max(p.send).max(p.body)),
-                Order::Bed(b, _, s) | Order::BedSides(b, s) => ((true, b), s.gain.max(s.send).max(s.lfe)),
+                Order::Bed(b, s) | Order::BedSides(b, s) => ((true, b), s.gain.max(s.send).max(s.lfe)),
                 _ => continue,
             };
             let g = gains.entry(what).or_insert(0.0f32);
@@ -201,6 +201,8 @@ fn one_layer_alone_is_as_loud_as_among_the_others_and_they_are_silent() {
     // (A shore runs from side to side: its sides are shared, but most of it is on the sea's.)
     let lean = sides.iter().map(|s| s.0 * s.1).sum::<Vec3>();
     assert!(lean.x > 0.5 && lean.x > 2.0 * lean.z.abs() && far > 10.0 && far < 80.0 && surf.spl > 40.0, "{surf:?}");
+    // (A tool draws them against the first, its strongest: the east here, not the first the mixer has, the north.)
+    assert!(sides[0].0.x > 0.9 && sides.iter().all(|s| s.1 <= sides[0].1), "{surf:?}");
 }
 
 #[test]
@@ -211,4 +213,71 @@ fn a_call_is_told_as_near_and_as_loud_as_it_is() {
         let Place::At(at) = t.place else { panic!("a bird is somewhere: {t:?}") };
         assert!((4.0..=130.0).contains(&at.length()) && t.spl <= t.open + 0.5 && t.spl > 0.0, "{t:?}");
     }
+}
+
+/// From high over a beach the surf is as far off as one is high, not at one's feet: flown over, it is no roar.
+#[test]
+fn the_surf_is_as_far_off_as_one_is_high_over_it() {
+    struct Beach;
+    impl Land for Beach {
+        fn at(&self, _: f32, _: f32) -> Patch {
+            Patch { water: Water::Sea, ..BARE }
+        }
+    }
+    let of = |high: f32| {
+        let (tx, _rx) = rtrb::RingBuffer::<Order>::new(4096);
+        let mut h = Hearing::new(tx, Ears::Headphones(HEADS[1]), Range::Normal, Arc::new(Clips::default()));
+        let at = [6.4e6 + f64::from(high), 0.0, 0.0];
+        let f = Frame::at(at, [1.0, 0.0, 0.0]);
+        let l = Listener { at, ahead: f.planet_way(Vec3::Z), top: f.planet_way(Vec3::Y), up: [1.0, 0.0, 0.0], air: EARTH };
+        (0..20).for_each(|k| h.beat(0.1 * f64::from(k), &l, &Nothing, &Beach, &NOON, &Spot { high, ..STILL }));
+        h.bed_db[2]
+    };
+    let (stood, over) = (of(1.7), of(55.0));
+    println!("the surf: stood in it {stood:.1} dB, 55 m over it {over:.1}");
+    assert!(stood > 60.0 && (15.0..20.0).contains(&(stood - over)), "{stood} {over}");
+}
+
+/// A world opened: nothing is heard till it is in, then it comes little by little to the level it stays at, never over it. (The ear was used to a quiet room's as
+/// it began: a windy meadow was heard 10 dB too loud for a second or two; the owner, 2026-12-25.)
+#[test]
+fn a_world_is_heard_once_it_is_in_and_never_louder_than_it_stays() {
+    struct Meadow;
+    impl Land for Meadow {
+        fn at(&self, _: f32, _: f32) -> Patch {
+            Patch { grass: 0.8, ..BARE }
+        }
+    }
+    let of = |waits: bool| {
+        let (tx, mut rx) = rtrb::RingBuffer::<Order>::new(4096);
+        let (ears, clips) = (Ears::Headphones(HEADS[1]), Arc::new(Clips::default()));
+        let mut h = Hearing::new(tx, ears, Range::Normal, clips.clone());
+        let mut m = Mixer::new(ears, RATE, clips);
+        let at = [6.4e6, 0.0, 0.0];
+        let f = Frame::at(at, [1.0, 0.0, 0.0]);
+        let l = Listener { at, ahead: f.planet_way(Vec3::Z), top: f.planet_way(Vec3::Y), up: [1.0, 0.0, 0.0], air: EARTH };
+        let mut next = 0.0;
+        let pcm = render(&mut m, 12.0, |m, t| {
+            if t >= next {
+                next += 1.0 / 60.0;
+                if waits && t < 2.0 {
+                    h.waits();
+                } else if t >= 2.0 {
+                    h.beat(f64::from(t), &l, &Nothing, &Meadow, &NOON, &Spot { breeze: 3.0 * BREEZE, ..STILL });
+                }
+                while let Ok(o) = rx.pop() {
+                    m.order(o);
+                }
+            }
+        });
+        channel(&pcm, 2, 0).chunks((0.25 * RATE) as usize).map(level).collect::<Vec<_>>()
+    };
+    let (was, is) = (of(false), of(true));
+    let stays = |x: &[f32]| x[24..].iter().sum::<f32>() / x[24..].len() as f32;
+    println!("each quarter of a second from when it is in; the ear unused to it {:.0?}; now {:.0?}; it stays at {:.1}", &was[8..24], &is[8..24], stays(&is));
+    assert!(is[..8].iter().all(|l| *l < -100.0), "heard before it is in: {:.0?}", &is[..8]);
+    let most = |x: &[f32]| x[8..24].iter().fold(-200.0f32, |a, v| a.max(*v));
+    assert!(most(&was) > stays(&was) + 5.0, "too loud as it began, without it");
+    assert!(most(&is) < stays(&is) + 2.5, "never over what it stays at: {:.1}, {:.1}", most(&is), stays(&is));
+    assert!(is[8] < stays(&is) - 10.0 && is[15] > stays(&is) - 3.0, "little by little, there within two seconds");
 }

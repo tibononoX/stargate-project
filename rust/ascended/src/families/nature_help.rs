@@ -112,14 +112,14 @@ pub const HELP: Page = Page {
             name: "Mushrooms: the form",
             does: "One of the seven forms, each a group of its caps. Here: one the world has in its woods or its moist meadows (four at most), shown as it has it; any other, as it would grow there.",
         },
-        Part { name: "Stones: the rock", does: "One of the nine rocks. Here: one the world's stones are of (its bedrock, and what else its crust makes), shown as it lies there." },
+        Part { name: "Stones: the rock", does: "One of the nine rocks, or ice. Here: one the world's stones are of (its bedrock, and what else its crust makes), shown as it lies there." },
         Part {
             name: "Stones: how it came",
             does: "What broke it and brought it: fallen from a cliff, carried by ice, rolled by a river or the sea, weathered where it lies... Its size, its wear and how deep it sits are by this. Here: one of this rock's on this world.",
         },
         Part {
             name: "Small: shown",
-            does: "One; twelve, from the least it stands at in the world to the most; five of its form, each by the next seed; a stone's own shapes, a kind having up to four; a rock's paints, the game's own first, then those proposed; a bush's four plants: a young one, a grown one, one its place has marked (shorn by the wind, bitten by what grazes, or another grown one), an old one, which the world mixes. By the gate, the world's own cleared round them; the eye comes as near as 25 cm.",
+            does: "One; twelve, from the least it stands at in the world to the most; five of its form, each by the next seed; a stone's own shapes, a kind having up to four; each look its rock is painted in, side by side (which of them its kind wears in the game is by how it came and by its world); a bush's four plants: a young one, a grown one, one its place has marked (shorn by the wind, bitten by what grazes, or another grown one), an old one, which the world mixes. By the gate, the world's own cleared round them; the eye comes as near as 25 cm.",
         },
         Part { name: "Small: seed", does: "Which of the form, by its seed: 1 is the world's own where it has that form; each other number another of it, made on the same place." },
         Part {

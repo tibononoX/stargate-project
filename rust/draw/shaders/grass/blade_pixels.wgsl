@@ -1,4 +1,4 @@
-//! uses: grass/grasses, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, made/light
+//! uses: falls, falls/lamps, falls/shade, falls/suns, grass/grasses, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs
 
 // A blade's pixels, lit: today's things-blades, as it was made into made/pass_blades. Run by pass/blades.wgsl.
 
@@ -39,15 +39,9 @@ fn main_() {
   var open_: f32 = openAt(v_at, n);
   // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
   open_ *= v_shine_blades.w;
-  var light: vec3f = fr.u_ambient * sky + fr.u_direct * lit * open_;
-  // A leaf or a blade between the eye and the light lets it through.
-  let through: f32 = max(dot(way, fr.u_sunTo), 0.0);
-  light += fr.u_direct * open_ * v_thin_blades * 0.75 * through * through * through * vec3f(1.05, 1.1, 0.6);
-  // (The sunlit ground lights what is turned to it.)
-  // (The land's by its own colour there, the ground round it as its own: a snowfield's white, a meadow's green. Before, the gate's grass's
-  // everywhere, and a peak's snow in the shade came out olive up close, docs/land-up-close-plan/10 R1.)
-  // (Its light on level ground, as much as it faces the ground: light.ts groundLight. Before, the colour as it is shown, three times what it reflects.)
-  light += reflects(c) * (fr.u_direct * max(fr.u_sunTo.y, 0.0) + fr.u_ambient) * (0.5 - 0.5 * n.y) * (0.4 + 0.6 * open_);
+  // (The sunlit ground lights what is turned to it, by its own colour there: docs/land-up-close-plan/10 R1.)
+  let falls_: Falls_ = fallsHere_();
+  let light: vec3f = besideFalls_(v_at, n) * sky + plainLit_(falls_, sky, lit, open_, reflects(c) * levelLit_(falls_), n.y) + thinLit_(falls_, v_thin_blades, way, open_);
   let own_: vec3f = c;
   if (fr.u_albedo > 0.5) {
     o = vec4f(min(own_, vec3f(1.0)), 1.0);
@@ -55,16 +49,10 @@ fn main_() {
   }
   // (What it reflects, lit by its star and the sky through its air, seen through the eye's curve as the sky is: docs/real-sky-plan/05 phase 2. The 2D's
   // low sun's wash gone with its light.)
-  if (v_kind_blades == 3) {
-    c = stone_blades(v_at, fr.u_eyeAt, reflects(c), n, open_, 1.0);
-  } else if (v_kind_blades == 2) {
-    c = person(n, -way, fr.u_ambient + fr.u_direct, open_);
-  } else {
-    c = reflects(c) * light;
-  }
+  c = reflects(c) * light;
   // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
   // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
-  c += reflects(min(own_, vec3f(1.0))) * lampsOn_1_blades(v_at - fr.u_eyeAt, n, 0.6 * v_thin_blades, gateLight_1(v_at, v_blue, v_orange));
+  c += reflects(min(own_, vec3f(1.0))) * lampsFall_(v_at - fr.u_eyeAt, n, 0.6 * v_thin_blades, gateWaved_(v_at, v_blue, v_orange));
   // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
   c = asSeen(c * v_shine_blades.xyz + v_air_blades.xyz);
   o = vec4f(dithered(c), faded(1.0));
@@ -72,4 +60,3 @@ fn main_() {
 
 var<private> o: vec4f;
 
-var<private> mapped_: f32 = 0.0;

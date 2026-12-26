@@ -117,13 +117,16 @@ impl Sky {
             let open = 1.0 + 1.5 * (1.0 - smooth(-2.0, 12.0, altitude)) + 4.0 * (1.0 - smooth(-12.0, -1.0, altitude));
             return Wanted { open, stars: 1.0, in_space };
         };
+        // (A flare comes on top of what the eye is used to: `Sky::told`.)
+        let told = self.told(h, mu);
+        let read = Read { sky: read.sky * told, below: read.below * told };
         let (cd, out) = (SUN_CD / self.exposure, h.planets.iter());
         let m = self.metered(h, eye, table, &read, round, mu);
         let mut open = if in_space {
-            let ground = out.map(|p| self.disc(p)).fold(0.0, f64::max);
+            let ground = out.map(|p| self.disc(h, p)).fold(0.0, f64::max);
             eye_for(&Metered { sky: read.sky + m.aurora, below: 0.0, ground, land: m.land, sun: m.sun * h.sun.light }, eye.high, cd)
         } else {
-            let ground = out.filter(|p| p.moon.is_some()).map(|p| self.disc(p)).fold(m.ground, f64::max);
+            let ground = out.filter(|p| p.moon.is_some()).map(|p| self.disc(h, p)).fold(m.ground, f64::max);
             // (From high up the planet no longer fills what is under the horizon: metered by itself, not with the black round it, which opened
             // the eye by half again at 3,000 km and paled it all. Part 11, A1.)
             let fills = if self.from_high { 1.0 - (1.0 - pow(self.radius / (self.radius + eye.y.max(0.0)), 2.0)).max(0.0).sqrt() } else { 1.0 };
@@ -131,7 +134,7 @@ impl Sky {
         };
         let space = eye.aloft.is_some() && eye.y > super::ORBIT_FROM;
         if let Some(room) = round.room.filter(|r| r.share > 0.0) {
-            let day = if space { m.star * h.sun.light * (1.0 - 0.98 * h.eclipsed) } else { m.land_lit };
+            let day = if space { m.star * h.sun.light * h.left_there() } else { m.land_lit };
             let walls = (self.exposure * 0.25 * (room.lux / SUN_CD + room.day * day)) / PI;
             let inside = eye_for(&Metered { sky: walls, land: walls, ..Metered::default() }, 0.0, cd);
             open = exp(log(open) + (log(inside) - log(open)) * room.share);
@@ -153,33 +156,30 @@ impl Sky {
         eye_for(&Metered { sky: lit, land: lit, ..Metered::default() }, high, SUN_CD / self.exposure)
     }
     /// A planet's or a moon's, as bright as its day side is on the whole.
-    fn disc(&self, p: &SkyPlanet) -> f64 {
-        (self.exposure * lum(self.by_star(p.light))) / (PI * pow(sin(p.wide), 2.0)) * smooth(DISC_SEEN[0], DISC_SEEN[1], p.wide)
-    }
-    fn by_star(&self, light: V3) -> V3 {
-        core::array::from_fn(|i| light[i] * self.star[i])
+    fn disc(&self, h: &Hour, p: &SkyPlanet) -> f64 {
+        (self.exposure * lum(by_star(h, p.light))) / (PI * pow(sin(p.wide), 2.0)) * smooth(DISC_SEEN[0], DISC_SEEN[1], p.wide)
     }
     fn metered(&self, h: &Hour, eye: &Eye, table: &SkyLight, read: &Read, round: &Round, mu: f64) -> Here {
         debug_assert!(read.sky.is_finite());
         let (a, e, high) = (self.air_now(), self.exposure, (eye.y / self.radius).max(0.0));
-        let left = |high: f64, sine: f64| self.by_star(sun_left(a, high, sine));
+        let left = |high: f64, sine: f64| by_star(h, sun_left(a, high, sine));
         // (The land far under the eye, in the sun; from very far, its day side as a whole.)
         let lit = (mu + (0.5 - mu) * smooth(100_000.0, 3_000_000.0, eye.high)).max(0.0);
         let ground = (e * lum(left(0.0, lit)) * lit * (0.12 + 0.5 * h.cover)) / PI;
-        let others = h.suns.iter().fold(0.0, |sum, o| {
+        let others = h.suns.iter().zip(&h.hides[1..]).fold(0.0, |sum, (o, hidden)| {
             let its = left(high, dot3(eye.up, o.way));
-            sum + e * lum(core::array::from_fn(|i| its[i] * o.at_home[i])) * (1.0 - o.hidden)
+            sum + e * lum(core::array::from_fn(|i| its[i] * o.at_home[i])) * (1.0 - hidden)
         });
         let star = lum(left(high, mu));
-        let sun = e * star * (1.0 - 0.98 * h.eclipsed) + others;
+        let sun = e * star * h.left_there() + others;
         let (through, sky) = (sun_left(a, 0.0, mu), table.on(0.0, mu));
-        let mut land: V3 = core::array::from_fn(|i| self.star[i] * (1.0 - h.eclipsed) * (through[i] * mu.max(0.0) + sky[i]) + self.night[i] + round.lamps[i]);
+        let mut land: V3 = core::array::from_fn(|i| h.star[i] * h.told * ((1.0 - h.eclipsed) * through[i] * mu.max(0.0) + h.over_land() * sky[i]) + self.night[i] + round.lamps[i]);
         let mut giants = 0.0;
         for b in &h.lights {
             let up = dot3(eye.up, b.at);
             let sine = up.min(1.0).max(-1.0);
             let (through, sky) = (sun_left(a, 0.0, sine), table.on(0.0, sine));
-            (0..3).for_each(|i| land[i] += self.star[i] * b.light[i] * (through[i] * sine.max(0.0) + sky[i]));
+            (0..3).for_each(|i| land[i] += h.star[i] * h.told * b.light[i] * (through[i] * sine.max(0.0) + sky[i]));
             if matches!(b.of, LightOf::Giant | LightOf::Planet(_)) {
                 let its = left(high, up);
                 giants += (e * lum(core::array::from_fn(|i| its[i] * b.light[i])) * smooth(-0.1, 0.1, up)) / (2.0 * PI);
@@ -188,6 +188,10 @@ impl Sky {
         let land_lit = lum(land);
         Here { ground, sun, star, land: (e * round.reflects * land_lit) / PI, land_lit, giants, aurora: h.aurora.map_or(0.0, |a| e * lum(a.sky)) }
     }
+}
+/// By its star's light as the eye is told it.
+fn by_star(h: &Hour, light: V3) -> V3 {
+    core::array::from_fn(|i| light[i] * h.star[i] * h.told)
 }
 struct Here {
     ground: f64,
@@ -210,10 +214,23 @@ impl Default for Opened {
         Opened { adapt: 1.0, settling: 0.0 }
     }
 }
+/// How long the eye takes to how pale the land under it is, s; it, `s` after it `was`, by how many times: at once where none was.
+const PALES: f64 = 0.5;
+pub fn settled_to(was: Option<f64>, now: f64, s: f64) -> f64 {
+    was.map_or(now, |was| exp(log(was) + (log(now) - log(was)) * (1.0 - exp(-s.max(0.0) / PALES))))
+}
 impl Opened {
     /// Over to another world's frame: as open as it was, each world's exposure its own.
     pub fn handed(self, was: f64, exposure: f64) -> Opened {
         Opened { adapt: self.adapt * was / exposure, settling: HANDED_FOR }
+    }
+    /// Whether it comes from another world's frame, and settles slowly still.
+    pub fn from_another(&self) -> bool {
+        self.settling > 0.0
+    }
+    /// How much brighter the stars are drawn, `s` later: as wanted; as slowly as it settles itself, where it comes from another world's frame.
+    pub fn stars(&self, was: f64, want: f64, s: f64) -> f64 {
+        if self.from_another() && was > 0.0 && want > 0.0 { exp(log(was) + (log(want) - log(was)) * (1.0 - exp(-s.max(0.0).min(1.0) / HANDED_TAU))) } else { want }
     }
     /// `s` later: fast as the light grows, slowly as it fades.
     pub fn settled(self, want: f64, room: Option<Room>, s: f64) -> Opened {

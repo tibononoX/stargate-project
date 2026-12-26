@@ -70,6 +70,8 @@ falling back on the sky's colour where the ray leaves the screen (the sky is dra
 fallback is good). Ruffled by the wind as the 2D puddles are. A lake reflecting its far shore and the sky is most of
 what water looks like in the Witness's style.
 
+(For the Rust game, with what each way costs: [section 23](15-reflections.md).)
+
 ## 5. Ray-traced reflections
 
 Rays from the shiny surface into the whole scene. Needs hardware ray tracing and a denoiser.

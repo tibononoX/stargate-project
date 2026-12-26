@@ -88,11 +88,18 @@ impl Leaf {
     pub fn from(self, level: u32, radius_km: f64, mut put: impl FnMut(TileKey)) {
         let (n, across) = (f64::from(level_size(level) / TILE), f64::from(ACROSS[self.level as usize]));
         let round = 1.1 * n / across / f64::from(OVER);
+        // (A hundred places in a few squares: one told among the last few is not told again, each being looked up by who asks.)
+        let (mut last, mut told) = ([None; 8], 0);
         for (a, b) in (0..=OVER).flat_map(|b| (0..=OVER).map(move |a| (a, b))) {
             let at = |of: u16, k: u32| (f64::from(of) + f64::from(k) / f64::from(OVER)) / across;
             let (face, s, t) = way_face(aside(face_way(self.face as usize, at(self.i, a), at(self.j, b)), radius_km));
             for (x, y) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
-                put(there_past(TileKey { level, face: face as u32, i: 0, j: 0 }, [s * n + round * x, t * n + round * y].map(|v| v.floor() as i64)));
+                let key = there_past(TileKey { level, face: face as u32, i: 0, j: 0 }, [s * n + round * x, t * n + round * y].map(|v| v.floor() as i64));
+                if !last.contains(&Some(key)) {
+                    last[told % last.len()] = Some(key);
+                    told += 1;
+                    put(key);
+                }
             }
         }
     }
@@ -182,6 +189,8 @@ pub struct Afar {
     pub rows: Vec<usize>,
     pub told: bool,
     pub coming_in: bool,
+    /// All of it to be told the next beat: what this one's told was not taken, or another scene is to draw it (its pages with it).
+    pub all: bool,
     /// Whether the card can bake a page in the beat it is told to (its program is there): none is baked till then, nor shown.
     pub able: bool,
     /// More baked in a beat, which nobody sees (`Land::hurried`).
@@ -211,6 +220,7 @@ impl Default for Afar {
             able: false,
             hurried: false,
             off: false,
+            all: false,
             coming: 0,
             most: 0,
         }
@@ -220,6 +230,10 @@ impl Afar {
     /// Its pages to be baked again, as they are wanted, each shown as it was meanwhile: another season.
     pub fn anew(&mut self) {
         self.season += 1;
+    }
+    /// None of its pages held, all of its table told again: as if new, for the card as it is.
+    pub(super) fn afresh(&mut self) {
+        *self = Afar { season: self.season, able: self.able, off: self.off, hurried: self.hurried, ..Afar::default() };
     }
     /// How many pages it holds.
     pub fn pages(&self) -> usize {
@@ -240,11 +254,14 @@ impl Afar {
     /// nearest first; those it lacks baked as far as a beat may, once the map's squares they read are held, or those asked for; its table told. None
     /// of it with today's look or land.
     pub fn beat(&mut self, p: &Placed, squares: &Squares, (sides, pixel): (&[[f64; 4]], f64), eye: V3, now: f64) {
+        let all = std::mem::take(&mut self.all);
+        // (Bakes the card never took: baked again.)
+        self.season += u32::from(all && !self.bakes.is_empty());
         self.bakes.clear();
         self.laid.clear();
         self.asks.clear();
         self.rows.clear();
-        self.told = self.beat == 0;
+        self.told = all || self.beat == 0;
         self.beat += 1;
         if !(p.mapped.facts.ranges && p.globe.from_high.load(Ordering::Relaxed)) {
             if self.held.iter().any(Option::is_some) {
@@ -287,11 +304,7 @@ impl Afar {
             self.table[PIXEL] = pixel_bits;
             self.rows.push(PIXEL);
         }
-        let mut budget = match (self.able, self.hurried) {
-            (true, true) => A_BEAT_HURRIED,
-            (true, false) => A_BEAT,
-            _ => 0,
-        };
+        let mut budget = if self.able { [A_BEAT, A_BEAT_HURRIED][usize::from(self.hurried)] } else { 0 };
         // (A page begun in a beat before, its next rows first.)
         if let Some(b) = self.begun
             && budget > 0

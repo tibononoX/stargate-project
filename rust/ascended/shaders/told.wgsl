@@ -1,4 +1,4 @@
-//! uses: bound, fromHigh, littered, made/blocks, made/cover, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/turf, soils, sums, textures/fallen, textures/laid_on, textures/scale, world
+//! uses: bound, falls, fromHigh, ground/clear, ground/fallen, ground/ice_tones, ground/laid, ground/laid_by, ground/looks, ground/stones_laid, ground/tones, ice, made/blocks, made/cover, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/turf, sea, soils, sums, textures/scale, world
 
 // The Texture Viewer's piece of ground (docs/ascended-editor-plan/09-the-texture-viewer.md): what the game's own near pass (made/near_kept) is told there in the
 // place of a world's land. It is that pass cut at a few places (ascended/src/textures/cut.rs), each going on to a rule of this file.
@@ -22,17 +22,11 @@ struct Told_ {
   // What is laid on it: how many of the small, of the large, 0 to 1; whether its colours are read by a scale of its tone (a proposition's that asks for it); how
   // much deeper it lies over them, m.
   on: vec4f,
-  // What fell on it: how much of it they were shed over, 0 to 1 (none: nothing fell); how many of them are fresh; needles, not leaves.
+  // What fell on it: how much of it they were shed over, 0 to 1 (none: nothing fell); how many of them are fresh; needles, not leaves. Last: what is laid as
+  // snow is ice, its colours by which scale (ascended/src/textures/proposed.rs SCALES).
   fell: vec4f,
 }
 @group(3) @binding(120) var<uniform> pieceTold_: Told_;
-// What is laid on it, painted: the large ones' sheet, the small ones'.
-@group(3) @binding(121) var u_things_: texture_2d_array<f32>;
-fn onRead(uv: vec2f, layer: i32, dx: vec2f, dy: vec2f) -> vec4f { return textureSampleGrad(u_things_, paint, uv, layer, dx, dy); }
-fn onAt(uv: vec2f, layer: i32, lod: f32) -> vec4f { return textureSampleLevel(u_things_, paint, uv, layer, lod); }
-// What fell on it, painted: the fresh ones' sheet, the old ones'.
-@group(3) @binding(122) var u_fallen_: texture_2d_array<f32>;
-fn fallenRead(uv: vec2f, layer: i32, dx: vec2f, dy: vec2f) -> vec4f { return textureSampleGrad(u_fallen_, paint, uv, layer, dx, dy); }
 
 // How high the piece stands there, m, and the way up there.
 fn highTold_(p: vec2f) -> f32 {
@@ -157,72 +151,68 @@ fn soilsTold(humus: ptr<function, f32>, gravel: ptr<function, f32>, crust: ptr<f
 }
 fn mudTold(mud: f32) -> f32 { return select(mud, shareTold_(10) / bareTold_(), laidTold_()); }
 
-// What is laid on it (textures/laid_on): in the place of the small stones the game lays there, whose rules its relief and its colours go through.
+// What is laid on it, in the place of the small stones the game lays there, by the same rules (ground/stones_laid.wgsl), but so many as is asked for.
 fn onTold_() -> bool { return pieceTold_.on.x + pieceTold_.on.y > 0.0; }
-// (A proposition is seen by itself: neither those nor the flat flecks the game strews over its bare ground, in its world's stone's colour.)
+// (A proposition is seen by itself, none of those on it.)
 fn aloneTold_() -> bool { return pieceTold_.on.z > 0.5; }
+fn looksTold() {
+  if (!aloneTold_()) { return; }
+  iceGrounds_ = vec3f(0.0);
+  earthLooks_ = vec3f(1.0, 0.0, 0.0);
+  sandLooks_ = vec3f(1.0, 0.0, 0.0);
+  rockLooks_ = vec3f(1.0, 0.0, 0.0);
+  seconds_ = vec4f(0.0);
+  snowOld2_ = 0.0;
+  grown2_ = vec3f(0.0);
+}
 fn topTold() {
   if (!onTold_() && !aloneTold_()) { return; }
-  litter_ = 0.0;
-  litterTop_ = select(0.0, ON_TOP_, onTold_());
+  laidOwn_ = true;
+  // (Half as many, now that they sit on the ground and twice as much of each is seen.)
+  let some = 0.45 * vec3f(pieceTold_.on.y, 0.5 * (pieceTold_.on.x + pieceTold_.on.y), pieceTold_.on.x);
+  // (They gather whole on a soil, little where the ground is full and groups cannot fit: rust-plan/20, part 13.)
+  let gathers = min(vec3f(1.0), 0.12 / max(some, vec3f(1e-3)));
+  laidMuch_ = Much_(some * (1.0 - gathers), some * gathers, -1.0, onRise_(), 0.0);
+  laidSeen_ = laidCovers_() * laidShows_(pieceTold_.on.w);
+  laidMean_ = vec3f(0.0);
+  laidTop_ = select(0.0, ON_TOP_, onTold_());
+  laidDeep_ = pieceTold_.on.w;
 }
-fn strewnTold() -> f32 { return select(1.0, 0.0, laidTold_() && (onTold_() || aloneTold_())); }
 // Its relief there, 0 to 1 of `sole` m and of as much more as what lies on it stands: `h` the ground's own, of a kind.
 fn overTold(h: f32, sole: f32, p: vec2f, kind: i32, px: f32) -> f32 {
-  if (!onTold_()) { return litterOver(h, sole, p); }
-  return clamp((onGround(p, kind, h, sole, pieceTold_.on.xy, pieceTold_.on.w, px) + 0.5 * sole) / (sole + litterTop_), 0.0, 1.0);
+  if (!onTold_()) { return laidGround_(h, sole); }
+  return clamp((onGround(p, kind, h, sole, laidMuch_, laidDeep_, px) + 0.5 * sole) / (sole + laidTop_), 0.0, 1.0);
 }
-// How a proposition is laid, in the place of the game's own way: its first face 1.7 m wide, its second 7.3 and 31 m; seen in depth by its first.
-fn layerTold(own: i32, m: i32, s: i32) -> i32 { return select(own, 2 * m + min(s, 1), aloneTold_()); }
-fn deepAtTold(own: i32) -> i32 { return select(own, 0, aloneTold_()); }
-fn depthTold(own: f32, m: i32) -> f32 { return select(own, closeDepth_(m), aloneTold_()); }
 // The ground's colour by its tone, as the game has it or by the scale, its patches with it; its two kinds, so much of the first.
-fn scaledTold(c: vec3f, t: f32, a: i32, b: i32, by: f32, p: vec2f, px: f32) -> vec3f {
-  if (!aloneTold_()) { return c * t; }
+fn scaledTold(c: vec3f, t: f32, a: i32, b: i32, by: f32, at: vec3f, planes: vec3f, px: f32) -> vec3f {
+  if (!aloneTold_()) { return groundToned_(c, stone_, t, a, b, by, 1.0, at, planes, px); }
+  let p = at.xz;
   return mix(scaledOne_(c, t, b, p, px), scaledOne_(c, t, a, p, px), by);
 }
-// The straw of a cover's grass: its kinds' own (`grassKinds_`, row 3: what their dead blades are standing), by their shares at this summer, as their tufts are
-// picked (draw/shaders/grass/grasses.wgsl `grassKindOf`); past every kind's summers, that of the largest share.
-fn strawTold_(cover: i32) -> vec3f {
-  var straw = vec3f(0.0);
-  var all = 0.0;
-  var most = 0.0;
-  var best = STRAW_;
-  for (var s = 0; s < 4; s++) {
-    let slot = world_.grassSlots_[max(cover, 0) * 4 + s];
-    if (slot.x < 0.5) { break; }
-    let own = world_.grassKinds_[(i32(slot.x + 0.5) - 1) * 8 + 3].xyz;
-    if (slot.y > most) { most = slot.y; best = own; }
-    let w = slot.y * smoothstep(slot.z - 1.5, slot.z + 1.5, fr.u_here.x) * (1.0 - smoothstep(slot.w - 1.5, slot.w + 1.5, fr.u_here.x));
-    straw += w * own;
-    all += w;
-  }
-  return select(best, straw / max(all, 1e-6), all > 1e-3);
-}
 fn scaledOne_(c: vec3f, t: f32, k: i32, p: vec2f, px: f32) -> vec3f {
-  if (k == 0) { return sward_(c, soilC_, strawTold_(select(pieceTold_.covers.y, pieceTold_.covers.x, pieceTold_.kinds.x == 0)), t, p, px); }
-  return scaled_(stained_(c, stone_, p, px, k), stone_, t, k);
+  if (k == 5 && pieceTold_.fell.w > 0.5) { return frozen_(c, t, p, px, i32(pieceTold_.fell.w + 0.5)); }
+  return tonedAs_(c, stained_(c, stone_, p, px, k), stone_, t, k, 1.0, p, px);
 }
-// What lies on it, over its colour and its slopes there.
-fn laidTold(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx: vec2f, dy: vec2f, a: i32, b: i32, by: f32, px: f32) {
-  if (onTold_()) { lyingTold_(c, tilt, p, dx, dy, a, b, by, px); }
+fn shineTold(look: vec3f, sun: vec3f, ambient: vec3f, direct: vec3f) -> vec3f {
+  if (iceShine_ <= 0.0) { return vec3f(0.0); }
+  let n = normalize(mix(v_out, g_n, 0.35));
+  // (Smoother than wet ground: more of the sky from low over it, and the star itself, small and bright.)
+  let low = pow(1.0 - clamp(dot(n, look), 0.0, 1.0), 4.0);
+  let glint = pow(max(dot(n, normalize(look + sun)), 0.0), 900.0);
+  return wetShine(iceShine_, n, look, sun, ambient, direct) + iceShine_ * (0.55 * low * ambient + 1.6 * glint * direct);
+}
+// What fell on it, over its colour and its slopes there and over the stones laid on it.
+fn fellTold(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx: vec2f, dy: vec2f, px: f32) {
+  // (No more of the game's own over them.)
+  if (laidTold_() || pieceTold_.fell.x > 0.0) { stoodHere_ = 0.0; }
   if (pieceTold_.fell.x > 0.0) {
     // (Their colour that of the woods' leaves now, on the trees.)
-    let fell = felled_(*c, vec2f((*tilt).y, (*tilt).w), p, dx, dy, px, pieceTold_.fell, fr.u_tones[4 * 3 + 1], fr.u_floor);
+    fellOwn_ = true;
+    let fell = felled_(*c, vec2f((*tilt).y, (*tilt).w), p, dx, dy, px, pieceTold_.fell, fr.u_tones[4 * 3 + 1]);
+    fellOwn_ = false;
     *c = fell.c;
     *tilt = vec4f((*tilt).x, fell.tilt.x, (*tilt).z, fell.tilt.y);
   }
-}
-fn lyingTold_(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx: vec2f, dy: vec2f, a: i32, b: i32, by: f32, px: f32) {
-  let kind = select(b, a, by >= 0.5);
-  let own = mix(groundHeight(b, p, px), groundHeight(a, p, px), by);
-  let o = onSeen(p, dx, dy, kind, own, mix(depthTold(G_DEPTH[b], b), depthTold(G_DEPTH[a], a), by), pieceTold_.on.xy, pieceTold_.on.w, px);
-  let bare = *c;
-  let dust = 1.04 * bare / mix(1.0, max((*tilt).x, 0.3), 0.5);
-  let its = onOwn(stone_, bare, kind);
-  let thing = scaled_(its, its, o.tone, 3) * o.tint;
-  *c = mix(mix(bare * (1.0 - o.foot), stone_, o.through), mix(thing, dust, o.dust), o.cover);
-  *tilt = vec4f((*tilt).x, mix((*tilt).yzw, vec3f(o.lean.x, 0.0, o.lean.y) * (1.0 - 0.35 * o.dust), o.cover));
 }
 
 // Its light: as much of the sun's as no cloud hides given the sky; then as strong as the eye is opened for it.
@@ -230,15 +220,17 @@ fn lyingTold_(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx:
 fn litTold_(sine: f32) -> f32 {
   return 0.75 * (0.5 * smoothstep(-0.1, 0.9, sine) + 0.3 * smoothstep(-0.05, 0.05, sine - 0.18) + 0.3 * smoothstep(-0.05, 0.05, sine - 0.5));
 }
-fn lightTold(sine: f32) {
-  let level_ = landDirect_ * max(sine, 0.0);
-  landAmbient_ += pieceTold_.light.y * level_ * vec3f(0.97, 1.0, 1.04);
-  landDirect_ *= 1.0 - pieceTold_.light.y;
+fn lightTold(l: ptr<function, Falls_>) {
+  let sine = (*l).to.y;
+  let level_ = (*l).direct * max(sine, 0.0);
+  (*l).ambient += pieceTold_.light.y * level_ * vec3f(0.97, 1.0, 1.04);
+  (*l).direct *= 1.0 - pieceTold_.light.y;
   if (pieceTold_.light.w > 0.0) {
-    let k = pieceTold_.light.w / max(dot(landDirect_ * litTold_(sine) * pieceTold_.light.z + landAmbient_, vec3f(0.2126, 0.7152, 0.0722)), 1e-6);
-    landDirect_ *= k;
-    landAmbient_ *= k;
+    let k = pieceTold_.light.w / max(dot((*l).direct * litTold_(sine) * pieceTold_.light.z + (*l).ambient, vec3f(0.2126, 0.7152, 0.0722)), 1e-6);
+    (*l).direct *= k;
+    (*l).ambient *= k;
   }
+  *l = overGround_(*l);
 }
 
 fn sizeTold(s: i32) -> f32 { return select(1.0, 0.0, pieceTold_.covers.z >= 0 && s != pieceTold_.covers.z); }

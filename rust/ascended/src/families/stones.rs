@@ -1,9 +1,10 @@
-//! The Nature Viewer's stones (docs/ascended-editor-plan/04-the-phases.md, A9): the plant maker's nine rocks by the eleven ways a stone comes to lie
+//! The Nature Viewer's stones (docs/ascended-editor-plan/04-the-phases.md, A9): the plant maker's nine rocks and ice by the fourteen ways a stone comes to lie
 //! (`forms::rocks`); the world's own sixteen at most, its bedrock's and what else its crust makes (`numbers::stones`), any other laid as the
 //! world's ground of that way would have it.
 use desk::flown::Flown;
 use forms::rocks::families::{FAMILIES, Family as Rock, Rocks};
 use forms::rocks::kinds::{Grounds, Place, Stone, WAYS, stones_in};
+use forms::rocks::looks::{PAINTED, rock_of, wearing};
 use forms::rocks::whole::{FULL_MOST, MIDDLE_MOST, form_of};
 use world::numbers::covers::covers_of;
 use world::numbers::grounds::grounds_of;
@@ -12,7 +13,6 @@ use world::worlds::Mapped;
 
 use crate::families::little::{Little, Show};
 use crate::families::small::{Family, Which, listed};
-use crate::textures::faced::ROCKS;
 
 /// The ways by name, in `WAYS`' order.
 const WAY_NAMES: [&str; WAYS.len()] = {
@@ -70,7 +70,7 @@ impl Family for Stones {
     const FORM: (&'static str, &'static str) = ("Rock", "Stones: the rock");
     const SECOND: Option<(&'static str, &'static str, &'static [&'static str])> = Some(("How it came", "Stones: how it came", &WAY_NAMES));
     const SHOWN: &'static [(&'static str, Show)] =
-        &[("One stone", Show::One), ("Its shapes", Show::Forms), ("Twelve, at the sizes it lies at", Show::Twelve), ("Five of its kind, each its seed", Show::Side), ("Its paints: the game's, then those proposed", Show::Paints)];
+        &[("One stone", Show::One), ("Its shapes", Show::Forms), ("Twelve, at the sizes it lies at", Show::Twelve), ("Five of its kind, each its seed", Show::Side), ("Its rock's looks", Show::Looks)];
     const MOST: [usize; 2] = [FULL_MOST, MIDDLE_MOST];
 
     fn read(mapped: &Mapped) -> Read {
@@ -91,19 +91,8 @@ impl Family for Stones {
         let family = FAMILIES[rock].1;
         Stone::of_in(seed, (family, WAYS[way].1), &r.place(way), (family == Rock::of(r.grounds.rock), r.grounds.oxygen), &table[rock])
     }
-    fn faced(k: &Stone) -> Option<(usize, bool)> {
-        let folder = match k.family {
-            Rock::Plutonic => "granite",
-            Rock::Volcanic => "basalt",
-            Rock::Clastic => "sandstone",
-            Rock::Carbonate => "limestone",
-            Rock::Foliated => "slate",
-            Rock::Quartzite => "quartz",
-            Rock::Pyroclastic => "scoria",
-            Rock::Gneiss => "gneiss",
-            Rock::Conglomerate => "conglomerate",
-        };
-        ROCKS.iter().position(|r| r.folder == folder).map(|rock| (rock, k.wear > 0))
+    fn looks(k: &Stone) -> Vec<Stone> {
+        (0..PAINTED[rock_of(k.family)].looks).map(|look| Stone { wears: wearing(k.family, look, k.wear > 0), ..k.clone() }).collect()
     }
     fn triangles(k: &Stone) -> [usize; 2] {
         let f = form_of(k, 0);

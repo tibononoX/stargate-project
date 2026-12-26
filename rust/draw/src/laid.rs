@@ -14,7 +14,7 @@ static PIECES: [Laid; 2] = [laid(8, Vertex, &GRID), laid(64, Instance, &PIECE)];
 const CORNER: [Attribute; 4] = attributes![0 => Snorm16x4, 1 => Snorm8x4, 2 => Unorm10_10_10_2, 3 => Float16x2];
 const STOOD: [Attribute; 5] = attributes![4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Uint32, 9 => Float32x4];
 static TREES: [Laid; 2] = [laid(crate::trees::CORNER, Vertex, &CORNER), laid(size_of::<crate::trees::Stood>() as u64, Instance, &STOOD)];
-// (A far tree of a tile, then the tile's move onto the chart now, one for all, read again by each: trees.rs `MOVE`.)
+// (A far tree of a tile, then the tile's move onto the chart now, one for all, read again by each: moves.rs.)
 const MOVED: [Attribute; 1] = attributes![8 => Float32x4];
 static TILED: [Laid; 2] = [laid(size_of::<crate::trees::Stood>() as u64, Instance, &STOOD), laid(0, Instance, &MOVED)];
 // (A thing's corner, nine numbers; a thing lying, twelve: strewn.rs.)
@@ -40,11 +40,11 @@ static CARDS: [Laid; 2] = [laid(8, Vertex, &CARD), laid(64, Instance, &TUFT)];
 const GROUPED: [Attribute; 2] = attributes![0 => Float32x4, 1 => Float32x4];
 static GROUP: [Laid; 1] = [laid(32, Instance, &GROUPED)];
 
-// (A corner of the gate, nine numbers, and which of those drawn it is of; a line engraved in it, nine, and which.)
+// (A corner of the gate, nine numbers, and which of those drawn it is of; a line engraved in it, nine, its neighbours' far ends, and which.)
 const DRAWN: [Attribute; 1] = attributes![3 => Float32];
 static GATE: [Laid; 2] = [laid(36, Vertex, &THING), laid(4, Instance, &DRAWN)];
-const CUT: [Attribute; 4] = attributes![0 => Float32x4, 1 => Float32x4, 2 => Float32, 3 => Float32];
-static CUTS: [Laid; 1] = [laid(40, Instance, &CUT)];
+const CUT: [Attribute; 6] = attributes![0 => Float32x4, 1 => Float32x4, 2 => Float32, 4 => Float32x3, 5 => Float32x3, 3 => Float32];
+static CUTS: [Laid; 1] = [laid(64, Instance, &CUT)];
 // (A corner of the DHD, eight numbers: its place, its way out, its part and its key.)
 const KEYED: [Attribute; 3] = attributes![0 => Float32x3, 1 => Float32x3, 2 => Float32x2];
 static DHD: [Laid; 1] = [laid(32, Vertex, &KEYED)];
@@ -108,6 +108,7 @@ pub(crate) fn of(base: &str) -> &'static [Laid] {
         "cards" => &CARDS,
         "stonePainter" => &THINGS[..1],
         "sprigged" => &PLANTS[..1],
+        "under" => &PLANTS[1..],
         "grouper" => &GROUP,
         "gate" | "gateshade" => &GATE,
         "gateLines" => &CUTS,

@@ -23,6 +23,8 @@ pub struct Dhded {
     lights: DhdLights,
     room: Room,
     told: Box<made::Dhd>,
+    /// It on the card, once put there (`Gated::kept_on`).
+    kept: Option<draw::dhd::Kept>,
 }
 impl Dhded {
     /// How many triangles it is.
@@ -37,7 +39,25 @@ impl Dhded {
         let mut pictures = smaller(&first);
         pictures.insert(0, first);
         let mesh = dhd_mesh(&keys).map_err(|e| println!("the DHD's model: {e}")).ok()?;
-        Some(Dhded { mesh, places: key_places(&keys), look: look_of(&keys, None, ""), keys, pictures, lights: DhdLights::default(), room: Room::default(), told: Box::new(bytemuck::Zeroable::zeroed()) })
+        Some(Dhded { mesh, places: key_places(&keys), look: look_of(&keys, None, ""), keys, pictures, lights: DhdLights::default(), room: Room::default(), told: Box::new(bytemuck::Zeroable::zeroed()), kept: None })
+    }
+    pub(crate) fn kept(&self) -> Option<&draw::dhd::Kept> {
+        self.kept.as_ref()
+    }
+    /// Put on the card, on any thread, if it is not.
+    pub(crate) fn kept_on(&mut self, by: (&wgpu::Device, &wgpu::Queue)) {
+        if self.kept.is_none() {
+            let sizes: Vec<&[u8]> = self.pictures.iter().map(|p| p.bytes.as_slice()).collect();
+            let first = (self.pictures[0].wide as u32, self.pictures[0].high as u32);
+            self.kept = Some(draw::dhd::Kept::of(by, (&self.mesh.corners, &self.mesh.triangles, self.mesh.solid as u32), first, &sizes));
+        }
+    }
+    pub(crate) fn lost(&mut self) {
+        self.kept = None;
+    }
+    /// Its lights as they are the first time: each there at once, at its next frame.
+    pub(crate) fn afresh(&mut self) {
+        self.lights = DhdLights::default();
     }
     /// A frame: its lights a step on (`beat`: the clock, ms), and it told to the scene as it is seen; none: it is not here. `high`: its ground's
     /// height where it stands, m; `ground`: the light off the ground; `in_view`: whether it is drawn (out of the view it still casts its shadow).
@@ -47,9 +67,8 @@ impl Dhded {
         let Some((s, high, ground)) = seen else { return scene.dhd_told(&card.queue, None, false) };
         // (A scene that has not its model yet: another card's, or its world's come back to.)
         if !scene.dhd_has() {
-            let sizes: Vec<&[u8]> = self.pictures.iter().map(|p| p.bytes.as_slice()).collect();
-            let first = (self.pictures[0].wide as u32, self.pictures[0].high as u32);
-            if let Err(e) = scene.dhd_put((&card.device, &card.queue), (&self.mesh.corners, &self.mesh.triangles, self.mesh.solid as u32), first, &sizes) {
+            self.kept_on((&card.device, &card.queue));
+            if let Some(Err(e)) = self.kept.as_ref().map(|k| scene.dhd_given(&card.device, k)) {
                 println!("the DHD's model: {e}");
                 return;
             }

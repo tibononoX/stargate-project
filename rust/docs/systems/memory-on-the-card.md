@@ -11,10 +11,11 @@ The numbers and pictures of what is drawn put on the card, bound by the names th
 - `draw/src/data.rs`
 - `draw/src/groups.rs`
 - `draw/src/scene.rs`
+- `desk/src/laying.rs`
 
-**Door**: `Given` (`read`, `empty`), `Files`; `Scene` (`new`, `new_beside`: one drawn only to be laid into another's, [a world on the card](a-world-on-the-card.md); `again` (its layers hidden kept), `hide`, `hidden` (its layers hidden: [the frame's list](frame-list.md)), `give`, `look`, `live`, `land`, `resize`, `tables`, `bytes`; `seen_deep`: the last frame's depth and its window's ways, for a viewer laying something over the view by where each place is, the Ascended Editor's; its `marks` go with it to another card; its `trees`: [trees drawn](trees-drawn.md); its `things`, its `sown_far` (a world's own kinds far off) and its `stone_far` (its stones): [things drawn](things-drawn.md); its `grass` and its `meadow`: [grass](grass.md)); `groups::Source` (its `numbers`: another world's numbers bound in the place of this one's, its ground baked from afar).
+**Door**: `Given` (`read`, `empty`), `Files`; `Scene` (`new`, `new_beside`: one drawn only to be laid into another's, made on any thread of what that one lends it (`Scene::lends`, `Lends`: its programs, `programs::Lent`; the pictures they share, `pictures::Common`, `pictures::SHARED`), its programs then asked for (`asks`), [a world on the card](a-world-on-the-card.md); `again` (its layers hidden kept), `hide`, `hidden` (its layers hidden: [the frame's list](frame-list.md)), `give`, `look`, `live`, `land`, `resize`, `resize_by` (one beside another's, sharing that one's), `tables`, `bytes`; `seen_deep`: the last frame's depth and its window's ways, for a viewer laying something over the view by where each place is, the Ascended Editor's; its `marks` go with it to another card; its `trees`: [trees drawn](trees-drawn.md); its `things`, its `sown_far` (a world's own kinds far off) and its `stone_far` (its stones): [things drawn](things-drawn.md); its `grass` and its `meadow`: [grass](grass.md)); `groups::Source` (its `numbers`: another world's numbers bound in the place of this one's, its ground baked from afar); `desk::laying` (`beside`, `Laying`, `Leaving`, `gives_way`).
 
-Door sum: `00a39064`
+Door sum: `3e53b69c`
 
 ## In and out
 
@@ -25,6 +26,7 @@ Door sum: `00a39064`
 - Four groups: the world's and the frame's numbers with the samplers; the land's lists and maps; the air's pictures; what is a program's own. The first three are bound once a pass, for all programs alike.
 - What is bound is found by its name in the shader: `bound::made` says the name, the place, the kind.
 - `Scene` keeps the `Given`: a card lost, `again` makes the rest on another.
+- What a job makes is put there by another job while one plays (`desk::laying`: `Laying`, `beside`), and no frame waits for it. The card's memory is one thread's at a time: large things go there one by one, a frame let through between them (`gives_way`). What drew a world is let go of some frames after its last (`Leaving`): at once, the card's list of the frames sent was its last holder, and the frame that next looked there gave back a world's gigabyte itself (456 ms, 2026-12-25); through a gate, the old land, the worlds held and their scenes too, one a frame, each on a job's thread.
 
 ## What is modular
 
@@ -32,6 +34,7 @@ Another picture or list for a shader: its line in `draw/shaders/bound.wgsl`, its
 
 ## What must hold
 
+- What is let go goes some frames later, one a frame: `what_is_left_goes_one_a_frame_once_no_frame_draws_from_it`.
 - A card lost is met with the same picture: `a_lost_card_is_met`.
 - A block of another length than its shader's is refused: `a_block_of_another_length_is_refused`.
 

@@ -2,6 +2,7 @@
 use std::sync::Arc;
 
 use super::trend::{Trend, trend};
+use super::week::began;
 use super::{Job, Read, called};
 use crate::clock::{Clock, DAY, HOUR, took};
 use crate::read::git::TRUNK;
@@ -24,7 +25,7 @@ pub struct Ran {
 }
 
 /// The frame's passes on the card (`rust/draw/src/list.rs`) as the owner would name them; a stretch of the processor's has its words already.
-const PASSES: [(&str, &str); 19] = [
+const PASSES: [(&str, &str); 23] = [
     ("air", "the air afar"),
     ("pack", "the land's shape"),
     ("coarse", "the land's far slopes"),
@@ -41,6 +42,10 @@ const PASSES: [(&str, &str); 19] = [
     ("smooth", "the edges smoothed"),
     ("rays", "the sun's rays"),
     ("shafts", "the sun's rays laid over"),
+    ("smoothLight", "the edges smoothed, in light"),
+    ("raysLight", "the sun's rays, in light"),
+    ("glow", "the glow round what is bright"),
+    ("tone", "the light given to the screen"),
     ("hud", "the jumper's display"),
     ("keep", "kept for the next frame"),
     ("show", "put on the screen"),
@@ -91,13 +96,16 @@ pub enum Span {
     Day,
     #[default]
     Week,
+    /// The plan's own week, from when it began (`week::begun`); where that is not known, the last seven days.
+    Plan,
     Month,
     All,
 }
-pub const SPANS: [(Span, &str); 6] = [
+pub const SPANS: [(Span, &str); 7] = [
     (Span::Hour, "The last hour"),
     (Span::Today, "Today"),
     (Span::Day, "The last 24 hours"),
+    (Span::Plan, "This week"),
     (Span::Week, "The last 7 days"),
     (Span::Month, "The last 30 days"),
     (Span::All, "All that is kept"),
@@ -109,7 +117,7 @@ impl Span {
             Span::Hour => now - HOUR,
             Span::Today => clock.midnight(now),
             Span::Day => now - DAY,
-            Span::Week => now - 7 * DAY,
+            Span::Week | Span::Plan => now - 7 * DAY,
             Span::Month => now - 30 * DAY,
             Span::All => i64::MIN,
         }
@@ -141,13 +149,15 @@ pub struct Runs {
     pub people: Vec<Group>,
     /// Those played by the owner, and the sessions', by what they were for.
     pub kinds: Vec<Group>,
+    /// The owner's own, and all the sessions' together; none, where there is no such run.
+    pub whose: [Option<Group>; 2],
     /// What changed from the earlier ones to the later.
     pub trend: Trend,
 }
 
 /// Every run of that time that tells of its frames.
 pub fn all(r: &Read, span: Span, clock: Clock, now: i64) -> Runs {
-    let from = span.from(clock, now);
+    let from = began(r, span, clock, now);
     let one = |run: &Arc<Run>| {
         let job = job(r, run);
         let going = run.end == End::None && now - run.last < OVER;
@@ -176,9 +186,13 @@ pub fn all(r: &Read, span: Span, clock: Clock, now: i64) -> Runs {
     for g in &mut kinds {
         g.job = each.iter().map(|r| r.job).find(|j| by(*j) == g.name);
     }
+    let whose = [true, false].map(|yours| {
+        let of: Vec<Ran> = each.iter().filter(|r| (r.job == Job::Yours) == yours).cloned().collect();
+        grouped(&of, |_| String::new()).pop()
+    });
     let trend = trend(&each);
     each.sort_by_key(|r| !r.going);
-    Runs { span, timed: by_age.iter().filter(|r| r.times.frames() > 0).count(), since: clock.when(all.at, now), long: length(all.time), worlds, people, kinds, trend, all, each }
+    Runs { span, timed: by_age.iter().filter(|r| r.times.frames() > 0).count(), since: clock.when(all.at, now), long: length(all.time), worlds, people, kinds, whose, trend, all, each }
 }
 fn world(run: &Run) -> String {
     if run.world.is_empty() { "A view of its own".into() } else { format!("World {}", run.world) }

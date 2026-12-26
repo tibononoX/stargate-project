@@ -1,4 +1,4 @@
-//! The eleven kinds of ground the game paints (`world/rules/made/inputs.wgsl` `painted`), in its order; the lights they are looked at by, how far from, on
+//! The eleven kinds of ground the game paints (`world/rules/made/inputs.wgsl` `painted`), in its order, and ice, which it paints as snow yet; the lights they are looked at by, how far from, on
 //! what shape of ground.
 
 use rules::environment::{Environment, Rock, rock_of};
@@ -9,22 +9,27 @@ pub struct Kind {
     pub name: &'static str,
     pub folder: &'static str,
     pub cover: i32,
+    /// The kind of the game's whose two layers it is painted in: its own, but for one the game has not yet.
+    pub paints: usize,
 }
-const fn kind(name: &'static str, folder: &'static str, cover: i32) -> Kind {
-    Kind { name, folder, cover }
+const fn kind(name: &'static str, folder: &'static str, cover: i32, paints: usize) -> Kind {
+    Kind { name, folder, cover, paints }
 }
-pub const KINDS: [Kind; 11] = [
-    kind("Grass", "grass", 5),
-    kind("Earth", "earth", 4),
-    kind("Litter", "litter", 4),
-    kind("Rock", "rock", 1),
-    kind("Scree", "scree", 1),
-    kind("Snow", "snow", 0),
-    kind("Sand", "sand", 15),
-    kind("Humus", "humus", 22),
-    kind("Gravel", "gravel", 11),
-    kind("Crust", "crust", 14),
-    kind("Mud", "mud", 24),
+/// Ice (rust-plan/20, part 15).
+pub const ICE: usize = 11;
+pub const KINDS: [Kind; 12] = [
+    kind("Grass", "grass", 5, 0),
+    kind("Earth", "earth", 4, 1),
+    kind("Litter", "litter", 4, 2),
+    kind("Rock", "rock", 1, 3),
+    kind("Scree", "scree", 1, 4),
+    kind("Snow", "snow", 0, 5),
+    kind("Sand", "sand", 15, 6),
+    kind("Humus", "humus", 22, 7),
+    kind("Gravel", "gravel", 11, 8),
+    kind("Crust", "crust", 14, 9),
+    kind("Mud", "mud", 24, 10),
+    kind("Ice", "ice", 0, 5),
 ];
 /// What may be laid on a kind, by its name and its file (`ascended/textures/on/`): a sheet of sixteen for the large ones, its first face, and of sixteen for the small.
 pub const THINGS: [(&str, &str); 1] = [("Stones", "stones")];
@@ -82,10 +87,15 @@ pub const SIZES: [&str; 4] = ["All three", "1.7 m alone", "7.3 m alone", "31 m a
 mod tests {
     use super::*;
 
-    /// As many as the game paints, two layers each; the covers their colours are of are there; the sizes named are the game's.
+    /// As many as the game paints, two layers each, but its three ices, whose propositions are laid in its snow's, and the fourteen other looks of its
+    /// grounds, the stones, the leaves and the needles laid on them, and the cracks; the covers their colours are of are there; the sizes named are the game's; its stones are in the paint's order.
     #[test]
     fn they_are_the_games() {
-        assert_eq!(2 * KINDS.len(), world::moment::LAYERS);
+        assert_eq!(2 * (ICE + 17) + 8, world::moment::LAYERS);
+        let cracked = std::fs::read_to_string("../draw/shaders/ground/cracked.wgsl").unwrap_or_default();
+        assert!(cracked.contains(&format!("const CRACKED_: i32 = {};", world::moment::LAYERS / 2 - 1)), "the cracks are the last");
+        assert!(STONES.iter().enumerate().all(|(i, s)| s.1 as usize == i), "the ground is painted by its stone's place among them");
+        assert!(KINDS.iter().enumerate().all(|(k, kind)| kind.paints == if k == ICE { 5 } else { k }));
         assert!(KINDS.iter().all(|k| (0..32).contains(&k.cover)));
         let paint = std::fs::read_to_string("../world/rules/made/groundPaint.wgsl").unwrap_or_default();
         assert!(paint.contains("G_REPEAT: array<f32, 3> = array<f32, 3>(1.7, 7.3, 31.0)"), "the sizes named here are to be those laid");

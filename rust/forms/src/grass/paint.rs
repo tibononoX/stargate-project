@@ -4,6 +4,7 @@
 use base::stream::Stream;
 
 use super::genes::{Grass, Head};
+use super::seen::CUT;
 use super::stems::{AWNS, HEAD_FROM, Shape, Sort, Stem, stems_of};
 use crate::species::seed_in;
 
@@ -47,7 +48,7 @@ const HEAD_TONE: f64 = 1.0 / 1.22;
 /// A seed stem's stalk, of its blade's half width; how much of a texel a head's awns cover, a plume's hairs.
 const STALK: f64 = 0.35;
 const HAIRS: f64 = 0.3;
-const PLUME: f64 = 0.55;
+const PLUME: f64 = 0.5;
 /// How much of a fully awned spike's head is its awns over its ear.
 const EAR_AWNS: f64 = 0.45;
 /// The plant maker's salts for the grass's pictures (docs/plant-maker-plan/01): where a picture's tufts and blades stand, which its blades are;
@@ -140,7 +141,7 @@ fn head_line(row: &mut [f32], (middle, half, u): (f64, f64, f64), side: f64, sh:
         Head::TightPanicle => (0.0, (1.5 * bell.sqrt()).max(STALK * (1.0 - u)), 1.0),
         Head::Spike => (0.0, 1.1 * ((1.0 - u) * 5.0).min(1.0), 1.0),
         Head::SedgeSpike => (0.0, 1.3 * ((1.0 - u) * 4.0).min(1.0), 1.0),
-        Head::Plume => (0.0, (3.2 * bell.sqrt()).max(STALK * (1.0 - u)), PLUME),
+        Head::Plume => (0.0, (2.4 * bell.sqrt()).max(STALK * (1.0 - u)), PLUME),
         Head::Cotton => (0.0, (2.6 * bell.sqrt()).max(STALK * (1.0 - u)), 1.0),
         Head::Fingers => (0.0, 1.9 * u + 0.2, 1.0),
         Head::OneSided => (0.9 * side, 1.5, 1.0),
@@ -242,13 +243,45 @@ pub fn smaller(of: &[u8], wide: usize, high: usize) -> Vec<u8> {
     }
     out
 }
+/// How much of a picture is past the cut, 0 to 1: what a card shows of it.
+fn past_cut(layer: &[u8]) -> f64 {
+    layer.chunks_exact(4).filter(|t| f64::from(t[3]) >= CUT * 255.0).count() as f64 / (layer.len() / 4) as f64
+}
+/// Smaller pictures (`each` bytes a layer) with as much past the cut as their full ones (`shares`): a blade thinner than a texel, averaged with the gap beside it,
+/// fell under it, and a sward went bare where its cards are small to the eye (docs/rust-plan/22-how-plants-look, PL4). A texel's numbers all by the same, so its
+/// colour, each over its cover, stays.
+fn kept(sizes: &[u8], each: usize, shares: &[f64]) -> Vec<u8> {
+    let mut out = sizes.to_vec();
+    for (layer, share) in out.chunks_exact_mut(each).zip(shares) {
+        let mut many = [0usize; 256];
+        layer.chunks_exact(4).for_each(|t| many[t[3] as usize] += 1);
+        // (The cover that as many texels have, as were past the cut.)
+        let (want, mut over, mut at) = ((share * (each / 4) as f64 + 0.5) as usize, 0, 255);
+        while at > 1 && over + many[at] <= want {
+            over += many[at];
+            at -= 1;
+        }
+        let by = (CUT * 255.0 / (at as f64 + 1.0)).clamp(BROUGHT[0], BROUGHT[1]);
+        for t in layer.chunks_exact_mut(4) {
+            let by = by.min(255.0 / f64::from(t[3]).max(1.0));
+            t.iter_mut().for_each(|c| *c = (f64::from(*c) * by + 0.5) as u8);
+        }
+    }
+    out
+}
+/// How much a smaller picture's cover is brought back at the most, each way; to how few texels across it is.
+const BROUGHT: [f64; 2] = [0.6, 4.0];
+const KEPT_TO: usize = 8;
 /// These kinds' pictures with their smaller ones, down to one texel: what the card is given, kind k's at layers k × `PER_KIND` on.
 pub fn card_sizes(kinds: &[Grass]) -> Vec<Vec<u8>> {
     let mut sizes = vec![card_pictures(kinds, 0, kinds.len() * PER_KIND)];
+    let shares: Vec<f64> = sizes[0].chunks_exact(WIDE * HIGH * 4).map(past_cut).collect();
     let (mut w, mut h) = (WIDE, HIGH);
+    let mut plain = sizes[0].clone();
     while w > 1 || h > 1 {
-        sizes.push(smaller(&sizes[sizes.len() - 1], w, h));
+        plain = smaller(&plain, w, h);
         (w, h) = ((w / 2).max(1), (h / 2).max(1));
+        sizes.push(if w >= KEPT_TO { kept(&plain, w * h * 4, &shares) } else { plain.clone() });
     }
     sizes
 }

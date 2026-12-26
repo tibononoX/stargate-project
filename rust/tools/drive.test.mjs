@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { asked, behind, driven, held, sent, timing } from './drive.mjs';
+import { asked, behind, cleared, done, driven, held, sent, timing, whole } from './drive.mjs';
 
 /** A folder, with a program that takes its orders and answers `says` to each file of them. */
 function copy(t, says) {
@@ -31,6 +31,16 @@ test('what is asked: orders, or a program opened with its own options', () => {
   const o = asked(['out', '--open=desk.exe', '--world=3000', '--who=me']);
   assert.deepEqual([o.open, o.options, o.orders], ['desk.exe', ['--world=3000', '--who=me'], []]);
   assert.throws(() => asked(['--open=desk.exe']));
+  const l = asked(['out', '--open=desk.exe', '--do=a.orders', '--world=3000']);
+  assert.deepEqual([l.list, l.options, l.most, o.list, o.most], ['a.orders', ['--world=3000'], 900, undefined, 110]);
+  assert.throws(() => asked(['out', '--do=a.orders']), /--open/);
+});
+test('what was left for the copy before is no order of the next one', (t) => {
+  const folder = mkdtempSync(path.join(tmpdir(), 'drive-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  for (const f of ['1766500000000-000000-12.orders', '1766500000000-000001-12.taken', '1766500000000-000001-12.answer', 'orders.txt', 'a.png']) writeFileSync(path.join(folder, f), 'close\n');
+  cleared(folder);
+  assert.deepEqual(readdirSync(folder).sort(), ['a.png', 'orders.txt']);
 });
 test('another session timing is known, one\'s own is not in the way', () => {
   const t = { who: 'a', timing: true, started: 1, root: 'F:/other' };
@@ -63,4 +73,21 @@ test('an order that could not be done, one too long, no program there: told apar
   if (process.platform === 'win32') assert.equal(driven(folder), null);
   assert.equal((await sent(folder, ['screen'], { runs: () => false })).code, 2);
   assert.equal((await sent(path.join(folder, 'nowhere'), ['screen'])).code, 2);
+});
+test('a list done in a copy opened for it ends with its close, once, whatever becomes of it', async (t) => {
+  assert.deepEqual(whole(['key W', 'close', '']), ['wait settled', 'key W', '', 'close']);
+  // Done, and closed by its last order.
+  const a = copy(t, 'done 3 of 3\n');
+  assert.deepEqual([await done(a.folder, ['key W'], { runs: () => a.taken.length === 0 }), a.taken.length], [{ code: 0, answer: 'done 3 of 3\n' }, 1]);
+  // Still at it: a `close` alone, then ended if it stands there still.
+  const b = copy(t, '');
+  const ended = [];
+  const { code, answer } = await done(b.folder, ['wait 50'], { most: 0.1, closes: 0.1, runs: () => true, ends: (pid) => ended.push(pid) });
+  assert.deepEqual([code, ended, b.taken.at(-1)], [3, [process.pid], 'close\n']);
+  assert.match(answer, /still at it[^]*it did not close: ended/);
+});
+test('one that closed by itself is told so', async (t) => {
+  const { folder } = copy(t, '');
+  writeFileSync(path.join(folder, 'log.txt'), 'a card\nclosed by itself: no order for 180 s\n');
+  assert.match((await sent(folder, ['screen'], { runs: () => false })).answer, /closed by itself: no order for 180 s; 'stay 10'/);
 });

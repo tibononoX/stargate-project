@@ -18,6 +18,7 @@ pub mod chased;
 pub mod clocked;
 pub mod cold;
 pub mod controls;
+pub mod crossing;
 pub mod crowns;
 pub mod files;
 pub mod ending;
@@ -25,18 +26,26 @@ pub mod flown;
 pub mod fly;
 pub mod aboarding;
 pub mod afield;
+pub mod spread;
+pub mod creepers;
+pub mod crests;
 pub mod ahead;
 pub mod beside;
+pub mod far_land;
+pub mod footfalls;
 pub mod forest;
 pub mod groups;
 pub mod heard;
+pub mod taped;
 pub mod hinted;
+pub(crate) mod in_step;
 pub mod kept;
 pub mod lips;
 pub mod live;
 pub mod bent;
 pub mod lain;
 pub mod lay;
+pub mod laying;
 pub mod lying;
 pub mod dhded;
 pub mod dhd_hand;
@@ -45,6 +54,9 @@ pub mod dialling;
 pub mod displays;
 #[cfg(feature = "driven")]
 pub mod driven;
+#[cfg(feature = "driven")]
+pub mod ear;
+pub(crate) mod gate_ahead;
 pub mod gated;
 pub mod horizoned;
 pub mod hud;
@@ -57,6 +69,7 @@ pub mod hud_painter;
 pub mod hud_holo;
 pub mod hud_land;
 pub mod hud_dock;
+pub mod hud_names;
 pub mod hud_orbit;
 pub mod hud_pictured;
 pub mod hud_places;
@@ -71,8 +84,11 @@ pub mod meadowed;
 pub mod memory;
 pub mod loading;
 pub mod made;
+pub mod maps_ahead;
+pub mod onland;
 pub mod open;
 pub mod opening;
+mod opens;
 pub mod packed;
 pub mod pads;
 pub mod played;
@@ -83,10 +99,13 @@ pub mod pops;
 pub mod posed;
 pub mod reference;
 pub mod remade;
+pub mod dress;
 pub mod quarry;
 pub mod specked;
 pub mod sped;
+mod small_lamps;
 pub mod stands;
+pub mod stirring;
 pub mod stones;
 pub mod stood;
 pub(crate) mod coming;
@@ -103,6 +122,19 @@ pub mod screened;
 pub mod shaped;
 pub mod shipped;
 pub mod shot;
+#[cfg(all(windows, feature = "watch"))]
+pub mod shown;
+/// A player's game, and a page, have no hidden run to show.
+#[cfg(not(all(windows, feature = "watch")))]
+pub mod shown {
+    #[derive(Clone, Default)]
+    pub struct Shown;
+    pub fn begins(_: &crate::card::Card) {}
+    pub fn anew(_: &crate::card::Card, _: &str) {}
+    pub fn loads(_: &crate::card::Card, _: impl FnOnce() -> ui::loading::Opening) {}
+    pub fn frame(_: &crate::card::Card, _: &draw::scene::Scene) {}
+    pub fn ends(_: &crate::card::Card) {}
+}
 pub mod sight;
 pub mod start;
 pub mod told;
@@ -112,6 +144,8 @@ pub mod tunnelled;
 pub mod turfed;
 pub mod underfoot;
 pub mod views;
+pub mod wading;
+mod wading_water;
 pub mod walking;
 pub mod whereabouts;
 pub mod watched;

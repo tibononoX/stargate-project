@@ -87,7 +87,7 @@ impl Ground {
 
     /// Its squares as they are now held.
     pub fn squares(&mut self, queue: &wgpu::Queue, now: &Squares) {
-        self.squares.hold(queue, now.held());
+        self.squares.hold(queue, now.held(), usize::MAX);
     }
 
     /// Pieces made, each into its slot. False: their programs are not there yet, and nothing was.
@@ -203,19 +203,25 @@ impl Scene {
     }
     /// Its pieces' lists as another scene's of the same world hold them (`from`): the world left at a switch, its scene opened anew (desk's
     /// `Making::keep`) while its land still tells its pieces made there; its room grown to that one's first. What it draws from its first frame is
-    /// what that one drew, none of it made again.
-    pub fn pieces_from(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, from: &Scene) -> Result<(), String> {
-        let (Some(was), Some(g)) = (from.ground.as_ref(), self.ground.as_mut()) else { return Ok(()) };
+    /// what that one drew, none of it made again. Its map's squares go over whole, that one left with this one's, empty (put on the card again they
+    /// took a frame of 30 to 60 ms), and its land baked for afar, that one left without (its table told anew: `Afar::all`).
+    pub fn pieces_from(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, from: &mut Scene) -> Result<(), String> {
+        let (Some(was), Some(g)) = (from.ground.as_mut(), self.ground.as_mut()) else { return Ok(()) };
         let mut encoder = device.create_command_encoder(&Default::default());
-        let grew = g.room < was.room;
-        if grew {
+        if g.room < was.room {
             g.grow(device, &mut encoder, &mut self.data, was.room);
         }
+        std::mem::swap(&mut g.squares, &mut was.squares);
+        self.data.pictures.insert("u_tiles".into(), g.squares.view());
+        self.data.buffers.insert("u_where".into(), g.squares.places_there.clone());
         for (there, here) in [(&was.atlas, &g.atlas), (&was.slopes, &g.slopes)] {
             encoder.copy_buffer_to_buffer(there, 0, here, 0, there.size().min(here.size()));
         }
         queue.submit([encoder.finish()]);
-        if grew { self.regroup(device) } else { Ok(()) }
+        match was.afar.take() {
+            Some(pages) => self.afar_given(device, pages),
+            None => self.regroup(device),
+        }
     }
     /// Whether a program its land is made with is not there yet (`Land::lacks`).
     pub fn lacks_land(&self) -> bool {

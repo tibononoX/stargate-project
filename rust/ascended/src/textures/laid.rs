@@ -22,7 +22,7 @@ struct Texts {
     own: Arc<[Bind]>,
 }
 /// The layers a part is laid with, in the place of the game's: their picture, their means, whether their colours are read by a scale of their tone.
-pub type Layers<'a> = Option<(&'a wgpu::TextureView, [V4<f32>; LAYERS], bool)>;
+pub type Layers<'a> = Option<(&'a wgpu::TextureView, [V4<f32>; LAYERS], u8)>;
 
 #[derive(Default)]
 pub struct Ground {
@@ -144,7 +144,7 @@ impl Ground {
         for (k, (layers, [x, wide])) in parts.iter().zip(split(size[0], parts.len())).enumerate() {
             let part = [x as f32, 0.0, wide as f32, size[1] as f32];
             let frame = told("a piece's numbers", bytemuck::bytes_of(&*look.frame(world, layers.as_ref().map(|l| l.1))));
-            let block = told("a piece's place", bytemuck::cast_slice(&look.told(part, layers.as_ref().is_some_and(|l| l.2))));
+            let block = told("a piece's place", bytemuck::cast_slice(&look.told(part, layers.as_ref().map_or(0, |l| l.2))));
             let numbers = [("fr", &frame), ("pieceTold_", &block), ("mounds_", &mounds)];
             let but: Vec<(&str, &wgpu::TextureView)> = layers.iter().map(|l| ("u_ground", l.0)).chain([("u_things_", things.unwrap_or(&any)), ("u_fallen_", fallen.unwrap_or(&any))]).collect();
             let groups = groups((&card.device, scene), (own, l), &numbers, &but)?;

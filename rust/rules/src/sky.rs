@@ -5,6 +5,7 @@ use base::sums::{atan2, cos, exp, fixed, length, log, log10, pow, power, round, 
 use serde::Serialize;
 
 use crate::calendar::{sun_declination, year_of};
+use crate::collapsed::{BEHIND, collapsed, out_there};
 use crate::color::{Rgb, rgb};
 use crate::environment::{Body, Environment, body_at, sky_clock};
 use crate::ephemeris::{EarthSky, over_earth, solar_time};
@@ -189,6 +190,9 @@ pub fn system_motion(system: &StarSystem, env: &Environment, seed: u32) -> Syste
         _ => None,
     };
     let far = star.map(|star| {
+        if collapsed(seed) {
+            return FarStar { star: star.clone(), distance: out_there(system.orbit.distance), ra: PI - BEHIND * RAD, dec: 0.0 };
+        }
         let distance = if system.layout == StarLayout::WidePair {
             system.separation
         } else {

@@ -44,8 +44,9 @@ pub struct Lists {
     pieces: Vec<Texel>,
     cells: Memo<(u32, u32)>,
     boxes: [Vec<Box>; LEVELS],
-    /// What a tile held to its parents' is worked out in.
+    /// What a tile held to its parents' is worked out in; the lake districts' lakes on it.
     pub(super) room: super::levels::Room,
+    pub(super) lakes: super::lakes::Lakes,
 }
 /// The cells of a face a tile's own may be in.
 #[derive(Clone, Copy, Debug)]
@@ -71,6 +72,10 @@ pub(super) struct Asked {
     pub next: bool,
     pub ours: bool,
 }
+/// How far round a tile's middle its cells and one more all round lie, radians, its face `g` cells along a side.
+pub(super) fn reach_of(g: f64) -> f64 {
+    (1.6 * f64::from(TILE)) / g
+}
 pub(super) fn lay(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey, lists: &mut Lists, Asked { round, next, ours }: Asked) -> Tile_ {
     let ground = &plan.ground;
     let (g, km) = (f64::from(level_size(key.level)), cell_km(key.level, ground.radius_km));
@@ -83,12 +88,14 @@ pub(super) fn lay(plan: &MapPlan, map: &GlobeMap, planes: &Planes, key: TileKey,
     lists.clear(streams);
     lists.reach(&cut, key, streams, round);
     let face_side = (PI / 2.0) * ground.radius_km * 1000.0;
-    let ponds = if planes.ponds { NARROW * 0.3 * DISTRICT_SCALES[0] * (1.3 + LAKE_HOLDS[0]) + NARROW * LAKE_HOLDS[1] * cut.cell_m } else { 0.0 };
+    // (A world's own land's lakes are laid after, each by the ground at its own middle: `lakes.rs`. So far round it that is asked, m.)
+    let margin = if ours { lists.lakes.margin(key) } else { 0.0 };
+    let ponds = if ours { NARROW * margin } else if planes.ponds { NARROW * 0.3 * DISTRICT_SCALES[0] * (1.3 + LAKE_HOLDS[0]) + NARROW * LAKE_HOLDS[1] * cut.cell_m } else { 0.0 };
     for level in 0..LEVELS as u32 {
         lists.rivers(&cut, level, (ponds, face_side), &mut t);
     }
     let middle = face_way(key.face as usize, ((f64::from(key.i) + 0.5) * f64::from(TILE)) / g, ((f64::from(key.j) + 0.5) * f64::from(TILE)) / g);
-    let reach = (1.6 * f64::from(TILE)) / g * f64::from(TILE / 2 + round) / f64::from(TILE / 2 + 1);
+    let reach = reach_of(g) * f64::from(TILE / 2 + round) / f64::from(TILE / 2 + 1) + margin / cut.radius_m;
     let cell_rad = km / ground.radius_km;
     let from = lists.texels.len();
     let close = |v: &&Volcano| angle(v.at, middle) < reach + v.wide.max(1.2 * cell_rad);
@@ -141,7 +148,7 @@ fn numbers(plan: &MapPlan, map: &GlobeMap, key: TileKey) -> Tile_ {
         t.finer[k].x = n as i32;
     }
     let side = (PI / 2.0) * ground.radius_km * 1000.0;
-    let across = |m: f64| sums::round(side / m).max(1.0) as i32;
+    let across = |m: f64| super::lakes::across(ground.radius_km, m);
     t.districtG = V4::new(across(DISTRICT_SCALES[0]), across(DISTRICT_SCALES[1]), across(DISTRICT_SCALES[2]), 0);
     t.domesG = across(DOMES_SPACING);
     let h = &plan.history;

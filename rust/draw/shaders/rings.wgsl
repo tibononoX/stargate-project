@@ -29,24 +29,56 @@ fn ringFor(p: vec2f, narrow: f32) -> i32 {
     let r = rings.held[k];
     let t = abs(rings.points[k].x);
     // (A few points in from its edge: what reads it reaches as far along the pixel's long way. Then the next, coarser one takes over point by point across
-    // a hundred more, by chance, its bumps lower than the finer one's: where they met along a line, it was seen on snow, thin and straight, ticket 98.)
-    let in_ = select(24.0 + 104.0 * ringChance(p / max(4.0 * t, 1e-6)), 24.0, k == 5) * t;
+    // two hundred and thirty more (a few of them under the finer one's own such band: read there from two rings on), by chance, its bumps lower than the finer one's: where they met along a line, it was seen on snow, thin and straight, ticket 98; across a hundred, on scree from 14 m up.)
+    let in_ = select(24.0 + 232.0 * ringChance(p / max(4.0 * t, 1e-6)), 24.0, k == 5) * t;
     if (t > 0.0 && all(p > r.xy + in_) && all(p < r.zw - in_) && (2.0 * t >= narrow || k == 5)) { return select(-1, k, rings.points[k].x > 0.0); }
   }
   return -1;
 }
-// Whether a rock's lip of soil (made/bulges moundAt) may be met from a place of the chart: one of its square's four begins no farther than a pixel looks
-// sideways through the ground's depth, or up towards the sun from there (0.5 m each at the most). Its square alone was asked, 2 m a side, and most of a
-// heath's ground round its rocks was painted anew though no lip was near.
-fn lipMet(p: vec2f) -> bool {
+// The ring to read a place's relief from: `k`, or the next, coarser one where what is seen through that relief, or what may shade it, lies past `k`'s edge (`a`, `b`: how
+// far each may reach). Past it comes its other side, a tile kept for eight metres away: read there, a few points in a line by the gate were black
+// (world 66, 2026-12-25).
+fn ringPast_(k: i32, a: vec2f, b: vec2f) -> i32 {
+  if (k < 0 || k > 4 || rings.points[k + 1].x <= 0.0) { return k; }
+  let r = rings.held[k];
+  let in_ = 4.0 * rings.points[k].x;
+  return select(k + 1, k, all(min(a, b) > r.xy + in_) && all(max(a, b) < r.zw - in_));
+}
+// Whether a rock's lip of soil (made/bulges moundAt) may be met from a place of the chart, `off` m from the eye: one of its square's four stands over 1.5 mm
+// somewhere on the way a pixel's ray goes there, from as high as the lip (nearer the eye) down through the ground's depth (farther), or from there up towards the
+// sun (0.5 m each way at the most). None past where they end (stonesEnd_). Where one may, the lip is stood on what is kept (`stoodAt_`) and the covers are asked
+// for: sand against a rock is painted anew, dear, its ripples dying down there. Asked for three widths and half a metre round each, wherever it lay, a stony
+// desert's ground was painted anew nearly all (2.1 ms of its frame, 2026-12-24); then as far on every side as it is along the ray, twice the ground there is to
+// paint (1.5 ms).
+fn lipMet(p: vec2f, off: f32) -> bool {
+  if (off > stonesEnd_()) { return false; }
   let near = moundsNear(p);
+  let to = p - fr.u_eyeAt.xz;
+  let flat_ = length(to);
+  let look = to / max(flat_, 1e-3);
+  let along = flat_ / max(sqrt(max(off * off - flat_ * flat_, 0.0)), 0.05 * off);
+  let low = length(fr.u_sunTo.xz);
+  let sun = fr.u_sunTo.xz / max(low, 1e-3);
+  let sunward = low / max(fr.u_sunTo.y, 0.05);
   for (var i = 0; i < 4; i++) {
     let k = select(select(select(near.w, near.z, i == 2), near.y, i == 1), near.x, i == 0);
     if (k <= 0) { continue; }
     let m = mounds_.mound_[k - 1];
-    if (length(p - m.xy) - m.z < 3.0 * (0.5625 * m.z + 0.03) + 0.5) { return true; }
+    // (The place on those two ways nearest its middle: along the one, up the other, then along the first again.)
+    let at = m.xy - p;
+    let ends = vec2f(-min(0.5, m.w * along), min(0.5, 0.06 * along));
+    let up = clamp(dot(at - look * clamp(dot(at, look), ends.x, ends.y), sun), 0.0, min(0.5, m.w * sunward));
+    let rest = at - sun * up;
+    if (length(rest - look * clamp(dot(rest, look), ends.x, ends.y)) - m.z < lipReach_(m)) { return true; }
   }
   return false;
+}
+// How high over the ground stands what is against the gate's legs and the DHD's feet (`berm`) and round the rocks (`lips`, so much of them left), m.
+fn stoodAt_(p: vec2f, berm: bool, lips: vec4i, left: f32) -> f32 {
+  var high = 0.0;
+  if (berm) { high = bulgeAt(p - fr.u_gateAt); }
+  if (lips.x > 0) { high = max(high, left * moundAt(p, lips)); }
+  return high;
 }
 fn ringUv(k: i32, p: vec2f) -> vec2f { return p / (RING_SIDE_ * rings.points[k].x); }
 // Read as a pixel sees it, dx and dy its steps on the chart, m.
@@ -59,6 +91,11 @@ fn ringShape(k: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec4f {
   return textureSampleGrad(u_ringShape, paint, ringUv(k, p), k, dx * s, dy * s);
 }
 fn ringMore(k: i32, p: vec2f) -> vec2f { return textureSampleLevel(u_ringMore, turned, ringUv(k, p), k, 0.0).xy; }
+// The same as a pixel sees it: clear ice's frost is as fine as its colour's.
+fn ringMoreSeen(k: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec2f {
+  let s = 1.0 / (RING_SIDE_ * rings.points[k].x);
+  return textureSampleGrad(u_ringMore, paint, ringUv(k, p), k, dx * s, dy * s).xy;
+}
 // Its bumps' height alone, at a place: what its depth is stepped through.
 fn ringHigh(k: i32, p: vec2f) -> f32 { return textureSampleLevel(u_ringShape, turned, ringUv(k, p), k, 0.0).z; }
 // How much of the sky the ground at a place sees between its own bumps (rust-plan/13, N4: "in the crevices the rings' heights' own shade from the sky"), 0 to 1:

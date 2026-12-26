@@ -72,9 +72,8 @@ fn point_of(g: &rules::galaxy::Galaxy, e: &book::Entry, (here, from): (bool, Opt
     let (env, system) = super::system_of(e.id, here);
     let b = rules::bodies::system_bodies(&system, &env, e.id);
     let stars: Vec<&rules::bodies::SystemBody> = b.bodies.iter().filter(|x| x.role == Role::Star).collect();
-    // (Its sun's colour by its heat, as drawn: lib/galaxyMap.ts `starColor`.)
-    let t = system.star.temperature;
-    let c = painted::heat_colour(if t == 0.0 { 9000.0 } else { t }).map(|v| v / 255.0);
+    // (Its suns' own light, as its system's map has them.)
+    let c = super::looks::light_of_all(&system.stars);
     Some(Point {
         id: e.id,
         name: e.name.clone(),
@@ -172,7 +171,7 @@ impl Gal {
         };
         self.made(t.galaxy, b, t.here);
         let mut went = None;
-        let typing = ui.ctx().egui_wants_keyboard_input();
+        let typing = ui.ctx().text_edit_focused();
         // (The mouse.)
         let response = ui.interact(whole, egui::Id::NULL.with("galaxy map"), Sense::click_and_drag());
         let by = response.drag_delta();

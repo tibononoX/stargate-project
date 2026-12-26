@@ -17,13 +17,14 @@ pub const GLYPHS: &str = "u_glyphs";
 pub const SUN_PX: u32 = 2048;
 pub const GLYPHS_PX: [u32; 2] = [2048, 1756];
 
-/// Where a draw goes: its own picture from the sun, the scene's near sun map, the view.
+/// Where a draw goes: its own picture from the sun, one of the scene's sun maps (`suns::NEAR`, `suns::BESIDE`), the view.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Onto {
     Sun,
-    Cast,
+    Cast(usize),
     View,
 }
+#[derive(Clone)]
 struct Laid {
     corners: wgpu::Buffer,
     triangles: wgpu::Buffer,
@@ -48,8 +49,18 @@ pub struct Ship {
     view: Vec<Drawn>,
     /// Those being sent, kept from one time to the next.
     sent: Vec<Drawn>,
+    /// Its block as who is in it is told it (`person.rs`): what its first draw into the view was, this frame.
+    aboard: Option<wgpu::Buffer>,
+    /// What holds it all, its least corner and its greatest in its own frame, m; and how surely it stands as the sun's near map has it, 0 to 1.
+    stands: ([[f32; 3]; 2], f32),
 }
 impl Ship {
+    /// As another scene has it on the card: its meshes, its picture from the sun, its block (`carried.rs`).
+    pub(crate) fn hands(&mut self, from: &Ship) {
+        if from.sun.is_some() {
+            (self.meshes, self.sun, self.aboard) = (from.meshes.clone(), from.sun.clone(), from.aboard.clone());
+        }
+    }
     fn laid(&self, p: &mut wgpu::RenderPass<'_>, d: &Drawn) {
         let (Some(m), Some((group, draw))) = (self.meshes.get(&d.mesh), self.groups.get(&(d.program, d.slot))) else { return };
         p.set_bind_group(3, group, if *draw { &[0] } else { &[] });
@@ -77,6 +88,7 @@ impl crate::scene::Scene {
             self.ship.meshes.insert(*k, laid);
         }
         if self.ship.sun.is_none() {
+            self.ship_block(device);
             let d = |label, size: [u32; 2], format, levels, usage| wgpu::TextureDescriptor { label: Some(label), size: wgpu::Extent3d { width: size[0], height: size[1], depth_or_array_layers: 1 }, mip_level_count: levels, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage, view_formats: &[], texture_binding_view_dimension: None };
             let sun = device.create_texture(&d("the jumper's sun", [SUN_PX; 2], crate::shade::FORMAT, 1, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING));
             let levels = 32 - GLYPHS_PX[0].max(GLYPHS_PX[1]).leading_zeros();
@@ -84,7 +96,6 @@ impl crate::scene::Scene {
             self.data.pictures.insert(SUN.into(), sun.create_view(&Default::default()));
             self.data.pictures.insert(GLYPHS.into(), glyphed.create_view(&Default::default()));
             self.ship.sun = Some(sun);
-            self.ship_slot(device, 0);
             self.regroup(device)?;
         }
         Ok(())
@@ -94,18 +105,44 @@ impl crate::scene::Scene {
         !self.ship.meshes.is_empty() && self.ship.sun.is_some()
     }
     fn ship_slot(&mut self, device: &wgpu::Device, k: usize) {
-        // (Its block's name is told again only when it has to be: a name asks for memory.)
-        if self.ship.slots.len() > k && self.data.buffers.contains_key(BLOCK) {
-            return;
-        }
+        self.ship_block(device);
         while self.ship.slots.len() <= k {
-            let d = wgpu::BufferDescriptor { label: Some(BLOCK), size: size_of::<made::Ship>() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
-            self.ship.slots.push(device.create_buffer(&d));
-            self.data.bytes += d.size;
+            let b = self.ship_buffer(device);
+            self.ship.slots.push(b);
         }
-        if let Some(b) = self.ship.slots.first() {
+    }
+    fn ship_buffer(&mut self, device: &wgpu::Device) -> wgpu::Buffer {
+        let d = wgpu::BufferDescriptor { label: Some(BLOCK), size: size_of::<made::Ship>() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
+        self.data.bytes += d.size;
+        device.create_buffer(&d)
+    }
+    /// Its block and its own picture from the sun, there by their names whether there is a jumper or not: the person's program reads both, for who is in it.
+    pub(crate) fn ship_block(&mut self, device: &wgpu::Device) {
+        if self.ship.aboard.is_none() {
+            self.ship.aboard = Some(self.ship_buffer(device));
+        }
+        if let Some(b) = self.ship.aboard.as_ref().filter(|_| !self.data.buffers.contains_key(BLOCK)) {
             self.data.buffers.insert(BLOCK.into(), b.clone());
         }
+        if !self.data.pictures.contains_key(SUN) {
+            let d = wgpu::TextureDescriptor {
+                label: Some("no jumper's sun"),
+                size: wgpu::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: crate::shade::FORMAT,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+                texture_binding_view_dimension: None,
+            };
+            let sun = self.ship.sun.clone().unwrap_or_else(|| device.create_texture(&d));
+            self.data.pictures.insert(SUN.into(), sun.create_view(&Default::default()));
+        }
+    }
+    /// Told before its draws: what holds it all, and how surely it stands as it was drawn into the sun's near map.
+    pub fn ship_stands(&mut self, holds: [[f64; 3]; 2], still: f32) {
+        self.ship.stands = (holds.map(|c| c.map(|v| v as f32)), still);
     }
     /// A frame begun: none of its draws are there yet (but none: it is not here).
     pub fn ship_begun(&mut self) {
@@ -126,27 +163,51 @@ impl crate::scene::Scene {
         for (name, v) in told {
             crate::gate::lay(bytemuck::bytes_of_mut(&mut block), made::Ship::PARTS, name, v, false);
         }
+        let (holds, still) = self.ship.stands;
+        for (to, c) in block.u_holds.iter_mut().zip(holds) {
+            *to = [c[0], c[1], c[2], still].into();
+        }
         queue.write_buffer(&self.ship.slots[slot], 0, bytemuck::bytes_of(&block));
+        if let Some(b) = self.ship.aboard.as_ref().filter(|_| onto == Onto::View && self.ship.view.is_empty()) {
+            queue.write_buffer(b, 0, bytemuck::bytes_of(&block));
+        }
         if !self.ship.groups.contains_key(&(program, slot)) {
-            let (Some(layout), Some(binds)) = (self.programs.own.get(program), self.programs.binds.get(program)) else { return Err(format!("{program}: no such program")) };
-            let data_with = |s: &Self| -> Result<(wgpu::BindGroup, bool), String> {
-                let source = Source { data: &s.data, pictures: Some(&s.pictures), draws: Some(&s.draws), own: None, numbers: &[], but: &[] };
-                Ok((source.group(device, program, layout, binds)?, binds.iter().any(|b| b.what == What::Draw)))
-            };
-            // (Its block by that name is this draw's own while its group is made.)
-            let first = self.data.buffers.insert(BLOCK.into(), self.ship.slots[slot].clone());
-            let group = data_with(self);
-            if let Some(b) = first {
-                self.data.buffers.insert(BLOCK.into(), b);
-            }
-            self.ship.groups.insert((program, slot), group?);
+            self.ship_grouped(device, (program, slot))?;
         }
         let drawn = Drawn { program, slot, mesh };
         if onto == Onto::View { self.ship.view.push(drawn) } else { self.ship.pending.push((onto, drawn)) }
         Ok(())
     }
+    /// The group of a draw of its own, made.
+    fn ship_grouped(&mut self, device: &wgpu::Device, (program, slot): (&'static str, usize)) -> Result<(), String> {
+        // (Its block by that name is this draw's own while its group is made.)
+        let first = self.data.buffers.insert(BLOCK.into(), self.ship.slots[slot].clone());
+        let made = match (self.programs.own.get(program), self.programs.binds.get(program)) {
+            (Some(layout), Some(binds)) => {
+                let source = Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] };
+                source.group(device, program, layout, binds).map(|g| (g, binds.iter().any(|b| b.what == What::Draw)))
+            }
+            _ => Err(format!("{program}: no such program")),
+        };
+        if let Some(b) = first {
+            self.data.buffers.insert(BLOCK.into(), b);
+        }
+        self.ship.groups.insert((program, slot), made?);
+        Ok(())
+    }
+    /// All of them made again: a picture they read is another (the sun's, made after its first draws are listed).
+    pub(crate) fn ship_regrouped(&mut self, device: &wgpu::Device) -> Result<(), String> {
+        let all: Vec<_> = self.ship.groups.keys().copied().collect();
+        all.into_iter().try_for_each(|of| self.ship_grouped(device, of))
+    }
     /// What was drawn into its own picture from the sun (`clear`: that picture emptied first), or into the sun's near map, sent to the card.
     pub fn ship_sent(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), onto: Onto, clear: bool) {
+        let mut encoder = device.create_command_encoder(&Default::default());
+        self.ship_laid(&mut encoder, onto, clear);
+        queue.submit([encoder.finish()]);
+    }
+    /// The same into a sending begun.
+    pub(crate) fn ship_laid(&mut self, encoder: &mut wgpu::CommandEncoder, onto: Onto, clear: bool) {
         let mut pending = core::mem::take(&mut self.ship.sent);
         pending.clear();
         pending.extend(self.ship.pending.iter().filter(|(o, _)| *o == onto).map(|(_, d)| *d));
@@ -154,13 +215,13 @@ impl crate::scene::Scene {
         let program = if onto == Onto::Sun { "shipSun" } else { "shipShade" };
         let target = match onto {
             Onto::Sun => self.ship.sun.as_ref().map(|t| t.create_view(&Default::default())),
-            _ => self.suns.as_ref().map(|s| s.maps[0].clone()),
+            Onto::Cast(k) => self.suns.as_ref().map(|s| s.maps[k].clone()),
+            Onto::View => None,
         };
         let (Some(target), Some(Made::Draws(pipeline))) = (target, self.programs.get(program, None)) else {
             self.ship.sent = pending;
             return;
         };
-        let mut encoder = device.create_command_encoder(&Default::default());
         {
             let load = if clear { wgpu::LoadOp::Clear(1.0) } else { wgpu::LoadOp::Load };
             let depth = wgpu::RenderPassDepthStencilAttachment { view: &target, depth_ops: Some(wgpu::Operations { load, store: wgpu::StoreOp::Store }), stencil_ops: None };
@@ -173,7 +234,6 @@ impl crate::scene::Scene {
                 self.ship.laid(&mut p, &Drawn { program, ..*d });
             }
         }
-        queue.submit([encoder.finish()]);
         self.ship.sent = pending;
     }
 }

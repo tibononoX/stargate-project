@@ -1,8 +1,8 @@
 //! What a hearing is heard by, over the table's and the code's own (docs/systems/what-is-heard.md): a sound's figures (its level at a metre, how wide it is, its
-//! shares of air, body, deep and echo), the wind's voices, water's, what hides a sound, the night's callers, a recording in the place of a wide sound. The game's are what its owner saved, a thing at a
+//! shares of air, body, deep, echo and the air round it), the wind's voices, water's, what hides a sound, the night's callers. The game's are what its owner saved, a thing at a
 //! time (`rust/saved/<family>/`: desk reads them); a tool's, what it tries. Empty, all is as the code has it.
 use crate::blown::{ALL, Nature, Through, VOICES};
-use crate::layers::Layers;
+use crate::calls::ChorusKind;
 use crate::table::{Row, TABLE};
 use crate::voiced::{self, Voiced};
 use crate::{flowing, hides, nights};
@@ -14,11 +14,12 @@ pub struct Figures {
     pub spl: f32,
     /// m.
     pub width: f32,
-    /// How much of it comes by the air, by one's own body, to the deep way, back from the place.
+    /// How much of it comes by the air, by one's own body, to the deep way, back from the place, back at once from the air round it.
     pub air: f32,
     pub body: f32,
     pub low: f32,
     pub echo: f32,
+    pub bloom: f32,
 }
 /// A figure as it is saved and shown: its name, what it says, between what it may be, by what step, its unit.
 pub struct Figure {
@@ -28,13 +29,14 @@ pub struct Figure {
     pub step: f64,
     pub unit: &'static str,
 }
-pub const FIGURES: [Figure; 6] = [
+pub const FIGURES: [Figure; 7] = [
     Figure { key: "level", name: "Its level at a metre", ends: [-20.0, 140.0], step: 0.5, unit: "dB" },
     Figure { key: "width", name: "How wide it is", ends: [0.0, 20.0], step: 0.1, unit: "m" },
     Figure { key: "air", name: "Through the air", ends: [0.0, 1.0], step: 0.01, unit: "" },
     Figure { key: "body", name: "Through one's body", ends: [0.0, 1.0], step: 0.01, unit: "" },
     Figure { key: "low", name: "To the deep way", ends: [0.0, 1.0], step: 0.01, unit: "" },
     Figure { key: "echo", name: "Sent back by the place", ends: [0.0, 1.0], step: 0.01, unit: "" },
+    Figure { key: "bloom", name: "The air round it", ends: [0.0, 1.0], step: 0.01, unit: "" },
 ];
 impl Figure {
     /// On its step, between its ends.
@@ -53,11 +55,11 @@ pub fn figures_of(row: &Row) -> usize {
 }
 impl Figures {
     pub const fn of(r: &Row) -> Figures {
-        Figures { spl: r.spl, width: r.width, air: r.ways.air, body: r.ways.body, low: r.low, echo: r.echo }
+        Figures { spl: r.spl, width: r.width, air: r.ways.air, body: r.ways.body, low: r.low, echo: r.echo, bloom: r.bloom }
     }
     /// In `FIGURES`' order.
-    pub fn values(&self) -> [f32; 6] {
-        [self.spl, self.width, self.air, self.body, self.low, self.echo]
+    pub fn values(&self) -> [f32; 7] {
+        [self.spl, self.width, self.air, self.body, self.low, self.echo, self.bloom]
     }
     pub fn set(&mut self, k: usize, v: f32) {
         match k {
@@ -66,7 +68,8 @@ impl Figures {
             2 => self.air = v,
             3 => self.body = v,
             4 => self.low = v,
-            _ => self.echo = v,
+            5 => self.echo = v,
+            _ => self.bloom = v,
         }
     }
 }
@@ -75,9 +78,6 @@ impl Figures {
 pub fn place_of(row: &Row) -> usize {
     TABLE.iter().position(|r| r.name == row.name).unwrap_or(0)
 }
-/// The wide sounds a recording may take the place of, by their rows, in the mixer's beds' order.
-pub const WIDE: [&str; 5] = ["wind", "leaves", "surf", "sea", "river"];
-
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Own {
     pub rows: [Figures; TABLE.len()],
@@ -87,10 +87,8 @@ pub struct Own {
     pub water: [Option<flowing::Nature>; flowing::ALL.len()],
     pub hides: [Option<hides::Nature>; hides::ALL.len()],
     pub night: [Option<nights::Nature>; nights::ALL.len()],
-    /// A recording of the hearing's clips for one of `WIDE`.
-    pub recorded: [Option<usize>; WIDE.len()],
-    /// These layers let out louder or softer by so many dB, the ear used to what they were: how two ways are brought to one loudness.
-    pub brought: Option<(Layers, f32)>,
+    /// The day's birds each sing their own songs (`songs.rs`), the far beasts call by a throat (`beasts.rs`), not a phrase drawn from nothing.
+    pub songs: bool,
 }
 impl Default for Own {
     fn default() -> Own {
@@ -100,8 +98,7 @@ impl Default for Own {
             water: [None; flowing::ALL.len()],
             hides: [None; hides::ALL.len()],
             night: [None; nights::ALL.len()],
-            recorded: [None; WIDE.len()],
-            brought: None,
+            songs: false,
         }
     }
 }
@@ -199,11 +196,19 @@ impl Own {
     pub fn flows(&self, v: flowing::Voice) -> Option<flowing::Nature> {
         voiced::of(&self.water, v)
     }
+    /// Whether a beach has a voice of its own, of whatever it is made: the sea beyond it has one then.
+    pub fn beaches(&self) -> bool {
+        [flowing::Voice::Sand, flowing::Voice::Shingle, flowing::Voice::Rocks].into_iter().any(|v| self.flows(v).is_some())
+    }
     pub fn veils(&self, v: hides::Veil) -> Option<hides::Nature> {
         voiced::of(&self.hides, v)
     }
     pub fn calls(&self, v: nights::Voice) -> Option<nights::Nature> {
         voiced::of(&self.night, v)
+    }
+    /// Whether a chorus has a crowd of its own afar: those with callers of their own near, and an alien wood's, with the rest of the night.
+    pub fn crowds(&self, kind: ChorusKind) -> bool {
+        self.calls(nights::Voice::of(kind).unwrap_or(nights::Voice::Cricket)).is_some()
     }
     /// Every voice there is proposed for the wind.
     pub fn voiced() -> Own {
@@ -220,9 +225,9 @@ impl Own {
             _ => own,
         }
     }
-    /// All of what the code proposes.
-    pub fn proposed() -> Own {
-        Own { voices: Own::whole(VOICED).voices, water: Own::whole(WATER).water, hides: Own::whole(HIDES).hides, night: Own::whole(NIGHT).night, ..Own::default() }
+    /// What the game is heard by before anything saved: every voice the code has.
+    pub fn game() -> Own {
+        Own { voices: Own::whole(VOICED).voices, water: Own::whole(WATER).water, hides: Own::whole(HIDES).hides, night: Own::whole(NIGHT).night, songs: true, ..Own::default() }
     }
 }
 fn refused(thing: &str, name: &str, v: &[f64]) -> String {

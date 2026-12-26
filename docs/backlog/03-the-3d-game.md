@@ -12,8 +12,8 @@ One travels to the canon world dialled since 2026-12-12. Left out of it:
 - **Firefox (Floorp)**: a trip takes over a minute there, each world's page compiling its shader programs again (Firefox keeps none between pages; Edge
   takes 12 s). The programs are the same for every world now, so the next world could be drawn on the same canvas, its programs kept;
 - **players' gates, and travelling together**: the server's gates in place of the page's;
-- **the wormhole's look and its sound** (the owner, 2026-12-23: "Wormhole visual and sound itself will need some more improvements but that's for later"):
-  in the Rust game the tunnel has no sound of its own yet (the web's is `lib/wormhole/sound.ts` and `tunnelSound.ts`).
+- **the wormhole's look** (the owner, 2026-12-23: "Wormhole visual and sound itself will need some more improvements but that's for later"; its sound was
+  asked for and made on 2026-12-24).
 Waits on: the owner.
 
 ### Play in 3D heard from where things are (docs/sound-plan/06-the-spatial-sound-engine.md, "Next")
@@ -130,6 +130,12 @@ Waits on: the owner, step by step (the 2D game's worlds change with the last ite
   do. To settle with the owner, if it matters.
 Waits on: its turn (the shadow), the owner (the rest).
 
+### A broken DHD (the owner, 2026-12-25: "the broken DHD model could get in too, for later")
+A DHD whose dial is blown open, as on the photograph they sent (kept with the show's references, the tag `Broken DHD`): a ragged hole where the dome and most of the keys were, the hollow head
+under it, some keys left at its edge; its rim, its arms and its legs whole. In the Rust game: a second head of `rust/forms/src/dhd/` (`head.rs`, `mesh.rs`), its stand and its bronze as they are
+(`rust/draw/shaders/metal.wgsl`). To settle with the owner: on which worlds it stands, and how one leaves a world whose DHD is broken (dialled by hand, by the jumper's own DHD, or not at all).
+Waits on: the owner (later).
+
 ### The gate's light set by hand (the owner, 2026-12-14: "give me sliders to edit the gate's light and color, but later")
 Sliders for Play in 3D's gate light: how bright the event horizon is (camera/lamps.ts HORIZON_CD, 10,000 cd/m²), the kawoosh (KAWOOSH_CD, as the
 horizon) and a lit chevron (CHEVRON_CD, 150 cd), and their colours (now the horizon's own picture's, lib/horizonGlow.ts glowColor; the kawoosh's
@@ -198,3 +204,13 @@ It ends "one's jumper is found by the gate one walks through". Waits on: the own
 - **Caves and overhangs** (the same, 13): a plan of its own, research first. The game asks the ground by place and height already, which is the door for them.
 
 Waits on: the owner.
+
+## Reflections in wet ground, water and metal
+
+The owner, 2026-12-25: "look into how we could add in reflection that'd be cheap [...] right now the wet ground reflects a bit the sky but ignores completely the trees, making it look weird". Researched the same day:
+[render tricks, 15](../render-tricks/15-reflections.md). The first step, the woods' own colour in wet ground, was asked for and begun the same day (`World - New light`; [the sea seen](../../rust/docs/systems/the-sea-seen.md)). What waits:
+
+1. **What stands behind, in its place** (trunks, the open gate's light, the jumper): a short walk over the screen's depth, wet ground alone, the frame before read (`Res::History`); 0.2 to 0.5 ms guessed, timed before it is kept.
+2. **The same for puddles, rivers and lakes.** No second drawing of the world upside down.
+
+Waits on: the owner's word.

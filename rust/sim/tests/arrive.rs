@@ -28,7 +28,7 @@ fn trip(there: V3, radius: f64, mass: f64, throttle: f64) -> (Vec<(f64, Option<f
     let chart = Chart { at: unit(there), radius: EARTH.radius };
     let flat = |_: f64, _: f64| 0.0;
     let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way_to(p), |w: V3| chart.flat_at(w), |w: V3| chart.frame_at(w));
-    let land = Land { ground: &flat, radio: &flat, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
+    let land = Land { ground: &flat, radio: &flat, stands: None, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
     let mut f = Flying::new(Body::parked([0.0, 2000.0, 0.0], 0.0).running(true).flight_mode(true));
     let (mut told, mut nearest) = (Vec::new(), f64::INFINITY);
     for k in 0..200_000usize {
@@ -39,10 +39,10 @@ fn trip(there: V3, radius: f64, mass: f64, throttle: f64) -> (Vec<(f64, Option<f
         if k % 60 == 0 {
             let rules = Rules::of(&EARTH, &bodies, throttle, &FLIGHT);
             let route = Route::told(at, &to, &rules);
-            let speed = f.goes(EARTH.spin).map_or(length(f.ship.v), length);
+            let speed = f.goes(EARTH.spin).map_or_else(|| length(by_hand::going(&f)), length);
             let v = f.goes(EARTH.spin).unwrap_or_else(|| {
                 let frame = chart.frame_at(chart.way_to([f.ship.at[0], f.ship.at[2]]));
-                [0, 1, 2].map(|c| (0..3).map(|k| frame[k][c] * f.ship.v[k]).sum())
+                [0, 1, 2].map(|c| (0..3).map(|k| frame[k][c] * by_hand::going(&f)[k]).sum())
             });
             told.push((t, time_left(&route, v, &rules)));
             if k % 1200 == 0 {

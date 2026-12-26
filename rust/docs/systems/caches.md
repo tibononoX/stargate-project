@@ -8,10 +8,11 @@ All that is made by place and kept a while: one way for tiles, pieces, trees, pi
 ## Owns
 
 - `base/src/cache.rs`
+- `base/src/quick.rs`
 
-**Door**: `Cache` (`beat`, `want`, `settle`, `to_make`, `made`, `failed`, `get`, `old`, `told`; `growing`: so many slots at first, as many as `most` once one more is wanted; `grow`: all of them now), `Place`, `Found`.
+**Door**: `Cache` (`beat`, `want`, `wanted` (whether it is this beat already), `settle`, `to_make`, `made`, `failed`, `get`, `old`, `told`; `growing`: so many slots at first, as many as `most` once one more is wanted; `grow`: all of them now), `Place`, `Found`; `there` (the slot and the thing in one look); `quick`: `QuickMap`, `QuickSet`, the standard ones without their guard against keys chosen by an enemy, for what a frame looks up by the thousand.
 
-Door sum: `8c0d8044`
+Door sum: `4cdce63d`
 
 ## In and out
 
@@ -37,7 +38,7 @@ Today's game has some twenty caches, each with its own rule of what goes; two fi
 
 ## Cost
 
-A beat sorts its slots once. With 128 slots and two worlds it is lost in the beat.
+A beat sorts its slots once, and none where nothing new is wanted. With 128 slots and two worlds it is lost in the beat.
 
 ## State
 

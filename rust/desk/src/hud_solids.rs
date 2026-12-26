@@ -54,11 +54,12 @@ pub fn gate(s: &mut Sink<'_>, r: &Relief) {
     // (Its ring's outer and inner radius, how high its middle is over its ground, m.)
     const RING: (f64, f64, f64) = (3.35, 2.7, 3.3);
     let v = s.view;
-    let at = v.own(v.shown.gate);
+    let Some(stands) = v.shown.gate else { return };
+    let at = v.own(stands);
     if at[0].abs() > v.radius || at[1].abs() > v.radius {
         return;
     }
-    let ground = r.height(v.shown.gate).map_or(0.0, |g| g - v.under);
+    let ground = r.height(stands).map_or(0.0, |g| g - v.under);
     let point = |t: f64, round: f64| v.at([at[0] + round * t.cos(), at[1]], ground + RING.2 + round * t.sin());
     for k in 0..SEGMENTS {
         let (t0, t1) = (TAU * k as f64 / SEGMENTS as f64, TAU * (k + 1) as f64 / SEGMENTS as f64);
@@ -144,7 +145,7 @@ mod tests {
     use crate::hud_painter::Painter;
 
     fn view(radius: f64) -> View {
-        let shown = Shown { at: [0.0, 0.0], ahead: [0.0, -1.0], high: 2.0, gate: [999.0, 999.0], landing: None };
+        let shown = Shown { at: [0.0, 0.0], ahead: [0.0, -1.0], high: 2.0, gate: None, landing: None };
         View::of(radius, ([792.0, 700.0], [1.0, 0.0], [0.0, -1.0], 1.0), shown, 0.0)
     }
     /// How wide on the window the triangles laid are, px.

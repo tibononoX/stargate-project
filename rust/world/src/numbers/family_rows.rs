@@ -31,7 +31,7 @@ macro_rules! names {
 names!(MUSHROOM_NAMES, fungi::FORMS, 7);
 names!(HERB_NAMES, herbs::FORMS, 36);
 names!(BUSH_NAMES, shrubs::FORMS, 40);
-names!(ROCK_NAMES, ROCKS, 9);
+names!(ROCK_NAMES, ROCKS, 10);
 
 /// A number as a form's ranges keep it: a range or one, a count or not.
 trait Figure: Sized {
@@ -221,14 +221,6 @@ table! { ROCK_ROWS, rock_numbers, rock_with, Rock;
     range "corners" (corners) "Corners off" "How many of its corners broke off." [0.0, 12.0] 1.0 "";
     one "rough" (rough) "Rough" "How uneven weather leaves it." [0.0, 0.2] 0.005 "";
     one "rounds" (rounds) "Wears round" "How fast it wears round." [0.0, 1.0] 0.05 "";
-    one "flecks" (grain[0]) "Crystals" "How flecked with crystals it is." [0.0, 2.0] 0.05 "";
-    one "pits" (grain[1]) "Pits" "How pitted it is." [0.0, 2.0] 0.05 "";
-    one "patches" (grain[2]) "Patches" "How uneven its broad patches are." [0.0, 2.0] 0.05 "";
-    one "rust" (grain[3]) "Rust" "How much it rusts, where the air has oxygen." [0.0, 1.5] 0.05 "";
-    range "beds apart" (beds[0]) "Lines apart" "How far apart its beds, or the cracks it splits along, are painted, m." [0.01, 1.0] 0.005 "m";
-    range "beds unlike" (beds[1]) "Lines unlike" "How unlike one another those are." [0.0, 0.5] 0.01 "";
-    range "beds dark" (beds[2]) "Lines' dark" "How dark the line between two is." [0.0, 1.0] 0.05 "";
-    one "bands" (bands) "Bands" "How strong its straight bands are." [0.0, 1.0] 0.05 "";
     one "sheen" (sheen) "Sheen" "How much it shines." [0.0, 1.0] 0.05 "";
 }
 
@@ -249,6 +241,8 @@ pub fn moot(family: &str, thing: usize, key: &str) -> bool {
         "mushrooms" => key == "boss" && matches!(fungi::FORMS[thing].1, fungi::Form::Puffball),
         "small-plants" => herb_moot(herbs::FORMS[thing].1, thing, key),
         "bushes" => bush_moot(&shrubs::RANGES[thing], key),
+        // (Ice shines by itself, by how the light goes into it.)
+        "stones" if key == "sheen" && ::forms::rocks::families::FAMILIES[thing].1 == ::forms::rocks::families::Family::Ice => true,
         "stones" => match RANGES[thing].breaks {
             Breaks::Beds | Breaks::Plates => false,
             Breaks::Lumps => matches!(key, "bed" | "askew" | "chips" | "corners"),

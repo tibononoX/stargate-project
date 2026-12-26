@@ -1,10 +1,12 @@
-//! The night's callers, one by one: **propositions, not in the game** (docs/rust-plan/21-the-sound/06-the-steps.md, S6), whose choruses are wide sounds with no place
-//! (`calls::Chorus`) and whose owl is a few pure notes (`calls::Phrase`). Made by rule, no recording: a cricket's wing rung by its file, a bush cricket's teeth
+//! The night's callers, one by one (docs/rust-plan/21-the-sound/06-the-steps.md, S6), near, over the wide choruses that have no place (`calls::Chorus`). Made by rule, no recording: a cricket's wing rung by its file, a bush cricket's teeth
 //! drawn one by one, a frog's sac rung by each beat of its throat, after the web game's (`lib/ambience/creatures.ts`, `vocal.ts`). A caller is a point that stays
-//! where it is, sings in bouts, by the warmth, and falls silent as one comes near; a frog answers its neighbour.
+//! where it is, sings in bouts, by the warmth, and falls silent as one comes near; a frog answers its neighbour. With them the day's two, 2026-12-24: a cicada in its
+//! tree, whose drum buckles in and out some hundreds of times a second; a grasshopper in the grass, whose leg is drawn over its wing.
 use crate::calls::{Call, ChorusKind, Pulse, SongKind};
-use crate::dsp::{Biquad, Kind, Noise, turn};
+use crate::clips::Clips;
+use crate::dsp::{Biquad, Kind, Noise, smooth, turn};
 use crate::flowing::Rings;
+use crate::takes::Cut;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Voice {
@@ -13,16 +15,28 @@ pub enum Voice {
     Frog,
     Owl,
     Nightjar,
+    Cicada,
+    Grasshopper,
 }
-pub const ALL: [Voice; 5] = [Voice::Cricket, Voice::BushCricket, Voice::Frog, Voice::Owl, Voice::Nightjar];
+pub const ALL: [Voice; 7] = [Voice::Cricket, Voice::BushCricket, Voice::Frog, Voice::Owl, Voice::Nightjar, Voice::Cicada, Voice::Grasshopper];
 impl Voice {
-    /// What a chorus's own are; none: it stays a wide sound (a day's, an alien wood's).
+    /// What a chorus's own are; none: it stays a wide sound (an alien wood's).
     pub fn of(kind: ChorusKind) -> Option<Voice> {
         match kind {
             ChorusKind::Crickets => Some(Voice::Cricket),
             ChorusKind::Katydids => Some(Voice::BushCricket),
             ChorusKind::Frogs => Some(Voice::Frog),
+            ChorusKind::Cicadas => Some(Voice::Cicada),
+            ChorusKind::Grasshoppers => Some(Voice::Grasshopper),
             _ => None,
+        }
+    }
+    /// How much louder it is than its row, dB: a cicada is among the loudest of all insects, a grasshopper is soft.
+    pub fn over(self) -> f32 {
+        match self {
+            Voice::Cicada => 10.0,
+            Voice::Grasshopper => -6.0,
+            _ => 0.0,
         }
     }
     pub fn bird(kind: SongKind) -> Option<Voice> {
@@ -65,6 +79,8 @@ pub const fn nature(v: Voice) -> Nature {
         Voice::Cricket => (Some(Callers { many: 4.0, near: [4.0, 16.0], rests: 0.3, uneven: 0.03, hushes: 3.0, far: 18.0 }), 0.363),
         Voice::BushCricket => (Some(Callers { many: 3.0, near: [5.0, 18.0], rests: 0.3, uneven: 0.05, hushes: 2.5, far: 18.0 }), 0.93),
         Voice::Frog => (Some(Callers { many: 4.0, near: [6.0, 30.0], rests: 0.25, uneven: 0.1, hushes: 6.0, far: 14.0 }), 0.331),
+        Voice::Cicada => (Some(Callers { many: 3.0, near: [7.0, 30.0], rests: 0.0, uneven: 0.3, hushes: 5.0, far: 9.0 }), 0.51),
+        Voice::Grasshopper => (Some(Callers { many: 4.0, near: [3.0, 14.0], rests: 0.25, uneven: 0.35, hushes: 2.5, far: 14.0 }), 0.9),
         Voice::Owl => (None, 0.58),
         Voice::Nightjar => (None, 1.36),
     };
@@ -117,13 +133,44 @@ struct File {
     hz: f32,
     gain: f32,
 }
+/// So many pegs a grasshopper's leg draws over its wing at a stroke.
+const PEGS: u32 = 9;
+/// The day's two sing longer than their chorus's calls told: a cicada some ten seconds, each beat of its drum two; one grasshopper in three goes on and on, slower.
+fn songs_of(v: Voice, c: Call) -> Call {
+    let own = (c.hz * 7.31).fract();
+    match v {
+        Voice::Cicada => Call { rate: 2.0 * c.rate, pulses: (2.0 * c.rate * (7.0 + 9.0 * own)) as u32, ..c },
+        Voice::Grasshopper if own < 0.33 => Call { rate: 0.4 * c.rate, pulses: 4 * c.pulses, ..c },
+        _ => c,
+    }
+}
+/// How loud a cicada's drum is and how its pitch bends, `t` s into its song, `x` of the way through: a whine that shimmers, a rattle that runs together into one, or
+/// waves that sink at their ends; by its kind.
+fn drummed(c: &Call, t: f32, x: f32) -> (f32, f32) {
+    let own = (c.hz * 3.77).fract();
+    let whole = (0.3 + 0.7 * smooth(0.0, 0.35, x)) * smooth(0.0, 0.03, x) * (1.0 - smooth(0.93, 1.0, x));
+    let (much, shade) = if own < 0.4 {
+        (0.8 + 0.2 * (std::f32::consts::TAU * (4.0 + 6.0 * own) * t).sin(), 1.0 + 0.02 * smooth(0.0, 0.5, x))
+    } else if own < 0.72 {
+        let at = (t * (4.0 + 10.0 * (own - 0.4))).fract();
+        let beats = 0.06 + 0.94 * smooth(0.0, 0.12, at) * (1.0 - smooth(0.5, 0.66, at));
+        (beats + (0.8 - beats) * smooth(0.6, 0.75, x), 1.0)
+    } else {
+        let at = (t * (0.7 + 1.5 * (own - 0.72))).fract();
+        (0.2 + 0.8 * smooth(0.0, 0.55, at) * (1.0 - smooth(0.82, 1.0, at)), 1.0 - 0.07 * smooth(0.78, 1.0, at))
+    };
+    (whole * much, shade)
+}
 /// A number of 0 to 1 of an animal's own, or of one of its calls.
-fn own(seed: u32, what: u32) -> f32 {
+pub(crate) fn own(seed: u32, what: u32) -> f32 {
     let mut n = Noise::new(seed ^ what.wrapping_mul(0x9E37_79B9));
     n.white();
     n.white();
     n.share()
 }
+
+/// What brings a real frog's call to the made one's level (`tests/nights.rs`).
+const REAL: f32 = 2.8;
 
 /// One caller.
 #[derive(Clone, Copy, Debug)]
@@ -153,6 +200,9 @@ pub struct Caller {
     file: File,
     rings: Rings,
     noise: Noise,
+    /// A real one's calls in place of its pulses: which recording, how many it holds, its pitch; the one that sounds.
+    real: Option<(usize, u32, f32)>,
+    cut: Option<Cut>,
 }
 impl Caller {
     /// `which` of its kind here: frogs of one water keep one beat, every other one in the silences of the one before, and begin and end together; each insect has its
@@ -164,6 +214,7 @@ impl Caller {
         let phase = if frogs { 0.5 * (which % 2) as f32 + own(seed, 2 + which / 2) } else { own(me, 2) };
         let every = if frogs { 32.0 + 26.0 * own(seed, 9) } else { 9.0 + 16.0 * own(me, 3) };
         let bout = (clock / f64::from(every) + f64::from(if frogs { 0.0 } else { own(me, 4) })).rem_euclid(1.0) as f32 * every;
+        let call = songs_of(voice, call);
         let mut c = Caller {
             voice,
             nature,
@@ -185,12 +236,38 @@ impl Caller {
             file: File::default(),
             rings: Rings::default(),
             noise: Noise::new(me),
+            real: None,
+            cut: None,
         };
         let beats = clock / f64::from(c.period()) + f64::from(phase);
         (c.n, c.t) = (beats as u32, beats.fract() as f32 * c.period());
         // (Begun between two calls: its first is the next.)
         c.next = u32::MAX;
+        if matches!(voice, Voice::Cicada | Voice::Grasshopper) {
+            // (The day's songs are long, and so are the rests between: met in the middle of one, or of the other.)
+            c.calls = c.sings();
+            c.begins = c.callers().uneven * c.period() * own(c.seed, 100 + c.n);
+            c.next = ((c.t - c.begins).max(0.0) * c.call.rate * c.quick()).ceil() as u32;
+        }
         c
+    }
+    /// By a real frog's calls, where one was recorded that calls as it does: a croak, a snore. Else as it is.
+    pub fn real(mut self, clips: &Clips) -> Caller {
+        let (name, hz) = match self.call.pulse {
+            Pulse::Ring if self.voice != Voice::Frog => return self,
+            Pulse::Ring if self.call.hz < 300.0 => ("takes/frogs/bullfrog", 220.0),
+            Pulse::Ring if self.call.hz < 1000.0 => ("takes/frogs/pig frog", 520.0),
+            _ => return self,
+        };
+        let Some(clip) = clips.find(name) else { return self };
+        let pitch = (self.call.hz / hz).powf(0.5).clamp(0.8, 1.35) * self.tune;
+        let long = (0..clips.takes[clip].parts.len()).filter_map(|n| Cut::new(clips, clip, n, pitch)).map(|c| c.length()).fold(0.0, f32::max);
+        if long > 0.0 {
+            self.real = Some((clip, clips.takes[clip].parts.len() as u32, pitch));
+            // (One stroke a call, as long as the longest it has.)
+            self.call = Call { pulses: 1, length: long, ..self.call };
+        }
+        self
     }
     fn quick(&self) -> f32 {
         self.pace.powf(0.8)
@@ -201,7 +278,13 @@ impl Caller {
     }
     /// s from one beat to the next: never less than a call and a breath.
     fn period(&self) -> f32 {
-        let spare = if self.voice == Voice::Frog { 0.25 } else { 0.05 };
+        // (The day's two begin when they will, and end what they began.)
+        let spare = match self.voice {
+            Voice::Frog => 0.25,
+            Voice::Cicada => 0.5,
+            Voice::Grasshopper => 0.65,
+            _ => 0.05,
+        };
         (self.call.period * self.slow / self.pace).max(self.long() * (1.0 + spare) + 0.05)
     }
     fn callers(&self) -> Callers {
@@ -211,17 +294,21 @@ impl Caller {
     pub fn sings(&self) -> bool {
         !self.hushed && self.bout >= self.joins && self.bout < self.every * (1.0 - self.callers().rests) + 0.5 * self.joins
     }
-    pub fn fill(&mut self, out: &mut [f32], rate: f32) -> bool {
+    pub fn fill(&mut self, out: &mut [f32], clips: &Clips, rate: f32) -> bool {
         out.fill(0.0);
         let block = out.len() as f32 / rate;
         self.bout += block;
         if self.bout >= self.every {
             self.bout -= self.every;
         }
+        // (Frightened in the middle of a call, it drops it: what it had not sung yet is not sung all at once after.)
+        self.calls &= !self.hushed;
         let (mut done, period) = (0.0, self.period());
         loop {
-            let pulse = self.begins + self.next as f32 / (self.call.rate * self.quick());
-            let waits = self.calls && !self.hushed && self.next < self.call.pulses;
+            // (A drum's beats are never quite even: even ones would hum a tone of their own.)
+            let strays = if self.voice == Voice::Cicada { 0.35 * own(self.seed, 7000u32.wrapping_add(self.next)) } else { 0.0 };
+            let pulse = self.begins + (self.next as f32 + strays) / (self.call.rate * self.quick());
+            let waits = self.calls && self.next < self.call.pulses;
             // (Its next pulse, or its next beat, whichever comes first within the block.)
             let to = if waits { pulse.min(period) } else { period } - self.t;
             if to >= block - done {
@@ -229,7 +316,13 @@ impl Caller {
             }
             (self.t, done) = (self.t + to.max(0.0), done + to.max(0.0));
             if waits && pulse < period {
-                self.pulse(((done * rate) as usize).min(out.len() - 1), rate);
+                if let Some((clip, many, pitch)) = self.real {
+                    let which = (own(self.seed, 300 + self.n) * many as f32) as usize;
+                    let hz = pitch * (0.98 + 0.04 * own(self.seed, 5000 + self.n));
+                    self.cut = Cut::new(clips, clip, which, hz).map(|c| c.heard(REAL * (0.8 + 0.2 * self.noise.share()), 20_000.0, done));
+                } else {
+                    self.pulse(((done * rate) as usize).min(out.len() - 1), rate);
+                }
                 self.next += 1;
             } else {
                 (self.t, self.n, self.next) = (0.0, self.n.wrapping_add(1), 0);
@@ -243,6 +336,16 @@ impl Caller {
             h.add(out, rate);
         }
         self.rings.add(out, rate);
+        let mut part = [0.0; 128];
+        for o in out.chunks_mut(128) {
+            let Some(cut) = self.cut.as_mut() else { break };
+            let part = &mut part[..o.len()];
+            let live = cut.fill(part, clips, rate);
+            o.iter_mut().zip(part).for_each(|(o, x)| *o += *x);
+            if !live {
+                self.cut = None;
+            }
+        }
         for o in out.iter_mut() {
             *o *= self.nature.k;
         }
@@ -265,6 +368,21 @@ impl Caller {
             (Voice::BushCricket, _) => {
                 let many = ((lasts * 1100.0) as u32).max(6);
                 self.file = File { left: many, many, wait: at as f32, gap: lasts * rate / many as f32, hz, gain: a };
+            }
+            (Voice::Cicada, _) => {
+                // (The drum buckles in, then springs back, softer and lower; the hollow body rings each.)
+                let (much, shade) = drummed(&c, j as f32 / c.rate, x);
+                let back = j % 2 == 1;
+                let gain = much * (0.7 + 0.6 * self.noise.share()) * if back { 0.5 } else { 1.0 };
+                let hz = hz * shade * if back { 0.94 } else { 1.0 } * (0.985 + 0.03 * self.noise.share());
+                self.rings.ring(at, gain, (hz, hz * std::f32::consts::PI / c.q.max(1.0)), 0.0);
+                self.rings.ring(at, 0.22 * body * gain, (1.62 * hz, 1.62 * hz * std::f32::consts::PI / 6.0), 0.0);
+            }
+            (Voice::Grasshopper, _) => {
+                // (One stroke of the leg, its pegs over the wing's edge; the song grows as it goes.)
+                let stroke = 0.65 * rate / (c.rate * self.quick());
+                let gain = a * (0.35 + 0.65 * smooth(0.0, 0.6, x));
+                self.file = File { left: PEGS, many: PEGS, wait: at as f32, gap: stroke / PEGS as f32, hz, gain };
             }
             (_, Pulse::Tone) => {
                 let to = if c.to > 0.0 { c.to * warm } else { hz };

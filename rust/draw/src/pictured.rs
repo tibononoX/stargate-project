@@ -81,11 +81,23 @@ fn three(v: [f64; 3]) -> V3<f32> {
     V3::from(v.map(|c| c as f32))
 }
 
-impl Pictured {
-    /// Room for so many trees' pictures.
-    pub fn new(device: &wgpu::Device, data: &Data, programs: &Programs, layers: u32) -> Result<Pictured, String> {
+/// The pictures themselves, nothing in them yet, made on any thread that has the card: some 400 MB.
+pub struct Room {
+    far: [wgpu::Texture; 2],
+    near: [wgpu::Texture; 2],
+    fine: [wgpu::Texture; 2],
+    deep: wgpu::TextureView,
+}
+impl Room {
+    /// Whether so many trees' pictures have room in it.
+    pub fn holds(&self, layers: u32) -> bool {
+        self.far[0].depth_or_array_layers() >= layers
+    }
+    /// For so many trees' pictures; `between`: done after each of its parts.
+    pub fn of(device: &wgpu::Device, layers: u32, between: impl Fn()) -> Room {
         use wgpu::TextureUsages as U;
         let picture = |label, side: u32, layers: u32, sizes: u32, format, usage| {
+            between();
             device.create_texture(&wgpu::TextureDescriptor {
                 label: Some(label),
                 size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: layers },
@@ -103,6 +115,12 @@ impl Pictured {
         let near = ["the near trees' colours", "the near trees' surfaces"].map(|n| picture(n, FRAMES * NEAR_PX, NEAR_LAYERS, NEAR_SIZES, FORMAT, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING));
         let fine = ["a tree drawn fine", "its surface drawn fine"].map(|n| picture(n, drawn, 1, 1, FORMAT, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC));
         let deep = picture("a tree's depth", drawn, 1, 1, DEEP, U::RENDER_ATTACHMENT).create_view(&Default::default());
+        Room { far, near, fine, deep }
+    }
+}
+impl Pictured {
+    /// The trees' pictures, made in that room.
+    fn new(device: &wgpu::Device, data: &Data, programs: &Programs, Room { far, near, fine, deep }: Room) -> Result<Pictured, String> {
         let own = |name: &str| made::PROGRAMS.iter().find(|p| p.name == name).map(|p| p.own).ok_or(format!("no {name}"));
         let lists = Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &[] }.group(device, "a tree's sides", &programs.own["bake"], own("bake")?)?;
         let views = [fine[0].create_view(&Default::default()), fine[1].create_view(&Default::default())];
@@ -111,36 +129,36 @@ impl Pictured {
         Ok(Pictured { far, near, fine, deep, lists, first })
     }
 
-    /// Each side's own numbers for a tree of the pool: its ball (its middle, how far round), how it is stretched to fill its pictures.
-    fn sides(which: usize, centre: [f64; 3], radius: f64, squash: [f64; 3]) -> Vec<made::Bake> {
+    /// Each side's own numbers for a tree of the pool: its ball (its middle, how far round), how it is stretched to fill its pictures, how many of its leaves
+    /// it bears (1: in full leaf; the boughs of a bare one are then seen).
+    fn sides(which: usize, centre: [f64; 3], radius: f64, (squash, leaves): ([f64; 3], f32)) -> [made::Bake; (FRAMES * FRAMES) as usize] {
         let cs: [f64; 3] = core::array::from_fn(|k| centre[k] * squash[k]);
-        (0..FRAMES * FRAMES)
-            .map(|n| {
-                let [way, right, up] = frame_at(n % FRAMES, n / FRAMES);
-                // (Flat along `way`, the tree's ball filling the picture; nearer the eye, smaller in depth.)
-                let mut m = [0f32; 16];
-                for k in 0..3 {
-                    m[k * 4] = (right[k] * squash[k] / radius) as f32;
-                    m[k * 4 + 1] = (up[k] * squash[k] / radius) as f32;
-                    m[k * 4 + 2] = (-way[k] * squash[k] / radius) as f32;
-                }
-                (m[12], m[13], m[14], m[15]) = ((-dot(cs, right) / radius) as f32, (-dot(cs, up) / radius) as f32, (dot(cs, way) / radius) as f32, 1.0);
-                let mut b = made::Bake::zeroed();
-                b.u_view = bytemuck::cast(m);
-                (b.u_frameRight, b.u_frameUp, b.u_frameBack) = (three(right), three(up), three(way));
-                (b.u_pass, b.u_size, b.u_shown, b.which) = (2, 1.0, V2::new(0.0, 1.0), which as u32);
-                (b.u_sun, b.u_centre, b.u_radius, b.u_squash) = (three(unit(SUN)), three(centre), radius as f32, three(squash));
-                // (In full leaf, as it is painted.)
-                (b.u_toneA, b.u_toneB, b.u_leaves) = (V3::from([1.0; 3]), V3::from([1.0; 3]), 1.0);
-                (b.u_bloom, b.u_fruit) = (V4::new(1.0, 1.0, 1.0, 0.0), V4::new(1.0, 1.0, 1.0, 0.0));
-                b
-            })
-            .collect()
+        core::array::from_fn(|n| {
+            let n = n as u32;
+            let [way, right, up] = frame_at(n % FRAMES, n / FRAMES);
+            // (Flat along `way`, the tree's ball filling the picture; nearer the eye, smaller in depth.)
+            let mut m = [0f32; 16];
+            for k in 0..3 {
+                m[k * 4] = (right[k] * squash[k] / radius) as f32;
+                m[k * 4 + 1] = (up[k] * squash[k] / radius) as f32;
+                m[k * 4 + 2] = (-way[k] * squash[k] / radius) as f32;
+            }
+            (m[12], m[13], m[14], m[15]) = ((-dot(cs, right) / radius) as f32, (-dot(cs, up) / radius) as f32, (dot(cs, way) / radius) as f32, 1.0);
+            let mut b = made::Bake::zeroed();
+            b.u_view = bytemuck::cast(m);
+            (b.u_frameRight, b.u_frameUp, b.u_frameBack) = (three(right), three(up), three(way));
+            (b.u_pass, b.u_size, b.u_shown, b.which) = (2, 1.0, V2::new(0.0, 1.0), which as u32);
+            (b.u_sun, b.u_centre, b.u_radius, b.u_squash) = (three(unit(SUN)), three(centre), radius as f32, three(squash));
+            // (As it is painted: its season's tones are the shader's.)
+            (b.u_toneA, b.u_toneB, b.u_leaves) = (V3::from([1.0; 3]), V3::from([1.0; 3]), leaves);
+            (b.u_bloom, b.u_fruit) = (V4::new(1.0, 1.0, 1.0, 0.0), V4::new(1.0, 1.0, 1.0, 0.0));
+            b
+        })
     }
 
-    /// One tree's pictures made, into its layer (`larger`: of the larger ones): its wood and its leaves first, then its twigs only where nothing stands, each adding what it covers; then
+    /// One tree's pictures made, into its layer (`larger`: of the larger ones): its wood and its leaves first, then its twigs only where nothing stands; then
     /// brought to their size, and to their half sizes.
-    pub fn bake(&self, card: (&wgpu::Device, &wgpu::Queue), encoder: &mut wgpu::CommandEncoder, by: (&Programs, &[wgpu::BindGroup; 3], &Data, &Trees), of: (usize, u32, bool), ball: ([f64; 3], f64), squash: [f64; 3]) {
+    pub fn bake(&self, card: (&wgpu::Device, &wgpu::Queue), encoder: &mut wgpu::CommandEncoder, by: (&Programs, &[wgpu::BindGroup; 3], &Data, &Trees), of: (usize, u32, bool), ball: ([f64; 3], f64), worn: ([f64; 3], f32)) {
         let ((device, queue), (programs, shared, data, trees), (which, layer, larger)) = (card, by, of);
         let (into, px, sizes) = if larger { (&self.near, NEAR_PX, NEAR_SIZES) } else { (&self.far, PX, SIZES) };
         let get = |name| match programs.get(name, None) {
@@ -148,7 +166,7 @@ impl Pictured {
             _ => None,
         };
         let (Some(bake), Some(twigs), Some(list)) = (get("bake"), get("bake_twigs"), data.buffers.get(LIST)) else { return };
-        queue.write_buffer(list, 0, bytemuck::cast_slice(&Pictured::sides(which, ball.0, ball.1, squash)));
+        queue.write_buffer(list, 0, bytemuck::cast_slice(&Pictured::sides(which, ball.0, ball.1, worn)));
         let fine = [self.fine[0].create_view(&Default::default()), self.fine[1].create_view(&Default::default())];
         {
             let depth_ops = Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Discard });
@@ -218,24 +236,33 @@ pub(crate) fn smaller(device: &wgpu::Device, encoder: &mut wgpu::CommandEncoder,
 
 impl crate::scene::Scene {
     /// One of the pool's pictures made into its layer (of so many, as the first is made; or, the last of `of` true, its larger ones into one of theirs); its
-    /// ball, how it is stretched. False: what makes them is not
-    /// there yet.
-    pub fn tree_pictured(&mut self, card: (&wgpu::Device, &wgpu::Queue), of: (usize, u32, bool), layers: u32, ball: ([f64; 3], f64), squash: [f64; 3]) -> bool {
+    /// ball; how it is stretched and how many of its leaves it bears (`worn`). False: what makes them is not there yet.
+    pub fn tree_pictured(&mut self, card: (&wgpu::Device, &wgpu::Queue), of: (usize, u32, bool), layers: u32, ball: ([f64; 3], f64), worn: ([f64; 3], f32)) -> bool {
         if ["bake", "bake_twigs", "mean4", "mean2"].iter().any(|n| self.programs.get(n, None).is_none()) {
             return false;
         }
         if self.pictured.is_none() {
-            self.pictured = Pictured::new(card.0, &self.data, &self.programs, layers).ok();
-            // (From now on they are what the trees drawn by them read.)
-            if self.pictured.is_some() && self.pictures_named(card.0).is_err() {
-                self.pictured = None;
-            }
+            self.trees_room(card.0, Room::of(card.0, layers, || {}));
         }
         let Some(p) = &self.pictured else { return false };
         let mut encoder = card.0.create_command_encoder(&Default::default());
-        p.bake(card, &mut encoder, (&self.programs, &self.groups.shared, &self.data, &self.trees), of, ball, squash);
+        p.bake(card, &mut encoder, (&self.programs, &self.groups.shared, &self.data, &self.trees), of, ball, worn);
         card.1.submit([encoder.finish()]);
         true
+    }
+    /// Whether there is room for the trees' pictures; the room for them given, made aside: from then on they are what the trees drawn by them read.
+    pub fn has_trees_room(&self) -> bool {
+        self.pictured.is_some()
+    }
+    /// Its room for them, for another world's trees once this scene draws no more (the jumper gone over to that one).
+    pub fn trees_room_left(&self) -> Option<Room> {
+        self.pictured.as_ref().map(|p| Room { far: p.far.clone(), near: p.near.clone(), fine: p.fine.clone(), deep: p.deep.clone() })
+    }
+    pub fn trees_room(&mut self, device: &wgpu::Device, room: Room) {
+        self.pictured = Pictured::new(device, &self.data, &self.programs, room).ok();
+        if self.pictured.is_some() && self.pictures_named(device).is_err() {
+            self.pictured = None;
+        }
     }
     /// The pictures under the names the shaders read them by, and the groups made again with them.
     pub(crate) fn pictures_named(&mut self, device: &wgpu::Device) -> Result<(), String> {

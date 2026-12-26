@@ -21,7 +21,7 @@ const MOST: usize = 8192;
 /// How far the big things and the small ones are drawn at all, by their pictures, m (today's `things` of its detail, 3 km; `SMALL_REACH`).
 const FAR: [f64; 2] = [3000.0, 250.0];
 /// How far the big things and the small ones are looked for at the most, m.
-const REACH: [f64; 2] = [420.0, 60.0];
+pub(crate) const REACH: [f64; 2] = [420.0, 60.0];
 
 /// Where each of a tile's things lies on a chart and how its ground leans there (`world::strewn::Lying::on`), in the tile's order: made with the
 /// tile, on the jobs' threads, for the chart it was asked on. Worked out each beat for each thing, for the view and again for the sun's maps, it took
@@ -147,16 +147,26 @@ impl Lying {
         }
         changed
     }
+    /// Whether its plants are pictures sooner, at the lowest quality: from the next beat.
+    pub fn sooner(&mut self, soon: bool) {
+        self.quarry.sown.sooner(soon);
+    }
     /// Whether a kind of the world's own is drawn: what draws it is on the card, and its sort is not left out.
     fn draws(&self, scene: &Scene, kind: usize) -> bool {
         let sort = || if things::stone_of(kind).is_some() { Lies::Stones } else { self.quarry.sown.lies(kind).unwrap_or(Lies::Wood) };
-        self.has(scene, kind) && (self.left == [false; 6] || !self.left[sort() as usize])
+        self.has(scene, kind) && !self.shown_kinds().contains(&kind) && (self.left == [false; 6] || !self.left[sort() as usize])
     }
     /// Its grass made again from these forms, and on another card (`Meadowed::regrow`, `again`).
     pub fn regrow(&mut self, p: &Placed, pool: &Pool, forms: Option<crate::made::Forms>) {
         match forms {
             Some(f) => self.meadow.regrow(p, pool, f),
-            None => self.meadow.again(p, pool),
+            // (Another card: none of its models is there either, nor the pictures its stones wear, nor what lies far off.)
+            None => {
+                self.away();
+                self.quarry = crate::quarry::Quarry::new(p, pool);
+                self.quarry.sown.leave_out(self.left);
+                self.meadow.again(p, pool);
+            }
         }
         self.lips = Default::default();
     }
@@ -164,7 +174,10 @@ impl Lying {
     pub fn waits(&self) -> bool {
         self.quarry.waits()
     }
-    /// Whether what a beat brings is still to come: its kinds' pictures, the tiles of those far off.
+    /// Its things' tiles far off listed in one order (`Afield::in_order`).
+    pub(crate) fn in_order(&mut self) {
+        self.far.iter_mut().for_each(Specked::in_order);
+    }
     /// Its things' tiles far off let go, to be made again.
     pub fn away(&mut self) {
         self.far.iter_mut().for_each(Specked::away);
@@ -173,16 +186,17 @@ impl Lying {
     pub fn waits_near(&self) -> bool {
         self.strewers.iter().any(|s| s.1.is_some())
     }
+    /// Whether what a beat brings is still to come: its kinds' pictures, the tiles of those far off.
     pub fn waits_far(&self) -> bool {
         self.quarry.unpainted() || self.far.iter().any(Specked::waits)
     }
     pub fn waits_grass(&self) -> bool {
         self.turf.waits() || self.meadow.waits()
     }
-    /// Its rocks, once made, onto the card, with their grain; each kind's ball.
-    pub fn taken(&mut self, card: &Card, scene: &mut Scene) {
+    /// Its rocks, once made, onto the card, with their grain; each kind's ball. `played`: a frame is to be kept, all of it put there on the pool's threads.
+    pub fn taken(&mut self, card: &Card, scene: &mut Scene, played: Option<&Pool>) {
         let waited = self.quarry.waits();
-        self.quarry.taken(card, scene);
+        self.quarry.taken(card, scene, played);
         let sow = if self.quarry.waits() { None } else { self.sow.take() };
         if let Some(kinds) = &sow {
             let made = crate::sown::made(kinds);
@@ -245,24 +259,25 @@ impl Lying {
             parts.push((name, from, from.elapsed()));
             from = web_time::Instant::now();
         };
-        self.taken(card, scene);
+        self.taken(card, scene, (!all).then_some(pool));
+        lap(&mut self.parts, &"what lies: stones, plants given");
         self.turf.beat((card, scene), (p, squares), (grass, eye, high), sight, haste);
         lap(&mut self.parts, &"what lies: the grass near");
-        self.meadow.beat((card, scene), (p, squares), (grass, eye, high), sight, ((phase, painted), haste));
+        self.meadow.beat((card, scene, pool), p, (grass, eye, high), sight, ((phase, painted), haste));
         lap(&mut self.parts, &"what lies: the meadow");
         self.quarry.windowed(card, scene, window);
         self.quarry.sown.looks(&card.queue, scene, (phase, later));
         self.quarry.sown.blows(&card.queue, scene, world::bend::lee_on(p, chart, at.up));
-        self.quarry.paint(card, scene, if all { crate::quarry::LAYERS } else { 2 });
+        self.quarry.paint(card, scene, pool, if all { crate::quarry::LAYERS } else { 2 });
         lap(&mut self.parts, &"what lies: stones, plants");
         // (Those far off: none from higher than any of its kind is drawn.)
-        self.far_tiles((card, scene, pool), p, (at, chart), high, (sight, all));
+        self.far_tiles((card, scene, pool), p, (at, chart, eye), high, (sight, all));
         if self.kept.is_some_and(|(_, r)| r <= 0.0) {
             self.shown.clear();
         }
         // (All its sorts left out, none of a kind shown alone is far off either.)
-        scene.sown_far.show(if self.left == [true; 6] { &[] } else { &self.shown });
-        scene.stone_far.show(if self.left[Lies::Stones as usize] { &[] } else { &self.shown });
+        scene.sown_far.show(&card.device, &card.queue, if self.left == [true; 6] { &[] } else { &self.shown });
+        scene.stone_far.show(&card.device, &card.queue, if self.left[Lies::Stones as usize] { &[] } else { &self.shown });
         lap(&mut self.parts, &"what lies: far off");
         // (No farther than the widest of each may still be its model: the world's own low cacti among the big ones.)
         let reach = {
@@ -372,17 +387,18 @@ impl Lying {
         }
     }
     /// Its things' tiles far off, made and asked for; those the eye sees listed.
-    fn far_tiles(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart): (&At, &Chart), high: f64, (sight, all): (&Sight, bool)) {
+    fn far_tiles(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart, eye): (&At, &Chart, [f64; 3]), high: f64, (sight, all): (&Sight, bool)) {
         self.shown.clear();
         for (far, most) in self.far.iter_mut().zip(FAR) {
-            let reach = if high < most { (most * most - high * high).sqrt() } else { 0.0 };
-            far.beat((card, scene), pool, &Asks { place: p, up: at.up, chart, reach, all }, sight, &mut self.shown);
+            let round = crate::spread::over_the_ground(most, high);
+            far.beat((card, scene), pool, &Asks { place: p, up: at.up, chart, eye, reach: most, round, all }, sight, &mut self.shown);
         }
     }
     /// What needs none of the card's programs, made while they are compiled (`Flown::meanwhile`).
     pub fn meanwhile(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (at, chart): (&At, &Chart), high: f64) {
-        self.taken(card, scene);
-        self.far_tiles((card, scene, pool), p, (at, chart), high, (&Sight::default(), true));
+        self.taken(card, scene, None);
+        let [x, z] = chart.flat(at.up, p.globe.radius);
+        self.far_tiles((card, scene, pool), p, (at, chart, [x, at.y, z]), high, (&Sight::default(), true));
     }
     /// Each near tile's places on the chart, where none was made with it for this chart; those of tiles no longer near let go.
     fn place(&mut self, p: &Placed, chart: &Chart) {

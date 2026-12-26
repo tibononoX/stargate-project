@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, dots, made/airFar, made/blocks, made/crowns, made/dots, made/flora, made/globe, relief, world
+//! uses: afar, bound, carries, dots, falls, falls/airs, falls/lamps, falls/leaves, made/airFar, made/blocks, made/crowns, made/dots, made/flora, made/globe, relief, shaped, world
 
 fn main_() {
   gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
@@ -16,7 +16,7 @@ fn main_() {
   let sphere: vec4f = fa.u_spheres[kind];
   let own: vec3f = a_how.xyz;
   let size: f32 = a_place.w;
-  var centre: vec3f = a_place.xyz + spin(sphere.xyz, own.x) * size;
+  var centre: vec3f = a_place.xyz + stood_(sphere.xyz, own.x) * size;
   var r: f32 = sphere.w * size;
   var toward: vec3f = fr.u_eyeAt - centre;
   var off: f32 = length(toward);
@@ -43,7 +43,7 @@ fn main_() {
   }
   // Its share of the dither: from where its impostor gives way (where its impostor would begin, with no full pictures of it now); as its block came; gone
   // where trees end, each a little its own.
-  let from_: f32 = select(clamp((off * fa.u_zoom / big_ - 400.0) / 80.0, 0.0, 1.0), clamp((off * fa.u_zoom / big_ - 54.0) / 12.0, 0.0, 1.0), fa.u_pool[kind].y < 0.0);
+  let from_: f32 = select(clamp((off * fa.u_zoom / big_ - 400.0) / 80.0, 0.0, 1.0), pictured_(off * fa.u_zoom / big_, fa.u_models), fa.u_pool[kind].y < 0.0);
   let to: f32 = 1.0 * (1.0 - clamp((off / fa.u_reach - 0.84 - 0.12 * own.z) / 0.04, 0.0, 1.0));
   let clip: vec4f = dr.u_see * vec4f(centre - fr.u_eyeAt, 1.0);
   let px: f32 = 2.0 * r * 900.0 / fa.u_zoom / max(clip.w, 0.01);
@@ -55,7 +55,7 @@ fn main_() {
   gl_Position = clip;
   v_px = max(1.0, px);
   // The picture of it the eye's way is nearest, and the way that one's up lies on the screen.
-  let local: vec3f = spin(toward, -own.x);
+  let local: vec3f = inward_(toward, own.x);
   let cell: vec2f = floor((octOf_dots(local) * 0.5 + 0.5) * 11.0 + 0.5);
   var d: vec3f = wayOf(-1.0 + 2.0 * cell / 11.0);
   var right: vec3f;
@@ -86,7 +86,7 @@ fn main_() {
   if (group_ >= 0) {
     t2_ = fr.u_sunTo;
   } else {
-    t2_ = spin(fr.u_sunTo, -own.x);
+    t2_ = inward_(fr.u_sunTo, own.x);
   }
   var sun: vec3f = t2_;
   sun = vec3f(dot(sun, right), dot(sun, up), dot(sun, d));
@@ -102,14 +102,17 @@ fn main_() {
   }
   v_its = vec4u(((select((u32(cell.x) | (u32(cell.y) << 4u)) | (u32(layer_) << 8u), index_, group_ >= 0) | (u32(small * 25.4 + 0.5) << 16u)) | (u32(min(from_, to) * 255.0 + 0.5) << 23u)) | select(0u, 1u << 31u, sun.z < 0.0), pack2x16snorm(lies), pack2x16snorm(sun.xy), in30(look_.xyz));
   // Its light, a white leaf's whose face is turned a little up: wholly in the shade, then in the sun, turned from it and to it.
-  round__dots(centre);
+  let with_: Carries_ = carries_(centre);
+  v_air_dots = with_.air;
+  v_shine_dots = with_.shine;
   let behind: f32 = max(-dot(toward, fr.u_sunTo), 0.0);
-  var shade: vec3f = litLight_dots(vec3f(own.y), 0.0, 0.5, 1.0, 1.0, behind, 0.0);
-  let from__: vec3f = litLight_dots(vec3f(own.y), 0.0, 0.5, 1.0, 1.0, behind, v_shine_dots.w);
-  var more: vec3f = litLight_dots(vec3f(own.y), 1.0, 0.5, 1.0, 1.0, behind, v_shine_dots.w) - from__;
+  let falls_: Falls_ = fallsHere_();
+  var shade: vec3f = litLight(falls_, vec3f(own.y), 0.0, 0.5, 1.0, 1.0, behind, 0.0);
+  let from__: vec3f = litLight(falls_, vec3f(own.y), 0.0, 0.5, 1.0, 1.0, behind, v_shine_dots.w);
+  var more: vec3f = litLight(falls_, vec3f(own.y), 1.0, 0.5, 1.0, 1.0, behind, v_shine_dots.w) - from__;
   let always: f32 = dot(from__ - shade, vec3f(1.0)) / max(dot(more, vec3f(1.0)), 1e-5);
   // (The place's lamps on it, as on a near tree's leaves, its side to the eye: lamps.ts.)
-  shade += lampsOn_2_dots(centre, centre - fr.u_eyeAt, normalize(fr.u_eyeAt - centre), 0.6);
+  shade += lampsFall_(centre - fr.u_eyeAt, normalize(fr.u_eyeAt - centre), 0.6, gateFalls_(centre, normalize(fr.u_eyeAt - centre)));
   // (How deep its neighbours' shade begins is by its own chance: by its place among those left where they thin out, or those left, the lowest chances, stand
   // all in the shade. A group's many trees: the share of them the sun reaches.)
   var line: f32 = ((fa.u_pool[kind].z - sphere.y) * size - shadeUnder(a_ground.xyz, a_how.w, min(own.z * standsFor(far_), 1.0))) / r;
@@ -127,7 +130,9 @@ fn main_() {
   if (g > 0.0) {
     var through: vec3f;
     var shines: vec3f;
-    airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), fr.u_frame * -toward, 0.0, off / world_.R_, 8, (select(-1.0, 1.0, (1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y)) >= 0.0) * mix(1.0, 1.7, abs((1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y))))), &through, &shines);
+    let lean_: f32 = (select(-1.0, 1.0, (1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y)) >= 0.0) * mix(1.0, 1.7, abs((1.0 - 2.0 * smoothstep(0.25 * fr.u_airs.z, fr.u_airs.z, fr.u_globe.y)))));
+    landInAir_(-toward, 0.0, off / world_.R_, 8, lean_, vec3f(0.0), 400.0, 1);
+    airLight(fr.u_frame[1] * (1.0 + fr.u_globe.y), fr.u_frame * -toward, 0.0, off / world_.R_, 8, lean_, &through, &shines);
     shines *= fr.u_globe.z;
     // (As the land's: the air's colour as it is, its light laid over; no more dimmed as the 2D's land was for an eye used to the day, docs/real-sky-plan/05
     // phase 3.)
@@ -149,6 +154,7 @@ fn main_() {
   shade *= seenAs_;
   more *= seenAs_;
   added *= curve_;
+  v_group.y = bitcast<u32>(1.0 / curve_);
   v_tone = 1.0 / bright_;
   // (A group's picture has the brightest of its trees' tops in front, more so the higher the eye: its light held to its trees' own when each is drawn alone.)
   if (group_ >= 0) {
@@ -156,7 +162,7 @@ fn main_() {
   }
   // (The eye's night sight at its mean light, as asSeen has it at each pixel of all else: its colours going to a blue-grey in the dark. Left out
   // with the curve, the far trees stayed green in the moonlight, 2026-12-14.)
-  let cd_: f32 = select(1e9, mean_ * fr.u_adapted.y, fr.u_adapted.y > 0.0);
+  let cd_: f32 = select(1e9, mean_ * fr.u_adapted.y + lampSeen_, fr.u_adapted.y > 0.0);
   v_rods = select(0.0, 0.85 * (1.0 - smoothstep(-2.5, 0.5, log(max(cd_, 1e-9)) * 0.4342945)), cd_ < 3.1623);
   v_light = vec4u(in30(shade * left), in30(more * left), in30(added), ((u32(clamp((line + 1.5) / 2.5, 0.0, 1.0) * 255.0 + 0.5) | (u32(clamp(0.5 * always, 0.0, 1.0) * 255.0 + 0.5) << 8u)) | (u32(kind / 7 * 2 + (i32(a_ground.w + 0.5) & 1)) << 16u)) | (u32(look_.w * 255.0 + 0.5) << 24u));
 }

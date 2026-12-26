@@ -108,6 +108,7 @@ fn the_rules_of_the_turns_are_the_scripts_own() {
     assert!(script.contains(&format!("export const AT_ONCE = {AT_ONCE};")));
     assert!(script.contains(&format!("export const GATHER_MS = {} * 60_000;", GATHER_MS / 60_000)));
     assert!(script.contains(&format!("export const PASSED_MS = {} * 60_000;", PASSED_MS / 60_000)));
+    assert!(script.contains(&format!("export const SOON_MS = {} * 60_000;", turns::SOON_MS / 60_000)));
     assert!(script.contains(&format!("const FIRST = ['{MERGES}'")));
     assert!(script.contains(&format!("const OWNER = '{}';", turns::OWNER)));
     assert!(script.contains(&format!("path.join(dir, '{}')", turns::PAUSED)));
@@ -116,7 +117,7 @@ fn the_rules_of_the_turns_are_the_scripts_own() {
     let load = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../scripts/turnLoad.mjs")).expect("scripts/turnLoad.mjs");
     for m in Mode::ALL {
         let line = load.lines().find(|l| l.trim_start().starts_with(&format!("{}: {{ cap: {},", m.word(), m.cap()))).unwrap_or_else(|| panic!("{}", m.name()));
-        assert!(line.contains(&format!("games: {}, timings: {} }}", m.games(), m.timings())) && line.contains(&format!("third: {},", m.third())), "{line}");
+        assert!(line.contains(&format!("games: {}, timings: {} }}", m.games(), m.timings())) && line.contains(&format!("third: {},", if m.third() == turns::FREE { "Infinity".into() } else { m.third().to_string() })), "{line}");
         assert!(m.cap() == 0 || overview::pages::help(overview::pages::Page::Turns).contains(&format!("{} %", m.cap())));
     }
     for said in ["LATELY_MS = 30_000;".into(), format!("FREE_GB = {};", turns::FREE_GB), format!("REST = {};", turns::REST), format!("UNKNOWN = {};", turns::UNKNOWN)] {
@@ -152,7 +153,10 @@ fn those_in_line_should_start_as_those_before_them_end() {
     assert_eq!(starts(&running, &[of("c", None)], &done, 60, Mode::Slow), [Some(87)], "past its time: nearly half as long again as it ran to go");
     assert_eq!(starts(&[of("a", Some(0)), of("new", Some(0))], &[of("c", None), timing()], &done, 10, Mode::Slow), [Some(100), None], "one of which nothing is known");
     assert_eq!(starts(&running, &[Ticket { copies: vec!["d".into()], ..timing() }, of("c", None)], &done, 10, Mode::Slow), [None, Some(40)]);
-    assert_eq!(starts(&[], &[of("a", None), of("b", None), of("c", None)], &done, 10, Mode::Slow), [Some(10), Some(10), Some(50)]);
+    let three = [of("a", None), of("b", None), of("c", None)];
+    assert_eq!(starts(&[], &three, &done, 10, Mode::Slow), [Some(10), Some(10), Some(50)]);
+    assert_eq!(starts(&[], &three, &done, 10, Mode::Normal), [Some(10); 3], "the third place is always open");
+    assert_eq!(starts(&[Ticket { started: Some(0), ..timing() }], &three, &done, 10, Mode::Normal), [Some(20); 3], "not beside a timing");
 }
 
 /// What the computer did meanwhile is told of the turns that kept it; those before say nothing.
@@ -507,7 +511,7 @@ fn git_tells_the_commits_and_the_branches_of_the_rust_game_alone() {
     let named = |words: &str| commits(&format!("a\u{1f}1\u{1f}p q\u{1f}{words}\n"))[0].merged.clone();
     assert_eq!(["Merge branch 'claude/sea' into rust-conversion", "Merge the sea's work", "The sea"].map(named), [Some("claude/sea".into()), Some(String::new()), Some(String::new())]);
     let b = branches(
-        "claude/plants\u{1f}5\u{1f}a\u{1f}x\nmain\u{1f}5\u{1f}a\u{1f}x\nrebuild\u{1f}5\u{1f}a\u{1f}x\nclaude/rust-web-two\u{1f}5\u{1f}a\u{1f}x\nclaude/rust-plants\u{1f}5\u{1f}a\u{1f}x\n",
+        "claude/plants\u{1f}5\u{1f}a\u{1f}x\nmain\u{1f}5\u{1f}a\u{1f}x\nrebuild\u{1f}5\u{1f}a\u{1f}x\nclaude/rust-web-two\u{1f}5\u{1f}a\u{1f}x\nclaude/rust-into-rebuild\u{1f}5\u{1f}a\u{1f}x\nclaude/rust-plants\u{1f}5\u{1f}a\u{1f}x\n",
     );
     assert_eq!(b.iter().map(|b| b.name.as_str()).collect::<Vec<_>>(), ["claude/plants", "claude/rust-plants"]);
 }

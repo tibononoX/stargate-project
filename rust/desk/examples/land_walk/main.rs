@@ -18,7 +18,7 @@ use rules::environment::Biome;
 use sound::RATE;
 use sound::beds::{BARE, Land, Patch, Water, ring};
 use sound::ears::{Ears, HEADS};
-use sound::events::{self, Body};
+use sound::events;
 use sound::foley;
 use sound::life::Moment;
 use sound::loudness::Range;
@@ -67,6 +67,7 @@ impl Heard {
     fn new(w: &World) -> Heard {
         let clips = Arc::new(recordings(&Path::new(env!("CARGO_MANIFEST_DIR")).join("..")));
         let mut between = Between::new(Ears::Headphones(HEADS[HEAD]), Range::Normal, clips, RATE);
+        between.hearing.heard_by(&desk::saved::heard_built());
         between.hearing.world(w);
         Heard { between, pcm: Vec::new() }
     }
@@ -78,7 +79,7 @@ impl Heard {
             }
             tell(h);
             if let Some((ground, n)) = step {
-                events::body(h, Body::Step, ground, 0.6, 0.0, None, n);
+                events::stride(h, ground, 0.3, None, n);
             }
         });
         self.pcm.extend(pcm);
@@ -137,7 +138,7 @@ fn walk(c: &mut Country, l: &Leg, (w, celsius, sun, rising, year): (&World, f32,
         *clock += 0.1;
         if n % 50 == 49 || n + 1 == beats {
             let r = ring(&land);
-            println!("{:>4.0} m  ({}) {:.0} °C {} {:?}, river {}, carries {:?}", gone, c.place(up), warmth(&here, year), name(&here), underfoot(&here, year), here.river.map_or("none".into(), |r| format!("{:.0} m off", r.away())), r.flow());
+            println!("{:>4.0} m  ({}) {:.0} °C {} {:?}, river {}, carries {:?}", gone, c.place(up), warmth(&here, year), name(&here), underfoot(&here, year, desk::cold::iced(&here, here.water, year)), here.river.map_or("none".into(), |r| format!("{:.0} m off", r.away())), r.flow());
             println!("        its biome: {}\n        its land:  {}", both[0].playing(), both[1].playing());
         }
     }

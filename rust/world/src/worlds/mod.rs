@@ -12,7 +12,7 @@ use base::jobs::{Asked, Need, Pool, State};
 use base::table::{Id, Table};
 
 pub use facts::Facts;
-pub use ground::{Covered, Ground, Here, River};
+pub use ground::{Bottom, Covered, Ground, Here, Own, River};
 pub use mapped::{Gate, Mapped, Stand};
 pub use placed::Placed;
 pub use squares::{BAKED, Eye, Makers, NONE, Squares, Worth, reach_of};
@@ -93,6 +93,12 @@ impl World {
     }
 }
 
+/// What a world begins with, before it has a map (`Worlds::begins`).
+pub struct Begun {
+    facts: Facts,
+    squares: Squares,
+}
+
 /// All the worlds there are now, and who makes their squares.
 pub struct Worlds {
     table: Table<World>,
@@ -128,10 +134,23 @@ impl Worlds {
     }
     /// The same, placed where `land` says. One that there is already stays placed as it was.
     pub fn ask_at(&mut self, which: Which, land: Stand, need: Need, pool: &Pool) -> Option<Id<World>> {
-        if let Some(id) = self.all.iter().find(|id| self.table.get(**id).is_some_and(|w| w.which == which)) {
-            return Some(*id);
+        if let Some(id) = self.find(which) {
+            return Some(id);
         }
         self.added(which, land, need, pool)
+    }
+    /// What `begun` takes of a world, to be made on any thread (some ms: too long for a frame). None: no such world to stand on.
+    pub fn begins(&self, which: Which) -> impl FnOnce() -> Option<Begun> + Send + use<> {
+        let room = self.room;
+        move || Some(Begun { facts: Facts::new(which)?, squares: Squares::new(room) })
+    }
+    /// The one there is already, if it was asked for.
+    pub fn find(&self, which: Which) -> Option<Id<World>> {
+        self.all.iter().copied().find(|id| self.table.get(*id).is_some_and(|w| w.which == which))
+    }
+    /// As `ask`, all it begins with there: none where there is no room for one more.
+    pub fn begun(&mut self, b: Begun, need: Need, pool: &Pool) -> Option<Id<World>> {
+        self.find(b.facts.which).or_else(|| self.begun_at(b, Stand::Drawn, need, pool))
     }
     /// One there is made again beside itself, stood on where it is, what the Ascended Editor saved as it is now laid over it: none where there is no
     /// room for one more. Till the first is let go of, it is the first that `ask` gives.
@@ -144,17 +163,20 @@ impl Worlds {
         self.today_s
     }
     fn added(&mut self, which: Which, land: Stand, need: Need, pool: &Pool) -> Option<Id<World>> {
-        let mut facts = Facts::new(which)?;
+        let b = self.begins(which)()?;
+        self.begun_at(b, land, need, pool)
+    }
+    fn begun_at(&mut self, Begun { mut facts, squares }: Begun, land: Stand, need: Need, pool: &Pool) -> Option<Id<World>> {
         facts.ranges = !self.today_s;
         if self.today_s {
             facts = facts.with_today_s_orbits();
         } else {
             facts.saved = self.saved.clone();
         }
-        let facts = Arc::new(facts);
+        let (which, facts) = (facts.which, Arc::new(facts));
         let f = facts.clone();
         let next = Next::Mapped(pool.ask(need, move |_| Mapped::new(f, Crew(None))));
-        let id = self.table.add(World { which, land, stage: Stage::Facts(facts), next, need, squares: Squares::new(self.room) })?;
+        let id = self.table.add(World { which, land, stage: Stage::Facts(facts), next, need, squares })?;
         self.all.push(id);
         Some(id)
     }
@@ -181,8 +203,12 @@ impl Worlds {
     }
     /// It goes, with all it has; what is being made for it is dropped.
     pub fn let_go(&mut self, id: Id<World>) {
+        self.taken(id);
+    }
+    /// The same, given to whoever lets go of it aside: its squares are some hundreds of MB.
+    pub fn taken(&mut self, id: Id<World>) -> Option<World> {
         self.all.retain(|w| *w != id);
-        self.table.take(id);
+        self.table.take(id)
     }
     pub fn ids(&self) -> impl Iterator<Item = Id<World>> + '_ {
         self.all.iter().copied()

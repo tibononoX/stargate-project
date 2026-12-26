@@ -15,12 +15,12 @@ use crate::mesh::fold::Folder;
 use crate::species::seed_in;
 
 /// Numbers a corner: its place, its way out, then three of its own: where it lies across its rock's beds, of the model's size; how light it is there;
-/// how much of an edge it is.
+/// how much of an edge it is with its side's own way out (`edged`).
 pub const CORNER: usize = 9;
 /// How far across a stone's model is, m: what its size is times.
 pub const ACROSS: f64 = 1.0;
 /// Triangles a form at the most, in full and at its middle level.
-pub const FULL_MOST: usize = 3300;
+pub const FULL_MOST: usize = 3400;
 pub const MIDDLE_MOST: usize = 800;
 /// A mesh: its corners, `CORNER` numbers each; its triangles, three corners' each.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -136,6 +136,14 @@ fn folded(skin: &Skin, most: usize) -> Skin {
     }
     let mut out = Skin::default();
     let mut had: HashMap<(u32, [i32; 3]), usize> = HashMap::new();
+    // (The sides there are; a triangle's is the one that lies most as it does.)
+    let mut sides: Vec<V3> = Vec::new();
+    for n in skin.side.iter().flatten() {
+        if !sides.contains(n) {
+            sides.push(*n);
+        }
+    }
+    let mut again: HashMap<(usize, usize), usize> = HashMap::new();
     for (f, t) in faces.iter().enumerate() {
         let own = unit(ways[f]);
         let corner = t.map(|i| {
@@ -148,15 +156,42 @@ fn folded(skin: &Skin, most: usize) -> Skin {
                     let d = dot(d, d);
                     if d < best.0 { (d, j) } else { best }
                 });
-                out.at.push(p);
-                out.out.push(way);
-                out.edge.push(skin.edge[near.1]);
-                out.at.len() - 1
+                out.corner(p, way, skin.edge[near.1], None)
             })
         });
-        out.triangles.push(corner);
+        let side = (0..sides.len()).max_by(|a, b| dot(sides[*a], own).total_cmp(&dot(sides[*b], own)));
+        let Some(s) = side else {
+            out.triangles.push(corner);
+            continue;
+        };
+        // (Told by its first corner: one of its side's own already, one of none yet, or one more in the same place.)
+        let is = |out: &Skin, of: Option<V3>| (0..3).find(|k| out.side[corner[*k]] == of);
+        let k = is(&out, Some(sides[s])).or_else(|| is(&out, None)).unwrap_or(0);
+        let mut first = corner[k];
+        if out.side[first].is_some_and(|n| n != sides[s]) {
+            first = *again.entry((first, s)).or_insert_with(|| {
+                let (at, way, edge) = (out.at[first], out.out[first], out.edge[first]);
+                out.corner(at, way, edge, None)
+            });
+        }
+        out.side[first] = Some(sides[s]);
+        out.triangles.push([first, corner[(k + 1) % 3], corner[(k + 2) % 3]]);
     }
     out
+}
+
+/// How much of an edge a corner is and its side's own way out, in one number the card reads whole (draw/shaders/stones/kinds.wgsl `stoneEdge_`, `stoneSide_`):
+/// 8 bits each for how much, then for that way as a point of an eight-sided solid laid flat; a worn stone's, which has no sides, 0 there.
+pub fn edged(edge: f64, side: Option<V3>) -> f64 {
+    let byte = |v: f64| (v.clamp(0.0, 1.0) * 254.0).round() + 1.0;
+    let way = side.map_or(0.0, |n| {
+        let all = n[0].abs() + n[1].abs() + n[2].abs();
+        let (x, y) = (n[0] / all, n[1] / all);
+        let turned = |a: f64, b: f64| (1.0 - b.abs()) * if a < 0.0 { -1.0 } else { 1.0 };
+        let [u, v] = if n[2] < 0.0 { [turned(x, y), turned(y, x)] } else { [x, y] };
+        byte(0.5 + 0.5 * u) + 256.0 * byte(0.5 + 0.5 * v)
+    });
+    (edge.clamp(0.0, 1.0) * 255.0).round() + 256.0 * way
 }
 
 /// What is told of a corner's light, and written: every skin's corners of a level, those of them its ground does not hide.
@@ -182,14 +217,16 @@ impl Lit<'_> {
                 if t.iter().all(|j| skin.at[*j][1] < -SUNK) {
                     continue;
                 }
-                for j in t {
+                // (The first of the three tells its pixels their side: one of its own.)
+                let first = (0..3).find(|k| skin.side[t[*k]].is_some()).unwrap_or(0);
+                for j in &[t[first], t[(first + 1) % 3], t[(first + 2) % 3]] {
                     let k = *told.entry(*j).or_insert_with(|| {
                         let (k, at, out) = (corners.len() / CORNER, skin.at[*j], skin.out[*j]);
                         corners.extend(at);
                         corners.extend(out);
                         corners.push(dot(self.pieces[i].up, at));
                         corners.push(*light[i][*j].get_or_insert_with(|| self.at(i, at, out)));
-                        corners.push(skin.edge[*j] * if self.pieces[i].wear > 0 { 0.35 } else { 1.0 });
+                        corners.push(if self.pieces[i].wear > 0 { edged(0.35 * skin.edge[*j], None) } else { edged(skin.edge[*j], skin.side[*j]) });
                         k
                     });
                     triangles.push(k as u16);
@@ -201,16 +238,17 @@ impl Lit<'_> {
 }
 /// Made as much narrower as those of its corners need that stand out of its ball (made after it was fitted, between one over its ground and one under
 /// it, by a little, near the ground), its heights as they are.
-fn within_ball(corners: &mut [f64], (high, radius): (f64, f64)) {
+/// Its near mesh and its middle one alike: each by its own, a tower's middle one stood wider than its near one, and it was seen to change.
+fn within_ball(meshes: [&mut [f64]; 2], (high, radius): (f64, f64)) {
     let mut narrow = 1f64;
-    for c in corners.chunks_exact(CORNER) {
+    for c in meshes.iter().flat_map(|m| m.chunks_exact(CORNER)) {
         let (x, y, z) = (c[0], c[1].max(0.0), c[2]);
         if c[1] > -0.01 && length([x, y - high, z]) > radius {
             narrow = narrow.min(sqrt((radius * radius - (y - high) * (y - high)).max(0.0)) / length([x, z]));
         }
     }
     if narrow < 1.0 {
-        for c in corners.chunks_exact_mut(CORNER) {
+        for c in meshes.into_iter().flat_map(|m| m.chunks_exact_mut(CORNER)) {
             c[0] *= narrow;
             c[2] *= narrow;
         }
@@ -247,8 +285,7 @@ pub fn form_of(k: &Stone, nth: usize) -> Form {
     let middle: Vec<Skin> = skins.iter().map(|s| folded(s, (s.triangles.len() / 4).min(MIDDLE_MOST * s.triangles.len() / whole.max(1)))).collect();
     let (mut corners, triangles, starts) = lit.told(&skins, &mut light);
     let (mut fewer, fewer_triangles, _) = lit.told(&middle, &mut vec![Vec::new(); many]);
-    within_ball(&mut corners, ball);
-    within_ball(&mut fewer, ball);
+    within_ball([&mut corners, &mut fewer], ball);
     let shape = super::shape::shape_of(&corners, &triangles, &starts, ball.1);
     let mesh = |c: Vec<f64>, triangles| Mesh { corners: c.into_iter().map(|v| v as f32).collect(), triangles };
     let full = mesh(corners, triangles);

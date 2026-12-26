@@ -62,6 +62,12 @@ impl Arriving {
         let says = self.bringing.says().map_or(String::new(), |s| format!(", {}", s.0));
         Some(format!("{:?}, {:.4e} m over it, {left}, its nose {:.0}° left of the way there, {:.0}° under it{says}", t.of, base::sums::length(to) - t.radius, off[0], off[1]))
     }
+    /// The way from the planet's middle to the place of its own land gone to: none for another body.
+    pub fn on(&self) -> Option<V3> {
+        let t = self.target.filter(|t| !matches!(t.of, Of::Body(_)))?;
+        let far = base::sums::length(t.at);
+        Some(t.at.map(|v| v / far))
+    }
     /// Another world's frame: a place of the last one is no target there.
     pub fn over(&mut self) {
         self.target = self.target.filter(|t| matches!(t.of, Of::Body(_)));
@@ -110,10 +116,10 @@ fn heads(h: &Here<'_>) -> Option<Aim> {
         let (far, along) = (base::sums::length(e), e[0] * way[0] + e[1] * way[1] + e[2] * way[2]);
         (along / (far * base::sums::length(way)).max(1e-9)).clamp(-1.0, 1.0).acos() - (a.radius / far.max(1.0)).min(1.0).asin()
     };
-    let gate = Aim { of: Of::Gate, at: h.gate, radius: 0.0 };
+    let gate = h.gate.map(|at| Aim { of: Of::Gate, at, radius: 0.0 });
     let marked = |b: &&sim::space::Body| matches!(b.key, Which::Moon(_) | Which::Planet(_) | Which::Giant | Which::GiantMoon(_));
     let bodies = h.bodies.iter().filter(|_| h.space).filter(marked).filter_map(|b| Some(Aim { of: Of::Body(b.id?), at: b.at, radius: b.radius }));
-    core::iter::once(gate).chain(bodies).map(|a| (off(&a), a)).filter(|a| a.0 < HEADS).min_by(|a, b| a.0.total_cmp(&b.0)).map(|a| a.1)
+    gate.into_iter().chain(bodies).map(|a| (off(&a), a)).filter(|a| a.0 < HEADS).min_by(|a, b| a.0.total_cmp(&b.0)).map(|a| a.1)
 }
 
 /// What the tabs read of its speed: of the most it may go here at full throttle, how much it goes, how much the throttle asks and where the throttle's
@@ -128,6 +134,10 @@ pub struct Read {
     pub climb: Option<[f64; 2]>,
     /// What it says of bringing itself in, in the mode's place (true: a warning).
     pub brings: Option<(&'static str, bool)>,
+    /// Nothing keeps it off the ground: its mode in amber.
+    pub free: bool,
+    /// How much less of its height's figures there is, 0 to 1: just told over another world (`hud::Heights`).
+    pub less: f32,
 }
 /// From how far up to there that is said, and to how far: the end of its bar.
 const CLIMBS: f64 = 0.25;
@@ -144,6 +154,8 @@ impl Read {
         read.asks = m.least.map(|l| [throttle.clamp(0.0, 1.0), sim::binds::NOTCH].map(|t| l + t * (1.0 - l)));
         let _ = match m.by {
             Some(Which::Sun | Which::Star(_)) => read.most.write_str("Sun"),
+            // (Its own world as the others: held back by the one it nears, the name was gone as that one's frame took it.)
+            Some(Which::Home) => read.most.write_str(places.name_of(places.me as u32)),
             Some(by) => read.most.write_str(p.bodies().iter().find(|b| b.key == by).and_then(|b| b.id).map_or("", |i| places.name_of(i))),
             None if m.most < 999.5 => write!(read.most, "{:.0} m/s", m.most),
             None => write!(read.most, "{:.1} km/s", m.most / 1000.0),
@@ -202,6 +214,7 @@ impl Piloting {
             return Some(Most { most: limits_of(&FLIGHT, over, altitude, 0.0).0.forward, least: None, by: None });
         }
         let [least, most] = Rules::of(here, self.bodies(), 1.0, &FLIGHT).level(altitude);
+        let most = self.flying.helped.map_or(most, |m| m.max(most));
         Some(Most { most, least: Some((least / most.max(1.0)).min(1.0)), by: None })
     }
 }

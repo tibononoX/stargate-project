@@ -83,6 +83,26 @@ fn a_late_frame_is_told_by_the_part_that_made_it() {
     assert_eq!((deep.cause(), wide.cause()), ("the meadow", "the screen's picture"));
 }
 
+/// This week, from when the plan last started again: the turns and the runs of it, and none from before.
+#[test]
+fn this_week_begins_when_the_plan_started_again() {
+    use overview::clock::DAY;
+    use overview::read::told::Limit;
+    let mut all = All::made();
+    all.turns.past = Arc::new(vec![turn("plants", 60 * 60, 59 * 60, 58 * 60), turn("plants", 50, 40, 20)]);
+    let points = vec![Point { t: 1.0, rate: 60.0, longest: 18.0, card: 6.0, ..Point::default() }; 4];
+    all.runs = [60, 2].map(|h| Arc::new(Run { at: NOW - h * HOUR, last: NOW - h * HOUR + MINUTE, points: points.clone(), ..Run::default() })).to_vec();
+    let of = |all: &All| {
+        let mut read = all.read(Some(Span::Plan));
+        read.over = Some(Span::Plan);
+        let v = view(&read, Clock::default(), NOW);
+        (v.past.expect("turns").sessions[0].turns, v.runs.expect("runs").each.len())
+    };
+    assert_eq!(of(&all), (2, 2), "not told when it starts again: the last seven days");
+    all.told.limits = vec![Limit { at: NOW, of: String::new(), used: 20.0, resets: NOW + 5 * DAY }];
+    assert_eq!(of(&all), (1, 1), "it began two days ago");
+}
+
 /// Each kind at its own price, by its model, as Anthropic lists them; one not listed is told as such.
 #[test]
 fn a_cost_is_told_at_list_prices() {
@@ -156,9 +176,46 @@ fn tokens_are_told_by_the_hour_the_session_and_the_model() {
     let said = |p: &[overview::view::tokens::Part]| p.iter().map(|p| format!("{} {} {}", p.name, p.spent.written, p.helpers > 0.0)).collect::<Vec<_>>();
     assert_eq!(said(&u.sessions), ["Sessions deleted, or long idle 900 false", "Sea waves 400 true"]);
     assert_eq!(said(&u.models), ["Opus 5.6 1200 false", "Haiku 5.5 100 true"]);
+    assert_eq!(said(&u.categories), ["No category 1300 true"]);
+    assert_eq!((u.acts.len(), u.categories[0].was), (1, Some(0.0)), "kept for as long before: nothing then");
     assert_eq!((u.all.again, u.all.answers, u.unpriced, u.stretches.len()), (3000, 6, 0, 2));
     assert_eq!((u.sessions[1].model.as_str(), u.sessions[1].spent.held()), ("Opus 5.6, high", 505), "the one that cost the most");
     assert_eq!([count(850), count(12_400), count(999_960), count(3_440_000), count(1_204_000_000)], ["850", "12.4 k", "1.0 M", "3.4 M", "1.20 billion"]);
+}
+
+/// What weighs the most: by the first word of the sessions' names, by what the answers were at, each against as long a time before.
+#[test]
+fn tokens_are_told_by_category_and_by_what_was_done() {
+    use overview::read::acts::Act;
+    use overview::read::tokens::{Of, Spent};
+    use overview::view::tokens::{Part, used};
+    let mut all = All::made();
+    let mut add = |hours: i64, who: &str, act: Act, millions: i64| {
+        let of = Of { hour: (NOW - hours * HOUR).div_euclid(HOUR) * HOUR, who: who.into(), model: "claude-opus-5-6".into(), act, ..Of::default() };
+        all.tokens.by.insert(of, Spent { written: millions * 1_000_000, answers: 1, ..Spent::default() });
+    };
+    for (hours, who, act, millions) in [(1, "a", Act::Look, 3), (2, "b", Act::Build, 1), (3, "c", Act::Look, 2), (30, "a", Act::Look, 1), (90, "c", Act::Look, 9)] {
+        add(hours, who, act, millions);
+    }
+    for (id, title) in [("a", "World - Suns"), ("b", "World - Plants"), ("c", "A trial - of mine")] {
+        all.tokens.names.insert(id.into(), title.into());
+    }
+    let of = |over| used(&all.read(None), over, Clock::default(), NOW);
+    let said = |p: &[Part]| p.iter().map(|p| (p.name.clone(), p.cost.all().round() as i64, p.was)).collect::<Vec<_>>();
+    let u = of(Span::Day);
+    assert_eq!(said(&u.categories), [("World".into(), 80, Some(20.0)), ("No category".into(), 40, Some(0.0))]);
+    assert_eq!(said(&u.acts), [("Reading files".into(), 100, Some(20.0)), ("Builds and tests".into(), 20, Some(0.0))]);
+    assert!(u.categories[0].tip.contains("World - Suns: $60.00\nWorld - Plants: $20.00") && u.categories[0].tip.ends_with("before: $20.00"), "{}", u.categories[0].tip);
+    assert_eq!((of(Span::All).categories[0].was, of(Span::Week).categories[0].was), (None, None), "not kept that far back");
+    // The plan's week, 40 hours old: against the one before it, up to the same hour; not known when it began, the last seven days.
+    assert_eq!(said(&of(Span::Plan).categories), said(&of(Span::Week).categories));
+    for (hours, millions) in [(168 + 20, 5), (168 - 10, 7), (300, 1)] {
+        let of = Of { hour: (NOW - hours * HOUR).div_euclid(HOUR) * HOUR, who: "a".into(), model: "claude-opus-5-6".into(), act: Act::Look, ..Of::default() };
+        all.tokens.by.insert(of, Spent { written: millions * 1_000_000, answers: 1, ..Spent::default() });
+    }
+    all.told.limits = vec![overview::read::told::Limit { at: NOW, of: String::new(), used: 20.0, resets: NOW + 128 * HOUR }];
+    let u = used(&all.read(None), Span::Plan, Clock::default(), NOW);
+    assert_eq!(said(&u.categories), [("World".into(), 100, Some(100.0)), ("No category".into(), 40, Some(0.0))]);
 }
 
 /// A trend is told like for like: the same world, size and way of going; a place run once, a short run and one that goes on count for nothing.
@@ -226,7 +283,7 @@ fn a_picture_opens_in_the_page_s_place() {
     // The turns' button, clicked where it stands: it asks for the pause, then for its end.
     for paused in [false, true] {
         let v = View { paused, ..all.view(NOW) };
-        let mut asked = (0..60).flat_map(|k| (0..4).map(move |j| Pos2::new(400.0 + 12.0 * k as f32, 74.0 + 12.0 * j as f32))).filter_map(|at| {
+        let mut asked = (0..60).flat_map(|k| (0..4).map(move |j| Pos2::new(700.0 + 12.0 * k as f32, 74.0 + 12.0 * j as f32))).filter_map(|at| {
             let mut shown = Shown { page: Page::Turns, ..Shown::default() };
             let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
             for events in [vec![], vec![egui::Event::PointerMoved(at)], vec![press(true)], vec![press(false)]] {
@@ -236,6 +293,24 @@ fn a_picture_opens_in_the_page_s_place() {
             shown.asked.iter().find_map(|a| if let pages::Asked::Pause(on) = a { Some(*on) } else { None })
         });
         assert_eq!(asked.next(), Some(!paused));
+    }
+    // "Show runs" and "Sound" beside it, lit while they are on: each asks for its other.
+    for (seen, sound) in [(false, false), (true, false), (false, true), (true, true)] {
+        let v = View { seen, heard: sound, ..all.view(NOW) };
+        let mut asked = (0..80).flat_map(|k| (0..4).map(move |j| Pos2::new(560.0 + 12.0 * k as f32, 74.0 + 12.0 * j as f32))).filter_map(|at| {
+            let mut shown = Shown { page: Page::Turns, ..Shown::default() };
+            let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+            for events in [vec![], vec![egui::Event::PointerMoved(at)], vec![press(true)], vec![press(false)]] {
+                let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(size[0] as f32, size[1] as f32))), events, ..RawInput::default() };
+                painter.take(&ctx.run_ui(raw, |ui| pages::draw(ui, &v, &mut shown, true)).textures_delta);
+            }
+            shown.asked.iter().find_map(|a| match a {
+                pages::Asked::Seen(on) if !sound => Some(*on != seen),
+                pages::Asked::Heard(on) if sound => Some(!*on),
+                _ => None,
+            })
+        });
+        assert_eq!(asked.next(), Some(true));
     }
 }
 
@@ -298,13 +373,23 @@ fn the_plan_s_week_is_followed_to_its_end() {
     assert_eq!(w.pace.map(|p| (p.level.word(), p.at, p.figures)), Some(("more", now, [48, 84, 98, 12, 17])));
     let w = of(47.0, now - 2 * HOUR, resets, None);
     assert!((w.used - 48.0).abs() < 1e-6, "two hours since it was told, half a percent each: {}", w.used);
-    assert_eq!(of(96.5, now, now + 6 * HOUR, None).pace.map(|p| p.level.word()), Some("save"), "all but at the goal");
+    assert_eq!(of(96.5, now, now + 6 * HOUR, None).pace.map(|p| p.level.word()), Some("tight"), "all but at the goal");
     let w = of(72.0, now, resets, None);
+    assert_eq!(w.pace.as_ref().map(|p| (p.level.word(), p.times, p.took.clone())), Some(("tight", 48, vec![("a".to_string(), 180)])), "26 of the 98 left, for three days at 18 each");
     assert!(w.leads == Leads::Out && w.warns() && w.says.starts_with("Used up"), "18 a day, 28 left: {w:?}");
     assert_eq!(of(55.0, now, resets, None).leads, Leads::Right);
     assert_eq!((of(48.0, now, resets, Some(100)).leads, of(50.0, now, resets, Some(90)).leads), (Leads::Spare, Leads::Right));
     let w = of(72.0, now - DAY, now - 12 * HOUR, None);
     assert!(w.used < 20.0 && w.used > 1.0, "started again twelve hours ago: {}", w.used);
+    // What was told of these last hours is what a percent costs now, not the week as a whole: 48 % in four days, but 10 in the last ten hours.
+    all.told.limits = vec![Limit { at: now, of: String::new(), used: 48.0, resets }];
+    let told = |hours: i64, used: f64, resets: i64| Limit { at: now - hours * HOUR, of: String::new(), used, resets };
+    all.told.readings = vec![told(12, 99.0, resets - 7 * DAY), told(10, 38.0, resets), told(5, 43.0, resets), told(0, 48.0, resets)];
+    let w = week(&all.read(None), Clock::default(), now).expect("told");
+    assert!(w.days.starts_with("24 % in the last 24 hours") && w.leads == Leads::Out, "{w:?}");
+    all.told.readings.remove(1);
+    all.told.readings[1].used = 44.0;
+    assert!(week(&all.read(None), Clock::default(), now).expect("told").days.starts_with("12 % in"), "four percent are too few to tell by");
     all.told.limits.clear();
     assert!(week(&all.read(None), Clock::default(), now).is_none());
 }
@@ -319,15 +404,16 @@ fn the_sessions_are_told_by_the_plan_s_pace() {
     assert_eq!([of(1.5, None), of(1.0, None), of(0.7, None)], [Level::More, Level::Usual, Level::Save]);
     let long = NOW - 3 * HOUR;
     assert_eq!([of(1.15, was(Level::More, long)), of(1.05, was(Level::More, long)), of(1.15, was(Level::Usual, long))], [Level::More, Level::Usual, Level::Usual]);
-    assert_eq!([of(0.85, was(Level::Save, long)), of(0.95, was(Level::Save, long))], [Level::Save, Level::Usual]);
-    assert_eq!([of(1.0, was(Level::More, NOW - HOUR)), of(0.7, was(Level::More, NOW - HOUR))], [Level::More, Level::Save], "two hours at least, but to save");
+    assert_eq!([of(0.85, was(Level::Save, long)), of(0.95, was(Level::Save, long))], [Level::Save; 2]);
+    assert_eq!([of(1.0, was(Level::Save, NOW - HOUR / 2)), of(1.0, was(Level::More, NOW - HOUR / 2))], [Level::Save, Level::Usual], "an hour at least, but for a tighter one");
+    assert_eq!([of(0.6, None), of(0.7, was(Level::Tight, long)), of(0.8, was(Level::Tight, long)), of(1.0, was(Level::Save, long))], [Level::Tight, Level::Tight, Level::Save, Level::Usual]);
 
     let dir = std::env::temp_dir().join(format!("pace-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("made");
-    let one = Pace { level: Level::More, since: 5, at: 9, figures: [46, 81, 99, 13, 19] };
+    let one = Pace { level: Level::More, since: 5, at: 9, figures: [46, 81, 99, 13, 19], times: 146, took: vec![("a-1".into(), 48)] };
     pace(&dir, &one).expect("written");
     assert_eq!(Reading::default().read(&dir, NOW).pace, Some(one));
-    assert_eq!(std::fs::read_to_string(dir.join("pace.json")).expect("kept"), r#"{"at":9,"day":13,"ends":81,"goal":99,"level":"more","may":19,"since":5,"used":46}"#);
+    assert_eq!(std::fs::read_to_string(dir.join("pace.json")).expect("kept"), r#"{"at":9,"day":13,"ends":81,"goal":99,"level":"more","may":19,"since":5,"times":146,"took":{"a-1":48},"used":46}"#);
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -343,10 +429,43 @@ fn what_is_in_the_game_is_read_with_when_it_came() {
     let told: Vec<_> = all[0].features.iter().map(|f| (f.name.as_str(), f.words.as_str(), f.since)).collect();
     assert_eq!(told, [("Seas", "waves", None), ("Caves", "dark: very", Some(200_000))], "new words are no new feature");
 
+    let many: String = (0..9).map(|k| format!("+- **Seas {k}**: waves\n")).collect();
+    let again = areas("## 1. The land\n- **Seas 3**: waves\n- To come: caves (Better land); animals\n", &format!("@300\n{many}@100\n+- **Seas**: waves\n"));
+    assert_eq!(again[0].features[0].since, None, "the page written again: nothing new");
+    assert_eq!(again[0].to_come, [("caves".to_string(), "Better land".to_string()), ("animals".into(), String::new())]);
+
     let commit = |id: &str, text: &str| Commit { id: id.into(), text: text.into(), ..Commit::default() };
-    let mut trunk = [commit("a", "the sea"), commit("b", "the tuner. Nothing changes for a player."), commit("c", "the overview"), commit("d", "a plan"), commit("e", "a tool's crate")];
-    kinds(&mut trunk, "@a\n\ndocs/x.md\nrust/draw/src/sea.rs\n@b\n\nrust/sound/src/a.rs\n@c\nrust/overview/src/view.rs\nrust/docs/y.md\n@d\ndocs/x.md\n@e\nrust/Cargo.lock\nrust/ascended/src/a.rs\n");
-    assert_eq!(trunk.map(|c| c.kind), [Kind::Game, Kind::Tool, Kind::Tool, Kind::Docs, Kind::Tool]);
+    let mut trunk = [commit("a", "the sea"), commit("b", "the tuner. Nothing changes for a player."), commit("c", "the overview"), commit("d", "a plan"), commit("e", "a tool's crate"), commit("f", "Tests alone, a tree's")];
+    kinds(&mut trunk, "@a\n\ndocs/x.md\nrust/draw/src/sea.rs\n@b\n\nrust/sound/src/a.rs\n@c\nrust/overview/src/view.rs\nrust/docs/y.md\n@d\ndocs/x.md\n@e\nrust/Cargo.lock\nrust/ascended/src/a.rs\n@f\nrust/world/src/a.rs\n");
+    assert_eq!(trunk.map(|c| c.kind), [Kind::Game, Kind::Tool, Kind::Tool, Kind::Docs, Kind::Tool, Kind::Tool]);
+}
+
+/// F: is told of under 30 GB, C: under 10, again at each mark further down; what a build writes and clears again brings none back.
+#[test]
+fn a_disk_with_little_left_is_told() {
+    use overview::read::machine::low;
+    use overview::view::alerts::{alerts, came};
+    let disks = |c: u64, f: u64| [('C', c), ('F', f)].map(|(name, free)| Disk { name, free, whole: 500 }).to_vec();
+    assert_eq!(low(&[], &disks(10, 30)), []);
+    assert_eq!(low(&[], &disks(9, 29)), [('C', 10), ('F', 30)]);
+    let mut was = Vec::new();
+    let marks = [29, 31, 32, 33, 31, 29, 14, 16, 18, 4].map(|f| {
+        was = low(&was, &disks(100, f));
+        was.first().map(|w| w.1)
+    });
+    assert_eq!(marks, [Some(30), Some(30), Some(30), None, None, Some(30), Some(15), Some(15), Some(30), Some(5)]);
+    let mut all = All::made();
+    let mut of = |free: u64, away: &[String], now: i64| {
+        all.machine.disks = disks(100, free);
+        all.machine.low = low(&[], &all.machine.disks);
+        all.told.away = away.to_vec();
+        alerts(&all.read(None), Clock::default(), now)
+    };
+    let first = of(26, &[], NOW);
+    assert_eq!((first.len(), first[0].title.as_str(), first[0].under.as_str()), (1, "F: has 26 GB left", "of 500 GB"));
+    assert!(!came(&first, &of(25, &[], NOW)), "a GB less is the same notice");
+    let away = [first[0].id.clone()];
+    assert_eq!((of(26, &away, NOW).len(), of(14, &away, NOW).len(), of(26, &away, NOW + 24 * HOUR).len()), (0, 1, 1));
 }
 
 /// A notice is over every page until it is put away; told again it is the same one, later a new one; past its time it is said to be too late.
@@ -402,4 +521,100 @@ fn a_notice_stands_over_every_page_until_it_is_put_away() {
     for (what, may) in [("https://example.com/a?b=1", true), ("http://example.com", false), ("https://", false), ("C:/Windows", true), ("C:/Windows/notepad.exe", false), ("claude://x", false), ("Windows", false)] {
         assert_eq!(overview::opens::may(what), may, "{what}");
     }
+}
+
+/// What is on its way, and what came in, is told by the features the commits name, else by the first words that say what they are about.
+#[test]
+fn what_comes_into_the_game_is_told_by_its_features() {
+    use overview::read::git::{Commit, Kind, commits};
+    use overview::view::branches::brief;
+    let read = commits("a\u{1f}1\u{1f}p\u{1f}The ice\u{1f}Clear ice, Glacier streaks\nb\u{1f}1\u{1f}p\u{1f}The sea\u{1f}\n");
+    assert_eq!((read[0].features.clone(), read[1].features.len(), read[1].text.as_str()), (vec!["Clear ice".to_string(), "Glacier streaks".into()], 0, "The sea"));
+    let listed = commits("a\u{1f}1\u{1f}p\u{1f}The ground\u{1f}Scree, gravel, mud and snow up close,Clear ice\n");
+    assert_eq!(listed[0].features, ["Scree, gravel, mud and snow up close", "Clear ice"], "a list inside one of them is not several");
+    for (text, says) in [
+        ("Clear ice lighter: cracks out of sight let go first, cheaper (not timed yet)", "Clear ice lighter"),
+        ("WIP: a far planet's air in 8 steps", "A far planet's air in 8 steps"),
+        ("Not looked at yet: the page Game, its features", "The page Game"),
+        ("Ice: three grounds of it, near", "Ice: three grounds of it"),
+        ("The sea.", "The sea"),
+    ] {
+        assert_eq!(brief(text), says);
+    }
+    let mut all = All::made();
+    all.trunk.plans.clone_from(&all.told.plans);
+    let one = |id: &str, kind: Kind, text: &str, named: &[&str]| Commit { id: id.into(), kind, text: text.into(), features: named.iter().map(|n| (*n).to_string()).collect(), ..Commit::default() };
+    let of = |all: &All| all.view(NOW).tree.stems.iter().map(|s| s.features.join(" + ")).collect::<Vec<_>>();
+    all.trunk.branches[0].own = vec![one("c", Kind::Docs, "The plan: more", &[]), one("d", Kind::Tool, "A viewer", &[]), one("e", Kind::Game, "Clear ice: cracks", &[])];
+    assert_eq!(of(&all), ["Clear ice", "Now: phase 2"], "the game before a tool, before the docs; nothing committed: the phase in hand of its plan");
+    all.trunk.branches[0].own[0].features = vec!["Glacier streaks".into()];
+    all.trunk.branches[0].own[2].features = vec!["Frost".into(), "glacier streaks".into()];
+    assert_eq!(of(&all)[0], "Glacier streaks + Frost", "each once");
+    let came = |all: &All| all.view(NOW).tree.knots[0].features.clone();
+    all.trunk.commits[0].brought = vec![one("f", Kind::Game, "Waves: they break on the shore", &[]), one("g", Kind::Game, "Waves break, foam", &[])];
+    assert_eq!(came(&all), ["The waves break"]);
+    all.trunk.commits[0].brought[1].features = vec!["Breaking waves".into()];
+    assert_eq!(came(&all), ["Breaking waves"]);
+}
+
+/// What an area lacks is being built or comes later by the plan that brings it; the page itself keeps to what the cards have room for.
+#[test]
+fn an_area_says_what_is_being_built_and_what_comes() {
+    use overview::read::features::{Area, areas};
+    use overview::read::plans;
+    use overview::read::told::Under;
+    let mut all = All::made();
+    all.trunk.plans.clone_from(&all.told.plans);
+    all.trunk.plans[0].under = Under::Category(1);
+    let brings = |plan: &str| vec![("caves".to_string(), plan.to_string()), ("animals".into(), String::new())];
+    let of = |all: &All| (all.view(NOW).tree.areas[0].now.clone(), all.view(NOW).tree.areas[0].later.clone());
+    all.trunk.features = vec![Area { n: 1, to_come: brings("Now"), ..Area::default() }];
+    assert_eq!(of(&all), (vec!["caves".to_string()], vec!["animals".to_string()]));
+    all.trunk.features[0].to_come = brings("Another");
+    assert_eq!(of(&all), (vec!["Now".to_string()], vec!["caves".to_string(), "animals".into()]), "a plan in hand nothing is said of, by its name");
+    all.trunk.features[0].to_come = brings("Now");
+    all.trunk.plans[0].phases.truncate(1);
+    assert_eq!(of(&all), (Vec::new(), vec!["animals".to_string()]), "what a finished plan brought is there");
+
+    let page = |name: &str| std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs").join(name)).expect("the docs beside the workspace");
+    let index = page("RUST_PLANS.md");
+    let real = areas(&page("IN_THE_GAME.md"), "");
+    assert_eq!(real.iter().map(|a| (a.n, a.name.clone())).collect::<Vec<_>>(), plans::categories(&index).iter().map(|c| (c.n, c.name.clone())).collect::<Vec<_>>());
+    for a in &real {
+        assert!((1..=7).contains(&a.features.len()), "{}: seven lines at most", a.name);
+        for name in a.features.iter().map(|f| &f.name).chain(a.to_come.iter().map(|t| &t.0)) {
+            assert!(name.chars().count() <= 40, "over 40 letters: {name}");
+        }
+        for (words, plan) in &a.to_come {
+            assert!(plan.is_empty() || index.contains(&format!("\n| {plan} |")), "{words}: no such plan, {plan}");
+        }
+    }
+}
+
+/// What the owner found odd, going over each page (2026-12-24): work told by a folder's name, two pages that counted otherwise, a limit told as a measure.
+#[test]
+fn what_is_on_its_way_is_told_by_its_session_and_counted_alike() {
+    let mut all = All::made();
+    let title = |all: &All| all.view(NOW).tree.stems.iter().find(|s| s.name == all.trunk.branches[0].name).map(|s| s.title.clone()).expect("on its way");
+    (all.trunk.branches[0].name, all.trunk.branches[0].tree) = ("claude/speed-pass".into(), "x:/repo/.claude/worktrees/fast".into());
+    assert_eq!(title(&all), "Speed pass", "nobody's yet: by its own name");
+    all.sessions[1].called = "swift".into();
+    let ticket = Ticket { id: "9".into(), who: "swift".into(), root: "x:/repo/.claude/worktrees/fast".into(), started: Some(NOW - HOUR), ..Ticket::default() };
+    all.turns.done = vec![Done { ticket, ended: NOW - MINUTE, good: true, load: None }];
+    assert_eq!(title(&all), "Plants", "by who asks its turns from its folder");
+    (all.trunk.branches[0].name, all.trunk.branches[0].tree, all.turns.done) = ("claude/swift-two-15e4e2".into(), PathBuf::new(), Vec::new());
+    assert_eq!(title(&all), "Plants", "by the name it begins with");
+    all.trunk.branches[0].own[0].features = vec!["Clear ice".into(), "Scree".into()];
+    let v = all.view(NOW);
+    assert_eq!((v.tree.stems.iter().filter(|s| s.stand == Stand::Committed).map(|s| s.features.len()).sum::<usize>(), v.tree.counts[2].0), (2, 2));
+    let mut later = all.trunk.branches[0].clone();
+    later.name = "claude/swift-three".into();
+    later.own[0].features.push("Frost".into());
+    all.trunk.branches.push(later);
+    let v = all.view(NOW);
+    assert_eq!((v.tree.stems.iter().filter(|s| s.title == "Plants").count(), v.tree.counts[2].0), (2, 3), "a branch made on another tells what it adds alone");
+    (all.sessions[0].title, all.trunk.hands) = ("World - New light".into(), Vec::new());
+    let at_work = all.view(NOW).tree.stems.iter().find(|s| s.stand == Stand::Written).map(|s| s.features.clone());
+    assert_eq!(at_work, Some(vec!["New light: step 1".to_string()]), "a step alone says nothing of what it is for");
+    assert_eq!([140.0, 2000.0, 18_123.0].map(overview::pages::telemetry::longest), ["140 ms", "over 2 s", "18123 ms"]);
 }

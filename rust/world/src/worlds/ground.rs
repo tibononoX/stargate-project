@@ -1,17 +1,19 @@
 //! The ground of a world under whoever asks.
+use std::sync::Arc;
+
 use base::bytemuck;
-use base::num::V2;
+use base::num::{F8, M8, V2, Wide};
 
 use super::Placed;
 use crate::given::{Frame, Lattices};
-use crate::ground::one::State;
+use crate::ground::{eight, one::State};
 use crate::map::ways::V3;
 use crate::numbers::covers::{COVERS, Cover};
 use crate::other_world::Which;
 use crate::patch::held::Reader;
 use crate::patch::stand::Read;
 use crate::patch::trees::{Tile, give, tile_at};
-use crate::tiles::{TileKey, TileNumbers};
+use crate::tiles::{Lists, TileKey, TileNumbers};
 
 /// One who reads a world's ground near a place, alone: its own copy of the squares there, its tile's numbers kept while it stays on it.
 pub struct Ground {
@@ -22,6 +24,12 @@ pub struct Ground {
     /// Of which world, which tile.
     at: Option<(Which, Tile)>,
     of: Option<Which>,
+}
+/// The squares a reader on a job's thread asks for itself (`Ground::hold_own`): those of the tile it read last.
+#[derive(Default)]
+pub struct Own {
+    lists: Lists,
+    read: Vec<(TileKey, Arc<TileNumbers>)>,
 }
 /// The ground at a place: `world/rules/ground.wgsl` says what each is; its height and its water's top are over the gate's ground, m.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -50,6 +58,23 @@ pub struct Here {
     pub scree: f32,
     /// The river nearest it, where its map's finest squares know of one (some 2 km off at least); none on a world without water.
     pub river: Option<River>,
+}
+/// What is so far under an ice's top, m, is under it: it holds that up no more.
+const UNDER: f64 = 0.6;
+/// The land at a place, for what comes down on it: its bed, m over the gate's ground; how deep its water is, m (0 or less: none); whether that is ice.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Bottom {
+    bed: f64,
+    deep: f64,
+    iced: bool,
+}
+impl Bottom {
+    /// What holds up what comes down from so high (`from`, m over the gate's ground): its water's top where that is ice, unless it is under it already; else its
+    /// bed, as it is drawn to an eye under water: no more than so deep, m, under its top.
+    pub fn under(&self, deepest: f64, from: f64) -> f64 {
+        let top = self.bed + self.deep;
+        if self.iced && from > top - UNDER { top } else { self.bed + (self.deep - deepest).max(0.0) }
+    }
 }
 /// A river as a place knows it: how far off the middle of its water is, and half as wide as it runs, m.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -108,6 +133,17 @@ impl Ground {
         self.at = Some((which, tile));
         true
     }
+    /// The same for a reader on a job's thread: its squares are those made once for all who read them (`Mapped::square`), so that it waits for none.
+    pub fn hold_own(&mut self, p: &Placed, d: V3, own: &mut Own) -> bool {
+        let (tile, _) = tile_at(p.lattice, p.globe.to_map(d));
+        if self.at != Some((p.mapped.facts.which, tile)) {
+            p.lattice.reads(tile, &mut self.keys);
+            // (Those of the tile before let go first: their room is another's.)
+            own.read.clear();
+            own.read.extend(self.keys.iter().map(|k| (*k, p.mapped.square(*k, &mut own.lists))));
+        }
+        self.hold(p, d, |k| own.read.iter().find(|s| s.0 == k).map(|s| &*s.1))
+    }
     /// Its world's gate stands elsewhere: its tile's numbers are to be told again.
     pub(super) fn moved(&mut self) {
         self.at = None;
@@ -145,12 +181,48 @@ impl Ground {
         let (e, level) = self.on(p, d);
         f64::from(self.state(p).bedAt(e)) + level
     }
-    /// The same as it is drawn to an eye under water: no more than so deep, m, under its water's top.
-    pub fn bottom(&self, p: &Placed, d: V3, deepest: f64) -> f64 {
-        let (e, level) = self.on(p, d);
-        let mut s = self.state(p);
-        let bed = f64::from(s.bedAt(e));
-        bed + (f64::from(s.lastWater.x) - deepest).max(0.0) + level
+    /// Whether the water that stands there is ice in the north's `season` (`Year::season`), as it is drawn; its squares held.
+    pub fn iced(&self, p: &Placed, d: V3, season: f32) -> bool {
+        self.state(p).icedAt(self.on(p, d).0, season) > 0.5
+    }
+    /// The same at many ways, eight at a time: one by one they were a fifth of a frame flown low (2026-12-26). They are read off the tile held, so near its edge as
+    /// they lie (a cell or two of the drawn land past it).
+    pub fn beds(&self, p: &Placed, ways: &[V3], out: &mut [f64]) {
+        for (ways, out) in ways.chunks(8).zip(out.chunks_mut(8)) {
+            let (e, level) = self.eight(p, ways);
+            let read = self.states(p).bedAt(M8::all(true), e).array();
+            out.iter_mut().zip(read).for_each(|(o, h)| *o = f64::from(h) + level);
+        }
+    }
+    /// What holds up at each of up to eight ways what comes down on it, in the north's `season`.
+    pub fn bottoms<const N: usize>(&self, p: &Placed, ways: &[V3; N], season: f32) -> [Bottom; N] {
+        const { assert!(N <= 8) };
+        let (e, level) = self.eight(p, ways);
+        let (mut s, all) = (self.states(p), M8::all(true));
+        let read = s.bedAt(all, e);
+        let deep = s.lastWater.x;
+        let iced = if F8::all(0.0).lt(deep).any() { s.icedOver(all, e, read, season).array() } else { [0.0; 8] };
+        let (read, deep) = (read.array(), deep.array());
+        core::array::from_fn(|k| Bottom { bed: f64::from(read[k]) + level, deep: f64::from(deep[k]), iced: deep[k] > 0.0 && iced[k] > 0.5 })
+    }
+    /// Whether all these are on one tile, so that one `hold` is enough for them.
+    pub fn one_tile(p: &Placed, ways: &[V3]) -> bool {
+        let of = |w: &V3| tile_at(p.lattice, p.globe.to_map(*w)).0;
+        ways.split_first().is_none_or(|(first, rest)| rest.iter().all(|w| of(w) == of(first)))
+    }
+    /// Up to eight ways on the tile held, as `on`.
+    fn eight(&self, p: &Placed, ways: &[V3]) -> (V2<F8>, f64) {
+        let mut e = [[0f32; 8]; 2];
+        let mut level = 0.0;
+        for k in 0..8 {
+            let (at, l) = self.on(p, ways[k.min(ways.len() - 1)]);
+            (e[0][k], e[1][k], level) = (at.x, at.y, l);
+        }
+        (V2::new(f32::lanes(|k| e[0][k]), f32::lanes(|k| e[1][k])), level)
+    }
+    fn states<'s>(&'s self, p: &'s Placed) -> eight::State<'s> {
+        let r = &self.reader;
+        eight::State::new(&self.frame, &p.numbers, &self.lattices, &r.map, &p.cells, &p.climate, &r.tiles, &r.places)
     }
     /// Its covers there, their borders soft over `wide` m: as the grass on it reads them (`world/rules/ground.wgsl` `groundCovers`).
     pub fn covers(&self, p: &Placed, d: V3, wide: f64) -> Covered {

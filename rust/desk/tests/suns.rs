@@ -1,0 +1,236 @@
+//! What the suns' shader draws of a disc, asked of the card (draw/shaders/suns.wgsl).
+mod common;
+
+use base::bytemuck;
+use wgpu::BufferUsages as Of;
+use world::sky::faces::{SunTold, Told};
+
+/// The shader's own words for a function, or a thing of its own, as they are there.
+fn of(name: &str) -> &'static str {
+    let all = include_str!("../../draw/shaders/suns.wgsl");
+    if let Some(from) = all.find(&format!("struct {name} ")) {
+        return &all[from..from + all[from..].find('\n').expect("its line") + 1];
+    }
+    let from = all.find(&format!("fn {name}(")).expect("a function");
+    let to = all[from..].find("\n}\n").map(|e| from + e + 3).expect("its end");
+    let line = all[from..].find('\n').map(|e| from + e + 1).expect("its line");
+    if all[from..line].trim_end().ends_with('}') { &all[from..line] } else { &all[from..to] }
+}
+const MANY: usize = 40;
+/// So many answers of the card, by `run`: a program that writes them in `out_`, with all that the suns' shaders have of a disc.
+fn asked(told: &Told, run: &str) -> Option<Vec<[f32; 4]>> {
+    let card = common::card(false)?;
+    let text = [
+        &include_str!("../../draw/shaders/suns_told.wgsl").replace("@group(3)", "@group(0)"),
+        "\n",
+        include_str!("../../draw/shaders/kinds.wgsl"),
+        include_str!("../../draw/shaders/bent.wgsl"),
+        include_str!("../../draw/shaders/close.wgsl"),
+        include_str!("../../draw/shaders/dead.wgsl"),
+        of("sunWide_"),
+        of("OnSun_"),
+        of("onSun_"),
+        of("sunOff_"),
+        of("sunDisc_"),
+        &format!("@group(0) @binding(0) var<storage, read_write> out_: array<vec4f, {MANY}>;\n{run}"),
+    ]
+    .concat();
+    let device = &card.device;
+    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("a disc"), source: wgpu::ShaderSource::Wgsl(text.into()) });
+    let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: None, layout: None, module: &module, entry_point: Some("run"), compilation_options: Default::default(), cache: None });
+    let size = (16 * MANY) as u64;
+    let buffer = |size: u64, usage| device.create_buffer(&wgpu::BufferDescriptor { label: None, size, usage, mapped_at_creation: false });
+    let (own, out, read) = (buffer(size_of::<Told>() as u64, Of::UNIFORM | Of::COPY_DST), buffer(size, Of::STORAGE | Of::COPY_SRC), buffer(size, Of::MAP_READ | Of::COPY_DST));
+    card.queue.write_buffer(&own, 0, bytemuck::bytes_of(told));
+    let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: None,
+        layout: &pipeline.get_bind_group_layout(0),
+        entries: &[wgpu::BindGroupEntry { binding: 0, resource: out.as_entire_binding() }, wgpu::BindGroupEntry { binding: 129, resource: own.as_entire_binding() }],
+    });
+    let mut encoder = device.create_command_encoder(&Default::default());
+    {
+        let mut pass = encoder.begin_compute_pass(&Default::default());
+        pass.set_pipeline(&pipeline);
+        pass.set_bind_group(0, &group, &[]);
+        pass.dispatch_workgroups(MANY as u32, 1, 1);
+    }
+    encoder.copy_buffer_to_buffer(&out, 0, &read, 0, size);
+    card.queue.submit([encoder.finish()]);
+    read.slice(..).map_async(wgpu::MapMode::Read, |r| r.expect("its answers"));
+    device.poll(wgpu::PollType::wait_indefinitely()).expect("a card");
+    let bytes = read.slice(..).get_mapped_range().expect("its answers");
+    let each = bytes.chunks_exact(16).map(bytemuck::pod_read_unaligned::<[f32; 4]>);
+    Some(each.collect())
+}
+/// All the light of a disc, summed over the pixels round it, a share of what its star gives: its radius in pixels, from `from` of one to twelve hundred times that.
+fn summed(told: &Told, from: f32) -> Option<Vec<(f32, [f32; 3])>> {
+    let run = format!(
+        "
+@compute @workgroup_size(1) fn run(@builtin(global_invocation_id) id: vec3u) {{
+  let px = 3e-4;
+  let wide = {from:?} * pow(1.2, f32(id.x));
+  let rs = sunWide_(wide * px, px);
+  let way = normalize(vec3f(0.3, 0.5, -0.8));
+  let right = normalize(cross(way, vec3f(0.0, 1.0, 0.0)));
+  let up = cross(right, way);
+  // (To the end of its soft edge.)
+  let n = i32(ceil(rs * suns_.sun[0].shape.y * (1.0 + suns_.sun[0].edge.w) / px)) + 3;
+  var sum = vec3f(0.0);
+  for (var y = -n; y <= n; y++) {{
+    for (var x = -n; x <= n; x++) {{
+      let t = normalize(way + (right * (f32(x) + 0.31) + up * (f32(y) - 0.17)) * px);
+      let its = sunDisc_(0, t, way, sunOff_(t, way), rs, px);
+      sum += its.xyz * its.w;
+    }}
+  }}
+  out_[id.x] = vec4f(sum * px * px / (3.1415927 * rs * rs), wide);
+}}"
+    );
+    Some(asked(told, &run)?.into_iter().map(|[r, g, b, w]| (w, [r, g, b])).collect())
+}
+
+/// A sun one flies away from is as bright on the whole all the way, from a wide disc down to a point: what is spread over its pixels is all its light, by colour.
+#[test]
+fn a_disc_gives_all_its_light_however_wide() {
+    let mut told = Told::default();
+    told.white[3] = 1.0;
+    for edge in [[0.397, 0.503, 0.652, 2e-4], [0.1, 0.12, 0.15, 2e-4], [0.8, 1.2, 1.7, 0.02], [0.2, 0.2, 0.2, 0.3]] {
+        (told.sun[0].edge, told.sun[0].disc, told.sun[0].shape) = (edge, [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 0.0]);
+        let Some(all) = summed(&told, 0.05) else { return println!("no card") };
+        let off = all.iter().find(|(_, l)| l.iter().any(|c| (c - 1.0).abs() > 0.01));
+        assert!(off.is_none(), "{edge:?}, so many pixels its radius: {off:?}");
+    }
+}
+
+/// So is each kind of star, whatever it has on its face: great cells, bands, an oval, a hole's disc. (An oval gives more seen from over its pole than from its side; the one
+/// hole seen from its world is as the show has it.)
+#[test]
+fn each_kind_gives_its_own_light() {
+    let unit = |v: [f64; 3]| { let l = v.iter().map(|c| c * c).sum::<f64>().sqrt(); v.map(|c| c / l) };
+    let cross = |a: [f64; 3], b: [f64; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let way = unit([0.3, 0.5, -0.8]);
+    let over_waist = { let north = unit(cross(way, [0.2, 0.9, 0.1])); [way, cross(north, way), north] };
+    let any_way = [[0.8, 0.0, -0.6], [0.36, 0.8, 0.48], [0.48, -0.6, 0.64]];
+    let stars = [("small cells", 2, 1, 0.02), ("great cells", 40, 1, 0.02), ("bands", 15, 2, 0.08), ("an oval", 6, 3, 0.03), ("a hole's face", 271, 5, 0.03), ("a hole's edge", 1043, 5, 0.1)];
+    let mut met = Vec::new();
+    for (what, seed, kind, most) in stars {
+        let system = rules::system::star_system(&rules::environment::seeded_planet(seed), seed);
+        let star = &system.stars[0];
+        let oval = rules::oval::oval_of(&system, star, seed);
+        // (Bands as its worlds see them, from over its waist: its two halves are not alike.)
+        let its = SunTold::seen_whole(star, oval, (seed, 1.765e12), if kind == 2 { over_waist } else { any_way }, way);
+        assert_eq!(its.shape[3] as i32, kind, "{what}: seed {seed} has none now, find another");
+        let mut told = Told::default();
+        (told.white[3], told.sun[0]) = (1.0, its);
+        let Some(all) = summed(&told, 0.05) else { return println!("no card") };
+        // (A hole's disc is as bright as its star, its middle of its star's colour, its rim redder.)
+        let all: Vec<_> = if kind == 5 { all.into_iter().map(|(w, [r, g, b])| (w, [0.2126 * r + 0.7152 * g + 0.0722 * b; 3])).collect() } else { all };
+        let far = |l: &[f32; 3]| l.iter().fold(0f32, |m, c| if c.is_nan() { f32::INFINITY } else { m.max((c - 1.0).abs()) });
+        let worst = all.iter().fold((0.0, 0.0), |m, (wide, l)| if far(l) > m.1 { (*wide, far(l)) } else { m });
+        println!("{what}, seed {seed}: off by {} at {} pixels; {:?}", worst.1, worst.0, all[all.len() - 1]);
+        if worst.1 >= most {
+            println!("{:?}\n{:?}", (its.shape, its.low, its.high, its.disc), all.iter().map(|(w, l)| format!("{w:.2}: {:.3} {:.3} {:.3}", l[0], l[1], l[2])).collect::<Vec<_>>());
+        }
+        met.push((what, worst, worst.1 < most));
+    }
+    assert!(met.iter().all(|m| m.2), "{met:?}");
+}
+
+/// From close, its ground boiling, a sun gives as much light as from far: its cells and the lanes between them make its own mean.
+#[test]
+fn a_boiling_sun_gives_its_own_light() {
+    let mut told = Told::default();
+    told.white[3] = 1.0;
+    let its = &mut told.sun[0];
+    (its.edge, its.disc, its.shape) = ([0.397, 0.503, 0.652, 2e-4], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 1.0]);
+    (its.north, its.prime, its.low, its.high) = ([0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 77.0], [1.0, 1.0, 1.0, 1000.0], [1.0, 1.0, 1.0, 0.0]);
+    its.close = [12.3, 0.0, 1.0, 0.0];
+    let Some(all) = summed(&told, 0.15) else { return println!("no card") };
+    println!("{:?}", &all[28..]);
+    let off = all.iter().find(|(_, l)| l.iter().any(|c| (c - 1.0).abs() > 0.03));
+    assert!(off.is_none(), "so many pixels its radius: {off:?}");
+    // (Burning, as it does from close, it is redder, its embers and its edge taken off it, and still most of it.)
+    told.sun[0].high[3] = 1.0;
+    let Some(all) = summed(&told, 0.15) else { return };
+    println!("{:?}", &all[28..]);
+    let off = all.iter().skip(8).find(|(_, [r, g, b])| !(0.7..1.05).contains(r) || !(0.55..*r).contains(g) || !(0.4..*g).contains(b));
+    assert!(off.is_none(), "burning, so many pixels its radius: {off:?}");
+}
+
+/// Past a black hole a star is seen where its light truly comes from, by the exact sum of its bend; and what goes nearer than 2.6 of the hole's radii is lost in it.
+#[test]
+fn a_hole_bends_light_as_it_truly_does() {
+    let mut told = Told::default();
+    told.white[3] = 1.0;
+    (told.sun[0].shape[3], told.sun[0].north, told.sun[0].close) = (7.0, [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 20000.0]);
+    // (How far beside it the look would pass, in its radii; how much it is bent, radians.)
+    let exact = [(2.8f32, 2.2991), (3.0, 1.7194), (4.0, 0.8587), (6.0, 0.4526), (10.0, 0.2361), (20.0, 0.1081), (39.0, 0.0533), (41.0, 0.0506), (80.0, 0.0255)];
+    let beside = exact.iter().map(|e| e.0).chain([2.5, 2.59, 2.605]).map(|b| format!("{b:?}")).collect::<Vec<_>>().join(", ");
+    let run = format!(
+        "
+@compute @workgroup_size(1) fn run(@builtin(global_invocation_id) id: vec3u) {{
+  let beside = array<f32, 12>({beside});
+  if (id.x >= 12u) {{ return; }}
+  let way = normalize(vec3f(0.3, 0.5, -0.8));
+  let to = normalize(cross(way, vec3f(0.0, 1.0, 0.0)));
+  let s = beside[id.x] / 20000.0;
+  let d = way * sqrt(1.0 - s * s) + to * s;
+  let its = holeNear_(0, d, way, 1e-5);
+  out_[id.x] = vec4f(atan2(length(cross(d, its.way)), dot(d, its.way)), its.hides, dot(cross(d, its.way), cross(d, way)), 0.0);
+}}"
+    );
+    let Some(all) = asked(&told, &run) else { return println!("no card") };
+    println!("{:?}", &all[..12]);
+    for ((beside, bend), its) in exact.iter().zip(&all) {
+        assert!((its[0] / bend - 1.0).abs() < 0.006 && its[1] == 0.0 && its[2] > 0.0, "{beside}: {its:?}, not {bend}");
+    }
+    assert!(all[9][1] == 1.0 && all[10][1] == 1.0 && all[11][1] == 0.0, "its shadow's edge: {:?}", &all[9..12]);
+}
+
+/// What stands round a dead star is there to see from thousands of its radii off to within them, is never brighter than an eye can bear, and never jumps: the whole of a view of it
+/// changes by little in a sixtieth of a second, a pulsar's turning as fast as it is ever shown to, a magnetar's flashing.
+#[test]
+fn a_dead_star_never_flickers() {
+    let unit = |v: [f64; 3]| { let l = v.iter().map(|c| c * c).sum::<f64>().sqrt(); v.map(|c| c / l) };
+    let (north, way) = (unit([0.2, 0.96, 0.1]), unit([0.3, 0.1, -0.95]));
+    for (what, strong) in [("a pulsar", 1.0f32), ("a magnetar", 0.3)] {
+        for (far, wide) in [(170_000.0f32, 0.1f32), (30_000.0, 0.5), (4000.0, 0.9), (220.0, 0.9), (6.0, 0.9)] {
+            let mut seen: Vec<[f32; 2]> = Vec::new();
+            for beat in 0..8 {
+                let mut told = Told::default();
+                told.white[3] = 1.0;
+                let its = &mut told.sun[0];
+                let time = 100.0 + f64::from(beat) / 60.0;
+                its.shape = [1.0, 1.0, 1.5, 4.0];
+                its.north = [north[0] as f32, north[1] as f32, north[2] as f32, 0.0];
+                let b = rules::dead::beam(north, time / 2.4);
+                (its.beam, its.turns) = ([b[0] as f32, b[1] as f32, b[2] as f32, 1.0], [far, strong, 0.4 + beat as f32 / 60.0, 1.0]);
+                its.close = [(time / 20.0) as f32, 0.0, 1.0, 0.0];
+                let run = format!(
+                    "
+@compute @workgroup_size(1) fn run(@builtin(global_invocation_id) id: vec3u) {{
+  let way = vec3f({:?}, {:?}, {:?});
+  let right = normalize(cross(way, vec3f(0.0, 1.0, 0.0)));
+  let up = cross(right, way);
+  var sum = 0.0;
+  var most = 0.0;
+  for (var i = 0; i < 2000; i++) {{
+    let at = vec2f(f32(i % 50) - 24.5, f32(i32(id.x) * 40 + i / 50) - 799.5) / vec2f(25.0, 800.0);
+    let c = sunDead_(0, normalize(way + (right * at.x + up * at.y) * {wide:?}), way, 1.0, {wide:?} / 25.0);
+    let l = dot(c, vec3f(0.2126, 0.7152, 0.0722));
+    sum += select(l, 1e9, l != l || l < 0.0);
+    most = max(most, max(c.x, max(c.y, c.z)));
+  }}
+  out_[id.x] = vec4f(sum / 2000.0, most, 0.0, 0.0);
+}}",
+                    way[0] as f32, way[1] as f32, way[2] as f32
+                );
+                let Some(all) = asked(&told, &run) else { return println!("no card") };
+                seen.push([all.iter().map(|a| a[0]).sum::<f32>() / MANY as f32, all.iter().fold(0.0, |m, a| m.max(a[1]))]);
+            }
+            println!("{what} from {far}: {seen:?}");
+            assert!(seen.iter().all(|s| s[0] > 1e-4 && s[1] < 14.0), "{what} from {far}: {seen:?}");
+            assert!(seen.windows(2).all(|w| (w[1][0] / w[0][0] - 1.0).abs() < 0.08), "{what} from {far} jumps: {seen:?}");
+        }
+    }
+}

@@ -11,6 +11,15 @@ pub enum Units {
     Feet,
 }
 
+/// What the jumper's HUD lays on the land itself: all of it; its outline alone, where it may set down; nothing.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum OnLand {
+    #[default]
+    All,
+    Outline,
+    Off,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Game {
@@ -19,10 +28,16 @@ pub struct Game {
     /// How much the view moves with what one does (the jumper's inertia, one's head with one's steps), 0 to 1; 1 as the game has it, 0 still.
     /// At 0 the screens open and shut at once too.
     pub motion: f32,
+    /// How strong the fine rays round a bright sun and a sun's flares are, 0 to 1; 1 as they are, 0 none.
+    pub rays: f32,
     /// The jumper brings itself in to the place picked, the stick left alone.
     pub brings: bool,
+    /// In flight mode it keeps itself off the ground.
+    pub avoids: bool,
     /// Its HUD is shown as one sees it from outside too.
     pub hud_outside: bool,
+    /// What of it lies on the land.
+    pub on_land: OnLand,
     pub units: Units,
 }
 /// The view's width at first, degrees: the game's own (`desk`'s `WIDE`, half of it).
@@ -30,7 +45,7 @@ pub const WIDE: f32 = 91.5;
 pub const WIDES: [f32; 2] = [60.0, 110.0];
 impl Default for Game {
     fn default() -> Game {
-        Game { wide: WIDE, motion: 1.0, brings: true, hud_outside: true, units: Units::Metres }
+        Game { wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, hud_outside: true, on_land: OnLand::All, units: Units::Metres }
     }
 }
 
@@ -124,6 +139,33 @@ pub enum Range {
     Cinema,
 }
 
+/// What the sound is heard through: found by itself, or as chosen.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Through {
+    #[default]
+    Auto,
+    Headphones,
+    Stereo,
+    Two1,
+    Quad,
+    Five1,
+    Seven1,
+}
+impl Through {
+    pub const ALL: [Through; 7] = [Through::Auto, Through::Headphones, Through::Stereo, Through::Two1, Through::Quad, Through::Five1, Through::Seven1];
+    pub fn name(self) -> &'static str {
+        match self {
+            Through::Auto => "Automatic",
+            Through::Headphones => "Headphones",
+            Through::Stereo => "Stereo speakers",
+            Through::Two1 => "2.1 speakers",
+            Through::Quad => "4 speakers",
+            Through::Five1 => "5.1 speakers",
+            Through::Seven1 => "7.1 speakers",
+        }
+    }
+}
+
 /// The kinds of sound, each with its own volume (the sound crate's families, the planet's own being its wind, water and life).
 pub const SOUNDS: [&str; 5] = ["The gate", "The planet", "The puddle jumper", "Steps", "The screens"];
 
@@ -132,12 +174,31 @@ pub const SOUNDS: [&str; 5] = ["The gate", "The planet", "The puddle jumper", "S
 pub struct Sound {
     pub whole: f32,
     pub kinds: [f32; 5],
+    pub through: Through,
+    /// What it is heard through in fact, told by the game each frame, never kept: what was found, or what the device has in place of what was chosen.
+    #[serde(skip)]
+    pub found: Through,
+    /// The same: which of `Through::ALL` the device can play; no other is listed (the owner, 2026-12-25: "Don't list options that aren't available").
+    #[serde(skip)]
+    pub offered: [bool; Through::ALL.len()],
+    /// The same: whether that is headphones.
+    #[serde(skip)]
     pub headphones: bool,
     pub range: Range,
 }
+impl Sound {
+    /// What the options say of it: the choice, and what it is heard through where that is not the same.
+    pub fn told(&self) -> String {
+        match self.found {
+            f if f == self.through || f == Through::Auto => self.through.name().to_string(),
+            f if self.through == Through::Auto => format!("Automatic: {}", f.name().to_lowercase()),
+            f => format!("{} (this device: {})", self.through.name(), f.name().to_lowercase()),
+        }
+    }
+}
 impl Default for Sound {
     fn default() -> Sound {
-        Sound { whole: 0.8, kinds: [1.0; 5], headphones: true, range: Range::Normal }
+        Sound { whole: 0.8, kinds: [1.0; 5], through: Through::Auto, found: Through::Auto, offered: [true, true, true, false, false, false, false], headphones: true, range: Range::Normal }
     }
 }
 
@@ -180,6 +241,7 @@ impl Settings {
         let mut s: Settings = serde_json::from_str(words).unwrap_or_default();
         s.game.wide = s.game.wide.clamp(WIDES[0], WIDES[1]);
         s.game.motion = s.game.motion.clamp(0.0, 1.0);
+        s.game.rays = s.game.rays.clamp(0.0, 1.0);
         s.interface.glass = s.interface.glass.clamp(0.0, 1.0);
         s.interface.reticle = s.interface.reticle.clamp(0.0, 1.0);
         s

@@ -11,7 +11,7 @@ pub enum Edges {
     Frames,
 }
 
-/// What the pass is told (`pass/smooth.wgsl`, `Smoothing`): from this frame's eye to the last one's, its turn and how far it went, m, as the last eye had its
+/// What the pass is told (`smoothing.wgsl`, `Smoothing`): from this frame's eye to the last one's, its turn and how far it went, m, as the last eye had its
 /// right, up and back; how (0 not, 1 in this frame alone, 2 over the frames before, 3 with no frame before); the tangents of half the window, now and then.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
@@ -30,6 +30,9 @@ pub struct Block {
     rides_turn: [[f32; 4]; 3],
     rides_went: [f32; 3],
     ridden: f32,
+    /// How much more open the eye is than at the last frame: what was kept of it is told so (`kept_`). 1 where the picture holds the screen's numbers.
+    exposed: f32,
+    pad: [f32; 3],
 }
 /// Where the jumper is as a frame is drawn: its place, m, and its own three ways, in the frame the eye is told in (`Stood`).
 pub type Ridden = ([f64; 3], [[f64; 3]; 3]);
@@ -80,9 +83,14 @@ pub struct Smooth {
     /// The wind's clock now, s (`u_wind`'s last), and at the last frame.
     pub(crate) clock: f32,
     was: f32,
-    /// Where the jumper is this frame, told before it; and where it was at the last one drawn.
+    /// How open the eye is this frame, told before it, by how much light one of its units is, cd/m²: 0 where the picture holds the screen's numbers. And as open
+    /// as what is kept was drawn for.
+    pub(crate) open: f32,
+    kept: f32,
+    /// Where the jumper is this frame, told before it; and where it was at the last one drawn, with the eye's place then, both in the frame of the world
+    /// flown over then.
     pub ridden: Option<Ridden>,
-    rode: Option<Ridden>,
+    rode: Option<(Stood, Ridden)>,
 }
 impl Smooth {
     /// The next way of smoothing, as a key goes through them; its name.
@@ -104,9 +112,21 @@ impl Smooth {
         let p = place(self.frame.wrapping_add(1));
         [2.0 * p[0] / size[0].max(1) as f32, 2.0 * p[1] / size[1].max(1) as f32]
     }
+    /// By how much the noise by which one level of detail gives way to the next is moved this frame, 0 to 1, by the golden section each (`u_light.y`, made/flora.wgsl `shownNow`): never twice
+    /// near the same in the frames that count, so that their mean is the two levels mixed. 0 where there is no past to lay it over.
+    pub fn grain(&self) -> f32 {
+        if self.edges != Edges::Frames {
+            return 0.0;
+        }
+        (self.frame.wrapping_mul(0x9E37_79B9) >> 8) as f32 / (1u32 << 24) as f32
+    }
     /// Its next frame seen as far aside as another's next, smoothed as that one is: what it draws is laid into that one's (another world's land).
     pub fn as_with(&mut self, other: &Smooth) {
         (self.frame, self.edges) = (other.frame, other.edges);
+    }
+    /// What another kept taken as its own (`Scene::take_over`): for an eye as open as that one's, and what goes with the jumper where that one saw it.
+    pub fn kept_of(&mut self, other: &Smooth) {
+        (self.kept, self.rode) = (other.kept, other.rode);
     }
     /// Its past thrown away: a jump (a gate's trip, another camera, another world).
     pub fn anew(&mut self) {
@@ -114,16 +134,20 @@ impl Smooth {
     }
     /// A frame more: by how much of the window's half width and height it is seen aside, and what its pass is told.
     pub fn step(&mut self, now: Option<Stood>, size: [u32; 2]) -> ([f32; 2], Block) {
-        let mut b = Block::zeroed();
+        let mut b = Block { exposed: 1.0, ..Block::zeroed() };
         // (A clock moved by hand, or run faster than a player sees: nothing said of it.)
         b.later = Some(self.clock - self.was).filter(|t| (0.0..0.25).contains(t)).unwrap_or(0.0);
         self.was = self.clock;
+        let kept = core::mem::replace(&mut self.kept, self.open);
+        if kept > 0.0 && self.open > 0.0 {
+            b.exposed = kept / self.open;
+        }
         (b.turn[0][0], b.turn[1][1], b.turn[2][2]) = (1.0, 1.0, 1.0);
         if let Some(s) = &now {
             let high = dot(s.at, s.at).sqrt().max(1e-9);
             (b.wide, b.up) = (s.wide, s.axes.map(|a| (dot(a, s.at) / high) as f32));
         }
-        let (ridden, rode) = (self.ridden, core::mem::replace(&mut self.rode, self.ridden));
+        let (ridden, rode) = (self.ridden, core::mem::replace(&mut self.rode, now.zip(self.ridden)));
         let Some(now) = now.filter(|_| self.edges == Edges::Frames) else {
             self.last = None;
             b.mode = if self.edges == Edges::Simple { 1.0 } else { 0.0 };
@@ -139,8 +163,8 @@ impl Smooth {
                 b.went[c] = dot(was.axes[c], gone) as f32;
             }
             (b.mode, b.was) = (2.0, was.wide);
-            if let (Some(r), Some(w)) = (ridden, rode) {
-                rides(&mut b, (&was, &w), (&now, &r));
+            if let (Some(r), Some((eye, w))) = (ridden, rode) {
+                rides(&mut b, (&eye, &w), (&now, &r));
             }
         }
         self.last = Some((now, size, self.edges));
@@ -156,6 +180,22 @@ mod tests {
 
     const STILL: Stood = Stood { at: [0.0, 10.0, 0.0], axes: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], wide: [1.0, 0.5] };
 
+    /// What is kept is light in the units of the eye that saw it: as that eye opens, or as another world's takes over, it is told by how much.
+    #[test]
+    fn what_is_kept_is_told_how_much_more_open_the_eye_is() {
+        let mut s = Smooth::default();
+        let mut at = |open: f32| {
+            s.open = open;
+            s.step(Some(STILL), [200, 100]).1.exposed
+        };
+        assert_eq!([0.0, 0.0, 8000.0, 8000.0, 4000.0, 0.0, 4000.0].map(&mut at), [1.0, 1.0, 1.0, 1.0, 2.0, 1.0, 1.0]);
+        let mut next = Smooth { open: 100.0, ..Smooth::default() };
+        let _ = next.step(Some(STILL), [200, 100]);
+        s.open = 400.0;
+        let _ = s.step(Some(STILL), [200, 100]);
+        next.kept_of(&s);
+        assert_eq!(next.step(Some(STILL), [200, 100]).1.exposed, 4.0, "the next world's eye, four times as open as the last one's");
+    }
     #[test]
     fn the_places_within_a_pixel_fill_it_evenly() {
         let all: Vec<[f32; 2]> = (0..PLACES).map(place).collect();
@@ -168,6 +208,27 @@ mod tests {
         across.sort_unstable();
         across.dedup();
         assert_eq!(across.len(), PLACES as usize);
+    }
+
+    /// Two levels half way from one to the other: over the frames kept, by their weight, each pixel shows near half of each, wherever its own noise begins.
+    #[test]
+    fn the_frames_together_mix_two_levels() {
+        let mut s = Smooth::default();
+        let (mut worst, starts) = (0.0f32, 32);
+        let mut seen = vec![0.5f32; starts];
+        for k in 0..200 {
+            let _ = s.step(Some(STILL), [200, 100]);
+            for (i, m) in seen.iter_mut().enumerate() {
+                let shown = (i as f32 / starts as f32 + s.grain()).fract() < 0.5;
+                *m = 0.9 * *m + 0.1 * f32::from(u8::from(shown));
+                if k > 50 {
+                    worst = worst.max((*m - 0.5).abs());
+                }
+            }
+        }
+        assert!(worst < 0.1, "{worst}");
+        s.edges = Edges::Simple;
+        assert_eq!(s.grain(), 0.0, "no past to mix it with: the same pixels each frame");
     }
 
     /// The jumper flown on and turned between two frames, the eye in it: nothing of its cabin has gone anywhere, seen from there (ticket 135: each

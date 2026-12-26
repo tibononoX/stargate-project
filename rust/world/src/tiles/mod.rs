@@ -1,6 +1,8 @@
 //! The map's finer levels, a tile at a time: what each is worked out from, then the rule (`world/rules/tile.wgsl`), eight cells at once.
 mod chords;
+pub mod courses;
 pub mod finest;
+mod lakes;
 pub mod laid;
 pub mod levels;
 pub mod lists;

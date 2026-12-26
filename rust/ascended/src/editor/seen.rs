@@ -12,7 +12,7 @@ pub struct Seen {
 }
 
 /// The keys told behind the "?" of the view's corner: flying, on foot, in a viewer's view.
-pub const HINTED: [&[Key]; 7] = [FLYING, ON_FOOT, ROUND, MODEL, PLANET, GROUND, HEARD];
+pub const HINTED: [&[Key]; 9] = [FLYING, ON_FOOT, ROUND, MODEL, PLANET, GROUND, HEARD, LIVED, RIDDEN];
 
 const FLYING: &[Key] = &[
     Key { key: "Right mouse", verb: Verb::Hold, does: "Look round" },
@@ -42,14 +42,29 @@ const GROUND: &[Key] = &[
     Key { key: "Right mouse", verb: Verb::Hold, does: "Slide" },
     Key { key: "Wheel", verb: Verb::Turn, does: "Nearer, farther" },
 ];
+/// The Wormhole Viewer's trip's.
+const RIDDEN: &[Key] = &[
+    Key { key: "Space", verb: Verb::Press, does: "Play it, or hold it" },
+    Key { key: "Left, Right", verb: Verb::Press, does: "A frame back, or on" },
+    Key { key: "Home", verb: Verb::Press, does: "From its start" },
+    Key { key: "Left mouse", verb: Verb::Hold, does: "On its bar: to any moment" },
+    Key { key: "Right mouse", verb: Verb::Hold, does: "On its bar: that piece, over and over" },
+    // (By the gate; the last for an eye put anywhere.)
+    Key { key: "Either mouse", verb: Verb::Hold, does: "At the water: look round" },
+    Key { key: "W A S D", verb: Verb::Press, does: "Fly the eye put there; E up, Q down, Shift faster" },
+];
 /// The Audio Tuner's place's.
 const HEARD: &[Key] = &[
     Key { key: "Left mouse", verb: Verb::Hold, does: "Turn one's head" },
     Key { key: "Right mouse", verb: Verb::Hold, does: "Move one's ear over the land" },
     Key { key: "Wheel", verb: Verb::Turn, does: "How far the map reaches" },
     Key { key: "W A S D", verb: Verb::Press, does: "Walk, where one looks" },
-    Key { key: "X", verb: Verb::Press, does: "Today's, or the other" },
     Key { key: "1 to 4", verb: Verb::Press, does: "Dawn, noon, dusk, midnight" },
+    Key { key: "Space", verb: Verb::Press, does: "Silence it, or hear it again" },
+];
+/// Its map's, beside the world one flies.
+const LIVED: &[Key] = &[
+    Key { key: "Wheel", verb: Verb::Turn, does: "How far the map reaches" },
     Key { key: "Space", verb: Verb::Press, does: "Silence it, or hear it again" },
 ];
 const ON_FOOT: &[Key] = &[
@@ -67,7 +82,7 @@ impl Tab for Seen {
         parts: &[
             Part {
                 name: "Its views",
-                does: "The world's; the Nature Viewer's and the Model Viewer's own once each is open, another copy of the world: round a patch of its woods, round what stands by its gate; the Planet Viewer's planet; the Texture Viewer's piece of ground; the Audio Tuner's place, heard, seen from above. The one shown alone runs.",
+                does: "The world's; the Nature Viewer's and the Model Viewer's own once each is open, another copy of the world: round a patch of its woods, round what stands by its gate; the Planet Viewer's planet; the Texture Viewer's piece of ground; the Audio Tuner's place, heard, seen from above; the Wormhole Viewer's trip, in and out by the gate of this world. The one shown alone runs.",
             },
             Part {
                 name: "Its seed",
@@ -96,8 +111,11 @@ impl Tab for Seen {
                 does: "The Nature Viewer's view and the Model Viewer's: held, the mouse turns round what is shown; the right held, moves over the ground (slides a model alone) as W A S D; the wheel nearer",
             },
             Key { key: "Space", verb: Verb::Press, does: "The Audio Tuner's place: silenced, or heard again" },
-            Key { key: "X", verb: Verb::Press, does: "The Audio Tuner's place: today's, or the other way beside it" },
             Key { key: "1 to 4", verb: Verb::Press, does: "The Audio Tuner's place: at dawn, noon, dusk, midnight" },
+            Key { key: "Left, Right", verb: Verb::Press, does: "The Wormhole Viewer's trip, that Space plays or holds: a frame back, or on" },
+            Key { key: "Home", verb: Verb::Press, does: "The Wormhole Viewer's trip: from its start" },
+            Key { key: "Either mouse", verb: Verb::Hold, does: "The Wormhole Viewer, at the water: look round" },
+            Key { key: "W A S D", verb: Verb::Press, does: "The Wormhole Viewer, an eye put anywhere: fly it; E up, Q down, Shift faster" },
         ],
     };
 
@@ -139,9 +157,14 @@ impl Tab for Seen {
         }
         if sounds(ui, host.views, whole) {
             if let Some(s) = &mut host.views.sounds {
-                s.ground.taken = vec![hints(ui, s.over(whole), &told(HEARD)), crate::editor::seed::corner(whole)];
+                about(ui, s, whole);
+                s.ground.taken.push(crate::editor::seed::corner(whole));
             }
             let _ = self.seed.ui(ui, (host.views, host.pool), whole);
+            return;
+        }
+        if wormhole(ui, host.views, (r, strip), px) {
+            let _ = self.seed.ui(ui, (host.views, host.pool), r);
             return;
         }
         let view = host.views.shown();
@@ -210,6 +233,37 @@ fn textures(ui: &mut egui::Ui, views: &mut crate::views::Views, whole: Rect, loa
     true
 }
 
+/// The Wormhole Viewer's trip, in the world's own picture and nothing of the game's over it, its bar in the day's place. True: it is shown.
+fn wormhole(ui: &mut egui::Ui, views: &mut crate::views::Views, (r, strip): (Rect, Rect), px: impl Fn(f32) -> u32) -> bool {
+    let (loading, making) = (views.loading(), views.making());
+    let shown = views.shown == crate::views::Shown::Wormhole;
+    let crate::views::Views { wormhole, world, .. } = views;
+    let Some(w) = wormhole else { return false };
+    w.rect = None;
+    if !shown {
+        return false;
+    }
+    world.rect = (!making).then_some([px(r.left()), px(r.top()), px(r.width()), px(r.height())]);
+    w.rect = world.rect;
+    let p = ui.painter_at(r);
+    p.rect_filled(r, 0.0, look::GROUND);
+    if world.lent.is_some() && !making {
+        p.image(egui::TextureId::User(world.ids[0]), r, Rect::from_min_max(pos2(0.0, 1.0), pos2(1.0, 0.0)), Color32::WHITE);
+    }
+    match loading {
+        Some(l) => ui::loading::drawn(ui.painter(), &desk::loading::shown(l), r, (ui.input(|i| i.time), false)),
+        None => {
+            if !ui.ctx().egui_wants_keyboard_input() {
+                crate::wormhole::bar::keys(ui, w);
+            }
+            crate::wormhole::water::hands(ui, r, w);
+            hints(ui, r, &told(if !w.is_wet() { &RIDDEN[..5] } else if w.water.seen == crate::wormhole::water::Seen::Put { RIDDEN } else { &RIDDEN[..6] }));
+        }
+    }
+    crate::wormhole::bar::ui(ui, strip, w, loading.is_some());
+    true
+}
+
 /// The Audio Tuner's place, in place of a world's view (its hour is its own). True: it is shown.
 fn sounds(ui: &mut egui::Ui, views: &mut crate::views::Views, whole: Rect) -> bool {
     let loading = views.loading();
@@ -220,11 +274,17 @@ fn sounds(ui: &mut egui::Ui, views: &mut crate::views::Views, whole: Rect) -> bo
     if !shown {
         return false;
     }
-    s.ui(ui, whole, &world.flown);
+    s.ui(ui, whole, (&*world, true));
     if let Some(l) = loading {
         ui::loading::drawn(ui.painter(), &desk::loading::shown(l), whole, (ui.input(|i| i.time), false));
     }
     true
+}
+
+/// Over the tuner's map in `r`: what its keys do, behind its "?", and where else it may be drawn.
+pub fn about(ui: &egui::Ui, s: &mut crate::sounds::Sounds, r: Rect) {
+    let mark = hints(ui, s.over(r), &told(if s.lives() { LIVED } else { HEARD }));
+    s.ground.taken = vec![s.moves(ui, mark)];
 }
 
 /// The View's rectangle: the world's picture over the day bar.

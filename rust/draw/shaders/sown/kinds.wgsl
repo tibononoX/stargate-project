@@ -17,6 +17,21 @@ fn sownOf(kind: i32) -> i32 { return clamp(kind, 0, 63); }
 fn sownKind(own: f32) -> i32 { return i32(own + 0.5) & 63; }
 fn sownBlown(own: f32) -> bool { return (i32(own + 0.5) & 128) != 0; }
 
+// Whether it is what a wood, a shore or termites left (world/src/numbers/remains.rs `kind_of`): a stump, a termites' mound, driftwood, what a tree's roots
+// tore up.
+fn sownLeft(i: i32) -> bool { return i == 9 || i == 28 || sownEarth(i); }
+// Whether that is earth: a mound's, small or big, a tree's roots'.
+fn sownEarth(i: i32) -> bool { return i == 23 || i == 32 || i == 58; }
+
+// Whether it lies as its ground does, flat on its slope: what creeps over it (world/src/numbers/creeping.rs `KIND`).
+fn sownCreeps(i: i32) -> bool { return i == 63; }
+
+// Its leaves' own hue among its kind's, by its chance (0.82 to 1.16): a little yellower or bluer, as light.
+fn sownHue_(chance: f32) -> vec3f {
+  let t: f32 = 2.0 * fract(chance * 43.17) - 1.0;
+  return vec3f(1.0 + 0.055 * t, 1.0 - 0.006 * t, 1.0 - 0.11 * t);
+}
+
 // As which of today's kinds it goes under the snow and waits for the warmth (`thereNow`): what carpets the ground as the berries (18), what stands over it
 // as the thorns (22), a mushroom by its own (17), a small plant by its part.
 fn sownAs(i: i32) -> i32 { return i32(sownKinds.ways[i].y + 0.5); }

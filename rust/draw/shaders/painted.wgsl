@@ -19,6 +19,7 @@ struct PaintedRock {
   @location(1) v_color: vec3f,
   @location(2) v_spot: vec3f,
   @location(3) @interpolate(flat) side: u32,
+  @location(4) @interpolate(flat) v_side: f32,
 }
 struct PaintedPlant {
   @invariant @builtin(position) at: vec4f,

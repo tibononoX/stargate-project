@@ -18,7 +18,7 @@ What every gate of the network does, from what players press and from the clock:
 
 **Door**: `step`, `next_wake_at`, `gate_of`, `ring_angle_at`; `GateWorld`, `GateEvent`, `Cue`, `Outcome`, `StepContext`; `seeded_address`, `check_address`, `route_kind`, `dial_sequence`, `GLYPHS`, `OWN` (a gate's own point of origin as a glyph), `TIMINGS`; `canon::CANON`, `canon::canon_of`. The ring turns to a glyph by the gate's own order (`ring::ring_angle_of`), its point of origin on top at rest.
 
-Door sum: `8a3066d4`
+Door sum: `31362245`
 
 ## In and out
 
@@ -38,6 +38,7 @@ A gate is told by its number everywhere in a step: nothing holds one while anoth
 ## What must hold
 
 - Three trips are today's, every state, cue and outcome: `the_trips_are_today_s`.
+- A gate that leads nowhere (`PlanetInfo::leads_nowhere`, P3W-451's) locks on any address there is, opens 0.2 s (`nowhere_max`) and shuts, takes nobody, and the gate dialled never stirs: `the_black_hole_s_world_strands_whoever_comes` (desk/src/dialled.rs; the owner, 2026-12-25).
 - And 1,600 events at random on four gates, dialled by hand and by themselves, one of them hidden, with irises, deaths and time running out: `gates_at_random_are_today_s`.
 - A seed's own address is today's, a thousand of them: `its_address_is_today_s`.
 

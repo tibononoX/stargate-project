@@ -1,14 +1,17 @@
 //! The pages, and what is round them: the heading that moves the window, the pages' names, the keys.
 mod alerts;
+mod computer;
 pub mod game;
 mod figures;
 mod home;
 pub mod issues;
 pub mod jobs;
 pub mod large;
+mod line;
 pub mod openers;
 mod past;
 mod plans;
+mod spending;
 pub mod sessions;
 pub mod telemetry;
 mod together;
@@ -37,12 +40,12 @@ use crate::view::runs::Span;
 pub enum Page {
     #[default]
     Home,
-    Sessions,
     Turns,
-    Plans,
     Game,
-    Issues,
+    Sessions,
+    Plans,
     Telemetry,
+    Issues,
     Tokens,
 }
 impl Page {
@@ -55,14 +58,15 @@ impl Page {
         }
     }
 }
+/// In the owner's own order (2026-12-24).
 pub const PAGES: [(Page, &str, Key); 8] = [
     (Page::Home, "Overview", Key::Num1),
-    (Page::Sessions, "Sessions", Key::Num2),
-    (Page::Turns, "Turns", Key::Num3),
-    (Page::Plans, "Plans", Key::Num4),
-    (Page::Game, "Game", Key::Num5),
-    (Page::Issues, "Issues", Key::Num6),
-    (Page::Telemetry, "Telemetry", Key::Num7),
+    (Page::Turns, "Turns", Key::Num2),
+    (Page::Game, "Game", Key::Num3),
+    (Page::Sessions, "Sessions", Key::Num4),
+    (Page::Plans, "Plans", Key::Num5),
+    (Page::Telemetry, "Telemetry", Key::Num6),
+    (Page::Issues, "Issues", Key::Num7),
     (Page::Tokens, "Tokens", Key::Num8),
 ];
 
@@ -86,12 +90,18 @@ pub enum Asked {
     Pin(Option<String>),
     /// The kinds of sessions whose jobs go sooner; none, all alike.
     Favour(Vec<String>),
-    /// The turn of that number is put before all that wait, or back in its place.
-    First(String, bool),
+    /// The turn of that number is put before all that wait.
+    First(String),
+    /// Those numbers are put before all that wait, in that order.
+    Order(Vec<String>),
     /// How much of the plan is to be used by its end, percent.
     Goal(i64),
     /// The turns at the computer paused, or started again.
     Pause(bool),
+    /// The game's hidden runs seen in a window, or not.
+    Seen(bool),
+    /// The sessions' open copies heard while one's window has the focus, or not.
+    Heard(bool),
     /// How much of the computer they may take.
     Mode(crate::read::turns::Mode),
     /// A file or a picture, in the program Windows opens it with.
@@ -173,10 +183,13 @@ pub struct Shown {
     pub over: usize,
     /// What came into the game: all of it, the tools' and the docs' too.
     pub every: bool,
-    /// The same of the tokens.
+    /// The same of the tokens; and whether what changed in them is looked at.
     pub used: usize,
+    pub trends: bool,
     pub at: f32,
     pub down: Option<f32>,
+    /// The places of the turns that run, side by side: since when each does, and whose.
+    pub places: Vec<Option<(i64, String)>>,
     /// The session picked, by its name in the Claude app.
     pub session: Option<String>,
     /// The computer's last two minutes.
@@ -212,7 +225,7 @@ pub fn help(page: Page) -> &'static str {
     match page {
         Page::Home => {
             "The essentials of every page; a heading opens its page, a line opens what it tells of. All of it is read from what is on this computer; the overview stops and deletes nothing.\n\n\
-A bar in amber over every page: a notice, something to act on soon. It stays, and flashes on the taskbar, until you come; its cross takes it away.\n\n\
+A bar in amber over every page: something to act on soon; under 30 GB free on F:, 10 on C:, too. Its cross takes it away.\n\n\
 Waits for you: questions left open, tickets to review, things to try, sessions stopped with steps left. The cross takes one away from here and changes nothing for its session.\n\n\
 The gate: the sum of every plan left, or the plan you pinned on the page Plans. A chevron locks at each ninth of it that is done, by its hours, in the order of the show; the ninth once all of it is.\n\n\
 Telemetry and tokens are today's.\n\nThe icons: the newest finished game and Ascended Editor, built again first where they are behind, and the launcher. One already open comes to the front."
@@ -224,23 +237,28 @@ Today: over the line, the tokens it wrote each hour, the highest its busiest; un
 Its answer is its last one whole, under what you last told it. A line of its work or of what it did lately opens the page that has it."
         }
         Page::Turns => {
-            "Two jobs run at once, a third while the processor has room for it (its padlock tells), a timing alone. Two run the game at most; an open copy holds its turn until it is closed.\n\n\
-Slower: 50 % of the processor at most, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already too.\n\n\
+            "Two jobs run at once, a third while there is room (its padlock tells), a timing alone. Two run the game at most; an open copy holds its turn until closed.\n\n\
+Slower: 50 % of the processor at most, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already.\n\n\
 Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone, never held back.\n\n\
-A timing lets others start for 15 minutes at most, or until a second one waits.\n\n\
-Estimated: by the time its session told, put right by how its last ones went. Two in three are within twice; past it, reckoned anew.\n\n\
-Finished: the mouse on one tells what the computer did meanwhile. To spare: somebody waited, the processor under 60 %.\n\n\
-Statistics, further down: a timing counts for two; several in one: a turn of more than one kind of work.\n\n\
-The computer is read every second."
+Show runs, Sound: point at them.\n\n\
+Next in line: before the line of now, how long each has waited; after it, when it should run, how long. Drag one to move it.\n\n\
+Jobs of a minute go first, until longer ones have waited 15. A timing lets others start for an hour at most.\n\n\
+Finished: point at one for more.\n\n\
+Bars: by a job's steps and its time.\n\n\
+Looking back, below: usual waits and runs; a timing counts for two. This week: since your plan's reset.\n\n\
+Task Manager counts raised speed: it tells more."
         }
         Page::Plans => {
-            "Finishing the game is the sum of every plan left, in nine categories: green once all its plans are done, amber while one is in hand. Part done: some of it is, nobody is on it now. A new plan joins its \
-category by itself. Bars and shares go by hours; a step nobody guessed counts as the mean of its plan's.\n\nThe gate: a chevron locks at each ninth of the whole that is done, not one a category.\n\nIn a bar, a piece a phase: green once done, amber in hand. Moved, dropped: it counts no more. The pin puts a plan on the first page.\n\nThe names are the sessions each is given to, by the docs: blue at work now, grey not.\n\nAll is read from the plans' own pages, seconds after a session commits them, on its own branch too: \"Done, to be merged\" is not in the game yet."
+            "Finishing the game is the sum of every plan left, in nine categories. Shares and bars go by hours; a step nobody guessed counts as the mean of its plan's. A lamp: a session at work on a plan of it.\n\n\
+The gate shows what is in hand and what comes next, of every plan; a chevron locks at each ninth of the whole that is done, not one a category. A category shows its plans; a new plan joins it by itself.\n\n\
+In a plan's bar, a piece a phase: green once done, amber in hand. Moved, dropped: it counts no more. The pin puts a plan on the first page.\n\n\
+The names are the sessions each is given to, by the docs: blue at work now, grey not.\n\n\
+All is read from the plans' own pages, seconds after a session commits them, on its own branch too: \"Done, to be merged\" is not in the game yet."
         }
         Page::Game => {
             "The game you play, the branch rust-conversion.\n\n\
 On top, the way of a session's work into it, left to right. The number at a name: its commits not merged yet. Waits to be merged: its session has handed it over to the one that merges.\n\n\
-What is in it: from its own page of the docs, changed by whoever adds or takes away a feature. In lime: new since you last played. Being built: the plans in hand for that area; the mouse on it tells their steps.\n\n\
+What is in it: what you can do or see today, the mouse on a line tells more. In lime: new since you last played. Being built: what the plans in hand bring; To come: what is planned after.\n\n\
 What came in: a click opens it whole. The game: what changes it, by its files and by what was said of it; All: the tools and the docs too."
         }
         Page::Issues => {
@@ -251,16 +269,18 @@ The bar: the way of a ticket, green for what is done, amber for where it is. A s
 Words you leave unsent stay with their ticket. Its pictures, videos and logs are copied beside it, on this computer alone."
         }
         Page::Telemetry => {
-            "56fps/23fps/4fps: the average; the slowest hundredth of the frames; the slowest thousandth, the stutters. Green from 60, lime from 45, amber from 30, red under. A dash: not known.\n\nPlay alone counts: \
-a world's load and its first 10 s are left out, each time one is gone to; so is a session's copy that waits for an order.\n\nAmber, with your icon: played by you. The others are the sessions': a copy driven, a timing, pictures, tests.\n\nTrends: each place's later \
-runs against its earlier ones, like for like, yours apart. Under 3 % is steady; runs under 20 s are left out. Heavy jobs beside a run slow it too.\n\nThe green line: 60 frames a second. A part of a frame \
-can hold those under it. All is read from the game's logs on this computer, and stays here."
+            "56fps/23fps/4fps: the average; the slowest hundredth of the frames; the slowest thousandth, the stutters. Green from 60, lime from 45, amber from 30, red under. A dash: not known.\n\n\
+Play alone counts: a world's load and its first 10 s are left out, each time one is gone to; so is a session's copy that waits for an order.\n\n\
+Amber: played by you. The others are the sessions': a copy driven, a timing, pictures, tests. In the chart a bar is a run, from its 1% low up to its average; a click opens it.\n\n\
+Now against before: each place's later runs against its earlier ones, like for like, yours apart. Under 3 % is steady; runs under 20 s are left out. Heavy jobs beside a run slow it too.\n\n\
+This week: since your plan last started again. All is read from the game's logs on this computer, and stays here."
         }
         Page::Tokens => {
-            "Your plan's week: a session asks the Claude app about once an hour; between two, it is reckoned by what the sessions cost. Bright: used. Dim: where the last 24 hours lead. White mark: an even pace. Green: your goal. Amber: it runs out too soon.\n\n\
-The rest: what this project's sessions used, by Claude Code's records on this computer, at Anthropic's list prices for programs. You are not billed by them; they tell what weighs the most.\n\n\
-Written: what the model wrote, its thinking too. New to the model: sent for the first time. Read again: kept from before, sent with each new answer.\n\n\
-Conversation: the tokens it held at an answer, the mean. A merged piece: what a session cost between two merges, to be held against its own earlier ones.\n\nRead for the first time, the records take some ten minutes."
+            "Your plan's week: asked of the Claude app about once an hour, reckoned between by what the sessions cost. Bright: used. Dim: where the pace of now leads. White mark: an even pace. Green: your goal. Amber: it runs out too soon.\n\n\
+The rest: what this project's sessions used, by their records here, at Anthropic's list prices. You are not billed by them.\n\n\
+Than before: as long a time before; for This week, the last one. By what was done: an answer doing several things is under the heaviest.\n\n\
+Written: what the model wrote, its thinking too. New to the model: sent for the first time. Read again: kept from before, sent with each answer.\n\n\
+Conversation: the tokens it held at an answer, the mean. A merged piece: what a session cost between two merges, to be held against its own earlier ones.\n\nTrends: the time picked against as long a time before, else its later half against its earlier one."
         }
     }
 }
@@ -313,7 +333,7 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
         look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Up Down", "the tickets", 0.85);
     }
     if shown.page == Page::Turns && shown.at < 1.0 {
-        look::hinted(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Turn", "Wheel", "to the statistics", 0.85);
+        look::hinted(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Turn", "Wheel", "to look back", 0.85);
     }
     shown.typing = ui.ctx().text_edit_focused();
 }

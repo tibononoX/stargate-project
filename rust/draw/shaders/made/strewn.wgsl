@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, made/airNear, made/blocks, made/cover, made/crowns, made/flora, made/groundPaint, made/lamps, made/look, made/turf, things
+//! uses: bound, made/airNear, made/blocks, made/cover, made/crowns, made/flora, made/groundPaint, falls/lamps, made/look, made/turf, things
 
 var<private> v_thin_things: f32;
 
@@ -26,15 +26,17 @@ var<private> v_air_things: vec4f;
 
 var<private> v_shine_things: vec4f;
 
-// What lies on a rock on each cover: moss, lichens, a desert's dark skin (rocks/paint.ts GROWS).
-const GROWS: array<vec3f, 32> = array<vec3f, 32>(vec3f(0.0, 0.05, 0.0), vec3f(0.06, 0.6, 0.0), vec3f(0.34, 0.9, 0.0), vec3f(0.64, 0.6, 0.0), vec3f(0.52, 0.35, 0.0), vec3f(0.3, 0.5, 0.0), vec3f(0.08, 0.5, 0.1), vec3f(0.04, 0.28, 0.3), vec3f(0.9, 0.16, 0.0), vec3f(0.0, 0.04, 0.75), vec3f(0.0, 0.0, 0.3), vec3f(0.0, 0.0, 0.2), vec3f(0.0, 0.0, 0.1), vec3f(0.0, 0.0, 0.0), vec3f(0.0, 0.0, 0.1), vec3f(0.0, 0.02, 0.6), vec3f(0.0, 0.2, 0.0), vec3f(0.1, 0.9, 0.0), vec3f(0.0, 0.2, 0.4), vec3f(0.6, 0.5, 0.0), vec3f(0.6, 0.3, 0.0), vec3f(0.1, 0.5, 0.15), vec3f(0.5, 0.8, 0.0), vec3f(0.9, 0.2, 0.0), vec3f(0.6, 0.2, 0.0), vec3f(0.9, 0.2, 0.0), vec3f(0.9, 0.4, 0.0), vec3f(0.2, 0.1, 0.0), vec3f(0.1, 0.2, 0.0), vec3f(0.2, 0.3, 0.1), vec3f(0.0, 0.0, 0.0), vec3f(0.5, 0.6, 0.0));
+// What lies on a rock on each cover: moss, lichens, a desert's dark skin (rocks/paint.ts GROWS). A jungle's moss less than it was there, 0.9: a boulder in its ground
+// shows its top above all, and was green all over (the owner, 2026-12-25); the gate's years keep theirs (world/src/moment/gate_foot.rs).
+const GROWS: array<vec3f, 32> = array<vec3f, 32>(vec3f(0.0, 0.05, 0.0), vec3f(0.06, 0.6, 0.0), vec3f(0.34, 0.9, 0.0), vec3f(0.64, 0.6, 0.0), vec3f(0.52, 0.35, 0.0), vec3f(0.3, 0.5, 0.0), vec3f(0.08, 0.5, 0.1), vec3f(0.04, 0.28, 0.3), vec3f(0.7, 0.16, 0.0), vec3f(0.0, 0.04, 0.75), vec3f(0.0, 0.0, 0.3), vec3f(0.0, 0.0, 0.2), vec3f(0.0, 0.0, 0.1), vec3f(0.0, 0.0, 0.0), vec3f(0.0, 0.0, 0.1), vec3f(0.0, 0.02, 0.6), vec3f(0.0, 0.2, 0.0), vec3f(0.1, 0.9, 0.0), vec3f(0.0, 0.2, 0.4), vec3f(0.6, 0.5, 0.0), vec3f(0.6, 0.3, 0.0), vec3f(0.1, 0.5, 0.15), vec3f(0.5, 0.8, 0.0), vec3f(0.9, 0.2, 0.0), vec3f(0.6, 0.2, 0.0), vec3f(0.9, 0.2, 0.0), vec3f(0.9, 0.4, 0.0), vec3f(0.2, 0.1, 0.0), vec3f(0.1, 0.2, 0.0), vec3f(0.2, 0.3, 0.1), vec3f(0.0, 0.0, 0.0), vec3f(0.5, 0.6, 0.0));
 
+// The ground on a stone's foot, by its cover. (Of earth's, sand's and scree's looks the plainest, packed, smooth, fine: which one lies round it is not told to the stone.)
 fn footMaterial(cover: i32) -> i32 {
   if (cover == 0) {
     return 5;
   }
   if (cover == 1) {
-    return 4;
+    return 20;
   }
   if (cover == 2) {
     return 0;
@@ -58,34 +60,34 @@ fn footMaterial(cover: i32) -> i32 {
     return 2;
   }
   if (cover == 9) {
-    return 6;
+    return 16;
   }
   if (cover == 10) {
-    return 1;
+    return 14;
   }
   if (cover == 11) {
-    return 4;
+    return 20;
   }
   if (cover == 12) {
-    return 4;
+    return 20;
   }
   if (cover == 13) {
-    return 4;
+    return 20;
   }
   if (cover == 14) {
-    return 1;
+    return 14;
   }
   if (cover == 15) {
-    return 6;
+    return 16;
   }
   if (cover == 16) {
-    return 6;
+    return 16;
   }
   if (cover == 17) {
-    return 4;
+    return 20;
   }
   if (cover == 18) {
-    return 4;
+    return 20;
   }
   if (cover == 19) {
     return 10;
@@ -121,39 +123,12 @@ fn footMaterial(cover: i32) -> i32 {
     return 2;
   }
   if (cover == 30) {
-    return 4;
+    return 20;
   }
   if (cover == 31) {
-    return 4;
+    return 20;
   }
-  return 1;
-}
-
-fn landOpen_things(rel: vec3f, n: vec3f) -> f32 {
-  if (fr.u_landShaded <= 0.0) {
-    return 1.0;
-  }
-  // (Read some three quarters of a point of its picture off the ground, 30 m where it reaches 40 km: its points are as wide as its height asks.)
-  let off: f32 = 0.00075 / length(vec3f(fr.u_landSee[0].x, fr.u_landSee[1].x, fr.u_landSee[2].x));
-  let q: vec3f = (fr.u_landSee * vec4f(rel + n * off, 1.0)).xyz * 0.5 + 0.5;
-  let inside: f32 = smoothstep(0.0, 0.05, min(min(q.x, q.y), min(1.0 - q.x, 1.0 - q.y)));
-  if (inside <= 0.0 || q.z >= 1.0) {
-    return 1.0;
-  }
-  var sum: f32 = 0.0;
-  for (var i: i32 = 0; i < 4; i++) {
-    sum += 0.25 * step(q.z - 0.0002, look_u_landDepth(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) / 2048.0, 0.0).x);
-  }
-  return mix(1.0, sum, inside * fr.u_landShaded);
-}
-
-fn round__things(at: vec3f) {
-  var way: vec3f = at - fr.u_eyeAt;
-  let off: f32 = length(way);
-  way /= max(off, 0.001);
-  var through: vec3f;
-  v_air_things = airAt(at, way, off, 1.0, &through);
-  v_shine_things = vec4f(through, landOpen_things(at - fr.u_eyeAt, vec3f(0.0, 1.0, 0.0)));
+  return 14;
 }
 
 fn rocky(kind: i32) -> bool {
@@ -345,42 +320,6 @@ fn noise_things(p: vec2f) -> f32 {
   var f: vec2f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash_things(i), hash_things(i + vec2f(1.0, 0.0)), f.x), mix(hash_things(i + vec2f(0.0, 1.0)), hash_things(i + vec2f(1.0, 1.0)), f.x), f.y);
-}
-
-fn stone_things(at: vec3f, eye: vec3f, c: vec3f, n: vec3f, open_: f32, sky_: f32) -> vec3f {
-  let to: vec3f = normalize(vec3f(eye.x - at.x, 0.0, eye.z - at.z));
-  let sky: vec3f = normalize(to * 0.6 + vec3f(-0.2 * to.z, 0.8, 0.2 * to.x));
-  let shade: f32 = clamp(1.04 + 0.95 * (dot(n, sky) - 0.6), 0.45, 1.35);
-  let sun: f32 = clamp(1.0 + 1.0 * (dot(n, fr.u_sunTo) - 0.62), 0.55, 1.4);
-  // (Its shade the sky's light alone, blue as the air makes it; the sun's added where it falls, as much as faces it straight at most: docs/real-sky-plan/05
-  // phase 2. Before, the 2D's: the shade lit by all of the light, sun too, tinted blue by hand.)
-  // (And the sunlit ground's, as much as it faces the ground: on an airless world all the shade has.)
-  let shaded: vec3f = fr.u_ambient * shade * sky_ + fr.u_groundLight * (0.5 - 0.5 * n.y);
-  return c * (shaded + fr.u_direct * 0.725 * sun * open_ * edge(dot(n, fr.u_sunTo) - 0.04, 0.02));
-}
-
-fn lampsOn_1_things(rel: vec3f, n: vec3f, wrap: f32, gate: vec3f) -> vec3f {
-  if (gate_.lavaOn_.x > 0.0) {
-    return torchOn(rel, n, wrap) + gate + lavaLit(rel, n, wrap);
-  }
-  return torchOn(rel, n, wrap) + gate;
-}
-
-fn litLight_things(col: vec3f, d: f32, up: f32, foliage: f32, ao: f32, through: f32, open_: f32) -> vec3f {
-  // (As much as it faces the light, whatever the sun's height: docs/real-sky-plan/05 phase 2. Before, more of it under a low sun.)
-  let boost: f32 = 0.8;
-  let light: vec3f = fr.u_ambient * (0.9 + 0.16 * up) * mix(0.5, 1.0, ao) + fr.u_direct * d * open_ * boost * mix(0.75, 1.0, ao);
-  var c: vec3f = col * light;
-  // (Sunlit leaves glow yellow-green: the Witness's.)
-  c = mix(c, c * vec3f(1.12, 1.14, 0.7) + col * fr.u_direct * vec3f(0.06, 0.08, 0.0), 0.4 * foliage * d * open_);
-  c += col * fr.u_direct * open_ * foliage * 0.45 * through * through * through * vec3f(1.05, 1.1, 0.6);
-  // (The sunlit ground's from below, as much as it faces it, less in its own shade: light.ts groundLight. Before, the grass's colour as it is shown, three
-  // times what it reflects.)
-  return c + col * fr.u_groundLight * (0.5 - 0.5 * up) * (0.4 + 0.6 * open_);
-}
-
-fn litBy_things(col: vec3f, facing: f32, up: f32, foliage: f32, ao: f32, through: f32, open_: f32) -> vec3f {
-  return richer(litLight_things(col, litFacing(facing, foliage), up, foliage, ao, through, open_));
 }
 
 var<private> v_thin_rockshade: f32;
