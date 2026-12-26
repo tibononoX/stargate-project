@@ -18,6 +18,7 @@ fn pixels(in: Sided) -> SidedPixel {
   v_own = in.v_own;
   v_air_afar = in.v_air;
   v_shine_afar = in.v_shine;
+  v_snowy = in.v_snowy;
   main_();
   return SidedPixel(o, NEAREST_ / o_clip.w);
 }

@@ -16,7 +16,7 @@ as a small picture of the world, called ([plan 16](../../../docs/rust-plan/16-fl
 **Door**: `desk::hud_orbit`: `Path` (`points`; `fastest`: how fast at the lowest it comes), `Point`, `path`, `POINTS`. `desk::hud_space`: `From`, `Soon` ([the arrival](the-arrival.md)'s), `beyond`, `going`, `time`. `desk::hud_dock`: `Glass`
 (`through`, `docked`, `taken`: the docks laid this frame, kept 130 points apart, and what they keep off, `kept`; `take`, `by_taken`; `on_tabs`, `clear_at`, `marked_clear`, `raised`: what is marked, clear of the sill's figures), `dock`, `TAKEN`. `desk::hud_in_orbit`: `Orbit` (`of`, `now`, `holds`), `Holds`, `orbit`, `taken` (the box it takes, kept clear). `desk::hud_round`: `round`.
 
-Door sum: `6027323e`
+Door sum: `6077f48d`
 
 ## In and out
 

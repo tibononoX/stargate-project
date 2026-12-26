@@ -35,7 +35,7 @@ Today's game and ours at the same views: written out, drawn, compared pixel by p
 
 **Door**: `tries::gone_through` (one view with several versions of its shaders, from one start: `--tries`), `views::listed`, `views::seen` (many views from one start: `--views`, each what it says stands in it: `views::With`; with `--time`, each timed; `views::Asks`: what for, whether each as if alone, with which versions of the shaders), `bench::timed`, `bench::picture` (a still picture: 48 frames of it where edges are smoothed over several), `bench::next` (the frame after it), `bench::seen` (the frame as it was last drawn); `Card.shown`, by `shown::begins`, `loads`, `anew`, `frame`, `ends`: that run's window, if the owner asks for it (a program with several cards gives them one); the scripts, each told at its head.
 
-Door sum: `5df682a2`
+Door sum: `853e16a8`
 
 ## In and out
 
@@ -44,7 +44,7 @@ A view is a folder of `rust/worlds/`: what the game gave its card (`frame.json`,
 ## How it is built
 
 `shots.mjs` takes a view's picture again with more than the land in it: `trees.rgba` (the land, the sky and the forest's programs alone: what the Rust's trees are held to) and `all.rgba` (all the game draws), and writes the forest's programs' texts as the game compiles them (`worlds/places/forest-*`). `writeOut.mjs` opens today's game at a view and takes down each call it makes to its card; `cards.mjs` lays them out by the shaders' own block; `desk --shot` draws; `compare.mjs` tells how far apart, and writes the two side by side. `timed`:
-so many frames, two on their way at once, the middle time of each pass.
+so many frames, two on their way at once, the middle time of each pass. None is told in an ordinary turn (`bench::counts`; the owner, 2026-12-26: "you reserve a timing slot"): `an_ordinary_turn_tells_no_frame_figures`.
 
 **The flights that tell pops** (`desk --pops`, `--pops-finer`: `desk/src/pops.rs`, [a world flown over](a-world-flown-over.md)) go straight down by the gate, or, with `--at=<latitude>,<longitude>`, over that place, as `--shot` stands there: their heights are then over its ground, as it was read standing over it before the flight (a line says how high that is over the gate's). So `--world=3000 --at=-45.952,-43.094 --hour=14 --now=1765000000000 --clear --size=640x360 --pops-finer=31` is the second measure over the owner's ponds. A `--shot` with `--at` lays the chart under the eye there, as a flight there lays it (`Flown::new`): before, it stayed at the gate, and a shot drew only the far look, never the near land's disc round the eye. Among trees it counts what is no pop: under 32 m by the gate the eye goes down through a crown, and each leaf that sweeps past it counts (ticket 27: 87 frames of 389 by day, 11 with no trees, next to none by night). Fly the same eight times slower (`--pops=240`): what sweeps by changes less by as much, a true pop no less (4 frames of 1,327, one part each).
 

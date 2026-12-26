@@ -77,3 +77,9 @@ export function brief(done, me) {
   const out = me.kind === 'open' ? undefined : turnedOut(done, me);
   return told * Math.max(out?.times ?? 1, 1) <= BRIEF_MS || undefined;
 }
+/** How long a job should take, ms, by the same; undefined, it told none. */
+export function lasts(done, me) {
+  const told = timeTold(me.purpose);
+  if (!told || me.play) return undefined;
+  return Math.round(told * ((me.kind === 'open' ? undefined : turnedOut(done, me)?.times) ?? 1));
+}

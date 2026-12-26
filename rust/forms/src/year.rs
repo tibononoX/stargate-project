@@ -77,6 +77,14 @@ impl Asks {
     pub fn of(p: &TreePlace) -> Asks {
         YearHere::of(p).asks()
     }
+    /// What a plant of the ground does there, one that dies back to its root (a grass, a bracken, a soft herb): goes with nearly every bad season, a tree's draw or not.
+    pub fn dies_back(&self, draw: f64) -> Habit {
+        let killed = clamp((2.0 - self.coldest) / (2.0 - -5.0));
+        if self.cold > 0.12 && (self.cold >= self.dry || killed > 0.5) {
+            return if draw < killed.max(0.93) { Habit::Cold } else { Habit::Keeps };
+        }
+        if self.dry > 0.15 && draw < 0.93 { Habit::Dry } else { Habit::Keeps }
+    }
     /// What a broad leaf does there, by one draw: shed for a long bad season where the good one pays for new leaves, and wherever the cold would kill them.
     pub fn habit(&self, draw: f64) -> Habit {
         let killed = clamp((2.0 - self.coldest) / (2.0 - -5.0));
