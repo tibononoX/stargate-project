@@ -1,5 +1,5 @@
 //! The turns' three switches as icons (the owner, 2026-12-26: "replace these by icons"), no square round them: whether the hidden runs are seen, an eye; whether the open
-//! copies are heard, a speaker; the turns paused, or started again. One that is off is faint and struck through; pointed at, each says its name and what it does.
+//! copies are heard, a speaker; the turns paused, or started again. One that is off is the same drawing, fainter, struck through its middle; pointed at, each says its name and what it does.
 use egui::{CursorIcon, Painter, Pos2, Rect, Sense, Shape, Stroke, Ui, vec2};
 use ui::look::{self, UNIT};
 
@@ -22,14 +22,16 @@ pub fn switch(ui: &mut Ui, what: Switch, on: bool, name: &str, about: &str) -> b
         _ if seen.hovered() => look::WHITE,
         (Switch::Runs, false) => look::AMBER,
         (Switch::Runs, true) | (_, true) => look::CYAN,
-        _ => look::faded(look::SECOND, 0.75),
+        _ => look::SECOND,
     };
     icon(ui.painter(), what, on, r.center(), 0.86 * UNIT, colour);
     seen.on_hover_cursor(CursorIcon::PointingHand).on_hover_ui(|ui| tip(ui, &format!("{name}\n\n{about}"))).clicked()
 }
 
 /// `size` from its middle to its edge.
-fn icon(p: &Painter, what: Switch, on: bool, c: Pos2, size: f32, colour: egui::Color32) {
+fn icon(p: &Painter, what: Switch, on: bool, c: Pos2, size: f32, bright: egui::Color32) {
+    let off = !on && what != Switch::Runs;
+    let colour = if off { look::faded(bright, 0.45) } else { bright };
     let pen = Stroke::new(1.7, colour);
     let at = |x: f32, y: f32| c + size * vec2(x, y);
     let full = |points: Vec<Pos2>| p.add(Shape::convex_polygon(points, colour, Stroke::NONE));
@@ -47,12 +49,11 @@ fn icon(p: &Painter, what: Switch, on: bool, c: Pos2, size: f32, colour: egui::C
             p.circle_filled(c, 0.3 * size, colour);
         }
         Switch::Heard => {
-            p.rect_filled(Rect::from_min_max(at(-1.0, -0.32), at(-0.55, 0.32)), 0.0, colour);
+            p.rect_filled(Rect::from_min_max(at(-1.0, -0.32), at(-0.6, 0.32)), 0.0, colour);
             full(vec![at(-0.6, -0.32), at(-0.02, -0.82), at(-0.02, 0.82), at(-0.6, 0.32)]);
-            if on {
-                arc(0.02, 0.0, 0.48, 0.48, -0.85, 0.85);
-                arc(0.02, 0.0, 0.92, 0.92, -0.85, 0.85);
-            }
+            // (Its waves too where it is off: the line is through the middle of all of it, and it is one drawing in both.)
+            arc(0.02, 0.0, 0.48, 0.48, -0.85, 0.85);
+            arc(0.02, 0.0, 0.92, 0.92, -0.85, 0.85);
         }
         Switch::Runs if on => {
             for x in [-0.42, 0.42] {
@@ -63,11 +64,7 @@ fn icon(p: &Painter, what: Switch, on: bool, c: Pos2, size: f32, colour: egui::C
             full(vec![at(-0.55, -0.88), at(0.9, 0.0), at(-0.55, 0.88)]);
         }
     }
-    if !on && what != Switch::Runs {
-        // (Cut clear of what it strikes through.)
-        let (from, to) = (at(-0.85, 0.85), at(0.85, -0.85));
-        let off = size * vec2(0.14, 0.14);
-        p.line_segment([from + off, to + off], Stroke::new(2.2, look::GROUND));
-        p.line_segment([from, to], pen);
+    if off {
+        p.line_segment([at(-0.85, -0.85), at(0.85, 0.85)], Stroke::new(2.0, bright));
     }
 }
