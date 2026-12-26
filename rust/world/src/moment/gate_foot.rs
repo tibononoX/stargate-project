@@ -15,7 +15,7 @@ use crate::numbers::covers::COVERS;
 use crate::sky::Colors;
 use crate::sky::light::{Lays, lays};
 use crate::sky::seasons::Now;
-use crate::worlds::{Ground, Placed, Squares};
+use crate::worlds::{Ground, Here, Placed, Squares};
 
 const N: usize = COVERS.len();
 /// Its legs stand so far to each side of its middle, m (today's `GATE_LEGS`).
@@ -69,6 +69,8 @@ pub struct Stands {
     pub lives: f64,
     /// Its coldest season, °C.
     pub winter: f64,
+    /// The ground there, for its warmth and its snow.
+    pub here: Here,
 }
 
 /// How far a world may bear what grows on stone: all of it from `LIVES` up.
@@ -154,7 +156,7 @@ impl GateFoot {
             let (chart, r) = (Chart::default(), place.globe.radius);
             let left = drawn(&mut self.reader, place, chart.way([-LEGS, 0.0], r), squares)?;
             let right = drawn(&mut self.reader, place, chart.way([LEGS, 0.0], r), squares)?;
-            self.stands = Some(Stands { shares, north: north_of(place), high: (left + right) / 2.0, lives: lives_of(place.mapped.facts.body.habitability), winter });
+            self.stands = Some(Stands { shares, north: north_of(place), high: (left + right) / 2.0, lives: lives_of(place.mapped.facts.body.habitability), winter, here });
         }
         self.stands
     }

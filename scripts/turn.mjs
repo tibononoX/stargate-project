@@ -721,8 +721,8 @@ async function main() {
   if (beside.length) console.log(`[turn] open beside this timing: ${beside.join(', ')}. Its figures count only once they are closed.`);
   const env = { ...process.env, STARGATE_TURN: t.who, STARGATE_TICKET: me.id, STARGATE_TICKETS: `${process.env.STARGATE_TICKETS ?? ';'}${me.id};`, STARGATE_FOR: t.play ? '' : what(me.purpose), CARGO_BUILD_JOBS: process.env.CARGO_BUILD_JOBS ?? String(THREADS), RUST_TEST_THREADS: process.env.RUST_TEST_THREADS ?? String(THREADS), VITEST_MAX_WORKERS: process.env.VITEST_MAX_WORKERS ?? String(THREADS) };
   // (A timing keeps the threads the game has for the owner.)
-  // (Where the owner's overview says whether hidden runs are seen, rust/desk/src/shown.rs, and open copies heard, ear.rs. A timing is told nothing.)
-  for (const [k, file] of [['STARGATE_SHOW', 'show.json'], ['STARGATE_SOUND', 'sound.json']]) t.timing ? delete env[k] : (env[k] = path.join(dir, file));
+  // (Where the owner's overview says whether hidden runs are seen, rust/desk/src/shown.rs, and open copies heard, ear.rs. A timing is seen and not heard; the owner's own game is told nothing.)
+  for (const [k, file] of [['STARGATE_SHOW', 'show.json'], ['STARGATE_SOUND', 'sound.json']]) (k === 'STARGATE_SHOW' ? t.play : t.timing) ? delete env[k] : (env[k] = path.join(dir, file));
   // (By it the game and its tools tell frame figures or none: rust/desk/src/bench.rs. The owner's own game is told nothing.)
   t.play ? delete env.STARGATE_TIMING : (env.STARGATE_TIMING = t.timing ? '1' : '0');
   if (t.timing) for (const k of ['CARGO_BUILD_JOBS', 'RUST_TEST_THREADS', 'VITEST_MAX_WORKERS']) if (process.env[k] === undefined) delete env[k];

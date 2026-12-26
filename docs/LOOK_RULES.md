@@ -28,6 +28,8 @@ A rule the owner replaced is taken out of here, not left beside the new one.
 - **Nothing makes the whole view flicker** (photosensitive players). A light rises once and falls once; a warning changes hue, never brightness; two flashes of lightning are
   never within 900 ms.
 - A biome shown in one season is shown in all of its seasons.
+- The gate and its DHD wear their place all over (the owner, 2026-12-26, [how](rust-plan/22-how-plants-look/10-the-gate-s-wear.md)): greened by the plant that climbs them and in its colours, mossy where it is
+  damp, dusty or sandy in dry lands, rimed and under snow in the cold, with the season; bare metal between the patches, less on a chevron's glass, next to none while it is lit, the signs and the chevrons always to be read.
 - What stands on the ground takes its ground at its foot (the owner, 2026-12-13; camera/foot.ts): its colour and grain, most at the very base, less and less up
   it, ragged; a rock's up to some 45 cm, the gate's a metre, the DHD's half that, wholly its ground at the base. Rocks lie sunk in it, the worn ones the deepest.
 - The ground is pushed up round each rock sunk in, and as little round the gate's legs and the DHD's feet (the owner, 2026-12-13): a low, narrow, ragged lip, a few

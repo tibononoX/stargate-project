@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/shade, falls/suns, made/blocks, made/flora, made/globe, relief
+//! uses: falls, falls/lamps, falls/shade, falls/suns, made/blocks, made/flora, made/globe, relief, worn
 
 fn main_() {
   // Engraved: the stone under it darker; a worn edge: paler.
@@ -14,7 +14,13 @@ fn main_() {
   let over_: f32 = lit_ / max(whole_, 1e-4);
   // (The light it was told, out of what a mid-grey is seen as under it (`seen_grey`); what is worn reflects of it, by the light that is here; its air.)
   let told_: vec3f = -log(max(1.0 - unencoded(0.4 * gt.u_light), vec3f(1e-4))) / 0.13287;
-  let seen_: vec3f = select(vec3f(0.0), reflects(gt.u_worn) * told_ * over_, pale) * v_shine_gateLines.xyz + v_air_gateLines.xyz;
+  // (What its place lays on it, in its grooves too, their signs' hardly: they stay to be read.)
+  let from_: vec3f = v_world - gt.u_place[3].xyz;
+  let ring_: bool = gt.u_sector < -0.5;
+  let own_: vec3f = vec3f(select(from_.xy, vec2f(from_.x * gt.u_turn.x - from_.y * gt.u_turn.y, from_.x * gt.u_turn.y + from_.y * gt.u_turn.x), ring_), from_.z);
+  let wears_: Wears_ = wornOn_(vec3f(0.02), own_, 0.0, 0.8, v_world.y - gt.u_foot.w, plantRound_(own_.xy), select(0.8, 0.1, ring_), 0.7 * length(fwidth(v_world)));
+  let engraved_: vec3f = select(0.55 * wears_.over * wears_.colour, mix(gt.u_worn, wears_.colour, wears_.over), pale);
+  let seen_: vec3f = reflects(engraved_) * told_ * over_ * v_shine_gateLines.xyz + v_air_gateLines.xyz;
   o = vec4f(asSeen(seen_), cover * min(1.0, abs(v_how_gateLines.x - 1.0)));
 }
 
