@@ -145,6 +145,9 @@ fn waterOver(c_in: vec3f, q: vec3f, p: vec2f, high: f32, px: f32) -> vec3f {
 
 // The sky in a lake's ice by its slant, as in its water, that way's own (sea.wgsl `seaWaved`), all of it from high up; none in its snow. (`c`: its light; `look`: the way to the eye.)
 fn lakeShone_(c: vec3f, look: vec3f, ambient: vec3f, planet: f32) -> vec3f {
+  if (lakeSnow_ >= 1.0) {
+    return c;
+  }
   let to: vec3f = normalize(vec3f(-look.x, max(look.y, 0.02), -look.z));
   let sky: vec3f = mix(fr.u_skyHdr.y * look_u_skyView(skyAt(to), 0.0).xyz, ambient, smoothstep(0.0003, 0.002, fr.u_globe.y));
   return mix(c, sky, lakeK_ * (1.0 - lakeSnow_) * (1.0 - planet) * (0.02 + 0.9 * pow(1.0 - clamp(look.y, 0.0, 1.0), 5.0)));

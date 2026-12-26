@@ -51,6 +51,10 @@ fn lakeCovered_(q: vec3f, p: vec2f, some: f32, px: f32) -> f32 {
   rise = lakeRise_(rise, w, vec2f(0.7, 0.3), 0.05, 4757, px);
   lakeLean_ = rise.yz;
   let high: f32 = rise.x;
+  // (Well inside a field of it: all snow, whatever its threads.)
+  if (high > from_ + 0.151) {
+    return mix(1.0, some, smoothstep(1.2, 6.0, px));
+  }
   let thread: f32 = 0.65 * lakeForm_(w, vec2f(41.0, 1.15), 4759, px) + 0.35 * lakeForm_(w, vec2f(15.0, 0.33), 4762, px);
   let thick: f32 = smoothstep(from_ - 0.01, from_ + 0.10, high + 0.10 * (thread - 0.5));
   var much: f32 = smoothstep(from_ - 0.004, from_ + 0.02 + 0.03 * min(1.0, px), high) * (0.38 + 0.62 * thick);

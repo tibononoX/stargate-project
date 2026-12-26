@@ -176,7 +176,8 @@ fn main_() {
   let gdx: vec3f = dpdx(v_at);
   let gdy: vec3f = dpdy(v_at);
   if (hidden_) {
-    // (Its water's own, below.)
+    // (Its water's own, below, over a bed of a middling grey: the hundredth of it that still shows.)
+    c = vec3f(0.35, 0.33, 0.28);
   } else if (ring_ >= 0) {
     // Its depth, stepped through the height it is kept with: as below, one reading a step.
     var gAt: vec2f = v_at.xz;
@@ -600,7 +601,9 @@ fn main_() {
     crownLit_ = crownLight(falls_, -look_, openOver_ * mix(crownsLit(mesh, min(1.0, crownsC_), look_, from_), 1.0, select(0.0, ground_ * sunMapped_, ground_ > 0.0)));
     light = mix(light, crownLit_, canopy_);
   }
-  light = iceDark_(light);
+  if (!hidden_) {
+    light = iceDark_(light);
+  }
   let own_: vec3f = c;
   // (What it reflects, lit by its star and the sky through its air, seen through the eye's curve as the sky is: docs/real-sky-plan/05 phase 2. The 2D's
   // low sun's wash gone with its light.)
@@ -623,7 +626,9 @@ fn main_() {
     o = vec4f(c, 1.0);
     return;
   }
-  c += (1.0 - planet) * iceGlow_(falls_, n, look_);
+  if (!hidden_) {
+    c += (1.0 - planet) * iceGlow_(falls_, n, look_);
+  }
   c += (1.0 - planet) * (iceGlint_(v_at.xz, look_, from_, under.ambient * sky, falls_.direct * open_, px) + lakeGlint_(v_at.xz, look_, from_, falls_.direct * open_, px));
   if (wetGround_ > 0.0) {
     let over_: vec3f = woodsMirrored_(falls_, shut_, wetN_, look_, skyRough_(reflect(-look_, wetN_), falls_.ambient) * sky, hills_);

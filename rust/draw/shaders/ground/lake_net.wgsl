@@ -252,7 +252,7 @@ fn platesFlat_(c: vec3f, p: vec2f, in_: vec3f, low: f32, to: vec2f, bare: bool, 
   let mine: vec3f = plateOf_(a, 931u);
   let some: f32 = smoothstep(0.0, 0.3, lakeNet_.y);
   var parted: f32 = 0.0;
-  if (bare) {
+  if (bare && some > 0.0) {
     parted = partedAt_(p, px) * some;
   }
   // (How near a seam has to be for a long crack along it to be painted here; all of them while they go over to the wide net's own.)
