@@ -216,6 +216,8 @@ impl Own {
         match self {
             Own::Bush(k) if k.low() => 18,
             Own::Creeper(_) => 18,
+            // (A cushion, a moss, a lichen: under the snow, as what carpets the ground, not a stone standing out of it.)
+            Own::Herb(k) if k.heaped() => 18,
             Own::Cactus(_) | Own::Bush(_) | Own::Left(_) => 22,
             Own::Mushroom(_) => 17,
             Own::Herb(k) => k.part,
