@@ -202,4 +202,7 @@ fn metOn_(at: vec3f, planes: vec3f) -> vec2f {
   return select(select(at.xy, at.zy, planes.y >= planes.z), at.xz, planes.x >= max(planes.y, planes.z));
 }
 
+// How steep ground is still read as it is kept, painted once from above (rings.wgsl): the up of its slope, some 70 degrees. Kept from its own side's planes it is not
+// pulled long, a little softer right by the eye. Past half its top plane, 45 degrees, each pixel of a wall was painted anew: 6 ms of a frame (ticket 183, 2026-12-26).
+const KEPT_LEANS_: f32 = 0.35;
 const SIDE: f32 = 512.0;
