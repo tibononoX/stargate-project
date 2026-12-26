@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use web_time::Instant;
 
 use draw::scene::Scene;
-use ui::settings::{Api, Edges, Settings};
+use ui::settings::{Api, Edges, Graphics, Settings};
 use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::keyboard::KeyCode;
 use world::moment::Reach;
@@ -299,20 +299,7 @@ impl Screened {
             let c = s.controls.controls();
             (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4]], f64::from(c.look), c.looks);
             f.hud.displays.named(&f.controls.binds);
-            f.detailed(g.land.of([
-                Detail { k: 2.5, finest: 120.0, morph: 0.3, high: 2.0 },
-                Detail { k: 3.0, finest: 160.0, morph: 0.3, high: 2.5 },
-                Detail::default(),
-                Detail { k: 6.0, finest: 300.0, morph: 0.3, high: 3.0 },
-            ]));
-            let near = g.ground.of([200.0f32, 230.0, 270.0, 400.0]) - 35.0;
-            f.over.under.reach = Reach {
-                near: [near * 130.0 / 235.0, near],
-                grass: g.grass.of([200.0, 500.0, 750.0, 1000.0]),
-                trees: g.trees.of([3000.0, 5000.0, 6500.0, 8000.0]),
-                models: g.trees.of([60.0, 100.0, 150.0, 150.0]),
-                parallax: g.ground.of([0.0, 6.0, 10.0, 15.0]),
-            };
+            drawn_by(f, g);
         }
         if let Some(scene) = scene {
             scene.smoothing().edges = match g.edges {
@@ -346,6 +333,30 @@ impl Screened {
 /// A run that plays, not one that tries or times something: it reads the player's settings and writes them.
 pub fn plays(t: &crate::told::Told) -> bool {
     t.shot.is_none() && t.time.is_none() && t.tour.is_none() && t.level.is_none() && t.pops.is_none() && t.pops_finer.is_none() && t.reference.is_none() && t.weigh.is_none() && t.sunmap.is_none() && t.lights.is_none()
+}
+
+/// A picture's or a timing's told a quality (`--quality`).
+pub fn drawn_at(f: &mut Flown, level: ui::settings::Level) {
+    let mut g = Graphics::default();
+    g.at(level);
+    drawn_by(f, &g);
+}
+/// How fine a world is drawn and how far, by the player's Graphics settings.
+fn drawn_by(f: &mut Flown, g: &Graphics) {
+    f.detailed(g.land.of([
+        Detail { k: 2.5, finest: 120.0, morph: 0.3, high: 2.0 },
+        Detail { k: 3.0, finest: 160.0, morph: 0.3, high: 2.5 },
+        Detail::default(),
+        Detail { k: 6.0, finest: 300.0, morph: 0.3, high: 3.0 },
+    ]));
+    let near = g.ground.of([200.0f32, 230.0, 270.0, 400.0]) - 35.0;
+    f.over.under.reach = Reach {
+        near: [near * 130.0 / 235.0, near],
+        grass: g.grass.of([200.0, 500.0, 750.0, 1000.0]),
+        trees: g.trees.of([3000.0, 5000.0, 6500.0, 8000.0]),
+        models: g.trees.of([60.0, 100.0, 150.0, 150.0]),
+        parallax: g.ground.of([0.0, 6.0, 10.0, 15.0]),
+    };
 }
 
 #[cfg(test)]

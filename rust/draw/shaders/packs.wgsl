@@ -12,19 +12,11 @@ struct Buffer {
 // A pixel of the land as its piece alone has it: what the passes after read (made/pass_pack).
 fn ownOf_(in: Packed) {
   gl_FragCoord = in.at;
-  v_at = in.v_at;
-  v_out = in.v_out;
-  v_way = in.v_way;
-  v_q = in.v_q;
-  v_depth = in.v_depth;
-  v_slots = in.v_slots;
-  v_abk = in.v_abk;
-  v_along = in.v_along;
-  v_climate = in.v_climate;
-  v_shape = in.v_shape;
-  v_k = in.v_k;
-  v_lie = in.v_lie;
-  v_north = in.v_north;
+  taken_(in);
+  v_at = in.at_k.xyz;
+  v_slots = slotsOf_(in);
+  // (No slope of its own: each pixel has its piece's.)
+  v_out = vec3f(0.0, 1.0, 0.0);
   main_();
 }
 // With its finer relief: its slopes, how much higher it stands (6e4: not kept, worked out where it is read), how fresh its craters are.
