@@ -37,10 +37,10 @@ upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 
 | 6 | Detail chosen by its error on the screen | **During**, the old choice kept for comparing | phase 5b, with [part 11](11-planets-from-space.md) | in it | yes, a little: agreed |
 | 7 | The ground asked by place and height | **During** (a door for caves) | phase 5, walking | under 1 h | no |
 | 8 | Finer shapes: gullies, ledges, stream beds | **After** | after phase 9 | 3 to 5 h, then | yes |
-| 9 | Richer erosion | **After** | after phase 9, before 8 | 3 to 5 h, then | yes |
+| 9 | Richer erosion | **After** | after phase 9, before 8 | 34 to 55 h ([its steps](25-erosion/03-the-steps.md#the-steps)), then | yes |
 | 10 | New kinds of ground | **After**, one at a time | after phase 9 | under 1 h each, then | yes |
 | 12 | Things that last: tracks, landing marks | **After** | after phase 9 | 29 to 45 h ([its steps](26-tracks.md#the-steps)), then | yes |
-| 13 | Caves and overhangs | **After**, a plan of its own | after all the others | 10 to 20 h, then | yes |
+| 13 | Caves and overhangs | **After**, a plan of its own | after all the others | 53 to 88 h ([its steps](27-caves.md#the-steps)), then | yes |
 
 In all some 2 to 4 h more during the conversion. 8 to 12 can come sooner, after phase 6, if phase 9's views of the land are compared with today's first: phases 7 and 8 (sound, screens) do not look at the land.
 
@@ -118,6 +118,8 @@ need no second writing.
 A map takes 160 ms where it took 2,200: room for passes over the whole planet. Water that carries soil down and lays it in valleys, fans and deltas; slopes that slide past their angle; ice that widens valleys. **Aim: a map under 500 ms.**
 Before 8, for the gullies follow its valleys. It moves every world: free while the game is in development.
 
+**Researched on 2026-12-26, step by step: [25](25-erosion.md)**, which goes before the lines above where they differ: most of what they name is in the game since; what is lacking is the land graded to its great rivers. Six steps (ER0 to ER5), what each touches, the figures with their sources, four choices of the owner's, none answered yet.
+
 ### 10. New kinds of ground
 
 After 2, a module and a row each: cracked mud, salt crust, moss, scree, black sand, ash, needles under conifers. One family finished at a time, each with its rule of where it may be, its textures, its footsteps' sound, its look from afar (one ground at every distance). **Answered on 2026-12-23 by [the ground's plan](20-the-ground/05-biome-by-biome.md)**: two new kinds (ice, clinker); the others of this list are second faces, tints or states of the kinds there are.
@@ -142,7 +144,7 @@ It is step G11 of [the ground's plan](20-the-ground/06-the-steps.md).
 ### 13. Caves and overhangs
 
 The land is one height a place; a cave is not. The door of 7 is all that is made before. Then, in a plan of its own: a hole marked in the land's pieces, the cave's own mesh made from its seed, its solids, its dark, its echoes (the sound already asks for walls). Research first: which caves, in which rock
-([TERRAIN_PLAN](../TERRAIN_PLAN.md), karst and lava tubes).
+([TERRAIN_PLAN](../TERRAIN_PLAN.md), karst and lava tubes). **That plan is [27](27-caves.md)**, researched on 2026-12-26: a cave as two heights a place, eleven steps; the owner answered its five choices the same day.
 
 ## Decided by the owner, 2026-12-17
 
