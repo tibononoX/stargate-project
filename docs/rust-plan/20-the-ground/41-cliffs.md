@@ -1,6 +1,6 @@
 # The ground, 41: cliffs
 
-Part of [the ground](../20-the-ground.md). **Asked for on 2026-12-26; not begun.** The owner, with a view of our own game: "We'll also need work on cliffs in general, I really like what you did with rhe "ice walls", so cliffs will need a work in that kind of direction, add it to the plan".
+Part of [the ground](../20-the-ground.md). **Asked for on 2026-12-26; not begun.** The owner, with a view of our own game, from a test run of the new rivers: "We'll also need work on cliffs in general, I really like what you did with rhe "ice walls", so cliffs will need a work in that kind of direction, add it to the plan".
 The picture: `F:/Stargate/shows-refs/pictures/cliffs-to-rework_ground-cliffs.webp` (tags Ground, Cliffs). Of the ice walls: [part 15](15-ice.md#how-the-ice-cliffs-and-the-open-cracks-are-made-i6-and-i7-begun-2026-12-25).
 
 ## What is wrong in it [seen in the picture; the causes marked ? are guesses, to be checked in an open copy]
@@ -12,7 +12,7 @@ The picture: `F:/Stargate/shows-refs/pictures/cliffs-to-rework_ground-cliffs.web
 | A row of teeth along the foot | The face is narrower than the mesh's cells, and its triangles are told rock or grass by their points (?): the ice's `iceFaced_` |
 | Grass runs straight to the foot and to the lip | Nothing fell before it: no scree, no blocks; no broken edge above |
 | Every one the same pale rock, one height for hundreds of metres | It follows nothing of its stone |
-| Two of them stand across a valley and stop at its stream | Perhaps no cliff at all but one of the sudden walls of ticket 116, gone from the game that same evening. **Looked at first**: a wall no rule means is taken away, not made pretty |
+| Two of them open on either side of a stream | **Right, and kept** (the owner, the same day): the view is World - Rivers and lakes' test run of the new rivers ([plan 24](../24-rivers-and-lakes.md)), "and I'm pretty sure those kind of "canyon" formation is accurate". A stream that cuts through a hard layer leaves just that: a gap, a wall on each side. What lacks is their rock |
 
 ## What the ice walls have, to be had by rock
 
@@ -21,6 +21,8 @@ The picture: `F:/Stargate/shows-refs/pictures/cliffs-to-rework_ground-cliffs.web
 3. **A lip that is broken**, blocks of unequal height, some standing out.
 4. **A foot**: what broke off lies before it, the larger the nearer, in heaps all along it (`stonePlaces.wgsl` `stoneLand_`).
 5. **It ends**: it sinks into its slope at both ends, never cut off.
+
+**A canyon has more**: the same beds on both its walls, at the same heights, as one layer cut through; what fell from each at its foot, down to the stream or washed away by it; a side stream's own notch in the lip.
 
 ## Each by its stone ([part 11](11-by-its-stone.md), [part 31](31-bare-rock-and-high-ground.md#the-kinds-by-the-rock))
 
@@ -35,7 +37,7 @@ The picture: `F:/Stargate/shows-refs/pictures/cliffs-to-rework_ground-cliffs.web
 
 ## Rules
 
-- **A cliff has a cause**: a hard layer on a steep slope (today's `cliff_`), a river's outer bend, a shore, a glacier's trough, a crater's or a volcano's rim. None without.
+- **A cliff has a cause**: a hard layer on a steep slope (today's `cliff_`), **a river cut down through one (a canyon, a gap)**, a river's outer bend, a shore, a glacier's trough, a crater's or a volcano's rim. None without.
 - Straight cracks and level beds, never waves; blocks of very unequal size; the beds of one hill go on from one cliff to the next.
 - Near is as far: from space a line of its stone's colour, from some km its bands and its shade, near its blocks. Nothing appears at a line on the way down.
 - One walks along its top and its foot, and falls off it, as it is drawn.
@@ -45,10 +47,10 @@ The picture: `F:/Stargate/shows-refs/pictures/cliffs-to-rework_ground-cliffs.web
 
 | Step | What | Done when |
 |---|---|---|
-| **C1. What stands today** | The picture's place found, its walls sorted: those a rule means, those none does; each guess above checked | Said here, with its causes |
+| **C1. What stands today** | The picture's place, asked of World - Rivers and lakes; which rule makes a canyon's walls there, how high and how steep they come out; each guess above checked | Said here, with its causes |
 | **C2. Drawn** | Granite, limestone, sandstone, slate and basalt, each from the air, from its foot and from its lip, outside the game | The owner's yes on the pictures |
-| **C3. The first in the game, whole** | One stone: its face, lip, foot and ends, near and far | An open copy walked and flown, 60 a second at 2560 by 1440, the owner's yes |
-| **C4. The other stones, then where else** | One at a time; then river banks, shores and troughs | As C3, each |
+| **C3. The first in the game, whole** | One stone, on a river's canyon, the picture's kind: its face, lip, foot and ends, near and far | An open copy walked and flown, 60 a second at 2560 by 1440, the owner's yes |
+| **C4. The other stones, then where else** | One at a time; then outer bends, shores and troughs | As C3, each |
 
 **When**: after the five grounds already agreed (stony desert, sand sea, badlands, savanna, lava), before the eleven: three of these ([bare rock](31-bare-rock-and-high-ground.md), [the shore](32-shore.md), [limestone](38-limestone-country.md)) are built on cliffs. This order is Game - Rust conversion's; the owner has not ruled on it.
 Open beside it: ticket 189 (a few plumb steps of 2 to 4 m on steep high ground), World - Plant generator's.
