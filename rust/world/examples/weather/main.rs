@@ -131,7 +131,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let threads = Pool::for_this_computer().threads().min(4);
     let pool = Pool::new(threads);
     let mut worlds = Worlds::new(1, 64, threads);
-    let id = worlds.ask(Which::gate(seed.parse()?), Need::Ahead, &pool)?;
+    let id = worlds.ask(Which::gate(seed.parse()?), Need::Ahead, &pool).ok_or("no room for it")?;
     while !worlds.get(id).is_some_and(|w| w.ready()) {
         worlds.beat(&[], &pool);
         std::thread::sleep(std::time::Duration::from_millis(5));

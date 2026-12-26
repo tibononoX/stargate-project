@@ -5,7 +5,7 @@ use std::f64::consts::PI;
 use base::stream::{Stream, cell};
 use base::sums::{cos, mix, sin, smooth, sqrt};
 
-use super::shape::{self, COLD, WARM};
+use super::shape::{self, COLD};
 use super::tracks::{GOES, Ring, Tracks, way};
 use crate::map::ways::{RAD, V3, dot};
 
@@ -211,5 +211,3 @@ impl Lows {
         }
     }
 }
-/// (Its warm front's length, told with its cold one's for who asks.)
-pub const FRONTS: [f64; 2] = [COLD, WARM];

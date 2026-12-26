@@ -8,9 +8,8 @@ pub const WOUND: f64 = 250.0 * std::f64::consts::PI / 180.0;
 pub const OFF: f64 = 0.75;
 pub const FALLS: [f64; 2] = [0.5, 0.22];
 pub const BENDS: f64 = 0.35;
-/// How long its cold front and its warm one are, radii.
+/// How long its cold front is, radii (its warm one 1.7, the rule's).
 pub const COLD: f64 = 2.9;
-pub const WARM: f64 = 1.7;
 
 pub fn off(age: f64) -> f64 {
     OFF * smooth(0.05, 0.75, age)

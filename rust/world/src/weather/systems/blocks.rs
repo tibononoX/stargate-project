@@ -4,7 +4,7 @@ use std::f64::consts::PI;
 use base::stream::{Stream, cell};
 use base::sums::{log, sin, smooth};
 
-use super::tracks::{Ring, Tracks, way};
+use super::tracks::{Tracks, way};
 use crate::map::ways::{RAD, V3};
 
 /// One of so many stretches of a ring; one drawn a step, h; how likely, in winter and in summer.
