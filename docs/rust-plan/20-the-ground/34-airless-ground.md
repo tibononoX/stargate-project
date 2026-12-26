@@ -114,3 +114,5 @@ Shares by age, how thick blocks lie, how low the faint ones are: my judgement; t
 - [B] Told by searches: fresh craters' depth, https://www.researchgate.net/publication/377867354; dust's depth, https://www.hou.usra.edu/meetings/lpsc2025/pdf/2093.pdf and https://iopscience.iop.org/article/10.3847/PSJ/ae7a6f; blocks by craters, https://arxiv.org/pdf/1812.00590; rolled blocks, https://e-docs.geo-leo.de/server/api/core/bitstreams/4cf6e127-c66f-4c14-8976-9f725307840e/content.
 - [C] https://en.wikipedia.org/wiki/Lunar_regolith (read).
 - Not opened: C. Watkins et al. (2019), https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2019je005963, with its counts free at https://data.mendeley.com/datasets/9z52fv8ghd/1.
+
+**Seen today, to be mended with it** (2026-12-26, world 3000's sixth planet's first moon, 20° N 10° E, from 300 m up): within some 500 m its patches of gravel and crust have crisp edges, two greys side by side, near the camouflage the owner refuses elsewhere; farther they thin out as they should (ticket 173).
