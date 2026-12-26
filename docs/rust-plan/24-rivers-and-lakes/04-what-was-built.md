@@ -57,3 +57,31 @@ Held by `tests/closed_lakes.rs` over six worlds: 400 such lakes, 7,514 places of
 `tests/rivers.rs` `every_river_reaches_its_lake` holds that all 732 of world 3000's rivers that end in a lake go on to its middle, at its level, never climbing nor stopping on the way; `no_stream_is_left_over_its_ground`, that round 24 of them in hollows with no way out hardly a stream lies over 3 m above its ground, and that the land there is a number everywhere (a cut of nothing beside a stream's very bed made none, a dark square some 5 km wide in a river, till it was seen from above).
 
 **For RW6** (lakes' shores): every river now reaches its lake's shore, wherever that is laid: a mouth belongs where its line first meets the level. The river out of a lake still begins half a map's cell from it.
+
+## RW3, a river tells how it runs (2026-12-26)
+
+Nothing is seen of it yet, and no land moved. For any place, `Ground::runs` (`worlds/ground.rs`) answers with the river nearest it (`Runs`): how far off its middle, which side of it, how deep, its fall, its speed, how far its water has still to go, how tight its bend is and which bank is the inside.
+
+- **How far along** is told as how far is left to go, to the sea or to the middle of a lake with no way out, through the lakes on the way: so it is one number from a stream into its river and on, with no jump where they meet. The map's rivers' once a world (`tiles/beds.rs` `to_go`), a stream's from the nearest place on the one it joins (`tiles/twigs.rs` `lay`), kept in each piece (`Chord::far`). Where a lower stream cuts one in two, the upper part may jump by some hundred metres.
+- **Its fall** is its piece's, end to end. Kept with the distance, a number a river, in a new kind of the map's squares (`TileNumbers::runs`, `tileRivers.wgsl` `runsKept`): no room was left in the others. Some 9 MB more on the card for 128 squares, which nothing reads there yet.
+- **Its speed** is Manning's (part 3), its bed rougher the steeper it is, never faster than its own waves (`rules/runs.wgsl` `speedOf_`). Held up level by a lake or the sea it still moves on, as down a centimetre a kilometre.
+- **Its bend** is read off the river as it is drawn, at seven places as far apart as it is wide (12 to 260 m).
+- **Another way than part 3**: it is asked apart, not kept in `Here`, which is read far more often than anything needs a river's run.
+
+| Walked, 60 places a world | World 3000 | World 66 |
+|---|---|---|
+| Rivers | 2,582 km | 2,298 km |
+| Nearer their end by | 2,458 km (the line on the map is shorter than its bends) | 2,276 km |
+| Farther again on the way down, at the most | 15 m | 5 m |
+| Fall walked, fall told | 7,068 m, 7,076 m | 3,381 m, 3,439 m |
+| Speed, falling under 0.3 m a km | 0.36 m/s | 0.31 m/s |
+| 0.3 to 1 | 0.81 | 0.66 |
+| 1 to 3 | 1.19 | 0.97 |
+| 3 to 10 | 1.47 | 1.41 |
+| 10 to 30 | 2.13 | 2.24 |
+| Inside of the bend told right, 3 to 6 widths round; 6 to 12; 12 to 30 | 99 %; 97 %; 90 % | 98 %; 95 %; 87 % |
+
+Bends are told some 1.4 times as tight as walked over six widths, half of them between 1 and 1.9: enough for which bank and how strongly, not for a radius. Where it is told wrong is mostly where one bend turns over into the next. Held by `a_river_tells_how_it_runs` (`tests/rivers.rs`).
+
+**For RW4**: the card has `runs` in the squares' seventh kind but the near land reads no square: a piece's points keep their rivers in three numbers (`made/rivers.wgsl` `riversKept`, read by `riversAt` in `made/inputs.wgsl`), full. The near passes that draw water are `pass_near`, `near_packed`, `near_kept` and `pass_colour` (`waterOver`, then `seaWaved`, whose waves go by `wavesAt` in `sea.wgsl` and know no river: that is where a river's own ripples go, by its distance and its place across). The slower water by the banks is `speedOf_` with the depth there.
+**For RW5**: the fall kept goes up to some 1 m/m; `Runs::fall` tells where a rapid belongs. **For [river flats](../20-the-ground/35-river-flats.md)**: `Runs::inside`, as many widths as the bend's radius has, over 0 on the inside.

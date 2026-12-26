@@ -484,6 +484,8 @@ impl Twigs {
                 into: if goes_on.is_some() { 0 } else { other.stem },
                 left: goes_on.is_some() || left_of_bend(before, to, other.b, way),
                 last: goes_on.is_none(),
+                // (On from where it comes to the other, down that one.)
+                far: other.far + (1.0 - beside::nearest(&other, to)) * length(&other) * cut.radius_m,
                 ..Chord::default()
             };
         }

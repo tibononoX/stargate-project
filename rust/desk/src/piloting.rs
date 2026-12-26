@@ -112,7 +112,7 @@ impl Piloting {
         let (place, chart) = (over.place().clone(), over.under.chart);
         let r = place.globe.radius;
         self.rechart(&chart, r);
-        told(&over.light.sky.system, &over.light.hour.heavens, r, &mut self.bodies, &mut self.grounds);
+        told(&over.light.sky.system, (&over.light.hour.heavens, over.light.hour.time), r, &mut self.bodies, &mut self.grounds);
         let here = here_of(over, still);
         let sea = over.under.sea();
         self.here = Some(here);
@@ -163,11 +163,18 @@ impl Piloting {
         // (The air is heard as it was before its drive helped it there: by its own speed, no faster than flight mode went so high.)
         let (altitude, (home, hands)) = (b.at[1] - sea.unwrap_or(0.0), sim::flying::tops(&here, &FLIGHT));
         let air = b.v[0].hypot(b.v[1]).hypot(b.v[2]).min(sim::drive::climb_most(altitude, home.top, hands));
-        let going = Going { speed: self.speed(r), push: pushed[2], hard: pushed.iter().map(|v| v * v).sum::<f64>().sqrt(), grows: 0.0, altitude, air };
+        let going = Going { speed: self.speed(r), push: pushed[2], hard: pushed.iter().map(|v| v * v).sum::<f64>().sqrt(), grows: 0.0, altitude, air, star: self.star_presses() };
         self.feeling = self.feeling.step(&going, self.mode(), here.air.as_ref(), step);
         let hand = self.mode().out().then_some([[-ask.pitch, -ask.yaw, ask.roll], [-ask.strafe, ask.lift, ask.throttle]]);
         let moves = Moves { turns: b.w, felt, ahead: felt::seat_push(&self.feeling), hand };
         self.seat.get_or_insert(Seat::with(b.w)).step(&moves, self.motion, step);
+    }
+    /// How hard the air of the star it is lowest over presses on it: of those that shine, whose ground it may be carried with (`told`).
+    fn star_presses(&self) -> f64 {
+        let Some(a) = &self.flying.aloft else { return 0.0 };
+        let shines = |k: Which| matches!(k, Which::Sun | Which::Star(_)) && self.grounds.iter().any(|g| g.0 == k);
+        let over = |b: &space::Body| [0, 1, 2].map(|i| a.p[i] - b.at[i]).iter().map(|c| c * c).sum::<f64>().sqrt() / b.radius - 1.0;
+        self.bodies.iter().filter(|b| shines(b.key)).map(|b| felt::star_presses(over(b))).fold(0.0, f64::max)
     }
     /// The mode it flies in.
     pub fn mode(&self) -> Mode {
@@ -210,7 +217,7 @@ impl Piloting {
     fn told_again(&mut self, over: &Over) {
         let of = |bodies: &[space::Body], is: &dyn Fn(&space::Body) -> bool| bodies.iter().find(|b| is(b)).map(|b| (b.key, b.id));
         let held = self.flying.space.and_then(|(_, by)| of(&self.bodies, &|b| Some(b.key) == by)).and_then(|(_, id)| id);
-        told(&over.light.sky.system, &over.light.hour.heavens, over.radius(), &mut self.bodies, &mut self.grounds);
+        told(&over.light.sky.system, (&over.light.hour.heavens, over.light.hour.time), over.radius(), &mut self.bodies, &mut self.grounds);
         if let (Some((_, by)), Some(id)) = (&mut self.flying.space, held) {
             *by = of(&self.bodies, &|b| b.id == Some(id)).map(|(key, _)| key);
         }
@@ -287,8 +294,8 @@ fn here_of(over: &Over, still: bool) -> Here {
     Here { gravity: pull_of(over), radius: place.globe.radius, sea: place.globe.land[0], air, highest: over.land.bounds.highest.max(0.0), spin: axis.map(|c| c * turns) }
 }
 /// The sky's bodies as play meets them (today's `bodiesOf`), the planet first, and each moon's ground as it lies (`moonGroundsOf`): its axis
-/// and its face to what it goes round.
-fn told(system: &rules::heavens::SkySystem, h: &rules::heavens::Heavens, radius: f64, bodies: &mut Vec<space::Body>, grounds: &mut Vec<(Which, GroundFrame)>) {
+/// and its face to what it goes round; and each star's that shines, as it turns, for a jumper low over it.
+fn told(system: &rules::heavens::SkySystem, (h, time): (&rules::heavens::Heavens, f64), radius: f64, bodies: &mut Vec<space::Body>, grounds: &mut Vec<(Which, GroundFrame)>) {
     bodies.clear();
     grounds.clear();
     let id = |body: usize| Some(body as u32);
@@ -297,6 +304,12 @@ fn told(system: &rules::heavens::SkySystem, h: &rules::heavens::Heavens, radius:
     // (A dead star as wide as the rules have it, not its twelve kilometres: a ship is stopped where its beams end, and kept off it.)
     bodies.push(space::Body { key: Which::Sun, id: id(system.stars().0), at: scaled(h.sun, h.sun_far), radius: h.sun_radius * h.sun_far, mass: h.sun_mass, sphere: f64::INFINITY });
     bodies.extend(h.suns.iter().enumerate().map(|(i, s)| space::Body { key: Which::Star(i as u8), id: system.stars().1.get(i).and_then(|b| id(*b)), at: scaled(s.way, s.far), radius: s.radius * s.far, mass: s.mass, sphere: 0.0 }));
+    let stars = core::iter::once((Which::Sun, system.stars().0)).chain(h.suns.iter().enumerate().filter_map(|(i, _)| Some((Which::Star(i as u8), *system.stars().1.get(i)?))));
+    for (key, body) in stars {
+        if let Some([axis, face]) = system.star_lies(body, h, time) {
+            grounds.push((key, ground_frame_of(axis, face)));
+        }
+    }
     if let (Some(g), Some(now)) = (&system.giant, &h.giant) {
         bodies.push(space::Body { key: Which::Giant, id: id(g.body), at: now.at, radius: g.radius, mass: g.mass, sphere: g.sphere });
     }

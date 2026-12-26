@@ -6,6 +6,34 @@ fn fallsShip_() -> Falls_ {
   return Falls_(shp.u_sun, shp.u_direct, shp.u_ambient, shp.u_groundLight);
 }
 
+// Close to its star that is no beam: a ball as wide as half of all there is to see, that lights a face even turned past square from it (`u_wide`: its light on a face turned to it, for an
+// eye open as it is; the sine of how wide it is; none anywhere else). What a face so turned (`c`: its cosine) takes of it past what its beam gives.
+fn wideOf_(c: f32) -> f32 {
+  let s: f32 = shp.u_wide.w;
+  let all: f32 = pow(s, 12.0);
+  let near: f32 = select(max(c, 0.0), (c + s) * (c + s) / (4.0 * max(s, 1e-4)), abs(c) < s);
+  return mix(near, 0.5 + 0.5 * c, all) - (1.0 - all) * max(c, 0.0);
+}
+fn wideShip_(n: vec3f) -> vec3f {
+  if (shp.u_wide.w <= 0.0) { return vec3f(0.0); }
+  return shp.u_wide.xyz * wideOf_(dot(n, fallsShip_().to));
+}
+// The same in its cabin: what comes in by the windshield, as much as that is turned to it, spread from there; `day`: how much a face there sees out.
+fn wideIn_(n: vec3f, day: f32) -> vec3f {
+  if (shp.u_wide.w <= 0.0) { return vec3f(0.0); }
+  let glass: vec3f = vec3f(0.0, 0.79467, 0.60704);
+  let c: f32 = dot(glass, fallsShip_().to);
+  // (And a little of it goes round from wall to wall.)
+  return shp.u_wide.xyz * (wideOf_(c) + (1.0 - pow(shp.u_wide.w, 12.0)) * max(c, 0.0) * shp.u_wide.w) * (day * (0.55 + 0.45 * dot(n, glass)) + 0.03);
+}
+// Its face in what mirrors, that way.
+fn wideSeen_(d: vec3f) -> vec3f {
+  let s: f32 = shp.u_wide.w;
+  if (s <= 0.0) { return vec3f(0.0); }
+  let edge: f32 = sqrt(max(0.0, 1.0 - s * s));
+  return shp.u_wide.xyz / (s * s) * pow(s, 12.0) * smoothstep(edge - 0.03, edge + 0.03, dot(d, fallsShip_().to));
+}
+
 // How far the light's way goes on inside what holds it all (its hull, its pods and bays out: `u_holds`, its corners, forms/src/jumper/hull.rs) from a place of it.
 fn shipOut_(p: vec3f) -> f32 {
   let to: vec3f = fallsShip_().to;

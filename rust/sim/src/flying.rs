@@ -8,7 +8,7 @@ use crate::air::{Air, space_from};
 use crate::aloft::{Aloft, Other, Pull, Space, aloft_of, chart_of, flown_aloft};
 use crate::drive::{
     Ball, Carry, Far, GM_EARTH, GroundFrame, LOW, Meets, Moon, aloft_of_far, carried_by, carried_v, carry_of, closes_at, coasts_on, drive_to, driven_on, far_of, ground_turn, grows_in, handed_over, hands_at, helping,
-    helps_from, kept_out, let_go, level_at, level_frame, may_go, moon_reach, moved_by, own_most, path_of, pull_of, rebased, space_most, space_share, spin_share, squared, stars_way, stops_over, sun_shown, taken_over,
+    helps_from, kept_out, let_go, level_at, level_frame, may_go, moon_reach, moved_by, own_most, path_of, pull_of, rebased, space_most, space_share, spin_share, squared, star_share, stars_way, stops_over, sun_shown, taken_over,
     turned_with,
 };
 use crate::ship::{Ask, Body, Flight, V3, World, add, chart_field, closing_at, cross, dot, flown, guard_of};
@@ -127,19 +127,23 @@ impl Flying {
     /// Near a moon, carried with its ground's turning as with its motion, about its middle, the more the nearer its ground. Each moon's ground
     /// kept as it lies, in the frame the jumper is kept in (`into`: from the land's ways to that frame's).
     fn spun_with(&mut self, a: Aloft, frame: Option<Which>, sky: &Sky, into: impl Fn(V3) -> V3, step: f64) -> Aloft {
-        let carried = self.carry.and_then(|c| {
-            let was = self.grounds.1.iter().find(|g| self.grounds.0 == frame && g.0 == c.key).map(|g| g.1)?;
-            let now = sky.grounds.iter().find(|g| g.0 == c.key).map(|g| g.1.map(&into))?;
+        // (Or low over the star it is kept from, with that one's.)
+        let star = || frame.filter(|k| matches!(k, Which::Sun | Which::Star(_))).and_then(|k| sky.bodies.iter().find(|b| b.key == k)).map(|b| (b.key, [0.0; 3], b.radius));
+        let carried = self.carry.map(|c| (c.key, c.at, c.radius)).or_else(star).and_then(|c| {
+            let was = self.grounds.1.iter().find(|g| self.grounds.0 == frame && g.0 == c.0).map(|g| g.1)?;
+            let now = sky.grounds.iter().find(|g| g.0 == c.0).map(|g| g.1.map(&into))?;
             Some((c, was, now))
         });
         self.grounds.0 = frame;
         self.grounds.1.clear();
         self.grounds.1.extend(sky.grounds.iter().take(BODIES).map(|g| (g.0, g.1.map(&into))));
-        let Some((c, was, now)) = carried else { return a };
-        let share = spin_share(length(add(a.p, c.at, -1.0)), c.radius);
-        let (way, angle) = ground_turn(&was, &now, 1.0);
-        self.spun = Some(Spun { share, way, rate: if step > 0.0 { angle / step } else { 0.0 } });
-        if share > 0.0 { turned_with(&a, c.at, (way, angle * share)) } else { a }
+        let Some(((_, at, radius), was, now)) = carried else { return a };
+        let (far, (way, angle)) = (length(add(a.p, at, -1.0)), ground_turn(&was, &now, 1.0));
+        let share = if self.carry.is_some() { spin_share(far, radius) } else { star_share(far, radius) };
+        if self.carry.is_some() {
+            self.spun = Some(Spun { share, way, rate: if step > 0.0 { angle / step } else { 0.0 } });
+        }
+        if share > 0.0 { turned_with(&a, at, (way, angle * share)) } else { a }
     }
     /// The moons among the bodies about it, as `moved` has them, with how near each carries it: the one that does.
     fn carried(&self, p: V3, bodies: &[space::Body]) -> Option<Carry> {

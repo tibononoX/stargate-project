@@ -99,6 +99,8 @@ const DEAD_VEILED: f64 = 0.5;
 /// The most its glare is made of from close, in the eye's own units: a halo some six degrees wide. Its light grows to the last and it is a point almost as long, so it was one grey fog.
 const DEAD_GLARE: f64 = 1.5;
 const DEAD_WIDE: f64 = 6e-4;
+/// A place on a star's ground is told in so many parts of its radius.
+const UNDER: f64 = 1_073_741_824.0;
 /// How much brighter it is as a beam goes by; as a magnetar flashes: for all it lights from close, by the player's comfort.
 const SWELLS: f64 = 0.6;
 const FLASHES: f64 = 1.2;
@@ -332,6 +334,10 @@ pub struct SunTold {
     pub close: [f32; 4],
     pub beam: [f32; 4],
     pub turns: [f32; 4],
+    pub under: [i32; 4],
+    pub askew: [i32; 4],
+    pub rest: [f32; 4],
+    pub askew_rest: [f32; 4],
     pub spots: [[f32; 4]; SPOTS],
 }
 impl SunTold {
@@ -340,6 +346,21 @@ impl SunTold {
         let edge = four(face.edge.powers, face.edge.soft);
         let shape = [look.tall, look.wide, look.power, look.kind].map(|v| v as f32);
         SunTold { edge, north: four(north, 0.0), prime: four(prime, face.own), shape, low: four(look.low, look.fine), high: four(look.high, 0.0), ..SunTold::default() }
+    }
+    /// The point of its ground under an eye that sees it that way (`at`, the sky's), so high over it, its radii: as whole numbers and what they leave, so that what is
+    /// painted on it stands still to the metre.
+    pub fn lies_under(&mut self, [prime, _, north]: [V3; 3], at: V3, high: f64) {
+        let on = cross3(north, prime);
+        let [x, y, z] = [prime, on, north].map(|v| -dot3(v, at));
+        let whole = |v: V3| {
+            let near = v.map(|c| (c * UNDER).round());
+            (near.map(|c| c as i32), [0, 1, 2].map(|c| v[c] - near[c] / UNDER))
+        };
+        // (`ASKEW_`, kinds.wgsl.)
+        let (a, its) = whole([x, y, z]);
+        let (b, askew) = whole([0.36 * x - 0.8 * y + 0.48 * z, 0.48 * x + 0.6 * y + 0.64 * z, -0.8 * x + 0.6 * z]);
+        (self.under, self.askew) = ([a[0], a[1], a[2], (high as f32).to_bits().cast_signed()], [b[0], b[1], b[2], 1]);
+        (self.rest, self.askew_rest) = (four(its, 0.0), four(askew, 0.0));
     }
     /// The same, seen that way with all its light and through no glass: what a disc is measured by.
     pub fn seen_whole(star: &Star, oval: Option<Oval>, (seed, now): (u32, f64), axes: [V3; 3], at: V3) -> SunTold {
@@ -670,6 +691,10 @@ impl Sky {
             }
             if near > 0.0 {
                 f.throws(s);
+                // (A round one's alone: an oval is met by another sum, a dead one's ground is bent into view.)
+                if ![DEAD, HOLE, HOLE_DISC, HOLE_BARE].contains(&look.kind) && look.tall <= 1.0 {
+                    s.lies_under(f.axes, at, 1.0 / sin(radius) - 1.0);
+                }
             }
             if look.kind == DEAD {
                 self.dead_told(f, radius, dead * DEAD_SHOWN * PI / (open * reaches).max(1e-12), s);
