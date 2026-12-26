@@ -104,6 +104,7 @@ pub mod dress;
 pub mod quarry;
 pub mod specked;
 pub mod sped;
+mod lava_light;
 mod small_lamps;
 pub mod stands;
 pub mod stirring;

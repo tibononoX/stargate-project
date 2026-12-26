@@ -49,18 +49,20 @@ fn covered(c: Color32, by: u8) -> (u32, u32) {
 }
 
 /// A list that goes on past where it is seen: what is cut by just that `clip` fades into what is behind it (the owner, 2026-12-23: "fade transparent
-/// when reaching their viewport limit instead of cutting them abruptly"), by so much at its top and at its bottom, of 1.
+/// when reaching their viewport limit instead of cutting them abruptly"), by so much at its top and at its bottom, of 1; `across`, at its left and its right.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Fade {
     pub clip: Rect,
     pub ends: [f32; 2],
+    pub across: bool,
 }
 /// How far from its end a list begins to fade, units.
 pub const FADES: f32 = 2.2;
 impl Fade {
-    /// How much is seen of a row of pixels, by its middle, of 255.
+    /// How much is seen of a row of pixels, or of a column of them, by its middle, of 255.
     fn at(&self, y: f32, ppp: f32) -> u32 {
-        let far = [y / ppp - self.clip.min.y, self.clip.max.y - y / ppp];
+        let (from, to) = if self.across { (self.clip.min.x, self.clip.max.x) } else { (self.clip.min.y, self.clip.max.y) };
+        let far = [y / ppp - from, to - y / ppp];
         let seen = |k: usize| 1.0 - self.ends[k] * (1.0 - (far[k] / (FADES * ui::look::UNIT)).clamp(0.0, 1.0));
         (seen(0) * seen(1) * 255.0).round() as u32
     }
@@ -164,12 +166,29 @@ impl Painter {
             // (Drawn whole, then given back that much of what was there.)
             let part = |y: i32| y as usize * sheet.size[0] + cut[0] as usize..y as usize * sheet.size[0] + cut[2] as usize;
             let fade = fades.iter().find(|f| f.clip == p.clip_rect);
+            if let Some(f) = fade.filter(|f| f.across) {
+                self.across(sheet, mesh, f, cut, ppp);
+                continue;
+            }
             let rows = fade.into_iter().flat_map(|f| (cut[1]..cut[3]).map(|y| (y, f.at(y as f32 + 0.5, ppp)))).filter(|r| r.1 < 255);
             let was: Vec<_> = rows.map(|(y, by)| (part(y), by, sheet.pixels[part(y)].to_vec())).collect();
             self.mesh(sheet, mesh, cut, ppp);
             for (at, by, was) in was {
                 sheet.pixels[at].iter_mut().zip(was).for_each(|(p, was)| *p = between(was, *p, by));
             }
+        }
+    }
+
+    /// The same of what goes on past its sides: a column at a time given back, those that fade alone.
+    fn across(&self, sheet: &mut Sheet, mesh: &Mesh, fade: &Fade, cut: Cut, ppp: f32) {
+        let faint: Vec<(usize, u32)> = (cut[0]..cut[2]).map(|x| (x as usize, fade.at(x as f32 + 0.5, ppp))).filter(|c| c.1 < 255).collect();
+        let wide = sheet.size[0];
+        let rows = cut[1] as usize..cut[3] as usize;
+        let was: Vec<u32> = rows.clone().flat_map(|y| faint.iter().map(move |(x, _)| y * wide + x)).map(|k| sheet.pixels[k]).collect();
+        self.mesh(sheet, mesh, cut, ppp);
+        let all = rows.flat_map(|y| faint.iter().map(move |(x, by)| (y * wide + x, *by)));
+        for ((k, by), was) in all.zip(was) {
+            sheet.pixels[k] = between(was, sheet.pixels[k], by);
         }
     }
 

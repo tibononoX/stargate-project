@@ -6,6 +6,7 @@
 //   ... --who=<name> --timing --now="<what you do next that waits for its figures>" -- <command>       alone, by day too
 //   ... --for="<what it is, in plain words>"       told in the owner's overview (rust/docs/systems/the-overview.md), last how long it should take
 //   ... --who=<name>                              its notes      ... --who=<name> --to=<name|all> --say="<a note>"
+//   ... --to=merging --say="..." --picture="<file>|<what it shows>"       with it, pictures of the piece, up to three (scripts/turnPictures.mjs)
 //   ... --who=<name> --wait                       waits for a note to that name, shows it and ends (in the background: it wakes an idle session)
 //   ... --who=<name> --unchecked -- <command>     without the look at its Rust code while it waits (scripts/turnCheck.mjs)
 //   ... --play --until=<a program's number>       the owner's own game, for what starts it alone (rust/tools/launcher.ps1, rust/overview/src/opens.rs)
@@ -18,8 +19,9 @@ import { pathToFileURL } from 'node:url';
 import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, takes, watch } from './turnLoad.mjs';
 import { builds, textOf } from './turnCheck.mjs';
 import { clears, targets } from './turnClear.mjs';
-import { BUILDS, NIGHT, byNight, compiles, rests } from './turnRest.mjs';
-import { gone, plan, stepNow, swept } from './turnSteps.mjs';
+import { handOver, pictures } from './turnPictures.mjs';
+import { NIGHT, byNight, rests } from './turnRest.mjs';
+import { gone, plan, swept } from './turnSteps.mjs';
 import { asked, brief, ended, long, timeTold, what } from './turnTold.mjs';
 
 /** One more, while there is room for it (scripts/turnLoad.mjs, `roomy`; the owner's yes, 2026-12-24: "make turns more dynamic"). */
@@ -202,16 +204,11 @@ export function mayStart(all, id, now, { stopped = false, how = 'normal', most =
   const ahead = rank(me) < Math.min(LAST, ...timed.map(rank));
   if (running.some((t) => t.timing) || (!ahead && doorClosed(tickets, now, me.kind === 'open'))) return false;
   if (plays(me) && gameHeld(tickets, me, games)) return false;
-  // (A third that builds waits too, but not one put before all the others.)
-  const building = running.filter(compiles).length;
-  const builds = (t) => compiles(t) && rank(t) >= LAST;
-  if (builds(me) && building >= BUILDS) return false;
-  const goes = (t) => !t.timing && waiting(t) && !(builds(t) && building >= BUILDS) && !(plays(t) && gameHeld(tickets, t, games)) && !(t.kind === 'open' && doorClosed(tickets, now, true));
+  const goes = (t) => !t.timing && waiting(t) && !(plays(t) && gameHeld(tickets, t, games)) && !(t.kind === 'open' && doorClosed(tickets, now, true));
   // (Those before it that run the game too may take the last place there is for one.)
   const before = line(tickets.filter(goes), running, now);
   const place = before.findIndex((t) => t.id === id);
   if (plays(me) && before.slice(0, place).filter(plays).length + running.filter(plays).length >= games) return false;
-  if (builds(me) && before.slice(0, place).filter(compiles).length + building >= BUILDS) return false;
   return place < most - running.length;
 }
 
@@ -314,7 +311,6 @@ export function read(dir, now, sweep = true) {
       continue;
     }
     if (favours.includes(t.who)) t.fav = true;
-    if (t.started) t.step = stepNow(dir, t.id);
     if (alive(t, now)) out.push(t);
     else if (sweep) rmSync(file, { force: true });
   }
@@ -615,6 +611,9 @@ async function main() {
   if (t.keep) return keep(dir, t.keep);
   if (t.say !== undefined) {
     if (!t.who || !t.to) throw new Error('--say needs --who and --to');
+    const seen = pictures(process.argv.slice(2));
+    if (seen.length && t.to !== 'merging') throw new Error('--picture: with a finished piece\'s note, --to=merging');
+    handOver(dir, t.who, t.say, seen, Date.now());
     await locked(dir, () => note(dir, t.who, t.to, t.say));
     return 0;
   }

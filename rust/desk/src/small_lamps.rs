@@ -21,6 +21,11 @@ impl crate::flown::Flown {
             lamps.extend(self.fires.iter().map(|at| sim::lamps::Lamp { at: *at, light: told(used.open), far: f64::INFINITY }));
             gate = gate.brighter(f64::from(gate.gate_plume[2]).max(used.cd));
         }
+        if !self.lava.told.is_empty() {
+            // (An eye used to it, as to the gate's: by night, wide open, all it lights went one white.)
+            let used = self.over.light.used_to(sim::gate_light::lava_falls(&self.lava.told));
+            gate = gate.with_molten(&self.lava.told).molten_told(used.open, used.cd);
+        }
         let b = sim::lamps::block(&lamps);
         scene.gate_light(&card.queue, &gate.flat());
         scene.small_lamps(&card.queue, (b.grid, base::bytemuck::cast_slice(b.lamps.as_flattened().as_flattened()), &b.boxes));

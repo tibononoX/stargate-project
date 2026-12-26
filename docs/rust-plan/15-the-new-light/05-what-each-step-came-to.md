@@ -157,4 +157,4 @@ Built on 2026-12-24 (`sim/src/lamps.rs`, `world/rules/falls/lamps.wgsl` `lampsNe
   in an open land, 1.9 in a wood.
 - **What a fresh reading found**, mended: two axes changed over where the sorting pass asked the boxes; the fires of a world went on into the next; the gate's reach could be told as "off"; with the switch off the
   reach was told a hair otherwise.
-- **Molten rock's lamps** are not of it: the Rust game never fills them (the web game's `lavaLight.ts` was not carried over): ticket 154.
+- **Molten rock's lamps** were not of it: the Rust game never filled them (the web game's `lavaLight.ts` was not carried over). Filled since 2026-12-26 (`rust/desk/src/lava_light.rs`, ticket 154).

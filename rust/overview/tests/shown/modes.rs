@@ -122,6 +122,10 @@ fn the_third_turn_says_what_opens_it() {
     let light = Turns { done: vec![ran("c", 12); 3], ..slow.clone() };
     assert_eq!(told(&light, &live(1.0, 30.0)), of(true, "processor at 100 %, room for one more"));
     assert_eq!(told(&all(Mode::Normal, &two, std::slice::from_ref(&build)), &live(0.61, 30.0)), of(true, "30 GB of memory free, shuts under 12"));
+    // (Two that build keep no third out that builds: a crate takes its usual time beside two others.)
+    let builds = |t: &Ticket| Ticket { plan: vec!["build".into()], ..t.clone() };
+    let heavy = all(Mode::Normal, &[builds(&two[0]), builds(&two[1])], &[builds(&build)]);
+    assert_eq!(told(&heavy, &live(0.61, 30.0)), of(true, "30 GB of memory free, shuts under 12"));
     assert_eq!(told(&slow, &live(0.4, 9.0)), of(false, "9 GB of memory free, opens from 12"));
     assert_eq!(told(&slow, &Live::default()), of(false, "the computer is being read"));
     let young = [two[0].clone(), on("c", "build", 5000)];
@@ -133,18 +137,12 @@ fn the_third_turn_says_what_opens_it() {
     let timing_waits = timing.clone();
     let play = Ticket { play: true, timing: true, ..ticket("p", "p", 1) };
     let game = Ticket { kind: "open".into(), ..ticket("g", "g", 1) };
-    let builds = |t: Ticket| Ticket { plan: vec!["build".into()], ..t };
-    let building = [builds(two[0].clone()), builds(on("e", "tests", MINUTE))];
-    let both = [builds(on("e", "open", MINUTE)), builds(two[1].clone())];
-    let more = builds(build.clone());
     for (turns, words) in [
         (all(Mode::Slower, &two, &[]), "two at most in Slower"),
         (all(Mode::Normal, &two[..1], &[]), "opens once two run"),
         (all(Mode::Normal, &two, std::slice::from_ref(&timing)), "a timing is next, alone"),
         (all(Mode::Normal, &two, &[play]), "your own game goes alone"),
         (all(Mode::Normal, &[two[1].clone(), on("e", "pictures", MINUTE)], std::slice::from_ref(&game)), "two run the game already, only games wait"),
-        (all(Mode::Normal, &building, std::slice::from_ref(&more)), "two build already, only builds wait"),
-        (all(Mode::Normal, &both, &[game.clone(), more]), "only builds and games wait, as many run as may"),
         (Turns { paused: Some(1), ..all(Mode::Normal, &two, &[]) }, "paused"),
     ] {
         assert_eq!(told(&turns, &quiet), of(false, words));
@@ -294,4 +292,21 @@ fn the_line_s_buttons_are_clicked() {
     // (Auto lets all go; so does UI, the one lit; Debug is lit beside it.)
     let kinds = (0..12).map(|k| along(360.0 + 20.0 * k as f32)).find(|f| !f.is_empty());
     assert_eq!(kinds, Some(of(&[("", true), ("UI+Debug", true)])));
+}
+
+/// A weight beside those that build Rust (the owner, 2026-12-26: "have jobs marked as "heavy" display it in the turns tab"): in its place, in line and once done; it stays while the job
+/// goes on to its tests, and none has it for a build that is short, nor a timing.
+#[test]
+fn a_job_that_builds_is_marked_heavy() {
+    let plan = |plan: &[&str]| Ticket { id: plan.concat(), who: "plants".into(), plan: plan.iter().map(|p| (*p).to_string()).collect(), ..Ticket::default() };
+    let builds = plan(&["build", "test"]);
+    let at_tests = Ticket { started: Some(NOW - MINUTE), steps: ["build", "test"].iter().map(|k| overview::read::steps::Step { kind: (*k).into(), ..Default::default() }).collect(), ..builds.clone() };
+    let mut all = All::made();
+    all.turns.running = vec![at_tests.clone(), Ticket { started: Some(NOW), ..plan(&["test"]) }];
+    all.turns.next = vec![builds.clone(), plan(&["test"]), Ticket { brief: true, ..builds.clone() }, Ticket { timing: true, ..builds }];
+    all.turns.done = vec![Done { ticket: at_tests, ended: NOW, good: true, load: None }];
+    let v = all.view(NOW);
+    assert_eq!(v.slots.iter().map(|s| (s.heavy, s.about.contains("heavy"))).collect::<Vec<_>>(), [(true, true), (false, false)]);
+    assert_eq!(v.next.iter().map(|n| n.heavy).collect::<Vec<_>>(), [true, false, false, false]);
+    assert!(v.done[0].heavy && v.done[0].whole.contains("It was heavy"));
 }
