@@ -255,7 +255,7 @@ fn main_() {
     gWa = gPair.by.x;
     gWb = gPair.by.y;
     gKb = kindOfLook_(gB);
-    let gPlanes: vec3f = groundPlanes(iceFacing_(mesh, n));
+    let gPlanes: vec3f = groundPlanes(paintFacing_(mesh, n));
     // (Its relief in depth near, docs/land-up-close-plan/16 phases 2 and 3: its two materials' heights (groundPaint.ts DEPTHS, their smallest size) under its
     // surface, and over it what stands up from the ground near (the berm round the gate's legs and the DHD, bulges.ts; the lips round the rocks, mounds.ts),
     // followed along the view from as high as those reach till the view meets them, where its textures are read: stones, grit and ripples standing out

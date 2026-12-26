@@ -61,7 +61,7 @@ fn main_() {
   // round the gate where the one gives way to the other. Never under an eighth of its long way: a third of a patch, the finest of them left there.)
   let kFine: f32 = max(0.7 * kNarrow, 0.125 * px);
   let kGate: vec2f = v_at.xz - fr.u_gateAt;
-  let kTop: f32 = groundPlanes(iceFacing_(mesh, n)).x;
+  let kTop: f32 = groundPlanes(paintFacing_(mesh, n)).x;
   // (Round the gate's legs and the DHD's feet their berm stands on what is kept, round a rock its lip, met on the way down as where the ground is worked out.
   // Worked out there too, as it was, those few square metres cost 10 ms of a frame to whoever stood at the DHD: 2026-12-25.)
   let kBerm: bool = length(kGate) < 3.31 || length(kGate - vec2f(-4.10, 4.60)) < 1.19;
@@ -382,7 +382,7 @@ fn main_() {
     gWa = gPair.by.x;
     gWb = gPair.by.y;
     gKb = kindOfLook_(gB);
-    let gPlanes: vec3f = groundPlanes(iceFacing_(mesh, n));
+    let gPlanes: vec3f = groundPlanes(paintFacing_(mesh, n));
     // (Its relief in depth near, docs/land-up-close-plan/16 phases 2 and 3: its two materials' heights (groundPaint.ts DEPTHS, their smallest size) under its
     // surface, and over it what stands up from the ground near (the berm round the gate's legs and the DHD, bulges.ts; the lips round the rocks, mounds.ts),
     // followed along the view from as high as those reach till the view meets them, where its textures are read: stones, grit and ripples standing out
