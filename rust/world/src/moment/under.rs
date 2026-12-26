@@ -6,10 +6,10 @@ use base::num::{Pad, V2, V3 as Three, V4};
 use rules::light::V3;
 
 use super::View;
+use super::cells::Cells;
 use super::place::{At, Chart};
 use crate::given::Frame;
-use crate::map::ways::{aside, face_way, way_face};
-use crate::pieces::nodes::{GRID, LEAF, across};
+use crate::map::ways::aside;
 use crate::tiles::{LEVELS, TileKey, finest};
 use crate::worlds::{Ground, Here, NONE, Placed, Squares, reach_of};
 
@@ -65,6 +65,8 @@ pub struct Under {
     /// The north's season (`Year::season`), as the card was last told it: what its still water is ice by. None till then, nor any ground: one was put on a frozen lake's bed.
     season: Option<f32>,
     reader: Ground,
+    /// The land as whoever walks or flies low over it is held up by it.
+    cells: Cells,
     /// Each slot's square, since when.
     came: Vec<(Option<TileKey>, f64)>,
     /// Its rocks' paint, by its bedrock: worked out once.
@@ -93,6 +95,7 @@ impl Under {
             deep: 0.0,
             season: None,
             reader,
+            cells: Cells::default(),
             came: vec![(None, 0.0); FADES],
             paint,
             meadow: Default::default(),
@@ -136,8 +139,7 @@ impl Under {
     /// now, no collision with it, so that underwater land can be seen too"), as deep as it is drawn; the ice where its water is frozen, but to what is under it
     /// already (`from`: how high its feet are, m over the gate's ground).
     pub fn bottom(&mut self, way: V3, squares: &Squares, from: f64) -> Option<f64> {
-        let season = self.season?;
-        drawn_by(&mut self.reader, &self.place, way, squares, |r, p, d| r.bottom(p, d, DEEPEST, (season, from)))
+        self.cells.at((&mut self.reader, &self.place), way, squares, self.season?, |b| b.under(DEEPEST, from))
     }
     /// The ground one lands on, on the very triangles its finest pieces are drawn by (their points some 2.4 m apart), or its sea; over the gate's ground, m.
     pub fn floor(&mut self, way: V3, squares: &Squares) -> Option<f64> {
@@ -159,8 +161,7 @@ impl Under {
     }
     /// The land itself there, under its sea where it has one, or the ice on its water: what a ship's legs come down on, from so high.
     pub fn bed(&mut self, way: V3, squares: &Squares, from: f64) -> Option<f64> {
-        let season = self.season?;
-        drawn_by(&mut self.reader, &self.place, way, squares, |r, p, d| r.bottom(p, d, f64::INFINITY, (season, from)))
+        self.cells.at((&mut self.reader, &self.place), way, squares, self.season?, |b| b.under(f64::INFINITY, from))
     }
 
     /// `now`: s, for what comes in by and by.
@@ -213,40 +214,13 @@ impl Under {
         core::array::from_fn(|k| ((now - self.came[k].1) / FADE).min(1.0) as f32)
     }
 }
-/// The land itself at a way, over the gate's ground, m: on the very triangles its finest pieces are drawn by, by a reader of one's own. None: its squares
-/// are not there yet.
-pub(super) fn drawn(reader: &mut Ground, p: &Placed, way: V3, squares: &Squares) -> Option<f64> {
-    drawn_by(reader, p, way, squares, Ground::bed)
-}
-fn drawn_by(reader: &mut Ground, p: &Placed, way: V3, squares: &Squares, bed: impl Fn(&Ground, &Placed, V3) -> f64) -> Option<f64> {
-    if !reader.hold(p, way, |k| squares.get(k)) {
-        return None;
-    }
-    let whole = f64::from(GRID * across(LEAF));
-    let (face, s, t) = way_face(p.globe.to_map(way));
-    let (x, y) = (s * whole, t * whole);
-    let (i, j) = (x.floor(), y.floor());
-    let at = |a: f64, b: f64| bed(reader, p, p.globe.from_map(face_way(face, (i + a) / whole, (j + b) / whole)));
-    Some(on_triangles([x - i, y - j], at))
-}
-/// A height on a grid's two triangles a cell, as they are drawn: cut from its first corner to its last.
-fn on_triangles([u, v]: [f64; 2], at: impl Fn(f64, f64) -> f64) -> f64 {
-    let (first, last) = (at(0.0, 0.0), at(1.0, 1.0));
-    if u >= v {
-        let beside = at(1.0, 0.0);
-        first + (beside - first) * u + (last - beside) * v
-    } else {
-        let under = at(0.0, 1.0);
-        first + (last - under) * u + (under - first) * v
-    }
-}
 fn three(v: V3) -> Three<f32> {
     Three::from(v.map(|c| c as f32))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{SEA_SIDE, SEA_TIME, on_triangles};
+    use super::{SEA_SIDE, SEA_TIME};
 
     #[test]
     fn the_sea_s_waves_come_round_where_the_eye_does() {
@@ -269,13 +243,5 @@ mod tests {
             [x, y, ((9.81 * x.hypot(y) * round / SEA_SIDE).sqrt() * SEA_TIME / round).round()]
         });
         assert_eq!(told.chunks(4).flat_map(|w| w[1..].to_vec()).collect::<Vec<_>>(), rule.collect::<Vec<_>>());
-    }
-
-    #[test]
-    fn a_floor_goes_through_its_points() {
-        let at = |a: f64, b: f64| [[1.0, 4.0], [2.0, 9.0]][a as usize][b as usize];
-        for (p, h) in [([0.0, 0.0], 1.0), ([1.0, 0.0], 2.0), ([0.0, 1.0], 4.0), ([1.0, 1.0], 9.0), ([0.5, 0.5], 5.0), ([0.5, 0.0], 1.5), ([0.0, 0.5], 2.5)] {
-            assert_eq!(on_triangles(p, at), h, "{p:?}");
-        }
     }
 }

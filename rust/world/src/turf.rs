@@ -36,6 +36,21 @@ impl Turf {
     fn bed(&mut self, p: &Placed, way: V3, squares: &Squares) -> Option<f64> {
         self.reader.hold(p, way, |k| squares.get(k)).then(|| self.reader.bed(p, way))
     }
+    /// The same at every place of a grid of them: eight at a time off its first's tile, one or two of the drawn land's steps past its edge at the most.
+    fn beds<const N: usize>(&mut self, p: &Placed, way: impl Fn(usize) -> V3, squares: &Squares) -> Option<[f64; N]> {
+        let ways: [V3; N] = core::array::from_fn(way);
+        let mut out = [0.0; N];
+        if !Ground::one_tile(p, &ways) {
+            for (o, w) in out.iter_mut().zip(ways) {
+                *o = self.bed(p, w, squares)?;
+            }
+        } else if self.reader.hold(p, ways[0], |k| squares.get(k)) {
+            self.reader.beds(p, &ways, &mut out);
+        } else {
+            return None;
+        }
+        Some(out)
+    }
     /// The covers at a corner of the grid of patches, soft over a patch's width.
     fn corner(&mut self, p: &Placed, chart: &Chart, squares: &Squares, at: (i32, i32)) -> Option<Covered> {
         if let Some(c) = self.corners.get(&at) {
@@ -73,26 +88,20 @@ impl Turf {
         let most = |of: fn(&(usize, f64, f64)) -> f64| corners.iter().map(of).fold(f64::NEG_INFINITY, f64::max).floor() + 1.0;
         let (i0, j0, i1, j1) = (least(|c| c.1), least(|c| c.2), most(|c| c.1), most(|c| c.2));
         let room = (BLOCK - 1) as f64;
+        let high: [f64; BLOCK * BLOCK];
         if corners.iter().all(|c| c.0 == o.0) && i1 - i0 <= room && j1 - j0 <= room && i0 >= 0.0 && j0 >= 0.0 && i0 + room <= whole && j0 + room <= whole {
             let told = [(ex.1 - o.1) / PATCH, (ex.2 - o.2) / PATCH, (ez.1 - o.1) / PATCH, (ez.2 - o.2) / PATCH, o.1 - i0, o.2 - j0];
             for (k, v) in told.into_iter().enumerate() {
                 out[4 + k] = v as f32;
             }
-            for l in 0..BLOCK {
-                for k in 0..BLOCK {
-                    let way = p.globe.from_map(face_way(o.0, (i0 + k as f64) / whole, (j0 + l as f64) / whole));
-                    out[10 + l * BLOCK + k] = self.bed(p, way, squares)? as f32;
-                }
-            }
+            let way = |n: usize| p.globe.from_map(face_way(o.0, (i0 + (n % BLOCK) as f64) / whole, (j0 + (n / BLOCK) as f64) / whole));
+            high = self.beds(p, way, squares)?;
         } else {
             let step = PATCH / room;
             (out[4], out[7]) = ((1.0 / step) as f32, (1.0 / step) as f32);
-            for l in 0..BLOCK {
-                for k in 0..BLOCK {
-                    out[10 + l * BLOCK + k] = self.bed(p, chart.way([x0 + k as f64 * step, z0 + l as f64 * step], r), squares)? as f32;
-                }
-            }
+            high = self.beds(p, |n| chart.way([x0 + (n % BLOCK) as f64 * step, z0 + (n / BLOCK) as f64 * step], r), squares)?;
         }
+        out[10..].iter_mut().zip(high).for_each(|(o, h)| *o = h as f32);
         let four = [(i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)].map(|at| self.corner(p, chart, squares, at));
         let [Some(a), Some(b), Some(c), Some(d)] = four else { return None };
         [out[NUMBERS - 2], out[NUMBERS - 1]] = pack_covers([&a, &b, &c, &d], None);
@@ -140,13 +149,21 @@ impl Turf {
         let step = cell / (n - 1) as f64;
         let mut high = [0f32; 81];
         for b in 0..n {
+            let ways: [V3; 9] = core::array::from_fn(|a| chart.way([x0 + a.min(n - 1) as f64 * step, z0 + b as f64 * step], radius));
+            let one = Ground::one_tile(p, &[ways[0], ways[n - 1]]);
+            let mut row = [0.0; 9];
             for a in 0..n {
-                let way = chart.way([x0 + a as f64 * step, z0 + b as f64 * step], radius);
-                if !self.reader.hold_own(p, way, &mut self.own) {
+                if (a == 0 || !one) && !self.reader.hold_own(p, ways[a], &mut self.own) {
                     return None;
                 }
-                high[b * n + a] = self.reader.bed(p, way) as f32;
+                if !one {
+                    row[a] = self.reader.bed(p, ways[a]);
+                }
             }
+            if one {
+                self.reader.beds(p, &ways[..n], &mut row[..n]);
+            }
+            (0..n).for_each(|a| high[b * n + a] = row[a] as f32);
         }
         // (The height at a place in it, shares of its side, and its slope there along x and z.)
         let height_in = |u: f64, v: f64| -> [f64; 3] {

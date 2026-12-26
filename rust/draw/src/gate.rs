@@ -106,12 +106,32 @@ pub struct Gate {
     numbers: Option<wgpu::Buffer>,
     /// How many small lamps the card has been told.
     lamps: f32,
+    /// Its light, and the lamp one carries, as the card was last told them.
+    lit: Same,
+    carried: Same,
     /// Whether it stands here this frame, whether it is drawn, and which of its lines.
     here: bool,
     shown: bool,
     /// How the sun's near map sees it, as a draw's own block, and what its shadow's program reads: made when it is first cast.
     cast: Option<(wgpu::Buffer, wgpu::BindGroup)>,
     cuts: Cuts,
+}
+/// Numbers told only as they change: each telling makes a buffer of its own to go through, some 20 us however few they are, and a lamp that is out is the same
+/// each frame.
+#[derive(Default)]
+struct Same(Option<(wgpu::Buffer, Vec<f32>)>);
+impl Same {
+    fn tell(&mut self, queue: &wgpu::Queue, to: &wgpu::Buffer, numbers: &[f32]) {
+        match &mut self.0 {
+            Some((b, last)) if b == to && last == numbers => return,
+            Some((b, last)) if b == to => {
+                last.clear();
+                last.extend_from_slice(numbers);
+            }
+            other => *other = Some((to.clone(), numbers.to_vec())),
+        }
+        queue.write_buffer(to, 0, bytemuck::cast_slice(numbers));
+    }
 }
 impl Kept {
     /// Of these pieces, in the order they are drawn.
@@ -209,9 +229,9 @@ impl crate::scene::Scene {
         !self.gate.pieces.is_empty() && self.data.buffers.contains_key(BLOCK)
     }
     /// The gate's light on what is round it, this frame: its block's numbers in their order (`Gate_`).
-    pub fn gate_light(&self, queue: &wgpu::Queue, numbers: &[f32]) {
+    pub fn gate_light(&mut self, queue: &wgpu::Queue, numbers: &[f32]) {
         if let Some(buffer) = self.data.buffers.get("gate_") {
-            queue.write_buffer(buffer, 0, bytemuck::cast_slice(numbers));
+            self.gate.lit.tell(queue, buffer, numbers);
         }
     }
     /// The small lamps, with the new light (`sim::lamps`), each frame while there is any: where the boxes of the ground they light begin, each lamp, each box's own.
@@ -230,9 +250,9 @@ impl crate::scene::Scene {
         }
     }
     /// His flashlight, or the jumper's headlight, on what is round it this frame: its block's numbers in their order (`Torch_`; `sim::torch`).
-    pub fn torch_light(&self, queue: &wgpu::Queue, numbers: &[f32; 20]) {
+    pub fn torch_light(&mut self, queue: &wgpu::Queue, numbers: &[f32; 20]) {
         if let Some(buffer) = self.data.buffers.get("torch_") {
-            queue.write_buffer(buffer, 0, bytemuck::cast_slice(numbers));
+            self.gate.carried.tell(queue, buffer, numbers);
         }
     }
     /// The lips of soil round the rocks near (`Mounds_`; `desk::lips`), told when they change.

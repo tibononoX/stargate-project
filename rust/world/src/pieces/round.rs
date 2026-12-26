@@ -538,10 +538,12 @@ impl Land {
         let (high, mut clear) = (long(eye), if self.drawn.is_empty() { f64::NEG_INFINITY } else { f64::INFINITY });
         for d in &self.drawn {
             let (n, depth) = (d.node, usize::from(d.node.depth));
-            let Some((slot, piece)) = self.held.there(n) else { continue };
-            let mask = if piece.fires.0 == self.burning.count { piece.fires.1 } else { self.burning.on(p, piece, depth) };
-            let mut piece = *piece;
-            piece.fires = (self.burning.count, mask);
+            let Some((slot, piece)) = self.held.there_mut(n) else { continue };
+            // (Looked for once, and kept with it: each piece's, each frame, were 3 % of the frame's work near a volcano.)
+            if piece.fires.0 != self.burning.count {
+                piece.fires = (self.burning.count, self.burning.on(p, piece, depth));
+            }
+            let (piece, mask) = (*piece, piece.fires.1);
             let l = long(piece.middle);
             let from: V3 = core::array::from_fn(|k| piece.middle[k] / l * r - eye[k]);
             let near = long(from) - side_of(depth, r) * 0.8 - REACHES;

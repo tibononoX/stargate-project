@@ -31,7 +31,7 @@ impl crate::flown::Flown {
         self.posed.and_then(|p| p.ship).map_or(self.torch.head, |l| l.head > 0.0) && self.ship.as_ref().is_some_and(|_| self.power.on || self.posed.is_some())
     }
     /// The lamp this frame, `dt` s after the last, from the eye where the frame is drawn from: the block told, the eye's meter told its pool.
-    pub(crate) fn torch_beat(&mut self, scene: &draw::scene::Scene, queue: &wgpu::Queue, dt: f64) {
+    pub(crate) fn torch_beat(&mut self, scene: &mut draw::scene::Scene, queue: &wgpu::Queue, dt: f64) {
         let (chart, r) = (self.over.under.chart, self.over.radius());
         let [ex, ez] = chart.flat(self.at.up, r);
         let eye = [ex, self.at.y, ez];

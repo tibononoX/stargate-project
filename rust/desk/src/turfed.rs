@@ -27,10 +27,9 @@ fn each(band: usize) -> u32 {
 }
 /// How long its patches may take to make a beat, the nearest first: those not made yet are not drawn.
 const PATCHES_TIME: Duration = Duration::from_millis(3);
-/// Over so high (m), those out of the view are made after those in it, in no more time than this: flown fast over the land, every frame made those under
-/// one, never seen, for as long as it may, and those ahead came late (2026-12-25).
+/// Over so high (m), those out of the view are not made till one looks down at them: flown fast over the land, every frame made those under one, never seen, for as
+/// long as it may, and those ahead came late (2026-12-25); for no more than half a ms, they were still a tenth of the frame (2026-12-26).
 pub(crate) const ALOFT: f64 = 40.0;
-const REST: Duration = Duration::from_micros(500);
 /// So many patches kept at the most.
 const KEPT: usize = 4000;
 /// From how high no blade is seen, m.
@@ -66,8 +65,8 @@ pub struct Turfed {
     turf: Turf,
     patches: base::quick::QuickMap<(i32, i32), [f32; NUMBERS]>,
     chart: Option<Chart>,
-    /// Those to be made: whether after the others (out of the view), how far they are; each band's patches in view; all of them, band after band, as the card is told.
-    wanted: Vec<(bool, f64, i32, i32)>,
+    /// Those to be made: how far they are; each band's patches in view; all of them, band after band, as the card is told.
+    wanted: Vec<(f64, i32, i32)>,
     lists: [Vec<f32>; MANY],
     told: Vec<f32>,
 }
@@ -104,19 +103,18 @@ impl Turfed {
                     match self.patches.get(&(i, j)) {
                         Some(patch) => show(&mut self.lists, patch, (middle, by), off, sight),
                         None => {
-                            let first = high < ALOFT || sight.may_see([middle[0] + by[0], middle[1] + by[1]], eye[1] - high, off, PATCH);
-                            self.wanted.push((!first, off, i, j));
+                            let seen = high < ALOFT || sight.may_see([middle[0] + by[0], middle[1] + by[1]], eye[1] - high, off, PATCH);
+                            if seen {
+                                self.wanted.push((off, i, j));
+                            }
                         }
                     }
                 }
             }
         }
-        self.wanted.sort_unstable_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
-        let (began, may, rest) = (Instant::now(), haste.may_take(PATCHES_TIME), haste.may_take(REST));
-        for (after, off, i, j) in self.wanted.iter().copied() {
-            if after && began.elapsed() > rest {
-                break;
-            }
+        self.wanted.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+        let (began, may) = (Instant::now(), haste.may_take(PATCHES_TIME));
+        for (off, i, j) in self.wanted.iter().copied() {
             let Some(patch) = self.turf.patch(p, chart, squares, (i, j)) else { continue };
             if self.patches.len() >= KEPT {
                 self.patches.clear();
@@ -136,7 +134,7 @@ impl Turfed {
     }
     /// Whether some patches within reach are still to be made.
     pub fn waits(&self) -> bool {
-        !self.wanted.is_empty() && self.wanted.iter().any(|w| !self.patches.contains_key(&(w.2, w.3)))
+        !self.wanted.is_empty() && self.wanted.iter().any(|w| !self.patches.contains_key(&(w.1, w.2)))
     }
 }
 /// A patch in view on which grass grows, into its band's list: by how far its middle is. Its middle, and its corner as the card is told it, moved onto the chart now by `by`.

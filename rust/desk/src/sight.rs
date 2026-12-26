@@ -19,10 +19,9 @@ const LOOSE: f64 = 0.4;
 const ROOM: f64 = 200.0;
 
 pub struct Sight {
-    /// The eye on the chart, its axes and the chart's there, the view's sides (`Seen`); none: nothing is looked at (nothing shown).
+    /// The eye on the chart, the view's sides (`Seen`) by the chart's own ways, each a metre long: a ball's place from the eye along one, and that side's own
+    /// number, is how far in it is, m; none: nothing is looked at (nothing shown).
     eye: V3,
-    frame: [V3; 3],
-    axes: [V3; 3],
     sides: [[f64; 4]; 4],
     looked: bool,
     skyline: Skyline,
@@ -42,7 +41,7 @@ const RING: f64 = 16.0;
 const RINGS: usize = 512;
 impl Default for Sight {
     fn default() -> Sight {
-        Sight { eye: [0.0; 3], frame: [[0.0; 3]; 3], axes: [[0.0; 3]; 3], sides: [[0.0; 4]; 4], looked: false, skyline: Skyline::default(), loose: 0.0, radius: 1.0, standing: Vec::with_capacity(1 << 15), rings: vec![0; RINGS + 1], order: Vec::with_capacity(1 << 15) }
+        Sight { eye: [0.0; 3], sides: [[0.0; 4]; 4], looked: false, skyline: Skyline::default(), loose: 0.0, radius: 1.0, standing: Vec::with_capacity(1 << 15), rings: vec![0; RINGS + 1], order: Vec::with_capacity(1 << 15) }
     }
 }
 impl Sight {
@@ -50,7 +49,15 @@ impl Sight {
     /// (`Land::apart`); `radius`, the planet's. Nothing hides till what does is put in (`stands`) and risen (`rise`).
     pub fn look(&mut self, at: &At, chart: &Chart, seen: &Seen, apart: f64, radius: f64) {
         let [x, z] = chart.flat(at.up, radius);
-        (self.eye, self.frame, self.axes, self.sides) = ([x, at.y, z], chart.frame(at.up), seen.axes, seen.sides);
+        let (f, a) = (chart.frame(at.up), seen.axes);
+        self.eye = [x, at.y, z];
+        self.sides = seen.sides.map(|s| {
+            let long = (s[0] * s[0] + s[1] * s[1] + s[2] * s[2]).sqrt();
+            // (A side with no way of its own is one all is in, or nothing.)
+            let by = if long > 0.0 { 1.0 / long } else { 1.0 };
+            let along = |j: usize| (0..3).map(|m| s[m] * (0..3).map(|k| a[m][k] * f[j][k]).sum::<f64>()).sum::<f64>() * by;
+            [along(0), along(1), along(2), s[3] * by]
+        });
         (self.loose, self.radius, self.looked) = (LOOSE * apart, radius, true);
         self.skyline.clear();
         self.standing.clear();
@@ -95,11 +102,9 @@ impl Sight {
         if !self.looked {
             return false;
         }
-        let (f, e) = (&self.frame, self.eye);
-        let rel: V3 = core::array::from_fn(|k| c[k] - e[k]);
-        let way: V3 = core::array::from_fn(|k| f[0][k] * rel[0] + f[1][k] * rel[1] + f[2][k] * rel[2]);
-        let local = self.axes.map(|a| a[0] * way[0] + a[1] * way[1] + a[2] * way[2]);
-        self.sides.iter().all(|s| s[0] * local[0] + s[1] * local[1] + s[2] * local[2] + s[3] >= -r * (s[0] * s[0] + s[1] * s[1] + s[2] * s[2]).sqrt())
+        let e = self.eye;
+        let [x, y, z]: V3 = core::array::from_fn(|k| c[k] - e[k]);
+        self.sides.iter().all(|s| s[0] * x + s[1] * y + s[2] * z + s[3] >= -r)
     }
     /// Whether a ball of the chart is wholly behind the land or thick woods: taken as high as the land drawn may lift it, and as not falling away.
     pub fn hidden(&self, c: V3, r: f64) -> bool {

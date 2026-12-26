@@ -201,12 +201,16 @@ impl Coming {
 }
 /// A number kept in 16 bits.
 fn half(v: u16) -> f64 {
-    let (sign, e, m) = (if v >> 15 == 1 { -1.0 } else { 1.0 }, i32::from(v >> 10 & 31), f64::from(v & 1023));
-    sign * match e {
-        0 => m * 2f64.powi(-24),
+    /// The least of them, 2^-24.
+    const LEAST: f64 = 1.0 / 16_777_216.0;
+    let (sign, e, m) = (u64::from(v >> 15), u64::from(v >> 10 & 31), u64::from(v & 1023));
+    let of = match e {
+        0 => m as f64 * LEAST,
         31 => f64::from(f32::MAX),
-        _ => (1.0 + m / 1024.0) * 2f64.powi(e - 15),
-    }
+        // (Its own bits, moved where a longer number has them: by a power each, a picture of the sky was a ms of a frame.)
+        _ => f64::from_bits((e + 1023 - 15) << 52 | m << 42),
+    };
+    if sign == 1 { -of } else { of }
 }
 
 #[cfg(test)]

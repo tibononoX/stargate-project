@@ -1,4 +1,5 @@
 //! A moment over a world, seen from a place: every number the shaders are given of it, the land's, the sky's, the light's.
+mod cells;
 pub mod gate_foot;
 mod light;
 mod meadow;

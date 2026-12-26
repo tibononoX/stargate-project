@@ -204,6 +204,14 @@ impl<K: Place, V> Cache<K, V> {
             _ => None,
         }
     }
+    /// The same, to change it.
+    pub fn there_mut(&mut self, key: K) -> Option<(usize, &mut V)> {
+        let k = *self.at.get(&key)? as usize;
+        match &mut self.slots[k].as_mut()?.state {
+            State::Ready(v) => Some((k, v)),
+            _ => None,
+        }
+    }
     /// Whether it is made, itself.
     pub fn has_made(&self, key: K) -> bool {
         self.ready(key).is_some()
