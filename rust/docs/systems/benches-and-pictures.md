@@ -35,7 +35,7 @@ Today's game and ours at the same views: written out, drawn, compared pixel by p
 
 **Door**: `tries::gone_through` (one view with several versions of its shaders, from one start: `--tries`), `views::listed`, `views::seen` (many views from one start: `--views`, each what it says stands in it: `views::With`; with `--time`, each timed; `views::Asks`: what for, whether each as if alone, with which versions of the shaders), `bench::timed`, `bench::picture` (a still picture: 48 frames of it where edges are smoothed over several), `bench::next` (the frame after it), `bench::seen` (the frame as it was last drawn); `Card.shown`, by `shown::begins`, `loads`, `anew`, `frame`, `ends`: that run's window, if the owner asks for it (a program with several cards gives them one); the scripts, each told at its head.
 
-Door sum: `d5e3ce7f`
+Door sum: `98f1fdc9`
 
 ## In and out
 
