@@ -649,13 +649,16 @@ impl App {
             WindowEvent::CloseRequested => events.exit(),
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => done = r.sized(size.width, size.height),
             WindowEvent::Focused(false) => {
-                r.caught.wanted = false;
+                r.caught.left();
                 r.caught.keep(&r.window, true);
                 r.fly.let_go();
                 r.flown.iter_mut().for_each(Flown::let_go);
             }
             WindowEvent::KeyboardInput { event, .. } => {
                 let (down, text) = (event.state == ElementState::Pressed, event.text.as_deref());
+                if cfg!(target_arch = "wasm32") {
+                    r.caught.keyed(event.physical_key == PhysicalKey::Code(KeyCode::Escape), down);
+                }
                 match event.physical_key {
                     PhysicalKey::Code(key) => r.keyed(key, (down, event.repeat), text),
                     PhysicalKey::Unidentified(_) => r.screened.keyed(None, (down, event.repeat), text),
