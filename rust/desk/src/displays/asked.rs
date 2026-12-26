@@ -49,6 +49,15 @@ impl crate::flown::Flown {
         let called = &self.hud.displays.called;
         self.hud.up && called.takes_keys() && !called.ringing() && called.hand == super::Icon::Go
     }
+    /// Whether what is under the jumper is out, whichever has the keys.
+    pub fn hud_under(&self) -> bool {
+        self.hud.up && self.pilots() && self.hud.displays.called.is_out(super::Icon::Under)
+    }
+    /// Whether it is seen from nearer or farther, and has no rows: what is under the jumper.
+    pub fn hud_zooms(&self) -> bool {
+        let called = &self.hud.displays.called;
+        self.hud.up && called.takes_keys() && !called.ringing() && called.hand == super::Icon::Under
+    }
     /// For its hints, the HUD up: what the displays' keys do now; what the cursor would be freed for.
     pub fn hud_keys(&self) -> Option<(super::Hints, Free)> {
         self.hud.up.then(|| (self.hud.displays.hints(), self.hud.displays.free()))

@@ -24,7 +24,7 @@ The map's finer levels, a tile of 64 by 64 cells at a time, four levels down to 
 
 **Door**: `Planes::new` once a world (its `levels`' `kept`: where its coarse tiles' heights are kept from one start to the next, [a world's load](a-worlds-load.md)); `make` a tile (`held`: its levels one land; by its own rule alone without), or `set_up` for its numbers and lists alone; `TileKey`, `Lists`, `TileNumbers`; `finest::Underfoot`, the finest level's ground as the gate's place asks it; `finest`, how many levels a world has; `courses::courses` (`Course`, `Of`): the lines its great rivers and its ranges run along, for the names laid on them ([places](the-jumpers-hud-places.md)).
 
-Door sum: `89d5ef0a`
+Door sum: `2154d55e`
 
 ## In and out
 

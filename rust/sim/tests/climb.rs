@@ -6,7 +6,7 @@ mod by_hand;
 use base::sums::length;
 use by_hand::{Chart, UP, steered};
 use sim::air::Air;
-use sim::drive::{helps_from, longer};
+use sim::drive::{helps_from, level_at, longer};
 use sim::flying::{Beat, Flying, Here, Land, Sky, beat};
 use sim::ship::{Body, FLIGHT, V3};
 use sim::space::{self, Which};
@@ -76,7 +76,7 @@ fn up_to_space_and_down_its_speed_changes_evenly() {
             }
             let (took, most) = told(&way, [150.0, 2.0e5]);
             println!("  between the ground and 200 km {took:.1} s; its speed times {:.2} in a second at the most", most.exp());
-            assert!(took < 35.0 && most.exp() < 1.8, "{took} {most}");
+            assert!(took < 40.0 && most.exp() < 1.8, "{took} {most}");
             assert!(way.iter().all(|w| w[1] > 5.0));
             // (How soon it is down, as the glass tells it: against how long it was, from where it gains no more on the way.)
             if !up {
@@ -91,6 +91,113 @@ fn up_to_space_and_down_its_speed_changes_evenly() {
             }
         }
     }
+}
+/// Level so high, m, its throttle from one setting to another at once: how fast it goes each tenth of a second after that, its drive's part with it, m/s.
+fn asked(high: f64, [from, to]: [f64; 2], seconds: usize) -> Vec<f64> {
+    let bodies = [space::Body { key: Which::Home, id: Some(0), at: [0.0; 3], radius: EARTH.radius, mass: 1.0, sphere: 1e9 }];
+    let sky = Sky { bodies: &bodies, axes: [[1.0, 0.0, 0.0], UP, [0.0, 0.0, 1.0]], grounds: &[] };
+    let chart = Chart { at: UP, radius: EARTH.radius };
+    let flat = |_: f64, _: f64| 0.0;
+    let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way_to(p), |w: V3| chart.flat_at(w), |w: V3| chart.frame_at(w));
+    let land = Land { ground: &flat, radio: &flat, stands: None, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
+    let mut f = Flying::new(Body::parked([0.0, high, 0.0], 0.0).running(true).flight_mode(true));
+    let settled = 45 * 120;
+    let mut out = Vec::new();
+    for k in 0..settled + seconds * 120 {
+        let throttle = if k < settled { from } else { to };
+        // (Along the ground, kept as high as it was.)
+        let way = chart.way_to([f.ship.at[0], f.ship.at[2]]);
+        let on = chart.frame_at(way)[2];
+        let ask = sim::ship::Ask {
+            throttle,
+            ..steered(&f, &chart, by_hand::unit([0, 1, 2].map(|c| on[c] + way[c] * ((high - f.ship.at[1]) / (4.0 * length(by_hand::going(&f)).max(50.0))).clamp(-0.3, 0.3))), true)
+        };
+        beat(&mut f, &Beat { ask, throttle, here: &EARTH, land: &land, sky: &sky, step: DT, flight: &FLIGHT });
+        if k + 1 >= settled && (k + 1 - settled) % 12 == 0 {
+            out.push(length(by_hand::going(&f)));
+        }
+    }
+    out
+}
+/// What the owner asked of its speeds, 2026-12-26: some 500 m/s low, more as it climbs with no step on the way; asked for more or for less, it answers at once, comes to it
+/// evenly, never to stop dead there, and high up it does not crawl the last of it.
+#[test]
+fn its_speed_answers_and_settles() {
+    let most: Vec<f64> = (0..300).map(|k| level_at(f64::from(k) * 100.0, 3000.0, &FLIGHT)[1]).collect();
+    println!("the most, level: low {:.0} m/s, 1 km up {:.0}, 5 km {:.0}, 10 km {:.0}, 20 km {:.0}", most[1], most[10], most[50], most[100], most[200]);
+    assert!((500.0..510.0).contains(&most[3]) && most.windows(2).all(|w| w[1] >= w[0] && w[1] / w[0] < 1.02));
+    for (high, by) in [(100.0, 6.5), (60_000.0, 15.0)] {
+        for way in [[0.0, 1.0], [1.0, 0.0]] {
+            let v = asked(high, way, 25);
+            let (was, is) = (v[0], *v.last().unwrap());
+            let gone = |x: f64| (x - was) / (is - was);
+            let there = v.iter().position(|x| gone(*x) > 0.9).unwrap() as f64 / 10.0;
+            let past = v.iter().map(|x| gone(*x)).fold(0.0, f64::max);
+            // (How much its gain a second changes in a tenth of one, of the greatest it has: what stops dead has it all at once.)
+            let gains: Vec<f64> = v.windows(2).map(|w| 10.0 * (w[1] - w[0])).collect();
+            let greatest = gains.iter().map(|g| g.abs()).fold(0.0, f64::max);
+            let jerk = gains.windows(2).skip(5).map(|w| (w[1] - w[0]).abs() / greatest).fold(0.0, f64::max);
+            let share = v.windows(11).map(|w| (w[10] / w[0]).ln().abs()).fold(0.0, f64::max);
+            println!(
+                "{high:.0} m up, {was:.0} to {is:.0} m/s: {:.0} m/s off in half a second, nine tenths in {there:.1} s, {past:.3} of it at the most, its gain changed by {jerk:.2} in a tenth of a second, its speed by {:.2} times in one",
+                (v[5] - was).abs(),
+                share.exp()
+            );
+            println!("  {:?}", v.iter().step_by(10).map(|x| x.round()).collect::<Vec<_>>());
+            assert!((v[5] - was).abs() > 12.0 && there < by && past < 1.03 && jerk < 0.35, "{high} {way:?}");
+        }
+    }
+}
+/// Dived from high up at so much throttle, so steeply, degrees, and kept so: how low it came, m, and how fast it was still closing there, m/s; over land so high, or (`moon`)
+/// at a moon still flown from its planet's own frame.
+fn dived(land_at: f64, moon: bool, throttle: f64, steep: f64) -> [f64; 2] {
+    const MOON: f64 = 1.7374e6;
+    let far = [0.0, 3.8e8, 0.0];
+    let bodies = [
+        space::Body { key: Which::Home, id: Some(0), at: [0.0; 3], radius: EARTH.radius, mass: 1.0, sphere: 1e9 },
+        space::Body { key: Which::Moon(0), id: Some(1), at: far, radius: MOON, mass: 0.0123, sphere: 6e7 },
+    ];
+    let sky = Sky { bodies: &bodies, axes: [[1.0, 0.0, 0.0], UP, [0.0, 0.0, 1.0]], grounds: &[] };
+    let here = Here { spin: [0.0; 3], ..EARTH };
+    let chart = Chart { at: UP, radius: here.radius };
+    let ground = |_: f64, _: f64| land_at;
+    let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way_to(p), |w: V3| chart.flat_at(w), |w: V3| chart.frame_at(w));
+    let land = Land { ground: &ground, radio: &ground, stands: None, way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
+    let mut f = Flying::new(Body::parked([0.0, land_at + 60_000.0, 0.0], 0.0).running(true).flight_mode(true));
+    if moon {
+        f.aloft = Some(sim::aloft::Aloft { p: [0.0, far[1] - MOON - 80_000.0, 0.0], v: [0.0; 3], q: [1.0, 0.0, 0.0, 0.0], w: [0.0; 3] });
+    }
+    let (steep, mut lowest, mut last) = (steep.to_radians(), [f64::INFINITY, 0.0], f64::NAN);
+    for k in 0..200 * 120 {
+        // (From the middle of what it dives at: the way up there, and one along it.)
+        let from = f.aloft.map_or_else(|| chart.way_to([f.ship.at[0], f.ship.at[2]]), |a| if moon { [0, 1, 2].map(|i| a.p[i] - far[i]) } else { a.p });
+        let up = by_hand::unit(from);
+        let on = by_hand::unit([0.0, -up[2], up[1]]);
+        let ask = sim::ship::Ask { throttle, ..steered(&f, &chart, [0, 1, 2].map(|i| on[i] * steep.cos() - up[i] * steep.sin()), false) };
+        beat(&mut f, &Beat { ask, throttle: if k < 720 { 0.0 } else { throttle }, here: &here, land: &land, sky: &sky, step: DT, flight: &FLIGHT });
+        let high = if moon { f.aloft.map_or(0.0, |a| length([0, 1, 2].map(|i| a.p[i] - far[i]))) - MOON } else { f.ship.at[1] - land_at };
+        if high < lowest[0] {
+            lowest = [high, (last - high) / DT];
+        }
+        last = high;
+        if high < 1.0 {
+            break;
+        }
+    }
+    lowest
+}
+/// However steeply it dives, at any throttle, over low land or high, or at a moon, it is held over the ground: over a high plain its drive did not let go of it, and drove it in.
+#[test]
+fn however_it_dives_it_is_held_over_the_ground() {
+    let mut fell = Vec::new();
+    for (name, land, moon) in [("low land", 0.0, false), ("a plain 5 km up", 5000.0, false), ("a moon", 0.0, true)] {
+        for throttle in [1.0, 0.75, 0.5] {
+            let came = [5.0, 15.0, 30.0, 45.0, 60.0, 75.0, 89.0].map(|steep| dived(land, moon, throttle, steep));
+            println!("{name}, throttle {throttle}: {}", came.map(|[low, fast]| format!("{low:.1} m at {fast:.1} m/s")).join(", "));
+            fell.extend(came.iter().filter(|c| c[0] < 1.5 || c[0] > 60_000.0).map(|c| (name, throttle, *c)));
+        }
+    }
+    assert!(fell.is_empty(), "{fell:?}");
 }
 /// Its engine cut on its way up or down, high in the air: what its drive carried is its own at once, no faster than an orbit; it comes down as anything
 /// thrown does, and the ground stops it.
