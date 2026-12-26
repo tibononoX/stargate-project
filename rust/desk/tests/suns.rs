@@ -254,10 +254,12 @@ fn its_ground_is_there_at_every_height() {
             }
             let mean = seen[0].iter().map(|a| a[1]).sum::<f32>() / MANY as f32;
             let has = (seen[0].iter().map(|a| (a[1] - mean).powi(2)).sum::<f32>() / MANY as f32).sqrt() / mean;
-            let slid = seen[0].iter().zip(&seen[1]).map(|(a, b)| (a[1] - b[1]).abs()).fold(0.0, f32::max) / mean;
+            let slid = seen[0].iter().zip(&seen[1]).map(|(a, b)| (a[1] - b[1]).powi(2)).sum::<f32>();
+            let slid = (slid / MANY as f32).sqrt() / mean;
             println!("{what}, {high:e} radii over it: {has:.3} of its light comes and goes, {slid:.3} as the eye goes");
             had.push((high, has));
-            assert!(slid < 0.35 * has + 0.02, "{what}, {high:e} over it: its ground slid, {slid} beside {has}");
+            // (Slid by all the eye went, it would be 1.4 times as much as comes and goes; its relief alone, a pixel's worth.)
+            assert!(slid < 0.35 * has + 0.005, "{what}, {high:e} over it: its ground slid, {slid} beside {has}");
         }
         let least = if kind > 0.5 { 0.04 } else { 0.012 };
         assert!(had.iter().all(|h| h.1 > least), "{what}: {had:?}");

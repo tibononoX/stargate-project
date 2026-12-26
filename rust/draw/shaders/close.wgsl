@@ -116,16 +116,18 @@ fn sunHaze_(k: i32, at: SunAt_, mu: f32, fine: f32) -> SunAt_ {
   if (much <= 0.0) { return at; }
   let goes = suns_.sun[k].close.x * vec3f(9.0, 13.0, -11.0);
   let u = at.u;
-  // (Of two sizes, some eighty pixels and ten wide, each of the nearest there is.)
+  // (Each size there is from some hundred and fifty pixels wide to four, coming and going: chosen by the nearest, it was cut where one gave way to the next.)
   var off = vec3f(0.0);
-  for (var i = 0; i < 2; i++) {
-    let m = clamp(i32(round(-log2(fine * select(80.0, 10.0, i == 1)))), 4, at.most - 1);
-    let shows = smoothstep(1.4, 4.0, 1.0 / (fine * exp2(f32(m))));
-    if (shows <= 0.0) { break; }
+  let size = -log2(fine);
+  let from_ = 2 * i32(ceil(0.5 * (size - 7.5)));
+  for (var m = max(from_, 4); m < min(from_ + 6, at.most); m += 2) {
+    let wide = size - f32(m);
+    let shows = smoothstep(1.5, 3.5, wide) * (1.0 - smoothstep(5.0, 7.5, wide));
+    if (shows <= 0.0) { continue; }
     off += shows * vec3f(sunStirred_(u, at.off, u32(m), goes), sunStirred_(u, at.off, u32(m), goes.yzx + 31.7), sunStirred_(u, at.off, u32(m), goes.zxy - 17.9)) * exp2(-f32(m));
   }
   // (In its own air, more and more: all of it swims.)
-  off *= 0.3 * much * (1.0 + 1.6 * exp(-max(at.far_, 0.0) / 0.02) * step(0.0, at.far_));
+  off *= 0.24 * much * (1.0 + 0.8 * exp(-max(at.far_, 0.0) / 0.02) * step(0.0, at.far_));
   return SunAt_(at.off + off, at.askew + ASKEW_ * off, at.far_, at.look, at.u, at.v, at.most);
 }
 // Cells so wide in the view, the size under them coming as that one goes: 0 in their lanes to 1, `BOILS_AT` on the mean.
@@ -157,8 +159,8 @@ fn sunOther_(k: i32, at_: SunAt_, lives: f32, own: u32, fine: f32, much: f32) ->
     at.v = at.u;
     at.askew = at.off;
     let banks = sunMottled_(k, at, 0.35 * lives, fine) + 0.25 * (sunCells_(at, 0.1 * lives, own, fine, 260.0) - BOILS_AT);
-    let heat = 0.72 + 0.5 * banks + 2.6 * smoothstep(0.02, 0.4, banks);
-    return mix(vec3f(1.0), pow(vec3f(max(heat, 0.1)), vec3f(0.85, 1.15, 1.35)), much);
+    let heat = 0.8 + 1.1 * banks + 1.3 * smoothstep(0.05, 0.5, banks);
+    return mix(vec3f(1.0), pow(vec3f(max(heat, 0.1)), vec3f(0.95, 1.1, 1.3)), much);
   }
   if (kind == PLAIN_ && suns_.sun[k].low.w == STREAMS_) {
     // (Seen twice, each time growing from the point under the eye till it is half as wide again and gone, the one as the other begins: all of it comes past one, for ever.)
@@ -248,8 +250,11 @@ fn sunArches_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> ve
     let lick = suns_.sun[k].close.x * vec3f(6.0, -9.0, 7.0);
     // (So much of it as the look goes through: from low over it, not all lies before one; looking up, the less the higher. What it meets is ahead, or it is all about the eye, and even.)
     let ahead = far_ * dot(t, way);
+    // (Over its horizon, by the place on that it stands over: by where the look passes nearest, which comes nearer as one looks up, its flames were specks.)
+    let aside_ = t - way * dot(t, way);
+    let stands = select(aside_ / max(length(aside_), 1e-9) * sqrt(max(0.0, 1.0 - 1.0 / (far_ * far_))) - way / far_, on.n, on.q < 1.0);
     let there = smoothstep(0.0, 0.12, ahead);
-    let high = max(0.0055 * (0.45 + mix(0.8, 1.1 * sunSoft_(on.n * 34.0 + lick) + 0.5 * sunSoft_(on.n * 95.0 - 1.7 * lick), there)), 1.5 * fine);
+    let high = max(0.0055 * (0.45 + mix(0.8, 1.1 * sunSoft_(stands * 34.0 + lick) + 0.5 * sunSoft_(stands * 95.0 - 1.7 * lick), there)), 1.5 * fine);
     let through = select(1.0 / (1.0 - ahead * sqrt(1.5708 / high)), 1.0 + tanh(1.2 * ahead / sqrt(2.0 * on.q * high)), ahead > 0.0);
     let up_ = max(0.0, on.q - 1.0);
     let down_ = 1.0 / (1.0 + on.mu * sqrt(1.5708 / high));
@@ -264,7 +269,7 @@ fn sunArches_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> ve
         let shows = 1.0 - smoothstep(0.25, 0.7, fine * many_);
         if (shows <= 0.0) { break; }
         let tall = 0.0095 * pow(0.6, f32(i));
-        let at = on.n * many_ + suns_.sun[k].close.x * vec3f(7.0, -8.0, 9.0) * (1.0 + 0.5 * f32(i)) + vec3f(0.3, 0.24, -0.28) * (up_ / tall) + f32(i) * 19.7;
+        let at = stands * many_ + suns_.sun[k].close.x * vec3f(7.0, -8.0, 9.0) * (1.0 + 0.5 * f32(i)) + vec3f(0.3, 0.24, -0.28) * (up_ / tall) + f32(i) * 19.7;
         let jet = smoothstep(-0.12, 0.5, sunStirs_(at));
         let its = tall * (0.12 + 1.5 * jet * jet);
         sum += 0.45 * tanh(max(ahead, 0.0) * 6.0) * shows * jet * exp(-pow(up_ / its, 1.5)) * smoothstep(0.99, 1.0, on.q);
