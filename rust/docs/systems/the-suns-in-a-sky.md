@@ -91,6 +91,8 @@ A thing more on a disc: its numbers in `SunTold` and in `SunFace` of suns.wgsl (
 - However wide it is drawn, a disc has all its light: `a_disc_gives_all_its_light_however_wide`; whatever its kind has on its face: `each_kind_gives_its_own_light` (on the card).
 - However low, its ground has something on it, and it stands still under an eye that goes: `its_ground_is_there_at_every_height` (on the card); low over it a jumper is carried
   round with it: `a_star_carries_it` (sim/tests/orbit.rs).
+- Low over it, its air presses on a jumper as a world's does, by its height alone: `a_star_makes_it_tremble` (sim/src/felt.rs). Its light is then no beam, but comes from all it fills of
+  the view: `wideShip_`, `wideIn_` (falls/ship.wgsl), looked at from the seat, no test.
 - Low over a star nothing is cut a quarter turn from its middle, and a soft edge fades to the last: `nothing_over_a_star_is_cut` (on the card).
 - A boiling sun gives as much light as a still one: `a_boiling_sun_gives_its_own_light`. A look past a hole ends where the exact sum has it, its shadow is 2.6 of its radii: `a_hole_bends_light_as_it_truly_does`.
 - From orbit the corona is told before the disc, which comes by degrees: `from_orbit_the_corona_rises_first`; the glare is where the disc is seen, at every height, and none is left once it has set: `the_air_raises_a_sun_and_its_glare_as_much`.
