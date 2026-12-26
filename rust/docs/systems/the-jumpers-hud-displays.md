@@ -12,7 +12,8 @@ their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and
 
 - `desk/src/displays.rs`, `desk/src/displays/asked.rs`, `desk/src/displays/called.rs`, `desk/src/displays/hand.rs`
 - `desk/src/displays/sheet.rs`, `desk/src/displays/ring.rs`, `desk/src/displays/small.rs`
-- `desk/src/displays/go.rs`, `desk/src/displays/go/laid.rs`, `desk/src/displays/marks.rs`, `desk/src/displays/heights.rs`
+- `desk/src/displays/hints.rs`, `desk/src/hud_signs.rs`
+- `desk/src/displays/go.rs`, `desk/src/displays/go/laid.rs`, `desk/src/displays/go/tree.rs`, `desk/src/displays/go/about.rs`, `desk/src/displays/marks.rs`, `desk/src/displays/heights.rs`
 - `desk/src/displays/ship.rs`, `desk/src/displays/under.rs`, `desk/src/displays/lying.rs`, `desk/src/displays/ahead.rs`, `desk/src/displays/globe.rs`
 - `desk/src/displays/clear.rs`, `desk/src/displays/point.rs`, `desk/src/hud_land.rs`
 - `forms/src/jumper/lit.rs`
@@ -22,9 +23,9 @@ their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and
 `Glass` (`flat`: from outside, the window's own points; `sheet`), `Hints`, `With`, `Free`, `SOON`; on the game (`asked.rs`): `Flown::hud_act`, `hud_takes`, `hud_keys`, `hud_cursor`, `hud_pointer`, `hud_click`, `hud_wheel`, `hud_keeps`, `hud_tabs` (whether one that is out has tabs), `hud_zooms` (whether the one in hand is what is under it), `hud_under` (whether that is out: the developer's Page Up and Down then change no hour), and for the tests
 `hud_hurry`, `hud_list`, `hud_out`. `called::Called` (which are out, the ring), `hand::Hand` (what they are drawn with on the sheet), `hand::rooted` (a strength as the glass's light takes it, which goes by its square), `sheet::Sheet` (`flat`, `moves`), `sheet::Rest`, `small::Small` (their solids),
 `go::State` (`aim`: where the place kept is, for [the arrival](the-arrival.md)), `go::Near`, `go::Dial`, `marks::Kept`, `heights::Heights`, `heights::Reads`, `ahead::Ahead`, `ship::engine_does`, `under::State` (`holo`: how much of the hover's hologram there is, none over 200 m), `under::Below`, `clear::State`, `clear::reach`, `globe::falls`,
-`point::Point`. `desk::hud_land`: `cover_name`. `forms::jumper::lit`: `lit` (the jumper as they draw it: `Lit`), `posed`, `HULL`, `GLASS`, `RAMP`, `PODS`, `PARTS`; `forms::gate::lit`: `lit` (the gate as they draw it), `FRAME`, `RING`, `STONES`, `LAMPS`, `PARTS`.
+`point::Point`. `desk::hud_land`: `cover_name`. `desk::hud_signs`, for the whole HUD: `Sign` (`EVERY`, `bits`), `Bit`, `laid`, `why`, `way`. `forms::jumper::lit`: `lit` (the jumper as they draw it: `Lit`), `posed`, `HULL`, `GLASS`, `RAMP`, `PODS`, `PARTS`; `forms::gate::lit`: `lit` (the gate as they draw it), `FRAME`, `RING`, `STONES`, `LAMPS`, `PARTS`.
 
-Door sum: `6ce8da2f`
+Door sum: `2c4678a7`
 
 ## In and out
 
@@ -34,6 +35,8 @@ hovers over ([the HUD](the-jumpers-hud.md)). Out: marks on the glass; its solids
 marks, in `rust/marks.txt`.
 
 ## How it is built
+
+**Signs, not words** (`hud_signs.rs`; the owner, 2026-12-26: "Prefer icons than text to pass information"): all over the HUD what a figure is of is a small sign of thin lines before it (`Sign`: how far, how high, how warm, a tick, a cross, a way), drawn as a word is, never turned about; a display's title is its icon (`Hand::title`). A fact is told once. A sign's name is read on the details screen where the cursor is on it. Words are left where no sign would do: the mode in its tab (the owner, the same day: "Keep the text labels for this however"), names, what a body is, what covers the land, and what is wrong, which is rare and pressing.
 
 **On the mockup's own sheet** (`sheet.rs`): its picture, 1,584 by 861 points, pinned to the plane of the rail as the mockup's eye saw it: what is drawn at a point of the mockup is there
 on the glass, and leans and turns with it; from the co-pilot's seat, turned about. Its pillar is the window's own edge as the pilot sees it; by the other seat, whose edge is no mirror of it, the sheet bends to that one (`Rest`'s `bend`). All of them are drawn through `Hand`, whose lines, words, marks and icons are the mockup's (`hand.rs`).
@@ -46,12 +49,12 @@ most. A binding of its own for each too, unset till the player sets it.
 (`Room`), then laid as a mark; formed by a line of light in 0.45 s, the words not waiting for it. The jumper is the game's own, cut down and its edges found (`forms/src/jumper/lit.rs`); the gate is made
 from our own gate's measures, what is too small to be read there left out (`forms/src/gate/lit.rs`): its frame, its symbol ring with its 39 places, turned as the gate's own is now, its chevrons, each its V, its shoulders and its lamp, lit as it locks.
 
-**Where to go** (`go.rs`): the Stargate, one's own marks, the 24 nearest of the land's places, the 32 nearest of the sky's bodies; eight rows shown, faded where there is more; the icons over it
-keep a part of them. No more than three of a kind of place where all is listed (`EACH`). The row in hand is large, its fact and its time there, and seen in small: the gate with its chevrons, a world, the land itself there (`heights.rs`, 96 by 96 heights). Picked,
+**Where to go** (`go.rs`): every body of the system under what it goes round (`tree::order`: each star, its planets, their moons; the owner, 2026-12-26: "Star nesting its planets nesting their moons"), and under the world the jumper is by its Stargate, one's own marks and the 24 nearest of its places, listed no higher over it than its own radius (`CLOSE`). Eight rows shown, faded where there is more; the icons over it
+keep a part of them: this world and its moons, the sky's bodies, one's marks. A world whose air one flies in is no place to go to (`State::goes`). A planet picked stays so on the way to another world of the system. No more than three of a kind of place where all is listed (`EACH`). **What is in hand is told of on a screen of its own** on the glass's other side (`about.rs`; the owner, 2026-12-26), its key to the right (`State::told_more`) taking it away or bringing it back, once a press, `its_details_come_and_go_once_a_press`: what it is and, of a body, its figures, the star map's own; away while the jumper's display is out, which lies there. The row in hand is large, its fact and its time there, and it is seen in small, on that screen or, with it away, beside the list: the gate with its chevrons, a world, the land itself there (`heights.rs`, 96 by 96 heights). Picked,
 it is marked gold on the glass and the list goes. One's own marks are kept by world (`marks.rs`), 32 a world, the oldest making room; the key that picks one, held on it, takes it off, the row's foot lit as far as it is held.
 Of marks seen one over another the nearest is named. A mark or a place picked is let go once it is come to (`comes`), its brackets opening from it.
 
-**The jumper** (`ship.rs`): its engine, its lights, its ramp, worked from there (off the ground the ramp asks to be pressed again: its row says so, the warning over the glass, the key hints; on foot and from outside, a toast, `Flown::ramp_warned`); the model as it flies, its pods, its ramp, its lamps as they are; how hard the throttle pushes, the air outside.
+**The jumper** (`ship.rs`): its engine, its lights, its ramp, worked from there (each a sign, its ring lit when it is on; the name, the key and what goes with it of the one in hand alone; off the ground the ramp asks to be pressed again: its row has a "?", the warning over the glass, the key hints; on foot and from outside, a toast, `Flown::ramp_warned`); the model as it flies, its pods, its ramp, its lamps as they are; how hard the throttle pushes, the air outside.
 
 **What is under it** (`under.rs`; the pane behind its words is as wide as they are): seen from nearer or farther by keys of its own (`ZOOM_IN`, `ZOOM_OUT`: Page Up and Down, the pad's + and −; a controller's cross and the mouse's wheel while it is in hand; the owner, 2026-12-26); in flight the land ahead, 5, 20 or 60 km of it (`ahead.rs`: 256 by 256 heights round it, read on the jobs' threads, a square that goes round as it moves), seen along the jumper's nose, its lines lying on the ground and going by with it (`LINES`), the little jumper turned as the true one (`lying.rs`), its scale held still till the land outgrows it; the way it goes across it,
 what it clears or when it meets the ground; looked ahead along it with left and right, that place marked with Enter. It is read with the display away too, so that the ground within 60 s is warned of (where it is met found between two places read, not by the hundred metres), but not what it goes over by itself, [flying low](flying-low.md): within 80 m of the height it keeps over the land, till it is 120 over it, nor is the land near its way red then (`State::kept`). In space the
@@ -62,7 +65,7 @@ world as a ball, its own land and seas, the path over it to scale (`globe.rs`). 
 
 ## What is modular
 
-Another row's kind: `go::Of`, its place in `State::make`, its picture in `go/laid.rs`. Another solid: a `Form` given in `Small::ready`. Another part of the jumper: `ship::NAMES`. What is wrong: `wrong` in `displays.rs`.
+Another row's kind: `go::Of`, its place in `State::make`, its picture in `go/laid.rs`. Another solid: a `Form` given in `Small::ready`. Another part of the jumper: `ship::NAMES`, `SIGNS`. Another sign: a `Sign`, in `EVERY` and `bits`. What is wrong: `wrong` in `displays.rs`.
 
 ## What must hold
 
@@ -71,6 +74,8 @@ Another row's kind: `go::Of`, its place in `State::make`, its picture in `go/lai
 - They are asked by their bindings, whatever these are, `the_displays_are_asked_by_their_bindings`, `a_way_held_goes_on_by_itself`, `the_ring_is_pushed_by_what_turns_it`; one chosen by a stick or a way is out at once, `one_chosen_is_out_at_once`, what was flying flies on, `what_flies_as_the_ring_comes_flies_on`; nearer and farther have their own keys, `nearer_and_farther_have_their_own_keys`; what is asked reaches the
   one in hand, `what_is_asked_reaches_the_one_in_hand`.
 - The mockup's points lie where it has them, from either seat, `the_mockup_s_points_lie_where_it_has_them_on_the_glass`.
+- A sign keeps to its square, whatever it is, `a_sign_keeps_to_its_square`.
+- Every body is listed once, under what it goes round, `every_body_is_under_what_it_goes_round`; what its screen says is no wider than it, `every_body_tells_its_figures`.
 - The list holds still and shows the row in hand, no kind of place fills it, `the_row_in_hand_is_always_shown`, `a_kind_of_place_does_not_fill_the_list`, `the_wheel_moves_the_list_under_the_cursor`; a mark is taken off by the key held, not by it pressed, `a_mark_is_taken_off_by_the_key_held`; what is picked is let go once come to, not beside it, `what_is_come_to_is_let_go`; no mark's name lies on another's, `names_of_marks_do_not_lie_on_one_another`; one's own marks are read as they were written, another copy's kept, `marks_written_are_read_the_same`.
 - The ground ahead is met where the way goes, `the_ground_ahead_is_met_where_the_way_goes`, but where the jumper goes over it by itself, `what_it_goes_over_by_itself_is_not_met`; the land pointed at, where the cursor's way meets it, `the_land_is_met_where_the_way_goes`.
 - The land in small is as the ground is: its right is on the right, `what_is_to_its_right_is_on_the_right`, `the_level_ways_are_square`; the little jumper lies as it flies, `it_lies_as_it_flies`; its scale does not breathe, `its_scale_holds_still`.
@@ -78,7 +83,7 @@ Another row's kind: `go::Of`, its place in `State::make`, its picture in `go/lai
 - Once down where it was led to, the landing is over, `once_down_the_landing_is_over`.
 - The small jumper lies on none of its rows, however steep, `it_never_lies_on_its_rows`; its ramp is shut when it is, `its_ramp_is_shut_when_it_is`; what marks the world is dimmed where a display is out over it, `what_lies_there_alone_is_dimmed`.
 - From the co-pilot's seat the sheet is turned about, the small pictures are not: what is laid over them goes through `Small::over` or `Small::from`, and a way asked to the left or the right is turned with the sheet (`Displays::side`), `the_ring_is_pushed_by_the_ways`, `the_ball_is_held_as_it_is_outside`.
-- Nothing of the world is marked over the sill's figures: beside them its words ride over them, on them it is docked, `nothing_is_marked_over_the_sill_s_figures`.
+- Nothing of the world is marked over the sill's figures: beside them its words ride over them, on them it is not marked, `nothing_is_marked_over_the_sill_s_figures`.
 - A warning is clear of the figures on the sill from either front seat, `a_warning_is_clear_of_the_sill_s_figures`.
 - No frame of them asks for memory, `a_frame_at_the_jumper_s_controls_asks_for_no_memory`; seen from the seat in each mode, `it_shows_from_the_pilot_s_seat_in_each_mode`.
 

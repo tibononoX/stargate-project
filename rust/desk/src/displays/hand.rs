@@ -3,6 +3,7 @@
 //! far aside as what is being laid. Nothing here asks the computer for memory.
 use super::sheet::Sheet;
 use crate::hud_painter::{Align, BLUE, CYAN, GOLD, Ink, LIGHT, Painter, Pen, WHITE};
+use crate::hud_signs::Sign;
 
 pub type P2 = [f64; 2];
 /// So many corners of a line at the most.
@@ -31,6 +32,7 @@ pub enum Kind {
     Gate,
     Mark,
     Place,
+    Star,
     Planet,
     Moon,
     All,
@@ -42,6 +44,9 @@ pub enum Icon {
     Ship,
     Under,
 }
+
+/// How wide the tab of a display's title is, points.
+pub const TAB: f64 = 40.0;
 
 /// How a line is drawn: its colour, its width (points), how strong, its light round it, its dashes (on, off; points) and how far they have moved.
 #[derive(Clone, Copy, Debug)]
@@ -265,6 +270,13 @@ impl<'a> Hand<'a> {
                 }
             }
             Kind::Place => self.round(&[p(0.0, -5.0), p(5.0, 0.0), p(0.0, 5.0), p(-5.0, 0.0)], &pen(1.5)),
+            Kind::Star => {
+                self.ring([x, y], 3.2 * k, &pen(0.0), 1.0);
+                for a in 0..4 {
+                    let (s, c) = (core::f64::consts::FRAC_PI_2 * f64::from(a)).sin_cos();
+                    self.line(&[p(5.2 * c, 5.2 * s), p(8.0 * c, 8.0 * s)], &pen(1.4));
+                }
+            }
             Kind::Planet => {
                 self.ring([x, y], 3.7 * k, &pen(0.0), 1.0);
                 self.line(&[p(-8.0, 2.7), p(-4.6, 1.6)], &pen(1.3));
@@ -309,13 +321,20 @@ impl<'a> Hand<'a> {
             }
         }
     }
-    /// A display's title: a small tab, underlined in gold; `to`, which way across it runs.
-    pub fn title(&mut self, [x, y]: P2, word: &str, to: f64) {
-        let say = Say::of(12.0, WHITE).ls(2.2);
-        let w = self.wide(word, &say) + 20.0;
+    /// The small sign of what a figure is (`hud_signs`), so large.
+    pub fn sign(&mut self, [x, y]: P2, sign: Sign, l: &Look, k: f64) {
+        // (As a word is: the same from either seat, never the other way round.)
+        if let Some(on) = self.on([x, y]) {
+            let pen = self.pen(l);
+            crate::hud_signs::laid(self.p, on, sign, &pen, k);
+        }
+    }
+    /// A display's title: a small tab with its icon, underlined in gold; `to`, which way across it runs. (Its name is said in the ring.)
+    pub fn title(&mut self, [x, y]: P2, icon: Icon, to: f64) {
+        let w = TAB;
         let a = if to > 0.0 { x } else { x - w - 20.0 };
         self.line(&[[a, y], [a + 10.0, y - 12.0], [a + 10.0 + w, y - 12.0], [a + 20.0 + w, y]], &Look::of(BLUE, 1.8));
-        self.word([a + 0.5 * (w + 20.0), y], word, &say.to(Align::Middle));
+        self.icon([a + 0.5 * (w + 20.0), y - 3.5], icon, WHITE, 0.62);
         self.line(&[[a + 14.0, y + 5.0], [a + 14.0 + w, y + 5.0]], &Look::of(GOLD, 1.0).op(0.65).glow(2.0));
     }
     /// The same where that display is; from outside there is no pillar for the two at the sides to leave.

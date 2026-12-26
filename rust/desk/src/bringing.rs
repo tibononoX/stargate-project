@@ -57,8 +57,8 @@ impl Bringing {
         self.hand.as_ref().filter(|_| !self.there).map(Bring::set)
     }
     /// What the tab says of it: that it brings itself in, or that it knows no way (true: a warning).
-    pub fn says(&self) -> Option<(&'static str, bool)> {
-        if self.by().is_some() { Some(("BRINGING IN", false)) } else { (self.lost > 0.0).then_some(("NO WAY IN", true)) }
+    pub fn says(&self) -> Option<bool> {
+        if self.by().is_some() { Some(false) } else { (self.lost > 0.0).then_some(true) }
     }
     /// Whether it has the hand.
     pub fn has(&self) -> bool {

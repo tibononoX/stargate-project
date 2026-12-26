@@ -3,8 +3,8 @@
 ## Job
 
 What [the jumper's HUD](the-jumpers-hud.md) marks of the world in every mode: the land's places from the planet's making, a bare mark far from where one
-looks, its name and one fact near the view's middle; the destinations, gold, never folded, bracketed where they are or docked on the glass's edge ([in
-space](the-jumpers-hud-space.md), `hud_dock`). As the second round's `place`, `brackets` and `dock` ([its mockups](../../../docs/jumper-plan/14-hud.md),
+looks, its name and one fact near the view's middle; the destinations, the one picked bracketed where it is or pointed at ([in
+space](the-jumpers-hud-space.md), `hud_dock`), what else is in view a small mark over it. As the second round's `place`, `brackets` and `dock` ([its mockups](../../../docs/jumper-plan/14-hud.md),
 `edge.html`); [part 12 of the plan](../../../docs/rust-plan/12-the-jumpers-hud.md), phase 5. **Not its job**: the planet's making ([a planet's map](a-planets-map.md));
 the sky's bodies ([play](play.md), `Piloting::bodies`); [the displays](the-jumpers-hud-displays.md)' rows.
 
@@ -22,8 +22,8 @@ Door sum: `7f3b5dea`
 ## In and out
 
 In: the world placed (its map, its plan: lakes, volcanoes, craters, rivers' flow, cells' heights and how rugged), the land's coarse height (`Under::coarse`),
-the sea's top, the system's bodies and their names (`SkySystem::map`), the sky's bodies now (`Piloting::bodies`), the gate's way, the eye, the glass,
-where it goes. Out: marks on the window each frame, through the HUD's painter.
+the sea's top, the system's bodies and their names (`SkySystem::map`), the sky's bodies now (`Piloting::bodies`), the gate's way, the eye, the glass.
+Out: marks on the window each frame, through the HUD's painter.
 
 ## How it is built
 
@@ -36,11 +36,9 @@ a moon "Moon II", a planet's moon by its planet.
 
 **Each frame** (`Places::lay`): those within 400 km, or nearer than 40 times their size (fewer as one climbs: lakes and mountains from orbit), not
 behind the planet, seen through the glass; the 24 nearest the view's middle kept (a list kept); within 12° of it, three at most open (not over the
-figures): a stalk, the name white, the fact cyan; the rest a bare diamond. The gate (3.3 m over its ground) in every mode, on the gate's own world alone (`has_gate`: a moon or another planet has none, ticket 118); in space its world's moons and
-the giant always, the system's planets where seen: bracketed as wide as they are seen, the name gold, how far to its ground and, closing on it within an
-hour, how soon; **What is picked** (`Places::target`) comes first, and all else gives way to it: bracketed gold where it is seen, a small mark over it; else an arrow of its own, twice a dock's, on a round about the view's middle, always out from there on the side it points to, so that where it
-stands says the same as where it points (`Glass::point`); its name and how far behind it. Over a world it is told against the horizon: what is behind is to the left or the right, never over one's head, and is held to its side as one goes past straight behind. The others: behind a display out its brackets are fainter, its words on its other side or left out, never over that one's; else docked, the same said. Docks are kept 130 points apart and off the display out,
-turned about the middle till clear ([docked](the-jumpers-hud-space.md)).
+figures): a stalk, the name white, the fact cyan; the rest a bare diamond. The gate (3.3 m over its ground) in every mode, on the gate's own world alone (`has_gate`: a moon or another planet has none, ticket 118); in space every body in view, its suns too: a small pale
+chevron over it, alone; its name and how far only as one looks at it (`over_it`; the owner, 2026-12-26: "in-world marker above it, in a more discreet way"). Out of view they are not told of, nor behind the planet; their words are left out where they would lie on others'. **What is picked** (`Places::target`) comes first, and all else gives way to it: bracketed gold where it is seen, a small mark over it; else an arrow of its own on a round about the view's middle, always out from there on the side it points to, so that where it
+stands says the same as where it points (`Glass::point`); its name and how far behind it. Over a world it is told against the horizon: what is behind is to the left or the right, never over one's head, and is held to its side as one goes past straight behind.
 
 **The names** (`hud_names.rs`): from 5 to 8 km up they come in, to 3,000 km; one of [the marks on the land](marks-on-the-land.md), the last to come where two others are laid. A river's along its water (`RIVER  2,140 km`: the longest way its water comes), a range's on its crest (`MOUNTAINS  4,810 m`: its highest), each letter turned as the course is, the whole turned to be read. The world's
 lines are found once a world: rivers of 3,000 m³/s at their mouth, up to where an eighth of it flows; from each great peak both ways along the highest. A name is held at one point of its line and stays there while it can be read: long enough on the window for its word, bent no more than 16 % of its
@@ -57,8 +55,8 @@ A line of another kind to name (a coast, a rift): one more list in `world::tiles
 
 - On a moon the gate of the planet left is not told: `it_flies_to_a_moon_and_lands_on_it`.
 - A number parted by thousands, a distance in its units, `a_number_is_parted_by_thousands`; of a kind the few greatest, apart, `the_few_that_stand_out_are_kept`,
-  the greatest called so, `the_greatest_of_a_kind_is_called_so`; what is picked is pointed at on the side to turn to, `the_arrow_to_what_is_picked_says_where_to_turn`; what is out of sight is docked on the glass's edge, toward it, `what_is_out_of_sight_is_docked_on_the_glass_s_edge`.
-- World 3000's places found, the gate docked from the pilot's seat hovering by it: `it_shows_from_the_pilot_s_seat_in_each_mode` (`desk/tests/hud.rs`).
+  the greatest called so, `the_greatest_of_a_kind_is_called_so`; what is picked is pointed at on the side to turn to, `the_arrow_to_what_is_picked_says_where_to_turn`.
+- World 3000's places found from the pilot's seat hovering by its gate: `it_shows_from_the_pilot_s_seat_in_each_mode` (`desk/tests/hud.rs`).
 
 - A name is as long as its word along its line, `a_name_is_as_long_as_its_word_along_its_line`, bends with it, `a_name_bends_with_its_line`, is turned to be read and never flickers, `a_name_is_turned_to_be_read_and_never_flickers`; a range
   has one crest along it, `a_range_has_one_crest_along_it` (`world/src/tiles/courses.rs`).
@@ -75,6 +73,5 @@ Some 50 places a world (54, 48, 51 and 53 for worlds 3000, 1, 2 and 114; 827 for
 ## State
 
 The names on rivers and ranges: flown on 2026-12-25 over world 3000, from 370 to 400 km up, its rivers read, none crossing another.
-Written on 2026-12-22 (the owner: "Finish the HUD plan"). Seen in pictures by `desk/tests/hud.rs`: hovering by world 3000's gate, "Stargate 11 m"
-docked on the pillar; flying at 1,185 m, the gate docked under the sill; in space at 101 km, its moons docked at the top, a planet
-bracketed. Not yet: places hidden by hills past 6.5 km; waterfalls, arches, caves, which the game has none of. What a world tells of is listed with no game by `desk/examples/sights.rs` ([benches](benches-and-pictures.md)).
+Written on 2026-12-22 (the owner: "Finish the HUD plan"). Seen in pictures by `desk/tests/hud.rs`: hovering by world 3000's gate, the gate marked; in space at 101 km, its moons and planets.
+What is out of view was docked on the glass's edge till 2026-12-26: "Direction markers ... should be limited to your selected destination". Not yet: places hidden by hills past 6.5 km; waterfalls, arches, caves, which the game has none of. What a world tells of is listed with no game by `desk/examples/sights.rs` ([benches](benches-and-pictures.md)).

@@ -292,8 +292,8 @@ fn told(system: &rules::heavens::SkySystem, h: &rules::heavens::Heavens, radius:
     let scaled = |way: [f64; 3], far: f64| way.map(|c| c * far);
     bodies.push(space::Body { key: Which::Home, id: id(system.me), at: [0.0; 3], radius, mass: system.mass, sphere: system.sphere });
     // (A dead star as wide as the rules have it, not its twelve kilometres: a ship is stopped where its beams end, and kept off it.)
-    bodies.push(space::Body { key: Which::Sun, id: None, at: scaled(h.sun, h.sun_far), radius: h.sun_radius * h.sun_far, mass: h.sun_mass, sphere: f64::INFINITY });
-    bodies.extend(h.suns.iter().enumerate().map(|(i, s)| space::Body { key: Which::Star(i as u8), id: None, at: scaled(s.way, s.far), radius: s.radius * s.far, mass: s.mass, sphere: 0.0 }));
+    bodies.push(space::Body { key: Which::Sun, id: id(system.stars().0), at: scaled(h.sun, h.sun_far), radius: h.sun_radius * h.sun_far, mass: h.sun_mass, sphere: f64::INFINITY });
+    bodies.extend(h.suns.iter().enumerate().map(|(i, s)| space::Body { key: Which::Star(i as u8), id: system.stars().1.get(i).and_then(|b| id(*b)), at: scaled(s.way, s.far), radius: s.radius * s.far, mass: s.mass, sphere: 0.0 }));
     if let (Some(g), Some(now)) = (&system.giant, &h.giant) {
         bodies.push(space::Body { key: Which::Giant, id: id(g.body), at: now.at, radius: g.radius, mass: g.mass, sphere: g.sphere });
     }

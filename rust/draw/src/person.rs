@@ -24,6 +24,8 @@ pub struct Person {
     count: u32,
     /// Whether he is here this frame, and in the view.
     here: bool,
+    /// The eye his bones are told from, on the chart.
+    eye: [f64; 3],
     shown: bool,
     /// How the sun's near map sees him, and what his shadow's program reads: made when he first casts it.
     cast: Option<(wgpu::Buffer, wgpu::BindGroup)>,
@@ -70,10 +72,11 @@ impl crate::scene::Scene {
     pub fn person_has(&self) -> bool {
         self.person.corners.is_some() && self.data.buffers.contains_key(BLOCK)
     }
-    /// This frame: what he is told (none: he is not here), and whether the view sees him (else he still casts his shadow).
-    pub fn person_told(&mut self, queue: &wgpu::Queue, now: Option<&made::Person>, seen: bool) {
+    /// This frame: what he is told (none: he is not here), the eye his bones are told from, and whether the view sees him (else he still casts his shadow).
+    pub fn person_told(&mut self, queue: &wgpu::Queue, now: Option<(&made::Person, [f64; 3])>, seen: bool) {
         (self.person.here, self.person.shown) = (now.is_some(), now.is_some() && seen);
-        if let (Some(told), Some(b)) = (now, self.data.buffers.get(BLOCK)) {
+        if let (Some((told, eye)), Some(b)) = (now, self.data.buffers.get(BLOCK)) {
+            self.person.eye = eye;
             queue.write_buffer(b, 0, bytemuck::bytes_of(told));
         }
     }
@@ -89,7 +92,12 @@ impl crate::scene::Scene {
             self.person.cast = Some((sees, group));
         }
         let Some((sees, group)) = &self.person.cast else { return };
-        queue.write_buffer(sees, 0, bytemuck::bytes_of(see));
+        // (The light sees places on the chart, his are from the eye.)
+        let mut from = *see;
+        for i in 0..4 {
+            from[12 + i] = (f64::from(see[12 + i]) + (0..3).map(|k| f64::from(see[4 * k + i]) * self.person.eye[k]).sum::<f64>()) as f32;
+        }
+        queue.write_buffer(sees, 0, bytemuck::bytes_of(&from));
         let depth = wgpu::RenderPassDepthStencilAttachment { view: &suns.maps[onto], depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }), stencil_ops: None };
         let mut p = encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("him in the sun's map"), depth_stencil_attachment: Some(depth), ..Default::default() });
         p.set_pipeline(program);

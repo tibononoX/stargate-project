@@ -14,6 +14,7 @@ use super::small::{Room, Ship, Small, V3, View, light, times, turns};
 use super::{Told, come, said};
 use crate::hud_edge::Mode;
 use crate::hud_painter::{AMBER, Align, BLUE, CYAN, GOLD, LIGHT, PALE, WHITE, Words};
+use crate::hud_signs::Sign;
 
 const WIDE: f64 = 196.0;
 /// Where its picture is laid; where its rows are, each so far under the last.
@@ -29,6 +30,7 @@ pub const ENGINE: usize = 0;
 pub const LIGHTS: usize = 1;
 pub const RAMP: usize = 2;
 pub const NAMES: [&str; 3] = ["Engine", "Lights", "Ramp"];
+const SIGNS: [Sign; 3] = [Sign::Power, Sign::Light, Sign::Ramp];
 
 fn row(i: usize) -> f64 {
     ROWS[0] + ROWS[1] * i as f64
@@ -130,23 +132,22 @@ pub fn behind(h: &mut Hand<'_>, v: f64) {
     h.pane([356.0, 590.0], &|y| [left(y), ship_spine(y.clamp(356.0, 590.0)) - 12.0], said(v), 17.0);
 }
 
-/// Why each stands as it does.
-fn why(k: usize, t: &Told<'_>) -> Words {
+/// What goes with each: how hard its throttle pushes; the air its ramp opens on.
+fn why(k: usize, t: &Told<'_>) -> (Option<Sign>, Words) {
     let mut w = Words::default();
-    let _ = match (k, t.mode) {
-        (ENGINE, _) if !t.parts.engine => write!(w, "{}", if t.body.pods.at > 0.5 { "pods out" } else { "pods folded" }),
-        (ENGINE, Mode::Hover) => write!(w, "pods folded · hovering"),
-        (ENGINE, Mode::Orbit) => write!(w, "pods folded · in orbit"),
-        (ENGINE, _) => write!(w, "pods out · {:.0} %", t.throttle * 100.0),
-        (LIGHTS, Mode::Space | Mode::Orbit) => write!(w, "nothing near to light"),
-        (LIGHTS, _) => write!(w, "{} outside", if t.day { "day" } else { "night" }),
-        (RAMP, _) if t.parts.waits => write!(w, "press again{}", if t.air.is_none() { " · no air outside" } else { " · in flight" }),
-        _ => match t.air {
-            Some(a) => write!(w, "air outside · {a:.0} hPa"),
-            None => write!(w, "no air outside"),
-        },
+    let sign = match (k, t.mode, t.air) {
+        (ENGINE, Mode::Flight | Mode::Space, _) if t.parts.engine => {
+            let _ = write!(w, "{:.0} %", t.throttle * 100.0);
+            Some(Sign::Faster)
+        }
+        (RAMP, _, Some(a)) => {
+            let _ = write!(w, "{a:.0} hPa");
+            Some(Sign::Air)
+        }
+        (RAMP, _, None) => Some(Sign::NoAir),
+        _ => None,
     };
-    w
+    (sign, w)
 }
 
 /// It, so far out and so formed, in hand or not.
@@ -158,7 +159,7 @@ pub fn ship(h: &mut Hand<'_>, small: &mut Small, s: &State, (out, form, hand): (
     let wrong = t.wrong.said[Icon::Ship as usize].is_some();
     h.moved([0.0, (1.0 - v) * 14.0], |h| {
         h.alpha(v, |h| {
-            h.title([ship_spine(TITLE) + 8.0, TITLE], "THE JUMPER", -1.0);
+            h.title([ship_spine(TITLE) + 8.0, TITLE], Icon::Ship, -1.0);
             const N: usize = 54;
             let foot = mix(660.0, 342.0, v);
             let y = |k: usize| mix(660.0, foot, k as f64 / (N - 1) as f64);
@@ -285,21 +286,22 @@ fn one(h: &mut Hand<'_>, i: usize, s: &State, (hand, wrong): (bool, bool), t: &T
         h.band([[ship_spine(y - 17.0) - 2.0, y - 17.0], [ship_spine(y + 17.0) - 2.0, y + 17.0]], [[far, y - 17.0], [far, y + 17.0]], by);
     }
     h.ring([x, y], mix(4.6, 5.8, by), &Look::of(colour(LIGHT), 1.6).glow(if is { 9.0 } else { 3.0 }), if is { 1.0 } else { 0.12 });
-    h.word([x - WIDE, y + 5.0 - 5.5 * by], NAMES[i], &Say::of(mix(12.5, 16.0, by), WHITE).op(mix(0.88, 1.0, by)));
-    let says = match (i, is) {
-        (RAMP, true) => "open",
-        (RAMP, false) if t.parts.waits => "sure?",
-        (RAMP, false) => "shut",
-        (_, true) => "on",
-        (_, false) => "off",
-    };
-    h.word([x - 20.0, y + 5.0], says, &Say::of(mix(12.0, 14.0, by), colour(PALE)).to(Align::End));
+    // (Its sign; its name, its key and what goes with it, of the one in hand alone. On or off is the ring's to say.)
+    h.sign([x - 24.0, y], SIGNS[i], &Look::of(colour(PALE), 1.6).glow(3.0), mix(1.2, 1.45, by));
+    if i == RAMP && t.parts.waits {
+        h.word([x - 42.0, y + 5.0], "?", &Say::of(14.0, AMBER).to(Align::End));
+    }
     if by > 0.01 {
         h.alpha(by, |h| {
-            let wide = h.wide(NAMES[i], &Say::of(16.0, WHITE));
-            h.word([x - WIDE + wide + 12.0, y - 0.5], t.keys[i].as_str(), &Say::of(11.0, LIGHT));
-            let none = i == RAMP && t.air.is_none();
-            h.word([x - WIDE + 1.0, y + 13.0], why(i, t).as_str(), &Say::of(11.0, if none { AMBER } else { PALE }));
+            let (name, key) = (Say::of(14.0, WHITE), Say::of(11.0, LIGHT));
+            let wide = h.word([x - WIDE, y - 0.5], NAMES[i], &name);
+            h.word([x - WIDE + wide + 10.0, y - 0.5], t.keys[i].as_str(), &key);
+            let (sign, w) = why(i, t);
+            if let Some(sign) = sign {
+                let look = Look::of(if sign == Sign::NoAir { AMBER } else { PALE }, 1.2);
+                h.sign([x - WIDE + 5.0, y + 9.5], sign, &look, 0.8);
+                h.word([x - WIDE + 15.0, y + 13.5], w.as_str(), &Say::of(11.0, PALE));
+            }
         });
     }
 }

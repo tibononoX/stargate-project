@@ -8,7 +8,8 @@
 use draw::hud::{MOST, Mark};
 
 use crate::hud_edge::{Laid, inward};
-use crate::hud_painter::{AMBER, Align, CYAN, Ink, PALE, Painter, Pen};
+use crate::hud_painter::{GREEN, AMBER, Align, CYAN, Ink, PALE, Painter, Pen};
+use crate::hud_signs::Sign;
 use crate::hud_pictured::Pictured;
 use crate::hud_relief::{KEPT, Landing, RADII, Relief, STEEP};
 use crate::hud_stands::{LONG, LOW, ROOM, Room, WIDE};
@@ -81,7 +82,7 @@ pub struct Kept {
     /// it was seen as it was last laid.
     pub wide: Option<f64>,
     pub word: f64,
-    pub nearest: Option<(f64, &'static str)>,
+    pub nearest: Option<(f64, Sign)>,
     pub view: Option<View>,
     /// How far out the display that shows the clear places is, 0 to 1: what stands is seen through the more.
     pub through: f64,
@@ -547,32 +548,38 @@ fn ground_room(s: &mut Sink<'_>, r: &Relief, room: &Room) {
     }
 }
 
-/// Whether it may set down, beside the hologram: CLEAR TO LAND, or NO LANDING and why, and where the nearest clear place is; nothing while it is not known.
-fn said(p: &mut Painter, (foot, right, up): ([f64; 2], [f64; 2], [f64; 2]), landing: Option<Landing>, (much, nearest): (f64, Option<(f64, &str)>)) {
+/// Whether it may set down, beside the hologram: a tick, or a cross and why, and which way and how far the nearest clear place is; nothing while it is not known.
+fn said(p: &mut Painter, (foot, right, up): ([f64; 2], [f64; 2], [f64; 2]), landing: Option<Landing>, (much, nearest): (f64, Option<(f64, Sign)>)) {
     if much <= 0.01 {
         return;
     }
     let (word, why, colour) = match landing {
-        Some(Landing::Clear) => ("CLEAR TO LAND", "", CYAN),
-        Some(Landing::Refused(why)) => ("NO LANDING", why, AMBER),
+        Some(Landing::Clear) => (Sign::Clear, None, GREEN),
+        Some(Landing::Refused(w)) => (Sign::Refused, Some(crate::hud_signs::why(w)), AMBER),
         None => return,
     };
-    let ink = Ink { size: SAID, colour, alpha: much as f32, spacing: 1.6 };
     let u = p.unit;
     // (Past the hologram's side and over the sill's tabs, where speed and height are.)
     let at = [foot[0] + (right[0] * 170.0 + up[0] * 44.0) * u, foot[1] + (right[1] * 170.0 + up[1] * 44.0) * u];
     let from = p.marks.len();
-    let wide = p.word(at, word, &ink, Align::Start);
-    let why = p.word([at[0] + wide + 8.0 * u, at[1]], why, &Ink { colour: PALE, ..ink }, Align::Start);
+    let sign = |p: &mut Painter, x: f64, y: f64, s: Sign, colour: [f32; 3], k: f64| crate::hud_signs::laid(p, [at[0] + x * u, at[1] + y * u], s, &Pen::of(colour, much as f32, 1.8).glowing(3.0), k);
+    sign(p, 8.0, -5.5, word, colour, 1.5);
+    let (wide, mut why_wide) = (18.0 * u, 0.0);
+    if let Some(why) = why {
+        sign(p, 34.0, -5.5, why, PALE, 1.4);
+        why_wide = 18.0 * u;
+    }
+    let why = why_wide;
     // (A faint pane under them, as under the tabs' words; none too dark over the sky.)
-    let (left, right, line) = (at[0] - 12.0 * u, at[0] + wide + 8.0 * u + why + 12.0 * u, [up[0] * 16.0 * u, up[1] * 16.0 * u]);
+    let (left, right, line) = (at[0] - 12.0 * u, at[0] + wide + 8.0 * u + why + 12.0 * u, [up[0] * 20.0 * u, up[1] * 20.0 * u]);
     let least = at[1] + if nearest.is_some() { line[1].min(0.0) } else { 0.0 } - 20.0 * u;
     let most = at[1] + if nearest.is_some() { line[1].max(0.0) } else { 0.0 } + 10.0 * u;
     p.pane_piece(from, [[left, least], [right, least], [left, most]], 14.0, 0.13 * much as f32, (0.0, most - least, Some([left, right])));
-    if let Some((far, side)) = nearest {
+    if let Some((far, way)) = nearest {
         let mut w = crate::hud_painter::Words::default();
-        let _ = core::fmt::Write::write_fmt(&mut w, format_args!("clear {far:.0} m {side}"));
-        p.word([at[0] + up[0] * 16.0 * u, at[1] + up[1] * 16.0 * u], w.as_str(), &Ink { colour: PALE, spacing: 0.0, ..ink }, Align::Start);
+        let _ = core::fmt::Write::write_fmt(&mut w, format_args!("{far:.0} m"));
+        sign(p, up[0] * 20.0 + 8.0, up[1] * 20.0 - 5.0, way, GREEN, 1.0);
+        p.word([at[0] + (up[0] * 20.0 + 20.0) * u, at[1] + up[1] * 20.0 * u], w.as_str(), &Ink { size: SAID, colour: PALE, alpha: much as f32, spacing: 0.0 }, Align::Start);
     }
 }
 

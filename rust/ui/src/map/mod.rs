@@ -22,6 +22,7 @@ use crate::book;
 use crate::look::{self, AMBER, CYAN, SECOND, TEXT, UNIT};
 use crate::settings::Settings;
 pub use grounds::{Kept, Want};
+pub use laid::{kind, radius_km};
 pub use system::Went;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -84,7 +84,7 @@ impl Hinted {
     pub fn said(self, c: &ui::controls::Controls) -> Vec<(Verb, String, &'static str)> {
         let Hinted { seated, pilots, engine, air, flies, space, free: loose, hud, outside, uses, waits, pad, cam, new, .. } = self;
         // (A key before a controller's button, or its X would be taken for the key X; on a controller the button first, the key where it has none.)
-        let first = |p: &Press| if pad { matches!(p, Press::Button(None, _)) } else { matches!(p, Press::Key(_)) };
+        let first = |p: &Press| if pad { matches!(p, Press::Button(None, _) | Press::Axis(None, ..)) } else { matches!(p, Press::Key(_)) };
         let key = |p: &[Press]| p.iter().find(|p| first(p)).or(p.first()).map(name);
         let b = &c.binds.buttons;
         let own = |k: usize| Some(if pad { ["Y", "View"][k].to_string() } else { ui::controls::key_name(&c.own[k]) });
@@ -100,6 +100,7 @@ impl Hinted {
                 let (verb, k) = match with {
                     With::Along => (Verb::Press, joined(&[DISPLAY_UP, DISPLAY_DOWN])),
                     With::Aside => (Verb::Press, joined(&[DISPLAY_LEFT, DISPLAY_RIGHT])),
+                    With::Details => (Verb::Press, key(&b[DISPLAY_RIGHT])),
                     With::Tabs => (Verb::Press, joined(&[TAB_LEFT, TAB_RIGHT])),
                     With::Zoom => (Verb::Press, joined(&[ZOOM_IN, ZOOM_OUT])),
                     With::Do => (Verb::Press, key(&b[DISPLAY_DO])),
@@ -118,12 +119,14 @@ impl Hinted {
             };
             let all: Vec<_> = hud.into_iter().flat_map(|h| h.0).flatten().collect();
             // (The cursor is the mouse's: none on a controller.)
-            let cursor = hud.filter(|_| !pad).and_then(|h| h.1.does()).map(|does| (Verb::Hold, own(0), does));
+            // (Nor where the list has its four: it goes by its keys.)
+            let four = all.iter().any(|(with, _)| matches!(with, With::Details));
+            let cursor = hud.filter(|_| !pad && !four).and_then(|h| h.1.does()).map(|does| (Verb::Hold, own(0), does));
             // (A display out, or their ring, its own hints alone.)
             let out = hud.is_some_and(|h| h.1 == Free::Shown) || all.iter().any(|(with, _)| matches!(with, With::Push));
             if out {
                 // (Its ways told as it comes: with the mouse they are clicked, with a controller pushed.)
-                let ways = |w: &With| matches!(w, With::Along | With::Aside | With::Tabs | With::Zoom | With::DoHeld);
+                let ways = |w: &With| matches!(w, With::Along | With::Aside | With::Details | With::Tabs | With::Zoom | With::DoHeld);
                 let stays = all.iter().rev().filter(|(w, _)| !ways(w));
                 let told = stays.map(|h| shown(*h)).chain(cursor.filter(|_| new)).chain(all.iter().filter(|(w, _)| new && ways(w)).map(|h| shown(*h)));
                 return told.filter_map(|(v, k, d)| Some((v, k?, d))).take(MOST[1]).collect();
@@ -202,6 +205,9 @@ mod tests {
         d.called.call(Icon::Go);
         let said = Hinted { pad: true, ..of(&d) }.said(&c);
         assert!(said.iter().any(|h| h.1 == "LB / RB" && h.2 == "Which places"), "{said:?}");
+        // (With the keyboard too the list tells of its details, in the cursor's place.)
+        let keyed = of(&d).said(&c);
+        assert!(keyed.iter().any(|h| h.1 == "→" && h.2 == "Its details") && keyed.iter().all(|h| h.2 != "The cursor"), "{keyed:?}");
         let said = Hinted { pad: true, uses: Some("Sit down"), ..Hinted::default() }.said(&c);
         assert_eq!(said, [(Verb::Press, "Y".to_string(), "Sit down")]);
         for (outside, cam, does) in [(None, true, "Back to flying"), (Some(true), false, "Look round"), (Some(true), true, "Back to flying")] {

@@ -55,6 +55,11 @@ impl crate::flown::Flown {
         // (Its lamps on their way up: the eye closes with them, not after, as today's.)
         Some((c, soon.0[1] > now.0[1] || soon.0[0] > now.0[0]))
     }
+    /// Where the eye this frame is drawn from is, on its chart.
+    pub(crate) fn eye_there(&self) -> [f64; 3] {
+        let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
+        [x, self.at.y, z]
+    }
     /// Where the jumper is, as the eye this frame is drawn from is told (`Moment::stood`): what the smoothing over frames looks for its hull and its
     /// cabin by (ticket 135: they shivered as it flew, looked for where the land had been). From the eye as it is drawn, on its chart.
     pub(crate) fn ridden(&self) -> Option<([f64; 3], [[f64; 3]; 3])> {

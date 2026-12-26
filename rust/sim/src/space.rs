@@ -1,7 +1,7 @@
 //! The bodies of a star system as play meets them (today's `camera/space.ts`): where each is from the planet's middle in its land's frame, its
 //! radius, its mass (the Earth's 1), how far its pull holds; the body whose pull holds a place; and going fast between them: at each place a most
 //! one may go, by how far every body is, how heavy it is and whether one heads towards it. Pure.
-use base::sums::{cbrt, exp, length, power};
+use base::sums::{cbrt, exp, length, log, power};
 
 use crate::ship::V3;
 
@@ -116,8 +116,11 @@ pub const CRUISE_LEAST: f64 = 30_000.0;
 /// Heading straight at a body, the most it allows takes one to its surface's own distance in so long, s (`ship::Flight::nears`). The web game's is 7:
 /// three quarters of the throttle is as calm here as all of it is there (the owner's plan, docs/rust-plan/16-flying-better/05).
 pub const WELL_TIME: f64 = 5.0;
-/// A heavier body holds one longer: its time by its mass over the Earth's to this power.
-pub const MASS_HOLD: f64 = 1.0 / 6.0;
+/// A heavier body holds one longer, a lighter one less long: its time by its mass over the Earth's to this power, lighter than it, heavier.
+/// A star by its mass not at all (the owner, 2026-12-26: "going to a star gets very slow very early"; Elite's, as Canonn measured it: docs/rust-plan/16-flying-better/01).
+pub const MASS_HOLD: [f64; 2] = [1.0 / 6.0, 1.0 / 12.0];
+/// Farther from a star than some 76 light-seconds the most grows less and less than how far it is, as Elite's: c, then light-seconds.
+const OPEN: [f64; 3] = [351.5, 16_826.0, 1.04];
 /// Heading away from a body it allows so many times what it does heading at it.
 pub const AWAY: f64 = 5.0;
 /// A body's edge, so many of its radii from its middle; a star's.
@@ -134,14 +137,21 @@ pub const SHEDS: f64 = 0.5;
 
 /// How far out from its middle a body's edge is (m); the body whose edge a place is within, if any.
 pub fn edge_of(b: &Body) -> f64 {
-    b.radius * if matches!(b.key.kind(), Kind::Sun | Kind::Star) { STAR_EDGE } else { EDGE }
+    b.radius * if is_star(b) { STAR_EDGE } else { EDGE }
 }
 pub fn within_edge(bodies: &[Body], at: V3) -> Option<&Body> {
     bodies.iter().find(|b| length(minus(at, b.at)) < edge_of(b))
 }
 /// A body's time by its mass over the Earth's: heavier, longer.
 pub fn held_for(b: &Body) -> f64 {
-    power(b.mass.max(1e-6), MASS_HOLD)
+    if is_star(b) { 1.0 } else { power(b.mass.max(1e-6), MASS_HOLD[usize::from(b.mass > 1.0)]) }
+}
+fn is_star(b: &Body) -> bool {
+    matches!(b.key.kind(), Kind::Sun | Kind::Star)
+}
+/// How far a body counts as being, so far over its surface, m.
+fn counts(b: &Body, over: f64) -> f64 {
+    if is_star(b) { over.min(WELL_TIME * LIGHT * OPEN[0] * log(over / LIGHT / OPEN[1] + OPEN[2])) } else { over }
 }
 /// What one body allows at a place, heading `ahead` (a unit long), m/s; `nears`: how long straight at it takes, s (`WELL_TIME`).
 pub fn allowed_by(b: &Body, at: V3, ahead: V3, nears: f64) -> f64 {
@@ -152,7 +162,7 @@ pub fn allowed_in(b: &Body, at: V3, ahead: V3, time: f64) -> f64 {
     let to = minus(b.at, at);
     let far = length(to);
     let heading = if far > 0.0 { dot(to, ahead) / far } else { 1.0 };
-    ((1.0 + ((AWAY - 1.0) * (1.0 - heading)) / 2.0) * (far - b.radius).max(0.0)) / time
+    ((1.0 + ((AWAY - 1.0) * (1.0 - heading)) / 2.0) * counts(b, (far - b.radius).max(0.0))) / time
 }
 /// The most one may go at a place, heading `ahead`, m/s, and the body that holds it there (none: open space).
 pub fn most_at(bodies: &[Body], at: V3, ahead: V3, nears: f64) -> (f64, Option<&Body>) {

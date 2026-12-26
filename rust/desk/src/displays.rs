@@ -10,6 +10,7 @@ pub mod globe;
 pub mod go;
 pub mod hand;
 pub mod heights;
+pub mod hints;
 pub mod lying;
 pub mod marks;
 pub mod point;
@@ -29,6 +30,7 @@ use crate::hud_edge::{Mode, Rail};
 use crate::hud_painter::{BLUE, Painter, Words};
 use called::{Called, DISPLAYS, eased};
 use hand::{Hand, Icon, P2, soft};
+pub use hints::{Free, HINTS, Hints, With};
 use ring::Wrong;
 use sheet::{PICTURE, Rest, Sheet};
 use small::Small;
@@ -36,6 +38,8 @@ use small::Small;
 /// The rail and what marks the world are so much fainter while the ring is out; the world's marks, under a display that is out.
 const FAINTER: f64 = 0.45;
 const HIDDEN: f64 = 0.92;
+/// A controller's stick pushed so far of all its way chooses, in their ring; less, it looks at one.
+const CHOSEN: f64 = 0.75;
 /// A frame of the displays is no longer than this, s: after a wait they go on from where they were.
 const LONGEST: f64 = 0.1;
 /// The ground met, or the path come down, within so long is told as wrong, s.
@@ -193,6 +197,7 @@ enum Over {
     Go(go::Spot),
     Ship(usize),
     Under,
+    Details,
 }
 
 impl Displays {
@@ -293,7 +298,7 @@ impl Displays {
                 Act::Right => self.called.chosen([40.0 * self.side, 0.0]),
                 Act::Down => self.called.chosen([0.0, 40.0]),
                 Act::Up => self.called.pushed([0.0; 2]),
-                Act::Do | Act::Done | Act::One(_) | Act::Outside | Act::Avoids | Act::Back | Act::Tab(_) | Act::Zoom(_) => {}
+                Act::RightOn | Act::Do | Act::Done | Act::One(_) | Act::Outside | Act::Avoids | Act::Back | Act::Tab(_) | Act::Zoom(_) => {}
                 Act::OnLand => self.fewer = true,
             }
             return;
@@ -309,6 +314,9 @@ impl Displays {
             Act::Down => self.on(1),
             Act::Left => self.aside(-1.0),
             Act::Right => self.aside(1.0),
+            // (The screen of what is in hand comes or goes once a press.)
+            Act::RightOn if self.called.hand == Icon::Go => {}
+            Act::RightOn => self.aside(1.0),
             Act::Tab(by) if self.called.takes_keys() && self.called.hand == Icon::Go => self.go.aside((self.side * f64::from(by)) as isize),
             Act::Tab(_) => {}
             // (Whichever display is in hand: nothing else is seen from nearer or farther.)
@@ -343,7 +351,8 @@ impl Displays {
             return;
         }
         match self.called.hand {
-            // (Its tabs have their own keys.)
+            // (Its tabs have their own keys. To the right, the screen that tells of what is in hand comes or goes, on whichever side it is.)
+            Icon::Go if by > 0.0 && !self.called.is_out(Icon::Ship) => self.go.told_more(),
             Icon::Go => {}
             Icon::Ship => self.ship.turned(by),
             Icon::Under => self.under.aside(by),
@@ -366,6 +375,10 @@ impl Displays {
             Icon::Under => self.under.done(),
         }
     }
+    /// How far out the screen is that tells of what is in hand in the list: not with the jumper's display out, which lies there.
+    fn detailed(&self) -> f64 {
+        self.go.screen.min(self.called.out[Icon::Go as usize].v)
+    }
     /// What the cursor is on.
     fn over(&self, p: P2) -> Option<Over> {
         let on = |k: Icon| [p[0] - self.moves[k as usize][0], p[1] - self.moves[k as usize][1]];
@@ -378,6 +391,9 @@ impl Displays {
             && let Some(i) = ship::row_at(on(Icon::Ship))
         {
             return Some(Over::Ship(i));
+        }
+        if self.detailed() > 0.5 && go::about::covers(on(Icon::Ship)) {
+            return Some(Over::Details);
         }
         let p = on(Icon::Under);
         let under = p[0] > 640.0 && p[0] < 1160.0 && p[1] > 516.0 && p[1] < 652.0;
@@ -414,12 +430,13 @@ impl Displays {
                 }
                 Some(Over::Ship(i)) => (self.called.hand, self.ship.hand) = (Icon::Ship, i),
                 Some(Over::Under) => self.called.hand = Icon::Under,
-                None => {}
+                Some(Over::Details) | None => {}
             }
         }
         if core::mem::take(&mut self.clicked) {
             match over {
                 Some(Over::Go(go::Spot::Keep(k))) => self.go.kept(k),
+                Some(Over::Details) => {}
                 Some(_) => self.done(),
                 // (On the land: marked as one's own.)
                 None => {
@@ -449,6 +466,7 @@ impl Displays {
         if self.go.step(dt, &f.dial) {
             self.called.away(Icon::Go);
         }
+        self.go.screen = self.go.detailed() * (1.0 - self.called.out[Icon::Ship as usize].v);
         self.head = [0, 1].map(|k| eased(self.head[k], head[k], dt, 0.18));
         if self.called.came(Icon::Under) {
             self.swept = true;
@@ -465,6 +483,9 @@ impl Displays {
         if go > 0.01 {
             h.moved(sheet.moves(Icon::Go), |h| go::behind(h, &self.go, go, self.called.hand == Icon::Go));
         }
+        if self.detailed() > 0.01 {
+            h.moved(sheet.moves(Icon::Ship), |h| go::about::behind(h, self.detailed()));
+        }
         if self.called.out[Icon::Ship as usize].v > 0.01 {
             h.moved(sheet.moves(Icon::Ship), |h| ship::behind(h, self.called.out[Icon::Ship as usize].v));
         }
@@ -476,19 +497,23 @@ impl Displays {
     }
 
     /// Where those out are on the window (left, top, right, bottom; px): kept clear of the arrows at the glass's edge.
-    pub fn boxes(&self, g: &Glass<'_>) -> [Option<[f64; 4]>; 3] {
-        let Some(rests) = self.rests else { return [None; 3] };
+    pub fn boxes(&self, g: &Glass<'_>) -> [Option<[f64; 4]>; 4] {
+        let Some(rests) = self.rests else { return [None; 4] };
         let sheet = g.sheet(&rests);
-        DISPLAYS.map(|k| {
-            let [x0, y0, x1, y1] = match k {
-                Icon::Go => [sheet::go_spine(160.0) - 20.0, 150.0, sheet::go_spine(460.0) + 278.0, 470.0],
+        let on = |k: Icon, [x0, y0, x1, y1]: [f64; 4], out: f64| {
+            let [x, y] = sheet.moves(k);
+            let (a, b) = (sheet.on([x0 + x, y0 + y]), sheet.on([x1 + x, y1 + y]));
+            (out > 0.3).then(|| Some([a?[0].min(b?[0]), a?[1].min(b?[1]), a?[0].max(b?[0]), a?[1].max(b?[1])])).flatten()
+        };
+        let its = |k: Icon| {
+            let b = match k {
+                Icon::Go => [sheet::go_spine(160.0) - 20.0, 150.0, sheet::go_spine(460.0) + 290.0, 470.0],
                 Icon::Ship => [1150.0, 316.0, sheet::ship_spine(330.0) + 20.0, 610.0],
                 Icon::Under => [552.0, 470.0, 1170.0, 652.0],
             };
-            let [x, y] = sheet.moves(k);
-            let (a, b) = (sheet.on([x0 + x, y0 + y]), sheet.on([x1 + x, y1 + y]));
-            (self.called.out[k as usize].v > 0.3).then(|| Some([a?[0].min(b?[0]), a?[1].min(b?[1]), a?[0].max(b?[0]), a?[1].max(b?[1])])).flatten()
-        })
+            on(k, b, self.called.out[k as usize].v)
+        };
+        [its(Icon::Go), its(Icon::Ship), its(Icon::Under), on(Icon::Ship, go::about::round(), self.detailed())]
     }
 
     /// The displays, over the rail and the marks of the world (laid since the mark `from`, fainter while the ring is out).
@@ -503,12 +528,15 @@ impl Displays {
         let covers: [f64; 3] = core::array::from_fn(|k| if k == Icon::Under as usize && self.under.mode() == Mode::Hover { 0.0 } else { self.called.out[k].v });
         // (From outside, none over the keys' hints.)
         let hints = g.flat.map(|unit| crate::hud_outside::Outside::hints(g.lens.size, unit));
+        let detailed = self.detailed();
         if hints.is_some() || covers.iter().any(|v| *v > 0.0) {
             painter.dimmed_by(world, &|w| {
                 if hints.is_some_and(|h| w[0] > h[0] && w[1] > h[1]) {
                     return 0.0;
                 }
                 let v = sheet.point(w).map_or(0.0, |p| DISPLAYS.iter().filter(|k| covering(**k, sheet.moves(**k), p)).map(|k| covers[*k as usize]).fold(0.0, f64::max));
+                let [x, y] = sheet.moves(Icon::Ship);
+                let v = if detailed > v && sheet.point(w).is_some_and(|p| go::about::covers([p[0] - x, p[1] - y])) { detailed } else { v };
                 1.0 - HIDDEN * v
             });
         }
@@ -540,7 +568,13 @@ impl Displays {
         h.alpha(1.0 - FAINTER * ring, |h| go::on_the_land(h, &self.go, n));
         let its = out(Icon::Go);
         let at = |k: Icon| sheet.moves(k);
-        h.moved(at(Icon::Go), |h| go::go(h, (&mut self.small, &mut self.heights), &mut self.go, its, &told, n));
+        let mut row = None;
+        h.moved(at(Icon::Go), |h| row = go::go(h, (&mut self.small, &mut self.heights), &mut self.go, its, &told, n));
+        if let Some(r) = row.filter(|_| detailed > 0.01) {
+            let [x, y] = sheet.moves(Icon::Ship);
+            let on = self.pointed.map(|p| [p[0] - x, p[1] - y]);
+            h.moved(at(Icon::Ship), |h| go::details(h, (&mut self.small, &mut self.heights), &mut self.go, &r, (detailed, its.1, on), &told, n));
+        }
         h.moved(at(Icon::Ship), |h| ship::ship(h, &mut self.small, &self.ship, out(Icon::Ship), &told));
         h.moved(at(Icon::Under), |h| under::under(h, &mut self.small, &mut self.under, out(Icon::Under), &told, (n, &mut self.go), b));
         ring::warned(h, &self.called, &self.wrong, self.now);
@@ -552,7 +586,7 @@ impl Displays {
 fn covering(k: Icon, by: P2, p: P2) -> bool {
     let [x, y] = [p[0] - by[0], p[1] - by[1]];
     match k {
-        Icon::Go => x < sheet::go_spine(y) + 278.0 && y > 150.0 && y < 470.0,
+        Icon::Go => x < sheet::go_spine(y) + 290.0 && y > 150.0 && y < 470.0,
         Icon::Ship => x > 1150.0 && x < sheet::ship_spine(y) + 20.0 && y > 316.0 && y < 610.0,
         Icon::Under => x > 640.0 && x < 1170.0 && y > 470.0 && y < 652.0,
     }
@@ -577,106 +611,26 @@ fn wrong(f: &Flown<'_>) -> Wrong {
     w
 }
 
-/// What the hints say of them now: which key, held or not, what it does. So many at the most.
-pub const HINTS: usize = 4;
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum With {
-    /// Up and down in the one in hand; left and right; what is in hand done, by its key, by it held; their key tapped, held, let go; the ring pushed.
-    Along,
-    Aside,
-    /// The tabs' own keys; what is seen from nearer's and farther's.
-    Tabs,
-    Zoom,
-    Do,
-    DoHeld,
-    Key,
-    Held,
-    LetGo,
-    Push,
-}
-/// What the cursor, freed by the use key held, is for now: nothing; to point at the land, flying with none of them out; what is shown by those out.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Free {
-    #[default]
-    No,
-    Land,
-    Shown,
-}
-/// A controller's stick pushed so far of all its way chooses, in their ring; less, it looks at one.
-const CHOSEN: f64 = 0.75;
-impl Free {
-    /// As the hints say it.
-    pub fn does(self) -> Option<&'static str> {
-        match self {
-            Free::No => None,
-            Free::Land => Some("Point at the land"),
-            Free::Shown => Some("The cursor"),
-        }
-    }
-}
-pub type Hints = [Option<(With, &'static str)>; HINTS];
-impl Displays {
-    pub fn hints(&self) -> Hints {
-        let c = &self.called;
-        let mut l: Hints = [None; HINTS];
-        let mut n = 0;
-        let mut put = |w: With, s: &'static str| {
-            if n < HINTS {
-                l[n] = Some((w, s));
-                n += 1;
-            }
-        };
-        if c.ringing() {
-            put(With::Push, "Look at one");
-            let way = match c.ring.way {
-                Some(k) if c.ring.was[k as usize] => "Put it away",
-                Some(_) => "Keep it out",
-                None => "Leave it so",
-            };
-            put(With::LetGo, way);
-            return l;
-        }
-        if c.takes_keys() && c.hand == Icon::Go {
-            put(With::Along, "Another place");
-            // (So many hints at the most: with a mark in hand, how it is taken off is told in the place of which places are listed.)
-            match self.go.marked_in_hand() {
-                Some(_) => put(With::DoHeld, "Take it off"),
-                None => put(With::Tabs, "Which places"),
-            }
-            put(With::Do, self.go.does());
-        }
-        if c.takes_keys() && c.hand == Icon::Ship {
-            put(With::Along, "Another part");
-            put(With::Aside, "Turn it about");
-            put(With::Do, self.ship.does());
-        }
-        if c.takes_keys() && c.hand == Icon::Under {
-            put(With::Zoom, "Nearer, farther");
-            let [aside, does] = self.under.does();
-            if let Some(s) = aside {
-                put(With::Aside, s);
-            }
-            if let Some(s) = does {
-                put(With::Do, s);
-            }
-        }
-        match c.first_wrong() {
-            Some(k) => put(With::Key, ring::name(k)),
-            None if c.any() => put(With::Key, "Put away"),
-            None => {
-                let (k, n) = c.last();
-                put(With::Key, if n > 1 { "The last ones back" } else { ring::name(k) });
-                put(With::Held, "The displays");
-            }
-        }
-        l
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// The way to the right held calls the screen of what is in hand, or puts it away, once; with the jumper's display out, which lies there, never.
+    #[test]
+    fn its_details_come_and_go_once_a_press() {
+        let mut d = Displays::default();
+        d.act(Act::One(0));
+        assert!(d.called.is_out(Icon::Go) && d.called.hand == Icon::Go);
+        let told = |d: &mut Displays, a: Act| {
+            d.act(a);
+            d.go.step(10.0, &go::Dial::default());
+            d.go.detailed() > 0.5
+        };
+        assert_eq!([Act::Right, Act::RightOn, Act::RightOn, Act::Right].map(|a| told(&mut d, a)), [false, false, false, true]);
+        d.act(Act::One(1));
+        d.called.hand = Icon::Go;
+        assert!(told(&mut d, Act::Right));
+    }
     /// What its bindings ask reaches the display in hand: each called by its own key, put away by it again; up and down, what does it, and what the hints say of it.
     #[test]
     fn what_is_asked_reaches_the_one_in_hand() {
