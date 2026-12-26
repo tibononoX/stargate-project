@@ -1,0 +1,54 @@
+# The ground, 41: cliffs
+
+Part of [the ground](../20-the-ground.md). **Asked for on 2026-12-26; not begun.** The owner, with a view of our own game: "We'll also need work on cliffs in general, I really like what you did with rhe "ice walls", so cliffs will need a work in that kind of direction, add it to the plan".
+The picture: `F:/Stargate/shows-refs/pictures/cliffs-to-rework_ground-cliffs.webp` (tags Ground, Cliffs). Of the ice walls: [part 15](15-ice.md#how-the-ice-cliffs-and-the-open-cracks-are-made-i6-and-i7-begun-2026-12-25).
+
+## What is wrong in it [seen in the picture; the causes marked ? are guesses, to be checked in an open copy]
+
+| Seen | Why |
+|---|---|
+| The rock is smeared from top to foot, in soft pale and grey streaks | The ground's paint is kept as seen from straight above, and hangs down a steep face (?): what the ice had before `paintFacing_` painted a wall by its own face |
+| No depth: one smooth curved sheet, no blocks, no ledges, no cracks | The rock has no shape of its own between the mesh's points and its texture's stones |
+| A row of teeth along the foot | The face is narrower than the mesh's cells, and its triangles are told rock or grass by their points (?): the ice's `iceFaced_` |
+| Grass runs straight to the foot and to the lip | Nothing fell before it: no scree, no blocks; no broken edge above |
+| Every one the same pale rock, one height for hundreds of metres | It follows nothing of its stone |
+| Two of them stand across a valley and stop at its stream | Perhaps no cliff at all but one of the sudden walls of ticket 116, gone from the game that same evening. **Looked at first**: a wall no rule means is taken away, not made pretty |
+
+## What the ice walls have, to be had by rock
+
+1. **Blocks set in and out**, by up to a metre there, small ones broken off them and dark gaps between, met by the pixel's own way to the wall (`world/rules/iceWalls.wgsl`), lit and shaded by themselves.
+2. **Painted by the face that is drawn** (`ice.wgsl` `paintFacing_`, `inputs.wgsl` `iceFaced_`): no smear, no teeth.
+3. **A lip that is broken**, blocks of unequal height, some standing out.
+4. **A foot**: what broke off lies before it, the larger the nearer, in heaps all along it (`stonePlaces.wgsl` `stoneLand_`).
+5. **It ends**: it sinks into its slope at both ends, never cut off.
+
+## Each by its stone ([part 11](11-by-its-stone.md), [part 31](31-bare-rock-and-high-ground.md#the-kinds-by-the-rock))
+
+| Stone | Its cliff |
+|---|---|
+| Granite | Great upright slabs and corners, few cracks, rounded at the top; black streaks where water runs |
+| Limestone | Thick beds in steps, pale, a ledge of grass on each; holes at its foot |
+| Sandstone | Level bands, right-angled corners, overhangs |
+| Slate | Leaning blades all one way, a long scree of flat chips |
+| Basalt | Columns side by side, broken off at unequal heights, their pieces below |
+| Soft rock and earth | No true cliff: a gullied bank, slips at its foot ([badlands](26-badlands.md)) |
+
+## Rules
+
+- **A cliff has a cause**: a hard layer on a steep slope (today's `cliff_`), a river's outer bend, a shore, a glacier's trough, a crater's or a volcano's rim. None without.
+- Straight cracks and level beds, never waves; blocks of very unequal size; the beds of one hill go on from one cliff to the next.
+- Near is as far: from space a line of its stone's colour, from some km its bands and its shade, near its blocks. Nothing appears at a line on the way down.
+- One walks along its top and its foot, and falls off it, as it is drawn.
+- **Its cost**: the ice's wall took 16.9 ms a frame at 2560 by 1440, against 12.1 without (2026-12-25): at the very limit of 60 a second. Rock's cliffs stand on many worlds, so they must cost less; timed before it is handed over.
+
+## The steps
+
+| Step | What | Done when |
+|---|---|---|
+| **C1. What stands today** | The picture's place found, its walls sorted: those a rule means, those none does; each guess above checked | Said here, with its causes |
+| **C2. Drawn** | Granite, limestone, sandstone, slate and basalt, each from the air, from its foot and from its lip, outside the game | The owner's yes on the pictures |
+| **C3. The first in the game, whole** | One stone: its face, lip, foot and ends, near and far | An open copy walked and flown, 60 a second at 2560 by 1440, the owner's yes |
+| **C4. The other stones, then where else** | One at a time; then river banks, shores and troughs | As C3, each |
+
+**When**: after the five grounds already agreed (stony desert, sand sea, badlands, savanna, lava), before the eleven: three of these ([bare rock](31-bare-rock-and-high-ground.md), [the shore](32-shore.md), [limestone](38-limestone-country.md)) are built on cliffs. This order is Game - Rust conversion's; the owner has not ruled on it.
+Open beside it: ticket 189 (a few plumb steps of 2 to 4 m on steep high ground), World - Plant generator's.
