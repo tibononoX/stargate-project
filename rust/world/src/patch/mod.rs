@@ -89,6 +89,15 @@ impl Globe {
         let (r, at) = (self.radius, self.gate);
         [r * d[0] + at[0], r * (d[1] - 1.0) + at[1], r * d[2] + at[2]]
     }
+    /// What is molten round the way d, as lamps (`fires::molten_round`), and the way each is.
+    pub fn molten_round(&self, d: V3, out: &mut Vec<fires::Molten>) {
+        fires::molten_round(&self.fires, self.point(d), out);
+        for l in out.iter_mut() {
+            let from: V3 = core::array::from_fn(|k| l.at[k] - self.gate[k] + if k == 1 { self.radius } else { 0.0 });
+            let n = crate::map::ways::long(from);
+            l.at = from.map(|v| v / n);
+        }
+    }
     /// A frame of the rules worked out here told its look as the card's frames are (`u_globe`'s fourth, 2 more).
     pub fn look(&self, f: &mut Frame) {
         f.u_globe.w = if self.from_high.load(Ordering::Relaxed) { 2.0 + if self.tinted.load(Ordering::Relaxed) { 8.0 } else { 0.0 } } else { 0.0 };

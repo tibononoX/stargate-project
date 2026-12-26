@@ -275,6 +275,8 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32) {
   readIn_ = thereIn;
   read_ = thereRead;
   lieThere(x, there.x + fr.u_high);
+  // (As high as the land round it is told, by the curve.)
+  let high_: f32 = there.x + curved_(water.y).x;
   read_ = keptAt.y;
   readAt_ = keptAt.zw;
   readIn_ = keptIn.zw;
@@ -283,7 +285,7 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32) {
   overBed_ = lies.w;
   mapHigh_ = high.x;
   bedUnder_ = high.y;
-  mereLevel_ = there.x + shored(overWater(there.x + fr.u_high, water.x, water.y), midHere(x, 0.44 * px) * water.y, mereHill_, mereHill_);
+  mereLevel_ = high_ + shored(overWater(high_ + fr.u_high, water.x, water.y), midHere(x, 0.44 * px) * water.y, mereHill_, mereHill_);
   mereHeld_ = smoothstep(1.0, 2.0, mereR_ / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate) * mereBorder_;
 }
 
@@ -349,7 +351,11 @@ fn mereHills(hills: vec2f) -> vec2f {
 
 // Its ground h (less from_, its relief laid, its finest bumps not yet) in its mere and round it, as the map's lakes have theirs (tileShapes.wgsl
 // lakeGround): its floor under its level, its island's knob over it; round it, its rises held to a slope of 12 % from its shore and its hollows
-// filled, from half as far as it holds its land falling at 12 %; its own ground again from three tenths of its hills' reach to all of it.
+// filled, from half as far as it holds its land falling at 12 %; its own ground again from three tenths of its hills' reach to all of it. Its bank rises
+// from its water's own level, by 3 % for its first MERE_BANK_ metres: begun 0.6 m over it, with the bumps let be at that height, it stood in teeth of the
+// mesh's (ticket 166).
+const MERE_BANK_: f32 = 20.0;
+
 fn mereGround(h: f32) -> f32 {
   if (mereHeld_ <= 0.0) {
     return h;
@@ -359,18 +365,21 @@ fn mereGround(h: f32) -> f32 {
   var g: f32 = select(level - max(0.2, mereDeep_), level + mereKnob_, mereKnob_ > 0.0);
   if (off >= 0.0) {
     let low: f32 = level + min(0.6, 0.03 * off) - 0.12 * max(0.0, off - 0.5 * mereHolds_);
-    g = mix(min(level + 0.6 + 0.12 * off, max(low, h)), h, smoothstep(0.3 * mereReach_, mereReach_, off));
+    g = mix(min(level + 0.03 * off + 0.12 * max(0.0, off - MERE_BANK_), max(low, h)), h, smoothstep(0.3 * mereReach_, mereReach_, off));
   }
   return mix(h, g, mereHeld_);
 }
 
 // How much of its finest bumps, its frost's cracks and its peat's gullies its ground h (mereGround's) keeps by its mere: none at its level and
-// under it, all of them 2 m over it (as by the map's water: landAt's over) and from as far as its hills are calmed.
+// under it, all of them 2 m over it (as by the map's water: landAt's over), so far from its shore, m, and from as far as its hills are calmed: they are
+// some 13 m high, and let be within a few metres of its water they stood up in teeth there (ticket 166).
+const MERE_BUMPS_: f32 = 80.0;
+
 fn mereShore(h: f32) -> f32 {
   if (mereHeld_ <= 0.0) {
     return 1.0;
   }
-  return mix(1.0, clamp((h - mereLevel_) / 2.0, 0.0, 1.0), mereHeld_ * (1.0 - smoothstep(0.75 * mereReach_, mereReach_, mereOff_)));
+  return mix(1.0, clamp((h - mereLevel_) / 2.0, 0.0, 1.0) * smoothstep(0.0, MERE_BUMPS_, abs(mereOff_)), mereHeld_ * (1.0 - smoothstep(0.75 * mereReach_, mereReach_, mereOff_)));
 }
 
 // Its water as waterOn reads it: its mere's level its surface there.
