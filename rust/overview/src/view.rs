@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 pub mod alerts;
 pub mod branches;
+pub mod came;
 pub mod plans;
 pub mod past;
 pub mod runs;
@@ -26,6 +27,7 @@ use crate::read::guess::usual;
 use crate::read::issues::{Issue, OWNER, State};
 use crate::read::logs::Log;
 use crate::read::machine::Machine;
+use crate::read::pictured::Sent;
 use crate::read::place::key;
 use crate::read::record::{At, left};
 use crate::read::runs::Run;
@@ -121,6 +123,8 @@ pub struct Slot {
     /// How far it is, by its steps; none, where none was seen.
     pub way: Option<Way>,
     pub timing: bool,
+    /// It builds Rust, on all the threads it may have: two such at most (the owner, 2026-12-26: "have jobs marked as "heavy" display it in the turns tab").
+    pub heavy: bool,
     /// It only holds its turn for the copy it left open.
     pub kept: bool,
     /// The owner's own game.
@@ -166,6 +170,8 @@ pub struct Row {
     pub long: Option<i64>,
     /// A timing: it takes all turns, and stands out.
     pub timing: bool,
+    /// A turn's that builds Rust: the same as a `Slot`'s.
+    pub heavy: bool,
     /// The owner's own game: the same.
     pub play: bool,
     pub good: bool,
@@ -267,6 +273,8 @@ pub struct Read<'a> {
     /// Over what time the turns are looked back on; none, while their page is not shown.
     pub over: Option<runs::Span>,
     pub tokens: &'a Tokens,
+    /// The sessions' pictures, those kept.
+    pub pictured: &'a [Sent],
     /// Over what time they are told; none, while their page is not shown.
     pub spent: Option<runs::Span>,
     pub bugs: &'a [Bug],
@@ -511,6 +519,7 @@ fn in_line(r: &Read, now: i64) -> Vec<Row> {
         who: turned(r, &t.who),
         text: plain(t),
         timing: t.timing,
+        heavy: turns::heavy(t),
         play: t.play,
         since: Some(t.asked),
         // (The one that goes next has nobody to pass; a timing in Slower starts for nobody.)
@@ -523,7 +532,7 @@ fn in_line(r: &Read, now: i64) -> Vec<Row> {
         good: true,
         whole: match r.turns.running.iter().chain(&r.turns.next).find(|o| turns::uses(t, o)) {
             Some(o) => format!("{}\n\nIt waits until its session's own job before it is over: {}", about(t), plain(o)),
-            None => about(t),
+            None => format!("{}{}", about(t), weighs(turns::heavy(t), HEAVY)),
         },
         ..Row::default()
     }).collect()
@@ -550,7 +559,7 @@ pub fn places(before: &[Option<(i64, String)>], slots: &[Slot]) -> Vec<Option<(i
 }
 fn slot(r: &Read, t: &turns::Ticket, now: i64) -> Slot {
     let usual = usual(&r.turns.done, t);
-    Slot { job: job(t), who: turned(r, &t.who), doing: plain(t), about: about(t), since: t.started.unwrap_or(now), usual, way: way(&r.turns.done, t), timing: t.timing, kept: t.kept && !t.play, play: t.play }
+    Slot { job: job(t), who: turned(r, &t.who), doing: plain(t), about: format!("{}{}", about(t), weighs(turns::heavy(t), HEAVY)), since: t.started.unwrap_or(now), usual, way: way(&r.turns.done, t), timing: t.timing, heavy: turns::heavy(t), kept: t.kept && !t.play, play: t.play }
 }
 
 /// A commit's words without what git's own say, and its first ones.
@@ -579,6 +588,11 @@ fn about(t: &turns::Ticket) -> String {
         Job::Other => return plain(t),
     };
     format!("{}\n\n{does}", plain(t))
+}
+/// What the weight beside a job stands for.
+const HEAVY: &str = "It is heavy: it builds Rust";
+fn weighs(on: bool, says: &str) -> String {
+    if on { format!("\n\n{says}, on every thread there is. No more than two such jobs run at once.") } else { String::new() }
 }
 fn waited(t: &turns::Ticket) -> String {
     let long = t.started.unwrap_or(t.asked) - t.asked;
@@ -653,10 +667,11 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         who: turned(r, &d.ticket.who),
         text: plain(&d.ticket),
         timing: d.ticket.timing,
+        heavy: turns::heavy(&d.ticket),
         play: d.ticket.play,
         end: format!("{}{}", if d.good { "" } else { "failed, " }, counted(d.ended - d.ticket.started.unwrap_or(d.ended))),
         good: d.good,
-        whole: format!("{}{}{}", about(&d.ticket), waited(&d.ticket), d.load.as_ref().map_or(String::new(), meanwhile)),
+        whole: format!("{}{}{}{}", about(&d.ticket), weighs(turns::heavy(&d.ticket), "It was heavy: it built Rust"), waited(&d.ticket), d.load.as_ref().map_or(String::new(), meanwhile)),
         ..Row::default()
     });
     let game = |t: &&turns::Ticket| turns::plays(t) && !t.play;

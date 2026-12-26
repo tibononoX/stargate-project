@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 
 use super::acts::{Act, act};
+use super::pictured::{self, Sent};
 use super::place::Place;
 use super::prices::LARGE;
 use super::{text, whole, yes};
@@ -158,6 +159,8 @@ pub struct Reading {
     listed: i64,
     kept: i64,
     changed: bool,
+    /// What its session showed the owner in what was read, to be taken (`pictured`).
+    pub shown: Vec<Sent>,
 }
 impl Reading {
     /// What is known now, `names` the sessions' titles by their records. Reads some of what is new.
@@ -234,6 +237,10 @@ impl Reading {
     }
     fn take(&mut self, bytes: &[u8], who: &str, record: &str) {
         self.titled(bytes, who);
+        self.shown.extend(memchr::memmem::find_iter(bytes, pictured::SHOWS).filter_map(|h| {
+            let from = memchr::memrchr(b'\n', &bytes[..h]).map_or(0, |n| n + 1);
+            pictured::sent(&bytes[from..memchr::memchr(b'\n', &bytes[h..]).map_or(bytes.len(), |n| h + n)], who)
+        }));
         let mut past = 0;
         for h in memchr::memmem::find_iter(bytes, "\"usage\":{") {
             if h < past {

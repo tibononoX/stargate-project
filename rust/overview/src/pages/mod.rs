@@ -1,9 +1,11 @@
 //! The pages, and what is round them: the heading that moves the window, the pages' names, the keys.
 mod alerts;
+pub mod came;
 mod computer;
 pub mod game;
 mod figures;
 mod home;
+pub mod inside;
 pub mod issues;
 pub mod jobs;
 pub mod large;
@@ -16,6 +18,7 @@ pub mod sessions;
 pub mod telemetry;
 mod together;
 mod tokens;
+mod switches;
 mod ticket;
 mod trends;
 mod turns;
@@ -181,8 +184,8 @@ pub struct Shown {
     pub span: Span,
     /// The time the turns are looked back on over, by its menu's line; how far down their page is, units, and how far it is to be taken.
     pub over: usize,
-    /// What came into the game: all of it, the tools' and the docs' too.
-    pub every: bool,
+    /// How the game's page is looked at.
+    pub game: game::Game,
     /// The same of the tokens; and whether what changed in them is looked at.
     pub used: usize,
     pub trends: bool,
@@ -237,10 +240,9 @@ Today: over the line, the tokens it wrote each hour, the highest its busiest; un
 Its answer is its last one whole, under what you last told it. A line of its work or of what it did lately opens the page that has it."
         }
         Page::Turns => {
-            "Two jobs run at once, a third while there is room (its padlock tells), a timing alone. Two build, two run the game at most; an open copy holds its turn until closed.\n\n\
+            "Two jobs run at once, a third while there is room (its padlock tells), a timing alone. Two build (a weight marks the heavy ones, that do), two run the game at most; an open copy holds its turn until closed.\n\n\
 Slower: 50 % of the processor, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already.\n\n\
 Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone.\n\n\
-Show runs, Sound, Finished: point at them.\n\n\
 Next in line: before the line of now, how long each has waited; after it, when it should run, how long. Drag one to move it.\n\n\
 Jobs of a minute go first, until longer ones have waited 15. Timings wait for the night, 0:00 to 7:00; by day one wanted now lets others go on for an hour.\n\n\
 Bars: by a job's steps and its time.\n\n\
@@ -256,9 +258,11 @@ All is read from the plans' own pages, seconds after a session commits them, on 
         }
         Page::Game => {
             "The game you play, the branch rust-conversion.\n\n\
-On top, the way of a session's work into it, left to right. The number at a name: its commits not merged yet. Waits to be merged: its session has handed it over to the one that merges.\n\n\
-What is in it: what you can do or see today, the mouse on a line tells more. In lime: new since you last played. Being built: what the plans in hand bring; To come: what is planned after.\n\n\
-What came in: a click opens it whole. The game: what changes it, by its files and by what was said of it; All: the tools and the docs too."
+What came in: the days from left to right, now at the right; the wheel goes back. A card is a finished piece merged into it: what it brings in white, what it changes under it. Lime: new since you last played, from the lime line on. A click opens it whole, one on its picture the picture.\n\n\
+The big number: the things new since then; it takes you to that line, a part's name beside it to those of that part alone.\n\n\
+Pictures: those its session showed you, or handed over with it. None was taken for this page; many pieces have none.\n\n\
+All work: the tools and the docs too. What is in it: what you can do or see today, new ones in lime.\n\n\
+On its way, at the foot: work not in the game yet; a click opens it. Waits to be merged: handed over by its session."
         }
         Page::Issues => {
             "The tickets you and the sessions open. A new one is told to the session you choose, or to the one that looks after them; so is what you say of it. Either of you can close it, and open it again.\n\n\
@@ -297,6 +301,10 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     if shown.page != Page::Turns {
         (shown.at, shown.down) = (0.0, Some(0.0));
     }
+    if shown.page != Page::Game {
+        shown.game.go = came::Go::Now;
+        shown.pictures.filled_small(false);
+    }
     if let Some(l) = shown.large.clone() {
         large::draw(ui, body, &l, shown);
         let foot = pos2(screen.right() - 2.4 * UNIT, screen.bottom() - 1.3 * UNIT);
@@ -322,7 +330,8 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
         shown.asked.push(Asked::Settle(name));
     }
     let foot = pos2(screen.right() - 2.4 * UNIT, screen.bottom() - 1.3 * UNIT);
-    let left = look::hint(ui.painter(), foot, "Esc", "put it away", 0.85);
+    let opened = shown.page == Page::Game && (shown.branch.is_some() || shown.game.way);
+    let left = look::hint(ui.painter(), foot, "Esc", if opened { "back" } else { "put it away" }, 0.85);
     let left = look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "1 to 8", "the pages", 0.85);
     if shown.page == Page::Sessions {
         look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Up Down", "the sessions", 0.85);
@@ -330,6 +339,9 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     if shown.page == Page::Issues {
         let left = look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Ctrl V", "paste a picture or files, or drop them here", 0.85);
         look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Up Down", "the tickets", 0.85);
+    }
+    if shown.page == Page::Game && !opened && shown.game.which != game::Which::Inside {
+        look::hinted(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Turn", "Wheel", "through the days", 0.85);
     }
     if shown.page == Page::Turns && shown.at < 1.0 {
         look::hinted(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Turn", "Wheel", "to look back", 0.85);
@@ -371,7 +383,7 @@ fn keys(ui: &Ui, shown: &mut Shown) {
         }
         if i.key_pressed(Key::Escape) && !menu {
             // (What is opened over a page is shut first.)
-            if shown.large.take().is_none() {
+            if shown.large.take().is_none() && !(shown.page == Page::Game && game::shut_one(shown)) {
                 if shown.all { shown.all = false } else { shown.asked.push(Asked::PutAway) }
             }
         }

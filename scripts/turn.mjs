@@ -6,6 +6,7 @@
 //   ... --who=<name> --timing --now="<what you do next that waits for its figures>" -- <command>       alone, by day too
 //   ... --for="<what it is, in plain words>"       told in the owner's overview (rust/docs/systems/the-overview.md), last how long it should take
 //   ... --who=<name>                              its notes      ... --who=<name> --to=<name|all> --say="<a note>"
+//   ... --to=merging --say="..." --picture="<file>|<what it shows>"       with it, pictures of the piece, up to three (scripts/turnPictures.mjs)
 //   ... --who=<name> --wait                       waits for a note to that name, shows it and ends (in the background: it wakes an idle session)
 //   ... --who=<name> --unchecked -- <command>     without the look at its Rust code while it waits (scripts/turnCheck.mjs)
 //   ... --play --until=<a program's number>       the owner's own game, for what starts it alone (rust/tools/launcher.ps1, rust/overview/src/opens.rs)
@@ -18,6 +19,7 @@ import { pathToFileURL } from 'node:url';
 import { LATELY_MS, MODES, cardRoomy, joined, lately, roomy, takes, watch } from './turnLoad.mjs';
 import { builds, textOf } from './turnCheck.mjs';
 import { clears, targets } from './turnClear.mjs';
+import { handOver, pictures } from './turnPictures.mjs';
 import { BUILDS, NIGHT, byNight, compiles, rests } from './turnRest.mjs';
 import { gone, plan, stepNow, swept } from './turnSteps.mjs';
 import { asked, brief, ended, long, timeTold, what } from './turnTold.mjs';
@@ -615,6 +617,9 @@ async function main() {
   if (t.keep) return keep(dir, t.keep);
   if (t.say !== undefined) {
     if (!t.who || !t.to) throw new Error('--say needs --who and --to');
+    const seen = pictures(process.argv.slice(2));
+    if (seen.length && t.to !== 'merging') throw new Error('--picture: with a finished piece\'s note, --to=merging');
+    handOver(dir, t.who, t.say, seen, Date.now());
     await locked(dir, () => note(dir, t.who, t.to, t.say));
     return 0;
   }

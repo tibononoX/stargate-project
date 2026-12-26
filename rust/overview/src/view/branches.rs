@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use super::came::{self, Picture, names};
 use super::{FRESH, Read, Row, called, first_large, many, named, plain, rooted, words};
 use crate::clock::{Clock, DAY, ago};
 use crate::read::git::{Branch, Commit, Kind, TRUNK};
@@ -65,6 +66,10 @@ pub struct Knot {
     /// Come in since the owner last began to play.
     pub fresh: bool,
     pub brought: Vec<Row>,
+    /// What it changes, in a sentence or two; which of the areas it is of, by its place among them; its pictures.
+    pub says: String,
+    pub area: Option<usize>,
+    pub pictures: Vec<Picture>,
 }
 /// One of the nine areas of the game: what is in it, what is being built for it.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -94,6 +99,8 @@ pub struct Tree {
     pub played: String,
     /// How many stand how.
     pub counts: Vec<(usize, &'static str)>,
+    /// How many of those new to the owner are of each area, the most first.
+    pub news: Vec<(String, usize)>,
 }
 
 /// Whose work a folder holds: the session that has it open, else that known by its branch's name, else by the folder's own.
@@ -136,8 +143,12 @@ fn features(all: &[Commit]) -> Vec<String> {
     }
     out
 }
-/// What a commit of the trunk's brought: of what the merge says and the last commit it brought, the shorter, where nothing names it.
-fn came(c: &Commit) -> Vec<String> {
+/// What a commit of the trunk's brought: as the merge names it, else as its commits do (both tell the same thing twice, in other words); where nothing names it, of what
+/// the merge says and the last commit it brought, the shorter.
+pub(super) fn came(c: &Commit) -> Vec<String> {
+    if !c.features.is_empty() {
+        return features(std::slice::from_ref(c));
+    }
     let all: Vec<Commit> = std::iter::once(c).chain(&c.brought).cloned().collect();
     if all.iter().any(|c| !c.features.is_empty()) {
         return features(&all);
@@ -161,14 +172,9 @@ fn at_work(r: &Read, title: &str, step: &str) -> Vec<String> {
     out
 }
 
-/// Whether a note names a commit, by as much of its short name as is written.
-fn names(note: &Note, id: &str) -> bool {
-    let mut words = note.text.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| w.len() >= 7);
-    words.any(|w| w.starts_with(id) || id.starts_with(w))
-}
 /// How many of a branch's commits the session that merges was told of, from its oldest; and the note that told it of the newest.
 fn handed<'a>(notes: &'a [Note], b: &Branch) -> (usize, Option<&'a Note>) {
-    let of = |id: &str| notes.iter().rev().find(|n| names(n, id));
+    let of = |id: &str| notes.iter().rev().find(|n| names(&n.text, id));
     if let Some(n) = of(&b.id) {
         return (b.own.len(), Some(n));
     }
@@ -299,7 +305,14 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
     let played = super::runs::played(r);
     let fresh = |at: i64| played.is_some_and(|p| at > p);
     let whose: BTreeMap<&str, &Branch> = r.trunk.branches.iter().map(|b| (b.name.as_str(), b)).collect();
-    let knots = r.trunk.commits.iter().map(|c| Knot {
+    let who: Vec<String> = r.trunk.commits.iter().map(|c| c.merged.as_deref().map(|b| whose.get(b).map_or_else(|| called(r, b), |b| title(r, b))).unwrap_or_default()).collect();
+    let known = came::Known::default();
+    let pictures = came::pictures(r, &known, &who);
+    let place = |n: i64| r.trunk.features.iter().position(|a| a.n == n);
+    let knots = r.trunk.commits.iter().zip(who).zip(pictures).map(|((c, who), pictures)| Knot {
+        says: came::says(&c.text),
+        area: came::area(r, &known, &who, c).and_then(place),
+        pictures,
         id: c.id.clone(),
         features: came(c),
         merge: c.merged.is_some(),
@@ -308,7 +321,7 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
         row: Row {
             day: clock.day(c.at),
             when: clock.hour(c.at),
-            who: c.merged.as_deref().map(|b| whose.get(b).map_or_else(|| called(r, b), |b| title(r, b))).unwrap_or_default(),
+            who,
             text: words(&c.text),
             end: if c.brought.is_empty() { String::new() } else { many(c.brought.len(), "commit") },
             good: true,
@@ -320,7 +333,15 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
     // (What each brings, as the page Game counts them, not the branches they are in: the first page said 6 where that one said 16.)
     let of = |s: Stand| stems.iter().filter(|x| x.stand == s).map(|x| x.features.len()).sum::<usize>();
     let knots: Vec<Knot> = knots.collect();
-    let new = knots.iter().filter(|k| k.fresh && k.kind == Kind::Game).flat_map(|k| &k.features).collect::<std::collections::BTreeSet<_>>().len();
+    let (mut new, mut by) = (std::collections::BTreeSet::new(), BTreeMap::new());
+    for (k, f) in knots.iter().filter(|k| k.fresh && k.merge && k.kind == Kind::Game).flat_map(|k| k.features.iter().map(move |f| (k, f))) {
+        if new.insert(f) {
+            *by.entry(k.area).or_insert(0) += 1;
+        }
+    }
+    let new = new.len();
+    let mut news: Vec<(String, usize)> = by.into_iter().filter_map(|(a, n)| Some((r.trunk.features.get(a?)?.name.clone(), n))).collect();
+    news.sort_by_key(|n| std::cmp::Reverse(n.1));
     let counts = vec![
         (of(Stand::Merging), "being merged"),
         (of(Stand::Waits), "waiting to be merged"),
@@ -339,7 +360,7 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
             building: r.trunk.plans.iter().filter(|p| p.under == Under::Category(a.n)).flat_map(|p| p.phases.iter().filter(|x| x.at() == At::Now).map(|x| (p.name.clone(), x.name.clone()))).collect(),
         }
     });
-    Tree { trunk: trunk(r, now), areas: areas.collect(), played: played.map_or(String::new(), |p| clock.when(p, now)), knots, stems, counts }
+    Tree { trunk: trunk(r, now), areas: areas.collect(), played: played.map_or(String::new(), |p| clock.when(p, now)), knots, stems, counts, news }
 }
 
 /// What an area lacks: what its plans in hand bring, then what comes later. What a finished plan brought is there; a plan in hand of which nothing is said there, by its name.

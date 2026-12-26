@@ -2,6 +2,7 @@
 //! the window unseen it looks once a minute, for its title alone.
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -12,6 +13,7 @@ use crate::read::git::Trunk;
 use crate::read::issues::Issue;
 use crate::read::logs::Log;
 use crate::read::machine::{self, Machine};
+use crate::read::pictured::{self, Sent};
 use crate::read::place::Place;
 use crate::read::sessions::Session;
 use crate::read::told::Told;
@@ -64,6 +66,9 @@ impl<T: Default + Send + 'static> Beside<T> {
             }));
         }
     }
+    fn free(&self) -> bool {
+        self.asks.is_none()
+    }
     /// What it was told, once it has been; `waits`: however long it takes.
     fn told(&mut self, waits: bool) -> Option<&T> {
         let done = self.asks.take_if(|a| waits || a.is_finished())?;
@@ -88,6 +93,8 @@ pub struct Reader {
     git: (Beside<git::Reading>, Trunk),
     told: (told::Reading, Told),
     tokens: (tokens::Reading, Tokens),
+    /// The sessions' pictures: made small beside the rest, a large one takes a while.
+    pictured: (Beside<pictured::Reading>, Arc<Vec<Sent>>),
     issues: (issues::Reading, Vec<Issue>),
     logs: (logs::Reading, Vec<Log>),
     /// The game's runs, and when their folders were last looked through.
@@ -178,6 +185,13 @@ impl Reader {
                 self.tokens.1 = read.clone();
                 new = true;
             }
+            if self.pictured.0.free() {
+                let (place, shown) = (place.clone(), std::mem::take(&mut self.tokens.0.shown));
+                self.pictured.0.ask(move |p| p.read(&place, shown, pictured::ROOM));
+            }
+        }
+        if let Some(kept) = self.pictured.0.told(!self.beside).map(pictured::Reading::kept) {
+            new |= taken(&mut self.pictured.1, kept);
         }
         if !new && now - self.said < WORDS {
             return None;
@@ -194,6 +208,7 @@ impl Reader {
             span: self.want.runs,
             over: self.want.turns,
             tokens: &self.tokens.1,
+            pictured: &self.pictured.1,
             spent: self.want.tokens,
             bugs: &self.bugs,
             later: &self.later,

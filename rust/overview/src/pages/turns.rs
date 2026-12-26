@@ -4,6 +4,7 @@ use egui::epaint::{PathShape, PathStroke};
 use egui::{Align2, Color32, Painter, Rect, Sense, Stroke, StrokeKind, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
+use super::switches::{Switch, switch};
 use super::{Asked, Shown, computer, issues::at_right, jobs, line, past};
 use crate::clock::{between, near, now, since};
 use crate::parts::{ALL, OPEN, YOURS, bar, columns, counting, filled, heading, laid, say, sheet, tip, under};
@@ -44,15 +45,13 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
 fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     at_right(ui, Rect::from_min_size(pos2(r.right() - 38.0 * UNIT, r.top()), vec2(38.0, 1.8) * UNIT), |ui| {
         ui.spacing_mut().item_spacing.x = 0.25 * UNIT;
-        let does = if v.paused { "Start" } else { "Pause" };
-        if look::button(ui, does, false, false).on_hover_ui(|ui| tip(ui, if v.paused { STARTS } else { PAUSES })).clicked() {
+        if switch(ui, Switch::Runs, !v.paused, if v.paused { "Start" } else { "Pause" }, if v.paused { STARTS } else { PAUSES }) {
             shown.asked.push(Asked::Pause(!v.paused));
         }
-        ui.add_space(0.35 * UNIT);
-        if choice(ui, "Sound", v.heard, HEARS) {
+        if switch(ui, Switch::Heard, v.heard, if v.heard { "Sound: on" } else { "Sound: off" }, HEARS) {
             shown.asked.push(Asked::Heard(!v.heard));
         }
-        if choice(ui, "Show runs", v.seen, SHOWS) {
+        if switch(ui, Switch::Seen, v.seen, if v.seen { "Show runs: on" } else { "Show runs: off" }, SHOWS) {
             shown.asked.push(Asked::Seen(!v.seen));
         }
         ui.add_space(1.2 * UNIT);
@@ -202,6 +201,9 @@ pub(super) fn slot(ui: &mut Ui, r: Rect, k: usize, s: Option<&Slot>, v: &View) {
     counting(p, inside.right_top(), &since(s.since, now()), look::strong(1.15), look::WHITE);
     // (Beside its two lines of words.)
     jobs::before(p, s.job, inside.min, 3.0 * UNIT, false);
+    if s.heavy {
+        jobs::weight(p, inside.min + vec2(jobs::SIZE, 3.75) * UNIT, 0.5 * UNIT, false);
+    }
     let left = inside.left() + jobs::ROOM * UNIT;
     // (The same room for the words whatever the time is, or they would move as it counts.)
     let two = r.height() >= CARD * UNIT - 1.0 && !s.timing;
