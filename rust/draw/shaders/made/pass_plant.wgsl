@@ -55,8 +55,8 @@ fn main_() {
   }
   // (The season's snow on what faces up: of a plant by its mass, as a tree's (snowed); of what is left on the ground as on a stone, stones/lit.)
   if (v_snowed > 0.0) {
-    let leafy_: f32 = foliage;
-    // (A mound, a pit: under the ground's own blanket, their walls alone bare.)
+    let leafy_: f32 = select(foliage, 0.0, earthy_);
+    // (A mound, a pit: under the ground's own blanket, moss and all, their walls alone bare.)
     let bare_: f32 = select(0.2, -0.1, earthy_);
     let snow_: f32 = mix(v_snowed * smoothstep(bare_, bare_ + 0.45, normalize(spin(n, v_how.x)).y + 0.5 * (footAt(v_at, 6.0) - 0.5)), snowLies_(v_snowed, normalize(spin(normalize(v_normal), v_how.x)).y, 2.0 * v_at, footPx_), leafy_);
     col = mix(col, mix(fr.u_snow, snowOver_(), leafy_), snow_);
