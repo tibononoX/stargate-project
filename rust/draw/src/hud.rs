@@ -30,6 +30,7 @@ pub struct Block {
     pub origin: [f32; 4],
     pub across: [f32; 4],
     pub up: [f32; 4],
+    pub star: [f32; 4],
 }
 
 /// A mark, four times four numbers (`hud.wgsl`). A line: its ends (px from the window's top left), then its half width, its dark edge's width, its glow's,

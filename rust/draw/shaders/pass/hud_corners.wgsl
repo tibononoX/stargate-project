@@ -22,6 +22,20 @@ fn landBehind_(b: vec4f) -> f32 {
   return land / max(all, 1.0);
 }
 
+// How many times as dark a pane so placed is as over sky alone: by the land behind it, and by a star that fills the view there.
+const OVER_STAR_: f32 = 4.2;
+fn behind_(b: vec4f) -> f32 {
+  let land = mix(1.0, hud.over_land, landBehind_(b));
+  if (hud.star.w > 1.0) { return land; }
+  var star = 0.0;
+  for (var k = 0u; k < 9u; k++) {
+    let px = mix(b.xy, b.zw, (vec2f(f32(k % 3u), f32(k / 3u)) + 0.5) / 3.0);
+    let way = normalize(vec3f((px.x - 0.5 * hud.window.x) * hud.per_px, (0.5 * hud.window.y - px.y) * hud.per_px, 1.0));
+    star += select(0.0, 1.0 / 9.0, dot(way, hud.star.xyz) > hud.star.w);
+  }
+  return max(land, mix(1.0, OVER_STAR_, star));
+}
+
 // A mark's four corners on the window (a triangle's third twice; the hologram's picture's three, the fourth across from its first), then put back
 // where their way from the eye meets the pane's plane: their depth that of the glass there, their place on the glass's reckoning (the even-odd test of
 // `hud.wgsl`, each pixel). A way that never meets it is drawn nowhere.
@@ -66,7 +80,7 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
     let sides = hudMarks[4u * i + 2u];
     px = mix(mix(m0.xy, m0.zw, s.x), mix(m1.xy, m1.zw, s.x), s.y);
     local = s;
-    darker = mix(1.0, hud.over_land, landBehind_(vec4f(sides.x, m0.y - m3.z, sides.y, m0.y + m3.w)));
+    darker = behind_(vec4f(sides.x, m0.y - m3.z, sides.y, m0.y + m3.w));
   } else if (m3.x > 8.5) {
     // (A letter drawn larger or smaller than it was made: its box on the window, and in its picture.)
     px = m0.xy + s * m0.zw;
@@ -89,7 +103,7 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
     px = m0.xy + s.x * (m0.zw - m0.xy) + s.y * (m1.xy - m0.xy);
     local = s * select(m1.zw, vec2f(length(m0.zw - m0.xy), length(m1.xy - m0.xy)), m3.x > 3.5);
     if (m3.x > 4.5) {
-      darker = mix(1.0, hud.over_land, landBehind_(vec4f(m1.z, m0.y - m3.z, m1.w, m0.y + m3.w)));
+      darker = behind_(vec4f(m1.z, m0.y - m3.z, m1.w, m0.y + m3.w));
     }
   }
   let way = vec3f((px.x - 0.5 * hud.window.x) * hud.per_px, (0.5 * hud.window.y - px.y) * hud.per_px, 1.0);

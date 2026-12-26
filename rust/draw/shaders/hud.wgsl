@@ -14,6 +14,8 @@ struct Hud {
   origin: vec4f,
   across: vec4f,
   up: vec4f,
+  // The star's way in the eye's frame, and the cosine of how wide it is; over 1: none one flies close to.
+  star: vec4f,
 }
 @group(3) @binding(110) var<uniform> hud: Hud;
 // A mark, four in a row: its place, its shape, its colour (premultiplied), its kind (0 a line, 1 a letter, 2 a triangle, 3 the hologram's picture) and
