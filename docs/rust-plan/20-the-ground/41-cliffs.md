@@ -14,6 +14,13 @@ The picture: `F:/Stargate/shows-refs/pictures/cliffs-to-rework_ground-cliffs.web
 | Every one the same pale rock, one height for hundreds of metres | It follows nothing of its stone |
 | Two of them open on either side of a stream | **Right, and kept** (the owner, the same day): the view is World - Rivers and lakes' test run of the new rivers ([plan 24](../24-rivers-and-lakes.md)), "and I'm pretty sure those kind of "canyon" formation is accurate". A stream that cuts through a hard layer leaves just that: a gap, a wall on each side. What lacks is their rock |
 
+**What an open copy and the code say (C1, 2026-12-27, the picture's place)**:
+
+- **What makes the wall**: the valleys' steps (`tile.wgsl` `carvedAt`, `noise.wgsl` `stepped`; each river's own height of step, `v_stepHigh`). A side rises by treads, and the last quarter of each step's height is its riser, all of one height for as far as the river keeps it: the wall. The hard layers (`ledges.wgsl` `cliff_`) make none here.
+- **The smear is mended** since the picture (`paintFacing_`, ticket 124). What is left is one smooth sheet in soft light and shade, a lip lost in a blur, a foot cut as with a knife: the rock has no shape under the map's cells, and no stone lies before it.
+- **Straight sides**: its outline goes by the map's own cells, some tens of metres a side, where the step begins between two of them. Not the mesh's triangles, as guessed: `iceFaced_` alone would not mend it.
+- **So C3 needs**: how far up its riser a place is told with the map's height (the step's height and where its foot is), so that a pixel knows its own wall, its foot and its lip, and breaks them finer than the cells. World - Rivers and lakes' files, `tile.wgsl` and `tileRivers.wgsl`: asked of it first.
+
 ## What the ice walls have, to be had by rock
 
 1. **Blocks set in and out**, by up to a metre there, small ones broken off them and dark gaps between, met by the pixel's own way to the wall (`world/rules/iceWalls.wgsl`), lit and shaded by themselves.
@@ -47,7 +54,7 @@ The picture: `F:/Stargate/shows-refs/pictures/cliffs-to-rework_ground-cliffs.web
 
 | Step | What | Done when |
 |---|---|---|
-| **C1. What stands today** | The picture's place, asked of World - Rivers and lakes; which rule makes a canyon's walls there, how high and how steep they come out; each guess above checked | Said here, with its causes. **The place** (from World - Rivers and lakes): `3000 8.769000N 46.899500E 450m h301.0 d16.0 t1765000000 fly`, hour 13. The causes not checked yet |
+| **C1. What stands today** | The picture's place, asked of World - Rivers and lakes; which rule makes a canyon's walls there, how high and how steep they come out; each guess above checked | Said here, with its causes. **The place** (from World - Rivers and lakes): `3000 8.769000N 46.899500E 450m h301.0 d16.0 t1765000000 fly`, hour 13. **Done, 2026-12-27**: the causes above |
 | **C2. Drawn** | Granite, limestone, sandstone, slate and basalt, each from the air, from its foot and from its lip, outside the game | The owner's yes on the pictures |
 | **C3. The first in the game, whole** | One stone, on a river's canyon, the picture's kind: its face, lip, foot and ends, near and far | An open copy walked and flown, 60 a second at 2560 by 1440, the owner's yes |
 | **C4. The other stones, then where else** | One at a time; then outer bends, shores and troughs | As C3, each |
