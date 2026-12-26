@@ -14,7 +14,7 @@ use world::kept::{Keeps, Kept};
 use world::map::crew::Crew;
 use world::map::ways::{face_way, way_face};
 use world::tiles::levels::{near, told};
-use world::tiles::{CELLS, LEVELS, Lists, Planes, SIDE, TILE, TileKey, TileNumbers, level_size, make};
+use world::tiles::{CELLS, LEVELS, Lists, Planes, SIDE, TILE, TileKey, TileNumbers, cell_km, level_size, make};
 use world::worlds::{Mapped, Which};
 
 /// So many of a level's tiles, all over its world.
@@ -209,6 +209,7 @@ fn a_square_tells_how_its_land_lies() {
     for level in 2..=LEVELS {
         let g = f64::from(level_size(level));
         let (mut off, mut rises, mut far, mut over) = (0f64, 0f64, [0usize; 2], [0usize; 3]);
+        let mut steps = 0f64;
         for key in some(level, 24) {
             tile(m, key, true, &mut lists, &mut t);
             for (x, y) in (0..TILE * TILE).map(|k| (k % TILE, k / TILE)) {
@@ -222,9 +223,15 @@ fn a_square_tells_how_its_land_lies() {
                 let (high, km) = (t.lies[4 * c + 3], (0..3).map(|i| f64::from(t.lies[4 * c + i]) * way(0.0, 0.0)[i]).sum::<f64>());
                 assert!((0.0..=1.0).contains(&high) && (-0.001..12.0).contains(&km), "{key:?} {c}: {high}, {km} km");
                 over[if high < 0.25 { 0 } else { 1 + usize::from(high > 0.99) }] += 1;
+                // (No cell alone high over its stream among low ones, nor low among high: it stood as a square with cliffs all round it, ticket 181.)
+                let beside = |c: usize, x: f64, y: f64| 1000.0 * (0..3).map(|i| f64::from(t.lies[4 * c + i]) * way(x, y)[i]).sum::<f64>();
+                steps = steps.max((beside(c + 1, 1.0, 0.0) - 1000.0 * km).abs()).max((beside(c + SIDE, 0.0, 1.0) - 1000.0 * km).abs());
                 far[usize::from(high > 0.5)] += usize::from(km > 0.3);
             }
         }
+        let cell = 1000.0 * cell_km(level, m.plan.ground.radius_km);
+        println!("level {level}: at most {steps:.0} m higher over its stream than the next cell, {cell:.0} m on");
+        assert!(steps < 0.85 * cell, "level {level}: {steps} m in {cell}");
         let off = (off / rises).sqrt();
         println!(
             "level {level}: its slopes {:.0} % off its heights'; near its streams' beds, up from them, high over them {over:?}; 300 m over them low and high on their sides {far:?}",

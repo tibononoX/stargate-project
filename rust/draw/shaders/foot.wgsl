@@ -84,24 +84,20 @@ fn barkLow_(c: vec3f, mean: vec3f) -> f32 {
   return clamp(0.4 + 2.2 * (1.0 - dot(c, grey) / max(dot(mean, grey), 0.004)), 0.0, 1.0);
 }
 
-// What the years laid on the gate and its DHD, `foot` their ground's colour and how high it is, `years` how much of a moss, of lichens, of a desert's dark
-// skin they bear there, `moss` that moss's colour. (hollow: how shut in a place of it is, 0 open to the sky, 1 deep in a groove, a glyph, a corner: what the
+// What the years laid on the gate and its DHD, `foot` their ground's colour and how high it is, `years` how much of a moss (worn.wgsl's), of lichens, of a desert's dark
+// skin they bear there. (hollow: how shut in a place of it is, 0 open to the sky, 1 deep in a groove, a glyph, a corner: what the
 // wind and rain leave there stays.)
-fn yearsOn_(c_in: vec3f, at: vec3f, up: f32, high: f32, hollow: f32, foot: vec4f, years: vec3f, moss_: vec3f) -> vec3f {
+fn yearsOn_(c_in: vec3f, at: vec3f, up: f32, high: f32, hollow: f32, foot: vec4f, years: vec3f) -> vec3f {
   var c = c_in;
   let low: f32 = 1.0 - smoothstep(0.0, 3.0 * high, at.y - foot.w);
   let patches: f32 = footAt(at, 1.7);
-  let facing: f32 = max(up, 0.0);
   // Grime in its corners, at the feet of its walls: anywhere, thick low down, faint and broken higher.
   let grime: f32 = hollow * mix(0.35 * smoothstep(0.35, 0.65, footAt(at, 4.0)), 1.0, low);
-  c = mix(c, foot.xyz * (0.5 + 0.2 * footAt(at, 7.0)), 0.6 * grime);
+  c = mix(c, foot.xyz * (0.5 + 0.2 * footAt(at, 7.0)), 0.35 * grime);
   // A desert's dark skin, on what faces the sky.
   c *= 1.0 - 0.2 * years.z * smoothstep(-0.2, 0.6, up) * (0.5 + 0.5 * patches);
   // Dust and soil settled on what faces up, more low down.
   c = mix(c, foot.xyz * (0.85 + 0.3 * footAt(at, 8.0)), 0.3 * smoothstep(0.5, 0.95, up) * (0.4 + 0.6 * hollow) * (0.2 + 0.8 * low));
-  // Moss: only low down, from its foot and up its corners, in patches.
-  let moss: f32 = years.x * low * smoothstep(0.55, 0.65, 0.35 * patches + 0.15 * footAt(at, 6.0) + 0.4 * low + 0.35 * hollow + 0.1 * facing);
-  c = mix(c, moss_ * (0.7 + 0.35 * footAt(at, 9.0)), 0.9 * moss);
   // Lichens: round crusts, pale, a few rust yellow, sparse, a few more low down.
   // (On its open faces, where the light is: not down in its hollows.)
   let crust: f32 = years.y * (1.0 - hollow) * smoothstep(0.9, 0.94, footNoise(vec2f(at.x + 0.6 * at.z, at.y + 0.3 * at.z) * 14.0) + 0.06 * low + 0.06 * (patches - 0.5));
@@ -111,7 +107,10 @@ fn yearsOn_(c_in: vec3f, at: vec3f, up: f32, high: f32, hollow: f32, foot: vec4f
 
 // The gate and its DHD with all that, `out_` the way out of them there, in the world: their years on them, then their ground, its colour as it lies before
 // each place of them; darker where they meet it.
-fn standsIn_(c: vec3f, at: vec3f, out_: vec3f, high: f32, hollow: f32, px: f32, foot: vec4f, years: vec3f, moss: vec3f) -> vec3f {
+// (Their moss is worn.wgsl's alone, all over them; under it their soil climbs less: the owner, 2026-12-26: "the old way of weathering the gate overlaps with
+// the new … the bottom part is too strong".)
+fn standsIn_(c: vec3f, at: vec3f, out_: vec3f, high_: f32, hollow: f32, px: f32, foot: vec4f, years: vec3f) -> vec3f {
+  let high: f32 = high_ * (1.0 - 0.5 * min(1.0, 1.4 * years.x));
   let over: f32 = at.y - foot.w;
   let up: f32 = out_.y;
   var its: vec4f = foot;
@@ -120,6 +119,6 @@ fn standsIn_(c: vec3f, at: vec3f, out_: vec3f, high: f32, hollow: f32, px: f32, 
     let kept: vec4f = groundKept_(at.xz + 0.5 * out_.xz / max(length(out_.xz), 0.3));
     its = vec4f(mix(foot.xyz, kept.xyz, kept.w * (1.0 - smoothstep(1.2 * high, 2.2 * high, over))), foot.w);
   }
-  let aged_: vec3f = yearsOn_(c, at, up, high, hollow, its, years, moss);
+  let aged_: vec3f = yearsOn_(c, at, up, high, hollow, its, years);
   return footed_(aged_, its.xyz, at, over, 0.45 + 0.55 * hollow, up, Foot_(high, 0.0, 1.0, px)).xyz * (1.0 - 0.4 * (1.0 - smoothstep(0.0, 0.06, over)));
 }
