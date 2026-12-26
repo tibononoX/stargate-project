@@ -85,7 +85,7 @@ fn main_() {
     there = clamp(20.0 / off, 0.1, 1.0) / mix(0.85, 1.0, smoothstep(5.0, 20.0, off));
     fade = smoothstep(0.0, 0.12, 1.12 - order / share_) * (1.0 - smoothstep(0.75 * fr.u_grassReach, fr.u_grassReach, off)) * (1.0 - comes(length(p - fr.u_eyeAt.xz), 22.40, 32.0, fract(chance * 7.7)));
     // (Nor right under an eye so high, the cards come in there in their place: desk's meadowed.rs OVER.)
-    fade *= 1.0 - smoothstep(30.0, 70.0, fr.u_eyeAt.y - y);
+    fade *= 1.0 - smoothstep(45.0, 70.0, fr.u_eyeAt.y - y);
   }
   shown = shownOnGround(shown, q_, y, n);
   // (Its colour the ground's there: its meadow's, its dry patches' (nearGround), the tone of its textures under its root; each tuft a little its own.)

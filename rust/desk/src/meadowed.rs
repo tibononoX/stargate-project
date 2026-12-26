@@ -24,9 +24,9 @@ use crate::turfed::ALOFT;
 const REACH: f64 = 750.0;
 const COMES: [f64; 2] = [0.5, 0.8];
 const GOES: f64 = 0.7;
-/// From how high to how high over the ground, m, the first ring's come in right under the eye too, the near tufts leaving there (grass/tuft.wgsl has the same): by how far
+/// From how high to how high over the ground, m, the first ring's come in right under the eye too, the near tufts leaving there once they have (grass/tuft.wgsl, 45 to 70 m): by how far
 /// off along the ground alone there was a hole under one who flew, a few thin blades in it.
-const OVER: [f64; 2] = [30.0, 70.0];
+const OVER: [f64; 2] = [20.0, 45.0];
 /// How deep each kind of picture's patch is, m; under how much cover a pixel of a card is left out (with one sample a pixel).
 const DEEP: [f32; 4] = [0.0, 1.0, 3.0, 7.0];
 const CUT: f32 = 0.45;
