@@ -26,6 +26,18 @@ fn side_(m: f32, field: f32, s: f32) -> f32 {
   return smoothstep(-s, s, m + field);
 }
 
+// Whether some of a bog may lie there, by what is known of a place before its covers are told: never no where `coverWeights` lays one flat enough for its pools
+// (`poolOf`), its borders' field taken as wide as it goes, 2 either way. up: how far up its ground faces; low: how high over still water it is, m (1000: none near).
+fn bogMay_(summer: f32, rain: f32, half_: f32, term: f32, floor_: f32, up: f32, low: f32) -> bool {
+  let warm: f32 = summer - half_;
+  let wets: f32 = rain / max(0.02, 0.02 * warm + term);
+  // (Low by still water, higher where dry country's woods along it begin.)
+  let by_: bool = warm < 6.0 && low < select(3.4, 10.5, wets < 1.5);
+  let raised_: bool = warm < 6.0 && floor_ > 0.65;
+  let blanket_: bool = rain > 0.9 && summer < 18.0 && warm < 15.0 && warm > 0.0;
+  return up > 0.99 && (by_ || (wets > 1.3 && (raised_ || blanket_)));
+}
+
 // (So high over its sea, m, for its covers; sealess: 1 where that does not reach, cover.ts inland.)
 fn overSea(above: f32, sealess: f32) -> f32 {
   return select(above, abs(above) + 1.8, sealess > 0.5);

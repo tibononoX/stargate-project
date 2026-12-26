@@ -142,3 +142,36 @@ pub fn game_biome(quick: QuickBiome, salt: bool, dry: bool) -> Biome {
         Mediterranean => Biome::Mediterranean,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What is asked before a place's covers are (`bogMay_`, `draw/shaders/made/near_kept.wgsl`) never says no where they have some of a bog flat enough for
+    /// pools: the pools went as one came near (2026-12-26). And says no in a warm country, where they were asked for nothing.
+    #[test]
+    fn no_bog_is_missed_before_its_covers_are_asked() {
+        let world = World_::zeroed();
+        let mut chance = 0x9e37_79b9u32;
+        let mut any = |from: f32, to: f32| {
+            chance = (chance ^ (chance << 13)).wrapping_mul(0x5bd1_e995) ^ (chance >> 15);
+            from + (to - from) * (chance >> 8) as f32 / (1u32 << 24) as f32
+        };
+        let (mut bogs, mut asked) = (0, 0);
+        for _ in 0..400_000 {
+            let (summer, half, rain, term, field) = (any(-4.0, 32.0), any(0.0, 25.0), any(0.05, 3.5), any(0.0, 0.28), any(-1.8, 1.8));
+            let (warm, floor, tan) = (summer - half, any(0.0, 1.0), any(0.0, 0.08));
+            let low = if any(0.0, 1.0) < 0.5 { 1000.0 } else { any(-1.0, 6.0) };
+            let mut s = State::new(&world);
+            (s.wetTan_, s.wetFloor_, s.wetLow_, s.wetRun_, s.wetSoft_) = (tan, floor, low, 0.0, 0.05);
+            let (growing, dry, wets) = (s.growingWarmth(warm, half), s.dryOf(rain, 0.5), rain / (0.02 * warm + term).max(0.02));
+            s.coverWeights(summer, warm, warm - half, wets, growing, dry, term, 0.0, field, 0.1, 40.0);
+            let (bog, may) = (s.cw26_, s.bogMay_(summer, rain, half, term, floor, 1.0 / tan.hypot(1.0), low));
+            bogs += usize::from(bog > 0.0);
+            asked += usize::from(may);
+            assert!(may || bog <= 0.001, "{bog} of a bog missed: summer {summer}, warm {warm}, rain {rain}, wets {wets}, term {term}, field {field}, floor {floor}, tan {tan}, low {low}");
+            assert!(!may || warm < 15.0);
+        }
+        assert!(bogs > 10_000, "bogs among them: {bogs}, asked {asked}");
+    }
+}
