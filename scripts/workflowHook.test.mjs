@@ -375,41 +375,53 @@ test('the plan\'s figures are asked of one session an hour, where there is an ov
   }
 });
 
-test('the plan\'s pace is told as a session starts and once at each change, never an old one, nor to those of the trial while it lasts', () => {
+test('the plan\'s pace is told as a session starts and once at each change, with what is its own for the day, and never an old one', () => {
   const turns = mkdtempSync(path.join(os.tmpdir(), 'pace-'));
-  const now = Date.UTC(2026, 11, 24, 12);
-  const pace = (level, at = now) => writeFileSync(path.join(turns, 'pace.json'), JSON.stringify({ level, at, used: 46, day: 13, may: 19, goal: 99 }));
+  const now = Date.UTC(2026, 11, 26, 12);
+  const pace = (level, more = {}) => writeFileSync(path.join(turns, 'pace.json'), JSON.stringify({ level, at: now, used: 46, day: 13, may: 19, goal: 99, from: 7, another: 4, shares: { a: [15, 3] }, ...more }));
+  const says = (id, anew = false, who = 'sea') => paceTold(turns, id, () => who, now, anew);
   try {
-    expect(paceTold(turns, 'a', () => 'sea', now, true)).toBeUndefined();
+    expect(says('a', true)).toBeUndefined();
     pace('usual');
-    expect(paceTold(turns, 'a', () => 'sea', now, true)).toBeUndefined();
+    expect(says('a', true)).toBeUndefined();
     pace('more');
-    expect(paceTold(turns, 'a', () => 'sea', now)).toMatch(/46 % used, 13 % in the last 24 hours, 19 % a day.*goal of 99 %. So use more/);
-    expect(paceTold(turns, 'a', () => 'sea', now)).toBeUndefined();
-    expect(paceTold(turns, 'a', () => 'sea', now, true)).toContain('use more');
-    expect(paceTold(turns, 'b', () => 'tickets', now)).toBeUndefined();
-    expect(paceTold(turns, 'b', () => 'tickets', now + 864e5)).toBeUndefined();
-    pace('save', now + 864e5);
-    expect(paceTold(turns, 'b', () => 'tickets', now + 864e5)).toContain('Quality never gives');
-    pace('usual');
-    expect(paceTold(turns, 'a', () => 'sea', now)).toContain('back to the usual');
-    pace('more', now - 4 * 36e5);
-    expect(paceTold(turns, 'a', () => 'sea', now)).toBeUndefined();
-    // How much, and what this session took; again within a level once it has moved by a quarter, two hours later.
-    const tight = (times, at) => writeFileSync(path.join(turns, 'pace.json'), JSON.stringify({ level: 'tight', at, used: 70, day: 29, may: 15, goal: 99, times, took: { a: 48, c: 2, d: 48, e: 9, f: 8, g: 7 } }));
-    tight(48, now);
-    const told = paceTold(turns, 'a', () => 'sea', now);
-    expect(told).toContain('All sessions together: about 50 % less than now. Yours took 4.8 % in those 24 hours, 1 of 6: one of the four that took the most');
-    expect(told).toContain('go much easier');
-    expect(paceTold(turns, 'c', () => 'land', now)).toContain('Yours took 0.2 % in those 24 hours, 6 of 6. So');
-    expect(paceTold(turns, 'h', () => 'new', now)).toContain('less than now. So');
-    tight(30, now + 36e5);
-    expect(paceTold(turns, 'a', () => 'sea', now + 36e5)).toBeUndefined();
-    expect(paceTold(turns, 'a', () => 'sea', now + 2.5 * 36e5)).toContain('70 % less');
-    tight(28, now + 5 * 36e5);
-    expect(paceTold(turns, 'a', () => 'sea', now + 5 * 36e5)).toBeUndefined();
+    expect(says('a')).toMatch(/46 % used, 13 % in the last 24 hours, 19 % a day.*goal of 99 %. So there is room[^]*waste/);
+    expect(says('a')).toBeUndefined();
+    expect(says('a', true)).toContain('there is room');
+    pace('save');
+    const save = says('a');
+    expect(save).toMatch(/Yours may take 1.5 % of it today; 0.3 % is gone. So go easy[^]*What the owner asked today; the piece in hand; bugs[^]*the first four[^]*Quality never gives/);
+    expect(save.length).toBeLessThan(1300);
+    expect(says('new')).toContain('Yours may take 0.4 % of it today; nothing is gone');
+    // Half of it, then all of it, once each; from nothing the next day.
+    pace('save', { shares: { a: [15, 7] } });
+    expect(says('a')).toBeUndefined();
+    pace('save', { shares: { a: [15, 8] } });
+    expect(says('a')).toBe("The Claude plan's pace: Yours may take 1.5 % of it today; 0.8 % is gone. That is half of it, or more.");
+    expect(says('a')).toBeUndefined();
+    pace('save', { shares: { a: [15, 15] } });
+    expect(says('a')).toContain('That is all of it: finish the piece in hand');
+    expect(says('a')).toBeUndefined();
+    pace('save', { from: 8, shares: { a: [15, 1] } });
+    expect(says('a')).toBeUndefined();
+    pace('save', { from: 8, shares: { a: [15, 9] } });
+    expect(says('a')).toContain('half of it');
+    // No amount where nobody is to ease; the waste is spoken of all the same.
+    pace('usual', { shares: { a: [15, 15] } });
+    expect(says('a')).toMatch(/goal of 99 %. So all is as usual.\n- What is saved is waste/);
+    // The sessions the owner favours keep their pace.
+    writeFileSync(path.join(turns, 'favour.json'), '{"tags":["World"],"whos":["sea"]}');
+    pace('tight');
+    expect(says('a')).toMatch(/keep your pace: the owner favours[^]*waste/);
+    expect(says('b', false, 'land')).toMatch(/go much easier[^]*the first three/);
+    // An old one, one of an overview of before that tells no amounts, and one half written.
+    pace('more', { at: now - 4 * 36e5 });
+    expect(says('a')).toBeUndefined();
+    pace('save', { shares: undefined, another: undefined, from: undefined });
+    expect(says('b', false, 'land')).toMatch(/goal of 99 %. So go easy/);
+    expect(says('b', false, 'land')).toBeUndefined();
     writeFileSync(path.join(turns, 'pace.json'), '{"lev');
-    expect(paceTold(turns, 'a', () => 'sea', now)).toBeUndefined();
+    expect(says('a')).toBeUndefined();
   } finally {
     rmSync(turns, { recursive: true, force: true });
   }

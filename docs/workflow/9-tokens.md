@@ -142,34 +142,36 @@ in claude.ai, for all their projects at once.
 
 ## By the plan's pace
 
-What it did in its first two days, and what is proposed: [13](13-the-plans-pace.md).
+What it did in its first two days, why it was changed on 2026-12-26 and what is held against it: [13](13-the-plans-pace.md).
 
 The owner, 2026-12-24: "can you tie this up so sessions becomes more inclined to used tokens (use workers etc) when we're short of where we should be to hit the target, and slow down a bit when
 we're ahead? Some kind of automatic throttling of each sessions". Agreed between Tool - Overview app and Doc - Research and plans the same day.
 
-The overview reckons a level by what a day may take to reach the owner's goal over what goes now: the last 24 hours, a third of it the last six (`rust/overview/src/view/week.rs`, `level`). Between
-two readings of the Claude app it goes by what the sessions cost, a percent for as many dollars as the readings of the last two days show, not the week as a whole: on 2026-12-25 the week said 8 %
-a thousand dollars and those hours 16, and 29 % a day was told as 17. Checked on that day's 19 readings, six hours ahead it is off by half a percent, by 3.6 before. It writes the level in `pace.json` beside the
-turns while it is open. `scripts/workflowHook.mjs` tells it to each session as it starts, then each time it changes, or what may go has moved by a quarter since (two hours later at least), with how much less or more all are to take and what that session took in the last 24 hours: the four heaviest ease first; one older than 3 hours counts for nothing.
+The overview reckons a level by what a day may take to reach the owner's goal over what goes now: the last two days, a quarter of it the last six hours (`rust/overview/src/view/week.rs`; the level, its
+turning and the amounts, `pace.rs`). Between two readings of the Claude app it goes by what the sessions cost, a percent for as many dollars as the readings of the last two days show, not the week as a whole
+(on 2026-12-25 the week said 8 % a thousand dollars and those hours 16, and 29 % a day was told as 17). It writes the level in `pace.json` beside the turns while it is open.
+`scripts/workflowHook.mjs` tells it to each session as it starts and each time it changes; one older than 3 hours counts for nothing.
 
 | Level | When | What a session does |
 |---|---|---|
-| **More** | A day may take over 1.15 times as much | One fresh helper reads a risky piece before it is handed over, given the change and not one's opinion; plans, research and tickets' causes looked into ahead; the next step begun at once, inside the phase agreed. Two helpers at once at most, no review by many |
+| **More** | A day may take over 1.15 times as much | The next step of what the owner agreed may begin at once, inside the phase agreed: no more than that (it asked for helpers and for looking ahead until 2026-12-26: twice the cost a piece) |
 | **As usual** | Between | Nothing changes |
-| **Save** | Under 0.9 times | The piece in hand finished with all its care; the next if the owner asked for it or waits for it. Waste goes: nothing read twice, nothing begun ahead of need |
-| **Tight** | Under 0.65 times | The same, and the next only if the owner asked for it: otherwise it stops there and says what is next |
+| **Save** | Under 0.9 times | The piece in hand finished with all its care; the next, of the first four in the order below |
+| **Tight** | Under 0.65 times | The same, the next of the first three alone: else it stops there and says what is next |
 | **Landing** (2026-12-26) | From 97 % used, or with under three hours left of the pace of the day before; back past five | The piece in hand finished, committed, handed over; nothing begun; what the owner asks is done, once they are told how little is left. At 100 all stop where they stand |
 
-- At every level, reading that stands alone goes to a helper: it never fills the main conversation.
+- **Waste goes at every level**: all asked for in one answer, few lines printed, nothing read twice, what stands alone to a helper, so that it never fills the main conversation.
+- **What goes first**: what the owner asked today; the piece in hand; bugs they reported; the agreed plan's next step; other tickets; research and tidying ahead of need.
+- **An amount each, for the day**, under "save" and "tight" alone (else what one leaves, another takes): today's part of what is left to the goal, shared by what each took in the last two days, a favoured
+  one's double, one that took little as half of the mean. It is told with the level, then as half and all of it is gone. All of it gone: the piece in hand is finished, another only if the owner asks for it.
+- **The sessions the owner favours** in the turns' line (`favour.json`, theirs alone to write) keep their pace under both; none favoured, all are told alike.
 - **Quality never gives**, at any level (the owner, 2026-12-25: "I want to maintain quality that's very important, it's okay if some work take a bit more time"): the same thought, tests, checks and
   looks in the open copy, and a helper where it makes the piece better. What gives is how much is begun, and what is wasted.
-- "More" is for better work, never padding or what nobody asked for. The computer is shorter than the tokens: it goes to reading, checking and planning, not to builds and pictures.
 - **The landing goes by what the sessions told of the plan alone** (`landing`, `told.jsonl`), so it is told with the overview closed too; what the overview reckons since counts where it is newer. The plan is
   asked for once an hour, every 20 minutes in the week's last 24 hours. Once the week starts again, each is told to go on.
-- A level holds an hour at least, and goes back only past a margin (1.05, 1.0, 0.75), so that it does not come and go; a tighter one begins at once.
+- A level holds an hour at least, goes back only past a margin (1.05, 1.0, 0.75), and turns only when two of the Claude app's figures ask for it one after the other; a tight one and the landing begin at once.
 - The percent is of the whole account, other projects too, so the level is one for all. Fable's own limit is left out of it.
 - **Nobody's effort setting is touched.** The trial above showed no saving at `medium`, and it was not kept: "save" does not mean `medium`.
-- **Until the trial is read** (2026-12-25, 09:00) its three sessions and the two they are held against are told no level: it would spoil the comparison.
 - It wakes no session that rests or waits for the owner.
 
 ## Measuring it again
