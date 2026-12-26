@@ -1,6 +1,6 @@
 # The ground, 18: the land's own shapes, from 5 to 200 m, in every biome
 
-Part of [the ground](../20-the-ground.md). **Asked for by the owner on 2026-12-25**, by Game - Rust conversion. Its forms are to be seen in pictures first, and go in the game on the owner's word.
+Part of [the ground](../20-the-ground.md). **Asked for by the owner on 2026-12-25**, by Game - Rust conversion. Its forms were seen in pictures first; **the owner's yes on 2026-12-26** to all but the lava plain, which is drawn again.
 
 ## What was asked
 
@@ -60,9 +60,9 @@ And the other biomes have no shape of their own at all: a savanna, a wood, a des
 | Step | What it brings | State |
 |---|---|---|
 | **F1. The forms drawn** | The frozen plain in snow and in summer, the moor, the stony desert, the sand sea, the badlands, the lava, a savanna: each drawn as a piece of land from the air, outside the game. Not drawn: the woods, a meadow, a beach, bare rock, seen in the game as each is built | **Drawn and shown to the owner on 2026-12-25**: "They're much much better already, but I'm not a fan of the frozen ones still"; to be researched, then drawn again, each kind |
-| **F1b. Researched and drawn again** | "Have Doc - Research and plans do some researches to help you out and improve each types of ground shapes again": what each kind really is, how it lies, how it is made; then all eight again, the frozen ones made anew | **In hand**, 2026-12-25: researched ([19](19-frozen-shapes.md), [20](20-the-other-shapes.md)); all drawn anew from it, the frozen ground as four plains, each in summer and in snow; **shown to the owner on 2026-12-25**, their word awaited |
+| **F1b. Researched and drawn again** | "Have Doc - Research and plans do some researches to help you out and improve each types of ground shapes again": what each kind really is, how it lies, how it is made; then all eight again, the frozen ones made anew | **In hand**, 2026-12-25: researched ([19](19-frozen-shapes.md), [20](20-the-other-shapes.md)); all drawn anew from it, the frozen ground as four plains, each in summer and in snow; **the owner's yes on 2026-12-26 to all but the lava**: "13 lava plains needs more work, where's the lava? Else, yes go". The lava plain is drawn again, with lava that runs and glows |
 | **F2. The rule they share** | How low, how high, how sheltered, how wet a place is by its form; read by the ground's kinds, the grass, the stones, the snow. The shares of it first, for the whole world, then the form that fills them ("From space down") | |
-| **F3. Into the game**, a biome at a time, whole each time: the frozen plain and the moor first (the picture's) | The land's heights, its light and colour, what grows and lies on it, near and far; the world in its colours from space; one way down from space over each with nothing that appears; timed | On the owner's word on F1b |
+| **F3. Into the game**, a biome at a time, whole each time: the frozen plain and the moor first (the picture's) | The land's heights, its light and colour, what grows and lies on it, near and far; the world in its colours from space; one way down from space over each with nothing that appears; timed | **Begun on 2026-12-26**, the owner's yes: the four frozen plains and the moor, then the stony desert, the sand sea, the badlands, the savanna; the lava plain once its new drawing has their yes |
 
 ## From space down [the design, 2026-12-25; nothing of it built]
 
