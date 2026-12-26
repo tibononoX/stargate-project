@@ -18,6 +18,7 @@ The terrain rules ([TERRAIN_RULES](../TERRAIN_RULES.md), their index) are writte
 | **Where mountains stand on a planet**: the Earth measured (how much land is mountains, its belts, plains, plateaus, peaks) and the rules it gives; **ours measured against it**, and which layer of the code makes each fault | [terrain/2.15](../terrain/2.15-where-mountains-stand.md), [2.16](../terrain/2.16-our-mountains-measured.md) |
 | **Snow**: rain or snow, how deep, how long it lies, the snow line along and across a range, the wind on ridges, cornices; on trees, rocks and boots, its sound; avalanches, scree; on other worlds | [terrain/3.13](../terrain/3.13-snow.md), [3.14](../terrain/3.14-snow-on-things-avalanches-scree.md) |
 | Rivers and lakes: the science in [terrain/3.10-3.11](../terrain/3.10-3.11-rivers-lakes.md); **how ours are made, why they climb, what to do** (2026-12-26: walked over 842 km, how others do it, steps RW1 to RW9) | [rust-plan/24](../rust-plan/24-rivers-and-lakes.md) |
+| **Prints and tracks**: how deep a boot goes and how long it stays, by ground, wind and climate, with sources; ground pressures; how ours are to be built, T1 to T9 (2026-12-26) | [rust-plan/26](../rust-plan/26-tracks.md) |
 | Coasts, glaciers, frozen ground, dunes, karst, caves, hillsides | [terrain/3](../terrain/3-surface.md) |
 | What past climates left: ice ages, sea levels, dried seas, megafloods, loess | [terrain/3.9](../terrain/3.9-deep-time.md) |
 | **Climate**: sunlight, spin, the air's belts, coasts, locked worlds, a giant's moon | [terrain/4](../terrain/4-climate.md) |
