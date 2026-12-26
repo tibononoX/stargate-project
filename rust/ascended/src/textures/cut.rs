@@ -39,7 +39,7 @@ const PLACES: &[Place] = &[
     at(NEAR, "        var h: f32 = laidGround_(gaS * hA + gbS * hB, gSole);\n", "        var h: f32 = overTold(gaS * hA + gbS * hB, gSole, o, select(gKb, gKa, gaS >= 0.5), px);\n"),
     at(
         NEAR,
-        "    c = groundToned_(c, stone_, gT.x, gA, gB, gBy, (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, kFine) * (1.0 - 0.15 * gHollow * gDeep);\n",
+        "    c = groundToned_(c, stone_, gT.x, gA, gB, mix(gBy, 1.0, gOne), (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, kFine) * (1.0 - 0.15 * gHollow * gDeep);\n",
         "    c = scaledTold(c, gT.x, gA, gB, gBy, gAt, gPlanes, kFine) * (1.0 - 0.15 * gHollow * gDeep);\n",
     ),
     at(NEAR, "    stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, kFine);\n", "    stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, kFine);\n    fellTold(&c, &gT, gAt.xz, gdx.xz, gdy.xz, kFine);\n"),

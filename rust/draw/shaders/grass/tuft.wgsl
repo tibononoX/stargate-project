@@ -120,7 +120,15 @@ fn shownOnGround(shown_: f32, q_: vec3f, y: f32, n: vec3f) -> f32 {
   }
   shown *= (1.0 - bare_) * (1.0 - smoothstep(-14.0 * fr.u_here.z, 14.0 * fr.u_here.z, -1.0 - summerHere(y + 0.7 * rough_ - 900.0 * max(0.0, 0.78 - n.y))));
   // (Nor under the season's snow: its summer less how much colder it is now, glTrial.ts seasonDrop, as the ground's, cover.ts.)
-  shown *= 1.0 - smoothstep(-0.3, 0.3, -1.0 - (summerHere(y) - fr.u_drop));
+  // (Its edge where the ground has it, made/ground.wgsl `snowNow_`: by the same patches, asked only where they could tell. Told by its warmth alone, grass stood all
+  // over a plain's snow in dark specks, 2026-12-26.)
+  var snowed_: f32 = -1.0 - (summerHere(y) - fr.u_drop);
+  if (shown > 0.0 && abs(snowed_) < 6.0) {
+    let edge_: f32 = raggedAt(q_, 0.0);
+    let choice_: f32 = clamp(2.4 * (0.55 * lookAt_(23, LOOK23_, q_, 2093) + 0.3 * lookAt_(24, LOOK24_, q_, 2093) - 0.425) + edge_, -1.0, 1.0);
+    snowed_ += 5.0 * ragged_ - 1.5 * (choice_ - farField(normalize(fr.u_up + q_ / world_.R_), 0.0));
+  }
+  shown *= 1.0 - smoothstep(-1.0, 0.2, snowed_);
   // (Nor by the sea's edge. Well under its level, its squares are bare already where that stands, land.ts coversAt; else a hollow lower than it.)
   shown *= select(smoothstep(0.2, 1.0, y - fr.u_sea), 1.0, y < fr.u_sea - 0.6);
   return shown;
