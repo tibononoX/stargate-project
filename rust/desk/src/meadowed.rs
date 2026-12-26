@@ -24,6 +24,9 @@ use crate::turfed::ALOFT;
 const REACH: f64 = 750.0;
 const COMES: [f64; 2] = [0.5, 0.8];
 const GOES: f64 = 0.7;
+/// From how high to how high over the ground, m, the first ring's come in right under the eye too, the near tufts leaving there (grass/tuft.wgsl has the same): by how far
+/// off along the ground alone there was a hole under one who flew, a few thin blades in it.
+const OVER: [f64; 2] = [30.0, 70.0];
 /// How deep each kind of picture's patch is, m; under how much cover a pixel of a card is left out (with one sample a pixel).
 const DEEP: [f32; 4] = [0.0, 1.0, 3.0, 7.0];
 const CUT: f32 = 0.45;
@@ -203,6 +206,7 @@ impl Meadowed {
         let shown = if on { (0..RINGS).take_while(|r| ring(*r).inner < REACH).count() } else { 0 };
         let shows = |round: &[f64; 4]| sight.shows([round[0] + by[0], round[1], round[2] + by[1]], round[3]);
         let mut told = [[[0f32; 4]; 8]; 2];
+        let over = ((high - OVER[0]) / (OVER[1] - OVER[0])).clamp(0.0, 1.0);
         for r in 0..RINGS {
             self.wanted[r].clear();
             self.rings[r].iter_mut().flatten().for_each(|c| c.seen = false);
@@ -212,7 +216,8 @@ impl Meadowed {
             let of = ring(r);
             let (cell, outer) = (of.cell, 2.0 * of.inner);
             let (i0, j0) = ((eye[0] / cell).floor() as i32, (eye[2] / cell).floor() as i32);
-            let (near, far) = (of.inner * COMES[0], outer.min(REACH));
+            let comes = if r == 0 { COMES.map(|c| c * (1.0 - over * over * (3.0 - 2.0 * over))) } else { COMES };
+            let (near, far) = (of.inner * comes[0], outer.min(REACH));
             for (di, dj) in &self.steps {
                 let at = (i0 + di, j0 + dj);
                 // (Its nearest and its farthest place from the eye: none of it in the ring, not wanted.)
@@ -233,7 +238,7 @@ impl Meadowed {
                 }
             }
             let ends = if outer < REACH { [outer * GOES, outer] } else { [1e6, 2e6] };
-            told[0][r] = [(of.inner * COMES[0]) as f32, (of.inner * COMES[1]) as f32, ends[0] as f32, ends[1] as f32];
+            told[0][r] = [(of.inner * comes[0]) as f32, (of.inner * comes[1]) as f32, ends[0] as f32, ends[1] as f32];
             told[1][r] = [(EACH * r.min(KINDS.len() - 1)) as f32, DEEP[r.min(DEEP.len() - 1)], CUT, 0.0];
         }
         self.taken((card, scene), chart, eye, &shows);

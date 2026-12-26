@@ -386,6 +386,16 @@ fn noWater() -> Water_ {
   return w;
 }
 
+// How much each of three cells in a row counts, `mid` the middle one, a place so far (`in_`) past the cell `at`: by a smooth curve; towards its square's edge, whose
+// next cell but one it does not hold, by the straight line between two, as the square beside has them too. By the curve alone the two sides told a river up to
+// 96 m apart, and its banks stood as a wall along the edge (ticket 116).
+fn nineBy_(at: i32, mid: i32, in_: f32) -> vec3f {
+  let t: f32 = f32(at - mid) + in_;
+  let curve: vec3f = vec3f(0.5 * (0.5 - t) * (0.5 - t), 0.75 - t * t, 0.5 * (0.5 + t) * (0.5 + t));
+  let from_edge: f32 = min(f32(at - 1), f32(64 - at)) + select(in_, 1.0 - in_, 2 * at > 64);
+  return mix(vec3f(max(0.0, -t), 1.0 - abs(t), max(0.0, t)), curve, smoothstep(0.0, 1.0, from_edge));
+}
+
 // Its water there (lod.ts waterWhole, the same; globeMap.ts WET and NEAR): its surface, its salt and its gravel between the four cells round it; its rivers (none asked for: whether
 // there are any) smoothed over nine (a quadratic B-spline: a straight line kept, no kink at a cell's edge), each by its number (nearWater.ts KNOWN).
 fn waterThere(rivers: bool) -> Water_ {
@@ -398,9 +408,8 @@ fn waterThere(rivers: bool) -> Water_ {
   let z: i32 = read_ + 128;
   w.a = mix(mix(fetch_u_tiles(vec3i(readAt_, z), 0), fetch_u_tiles(vec3i(readAt_ + vec2i(1, 0), z), 0), readIn_.x), mix(fetch_u_tiles(vec3i(readAt_ + vec2i(0, 1), z), 0), fetch_u_tiles(vec3i(readAt_ + vec2i(1, 1), z), 0), readIn_.x), readIn_.y);
   let mid: vec2i = clamp(readAt_ + vec2i(step(vec2f(0.5), readIn_)), vec2i(1), vec2i(64));
-  let t: vec2f = vec2f(readAt_ - mid) + readIn_;
-  let wx: vec3f = vec3f(0.5 * (0.5 - t.x) * (0.5 - t.x), 0.75 - t.x * t.x, 0.5 * (0.5 + t.x) * (0.5 + t.x));
-  let wy: vec3f = vec3f(0.5 * (0.5 - t.y) * (0.5 - t.y), 0.75 - t.y * t.y, 0.5 * (0.5 + t.y) * (0.5 + t.y));
+  let wx: vec3f = nineBy_(readAt_.x, mid.x, readIn_.x);
+  let wy: vec3f = nineBy_(readAt_.y, mid.y, readIn_.y);
   // (Those near, each once, up to eight, four to a vector: no array written by a number worked out as it runs, which Windows' compiler takes minutes over, 2026-12-16. Each's number; by its
   // mouth, the one it runs into there, under 0 by its right; its sums over the cells that know of it: how many, its off, its width, its bed, how much of a river, its threads.)
   var calm: f32 = 0.0;

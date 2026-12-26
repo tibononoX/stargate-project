@@ -208,7 +208,9 @@ fn laid_(q: vec3f, land: vec2f, px: f32, hills: f32, J: mat3x3f, Q: ptr<function
   // (The finer sizes from the largest down, each held by those larger than it only: relief.ts heldRelief.)
   fineRise_ = 0.0;
   // (Its widest gullies first, down its broad slopes; the finer ones down theirs too, once its crests of 860 m and its hills of 620 are there.)
-  let low: f32 = 1.0 - smoothstep(0.35, 0.6, select(A.x, select(z.s, overBed_, ours), land.x > 0.0));
+  // (By its rolling hills where it has no mountains, by those where it has, the one into the other: told by the one or the other at once, its gullies and their
+  // fans stood up to 10 m higher on one side of the line where its mountains begin.)
+  let low: f32 = 1.0 - smoothstep(0.35, 0.6, mix(A.x, select(z.s, overBed_, ours), smoothstep(0.0, 0.1, land.x)));
   gullied_(0, 2, q, low, px, &z);
   let mx: f32 = z.mx;
   if (land.x > 0.0) {

@@ -23,6 +23,7 @@ The land's height between what the map holds and the pebbles: hills, uplands, ma
 - `world/tests/glaciers.rs`
 - `world/tests/shallows.rs`
 - `world/tests/meres.rs`
+- `world/tests/walls.rs`
 - `desk/tests/sea.rs`
 
 **Door**: none of its own: asked through `world/rules/land.wgsl` ([rules once](rules-once.md)), or by name from a shader (`reliefOf`, `reliefRise`: how much higher one width of a pixel sees it than another, each size read once for both; `reliefSlopes`, `cratersOf2`, `craterFresh`).
@@ -67,6 +68,7 @@ in the rule itself. Not by `world/rules/kit_airless.wgsl`: that moves what is dr
 - One's bank rises by degrees (50.1 N, 131.8 E, points 3 m apart): none of its shore's steps over 3 m, fewer than one in twenty over 1 (60 and 123 of 648 till 2026-12-26, a row of teeth, ticket 166: begun 0.6 m over its water, its bumps let be within a few metres of it; now 3 % for 20 m, its bumps over 80): `a_smallest_lake_s_bank_is_no_row_of_teeth`.
 - Its land's slope has no fold along the lines between its map's cells: at 1.3365 N, 48.826 E it jumped by 0.23 across one and a slope's stones ended there as if by a ruler (ticket 170), 0.04 since 2026-12-26: `no_fold_runs_along_its_map_s_cells`. The map is read there by a curve over nine cells (`made/pieces.wgsl` `curved_`), by straight lines still by a lake, whose bank is laid by them, and along a tile's edge.
 - No cliff stands between two of its smallest lakes: over 23 km there, points 60 m apart, no more than 5 steps over 60 % steep besides those of the same land without them (5; with them 37 till 2026-12-24, their land let go within 50 m half way between two): `no_cliff_stands_between_its_smallest_lakes`.
+- No wall stands in the land where no rule means one (tickets 116 and 148; `world/examples/walls.rs` looks for them: a rise of 2 m and more within 0.25). Four things made them, all on 2026-12-26: a small lake there or not by its district's share at each place of its own land (it goes by its middle's now, its shore drawing back as the share falls: `mereLeft_`, `meres.wgsl`); two squares of the map telling another river along the edge they share (`nineBy_`, `made/inputs.wgsl`); how high a place stands over a lake far under it (`overWater`, `made/rivers.wgsl`); how low it lies, told by its hills on one side of the line where mountains begin and by its mountains on the other (`laid_`, `relief.wgsl`): `no_wall_stands_across_a_slope` (world/tests/walls.rs), at five where one stood.
 - The relief and the craters are what the same sums give in numbers twice as long, at 300 points of two worlds: `the_relief_is_as_its_long_sums_have_it`.
 
 ## Why so
