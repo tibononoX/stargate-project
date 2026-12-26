@@ -50,7 +50,7 @@ The owner, flying it; each seen in an open copy: out of the seat in flight, the 
 
 ## Asked for on the way, 2026-12-26
 
-The owner, flying it. Six, all in hand:
+The owner, flying it. Six, then a seventh:
 
 - **What stands out** ("rework the auto listing of POIs, new stuff got added into the game and POIs should really be stuff that stands out of the ones we have currently"): of each kind the few greatest of the world, apart from each other, the greatest called so ("Deepest canyon"): erupting volcanoes, high ones, calderas, craters, basins, canyons, peaks, glaciers, deltas, fjords, lakes, salt flats, hot springs; some 60 a world at the most, 827 before. Each then read on its true ground: a peak at its own summit, a glacier at its own end. No waterfall, arch nor cave: the game has none yet.
 - **The arrow** ("is behaving wrongly, and most of the time isn't showing a clear direction"): what is picked has an arrow of its own, larger, always out from the view's middle on the side it points to; behind one, it says left or right along the horizon, not over one's head; all else gives way to it.
@@ -58,6 +58,7 @@ The owner, flying it. Six, all in hand:
 - **Nearer and farther by their own keys** ("Add a binding to ZOOM in and Out of those "radar" things instead of using up and down menu"): Page Up and Page Down, the pad's + and −; a controller's cross while that display is in hand.
 - **The wheel on a controller** ("it should open it instantly and close that menu instead of waiting for your to release"): a stick pushed three quarters of its way, or one of the ways, brings that one out and the wheel goes.
 - **The wheel with a flight stick** ("shouldn't take pitch/roll into inputs llike a mouse would"): it never pushes the wheel, and goes on flying the jumper under it.
+- **A pitch ladder in flight** ("When in flight mode, I want pitch lines like this, to have better spatial awareness when flying up etc", with a sketch over a picture of ours; "doesnt need to follow the exact visual"): rungs over and under the horizon, each where that angle truly is in the sky, centred on the way it goes: a long one every 10°, its figure in its middle, a short one between; dashed under the level; straight up and straight down marked. In hand.
 
 ## For the owner to say
 

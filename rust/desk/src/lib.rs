@@ -67,6 +67,7 @@ pub mod hud_modes;
 pub mod hud_outside;
 pub mod hud_painter;
 pub mod hud_holo;
+pub mod hud_ladder;
 pub mod hud_land;
 pub mod hud_dock;
 pub mod hud_names;

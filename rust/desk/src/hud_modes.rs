@@ -177,6 +177,10 @@ impl ByMode {
                 let (north, east) = compass(place.globe.from_map([0.0, 1.0, 0.0]), land.chart.frame(at.up), at.up);
                 let seen = Seen { north, east, going: flight.going };
                 crate::hud_flight::flight(painter, (laid, glass), edged, &seen);
+                // (From outside, how it lies is seen.)
+                if !laid.rail.foot {
+                    crate::hud_ladder::ladder(painter, glass, flight.going);
+                }
             }
             Mode::Hover => {
                 // (High over the ground it is off, and nothing of it read.)
