@@ -126,8 +126,6 @@ fn main_() {
   let gdy: vec3f = dpdy(v_at);
   if (fr.u_groundOn > 0.5 && px < 2.58) {
     let gNear: f32 = select(0.0, 1.0 - smoothstep(fr.u_nearGround.x, fr.u_nearGround.y, off), off < fr.u_nearGround.y);
-    // (As the ground farther off is, its materials in their mean: what it goes into below.)
-    let gFar: vec3f = c * mix(bareMean_, vec3f(1.0), gNear);
     // (In the order its colours are laid, farLand: its cover's rock, its cover's snow and the season's, then its lines, the bare rock's over the
     // snow. The snow's first, as it was, a plateau of bare rock had the snow's texture, 2026-12-12.)
     let gSnow: f32 = mix((1.0 - (1.0 - cw0_) * (1.0 - snowNow_)) * (1.0 - lines_.x), 1.0, lines_.y);
@@ -390,9 +388,6 @@ fn main_() {
     let gLow: f32 = select(0.5, 1.0 - smoothstep(0.25, 0.6, mix(gHb, gHa, gBy)), gHa >= 0.0);
     let gWet: f32 = clamp(max(gRainy, gSeep) * gSoaks * (0.20 + (1.0 - 0.20) * gLow) + gMud * (1.0 - gBy * f32(gKa != 10)), 0.0, 1.0) * gKeep;
     c *= mix(vec3f(1.0), vec3f(0.76, 0.76, 0.8), gWet) * (1.0 - 0.22 * gSeep * gSoaks);
-    // (One material laid whole over the other, their heights read as their means, is patches of hard edges at any size: gone into their mean by where that is told
-    // alone. Cut there, a moon with no air had a line across it, ticket 173.)
-    c = mix(gFar, c, gKeep);
     // (Its two materials' heights there, by their shares as its depth has them; how deep they stand, m, by four.)
     var rB: f32 = gWb * smoothstep(0.20, 0.40, gWb);
     let rA: f32 = gWa / max(gWa + rB, 1e-6);
@@ -408,12 +403,12 @@ fn main_() {
     ring2 = vec4f(iceGloss_(gWet, 0.0), ringWood_, 0.0, 0.0);
     return;
     // (Their bumps: the light as on its finer slopes, R2.)
-    let gFacing: f32 = dot(normalize(gN - gKeep * gT.yzw), fr.u_sunTo);
+    let gFacing: f32 = dot(normalize(gN - gT.yzw), fr.u_sunTo);
     lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
     lit *= 1.0 - 0.85 * gShadow;
     if (fr.u_globe.w >= 1.5) {
       wetGround_ = gWet * (1.0 - gShadow);
-      wetN_ = normalize(gN - gKeep * gT.yzw);
+      wetN_ = normalize(gN - gT.yzw);
     } else {
       lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);
     }
@@ -424,8 +419,6 @@ fn main_() {
 }
 
 var<private> o: vec4f;
-// What its bare ground's materials make of the far land's colour in their mean, where `farLand` leaves them out.
-var<private> bareMean_: vec3f = vec3f(1.0);
 
 // The ground as it is kept: its colour (the root of half of it) and how its bumps tilt it up; how they tilt it along (x and z), by four, about a half, how high they stand
 // (0 to 1), how deep (m, by four).
@@ -505,11 +498,8 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   let woods: f32 = crownsShown(stood_ * crownsC_, up, off);
   woods_g = woods;
   floor_ = floorShare(stood_ * crownsC_, soil_);
-  // (Untinted where its materials are laid one by one: by the pixel they go by, seven tenths of this one. By this one whole, both were laid over a stretch.)
-  let told: bool = fr.u_groundOn > 0.5 && 0.7 * px < 2.58;
-  let tinted: vec3f = soilC_ * bareTint(soilC_, stone_, bared_, saltK_, own_.y);
-  let litter: vec3f = floorNow_(leafC_, firsC_, north_);
-  let open: vec3f = among(among(meadow_, select(tinted, soilC_, told), soil_), litter, floor_);
+  let bare_: vec3f = soilC_ * select(bareTint(soilC_, stone_, bared_, saltK_, own_.y), vec3f(1.0), fr.u_groundOn > 0.5 && px < 2.58);
+  let open: vec3f = among(among(meadow_, bare_, soil_), floorNow_(leafC_, firsC_, north_), floor_);
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
   crownNorth_ = north_;
   var c: vec3f = open;
@@ -527,10 +517,5 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   c = mix(c, fr.u_snow * 0.97, lies_);
   canopy_ = woods * (1.0 - cw1_) * (1.0 - cw0_) * (1.0 - lies_) * (1.0 - lines_.x) * (1.0 - lines_.y);
   c = mix(c, stone, lines_.x);
-  c = mix(c, ice, lines_.y);
-  if (told) {
-    let more: vec3f = among(among(meadow_, tinted, soil_), litter, floor_) - open;
-    bareMean_ = 1.0 + more * (1.0 - woods) * (1.0 - cw1_) * (1.0 - cw0_) * (1.0 - lies_) * (1.0 - lines_.x) * (1.0 - lines_.y) / max(c, vec3f(0.02));
-  }
-  return c;
+  return mix(c, ice, lines_.y);
 }
