@@ -3,7 +3,7 @@
 Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner, 2026-12-17: how each improvement to the land fits the new architecture, and whether it comes **during** the conversion or **after** it ("instead of writing old code might just be better to
 upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 6 included. Hours are guesses; the table below says what was meant then.
 
-**Where it stands** (2026-12-23):
+**Where it stands** (2026-12-26). 9, 12 and 13 are World - Better land's since that day, on the owner's word ("have a session handle Better land, erosion with tracks and caves"):
 
 | | |
 |---|---|
@@ -12,9 +12,12 @@ upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 
 | 5 | The new light's (lamps by squares: [15](15-the-new-light.md), L3); till then the ten nearest fires |
 | 6 | The look it was for is met another way, by a finer mesh ([13](13-one-flow-from-space.md), step 4). The mesh split by its error is not made: it would give speed only, and is offered to "Speed" |
 | 8 | Built: [13](13-one-flow-from-space.md), step 6, on all land with air |
-| 9 | Not built. The valleys of mountains are asked for by [18](18-where-mountains-stand.md), steps 5 to 7; the rest in [the backlog](../backlog/03-the-3d-game.md) |
+| 9 | Next: once closed lakes keep their rivers ([rivers and lakes](24-rivers-and-lakes.md), RW2), for both change the same map. The valleys inside mountains are done by [18](18-where-mountains-stand.md), steps 5 to 7 |
 | 10 | In part: moss, small stones, litter and wet hollows |
-| 12, 13 | Not built: [the backlog](../backlog/03-the-3d-game.md) |
+| 12 | **Begun on 2026-12-26**: [how it is built](#12-things-that-last) |
+| 13 | After 9 and 12, a plan of its own first |
+
+**Research first** (the owner, 2026-12-26, in the evening: "Have Doc - Research and plans do a detailed, step by step research on your plans first, so you know what you have to do"): 9, 12 and 13 are researched by Doc - Research and plans before anything more is built. What was written of 12 before that word, not built nor tried, waits on World - Better land's branch.
 
 ## The answer
 
@@ -124,6 +127,15 @@ After 2, a module and a row each: cracked mud, salt crust, moss, scree, black sa
 - A grid of small squares round each player and each landing: how pressed, how wet, how burnt, how deep in snow. (What a print takes of each kind of ground and its state, and why it cannot be worked out from the place: [the ground's plan, part 8](20-the-ground/08-what-stands-and-what-crosses.md), 2026-12-23.) Read by the ground's colour and slope, and by the footsteps' sound.
 - Kept by place (`rust/docs/recipes/something-kept-by-place.md`), the oldest let go; what is large (a crash, a landing) saved with the world.
 - It belongs to the game, not to the drawing: the fixed beat writes it, so that players may share it later.
+
+**How it is built** (2026-12-26). Another way than the grid above, for one reason: a grid costs a reading at each pixel of each frame and holds only what lies round it, while a mark is a place, a way and a moment.
+
+1. Each print is kept by its place on the planet (`rust/sim/src/marks.rs`), a list a world, the oldest let go. The player's boots and the jumper's belly write it.
+2. It is painted into the near ground's own kept pictures (the rings, `rust/draw/src/rings.rs`) with the ground itself, by what the ground is there: how deep, how sharp, how soon it heals, wet or not (`rust/draw/shaders/ground/marked.wgsl`). A frame pays nothing for it; a new print paints again the few points it covers.
+3. Its relief, its shade and its wet are the ground's own, seen as stones and ripples are.
+4. Kept with the world: there again on coming back.
+
+It is step G11 of [the ground's plan](20-the-ground/06-the-steps.md).
 
 ### 13. Caves and overhangs
 
