@@ -2,7 +2,7 @@
 
 A multiplayer Stargate SG-1 dial simulator, coded by hand. Live: https://stargate.tibuntu.fr, on a small VPS shared with Questline (CapRover).
 It is being rebuilt on the branch `rebuild` (docs/REBUILD_PLAN.md). The old app stays in `legacy/` until the cutover, but that is its branch `main`: the live site
-runs `dev`, which has 14 commits `main` never got. For how the live app looks or behaves, read `git show origin/dev:frontend/...` or the site itself.
+runs `dev`, which has 14 commits `main` never got.
 
 Everything here is the owner's rule. Every session loads this page, so it holds only what every session needs: a rule for one part of the work goes in the doc of that part.
 
@@ -10,8 +10,8 @@ Everything here is the owner's rule. Every session loads this page, so it holds 
 
 - **To know or research anything** (science, the show, how other games do it, how a part of ours works, a plan, a decision): docs/KNOWLEDGE.md first. It names the
   file that holds it: open that one alone, and research only what isn't there. What you find goes in the docs.
-- **Before you change anything drawn**: docs/LOOK_RULES.md, its "Everything" and the part you are changing. The game as it is now is the reference: never change or
-  simplify how it looks unless the owner asked.
+- **Before you change anything drawn**: docs/LOOK_RULES.md, its "Everything" and the part you are changing. The Rust game as it is now is the reference: never change
+  or simplify how it looks unless the owner asked.
 - **Before you make any interface** (a menu, a panel, a tool, a status page): docs/UI_STYLE.md, the gate room's computer, the baseline since 2026-12-17; the 2D game keeps its own.
 - **Which file does what**: docs/LAYOUT.md, then the part you work in. In short (npm workspaces, Node >= 22, ESM): `packages/shared/` the pure rules, no IO; `server/`
   Express 5, socket.io, SQLite; `web/` React 19 + Vite 8: the game, its WebGL scene, its sound, the hub's tools; `mobile/` the Android app; `desktop/` Play in 3D in
@@ -21,6 +21,8 @@ Everything here is the owner's rule. Every session loads this page, so it holds 
 
 ## How to work
 
+- **The old game is disregarded completely** (the owner, 2026-12-26): the Rust game is never compared with the web game or the live site, in tests, pictures, timings or tickets,
+  and a difference from it is no fault. It is held to the owner's words, our docs, the show, and its own kept answers.
 - **Sessions side by side** (the owner, 2026-12-23, "a baseline for every current and future sessions"): [docs/WORKFLOW.md](docs/WORKFLOW.md), before your first build.
   In short: any build, test run or run of pictures takes a turn, `node F:/devWeb/stargate-react/scripts/turn.mjs --who=<short name> -- <command>` (two at once, a third where the processor has room; `--timing`, alone),
   in the background while you write the next piece; Rust is built with `--profile live` only; each finished piece is committed on your own branch and handed to the one session
