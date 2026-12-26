@@ -1,0 +1,44 @@
+# Rivers and lakes
+
+**Researched on 2026-12-26, asked for by the owner that day ("how we make them right now, what's wrong with them, and what to do to improve them by a lot (for ex, I saw rivers going uphill and downhill then uphill again, not good)"). Nothing of it is in the game. It waits for the owner's word on the choices below.**
+
+By Doc - High Intensity. Read in the Rust code, measured once with no window, the rest looked up. Three parts:
+
+| Part | What it holds |
+|---|---|
+| [1. How they are made now](24-rivers-and-lakes/01-how-they-are-made.md) | From the planet's map to a pixel, by file and function: where water runs, beds, curves and streams, the tile's rule, the near land, what is drawn, each distance |
+| [2. What is wrong, and why](24-rivers-and-lakes/02-what-is-wrong.md) | The uphill rivers measured and their cause; the cases asked about; lakes and tickets 166 and 178; the rest, each marked proved, seen or suspected |
+| [3. What to do](24-rivers-and-lakes/03-what-to-do.md) | The figures lacking, how others do it, three ways weighed, the steps RW1 to RW9, the owner's choices, the sources |
+
+## The three things that matter most
+
+1. **A river's water has no height of its own.** Its top is the land's height on the river's line (`waterOn`, `made/rivers.wgsl`: `surface = h - bank`). The rivers' courses and beds do fall all the way, on the map, in the tiles and in the streams; then the near land's rule lays the rolling land (80 to 8.6 km long, up to 350 m each way) on the line whole, and the water rides it.
+2. **It is the rule on high ground, not a rare place.** Walked with no window, 842 km of rivers on worlds 3000 and 66: over 100 m up they climb 699 m while falling 2,359 on the first, 229 m while falling 578 on the second, uphill over 14 to 19 % of their length; the worst comes back up by 109 m over 14 km. Under 100 m up: no climb at all.
+3. **The mend is to let the line rule** (way A, step RW1): the water at its line's height, and the land fitted to the line at every size, the rolling land counted from the river so that the river lies in a valley of it. Nothing more in a world's making or in a frame. New courses (a flood over stored land) would not mend it: the relief at fault is added after any course is laid.
+
+## The steps, in short
+
+| | Step | Hours |
+|---|---|---|
+| RW1 | **The water on its own line**: no river climbs | 10 to 16 |
+| RW2 | **No river up a dry hollow**: a closed lake's rivers run down to it | 3 to 5 |
+| RW3 | **A river tells how it runs**: fall, speed, distance along, the inside of a bend | 5 to 8 |
+| RW4 | **The water runs**: ripples downstream, white where steep | 10 to 16 |
+| RW5 | **Rapids and falls** | 12 to 20 |
+| RW6 | **A lake's shore is the land's**, its way out at its rim's lowest | 8 to 14 |
+| RW7 | **Small lakes of every kind** | 8 to 12 |
+| RW8 | **The year**: high and low water, dry beds | 6 to 10 |
+| RW9 | **Bends as wide as they are** | 8 to 14 |
+
+What each shows, touches and how it is checked: [part 3](24-rivers-and-lakes/03-what-to-do.md#steps).
+
+## The owner's choices
+
+1. Way A, and RW1 at once? Advised: yes.
+2. Who makes the water run (RW4): this plan, or the water's remaking? Advised: its numbers here (RW3), its drawing with the remaking.
+3. True falls, or white water and sound first? Advised: white water first, true falls at the few places they belong.
+4. Rivers that swell and run dry by the season, and wider bends? Advised: yes, last.
+
+## What was not done
+
+Nothing was looked at in the game. The short steep climbs (8 to 23 m within some hundred metres) have no cause proved. How much of the climbing is the tile's own land lying under the line was not told apart. Mouths, deltas and the look from orbit were read, not judged. Several papers could not be opened: part 3 says which figures are from memory.
