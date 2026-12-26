@@ -28,7 +28,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Grass that bends as you walk**: each world's own kinds, bent by the wind and by who walks there
 - **Bushes, reeds, cacti and mushrooms**: forty forms of bush, small plants, climbers, bamboo, each only where its winters and summers let it live; waxed leaves shine near
 - **Creeping plants over woods and gates**: up the gate and its DHD too, each world's own amount, leaves and colours; the gate's first opening cuts what is in its way
-- **Leaves that change with the seasons**: by the world's own year; meadows and steppes go to straw, some creepers turn crimson, then bare
+- **Plants that follow the seasons**: by the world's own year: leaves turn and fall, meadows go to straw, some creepers go crimson; in winter snow lies on trees and bushes
 - **Stumps, fallen trees and driftwood**: and uprooted trees and termite mounds: what lies on the ground
 - To come: glowing trees (Trees from a seed); animals
 
