@@ -18,7 +18,7 @@ pub const AGES: usize = 7;
 const SIZE_STEP: f64 = 0.01;
 const CLIMB: (f64, f64) = (64.0, 128.0);
 /// How many tiles are kept: those round the eye, and a few it has just left.
-const KEPT: usize = 40;
+pub const KEPT: usize = 40;
 
 /// What a gate keeps clear, m from it (x to its right, z towards who faces it): its ring's room, its DHD's (and where it stands), where the kawoosh comes
 /// out (as wide and as long as the owner's numbers make it at the most: today's `lib/vortex.ts` `roomiest`, 2026-12-20) and so much more all round, the

@@ -51,10 +51,14 @@ pub fn at(kept: Option<&Stands>, (k, t): (usize, &Standing), p: &world::worlds::
 pub fn bend(kept: Option<&Stands>, k: usize, height: f64, lies: bool) -> [f32; 4] {
     kept.and_then(|s| s.bends.get(k)).map_or(draw::trees::BEND, |b| tall(*b, height, lies))
 }
-/// The near tiles', each with the chart it was worked out on.
-#[derive(Default)]
+/// The near tiles', each with the chart it was worked out on; room from the start for as many as the woods keep, so that no frame asks for it.
 pub struct Bent {
     kept: Vec<(Tile, Chart, [f64; 2], Stands)>,
+}
+impl Default for Bent {
+    fn default() -> Bent {
+        Bent { kept: Vec::with_capacity(world::woods::KEPT + 1) }
+    }
 }
 /// A tile's trees on `chart` (`world::bend::tile`), told; the tile's middle on it.
 pub fn of_tile(p: &world::worlds::Placed, chart: &Chart, t: Tile, trees: &[Standing]) -> (Stands, [f64; 2]) {
