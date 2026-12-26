@@ -176,8 +176,8 @@ fn nothing_over_a_star_is_cut() {
   let side = right * cos(round_) + cross(right, way) * sin(round_);
   let rs = asin(1.0 / {far:?});
   let light = vec3f(0.2126, 0.7152, 0.0722);
-  let a = normalize(side + way * 2e-4);
-  let b = normalize(side - way * 2e-4);
+  let a = normalize(side + way * 2e-5);
+  let b = normalize(side - way * 2e-5);
   let before = dot(sunArches_(0, a, way, sunOff_(a, way), rs, 1e-3), light);
   let past = dot(sunArches_(0, b, way, sunOff_(b, way), rs, 1e-3), light);
   var last = 1.0;
@@ -259,7 +259,7 @@ fn its_ground_is_there_at_every_height() {
             had.push((high, has));
             assert!(slid < 0.35 * has + 0.02, "{what}, {high:e} over it: its ground slid, {slid} beside {has}");
         }
-        let least = if kind > 0.5 { 0.04 } else { 0.015 };
+        let least = if kind > 0.5 { 0.04 } else { 0.012 };
         assert!(had.iter().all(|h| h.1 > least), "{what}: {had:?}");
     }
 }

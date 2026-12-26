@@ -73,13 +73,16 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4
   var c = mix(pow(vec3f(max(mu, rim)), powers) * (powers + 2.0) * 0.5, vec3f(1.0), smoothstep(0.15, 0.4, fine)) / (1.0 + 0.2 * soft * soft);
   c *= sunTones_(k, n, fine) * sunLimb_(k, mu);
   // (A pixel's width on it where it is met: from close, its middle is far nearer than its edge.)
-  let at = sunAt_(k, t, way, n);
+  var at = sunAt_(k, t, way, n);
   let met = select(max(0.0, dot(t, way) / sin(rs) - mu), at.far_, at.far_ >= 0.0);
+  if (suns_.sun[k].close.z > 0.0) { at = sunDrawn_(k, at); }
   var ground = sunGround_(k, at, n, mu, px * max(met, 1e-9) / max(pow(mu, 0.7), 0.06));
   // (Its spots once its disc is wide enough in the view for one to be seen.)
   let wide = smoothstep(6.0, 10.0, 1.0 / fine);
   if (wide > 0.0) {
     var dark = 0.0;
+    var deep = 0.0;
+    let along = t - n * dot(t, n);
     let each_ = px / sin(rs);
     for (var i = 0; i < i32(suns_.sun[k].disc.w); i++) {
       let spot = suns_.sun[k].spots[i];
@@ -88,21 +91,26 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4
       // (From close, fine straight streaks round it, out from its middle.)
       let streaks = suns_.sun[k].close.z * (1.0 - smoothstep(0.02, 0.06, each_ / spot.w));
       var streak = 0.0;
-      var inner = x;
+      // (Its dark middle lies lower than its ground: seen aslant it is past where it would be.)
+      let low = length(n + along * (0.08 * spot.w * suns_.sun[k].close.z / max(mu, 0.35)) - spot.xyz);
+      var inner = low;
       if (streaks > 0.0) {
         let aside = normalize(cross(spot.xyz, vec3f(0.31, 0.87, 0.38)));
         let round_ = fract(atan2(dot(n, cross(spot.xyz, aside)), dot(n, aside)) / 6.2831853 + 1.0);
         // (Not round: a little in here, out there, its dark middle by itself. That has no streaks.)
         let fray = 0.09 * sunRound_(round_, 11u, u32(i + 50)) + 0.07 * sunRound_(round_, 27u, u32(i + 40)) - 0.08;
-        inner = x * (1.0 + suns_.sun[k].close.z * (0.2 * sunRound_(round_, 4u, u32(i + 20)) - 0.1 - fray));
+        inner = low * (1.0 + suns_.sun[k].close.z * (0.2 * sunRound_(round_, 4u, u32(i + 20)) - 0.1 - 0.4 * fray));
         x *= 1.0 + suns_.sun[k].close.z * (0.16 * sunRound_(round_, 5u, u32(i + 30)) - 0.08 + fray);
         streak = streaks * smoothstep(0.5 * spot.w, 0.62 * spot.w, x) * (0.5 * sunRound_(round_, 61u, u32(i + 90)) + 0.5 * sunRound_(round_, 157u, u32(i + 70)) - 0.5);
         x += 0.14 * spot.w * streak;
       }
       let edge = max(each_ / max(mu, 0.25), 0.12 * spot.w);
+      deep = max(deep, 1.0 - smoothstep(0.1 * spot.w, 0.55 * spot.w, inner));
       dark = max(dark, (0.45 + 0.8 * streak) * (1.0 - smoothstep(spot.w - edge, spot.w + edge, x)) + 0.55 * (1.0 - smoothstep(0.5 * spot.w - edge, 0.5 * spot.w + edge, inner)));
     }
     c *= mix(vec3f(1.0), suns_.sun[k].left.xyz, dark * wide);
+    // (Deep in it only a red glow is left.)
+    c *= mix(vec3f(1.0), vec3f(0.95, 0.66, 0.52), deep * wide * suns_.sun[k].close.z);
     // (It hardly boils there, the less the darker it is.)
     ground = mix(ground, vec3f(1.0), min(1.0, 2.0 * dark) * 0.85 * (1.0 - suns_.sun[k].left.y));
   }
