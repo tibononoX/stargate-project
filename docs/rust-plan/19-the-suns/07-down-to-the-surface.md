@@ -36,7 +36,7 @@ Part of [the suns](../19-the-suns.md). The owner, 2026-12-26: "take a jumper and
 5. **Done, 2026-12-26: a face for each**: hot stars, white dwarfs, the Wolf-Rayet's streaming gas, brown dwarfs' storms and bands, the dead stars' hot crust.
 6. **Done, 2026-12-26: felt**: the air of the star wavering on the glass, the hull shaking and its sound, stronger the lower. Whether one can die there stays in [the backlog](../../backlog/01-before-the-cutover.md) ("Dangerous stars").
 
-Each is timed before and after: what is drawn close costs by the pixel, and a star then fills them all ([06](06-from-close.md): 4.9 to 5.4 ms from 1.75 radii).
+**What it costs**, timed alone, twice each, before and after (2026-12-26, 2560 x 1440, the sky's pass, ms): a yellow sun from 3 radii 2.5, now 2.7; from 1.75, 4.9, now 5.7; from 1.01 straight at it, the dearest there is, 8.3, now 10.9; its horizon from there 4.9, now 6.1; a Wolf-Rayet from 1.05 radii 1.7, now 4.4; a brown dwarf 2.0, now 7.0. Were it to be made cheaper: the heat's waver (`sunHaze_`, nine noises a pixel) and the mottling's nine sizes (`sunMottled_`) come first.
 
 ## How each is to be built
 
