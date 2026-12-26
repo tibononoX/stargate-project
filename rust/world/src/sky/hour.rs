@@ -24,6 +24,8 @@ pub const BODIES_LIT: usize = 6;
 const COPPER: V3 = [0.11, 0.035, 0.012];
 /// All the light of a corona beside its disc's, by how bright it is at the disc's edge (its law, draw/shaders/suns.wgsl, summed out to twelve radii).
 const CORONA: f64 = 0.34;
+/// Of a night's light, what a sky all overcast keeps from the land.
+const CLOUDED: f64 = 0.7;
 /// How high the highest clouds are left behind, m over the sea: from none of them to all.
 const OVER_CLOUDS: [f64; 2] = [12_000.0, 30_000.0];
 
@@ -101,6 +103,9 @@ pub struct Aurora {
     pub(super) sent: V3,
     pub from: V3,
     pub sky: V3,
+    /// Its light on level ground under the middle of its ring at midnight, a share of the Sun's, `sky` its mean there: each place has its part of both
+    /// (`northern::share`). None with today's look, which has the gate's for the whole world.
+    pub ring: Option<V3>,
 }
 /// A world's sky and light at a moment. Kept from one to the next: what it holds is filled again.
 #[derive(Clone, Debug, Default)]
@@ -132,6 +137,8 @@ pub struct Hour {
     pub night: f64,
     pub overcast: f64,
     pub cover: f64,
+    /// How much of a night's lights the clouds let down to the land.
+    pub clear: f64,
     /// The weather's fog and dust near the ground: what each takes a metre, how high each lies, m.
     pub mist: [f64; 4],
     /// The brightest first.
@@ -190,6 +197,7 @@ impl Sky {
         self.weather(time, forced, out);
         // (Over its clouds none of them hides the sky: out in space the stars went dim over a world whose weather was dark under one, 2026-12-25.)
         out.overcast *= 1.0 - smooth(OVER_CLOUDS[0], OVER_CLOUDS[1], eye.high);
+        out.clear = if self.from_high { 1.0 - CLOUDED * out.overcast } else { 1.0 };
         self.aurora(time, out);
         self.lights(out);
         let space = eye.aloft.is_some() && eye.y > ORBIT_FROM;
@@ -309,9 +317,10 @@ impl Sky {
         let now = aurora_at(&self.env, self.seed, &self.body, self.by_giant, time, self.winds.at(time));
         out.aurora = now.map(|now| {
             let pole = gate_basis(self.latitude, self.facing)[2];
-            let on = aurora_on_land(&now, UP, pole, night, self.radius / 1000.0);
+            let km = self.radius / 1000.0;
+            let on = aurora_on_land(&now, if self.from_high { super::northern::under_the_ring(&now, pole, night, km) } else { UP }, pole, night, km);
             let sent = on.light.map(|c| c / on.from[1].max(1.0 / 3.0));
-            Aurora { now, pole, night, land: share(sent, out.star), sent, from: on.from, sky: on.sky }
+            Aurora { now, pole, night, land: share(sent, out.star), sent, from: on.from, sky: on.sky, ring: self.from_high.then_some(on.light) }
         });
     }
     /// Every other body's light, the brightest first.
@@ -328,7 +337,8 @@ impl Sky {
         // (The brightest three, by their whole light, their red's.)
         all.sort_unstable_by(|a, b| b.light[0].total_cmp(&a.light[0]));
         all.truncate(MOONS_LIT);
-        if let Some(a) = out.aurora.filter(|a| a.land[0] + a.land[1] + a.land[2] > 0.0) {
+        // (In the game's own look by each place, from its own side: `northern`.)
+        if let Some(a) = out.aurora.filter(|a| a.ring.is_none() && a.land[0] + a.land[1] + a.land[2] > 0.0) {
             all.push(BodyLight { at: a.from, light: a.land, of: LightOf::Aurora, bright: false });
         }
         if let Some((g, of)) = h.giant.zip(self.system.giant.as_ref()) {
@@ -345,6 +355,10 @@ impl Sky {
             let way = at.map(|c| c / far);
             let light = n.drawn.light(apart(scale3(p.sun, -1.0), way), p.light, (p.radius / far).min(0.9999));
             all.push(BodyLight { at: way, light, of: LightOf::Planet(p.index), bright: false });
+        }
+        // (What cloud keeps from the land: of all that lights a night alike, never of its suns, whose light through the weather is the weather's.)
+        if self.from_high {
+            all.iter_mut().filter(|b| !matches!(b.of, LightOf::Sun(_))).for_each(|b| b.light = b.light.map(|c| c * out.clear));
         }
         all.retain(|b| lum(b.light) > 0.0);
         all.sort_unstable_by(|a, b| lum(b.light).total_cmp(&lum(a.light)));

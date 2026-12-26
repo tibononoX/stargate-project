@@ -25,6 +25,7 @@ fn shipOpen_(p: vec3f, at: vec3f, hills: f32) -> f32 {
 // The strongest other sun's on its outside, facing `n`, as falls/suns has it, but for what stands in its way: `besideFalls_`.
 fn besideShip_(n: vec3f) -> vec3f {
   let to: vec3f = suns_.besideTo.xyz;
-  let faces: f32 = max(dot(mat3x3f(shp.u_park[0].xyz, shp.u_park[1].xyz, shp.u_park[2].xyz) * n, to), 0.0);
-  return max(suns_.beside.xyz, vec3f(0.0)) * (faces - suns_.beside.w * max(to.y, 0.0) * (0.5 + 0.5 * n.y));
+  let soft: f32 = max(-suns_.besideTo.w, 0.0);
+  let faces: f32 = besideFaces_(dot(mat3x3f(shp.u_park[0].xyz, shp.u_park[1].xyz, shp.u_park[2].xyz) * n, to), soft);
+  return max(suns_.beside.xyz, vec3f(0.0)) * (faces - suns_.beside.w * besideFaces_(to.y, soft) * (0.5 + 0.5 * n.y));
 }
