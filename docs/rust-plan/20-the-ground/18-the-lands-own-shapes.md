@@ -65,6 +65,12 @@ And the other biomes have no shape of their own at all: a savanna, a wood, a des
 | **F2. The rule they share** (begun 2026-12-26: "How they are built") | How low, how high, how sheltered, how wet a place is by its form; read by the ground's kinds, the grass, the stones, the snow. The shares of it first, for the whole world, then the form that fills them ("From space down") | |
 | **F3. Into the game**, a biome at a time, whole each time: the frozen plain and the moor first (the picture's) | The land's heights, its light and colour, what grows and lies on it, near and far; the world in its colours from space; one way down from space over each with nothing that appears; timed | **Begun on 2026-12-26**, the owner's yes: the four frozen plains and the moor, then the stony desert, the sand sea, the badlands, the savanna; then the lava plain (its yes the same day; the drawing: `forms-ideas/lava.wgsl`, outside the repository) |
 
+**The four frozen plains and the moor, 2026-12-26**: built, shown to the owner, their word awaited. At 2560x1440 from 120 m up, frames a second, the shared game's first: mounds 64, 57; frozen plain 71, 58; moor 55, 50; meadows as before; on foot over 100. The cost is the paint of several grounds side by side (`near_kept.wgsl`, 5 to 7 ms a frame from there), and proper ground where a cold plain was bare rock.
+
+**Next for the speed, not begun**: the near ground kept in rings (`draw/src/rings.rs`: six, the last 128 m each way) is of no use from over some 100 m: rings of coarser points as the eye climbs (the six taken higher up the same doublings) would spare that paint in flight over every ground. Bare of near paint, those three places ran at 77 to 80.
+
+**Found on the way**: grass had the season of its gate's half of the planet (`moment/meadow.rs` `season_at`); far grass was worked out before its place's climate was read (`draw/src/meadow.rs` `lies`). Still missing: the moor's pools on its flat tops.
+
 ## From space down [the design, 2026-12-25; nothing of it built]
 
 One rule at every height, worked from the largest down (docs/rust-plan/13-one-flow-from-space.md: "a thing keeps its place, width, height and mean colour at every distance; coming nearer only adds to it"):
