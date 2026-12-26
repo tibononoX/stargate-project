@@ -27,7 +27,7 @@ pub struct Stored {
     pub mouse: f64,
     pub recenter: f64,
     pub look: f32,
-    /// Looking round: up and down the other way; the arrows' and the right stick's speeds, degrees a second; softness, s; the curves; the dead zone.
+    /// Looking round: up and down the other way; the arrows' and the right stick's speeds, degrees a second; softness, s; the curves; the right stick's dead zone, the left's on foot.
     pub invert: bool,
     pub turn: f64,
     pub turn_up: f64,
@@ -36,12 +36,13 @@ pub struct Stored {
     pub curve_y: f64,
     pub curve_walk: f64,
     pub dead: f64,
+    pub dead_walk: f64,
     /// Which of the game's own layouts of a controller it was kept with (a file without it: the first).
     #[serde(default)]
     pub laid: u8,
 }
-/// The layout now, the owner's of 2026-12-25 (`Binds::default`).
-const LAID: u8 = 1;
+/// The layout now (`Binds::default`): 1, the owner's of 2026-12-25; 2, its nose the other way (2026-12-26).
+const LAID: u8 = 2;
 /// How a controller flew it in the first layout, a way each: its left stick to go, its triggers down and up, its right stick to yaw and for its nose, its
 /// bumpers to roll.
 fn first_layout() -> [AxisBind; 6] {
@@ -70,6 +71,13 @@ fn laid_anew(b: &mut Binds) {
             list.retain(|p| !pad(p));
             list.extend(now.buttons[which].iter().filter(|p| pad(p)).cloned());
         }
+    }
+}
+/// Its nose on a controller's left stick as the layout before had it, pushed on for up: pulled back for up, as now. Tuned otherwise by the player: left so.
+fn nose_anew(b: &mut Binds) {
+    let left = |invert| AxisBind::Axis(Source::Axis(None, 1), Tuning { invert, ..sim::binds::TUNING });
+    for axis in b.axes[4].iter_mut().filter(|a| **a == left(true)) {
+        *axis = left(false);
     }
 }
 impl Default for Stored {
@@ -144,6 +152,7 @@ impl From<&Controls> for Stored {
             curve_y: c.looks.curve_y,
             curve_walk: c.looks.curve_walk,
             dead: c.looks.dead,
+            dead_walk: c.looks.dead_walk,
             laid: LAID,
         }
     }
@@ -180,8 +189,11 @@ impl Stored {
             mouse: self.mouse.clamp(50.0, 2000.0),
             recenter: self.recenter.clamp(0.0, 10.0),
         };
-        if self.laid < LAID {
+        if self.laid < 1 {
             laid_anew(&mut binds);
+        }
+        if self.laid < LAID {
+            nose_anew(&mut binds);
         }
         Controls { binds, own: std::array::from_fn(|i| self.own.get(i).map_or(d.own[i], |w| key(w, d.own[i]))), look: self.look.clamp(0.1, 4.0), looks: self.looks() }
     }
@@ -197,6 +209,7 @@ impl Stored {
             curve_y: curve(self.curve_y),
             curve_walk: curve(self.curve_walk),
             dead: self.dead.clamp(0.0, 0.4),
+            dead_walk: self.dead_walk.clamp(0.0, 0.4),
         }
     }
 }
@@ -236,6 +249,23 @@ mod tests {
         let mut file = serde_json::to_value(Stored::default()).expect("written");
         file.as_object_mut().expect("its fields").remove("laid");
         assert_eq!(serde_json::from_value::<Stored>(file).expect("read").laid, 0, "a file from before");
+    }
+
+    /// Kept with its nose pushed on for up, as a controller had it before: the other way now; not where the player tuned it, nor once put back so by them.
+    #[test]
+    fn a_controller_s_nose_goes_the_other_way_where_it_was_left() {
+        let now = Controls::default();
+        let with = |t: Tuning| {
+            let mut c = now.clone();
+            c.binds.axes[4][1] = AxisBind::Axis(Source::Axis(None, 1), t);
+            c
+        };
+        let was = with(Tuning { invert: true, ..sim::binds::TUNING });
+        assert_ne!(was.binds, now.binds);
+        assert_eq!(Stored { laid: 1, ..Stored::from(&was) }.controls().binds, now.binds);
+        assert_eq!(Stored::from(&was).controls().binds, was.binds, "put back so by the player: left so");
+        let own = with(Tuning { invert: true, curve: 0.5, ..sim::binds::TUNING });
+        assert_eq!(Stored { laid: 1, ..Stored::from(&own) }.controls().binds, own.binds, "tuned by the player: left alone");
     }
 
     /// Controls kept before the jumper's displays had bindings of their own (seven buttons): what the player bound is kept, the displays' are the game's.

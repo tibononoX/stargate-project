@@ -13,7 +13,7 @@ fn a_tap_of_the_walk_key_toggles_walking() {
     let mut feet = Feet::default();
     let mut read = |keys: &[&str]| {
         let keys: Vec<Key> = keys.iter().map(|c| Key::of(c)).collect();
-        feet.read(&Now { keys: &keys, mouse: [0.0; 2], pads: &[] }, &k, true).pace
+        feet.read(&Now { keys: &keys, mouse: [0.0; 2], pads: &[] }, &k, true, 0.18).pace
     };
     assert_eq!(read(&["KeyW"]), Pace::Run);
     read(&["KeyW", "AltLeft"]);
@@ -27,6 +27,20 @@ fn a_tap_of_the_walk_key_toggles_walking() {
     assert_eq!(read(&["KeyW"]), Pace::Walk);
     assert_eq!(read(&["KeyW", "ShiftLeft"]), Pace::Sprint, "asked to sprint: no longer walking");
     assert_eq!(read(&["KeyW"]), Pace::Run);
+}
+
+/// A controller's left stick on foot does nothing within the dead zone it is given, goes from none at its edge, and gives all pushed right over.
+#[test]
+fn the_left_stick_has_the_dead_zone_it_is_given() {
+    let goes = |tilt: f64, dead: f64| {
+        let pads = [Pad { id: "Pad", standard: true, axes: &[0.0, tilt, 0.0, 0.0], seen: &[], buttons: &[] }];
+        Feet::default().read(&Now { keys: &[], mouse: [0.0; 2], pads: &pads }, &Binds::default().foot, true, dead).z
+    };
+    for dead in [0.0, 0.05, 0.18, 0.4] {
+        assert!(goes(dead, dead) == 0.0 && (0.0..0.02).contains(&goes(dead + 0.01, dead)) && goes(1.0, dead) == 1.0, "{dead}");
+    }
+    assert!(goes(0.1, 0.05) > 0.0 && goes(0.1, 0.18) == 0.0);
+    assert_eq!(sim::binds::Looks::default().dead_walk, 0.18);
 }
 
 /// Looking round as today's `hand.ts` asks it: a standard controller's right stick through its dead zone and its curve (left and up +), the arrows
@@ -135,7 +149,8 @@ fn the_controls_one_begins_with_fly_it() {
     for (button, way, sign) in [(7, 0, 1.0), (6, 0, -1.0), (5, 1, 1.0), (4, 1, -1.0)] {
         alone(&format!("button {button}"), way, sign, pad([0.0; 4], Some(button)));
     }
-    for (stick, way, sign) in [(0, 5, 1.0), (1, 4, -1.0), (2, 3, 1.0), (3, 2, -1.0)] {
+    // (Each pushed right or pulled back: back, its nose goes up, as a plane's.)
+    for (stick, way, sign) in [(0, 5, 1.0), (1, 4, 1.0), (2, 3, 1.0), (3, 2, -1.0)] {
         alone(&format!("stick {stick}"), way, sign, pad(std::array::from_fn(|k| f64::from(u8::from(k == stick))), None));
     }
     for (code, action) in [("KeyU", ENGINE), ("KeyX", MODE), ("KeyT", LIGHTS), ("KeyK", RAMP), ("KeyY", LEAVE), ("KeyH", DISPLAYS)] {
