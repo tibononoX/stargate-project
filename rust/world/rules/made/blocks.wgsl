@@ -632,7 +632,7 @@ struct Gate_ {
 
 struct Mounds_ {
   moundsAt_: vec4f,
-  mound_: array<vec4f, 96>,
+  mound_: array<vec4f, 240>,
   moundCell_: array<vec4i, 256>,
 }
 

@@ -14,8 +14,8 @@ use crate::hud_edge::Mode;
 use crate::hud_holo::View;
 use crate::hud_land::cover_name;
 use crate::hud_painter::{AMBER, Align, GOLD, GREEN, Ink, PALE, Painter, Pen, WHITE};
-use crate::hud_signs::{Sign, way};
 use crate::hud_relief::{Landing, Relief, STEEP};
+use crate::hud_signs::{Sign, way};
 use crate::hud_stands::{Room, Stands};
 use crate::onland::Print;
 

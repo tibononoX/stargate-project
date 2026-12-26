@@ -81,7 +81,9 @@ fn stone(k: &Stone, r: &mut Stream, size: V3) -> Vec<Piece> {
     }
 }
 /// How much of a stone is its end, m.
-const BAND: f64 = 0.12;
+const BAND: f64 = 0.06;
+/// A thin plate's: by its very edge, half of it would be under its ground.
+const THIN: f64 = 0.12;
 /// An end no higher over its ground than this lies on it, m.
 const CLEAR: f64 = 0.03;
 /// How high over the level of its middle its most raised end stands, were it to lean by `lean` that way: how low what is outermost comes, all round, and a little more; and its top.
@@ -133,12 +135,12 @@ fn settled(k: &Stone, size: V3, level: &[Piece], (way, by): (V3, f64), dip: f64,
     // (A broken block is no ellipsoid: leaning, its raised end stood clear of its ground. As deep as that end needs, but for what is stood on end; a thin
     // plate half out at the least; and its top over its ground, always.)
     let whole = matches!(k.way, Way::River | Way::Shore | Way::Ice | Way::Wind);
-    let (raised, top) = stands(&pieces, k.lean, BAND);
+    let (raised, top) = stands(&pieces, k.lean, if k.thick < 0.2 { THIN } else { BAND });
     let up = high * (1.0 - 2.0 * buried);
     let up = if whole || dip > 0.5 { up } else { up.min((-raised).max(-0.8 * size[1] * cos(dip))) };
     let up = up.max(SHOWN - top);
     // (A thin plate by its very edge: tipped, half of it is under its ground, and what is left of it is a stone twice as big, its edge undercut.)
-    let raised = if k.thick < 0.2 { stands(&pieces, k.lean, 0.5 * BAND).0 } else { raised };
+    let raised = if k.thick < 0.2 { stands(&pieces, k.lean, 0.5 * THIN).0 } else { raised };
     let pieces = pieces.into_iter().map(|p| moved_piece(p, [0.0, up, 0.0])).collect();
     // (`stands` tells it a little more than it is. One worn round lies as it did.)
     (Laid { pieces, buried: 0.5 * (1.0 - up / high), dip }, if whole { 0.0 } else { raised - 0.02 + up })
@@ -159,7 +161,7 @@ fn heap(k: &Stone, r: &mut Stream) -> Vec<Piece> {
         let (way, by) = (unit([r.share() - 0.5, 0.0, r.share() - 0.5]), lean * (r.share() - 0.5));
         let own: Vec<Piece> = stone(k, r, size).into_iter().map(|p| moved_piece(turned_piece(turned_piece(p, UP, about), way, by), [cos(a) * out_by, 0.0, sin(a) * out_by])).collect();
         // (As deep as its raised end needs, the whole heap leaning too: as `one`.)
-        let (raised, top) = stands(&own, k.lean, BAND);
+        let (raised, top) = stands(&own, k.lean, if k.thick < 0.2 { THIN } else { BAND });
         let up = (size[1] * between(r, 0.3, 0.68)).min(-raised).max(0.06 - top);
         for p in own {
             let rim = (p.rim * (0.5 + part)).min(p.rim);

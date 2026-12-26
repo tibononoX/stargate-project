@@ -295,20 +295,25 @@ pub fn orbit(p: &mut Painter, l: &Laid<'_>, e: &Edged, o: &Orbit, much: f64) {
     }
     row(p, UP + WIDE + 32.0, sign, (tint, 1.7), &words, &Ink { size: 5, colour: tint, ..ink });
     if let Some(asks) = o.asks().filter(|a| a.abs() >= 1.0) {
-        words.clear();
-        if asks.abs() < 10_000.0 {
-            words.grouped(asks.abs().ceil());
-            let _ = write!(words, " m/s");
-        } else {
-            let unit = crate::hud_painter::speed(asks, &mut words);
-            let _ = write!(words, " {unit}");
-        }
+        so_fast(asks, &mut words);
         row(p, UP + WIDE + 9.0, if asks > 0.0 { Sign::Faster } else { Sign::Slower }, (WHITE, 1.0), &words, &ink);
     }
     // (A soft pane under it all: over a bright world its thin lines were lost.)
     let [a, b, c] = [at(-SIDE - 34.0, TOP + 26.0), at(SIDE + 34.0, TOP + 26.0), at(-SIDE - 34.0, 34.0)];
     p.pane_piece(from, [a, b, c], 44.0, 0.3, (0.0, (c[1] - a[1]).abs(), Some([a[0], b[0]])));
     p.dimmed(all, much as f32);
+}
+
+/// How much faster or slower, m/s: to the metre while one can thrust so finely, then as speed is said.
+fn so_fast(asks: f64, words: &mut Words) {
+    words.clear();
+    if asks.abs() < 10_000.0 {
+        words.grouped(asks.abs().ceil());
+        let _ = write!(words, " m/s");
+    } else {
+        let unit = crate::hud_painter::speed(asks, words);
+        let _ = write!(words, " {unit}");
+    }
 }
 
 #[cfg(test)]

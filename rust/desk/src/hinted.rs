@@ -1,7 +1,10 @@
 //! The key hints at the bottom right (rust/docs/systems/window-and-devices.md): what they are made for, and what they say, each key as the player has it.
 //! Few, and of the moment (the owner, 2026-12-25: "declutter the hints at the bottom right and make them more contextual"): what the moment calls for stays;
 //! what works at any time is told for a few seconds as one comes to where it does, then goes.
-use sim::binds::{AVOIDS, DISPLAY_BACK, DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, LOOK, MODE, ORBIT, Press, RAMP, TAB_LEFT, TAB_RIGHT, ZOOM_IN, ZOOM_OUT};
+use sim::binds::{
+    AVOIDS, DISPLAY_BACK, DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, LOOK, MODE, ORBIT, Press, RAMP, TAB_LEFT,
+    TAB_RIGHT, ZOOM_IN, ZOOM_OUT,
+};
 use ui::help::Verb;
 
 use crate::displays::hand::Icon;
@@ -152,11 +155,17 @@ impl Hinted {
                 round.clone().filter(|_| pilots && cam),
                 (loose && flies && engine && pilots && new).then(|| (Verb::Press, key(&b[AVOIDS]), "Keep off the ground")),
             ];
-            let mode = (air && engine).then(|| (Verb::Press, key(&b[MODE]), match (flies, space) {
-                (true, true) => "Orbit",
-                (true, false) => "Hover",
-                _ => "Flight mode",
-            }));
+            let mode = (air && engine).then(|| {
+                (
+                    Verb::Press,
+                    key(&b[MODE]),
+                    match (flies, space) {
+                        (true, true) => "Orbit",
+                        (true, false) => "Hover",
+                        _ => "Flight mode",
+                    },
+                )
+            });
             let view = Some((Verb::Press, own(1), "Change the view"));
             let comes = match outside {
                 Some(on) => [round.filter(|_| !cam), Some((Verb::Press, key(&b[HUD_OUTSIDE]), if on { "HUD off" } else { "HUD on" })), view, None],
