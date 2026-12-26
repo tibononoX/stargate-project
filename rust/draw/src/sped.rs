@@ -1,4 +1,4 @@
-//! What is seen of the jumper's speed (rust/docs/systems/the-feel-of-speed.md), on the card: the grains it goes by in space, each a short fine line in the
+//! What is seen of the jumper's speed (rust/docs/systems/the-feel-of-speed.md), on the card: the lines that come under it in space, each a fine one in the
 //! eye's own frame, its light added to the view before the HUD's marks and hidden by whatever is nearer (`pass/sped.wgsl`).
 use base::bytemuck::{self, Pod, Zeroable};
 

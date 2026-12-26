@@ -14,9 +14,9 @@ use sim::space::{self, Which};
 const EARTH: Here =
     Here { gravity: 9.81, radius: 6.371e6, sea: 0.0, air: Some(Air { sea: 1.225, hpa: 1013.25, scale: 8500.0, sound: 340.0 }), highest: 5000.0, spin: [0.0, 7e-5, 0.0] };
 
-/// A trip from the ground's gate to so high over the planet `there`, its throttle so far: at each half second how long it had gone, how long was told to be
+/// A trip from the ground's gate to so high over the planet `there` (or the sun, `on` it), its throttle so far: at each half second how long it had gone, how long was told to be
 /// left; how long it took; how near its middle it came at the nearest.
-fn trip(there: V3, radius: f64, mass: f64, throttle: f64) -> (Vec<(f64, Option<f64>)>, f64, f64) {
+fn trip(on: Which, (there, radius, mass): (V3, f64, f64), throttle: f64) -> (Vec<(f64, Option<f64>)>, f64, f64) {
     let dt = 1.0 / 120.0;
     let bodies = [
         space::Body { key: Which::Home, id: Some(0), at: [0.0; 3], radius: EARTH.radius, mass: 1.0, sphere: 1e9 },
@@ -24,7 +24,8 @@ fn trip(there: V3, radius: f64, mass: f64, throttle: f64) -> (Vec<(f64, Option<f
         space::Body { key: Which::Planet(0), id: Some(1), at: there, radius, mass, sphere: 1e9 },
     ];
     let sky = Sky { bodies: &bodies, axes: [[1.0, 0.0, 0.0], UP, [0.0, 0.0, 1.0]], grounds: &[] };
-    let to = To { on: Which::Planet(0), at: there, from_middle: Rules::of(&EARTH, &bodies, throttle, &FLIGHT).over(Which::Planet(0)), ground: false };
+    let there = bodies.iter().find(|b| b.key == on).unwrap().at;
+    let to = To { on, at: there, from_middle: Rules::of(&EARTH, &bodies, throttle, &FLIGHT).over(on), ground: false };
     let chart = Chart { at: unit(there), radius: EARTH.radius };
     let flat = |_: f64, _: f64| 0.0;
     let (way_to, flat_at, frame_at) = (|p: [f64; 2]| chart.way_to(p), |w: V3| chart.flat_at(w), |w: V3| chart.frame_at(w));
@@ -84,7 +85,7 @@ fn trip(there: V3, radius: f64, mass: f64, throttle: f64) -> (Vec<(f64, Option<f
 #[test]
 fn the_time_told_is_the_time_it_takes() {
     for (there, radius, mass, throttle) in [([0.0, 0.0, 1.5e11], 6e6, 0.9, 1.0), ([0.0, 0.0, 1.5e11], 6e6, 0.9, 0.75), ([4e10, 1e10, 7e11], 6e7, 300.0, 1.0)] {
-        let (told, took, nearest) = trip(there, radius, mass, throttle);
+        let (told, took, nearest) = trip(Which::Planet(0), (there, radius, mass), throttle);
         println!("throttle {throttle}: it took {took:.1} s, its nearest {:.0} km over the ground", (nearest - radius) / 1000.0);
         let (mut worst, mut rises) = (0f64, 0f64);
         let mut last: Option<(f64, f64)> = None;
@@ -103,6 +104,25 @@ fn the_time_told_is_the_time_it_takes() {
         }
         println!("  off by {:.1} % at the worst from two fifths of the way on; up by {rises:.2} s at once at the most", worst * 100.0);
         assert!(worst < 0.1 && rises < 0.6);
+    }
+}
+/// To its sun, an astronomical unit away, it is fast till near it, as Elite's ships are: from the ground to its edge in under two minutes, some forty seconds of them the climb out of the air, never nearer.
+#[test]
+fn it_slows_late_for_a_star() {
+    let (told, took, nearest) = trip(Which::Sun, ([0.0, 0.0, 7e11], 6e6, 0.9), 1.0);
+    println!("to the sun in {took:.1} s from the ground, its nearest {:.0} km over it; told at its start {:.1?}", (nearest - 7e8) / 1e3, told[0].1);
+    assert!(took < 120.0 && nearest > 1.39e9, "{took} s, {nearest:.3e} m");
+}
+/// What a star allows is Elite's as Canonn measured it: a fifth of how far it is, light-seconds, in c; from 76 of them on less and less; its mass nothing to it.
+#[test]
+fn a_star_allows_what_elites_does() {
+    use sim::space::{LIGHT, WELL_TIME, most_at};
+    for mass in [0.2, 333_000.0, 1e7] {
+        let star = [space::Body { key: Which::Sun, id: None, at: [0.0; 3], radius: 0.0, mass, sphere: f64::INFINITY }];
+        for (ls, c) in [(10.0, 2.0), (50.0, 10.0), (499.0, 23.7), (2_595.0, 62.0), (15_000.0, 231.0)] {
+            let most = most_at(&star, [ls * LIGHT, 0.0, 0.0], [-1.0, 0.0, 0.0], WELL_TIME).0 / LIGHT;
+            assert!((most / c - 1.0).abs() < 0.02, "{ls} light-seconds from it: {most} c");
+        }
     }
 }
 fn k_of(t: f64) -> bool {

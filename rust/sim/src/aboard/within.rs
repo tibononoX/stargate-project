@@ -104,6 +104,8 @@ pub struct Held {
     pub turn: [f64; 9],
 }
 impl Held {
+    /// Where they are reckoned.
+    pub const NONE: Held = Held { from: [0.0; 3], to: [0.0; 3], turn: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] };
     /// That (none: as reckoned), leaning about his feet, where they are reckoned; none: it moves nothing.
     pub fn leaning(held: Option<Held>, feet: V3, lean: Q) -> Option<Held> {
         if lean == UPRIGHT {
@@ -143,9 +145,11 @@ impl Held {
         }
         y
     }
-    /// A character's joints for the card (three rows of an affine matrix each) taken there, into `out`, its room kept.
-    pub fn skin(&self, skin: &[f32], out: &mut Vec<f32>) {
-        let (t, o) = (&self.turn, self.at([0.0; 3]));
+    /// A character's joints for the card (three rows of an affine matrix each) taken there, reckoned from the eye, into `out`, its room kept. (From
+    /// the chart's middle, millions of km out, their short numbers went by kilometres: he was drawn as a strip along the jumper's way, 2026-12-26.)
+    pub fn skin(&self, skin: &[f32], eye: V3, out: &mut Vec<f32>) {
+        let (t, at) = (&self.turn, self.at([0.0; 3]));
+        let o = [at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]];
         out.clear();
         out.reserve(skin.len());
         for bone in skin.chunks_exact(12) {
@@ -188,6 +192,18 @@ mod tests {
             let (a, b) = (matrix_of(q), matrix_of(quat_of(&matrix_of(q))));
             assert!(a.iter().zip(&b).all(|(a, b)| (a - b).abs() < 1e-12), "{q:?}: {a:?} {b:?}");
         }
+    }
+    /// However far out it is, his bones are where they are to a hair, told from the eye; from the chart's middle they went by kilometres.
+    #[test]
+    fn his_bones_hold_however_far_out() {
+        let far = [3.1e9, 1.6e11, -7.7e10];
+        let w = Within { own: Within::of(&tilted([40.0, 310.0, -7.0], [0.0; 3])).own, now: tilted(far, [25.0, 5.0, 3.0]) };
+        let bone = [1.0, 0.0, 0.0, 40.4, 0.0, 1.0, 0.0, 311.2, 0.0, 0.0, 1.0, -6.1];
+        let (eye, mut out) = ([far[0] + 3.0, far[1] + 5.0, far[2] - 20.0], Vec::new());
+        w.held().unwrap().skin(&bone, eye, &mut out);
+        let true_at = w.held().unwrap().at([40.4, 311.2, -6.1]);
+        let told = [f64::from(out[3]) + eye[0], f64::from(out[7]) + eye[1], f64::from(out[11]) + eye[2]];
+        assert!(off(told, true_at) < 1e-4, "{told:?} {true_at:?}");
     }
     /// Wherever it goes and however it turns, looping over too, who stands in it stands at the same place of it, looking the same way in it, the same
     /// way up; back from the chart, where he was.

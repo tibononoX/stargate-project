@@ -50,10 +50,24 @@ pub struct Held {
     pub axes: Vec<f64>,
     /// Whether each axis has told where it is yet: until then it is taken for none (`sim::binds::heard`), never for half way.
     pub seen: Vec<bool>,
+    /// Which ways each axis is pressed, where one is bound as a button.
+    pub pushed: sim::binds::Pushed,
+    /// Those of them pushed while a screen had it: play's again once let go (a lever left up is not pressed anew each time a map shuts).
+    pub spent: sim::binds::Pushed,
     /// Whether Windows has told where all of them stand, moved or not (`still`).
     #[cfg(windows)]
     pub still: bool,
     pub buttons: Vec<(bool, f64)>,
+}
+impl Held {
+    /// What is pushed kept from play while a screen has the pads, and after till it is let go.
+    fn keeps(&mut self, holding: bool) {
+        self.spent = if holding { self.pushed } else { self.spent.of(&self.pushed) };
+    }
+    /// As play has it.
+    fn to_play(&mut self) {
+        self.pushed = self.pushed.but(&self.spent);
+    }
 }
 
 /// The devices plugged in. With none to be read (no driver), nothing.
@@ -236,12 +250,19 @@ impl Pads {
 }
 impl Pads {
     /// The pads as play has them: none while a screen holds them; what shut it (A, B) not play's too, till a controller's buttons are all let go.
-    pub fn to_play(&mut self, held: &mut Vec<Held>, holding: bool) {
+    /// `pushed`: the axes just pressed one way, for the screens.
+    pub fn to_play(&mut self, held: &mut Vec<Held>, holding: bool, pushed: &mut Vec<sim::binds::Press>) {
+        for h in &mut self.list {
+            let device = || (!h.standard).then(|| h.id.as_str().into());
+            h.pushed.step(&h.axes, &h.seen, |i, way| pushed.push(sim::binds::Press::Axis(device(), i, way)));
+            h.keeps(holding);
+        }
         if holding {
             self.lent = true;
             return held.clear();
         }
         held.clone_from(&self.list);
+        held.iter_mut().for_each(Held::to_play);
         self.lent &= held.iter().any(|h| h.standard && h.buttons.iter().any(|b| b.0));
         if self.lent {
             held.iter_mut().filter(|h| h.standard).for_each(|h| h.buttons.fill((false, 0.0)));
@@ -286,6 +307,20 @@ fn stand(h: &mut Held, axes: &[f64], turned: &[usize]) {
 mod tests {
     use super::*;
 
+    /// A lever left up while a map is open is no press as the map shuts; let down and up again, it is.
+    #[test]
+    fn a_lever_left_up_under_a_map_is_no_press() {
+        let mut h = Held { axes: vec![-1.0], seen: vec![true], ..Held::default() };
+        let mut plays = |v: f64, holding: bool| {
+            h.axes[0] = v;
+            h.pushed.step(&h.axes, &h.seen, |_, _| {});
+            h.keeps(holding);
+            let mut p = h.clone();
+            p.to_play();
+            p.pushed.0[0] >> (sim::binds::Way::FromLow as u8) & 1 == 1
+        };
+        assert_eq!([(-1.0, false), (0.9, false), (0.9, true), (0.9, false), (0.9, false), (-1.0, false), (0.9, false)].map(|(v, h)| plays(v, h)), [false, true, false, false, false, false, true]);
+    }
     /// (The owner's throttle: two of its levers rest at their end, which is where a device not heard from yet has them, so gilrs never told of them.)
     #[test]
     fn a_lever_stands_where_windows_has_it_before_it_moves() {

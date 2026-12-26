@@ -185,7 +185,7 @@ impl Walking {
         }
         self.keeps();
         if let Some(p) = self.person.as_mut().filter(|_| by != [0.0; 3]) {
-            let h = p.held.unwrap_or(Held { from: [0.0; 3], to: [0.0; 3], turn: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] });
+            let h = p.held.unwrap_or(Held::NONE);
             let by = h.way(by);
             p.held = Some(Held { to: [0, 1, 2].map(|k| h.to[k] + by[k]), ..h });
         }

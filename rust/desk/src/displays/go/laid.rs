@@ -4,18 +4,18 @@ use core::fmt::Write;
 
 use sim::space::Which as Key;
 
-use super::super::hand::{Hand, Kind, Look, P2, Say, mix, rooted, soft};
+use super::super::hand::{Hand, Kind, Look, P2, Say, mix, soft};
 use super::super::heights::{HALF, Heights, Round, SIDE};
 use super::super::sheet::{go_spine, pillar_x};
 use super::super::small::{self, Ball, Gate, Laid, ROUND, Room, Small, V3, View, World, spun};
 use super::super::{Told, come, said};
-use super::{KEEPS, MARKS, Near, Of, PITCH, Row, SHOWN, State, TOP, WIDE, far_side, icon, length};
-use crate::hud_dock::Marked;
+use super::about;
+use super::{IN, KEEPS, MARKS, Near, Of, PITCH, Row, SHOWN, State, TOP, WIDE, far_side, icon, length};
+use crate::displays::Icon;
 use crate::hud_painter::{AMBER, Align, BLUE, CYAN, GOLD, PALE, WHITE, Words};
 use crate::hud_places::distance;
 use crate::hud_space::time;
 
-const TITLE: &str = "WHERE TO GO";
 /// How long it takes to get there is said for no slower than this, m/s, and no longer than this, s.
 const SLOW: f64 = 5.0;
 const LONG: f64 = 6.0 * 3600.0;
@@ -26,22 +26,22 @@ const NAMED: P2 = [62.0, 14.0];
 /// The mockup's colours for a place in small.
 const LAND: [V3; 2] = [[0.012, 0.13, 0.21], [0.95, 1.25, 1.3]];
 
-/// Behind it: the list; its picture beside it, the list in hand.
+/// Behind it: the list; its picture beside it, the list in hand and no screen telling of it.
 pub fn behind(h: &mut Hand<'_>, s: &State, out: f64, hand: bool) {
     let v = said(out);
     let foot = (TOP + SHOWN as f64 * PITCH - 12.0).min(s.y(s.rows.len() as f64) - 12.0).max(TOP);
     h.pane([200.0, foot], &|y| [go_spine(y) + 14.0, far_side(y) + 20.0], v, 17.0);
-    if hand && !s.rows.is_empty() {
+    if hand && !s.rows.is_empty() && s.screen < 0.5 {
         let y = s.y(s.lit);
         h.pane_box([far_side(y) + 48.0, y - 52.0, far_side(y) + 150.0, y + 70.0], 1.1 * v, 24.0);
     }
 }
 
 /// It, so far out and so formed, in hand or not.
-pub fn go(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mut State, (out, form, hand): (f64, f64, bool), t: &Told<'_>, n: &Near<'_>) {
+pub fn go(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mut State, (out, form, hand): (f64, f64, bool), t: &Told<'_>, n: &Near<'_>) -> Option<Row> {
     let (v, all) = (soft(out), said(out));
     if v <= 0.01 {
-        return;
+        return None;
     }
     if s.anew {
         s.make(n);
@@ -49,7 +49,7 @@ pub fn go(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mu
     let many = s.rows.len();
     h.moved([-18.0 * (1.0 - v), 0.0], |h| {
         h.alpha(v, |h| {
-            h.title([pillar_x(176.0) + 8.0, 176.0], TITLE, 1.0);
+            h.title([pillar_x(176.0) + 8.0, 176.0], Icon::Go, 1.0);
             icons(h, s);
             let end = (TOP + SHOWN as f64 * PITCH - 8.0).min(s.y(many as f64 - 1.0) + 14.0).max(TOP);
             const N: usize = 48;
@@ -82,13 +82,28 @@ pub fn go(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mu
             }
         });
     });
-    let Some(r) = s.rows.get(s.lit.round().max(0.0) as usize).copied().filter(|_| hand) else { return };
+    let r = s.rows.get(s.lit.round().max(0.0) as usize).copied()?;
+    if !hand {
+        return Some(r);
+    }
     let y = s.y(s.lit);
     let x = far_side(y) + 92.0;
     let k = all * (1.0 - (s.lit - s.lit.round()).abs() * 2.4).clamp(0.0, 1.0);
     let there = ((TOP + SHOWN as f64 * PITCH - y) / 30.0).clamp(0.0, 1.0);
-    h.alpha(k * there, |h| sight(h, (small, heights), s, &r, ([x, y + 2.0], form), t, n));
-    h.alpha(k * soft(out * 1.6 - 0.6), |h| to_it(h, s, &r, [x, y + 2.0], t, n));
+    // (Told of on its screen, it is seen in small there, and its line goes from its row.)
+    let beside = s.screen < 0.5;
+    if beside {
+        h.alpha(k * there * (1.0 - 2.0 * s.screen), |h| sight(h, (small, heights), s, &r, ([x, y + 2.0], form), t, n));
+    }
+    h.alpha(k * soft(out * 1.6 - 0.6), |h| to_it(h, s, &r, [if beside { x + 58.0 } else { far_side(y) + 16.0 }, y + if beside { 2.0 } else { 0.0 }], t, n));
+    Some(r)
+}
+/// The screen that tells of what is in hand, on the glass's other side, so far out (`about.rs`); itself in small on it.
+pub fn details(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mut State, r: &Row, (v, form, on): (f64, f64, Option<P2>), t: &Told<'_>, n: &Near<'_>) {
+    about::about(h, s, r, (v, on), n);
+    if s.screen >= 0.5 {
+        h.alpha(said(v), |h| sight(h, (small, heights), s, r, (about::picture(), form), t, n));
+    }
 }
 fn icons(h: &mut Hand<'_>, s: &State) {
     for (k, (kind, name)) in KEEPS.iter().enumerate().take(s.keeps()) {
@@ -110,6 +125,10 @@ fn far_to(r: &Row, n: &Near<'_>) -> (Words, Option<Words>) {
     };
     let far = (length(n.here.from.way(at)) - r.radius).max(0.0);
     let mut w = Words::default();
+    // (The world whose air one flies in: one is there, not so far from it.)
+    if !n.here.space && matches!(r.of, Of::Body(id) if n.here.bodies.first().is_some_and(|b| b.id == Some(id))) {
+        return (w, None);
+    }
     distance(far, &mut w);
     let speed = n.here.going.map_or(0.0, length);
     let t = (speed > SLOW && far / speed < LONG).then(|| {
@@ -139,14 +158,21 @@ fn row(h: &mut Hand<'_>, s: &State, i: usize, out: f64, n: &Near<'_>) {
         return;
     }
     let by = (1.0 - (i as f64 - s.lit).abs()).clamp(0.0, 1.0);
-    let (x, end, chosen) = (go_spine(y), far_side(y), s.picked == Some(r.of));
+    let (x, end, chosen) = (go_spine(y) + IN * r.deep as f64, far_side(y), s.picked == Some(r.of));
     let c = come(out, (i as f64 - s.top_at).max(0.0), SHOWN);
     let gold = |c: [f32; 3]| if chosen { GOLD } else { c };
     let (far, t) = far_to(r, n);
     h.alpha(there * c, |h| {
         h.moved([-14.0 * (1.0 - c), 0.0], |h| {
+            under(h, s, i, x);
             h.mark([x, y], r.kind, gold(if by > 0.5 { WHITE } else { CYAN }), mix(0.95, 1.3, by), (1.0, 4.0));
-            let up = if t.is_some() || !r.fact.as_str().is_empty() { 5.5 * by } else { 0.0 };
+            // (Its fact is told on its screen, with that out.)
+            let told = if r.fact.as_str().is_empty() { 0.0 } else { 1.0 - s.screen };
+            let up = 5.5 * by * told;
+            // (One is on it: the jumper's own icon, in the place of how far.)
+            if far.as_str().is_empty() {
+                h.icon([end - 9.0, y + 0.5], Icon::Ship, if by > 0.5 { WHITE } else { CYAN }, 0.55);
+            }
             h.word([x + 24.0, y + 4.5 - up], r.name.as_str(), &Say::of(mix(12.5, 16.0, by), gold(WHITE)));
             if by < 1.0 {
                 h.alpha(1.0 - by, |h| {
@@ -173,18 +199,37 @@ fn row(h: &mut Hand<'_>, s: &State, i: usize, out: f64, n: &Near<'_>) {
                     }
                     let say = Say::of(11.0, PALE);
                     let fact = told_in(r.fact.as_str(), room, &|w| h.wide(w, &say));
-                    h.word([x + 25.0, y + 13.0], fact, &say);
+                    h.word([x + 25.0, y + 13.0], fact, &say.op(told));
                 });
             }
         });
     });
 }
 
+/// The line from a row to the one it is under, or to the one before it that is under the same.
+fn under(h: &mut Hand<'_>, s: &State, i: usize, x: f64) {
+    let (deep, y) = (s.rows[i].deep, s.y(i as f64));
+    if deep == 0 {
+        return;
+    }
+    let look = Look::of(BLUE, 1.0).op(0.6).glow(0.0);
+    let column = |y: f64| go_spine(y) + IN * (deep - 1) as f64;
+    let from = (0..i).rev().find(|k| s.rows[*k].deep <= deep).map_or(y, |k| s.y(k as f64) + if s.rows[k].deep < deep { 8.0 } else { 0.0 });
+    // (Under a star, the list's own spine is its line.)
+    if deep > 1 {
+        let from = from.max(TOP - 14.0);
+        h.line(&[[column(from), from], [column(y), y]], &look);
+    }
+    h.line(&[[column(y), y], [x - 8.0, y]], &look);
+}
+
 /// The gate as it is now, its chevrons locked and how long it stays open under it.
 fn gate(h: &mut Hand<'_>, small: &mut Small, s: &State, ([x, y], form): (P2, f64), t: &Told<'_>) {
     let ([hx, hy], corner) = (t.head, [x - 90.0, y - 90.0]);
     let busy = s.dial.lit > 0 || s.dial.open;
-    let view = View::of(Room::Sight, [hx * 1.6, 1.2 - hy, 13.0], [0.0, -0.35, 0.0], 0.68, 0.0);
+    // (On its screen, from farther: clear of the words over it and under it.)
+    let (from, under) = if s.screen < 0.5 { (13.0, 80.0) } else { (19.0, 60.0) };
+    let view = View::of(Room::Sight, [hx * 1.6, 1.2 - hy, from], [0.0, -0.35, 0.0], 0.68, 0.0);
     let turn = if busy { 0.32 + 0.06 * (t.now * 0.6).sin() } else { 0.5 * (t.now * 0.5).sin() };
     small.gate(&view, &Gate { locked: s.ages, open: s.open, ring: s.dial.ring }, (turn, form, t.now));
     small.lay(h, Room::Sight, corner);
@@ -200,7 +245,7 @@ fn gate(h: &mut Hand<'_>, small: &mut Small, s: &State, ([x, y], form): (P2, f64
         GOLD
     };
     if busy {
-        h.word([x, y + 80.0], w.as_str(), &Say::of(12.5, colour).to(Align::Middle));
+        h.word([x, y + under], w.as_str(), &Say::of(12.5, colour).to(Align::Middle));
     }
 }
 /// What the row in hand is, seen in small: the gate as it is, a world with its own light on it, the land itself there.
@@ -216,7 +261,8 @@ fn sight(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mut
             // (Lit from where its sun is, as the eye would see it from here.)
             let sun = n.here.bodies.iter().find(|b| b.key == Key::Sun).map_or([-0.55, 0.45, 0.7], |sun| {
                 let (a, b) = (way(sun.at), way(body));
-                [a[0] - b[0], a[1] - b[1], b[2] - a[2]]
+                // (A star is its own light: lit from the eye.)
+                if q.ball == Ball::Star { [0.0, 0.0, 1.0] } else { [a[0] - b[0], a[1] - b[1], b[2] - a[2]] }
             });
             let radius = if q.kind == Kind::Moon { 36.0 } else { 45.0 };
             small.world(
@@ -287,8 +333,8 @@ fn sight(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mut
     }
 }
 
-/// From its picture to where it is on the glass: a line of dashes that run to it, its brackets; or its arrow at the glass's edge.
-fn to_it(h: &mut Hand<'_>, s: &State, r: &Row, [x, y]: P2, t: &Told<'_>, n: &Near<'_>) {
+/// From its picture to where it is on the glass: a line of dashes that run to it, its brackets. (Out of sight, only what is picked has an arrow: `Places::target`.)
+fn to_it(h: &mut Hand<'_>, s: &State, r: &Row, from: P2, t: &Told<'_>, n: &Near<'_>) {
     let chosen = s.picked == Some(r.of);
     let colour = if chosen { GOLD } else { CYAN };
     let at = match r.of {
@@ -298,16 +344,7 @@ fn to_it(h: &mut Hand<'_>, s: &State, r: &Row, [x, y]: P2, t: &Told<'_>, n: &Nea
     let g = n.here.glass;
     let e = g.lens.turned(n.here.from.way(at));
     let seen = g.lens.on_window(e).filter(|w| g.clear_at(*w));
-    let Some([tx, ty]) = seen.and_then(|w| h.point(w)) else {
-        // (What is picked has its own already.)
-        if !chosen
-            && let Some(Marked::Docked(at, dir)) = g.point(e, false)
-        {
-            arrow(h, (at, dir), colour);
-        }
-        return;
-    };
-    let from = [x + 58.0, y];
+    let Some([tx, ty]) = seen.and_then(|w| h.point(w)) else { return };
     if tx >= from[0] + 20.0 {
         const N: usize = 49;
         let points: [P2; N] = core::array::from_fn(|k| {
@@ -327,16 +364,6 @@ fn to_it(h: &mut Hand<'_>, s: &State, r: &Row, [x, y]: P2, t: &Told<'_>, n: &Nea
         }
     }
     h.brackets([tx, ty], 13.0, colour, 2.0);
-}
-/// An arrow at the glass's edge (window px), pointing its way.
-fn arrow(h: &mut Hand<'_>, (at, dir): (P2, P2), colour: [f32; 3]) {
-    let u = h.p.unit;
-    let [dx, dy] = dir.map(|d| d * u);
-    let p = |a: f64, b: f64| [at[0] + dx * a - dy * b, at[1] + dy * a + dx * b];
-    let [tip, l, mid, r] = [p(9.0, 0.0), p(-5.0, 8.0), p(-2.0, 0.0), p(-5.0, -8.0)];
-    let a = rooted(h.a);
-    h.p.triangle([tip, l, mid], colour, a);
-    h.p.triangle([tip, mid, r], colour, a);
 }
 
 /// Whether a mark's name is told: not where a nearer one's would be under it.

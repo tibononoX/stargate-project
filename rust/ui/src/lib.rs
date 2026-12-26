@@ -30,6 +30,7 @@ use egui::{Context, Event, Id, Modifiers, PointerButton, Pos2, RawInput, Viewpor
 use packet::screens::Shapes;
 use sim::binds::Key;
 
+pub use map::{kind as body_kind, radius_km as body_radius_km};
 pub use map::{Chart, EARTH, Kept, Level as MapLevel, Map, Want, framed as map_framed, ground};
 pub use settings::Settings;
 
@@ -53,6 +54,8 @@ pub struct Input {
     pub text: String,
     /// A controller's buttons pressed: with no device, a standard pad's, as the standard one has them; else that device's, by its number.
     pub pad: Vec<(Option<String>, usize)>,
+    /// The axes just pressed one way, where one is bound as a button.
+    pub pushed: Vec<sim::binds::Press>,
     /// How far the mouse moved, px.
     pub moved: [f64; 2],
     /// The controllers plugged in, as they are held (the Controls page shows them).
@@ -357,7 +360,7 @@ impl Screens {
         self.did.pressed |= self.padded.read(input, of, &self.ctx);
         // (Not while words are typed.)
         let tabbed = matches!(self.shown, Some(Shown::Options(_) | Shown::Map(_))) && !self.typing;
-        if tabbed && !(input.keys.is_empty() && input.pad.is_empty()) {
+        if tabbed && !(input.keys.is_empty() && input.pad.is_empty() && input.pushed.is_empty()) {
             let binds = self.settings.controls.controls().binds;
             if let Some(next) = padded::turned(input, self.shown, &binds) {
                 self.show(Some(next));
@@ -671,6 +674,7 @@ fn input_cleared(i: &mut Input) {
     i.keys.clear();
     i.text.clear();
     i.pad.clear();
+    i.pushed.clear();
     i.asks.clear();
     (i.wheel, i.moved, i.map) = (0.0, [0.0; 2], false);
 }

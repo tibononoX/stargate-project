@@ -49,6 +49,8 @@ pub struct Piloting {
     pub stops: crate::stops::Stops,
     /// Whether it keeps itself off the ground in flight mode, this beat.
     pub avoids: bool,
+    /// What its pilot asked of its turning this beat, its engine on: its nose up, to the right, its roll, each -1 to 1.
+    pub steers: [f64; 3],
 }
 /// Whether it keeps itself off the ground in flight mode, as the player has it; its key pressed since the screens last looked, which keep the choice.
 pub struct Avoids {
@@ -73,7 +75,7 @@ impl Piloting {
             }
         }
         let flying = Flying::new(Body::parked([x, high, z], yaw));
-        Piloting { flying, up: chart.way([x, z], radius), chart: *chart, seat: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0, feeling: Feeling::default(), stops: Default::default(), avoids: true }
+        Piloting { flying, up: chart.way([x, z], radius), chart: *chart, seat: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0, feeling: Feeling::default(), stops: Default::default(), avoids: true, steers: [0.0; 3] }
     }
     /// How its world turns, as the stars see it (radians a second about its axis, in its land's frame): none while its clock is held.
     pub(crate) fn spin(&self) -> [f64; 3] {
@@ -149,6 +151,7 @@ impl Piloting {
         }
         let at = self.flying.ship.at;
         self.up = chart.way([at[0], at[2]], r);
+        self.steers = if self.flying.ship.on { [ask.pitch, ask.yaw, ask.roll] } else { [0.0; 3] };
         self.feels(r, sea, &ask, step);
     }
     /// What its speed feels like, a beat on, and its seat with it; `ask`: one's hand, all that moves the view in space mode.
@@ -292,8 +295,8 @@ fn told(system: &rules::heavens::SkySystem, h: &rules::heavens::Heavens, radius:
     let scaled = |way: [f64; 3], far: f64| way.map(|c| c * far);
     bodies.push(space::Body { key: Which::Home, id: id(system.me), at: [0.0; 3], radius, mass: system.mass, sphere: system.sphere });
     // (A dead star as wide as the rules have it, not its twelve kilometres: a ship is stopped where its beams end, and kept off it.)
-    bodies.push(space::Body { key: Which::Sun, id: None, at: scaled(h.sun, h.sun_far), radius: h.sun_radius * h.sun_far, mass: h.sun_mass, sphere: f64::INFINITY });
-    bodies.extend(h.suns.iter().enumerate().map(|(i, s)| space::Body { key: Which::Star(i as u8), id: None, at: scaled(s.way, s.far), radius: s.radius * s.far, mass: s.mass, sphere: 0.0 }));
+    bodies.push(space::Body { key: Which::Sun, id: id(system.stars().0), at: scaled(h.sun, h.sun_far), radius: h.sun_radius * h.sun_far, mass: h.sun_mass, sphere: f64::INFINITY });
+    bodies.extend(h.suns.iter().enumerate().map(|(i, s)| space::Body { key: Which::Star(i as u8), id: system.stars().1.get(i).and_then(|b| id(*b)), at: scaled(s.way, s.far), radius: s.radius * s.far, mass: s.mass, sphere: 0.0 }));
     if let (Some(g), Some(now)) = (&system.giant, &h.giant) {
         bodies.push(space::Body { key: Which::Giant, id: id(g.body), at: now.at, radius: g.radius, mass: g.mass, sphere: g.sphere });
     }

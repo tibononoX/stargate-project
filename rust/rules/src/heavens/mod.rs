@@ -117,6 +117,12 @@ pub struct SkySystem {
     pub mass: f64,
     pub sphere: f64,
 }
+impl SkySystem {
+    /// Which of its bodies its sun is, and its other suns in the order the sky tells them (`Heavens::suns`).
+    pub fn stars(&self) -> (usize, &[usize]) {
+        (self.star, &self.others)
+    }
+}
 fn axis_of(b: &SystemBody) -> Vec3 {
     b.orbit.as_ref().map_or([0.0, 0.0, 1.0], |o| unit3(cross3(o.p, o.q)))
 }
