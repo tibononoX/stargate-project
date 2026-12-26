@@ -1,6 +1,7 @@
 //! uses: bound, suns_told
 
 // What each kind of star has on its face beside its edge and its spots (world/src/sky/looks.rs), by the numbers it is told of it: `shape.w` says which.
+const PLAIN_: i32 = 0;
 const CELLS_: i32 = 1;
 const BANDS_: i32 = 2;
 const POLES_: i32 = 3;
