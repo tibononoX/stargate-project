@@ -16,6 +16,16 @@ const MODEL: &[u8] = include_bytes!("../../../web/src/assets/characters/man.pack
 const MOTION: &[u8] = include_bytes!("../../../web/src/assets/characters/motion-man.pack");
 const SEED: u32 = 1;
 
+/// A boot's sole on the ground: its middle, which way it points, how far it is from lying flat (radians).
+#[derive(Clone, Copy)]
+struct Tread {
+    at: [f64; 3],
+    heading: f64,
+    slope: f64,
+}
+/// A foot's print is no farther from his hips than this, m.
+const BY_HIM: f64 = 1.5;
+
 pub struct Personed {
     model: Model,
     motion: Option<Motion>,
@@ -23,6 +33,9 @@ pub struct Personed {
     /// His body before he stood elsewhere: the next one is made in it.
     was: Option<Walker>,
     told: Box<made::Person>,
+    /// Where each foot stands, and where one that left the ground this beat had stood.
+    stood: [Option<Tread>; 2],
+    left: [Option<Tread>; 2],
     /// From where he is reckoned to the chart (`sim::aboard::within`: he is aboard); none: he is on it. His joints there, in the room they had.
     pub(crate) held: Option<Held>,
     skin: Vec<f32>,
@@ -38,11 +51,12 @@ impl Personed {
     pub fn new() -> Result<Personed, String> {
         let model = read_model(MODEL)?;
         let motion = forms::person::pack::unpacked(MOTION).and_then(|m| motion_of(&m));
-        Ok(Personed { model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()), held: None, skin: Vec::new() })
+        Ok(Personed { model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()), held: None, skin: Vec::new(), stood: [None; 2], left: [None; 2] })
     }
     /// The same man, standing nowhere yet.
     pub fn anew(mut self) -> Personed {
         (self.walker, self.was, self.held) = (None, None, None);
+        (self.stood, self.left) = ([None; 2], [None; 2]);
         self
     }
     /// The rules' mover with what his legs do (today's `driven`).
@@ -60,6 +74,7 @@ impl Personed {
             },
         };
         self.walker = Some(w);
+        self.treads();
     }
     /// A point of his head where it is now (in the average man standing straight: `sim::bob::EYES`); the same where he is reckoned.
     pub fn head(&self, p: [f64; 3]) -> Option<[f64; 3]> {
@@ -120,23 +135,41 @@ impl Personed {
             Some(y - reference(toes)[1] * self.model.size - stood(x, z))
         })
     }
-    /// The middle of a planted foot's sole, x and z where he is reckoned, as its hold has it; none: it is in the air.
+    /// Where a planted foot's ball is drawn, x and z where he is reckoned, and how far that is ahead of its sole's middle, m; none: it is in the air.
     #[cfg(test)]
-    pub fn planted(&self, side: usize) -> Option<[f64; 2]> {
+    pub fn ball(&self, side: usize) -> Option<([f64; 2], f64)> {
+        use forms::person::skeleton::{Sided, sided};
         use sim::person::feet::BODY;
-        let f = self.walker.as_ref().map(|w| &w.feet[side]).filter(|f| f.planted)?;
-        let ahead = 0.5 * (BODY.toe - BODY.heel);
-        Some([f.on.x + ahead * f.at.heading.sin(), f.on.z + ahead * f.at.heading.cos()].map(|v| v * self.model.size))
+        let w = self.walker.as_ref().filter(|w| w.feet[side].planted)?;
+        let [x, _, z] = w.pose.at[sided(Sided::Toes, side)];
+        Some(([x, z], (BODY.ball - 0.5 * (BODY.toe - BODY.heel)) * self.model.size))
     }
-    /// Where a foot that has just left the ground stood, where he is reckoned: the middle of its sole (its place is its ankle's), its ground's height; which way
-    /// it pointed (radians). None: it stands.
+    /// Where a foot that left the ground this very beat had stood, where he is reckoned: the middle of its sole, its ground's height; which way it pointed
+    /// (radians). None: it still stands, or was in the air already.
     pub fn left(&self, side: usize) -> Option<([f64; 3], f64)> {
+        self.left[side].map(|t| (t.at, t.heading))
+    }
+    /// Each foot on the ground: where its boot is as it lies flattest there, as drawn (its heel comes down before it and is up again after).
+    fn treads(&mut self) {
+        use forms::person::skeleton::{Sided, sided};
         use sim::person::feet::BODY;
-        let foot = &self.walker.as_ref()?.feet[side];
-        let from = foot.from.as_ref().filter(|_| !foot.planted)?;
-        let (on, ahead) = (&from.ground, 0.5 * (BODY.toe - BODY.heel));
-        let at = [on.x + ahead * from.heading.sin(), on.y, on.z + ahead * from.heading.cos()];
-        Some((at.map(|v| v * self.model.size), from.heading))
+        let Some(w) = &self.walker else { return };
+        for side in 0..2 {
+            let (f, stood) = (&w.feet[side], self.stood[side].take());
+            // (Put elsewhere meanwhile, or told on another chart: no print of a foot that is not near him.)
+            let near = |t: &Tread| (t.at[0] - w.pose.at[0][0]).hypot(t.at[2] - w.pose.at[0][2]) < BY_HIM;
+            if !f.planted {
+                self.left[side] = stood.filter(near);
+                continue;
+            }
+            self.left[side] = None;
+            let [ankle, ball] = [Sided::Foot, Sided::Toes].map(|s| w.pose.at[sided(s, side)]);
+            // (How far on its middle is, of the way from its ankle to its ball.)
+            let on = 0.5 * (BODY.toe - BODY.heel) / BODY.ball;
+            let [x, z] = [0, 2].map(|k| ankle[k] + on * (ball[k] - ankle[k]));
+            let now = Tread { at: [x, f.on.y * self.model.size, z], heading: f.at.heading, slope: f.at.slope.abs() };
+            self.stood[side] = Some(stood.filter(|t| near(t) && t.slope <= now.slope).unwrap_or(now));
+        }
     }
     /// How high the ground is that each of his feet was put on, his left first.
     pub fn footing(&self) -> Option<[f64; 2]> {

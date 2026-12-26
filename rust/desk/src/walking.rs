@@ -472,12 +472,12 @@ impl Walking {
             // land under its floor: the owner's play-through, 2026-12-21, "floor in slippery, player clipping through".)
             let stood = |x: f64, z: f64| ground.surface_at(x, z, m.y + sim::foot::STEP + 0.02);
             p.walk(&m, &Ground { earth: &stood, solids: ground.solids, blocks: ground.blocks }, s);
-            let gone = self.done.keeps(p.did(), p.soles(&stood), |at| stood(at[0], at[2]) - land(at[0], at[2]));
+            self.done.keeps(p.did(), p.soles(&stood), |at| stood(at[0], at[2]) - land(at[0], at[2]));
             // (Harder as he goes faster.)
             let press = (0.9 + 0.07 * m.vx.hypot(m.vz)).min(1.3) as f32;
             let on_land = aboard.is_none() && !self.within;
             self.prints = [Left::Left, Left::Right].map(|what| {
-                let ([x, y, z], heading) = p.left(what as usize).filter(|_| on_land && gone[what as usize])?;
+                let ([x, y, z], heading) = p.left(what as usize).filter(|_| on_land)?;
                 let ground = land(x, z);
                 let bare = (y - ground).abs() < ON_LAND && floored(&under, chart.way([x, z], r), squares) - ground < UNDER_WATER;
                 bare.then(|| printed(&chart, r, ([x, z], heading), what, press))

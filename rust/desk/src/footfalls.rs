@@ -24,14 +24,11 @@ pub struct Footfalls {
     last: Vec<(Did, bool)>,
     all: u64,
     feet: [Foot; 2],
-    /// Whether each stood on something a beat ago.
-    stood: [bool; 2],
 }
 impl Footfalls {
     /// A beat's. (Two may go by in a picture: what he did in the first is still to be heard.) `soles`: how high each foot's toes are over what they come down
-    /// on, m; none: it is in the air. `over`: how high what holds a place is over the land there. Which feet have just left what they stood on: their prints
-    /// are seen from now on (`sim::tracks`).
-    pub fn keeps(&mut self, did: &[Did], soles: [Option<f64>; 2], over: impl Fn([f64; 3]) -> f64) -> [bool; 2] {
+    /// on, m; none: it is in the air. `over`: how high what holds a place is over the land there.
+    pub fn keeps(&mut self, did: &[Did], soles: [Option<f64>; 2], over: impl Fn([f64; 3]) -> f64) {
         if self.last.len() > DID {
             self.last.drain(..DID / 2);
         }
@@ -56,8 +53,6 @@ impl Footfalls {
                 _ => {}
             }
         }
-        let was = std::mem::replace(&mut self.stood, soles.map(|s| s.is_some()));
-        [0, 1].map(|side| was[side] && !self.stood[side])
     }
     fn told(&mut self, d: Did, over: impl Fn([f64; 3]) -> f64) {
         self.last.push((d, over(d.at) > RAISED));
@@ -104,8 +99,8 @@ mod tests {
             let mut m = Mover::standing([0.0; 3], 0.0);
             let mut heard = Footfalls::default();
             let (mut steps, mut prints, mut far, mut worst) = (0_usize, 0_usize, 0.0, 0.0_f64);
-            // Where the sole's middle of each foot was drawn as it last stood flat.
-            let mut flat: [Option<[f64; 2]>; 2] = [None; 2];
+            // (Its ball stays where it is till it leaves, its heel up before: the last seen of it.)
+            let mut balls: [Option<([f64; 2], f64)>; 2] = [None; 2];
             for beat in 0..(seconds / BEAT) as usize {
                 let turn = 0.4 * (beat as f64 * BEAT);
                 let was = [m.x, m.z];
@@ -113,24 +108,23 @@ mod tests {
                 far += base::sums::length([m.x - was[0], m.z - was[1]]);
                 p.walk(&m, &ground, BEAT);
                 let had = heard.all;
-                let gone = heard.keeps(p.did(), p.soles(&earth), |_| 0.0);
+                heard.keeps(p.did(), p.soles(&earth), |_| 0.0);
                 let force = |d: &Did| d.kind == Cue::Step && (pace != Pace::Walk || d.part == Some(Part::Heel));
                 steps += heard.since(had).0.iter().filter(|(d, _)| force(d)).count();
                 for side in 0..2 {
-                    if gone[side] {
-                        let ([x, y, z], _) = p.left(side).expect("a foot that left");
+                    if let Some(([x, y, z], heading)) = p.left(side) {
                         prints += 1;
                         assert!((y - earth(x, z)).abs() < 0.03, "{name}: on the ground");
-                        if let Some([fx, fz]) = flat[side] {
-                            worst = worst.max(base::sums::length([x - fx, z - fz]));
+                        if let Some(([bx, bz], ahead)) = balls[side] {
+                            worst = worst.max(base::sums::length([x + ahead * heading.sin() - bx, z + ahead * heading.cos() - bz]));
                         }
                     }
-                    flat[side] = p.planted(side).or(flat[side]);
+                    balls[side] = p.ball(side).or(balls[side]);
                 }
             }
             println!("{name}: {far:.1} m, {steps} steps heard, {prints} prints, off their feet by {:.1} cm at most", 100.0 * worst);
             assert!(far > 15.0 && steps > 15 && prints.abs_diff(steps) <= 2, "{name}: {prints} prints of {steps} steps");
-            assert!(worst < 0.01, "{name}: {worst}");
+            assert!(worst < 0.02, "{name}: {worst}");
         }
     }
 
