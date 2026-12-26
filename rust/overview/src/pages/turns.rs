@@ -228,7 +228,7 @@ pub(super) fn slot(ui: &mut Ui, r: Rect, k: usize, s: Option<&Slot>, v: &View) {
     if let Some(w) = s.way.as_ref().filter(|_| !s.kept) {
         // (In the row of its name: at the right where that is under the time, else after it.)
         let low = y > second + 1.2 * UNIT;
-        let room = if low { 14.0 * UNIT } else { inside.right() - left - who_wide - 11.0 * UNIT };
+        let room = if low { inside.right() - left - who_wide - UNIT } else { inside.right() - left - who_wide - 11.0 * UNIT };
         if room > 6.0 * UNIT {
             let words = laid(p, &w.says, look::read(0.95), look::SECOND, room, 1);
             say(p, pos2(if low { inside.right() - words.size().x } else { left + who_wide + 0.8 * UNIT }, y), words);

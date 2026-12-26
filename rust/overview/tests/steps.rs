@@ -38,7 +38,7 @@ fn a_turn_is_as_far_as_its_steps_and_what_was_over_in_them_say() {
     // Tests are told by their name; past the last step told, at another again, it is not said to be at the last.
     let at = |steps: Vec<Step>, now: &str| way(&done, &turn("sea", steps, now)).expect("seen").says;
     let (check, build, tests) = (step("check", 0, &[]), step("build", 20, &[]), step("test", 120, &[]));
-    assert_eq!(at(vec![check.clone(), build.clone(), tests.clone()], "world-saved_families"), "Testing the land: saved families, 3 of 3");
+    assert_eq!(at(vec![check.clone(), build.clone(), tests.clone()], "world-saved_families"), "Testing the land, 3 of 3: saved families");
     assert_eq!(at(vec![check.clone(), build.clone(), tests.clone()], "desk"), "Testing the game, 3 of 3");
     assert_eq!(at(vec![check, build, tests, step("build", 200, &[])], "textures+"), "Building");
     // One whose session has done none is reckoned by the others'; nothing seen of it, nothing said.
