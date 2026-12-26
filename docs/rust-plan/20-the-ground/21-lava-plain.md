@@ -1,6 +1,6 @@
 # The ground, 21: the lava plain, live lava above all
 
-Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - High Intensity for part 18's drawing 13, on the owner's word of the fourteen drawings: "13 lava plains needs more work, where's the lava?". The cold forms in short are in [part 20](20-the-other-shapes.md).
+Part of [the ground](../20-the-ground.md). Researched on 2026-12-26 by Doc - High Intensity for part 18's drawing 13, on the owner's word of the fourteen drawings: "13 lava plains needs more work, where's the lava?". The cold forms in short are in [part 20](20-the-other-shapes.md). Drawn again since, and agreed by the owner the same day (told by Game - Rust conversion); built after the savanna.
 
 **How sure**: a letter in brackets is a source, at the end, with how much of it was read. **[c]** is common knowledge, not checked against a paper. **[p]** is my own judgement or my own sum. Nothing here was tried in the game.
 
