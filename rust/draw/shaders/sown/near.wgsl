@@ -41,7 +41,7 @@ fn main_() {
   let with_: Carries_ = carries_(at);
   v_air_plant = with_.air;
   v_shine_plant = with_.shine;
-  v_lain = select(0.0, snow, sownLeft(i));
+  v_lain = snow;
   // (Its leaves in their own colours, made for its star already, each plant's a little its own.)
   v_leaf = sownHue_(a_how.y);
   // (A mound's: its earth in their place, stones/seated: made/pass_plant.)

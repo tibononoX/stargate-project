@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, gloss, made/blocks, made/flora, made/globe
+//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, gloss, made/blocks, made/flora, made/globe, snowed
 
 var<private> v_at: vec3f;
 
@@ -53,12 +53,13 @@ fn main_() {
       soiled_ = foot_.w * kept_.w * (1.0 - foliage);
     }
   }
-  // (The season's snow on what faces up of what is left on the ground, as on a stone: stones/lit.)
+  // (The season's snow on what faces up: of a plant by its mass, as a tree's (snowed); of what is left on the ground as on a stone, stones/lit.)
   if (v_snowed > 0.0) {
-    let snow_: f32 = v_snowed * smoothstep(0.2, 0.65, normalize(spin(n, v_how.x)).y + 0.5 * (footAt(v_at, 6.0) - 0.5));
-    col = mix(col, fr.u_snow, snow_);
+    let leafy_: f32 = foliage;
+    let snow_: f32 = mix(v_snowed * smoothstep(0.2, 0.65, normalize(spin(n, v_how.x)).y + 0.5 * (footAt(v_at, 6.0) - 0.5)), snowLies_(v_snowed, normalize(spin(normalize(v_normal), v_how.x)).y, 2.0 * v_at, footPx_), leafy_);
+    col = mix(col, mix(fr.u_snow, snowOver_(), leafy_), snow_);
     foliage *= 1.0 - snow_;
-    soiled_ = max(soiled_, snow_);
+    soiled_ = max(soiled_, snow_ * (1.0 - leafy_));
   }
   // (That ground lit as the ground beside it is, from above: as a wall in the shade, a trunk looked dipped in dark paint.)
   let ao: f32 = mix(select(crownShade(v_local, foliage), keptShade_(v_kept), v_kept < 1.5), 1.0, soiled_);

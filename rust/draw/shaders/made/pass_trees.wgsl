@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, gloss, made/blocks, made/flora, made/globe, shaped, shrubs
+//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, gloss, made/blocks, made/flora, made/globe, shaped, shrubs, snowed
 
 var<private> v_at: vec3f;
 
@@ -40,6 +40,10 @@ fn main_() {
       soiled_ = foot_.w * kept_.w * (1.0 - foliage);
     }
   }
+  // (The season's snow on what of it faces the sky, a crown by its mass: snowed.)
+  let white_: f32 = snowLies_(v_foot.z, normalize(outward_(normalize(v_normal), v_how.x)).y, v_local, footPx_);
+  col = mix(col, snowOver_(), white_);
+  foliage *= 1.0 - 0.8 * white_;
   // (That ground lit as the ground beside it is, from above: as a wall in the shade, a trunk looked dipped in dark paint.)
   let ao: f32 = mix(crownShade(v_local, foliage), 1.0, soiled_);
   let world: vec3f = normalize(mix(normalize(outward_(n, v_how.x)), vec3f(0.0, 1.0, 0.0), 0.65 * soiled_));

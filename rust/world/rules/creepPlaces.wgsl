@@ -27,6 +27,15 @@ fn treeCold_(kind: i32) -> f32 {
   let least: f32 = select(select(-0.1, 3.0, which > 1.5), 7.0, which > 2.5);
   return select(0.0, 1.0 - smoothstep(least - 2.0, least, winterHere_), which > 0.5);
 }
+// From which season on snow lies where a tree stands, of fifteen: its year's mean and half its swing against the -1 °C it lies under (made/flora `snowOn`). 0
+// never, 15 all year; between, a part of a step more by the tree's own turn, `draw` as world/src/woods.rs `Standing::of` turns it by, which the card takes
+// off again (draw/shaders/snowed.wgsl `snowOnTree_`). None told in today's game.
+fn snowTold_(mean: f32, half_: f32, draw: u32) -> u32 {
+  let from_: f32 = (-1.0 - mean) / max(half_, 0.05);
+  let share: f32 = f32(draw & 1023u) / 1024.0;
+  let step_: f32 = clamp(floor((clamp(from_, -1.1, 1.1) + 1.1) / 0.15714286 + share), 0.0, 13.0);
+  return select(select(select(1u + u32(step_), 0u, from_ < -1.06), 15u, from_ > 1.06), 0u, !wintry_());
+}
 fn creepAt_(q: vec3f) -> bool {
   creeps_ = 0.0;
   creepsGap_ = 0.0;

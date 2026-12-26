@@ -151,7 +151,10 @@ fn grownBark(at: vec3f, runs: vec3f, sun: vec3f, n: ptr<function, vec3f>) -> vec
   }
   *n = normalize(n0 - near * steep * (b.climb - n0 * dot(n0, b.climb)));
   if (tr.u_barkC.y > 0.02) {
-    col = mix(col, vec3f(0.5, 0.53, 0.44), 0.55 * smoothstep(0.82 - 0.3 * tr.u_barkC.y, 0.88 - 0.3 * tr.u_barkC.y, fbm3(at * 5.0 + 11.0)));
+    // (Lichen: small crusts a few centimetres wide, gathered here and there, on its ridges first, soft at their rims. As one flat tone in patches as wide as
+    // a hand, sharp all round, it was an army's cloth on a dark trunk.)
+    let crust: f32 = fbm3(at * 12.0 + 11.0) + 0.5 * (vn3(at * 2.4 + 5.0) - 0.5) + 0.22 * (b.high - 0.5);
+    col = mix(col, vec3f(0.5, 0.53, 0.44) * (0.74 + 0.5 * b.tone), 0.42 * smoothstep(0.8 - 0.3 * tr.u_barkC.y, 1.0 - 0.3 * tr.u_barkC.y, crust));
   }
   let moss: f32 = tr.u_barkC.x * max(smoothstep(0.6 + 3.0 * tr.u_barkC.x, 0.05, at.y), 0.5 * smoothstep(0.25, -0.4, dot(n0, sun)));
   if (moss <= 0.01) {

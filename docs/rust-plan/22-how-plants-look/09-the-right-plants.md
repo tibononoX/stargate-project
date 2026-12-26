@@ -28,6 +28,11 @@ A kind is grown by the Rust rules (`rust/world/src/numbers/`) and stood by the c
 | 18 | A desert's green ribbons | A cool wet land's willow and dogwood | Tamarisk [R: biomes-plan/08] | Tamarisk over 14 °C of mean, willow and dogwood under |
 | 19 | Savanna | Hart's tongue fern | A fern of damp shaded banks [S13] | None |
 | 20 | Tussock moor | Dwarf pine and krummholz, with no wood near | | Tree heath, broom, willow; heather, hebe and mats under them |
+| 21 | Tree line, taiga's edge | The dwarf pine a tall pine at a third of its height: a flat roof on a bare stem a finger thick, its crown floating from afar | The thicket at the tree line, [R: docs/flora/06] | Three or four stout stems from one foot, leafy from the ground, broader than high (`species.rs` `pine`) |
+
+**Snow on what grows** (the owner, 2026-12-26, before a picture of a taiga: "Vegetation is missing a snowy vibe on them here, does vegetation ignores its environment's snow?"). It did: the ground, the stones and the dead wood alone had it. Now every tree, bush and small plant wears
+the season's snow on what of it faces the sky, in clumps, its underside left dark, by one rule near, in its pictures and as a far dot (`draw/shaders/snowed.wgsl`). It comes and goes with the snow of the ground under it: the small plants knew theirs, each tree is told from which season on
+it lies where it stands (`snowTold_`, `Standing::snow`), and a wood whitens tree by tree. And grass that turned in autumn stays straw through the winter: it was greener under the snow than before it (`sky/seasons.rs` `grown`).
 
 **Read, and right as they were**: the low cacti, tree ferns, lianas, bamboo, papyrus, mangroves, giant rosettes, mosses, lichens, the plants of wet ground.
 

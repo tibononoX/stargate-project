@@ -703,7 +703,7 @@ mod tests {
         for (i, j, tree) in (0..8).flat_map(|i| (0..8).flat_map(move |j| [2, 6].map(|t| (i, j, t)))) {
             let look = world::woods::look_of([f64::from(i), f64::from(j)]);
             let turn = (f64::from(look & 3) + 0.5) * TAU / 4.0;
-            let t = world::woods::Standing { place: 0, face: 0, cell: [f64::from(i) + 0.5, f64::from(j) + 0.5], foot: 0.0, size: 1.0, tree, south: false, climb: [0.0; 2], turn, light: 1.0, chance: 0.5, thick: 0.0, grove: 0, cold: 0 };
+            let t = world::woods::Standing { place: 0, face: 0, cell: [f64::from(i) + 0.5, f64::from(j) + 0.5], foot: 0.0, size: 1.0, tree, south: false, climb: [0.0; 2], turn, light: 1.0, chance: 0.5, thick: 0.0, grove: 0, cold: 0, snow: 0 };
             let told = (t.told() as f32 / std::f32::consts::TAU) as i32;
             assert_eq!(told, if tree == 6 { 0 } else { look as i32 });
             assert!(((t.told() as f32).cos() - turn.cos() as f32).abs() < 2e-5);

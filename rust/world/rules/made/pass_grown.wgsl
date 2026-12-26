@@ -678,7 +678,10 @@ fn main_() {
   }
   // (Whose groups it is drawn in, far off; by the equator, either half's seasons by its own chance.)
   let groves: u32 = select(select(select(select(select(select(select(select(0u, 5u, top == 21), 4u, top == 20), 3u, top == 8), 2u, top == 7), 1u, top == 4), 3u, wet_), 1u, heath_ || rainforest_ || (wet_ && (kind < 13 || kind == 27))), 3u, kind >= 13 && kind < 20);
-  o = vec4u(at.x | (at.y << 16u), bitcast<u32>(y), (((min(127u, u32(floor(size / 0.01 + 0.5))) | ((u32(kind) * 7u + age) << 7u)) | (groves << 16u)) | (south << 19u)) | else_, (((1u | lower) | (u32(3.0 * treeCold_(kind) + 0.5) << 4u) | (climbOf(da, d) << 8u)) | (climbOf(db, d) << 16u)) | (u32(255.0 * min(1.0, wood * share) + 0.5) << 24u));
+  // (Its snow in four bits: two of their own, the two lowest of its wood's thickness.)
+  let snow_: u32 = snowTold_(warm + 1.5 * (field - 2.0 * farField(d, 0.0)), k.x, drawOf(at.x | (at.y << 16u), 1u));
+  let round_: u32 = u32(255.0 * min(1.0, wood * share) + 0.5);
+  o = vec4u(at.x | (at.y << 16u), bitcast<u32>(y), (((min(127u, u32(floor(size / 0.01 + 0.5))) | ((u32(kind) * 7u + age) << 7u)) | (groves << 16u)) | (south << 19u)) | else_, (((1u | lower) | (u32(3.0 * treeCold_(kind) + 0.5) << 4u) | ((snow_ >> 2u) << 6u) | (climbOf(da, d) << 8u)) | (climbOf(db, d) << 16u)) | (select(round_, (round_ & 252u) | (snow_ & 3u), wintry_()) << 24u));
 }
 
 var<private> o: vec4u;
