@@ -56,6 +56,7 @@ fn unrusted(c: V3, rust: f64, airless: bool) -> V3 {
 enum Paint {
     Clay,
     Stone,
+    Polar,
     Seabed,
     Dust,
     Basalt,
@@ -68,7 +69,8 @@ fn paint_of(c: Cover) -> Option<Paint> {
         Cover::Map(Q::Badlands) => Paint::Clay,
         Cover::Map(Q::HighGround) => Paint::Dust,
         Cover::Map(Q::LavaPlain) | Cover::FreshLava => Paint::Basalt,
-        Cover::Map(Q::FrostBrokenStone | Q::PolarDesert) => Paint::Stone,
+        Cover::Map(Q::FrostBrokenStone) => Paint::Stone,
+        Cover::Map(Q::PolarDesert) => Paint::Polar,
         Cover::Map(Q::DriedSeaBed) => Paint::Seabed,
         Cover::Map(Q::Beach) => Paint::Shore,
         _ => return None,
@@ -175,6 +177,8 @@ fn bare_tone(env: &Environment, seed: u32, paint: Paint) -> V3 {
         Paint::Clay if env.biome == Biome::Crystal => return of(land_cover(env, seed).soil, 1.0),
         Paint::Clay => worn([0.42, 0.4, 0.37], 0.45, EARTH_RUST, 0.3).map(|v| v * 0.88),
         Paint::Stone => mix(rock, [0.62, 0.62, 0.6], 0.3).map(|v| (v * 1.05).min(1.0)),
+        // (Dark with lichens and crusts of moss where there is life: on a pale rock it was as white as snow, 2026-12-26.)
+        Paint::Polar => mix(mix(rock, [0.62, 0.62, 0.6], 0.3), [0.4, 0.37, 0.31], 0.7 * rust),
         Paint::Shore => worn([0.88, 0.83, 0.72], 0.6, DUST_RUST, 0.15),
         Paint::Reg => worn([0.52, 0.45, 0.36], 0.45, EARTH_RUST, 0.35).map(|v| v * 0.92),
         Paint::Seabed => worn([0.86, 0.83, 0.77], 0.65, DUST_RUST, 0.25),

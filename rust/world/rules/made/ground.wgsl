@@ -314,11 +314,11 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
 
 // (The ground at one's feet: the far land's own covers under its detail, its snow lying now among them, docs/land-up-close-plan/10 R1.)
 // (By how much of it their crowns cover: few and small, towards their woods' limit, they stand in grass, not in a wood's litter.)
-// Its bare soil among its plants: a desert's and every cover's without grass (biomeKit.ts), a tundra's patches by its trees' tops' noise (the far land's
+// Its bare soil among its plants: a desert's and every cover's without grass (biomeKit.ts), a tundra's patches and a tussock moor's by its trees' tops' noise (the far land's
 // and the ground's at one's feet alike).
 // (Its patches lost into their mean as they grow too small to see: globeGlsl.ts TUNDRA_SOIL.)
 fn soilOf(tops: f32, px: f32) -> f32 {
-  return cw3_ + cw8_ + cw9_ + cw10_ + cw11_ + cw12_ + cw13_ + cw14_ + cw15_ + cw16_ + cw17_ + cw18_ + cw19_ + cw25_ + cw27_ + cw30_ + cw2_ * mix(0.35 * tone(tops - 0.62, 0.03), 0.08, fades(px, 11.0));
+  return cw3_ + cw8_ + cw9_ + cw10_ + cw11_ + cw12_ + cw13_ + cw14_ + cw15_ + cw16_ + cw17_ + cw18_ + cw25_ + cw27_ + cw30_ + cw19_ * mix(0.7 * tone(tops - 0.6, 0.03), 0.18, fades(px, 11.0)) + cw2_ * mix(0.35 * tone(tops - 0.62, 0.03), 0.08, fades(px, 11.0));
 }
 
 fn summerOwn(high: f32) -> f32 {
@@ -339,7 +339,7 @@ var<private> hid_: bool = false;
 
 // off: how far it is, m; px: a pixel there, m. (Its patches of grass and its rock's bands lost into their mean as they grow too small to see.)
 fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
-  if (px < 9.0 && (cw2_ > 0.0 || (woodedC_ > 0.0 && !bareAll_))) {
+  if (px < 9.0 && (cw2_ + cw19_ > 0.0 || (woodedC_ > 0.0 && !bareAll_))) {
     tops_ = lookAt_(11, LOOK11_, q, 41) * 0.6 + lookAt_(12, LOOK12_, q, 42) * 0.4;
   } else {
     tops_ = 0.5;
@@ -418,7 +418,7 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, fine: f32, lines: vec2f, 
   // (Its bare soil, as the far land's open ground has it.)
   c = mix(c, earth, soil_ * (1.0 - under_));
   // (A cut's bare side of peat: forms.wgsl.)
-  c = mix(c, vec3f(0.085, 0.062, 0.044) * (0.6 + 0.8 * grain), 0.9 * formBare_);
+  c = mix(c, PEAT_ * (0.8 + 0.4 * grain), 0.9 * formBare_);
   if (cw1_ + cw0_ + snowNow_ + lines.x + lines.y > 0.0) {
     let stone: vec3f = stone_;
     let rock: vec3f = stone * (0.9 + 0.2 * grain);

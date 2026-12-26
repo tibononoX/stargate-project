@@ -24,6 +24,8 @@ use crate::map::{GlobeMap, WET};
 pub const GRASSY: [f64; 32] = {
     let mut g = [0.0; 32];
     (g[2], g[4], g[5], g[6], g[7], g[20], g[21], g[22], g[23]) = (1.0, 1.0, 1.0, 1.0, 1.0, 0.5, 1.0, 0.5, 0.3);
+    // (A tussock moor's tussocks: it was bare brown soil all over, seen once bare rock lay on it no more, 2026-12-26.)
+    g[19] = 0.6;
     (g[24], g[26], g[28], g[29], g[31]) = (1.0, 0.5, 1.0, 1.0, 0.35);
     g
 };
