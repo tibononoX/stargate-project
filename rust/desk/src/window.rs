@@ -37,6 +37,15 @@ U its engine, W S A D Space C to go, the mouse its stick, Q E to roll, X flight 
 PageUp and PageDown: an hour later, or sooner (a whole world's alone); F10: no waiting for the screen; F8: what the last frames took; \
 F2: the glow round what is bright, or none; F7: edges smoothed over several frames, in each alone, or not; F9: lose the card; F4: the far land coloured by its levels; \
 F5: the jumper's HUD hidden, or not; F11; Escape.";
+/// The developer's panel (F3) and its keys: a development build's, and a page's, which the site gives to its admins alone.
+const DEV: bool = cfg!(any(feature = "watch", target_arch = "wasm32"));
+/// What a key prints: a page has no terminal, its console alone.
+fn says(text: &str) {
+    #[cfg(target_arch = "wasm32")]
+    crate::web::logged(text);
+    #[cfg(not(target_arch = "wasm32"))]
+    println!("{text}");
+}
 /// What F4's colours tell (farPages.wgsl `levelsTinted`).
 const LEVELS_TOLD: &str = "drawn live, the map's finest level there: grey the base map alone, green the first, yellow the second, orange the third, red the fourth; \
 baked, the page that gives most: from the coarsest violet, blue, cyan, white, pink, dark green";
@@ -217,7 +226,7 @@ impl Running {
         let attributes = driven::attributes(attributes, &o.told);
         let window = Arc::new(events.create_window(attributes).map_err(|e| e.to_string())?);
         let screen = Screen::new(&o.told, &window, page.card())?;
-        let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), cfg!(feature = "watch"));
+        let mut screened = Screened::new(crate::screened::plays(&o.told).then(|| o.root.join(crate::screened::FILE)), DEV);
         if o.told.drive.is_some() {
             screened.apart();
         }
@@ -545,24 +554,25 @@ impl Running {
             KeyCode::PageUp if self.screened.ui.dev.1 => self.flown.iter_mut().for_each(|f| f.later(1.0)),
             KeyCode::PageDown if self.screened.ui.dev.1 => self.flown.iter_mut().for_each(|f| f.later(-1.0)),
             KeyCode::F11 => self.window.set_fullscreen(if self.window.fullscreen().is_some() { None } else { Some(Fullscreen::Borderless(None)) }),
-            KeyCode::F9 => s.card.lose(),
+            // (A page asks for no other card yet: it would only stop.)
+            KeyCode::F9 if !cfg!(target_arch = "wasm32") => s.card.lose(),
             KeyCode::F12 => self.marks = self.screened.ui.dev.1,
             KeyCode::F2 if self.screened.ui.dev.1 => {
                 if let Some(scene) = &mut self.scene {
                     let much = if scene.glows() > 0.0 { 0.0 } else { 1.0 };
                     scene.glow_as(much);
-                    println!("the glow round what is bright: {much}");
+                    says(&format!("the glow round what is bright: {much}"));
                 }
             }
             KeyCode::F4 => {
                 if let Some(f) = &mut self.flown {
                     let on = !f.levels_tinted();
                     f.tint_levels(on);
-                    println!("the far land coloured by its levels {}: {LEVELS_TOLD}", if on { "on" } else { "off" });
+                    says(&format!("the far land coloured by its levels {}: {LEVELS_TOLD}", if on { "on" } else { "off" }));
                 }
             }
             KeyCode::F5 => self.flown.iter_mut().for_each(|f| f.hud.hid = !f.hud.hid),
-            KeyCode::F7 => self.scene.iter_mut().for_each(|scene| println!("edges smoothed {}", scene.smoothing().turned())),
+            KeyCode::F7 => self.scene.iter_mut().for_each(|scene| says(&format!("edges smoothed {}", scene.smoothing().turned()))),
             KeyCode::F8 => {
                 let mut each: String = s.times.iter().flat_map(|t| &t.last).map(|(n, ms)| format!("{ms:>8.3} ms Card {n}\n")).collect();
                 if let Some(ms) = self.flown.as_ref().and_then(Flown::beside_took) {
@@ -571,7 +581,7 @@ impl Running {
                 for (map, ms) in ["near", "far"].iter().zip(self.scene.as_ref().map_or([None; 2], Scene::suns_took)) {
                     each += &ms.map(|ms| format!("{ms:>8.3} ms Card, the sun's {map} map (its last drawing)\n")).unwrap_or_default();
                 }
-                println!("{each}{}", self.profiler.told(self.profiler.now().saturating_sub(20_000_000)));
+                says(&format!("{each}{}", self.profiler.told(self.profiler.now().saturating_sub(20_000_000))));
             }
             KeyCode::F10 => {
                 let waits = s.config.present_mode == wgpu::PresentMode::AutoVsync;

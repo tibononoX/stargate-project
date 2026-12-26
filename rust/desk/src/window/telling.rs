@@ -76,7 +76,7 @@ impl Running {
         let here = crate::resume::Resume::logged(f, &self.screened, &o.told);
         let mark = mark.then(|| (self.screened.watch.marked(), crate::spot::Spot::of(f).told().join(" ")));
         if let Some((n, spot)) = &mark {
-            println!("mark {n}: {spot}");
+            super::says(&format!("mark {n}: {spot}"));
         }
         self.telemetry.here(&here, mark);
     }
