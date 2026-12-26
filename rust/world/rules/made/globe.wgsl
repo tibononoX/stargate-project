@@ -241,7 +241,7 @@ fn dithered(c: vec3f) -> vec3f {
 fn rodded(x_in: vec3f) -> vec3f {
   var x = x_in;
   x = max(x, vec3f(0.0));
-  let cd: f32 = select(1e9, dot(x, vec3f(0.2126, 0.7152, 0.0722)) * fr.u_adapted.y + lampSeen_ + fr.u_auroraLand.w, fr.u_adapted.y > 0.0);
+  let cd: f32 = select(1e9, dot(x, vec3f(0.2126, 0.7152, 0.0722)) * fr.u_adapted.y + lampSeen_, fr.u_adapted.y > 0.0);
   // (None at all from 10^0.5 cd/m² up, where the cones see alone: no logarithm worked out a pixel by day.)
   if (cd < 3.1623) {
     let rods: f32 = 0.85 * (1.0 - smoothstep(-2.5, 0.5, log(max(cd, 1e-9)) * 0.4342945));
@@ -441,6 +441,8 @@ fn sunOnLand(up: f32, sun: f32) -> vec3f {
 // The strongest other sun there, once `starLitAt` is asked: the way to it, its light, which `ambient` has as it falls on level ground (draw/shaders/falls/suns.wgsl).
 var<private> besideTo_: vec3f;
 var<private> besideLight_: vec3f;
+// 1: that is the northern lights, half a sky wide.
+var<private> besideSoft_: f32;
 
 fn starLitAt(d: vec3f, high: f32, direct: ptr<function, vec3f>, ambient: ptr<function, vec3f>, from_: ptr<function, vec3f>) {
   let up: f32 = max(0.0, high - fr.u_land.x) / world_.R_;
@@ -498,7 +500,16 @@ fn starLitAt(d: vec3f, high: f32, direct: ptr<function, vec3f>, ambient: ptr<fun
   // (Through the weather's fog and dust over it: its direct light dimmed, the shade given what they scatter on down; docs/real-sky-plan/05 phase 6.)
   mistVeil(high, direct, ambient, (*from_).y);
   // (And the night's own light, the airglow's and the stars', as the sky's: docs/real-sky-plan/05 phase 5.)
-  *ambient += (fr.u_night + northernOn_(d)) * (fr.u_eye / 3.1415927);
+  let north_: vec3f = northernOn_(d) * (fr.u_eye / 3.1415927);
+  *ambient += fr.u_night * (fr.u_eye / 3.1415927) + north_;
+  // (And the northern lights from their own side, where no other sun is stronger: half a sky wide, with no sharp shade.)
+  besideSoft_ = 0.0;
+  if (north_.y > besideLight_.y) {
+    besideTo_ = carried(northernTo_(d), d, fr.u_chart[1]) * fr.u_chart;
+    // (As much on level ground as `ambient` has: draw/shaders/suns_told.wgsl `besideFaces_`.)
+    besideLight_ = north_ * (1.6 / (max(besideTo_.y, 0.0) + 0.6));
+    besideSoft_ = 1.0;
+  }
 }
 
 // What it is made of the way d, at the flat place p, so high (m, over the gate's ground), on ground facing n, m its map there: its colour; a: how much of it is
