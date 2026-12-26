@@ -16,16 +16,20 @@ impl Ahead {
     pub(crate) fn wants_far(&self) -> bool {
         self.wants_whole || !self.over.light.sky.airless()
     }
-    /// Its far land's pages made as soon as one is wanted, then put in their place in its scene; after what it lacks to be whole, if that is being made
-    /// (`Ahead::whole`): not some 600 MB of the card's asked at once, the frame's own waiting with them. Once a frame.
+    /// Its far land's pages made as soon as one is wanted, or it is to be gone over to (made in the first frame over it, they took 40 ms of it), then
+    /// put in their place in its scene; after what it lacks to be whole, if that is being made (`Ahead::whole`): not some 600 MB of the card's asked at
+    /// once, the frame's own waiting with them. Once a frame.
     pub fn far_land(&mut self, card: &Card, pool: &Pool) -> Result<(), String> {
-        if !self.wants_far() || self.making_whole.is_some() || self.scene.afar_there() || !self.scene.afar_able() || self.over.land.afar.asks.is_empty() {
+        let wanted = self.wants_whole || !self.over.land.afar.asks.is_empty();
+        if !self.wants_far() || self.making_whole.is_some() || self.scene.afar_there() || !self.scene.afar_able() || !wanted {
             return Ok(());
         }
         let made = match self.far.0.as_mut().map(Asked::take) {
             None => {
                 let (device, queue) = (card.device.clone(), card.queue.clone());
-                self.far.0 = Some(crate::laying::beside(pool, Need::Ahead, move || Afar::made(&device, &queue)));
+                // (Waited for by the switch: before every kind of tree its woods grow.)
+                let need = if self.wants_whole { Need::UnderTheFeet } else { Need::Ahead };
+                self.far.0 = Some(crate::laying::beside(pool, need, move || Afar::made_blank(&device, &queue, crate::laying::gives_way)));
                 return Ok(());
             }
             Some(State::Waiting) => return Ok(()),

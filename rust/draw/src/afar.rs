@@ -128,6 +128,10 @@ impl Afar {
     /// Its pages (some 134 MB) and the squares they are baked from (some 54), of no scene yet: made on any thread (22 ms and more in a frame), then put
     /// in a scene's place (`Scene::afar_given`).
     pub fn made(device: &wgpu::Device, queue: &wgpu::Queue) -> Afar {
+        Afar::made_so(device, queue, |_| {})
+    }
+    /// The same, `blanks` done to each picture of its pages as it is made.
+    fn made_so(device: &wgpu::Device, queue: &wgpu::Queue, blanks: impl Fn(&wgpu::Texture)) -> Afar {
         use wgpu::TextureUsages as U;
         let made = |label: &str, layers: usize, sizes: u32, format, usage| {
             device.create_texture(&wgpu::TextureDescriptor {
@@ -142,7 +146,11 @@ impl Afar {
                 texture_binding_view_dimension: None,
             })
         };
-        let kept = std::array::from_fn(|k| made(NAMES[k], PAGES, SIZES, BAKED[k], U::TEXTURE_BINDING | U::RENDER_ATTACHMENT | U::COPY_SRC | U::COPY_DST));
+        let kept = std::array::from_fn(|k| {
+            let t = made(NAMES[k], PAGES, SIZES, BAKED[k], U::TEXTURE_BINDING | U::RENDER_ATTACHMENT | U::COPY_SRC | U::COPY_DST);
+            blanks(&t);
+            t
+        });
         let baking = std::array::from_fn(|k| made("a page baked", 1, 1, BAKED[k], U::RENDER_ATTACHMENT | U::COPY_SRC));
         let buffer =
             |label, size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage: usage | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
@@ -199,6 +207,10 @@ impl Afar {
             })
         });
         Afar { kept, baking, frames, lattices: Lattices::zeroed(), squares, places, bound: None, halve, halving, fed: false, timer }
+    }
+    /// The same, its pages blanked too, on a job's thread; `between`: the frame's turn at the card (`blank.rs`).
+    pub fn made_blank(device: &wgpu::Device, queue: &wgpu::Queue, between: fn()) -> Afar {
+        Afar::made_so(device, queue, |t| crate::blank::blank(device, queue, &[t], || { between(); true }))
     }
     /// Its pages put where a scene's shaders read them.
     fn put(&self, data: &mut Data) {
