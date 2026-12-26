@@ -30,6 +30,8 @@ pub enum Go {
     Now,
     /// Where the owner last played.
     Played,
+    /// So many points from the line's beginning, as it was in the window this one takes the place of.
+    At(u32),
     /// Left where it is.
     Stay,
 }
@@ -37,36 +39,36 @@ pub enum Go {
 #[derive(Clone, Debug, Default)]
 pub struct Laid {
     of: u64,
-    cards: Vec<(usize, Rect)>,
+    /// By its place among what came in, and by its commit.
+    cards: Vec<(usize, String, Rect)>,
     days: Vec<(String, usize, [f32; 2])>,
     played: Option<f32>,
     wide: f32,
 }
 
-/// Which of what came in is shown: what changes the game, or all; of one of its areas, or any.
+/// Which of what came in is shown: what the first view has, or all; of one of its areas, or any.
 pub fn seen(k: &Knot, all: bool, area: Option<usize>) -> bool {
-    (all || k.kind == Kind::Game) && (k.merge || all) && area.is_none_or(|a| k.area == Some(a))
+    (all || k.front) && area.is_none_or(|a| k.area == Some(a))
 }
 
 fn tall(p: Option<&Picture>) -> f32 {
     p.map_or(0.0, |p| (WIDE * p.size[1] as f32 / p.size[0].max(1) as f32).clamp(TALL[0], TALL[1]) * UNIT)
 }
+/// What it brings, a name each: none for one told by its sentence alone, which names nothing and whose first words its name would be.
+fn names(k: &Knot) -> &[String] {
+    let twice = k.features.first().is_some_and(|f| k.says.to_lowercase().starts_with(&f.to_lowercase()));
+    if k.named || !twice { &k.features } else { &[] }
+}
 /// A card's words, each with the room over it: what it brings, a name a line; then what it changes.
 fn words(p: &Painter, k: &Knot) -> Vec<(Arc<Galley>, f32)> {
     let wide = (WIDE - 2.0 * PAD) * UNIT;
-    // (One that names nothing is told by its sentence alone, whose first words its name would be.)
-    let named = !k.features.first().is_some_and(|f| k.says.to_lowercase().starts_with(&f.to_lowercase()));
-    let mut out = Vec::new();
-    if named {
-        for f in k.features.iter().take(NAMES) {
-            out.push((laid(p, f, look::strong(1.08), look::WHITE, wide, 2), 0.0));
-        }
-        if k.features.len() > NAMES {
-            out.push((laid(p, &format!("and {} more", k.features.len() - NAMES), look::read(0.92), look::SECOND, wide, 1), 0.0));
-        }
+    let names = names(k);
+    let mut out: Vec<_> = names.iter().take(NAMES).map(|f| (laid(p, f, look::strong(1.08), look::WHITE, wide, 2), 0.0)).collect();
+    if names.len() > NAMES {
+        out.push((laid(p, &format!("and {} more", names.len() - NAMES), look::read(0.92), look::SECOND, wide, 1), 0.0));
     }
-    let (font, colour) = if named { (look::read(0.95), look::TEXT) } else { (look::strong(1.0), look::TEXT) };
-    out.push((laid(p, &k.says, font, colour, wide, 5), if named { 0.35 * UNIT } else { 0.0 }));
+    let (font, over) = if names.is_empty() { (look::strong(1.0), 0.0) } else { (look::read(0.95), 0.35 * UNIT) };
+    out.push((laid(p, &k.says, font, look::TEXT, wide, 5), over));
     out
 }
 fn high(p: &Painter, k: &Knot) -> f32 {
@@ -95,7 +97,7 @@ fn lay(p: &Painter, all: &[(usize, &Knot)], room: f32, of: u64) -> Laid {
         if day {
             out.days.push((knot.row.day.clone(), 0, [x, x]));
         }
-        out.cards.push((*k, Rect::from_min_size(pos2(x, y), vec2(WIDE * UNIT, high))));
+        out.cards.push((*k, knot.id.clone(), Rect::from_min_size(pos2(x, y), vec2(WIDE * UNIT, high))));
         if let Some(d) = out.days.last_mut() {
             (d.1, d.2[1]) = (d.1 + 1, x + WIDE * UNIT);
         }
@@ -105,12 +107,17 @@ fn lay(p: &Painter, all: &[(usize, &Knot)], room: f32, of: u64) -> Laid {
     out.wide = x + WIDE * UNIT;
     out
 }
+/// Where the line is to stand once its cards were laid anew (one came in, the oldest went), `at` where it stood: the first of those in sight stays where it was.
+fn still(old: &Laid, new: &Laid, at: f32) -> Option<f32> {
+    let mut seen = old.cards.iter().filter(|c| c.2.right() > at);
+    seen.find_map(|c| new.cards.iter().find(|n| n.1 == c.1).map(|n| (at + n.2.left() - c.2.left()).max(0.0)))
+}
 /// What the places of the cards hang on.
 fn mark(all: &[(usize, &Knot)], room: Vec2, ppp: f32) -> u64 {
     let mut h = DefaultHasher::new();
     (room.x.to_bits(), room.y.to_bits(), ppp.to_bits()).hash(&mut h);
     for (k, knot) in all {
-        (k, &knot.id, &knot.row.day, knot.fresh, &knot.features, &knot.says).hash(&mut h);
+        (k, &knot.id, &knot.row.day, knot.fresh, knot.named, &knot.features, &knot.says).hash(&mut h);
         knot.pictures.first().map(|p| p.size).hash(&mut h);
     }
     h.finish()
@@ -123,31 +130,39 @@ pub fn draw(ui: &mut Ui, r: Rect, t: &Tree, today: &str, shown: &mut Shown) {
         ui.scope_builder(UiBuilder::new().max_rect(r), |ui| none(ui, if area.is_some() { "Nothing of it came in lately." } else { "Nothing came in yet." }));
         return;
     }
-    shown.pictures.filled_small(true);
     let room = vec2(r.width(), r.height() - (TOP + 1.0) * UNIT);
     let of = mark(&all, room, ui.ctx().pixels_per_point());
-    let line = shown.game.line.take().filter(|l| l.of == of).unwrap_or_else(|| Arc::new(lay(ui.painter(), &all, room.y, of)));
-    let mut bar = ScrollArea::horizontal().id_salt(("came", every, area)).auto_shrink([false, false]).stick_to_right(true);
+    let old = shown.game.line.take();
+    let line = old.clone().filter(|l| l.of == of).unwrap_or_else(|| Arc::new(lay(ui.painter(), &all, room.y, of)));
     let end = (line.wide - r.width()).max(0.0);
-    match std::mem::replace(&mut shown.game.go, Go::Stay) {
-        Go::Now => bar = bar.horizontal_scroll_offset(end),
-        Go::Played => bar = bar.horizontal_scroll_offset(line.played.map_or(end, |x| (x - 1.5 * UNIT).clamp(0.0, end))),
-        Go::Stay => {}
+    let to = match std::mem::replace(&mut shown.game.go, Go::Stay) {
+        Go::Now => Some(end),
+        // (The words on its line whole, and a little of what came before.)
+        Go::Played => line.played.map(|x| (x - 9.0 * UNIT).max(0.0)).or(Some(end)),
+        Go::At(x) => Some(x as f32),
+        Go::Stay => shown.game.at.zip(old.filter(|l| l.of != of)).and_then(|(at, old)| still(&old, &line, at)),
     }
-    ui.scope_builder(UiBuilder::new().max_rect(r), |ui| {
+    .map(|x| x.min(end));
+    // (Held at now while it is there; taken elsewhere, it would be pulled back.)
+    let mut bar = ScrollArea::horizontal().id_salt(("came", every, area)).auto_shrink([false, false]).stick_to_right(to.is_none_or(|x| x >= end));
+    if let Some(x) = to {
+        bar = bar.horizontal_scroll_offset(x);
+    }
+    let stands = ui.scope_builder(UiBuilder::new().max_rect(r), |ui| {
         ui.set_clip_rect(r.expand2(vec2(1.0, 1.0)).intersect(ui.clip_rect()));
         along(ui, bar, |ui| {
             let (whole, _) = ui.allocate_exact_size(vec2(line.wide.max(r.width()), r.height() - UNIT), Sense::hover());
             time(ui, whole, &line, t, today);
             let from = whole.min + vec2(0.0, TOP * UNIT);
-            for (k, at) in &line.cards {
+            for (k, _, at) in &line.cards {
                 let at = at.translate(from.to_vec2());
                 if let Some(k) = t.knots.get(*k).filter(|_| ui.is_rect_visible(at)) {
                     card(ui, at, k, t, shown);
                 }
             }
-        });
+        })
     });
+    shown.game.at = Some(stands.inner).filter(|x| *x < end - 1.0);
     shown.game.line = Some(line);
 }
 
@@ -182,7 +197,7 @@ fn time(ui: &Ui, r: Rect, line: &Laid, t: &Tree, today: &str) {
     p.text(pos2(r.left() + line.wide, r.top() + 0.5 * UNIT), Align2::RIGHT_TOP, "now", look::strong(0.95), look::LIME);
 }
 
-/// A picture that fills its place, as many as there are told in its corner; that it is there but not read yet, its place alone.
+/// A picture that fills its place, its middle across, its top down, as many as there are told in its corner; not read yet, its place alone.
 fn picture(ui: &Ui, r: Rect, of: &Picture, more: usize, shown: &mut Shown) {
     let ppp = ui.ctx().pixels_per_point();
     let at = Rect::from_min_size(((r.min.to_vec2() * ppp).round() / ppp).to_pos2(), r.size());
@@ -190,7 +205,11 @@ fn picture(ui: &Ui, r: Rect, of: &Picture, more: usize, shown: &mut Shown) {
     let p = ui.painter();
     p.rect_filled(at, 0.0, look::GLASS[0]);
     if let Some(t) = shown.pictures.filled(&of.file, size) {
-        p.image(t.id(), Rect::from_min_size(at.min, t.resolution_vec2() / ppp), Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), egui::Color32::WHITE);
+        // (All of it, once it is the size asked for; as much as this place shows of it before, the window being made larger.)
+        let (all, of) = (vec2(size[0] as f32, size[1] as f32), t.size_vec2());
+        let part = all / of / (all.x / of.x).max(all.y / of.y);
+        let of = Rect::from_min_max(pos2(0.5 - 0.5 * part.x, 0.0), pos2(0.5 + 0.5 * part.x, part.y));
+        p.image(t.id(), Rect::from_min_size(at.min, all / ppp), of, egui::Color32::WHITE);
     }
     if more > 0 {
         let words = laid(p, &format!("+{more}"), look::strong(0.9), look::WHITE, 4.0 * UNIT, 1);
@@ -226,7 +245,8 @@ fn card(ui: &mut Ui, r: Rect, k: &Knot, t: &Tree, shown: &mut Shown) {
         if large.hovered() {
             ui.painter().rect_stroke(place, 0.0, Stroke::new(2.0, look::CYAN), StrokeKind::Inside);
         }
-        if large.on_hover_ui(|ui| tip(ui, &first.words)).clicked() {
+        let large = if first.words.is_empty() { large } else { large.on_hover_ui(|ui| tip(ui, &first.words)) };
+        if large.clicked() {
             shown.large = Some(opened(k, 0));
         }
         y = place.bottom();
@@ -267,12 +287,18 @@ pub fn whole(ui: &mut Ui, r: Rect, k: &Knot, t: &Tree, shown: &mut Shown) {
     let mut y = r.top();
     let day = format!("{}   {}, {}{}", of(k, t), k.row.day, k.row.when, if k.fresh { "   New since you last played" } else { "" });
     y += say(p, pos2(left.left(), y), laid(p, &day, look::read(1.0), if k.fresh { look::LIME } else { look::HEADING }, left.width(), 1)) + 0.5 * UNIT;
-    for f in &k.features {
+    let names = names(k);
+    for f in names {
         y += say(p, pos2(left.left(), y), laid(p, f, look::strong(1.5), look::WHITE, left.width(), 2));
     }
+    if names.is_empty() {
+        y += say(p, pos2(left.left(), y), laid(p, &k.says, look::strong(1.3), look::WHITE, left.width(), 12));
+    }
     scrolled(ui, left.with_min_y(y + 0.7 * UNIT), &k.id, |ui| {
-        super::game::text(ui, &k.says, 1.1, look::TEXT, 60);
-        ui.add_space(0.6 * UNIT);
+        if !names.is_empty() {
+            super::game::text(ui, &k.says, 1.1, look::TEXT, 60);
+            ui.add_space(0.6 * UNIT);
+        }
         super::game::text(ui, &k.row.who, 0.9, look::faded(look::SECOND, 0.8), 1);
         super::game::list(ui, "Its commits", &k.brought, 0.0);
     });
@@ -315,27 +341,44 @@ mod tests {
             features: vec![format!("Feature {id}")],
             says: "It changes this and that, in a sentence that is long enough for a second line of the card.".into(),
             row: Row { day: day.into(), when: "10:00".into(), who: "World - Suns".into(), ..Row::default() },
-            merge: true,
+            named: true,
+            front: true,
             kind: Kind::Game,
             fresh,
             pictures: tall.map(|h| Picture { size: [1600, h], ..Picture::default() }).into_iter().collect(),
             ..Knot::default()
         };
         // (The newest first, as they are read.)
-        let all = [of(5, "Friday", true, Some(900)), of(4, "Friday", true, None), of(3, "Friday", false, Some(4000)), of(2, "Thursday", false, None), of(1, "Thursday", false, Some(100))];
+        let all = [
+            of(5, "Friday", true, Some(900)),
+            of(4, "Friday", true, None),
+            of(3, "Friday", false, Some(4000)),
+            of(2, "Thursday", false, None),
+            of(1, "Thursday", false, Some(100)),
+        ];
         let ctx = egui::Context::default();
         look::set(&ctx);
         let mut line = Laid::default();
         let _ = ctx.run_ui(egui::RawInput::default(), |ui| line = lay(ui.painter(), &all.iter().enumerate().collect::<Vec<_>>(), 60.0 * UNIT, 7));
         assert_eq!(line.cards.iter().map(|c| c.0).collect::<Vec<_>>(), [4, 3, 2, 1, 0], "the oldest at the left");
         assert_eq!(line.days.iter().map(|d| (d.0.as_str(), d.1)).collect::<Vec<_>>(), [("Thursday", 2), ("Friday", 3)]);
-        let at = |k: usize| line.cards[k].1;
+        let at = |k: usize| line.cards[k].2;
         assert!(at(0).left() == at(1).left() && at(1).left() < at(2).left() && at(2).left() < at(3).left() && at(3).left() == at(4).left());
         let played = line.played.expect("a line where they last played");
         assert!(played > at(2).right() && played < at(3).left(), "before what is new since");
         for (k, a) in line.cards.iter().enumerate() {
-            assert!(line.cards[k + 1..].iter().all(|b| !a.1.shrink(1.0).intersects(b.1)) && a.1.right() <= line.wide);
+            assert!(line.cards[k + 1..].iter().all(|b| !a.2.shrink(1.0).intersects(b.2)) && a.2.right() <= line.wide);
         }
-        assert_eq!([tall(all[4].pictures.first()), tall(all[2].pictures.first()), tall(all[1].pictures.first())], [TALL[0] * UNIT, TALL[1] * UNIT, 0.0], "a strip is no line, a tower no wall");
+        // The oldest gone and one more come in, the first of those in sight stays where it was; and if that one is gone, the next.
+        let mut later = line.clone();
+        later.cards.remove(0);
+        later.cards.iter_mut().for_each(|c| c.2 = c.2.translate(vec2(-100.0, 0.0)));
+        assert_eq!((still(&line, &later, at(2).left() + 5.0), still(&line, &later, 200.0)), (Some(at(2).left() - 95.0), Some(100.0)));
+        assert_eq!(still(&line, &Laid::default(), 5.0), None);
+        assert_eq!(
+            [tall(all[4].pictures.first()), tall(all[2].pictures.first()), tall(all[1].pictures.first())],
+            [TALL[0] * UNIT, TALL[1] * UNIT, 0.0],
+            "a strip is no line, a tower no wall"
+        );
     }
 }

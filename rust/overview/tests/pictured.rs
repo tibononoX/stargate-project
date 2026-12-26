@@ -53,9 +53,10 @@ fn pictures_are_kept_small_once_and_the_oldest_go() {
     let (wide, small) = (d.0.join("wide.png"), d.0.join("small.png"));
     draw(&wide, [3200, 1000]);
     draw(&small, [300, 200]);
-    let shown = |at: i64, files: &[&PathBuf]| Sent { at, who: "a".into(), words: "The sea".into(), files: files.iter().map(|f| ((*f).clone(), [0; 2])).collect(), ..Sent::default() };
+    let shown =
+        |at: i64, files: &[&PathBuf]| Sent { at, who: "a".into(), words: "The sea".into(), files: files.iter().map(|f| ((*f).clone(), [0; 2])).collect(), ..Sent::default() };
     let mut r = Reading::default();
-    r.read(&place, vec![shown(20, &[&wide, &small, &d.0.join("gone.png")])], ROOM);
+    r.read(&place, vec![shown(20, &[&wide, &small, &d.0.join("gone.png")])], ROOM, true);
     let first = r.kept();
     assert_eq!(first[0].files.iter().map(|f| f.1).collect::<Vec<_>>(), [[1600, 500], [300, 200]], "made small, what is gone left out");
     // Handed over by the script: its copies are cleared away once they are kept.
@@ -63,15 +64,48 @@ fn pictures_are_kept_small_once_and_the_oldest_go() {
     draw(&inbox.join("7-1.png"), [640, 360]);
     let told = json!({ "at": 30, "who": "plants", "words": "", "note": "Plants: abc1234", "files": ["7-1.png"] });
     std::fs::write(inbox.join("7-1.json"), told.to_string()).expect("handed over");
-    r.read(&place, vec![shown(20, &[&wide])], ROOM);
+    r.read(&place, vec![shown(20, &[&wide])], ROOM, true);
     let both = r.kept();
     assert_eq!(both.iter().map(|s| (s.at, s.note.as_str(), s.files.len())).collect::<Vec<_>>(), [(20, "", 2), (30, "Plants: abc1234", 1)], "met again, it is not kept twice");
     assert_eq!((std::fs::read_dir(&inbox).expect("the inbox").count(), wide.exists(), kept(&d)), (0, true, 3), "what a session showed is its own");
     // Another start of the program reads them back as they were.
     let mut again = Reading::default();
-    again.read(&place, Vec::new(), ROOM);
+    again.read(&place, Vec::new(), ROOM, true);
     assert_eq!(again.kept(), both);
     // With no room for all, the oldest go; the last stays, however large.
-    again.read(&place, vec![shown(40, &[&small])], 1);
+    again.read(&place, vec![shown(40, &[&small])], 1, true);
     assert_eq!((again.kept().iter().map(|s| s.at).collect::<Vec<_>>(), kept(&d)), (vec![40], 1));
+}
+
+/// A page made into a picture takes nothing from the window; what cannot be kept stays where it was handed over; and what another window kept meanwhile is not lost.
+#[test]
+fn nothing_handed_over_is_lost() {
+    let d = Dir::made("handed");
+    let place = d.place();
+    let inbox = place.turns.join("pictures");
+    let there = || std::fs::read_dir(&inbox).expect("the inbox").count();
+    draw(&inbox.join("7-1.png"), [640, 360]);
+    std::fs::write(inbox.join("7-1.json"), json!({ "at": 30, "who": "plants", "note": "abc1234", "files": ["7-1.png"] }).to_string()).expect("handed over");
+    let mut r = Reading::default();
+    r.read(&place, Vec::new(), ROOM, false);
+    assert_eq!((r.kept().len(), there()), (0, 2), "only looked at");
+    std::fs::create_dir_all(&place.told).expect("a folder");
+    std::fs::write(place.told.join("pictures"), "in the way").expect("a file");
+    r.read(&place, Vec::new(), ROOM, true);
+    assert_eq!((r.kept().len(), there()), (0, 2), "not kept: still there");
+    std::fs::remove_file(place.told.join("pictures")).expect("moved");
+    r.read(&place, Vec::new(), ROOM, true);
+    assert_eq!((r.kept().len(), there()), (1, 0));
+    // Two windows, as one is renewed; and a conversation copied, whose two records have the same line.
+    let mut other = Reading::default();
+    other.read(&place, Vec::new(), ROOM, true);
+    let small = d.0.join("small.png");
+    draw(&small, [300, 200]);
+    let shown = |who: &str| vec![Sent { at: 40, who: who.into(), words: "The sea".into(), files: vec![(small.clone(), [0; 2])], ..Sent::default() }];
+    r.read(&place, shown("a"), ROOM, true);
+    other.read(&place, shown("b"), ROOM, true);
+    assert_eq!(other.kept().iter().map(|s| s.who.clone()).collect::<Vec<_>>(), ["plants", "a", "b"]);
+    assert_eq!(kept(&d), 2, "the same picture, once");
+    other.read(&place, shown("c"), 1, true);
+    assert_eq!((other.kept().len(), kept(&d)), (1, 1), "the older go, not what the last has too");
 }

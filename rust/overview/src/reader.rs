@@ -167,8 +167,7 @@ impl Reader {
             new |= taken(&mut self.runs.1, self.runs.0.read(&place.repo, &place.runs, again, now).to_vec());
         }
         if self.want.folders > 0 {
-            let trees = branches::looked(&self.git.1, &self.sessions.1, now);
-            let most = self.want.folders;
+            let (trees, most) = (branches::looked(&self.git.1, &self.sessions.1, now), self.want.folders);
             self.written.0.ask(move |w| w.read(&trees, now, most));
         }
         if let Some(w) = self.written.0.told(!self.beside) {
@@ -185,14 +184,8 @@ impl Reader {
                 self.tokens.1 = read.clone();
                 new = true;
             }
-            if self.pictured.0.free() {
-                let (place, shown) = (place.clone(), std::mem::take(&mut self.tokens.0.shown));
-                self.pictured.0.ask(move |p| p.read(&place, shown, pictured::ROOM));
-            }
         }
-        if let Some(kept) = self.pictured.0.told(!self.beside).map(pictured::Reading::kept) {
-            new |= taken(&mut self.pictured.1, kept);
-        }
+        new |= self.pictures(place, people);
         if !new && now - self.said < WORDS {
             return None;
         }
@@ -218,8 +211,7 @@ impl Reader {
             names: Names::default(),
         };
         let seen = view(&read, self.clock, now);
-        // (A session favoured by its kind is new, or named anew: the turns' script knows its name alone.)
-        // (By the window alone, never by a picture of it.)
+        // (A session favoured by its kind is new, or named anew: the turns' script knows its name alone. By the window alone, never by a picture of it.)
         if self.beside && seen.favour != self.turns.1.favour {
             turns::favour(&place.turns, &seen.favour).ok();
         }
@@ -227,6 +219,15 @@ impl Reader {
             turns::pace(&place.turns, &pace).ok();
         }
         Some(seen)
+    }
+    /// The sessions' pictures: those shown or handed over since are asked for, if it is time to; whether any more are kept.
+    fn pictures(&mut self, place: &Place, due: bool) -> bool {
+        if due && self.pictured.0.free() {
+            // (By the window alone: a picture of a page would take from it what was handed over.)
+            let (takes, shown, place) = (self.beside || place.own, std::mem::take(&mut self.tokens.0.shown), place.clone());
+            self.pictured.0.ask(move |p| p.read(&place, shown, pictured::ROOM, takes));
+        }
+        self.pictured.0.told(!self.beside).map(pictured::Reading::kept).is_some_and(|kept| taken(&mut self.pictured.1, kept))
     }
 }
 

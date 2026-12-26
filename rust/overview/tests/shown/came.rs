@@ -1,10 +1,10 @@
 //! What came into the game (the owner, 2026-12-26: "The game tab needs full rework"): what each merge is told by, the pictures that go with it, the page they are on.
 use egui::{Event, Key, Modifiers, PointerButton};
-use overview::pages::came::Go;
+use overview::pages::came::{Go, seen};
 use overview::pages::game::Which;
 use overview::pages::inside::spread;
 use overview::read::features::{Area, Feature};
-use overview::read::git::{Kind, TRUNK};
+use overview::read::git::{Commit, Kind, TRUNK};
 use overview::read::pictured::Sent;
 use overview::read::told::Under;
 use overview::view::came::says;
@@ -21,10 +21,10 @@ fn a_merge_is_told_by_its_own_names_its_sentence_and_its_area() {
     all.trunk.commits[0].brought[0].features = vec!["Waves that break".into()];
     let knot = |all: &All| all.view(NOW).tree.knots[0].clone();
     let k = knot(&all);
-    assert_eq!((k.features.join(", ").as_str(), k.says.as_str(), k.area), ("Breaking waves, Foam", "The waves break (on the shore)", None));
+    assert_eq!((k.features.join(", ").as_str(), k.says.as_str(), k.area), ("Breaking waves, Foam", "The waves break (on the shore)", Some(0)), "a shore is of the land");
     all.trunk.plans.clone_from(&all.told.plans);
-    all.trunk.plans[0].under = Under::Category(1);
-    assert_eq!(knot(&all).area, Some(0), "its session's plan is of the land");
+    all.trunk.plans[0].under = Under::Category(8);
+    assert_eq!(knot(&all).area, Some(2), "its session's plan, before its words");
     all.trunk.plans.clear();
     all.trunk.commits[0].text = "Merge claude/a (def), into rust-conversion: rain falls from its own clouds".into();
     assert_eq!(knot(&all).area, Some(1), "by its words");
@@ -33,6 +33,20 @@ fn a_merge_is_told_by_its_own_names_its_sentence_and_its_area() {
     all.trunk.commits[0].text = "Merge claude/a (def), into rust-conversion: the editor's rain".into();
     assert_eq!(knot(&all).area, Some(2));
     assert_eq!(says("The Rust game: the sea."), "The sea.");
+    assert_eq!(says("Merge claude/a (def), into rust-conversion: `near` told.; the docs alone."), "Near told.");
+}
+
+/// The first view has what changes the game and names it; one that names nothing is upkeep, and only among all the work: but those of before any named what it brought.
+#[test]
+fn what_names_nothing_is_among_all_the_work_alone() {
+    let mut all = All::made();
+    let one = Commit { kind: Kind::Game, features: Vec::new(), brought: Vec::new(), ..all.trunk.commits[0].clone() };
+    let of = |k: i64, features: &[&str]| Commit { id: format!("ab{k}"), at: NOW - k * HOUR, features: features.iter().map(|f| (*f).into()).collect(), ..one.clone() };
+    all.trunk.commits = vec![of(1, &["Clear `ice`"]), of(2, &[]), of(3, &["Waves"]), of(4, &[])];
+    let v = all.view(NOW);
+    assert_eq!(v.tree.knots.iter().map(|k| (k.front, k.named)).collect::<Vec<_>>(), [(true, true), (false, false), (true, true), (true, false)]);
+    assert_eq!(v.tree.knots[0].features, ["Clear ice"]);
+    assert_eq!([true, false].map(|every| v.tree.knots.iter().filter(|k| seen(k, every, None)).count()), [4, 3]);
 }
 
 /// Those shown to the owner go with the merge of the same session they came before, by the words both have; what was handed over, with the commit its note names.
@@ -41,7 +55,8 @@ fn a_picture_goes_with_the_merge_it_shows() {
     let mut all = All::made();
     all.tokens.names.insert("a".into(), "Sea waves".into());
     all.tokens.names.insert("b".into(), "Plants".into());
-    let sent = |who: &str, ago: i64, words: &str| Sent { at: NOW - ago * MINUTE, who: who.into(), words: words.into(), files: vec![("a.jpg".into(), [1600, 900])], ..Sent::default() };
+    let sent =
+        |who: &str, ago: i64, words: &str| Sent { at: NOW - ago * MINUTE, who: who.into(), words: words.into(), files: vec![("a.jpg".into(), [1600, 900])], ..Sent::default() };
     let mut of = |s: Vec<Sent>| {
         all.pictured = s;
         all.view(NOW).tree.knots.iter().map(|k| k.pictures.iter().map(|p| p.words.clone()).collect::<Vec<_>>()).collect::<Vec<_>>()
@@ -55,9 +70,14 @@ fn a_picture_goes_with_the_merge_it_shows() {
     assert_eq!(of(vec![sent("b", 90, "The waves too")]), none, "another session's");
     assert_eq!(of(vec![sent("a", 90, "A chart of the cost")]), none, "nothing of what it brings");
     assert_eq!(of(vec![sent("a", 90, "Ideas for the waves, none in the game yet")]), none, "a proposal");
-    let handed = Sent { note: "Waves: abfabfa on claude/a, tests passed".into(), ..sent("sea", 1, "") };
+    assert_eq!(of(vec![sent("a", 90, "The waves, drawn outside the game")]), none, "not of the game");
+    assert_eq!(of(vec![sent("a", 8 * 60, "The waves in a storm")]), none, "one word alike, hours before");
+    assert_eq!(of(vec![sent("a", 8 * 60, "The waves on the shore")]).concat().len(), 1, "two words are enough");
+    let twice = of(vec![sent("a", 90, "The waves at noon"), sent("a", 90, "The waves at noon")]);
+    assert_eq!(twice, [["The waves at noon"]], "a conversation copied shows it twice");
+    let handed = Sent { files: vec![("b.jpg".into(), [1600, 900])], note: "Waves: abf4bfa on claude/a, tests passed".into(), ..sent("sea", 1, "") };
     assert_eq!(of(vec![handed.clone()]), none, "a commit nobody merged");
-    all.trunk.commits[0].brought[0].id = "abfabfa12".into();
+    all.trunk.commits[0].brought[0].id = "abf4bfa12".into();
     all.pictured = vec![sent("a", 90, "The waves at noon"), handed];
     let first = all.view(NOW).tree.knots[0].pictures.iter().map(|p| p.words.clone()).collect::<Vec<_>>();
     assert_eq!(first, ["", "The waves at noon"], "what was handed over with it comes first");
@@ -108,11 +128,41 @@ fn what_came_in_opens_by_a_click_and_shuts_by_escape() {
     assert_eq!(shown.asked, [pages::Asked::PutAway], "nothing more is open: the window goes");
 }
 
+/// The big number takes the line to where the owner last played, and it stays there; now, once more is come in, is still what is shown.
+#[test]
+fn the_line_of_time_stays_where_it_was_taken() {
+    let (ctx, mut painter) = (egui::Context::default(), Painter::default());
+    ui::look::set(&ctx);
+    let mut all = All::made();
+    let one = Commit { kind: Kind::Game, ..all.trunk.commits[0].clone() };
+    let of = |k: i64| Commit { id: format!("ab{k}"), at: NOW - k * HOUR, ..one.clone() };
+    all.trunk.commits = (1..80).map(of).collect();
+    all.runs = vec![Arc::new(Run { who: TRUNK.into(), tree: TRUNK.into(), at: NOW - 60 * HOUR, last: NOW - 59 * HOUR, ..Run::default() })];
+    let mut shown = Shown { page: Page::Game, ..Shown::default() };
+    let mut stands = |shown: &mut Shown, all: &All| {
+        let v = all.view(NOW);
+        for _ in 0..3 {
+            let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1280.0, 720.0))), ..RawInput::default() };
+            painter.take(&ctx.run_ui(raw, |ui| pages::draw(ui, &v, shown, true)).textures_delta);
+        }
+        shown.game.at
+    };
+    assert_eq!(stands(&mut shown, &all), None, "at now");
+    all.trunk.commits.insert(0, of(0));
+    assert_eq!(stands(&mut shown, &all), None, "at now still, with one more");
+    shown.game.go = Go::Played;
+    let there = stands(&mut shown, &all).expect("where they last played");
+    assert_eq!(stands(&mut shown, &all), Some(there), "left there");
+    let mut later = Shown { page: Page::Game, ..Shown::default() };
+    later.game.go = Go::At(there as u32);
+    assert!(stands(&mut later, &all).is_some_and(|x| (x - there).abs() < 1.0), "a window renewed stands where the old one did");
+}
+
 /// The areas keep their order down the columns, and the highest is as low as can be.
 #[test]
 fn what_is_in_the_game_fills_three_columns_evenly() {
     assert_eq!(spread(&[5.0, 5.0, 5.0, 5.0, 5.0, 5.0]), [0, 0, 1, 1, 2, 2]);
-    assert_eq!(spread(&[9.0, 1.0, 1.0, 8.0, 2.0]), [0, 1, 1, 1, 2]);
+    assert_eq!(spread(&[9.0, 1.0, 1.0, 8.0, 2.0]), [0, 0, 1, 1, 2]);
     assert_eq!(spread(&[4.0]), [0]);
     assert!(spread(&[]).is_empty());
 }

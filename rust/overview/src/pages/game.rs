@@ -24,14 +24,15 @@ pub enum Which {
     Inside,
 }
 pub const WHICH: [(Which, &str, &str); 3] =
-    [(Which::Came, "What came in", "What changes the game itself"), (Which::All, "All work", "The tools' and the docs' too"), (Which::Inside, "What is in it", "What you can do or see in it today")];
-/// How it is looked at: what of it, of which area (its place among them; none, any), whether the way in is open; where the line of time is to go, and its cards' places.
+    [(Which::Came, "What came in", "What changes the game itself"), (Which::All, "All work", "The tools, the docs and small mends too"), (Which::Inside, "What is in it", "What you can do or see in it today")];
+/// How it is looked at: what of it, of which area (its place among them; none, any), whether the way in is open; where the line of time is to go, where it stands (none, at now), and its cards' places.
 #[derive(Clone, Debug, Default)]
 pub struct Game {
     pub which: Which,
     pub area: Option<usize>,
     pub way: bool,
     pub go: Go,
+    pub at: Option<f32>,
     pub line: Option<Arc<Laid>>,
 }
 
@@ -40,7 +41,10 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let foot = r.with_min_y(r.bottom() - FOOT * UNIT);
     let page = Rect::from_min_max(pos2(r.left(), r.top() + HEAD * UNIT), pos2(r.right(), foot.top() - 0.8 * UNIT));
     news(ui, r.with_max_y(page.top()), t, shown);
-    let picked = shown.branch.clone().unwrap_or_default();
+    // (A branch opened that has since been merged is there no more; before anything is read, nothing is.)
+    let there = |name: &String| t.knots.is_empty() || t.stems.iter().any(|s| s.name == *name) || t.knots.iter().any(|k| k.id == *name);
+    let picked = shown.branch.take().filter(there).unwrap_or_default();
+    shown.branch = Some(picked.clone()).filter(|p| !p.is_empty());
     let stem = t.stems.iter().find(|s| s.name == picked);
     let knot = t.knots.iter().find(|k| k.id == picked);
     if stem.is_some() || knot.is_some() || shown.game.way {
@@ -80,7 +84,8 @@ fn news(ui: &mut Ui, r: Rect, t: &Tree, shown: &mut Shown) {
             }
         }
     });
-    areas(ui, Rect::from_min_size(pos2(r.right() - 27.0 * UNIT, r.top() + 2.2 * UNIT), vec2(27.0, 2.0) * UNIT), t, shown);
+    // (The menu leaves half a unit of its place free: its edge is under the buttons'.)
+    areas(ui, Rect::from_min_size(pos2(r.right() - 27.0 * UNIT, r.top() + 2.2 * UNIT), vec2(27.5, 2.0) * UNIT), t, shown);
     let new = t.counts.get(5).map_or(0, |c| c.0);
     let (many, words) = match (t.played.as_str(), new) {
         ("", _) => (String::new(), "Not played yet on this computer".to_string()),

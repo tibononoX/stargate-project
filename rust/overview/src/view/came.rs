@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use super::Read;
-use crate::clock::{DAY, MINUTE};
+use crate::clock::{DAY, HOUR, MINUTE};
 use crate::read::git::{Commit, Kind};
 use crate::read::pictured::Sent;
 use crate::read::told::Under;
@@ -21,17 +21,21 @@ const MOST: usize = 8;
 /// So long after a merge its session may still show what it was; no longer before one.
 const AFTER: i64 = 40 * MINUTE;
 const BEFORE: i64 = 2 * DAY;
+/// One word alike tells it of the same thing no longer before it than this: a day apart, two sheets of the same session both say "ground".
+const SOON: i64 = 6 * HOUR;
 
 /// What a merge says it changes, whole: without what git's own words say.
 pub fn says(text: &str) -> String {
     let t = text.strip_prefix("Merge ").and_then(|rest| rest.split_once(": ")).map_or(text, |x| x.1);
-    super::first_large(t.strip_prefix("The Rust game: ").unwrap_or(t).trim())
+    // (What is of the docs stands over it already.)
+    let t = t.split_once("; the docs alone").map_or(t, |x| x.0);
+    super::first_large(t.strip_prefix("The Rust game: ").unwrap_or(t).trim()).replace('`', "")
 }
 
 /// Words that say nothing of what a thing is of.
 const COMMON: &str = "the and its for with from that this are was were has have had not but than then there their they them one two three first second third last next each every all any more most less no \
 own new old now today before after left right top bottom middle row side picture game world place see seen show shown same what when where which who how out into over under off back again only still \
-once made make take taken open close near far like look some few other place while both between them his her you your our can may will done does part whole minute hour metre";
+once made make take taken open close near far like look some few other place while both between them his her you your our can may will done does part whole minute hour metre four five six seven eight nine ten ticket";
 /// A word without its last s.
 fn root(word: &str) -> String {
     let low = word.to_lowercase();
@@ -57,8 +61,27 @@ impl Known {
 }
 /// Not of the game as it is: something to choose from, or the show itself.
 fn proposed(words: &str) -> bool {
-    const SAID: [&str; 15] =
-        ["in the game yet", "not the game", "idea", "propos", "mockup", "sketch", "draft", "judge the", "to choose", "you pick", "test viewer", "the film", "the movie", "from the show", "not in the game"];
+    const SAID: [&str; 19] = [
+        "outside the game",
+        "stand-in",
+        "drawing",
+        "rough try",
+        "in the game yet",
+        "not the game",
+        "idea",
+        "propos",
+        "mockup",
+        "sketch",
+        "draft",
+        "judge the",
+        "to choose",
+        "you pick",
+        "test viewer",
+        "the film",
+        "the movie",
+        "from the show",
+        "not in the game",
+    ];
     let low = words.to_lowercase();
     SAID.iter().any(|s| low.contains(s))
 }
@@ -86,7 +109,7 @@ fn shown(merges: &[(usize, i64, BTreeSet<String>)], known: &Known, s: &Sent) -> 
     let near = |m: &&(usize, i64, BTreeSet<String>)| (m.1 - s.at) < BEFORE && s.at - m.1 < AFTER;
     let of = [merges.get(next), merges.get(next + 1), next.checked_sub(1).and_then(|k| merges.get(k))];
     // (The first of those alike.)
-    let alike = of.into_iter().flatten().filter(near).map(|m| (m.0, m.2.intersection(&own).count())).filter(|m| m.1 > 0);
+    let alike = of.into_iter().flatten().filter(near).map(|m| (m.0, m.2.intersection(&own).count(), m.1 - s.at)).filter(|m| m.1 > 1 || m.1 == 1 && m.2 < SOON).map(|m| (m.0, m.1));
     alike.reduce(|a, b| if b.1 > a.1 { b } else { a })
 }
 /// The pictures of each of the trunk's commits, `who` their sessions by title.
@@ -110,7 +133,10 @@ pub fn pictures(r: &Read, known: &Known, who: &[String]) -> Vec<Vec<Picture>> {
     }
     let all = found.into_iter().map(|mut of| {
         of.sort_by_key(|(alike, at, _)| (std::cmp::Reverse(*alike), std::cmp::Reverse(*at)));
-        of.iter().flat_map(|(_, _, s)| s.files.iter().map(|(file, size)| Picture { file: file.clone(), size: *size, words: s.words.clone() })).take(MOST).collect()
+        // (A conversation copied showed them twice.)
+        let mut met = BTreeSet::new();
+        let each = of.iter().flat_map(|(_, _, s)| s.files.iter().map(|(file, size)| Picture { file: file.clone(), size: *size, words: s.words.clone() }));
+        each.filter(|p| met.insert(p.file.clone())).take(MOST).collect()
     });
     all.collect()
 }

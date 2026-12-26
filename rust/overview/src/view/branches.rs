@@ -61,7 +61,9 @@ pub struct Knot {
     /// What it brought, a few words each: never none.
     pub features: Vec<String>,
     pub row: Row,
-    pub merge: bool,
+    /// Its commits name what it brings; the page's first view has it: it changes the game and names it (every one that does, of before they named anything).
+    pub named: bool,
+    pub front: bool,
     pub kind: Kind,
     /// Come in since the owner last began to play.
     pub fresh: bool,
@@ -127,14 +129,14 @@ pub fn brief(text: &str) -> String {
         t = rest.trim();
     }
     let ends = [": ", "; ", ", ", ". ", " ("].iter().filter_map(|e| t.match_indices(e).map(|m| m.0).find(|at| t[..*at].split(' ').count() > 1)).min();
-    first_large(t[..ends.unwrap_or(t.len())].trim_end_matches('.'))
+    first_large(t[..ends.unwrap_or(t.len())].trim_end_matches('.')).replace('`', "")
 }
 /// What some commits bring, the newest first: what they name themselves, each once; else the first words of the newest that changes the game, or a tool.
 fn features(all: &[Commit]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
-    for f in all.iter().flat_map(|c| &c.features) {
-        if !out.iter().any(|o| o.eq_ignore_ascii_case(f)) {
-            out.push(f.clone());
+    for f in all.iter().flat_map(|c| &c.features).map(|f| f.replace('`', "")) {
+        if !out.iter().any(|o| o.eq_ignore_ascii_case(&f)) {
+            out.push(f);
         }
     }
     let of = |k: Kind| all.iter().find(|c| c.kind == k);
@@ -142,6 +144,10 @@ fn features(all: &[Commit]) -> Vec<String> {
         out.push(brief(&words(&c.text)));
     }
     out
+}
+/// Whether it, or what it brought, names a feature.
+fn named_so(c: &Commit) -> bool {
+    std::iter::once(c).chain(&c.brought).any(|c| !c.features.is_empty())
 }
 /// What a commit of the trunk's brought: as the merge names it, else as its commits do (both tell the same thing twice, in other words); where nothing names it, of what
 /// the merge says and the last commit it brought, the shorter.
@@ -308,6 +314,7 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
     let who: Vec<String> = r.trunk.commits.iter().map(|c| c.merged.as_deref().map(|b| whose.get(b).map_or_else(|| called(r, b), |b| title(r, b))).unwrap_or_default()).collect();
     let known = came::Known::default();
     let pictures = came::pictures(r, &known, &who);
+    let began = r.trunk.commits.iter().filter(|c| c.merged.is_some() && named_so(c)).map(|c| c.at).min();
     let place = |n: i64| r.trunk.features.iter().position(|a| a.n == n);
     let knots = r.trunk.commits.iter().zip(who).zip(pictures).map(|((c, who), pictures)| Knot {
         says: came::says(&c.text),
@@ -315,7 +322,8 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
         pictures,
         id: c.id.clone(),
         features: came(c),
-        merge: c.merged.is_some(),
+        named: named_so(c),
+        front: c.merged.is_some() && c.kind == Kind::Game && (named_so(c) || began.is_none_or(|b| c.at < b)),
         kind: c.kind,
         fresh: fresh(c.at),
         row: Row {
@@ -334,7 +342,7 @@ pub fn tree(r: &Read, clock: Clock, now: i64) -> Tree {
     let of = |s: Stand| stems.iter().filter(|x| x.stand == s).map(|x| x.features.len()).sum::<usize>();
     let knots: Vec<Knot> = knots.collect();
     let (mut new, mut by) = (std::collections::BTreeSet::new(), BTreeMap::new());
-    for (k, f) in knots.iter().filter(|k| k.fresh && k.merge && k.kind == Kind::Game).flat_map(|k| k.features.iter().map(move |f| (k, f))) {
+    for (k, f) in knots.iter().filter(|k| k.fresh && k.front).flat_map(|k| k.features.iter().map(move |f| (k, f))) {
         if new.insert(f) {
             *by.entry(k.area).or_insert(0) += 1;
         }

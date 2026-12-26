@@ -592,7 +592,7 @@ fn about(t: &turns::Ticket) -> String {
 /// What the weight beside a job stands for.
 const HEAVY: &str = "It is heavy: it builds Rust";
 fn weighs(on: bool, says: &str) -> String {
-    if on { format!("\n\n{says}, on every thread there is. No more than two such jobs run at once.") } else { String::new() }
+    if on { format!("\n\n{says}, on every thread there is. No more than two build at once.") } else { String::new() }
 }
 fn waited(t: &turns::Ticket) -> String {
     let long = t.started.unwrap_or(t.asked) - t.asked;
