@@ -42,3 +42,5 @@ lichens and the grime of the years lie by the same noise.
    Timed alone, with it and without, twice, 2560 x 1440, worlds 3000 and 3374, far and near: 0.03 to 0.3 ms more, 0.1 on the whole.
 3. Finer: done, 2026-12-26. Looked at a metre off and from the arrival on 3000, 3007, 3009, 3015 and 3374.
    Timed alone against the first, twice, as above: 0.1 to 0.3 ms more.
+4. The same noise elsewhere, looked for on 2026-12-26: `footAt` lays the soil on stones and the snow on leaves too, and no weave shows there (limestone on sand, world 28; a snowy bush, world 3000;
+   each beside the round noise, from one start): a stone is hardly changed by it, the snow falls on other leaves. Left as they are.
