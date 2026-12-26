@@ -107,3 +107,60 @@ fn a_lake_district_s_smallest_lakes_are_flat_water_near() {
     assert!(lakes >= 2 && share > 0.005 && share < 0.15, "not its share of lake");
     assert!(worst < 0.05, "a lake not flat");
 }
+
+/// Heights on a grid of `side` by `side` points `step` m apart round a place, north up, east right, read from a world whose gate is far from it (none of its
+/// smallest lakes lie by a gate).
+fn far_from_its_gate(at: [f64; 2], side: i32, step: f64, pool: &Pool) -> Vec<Here> {
+    let mut worlds = Worlds::new(1, 256, pool.threads());
+    let id = worlds.ask_at(Which::gate(3000), Stand::Landing([at[0] + 0.15, at[1]]), Need::Ahead, pool).unwrap();
+    until(&mut worlds, &[], pool, |w| w.get(id).unwrap().ready());
+    let mut ground = Ground::new(96);
+    let per = f64::from(worlds.get(id).unwrap().placed().unwrap().numbers.R_) * std::f64::consts::PI / 180.0;
+    let mut all = Vec::new();
+    for k in 0..side * side {
+        let [i, j] = [k % side, k / side].map(|v| f64::from(v - side / 2) * step / per);
+        let way = world::other_world::way_on_planet(3000, at[0] - j, at[1] + i / at[0].to_radians().cos());
+        let d = worlds.get(id).unwrap().placed().unwrap().globe.from_map(way);
+        until(&mut worlds, &[(id, Eye { at: way, high: 0.0, reach: 0.4 })], pool, |w| {
+            let world = w.get(id).unwrap();
+            ground.hold(world.placed().unwrap(), d, |k| world.squares.get(k))
+        });
+        all.push(ground.here(worlds.get(id).unwrap().placed().unwrap(), d));
+    }
+    all
+}
+
+/// The bank of one of world 3000's smallest lakes (50.1 N, 131.8 E) rises from its water by degrees: its land's bumps, some 13 m high, were let be within a few
+/// metres of it, and the bank stood up to 8 m high in teeth of the mesh's (ticket 166: 60 of its shore's steps over 3 m, of points 3 m apart).
+#[test]
+fn a_smallest_lake_s_bank_is_no_row_of_teeth() {
+    const SIDE: usize = 200;
+    let all = far_from_its_gate([50.1059, 131.8179], SIDE as i32, 3.0, &Pool::for_this_computer());
+    let beside = (0..SIDE * (SIDE - 1)).filter(|k| k % SIDE + 1 < SIDE).flat_map(|k| [(k, k + 1), (k + 1, k), (k, k + SIDE), (k + SIDE, k)]);
+    let rises: Vec<f64> = beside.filter(|(a, b)| all[*a].water > 0.05 && all[*b].water <= 0.0).map(|(a, b)| all[b].bed - all[a].bed - all[a].water).collect();
+    let over = |m: f64| rises.iter().filter(|r| **r > m).count();
+    println!("{} steps of its shore, {} over 1 m, {} over 3 m", rises.len(), over(1.0), over(3.0));
+    assert!(rises.len() > 400, "its lake is there");
+    assert!(over(3.0) == 0 && over(1.0) * 20 < rises.len(), "its bank stands up: {} over 1 m, {} over 3 m", over(1.0), over(3.0));
+}
+
+/// Its land's slope goes over from one cell of its map to the next with no fold along the line between them: at 1.3365 N, 48.826 E it jumped by some 0.2 along
+/// one, and a slope's stones ended there in an edge drawn with a ruler (ticket 170). On the mean along that line, so that its bumps are none of it.
+#[test]
+fn no_fold_runs_along_its_map_s_cells() {
+    const SIDE: usize = 160;
+    const STEP: f64 = 2.5;
+    let all = far_from_its_gate([1.3365, 48.826], SIDE as i32, STEP, &Pool::for_this_computer());
+    // (That line there, points from the grid's middle: it leans by one to the west for 7.9 south.)
+    let slope = |from: f64| {
+        let rows = (30..130).map(|j| {
+            let line = SIDE as f64 / 2.0 - 9.0 - (j as f64 - SIDE as f64 / 2.0) * 0.127;
+            let i = (line + from / STEP).round() as usize;
+            (all[j * SIDE + i + 4].bed - all[j * SIDE + i - 4].bed) / (8.0 * STEP)
+        });
+        rows.sum::<f64>() / 100.0
+    };
+    let along: Vec<f64> = (-6..=2).map(|k| (slope(f64::from(k) * 10.0) * 1000.0).round() / 1000.0).collect();
+    println!("its slope across it, every 10 m: {along:?}");
+    assert!(along.windows(3).all(|s| (s[0] - s[2]).abs() < 0.1), "a fold: {along:?}");
+}
