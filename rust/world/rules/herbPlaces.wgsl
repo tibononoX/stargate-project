@@ -1,7 +1,7 @@
 // Where a world's own small plants stand (the plant maker's slice 7, docs/plant-maker-plan/10-small-plants.md), the things' kinds of today's 22 small plants:
 // two rows each of its block's herbKinds_, and which of them takes each part on each cover, herbHere_ (world/src/numbers/herbs.rs `laid`); none where
 // its herbMany_ is 0 (today's game: its own 22). A part is the number of today's kind that had it: what a rule of where things lie asks for.
-//! uses: made/blocks, made/cover, made/inputs, made/look, world
+//! uses: creepPlaces, made/blocks, made/cover, made/inputs, made/look, world
 
 // A kind's or a part's place among them; under 0, none of theirs.
 const HERBS_: array<i32, 43> = array<i32, 43>(-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, 1, 2, 3, 4, -1, -1, 5, 6, 7, -1, -1, -1, 8, 9, 10, -1, 11, 12, 13, -1, 14, -1, -1, 15, 16, 17, 18, 19, 20, 21);
@@ -31,6 +31,12 @@ fn herbOf_(part: i32, cover: i32) -> i32 {
   let four_: vec4f = world_.herbHere_[i / 4];
   let kind: i32 = i32(four_[i % 4] + 0.5);
   return select(kind, -1, kind < 1);
+}
+
+// A swamp's cypresses have their knees round them, on its wet ground and in its shallows (as a mangrove's its breathing roots, wetGround.wgsl), but in a
+// swamp too hot for cypresses; by a number of the cell's own, past those its reeds and ferns take.
+fn kneesIn_(low: i32, cover: i32, over: f32, k: f32) -> i32 {
+  return select(low, 42, world_.herbMany_ > 0.0 && low < 0 && cover == 25 && over > -0.4 && over < 0.5 && k > 0.5 && k < 0.75 && winterHere_ < 17.0);
 }
 
 // Of its big cells that may have a bush, how many have a tall herb or bracken in its place, on a cover today's game had none of either.

@@ -74,7 +74,7 @@ fn the_ground_at_a_gate_s_foot_is_today_s() {
         }
         let (colors, lives) = (colors(&first), lives_of(real(&first["habitability"])));
         for line in &all {
-            let stands = Stands { shares: shares(line), north: real(&line["north"]), high: real(&line["high"]), lives };
+            let stands = Stands { shares: shares(line), north: real(&line["north"]), high: real(&line["high"]), lives, winter: 0.0 };
             let ours = foot_of(&stands, &tones(line), &colors);
             let at = format!("seed {seed}, at {}, time {}", line["at"], line["time"]);
             assert_eq!(bits(ours.foot), bits(three(&line["foot"])), "its colour: {at}");

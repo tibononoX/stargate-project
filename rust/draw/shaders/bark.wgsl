@@ -80,7 +80,7 @@ fn barkWorn_() -> vec3f {
   let a: vec4f = tr.u_barkA;
   if (a.w > 0.01) {
     // (Paper comes off round the stem, plates of it up along it.)
-    return select(vec3f(1.5, 2.3, 2.0), vec3f(1.5, 0.75, 2.0), tr.u_barkB.w > 0.3);
+    return select(vec3f(0.8, 1.7, 2.0), vec3f(0.9, 0.5, 2.0), tr.u_barkB.w > 0.3);
   }
   // (Matted with roots: a tree fern's.)
   if (a.x > 0.9 && a.y < 0.025) {
@@ -116,11 +116,24 @@ fn grownBark(at: vec3f, runs: vec3f, sun: vec3f, n: ptr<function, vec3f>) -> vec
   let under: vec3f = tr.u_barkB.xyz;
   var steep: f32 = 0.7;
   if (tr.u_barkA.w > 0.01) {
-    // Peeled where its picture stands over what its species' share leaves, a dark line along the edge; the farther, the softer.
-    let t: f32 = mix(0.74, 0.3, tr.u_barkA.w);
+    // Peeled where its picture stands over what its species' share leaves, what is left on it a little shaded under its edge; the farther, the softer. Fresh where it came off
+    // last, the older the nearer its bark's own colour; hardly any at the foot of a trunk, its bark old and cracked there. (Two flat tones with a dark line between
+    // them, they were an army's cloth on a big trunk: tool Merging, the owner's pictures, 2026-12-26.)
+    let foot_: f32 = smoothstep(2.6, 0.7, at.y + 1.2 * (vn3(at * 1.3) - 0.5));
+    let t: f32 = mix(0.74, 0.3, tr.u_barkA.w) + 0.3 * foot_;
     let soft: f32 = 0.025 + 0.3 * (1.0 - near);
-    col = mix(col, under * (0.72 + 0.56 * b.tone), smoothstep(t - 0.5 * (soft - 0.025), t + 0.5 * (soft + 0.025), b.high));
-    col *= 1.0 - 0.3 * near * smoothstep(0.03, 0.0, abs(b.high - t - 0.012));
+    let fresh_: f32 = 0.28 + 0.36 * smoothstep(0.0, 0.3, b.high - t);
+    let bare_: vec3f = mix(col, under * (0.72 + 0.56 * b.tone), fresh_);
+    col = mix(col * (1.0 - 0.22 * near * smoothstep(0.16, 0.0, t - b.high)), bare_, smoothstep(t - 0.5 * (soft - 0.025), t + 0.5 * (soft + 0.025), b.high));
+    if (foot_ > 0.01 && near > 0.0) {
+      let ways: Ways_ = barkWays_(along);
+      var old_: Barked_ = barkRound_(at, dx, dy, ways.one, n0, vec2f(0.34, 0.6), BARKS_ + 1);
+      if (ways.other > 0.001) {
+        old_ = barkMixed_(old_, barkRound_(at, dx, dy, ways.two, n0, vec2f(0.34, 0.6), BARKS_ + 1), ways.other);
+      }
+      col *= 1.0 - 0.5 * foot_ * near * (1.0 - old_.high);
+      b.climb = mix(b.climb, 1.1 * old_.climb, foot_ * near);
+    }
   } else {
     let deep: f32 = select(tr.u_barkA.x, 0.25, worn.z == 3.0);
     col = mix(col, under * 0.8, 0.95 * deep * (1.0 - b.high));
@@ -138,7 +151,10 @@ fn grownBark(at: vec3f, runs: vec3f, sun: vec3f, n: ptr<function, vec3f>) -> vec
   }
   *n = normalize(n0 - near * steep * (b.climb - n0 * dot(n0, b.climb)));
   if (tr.u_barkC.y > 0.02) {
-    col = mix(col, vec3f(0.5, 0.53, 0.44), 0.55 * smoothstep(0.82 - 0.3 * tr.u_barkC.y, 0.88 - 0.3 * tr.u_barkC.y, fbm3(at * 5.0 + 11.0)));
+    // (Lichen: small crusts a few centimetres wide, gathered here and there, on its ridges first, soft at their rims. As one flat tone in patches as wide as
+    // a hand, sharp all round, it was an army's cloth on a dark trunk.)
+    let crust: f32 = fbm3(at * 12.0 + 11.0) + 0.5 * (vn3(at * 2.4 + 5.0) - 0.5) + 0.22 * (b.high - 0.5);
+    col = mix(col, vec3f(0.5, 0.53, 0.44) * (0.74 + 0.5 * b.tone), 0.42 * smoothstep(0.8 - 0.3 * tr.u_barkC.y, 1.0 - 0.3 * tr.u_barkC.y, crust));
   }
   let moss: f32 = tr.u_barkC.x * max(smoothstep(0.6 + 3.0 * tr.u_barkC.x, 0.05, at.y), 0.5 * smoothstep(0.25, -0.4, dot(n0, sun)));
   if (moss <= 0.01) {

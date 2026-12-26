@@ -37,7 +37,11 @@ struct Sided {
   @location(10) @interpolate(flat) v_own: vec4f,
   @location(11) v_air: vec4f,
   @location(12) v_shine: vec4f,
+  // (How much snow lies on it: snowed.wgsl.)
+  @location(13) @interpolate(flat) v_snowy: f32,
 }
+// (That, as its pixels have it.)
+var<private> v_snowy: f32;
 // Its colour, and its depth where its picture has it: a tree's own form, not its square's.
 struct SidedPixel {
   @location(0) colour: vec4f,
