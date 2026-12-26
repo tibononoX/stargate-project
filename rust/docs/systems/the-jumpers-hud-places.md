@@ -31,8 +31,8 @@ Out: marks on the window each frame, through the HUD's painter.
 (a lava lake in them), its highest ones, its widest calderas, craters and basins, its deepest canyons and fjords, its peaks, its glaciers, its deltas, its largest lakes, salt lakes, frozen lakes and salt flats, its hot springs. The
 greatest is called so where it has others ("Deepest canyon", `hud_sights::called`), each with one fact of its own numbers. A canyon, a glacier, a delta lie where the finer squares draw their river, not at the middle of a cell of the map; a lake over
 its deepest cell. One whose top is under the sea is none. No names: the world names none. Then each is read on its true ground, one by one, on a job's thread as the computer has time (`Truing`): a peak or a volcano is moved to its own summit (its crater's rim) and says its true
-height over the sea, a glacier to its lowest ice, its end (none is told of till its ice is found), all else stands on the ground there. The bodies' names as the star map gives them: a real one's, else "Planet 4",
-a moon "Moon II", a planet's moon by its planet.
+height over the sea, a glacier to its lowest ice, its end (none is told of till its ice is found), all else stands on the ground there. The bodies' names as the star map gives them: `rules::names`, by its star (docs/STAR_NAMES.md);
+a gate's world whose own name is over 20 letters by its place.
 
 **Each frame** (`Places::lay`): those within 400 km, or nearer than 40 times their size (fewer as one climbs: lakes and mountains from orbit), not
 behind the planet, seen through the glass; the 24 nearest the view's middle kept (a list kept); within 12° of it, three at most open (not over the

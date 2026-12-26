@@ -154,10 +154,7 @@ impl Read {
         let _ = match m.by {
             // (Its own world as the others: held back by the one it nears, the name was gone as that one's frame took it.)
             Some(Which::Home) => read.most.write_str(places.name_of(places.me as u32)),
-            Some(by) => {
-                let other = if matches!(by, Which::Sun | Which::Star(_)) { "The star" } else { "" };
-                read.most.write_str(p.bodies().iter().find(|b| b.key == by).and_then(|b| b.id).map_or(other, |i| places.name_of(i)))
-            }
+            Some(by) => read.most.write_str(p.bodies().iter().find(|b| b.key == by).and_then(|b| b.id).map_or("", |i| places.name_of(i))),
             None if m.most < 999.5 => write!(read.most, "{:.0} m/s", m.most),
             None => write!(read.most, "{:.1} km/s", m.most / 1000.0),
         };

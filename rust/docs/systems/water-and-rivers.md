@@ -11,6 +11,7 @@ Where a map's rain goes: its rivers, its lakes, salt flats and land without a wa
 - `world/src/map/valleys.rs`
 - `world/src/map/shapes.rs`
 - `world/src/map/marks.rs`
+- `world/tests/closed_lakes.rs`
 
 **Door**: `water`: `Water` (`next`, `lake_of`, `stands`, `is_ocean`), `Lake`, `Hollow`; `valleys`: `Valleys` (`runs`, `into_cell`, `main_of`), `width_of`, `ridge_over`; `shapes`: `Shapes`, `hash_of`; `marks`: `Marks`, `mark_hash`.
 
@@ -25,6 +26,8 @@ In: each cell's height, rain, summer, what its air could take back, what made it
 - Runoff: rain less what the air takes back, only where the summer thaws.
 - A flood in from its oceans, each cell reached from the lowest beside it: no water runs uphill, every hollow is found. Off the hollows each cell then turns to one of those lower beside it, the steepest most often, so that streams meet.
 - Flows are added from the farthest up. Each hollow in turn: kept full and spilling, filled by its rivers' rock, or shrunk to what its inflow can keep, closed and salt.
+- A lake shrunk so leaves dry land in its hollow, whose water the flood had sent to the hollow's rim: a river ran from the salt lake up to the pass, as wide as all that came in (rust-plan/24, RW2, 2026-12-26). It is turned round (`turns`): from the lake's shore outward, each place's water to the lowest beside it nearer the lake, what flows and
+  what is carried added again down to it, where they end; a lesser hollow on the way is filled level with its way out. Its rivers have beds of their own there, down to the lake's level, no more level with it (`cut`); the order of the flood is put right after (`reorder`: each place after the one its water goes to).
 - Beds from the mouths up by the steady state of rivers, never over their land; cut down to the low sea of its last ice age.
 - Marks, each where its conditions meet. Canyons twice: every river that might run in one, then those whose fall lets them cut deep.
 
@@ -34,6 +37,7 @@ A mark: its conditions as a function of `MarkFacts`, its number in `marks_of`'s 
 
 ## What must hold
 
+- A closed lake's rivers run down to it, none leaves over its rim, no bed lies under the next one down, over six worlds' 400 such lakes: `a_closed_lake_s_rivers_run_down_to_it`.
 - It is what it was, through the map's lists, which way each cell's water goes among them: `every_list_is_as_it_was_by_its_sum`.
 
 ## Why so

@@ -81,6 +81,10 @@ pub struct Sys {
     /// Its far stars, made once.
     stars: Option<Arc<Vec<f32>>>,
     pub b: Arc<SystemBodies>,
+    /// Its star's name, which its bodies' are made from (`rules::names`).
+    star: String,
+    /// The galaxy's sector it is in.
+    sector: String,
     pub up: Vec<Option<usize>>,
     /// The one the player is in.
     pub own: bool,
@@ -119,6 +123,8 @@ impl Sys {
         let mut s = Sys {
             seed,
             stars: None,
+            star: rules::names::star_of(seed),
+            sector: rules::names::sector_of(seed),
             b,
             up,
             own,
@@ -190,7 +196,7 @@ impl Sys {
         self.b.bodies.iter().filter_map(|x| x.orbit.as_ref()).map(|o| o.hours * 3600.0 / sim::clock::REAL).filter(|h| h.is_finite()).fold(0.0, f64::max)
     }
     pub fn name(&self, i: usize, world: &str) -> String {
-        laid::name(&self.b, &self.up, i, world)
+        rules::names::body(&self.b, &self.star, i, world)
     }
     /// The body picked, as the level it makes: framed on one, or the whole system.
     pub fn framed(&self) -> bool {
@@ -584,6 +590,7 @@ impl Sys {
         let mut row = |a: &str, b: String| rows.push((a.to_string(), b));
         if let Some(s) = &x.star {
             row("Class", laid::kind(x));
+            row("Sector", self.sector.clone());
             // (A black hole has no surface: its disc's, where it has one.)
             match (s.kind, s.disc) {
                 (StellarKind::BlackHole, Some(true)) => row("Its disc", format!("{} K", grouped(s.temperature))),
@@ -617,7 +624,7 @@ impl Sys {
         row("Size", format!("{} km across", grouped(2.0 * laid::radius_km(x))));
         if let Some(w) = x.world() {
             row("Mass", format!("{:.3} times the Earth's", w.mass));
-            row("Gravity", format!("{:.2} g", w.gravity));
+            row("Gravity", format!("{:.*} g", laid::decimals(w.gravity), w.gravity));
             let giant = x.planet.as_ref().is_some_and(|p| p.kind.giant());
             row(if giant { "At its cloud tops" } else { "Warmth" }, format!("{:.0} °C", w.temperature));
             row("Air", format!("{:?}", w.air).to_lowercase());
