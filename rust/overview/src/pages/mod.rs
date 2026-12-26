@@ -105,6 +105,8 @@ pub enum Asked {
     Seen(bool),
     /// The sessions' open copies heard while one's window has the focus, or not.
     Heard(bool),
+    /// What came in with that commit is hidden from the friends' page, or shown there again.
+    Hide(String, bool),
     /// How much of the computer they may take.
     Mode(crate::read::turns::Mode),
     /// A file or a picture, in the program Windows opens it with.

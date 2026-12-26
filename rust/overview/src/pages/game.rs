@@ -2,13 +2,14 @@
 //! in it (`inside.rs`); at the foot a strip for what is on its way, which opens. One opened, a branch or what came in, stands whole in the page's place.
 use std::sync::Arc;
 
-use egui::{Align2, Color32, Rect, Sense, Shape as Drawn, Stroke, Ui, UiBuilder, pos2, vec2};
+use egui::{Align2, Color32, Painter, Pos2, Rect, Sense, Shape as Drawn, Stroke, Ui, UiBuilder, Vec2, pos2, vec2};
 use ui::look::{self, UNIT};
 
 use super::came::{self, Go, Laid};
-use super::{Shown, inside, ticket};
+use super::switches::{Switch, switch};
+use super::{Asked, Shown, inside, openers, ticket};
 use crate::parts::{Shape, clicked, columns, dropdown, laid, none, row, say, scrolled, tip};
-use crate::view::{Row, Stand, Stem, Tree, View};
+use crate::view::{Knot, Row, Stand, Stem, Tree, View};
 
 /// How high what is new is, and the strip at the foot, units; how far apart the places of the way in are.
 const HEAD: f32 = 4.6;
@@ -51,7 +52,12 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         let cross = Rect::from_min_size(pos2(page.right() - 2.0 * UNIT, page.top()), vec2(2.0, 2.0) * UNIT);
         let shut = ui.interact(cross, ui.scope_id().with("shut"), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
         ticket::cross(ui.painter(), cross.center(), if shut.hovered() { look::CYAN } else { look::SECOND });
-        let place = page.with_max_x(cross.left() - UNIT);
+        // (Where friends see it: whether they do this one.)
+        let eye = Rect::from_min_size(pos2(cross.left() - (openers::SIDE + 0.6) * UNIT, page.top()), vec2(openers::SIDE, 2.0) * UNIT);
+        if let (Some(k), Some(_)) = (knot.filter(|k| k.front), &t.web.link) {
+            friends(ui, eye, k, t, shown);
+        }
+        let place = page.with_max_x(eye.left() - UNIT);
         match (stem, knot) {
             (Some(s), _) => stem_whole(ui, place.with_max_x(place.left() + 100.0 * UNIT), s),
             (_, Some(k)) => came::whole(ui, place, k, t, shown),
@@ -67,6 +73,40 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     }
     strip(ui, foot, t, shown);
 }
+/// Whether the friends see what came in, by an eye: a click hides it from them, or shows it again.
+fn friends(ui: &mut Ui, r: Rect, k: &Knot, t: &Tree, shown: &mut Shown) {
+    let seen = !t.web.hidden.contains(&k.id);
+    ui.scope_builder(UiBuilder::new().max_rect(r), |ui| {
+        let (name, about) = if seen { ("Your friends see it", "Hide it from their page, with its pictures.") } else { ("Hidden from your friends", "Show it on their page again.") };
+        if switch(ui, Switch::Seen, seen, name, about) {
+            shown.asked.push(Asked::Hide(k.id.clone(), seen));
+        }
+    });
+}
+/// The link of the friends' page, two rings of a chain: a click copies it, and it says so for a while.
+fn link(ui: &mut Ui, middle: Pos2, link: &str) {
+    let (id, now) = (ui.scope_id().with("link copied"), ui.input(|i| i.time));
+    let copied = ui.data(|d| d.get_temp::<f64>(id)).is_some_and(|at| now - at < 3.0);
+    let r = Rect::from_center_size(middle, Vec2::splat(openers::SIDE * UNIT));
+    if openers::clicked(ui, r, if copied { "Copied" } else { "Copy your friends' link" }, copied, |p, pen| chain(p, middle, 0.9 * UNIT, pen)) {
+        ui.ctx().copy_text(link.into());
+        ui.data_mut(|d| d.insert_temp(id, now));
+        ui.ctx().request_repaint_after(std::time::Duration::from_secs(3));
+    }
+}
+/// Leant, each ring open where the other goes through it.
+fn chain(p: &Painter, c: Pos2, size: f32, pen: Stroke) {
+    let way = std::f32::consts::FRAC_1_SQRT_2;
+    let at = |x: f32, y: f32| c + size * vec2((x + y) * way, (y - x) * way);
+    for s in [-1.0f32, 1.0] {
+        // (Round its far end, its two sides back towards the other.)
+        let round = (0..=10).map(|k| std::f32::consts::PI * (k as f32 / 10.0 - 0.5)).map(|a| at(s * (0.72 + 0.34 * a.cos()), 0.34 * a.sin()));
+        let ends = [at(s * 0.3, -0.34), at(s * 0.3, 0.34)];
+        p.add(Drawn::line(std::iter::once(ends[0]).chain(round).chain([ends[1]]).collect(), pen));
+    }
+    p.line_segment([at(-0.42, 0.0), at(0.42, 0.0)], pen);
+}
+
 /// Shuts what is opened over the page, the last first; whether anything was.
 pub fn shut_one(shown: &mut Shown) -> bool {
     shown.branch.take().is_some() || std::mem::take(&mut shown.game.way)
@@ -86,6 +126,9 @@ fn news(ui: &mut Ui, r: Rect, t: &Tree, shown: &mut Shown) {
     });
     // (The menu leaves half a unit of its place free: its edge is under the buttons'.)
     areas(ui, Rect::from_min_size(pos2(r.right() - 27.0 * UNIT, r.top() + 2.2 * UNIT), vec2(27.5, 2.0) * UNIT), t, shown);
+    if let Some(to) = &t.web.link {
+        link(ui, pos2(r.right() - (28.0 + openers::SIDE / 2.0) * UNIT, r.top() + 3.2 * UNIT), to);
+    }
     let new = t.counts.get(5).map_or(0, |c| c.0);
     let (many, words) = match (t.played.as_str(), new) {
         ("", _) => (String::new(), "Not played yet on this computer".to_string()),

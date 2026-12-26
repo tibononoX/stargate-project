@@ -9,6 +9,7 @@ use std::time::Duration;
 
 use crate::clock::{Clock, MINUTE, now};
 use crate::read::docs::{self, Budget, Bug, Later};
+use crate::read::friends;
 use crate::read::git::Trunk;
 use crate::read::issues::Issue;
 use crate::read::logs::Log;
@@ -21,6 +22,7 @@ use crate::read::tokens::Tokens;
 use crate::read::mark;
 use crate::read::turns::Turns;
 use crate::read::{git, issues, logs, runs, sessions, told, tokens, turns, written};
+use crate::opens;
 use crate::view::runs::Span;
 use crate::view::{Names, Read, View, branches, view};
 
@@ -103,6 +105,7 @@ pub struct Reader {
     later: Vec<Later>,
     budgets: Vec<Budget>,
     machine: Machine,
+    web: friends::Telling,
 }
 
 /// Takes what was read in the place of what it was; whether it differs.
@@ -210,7 +213,11 @@ impl Reader {
             machine: &self.machine,
             names: Names::default(),
         };
-        let seen = view(&read, self.clock, now);
+        let mut seen = view(&read, self.clock, now);
+        seen.tree.web = friends::web(&place.web);
+        if self.beside && self.web.due(&place.web, &seen.tree, now) {
+            opens::progress(&place.repo);
+        }
         // (A session favoured by its kind is new, or named anew: the turns' script knows its name alone. By the window alone, never by a picture of it.)
         if self.beside && seen.favour != self.turns.1.favour {
             turns::favour(&place.turns, &seen.favour).ok();

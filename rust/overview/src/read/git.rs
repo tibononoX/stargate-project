@@ -19,8 +19,8 @@ const COMMITS: &str = "-500";
 const OWN: &str = "-40";
 /// No window of the console's for each (CREATE_NO_WINDOW), and after everything else that runs (IDLE_PRIORITY_CLASS).
 const QUIETLY: u32 = 0x0800_0000 | 0x40;
-/// A commit's line: its own short name, its date, its parents, its first words, the features it names ("Feature: Clear ice", docs/workflow/3).
-const LINE: &str = "--format=%h%x1f%ct%x1f%p%x1f%s%x1f%(trailers:key=Feature,valueonly,unfold,separator=%x2C)";
+/// A commit's line: its own short name, its date, its parents, its first words, the features it names ("Feature: Clear ice", docs/workflow/3), its sentence for the owner's friends.
+const LINE: &str = "--format=%h%x1f%ct%x1f%p%x1f%s%x1f%(trailers:key=Feature,valueonly,unfold,separator=%x2C)%x1f%(trailers:key=Friends,valueonly,unfold,separator=%x20)";
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Commit {
@@ -37,6 +37,8 @@ pub struct Commit {
     pub kind: Kind,
     /// What it says it brings, a few words each; most say nothing.
     pub features: Vec<String>,
+    /// The same in a plain sentence, for somebody who only plays.
+    pub friends: String,
 }
 /// What a commit of the trunk's changed, by its files and its words: something of the game, a tool alone, or the docs alone.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -147,11 +149,12 @@ fn merge_of(text: &str) -> &str {
 /// `git log` with `LINE`, a line a commit.
 pub fn commits(told: &str) -> Vec<Commit> {
     let one = |l: &str| {
-        let p: Vec<&str> = l.splitn(5, '\u{1f}').collect();
+        let p: Vec<&str> = l.splitn(6, '\u{1f}').collect();
         let [id, at, parents, text, ref named @ ..] = p[..] else { return None };
         let features = apart(named.first().unwrap_or(&""));
+        let friends = named.get(1).map_or(String::new(), |f| f.trim().to_string());
         let merged = parents.contains(' ').then(|| merge_of(text).to_string());
-        Some(Commit { id: id.into(), at: at.parse::<i64>().ok()? * 1000, parents: parents.split(' ').map(String::from).collect(), merged, text: text.into(), features, ..Commit::default() })
+        Some(Commit { id: id.into(), at: at.parse::<i64>().ok()? * 1000, parents: parents.split(' ').map(String::from).collect(), merged, text: text.into(), features, friends, ..Commit::default() })
     };
     told.lines().filter_map(one).collect()
 }

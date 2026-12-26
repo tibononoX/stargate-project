@@ -131,6 +131,11 @@ pub fn note(repo: &Path, to: &str, words: &str) {
     start("node.exe", &[&script.to_string_lossy(), "--who=overview", &format!("--to={to}"), &format!("--say={words}")], repo);
 }
 
+/// What came into the game sent to the friends' page: scripts/progress.mjs, which goes by what is written for it.
+pub fn progress(repo: &Path) {
+    start("node.exe", &[&repo.join("scripts/progress.mjs").to_string_lossy()], repo);
+}
+
 /// Windows' word for a program started with no console.
 const NONE: u32 = 0x0800_0000;
 
