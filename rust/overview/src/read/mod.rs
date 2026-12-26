@@ -3,6 +3,7 @@
 pub mod acts;
 pub mod docs;
 pub mod features;
+pub mod friends;
 pub mod git;
 pub mod guess;
 pub mod issues;
@@ -12,6 +13,7 @@ pub mod machine;
 pub mod paces;
 pub mod pictured;
 pub mod place;
+pub mod pushed;
 pub mod plans;
 pub mod prices;
 pub mod record;
