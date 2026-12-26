@@ -105,7 +105,7 @@ mod tests {
             let mut heard = Footfalls::default();
             let (mut steps, mut prints, mut far, mut worst) = (0_usize, 0_usize, 0.0, 0.0_f64);
             // Where the sole's middle of each foot was drawn as it last stood flat.
-            let mut flat = [None; 2];
+            let mut flat: [Option<[f64; 2]>; 2] = [None; 2];
             for beat in 0..(seconds / BEAT) as usize {
                 let turn = 0.4 * (beat as f64 * BEAT);
                 let was = [m.x, m.z];
