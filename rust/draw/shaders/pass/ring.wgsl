@@ -17,9 +17,11 @@ fn pixels(@builtin(position) at: vec4f) -> Kept {
     fireGlow_ = vec3f(0.0);
     main_();
     if (gFar_) {
-      kept.colour.w = ring0.x;
-      let far = 2.0 * ring0.xyz * ring0.xyz;
-      kept.shape = vec4f(ringGrassKept_(far, far * gGrass_), ring0.yz);
+      let own = 2.0 * ring0.xyz * ring0.xyz;
+      let grass = clamp(own * gGrass_, vec3f(0.0), vec3f(2.0));
+      let far = sqrt(0.5 * grass);
+      kept.colour.w = far.x;
+      kept.shape = vec4f(ringGrassKept_(grass, own), far.yz);
       kept.more.y = max(kept.more.y, ring2.y);
     } else {
       kept = Kept(ring0, ring1, ring2);

@@ -50,6 +50,7 @@ The edges are a hint only (`graded_`): two thirds of each patch come little by l
   5. The faster one flies, the wider the finest ring kept (`went`): at 200 m/s it was painted for nothing.
   6. The owner, 2026-12-26, on a savanna from 600 m up: "you can clearly distinguish a more defined circle at the bottom center". The drawn grass's far cards, to 712 m from the eye: they melted into a flat colour of their own, in patches redder than the land's.
      They now melt into the ground's own colour from afar where they stand, read from the wide rings (`rings.wgsl` `ringAfar_`, `grass/card_pixels.wgsl`). And by the eye's height as by how far they are (`grassOff_`): all at once as one climbs, over by 445 m up.
-  7. To do: that looked at from 450 and 600 m over three grounds; the full tests.
+     And the land's colour from afar is kept with its grass, the bare one derived (the other way round its green patches were grey). Looked at over the savanna from 120, 300, 450 and 600 m, a moor and a frozen plain from 600: no disc.
+  7. Ticket 173's mend is in the wide rings too (`ring_paint.wgsl`). To do: its moon looked at; times again; the full tests.
 - Where grass meets bare rock on steep sides the edge is soft and smeared from 700 m: older than this layer, not looked into.
 - A straight edge across a meadow's plants (34.0162 S, 120.0636 E, from 700 m): ticket 186, older as well.
