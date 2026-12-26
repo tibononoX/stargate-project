@@ -104,7 +104,9 @@ fn main_() {
   var slope_: vec3f = select(vec3f(0.0), metal.slope * (1.0 - 0.8 * wears_.over), part < 5);
   slope_ = vec3f(select(slope_.xy, turned_gate(slope_.xy), ring_), slope_.z);
   let bumped_: vec3f = metalOut_(n, slope_);
-  let out_: vec3f = vec3f(bumped_.xy, bumped_.z * gt.u_side);
+  // (What lies on it slopes too, on its ring as that is turned.)
+  let lain_: vec3f = vec3f(select(wears_.slope.xy, vec2f(wears_.slope.x * gt.u_turn.x + wears_.slope.y * gt.u_turn.y, wears_.slope.y * gt.u_turn.x - wears_.slope.x * gt.u_turn.y), ring_), wears_.slope.z);
+  let out_: vec3f = metalOut_(vec3f(bumped_.xy, bumped_.z * gt.u_side), lain_);
   // (What it reflects, lit, through the eye's curve: docs/real-sky-plan/05 phase 2.)
   // (The place's lamps with it, on what it reflects, before the eye's curve: lamps.ts, the gate's own light on its stone_gate as on all else; none of it on its
   // chevrons' glass, which glows.)
