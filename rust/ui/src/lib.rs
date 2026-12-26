@@ -30,7 +30,7 @@ use egui::{Context, Event, Id, Modifiers, PointerButton, Pos2, RawInput, Viewpor
 use packet::screens::Shapes;
 use sim::binds::Key;
 
-pub use map::{kind as body_kind, radius_km as body_radius_km};
+pub use map::{decimals as pull_decimals, kind as body_kind, radius_km as body_radius_km};
 pub use map::{Chart, EARTH, Kept, Level as MapLevel, Map, Want, framed as map_framed, ground};
 pub use settings::Settings;
 
