@@ -11,7 +11,7 @@ use sound::life::Moment;
 use sound::place::{Air, Around, Met, NO_AIR, Stuff, Trees};
 use sound::score::{Listener, World};
 use sound::wind::{BREEZE, Fronts, Spot, rough_of};
-use world::moment::{Chart, Under};
+use world::moment::{Blows, Chart, Under};
 
 use crate::flown::Flown;
 use crate::lay::Lay;
@@ -55,6 +55,10 @@ pub fn spot_on((trees, grass): (f32, f32), icy: bool, high: f32, seed: u32) -> S
     // (The chart's x is east, its z south.)
     let from = Vec3::new(a.sin() as f32, 0.0, -a.cos() as f32);
     Spot { breeze: BREEZE, high, rough: rough_of(trees, grass, icy), rise: 0.0, from }
+}
+/// The way a wind on the chart comes from, in the ear's frame.
+pub fn from_of(w: &Blows) -> Vec3 {
+    Vec3::new(-w.to[0] as f32, 0.0, w.to[1] as f32)
 }
 /// The same by the land round the ear: as its trees and low growth stand near, smoother over ice.
 pub fn spot_in(ring: &Ring, high: f32, seed: u32) -> Spot {
@@ -113,9 +117,10 @@ impl<'a> Round<'a> {
         land.lift = if lay.at(0.0, 0.0).is_none() || land.sea.is_some_and(|s| under.high <= s) { 0.0 } else { under.high - land.coarse(0.0, 0.0) };
         land
     }
-    /// Where the wind is asked, so high over the ground.
-    pub fn spot(&self, high: f32, seed: u32) -> Spot {
-        spot_in(&self.lay.ring(), high, seed)
+    /// The wind over the ground here, as what grows is moved by it (`Under::wind`), asked so high.
+    pub fn spot(&self, high: f32) -> Spot {
+        let w = self.under.wind();
+        Spot { breeze: w.speed as f32, from: from_of(&w), ..spot_in(&self.lay.ring(), high, 0) }
     }
     /// The ground's height so far east and north of the ear: its map's, lifted as it is under the ear (by the map alone an ear on a hill was some metres in the
     /// air, and one in a hollow under the ground, all it heard hidden from it).
@@ -205,11 +210,11 @@ impl There<'_> {
         let ground = land.high(0.0, 0.0);
         let drowned = land.sea.is_some_and(|w| ear[1] < w);
         let air = air_of(f.over.light.sky.airless(), env.atmosphere.pressure, celsius, drowned);
-        let (at, [fx, fz]) = world::moment::fronts([ex, ez], f.when.played / 1000.0, under.grass_by);
+        let wind = under.wind();
         There {
-            fronts: Fronts { at, from: Vec3::new(fx as f32, 0.0, -fz as f32) },
+            fronts: Fronts { at: wind.fronts([ex, ez], f.when.played / 1000.0, under.grass_by), from: from_of(&wind) },
             listener: Listener { at: ear, ahead: [look[0], look[1], -look[2]], top: f.at.overhead(), up: [0.0, 1.0, 0.0], air },
-            spot: land.spot((ear[1] - ground).max(0.0) as f32, facts.seed),
+            spot: land.spot((ear[1] - ground).max(0.0) as f32),
             world: World { biome: env.biome, variant: env.variant, lives: facts.body.life, habitability: facts.body.habitability as f32, seed: facts.seed },
             ground,
             drowned,
