@@ -274,7 +274,7 @@ fn lavaShape_(px: f32) -> f32 {
   for (var i: i32 = 0; i < 9 + fr.u_zero; i++) {
     let c: vec2f = c0 + vec2f(f32(i % 3 - 1), f32(i / 3 - 1));
     let own: f32 = lavaHash_(c + 301.0);
-    if (own > 0.42) {
+    if (own > 0.55) {
       continue;
     }
     let turn0: vec2f = vec2f(lavaHash_(c + 311.0), lavaHash_(c + 317.0)) - 0.5 + vec2f(1e-3, 0.0);
@@ -300,5 +300,5 @@ fn lavaShape_(px: f32) -> f32 {
   lavaLow_ = worn * max(pit, max(split, joint));
   let ropes: f32 = rough * 0.5 * (abs(lavaSoft_(p, 1.9, 59.0) - 0.5) - 0.2);
   let gentle: f32 = 1.1 * (lavaSoft_(p, 11.0, 61.0) - 0.5);
-  return on_ * worn * (3.0 * dome - 1.9 * split - 0.5 * joint + 0.45 * (sheet.y - 0.5) * smoothstep(0.0, 1.6, sheet.x) * (1.0 - smoothstep(3.0, 7.0, px)) + 1.6 * exp2_(-tube * tube / 60.0) - 6.0 * pit + ropes + gentle);
+  return on_ * worn * (3.8 * dome - 2.6 * split - 0.5 * joint + 0.45 * (sheet.y - 0.5) * smoothstep(0.0, 1.6, sheet.x) * (1.0 - smoothstep(3.0, 7.0, px)) + 1.6 * exp2_(-tube * tube / 60.0) - 6.0 * pit + ropes + gentle);
 }

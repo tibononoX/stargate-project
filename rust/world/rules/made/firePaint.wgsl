@@ -64,7 +64,7 @@ fn fireFar(c_in: vec3f, laid: vec3f) -> vec3f {
   var c = c_in;
   let rock: vec3f = mix(vec3f(0.170, 0.165, 0.170), vec3f(0.300, 0.285, 0.280), smoothstep(10.0, 1200.0, fireYears_));
   c = mix(c, rock * mix(1.0, clamp(dot(c, vec3f(0.3, 0.5, 0.2)) / 0.3, 0.6, 1.5), 0.35), laid.x);
-  c = mix(c, mix(rock * 0.85, vec3f(0.500, 0.530, 0.380), 0.22), laid.y * 0.75 * 0.4);
+  c = mix(c, mix(rock * 0.95, vec3f(0.500, 0.530, 0.380), 0.15), laid.y * 0.86);
   c = mix(c, vec3f(0.265, 0.262, 0.268), 0.85 * laid.z);
   return mix(c, vec3f(0.265, 0.262, 0.268), 0.45 * (1.0 - burnt_) * smoothstep(0.1, 0.5, fireAsh_) * (1.0 - smoothstep(15.0, 120.0, fireAshYears_)));
 }
@@ -114,8 +114,9 @@ fn fireOver(c_in: vec3f, px: f32) -> vec3f {
     let own: f32 = dot(c, vec3f(0.3, 0.5, 0.2));
     c = mix(c, rock * mix(1.0, clamp(own / 0.3, 0.6, 1.5), 0.35), fresh * (1.0 - snowNow_));
     // (An old flow's rock shows between its plants, grey with moss and lichen.)
-    let shows: f32 = mix(0.4, smoothstep(0.1, 0.5, rag(p, 5.3, 2.0) * 0.6 + rag(p, 2.2, 6.0) * 0.4 + 0.15), 1.0 - smoothstep(1.0, 5.0, px)) * (1.0 - 0.8 * lavaLow_);
-    c = mix(c, mix(rock * 0.85, vec3f(0.500, 0.530, 0.380), 0.22), old * 0.75 * shows * (1.0 - snowNow_));
+    let shows: f32 = mix(0.86, 0.95 - 0.7 * lavaLow_, 1.0 - smoothstep(1.0, 5.0, px));
+    let moss: f32 = mix(0.15, 0.32 * lavaSoft_(p, 9.0, 73.0) * (0.55 + 0.9 * lavaSoft_(p, 2.2, 79.0)), 1.0 - smoothstep(1.0, 5.0, px));
+    c = mix(c, mix(rock * 0.95, vec3f(0.500, 0.530, 0.380), moss), old * shows * (1.0 - snowNow_));
     c = mix(c, vec3f(0.265, 0.262, 0.268), 0.85 * ash * (1.0 - snowNow_));
     // Molten: its crust's plates black, its cracks glowing; open melt in pools among them.
     let melt: f32 = smoothstep(0.0, 0.5 + px, fireMolten_) * fresh;

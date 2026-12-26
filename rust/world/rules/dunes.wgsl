@@ -10,7 +10,7 @@ fn sandSea_(wets: f32, steep: f32) -> f32 {
 }
 // How much of its floor shows on the mean, and how much sand lies over it, m.
 const SAND_FLOOR_: f32 = 0.34;
-const SAND_LIES_: f32 = 3.4;
+const SAND_LIES_: f32 = 4.4;
 
 // Its wind on each face of the sheet's cube: whole numbers, so that a row is the same from cell to cell. .xy down it; the great rows are 1,024 m over its length apart, some 98 m.
 fn duneWind_() -> vec2i {
@@ -61,7 +61,7 @@ fn duneRows_(p: vec2f, wind: vec2i, bare: f32, high: f32, small: bool, salt: i32
     let bend: f32 = (duneCrest_(u + 0.06, k0, row, bare, small, salt).y - duneCrest_(u - 0.06, k0, row, bare, small, salt).y) / 0.12;
     let top: f32 = high * c.x * (0.62 + 0.38 * sheetFour_(vec2i(row, 78), salt + 3).y);
     let y: f32 = (v - f32(i) - c.y) * s / sqrt(1.0 + bend * bend);
-    let back: f32 = min(top * 8.5, 0.93 * s) * (0.72 + 0.28 * duneAlong_(u, k0, row, 6, 0, salt + 5));
+    let back: f32 = min(top * 6.6, 0.90 * s) * (0.72 + 0.28 * duneAlong_(u, k0, row, 6, 0, salt + 5));
     let climbs: f32 = clamp(1.0 + y / back, 0.0, 1.0);
     // (The last metres to its crest all but level.)
     let its: f32 = select(top * climbs * climbs * (3.0 - 2.0 * climbs) * (1.0 - 0.10 * smoothstep(0.75, 1.0, climbs)), 0.9 * top - 0.625 * y, y > 0.0);
@@ -78,12 +78,12 @@ fn dunes_(p: vec2f, px: f32) -> vec3f {
   let sand: f32 = smoothstep(0.2, 0.8, 0.7 * sheetBroad_(p, 2, 7181) + 0.3 * sheetBroad_(p, 0, 7182));
   let bent: vec2f = p + 6.0 * (sheetSoft_(p, 25, 7183) - 0.5) + 1.2 * (1.0 - lost(px, 9.0)) * (sheetSoft_(p, 114, 7184) - 0.5);
   let wind: vec2i = duneWind_();
-  let great: vec2f = duneRows_(bent, wind, mix(0.50, 0.0, sand), mix(6.0, 17.0, sand), false, 7190);
+  let great: vec2f = duneRows_(bent, wind, mix(0.42, 0.0, sand), mix(8.0, 21.0, sand), false, 7190);
   var on_: f32 = 0.0;
   let left: f32 = 1.0 - lost(px, 26.0);
   if (left > 0.0) {
     // (On what sand there is, not on a face, nor at a crest, nor on the bare floor.)
-    let bed: f32 = (1.0 - great.y) * smoothstep(0.3, 2.0, great.x) * (1.0 - smoothstep(0.55, 0.9, great.x / mix(6.0, 17.0, sand)));
+    let bed: f32 = (1.0 - great.y) * smoothstep(0.3, 2.0, great.x) * (1.0 - smoothstep(0.55, 0.9, great.x / mix(8.0, 21.0, sand)));
     if (bed > 0.0) {
       on_ = left * bed * duneRows_(bent + 311.0, 4 * wind + vec2i(1, 1), 0.05, 1.3, true, 7200).x;
     }
