@@ -388,6 +388,8 @@ fn heaps(k: &Herb, l: &mut Level) -> Mesh {
         let profile: Vec<[f64; 2]> = (0..=steps).map(|s| [(half * cos(up(s))).max(0.002), (high + sunk) * sin(up(s)) - sunk]).collect();
         turned(&mut m, at, &profile, sides, k.skin, its, (lump, own));
     };
+    // (Some 240 smaller ones in all: a world's heaps have 1 to 8 domes, the editor's slider goes to 400.)
+    let lobes = lobes.min(240 / k.many.max(1));
     let mut rims: Vec<(V3, f64)> = Vec::new();
     for i in 0..k.many.max(1) {
         let d: [f64; 4] = core::array::from_fn(|_| r.share());

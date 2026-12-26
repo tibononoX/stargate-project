@@ -17,6 +17,8 @@ upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 
 | 12 | **Begun on 2026-12-26**: [how it is built](#12-things-that-last) |
 | 13 | After 9 and 12, a plan of its own first |
 
+**Research first** (the owner, 2026-12-26, in the evening: "Have Doc - Research and plans do a detailed, step by step research on your plans first, so you know what you have to do"): 9, 12 and 13 are researched by Doc - Research and plans before anything more is built. What was written of 12 before that word, not built nor tried, waits on World - Better land's branch.
+
 ## The answer
 
 **Build the new way during; turn it up after.**
@@ -37,7 +39,7 @@ upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 
 | 8 | Finer shapes: gullies, ledges, stream beds | **After** | after phase 9 | 3 to 5 h, then | yes |
 | 9 | Richer erosion | **After** | after phase 9, before 8 | 3 to 5 h, then | yes |
 | 10 | New kinds of ground | **After**, one at a time | after phase 9 | under 1 h each, then | yes |
-| 12 | Things that last: tracks, landing marks | **After** | after phase 9 | 3 to 4 h, then | yes |
+| 12 | Things that last: tracks, landing marks | **After** | after phase 9 | 29 to 45 h ([its steps](26-tracks.md#the-steps)), then | yes |
 | 13 | Caves and overhangs | **After**, a plan of its own | after all the others | 10 to 20 h, then | yes |
 
 In all some 2 to 4 h more during the conversion. 8 to 12 can come sooner, after phase 6, if phase 9's views of the land are compared with today's first: phases 7 and 8 (sound, screens) do not look at the land.
@@ -134,6 +136,8 @@ After 2, a module and a row each: cracked mud, salt crust, moss, scree, black sa
 4. Kept with the world: there again on coming back.
 
 It is step G11 of [the ground's plan](20-the-ground/06-the-steps.md).
+
+**Researched on 2026-12-26, step by step: [26](26-tracks.md)**, which goes before the four lines above where they differ: nine steps, what each touches, the figures with their sources, four choices of the owner's.
 
 ### 13. Caves and overhangs
 

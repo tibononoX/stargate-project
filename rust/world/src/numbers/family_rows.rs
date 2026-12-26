@@ -277,7 +277,7 @@ fn herb_moot(form: herbs::Form, thing: usize, key: &str) -> bool {
     if matches!(key, "pairs" | "deep") {
         // (Its leaves are no fronds, cut by its numbers: whorls, thick or grass's blades, skins, pads.)
         let water = matches!(form, F::Reed | F::Plume | F::Clubs | F::Mops | F::Rushes | F::Pads | F::Candles | F::Pencils | F::Knees);
-        let whole = matches!(form, F::Horsetail | F::Lichen | F::Cushion | F::Moss | F::Rosette | F::Paddles | F::Hearts);
+        let whole = matches!(form, F::Horsetail | F::Lichen | F::Rosette | F::Paddles | F::Hearts);
         return water || whole || matches!(form, F::Tuft | F::Tussock | F::Cotton | F::Feather);
     }
     let none: &[&str] = match form {
@@ -285,8 +285,10 @@ fn herb_moot(form: herbs::Form, thing: usize, key: &str) -> bool {
         F::OakFern => &["leaves", "lift young", "stems"],
         F::Bracken => &["lift young", "lift old", "droop", "stems"],
         F::Horsetail => &["slim", "lift young", "lift old", "droop", "stems"],
-        F::Moss | F::Lichen => &["leaves", "slim", "lift young", "lift old", "droop", "stems", "straw", "silver"],
-        F::Cushion => &["leaves", "slim", "lift young", "lift old", "droop", "stems", "flowers", "flowers many"],
+        // (Moss and a cushion: the short sprigs under their domes droop and are cut as leaves are.)
+        F::Moss => &["leaves", "slim", "lift young", "lift old", "stems", "straw", "silver"],
+        F::Lichen => &["leaves", "slim", "lift young", "lift old", "droop", "stems", "straw", "silver"],
+        F::Cushion => &["leaves", "slim", "lift young", "lift old", "stems", "flowers", "flowers many"],
         F::Creeper => &["leaves", "droop", "flowers many"],
         F::Rosette => &["wide", "many", "droop", "flowers many"],
         F::Reed => &["slim", "lift young", "lift old", "droop", "stems", "flowers many"],
