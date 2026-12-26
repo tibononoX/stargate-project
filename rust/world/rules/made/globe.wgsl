@@ -428,7 +428,7 @@ fn blurred(px: f32, size: f32) -> f32 {
 // How high over the gate's ground its land stands the way d, at the flat place p, m, over its relief as it was last read (reliefAt: the sum of the two is land.ts farHeight, less of it
 // near its sea: relief.ts shored).
 fn overAt(d: vec3f, p: vec2f, m: vec4f, px: f32) -> f32 {
-  return m.x + fr.u_land.x + shored(m.x, midAt(d, px, m.x), whole_, mean_) - byShore_ * whole_;
+  return m.x + fr.u_land.x + shored(m.x, streamed(midAt(d, px, m.x), m.x, bedUnder_), whole_, mean_) - byShore_ * whole_;
 }
 
 // The sun's light on the land so high over its sea (radii), as much as the air leaves; on a world without water setting at the land's own horizon (air.ts

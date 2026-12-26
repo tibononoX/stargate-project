@@ -148,8 +148,7 @@ fn fires(plan: &MapPlan, map: &GlobeMap, high_of: &dyn Fn(V3) -> Option<f64>, al
 /// Its canyons, its glaciers, its deltas, its fjords, its lakes.
 fn waters(plan: &MapPlan, map: &GlobeMap, planes: &Planes, all: &mut Vec<Sight>) {
     let (w, v, grid) = (&plan.water, &plan.valleys, &planes.grid);
-    let radius_m = map.radius_km * 1000.0;
-    let cut = Cutter { plan, map, grid, wander: &planes.wander, radius_m, cell_rad: core::f64::consts::FRAC_PI_2 / map.size as f64, cell_m: 500.0, ours: true };
+    let cut = Cutter::of(plan, map, planes, 500.0, true);
     let drawn = |p: V3| (0..2).fold(p, |d, _| back(p, d, cut.warp(d)));
     let on = |kind, c: usize, great: f64, wide: f64| cut.leaving(c).map(|l| Sight { kind, at: drawn(l.at), great, wide, top: None, state: None });
     let cell = |c: usize, k: usize| map.cells[4 * c + k];

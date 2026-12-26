@@ -64,8 +64,8 @@ const UNDER: f64 = 0.6;
 /// The land at a place, for what comes down on it: its bed, m over the gate's ground; how deep its water is, m (0 or less: none); whether that is ice.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Bottom {
-    bed: f64,
-    deep: f64,
+    pub bed: f64,
+    pub deep: f64,
     iced: bool,
 }
 impl Bottom {
@@ -232,6 +232,15 @@ impl Ground {
         let c = s.covered_;
         let fours = [c.s0, c.s1, c.s2, c.s3, c.s4, c.s5, c.s6, c.s7];
         Covered { shares: core::array::from_fn(|k| [fours[k / 4].x, fours[k / 4].y, fours[k / 4].z, fours[k / 4].w][k % 4]), only: c.by.z as i32, north: c.by.x, thin: c.by.y }
+    }
+    /// The river nearest it, and which of those near it is: a number of 31, the same all along it; none where the water of a lake or of the sea stands.
+    pub fn river(&self, p: &Placed, d: V3) -> Option<(River, u32)> {
+        let mut s = self.state(p);
+        s.bedAt(self.on(p, d).0);
+        let r = s.lastRivers;
+        let one = |slot: u32, rest: u32| River::kept(slot).map(|v| (v, (slot >> 17 & 7) | (rest & 3) << 3));
+        let near = [one(r.x, r.z >> 14), one(r.y, r.z >> 16)].into_iter().flatten().min_by(|a, b| a.0.away().total_cmp(&b.0.away()));
+        near.filter(|_| !s.seaHere_)
     }
     pub fn here(&self, p: &Placed, d: V3) -> Here {
         let (e, level) = self.on(p, d);

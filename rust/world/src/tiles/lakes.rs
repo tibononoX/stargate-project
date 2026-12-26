@@ -6,7 +6,7 @@
 //! was put on the cells just past it (`hold`).
 use core::f64::consts::{FRAC_PI_2, TAU};
 
-use base::num::{M8, V3 as Way, Wide};
+use base::num::{F8, M8, V3 as Way, Wide};
 use base::sums::{self, sin_cos, smooth};
 
 use super::levels::{KEPT, KEPT_SIDE, Of};
@@ -183,11 +183,29 @@ impl Lakes {
         }
     }
 }
-/// The height of its water by the ground its rule tells there: a quarter up of what lies within its shore. None: it lies too steep, or by a sea or a lake.
+/// The lowest line of the rivers that run through the land it holds, m, each as the eight places asked last know it, so far from its middle (m): where it runs nearest to them.
+fn lines_by(s: &mut State<'_>, l: &Lake, far: impl Fn(usize) -> f64) -> f64 {
+    let reach = SHORE * l.r + holds_of(l.r, l.fine);
+    let mut least = f64::INFINITY;
+    for (at, whose) in s.nearest_.map(|n| (n.x, n.y.array())) {
+        if whose == [0; 8] {
+            continue;
+        }
+        let way = s.nearWay_;
+        let told = s.riverKept(M8::all(true), at, way, l.fine as f32, F8::all(0.0));
+        let (off, line) = (told.x.array(), told.z.array());
+        for k in (0..8).filter(|k| whose[*k] != 0 && f64::from(off[*k].abs()) + far(*k) < reach) {
+            least = least.min(f64::from((line[k] / 64.0).floor()) / 8.0 - 12_000.0);
+        }
+    }
+    least
+}
+/// The height of its water by the ground its rule tells there: a quarter up of what lies within its shore, never over a river that runs by (rust-plan/24, RW1: it was dammed up to it, by
+/// 195 m in a gorge). None: it lies too steep, or by a sea or a lake.
 fn level_of(s: &mut State<'_>, l: &Lake, radius: f64) -> Option<f64> {
     let side = unit(cross(l.at, if l.at[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }));
     let up = cross(l.at, side);
-    let mut high = [0.0f64; 24];
+    let (mut high, mut line) = ([0.0f64; 24], f64::INFINITY);
     // (Its middle and seven half way to its shore, eight by its shore, eight where it holds its land no more.)
     for (ring, far) in [0.55, 1.05, SHORE + HOLDS].into_iter().enumerate() {
         let way = Way::<f32>::lanes(|k| {
@@ -202,10 +220,11 @@ fn level_of(s: &mut State<'_>, l: &Lake, radius: f64) -> Option<f64> {
             return None;
         }
         (0..8).for_each(|k| high[8 * ring + k] = f64::from(h[k]));
+        line = line.min(lines_by(s, l, |k| if ring == 0 && k == 0 { 0.0 } else { far * l.r }));
     }
     let (within, round) = high.split_at_mut(16);
     within.sort_unstable_by(f64::total_cmp);
-    let level = (within[4] + 0.5).floor();
+    let level = (within[4] + 0.5).min(line).floor();
     let wide = |of: f64| of * l.r + 10.0;
     (within[15] - level < wide(STEEP) && round.iter().all(|h| (h - level).abs() < wide(APART))).then_some(level)
 }
@@ -234,8 +253,9 @@ impl Lake {
             out.water[c] = (stands + (stands.min(0.0) - SUNK - stands) * smooth(SINKS[0] * self.cell, SINKS[1] * self.cell, shore)) as f32;
         }
         // (No river's bed beside under what its land is filled to: the valley was dug down to it again, and stood full of the lake's water, cut off where that
-        // is told no more. A bed is kept over -12,000 m, an eighth of a metre at a time: `riverKept`.)
-        let least = ((if shore < 0.0 { high } else { filled(shore, (holds, self.cell, self.bank()), self.level) } + 12_000.0) * 8.0).floor() as f32;
+        // is told no more. Up to its water at the most, or it climbed out over its bank. A bed is kept over -12,000 m, an eighth of a metre at a time: `riverKept`.)
+        let least = if shore < 0.0 { high } else { filled(shore, (holds, self.cell, self.bank()), self.level).min(self.level) };
+        let least = ((least + 12_000.0) * 8.0).floor() as f32;
         for z in (1..=RIVERS_KEPT).map(|n| 4 * CELLS * n + c + 2) {
             if out.water[z - 1] != 0.0 {
                 out.water[z] += 64.0 * (least - (out.water[z] / 64.0).floor()).max(0.0);

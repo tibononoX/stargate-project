@@ -1,0 +1,328 @@
+//! Streams by one another (rust-plan/24, RW1): none runs higher over its land than a deeper one's valley leaves it, none goes over another. A cell's streams know those they may join; those of
+//! the cells beside it are laid apart, and crossed them at heights of their own: one's water stood over the other's valley.
+use super::*;
+
+/// So near its ends no stream is cut in two, of the planet's radius: some 60 m.
+const ENDS: f64 = 1e-5;
+/// So far past the one it runs into it begins again, of the planet's radius: some 400 m, a finest cell.
+const BEGINS: f64 = 7e-5;
+/// So many parts at the most are made of one.
+const PARTS: usize = 6;
+/// So far over the land another's valley leaves it, m, a stream runs down that valley's side; how finely it is looked for along it, m, by how many steps.
+const HANGS: f64 = 3.0;
+const LOOKED: (f64, [f64; 2]) = (300.0, [8.0, 48.0]);
+/// Down that side it cuts a gully alone, so wide, m; over that valley's floor, one so wide at the least, m, it falls by so much of its way, m at the most.
+const GULLY: f64 = 700.0;
+const FLOORED: [f64; 3] = [30.0, 0.002, 1.5];
+
+/// How high these rivers' valleys leave the land at a place, m over its sea: up from each one's floor as steep as it is told, as far as the rule cuts them whole (`rules/tileRivers.wgsl`
+/// `valleys`).
+pub(super) fn left_by<'a>(p: V3, radius_m: f64, rivers: impl Iterator<Item = &'a Chord>) -> f64 {
+    rivers.fold(f64::INFINITY, |least, r| {
+        let (ab, ad) = (sub(r.b, r.a), sub(p, r.a));
+        let len2 = dot(ab, ab);
+        let t = if len2 > 0.0 { (dot(ad, ab) / len2).clamp(0.0, 1.0) } else { 0.0 };
+        let off = radius_m * long(core::array::from_fn::<f64, 3, _>(|i| ad[i] - t * ab[i]));
+        if off < 0.8 * r.reach { least.min(r.bed_a + (r.bed_b - r.bed_a) * t + r.side * (off - r.floor).max(0.0)) } else { least }
+    })
+}
+/// Where a stream runs into another it crosses, or down into one whose valley it hangs over.
+#[derive(Clone, Copy, Debug)]
+pub struct Cut {
+    /// How far along it, 0 to 1, and where; how far along it begins again (1: nowhere).
+    t: f64,
+    at: V3,
+    again: f64,
+    /// Where it hangs over that one's valley: how high it leaves its own line there, m; and where it comes to that valley's floor, how high, if it is a wide one.
+    hangs: Option<f64>,
+    foot: Option<(V3, f64)>,
+    /// The other's cell, how far along that one, its bed there, m, its number as it was laid; whether it comes to it from its left.
+    on: Spot,
+    u: f64,
+    bed: f64,
+    stem: u16,
+    left: bool,
+}
+/// A stream's cuts (`Twigs::cuts`), and what it ends in, the next one of its own river or another: its cell, how far along that one, its number as it was laid.
+#[derive(Clone, Debug)]
+pub struct Parted {
+    cuts: Range<usize>,
+    end: Option<(Spot, f64, u16)>,
+}
+fn bed(c: &Chord, t: f64) -> f64 {
+    c.bed_a + (c.bed_b - c.bed_a) * t
+}
+fn on(c: &Chord, t: f64) -> V3 {
+    unit(core::array::from_fn(|i| c.a[i] + t * (c.b[i] - c.a[i])))
+}
+/// How far along a stream it is nearest a place.
+fn nearest(c: &Chord, p: V3) -> f64 {
+    let ab = sub(c.b, c.a);
+    let len2 = dot(ab, ab);
+    if len2 > 0.0 { (dot(sub(p, c.a), ab) / len2).clamp(0.0, 1.0) } else { 0.0 }
+}
+/// From where to where along a stream another's valley leaves the land well under it: its first such stretch.
+fn hung_over(own: &Chord, o: &Chord, radius_m: f64) -> Option<[f64; 2]> {
+    let long_m = length(own) * radius_m;
+    let apart = radius_m * long(sub(unit(core::array::from_fn(|i| own.a[i] + own.b[i])), unit(core::array::from_fn(|i| o.a[i] + o.b[i]))));
+    if o.bed_a.min(o.bed_b) + HANGS > own.bed_a.max(own.bed_b) || apart > 0.5 * (long_m + length(o) * radius_m) + 0.8 * o.reach {
+        return None;
+    }
+    let hangs = |t: f64| bed(own, t) - left_by(on(own, t), radius_m, core::iter::once(o)) > HANGS;
+    let n = (long_m / LOOKED.0).ceil().clamp(LOOKED.1[0], LOOKED.1[1]);
+    let first = (0..=n as u32).map(|i| f64::from(i) / n).find(|t| hangs(*t))?;
+    // (Its two ends, by halves.)
+    let end = |mut is: f64, mut no: f64| {
+        for _ in 0..6 {
+            let half = 0.5 * (is + no);
+            *(if hangs(half) { &mut is } else { &mut no }) = half;
+        }
+        is
+    };
+    let from = if first > 0.0 { end(first, first - 1.0 / n) } else { 0.0 };
+    let mut last = first;
+    while last < 1.0 && hangs((last + 1.0 / n).min(1.0)) {
+        last = (last + 1.0 / n).min(1.0);
+    }
+    Some([from, if last < 1.0 { end(last, (last + 1.0 / n).min(1.0)) } else { 1.0 }])
+}
+/// Where others cross a stream, those of its own level lower down than it runs, the `greater` ones (the first so many) however they run; and where it hangs over the valley of one, crossed or
+/// not. None by one that is not told there (`told`: a square's cell knows those of the cells round it), nor by its own ends or the other's, where they only touch.
+fn cuts_of(own: &Chord, (greater, others): (usize, &[(Spot, Chord)]), radius_m: f64, told: impl Fn(Spot, V3) -> bool, out: &mut Vec<Cut>) {
+    let near = ENDS / length(own);
+    let within = |v: f64, near: f64| v > near && v < 1.0 - near;
+    let met = others.iter().enumerate().filter(|(_, (_, o))| o.stem != own.stem).filter_map(|(n, (p, o))| {
+        let left = |at: V3, from: V3| left_of_bend(o.a, at, o.b, from);
+        if let Some([t, last]) = hung_over(own, o, radius_m) {
+            let from = on(own, t);
+            let u = nearest(o, from);
+            let (at, high) = (on(o, u), bed(own, t).min(left_by(from, radius_m, core::iter::once(o))));
+            let off = radius_m * long(sub(from, at));
+            let foot = (o.floor > FLOORED[0] && off > o.floor + 5.0).then(|| {
+                let way = o.floor / off;
+                (unit(core::array::from_fn(|i| at[i] + way * (from[i] - at[i]))), bed(o, u) + (FLOORED[1] * o.floor).min(FLOORED[2]))
+            });
+            let cut = || Cut { t, at, again: last + BEGINS / length(own), hangs: Some(high), foot, on: *p, u, bed: bed(o, u), stem: o.stem, left: left(at, from) };
+            return told(*p, at).then(cut);
+        }
+        let (t, u) = crossing(own.a, own.b, o.a, o.b).filter(|x| within(x.0, near) && within(x.1, 1e-4))?;
+        let (at, low) = (on(own, t), bed(o, u));
+        let cut = || Cut { t, at, again: t + (BEGINS / length(own)).min(0.5 * (1.0 - t)), hangs: None, foot: None, on: *p, u, bed: low, stem: o.stem, left: left(at, own.a) };
+        ((n < greater || low < bed(own, t)) && told(*p, at)).then(cut)
+    });
+    let mut met: Vec<Cut> = met.collect();
+    met.sort_by(|a, b| a.t.total_cmp(&b.t).then(a.bed.total_cmp(&b.bed)));
+    let first = out.len();
+    for m in met {
+        let from = out[first..].last().map_or(-1.0, |x| x.again);
+        if m.t > from + near {
+            if out.len() < first + PARTS {
+                out.push(m);
+            }
+        } else if let Some(x) = out[first..].last_mut() {
+            // (Two valleys side by side: beyond both.)
+            x.again = x.again.max(m.again);
+        }
+    }
+    for x in &mut out[first..] {
+        x.again = if x.again < 1.0 - near { x.again } else { 1.0 };
+    }
+}
+impl Twigs {
+    /// A finer cell's own stream as it was laid.
+    fn one(&mut self, cut: &Cutter<'_>, p: Spot) -> Option<Chord> {
+        let mark = self.told.len();
+        self.fed(cut, p);
+        let own = self.told.get(mark).map(|k| k.0);
+        self.told.truncate(mark);
+        own
+    }
+    /// Where it is cut, and what it ends in: each cell's worked out once.
+    fn cut_by(&mut self, cut: &Cutter<'_>, p: Spot, own: &Chord) -> Parted {
+        let (mark, size) = (self.told.len(), cut.map.size);
+        if let Some(c) = self.parted.get(&p.key(size)) {
+            return c.clone();
+        }
+        let (mut others, mut greater) = (Vec::new(), 0);
+        for level in 0..=p.level {
+            greater = others.len();
+            let by = SUB.pow(p.level - level);
+            // (Those of the cells round it and round where it ends.)
+            let (from, to) = (Spot { level, face: p.face, i: p.i / by, j: p.j / by }, Spot::of(size, level, own.b));
+            let mut all = [from.round(size), to.round(size)].concat();
+            if to == from {
+                all.truncate(9);
+            }
+            for n in (0..all.len()).filter(|n| all[*n] != p && !all[..*n].contains(&all[*n])) {
+                self.fed(cut, all[n]);
+                others.extend(self.told.drain(mark..).map(|k| (all[n], k.0)).filter(|k| k.1.wide >= NARROWEST));
+            }
+        }
+        let first = self.cuts.len();
+        cuts_of(own, (greater, &others), cut.radius_m, |o, at| o.round(size).contains(&Spot::of(size, o.level, at)), &mut self.cuts);
+        let end = if own.last {
+            let far = |o: &Chord| {
+                let (ab, ad) = (sub(o.b, o.a), sub(own.b, o.a));
+                let u = (dot(ad, ab) / dot(ab, ab).max(1e-30)).clamp(0.0, 1.0);
+                (long(core::array::from_fn::<f64, 3, _>(|i| ad[i] - u * ab[i])), u)
+            };
+            let into = others.iter().filter(|(_, o)| own.into != 0 && o.stem == own.into).map(|(s, o)| (*s, far(o), o.stem));
+            into.min_by(|a, b| a.1.0.total_cmp(&b.1.0)).map(|(s, (_, u), stem)| (s, u, stem))
+        } else {
+            others.iter().find(|(_, o)| o.stem == own.stem && o.a == own.b).map(|(s, o)| (*s, 0.0, o.stem))
+        };
+        let c = Parted { cuts: first..self.cuts.len(), end };
+        self.parted.insert(p.key(size), c.clone());
+        c
+    }
+    /// The number of a cell's stream so far along it, laid with the number `stem`: each part's that ends in another it crosses its own; its last part's that of the next one of its river, where
+    /// it runs into that.
+    fn number_at(&mut self, cut: &Cutter<'_>, (p, t, stem): (Spot, f64, u16)) -> u16 {
+        if p.level == 0 {
+            return stem;
+        }
+        let Some(own) = self.one(cut, p) else { return stem };
+        let c = self.cut_by(cut, p, &own);
+        match (self.cuts[c.cuts].iter().position(|x| t < x.t), c.end) {
+            (Some(n), _) => p.number(1 + n as u32),
+            (None, Some(next)) if !own.last => self.number_at(cut, next),
+            _ => own.stem,
+        }
+    }
+    /// A finer cell's own stream, told since `from`, in its parts: into the first it crosses, there an end; past it it begins again (most join those they meet, `Children::meet`: as they are
+    /// before their own sources are known). Each with its number, and that of the very part it runs into.
+    pub fn part(&mut self, cut: &Cutter<'_>, p: Spot, from: usize) {
+        let Some((own, known)) = self.told.get(from).copied().filter(|k| p.level > 0 && k.0.wide >= NARROWEST) else { return };
+        self.told.truncate(from);
+        let (c, mut left) = (self.cut_by(cut, p, &own), own);
+        for (n, k) in c.cuts.clone().enumerate() {
+            let x = self.cuts[k];
+            let into = self.number_at(cut, (x.on, x.u, x.stem));
+            let mut upper = Chord { bed_a: left.bed_a.max(x.bed), stem: p.number(1 + n as u32), into, left: x.left, last: true, ..left };
+            if let Some(high) = x.hangs {
+                // (Along its own line to that valley's brink, then down its side.)
+                let brink = on(&own, x.t);
+                if long(sub(brink, left.a)) > ENDS {
+                    self.told.push((Chord { b: brink, bed_b: high, into: 0, left: true, last: false, ..upper }, None));
+                    (upper.head, upper.fed) = (false, 0.0);
+                } else {
+                    upper.head = true;
+                }
+                (upper.a, upper.bed_a, upper.reach) = (brink, high, left.reach.min(GULLY));
+                if let Some((foot, low)) = x.foot {
+                    self.told.push((Chord { b: foot, bed_b: low, into: 0, left: true, last: false, ..upper }, None));
+                    (upper.a, upper.bed_a, upper.head, upper.fed) = (foot, low, false, 0.0);
+                }
+            }
+            self.told.push((Chord { b: x.at, bed_b: x.bed, ..upper }, None));
+            if x.again >= 1.0 {
+                return;
+            }
+            // (A cell further on, or halfway: begun on the other's bed, its line, higher, lifted that one's water there.)
+            left = Chord { a: on(&own, x.again), bed_a: bed(&own, x.again), head: true, fed: 0.0, ..left };
+        }
+        left.stem = self.number_at(cut, (p, 1.0, own.stem));
+        left.into = c.end.filter(|_| own.last).map_or(own.into, |end| self.number_at(cut, end));
+        self.told.push((left, known.filter(|_| c.cuts.is_empty())));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use base::jobs::Pool;
+
+    use super::*;
+    use crate::map::crew::Crew;
+    use crate::map::globe_plan;
+    use crate::tiles::Planes;
+
+    /// All of a world's rivers and streams in some of its cells and those round them, as its squares' lists have them.
+    fn streams(cut: &Cutter<'_>, middle: usize) -> Vec<(Spot, Chord)> {
+        let (size, mut twigs, mut out) = (cut.map.size, Twigs::default(), Vec::new());
+        twigs.clear(TRIBUTARIES);
+        let c = middle as u32;
+        for level in 0..=TRIBUTARIES {
+            let (n, by) = (size as u32, SUB.pow(level));
+            for k in 0..by * by {
+                let p = Spot { level, face: c / n / n, i: (c % n) * by + k % by, j: (c / n % n) * by + k / by };
+                twigs.fed(cut, p);
+                twigs.part(cut, p, 0);
+                out.extend(twigs.told(0).map(|k| (p, *k)));
+                twigs.forget(0);
+            }
+        }
+        out
+    }
+    /// All that is told where a stream ends: of each level, those of the cells round it.
+    fn told_by(cut: &Cutter<'_>, twigs: &mut Twigs, end: V3) -> Vec<Chord> {
+        let mut out = Vec::new();
+        for level in 0..=TRIBUTARIES {
+            let all = Spot::of(cut.map.size, level, end).round(cut.map.size);
+            for p in (0..all.len()).filter(|n| !all[..*n].contains(&all[*n])).map(|n| all[n]) {
+                twigs.fed(cut, p);
+                twigs.part(cut, p, 0);
+                out.extend(twigs.told(0));
+                twigs.forget(0);
+            }
+        }
+        out
+    }
+    /// How far a place is from a stream, of the planet's radius.
+    fn off(o: &Chord, p: V3) -> f64 {
+        let t = nearest(o, p);
+        long(core::array::from_fn::<f64, 3, _>(|i| p[i] - o.a[i] - t * (o.b[i] - o.a[i])))
+    }
+    /// How far a stream runs over the land another's valley leaves it, m, at the most.
+    fn hangs(k: &Chord, streams: &[(Spot, Chord)], radius_m: f64) -> f64 {
+        let others = || streams.iter().map(|o| &o.1).filter(|o| o.stem != k.stem && o.wide >= NARROWEST);
+        (1..20).map(|i| f64::from(i) / 20.0).map(|t| bed(k, t) - left_by(on(k, t), radius_m, others())).fold(0.0, f64::max)
+    }
+    /// How many of these run over another, no end of either there, and the most between them, m.
+    fn over(streams: &[(Spot, Chord)]) -> (usize, f64) {
+        let mut over = (0, 0.0_f64);
+        for (n, (_, a)) in streams.iter().enumerate().filter(|(_, a)| a.1.wide >= NARROWEST) {
+            for (_, b) in streams[..n].iter().filter(|b| b.1.wide >= NARROWEST && b.1.stem != a.stem) {
+                if let Some((t, u)) = crossing(a.a, a.b, b.a, b.b).filter(|x| [x.0, x.1].iter().all(|v| (0.01..0.99).contains(v))) {
+                    over = (over.0 + 1, over.1.max((bed(a, t) - bed(b, u)).abs()));
+                }
+            }
+        }
+        over
+    }
+    /// None runs over another, nor hangs over another's valley; each goes on in one of its number, or ends in one of the number it names, where the squares tell of it yet.
+    /// (Its own cell's alone: those of two cells of the map cross at a cell's edge now and then.)
+    #[test]
+    fn no_stream_goes_over_another() {
+        let pool = Pool::for_this_computer();
+        let (env, seed) = (rules::environment::seeded_planet(3000), 3000);
+        let s = rules::system::star_system(&env, seed);
+        let (map, plan) = globe_plan(&env, seed, &s.planet, s.star.age, 96, &crate::map::gate_orbit(&env, seed), Some(&pool));
+        let planes = Planes::new(&map, &plan, Crew(Some(&pool)));
+        let cut = Cutter::of(&plan, &map, &planes, 400.0, true);
+        let cells: Vec<usize> = (0..plan.water.down.len()).filter(|c| plan.valleys.runs(*c)).step_by(97).collect();
+        let (mut all, mut many, mut most, mut near) = (0, 0, 0.0_f64, Twigs::default());
+        let (mut ends, mut lost, mut far, mut hung) = (0, 0, 0, [0; 3]);
+        for c in &cells {
+            near.clear(TRIBUTARIES);
+            let streams = streams(&cut, *c);
+            let crossed = over(&streams);
+            (all, many, most) = (all + streams.len(), many + crossed.0, most.max(crossed.1));
+            for (p, k) in streams.iter().filter(|(p, k)| p.level > 0 && k.wide >= NARROWEST) {
+                let hangs = hangs(k, &streams, cut.radius_m);
+                [3.0, 10.0, 30.0].iter().zip(&mut hung).for_each(|(by, n)| *n += usize::from(hangs > *by));
+                if (k.last && k.into == 0) || Spot::of(map.size, 0, k.b).cell(map.size) != *c {
+                    continue;
+                }
+                let goes = |o: &Chord| if k.last { o.stem == k.into && off(o, k.b) < 2.4e-5 } else { o.stem == k.stem && o.a == k.b };
+                ends += 1;
+                far += usize::from(k.last && !p.round(map.size).contains(&Spot::of(map.size, p.level, k.b)));
+                lost += usize::from(!streams.iter().any(|o| goes(&o.1)) && !told_by(&cut, &mut near, k.b).iter().any(goes));
+            }
+        }
+        println!("{} cells, {all} pieces of rivers: {many} go over another, by {most:.1} m at the most; of {ends} ends {lost} are in none, {far} where none is told", cells.len());
+        println!("over the land another's valley leaves by over 3, 10, 30 m: {hung:?}");
+        assert!(many * 1000 < all, "{many} of {all} go over another");
+        assert!(lost * 100 < ends && far * 500 < ends, "of {ends} ends {lost} in none, {far} where none is told");
+        assert!(hung[1] * 200 < all, "{} of {all} hang over another's valley by over 10 m", hung[1]);
+    }
+}
