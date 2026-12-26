@@ -60,13 +60,59 @@ var<private> formBare_: f32 = 0.0;
 // (Its colour written as all of the ground's are, for the eye.)
 const PEAT_: vec3f = vec3f(0.29, 0.215, 0.17);
 fn peated_(c: vec3f) -> vec3f { return mix(c, PEAT_, 0.9 * formBare_); }
+// A desert's old flats (washes.wgsl): their stones' dark skin, brown to black, whatever the rock. Laid once, on the soil's own colour, near and far.
+var<private> varnish_: f32 = 0.0;
+fn varnished_(c: vec3f) -> vec3f { return c * mix(vec3f(1.0), vec3f(0.56, 0.52, 0.52), varnish_); }
+// How dry its country is, for what its bare sides are: a moor's peat, or a badland's banded clay.
+var<private> formDry_: f32 = 0.0;
+var<private> clay_: f32 = 0.0;
 fn formed_() {
+  if (cw9_ + cw18_ + cw15_ > 0.0) {
+    // (Its beds' fresh sand; their threads the most of it.)
+    varnish_ = formTold_.y * (1.0 - formTold_.x) * (cw9_ + cw18_);
+    let washed: f32 = 0.7 * formTold_.x;
+    let stony_: f32 = cw9_ + cw18_;
+    // (And a sand sea's floor, which is a stony desert's.)
+    let floor_: f32 = 0.9 * formTold_.x * cw15_;
+    cw15_ += washed * stony_ - floor_;
+    cw9_ += floor_ - washed * cw9_;
+    cw18_ *= 1.0 - washed;
+  }
   // (Its edge broken in patches as the covers' are, soils.wgsl `ragged_`: as its points told it, it lay in soft blots, 2026-12-26.)
   // (Told so by `sidesTold_`, forms.wgsl.)
   let both_: f32 = clamp(formTold_.x + formTold_.y - 1.0, 0.0, 1.0);
   formBare_ = smoothstep(0.0, 0.1, both_) * smoothstep(0.1, 0.36, both_ + 0.3 * ragged_);
-  let low: f32 = 0.9 * max(formTold_.x - formTold_.y, 0.0) * (1.0 - formBare_);
+  if (formDry_ > 0.0 && formBare_ > 0.0) {
+    // (Badlands: their sides their own ground, whatever grew on the plain they ate.)
+    clay_ = formBare_ * formDry_;
+    formBare_ -= clay_;
+    let kept: f32 = 1.0 - clay_;
+    let was: f32 = cw5_ + cw6_ + cw7_ + cw9_ + cw18_ + cw21_;
+    cw10_ += clay_ * was;
+    cw5_ *= kept;
+    cw6_ *= kept;
+    cw7_ *= kept;
+    cw9_ *= kept;
+    cw18_ *= kept;
+    cw21_ *= kept;
+    clay_ *= was;
+    varnish_ *= kept;
+  }
+  let low: f32 = 0.9 * max(formTold_.x - formTold_.y, 0.0) * (1.0 - formBare_) * (1.0 - clay_);
   let high: f32 = 0.55 * max(formTold_.y - formTold_.x, 0.0) * (1.0 - formBare_);
+  // (A savanna's hollows: green grass, no tree; its mounds' tops bare red earth.)
+  let hollow_: f32 = 0.85 * low * cw7_;
+  let mound_: f32 = high * cw7_;
+  cw5_ += hollow_;
+  cw10_ += mound_;
+  cw7_ -= hollow_ + mound_;
+  // (A badland's floor: washed clay.)
+  let floored: f32 = 0.8 * low * formDry_ * (1.0 - smoothstep(0.0, 0.05, hollow_));
+  cw10_ += floored * (cw5_ + cw6_ + cw7_ + cw21_);
+  cw5_ -= floored * cw5_;
+  cw6_ -= floored * cw6_;
+  cw7_ -= floored * cw7_;
+  cw21_ -= floored * cw21_;
   let wet: f32 = low * (cw2_ + cw19_);
   let dry: f32 = high * (cw2_ + cw17_);
   let green: f32 = low * cw17_;
@@ -218,6 +264,9 @@ fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dr
   cw6_ += rest * dry_ * (1.0 - hot);
   cw5_ += rest * (1.0 - dry_);
   formBare_ = 0.0;
+  varnish_ = 0.0;
+  clay_ = 0.0;
+  formDry_ = 1.0 - smoothstep(1.2, 1.4, wets);
   if (formTold_.x + formTold_.y > 0.0) {
     formed_();
   }

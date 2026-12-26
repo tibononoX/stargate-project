@@ -7,7 +7,7 @@ The land's height between what the map holds and the pebbles: hills, uplands, ma
 
 ## Owns
 
-- `world/rules/sheet.wgsl`, `forms.wgsl`, `creeps.wgsl`, `thaw.wgsl`: the land's own shapes (frozen plains, moors), by their flat sheets
+- `world/rules/sheet.wgsl`, `forms.wgsl`, `creeps.wgsl`, `thaw.wgsl`, `washes.wgsl`, `dunes.wgsl`, `badlands.wgsl`, `savannas.wgsl`: the land's own shapes (frozen plains, moors, stony deserts, sand seas, badlands, savannas), by their flat sheets
 - `world/rules/relief.wgsl`
 - `world/rules/overBeds.wgsl`
 - `world/rules/lined.wgsl`

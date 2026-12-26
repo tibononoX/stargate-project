@@ -1,4 +1,4 @@
-//! uses: creeps, gullies, lattice, meres, relief, sheet, sums, world
+//! uses: badlands, creeps, gullies, dunes, lattice, meres, relief, savannas, sheet, sums, washes, world
 
 // The land's own forms, 5 to 200 m across, by its climate, its slope and its water (rust-plan/20-the-ground, part 18; their figures: parts 19 to 23). They stand in the place of
 // today's one net of frost and one of peat (made/relief.wgsl). Each tells how much higher it makes the land, and how low and wet, how high and dry a place lies by it: what its
@@ -15,6 +15,13 @@ var<private> plainHere_: f32 = 0.0;
 
 // How much of each there is where its climate and its slope were told last (`formsTold_`): of a frozen plain, a moor, a mire of frozen mounds, a creeping hillside.
 var<private> formsBy_: vec4f = vec4f(0.0);
+// Of a stony desert (washes.wgsl), of a sand sea (dunes.wgsl).
+var<private> desertBy_: f32 = 0.0;
+var<private> sandSeaBy_: f32 = 0.0;
+// Of a country that badlands eat (badlands.wgsl).
+var<private> badBy_: f32 = 0.0;
+// Of a savanna (savannas.wgsl).
+var<private> savannaBy_: f32 = 0.0;
 
 // How much of a frozen plain a place is: its year's mean and its summer there, °C; its map's slope, squared (its hills it levels itself: `formsLevel_`).
 fn frozenPlain_(mean: f32, summer: f32, flat_: f32) -> f32 {
@@ -29,6 +36,16 @@ fn moor_(mean: f32, summer: f32, wets: f32, steep: f32) -> f32 {
 // All of them at a place. flat_: its map's slope, squared; steep: its hills' with it.
 fn formsTold_(mean: f32, summer: f32, wets: f32, flat_: f32, steep: f32) {
   formsBy_ = vec4f(0.0);
+  desertBy_ = 0.0;
+  sandSeaBy_ = 0.0;
+  badBy_ = 0.0;
+  savannaBy_ = 0.0;
+  if (world_.ownForms_ > 0.0) {
+    desertBy_ = stonyDesert_(mean, wets, steep);
+    sandSeaBy_ = sandSea_(wets, steep);
+    badBy_ = badCountry_(mean, wets, steep);
+    savannaBy_ = savannaLand_(mean, wets, steep);
+  }
   if (world_.ownForms_ <= 0.0 || summer > 18.0 || summer < -2.0 || mean > 12.0) {
     return;
   }
@@ -41,14 +58,14 @@ fn sidesTold_(low: f32, high: f32, bare: f32) -> vec2f {
   return mix(vec2f(low, high), vec2f(0.5 + 0.5 * bare), smoothstep(0.0, 0.1, bare));
 }
 
-// How much its hills are levelled there: a frozen plain's by its ice and its lakes, a mire's by its peat; its small bumps, a moor's too.
+// How much its hills are levelled there: a frozen plain's by its ice and its lakes, a mire's by its peat, a sand sea's by its sand; its small bumps, a moor's too.
 fn formsLevel_() -> f32 {
-  return max(0.85 * formsBy_.x, 0.8 * formsBy_.z);
+  return max(max(0.85 * formsBy_.x, 0.8 * formsBy_.z), 0.7 * sandSeaBy_);
 }
 
 // How low and how high the ground lies by its forms on the mean.
 fn formsMean_() -> vec2f {
-  return formsBy_.x * vec2f(0.10, 0.13) + formsBy_.y * vec2f(0.04, 0.0) + formsBy_.z * vec2f(0.34, 0.16) + formsBy_.w * vec2f(0.05, 0.03);
+  return formsBy_.x * vec2f(0.10, 0.13) + formsBy_.y * vec2f(0.04, 0.0) + formsBy_.z * vec2f(0.34, 0.16) + formsBy_.w * vec2f(0.05, 0.03) + desertBy_ * DESERT_MEAN_ + sandSeaBy_ * vec2f(SAND_FLOOR_, 0.0) + savannaBy_ * SAVANNA_MEAN_;
 }
 
 // Ground parted by frost into pieces of five or six sides, three cracks meeting: how far from the nearest crack, m; its own number, 0 to 1; its piece's; how far the next one is. Some cracks hardly
@@ -155,10 +172,10 @@ fn hagSteepest_(i: i32) -> f32 {
   return most;
 }
 // The points round a place on the sheet's net, each its place in cells from the place's own cell, how high it lies (cells) and its number. up: how the land rises there, on the sheet.
-fn hagsRound_(c0: vec2i, up: vec2f) {
+fn hagsRound_(c0: vec2i, up: vec2f, salt: i32) {
   for (var i: i32 = 0; i < 49 + lattices.zero; i++) {
     let k: vec2i = vec2i(i % 7 - 3, i / 7 - 3);
-    let r: vec4f = sheetFour_(c0 + k, 7113);
+    let r: vec4f = sheetFour_(c0 + k, salt);
     let at: vec2f = vec2f(k) + 0.5 + 0.62 * (r.xy - 0.5);
     hagAt_[i] = vec4f(at, dot(up, at) + 0.035 * r.z, r.w);
   }
@@ -178,7 +195,7 @@ fn hags_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
   let g: vec2f = bent / wide;
   let o: vec2f = floor(g);
   let f: vec2f = g - o;
-  hagsRound_(sheetCell_.xy * HAGS_ + vec2i(o), up);
+  hagsRound_(sheetCell_.xy * HAGS_ + vec2i(o), up, 7113);
   // (How many run into each: one in four begins none of its own.)
   var into: array<f32, 49>;
   for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
@@ -235,12 +252,60 @@ fn formsOf_(q: vec3f, d: vec3f, px: f32) -> f32 {
   let moor: f32 = formsBy_.y;
   let mound: f32 = formsBy_.z;
   let creep: f32 = formsBy_.w;
-  if (plain + moor + mound + creep <= 0.0) {
+  if (plain + moor + mound + creep + desertBy_ + sandSeaBy_ + badBy_ + savannaBy_ <= 0.0) {
     return 0.0;
   }
   let on_: vec2f = formsMean_();
   formLow_ = on_.x;
   formHigh_ = on_.y;
+  // (The deserts by themselves: what they are made of is wide enough to be seen from far higher. Little else is where one is.)
+  if (desertBy_ + sandSeaBy_ + badBy_ + savannaBy_ > 0.0) {
+    let p: vec2f = sheetAt_(q, d);
+    var high: f32 = sandSeaBy_ * SAND_LIES_ + savannaBy_ * SAVANNA_LIES_;
+    let shown_: f32 = 1.0 - lost(px, 100.0);
+    if (shown_ > 0.0) {
+      let there: f32 = shown_ * smoothstep(100.0, 400.0, sheetEdge_);
+      if (desertBy_ > 0.0) {
+        let its: vec3f = washes_(q, d, p, px);
+        formLow_ += there * desertBy_ * (its.y - DESERT_MEAN_.x);
+        formHigh_ += there * desertBy_ * (its.z - DESERT_MEAN_.y);
+        high += there * desertBy_ * its.x;
+      }
+      if (sandSeaBy_ > 0.0) {
+        let its: vec3f = dunes_(p, px);
+        formLow_ += there * sandSeaBy_ * (its.y - SAND_FLOOR_);
+        high += there * sandSeaBy_ * (its.x - SAND_LIES_);
+      }
+      if (savannaBy_ > 0.0) {
+        let its: vec3f = savannas_(q, d, p, px);
+        formLow_ += there * savannaBy_ * (its.y - SAVANNA_MEAN_.x);
+        formHigh_ += there * savannaBy_ * (its.z - SAVANNA_MEAN_.y);
+        high += there * savannaBy_ * (its.x - SAVANNA_LIES_);
+      }
+    }
+    // (Badlands are told from as far as their fields can be: past where a point can hold a rib, by their shares.)
+    let fields: f32 = badBy_ * smoothstep(100.0, 400.0, sheetEdge_) * (1.0 - lost(px, 1400.0));
+    let inside: f32 = select(-1.0, badIn_(p, px), fields > 0.0);
+    if (inside > -0.2) {
+      let ribs: f32 = 1.0 - lost(px, 60.0);
+      let much: f32 = smoothstep(-0.2, 0.1, inside);
+      var its: vec3f = much * vec3f(-14.0, BAD_FLOOR_, BAD_SIDES_);
+      if (ribs > 0.0) {
+        its = mix(its, badlands_(q, d, p, inside, px), ribs);
+      }
+      // (Bare sides told as both, their sum over one by as much: `sidesTold_`.)
+      let left_: f32 = 1.0 - fields * clamp(its.y + its.z, 0.0, 1.0);
+      let bare: f32 = fields * its.z * (1.0 - its.y);
+      let told: vec2f = vec2f(formLow_, formHigh_) * left_ + vec2f(fields * its.y, 0.0);
+      let both: vec2f = mix(told, vec2f(0.5 + 0.5 * bare), smoothstep(0.0, 0.1, bare));
+      formLow_ = both.x;
+      formHigh_ = both.y;
+      high = high * left_ + fields * its.x;
+    }
+    formLow_ = clamp(formLow_, 0.0, 1.0);
+    formHigh_ = clamp(formHigh_, 0.0, 1.0);
+    return high;
+  }
   let left_: f32 = 1.0 - lost(px, 16.5);
   if (left_ <= 0.0) {
     return 0.0;

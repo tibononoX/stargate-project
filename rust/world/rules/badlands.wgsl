@@ -1,0 +1,106 @@
+//! uses: forms, gullies, hash, lattice, relief, sheet, sums, world
+
+// Badlands (rust-plan/20-the-ground, part 26): a front that eats a dry plain. On one side the old plain, level and grassy, to its very rim; then the wildest relief, its sides as
+// steep as clay can stand, straight, down to narrow floors; then lower ribs and wider floors; then a new flat floor with a few cones and tables left. Each way water takes cuts its
+// own roof: how far from it times a slope; the land is the least of them all, and the old plain where none has reached.
+
+// How much of a country that could have them: rain in storms and few plants, never frozen for the year, no mountain side.
+fn badCountry_(mean: f32, wets: f32, steep: f32) -> f32 {
+  return smoothstep(-3.0, 0.0, mean) * smoothstep(0.16, 0.3, wets) * (1.0 - smoothstep(0.95, 1.2, wets)) * (1.0 - smoothstep(0.03, 0.1, steep));
+}
+// How much of such a country they take, and of them its floors, its bare sides.
+const BAD_SHARE_: f32 = 0.13;
+const BAD_FLOOR_: f32 = 0.42;
+const BAD_SIDES_: f32 = 0.42;
+
+// How far in from their rim a place is, 0 to 1: under 0, the old plain. Fields of some 1 to 4 km.
+fn badIn_(p: vec2f, px: f32) -> f32 {
+  let bent: vec2f = p + 180.0 * (sheetSoft_(p, 3, 7211) - 0.5);
+  let field: f32 = 0.6 * sheetBroad_(bent, 1, 7212) + 0.3 * sheetSoft_(bent, 1, 7213).x + 0.1 * mix(sheetSoft_(p, 7, 7214).x, 0.5, lost(px, 146.0));
+  return (field - 0.62) / 0.2;
+}
+
+// Their shape there: .x how high over the old plain, m; .y how much of a floor; .z how much of a bare side.
+fn badlands_(q: vec3f, d: vec3f, p: vec2f, inside: f32, px: f32) -> vec3f {
+  if (inside <= -0.2) {
+    return vec3f(0.0);
+  }
+  let rises: vec3f = along_(slopeWay_);
+  let steep: f32 = length(rises);
+  let swell: vec3f = vec3f(sheetSoft_(p, 3, 7215).x, sheetSoft_(p + vec2f(12.0, 0.0), 3, 7215).x, sheetSoft_(p + vec2f(0.0, 12.0), 3, 7215).x);
+  let up: vec2f = (sheetAt_(q + 8.0 * rises / max(steep, 1e-4), d) - p) * (steep / 8.0) + (9.0 / 12.0) * (swell.yz - swell.x);
+  let n: i32 = 13;
+  let wide: f32 = SHEET_ / f32(n);
+  let bent: vec2f = p + 17.0 * (sheetSoft_(p, 27, 7216) - 0.5) + 2.6 * (sheetSoft_(p, 121, 7217) - 0.5);
+  let g: vec2f = bent / wide;
+  let o: vec2f = floor(g);
+  let f: vec2f = g - o;
+  let c0: vec2i = sheetCell_.xy * n + vec2i(o);
+  hagsRound_(c0, up, 7218);
+  var into: array<f32, 49>;
+  for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
+    let me: i32 = (i / 5 + 1) * 7 + i % 5 + 1;
+    let most: f32 = hagSteepest_(me);
+    for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
+      if (j != 4) {
+        let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
+        into[to_] += hagRuns_(me, to_, most);
+      }
+    }
+  }
+  // (How deep they are cut: at once at the rim, no deeper farther in; and how wide their floors have grown.)
+  let deep: f32 = 27.0 * smoothstep(-0.2, 0.22, inside);
+  let worn: f32 = smoothstep(0.35, 1.0, inside);
+  var h: f32 = 1e3;
+  for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
+    let me: i32 = (i / 3 + 2) * 7 + i % 3 + 2;
+    let most: f32 = hagSteepest_(me);
+    for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
+      let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
+      if (j == 4) {
+        continue;
+      }
+      let runs: f32 = hagRuns_(me, to_, most);
+      if (runs <= 0.0) {
+        continue;
+      }
+      let a: vec2f = hagAt_[me].xy;
+      let way: vec2f = hagAt_[to_].xy - a;
+      let t: f32 = clamp(dot(f - a, way) / dot(way, way), 0.0, 1.0);
+      let off: f32 = length(f - a - t * way) * wide;
+      let met: f32 = smoothstep(0.0, 3.0, mix(into[me], max(into[to_], 1.0), t));
+      // (Its ribs: down its sides, some 19 and 7 m apart, each way's by its own length; none at its foot.)
+      let side_: f32 = max(off - 1.2 - 3.0 * met - 22.0 * worn * (0.4 + 0.6 * met), 0.0);
+      let along: f32 = t * length(way) * wide + 31.0 * hagAt_[me].w;
+      let great: f32 = abs(fract(along / 19.0) - 0.5) * 2.0;
+      let small: f32 = abs(fract(along / 6.7 + 0.3) - 0.5) * 2.0;
+      let ribs: f32 = 0.7 + 0.3 * mix(smoothstep(0.0, 1.0, great), 0.5, lost(px, 19.0)) + min(1.0, 4.0 / max(side_, 0.1)) * 0.12 * (mix(small, 0.5, lost(px, 6.7)) - 0.5);
+      h = min(h, -deep * (0.55 + 0.45 * met) + 0.86 * side_ * ribs + 0.02 * off + 45.0 * (1.0 - runs));
+    }
+  }
+  // (Cut flat by the old plain, its rim hardly rounded.)
+  let k: f32 = 1.4;
+  let cut: f32 = select(-log_(exp2_(-k * h * 1.4427) + 1.0) / k, h, h < -12.0);
+  let there: f32 = smoothstep(1.0, 4.0, deep);
+  let bare: f32 = there * smoothstep(0.25, 1.1, -cut);
+  let floor_: f32 = bare * (1.0 - smoothstep(1.0, 2.6, h + deep * 0.9)) * (0.5 + 0.5 * worn);
+  return vec3f(cut * smoothstep(0.0, 1.0, deep), max(floor_, 0.0), bare);
+}
+
+// Its rock's beds, by its height over the world's middle alone: level through every rib, uneven, most faint, a few dark or red. What they make of its clay's colour; too thin to tell,
+// their mean.
+fn bedded_(high: f32, px: f32) -> vec3f {
+  var c: vec3f = vec3f(1.0);
+  for (var i: i32 = 0; i < 2; i++) {
+    let thick: f32 = select(1.9, 6.1, i == 0);
+    let y: f32 = high / thick;
+    let k: f32 = floor(y);
+    let r: vec3f = vec3f(one3(vec3i(i32(k), i, 1), 7219), one3(vec3i(i32(k), i, 2), 7219), one3(vec3i(i32(k) + 1, i, 1), 7219));
+    let r2: f32 = one3(vec3i(i32(k) + 1, i, 2), 7219);
+    let over: f32 = smoothstep(0.25 + 0.6 * r.y, 0.31 + 0.6 * r.y + 0.6 * px / thick, y - k);
+    let tone: vec2f = mix(r.xy, vec2f(r.z, r2), over);
+    let its: vec3f = mix(mix(vec3f(0.80, 0.81, 0.85), vec3f(1.16, 1.13, 1.08), smoothstep(0.15, 0.55, tone.x)), vec3f(1.02, 0.74, 0.62), smoothstep(0.72, 0.84, tone.y));
+    c *= mix(mix(vec3f(1.0), its, select(0.55, 0.9, i == 0)), vec3f(0.99, 0.96, 0.94), lost(px, 1.3 * thick));
+  }
+  return c;
+}

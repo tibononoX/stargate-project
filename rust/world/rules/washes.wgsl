@@ -1,0 +1,123 @@
+//! uses: forms, gullies, lattice, relief, sheet, sums, world
+
+// The stony desert (rust-plan/20-the-ground, part 24): a patchwork of ages. The lowest, the washes' beds, pale and fresh, their threads parting and joining round long bars; over
+// them young rough ground; over that the old flats, dark, even and all but bare, their rims eaten by small head washes. A border between two is always a bank or a bed.
+
+// How much of a stony desert a place is: dry, not yet sand, no colder than its frost would part it, never steep.
+fn stonyDesert_(mean: f32, wets: f32, steep: f32) -> f32 {
+  return (1.0 - smoothstep(0.42, 0.56, wets)) * smoothstep(0.075, 0.115, wets) * smoothstep(-5.0, -2.5, mean) * (1.0 - smoothstep(0.03, 0.09, steep));
+}
+// How low (pale, washed) and how high (old, dark) such a place lies on the mean.
+const DESERT_MEAN_: vec2f = vec2f(0.17, 0.36);
+
+// How far within its nearest bed's edge a place is, m, under 0 out of it; how much of its depth a bed keeps whose width is less than what draws it can hold; how much of a thread of
+// the running water's; how much of a head wash.
+var<private> washIn_: f32 = 0.0;
+var<private> washKeeps_: f32 = 0.0;
+var<private> washThread_: f32 = 0.0;
+var<private> washHead_: f32 = 0.0;
+
+// A soft noise in a bed's own lengths: across it and along it, in cells; id: the bed's.
+fn washNoise_(g: vec2f, id: vec2i, salt: i32) -> f32 {
+  let o: vec2f = floor(g);
+  let c: vec2i = id * 64 + vec2i(o);
+  var f: vec2f = g - o;
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(sheetFour_(c, salt).x, sheetFour_(c + vec2i(1, 0), salt).x, f.x), mix(sheetFour_(c + vec2i(0, 1), salt).x, sheetFour_(c + vec2i(1, 1), salt).x, f.x), f.y);
+}
+
+// The ways water takes there, as a moor's (forms.wgsl `hags_`): points strewn, each running to the neighbour it falls to fastest. The great ones (heads: false), beds 4 to 40 m
+// wide, wider where more have met; the heads, 1.5 to 5 m. up: how the land rises there, on the sheet; n: how many of its cells to the sheet's; swells: how much wider or narrower.
+fn washNet_(bent: vec2f, up: vec2f, n: i32, salt: i32, heads: bool, swells: f32, px: f32) {
+  let wide: f32 = SHEET_ / f32(n);
+  let g: vec2f = bent / wide;
+  let o: vec2f = floor(g);
+  let f: vec2f = g - o;
+  let c0: vec2i = sheetCell_.xy * n + vec2i(o);
+  hagsRound_(c0, up, salt);
+  var into: array<f32, 49>;
+  for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
+    let me: i32 = (i / 5 + 1) * 7 + i % 5 + 1;
+    let most: f32 = hagSteepest_(me);
+    let begins: f32 = step(0.3, hagAt_[me].w);
+    for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
+      if (j != 4) {
+        let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
+        into[to_] += begins * hagRuns_(me, to_, most);
+      }
+    }
+  }
+  for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
+    let me: i32 = (i / 3 + 2) * 7 + i % 3 + 2;
+    let most: f32 = hagSteepest_(me);
+    let own: f32 = max(step(0.3, hagAt_[me].w), min(1.0, into[me]));
+    for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
+      let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
+      if (j == 4) {
+        continue;
+      }
+      let runs: f32 = own * hagRuns_(me, to_, most);
+      if (runs <= 0.0) {
+        continue;
+      }
+      let a: vec2f = hagAt_[me].xy;
+      let way: vec2f = hagAt_[to_].xy - a;
+      let t: f32 = clamp(dot(f - a, way) / dot(way, way), 0.0, 1.0);
+      let off: f32 = length(f - a - t * way) * wide;
+      let met: f32 = smoothstep(0.0, 3.0, mix(into[me], max(into[to_], 1.0), t));
+      let wants_: f32 = mix(select(2.4, 0.7, heads), select(19.0, 2.4, heads), met) * swells * (0.3 + 0.7 * runs);
+      let half_: f32 = max(wants_, 1.4 * px);
+      if (heads) {
+        washHead_ = max(washHead_, runs * wants_ / half_ * sided_(off, half_ + 0.6, 0.4 * half_, px));
+        continue;
+      }
+      let within: f32 = half_ - off - 30.0 * (1.0 - runs);
+      if (within > washIn_) {
+        washIn_ = within;
+        washKeeps_ = wants_ / half_;
+      }
+      if (within > 0.0 && px < 5.0) {
+        // (Its threads, round bars some four times as long as wide; none where two beds meet, whose own do not agree.)
+        let long_: f32 = length(way);
+        let at: vec2f = vec2f(((f.x - a.x) * way.y - (f.y - a.y) * way.x) / long_, t * long_) * wide;
+        let id: vec2i = c0 + vec2i(me % 7, me / 7);
+        let one: f32 = abs(washNoise_(at / vec2f(11.0, 47.0) + 20.0, id, salt + 5) - 0.5);
+        let two: f32 = abs(washNoise_(at / vec2f(6.5, 28.0) + 20.0, id, salt + 6) - 0.5);
+        let lines: f32 = max(1.0 - smoothstep(0.04, 0.12, one), 0.8 * (1.0 - smoothstep(0.03, 0.10, two)));
+        washThread_ = max(washThread_, lines * runs * smoothstep(0.0, 3.0, within) * smoothstep(0.0, 0.14, t) * (1.0 - smoothstep(0.86, 1.0, t)));
+      }
+    }
+  }
+}
+
+// Such a desert's shape there: .x how high, m; .y how much of a bed; .z how much of an old flat.
+fn washes_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
+  let rises: vec3f = along_(slopeWay_);
+  let steep: f32 = length(rises);
+  let swell: vec3f = vec3f(sheetSoft_(p, 2, 7151).x, sheetSoft_(p + vec2f(16.0, 0.0), 2, 7151).x, sheetSoft_(p + vec2f(0.0, 16.0), 2, 7151).x);
+  let up: vec2f = (sheetAt_(q + 8.0 * rises / max(steep, 1e-4), d) - p) * (steep / 8.0) + (9.0 / 16.0) * (swell.yz - swell.x);
+  let some: vec2f = sheetSoft_(p, 13, 7152);
+  let ragged: vec2f = 1.5 * (1.0 - lost(px, 6.8)) * (sheetSoft_(p, 151, 7154) - 0.5);
+  let winds: vec2f = 9.0 * (sheetSoft_(p, 33, 7155) - 0.5) + ragged;
+  washIn_ = -160.0;
+  washKeeps_ = 1.0;
+  washThread_ = 0.0;
+  washHead_ = 0.0;
+  washNet_(p + 46.0 * (sheetSoft_(p, 9, 7156) - 0.5) + winds, up, 5, 7160, false, mix(0.55, 1.6, some.x), px);
+  let headed: f32 = 1.0 - lost(px, 9.0);
+  if (headed > 0.0) {
+    washNet_(p + winds + 2.0 * ragged, up, 19, 7170, true, mix(0.7, 1.4, some.y), px);
+    washHead_ *= headed;
+  }
+  let side: f32 = max(mix(0.5, 2.4, some.y), 0.9 * px);
+  let bed: f32 = washKeeps_ * smoothstep(-side, side, washIn_);
+  // (More of the old in some countries, more of the young in others, 4 km across; none of it close by a great bed but here and there, where the bed cuts into it.)
+  let old_: f32 = mix(-0.34, 0.16, smoothstep(0.25, 0.75, sheetBroad_(p, 2, 7157)));
+  let far: f32 = min(-washIn_, 90.0) - 13.0 + 150.0 * (sheetField_(p, 5, 7153) - 0.5 + old_) + 14.0 * (some.x - 0.5) + 3.0 * ragged.x;
+  let bank: f32 = max(mix(1.3, 4.5, some.x), 1.1 * px);
+  let head: f32 = washHead_ * (1.0 - bed);
+  let old: f32 = smoothstep(-bank, bank, far) * (1.0 - bed);
+  let bars: f32 = (1.0 - lost(px, 7.0)) * (sheetSoft_(p, 146, 7158).x - 0.5);
+  let h: f32 = -mix(0.7, 1.4, some.x) * bed - 0.4 * washThread_ * bed + (0.4 * bars * (1.0 - old) + 0.25 * bed * (1.0 - washThread_)) + old * mix(0.9, 2.6, some.y) - head * (0.4 + 0.7 * old);
+  return vec3f(h, max(bed * mix(0.45, 1.0, washThread_), head), old * (1.0 - head));
+}
