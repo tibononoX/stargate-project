@@ -55,7 +55,8 @@ Moved along the wind and not laid over: half an hour on, it is a third nearer to
 
 ## Cost
 
-COST
+On the card, a face or a window with its half sizes: 0.62 ms at the most (an RTX 4060 Ti, timed alone on 2026-12-26: eight in 5.0 ms, three times over). One a beat at the most as an hour comes, a window for both hours as one goes far enough; else nought.
+On the processor, an hour's systems: 0.43 ms, whatever the moment. 143 MB at 512 a face.
 
 ## State
 
