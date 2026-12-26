@@ -54,7 +54,8 @@ fn the_numbers_of_a_world_are_today_s() {
         let made = Made::new(seed, FACE);
         let ours = of(&made.whose(), &made.map);
         let told = bytemuck::bytes_of(&ours);
-        assert_eq!(bytes.len(), told.len(), "{seed}");
+        // (Ours goes on past the end of today's: what this game alone has.)
+        assert!(bytes.len() <= told.len(), "{seed}: {} bytes today, {} here", bytes.len(), told.len());
         // (Its trees' rows are its covers': `the_plants_of_a_world_are_today_s`. Its highest land is ours alone, where today's block has a hole: today's
         // worker found it from the map itself.)
         let trees = [

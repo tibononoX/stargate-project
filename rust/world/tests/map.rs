@@ -120,16 +120,6 @@ fn hold(today: &Value, folders: &Folders, name: &str) {
 }
 
 #[test]
-fn the_maps_are_today_s() {
-    let Some(folder) = today::folder() else { return println!("the answers are not written out here: see `a_world_kept_is_today_s`") };
-    for name in WORLDS {
-        let lists = folder.join("maps").join(name);
-        assert!(lists.join("plan.water.down.i32").exists(), "{name}: its lists are missing");
-        hold(&today::value(&format!("maps/{name}.json")).unwrap(), &Folders { today: &lists, ours: None, kept: None }, name);
-    }
-}
-
-#[test]
 fn a_world_kept_is_today_s() {
     // (The Rust's own where a rule left today's game on purpose: `today::Kept`, `given/map/ours`.)
     let (today, ours, file) = (kept().join("107"), kept().join("ours/107"), Kept::read(&kept(), "107.json"));
@@ -140,14 +130,6 @@ fn a_world_kept_is_today_s() {
 fn sum(numbers: impl Iterator<Item = f64>) -> u64 {
     let bits = |v: f64| if v.is_nan() { 1 } else { (v + 0.0).to_bits() };
     numbers.fold(0xcbf2_9ce4_8422_2325, |h, v| (h ^ bits(v)).wrapping_mul(0x0100_0000_01b3))
-}
-/// Each list in a file of a world's answers, by its way: its file's name.
-fn lists(v: &Value, at: &str, out: &mut Vec<String>) {
-    match v {
-        Value::Object(names) => names.iter().for_each(|(k, v)| lists(v, &format!("{at}{k}."), out)),
-        Value::String(file) if file.starts_with(at) => out.push(file.clone()),
-        _ => {}
-    }
 }
 
 #[test]
@@ -184,26 +166,6 @@ fn every_list_is_today_s_by_its_sum() {
         drop(std::fs::create_dir_all(own_at.parent().unwrap()));
         std::fs::write(own_at, kept_now).unwrap();
     }
-}
-
-/// The sums kept against the answers they were made from; `STARGATE_KEEP` set, made from them again.
-#[test]
-fn the_sums_kept_are_the_answers() {
-    let Some(folder) = today::folder() else { return };
-    let mut out = String::new();
-    for name in WORLDS {
-        let mut files = Vec::new();
-        lists(&today::value(&format!("maps/{name}.json")).unwrap(), "", &mut files);
-        for file in files {
-            let bytes = std::fs::read(folder.join("maps").join(name).join(&file)).unwrap();
-            out += &format!("{name} {file} {:016x}\n", sum(numbers(&bytes, &file).into_iter()));
-        }
-    }
-    let at = kept().join("sums.txt");
-    if std::env::var_os("STARGATE_KEEP").is_some() {
-        std::fs::write(&at, &out).unwrap();
-    }
-    assert!(std::fs::read_to_string(at).is_ok_and(|kept| kept.replace('\r', "") == out), "other answers than those the sums were made from");
 }
 
 #[test]

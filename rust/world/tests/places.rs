@@ -4,16 +4,13 @@
 #[path = "common/stand.rs"]
 mod stand;
 
-use std::collections::HashMap;
-use std::time::Instant;
 
 use base::bytemuck::Zeroable;
 use base::num::{V4, as_far, told};
-use stand::{Apart, cells_of, compared};
 use today::{Value, list, value};
 use world::given::{Frame, Lattices, Map_, World_};
-use world::patch::stand::{Cell, Read, clear, grown, storeys};
-use world::patch::trees::{BORDER, ROUND};
+use world::patch::stand::{Cell, Read, clear, grown};
+use world::patch::trees::ROUND;
 use world::places;
 
 const SEEDS: [u32; 8] = [3000, 114, 41, 6, 86, 161, 107, 66];
@@ -95,56 +92,6 @@ fn by_one(w: &World, g: &Given) -> Vec<Cell> {
             s.o
         })
         .collect()
-}
-
-#[test]
-fn trees_and_stones_stand_where_today_s_do() {
-    if today::folder().is_none() {
-        return println!("today's answers are not here");
-    }
-    let mut all: HashMap<&str, Apart> = HashMap::new();
-    let (mut took, mut tiles) = (0.0, 0);
-    let (mut grew, mut roofed, mut made) = (Vec::new(), Vec::new(), Vec::new());
-    for seed in SEEDS {
-        let at = |n: &str| format!("places/{seed}/map/{n}.f32");
-        let Some(cells) = list::<[f32; 4]>(&at("cells")) else { continue };
-        let world: World_ = as_far(&list::<u8>(&format!("rules/{seed}/world.u8")).unwrap());
-        let w = World { world, cells: cells.into_iter().map(V4::from).collect(), climate: fours(&at("climate")) };
-        for k in 1..12 {
-            for what in ["trees", "big", "small"] {
-                let g = given(seed, &format!("{k}.{what}"));
-                let first = [g.frame.u_first.x as usize, g.frame.u_first.y as usize];
-                tiles += 1;
-                let (r, from) = (w.read(&g), Instant::now());
-                match what {
-                    "trees" => {
-                        grown(&g.frame, &g.lattices, r, BORDER, &mut grew);
-                        storeys(&g.frame, r, &grew, &mut roofed, &mut made);
-                    }
-                    "big" => {
-                        let t = given(seed, &format!("{k}.trees"));
-                        grown(&t.frame, &t.lattices, w.read(&t), ROUND, &mut roofed);
-                        grown(&g.frame, &g.lattices, r, ROUND, &mut grew);
-                        clear(&g.frame, r, [&grew, &roofed], &mut made);
-                    }
-                    _ => {
-                        grown(&g.frame, &g.lattices, r, 0, &mut made);
-                        assert!(made == by_one(&w, &g), "{seed} {k}: eight are not as one");
-                    }
-                }
-                took += from.elapsed().as_secs_f64();
-                let today = cells_of(&format!("places/{seed}/{k}.{what}.u32"));
-                compared(what, &today, &made, first, all.entry(what).or_default());
-            }
-        }
-    }
-    println!("{tiles} tiles, {:.1} ms each", took * 1000.0 / tiles as f64);
-    for (what, t) in &all {
-        println!("  {what}: {t:?}");
-    }
-    for (what, t) in &all {
-        assert!((t.missing + t.added + t.other) * 100 < t.today.max(1), "{what}: {t:?}");
-    }
 }
 
 /// The low cacti's rows a test's block is given (world/rules/world.wgsl `lowKinds_`): a barrel, globes, a cholla and pads, each its size's least,

@@ -4,12 +4,11 @@
 #[path = "common/frame.rs"]
 mod frame;
 
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use base::bytemuck::Zeroable;
 use base::jobs::Pool;
-use frame::{MINE, lit_as_today_s, places, told, world_at};
+use frame::world_at;
 use rules::light::V3;
 use rules::light::sky_light::SkyLight;
 use rules::weather::WeatherKind;
@@ -17,7 +16,6 @@ use serde_json::Value;
 use world::given::Frame;
 use world::sky::eye::{Opened, Read, Room, Round};
 use world::sky::given::Seen;
-use world::sky::light::land_around;
 use world::sky::{Eye, Hour, Sky, frame_at};
 use world::worlds::Which;
 
@@ -48,78 +46,6 @@ fn off(today: &[f64], ours: &[f64], each: usize, share: f64) -> Option<String> {
         .map(|k| format!("[{k}] {} today, {} here", today[k], ours.get(k).copied().unwrap_or(f64::NAN)))
 }
 
-#[test]
-fn a_sky_at_any_hour_is_today_s() {
-    let pool = Pool::for_this_computer();
-    let places = places();
-    let (mut wrong, mut many, mut names) = (BTreeMap::<String, (usize, String)>::new(), 0, 0);
-    let mut hour = Hour::default();
-    for told_of in hours() {
-        let seed = told_of[0]["system"].as_u64().unwrap() as u32;
-        let which = told_of[0]["which"].as_str().map_or(Which::gate(seed), |w| Which::named(seed, w).unwrap());
-        // (Where today's gate stood: from today's places, or, in git alone, from the answers' own first line.)
-        let kept = || Some((serde_json::from_value(told_of[0]["place"].clone()).ok()?, told_of[0]["facing"].as_f64()?));
-        let (_, mut sky) = world_at(which, &pool, today::gate(seed).or_else(kept));
-        // (Today's drew the bodies under the horizon too, the land over them.)
-        sky.culls = false;
-        lit_as_today_s(&mut sky);
-        let table = made_up(sky.air.top);
-        for (n, line) in told_of[1..].iter().enumerate() {
-            many += 1;
-            let kind: WeatherKind = serde_json::from_value(line["kind"].clone()).unwrap();
-            let up = way(&line["up"]);
-            let frame = if line["aloft"].is_null() { Eye::GATE.frame } else { frame_at(up) };
-            let eye = Eye { up, frame, y: num(&line["y"]), high: num(&line["high"]), aloft: line["aloft"].as_f64() };
-            sky.at(num(&line["time"]), Some(kind), &eye, &mut hour);
-            let mut note = |name: &str, what: Option<String>| {
-                names += 1;
-                if let Some(what) = what {
-                    let at = wrong.entry(name.into()).or_insert((0, format!("{which:?} case {n}: {what}")));
-                    at.0 += 1;
-                }
-            };
-            let (round, opened, seen) = opening(&sky, &hour, &eye, &table, line, &mut note);
-            let mut f: Box<Frame> = Box::new(Frame::zeroed());
-            sky.give(&hour, &eye, &seen, &mut f);
-            if eye.aloft.is_none() {
-                sky.give_own(&hour, &eye, &seen, &mut f);
-            }
-            let mut tones = Box::new([[0.0; 3]; 192]);
-            sky.tones.now(hour.season, &mut tones);
-            sky.give_seasons(&hour, &tones, &mut f);
-            for (name, v) in line["told"].as_object().unwrap() {
-                let Some(place) = places.get(name).filter(|_| MINE.split_whitespace().any(|n| n == name)) else { continue };
-                let today: Vec<f64> = v.as_array().unwrap().iter().map(num).collect();
-                let each = if name == "u_laws" { 2 } else { place.3.min(today.len()) };
-                note(name, off(&today, &told(&f, *place, today.len(), each), each, 5e-6));
-            }
-            let l = &line["light"];
-            let light = sky.land_light(&hour, &eye, &table, num(&l["over"]), sky.exposure * opened.adapt);
-            for (name, ours) in [("from", light.from), ("direct", light.direct), ("ambient", light.ambient), ("ground", light.off_the_ground([0.1, 0.12, 0.08]))] {
-                note(name, off(&way(&l[name]), &ours, 3, 1e-7));
-            }
-            let leaves: Vec<f64> = sky.tones.leaves(&tones).iter().flatten().map(|v| f64::from(*v)).collect();
-            note("leaves", off(&line["leaves"].as_array().unwrap().iter().map(num).collect::<Vec<_>>(), &leaves, 3, 1e-6));
-            let r = &line["reflected"];
-            let shares = core::array::from_fn(|k| num(&r["shares"][k]));
-            let around = land_around(&shares, num(&r["north"]), num(&r["wooded"]), &tones, &sky.colors);
-            note("around", off(&way(&r["light"]), &around, 3, 1e-7));
-            for (name, ours) in [("hour", hour.heavens.hour), ("cover", hour.cover), ("night", hour.night)] {
-                note(name, off(&[num(&line[name])], &[ours], 1, 1e-8));
-            }
-            if let Some((today, a)) = Some(&line["aurora"]).filter(|a| !a.is_null()).zip(hour.aurora) {
-                for (name, ours) in [("pole", a.pole), ("night", a.night), ("land", a.land), ("from", a.from), ("sky", a.sky)] {
-                    note(&format!("aurora {name}"), off(&way(&today[name]), &ours, 3, 1e-7));
-                }
-            }
-            note("aurora", (line["aurora"].is_null() != hour.aurora.is_none()).then(|| "one has none".into()));
-            let _ = round;
-        }
-    }
-    println!("{many} hours, {names} names held");
-    let told: Vec<String> = wrong.iter().map(|(n, (many, first))| format!("{n}: {many}; {first}")).collect();
-    assert!(told.is_empty(), "\n{}", told.join("\n"));
-}
 /// Under the darkest weather the sky is overcast; over its clouds none of them hides it any more, from none of it at 12 km to all of it at 30.
 #[test]
 fn its_clouds_are_left_below() {

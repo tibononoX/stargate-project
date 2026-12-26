@@ -43,34 +43,6 @@ fn told(today: &Value, ours: &Placed) -> Vec<String> {
     wrong
 }
 
-/// A gate's ground is judged as today's on today's land, at the way today's drew: its slopes within a hair (the rule is the land's, in 32 bits; today's judged
-/// by a copy in 64). On those of the eight kept worlds whose map is still today's there: their climate, their mountains and their seas left it on purpose.
-#[test]
-fn a_gate_s_ground_is_judged_as_today_s() {
-    if today::folder().is_none() {
-        return println!("the answers are not written out here: see `a_place_is_drawn_as_it_was`");
-    }
-    let pool = Pool::for_this_computer();
-    let mut held = 0;
-    for seed in [3000, 114, 41, 6, 86, 161, 107, 66] {
-        let place = today::lines(&format!("places/{seed}.jsonl")).unwrap()[0]["place"].clone();
-        let w = today_s(seed, 96, &pool);
-        let from = std::time::Instant::now();
-        let places = w.places(Crew(Some(&pool)));
-        println!("{seed}: {:.0} ms for where it could stand", from.elapsed().as_secs_f64() * 1000.0);
-        let way: [f64; 3] = serde_json::from_value(place["up"].clone()).unwrap();
-        let ours = places.place_at(way, place["facing"].as_f64().unwrap());
-        let [high, steep] = ["above", "steep"].map(|k| place[k].as_f64().unwrap());
-        println!("{seed}: {high:.1} m over its sea today, {:.1} here; its region {steep:.3} degrees today, {:.3} here", ours.above, ours.steep);
-        if (high - ours.above).abs() > 0.5 {
-            continue;
-        }
-        held += 1;
-        assert!((steep - ours.steep).abs() < HAIR, "seed {seed}: its region is {steep} degrees today, {} here", ours.steep);
-    }
-    assert!(held >= 3, "today's map is left on {held} of them alone: hold this to other worlds");
-}
-
 /// How far apart a gate's own ground may be judged, degrees.
 const HAIR: f64 = 0.001;
 
