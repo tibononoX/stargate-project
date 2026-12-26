@@ -36,6 +36,15 @@ export function gone(dir, id) {
   }
 }
 
+/** The step one that runs is at; undefined, none was seen yet, or it is being written. */
+export function stepNow(dir, id) {
+  try {
+    return JSON.parse(readFileSync(path.join(dir, `${id}.steps`), 'utf8')).steps.at(-1)?.kind;
+  } catch {
+    return undefined;
+  }
+}
+
 /** What a turn that was ended from outside left behind. */
 export function swept(dir, now, day = 24 * 3600_000) {
   for (const f of readdirSync(dir).filter((f) => /\.steps(\.new)?$/.test(f))) {

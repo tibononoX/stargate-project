@@ -70,6 +70,25 @@ pub const LATELY_MS: i64 = 30_000;
 pub const FREE_GB: f32 = 12.0;
 pub const REST: i64 = 8;
 pub const UNKNOWN: i64 = 26;
+/// So many jobs that build Rust run at once (scripts/turnRest.mjs, as the two below): a third waits, and what else there is takes the place.
+pub const BUILDS: usize = 2;
+/// Whether a job builds Rust: one that runs, by the step it is at; else by what its scripts say, a short one apart.
+pub fn compiles(t: &Ticket) -> bool {
+    let builds = |kind: &str| kind == "build" || kind == "check";
+    match t.steps.last() {
+        _ if t.timing || t.kept => false,
+        Some(at) if t.started.is_some() => builds(&at.kind),
+        _ => !t.brief && t.plan.iter().any(|k| builds(k)),
+    }
+}
+/// Whether it waits while two others build: not where the owner put it first by hand, nor for a merge of this app.
+fn builds(t: &Ticket) -> bool {
+    compiles(t) && t.put.is_none() && !t.first
+}
+/// Whether nothing more that builds may start beside those that run.
+pub fn building(running: &[Ticket]) -> bool {
+    running.iter().filter(|t| compiles(t)).count() >= BUILDS
+}
 pub fn plays(t: &Ticket) -> bool {
     t.kind == "pictures" || t.kind == OPENS
 }
@@ -96,6 +115,9 @@ pub struct Ticket {
     pub kind: String,
     /// Whose open copies a timing waits for.
     pub copies: Vec<String>,
+    /// A timing that waits for the night, holding nobody back; until when it did.
+    pub night: bool,
+    pub rested: Option<i64>,
     pub what: String,
     pub purpose: String,
     pub root: String,
@@ -111,6 +133,10 @@ pub struct Ticket {
     pub play: bool,
 }
 impl Ticket {
+    /// Whether it waits for the night still: not once the owner put it first by hand (`rests` of scripts/turnRest.mjs).
+    pub fn rests(&self) -> bool {
+        self.night && self.started.is_none() && self.put.is_none()
+    }
     pub fn tree(&self) -> &str {
         self.root.trim_end_matches(['/', '\\']).rsplit(['/', '\\']).next().unwrap_or("")
     }
@@ -162,7 +188,7 @@ impl Done {
         let t = &self.ticket;
         let kind = if t.timing { String::new() } else if several(t) { SEVERAL.into() } else if t.kind.is_empty() { guessed(t).into() } else { t.kind.clone() };
         let started = t.started.unwrap_or(self.ended);
-        Past { who: t.who.clone(), tree: t.tree().into(), kind, timing: t.timing, play: t.play, asked: t.asked, started, ended: self.ended, good: self.good, load: self.load.clone(), about: plain(t).into(), does: does(t) }
+        Past { who: t.who.clone(), tree: t.tree().into(), kind, timing: t.timing, play: t.play, asked: t.rested.map_or(t.asked, |at| at.clamp(t.asked, started.max(t.asked))), started, ended: self.ended, good: self.good, load: self.load.clone(), about: plain(t).into(), does: does(t) }
     }
 }
 /// A turn that does more than one kind of work: told apart from those of one kind, or their time would seem that kind's.
@@ -245,6 +271,8 @@ fn ticket(v: &Value) -> Ticket {
         fav: false,
         kind: text(v, "kind"),
         copies: texts(v, "copies"),
+        night: yes(v, "rests"),
+        rested: whole(v, "rested"),
         what: text(v, "what"),
         purpose: text(v, "purpose"),
         root: text(v, "root"),
@@ -282,7 +310,7 @@ pub fn lifted(ids: &[String], tickets: &[Ticket]) -> Vec<String> {
 /// Whether the waiting timings hold back the heavy jobs that have not started; one that waits for open copies, only the `opening` of one more.
 /// Beside a timing that runs nothing starts, so the next one follows it at once.
 pub fn door_closed(tickets: &[Ticket], now: i64, opening: bool) -> bool {
-    let timings: Vec<&Ticket> = tickets.iter().filter(|t| t.timing && t.started.is_none() && (opening || t.copies.is_empty())).collect();
+    let timings: Vec<&Ticket> = tickets.iter().filter(|t| t.timing && t.started.is_none() && !t.rests() && (opening || t.copies.is_empty())).collect();
     let Some(first) = timings.iter().map(|t| t.asked).min() else { return false };
     timings.iter().any(|t| t.put.is_some()) || tickets.iter().all(|t| t.started.is_none() || t.timing) || now - first >= GATHER_MS
 }
@@ -294,14 +322,11 @@ fn games(tickets: &[Ticket]) -> impl Iterator<Item = &Ticket> {
 
 /// Those that wait in the order they are to start, as `line` of scripts/turn.mjs has it: each is chosen beside those before it.
 pub fn queue(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
-    if !mode.timings() {
-        // (Those wait until it is over, behind all the others.)
-        let (late, others): (Vec<Ticket>, Vec<Ticket>) = tickets.iter().cloned().partition(|t| t.timing && !t.play && t.started.is_none());
-        let mut out = in_line(&others, now, mode);
-        out.extend(late);
-        return out;
-    }
-    in_line(tickets, now, mode)
+    // (Those that wait for the night, all of them in Slower, stand behind all the others.)
+    let (late, others): (Vec<Ticket>, Vec<Ticket>) = tickets.iter().cloned().partition(|t| t.timing && !t.play && t.started.is_none() && (!mode.timings() || t.rests()));
+    let mut out = in_line(&others, now, mode);
+    out.extend(late);
+    out
 }
 fn in_line(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
     let waits = |timing: bool| tickets.iter().filter(|t| t.started.is_none() && t.timing == timing).cloned().collect::<Vec<Ticket>>();
@@ -359,13 +384,19 @@ pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64, mode
     }
     slots.resize(slots.len().max(most), Some(now));
     // When each of those that run the game should be over: with as many as may, another starts after the first of them only.
-    let mut played: Vec<Option<i64>> = games(running).map(|t| over(done, t, now)).collect();
-    played.resize(played.len().max(mode.games()), Some(now));
+    // So for those that build.
+    let pool = |of: Vec<&Ticket>, most: usize| {
+        let mut all: Vec<Option<i64>> = of.into_iter().map(|t| over(done, t, now)).collect();
+        all.resize(all.len().max(most), Some(now));
+        all
+    };
+    let mut played = pool(games(running).collect(), mode.games());
+    let mut built = pool(running.iter().filter(|t| compiles(t)).collect(), BUILDS);
     // When each is over, for those that wait for it.
     let mut ends: Vec<(&Ticket, Option<i64>)> = running.iter().map(|t| (t, over(done, t, now))).collect();
     let mut one = |t: &Ticket, after: Option<i64>| {
-        // (Until its copies are closed: nobody knows, and the others go on.)
-        if !t.copies.is_empty() || (t.timing && !t.play && !mode.timings()) {
+        // (Until its copies are closed, or the night comes: the others go on.)
+        if !t.copies.is_empty() || t.rests() || (t.timing && !t.play && !mode.timings()) {
             return None;
         }
         let long = usual(done, t);
@@ -374,16 +405,18 @@ pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64, mode
             slots.fill(start.zip(long).map(|(s, l)| s + l));
             return start;
         }
-        let k = (0..slots.len()).filter(|k| slots[*k].is_some()).min_by_key(|k| slots[*k])?;
-        let game = if plays(t) { Some((0..played.len()).filter(|k| played[*k].is_some()).min_by_key(|k| played[*k])?) } else { None };
-        let start = match game {
-            Some(g) => Some(slots[k]?.max(played[g]?)),
-            None => slots[k],
-        };
-        let start = start.zip(after).map(|(a, b)| a.max(b));
+        let soonest = |of: &[Option<i64>]| (0..of.len()).filter(|k| of[*k].is_some()).min_by_key(|k| of[*k]);
+        let k = soonest(&slots)?;
+        let game = if plays(t) { Some(soonest(&played)?) } else { None };
+        let build = if builds(t) { Some(soonest(&built)?) } else { None };
+        let free = [slots[k], game.and_then(|g| played[g]), build.and_then(|b| built[b])].into_iter().flatten().max();
+        let start = free.zip(after).map(|(a, b)| a.max(b));
         slots[k] = start.zip(long).map(|(s, l)| s + l);
         if let Some(g) = game {
             played[g] = slots[k];
+        }
+        if let Some(b) = build {
+            built[b] = slots[k];
         }
         start
     };
@@ -655,7 +688,7 @@ impl Reading {
         let mode = Mode::ALL.into_iter().find(|m| m.word() == told).unwrap_or_default();
         let next = queue(&tickets, now, mode);
         let paused = std::fs::read_to_string(dir.join(PAUSED)).ok().map(|t| serde_json::from_str(&t).ok().and_then(|v| whole(&v, "at")).unwrap_or(now));
-        let timings = next.iter().filter(|t| t.timing && !t.play).map(|t| t.asked).min();
+        let timings = next.iter().filter(|t| t.timing && !t.play && !t.rests()).map(|t| t.asked).min();
         let gather = timings.filter(|_| mode.timings() && !door_closed(&tickets, now, false)).map(|t| t + GATHER_MS);
         let mut running: Vec<Ticket> = tickets.into_iter().filter(|t| t.started.is_some()).collect();
         running.sort_by_key(|t| t.started);

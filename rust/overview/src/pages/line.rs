@@ -180,6 +180,8 @@ fn waits(ui: &mut Ui, n: &Row, time: &Time, shown: &mut Shown) -> (Rect, Option<
         p.hline(x..=from, y, Stroke::new(1.0, look::faded(look::LINE, 0.45)));
         bar(from, time.x(g, at.max(time.now) + n.long.unwrap_or(0)), if n.timing { look::AMBER } else { look::LINE }, format!("Should run {}{}", left(at - now()), n.long.map_or(String::new(), |l| format!(", for {}", took(near(l))))));
         p.text(pos2(g.right() + (0.8 + SOON) * UNIT, y), Align2::RIGHT_CENTER, left(at - now()), look::read(0.95), look::TEXT);
+    } else if !n.end.is_empty() {
+        p.text(pos2(g.right() + (0.8 + SOON) * UNIT, y), Align2::RIGHT_CENTER, &n.end, look::read(0.95), look::SECOND);
     }
     p.vline(x, r.y_range(), Stroke::new(1.0, look::faded(look::LIME, 0.6)));
     if !seen.dragged() {
@@ -207,6 +209,8 @@ fn told(n: &Row) -> String {
             out.push_str(&format!(" and take {}", took(near(long))));
         }
         out.push('.');
+    } else if !n.end.is_empty() {
+        out.push_str(" It waits for the night, from 0:00 to 7:00, or until nothing else runs or waits, and holds nobody back. Its arrow starts it next.");
     }
     out
 }
