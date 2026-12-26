@@ -221,7 +221,7 @@ impl Lists {
                 let here = Spot { level, face: b.face, i: b.i[0] + n % w, j: b.j[0] + n / w };
                 let from = self.texels.len();
                 self.around(cut, here);
-                let many = (self.texels.len() - from) / 4;
+                let many = (self.texels.len() - from) / PIECE;
                 if many > 0 {
                     self.texels[at + n as usize] = texel([from as f64, many as f64, 0.0, 0.0]);
                 }
@@ -288,8 +288,9 @@ impl Lists {
         ]);
     }
 }
-/// A piece of a river, in four texels.
-fn piece(k: &Chord) -> [Texel; 4] {
+/// How many texels a piece of a river takes (`world/rules/tileRivers.wgsl` `valleys`).
+const PIECE: usize = 5;
+fn piece(k: &Chord) -> [Texel; PIECE] {
     let flag = |is: bool, v: f64| if is { v } else { 0.0 };
     // (One that begins there: 16 more; that ends there: 32; whose meanders show: 64; then its river's number; by which side it comes into another; how much of its
     // width it begins with, in 31 steps.)
@@ -300,5 +301,7 @@ fn piece(k: &Chord) -> [Texel; 4] {
         texel([k.b[0], k.b[1], k.b[2], k.bed_b]),
         texel([k.side, k.floor, k.reach, k.wide]),
         texel([told, k.phase, f64::from(k.into), k.step]),
+        // (Round and round, so that it is whole to a metre in 32 bits: `FAR_ROUND`.)
+        texel([k.far.rem_euclid(262_144.0), 0.0, 0.0, 0.0]),
     ]
 }

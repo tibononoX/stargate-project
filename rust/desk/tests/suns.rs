@@ -226,7 +226,7 @@ fn its_ground_is_there_at_every_height() {
                 told.white[3] = 1.0;
                 let its = &mut told.sun[0];
                 (its.edge, its.disc, its.shape) = ([0.4, 0.5, 0.65, 2e-4], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, kind]);
-                (its.north, its.prime) = (axes[2].map(|c| c as f32).iter().copied().chain([0.0]).collect::<Vec<_>>().try_into().unwrap(), [0.8, 0.0, -0.6, 77.0]);
+                (its.north, its.prime) = ([axes[2][0] as f32, axes[2][1] as f32, axes[2][2] as f32, 0.0], [0.8, 0.0, -0.6, 77.0]);
                 (its.low, its.high, its.close) = ([1.0, 1.0, 1.0, its_own], [1.0; 4], [12.3, 0.0, 1.0, 0.0]);
                 let way = eye_up.map(|c| -c);
                 its.lies_under(axes, way, high);
