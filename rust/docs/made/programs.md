@@ -156,7 +156,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | holoflat | 52 | holo, pass/{holo_flat, holo_flat_corners} |
 | holocards | 156 | afar, bound, holo, made/blocks, pass/{holo_cards, holo_cards_corners} |
 | solid, solidEdges | 103 | pass/{solid, solid_corners}, solids |
-| solidLand | 143 | pass/{solid_land, solid_land_corners}, solids |
+| solidLand | 147 | pass/{solid_land, solid_land_corners}, solids |
 | solidWorld | 375 | bound, made/blocks, pass/{solid_world, solid_world_corners}, solids |
 | show | 13 | pass/{show, window} |
 | sort | 581 | bound, farPages, kit, made/{blocks, pieces}, pass/sort, tables, world |

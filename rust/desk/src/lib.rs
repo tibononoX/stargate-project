@@ -75,6 +75,7 @@ pub mod hud_pictured;
 pub mod hud_places;
 pub mod hud_space;
 pub mod hud_relief;
+pub mod hud_sights;
 pub mod hud_solids;
 pub mod hud_stands;
 pub mod hud_words;

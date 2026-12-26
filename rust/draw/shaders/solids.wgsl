@@ -46,6 +46,8 @@ struct SolidLand {
   @location(3) told: vec4f,
   @location(4) along: f32,
   @location(5) @interpolate(flat) which: u32,
+  // Where on the ground, its squares of lines a unit.
+  @location(6) ground: vec2f,
 }
 struct SolidWorld {
   @builtin(position) at: vec4f,

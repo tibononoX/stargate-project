@@ -4,7 +4,7 @@
 //! taken off by its cross), then what adds one; the jumper's displays the same. Each part folds, shut at first. What a setting does is told in the box at the top right
 //! (`look::tell`); the devices are in the box under it (`menu`). Each says if it changed anything.
 use egui::{Sense, Stroke, Ui, pos2, vec2};
-use sim::binds::{AVOIDS, AxisBind, DISPLAY_BACK, DISPLAYS, ON_LAND, ORBIT, Source, TAB_LEFT, TAB_RIGHT, stick_ask};
+use sim::binds::{AVOIDS, AxisBind, DISPLAY_BACK, DISPLAYS, ON_LAND, ORBIT, Source, TAB_LEFT, TAB_RIGHT, ZOOM_IN, ZOOM_OUT, stick_ask};
 
 use crate::controls::{self, AXES, BUTTONS, Bound, Controls, FOOT, OWN, Slot, WAYS};
 use crate::look::{self, AMBER, CYAN, LINE, SECOND, TEXT, UNIT};
@@ -363,7 +363,7 @@ fn flight(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
 
 /// The jumper's displays, at its controls: their key, the ways in the one in hand, each by itself; all back to the game's.
 fn displays(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
-    let all = || (DISPLAYS..ORBIT).chain([DISPLAY_BACK, TAB_LEFT, TAB_RIGHT, ON_LAND]);
+    let all = || (DISPLAYS..ORBIT).chain([ZOOM_IN, ZOOM_OUT, DISPLAY_BACK, TAB_LEFT, TAB_RIGHT, ON_LAND]);
     let any = all().any(|b| seek.hit(BUTTONS[b], &button_bound(c, b)));
     if !part(ui, pick, seek, 4, "The jumper's displays", any) {
         return false;
@@ -383,7 +383,7 @@ fn displays(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool
 }
 
 /// What each of the jumper's buttons does (today's), then its displays'.
-const BUTTON_HELP: [&str; 23] = [
+const BUTTON_HELP: [&str; 25] = [
     "In either pilot's seat: its engine on, or off; the rest of it stays powered. Off in the air, it falls as it was going until it is on again; off in space, it keeps the speed it had and drifts on, round the planet, the moon or the sun that holds it. On again, it is in the mode it had, hover or flight; in hover if it came to rest on the ground.",
     "In either pilot's seat, its engine on: hover, its pods in, its speeds low near the ground; or flight, its pods out, on ahead at its least speed by itself, faster with its throttle.",
     "A throttle with its full range one way (tune it, Full range): ahead, or back, each press, in hover. Bind a key or a button: none by default.",
@@ -391,9 +391,9 @@ const BUTTON_HELP: [&str; 23] = [
     "In either pilot's seat: its ramp raised, or lowered, as looking at it and pressing the use key does. Off the ground, in flight or in space, it asks first: press again within 4 seconds and it goes down.",
     "In any seat of it: held half a second, you stand up; in flight too, it goes on by itself. A controller's Y sits down too, and on foot uses what you look at.",
     "In either pilot's seat, held while flying: the mouse looks round, through his eyes, its stick left where it is. Let go, the view comes back ahead. In its other seats the mouse always looks round, this key not needed. A controller's button for it is clicked: its right stick looks round, till it is clicked again.",
-    "In either pilot's seat. Tapped: the displays put away, or the last ones back; if something is wrong, the display that tells of it. Held: a ring in the middle; push the mouse, either stick of a controller or the stick that turns the jumper left, right or down to bring one out, and let go to keep it.",
-    "In the display the keys are for: the row above; in what is under it, nearer. While a display is out, a key or a button that is also one of the jumper's is the display's; one that flies the jumper stays the flight's.",
-    "In the display the keys are for: the row below; in what is under it, farther. The mouse's wheel does both.",
+    "In either pilot's seat. Tapped: the displays put away, or the last ones back; if something is wrong, the display that tells of it. Held: a ring in the middle; push the mouse left, right or down to look at one, and let go to keep it. Either stick of a controller, or the ways in a display (the arrows, its cross, a flight stick's hat bound to them), brings that one out at once and the ring goes. A flight stick goes on flying the jumper meanwhile.",
+    "In the display the keys are for: the row above. While a display is out, a key or a button that is also one of the jumper's is the display's; one that flies the jumper stays the flight's.",
+    "In the display the keys are for: the row below. The mouse's wheel does both; in what is under it, it brings it nearer or farther.",
     "In the display the keys are for: the jumper turned about; what is under it, back along the way ahead, or the clear place before.",
     "In the display the keys are for: the jumper turned about; what is under it, on along the way ahead, or the next clear place.",
     "In the display the keys are for: go to the place in hand, or no more (held on a mark of yours, the mark is taken off); turn the part of the jumper in hand on or off; mark the place under you, or be shown the way down to the clear place in hand.",
@@ -407,6 +407,8 @@ const BUTTON_HELP: [&str; 23] = [
     "Which places are listed in Where to go, the options' pages, the map's levels: the one to the left. While that display is out, a key or a button that also flies the jumper is this one's.",
     "The same, the one to the right.",
     "In either pilot's seat: whether the jumper keeps itself off the ground in flight mode, 7 m over the land and the treetops at least. Off, it goes where you point it, into the ground too; its mode is then amber on its HUD. It stays as you leave it; the options have it too, with the jumper's.",
+    "In either pilot's seat, what is under it out: the land ahead, the ground to land on or the world you go round, seen from nearer, a step each press. The mouse's wheel does it too while the keys are for that display.",
+    "The same, seen from farther, a step each press.",
 ];
 
 fn named(p: &Option<sim::binds::Press>) -> String {

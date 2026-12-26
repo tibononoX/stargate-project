@@ -1,7 +1,7 @@
 //! The key hints at the bottom right (rust/docs/systems/window-and-devices.md): what they are made for, and what they say, each key as the player has it.
 //! Few, and of the moment (the owner, 2026-12-25: "declutter the hints at the bottom right and make them more contextual"): what the moment calls for stays;
 //! what works at any time is told for a few seconds as one comes to where it does, then goes.
-use sim::binds::{AVOIDS, DISPLAY_BACK, DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, LOOK, MODE, ORBIT, Press, RAMP, TAB_LEFT, TAB_RIGHT};
+use sim::binds::{AVOIDS, DISPLAY_BACK, DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, LOOK, MODE, ORBIT, Press, RAMP, TAB_LEFT, TAB_RIGHT, ZOOM_IN, ZOOM_OUT};
 use ui::help::Verb;
 
 use crate::displays::hand::Icon;
@@ -98,6 +98,7 @@ impl Hinted {
                     With::Along => (Verb::Press, joined(&[DISPLAY_UP, DISPLAY_DOWN])),
                     With::Aside => (Verb::Press, joined(&[DISPLAY_LEFT, DISPLAY_RIGHT])),
                     With::Tabs => (Verb::Press, joined(&[TAB_LEFT, TAB_RIGHT])),
+                    With::Zoom => (Verb::Press, joined(&[ZOOM_IN, ZOOM_OUT])),
                     With::Do => (Verb::Press, key(&b[DISPLAY_DO])),
                     With::DoHeld => (Verb::Hold, key(&b[DISPLAY_DO])),
                     // (On a controller, the button that goes back.)
@@ -109,7 +110,8 @@ impl Hinted {
                     // (The mouse pushes it whatever its keys.)
                     With::Push => (Verb::Push, Some(joined(&[DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_DOWN]).unwrap_or_else(|| "Mouse".to_string()))),
                 };
-                (verb, k, does)
+                // (A stick brings one out at once.)
+                (verb, k, if pad && with == With::Push { "Bring one out" } else { does })
             };
             let all: Vec<_> = hud.into_iter().flat_map(|h| h.0).flatten().collect();
             // (The cursor is the mouse's: none on a controller.)
@@ -118,7 +120,7 @@ impl Hinted {
             let out = hud.is_some_and(|h| h.1 == Free::Shown) || all.iter().any(|(with, _)| matches!(with, With::Push));
             if out {
                 // (Its ways told as it comes: with the mouse they are clicked, with a controller pushed.)
-                let ways = |w: &With| matches!(w, With::Along | With::Aside | With::Tabs | With::DoHeld);
+                let ways = |w: &With| matches!(w, With::Along | With::Aside | With::Tabs | With::Zoom | With::DoHeld);
                 let stays = all.iter().rev().filter(|(w, _)| !ways(w));
                 let told = stays.map(|h| shown(*h)).chain(cursor.filter(|_| new)).chain(all.iter().filter(|(w, _)| new && ways(w)).map(|h| shown(*h)));
                 return told.filter_map(|(v, k, d)| Some((v, k?, d))).take(MOST[1]).collect();

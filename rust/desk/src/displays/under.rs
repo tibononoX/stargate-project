@@ -14,6 +14,7 @@ use super::called::eased;
 use super::go;
 use super::hand::{Hand, Kind, Look, P2, Say, mix, soft};
 use super::small::{self, AHEAD, ASIDE, LAND, LONG, Laid, Room, Ship, Small, V3, View, light, turns};
+use super::lying::{headed, rolled, steady, stood};
 use super::{Told, come_all, said};
 use crate::hud_edge::Mode;
 use crate::hud_land::cover_name;
@@ -40,6 +41,9 @@ const TIMES: usize = 170;
 /// It is to clear the ground by so much, m; what it must climb is looked for this far, m.
 const CLEAR: f64 = 100.0;
 const NEEDED: f64 = 30_000.0;
+
+/// Its squares of lines are so many of the land's own places wide: a whole part of those a side it has (`ahead::SIDE`), so that they lie still on the ground.
+const LINES: f64 = 16.0;
 
 /// How far across the strip's picture a unit is, m, so long a strip.
 pub fn across(long: f64) -> f64 {
@@ -149,10 +153,12 @@ pub struct State {
     look: P2,
     pub ahead: Ahead,
     strip: Option<Strip>,
-    /// The way it went last along the ground.
+    /// The way it went last along the ground; the way its picture is seen along, after its nose.
     on: V3,
-    /// The lowest and the highest of the land shown, as its picture has come to them, m; how formed that is.
-    ends: Option<P2>,
+    head: V3,
+    /// The scale its land is laid to, as it has come to it, and the one it goes to (`steady`); how formed that is.
+    ends: Option<V3>,
+    to: Option<V3>,
     formed: f64,
     /// How wide its words are, as the pane behind them has come to them, points.
     wide: f64,
@@ -167,11 +173,12 @@ impl State {
     /// Called: at its middle reach, or on the path's end where that is near; looking nowhere ahead.
     pub fn called(&mut self) {
         let near = if self.mode == Some(Mode::Space) && self.falls { 2 } else { 1 };
-        (self.zoom, self.at, self.look, self.formed, self.ends) = (near, near as f64, [0.0; 2], 0.0, None);
+        (self.zoom, self.at, self.look, self.formed) = (near, near as f64, [0.0; 2], 0.0);
+        (self.ends, self.to, self.head) = (None, None, [0.0; 3]);
         self.clear.called();
     }
-    /// Farther (up), nearer (down).
-    pub fn on(&mut self, by: isize) {
+    /// So many steps nearer (less than 0: farther).
+    pub fn nearer(&mut self, by: isize) {
         self.zoom = self.zoom.saturating_add_signed(-by).min(2);
     }
     /// Looked on ahead, or back; hovering, another clear place.
@@ -237,7 +244,7 @@ impl State {
         self.clear.step(dt);
     }
     /// The way ahead this frame, read whether the display is out or not: what it meets is told either way.
-    fn along(&mut self, b: &Below<'_>, out: bool) -> Option<(Going, Strip, f64)> {
+    fn along(&mut self, b: &Below<'_>, out: bool) -> Option<Along> {
         let level = |v: V3| {
             let k = dot(v, b.up);
             let flat: V3 = core::array::from_fn(|i| v[i] - k * b.up[i]);
@@ -248,6 +255,7 @@ impl State {
         if l > 1e-3 {
             self.on = flat.map(|c| c / l);
         }
+        self.head = headed(self.head, b.up, b.nose, self.dt).unwrap_or(self.on);
         let climb = (rise / l.max(1e-3)).clamp(-4.0, 4.0);
         // (Steeper than that, as fast down as it goes: straight down no ground was told.)
         let v = if v > SLOW { v.max(-rise / 4.0) } else { v.max(-level(b.going).2 / 4.0) };
@@ -255,7 +263,9 @@ impl State {
         let shown = between(&FAR, self.at);
         let to = if out { FAR[self.zoom] } else { *FAR[1..].iter().find(|f| **f >= v * AHEAD_S).unwrap_or(&FAR[2]) };
         let ask = if out && to < 0.98 * shown { FAR[(self.at.ceil() as usize).min(2)] } else { to };
-        let g = self.ahead.going(b.place, b.up, self.on, ask)?;
+        // (Shown, it is seen along its nose, and its way goes over it as it does; none out, its way alone is looked along.)
+        let seen = self.ahead.going(b.place, b.up, if out { self.head } else { self.on }, ask)?;
+        let g = seen.toward(b.up, self.on);
         let long = if out { shown.min(g.long()) } else { g.long() };
         let ground = |d: f64| match self.ahead.high(&g, d, 0.0) {
             Some(h) => h.0,
@@ -267,10 +277,10 @@ impl State {
             *after *= sim::drive::longer([high, high + *d * climb], [all - b.drive[0], b.drive[0]], [b.drive[1], b.drive[2]], &FLIGHT);
         }
         self.strip = Some(s);
-        Some((g, s, climb))
+        Some(Along { seen, way: g, strip: s, climb })
     }
-    /// The lowest and the highest of the land shown, eased to.
-    fn ends(&mut self, g: &Going, s: &Strip) -> P2 {
+    /// The scale its land is laid to: the height it stands on, how much it is told from it, how much of that its colours tell, m; the jumper so high.
+    fn scale(&mut self, g: &Going, s: &Strip, high: f64) -> V3 {
         let half = ASIDE * across(s.long);
         let mut to = [f64::INFINITY, f64::NEG_INFINITY];
         for j in 0..=24 {
@@ -281,12 +291,28 @@ impl State {
             }
         }
         if !to[0].is_finite() {
-            return self.ends.unwrap_or([0.0, 1.0]);
+            return self.ends.unwrap_or([0.0, 1_700.0, 500.0]);
         }
+        let to = steady(self.to, to, high, 1_700.0 * s.long / FAR[1]);
+        self.to = Some(to);
         let was = self.ends.unwrap_or(to);
-        let now = [0, 1].map(|k| eased(was[k], to[k], self.dt, 0.4));
+        let now = [0, 1, 2].map(|k| eased(was[k], to[k], self.dt, 0.5));
         self.ends = Some(now);
         now
+    }
+}
+/// The way ahead as it is found: the land as it is shown, along its nose; the same along the way it goes; what is met on that, and how it climbs, m a metre.
+struct Along {
+    seen: Going,
+    way: Going,
+    strip: Strip,
+    climb: f64,
+}
+impl Along {
+    /// So far along its way, m: how far to the right on the land as it is shown, and how far ahead.
+    fn on(&self, d: f64) -> P2 {
+        let [ahead, right] = self.seen.of(self.way.way(d, 0.0));
+        [right, ahead]
     }
 }
 
@@ -356,11 +382,11 @@ pub fn under(h: &mut Hand<'_>, small: &mut Small, s: &mut State, (out, form, han
     // (Flying, read whether it is out or not: what it meets is told either way.)
     let along = (s.flies || (mode == Mode::Flight && out > 0.01)).then(|| s.along(b, out > 0.01)).flatten();
     if core::mem::take(&mut s.ask)
-        && let Some((g, strip, _)) = &along
+        && let Some(a) = &along
     {
         // (The place told of: under it, or where it is looked at ahead.)
-        let d = if s.look[0] > 0.01 { looked(s, strip) } else { 0.0 };
-        mark(s, marks, b, g, d);
+        let d = if s.look[0] > 0.01 { looked(s, &a.strip) } else { 0.0 };
+        mark(s, marks, b, &a.way, d);
     }
     if v <= 0.01 {
         return;
@@ -438,53 +464,75 @@ pub fn lies(b: &Body) -> P2 {
     [port[1].atan2(up[1].abs().max(1e-6)), nose[1].clamp(-1.0, 1.0).asin()]
 }
 
+/// How far to the right of the way the land is seen along its nose is, radians.
+fn yaw(seen: &Going, b: &Below<'_>) -> f64 {
+    let [ahead, right] = seen.of(sum(b.up, b.nose, 1e-4));
+    right.atan2(ahead)
+}
+/// A way out from the planet's middle, moved so far along another.
+fn sum(up: V3, by: V3, k: f64) -> V3 {
+    let v: V3 = core::array::from_fn(|i| up[i] + k * by[i]);
+    let l = dot(v, v).sqrt();
+    v.map(|c| c / l)
+}
+
 /// The land ahead: the strip, the jumper over it, the way it goes; what it says.
 fn flight(
     h: &mut Hand<'_>,
     small: &mut Small,
     s: &mut State,
-    (g, strip, climb): &(Going, Strip, f64),
+    a: &Along,
     form: f64,
     (n, marks): (&go::Near<'_>, &go::State),
     (t, b): (&Told<'_>, &Below<'_>),
 ) -> Facts {
+    let Along { seen, way: g, strip, climb } = a;
     let (long, climb) = (strip.long, *climb);
     let form = form.min(s.formed);
-    let [low, high] = s.ends(g, strip);
-    let deep = (high - low + 150.0).max(b.high - low).max(1_700.0 * long / FAR[1]);
+    let [low, deep, tall_of] = s.scale(seen, strip, b.high);
     let (up, k, wide) = (TALL / deep, long / LONG, across(long));
     let ([roll, pitch], [hx, hy]) = (lies(t.body), t.head);
     let view = View::of(Room::Under, [-0.62 + 0.5 * hx, 1.04 - 0.35 * hy, 2.35], [-0.03, 0.09, -0.95], 0.47, 0.5 * roll);
     let lift = soft(1.3 * form);
-    let [from, right, ahead] = g.laid(wide, k);
-    let laid =
-        Laid { first: 0, side: super::ahead::SIDE, from, right, ahead, up, base: low, foot: 0.05, tall: (high - low).max(500.0), line: [b.high, climb * k, s.red], falls: 0.0 };
+    let [from, right, ahead] = seen.laid(wide, k);
+    // (Its way a unit ahead: how far aside; how much longer it is. All but across, none of the land is told near it.)
+    let [aside, on] = a.on(1_000.0).map(|v| v / 1_000.0);
+    let (slant, longer, red) = if on > 0.3 { (aside * k / (on * wide), 1.0 / on, s.red) } else { (0.0, 1.0, 0.0) };
+    let laid = Laid { first: 0, side: super::ahead::SIDE, from, right, ahead, up, base: low, foot: 0.05, tall: tall_of, line: [b.high, climb * k * longer, red], falls: 0.0 };
     small.land(
         &view,
-        &small::Land { mesh: AHEAD, laid, cells: [2.42, 4.0 / LONG], ends: [-2.55, -LONG], low: LAND[0], high: LAND[1], thick: 0.90, strong: 1.0, formed: form, span: LONG, lift },
+        &small::Land { mesh: AHEAD, laid, cells: [1.0 / LINES, slant], ends: [-2.55, -LONG], low: LAND[0], high: LAND[1], thick: 0.90, strong: 1.0, formed: form, span: LONG, lift },
     );
     let way = |d: f64| b.high + d * climb;
     let put = |x: f64, y: f64, d: f64| [x / wide, (y - low) * up * lift, -d / k];
+    let lying = stood([yaw(seen, b), rolled(t.body), pitch]);
     let ship = |small: &mut Small, d: f64, c: V3, big: f64| {
-        let m = turns::all([turns::moved(put(0.0, way(d), d + 0.05 * k)), turns::y(core::f64::consts::PI), turns::z(roll), turns::x(-pitch), turns::scaled(big)]);
+        let [x, z] = a.on(d);
+        let m = turns::all([turns::moved(put(x, way(d), z)), lying, turns::scaled(big)]);
         small.ship(&view, &m, &Ship { ramp: 0.0, pods: 1.0, colours: [c, light(WHITE), c, c], lines: 0.0, formed: form });
     };
     ship(small, 0.0, light(GOLD), 0.028);
-    let met = s.met(strip).filter(|q| q[0] <= long);
-    let (end, look) = (met.map_or(long, |q| q[0]), looked(s, strip));
+    // (No farther along its way than the land shown goes.)
+    let most = long.min(if on > 0.0 { long / on } else { 0.0 }).min(ASIDE * wide / aside.abs().max(1e-6));
+    let met = s.met(strip).filter(|q| q[0] <= most);
+    let (end, look) = (met.map_or(most, |q| q[0]), looked(s, strip).min(most));
     let looks = look > 0.01 * long;
     if looks {
         ship(small, look, [0.8, 0.95, 1.05], 0.024);
     }
     small.lay(h, Room::Under, AT);
-    let ground = |d: f64, a: f64| s.ahead.high(g, d, a).map_or(low, |q| q.0);
+    let ground = |d: f64| s.ahead.high(g, d, 0.0).map_or(low, |q| q.0);
     let side = h.s.side;
     let at = |x: f64, y: f64, d: f64| Small::from(side, Room::Under, AT, view.point(put(x, y, d)));
     h.alpha(come_all(form), |h| {
         const N: usize = 61;
         let d = |i: usize| mix(0.1 * k, end, i as f64 / (N - 1) as f64);
-        let over: [P2; N] = core::array::from_fn(|i| at(0.0, way(d(i)), d(i)));
-        let foot: [P2; N] = core::array::from_fn(|i| at(0.0, ground(d(i), 0.0) + 20.0, d(i)));
+        let along = |d: f64, y: f64| {
+            let [x, z] = a.on(d);
+            at(x, y, z)
+        };
+        let over: [P2; N] = core::array::from_fn(|i| along(d(i), way(d(i))));
+        let foot: [P2; N] = core::array::from_fn(|i| along(d(i), ground(d(i)) + 20.0));
         let part = |i: usize| i as f64 / (N - 1) as f64;
         h.line_by(&foot, &Look::of(GOLD, 1.2).glow(1.0), &|i| mix(0.75, 0.25, part(i)));
         for i in (0..N).step_by(10) {
@@ -494,25 +542,25 @@ fn flight(
         h.line_by(&over, &Look::of(GOLD, 1.7), &|i| if part(i) < 0.6 { mix(1.0, 0.9, part(i) / 0.6) } else { mix(0.9, last, (part(i) - 0.6) / 0.4) });
         if met.is_some() {
             crossed(h, over[N - 1], AMBER, t.now);
-        } else if !looks && strip.top[1].is_finite() && strip.top[0] > 0.15 * long {
+        } else if !looks && strip.top[1].is_finite() && strip.top[0] > 0.15 * long && strip.top[0] < most {
             // (Nearer, it would be laid on the jumper.)
-            let [x, y] = at(0.0, strip.top[1], strip.top[0]);
+            let [x, y] = along(strip.top[0], strip.top[1]);
             h.line(&[[x, y - 3.0], [x, y - 11.0]], &Look::of(PALE, 1.0).glow(1.0));
             let mut w = Words::default();
             tall(strip.top[1] - b.sea.unwrap_or(0.0), &mut w);
             h.word([x, y - 14.0], w.as_str(), &Say::of(11.0, PALE).to(Align::Middle));
         }
         if looks {
-            let (p, q) = (at(0.0, way(look), look), at(0.0, ground(look, 0.0), look));
+            let (p, q) = (along(look, way(look)), along(look, ground(look)));
             h.line(&[p, q], &Look::of(WHITE, 1.2).dashed([3.0, 3.0], 0.0).glow(2.0));
             h.ring(q, 2.4, &Look::of(WHITE, 0.0), 1.0);
         }
         // (What lies near its way, by its mark.)
         marks.near(n, &mut |of: V3, kind: Kind, chosen: bool| {
             let l = dot(of, of).sqrt().max(1.0);
-            let [d, a] = g.of(of.map(|c| c / l));
+            let [d, a] = seen.of(of.map(|c| c / l));
             if d > 0.015 * long && d < 0.9 * long && a.abs() < 0.6 * wide {
-                let [x, y] = at(a, ground(d, a) + 30.0, d);
+                let [x, y] = at(a, s.ahead.high(seen, d, a).map_or(low, |q| q.0) + 30.0, d);
                 h.line(&[[x, y], [x, y - 9.0]], &Look::of(if chosen { GOLD } else { CYAN }, 1.0).glow(1.0));
                 h.mark([x, y - 15.0], kind, if chosen { GOLD } else { WHITE }, 0.7, (1.0, 4.0));
             }
@@ -624,11 +672,11 @@ mod tests {
         let mut s = State::default();
         s.step(0.1, (Mode::Flight, Some(500.0)));
         assert_eq!(s.zoom, 1);
-        s.on(-1);
-        s.on(-1);
+        s.nearer(-1);
+        s.nearer(-1);
         assert_eq!(s.zoom, 2);
         for _ in 0..4 {
-            s.on(1);
+            s.nearer(1);
         }
         assert_eq!(s.zoom, 0);
         for _ in 0..20 {

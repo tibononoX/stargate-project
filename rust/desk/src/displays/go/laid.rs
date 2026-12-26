@@ -299,10 +299,9 @@ fn to_it(h: &mut Hand<'_>, s: &State, r: &Row, [x, y]: P2, t: &Told<'_>, n: &Nea
     let e = g.lens.turned(n.here.from.way(at));
     let seen = g.lens.on_window(e).filter(|w| g.clear_at(*w));
     let Some([tx, ty]) = seen.and_then(|w| h.point(w)) else {
-        // (The gate's and what is picked have their own at the edge already.)
-        if r.of != Of::Gate
-            && !chosen
-            && let Some(Marked::Docked(at, dir)) = g.marked_clear(e)
+        // (What is picked has its own already.)
+        if !chosen
+            && let Some(Marked::Docked(at, dir)) = g.point(e, false)
         {
             arrow(h, (at, dir), colour);
         }

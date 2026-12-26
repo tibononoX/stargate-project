@@ -19,8 +19,8 @@ use super::heights::Round;
 use super::sheet::go_spine;
 use super::small::{Ball, V3};
 use crate::arriving::Aim;
-use crate::hud_painter::{Painter, Words};
-use crate::hud_places::{Here, Places, destination};
+use crate::hud_painter::Words;
+use crate::hud_places::{Here, Places};
 pub use laid::{behind, go, on_the_land};
 
 /// Where its first row is and how far each is under the last; so many shown; how wide it is.
@@ -107,8 +107,8 @@ pub struct State {
     rows: Vec<Row>,
     /// The list is to be made again: it was called, another kind is kept, a mark was set.
     anew: bool,
-    /// How many places its land had when the list was last made.
-    lands: usize,
+    /// How many times its land's places had changed when the list was last made.
+    lands: u32,
     keep: usize,
     /// The row in hand, how far the hand's band has come to it; the first shown, how far the list has come to it.
     sel: usize,
@@ -352,7 +352,7 @@ impl State {
     /// Its world's bodies known, once a world; what was picked on another world let go, its own marks taken up.
     pub fn of(&mut self, which: Which, bodies: &SystemBodies, places: &Places) {
         // (The land's are found a moment after its world is there.)
-        self.anew |= core::mem::replace(&mut self.lands, places.list.len()) != places.list.len();
+        self.anew |= core::mem::replace(&mut self.lands, places.told) != places.told;
         if self.of == Some(which) {
             return;
         }
@@ -388,9 +388,9 @@ impl State {
         if self.keep <= LAND_ONLY {
             let r = h.from.radius;
             let place = |k: usize| n.places.list[k].way.map(|v| v * (r + n.places.list[k].high));
-            let all = (0..n.places.list.len()).map(|k| (length(h.from.way(place(k))), k));
-            let few = Few::of(all.clone().map(|(far, k)| (far, n.places.list[k].what)));
-            let (near, many) = nearest::<LANDS>(all.filter(|(far, k)| self.keep != 0 || few.holds(*far, n.places.list[*k].what) || self.picked == Some(Of::Place(*k))));
+            let all = (0..n.places.list.len()).filter(|k| n.places.list[*k].there).map(|k| (length(h.from.way(place(k))), k));
+            let few = Few::of(all.clone().map(|(far, k)| (far, n.places.list[k].kind)));
+            let (near, many) = nearest::<LANDS>(all.filter(|(far, k)| self.keep != 0 || few.holds(*far, n.places.list[*k].kind) || self.picked == Some(Of::Place(*k))));
             for (_, k) in &near[..many] {
                 let q = &n.places.list[*k];
                 self.rows.push(Row {
@@ -432,21 +432,13 @@ impl State {
         for m in &self.marks {
             out(m.at, Kind::Mark, self.picked == Some(Of::Mark(m.n)));
         }
-        for (k, q) in n.places.list.iter().enumerate() {
+        for (k, q) in n.places.list.iter().enumerate().filter(|(_, q)| q.there) {
             out(q.way.map(|v| v * (n.here.from.radius + q.high)), Kind::Place, self.picked == Some(Of::Place(k)));
         }
     }
-    /// The body picked: marked as a destination even where it is not seen (`hud_places.rs`).
-    pub fn body(&self) -> Option<u32> {
-        if let Some(Of::Body(id)) = self.picked { Some(id) } else { None }
-    }
-    /// What is picked, marked on the glass as a destination, whether the list is out or not: the gate is already, and in space the sky's bodies.
-    pub fn marked(&self, p: &mut Painter, n: &Near<'_>) {
-        let own = |b: &sim::space::Body| !matches!(b.key, Key::PlanetMoon(..));
-        let already = n.here.space && self.body().is_some_and(|id| n.here.bodies.iter().any(|b| b.id == Some(id) && own(b)));
-        if let Some((at, radius, name)) = self.target(n).filter(|_| !already) {
-            destination(p, n.here, at, (name.as_str(), radius));
-        }
+    /// What is picked, to be marked on the glass whether the list is out or not (`Places::target`): where, its radius, its name.
+    pub fn picked(&self, n: &Near<'_>) -> Option<(V3, f64, Words)> {
+        if self.picked == Some(Of::Gate) { n.here.gate.map(|g| (g, 0.0, words("Stargate"))) } else { self.target(n) }
     }
     /// What is picked let go once the jumper has come to it. (The gate has its own mark; a body's world, come to, has a list of its own.)
     pub fn comes(&mut self, n: &Near<'_>) {
@@ -509,13 +501,13 @@ fn nearest<const N: usize>(all: impl Iterator<Item = (f64, usize)>) -> ([(f64, u
     (near, many)
 }
 /// How far the nearest few of each kind of place are.
-struct Few([(&'static str, [f64; EACH]); 16]);
-impl Few {
-    fn of(all: impl Iterator<Item = (f64, &'static str)>) -> Few {
-        let mut few = Few([("", [f64::INFINITY; EACH]); 16]);
+struct Few<K>([(Option<K>, [f64; EACH]); 16]);
+impl<K: Copy + PartialEq> Few<K> {
+    fn of(all: impl Iterator<Item = (f64, K)>) -> Few<K> {
+        let mut few = Few([(None, [f64::INFINITY; EACH]); 16]);
         for (far, what) in all {
-            let Some(kind) = few.0.iter_mut().find(|k| k.0 == what || k.0.is_empty()) else { continue };
-            kind.0 = what;
+            let Some(kind) = few.0.iter_mut().find(|k| k.0.is_none_or(|k| k == what)) else { continue };
+            kind.0 = Some(what);
             let i = kind.1.partition_point(|f| *f <= far);
             if i < EACH {
                 kind.1.copy_within(i..EACH - 1, i + 1);
@@ -525,8 +517,8 @@ impl Few {
         few
     }
     /// Whether one so far is among the nearest few of its kind (a kind too many: it is).
-    fn holds(&self, far: f64, what: &str) -> bool {
-        self.0.iter().find(|k| k.0 == what).is_none_or(|k| far <= k.1[EACH - 1])
+    fn holds(&self, far: f64, what: K) -> bool {
+        self.0.iter().find(|k| k.0 == Some(what)).is_none_or(|k| far <= k.1[EACH - 1])
     }
 }
 /// What is said of a body: what it is of, its air, its pull or its moons.
