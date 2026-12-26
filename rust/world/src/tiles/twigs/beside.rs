@@ -56,7 +56,7 @@ fn on(c: &Chord, t: f64) -> V3 {
     unit(core::array::from_fn(|i| c.a[i] + t * (c.b[i] - c.a[i])))
 }
 /// How far along a stream it is nearest a place.
-fn nearest(c: &Chord, p: V3) -> f64 {
+pub(super) fn nearest(c: &Chord, p: V3) -> f64 {
     let ab = sub(c.b, c.a);
     let len2 = dot(ab, ab);
     if len2 > 0.0 { (dot(sub(p, c.a), ab) / len2).clamp(0.0, 1.0) } else { 0.0 }
@@ -199,22 +199,31 @@ impl Twigs {
             let x = self.cuts[k];
             let into = self.number_at(cut, (x.on, x.u, x.stem));
             let mut upper = Chord { bed_a: left.bed_a.max(x.bed), stem: p.number(1 + n as u32), into, left: x.left, last: true, ..left };
+            // (How far it has still to go, counted from where it begins: that of its uncut self.)
+            let mut far = left.far + length(&left) * cut.radius_m;
+            let mut goes = |a: V3, b: V3| {
+                far -= long(sub(b, a)) * cut.radius_m;
+                far
+            };
             if let Some(high) = x.hangs {
                 // (Along its own line to that valley's brink, then down its side.)
                 let brink = on(&own, x.t);
                 if long(sub(brink, left.a)) > ENDS {
-                    self.told.push((Chord { b: brink, bed_b: high, into: 0, left: true, last: false, ..upper }, None));
+                    let far = goes(upper.a, brink);
+                    self.told.push((Chord { b: brink, bed_b: high, far, into: 0, left: true, last: false, ..upper }, None));
                     (upper.head, upper.fed) = (false, 0.0);
                 } else {
                     upper.head = true;
                 }
                 (upper.a, upper.bed_a, upper.reach) = (brink, high, left.reach.min(GULLY));
                 if let Some((foot, low)) = x.foot {
-                    self.told.push((Chord { b: foot, bed_b: low, into: 0, left: true, last: false, ..upper }, None));
+                    let far = goes(upper.a, foot);
+                    self.told.push((Chord { b: foot, bed_b: low, far, into: 0, left: true, last: false, ..upper }, None));
                     (upper.a, upper.bed_a, upper.head, upper.fed) = (foot, low, false, 0.0);
                 }
             }
-            self.told.push((Chord { b: x.at, bed_b: x.bed, ..upper }, None));
+            let far = goes(upper.a, x.at);
+            self.told.push((Chord { b: x.at, bed_b: x.bed, far, ..upper }, None));
             if x.again >= 1.0 {
                 return;
             }

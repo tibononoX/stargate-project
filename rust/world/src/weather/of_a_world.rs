@@ -1,9 +1,19 @@
-//! A placed world's weather, made.
-use super::{Made, Tracks, WarmSea};
+//! A placed world's weather: its clock, its wind, its systems made.
+use super::systems::{Made, Tracks, WarmSea};
+use super::{Clock, Wind, wind_at};
 use crate::map::climate::{Winds, jet_count, tropics_of};
+use crate::map::ways::V3;
 use crate::worlds::Placed;
 
 impl Placed {
+    /// Its year, as its weather reads it.
+    pub fn clock(&self) -> Clock {
+        Clock::new(&self.gate.env, self.mapped.facts.seed)
+    }
+    /// Its wind the way `d` (its map's frame), its sun leaning so far north (`Clock::lean`).
+    pub fn wind(&self, d: V3, lean: f64) -> Wind {
+        wind_at(&self.numbers, &self.mapped.plan.weather, d, lean)
+    }
     /// Its weather's systems, made (some milliseconds): for the tools; the game does not have them yet (docs/rust-weather-plan/12, weather 4).
     pub fn weather(&self) -> Made {
         let f = &self.mapped.facts;
@@ -15,7 +25,7 @@ impl Placed {
         let tropics = tropics_of(day, radius_km / 6371.0);
         let jets = if plan.sunward.is_some() { 0 } else { jet_count(tropics, day, radius_km / 6371.0) };
         let winds = Winds { tropics, jets, retrograde: plan.retrograde, sunward: plan.sunward };
-        let tracks = Tracks::new(self.mapped.facts.seed, &plan.weather, self.clock, winds, (radius_km, day, air));
+        let tracks = Tracks::new(self.mapped.facts.seed, &plan.weather, self.clock(), winds, (radius_km, day, air));
         let sea = WarmSea::of(&plan.weather, &tracks);
         Made { tracks, sea }
     }

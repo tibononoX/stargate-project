@@ -223,6 +223,7 @@ impl Room {
         self.f64s("u_direct", &lit.direct);
         self.f64s("u_ambient", &lit.ambient);
         self.f64s("u_groundLight", &lit.ground.unwrap_or([0.0; 3]));
+        self.f64s("u_wide", &lit.wide);
         self.f64s("u_cd", &[lit.cd]);
         // (The eye's curve, as the sky's and the land's take it: how bright a unit of light is, cd/m²; none while it is not open.)
         self.f64s("u_adapted", &[lit.adapt, if lit.cd > 0.0 { 1.0 / lit.cd } else { 0.0 }]);

@@ -14,7 +14,6 @@ use crate::map::ways::{V3, aside, map_at};
 use crate::patch::trees::{Lattice, tile_at};
 use crate::patch::{Globe, to_map};
 use crate::tiles::{Lists, TileKey, TileNumbers};
-use crate::weather::{Clock, Wind, wind_at};
 
 /// Its gate placed: all that its rules are given of it, which never changes.
 pub struct Placed {
@@ -23,8 +22,6 @@ pub struct Placed {
     pub globe: Globe,
     pub numbers: World_,
     pub lattice: Lattice,
-    /// Its year, as its weather reads it.
-    pub clock: Clock,
     pub(super) cells: Vec<V4<f32>>,
     pub(super) climate: Vec<V4<f32>>,
     /// The finest squares its gate's own ground is read from.
@@ -68,15 +65,10 @@ impl Placed {
         let (cells, climate) = (fours(&m.map.cells), fours(&m.map.climate));
         let globe = Globe::new(&m.map, to_map(&gate.place), 0.0, m.carved());
         let (numbers, lattice) = (m.numbers(), Lattice::new(globe.radius));
-        let clock = Clock::new(&gate.env, m.facts.seed);
-        Placed { gate, globe, numbers, lattice, clock, cells, climate, around: Vec::new(), first: Vec::new(), kept: OnceLock::new(), mapped }
+        Placed { gate, globe, numbers, lattice, cells, climate, around: Vec::new(), first: Vec::new(), kept: OnceLock::new(), mapped }
     }
 }
 impl Placed {
-    /// Its wind the way `d` (its map's frame), its sun leaning so far north (`Clock::lean`).
-    pub fn wind(&self, d: V3, lean: f64) -> Wind {
-        wind_at(&self.numbers, &self.mapped.plan.weather, d, lean)
-    }
     /// Its gate elsewhere.
     pub(super) fn stands(&mut self, gate: Gate) {
         self.globe = Globe::new(&self.mapped.map, to_map(&gate.place), 0.0, self.mapped.carved());

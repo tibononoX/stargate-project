@@ -25,6 +25,17 @@ impl crate::flown::Flown {
         lit.ground = self.others.lit_below(lit.ground, open);
         Some((lit, [sun.at[0], sun.at[1], -sun.at[2]]))
     }
+    /// The star where the eye sees it, right, up and ahead of it, and the cosine of how wide it is, once it is so wide that words are laid over it; over 1 else.
+    pub(crate) fn star_seen(&self) -> [f32; 4] {
+        let sun = &self.over.light.hour.sun;
+        if sun.radius < 0.05 || self.ship.as_ref().is_none_or(|s| s.flying.aloft.is_none()) {
+            return [0.0, 0.0, 0.0, 2.0];
+        }
+        let to = [sun.at[0], sun.at[1], -sun.at[2]];
+        let [x, y, z] = crate::dhd_hand::view_axes(&self.at).map(|a| (a[0] * to[0] + a[1] * to[1] + a[2] * to[2]) as f32);
+        // (Its third way is back.)
+        [x, y, -z, sun.radius.cos() as f32]
+    }
     /// What the ground under it sends up to the jumper in space, for an eye open as by day.
     pub(crate) fn sent_up(&self) -> Option<[f64; 3]> {
         let open = f64::from(self.moment.frame.u_eye);
@@ -96,9 +107,14 @@ impl crate::flown::Flown {
         (look.power, look.panels, look.head) = (power, Some(panels), if self.head_lit() { 1.0 } else { 0.0 });
         let f = &self.moment.frame;
         let three = |v: base::num::V3<f32>| [f64::from(v.x), f64::from(v.y), f64::from(v.z)];
-        let lit = WorldLight { direct: three(f.u_direct), ambient: three(f.u_ambient), ground: Some(three(f.u_groundLight)), adapt: f64::from(f.u_adapted.x), cd: if f.u_adapted.y > 0.0 { 1.0 / f64::from(f.u_adapted.y) } else { 0.0 } };
+        let lit = WorldLight { direct: three(f.u_direct), ambient: three(f.u_ambient), ground: Some(three(f.u_groundLight)), wide: [0.0; 4], adapt: f64::from(f.u_adapted.x), cd: if f.u_adapted.y > 0.0 { 1.0 / f64::from(f.u_adapted.y) } else { 0.0 } };
         let space = self.in_space();
-        let lit = space.map_or(lit, |(s, _)| WorldLight { direct: s.direct, ambient: [0.0; 3], ground: Some(s.ground), ..lit });
+        let lit = space.map_or(lit, |(s, _)| {
+            // (As wide as it is in the view: its light comes from all of that, the less of it a beam.)
+            let wide = self.over.light.hour.sun.radius.sin();
+            let [r, g, b] = s.direct;
+            WorldLight { direct: s.direct.map(|c| c * (1.0 - wide.powi(12))), ambient: [0.0; 3], ground: Some(s.ground), wide: [r, g, b, wide], ..lit }
+        });
         let sun = space.map_or(three(f.u_sunTo), |s| s.1);
         let (chart, at) = (&self.over.under.chart, &self.at);
         let [ex, ez] = chart.flat(at.up, self.over.radius());

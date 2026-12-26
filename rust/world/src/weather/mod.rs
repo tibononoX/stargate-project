@@ -1,5 +1,6 @@
 //! The weather of a world (docs/systems/weather-and-ground.md): a function of its seed, the shared moment and the place.
 mod clock;
+mod of_a_world;
 pub mod systems;
 mod table;
 mod wind;

@@ -15,7 +15,7 @@ A world's weather as pictures on the card: over the whole world and finer round 
 
 **Door**: `WeatherMap` (`new`, `beat`, `whole`, `failed`, `bytes`, its `views`, `told` and `smooth` by the names of `READ`), `asked` (tests and tools alone); in a shader, `weatherSeen`
 
-Door sum: `00000000`
+Door sum: `d8cba8a9`
 
 ## In and out
 

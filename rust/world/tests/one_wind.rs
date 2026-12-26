@@ -50,7 +50,7 @@ fn plants_sound_and_glint_have_one_wind() {
         chart.follow(&mut at, r);
         let mut under = Under::new(p.clone());
         under.chart = chart;
-        under.lean = p.clock.lean(time);
+        under.lean = p.clock().lean(time);
         worlds.beat(&[(id, Eye { at: p.globe.to_map(at.up), high: 0.0, reach: 0.4 })], &pool);
         let squares = &worlds.get(id).unwrap().squares;
         under.read(at.up, squares);
@@ -85,9 +85,9 @@ fn two_players_have_one_weather() {
         assert_eq!(format!("{:?}", s.belts), format!("{:?}", t.belts));
         assert!(s.warmth == t.warmth && s.rain == t.rain && s.dries == t.dries && s.band == t.band && s.windward == t.windward && s.coast == t.coast);
         for time in [0.0, 1.7e12 + 12_345.0] {
-            assert_eq!((a.clock.lean(time), Hours::of(time)), (b.clock.lean(time), Hours::of(time)));
+            assert_eq!((a.clock().lean(time), Hours::of(time)), (b.clock().lean(time), Hours::of(time)));
             for d in ways(200) {
-                assert_eq!(a.wind(d, a.clock.lean(time)), b.wind(d, b.clock.lean(time)));
+                assert_eq!(a.wind(d, a.clock().lean(time)), b.wind(d, b.clock().lean(time)));
             }
         }
         // (The map's own list of it: its year's warmth and rain, the four moments' means here.)

@@ -17,6 +17,7 @@ use crate::environment::sky_traits;
 use crate::giant::giant_atmosphere;
 use crate::moons::{AU_KM, EARTH_SUNS, MoonSurface};
 use crate::sky::{SUN_RADIUS_AU, system_sky};
+use crate::stars::StellarKind;
 use crate::stars::StarLayout;
 use crate::vec3::{Vec3, add3, cross3, dot3, scale3, unit3};
 use crate::{RAD, TURN, clamp};
@@ -118,6 +119,12 @@ pub struct SkySystem {
     pub sphere: f64,
 }
 impl SkySystem {
+    /// How the ground of a star that shines lies at `time`, in its world's land's ways: its axis, where its zero meridian looks. None of a dead one, which turns too fast to be told so.
+    pub fn star_lies(&self, body: usize, h: &Heavens, time: f64) -> Option<[Vec3; 2]> {
+        let b = self.map.bodies.get(body)?;
+        let shines = b.star.as_ref().is_some_and(|s| !matches!(s.kind, StellarKind::NeutronStar | StellarKind::Pulsar | StellarKind::Magnetar | StellarKind::BlackHole));
+        shines.then(|| [b.axis, b.facing(time)].map(|v| h.axes.map(|a| v[0] * a[0] + v[1] * a[1] + v[2] * a[2])))
+    }
     /// Which of its bodies its sun is, and its other suns in the order the sky tells them (`Heavens::suns`).
     pub fn stars(&self) -> (usize, &[usize]) {
         (self.star, &self.others)
