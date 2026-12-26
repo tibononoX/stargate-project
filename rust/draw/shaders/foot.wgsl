@@ -1,4 +1,4 @@
-//! uses: made/flora, rings
+//! uses: made/flora, noised, rings
 
 // What a thing takes of the ground it stands in (docs/rust-plan/20-the-ground/08-what-stands-and-what-crosses.md, G14; the owner, 2026-12-24: "improve how the
 // texture applied on rocks/objects takes the ground"): one rule for a stone, a trunk, dead wood, the gate, its DHD. Its ground's own colour, read under it;
@@ -90,18 +90,18 @@ fn barkLow_(c: vec3f, mean: vec3f) -> f32 {
 fn yearsOn_(c_in: vec3f, at: vec3f, up: f32, high: f32, hollow: f32, foot: vec4f, years: vec3f) -> vec3f {
   var c = c_in;
   let low: f32 = 1.0 - smoothstep(0.0, 3.0 * high, at.y - foot.w);
-  let patches: f32 = footAt(at, 1.7);
+  let patches: f32 = roundAt_(at, 1.7);
   // Grime in its corners, at the feet of its walls: anywhere, thick low down, faint and broken higher.
-  let grime: f32 = hollow * mix(0.35 * smoothstep(0.35, 0.65, footAt(at, 4.0)), 1.0, low);
-  c = mix(c, foot.xyz * (0.5 + 0.2 * footAt(at, 7.0)), 0.35 * grime);
+  let grime: f32 = hollow * mix(0.35 * smoothstep(0.35, 0.65, roundAt_(at, 4.0)), 1.0, low);
+  c = mix(c, foot.xyz * (0.5 + 0.2 * roundAt_(at, 7.0)), 0.35 * grime);
   // A desert's dark skin, on what faces the sky.
   c *= 1.0 - 0.2 * years.z * smoothstep(-0.2, 0.6, up) * (0.5 + 0.5 * patches);
   // Dust and soil settled on what faces up, more low down.
-  c = mix(c, foot.xyz * (0.85 + 0.3 * footAt(at, 8.0)), 0.3 * smoothstep(0.5, 0.95, up) * (0.4 + 0.6 * hollow) * (0.2 + 0.8 * low));
+  c = mix(c, foot.xyz * (0.85 + 0.3 * roundAt_(at, 8.0)), 0.3 * smoothstep(0.5, 0.95, up) * (0.4 + 0.6 * hollow) * (0.2 + 0.8 * low));
   // Lichens: round crusts, pale, a few rust yellow, sparse, a few more low down.
   // (On its open faces, where the light is: not down in its hollows.)
-  let crust: f32 = years.y * (1.0 - hollow) * smoothstep(0.9, 0.94, footNoise(vec2f(at.x + 0.6 * at.z, at.y + 0.3 * at.z) * 14.0) + 0.06 * low + 0.06 * (patches - 0.5));
-  c = mix(c, mix(vec3f(0.63, 0.66, 0.56), vec3f(0.66, 0.5, 0.24), step(0.7, footAt(at, 3.3))) * (0.6 + 0.3 * patches), 0.6 * crust);
+  let crust: f32 = years.y * (1.0 - hollow) * smoothstep(0.76, 0.8, (0.8 * roundAt_(at, 14.0) + 0.2 * roundAt_(at, 90.0)) + 0.06 * low + 0.06 * (patches - 0.5));
+  c = mix(c, mix(vec3f(0.63, 0.66, 0.56), vec3f(0.66, 0.5, 0.24), step(0.7, roundAt_(at, 3.3))) * (0.6 + 0.3 * patches), 0.6 * crust);
   return c;
 }
 

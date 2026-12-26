@@ -25,10 +25,20 @@ Nothing without its cause: none of it on a world of bare rock without air, but a
 - `world/src/moment/gate_worn.rs` `lain`: how much of each and in what colours, each frame, so with the seasons.
 - `forms/src/climbers/creep/traces.rs`: where its plant's leaves are, by thirty-two parts of the ring, and on the DHD.
 - `draw/shaders/worn.wgsl` `wornOn_`: the paint, one for the gate, its engraved lines and the DHD; its block told by `draw/src/worn.rs`. What is covered is dull and its cast grain is filled.
+- Its noise is `draw/shaders/noised.wgsl` `roundNoise_`, in the round. **Never `footAt` on a face turned to the sky**: it is made for walls, and there it is streaks two ways, a weave.
+  Nor a noise of heights (`metalNoise_`) under a threshold: up close its cells are squares.
 - It turns with the ring as that turns. The leaves cut by the gate's first opening leave their green on the metal.
+
+## Finer (the owner, 2026-12-26: "The weathering looks patterny, improve their resolution and textures")
+
+A picture of a DHD in a dry land: a cross-hatch all over it, blurred orange blobs. Now: the same whichever way a face stands; six sizes, a metre down to a millimetre
+up close; dust a soft veil, deep between the keys and along their edges, thin on open faces; moss in cushions, frost in needles, snow uneven, each with a relief that takes the light. The
+lichens and the grime of the years lie by the same noise.
 
 ## The steps
 
 1. The paint, its numbers, the plant's traces: done, 2026-12-26.
 2. Looked at on worlds 3000 (a wood, overgrown), 3015 (sand), 3018 (a wood), 3009 (snow on grass), 3254 and 3374 (ice): done, 2026-12-26; the owner: "I love your results".
    Timed alone, with it and without, twice, 2560 x 1440, worlds 3000 and 3374, far and near: 0.03 to 0.3 ms more, 0.1 on the whole.
+3. Finer: done, 2026-12-26. Looked at a metre off and from the arrival on 3000, 3007, 3009, 3015 and 3374.
+   Timed alone against the first, twice, as above: 0.1 to 0.3 ms more.

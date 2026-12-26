@@ -11,6 +11,7 @@ The gate where it stands on its world, drawn as today's Play in 3D draws it (`tu
 - `draw/src/gate_waves.rs`
 - `draw/shaders/gate.wgsl`
 - `draw/shaders/metal.wgsl`
+- `draw/shaders/noised.wgsl`
 - `draw/shaders/worn.wgsl`
 - `draw/src/worn.rs`
 - `draw/shaders/pass/gate_corners.wgsl`
@@ -48,7 +49,7 @@ In: the gate's four pieces ([made](the-gate-made.md)); what it does now (`Doing`
 
 **Its foot is its ground's** (`world::moment::gate_foot`, today's `groundAtGate`): the colour the land draws for its covers at the gate, how high the land is under its legs, and what its years laid on it (moss and lichens where anything lives, varnish in deserts), read once from its land; the colours follow the season each frame. `GateFoot::along` gives the ground's height at so many places along the plane of its water (`WATER`: how far that goes), read once with the rest and kept in `Gated::along`: where [the water](through-the-water.md) thins out into the ground.
 
-**Its place's wear** (`worn.wgsl` `wornOn_`; the owner, 2026-12-26: [the plan's page](../../../docs/rust-plan/22-how-plants-look/10-the-gate-s-wear.md)): a green film and moss, dust or sand, rime, snow, over all of it and its DHD, over what its ground lays at its foot. How much of each and in what colours is `world::moment::gate_worn` `lain`, by its covers, its warmth and its season, each frame; where its plant's leaves are, by thirty-two parts of the way round, `Traces` of [what creeps at it](what-creeps-at-a-gate.md): one block for the gate, its lines and the DHD (`wrn`, `draw::worn`), told by `desk/src/weathered.rs`. Its patches turn with its ring; its signs take less, its chevrons' glass less still and next to none while lit; what is covered is dull.
+**Its place's wear** (`worn.wgsl` `wornOn_`; the owner, 2026-12-26: [the plan's page](../../../docs/rust-plan/22-how-plants-look/10-the-gate-s-wear.md)): a green film and moss, dust or sand, rime, snow, over all of it and its DHD, over what its ground lays at its foot. How much of each and in what colours is `world::moment::gate_worn` `lain`, by its covers, its warmth and its season, each frame; where its plant's leaves are, by thirty-two parts of the way round, `Traces` of [what creeps at it](what-creeps-at-a-gate.md): one block for the gate, its lines and the DHD (`wrn`, `draw::worn`), told by `desk/src/weathered.rs`. It all lies by one noise in six sizes (`wearGrains_`), a metre to a millimetre, each turned its own way (`noised.wgsl` `roundNoise_`), with its own relief; dust is a veil, never an edge. Its patches turn with its ring; its signs take less, its chevrons' glass less still and next to none while lit; what is covered is dull.
 
 **Its shadow** is its own pieces drawn into the sun's near map, their depth alone, each time that map is drawn again (`gateshade`, `Scene::gate_cast`, after the trees and the rocks): where today's lays one mesh of all its triangles there (`glTrial.ts` `built`), never turned; here its ring casts as it is turned and its top chevron as it has slid.
 
@@ -72,7 +73,7 @@ One block and numbered instances, not thirty small blocks: one write a frame, ei
 
 ## Cost
 
-Some 75,000 triangles and, near, some 33,000 lines; eight draws. Its place's wear: some 0.1 ms, 0.3 at the most (2026-12-26, 2560 x 1440, the gate filling the view or 12 m off).
+Some 75,000 triangles and, near, some 33,000 lines; eight draws. Its place's wear: some 0.3 ms, 0.6 at the most (2026-12-26, 2560 x 1440, the gate filling the view or 12 m off).
 
 ## State
 
