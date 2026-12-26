@@ -37,7 +37,7 @@ upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 
 | 6 | Detail chosen by its error on the screen | **During**, the old choice kept for comparing | phase 5b, with [part 11](11-planets-from-space.md) | in it | yes, a little: agreed |
 | 7 | The ground asked by place and height | **During** (a door for caves) | phase 5, walking | under 1 h | no |
 | 8 | Finer shapes: gullies, ledges, stream beds | **After** | after phase 9 | 3 to 5 h, then | yes |
-| 9 | Richer erosion | **After** | after phase 9, before 8 | 3 to 5 h, then | yes |
+| 9 | Richer erosion | **After** | after phase 9, before 8 | 34 to 55 h ([its steps](25-erosion/03-the-steps.md#the-steps)), then | yes |
 | 10 | New kinds of ground | **After**, one at a time | after phase 9 | under 1 h each, then | yes |
 | 12 | Things that last: tracks, landing marks | **After** | after phase 9 | 29 to 45 h ([its steps](26-tracks.md#the-steps)), then | yes |
 | 13 | Caves and overhangs | **After**, a plan of its own | after all the others | 53 to 88 h ([its steps](27-caves.md#the-steps)), then | yes |
@@ -117,6 +117,8 @@ need no second writing.
 
 A map takes 160 ms where it took 2,200: room for passes over the whole planet. Water that carries soil down and lays it in valleys, fans and deltas; slopes that slide past their angle; ice that widens valleys. **Aim: a map under 500 ms.**
 Before 8, for the gullies follow its valleys. It moves every world: free while the game is in development.
+
+**Researched on 2026-12-26, step by step: [25](25-erosion.md)**, which goes before the lines above where they differ: most of what they name is in the game since; what is lacking is the land graded to its great rivers. Six steps (ER0 to ER5), what each touches, the figures with their sources, four choices of the owner's, none answered yet.
 
 ### 10. New kinds of ground
 
