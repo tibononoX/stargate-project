@@ -79,7 +79,6 @@ impl Displays {
         }
         if c.takes_keys() && c.hand == Icon::Ship {
             put(With::Along, "Another part");
-            put(With::Aside, "Turn it about");
             put(With::Do, self.ship.does());
         }
         if c.takes_keys() && c.hand == Icon::Under {

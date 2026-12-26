@@ -25,7 +25,7 @@ their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and
 `go::State` (`aim`: where the place kept is, for [the arrival](the-arrival.md)), `go::Near`, `go::Dial`, `marks::Kept`, `heights::Heights`, `heights::Reads`, `ahead::Ahead`, `ship::engine_does`, `under::State` (`holo`: how much of the hover's hologram there is, none over 200 m), `under::Below`, `clear::State`, `clear::reach`, `globe::falls`,
 `point::Point`. `desk::hud_land`: `cover_name`. `desk::hud_signs`, for the whole HUD: `Sign` (`EVERY`, `bits`), `Bit`, `laid`, `why`, `way`. `forms::jumper::lit`: `lit` (the jumper as they draw it: `Lit`), `posed`, `HULL`, `GLASS`, `RAMP`, `PODS`, `PARTS`; `forms::gate::lit`: `lit` (the gate as they draw it), `FRAME`, `RING`, `STONES`, `LAMPS`, `PARTS`.
 
-Door sum: `2c4678a7`
+Door sum: `8e84435e`
 
 ## In and out
 
@@ -54,7 +54,7 @@ keep a part of them: this world and its moons, the sky's bodies, one's marks. A 
 it is marked gold on the glass and the list goes. One's own marks are kept by world (`marks.rs`), 32 a world, the oldest making room; the key that picks one, held on it, takes it off, the row's foot lit as far as it is held.
 Of marks seen one over another the nearest is named. A mark or a place picked is let go once it is come to (`comes`), its brackets opening from it.
 
-**The jumper** (`ship.rs`): its engine, its lights, its ramp, worked from there (each a sign, its ring lit when it is on; the name, the key and what goes with it of the one in hand alone; off the ground the ramp asks to be pressed again: its row has a "?", the warning over the glass, the key hints; on foot and from outside, a toast, `Flown::ramp_warned`); the model as it flies, its pods, its ramp, its lamps as they are; how hard the throttle pushes, the air outside.
+**The jumper** (`ship.rs`): its engine, its lights, its ramp, worked from there (each a sign, its ring lit when it is on; the name, the key and what goes with it of the one in hand alone; off the ground the ramp asks to be pressed again: its row has a "?", the warning over the glass, the key hints; on foot and from outside, a toast, `Flown::ramp_warned`); the model from right behind, its nose always ahead, leaning as one steers (`Piloting::steers`; the owner, 2026-12-26; `it_leans_as_one_steers`), its pods, its ramp, its lamps as they are; how hard the throttle pushes, the air outside.
 
 **What is under it** (`under.rs`; the pane behind its words is as wide as they are): seen from nearer or farther by keys of its own (`ZOOM_IN`, `ZOOM_OUT`: Page Up and Down, the pad's + and −; a controller's cross and the mouse's wheel while it is in hand; the owner, 2026-12-26); in flight the land ahead, 5, 20 or 60 km of it (`ahead.rs`: 256 by 256 heights round it, read on the jobs' threads, a square that goes round as it moves), seen along the jumper's nose, its lines lying on the ground and going by with it (`LINES`), the little jumper turned as the true one (`lying.rs`), its scale held still till the land outgrows it; the way it goes across it,
 what it clears or when it meets the ground; looked ahead along it with left and right, that place marked with Enter. It is read with the display away too, so that the ground within 60 s is warned of (where it is met found between two places read, not by the hundred metres), but not what it goes over by itself, [flying low](flying-low.md): within 80 m of the height it keeps over the land, till it is 120 over it, nor is the land near its way red then (`State::kept`). In space the

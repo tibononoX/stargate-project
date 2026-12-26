@@ -87,6 +87,8 @@ pub struct Flown<'a> {
     /// In how long it meets the ground ahead; in how long its path in space comes down, s.
     pub meets: [Option<f64>; 2],
     pub dial: go::Dial,
+    /// What its pilot asks of its turning: its nose up, to the right, its roll (`Piloting::steers`).
+    pub steers: [f64; 3],
 }
 impl<'a> Flown<'a> {
     /// Of the jumper flown: its mode and its throttle, its headlight asked for, its ramp and whether that waits to be asked for again, its sea's height, whether it is day under it, in how long it meets
@@ -101,7 +103,7 @@ impl<'a> Flown<'a> {
     ) -> Flown<'a> {
         let body = &p.flying.ship;
         let air = p.air_outside(sea);
-        Flown { mode, body, high: p.high.filter(|_| body.on), throttle, parts: ship::Parts { engine: body.on, lights, ramp, waits }, air, day, meets, dial }
+        Flown { mode, body, high: p.high.filter(|_| body.on), throttle, parts: ship::Parts { engine: body.on, lights, ramp, waits }, air, day, meets, dial, steers: p.steers }
     }
 }
 
@@ -354,7 +356,8 @@ impl Displays {
             // (Its tabs have their own keys. To the right, the screen that tells of what is in hand comes or goes, on whichever side it is.)
             Icon::Go if by > 0.0 && !self.called.is_out(Icon::Ship) => self.go.told_more(),
             Icon::Go => {}
-            Icon::Ship => self.ship.turned(by),
+            // (Its nose is always ahead: nothing to turn.)
+            Icon::Ship => {}
             Icon::Under => self.under.aside(by),
         }
     }
@@ -474,7 +477,7 @@ impl Displays {
         }
         self.under.kept(f.body.over_floor());
         self.under.step(dt, (f.mode, f.high));
-        self.ship.step(dt, &f.parts, f.body);
+        self.ship.step(dt, &f.parts, f.steers);
     }
     /// What is darkened behind them, before all else is laid.
     fn behind(&self, painter: &mut Painter, sheet: &Sheet<'_>) {
@@ -648,7 +651,7 @@ mod tests {
         assert_eq!(core::mem::take(&mut d.presses), sim::beat::LIGHTS);
         d.act(Act::Down);
         d.act(Act::Down);
-        assert_eq!(d.hints()[2], Some((With::Do, "Open the ramp")));
+        assert_eq!(d.hints()[1], Some((With::Do, "Open the ramp")));
         d.act(Act::Do);
         assert_eq!(core::mem::take(&mut d.presses), sim::beat::RAMP);
         d.act(Act::One(2));
@@ -741,6 +744,7 @@ mod tests {
                 day: true,
                 meets,
                 dial: go::Dial::default(),
+                steers: [0.0; 3],
             })
         };
         assert_eq!(of(Mode::Hover, 1.0, [None; 2]).is(), [false; 3]);

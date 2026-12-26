@@ -209,7 +209,7 @@ mod tests {
         d.called.call(crate::displays::hand::Icon::Ship);
         let said = Hinted { pad: true, ..of(&d) }.said(&c);
         let keys: Vec<&str> = said.iter().map(|h| h.1.as_str()).collect();
-        assert_eq!(keys, ["B", "A", "D-pad ↑↓", "D-pad ←→"], "{said:?}");
+        assert_eq!(keys, ["B", "A", "D-pad ↑↓"], "{said:?}");
         let mut d = Displays::default();
         d.called.call(Icon::Go);
         let said = Hinted { pad: true, ..of(&d) }.said(&c);
@@ -270,7 +270,7 @@ mod tests {
         c.binds.buttons[DISPLAY_DO] = vec![Press::Key(sim::binds::Key::of("KeyG"))];
         c.binds.buttons[DISPLAY_LEFT] = Vec::new();
         let said = of(&d).said(&c);
-        assert!(said.iter().any(|h| h.1 == "G" && h.2 == "Engine on") && said.iter().all(|h| h.2 != "Turn it about"), "{said:?}");
+        assert!(said.iter().any(|h| h.1 == "G" && h.2 == "Engine on"), "{said:?}");
         c.binds.buttons[DISPLAY_UP] = vec![Press::Key(sim::binds::Key::of("KeyR"))];
         assert!(of(&d).said(&c).iter().any(|h| h.1 == "R / ↓"));
         // (Moved from H to J, the key is told, not the controller's button that is now the first of them.)

@@ -1,13 +1,9 @@
 //! THE JUMPER: the display on its glass's right that shows it as it is (rust/docs/systems/the-jumpers-hud-displays.md; docs/rust-plan/16-flying-better/06-the-displays.md,
-//! step 3; the mockup's `shipOut`): itself in light, lying as it lies against the land, its ramp, its pods and its lights as they are; under it what can be turned on or off,
+//! step 3; the mockup's `shipOut`): itself in light from right behind, its nose always ahead, leaning as one steers, its ramp, its pods and its lights as they are; under it what can be turned on or off,
 //! each with its key and why it stands as it does; the one in hand pointed at on it. Nothing here asks the computer for memory.
-use core::f64::consts::{PI, TAU};
 use core::fmt::Write;
 
-use sim::ship::Body;
-use sim::views::ways_in;
-
-use super::called::{eased, gone};
+use super::called::eased;
 use super::hand::{Hand, Icon, Look, P2, Say, mix, soft};
 use super::sheet::ship_spine;
 use super::small::{Room, Ship, Small, V3, View, light, times, turns};
@@ -21,9 +17,9 @@ const WIDE: f64 = 196.0;
 const AT: P2 = [1150.0, 322.0];
 const TITLE: f64 = 336.0;
 const ROWS: [f64; 2] = [510.0, 34.0];
-/// The way its eye stands about it at first, radians from right behind it; as far as one press turns it.
-const BEHIND: f64 = 0.686;
-const TURN: f64 = PI / 4.0;
+/// How far it leans with all of what is asked, radians: its nose up, to the right, its roll; how soon, s.
+const LEANS: V3 = [0.3, 0.42, 0.5];
+const SOON: f64 = 0.13;
 /// Its hull's colour.
 const HULL: V3 = [0.07, 0.62, 0.82];
 pub const ENGINE: usize = 0;
@@ -56,15 +52,14 @@ impl Parts {
     }
 }
 
-/// What the display keeps: the row in hand, how far the hand's band has come to it, how far it is turned about and to where; its engine and its lights as they come up; the
-/// way its picture is headed.
+/// What the display keeps: the row in hand, how far the hand's band has come to it, how far it leans with what is asked
+/// of it (its nose up, to the right, its roll; each -1 to 1); its engine and its lights as they come up.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct State {
     pub hand: usize,
     lit: f64,
-    turn: P2,
+    lean: V3,
     parts: P2,
-    heading: f64,
     /// Where its ramp goes, 0 or 1; whether its engine runs.
     ramp: f64,
     waits: bool,
@@ -84,26 +79,13 @@ impl State {
     pub fn on(&mut self, by: isize) {
         self.hand = self.hand.saturating_add_signed(by).min(NAMES.len() - 1);
     }
-    pub fn turned(&mut self, by: f64) {
-        self.turn[1] += by * TURN;
-    }
-    pub fn step(&mut self, dt: f64, parts: &Parts, b: &Body) {
+    /// `asks`: what its pilot asks of its turning now (its nose up, to the right, its roll; each -1 to 1).
+    pub fn step(&mut self, dt: f64, parts: &Parts, asks: V3) {
         self.lit = eased(self.lit, self.hand as f64, dt, 0.045);
         (self.ramp, self.waits, self.engine) = (parts.ramp[1], parts.waits, parts.engine);
-        self.turn[0] = eased(self.turn[0], self.turn[1], dt, 0.12);
-        if self.turn[1].abs() > PI {
-            let whole = self.turn[1].signum() * TAU;
-            self.turn = self.turn.map(|t| t - whole);
-        }
+        self.lean = [0, 1, 2].map(|k| eased(self.lean[k], asks[k].clamp(-1.0, 1.0), dt, SOON));
         let on = |v: bool| f64::from(u8::from(v));
         self.parts = [eased(self.parts[0], on(parts.engine), dt, 0.15), eased(self.parts[1], on(parts.lights), dt, 0.06)];
-        // (It is seen from behind itself: turned with its nose's way over the land, which goes about as its nose goes over the top: no faster than a turn's.)
-        let nose = ways_in(b.q)[2];
-        if nose[0].hypot(nose[2]) > 1e-3 {
-            let to = nose[0].atan2(nose[2]);
-            let off = (to - self.heading + PI).rem_euclid(TAU) - PI;
-            self.heading += gone(0.0, off, dt, 1.0 / 6.0);
-        }
     }
 }
 /// What its key does to the engine, as the hints say it.
@@ -167,8 +149,8 @@ pub fn ship(h: &mut Hand<'_>, small: &mut Small, s: &State, (out, form, hand): (
             h.line_by(&points, &Look::of(BLUE, 1.8).op(if hand { 1.0 } else { 0.6 }), &|k| mix(0.45, 1.0, ((614.0 - y(k)) / 50.0).clamp(0.0, 1.0)));
         });
         let fly = !t.mode.folded();
-        let model = model(s, t, fly);
-        let a = BEHIND + s.turn[0] + t.head[0] * 0.25;
+        let model = model(s.lean, t.now, fly);
+        let a = t.head[0] * 0.25;
         let view = seen([21.4 * a.sin(), 7.6 - t.head[1] * 2.0, -21.4 * a.cos()], &model, t.parts.ramp[0]);
         picture(small, &view, &model, s, (form, hand, wrong, fly), t);
         h.alpha(all, |h| {
@@ -206,13 +188,11 @@ fn seen(eye: V3, model: &super::small::M4, ramp: f64) -> View {
     let past = (reaches(&of(wide, SEEN[1]))[1] - FITS[1]).max(0.0);
     of(wide, SEEN[1] - past / metre)
 }
-/// How it lies: as it does against the land, its heading taken off, a slow sway of its own with it.
-fn model(s: &State, t: &Told<'_>, fly: bool) -> super::small::M4 {
+/// How it lies: level, its nose ahead, whatever the land does under it (the owner, 2026-12-26: "always keep it facing forward, but make it react to roll yaw pitch input"),
+/// leaning with what is asked, a slow sway of its own with it.
+fn model([up, right, roll]: V3, now: f64, fly: bool) -> super::small::M4 {
     let idle = if fly { 0.012 } else { 0.02 };
-    let [port, up, ahead] = ways_in(t.body.q);
-    let back = turns::y(-s.heading);
-    let lies = turns::mul(&back, &turns::of([port, up, ahead], [0.0; 3]));
-    turns::all([turns::z(idle * (t.now * 0.7).sin()), turns::x(-idle * (t.now * 0.53 + 1.0).sin()), lies])
+    turns::all([turns::y(-LEANS[1] * right), turns::x(-LEANS[0] * up - idle * (now * 0.53 + 1.0).sin()), turns::z(LEANS[2] * roll + idle * (now * 0.7).sin())])
 }
 fn on_sheet(h: &Hand<'_>, view: &View, model: &super::small::M4, p: V3) -> P2 {
     Small::over(h, Room::Ship, AT, view.point(turns::put(model, p)))
@@ -327,13 +307,27 @@ fn pointed(h: &mut Hand<'_>, view: &View, model: &super::small::M4, s: &State, w
 mod tests {
     use super::*;
 
-    /// However it lies and from wherever it is seen, its picture stays over its rows and under its title.
+    /// Its nose goes the way asked, and it rolls that way; let go of, it is level and ahead again.
+    #[test]
+    fn it_leans_as_one_steers() {
+        let nose = |l: V3| turns::put(&model(l, 0.0, true), [0.0, 0.0, 1.0]);
+        let port = |l: V3| turns::put(&model(l, 0.0, true), [1.0, 0.0, 0.0]);
+        assert!(nose([1.0, 0.0, 0.0])[1] > 0.2 && nose([-1.0, 0.0, 0.0])[1] < -0.2, "its nose up, down");
+        assert!(nose([0.0, 1.0, 0.0])[0] < -0.3, "to the right: away from its port");
+        assert!(port([0.0, 0.0, 1.0])[1] > 0.4, "rolled right: its port side up");
+        let mut s = State::default();
+        s.step(1.0, &Parts::default(), [1.0, -1.0, 1.0]);
+        assert!(s.lean.iter().all(|l| l.abs() > 0.9));
+        s.step(1.0, &Parts::default(), [0.0; 3]);
+        assert!(s.lean.iter().all(|l| l.abs() < 0.01) && nose(s.lean)[2] > 0.99);
+    }
+    /// However it leans, its picture stays over its rows and under its title.
     #[test]
     fn it_never_lies_on_its_rows() {
-        for k in 0..36 {
-            for a in [0.0, BEHIND, 1.6, 3.0, -2.0] {
+        for k in 0..27 {
+            for a in [0.0, 0.0625, -0.0625_f64] {
                 for ramp in [0.0, 1.0] {
-                    let model = turns::x(f64::from(k) * TAU / 36.0);
+                    let model = model([k % 3, k / 3 % 3, k / 9].map(|v| f64::from(v) - 1.0), 0.0, false);
                     let v = seen([21.4 * a.sin(), 7.6, -21.4 * a.cos()], &model, ramp);
                     for c in [[1.9, 2.75, -4.1], [1.6, 0.0, 4.5], [3.1, 0.1, -2.9], [1.1, mix(2.4, -0.4, ramp), mix(-4.1, -5.9, ramp)]] {
                         for x in [c[0], -c[0]] {
