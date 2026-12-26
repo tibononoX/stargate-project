@@ -1,6 +1,6 @@
 # The ground, 41: cliffs
 
-Part of [the ground](../20-the-ground.md). **Asked for on 2026-12-26; not begun.** The owner, with a view of our own game, from a test run of the new rivers: "We'll also need work on cliffs in general, I really like what you did with rhe "ice walls", so cliffs will need a work in that kind of direction, add it to the plan".
+Part of [the ground](../20-the-ground.md). **Asked for on 2026-12-26; begun that night**: the picture's place is known (C1), the five stones are being drawn (C2: `cliff-ideas/rock.wgsl`, outside the repository). The owner, with a view of our own game, from a test run of the new rivers: "We'll also need work on cliffs in general, I really like what you did with rhe "ice walls", so cliffs will need a work in that kind of direction, add it to the plan".
 The picture: `F:/Stargate/shows-refs/pictures/cliffs-to-rework_ground-cliffs.webp` (tags Ground, Cliffs). Of the ice walls: [part 15](15-ice.md#how-the-ice-cliffs-and-the-open-cracks-are-made-i6-and-i7-begun-2026-12-25).
 
 ## What is wrong in it [seen in the picture; the causes marked ? are guesses, to be checked in an open copy]
@@ -47,7 +47,7 @@ The picture: `F:/Stargate/shows-refs/pictures/cliffs-to-rework_ground-cliffs.web
 
 | Step | What | Done when |
 |---|---|---|
-| **C1. What stands today** | The picture's place, asked of World - Rivers and lakes; which rule makes a canyon's walls there, how high and how steep they come out; each guess above checked | Said here, with its causes |
+| **C1. What stands today** | The picture's place, asked of World - Rivers and lakes; which rule makes a canyon's walls there, how high and how steep they come out; each guess above checked | Said here, with its causes. **The place** (from World - Rivers and lakes): `3000 8.769000N 46.899500E 450m h301.0 d16.0 t1765000000 fly`, hour 13. The causes not checked yet |
 | **C2. Drawn** | Granite, limestone, sandstone, slate and basalt, each from the air, from its foot and from its lip, outside the game | The owner's yes on the pictures |
 | **C3. The first in the game, whole** | One stone, on a river's canyon, the picture's kind: its face, lip, foot and ends, near and far | An open copy walked and flown, 60 a second at 2560 by 1440, the owner's yes |
 | **C4. The other stones, then where else** | One at a time; then outer bends, shores and troughs | As C3, each |
