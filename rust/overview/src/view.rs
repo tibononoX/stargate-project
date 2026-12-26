@@ -523,9 +523,8 @@ fn in_line(r: &Read, now: i64) -> Vec<Row> {
         play: t.play,
         since: Some(t.asked),
         // (The one that goes next has nobody to pass; a timing in Slower starts for nobody.)
-        put: ((k > 0 || t.put.is_some() || t.rests()) && !t.play && (!t.timing || r.turns.mode.timings())).then(|| (t.id.clone(), t.put.is_some())),
+        put: ((k > 0 || t.put.is_some()) && !t.play && (!t.timing || r.turns.mode.timings())).then(|| (t.id.clone(), t.put.is_some())),
         id: if t.play || (t.timing && !r.turns.mode.timings()) { String::new() } else { t.id.clone() },
-        end: if t.rests() && r.turns.mode.timings() { "tonight".into() } else { String::new() },
         needs: r.turns.next.iter().filter(|o| turns::uses(t, o)).map(|o| o.id.clone()).collect(),
         starts: start.filter(|_| r.turns.paused.is_none()),
         long: usual(&r.turns.done, t),
@@ -676,9 +675,9 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
     });
     let game = |t: &&turns::Ticket| turns::plays(t) && !t.play;
     let held_game = r.turns.running.iter().filter(game).count() >= r.turns.mode.games() && r.turns.next.iter().any(|t| game(&t));
-    let late = !r.turns.mode.timings() && r.turns.next.iter().any(|t| t.timing && !t.play && !t.rests());
+    let late = !r.turns.mode.timings() && r.turns.next.iter().any(|t| t.timing && !t.play);
     // (Those that wait for no copy stand before those that do.)
-    let held: Vec<String> = r.turns.next.iter().find(|t| t.timing && !t.rests()).map_or(Vec::new(), |t| t.copies.iter().map(|who| called(r, who)).collect());
+    let held: Vec<String> = r.turns.next.iter().find(|t| t.timing).map_or(Vec::new(), |t| t.copies.iter().map(|who| called(r, who)).collect());
     View {
         clock,
         day: clock.day(now),
@@ -702,7 +701,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
             _ if r.turns.paused.is_some() => Some(if r.turns.running.is_empty() { "Paused: nothing starts until you press Start." } else { "Paused: what runs ends, then nothing starts until you press Start." }.into()),
             _ if !alone && !held.is_empty() => Some(format!("The timing waits for an open copy to be closed: {}. Others go on.", held.join(", "))),
             Some(t) if !alone => Some(format!("Others go on starting as a turn frees, until {} at the latest. Then the timing, alone.", clock.hour(t))),
-            None if !alone && !late && r.turns.next.first().is_some_and(|t| t.timing && !t.rests()) => Some("The timing is next: nothing else starts until it is done.".into()),
+            None if !alone && !late && r.turns.next.first().is_some_and(|t| t.timing) => Some("The timing is next: nothing else starts until it is done.".into()),
             None if late => Some("Slower: timings wait until you pick another mode. Others go on.".into()),
             None if !alone && held_game => Some(if r.turns.mode.games() == 1 { "Slower: one turn at a time runs the game, the next waits for it. Others go on." } else { "Two turns run the game, the most at once: the next waits for one of them. Others go on." }.into()),
             // (While one runs its card says it takes all turns, and the line has what follows.)

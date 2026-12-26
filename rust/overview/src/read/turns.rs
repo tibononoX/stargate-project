@@ -101,9 +101,6 @@ pub struct Ticket {
     pub kind: String,
     /// Whose open copies a timing waits for.
     pub copies: Vec<String>,
-    /// A timing that waits for the night, holding nobody back; until when it did.
-    pub night: bool,
-    pub rested: Option<i64>,
     pub what: String,
     pub purpose: String,
     pub root: String,
@@ -119,10 +116,6 @@ pub struct Ticket {
     pub play: bool,
 }
 impl Ticket {
-    /// Whether it waits for the night still: not once the owner put it first by hand (`rests` of scripts/turnRest.mjs).
-    pub fn rests(&self) -> bool {
-        self.night && self.started.is_none() && self.put.is_none()
-    }
     pub fn tree(&self) -> &str {
         self.root.trim_end_matches(['/', '\\']).rsplit(['/', '\\']).next().unwrap_or("")
     }
@@ -174,7 +167,7 @@ impl Done {
         let t = &self.ticket;
         let kind = if t.timing { String::new() } else if several(t) { SEVERAL.into() } else if t.kind.is_empty() { guessed(t).into() } else { t.kind.clone() };
         let started = t.started.unwrap_or(self.ended);
-        Past { who: t.who.clone(), tree: t.tree().into(), kind, timing: t.timing, play: t.play, asked: t.rested.map_or(t.asked, |at| at.clamp(t.asked, started.max(t.asked))), started, ended: self.ended, good: self.good, load: self.load.clone(), about: plain(t).into(), does: does(t) }
+        Past { who: t.who.clone(), tree: t.tree().into(), kind, timing: t.timing, play: t.play, asked: t.asked, started, ended: self.ended, good: self.good, load: self.load.clone(), about: plain(t).into(), does: does(t) }
     }
 }
 /// A turn that does more than one kind of work: told apart from those of one kind, or their time would seem that kind's.
@@ -257,8 +250,6 @@ fn ticket(v: &Value) -> Ticket {
         fav: false,
         kind: text(v, "kind"),
         copies: texts(v, "copies"),
-        night: yes(v, "rests"),
-        rested: whole(v, "rested"),
         what: text(v, "what"),
         purpose: text(v, "purpose"),
         root: text(v, "root"),
@@ -296,7 +287,7 @@ pub fn lifted(ids: &[String], tickets: &[Ticket]) -> Vec<String> {
 /// Whether the waiting timings hold back the heavy jobs that have not started; one that waits for open copies, only the `opening` of one more.
 /// Beside a timing that runs nothing starts, so the next one follows it at once.
 pub fn door_closed(tickets: &[Ticket], now: i64, opening: bool) -> bool {
-    let timings: Vec<&Ticket> = tickets.iter().filter(|t| t.timing && t.started.is_none() && !t.rests() && (opening || t.copies.is_empty())).collect();
+    let timings: Vec<&Ticket> = tickets.iter().filter(|t| t.timing && t.started.is_none() && (opening || t.copies.is_empty())).collect();
     let Some(first) = timings.iter().map(|t| t.asked).min() else { return false };
     timings.iter().any(|t| t.put.is_some()) || tickets.iter().all(|t| t.started.is_none() || t.timing) || now - first >= GATHER_MS
 }
@@ -308,8 +299,8 @@ fn games(tickets: &[Ticket]) -> impl Iterator<Item = &Ticket> {
 
 /// Those that wait in the order they are to start, as `line` of scripts/turn.mjs has it: each is chosen beside those before it.
 pub fn queue(tickets: &[Ticket], now: i64, mode: Mode) -> Vec<Ticket> {
-    // (Those that wait for the night, all of them in Slower, stand behind all the others.)
-    let (late, others): (Vec<Ticket>, Vec<Ticket>) = tickets.iter().cloned().partition(|t| t.timing && !t.play && t.started.is_none() && (!mode.timings() || t.rests()));
+    // (In Slower those that time something stand behind all the others.)
+    let (late, others): (Vec<Ticket>, Vec<Ticket>) = tickets.iter().cloned().partition(|t| t.timing && !t.play && t.started.is_none() && !mode.timings());
     let mut out = in_line(&others, now, mode);
     out.extend(late);
     out
@@ -375,8 +366,8 @@ pub fn starts(running: &[Ticket], next: &[Ticket], done: &[Done], now: i64, mode
     // When each is over, for those that wait for it.
     let mut ends: Vec<(&Ticket, Option<i64>)> = running.iter().map(|t| (t, over(done, t, now))).collect();
     let mut one = |t: &Ticket, after: Option<i64>| {
-        // (Until its copies are closed, or the night comes: the others go on.)
-        if !t.copies.is_empty() || t.rests() || (t.timing && !t.play && !mode.timings()) {
+        // (Until its copies are closed: the others go on.)
+        if !t.copies.is_empty() || (t.timing && !t.play && !mode.timings()) {
             return None;
         }
         let long = usual(done, t);
@@ -666,7 +657,7 @@ impl Reading {
         let mode = Mode::ALL.into_iter().find(|m| m.word() == told).unwrap_or_default();
         let next = queue(&tickets, now, mode);
         let paused = std::fs::read_to_string(dir.join(PAUSED)).ok().map(|t| serde_json::from_str(&t).ok().and_then(|v| whole(&v, "at")).unwrap_or(now));
-        let timings = next.iter().filter(|t| t.timing && !t.play && !t.rests()).map(|t| t.asked).min();
+        let timings = next.iter().filter(|t| t.timing && !t.play).map(|t| t.asked).min();
         let gather = timings.filter(|_| mode.timings() && !door_closed(&tickets, now, false)).map(|t| t + GATHER_MS);
         let mut running: Vec<Ticket> = tickets.into_iter().filter(|t| t.started.is_some()).collect();
         running.sort_by_key(|t| t.started);

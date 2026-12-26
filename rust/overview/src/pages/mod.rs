@@ -246,7 +246,7 @@ Its answer is its last one whole, under what you last told it. A line of its wor
 Slower: 50 % of the processor, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already.\n\n\
 Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone.\n\n\
 Next in line: before the line of now, how long each has waited; after it, when it should run, how long. Drag one to move it.\n\n\
-Jobs of a minute go first, until longer ones have waited 15. Timings wait for the night, 0:00 to 7:00; by day one wanted now lets others go on for an hour.\n\n\
+Jobs of a minute go first, until longer ones have waited 15. A timing lets others go on for an hour at most, then runs alone.\n\n\
 Bars: by a job's steps and its time.\n\n\
 Looking back, below: usual waits and runs; a timing counts for two. This week: since your plan's reset.\n\n\
 Task Manager counts raised speed: it tells more."

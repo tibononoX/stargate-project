@@ -36,7 +36,7 @@ pub fn takes(done: &[Done], t: &Ticket) -> i64 {
 
 /// Whether nothing starts before the timing that is first in line, not even where a turn is free.
 pub fn timing_next(turns: &Turns) -> bool {
-    turns.mode.timings() && turns.gather.is_none() && turns.next.first().is_some_and(|t| t.timing && !t.play && !t.rests() && t.copies.is_empty())
+    turns.mode.timings() && turns.gather.is_none() && turns.next.first().is_some_and(|t| t.timing && !t.play && t.copies.is_empty())
 }
 
 pub fn third(turns: &Turns) -> Third {
