@@ -115,7 +115,7 @@ mod tests {
         // (Which words, where they may be read: by `falls` itself; then by what lights nothing or tells its own light, each for its reason.)
         let kept: [(&[&str], &[&str]); 6] = [
             (&["fr.u_direct", "fr.u_ambient", "fr.u_groundLight", "fr.u_around"], &["fallsHere_", "overGround_"]),
-            (&["suns_.beside.xyz"], &["besideFalls_", "besideShip_"]),
+            (&["suns_.beside.xyz"], &["besideFalls_", "besideMetal_", "besideShip_"]),
             (&["shp.u_direct", "shp.u_ambient", "shp.u_groundLight"], &["fallsShip_"]),
             (&["fr.u_sunsee", "fr.u_sunsee2", "fr.u_sunsee3", "fr.u_shaded", "fr.u_landSee", "fr.u_landShaded"], &["openAt", "hillOpen_", "hillOff_", "landOpen", "seaOpen", "standsOpen_", "besideOpen_"]),
             (

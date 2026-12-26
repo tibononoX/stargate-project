@@ -115,7 +115,7 @@ fn main_() {
     t2_ = vec3f(0.0);
   }
   let lit: vec3f = metalLit_(fallsHere_(), v_world, fr.u_eyeAt, reflects(c), out_, openAt(v_world, out_) * v_shine_gate.w, sky, select(1.0, mix(0.8, 1.8, metal.rubs_), part < 5) * (1.0 - 0.85 * wears_.over))
-    + reflects(c) * (lampsFall_(v_world - fr.u_eyeAt, out_, 0.0, t2_) + besideFalls_(v_world, out_) * sky);
+    + reflects(c) * (lampsFall_(v_world - fr.u_eyeAt, out_, 0.0, t2_) + besideMetal_(v_world, out_) * sky);
   let seen_: vec3f = asSeen(lit * v_shine_gate.xyz + v_air_gate.xyz);
   o = vec4f(dithered(seen_ + select(vec3f(0.0), glows_(glow) * v_shine_gate.xyz, part == 5 || part == 6)), 1.0);
 }
