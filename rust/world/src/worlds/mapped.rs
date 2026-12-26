@@ -107,6 +107,7 @@ impl Mapped {
             n.meres_ = 0.0;
             n.gullies_ = 0.0;
             n.spurs_ = 0.0;
+            n.ownForms_ = 0.0;
         }
         n
     }

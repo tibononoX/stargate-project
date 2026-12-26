@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, craters, made/blocks, made/globe, made/pieces, made/sky, world
+//! uses: bound, craters, forms, made/blocks, made/globe, made/pieces, made/sky, world
 
 fn main_() {
   if (step_ == 2) {
@@ -22,8 +22,10 @@ fn main_() {
       }
     }
     var t2_: u32;
+    var form_: u32 = 0u;
     if (waterKept()) {
       t2_ = fetch_u_fineHeights(t + 1, 0).z;
+      form_ = fetch_u_fineHeights(t + 1, 0).w;
     } else {
       var t1_: u32;
       if (cratersKept()) {
@@ -33,7 +35,7 @@ fn main_() {
       }
       t2_ = t1_;
     }
-    o = vec4u(slopeAt(t, false), slopeAt(t, true), t2_, river);
+    o = vec4u(slopeAt(t, false), slopeAt(t, true) | form_, t2_, river);
     return;
   }
   // Pass 1: its point as finely as half its spacing has it (the next depth's), then, where that is under BIG_FORMS, as a mesh so far apart holds
@@ -54,6 +56,7 @@ fn main_() {
   var water0: vec4f = vec4f(0.0);
   var rivers0: vec3u = vec3u(0u);
   var cut0: u32 = 0u;
+  var form0: u32 = 0u;
   for (var i: i32 = 0; i < 3 + fr.u_zero; i++) {
     if (i >= count) {
       break;
@@ -67,13 +70,14 @@ fn main_() {
       shape0 = lastShape;
       water0 = vec4f(lastWater.xyz, select(-1.0 - mapGravel_, mapGravel_, seaHere_));
       rivers0 = lastRivers;
+      form0 = formKept_();
       if (iceLip_ && lastWater.x < -60.02) {
         cut0 = cutPacked_(select(iceCutTo_, iceCutBy_, all(odd == vec2i(0))));
       }
     }
   }
   if (fine && waterKept()) {
-    o = vec4u(bitcast<u32>(hs[0]), bitcast<u32>(select(hs[0], hs[1], count > 1)), waterOfPiece_(water0) | rivers0.z | cut0, 0u);
+    o = vec4u(bitcast<u32>(hs[0]), bitcast<u32>(select(hs[0], hs[1], count > 1)), waterOfPiece_(water0) | rivers0.z | cut0, form0);
     rivers_ = vec4u(rivers0.xy, 0u, 0u);
     return;
   }

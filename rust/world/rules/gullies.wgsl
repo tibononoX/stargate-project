@@ -42,6 +42,8 @@ fn turnedBy_(t: vec4f) -> Turns_ {
 
 // The waves such cuts are made of, at a place q, so wide from trough to trough, so many `turns` to a cell of the lattice i: lines across the way `across`, along the ground, a metre long.
 // How far up each is, from -1 to 1, and how that changes. Even: each corner's phase none or half a turn, so that they are the same across the other way.
+// Its own cosine, whatever its corners cancel, and how much of a line there is to follow (0 where they do): what is told by how far its trough is.
+var<private> waveTrue_: vec2f = vec2f(0.0);
 struct Wave_ { up: f32, by: vec3f }
 fn waveOf_(i: i32, seed: i32, q: vec3f, across: vec3f, wide: f32, turns: f32, even: bool) -> Wave_ {
   let m: mat3x3f = R_ALL_[i];
@@ -86,6 +88,8 @@ fn waveOf_(i: i32, seed: i32, q: vec3f, across: vec3f, wide: f32, turns: f32, ev
   let dS: vec3f = eC * by.s.w + eS * by.c.w + 6.2831853 * C * turn;
   // (Made one long but where the corners cancel out, where a trough ends or forks: there it fades, by one smooth sum, or the finer sizes, which run down
   // this one's slope, would jump where it changed at once, and the land with them: steps of up to 1.7 m, 2026-12-23.)
+  let long_: f32 = sqrt(C * C + S * S);
+  waveTrue_ = vec2f(C / max(long_, 1e-3), smoothstep(0.08, 0.32, long_));
   let n: f32 = 1.0 / sqrt(C * C + S * S + 0.04);
   let cosine: f32 = C * n;
   let dCos: vec3f = n * dC - (cosine * n * n) * (C * dC + S * dS);

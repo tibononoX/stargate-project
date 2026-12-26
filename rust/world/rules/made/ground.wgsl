@@ -117,6 +117,8 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
     t1_ = 0.0;
   }
   wetTide_ = t1_;
+  formTold_ = pieceForm_;
+  plainHere_ = frozenPlain_(warm, summer, wetTan_ * wetTan_) * (1.0 - smoothstep(0.0002, 0.0008, wetTan_ * wetTan_));
   coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, ends_, s, above_);
   // (Such a moon's ice lies over its rock, as from afar (globe.wgsl groundAt): by how high it stands all its ground was bare rock's (steepOver), and a moon
   // of ice, pale from afar, went dark as one came near.)
@@ -278,6 +280,9 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
       soilC_ = mix(soilC_, tonesOf(o, 2), k);
     }
   }
+  // (Peat where its forms leave it bare: told as its soil and its plants alike, or what meets there is blended as if it were green, and thin snow over it was pink.)
+  soilC_ = peated_(soilC_);
+  grassC_ = peated_(grassC_);
   woodedC_ = 1.00 * cw3_ + 1.00 * cw4_ + 0.25 * cw7_ + 1.00 * cw8_ + 0.10 * cw16_ + 1.00 * cw20_ + 0.35 * cw21_ + 0.02 * cw22_ + 1.00 * cw23_ + 0.50 * cw24_ + 0.70 * cw25_ + 0.12 * cw26_ + 1.00 * cw27_ + 0.60 * cw29_ + 0.40 * cw31_;
   // (Its woods thinning towards their limit as their trees do: land.ts woodedAt, docs/LAND_UP_CLOSE_PLAN.md phase 5.)
   // (A marsh's trees a step above its water alone: wetGround.ts MARSH_TREES.)
@@ -297,20 +302,26 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   seasonC_ = warm + half_ * mix(-fr.u_season, fr.u_season, north) + 1.5 * snowField_;
   fieldC_ = snowField_;
   // (None on a world without water but a Mars's frost, where it is as cold then as its caps are all summer: kit.ts, worldGlsl.ts kit_.)
-  snowNow_ = tone(mix(-1.0, world_.kit_.z, isDry()) - seasonC_ - cw0_ * iceWarms_(), 0.3);
+  // (Longer in what lies low by its land's own forms, blown off what stands high: forms.wgsl. Its edge in patches of 47, 13 and 3 m, as it thaws and as it first falls
+  // (soils.wgsl `ragged_`): it ended in smooth ovals, 2026-12-26; as soft as those are wide where they are too fine to be seen.)
+  snowNow_ = tone(mix(-1.0, world_.kit_.z, isDry()) - seasonC_ - cw0_ * iceWarms_() + 1.6 * pieceForm_.x - 0.8 * pieceForm_.y + 5.0 * ragged_, mix(0.3, 1.4, smoothstep(4.0, 40.0, px))) * (1.0 - 0.45 * pieceForm_.y);
   // (None lies on a hot springs' warm ground, nor on a flow still hot: docs/biomes-plan/04.)
   if (burns()) {
     snowNow_ *= (1.0 - smoothstep(-28.0, -6.0, fireField_)) * select(1.0, 1.0 - clamp(fireEdge_, 0.0, 1.0), fireYears_ < 4.0);
   }
+  // (It lies on bare rock too, but where that is steep, as the far land has it: near, the rock was laid over it. Under both none of its covers is asked, `bareAll_`.)
+  let lain_: f32 = snowNow_ * smoothstep(0.70, 0.82, n.y);
+  snowNow_ = mix(snowNow_, 1.0, lines_.x * smoothstep(0.0, 0.1, lain_));
+  lines_.x *= 1.0 - lain_;
 }
 
 // (The ground at one's feet: the far land's own covers under its detail, its snow lying now among them, docs/land-up-close-plan/10 R1.)
 // (By how much of it their crowns cover: few and small, towards their woods' limit, they stand in grass, not in a wood's litter.)
-// Its bare soil among its plants: a desert's and every cover's without grass (biomeKit.ts), a tundra's patches by its trees' tops' noise (the far land's
+// Its bare soil among its plants: a desert's and every cover's without grass (biomeKit.ts), a tundra's patches and a tussock moor's by its trees' tops' noise (the far land's
 // and the ground's at one's feet alike).
 // (Its patches lost into their mean as they grow too small to see: globeGlsl.ts TUNDRA_SOIL.)
 fn soilOf(tops: f32, px: f32) -> f32 {
-  return cw3_ + cw8_ + cw9_ + cw10_ + cw11_ + cw12_ + cw13_ + cw14_ + cw15_ + cw16_ + cw17_ + cw18_ + cw19_ + cw25_ + cw27_ + cw30_ + cw2_ * mix(0.35 * tone(tops - 0.62, 0.03), 0.08, fades(px, 11.0));
+  return cw3_ + cw8_ + cw9_ + cw10_ + cw11_ + cw12_ + cw13_ + cw14_ + cw15_ + cw16_ + cw17_ + cw18_ + cw25_ + cw27_ + cw30_ + cw19_ * mix(0.4 * tone(tops - 0.66, 0.04), 0.07, fades(px, 11.0)) + cw2_ * mix(0.35 * tone(tops - 0.62, 0.03), 0.08, fades(px, 11.0));
 }
 
 fn summerOwn(high: f32) -> f32 {
@@ -321,17 +332,25 @@ fn summerOwn(high: f32) -> f32 {
 // The far land's lines, and the ground's at one's feet (docs/LAND_UP_CLOSE_PLAN.md phase 1: rock and snow underfoot where they are seen from afar).
 fn linesAt(q: vec3f, high: f32, n: vec3f) -> vec2f {
   let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5) + farRough(nearWay_, 0.0);
+  // (Its rock's edge as ragged as the covers', soils.wgsl: in smooth ovals else.)
   // (A world without water has neither its snow line nor its bare rock over its trees' line: its ground by its past, its caps, kit.ts.)
-  let bare: f32 = max(tone(3.0 - summerOwn(high + rough), 12.0 * fr.u_land.z) * (1.0 - isDry()), tone(steepOver(n.y, high), 0.035));
+  let bare: f32 = max(tone(3.0 - summerOwn(high + rough) - lowland_(high + rough) + 4.0 * ragged_, 12.0 * fr.u_land.z) * (1.0 - isDry()), tone(steepOver(n.y, high), 0.035));
   return vec2f(bare, tone(-1.0 - summerOwn(high + 0.7 * rough - 900.0 * max(0.0, 0.78 - n.y)), 14.0 * fr.u_land.z) * (1.0 - isDry()));
 }
 
 // Whether snow hides all of its ground there, its grass and its rock with it.
 var<private> hid_: bool = false;
 
+// How far the ground has gone into the colour its drawn grass had, `off` m from the eye.
+// So far off as its grass goes: by how high the eye stands over it too, so that from the air it goes everywhere at once as one climbs, over by some 445 m. By how far off alone it
+// was a disc under the eye, plain to see (the owner, 2026-12-26).
+const GRASS_UNDER_: f32 = 1.6;
+fn grassOff_(off: f32) -> f32 { return max(off, GRASS_UNDER_ * (fr.u_eyeAt.y - v_at.y)); }
+fn grassGone_(off: f32) -> f32 { return smoothstep(0.5 * fr.u_grassReach, max(0.95 * fr.u_grassReach, 1.0), off); }
+
 // off: how far it is, m; px: a pixel there, m. (Its patches of grass and its rock's bands lost into their mean as they grow too small to see.)
 fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
-  if (px < 9.0 && (cw2_ > 0.0 || (woodedC_ > 0.0 && !bareAll_))) {
+  if (px < 9.0 && (cw2_ + cw19_ > 0.0 || (woodedC_ > 0.0 && !bareAll_))) {
     tops_ = lookAt_(11, LOOK11_, q, 41) * 0.6 + lookAt_(12, LOOK12_, q, 42) * 0.4;
   } else {
     tops_ = 0.5;
@@ -353,13 +372,13 @@ fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
     }
     meadow_ = mix(grassC_ * vec3f(0.8, 0.9, 0.78), grassAt(grassC_, dry_), 0.5);
     // (Under its grass, where its tufts are drawn no more: as they melt into the same, grassCards.ts cardVs.)
-    let gone_: f32 = smoothstep(0.5 * fr.u_grassReach, max(0.95 * fr.u_grassReach, 1.0), off);
+    let gone_: f32 = grassGone_(off);
     if (gone_ > 0.0) {
       meadow_ = mix(meadow_, grassed(meadow_, crownUp_, summerOwn(v_at.y), standsC_ * woodedC_), gone_);
     }
   }
   if (!hid_) {
-    stone_ = fr.u_rock * (0.9 + 0.16 * mix(tone(lookAt_(17, LOOK17_, q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5 + 1.2 * ragged_, select(0.03, 0.16, fr.u_globe.w >= 1.5)), 0.5, fades(px, 190.0)));
+    stone_ = fr.u_rock * (0.9 + 0.16 * mix(tone(lookAt_(17, LOOK17_, q + vec3f(0.0, v_at.y * 2.4, 0.0), 47) - 0.5 + 1.2 * ragged_, select(0.03, 0.16, fr.u_globe.w >= 1.5)), 0.5, max(fades(px, 190.0), 0.75 * smoothstep(1.0, 6.0, px))));
   }
   soil_ = mix(soilOf(tops_, px), 1.0, max(max(bared_, mudK_), 0.8 * stony_));
   farRoughWide(q);
@@ -409,6 +428,8 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, fine: f32, lines: vec2f, 
   var c: vec3f = mix(under, grass, smoothstep(0.3, 0.55, grown + 0.35 * (same(p / 0.31, 39) - 0.5)));
   // (Its bare soil, as the far land's open ground has it.)
   c = mix(c, earth, soil_ * (1.0 - under_));
+  // (A cut's bare side of peat: forms.wgsl.)
+  c = mix(c, PEAT_ * (0.8 + 0.4 * grain), 0.9 * formBare_);
   if (cw1_ + cw0_ + snowNow_ + lines.x + lines.y > 0.0) {
     let stone: vec3f = stone_;
     let rock: vec3f = stone * (0.9 + 0.2 * grain);

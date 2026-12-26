@@ -1,4 +1,4 @@
-//! uses: bound, farPages, lattice, made/blocks, made/cover, made/globe, made/look, north, relief, soils, winds, world
+//! uses: bound, farPages, landTone, lattice, made/blocks, made/cover, made/globe, made/look, north, relief, soils, winds, world
 
 // From high up (plan, part 11, A2 and A3), behind a switch (fr.u_globe.w, 2 more than it is) till the owner has seen it: what is too fine to see of the land is not dropped,
 // its effect is kept. The land's big forms (its crests of 2 to 9 km, up to 2,500 m high where it is all mountains) are lost to a pixel wider than
@@ -600,6 +600,15 @@ const TONE_HILLS_: f32 = 2.4;
 const TONE_SOILS_: f32 = 1.6;
 const TONE_FIELD_: f32 = 0.45;
 
+// How much of its rock's own colour its gravel shows: a polar desert's little, its stones dark with the lichens its ground has: pale blotches all over it else.
+fn stoneIn_() -> f32 { return 0.4 - 0.3 * min(cw17_, 1.0); }
+
+// How much of its ground's near paint is lost into that colour, a pixel px m wide: a line lay across a polar gravel some 800 m off, 15 % darker on its near side, 2026-12-26.
+// How far a ground shows the grain of its main material alone, not of the two that meet there: its colour is of both all the way.
+fn oneFar_(px: f32) -> f32 { return smoothstep(0.18, 0.36, px); }
+const PAINTED_: f32 = 2.58;
+fn paintedFar_(px: f32) -> f32 { return smoothstep(0.46 * PAINTED_, 0.97 * PAINTED_, px); }
+
 // What its bare ground's materials make of its soil's colour, on the whole (rust-plan/13, step 5): humus darker, gravel greyer, a crust paler, mud and wet earth
 // darker, each as much of it as its covers have, in patches (the ground at one's feet: pass_near.wgsl, gHum to gWet). They were laid only where a pixel is
 // under 2.58 m: from some 2 km up a gravel plain lost its stones' grey all at once, half as bright again. rain: its climate's, m a year.
@@ -623,7 +632,7 @@ fn bareTint(soil: vec3f, stone: vec3f, bared: f32, salt: f32, rain: f32) -> vec3
   let rainy: f32 = smoothstep(1.10, 3.00, rain);
   let mud: f32 = max(0.35 * rainy, marsh);
   var c: vec3f = (earth + hum) * mud * vec3f(0.74, 0.72, 0.7) + earth * (1.0 - mud) + hum * (1.0 - mud) * vec3f(0.76, 0.73, 0.7);
-  c += grav * mix(vec3f(1.0), stone / max(soil, vec3f(0.02)), 0.4 * (1.0 - bared)) + crust * mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), salt);
+  c += grav * mix(vec3f(1.0), stone / max(soil, vec3f(0.02)), stoneIn_() * (1.0 - bared)) + crust * mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), salt);
   // (Its sand as it is; then how wet its climate keeps it, the sand and the gravel least.)
   let sand: f32 = clamp((cw9_ + cw15_ + cw16_) / max(soilOf(0.0, 100.0), 0.001), 0.0, 1.0) * (1.0 - bared);
   c = mix(c, vec3f(1.0), sand);
@@ -638,7 +647,7 @@ fn farMosaic(c: vec3f, d: vec3f, px: f32, wooded: f32) -> vec3f {
   }
   let light: f32 = dot(c, vec3f(0.3, 0.6, 0.1));
   let a: f32 = mix(MOSAIC_, MOSAIC_SNOW_, smoothstep(0.45, 0.75, light)) * (1.0 - clamp(wooded, 0.0, 1.0));
-  return c * (1.0 + a * landToneAt(toneQ_, d, px) * vec3f(1.1, 0.9, 1.1));
+  return landShown_(c, toneQ_, normalize(d), landToneAt(toneQ_, d, px), a, px);
 }
 
 // The land lit by its own form at every size a pixel shows (9b, s; the owner, 2026-12-22, asked whether the mountains' detail should come from the slopes'

@@ -106,5 +106,7 @@ struct World_ {
   windBelts_: vec4f,
   // How far that belt follows its sun, degrees over the land and over the sea; free; where the swirls its belts bend in are read.
   windSun_: vec4f,
+  // How much its land has of forms of its own (forms.wgsl; 0 in today's game: one net of frost, one of peat).
+  ownForms_: f32,
 }
 @group(0) @binding(1) var<uniform> world_: World_;

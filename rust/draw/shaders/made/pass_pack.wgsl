@@ -19,9 +19,11 @@ fn main_() {
     var s: vec4f = slopesAt(v_slots.x, 2.0 * v_abk.xy);
     if (v_slots.y >= 0 && v_abk.z > 0.0) {
       let craters: vec2f = pieceCraters_;
+      let form: vec2f = pieceForm_;
       let water: vec4f = pieceWater_;
       s = mix(s, slopesAt(v_slots.y, vec2f(v_slots.zw) * 32.0 + v_abk.xy), v_abk.z);
       pieceCraters_ = mix(craters, pieceCraters_, v_abk.z);
+      pieceForm_ = mix(form, pieceForm_, v_abk.z);
       pieceWater_ = waterBetween_(water, pieceWater_, v_abk.z);
     }
     if (riversBy_) {
@@ -60,7 +62,7 @@ fn main_() {
   } else {
     t1_ = 0u;
   }
-  g1 = vec4u(bitcast<u32>(v_at.y), t1_, bitcast<vec2u>(v_climate));
+  g1 = vec4u(bitcast<u32>(v_at.y), t1_, formedClimate_(v_climate));
   g2 = vec4u(pack2x16float(v_k.xy), pack2x16float(vec2f(v_k.z, v_lie.z)), pack2x16float(v_lie.xy), octOf(mesh));
   g3 = vec4u(octOf(n), pack2x16float(v_north.xy), pack2x16float(vec2f(v_north.z, v_shape.z)), pack2x16float(vec2f(v_shape.x - v_shape.y, v_depth)));
 }

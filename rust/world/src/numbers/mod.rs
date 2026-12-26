@@ -229,6 +229,8 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Op
         creepers_: four([0.0; 4]),
         windBelts_: four([0.0; 4]),
         windSun_: four([0.0; 4]),
+        ownForms_: if kit.no_water > 0.0 { 0.0 } else { 1.0 },
+        pad8: [0; 3],
     }
 }
 /// A world's own trees (none where nothing grows), which its block tells of by `tree_rows`.

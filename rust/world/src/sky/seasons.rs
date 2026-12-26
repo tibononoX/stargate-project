@@ -56,6 +56,7 @@ fn unrusted(c: V3, rust: f64, airless: bool) -> V3 {
 enum Paint {
     Clay,
     Stone,
+    Polar,
     Seabed,
     Dust,
     Basalt,
@@ -68,7 +69,8 @@ fn paint_of(c: Cover) -> Option<Paint> {
         Cover::Map(Q::Badlands) => Paint::Clay,
         Cover::Map(Q::HighGround) => Paint::Dust,
         Cover::Map(Q::LavaPlain) | Cover::FreshLava => Paint::Basalt,
-        Cover::Map(Q::FrostBrokenStone | Q::PolarDesert) => Paint::Stone,
+        Cover::Map(Q::FrostBrokenStone) => Paint::Stone,
+        Cover::Map(Q::PolarDesert) => Paint::Polar,
         Cover::Map(Q::DriedSeaBed) => Paint::Seabed,
         Cover::Map(Q::Beach) => Paint::Shore,
         _ => return None,
@@ -123,6 +125,8 @@ fn tint_of(c: Cover) -> Option<[V3; 3]> {
 fn straw_of(c: Cover) -> Option<[f64; 4]> {
     Some(match c {
         Cover::Map(Q::Mediterranean) => [0.85, 0.35, 0.0, 0.1],
+        // (A tussock keeps its dead leaves about its green ones.)
+        Cover::Map(Q::TussockMoor) => [0.45, 0.7, 0.9, 0.6],
         Cover::Marsh => [0.05, 0.4, 0.85, 0.35],
         // (A meadow stays half green under its winter; a steppe is green in spring, straw from late summer on.)
         Cover::Map(Q::Meadows) => [0.0, 0.25, 0.55, 0.12],
@@ -164,6 +168,7 @@ fn grown(four: &mut [[V3; 3]; 4], cover: Cover, grass: CoverGrass, grassy: f64) 
 fn year_of_plants(c: Cover) -> Option<[V3; 4]> {
     Some(match c {
         Cover::Map(Q::HeathAndMoor) => [ALIKE, [1.22, 0.86, 1.22], [1.06, 0.86, 0.74], [0.94, 1.08, 0.88]],
+        Cover::Map(Q::TussockMoor) => [ALIKE, [1.12, 0.9, 0.78], [1.04, 0.95, 0.88], ALIKE],
         Cover::Bog => [[1.0, 1.02, 0.9], [1.22, 0.82, 0.72], [1.05, 0.92, 0.8], [1.0, 1.0, 0.9]],
         Cover::SaltMarsh => [ALIKE, [1.28, 0.8, 0.82], ALIKE, ALIKE],
         _ => return None,
@@ -182,6 +187,8 @@ fn bare_tone(env: &Environment, seed: u32, paint: Paint) -> V3 {
         Paint::Clay if env.biome == Biome::Crystal => return of(land_cover(env, seed).soil, 1.0),
         Paint::Clay => worn([0.42, 0.4, 0.37], 0.45, EARTH_RUST, 0.3).map(|v| v * 0.88),
         Paint::Stone => mix(rock, [0.62, 0.62, 0.6], 0.3).map(|v| (v * 1.05).min(1.0)),
+        // (Dark with lichens and crusts of moss where there is life: on a pale rock it was as white as snow, 2026-12-26.)
+        Paint::Polar => mix(mix(rock, [0.62, 0.62, 0.6], 0.3), [0.37, 0.35, 0.285], 0.85 * rust),
         Paint::Shore => worn([0.88, 0.83, 0.72], 0.6, DUST_RUST, 0.15),
         Paint::Reg => worn([0.52, 0.45, 0.36], 0.45, EARTH_RUST, 0.35).map(|v| v * 0.92),
         Paint::Seabed => worn([0.86, 0.83, 0.77], 0.65, DUST_RUST, 0.25),

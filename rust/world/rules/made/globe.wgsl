@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, falls, fires, fromHigh, grassSeen, hash, ice, kit, lakeIce, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, northernOn, openSea, overBeds, relief, sea, seaDepth, shed, world
+//! uses: bound, falls, fires, forms, fromHigh, landTone, thaw, grassSeen, hash, ice, kit, lakeIce, lattice, made/air, made/airFar, made/blocks, made/cover, made/crowns, made/firePaint, made/ground, made/inputs, made/look, made/relief, made/turf, made/wetGround, northernOn, openSea, overBeds, relief, sea, seaDepth, shed, world
 
 // (p counted from a whole cell of its lattice, c: worked out so from a place near by, p stays small, exact however far the lattice goes.)
 fn same3In(c: vec3i, p: vec3f, n: i32) -> f32 {
@@ -420,6 +420,13 @@ fn steepOver(ny: f32, high: f32) -> f32 {
   return 0.81 - ny + 0.00003 * (high - fr.u_sea - 1000.0) * (1.0 - isDry());
 }
 
+// Where cold alone lays rock bare, so high over the gate's ground: in its highlands, as its covers have them (cover.wgsl `polar_`). A cold plain has its polar ground, its stones and its moss:
+// it was bare rock all over wherever its summers stay under 3 °C, over its snow too (2026-12-26).
+// (By how much colder a lower place must be for it, °C: a line, never rock half laid over what grows there.)
+fn lowland_(high: f32) -> f32 {
+  return 8.0 * (1.0 - smoothstep(-300.0, 300.0, high - fr.u_sea - 1100.0));
+}
+
 // The same for what tints a whole country, sooner (look.ts COUNTRY_GOES): never specks.
 fn blurred(px: f32, size: f32) -> f32 {
   return smoothstep(0.08, 0.28, px / size);
@@ -590,6 +597,8 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
     t1_ = 0.0;
   }
   wetTide_ = t1_;
+  formsTold_(warm, summer, wets, wetTan_ * wetTan_, wetTan_ * wetTan_);
+  formTold_ = formsMean_();
   coverWeights(summer, warm, winter, wets, growing, dryOf(rain, k.z), k.y, 0.0, field, farBordersBy(farBorders(mix(0.002 + 0.6 * px / 1500.0, 0.4, lost_), px, m.w * fr.u_land.y), px, warm, k.y), above_);
   // (What fire laid over them, as the near land has read it for this pixel: fire.ts.)
   if (burns()) {
@@ -632,6 +641,8 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
     cw31_ *= 1.0 - green_;
     cw29_ += green_;
   }
+  toneKinds_ = toneKindsNow_();
+  toneFar_ = true;
   let north: f32 = smoothstep(-0.05, 0.05, (fr.u_toMap * d).y);
   tonesHere(north);
   let grass: vec3f = tonesNow_[0];
@@ -647,7 +658,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   // (Standing as its covers' trees stand, under one roof or in groves (biomeKit.ts stand); where it lies is too small to see from here.)
   let stood_: f32 = woodsBy(q, px, 0.03, standHere(0.0, 0.0, 0.0));
   let woods: f32 = crownsShown(stood_ * wooded, grazes_, 1e9);
-  var bareSoil: f32 = cw3_ + cw8_ + cw9_ + cw10_ + cw11_ + cw12_ + cw13_ + cw14_ + cw15_ + cw16_ + cw17_ + cw18_ + cw19_ + cw25_ + cw27_ + cw30_;
+  var bareSoil: f32 = cw3_ + cw8_ + cw9_ + cw10_ + cw11_ + cw12_ + cw13_ + cw14_ + cw15_ + cw16_ + cw17_ + cw18_ + 0.07 * cw19_ + cw25_ + cw27_ + cw30_;
   bareSoil = mix(bareSoil, 1.0, 0.8 * stony_);
   floor_ = floorShare(stood_ * wooded, bareSoil);
   let tundra_: f32 = 0.08 * cw2_;
@@ -712,7 +723,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let soft: f32 = 14.0 + length(vec2f(0.5 * px * max(min(wetTan_, 1.0), linesRise(0.03 + 0.12 * m.w, px, m.w * fr.u_land.y)), 90.0 * lost(px, 900.0))) + farRoughLost(px);
   // Bare rock over the trees and on what is too steep for soil, snow over the snow line: by its warmth there (the gate's country by its own).
   let steep: f32 = max(farSteep(steepOver(n.y, landHigh_)), hiddenSteep(m.w * fr.u_land.y, landHigh_, px));
-  let bare: f32 = max(smoothstep(-1.0, 1.0, (3.0 - summer + 0.006 * rough) / linesWide(0.1 + 0.004 * soft)) * (1.0 - isDry()), steep);
+  let bare: f32 = max(smoothstep(-1.0, 1.0, (3.0 - summer - lowland_(landHigh_ + rough) + 0.006 * rough) / linesWide(0.1 + 0.004 * soft)) * (1.0 - isDry()), steep);
   c = mix(c, stone, bare);
   var ice: f32 = smoothstep(-1.0, 1.0, (-1.0 - summer - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / linesWide(0.1 + 0.004 * soft));
   // (Without water, its caps alone: where even its summer stays colder than its coldest land's, kit.ts.)
@@ -753,7 +764,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   c = mix(c, mix(vec3f(0.06, 0.16, 0.24), fr.u_snow, floes), river);
   canopyFar_ *= (1.0 - bare) * (1.0 - ice) * (1.0 - min(1.0, burnt.x + burnt.y + burnt.z)) * (1.0 - gravel) * (1.0 - salt) * (1.0 - river) * (1.0 - sea) * (1.0 - lies * (1.0 - 0.45 * min(1.0, lushWoods)));
   c = farMosaic(c, d, px, woods);
-  let ponds_: f32 = pondsFar(sea + river);
+  let ponds_: f32 = max(pondsFar(sea + river), thawLeft_(formsBy_.x, wetTan_ * wetTan_, 1000.0) * (1.0 - clamp(sea + river, 0.0, 1.0)));
   canopyFar_ *= 1.0 - ponds_;
   return vec4f(mix(mix(c, mix(seaAt(-4.0), lakeIceOf_(seaAt(-4.0), snowed_), floes), ponds_), still, sea), (sea + river + ponds_) * (1.0 - floes));
 }
