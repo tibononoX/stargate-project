@@ -376,6 +376,11 @@ fn glintBy(today: f32, shine: f32, d: vec3f, px: f32, seen: f32, lit: f32) -> f3
   if (fr.u_globe.w < 1.5) {
     return today;
   }
+  // (Near by, or far off the star's way back, no wind changes it.)
+  let far: f32 = smoothstep(30.0, 600.0, px);
+  if (far <= 0.0 || shine < 0.5) {
+    return today * (1.0 - far);
+  }
   let at: vec3f = fr.u_toMap * d;
   let lat: f32 = abs(at.y);
   var wind: f32 = 6.0 + 4.0 * smoothstep(0.5, 0.75, lat) - 2.0 * (1.0 - smoothstep(0.05, 0.2, lat));
@@ -385,7 +390,7 @@ fn glintBy(today: f32, shine: f32, d: vec3f, px: f32, seen: f32, lit: f32) -> f3
   let s2: f32 = 0.003 + 0.00512 * wind;
   let c2: f32 = max(shine * shine, 1e-4);
   let lobe: f32 = exp(-(1.0 - c2) / (c2 * s2)) / (3.1415927 * s2 * c2 * c2);
-  return mix(today, 3.1415927 * lobe / (4.0 * max(seen, 0.1) * max(lit, 0.02)), smoothstep(30.0, 600.0, px));
+  return mix(today, 3.1415927 * lobe / (4.0 * max(seen, 0.1) * max(lit, 0.02)), far);
 }
 
 // The map's finer levels read smoothly from afar (9b, k), behind the same switch: between its cells by a cubic B-spline in the place of a straight line

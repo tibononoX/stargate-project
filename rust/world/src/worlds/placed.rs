@@ -14,6 +14,8 @@ use crate::map::ways::{V3, aside, map_at};
 use crate::patch::trees::{Lattice, tile_at};
 use crate::patch::{Globe, to_map};
 use crate::tiles::{Lists, TileKey, TileNumbers};
+use crate::map::climate::Winds;
+use crate::weather::systems::{Made, Tracks, WarmSea};
 use crate::weather::{Clock, Wind, wind_at};
 
 /// Its gate placed: all that its rules are given of it, which never changes.
@@ -76,6 +78,15 @@ impl Placed {
     /// Its wind the way `d` (its map's frame), its sun leaning so far north (`Clock::lean`).
     pub fn wind(&self, d: V3, lean: f64) -> Wind {
         wind_at(&self.numbers, &self.mapped.plan.weather, d, lean)
+    }
+    /// Its weather's systems, made (some milliseconds): for the tools; the game does not have them yet (docs/rust-weather-plan/12, weather 4).
+    pub fn weather(&self) -> Made {
+        let (f, m) = (&self.mapped.facts, &self.mapped);
+        let winds = Winds { tropics: m.plan.tropics, jets: m.plan.jets, retrograde: m.plan.retrograde, sunward: m.plan.sunward };
+        let table = &m.plan.weather;
+        let tracks = Tracks::new(f.seed, table, self.clock, winds, (m.map.radius_km, f.body.day_hours, f.env.atmosphere.pressure));
+        let sea = WarmSea::of(table, &tracks);
+        Made { tracks, sea }
     }
     /// Its gate elsewhere.
     pub(super) fn stands(&mut self, gate: Gate) {

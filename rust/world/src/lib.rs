@@ -16,6 +16,13 @@ macro_rules! made {
     )* };
 }
 made!(land tile places roof under lies ground gateLand mapCover clusters stonesUnder winds);
+/// (Its rule's own name is taken by its door.)
+#[allow(unused, clippy::all, clippy::unwrap_used, non_snake_case, non_camel_case_types, non_upper_case_globals)]
+pub mod weatherRule {
+    use crate::given::*;
+    use base::num::*;
+    include!(concat!(env!("OUT_DIR"), "/weather.rs"));
+}
 pub mod bend;
 pub mod kept;
 pub mod map;
