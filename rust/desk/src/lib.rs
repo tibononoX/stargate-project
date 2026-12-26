@@ -58,6 +58,7 @@ pub mod driven;
 pub mod ear;
 pub(crate) mod gate_ahead;
 pub mod gated;
+pub mod glowing;
 pub mod horizoned;
 pub mod hud;
 pub mod hud_edge;

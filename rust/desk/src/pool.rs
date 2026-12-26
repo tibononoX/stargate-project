@@ -16,6 +16,7 @@ use forms::age::AGES;
 use forms::mesh::packed::Packed;
 use forms::mesh::tree::made_in;
 use forms::species::Whole;
+use crate::glowing::Glow;
 use world::worlds::Placed;
 
 /// One of the pool as its standing ones are listed: its ball in its own frame, whether it lies, how thick its trunk is at its foot (its radius, m), its
@@ -70,6 +71,8 @@ pub struct Grown {
     beat: u64,
     /// Which kind each kind's trees are drawn as; none (the most a number holds) where the world has no such kind.
     own: Arc<[usize]>,
+    /// What of each kind glows by night (`world::numbers::glows`).
+    glows: Vec<Option<Glow>>,
     /// Its blossoming trees' flowers' colour, its world's own.
     blossom: [f32; 3],
     dots: Box<Dots>,
@@ -129,6 +132,13 @@ pub(crate) fn toned(numbers: &mut Tree, h: usize, tone: [[f64; 3]; 2], leaves: f
     numbers.u_toneAs[h] = Pad { v: three(tone[0]), pad: 0.0 };
     numbers.u_toneBs[h] = Pad { v: three(tone[1]), pad: 0.0 };
     numbers.u_shares[h].x = leaves as f32;
+}
+/// What of it glows by night told into its numbers, for both halves of the planet: its year's look leaves it as it is.
+pub(crate) fn glowing(numbers: &mut Tree, glow: Option<&Glow>) {
+    let [parts, hue] = glow.map_or([0.0; 2], Glow::told);
+    for s in &mut numbers.u_shares {
+        (s.z, s.w) = (parts, hue);
+    }
 }
 /// A tree's look at this moment of its year told into its numbers (`Grown::looks`; the Ascended Editor's trees stood in rows too): its leaves'
 /// tones and how many are on, the north's at `phase` and the south's `later` more; a blossoming tree's flowers, of `blossom`'s colour, a short
@@ -195,7 +205,19 @@ impl Grown {
         afar.u_kindYears.fill(V4::new(1.0, 1.0, 1.0, 0.0));
         let own = species.iter().map(|s| s.as_ref().map_or(usize::MAX, |s| s.1)).collect();
         let blossom = crate::blossom::colour(p);
-        Grown { blossom, species, asked, room: None, left: None, pages: 0, models, told: None, next: 0, fresh: Vec::new(), crowned: false, unpictured: Vec::new(), layers, afar, near: [(None, 0, 1.0); NEAR_LAYERS as usize], beat: 0, own, dots: Box::new(Dots::zeroed()), all: 0, grouped: false, canopy: Default::default(), feet }
+        // (What glows of them by night, on the worlds where some of what grows does.)
+        let glows: Vec<Option<Glow>> = p.mapped.glows().map_or_else(Vec::new, |g| {
+            let most = trees.iter().flat_map(|t| &t.shares).reduce(|a, b| if b.1 > a.1 { b } else { a }).map(|s| s.0);
+            let of = |kind: usize, w: &Whole| trees.iter().flat_map(|t| &t.species).find(|s| s.0 as usize == kind).and_then(|s| g.tree(s.0, w, most == Some(s.0)));
+            // (Two kinds of one species are the one's models: that one's.)
+            species.iter().map(|s| s.as_ref().and_then(|(w, own)| of(*own, w))).collect()
+        });
+        for (kind, g) in glows.iter().enumerate() {
+            if let (Some(g), Some(both)) = (g, afar.u_glows.get_mut(2 * kind..2 * kind + 2)) {
+                both.fill(V4::from(g.afar()));
+            }
+        }
+        Grown { glows, blossom, species, asked, room: None, left: None, pages: 0, models, told: None, next: 0, fresh: Vec::new(), crowned: false, unpictured: Vec::new(), layers, afar, near: [(None, 0, 1.0); NEAR_LAYERS as usize], beat: 0, own, dots: Box::new(Dots::zeroed()), all: 0, grouped: false, canopy: Default::default(), feet }
     }
     /// Whether some of its trees are still being grown.
     /// Which layer of the trees' pictures one of the pool has, once made.
@@ -244,7 +266,8 @@ impl Grown {
                 }
                 State::Done((p, levels)) => {
                     self.asked.swap_remove(k);
-                    let numbers = numbers_of(&p);
+                    let mut numbers = numbers_of(&p);
+                    glowing(&mut numbers, self.glows.get(which / AGES.len()).and_then(Option::as_ref));
                     scene.tree_given(card.1, which, levels, &numbers);
                     if let Some(Some((whole, _))) = self.species.get(which / AGES.len()) {
                         scene.supple_told(card.1, which, whole.supple(p.top, AGES[which % AGES.len()].dead()));
@@ -469,6 +492,17 @@ impl Grown {
             }
         }
         scene.trees_afar(queue, &self.afar);
+    }
+    /// Whether one of its kinds glows by night, and what of a tree of the pool does.
+    pub fn dead(&self, tree: usize) -> bool {
+        forms::age::AGES[tree % forms::age::AGES.len()].dead()
+    }
+    /// Whether one of them glows by night.
+    pub fn glows(&self) -> bool {
+        self.glows.iter().any(Option::is_some)
+    }
+    pub fn glow(&self, tree: usize) -> Option<&Glow> {
+        self.glows.get(tree / AGES.len())?.as_ref()
     }
     /// How thick each kind's grown trunk is at its foot, its world's own species' (none: by hand): `world::woods::trunk_of`.
     pub fn feet(&self) -> &[f32] {

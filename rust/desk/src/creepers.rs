@@ -4,6 +4,7 @@ use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
 use forms::climbers::creep::{Land, Season, Traces, Where, crept};
 use forms::mesh::packed::Packed;
+use crate::glowing::Glow;
 use world::worlds::{Placed, Squares};
 
 use crate::card::Card;
@@ -13,8 +14,8 @@ use crate::gated::Gated;
 /// Their places on the card, among the trees': whole, cut; past the world's own, before the Ascended Editor's (`ascended::stood::FIRST`).
 const SLOTS: [usize; 2] = [382, 383];
 
-/// As it was grown: whole, cut; its colours and its year; whether its gate has the north's seasons; where it is on the metal.
-type Grew = ([Packed; 2], Season, bool, Traces);
+/// As it was grown: whole, cut; its colours and its year; whether its gate has the north's seasons; where it is on the metal; what of it glows by night.
+type Grew = ([Packed; 2], Season, bool, Traces, Option<Glow>);
 /// Its year as it was last told the card: when, by its own season; its two models' numbers.
 struct Dressed {
     season: Season,
@@ -85,11 +86,12 @@ impl crate::flown::Flown {
             match asked.take() {
                 State::Waiting => {}
                 State::Failed | State::Done(None) => (g.creepers.asked, g.creepers.done) = (None, true),
-                State::Done(Some((both, season, north, on))) => {
+                State::Done(Some((both, season, north, on, glow))) => {
                     let [a, b] = season.cols;
                     g.creepers.leaves = Some((on, std::array::from_fn(|k| (a[k] + b[k]) / 2.0)));
                     (g.creepers.asked, g.creepers.done) = (None, true);
-                    let numbers = std::array::from_fn(|k| crate::pool::numbers_of(&both[k]));
+                    let mut numbers = std::array::from_fn(|k| crate::pool::numbers_of(&both[k]));
+                    numbers.iter_mut().for_each(|n| crate::pool::glowing(n, glow.as_ref()));
                     let shown = std::array::from_fn(|k| put((card, scene), (&both[k], &numbers[k]), SLOTS[k]));
                     g.creepers.stands = Some((shown, Dressed { season, north, numbers, told: None }));
                 }
@@ -110,7 +112,7 @@ impl crate::flown::Flown {
             let c = world::numbers::creeping::creeping(seed, (&stands.shares, stands.lives, stands.winter), &mapped.trees()?, told.map(|t| t.0))?;
             let at = Where { land: &Land { high }, gate, dhd: dhd_high, splash: crate::gated::splash() };
             let (both, on) = crept(told.and_then(|t| t.1).unwrap_or(seed), &c, &at);
-            Some((both.map(|m| m.packed()), c.season, stands.north > 0.5, on))
+            Some((both.map(|m| m.packed()), c.season, stands.north > 0.5, on, mapped.glows().and_then(|g| g.creeping())))
         }))
     }
 }

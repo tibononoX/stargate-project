@@ -56,7 +56,8 @@ fn lampsNear_(at: vec3f, n: vec3f) -> vec3f {
       let d2: f32 = dot(v, v);
       let far: f32 = min(1.0, d2 / (lamp.w * lamp.w));
       let ends: f32 = (1.0 - far * far) * (1.0 - far * far);
-      lit += gate_.lampsAre_[2 * k + 1].xyz * (max(0.0, dot(n, v) / sqrt(d2 + 0.01)) * ends / (d2 + 0.05));
+      let its: vec4f = gate_.lampsAre_[2 * k + 1];
+      lit += its.xyz * (max(0.0, dot(n, v) / sqrt(d2 + 0.01)) * ends / (d2 + 0.05 + its.w));
     }
   }
   return lit;

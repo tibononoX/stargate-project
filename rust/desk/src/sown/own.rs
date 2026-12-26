@@ -11,6 +11,7 @@ use forms::flora::shrubs::{GROWN, Marked, STANDS, Shrub};
 use forms::flora::year::{Blooms, Look, LookNow};
 use forms::year::Habit;
 use forms::things::Ball;
+use crate::glowing::{Glow, Glows};
 
 /// How far a prickly pear's pads stray from facing east and west, radians, one standard deviation (~: some twist of their own on top, in its model).
 const PADS_SPREAD: f64 = 0.35;
@@ -169,6 +170,19 @@ impl Own {
             Own::Bush(k) => k.leaf.waxed(k.habit == Habit::Keeps),
             Own::Herb(k) => k.form.waxed(),
             Own::Cactus(_) | Own::Mushroom(_) | Own::Left(_) | Own::Creeper(_) => 0.0,
+        }
+    }
+    /// What of it glows by night on such a world, a kind of this number of the things'.
+    pub(super) fn glow(&self, kind: usize, of: &Glows) -> Option<Glow> {
+        use world::numbers::{bushes, fungi};
+        let nth = |all: &[usize]| all.iter().position(|k| *k == kind).unwrap_or(0);
+        match self {
+            Own::Cactus(_) => None,
+            Own::Mushroom(_) => of.mushroom(nth(&fungi::KINDS)),
+            Own::Bush(_) => of.bush(nth(&bushes::KINDS)),
+            Own::Herb(k) => of.small(kind, k.form),
+            Own::Left(k) => of.left(k.form),
+            Own::Creeper(_) => of.creeping(),
         }
     }
     pub(super) fn lies(&self) -> Lies {

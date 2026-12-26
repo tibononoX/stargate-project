@@ -23,14 +23,14 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 2. Plants and wildlife
 
-- **Trees of each world's own species**: grown from the world's seed, with ages, old giants and dead wood
+- **Trees of each world's own species**: grown from the world's seed, with ages, old giants and dead wood; stumps, uprooted trees, driftwood and termite mounds on the ground
 - **Forests seen from the ground to orbit**: they hold all the way up
 - **Grass that bends as you walk**: each world's own kinds, bent by the wind and by who walks there
 - **Bushes, reeds, cacti and mushrooms**: forty forms of bush, small plants, climbers, bamboo, each only where its winters and summers let it live; waxed leaves shine near
 - **Creeping plants over woods and gates**: up the gate and its DHD too, each world's own amount, leaves and colours; the gate's first opening cuts what is in its way
 - **Plants that follow the seasons**: by the world's own year: leaves turn and fall, meadows go to straw, some creepers go crimson; in winter snow lies on trees and bushes
-- **Stumps, fallen trees and driftwood**: and uprooted trees and termite mounds: what lies on the ground
-- To come: glowing trees (Trees from a seed); animals
+- **Plants that glow at night**: on some worlds, trees, creepers, ferns, bushes or mushrooms give a faint light of their own, all in one hue, and light what is near them; on most, none do
+- To come: animals
 
 ## 3. Light, suns and space
 

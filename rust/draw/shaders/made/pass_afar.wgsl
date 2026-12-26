@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, falls, falls/lamps, falls/leaves, falls/shade, falls/suns, made/afar, made/blocks, made/crowns, made/flora, made/globe, shaped, snowed
+//! uses: afar, bound, falls, falls/lamps, falls/leaves, falls/shade, falls/suns, glowed, made/afar, made/blocks, made/crowns, made/flora, made/globe, shaped, snowed
 
 fn main_() {
   // (How wide a pixel is there, m.)
@@ -68,15 +68,24 @@ fn main_() {
     ao *= stemLeft(leaved_afar);
   }
   own_ *= v_how.y;
+  // (What it glows by night: lights among its leaves, apart while a pixel is finer than they are; at its foot, its ball's lowest.)
+  var glowing_: vec3f = vec3f(0.0);
+  let glows_: vec4f = fa.u_glows[v_year];
+  if (glows_.w > 0.0) {
+    let foot__: f32 = 0.035 * step(1.0, glows_.w) * (1.0 - foliage) * (1.0 - smoothstep(-0.95, -0.6, (at.y - v_centre.y) / v_radius));
+    let spots_: f32 = glowSpots_(fract(glows_.w) * foliage, glowHash_(dot(sprig_, vec3f(1.0, 7.3, 3.1)), v_how.z), sprigs_afar);
+    glowing_ = glows_.xyz * ((spots_ + foot__) * glowOwn_(v_how.y) * glowNow_(glowChance_(v_how.y)));
+  }
   // (Its snow, as its model's.)
   let white_: f32 = snowLies_(v_snowy, world.y, spin(at - v_centre, -v_how.x), seen_);
   own_ = mix(own_, snowOver_(), white_);
+  glowing_ *= 1.0 - white_;
   foliage *= 1.0 - 0.8 * white_;
   if (fa.u_albedo > 0.5) {
     o = vec4f(min(own_, vec3f(1.0)), 1.0);
     return;
   }
-  o = vec4f(dithered(aired(litTree(fallsHere_(), reflects(own_), world, foliage, ao, vec4f(0.0), normalize(at - fr.u_eyeAt), open_) + reflects(own_) * ao * (lampsFall_(at - fr.u_eyeAt, world, 0.6 * foliage, gateFalls_(at, world) + besideFalls_(at, world))), v_air_afar, v_shine_afar)), 1.0);
+  o = vec4f(dithered(aired(litTree(fallsHere_(), reflects(own_), world, foliage, ao, vec4f(0.0), normalize(at - fr.u_eyeAt), open_) + reflects(own_) * ao * (lampsFall_(at - fr.u_eyeAt, world, 0.6 * foliage, gateFalls_(at, world) + besideFalls_(at, world))) + glowing_, v_air_afar, v_shine_afar)), 1.0);
 }
 
 var<private> o: vec4f;

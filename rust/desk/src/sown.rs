@@ -25,6 +25,7 @@ use forms::flora::year::{Blooms, LookNow};
 use forms::flora::supple::{STILL, Supple};
 use forms::flora::STRIDE;
 use forms::things::{Ball, stone_of};
+use crate::glowing::{Glow, Glows, Lying};
 pub use own::{Left, Lies, Own};
 
 /// The first of the things' kinds shown apart, the Ascended Editor's (`Sown::show`): past any world's own but what creeps, the last of all
@@ -45,6 +46,14 @@ pub struct Made {
     models: Vec<(Vec<f32>, Vec<u32>)>,
     numbers: Tree,
     measured: Option<(Ball, [f64; 3])>,
+    glow: Option<Glow>,
+}
+/// What of a world's own kinds glows by night told them, as they were made.
+pub fn glow(kinds: &[(usize, Own)], made: &mut [Made], of: &Glows) {
+    for ((kind, k), m) in kinds.iter().zip(made) {
+        m.glow = k.glow(*kind, of);
+        crate::pool::glowing(&mut m.numbers, m.glow.as_ref());
+    }
 }
 /// Each of some kinds made, in full (what stands in closed beds at its middle level: `Own::beds`): on a job's thread, four low cacti some 10 ms.
 pub fn made<'a>(kinds: impl IntoIterator<Item = &'a Own>) -> Vec<Made> {
@@ -92,7 +101,7 @@ fn of(kind: &Own) -> Made {
         u_toneBs: [Pad { v: V3::from([1.0; 3]), pad: 0.0 }; 2],
         ..Tree::zeroed()
     };
-    Made { models, numbers: if matches!(kind, Own::Creeper(_)) { Tree { u_crown: three([0.0, -90.0, 0.0]), ..numbers } } else { numbers }, measured }
+    Made { models, numbers: if matches!(kind, Own::Creeper(_)) { Tree { u_crown: three([0.0, -90.0, 0.0]), ..numbers } } else { numbers }, measured, glow: None }
 }
 
 /// A world's own kinds on the card: the kinds, their numbers in the trees' list, its flowers' colours, their block, when of its year they were told;
@@ -100,6 +109,8 @@ fn of(kind: &Own) -> Made {
 pub struct Sown {
     kinds: Vec<(usize, Own)>,
     numbers: Vec<Tree>,
+    /// What of each of them glows by night.
+    glows: Vec<Option<Glow>>,
     shown: Vec<(usize, Own)>,
     shown_numbers: Vec<Tree>,
     blooms: Blooms,
@@ -114,7 +125,7 @@ pub struct Sown {
 impl Sown {
     /// Its world's flowers' colours given.
     pub fn new(blooms: Blooms) -> Sown {
-        Sown { kinds: Vec::new(), numbers: Vec::new(), shown: Vec::new(), shown_numbers: Vec::new(), blooms, block: Box::new(Kinds::zeroed()), told: None, left: [false; 6], asked: None, soon: false }
+        Sown { kinds: Vec::new(), numbers: Vec::new(), glows: Vec::new(), shown: Vec::new(), shown_numbers: Vec::new(), blooms, block: Box::new(Kinds::zeroed()), told: None, left: [false; 6], asked: None, soon: false }
     }
     /// The things' kinds they are.
     pub fn kinds(&self) -> impl Iterator<Item = usize> + Clone + '_ {
@@ -123,6 +134,20 @@ impl Sown {
     /// The things' kinds those shown apart are.
     pub fn shown_kinds(&self) -> core::ops::Range<usize> {
         SHOWN..SHOWN + self.shown.len()
+    }
+    /// Whether one of its world's own kinds glows by night.
+    pub fn glows(&self) -> bool {
+        self.glows.iter().any(Option::is_some)
+    }
+    /// How bright one lying is of it on the whole, cd/m² by colour, `season` as the card has it (`Frame::u_season`): none where it does not glow, nor where it does not stand now, under the
+    /// snow, out of its season (draw/shaders/sown/kinds.wgsl `sownNow`, made/flora `thereNow`).
+    pub(crate) fn shines(&self, t: &Lying, season: f64) -> Option<[f64; 3]> {
+        let k = self.kinds.iter().position(|k| k.0 == t.kind)?;
+        self.glows.get(k)?.as_ref()?;
+        let h = 2 * t.kind + usize::from(t.south);
+        let [r, g, b, _] = self.block.glows[h];
+        let how = [self.block.own[t.kind][3], self.block.looks[h][3]].map(f64::from);
+        crate::glowing::stands_now(t, season, how, self.kinds[k].1.follows()).then_some([r, g, b].map(f64::from))
     }
     /// Which sort the world's own kind is (none: not one of these).
     pub fn lies(&self, kind: usize) -> Option<Lies> {
@@ -167,6 +192,7 @@ impl Sown {
     fn take(&mut self, kinds: Vec<(usize, Own)>, made: &[Made]) {
         self.kinds = measured(kinds, made);
         self.numbers = made.iter().take(self.kinds.len()).map(|m| m.numbers).collect();
+        self.glows = made.iter().take(self.kinds.len()).map(|m| m.glow).collect();
         self.laid_out();
     }
     /// Kinds shown apart, past the world's own (the Ascended Editor's, any form whatever its world): their models onto the card as kinds
@@ -291,12 +317,13 @@ impl Sown {
             return;
         }
         self.told = Some(phase);
-        let world = self.kinds.iter().zip(&mut self.numbers);
-        for ((kind, k), n) in world.chain(self.shown.iter().zip(&mut self.shown_numbers)) {
+        let world = self.kinds.iter().zip(&mut self.numbers).zip(self.glows.iter().copied());
+        for (((kind, k), n), glow) in world.chain(self.shown.iter().zip(&mut self.shown_numbers).zip(core::iter::repeat(None))) {
             for (h, at) in [phase, phase + later].into_iter().enumerate() {
                 let look = k.look(at, &self.blooms);
                 year_told(n, h, &look, k.waxed());
                 self.block.looks[2 * kind + h] = speck(k.far(&look), k.standing(at));
+                self.block.glows[2 * kind + h] = glow.map_or([0.0; 4], |g| speck(g.mean(look.bloom[3] + look.fruit[3]), 0.0));
             }
             scene.sown_year_told(queue, *kind, n);
         }
@@ -366,7 +393,7 @@ fn told_once(mesh: &[f32]) -> (Vec<f32>, Vec<u32>) {
 fn year_told(n: &mut Tree, h: usize, look: &LookNow, wax: f64) {
     n.u_toneAs[h] = Pad { v: three(look.tone_a), pad: 0.0 };
     n.u_toneBs[h] = Pad { v: three(look.tone_b), pad: 0.0 };
-    n.u_shares[h] = V4::new(look.leaves as f32, wax as f32, 0.0, 0.0);
+    (n.u_shares[h].x, n.u_shares[h].y) = (look.leaves as f32, wax as f32);
     (n.u_blooms[h], n.u_fruits[h]) = (four(look.bloom), four(look.fruit));
     n.u_budsOf[h] = V4::new(look.buds as f32, 0.0, 0.0, 0.0);
 }

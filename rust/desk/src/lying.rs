@@ -466,6 +466,26 @@ impl Lying {
             }
         }
     }
+    /// Whether something of what lies here glows by night, and what of it does round an eye (`Forest::shining`).
+    pub(crate) fn glows(&self) -> bool {
+        self.quarry.sown.glows()
+    }
+    pub(crate) fn shining(&self, (p, chart): (&Placed, &Chart), (eye, sun, season): ([f64; 3], f64, f64), out: &mut crate::glowing::Glowing) {
+        let [_, reach] = crate::glowing::Glowing::reach();
+        if !self.glows() {
+            return;
+        }
+        for (t, ([x, z], _)) in laid(&self.placed[0], &self.big, p, chart).chain(laid(&self.placed[1], &self.small, p, chart)) {
+            let (dx, dz) = (x - eye[0], z - eye[2]);
+            if dx * dx + dz * dz > reach * reach {
+                continue;
+            }
+            let (Some(light), Some(ball)) = (self.quarry.sown.shines(t, season), self.balls.get(t.kind)) else { continue };
+            // (As wide as it is seen from over it, half of it leaves.)
+            let (wide, lit) = (ball.radius * t.size, crate::glowing::now(t.light, sun));
+            out.small([x, t.foot + ball.centre[1].max(0.0) * t.size, z], light.map(|c| c * lit * 0.5 * core::f64::consts::PI * wide * wide), ((dx * dx + dz * dz).sqrt(), wide));
+        }
+    }
     /// Its big things near, by their tile, as they are held: for the jumper's HUD.
     pub fn big_tiles(&self) -> impl Iterator<Item = (Tile, &[world::strewn::Lying])> {
         self.big.tiles()

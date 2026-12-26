@@ -19,6 +19,7 @@ impl crate::flown::Flown {
     pub(crate) fn gate_beat(&mut self, gated: &mut Option<Gated>, (card, pool): (&Card, &Pool), scene: &mut Scene, focal: f64) {
         let which = self.over.place().mapped.facts.which;
         self.lava_beat();
+        self.plants_shine();
         if which.body != world::other_world::Body::Gate {
             // (No gate here: what is molten alone, as bright as the eye is open.)
             self.lamps_told(card, scene, sim::gate_light::numbers(None, self.over.light.open()[1], &[]), false);
