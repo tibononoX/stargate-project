@@ -1,7 +1,8 @@
 //! What a run with no window draws, seen in one all the same while the owner asks for it (2026-12-25: "a switch somewhere to have all sessions show what they
-//! do"): a file their overview writes, named by the turn a session's job runs in (`STARGATE_SHOW`, scripts/turn.mjs; a timing is told none). What was drawn is
+//! do"): a file their overview writes, named by the turn a session's job runs in (`STARGATE_SHOW`, scripts/turn.mjs). What was drawn is
 //! only read: a picture written out is the same to the bit, seen or not. Nothing in here ever stops the run it shows. Till its first picture, the game's own
-//! loading screen, with the steps the run is at (the owner, the same day, of a window left black for three minutes: "Did it hang?").
+//! loading screen, with the steps the run is at (the owner, the same day, of a window left black for three minutes: "Did it hang?"). A timing has the window too
+//! (2026-12-26: "Can timing sessions show their screens too"), without that screen, which draws beside what is timed; and in it nothing is drawn as frames are.
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread::JoinHandle;
@@ -99,7 +100,7 @@ struct Ask {
 /// A run begins: its window, its loading screen in it till something is drawn, by a thread of its own.
 pub fn begins(card: &Card) {
     let (Ok(s), Ok(mut l)) = (card.shown.0.lock(), card.shown.1.lock()) else { return };
-    if !s.asked.may() || l.on {
+    if !s.asked.may() || l.on || crate::bench::timing() {
         return;
     }
     l.on = true;

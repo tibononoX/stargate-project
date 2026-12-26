@@ -15,6 +15,10 @@ pub const NOT: &str = "not a timing, so no frame figures: ask for the turn with 
 pub fn counts() -> bool {
     in_turn(std::env::var("STARGATE_TIMING").ok().as_deref())
 }
+/// Whether it runs in a timing: what loads is timed there too.
+pub fn timing() -> bool {
+    std::env::var("STARGATE_TIMING").is_ok_and(|t| t == "1")
+}
 fn in_turn(told: Option<&str>) -> bool {
     told != Some("0")
 }
@@ -66,6 +70,10 @@ pub fn timed(card: &Card, scene: &mut Scene, n: usize) -> Result<Timed, String> 
         let mut encoder = card.device.create_command_encoder(&Default::default());
         scene.draw(&card.queue, &mut encoder, None, Some(&mut times));
         let sent = card.queue.submit([encoder.finish()]);
+        // (Seen by who asked to, once, long before the first frame that counts.)
+        if k == 1 {
+            crate::shown::frame(card, scene);
+        }
         let before = times.read;
         times.sent();
         if times.read > before && k > WARM {

@@ -18,7 +18,7 @@ use crate::view::{Slot, View, places};
 const PAUSES: &str = "What runs goes on to its end; nothing new starts until you press Start. Your own game still opens.";
 const STARTS: &str = "Those in line start again, in their order.";
 /// What "Show runs" does: what it cannot show too.
-const SHOWS: &str = "The game's hidden runs open a window too, behind your others like the open copies, titled by whose it is and what for. Their results stay the same. Tests that draw nothing have nothing to show, and timings stay hidden.";
+const SHOWS: &str = "The game's hidden runs open a window too, behind your others like the open copies, titled by whose it is and what for. Their results stay the same. A timing's window stands still while frames are timed. Tests that draw nothing have nothing to show.";
 /// What "Sound" does.
 const HEARS: &str = "The game or the editor a session has open plays its sound while you have its window in front: click it to hear it, click elsewhere and it is silent. One at a time, by itself. Hidden runs have no sound.";
 /// How high a turn's place is here, units: two lines for what runs in it.
