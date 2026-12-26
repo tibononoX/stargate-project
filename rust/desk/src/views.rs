@@ -14,6 +14,8 @@ use crate::flown::Flown;
 use crate::told::which;
 
 mod alone;
+#[cfg(feature = "driven")]
+pub(crate) use alone::put_flown;
 use alone::{anew, boarded, by_its_sun, drawn, held, near_told, parked, ridden, stood};
 
 /// A view: its name, where (latitude and longitude, degrees; none: by the gate), the hour its gate's clock shows, how high over its ground (m), turned

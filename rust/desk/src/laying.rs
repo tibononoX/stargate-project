@@ -25,7 +25,16 @@ pub enum Laying<A, B> {
     Made(Asked<A>),
     Laid(Asked<B>),
 }
-impl<A: Send + 'static, B: Send + 'static> Laying<A, B> {
+/// What may be laid by `beside`: what may go from thread to thread; in a page with threads anything, as it stays where it is made.
+#[cfg(not(all(target_arch = "wasm32", target_feature = "atomics")))]
+pub trait Laid: Send + 'static {}
+#[cfg(not(all(target_arch = "wasm32", target_feature = "atomics")))]
+impl<T: Send + 'static> Laid for T {}
+#[cfg(all(target_arch = "wasm32", target_feature = "atomics"))]
+pub trait Laid: 'static {}
+#[cfg(all(target_arch = "wasm32", target_feature = "atomics"))]
+impl<T: 'static> Laid for T {}
+impl<A: Send + 'static, B: Laid> Laying<A, B> {
     /// Whether it was made, and is on its way to the card or there.
     pub fn is_laid(&self) -> bool {
         matches!(self, Laying::Laid(_))

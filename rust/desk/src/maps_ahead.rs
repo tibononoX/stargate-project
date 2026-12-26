@@ -10,7 +10,7 @@ pub struct MapsAhead(Option<Asked<Mapper>>);
 impl MapsAhead {
     pub fn ask(&mut self, card: &Card, pool: &Pool, format: wgpu::TextureFormat) {
         let (device, queue) = (card.device.clone(), card.queue.clone());
-        self.0 = Some(pool.ask(Need::Idle, move |_| Mapper::ready(&device, &queue, format)));
+        self.0 = Some(crate::laying::beside(pool, Need::Idle, move || Mapper::ready(&device, &queue, format)));
     }
     /// Once it is there, once.
     pub fn take(&mut self) -> Option<Mapper> {
