@@ -424,12 +424,12 @@ fn main_() {
     // alone. Cut there, a moon with no air had a line across it, ticket 173.)
     c = mix(gFar, c, gKeep);
     // (Their bumps: the light as on its finer slopes, R2.)
-    let gFacing: f32 = dot(normalize(gN - gT.yzw), fr.u_sunTo);
+    let gFacing: f32 = dot(normalize(gN - gKeep * gT.yzw), fr.u_sunTo);
     lit = max(0.0, lit + 1.10 * (gFacing - facing) * min(1.5, 0.75 / max(level, 0.45)));
     lit *= 1.0 - 0.85 * gShadow;
     if (fr.u_globe.w >= 1.5) {
       wetGround_ = iceGloss_(gWet, px) * (1.0 - gShadow);
-      wetN_ = normalize(gN - gT.yzw);
+      wetN_ = normalize(gN - gKeep * gT.yzw);
     } else {
       lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);
     }
@@ -632,9 +632,10 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   c = mix(c, fr.u_snow * 0.97, lies_);
   canopy_ = woods * (1.0 - cw1_) * (1.0 - cw0_) * (1.0 - lies_) * (1.0 - lines_.x) * (1.0 - lines_.y);
   c = mix(c, stone, lines_.x);
+  c = mix(c, ice, lines_.y);
   if (told) {
     let more: vec3f = among(among(meadow_, tinted, soil_), litter, floor_) - open;
     bareMean_ = 1.0 + more * (1.0 - woods) * (1.0 - cw1_) * (1.0 - cw0_) * (1.0 - lies_) * (1.0 - lines_.x) * (1.0 - lines_.y) / max(c, vec3f(0.02));
   }
-  return mix(c, ice, lines_.y);
+  return c;
 }

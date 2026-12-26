@@ -314,11 +314,9 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
   let woods: f32 = crownsShown(stood_ * crownsC_, up, off);
   woods_g = woods;
   floor_ = floorShare(stood_ * crownsC_, soil_);
-  // (Untinted where its materials are laid one by one: by the pixel they go by, seven tenths of this one. By this one whole, both were laid over a stretch.)
-  let told: bool = fr.u_groundOn > 0.5 && 0.7 * px < 2.58;
-  let tinted: vec3f = soilC_ * bareTint(soilC_, stone_, bared_, saltK_, own_.y);
-  let litter: vec3f = floorNow_(leafC_, firsC_, north_);
-  let open: vec3f = among(among(meadow_, select(tinted, soilC_, told), soil_), litter, floor_);
+  // (Its materials in their mean, whatever the pixel: none is laid one by one here. Left out under 2.58 m as where they are, raw soil showed from over 700 m up.)
+  let bare_: vec3f = soilC_ * bareTint(soilC_, stone_, bared_, saltK_, own_.y);
+  let open: vec3f = among(among(meadow_, bare_, soil_), floorNow_(leafC_, firsC_, north_), floor_);
   // (Its trees' own colour, all their crowns together, as they are seen from there: canopy.ts; they stand on it as far as they are drawn.)
   crownNorth_ = north_;
   var c: vec3f = open;
