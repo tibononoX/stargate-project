@@ -20,7 +20,7 @@ What light falls on a place, one text for all that is drawn: the strongest light
 
 **Door**: `sim::lamps` (a small lamp told: `Lamp`, how far it lights at the most among it; `block`: all of them as the card has them, `Block`; `reach`, `face_reach`: how far a light shows; `light_at`, `asked`: the shader's own sum, for a test). In the shaders, `Falls_` and who makes one: `fallsHere_`, `fallsAt_`, `overGround_`, `fallsShip_`, `underCrowns_`; what stands in its way: `openAt`, `hillOpen_`, `landOpen`, `seaOpen`, `standsOpen_`, `shipOpen_`; the lamps': `lampsFall_`, `lampsBare_`, `lavaMore_` for the land's molten rock; `gateOn` with `gateWaved_`, `gateFalls_`; the answers many share: `plainLit_`, `thinLit_`, `litTree`, `litLight`; `carries_`.
 
-Door sum: `8fe7f9eb`
+Door sum: `483525db`
 
 ## In and out
 

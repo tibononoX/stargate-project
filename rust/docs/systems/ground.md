@@ -22,7 +22,7 @@ The land at a place: how high it stands, the water on it, its climate there, wha
 
 **Door**: for whoever stands or lands, `worlds::Ground` ([worlds](worlds.md)): it holds what must be there first. Under it, `world::ground::{one, eight}::State`: `groundHere(e)` leaves `ground_`; `groundCovers(e, wide)` leaves `covered_`, its covers as the grass on it reads them ([grass](grass.md)); `heightAt(e, px)` and `bedAt(e)` the height alone. What it is made of, for its rules and its paint: `raggedAt`, `stonyBy`, `crumbled`, `coverEnds`, `endsWide`, `seepAt` (`soils.wgsl`); its moss: `mossed` (`mossed.wgsl`); what its woods shed: `shedBy_`, `floorNow_` (`shed.wgsl`). What they are given: `patch::Globe` (its `tinted` the sky's, F4), `patch::trees::{tile_at, give}`, `patch::held::Reader`. For the lamps, what is molten round a place: `Globe::molten_round` (`patch::fires::Molten`).
 
-Door sum: `4c94473f`
+Door sum: `81e9c17e`
 
 ## In and out
 
