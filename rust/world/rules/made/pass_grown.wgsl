@@ -32,7 +32,9 @@ fn main_() {
   thingUp_ = normalize(fr.u_middle + stepIn(e));
   var kind_: i32 = -1;
   // (What lies there: none where none would be in full woods, before its land is read; which, once it is known how its trees stand: thingPlaces.ts.)
-  if (fr.u_what > 0 && !stoneMay_(site_ || ringed_(mayBe(q, 1.0, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0) >= 0 || creepAt_(q), drawOf(h, 12u), !site_, q, thingUp_)) {
+  // (What creeps there is told of each cell first, whatever else may lie in it: `creepsHere_` reads it. Asked last, after an `||`, it was the cell before's.)
+  let creeps: bool = creepAt_(q);
+  if (fr.u_what > 0 && !stoneMay_(site_ || ringed_(mayBe(q, 1.0, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0) >= 0 || creeps, drawOf(h, 12u), !site_, q, thingUp_)) {
     return;
   }
   // (What lies there, on the finest land's triangle under it, the one walked on: its three corners, how much of each. A tree: its own place alone.)

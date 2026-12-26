@@ -56,7 +56,7 @@ A rock: one more of `Family` with its row of `Ranges`. A way: one more of `Way`,
 - A law's stones as many as the plan's table has them: `a_law_lies_as_the_plan_has_it`; what they cover, each one's disc summed: `a_law_covers_what_its_stones_do`.
 - Where a kind's things begin its ground's paint ends, none between: `under_a_kind_s_floor_its_ground_is_painted_with_it`, `a_flat_one_begins_wider`.
 - Every look is worn somewhere, a river's stones its worn picture, a fresh break its broken one: `every_look_kept_is_worn_somewhere`, `a_stone_wears_what_became_of_it`.
-- The grain's two blocks are today's to the byte: `the_rocks_grain_is_today_s`.
+- The grain's two blocks go on past their sides with no seam: `the_rocks_grain_has_no_seam`.
 
 ## Why so
 

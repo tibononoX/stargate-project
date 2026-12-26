@@ -21,7 +21,6 @@ The gate where it stands on its world, drawn as today's Play in 3D draws it (`tu
 - `forms/src/gate/told.rs`
 - `forms/src/gate/told/stone.rs`
 - `forms/src/gate/told/lamps.rs`
-- `forms/tests/gate_told.rs`
 - `world/src/moment/gate_foot.rs`
 - `world/tests/gate_foot.rs`
 
@@ -55,10 +54,9 @@ Another gate's ring: `Gated::new` with its address and point of origin. Another 
 
 ## What must hold
 
-- What it is told is what today's tells: 60 drawings (ring turned, chevron locking, lamps, eyes before, behind, beside and past 90 m, lights, footings), 2,632 draw calls, 45,528 uniforms, to the bit: `the_card_is_told_what_today_s_is`.
+- Its legs as the ground's shader has them are the ring's own: `the_ground_meets_the_gate_s_legs_by_their_own_outline` (forms' `gate.rs`).
 - Its foot is its own ground, on eight worlds: the height under its legs is the ground's along its water, its covers whole, its colours light it gives back in every season: `a_gate_s_foot_is_its_own_ground`.
 - A frame with it asks for no memory: the draw list is told in a room kept from one frame to the next (`told::Room`), each draw laid as it comes: `a_beat_of_a_whole_world_asks_for_no_memory`.
-- With it in the frame, the ten views of worlds still match today's: `whole_worlds_are_drawn_as_today`.
 
 ## Why so
 

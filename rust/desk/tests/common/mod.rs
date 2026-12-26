@@ -12,12 +12,8 @@ use draw::given::Given;
 use draw::scene::Scene;
 use world::given::World_;
 
-/// A view of today's game if one is written out here, else the least that can be drawn: a slope a hundred metres off, with nothing on it.
+/// The least that can be drawn: a slope a hundred metres off, with nothing on it.
 pub fn view() -> Given {
-    Given::read(&Folder(PathBuf::from("../worlds/1km/card"))).map(|g| Given { size: [640, 360], ..g }).unwrap_or_else(|_| plain())
-}
-
-fn plain() -> Given {
     let mut frame: Box<Frame> = Box::new(Frame::zeroed());
     let mut world = World_::zeroed();
     world.R_ = 6_000_000.0;

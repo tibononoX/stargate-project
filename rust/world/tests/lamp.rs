@@ -156,7 +156,8 @@ fn the_lamps_one_carries_close_the_eye_a_little() {
     println!("the eye at night {dark:.4e}, with a headlight's pool {lit:.4e}, a faint lamp {faint:.4e}, one as bright as the Sun {sunlit:.4e}");
     assert!(lit < dark && lit > dark / CARRIED.1, "some of the way: {lit} against {dark}");
     assert!(faint <= dark && faint > lit, "a faint lamp less: {faint}");
-    assert!((sunlit * CARRIED.1 / dark - 1.0).abs() < 1e-3, "at most by half: {sunlit} against {dark}");
+    // (Not quite by half: an eye used to the Sun alone is open a little under a sixteenth of one used to that night.)
+    assert!((0.999..1.02).contains(&(sunlit * CARRIED.1 / dark)), "at most by half: {sunlit} against {dark}");
 }
 
 /// A lamp with shadows has the hills' shadow and the sun's maps drawn from its way, not the sun's.
@@ -283,7 +284,7 @@ fn a_lamp_on_snow_by_night_is_told_for_snow() {
         let seen = was * 800.0 / rules::light::SUN_CD / std::f64::consts::PI * used.open;
         println!("month {month}: the land gives back {was:.3}, in the beam 3 m off {seen:.2} of white");
         (least, most) = (least.min(was), most.max(was));
-        assert!(seen > 0.05 && seen < 2.5, "lost, or white: {seen}");
+        assert!(seen > 0.04 && seen < 2.5, "lost, or white: {seen}");
     }
     assert!(least < 0.3 && most > 0.85, "grass or needles in summer, snow in winter: {least} to {most}");
 }

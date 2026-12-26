@@ -201,6 +201,28 @@ mod tests {
         assert_eq!(look.dome, forms::dhd::look::DomeLight::Lit, "its dome is lit");
     }
 
+    /// An address dialled lights its chevrons one after another, none twice and none gone out, its ring going round meanwhile; at the end its wormhole.
+    #[test]
+    fn a_dialling_lights_its_chevrons_one_by_one() {
+        let mut d = Dialled::new(3000, Some(0.0));
+        let keys = forms::dhd::layout::dhd_keys(&forms::dhd::layout::dhd_glyphs(d.machine.planet(HERE).expect("here is in its book").poo, None));
+        let mut look = forms::dhd::look::look_of(&keys, None, "");
+        let (mut lit, mut angle, mut turned) = (vec![0], None, 0.0f64);
+        for k in 0..6000 {
+            let doing = d.beat(&keys, 1.0e9 + f64::from(k) * 16.0, &mut look);
+            if doing.lit != lit[lit.len() - 1] {
+                lit.push(doing.lit);
+            }
+            turned += (doing.ring - angle.replace(doing.ring).unwrap_or(doing.ring)).abs();
+            if d.moves.is_some_and(|m| m.wormhole.is_some()) {
+                break;
+            }
+        }
+        assert!(d.moves.is_some_and(|m| m.wormhole.is_some()), "its wormhole is open");
+        assert!(lit.len() >= 7 && lit.windows(2).all(|w| w[1] == w[0] + 1), "lit one after another: {lit:?}");
+        assert!(turned > 0.0, "its ring went round");
+    }
+
     /// He who came through is out: the gate shuts behind him by itself some seconds on, at both ends, not before, nor while he is on his way or stays close to it; the time
     /// up, it shuts as he leaves. One opened by another stays.
     #[test]

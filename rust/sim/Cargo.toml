@@ -14,5 +14,4 @@ serde_json.workspace = true
 workspace = true
 
 [dev-dependencies]
-today = { path = "../today" }
 serde_json.workspace = true
