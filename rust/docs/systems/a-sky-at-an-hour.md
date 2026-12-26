@@ -22,6 +22,7 @@ Every number the shaders are given of a world's sky, its light and its seasons, 
 - `world/src/sky/given.rs`
 - `world/tests/sky.rs`
 - `world/tests/sky_hours.rs`
+- `world/tests/night_lights.rs`
 - `world/tests/common/frame.rs`
 - `desk/tests/memory_sky.rs`
 - `desk/tests/ball.rs`
