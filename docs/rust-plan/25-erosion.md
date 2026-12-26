@@ -20,7 +20,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md); it is item 9 of [better land](08-better-la
 
 | | Step | Hours | Waits for |
 |---|---|---|---|
-| ER0 | **Measured on 2026-12-26** ([what it told](25-erosion/03-the-steps.md)); the map's time still to come. The measure, kept: how deep rivers lie, the land by its distance from the sea, the rock's accounts, its canyons, the map timed again | 4 to 6 | Nothing: beside Rivers and lakes |
+| ER0 | **Measured on 2026-12-26** ([what it told](25-erosion/03-the-steps.md)). The measure, kept: how deep rivers lie, the land by its distance from the sea, the rock's accounts, its canyons, the map timed again | 4 to 6 | Nothing: beside Rivers and lakes |
 | ER1 | **The land graded to its great rivers** | 10 to 16 | RW2, merged |
 | ER2 | **A range's foot**: plains that rise to their mountains | 3 to 5 | ER1 |
 | ER3 | **One load**: deltas and fans by what their rivers bring | 4 to 7 | A word with Rivers and lakes (`map/shapes.rs`) |

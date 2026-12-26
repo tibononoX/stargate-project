@@ -23,7 +23,7 @@ const AGAIN: u32 = 40;
 /// m³/s: what a river carries at which it is heard as the least there is, and as the most.
 const FLOWS: [f32; 2] = [0.1, 500.0];
 /// Water so deep splashes underfoot, m; so much bare rock, or loose stone, is walked on as that.
-pub const SPLASHES: f64 = 0.03;
+const SPLASHES: f64 = 0.03;
 const MOSTLY: f32 = 0.5;
 /// m of water: over one's ears. So little over a still water's top, or so near a running one, the ground is wet.
 const DROWNS: f64 = 1.7;
