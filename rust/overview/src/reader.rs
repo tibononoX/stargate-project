@@ -224,10 +224,10 @@ impl Reader {
         if let Some(pace) = seen.week.as_ref().and_then(|w| w.pace.clone()).filter(|p| self.beside && self.turns.1.pace.as_ref() != Some(p)) {
             turns::pace(&place.turns, &pace).ok();
         }
-        Some(self.to_friends(place, seen, now))
+        Some(self.web_told(place, seen, now))
     }
     /// What the friends' page is to show, sent once it is due; whether the build pushed last is live, asked: by the window alone.
-    fn to_friends(&mut self, place: &Place, mut seen: View, now: i64) -> View {
+    fn web_told(&mut self, place: &Place, mut seen: View, now: i64) -> View {
         seen.tree.web = friends::web(&place.web);
         if self.beside && self.web.due(&place.web, &seen.tree, now) {
             opens::progress(&place.repo);

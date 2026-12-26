@@ -405,7 +405,7 @@ mod tests {
         }
         assert_eq!(line.live, None, "nothing known of what is live, nothing said");
         // What everybody can play ends in a column's line too: before the first that is to come, at the end if all of it is live, at the beginning if none is.
-        let mut live = |lacks: usize| {
+        let live = |lacks: usize| {
             let all: Vec<Knot> = all.iter().cloned().enumerate().map(|(k, one)| Knot { live: k >= lacks, ..one }).collect();
             let mut line = Laid::default();
             let _ = ctx.run_ui(egui::RawInput::default(), |ui| line = lay(ui.painter(), &all.iter().enumerate().collect::<Vec<_>>(), true, 60.0 * UNIT, 7));

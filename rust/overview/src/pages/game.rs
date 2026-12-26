@@ -145,10 +145,8 @@ fn news(ui: &mut Ui, r: Rect, t: &Tree, shown: &mut Shown) {
     }
     // (The menu and the link are at the right of it, narrower than what the three choices may take.)
     let mid = Rect::from_min_max(pos2(x.max(r.left() + 42.0 * UNIT), r.top()), pos2(r.right() - 34.0 * UNIT, r.bottom()));
-    if let Some(l) = t.live.as_ref().filter(|_| mid.width() > 16.0 * UNIT) {
-        if live(ui, mid, l) {
-            (which, back, shown.game.area, shown.game.go) = (Which::Came, true, None, Go::Live);
-        }
+    if t.live.as_ref().filter(|_| mid.width() > 16.0 * UNIT).is_some_and(|l| live(ui, mid, l)) {
+        (which, back, shown.game.area, shown.game.go) = (Which::Came, true, None, Go::Live);
     }
     let stop = if t.live.is_some() { mid.left().min(at.left()) } else { at.left() };
     let room = stop - x - UNIT;
