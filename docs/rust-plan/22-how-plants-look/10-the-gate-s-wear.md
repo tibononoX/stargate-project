@@ -30,4 +30,5 @@ Nothing without its cause: none of it on a world of bare rock without air, but a
 ## The steps
 
 1. The paint, its numbers, the plant's traces: done, 2026-12-26.
-2. Looked at in a jungle, in snow, in sand, in a temperate wood; the signs read from where one dials; timed.
+2. Looked at on worlds 3000 (a wood, overgrown), 3015 (sand), 3018 (a wood), 3009 (snow on grass), 3254 and 3374 (ice): done, 2026-12-26; the owner: "I love your results".
+   Timed alone, with it and without, twice, 2560 x 1440, worlds 3000 and 3374, far and near: 0.03 to 0.3 ms more, 0.1 on the whole.

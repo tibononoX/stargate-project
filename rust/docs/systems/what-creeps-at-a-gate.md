@@ -18,7 +18,7 @@ A world's own creeping plant round its gate: over the ground, up the gate's oute
 
 **Door**: `forms::climbers::creep`: `Creep` (which climber, how much of it, 0 to 1), `Land` (`places`: where the ground is read), `Where`, `crept` (whole, and as the first opening leaves it), `much_of`; `patch::Patch`, `spread_of`; `world::numbers::creeping`: `creeping`, `patches`, `laid`, `KIND`; `World::creepers`; `creepsHere_`, `creepAt_`, `creepKept_`; `Forest::creep`; `--creepers=0.6` (`0.6,7`: as world 7 has it).
 
-Door sum: `12aced6b`
+Door sum: `382a63ad`
 
 ## In and out
 

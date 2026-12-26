@@ -57,11 +57,7 @@ impl crate::flown::Flown {
             if let Some(foot) = ground.foot(&place, squares, f, &self.over.light.sky.colors) {
                 gated.foot = foot;
                 if let (Some(stands), true) = (ground.stands(&place, squares), in_view) {
-                    let (light, leaves) = (&self.over.light, gated.creepers.leaves);
-                    let snows = world::sky::seasons::Year::of(&place, 0.0).snows;
-                    let year = world::sky::seasons::Year::at(light.hour.season, snows);
-                    let lain = world::moment::gate_worn::lain(&stands, &foot, year, light.sky.airless(), leaves.map(|l| l.1));
-                    scene.worn_told(&card.queue, &crate::gated::worn(&lain, leaves.map(|l| l.0).unwrap_or_default(), which.seed));
+                    self.weathered((card, scene), (&stands, &foot, which.seed), &gated.creepers);
                 }
             }
             if gated.along.is_none() {

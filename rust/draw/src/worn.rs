@@ -18,6 +18,11 @@ pub struct Worn {
 pub(crate) const BLOCK: &str = "wrn";
 
 impl crate::scene::Scene {
+    /// Its block there, as they are given: nothing on them yet.
+    pub(crate) fn worn_held(&mut self, device: &wgpu::Device) {
+        let d = wgpu::BufferDescriptor { label: Some(BLOCK), size: size_of::<Worn>() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
+        self.data.buffers.entry(BLOCK.into()).or_insert_with(|| device.create_buffer(&d));
+    }
     /// What lies on them now.
     pub fn worn_told(&self, queue: &wgpu::Queue, now: &Worn) {
         if let Some(buffer) = self.data.buffers.get(BLOCK) {
