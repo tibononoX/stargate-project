@@ -277,7 +277,8 @@ fn lavaShape_(px: f32) -> f32 {
     if (own > 0.42) {
       continue;
     }
-    let turn: vec2f = normalize(vec2f(lavaHash_(c + 311.0), lavaHash_(c + 317.0)) - 0.5 + vec2f(1e-3, 0.0));
+    let turn0: vec2f = vec2f(lavaHash_(c + 311.0), lavaHash_(c + 317.0)) - 0.5 + vec2f(1e-3, 0.0);
+    let turn: vec2f = turn0 / max(length(turn0), 1e-4);
     let from_: vec2f = p - (c + 0.5 + 0.6 * (vec2f(lavaHash_(c + 331.0), lavaHash_(c + 337.0)) - 0.5)) * s;
     let o: vec2f = vec2f(from_.x * turn.y - from_.y * turn.x, dot(from_, turn));
     let f: vec2f = o / vec2f(6.0 + 4.0 * own, mix(8.0, 19.0, lavaHash_(c + 347.0)));
