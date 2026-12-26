@@ -111,7 +111,7 @@ fn shownOnGround(shown_: f32, q_: vec3f, y: f32, n: vec3f) -> f32 {
   // (None on bare rock or snow: the ground's own lines there, glTrial.ts linesAt; docs/LAND_UP_CLOSE_PLAN.md phase 1.)
   let rough_: f32 = 260.0 * (lookAt_(15, LOOK15_, q_, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q_, 46) - 0.5) + farRough(normalize(fr.u_up + q_ / world_.R_), 0.0);
   let over_: f32 = steepOver(n.y, y);
-  let bare_: f32 = max(smoothstep(-12.0 * fr.u_here.z, 12.0 * fr.u_here.z, 3.0 - summerHere(y + rough_)), smoothstep(-0.01, 0.01, over_));
+  let bare_: f32 = max(smoothstep(-12.0 * fr.u_here.z, 12.0 * fr.u_here.z, 3.0 - summerHere(y + rough_)) * highland_(y + rough_), smoothstep(-0.01, 0.01, over_));
   // (Few on a stony slope, as its ground is painted there: soils.wgsl; asked only where a slope could be one.)
   if (over_ > -0.2 && n.y < 0.99) {
     let border_: f32 = raggedAt(q_, 0.0);

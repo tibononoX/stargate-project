@@ -306,6 +306,10 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   if (burns()) {
     snowNow_ *= (1.0 - smoothstep(-28.0, -6.0, fireField_)) * select(1.0, 1.0 - clamp(fireEdge_, 0.0, 1.0), fireYears_ < 4.0);
   }
+  // (It lies on bare rock too, but where that is steep, as the far land has it: near, the rock was laid over it. Under both none of its covers is asked, `bareAll_`.)
+  let lain_: f32 = snowNow_ * smoothstep(0.70, 0.82, n.y);
+  snowNow_ = mix(snowNow_, 1.0, lines_.x * smoothstep(0.0, 0.1, lain_));
+  lines_.x *= 1.0 - lain_;
 }
 
 // (The ground at one's feet: the far land's own covers under its detail, its snow lying now among them, docs/land-up-close-plan/10 R1.)
@@ -326,7 +330,7 @@ fn summerOwn(high: f32) -> f32 {
 fn linesAt(q: vec3f, high: f32, n: vec3f) -> vec2f {
   let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5) + farRough(nearWay_, 0.0);
   // (A world without water has neither its snow line nor its bare rock over its trees' line: its ground by its past, its caps, kit.ts.)
-  let bare: f32 = max(tone(3.0 - summerOwn(high + rough), 12.0 * fr.u_land.z) * (1.0 - isDry()), tone(steepOver(n.y, high), 0.035));
+  let bare: f32 = max(tone(3.0 - summerOwn(high + rough), 12.0 * fr.u_land.z) * highland_(high + rough) * (1.0 - isDry()), tone(steepOver(n.y, high), 0.035));
   return vec2f(bare, tone(-1.0 - summerOwn(high + 0.7 * rough - 900.0 * max(0.0, 0.78 - n.y)), 14.0 * fr.u_land.z) * (1.0 - isDry()));
 }
 
