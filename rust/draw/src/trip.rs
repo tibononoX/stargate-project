@@ -160,7 +160,7 @@ impl crate::scene::Scene {
     }
     /// The tunnel taken from the scene of the world left, to go on over this one's from its next frame with no seam: its mesh, its wall's light, the last
     /// view; whether it is what the frame shows.
-    pub fn trip_from(&mut self, left: &mut crate::scene::Scene) {
+    pub(crate) fn trip_from(&mut self, left: &mut crate::scene::Scene) {
         self.trip = std::mem::take(&mut left.trip);
         // (What it is drawn by goes with the shaders' own scene: put together again at its next frame.)
         self.trip.groups.clear();
