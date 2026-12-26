@@ -1,3 +1,6 @@
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -134,5 +137,38 @@ describe('the Android app (Digital Asset Links)', () => {
     expect(loadConfig({}).android).toEqual({ package: 'fr.tibuntu.stargate', certFingerprints: [] });
     expect(loadConfig({ ANDROID_CERT_SHA256: `${key.toLowerCase()}, ${key}`, ANDROID_PACKAGE: 'x.y' }).android).toEqual({ package: 'x.y', certFingerprints: [key, key] });
     expect(() => loadConfig({ ANDROID_CERT_SHA256: 'AB:CD' })).toThrow(/ANDROID_CERT_SHA256/);
+  });
+});
+
+describe("the friends' page", () => {
+  const key = 'a key of this test';
+  const link = 'L'.repeat(32);
+  const list = { live: null, areas: [], cards: [] };
+  const kept = fs.mkdtempSync(path.join(os.tmpdir(), 'friends-'));
+  afterAll(() => fs.rmSync(kept, { recursive: true, force: true }));
+  const site = () => testApp({ config: { webDir: web.dir, dataDir: kept, friendsKey: createHash('sha256').update(key).digest('hex') } }).app;
+
+  it('is under its link alone, for whoever has no account, and is none of the site without its key', async () => {
+    const on = site();
+    const sent = await request(on).put('/progress/in/list').set('Authorization', `Bearer ${key}`).set('Content-Type', 'text/plain').send(JSON.stringify({ link, list }));
+    expect(sent.body).toEqual({ cards: 0, gone: 0 });
+    const page = await request(on).get(`/progress/${link}/`);
+    expect([page.status, page.text.includes('page.js')]).toEqual([200, true]);
+    expect(page.headers['x-robots-tag']).toContain('noindex');
+    expect(page.headers['set-cookie']).toBeUndefined();
+    expect((await request(on).get(`/progress/${link}/ChakraPetch-Medium.ttf`)).status).toBe(200);
+    expect((await request(on).get(`/progress/${link}`)).headers.location).toBe(`/progress/${link}/`);
+    for (const wrong of ['/progress', '/progress/', `/progress/${link}x/`, `/progress/${link}/link.txt`, '/progress/in/have']) {
+      const res = await request(on).get(wrong);
+      expect([wrong, res.status, res.text]).toEqual([wrong, 404, 'not found']);
+    }
+    expect((await request(on).get('/play')).text).toContain('<title>Stargate</title>');
+    expect((await request(app()).get(`/progress/${link}/`)).text).toContain('<title>Stargate</title>');
+  });
+
+  it('takes its key by a SHA-256 alone', () => {
+    expect(loadConfig({}).friendsKey).toBeNull();
+    expect(loadConfig({ FRIENDS_KEY_SHA256: 'AB'.repeat(32) }).friendsKey).toBe('ab'.repeat(32));
+    expect(() => loadConfig({ FRIENDS_KEY_SHA256: key })).toThrow(/FRIENDS_KEY_SHA256/);
   });
 });
