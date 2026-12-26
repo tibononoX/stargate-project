@@ -1,4 +1,4 @@
-//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/strewn, relief, stones/dressed, stones/faced, stones/kinds, stones/seated
+//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/groundPaint, made/inputs, made/strewn, relief, stones/dressed, stones/faced, stones/ice, stones/kinds, stones/seated
 
 // A world's own stone lit, a pixel: as today's rocks are (made/pass_things), in the trees' light as their wood; painted by its kind, in its rock's pictures
 // (stones/dressed), or plain where they are still to be painted; then its polish and its sheen, where its star shines off it.
@@ -20,7 +20,13 @@ fn main_() {
   let height_: f32 = v_spot.y * stoneTold_(kind, 0).w / v_over.y;
   var c: vec3f = v_color;
   rockPx_ = spotPx_;
-  if (wears_ >= 0) {
+  var clear_: f32 = 0.0;
+  if (isIced_(kind)) {
+    let ice_: vec4f = icedStone_(kind, on_, &bent_, v_ground.xyz, v_over.y, max(v_over.x, 0.0), v_rocky.z, v_grows.w, spotPx_, n.y);
+    // (Each its own shade, as near.wgsl gives it.)
+    c = ice_.xyz * (0.82 + 0.34 * v_grows.w);
+    clear_ = ice_.w;
+  } else if (wears_ >= 0) {
     c = stoneDressed_(kind, wears_, on_, &bent_, v_color, v_grows.xy, v_rocky.z, left_, v_grows.w, spotPx_, n.y, dot(n, fr.u_shady), height_);
   }
   n = normalize(v_to * bent_);
@@ -35,7 +41,9 @@ fn main_() {
   // (What fills its low places has none of them any more.)
   n = normalize(mix(n, out_, 0.6 * foot_.w));
   // (The season's snow on it, as on the ground round it.)
-  let snowed_: f32 = v_snow * smoothstep(0.2, 0.65, n.y + ragged_);
+  // (What broke off ice did so lately: two in three have hardly any yet.)
+  let lately_: f32 = select(1.0, mix(0.2, 1.0, smoothstep(0.6, 0.85, fract(7.3 * v_grows.w))), isIced_(kind) && !icedStands_(kind));
+  let snowed_: f32 = v_snow * lately_ * smoothstep(0.2, 0.65, n.y + ragged_);
   c = mix(c, fr.u_snow, snowed_);
   let way: vec3f = normalize(v_at - fr.u_eyeAt);
   let falls_: Falls_ = fallsHere_();
@@ -50,6 +58,7 @@ fn main_() {
     return;
   }
   c = litTree(falls_, reflects(c), n, 0.0, left_, vec4f(0.0), way, open_);
+  c += icedLight_(falls_, clear_ * (1.0 - foot_.w) * (1.0 - snowed_), v_at, n, out_, way, v_over.y, v_rocky.z, left_, open_);
   let how_: vec4f = stoneTold_(kind, 2);
   if (how_.z + how_.w > 0.01) {
     let back_: f32 = max(0.0, dot(reflect(way, normalize(mix(normalize(v_out), n, 0.5))), falls_.to));

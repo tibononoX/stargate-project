@@ -184,7 +184,7 @@ mod tests {
     #[test]
     fn a_look_is_a_program_of_no_frame() {
         let all: Vec<&crate::bound::Program> = made::PROGRAMS.iter().filter(|p| p.name.starts_with("look.")).collect();
-        assert_eq!(all.len(), 28, "the nine rocks' twenty-one, their lichens, their moss, the five barks");
+        assert_eq!(all.len(), 30, "the nine rocks' twenty-one, the ice's two, their lichens, their moss, the five barks");
         for p in all {
             let (rock, letter) = p.name["look.".len()..].split_once('.').expect("its rock and its letter");
             assert!(p.own.is_empty() && p.pixels.is_some(), "{}", p.name);

@@ -405,9 +405,9 @@ impl Walking {
         let mapped = self.map.is_some() || self.rig.as_ref().is_some_and(|r| r.map > 0.0);
         let under = RefCell::new(under);
         let last = Cell::new(at.y - EYES);
-        // (Where its squares are not there yet, the ground as it last was. No water holds him up: he walks on its bed, `Under::bottom`.)
+        // (Where its squares are not there yet, the ground as it last was. No open water holds him up: he walks on its bed, `Under::bottom`; its ice does.)
         let bed = |x: f64, z: f64| {
-            if let Some(ground) = under.borrow_mut().bottom(chart.way([x, z], r), squares) {
+            if let Some(ground) = under.borrow_mut().bottom(chart.way([x, z], r), squares, at.y - EYES) {
                 last.set(ground);
             }
             last.get()

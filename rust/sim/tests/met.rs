@@ -86,3 +86,11 @@ fn a_stone_lies_as_its_slope_has_it() {
         assert!(level.iter().any(|x| *x < -0.9) && level.iter().any(|x| *x > 0.9), "{turned:?}: any way on the level");
     }
 }
+
+/// A tower of ice stands upright on the steep end of its glacier, any way round: lying as its ground did, a crowd of them stuck out of it like planks.
+#[test]
+fn a_tower_of_ice_stands_upright_on_a_steep_slope() {
+    let all: Vec<[f64; 9]> = (0..32).map(|i| laid(Lies { turned: Turned::Upright, lean: 0.0 }, f64::from(i) / 32.0 * std::f64::consts::TAU, [0.8, 1.0, 0.4])).collect();
+    assert!(all.iter().all(|to| to[4] > 7f64.to_radians().cos()), "{:?}", all[0]);
+    assert!(all.iter().any(|to| to[0] < -0.9) && all.iter().any(|to| to[0] > 0.9));
+}

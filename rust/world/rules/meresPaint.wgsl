@@ -1,4 +1,4 @@
-//! uses: fromHigh, made/blocks, made/cover, made/crowns, made/globe, made/ground, made/nearWaterPaint, meres, world
+//! uses: fromHigh, lakeIce, made/blocks, made/cover, made/crowns, made/globe, made/ground, made/nearWaterPaint, meres, world
 
 // The meres a piece is too coarse to hold, their share of the near land (9b, q; the owner's even rule: no size of detail appears or vanishes on the way
 // down). The near land draws a lake district's smallest lakes where its pieces' points are near enough to hold them (meres.wgsl: from 1 to 2 of their
@@ -43,6 +43,6 @@ fn meresOver(c: vec3f, high: f32, spacing: f32) -> vec3f {
   let deep: f32 = 4.0;
   let sooner: f32 = 1.5 * smoothstep(-300.0, 0.0, -deep);
   let ice: f32 = max(smoothstep(2.0, -1.0, own_.x - fr.u_land.z * high - sooner), smoothstep(-1.0, 1.0, (-1.0 - (seasonC_ - 1.5 * fieldC_) + sooner) / 0.3));
-  let still: vec3f = mix(seaAt(-deep), mix(vec3f(0.660, 0.770, 0.820), fr.u_snow * 0.97, 0.75), ice);
+  let still: vec3f = mix(seaAt(-deep), lakeIceOf_(seaAt(-deep), lakeSnowed_(own_.x - fr.u_land.z * high)), ice);
   return mix(c, still, share);
 }

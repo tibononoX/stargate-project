@@ -78,7 +78,8 @@ var<private> bareAll_: bool = false;
 // Under so much of radius, m, a moon is a rock, lumpy (world/src/map/rock.rs): most of its ground stands kilometres over its sphere, none of it mountains.
 const ROCK_UNDER_: f32 = 300000.0;
 
-fn coversHere(q: vec3f, high: f32, n: vec3f, px: f32, way: vec3f) {
+fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
+  let n: vec3f = iceLevel_(n_in);
   nearWay_ = way;
   toneQ_ = q;
   // (Where it lies and how its slope faces: docs/LAND_UP_CLOSE_PLAN.md phase 4.)
@@ -419,7 +420,7 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, fine: f32, lines: vec2f, 
       ice = iceSeen_(q, p, v_out.xz / max(v_out.y, 0.1), px, stone, snowNow_) * (1.0 + 0.06 * (grain - 0.5));
     }
     c = mix(c, ice, cw0_);
-    c = mix(c, snow * 0.97, snowNow_ * mix(1.0, 0.55, (*wood)));
+    c = mix(c, snow * 0.97, snowNow_ * (1.0 - iceWalled_) * mix(1.0, 0.55, (*wood)));
     c = mix(c, rock, lines.x);
     c = mix(c, ice, lines.y);
   }

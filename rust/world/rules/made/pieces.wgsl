@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, glaciers, kit, made/blocks, made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, overBeds, relief, shallows, sums, world
+//! uses: bound, glaciers, iceOpens, kit, made/blocks, made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, overBeds, relief, shallows, sums, world
 
 // The coldest a point keeps its warmth as, °C: nothing is colder. (From -200 on, a moon whose ice begins colder than that had none of it near, all of it from
 // afar: 2026-12-25.)
@@ -74,6 +74,21 @@ fn waterOfPiece_(w: vec4f) -> u32 {
   let v: u32 = waterPacked(w.x, w.y, w.z, w.w);
   return select(v, v & ~RIVER_BITS_, (v >> 19u) <= ICE_PACKED_);
 }
+// What a point of a piece's ice tells of a crack it is in or beside, in the bits an ice leaves free there, its gravel's and its river's: a depth `m`, the finer the less it is;
+// at the corners of its triangles how much lower than its ground they are, at the points between how deep the crack is so far along it (iceOpens.wgsl). Read back, under 0: none is near.
+const CUT_BITS_: u32 = 15u;
+const CUT_MOST_: f32 = 36.0;
+fn cutPacked_(m: f32) -> u32 {
+  let k: u32 = u32(sqrt(clamp(m / CUT_MOST_, 0.0, 1.0)) * 239.0 + 0.5);
+  return ((k / 15u) << 14u) | (k % 15u + 1u);
+}
+fn cutOf_(v: u32) -> f32 {
+  if ((v >> 19u) > ICE_PACKED_ || (v & CUT_BITS_) == 0u) {
+    return -1.0;
+  }
+  let k: f32 = f32(((v >> 14u) & 15u) * 15u + (v & CUT_BITS_) - 1u) / 239.0;
+  return CUT_MOST_ * k * k;
+}
 
 fn waterPacked(deep: f32, river: f32, salt: f32, gravel: f32) -> u32 {
   let root: f32 = sign(deep) * sqrt(abs(deep));
@@ -82,7 +97,8 @@ fn waterPacked(deep: f32, river: f32, salt: f32, gravel: f32) -> u32 {
   // of a 63rd its streaks had straight edges, two metres apart. The finest five of its fourteen where a point of a piece keeps its river's number, RIVER_BITS_.)
   if (d <= ICE_PACKED_) {
     let across: u32 = u32(clamp(0.5 + 0.5 * salt, 0.0, 1.0) * 16383.0 + 0.5);
-    return ((((d << 19u) | ((across >> 5u) << 5u)) | ((across & 31u) << 14u)) | select(0u, 16u, gravel < -0.5)) | u32(clamp(select(gravel, -1.0 - gravel, gravel < -0.5), 0.0, 1.0) * 15.0 + 0.5);
+    // (No gravel of its own: cutPacked_.)
+    return (((d << 19u) | ((across >> 5u) << 5u)) | ((across & 31u) << 14u)) | select(0u, 16u, gravel < -0.5);
   }
   return ((((d << 19u) | (u32(clamp(river, 0.0, 1.0) * 127.0 + 0.5) << 12u)) | (u32(clamp(salt, -1.0, 1.0) * 63.0 + 63.5) << 5u)) | select(0u, 16u, gravel < -0.5)) | u32(clamp(select(gravel, -1.0 - gravel, gravel < -0.5), 0.0, 1.0) * 15.0 + 0.5);
 }
@@ -90,7 +106,7 @@ fn waterPacked(deep: f32, river: f32, salt: f32, gravel: f32) -> u32 {
 fn waterFrom(v: u32) -> vec4f {
   let root: f32 = f32(v >> 19u) * 0.002930045171529728 + -8.0;
   if ((v >> 19u) <= ICE_PACKED_) {
-    return vec4f(root * abs(root), 0.0, f32((((v >> 5u) & 511u) << 5u) | ((v >> 14u) & 31u)) / 8191.5 - 1.0, select(f32(v & 15u) / 15.0, -1.0 - f32(v & 15u) / 15.0, (v & 16u) != 0u));
+    return vec4f(root * abs(root), 0.0, f32((((v >> 5u) & 511u) << 5u) | ((v >> 14u) & 31u)) / 8191.5 - 1.0, select(0.0, -1.0, (v & 16u) != 0u));
   }
   return vec4f(root * abs(root), f32((v >> 12u) & 127u) / 127.0, (f32((v >> 5u) & 127u) - 63.0) / 63.0, select(f32(v & 15u) / 15.0, -1.0 - f32(v & 15u) / 15.0, (v & 16u) != 0u));
 }
@@ -348,7 +364,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   let cut: f32 = (frostOf(own, g, lastMap.y, lastMap.y + year.x) + peatOf(own, g, lastMap.y, lastMap.y + year.x, wets, slopes_)) * clamp(over / 2.0, 0.0, 1.0) * mereBy_ * banks.w * smoothstep(20.0, 50.0, gate);
   // (Its craters, as a piece so coarse sees them, none round the gate: relief.ts cratersOf, by its ground's age there, its map's height over its sea.)
   h += cratersOf(own, d, lastMap.x, g) * smoothstep(20.0, 50.0, gate);
-  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high) + cut;
+  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high, own) + cut;
   h = shallowsOver(water, h, lastMap, year.x, d, gate, fr.u_high);
   // (Its rivers' beds cut into it, its water: nearWater.ts.)
   let lies: vec2f = threadsOf(own, water);
@@ -359,6 +375,18 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   lastRivers = riversKept(water, lies, px);
   seaHere_ = water.a.x > -0.5;
   h = glacierOn(wet.x);
+  // (Its ice's open cracks: iceOpens.wgsl.)
+  // (No deeper than its ground stands over its water, none at its lake's or its river's edge, but in a glacier, whose ice hides them.)
+  let room: f32 = max(0.9 * overWater(h + fr.u_high, water.a.x, water.calm) * mereBy_ * banks.w, 4.0 * (h - wet.x));
+  let opens: f32 = iceOpens_(own, d, h - wet.x, room, lastMap.y + year.x + glacierCold_ - fr.u_land.z * (h + fr.u_high - lastMap.x), slopes_, px, gate);
+  h -= opens;
+  // (Told, so that its walls are painted as its ice's, from their very lip: ice.wgsl iceWall_; as little bare as is told.)
+  if (iceLip_ && lastWater.x < -5.0) {
+    if (lastWater.x > -60.08) {
+      lastWater = iceTold_(0.02, 0.0, 0.0);
+    }
+    lastRivers = vec3u(0u);
+  }
   // (The gate on its own ground from any distance: round it, as far as the piece is coarse, its land at the gate's height, so that the triangles
   // under the gate lie there; some 1 degree across from wherever such a piece is drawn, a few tens of metres high. None at the finest: the land
   // walked on. docs/PLANET_TERRAIN_PLAN.md phase 3: 89 m over it from 100 km before.)

@@ -323,7 +323,11 @@ fn cloudIn_(p: vec2f, wide: f32, k: u32, px: f32) -> f32 {
   var by: f32 = 0.5333;
   var size: f32 = wide;
   for (var i: u32 = 0u; i < 4u; i++) {
-    sum += by * mix(onDrift_(onSpun_(0.7 + 1.9 * f32(i)) * p / size, k + i), 0.5, smoothstep(size / 6.0, size / 2.0, px));
+    var here: f32 = 0.5;
+    if (px < 0.5 * size) {
+      here = mix(onDrift_(onSpun_(0.7 + 1.9 * f32(i)) * p / size, k + i), 0.5, smoothstep(size / 6.0, size / 2.0, px));
+    }
+    sum += by * here;
     by *= 0.5;
     size *= 0.47;
   }

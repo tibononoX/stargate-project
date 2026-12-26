@@ -112,7 +112,7 @@ pub const HELP: Page = Page {
             name: "Mushrooms: the form",
             does: "One of the seven forms, each a group of its caps. Here: one the world has in its woods or its moist meadows (four at most), shown as it has it; any other, as it would grow there.",
         },
-        Part { name: "Stones: the rock", does: "One of the nine rocks. Here: one the world's stones are of (its bedrock, and what else its crust makes), shown as it lies there." },
+        Part { name: "Stones: the rock", does: "One of the nine rocks, or ice. Here: one the world's stones are of (its bedrock, and what else its crust makes), shown as it lies there." },
         Part {
             name: "Stones: how it came",
             does: "What broke it and brought it: fallen from a cliff, carried by ice, rolled by a river or the sea, weathered where it lies... Its size, its wear and how deep it sits are by this. Here: one of this rock's on this world.",

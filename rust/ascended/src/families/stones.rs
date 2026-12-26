@@ -1,4 +1,4 @@
-//! The Nature Viewer's stones (docs/ascended-editor-plan/04-the-phases.md, A9): the plant maker's nine rocks by the eleven ways a stone comes to lie
+//! The Nature Viewer's stones (docs/ascended-editor-plan/04-the-phases.md, A9): the plant maker's nine rocks and ice by the fourteen ways a stone comes to lie
 //! (`forms::rocks`); the world's own sixteen at most, its bedrock's and what else its crust makes (`numbers::stones`), any other laid as the
 //! world's ground of that way would have it.
 use desk::flown::Flown;

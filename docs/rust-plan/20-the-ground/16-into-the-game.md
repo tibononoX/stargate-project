@@ -60,6 +60,6 @@ Each is looked at in the game in the same places before and after, timed, read b
 | **4. The stones laid** (M4), with World - Plant generator (built and seen, 2026-12-24) | The painted stones in the place of today's small ones, by `stonesUnder_` and the groups; their mean past where they are seen; their tails of sand made lighter first; the flat flecks strewn today leave | Stony soil, a desert, scree's foot, snow |
 | **5. The leaves fallen** (M3's, in the game; built, 2026-12-24) | Broad leaves and needles, by the wood and the season | One wood in four seasons, a taiga, a jungle, a desert (none) |
 
-Then [M5 with G5](10-in-layers.md#the-steps), what lies where by the land's shape. **Small sticks painted in the ground** stay out until the owner has seen them in pictures (part 10, "For the owner").
+Then [M5 with G5](10-in-layers.md#the-steps), what lies where by the land's shape. **Small sticks painted in the ground** go in on 2026-12-25, seen by the owner in pictures (part 10, "For the owner").
 
 **Timed for each piece**: what a layer costs to paint; a tile of the rings; a frame standing, and on steep ground worked out anew; the browser version with the last of them.

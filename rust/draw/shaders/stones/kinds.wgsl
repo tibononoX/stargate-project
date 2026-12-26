@@ -23,6 +23,13 @@ fn stoneSide_(told: f32) -> vec3f {
   return normalize(vec3f(p - select(vec2f(-back), vec2f(back), p >= vec2f(0.0)), deep));
 }
 
+// Whether a kind is of ice (stones/ice.wgsl; its last row: forms::rocks::looks `ICE_BEDS`, where a rock tells how it lies in layers); whether it stands, or fell;
+// whether it is old and grey, where there is no air; how much of its ground's colour is in what fell, the smaller the more (`r` its ball's half width, m).
+fn isIced_(kind: i32) -> bool { return (i32(stoneTold_(kind, 7).w + 0.5) >> 3u) == 6; }
+fn icedStands_(kind: i32) -> bool { return stoneTold_(kind, 4).x > 0.5; }
+fn icedOld_(kind: i32) -> bool { return stoneTold_(kind, 4).y < 0.5; }
+fn icedGround_(r: f32) -> f32 { return 0.62 * (1.0 - 0.55 * smoothstep(0.5, 1.7, r)); }
+
 // A kind and its model's level in the number a stone lying is told by: 0 to 63 its kind, then 64 for its middle level.
 fn stoneKind_(own: f32) -> i32 { return i32(own + 0.5) & 63; }
 fn stoneLevel_(own: f32) -> i32 { return i32(own + 0.5) >> 6u; }
@@ -32,9 +39,9 @@ fn stoneLess_(px: f32) -> f32 { return clamp((130.0 - px) / 8.0, 0.0, 1.0); }
 fn stoneGone_(px: f32) -> f32 { return clamp((24.0 - px) / 2.0, 0.0, 1.0); }
 
 // From its own frame to the world's: turned, then laid as its ground lies (g: its way up), as its kind came to rest. Any way; the bedrock itself all
-// alike, half as steep as its ground; a river's down its slope, dipping up it; a fallen one's length down its slope, either end first. Every other one but
-// the bedrock (by the last bit of its turn, one of 1024) its form's mirror image, across it, its dip as it was: twice the shapes for nothing. A CHANGE
-// TO THIS IS A CHANGE TO sim/src/met.rs `laid`: whoever walks meets it where it is drawn.
+// alike, half as steep as its ground; a river's down its slope, dipping up it; a fallen one's length down its slope, either end first; a tower of ice upright, a seventh
+// as steep as its ground. Every other one but the bedrock (by the last bit of its turn, one of 1024) its form's mirror image, across it, its dip as it was: twice the
+// shapes for nothing. A CHANGE TO THIS IS A CHANGE TO sim/src/met.rs `laid`: whoever walks meets it where it is drawn.
 fn stoneLaid_(kind: i32, turn_in: f32, g_in: vec3f) -> mat3x3f {
   let how: vec4f = stoneTold_(kind, 2);
   let turned: i32 = i32(how.x + 0.5);
@@ -43,6 +50,8 @@ fn stoneLaid_(kind: i32, turn_in: f32, g_in: vec3f) -> mat3x3f {
   if (turned == 1) {
     g = normalize(g + vec3f(0.0, 1.0, 0.0));
     turn *= 0.05;
+  } else if (turned == 4) {
+    g = normalize(g + vec3f(0.0, 6.0, 0.0));
   } else {
     if (how.y > 0.0) {
       g = normalize(g + how.y * vec3f(sin(7.0 * turn), 0.0, cos(7.0 * turn)));

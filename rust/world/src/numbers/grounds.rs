@@ -102,6 +102,15 @@ pub fn grounds_of(map: &GlobeMap, on: &[Option<Q>], world: &Whose) -> Laid {
         let bits = mask([Cover::Map(Q::LavaPlain), Cover::FreshLava, Cover::OldLava].into_iter());
         ways.push((Way::Lava, bits, lava.or(anywhere.map(|p| Place { share: 0.01, ..p }))));
     }
+    // (What stands on its ice, and what broke off it (docs/rust-plan/20, part 15, I5): cut by the sun where there is no air. A glacier's tongue may be narrower
+    // than its map's cells: where its land is cold enough for one.)
+    let iced = mask([Cover::Map(Q::Ice)].into_iter());
+    let tongues = anywhere.filter(|_| wet && FROZEN.iter().any(|c| mean(c) < 0.0)).map(|p| Place { mean: -8.0, share: 0.01, ..p });
+    if let Some(p) = place(iced).or(tongues) {
+        for w in [if air < WINDLESS { Way::Blade } else { Way::Tower }, Way::Block] {
+            ways.push((w, iced, Some(Place { wets: if air < WINDLESS { 0.0 } else { p.wets.max(0.05) }, ..p })));
+        }
+    }
     // (Frost splits rock where its year sits long enough between -3 and -8 degrees.)
     let there: Vec<(Way, u32, Place)> = ways.into_iter().filter_map(|(w, b, p)| p.map(|p| (w, b, p))).filter(|(w, _, p)| *w != Way::Frost || p.splitting() > 0.02).collect();
     let regime = planet_body(env, world.seed).regime;

@@ -73,13 +73,39 @@ fn mix_(x: i32, y: i32, n: i32) -> u32 {
   return h ^ (h >> 16u);
 }
 
+// `same`, and how it rises along each of its ways (yz).
+fn sameD_(p: vec2f, n: i32) -> vec3f {
+  let cell: vec2f = floor(p);
+  let i: vec2i = vec2i(cell);
+  let t: vec2f = p - cell;
+  let f: vec2f = t * t * (3.0 - 2.0 * t);
+  let d: vec2f = 6.0 * t * (1.0 - t);
+  let x: u32 = u32(i.x) * 374761393u;
+  let y: u32 = u32(i.y) * 668265263u;
+  let k: u32 = u32(n) * 1274126177u;
+  var h: vec4u = vec4u(x, x + 374761393u, x, x + 374761393u) ^ (vec4u(y, y, y + 668265263u, y + 668265263u) ^ vec4u(k));
+  h = (h ^ (h >> vec4u(13u))) * 1103515245u;
+  let c: vec4f = vec4f(h ^ (h >> vec4u(16u))) / 4294967296.0;
+  let side: vec2f = vec2f(c.y - c.x, c.w - c.z);
+  let up: f32 = mix(c.x, c.y, f.x);
+  let down: f32 = mix(c.z, c.w, f.x);
+  return vec3f(mix(up, down, f.y), d.x * mix(side.x, side.y, f.y), d.y * (down - up));
+}
+
 fn same(p: vec2f, n: i32) -> f32 {
   // (One floor for the cell and the place in it: globeGlsl.ts same3.)
   let cell: vec2f = floor(p);
   let i: vec2i = vec2i(cell);
   var f: vec2f = p - cell;
   f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(one(i, n), one(i + vec2i(1, 0), n), f.x), mix(one(i + vec2i(0, 1), n), one(i + vec2i(1, 1), n), f.x), f.y);
+  // (Its four corners' numbers, `one`'s to a bit, their products made once: the ground asks this some hundred times a pixel.)
+  let x: u32 = u32(i.x) * 374761393u;
+  let y: u32 = u32(i.y) * 668265263u;
+  let k: u32 = u32(n) * 1274126177u;
+  var h: vec4u = vec4u(x, x + 374761393u, x, x + 374761393u) ^ (vec4u(y, y, y + 668265263u, y + 668265263u) ^ vec4u(k));
+  h = (h ^ (h >> vec4u(13u))) * 1103515245u;
+  let c: vec4f = vec4f(h ^ (h >> vec4u(16u))) / 4294967296.0;
+  return mix(mix(c.x, c.y, f.x), mix(c.z, c.w, f.x), f.y);
 }
 
 fn woodAt_1(q: vec3f, p: vec2f, m: vec3f) -> f32 {

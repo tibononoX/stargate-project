@@ -138,7 +138,7 @@ fn walk(c: &mut Country, l: &Leg, (w, celsius, sun, rising, year): (&World, f32,
         *clock += 0.1;
         if n % 50 == 49 || n + 1 == beats {
             let r = ring(&land);
-            println!("{:>4.0} m  ({}) {:.0} °C {} {:?}, river {}, carries {:?}", gone, c.place(up), warmth(&here, year), name(&here), underfoot(&here, year), here.river.map_or("none".into(), |r| format!("{:.0} m off", r.away())), r.flow());
+            println!("{:>4.0} m  ({}) {:.0} °C {} {:?}, river {}, carries {:?}", gone, c.place(up), warmth(&here, year), name(&here), underfoot(&here, year, desk::cold::iced(&here, here.water, year)), here.river.map_or("none".into(), |r| format!("{:.0} m off", r.away())), r.flow());
             println!("        its biome: {}\n        its land:  {}", both[0].playing(), both[1].playing());
         }
     }
