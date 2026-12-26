@@ -1,4 +1,4 @@
-//! The developer's panel (F3, in a development build alone): what is tuned or tried while the game is made, out of the players' menus. Small,
+//! The developer's panel (F3, in a development build, and in a page, the site's admins' alone): what is tuned or tried while the game is made, out of the players' menus. Small,
 //! at the bottom left; its figures come from the game live, in groups that follow what one does (as today's figures in the view's corner); its
 //! buttons are the keys of `desk` that try things.
 use egui::{Rect, Sense, Ui, UiBuilder, pos2, vec2};
@@ -107,7 +107,8 @@ pub fn panel(ui: &mut Ui, (left, most): (f32, f32), lines: &[DevLine], (pace, ho
         ui.add_space(0.35 * UNIT);
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(0.25 * UNIT, 0.25 * UNIT);
-            for (does, name) in BUTTONS {
+            // (What a page has: a browser always waits for the screen, and a card lost there is not asked for again.)
+            for (does, name) in BUTTONS.into_iter().filter(|b| !cfg!(target_arch = "wasm32") || !matches!(b.0, Do::Waits | Do::Lose)) {
                 if chip(ui, name).clicked() {
                     asked.dev.push(does);
                 }
