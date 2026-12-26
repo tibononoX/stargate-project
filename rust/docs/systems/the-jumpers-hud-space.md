@@ -44,7 +44,9 @@ Where it goes (gold, "going") is docked so in every mode.
 **In orbit mode** (`hud_in_orbit.rs`; the owner, 2026-12-26: "orbit mode needs it own HUD changes to show orbit status in easy to read and understand way"),
 over the sill beside its middle, as its pods fold (the planet is seen ahead): the world small, the ring where its air ends, its orbit and the jumper on it a small dart, what is ahead
 the brightest; its lowest point always on the left, its highest on the right, each how high and in how long; over it in a word STABLE ORBIT, COMING DOWN or LEAVING, and
-under that how long once round, how soon it is in the air, and how many m/s faster stays up or slower does not leave. All to its true scale (heights
+under that how long once round, how soon it is in the air (round a world with none: down), and how many m/s faster stays up or slower does not leave, the way it
+goes now, or that it is too steep for any (`asks`). An orbit that goes past where its body's pull holds (`reach`) leaves. Coming down, the rest of its orbit is
+faint through the world. All to its true scale (heights
 near the ground were drawn larger: "That orbit shape doesn't look right"). Round whatever holds it (`Orbit::now`): the moon that carries it, the body whose pull holds it far out, its
 world. Not laid under the display that tells the same.
 
@@ -63,7 +65,7 @@ Another thing docked: `hud_dock::dock` with its colour and words. How many place
   falls (within 2 km and 2 s), `a_path_into_the_ground_meets_it_where_it_falls`; where it meets is on the turning land,
   `where_it_meets_is_on_the_turning_land`; its highest then lowest in turn, `its_highest_and_lowest_come_in_turn`; one that leaves has no highest,
   `a_path_that_leaves_has_no_highest`; a time said in its units, `a_time_is_said_in_its_units`.
-- Its orbit is told as it is: a round one stays up, faster leaves, slower comes down as soon as a fall does, `it_says_whether_it_stays`; drawn to its true scale, `it_is_drawn_to_scale`; on the planet it lies where the jumper is and goes, its trace on ground that has turned, `it_lies_as_it_goes`, `its_places_go_all_the_way`.
+- Its orbit is told as it is: a round one stays up, faster leaves, slower comes down as soon as a fall does, `it_says_whether_it_stays`; the m/s it asks for are so whichever way it goes, `what_it_asks_is_so`; drawn to its true scale, `it_is_drawn_to_scale`; on the planet it lies where the jumper is and goes, its trace on ground that has turned, `it_lies_as_it_goes`, `its_places_go_all_the_way`.
 - Past the planet's edge a place is hidden, `what_is_past_the_planet_s_edge_is_hidden`; whichever way one lies it is marked, `a_place_is_marked_whichever_way_it_lies`; a dock's words are on no line of the rail, no tab, no display and no
   other's words, `a_dock_s_words_are_clear`; from either seat nothing is marked over the sill's figures, `nothing_is_marked_over_the_sill_s_figures`.
 - In space mode, climbing out of world 3000 on a path that falls back, where it meets the ground is known while it is still high:

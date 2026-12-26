@@ -187,7 +187,7 @@ impl Flown {
         // (Its headlight switched while it is powered, its engine on or off; out with its power, on again with it if it was.)
         self.torch.head ^= a.does & LIGHTS != 0 && self.power.on;
         if a.does & MODE != 0 && b.on {
-            ship.flying.other_mode(!self.hud.modes.arriving.bringing.changes);
+            ship.flying.other_mode(!a.itself);
         }
     }
     /// Sat in its pilot's seat, wherever one is: for what is tried without walking to it.

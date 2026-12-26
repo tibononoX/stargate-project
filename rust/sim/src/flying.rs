@@ -426,7 +426,8 @@ fn after(f: &mut Flying, b: &Beat, t: &Tops) {
     let meets = |o: &space::Body| b.meets(o, t);
     let (most, by) = space_most(sky.bodies, aloft.p, path_of(aloft.q, ship.lags), &meets, b.flight);
     f.space = (share > 0.0).then_some((most, by.map(|o| o.key)));
-    // (Out of space, its pods in, it hovers.)
+    // (Out of space, its pods in, it hovers: slowed gently at first, as when its mode changes.)
+    f.ship.eases |= f.orbits && share <= 0.0;
     f.orbits &= share > 0.0 && !ship.flies;
     let coasts = f.orbits && ship.on;
     if let Some(sun) = sky.bodies.iter().find(|o| o.key == Which::Sun) {
@@ -460,12 +461,14 @@ fn after(f: &mut Flying, b: &Beat, t: &Tops) {
         }
         f.drive = 0.0;
     }
-    if coasts {
-        let goes = add(aloft.v, cross(h.spin, aloft.p), 1.0);
-        let less = coasts_on(sky.bodies, aloft.p, goes, &meets, b.flight, b.step) - 1.0;
-        aloft.v = add(aloft.v, goes, less);
+    // (Going straight at a body faster than it could stop from: in orbit mode, and backward in flight mode, turned round in the other: its drive could not.)
+    if coasts || ship.on && ship.flies && share > 0.0 && dot(held.v, path_of(held.q, ship.lags)) < 0.0 {
+        let turns = if moon.is_some() && f.far.is_none() { [0.0; 3] } else { cross(h.spin, aloft.p) };
+        let goes = add(add(aloft.v, turns, 1.0), path_of(aloft.q, ship.lags), f.drive);
+        let less = goes.map(|c| c * (coasts_on(sky.bodies, aloft.p, goes, &meets, b.flight, b.step) - 1.0));
+        aloft.v = add(aloft.v, less, 1.0);
         if let Some(far) = &mut f.far {
-            far.a.v = add(far.a.v, far.a.v, less);
+            far.a.v = [0, 1, 2].map(|i| far.a.v[i] + (0..3).map(|k| sky.axes[k][i] * less[k]).sum::<f64>());
         }
     }
     // (Coming in, its drive hands its speed on to its own engines, the two together as they were.)

@@ -137,7 +137,7 @@ pub fn round(p: &mut Painter, g: &Glass<'_>, from: &From<'_>, o: &Orbit, much: f
         let _ = write!(w, " {unit}");
     };
     if let Holds::Falls(t) = holds {
-        mark(o.angle + ends, "INTO THE AIR", &|w| {
+        mark(o.angle + ends, if o.airs { "INTO THE AIR" } else { "DOWN" }, &|w| {
             let _ = write!(w, "in ");
             crate::hud_in_orbit::soon(t, w);
         });

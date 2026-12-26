@@ -173,3 +173,33 @@ fn its_slowing_ends_with_its_mode() {
     }
     assert!(most < 25.0);
 }
+/// Come fast at a world in orbit mode, turned away from it and put back in flight mode: it is not run into, whatever its throttle.
+#[test]
+fn turned_round_it_does_not_run_into_a_world() {
+    for (high, throttle) in [(1.0e7, 0.0), (1.0e7, 1.0), (1.0e8, 0.0), (1.0e8, 1.0), (3.0e6, 1.0)] {
+        // (As fast as it may come there, and somewhat more.)
+        let mut f = up_there(high, [0.0, -high / 6.0, 0.0], 0.0);
+        f.other_mode(true);
+        go(&mut f, Ask::default(), 0.5, &mut |_| {});
+        let half = core::f64::consts::FRAC_1_SQRT_2;
+        f.aloft.as_mut().unwrap().q = [half, -half, 0.0, 0.0];
+        go(&mut f, Ask::default(), 0.1, &mut |_| {});
+        let came = length(f.aloft.unwrap().v);
+        f.other_mode(true);
+        let mut lowest = f64::INFINITY;
+        go(&mut f, Ask { throttle, ..Ask::default() }, 90.0, &mut |f| lowest = lowest.min(f.aloft.map_or(f.ship.at[1], |a| length(a.p) - EARTH.radius)));
+        println!("from {:.0} km up at {:.0} km/s, turned round, throttle {throttle}: the lowest {:.1} km", high / 1e3, came / 1e3, lowest / 1e3);
+        assert!(lowest > 2000.0);
+    }
+}
+/// Going by a world it does not meet, however fast, it keeps its speed but for what the pull does.
+#[test]
+fn going_by_a_world_it_keeps_its_speed() {
+    let mut f = up_there(9.0 * EARTH.radius, [3.0e4, -9.5e4, 0.0], 0.0);
+    f.other_mode(true);
+    go(&mut f, Ask::default(), DT * 1.5, &mut |_| {});
+    let (was, had, mut lowest) = (worth(&f), length(f.aloft.unwrap().v), f64::INFINITY);
+    go(&mut f, Ask::default(), 1300.0, &mut |f| lowest = lowest.min(length(f.aloft.unwrap().p) / EARTH.radius));
+    println!("by at {lowest:.2} radii, {:.0} m/s before and {:.0} after", had, length(f.aloft.unwrap().v));
+    assert!((2.0..4.0).contains(&lowest) && (worth(&f) / was - 1.0).abs() < 1e-3);
+}

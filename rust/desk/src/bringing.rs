@@ -40,8 +40,6 @@ pub struct Bringing {
     hand: Option<Bring>,
     /// Come there: it holds still, till something is touched.
     there: bool,
-    /// Its mode is changed this beat by it, not by its pilot: to hover, in space too, where it stops over a body.
-    pub changes: bool,
     of: Option<Of>,
     rest: Rest,
     wait: f64,
@@ -141,7 +139,7 @@ impl Flown {
         };
         let by_hand = a.does & MODE != 0;
         let set = arriving.bringing.beat(a, (p, &ground), arriving.target, (self.controls.throttle(), radius), dt);
-        arriving.bringing.changes = !by_hand && a.does & MODE != 0;
+        a.itself = !by_hand && a.does & MODE != 0;
         if let Some(set) = set {
             self.controls.throttle_set(set);
         }
