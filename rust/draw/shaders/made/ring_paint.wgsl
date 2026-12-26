@@ -186,7 +186,7 @@ fn main_() {
     gMud = max(gMud, 0.7 * gSeep * gSeep * (1.0 - gSteep) * (gEarth + gHum));
     // (Its small stones: hardly one in the grass and the litter, which hide them; none in mud, in water, on salt: ground/stones_laid.wgsl.)
     laidYear_ = vec2f(own_.x - fr.u_land.z * v_at.y, own_.y);
-    stonesTold_(q_, v_at.xz, normalize(v_way), mesh.y, (1.0 - 0.85 * gGround * (gGrass + gLitter)) * (1.0 - clamp(gMud + waterK_ + saltK_, 0.0, 1.0)), gSnow, bared_ * (1.0 - saltK_), overSea(v_at.y + finerRise_ - fr.u_land.x, sealess_), px);
+    stonesTold_(q_, v_at.xz, normalize(v_way), min(mesh.y, n.y), (1.0 - 0.85 * gGround * (gGrass + gLitter)) * (1.0 - clamp(gMud + waterK_ + saltK_, 0.0, 1.0)), gSnow, bared_ * (1.0 - saltK_), overSea(v_at.y + finerRise_ - fr.u_land.x, sealess_), px);
     let gMoss: f32 = mossed(v_at.xz, own_.y, gBareE * gHum, gGround * gLitter, stony_ * gOpen, px) * (1.0 - gSnow);
     // (Each kind of its ground in two or three looks, by the place: ground/looks.wgsl.)
     if (gGround + gRock + gSnow > 0.01) {

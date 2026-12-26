@@ -4,7 +4,6 @@ use std::path::PathBuf;
 use base::bytemuck::Zeroable;
 use base::jobs::Pool;
 use desk::card::Card;
-use desk::files::Folder;
 use desk::open;
 use desk::told::By;
 use draw::bound::made::Frame;

@@ -62,7 +62,7 @@ fn a_rock_is_stood_on_and_stops_a_walker() {
     let across = |k: usize| (k as f64 + 0.5) / SIDE as f64 * 2.0 - 1.0;
     let dome = |x: f64, z: f64| if x * x + z * z < 0.8 { 0.6 * (1.0 - 0.7 * (x * x + z * z)) } else { -1.0 };
     let heights = (0..SIDE * SIDE).map(|k| dome(across(k % SIDE), across(k / SIDE)) as f32).collect();
-    let outline: Vec<f32> = (0..6).map(|k| (f64::from(k) * std::f64::consts::PI / 3.0).sin_cos()).flat_map(|(s, c)| [0.45 * s, 0.45 * c]).map(|v| v as f32).collect();
+    let outline: Vec<f32> = (0..6).map(|k| (f64::from(k) * std::f64::consts::PI / 3.0).sin_cos()).flat_map(|(s, c)| [0.45 * s, 0.0, 0.45 * c]).map(|v| v as f32).collect();
     let shape = Arc::new(Shape { pieces: vec![(outline, [0.0, 0.6, 0.0])], heights, half: 0.5 });
     let (at, size) = ([3.5, 0.4, -2.25], 1.7);
     let r = Arc::new(RockHere { at, size, to: laid(Lies { turned: Turned::Alike, lean: 0.0 }, 0.0, [0.0, 1.0, 0.0]), shape });
