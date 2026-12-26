@@ -20,6 +20,7 @@ pub mod gating;
 pub mod horizon;
 pub mod lamps;
 pub mod low;
+pub mod marks;
 pub mod trail;
 pub mod met;
 pub mod near;
