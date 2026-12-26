@@ -206,7 +206,7 @@ fn picture(ui: &Ui, r: Rect, of: &Picture, more: usize, shown: &mut Shown) {
     p.rect_filled(at, 0.0, look::GLASS[0]);
     if let Some(t) = shown.pictures.filled(&of.file, size) {
         // (All of it, once it is the size asked for; as much as this place shows of it before, the window being made larger.)
-        let (all, of) = (vec2(size[0] as f32, size[1] as f32), t.size_vec2());
+        let (all, of) = (vec2(size[0] as f32, size[1] as f32), t.resolution_vec2());
         let part = all / of / (all.x / of.x).max(all.y / of.y);
         let of = Rect::from_min_max(pos2(0.5 - 0.5 * part.x, 0.0), pos2(0.5 + 0.5 * part.x, part.y));
         p.image(t.id(), Rect::from_min_size(at.min, all / ppp), of, egui::Color32::WHITE);

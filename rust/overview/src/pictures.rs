@@ -109,7 +109,7 @@ mod tests {
     #[test]
     fn a_picture_that_fills_its_place_is_read_at_one_size_at_a_time() {
         let (ctx, mut all, file) = (egui::Context::default(), Pictures::default(), Path::new("a.jpg"));
-        let mut come = |all: &mut Pictures| {
+        let come = |all: &mut Pictures| {
             let one = all.wanted.remove(0);
             let picture = ColorImage::filled(one.1.map(|v| v as usize), egui::Color32::WHITE);
             all.come(&ctx, one, Some(picture));
@@ -118,9 +118,9 @@ mod tests {
         assert_eq!(all.wanted.len(), 1);
         come(&mut all);
         all.none_large();
-        assert_eq!(all.filled(file, [920, 510]).map(|t| t.size()), Some([900, 500]), "the one it has, meanwhile");
+        assert_eq!(all.filled(file, [920, 510]).map(|t| t.resolution()), Some([900, 500]), "the one it has, meanwhile");
         come(&mut all);
-        assert_eq!((all.filled(file, [920, 510]).map(|t| t.size()), all.wanted.len()), (Some([920, 510]), 0));
+        assert_eq!((all.filled(file, [920, 510]).map(|t| t.resolution()), all.wanted.len()), (Some([920, 510]), 0));
         all.none_filled();
         assert!(all.filled.is_empty());
         all.come(&ctx, (file.into(), [920, 510], true), None);
