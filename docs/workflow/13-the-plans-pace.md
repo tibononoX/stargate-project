@@ -2,7 +2,7 @@
 
 Part of [sessions side by side](../WORKFLOW.md). The owner, 2026-12-26: "Have a look at our 'sessions throttling' based on token usage and current plan use, and find ways to improve it". How it works
 today: [9, "By the plan's pace"](9-tokens.md#by-the-plans-pace). Measured by Doc - Research and plans on the overview's own records (`tokens.json`, 49 readings of the plan in `told.jsonl`) and the 294 times
-a session was told a level, 2026-12-24 10:28 to 2026-12-26 10:20. **Proposed; nothing below is built.** Dollars are list prices, as in 9.
+a session was told a level, 2026-12-24 10:28 to 2026-12-26 10:20. **P1 to P6 agreed by the owner the same day ("Yes, all six"), given to Tool - Overview app, P2 first; P7 not asked for.** What is built is said in the table by the one who builds it. Dollars are list prices, as in 9.
 
 ## What it did
 
@@ -48,7 +48,7 @@ first day, which is right; the more reason to have it hold well.
 | P6 | **An order of what goes last**: what the owner asked today; the piece in hand; bugs they reported; the agreed plan's next step; other tickets; research and tidying ahead of need | 4 | Texts of the hook |
 | P7 | **Spare plan is shown to the owner, not to the sessions**: with two days left and over a tenth to be lost, the overview says which agreed work is ready, and they start it or not | "More" at night | The overview |
 
-**Advised: P1 to P6, P2 first.** P7 only if a week ever ends with much to spare: this one does not, and the next should not. Some 4 to 7 hours of a session in all [a guess], by Tool - Overview app, whose both programs are.
+**Agreed: P1 to P6, P2 first.** P7 only if a week ever ends with much to spare: this one does not, and the next should not. Some 4 to 7 hours of a session in all [a guess], by Tool - Overview app, whose both programs are.
 
 **Left alone**: efforts (the trial in 9), a hard stop by the hook (it would cut pieces in two and cost more to take up again), one limit an hour (work comes in bursts, and so does the owner).
 
