@@ -4,16 +4,11 @@
 // ground that creep down a cold hillside.
 
 // How much of a mire of frozen mounds a place is, by its climate and its broad slope; how much of a creeping hillside.
-fn mounded_(mean: f32, summer: f32, wets: f32, steep: f32) -> f32 {
-  return world_.ownForms_ * smoothstep(-6.5, -4.5, mean) * (1.0 - smoothstep(-1.0, 0.5, mean)) * smoothstep(7.0, 9.0, summer) * smoothstep(1.2, 1.8, wets) * (1.0 - smoothstep(0.0008, 0.003, steep));
+fn mounded_(mean: f32, summer: f32, wets: f32, flat_: f32) -> f32 {
+  return smoothstep(-6.5, -4.5, mean) * (1.0 - smoothstep(-1.0, 0.5, mean)) * smoothstep(7.0, 9.0, summer) * smoothstep(1.2, 1.8, wets) * (1.0 - smoothstep(0.0008, 0.003, flat_));
 }
 fn creeping_(mean: f32, summer: f32, wets: f32, steep: f32) -> f32 {
-  return world_.ownForms_ * (1.0 - smoothstep(-2.0, 0.0, mean)) * smoothstep(-1.0, 2.0, summer) * smoothstep(0.7, 1.2, wets) * smoothstep(0.006, 0.016, steep) * (1.0 - smoothstep(0.16, 0.30, steep));
-}
-
-// How low and how high they are on the mean.
-fn creepsMean_(mean: f32, summer: f32, wets: f32, steep: f32) -> vec2f {
-  return mounded_(mean, summer, wets, steep) * vec2f(0.34, 0.16) + creeping_(mean, summer, wets, steep) * vec2f(0.05, 0.03);
+  return (1.0 - smoothstep(-2.0, 0.0, mean)) * smoothstep(-1.0, 2.0, summer) * smoothstep(0.7, 1.2, wets) * smoothstep(0.006, 0.016, steep) * (1.0 - smoothstep(0.16, 0.30, steep));
 }
 
 // The mounds: 12 to 70 m long, 1 to 4 m high, steep round sides, dry flat tops; a ring of bright sedge at each one's foot, wet moss between; mires of them some hundreds of metres across.
@@ -35,7 +30,9 @@ fn palsas_(p: vec2f, px: f32) -> vec3f {
     let k: vec2i = vec2i(i % 3 - 1, i / 3 - 1);
     let r: vec4f = sheetFour_(c0 + k, 7134);
     let more: vec4f = sheetFour_(c0 + k, 7135);
-    if (more.x > 0.25 + 0.7 * mire) {
+    // (Whether it is there told at its own middle: one of its points must not say yes and the next no.)
+    let its: f32 = smoothstep(0.40, 0.56, sheetSoft_((floor(g) + vec2f(k) + 0.5) * wide, 3, 7131).x);
+    if (more.x > 0.25 + 0.7 * its) {
       continue;
     }
     let long_: f32 = mix(8.0, 36.0, r.z * r.z);
@@ -44,7 +41,7 @@ fn palsas_(p: vec2f, px: f32) -> vec3f {
     let turned: vec2f = vec2f(0.45 * o.x + 0.893 * o.y, 0.893 * o.x - 0.45 * o.y);
     let e: vec2f = turned / vec2f(long_, across);
     let u: f32 = max(length(e), 1e-3);
-    let d: f32 = (u - 1.0) * u / max(length(e / vec2f(long_, across)), 1e-3) + wob;
+    let d: f32 = (u - 1.0) * u / max(length(e / vec2f(long_, across)), 1e-6) + wob;
     let up: f32 = mix(1.2, 3.6, r.z);
     high = max(high, up * (1.0 - smoothstep(-1.6 - 1.15 * up - soft_, 0.6 + soft_, d)));
     off = min(off, d);

@@ -30,7 +30,7 @@ fn meresOver(c: vec3f, high: f32, spacing: f32) -> vec3f {
     return c;
   }
   // (Its water's points are half its spacing apart. None left out, as near: nothing more read.)
-  let thaws: f32 = thawLeft_(plainHere_, 0.5 * spacing) * (1.0 - waterK_);
+  let thaws: f32 = thawLeft_(plainHere_, 0.0, 0.5 * spacing) * (1.0 - waterK_);
   var left: f32 = 0.0;
   if (world_.meres_ > 0.0) {
     left = meresLeft(0.5 * spacing) * (1.0 - waterK_);

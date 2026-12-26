@@ -86,7 +86,7 @@ fn main_() {
     let reach_: f32 = select(0.37 + 0.6 * dDeep_, 1.95, pieceWater_.y < 0.0118 || warm_ < 15.5);
     asks_ = pieceWater_.x < reach_ && (pieceWater_.x > -0.5 * dDeep_ - 1e-3 || pieceWater_.y > 0.0237);
     // (Within its pools' outlines alone (`groundByWater`); none under its snow, that lies from a degree or so under nothing, its edge 3 either way.)
-    if (!asks_ && seasonC_ > -4.5 && bogMay_(climate_.x, climate_.y, own_.w, own_.z, v_shape.x, mesh.y, select(1000.0, -pieceWater_.x, pieceWater_.y < 0.0118))) {
+    if (!asks_ && seasonC_ > -4.5 && (pieceForm_.x > 0.01 || bogMay_(climate_.x, climate_.y, own_.w, own_.z, v_shape.x, mesh.y, select(1000.0, -pieceWater_.x, pieceWater_.y < 0.0118)))) {
       asks_ = poolOf(lookAt_(13, LOOK13_, q_, 43), lookAt_(11, LOOK11_, q_, 41), 0.0) > 0.0;
     }
   }

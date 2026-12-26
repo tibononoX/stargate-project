@@ -11,12 +11,18 @@ const THAW_LONG_: f32 = 1.9;
 fn thawOf_(c: vec2i, by: f32) -> vec4f {
   let wide: f32 = SHEET_ / f32(THAW_);
   let h: vec4f = sheetFour_(c, 7121);
-  let corner: vec2f = vec2f(c - sheetCell_.xy * THAW_) * wide;
-  let many: f32 = mix(0.07, 1.0, smoothstep(0.46, 0.62, sheetSoft_(corner, 1, 7122).x));
-  if (h.z > many * by) {
+  if (h.z > by) {
     return vec4f(0.0);
   }
-  return vec4f(corner + wide * h.xy, 32.0 + 46.0 * h.w * h.w, sheetFour_(c, 7123).x);
+  let corner: vec2f = vec2f(c - sheetCell_.xy * THAW_) * wide;
+  let many: f32 = mix(0.07, 1.0, smoothstep(0.46, 0.62, sheetSoft_(corner, 1, 7122).x));
+  // (Smaller to nothing as its chance goes: by its climate, a line of equal warmth would cut it.)
+  let half_: f32 = (32.0 + 46.0 * h.w * h.w) * smoothstep(0.0, 0.12, many * by - h.z - 0.002);
+  if (half_ < 3.0) {
+    return vec4f(0.0);
+  }
+  let r: vec4f = sheetFour_(c, 7123);
+  return vec4f(corner + wide * h.xy, half_, r.x + r.y / 256.0 + r.z / 65536.0);
 }
 
 // Whether one gives way to one of higher rank too near it.
@@ -68,17 +74,17 @@ fn thawNearest_(q: vec3f, d: vec3f, north: vec3f, by: f32) -> vec3f {
     let own: vec4f = sheetFour_(c, 7126);
     formFloor_ = select(0.0, 1.0, own.x < 0.34);
     mereOff_ = off;
-    mereDeep_ = select(0.0, mix(1.0, 2.6, own.y) * (1.0 - edge * edge * edge * edge), edge < 1.0);
+    mereDeep_ = select(0.0, mix(1.0, 2.6, own.y) * min(1.0, m.z / 30.0) * (1.0 - edge * edge * edge * edge), edge < 1.0);
     mereKnob_ = 0.0;
     mereHolds_ = 24.0;
     mereR_ = m.z;
     mereHeld_ = 1.0;
   }
-  mereBorder_ = select(smoothstep(0.0, 1.0, (next - nearest) / max(next + nearest, 1.0)), 1.0, nearest <= 0.0);
+  mereBorder_ = select(mix(smoothstep(0.0, 1.0, (next - nearest) / max(next + nearest, 1.0)), 1.0, smoothstep(45.0, 85.0, next)), 1.0, nearest <= 0.0);
   return sheetTo_(its);
 }
 
 // How much of a frozen plain's land is these lakes on the mean, that a piece whose points are so far apart (m) leaves out.
-fn thawLeft_(plain: f32, spacing: f32) -> f32 {
-  return 0.08 * plain * smoothstep(16.0, 60.0, spacing);
+fn thawLeft_(plain: f32, flat_: f32, spacing: f32) -> f32 {
+  return 0.10 * plain * (1.0 - smoothstep(0.0002, 0.0008, flat_)) * smoothstep(16.0, 60.0, spacing);
 }

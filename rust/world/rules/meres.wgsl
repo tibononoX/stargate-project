@@ -247,8 +247,9 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
     let face: i32 = mereNearest(fr.u_toMap * d);
     x = own + world_.R_ * (transpose(fr.u_toMap) * normalize(mereFaceVec(face, 2.0 * mereAtSt_.x - 1.0, 2.0 * mereAtSt_.y - 1.0)) - d);
   }
-  let thaws: f32 = frozenPlain_(mean, summer, 0.0);
-  let thawed: bool = mereHeld_ <= 0.0 && thaws > 0.0 && px < 60.0 && length(uphill_) < 0.03;
+  // (Fewer to none where a district has lakes of its own, whose land would end across them.)
+  let thaws: f32 = frozenPlain_(mean, summer, 0.0) * (1.0 - smoothstep(0.0, 0.01, mereShare_));
+  let thawed: bool = mereHeld_ <= 0.0 && thaws > 0.0 && px < 60.0 && length(uphill_) < 0.1;
   if (thawed) {
     let north: vec3f = transpose(fr.u_toMap) * vec3f(0.0, 1.0, 0.0);
     x = thawNearest_(own, d, normalize(north - d * dot(north, d) + vec3f(1e-6, 0.0, 0.0)), thaws);
@@ -292,13 +293,15 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
   readIn_ = keptIn.zw;
   let steep: f32 = length(uphill_);
   mereHill_ = mereBroad(x, land, 0.44 * px);
+  // (Its hills levelled as the land's are there.)
+  mereHill_ = mix(mereHill_, mereMean_, 0.85 * frozenPlain_(there.y, there.y + summer - mean, steep * steep));
   uphill_ = lies.xyz;
   overBed_ = lies.w;
   mapHigh_ = high.x;
   bedUnder_ = high.y;
   mereLevel_ = there.x + shored(overWater(there.x + fr.u_high, water.x, water.y), midHere(x, 0.44 * px) * water.y, mereHill_, mereHill_);
   // (A frozen plain's lakes on its level ground alone.)
-  mereHeld_ = smoothstep(1.0, 2.0, mereR_ / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate) * mereBorder_ * select(1.0, step(steep, 0.014), thawed);
+  mereHeld_ = smoothstep(1.0, 2.0, mereR_ / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate) * mereBorder_ * select(1.0, step(steep, 0.022), thawed);
 }
 
 // Its broadest hills at a step q from the frame's middle (m), its map's land (landAt's up) there and a piece so fine (relief.wgsl reliefOf's, the
@@ -306,6 +309,8 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
 // some; today's its crests of 9, 5.2, 3.7 and 2.1 km): what its finer ones rise and fall about, by a mere so many some 860, 620, 340 and 210 m
 // across, and as many under it as over it.
 var<private> mereHill_: f32 = 0.0;
+// What they rise and fall about there, on level land.
+var<private> mereMean_: f32 = 0.0;
 
 fn mereBroad(q: vec3f, land_: vec2f, px: f32) -> f32 {
   if (hilly_() <= 0.0) {
@@ -313,6 +318,7 @@ fn mereBroad(q: vec3f, land_: vec2f, px: f32) -> f32 {
   }
   let land: vec2f = land_ * hilly_();
   let hk: f32 = hillsBy_(land);
+  mereMean_ = hk * 64.0;
   var Q: array<vec4f, 7>;
   for (var k: i32 = 0; k < 4 + lattices.zero; k++) {
     let i: i32 = Q_LAT_[k];
@@ -330,6 +336,7 @@ fn mereBroad(q: vec3f, land_: vec2f, px: f32) -> f32 {
   let was: f32 = mean_;
   if (carved_()) {
     roughened_(q, land, px, &z);
+    mereMean_ += mean_;
     mean_ = was;
     return z.h;
   }

@@ -354,7 +354,12 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   // (Its hills by its climate, its map's there: relief.ts FORMED.)
   formBy(lastMap.y, lastMap.z, year.y);
   gullyUp_ = d;
-  let relief: f32 = footed(reliefOf(own, up, held_, held_), mean_);
+  var rises: f32 = reliefOf(own, up, held_, held_);
+  // (Its climate's wets, and how level its forms leave its hills: forms.wgsl.)
+  let wets: f32 = lastMap.z / max(0.02, 0.02 * lastMap.y + year.y);
+  formsTold_(lastMap.y, lastMap.y + year.x, wets, dot(uphill_, uphill_), slopes_);
+  rises = mix(rises, mean_, formsLevel_());
+  let relief: f32 = footed(rises, mean_);
   // (Less of it by its own water, its rivers' plains and its salt flats none: nearWater.ts, land.ts shoredOver.)
   let banks: vec4f = banksAt(water, m.x, fr.u_high);
   let over: f32 = overWater(banks.x + fr.u_high, water.a.x, water.calm);
@@ -362,12 +367,10 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   var h: f32 = banks.x + shored(over, midHere(own, g) * banks.y, hills.x, hills.y);
   h = mereGround(h);
   let mereBy_: f32 = mereShore(h);
-  // (Its climate's wets, and how level its forms leave it: forms.wgsl.)
-  let wets: f32 = lastMap.z / max(0.02, 0.02 * lastMap.y + year.y);
   // (Its finest bumps evened out round the gate; none at its sea's level: relief.ts BY_SEA.)
   let fine: f32 = fineOf(own, g);
   h += (fireThick_ + pooled(px)) * off_;
-  let plain: f32 = 1.0 - formsLevel_(lastMap.y, lastMap.y + year.x, wets, slopes_);
+  let plain: f32 = 1.0 - max(formsLevel_(), 0.6 * formsBy_.y);
   h += bumped(over) * mereBy_ * banks.w * even_ * (fr.u_fine + plain * (fine - fr.u_fine) * smoothstep(20.0, 50.0, gate));
   // (Its frost's cracks where its year is cold, its peat's gullies where it is wet and cool, none round the gate: relief.ts frostOf, peatOf, its map's
   // year, summer and rain, globe.ts yearOf; its relief's slopes as reliefOf left them.)
@@ -377,7 +380,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   formLow_ = 0.0;
   formHigh_ = 0.0;
   if (world_.ownForms_ > 0.0) {
-    cut = kept_ * formsOf_(own, d, lastMap.y, lastMap.y + year.x, wets, slopes_, g);
+    cut = kept_ * formsOf_(own, d, g);
     formLow_ *= kept_;
     formHigh_ *= kept_;
   } else {

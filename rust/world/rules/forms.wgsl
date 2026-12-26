@@ -13,28 +13,41 @@ var<private> formFloor_: f32 = 0.0;
 // How much of a frozen plain the near ground's pixel is, for the share of its lakes its piece leaves out (meresPaint.wgsl).
 var<private> plainHere_: f32 = 0.0;
 
-// How much of a frozen plain a place is: its year's mean and its summer there, °C; its broad slope, squared.
-fn frozenPlain_(mean: f32, summer: f32, steep: f32) -> f32 {
-  return world_.ownForms_ * (1.0 - smoothstep(-6.0, -3.0, mean)) * smoothstep(-2.0, 0.0, summer) * (1.0 - smoothstep(0.0012, 0.0064, steep));
+// How much of each there is where its climate and its slope were told last (`formsTold_`): of a frozen plain, a moor, a mire of frozen mounds, a creeping hillside.
+var<private> formsBy_: vec4f = vec4f(0.0);
+
+// How much of a frozen plain a place is: its year's mean and its summer there, °C; its map's slope, squared (its hills it levels itself: `formsLevel_`).
+fn frozenPlain_(mean: f32, summer: f32, flat_: f32) -> f32 {
+  return world_.ownForms_ * (1.0 - smoothstep(-6.0, -3.0, mean)) * smoothstep(-2.0, 0.0, summer) * (1.0 - smoothstep(0.0012, 0.0064, flat_));
 }
 
 // How much of a moor of deep peat: where it is wet and cool all summer and never frozen through, up to some 15 degrees steep. wets: how many times its dry edge it has of rain.
 fn moor_(mean: f32, summer: f32, wets: f32, steep: f32) -> f32 {
-  return world_.ownForms_ * smoothstep(1.5, 2.5, wets) * (1.0 - smoothstep(9.0, 12.0, summer)) * smoothstep(-3.0, -1.0, mean) * (1.0 - smoothstep(0.04, 0.09, steep));
+  return smoothstep(1.5, 2.5, wets) * (1.0 - smoothstep(9.0, 12.0, summer)) * smoothstep(-3.0, -1.0, mean) * (1.0 - smoothstep(0.04, 0.09, steep));
 }
 
-// How much its small bumps are levelled: a frozen plain's by its ice and its lakes, a moor's under its peat.
-fn formsLevel_(mean: f32, summer: f32, wets: f32, steep: f32) -> f32 {
-  return max(max(0.78 * frozenPlain_(mean, summer, steep), 0.75 * mounded_(mean, summer, wets, steep)), 0.6 * moor_(mean, summer, wets, steep));
+// All of them at a place. flat_: its map's slope, squared; steep: its hills' with it.
+fn formsTold_(mean: f32, summer: f32, wets: f32, flat_: f32, steep: f32) {
+  formsBy_ = vec4f(0.0);
+  if (world_.ownForms_ <= 0.0 || summer > 18.0 || summer < -2.0 || mean > 12.0) {
+    return;
+  }
+  let plain: f32 = frozenPlain_(mean, summer, flat_);
+  formsBy_ = vec4f(plain, moor_(mean, summer, wets, steep), mounded_(mean, summer, wets, flat_), (1.0 - plain) * creeping_(mean, summer, wets, steep));
+}
+
+// How much its hills are levelled there: a frozen plain's by its ice and its lakes, a mire's by its peat; its small bumps, a moor's too.
+fn formsLevel_() -> f32 {
+  return max(0.85 * formsBy_.x, 0.8 * formsBy_.z);
 }
 
 // How low and how high the ground lies by its forms on the mean.
-fn formsMean_(mean: f32, summer: f32, wets: f32, steep: f32) -> vec2f {
-  return frozenPlain_(mean, summer, steep) * vec2f(0.10, 0.13) + moor_(mean, summer, wets, steep) * vec2f(0.04, 0.0) + creepsMean_(mean, summer, wets, steep);
+fn formsMean_() -> vec2f {
+  return formsBy_.x * vec2f(0.10, 0.13) + formsBy_.y * vec2f(0.04, 0.0) + formsBy_.z * vec2f(0.34, 0.16) + formsBy_.w * vec2f(0.05, 0.03);
 }
 
-// Ground parted by frost into pieces of five or six sides, three cracks meeting: how far from the nearest crack, m; its own number, 0 to 1; its piece's; how far the next one is. Some cracks never
-// opened: there two pieces are one. `n`: how many cells to the sheet's.
+// Ground parted by frost into pieces of five or six sides, three cracks meeting: how far from the nearest crack, m; its own number, 0 to 1; its piece's; how far the next one is. Some cracks hardly
+// opened (by their number). `n`: how many cells to the sheet's.
 fn parted_(p: vec2f, n: i32, salt: i32) -> vec4f {
   let g: vec2f = p * (f32(n) / SHEET_);
   let o: vec2f = floor(g);
@@ -59,6 +72,7 @@ fn parted_(p: vec2f, n: i32, salt: i32) -> vec4f {
   var d1: f32 = 1e9;
   var d2: f32 = 1e9;
   var who: f32 = 0.0;
+  var who2: f32 = 0.0;
   for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
     if (i == 4) {
       continue;
@@ -67,20 +81,20 @@ fn parted_(p: vec2f, n: i32, salt: i32) -> vec4f {
     let r: vec4f = sheetFour_(c0 + k, salt);
     let m: vec2f = vec2f(k) + vec2f(0.25 + 0.5 * f32((c0.y + k.y) & 1), 0.5) + 0.52 * (r.xy - 0.5) - f;
     let a: f32 = fract(r.z + its.z);
-    if (a < 0.14) {
-      continue;
-    }
     let across: vec2f = m - at;
     let d: f32 = 0.5 * dot(m + at, across) / length(across) * (SHEET_ / f32(n));
     if (d < d1) {
       d2 = d1;
+      who2 = who;
       d1 = d;
       who = a;
     } else if (d < d2) {
       d2 = d;
+      who2 = a;
     }
   }
-  return vec4f(d1, (who - 0.14) / 0.86, its.w, d2);
+  // (Where two are as near, the mean of both: no step from one to the other.)
+  return vec4f(d1, mix(who, who2, 0.5 * (1.0 - smoothstep(0.0, 2.4, d2 - d1))), its.w, d2);
 }
 
 // The old dry plain: in patches of 100 to 600 m over a third of it, low domes with wide round troughs between; towards a patch's edge they narrow, lie shallower, and drop out one by one.
@@ -126,39 +140,39 @@ fn hags_(q: vec3f, p: vec2f, px: f32) -> vec3f {
   }
   let w1: Wave_ = waveOf_(6, 7113, q, cross(gullyUp_, down) / steep, 123.5, 1.7, false);
   let bends: vec2f = 5.0 * (sheetSoft_(p, 28, 7115) - 0.5) + 1.6 * (sheetSoft_(p, 97, 7116) - 0.5);
-  let d1: f32 = abs(19.66 * sqrt(max(0.0, 2.0 + 2.0 * w1.up)) + bends.x);
+  let d1: f32 = abs(19.66 * sqrt(max(0.0, 2.0 + 2.0 * waveTrue_.x)) + bends.x);
+  let holds1: f32 = waveTrue_.y;
   // (Steep enough across them that the small ones turn into them.)
   let way: vec3f = along_(down + (0.7 * steep / 0.05) * w1.by);
   let turned: f32 = max(length(way), 1e-4);
   let w2: Wave_ = waveOf_(21, 7114, q, cross(gullyUp_, way) / turned, 58.8, 1.7, false);
-  let d2: f32 = abs(9.36 * sqrt(max(0.0, 2.0 + 2.0 * w2.up)) + bends.y);
+  let d2: f32 = abs(9.36 * sqrt(max(0.0, 2.0 + 2.0 * waveTrue_.x)) + bends.y);
   let by: f32 = 1.0 - smoothstep(12.0, 52.0, d1);
-  let left1: f32 = some * (1.0 - lost(px, 9.0));
-  let left2: f32 = some * smoothstep(0.0, 0.35, by) * (1.0 - lost(px, 4.5));
+  let left1: f32 = some * holds1 * (1.0 - lost(px, 9.0));
+  let left2: f32 = some * waveTrue_.y * smoothstep(0.0, 0.35, by) * (1.0 - lost(px, 4.5));
   let one: f32 = sided_(d1, 4.5, 1.9, px);
   let two: f32 = sided_(d2, mix(1.2, 2.4, by), mix(0.4, 1.1, by), px);
   let deep1: f32 = 1.7 * left1 * one;
   let deep2: f32 = mix(0.7, 1.45, by) * left2 * two;
   let deep: f32 = max(deep1, deep2);
-  let sunk: f32 = 0.45 * some * exp2_(-(d1 / 15.0) * (d1 / 15.0));
+  let sunk: f32 = 0.45 * some * holds1 * exp2_(-(d1 / 15.0) * (d1 / 15.0));
   let floor_: f32 = max(left1 * smoothstep(0.75, 1.0, one), left2 * smoothstep(0.75, 1.0, two));
   let side: f32 = max(left1 * (1.0 - abs(2.0 * one - 1.0)), left2 * (1.0 - abs(2.0 * two - 1.0)));
   return vec3f(-deep - sunk, floor_, side);
 }
 
-// How much higher they make the land there, m. q: its step from its frame's middle; d: its way out; its year's mean and its summer there, °C; steep: wets: how many times its dry edge it has of rain; steep: its broad slope, squared; px: how far
-// apart what draws it has its points, m.
-fn formsOf_(q: vec3f, d: vec3f, mean: f32, summer: f32, wets: f32, steep: f32, px: f32) -> f32 {
+// How much higher they make the land there, m, as `formsTold_` has them. q: its step from its frame's middle; d: its way out; px: how far apart what draws it has its points, m.
+fn formsOf_(q: vec3f, d: vec3f, px: f32) -> f32 {
   formLow_ = 0.0;
   formHigh_ = 0.0;
-  let plain: f32 = frozenPlain_(mean, summer, steep);
-  let moor: f32 = moor_(mean, summer, wets, steep);
-  let mound: f32 = mounded_(mean, summer, wets, steep);
-  let creep: f32 = creeping_(mean, summer, wets, steep);
+  let plain: f32 = formsBy_.x;
+  let moor: f32 = formsBy_.y;
+  let mound: f32 = formsBy_.z;
+  let creep: f32 = formsBy_.w;
   if (plain + moor + mound + creep <= 0.0) {
     return 0.0;
   }
-  let on_: vec2f = formsMean_(mean, summer, wets, steep);
+  let on_: vec2f = formsMean_();
   formLow_ = on_.x;
   formHigh_ = on_.y;
   let left_: f32 = 1.0 - lost(px, 16.5);
