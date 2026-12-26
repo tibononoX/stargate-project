@@ -39,6 +39,10 @@ pub fn laid(p: &Painter, text: &str, font: FontId, colour: Color32, width: f32, 
     job.wrap = TextWrapping { max_width: width, max_rows: rows, break_anywhere: false, overflow_character: Some('\u{2026}') };
     p.layout_job(job)
 }
+/// How wide a column of times is, units: an hour's width, or a day's where one of them is another day's (the owner, 2026-12-26, of days written over the icons).
+pub fn whens<'a>(p: &Painter, all: impl Iterator<Item = &'a str>) -> f32 {
+    all.map(|w| p.layout_no_wrap(w.to_string(), look::read(0.95), look::LIME).size().x / UNIT + 0.8).fold(3.6, f32::max)
+}
 /// The same, drawn from `at`; gives how high it is.
 pub fn say(p: &Painter, at: egui::Pos2, laid: Arc<Galley>) -> f32 {
     let high = laid.size().y;

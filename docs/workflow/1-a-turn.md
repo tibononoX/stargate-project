@@ -18,7 +18,7 @@ A build, a test run, a run of pictures, a full check:
 - **What the computer did meanwhile** is written with each turn that ends (`load` in `done.jsonl`, `scripts/turnLoad.mjs`): the processor's mean and height, the same with no other
   turn beside, the memory left, the graphics card, and how long somebody waited while the processor was under 60 %.
 - **A third job** (the owner, 2026-12-24: "make turns more dynamic to have computer loaded more often on average") starts beside two while the processor, by its last half
-  minute and what such a job takes, stays under the mode's limit (in Normal there is none). Nothing to do for it. From the day's 880 turns: 88 h waited for 35 h of work, 42 % of it for the one copy then allowed.
+  minute and what such a job takes, stays under the mode's limit (in Normal there is none). It is none that builds Rust while two others do (part 11, W4; by your script's words, one told a minute or less apart). Nothing to do for it. From the day's 880 turns: 88 h waited for 35 h of work, 42 % of it for the one copy then allowed.
 - **Short jobs first** (the owner's yes, 2026-12-24): one told a minute or less goes before the longer ones, until one of those has waited 15 minutes. By what you tell in `--for`, put right by
   how your last ones turned out: told a minute and taking four, they are short no more. That morning 89 turns under a minute had run 51 minutes and waited 8 hours.
 - **Three modes** (the same day: "there'll be 3 modes "Slow, normal, full" to cap how much the sessions can use from the computer"), which the owner picks beside the pause, theirs alone
@@ -66,8 +66,11 @@ A build, a test run, a run of pictures, a full check:
   for no other to join it; what a job waits for of its own session goes with it, just before it. `first.json`, beside the turns, is theirs alone as well. By the buttons beside "Next in line" they favour kinds of
   sessions ("UI", "Debug", by their titles' tags): those go before the others, but not before one that has waited 20 minutes (`favour.json`, the same). A job whose command waited since before this was merged does not know of it.
 
-**A timing**: the same with `--timing`. It runs with nothing beside it, and waits until the other sessions' driven copies are closed; builds and
-tests go on meanwhile. Timings are gathered: they start once nothing runs, or after an hour (15 minutes, or two of them, until 2026-12-25: part 11, W2). So prepare
+**A timing**: the same with `--timing`. **It waits for the night, 0:00 to 7:00** (the owner's yes, 2026-12-26: [part 11](11-where-the-waiting-goes.md), W3), or until nothing else runs or waits, and holds nobody back
+meanwhile. Ask for it as soon as it is ready and go on: its end wakes you. What it runs must still be there then: time a copy of your build, in a folder you don't build in. Only where your next step waits for its
+figures: `--timing --now="<what waits for them>"`; the reason is kept with the turn. The owner's arrow starts one by day too.
+It runs with nothing beside it, and waits until the other sessions' driven copies are closed; builds and
+tests go on meanwhile. By day those asked for with `--now` are gathered: they start once nothing runs, or after an hour (15 minutes, or two of them, until 2026-12-25: part 11, W2). So prepare
 all you want to time in one command, built beforehand. It names the games still open: close your own; figures taken beside one don't count.
 
 `... turn.mjs list` says who runs and who waits.

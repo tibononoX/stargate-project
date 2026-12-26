@@ -1,7 +1,7 @@
 //! The place of a third turn: shut or open, and by what (the owner, 2026-12-24: "show if it's locked/unavailable or not including concise text for its
 //! conditions to become available"). The rules are the turns' script's own (scripts/turn.mjs, `room`; scripts/turnLoad.mjs, `roomy`, `takes`).
 use crate::live::Live;
-use crate::read::turns::{AT_ONCE, Done, FREE, FREE_GB, LATELY_MS, REST, Ticket, Turns, UNKNOWN, WITH_ROOM, plays};
+use crate::read::turns::{AT_ONCE, Done, FREE, FREE_GB, LATELY_MS, REST, Ticket, Turns, UNKNOWN, WITH_ROOM, building, compiles, plays};
 
 /// What keeps it shut, or what the computer has to have for it, which changes every second: `told`.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -36,14 +36,17 @@ pub fn takes(done: &[Done], t: &Ticket) -> i64 {
 
 /// Whether nothing starts before the timing that is first in line, not even where a turn is free.
 pub fn timing_next(turns: &Turns) -> bool {
-    turns.mode.timings() && turns.gather.is_none() && turns.next.first().is_some_and(|t| t.timing && !t.play && t.copies.is_empty())
+    turns.mode.timings() && turns.gather.is_none() && turns.next.first().is_some_and(|t| t.timing && !t.play && !t.rests() && t.copies.is_empty())
 }
 
 pub fn third(turns: &Turns) -> Third {
     let (running, next) = (&turns.running, &turns.next);
     let game = |t: &&Ticket| plays(t) && !t.play;
     let full = running.iter().filter(game).count() >= turns.mode.games();
-    let may = next.iter().find(|t| !t.timing && !(full && plays(t)));
+    let building = building(running);
+    let held = |t: &Ticket| [full && plays(t), building && compiles(t) && t.put.is_none() && !t.first];
+    let mut waits = next.iter().filter(|t| !t.timing);
+    let may = waits.clone().find(|t| held(t) == [false; 2]);
     if running.len() >= WITH_ROOM || running.iter().any(|t| t.timing) {
         Third::Taken
     } else if next.iter().any(|t| t.play) {
@@ -56,8 +59,14 @@ pub fn third(turns: &Turns) -> Third {
         Third::Shut("a timing is next, alone")
     } else if running.len() < AT_ONCE {
         Third::Shut("opens once two run")
-    } else if may.is_none() && next.iter().any(|t| !t.timing) {
-        Third::Shut("two run the game already, only games wait")
+    } else if may.is_none() && waits.clone().next().is_some() {
+        Third::Shut(if waits.clone().all(|t| held(t)[0]) {
+            "two run the game already, only games wait"
+        } else if waits.all(|t| held(t)[1]) {
+            "two build already, only builds wait"
+        } else {
+            "only builds and games wait, as many run as may"
+        })
     } else {
         let young = running.iter().map(|t| (t.started.unwrap_or(0), takes(&turns.done, t))).collect();
         Third::By { limit: turns.mode.third(), needs: may.map_or(UNKNOWN, |t| takes(&turns.done, t)), young }

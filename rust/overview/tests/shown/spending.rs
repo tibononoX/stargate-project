@@ -129,6 +129,27 @@ fn nothing_on_the_tokens_page_is_written_over_another() {
     }
 }
 
+/// A day where an hour stands otherwise ("What failed", "What took the longest") leaves its room to the icon after it, all of a list one under the other.
+#[test]
+fn a_day_is_not_written_over_the_icon_beside_it() {
+    let mut all = All::made();
+    let day = 24 * 60;
+    all.turns.past = Arc::new((0..6).map(|k| Past { good: k % 2 == 0, ..turn("plants", 40 + k * day / 2, 30 + k * day / 2, 10 + k * day / 2) }).collect());
+    let mut read = all.read(None);
+    read.over = Some(Span::Week);
+    let v = overview::view::view(&read, Clock::default(), NOW);
+    let mut shown = Shown { page: Page::Turns, over: 4, down: Some(1500.0), ..Shown::default() };
+    let words = texts(&v, &mut shown, [2300.0, 1400.0], None);
+    let days: Vec<Rect> = words.iter().filter(|w| w.0.ends_with(" Jan") || w.0.ends_with(" Dec")).map(|w| w.1).collect();
+    let mut seen = 0;
+    for d in days {
+        let Some(name) = words.iter().filter(|w| w.0 == "Plants" && w.1.y_range().contains(d.center().y) && w.1.left() > d.left()).map(|w| w.1.left()).min_by(f32::total_cmp) else { continue };
+        assert!(name - d.right() > overview::pages::jobs::ROOM * ui::look::UNIT, "{d:?}, its name from {name}");
+        seen += 1;
+    }
+    assert!(seen > 3, "{seen}: {words:?}");
+}
+
 /// Each part of a bar pointed at says what it is, in a line: what ran, what failed of it, what was waited; beside the bar, all of it.
 #[test]
 fn a_part_of_a_bar_says_what_it_is() {

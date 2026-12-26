@@ -30,7 +30,7 @@ One rule for all [p]: what water makes is a tree of branches, narrow at its tips
 | Variants | The net with hags; side by side; healed, green in brown; pools only |
 | Wrong, in order | They do not join. They taper at both ends: the **upper** end is a blunt step, the lower one opens into a larger gully. Too far apart in a worn field (10 to 30 m [p]). No pools |
 
-## Stony desert: washes and terraces
+## Stony desert: washes and terraces ([in depth, part 24](24-stony-desert.md))
 
 | | |
 |---|---|
@@ -42,7 +42,7 @@ One rule for all [p]: what water makes is a tree of branches, narrow at its tips
 | Variants | Dark old terraces with few beds; a fresh pale fan, all braids; flat gravel to the horizon |
 | Wrong, in order | The dark wall runs unbroken along one side of nearly every bed. The brown and the grey meet along a straight line: the border should be a bank or a bed. Bushes at random |
 
-## Sand sea
+## Sand sea ([in depth, part 25](25-sand-sea.md))
 
 | | Crescents (barchans) | Ridges across the wind | Long ridges |
 |---|---|---|---|
@@ -58,7 +58,7 @@ One rule for all [p]: what water makes is a tree of branches, narrow at its tips
 - **Variants**: crescents on a dark plain; a closed sea of ridges; low domes with no slip face [D]; hoof-shaped dunes held by plants, their arms pointing **into** the wind [D].
 - **Wrong, in order**: the slip faces are short scars on a smooth hill: a dune's crest is its **highest line**, and the face goes down from it to the ground between. Several winds at once. The grey floor climbs the slopes: it is flat and low.
 
-## Badlands
+## Badlands ([in depth, part 26](26-badlands.md))
 
 | | |
 |---|---|
@@ -70,7 +70,7 @@ One rule for all [p]: what water makes is a tree of branches, narrow at its tips
 | Variants | Round grey humps; sharp banded ribs; table hills on a flat floor; a valley's edge eating into a grass plain |
 | Wrong, in order | Smooth ground with single gashes near by. No floor. Bands paler than their light and shade |
 
-## Lava plain
+## Lava plain ([in depth, part 21](21-lava-plain.md))
 
 | | |
 |---|---|
@@ -82,7 +82,7 @@ One rule for all [p]: what water makes is a tree of branches, narrow at its tips
 | Variants | Smooth and swollen; rough blocks; old with moss over all; two ages, black on green |
 | Wrong, in order | Walls on both sides of everything. Red on every wall. The crack net too even: on a flat they are the plates of a crust, on a dome they run along it |
 
-## Savanna
+## Savanna ([in depth, part 27](27-savanna.md))
 
 | | |
 |---|---|

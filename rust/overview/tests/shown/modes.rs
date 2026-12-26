@@ -133,12 +133,18 @@ fn the_third_turn_says_what_opens_it() {
     let timing_waits = timing.clone();
     let play = Ticket { play: true, timing: true, ..ticket("p", "p", 1) };
     let game = Ticket { kind: "open".into(), ..ticket("g", "g", 1) };
+    let builds = |t: Ticket| Ticket { plan: vec!["build".into()], ..t };
+    let building = [builds(two[0].clone()), builds(on("e", "tests", MINUTE))];
+    let both = [builds(on("e", "open", MINUTE)), builds(two[1].clone())];
+    let more = builds(build.clone());
     for (turns, words) in [
         (all(Mode::Slower, &two, &[]), "two at most in Slower"),
         (all(Mode::Normal, &two[..1], &[]), "opens once two run"),
         (all(Mode::Normal, &two, std::slice::from_ref(&timing)), "a timing is next, alone"),
         (all(Mode::Normal, &two, &[play]), "your own game goes alone"),
-        (all(Mode::Normal, &[two[1].clone(), on("e", "pictures", MINUTE)], &[game]), "two run the game already, only games wait"),
+        (all(Mode::Normal, &[two[1].clone(), on("e", "pictures", MINUTE)], std::slice::from_ref(&game)), "two run the game already, only games wait"),
+        (all(Mode::Normal, &building, std::slice::from_ref(&more)), "two build already, only builds wait"),
+        (all(Mode::Normal, &both, &[game.clone(), more]), "only builds and games wait, as many run as may"),
         (Turns { paused: Some(1), ..all(Mode::Normal, &two, &[]) }, "paused"),
     ] {
         assert_eq!(told(&turns, &quiet), of(false, words));

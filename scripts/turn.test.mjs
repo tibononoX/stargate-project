@@ -669,7 +669,8 @@ test('what hangs in a turn is stopped, all of it, and its session told why; what
   } finally {
     rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
-}, 40_000);
+  // (Each counts its own looks: on a full computer the seconds are many times as long. It failed at 40 s three times in a day.)
+}, 180_000);
 
 test('a turn goes on for four times what its session told, fifteen minutes at least', () => {
   expect(['two minutes', 'some ten minutes', 'the land'].map((w) => longest(w) / 60_000)).toEqual([15, 40, 30]);
