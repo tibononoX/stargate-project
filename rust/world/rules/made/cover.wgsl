@@ -73,7 +73,9 @@ fn formed_() {
   cw19_ -= low * cw19_;
   cw17_ -= green + high * cw17_;
   cw26_ += wet;
-  cw13_ += dry;
+  // (Lichens and a moor's dry growth more than bare stones: pale spots all over a green plain else, on a world of pale rock.)
+  cw19_ += 0.7 * dry;
+  cw13_ += 0.3 * dry;
 }
 
 fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dry: f32, term: f32, belts: f32, field: f32, s_in: f32, above: f32) {

@@ -330,7 +330,7 @@ fn summerOwn(high: f32) -> f32 {
 fn linesAt(q: vec3f, high: f32, n: vec3f) -> vec2f {
   let rough: f32 = 260.0 * (lookAt_(15, LOOK15_, q, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q, 46) - 0.5) + farRough(nearWay_, 0.0);
   // (A world without water has neither its snow line nor its bare rock over its trees' line: its ground by its past, its caps, kit.ts.)
-  let bare: f32 = max(tone(3.0 - summerOwn(high + rough), 12.0 * fr.u_land.z) * highland_(high + rough) * (1.0 - isDry()), tone(steepOver(n.y, high), 0.035));
+  let bare: f32 = max(tone(3.0 - summerOwn(high + rough) - lowland_(high + rough), 12.0 * fr.u_land.z) * (1.0 - isDry()), tone(steepOver(n.y, high), 0.035));
   return vec2f(bare, tone(-1.0 - summerOwn(high + 0.7 * rough - 900.0 * max(0.0, 0.78 - n.y)), 14.0 * fr.u_land.z) * (1.0 - isDry()));
 }
 

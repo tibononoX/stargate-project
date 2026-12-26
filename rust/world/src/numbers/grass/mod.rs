@@ -320,7 +320,9 @@ fn read(map: &GlobeMap, covers: &[Option<Q>], lines: &Lines) -> Read {
     let unmet: Vec<usize> = (0..COVERS.len()).filter(|k| GRASSY[*k] > 0.0 && r.sums[*k].iter().all(|s| s.0[0] == 0.0)).collect();
     for (c, on) in covers.iter().enumerate() {
         if let Some(k) = (*on).and_then(|q| number(Cover::Map(q))).filter(|k| unmet.contains(k)) {
-            r.add((k, false), area(c), &place_at(map, c, 0.0), lines);
+            // (Met where grass hardly grows alone, as a cold moor may be: its kinds are its least place's that has any.)
+            let p = place_at(map, c, 0.0);
+            r.add((k, false), area(c), &Place { summer: p.summer.max(3.5), wets: p.wets.max(0.5), ..p }, lines);
         }
     }
     if let Some(lava) = number(Cover::OldLava) {

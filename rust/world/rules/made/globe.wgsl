@@ -422,8 +422,9 @@ fn steepOver(ny: f32, high: f32) -> f32 {
 
 // Where cold alone lays rock bare, so high over the gate's ground: in its highlands, as its covers have them (cover.wgsl `polar_`). A cold plain has its polar ground, its stones and its moss:
 // it was bare rock all over wherever its summers stay under 3 °C, over its snow too (2026-12-26).
-fn highland_(high: f32) -> f32 {
-  return smoothstep(-300.0, 300.0, high - fr.u_sea - 1100.0);
+// (By how much colder a lower place must be for it, °C: a line, never rock half laid over what grows there.)
+fn lowland_(high: f32) -> f32 {
+  return 8.0 * (1.0 - smoothstep(-300.0, 300.0, high - fr.u_sea - 1100.0));
 }
 
 // The same for what tints a whole country, sooner (look.ts COUNTRY_GOES): never specks.
@@ -709,7 +710,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let soft: f32 = 14.0 + length(vec2f(0.5 * px * max(min(wetTan_, 1.0), linesRise(0.03 + 0.12 * m.w, px, m.w * fr.u_land.y)), 90.0 * lost(px, 900.0))) + farRoughLost(px);
   // Bare rock over the trees and on what is too steep for soil, snow over the snow line: by its warmth there (the gate's country by its own).
   let steep: f32 = max(farSteep(steepOver(n.y, landHigh_)), hiddenSteep(m.w * fr.u_land.y, landHigh_, px));
-  let bare: f32 = max(smoothstep(-1.0, 1.0, (3.0 - summer + 0.006 * rough) / linesWide(0.1 + 0.004 * soft)) * highland_(landHigh_ + rough) * (1.0 - isDry()), steep);
+  let bare: f32 = max(smoothstep(-1.0, 1.0, (3.0 - summer - lowland_(landHigh_ + rough) + 0.006 * rough) / linesWide(0.1 + 0.004 * soft)) * (1.0 - isDry()), steep);
   c = mix(c, stone, bare);
   var ice: f32 = smoothstep(-1.0, 1.0, (-1.0 - summer - 5.0 * max(0.0, 0.78 - n.y) + 0.005 * rough) / linesWide(0.1 + 0.004 * soft));
   // (Without water, its caps alone: where even its summer stays colder than its coldest land's, kit.ts.)
