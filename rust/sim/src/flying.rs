@@ -462,9 +462,11 @@ fn after(f: &mut Flying, b: &Beat, t: &Tops) {
         f.drive = 0.0;
     }
     // (Going straight at a body faster than it could stop from: in orbit mode, and backward in flight mode, turned round in the other: its drive could not.)
-    if coasts || ship.on && ship.flies && share > 0.0 && dot(held.v, path_of(held.q, ship.lags)) < 0.0 {
-        let turns = if moon.is_some() && f.far.is_none() { [0.0; 3] } else { cross(h.spin, aloft.p) };
-        let goes = add(add(aloft.v, turns, 1.0), path_of(aloft.q, ship.lags), f.drive);
+    // (All of its speed told, its drive's with it: its engines' own part alone goes a little backward on any trip, and it was slowed there for nothing.)
+    let turns = if moon.is_some() && f.far.is_none() { [0.0; 3] } else { cross(h.spin, aloft.p) };
+    let (ahead, own) = (path_of(aloft.q, ship.lags), add(aloft.v, turns, 1.0));
+    let goes = add(own, ahead, f.drive);
+    if coasts || ship.on && ship.flies && share > 0.0 && dot(goes, ahead) < 0.0 {
         let less = goes.map(|c| c * (coasts_on(sky.bodies, aloft.p, goes, &meets, b.flight, b.step) - 1.0));
         aloft.v = add(aloft.v, less, 1.0);
         if let Some(far) = &mut f.far {

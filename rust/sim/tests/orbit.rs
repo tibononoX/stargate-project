@@ -176,19 +176,22 @@ fn its_slowing_ends_with_its_mode() {
 /// Come fast at a world in orbit mode, turned away from it and put back in flight mode: it is not run into, whatever its throttle.
 #[test]
 fn turned_round_it_does_not_run_into_a_world() {
-    for (high, throttle) in [(1.0e7, 0.0), (1.0e7, 1.0), (1.0e8, 0.0), (1.0e8, 1.0), (3.0e6, 1.0)] {
+    // (Turned right round, and only so far as past its side, or short of it.)
+    let ways = [(1.0e7, 0.0), (1.0e7, 1.0), (1.0e8, 0.0), (1.0e8, 1.0), (3.0e6, 1.0)].into_iter().flat_map(|(h, t)| [180.0_f64, 110.0, 75.0].map(|a| (h, t, a)));
+    for (high, throttle, turned) in ways {
         // (As fast as it may come there, and somewhat more.)
         let mut f = up_there(high, [0.0, -high / 6.0, 0.0], 0.0);
         f.other_mode(true);
         go(&mut f, Ask::default(), 0.5, &mut |_| {});
-        let half = core::f64::consts::FRAC_1_SQRT_2;
-        f.aloft.as_mut().unwrap().q = [half, -half, 0.0, 0.0];
+        // (Its nose from straight down, -90 of pitch, so far round.)
+        let (s, c) = ((turned - 90.0).to_radians() / 2.0).sin_cos();
+        f.aloft.as_mut().unwrap().q = [c, -s, 0.0, 0.0];
         go(&mut f, Ask::default(), 0.1, &mut |_| {});
         let came = length(f.aloft.unwrap().v);
         f.other_mode(true);
         let mut lowest = f64::INFINITY;
         go(&mut f, Ask { throttle, ..Ask::default() }, 90.0, &mut |f| lowest = lowest.min(f.aloft.map_or(f.ship.at[1], |a| length(a.p) - EARTH.radius)));
-        println!("from {:.0} km up at {:.0} km/s, turned round, throttle {throttle}: the lowest {:.1} km", high / 1e3, came / 1e3, lowest / 1e3);
+        println!("from {:.0} km up at {:.0} km/s, turned {turned}, throttle {throttle}: the lowest {:.1} km", high / 1e3, came / 1e3, lowest / 1e3);
         assert!(lowest > 2000.0);
     }
 }
