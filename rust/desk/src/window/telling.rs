@@ -36,21 +36,13 @@ impl Running {
         let (c, frames) = (&self.screen.config, f64::from(self.frames) / since.as_secs_f64());
         let beside = self.flown.as_ref().and_then(Flown::beside_took).map_or_else(String::new, |ms| format!(", the world beside {ms:.1} ms"));
         let took = if crate::bench::counts() { format!("{frames:.0} frames a second, the land {land:.1} ms{beside}, ") } else { String::new() };
-        let figures = format!(
-            "{view}: {took}{} x {}, {}, {height} up, {:.2} {goes}",
-            c.width,
-            c.height,
-            self.screen.card.name,
-            self.fly.speed
-        );
+        let figures = format!("{view}: {took}{} x {}, {}, {height} up, {:.2} {goes}", c.width, c.height, self.screen.card.name, self.fly.speed);
         self.title = o.told.titled("Stargate Galaxy", &figures);
         #[cfg(feature = "driven")]
         if let Some(d) = &self.driven {
             self.title = o.told.titled_at("Stargate Galaxy", &d.doing(), &figures);
         }
-        o.reports
-            .black
-            .say(format_args!("{took}{height} up{}", if self.flown.as_ref().is_some_and(|f| f.walks) { ", on foot" } else { "" }));
+        o.reports.black.say(format_args!("{took}{height} up{}", if self.flown.as_ref().is_some_and(|f| f.walks) { ", on foot" } else { "" }));
         self.window.set_title(&self.title);
         #[cfg(target_arch = "wasm32")]
         crate::web::titled(&self.title);
