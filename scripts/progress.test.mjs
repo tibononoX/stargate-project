@@ -1,10 +1,11 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { MOST, PICTURE, checked, site } from '../progress/server.mjs';
+import { MOST, PICTURE, checked, friendsPage } from '../server/src/friends.ts';
 import { address, cards, list, named, send, setUp } from './progress.mjs';
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -13,12 +14,11 @@ let at;
 let server;
 let url;
 let key;
-const link = () => JSON.parse(readFileSync(path.join(at, 'mine', 'site.json'), 'utf8')).link;
 beforeEach(async () => {
   at = mkdtempSync(path.join(os.tmpdir(), 'friends-'));
   mkdirSync(path.join(at, 'mine'));
   const hash = setUp(path.join(at, 'mine'), 'http://127.0.0.1:1');
-  server = site({ dir: path.join(at, 'theirs'), key: hash, fonts: undefined });
+  server = createServer(friendsPage({ dir: path.join(at, 'theirs'), key: hash }));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   url = `http://127.0.0.1:${server.address().port}`;
   expect(setUp(path.join(at, 'mine'), url)).toBe(hash);
@@ -33,36 +33,36 @@ afterEach(async () => {
 const webp = Buffer.concat([Buffer.from('RIFF\0\0\0\0WEBP'), Buffer.alloc(20)]);
 const asks = (method, what, body, by = key) => fetch(`${url}/in/${what}`, { method, body, headers: { Authorization: `Bearer ${by}` } });
 const card = (more = {}) => ({ id: 'a1', at: 5, area: 'The land', names: ['Clear ice'], says: '', live: false, pictures: [], ...more });
-const put = (cards, l = link()) => asks('PUT', 'list', JSON.stringify({ link: l, list: { live: null, areas: ['The land'], cards } }));
+const put = (cards) => asks('PUT', 'list', JSON.stringify({ list: { live: null, areas: ['The land'], cards } }));
 
-test('only who has the link sees anything', async () => {
-  expect((await fetch(`${url}/`)).status).toBe(404);
+test('whoever has its address sees the page, and nothing else of what is kept', async () => {
+  expect([(await fetch(`${url}/`)).status, (await fetch(`${url}/list.json`)).status]).toEqual([200, 404]);
   expect((await put([card()])).status).toBe(200);
-  for (const wrong of ['', 'page.js', 'list.json', 'in/list', 'in/have', `${link().slice(0, -1)}/`, `${link()}x/list.json`, `${link().toUpperCase()}/`, 'p/a-s.webp', '%2e%2e/list.txt']) {
+  const page = await fetch(`${url}/`);
+  expect([page.status, (await page.text()).includes('/progress/page.js')]).toEqual([200, true]);
+  for (const [k, words] of [['x-robots-tag', 'noindex'], ['referrer-policy', 'no-referrer'], ['content-security-policy', "default-src 'none'"], ['cache-control', 'private']]) expect(page.headers.get(k)).toContain(words);
+  expect((await (await fetch(`${url}/list.json`)).json()).cards).toEqual([card()]);
+  for (const wrong of ['in/list', 'in/have', 'in', 'pictures/a-s.webp', '../link.txt', '%2e%2e/list.txt', '..%2flink.txt', 'p/..%2f..%2flink.txt', 'p/none.webp', 'friends.ts']) {
     const r = await fetch(`${url}/${wrong}`);
     expect([wrong, r.status, await r.text()]).toEqual([wrong, 404, 'not found']);
     expect(r.headers.get('x-robots-tag')).toContain('noindex');
   }
-  const page = await fetch(`${url}/${link()}`);
-  expect([page.status, page.url]).toEqual([200, `${url}/${link()}/`]);
-  expect(await page.text()).toContain('page.js');
-  for (const [k, words] of [['x-robots-tag', 'noindex'], ['referrer-policy', 'no-referrer'], ['content-security-policy', "default-src 'none'"], ['cache-control', 'private']]) expect(page.headers.get(k)).toContain(words);
-  expect((await (await fetch(`${url}/${link()}/list.json`)).json()).cards).toEqual([card()]);
-  for (const wrong of ['../link.txt', '..%2flink.txt', 'p/..%2f..%2flink.txt', 'p/none.webp', 'link.txt', 'server.mjs']) expect((await fetch(`${url}/${link()}/${wrong}`)).status).toBe(404);
-  expect((await fetch(`${url}/${link()}/list.json`, { method: 'POST' })).status).toBe(405);
-  expect(await (await fetch(`${url}/health`)).text()).toBe('ok');
+  expect((await fetch(`${url}/list.json`, { method: 'POST' })).status).toBe(405);
 });
 
-test('another link shuts the old one', async () => {
-  const old = link();
+test('a link of its first day, with a code, leads to it still, and a page open under one goes on', async () => {
   await put([card()]);
-  expect((await put([card()], 'n'.repeat(32))).status).toBe(200);
-  expect([(await fetch(`${url}/${old}/`)).status, (await fetch(`${url}/${'n'.repeat(32)}/`)).status]).toEqual([404, 200]);
-  expect((await put([card()], 'short')).status).toBe(400);
+  const code = 'aB3-'.repeat(8);
+  for (const old of [code, `${code}/`]) {
+    const r = await fetch(`${url}/${old}`);
+    expect([r.status, r.url]).toEqual([200, `${url}/`]);
+  }
+  expect((await (await fetch(`${url}/${code}/list.json`)).json()).cards).toEqual([card()]);
+  expect((await fetch(`${url}/${code}/in/have`)).status).toBe(404);
 });
 
 test('nothing is taken without the key, nor what is no picture or no list', async () => {
-  expect([(await asks('GET', 'have', undefined, 'x')).status, (await asks('PUT', 'pictures/a-s.webp', webp, link())).status, (await fetch(`${url}/in/have`)).status]).toEqual([404, 404, 404]);
+  expect([(await asks('GET', 'have', undefined, 'x')).status, (await asks('PUT', 'pictures/a-s.webp', webp, 'y')).status, (await fetch(`${url}/in/have`)).status]).toEqual([404, 404, 404]);
   expect((await asks('PUT', 'pictures/a-s.webp', webp)).status).toBe(200);
   for (const [name, bytes, code] of [['a.jpg', webp, 400], ['..%2fa.webp', webp, 400], ['a-l.webp', 'an <svg>, not a picture', 400], ['a-l.webp', Buffer.alloc(MOST.picture + 1), 413]]) expect([name, (await asks('PUT', `pictures/${name}`, bytes)).status]).toEqual([name, code]);
   const shown = card({ pictures: [{ small: 'a-s.webp', large: 'a-l.webp', size: [16, 9] }] });
@@ -74,7 +74,7 @@ test('nothing is taken without the key, nor what is no picture or no list', asyn
   // What no card shows any more is gone.
   await asks('PUT', 'pictures/a-l.webp', webp);
   expect(await (await put([shown])).json()).toEqual({ cards: 1, gone: 0 });
-  const p = await fetch(`${url}/${link()}/p/a-s.webp`);
+  const p = await fetch(`${url}/p/a-s.webp`);
   expect([p.status, p.headers.get('content-type')]).toEqual([200, 'image/webp']);
   expect(await (await put([card()])).json()).toEqual({ cards: 1, gone: 2 });
   expect(readdirSync(path.join(at, 'theirs', 'pictures'))).toEqual([]);
@@ -97,7 +97,7 @@ test('what is not theirs, or hidden, or unnamed is left out; what is too old to 
   expect([list(some, told.areas, new Set(), live).live, l.live]).toEqual([{ at: 40, next: true }, null]);
   for (const n of Object.values(named('F:\\x\\5280527e2064ec63-1.JPG'))) expect(n).toMatch(PICTURE);
   expect(() => address('http://friends.example')).toThrow();
-  expect(address('https://friends.example/x')).toBe('https://friends.example');
+  expect(address('https://friends.example/progress/')).toBe('https://friends.example/progress');
 });
 
 test.skipIf(!ffmpeg)('for real: pictures made small and sent once, nothing private with them, and taken back once hidden', async () => {
@@ -109,7 +109,7 @@ test.skipIf(!ffmpeg)('for real: pictures made small and sent once, nothing priva
   tell([one('a', { pictures: [{ file: jpg, size: [2000, 1000] }, { file: path.join(at, 'gone.jpg'), size: [1, 1] }] })]);
   const did = await send(mine);
   expect([did.cards, did.pictures, did.wrong]).toEqual([1, 1, ['gone.jpg: gone']]);
-  const seen = await (await fetch(`${url}/${link()}/list.json`)).json();
+  const seen = await (await fetch(`${url}/list.json`)).json();
   expect(seen.cards[0].pictures).toEqual([{ small: 'abc-1-s.webp', large: 'abc-1-l.webp', size: [2000, 1000] }]);
   const wide = (n) => Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width', '-of', 'csv=p=0', path.join(at, 'theirs', 'pictures', n)], { encoding: 'utf8' }).stdout.trim().split(',')[0]);
   expect(['abc-1-s.webp', 'abc-1-l.webp'].map(wide)).toEqual([640, 1600]);
@@ -117,7 +117,7 @@ test.skipIf(!ffmpeg)('for real: pictures made small and sent once, nothing priva
   expect((await send(mine)).pictures, 'sent once').toBe(0);
   tell([], ['a']);
   await send(mine);
-  expect([readdirSync(path.join(at, 'theirs', 'pictures')), (await (await fetch(`${url}/${link()}/list.json`)).json()).cards]).toEqual([[], []]);
+  expect([readdirSync(path.join(at, 'theirs', 'pictures')), (await (await fetch(`${url}/list.json`)).json()).cards]).toEqual([[], []]);
   expect(existsSync(path.join(mine, 'sent.json'))).toBe(true);
   expect(createHash('sha256').update(key).digest('hex')).toHaveLength(64);
 });

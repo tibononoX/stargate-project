@@ -360,6 +360,8 @@ fn the_plan_s_week_is_followed_to_its_end() {
         all.tokens.by.insert(Of { hour: now - k * HOUR, who: "a".into(), model: "claude-opus-5-6".into(), ..Of::default() }, one);
     }
     assert!(cost(all.tokens.by.keys().next().expect("one"), &one).is_some());
+    let title = all.sessions[0].title.clone();
+    all.tokens.names.insert("a".into(), title);
     let resets = now + 3 * DAY;
     let mut of = |used: f64, at: i64, resets: i64, goal: Option<i64>| {
         all.told.limits = vec![Limit { at, of: String::new(), used, resets }, Limit { at, of: "Fable".into(), used: 11.0, resets }];
@@ -375,12 +377,18 @@ fn the_plan_s_week_is_followed_to_its_end() {
     assert!((w.used - 48.0).abs() < 1e-6, "two hours since it was told, half a percent each: {}", w.used);
     assert_eq!(of(96.5, now, now + 6 * HOUR, None).pace.map(|p| p.level.word()), Some("tight"), "all but at the goal");
     let w = of(72.0, now, resets, None);
-    assert_eq!(w.pace.as_ref().map(|p| (p.level.word(), p.times, p.took.clone())), Some(("tight", 48, vec![("a".to_string(), 180)])), "26 of the 98 left, for three days at 18 each");
+    assert_eq!(w.pace.as_ref().map(|p| (p.level.word(), p.times)), Some(("tight", 48)), "26 of the 98 left, for three days at 18 each");
+    // (All of the day's part for the one session there is; of it, three quarters of a percent went an hour since midnight.)
+    let h = (now - Clock::default().midnight(now)) as f64 / HOUR as f64;
+    let may = (26.0 + 0.75 * h) * 24.0 / (72.0 + h);
+    let tenths = |p: f64| (p * 10.0).round() as i64;
+    assert_eq!(w.pace.as_ref().map(|p| p.shares.clone()), Some(vec![("a".to_string(), [tenths(may), tenths(0.75 * h)])]));
     assert!(w.leads == Leads::Out && w.warns() && w.says.starts_with("Used up"), "18 a day, 28 left: {w:?}");
     assert_eq!(of(55.0, now, resets, None).leads, Leads::Right);
     assert_eq!((of(48.0, now, resets, Some(100)).leads, of(50.0, now, resets, Some(90)).leads), (Leads::Spare, Leads::Right));
     let w = of(72.0, now - DAY, now - 12 * HOUR, None);
     assert!(w.used < 20.0 && w.used > 1.0, "started again twelve hours ago: {}", w.used);
+    assert_eq!(w.ends.round(), 168.0, "the two days' pace, 24 % each, is counted across the start of a week");
     // What was told of these last hours is what a percent costs now, not the week as a whole: 48 % in four days, but 10 in the last ten hours.
     all.told.limits = vec![Limit { at: now, of: String::new(), used: 48.0, resets }];
     let told = |hours: i64, used: f64, resets: i64| Limit { at: now - hours * HOUR, of: String::new(), used, resets };
@@ -392,29 +400,6 @@ fn the_plan_s_week_is_followed_to_its_end() {
     assert!(week(&all.read(None), Clock::default(), now).expect("told").days.starts_with("12 % in"), "four percent are too few to tell by");
     all.told.limits.clear();
     assert!(week(&all.read(None), Clock::default(), now).is_none());
-}
-
-/// How freely the sessions are to use the plan: it follows what a day may take, neither comes and goes nor waits where the plan runs out.
-#[test]
-fn the_sessions_are_told_by_the_plan_s_pace() {
-    use overview::read::turns::{Level, Pace, Reading, pace};
-    use overview::view::week::level;
-    let was = |level, since| Some(Pace { level, since, ..Pace::default() });
-    let of = |times, was: Option<Pace>| level(times, was.as_ref(), NOW);
-    assert_eq!([of(1.5, None), of(1.0, None), of(0.7, None)], [Level::More, Level::Usual, Level::Save]);
-    let long = NOW - 3 * HOUR;
-    assert_eq!([of(1.15, was(Level::More, long)), of(1.05, was(Level::More, long)), of(1.15, was(Level::Usual, long))], [Level::More, Level::Usual, Level::Usual]);
-    assert_eq!([of(0.85, was(Level::Save, long)), of(0.95, was(Level::Save, long))], [Level::Save; 2]);
-    assert_eq!([of(1.0, was(Level::Save, NOW - HOUR / 2)), of(1.0, was(Level::More, NOW - HOUR / 2))], [Level::Save, Level::Usual], "an hour at least, but for a tighter one");
-    assert_eq!([of(0.6, None), of(0.7, was(Level::Tight, long)), of(0.8, was(Level::Tight, long)), of(1.0, was(Level::Save, long))], [Level::Tight, Level::Tight, Level::Save, Level::Usual]);
-
-    let dir = std::env::temp_dir().join(format!("pace-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).expect("made");
-    let one = Pace { level: Level::More, since: 5, at: 9, figures: [46, 81, 99, 13, 19], times: 146, took: vec![("a-1".into(), 48)] };
-    pace(&dir, &one).expect("written");
-    assert_eq!(Reading::default().read(&dir, NOW).pace, Some(one));
-    assert_eq!(std::fs::read_to_string(dir.join("pace.json")).expect("kept"), r#"{"at":9,"day":13,"ends":81,"goal":99,"level":"more","may":19,"since":5,"times":146,"took":{"a-1":48},"used":46}"#);
-    std::fs::remove_dir_all(&dir).ok();
 }
 
 /// The game's own page of features, and when each name came in; what a commit changed, by its files and what was said of it.
