@@ -44,7 +44,7 @@ fn formsTold_(mean: f32, summer: f32, wets: f32, flat_: f32, steep: f32) {
     desertBy_ = stonyDesert_(mean, wets, steep);
     sandSeaBy_ = sandSea_(wets, steep);
     badBy_ = badCountry_(mean, wets, steep);
-    savannaBy_ = savannaLand_(mean, wets, steep);
+    savannaBy_ = savannaLand_(mean, wets, flat_);
   }
   if (world_.ownForms_ <= 0.0 || summer > 18.0 || summer < -2.0 || mean > 12.0) {
     return;
@@ -60,7 +60,12 @@ fn sidesTold_(low: f32, high: f32, bare: f32) -> vec2f {
 
 // How much its hills are levelled there: a frozen plain's by its ice and its lakes, a mire's by its peat, a sand sea's by its sand; its small bumps, a moor's too.
 fn formsLevel_() -> f32 {
-  return max(max(0.85 * formsBy_.x, 0.8 * formsBy_.z), 0.7 * sandSeaBy_);
+  return max(max(0.85 * formsBy_.x, 0.8 * formsBy_.z), max(0.7 * sandSeaBy_, 0.6 * savannaBy_));
+}
+
+// The same at a place not told (`formsTold_`), on its level land: a small lake's middle, whose shore stands as high as the land round it (meres.wgsl).
+fn levelsAt_(mean: f32, summer: f32, wets: f32, flat_: f32) -> f32 {
+  return world_.ownForms_ * max(max(0.85 * frozenPlain_(mean, summer, flat_), 0.8 * mounded_(mean, summer, wets, flat_)), 0.6 * savannaLand_(mean, wets, flat_));
 }
 
 // How low and how high the ground lies by its forms on the mean.

@@ -370,7 +370,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   glacierDeep_ = sum / 6.0;
   shallowsLow_ = low;
   let year: vec4f = look_u_climate(mapWay, 0.0);
-  mereAt(d, own, water, px, level, gate, m.y, m.y + year.x);
+  mereAt(d, own, water, px, level, gate, m.y, m.y + year.x, year.y);
   m += curve;
   lastMap = m + vec4f(fr.u_high, 0.0, 0.0, 0.0);
   let up: vec2f = vec2f(m.w * fr.u_land.y, ruggedHere(own, lastMap));

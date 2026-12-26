@@ -63,6 +63,9 @@ fn peated_(c: vec3f) -> vec3f { return mix(c, PEAT_, 0.9 * formBare_); }
 // A desert's old flats (washes.wgsl): their stones' dark skin, brown to black, whatever the rock. Laid once, on the soil's own colour, near and far.
 var<private> varnish_: f32 = 0.0;
 fn varnished_(c: vec3f) -> vec3f { return c * mix(vec3f(1.0), vec3f(0.56, 0.52, 0.52), varnish_); }
+// How many of its trees a savanna keeps there: hardly one on a hollow's sides, where the ground is wet after the rains, more on its crests; as many in all (savannas.wgsl; the Kruger's
+// slopes, 17 % under trees high up, 4 low down).
+fn beltTrees_() -> f32 { return mix(1.25, 0.12, smoothstep(0.03, 0.12, formTold_.x)); }
 // How dry its country is, for what its bare sides are: a moor's peat, or a badland's banded clay.
 var<private> formDry_: f32 = 0.0;
 var<private> clay_: f32 = 0.0;

@@ -3,15 +3,16 @@
 // The savanna (rust-plan/20-the-ground, part 27): long gentle land. Wide shallow hollows with a flat green floor and no bed, some 340 m apart, joining down the slope; between them, on
 // the higher ground alone, broad old mounds, even as if set by hand, one place in three empty, red and bare on top. Nothing else of it is steep.
 
-// How much of a savanna a place is: warm all year, a dry season, never a hillside.
-fn savannaLand_(mean: f32, wets: f32, steep: f32) -> f32 {
-  return smoothstep(16.5, 19.5, mean) * smoothstep(0.52, 0.66, wets) * (1.0 - smoothstep(1.5, 2.2, wets)) * (1.0 - smoothstep(0.008, 0.03, steep));
+// How much of a savanna a place is: warm all year, a dry season, never a mountain's side (its map's slope, squared). Its hills are calmed to four tenths there (forms.wgsl `levelsAt_`):
+// by its hills' own slope, 192 of 198 savannas of world 3000 had none of this (2026-12-26).
+fn savannaLand_(mean: f32, wets: f32, flat_: f32) -> f32 {
+  return smoothstep(16.5, 19.5, mean) * smoothstep(0.52, 0.66, wets) * (1.0 - smoothstep(1.5, 2.2, wets)) * (1.0 - smoothstep(0.004, 0.018, flat_));
 }
 // How much of its hollows and how much of its mounds there are on the mean; how deep it lies for them, m.
-const SAVANNA_MEAN_: vec2f = vec2f(0.17, 0.03);
+const SAVANNA_MEAN_: vec2f = vec2f(0.20, 0.03);
 const SAVANNA_LIES_: f32 = -0.55;
 
-// Its shape there: .x how high, m; .y how much of a hollow's floor; .z how much of a mound's top.
+// Its shape there: .x how high, m; .y how much of a hollow's floor, a fifth on its sides, where hardly a tree stands (made/cover.wgsl `beltTrees_`); .z how much of a mound's top.
 fn savannas_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
   let rises: vec3f = along_(slopeWay_);
   let steep: f32 = length(rises);
@@ -87,5 +88,5 @@ fn savannas_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
     }
     mound *= shown_;
   }
-  return vec3f(-deep + 1.5 * mound, hollow, smoothstep(0.25, 0.7, mound));
+  return vec3f(-deep + 1.5 * mound, max(hollow, 0.2 * side), smoothstep(0.25, 0.7, mound));
 }
