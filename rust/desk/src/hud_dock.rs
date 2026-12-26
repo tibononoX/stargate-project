@@ -1,18 +1,12 @@
-//! What the HUD marks that is not seen through the glass, docked on its edge (rust/docs/systems/the-jumpers-hud.md, phases 4 and 5; the second
-//! round's `dock` in docs/jumper-plan/14-hud/edge.html): where it goes, a destination, where its path meets the ground, out of sight, an arrow at the
-//! edge of what is seen through the glass, on the window, pointing its way, its name and how far beside it, inside: clear of the rail, of the sill's
-//! tabs and of the display out. Whether a place is seen is asked here alone (`Glass::marked`): it is marked where it is, or docked, never neither.
+//! What is seen through the jumper's glass, and the arrow to what one goes to while it is not (rust/docs/systems/the-jumpers-hud-places.md): that alone has
+//! one (the owner, 2026-12-26: "Direction markers showing directions to what's not directly in front of you should be limited to your selected destination";
+//! the gate, the moons and where it goes had theirs on the glass's edge till then). Whether a place is seen is asked here alone.
 use crate::hud::{Lens, Pane};
 use crate::hud_painter::{Align, Ink, PALE, Painter, Pen};
 
-/// How far in from the window's edge a dock stands, px a point; the step it is sought by, points.
+/// How far in from the window's edge a thing is still marked, points; the step an arrow's place is sought by.
 const INSET: f64 = 34.0;
 const STEP: f64 = 4.0;
-/// How far a dock's words stay from the glass's edge, points: past the rail's lines; the step they are moved in by, so many at most.
-const RAIL: f64 = 18.0;
-const IN: f64 = 6.0;
-const STEPS: usize = 20;
-
 /// What is seen through the glass, this frame: the eye's lens, the plane of the frame's face round the glass as it sees it, the glass's outline on
 /// that plane's reckoning (across, up; m), how many of the window's pixels a point is.
 pub struct Glass<'a> {
@@ -20,9 +14,9 @@ pub struct Glass<'a> {
     pub rim: &'a Pane,
     pub outline: &'a [[f32; 2]],
     pub unit: f64,
-    /// The docks laid this frame, and how many: one is never laid on another.
+    /// The places marked this frame, and how many: no name of the land is laid by one.
     taken: core::cell::RefCell<([[f64; 2]; TAKEN], usize)>,
-    /// The boxes no dock nor its words are laid on (left, top, right, bottom; px), and how many: the tabs, the display out, the docks' words.
+    /// The boxes nothing else is laid on (left, top, right, bottom; px), and how many: the tabs, the display out, words.
     boxes: core::cell::RefCell<([[f64; 4]; TAKEN], usize)>,
     /// The box of the sill's tabs (px): nothing of the world is marked over their figures.
     tabs: core::cell::Cell<Option<[f64; 4]>>,
@@ -35,18 +29,15 @@ const POINTS: [f64; 2] = [0.29, 0.29];
 /// Its nearest to the middle, points; how far round it (points) must be clear.
 const POINTS_LEAST: f64 = 90.0;
 const POINT_ROUND: f64 = 26.0;
-/// So many docks a frame are kept apart; so far apart (points).
-const TAKEN: usize = 16;
-const APART: f64 = 130.0;
+/// So many places and boxes are kept a frame.
+const TAKEN: usize = 32;
 /// How far round a thing marked on the glass its brackets and its two lines of words go, up and down (points).
 const ROUND: f64 = 18.0;
-/// A dock is turned about the view's middle so many times at most till it is clear: half round either way.
-const TURNS: i32 = 74;
-/// Where a way is marked on the window (px): where it is seen through the glass; or docked on its edge, and the way it points there (a unit).
+/// Where what one goes to is on the window (px): where it is seen through the glass; or where its arrow is, and the way it points (a unit).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Marked {
     Seen([f64; 2]),
-    Docked([f64; 2], [f64; 2]),
+    Away([f64; 2], [f64; 2]),
 }
 impl<'a> Glass<'a> {
     pub fn new(lens: &'a Lens, rim: &'a Pane, outline: &'a [[f32; 2]], unit: f64) -> Glass<'a> {
@@ -94,31 +85,15 @@ impl<'a> Glass<'a> {
     pub fn clear_at(&self, w: [f64; 2]) -> bool {
         self.seen(w) && !self.on_tabs([w[0], w[1], w[0], w[1]], ROUND * self.unit)
     }
-    /// The same as `marked`, but docked too where it would lie on the sill's tabs.
-    pub fn marked_clear(&self, e: [f64; 3]) -> Option<Marked> {
-        match self.marked(e) {
-            Some(Marked::Seen(w)) if !self.clear_at(w) => self.docked(e).map(|(at, dir)| Marked::Docked(at, dir)),
-            m => m,
-        }
-    }
     /// How far up words that take this box go (px) to be clear of the sill's tabs: they ride over them as what they name goes down beside them.
     pub fn raised(&self, b: [f64; 4]) -> f64 {
         let r = 4.0 * self.unit;
         self.tabs.get().filter(|_| self.on_tabs(b, r)).map_or(0.0, |k| b[3] + r - k[1])
     }
-    /// Where a way (as `Lens::turned` gives it: right, up, ahead) is marked: where it is, or docked. None where the view's middle is not through the
-    /// glass and the way is not either: nothing is docked while one looks at the cabin.
-    pub fn marked(&self, e: [f64; 3]) -> Option<Marked> {
-        let w = self.lens.on_window(e);
-        if let Some(w) = w.filter(|w| self.seen(*w)) {
-            return Some(Marked::Seen(w));
-        }
-        self.docked(e).map(|(at, dir)| Marked::Docked(at, dir)).or_else(|| w.filter(|w| self.on(*w, 0.0)).map(Marked::Seen))
-    }
     /// Which way to turn to a way out of sight (a unit on the window, down +): over a world, by how far it is to one side and how far up or down against the
     /// horizon, for what is far off the view: the shortest turn to what is behind goes over one's head or under one's feet, and flips. Near the view, and with no
     /// level to tell it by, the shortest turn.
-    fn turn(&self, e: [f64; 3], own: bool) -> [f64; 2] {
+    fn turn(&self, e: [f64; 3]) -> [f64; 2] {
         let l = dot(e, e).sqrt().max(1e-9);
         let e = e.map(|v| v / l);
         let unit = |d: [f64; 2]| {
@@ -141,7 +116,7 @@ impl<'a> Glass<'a> {
         const BEHIND: f64 = 2.8;
         if aside.abs() > BEHIND && aside * self.side.get() < 0.0 {
             aside += core::f64::consts::TAU * self.side.get().signum();
-        } else if own {
+        } else {
             self.side.set(if aside < 0.0 { -1.0 } else { 1.0 });
         }
         let by = |k: f64, m: f64| [k * right[0] + m * up[0], -(k * right[1] + m * up[1])];
@@ -154,9 +129,9 @@ impl<'a> Glass<'a> {
         unit([short[0] + (told[0] - short[0]) * k, short[1] + (told[1] - short[1]) * k]).unwrap_or(told)
     }
     /// Where a thing one goes to is pointed at: where it is seen; else the place of an arrow and the way it points, always out from the view's middle, so that
-    /// where it stands says the same as where it points. It never gives way to another dock (they do to it); a display out, or the sill's figures, it stops short
-    /// of. `own`: the one kept as the target. None while one looks at the cabin.
-    pub fn point(&self, e: [f64; 3], own: bool) -> Option<Marked> {
+    /// where it stands says the same as where it points. A display out, or the sill's figures, it stops short
+    /// of. None while one looks at the cabin.
+    pub fn point(&self, e: [f64; 3]) -> Option<Marked> {
         let (l, u) = (self.lens, self.unit);
         if let Some(w) = l.on_window(e).filter(|w| self.clear_at(*w)) {
             return Some(Marked::Seen(w));
@@ -165,7 +140,7 @@ impl<'a> Glass<'a> {
         if !self.through(c) {
             return None;
         }
-        let dir = self.turn(e, own);
+        let dir = self.turn(e);
         let far = 1.0 / (dir[0] / (POINTS[0] * l.size[0])).hypot(dir[1] / (POINTS[1] * l.size[1]));
         let at = |k: f64| [c[0] + dir[0] * k, c[1] + dir[1] * k];
         let mut k = far;
@@ -176,66 +151,9 @@ impl<'a> Glass<'a> {
             }
             k -= 2.0 * STEP * u;
         }
-        Some(Marked::Docked(at(k.max(POINTS_LEAST * u)), dir))
+        Some(Marked::Away(at(k.max(POINTS_LEAST * u)), dir))
     }
-    /// Where a way not seen is docked, and the way it points there: none where the view's middle is not through the glass.
-    fn docked(&self, e: [f64; 3]) -> Option<([f64; 2], [f64; 2])> {
-        let (l, unit) = (self.lens, self.unit);
-        let c = [0.5 * l.size[0], 0.5 * l.size[1]];
-        if !self.through(c) {
-            return None;
-        }
-        let (x, y) = (e[0], -e[1]);
-        let n = x.hypot(y);
-        let dir = if n < 1e-9 { [0.0, 1.0] } else { [x / n, y / n] };
-        let step = STEP * unit;
-        // (Out from the middle by long steps till it leaves what is seen, then the last step halved five times: to a point.)
-        let out = |dir: [f64; 2]| {
-            let seen = |k: f64| self.seen([c[0] + dir[0] * k, c[1] + dir[1] * k]);
-            let long = 8.0 * step;
-            let mut k = 0.0;
-            while seen(k + long) {
-                k += long;
-            }
-            let mut half = long;
-            for _ in 0..5 {
-                half *= 0.5;
-                if seen(k + half) {
-                    k += half;
-                }
-            }
-            [c[0] + dir[0] * k, c[1] + dir[1] * k]
-        };
-        // (Where another dock already is, or the display out, turned a little either way about the middle till it is clear.)
-        let mut taken = self.taken.borrow_mut();
-        let (laid, count) = &mut *taken;
-        let on_kept = |at: [f64; 2]| self.kept([at[0], at[1], at[0], at[1]], 12.0 * unit);
-        let free = |at: [f64; 2]| laid[..*count].iter().all(|t| (t[0] - at[0]).hypot(t[1] - at[1]) > APART * unit) && !on_kept(at);
-        // (By small steps near its own way, by longer ones past them, all round; none clear: the first at least off what is kept, else its own.)
-        let own = out(dir);
-        let (mut at, mut off) = (own, None);
-        for k in 1..TURNS {
-            if free(at) {
-                break;
-            }
-            if off.is_none() && !on_kept(at) {
-                off = Some(at);
-            }
-            let step = f64::from((k + 1) / 2);
-            let a = (0.06 * step + 0.08 * (step - 24.0).max(0.0)) * if k % 2 == 0 { -1.0 } else { 1.0 };
-            let (s, co) = a.sin_cos();
-            at = out([dir[0] * co - dir[1] * s, dir[0] * s + dir[1] * co]);
-        }
-        if !free(at) {
-            at = off.unwrap_or(own);
-        }
-        if *count < TAKEN {
-            laid[*count] = at;
-            *count += 1;
-        }
-        Some((at, dir))
-    }
-    /// A place on the window no dock is to come near (a bracketed destination's words).
+    /// A place on the window no name is to come near (a destination's).
     pub fn take(&self, at: [f64; 2]) {
         let mut taken = self.taken.borrow_mut();
         let (laid, count) = &mut *taken;
@@ -274,32 +192,9 @@ impl<'a> Glass<'a> {
         let boxes = self.boxes.borrow();
         boxes.0[..boxes.1].iter().any(|k| b[0] - round < k[2] && b[2] + round > k[0] && b[1] - round < k[3] && b[3] + round > k[1])
     }
-    /// Whether words that take this box (px) are clear: on the window, off the rail along the glass's edge, on nothing kept.
-    fn clear(&self, b: [f64; 4]) -> bool {
-        let (u, size) = (self.unit, self.lens.size);
-        if b[0] < 6.0 * u || b[1] < 6.0 * u || b[2] > size[0] - 6.0 * u || b[3] > size[1] - 6.0 * u || self.kept(b, 4.0 * u) {
-            return false;
-        }
-        let m = RAIL * u;
-        let ([x0, x1], [y0, y1]) = ([b[0] - m, b[2] + m], [b[1] - m, b[3] + m]);
-        let (a, c) = (x0 + (x1 - x0) / 3.0, x1 - (x1 - x0) / 3.0);
-        [[x0, y0], [x0, y1], [x1, y0], [x1, y1], [a, y1], [c, y1], [a, y0], [c, y0]].iter().all(|w| self.through(*w))
-    }
-    /// The way into the glass from a place on its edge (a unit, px): the middle of the ways it goes on being seen in.
-    fn inward(&self, at: [f64; 2]) -> [f64; 2] {
-        let mut n = [0.0; 2];
-        for k in 0..16 {
-            let (s, c) = (core::f64::consts::TAU * f64::from(k) / 16.0).sin_cos();
-            if self.seen([at[0] + 24.0 * self.unit * c, at[1] + 24.0 * self.unit * s]) {
-                n = [n[0] + c, n[1] + s];
-            }
-        }
-        let l = n[0].hypot(n[1]);
-        if l < 1e-6 { [0.0, -1.0] } else { [n[0] / l, n[1] / l] }
-    }
 }
 
-/// The arrow to the thing one goes to (`Glass::point`): twice a dock's, a line of light behind it along the way it points; its name and how far on the side it
+/// The arrow to the thing one goes to (`Glass::point`), a line of light behind it along the way it points; its name and how far on the side it
 /// comes from.
 pub fn pointed(p: &mut Painter, g: &Glass<'_>, (at, dir): ([f64; 2], [f64; 2]), colour: [f32; 3], (name, far): (&str, &str)) {
     let u = p.unit;
@@ -326,50 +221,6 @@ pub fn pointed(p: &mut Painter, g: &Glass<'_>, (at, dir): ([f64; 2], [f64; 2]), 
     p.word([m[0], m[1] + 17.0 * u], far, &under, Align::Middle);
 }
 
-/// A dock: an arrow at `at` pointing `dir`, of a colour; its name and how far (none: not said) beside it, inside, moved in till they are clear of the
-/// rail and of all that is kept (`Glass::keep`).
-pub fn dock(p: &mut Painter, g: &Glass<'_>, (at, dir): ([f64; 2], [f64; 2]), colour: [f32; 3], (name, far): (&str, Option<&str>)) {
-    let u = p.unit;
-    let (dx, dy) = (dir[0], dir[1]);
-    let tip = [at[0] + dx * 9.0 * u, at[1] + dy * 9.0 * u];
-    let back = [at[0] - dx * 5.0 * u, at[1] - dy * 5.0 * u];
-    let side = [-dy * 8.0 * u, dx * 8.0 * u];
-    let notch = [at[0] - dx * 2.0 * u, at[1] - dy * 2.0 * u];
-    p.triangle([tip, [back[0] + side[0], back[1] + side[1]], notch], colour, 1.0);
-    p.triangle([tip, notch, [back[0] - side[0], back[1] - side[1]]], colour, 1.0);
-    p.path(&[tip, [back[0] + side[0], back[1] + side[1]], notch, [back[0] - side[0], back[1] - side[1]]], &Pen::of(colour, 1.0, 0.8), true);
-    // (Its words inside, away from where it points: beside it toward the middle.)
-    let (align, x) = if dx > 0.3 { (Align::End, at[0] - 16.0 * u) } else { (Align::Start, at[0] + 16.0 * u) };
-    let y = if dy > 0.5 {
-        at[1] - 30.0 * u
-    } else if dy < -0.5 {
-        at[1] + 26.0 * u
-    } else {
-        at[1] + 5.0 * u
-    };
-    let (named, under) = (Ink { size: 2, colour, alpha: 1.0, spacing: 0.0 }, Ink { size: 3, colour: PALE, alpha: 1.0, spacing: 0.0 });
-    let wide = p.wide(name, &named).max(far.map_or(0.0, |f| p.wide(f, &under)));
-    let (left, top, high) = (if align == Align::End { x - wide } else { x }, y - p.cap(2), p.cap(2) + if far.is_some() { 20.0 * u } else { 3.0 * u });
-    let n = g.inward(at);
-    // (Straight in, or half way to either side: by a corner of the glass, straight in may run along the sill.)
-    let ways = [n, turned(n, 1.0), turned(n, -1.0)];
-    let moved = |k: usize| ways.map(|w| [w[0] * IN * u * k as f64, w[1] * IN * u * k as f64]);
-    let taken = |[dx, dy]: [f64; 2]| [left + dx, top + dy, left + dx + wide, top + dy + high];
-    // (None clear: as they were.)
-    let by = (0..STEPS).flat_map(moved).find(|d| g.clear(taken(*d))).unwrap_or_default();
-    g.keep(taken(by));
-    let (x, y) = (x + by[0], y + by[1]);
-    p.word([x, y], name, &named, align);
-    if let Some(far) = far {
-        p.word([x, y + 17.0 * u], far, &under, align);
-    }
-}
-
-/// A way turned an eighth of a turn, to one side or the other.
-fn turned(n: [f64; 2], side: f64) -> [f64; 2] {
-    let k = core::f64::consts::FRAC_1_SQRT_2;
-    [k * (n[0] - side * n[1]), k * (n[1] + side * n[0])]
-}
 /// Whether a place lies inside an outline.
 fn inside(outline: &[[f32; 2]], p: [f64; 2]) -> bool {
     let mut inside = false;
@@ -394,7 +245,6 @@ fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
 mod tests {
     use super::*;
     use crate::hud_edge::{Engine, Flight, Laid, Mode, Rail, edge};
-    use crate::hud_painter::GOLD;
     use base::sums::mix;
 
     /// Ways all round the eye, every few degrees.
@@ -409,23 +259,6 @@ mod tests {
         out
     }
 
-    /// From the pilot's seat looking ahead, a way ahead through the glass is not docked; one behind, or under the sill, is: on the window, seen
-    /// through the glass, toward where it lies.
-    #[test]
-    fn what_is_out_of_sight_is_docked_on_the_glass_s_edge() {
-        let (lens, rim, outline) = crate::hud::seated();
-        let glass = Glass::new(&lens, &rim, &outline, 1.0);
-        // (Ahead: along the view's own way ahead.)
-        assert_eq!(glass.marked([0.0, 0.0, 1.0]), Some(Marked::Seen([792.0, 430.5])), "what is ahead is seen where it is");
-        for (e, toward) in [([0.0, 0.0, -1.0], None), ([0.0, -1.0, 0.3], Some([0.0, 1.0])), ([-1.0, 0.0, 0.1], Some([-1.0, 0.0]))] {
-            let Some(Marked::Docked(w, dir)) = glass.marked(e) else { panic!("{e:?} is not docked") };
-            assert!(glass.through(w) && w[0] > 0.0 && w[1] > 0.0 && w[0] < 1584.0 && w[1] < 861.0, "{e:?} docked at {w:?}, off the glass");
-            if let Some(t) = toward {
-                assert!(dir[0] * t[0] + dir[1] * t[1] > 0.7, "{e:?} docked pointing {dir:?}");
-            }
-        }
-    }
-
     /// The arrow to what one goes to stands where it points to, out from the view's middle, whatever it lies behind; over a world, what is behind one is to a side,
     /// never over one's head nor under one's feet, whichever way one looks and is rolled; and it is held to its side as it goes from the one to the other.
     #[test]
@@ -438,8 +271,8 @@ mod tests {
             glass.level.set(Some(up));
             glass.keep([0.0, 190.0, 560.0, 420.0]);
             for e in round() {
-                let Some(marked) = glass.point(e, true) else { panic!("{e:?} is not told") };
-                let Marked::Docked(at, dir) = marked else { continue };
+                let Some(marked) = glass.point(e) else { panic!("{e:?} is not told") };
+                let Marked::Away(at, dir) = marked else { continue };
                 let off = [at[0] - 792.0, at[1] - 430.5];
                 let l = off[0].hypot(off[1]);
                 assert!(l > 80.0 && (off[0] / l - dir[0]).hypot(off[1] / l - dir[1]) < 1e-9, "{e:?}: at {at:?} pointing {dir:?}");
@@ -458,33 +291,15 @@ mod tests {
         glass.level.set(Some([0.0, 1.0, 0.0]));
         // (Flown over, 10 km under one and a little to a side: down, before it and past it.)
         for (z, x) in [(0.5, 0.2), (-0.5, 0.2), (-0.5, -0.2), (0.0, 0.2)] {
-            let Some(Marked::Docked(_, d)) = glass.point([x, -10.0, z], true) else { panic!("seen") };
+            let Some(Marked::Away(_, d)) = glass.point([x, -10.0, z]) else { panic!("seen") };
             assert!(d[1] > 0.95, "{x} {z}: {d:?}");
         }
-        let to = |a: f64| if let Some(Marked::Docked(_, d)) = glass.point([a.sin(), 0.0, a.cos()], true) { d[0] } else { 0.0 };
+        let to = |a: f64| if let Some(Marked::Away(_, d)) = glass.point([a.sin(), 0.0, a.cos()]) { d[0] } else { 0.0 };
         assert!(to(2.0) > 0.9 && to(3.1) > 0.9 && to(3.2) > 0.9 && to(3.4) > 0.9 && to(3.6) < -0.9 && to(3.2) < -0.9 && to(2.0) > 0.9);
     }
 
-    /// Whichever way a place lies, it is marked on the window: where it is, or docked (a target was lost where the glass goes on past the window's
-    /// edge: neither). Some lie there: the test holds something.
-    #[test]
-    fn a_place_is_marked_whichever_way_it_lies() {
-        let (lens, rim, outline) = crate::hud::seated();
-        let mut past = 0;
-        for e in round() {
-            let glass = Glass::new(&lens, &rim, &outline, 1.0);
-            let marked = glass.marked(e).unwrap_or_else(|| panic!("{e:?} is marked nowhere"));
-            let (Marked::Seen(w) | Marked::Docked(w, _)) = marked;
-            assert!(w[0] > 0.0 && w[1] > 0.0 && w[0] < 1584.0 && w[1] < 861.0, "{e:?}: {marked:?} is off the window");
-            let through = lens.on_window(e).is_some_and(|w| glass.through(w));
-            past += usize::from(through && matches!(marked, Marked::Docked(..)));
-        }
-        println!("{past} ways through the glass past the window's edge, docked");
-        assert!(past > 5, "{past} ways only through the glass past the window's edge");
-    }
-
     /// From either front seat, wherever a thing is seen low on the glass, neither it nor its words are on the sill's figures: beside them its words ride
-    /// over them, on them it is docked. (A mark's name ran over the jumper's speed till 2026-12-24.)
+    /// over them, on them it is not marked. (A mark's name ran over the jumper's speed till 2026-12-24.)
     #[test]
     fn nothing_is_marked_over_the_sill_s_figures() {
         let outline = crate::hud::seated().2;
@@ -493,7 +308,7 @@ mod tests {
             let (rail, (lens, rim)) = (Rail::of(&forms::jumper::windshield::glass(), side), crate::hud::seated_at(side));
             let mut p = Painter { letters: letters(), ..Painter::default() };
             p.begin(1.0);
-            let flight = Flight { mode: Mode::Flight, throttle: 1.0, nose: [0.0, 0.0, 1.0], going: None, speed: 532.2, height: (None, 12_794.0), under: Some(("R", 12_272.0)), engine: Engine::RUNS, read: Default::default() };
+            let flight = Flight { mode: Mode::Flight, throttle: 1.0, nose: [0.0, 0.0, 1.0], going: None, speed: 532.2, height: (None, 12_794.0), under: Some((crate::hud_signs::Sign::Over, 12_272.0)), engine: Engine::RUNS, read: Default::default() };
             let mut laid = Laid { lens: &lens, rim: &rim, across: 0.56 * side, rail: &rail, on: &mut Vec::new(), line: &mut Vec::new(), fades: &mut Vec::new() };
             let tabs = edge(&mut p, &mut laid, &flight).tabs.expect("its tabs");
             let mut many = [0; 3];
@@ -502,8 +317,8 @@ mod tests {
                 let glass = Glass::new(&lens, &rim, &outline, 1.0);
                 glass.keep_tabs(tabs);
                 let e = [(x - 792.0) / lens.focal, (430.5 - y) / lens.focal, 1.0];
-                match glass.marked_clear(e) {
-                    Some(Marked::Seen(w)) => {
+                match lens.on_window(e).filter(|w| glass.clear_at(*w)) {
+                    Some(w) => {
                         let b = [w[0] + 22.0, w[1] - 16.0, w[0] + 118.0, w[1] + 18.0];
                         let up = glass.raised(b);
                         let b = [b[0], b[1] - up, b[2], b[3] - up];
@@ -512,71 +327,11 @@ mod tests {
                         most = most.max(up);
                         many[usize::from(up > 0.0)] += 1;
                     }
-                    Some(Marked::Docked(w, _)) => {
-                        assert!(!glass.on_tabs([w[0], w[1], w[0], w[1]], 0.0), "seat {side}: docked at {w:?} on {tabs:?}");
-                        many[2] += 1;
-                    }
-                    None => panic!("seat {side}: {e:?} is marked nowhere"),
+                    None => many[2] += 1,
                 }
             }
-            println!("seat {side}: on {tabs:?}: {many:?} with words beside it, raised by {most:.0} px at most, docked");
+            println!("seat {side}: on {tabs:?}: {many:?} with words beside it, raised by {most:.0} px at most, not marked");
             assert!(many.iter().all(|m| *m > 20) && most < 70.0, "seat {side}: {many:?}, {most}");
         }
-    }
-
-    /// Whichever way a dock points, no line of the rail goes through its words, they are on no tab of the sill, nor under a display out; and with
-    /// four others out, on none of their words.
-    #[test]
-    fn a_dock_s_words_are_clear() {
-        let (lens, rim, outline) = crate::hud::seated();
-        let rail = Rail::of(&forms::jumper::windshield::glass(), 1.0);
-        let mut p = Painter { letters: Some(ui::letters::made(&crate::hud::SIZES.map(|s| s as f32))), ..Painter::default() };
-        let (mut on, mut line, mut fades) = (Vec::new(), Vec::new(), Vec::new());
-        let flight = Flight { mode: Mode::Space, throttle: 1.0, nose: [0.0, 0.0, 1.0], going: None, speed: 3_870.0, height: (None, 106_900.0), under: Some(("AP", 412_200.0)), engine: Engine::RUNS, read: Default::default() };
-        p.begin(1.0);
-        let edged = edge(&mut p, &mut Laid { lens: &lens, rim: &rim, across: 0.56, rail: &rail, on: &mut on, line: &mut line, fades: &mut fades }, &flight);
-        let rails: Vec<_> = p.marks.iter().filter(|m| m[3][0] == 0.0).copied().collect();
-        // (A display as it hangs on the pillar, its box; and none.)
-        let display = [0.0, 190.0, 560.0, 420.0];
-        let ways: Vec<_> = round().into_iter().filter(|e| !matches!(Glass::new(&lens, &rim, &outline, 1.0).marked(*e), Some(Marked::Seen(_)))).collect();
-        let (mut docks, mut faults) = (0, Vec::new());
-        for out in [None, Some(display)] {
-            for (i, _) in ways.iter().enumerate().step_by(7) {
-                let glass = Glass::new(&lens, &rim, &outline, 1.0);
-                edged.tabs.into_iter().for_each(|b| glass.keep_tabs(b));
-                out.into_iter().for_each(|b| glass.keep(b));
-                let mut before: Vec<[f64; 4]> = edged.tabs.into_iter().chain(out).collect();
-                for k in 0..5 {
-                    let e = ways[(i + k * 397) % ways.len()];
-                    let Some(Marked::Docked(at, dir)) = glass.marked(e) else { panic!("{e:?} is not docked") };
-                    p.begin(1.0);
-                    dock(&mut p, &glass, (at, dir), GOLD, ("Moon III", Some("244,155 km")));
-                    let letters: Vec<[f64; 4]> =
-                        p.marks.iter().filter(|m| m[3][0] == 1.0).map(|m| m[0].map(f64::from)).map(|[x, y, w, h]| [x + 3.0, y + 3.0, x + w - 3.0, y + h - 3.0]).collect();
-                    assert_eq!(letters.len(), 7 + 9);
-                    let b = letters.iter().fold([f64::INFINITY, f64::INFINITY, 0.0, 0.0], |b: [f64; 4], l| [b[0].min(l[0]), b[1].min(l[1]), b[2].max(l[2]), b[3].max(l[3])]);
-                    for m in &rails {
-                        let [ax, ay, bx, by] = m[0].map(f64::from);
-                        let through = (0..=40).map(|k| f64::from(k) / 40.0).any(|t| {
-                            let (x, y) = (ax + t * (bx - ax), ay + t * (by - ay));
-                            x > b[0] && x < b[2] && y > b[1] && y < b[3]
-                        });
-                        if through {
-                            faults.push(format!("docked at {at:?} pointing {dir:?}, display {out:?}: the rail goes through its words, {b:?}"));
-                            break;
-                        }
-                    }
-                    for o in &before {
-                        if b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1] {
-                            faults.push(format!("docked at {at:?} pointing {dir:?}, display {out:?}: its words, {b:?}, on {o:?}"));
-                        }
-                    }
-                    before.push(b);
-                    docks += 1;
-                }
-            }
-        }
-        println!("{docks} docks' words, {} not clear", faults.len());
-        assert!(faults.is_empty(), "{}", faults.join("\n"));
     }
 }

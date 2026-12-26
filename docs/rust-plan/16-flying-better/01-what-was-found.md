@@ -73,7 +73,10 @@ https://canonn.science/codex/optimal-supercruise-flight-paths/ (its site did not
 | 2,595 ls (5.2 AU) | 62 c | 44, 133, 222 c |
 | 15,000 ls | 231 c | 257, 772, 1,287 c |
 
-Slower close to the sun, the same about the Earth, faster far out. **No need to change how fast it goes at most.** Ours also depends on where the nose points, which the paper's does not.
+Slower close to the sun, the same about the Earth, faster far out. Ours also depends on where the nose points, which the paper's does not.
+
+**Changed on 2026-12-26** (the owner: "right now going to a star gets very slow very early"): towards a star ours is the paper's now, to within 2 % at all four distances (`sim/src/space.rs`, `OPEN`; `a_star_allows_what_elites_does`), its mass
+nothing to it. By our sums, 1 AU to within a million km of a sun took 224 s and takes 56; 5 AU 293 and 107; 30 AU 369 and 201. A giant planet holds one 1.6 times as long as an Earth, where it was 2.6.
 
 **The hidden sensor**, a Canonn note (https://canonn.science/codex/research-notes/the-hidden-sensor/, at the Internet Archive): speed falls heading at a body, grows heading away, and neither at about 90° to it,
 whether or not it is the target.

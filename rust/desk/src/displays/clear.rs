@@ -15,6 +15,7 @@ use crate::hud_holo::View;
 use crate::hud_land::cover_name;
 use crate::hud_painter::{AMBER, Align, GOLD, GREEN, Ink, PALE, Painter, Pen, WHITE};
 use crate::hud_relief::{Landing, Relief, STEEP};
+use crate::hud_signs::{Sign, way};
 use crate::hud_stands::{Room, Stands};
 use crate::onland::Print;
 
@@ -278,68 +279,47 @@ impl State {
         debug_assert_eq!(t.mode, Mode::Hover);
         let mut f = Facts::new(WHITE);
         if let Some((o, ok)) = self.guided() {
-            let [first, second] = &mut f.lines;
             if self.down() {
-                f.colour = GREEN;
-                let _ = write!(f.name, "Down");
-                let _ = write!(first.0, "the ramp may open");
-                first.1 = PALE;
+                (f.colour, f.signs) = (GREEN, [Some(Sign::Clear), Some(Sign::Ramp), None]);
                 return f;
             }
             if ok && self.high >= DOWN {
-                f.colour = GREEN;
-                let _ = write!(f.name, "Over it");
-                let _ = write!(first.0, "{:.1} m down", self.high);
-                first.1 = GREEN;
+                (f.colour, f.signs[0]) = (GREEN, Some(Sign::Down));
+                let _ = write!(f.name, "{:.1} m", self.high);
                 return f;
             }
-            let _ = write!(f.name, "Set down");
-            let mut some = false;
-            for (far, [plus, less]) in [(o[1], ["ahead", "back"]), (o[0], ["right", "left"])] {
-                if far.abs() > 0.5 {
-                    let _ = write!(first.0, "{}{:.1} m {}", if some { " · " } else { "" }, far.abs(), if far > 0.0 { plus } else { less });
-                    some = true;
-                }
-            }
-            if !some {
-                let _ = write!(first.0, "here");
-            }
-            first.1 = WHITE;
-            let _ = if self.high < DOWN { write!(second.0, "on the ground") } else { write!(second.0, "{:.1} m over the ground", self.high) };
+            // (How far ahead or back, to the right or the left, it still is; how high.)
+            f.signs = [Some(if o[1] > 0.0 { Sign::Up } else { Sign::Down }), Some(if o[0] > 0.0 { Sign::Right } else { Sign::Left }), Some(Sign::Over)];
+            let _ = write!(f.name, "{:.1} m", o[1].abs());
+            let _ = write!(f.lines[0].0, "{:.1} m", o[0].abs());
+            let _ = write!(f.lines[1].0, "{:.1} m", self.high.max(0.0));
+            f.lines[0].1 = WHITE;
             return f;
         }
         let i = self.index();
         let Some(s) = self.list().get(i) else {
-            f.colour = AMBER;
-            let _ = write!(f.name, "No clear place");
-            let _ = write!(f.lines[0].0, "within {NEAR:.0} m");
-            f.lines[0].1 = PALE;
+            (f.colour, f.signs[0]) = (AMBER, Some(Sign::Refused));
+            let _ = write!(f.name, "{NEAR:.0} m");
             return f;
         };
-        let _ = write!(f.name, "Clear place {} of {}", i + 1, self.many);
-        if s.0 < 1.2 {
-            let _ = write!(f.lines[0].0, "right under it");
-        } else {
-            let _ = write!(f.lines[0].0, "{:.0} m {}", s.0, side(self.own(at(s.1))));
+        (f.colour, f.signs[0]) = (GREEN, Some(Sign::Clear));
+        let _ = write!(f.name, "{} / {}", i + 1, self.many);
+        f.signs[1] = Some(if s.0 < 1.2 { Sign::Down } else { way(self.own(at(s.1))) });
+        if s.0 >= 1.2 {
+            let _ = write!(f.lines[0].0, "{:.0} m", s.0);
         }
         let here = b.land.here(b.up);
         f.lines[1].0 = super::point::small(if here.sea { "Sea" } else { cover_name(here.cover) });
-        let _ = write!(f.lines[1].0, " · ");
-        air(&mut f.lines[1].0, t, b);
+        if t.air.is_some() {
+            let _ = write!(f.lines[1].0, " · ");
+            air(&mut f.lines[1].0, t, b);
+        }
         f
     }
     /// The nearest clear place, where it may not set down where it is: how far and which way.
-    pub fn nearest(&self) -> Option<(f64, &'static str)> {
+    pub fn nearest(&self) -> Option<(f64, Sign)> {
         let s = self.list().first().filter(|_| matches!(self.landing, Some(Landing::Refused(_))))?;
-        Some((s.0, side(self.own(at(s.1)))))
-    }
-}
-fn side([right, ahead]: P2) -> &'static str {
-    match (right.abs() > ahead.abs(), right > 0.0, ahead > 0.0) {
-        (true, true, _) => "right",
-        (true, false, _) => "left",
-        (false, _, true) => "ahead",
-        (false, _, false) => "back",
+        Some((s.0, way(self.own(at(s.1)))))
     }
 }
 /// Whether it may set down there: nothing stands in its room, its ground dry and level enough; none, not all of its ground known.
@@ -480,7 +460,7 @@ mod tests {
     fn a_place_is_told_by_its_side() {
         let s = State { room: Room { at: [10.0, 20.0], ahead: [0.0, -1.0] }, ..State::default() };
         assert_eq!(s.own([10.0, 12.0]), [0.0, 8.0]);
-        assert_eq!([s.own([10.0, 12.0]), s.own([15.0, 20.0]), s.own([10.0, 25.0]), s.own([5.0, 19.0])].map(side), ["ahead", "right", "back", "left"]);
+        assert_eq!([s.own([10.0, 12.0]), s.own([15.0, 20.0]), s.own([10.0, 25.0]), s.own([5.0, 19.0])].map(way), [Sign::Up, Sign::Right, Sign::Down, Sign::Left]);
     }
     /// The middle reach is the one its height asks for; wider, the next of the relief's radii is read, which holds it.
     #[test]

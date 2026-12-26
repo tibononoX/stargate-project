@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use sim::binds::{AxisBind, Binds, FootKeys, Key, Looks, Press, Source, Tuning};
+use sim::binds::{AxisBind, Binds, FootKeys, Key, Looks, Press, Source, Tuning, WAYS};
 
 use crate::controls::Controls;
 
@@ -89,10 +89,13 @@ impl Default for Stored {
 fn device(name: &Option<Arc<str>>) -> String {
     name.as_ref().map_or(String::new(), |n| format!(" {n}"))
 }
+/// An axis pressed one way (`Way`), as it is written.
+const WAY_WORDS: [&str; 4] = ["up", "down", "from-low", "from-high"];
 fn press_word(p: &Press) -> String {
     match p {
         Press::Key(k) => k.code().into(),
         Press::Button(d, i) => format!("pad {i}{}", device(d)),
+        Press::Axis(d, i, way) => format!("{} {i}{}", WAY_WORDS[*way as usize], device(d)),
     }
 }
 fn source_word(s: &Source) -> String {
@@ -108,6 +111,11 @@ fn numbered(rest: &str) -> Option<(Option<Arc<str>>, usize)> {
     Some((name, n.parse().ok()?))
 }
 fn press_of(w: &str) -> Option<Press> {
+    if let Some((way, rest)) = w.split_once(' ')
+        && let Some(k) = WAY_WORDS.iter().position(|o| *o == way)
+    {
+        return numbered(rest).map(|(d, i)| Press::Axis(d, i, WAYS[k]));
+    }
     match w.strip_prefix("pad ") {
         Some(rest) => numbered(rest).map(|(d, i)| Press::Button(d, i)),
         None if !w.is_empty() && w.len() <= 20 => Some(Press::Key(Key::of(w))),

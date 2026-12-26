@@ -19,6 +19,7 @@ use super::{Told, come_all, said};
 use crate::hud_edge::Mode;
 use crate::hud_land::cover_name;
 use crate::hud_painter::{AMBER, Align, CYAN, GOLD, LIGHT, PALE, WHITE, Words, height};
+use crate::hud_signs::Sign;
 use crate::hud_places::distance;
 use crate::hud_space::time;
 
@@ -364,17 +365,27 @@ pub struct Facts {
     pub name: Words,
     pub colour: [f32; 3],
     pub lines: [(Words, [f32; 3]); 2],
+    /// The sign before its name, and before each line.
+    pub signs: [Option<Sign>; 3],
 }
 impl Facts {
     pub fn new(colour: [f32; 3]) -> Facts {
-        Facts { name: Words::default(), colour, lines: [(Words::default(), CYAN), (Words::default(), PALE)] }
+        Facts { name: Words::default(), colour, lines: [(Words::default(), CYAN), (Words::default(), PALE)], signs: [None; 3] }
     }
     /// Laid; how wide the widest of them is, points.
     fn lay(&self, h: &mut Hand<'_>) -> f64 {
         let [x, y] = WORDS;
-        let mut wide = h.word([x, y], self.name.as_str(), &Say::of(16.0, self.colour));
+        let mut said = |sign: Option<Sign>, y: f64, w: &Words, say: &Say| {
+            let k = say.size / 13.0;
+            let past = if sign.is_some() { 18.0 * k } else { 0.0 };
+            if let Some(sign) = sign {
+                h.sign([x + 6.0 * k, y - 0.36 * say.size], sign, &Look::of(say.colour, 1.1 + 0.4 * k), k);
+            }
+            past + h.word([x + past, y], w.as_str(), say)
+        };
+        let mut wide = said(self.signs[0], y, &self.name, &Say::of(16.0, self.colour));
         for (i, (w, c)) in self.lines.iter().enumerate() {
-            wide = wide.max(h.word([x, y + 18.0 + 16.0 * i as f64], w.as_str(), &Say::of(12.5, *c)));
+            wide = wide.max(said(self.signs[i + 1], y + 18.0 + 16.0 * i as f64, w, &Say::of(12.5, *c)));
         }
         wide
     }
@@ -582,41 +593,34 @@ fn flight(
 fn told(s: &State, (g, strip, climb): (&Going, &Strip, f64), look: f64, looks: bool, t: &Told<'_>, b: &Below<'_>) -> Facts {
     let mut f = Facts::new(WHITE);
     if looks {
+        f.signs = [Some(Sign::Right), Some(Sign::Over), None];
         if strip.v > SLOW {
-            let _ = write!(f.name, "In ");
             time(look / strip.v, &mut f.name);
-        } else {
-            let _ = write!(f.name, "Ahead");
+            let _ = write!(f.name, " · ");
         }
+        distance_on(look, &mut f.name);
         let over = b.high + look * climb - s.ahead.high(g, look, 0.0).map_or(b.high, |h| h.0);
         tall(over.max(0.0), &mut f.lines[0].0);
-        let _ = write!(f.lines[0].0, " over it · ");
-        distance_on(look, &mut f.lines[0].0);
         f.lines[1].0 = super::point::small(covered(s, g, look));
     } else if let Some([d, after]) = s.met(strip).filter(|h| h[0] <= strip.long) {
+        // (The ground met: how soon, how far; how much to climb to clear it.)
         f.colour = AMBER;
-        let _ = write!(f.name, "The ground");
-        let _ = write!(f.lines[0].0, "in ");
-        time(after, &mut f.lines[0].0);
-        let _ = write!(f.lines[0].0, " · ");
-        distance_on(d, &mut f.lines[0].0);
-        f.lines[0].1 = PALE;
-        if strip.need < 1.0 {
-            let _ = write!(f.lines[1].0, "level off to clear it");
-        } else {
-            let _ = write!(f.lines[1].0, "climb ");
-            tall((strip.need / 10.0).ceil() * 10.0, &mut f.lines[1].0);
-            let _ = write!(f.lines[1].0, " to clear it");
-        }
-        f.lines[1].1 = CYAN;
+        f.signs = [Some(Sign::Falls), None, None];
+        time(after, &mut f.name);
+        let _ = write!(f.name, " · ");
+        distance_on(d, &mut f.name);
+        f.signs[1] = Some(if strip.need < 1.0 { Sign::Right } else { Sign::Up });
+        tall((strip.need / 10.0).ceil().max(0.0) * 10.0, &mut f.lines[0].0);
     } else {
         let _ = write!(f.name, "{}", covered(s, g, 0.0));
+        // (It goes over it all by itself, or clears it by so much.)
         if s.keeps && strip.clear < 10.0 {
-            let _ = write!(f.lines[0].0, "goes over it by itself");
+            f.signs[1] = Some(Sign::Clear);
         } else {
-            let _ = write!(f.lines[0].0, "clears it all by ");
+            f.signs[1] = Some(Sign::Over);
             tall((strip.clear / 10.0).floor() * 10.0, &mut f.lines[0].0);
         }
+        f.signs[2] = Some(if t.air.is_some() { Sign::Air } else { Sign::NoAir });
         air(&mut f.lines[1].0, t, b);
     }
     f
@@ -626,7 +630,7 @@ pub fn air(w: &mut Words, t: &Told<'_>, b: &Below<'_>) {
     let _ = match (t.air, b.warm) {
         (Some(p), Some(c)) if p >= 1.0 => write!(w, "{p:.0} hPa · {c:.0} °C"),
         (Some(p), Some(c)) => write!(w, "{p:.1} hPa · {c:.0} °C"),
-        _ => write!(w, "no air"),
+        _ => Ok(()),
     };
 }
 /// A length after what is written.

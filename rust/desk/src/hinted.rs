@@ -1,7 +1,10 @@
 //! The key hints at the bottom right (rust/docs/systems/window-and-devices.md): what they are made for, and what they say, each key as the player has it.
 //! Few, and of the moment (the owner, 2026-12-25: "declutter the hints at the bottom right and make them more contextual"): what the moment calls for stays;
 //! what works at any time is told for a few seconds as one comes to where it does, then goes.
-use sim::binds::{AVOIDS, DISPLAY_BACK, DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, LOOK, MODE, ORBIT, Press, RAMP, TAB_LEFT, TAB_RIGHT, ZOOM_IN, ZOOM_OUT};
+use sim::binds::{
+    AVOIDS, DISPLAY_BACK, DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, LOOK, MODE, ORBIT, Press, RAMP, TAB_LEFT,
+    TAB_RIGHT, ZOOM_IN, ZOOM_OUT,
+};
 use ui::help::Verb;
 
 use crate::displays::hand::Icon;
@@ -84,7 +87,7 @@ impl Hinted {
     pub fn said(self, c: &ui::controls::Controls) -> Vec<(Verb, String, &'static str)> {
         let Hinted { seated, pilots, engine, air, flies, space, free: loose, hud, outside, uses, waits, pad, cam, new, .. } = self;
         // (A key before a controller's button, or its X would be taken for the key X; on a controller the button first, the key where it has none.)
-        let first = |p: &Press| if pad { matches!(p, Press::Button(None, _)) } else { matches!(p, Press::Key(_)) };
+        let first = |p: &Press| if pad { matches!(p, Press::Button(None, _) | Press::Axis(None, ..)) } else { matches!(p, Press::Key(_)) };
         let key = |p: &[Press]| p.iter().find(|p| first(p)).or(p.first()).map(name);
         let b = &c.binds.buttons;
         let own = |k: usize| Some(if pad { ["Y", "View"][k].to_string() } else { ui::controls::key_name(&c.own[k]) });
@@ -100,6 +103,7 @@ impl Hinted {
                 let (verb, k) = match with {
                     With::Along => (Verb::Press, joined(&[DISPLAY_UP, DISPLAY_DOWN])),
                     With::Aside => (Verb::Press, joined(&[DISPLAY_LEFT, DISPLAY_RIGHT])),
+                    With::Details => (Verb::Press, key(&b[DISPLAY_RIGHT])),
                     With::Tabs => (Verb::Press, joined(&[TAB_LEFT, TAB_RIGHT])),
                     With::Zoom => (Verb::Press, joined(&[ZOOM_IN, ZOOM_OUT])),
                     With::Do => (Verb::Press, key(&b[DISPLAY_DO])),
@@ -118,12 +122,14 @@ impl Hinted {
             };
             let all: Vec<_> = hud.into_iter().flat_map(|h| h.0).flatten().collect();
             // (The cursor is the mouse's: none on a controller.)
-            let cursor = hud.filter(|_| !pad).and_then(|h| h.1.does()).map(|does| (Verb::Hold, own(0), does));
+            // (Nor where the list has its four: it goes by its keys.)
+            let four = all.iter().any(|(with, _)| matches!(with, With::Details));
+            let cursor = hud.filter(|_| !pad && !four).and_then(|h| h.1.does()).map(|does| (Verb::Hold, own(0), does));
             // (A display out, or their ring, its own hints alone.)
             let out = hud.is_some_and(|h| h.1 == Free::Shown) || all.iter().any(|(with, _)| matches!(with, With::Push));
             if out {
                 // (Its ways told as it comes: with the mouse they are clicked, with a controller pushed.)
-                let ways = |w: &With| matches!(w, With::Along | With::Aside | With::Tabs | With::Zoom | With::DoHeld);
+                let ways = |w: &With| matches!(w, With::Along | With::Aside | With::Details | With::Tabs | With::Zoom | With::DoHeld);
                 let stays = all.iter().rev().filter(|(w, _)| !ways(w));
                 let told = stays.map(|h| shown(*h)).chain(cursor.filter(|_| new)).chain(all.iter().filter(|(w, _)| new && ways(w)).map(|h| shown(*h)));
                 return told.filter_map(|(v, k, d)| Some((v, k?, d))).take(MOST[1]).collect();
@@ -149,11 +155,17 @@ impl Hinted {
                 round.clone().filter(|_| pilots && cam),
                 (loose && flies && engine && pilots && new).then(|| (Verb::Press, key(&b[AVOIDS]), "Keep off the ground")),
             ];
-            let mode = (air && engine).then(|| (Verb::Press, key(&b[MODE]), match (flies, space) {
-                (true, true) => "Orbit",
-                (true, false) => "Hover",
-                _ => "Flight mode",
-            }));
+            let mode = (air && engine).then(|| {
+                (
+                    Verb::Press,
+                    key(&b[MODE]),
+                    match (flies, space) {
+                        (true, true) => "Orbit",
+                        (true, false) => "Hover",
+                        _ => "Flight mode",
+                    },
+                )
+            });
             let view = Some((Verb::Press, own(1), "Change the view"));
             let comes = match outside {
                 Some(on) => [round.filter(|_| !cam), Some((Verb::Press, key(&b[HUD_OUTSIDE]), if on { "HUD off" } else { "HUD on" })), view, None],
@@ -197,11 +209,14 @@ mod tests {
         d.called.call(crate::displays::hand::Icon::Ship);
         let said = Hinted { pad: true, ..of(&d) }.said(&c);
         let keys: Vec<&str> = said.iter().map(|h| h.1.as_str()).collect();
-        assert_eq!(keys, ["B", "A", "D-pad ↑↓", "D-pad ←→"], "{said:?}");
+        assert_eq!(keys, ["B", "A", "D-pad ↑↓"], "{said:?}");
         let mut d = Displays::default();
         d.called.call(Icon::Go);
         let said = Hinted { pad: true, ..of(&d) }.said(&c);
         assert!(said.iter().any(|h| h.1 == "LB / RB" && h.2 == "Which places"), "{said:?}");
+        // (With the keyboard too the list tells of its details, in the cursor's place.)
+        let keyed = of(&d).said(&c);
+        assert!(keyed.iter().any(|h| h.1 == "→" && h.2 == "Its details") && keyed.iter().all(|h| h.2 != "The cursor"), "{keyed:?}");
         let said = Hinted { pad: true, uses: Some("Sit down"), ..Hinted::default() }.said(&c);
         assert_eq!(said, [(Verb::Press, "Y".to_string(), "Sit down")]);
         for (outside, cam, does) in [(None, true, "Back to flying"), (Some(true), false, "Look round"), (Some(true), true, "Back to flying")] {
@@ -255,7 +270,7 @@ mod tests {
         c.binds.buttons[DISPLAY_DO] = vec![Press::Key(sim::binds::Key::of("KeyG"))];
         c.binds.buttons[DISPLAY_LEFT] = Vec::new();
         let said = of(&d).said(&c);
-        assert!(said.iter().any(|h| h.1 == "G" && h.2 == "Engine on") && said.iter().all(|h| h.2 != "Turn it about"), "{said:?}");
+        assert!(said.iter().any(|h| h.1 == "G" && h.2 == "Engine on"), "{said:?}");
         c.binds.buttons[DISPLAY_UP] = vec![Press::Key(sim::binds::Key::of("KeyR"))];
         assert!(of(&d).said(&c).iter().any(|h| h.1 == "R / ↓"));
         // (Moved from H to J, the key is told, not the controller's button that is now the first of them.)

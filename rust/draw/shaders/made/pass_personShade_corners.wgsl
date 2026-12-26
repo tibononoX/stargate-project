@@ -4,7 +4,7 @@
 var<private> v_at: vec3f;
 
 fn main_() {
-  v_at = skinned(vec4f(a_at, 1.0)) - vec3f(prs.u_from.x, 0.0, prs.u_from.y);
+  v_at = skinned(vec4f(a_at, 1.0));
   v_out = skinned(vec4f(a_out, 0.0));
   v_color = a_color;
   v_paint_personShade = a_paint;

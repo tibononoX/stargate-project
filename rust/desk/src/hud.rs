@@ -17,6 +17,7 @@ use crate::hud_edge::{Engine, Flight, Laid, Mode, Rail, edge, runs};
 pub use crate::hud_lens::{Lens, Pane};
 use crate::hud_modes::{ByMode, Land};
 use crate::hud_painter::Painter;
+use crate::hud_signs::Sign;
 
 /// The second round's pictures' pixels a radian (1,584 px wide at 91.5°): a point of theirs, so much of a radian here.
 pub const POINTS: f64 = 771.0;
@@ -75,7 +76,7 @@ struct Heights {
     now: HeightTold,
     was: HeightTold,
 }
-type HeightTold = ((Option<&'static str>, f64), Option<(&'static str, f64)>, crate::hud_painter::Words);
+type HeightTold = ((Option<Sign>, f64), Option<(Sign, f64)>, crate::hud_painter::Words);
 /// So long the old ones take to go, then the new ones to come, s.
 const GIVES_WAY: f64 = 0.4;
 /// Those not laid for so long, s, give way to nothing: they were not seen.
@@ -304,9 +305,9 @@ fn flight_of(p: &crate::piloting::Piloting, throttle: f64, radius: f64, sea: Opt
     // (Its legs give a little as it stands: "-0.0 m".)
     let over = p.high.map(|r| r.max(0.0));
     let (height, under) = match mode {
-        Mode::Hover => (over.map_or((None, high), |r| (Some("R"), r)), Some(("alt", high))),
-        Mode::Flight => ((None, high), over.map(|r| ("R", r))),
-        Mode::Space | Mode::Orbit => ((None, high), f.aloft.as_ref().map(|a| ("AP", apoapsis(p, a, drive, radius) - sea.unwrap_or(0.0)))),
+        Mode::Hover => (over.map_or((None, high), |r| (Some(Sign::Over), r)), Some((Sign::High, high))),
+        Mode::Flight => ((None, high), over.map(|r| (Sign::Over, r))),
+        Mode::Space | Mode::Orbit => ((None, high), f.aloft.as_ref().map(|a| (Sign::Peak, apoapsis(p, a, drive, radius) - sea.unwrap_or(0.0))).filter(|u| u.1.is_finite())),
     };
     Flight { mode, throttle: if b.flies { throttle } else { 0.0 }, nose, going, speed, height, under, engine: Engine::RUNS, read: Default::default() }
 }
@@ -323,8 +324,9 @@ fn height_over(p: &crate::piloting::Piloting, (others, axes): (&crate::switching
     let pull = its.map_or(sim::drive::GM_EARTH * o.mass / (o.radius * o.radius), crate::piloting::pull_of);
     let high = dot(a.p, a.p).sqrt() - radius - sea;
     let v = add(a.v, scale(ways_in(a.q)[2], p.driven()));
-    let under = if flight.mode.out() { ("AP", sim::aloft::apses_of(a.p, v, pull, radius)[0] - sea) } else { ("alt", high) };
-    (flight.height, flight.under) = ((None, high), Some(under));
+    // (Falling off for good, it has no highest to tell.)
+    let under = if flight.mode.out() { (Sign::Peak, sim::aloft::apses_of(a.p, v, pull, radius)[0] - sea) } else { (Sign::High, high) };
+    (flight.height, flight.under) = ((None, high), Some(under).filter(|u| u.1.is_finite()));
     o.id
 }
 /// How high its orbit takes it over the planet's radius, m (endless: falling off for good): as the stars see it go, the planet's turning added.
@@ -494,7 +496,7 @@ mod tests {
         for side in [1.0, -1.0] {
             for (pitch, turn) in (-30..=30).flat_map(|k| (-9..=9).map(move |j| (0.01 * f64::from(k), 0.05 * f64::from(j)))) {
                 let (lens, rim) = banked(&hud, side, pitch, 0.0);
-                let flight = Flight { mode: Mode::Flight, throttle: 0.5, nose: [0.0, 0.0, 1.0], going: None, speed: 312.4, height: (None, 12_794.0), under: Some(("R", 9_272.0)), engine: Engine::RUNS, read: Default::default() };
+                let flight = Flight { mode: Mode::Flight, throttle: 0.5, nose: [0.0, 0.0, 1.0], going: None, speed: 312.4, height: (None, 12_794.0), under: Some((Sign::Over, 9_272.0)), engine: Engine::RUNS, read: Default::default() };
                 hud.painter.begin(1.0);
                 let rail = &hud.rails[usize::from(side < 0.0)];
                 let mut laid = Laid { lens: &lens, rim: &rim, across: 0.56 * side, rail, on: &mut hud.on, line: &mut hud.line, fades: &mut hud.fades };

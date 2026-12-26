@@ -75,16 +75,29 @@ fn a_picture_goes_with_the_merge_it_shows() {
     assert_eq!(of(vec![sent("a", 8 * 60, "The waves on the shore")]).concat().len(), 1, "two words are enough");
     let twice = of(vec![sent("a", 90, "The waves at noon"), sent("a", 90, "The waves at noon")]);
     assert_eq!(twice, [["The waves at noon"]], "a conversation copied shows it twice");
-    let handed = Sent { files: vec![("b.jpg".into(), [1600, 900])], note: "Waves: cde4567 on claude/a, tests passed".into(), ..sent("sea", 1, "") };
+    let handed = Sent { files: vec![("b.jpg".into(), [1600, 900])], note: "Waves: cde4567 on claude/a, tests passed".into(), ..sent("nobody", 61, "") };
     assert_eq!(of(vec![handed.clone()]), none, "a commit nobody merged");
+    assert_eq!(of(vec![Sent { who: "sea".into(), ..handed.clone() }]), [[""]], "of a session's own, its next merge");
+    assert_eq!(of(vec![Sent { who: "sea".into(), at: NOW, ..handed.clone() }]), none, "not merged yet");
     all.trunk.commits[0].brought[0].id = "cde456789".into();
     all.pictured = vec![sent("a", 90, "The waves at noon"), handed];
     let first = all.view(NOW).tree.knots[0].pictures.iter().map(|p| p.words.clone()).collect::<Vec<_>>();
     assert_eq!(first, ["", "The waves at noon"], "what was handed over with it comes first");
-    // Of two merges of its session, the one it has the most words of.
     let mut later = all.trunk.commits[0].clone();
     (later.id, later.at, later.text) = ("abd".into(), NOW - MINUTE, "Merge claude/a (dee), into rust-conversion: foam on the rocks at dusk".into());
     all.trunk.commits.insert(0, later);
+    // A note names what its piece caught up with too: its pictures are of the merge that came after it, and so is the same one shown to the owner, whatever is said of it.
+    all.trunk.commits[0].brought[0].id = "dee456789".into();
+    let note = |ago: i64| Sent { files: vec![("c.jpg".into(), [1600, 900])], note: "Foam: dee4567 on claude/a, caught up with cde4567".into(), ..sent("sea", ago, "Foam") };
+    let mut each = |s: Vec<Sent>| {
+        all.pictured = s;
+        all.view(NOW).tree.knots.iter().map(|k| k.pictures.len()).collect::<Vec<_>>()
+    };
+    assert_eq!(each(vec![note(30)]), [1, 0], "what it caught up with came before it");
+    let seen = Sent { files: note(30).files, ..sent("a", 31, "The waves on the shore") };
+    assert_eq!(each(vec![seen.clone()]), [0, 1], "by its words alone");
+    assert_eq!(each(vec![seen, note(30)]), [1, 0], "once, with what it was handed over with");
+    // Of two merges of its session, the one it has the most words of.
     all.pictured = vec![sent("a", 90, "Foam at dusk, beside the waves"), sent("a", 95, "The waves")];
     let v = all.view(NOW);
     assert_eq!(v.tree.knots.iter().map(|k| k.pictures[0].words.as_str()).collect::<Vec<_>>(), ["Foam at dusk, beside the waves", "The waves"]);

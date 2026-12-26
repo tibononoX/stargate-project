@@ -33,7 +33,7 @@ test.runIf(process.platform === 'win32')('for real: what runs says what a turn i
   const at = mkdtempSync(path.join(os.tmpdir(), 'seen-'));
   const pause = (ms) => new Promise((r) => setTimeout(r, ms)); // Not an animation: a test's own wait.
   // (Node itself under the names of a compiler and of a program of tests.)
-  const [rustc, tests] = ['rustc.exe', 'sim-0123456789abcdef.exe'].map((f) => path.join(at, f));
+  const [rustc, tests] = ['rustc.exe', 'test-sim-walls.exe'].map((f) => path.join(at, f));
   for (const f of [rustc, tests]) copyFileSync(process.execPath, f);
   const one = (exe, name) => `spawnSync(${JSON.stringify(exe)}, ['-e', 'setTimeout(() => {}, 3500)', '--', '--crate-name', '${name}'])`;
   // (Tests that go on beside all of it, begun first: no step again while the compiler rests.)
@@ -44,7 +44,7 @@ test.runIf(process.platform === 'win32')('for real: what runs says what a turn i
   try {
     execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(turn.pid), '-Dir', at, '-Ticket', 'one'], { stdio: 'ignore', timeout: 50_000 });
     const { steps } = JSON.parse(readFileSync(path.join(at, 'one.steps'), 'utf8'));
-    expect(steps.map((s) => [s.kind, s.marks.map((m) => m[0])])).toEqual([['test', []], ['build', ['sim', 'desk']], ['test', ['sim']]]);
+    expect(steps.map((s) => [s.kind, s.marks.map((m) => m[0])])).toEqual([['test', []], ['build', ['sim', 'desk']], ['test', ['sim-walls']]]);
     expect(steps[0].from).toBe(0);
     expect(steps[2].from).toBeGreaterThanOrEqual(steps[1].marks[1][1]);
   } finally {

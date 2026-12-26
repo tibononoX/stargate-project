@@ -54,7 +54,7 @@ The person one plays, as Play in 3D has him (or her: `?who=woman`): the model re
 
 **Door**: `forms::person`: `FIGURES`, `pack::unpacked`, `model::{read_model, model_of, Model, BUFFER, STRIDE, MOST_JOINTS}`, `skin::{skin_of, skin_into, Skinning, carried}`, `pose::{posed, Posed, Hold, Arm, Grip, FootAt}`, `skeleton::{BONES, bone, parent, bone_of}`, `math`; `sim::person`: `motion::{motion_of, Motion}`, `style`, `holds::{MAN, WOMAN, manner_of}`, `recorded::JOGS`, `body::{walker_at, walker_again, walked, shifted, driven, point_of, Walker, Who}`, `told::{Room, By, Use, Seen, shown, person, Step}`; `draw::person`: `put`, `BLOCK`, `JOINTS`, `Scene::person_put`, `person_has`, `person_told`, `person_cast` (onto one of the suns' maps); `desk::personed`: `Personed` (`new`, `drive`, `walk`, `head` (on the chart), `own_head` (where he is reckoned, aboard the jumper: [play](play.md)), `footing`, `outline` (his limbs in the plane of a gate's water: [through the gate's water](through-the-water.md)), `stood`, `sat`, `beat`, `triangles`).
 
-Door sum: `95828266`
+Door sum: `5e7f66d2`
 
 ## In and out
 
@@ -70,6 +70,7 @@ Another figure: its two files and its line in `FIGURES`, a manner in `holds`. **
 
 ## What must hold
 
+- However far out in space he is, his bones are told from the eye (`Held::skin`), never from the world's middle, `his_bones_hold_however_far_out`.
 - Seen from behind once the view key is pressed twice, the camera at the middle distance: `he_is_seen_from_behind`.
 - Standing by a wall (or a rock), his hand is pushed out of it towards him, as far as his own thigh lets it (today's `clearOfWalls`; on open ground, walking or running as recorded, nothing is asked of it, as today's): `his_hands_are_kept_clear_of_what_he_stands_by`.
 

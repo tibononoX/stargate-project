@@ -153,8 +153,9 @@ public static class Turns {
     static string last = "";
     static System.Text.RegularExpressions.Match In(string s, string what) { return System.Text.RegularExpressions.Regex.Match(s, what, System.Text.RegularExpressions.RegexOptions.IgnoreCase); }
     static string Told(string name, uint id) {
-        System.Text.RegularExpressions.Match test = In(name, @"^([\w-]+)-[0-9a-f]{16}\.exe$");
-        if (test.Success) return "t" + test.Groups[1].Value;
+        // (One of the game's runs as test-<its crate>-<its name>.exe, tools/steady.cjs: till 2026-12-26 it was met by its hash alone, and 127 of 133 jobs with tests said "Building".)
+        System.Text.RegularExpressions.Match test = In(name, @"^(?:test-([\w-]+)|([\w-]+)-[0-9a-f]{16})\.exe$");
+        if (test.Success) return "t" + test.Groups[1].Value + test.Groups[2].Value;
         if (In(name, @"^(desk|ascended|stargate 3d)").Success) return "g";
         if (!In(name, @"^(rustc|clippy-driver|sccache|cargo|node)\.exe$").Success) return "";
         string line = Command(id);
@@ -179,7 +180,7 @@ public static class Turns {
             if (at == null || was == "" || (was[0] == 't') != (at.Kind == "test") || (was[0] != 't' && was[0] != 'c') || at.Kind == "game") continue;
             // (Those that end together are one mark; so many are enough.)
             bool near = at.Marks.Count > 0 && now - at.Marks[at.Marks.Count - 1].Value < 500;
-            if (!near && at.Marks.Count < 40) at.Marks.Add(new KeyValuePair<string, long>(was.Substring(1), now));
+            if (!near && at.Marks.Count < 120) at.Marks.Add(new KeyValuePair<string, long>(was.Substring(1), now));
         }
         string crate = null, test = null, does = "build";
         bool game = false;
