@@ -111,8 +111,8 @@ fn a_night_s_lights_are_what_they_are_each_beside_the_others() {
 #[ignore = "told for pictures, holds nothing"]
 fn nights_to_look_at() {
     let cold = (1..400).filter_map(|seed| {
-        let env = world::worlds::Facts::new(world::worlds::Which::gate(seed)).ok()?.env.clone();
-        let warm = rules::geology::surface_temperature(&env);
+        let env = world::worlds::Facts::new(world::worlds::Which::gate(seed))?.env.clone();
+        let warm = rules::environment::surface_temperature(&env);
         (env.giant.is_some() && rules::geology::has_water(&env) && warm < 12.0).then(|| format!("{seed} ({warm:.0} °C)"))
     });
     println!("giants' cold moons: {}", cold.collect::<Vec<_>>().join(", "));
@@ -140,7 +140,7 @@ fn nights_to_look_at() {
             }
         }
         let day = &sky.env.day;
-        println!("world {seed}, its gate's latitude {:.1}, its mean {:.0} °C", day.latitude, rules::geology::surface_temperature(&sky.env));
+        println!("world {seed}, its gate's latitude {:.1}, its mean {:.0} °C", day.latitude, rules::environment::surface_temperature(&sky.env));
         for (name, good, time, season) in best {
             let hour = (time / (day.minutes * 60_000.0) + day.offset).rem_euclid(1.0) * 24.0;
             println!("  {name}: {good:.3}, at {hour:.2} h, --now={time:.0}, its north {season:.2} of a year from its summer");
