@@ -195,11 +195,13 @@ pub struct World<'a> {
     pub drift: Option<V3>,
     pub closes: Option<f64>,
     pub still: Option<V3>,
+    /// In orbit mode: it goes for no speed, it is only pushed.
+    pub coasts: bool,
 }
 impl<'a> World<'a> {
     /// A world of nothing but its pull and its land.
     pub fn plain(gravity: f64, ground: &'a dyn Fn(f64, f64) -> f64) -> World<'a> {
-        World { gravity, ground, radio: None, stands: None, fastest: None, sea: None, air: None, field: None, top: None, bodies: &[], drift: None, closes: None, still: None }
+        World { gravity, ground, radio: None, stands: None, fastest: None, sea: None, air: None, field: None, top: None, bodies: &[], drift: None, closes: None, still: None, coasts: false }
     }
 }
 
@@ -430,8 +432,7 @@ impl Beat<'_> {
                 want = into(r, [out[0], self.rise, out[2]]);
             }
         }
-        let others = self.world.bodies.iter().map(|o| (Near { height: o.height - f.high[0], ..*o }, None));
-        for (near, closes) in core::iter::once((self.ground(), self.world.closes)).chain(others) {
+        for (near, closes) in self.near() {
             let out = out_of(r, want);
             let most = self.closing(b, &near, closes, i * h);
             let toward = dot(out, near.way) - near.goes;
@@ -441,6 +442,38 @@ impl Beat<'_> {
             }
         }
         (want, held)
+    }
+    /// All it may close on: what is under it, the other bodies about; how fast it may on each at the most, if that is told.
+    fn near(&self) -> impl Iterator<Item = (Near, Option<f64>)> + '_ {
+        let others = self.world.bodies.iter().map(|o| (Near { height: o.height - self.f.high[0], ..*o }, None));
+        core::iter::once((self.ground(), self.world.closes)).chain(others)
+    }
+    /// In orbit mode (the owner, 2026-12-26: "maintain its velocity, with the current hover mode acceleration for fine tuning"): pushed each way asked as hard as
+    /// hover pushes, and no more: what speed it has is kept, the pull is not met. But it holds off a body it closes on faster than it could stop from.
+    fn coasting(&self, r: &[f64; 9], b: &Moving, fall: V3, (i, h): (f64, f64), ahead: f64) -> (V3, f64) {
+        let (ask, lim, l) = (self.ask, &self.lim, &self.lim.l);
+        let ways = [-ask.strafe * l.side, ask.lift * if ask.lift >= 0.0 { l.up } else { l.down }, ask.throttle * if ask.throttle >= 0.0 { l.forward } else { l.back }];
+        let mut a = ways.map(|v| v / lim.reach);
+        // (Eased from what it was pushed ahead, but no harder than hover pushes: as its drive let go of it that was thousands of m/s², and went on.)
+        let most = l.forward / lim.reach;
+        let (step, was) = (most / lim.ease.max(h) * h, ahead.min(most).max(-most));
+        a[2] = was + (a[2] - was).min(step).max(-step);
+        let mut push = out_of(r, a);
+        for (near, closes) in self.near() {
+            let over = self.closing(b, &near, closes, i * h) - (dot(b.v, near.way) - near.goes);
+            let lacks = over / FIRM - dot(add(push, fall, 1.0), near.way);
+            if over > 0.0 && lacks > 0.0 {
+                push = add(push, near.way, lacks.min(self.f.bear * G0));
+            }
+        }
+        (push, a[2])
+    }
+    /// How its turning changes, as asked.
+    fn turned(&self, b: &Moving) -> V3 {
+        let (ask, l, reach) = (self.ask, &self.lim.l, self.f.turn_reach);
+        let turn = [-ask.pitch * l.pitch, -ask.yaw * l.yaw, ask.roll * l.roll];
+        let fast = [l.pitch / reach, l.yaw / reach, l.roll / reach];
+        [0, 1, 2].map(|j| self.drive * ((turn[j] - b.w[j]) / FIRM).min(fast[j]).max(-fast[j]))
     }
     /// What it closes on under it: the ground, or in flight its floor and the height it keeps over that.
     fn ground(&self) -> Near {
@@ -456,6 +489,10 @@ impl Beat<'_> {
     /// Its drive: what is asked reached as fast as it can, the pull met. Its push, m/s², its turning's change, its push ahead from now on, and whether that
     /// was eased.
     fn driven(&self, r: &[f64; 9], b: &Moving, fall: V3, (i, h): (f64, f64), ahead: f64) -> (V3, V3, f64, bool) {
+        if self.world.coasts {
+            let (push, on) = self.coasting(r, b, fall, (i, h), ahead);
+            return (push, self.turned(b), on, false);
+        }
         let (ask, lim, f) = (self.ask, &self.lim, self.f);
         let held = self.world.still.map_or(b.v, |s| add(b.v, s, -1.0));
         let own = into(r, held);
@@ -511,9 +548,7 @@ impl Beat<'_> {
             asked[1] = asked[1].max(((aim - held[1]) / FIRM - carry[1]).min(most));
         }
         let push = add(add(asked, carry, 1.0), fall, -1.0);
-        let turn = [-ask.pitch * lim.l.pitch, -ask.yaw * lim.l.yaw, ask.roll * lim.l.roll];
-        let fast = [lim.l.pitch / f.turn_reach, lim.l.yaw / f.turn_reach, lim.l.roll / f.turn_reach];
-        (push, [0, 1, 2].map(|j| self.drive * ((turn[j] - b.w[j]) / FIRM).min(fast[j]).max(-fast[j])), a[2], eased)
+        (push, self.turned(b), a[2], eased)
     }
 }
 

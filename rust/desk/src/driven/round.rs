@@ -148,7 +148,7 @@ fn jumper(f: &Flown) -> Vec<(&'static str, String)> {
     let [ramp, door] = boarding.goes();
     let mut all = vec![("the ramp", going(ramp, ["up", "going up", "going down", "down"])), ("the door", going(door, ["shut", "shutting", "opening", "open"])), ("the engine", if b.on { "on" } else { "off" }.into())];
     if b.on {
-        all.push(("its mode", if b.flies { "flight" } else { "hover" }.into()));
+        all.push(("its mode", if b.flies { "flight" } else if ship.flying.orbits { "orbit" } else { "hover" }.into()));
         all.push(("it stands", if b.touching { "on the ground" } else { "in the air" }.into()));
     }
     all

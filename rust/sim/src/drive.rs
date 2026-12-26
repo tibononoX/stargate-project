@@ -229,6 +229,21 @@ pub fn let_go(v: V3, drove: V3, mu: f64, far: f64) -> V3 {
     let (goes, most) = (length(whole), (KEEPS * (2.0 * mu / far.max(1.0)).sqrt()).max(length(v)));
     if goes > most { whole.map(|c| c * (most / goes)) } else { whole }
 }
+/// In orbit mode, what share of its speed it keeps a beat on (`v` as the stars see it, `dt` s): all of it, but where it goes straight at a body faster than it could
+/// stop from (counting where its drive would let go of it near one): of that its drive lets go.
+pub fn coasts_on(bodies: &[Body], at: V3, v: V3, meets: &dyn Fn(&Body) -> Meets, f: &Flight, dt: f64) -> f64 {
+    let goes = length(v);
+    let mut most = f64::INFINITY;
+    for b in bodies {
+        let (to, m) = (add(b.at, at, -1.0), meets(b));
+        let (far, along) = (length(to), dot(to, v) / goes.max(1.0));
+        if along > 0.0 && far * far - along * along < power(b.radius + m.ground + m.top, 2.0) {
+            let high = far - b.radius - m.ground;
+            most = most.min(stops_over(high, goes, along / far, f) + counted(high, [m.top, b.radius]) / (f.nears * m.held));
+        }
+    }
+    if goes > most { (most + (goes - most) * exp(-dt / FALL)) / goes } else { 1.0 }
+}
 /// How much of its sun it sees from where it is, 0 to 1: all of it unless a body stands between. `sun`, `bodies`: where each is and its radius.
 pub fn sun_shown(at: V3, sun: (V3, f64), bodies: &[(V3, f64)]) -> f64 {
     let to = add(sun.0, at, -1.0);

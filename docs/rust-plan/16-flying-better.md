@@ -50,7 +50,7 @@ The owner, flying it; each seen in an open copy: out of the seat in flight, the 
 
 ## Asked for on the way, 2026-12-26
 
-The owner, flying it. Six, then two more:
+The owner, flying it. Six, then five more:
 
 - **What stands out** ("rework the auto listing of POIs, new stuff got added into the game and POIs should really be stuff that stands out of the ones we have currently"): of each kind the few greatest of the world, apart from each other, the greatest called so ("Deepest canyon"): erupting volcanoes, high ones, calderas, craters, basins, canyons, peaks, glaciers, deltas, fjords, lakes, salt flats, hot springs; some 60 a world at the most, 827 before. Each then read on its true ground: a peak at its own summit, a glacier at its own end. No waterfall, arch nor cave: the game has none yet.
 - **The arrow** ("is behaving wrongly, and most of the time isn't showing a clear direction"): what is picked has an arrow of its own, larger, always out from the view's middle on the side it points to; behind one, it says left or right along the horizon, not over one's head; all else gives way to it.
@@ -60,6 +60,9 @@ The owner, flying it. Six, then two more:
 - **The wheel with a flight stick** ("shouldn't take pitch/roll into inputs llike a mouse would"): it never pushes the wheel, and goes on flying the jumper under it.
 - **A pitch ladder in flight** ("When in flight mode, I want pitch lines like this, to have better spatial awareness when flying up etc", with a sketch over a picture of ours; "doesnt need to follow the exact visual"): rungs over and under the horizon, each where that angle truly is in the sky, centred on the way it goes: a long one every 10°, its figure in its middle, a short one between; dashed under the level; to 90 ("Have them up to 90 degrees"), straight up and straight down in a ring, and on down the other side. In hand.
 - **Slower low, and how its speed changes** ("accelleration of the jumper and speed changes are still a bit off, doesn't feel spot on to fly. And I think that low flight should be slower, on world 3000 it's like 999m/s, which is too high, I'd enjoy more a 500m/s speed when low, that goes up gradually as you climb (kinda like orbital cruise in Elite does, they have a nice balance)"): some 500 m/s low, its most growing with its height with no step up to its drive's; its speed answering at once and coming evenly to what is asked. In hand.
+- **Orbit mode** ("When in space mode and pressing the switch mode key, it shouldn't put you into hover mode but instead in "orbit" mode, retracting the pods still, the jumper then shouldn't slow down but maintain its velocity, with the current hover mode "accelleration" for fine tuning"): in space alone, by the pilot's own key (bringing itself in, it still stops over a body by hovering); the pull goes on acting, so that it is an orbit; it slows by itself only where it goes straight at a body faster than it could stop from; back in the air it hovers. In hand.
+- **Orbit mode's own HUD** ("of course orbit mode needs it own HUD changes to show orbit status in easy to read and understand way"): what hover's hologram of the ground is to hover: the planet small, its orbit round it, the jumper on it, its highest and lowest points and the time round, and in one word whether it holds, falls or leaves. In hand.
+- **Its orbit on the real planet** ("Have the orbit lines visualized directly on the real planet as well, projected by the hud"): in orbit mode alone (in flight the glass keeps no path, his word of 2026-12-23): the orbit itself in space till the planet hides it, and its trace on the ground it goes over; where it is highest, lowest and comes into the air marked on it. In hand.
 
 ## For the owner to say
 

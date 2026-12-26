@@ -231,7 +231,12 @@ impl State {
         self.holo = if self.low { (self.holo + dt / GOES).min(1.0) } else { (self.holo - dt / GOES).max(0.0) };
         self.flies = mode == Mode::Flight;
         self.red = eased(self.red, if self.keeps { 0.0 } else { RED }, dt, 0.12);
-        let mode = if mode == Mode::Hover && !self.low { Mode::Flight } else { mode };
+        // (In orbit mode, as in space mode: the globe.)
+        let mode = match mode {
+            Mode::Hover if !self.low => Mode::Flight,
+            Mode::Orbit => Mode::Space,
+            m => m,
+        };
         if self.mode != Some(mode) {
             self.mode = Some(mode);
             self.strip = None;
@@ -329,7 +334,7 @@ pub fn behind(h: &mut Hand<'_>, s: &State, out: f64, mode: Mode) {
             0.7 * v,
             26.0,
         ),
-        Mode::Space => h.pane([470.0, 640.0], &|y| [to([792.0, 470.0], [590.0, 560.0], y), to([792.0, 470.0], [994.0, 560.0], y)], 0.7 * v, 26.0),
+        Mode::Space | Mode::Orbit => h.pane([470.0, 640.0], &|y| [to([792.0, 470.0], [590.0, 560.0], y), to([792.0, 470.0], [994.0, 560.0], y)], 0.7 * v, 26.0),
         Mode::Hover => {}
     }
 }

@@ -13,6 +13,7 @@ use crate::hud_dock::Glass;
 use crate::hud_edge::{Edged, Flight, Laid, Mode};
 use crate::hud_flight::{Seen, compass};
 use crate::hud_holo::Shown;
+use crate::hud_in_orbit::Orbit;
 use crate::hud_orbit::Path;
 use crate::hud_painter::Painter;
 use crate::hud_relief::{KEPT, RADII, Relief};
@@ -76,7 +77,7 @@ impl ByMode {
         (self.holo.picture.laid, shows.under.clear.prints) = (false, [None; 2]);
         let glass = &Glass::new(laid.lens, laid.rim, outline, painter.unit);
         // (Far out in space nothing is level; near a world, turns are told against its horizon.)
-        glass.level.set((flight.mode != Mode::Space).then(|| laid.lens.turned([0.0, 1.0, 0.0])));
+        glass.level.set((!flight.mode.out()).then(|| laid.lens.turned([0.0, 1.0, 0.0])));
         if let Some(tabs) = edged.tabs {
             glass.keep_tabs(tabs);
         }
@@ -87,8 +88,18 @@ impl ByMode {
         for b in shows.boxes(seen).into_iter().flatten() {
             glass.keep(b);
         }
-        self.path = (flight.mode == Mode::Space).then(|| self.path_of(pilot, under, land.radius)).flatten();
+        // (In orbit mode, its orbit; as its pods fold; its picture not under the display that tells the same.)
+        let orbit = (flight.mode == Mode::Orbit).then(|| Orbit::now(pilot, land.radius, land.sea)).flatten();
+        let folds = 1.0 - b.pods.at.clamp(0.0, 1.0);
+        let pictured = folds * (1.0 - shows.called.out[Icon::Under as usize].v);
+        if let Some(b) = orbit.filter(|_| pictured > 0.01).and_then(|_| crate::hud_in_orbit::taken(laid, edged, painter.unit)) {
+            glass.keep(b);
+        }
+        self.path = flight.mode.out().then(|| self.path_of(pilot, under, land.radius)).flatten();
         let from = crate::hud_space::From { at, chart: land.chart, radius: land.radius, sea: land.sea };
+        if let Some(o) = &orbit {
+            crate::hud_round::round(painter, glass, &from, o, folds);
+        }
         // (Its places and destinations, in every mode.)
         // (Its Stargate, where it has one: the bodies beside a gate's world have none, ticket 118.)
         let gate = has_gate(land.place).then(|| land.place.globe.from_map(land.place.gate.place.up));
@@ -96,7 +107,7 @@ impl ByMode {
             from: &from,
             glass,
             figures: edged.figures,
-            space: flight.mode == Mode::Space,
+            space: flight.mode.out(),
             gate: gate.map(|g| g.map(|v| v * (land.radius + GATE_HIGH))),
             bodies: pilot.bodies(),
             going: flight.going,
@@ -119,6 +130,9 @@ impl ByMode {
         self.places.lay(painter, &here);
         self.places.name(painter, &here, at.y - under.coarse(at.up).max(land.sea.unwrap_or(f64::NEG_INFINITY)));
         self.own(painter, (laid, edged, flight, glass), (land, forest), (at, b, high), shows);
+        if let Some(o) = &orbit {
+            crate::hud_in_orbit::orbit(painter, laid, edged, o, pictured);
+        }
         // (The displays, over all of it.)
         let near = Target { here: &here, places: &self.places, which };
         shows.go.comes(&near);
@@ -228,7 +242,7 @@ impl ByMode {
                     painter.dimmed(from, shown as f32);
                 }
             }
-            Mode::Space => {}
+            Mode::Space | Mode::Orbit => {}
         }
     }
     /// In space, its path as Kepler has it: from its place and speed as the stars see it, its drive along its nose counted, round a ground as high as

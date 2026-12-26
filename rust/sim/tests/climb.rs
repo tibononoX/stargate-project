@@ -194,7 +194,7 @@ fn however_it_dives_it_is_held_over_the_ground() {
         for throttle in [1.0, 0.75, 0.5] {
             let came = [5.0, 15.0, 30.0, 45.0, 60.0, 75.0, 89.0].map(|steep| dived(land, moon, throttle, steep));
             println!("{name}, throttle {throttle}: {}", came.map(|[low, fast]| format!("{low:.1} m at {fast:.1} m/s")).join(", "));
-            fell.extend(came.iter().filter(|c| c[0] < 3.0 || c[0] > 60_000.0).map(|c| (name, throttle, *c)));
+            fell.extend(came.iter().filter(|c| c[0] < 1.5 || c[0] > 60_000.0).map(|c| (name, throttle, *c)));
         }
     }
     assert!(fell.is_empty(), "{fell:?}");

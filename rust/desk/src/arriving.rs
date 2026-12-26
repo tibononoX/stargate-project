@@ -86,7 +86,7 @@ impl Arriving {
         let at = web_time::Instant::now();
         let dt = self.last.replace(at).map_or(0.0, |was| (at - was).as_secs_f64());
         let by = self.bringing.by();
-        if p.mode() == Mode::Hover && by.is_none() {
+        if p.mode().folded() && by.is_none() {
             (self.of, self.left) = (None, None);
             return Soon::Closing;
         }
@@ -213,6 +213,10 @@ impl Piloting {
     }
     /// The most it may go here.
     fn most(&self) -> Option<Most> {
+        // (In orbit mode it goes for no speed: none to tell.)
+        if self.mode() == Mode::Orbit {
+            return None;
+        }
         if let Some((most, by)) = self.flying.space {
             return Some(Most { most, least: Some(0.0), by });
         }
