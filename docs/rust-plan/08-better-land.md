@@ -17,6 +17,8 @@ upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 
 | 12 | **Begun on 2026-12-26**: [how it is built](#12-things-that-last) |
 | 13 | After 9 and 12, a plan of its own first |
 
+**Research first** (the owner, 2026-12-26, in the evening: "Have Doc - Research and plans do a detailed, step by step research on your plans first, so you know what you have to do"): 9, 12 and 13 are researched by Doc - Research and plans before anything more is built. What was written of 12 before that word, not built nor tried, waits on World - Better land's branch.
+
 ## The answer
 
 **Build the new way during; turn it up after.**
