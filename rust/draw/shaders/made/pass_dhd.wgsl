@@ -168,7 +168,7 @@ fn main_() {
   let hollow_: f32 = select(select(select(0.0, 0.35, v_part_dhd == 9), 0.45, v_part_dhd == 0), 0.75, v_part_dhd == 4);
   c = standsIn_(c, v_world, normalize(mat3x3f(dh.u_put[0].xyz, dh.u_put[1].xyz, dh.u_put[2].xyz) * n), 0.25, hollow_, 0.7 * length(fwidth(v_world)), dh.u_foot, dh.u_aged);
   // (What its place lays on it, worn.wgsl: little on its keys, less on their signs, none on its dome when that is lit.)
-  let takes_: f32 = select(select(select(1.0, 0.45, v_part_dhd == 3), 0.12, v_part_dhd == 4), 0.5 * (1.0 - min(1.0, dh.u_dome.x + dh.u_dome.y)), v_part_dhd == 6);
+  let takes_: f32 = select(select(select(1.0, 0.45, v_part_dhd == 3), 0.12, v_part_dhd == 4), 0.3 * (1.0 - min(1.0, dh.u_dome.x + dh.u_dome.y)), v_part_dhd == 6);
   // (What blows about stays along its keys' edges, between them and in its pleats.)
   let held_: f32 = select(max(0.5 * hollow_, 0.8 * brim_), 0.45, v_part_dhd == 2 || v_part_dhd == 5 || v_part_dhd == 11);
   let wears_: Wears_ = wornOn_(c, v_at * 1.5 + 5.3, (dh.u_put * vec4f(n, 0.0)).y, held_, v_world.y - dh.u_foot.w, wrn.cold.z, takes_, 1.05 * length(fwidth(v_world)));
