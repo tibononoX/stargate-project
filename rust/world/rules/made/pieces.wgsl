@@ -236,7 +236,6 @@ fn mapThere(level: i32) -> vec4f {
   return mix(c, e, w.y);
 }
 
-// How its land lies at a point x from the middle (m, on the sphere), by the square its map was read from last, its map so high there (overBeds.wgsl).
 // What the map's numbers are more there read by a curve over its nine cells round it, in place of straight lines between four (mapThere's last read): by those
 // its land's slope jumped along each line through its cells' middles, a third of a km apart, and where stones, soil and plants go by the slope that line was an
 // edge drawn with a ruler (ticket 170). None by a lake (calm: how far its land is let be), whose bank is laid by the straight ones; towards a tile's edge,
@@ -267,6 +266,7 @@ fn curved_(calm: f32) -> vec4f {
   return k * sum;
 }
 
+// How its land lies at a point x from the middle (m, on the sphere), by the square its map was read from last, its map so high there (overBeds.wgsl).
 fn lieThere(x: vec3f, high: f32) {
   if (world_.ranges_ <= 0.0) {
     return;

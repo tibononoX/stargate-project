@@ -92,54 +92,52 @@ impl Fire {
         }
     }
 }
-/// How far apart what is molten round the eye is looked for, m; how far from it; how far apart two of its lamps stand at the least.
+/// How far apart what is molten round the eye is looked for, m; how many of those places a side of a patch has; how many patches from the eye they are looked for.
 const EVERY: f64 = 16.0;
-const ROUND: i32 = 7;
-const APART: f64 = 36.0;
+const SIDE: i32 = 3;
+const ROUND: i32 = 2;
 /// The most lamps of it.
 pub const MOST_LAMPS: usize = 8;
 
-/// A patch of molten rock told as a lamp: whose, and which place of its lattice (the same one wherever the eye is); where, on the gate's frame; how much of it, m².
+/// A patch of molten rock told as a lamp: whose, and which patch of its ground; where, on the gate's frame; how much of it, m².
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Molten {
     pub id: [i32; 3],
     pub at: V3,
     pub wide: f64,
 }
-/// What is molten round the point q, a few lamps for all of it, the nearest first (today's `lavaLight.ts` `lampsRound`; its lattice lies on the volcano, not on
-/// the chart: laid anew as one goes, its lamps stay where they are). Each place's light is its nearest lamp's.
+/// What is molten round the point q, a few lamps for all of it, the nearest first: one a patch 48 m wide, in the middle of what is molten there. The patches lie
+/// on the volcano, so a lamp's place and its strength are the same wherever the eye is, and as one walks only the farthest of them change. (Today's
+/// `lavaLight.ts` chose them from the eye on, all of them others every few steps.)
 pub fn molten_round(all: &[Fire], q: V3, out: &mut Vec<Molten>) {
     out.clear();
-    let reach = EVERY * f64::from(ROUND);
+    let side = EVERY * f64::from(SIDE);
+    let reach = side * f64::from(ROUND);
     let Some((which, v)) = all.iter().enumerate().filter(|(_, v)| v.melts() && v.off(q) < reach).min_by(|a, b| a.1.off(q).total_cmp(&b.1.off(q))) else { return };
     let to: V3 = core::array::from_fn(|k| q[k] - v.c[k]);
     let eye = [dot(to, v.east), dot(to, v.north)];
-    let near = eye.map(|m| round(m / EVERY) as i32);
-    let mut found = [([0i32; 2], 0.0); (2 * ROUND as usize + 1).pow(2)];
-    let mut many = 0;
-    for k in 0..found.len() as i32 {
-        let place = [near[0] + k % (2 * ROUND + 1) - ROUND, near[1] + k / (2 * ROUND + 1) - ROUND];
-        let [a, b] = place.map(|i| f64::from(i) * EVERY);
-        let far = long([a - eye[0], b - eye[1]]);
-        if far < reach && v.molten(a, b) > 0.0 {
-            found[many] = (place, far);
-            many += 1;
+    let near = eye.map(|m| round(m / side) as i32);
+    for k in 0..(2 * ROUND + 1).pow(2) {
+        let patch = [near[0] + k % (2 * ROUND + 1) - ROUND, near[1] + k / (2 * ROUND + 1) - ROUND];
+        let middle = patch.map(|i| f64::from(i) * side);
+        if long([middle[0] - eye[0], middle[1] - eye[1]]) >= reach {
+            continue;
+        }
+        let (mut many, mut sum) = (0.0, [0.0; 2]);
+        for j in 0..SIDE * SIDE {
+            let [a, b] = [middle[0] + f64::from(j % SIDE - SIDE / 2) * EVERY, middle[1] + f64::from(j / SIDE - SIDE / 2) * EVERY];
+            if v.molten(a, b) > 0.0 {
+                (many, sum) = (many + 1.0, [sum[0] + a, sum[1] + b]);
+            }
+        }
+        if many > 0.0 {
+            let [a, b] = sum.map(|s| s / many);
+            out.push(Molten { id: [which as i32, patch[0], patch[1]], at: core::array::from_fn(|k| v.c[k] + a * v.east[k] + b * v.north[k]), wide: many * EVERY * EVERY });
         }
     }
-    let found = &mut found[..many];
-    found.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
-    let apart = |l: &Molten, p: &[i32; 2]| EVERY * sqrt(f64::from((l.id[1] - p[0]).pow(2) + (l.id[2] - p[1]).pow(2)));
-    for (p, _) in found.iter() {
-        if out.len() < MOST_LAMPS && out.iter().all(|l| apart(l, p) >= APART) {
-            let [a, b] = p.map(|i| f64::from(i) * EVERY);
-            out.push(Molten { id: [which as i32, p[0], p[1]], at: core::array::from_fn(|k| v.c[k] + a * v.east[k] + b * v.north[k]), wide: 0.0 });
-        }
-    }
-    for (p, _) in found.iter() {
-        if let Some(l) = out.iter_mut().min_by(|a, b| apart(a, p).total_cmp(&apart(b, p))) {
-            l.wide += EVERY * EVERY;
-        }
-    }
+    let far = |l: &Molten| long(core::array::from_fn::<f64, 3, _>(|k| l.at[k] - q[k]));
+    out.sort_by(|a, b| far(a).total_cmp(&far(b)).then(a.id.cmp(&b.id)));
+    out.truncate(MOST_LAMPS);
 }
 /// A few of them: their places among all, the nearest first.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -207,14 +205,16 @@ mod tests {
         let (all, mut out, mut next) = ([v], Vec::new(), Vec::new());
         molten_round(&all, at, &mut out);
         assert!((2..=MOST_LAMPS).contains(&out.len()), "{}", out.len());
-        for (k, l) in out.iter().enumerate() {
-            let to: V3 = core::array::from_fn(|i| l.at[i] - all[0].c[i]);
-            assert!(all[0].molten(dot(to, all[0].east), dot(to, all[0].north)) > 0.0, "it stands on molten rock");
-            assert!(l.wide >= EVERY * EVERY && out[..k].iter().all(|o| long(core::array::from_fn::<f64, 3, _>(|i| o.at[i] - l.at[i])) >= APART));
+        assert!(out.iter().all(|l| (256.0..=9.0 * 256.0).contains(&l.wide)));
+        // (Walking 40 m, a step at a time: each lamp keeps its place and its strength, the nearest ones stay, two at the most change at once.)
+        for step in 1..=40 {
+            molten_round(&all, core::array::from_fn(|k| at[k] + f64::from(step) * all[0].east[k]), &mut next);
+            let kept = |l: &&Molten| out.iter().any(|o| o == *l);
+            assert!(next.iter().all(|l| out.iter().all(|o| o.id != l.id || o == l)), "none slides or changes");
+            assert!(next.iter().filter(|l| !kept(l)).count() <= 2, "step {step}");
+            assert!(next.iter().take(3).all(|l| kept(&l)), "step {step}");
+            std::mem::swap(&mut out, &mut next);
         }
-        // (A few steps on, the places are the same ones: no lamp slides with the eye.)
-        molten_round(&all, core::array::from_fn(|k| at[k] + 3.0 * all[0].east[k]), &mut next);
-        assert!(next.iter().all(|l| (0..3).all(|k| ((l.at[k] - all[0].c[k]) - f64::from(l.id[1]) * EVERY * all[0].east[k] - f64::from(l.id[2]) * EVERY * all[0].north[k]).abs() < 1e-6)));
         molten_round(&all, core::array::from_fn(|k| at[k] + 60_000.0 * all[0].east[k]), &mut out);
         assert!(out.is_empty(), "far from it, none");
         let (cold, at) = fire(false);

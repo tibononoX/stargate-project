@@ -102,7 +102,7 @@ pub struct Block {
     pub gate_chevrons: [f32; 4],
     /// Each one's place, and how far the event horizon's light drowns it (`as_seen`).
     pub gate_lamps: [[f32; 4]; MOST],
-    /// How many molten patches, how open the eye is.
+    /// How many molten patches; how open the eye is; how open for what they light, and how much brighter that truly is (`molten_told`).
     pub lava_on: [f32; 4],
     pub lava_at: [[f32; 4]; MOST_LAVA],
 }

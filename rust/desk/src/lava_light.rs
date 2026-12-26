@@ -25,17 +25,22 @@ pub struct LavaLight {
     ground: Option<GateFoot>,
     looked: Option<([f64; 3], f64)>,
     clock: f64,
-    /// From the eye, m, and how much of it, m²: the nearest first.
+    /// From the eye, m, and how much of it, m².
     pub told: Vec<[f64; 4]>,
 }
 impl LavaLight {
     /// These found now: those that were there kept on, the others going.
     fn found(&mut self, first: bool) {
-        self.patches.iter_mut().for_each(|p| p.on = false);
+        for p in &mut self.patches {
+            p.on = self.found.iter().any(|f| f.id == p.of.id);
+        }
+        self.come(if first { 1.0 } else { 0.0 });
+    }
+    /// Those not there yet, so bright, as there is room: no more than the card takes, those going among them, so that none is cut off while it still shines.
+    fn come(&mut self, level: f64) {
         for f in &self.found {
-            match self.patches.iter_mut().find(|p| p.of.id == f.id) {
-                Some(p) => (p.on, p.of) = (true, *f),
-                None => self.patches.push(Patch { of: *f, high: None, level: if first { 1.0 } else { 0.0 }, on: true }),
+            if self.patches.len() < MOST_LAVA && self.patches.iter().all(|p| p.of.id != f.id) {
+                self.patches.push(Patch { of: *f, high: None, level, on: true });
             }
         }
     }
@@ -44,6 +49,7 @@ impl LavaLight {
             p.level = (p.level + if p.on { since } else { -since } / EASED).clamp(0.0, 1.0);
         }
         self.patches.retain(|p| p.on || p.level > 0.0);
+        self.come(0.0);
     }
 }
 
@@ -82,10 +88,8 @@ impl crate::flown::Flown {
             let (Some(high), [x, z]) = (p.high, chart.flat(p.of.at, radius)) else { continue };
             l.told.push([x - ex, high + OVER - self.at.y, z - ez, p.of.wide * p.level]);
         }
-        let far = |p: &[f64; 4]| p[0] * p[0] + p[1] * p[1] + p[2] * p[2];
-        l.told.retain(|p| far(p) < (LAVA_REACH + 60.0).powi(2) && p[3] > 0.0);
-        l.told.sort_by(|a, b| far(a).total_cmp(&far(b)));
-        l.told.truncate(MOST_LAVA);
+        // (Past its reach the shaders have none of it.)
+        l.told.retain(|p| p[0] * p[0] + p[1] * p[1] + p[2] * p[2] < LAVA_REACH * LAVA_REACH && p[3] > 0.0);
     }
 }
 
@@ -108,5 +112,11 @@ mod tests {
         assert_eq!((level(&l, 1), level(&l, 4), level(&l, 7)), (Some(0.5), Some(1.0), Some(0.5)));
         l.eased(0.5);
         assert_eq!((level(&l, 1), level(&l, 7)), (None, Some(1.0)), "gone, and all there");
+        // Eight others at once: those there go first, none cut off, then they come.
+        l.found = (20..28).map(lamp).collect();
+        l.found(false);
+        assert_eq!((l.patches.len(), level(&l, 4), level(&l, 7)), (MOST_LAVA, Some(1.0), Some(1.0)));
+        l.eased(1.0);
+        assert!(l.patches.len() == MOST_LAVA && l.patches.iter().all(|p| p.of.id[1] >= 20 && p.on));
     }
 }
