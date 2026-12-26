@@ -86,6 +86,9 @@ off from leave theirs too, which `Foot::Flat` alone missed; and the sixteen worl
 
 ### T2. The view reads a depth where it reads a height
 
+**Ours to make, agreed with Game - Rust conversion on 2026-12-26** (`near_packed.wgsl` too, if it reads the same height), once `claude/rust-game-looks-6` is in rust-conversion. A ground with no print must look as it does today (a pair of pictures: a wet
+clay, a cobble); the wide rings hold no height, nothing of it there.
+
 - **The fault** [C]: `near_kept.wgsl` takes `kDepth` once, where the ray meets the ground, then reads heights along the ray as shares of that one depth. Where the depth changes on the way, the height is wrong by as much: bare snow 3 cm deep beside a print of 9
   would look up to three times as deep, a sunken ring round each print that moves as one walks. (Where two kinds of ground meet it does so today, by a centimetre or two.)
 - **The mend**: height and depth lie in the same point of the same picture. `ringHigh` becomes `ringDown(k, p)`: `0.25 × s.w × (1 − s.z)`, in metres. Used in the steps of the view, of the sun's shade and in `ringOpen`. **No reading more.**
