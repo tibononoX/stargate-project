@@ -6,6 +6,7 @@ use super::climate::*;
 use super::crew::Crew;
 use super::currents::{Coasts, Seas};
 use super::ways::{Grid, RAD, V3, cross, dot, long, noise3, unit};
+use crate::weather::{Belts, Coasted, Table};
 
 /// Earth's sunlight, W/m².
 const SOLAR: f64 = 1361.0;
@@ -180,6 +181,8 @@ pub struct Climate {
     /// Each cell's warmth at each of its four moments, °C, and its rain at each, m a year.
     pub seasons: Vec<[f32; MOMENTS]>,
     pub rains: Vec<[f32; MOMENTS]>,
+    /// What the weather reads of it.
+    pub table: Table,
 }
 
 /// Rain on a range against at its foot (Roe 2005): growing with height up to some 2.5 km, to some 1.25 km in the tropics, drier above.
@@ -326,19 +329,37 @@ impl<'a> Skies<'a> {
         if !self.f.land(c) {
             return out;
         }
-        let (lat, band) = (self.lat(c), f64::from(self.bent[c]) - self.belt_at(c, k));
-        // (Between the equator and its rain belt drawn over the land in its summer, the trades of the other hemisphere come across the equator turned from the
-        // west: a monsoon. On a locked world the air flows along the ground from its night to the storm under its sun.)
-        let winds = match self.f.sunward {
-            Some(_) => [Some((1.0, 0.0, -1.0)), None],
-            None if lat * band < 0.0 && lat.abs() > 2.0 => [Some((1.0, -0.85 * (if self.f.retrograde { -1.0 } else { 1.0 }), -0.45 * side(lat))), None],
-            None => self.winds.eased(band),
-        };
-        for (w, de, dn) in winds.into_iter().flatten() {
+        for (w, de, dn) in self.ways(c, k).into_iter().flatten() {
             let s = self.sweep(c, de, dn, super::currents::SWEEP_FAR);
             out = [out[0] + w * s.far, out[1] + w * s.rise, out[2] + w * s.climb];
         }
         out
+    }
+    /// How far it lies from its rain belt at a moment, degrees.
+    fn band(&self, c: usize, k: usize) -> f64 {
+        f64::from(self.bent[c]) - self.belt_at(c, k)
+    }
+    /// The ways its wind comes from at a moment, over land or sea, each with its share.
+    fn ways(&self, c: usize, k: usize) -> [Option<Wind>; 2] {
+        let (lat, band) = (self.lat(c), self.band(c, k));
+        // (Between the equator and its rain belt drawn over the land in its summer, the trades of the other hemisphere come across the equator turned from the
+        // west: a monsoon. On a locked world the air flows along the ground from its night to the storm under its sun.)
+        match self.f.sunward {
+            Some(_) => [Some((1.0, 0.0, -1.0)), None],
+            None if lat * band < 0.0 && lat.abs() > 2.0 => [Some((1.0, -0.85 * (if self.f.retrograde { -1.0 } else { 1.0 }), -0.45 * side(lat))), None],
+            None => self.winds.eased(band),
+        }
+    }
+    /// Its belts, as the weather's winds are told them (world/rules/winds.wgsl).
+    fn told(&self) -> Belts {
+        Belts {
+            // (With no jet its trades reach its poles.)
+            edges: if self.winds.jets == 0 { [120.0, 140.0] } else { [self.f.tropics, self.winds.easterlies()] },
+            turns: if self.f.retrograde { -1.0 } else { 1.0 },
+            offset: self.offset,
+            follows: [self.follows, self.at_sea],
+            swirls: 31.0 + f64::from(self.f.seed.cast_signed().unsigned_abs() % 997),
+        }
     }
 }
 
@@ -383,6 +404,19 @@ pub fn climate_of(f: &ClimateFacts<'_>, crew: Crew<'_>) -> Climate {
     let n = f.grid.len();
     let moments = crew.fill(n, |c| seasons.storms(c, seasons.moments(c)));
     let years = crew.fill(n, |c| seasons.year(c, &moments[c]));
+    let (coasts, seas) = (&seasons.coasts.of, &seasons.seas);
+    let table = Table {
+        size: f.grid.size,
+        belts: skies.told(),
+        land: (0..n).map(|c| f32::from(u8::from(f.land(c)))).collect(),
+        warmth: moments.iter().map(|m| m.seasons).collect(),
+        rain: moments.iter().map(|m| m.rains).collect(),
+        dries: years.iter().map(|y| y.pets).collect(),
+        band: crew.fill(n, |c| core::array::from_fn(|k| if f.sunward.is_some() { skies.lats[c] } else { skies.band(c, k) as f32 })),
+        windward: seasons.swept.iter().map(|s| s.map(|s| s[0] as f32)).collect(),
+        class: years.iter().map(|y| y.koppen).collect(),
+        coast: (0..n).map(|c| Coasted { gyre: seas.gyres[c], fog: seas.beside[c].fog, warm: seas.beside[c].warm, storms: coasts[c].storms, stormy: coasts[c].stormy, mild: coasts[c].mild }).collect(),
+    };
     Climate {
         warmth: years.iter().map(|y| y.warmth).collect(),
         summer: years.iter().map(|y| y.summer).collect(),
@@ -393,6 +427,7 @@ pub fn climate_of(f: &ClimateFacts<'_>, crew: Crew<'_>) -> Climate {
         jets: skies.winds.jets,
         seasons: moments.iter().map(|m| m.seasons).collect(),
         rains: moments.iter().map(|m| m.rains).collect(),
+        table,
     }
 }
 
@@ -554,7 +589,7 @@ impl<'a> Seasons<'a> {
         let dry = 0.15 * smooth(0.8, 0.3, wet / f64::from(edge));
         let cloud = of((0.2 + 0.35 * (wet / self.mean_rain.max(0.05)).min(2.0) - dry + 0.5 * f64::from(self.seas.beside[c].fog)).max(0.0).min(1.0));
         let (cloud, half) = (f64::from(cloud), f64::from(edge) / 2.0);
-        let sum = (0..MOMENTS).fold(0.0, |sum, k| {
+        let pets: [f64; MOMENTS] = core::array::from_fn(|k| {
             let albedo = match f.land(c) {
                 false => 0.06,
                 true if t[k] < -1.0 => 0.6,
@@ -563,9 +598,9 @@ impl<'a> Seasons<'a> {
             };
             // (What it radiates away: more under a clear sky, a desert's some 100 W/m², a cloudy place's some 50.)
             let net = (0.75 - 0.4 * cloud) * (1.0 - albedo) * f64::from(s.suns[c][k]) - (40.0 + 70.0 * (1.0 - cloud));
-            sum + priestley_taylor(net, t[k], f.pressure)
+            priestley_taylor(net, t[k], f.pressure)
         });
-        let pet = of(sum / MOMENTS as f64);
+        let pet = of(pets.iter().fold(0.0, |sum, v| sum + v) / MOMENTS as f64);
         if f.sunward.is_some() {
             edge = of(if lat < LOCKED.dark { BARREN } else { (LOCKED.edge * f64::from(pet)).max(LOCKED.least) });
             // (As its card and its gate read it: over 0.02 m a degree of its year's warmth.)
@@ -576,7 +611,7 @@ impl<'a> Seasons<'a> {
         let driest = if wet > 0.0 { thousandth(least / wet) } else { 0.0 };
         let cells = [of(sums::round(f64::from(over) * 10.0) / 10.0), thousandth(term), driest, thousandth(f64::from(m.base))];
         let koppen = if f.land(c) { koppen_of(t, r, summer, f.sunward.map(|_| f64::from(edge))) as u8 } else { SEA };
-        Year { warmth, summer: over, rain, pet, koppen, cells }
+        Year { warmth, summer: over, rain, pet, pets: pets.map(of), koppen, cells }
     }
 }
 #[derive(Clone, Copy, Default)]
@@ -585,6 +620,7 @@ struct Year {
     summer: f32,
     rain: f32,
     pet: f32,
+    pets: [f32; MOMENTS],
     koppen: u8,
     cells: [f32; 4],
 }

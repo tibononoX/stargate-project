@@ -75,13 +75,20 @@ Each is finished, checked and merged by itself. Before T3, look whether `claude/
 
 ### T1. Where each mark is
 
+**Done, 2026-12-26** (`sim/src/tracks.rs`; kept by world in `Flown::tracks`, `desk/src/beats.rs` `afoot`): nothing is seen of it yet. Two things are not as written below: a print is left by any foot that stood and leaves the ground (`desk/src/personed.rs` `treads`), so the two feet one
+sets off from leave theirs too, which `Foot::Flat` alone missed; its place is the drawn boot's as it lies flattest, since a foot of the recorded walk does not tell where it left from; and the sixteen worlds are kept as one plays, not yet in a file (T7). Tried in an open copy on world 3000: 84 prints after a walk by its gate, none added aboard the jumper; `here all` counts them. The gate's stone and
+water are in the rule, not tried: they will be seen with T4. The draft of T3 (its list told to the card, its shader) is in the commit 23445c07a, taken out of the branch till T3 begins.
+
 - The draft's list is good as it is: a place on the planet, a way, what left it, how hard, when; the oldest let go; tested. Take out `Burnt`, and `Slid` until T8.
 - **Written as the foot leaves**, not as it lands: when `Foot::Flat` becomes `Up` in `Footfalls::keeps`. The boot hides its print while it stands there, and T4 has a third of a second to paint. Its place is the planted foot's own (`person/feet.rs`
   `Foot::on`), its way that foot's `at.heading` (`forms/src/person/pose.rs` `FootAt`), not the body's. **That place is the ankle's**: the sole goes from 7 cm behind it to 22 ahead (`BODY`), so the print's middle is 7.6 cm ahead.
 - None aboard, on a rock, on the gate's stone (`raised`), in the wormhole, or in water over 3 cm (`desk/src/lay.rs` `SPLASHES`).
-- **Checked**: the draft's two tests; and a walk of 20 m has as many marks as it had steps heard, each within 1 cm of the planted foot.
+- **Checked**: the draft's two tests; and a walk of 20 m has as many marks as it had steps heard, each within 1 cm of the planted foot. *Done*: 0.5 cm at a walk, 1.0 at a run, on a slope and turning.
 
 ### T2. The view reads a depth where it reads a height
+
+**Ours to make, agreed with Game - Rust conversion on 2026-12-26** (`near_packed.wgsl` too, if it reads the same height), once `claude/rust-game-looks-6` is in rust-conversion. A ground with no print must look as it does today (a pair of pictures: a wet
+clay, a cobble); the wide rings hold no height, nothing of it there.
 
 - **The fault** [C]: `near_kept.wgsl` takes `kDepth` once, where the ray meets the ground, then reads heights along the ray as shares of that one depth. Where the depth changes on the way, the height is wrong by as much: bare snow 3 cm deep beside a print of 9
   would look up to three times as deep, a sunken ring round each print that moves as one walks. (Where two kinds of ground meet it does so today, by a centimetre or two.)

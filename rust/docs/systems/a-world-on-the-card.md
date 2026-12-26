@@ -22,6 +22,7 @@ A world drawn whole by what each moment tells: its air's tables, the sky's pictu
 - `draw/shaders/shafts.wgsl`
 - `draw/shaders/pass/rays.wgsl`
 - `draw/shaders/rings.wgsl`
+- `draw/shaders/ring_grass.wgsl`
 - `draw/shaders/ground/*`
 - `draw/shaders/pass/ring.wgsl`
 - `draw/shaders/pass/many.wgsl`

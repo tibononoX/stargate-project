@@ -4,6 +4,7 @@
 use sim::beat::{Asked, Beats, LIGHTS, MODE, ENGINE, TORCH, USE, VIEW};
 use sim::foot::{Input, Pace};
 use sim::ship::Ask;
+use sim::tracks::Track;
 
 pub use crate::chased::{Chased, Far};
 use crate::controls::{Held, Seen};
@@ -220,6 +221,9 @@ impl Flown {
         self.walking.map_open(a.map);
         self.walking.soft = self.controls.looks.soft;
         self.at = self.walking.step((&place, squares, &mut self.over.under), (forest, ship, gate), &self.at, &asked, BEAT);
+        for print in std::mem::take(&mut self.walking.prints).into_iter().flatten() {
+            self.tracks.of(place.mapped.facts.which).leave(Track { at: self.when.time / 1000.0, ..print }, place.globe.radius);
+        }
     }
     /// On foot, or flying again from there.
     pub fn walk(&mut self) {

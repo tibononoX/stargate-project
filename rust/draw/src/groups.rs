@@ -38,6 +38,7 @@ pub fn layout(device: &wgpu::Device, label: &str, binds: &[Bind]) -> wgpu::BindG
                         Shape::D2 => D::D2,
                         Shape::D2Array => D::D2Array,
                         Shape::Cube => D::Cube,
+                        Shape::CubeArray => D::CubeArray,
                         Shape::D3 => D::D3,
                     },
                     multisampled: of == Of::Samples,
