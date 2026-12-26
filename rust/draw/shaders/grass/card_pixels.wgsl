@@ -1,4 +1,4 @@
-//! uses: falls, falls/lamps, falls/shade, falls/suns, grass/grasses, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, tufts
+//! uses: falls, falls/lamps, falls/shade, falls/suns, grass/grasses, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, ring_grass, rings, tufts
 
 // A far card's pixels, lit: today's things-cards, as it was made into made/pass_cards. Run by pass/cards.wgsl.
 
@@ -20,9 +20,16 @@ fn main_() {
   let h_: f32 = pic_.y / pic_.w;
   let s_: f32 = min(pic_.z / pic_.w, 1.0 - h_);
   let far_: vec3f = grassFarStraw(kind_);
-  var c: vec3f = mix(v_color * v_seen.x + far_ * v_seen.y, (v_color * (1.0 - h_ - s_) + straw * s_ + heads * h_) * 2.00 * pic_.x / pic_.w, v_grain);
   let off: f32 = length(fr.u_eyeAt - v_at);
   let px: f32 = max(length(fwidth(v_at.xz)) * 0.7, 0.0005);
+  // (What it melts into: the ground's own colour from afar right there, where that is kept (as one flies); else its flat one. By the flat one alone the grass
+  // drawn from 600 m up was a disc under the eye, redder than the land round it and in patches of its own: the owner saw it, 2026-12-26.)
+  var melts_: vec3f = v_color * v_seen.x + far_ * v_seen.y;
+  if (v_grain < 1.0) {
+    let ground_: vec4f = ringAfar_(v_at.xz, px);
+    melts_ = mix(melts_, ground_.xyz, ground_.w);
+  }
+  var c: vec3f = mix(melts_, (v_color * (1.0 - h_ - s_) + straw * s_ + heads * h_) * 2.00 * pic_.x / pic_.w, v_grain);
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
   let q_: vec3f = qAt(v_at.xz);
   let way: vec3f = normalize(v_at - fr.u_eyeAt);

@@ -104,7 +104,7 @@ fn main_() {
   {
     let nrm: vec3f = mesh;
     crownUp_ = clamp(look_.y, 0.0, 1.0);
-    basesAt(q_, nrm, off, px);
+    basesAt(q_, nrm, grassOff_(off), px);
     let wood: f32 = 0.0;
     if (off > fr.u_nearGround.x) {
       let far_: f32 = smoothstep(fr.u_nearGround.x, fr.u_nearGround.y, off);

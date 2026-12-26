@@ -82,6 +82,10 @@ impl Scene {
     pub fn kept_ground(&self, device: &wgpu::Device, queue: &wgpu::Queue, ring: u32, which: usize) -> Result<Vec<u8>, String> {
         self.whole.as_ref().and_then(|w| w.rings.as_ref()).filter(|r| r.whole()).ok_or("its rings are not painted")?.read(device, queue, ring, which)
     }
+    /// Which of the near ground's rings are kept now, 0 the finest there is; ring k in layer k % `rings::RINGS`: for tests.
+    pub fn rings_kept(&self) -> std::ops::Range<usize> {
+        self.whole.as_ref().and_then(|w| w.rings.as_ref()).map_or(0..0, rings::Rings::kept)
+    }
     /// How many tiles of the near ground's rings were painted so far: for timings.
     pub fn tiles_painted(&self) -> usize {
         self.whole.as_ref().and_then(|w| w.rings.as_ref()).map_or(0, |r| r.painted)

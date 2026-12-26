@@ -1,7 +1,7 @@
 // The wide rings, 12.5 cm a point and more (draw/src/rings.rs), keep the ground's two paints, the one at one's feet and the one it has from afar (`pastFeet`), in the place of
 // their relief, which none sees so wide; and what the grass standing there makes of that colour from past where any is drawn (`grassGone_`): how much of it is still seen
 // between its blades, and how much straw over it (`grassed`, its straw the one hue for all). Seen the one way up for all, as one flies.
-const GRASS_SEEN_: f32 = 0.35;
+const GRASS_SEEN_: f32 = 0.5;
 const RING_STRAW_ = vec3f(0.72, 0.62, 0.42);
 fn ringWidth_(point: f32) -> bool { return point > 0.1; }
 // The two that make `grass` of `own` as nearly as they can, over the three colours.

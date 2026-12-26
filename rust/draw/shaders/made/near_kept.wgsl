@@ -165,7 +165,7 @@ fn main_() {
     let nrm: vec3f = mesh;
     crownUp_ = clamp(look_.y, 0.0, 1.0);
     if (ring_ < 0 && !hidden_) {
-      basesAt(q_, nrm, off, px);
+      basesAt(q_, nrm, grassOff_(off), px);
     }
     var wood: f32 = 0.0;
     if (ring_ >= 0) {
@@ -280,9 +280,9 @@ fn main_() {
     c = 2.0 * kColour.xyz * kColour.xyz * (1.0 - 0.15 * gHollow * gDeep);
     if (farBy_ > 0.0 && kWide_ >= 0) {
       if (ring_ == kWide_) {
-        c = mix(c, ringFar_(kColour, kShape, grassGone_(off)), farBy_);
+        c = mix(c, ringFar_(kColour, kShape, grassGone_(grassOff_(off))), farBy_);
       } else {
-        c = mix(c, ringFar_(ringColour(kWide_, gAt, kdx_, kdy_), ringShape(kWide_, gAt, kdx_, kdy_), grassGone_(off)), farBy_);
+        c = mix(c, ringFar_(ringColour(kWide_, gAt, kdx_, kdy_), ringShape(kWide_, gAt, kdx_, kdy_), grassGone_(grassOff_(off))), farBy_);
       }
     }
     if (kWide || ring_ == kWide_) {

@@ -342,6 +342,10 @@ fn linesAt(q: vec3f, high: f32, n: vec3f) -> vec2f {
 var<private> hid_: bool = false;
 
 // How far the ground has gone into the colour its drawn grass had, `off` m from the eye.
+// So far off as its grass goes: by how high the eye stands over it too, so that from the air it goes everywhere at once as one climbs, over by some 445 m. By how far off alone it
+// was a disc under the eye, plain to see (the owner, 2026-12-26).
+const GRASS_UNDER_: f32 = 1.6;
+fn grassOff_(off: f32) -> f32 { return max(off, GRASS_UNDER_ * (fr.u_eyeAt.y - v_at.y)); }
 fn grassGone_(off: f32) -> f32 { return smoothstep(0.5 * fr.u_grassReach, max(0.95 * fr.u_grassReach, 1.0), off); }
 
 // off: how far it is, m; px: a pixel there, m. (Its patches of grass and its rock's bands lost into their mean as they grow too small to see.)

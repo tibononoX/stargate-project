@@ -121,6 +121,16 @@ fn ringFar_(colour: vec4f, shape: vec4f, gone: f32) -> vec3f {
   let far = vec3f(colour.w, shape.zw);
   return ringGrassed_(2.0 * far * far, shape.xy, gone);
 }
+// The ground's colour from afar at a place, its grass's on it, as what stands there melts into it, a pixel there px m; and whether it is kept, 0 or 1: none under trees,
+// whose crowns are in it.
+fn ringAfar_(p: vec2f, px: f32) -> vec4f {
+  var k = ringFor(p, px);
+  if (k >= 0) { k = ringWideFrom_(k); }
+  if (k < 0) { return vec4f(0.0); }
+  let trees = 1.0 - smoothstep(0.04, 0.12, ringMore(k, p).y);
+  let dx = vec2f(px, 0.0);
+  return vec4f(ringFar_(ringColour(k, p, dx, dx.yx), ringShape(k, p, dx, dx.yx), 1.0), trees);
+}
 // How much of the sky the ground at a place sees between its own bumps (rust-plan/13, N4: "in the crevices the rings' heights' own shade from the sky"), 0 to 1:
 // four ways from it, the highest of two places along each shuts out as much of the sky as it stands over it. depth: how deep its bumps go, m; px: a pixel
 // there, m, its shade gone before its bumps are too small to see. Over its mean, more shade the deeper the bumps (measured on three grounds: 0.997 at 3 cm, 0.984 at 9.5, 0.933 at 17.5), so

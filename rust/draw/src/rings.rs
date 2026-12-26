@@ -88,9 +88,10 @@ pub struct Over {
 }
 impl Over {
     /// The finest ring that the ground right under the eye asks for: its points no finer than half a pixel there (`rings.wgsl` ringFor). `was`: the finest kept
-    /// till now, let go a tenth higher than it is asked for again, so that one who flies level by that height paints nothing over and over.
-    fn finest(self, was: usize) -> usize {
-        let narrow = self.high * self.pixel;
+    /// till now, let go a tenth higher than it is asked for again, so that one who flies level by that height paints nothing over and over. `went`: how far one goes
+    /// in a beat, m: none whose tiles one would leave in fewer than ten.
+    fn finest(self, was: usize, went: f64) -> usize {
+        let narrow = (self.high * self.pixel).max(2.0 * 10.0 * went / f64::from(TILE));
         let up = (was..WIDEST).find(|k| narrow <= 2.2 * point(*k)).unwrap_or(WIDEST);
         (0..=up).rev().take_while(|k| *k == up || narrow <= 2.0 * point(*k)).last().unwrap_or(up)
     }
@@ -162,6 +163,9 @@ pub struct Rings {
     /// The rings kept, each at its layer (`layer`); the finest of them.
     each: [Ring; RINGS],
     finest: usize,
+    /// Where the eye was a beat ago; how far it goes in one, m, the mean of the last ten or so.
+    last: [f64; 2],
+    went: f64,
     /// How many tiles were painted since they were made: for timings.
     pub painted: usize,
     /// The pieces a tile is laid from, in runs: one list for them all, with room for the most there can be.
@@ -242,9 +246,13 @@ impl Rings {
                 see,
             });
         }
-        Ok(Rings { kept, laid, pack, each: [Ring::default(); RINGS], finest: 0, painted: 0, runs: Vec::with_capacity(2 * ROOM) })
+        Ok(Rings { kept, laid, pack, each: [Ring::default(); RINGS], finest: 0, last: [0.0; 2], went: 0.0, painted: 0, runs: Vec::with_capacity(2 * ROOM) })
     }
 
+    /// Which are kept.
+    pub fn kept(&self) -> Range<usize> {
+        kept_from(self.finest)
+    }
     /// How far the widest ring kept goes each way, m.
     pub fn reaches(&self) -> f64 {
         half(kept_from(self.finest).end - 1)
@@ -272,8 +280,12 @@ impl Rings {
     ) {
         // (From higher than any is painted, as they were: nothing is read of them there.)
         let painting = over.high <= PAINTED_TO;
+        // (Set down elsewhere, or its chart laid anew: not flown.)
+        let step = (eye[0] - self.last[0]).hypot(eye[1] - self.last[1]);
+        self.went = if step > 100.0 { 0.0 } else { self.went + 0.1 * (step - self.went) };
+        self.last = eye;
         if painting {
-            self.begin_from(over.finest(self.finest));
+            self.begin_from(over.finest(self.finest, self.went));
         }
         let kept = if painting { kept_from(self.finest) } else { 0..0 };
         for k in kept.clone() {
@@ -469,15 +481,19 @@ mod tests {
     fn from_high_up_only_what_is_seen_is_painted() {
         // (A window 2,560 wide, half of it 1.0264 at a metre: its narrowest pixel, in its corners.)
         let over = |high: f64| Over { high, pixel: 2.0 * 1.0264 / 2560.0 / (1.0 + 1.0264f64.powi(2) * (1.0 + 0.5625f64.powi(2))) };
-        let painted = |high: f64| kept_from(over(high).finest(0));
+        let painted = |high: f64| kept_from(over(high).finest(0, 0.0));
         assert_eq!([1.7, 40.0, 70.0, 120.0, 250.0, 2900.0].map(painted), [0..6, 1..7, 2..8, 3..9, 4..10, 7..10]);
+        // (At 120 m: as still at 40 m/s; one ring less at 200; running, all of them.)
+        assert_eq!([40.0, 200.0].map(|v| over(120.0).finest(0, v / 60.0)), [3, 4]);
+        assert_eq!(over(1.7).finest(0, 8.0 / 60.0), 0);
         for was in 0..=WIDEST {
             for high in (1..3000).map(f64::from) {
-                let (narrow, k) = (high * over(high).pixel, over(high).finest(was));
+                let (narrow, k) = (high * over(high).pixel, over(high).finest(was, 0.0));
                 let read = (0..=WIDEST).find(|k| 2.0 * point(*k) >= narrow).unwrap_or(WIDEST);
                 assert!(kept_from(k).contains(&read) && read - k <= 1, "{high} m, from {was}: {k}, asked {read}");
                 // (Up and down by a twentieth: once let go or taken back, a ring stays so.)
-                let (low, again) = (over(high * 0.96).finest(k), over(high).finest(over(high * 0.96).finest(k)));
+                let low = over(high * 0.96).finest(k, 0.0);
+                let again = over(high).finest(low, 0.0);
                 assert!(low == k || again == low, "{high} m: {k}, {low}, {again}");
             }
         }

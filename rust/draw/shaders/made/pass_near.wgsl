@@ -138,7 +138,7 @@ fn main_() {
   {
     let nrm: vec3f = mesh;
     crownUp_ = clamp(look_.y, 0.0, 1.0);
-    basesAt(q_, nrm, off, px);
+    basesAt(q_, nrm, grassOff_(off), px);
     var wood: f32 = 0.0;
     if (off < fr.u_nearGround.y) {
       c = nearGround(q_, v_at.xz, 1.0 - nrm.y, px, px, lines_, &wood);

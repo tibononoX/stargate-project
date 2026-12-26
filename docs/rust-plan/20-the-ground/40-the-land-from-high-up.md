@@ -45,6 +45,11 @@ The edges are a hint only (`graded_`): two thirds of each patch come little by l
   2. Read (`rings.wgsl` `ringFor`, `near_kept.wgsl`) while a pixel shows the paint (`paintedFar_`, 1.2 to 1.4 m wide), not to 130 m alone; under more than a few trees worked out as before, as their crowns hide their floor by how one looks at it.
   3. The wide rings keep both paints, near and far, and what the grass makes of the far one (`ring_grass.wgsl`), in the place of relief none sees there, mixed by distance as before: the look is the one shown. With the near paint alone, tried
      first, a savanna from 600 m up was speckled as a camouflage, and teal.
-  4. To do: pictures before and after, climbing and coming down looked at in an open copy, timed; the full tests.
+  4. Checked: pictures at seven places the same as before; flights from space to the ground and level at 120 m over a moor and a savanna, no more jumps than before (`desk --pops`); the wide rings each the mean of the finer, near and far
+     (`desk/tests/rings.rs`). At 2560 x 1440, frames a second before and now, still: moor 44 and 94, frozen plain 51 and 89, meadow 63 and 92, desert 95 and 118, savanna 111 and 121, 69 and 96 from 600 m; on foot 109 and 109.
+  5. The faster one flies, the wider the finest ring kept (`went`): at 200 m/s it was painted for nothing.
+  6. The owner, 2026-12-26, on a savanna from 600 m up: "you can clearly distinguish a more defined circle at the bottom center". The drawn grass's far cards, to 712 m from the eye: they melted into a flat colour of their own, in patches redder than the land's.
+     They now melt into the ground's own colour from afar where they stand, read from the wide rings (`rings.wgsl` `ringAfar_`, `grass/card_pixels.wgsl`). And by the eye's height as by how far they are (`grassOff_`): all at once as one climbs, over by 445 m up.
+  7. To do: that looked at from 450 and 600 m over three grounds; the full tests.
 - Where grass meets bare rock on steep sides the edge is soft and smeared from 700 m: older than this layer, not looked into.
 - A straight edge across a meadow's plants (34.0162 S, 120.0636 E, from 700 m): ticket 186, older as well.

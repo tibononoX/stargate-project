@@ -18,28 +18,35 @@ const SEEN: [u32; 2] = [960, 540];
 /// How many of the coarser ring's points to a block, each way: what the eye takes for one tone.
 const BLOCK: usize = 16;
 
-/// The rings round an eye at a place of world 3000, painted whole: where it is on the chart, m, each ring's colours, the two nearest's shapes.
+/// The rings round an eye at a place of world 3000, painted whole: where it is on the chart, m, which they are, each ring's colours, the two nearest's
+/// shapes (from the air, each one's).
 struct Kept {
     name: &'static str,
     eye: [f64; 2],
+    which: std::ops::Range<usize>,
     colours: Vec<Vec<u8>>,
     shapes: Vec<Vec<u8>>,
 }
-/// Read once for the tests here: a savanna, a mountain's side, a cold plain among lakes. None with no card.
-static KEPT: LazyLock<Vec<Kept>> = LazyLock::new(|| {
+/// Read once for the tests here: a savanna, a mountain's side, a cold plain among lakes; and from 300 m up. None with no card.
+static KEPT: LazyLock<Vec<Kept>> = LazyLock::new(|| read(2.0));
+static FROM_THE_AIR: LazyLock<Vec<Kept>> = LazyLock::new(|| read(300.0));
+fn read(high: f64) -> Vec<Kept> {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return Vec::new() };
     let at = |(name, on): (&'static str, [f64; 2])| {
         let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-        let from = From { place: [0.0, 0.0, 2.0, 0.0, 20.0], on: Some(on), hour: Some(12.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
+        let from = From { place: [0.0, 0.0, high, 0.0, 20.0], on: Some(on), hour: Some(12.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
         let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, (SEEN, common::PLAIN), trust).expect("a world");
         flown.look_from_high(true, &card, &scene);
         flown.settled(&card, &pool, &mut scene).expect("settled");
         let eye = [f64::from(flown.moment.frame.u_eyeAt.x), f64::from(flown.moment.frame.u_eyeAt.z)];
-        let read = |rings: usize, which: usize| (0..rings as u32).map(|k| scene.kept_ground(&card.device, &card.queue, k, which).expect("a ring")).collect();
-        Kept { name, eye, colours: read(draw::rings::RINGS, 0), shapes: read(2, 1) }
+        let kept = scene.rings_kept();
+        let read = |rings: usize, which: usize| {
+            kept.clone().take(rings).map(|k| scene.kept_ground(&card.device, &card.queue, (k % draw::rings::RINGS) as u32, which).expect("a ring")).collect()
+        };
+        Kept { name, eye, colours: read(kept.len(), 0), shapes: read(if high > 100.0 { kept.len() } else { 2 }, 1), which: kept.clone() }
     };
     [("savanna", [5.09, 29.93]), ("mountains", [22.9442, 40.3801]), ("lakes", [52.75602, -37.74626])].map(at).into()
-});
+}
 
 fn point(ring: usize) -> f64 {
     8.0 * f64::from(1u32 << ring) / SIDE as f64
@@ -56,10 +63,30 @@ fn light(ring: &[u8], x: i64, z: i64) -> [f64; 3] {
 /// Each ring against the mean of the next finer one's points, over blocks of 16 points of its own, by how far their light is apart, a share of it.
 #[test]
 fn a_ring_is_the_mean_of_the_finer_one() {
+    each_the_mean_of_the_finer(&KEPT);
+}
+/// So are the wide ones kept in the air: their near paint as far as it is seen (`pastFeet`, 294 m: the ring of 25 cm a point), their paint from afar to 2 km.
+#[test]
+fn a_wide_ring_is_the_mean_of_the_finer_one_near_and_far() {
+    let near = |k: &Kept| {
+        let seen = k.which.clone().take_while(|k| point(*k) < 0.3).count();
+        Kept { name: k.name, eye: k.eye, which: k.which.start..k.which.start + seen, colours: k.colours[..seen].into(), shapes: Vec::new() }
+    };
+    each_the_mean_of_the_finer(&FROM_THE_AIR.iter().map(near).collect::<Vec<_>>());
+    // (Their far paint, its red with the colour and its green and blue with the shape, laid out as the near one is.)
+    let far = |k: &Kept| {
+        let laid = |(c, s): (&Vec<u8>, &Vec<u8>)| c.chunks(4).zip(s.chunks(4)).flat_map(|(c, s)| [c[3], s[2], s[3], 0]).collect();
+        let wide = k.which.clone().take_while(|k| point(*k) <= 0.1).count();
+        let colours = k.colours.iter().zip(&k.shapes).skip(wide).map(laid).collect();
+        Kept { name: k.name, eye: k.eye, which: k.which.start + wide..k.which.end, colours, shapes: Vec::new() }
+    };
+    each_the_mean_of_the_finer(&FROM_THE_AIR.iter().map(far).collect::<Vec<_>>());
+}
+fn each_the_mean_of_the_finer(rings: &[Kept]) {
     let mut worst: f64 = 0.0;
-    for kept in KEPT.iter() {
+    for kept in rings {
         let mut told = String::new();
-        for k in 1..kept.colours.len() {
+        for (at, k) in kept.which.clone().enumerate().skip(1) {
             let middle = kept.eye.map(|v| (v / point(k) / BLOCK as f64).floor() as i64 * BLOCK as i64);
             // (Half the finer ring each way: always painted.)
             let blocks = (SIDE / 8 / BLOCK) as i64;
@@ -69,8 +96,8 @@ fn a_ring_is_the_mean_of_the_finer_one() {
                 let (mut own, mut mean) = ([0.0; 3], [0.0; 3]);
                 for (x, z) in (0..BLOCK as i64).flat_map(|x| (0..BLOCK as i64).map(move |z| (x, z))) {
                     let (x, z) = (middle[0] + bx * BLOCK as i64 + x, middle[1] + bz * BLOCK as i64 + z);
-                    let here = light(&kept.colours[k], x, z);
-                    let four = [(0, 0), (1, 0), (0, 1), (1, 1)].map(|o| light(&kept.colours[k - 1], 2 * x + o.0, 2 * z + o.1));
+                    let here = light(&kept.colours[at], x, z);
+                    let four = [(0, 0), (1, 0), (0, 1), (1, 1)].map(|o| light(&kept.colours[at - 1], 2 * x + o.0, 2 * z + o.1));
                     for c in 0..3 {
                         own[c] += here[c];
                         mean[c] += four.iter().map(|f| f[c]).sum::<f64>() / 4.0;
