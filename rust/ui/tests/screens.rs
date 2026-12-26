@@ -196,7 +196,7 @@ fn the_controls_options_are_kept() {
     use sim::binds::{AxisBind, Source};
     let mut s = Settings::default();
     let mut c = s.controls.controls();
-    c.looks = sim::binds::Looks { invert: true, turn: 140.0, turn_up: 80.0, soft: 0.3, curve_x: 1.0, curve_y: 2.5, curve_walk: 1.0, dead: 0.1 };
+    c.looks = sim::binds::Looks { invert: true, turn: 140.0, turn_up: 80.0, soft: 0.3, curve_x: 1.0, curve_y: 2.5, curve_walk: 1.0, dead: 0.1, dead_walk: 0.3 };
     let throttle = c.binds.axes[0].len();
     let slot = controls::new_axis(&c, 0);
     controls::set(&mut c, slot, Some(Bound::Source(Source::Axis(Some("Lever".into()), 2))));

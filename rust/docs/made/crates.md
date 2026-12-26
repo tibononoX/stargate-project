@@ -14,10 +14,10 @@ Made from the code by `tools docs`, never by hand.
 | `overview` | `ui` |  | 102 | 22388 |
 | `packet` |  |  | 4 | 284 |
 | `rules` | `base` | `today` | 82 | 16436 |
-| `sim` | `base`, `rules`, `forms` |  | 116 | 20310 |
+| `sim` | `base`, `rules`, `forms` |  | 116 | 20325 |
 | `site` |  | `base`, `desk`, `sound` | 7 | 440 |
 | `sound` | `base`, `rules` |  | 102 | 21292 |
 | `today` | `base` |  | 2 | 294 |
 | `tools` | `draw`, `make` |  | 98 | 11510 |
-| `ui` | `base`, `packet`, `rules`, `sim` |  | 33 | 10096 |
+| `ui` | `base`, `packet`, `rules`, `sim` |  | 33 | 10121 |
 | `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 249 | 43699 |

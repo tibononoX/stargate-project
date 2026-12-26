@@ -248,10 +248,10 @@ fn camera(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
 const STICKS: [(&str, &str); 3] = [
     ("Right stick, across", "Turning left and right: its curve, 1 as far as it is pushed, more softer round its middle for fine aim; and its dead zone, where it does nothing."),
     ("Right stick, up and down", "Looking up and down: its curve, 1 as far as it is pushed, more softer round its middle for fine aim; and its dead zone, where it does nothing."),
-    ("Left stick, my speed", "From how far the left stick is pushed to how fast one goes: 1 as far as it is pushed; more, slower till it is pushed far."),
+    ("Left stick, my speed", "From how far the left stick is pushed to how fast one goes: 1 as far as it is pushed; more, slower till it is pushed far; and its dead zone, where it does nothing."),
 ];
 
-/// The controllers' sticks on foot (today's "Joystick curves"): a line each, opened below it to its curve drawn, its curve and the right stick's dead zone.
+/// The controllers' sticks on foot (today's "Joystick curves"): a line each, opened below it to its curve drawn, its curve and its dead zone.
 fn sticks(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
     if !part(ui, pick, seek, 2, "Controllers' sticks", STICKS.iter().any(|(n, _)| seek.hit(n, &[]))) {
         return false;
@@ -260,9 +260,9 @@ fn sticks(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
     for (k, named) in STICKS.iter().enumerate() {
         let l = &mut c.looks;
         let (curve, dead) = match k {
-            0 => (&mut l.curve_x, Some(&mut l.dead)),
-            1 => (&mut l.curve_y, Some(&mut l.dead)),
-            _ => (&mut l.curve_walk, None),
+            0 => (&mut l.curve_x, &mut l.dead),
+            1 => (&mut l.curve_y, &mut l.dead),
+            _ => (&mut l.curve_walk, &mut l.dead_walk),
         };
         changed |= block(ui, seek, *named, &[], |ui| stick(ui, pick, k, curve, dead));
     }
@@ -270,12 +270,9 @@ fn sticks(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
 }
 
 /// A stick's line, opened below it: its curve drawn, its curve and its dead zone.
-fn stick(ui: &mut Ui, pick: &mut Pick, k: usize, curve: &mut f64, dead: Option<&mut f64>) -> bool {
+fn stick(ui: &mut Ui, pick: &mut Pick, k: usize, curve: &mut f64, dead: &mut f64) -> bool {
     let open = pick.open == Some(Open::Stick(k));
-    let said = match &dead {
-        Some(d) => format!("Curve {:.1}, dead zone {:.0} %", *curve, **d * 100.0),
-        None => format!("Curve {:.1}", *curve),
-    };
+    let said = format!("Curve {:.1}, dead zone {:.0} %", *curve, *dead * 100.0);
     if line(ui, ui.available_width() - 2.6 * UNIT, &said, Some(open), false).clicked() {
         pick.open = if open { None } else { Some(Open::Stick(k)) };
     }
@@ -284,16 +281,14 @@ fn stick(ui: &mut Ui, pick: &mut Pick, k: usize, curve: &mut f64, dead: Option<&
     }
     dropdown(ui, |ui| {
         ui.horizontal(|ui| {
-            let shown = (*curve, dead.as_deref().copied().unwrap_or(0.0));
+            let shown = (*curve, *dead);
             tune::curve(ui, 6.0 * UNIT, |v| stick_ask(-v, shown.0, shown.1), false, None);
             ui.add_space(UNIT);
             ui.vertical(|ui| {
                 let mut moved = row_lit(ui, "Curve", "1 as far as it is pushed; more, softer round its middle.", false, |ui| bar64(ui, curve, [0.5, 4.0, 0.1], |v| format!("{v:.1}")));
-                if let Some(d) = dead {
-                    moved |= row_lit(ui, "Dead zone", "How far round its middle the right stick does nothing, of its way: a stick at rest is never quite in its middle.", false, |ui| {
-                        bar64(ui, d, [0.0, 0.4, 0.01], |v| format!("{:.0} %", v * 100.0))
-                    });
-                }
+                moved |= row_lit(ui, "Dead zone", "How far round its middle the stick does nothing, of its way: a stick at rest is never quite in its middle.", false, |ui| {
+                    bar64(ui, dead, [0.0, 0.4, 0.01], |v| format!("{:.0} %", v * 100.0))
+                });
                 moved
             })
             .inner
