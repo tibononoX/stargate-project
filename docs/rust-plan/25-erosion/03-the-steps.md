@@ -1,0 +1,87 @@
+# Erosion, 3: the steps, the owner's choices, what was left
+
+Part of [erosion](../25-erosion.md). Hours are of work for one session, World - Better land's. Marks as in [part 2](02-map-and-tiles.md). **Nothing here is agreed by the owner but item 9 itself.**
+
+## The steps
+
+Each is finished, checked and merged alone. The first moves nothing; each of the others moves every world's land, which is free: the kept answers are made again (`STARGATE_KEEP=1`) and the commit says what moved.
+
+| | Step, and what the player sees | Hours | Waits for |
+|---|---|---|---|
+| ER0 | **The measure, kept.** Nothing | 4 to 6 | Nothing |
+| ER1 | **The land graded to its great rivers.** From orbit, continents with low insides tilted to their rivers and high land kept far from them and in dry country. From a jumper, a great river level with its plain, no more in a trench all across it | 10 to 16 | RW2, merged |
+| ER2 | **A range's foot.** Plains that rise to their mountains over one to three hundred km; gravel rivers run steeper on them | 3 to 5 | ER1 |
+| ER3 | **One load.** A delta, a fan, as large as what its river brings: wide below wet young ranges, small below old plains | 4 to 7 | A word with Rivers and lakes |
+| ER4 | **Ice by height.** A glacier's trough from its range's heads down to where the ice ended, wide for a great glacier and narrow for a small one, round across; side valleys carved too, hanging over it | 10 to 16 | RW5, or agreed with Rivers and lakes |
+| ER5 | **Shown, for the owner's yes.** The same views before and after, the figures beside the Earth's, the costs | 3 to 5 | The others |
+
+34 to 55 hours.
+
+### ER0. The measure, kept
+
+- **Touches**: `rust/world/examples/heights.rs` and `scripts/mountains/` ([18](../18-where-mountains-stand/03-what-was-built.md#the-measure)'s own measure), which read and write nothing of the game's.
+- **Prints, a world**: (a) by the land a river drains (under 1,000 km², to 10,000, to 100,000, over), how far its bed lies under its cell's ground, and how often that is the most allowed (`cut`'s `deep`); (b) the land's middle height by its distance from the sea and from the nearest river draining over 100,000 km², beside the Earth's row; (c) the rock: worn, kept by lakes, brought to the sea, km³ a year, and each delta's radius beside what its load would build; (d) of the valleys told as glaciers', how many km lie under the ice age's snow line; (e) on four windows of ground, the share of land steeper than 35 and than 45 degrees.
+- **On**: the seventeen worlds of [2.16](../../terrain/2.16-our-mountains-measured.md) for (a) to (d); for (e) worlds 3000 and 114 and one dry, one cold of them.
+- **The map timed again** here, by World - Better land, in a timing turn (`a_map_is_the_same_whoever_makes_it` prints it): the 155 and 360 ms are of 2026-12-17, before plans 18 and 24.
+- **Risk**: none. It decides how much ER1 is worth: if (a) shows few rivers at the most allowed, ER1 shrinks to a ticket.
+
+### ER1. The land graded to its great rivers
+
+- **The rule**, one sum more up the rivers, in the order `cut` goes (from the mouths):
+  1. `G`, the falling line: the sea's level or the lake's a river ends in, then `G = G(next) + ks × A^-0.45 × length`, `ks` and `A` as `cut` has them [C].
+  2. `X`, how far a cut has to travel: `X = X(next) + length / A^0.45` (m^0.1). 1,000 km of a river draining 100,000 km² is 11; 100 km more up a branch draining 1,000 km², 9 more [sum].
+  3. `t`, how far the cell is graded, 1 to 0 as `X` goes from half of `Λ` to `Λ`. `Λ` is `K × years`: 200 for old quiet land (2e-6 a year over 100 million years), 20 where the world's land is young (`land.young`), times its runoff over 0.3 m a year, 1 at the most; none where no water runs [M: the two figures are where to begin; set on ER0's row (b)].
+  4. `W`, how far the land comes down: `t × (ground - G - stand)` where that is over nought, `stand` half the land's relief (`relief_of / 2`: 150 m on quiet land, 1,500 in the highest ranges) [C: `cut`'s own figure, so the bed then lies on `G`]. No more than its wear over those years, a sixth of it [S31]: 330 m on quiet land. Never under the land of the cell its water goes to; never under 1 m over the sea; a lake's hollow and its level come down together, by its outlet's `W`.
+- **Why it holds the mountains**: there `ks` is up to 480 and `stand` up to 1,500 m: the line lies near the land, `W` is nought. Dry insides and hollows with no way out keep their height: no runoff, or a lake for a base.
+- **Touches**: a new `map/graded.rs`; `map/making.rs` `Top::new` (after `raise`, before `Cut`; the ground and its warmth as `raise` does it, `cooler`), `globe_steps` the same; `MapPlan`, one list more; `tiles/` `Planes::new`, one plane more; `rules/tile.wgsl` `laidAt` (the land less `W`, never under the sea for it). **Not** `map/water.rs`, `map/valleys.rs` nor the tiles' rivers: `cut` gives the graded bed by itself, from the lowered ground. Worlds held to today's (`Facts::ranges` off) have none.
+- **Checked by**: a test of the map (no cell's ground under the bed of the cell its water goes to; no cell crosses the sea's level; a lake's level never over its outlet's ground); `examples/rivers`' walk on worlds 3000 and 66 (no stretch climbs over 0.5 m, as now); ER0's rows (a) and (b) before and after, beside the Earth's; the map's time; three worlds from orbit and one great river from a jumper and on foot, before and after, in an open copy.
+- **Costs**: a pass over 55,000 cells, under 1 ms [sum]. Nothing in a frame.
+- **Risks**: (1) the ramp between lowered and kept land is a cell wide, 100 km: if it reads as a tilted table from orbit, its edge wants a mark of its own (choice 4); (2) climate is not worked out again on the lowered land, only its warmth, as for the lakes' fill: lowlands 200 m lower keep their rain; (3) gates, woods and the stored answers all move.
+
+### ER2. A range's foot
+
+- **The rule**: a river's line cannot be flatter than its load lets it: in ER1's sum the slope is the greater of `ks × A^-0.45` and `a × load / flow` (rock over water, by volume), so the line climbs faster where a river leaves its range, and `W` ends there in a ramp. A Himalayan river of 1,500 m³/s from 50,000 km² wearing 1.5 mm a year carries 1.6 parts in a thousand [sum]; with `a` 0.3 its plain falls 0.5 m a km [M: to be set on our worlds; the one figure found is the Kosi's fan, 15,000 km²].
+- **Touches**: `map/graded.rs`; reads `Water::silt` and `flow`.
+- **Checked by**: the land's middle height by distance from the mountains' foot, beside the Earth's ("By mountains" in 18's table); a range's front from orbit and from a jumper.
+- **Risk**: the load today counts no rock laid on the way, so a plain's ramp may run too far: held by a longest reach, 300 km.
+
+### ER3. One load
+
+- **The rule**: a delta's area is its river's rock since the sea stood still (`SEA_ROSE`, 7,000 years) over the depth it is laid in, 30 m [M]; 0.1 km³ a year gives 23,000 km², 86 km [sum]. A fan's radius by its basin's area as now, times its basin's wear and rain's share in place of the draw's full range (a third of the draw kept).
+- **Touches**: `map/shapes.rs` `mouth`, `fan` only. Rivers and lakes changes the same file's lake districts (RW7): told by a note before it is begun.
+- **Checked by**: ER0's row (c); the widest and the smallest delta of two worlds from orbit.
+- **Left for Rivers and lakes**: a valley's floor wide where its river is overloaded (`valleys.rs` `floor_of`): theirs to take or leave.
+
+### ER4. Ice by height
+
+- **The rule**: a piece of a river or a stream is a glacier's where the ice lay in its cell and its bed stands over the ice age's snow line less the tongue's reach below it (the tile has both: `madeAt`'s `cap`); its floor's half width by the land it drains over that line, 150 m to 2 km in place of 700 for all [M: no figure found]; across, a parabola (b = 2) in place of a flat floor and straight walls; where a small one meets a great one it hangs (`hung_over` does it).
+- **Touches**: `tiles/chords.rs`, `tiles/twigs.rs` (who is a glacier's), `rules/tileRivers.wgsl` `rise` (a third shape), `map/valleys.rs` `floor_of`: **all Rivers and lakes' files**.
+- **Checked by**: ER0's row (d) to nought; one glaciated range on a cold world and one on world 3000, from 20 km up, from a jumper in the trough, on foot at a hanging valley's lip; a tile's time.
+- **Risks**: the near rule's own troughs (`glacierTrough`) must meet the tile's; the finest cells are 407 m, so a trough under 1 km wide is the near rule's alone.
+
+### ER5. Shown
+
+As [18](../18-where-mountains-stand/04-shown.md)'s step 7: the same eyes before and after on four unlike worlds, ER0's tables beside the Earth's, the map's and a tile's time.
+
+## The owner's choices
+
+1. **ER1: the insides of continents come down, by up to some 330 m, on every world with rivers.** Climate, woods and gates move with it; the look from orbit changes. My advice: yes, once ER0 has shown how much of the land it touches.
+2. **No finer map and no second level.** My advice: none; [part 2](02-map-and-tiles.md#a-finer-map-or-a-second-level-no) says why.
+3. **Ice by height (ER4) is in Rivers and lakes' files.** My advice: after its falls (RW5), which want the same hanging valleys, by whichever of the two sessions is free then.
+4. **A plateau's worn edge as a true scarp**, not a ramp a cell wide. My advice: wait for ER1's pictures.
+
+## Looked at and left
+
+- **A simulation in steps of time** (rain drops, grids worn step by step): seconds a world, cannot be asked at one point, and the law's settled answer is had without it [S258].
+- **Creep's rounding**: under 100 m wide wherever land wears as ours does (part 2): the near rule's gullies have it (`round_`). Nothing for the map or the tiles.
+- **Slopes by rock and climate** (`side_of`): sides reach the angle that holds only in fast ranges, and 31 degrees is that angle [S28]. ER0's row (e) says if the near land is ever steeper outside its cliffs; a ticket then.
+- **Scree and cones as shapes**: the near rule lays a cliff's foot back and a fan at a gully's foot. To be judged on pictures, not by reading.
+- **What an ice sheet leaves on low land** (moraines, drumlins, eskers): the lake districts carry that look; the rest is the ground's.
+- **Coasts** ([2.14](../../terrain/2.14-coasts.md)), **wind** (the ground's plan), **karst** (caves, item 13).
+- **The climate worked out again** after ER1: 96 ms more for a few tenths of a degree.
+
+## Sources
+
+Wikipedia pages, read by a helper on 2026-12-26: Stream_power_law, Hillslope_evolution, U-shaped_valley, Pediment_(geology) whole; Cirque, Overdeepening, Foreland_basin, Alluvial_fan, Angle_of_repose, Denudation cut short at 40,000 characters (https://en.wikipedia.org/wiki/ and the name).
+Searches' answers only: J. Roering, J. Kirchner, W. Dietrich, "Evidence for nonlinear, diffusive sediment transport on hillslopes", Water Resources Research 35 (1999); MIT course 12.163, "Hillslope evolution" (ocw.mit.edu); "Is the cross-section of a glacial valley a parabola?", Journal of Glaciology; W. Graf (1970); M. Hirano and M. Aniya (1988); W. Bull, USGS Professional Paper 352-E (1964), https://pubs.usgs.gov/pp/0352e/report.pdf.
+From memory, marked [M]: K's range (Stock and Montgomery 1999); a delta's depth; the Kosi's slope.
