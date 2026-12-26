@@ -71,6 +71,8 @@ pub struct WeatherMap {
     works: [Vec<wgpu::BindGroup>; 2],
     lessens: Vec<wgpu::BindGroup>,
     world: wgpu::BindGroup,
+    /// Its second and third groups, which hold nothing.
+    none: wgpu::BindGroup,
     pictures: [wgpu::Texture; 4],
     pub views: [wgpu::TextureView; 4],
     pub told: wgpu::Buffer,
@@ -160,7 +162,8 @@ impl WeatherMap {
         let lessens = asks[FACES + WINDOWS.len()..].iter().map(|a| group(a, &halves[0].systems)).collect();
         let entries: Vec<_> = world_bind().iter().map(|b| wgpu::BindGroupEntry { binding: b.at, resource: numbers.as_entire_binding() }).collect();
         let world = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("the weather's world"), layout: &first, entries: &entries });
-        let layouts = [Some(&first), None, None, Some(&fourth)];
+        let none = nothing(device);
+        let layouts = [Some(&first), Some(&none.0), Some(&none.0), Some(&fourth)];
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("the weather's map"), bind_group_layouts: &layouts, immediate_size: 0 });
         let order = |of: &crate::bound::Program| {
             let texts = Texts { corners: None, pixels: None, run: of.run.map(Arc::from) };
@@ -183,6 +186,7 @@ impl WeatherMap {
             works,
             lessens,
             world,
+            none: none.1,
             pictures,
             views,
             told,
@@ -320,6 +324,7 @@ impl WeatherMap {
         {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("the weather's map"), timestamp_writes: None });
             pass.set_bind_group(0, &self.world, &[]);
+            (1..3).for_each(|g| pass.set_bind_group(g, &self.none, &[]));
             pass.set_pipeline(&runs.worked);
             pass.set_bind_group(3, &self.works[half][which], &[]);
             pass.dispatch_workgroups(self.side.div_ceil(8), self.side.div_ceil(8), 1);
@@ -368,6 +373,12 @@ impl WeatherMap {
         one * (60 + 12 + 20 + 4) + 24 * u64::from(self.long)
     }
 }
+/// A group that holds nothing, and its layout.
+fn nothing(device: &wgpu::Device) -> (wgpu::BindGroupLayout, wgpu::BindGroup) {
+    let layout = crate::groups::layout(device, "nothing", &[]);
+    let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("nothing"), layout: &layout, entries: &[] });
+    (layout, group)
+}
 fn ground_of(device: &wgpu::Device, side: u32) -> wgpu::Texture {
     device.create_texture(&wgpu::TextureDescriptor {
         label: Some("u_weatherLand"),
@@ -390,7 +401,8 @@ pub fn asked(device: &wgpu::Device, queue: &wgpu::Queue, map: &WeatherMap, ways:
     let (list, out, back) = (buffer(size / 2, U::STORAGE | U::COPY_DST), buffer(size, U::STORAGE | U::COPY_SRC), buffer(size, U::MAP_READ | U::COPY_DST));
     queue.write_buffer(&list, 0, bytemuck::cast_slice(ways));
     let fourth = crate::groups::layout(device, "the weather asked", of.own);
-    let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[None, None, None, Some(&fourth)], immediate_size: 0 });
+    let none = nothing(device);
+    let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[Some(&none.0), Some(&none.0), Some(&none.0), Some(&fourth)], immediate_size: 0 });
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some(of.name), source: wgpu::ShaderSource::Wgsl(of.run.ok_or("it does not run")?.into()) });
     let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
         label: Some(of.name),
@@ -419,6 +431,7 @@ pub fn asked(device: &wgpu::Device, queue: &wgpu::Queue, map: &WeatherMap, ways:
     {
         let mut pass = encoder.begin_compute_pass(&Default::default());
         pass.set_pipeline(&pipeline);
+        (0..3).for_each(|g| pass.set_bind_group(g, &none.1, &[]));
         pass.set_bind_group(3, &group, &[]);
         pass.dispatch_workgroups((ways.len() as u32).div_ceil(64), 1, 1);
     }

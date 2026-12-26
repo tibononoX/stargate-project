@@ -3,7 +3,8 @@
 //! - `sheet <file> [days from] [hours between] [latitude looked down on] [longitude] [lines]`: six moments of a half of it, side by side;
 //! - `year <file> [longitude]`: its whole map, twelve moments of its year;
 //! - `map <file> <days from> [lines]`: its whole map at one moment, larger;
-//! - `find <low|cyclone|block> <days from> [hPa]`: when next, and where. Days are the world's own time since the epoch.
+//! - `find <low|cyclone|block> <days from> [hPa]`: when next, and where. Days are 24 hours of its time since the epoch; places
+//! are the game's own (its `go`).
 mod png;
 
 use std::error::Error;
@@ -12,7 +13,8 @@ use base::bytemuck::Zeroable;
 use base::jobs::{Need, Pool};
 use world::given::Systems_;
 use world::map::ways::{V3, cross, map_at};
-use world::weather::systems::{Lows, Made, Over, Systems, What, latitude_of, longitude_of, over, way};
+use world::other_world::{lat_lon_on_planet, way_on_planet};
+use world::weather::systems::{Lows, Made, Over, Systems, What, over};
 use world::worlds::{Placed, Which, Worlds};
 
 const RAD: f64 = std::f64::consts::PI / 180.0;
@@ -20,6 +22,7 @@ const RAD: f64 = std::f64::consts::PI / 180.0;
 struct Scene<'a> {
     p: &'a Placed,
     made: &'a Made,
+    seed: u32,
     pool: usize,
 }
 /// One moment, drawn: `at` gives the way a pixel sees and how lit it is, none where it sees space.
@@ -87,26 +90,29 @@ fn put(into: &mut [u8], wide: usize, part: &[u8], w: usize, [x, y]: [usize; 2]) 
         into[((y + k) * wide + x) * 3..][..w * 3].copy_from_slice(row);
     }
 }
-fn told(d: &Drawn, days: f64) {
+fn told(d: &Drawn, days: f64, seed: u32) {
     let s = &d.systems;
+    let at = |way: V3| lat_lon_on_planet(seed, way).map(|v| v / RAD);
     println!("day {days:.2}: {} lows, {} blocks, {} cyclones, {} easterly waves", s.lows.len(), s.blocks.len(), s.cyclones.len(), s.waves.len());
     for l in s.lows.iter().filter(|l| l.deep > 12.0) {
-        println!("  a low at {:.0} N, {:.0} E: {:.0} hPa, {:.0} km, {:.0} % of its life", latitude_of(l.at) / RAD, longitude_of(l.at) / RAD, l.deep, l.radius, 100.0 * l.age);
+        let [lat, lon] = at(l.at);
+        println!("  a low at {lat:.0} N, {lon:.0} E: {:.0} hPa, {:.0} km, {:.0} % of its life", l.deep, l.radius, 100.0 * l.age);
     }
     for c in &s.cyclones {
-        println!("  a cyclone at {:.0} N, {:.0} E: {:.0} hPa, {:.0} km", latitude_of(c.at) / RAD, longitude_of(c.at) / RAD, c.deep * c.shown, c.radius);
+        let [lat, lon] = at(c.at);
+        println!("  a cyclone at {lat:.0} N, {lon:.0} E: {:.0} hPa, {:.0} km", c.deep * c.shown, c.radius);
     }
 }
 const SIDE: usize = 640;
 fn sheet(s: &Scene<'_>, file: &str, [from, apart, latitude, longitude]: [f64; 4], lines: bool) -> Result<(), Box<dyn Error>> {
     let mut all = vec![0u8; SIDE * 3 * SIDE * 2 * 3];
-    let up = way(latitude * RAD, longitude * RAD);
-    let east = [(longitude * RAD).cos(), 0.0, -(longitude * RAD).sin()];
+    let up = way_on_planet(s.seed, latitude, longitude);
+    let east = way_on_planet(s.seed, 0.0, longitude + 90.0);
     let north = cross(up, east);
     for k in 0..6 {
         let days = from + apart * k as f64 / 24.0;
         let of = s.at(days * 24.0);
-        told(&of, days);
+        told(&of, days, s.seed);
         let part = s.draw(&of, (SIDE, SIDE), lines, |x, y| {
             let half = SIDE as f64 / 2.0;
             let (a, b) = ((x - half) / (half - 4.0), (half - y) / (half - 4.0));
@@ -119,8 +125,8 @@ fn sheet(s: &Scene<'_>, file: &str, [from, apart, latitude, longitude]: [f64; 4]
 }
 fn flat(s: &Scene<'_>, days: f64, wide: usize, lines: bool) -> Vec<u8> {
     let of = s.at(days * 24.0);
-    told(&of, days);
-    s.draw(&of, (wide, wide / 2), lines, |x, y| Some((way((0.5 - 2.0 * y / wide as f64) * 180.0 * RAD, (x / wide as f64 - 0.5) * 360.0 * RAD), 1.0)))
+    told(&of, days, s.seed);
+    s.draw(&of, (wide, wide / 2), lines, |x, y| Some((way_on_planet(s.seed, (0.5 - 2.0 * y / wide as f64) * 180.0, (x / wide as f64 - 0.5) * 360.0), 1.0)))
 }
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -140,7 +146,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let made = p.weather();
     let t = &made.tracks;
     println!("world {seed}: {} km, {:.1} h a turn, {} rings of {:?} slots, their lows {:.2} the Earth's size; {:.0} cyclones a year of the Earth's", t.radius, t.day, t.rings.len(), t.rings.first().map(|r| r.slots), t.rings.first().map_or(0.0, |r| r.large), made.sea.rate(0.5) * 8766.0);
-    let s = Scene { p: &p, made: &made, pool: threads };
+    let s = Scene { p: &p, made: &made, seed: seed.parse()?, pool: threads };
     match what {
         "sheet" => sheet(&s, file, [number(3, 20_000.0), number(4, 24.0), number(5, 90.0), number(6, 0.0)], lines),
         "map" => png::written(file, 1600, 800, &flat(&s, number(3, 20_000.0), 1600, lines)),
@@ -160,7 +166,10 @@ fn main() -> Result<(), Box<dyn Error>> {
                 _ => What::Block,
             };
             match made.find(&p.mapped.plan.weather, what, number(3, 20_000.0) * 24.0, 6.0, 4000.0) {
-                Some(f) => println!("day {:.2}: at {:.0} N, {:.0} E, {:.0} hPa", f.hours / 24.0, f.latitude(), longitude_of(f.at) / RAD, f.deep),
+                Some(f) => {
+                    let [lat, lon] = lat_lon_on_planet(s.seed, f.at).map(|v| v / RAD);
+                    println!("day {:.2}: at {lat:.0} N, {lon:.0} E, {:.0} hPa", f.hours / 24.0, f.deep);
+                }
                 None => println!("none in 4000 days"),
             }
             Ok(())

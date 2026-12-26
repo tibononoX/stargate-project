@@ -107,7 +107,7 @@ fn it_holds_what_the_processor_has() {
             .collect();
         let near = apart(&asked(d, q, &m, &near).expect("asked"), &own(&p, &made, HOUR + 1.0, &near));
         println!("{seed}: {at_first:.4} apart at its hour, {moved:.4} half an hour on ({laid:.4} were one laid over the other), {near:.4} by the eye; {:.0} MB", m.bytes() as f64 / 1e6);
-        assert!(at_first < 0.02 && moved < 0.02 && moved < laid && near < 0.006);
+        assert!(at_first < 0.004 && moved < 0.004 && moved < laid && near < 0.002);
         if let Ok(file) = std::env::var("WEATHER_PICTURE") {
             let (wide, tall) = (1600, 800);
             let all: Vec<[f32; 4]> = (0..wide * tall)
@@ -146,7 +146,7 @@ fn how_long_it_takes() {
     let made = p.weather();
     let (mut m, eye) = (map(&card, &pool, &p), way(52.0 * RAD, 0.4));
     whole(&card, &mut m, (&made, &p), (HOUR, eye));
-    let mut each = |go: &mut dyn FnMut(&mut wgpu::CommandEncoder, usize) -> usize| {
+    let each = |go: &mut dyn FnMut(&mut wgpu::CommandEncoder, usize) -> usize| {
         let mut took = Vec::new();
         for k in 0..60 {
             let mut encoder = card.device.create_command_encoder(&Default::default());
