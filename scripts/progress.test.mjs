@@ -81,14 +81,14 @@ test('nothing is taken without the key, nor what is no picture or no list', asyn
 
 test('what is not theirs, or hidden, or unnamed is left out; what is too old to be told is kept', () => {
   const c = (id, when, more = {}) => ({ id, at: when, area: null, names: [`N ${id}`], named: true, says: '', pictures: [], ...more });
-  const told = { since: 10, areas: ['The land', 'The sky'], hidden: ['h', 'old2'], cards: [c('a', 30, { says: 'Own words.' }), c('h', 29), c('b', 28, { named: false }), c('n', 27), c('m', 26, { named: false })] };
+  const told = { since: 10, areas: ['The land', 'The sky', 'Ready to play'], hidden: ['h', 'old2'], cards: [c('a', 30, { says: 'Own words.' }), c('h', 29), c('b', 28, { named: false }), c('n', 27), c('m', 26, { named: false })] };
   const before = [c('old1', 9, { area: 'The land' }), c('old2', 8), c('gone', 11)];
   const said = { a: { says: 'By hand.' }, n: false, m: { names: ['Given'], says: 'Its own.' } };
   const all = cards(told, before, said);
   expect(all.map((x) => [x.id, x.names[0], x.says])).toEqual([['a', 'N a', 'By hand.'], ['m', 'Given', 'Its own.'], ['old1', 'N old1', '']]);
   const l = list(all, told.areas, new Set());
   expect(l.areas).toEqual(['The land']);
-  expect(JSON.stringify(l), 'no commit is named').not.toContain('old1"');
+  expect(JSON.stringify(l), 'no commit is named').not.toContain('"old1"');
   for (const n of Object.values(named('F:\\x\\5280527e2064ec63-1.JPG'))) expect(n).toMatch(PICTURE);
   expect(() => address('http://friends.example')).toThrow();
   expect(address('https://friends.example/x')).toBe('https://friends.example');

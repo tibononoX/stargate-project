@@ -14,6 +14,9 @@ import { pathToFileURL } from 'node:url';
 export const SIZES = { large: { wide: 1600, quality: 70 }, small: { wide: 640, quality: 65 } };
 /** So many of a card's. */
 export const EACH = 4;
+/** The plans' name of a part, where it says nothing to a friend: that one is speed, loading, controllers. */
+const CALLED = { 'Ready to play': 'Smoother to play' };
+const called = (area) => CALLED[area] ?? area;
 
 const json = (file, none) => {
   try {
@@ -53,8 +56,8 @@ export function cards(told, before, said, hidden = new Set(told.hidden ?? [])) {
 export function list(all, areas, has) {
   const id = (c) => createHash('sha256').update(c.id).digest('hex').slice(0, 12);
   const pictures = (c) => c.pictures.map((p) => ({ ...named(p.file), size: p.size })).filter((p) => has.has(p.small) && has.has(p.large));
-  const each = all.map((c) => ({ id: id(c), at: c.at, area: c.area, names: c.names, says: c.says, pictures: pictures(c) }));
-  return { areas: areas.filter((a) => each.some((c) => c.area === a)), cards: each };
+  const each = all.map((c) => ({ id: id(c), at: c.at, area: called(c.area), names: c.names, says: c.says, pictures: pictures(c) }));
+  return { areas: areas.map(called).filter((a) => each.some((c) => c.area === a)), cards: each };
 }
 
 /** Both of a picture's, by ffmpeg, after everything else the computer does; what it says where it cannot. */

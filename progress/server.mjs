@@ -6,6 +6,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
+import { pipeline } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
@@ -37,11 +38,12 @@ class No extends Error {
 async function body(req, most) {
   const parts = [];
   let size = 0;
+  // (Read to its end and not kept, where it is too large: a line cut short tells the sender nothing.)
   for await (const p of req) {
     size += p.length;
-    if (size > most) throw new No(413, 'too large');
-    parts.push(p);
+    if (size <= most) parts.push(p);
   }
+  if (size > most) throw new No(413, 'too large');
   return Buffer.concat(parts);
 }
 /** Written beside, then put in its place: whoever reads it finds it whole. */
@@ -130,7 +132,8 @@ export function site({ dir, key, fonts, page = path.join(import.meta.dirname, 'p
       // (Its name is of what it shows: it never changes. In the browser's own keep, not in one shared by many.)
       res.writeHead(200, { ...HEADERS, 'Content-Type': 'image/webp', 'Content-Length': statSync(from).size, 'Cache-Control': 'private, max-age=31536000, immutable' });
       if (req.method === 'HEAD') return res.end();
-      return createReadStream(from).on('error', () => res.destroy()).pipe(res);
+      // (`pipeline`, not `pipe`: whoever leaves halfway leaves no file open.)
+      return pipeline(createReadStream(from), res, () => {});
     }
     const one = name === 'list.json' ? kept.list : still.get(name);
     if (!one) throw new No(404, 'not found');
@@ -140,11 +143,15 @@ export function site({ dir, key, fonts, page = path.join(import.meta.dirname, 'p
     return send(200, { ...headers, 'Content-Length': one.what.length }, one.what);
   }
 
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     try {
       const at = (req.url ?? '/').split('?')[0].slice(1);
       if (at === 'health') return res.writeHead(200, { ...HEADERS, 'Content-Type': 'text/plain' }).end('ok');
-      if (at.startsWith('in/')) return res.writeHead(200, { ...HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(await taken(req, at.slice(3))));
+      if (at.startsWith('in/')) {
+        // (Before a word is said: it may be refused.)
+        const told = JSON.stringify(await taken(req, at.slice(3)));
+        return res.writeHead(200, { ...HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(told);
+      }
       const [link, ...rest] = at.split('/');
       if (!kept.link || !same(link, kept.link)) throw new No(404, 'not found');
       // (The page's own files are asked for beside it.)
@@ -153,9 +160,12 @@ export function site({ dir, key, fonts, page = path.join(import.meta.dirname, 'p
     } catch (e) {
       if (!(e instanceof No)) console.error(e);
       if (res.headersSent) return res.destroy();
-      res.writeHead(e instanceof No ? e.code : 500, { ...HEADERS, 'Content-Type': 'text/plain', 'Cache-Control': 'no-store', Connection: 'close' }).end(e instanceof No ? e.message : 'something went wrong');
+      req.resume();
+      res.writeHead(e instanceof No ? e.code : 500, { ...HEADERS, 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }).end(e instanceof No ? e.message : 'something went wrong');
     }
   });
+  server.requestTimeout = 90_000;
+  return server;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
