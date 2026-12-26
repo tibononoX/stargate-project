@@ -9,6 +9,7 @@ The land at a place: how high it stands, the water on it, its climate there, wha
 
 - `world/rules/ground.wgsl`
 - `world/rules/grassSeen.wgsl`
+- `world/rules/runs.wgsl`
 - `world/rules/soils.wgsl`
 - `world/rules/mossed.wgsl`
 - `world/rules/stains.wgsl`
