@@ -8,7 +8,7 @@ Made from the code by `tools docs`, never by hand.
 | `base` |  |  | 21 | 3727 |
 | `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 233 | 51446 |
 | `draw` | `base`, `packet`, `rules`, `world` | `make` | 392 | 28985 |
-| `forms` | `base`, `rules` |  | 213 | 41620 |
+| `forms` | `base`, `rules` |  | 213 | 41649 |
 | `frames` | `draw`, `packet`, `ui` |  | 25 | 6315 |
 | `make` |  |  | 13 | 2181 |
 | `overview` | `ui` |  | 102 | 22374 |
