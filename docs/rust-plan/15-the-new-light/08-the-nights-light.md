@@ -1,6 +1,6 @@
 # 15, part 08: the night's light
 
-Part of [the new light](../15-the-new-light.md). Planned on 2026-12-26 by World - New light. **The owner, that day, asked how far it goes: "The full rework"**, all five steps. N1 to N4 built that day; N5, the six nights, is left.
+Part of [the new light](../15-the-new-light.md). Planned on 2026-12-26 by World - New light. **The owner, that day, asked how far it goes: "The full rework"**, all five steps. N1 to N4 built that day; N5, the six nights, taken and shown to the owner that day: **waits for their yes**.
 
 ## The owner's words
 
@@ -32,8 +32,8 @@ One rule: **what is seen in the sky is what falls on the ground**, for each thin
 | N1, done | The northern lights' light on the land brought down to what the sky shows: `CAST` and `COLOURS` out, the double count out | World 128's view, a quiet and a great display, from the ground and from orbit, before and after: the land dark, its pale stones and the gate faintly seen, never brighter than the sky over it |
 | N2, done | The night's lights measured one beside the other on level ground, lux | The table below, held by `world/tests/night_lights.rs`. Nothing else was off |
 | N3, done but for its timing | The side they come from: a second sun's own path (`besideFalls_`), told half a sky wide (`besideFaces_`, `northernTo_`, `northern::side`). The giant already had its side: it is the strongest light of its night, and casts it as the sun does | The gate and the jumper seen from both sides, in an open copy. Its cost waits for a timing by night |
-| N4, built, to be looked at with N5 | Thick cloud keeps back as much of each of them, stars and airglow too, by one rule (`CLOUDED`, `Hour::clear`); from orbit the cloud drawn over the land hides it | A clear night and an overcast one, side by side |
-| N5 | Six nights looked at together: stars alone, a full moon, a giant, a quiet and a great display, snow under each | The owner's yes |
+| N4, done | Thick cloud keeps back as much of each of them, stars and airglow too, by one rule (`CLOUDED`, `Hour::clear`); from orbit the cloud drawn over the land hides it. The northern lights' own picture fades behind cloud as the stars do (`give_aurora`): they shone through it whole | A clear night and an overcast one, side by side: sky and snow dim together |
+| N5, shown | Six nights looked at together: stars alone, a full moon, a giant, a quiet and a great display, snow under each | The owner's yes |
 
 ## Measured
 
@@ -50,7 +50,15 @@ On level ground, lux, the most of four thousand moments at five worlds (128, 300
 | A moon, full and high | 0.25 to 1.1 (worlds with nearer moons) | 0.3 | 0.04 to 0.05 |
 | A giant that fills its moon's sky | 1,100 | an overcast day's | 0.12 |
 
-## What N5 needs
+## The six nights
 
-The pictures only: `night_lights.rs` prints for each world when its lights are at their greatest over the gate (`--now`, the hour). World 128 at 41.854936,-137.330943: quiet at 21 h, `--now=1797289248000`; great at 20.96 h, `--now=1801490840000`. World 167's gate has the greatest (987 kR), 2.49 h,
-`--now=1799857800000`. World 114 has the giant. An overcast night beside a clear one closes N4.
+All over snow, from the gate: `--views` with `gate <hour> 1.7,200,-6 on=foot`. Others, for any world: `nights_to_look_at` in `world/tests/night_lights.rs` (it counts the light of the world's own star: a moon by a dead star gives none, as world 151's).
+
+| Night | World | Hour | `--now` |
+|---|---|---|---|
+| The stars alone | 98 | 19.29 | 1797215700000 |
+| A full moon | 98 | 1.04 | 1803354400000 |
+| A giant | 129 | 17.05 | 1802691860000 |
+| Northern lights, quiet | 151 | 16.20 | 1804122130000 |
+| Northern lights, great | 98 | 20.92 | 1806335830000 |
+| The same, under cloud | 98 | 2.41 | 1806178830000 |
