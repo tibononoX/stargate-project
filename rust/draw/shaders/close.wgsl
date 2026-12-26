@@ -124,7 +124,8 @@ fn sunHaze_(k: i32, at: SunAt_, mu: f32, fine: f32) -> SunAt_ {
     if (shows <= 0.0) { break; }
     off += shows * vec3f(sunStirred_(u, at.off, u32(m), goes), sunStirred_(u, at.off, u32(m), goes.yzx + 31.7), sunStirred_(u, at.off, u32(m), goes.zxy - 17.9)) * exp2(-f32(m));
   }
-  off *= 0.3 * much;
+  // (In its own air, more and more: all of it swims.)
+  off *= 0.3 * much * (1.0 + 1.6 * exp(-max(at.far_, 0.0) / 0.02) * step(0.0, at.far_));
   return SunAt_(at.off + off, at.askew + ASKEW_ * off, at.far_, at.look, at.u, at.v, at.most);
 }
 // Cells so wide in the view, the size under them coming as that one goes: 0 in their lanes to 1, `BOILS_AT` on the mean.

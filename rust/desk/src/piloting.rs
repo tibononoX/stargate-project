@@ -163,11 +163,18 @@ impl Piloting {
         // (The air is heard as it was before its drive helped it there: by its own speed, no faster than flight mode went so high.)
         let (altitude, (home, hands)) = (b.at[1] - sea.unwrap_or(0.0), sim::flying::tops(&here, &FLIGHT));
         let air = b.v[0].hypot(b.v[1]).hypot(b.v[2]).min(sim::drive::climb_most(altitude, home.top, hands));
-        let going = Going { speed: self.speed(r), push: pushed[2], hard: pushed.iter().map(|v| v * v).sum::<f64>().sqrt(), grows: 0.0, altitude, air };
+        let going = Going { speed: self.speed(r), push: pushed[2], hard: pushed.iter().map(|v| v * v).sum::<f64>().sqrt(), grows: 0.0, altitude, air, star: self.star_presses() };
         self.feeling = self.feeling.step(&going, self.mode(), here.air.as_ref(), step);
         let hand = self.mode().out().then_some([[-ask.pitch, -ask.yaw, ask.roll], [-ask.strafe, ask.lift, ask.throttle]]);
         let moves = Moves { turns: b.w, felt, ahead: felt::seat_push(&self.feeling), hand };
         self.seat.get_or_insert(Seat::with(b.w)).step(&moves, self.motion, step);
+    }
+    /// How hard the air of the star it is lowest over presses on it: of those that shine, whose ground it may be carried with (`told`).
+    fn star_presses(&self) -> f64 {
+        let Some(a) = &self.flying.aloft else { return 0.0 };
+        let shines = |k: Which| matches!(k, Which::Sun | Which::Star(_)) && self.grounds.iter().any(|g| g.0 == k);
+        let over = |b: &space::Body| [0, 1, 2].map(|i| a.p[i] - b.at[i]).iter().map(|c| c * c).sum::<f64>().sqrt() / b.radius - 1.0;
+        self.bodies.iter().filter(|b| shines(b.key)).map(|b| felt::star_presses(over(b))).fold(0.0, f64::max)
     }
     /// The mode it flies in.
     pub fn mode(&self) -> Mode {
