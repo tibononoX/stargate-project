@@ -10,6 +10,14 @@ use draw::scene::Scene;
 /// How often the title is told anew.
 const TELL: Duration = Duration::from_millis(500);
 
+/// What a key prints: a page has no terminal, its console alone.
+pub(super) fn says(text: &str) {
+    #[cfg(target_arch = "wasm32")]
+    crate::web::logged(text);
+    #[cfg(not(target_arch = "wasm32"))]
+    println!("{text}");
+}
+
 impl Running {
     /// Every half second: the title, the black box, the run's log, the panel's figures; a mark asked for, at once.
     pub(super) fn tell(&mut self, o: &Opened) {
@@ -76,7 +84,7 @@ impl Running {
         let here = crate::resume::Resume::logged(f, &self.screened, &o.told);
         let mark = mark.then(|| (self.screened.watch.marked(), crate::spot::Spot::of(f).told().join(" ")));
         if let Some((n, spot)) = &mark {
-            println!("mark {n}: {spot}");
+            says(&format!("mark {n}: {spot}"));
         }
         self.telemetry.here(&here, mark);
     }
