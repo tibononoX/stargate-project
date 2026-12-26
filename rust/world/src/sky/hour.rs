@@ -318,9 +318,12 @@ impl Sky {
         out.aurora = now.map(|now| {
             let pole = gate_basis(self.latitude, self.facing)[2];
             let km = self.radius / 1000.0;
-            let on = aurora_on_land(&now, if self.from_high { super::northern::under_the_ring(&now, pole, night, km) } else { UP }, pole, night, km);
+            let under = if self.from_high { super::northern::under_the_ring(&now, pole, night, km) } else { UP };
+            let on = aurora_on_land(&now, under, pole, night, km);
+            // (Told for a midnight that faces straight away from the sun: each place takes off its own, `northern::share`.)
+            let whole = if self.from_high { super::northern::by_night(&now, under, pole, night) } else { 1.0 };
             let sent = on.light.map(|c| c / on.from[1].max(1.0 / 3.0));
-            Aurora { now, pole, night, land: share(sent, out.star), sent, from: on.from, sky: on.sky, ring: self.from_high.then_some(on.light) }
+            Aurora { now, pole, night, land: share(sent, out.star), sent, from: on.from, sky: on.sky.map(|c| c / whole), ring: self.from_high.then(|| on.light.map(|c| c / whole)) }
         });
     }
     /// Every other body's light, the brightest first.

@@ -49,12 +49,16 @@ fn lies(now: &AuroraNow, d: V3, pole: V3, night: V3) -> [f64; 2] {
     let nightward = 0.5 + 0.5 * dot3(flat, night) / dot3(flat, flat).sqrt().max(1e-6);
     [asin(dot3(d, pole).abs().min(1.0)) - (1.0 - nightward) * now.oval.shift * PI / 180.0, nightward]
 }
+/// How much of them there is at a place by how far on the night's side it is.
+pub(super) fn by_night(now: &AuroraNow, d: V3, pole: V3, night: V3) -> f64 {
+    0.25 + 0.75 * lies(now, d, pole, night)[1]
+}
 /// How much of it falls on a place, 0 to 1 (`northernOn_`, the card's).
 pub fn share(now: &AuroraNow, d: V3, pole: V3, night: V3, km: f64) -> f64 {
-    let [lat, nightward] = lies(now, d, pole, night);
+    let [lat, _] = lies(now, d, pole, night);
     let (from, wide, edge) = (now.oval.equatorward * PI / 180.0, (225.0 + 187.5 * now.activity) / km, EDGE / km);
     let to = from + LAST_RIBBON / km;
-    smooth(from - wide - edge, from - wide + edge, lat) * (1.0 - smooth(to + wide - edge, to + wide + edge, lat)) * (0.25 + 0.75 * nightward)
+    smooth(from - wide - edge, from - wide + edge, lat) * (1.0 - smooth(to + wide - edge, to + wide + edge, lat)) * by_night(now, d, pole, night)
 }
 /// The way they are from a place on the whole: over it under their ring, low towards their pole or away from it beside it (`northernTo_`, the card's).
 pub fn side(now: &AuroraNow, d: V3, pole: V3, night: V3, km: f64) -> V3 {
