@@ -266,18 +266,32 @@ fn formsOf_(q: vec3f, d: vec3f, px: f32) -> f32 {
   if (desertBy_ + sandSeaBy_ + badBy_ + savannaBy_ > 0.0) {
     let p: vec2f = sheetAt_(q, d);
     var high: f32 = sandSeaBy_ * SAND_LIES_ + savannaBy_ * SAVANNA_LIES_;
+    // (Where there is much sand and where little, the old flats and the young: told from as far as such a country can be seen, its rows and its beds long lost.)
+    let edge_: f32 = smoothstep(100.0, 400.0, sheetEdge_);
+    let wide_: f32 = edge_ * (1.0 - lost(px, 3000.0));
+    var floor_: f32 = SAND_FLOOR_;
+    var old_: f32 = DESERT_MEAN_.y;
+    if (wide_ > 0.0 && sandSeaBy_ > 0.0) {
+      floor_ = mix(SAND_FLOOR_, sandLeaves_(sandThere_(p)), wide_);
+      formLow_ += sandSeaBy_ * (floor_ - SAND_FLOOR_);
+    }
+    if (wide_ > 0.0 && desertBy_ > 0.0) {
+      old_ = mix(DESERT_MEAN_.y, oldLies_(oldThere_(p)), wide_);
+      formHigh_ += desertBy_ * (old_ - DESERT_MEAN_.y);
+    }
     let shown_: f32 = 1.0 - lost(px, 100.0);
     if (shown_ > 0.0) {
-      let there: f32 = shown_ * smoothstep(100.0, 400.0, sheetEdge_);
+      let there: f32 = shown_ * edge_;
       if (desertBy_ > 0.0) {
         let its: vec3f = washes_(q, d, p, px);
         formLow_ += there * desertBy_ * (its.y - DESERT_MEAN_.x);
-        formHigh_ += there * desertBy_ * (its.z - DESERT_MEAN_.y);
+        formHigh_ += there * desertBy_ * (its.z - old_);
         high += there * desertBy_ * its.x;
       }
       if (sandSeaBy_ > 0.0) {
         let its: vec3f = dunes_(p, px);
-        formLow_ += there * sandSeaBy_ * (its.y - SAND_FLOOR_);
+        formLow_ += there * sandSeaBy_ * (its.y - floor_);
+        formHigh_ += there * sandSeaBy_ * its.z;
         high += there * sandSeaBy_ * (its.x - SAND_LIES_);
       }
       if (savannaBy_ > 0.0) {
@@ -287,12 +301,13 @@ fn formsOf_(q: vec3f, d: vec3f, px: f32) -> f32 {
         high += there * savannaBy_ * (its.x - SAVANNA_LIES_);
       }
     }
-    // (Badlands are told from as far as their fields can be: past where a point can hold a rib, by their shares.)
-    let fields: f32 = badBy_ * smoothstep(100.0, 400.0, sheetEdge_) * (1.0 - lost(px, 1400.0));
+    // (Badlands are told from as far as their fields can be: past where a point can hold a rib, by their shares; past that by the mean of those.)
+    let fields: f32 = badBy_ * edge_;
+    let blurs_: f32 = lost(px, 1400.0);
     let inside: f32 = select(-1.0, badIn_(p, px), fields > 0.0);
-    if (inside > -0.2) {
+    if (inside > -0.2 || (blurs_ > 0.0 && fields > 0.0)) {
       let ribs: f32 = 1.0 - lost(px, 60.0);
-      let much: f32 = smoothstep(-0.2, 0.1, inside);
+      let much: f32 = mix(smoothstep(-0.2, 0.1, inside), BAD_SHARE_, blurs_);
       var its: vec3f = much * vec3f(-14.0, BAD_FLOOR_, BAD_SIDES_);
       if (ribs > 0.0) {
         its = mix(its, badlands_(q, d, p, inside, px), ribs);

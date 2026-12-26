@@ -9,13 +9,14 @@ fn badCountry_(mean: f32, wets: f32, steep: f32) -> f32 {
   return smoothstep(-3.0, 0.0, mean) * smoothstep(0.16, 0.3, wets) * (1.0 - smoothstep(0.95, 1.2, wets)) * (1.0 - smoothstep(0.03, 0.1, steep));
 }
 // How much of such a country they take, and of them its floors, its bare sides.
-const BAD_SHARE_: f32 = 0.13;
+const BAD_SHARE_: f32 = 0.23;
 const BAD_FLOOR_: f32 = 0.42;
 const BAD_SIDES_: f32 = 0.42;
 
-// How far in from their rim a place is, 0 to 1: under 0, the old plain. Fields of some 1 to 4 km.
+// How far in from their rim a place is, 0 to 1: under 0, the old plain. Fields of some 1 to 4 km, their front
+// eaten in bays and tongues: bent by one size alone, they were smooth blots from 30 km up (2026-12-27).
 fn badIn_(p: vec2f, px: f32) -> f32 {
-  let bent: vec2f = p + 180.0 * (sheetSoft_(p, 3, 7211) - 0.5);
+  let bent: vec2f = p + 420.0 * (sheetSoft_(p, 2, 7211) - 0.5) + 170.0 * (1.0 - lost(px, 205.0)) * (sheetSoft_(p, 5, 7215) - 0.5) + 60.0 * (1.0 - lost(px, 73.0)) * (sheetSoft_(p, 14, 7216) - 0.5);
   let field: f32 = 0.6 * sheetBroad_(bent, 1, 7212) + 0.3 * sheetSoft_(bent, 1, 7213).x + 0.1 * mix(sheetSoft_(p, 7, 7214).x, 0.5, lost(px, 146.0));
   return (field - 0.62) / 0.2;
 }

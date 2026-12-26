@@ -67,12 +67,15 @@ fn varnished_(c: vec3f) -> vec3f { return c * mix(vec3f(1.0), vec3f(0.56, 0.52, 
 // slopes, 17 % under trees high up, 4 low down).
 fn beltTrees_() -> f32 { return mix(1.25, 0.12, smoothstep(0.03, 0.12, formTold_.x)); }
 // How dry its country is, for what its bare sides are: a moor's peat, or a badland's banded clay.
+// How much of it is loose sand of dunes or a badland's clay, through which no rock shows however steep: a slip face had blue-grey smears of it (made/ground.wgsl, 2026-12-27).
+var<private> loose_: f32 = 0.0;
 var<private> formDry_: f32 = 0.0;
 var<private> clay_: f32 = 0.0;
 fn formed_() {
   if (cw9_ + cw18_ + cw15_ > 0.0) {
     // (Its beds' fresh sand; their threads the most of it.)
-    varnish_ = formTold_.y * (1.0 - formTold_.x) * (cw9_ + cw18_);
+    varnish_ = formTold_.y * (1.0 - formTold_.x) * (cw9_ + cw18_) * (1.0 - smoothstep(0.0, 0.5, cw15_));
+    loose_ = cw15_ * formTold_.y;
     let washed: f32 = 0.7 * formTold_.x;
     let stony_: f32 = cw9_ + cw18_;
     // (And a sand sea's floor, which is a stony desert's.)
@@ -99,6 +102,7 @@ fn formed_() {
     cw18_ *= kept;
     cw21_ *= kept;
     clay_ *= was;
+    loose_ = max(loose_, clay_);
     varnish_ *= kept;
   }
   let low: f32 = 0.9 * max(formTold_.x - formTold_.y, 0.0) * (1.0 - formBare_) * (1.0 - clay_);
@@ -269,6 +273,7 @@ fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dr
   formBare_ = 0.0;
   varnish_ = 0.0;
   clay_ = 0.0;
+  loose_ = 0.0;
   formDry_ = 1.0 - smoothstep(1.2, 1.4, wets);
   if (formTold_.x + formTold_.y > 0.0) {
     formed_();

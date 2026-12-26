@@ -125,6 +125,8 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   if (world_.R_ < ROCK_UNDER_) {
     lines_.x *= 1.0 - cw0_;
   }
+  lines_.x *= 1.0 - loose_;
+  stony_ *= 1.0 - loose_;
   // (What fire laid over them, by its live volcanoes: fire.ts.)
   if (burns()) {
     fireAt(v_q, px);

@@ -10,6 +10,14 @@ fn stonyDesert_(mean: f32, wets: f32, steep: f32) -> f32 {
 // How low (pale, washed) and how high (old, dark) such a place lies on the mean.
 const DESERT_MEAN_: vec2f = vec2f(0.17, 0.36);
 
+// How much more of the old than the mean, 0 (little) to 1 (much), some 4 km across; how much of it is old where so much is, its flats too small to see.
+fn oldThere_(p: vec2f) -> f32 {
+  return smoothstep(0.25, 0.75, sheetBroad_(p, 2, 7157));
+}
+fn oldLies_(old: f32) -> f32 {
+  return mix(0.16, 0.56, old);
+}
+
 // How far within its nearest bed's edge a place is, m, under 0 out of it; how much of its depth a bed keeps whose width is less than what draws it can hold; how much of a thread of
 // the running water's; how much of a head wash.
 var<private> washIn_: f32 = 0.0;
@@ -112,7 +120,7 @@ fn washes_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
   let side: f32 = max(mix(0.5, 2.4, some.y), 0.9 * px);
   let bed: f32 = washKeeps_ * smoothstep(-side, side, washIn_);
   // (More of the old in some countries, more of the young in others, 4 km across; none of it close by a great bed but here and there, where the bed cuts into it.)
-  let old_: f32 = mix(-0.34, 0.16, smoothstep(0.25, 0.75, sheetBroad_(p, 2, 7157)));
+  let old_: f32 = mix(-0.34, 0.16, oldThere_(p));
   let far: f32 = min(-washIn_, 90.0) - 13.0 + 150.0 * (sheetField_(p, 5, 7153) - 0.5 + old_) + 14.0 * (some.x - 0.5) + 3.0 * ragged.x;
   let bank: f32 = max(mix(1.3, 4.5, some.x), 1.1 * px);
   let head: f32 = washHead_ * (1.0 - bed);

@@ -9,8 +9,17 @@ fn sandSea_(wets: f32, steep: f32) -> f32 {
   return (1.0 - smoothstep(0.07, 0.10, wets)) * (1.0 - smoothstep(0.02, 0.06, steep));
 }
 // How much of its floor shows on the mean, and how much sand lies over it, m.
-const SAND_FLOOR_: f32 = 0.34;
+const SAND_FLOOR_: f32 = 0.49;
 const SAND_LIES_: f32 = 4.4;
+
+// How much sand there is, 0 to 1: little here, much there, some 4 km across, and calm sheets of it between.
+fn sandThere_(p: vec2f) -> f32 {
+  return smoothstep(0.2, 0.8, 0.7 * sheetBroad_(p, 2, 7181) + 0.3 * sheetBroad_(p, 0, 7182));
+}
+// How much of its floor so much sand leaves bare, its rows too small to see (summed by chance over 40,000 crests: 0.87 to 0.11, all but straight).
+fn sandLeaves_(sand: f32) -> f32 {
+  return mix(0.87, 0.11, sand);
+}
 
 // Its wind on each face of the sheet's cube: whole numbers, so that a row is the same from cell to cell. .xy down it; the great rows are 1,024 m over its length apart, some 98 m.
 fn duneWind_() -> vec2i {
@@ -72,10 +81,9 @@ fn duneRows_(p: vec2f, wind: vec2i, bare: f32, high: f32, small: bool, salt: i32
   return most;
 }
 
-// A sand sea's shape there: .x how high over its floor, m; .y how much of its floor; .z nothing.
+// A sand sea's shape there: .x how high over its floor, m; .y how much of its floor; .z how much of its sand, told as high: no rock shows through it, however steep (made/cover.wgsl `loose_`).
 fn dunes_(p: vec2f, px: f32) -> vec3f {
-  // (Little sand here, much there, some 4 km across, and calm sheets of it between.)
-  let sand: f32 = smoothstep(0.2, 0.8, 0.7 * sheetBroad_(p, 2, 7181) + 0.3 * sheetBroad_(p, 0, 7182));
+  let sand: f32 = sandThere_(p);
   let bent: vec2f = p + 6.0 * (sheetSoft_(p, 25, 7183) - 0.5) + 1.2 * (1.0 - lost(px, 9.0)) * (sheetSoft_(p, 114, 7184) - 0.5);
   let wind: vec2i = duneWind_();
   let great: vec2f = duneRows_(bent, wind, mix(0.42, 0.0, sand), mix(8.0, 21.0, sand), false, 7190);
@@ -89,5 +97,6 @@ fn dunes_(p: vec2f, px: f32) -> vec3f {
     }
   }
   let h: f32 = great.x + on_;
-  return vec3f(h, 1.0 - smoothstep(0.05, 0.55, h + 0.5 * (sheetSoft_(p, 331, 7185).x - 0.5)), 0.0);
+  let lies: f32 = smoothstep(0.05, 0.55, h + 0.5 * (sheetSoft_(p, 331, 7185).x - 0.5));
+  return vec3f(h, 1.0 - lies, lies);
 }
