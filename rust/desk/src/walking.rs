@@ -112,7 +112,9 @@ impl Walking {
         *self = Walking { done, ..Walking::with(person) };
     }
     fn with(person: Option<crate::personed::Personed>) -> Walking {
-        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::new(), within: false, person, rig: None, view: View::Eyes, drawn: None, done: Default::default(), bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
+        /// Room from the start for so many things met round one: a list that grows as one walks asks for memory in the midst of a frame.
+        const MET: usize = 1024;
+        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::with_capacity(MET), within: false, person, rig: None, view: View::Eyes, drawn: None, done: Default::default(), bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
     }
 }
 impl Walking {
