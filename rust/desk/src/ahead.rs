@@ -1,6 +1,7 @@
 //! Another world got ready to be gone over to, unseen: its sky and its land made on a job's thread, then its scene opened on the card, its
 //! programs compiled aside. Several held, made one at a time.
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::time::Duration;
 use web_time::Instant;
 
@@ -37,16 +38,48 @@ pub struct Ahead {
     /// What its land seen from afar is kept in, being made on a job's thread (`far_land.rs`); the season it was last baked by.
     pub(crate) far: crate::far_land::FarLand,
     pub(crate) season: Option<f64>,
-    /// Its woods, and what lies among them, once begun (`grow`).
+    /// Its woods, and what lies among them, once begun (`grow`); being begun.
     pub(crate) forest: Option<Forest>,
+    pub(crate) growing: Option<base::jobs::Asked<Forest>>,
+    /// Its relief's pages may be wanted soon (`beside.rs`): what makes them no longer gives way to the frame.
+    pub(crate) hurries: Arc<AtomicBool>,
 }
 impl Ahead {
     /// Its woods and what lies among them begun, once: each kind grown on the jobs' threads before one is there (9c, w), not from the switch on. Through
     /// a gate, as soon as its land is made; by ship, as its frame is about to take the jumper. They go on the card after the switch, a little a beat.
+    /// Begun on a job's thread: what grows on a world is worked out from its whole map (46 ms of a frame, 2026-12-26).
     pub fn grow(&mut self, pool: &Pool) {
-        if self.forest.is_none() {
-            self.forest = Some(Forest::new(self.over.place(), pool));
+        if self.forest.is_some() {
+            return;
         }
+        let place = self.over.place();
+        let begun = self.growing.get_or_insert_with(|| {
+            let (place, asks) = (place.clone(), pool.asker());
+            crate::laying::beside(pool, Need::Ahead, move || Forest::new(&place, &asks))
+        });
+        self.forest = match begun.take() {
+            State::Waiting => return,
+            State::Done(f) => Some(f),
+            State::Failed => Some(Forest::new(place, pool)),
+        };
+        self.growing = None;
+    }
+    /// Whether its land is whole, its far land's pages there, its woods begun.
+    fn made(&self) -> bool {
+        self.whole && self.forest.is_some() && (self.scene.afar_there() || !self.scene.afar_able())
+    }
+    /// Whether all it needs to be gone over to is there: that, and what the jumper is drawn by.
+    pub fn laid(&self) -> bool {
+        self.made() && !self.scene.ship_owes()
+    }
+    /// What the jumper is drawn by got ready in its scene, a little a frame, once all else is.
+    pub fn jumper(&mut self, card: &Card) -> Result<(), String> {
+        /// Of its draws' groups, a frame.
+        const MOST: usize = 24;
+        if self.made() {
+            self.scene.ship_ahead(&card.device, MOST)?;
+        }
+        Ok(())
     }
     /// Its land made whole (`Scene::whole_land`): all its relief's pages held from now on, room for all its pieces. What it lacks for it (some
     /// 400 MB of the card's: 66 ms made in a frame) made on a job's thread first (`Scene::whole_asked`), asked the first time; then put in its
@@ -58,8 +91,18 @@ impl Ahead {
         let made = match self.making_whole.as_mut().map(base::jobs::Asked::take) {
             None => {
                 if let Some(asked) = self.scene.whole_asked() {
-                    let device = card.device.clone();
-                    self.making_whole = Some(crate::laying::beside(pool, Need::Ahead, move || asked.make(&device)));
+                    let (device, queue) = (card.device.clone(), card.queue.clone());
+                    // (Before every kind of tree its woods grow; its relief about to be wanted, at once: it was there late, a moon come down to at full
+                    // speed.)
+                    let hurries = self.hurries.clone();
+                    let goes_on = move || {
+                        let late = hurries.load(Relaxed);
+                        if !late {
+                            crate::laying::gives_way();
+                        }
+                        !late
+                    };
+                    self.making_whole = Some(crate::laying::beside(pool, Need::UnderTheFeet, move || asked.make(&device, &queue, goes_on)));
                     return Ok(None);
                 }
                 None
@@ -185,7 +228,7 @@ impl Making {
         if self.made.capacity() == 0 {
             self.made.reserve(SCENES);
         }
-        self.made.push(Ahead { id, world, over, scene, moment: Moment::default(), count: self.count, times: None, whole: false, wants_whole: false, making_whole: None, far: Default::default(), season: None, forest: None });
+        self.made.push(Ahead { id, world, over, scene, moment: Moment::default(), count: self.count, times: None, whole: false, wants_whole: false, making_whole: None, growing: None, hurries: Default::default(), far: Default::default(), season: None, forest: None });
     }
     /// The world left at a switch kept as made, its sky and its land as they were (`over`): its land drawn beside the one gone over to from the
     /// first frame (the seamless-travel rule), none of it made again. Its scene is opened anew, as one made ahead is (`window`: its size and the
@@ -212,9 +255,9 @@ impl Making {
             None => Ok(()),
         }
     }
-    /// Whether one is being made still, its land or its programs.
+    /// Whether one is being made still: its land, its programs, or, about to be gone over to, what that needs.
     pub(crate) fn busy(&self) -> bool {
-        self.begun().is_some() || self.made.iter().any(|a| a.scene.programs.waiting())
+        self.begun().is_some() || self.made.iter().any(|a| a.scene.programs.waiting() || (a.wants_whole && !a.laid()))
     }
     /// Which worlds have their scenes there.
     pub fn held(&self) -> impl Iterator<Item = u32> + '_ {
@@ -228,10 +271,10 @@ impl Making {
     pub fn has(&self, id: u32) -> bool {
         self.made.iter().any(|a| a.id == id)
     }
-    /// Whether all that a switch to that world needs is made: its land whole, its woods begun, the scene the world left is drawn by from then on
+    /// Whether all that a switch to that world needs is made: its own (`Ahead::laid`), the scene the world left is drawn by from then on
     /// (`keeps`; what failed there is made in the switch's frame).
     pub fn laid(&self, id: u32) -> bool {
-        self.get(id).is_some_and(|a| a.whole && a.forest.is_some()) && self.kept.as_ref().is_some_and(|k| k.1.is_there())
+        self.get(id).is_some_and(Ahead::laid) && self.kept.as_ref().is_some_and(|k| k.1.is_there())
     }
     /// The one ready, if it is that world and all its programs are there.
     pub fn take(&mut self, id: u32) -> Option<Ahead> {

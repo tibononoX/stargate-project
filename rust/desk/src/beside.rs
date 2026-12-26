@@ -232,6 +232,7 @@ impl Flown {
         // before any is wanted (`Land::pages_soon`'s margin), as in a scene that had them from the start: `switching.rs`.)
         if a.over.land.pages_soon(&seen) {
             a.wants_whole = true;
+            a.hurries.store(true, std::sync::atomic::Ordering::Relaxed);
         }
         a.over.land.lacks = a.scene.lacks_land();
         a.over.land.afar.able = !*baking && !a.over.land.lacks && a.scene.afar_there() && a.scene.afar_able();

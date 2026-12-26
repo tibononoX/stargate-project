@@ -262,9 +262,9 @@ pub struct WholeMade {
     grass: Vec<(&'static str, wgpu::Buffer, u64)>,
 }
 impl WholeAsked {
-    /// Made, on any thread.
-    pub fn make(self, device: &wgpu::Device) -> WholeMade {
-        let pages = self.pages.map(|fresh| Pages::made(device, world::pieces::PAGES, fresh));
+    /// Made, on any thread, its pages blanked there; `goes_on`: the frame's turn at the card, and whether there is time for it (`blank.rs`).
+    pub fn make(self, device: &wgpu::Device, queue: &wgpu::Queue, goes_on: impl Fn() -> bool) -> WholeMade {
+        let pages = self.pages.map(|fresh| Pages::made(device, world::pieces::PAGES, fresh, |t| crate::blank::blank(device, queue, &[t], &goes_on)));
         let grass = self.grass.into_iter().map(|(name, bytes, usage)| {
             let (b, size) = crate::data::grass_list(device, name, bytes, usage);
             (name, b, size)

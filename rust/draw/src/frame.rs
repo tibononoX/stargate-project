@@ -55,6 +55,8 @@ pub struct Aside {
     pub(crate) standing: Option<Standing>,
     /// Whether anything was told of a gate's water a frame ago (`through.rs`).
     pub(crate) through: bool,
+    /// The sun's maps another scene had, till its own take them (`suns.rs`).
+    pub(crate) suns_left: Option<crate::suns::Left>,
 }
 
 impl Scene {

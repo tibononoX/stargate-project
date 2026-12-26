@@ -5,9 +5,9 @@ Made from the code by `tools docs`, never by hand.
 | Crate | Stands on | Built or tried with | Files | Lines |
 |---|---|---|---|---|
 | `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 177 | 25583 |
-| `base` |  |  | 21 | 3709 |
-| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 233 | 51334 |
-| `draw` | `base`, `packet`, `rules`, `world` | `make` | 389 | 28685 |
+| `base` |  |  | 21 | 3727 |
+| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 233 | 51391 |
+| `draw` | `base`, `packet`, `rules`, `world` | `make` | 390 | 28869 |
 | `forms` | `base`, `rules` | `today` | 225 | 43693 |
 | `frames` | `draw`, `packet`, `ui` |  | 25 | 6315 |
 | `make` |  |  | 13 | 2181 |
