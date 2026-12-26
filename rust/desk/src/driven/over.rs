@@ -8,6 +8,7 @@ use world::other_world::Which;
 
 use super::{Facing, Order};
 use crate::flown::Flown;
+use crate::views::put_flown;
 
 /// An eye put somewhere waits so many frames at the most for its ground to be read there. From so high, m, no ground is read: a few frames, then it is
 /// there all the same.
@@ -167,34 +168,6 @@ pub fn facing(f: &Flown, wide: u32) -> Facing {
 pub fn way(f: &Flown) -> [f64; 2] {
     [crate::whereabouts::heading(f, &f.at), -f.at.pitch.to_degrees()]
 }
-impl Flown {
-    /// The eye, flying, on the way from the world's middle to its sun, so many of that sun's radii from its middle. Refused where that is no nearer than the world: past it the
-    /// height is under its ground, whose sky has no stars.
-    pub(crate) fn near_its_sun(&mut self, radii: f64) -> Result<(), String> {
-        let f = self;
-        let h = &f.over.light.hour.heavens;
-        let across = f.over.light.sky.sun_across(h);
-        let (up, y) = (h.sun, h.sun_far - radii * across - f.over.radius());
-        if y <= 0.0 {
-            return Err(format!("this world is {:.0} of its sun's radii from it: ask for less", h.sun_far / across));
-        }
-        if f.seated {
-            put_flown(f, up, y);
-            // (Its nose to the sun, which is over that place.)
-            if let Some(p) = f.ship.as_mut() {
-                p.flying.ship.q = sim::aloft::quat_of([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]]);
-            }
-            return Ok(());
-        }
-        if f.walks {
-            f.walk();
-        }
-        f.at = world::moment::At { up, y, yaw: f.at.yaw, pitch: f.at.pitch, roll: 0.0 };
-        f.over.follow(&mut f.at);
-        Ok(())
-    }
-}
-
 /// The eye put over a latitude and longitude, so high over its ground, flying, as `--at` puts it.
 fn put(f: &mut Flown, on: [f64; 2], high: f64) {
     if f.walks {
@@ -206,21 +179,4 @@ fn put(f: &mut Flown, on: [f64; 2], high: f64) {
         f.landing = Some(y);
         f.over.follow(&mut f.at);
     }
-}
-/// The jumper one sits in put over a place, the way there from the planet's middle, so high over its ground as its map has it, m: level, its nose and its
-/// speed as they were by the chart laid there.
-fn put_flown(f: &mut Flown, up: [f64; 3], high: f64) {
-    let r = f.over.radius();
-    let mut at = world::moment::At { up, y: high, yaw: 0.0, pitch: 0.0, roll: 0.0 };
-    f.over.follow(&mut at);
-    let under = &f.over.under;
-    let ground = under.coarse(up).max(under.sea().unwrap_or(f64::NEG_INFINITY));
-    let Some(p) = f.ship.as_mut() else { return };
-    let was = p.flying.ship;
-    let ([x, z], nose) = (under.chart.flat(up, r), sim::drive::nose_of(was.q));
-    let mut b = sim::ship::Body::parked([x, ground + high, z], nose[0].atan2(nose[2]));
-    (b.on, b.flies, b.drive, b.touching, b.asleep) = (was.on, was.flies, was.drive, false, false);
-    b.v = sim::drive::nose_of(b.q).map(|n| n * was.v[0].hypot(was.v[1]).hypot(was.v[2]));
-    // (Its flight begun anew: out in space it is kept from the planet's middle, not by its chart.)
-    (p.up, p.chart, p.flying) = (up, under.chart, sim::flying::Flying::new(b));
 }
