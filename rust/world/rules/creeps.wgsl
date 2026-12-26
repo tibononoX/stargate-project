@@ -5,7 +5,7 @@
 
 // How much of a mire of frozen mounds a place is, by its climate and its broad slope; how much of a creeping hillside.
 fn mounded_(mean: f32, summer: f32, wets: f32, flat_: f32) -> f32 {
-  return smoothstep(-6.5, -4.5, mean) * (1.0 - smoothstep(-1.0, 0.5, mean)) * smoothstep(7.0, 9.0, summer) * smoothstep(1.2, 1.8, wets) * (1.0 - smoothstep(0.0008, 0.003, flat_));
+  return smoothstep(-6.5, -4.5, mean) * (1.0 - smoothstep(-1.0, 0.5, mean)) * smoothstep(4.0, 6.0, summer) * smoothstep(1.2, 1.8, wets) * (1.0 - smoothstep(0.0008, 0.003, flat_));
 }
 fn creeping_(mean: f32, summer: f32, wets: f32, steep: f32) -> f32 {
   return (1.0 - smoothstep(-2.0, 0.0, mean)) * smoothstep(-1.0, 2.0, summer) * smoothstep(0.7, 1.2, wets) * smoothstep(0.006, 0.016, steep) * (1.0 - smoothstep(0.16, 0.30, steep));
