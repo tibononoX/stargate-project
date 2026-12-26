@@ -1,6 +1,6 @@
 //! What fire lies near a place, as the rules of the ground are given it: each live volcano's flows, its ash, its springs' pools, drawn from its own number.
 use base::num::V4;
-use base::sums::{round, sin_cos, sqrt};
+use base::sums::{round, sin_cos};
 
 use crate::map::fire::{Drawn, FLOWS, LiveFire, NO_LAVA, POOL_STEP as STEP, POOLS, REACH, TURNS, across_at};
 use crate::map::lava::{LAKE, rag};

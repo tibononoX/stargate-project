@@ -661,7 +661,7 @@ fn main_() {
   }
   // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
   // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
-  c += reflects(min(own_, vec3f(1.0))) * lampsBare_(v_rel, n, 0.0, gateFalls_(v_at, n));
+  c += reflects(min(own_, vec3f(1.0))) * (lampsBare_(v_rel, n, 0.0, gateFalls_(v_at, n)) + lavaMore_(v_rel, n, fireFalls_));
   // (What is molten, as bright as it is; what it lights: firePaint.ts.)
   c += fireGlow_ * (1.0 - planet);
   // (The mist of its valleys is the gate country's, not the sea's.)

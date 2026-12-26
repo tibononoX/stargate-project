@@ -102,7 +102,7 @@ pub struct Block {
     pub gate_chevrons: [f32; 4],
     /// Each one's place, and how far the event horizon's light drowns it (`as_seen`).
     pub gate_lamps: [[f32; 4]; MOST],
-    /// How many molten patches; how open the eye is; how open for what they light, and how much brighter that truly is (`molten_told`).
+    /// How many molten patches; how open the eye is; how much brighter than told what they light truly is (`molten_told`).
     pub lava_on: [f32; 4],
     pub lava_at: [[f32; 4]; MOST_LAVA],
 }
@@ -239,9 +239,9 @@ impl Block {
         self.lava_at.iter_mut().zip(lava).for_each(|(to, v)| *to = narrow(*v));
         self
     }
-    /// What is molten told for an eye used to it: how open it is for what that lights, and how much brighter that truly is (`brighter`), where the shaders read them.
+    /// What is molten, and what it lights, told for an eye used to it: how open that is, and how much brighter it truly is (`brighter`), where the shaders read them.
     pub fn molten_told(mut self, open: f64, cd: f64) -> Block {
-        self.lava_on[2..].copy_from_slice(&[open as f32, cd as f32]);
+        self.lava_on[1..3].copy_from_slice(&[open as f32, cd as f32]);
         self
     }
     /// How many cd/m² more a thing lit by a 1 of it is than its picture says (`world::moment::Used`), where the shaders read it.
