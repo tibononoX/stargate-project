@@ -15,6 +15,7 @@ timed for it. It builds on [the ground](20-the-ground.md) (its parts 8, 9 and 10
 | [07-on-the-light-and-the-ground.md](22-how-plants-look/07-on-the-light-and-the-ground.md) | **Built on the new light and the ground** (the owner: "make sure this plan build on top of the light plan and ground plan"): what each of the two makes and the plants take; the order of the three; what each is asked for. It holds over the other parts |
 | [08-plants-that-creep.md](22-how-plants-look/08-plants-that-creep.md) | Plants that creep over the ground, up the gate and the DHD (PL9); the year in all vegetation |
 | [09-the-right-plants.md](22-how-plants-look/09-the-right-plants.md) | Which plants stood where they could not live, twenty points, and what each has become |
+| [10-the-gate-s-wear.md](22-how-plants-look/10-the-gate-s-wear.md) | The gate and the DHD greened by the plant that climbs them, mossy, dusty, sandy, frosted, under snow, by their place |
 | [Render tricks, 22](../render-tricks/14-plants-lit-and-detailed.md) | What Crysis, Unreal, SpeedTree and others do for leaves at a low cost, with their formulas; cut-outs and thin things far off; what fails; what was looked for and not found |
 
 How each fact is marked, in every part: **[C]** read in the code that day; **[P]** seen in the pictures; **[R]** a page read, named in the part's sources; **[S]** a search's summary, the page not

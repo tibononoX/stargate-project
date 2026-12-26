@@ -49,6 +49,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 5. The gate and its travellers
 
+- **Gates worn by their world**: the gate and its DHD green and mossy under their creepers, dusty in deserts, frosted and under snow in the cold; the signs stay clear
 - **Dial the gate by hand on its DHD**: key by key, with the gate's own symbols; the ring turns, the nine chevrons lock
 - **Step through the wormhole**: it bursts out, settles and closes in time with its sounds; the tunnel lasts as long as the world ahead takes to be ready
 - **A place behind the water**: bright and pale, where one may look round and step back out as long as one's body is not all through; a little further in, the wormhole draws one out into lines. One walks out of the water on the other side, one's outline closing in it

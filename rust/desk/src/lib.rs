@@ -162,6 +162,7 @@ pub mod tour;
 pub mod tries;
 #[cfg(feature = "watch")]
 pub mod watch;
+mod weathered;
 pub mod weigh;
 #[cfg(target_arch = "wasm32")]
 pub mod web;

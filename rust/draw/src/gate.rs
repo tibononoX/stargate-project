@@ -222,6 +222,7 @@ impl crate::scene::Scene {
         if let Some(dhd) = dhd {
             self.dhd_kept(dhd);
         }
+        self.worn_held(device);
         self.regroup(device)
     }
     /// Whether they are, in the numbers it has now.

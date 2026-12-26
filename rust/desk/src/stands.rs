@@ -56,6 +56,9 @@ impl crate::flown::Flown {
             let ground = gated.ground.get_or_insert_with(|| world::moment::gate_foot::GateFoot::new(&place));
             if let Some(foot) = ground.foot(&place, squares, f, &self.over.light.sky.colors) {
                 gated.foot = foot;
+                if let (Some(stands), true) = (ground.stands(&place, squares), in_view) {
+                    self.weathered((card, scene), (&stands, &foot, which.seed), &gated.creepers);
+                }
             }
             if gated.along.is_none() {
                 gated.along = ground.along(&place, squares, world::moment::gate_foot::WATER);
