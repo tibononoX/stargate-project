@@ -16,9 +16,9 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **A whole planet behind every gate**: its own rock, air, warmth, seas and long history, all from one number
 - **From orbit to the ground, no loading**: one land all the way down, with no cover and no loading screen
 - **Mountains, volcanoes and craters**: ranges each with its age, height and width, side valleys, plains at their feet; volcanoes and craters where the world's past left them
-- **Rivers, lakes and seas to walk into**: the rain finds its way down and carves its valleys; waves, reefs and tidal flats; one walks down into the water, onto its bed
-- **Climates, seasons and glaciers**: warmth and rain worked out all over the planet, 32 kinds of cover that follow, glaciers in the mountains, floes on cold seas
-- **Soil, stones and moss underfoot**: every ground in several looks by its place, fallen leaves in their season, moss under damp woods; each world's own rocks, fallen or carried by a river, by ice, by wind
+- **Rivers, lakes and seas to walk into**: the rain finds its way down and carves its valleys; waves, reefs and tidal flats; one walks down into the water, onto its bed; in the cold, lakes frozen under blown snow, some smooth, some cracked deep into their clear ice
+- **Climates, seasons and glaciers**: warmth and rain worked out all over the planet, 32 kinds of cover that follow, glaciers in the mountains, ending in cliffs of broken ice, with open cracks and towers of ice on them; floes on cold seas
+- **Soil, stones and moss underfoot**: every ground in several looks by its place, fallen leaves in their season, small sticks and moss under the woods; each world's own rocks, fallen or carried by a river, by ice, by wind
 - To come: lava's rubble, puddles, frost (The ground)
 
 ## 2. Plants and wildlife
