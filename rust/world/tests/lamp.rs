@@ -58,7 +58,7 @@ fn a_world_opened_after_another_waits_for_its_own_ground() {
     let when = When { time, played: time, since: 0.05, forced: Some(WeatherKind::Clear) };
     let mut m = Moment::default();
     for (there, on) in [(false, 0.0), (true, 1.0), (false, 0.0)] {
-        over.back.ground = there.then(|| [base::num::V4::new(0.5, 0.5, 0.5, 1.0); world::moment::LAYERS]);
+        over.back.ground = there.then(|| core::array::from_fn(|_| Default::default()));
         over.at(&at, &v, &worlds.get(id).unwrap().squares, &when, &mut m);
         assert!(m.frame.u_groundOn == on, "{} for textures there: {there}", m.frame.u_groundOn);
     }
