@@ -204,12 +204,24 @@ mod tests {
     /// An address dialled lights its chevrons one after another, none twice and none gone out, its ring going round meanwhile; at the end its wormhole.
     #[test]
     fn a_dialling_lights_its_chevrons_one_by_one() {
-        let mut d = Dialled::new(3000, Some(0.0));
+        use sim::dhd_use::Spot;
+        let mut d = Dialled::new(3000, None);
         let keys = forms::dhd::layout::dhd_keys(&forms::dhd::layout::dhd_glyphs(d.machine.planet(HERE).expect("here is in its book").poo, None));
         let mut look = forms::dhd::look::look_of(&keys, None, "");
+        // (Its keys pressed one after another, then its dome.)
+        d.pick(HERE + 1);
+        let glyphs: Vec<_> = d.sequence().chars().filter_map(|c| keys.iter().position(|k| rules::glyphs::glyph_by_id(k.glyph.id).is_some_and(|g| g.letter == c))).collect();
+        assert_eq!(glyphs.len(), 7, "an address and the point of origin here");
+        let mut parts = glyphs.into_iter().map(Spot::Key).chain([Spot::Dome]);
         let (mut lit, mut angle, mut turned) = (vec![0], None, 0.0f64);
         for k in 0..6000 {
-            let doing = d.beat(&keys, 1.0e9 + f64::from(k) * 16.0, &mut look);
+            let now = 1.0e9 + f64::from(k) * 16.0;
+            if k % 100 == 1
+                && let Some(part) = parts.next()
+            {
+                d.press_part(part, &keys, now);
+            }
+            let doing = d.beat(&keys, now, &mut look);
             if doing.lit != lit[lit.len() - 1] {
                 lit.push(doing.lit);
             }

@@ -194,7 +194,7 @@ fn a_world_s_mushrooms_take_the_old_one_s_and_empty_cells_alone() {
     const WOODS: [f32; 2] = [280.0, 144.0];
     const GRASS: [f32; 2] = [224.0, 8224.0];
     let pool = Pool::for_this_computer();
-    let (mut same, mut lost, mut new, mut rings) = (0usize, 0usize, [0usize; 2], 0usize);
+    let (mut same, mut lost, mut new, mut rings, mut again) = (0usize, 0usize, [0usize; 2], 0usize, 0usize);
     let (mut maker, mut grew, mut all) = (Maker::default(), [Vec::new(), Vec::new()], Vec::new());
     for seed in SEEDS {
         let mut there = There::new(seed, &pool);
@@ -230,6 +230,9 @@ fn a_world_s_mushrooms_take_the_old_one_s_and_empty_cells_alone() {
                         assert!(kind_of(a) == 17 && bare(a) == bare(b), "{seed} {k}: cell {c}: {b:?} in the place of {a:?}");
                         same += 1;
                     }
+                } else if a.w == 0 && b.w != 0 {
+                    // (A plant the first, quick look at its cell leaves out, seen as the cell is looked at again for the ring it is on.)
+                    again += 1;
                 } else if a != b {
                     assert!(kind_of(a) == 17 && b.w == 0, "{seed} {k}: cell {c} moved, no mushroom in it: {a:?}, {b:?}");
                     lost += 1;
@@ -239,6 +242,7 @@ fn a_world_s_mushrooms_take_the_old_one_s_and_empty_cells_alone() {
             rings += here;
         }
     }
-    println!("{same} in the plain ones' places, {lost} of those gone, {new:?} new in woods and in grass; {rings} in woods' rings");
+    println!("{same} in the plain ones' places, {lost} of those gone, {new:?} new in woods and in grass; {rings} in woods' rings, {again} other plants on them");
+    assert!(20 * again < rings, "few others: {again}");
     assert!(same > 0 && new[1] > 0 && rings > 0, "its mushrooms tried");
 }

@@ -76,7 +76,7 @@ Another size of patch: `PATCH`. What a patch tells its tufts: its 48 numbers, wh
 - A kind's 32 pictures are the same by its genes and its seed, to the byte, painted whole or a part at a time: `a_kind_s_pictures_are_the_same_by_its_seed`; two seeds of the same genes apart (over a tenth of their texels' cover a quarter apart): `two_seeds_of_the_same_genes_are_apart`; bunches against a sod and bristles against flat blades apart: `habits_and_sections_are_apart`.
 - No head is cut off at a picture's top, whatever its form and awns: `no_head_is_cut_off_at_the_top`; nothing over its sides: `nothing_over_a_picture_s_sides_nor_top`.
 - A kind's 32 pictures are painted in 16 ms at the most on one thread (the middle of 18 kinds; timed by the test): `thirty_two_pictures_a_kind_are_painted_quickly`.
-- Today's nine, given as genes, are seen far off within 0.04 of what the game showed of them (2026-12-16): `today_s_nine_as_genes_are_seen_as_today`.
+- The nine grasses keep their looks from afar, within 0.02 of what they were on 2026-12-26: `the_nine_are_seen_far_off_as_they_were`.
 - A walker leaves a place each stride behind them, standing leaves none more, put elsewhere or gone none: `a_walker_leaves_a_way_behind`.
 - The grass's salts (6000 to 6019, docs/plant-maker-plan/01) are written only in its files and each once, none of them outside the block: `the_plant_maker_s_salts_are_its_families_own`.
 - A square's covers are packed whole: its two most, how far north, how many trees left, the first's share at each corner, read back from two numbers: `a_squares_covers_are_packed_whole`.

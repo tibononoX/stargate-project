@@ -7,7 +7,17 @@ use forms::grass::{EACH, GRASSES, HIGH, KINDS, PER_KIND, WIDE, card_pictures, ca
 
 /// The nine grasses as they are seen far off, by the game's own measure (2026-12-26): how much of their ground's colour and of their own dry one, at each of
 /// `SLANTS`, in `GRASSES`' order.
-const SEEN: [[[f64; 2]; 3]; 9] = [[[0.0; 2]; 3]; 9];
+const SEEN: [[[f64; 2]; 3]; 9] = [
+    [[0.723, 0.231], [0.721, 0.233], [0.747, 0.206]],
+    [[0.845, 0.109], [0.840, 0.113], [0.851, 0.102]],
+    [[0.994, 0.0], [0.993, 0.0], [0.995, 0.0]],
+    [[0.599, 0.349], [0.598, 0.350], [0.634, 0.315]],
+    [[0.865, 0.118], [0.856, 0.125], [0.892, 0.093]],
+    [[0.531, 0.422], [0.530, 0.423], [0.569, 0.384]],
+    [[0.880, 0.094], [0.865, 0.107], [0.890, 0.086]],
+    [[0.792, 0.170], [0.791, 0.170], [0.812, 0.147]],
+    [[0.741, 0.221], [0.740, 0.221], [0.758, 0.200]],
+];
 /// How far they may be seen from that.
 const NEAR: f64 = 0.02;
 /// The most a kind's 32 pictures may take on one thread, ms (part 02: some 16).
