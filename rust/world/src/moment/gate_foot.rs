@@ -8,7 +8,7 @@ use rules::light::V3;
 
 use super::place::Chart;
 use super::things::LIVES;
-use super::under::drawn;
+use super::cells::drawn;
 use crate::given::Frame;
 use crate::map::ways::dot;
 use crate::numbers::covers::COVERS;

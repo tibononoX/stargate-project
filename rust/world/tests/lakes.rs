@@ -133,7 +133,7 @@ fn no_wall_stands_round_a_lake_and_its_ice_holds_one_up() {
         high.push(here.bed);
         if here.water > 1.0 {
             let top = here.bed + here.water;
-            let stands = |season: f32, from: f64, on: f64| (ground.bottom(p, d, f64::INFINITY, (season, from)) - on).abs() < 0.01;
+            let stands = |season: f32, from: f64, on: f64| (ground.bottoms(p, &[d], season)[0].under(f64::INFINITY, from) - on).abs() < 0.01;
             deep += 1;
             held += usize::from(ground.iced(p, d, -1.0) && stands(-1.0, top + 1.0, top) && stands(-1.0, top - 2.0, here.bed));
             let ice = ground.iced(p, d, 1.0);

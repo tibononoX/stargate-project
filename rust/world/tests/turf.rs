@@ -47,6 +47,14 @@ fn a_patch_of_grass_has_its_ground() {
     let world = worlds.get(id).unwrap();
     let p = world.placed().unwrap();
     assert!(ground.hold(p, [0.0, 1.0, 0.0], |k| world.squares.get(k)));
+    // (Eight at a time it is read as one by one.)
+    let ways: Vec<_> = (0..100).map(|k| chart.way([f64::from(k) * 1.7 - 80.0, f64::from(k % 13) * 5.0 - 30.0], p.globe.radius)).collect();
+    let mut high = [0.0; 100];
+    ground.beds(p, &ways, &mut high);
+    for (w, h) in ways.iter().zip(high) {
+        let (one, held) = (ground.bed(p, *w), ground.bottoms(p, &[*w], 0.5)[0].under(f64::INFINITY, f64::NEG_INFINITY));
+        assert!((h - one).abs() < 1e-3 && (held - one).abs() < 1e-3, "{h} and {held} m where it is {one}");
+    }
     let (mut worst, mut covers) = (0f64, std::collections::BTreeMap::new());
     for ((i, j), n) in &made {
         assert_eq!([n[0], n[1], n[2]], [*i as f32 * PATCH as f32, *j as f32 * PATCH as f32, 1.0]);

@@ -12,7 +12,7 @@ All that is made by place and kept a while: one way for tiles, pieces, trees, pi
 
 **Door**: `Cache` (`beat`, `want`, `wanted` (whether it is this beat already), `settle`, `to_make`, `made`, `failed`, `get`, `old`, `told`; `growing`: so many slots at first, as many as `most` once one more is wanted; `grow`: all of them now), `Place`, `Found`; `there` (the slot and the thing in one look); `quick`: `QuickMap`, `QuickSet`, the standard ones without their guard against keys chosen by an enemy, for what a frame looks up by the thousand.
 
-Door sum: `5ce01542`
+Door sum: `4cdce63d`
 
 ## In and out
 
