@@ -1,5 +1,4 @@
 import { expect, test } from 'vitest';
-import { GATHER_MS } from './turn.mjs';
 import { call, plain, queue, stepped, stopped, usual } from './turnBoard.mjs';
 
 test('a command is told in plain words, the session\'s own first', () => {
@@ -14,8 +13,9 @@ test('a command is told in plain words, the session\'s own first', () => {
 test('the line is shown in the order it is to start', () => {
   const t = (id, who, asked, more) => ({ id, who, asked, ...more });
   const all = [t('a', 'main', 1, { started: 1 }), t('b', 'main', 2), t('c', 'load', 3, { timing: true }), t('d', 'plants', 4)];
-  expect(queue(all, 10).map((x) => x.id)).toEqual(['d', 'b', 'c']);
-  expect(queue(all, 3 + GATHER_MS).map((x) => x.id)).toEqual(['c', 'd', 'b']);
+  expect(queue(all, 10).map((x) => x.id)).toEqual(['c', 'd', 'b']);
+  // (It waits for an open copy that holds no turn: the others go on.)
+  expect(queue(all.map((o) => (o.timing ? { ...o, copies: ['editor'] } : o)), 10).map((x) => x.id)).toEqual(['d', 'b', 'c']);
 });
 
 test('how long a turn usually takes comes from those before it, or is not told', () => {

@@ -40,12 +40,12 @@ pub fn takes(done: &[Done], t: &Ticket) -> i64 {
 
 /// Whether nothing starts before the timing that is first in line, not even where a turn is free.
 pub fn timing_next(turns: &Turns) -> bool {
-    turns.mode.timings() && turns.gather.is_none() && turns.next.first().is_some_and(|t| t.timing && !t.play && t.copies.is_empty())
+    shuts(turns) && turns.next.first().is_some_and(|t| t.timing && !t.play)
 }
 
 /// Whether a timing waits for what runs alone, others short enough before it in line.
-pub fn shuts(turns: &Turns, now: i64) -> bool {
-    turns.mode.timings() && door_closed(&[&turns.running[..], &turns.next[..]].concat(), now, false)
+pub fn shuts(turns: &Turns) -> bool {
+    turns.mode.timings() && door_closed(&[&turns.running[..], &turns.next[..]].concat(), false)
 }
 
 pub fn third(turns: &Turns) -> Third {

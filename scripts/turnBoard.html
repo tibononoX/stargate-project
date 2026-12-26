@@ -90,7 +90,6 @@ const live=S.sessions.filter(s=>busy(s)||(open(s)&&now()-s.last<2*36e5)||(!s.sto
 const cards=live.map(card).sort((a,b)=>a.order-b.order).map(x=>x.c);
 $('cards').replaceChildren(...(cards.length?cards:[el('p','none','No session at work.')]));
 $('next').replaceChildren(...(S.next.length?S.next.map((t,i)=>{const e=el('li','',el('span','n',String(i+1)),el('span','',el('b','',t.title),t.doing+(t.timing?' (timing, alone)':'')),el('span','t',run(now()-t.asked)));e.title=t.command;return e}):[el('p','none','Nobody waits.')]));
-if(S.gather)$('next').append(el('p','none',`The timing waits for others to join it, until ${hm(S.gather)} at the latest.`));
 $('done').replaceChildren(...(S.done.length?S.done.slice(0,9).map(t=>{const e=el('li','',el('time','',hm(t.ended)),el('span','',el('b','',t.title),t.doing),el('span',t.ok?'t':'t bad',t.ok?span(t.ended-t.started):`failed, ${span(t.ended-t.started)}`));e.title=t.command;return e}):[el('p','none','Nothing yet.')]));
 $('calmbox').hidden=!calm.length;$('calm').replaceChildren(...calm.slice(0,8).map(s=>el('li','',el('span','',s.title),el('span','t',span(now()-s.last)))));
 const d=S.today,tile=(a,b)=>el('div','',el('dt','',a),el('dd','',b));
