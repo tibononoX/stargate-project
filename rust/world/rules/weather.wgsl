@@ -65,7 +65,7 @@ fn low_(x: f32, y: f32, km: f32, c: vec4f, e: vec4f) {
   let f: vec3f = frontAt_(x, y, e.x, e.y, km);
   let u: f32 = f.z;
   let size: f32 = min(km / 900.0, 1.6);
-  let at: f32 = f.x + size * (200.0 * broad_ + 90.0 * fine_);
+  let at: f32 = f.x + size * (230.0 * broad_ + 170.0 * fine_);
   let warm: f32 = ease_(-0.35, 0.5, f.y);
   let young: f32 = 1.0 - ease_(0.1, 0.5, c.z);
   let grown: f32 = c.x * ease_(0.0, 0.12, c.z) * (0.55 + 0.45 * c.y);
@@ -76,10 +76,12 @@ fn low_(x: f32, y: f32, km: f32, c: vec4f, e: vec4f) {
   let out: f32 = size * mix(mix(cold, 700.0, warm), 330.0, young) * clamp(1.0 + 2.4 * broad_, 0.6, 1.5);
   let in_: f32 = -size * mix(150.0, 90.0, warm);
   let from_: f32 = ease_(in_ - 70.0, in_ + 70.0, at);
-  let band: f32 = from_ * (1.0 - ease_(0.35 * out, 1.1 * out, at)) * long_;
+  // (Its rear edge sharp, its fore side thinning out: as a front is seen from orbit.)
+  let band: f32 = from_ * (1.0 - ease_(0.0, 1.5 * out, at)) * long_;
   let head: f32 = 0.9 * exp_(-2.0 * u * u) * ease_(0.35, 0.8, c.z) * ease_(-60.0, 60.0, at);
   // (Torn at its edges, whole at its heart.)
-  let deck: f32 = 0.95 * ease_(0.12, 0.8, max(band, head) + max(band, head) * (2.2 * fine_ + 0.9 * broad_));
+  let whole: f32 = max(band, head);
+  let deck: f32 = 0.95 * ease_(0.1, 1.05, whole * (1.0 + 3.4 * fine_ + 1.2 * broad_)) * (0.6 + 0.4 * long_);
   sky_.middle = over_(sky_.middle, grown * deck);
   sky_.low = over_(sky_.low, grown * max(0.8 * deck, 0.0));
   // (Its high cloud, thrown out ahead of its warm front and over its head.)
@@ -144,7 +146,7 @@ fn between_(d: vec3f, band: f32, much: f32) {
   sky_.high = over_(sky_.high, 0.7 * wet * ease_(0.0, 0.14, broad_));
   sky_.rain = max(sky_.rain, towers);
   let trades: f32 = ease_(4.0, 10.0, a) * (1.0 - ease_(edge - 4.0, edge + 6.0, a));
-  sky_.low = over_(sky_.low, much * (0.4 * trades * ease_(0.0, 0.2, fine_ + 0.9 * broad_) + 0.55 * ease_(edge + 26.0, edge + 40.0, a) * ease_(-0.06, 0.12, broad_)));
+  sky_.low = over_(sky_.low, much * (0.35 * trades * ease_(-0.02, 0.26, fine_ + 0.9 * broad_) + 0.55 * ease_(edge + 26.0, edge + 40.0, a) * ease_(-0.06, 0.12, broad_)));
   sky_.high = over_(sky_.high, much * 0.35 * ease_(edge, edge + 14.0, a) * ease_(0.05, 0.2, broad_ + 0.3 * fine_));
 }
 

@@ -15,6 +15,7 @@ struct WeatherAsk_ { middle: vec4f, across: vec4f, down: vec4f, side: vec4i, lon
 fn weatherPlace_(at: vec2i, side: i32, from_: i32, picture: i32) -> i32 {
   return picture * weatherAsk_.long_.x + from_ + at.y * max(side, 64) + at.x;
 }
+fn weatherPut_(at: vec2i, side: i32, picture: i32, v: u32) { weatherMade_[weatherPlace_(at, side, 0, picture)] = v; }
 @compute @workgroup_size(8, 8)
 fn worked(@builtin(global_invocation_id) id: vec3u) {
   let side: i32 = weatherAsk_.side.x;
@@ -33,17 +34,12 @@ fn worked(@builtin(global_invocation_id) id: vec3u) {
   let low: vec2f = wind.w * vec2f(dot(wind.xyz, east), dot(wind.xyz, north));
   // (Snow under some 1 degree, rain over 3; how thick its columns are, by what it is till its kinds are told: weather 2c.)
   let white: f32 = 1.0 - ease_(1.0, 3.0, ground.y);
-  let pictures = array<u32, 6>(
-    pack4x8unorm(vec4f(s.low, 0.0, 0.0, 0.0)),
-    pack4x8unorm(vec4f(s.middle, 0.0, s.high, 0.0)),
-    pack4x8unorm(vec4f(s.tower, 0.0, s.rain, white * 0.333)),
-    pack4x8unorm(vec4f(aloft, low * 2.0) / 320.0 + 0.5),
-    pack4x8unorm(vec4f(0.0, 0.0, (ground.y + 80.0) / 160.0, 0.0)),
-    pack2x16float(vec2f(8.0 * s.low + 12.0 * s.middle + 40.0 * s.tower, 1.5 * s.high)),
-  );
-  for (var k: i32 = 0; k < 6; k++) {
-    weatherMade_[weatherPlace_(at, side, 0, k)] = pictures[k];
-  }
+  weatherPut_(at, side, 0, pack4x8unorm(vec4f(s.low, 0.0, 0.0, 0.0)));
+  weatherPut_(at, side, 1, pack4x8unorm(vec4f(s.middle, 0.0, s.high, 0.0)));
+  weatherPut_(at, side, 2, pack4x8unorm(vec4f(s.tower, 0.0, s.rain, white * 0.333)));
+  weatherPut_(at, side, 3, pack4x8unorm(vec4f(aloft, low * 2.0) / 320.0 + 0.5));
+  weatherPut_(at, side, 4, pack4x8unorm(vec4f(0.0, 0.0, (ground.y + 80.0) / 160.0, 0.0)));
+  weatherPut_(at, side, 5, pack2x16float(vec2f(8.0 * s.low + 12.0 * s.middle + 40.0 * s.tower, 1.5 * s.high)));
 }
 @compute @workgroup_size(8, 8)
 fn halved(@builtin(global_invocation_id) id: vec3u) {

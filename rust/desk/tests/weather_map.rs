@@ -1,0 +1,166 @@
+//! The weather's map on the card (draw/src/weather_map.rs): it holds what the processor has, at its hours and between them; no world's number in a program.
+mod common;
+#[path = "../../world/examples/weather/png.rs"]
+mod png;
+
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::Instant;
+
+use base::bytemuck::Zeroable;
+use base::jobs::{Need, Pool};
+use desk::card::Card;
+use desk::open;
+use desk::told::By;
+use draw::weather_map::{WINDOWS, WeatherMap, asked};
+use world::given::Systems_;
+use world::map::ways::V3;
+use world::weather::systems::{Lows, Made, Systems, over, way};
+use world::worlds::{Placed, Which, Worlds};
+
+const RAD: f64 = std::f64::consts::PI / 180.0;
+const HOUR: f64 = 480_000.0;
+const SIDE: u32 = 512;
+
+fn placed(seed: u32, pool: &Pool) -> Arc<Placed> {
+    let mut worlds = Worlds::new(1, 64, pool.threads());
+    let id = worlds.ask(Which::gate(seed), Need::Ahead, pool).expect("room for it");
+    while !worlds.get(id).is_some_and(|w| w.ready()) {
+        worlds.beat(&[], pool);
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    worlds.get(id).and_then(|w| w.placed()).expect("placed").clone()
+}
+fn map(card: &Card, pool: &Pool, p: &Placed) -> WeatherMap {
+    let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
+    WeatherMap::new(&card.device, &card.queue, pool, &trust, p, SIDE)
+}
+/// Beats till it is whole at a moment, seen from `eye`; how many faces and windows were made.
+fn whole(card: &Card, m: &mut WeatherMap, of: (&Made, &Placed), at: (f64, V3)) -> usize {
+    let (from, mut made) = (Instant::now(), 0);
+    loop {
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        made += m.beat(&card.queue, &mut encoder, of, at, 1);
+        card.queue.submit([encoder.finish()]);
+        assert!(m.failed().is_none(), "{:?}", m.failed());
+        if m.whole() {
+            return made;
+        }
+        assert!(from.elapsed().as_secs() < 120, "its programs do not come");
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+}
+/// The processor's own at the same places: low, middle, high, towers, rain.
+fn own(p: &Placed, made: &Made, hours: f64, ways: &[[f32; 4]]) -> Vec<[f32; 5]> {
+    let (mut room, mut all, mut told) = (Lows::new(), Systems::new(), Box::new(Systems_::zeroed()));
+    let table = &p.mapped.plan.weather;
+    made.at(table, hours, &mut room, &mut all);
+    all.give(&made.tracks, &mut told);
+    let one = |w: &[f32; 4]| {
+        let d = [w[0], w[1], w[2]].map(f64::from);
+        let o = over(&p.numbers, &told, d, table.land_at(d));
+        [o.low, o.middle, o.high, o.tower, o.rain]
+    };
+    ways.iter().map(one).collect()
+}
+fn apart(a: &[[f32; 8]], b: &[[f32; 5]]) -> f32 {
+    let of = |(a, b): (&[f32; 8], &[f32; 5])| (0..5).map(|k| (a[k] - b[k]).abs()).sum::<f32>() / 5.0;
+    a.iter().zip(b).map(of).sum::<f32>() / a.len() as f32
+}
+/// Ways spread evenly all over it.
+fn all_over(n: usize) -> Vec<[f32; 4]> {
+    let one = |k: usize| {
+        let d = way((1.0 - 2.0 * (k as f64 + 0.5) / n as f64).asin(), (k as f64 * 2.399_963).rem_euclid(std::f64::consts::TAU));
+        [d[0] as f32, d[1] as f32, d[2] as f32, 1.0]
+    };
+    (0..n).map(one).collect()
+}
+
+/// At its hours it is the processor's own, but for what lies between two texels; between them, moved along the wind, nearer to it than one laid over the other
+/// is; round the eye its windows are finer than all of it; and from one hour to the next only one half of it is made.
+#[test]
+fn it_holds_what_the_processor_has() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let (d, q) = (&card.device, &card.queue);
+    let ways = all_over(20_000);
+    for seed in [3000, 114] {
+        let p = placed(seed, &pool);
+        let made = p.weather();
+        let (mut m, eye) = (map(&card, &pool, &p), way(52.0 * RAD, 0.4));
+        assert_eq!(whole(&card, &mut m, (&made, &p), (HOUR, eye)), 16);
+        let first = asked(d, q, &m, &ways).expect("asked");
+        let at_first = apart(&first, &own(&p, &made, HOUR, &ways));
+        assert_eq!(whole(&card, &mut m, (&made, &p), (HOUR + 0.5, eye)), 0, "made again within its hour");
+        let half = asked(d, q, &m, &ways).expect("asked");
+        assert_eq!(whole(&card, &mut m, (&made, &p), (HOUR + 1.0, eye)), 8, "only its next hour");
+        let second = asked(d, q, &m, &ways).expect("asked");
+        let truth = own(&p, &made, HOUR + 0.5, &ways);
+        let laid: Vec<[f32; 8]> = first.iter().zip(&second).map(|(a, b)| std::array::from_fn(|k| (a[k] + b[k]) / 2.0)).collect();
+        let (moved, laid) = (apart(&half, &truth), apart(&laid, &truth));
+        // (Within its nearer window, a pixel a tenth of a kilometre.)
+        let near: Vec<[f32; 4]> = (0..2000)
+            .map(|k| {
+                let (r, a) = (0.6 * WINDOWS[1] / p.mapped.map.radius_km * (f64::from(k) / 2000.0).sqrt(), f64::from(k) * 2.4);
+                let d = way(52.0 * RAD + r * a.sin(), 0.4 + r * a.cos() / (52.0 * RAD).cos());
+                [d[0] as f32, d[1] as f32, d[2] as f32, 0.05]
+            })
+            .collect();
+        let near = apart(&asked(d, q, &m, &near).expect("asked"), &own(&p, &made, HOUR + 1.0, &near));
+        println!("{seed}: {at_first:.4} apart at its hour, {moved:.4} half an hour on ({laid:.4} were one laid over the other), {near:.4} by the eye; {:.0} MB", m.bytes() as f64 / 1e6);
+        assert!(at_first < 0.02 && moved < 0.02 && moved < laid && near < 0.006);
+        if let Ok(file) = std::env::var("WEATHER_PICTURE") {
+            let (wide, tall) = (1600, 800);
+            let all: Vec<[f32; 4]> = (0..wide * tall)
+                .map(|k| {
+                    let d = way((0.5 - (k / wide) as f64 / tall as f64) * 180.0 * RAD, ((k % wide) as f64 / wide as f64 - 0.5) * 360.0 * RAD);
+                    [d[0] as f32, d[1] as f32, d[2] as f32, 25.0]
+                })
+                .collect();
+            let told = asked(d, q, &m, &all).expect("asked");
+            let white = |o: &[f32; 8]| 1.0 - (1.0 - 0.85 * o[0]) * (1.0 - 0.95 * o[1]) * (1.0 - 0.55 * o[2]) * (1.0 - o[3]);
+            let rgb: Vec<u8> = told.iter().flat_map(|o| [22.0, 46.0, 84.0].map(|c| (c + (245.0 - c) * white(o)) as u8)).collect();
+            png::written(&format!("{file}-{seed}.png"), wide, tall, &rgb).expect("written");
+        }
+    }
+}
+
+/// No world's own number stands in a program's text: every text is the build's, and the only numbers given to one as it is made are the kind of a tile and
+/// whether the screen brightens.
+#[test]
+fn no_world_s_number_is_in_a_program() {
+    for p in draw::bound::made::PROGRAMS {
+        for text in [p.corners, p.pixels, p.run].into_iter().flatten() {
+            for line in text.lines().filter(|l| l.trim_start().starts_with("override ")) {
+                assert!(["override KIND", "override BRIGHTENS"].iter().any(|k| line.trim_start().starts_with(k)), "{}: {line}", p.name);
+            }
+        }
+    }
+}
+
+/// How long the card takes for a face of it and for a window: in a turn asked for with `--timing` alone.
+#[test]
+#[ignore = "a timing"]
+fn how_long_it_takes() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let p = placed(3000, &pool);
+    let made = p.weather();
+    let (mut m, eye) = (map(&card, &pool, &p), way(52.0 * RAD, 0.4));
+    whole(&card, &mut m, (&made, &p), (HOUR, eye));
+    let mut each = |go: &mut dyn FnMut(&mut wgpu::CommandEncoder, usize) -> usize| {
+        let mut took = Vec::new();
+        for k in 0..60 {
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            let n = go(&mut encoder, k);
+            let from = Instant::now();
+            card.queue.submit([encoder.finish()]);
+            card.device.poll(wgpu::PollType::wait_indefinitely()).expect("done");
+            took.push((from.elapsed().as_secs_f64() * 1e3, n));
+        }
+        took.sort_by(|a, b| a.0.total_cmp(&b.0));
+        took[30]
+    };
+    let nothing = each(&mut |_, _| 0);
+    // (An hour on each time: a half whole, its six faces and its two windows.)
+    let hour = each(&mut |e, k| m.beat(&card.queue, e, (&made, &p), (HOUR + 1.0 + k as f64, eye), 6));
+    println!("nothing: {:.3} ms; {} faces and windows: {:.3} ms, {:.3} each", nothing.0, hour.1, hour.0, (hour.0 - nothing.0) / hour.1 as f64);
+}

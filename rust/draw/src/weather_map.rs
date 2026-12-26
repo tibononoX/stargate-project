@@ -379,3 +379,51 @@ fn ground_of(device: &wgpu::Device, side: u32) -> wgpu::Texture {
         texture_binding_view_dimension: None,
     })
 }
+/// What it holds at places, asked of the card through its reader and waited for: for tests and tools, never in a frame. Each a way and how much ground a pixel
+/// holds, km; each told its low, middle, high clouds and its towers, how hard it rains, what falls, its two columns.
+pub fn asked(device: &wgpu::Device, queue: &wgpu::Queue, map: &WeatherMap, ways: &[[f32; 4]]) -> Result<Vec<[f32; 8]>, String> {
+    use wgpu::BufferUsages as U;
+    let (of, size) = (program("weather_asked"), ways.len() as u64 * 32);
+    let buffer = |size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some("the weather asked"), size, usage, mapped_at_creation: false });
+    let (list, out, back) = (buffer(size / 2, U::STORAGE | U::COPY_DST), buffer(size, U::STORAGE | U::COPY_SRC), buffer(size, U::MAP_READ | U::COPY_DST));
+    queue.write_buffer(&list, 0, bytemuck::cast_slice(ways));
+    let fourth = crate::groups::layout(device, "the weather asked", of.own);
+    let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: None, bind_group_layouts: &[None, None, None, Some(&fourth)], immediate_size: 0 });
+    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some(of.name), source: wgpu::ShaderSource::Wgsl(of.run.ok_or("it does not run")?.into()) });
+    let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+        label: Some(of.name),
+        layout: Some(&layout),
+        module: &module,
+        entry_point: Some(of.entry),
+        compilation_options: Default::default(),
+        cache: None,
+    });
+    let entries: Vec<_> = of
+        .own
+        .iter()
+        .map(|b| wgpu::BindGroupEntry {
+            binding: b.at,
+            resource: match READ.iter().position(|n| *n == b.name) {
+                Some(0) => map.told.as_entire_binding(),
+                Some(5) => wgpu::BindingResource::Sampler(&map.smooth),
+                Some(k) => wgpu::BindingResource::TextureView(&map.views[k - 1]),
+                None if b.name == "weatherWays_" => list.as_entire_binding(),
+                None => out.as_entire_binding(),
+            },
+        })
+        .collect();
+    let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &fourth, entries: &entries });
+    let mut encoder = device.create_command_encoder(&Default::default());
+    {
+        let mut pass = encoder.begin_compute_pass(&Default::default());
+        pass.set_pipeline(&pipeline);
+        pass.set_bind_group(3, &group, &[]);
+        pass.dispatch_workgroups((ways.len() as u32).div_ceil(64), 1, 1);
+    }
+    encoder.copy_buffer_to_buffer(&out, 0, &back, 0, size);
+    queue.submit([encoder.finish()]);
+    back.slice(..).map_async(wgpu::MapMode::Read, |_| {});
+    device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
+    let data = back.slice(..).get_mapped_range().map_err(|e| format!("{e:?}"))?;
+    Ok(data.chunks_exact(32).map(bytemuck::pod_read_unaligned).collect())
+}

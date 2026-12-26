@@ -1,7 +1,7 @@
 # 19. The lows and their fronts
 
 Part of [RUST_WEATHER_PLAN](../RUST_WEATHER_PLAN.md); cut out of [part 04](04-the-model.md), the model, on 2026-12-23. **The systems of the model's second scale**: where the lows are born,
-how many, how they move and die, and how their fronts are drawn. **Nothing built.** The check of 2026-12-23 ([part 18](18-the-check-of-2026-12-23.md), 1.1, 1.2, 1.4,
+how many, how they move and die, and how their fronts are drawn. **Built on 2026-12-26** (weather 2a): what its pictures changed is at the end, [as built](#as-built). The check of 2026-12-23 ([part 18](18-the-check-of-2026-12-23.md), 1.1, 1.2, 1.4,
 1.5 and 1.7) changed it, and the owner took its advice that day ("Yes, take it", [part 13](13-questions.md)): more lows, their fronts' shape set from pictures
 before anything is built on top. **Figures said to be the try's** come from a small model made outside the repository, my reading of the plan and not the game's
 code: they are where weather 2a starts, and its pictures from orbit judge them.
@@ -58,3 +58,23 @@ where warm air advances, the cold front where cold air does**.
 - **How far a place is from a front, and on which side**, is what the layers ask (the cut, [part 04](04-the-model.md#the-cut-by-the-climate)). The front is the steep line carried by the turns: the place is
   carried back through the summed turns to its latitude before them; its distance from the steep line there, over how much the turns squeeze the ground at the
   place (the slope of that carried latitude, from the same sums), is the signed distance to the front, in km, at a cost per low near [reasoned, not tried].
+
+## As built
+
+Weather 2a, on 2026-12-26 (`world/src/weather/systems/`, `world/rules/weather.wgsl`, [its page](../../rust/docs/systems/weather-and-ground.md)). The figures are ours
+unless a source is told above; the counts are over ten years on a world given the Earth's size, day and air.
+
+- **Each low carries its own steep line**, wound round its own middle; the summed twist of one line for a whole hemisphere is gone. Tried first outside the game: one
+  line summed gave thin rings round the pole, closer than a fifth of their length. A low's own reads as a leaf at birth, a comma, then an occluded one, and a dying
+  one only pales: its turn is left as it is, with no sum worked out twice.
+- **Its shape**: wound up to 250°, over 1 + u²; the line from under its middle to 0.75 of its radius away by three quarters of its life; its cold front 2.9 radii long,
+  its warm one 1.7; its cold band sharp behind, thinning out before it and along its tail.
+- **Families**: a wave is born 1.35 to 1.95 radii back along its parent's cold front, whose tail then ends at 1.5; odds 0.95, then 0.75, then 0.52.
+- **None in another**: a low is not born where an earlier one would come within 0.75 of the larger's radius over the life they share, so no two middles lie within
+  0.3 of one (a test, over two years).
+- **Counted**: a low within 1,000 km of a place under the track every 3.8 days in one half, 4.0 in the other (3.4 to 4.8 by place), 9 alive a ring, 43 systems at once
+  at most. This is at the rare end of the 3 to 4 days asked; `ODDS` (`lows.rs`) moves it.
+- **Other worlds**: the slots by a world's size and day, two to eight a ring, 24 in all; what is slower or larger is stretched with it.
+- **Left for later**: the storm tracks' births by coast and current (weather 1b's fields), a locked world's own storm, dust storms, a giant's bands (weather 14); between
+  the systems a stand-in (`between_`) until the climate's shares cut every cloud (weather 2c). No band nearer than a fifth of its length is held by the winding's
+  limit and judged on the sheets: it is not measured on them.
