@@ -33,7 +33,7 @@ fn a_tap_of_the_walk_key_toggles_walking() {
 #[test]
 fn the_left_stick_has_the_dead_zone_it_is_given() {
     let goes = |tilt: f64, dead: f64| {
-        let pads = [Pad { id: "Pad", standard: true, axes: &[0.0, tilt, 0.0, 0.0], seen: &[], buttons: &[] }];
+        let pads = [Pad { id: "Pad", standard: true, axes: &[0.0, tilt, 0.0, 0.0], seen: &[], pushed: &[], buttons: &[] }];
         Feet::default().read(&Now { keys: &[], mouse: [0.0; 2], pads: &pads }, &Binds::default().foot, true, dead).z
     };
     for dead in [0.0, 0.05, 0.18, 0.4] {
@@ -55,7 +55,7 @@ fn looking_round_is_asked_as_today() {
     assert_eq!(stick_ask(0.15, 2.0, 0.2), 0.0);
     assert_eq!(stick_ask(1.0, 1.8, 0.2), -1.0);
     let axes = [0.0, 0.0, -0.6, 0.98];
-    let pads = [Pad { id: "Pad", standard: true, axes: &axes, seen: &[], buttons: &[] }, Pad { id: "Stick", standard: false, axes: &[0.0, 0.0, 1.0, 1.0], seen: &[], buttons: &[] }];
+    let pads = [Pad { id: "Pad", standard: true, axes: &axes, seen: &[], pushed: &[], buttons: &[] }, Pad { id: "Stick", standard: false, axes: &[0.0, 0.0, 1.0, 1.0], seen: &[], pushed: &[], buttons: &[] }];
     let now = Now { keys: &[], mouse: [0.0; 2], pads: &pads };
     let [turn, way] = look_of(&now, &l);
     assert!((turn - (0.4f64 / 0.75).powi(2)).abs() < 1e-12 && way == -1.0, "{turn} {way}");
@@ -91,7 +91,7 @@ fn its_keys_stop_at_the_notch_until_pressed_again() {
     own.axes[0].push(AxisBind::Axis(Source::Axis(Some(Arc::from("Lever")), 0), Tuning { dead: DEAD[0], full: true, ..TUNING }));
     for (lever, least, most) in [(0.3, 0.55, 0.74), (0.95, 0.9, 1.0)] {
         let axes = [lever];
-        t.on(&own, &Now { keys: &[], mouse: [0.0; 2], pads: &[Pad { id: "Lever", standard: false, axes: &axes, seen: &[true], buttons: &[] }] }, 1.0 / 120.0);
+        t.on(&own, &Now { keys: &[], mouse: [0.0; 2], pads: &[Pad { id: "Lever", standard: false, axes: &axes, seen: &[true], pushed: &[], buttons: &[] }] }, 1.0 / 120.0);
         assert!((least..=most).contains(&t.set), "{lever}: {}", t.set);
     }
 }
@@ -106,7 +106,7 @@ fn a_lever_not_heard_from_asks_nothing() {
         b.axes[0] = vec![lever(full)];
         let mut throttle = Throttle::default();
         let mut beat = |axes: &[f64], seen: &[bool]| {
-            let pads = [Pad { id: "Lever", standard: false, axes, seen, buttons: &[] }];
+            let pads = [Pad { id: "Lever", standard: false, axes, seen, pushed: &[], buttons: &[] }];
             let now = Now { keys: &[], mouse: [0.0; 2], pads: &pads };
             throttle.on(&b, &now, 1.0 / 60.0);
             (throttle.set, flight_of(&b, &now, &mut [0.0; 6], 1.0 / 60.0, false)[0])
@@ -144,7 +144,7 @@ fn the_controls_one_begins_with_fly_it() {
     }
     let pad = |axes: [f64; 4], pressed: Option<usize>| {
         let buttons: [(bool, f64); 16] = std::array::from_fn(|k| if pressed == Some(k) { (true, 1.0) } else { (false, 0.0) });
-        asks(&Now { keys: &[], mouse: [0.0; 2], pads: &[Pad { id: "Pad", standard: true, axes: &axes, seen: &[], buttons: &buttons }] })
+        asks(&Now { keys: &[], mouse: [0.0; 2], pads: &[Pad { id: "Pad", standard: true, axes: &axes, seen: &[], pushed: &[], buttons: &buttons }] })
     };
     for (button, way, sign) in [(7, 0, 1.0), (6, 0, -1.0), (5, 1, 1.0), (4, 1, -1.0)] {
         alone(&format!("button {button}"), way, sign, pad([0.0; 4], Some(button)));
@@ -158,4 +158,23 @@ fn the_controls_one_begins_with_fly_it() {
             assert_eq!(held_of(&b.buttons[action], &Now { keys: &[Key::of(key)], mouse: [0.0; 2], pads: &[] }), held, "{key} for {code}'s");
         }
     }
+}
+/// An axis bound as a button is pressed from half its way on, all or nothing, and let go only from four tenths back: held about half way it does not flicker;
+/// a lever's way is counted from the end it rests at, and one not heard from is not pressed.
+#[test]
+fn an_axis_is_pressed_from_half_its_way() {
+    use sim::binds::{Press, Pushed, Way};
+    let binds = |way| [Press::Axis(Some("Stick".into()), 0, way)];
+    let mut kept = Pushed::default();
+    let mut on = |v: f64, seen: bool, way: Way| {
+        kept.step(&[v], &[seen], |_, _| ());
+        let pads = [Pad { id: "Stick", standard: false, axes: &[v], seen: &[seen], pushed: &kept.0, buttons: &[] }];
+        held_of(&binds(way), &Now { keys: &[], mouse: [0.0; 2], pads: &pads })
+    };
+    let went = [0.0, 0.45, 0.51, 0.46, 0.51, 0.41, 0.39, 0.45].map(|v| on(v, true, Way::Up));
+    assert_eq!(went, [false, false, true, true, true, true, false, false]);
+    assert!(!on(-0.9, true, Way::Up) && on(-0.9, true, Way::Down) && !on(0.0, true, Way::Down));
+    assert!(!on(-1.0, true, Way::FromLow) && !on(-0.1, true, Way::FromLow) && on(0.05, true, Way::FromLow) && on(-0.1, true, Way::FromLow));
+    assert!(!on(1.0, true, Way::FromHigh) && on(-0.2, true, Way::FromHigh));
+    assert!(!on(0.0, false, Way::FromLow), "not heard from");
 }

@@ -54,6 +54,8 @@ pub enum Act {
     Down,
     Left,
     Right,
+    /// Still held, asked again.
+    RightOn,
     /// What is in hand done: its key down, then let go.
     Do,
     Done,
@@ -136,7 +138,7 @@ impl Shown {
                     *t = if held { before + dt } else { 0.0 };
                     let again = |t: f64| ((t - AGAIN[0]) / AGAIN[1]).floor().max(-1.0);
                     if held && (takes || rings || rung) && (!was || !rings && again(*t) > again(before)) {
-                        self.act(way);
+                        self.act(if was && way == Act::Right { Act::RightOn } else { way });
                     }
                 }
                 _ => {}
@@ -152,7 +154,7 @@ const MAP_HOLD: f64 = 0.4;
 const PUSHED: f64 = 0.25;
 /// The devices with so many axes of each standard controller alone (2: its left stick's; 0: neither stick's).
 fn sticks_kept<'a>(pads: &[Pad<'a>; crate::pads::MOST], n: usize) -> [Pad<'a>; crate::pads::MOST] {
-    pads.map(|p| if p.standard { Pad { axes: &p.axes[..p.axes.len().min(n)], ..p } } else { p })
+    pads.map(|p| if p.standard { Pad { axes: &p.axes[..p.axes.len().min(n)], pushed: &p.pushed[..p.pushed.len().min(n)], ..p } } else { p })
 }
 pub struct Controls {
     pub binds: Binds,
@@ -310,7 +312,7 @@ impl Controls {
     /// A beat's asks: `mouse`, how far it moved for this beat, px; `at`, the eye, whose way the mouse turns out of the seat; a free eye's
     /// hands and speed.
     pub fn read(&mut self, held: &Held, mouse: [f64; 2], seen: Seen, at: &At, (h, speed): (&Hands, f64), dt: f64) -> Asked {
-        let pads: [Pad; crate::pads::MOST] = std::array::from_fn(|i| held.pads.get(i).map_or(Pad { id: "", standard: false, axes: &[], seen: &[], buttons: &[] }, |h| Pad { id: &h.id, standard: h.standard, axes: &h.axes, seen: &h.seen, buttons: &h.buttons })); let now = Now { keys: &held.keys, mouse: self.stick, pads: &pads[..held.pads.len().min(crate::pads::MOST)] };
+        let pads: [Pad; crate::pads::MOST] = std::array::from_fn(|i| held.pads.get(i).map_or(Pad { id: "", standard: false, axes: &[], seen: &[], pushed: &[], buttons: &[] }, |h| Pad { id: &h.id, standard: h.standard, axes: &h.axes, seen: &h.seen, pushed: &h.pushed.0, buttons: &h.buttons })); let now = Now { keys: &held.keys, mouse: self.stick, pads: &pads[..held.pads.len().min(crate::pads::MOST)] };
         self.touched(&now, mouse, seen.shows[2]);
         let [pad_uses, pad_views] = self.used_by_pad(&now, seen.seated, dt);
         let (pilots, piloting) = (seen.pilots, seen.pilots && seen.on);
@@ -321,7 +323,9 @@ impl Controls {
         let tabbed = if pilots && seen.tabs { binds::DISPLAY_BACK..binds::TAB_RIGHT + 1 } else { 0..0 };
         let zoomed = if pilots && seen.zooms { &b[binds::ZOOM_IN..=binds::ZOOM_OUT] } else { &[] };
         let taken = &[taken, &b[tabbed.clone()], zoomed][..];
-        let down = [binds::ENGINE, binds::MODE, binds::LIGHTS, binds::RAMP].iter().enumerate().fold(0u8, |bits, (k, which)| bits | u8::from(pilots && held_past(&b[*which], taken, &now)) << k);
+        // (Followed out of the seat too: what is held as one sits down is not pressed then.)
+        let held_down = [binds::ENGINE, binds::MODE, binds::LIGHTS, binds::RAMP].iter().enumerate().fold(0u8, |bits, (k, which)| bits | u8::from(held_past(&b[*which], taken, &now)) << k);
+        let down = if pilots { held_down } else { 0 };
         let [up, takes, rings] = seen.shows.map(|s| s && pilots);
         self.displays.read(&self.binds, &now, [up, takes, rings, pilots, pilots && seen.tabs, seen.zooms], dt);
         let uses = held.keys.contains(&self.own[0]) || pad_uses;
@@ -342,7 +346,7 @@ impl Controls {
         if leaves && self.leave >= binds::LEAVE_HOLD && before < binds::LEAVE_HOLD {
             does |= LEAVE;
         }
-        self.was = (down, uses);
+        self.was = (held_down, uses);
         // (The mouse: the jumper's stick while its engine is on; one's head in free view; out of the seat, the eye's way while its button is held.)
         let held_look = self.free_asked(&now, &seen);
         // (What a controller's right stick asks of looking round, by itself.)

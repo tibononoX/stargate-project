@@ -123,10 +123,6 @@ impl ByMode {
         if let Some((at, radius, name)) = &picked {
             self.places.target(painter, &here, (*at, *radius, name.as_str()));
         }
-        // (Where it goes, out of sight: in flight and in space, not while it hovers.)
-        if flight.mode != Mode::Hover {
-            crate::hud_space::going(painter, glass, flight.going);
-        }
         self.places.lay(painter, &here);
         self.places.name(painter, &here, at.y - under.coarse(at.up).max(land.sea.unwrap_or(f64::NEG_INFINITY)));
         self.own(painter, (laid, edged, flight, glass), (land, forest), (at, b, high), shows);

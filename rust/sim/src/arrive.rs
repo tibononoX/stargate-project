@@ -268,7 +268,8 @@ impl<'a> Rules<'a> {
     }
     /// How far from a body's middle it stops over it, with no place picked there, m.
     pub fn over(&self, of: Which) -> f64 {
-        self.met().find(|(b, _)| b.key == of).map_or(OVER_BODY, |(b, m)| b.radius + m.ground + OVER_BODY.max(OVER_TOP * m.top))
+        // (A star: at its edge.)
+        self.met().find(|(b, _)| b.key == of).map_or(OVER_BODY, |(b, m)| if matches!(of, Which::Sun | Which::Star(_)) { crate::space::edge_of(b) } else { b.radius + m.ground + OVER_BODY.max(OVER_TOP * m.top) })
     }
     /// Its sea's radius, m; its own; the jumper's numbers.
     pub fn sea(&self) -> f64 {

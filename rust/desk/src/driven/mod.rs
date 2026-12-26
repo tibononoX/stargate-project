@@ -89,7 +89,9 @@ impl Pad {
     /// As a device plugged in is read.
     pub fn held(&self) -> crate::pads::Held {
         let buttons = (0..crate::pads::BUTTONS).map(|k| if self.down.contains(&k) { (true, 1.0) } else { (false, 0.0) }).collect();
-        crate::pads::Held { id: "A driven controller".into(), standard: true, axes: self.sticks.to_vec(), seen: vec![true; 4], buttons, ..Default::default() }
+        let mut held = crate::pads::Held { id: "A driven controller".into(), standard: true, axes: self.sticks.to_vec(), seen: vec![true; 4], buttons, ..Default::default() };
+        held.pushed.step(&held.axes, &held.seen, |_, _| {});
+        held
     }
 }
 

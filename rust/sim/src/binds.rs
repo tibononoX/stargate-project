@@ -32,11 +32,66 @@ impl core::fmt::Debug for Key {
 }
 /// A device by its name; none: any controller laid out as the standard one.
 pub type Device = Option<Arc<str>>;
-/// What is pressed: a key, or a device's button (a trigger's as far as it is pulled).
+/// Which way an axis goes to count as pressed: from its middle, to its + or its - end; or, one that rests at an end (a pedal, a lever), off its low or its high end.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Way {
+    Up,
+    Down,
+    FromLow,
+    FromHigh,
+}
+pub const WAYS: [Way; 4] = [Way::Up, Way::Down, Way::FromLow, Way::FromHigh];
+impl Way {
+    /// The way of an axis that rested there and is now there.
+    pub fn of(rest: f64, now: f64) -> Way {
+        match (rest, now > rest) {
+            (r, _) if r < -0.5 => Way::FromLow,
+            (r, _) if r > 0.5 => Way::FromHigh,
+            (_, true) => Way::Up,
+            _ => Way::Down,
+        }
+    }
+    /// How far along that way an axis is, 0 to 1.
+    fn far(self, v: f64) -> f64 {
+        match self {
+            Way::Up => v,
+            Way::Down => -v,
+            Way::FromLow => 0.5 * (v + 1.0),
+            Way::FromHigh => 0.5 * (1.0 - v),
+        }
+    }
+}
+/// An axis is pressed from so far along its way on, and let go from so far back: no hand holds it so still that it would flicker (the owner, 2026-12-26:
+/// "read them as a 0/1 button too (when the axis reaches like 25 or 50%").
+const ON: f64 = 0.5;
+const OFF: f64 = 0.4;
+/// Which of its ways each axis of a device is pressed, kept from beat to beat: a bit a way.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Pushed(pub [u8; 32]);
+impl Pushed {
+    /// Those that are these too; those that are not these.
+    pub fn of(self, these: &Pushed) -> Pushed {
+        Pushed(std::array::from_fn(|i| self.0[i] & these.0[i]))
+    }
+    pub fn but(self, these: &Pushed) -> Pushed {
+        Pushed(std::array::from_fn(|i| self.0[i] & !these.0[i]))
+    }
+    /// A beat of them, those heard from (`Pad::seen`); `fresh` told of each that is pressed by it.
+    pub fn step(&mut self, axes: &[f64], seen: &[bool], mut fresh: impl FnMut(usize, Way)) {
+        for (i, bits) in self.0.iter_mut().enumerate() {
+            let was = *bits;
+            let v = axes.get(i).filter(|_| seen.get(i).copied().unwrap_or(true));
+            *bits = v.map_or(0, |v| WAYS.iter().enumerate().fold(0, |b, (k, w)| b | u8::from(w.far(*v) >= if *bits >> k & 1 == 1 { OFF } else { ON }) << k));
+            WAYS.iter().enumerate().filter(|(k, _)| (*bits & !was) >> k & 1 == 1).for_each(|(_, w)| fresh(i, *w));
+        }
+    }
+}
+/// What is pressed: a key, a device's button (a trigger's as far as it is pulled), or its axis one way (all or nothing).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Press {
     Key(Key),
     Button(Device, usize),
+    Axis(Device, usize, Way),
 }
 /// Where an axis comes from: a device's, or the mouse as a stick (across, or up and down).
 #[derive(Clone, Debug, PartialEq)]
@@ -214,6 +269,8 @@ pub struct Pad<'a> {
     pub axes: &'a [f64],
     /// Whether each axis has told where it is yet (a lever may only once it moves): one that has not asks nothing. None told of: all have.
     pub seen: &'a [bool],
+    /// Which ways each is pressed (`Pushed`). None told of: by where it is now.
+    pub pushed: &'a [u8],
     pub buttons: &'a [(bool, f64)],
 }
 /// What is held this beat: the keys down, the mouse as a stick (each way -1 to 1), the devices.
@@ -232,6 +289,13 @@ pub fn press_of(p: Option<&Press>, now: &Now) -> f64 {
         None => 0.0,
         Some(Press::Key(k)) => f64::from(u8::from(now.keys.contains(k))),
         Some(Press::Button(device, index)) => pads_of(now, device).fold(0.0, |most: f64, pad| most.max(pad.buttons.get(*index).map_or(0.0, |b| b.1))),
+        Some(Press::Axis(device, index, way)) => {
+            let on = |p: &Pad| match p.pushed.get(*index) {
+                Some(bits) => bits >> (*way as u8) & 1 == 1,
+                None => p.seen.get(*index).copied().unwrap_or(true) && p.axes.get(*index).is_some_and(|v| way.far(*v) >= ON),
+            };
+            f64::from(u8::from(pads_of(now, device).any(on)))
+        }
     }
 }
 /// Where an axis is (-1 to 1), as it comes: the furthest from its middle of those it may be.

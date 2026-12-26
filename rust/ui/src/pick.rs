@@ -1,5 +1,5 @@
 //! A key, a button or a stick picked for a slot of the controls by pressing or moving it; what is opened to be tuned.
-use sim::binds::{Key, Press, Source};
+use sim::binds::{Key, Press, Source, Way};
 
 use crate::controls::{self, Bound, Slot};
 use crate::settings::Settings;
@@ -10,6 +10,8 @@ use crate::stored::Stored;
 /// ever taken but swept from end to end (the owner, 2026-12-22: "the axis of my virpil, while recognized in the device list, doesn't want to
 /// bind in the control menus").
 const PUSHED: f32 = 0.5;
+/// Back near enough to where it rested.
+const BACK: f32 = 0.25;
 /// How far the mouse is moved to be picked, px.
 const MOVED: f64 = 60.0;
 
@@ -43,6 +45,8 @@ pub struct Pick {
     moved: [f64; 2],
     /// Where each device's axes were when the wait began (a throttle or pedals rest anywhere): an axis is picked as it leaves it.
     rest: Vec<(String, Vec<Option<f32>>)>,
+    /// The axis just taken for a pair's one way, by its device's name: not taken for the other till it is back near where it rested.
+    spent: Option<(String, usize)>,
 }
 
 impl Pick {
@@ -55,6 +59,7 @@ impl Pick {
         if !self.taking() {
             self.moved = [0.0; 2];
             self.rest.clear();
+            self.spent = None;
             return (false, false);
         }
         let button = pad.first().map(|(d, i)| Press::Button(d.as_deref().map(std::sync::Arc::from), *i));
@@ -78,7 +83,10 @@ impl Pick {
             }
             return (false, true);
         }
-        let stick = self.moved_axis();
+        // (An axis moved: itself, or where a button is asked, pressed that way.)
+        let went = self.moved_axis();
+        let pushed = went.clone().and_then(|(s, way)| if let Source::Axis(d, i) = s { Some(Press::Axis(d, i, way)) } else { None });
+        let stick = went.map(|w| w.0);
         self.moved = [self.moved[0] + moved[0].abs(), self.moved[1] + moved[1].abs()];
         let mouse = if self.moved[0].max(self.moved[1]) > MOVED { Some(if self.moved[0] > self.moved[1] { Source::MouseX } else { Source::MouseY }) } else { None };
         if self.find {
@@ -96,11 +104,15 @@ impl Pick {
         } else if key.is_some_and(|k| k.code() == "Delete") {
             None
         } else {
-            key.map(|k| Bound::Press(Press::Key(k))).or(if controls::keys_alone(slot) { None } else { button.map(Bound::Press) })
+            key.map(|k| Bound::Press(Press::Key(k))).or(if controls::keys_alone(slot) { None } else { button.or(pushed).map(Bound::Press) })
         };
         let clears = key.is_some_and(|k| k.code() == "Delete") && !controls::keys_alone(slot) && !controls::takes_axis(slot);
         if got.is_none() && !clears {
             return (false, !pressed.is_empty());
+        }
+        if let Some(Bound::Press(Press::Axis(d, i, _))) = &got {
+            let pad = self.pads.iter().find(|p| d.as_ref().map_or(p.standard, |d| **d == *p.name));
+            self.spent = pad.map(|p| (p.name.clone(), *i));
         }
         let mut c = s.controls.controls();
         controls::set(&mut c, slot, got);
@@ -117,8 +129,8 @@ impl Pick {
 impl Pick {
     /// The axis of any device moved furthest from where it was when the wait began, once one is moved `PUSHED` from it (another moved a little
     /// with it, a stick's twist as it is pushed, is not taken); with no device, a standard pad's.
-    fn moved_axis(&mut self) -> Option<Source> {
-        let mut found: Option<(f32, Source)> = None;
+    fn moved_axis(&mut self) -> Option<(Source, Way)> {
+        let mut found: Option<(f32, (Source, Way))> = None;
         for p in &self.pads {
             let k = match self.rest.iter().position(|r| r.0 == p.name) {
                 Some(k) => k,
@@ -143,8 +155,15 @@ impl Pick {
                         r
                     }
                 };
+                if self.spent.as_ref().is_some_and(|(name, k)| *k == i && *name == p.name) {
+                    if (v - r).abs() < BACK {
+                        self.spent = None;
+                    }
+                    continue;
+                }
                 if (v - r).abs() >= PUSHED && found.as_ref().is_none_or(|f| (v - r).abs() > f.0) {
-                    found = Some(((v - r).abs(), Source::Axis(if p.standard { None } else { Some(std::sync::Arc::from(p.name.as_str())) }, i)));
+                    let of = Source::Axis(if p.standard { None } else { Some(std::sync::Arc::from(p.name.as_str())) }, i);
+                    found = Some(((v - r).abs(), (of, Way::of(f64::from(r), f64::from(*v)))));
                 }
             }
         }
@@ -156,6 +175,45 @@ impl Pick {
 mod tests {
     use super::*;
 
+    /// Where a button is asked, an axis moved is taken as pressed that way: a stick from its middle, a pedal off its end; it is kept, read back and named.
+    #[test]
+    fn an_axis_is_taken_where_a_button_is_asked() {
+        let mut s = Settings::default();
+        let slot = |s: &Settings| controls::get(&s.controls.controls(), Slot::Button { button: sim::binds::LIGHTS, index: 0 });
+        for (rest, to, way, name) in [(0.0, 0.7, Way::Up, "VKB: Axis 3 (Z) +"), (0.0, -0.7, Way::Down, "VKB: Axis 3 (Z) -"), (-1.0, 0.1, Way::FromLow, "VKB: Axis 3 (Z)"), (1.0, 0.1, Way::FromHigh, "VKB: Axis 3 (Z)")] {
+            let pad = |v: f32| vec![crate::PadShown { name: "VKB".into(), standard: false, axes: vec![None, None, Some(v)], buttons: vec![] }];
+            let mut p = Pick { slot: Some(Slot::Button { button: sim::binds::LIGHTS, index: 0 }), pads: pad(rest), ..Pick::default() };
+            p.take(&mut s, &[], &[], [0.0; 2]);
+            assert!(p.taking());
+            p.pads = pad(to);
+            assert_eq!(p.take(&mut s, &[], &[], [0.0; 2]), (true, true));
+            let bound = slot(&s).expect("bound");
+            assert_eq!(bound, Bound::Press(Press::Axis(Some("VKB".into()), 2, way)));
+            assert_eq!(controls::bound_name(&bound), name);
+        }
+        for (i, way, name) in [(0, Way::Up, "Left stick right"), (1, Way::Up, "Left stick down"), (3, Way::Down, "Right stick up")] {
+            assert_eq!(controls::way_name(true, i, way), name);
+        }
+        assert_eq!(controls::way_name(false, crate::HAT + 1, Way::Up), "Hat 1 up");
+    }
+    /// A pair's two ways by one stick: pushed for the one and still held, it is not taken for the other; let back and pushed the other way, it is.
+    #[test]
+    fn a_pair_takes_both_ways_of_a_stick() {
+        let mut s = Settings::default();
+        let mut c = s.controls.controls();
+        let slot = controls::add_keys(&mut c, 3);
+        let Some(Slot::AxisKey { axis, bind, .. }) = slot else { panic!("a pair") };
+        s.controls = Stored::from(&c);
+        let mut p = Pick { slot, ..Pick::default() };
+        let mut at = |p: &mut Pick, v: f32| {
+            p.pads = vec![crate::PadShown { name: "VKB".into(), standard: false, axes: vec![Some(v)], buttons: vec![] }];
+            p.take(&mut s, &[], &[], [0.0; 2]).0
+        };
+        assert_eq!([0.0, -0.8, -0.9, -0.6, -0.05, 0.02, 0.8].map(|v| at(&mut p, v)), [false, true, false, false, false, false, true]);
+        let c = s.controls.controls();
+        let way = |plus| controls::get(&c, Slot::AxisKey { axis, bind, plus });
+        assert_eq!([way(false), way(true)], [Way::Down, Way::Up].map(|w| Some(Bound::Press(Press::Axis(Some("VKB".into()), 0, w)))));
+    }
     #[test]
     fn what_is_pressed_is_found() {
         let mut s = Settings::default();

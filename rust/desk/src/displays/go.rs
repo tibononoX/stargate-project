@@ -1,38 +1,41 @@
 //! WHERE TO GO: the display off the pillar (rust/docs/systems/the-jumpers-hud-displays.md; docs/rust-plan/16-flying-better/06-the-displays.md, step 4; the mockup's `going`
-//! and `sight`): one list, the Stargate, one's own marks, then the nearest of the land's places and of the sky's bodies; the row in hand large, its fact and its time there;
+//! and `sight`): one list, every body of the system under what it goes round, and under the world the jumper is by, while it is close, its Stargate, one's own marks and the
+//! nearest of its places (the owner, 2026-12-26); the row in hand large, its fact and its time there;
 //! beside it the place itself in small, a line from it to where it is on the glass; bare icons over it say which are kept. It is made as it is called and holds still:
 //! nothing moves under the cursor. Eight rows are shown, gone softly where there is more. Nothing here asks the computer for memory once its lists have their room.
+pub mod about;
 mod laid;
+mod tree;
 
 use core::fmt::Write;
 
-use rules::bodies::{BodyWorld, Role, SystemBodies, SystemBody};
-use rules::moons::MoonSurface;
-use rules::sky::BodyAir;
-use rules::system::PlanetKind;
-use sim::space::Which as Key;
+use rules::bodies::SystemBodies;
 use world::other_world::Which;
 
-use super::called::eased;
+use super::called::{eased, gone};
 use super::hand::{Kind, P2};
 use super::heights::Round;
 use super::sheet::go_spine;
-use super::small::{Ball, V3};
+use super::small::V3;
 use crate::arriving::Aim;
 use crate::hud_painter::Words;
 use crate::hud_places::{Here, Places};
-pub use laid::{behind, go, on_the_land};
+use about::Known;
+pub use laid::{behind, details, go, on_the_land};
 
 /// Where its first row is and how far each is under the last; so many shown; how wide it is.
 const TOP: f64 = 216.0;
 const PITCH: f64 = 32.0;
 const SHOWN: usize = 8;
-const WIDE: f64 = 238.0;
-/// So many of the land's places, of the sky's bodies and of one's own marks at the most.
+const WIDE: f64 = 250.0;
+/// How far in a row is under the one it belongs to.
+const IN: f64 = 12.0;
+/// What is on a world is listed no higher over it than so many of its radii.
+const CLOSE: f64 = 1.0;
+/// So many of the land's places and of one's own marks at the most.
 const LANDS: usize = 24;
 /// So many of one kind of place at the most where all is listed: a coast's ten river mouths would hide its one volcano. This world alone listed: every one.
 const EACH: usize = 3;
-const SKIES: usize = 32;
 pub const MARKS: usize = 32;
 /// A row picked, the list goes by itself so long after, s.
 const SHUT: f64 = 0.45;
@@ -66,9 +69,12 @@ pub struct Mark {
     pub at: V3,
     pub fact: Words,
 }
+/// A row of the list.
 #[derive(Clone, Copy)]
-struct Row {
+pub struct Row {
     of: Of,
+    /// How many it is under.
+    deep: usize,
     kind: Kind,
     name: Words,
     fact: Words,
@@ -77,14 +83,6 @@ struct Row {
     radius: f64,
     /// How far from its middle to its edge it is seen in small, m.
     wide: f64,
-}
-/// What is known of a body for good: its kind, how it looks in small, its name and its fact.
-#[derive(Clone, Copy)]
-struct Known {
-    kind: Kind,
-    ball: Ball,
-    name: Words,
-    fact: Words,
 }
 /// The gate as its DHD has it now: how many of its chevrons are locked, whether it is open and for how long yet, s; how far its ring is turned, radians.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -104,6 +102,16 @@ pub struct Near<'a> {
 pub struct State {
     of: Option<Which>,
     known: Vec<Known>,
+    /// Its bodies in the list's order, how many each is under.
+    order: Vec<(u32, usize)>,
+    /// Whether the jumper is close to the world it is by; whether it is in space.
+    close: bool,
+    aloft: bool,
+    /// Whether what is in hand is told on its screen, and how far that is out.
+    details: bool,
+    detailed: f64,
+    /// The same, less as the jumper's display, which lies there, is out: what is not told there is told in the list.
+    pub screen: f64,
     rows: Vec<Row>,
     /// The list is to be made again: it was called, another kind is kept, a mark was set.
     anew: bool,
@@ -131,6 +139,8 @@ pub struct State {
     pub kept: Option<super::marks::Kept>,
     /// The icon the cursor is on.
     pub tip: Option<usize>,
+    /// Which body the jumper is by.
+    me: u32,
     dial: Dial,
     ages: [f64; 9],
     open: f64,
@@ -143,6 +153,12 @@ impl Default for State {
         State {
             of: None,
             known: Vec::new(),
+            order: Vec::new(),
+            close: true,
+            aloft: false,
+            details: true,
+            detailed: 1.0,
+            screen: 1.0,
             rows: Vec::new(),
             anew: true,
             lands: 0,
@@ -161,6 +177,7 @@ impl Default for State {
             taking: None,
             kept: None,
             tip: None,
+            me: u32::MAX,
             dial: Dial::default(),
             ages: [-1.0; 9],
             open: 0.0,
@@ -238,13 +255,25 @@ impl State {
     }
     /// What is in hand picked: marked on the glass from now on; or let go, if it was.
     pub fn pick(&mut self) {
-        let Some(r) = self.rows.get(self.sel) else { return };
+        let Some(r) = self.rows.get(self.sel).filter(|r| self.goes(r)) else { return };
         (self.away, self.came) = (false, None);
         if self.picked == Some(r.of) {
             self.picked = None;
         } else {
             (self.picked, self.since, self.shut) = (Some(r.of), 0.0, true);
         }
+    }
+    /// Whether one may go to it: not to the world whose air one flies in.
+    fn goes(&self, r: &Row) -> bool {
+        self.aloft || r.of != self.order_own()
+    }
+    /// The screen that tells of what is in hand called, or put away.
+    pub fn told_more(&mut self) {
+        self.details = !self.details;
+    }
+    /// How far that screen is out.
+    pub fn detailed(&self) -> f64 {
+        self.detailed
     }
     /// The mark of one's own that is in hand.
     pub fn marked_in_hand(&self) -> Option<u32> {
@@ -309,6 +338,7 @@ impl State {
             self.take_off();
         }
         self.formed = (self.formed + dt / 0.45).min(1.0);
+        self.detailed = gone(self.detailed, if self.details { 1.0 } else { 0.0 }, dt, 0.25);
         for (age, nth) in self.ages.iter_mut().zip(NTH) {
             let on = nth > 0 && d.lit >= nth;
             *age = if !on {
@@ -345,8 +375,9 @@ impl State {
         (self.rows.len(), self.rows.get(self.sel).map(|r| r.name.as_str()), self.formed >= 1.0)
     }
     /// What Enter does there, as the hints say it.
-    pub fn does(&self) -> &'static str {
-        if self.rows.get(self.sel).is_some_and(|r| self.picked == Some(r.of)) { "No more going there" } else { "Go there" }
+    pub fn does(&self) -> Option<&'static str> {
+        let r = self.rows.get(self.sel).filter(|r| self.goes(r))?;
+        Some(if self.picked == Some(r.of) { "No more going there" } else { "Go there" })
     }
 
     /// Its world's bodies known, once a world; what was picked on another world let go, its own marks taken up.
@@ -356,68 +387,74 @@ impl State {
         if self.of == Some(which) {
             return;
         }
-        (self.of, self.anew, self.sel, self.top) = (Some(which), true, 0, 0);
-        self.picked = None;
+        // (Another body of the same system, gone to past this one, still is; come to, it is let go.)
+        let same = self.of.is_some_and(|w| w.seed == which.seed);
+        self.picked = self.picked.filter(|p| same && matches!(p, Of::Body(id) if *id as usize != places.me));
+        (self.of, self.anew, self.sel, self.top, self.me) = (Some(which), true, 0, 0, places.me as u32);
         self.known.clear();
-        self.known.extend((0..bodies.bodies.len()).map(|i| known(&bodies.bodies[i], places.name_of(i as u32))));
-        self.rows.reserve(1 + MARKS + LANDS + SKIES);
+        self.known.extend((0..bodies.bodies.len()).map(|i| about::known(bodies, &bodies.bodies[i], places.name_of(i as u32))));
+        self.order = tree::order(bodies);
+        self.rows.clear();
+        self.rows.reserve(1 + MARKS + LANDS + self.order.len());
         self.marks.clear();
         self.marks.reserve(MARKS);
         self.marks.extend(self.kept.iter().flat_map(|k| k.of(which)));
     }
-    /// The list made: the gate, one's own marks, the latest first, the nearest of the land's, the nearest of the sky's; the same in hand as before.
+    /// The world the jumper is by.
+    fn order_own(&self) -> Of {
+        Of::Body(self.me)
+    }
+    /// One's own marks, the latest first.
+    fn own_marks(&mut self, deep: usize) {
+        for m in self.marks.iter().rev() {
+            let mut name = Words::default();
+            let _ = write!(name, "Mark {}", m.n);
+            self.rows.push(Row { of: Of::Mark(m.n), deep, kind: Kind::Mark, name, fact: m.fact, at: m.at, radius: 0.0, wide: MARKED });
+        }
+    }
+    /// What is on the world the jumper is by: its Stargate, one's own marks, the nearest of its places.
+    fn on_it(&mut self, n: &Near<'_>, deep: usize) {
+        let h = n.here;
+        if let Some(at) = h.gate {
+            self.rows.push(Row { of: Of::Gate, deep, kind: Kind::Gate, name: words("Stargate"), fact: Words::default(), at, radius: 0.0, wide: 0.0 });
+        }
+        self.own_marks(deep);
+        let r = h.from.radius;
+        let place = |k: usize| n.places.list[k].way.map(|v| v * (r + n.places.list[k].high));
+        let all = (0..n.places.list.len()).filter(|k| n.places.list[*k].there).map(|k| (length(h.from.way(place(k))), k));
+        let few = Few::of(all.clone().map(|(far, k)| (far, n.places.list[k].kind)));
+        let (near, many) = nearest::<LANDS>(all.filter(|(far, k)| self.keep != 0 || few.holds(*far, n.places.list[*k].kind) || self.picked == Some(Of::Place(*k))));
+        for (_, k) in &near[..many] {
+            let q = &n.places.list[*k];
+            let wide = (600.0 * q.size).clamp(PLACE[0], PLACE[1]);
+            self.rows.push(Row { of: Of::Place(*k), deep, kind: Kind::Place, name: words(q.what), fact: q.fact, at: place(*k), radius: 0.0, wide });
+        }
+    }
+    /// The list made, every body under what it goes round; the same in hand as before.
     fn make(&mut self, n: &Near<'_>) {
         let held = self.rows.get(self.sel).map(|r| r.of);
         self.rows.clear();
         let h = n.here;
-        let none = Words::default();
-        if self.keep <= LAND_ONLY
-            && let Some(at) = h.gate
-        {
-            let mut fact = none;
-            let _ = write!(fact, "its DHD dials it");
-            self.rows.push(Row { of: Of::Gate, kind: Kind::Gate, name: words("Stargate"), fact, at, radius: 0.0, wide: 0.0 });
+        let own = h.bodies.first().and_then(|b| b.id);
+        if self.keep == MARKS_ONLY {
+            self.own_marks(0);
         }
-        if self.keep == 0 || self.keep == MARKS_ONLY {
-            for m in self.marks.iter().rev() {
-                let mut name = none;
-                let _ = write!(name, "Mark {}", m.n);
-                self.rows.push(Row { of: Of::Mark(m.n), kind: Kind::Mark, name, fact: m.fact, at: m.at, radius: 0.0, wide: MARKED });
+        // (This world's alone: itself, what is on it, its moons.)
+        let of = self.order.iter().position(|o| Some(o.0) == own).filter(|_| self.keep == LAND_ONLY);
+        let base = of.map_or(0, |k| self.order[k].1);
+        for k in of.unwrap_or(0)..if self.keep == MARKS_ONLY { 0 } else { self.order.len() } {
+            let (id, deep) = self.order[k];
+            if of.is_some_and(|o| k > o && deep <= base) {
+                break;
+            }
+            let Some((b, q)) = h.bodies.iter().find(|b| b.id == Some(id)).zip(self.known.get(id as usize)) else { continue };
+            self.rows.push(Row { of: Of::Body(id), deep: deep - base, kind: q.kind, name: q.name, fact: q.fact, at: b.at, radius: b.radius, wide: 0.0 });
+            if Some(id) == own && self.keep != SKY_ONLY && self.close {
+                self.on_it(n, deep - base + 1);
             }
         }
-        if self.keep <= LAND_ONLY {
-            let r = h.from.radius;
-            let place = |k: usize| n.places.list[k].way.map(|v| v * (r + n.places.list[k].high));
-            let all = (0..n.places.list.len()).filter(|k| n.places.list[*k].there).map(|k| (length(h.from.way(place(k))), k));
-            let few = Few::of(all.clone().map(|(far, k)| (far, n.places.list[k].kind)));
-            let (near, many) = nearest::<LANDS>(all.filter(|(far, k)| self.keep != 0 || few.holds(*far, n.places.list[*k].kind) || self.picked == Some(Of::Place(*k))));
-            for (_, k) in &near[..many] {
-                let q = &n.places.list[*k];
-                self.rows.push(Row {
-                    of: Of::Place(*k),
-                    kind: Kind::Place,
-                    name: words(q.what),
-                    fact: q.fact,
-                    at: place(*k),
-                    radius: 0.0,
-                    wide: (600.0 * q.size).clamp(PLACE[0], PLACE[1]),
-                });
-            }
-        }
-        if self.keep == 0 || self.keep == SKY_ONLY {
-            let shown = h
-                .bodies
-                .iter()
-                .enumerate()
-                .filter(|(_, b)| matches!(b.key, Key::Moon(_) | Key::Planet(_) | Key::Giant | Key::GiantMoon(_) | Key::PlanetMoon(..)) && b.id.is_some());
-            let (near, many) = nearest::<SKIES>(shown.map(|(k, b)| ((length(h.from.way(b.at)) - b.radius).max(0.0), k)));
-            for (_, k) in &near[..many] {
-                let b = &h.bodies[*k];
-                let Some((id, q)) = b.id.and_then(|id| Some((id, self.known.get(id as usize)?))) else { continue };
-                self.rows.push(Row { of: Of::Body(id), kind: q.kind, name: q.name, fact: q.fact, at: b.at, radius: b.radius, wide: 0.0 });
-            }
-        }
-        self.sel = held.or(self.picked).and_then(|p| self.rows.iter().position(|r| r.of == p)).unwrap_or(0);
+        let home = self.rows.iter().position(|r| r.of == Of::Gate).or_else(|| self.rows.iter().position(|r| own.is_some_and(|id| r.of == Of::Body(id)))).unwrap_or(0);
+        self.sel = held.or(self.picked).and_then(|p| self.rows.iter().position(|r| r.of == p)).unwrap_or(home);
         if self.top == 0 || self.sel < self.top || self.sel >= self.top + SHOWN {
             self.in_sight();
             (self.lit, self.top_at) = (self.sel as f64, self.top as f64);
@@ -442,6 +479,15 @@ impl State {
     }
     /// What is picked let go once the jumper has come to it. (The gate has its own mark; a body's world, come to, has a list of its own.)
     pub fn comes(&mut self, n: &Near<'_>) {
+        let (over, was) = (n.here.from.at.y, self.close);
+        self.aloft = n.here.space;
+        // (What is on its world comes into the list, or goes: not back and forth.)
+        self.close = over < CLOSE * n.here.from.radius * if was { 1.1 } else { 1.0 };
+        self.anew |= self.close != was;
+        // (In that world's own air: come to.)
+        if !self.aloft && self.picked == Some(self.order_own()) {
+            self.picked = None;
+        }
         let within = match self.picked {
             Some(Of::Mark(_)) => COME[0],
             Some(Of::Place(_)) => COME[1],
@@ -521,40 +567,10 @@ impl<K: Copy + PartialEq> Few<K> {
         self.0.iter().find(|k| k.0 == Some(what)).is_none_or(|k| far <= k.1[EACH - 1])
     }
 }
-/// What is said of a body: what it is of, its air, its pull or its moons.
-fn known(b: &SystemBody, name: &str) -> Known {
-    let mut fact = Words::default();
-    let moon = b.role == Role::Moon;
-    let world = b.world.as_ref().map(BodyWorld::world);
-    let airs = |a: BodyAir| match a {
-        BodyAir::None => "no air",
-        BodyAir::Thin => "thin air",
-        BodyAir::Earthlike => "Earth-like air",
-        BodyAir::Thick => "thick air",
-        BodyAir::Hazy => "a haze",
-        BodyAir::Giant | BodyAir::IceGiant => "no ground",
-    };
-    let giant = b.planet.as_ref().filter(|p| p.kind.giant()).map(|p| (p.kind, p.moons));
-    let ball = match (b.surface, giant, world.map(|w| w.air)) {
-        (_, Some(_), _) => Ball::Gas,
-        (Some(MoonSurface::Ice), ..) => Ball::Ice,
-        (None, _, Some(BodyAir::Earthlike | BodyAir::Thick)) => Ball::World,
-        _ => Ball::Rock,
-    };
-    let _ = match (giant, world) {
-        (Some((kind, moons)), _) => {
-            let of = if kind == PlanetKind::IceGiant { "ice giant" } else { "gas" };
-            write!(fact, "{of} · {moons} moon{}", if moons == 1 { "" } else { "s" })
-        }
-        (None, Some(w)) => write!(fact, "{} · {:.2} g", airs(w.air), w.gravity),
-        (None, None) => Ok(()),
-    };
-    Known { kind: if moon { Kind::Moon } else { Kind::Planet }, ball, name: words(name), fact }
-}
 /// Where the icons over the list are.
 fn icon(k: usize) -> P2 {
     // (The title's own width: it never changes.)
-    [super::sheet::pillar_x(176.0) + 8.0 + 108.0 + 66.0 + 30.0 * k as f64, 169.0]
+    [super::sheet::pillar_x(176.0) + 8.0 + super::hand::TAB + 40.0 + 30.0 * k as f64, 169.0]
 }
 
 #[cfg(test)]
@@ -562,7 +578,7 @@ mod tests {
     use super::*;
 
     fn with(many: usize) -> State {
-        let row = |k: usize| Row { of: Of::Place(k), kind: Kind::Place, name: words("Lake"), fact: Words::default(), at: [0.0, 1.0, 0.0], radius: 0.0, wide: 1.0 };
+        let row = |k: usize| Row { of: Of::Place(k), deep: 0, kind: Kind::Place, name: words("Lake"), fact: Words::default(), at: [0.0, 1.0, 0.0], radius: 0.0, wide: 1.0 };
         State { rows: (0..many).map(row).collect(), anew: false, ..State::default() }
     }
     /// The nearest of many, in their order; fewer than there is room for, all of them.

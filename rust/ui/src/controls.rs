@@ -1,6 +1,6 @@
 //! Every key, button and stick the game reads, in one list (the Controls page): the binds of `sim` (on foot, flying, the jumper's buttons) and the
 //! game's own keys beside them; each place a key or a stick is bound to is a `Slot`, read and set the same way, named as the player says it.
-use sim::binds::{AxisBind, Binds, DEAD, Key, Looks, Press, Source, TUNING, Tuning};
+use sim::binds::{AxisBind, Binds, DEAD, Key, Looks, Press, Source, TUNING, Tuning, Way};
 
 /// The game's own keys, beside the binds: what uses what one stands by, the next way of seeing, the star map, the address book.
 pub const OWN: [&str; 5] = ["Use", "Change the view", "Star map", "Address book", "Flashlight"];
@@ -251,11 +251,30 @@ pub fn button_name(standard: bool, i: usize) -> String {
     }
 }
 
+/// An axis pressed one way, by its name: a stick's or a hat's by where it is pushed; one off its end by the axis's own.
+pub fn way_name(standard: bool, i: usize, way: Way) -> String {
+    let up = way == Way::Up;
+    let told = |across: bool, high: bool| match (across, high) {
+        (true, true) => "right",
+        (true, false) => "left",
+        (false, true) => "up",
+        (false, false) => "down",
+    };
+    match way {
+        Way::FromLow | Way::FromHigh => axis_name(standard, i),
+        // (A standard controller's sticks go up to -, a hat's to +.)
+        _ if standard && i < 4 => format!("{} stick {}", ["Left", "Right"][i / 2], told(i.is_multiple_of(2), up == i.is_multiple_of(2))),
+        _ if !standard && i >= crate::HAT => format!("Hat {} {}", (i - crate::HAT) / 2 + 1, told((i - crate::HAT).is_multiple_of(2), up)),
+        _ => format!("{} {}", axis_name(standard, i), if up { "+" } else { "-" }),
+    }
+}
+
 pub fn bound_name(b: &Bound) -> String {
     let device = |d: &Option<std::sync::Arc<str>>| d.as_ref().map_or(String::new(), |n| format!("{n}: "));
     match b {
         Bound::Press(Press::Key(k)) => key_name(k),
         Bound::Press(Press::Button(d, i)) => format!("{}{}", device(d), button_name(d.is_none(), *i)),
+        Bound::Press(Press::Axis(d, i, way)) => format!("{}{}", device(d), way_name(d.is_none(), *i, *way)),
         Bound::Source(Source::MouseX) => "Mouse across".into(),
         Bound::Source(Source::MouseY) => "Mouse up and down".into(),
         Bound::Source(Source::Axis(d, i)) => format!("{}{}", device(d), axis_name(d.is_none(), *i)),
