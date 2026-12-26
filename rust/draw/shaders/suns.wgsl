@@ -20,7 +20,7 @@ fn sunWide_(rs: f32, px: f32) -> f32 { return max(rs, 0.7 * px); }
 // How far apart two ways are, radians. (By the cosine a thousandth of a radian has three steps: a point of a sun trembled.)
 fn sunOff_(t: vec3f, way: vec3f) -> f32 { return 2.0 * asin(min(1.0, 0.5 * length(t - way))); }
 // Where a way meets its ball, the eye near it or far: how far out on its disc, its edge 1; how squarely, the cosine; the way out of it there, as on a round ball. (An oval is
-// a ball pressed along its axis: met as one, all ways stretched as much.)
+// a ball pressed along its axis: met as one, all ways stretched as much.) Looking away from it, more than a quarter turn from its middle, one comes no nearer than one is.
 struct OnSun_ { q: f32, mu: f32, n: vec3f }
 fn onSun_(k: i32, t: vec3f, way: vec3f, rs: f32) -> OnSun_ {
   let more = suns_.sun[k].shape.x - 1.0;
@@ -31,17 +31,20 @@ fn onSun_(k: i32, t: vec3f, way: vec3f, rs: f32) -> OnSun_ {
   if (oval) { to += north * (dot(to, north) * more); ray += north * (dot(ray, north) * more); }
   let far = dot(ray, ray);
   let out_ = (to - ray * (dot(to, ray) / far)) / sin(rs);
-  let q = length(out_);
-  let mu = sqrt(max(0.0, 1.0 - q * q));
-  let n = out_ * min(1.0, 1.0 / max(q, 1e-9)) - ray * (mu / sqrt(far));
+  let beside = length(out_);
+  let away = dot(ray, ray - to) <= 0.0;
+  let q = select(beside, max(1.0, length(ray - to) / sin(rs)), away);
+  let mu = select(sqrt(max(0.0, 1.0 - q * q)), 0.0, away);
+  let n = out_ * min(1.0, 1.0 / max(beside, 1e-9)) - ray * (mu / sqrt(far));
   if (!oval) { return OnSun_(q, mu, n); }
   return OnSun_(q, clamp(-dot(normalize(n + north * (dot(n, north) * more)), t), 0.0, 1.0), n);
 }
 fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4f {
-  let rs = min(told_ * suns_.sun[k].shape.y, 1.55);
+  let rs = min(told_ * suns_.sun[k].shape.y, 1.5707);
   let fine = px / tan(rs);
   let soft = max(fine, suns_.sun[k].edge.w);
-  if (off > rs * (1.0 + soft) + px) { return vec4f(0.0); }
+  // (Near it, a width is no angle: `onSun_` says how near the look comes.)
+  if (rs < 0.4 && off > 1.25 * rs * (1.0 + soft) + px) { return vec4f(0.0); }
   let kind = i32(suns_.sun[k].shape.w);
   // (What bends the light: close.wgsl.)
   if (kind == HOLE_BARE_ || kind == HOLE_) { return vec4f(0.0); }

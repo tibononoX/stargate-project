@@ -20,6 +20,8 @@ pub(super) const SUN_SIZE: f64 = 0.00465;
 /// So many moons light a world, so many bodies in all.
 const MOONS_LIT: usize = 3;
 pub const BODIES_LIT: usize = 6;
+/// The sine of the widest a sun is told: from a metre or so over its ground.
+const NEAREST: f64 = 1.0 - 1e-9;
 /// What a world's sunsets leave of a moon in its shadow: a dim copper.
 const COPPER: V3 = [0.11, 0.035, 0.012];
 /// All the light of a corona beside its disc's, by how bright it is at the disc's edge (its law, draw/shaders/suns.wgsl, summed out to twelve radii).
@@ -276,7 +278,7 @@ impl Sky {
             out.suns.push(SunOther { at: in_sky(frame, s.way), way: s.way, radius: self.wide_from(s.body, s.radius, s.far), light, at_home: light, behind: s.behind, hidden: s.hidden });
         }
         out.eclipsed = eclipsed;
-        out.sun = Sun { at: in_sky(frame, h.sun), glare: in_sky(frame, seen_middle(h.sun, h.sun_radius, &covers[..many])), radius: asin((self.sun_across(h) / h.sun_far).min(0.9999)), light: 1.0 };
+        out.sun = Sun { at: in_sky(frame, h.sun), glare: in_sky(frame, seen_middle(h.sun, h.sun_radius, &covers[..many])), radius: asin((self.sun_across(h) / h.sun_far).min(NEAREST)), light: 1.0 };
     }
     /// Its own, one half minute more worked out as each goes by.
     fn natural(&self, time: f64, round: &mut Option<(f64, [Weather; 4])>) -> Weather {
@@ -382,12 +384,12 @@ impl Sky {
         let to = sub3(scale3(h.sun, h.sun_far), at);
         let far = length(to);
         let way = in_sky(frame, unit(to));
-        out.sun = Sun { at: way, glare: way, radius: asin((self.sun_across(h) / far).min(0.9999)), light: pow(h.sun_far / far, 2.0) };
+        out.sun = Sun { at: way, glare: way, radius: asin((self.sun_across(h) / far).min(NEAREST)), light: pow(h.sun_far / far, 2.0) };
         for ((k, s), shown) in h.suns.iter().enumerate().zip(&mut out.suns) {
             let to = sub3(scale3(s.way, s.far), at);
             let its = length(to);
             shown.at = in_sky(frame, unit(to));
-            shown.radius = self.wide_from(s.body, asin(((s.radius * s.far) / its).min(0.9999)).max(1e-7), its);
+            shown.radius = self.wide_from(s.body, asin(((s.radius * s.far) / its).min(NEAREST)).max(1e-7), its);
             shown.light = self.sun_tint((k, s), s.share * pow(s.far / its, 2.0), (&out.faces, out.star));
             shown.behind = its > far;
         }
