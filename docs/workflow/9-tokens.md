@@ -142,6 +142,8 @@ in claude.ai, for all their projects at once.
 
 ## By the plan's pace
 
+What it did in its first two days, and what is proposed: [13](13-the-plans-pace.md).
+
 The owner, 2026-12-24: "can you tie this up so sessions becomes more inclined to used tokens (use workers etc) when we're short of where we should be to hit the target, and slow down a bit when
 we're ahead? Some kind of automatic throttling of each sessions". Agreed between Tool - Overview app and Doc - Research and plans the same day.
 

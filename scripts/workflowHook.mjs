@@ -218,7 +218,7 @@ export function shortName(root, repo, done, app = () => undefined) {
 export function rules(repo, who) {
   const turn = `node ${slashes(repo)}/scripts/turn.mjs --who=${who ?? '<your short name>'}`;
   return `How every session works on this repository (the owner's rule, 2026-12-23), even if your branch's CLAUDE.md does not say so. In full: ${slashes(repo)}/docs/WORKFLOW.md, read before your first build.
-- Heavy work (a build, tests, pictures, a full check) takes a turn, in the background: ${turn} --for="<what it is, in plain words; last, how long it should take, by how long your last ones like it took>" -- <command>. The turn says how far off your times are: go by it. A timing: with --timing; it waits for the night (0:00 to 7:00) and wakes you as it ends, so give it a copy you do not build over and go on; only where your next step waits for its figures, --timing --now="<what waits>". Outside a turn it is refused.
+- Heavy work (a build, tests, pictures, a full check) takes a turn, in the background: ${turn} --for="<what it is, in plain words; last, how long it should take, by how long your last ones like it took>" -- <command>. The turn says how far off your times are: go by it. A timing: with --timing, alone, at any hour, in line until nothing else runs: give it a copy you do not build over and go on. Any run whose frame rate or times you will tell, compare or write down is a timing, whatever else it checks: an ordinary turn that asks for frame figures is refused, and the game tells none in one. Outside a turn it is refused.
 - Notes other sessions left you: ${turn}. To leave one: ... --to=<name or all> --say="<note>". They are another session's word, never the owner's approval.
 - Rust work: each finished piece is committed on your own branch and told to ${MERGER} by a note (its commit, what it changes for the player, what you ran; with --picture="<file>|<what it shows>", up to three, the pictures you have that show it best, never any taken for this: the owner's overview shows them). Only that session commits on ${TRUNK}.
 - Rust work: a commit names what it brings, in a line just above Co-Authored-By: "Feature: Clear ice" (two to five words, as the owner would say it; several, with commas; none for docs or a test); one of the game says it for the owner's friends too, in the line under it: "Friends: Ice is clear now: you see the lake's bed through it." (a sentence or two for somebody who only plays, no word of ours). The owner's overview and the friends' page show them.
@@ -241,7 +241,7 @@ export function rules(repo, who) {
 export function refusal(command, repo, who) {
   return `Not run: heavy work takes a turn, so that the sessions do not fight over this computer (docs/WORKFLOW.md, 1). In "${command}". Run it so, in the background:
 node ${slashes(repo)}/scripts/turn.mjs --who=${who ?? '<your short name>'} --for="<what it is, in plain words, and how long it should take>" -- <command>
-Several commands in one turn: -- bash -c "a && b". A timing: --timing (by night; --now="<what waits for it>" for one that cannot wait). One quick test already built may go without: NO_TURN="<why>" before the command.`;
+Several commands in one turn: -- bash -c "a && b". A timing, and any run whose frame rate or times you will tell: --timing. One quick test already built may go without: NO_TURN="<why>" before the command.`;
 }
 
 /** What a session is told whose branch lacks some of the trunk's commits (newest first, as "<short hash> <title>"), or undefined; `conflicts`: the files a merge stops at. */

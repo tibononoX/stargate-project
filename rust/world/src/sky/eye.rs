@@ -7,6 +7,7 @@ use rules::vec3::dot3;
 use std::f64::consts::PI;
 
 use super::hour::{Hour, LightOf};
+use super::northern::share;
 use super::{Eye, Sky, SkyPlanet};
 
 /// The view's mean is taken to `FROM`, not all the way; between so little and so much.
@@ -173,7 +174,12 @@ impl Sky {
         let star = lum(left(high, mu));
         let sun = e * star * h.left_there() + others;
         let (through, sky) = (sun_left(a, 0.0, mu), table.on(0.0, mu));
-        let mut land: V3 = core::array::from_fn(|i| h.star[i] * h.told * ((1.0 - h.eclipsed) * through[i] * mu.max(0.0) + h.over_land() * sky[i]) + self.night[i] + round.lamps[i]);
+        let mut land: V3 = core::array::from_fn(|i| h.star[i] * h.told * ((1.0 - h.eclipsed) * through[i] * mu.max(0.0) + h.over_land() * sky[i]) + self.night[i] * h.clear + round.lamps[i]);
+        // (The northern lights by how far under their ring the eye is; today's have the gate's among the bodies'.)
+        let north = h.aurora.filter(|a| a.ring.is_some()).map_or(1.0, |a| share(&a.now, eye.up, a.pole, a.night, self.radius / 1000.0));
+        if let Some(ring) = h.aurora.and_then(|a| a.ring) {
+            (0..3).for_each(|i| land[i] += ring[i] * north * h.clear);
+        }
         let mut giants = 0.0;
         for b in &h.lights {
             let up = dot3(eye.up, b.at);
@@ -186,7 +192,7 @@ impl Sky {
             }
         }
         let land_lit = lum(land);
-        Here { ground, sun, star, land: (e * round.reflects * land_lit) / PI, land_lit, giants, aurora: h.aurora.map_or(0.0, |a| e * lum(a.sky)) }
+        Here { ground, sun, star, land: (e * round.reflects * land_lit) / PI, land_lit, giants, aurora: h.aurora.map_or(0.0, |a| e * lum(a.sky) * north) }
     }
 }
 /// By its star's light as the eye is told it.

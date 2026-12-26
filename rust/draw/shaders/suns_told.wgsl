@@ -50,7 +50,8 @@ struct SunFaces {
   held: vec4f,
   // The sky's own glow is held past the first, by no more than the second in all; what is lit out there past the third, by no more than the fourth.
   glow: vec4f,
-  // The strongest other sun, for what it lights from its own side (falls/suns.wgsl): the way to it as the land lies, 1 where its picture of what stands is there; its
+  // The strongest other sun, for what it lights from its own side (falls/suns.wgsl): the way to it as the land lies, 1 where its picture of what stands is there, -1 where
+  // it is the northern lights, half a sky wide; its
   // light, how much of it is in the sky's light as it falls on level ground (1 in an air's reach, 0 out in space).
   besideTo: vec4f,
   beside: vec4f,
@@ -59,3 +60,8 @@ struct SunFaces {
 @group(3) @binding(129) var<uniform> suns_: SunFaces;
 
 fn whitened_(x: vec3f) -> vec3f { return x * suns_.white.xyz; }
+
+// How much of a light a face takes, by the cosine between them: of one half a sky wide (`soft`), some on what is turned a little from its middle too.
+fn besideFaces_(turned: f32, soft: f32) -> f32 {
+  return max(turned + 0.6 * soft, 0.0) / (1.0 + 0.6 * soft);
+}

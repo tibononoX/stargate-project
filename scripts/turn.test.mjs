@@ -675,3 +675,20 @@ test('what hangs in a turn is stopped, all of it, and its session told why; what
 test('a turn goes on for four times what its session told, fifteen minutes at least', () => {
   expect(['two minutes', 'some ten minutes', 'the land'].map((w) => longest(w) / 60_000)).toEqual([15, 40, 30]);
 });
+
+test('a third job starts beside two that build, though it builds too', () => {
+  const builds = { kind: 'tests', plan: ['build', 'test'] };
+  const all = [t('a', 'main', 1, { ...builds, started: 1 }), t('b', 'plants', 2, { ...builds, started: 2 }), t('c', 'editor', 3, builds), t('d', 'land', 4, { kind: 'pictures', plan: ['game'] })];
+  expect(all.filter((o) => mayStart(all, o.id, 10, { most: WITH_ROOM })).map((o) => o.id)).toEqual(['c']);
+});
+
+// (The owner, 2026-12-26: "timing runs shouldn't only run during the night, it's okay". Until then they waited for it by day, unless `--now` said why not.)
+test('a timing runs at any hour, once nothing else does, and still takes the words that said it could not wait', () => {
+  for (const h of [3, 14]) {
+    const now = new Date(2026, 11, 26, h).getTime();
+    const all = [t('a', 'main', now - 9, { started: now - 5 }), t('b', 'load', now - GATHER_MS, { timing: true }), t('c', 'plants', now - 3)];
+    const go = (of) => of.filter((o) => mayStart(of, o.id, now)).map((o) => o.id);
+    expect([go(all), go(all.slice(1))]).toEqual([[], ['b']]);
+  }
+  expect(told(['--who=load', '--timing', '--now=which of the two ways I keep', '--', 'x']).timing).toBe(true);
+});

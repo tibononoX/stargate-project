@@ -112,7 +112,7 @@ impl Lamp {
     pub fn over(&self, world: &LandLight, star: V3, open: f64) -> LandLight {
         let light = self.light(star).map(|c| c * open / core::f64::consts::PI);
         let ambient = if self.sky { light.map(|c| c * LAMP_SKY) } else { world.ambient };
-        LandLight { from: self.from(), direct: light, ambient, beside: Default::default() }
+        LandLight { from: self.from(), direct: light, ambient, ..Default::default() }
     }
     /// What the eye meters of it, on the land round it.
     fn round(&self, star: V3) -> V3 {
@@ -260,9 +260,8 @@ impl Light {
         if self.no_northern {
             f.u_auroraOn = V2::new(0.0, 0.0);
         }
-        let km = self.sky.radius / 1000.0;
-        self.cast.beat(&self.hour, km, when.since);
-        let cast = self.cast.give(&self.hour, e, km, open, f);
+        self.cast.beat(&self.hour, when.since);
+        let cast = self.cast.give(&self.hour, e, self.sky.radius / 1000.0, open, f);
         self.sky.give_seasons(&self.hour, &self.tones, f);
         give_galaxy(self.galaxy.as_deref(), f);
         match &self.crowns {
@@ -276,8 +275,8 @@ impl Light {
             }
         }
         let mut land = back.light.as_ref().map(|t| self.sky.land_light(&self.hour, e, t, over_sea, open));
-        if let Some(l) = &mut land {
-            (0..3).for_each(|k| l.ambient[k] += cast[k]);
+        if let Some((l, n)) = land.as_mut().zip(cast) {
+            l.under_the_northern(&n);
         }
         // (Under a lamp, the world's kept for its sky's own pass.)
         self.own = land.filter(|_| self.lamp.is_some());

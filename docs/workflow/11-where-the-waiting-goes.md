@@ -41,10 +41,8 @@ with none (1.0 to 1.05 of it in each case, some 1,400 crates looked at). So the 
 
 | | What | Why |
 |---|---|---|
-| **W3**, built | **A timing waits for the night** (0:00 to 7:00), or until nothing else runs or waits, unless its session says what waits for its figures (`--now="..."`) or the owner puts it first | 65 timings, 2 h 47 of work, waited 20 h 36 by day and held the others for 7.8 h more; that night 51 of them waited 1 h 44 |
+| **W3**, built, taken out the same day | **A timing waits for the night** (0:00 to 7:00), or until nothing else runs or waits, unless its session says what waits for its figures (`--now="..."`) or the owner puts it first | 65 timings, 2 h 47 of work, waited 20 h 36 by day and held the others for 7.8 h more; that night 51 of them waited 1 h 44. The owner, 2026-12-26: "timing runs shouldn't only run during the night, it's okay" |
 | **W4**, built, taken out the same day | No third job that builds Rust beside two that do | Agreed before the crates' times above were known: three at once are no slower for it, though they were for 0.8 h of that day only. The owner, 2026-12-26: "No point in limiting if it's not gaining anything" |
-
-To judge from 27 December, by `done.jsonl`: hours waited for each hour of work; the timings asked for with `--now` (`because`) among all. The rule is in `scripts/turnRest.mjs`.
 
 ## Looked at, and not worth it
 

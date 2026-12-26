@@ -185,6 +185,8 @@ $all | Where-Object { $mine -contains $_.ProcessId } | ForEach-Object { $kind = 
 }
 /** How a list of frames went, ms each. */
 function frames(all) {
+  // (scripts/turn.mjs says which turn it is: beside other jobs they are wrong.)
+  if (process.env.STARGATE_TIMING === '0') return 'not a timing, so no frame figures: ask for the turn with --timing';
   const ms = all.map((f) => f[1]).sort((a, b) => a - b);
   const sum = ms.reduce((a, b) => a + b, 0);
   const at = (q) => ms[Math.min(ms.length - 1, Math.floor(ms.length * q))] ?? 0;

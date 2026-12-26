@@ -7,6 +7,7 @@ use rules::light::{V3, each, lum, reflects};
 use std::f64::consts::PI;
 
 use super::hour::{Hour, LightOf};
+use super::northern::Here;
 use super::seasons::Now;
 use super::{Colors, Eye, Sky};
 use crate::map::covers::QuickBiome as Q;
@@ -21,8 +22,17 @@ pub struct LandLight {
     /// The strongest other sun's way, as `from`, and its light, which `ambient` has as it lights level ground: what faces it has more, what is turned from
     /// it less (draw/shaders/falls/suns.wgsl). Noughts: none.
     pub beside: [V3; 2],
+    /// That one is no sun but half a sky wide, the northern lights: it goes round what it falls on, and nothing casts a sharp shadow in it.
+    pub soft: bool,
 }
 impl LandLight {
+    /// The northern lights' too: over all, and from their side where no other sun is stronger.
+    pub fn under_the_northern(&mut self, n: &Here) {
+        self.ambient = plus(self.ambient, n.level, 1.0);
+        if lum(n.beside[1]) > lum(self.beside[1]) {
+            (self.beside, self.soft) = (n.beside, true);
+        }
+    }
     /// What the sunlit ground round about, which reflects so much, sends up.
     pub fn off_the_ground(&self, around: V3) -> V3 {
         each(|i| around[i] * (self.direct[i] * self.from[1].max(0.0) + self.ambient[i]))
@@ -94,7 +104,7 @@ impl Sky {
                 }
             }
         }
-        ambient = plus(ambient, self.night, k);
+        ambient = plus(ambient, self.night, k * h.clear);
         let from = if from[1] > 0.0 { [from[0], from[1], -from[2]] } else { [0.0, 1.0, 0.0] };
         let n = length(from);
         let from = from.map(|c| c / n);
@@ -103,7 +113,7 @@ impl Sky {
         // (Down to a little under the edge, as a hill's side has it.)
         let [[x, up, ahead], its] = beside;
         let beside = if lum(its) > FAINT * (lum(direct) + lum(ambient)) { [[x, up, -ahead], mist_veil(mist, up, its, [0.0; 3]).0] } else { [[0.0; 3]; 2] };
-        LandLight { from, direct, ambient, beside }
+        LandLight { from, direct, ambient, beside, soft: false }
     }
 }
 

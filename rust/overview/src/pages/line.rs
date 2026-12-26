@@ -209,8 +209,6 @@ fn told(n: &Row) -> String {
             out.push_str(&format!(" and take {}", took(near(long))));
         }
         out.push('.');
-    } else if !n.end.is_empty() {
-        out.push_str(" It waits for the night, from 0:00 to 7:00, or until nothing else runs or waits, and holds nobody back. Its arrow starts it next.");
     }
     out
 }
