@@ -27,6 +27,14 @@ pub fn padlock(p: &Painter, c: Pos2, size: f32, open: bool, colour: egui::Color3
     p.add(Shape::line(bow, Stroke::new(0.26 * size, colour)));
 }
 
+/// A weight with its ring: a job that builds, on every thread it may have (the owner, 2026-12-26: "maybe little accent icon, small notice but avoid by text").
+pub fn weight(p: &Painter, c: Pos2, size: f32, over: bool) {
+    let amber = if over { look::faded(look::AMBER, 0.55) } else { look::AMBER };
+    let at = |x: f32, y: f32| c + size * vec2(x, y);
+    p.circle_stroke(at(0.0, -0.55), 0.34 * size, Stroke::new(0.24 * size, amber));
+    p.add(Shape::convex_polygon(vec![at(-0.55, -0.25), at(0.55, -0.25), at(0.95, 0.95), at(-0.95, 0.95)], amber, Stroke::NONE));
+}
+
 /// One icon, `size` from its middle to its edge.
 pub fn icon(p: &Painter, job: Job, c: Pos2, size: f32, over: bool) {
     let faint = |colour| if over { look::faded(colour, 0.6) } else { colour };

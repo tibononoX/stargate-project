@@ -295,3 +295,20 @@ fn the_line_s_buttons_are_clicked() {
     let kinds = (0..12).map(|k| along(360.0 + 20.0 * k as f32)).find(|f| !f.is_empty());
     assert_eq!(kinds, Some(of(&[("", true), ("UI+Debug", true)])));
 }
+
+/// A weight beside those that build Rust (the owner, 2026-12-26: "have jobs marked as "heavy" display it in the turns tab"): in its place, in line and once done; it stays while the job
+/// goes on to its tests, and none has it for a build that is short, nor a timing.
+#[test]
+fn a_job_that_builds_is_marked_heavy() {
+    let plan = |plan: &[&str]| Ticket { id: plan.concat(), who: "plants".into(), plan: plan.iter().map(|p| (*p).to_string()).collect(), ..Ticket::default() };
+    let builds = plan(&["build", "test"]);
+    let at_tests = Ticket { started: Some(NOW - MINUTE), steps: ["build", "test"].iter().map(|k| overview::read::steps::Step { kind: (*k).into(), ..Default::default() }).collect(), ..builds.clone() };
+    let mut all = All::made();
+    all.turns.running = vec![at_tests.clone(), Ticket { started: Some(NOW), ..plan(&["test"]) }];
+    all.turns.next = vec![builds.clone(), plan(&["test"]), Ticket { brief: true, ..builds.clone() }, Ticket { timing: true, ..builds }];
+    all.turns.done = vec![Done { ticket: at_tests, ended: NOW, good: true, load: None }];
+    let v = all.view(NOW);
+    assert_eq!(v.slots.iter().map(|s| (s.heavy, s.about.contains("heavy"))).collect::<Vec<_>>(), [(true, true), (false, false)]);
+    assert_eq!(v.next.iter().map(|n| n.heavy).collect::<Vec<_>>(), [true, false, false, false]);
+    assert!(v.done[0].heavy && v.done[0].whole.contains("It was heavy"));
+}
