@@ -349,12 +349,12 @@ test("the owner's own game goes before all, waits for what runs, then nothing st
   expect(stuck([t('a', 'sea', 1, { started: 1, kept: [7] }), t('g', 'owner', 9, play)], 'g')).toBe(false);
 });
 
-test('a job is told where the owner says whether hidden runs are seen and open copies heard; a timing is not', () => {
+test('a job is told where the owner says whether hidden runs are seen and open copies heard; a timing of the first alone', () => {
   const at = mkdtempSync(path.join(os.tmpdir(), 'seen-'));
   const told = (...more) => execFileSync(process.execPath, [path.join(import.meta.dirname, 'turn.mjs'), '--who=sea', '--for=a trial, one minute', ...more, '--', process.execPath, '-p', '"told "+[process.env.STARGATE_SHOW,process.env.STARGATE_SOUND]'], { env: { ...process.env, STARGATE_TURNS: at, STARGATE_SHOW: 'old', STARGATE_SOUND: 'old' }, encoding: 'utf8' });
   try {
     expect(told()).toContain(`told ${path.join(at, 'show.json')},${path.join(at, 'sound.json')}`);
-    expect(told('--timing')).toMatch(/told ,\s/);
+    expect(told('--timing')).toMatch(/show\.json,\s/);
   } finally {
     rmSync(at, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
