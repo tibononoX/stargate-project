@@ -378,7 +378,7 @@ impl Told<'_> {
             shapes: top.shapes,
             grain: grain_of(&grid, &channel(&top.cells, 0), &channel(&top.cells, 3), w.crew),
             marks: top.marks,
-            weather: top.climate.table,
+            weather: top.climate.table.as_mapped(&top.cells),
         };
         let craters = crater_world(&CraterFacts { high: kit.high, ..craters });
         let fires = fires_of(&plan, &top.cells, grid.size, kit.no_water < 0.5, w.crew);

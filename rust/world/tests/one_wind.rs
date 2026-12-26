@@ -89,15 +89,15 @@ fn two_players_have_one_weather() {
                 assert_eq!(a.wind(d, a.clock.lean(time)), b.wind(d, b.clock.lean(time)));
             }
         }
-        // (The map's own list of it: its year's warmth and rain, rounded; its four moments' means here.)
+        // (The map's own list of it: its year's warmth and rain, the four moments' means here.)
         let (map, mean) = (&a.mapped.map, |v: &[f32; 4]| v.iter().sum::<f32>() / 4.0);
         let mut apart = [0f32; 2];
         for c in 0..s.land.len() {
             let (warmth, rain) = (map.cells[4 * c + 1], map.cells[4 * c + 2]);
-            apart = [apart[0].max((mean(&s.warmth[c]) - warmth).abs()), apart[1].max((mean(&s.rain[c]).max(0.0) - rain).abs())];
+            apart = [apart[0].max((mean(&s.warmth[c]) - warmth).abs()), apart[1].max((mean(&s.rain[c]) - rain).abs())];
         }
         println!("{seed}: its four moments' means from its map's year by {} °C and {} m at most", apart[0], apart[1]);
-        assert!(apart[0] < 0.11 && apart[1] < 0.0011);
+        assert!(apart[0] < 0.001 && apart[1] < 0.0001);
     }
 }
 

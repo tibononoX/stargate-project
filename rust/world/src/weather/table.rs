@@ -6,7 +6,7 @@ use base::sums::{cos, sin};
 
 use crate::given::World_;
 use crate::map::climate::MOMENTS;
-use crate::map::ways::{V3, around};
+use crate::map::ways::{CHANNELS, V3, around};
 
 /// A world's belts, whole: where its tropics end and its polar easterlies begin, degrees from its rain belt; -1 where it turns backwards; where that belt
 /// lies over the year, degrees north, and how far it follows the sun over land and over sea; where the swirls they bend in are read.
@@ -58,6 +58,19 @@ pub struct Table {
     pub coast: Vec<Coasted>,
 }
 impl Table {
+    /// Its year as the map has it at the last, which cools the ground it raises and smooths its rain a little: four numbers a cell, its warmth the second,
+    /// its rain the third.
+    pub fn as_mapped(mut self, cells: &[f32]) -> Table {
+        let mean = |v: &Four| v.iter().sum::<f32>() / MOMENTS as f32;
+        for (c, of) in cells.chunks_exact(CHANNELS).enumerate() {
+            let warmer = of[1] - mean(&self.warmth[c]);
+            self.warmth[c].iter_mut().for_each(|v| *v += warmer);
+            let falls = self.rain[c].map(|v| v.max(0.0));
+            let was = mean(&falls);
+            self.rain[c] = if was > 1e-4 { falls.map(|v| v * (of[2] / was)) } else { [of[2]; MOMENTS] };
+        }
+        self
+    }
     /// How much of it is land the way `d` (its map's frame), 0 to 1, between its cells.
     pub fn land_at(&self, d: V3) -> f64 {
         around(self.size, d).mix(|c| f64::from(self.land[c]))

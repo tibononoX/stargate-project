@@ -17,6 +17,8 @@ var<private> sky_: Sky_;
 // (The noises there: broad, 700 km, and fine, 200 km, -0.5 to 0.5 in the mean.)
 var<private> broad_: f32;
 var<private> fine_: f32;
+// (How much of what drifts there goes with the westerlies.)
+var<private> west_: f32;
 
 fn ease_(a: f32, b: f32, v: f32) -> f32 {
   let t: f32 = clamp((v - a) / (b - a), 0.0, 1.0);
@@ -69,17 +71,20 @@ fn low_(x: f32, y: f32, km: f32, c: vec4f, e: vec4f) {
   let grown: f32 = c.x * ease_(0.0, 0.12, c.z) * (0.55 + 0.45 * c.y);
   let along: f32 = abs(f.y) + 0.5 * broad_;
   let long_: f32 = select(1.0 - ease_(0.59, 1.7, along), 1.0 - ease_(0.45 * e.z, e.z, along), f.y < 0.0);
-  let out: f32 = size * mix(mix(190.0, 700.0, warm), 330.0, young);
+  // (Its cold front's band is broad by its middle and thins out along its tail, wider here than there.)
+  let cold: f32 = 330.0 - 190.0 * ease_(0.2, 0.9 * e.z, -f.y);
+  let out: f32 = size * mix(mix(cold, 700.0, warm), 330.0, young) * clamp(1.0 + 2.4 * broad_, 0.6, 1.5);
   let in_: f32 = -size * mix(150.0, 90.0, warm);
   let from_: f32 = ease_(in_ - 70.0, in_ + 70.0, at);
   let band: f32 = from_ * (1.0 - ease_(0.35 * out, 1.1 * out, at)) * long_;
   let head: f32 = 0.9 * exp_(-2.0 * u * u) * ease_(0.35, 0.8, c.z) * ease_(-60.0, 60.0, at);
-  let deck: f32 = max(band * (0.85 + 0.7 * fine_), head * (0.8 + fine_));
+  // (Torn at its edges, whole at its heart.)
+  let deck: f32 = 0.95 * ease_(0.12, 0.8, max(band, head) + max(band, head) * (2.2 * fine_ + 0.9 * broad_));
   sky_.middle = over_(sky_.middle, grown * deck);
   sky_.low = over_(sky_.low, grown * max(0.8 * deck, 0.0));
   // (Its high cloud, thrown out ahead of its warm front and over its head.)
-  let wide: f32 = size * mix(260.0, 1250.0, warm);
-  sky_.high = over_(sky_.high, grown * 0.8 * from_ * (1.0 - ease_(0.3 * wide, wide, at)) * long_ * (0.8 + 0.9 * broad_));
+  let wide: f32 = size * mix(620.0, 1250.0, warm);
+  sky_.high = over_(sky_.high, grown * 0.8 * from_ * (1.0 - ease_(0.3 * wide, wide, at)) * long_ * ease_(-0.25, 0.2, fine_ + broad_));
   // (The cold air behind it: open cells of cumulus over what warms it from under.)
   if (f.x > 0.0 && f.y < 0.3) {
     let cells: f32 = ease_(120.0, 420.0, at) * (1.0 - ease_(1.6, 3.0, u)) * ease_(0.25, 0.6, c.z) * c.x;
@@ -139,7 +144,7 @@ fn between_(d: vec3f, band: f32, much: f32) {
   sky_.high = over_(sky_.high, 0.7 * wet * ease_(0.0, 0.14, broad_));
   sky_.rain = max(sky_.rain, towers);
   let trades: f32 = ease_(4.0, 10.0, a) * (1.0 - ease_(edge - 4.0, edge + 6.0, a));
-  sky_.low = over_(sky_.low, much * (0.4 * trades * ease_(0.04, 0.14, fine_) + 0.55 * ease_(edge + 26.0, edge + 40.0, a) * ease_(-0.06, 0.12, broad_)));
+  sky_.low = over_(sky_.low, much * (0.4 * trades * ease_(0.0, 0.2, fine_ + 0.9 * broad_) + 0.55 * ease_(edge + 26.0, edge + 40.0, a) * ease_(-0.06, 0.12, broad_)));
   sky_.high = over_(sky_.high, much * 0.35 * ease_(edge, edge + 14.0, a) * ease_(0.05, 0.2, broad_ + 0.3 * fine_));
 }
 
@@ -151,6 +156,7 @@ fn weatherAt(d: vec3f, land: f32) {
   let band: f32 = select(windsBand_(windsBent_(d, lat), land, systems_.drift.w), 90.0, world_.locked_ > 0.5);
   // (What the trades carry goes one way, what the westerlies do the other.)
   let west: f32 = ease_(world_.windBelts_.x - 6.0, world_.windBelts_.x + 4.0, abs(band));
+  west_ = west;
   broad_ = 0.0;
   fine_ = 0.0;
   for (var k: i32 = 0; k < 2; k++) {
@@ -188,6 +194,11 @@ fn weatherAt(d: vec3f, land: f32) {
   }
   // (Under a high the air sinks: what is between the systems clears.)
   between_(d, band, 1.0 - ease_(4.0, 18.0, sky_.press));
+}
+
+// How what is there goes on aloft, km/h east and north, there where weatherAt was last asked: as fast as its drift has it (`Systems::give`).
+fn weatherAloft_(d: vec3f) -> vec2f {
+  return vec2f(world_.windBelts_.z * mix(-22.0, 38.0, west_) * length(d.xz), 0.0);
 }
 
 // For who asks the processor: its clouds and its towers; its rain, its air, its front and its arm.
