@@ -18,7 +18,7 @@ fn main_() {
   let snow: f32 = snowOn(cover, now, where_ >> 6u);
   let to: mat3x3f = sownLaid(i, a_how.x, sownBlown(a_own.x));
   var from_: vec3f = to * a_at * (a_place.w * sownKinds.own[i].x);
-  if (sownCreeps(i)) {
+  if (sownLies(i)) {
     from_.y += dot(a_how.zw, from_.xz);
   }
   let at: vec3f = from_ + a_place.xyz;

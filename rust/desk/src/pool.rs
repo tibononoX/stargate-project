@@ -121,15 +121,26 @@ pub fn numbers_of(p: &Packed) -> Tree {
     }
 }
 
+/// Its leaves' two tones and how many are on, in one half of the planet.
+pub(crate) fn toned(numbers: &mut Tree, h: usize, tone: [[f64; 3]; 2], leaves: f64) {
+    numbers.u_toneAs[h] = Pad { v: three(tone[0]), pad: 0.0 };
+    numbers.u_toneBs[h] = Pad { v: three(tone[1]), pad: 0.0 };
+    numbers.u_shares[h].x = leaves as f32;
+}
 /// A tree's look at this moment of its year told into its numbers (`Grown::looks`; the Ascended Editor's trees stood in rows too): its leaves'
 /// tones and how many are on, the north's at `phase` and the south's `later` more; a blossoming tree's flowers, of `blossom`'s colour, a short
 /// while before its leaves.
 pub fn dress(numbers: &mut Tree, (whole, age): (&Whole, forms::age::Age), (phase, later): (f64, f64), blossom: Option<[f32; 3]>) {
     for (h, at) in [phase, phase + later].into_iter().enumerate() {
         let look = whole.look(at, age);
-        numbers.u_toneAs[h] = Pad { v: three(look.tone[0]), pad: 0.0 };
-        numbers.u_toneBs[h] = Pad { v: three(look.tone[1]), pad: 0.0 };
-        numbers.u_shares[h] = V4::new(look.leaves as f32, 0.0, 0.0, 0.0);
+        // (A palm's fronds are waxed as a kept leaf is, a tree fern's hardly.)
+        let wax = match &whole.matter.frond {
+            Some(f) if f.make == forms::builds::FrondMake::Lace => 0.1,
+            Some(_) => 0.45,
+            None => whole.matter.leaf.waxed(whole.matter.kept),
+        };
+        toned(numbers, h, look.tone, look.leaves);
+        numbers.u_shares[h].y = wax as f32;
         // (The small blossoming trees stand in flower a short while, before their leaves, on their buds.)
         if let Some(b) = blossom {
             let share = crate::blossom::flowering(at);

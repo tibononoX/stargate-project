@@ -42,38 +42,6 @@ pub fn palm(seed: f64, o: &Palm, l: &mut Level) -> Mesh {
     m
 }
 
-/// Domes: `domes` lumpy domes `wide` and `high`, the first in the middle, the rest within `spread`.
-#[derive(Clone, Debug, Default)]
-pub struct Domes {
-    pub domes: f64,
-    pub wide: f64,
-    pub high: f64,
-    pub spread: f64,
-    pub lump: f64,
-    pub skin: V3,
-    pub mat: f64,
-}
-pub fn domes(seed: f64, o: &Domes, l: &mut Level) -> Mesh {
-    let (mut m, mut r) = (Mesh { bark: o.skin, ..Mesh::default() }, Rng::new(seed));
-    let (steps, sides) = if l.mid { (3, 8) } else { (5, 14) };
-    let mut i = 0.0;
-    while i < o.domes {
-        let a = r.next() * ROUND;
-        let d = if i != 0.0 { sqrt(r.next()) * o.spread } else { 0.0 };
-        let wide = (o.wide / 2.0) * (0.7 + 0.5 * r.next());
-        let high = o.high * (0.7 + 0.5 * r.next());
-        let profile: Vec<[f64; 2]> = (0..=steps)
-            .map(|s| {
-                let th = (f64::from(s) / f64::from(steps)) * (PI / 2.0);
-                [(wide * cos(th)).max(0.002), -0.005 + high * sin(th)]
-            })
-            .collect();
-        turned(&mut m, [cos(a) * d, 0.0, sin(a) * d], &profile, sides, o.skin, o.mat, (o.lump, i + seed));
-        i += 1.0;
-    }
-    m
-}
-
 /// A tuft of grass, or a patch of it (`patch`, its radius, m): `blades` cards from a foot `foot` wide, the middle's upright, the rim's leaning out
 /// `spread` and arching over `arch`; `dead` of them a skirt hanging round it; `stems` seed stems `stem_high` high, a head of buds on each.
 #[derive(Clone, Debug, Default)]

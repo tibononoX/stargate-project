@@ -85,6 +85,8 @@ pub struct Standing {
     pub thick: f64,
     /// How full its wood is there, of eight.
     pub grove: u8,
+    /// How far its winter is too cold for what climbs its kind, of three: so much less of it there (world/rules/creepPlaces.wgsl `climbCold_`).
+    pub cold: u8,
 }
 /// One of a tree's own draws, by its first number (today's `drawOf`).
 pub fn draw_of(h: u32, k: u32) -> u32 {
@@ -132,15 +134,17 @@ impl Standing {
             chance: f64::from(h >> 20) / 4096.0,
             thick: f64::from(c.w >> 24) / 255.0,
             grove: ((c.z >> 16) & 7) as u8,
+            cold: ((c.w >> 4) & 3) as u8,
         }
     }
     /// Its look: the dead as their models were made (what lies goes by which way its model does).
     fn look(&self) -> u32 {
         if self.tree % AGES >= 5 { 0 } else { look_of(self.cell) }
     }
-    /// Its turn as the card is told it: its look by so many whole turns more, which turn it no further (draw/shaders/shaped.wgsl).
+    /// Its turn as the card is told it: its look by so many whole turns more, which turn it no further (draw/shaders/shaped.wgsl), and how cold it stands by so many
+    /// times sixteen (draw/shaders/climbers.wgsl `climbNot_`).
     pub fn told(&self) -> f64 {
-        self.turn + 2.0 * PI * f64::from(self.look())
+        self.turn + 2.0 * PI * f64::from(self.look() + 16 * u32::from(self.cold))
     }
     /// What a place in its model's frame is times as it stands, before it is turned: across it, up it; under 0 along its x, every other look's mirror image.
     pub fn shape(&self) -> [f64; 3] {

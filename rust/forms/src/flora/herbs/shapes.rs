@@ -6,7 +6,7 @@ use std::f64::consts::{FRAC_PI_2, TAU};
 use base::stream::Stream;
 use base::sums::{cos, sin, sqrt};
 
-use super::super::makers::{Domes, Lilies, Palm, Pencils, Tuft, domes, lilies, palm, pencils, tuft};
+use super::super::makers::{Lilies, Palm, Pencils, Tuft, lilies, palm, pencils, tuft};
 use super::super::parts::{Rosette, card, limb, turned};
 use super::{End, Form, Head, Herb, MODEL, bursts};
 use crate::flora::{Level, Mesh, V3, add, mat, mix, mul, unit};
@@ -369,14 +369,47 @@ fn spiral(k: &Herb, l: &mut Level) -> Mesh {
 }
 
 /// Heaps: a wood's moss, a lichen's sponges, a cushion.
+///
+/// Never an oval cut clean by its ground (ticket 177, 2026-12-26): each dome goes on under it, smaller ones grow out of its rim, no two alike, and
+/// short sprigs lie out from under them.
 fn heaps(k: &Herb, l: &mut Level) -> Mesh {
-    let (its, lump) = match k.form {
-        Form::Lichen => (45.0, 0.28),
-        Form::Moss => (44.0, 0.16),
-        _ => (44.0, 0.07),
+    let (its, lump, lobes, sprigs) = match k.form {
+        Form::Lichen => (45.0, 0.28, 2, 0),
+        Form::Moss => (44.0, 0.2, 2, 48),
+        _ => (44.0, 0.14, 7, 40),
     };
-    let wide = k.leaf * k.high;
-    domes(seed(k), &Domes { domes: f64::from(k.many), wide, high: k.high / 1.1, spread: (0.5 * (k.wide * k.high - wide)).max(0.0), lump, skin: k.skin, mat: its }, l)
+    let (mut m, mut r) = (mesh(k), stream(k));
+    let (across, high) = (k.leaf * k.high, k.high / 1.1);
+    let spread = (0.5 * (k.wide * k.high - across)).max(0.0);
+    let ([steps, sides], [lobe_steps, lobe_sides]) = if l.mid { ([3, 7], [2, 4]) } else { ([4, 11], [2, 7]) };
+    let mut dome = |at: V3, half: f64, high: f64, (steps, sides): (u32, u32), lump: f64, own: f64| {
+        let up = |s: u32| f64::from(s) / f64::from(steps) * FRAC_PI_2;
+        let sunk = 0.2 * k.high + 0.03;
+        let profile: Vec<[f64; 2]> = (0..=steps).map(|s| [(half * cos(up(s))).max(0.002), (high + sunk) * sin(up(s)) - sunk]).collect();
+        turned(&mut m, at, &profile, sides, k.skin, its, (lump, own));
+    };
+    let mut rims: Vec<(V3, f64)> = Vec::new();
+    for i in 0..k.many.max(1) {
+        let d: [f64; 4] = core::array::from_fn(|_| r.share());
+        let (a, off) = (d[0] * TAU, if i == 0 { 0.0 } else { sqrt(d[1]) * spread });
+        let (at, half, tall) = ([cos(a) * off, 0.0, sin(a) * off], 0.5 * across * (0.7 + 0.5 * d[2]), high * (0.7 + 0.5 * d[3]));
+        dome(at, half, tall, (steps, sides), lump, seed(k) + f64::from(i));
+        rims.push((at, half));
+        for j in 0..lobes {
+            let e: [f64; 4] = core::array::from_fn(|_| r.share());
+            let b = a + (f64::from(j) + 0.8 * e[0]) / f64::from(lobes) * TAU;
+            let from = half * (0.72 + 0.25 * e[1]);
+            dome(add(at, [cos(b) * from, 0.0, sin(b) * from]), half * (0.24 + 0.26 * e[2]), tall * (0.3 + 0.35 * e[3]), (lobe_steps, lobe_sides), lump, seed(k) + f64::from(40 + 9 * i + j));
+        }
+    }
+    for i in 0..if l.mid { sprigs / 3 } else { sprigs } {
+        let (at, half) = rims[i as usize % rims.len()];
+        let d: [f64; 4] = core::array::from_fn(|_| r.share());
+        let (a, from) = (d[0] * TAU, half * (0.8 + 0.2 * d[1]));
+        let long = (0.22 * half).clamp(0.012, 0.05) * (0.7 + 0.7 * d[2]);
+        blade(k, (&mut m, l), (add(at, [cos(a) * from, 0.004, sin(a) * from]), a + 0.8 * (d[3] - 0.5), 0.5, long), (2, 0.22, k.skin));
+    }
+    m
 }
 /// An earth hummock under its turf: a dome, short blades out of all of it, lying over the more the lower they stand.
 fn hummock(k: &Herb, l: &mut Level) -> Mesh {

@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, made/blocks, made/flora, made/globe
+//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, gloss, made/blocks, made/flora, made/globe
 
 var<private> v_at: vec3f;
 
@@ -71,7 +71,11 @@ fn main_() {
     o = vec4f(min(col, vec3f(1.0)), 1.0);
     return;
   }
-  o = vec4f(dithered(aired(litTree(fallsHere_(), reflects(col), world, foliage, ao, vec4f(0.0), way, open_) + reflects(col) * ao * (lampsFall_(v_at - fr.u_eyeAt, world, 0.6 * foliage, gateFalls_(v_at, world) + besideFalls_(v_at, world))), v_air_plant, v_shine_plant)), 1.0);
+  // (Its wax's sheen: none on a flower.)
+  let falls_: Falls_ = fallsHere_();
+  let glossy_: f32 = waxOf_(v_mat, tr.u_shares[v_h].y, select(0.0, foliage, is_ == 0));
+  let lit_: vec3f = waxed_(litTree(falls_, reflects(col), world, foliage, ao, vec4f(0.0), way, open_), falls_, v_at, normalize(spin(normalize(v_normal), v_how.x)), world, way, glossy_, ao, open_, (v_mat == 65 || v_mat == 66) && v_uv.x < -0.2);
+  o = vec4f(dithered(aired(lit_ + reflects(col) * ao * (lampsFall_(v_at - fr.u_eyeAt, world, 0.6 * foliage, gateFalls_(v_at, world) + besideFalls_(v_at, world))), v_air_plant, v_shine_plant)), 1.0);
 }
 
 var<private> o: vec4f;

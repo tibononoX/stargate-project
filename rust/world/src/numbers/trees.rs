@@ -146,8 +146,11 @@ pub fn roles_by(map: &GlobeMap, forms: i32, covers: &[Option<Q>]) -> Vec<(Kind, 
     };
     sums.into_iter().map(role).collect()
 }
+/// How much warmer a cell's lowest land is than its mean, and its highest cooler, °C (some 450 m of height).
+const LOW_BY: f64 = 3.0;
 /// Ten of a cell's trees, half in its valleys, half on its ridges, two where the wood is thin at its limit. A jungle's ridges are asked again as cool as its
 /// mountains, for what only its cloud forests grow: its lowland's trees keep the climate they had.
+#[allow(clippy::too_many_lines)]
 fn ask(map: &GlobeMap, c: usize, cover: Cover, weight: f64, forms: i32, sums: &mut Vec<(Kind, Sum)>) {
     let at = |list: &[f32], k: usize| f64::from(list[4 * c + k]);
     let (high, mean, rain) = (at(&map.cells, 0), at(&map.cells, 1), at(&map.cells, 2));
@@ -174,22 +177,36 @@ fn ask(map: &GlobeMap, c: usize, cover: Cover, weight: f64, forms: i32, sums: &m
         };
         let giant = if cover == Cover::Map(Q::Jungle) && k == 0 { 0.0 } else { 1.0 };
         let u = (f64::from(k) + 0.5) / 10.0;
-        let mut add = |kind: Kind, warm: f64| {
+        let mut add = |kind: Kind, warm: f64, much: f64| {
             let i = sums.iter().position(|(had, _)| *had == kind).unwrap_or_else(|| {
                 sums.push((kind, Sum::default()));
                 sums.len() - 1
             });
-            let w = weight / 10.0;
+            let w = much * weight / 10.0;
             for (sum, v) in sums[i].1.0.iter_mut().zip([1.0, warm, swing, rain, term, least, cover.open()]) {
                 *sum += w * v;
             }
         };
-        add(spot(mean).kind(u, giant), mean);
+        let its = spot(mean).kind(u, giant);
+        add(its, mean, 1.0);
+        // (What a cell's valley or its height grows and its mean does not, where a kind goes by its winter: a few, or the card stands trees no species is made for.)
+        if matches!(cover, Cover::Map(Q::Mediterranean | Q::TemperateRainforest | Q::Beach)) {
+            for warm in [mean + LOW_BY, mean - LOW_BY] {
+                let other = spot(warm).kind(u, giant);
+                if other != its {
+                    add(other, warm, 0.2);
+                }
+            }
+        }
+        // (A savanna's baobabs, under three of its trees in a hundred: missed by ten asked.)
+        if k == 0 && cover == Cover::Map(Q::Savanna) && spot(mean).kind(0.01, giant) != its {
+            add(spot(mean).kind(0.01, giant), mean, 0.3);
+        }
         if cover == Cover::Map(Q::Jungle) && floor < 0.5 {
             let cool = mean - cooler_up(high);
             let clouds = [mean, cool].map(|warm| jungles(warm, rain / edge_of(mean, term))[0]);
             if (clouds[0]..clouds[1]).contains(&u) {
-                add(spot(cool).kind(u, 1.0), cool);
+                add(spot(cool).kind(u, 1.0), cool, 1.0);
             }
         }
     }
@@ -361,5 +378,8 @@ impl WorldTrees {
     }
     pub fn species(&self, kind: usize) -> Option<&Species> {
         self.species.iter().find(|(k, _)| *k as usize == kind).map(|(_, s)| s)
+    }
+    pub fn whole(&self, kind: usize) -> Option<&Whole> {
+        self.species.iter().position(|(k, _)| *k as usize == kind).and_then(|i| self.wholes.get(i))
     }
 }

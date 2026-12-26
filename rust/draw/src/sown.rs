@@ -30,9 +30,10 @@ pub const MIDDLE: f32 = 64.0;
 pub const BLOWN: f32 = 128.0;
 /// Between so many pixels across, the whole model of a kind that has levels gives way to its middle one (draw/shaders/sown/kinds.wgsl `sownShown`).
 pub const LEVELS: [f64; 2] = [120.0, 150.0];
-/// How a kind is turned: any way; its tip to the sun's side (a barrel); its faces east and west (a prickly pear).
+/// How a kind is turned: any way; its tip to the sun's side (a barrel); its faces east and west (a prickly pear); any way, but leaning as its ground does (a cushion).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Turned {
+    Lying = -1,
     Any = 0,
     ToTheSun = 1,
     EastWest = 2,

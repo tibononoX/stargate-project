@@ -295,7 +295,7 @@ impl Sown {
         for ((kind, k), n) in world.chain(self.shown.iter().zip(&mut self.shown_numbers)) {
             for (h, at) in [phase, phase + later].into_iter().enumerate() {
                 let look = k.look(at, &self.blooms);
-                year_told(n, h, &look);
+                year_told(n, h, &look, k.waxed());
                 self.block.looks[2 * kind + h] = speck(k.far(&look), k.standing(at));
             }
             scene.sown_year_told(queue, *kind, n);
@@ -336,7 +336,7 @@ fn block_of<'a>(kinds: impl Iterator<Item = &'a (usize, Own)>, (left, asked, soo
         let (c, t) = (k.ball().centre, k.tint());
         let out = *kind < SHOWN && left[k.lies() as usize] && asked != Some(*kind);
         b.balls[*kind] = [c[0], c[1], c[2], if out { 0.0 } else { k.ball().radius }].map(|v| v as f32);
-        b.own[*kind] = [k.scale() as f32, f32::from(turned as u8), spread as f32, if *kind < SHOWN { k.steady() as f32 } else { 0.0 }];
+        b.own[*kind] = [k.scale() as f32, f32::from(turned as i8), spread as f32, if *kind < SHOWN { k.steady() as f32 } else { 0.0 }];
         b.ways[*kind] = [k.reach(soon) as f32, f32::from(k.follows()), f32::from(u8::from(k.stands() > 0)), 0.0];
         b.looks[2 * kind] = [t[0] as f32, t[1] as f32, t[2] as f32, 1.0];
         b.looks[2 * kind + 1] = b.looks[2 * kind];
@@ -363,10 +363,10 @@ fn told_once(mesh: &[f32]) -> (Vec<f32>, Vec<u32>) {
     (corners, triangles)
 }
 /// A plant's look now in one half of the planet (`h`), as the trees' list holds it.
-fn year_told(n: &mut Tree, h: usize, look: &LookNow) {
+fn year_told(n: &mut Tree, h: usize, look: &LookNow, wax: f64) {
     n.u_toneAs[h] = Pad { v: three(look.tone_a), pad: 0.0 };
     n.u_toneBs[h] = Pad { v: three(look.tone_b), pad: 0.0 };
-    n.u_shares[h] = V4::new(look.leaves as f32, 0.0, 0.0, 0.0);
+    n.u_shares[h] = V4::new(look.leaves as f32, wax as f32, 0.0, 0.0);
     (n.u_blooms[h], n.u_fruits[h]) = (four(look.bloom), four(look.fruit));
     n.u_budsOf[h] = V4::new(look.buds as f32, 0.0, 0.0, 0.0);
 }
@@ -458,7 +458,7 @@ mod tests {
             assert_eq!((p.which, p.u_scale, p.u_meanLeaf), (*kind as u32, k.scale() as f32, three(k.tint())));
             let (b, c) = (&s.block, k.ball().centre);
             assert_eq!(b.balls[*kind], [c[0] as f32, c[1] as f32, c[2] as f32, k.ball().radius as f32]);
-            assert_eq!(b.own[*kind][..2], [k.scale() as f32, f32::from(k.turned().0 as u8)], "{kind}");
+            assert_eq!(b.own[*kind][..2], [k.scale() as f32, f32::from(k.turned().0 as i8)], "{kind}");
             assert_eq!(b.own[*kind][3] > 0.0, matches!(k, Own::Mushroom(_)), "{kind}: a mushroom alone has a season");
             let carpets = matches!(k, Own::Bush(k) if k.low());
             assert!((f64::from(b.ways[*kind][0]) - s.reach(*kind)).abs() < 1e-4, "{kind}: its model is listed as far as its picture comes in");

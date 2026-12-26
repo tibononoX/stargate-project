@@ -9,6 +9,7 @@ use forms::flora::herbs::Herb;
 use forms::flora::remains::{Nest, Remains};
 use forms::flora::shrubs::{GROWN, Marked, STANDS, Shrub};
 use forms::flora::year::{Blooms, Look, LookNow};
+use forms::year::Habit;
 use forms::things::Ball;
 
 /// How far a prickly pear's pads stray from facing east and west, radians, one standard deviation (~: some twist of their own on top, in its model).
@@ -159,7 +160,15 @@ impl Own {
             Own::Bush(k) => k.look(phase),
             Own::Herb(k) => k.look(phase),
             Own::Left(k) => k.look(),
-            Own::Creeper(k) => k.look(),
+            Own::Creeper(k) => k.look(phase),
+        }
+    }
+    /// How smooth a skin of wax its leaves have, 0 to 1 (what creeps as every climber's, in the shader).
+    pub(super) fn waxed(&self) -> f64 {
+        match self {
+            Own::Bush(k) => k.leaf.waxed(k.habit == Habit::Keeps),
+            Own::Herb(k) => k.form.waxed(),
+            Own::Cactus(_) | Own::Mushroom(_) | Own::Left(_) | Own::Creeper(_) => 0.0,
         }
     }
     pub(super) fn lies(&self) -> Lies {
@@ -175,7 +184,9 @@ impl Own {
     /// How many of it stand at `phase` of its year where there are winters; how many all year where there are none (0: every one, always).
     pub(super) fn standing(&self, phase: f64) -> f64 {
         match self {
-            Own::Cactus(_) | Own::Bush(_) | Own::Herb(_) | Own::Left(_) | Own::Creeper(_) => 1.0,
+            Own::Cactus(_) | Own::Bush(_) | Own::Herb(_) | Own::Left(_) => 1.0,
+            // (Bare, its runners alone are left to see from afar.)
+            Own::Creeper(k) => 0.35 + 0.65 * k.look(phase).leaves,
             Own::Mushroom(k) => k.standing(phase),
         }
     }
@@ -217,6 +228,7 @@ impl Own {
             Own::Cactus(k) if k.form == LowForm::Pads => (Turned::EastWest, PADS_SPREAD),
             Own::Left(k) if k.nest == Some(Nest::Blade) => (Turned::EastWest, BLADE_SPREAD),
             Own::Left(k) if k.nest == Some(Nest::Spire) => (Turned::ToTheSun, forms::flora::cacti::LEAN_SPREAD),
+            Own::Herb(k) if k.heaped() => (Turned::Lying, 0.0),
             Own::Cactus(_) | Own::Mushroom(_) | Own::Bush(_) | Own::Herb(_) | Own::Left(_) | Own::Creeper(_) => (Turned::Any, 0.0),
         }
     }
@@ -239,7 +251,11 @@ impl Own {
         match self {
             Own::Bush(k) => k.far(now),
             Own::Herb(k) => k.far(now),
-            Own::Cactus(_) | Own::Mushroom(_) | Own::Left(_) | Own::Creeper(_) => {
+            Own::Creeper(k) => {
+                let now = k.look_seen(now);
+                core::array::from_fn(|c| k.mean[c] * now[c])
+            }
+            Own::Cactus(_) | Own::Mushroom(_) | Own::Left(_) => {
                 let t = self.tint();
                 core::array::from_fn(|c| t[c] * 0.5 * (now.tone_a[c] + now.tone_b[c]) * now.leaves)
             }
@@ -259,7 +275,7 @@ mod tests {
         use forms::climbers::{Climber, Form, Leaf, Section};
         let cols = [[0.2, 0.32, 0.12], [0.14, 0.24, 0.1]];
         let its = Climber { form: Form::Ivy, seed: 5, girth: 0.02, many: 4.0, high: 0.8, long: 0.42, cover: 0.8, load: 0.4, leaf: Leaf::Lobed, section: Section::Round, hand: 1.0, falls: false, cols, wood: [0.3; 3] };
-        let (kind, k) = (world::numbers::creeping::KIND, Own::from(Patch::of(5, its)));
+        let (kind, k) = (world::numbers::creeping::KIND, Own::from(Patch::of(5, its, forms::climbers::creep::Season::of(5, &its, None))));
         let made = super::super::made([&k]);
         let mut s = Sown::new(forms::flora::year::BLOOMS.map(|b| b[0]));
         s.take(vec![(kind, k)], &made);
