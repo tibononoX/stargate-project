@@ -255,7 +255,7 @@ fn mereMiddle() -> vec2f {
 // is put back as it was.
 fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32) {
   mereHeld_ = 0.0;
-  if (world_.meres_ <= 0.0 || mereShare_ <= 0.0 || w.a.x > -0.5) {
+  if (world_.meres_ <= 0.0 || mereShare_ <= 0.0) {
     return;
   }
   let face: i32 = mereNearest(fr.u_toMap * d);
@@ -282,9 +282,10 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32) {
   readIn_ = keptIn.zw;
   let land: vec2f = vec2f(there.w * fr.u_land.y, ruggedHere(x, there + vec4f(fr.u_high, 0.0, 0.0, 0.0)));
   // (Each over a little, not at once: its middle is worked out from wherever one stands, to a few decimetres, and at the very limit it was there or not from
-  // one step to the next.)
-  let may: f32 = smoothstep(2.0, 4.0, there.x + fr.u_high) * smoothstep(0.99, 0.9995, water.y) * (1.0 - smoothstep(0.9 * MERE_MOUNTAINS_, MERE_MOUNTAINS_, land.x));
-  if (may <= 0.0 || water.x > -0.5) {
+  // one step to the next. The map's own water where one stands takes it away the same, as its surface comes up out of the land.)
+  let dry: vec2f = 1.0 - smoothstep(vec2f(-60.0), vec2f(-0.5), vec2f(water.x, w.a.x));
+  let may: f32 = dry.x * dry.y * smoothstep(2.0, 4.0, there.x + fr.u_high) * smoothstep(0.99, 0.9995, water.y) * (1.0 - smoothstep(0.9 * MERE_MOUNTAINS_, MERE_MOUNTAINS_, land.x));
+  if (may <= 0.0) {
     mereHeld_ = 0.0;
     return;
   }
