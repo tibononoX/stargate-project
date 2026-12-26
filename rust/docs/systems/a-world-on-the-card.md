@@ -89,7 +89,7 @@ A texture of the ground more: its case in `groundFace_` (`draw/shaders/ground/fa
 
 ## Cost
 
-The near ground kept, 2026-12-20, 2560 x 1440, Direct3D 12, the land's ms: standing 8.7 to 4.05 on world 3000 (3.4 to 3.6 elsewhere on it and on two other worlds, 2.95 on a cold one); 300 m up, out of the rings' reach, 7.1. Of the 4.05: `pack` 1.3, the colour 2.25, the rest 0.5. 250 MB on the card (six rings of 2,048: two pictures of four bytes a point and one of two), 22 MB a tile laid, four of them. A ring's sixteen tiles are painted in four frames.
+The near ground kept, 2026-12-20, 2560 x 1440, Direct3D 12, the land's ms: standing 8.7 to 4.05 on world 3000 (3.4 to 3.6 elsewhere on it and on two other worlds, 2.95 on a cold one); 300 m up, out of the rings' reach, 7.1. Of the 4.05: `pack` 1.3, the colour 2.25, the rest 0.5. 250 MB on the card (six rings of 2,048: two pictures of four bytes a point and one of two), 22 MB a tile laid, four of them. A ring's sixteen tiles are painted in four frames. Past the rings, at Ultra (2026-12-26): a bare hill from 200 m up 18.8 ms a frame, 13.6 of them the land's colours, 9 of those its paint worked out anew; what counts for under a tenth of a pixel is read no more from there (`groundOf` `least`): 17.3, the pictures of twenty places within 3 of 255.
 
 2026-12-17: the tables and the sky's picture under 0.3 ms (guessed, not timed apart); the textures 22 beats. Reading the sky's picture back: 0.1 ms of the processor's, one beat in six.
 

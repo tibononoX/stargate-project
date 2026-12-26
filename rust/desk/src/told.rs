@@ -1,4 +1,5 @@
 use draw::smooth::Edges;
+use ui::settings::Level;
 use world::worlds::{Stand, Which};
 
 use crate::start::From;
@@ -77,6 +78,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --sunmap=185      how far round the eye the sun's near map of its trees reaches, m: as a view of today's had it
   --suns-timed      both sun's maps drawn at every beat, as at their worst in play, their card times with F8's
   --lights=12.5,14  the northern lights held there: their time and their flow, s
+  --quality=ultra   with --shot, --time or --views: drawn by that Graphics setting, low, medium, high (as it is without this) or ultra
   --clear           without clouds, fog or rain, at any hour
   --levels          the far land coloured by its map's levels and baked pages (as F4)
   --wide=1.0264     the tangent of half the window's width
@@ -104,6 +106,7 @@ pub struct Told {
     pub live: Option<Which>,
     /// How edges are smoothed; none: over several frames.
     pub edges: Option<Edges>,
+    pub quality: Option<Level>,
     /// `--glow`: how much of the glow round what is brighter than the screen can show is laid with it (none: the eye's own, 1; F2).
     pub glow: Option<f64>,
     /// `--creepers`: how much of its creeping plant a gate wears (0 to 1), whatever its world's own draw, and the seed its habit is drawn from (its world's); none: its own.
@@ -275,6 +278,7 @@ impl Told {
                 "--drive" if cfg!(feature = "driven") && !value.is_empty() => t.drive = Some(value.into()),
                 "--rings" => t.rings = Some(value.into()),
                 "--edges" => t.edges = Some([("off", Edges::Off), ("simple", Edges::Simple), ("frames", Edges::Frames)].into_iter().find(|e| e.0 == value).ok_or_else(wrong)?.1),
+                "--quality" => t.quality = Some(Level::ALL.into_iter().find(|l| l.name().eq_ignore_ascii_case(value)).ok_or_else(wrong)?),
                 "--creepers" => t.creepers = Some(crate::creepers::told(value).ok_or_else(wrong)?),
                 "--glow" => t.glow = Some(value.parse().ok().filter(|v| (0.0..=10.0).contains(v)).ok_or_else(wrong)?),
                 "--fault" => t.fault = Some(value.into()),
@@ -373,6 +377,7 @@ mod tests {
         assert!(of("--drive").is_err());
         assert!(of("--world=3000 --new-light").is_ok_and(|t| t.window()) && of("--world=3000 --old-light").is_err());
         assert!(of("--world=3000 --glow=0").is_ok_and(|t| t.glow == Some(0.0)) && of("--world=3000 --glow=-1").is_err() && of("--world=3000 --glow=x").is_err());
+        assert!(of("--world=3000 --quality=ultra").is_ok_and(|t| t.quality == Some(Level::Ultra)) && of("--world=3000 --quality=best").is_err());
         assert!(of("--world=3000 --new-suns").is_ok_and(|t| t.window()));
     }
     /// The game's and the editor's, whose options are read here too (the owner, 2026-12-23: "Sound should be disabled in a driven copy").

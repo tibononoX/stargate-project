@@ -152,6 +152,10 @@ fn groundOf(mats: vec2i, shares: vec2f, untextured: f32, at: vec3f, dx: vec3f, d
   // (Its wide sizes come in as the eye goes off: at one's feet their stones and cracks, a point 14 mm and 6 cm wide, are blurs under the fine ones. By as much at
   // each doubling of the pixel from 4 mm, a ring's of the near ground kept: quicker, a ring's edge was seen.)
   let off: f32 = log2(max(px, 0.004) / 0.004);
+  let all_: f32 = shares.x + shares.y + untextured;
+  // (What counts for less than this is not read, and comes in from none past it: a slope's lesser sides, a size nearly gone, a kind hardly there. Only as the eye goes off,
+  // where a tenth of a tenth is nothing to see; at one's feet all is read. Up to eighteen readings a pixel, they were half of what a bare hill cost from 200 m up.)
+  let least: f32 = 0.10 * smoothstep(0.015, 0.06, px);
   for (var s: i32 = 0; s < 3 + fr.u_zero; s++) {
     // (Its shapes gone under the pixel: left unread, their mean. Over three doublings: in one, scree's stones ended along a ring's straight edge, seen from 60 m, 2026-12-24.)
     let comes: f32 = select(select(min(1.0, 0.3 + 0.14 * off), min(1.0, 0.5 + 0.17 * off), s == 1), 1.0, s == 0);
@@ -165,13 +169,14 @@ fn groundOf(mats: vec2i, shares: vec2f, untextured: f32, at: vec3f, dx: vec3f, d
       let first: bool = i < 3;
       let pl: i32 = select(i - 3, i, first);
       let wp: f32 = select(select(planes.z, planes.y, pl == 1), planes.x, pl == 0);
-      if (wp <= 0.02 || select(shares.y, shares.x, first) <= 0.0) {
+      let much: f32 = keep * wp * select(shares.y, shares.x, first) / all_;
+      if (wp <= 0.02 || much <= least) {
         continue;
       }
       let pp: vec2f = select(select(at.xy, at.zy, pl == 1), at.xz, pl == 0);
       let px_: vec2f = select(select(dx.xy, dx.zy, pl == 1), dx.xz, pl == 0);
       let py_: vec2f = select(select(dy.xy, dy.zy, pl == 1), dy.xz, pl == 0);
-      let r: vec3f = groundRead(select(mats.y, mats.x, first), s, pp, px_, py_);
+      let r: vec3f = min(1.0, (much - least) / max(least, 1e-5)) * groundRead(select(mats.y, mats.x, first), s, pp, px_, py_);
       let t: vec3f = keep * wp * select(select(vec3f(r.y, r.z, 0.0), vec3f(0.0, r.z, r.y), pl == 1), vec3f(r.y, 0.0, r.z), pl == 0);
       if (first) {
         g.x += wp * r.x;
@@ -183,7 +188,6 @@ fn groundOf(mats: vec2i, shares: vec2f, untextured: f32, at: vec3f, dx: vec3f, d
     }
     tone *= 1.0 + keep * g;
   }
-  let all_: f32 = shares.x + shares.y + untextured;
   return vec4f((tone.x * shares.x + tone.y * shares.y + untextured) / all_, (tiltA * shares.x + tiltB * shares.y) / all_);
 }
 
