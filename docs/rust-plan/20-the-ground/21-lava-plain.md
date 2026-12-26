@@ -166,8 +166,12 @@ The brightness is my sum from Planck's law, for a body that gives 95 % of a blac
 
 ## What this did not settle
 
-The shares of the forms, the height of a rough flow's edge and of its banks, a skylight's size: common knowledge or my judgement. Two figures are wanted from the game: the unit of the glow in `firePaint.wgsl` (1,200 to 16,000: if cd/m², 3,000 is right for open melt), and whether its rock colour (0.17 for fresh lava) is linear, which would be
-four times too pale.
+The shares of the forms, the height of a rough flow's edge and of its banks, a skylight's size: common knowledge or my judgement.
+
+**Two figures asked of the game's code, looked up the same day** (`firePaint.wgsl`, read by Doc - Research and plans; not looked at in the game):
+
+- **The glow is in cd/m²** (it is divided by the 127,000 of a thing as bright as the sun's light, `SUN_CD`). Its hottest melt is given 16,000, some five times part 1's 3,100 for lava as it erupts; and from afar a whole live flow is given 3,000, as if it were open melt from bank to bank. With a third of it open the mean is some 1,000. Both are the paint's own choice until now: to be judged by eye beside part 1's figures.
+- **The rock's colour is right**: 0.17 is a colour as on the screen, which `reflects` turns into 0.023 of the light sent back, within the 2 to 4 % of young lava.
 
 ## Sources
 
