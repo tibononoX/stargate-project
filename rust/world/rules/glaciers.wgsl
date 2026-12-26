@@ -1,4 +1,4 @@
-//! uses: fromHigh, hash, iceYears, lattice, made/blocks, made/pieces, made/relief, made/rivers, world
+//! uses: fromHigh, hash, iceYears, lattice, lined, made/blocks, made/pieces, made/relief, made/rivers, world
 
 // Real glaciers (9b, o; the owner, 2026-12-22, asked whether the near tongues could be paint on the land alone, as the far land's were: "Real glaciers"):
 // where its far land painted ice in tongues down its valleys, its land has them, the same near and far, and one walks on their ice. A glacier fills
@@ -183,7 +183,9 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     }
     glacierTop_ = max(glacierTop_, stands);
   }
-  let out: f32 = h - min(TROUGH_, 0.85 * worn * max(0.0, fineRise_));
+  // (Not down to its river's line, which rules its valley's floor: lined.wgsl.)
+  let deep: f32 = min(TROUGH_, 0.85 * worn * max(0.0, fineRise_));
+  let out: f32 = h - deep * letBe_(-deep, overLine_);
   if (glacierTop_ > 0.0) {
     glacierTop_ += out;
   } else {

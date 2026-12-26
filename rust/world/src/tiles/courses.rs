@@ -43,7 +43,7 @@ pub fn courses(plan: &MapPlan, map: &GlobeMap, planes: &Planes) -> Vec<Course> {
     let mut all: Vec<Course> = Vec::new();
     // (The finest squares' own way aside: what they ask of the river's curve at a place is read a little off it.)
     let radius_km = plan.ground.radius_km;
-    let cut = Cutter { plan, map, grid, wander: &planes.wander, radius_m: radius_km * 1000.0, cell_rad: core::f64::consts::FRAC_PI_2 / map.size as f64, cell_m: 500.0, ours: true };
+    let cut = Cutter::of(plan, map, planes, 500.0, true);
     let drawn = |p: V3| (0..2).fold(p, |d, _| back(p, d, cut.warp(d)));
     for c in 0..w.down.len() {
         if w.down[c] == -1 && !w.is_ocean(c) && w.closed[c] == 0 && w.flow[c] >= GREAT_RIVER && plan.valleys.runs(c) {

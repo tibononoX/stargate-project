@@ -119,6 +119,30 @@ fn riverKept(at: i32, d: vec3f, box: f32, calm: f32) -> vec4f {
   return vec4f(floor(s * 10.0 + 0.5) / 10.0, floor(wide * 10.0 + 0.5) * 128.0 + floor(full * 127.0 + 0.5), floor((p0.w + (p1.w - p0.w) * t - -12000.0) * 8.0 + 0.5) * 64.0 + floor(calm * 63.0 + 0.5), f32((bits >> 7u) & 2047) + 2048.0 * f32(i32(p3.z + 0.5) & 1023) + select(0.0, 2097152.0, (bits & 262144) != 0) + 4194304.0 * threads);
 }
 
+// How much of a river there still is past its mouth, where one of its place's two others is the one it runs into: which (-1: none of them, or it is not past it), how much.
+// (Its line goes on straight there, for that one's to be reached as that one wanders: where it bent away a dead arm was left, up to two cells long, its end higher than its mouth.)
+fn pastIt_(k: i32, d: vec3f, box: f32) -> vec2f {
+  if (nearest_[k].y == 0) {
+    return vec2f(-1.0, 1.0);
+  }
+  let at: i32 = nearest_[k].x;
+  let p0: vec3f = listed(at).xyz;
+  let ab: vec3f = listed(at + 1).xyz - p0;
+  let p3: vec4f = listed(at + 3);
+  let len2: f32 = dot(ab, ab);
+  let past: f32 = (dot(d - p0, ab) / max(len2, 1e-20) - 1.0) * sqrt(len2) * tile_.radiusKm * 1000.0 / box;
+  let into: i32 = i32(p3.z) & 1023;
+  if ((i32(p3.x) & 32) == 0 || past <= 0.0 || into == 0) {
+    return vec2f(-1.0, 1.0);
+  }
+  for (var j: i32 = 0; j < 3; j++) {
+    if (j != k && nearest_[j].y == into) {
+      return vec2f(f32(j), (1.0 - smooth_(0.5, 1.5, past)) * (1.0 - smooth_(0.25, 0.75, max(0.0, nearOff_[j]) / box)));
+    }
+  }
+  return vec2f(-1.0, 1.0);
+}
+
 fn rise(x: f32, floor_: f32, side: f32, up: f32) -> f32 {
   let y: f32 = abs(x);
   let top: f32 = floor_ + up / side;

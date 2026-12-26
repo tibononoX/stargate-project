@@ -93,13 +93,16 @@ fn summitOver(d: vec3f, h: f32, mount: f32) -> f32 {
 }
 
 // Its rivers' valleys cut into it, their sides in steps where their treads are as wide as its cells. The way to them wanders, so that none runs straight.
-fn carvedAt(d: vec3f) {
+fn asideOf(d: vec3f) -> vec3f {
   var aside: vec3f = vec3f(0.0);
   for (var i: i32 = 0; i < select(select(3, 6, tile_.cellM < 10000.0), 9, tile_.cellM < 3000.0); i++) {
     let k: f32 = select(select(tile_.radiusKm / 2.5, tile_.radiusKm / 8.0, i < 6), tile_.radiusKm / 30.0, i < 3);
     aside[i % 3] += select(select(1.2, 4.0, i < 6), 12.0, i < 3) * (noise3(vec3f(d.x * k + f32(i), d.y * k - f32(i), d.z * k + 2.0 * f32(i)), 2053 + i) - 0.5);
   }
-  let wd: vec3f = unit(d + aside / tile_.radiusKm);
+  return aside / tile_.radiusKm;
+}
+fn carvedAt(d: vec3f) {
+  let wd: vec3f = unit(d + asideOf(d));
   nearWay_ = wd;
   var side: i32 = tile_.size;
   for (var l: i32 = 0; l <= tile_.streams; l++) {
@@ -182,6 +185,27 @@ fn markedAt(d: vec3f, E: vec4f) {
   g_mount = max(g_mount, g_rough);
 }
 
+// Its hollows filled by its rivers' rock (B); its loess, so deep, cut by gullies; its ridges over its mean as far as its valleys go under it.
+fn laidAt(d: vec3f, loess: f32, B: vec4f) {
+  if (B.x > 0.0) { g_h += B.x * max(0.0, B.y - g_h); }
+  if (loess > 0.0 && g_h > 0.0) {
+    g_mount *= 1.0 - 0.6 * smooth_(0.0, 150.0, loess);
+    var gullied: f32 = select(0.0, 0.5 * GULLIES, tile_.meant > 0);
+    if (tile_.cellM < 1600.0) { gullied = 0.5 * net(noise3(d * (tile_.radiusKm * 1000.0 / 4000.0), 2081), 0.82, 0.95); }
+    g_h += loess * (1.0 - gullied);
+  }
+  g_h += summitOver(d, g_h, g_mount);
+}
+
+// The land a river told to run by q crosses, before any valley is cut in it, m (g_h): there, or where the way aside leads back from (tiles/beds.rs).
+fn bareAt(q: vec3f) {
+  var d: vec3f = q;
+  for (var n: i32 = 0; n < 2; n++) { d = unit(q - asideOf(d)); }
+  let E: vec4f = plane(MANTLE_, d);
+  madeAt(d, E.w);
+  laidAt(d, E.x, plane(WATERS_, d));
+}
+
 // The ground at a place, before its lake district's lakes.
 fn groundAt(d: vec3f) {
   let radiusM: f32 = tile_.radiusKm * 1000.0;
@@ -191,20 +215,10 @@ fn groundAt(d: vec3f) {
   }
   let E: vec4f = plane(MANTLE_, d);
   madeAt(d, E.w);
-  // Its hollows filled by its rivers' rock; its loess, cut by gullies; its ridges over its mean as far as its valleys go under it.
   // (A small moon's ground is its shape alone, as made: no rivers, no loess, no marks.)
   let rock: bool = tile_.rock.w > 0.0;
   let B: vec4f = plane(WATERS_, d);
-  if (!rock) {
-    if (B.x > 0.0) { g_h += B.x * max(0.0, B.y - g_h); }
-    if (E.x > 0.0 && g_h > 0.0) {
-      g_mount *= 1.0 - 0.6 * smooth_(0.0, 150.0, E.x);
-      var gullied: f32 = select(0.0, 0.5 * GULLIES, tile_.meant > 0);
-      if (tile_.cellM < 1600.0) { gullied = 0.5 * net(noise3(d * (radiusM / 4000.0), 2081), 0.82, 0.95); }
-      g_h += E.x * (1.0 - gullied);
-    }
-    g_h += summitOver(d, g_h, g_mount);
-  }
+  if (!rock) { laidAt(d, E.x, B); }
   g_river = 0.0;
   g_gravel = 0.0;
   g_sea = false;
@@ -296,6 +310,17 @@ fn besideOf(ponded: bool, share: f32, district: i32) {
     let kept: f32 = select(select(calm, clamp(share / MERE_SHARE_KEPT, 0.0, 1.0), k == 1), f32(district) / 63.0, k == 2);
     beside_[k] = vec4f(5.0 * tile_.cellM, 0.0, 6144000.0 + floor(kept * 63.0 + 0.5), 0.0);
     if (nearest_[k].y != 0) { beside_[k] = riverKept(nearest_[k].x, nearWay_, tile_.cellM, kept); }
+  }
+  // (Past its mouth, as high as the one it runs into there.)
+  let told: array<vec4f, 3> = beside_;
+  for (var k: i32 = 0; k < 3; k++) {
+    let past: vec2f = pastIt_(k, nearWay_, tile_.cellM);
+    if (past.x >= 0.0 && tile_.meant > 0) {
+      let full: f32 = told[k].y - 128.0 * floor(told[k].y / 128.0);
+      let calmed: f32 = told[k].z - 64.0 * floor(told[k].z / 64.0);
+      beside_[k].y = told[k].y - full + floor(full * past.y + 0.5);
+      beside_[k].z = 64.0 * floor(told[i32(past.x)].z / 64.0) + calmed;
+    }
   }
 }
 // The most of a district's share kept there (the ice's is 0.12 at most: map/shapes.rs GLACIAL_SHARE).

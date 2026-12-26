@@ -91,7 +91,7 @@ fn a_crack_is_told_by_the_finest_land_s_true_step() {
 #[test]
 fn a_crack_is_open_in_the_ice_alone() {
     let pool = Pool::for_this_computer();
-    let all = grounds([-6.9, 47.25], [-6.952_465, 47.308_524], 2.5, &pool);
+    let all = grounds([-6.9, 47.25], [-6.947_935, 47.306_698], 2.5, &pool);
     let beds = all.iter().map(|(a, ..)| a.bed).fold([f64::INFINITY, f64::NEG_INFINITY], |m, h| [m[0].min(h), m[1].max(h)]);
     println!("from {:.1} to {:.1} m; at most {:.1} m into the ground", beds[0], beds[1], all.iter().map(|(a, b, _)| b.bed - a.bed).fold(0.0, f64::max));
     assert!(beds[1] - beds[0] > 8.0, "no crack there");
@@ -181,7 +181,7 @@ fn ice_stands_only_in_icy_land() {
         strewn.hold(&p, p.globe.from_map(world::other_world::way_on_planet(3000, lat, lon)), 120.0, 99);
         strewn.lying().filter(|t| stones::which(&p.numbers, t.kind).is_some_and(|k| ["tower", "blade", "block"].contains(&kinds[k].way.name()))).count()
     };
-    let (green, icy) = (stood(1.325_4, 48.798_374), stood(69.781_95, 50.937_044));
+    let (green, icy) = (stood(1.318_675, 48.798_849), stood(69.781_95, 50.937_044));
     println!("{green} over a green valley, {icy} on a cold land's ice");
     assert!(green == 0 && icy > 5, "{green} over a green valley, {icy} on a cold land's ice");
 }
