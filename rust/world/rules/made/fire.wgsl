@@ -208,7 +208,7 @@ fn lavaHash_(c: vec2f) -> f32 {
 // How far within its living channel a place is, m (under 0, out of it): on: `lavaOn_` for that flow.
 fn lavaChannel_(p: vec2f, on: vec4f, long_: f32) -> f32 {
   let t: f32 = on.x / long_;
-  let half_: f32 = clamp(0.15 * on.w, 4.0, 30.0) * mix(0.7, 1.25, lavaSoft_(vec2f(on.x, 3.0), 60.0, 11.0)) * smoothstep(-0.02, 0.03, t);
+  let half_: f32 = clamp(0.15 * on.w, 7.0, 30.0) * mix(0.7, 1.25, lavaSoft_(vec2f(on.x, 3.0), 60.0, 11.0)) * smoothstep(-0.02, 0.03, t);
   let bends: f32 = 0.3 * on.w * (lavaSoft_(vec2f(on.x, 9.0), 170.0, 13.0) - 0.5);
   let ends_: f32 = 60.0 * smoothstep(0.84, 0.97, t);
   return min(half_ - abs(on.y - bends) + 1.2 * (lavaSoft_(p, 4.0, 17.0) - 0.5) - ends_, 0.5 * on.z);
