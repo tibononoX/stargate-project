@@ -42,6 +42,9 @@ Each is finished, checked and merged alone. The first moves nothing; each of the
 | (d) Glaciers' valleys with their bed under the ice age's snow line, of their length | 48 % | 3 to 81 | 11 |
 | (f) Canyons | 0 | 0 to 7, on seven worlds, 18 in all | 4 |
 
+Row (e), four windows 20 km across read every 20 m, the land steeper than 35 degrees and than 45: world 3000 at the owner's picture (22.9, 40.9) 0.0 % and 0.0; where the map has most mountains, world 114 10.8 and 4.5, world 4 (dry, seven canyons) 33.0 and 9.6, world 14 (cold,
+the most glaciers) 0.5 and 0.0: from none at all to a third.
+
 What it says. **ER1 is worth its hours**: one cell in five of a great river lies as deep as it is let, one in three on the worst worlds, so it does not shrink to a ticket. The land within 100 km of a great river stands at 326 m, only some 110 m under what is 300 km off it:
 it hardly knows its rivers. ER3 is needed too: our deltas are nearly three times too wide for what their rivers bring. ER4: half the length we carve as glaciers' valleys lies under the snow line, where only a glacier's tongue could have reached. No cell of the map drains under 1,000 km² (each is some 10,000 wide), so row (a) has no such class.
 
