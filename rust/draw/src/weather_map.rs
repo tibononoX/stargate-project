@@ -1,0 +1,381 @@
+//! The weather's map on the card (docs/rust-weather-plan/05): six pictures over the whole world and in two windows round the eye, with their half sizes, at two
+//! whole hours, made by the rule the processor asks (`world/rules/weather.wgsl`) from the systems it worked out; read moved along the wind between the two
+//! (`shaders/weather_seen.wgsl`). Nothing of it is there till one is made: a game that draws no weather pays nothing.
+use std::sync::Arc;
+
+use base::bytemuck::{self, Pod, Zeroable};
+use base::jobs::{Need, Pool, State};
+use world::given::Systems_;
+use world::map::ways::{V3, dot, face_point};
+use world::weather::systems::{Lows, Made as Weather, Systems};
+use world::worlds::Placed;
+
+use crate::bound::{Bind, made};
+use crate::making::Making;
+use crate::programs::{Made, Order, Texts, Trust};
+
+/// Its programs, of which no frame's list knows.
+pub(crate) const OWN: &str = "weather_";
+/// Its pictures of four bytes; how wide each of its two windows is from its middle to its edges, km.
+const PICTURES: u32 = 5;
+pub const WINDOWS: [f64; 2] = [256.0, 25.6];
+/// How far from a window's middle the eye may go before it is made anew round it, of that.
+const LEAVES: f64 = 0.3;
+const FACES: usize = 6;
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct Ask {
+    middle: [f32; 4],
+    across: [f32; 4],
+    down: [f32; 4],
+    side: [i32; 4],
+    long: [i32; 4],
+}
+/// What its reader is told (`weather_seen.wgsl` `WeatherHeld_`).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Pod, Zeroable)]
+struct Held {
+    hour: [f32; 4],
+    windows: [[[f32; 4]; 3]; 2],
+}
+/// Its pictures, as its reader's names have them.
+pub const READ: [&str; 6] = ["weatherHeld_", "u_weather", "u_weatherColumns", "u_weatherNear", "u_weatherNearColumns", "weatherHolds_"];
+
+/// One of its two moments: which whole hour, and which of its six faces are still to be made.
+struct Half {
+    hour: Option<i64>,
+    lacks: usize,
+    near: bool,
+    systems: wgpu::Buffer,
+}
+struct Runs {
+    worked: wgpu::ComputePipeline,
+    halved: wgpu::ComputePipeline,
+}
+pub struct WeatherMap {
+    side: u32,
+    made: [Option<Making>; 2],
+    come_so_far: [Option<wgpu::ComputePipeline>; 2],
+    runs: Option<Runs>,
+    failed: Option<String>,
+    halves: [Half; 2],
+    /// How long one picture is with all its half sizes, and where each begins, in words.
+    long: u32,
+    begins: Vec<u32>,
+    list: wgpu::Buffer,
+    asks: Vec<wgpu::Buffer>,
+    /// What each face and each window is worked out by, each half's; what each half size is.
+    works: [Vec<wgpu::BindGroup>; 2],
+    lessens: Vec<wgpu::BindGroup>,
+    world: wgpu::BindGroup,
+    pictures: [wgpu::Texture; 4],
+    pub views: [wgpu::TextureView; 4],
+    pub told: wgpu::Buffer,
+    pub smooth: wgpu::Sampler,
+    ground: (wgpu::Texture, Vec<[f32; 4]>, Option<i64>),
+    /// Where its windows' middles are, their east and north.
+    windows: Option<[[V3; 3]; 2]>,
+    room: (Lows, Systems, Box<Systems_>),
+    radius: f64,
+}
+
+fn program(name: &str) -> &'static crate::bound::Program {
+    made::PROGRAMS.iter().find(|p| p.name == name).unwrap_or(&made::PROGRAMS[0])
+}
+/// Its own bindings in the first group: the world's block alone.
+fn world_bind() -> Vec<Bind> {
+    made::SHARED[0].iter().filter(|b| b.name == "world_").copied().collect()
+}
+const NONE: [f32; 4] = [0.0; 4];
+fn four(v: V3, w: f64) -> [f32; 4] {
+    [v[0] as f32, v[1] as f32, v[2] as f32, w as f32]
+}
+impl WeatherMap {
+    /// For one world, `side` a face, its programs asked of a thread; nothing is worked out yet.
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, pool: &Pool, trust: &Trust, p: &Placed, side: u32) -> WeatherMap {
+        use wgpu::BufferUsages as U;
+        let levels = side.ilog2() + 1;
+        let mut begins = vec![0];
+        (0..levels).for_each(|l| begins.push(begins[l as usize] + (side >> l) * (side >> l).max(64)));
+        let long = begins[levels as usize];
+        let buffer = |label, size: u64, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage: usage | U::COPY_DST, mapped_at_creation: false });
+        let list = buffer("weatherMade_", u64::from(long) * 24, U::STORAGE | U::COPY_SRC);
+        let numbers = buffer("the weather's world", size_of_val(&*p.numbers) as u64, U::UNIFORM);
+        queue.write_buffer(&numbers, 0, bytemuck::bytes_of(&*p.numbers));
+        let picture = |label, layers, format| {
+            device.create_texture(&wgpu::TextureDescriptor {
+                label: Some(label),
+                size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: layers },
+                mip_level_count: levels,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC,
+                view_formats: &[],
+                texture_binding_view_dimension: None,
+            })
+        };
+        let (bytes, halves) = (wgpu::TextureFormat::Rgba8Unorm, wgpu::TextureFormat::Rg16Float);
+        let pictures = [picture(READ[1], 60, bytes), picture(READ[2], 12, halves), picture(READ[3], 20, bytes), picture(READ[4], 4, halves)];
+        let views = core::array::from_fn(|k| {
+            let dimension = Some(if k < 2 { wgpu::TextureViewDimension::CubeArray } else { wgpu::TextureViewDimension::D2Array });
+            pictures[k].create_view(&wgpu::TextureViewDescriptor { dimension, ..Default::default() })
+        });
+        let smooth = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some(READ[5]),
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            mipmap_filter: wgpu::MipmapFilterMode::Linear,
+            ..Default::default()
+        });
+        let asks: Vec<_> = (0..FACES + WINDOWS.len() + levels as usize - 1).map(|_| buffer("weatherAsk_", size_of::<Ask>() as u64, U::UNIFORM)).collect();
+        let halves = [0, 1].map(|_| Half { hour: None, lacks: FACES, near: false, systems: buffer("systems_", size_of::<Systems_>() as u64, U::UNIFORM) });
+        let cells = p.mapped.plan.weather.land.len();
+        let ground = ground_of(device, p.mapped.plan.weather.size as u32);
+        let ground_view = ground.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::Cube), ..Default::default() });
+        let programs = ["weather_worked", "weather_halved"].map(program);
+        let mut own = programs[0].own.to_vec();
+        own.extend(programs[1].own.iter().filter(|b| !programs[0].own.iter().any(|a| a.at == b.at)));
+        let (first, fourth) = (crate::groups::layout(device, "the weather's world", &world_bind()), crate::groups::layout(device, "the weather's map", &own));
+        let group = |ask: &wgpu::Buffer, systems: &wgpu::Buffer| {
+            let entries: Vec<_> = own
+                .iter()
+                .map(|b| wgpu::BindGroupEntry {
+                    binding: b.at,
+                    resource: match b.name {
+                        "systems_" => systems.as_entire_binding(),
+                        "weatherAsk_" => ask.as_entire_binding(),
+                        "weatherMade_" => list.as_entire_binding(),
+                        "u_weatherLand" => wgpu::BindingResource::TextureView(&ground_view),
+                        _ => wgpu::BindingResource::Sampler(&smooth),
+                    },
+                })
+                .collect();
+            device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("the weather's map"), layout: &fourth, entries: &entries })
+        };
+        let works = [0, 1].map(|h: usize| asks[..FACES + WINDOWS.len()].iter().map(|a| group(a, &halves[h].systems)).collect());
+        let lessens = asks[FACES + WINDOWS.len()..].iter().map(|a| group(a, &halves[0].systems)).collect();
+        let entries: Vec<_> = world_bind().iter().map(|b| wgpu::BindGroupEntry { binding: b.at, resource: numbers.as_entire_binding() }).collect();
+        let world = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("the weather's world"), layout: &first, entries: &entries });
+        let layouts = [Some(&first), None, None, Some(&fourth)];
+        let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("the weather's map"), bind_group_layouts: &layouts, immediate_size: 0 });
+        let order = |of: &crate::bound::Program| {
+            let texts = Texts { corners: None, pixels: None, run: of.run.map(Arc::from) };
+            Making::of(Order::runner(device, (of.name, of.entry), texts, layout.clone(), trust), pool, Need::Ahead, Arc::default())
+        };
+        let made = programs.map(|of| Some(order(of)));
+        let told = buffer(READ[0], size_of::<Held>() as u64, U::UNIFORM);
+        let room = (Lows::new(), Systems::new(), Box::new(Systems_::zeroed()));
+        let map = WeatherMap {
+            side,
+            made,
+            come_so_far: [None, None],
+            runs: None,
+            failed: None,
+            halves,
+            long,
+            begins,
+            list,
+            asks,
+            works,
+            lessens,
+            world,
+            pictures,
+            views,
+            told,
+            smooth,
+            ground: (ground, Vec::with_capacity(cells), None),
+            windows: None,
+            room,
+            radius: p.mapped.map.radius_km,
+        };
+        map.asked_once(queue);
+        map
+    }
+    /// What each face is and each half size, which never change.
+    fn asked_once(&self, queue: &wgpu::Queue) {
+        let long = [self.long as i32, 0, 0, 0];
+        for f in 0..FACES {
+            let at = |s, t| face_point(f, s, t);
+            let middle = at(0.5, 0.5);
+            let to = |p: V3| std::array::from_fn(|k| p[k] - middle[k]);
+            let ask = Ask { middle: four(middle, 0.0), across: four(to(at(1.0, 0.5)), 0.0), down: four(to(at(0.5, 1.0)), 0.0), side: [self.side as i32, 0, 0, 0], long };
+            queue.write_buffer(&self.asks[f], 0, bytemuck::bytes_of(&ask));
+        }
+        for (l, ask) in (1..).zip(&self.asks[FACES + WINDOWS.len()..]) {
+            let side = [(self.side >> l) as i32, l, self.begins[l as usize - 1] as i32, self.begins[l as usize] as i32];
+            queue.write_buffer(ask, 0, bytemuck::bytes_of(&Ask { middle: NONE, across: NONE, down: NONE, side, long }));
+        }
+    }
+    /// What was wrong with its programs, if anything.
+    pub fn failed(&self) -> Option<&str> {
+        self.failed.as_deref()
+    }
+    /// Whether both its moments are whole.
+    pub fn whole(&self) -> bool {
+        self.halves.iter().all(|h| h.hour.is_some() && h.lacks == 0 && h.near)
+    }
+    fn come(&mut self) -> bool {
+        if self.runs.is_some() {
+            return true;
+        }
+        for (m, kept) in self.made.iter_mut().zip(&mut self.come_so_far) {
+            match m.as_mut().map(Making::take) {
+                None | Some(State::Waiting) => continue,
+                Some(State::Done(Ok((Made::Runs(p), _)))) => *kept = Some(p),
+                Some(State::Done(Err(e))) => self.failed = Some(e),
+                Some(_) => self.failed = Some("a thread of its own ended".into()),
+            }
+            *m = None;
+        }
+        if let [Some(worked), Some(halved)] = &self.come_so_far {
+            self.runs = Some(Runs { worked: worked.clone(), halved: halved.clone() });
+        }
+        self.runs.is_some()
+    }
+    /// A beat's share of it: `hours` since the epoch, the eye the way `eye` of its map's frame, `most` faces made at once (a page of them some 0.05 ms). How
+    /// many faces and windows it made.
+    pub fn beat(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, of: (&Weather, &Placed), (hours, eye): (f64, V3), most: usize) -> usize {
+        if !self.come() {
+            return 0;
+        }
+        let now = hours.floor() as i64;
+        for hour in [now, now + 1] {
+            self.turn_to(queue, of, hour);
+        }
+        self.look(queue, eye);
+        let mut made = 0;
+        for hour in [now, now + 1] {
+            let h = hour.rem_euclid(2) as usize;
+            while self.halves[h].lacks > 0 && made < most {
+                let face = FACES - self.halves[h].lacks;
+                self.make(encoder, h, face);
+                self.halves[h].lacks -= 1;
+                made += 1;
+            }
+            // (Both its moments' windows in one beat, or the eye would see one place's beside another's.)
+            if !self.halves[h].near {
+                (0..WINDOWS.len()).for_each(|w| self.make(encoder, h, FACES + w));
+                self.halves[h].near = true;
+                made += WINDOWS.len();
+            }
+        }
+        self.tell(queue, hours);
+        made
+    }
+    /// The half that holds an hour turned to it, if it held another.
+    fn turn_to(&mut self, queue: &wgpu::Queue, (weather, p): (&Weather, &Placed), hour: i64) {
+        let half = &mut self.halves[hour.rem_euclid(2) as usize];
+        if half.hour == Some(hour) {
+            return;
+        }
+        (half.hour, half.lacks, half.near) = (Some(hour), FACES, false);
+        let (lows, systems, told) = &mut self.room;
+        let table = &p.mapped.plan.weather;
+        weather.at(table, hour as f64, lows, systems);
+        systems.give(&weather.tracks, told);
+        queue.write_buffer(&half.systems, 0, bytemuck::bytes_of(&**told));
+        // (Its warmth goes with its year: told again once a day of ours.)
+        let day = hour.div_euclid(24);
+        if self.ground.2 != Some(day) {
+            let phase = weather.tracks.clock.phase_at(hour as f64);
+            let (picture, cells, was) = &mut self.ground;
+            *was = Some(day);
+            cells.clear();
+            cells.extend((0..table.land.len()).map(|c| [table.land[c], world::weather::in_season(table.warmth[c], phase) as f32, 0.0, 0.0]));
+            let side = table.size as u32;
+            let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * side), rows_per_image: Some(side) };
+            queue.write_texture(picture.as_image_copy(), bytemuck::cast_slice(cells), layout, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 6 });
+        }
+    }
+    /// Its windows round the eye, moved once it is far from their middles.
+    fn look(&mut self, queue: &wgpu::Queue, eye: V3) {
+        let mut windows = self.windows.unwrap_or([[[0.0; 3]; 3]; 2]);
+        let mut moved = false;
+        for (k, (w, wide)) in windows.iter_mut().zip(WINDOWS).enumerate() {
+            let gone = std::array::from_fn::<f64, 3, _>(|k| eye[k] - w[0][k]);
+            if self.windows.is_some() && dot(gone, gone).sqrt() * self.radius < LEAVES * wide {
+                continue;
+            }
+            let l = base::sums::far(eye[0], eye[2]).max(1e-9);
+            let east = [eye[2] / l, 0.0, -eye[0] / l];
+            *w = [eye, east, world::map::ways::cross(eye, east)];
+            let half = wide / self.radius;
+            let times = |v: V3, by: f64| four(v.map(|c| c * by), 0.0);
+            let ask = Ask { middle: four(eye, 0.0), across: times(w[1], half), down: times(w[2], -half), side: [self.side as i32, 0, 0, 0], long: [self.long as i32, 0, 0, 0] };
+            queue.write_buffer(&self.asks[FACES + k], 0, bytemuck::bytes_of(&ask));
+            moved = true;
+        }
+        self.windows = Some(windows);
+        if moved {
+            self.halves.iter_mut().for_each(|h| h.near = false);
+        }
+    }
+    /// A face, or a window (from the seventh on), of a half: worked out, halved, copied to its pictures.
+    fn make(&self, encoder: &mut wgpu::CommandEncoder, half: usize, which: usize) {
+        let Some(runs) = &self.runs else { return };
+        {
+            let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("the weather's map"), timestamp_writes: None });
+            pass.set_bind_group(0, &self.world, &[]);
+            pass.set_pipeline(&runs.worked);
+            pass.set_bind_group(3, &self.works[half][which], &[]);
+            pass.dispatch_workgroups(self.side.div_ceil(8), self.side.div_ceil(8), 1);
+            pass.set_pipeline(&runs.halved);
+            for (l, group) in (1..).zip(&self.lessens) {
+                pass.set_bind_group(3, group, &[]);
+                pass.dispatch_workgroups((self.side >> l).div_ceil(8), (self.side >> l).div_ceil(8), 1);
+            }
+        }
+        let (half, which) = (half as u32, which as u32);
+        for l in 0..=self.lessens.len() as u32 {
+            let side = self.side >> l;
+            let layout = |k: u32| wgpu::TexelCopyBufferLayout {
+                offset: 4 * u64::from(k * self.long + self.begins[l as usize]),
+                bytes_per_row: Some(4 * side.max(64)),
+                rows_per_image: Some(side),
+            };
+            for k in 0..=PICTURES {
+                let columns = usize::from(k == PICTURES);
+                let (to, layer) = match which.checked_sub(FACES as u32) {
+                    None if columns == 1 => (1, 6 * half + which),
+                    None => (0, 6 * (PICTURES * half + k) + which),
+                    Some(w) if columns == 1 => (3, 2 * w + half),
+                    Some(w) => (2, 2 * PICTURES * w + PICTURES * half + k),
+                };
+                encoder.copy_buffer_to_texture(
+                    wgpu::TexelCopyBufferInfo { buffer: &self.list, layout: layout(k) },
+                    wgpu::TexelCopyTextureInfo { texture: &self.pictures[to], mip_level: l, origin: wgpu::Origin3d { x: 0, y: 0, z: layer }, aspect: wgpu::TextureAspect::All },
+                    wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 1 },
+                );
+            }
+        }
+    }
+    /// Its reader told which moment it is. While the later hour is being made (some beats as an hour begins), the earlier stands alone.
+    fn tell(&self, queue: &wgpu::Queue, hours: f64) {
+        let first = (hours.floor() as i64).rem_euclid(2) as usize;
+        let later = &self.halves[1 - first];
+        let u = if later.lacks == 0 { hours - hours.floor() } else { 0.0 };
+        let of = |k: usize| self.windows.map_or([NONE; 3], |w| [four(w[k][0], WINDOWS[k] / self.radius), four(w[k][1], 0.0), four(w[k][2], 0.0)]);
+        let held = Held { hour: [u as f32, first as f32, self.radius as f32, WINDOWS.len() as f32], windows: [of(0), of(1)] };
+        queue.write_buffer(&self.told, 0, bytemuck::bytes_of(&held));
+    }
+    /// What it weighs on the card, bytes.
+    pub fn bytes(&self) -> u64 {
+        let one: u64 = (0..=self.lessens.len()).map(|l| 4 * u64::from(self.side >> l).pow(2)).sum();
+        one * (60 + 12 + 20 + 4) + 24 * u64::from(self.long)
+    }
+}
+fn ground_of(device: &wgpu::Device, side: u32) -> wgpu::Texture {
+    device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("u_weatherLand"),
+        size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 6 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba32Float,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+        texture_binding_view_dimension: None,
+    })
+}

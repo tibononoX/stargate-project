@@ -1,0 +1,50 @@
+// The weather's map as it is read (draw/src/weather_map.rs): two moments an hour apart, each moved along its own wind aloft to the moment that is, so that a
+// front's band goes on between them where one laid over the other would pale and come again; round the eye, its two windows over it.
+// How far from the earlier moment to the later (0 to 1), which of the two halves holds the earlier, the world's radius, km; how many windows there are.
+// A window's middle, and how far its edges are (a tangent); its east and its north.
+struct WeatherHeld_ { hour: vec4f, windows: array<mat3x4f, 2> }
+@group(3) @binding(135) var<uniform> weatherHeld_: WeatherHeld_;
+@group(3) @binding(136) var u_weather: texture_cube_array<f32>;
+@group(3) @binding(137) var u_weatherColumns: texture_cube_array<f32>;
+@group(3) @binding(138) var u_weatherNear: texture_2d_array<f32>;
+@group(3) @binding(139) var u_weatherNearColumns: texture_2d_array<f32>;
+@group(3) @binding(140) var weatherHolds_: sampler;
+
+// Its pictures at a place and a moment: its low clouds; its middle and high; what towers and falls; its winds; its air; its columns.
+struct Weathered_ { pictures: array<vec4f, 6> }
+
+// So many pixels' worth of ground under one, `px` km; into `out` by `much`.
+fn weatherHalf_(d: vec3f, px: f32, half: i32, hours: f32, much: f32, out: ptr<function, Weathered_>) {
+  let km: f32 = weatherHeld_.hour.z;
+  let side: f32 = f32(textureDimensions(u_weather).x);
+  let lod: f32 = max(log2(max(px, 1e-3) * side / (1.5708 * km)), 0.0);
+  let east: vec3f = vec3f(d.z, 0.0, -d.x) / max(length(d.xz), 1e-6);
+  let aloft: vec2f = (textureSampleLevel(u_weather, weatherHolds_, d, 5 * half + 3, max(lod, 2.0)).xy - 0.5) * 320.0;
+  let from_: vec3f = normalize(d - (aloft.x * east + aloft.y * cross(d, east)) * hours / km);
+  var here: Weathered_;
+  for (var k: i32 = 0; k < 5; k++) {
+    here.pictures[k] = textureSampleLevel(u_weather, weatherHolds_, from_, 5 * half + k, lod);
+  }
+  here.pictures[5] = textureSampleLevel(u_weatherColumns, weatherHolds_, from_, half, lod);
+  for (var w: i32 = 0; w < i32(weatherHeld_.hour.w); w++) {
+    let of: mat3x4f = weatherHeld_.windows[w];
+    let up: f32 = dot(from_, of[0].xyz);
+    let at: vec2f = vec2f(dot(from_, of[1].xyz), -dot(from_, of[2].xyz)) / max(up, 1e-3) / of[0].w;
+    let near: f32 = 1.0 - smoothstep(0.8, 0.97, max(abs(at.x), abs(at.y)));
+    if (up <= 0.0 || near <= 0.0) { continue; }
+    let l: f32 = max(log2(max(px, 1e-4) * f32(textureDimensions(u_weatherNear).x) / (2.0 * of[0].w * km)), 0.0);
+    for (var k: i32 = 0; k < 5; k++) {
+      here.pictures[k] = mix(here.pictures[k], textureSampleLevel(u_weatherNear, weatherHolds_, at * 0.5 + 0.5, 10 * w + 5 * half + k, l), near);
+    }
+    here.pictures[5] = mix(here.pictures[5], textureSampleLevel(u_weatherNearColumns, weatherHolds_, at * 0.5 + 0.5, 2 * w + half, l), near);
+  }
+  for (var k: i32 = 0; k < 6; k++) { (*out).pictures[k] += much * here.pictures[k]; }
+}
+fn weatherSeen(d: vec3f, px: f32) -> Weathered_ {
+  let u: f32 = weatherHeld_.hour.x;
+  let first: i32 = i32(weatherHeld_.hour.y);
+  var out: Weathered_;
+  if (u < 1.0) { weatherHalf_(d, px, first, u, 1.0 - u, &out); }
+  if (u > 0.0) { weatherHalf_(d, px, 1 - first, u - 1.0, u, &out); }
+  return out;
+}

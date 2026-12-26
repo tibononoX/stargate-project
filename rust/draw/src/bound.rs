@@ -22,6 +22,7 @@ pub enum Shape {
     D2,
     D2Array,
     Cube,
+    CubeArray,
     /// A block: the rocks' grain.
     D3,
 }
