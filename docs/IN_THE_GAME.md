@@ -45,7 +45,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 4. The weather
 
-- **Wind that moves the plants**: trees, bushes, reeds and grass sway in it, and it is heard
+- **Wind that moves the plants**: trees, bushes, reeds and grass sway in it, and it is heard; it blows as each place's climate and season have it, the sea's waves too
 - To come: clouds, rain, snow, fog and storms (The weather)
 
 ## 5. The gate and its travellers

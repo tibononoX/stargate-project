@@ -99,6 +99,7 @@ impl Mapped {
     pub fn numbers(&self) -> World_ {
         let f = &self.facts;
         let mut n = numbers::of(&Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved }, &self.map);
+        self.plan.weather.belts.give(&mut n);
         if !f.ranges {
             n.ranges_ = 0.0;
             n.glaciers_ = 0.0;

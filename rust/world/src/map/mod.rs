@@ -125,6 +125,9 @@ pub struct MapPlan {
     /// its continents' insides stand (m).
     pub benches: Vec<f32>,
     pub mantle: Vec<f32>,
+    /// What its weather reads of its climate.
+    #[serde(skip)]
+    pub weather: crate::weather::Table,
 }
 /// What a cell may hold of the small volcanoes: an arc's or a rift's, a seamount.
 pub const VENTS: u8 = 1;

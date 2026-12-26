@@ -227,6 +227,8 @@ pub fn with(world: &Whose, map: &GlobeMap, trees: Option<&WorldTrees>, grass: Op
         stoneUnder_: [four([0.0; 4]); stones::KINDS.len()],
         stoneIce_: four([0.0; 4]),
         creepers_: four([0.0; 4]),
+        windBelts_: four([0.0; 4]),
+        windSun_: four([0.0; 4]),
         ownForms_: if kit.no_water > 0.0 { 0.0 } else { 1.0 },
         pad8: [0; 3],
     }

@@ -4,7 +4,7 @@ pub mod gate_foot;
 pub mod gate_worn;
 mod light;
 mod meadow;
-pub use meadow::fronts;
+pub use meadow::Blows;
 mod place;
 pub mod suns;
 mod things;
@@ -188,6 +188,7 @@ impl Over {
 
     /// Its sky, its light and its land at a time; its pieces have been chosen (`land.beat`).
     pub fn at(&mut self, at: &At, v: &View, squares: &Squares, when: &When, out: &mut Moment) {
+        self.under.lean = self.place().clock().lean(when.time);
         self.under.read(at.up, squares);
         self.clock += when.since;
         let (eye, f) = (self.eye(at, v.walks), &mut *out.frame);

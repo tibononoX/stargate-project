@@ -88,8 +88,24 @@ fn main_() {
     fade *= 1.0 - smoothstep(45.0, 70.0, fr.u_eyeAt.y - y);
   }
   shown = shownOnGround(shown, q_, y, n);
+  let own: vec3f = toneOnGround(tone_, q_, vec3f(p.x, y, p.y), n, vec3f(wider, chance, turf.w));
+  // (The gust crossing it: where its front is, in its own phase.)
+  let gust: f32 = dot(p + fr.u_unrolled, fr.u_wind.xy) * 0.045 + 0.35 * lookAt_(22, LOOK22_, q_, 36);
+  // (As dense to the eye the farther, their blades wider; a card's scale, its own. 64 more to its kind: one of those near the feet alone, no seed stems.)
+  t_root = vec4f(p.x, y, p.y, wider / there);
+  t_form = vec4f((0.09 + 0.25 * turf.z) * k0.x / 0.32 * shown, turn, chance, gust);
+  t_tone = vec4f(own, shown);
+  t_lie = vec4f(n.xz, fade, f32(max(kind, 0) + select(0, 64, order > 0.25)));
+}
+
+// A tuft's colour, its kind's own tone_ there: at_ its root, n its ground's normal, own_ how wide, its chance, its ground's dry patches (turf.w). (Out of main_, to keep it under 100 lines.)
+fn toneOnGround(tone_: vec3f, q_: vec3f, at_: vec3f, n: vec3f, own_: vec3f) -> vec3f {
+  let p: vec2f = at_.xz;
+  let y: f32 = at_.y;
+  let wider: f32 = own_.x;
+  let chance: f32 = own_.y;
   // (Its colour the ground's there: its meadow's, its dry patches' (nearGround), the tone of its textures under its root; each tuft a little its own.)
-  var own: vec3f = mix(tone_ * vec3f(0.8, 0.9, 0.78), grassAt(tone_, lookAt_(14, LOOK14_, q_, 44)), 0.5) * mix(vec3f(0.78, 0.93, 0.8), vec3f(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, turf.w)) / vec3f(0.93, 0.985, 0.875);
+  var own: vec3f = mix(tone_ * vec3f(0.8, 0.9, 0.78), grassAt(tone_, lookAt_(14, LOOK14_, q_, 44)), 0.5) * mix(vec3f(0.78, 0.93, 0.8), vec3f(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, own_.z)) / vec3f(0.93, 0.985, 0.875);
   // (As wide as it stands for: a card's whole patch, metres of it farther off.)
   let size: f32 = select(0.06, wider, tf.u_far > 0.5);
   if (fr.u_groundOn > 0.5) {
@@ -102,13 +118,7 @@ fn main_() {
   own = farMosaic(own, normalize(world_.R_ * fr.u_eyeAxes[1] + q_), max(size, 0.0012 * length(p - fr.u_eyeAt.xz)), 0.0);
   // (A card less so the more tufts it has, theirs in its picture: as much whatever their size, each had shown as a block from above.)
   own *= 1.0 + 0.16 * select(1.0, min(1.0, 1.5 / wider), tf.u_far > 0.5) * (fract(chance * 5.7) - 0.5);
-  // (The gust crossing it: where its front is, in its own phase.)
-  let gust: f32 = dot(p + fr.u_unrolled, fr.u_wind.xy) * 0.045 + 0.35 * lookAt_(22, LOOK22_, q_, 36);
-  // (As dense to the eye the farther, their blades wider; a card's scale, its own. 64 more to its kind: one of those near the feet alone, no seed stems.)
-  t_root = vec4f(p.x, y, p.y, wider / there);
-  t_form = vec4f((0.09 + 0.25 * turf.z) * k0.x / 0.32 * shown, turn, chance, gust);
-  t_tone = vec4f(own, shown);
-  t_lie = vec4f(n.xz, fade, f32(max(kind, 0) + select(0, 64, order > 0.25)));
+  return own;
 }
 
 // What its ground leaves shown of a tuft so shown, there (q_, y m high), its ground's normal n: none on bare rock nor snow, nor under the season's

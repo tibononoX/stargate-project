@@ -54,7 +54,7 @@ Clouds, rain, snow, fog and storms, the same for everyone.
 
 | Plan | In plain words | Its phases | How it stands |
 |---|---|---|---|
-| The weather | Weather that is the same for everyone, by planet: clouds, rain, snow, fog, storms, seen from the ground to orbit, and heard | [phases](rust-weather-plan/12-phases.md) | Nothing of it is in the game yet, and no phase has its OK. What one can see comes after the new light and the suns; its calculations could start earlier (the owner, 2026-12-23). First a planet's weather seen from orbit behind a switch, after some 12 to 20 h; some 50 to 85 h in all, a guess. [Checked on 2026-12-23](rust-weather-plan/18-the-check-of-2026-12-23.md), its advice taken that day. |
+| The weather | Weather that is the same for everyone, by planet: clouds, rain, snow, fog, storms, seen from the ground to orbit, and heard | [phases](rust-weather-plan/12-phases.md) | **Weather 1, 2a and 3a built on 2026-12-26** (one wind for all; the lows and their fronts, as sheets; their map on the card), the last two not in the game yet. Next: weather 4, clouds seen from orbit, behind a switch. What one can see comes after the new light and the suns; its calculations could start earlier (the owner, 2026-12-23). First a planet's weather seen from orbit behind a switch, after some 12 to 20 h; some 50 to 85 h in all, a guess. [Checked on 2026-12-23](rust-weather-plan/18-the-check-of-2026-12-23.md), its advice taken that day. |
 
 ## 5. The gate and its travellers
 
@@ -128,4 +128,5 @@ Only those given to a session, and not finished.
 | The Ascended Editor | Tool - Ascended Editor |
 | Speed | Debug - Optimization |
 | The sound | Game - Sound |
+| The weather | World - Weather |
 | In the browser | Game - Browser version |

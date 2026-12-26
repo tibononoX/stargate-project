@@ -126,6 +126,12 @@ impl Over {
             out += &format!(", at {lat:.4},{lon:.4}, {high:.1} m over the ground");
         }
         out += &super::round::told(f, caught);
+        // (Seen nowhere else till the ground is painted with them: rust-plan/26, T3.)
+        if let Some(t) = f.tracks.on(&f.over.place().mapped.facts.which).filter(|_| all) {
+            let r = f.over.radius();
+            let near = |far: f64| t.near(f.at.up, far, r).count();
+            out += &format!("\nprints left on this world: {}, {} of them within 1 m of here, {} within 10", t.len(), near(1.0), near(10.0));
+        }
         for line in here.dev.iter().flatten().filter(|_| all) {
             match line {
                 Row(name, _) if matches!(*name, "The gate" | "Height" | "Key") => {}
