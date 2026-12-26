@@ -25,6 +25,7 @@ const FACES: usize = 6;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
+#[bytemuck(crate = "base::bytemuck")]
 struct Ask {
     middle: [f32; 4],
     across: [f32; 4],
@@ -35,6 +36,7 @@ struct Ask {
 /// What its reader is told (`weather_seen.wgsl` `WeatherHeld_`).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
+#[bytemuck(crate = "base::bytemuck")]
 struct Held {
     hour: [f32; 4],
     windows: [[[f32; 4]; 3]; 2],
@@ -101,8 +103,8 @@ impl WeatherMap {
         let long = begins[levels as usize];
         let buffer = |label, size: u64, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage: usage | U::COPY_DST, mapped_at_creation: false });
         let list = buffer("weatherMade_", u64::from(long) * 24, U::STORAGE | U::COPY_SRC);
-        let numbers = buffer("the weather's world", size_of_val(&*p.numbers) as u64, U::UNIFORM);
-        queue.write_buffer(&numbers, 0, bytemuck::bytes_of(&*p.numbers));
+        let numbers = buffer("the weather's world", size_of_val(&p.numbers) as u64, U::UNIFORM);
+        queue.write_buffer(&numbers, 0, bytemuck::bytes_of(&p.numbers));
         let picture = |label, layers, format| {
             device.create_texture(&wgpu::TextureDescriptor {
                 label: Some(label),
