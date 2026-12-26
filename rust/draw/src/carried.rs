@@ -3,11 +3,12 @@
 //! world's frame takes the jumper in is no longer than the one before it (the owner, 2026-12-25: "user shouldn't be able to tell when it happens").
 use crate::data::Data;
 use crate::scene::Scene;
-use crate::{holo, hud, onland, person, ship, solids, sped};
+use crate::{holo, hud, onland, person, ship, solids, sped, suns};
 
 /// Its blocks and its lists, its pictures, as the shaders name them.
 const BUFFERS: [&str; 12] = [ship::BLOCK, person::BLOCK, hud::BLOCK, hud::MARKS, hud::GLASS, holo::BLOCK, solids::SOLIDS, solids::PARTS, solids::HIGHS, onland::BLOCK, sped::BLOCK, sped::MARKS];
-const PICTURES: [&str; 5] = [ship::SUN, ship::GLYPHS, hud::LETTERS, holo::PICTURE, solids::PICTURE];
+/// (The sun's maps too, though not read till they are its own, `takes`: what the jumper is drawn by binds them, and was made again as they came.)
+const PICTURES: [&str; 7] = [ship::SUN, ship::GLYPHS, hud::LETTERS, holo::PICTURE, solids::PICTURE, suns::NAMES[0], suns::NAMES[1]];
 
 /// Those of `from` in `to`, the same on the card: whether any was not there yet.
 fn handed(to: &mut Data, from: &Data) -> bool {
@@ -36,6 +37,11 @@ impl Scene {
         self.holo.hands(&from.holo);
         self.solids.hands(&from.solids);
         handed(&mut self.data, &from.data)
+    }
+    /// What the scene it takes the place of has no more use for, as its frames begin: a ride's tunnel, the sun's maps.
+    pub fn takes(&mut self, left: &mut Scene) {
+        self.trip_from(left);
+        self.suns_from(left);
     }
     /// The same, its groups made again if any of it is new here.
     pub fn handed(&mut self, device: &wgpu::Device, from: &Scene) -> Result<(), String> {
