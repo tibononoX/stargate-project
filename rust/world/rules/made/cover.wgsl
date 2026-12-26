@@ -64,7 +64,7 @@ fn formed_() {
   // (Its edge broken in patches as the covers' are, soils.wgsl `ragged_`: as its points told it, it lay in soft blots, 2026-12-26.)
   // (Told so by `sidesTold_`, forms.wgsl.)
   let both_: f32 = clamp(formTold_.x + formTold_.y - 1.0, 0.0, 1.0);
-  formBare_ = smoothstep(0.0, 0.1, both_) * smoothstep(0.1, 0.36, both_ + 0.5 * ragged_);
+  formBare_ = smoothstep(0.0, 0.1, both_) * smoothstep(0.1, 0.36, both_ + 0.3 * ragged_);
   let low: f32 = 0.9 * max(formTold_.x - formTold_.y, 0.0) * (1.0 - formBare_);
   let high: f32 = 0.55 * max(formTold_.y - formTold_.x, 0.0) * (1.0 - formBare_);
   let wet: f32 = low * (cw2_ + cw19_);

@@ -52,10 +52,10 @@ fn palsas_(p: vec2f, px: f32) -> vec3f {
   return mire * vec3f(high - 0.25 * foot, sidesTold_(foot * (0.45 + 0.5 * ring), 1.0 - smoothstep(-5.0, -2.0, off), bare));
 }
 
-// The tongues: each a tread flatter than its hill and a round front 0.5 to 1.8 m high, short and by itself, three in five of the places it could be; fields of them, larger towards the foot.
+// The tongues: each a tread flatter than its hill and a round front 0.9 to 2.6 m high, short and by itself, three in four of the places it could be; fields of them, larger towards the foot.
 // The front green and shaded, its lip dry.
 fn tongues_(p: vec2f, q: vec3f, d: vec3f, px: f32) -> vec3f {
-  let field: f32 = smoothstep(0.46, 0.62, sheetField_(p, 5, 7141));
+  let field: f32 = smoothstep(0.38, 0.54, sheetField_(p, 5, 7141));
   if (field <= 0.0) {
     return vec3f(0.0);
   }
@@ -74,7 +74,7 @@ fn tongues_(p: vec2f, q: vec3f, d: vec3f, px: f32) -> vec3f {
   for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
     let k: vec2i = vec2i(i % 3 - 1, i / 3 - 1);
     let r: vec4f = sheetFour_(c0 + k, 7144);
-    if (r.z > 0.62) {
+    if (r.z > 0.74) {
       continue;
     }
     let half_: f32 = mix(5.0, 15.0, r.w * r.w);
@@ -85,13 +85,13 @@ fn tongues_(p: vec2f, q: vec3f, d: vec3f, px: f32) -> vec3f {
       continue;
     }
     let y: f32 = dot(o, down) + 0.7 * half_ * x * x * abs(x) - 0.3 * long_ + wob.x + wob.y;
-    let its: f32 = mix(0.6, 1.8, r.w) * sqrt(1.0 - x * x);
+    let its: f32 = mix(1.0, 2.8, r.w) * sqrt(1.0 - x * x);
     let h: f32 = its * clamp((y + long_) / long_, 0.0, 1.0) * (1.0 - smoothstep(-0.9 - 0.5 * its - 0.7 * px, 0.35 + 0.7 * px, y));
     if (h > high) {
       high = h;
       lip = smoothstep(-0.8 * long_, -0.3 * long_, y) * (1.0 - smoothstep(-2.2, -0.9, y));
     }
-    front = max(front, smoothstep(-1.8, -0.4, y) * (1.0 - smoothstep(0.6, 2.2, y)) * smoothstep(0.3, 0.9, its));
+    front = max(front, smoothstep(-2.6 - 0.7 * px, -0.6, y) * (1.0 - smoothstep(0.8, 3.2 + 0.7 * px, y)) * smoothstep(0.2, 0.7, its));
   }
-  return field * vec3f(0.85 * high, front, 0.4 * lip * (1.0 - front));
+  return field * vec3f(0.85 * high, front, 0.8 * lip * (1.0 - front));
 }

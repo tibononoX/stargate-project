@@ -125,6 +125,8 @@ fn tint_of(c: Cover) -> Option<[V3; 3]> {
 fn straw_of(c: Cover) -> Option<[f64; 4]> {
     Some(match c {
         Cover::Map(Q::Mediterranean) => [0.85, 0.35, 0.0, 0.1],
+        // (A tussock keeps its dead leaves about its green ones.)
+        Cover::Map(Q::TussockMoor) => [0.45, 0.7, 0.9, 0.6],
         Cover::Marsh => [0.05, 0.4, 0.85, 0.35],
         // (A meadow stays half green under its winter; a steppe is green in spring, straw from late summer on.)
         Cover::Map(Q::Meadows) => [0.0, 0.25, 0.55, 0.12],
@@ -166,6 +168,7 @@ fn grown(four: &mut [[V3; 3]; 4], cover: Cover, grass: CoverGrass, grassy: f64) 
 fn year_of_plants(c: Cover) -> Option<[V3; 4]> {
     Some(match c {
         Cover::Map(Q::HeathAndMoor) => [ALIKE, [1.22, 0.86, 1.22], [1.06, 0.86, 0.74], [0.94, 1.08, 0.88]],
+        Cover::Map(Q::TussockMoor) => [ALIKE, [1.12, 0.9, 0.78], [1.04, 0.95, 0.88], ALIKE],
         Cover::Bog => [[1.0, 1.02, 0.9], [1.22, 0.82, 0.72], [1.05, 0.92, 0.8], [1.0, 1.0, 0.9]],
         Cover::SaltMarsh => [ALIKE, [1.28, 0.8, 0.82], ALIKE, ALIKE],
         _ => return None,

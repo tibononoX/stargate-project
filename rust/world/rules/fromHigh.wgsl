@@ -591,6 +591,9 @@ const TONE_HILLS_: f32 = 2.4;
 const TONE_SOILS_: f32 = 1.6;
 const TONE_FIELD_: f32 = 0.45;
 
+// How much of its rock's own colour its gravel shows: a polar desert's little, its stones dark with the lichens its ground has: pale blotches all over it else.
+fn stoneIn_() -> f32 { return 0.4 - 0.3 * min(cw17_, 1.0); }
+
 // How much of its ground's near paint is lost into that colour, a pixel px m wide: a line lay across a polar gravel some 800 m off, 15 % darker on its near side, 2026-12-26.
 fn paintedFar_(px: f32) -> f32 { return smoothstep(1.2, 2.5, px); }
 
@@ -617,7 +620,7 @@ fn bareTint(soil: vec3f, stone: vec3f, bared: f32, salt: f32, rain: f32) -> vec3
   let rainy: f32 = smoothstep(1.10, 3.00, rain);
   let mud: f32 = max(0.35 * rainy, marsh);
   var c: vec3f = (earth + hum) * mud * vec3f(0.74, 0.72, 0.7) + earth * (1.0 - mud) + hum * (1.0 - mud) * vec3f(0.76, 0.73, 0.7);
-  c += grav * mix(vec3f(1.0), stone / max(soil, vec3f(0.02)), 0.4 * (1.0 - bared)) + crust * mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), salt);
+  c += grav * mix(vec3f(1.0), stone / max(soil, vec3f(0.02)), stoneIn_() * (1.0 - bared)) + crust * mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), salt);
   // (Its sand as it is; then how wet its climate keeps it, the sand and the gravel least.)
   let sand: f32 = clamp((cw9_ + cw15_ + cw16_) / max(soilOf(0.0, 100.0), 0.001), 0.0, 1.0) * (1.0 - bared);
   c = mix(c, vec3f(1.0), sand);
