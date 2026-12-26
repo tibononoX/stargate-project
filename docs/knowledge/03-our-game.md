@@ -50,5 +50,6 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](.
 | **The owner's overview** of the Rust project, a program of its own: what each session does, who has a turn, what waits for them, the plan, the branches as the tree they are, the computer live, figures; its tickets, what one is and how a session opens, reviews or closes one; how it stays cheap; how it is told a step passed | [the overview](../../rust/docs/systems/the-overview.md), [WORKFLOW](../WORKFLOW.md), 7 |
 | **The friends' page** on the web: what came into the game, for whoever has its address; what goes there and what never does, its key, where it is on the site | [FRIENDS_PAGE](../FRIENDS_PAGE.md) |
 | The Android app, password recovery; the performance log | [rebuild-plan/04](../rebuild-plan/04-the-open-event-horizon-as-in-the-show-th.md); [05](../rebuild-plan/05-admins-the-super-admin-and-unique-seeds.md) |
+| **The friends' page** on the web: what came into the game, for whoever has its address; what goes there and what never does, its key, where it is on the site | [FRIENDS_PAGE](../FRIENDS_PAGE.md) |
 
 **To see rather than read**: every tool we made is on the hub, listed in [tools.ts](../../web/src/hub/tools.ts) (the galaxy, a star system, a planet step by step, skies, seas, biomes, models, every sound).
