@@ -22,7 +22,9 @@ pub fn fits(f: &Flown) -> ui::MapLevel {
 }
 
 /// Where one is, its world, its system, as the screens tell them; `on` the world last named in its system, and the body the rules call it.
-pub fn here_of(here_is: &mut ui::Here, on: &mut Option<(Which, Option<String>)>, f: &Flown, (dev, size): (Option<&mut crate::watched::Watch>, [u32; 2])) {
+/// The world one is on, its body as its system has it, what it is called: made once a world.
+pub type Named = (Which, Option<String>, String);
+pub fn here_of(here_is: &mut ui::Here, on: &mut Option<Named>, f: &Flown, (dev, size): (Option<&mut crate::watched::Watch>, [u32; 2])) {
     let place = f.over.place();
     let facts = &place.mapped.facts;
     let seed = facts.seed;
@@ -30,10 +32,6 @@ pub fn here_of(here_is: &mut ui::Here, on: &mut Option<(Which, Option<String>)>,
     let gate = lat_lon_on_planet(seed, place.gate.place.up).map(f64::to_degrees);
     let heavens = &f.over.light.hour.heavens;
     let in_space = f.ship.as_ref().is_some_and(|s| s.flying.aloft.is_some());
-    here_is.world = match facts.which.body {
-        Body::Gate => format!("World {seed}"),
-        _ => format!("World {seed}, {}", facts.body.id),
-    };
     // (The hour at the gate, and as far again as one is east of it.)
     here_is.hour = Some((heavens.hour + (here[1] - gate[1]) / 15.0).rem_euclid(24.0));
     here_is.on = (!in_space).then_some([here[0], here[1], f.high()]);
@@ -46,19 +44,22 @@ pub fn here_of(here_is: &mut ui::Here, on: &mut Option<(Which, Option<String>)>,
         high: f.high(),
         ground: (facts.which.body == Body::Gate).then(|| ground_frame(f.over.place())),
     };
-    // (Its body as the system's map names it: made once a world.)
     let which = facts.which;
-    if on.as_ref().is_none_or(|(w, _)| *w != which) {
+    if on.as_ref().is_none_or(|on| on.0 != which) {
         let bodies = rules::bodies::system_bodies(&facts.system, &facts.home, which.seed);
         let id = match which.body {
             Body::Gate => Some(bodies.gate().id.clone()),
             Body::Planet(i) => facts.system.planets.get(usize::from(i)).map(|p| p.id.clone()),
             Body::Moon(m) => m.of(&bodies).map(|b| b.id.clone()),
         };
-        *on = Some((which, id));
+        let world = rules::names::gate_world(seed);
+        let at = id.as_ref().and_then(|id| bodies.bodies.iter().position(|b| b.id == *id));
+        let name = at.map_or_else(|| world.clone(), |i| rules::names::body(&bodies, &rules::names::star_of(seed), i, &world));
+        *on = Some((which, id, name));
     }
+    here_is.world = on.as_ref().map(|o| o.2.clone()).unwrap_or_default();
     let book = here_is.map.as_mut().and_then(|m| m.book.take());
-    let gate_world = format!("World {}", which.seed);
+    let gate_world = rules::names::gate_world(which.seed);
     here_is.map = Some(ui::Map { world: gate_world, seed: which.seed, on: on.as_ref().and_then(|o| o.1.clone()), now: f.now(), chart: Some(chart), book, seen: ground_seen(f, size), grounds: Vec::new() });
     here_is.dev = dev.map(|w| w.lines(f, (here, gate)));
 }
