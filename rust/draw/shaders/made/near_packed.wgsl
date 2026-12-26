@@ -129,7 +129,7 @@ fn main_() {
   var wetN_: vec3f = n;
   let gdx: vec3f = dpdx(v_at);
   let gdy: vec3f = dpdy(v_at);
-  if (fr.u_groundOn > 0.5 && px < 2.58) {
+  if (fr.u_groundOn > 0.5 && px < PAINTED_) {
     let gFarOwn: vec3f = c;
     let gNear: f32 = select(0.0, 1.0 - smoothstep(fr.u_nearGround.x, fr.u_nearGround.y, off), off < fr.u_nearGround.y);
     // (In the order its colours are laid, farLand: its cover's rock, its cover's snow and the season's, then its lines, the bare rock's over the

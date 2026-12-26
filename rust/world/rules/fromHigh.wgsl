@@ -595,7 +595,8 @@ const TONE_FIELD_: f32 = 0.45;
 fn stoneIn_() -> f32 { return 0.4 - 0.3 * min(cw17_, 1.0); }
 
 // How much of its ground's near paint is lost into that colour, a pixel px m wide: a line lay across a polar gravel some 800 m off, 15 % darker on its near side, 2026-12-26.
-fn paintedFar_(px: f32) -> f32 { return smoothstep(1.2, 2.5, px); }
+const PAINTED_: f32 = 2.58;
+fn paintedFar_(px: f32) -> f32 { return smoothstep(0.46 * PAINTED_, 0.97 * PAINTED_, px); }
 
 // What its bare ground's materials make of its soil's colour, on the whole (rust-plan/13, step 5): humus darker, gravel greyer, a crust paler, mud and wet earth
 // darker, each as much of it as its covers have, in patches (the ground at one's feet: pass_near.wgsl, gHum to gWet). They were laid only where a pixel is

@@ -284,7 +284,7 @@ fn main_() {
     } else {
       lit += 0.30 * gWet * gWet * pow(max(dot(reflect(way, gN), fr.u_sunTo), 0.0), 24.0) * (1.0 - gShadow);
     }
-  } else if (fr.u_groundOn > 0.5 && px < 2.58) {
+  } else if (fr.u_groundOn > 0.5 && px < PAINTED_) {
     let gFarOwn: vec3f = c;
     let gNear: f32 = 1.0 - pastFeet(off);
     // (In the order its colours are laid, farLand: its cover's rock, its cover's snow and the season's, then its lines, the bare rock's over the
