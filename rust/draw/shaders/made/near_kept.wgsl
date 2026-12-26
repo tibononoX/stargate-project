@@ -2,7 +2,7 @@
 // the rings it is kept in where there is one. Its finer
 // slopes are those `pack` read from its pages; its squares are whole ones (those that cross an edge are drawn by their triangles still), so how fast
 // its ground's place changes from a pixel to the next is told rightly.
-//! uses: bound, craters, falls, falls/lamps, falls/shade, falls/suns, feet, fires, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mirrored, mossed, planet, relief, rings, shed, stains, world
+//! uses: bound, craters, falls, falls/lamps, falls/shade, falls/suns, feet, fires, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mirrored, mossed, planet, relief, ring_grass, rings, shed, stains, world
 
 var<private> v_at: vec3f;
 
@@ -66,8 +66,18 @@ fn main_() {
   // (Round the gate's legs and the DHD's feet their berm stands on what is kept, round a rock its lip, met on the way down as where the ground is worked out.
   // Worked out there too, as it was, those few square metres cost 10 ms of a frame to whoever stood at the DHD: 2026-12-25.)
   let kBerm: bool = length(kGate) < 3.31 || length(kGate - vec2f(-4.10, 4.60)) < 1.19;
-  if (atFeet() && fr.u_groundOn > 0.5 && off < fr.u_nearGround.x && kFacing.y > KEPT_LEANS_ && iceDown_ < 0.3 && !(drowned() && pieceWater_.x > 0.0)) {
+  // (And as far as one flies, while a pixel shows its paint (`paintedFar_`), from a wide ring: but under trees, whose crowns hide their floor by how one looks at it; a few hide
+  // next to none, the one way of having it going into the other by chance.)
+  let kShows: bool = px < PAINTED_ * (0.46 + 0.09 * ringChance(0.5 * v_at.xz));
+  var kWide_: i32 = -1;
+  if (fr.u_groundOn > 0.5 && (off < fr.u_nearGround.x || kShows) && kFacing.y > KEPT_LEANS_ && iceDown_ < 0.3 && !(drowned() && pieceWater_.x > 0.0)) {
     ring_ = ringFor(v_at.xz, kNarrow);
+    if (ring_ >= 0 && off >= fr.u_nearGround.x) {
+      kWide_ = ringWideFrom_(ring_);
+      if (kWide_ < 0 || ringMore(kWide_, v_at.xz).y > 0.04 + 0.08 * ringChance(2.0 * v_at.xz)) {
+        ring_ = -1;
+      }
+    }
   }
   // (Where a ring holds its ground, its water still asks for its season's warmth, which says whether it and its meres are frozen; and for its covers, where
   // wet ground's reach under water (cover.wgsl deep_): some 0.3 m of a river, 2 m of still water, and of any in cool rainy country, where peat stains it; and where
@@ -92,7 +102,7 @@ fn main_() {
     }
   }
   if (asks_) {
-    tonesToo_ = ring_ < 0 || kLips || off > fr.u_nearGround.x;
+    tonesToo_ = ring_ < 0 || kLips;
     finerHere(v_q, px, mesh, n);
   coversHere(q_, v_at.y + finerRise_, finerN_, px, normalize(v_way));
     // (Sand alone is worked out by a rock: its wind's ripples die down there, `stonesBy`, and what is kept has them.)
@@ -150,6 +160,7 @@ fn main_() {
   // (The same in either light, for what its wet ground mirrors: `woodsMirrored_`.)
   var shut_: f32 = 0.0;
   // (The ground: its fine colours near, the far land's beyond, their mean the same (R1), by its big forms' normal (mesh).)
+  let farBy_: f32 = pastFeet(off);
   {
     let nrm: vec3f = mesh;
     crownUp_ = clamp(look_.y, 0.0, 1.0);
@@ -160,14 +171,13 @@ fn main_() {
     if (ring_ >= 0) {
       wood = ringMore(ring_, v_at.xz).y;
     }
-    if (atFeet() && ring_ < 0 && off < fr.u_nearGround.y && !hidden_) {
+    if (ring_ < 0 && farBy_ < 1.0 && !hidden_) {
       c = nearGround(q_, v_at.xz, 1.0 - nrm.y, px, kFine, lines_, &wood);
     }
-    if ((!atFeet() || off > fr.u_nearGround.x) && !hidden_) {
-      let far_: f32 = pastFeet(off);
-      c = mix(c, farLand(q_, off, clamp(dot(nrm, look_), 0.0, 1.0)), far_);
-      canopy_ *= far_;
-      floor_ *= far_;
+    if (ring_ < 0 && farBy_ > 0.0 && !hidden_) {
+      c = mix(c, farLand(q_, off, clamp(dot(nrm, look_), 0.0, 1.0)), farBy_);
+      canopy_ *= farBy_;
+      floor_ *= farBy_;
     }
     // (Past his feet, the floor between the trees that are drawn: `farLand`.)
     shut_ = shutOver_(v_at.xz, wood, 1.0 - pastFeet(off), floor_);
@@ -202,8 +212,9 @@ fn main_() {
     var gShadow: f32 = 0.0;
     let gDeep: f32 = select(0.0, 1.0 - smoothstep(0.6 * fr.u_parallax, fr.u_parallax, off), fr.u_parallax > 0.0) * smoothstep(0.35, 0.65, kTop);
     let gDown: f32 = -dot(way, n);
-    var kDepth: f32 = 0.25 * ringShape(ring_, v_at.xz, kdx_, kdy_).w;
-    if (gDeep > 0.0 && gDown > 0.05 && kDepth + gStood > 0.0) {
+    let kWide: bool = ringWide_(ring_);
+    var kDepth: f32 = select(0.25 * ringShape(ring_, v_at.xz, kdx_, kdy_).w, 0.0, kWide);
+    if (atFeet() && gDeep > 0.0 && gDown > 0.05 && kDepth + gStood > 0.0) {
       let gAlong: vec2f = way.xz / gDown;
       let kSeen: vec2f = v_at.xz + gAlong * min(gDeep * kDepth, 0.50 / max(length(gAlong), 1e-4));
       let kSun: vec2f = fr.u_sunTo.xz / max(dot(fr.u_sunTo, n), 0.05);
@@ -260,9 +271,24 @@ fn main_() {
         gN = normalize(n - gDeep * vec3f(u1.x - u0, 0.0, u1.y - u0) / 0.02);
       }
     }
-    let kColour: vec4f = ringColour(ring_, gAt, kdx_, kdy_);
-    let kShape: vec4f = ringShape(ring_, gAt, kdx_, kdy_);
+    // (All from afar, the wide ring alone.)
+    if (farBy_ >= 1.0) {
+      ring_ = kWide_;
+    }
+    var kColour: vec4f = ringColour(ring_, gAt, kdx_, kdy_);
+    var kShape: vec4f = ringShape(ring_, gAt, kdx_, kdy_);
     c = 2.0 * kColour.xyz * kColour.xyz * (1.0 - 0.15 * gHollow * gDeep);
+    if (farBy_ > 0.0 && kWide_ >= 0) {
+      if (ring_ == kWide_) {
+        c = mix(c, ringFar_(kColour, kShape, grassGone_(off)), farBy_);
+      } else {
+        c = mix(c, ringFar_(ringColour(kWide_, gAt, kdx_, kdy_), ringShape(kWide_, gAt, kdx_, kdy_), grassGone_(off)), farBy_);
+      }
+    }
+    if (kWide || ring_ == kWide_) {
+      kColour.w = 0.5;
+      kShape = vec4f(0.5);
+    }
     // (Shut in against the stones near.)
     if (kLips) {
       c *= 1.0 - 0.3 * stonesBy(gAt).x * stonesNear(off);
@@ -287,7 +313,7 @@ fn main_() {
     }
   } else if (fr.u_groundOn > 0.5 && px < PAINTED_) {
     let gFarOwn: vec3f = c;
-    let gNear: f32 = 1.0 - pastFeet(off);
+    let gNear: f32 = 1.0 - farBy_;
     // (In the order its colours are laid, farLand: its cover's rock, its cover's snow and the season's, then its lines, the bare rock's over the
     // snow. The snow's first, as it was, a plateau of bare rock had the snow's texture, 2026-12-12.)
     let gSnow: f32 = mix((1.0 - (1.0 - cw0_) * (1.0 - snowNow_)) * (1.0 - lines_.x), 1.0, lines_.y);

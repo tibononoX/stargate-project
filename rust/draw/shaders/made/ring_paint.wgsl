@@ -1,7 +1,7 @@
 // Made from made/pass_near and made/pass_colour by tools/today/nearPacked.mjs: the near ground painted from above, kept in rings (pass/ring.wgsl). Its finer
 // slopes are those `pack` read from its pages; its squares are whole ones (those that cross an edge are drawn by their triangles still), so how fast
 // its ground's place changes from a pixel to the next is told rightly.
-//! uses: bound, craters, falls, falls/lamps, fires, ground/ice_flat, ground/ice_tones, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, planet, relief, shed, stains, world
+//! uses: bound, craters, falls, falls/lamps, fires, ground/ice_flat, ground/ice_tones, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, planet, relief, ring_grass, shed, stains, world
 
 var<private> v_at: vec3f;
 
@@ -9,7 +9,8 @@ fn main_() {
   fromG();
   var n: vec3f = normalize(v_out);
   var c: vec3f = v_color;
-  let off: f32 = 0.0;
+  // (A wide ring's second time round, as from afar: past where the near paint has gone into the far one, short of where its grass is drawn no more.)
+  let off: f32 = select(0.0, 300.0, gFar_);
   let px: f32 = max(g_L * 0.7, 0.0005);
   // (The planet's point there, a step from the eye's: what its look is read by, look.ts.)
   let q_: vec3f = v_q;
@@ -101,7 +102,7 @@ fn main_() {
   // (The ground: its fine colours near, the far land's beyond, their mean the same (R1), by its big forms' normal (mesh).)
   {
     let nrm: vec3f = mesh;
-    crownUp_ = clamp(look_.y, 0.0, 1.0);
+    crownUp_ = select(clamp(look_.y, 0.0, 1.0), GRASS_SEEN_, gFar_);
     basesAt(q_, nrm, off, px);
     var wood: f32 = 0.0;
     if (off < fr.u_nearGround.y) {
@@ -109,12 +110,18 @@ fn main_() {
     }
     if (off > fr.u_nearGround.x) {
       let far_: f32 = smoothstep(fr.u_nearGround.x, fr.u_nearGround.y, off);
-      c = mix(c, farLand(q_, off, clamp(dot(nrm, look_), 0.0, 1.0)), far_);
+      let own_f: vec3f = farLand(q_, off, crownUp_);
+      c = mix(c, own_f, far_);
+      let plain: vec3f = meadow_;
+      meadow_ = grassed(plain, GRASS_SEEN_, summerOwn(v_at.y), standsC_ * woodedC_);
+      gGrass_ = farLand(q_, off, crownUp_) / max(own_f, vec3f(1e-4));
+      meadow_ = plain;
       canopy_ *= far_;
       floor_ *= far_;
     }
     sky *= 1.0 - 0.28 * wood;
-    ringWood_ = wood;
+    // (From afar, all its trees: from the air what lies under them is worked out where it is seen.)
+    ringWood_ = select(wood, standsC_ * crownsC_, gFar_);
     // (Its fresh craters' ground, as bright as it is young: relief.ts craterFresh.)
     c *= 1.0 + 0.50 * craterFresh_;
     c = farMosaic(c, nearWay_, px, max(wood, woods_g));
@@ -434,6 +441,11 @@ var<private> ring1: vec4f;
 var<private> ring2: vec4f;
 
 var<private> ringWood_: f32 = 0.0;
+
+// Whether it is painted as from afar; what its grass makes of it there.
+var<private> gFar_: bool = false;
+var<private> gGrass_: vec3f = vec3f(1.0);
+
 
 fn fromG() {
   let p: vec2i = vec2i(gl_FragCoord.xy);

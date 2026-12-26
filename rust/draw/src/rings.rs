@@ -1,5 +1,5 @@
 //! The near ground kept: painted from straight above into rings round whoever walks, each twice as wide and half as fine as the one inside it, and painted
-//! again only as one walks out of a ring's middle.
+//! again only as one walks out of a ring's middle. From higher up they are the wider ones: six of ten, the finest of them what a pixel under the eye asks for.
 use std::ops::Range;
 
 use base::bytemuck::{self, Pod, Zeroable};
@@ -15,7 +15,7 @@ use crate::programs::{Made, Programs};
 pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 /// How wet, and how much of a wood over it.
 pub const MORE: wgpu::TextureFormat = wgpu::TextureFormat::Rg8Unorm;
-/// How many rings; how many points a side each has; a tile of one, painted at a time; how many tiles a frame, as one comes to a place; and as one goes on,
+/// How many rings are kept at once; how many points a side each has; a tile of one, painted at a time; how many tiles a frame, as one comes to a place; and as one goes on,
 /// no more waiting than what two rings gain in a step: a ring's four new tiles at once were a longer frame every few of them.
 pub const RINGS: usize = 6;
 pub const SIDE: u32 = 2048;
@@ -23,9 +23,12 @@ const TILE: u32 = 512;
 const ACROSS: u32 = SIDE / TILE;
 const A_FRAME: usize = 4;
 const GOING_ON: usize = 2;
-/// How far the first ring reaches each way, m: 3.9 mm a point; the last, 32 times as far.
+/// How far the first ring reaches each way, m: 3.9 mm a point; on foot the last kept, 32 times as far; the widest there is, 2,048 m, 2 m a point.
 const FIRST: f64 = 4.0;
-/// How near its land the eye first comes before the rings are made, m: far above what the last of them, 128 m each way, shows at all.
+const WIDEST: usize = 9;
+/// From how high none is painted, m: all a pixel sees of the ground is its broad colours, cheap to work out.
+const PAINTED_TO: f64 = 3000.0;
+/// How near its land the eye first comes before the rings are made, m: far above where any of them is painted.
 pub const MADE_FROM: f64 = 50_000.0;
 pub const NAMES: [&str; 3] = ["u_ringColour", "u_ringShape", "u_ringMore"];
 
@@ -51,8 +54,9 @@ impl Under {
         self.all.extend(quarters.iter().map(|q| [q[12], q[13], q[14], (side_of(q[3] as usize % 64, radius) * 0.8) as f32 + 2.0]));
     }
     /// By the eye's own axes: right, up and back.
-    pub fn seen(&mut self, axes: [[f32; 3]; 3]) {
-        let within = 2.0 * half(RINGS - 1) as f32;
+    /// `reach`: how far the widest ring kept goes, m (`Rings::reaches`).
+    pub fn seen(&mut self, axes: [[f32; 3]; 3], reach: f64) {
+        let within = 2.0 * reach as f32;
         self.round.clear();
         self.round.extend(self.all.iter().enumerate().filter_map(|(k, [x, y, z, far])| {
             let [right, back] = [axes[0], axes[2]].map(|a| x * a[0] + y * a[1] + z * a[2]);
@@ -76,29 +80,35 @@ impl Under {
 }
 
 /// How the eye stands over its land, for what of it is painted: how high over the ground under it, m; how wide a pixel is there at the least, a share of how
-/// far it is; how far out the ground is read from the rings, m.
+/// far it is.
 #[derive(Clone, Copy, Debug)]
 pub struct Over {
     pub high: f64,
     pub pixel: f64,
-    pub reach: f64,
 }
 impl Over {
-    /// Whether nothing of a ring would be read: its points finer than half a pixel of the nearest ground (`rings.wgsl` ringFor), or all of it out of reach.
-    fn too_fine(self, k: usize) -> bool {
-        self.high > self.reach || (k + 1 < RINGS && self.high * self.pixel > 2.0 * point(k))
+    /// The finest ring that the ground right under the eye asks for: its points no finer than half a pixel there (`rings.wgsl` ringFor). `was`: the finest kept
+    /// till now, let go a tenth higher than it is asked for again, so that one who flies level by that height paints nothing over and over.
+    fn finest(self, was: usize) -> usize {
+        let narrow = self.high * self.pixel;
+        let up = (was..WIDEST).find(|k| narrow <= 2.2 * point(*k)).unwrap_or(WIDEST);
+        (0..=up).rev().take_while(|k| *k == up || narrow <= 2.0 * point(*k)).last().unwrap_or(up)
     }
 }
 
-/// What the shaders are told of the rings (`rings.wgsl`): the part of each that is painted, on the chart, m (its least x and z, its most); then the width
-/// of one of each one's points, m, 0 where nothing of it is painted; less than 0 where it was left unpainted for being too fine to be seen from so high, and
-/// till it is whole again as one comes down: what asks for it, a cliff's top nearer the eye, is worked out where it is seen.
+/// What the shaders are told of the rings (`rings.wgsl`), the finest kept first: the part of each that is painted, on the chart, m (its least x and z, its
+/// most); then the width of one of each one's points, m, 0 where nothing of it is painted, less than 0 till it is whole again as one comes down, and the layer
+/// it is kept in. Then the next finer one, not kept for being too fine to be seen from so high: where it would lie, and the width of its points (0: there is
+/// none), which of them all the first kept is, which place among those kept the last has. What asks for that finer one, a cliff's top nearer the eye, is worked
+/// out where it is seen.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable)]
 #[bytemuck(crate = "base::bytemuck")]
 pub struct Block {
     held: [[f32; 4]; RINGS],
     points: [[f32; 4]; RINGS],
+    finer: [f32; 4],
+    first: [f32; 4],
 }
 
 /// A ring: sixteen tiles of the chart, each kept at its own place whatever the ring's (a tile's number along each way, by four): as one walks, only
@@ -110,13 +120,13 @@ struct Ring {
     rough: [bool; (ACROSS * ACROSS) as usize],
     /// Its first tile, as it is wanted now.
     first: [i64; 2],
-    /// Left unpainted, from so high, and not painted whole again since: none of it is read, nor a coarser one in its place.
+    /// Come back to from higher up, and not painted whole again since: none of it is read, nor a coarser one in its place.
     left: bool,
 }
 impl Ring {
-    /// A beat gone by, its tiles painted: whether it is still left, or left again.
-    fn stands(&mut self, too_fine: bool) {
-        self.left = too_fine || (self.left && !self.wanted().iter().all(|t| self.painted(*t)));
+    /// A beat gone by, its tiles painted: whether it is still left.
+    fn stands(&mut self) {
+        self.left = self.left && !self.wanted().iter().all(|t| self.painted(*t));
     }
     fn slot(tile: [i64; 2]) -> usize {
         (tile[0].rem_euclid(i64::from(ACROSS)) + i64::from(ACROSS) * tile[1].rem_euclid(i64::from(ACROSS))) as usize
@@ -149,7 +159,9 @@ pub struct Rings {
     /// What `pack` lays of a tile seen from above, and where it is told how it sees: one of each for every tile painted in a frame.
     laid: Vec<Laid>,
     pack: Vec<wgpu::BindGroup>,
+    /// The rings kept, each at its layer (`layer`); the finest of them.
     each: [Ring; RINGS],
+    finest: usize,
     /// How many tiles were painted since they were made: for timings.
     pub painted: usize,
     /// The pieces a tile is laid from, in runs: one list for them all, with room for the most there can be.
@@ -164,6 +176,14 @@ struct Laid {
     sees: bool,
 }
 
+/// Where a ring is kept: as one climbs, the finest gives its place to the next wider than the widest.
+fn layer(k: usize) -> usize {
+    k % RINGS
+}
+/// Those kept while that one is the finest of them.
+fn kept_from(finest: usize) -> Range<usize> {
+    finest..(finest + RINGS).min(WIDEST + 1)
+}
 fn half(k: usize) -> f64 {
     FIRST * f64::from(1u32 << k)
 }
@@ -222,7 +242,18 @@ impl Rings {
                 see,
             });
         }
-        Ok(Rings { kept, laid, pack, each: [Ring::default(); RINGS], painted: 0, runs: Vec::with_capacity(2 * ROOM) })
+        Ok(Rings { kept, laid, pack, each: [Ring::default(); RINGS], finest: 0, painted: 0, runs: Vec::with_capacity(2 * ROOM) })
+    }
+
+    /// How far the widest ring kept goes each way, m.
+    pub fn reaches(&self) -> f64 {
+        half(kept_from(self.finest).end - 1)
+    }
+    /// Another ring the finest kept: those no longer kept give their places to those that now are, begun anew; a finer one, come back to, is read once it is whole.
+    fn begin_from(&mut self, finest: usize) {
+        let (was, now) = (kept_from(self.finest), kept_from(finest));
+        now.filter(|k| !was.contains(k)).for_each(|k| self.each[layer(k)] = Ring { left: k < was.start, ..Ring::default() });
+        self.finest = finest;
     }
 
     /// A beat: the rings laid round an eye at that place of the chart, m; those it has walked out of begun again; a few tiles painted, the finest ring's
@@ -239,7 +270,14 @@ impl Rings {
         under: &Under,
         pieces: impl Fn(&mut wgpu::RenderPass<'_>, &[Range<u32>]),
     ) {
-        for (k, r) in self.each.iter_mut().enumerate().filter(|(k, _)| !over.too_fine(*k)) {
+        // (From higher than any is painted, as they were: nothing is read of them there.)
+        let painting = over.high <= PAINTED_TO;
+        if painting {
+            self.begin_from(over.finest(self.finest));
+        }
+        let kept = if painting { kept_from(self.finest) } else { 0..0 };
+        for k in kept.clone() {
+            let r = &mut self.each[layer(k)];
             let wide = f64::from(TILE) * point(k);
             // (Its first tile: the one that puts the eye nearest its middle; held a little, so that a step to and fro paints nothing.)
             let first = [((eye[0] - half(k)) / wide).round() as i64, ((eye[1] - half(k)) / wide).round() as i64];
@@ -250,12 +288,12 @@ impl Rings {
         }
         let (Some(Made::Draws(pack)), Some(Made::Draws(ringed))) = (by.programs.get("pack", None), by.programs.get("ringed", None)) else { return };
         let lacks = |r: &Ring, tile: [i64; 2], k: usize| (!r.painted(tile) || (whole && r.rough[Ring::slot(tile)])) && lies_within(tile, k, eye, clear);
-        let waiting: usize = (0..RINGS).filter(|k| !over.too_fine(*k)).map(|k| self.each[k].wanted().iter().filter(|t| lacks(&self.each[k], **t, k)).count()).sum();
+        let waiting: usize = kept.clone().map(|k| self.each[layer(k)].wanted().iter().filter(|t| lacks(&self.each[layer(k)], **t, k)).count()).sum();
         let most = if waiting > 2 * ACROSS as usize { A_FRAME } else { GOING_ON };
         let (mut slot, mut runs) = (0, core::mem::take(&mut self.runs));
-        for k in (0..RINGS).filter(|k| !over.too_fine(*k)) {
-            for tile in self.each[k].wanted() {
-                if slot == most || !lacks(&self.each[k], tile, k) {
+        for k in kept {
+            for tile in self.each[layer(k)].wanted() {
+                if slot == most || !lacks(&self.each[layer(k)], tile, k) {
                     continue;
                 }
                 let (l, wide) = (&self.laid[slot], f64::from(TILE) * point(k));
@@ -268,33 +306,40 @@ impl Rings {
                 let lo = [first[0] - eye[0], first[1] - eye[1]];
                 under.runs(lo, lo.map(|v| v + wide), &mut runs);
                 self.lay(by, encoder, pack, slot, |p| pieces(p, &runs));
-                self.paint(by, encoder, ringed, slot, k as u32, Ring::slot(tile) as u32);
-                self.each[k].has[Ring::slot(tile)] = Some(tile);
-                self.each[k].rough[Ring::slot(tile)] = !whole;
+                self.paint(by, encoder, ringed, slot, layer(k) as u32, Ring::slot(tile) as u32);
+                self.each[layer(k)].has[Ring::slot(tile)] = Some(tile);
+                self.each[layer(k)].rough[Ring::slot(tile)] = !whole;
                 slot += 1;
             }
         }
         self.painted += slot;
         self.runs = runs;
-        self.each.iter_mut().enumerate().for_each(|(k, r)| r.stands(over.too_fine(k)));
-        let block = self.told(eye);
+        self.each.iter_mut().for_each(Ring::stands);
+        let block = if painting { self.told(eye) } else { Block::zeroed() };
         if let Some(b) = by.data.buffers.get("rings") {
             by.queue.write_buffer(b, 0, bytemuck::bytes_of(&block));
         }
     }
     fn told(&self, eye: [f64; 2]) -> Block {
         let mut b = Block::zeroed();
-        for (k, r) in self.each.iter().enumerate() {
+        let round = |k: usize| [eye[0] - half(k), eye[1] - half(k), eye[0] + half(k), eye[1] + half(k)].map(|v| v as f32);
+        let kept = kept_from(self.finest);
+        b.first = [0.0, self.finest as f32, (kept.len() - 1) as f32, 0.0];
+        if self.finest > 0 {
+            b.finer = round(self.finest - 1);
+            b.first[0] = point(self.finest - 1) as f32;
+        }
+        for (i, k) in kept.enumerate() {
+            let r = &self.each[layer(k)];
+            b.points[i][1] = layer(k) as f32;
             if r.left {
-                let h = half(k);
-                b.held[k] = [eye[0] - h, eye[1] - h, eye[0] + h, eye[1] + h].map(|v| v as f32);
-                b.points[k][0] = -point(k) as f32;
+                (b.held[i], b.points[i][0]) = (round(k), -point(k) as f32);
                 continue;
             }
             let ([lo, hi], wide) = (r.held(), f64::from(TILE) * point(k));
             let at = |t: i64, c: usize| ((r.first[c] + t) as f64 * wide) as f32;
-            b.held[k] = [at(lo[0], 0), at(lo[1], 1), at(hi[0], 0), at(hi[1], 1)];
-            b.points[k][0] = if hi[0] > lo[0] && hi[1] > lo[1] { point(k) as f32 } else { 0.0 };
+            b.held[i] = [at(lo[0], 0), at(lo[1], 1), at(hi[0], 0), at(hi[1], 1)];
+            b.points[i][0] = if hi[0] > lo[0] && hi[1] > lo[1] { point(k) as f32 } else { 0.0 };
         }
         b
     }
@@ -348,11 +393,11 @@ impl Rings {
     pub fn anew(&mut self) {
         self.each = [Ring::default(); RINGS];
     }
-    /// Whether every ring is painted whole.
+    /// Whether every ring kept is painted whole.
     pub fn whole(&self) -> bool {
-        self.each.iter().all(|r| r.wanted().iter().all(|t| r.painted(*t) && !r.rough[Ring::slot(*t)]))
+        kept_from(self.finest).map(|k| &self.each[layer(k)]).all(|r| r.wanted().iter().all(|t| r.painted(*t) && !r.rough[Ring::slot(*t)]))
     }
-    /// One of a ring's pictures read back (of `NAMES`: 0 its colours, 1 its shape), waited for: for tools and tests.
+    /// One of a ring's pictures read back (of `NAMES`: 0 its colours, 1 its shape), by its layer (on foot, its number), waited for: for tools and tests.
     pub fn read(&self, device: &wgpu::Device, queue: &wgpu::Queue, ring: u32, which: usize) -> Result<Vec<u8>, String> {
         crate::pictures::read_layer(device, queue, &self.kept[which], ring)
     }
@@ -402,7 +447,7 @@ mod tests {
             .collect();
         let mut under = Under::default();
         under.told(&quarters, radius);
-        under.seen([[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [-1.0, 0.0, 0.0]]);
+        under.seen([[0.0, 0.0, 1.0], [0.0, 1.0, 0.0], [-1.0, 0.0, 0.0]], half(RINGS - 1));
         let mut runs = Vec::new();
         for (lo, wide) in [([0.0, 0.0], 2.0), ([-60.0, 31.0], 64.0), ([-1.0, -3.0], 2.0)] {
             let hi = lo.map(|v: f64| v + wide);
@@ -418,39 +463,40 @@ mod tests {
         }
     }
 
-    /// From on foot all is painted; the higher, the coarser; from past where any is read, none. No ring is left out that ground right under the eye asks for.
+    /// On foot the six finest are kept; the higher, the wider; none but its own is changed from one height to the next. No ring is let go that the ground right
+    /// under the eye asks for, and flying level by the height where one is, nothing is begun again.
     #[test]
     fn from_high_up_only_what_is_seen_is_painted() {
         // (A window 2,560 wide, half of it 1.0264 at a metre: its narrowest pixel, in its corners.)
-        let over = |high: f64| Over { high, pixel: 2.0 * 1.0264 / 2560.0 / (1.0 + 1.0264f64.powi(2) * (1.0 + 0.5625f64.powi(2))), reach: 130.0 };
-        let painted = |high: f64| (0..RINGS).filter(|k| !over(high).too_fine(*k)).collect::<Vec<_>>();
-        assert_eq!(painted(1.7), (0..RINGS).collect::<Vec<_>>());
-        assert_eq!((painted(40.0), painted(70.0), painted(129.0)), (vec![1, 2, 3, 4, 5], vec![2, 3, 4, 5], vec![3, 4, 5]));
-        assert!(painted(131.0).is_empty() && painted(f64::INFINITY).is_empty());
-        for high in (1..130).map(f64::from) {
-            let narrow = high * over(high).pixel;
-            let read = (0..RINGS).find(|k| 2.0 * point(*k) >= narrow || k + 1 == RINGS).unwrap_or(0);
-            assert!(painted(high).contains(&read), "{high} m");
+        let over = |high: f64| Over { high, pixel: 2.0 * 1.0264 / 2560.0 / (1.0 + 1.0264f64.powi(2) * (1.0 + 0.5625f64.powi(2))) };
+        let painted = |high: f64| kept_from(over(high).finest(0));
+        assert_eq!([1.7, 40.0, 70.0, 120.0, 250.0, 2900.0].map(painted), [0..6, 1..7, 2..8, 3..9, 4..10, 7..10]);
+        for was in 0..=WIDEST {
+            for high in (1..3000).map(f64::from) {
+                let (narrow, k) = (high * over(high).pixel, over(high).finest(was));
+                let read = (0..=WIDEST).find(|k| 2.0 * point(*k) >= narrow).unwrap_or(WIDEST);
+                assert!(kept_from(k).contains(&read) && read - k <= 1, "{high} m, from {was}: {k}, asked {read}");
+                // (Up and down by a twentieth: once let go or taken back, a ring stays so.)
+                let (low, again) = (over(high * 0.96).finest(k), over(high).finest(over(high * 0.96).finest(k)));
+                assert!(low == k || again == low, "{high} m: {k}, {low}, {again}");
+            }
         }
     }
 
-    /// A ring left unpainted from high up is read again only once it is whole: till then a coarser one stood in, the ground soft for some frames.
+    /// A ring come back to from high up is read again only once it is whole: till then a coarser one stood in, the ground soft for some frames.
     #[test]
     fn a_ring_left_is_read_again_once_whole() {
         let mut r = Ring::default();
-        r.stands(false);
+        r.stands();
         assert!(!r.left, "one never left is read as it comes");
-        r.stands(true);
+        r.left = true;
         for t in r.wanted() {
-            r.stands(false);
+            r.stands();
             assert!(r.left, "{t:?} not painted yet");
             r.has[Ring::slot(t)] = Some(t);
         }
-        r.stands(false);
+        r.stands();
         assert!(!r.left);
-        r.stands(true);
-        r.stands(false);
-        assert!(!r.left, "gone up and down again over the same place, it is whole as it was");
     }
 
     #[test]

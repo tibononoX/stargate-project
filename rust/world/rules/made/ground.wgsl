@@ -341,6 +341,9 @@ fn linesAt(q: vec3f, high: f32, n: vec3f) -> vec2f {
 // Whether snow hides all of its ground there, its grass and its rock with it.
 var<private> hid_: bool = false;
 
+// How far the ground has gone into the colour its drawn grass had, `off` m from the eye.
+fn grassGone_(off: f32) -> f32 { return smoothstep(0.5 * fr.u_grassReach, max(0.95 * fr.u_grassReach, 1.0), off); }
+
 // off: how far it is, m; px: a pixel there, m. (Its patches of grass and its rock's bands lost into their mean as they grow too small to see.)
 fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
   if (px < 9.0 && (cw2_ + cw19_ > 0.0 || (woodedC_ > 0.0 && !bareAll_))) {
@@ -365,7 +368,7 @@ fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
     }
     meadow_ = mix(grassC_ * vec3f(0.8, 0.9, 0.78), grassAt(grassC_, dry_), 0.5);
     // (Under its grass, where its tufts are drawn no more: as they melt into the same, grassCards.ts cardVs.)
-    let gone_: f32 = smoothstep(0.5 * fr.u_grassReach, max(0.95 * fr.u_grassReach, 1.0), off);
+    let gone_: f32 = grassGone_(off);
     if (gone_ > 0.0) {
       meadow_ = mix(meadow_, grassed(meadow_, crownUp_, summerOwn(v_at.y), standsC_ * woodedC_), gone_);
     }

@@ -35,10 +35,16 @@ The edges are a hint only (`graded_`): two thirds of each patch come little by l
 1. **Done, 2026-12-26**: every ground above written, seen in the game from 100 km down to 2 m; each patch stays the same one all the way down; the real grass has its ground's patches (`grass/tuft.wgsl`), rock's older speckle (`made/ground.wgsl` `stone_`) goes from afar.
 2. **Done, 2026-12-26**: the land's quick tests, the grass's, the shaders', the ground texture tool's cut and the globe's five pass (36 hard steps in 1,000 on the ball, 40 at most).
 3. **Timed in daylight, 2560 x 1440**, frames a second without this layer, then with it: moor from 120 m 49, 44; frozen plain from 120 m 55, 50; moor from 12 km 90, 84. On foot on the moor, before the last changes: 108, 106. It costs 1.5 ms a frame from 120 m.
-4. Shown to the owner; their word awaited, with the frozen plains and the moor of [part 18](18-the-lands-own-shapes.md).
+4. Shown to the owner, 2026-12-26, with the frozen plains and the moor of [part 18](18-the-lands-own-shapes.md): "Speed up first", then all of it goes in the shared game.
 
 ## Next
 
-- **Low flight under 60**: past the 128 m the ground is kept to (`draw/src/rings.rs`, six rings), each pixel's near paint is worked out again every frame (`near_kept.wgsl`), this layer in it. Proposed: rings whose size grows with the eye's height. Not begun: the owner's word awaited.
+- **Low flight under 60** [in hand, 2026-12-26; the owner: "Speed up first"]: past the 128 m the ground was kept to, each pixel's paint was worked out again every frame, this layer in it.
+  1. The rings kept (`draw/src/rings.rs`): six of ten, the finest of them what a pixel right under the eye asks for (`Over::finest`), the widest 2,048 m each way; as one climbs the finest gives its place to the next
+     wider, so the card holds no more than on foot. On foot they are the same six.
+  2. Read (`rings.wgsl` `ringFor`, `near_kept.wgsl`) while a pixel shows the paint (`paintedFar_`, 1.2 to 1.4 m wide), not to 130 m alone; under more than a few trees worked out as before, as their crowns hide their floor by how one looks at it.
+  3. The wide rings keep both paints, near and far, and what the grass makes of the far one (`ring_grass.wgsl`), in the place of relief none sees there, mixed by distance as before: the look is the one shown. With the near paint alone, tried
+     first, a savanna from 600 m up was speckled as a camouflage, and teal.
+  4. To do: pictures before and after, climbing and coming down looked at in an open copy, timed; the full tests.
 - Where grass meets bare rock on steep sides the edge is soft and smeared from 700 m: older than this layer, not looked into.
 - A straight edge across a meadow's plants (34.0162 S, 120.0636 E, from 700 m): ticket 186, older as well.

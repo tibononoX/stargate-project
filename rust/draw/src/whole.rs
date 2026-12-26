@@ -191,8 +191,8 @@ impl Scene {
         {
             let (data, triangles) = (&self.data, (self.given.index.len() / 2) as u32);
             let by = rings::By { queue, programs: &self.programs, shared: &self.groups.shared, data };
-            self.land_under.seen(m.frame.u_eyeFrame.map(|a| [a.v.x, a.v.y, a.v.z]));
-            let over = rings::Over { high: w.over.0, pixel: w.over.1, reach: f64::from(m.frame.u_nearGround.x) };
+            self.land_under.seen(m.frame.u_eyeFrame.map(|a| [a.v.x, a.v.y, a.v.z]), rings.reaches());
+            let over = rings::Over { high: w.over.0, pixel: w.over.1 };
             rings.beat(&by, encoder, ([f64::from(m.frame.u_eyeAt.x), f64::from(m.frame.u_eyeAt.z)], self.land_whole, self.land_clear), over, &self.land_under, |p, runs| {
                 p.set_vertex_buffer(0, data.grid.slice(..));
                 p.set_vertex_buffer(1, data.pieces.slice(..));
