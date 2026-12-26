@@ -1,4 +1,4 @@
-//! uses: bound, farPages, lattice, made/blocks, made/cover, made/globe, made/look, north, relief, soils, world
+//! uses: bound, farPages, landTone, lattice, made/blocks, made/cover, made/globe, made/look, north, relief, soils, world
 
 // From high up (plan, part 11, A2 and A3), behind a switch (fr.u_globe.w, 2 more than it is) till the owner has seen it: what is too fine to see of the land is not dropped,
 // its effect is kept. The land's big forms (its crests of 2 to 9 km, up to 2,500 m high where it is all mountains) are lost to a pixel wider than
@@ -638,7 +638,7 @@ fn farMosaic(c: vec3f, d: vec3f, px: f32, wooded: f32) -> vec3f {
   }
   let light: f32 = dot(c, vec3f(0.3, 0.6, 0.1));
   let a: f32 = mix(MOSAIC_, MOSAIC_SNOW_, smoothstep(0.45, 0.75, light)) * (1.0 - clamp(wooded, 0.0, 1.0));
-  return c * (1.0 + a * landToneAt(toneQ_, d, px) * vec3f(1.1, 0.9, 1.1));
+  return landShown_(c, toneQ_, normalize(d), landToneAt(toneQ_, d, px), a, px);
 }
 
 // The land lit by its own form at every size a pixel shows (9b, s; the owner, 2026-12-22, asked whether the mountains' detail should come from the slopes'

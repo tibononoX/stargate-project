@@ -1,4 +1,4 @@
-//! uses: grass/grasses, made/blocks, made/flora, made/globe, made/groundPaint, made/inputs, made/look, made/turf, soils, tufts
+//! uses: grass/grasses, fromHigh, landTone, made/blocks, made/flora, made/globe, made/groundPaint, made/inputs, made/look, made/turf, soils, tufts
 
 // A tuft's numbers worked out, near on its patch or far on its card (`tf.u_far`): today's `TUFT_VS`, as it was made into made/pass_tufts_corners.
 // Run by pass/tufts.wgsl.
@@ -93,6 +93,11 @@ fn main_() {
   if (fr.u_groundOn > 0.5) {
     own *= groundOf(vec2i(0, 0), vec2f(1.0, 0.0), 0.0, vec3f(p.x, y, p.y), vec3f(size, 0.0, 0.0), vec3f(0.0, 0.0, size), groundPlanes(n), size).x;
   }
+  // (Its ground's patches of marsh and of straw, seen from high up, are its own too: landTone.wgsl. Its meadow's alone: where another ground lies, no grass stands.)
+  toneQ_ = q_;
+  toneKinds_ = vec4f(1.0, 0.0, 0.0, 0.0);
+  toneFar_ = true;
+  own = farMosaic(own, normalize(world_.R_ * fr.u_eyeAxes[1] + q_), max(size, 0.0012 * length(p - fr.u_eyeAt.xz)), 0.0);
   // (A card less so the more tufts it has, theirs in its picture: as much whatever their size, each had shown as a block from above.)
   own *= 1.0 + 0.16 * select(1.0, min(1.0, 1.5 / wider), tf.u_far > 0.5) * (fract(chance * 5.7) - 0.5);
   // (The gust crossing it: where its front is, in its own phase.)
