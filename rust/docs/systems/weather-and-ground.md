@@ -11,6 +11,8 @@ The weather of a world, a function of its seed, the shared moment and the place:
 - `world/rules/weather.wgsl`
 - `world/rules/winds.wgsl`
 - `world/examples/weather/*`
+- `world/tests/one_wind.rs`
+- `world/tests/systems.rs`
 - `rules/src/weather.rs`
 - `rules/src/weather/*`
 - `rules/src/ground.rs`

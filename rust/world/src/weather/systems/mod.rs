@@ -3,6 +3,7 @@
 mod blocks;
 mod find;
 mod lows;
+mod of_a_world;
 mod shape;
 mod tracks;
 mod tropics;
@@ -15,7 +16,8 @@ pub use lows::{Lows, Now as Low};
 pub use tracks::{Tracks, latitude_of, longitude_of, way};
 pub use tropics::{Cyclone, WarmSea, Wave};
 
-use crate::given::{Systems_, World_};
+pub use crate::given::Systems_;
+use crate::given::World_;
 use crate::map::ways::{V3, cross, dot};
 
 /// Those the card is told of, at most (an Earth has some 30 at once, 64 at the very most: `the_systems_are_few`).

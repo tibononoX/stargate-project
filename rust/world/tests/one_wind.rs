@@ -14,7 +14,7 @@ use world::worlds::{Eye, Placed, Which, Worlds};
 
 const SEEDS: [u32; 4] = [3000, 114, 41, 107];
 
-fn placed(seed: u32, pool: &Pool) -> (Worlds, base::table::Id<world::worlds::World>, Arc<Placed>) {
+fn placed(seed: u32, pool: &Pool) -> (Worlds, Arc<Placed>) {
     let mut worlds = Worlds::new(2, 64, pool.threads());
     let id = worlds.ask(Which::gate(seed), Need::Ahead, pool).unwrap();
     let from = Instant::now();
@@ -24,7 +24,7 @@ fn placed(seed: u32, pool: &Pool) -> (Worlds, base::table::Id<world::worlds::Wor
         std::thread::sleep(Duration::from_millis(1));
     }
     let p = worlds.get(id).unwrap().placed().unwrap().clone();
-    (worlds, id, p)
+    (worlds, p)
 }
 /// Ways all over a world, the same each time.
 fn ways(n: usize) -> impl Iterator<Item = V3> {
@@ -39,7 +39,8 @@ fn ways(n: usize) -> impl Iterator<Item = V3> {
 #[test]
 fn plants_sound_and_glint_have_one_wind() {
     let pool = Pool::for_this_computer();
-    let (mut worlds, id, p) = placed(3000, &pool);
+    let (mut worlds, p) = placed(3000, &pool);
+    let id = worlds.ask(Which::gate(3000), Need::Ahead, &pool).unwrap();
     let r = p.globe.radius;
     let view = View { walks: true, wide: 1.0, tall: 0.6, across: 1280 };
     let mut told = std::collections::BTreeSet::new();
@@ -79,7 +80,7 @@ fn plants_sound_and_glint_have_one_wind() {
 fn two_players_have_one_weather() {
     let (one, two) = (Pool::new(1), Pool::for_this_computer());
     for seed in SEEDS {
-        let ((_, _, a), (_, _, b)) = (placed(seed, &one), placed(seed, &two));
+        let ((_, a), (_, b)) = (placed(seed, &one), placed(seed, &two));
         let (s, t) = (&a.mapped.plan.weather, &b.mapped.plan.weather);
         assert_eq!(format!("{:?}", s.belts), format!("{:?}", t.belts));
         assert!(s.warmth == t.warmth && s.rain == t.rain && s.dries == t.dries && s.band == t.band && s.windward == t.windward && s.coast == t.coast);
@@ -106,7 +107,7 @@ fn two_players_have_one_weather() {
 fn it_blows_as_its_climate_has_it() {
     let pool = Pool::for_this_computer();
     for seed in SEEDS {
-        let (_, _, p) = placed(seed, &pool);
+        let (_, p) = placed(seed, &pool);
         let t = &p.mapped.plan.weather;
         let n = t.size;
         let locked = p.numbers.locked_ > 0.5;

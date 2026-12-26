@@ -88,8 +88,8 @@ fn low_(x: f32, y: f32, km: f32, c: vec4f, e: vec4f) {
   let wide: f32 = size * mix(620.0, 1250.0, warm);
   sky_.high = over_(sky_.high, grown * 0.8 * from_ * (1.0 - ease_(0.3 * wide, wide, at)) * long_ * ease_(-0.25, 0.2, fine_ + broad_));
   // (The cold air behind it: open cells of cumulus over what warms it from under.)
-  if (f.x > 0.0 && f.y < 0.3) {
-    let cells: f32 = ease_(120.0, 420.0, at) * (1.0 - ease_(1.6, 3.0, u)) * ease_(0.25, 0.6, c.z) * c.x;
+  if (f.x > 0.0 && f.y < 0.6) {
+    let cells: f32 = ease_(120.0, 420.0, at) * (1.0 - ease_(1.6, 3.0, u)) * ease_(0.25, 0.6, c.z) * c.x * (1.0 - ease_(-0.3, 0.6, f.y));
     sky_.low = over_(sky_.low, 0.6 * cells * ease_(0.02, 0.12, fine_));
     sky_.rain = max(sky_.rain, 0.2 * cells * ease_(0.12, 0.2, fine_));
   }

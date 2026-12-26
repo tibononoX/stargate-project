@@ -13,9 +13,8 @@ use desk::card::Card;
 use desk::open;
 use desk::told::By;
 use draw::weather_map::{WINDOWS, WeatherMap, asked};
-use world::given::Systems_;
 use world::map::ways::V3;
-use world::weather::systems::{Lows, Made, Systems, over, way};
+use world::weather::systems::{Lows, Made, Systems, Systems_, over, way};
 use world::worlds::{Placed, Which, Worlds};
 
 const RAD: f64 = std::f64::consts::PI / 180.0;
@@ -146,21 +145,18 @@ fn how_long_it_takes() {
     let made = p.weather();
     let (mut m, eye) = (map(&card, &pool, &p), way(52.0 * RAD, 0.4));
     whole(&card, &mut m, (&made, &p), (HOUR, eye));
-    let each = |go: &mut dyn FnMut(&mut wgpu::CommandEncoder, usize) -> usize| {
-        let mut took = Vec::new();
-        for k in 0..60 {
+    // (Many hours in one go, so that the card runs at its own pace: given one at a time it stays half asleep.)
+    let mut took: Vec<(f64, usize)> = (0..12)
+        .map(|round| {
             let mut encoder = card.device.create_command_encoder(&Default::default());
-            let n = go(&mut encoder, k);
+            let made: usize = (0..40).map(|k| m.beat(&card.queue, &mut encoder, (&made, &p), (HOUR + 1.0 + f64::from(40 * round + k), eye), 6)).sum();
             let from = Instant::now();
             card.queue.submit([encoder.finish()]);
             card.device.poll(wgpu::PollType::wait_indefinitely()).expect("done");
-            took.push((from.elapsed().as_secs_f64() * 1e3, n));
-        }
-        took.sort_by(|a, b| a.0.total_cmp(&b.0));
-        took[30]
-    };
-    let nothing = each(&mut |_, _| 0);
-    // (An hour on each time: a half whole, its six faces and its two windows.)
-    let hour = each(&mut |e, k| m.beat(&card.queue, e, (&made, &p), (HOUR + 1.0 + k as f64, eye), 6));
-    println!("nothing: {:.3} ms; {} faces and windows: {:.3} ms, {:.3} each", nothing.0, hour.1, hour.0, (hour.0 - nothing.0) / hour.1 as f64);
+            (from.elapsed().as_secs_f64() * 1e3, made)
+        })
+        .collect();
+    took.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let (ms, n) = took[6];
+    println!("a face or a window: {:.3} ms ({n} in {ms:.1} ms)", ms / n as f64);
 }

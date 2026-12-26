@@ -5,17 +5,14 @@ use std::sync::Arc;
 
 use base::bytemuck::{self, Pod, Zeroable};
 use base::jobs::{Need, Pool, State};
-use world::given::Systems_;
 use world::map::ways::{V3, dot, face_point};
-use world::weather::systems::{Lows, Made as Weather, Systems};
+use world::weather::systems::{Lows, Made as Weather, Systems, Systems_};
 use world::worlds::Placed;
 
 use crate::bound::{Bind, made};
 use crate::making::Making;
 use crate::programs::{Made, Order, Texts, Trust};
 
-/// Its programs, of which no frame's list knows.
-pub(crate) const OWN: &str = "weather_";
 /// Its pictures of four bytes; how wide each of its two windows is from its middle to its edges, km.
 const PICTURES: u32 = 5;
 pub const WINDOWS: [f64; 2] = [256.0, 25.6];
@@ -48,7 +45,7 @@ pub const READ: [&str; 6] = ["weatherHeld_", "u_weather", "u_weatherColumns", "u
 struct Half {
     hour: Option<i64>,
     lacks: usize,
-    near: bool,
+    near: [bool; 2],
     systems: wgpu::Buffer,
 }
 struct Runs {
@@ -107,34 +104,10 @@ impl WeatherMap {
         let list = buffer("weatherMade_", u64::from(long) * 24, U::STORAGE | U::COPY_SRC);
         let numbers = buffer("the weather's world", size_of_val(&p.numbers) as u64, U::UNIFORM);
         queue.write_buffer(&numbers, 0, bytemuck::bytes_of(&p.numbers));
-        let picture = |label, layers, format| {
-            device.create_texture(&wgpu::TextureDescriptor {
-                label: Some(label),
-                size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: layers },
-                mip_level_count: levels,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format,
-                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC,
-                view_formats: &[],
-                texture_binding_view_dimension: None,
-            })
-        };
-        let (bytes, halves) = (wgpu::TextureFormat::Rgba8Unorm, wgpu::TextureFormat::Rg16Float);
-        let pictures = [picture(READ[1], 60, bytes), picture(READ[2], 12, halves), picture(READ[3], 20, bytes), picture(READ[4], 4, halves)];
-        let views = core::array::from_fn(|k| {
-            let dimension = Some(if k < 2 { wgpu::TextureViewDimension::CubeArray } else { wgpu::TextureViewDimension::D2Array });
-            pictures[k].create_view(&wgpu::TextureViewDescriptor { dimension, ..Default::default() })
-        });
-        let smooth = device.create_sampler(&wgpu::SamplerDescriptor {
-            label: Some(READ[5]),
-            mag_filter: wgpu::FilterMode::Linear,
-            min_filter: wgpu::FilterMode::Linear,
-            mipmap_filter: wgpu::MipmapFilterMode::Linear,
-            ..Default::default()
-        });
+        let (pictures, views) = pictures_of(device, side, levels);
+        let smooth = smooth(device);
         let asks: Vec<_> = (0..FACES + WINDOWS.len() + levels as usize - 1).map(|_| buffer("weatherAsk_", size_of::<Ask>() as u64, U::UNIFORM)).collect();
-        let halves = [0, 1].map(|_| Half { hour: None, lacks: FACES, near: false, systems: buffer("systems_", size_of::<Systems_>() as u64, U::UNIFORM) });
+        let halves = [0, 1].map(|_| Half { hour: None, lacks: FACES, near: [false; 2], systems: buffer("systems_", size_of::<Systems_>() as u64, U::UNIFORM) });
         let cells = p.mapped.plan.weather.land.len();
         let ground = ground_of(device, p.mapped.plan.weather.size as u32);
         let ground_view = ground.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::Cube), ..Default::default() });
@@ -220,7 +193,7 @@ impl WeatherMap {
     }
     /// Whether both its moments are whole.
     pub fn whole(&self) -> bool {
-        self.halves.iter().all(|h| h.hour.is_some() && h.lacks == 0 && h.near)
+        self.halves.iter().all(|h| h.hour.is_some() && h.lacks == 0 && h.near == [true; 2])
     }
     fn come(&mut self) -> bool {
         if self.runs.is_some() {
@@ -261,10 +234,12 @@ impl WeatherMap {
                 made += 1;
             }
             // (Both its moments' windows in one beat, or the eye would see one place's beside another's.)
-            if !self.halves[h].near {
-                (0..WINDOWS.len()).for_each(|w| self.make(encoder, h, FACES + w));
-                self.halves[h].near = true;
-                made += WINDOWS.len();
+            for w in 0..WINDOWS.len() {
+                if !self.halves[h].near[w] {
+                    self.make(encoder, h, FACES + w);
+                    self.halves[h].near[w] = true;
+                    made += 1;
+                }
             }
         }
         self.tell(queue, hours);
@@ -276,7 +251,7 @@ impl WeatherMap {
         if half.hour == Some(hour) {
             return;
         }
-        (half.hour, half.lacks, half.near) = (Some(hour), FACES, false);
+        (half.hour, half.lacks, half.near) = (Some(hour), FACES, [false; 2]);
         let (lows, systems, told) = &mut self.room;
         let table = &p.mapped.plan.weather;
         weather.at(table, hour as f64, lows, systems);
@@ -298,7 +273,6 @@ impl WeatherMap {
     /// Its windows round the eye, moved once it is far from their middles.
     fn look(&mut self, queue: &wgpu::Queue, eye: V3) {
         let mut windows = self.windows.unwrap_or([[[0.0; 3]; 3]; 2]);
-        let mut moved = false;
         for (k, (w, wide)) in windows.iter_mut().zip(WINDOWS).enumerate() {
             let gone = std::array::from_fn::<f64, 3, _>(|k| eye[k] - w[0][k]);
             if self.windows.is_some() && dot(gone, gone).sqrt() * self.radius < LEAVES * wide {
@@ -311,12 +285,9 @@ impl WeatherMap {
             let times = |v: V3, by: f64| four(v.map(|c| c * by), 0.0);
             let ask = Ask { middle: four(eye, 0.0), across: times(w[1], half), down: times(w[2], -half), side: [self.side as i32, 0, 0, 0], long: [self.long as i32, 0, 0, 0] };
             queue.write_buffer(&self.asks[FACES + k], 0, bytemuck::bytes_of(&ask));
-            moved = true;
+            self.halves.iter_mut().for_each(|h| h.near[k] = false);
         }
         self.windows = Some(windows);
-        if moved {
-            self.halves.iter_mut().for_each(|h| h.near = false);
-        }
     }
     /// A face, or a window (from the seventh on), of a half: worked out, halved, copied to its pictures.
     fn make(&self, encoder: &mut wgpu::CommandEncoder, half: usize, which: usize) {
@@ -378,6 +349,37 @@ fn nothing(device: &wgpu::Device) -> (wgpu::BindGroupLayout, wgpu::BindGroup) {
     let layout = crate::groups::layout(device, "nothing", &[]);
     let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("nothing"), layout: &layout, entries: &[] });
     (layout, group)
+}
+/// Its pictures, over all and in its windows, and how they are read.
+fn pictures_of(device: &wgpu::Device, side: u32, levels: u32) -> ([wgpu::Texture; 4], [wgpu::TextureView; 4]) {
+    let (bytes, halves) = (wgpu::TextureFormat::Rgba8Unorm, wgpu::TextureFormat::Rg16Float);
+    let pictures = [(60, bytes), (12, halves), (20, bytes), (4, halves)].map(|(layers, format)| {
+        device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("the weather's map"),
+            size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: layers },
+            mip_level_count: levels,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+            texture_binding_view_dimension: None,
+        })
+    });
+    let views = core::array::from_fn(|k| {
+        let dimension = Some(if k < 2 { wgpu::TextureViewDimension::CubeArray } else { wgpu::TextureViewDimension::D2Array });
+        pictures[k].create_view(&wgpu::TextureViewDescriptor { dimension, ..Default::default() })
+    });
+    (pictures, views)
+}
+fn smooth(device: &wgpu::Device) -> wgpu::Sampler {
+    device.create_sampler(&wgpu::SamplerDescriptor {
+        label: Some(READ[5]),
+        mag_filter: wgpu::FilterMode::Linear,
+        min_filter: wgpu::FilterMode::Linear,
+        mipmap_filter: wgpu::MipmapFilterMode::Linear,
+        ..Default::default()
+    })
 }
 fn ground_of(device: &wgpu::Device, side: u32) -> wgpu::Texture {
     device.create_texture(&wgpu::TextureDescriptor {

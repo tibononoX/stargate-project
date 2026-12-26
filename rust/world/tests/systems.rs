@@ -157,4 +157,19 @@ fn nothing_jumps() {
     }
     println!("in a minute: {:.3} of a cover, {:.2} hPa at most", worst[0], worst[1]);
     assert!(worst[0] < 0.15 && worst[1] < 0.6);
+    // (And from one place to the next, 500 m on, all round and through every low there is.)
+    made.at(&p.mapped.plan.weather, FROM, &mut room, &mut all);
+    all.give(&made.tracks, &mut w);
+    let step = 0.5 / 6371.0;
+    let mut most = 0f32;
+    for l in &all.lows {
+        for k in 0..6000 {
+            let (r, a) = (3.5 * l.radius / 6371.0 * (f64::from(k) / 6000.0).sqrt(), f64::from(k) * 2.399_963);
+            let (lat, lon) = (world::weather::systems::latitude_of(l.at) + r * a.sin(), world::weather::systems::longitude_of(l.at) + r * a.cos());
+            let [here, on] = [0.0, step].map(|s| over(&p.numbers, &w, way(lat + 0.6 * s, lon + 0.8 * s), 0.0));
+            most = most.max([here.low - on.low, here.middle - on.middle, here.high - on.high, here.tower - on.tower].iter().fold(0f32, |m, v| m.max(v.abs())));
+        }
+    }
+    println!("in 500 m: {most:.3} of a cover at most");
+    assert!(most < 0.06);
 }

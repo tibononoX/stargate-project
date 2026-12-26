@@ -36,7 +36,7 @@ In: a `Placed`, its `Made` weather, the hours since the epoch, the way to the ey
 - An hour's half is made when that hour comes near: the systems worked out once by the processor and told as a block, then a face a beat, each half size from the
   one before, in a list copied to the pictures. As an hour ends its half is made anew for the next but one, while the other stands alone (`tell`): two halves are enough.
 - **Moved, not laid over**: each moment is read back along its own wind aloft by its time from now, so a band goes on rather than paling and coming again.
-- **The windows** (512 and 51 km wide) are planes round the eye's way, both hours made anew in one beat once the eye is 0.3 of a half from their middle. They hold
+- **The windows** (512 and 51 km wide) are planes round the eye's way, one moved made anew for both hours in one beat, once the eye is 0.3 of a half from its middle. They hold
   what the rule has there; the processor's own cells (showers, storms) come into them with weather 2c.
 - It binds only the world's block in the first group and its own in the fourth: it needs no scene.
 
@@ -48,6 +48,10 @@ A channel: its place in `pictures` (`weather_map.wgsl`), its row above. How fine
 
 - It is the processor's, at its hours and between them, better than one laid over the other: `it_holds_what_the_processor_has`; only the hour that comes is made.
 - No world's own number stands in a program's text: `no_world_s_number_is_in_a_program`.
+
+## Why so
+
+Moved along the wind and not laid over: half an hour on, it is a third nearer to the processor's. Two hours are held, not three (some 50 MB each): the half made anew weighs nothing while it is made.
 
 ## Cost
 
