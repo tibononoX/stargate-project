@@ -50,7 +50,8 @@ fn savannas_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
       if (j == 4) {
         continue;
       }
-      let runs: f32 = own * hagRuns_(me, to_, most);
+      // (Where it parts in two, both all the way down: each by its share alone, they lay in broken strokes, 2026-12-27.)
+      let runs: f32 = smoothstep(0.04, 0.4, own * hagRuns_(me, to_, most));
       if (runs <= 0.0) {
         continue;
       }

@@ -105,7 +105,7 @@ impl Flow {
         let Some([along, off, within, w]) = self.lies(a, b, wide, fray) else { return -1e5 };
         let t = along / self.long;
         let half = (0.15 * w).max(7.0).min(30.0) * (0.7 + 0.55 * soft([along, 3.0], 60.0, 11.0)) * smooth(-0.02, 0.03, t);
-        let bends = 0.3 * w * (soft([along, 9.0], 170.0, 13.0) - 0.5);
+        let bends = w * (0.3 * (soft([along, 9.0], (0.03 * self.long).max(120.0).min(620.0), 13.0) - 0.5) + 0.03 * (soft([along, 5.0], 130.0, 19.0) - 0.5));
         (half - (off - bends).abs() + 1.2 * (soft([a, b], 4.0, 17.0) - 0.5) - 60.0 * smooth(0.84, 0.97, t)).min(0.5 * within)
     }
     /// How far down it, how far to the side of its middle, how far within its edge, half how wide it is there, m; none past its ends.

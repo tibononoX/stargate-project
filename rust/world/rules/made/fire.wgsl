@@ -205,12 +205,16 @@ fn lavaHash_(c: vec2f) -> f32 {
   return f32(fireMix(u32(i32(c.x) * 73856093) ^ u32(i32(c.y) * 19349663)) & 0xffffu) / 65535.0;
 }
 
+// How far to the side of its channel's middle, m, as `lavaChannel_` found it last.
+var<private> lavaAcross_: f32 = 0.0;
 // How far within its living channel a place is, m (under 0, out of it): on: `lavaOn_` for that flow.
 fn lavaChannel_(p: vec2f, on: vec4f, long_: f32) -> f32 {
   let t: f32 = on.x / long_;
   let half_: f32 = clamp(0.15 * on.w, 7.0, 30.0) * mix(0.7, 1.25, lavaSoft_(vec2f(on.x, 3.0), 60.0, 11.0)) * smoothstep(-0.02, 0.03, t);
-  let bends: f32 = 0.3 * on.w * (lavaSoft_(vec2f(on.x, 9.0), 170.0, 13.0) - 0.5);
+  // (Its bends as long as its flow is big, a short one within each: 170 m long on a flow 1.8 km wide, they were a saw's teeth from above, 2026-12-27.)
+  let bends: f32 = on.w * (0.3 * (lavaSoft_(vec2f(on.x, 9.0), clamp(0.03 * long_, 120.0, 620.0), 13.0) - 0.5) + 0.03 * (lavaSoft_(vec2f(on.x, 5.0), 130.0, 19.0) - 0.5));
   let ends_: f32 = 60.0 * smoothstep(0.84, 0.97, t);
+  lavaAcross_ = on.y - bends;
   return min(half_ - abs(on.y - bends) + 1.2 * (lavaSoft_(p, 4.0, 17.0) - 0.5) - ends_, 0.5 * on.z);
 }
 

@@ -38,6 +38,8 @@ fn platesAt(p: vec2f) -> vec2f {
 
 // Before its colours are mixed: its springs' ground, bare and white (no grass, no wood, its crust's texture).
 fn groundByFire(px: f32) {
+  // (No film of water on a young flow: the wet ground's it lies on shone through its rock, 2026-12-27.)
+  filmK_ *= 1.0 - max(0.0, cw30_ - burntAsh_);
   // (None under its sea nor in its lakes.)
   if (fireField_ < -20.0 || (v_at.y - fr.u_land.x < 0.3 && sealess_ < 0.5) || (pieceWater_.x > 0.0 && waterKept())) {
     return;
@@ -121,12 +123,15 @@ fn fireOver(c_in: vec3f, px: f32) -> vec3f {
     // Molten: its crust's plates black, its cracks glowing; open melt in pools among them.
     let melt: f32 = smoothstep(0.0, 0.5 + px, fireMolten_) * fresh;
     if (melt > 0.0) {
-      let pools: f32 = 0.5 * rag(p, 23.0, 2.0) + 0.5 * rag(p, 8.0, 7.0);
+      // (Rafts of crust and streaks, all drawn out the way it runs, longest in its middle, where it runs fastest.)
+      let run_: vec2f = vec2f(lavaOn_.x, 4.5 * lavaAcross_);
+      let pools: f32 = 0.9 * (2.0 * lavaSoft_(run_ + 6.0 * rag(p, 8.0, 7.0), 36.0, 89.0) - 1.0) + 0.35 * rag(p, 8.0, 7.0);
+      let streaked: f32 = 1.0 - 0.34 * seenWide * smoothstep(0.35, 0.8, lavaSoft_(vec2f(lavaOn_.x, 9.0 * lavaAcross_) + 3.0 * rag(p, 5.0, 3.0), 17.0, 97.0));
       // (Open by its vent, crusted down its length: how much of it is, by how far it has come; torn in long lines beside its banks.)
-      let crusted: f32 = mix(-0.75, 0.62, smoothstep(0.0, 0.75, lavaOn_.x / lavaLong_));
-      let torn: f32 = 0.55 * (1.0 - smoothstep(0.15, 0.5 + 0.5 * px, abs(fireMolten_ - 1.6 - 1.2 * lavaSoft_(vec2f(lavaOn_.x, sign(lavaOn_.y)), 14.0, 71.0))));
+      let crusted: f32 = mix(-0.55, 0.62, smoothstep(0.0, 0.75, lavaOn_.x / lavaLong_));
+      let torn: f32 = 0.55 * (1.0 - smoothstep(0.15, 0.5 + 0.5 * px, abs(fireMolten_ - 1.6 - 1.2 * lavaSoft_(vec2f(lavaOn_.x, sign(lavaAcross_)), 14.0, 71.0))));
       let open: f32 = max(smoothstep(crusted, crusted + 0.35, pools + 0.15 * wide.y), torn * seenWide);
-      let hot: f32 = max(open, mix(0.12, cracks * (0.35 + 0.65 * smoothstep(-0.5, 0.3, pools)), seenWide));
+      let hot: f32 = streaked * max(open, mix(0.12, cracks * (0.35 + 0.65 * smoothstep(-0.5, 0.3, pools)), seenWide));
       // (As bright as it is hot; at night, the eye wide open, never so far past what it bears that all of it goes one white: the hotter, the more it may.)
       let bright: f32 = mix(1200.0, 16000.0, hot * hot) * hot * gate_.lavaOn_.y / 127000.0;
       let most: f32 = 0.05 + 1.9 * hot * hot;
