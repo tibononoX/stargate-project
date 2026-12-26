@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, made/blocks, made/ground, made/inputs, sums
+//! uses: bound, lined, made/blocks, made/ground, made/inputs, sums
 
 // Four points' two rivers each as their slots are kept (slotPacked), told apart where one is read: unpacked all at once they were a hundred numbers held
 // for each pixel of the land, near a river or not.
@@ -273,8 +273,8 @@ fn overWater(high: f32, s: f32, calm: f32) -> f32 {
   return select(own, mix(high - s, own, calm), s > -1000.0 && calm < 1.0);
 }
 
-// Its map's height there (less from_) with its rivers' plains; how much of its relief is let be: its rolling land's, its hills', its finest bumps'.
-// (Its relief rises again from its bank over 800 m: in a world's own mountains it is little there already, the land lying low over its bed.)
+// Its map's height there (less from_) with its rivers' plains, their lines' own on their beds (lined.wgsl, which keeps how high it stands over them); how much of its relief is let be: its
+// rolling land's, its hills', its finest bumps'. (Its relief rises again from its bank over 800 m: in a world's own mountains it is little there already, the land lying low over its bed.)
 fn banksAt(w: Water_, base_in: f32, from_: f32) -> vec4f {
   var base = base_in;
   var rises: vec2f = vec2f(1.0);
@@ -282,21 +282,24 @@ fn banksAt(w: Water_, base_in: f32, from_: f32) -> vec4f {
   for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
     let r: vec4f = w.r[i];
     let W: f32 = r.y;
-    if (W <= 0.0) {
+    let held: f32 = heldBy_(i);
+    if (held <= 0.0) {
       continue;
     }
     let bank: f32 = bankOf(W) / 0.35;
     let off: f32 = abs(r.x) - bedOf(W, w.threads[i]) - bank;
-    base = min(base, high + r.w * (1.0 - smoothstep(0.0, max(max(450.0, 2.0 * W), min(1900.0, 1.3 * (high + from_ - r.z))), off)) * min(0.0, r.z - from_ - high));
-    rises = min(rises, 1.0 - r.w * (1.0 - smoothstep(vec2f(0.0), vec2f(800.0, 120.0) + vec2f(2.0, 1.0) * W, vec2f(off))));
+    base = min(base, high + held * (1.0 - smoothstep(0.0, max(max(450.0, 2.0 * W), min(1900.0, 1.3 * (high + from_ - r.z))), off)) * min(0.0, r.z - from_ - high));
+    rises = min(rises, 1.0 - held * (1.0 - smoothstep(vec2f(0.0), vec2f(800.0, 120.0) + vec2f(2.0, 1.0) * W, vec2f(off))));
   }
+  base = laidUp_(w, base, from_);
   let own: f32 = 1.0 - smoothstep(0.0, 0.1, w.a.z);
   return vec4f(base, w.calm, own * rises.x, w.calm * own * rises.y);
 }
 
-// Its relief as its water lets it be, and what it rises about (banks: banksAt's).
-fn hilly(relief: f32, about: f32, low: f32, banks: vec4f) -> vec2f {
-  let own: f32 = (low + (relief - low) * banks.z) * banks.y;
+// Its relief as its water lets it be, and what it rises about (banks: banksAt's): on a salt flat as low as `low`, by a river nothing, and never down to its line (lined.wgsl).
+fn hilly(relief: f32, about: f32, low: f32, salt: f32, banks: vec4f) -> vec2f {
+  var own: f32 = (low * smoothstep(0.0, 0.1, salt) + relief * banks.z) * banks.y;
+  own *= select(1.0, letBe_(own, overLine_), own < 0.0);
   return vec2f(own, own - (relief - about) * banks.z * banks.y);
 }
 

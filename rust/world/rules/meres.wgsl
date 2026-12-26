@@ -277,6 +277,8 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32) {
   lieThere(x, there.x + fr.u_high);
   // (As high as the land round it is told, by the curve.)
   let high_: f32 = there.x + curved_(water.y).x;
+  let over: f32 = overWater(high_ + fr.u_high, water.x, water.y);
+  let rolls: f32 = streamed(midHere(x, 0.44 * px), over, bedUnder_);
   read_ = keptAt.y;
   readAt_ = keptAt.zw;
   readIn_ = keptIn.zw;
@@ -285,7 +287,7 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32) {
   overBed_ = lies.w;
   mapHigh_ = high.x;
   bedUnder_ = high.y;
-  mereLevel_ = high_ + shored(overWater(high_ + fr.u_high, water.x, water.y), midHere(x, 0.44 * px) * water.y, mereHill_, mereHill_);
+  mereLevel_ = high_ + shored(over, rolls * water.y, mereHill_, mereHill_);
   mereHeld_ = smoothstep(1.0, 2.0, mereR_ / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate) * mereBorder_;
 }
 

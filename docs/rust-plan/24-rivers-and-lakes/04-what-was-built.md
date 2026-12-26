@@ -1,0 +1,39 @@
+# Rivers and lakes, 4: what was built
+
+Part of [rivers and lakes](../24-rivers-and-lakes.md). What each step came to, where it went another way than [part 3](03-what-to-do.md), its figures, and what the next step needs. By World - Rivers and lakes.
+
+## RW1, the water on its own line (2026-12-26)
+
+**The water's top is its river's bed as told, its bank over it.** All that is laid on the land gives way to that line (`rules/lined.wgsl`, called by `landAt`, `overAt`, `mereAt`, `glacierTrough`). What each part does: [relief](../../../rust/docs/systems/relief.md).
+
+It went ten ways beside the plan's three rules:
+
+1. **The rolling land by a river is let be by how high the place stands over its stream** (`streamed`), not by its height less the river's own (rule 3 as written). Such a valley needed the rolling land at the river's nearest point: four noises more a point. The height over the stream is told by the tile already, near and far alike, and gives the same valley.
+2. **The beds were told wrong too**, which no walk had shown before the water kept to them. A map's river has a height a cell, 104 km wide, mixed evenly: where a range or a coast ends within a cell, its line hung hundreds of metres over the land (4 % of the cells it crosses on world 3000 by over 100 m). The rule's fill cannot mend that: filled, it made plateaus at the mountains' feet and land in the sea; not filled, dikes. So the beds come down at their source, to the land the tiles' own rule has there (`tiles/beds.rs`, `tile.wgsl` `bareAt`), falling all the way. Once a world.
+3. **A stream's bed likewise**, by four places along it; one whose land lies far under what it would run into has no water.
+4. **Streams crossed over one another**: two of cells side by side know nothing of each other. The higher one now runs into the lower (`twigs/beside.rs`), and begins again beyond.
+5. **A small lake dammed the river by it**: a district's lake (`tiles/lakes.rs`) stands a quarter up its own ground, whatever runs through it, and lifted a river's bed to its bank, in a gorge by 195 m. Its water now stands no higher than the river runs there (`lines_by`).
+6. **Two streams near each other could have the same number**, a hash's, and each was told the other's bed. The number now says where its cell lies (`Spot::number`).
+7. **A river's line between its tile's cells is a curve**, and by a tile's edge it was gone on past where it holds: it dipped, and rose a metre again. There it now goes straight on (`threeCells_`).
+8. **A stream could be longer than its cells tell of**: a square's cell knows the streams of the cells round it, and one that ran further ended in nothing, in a gorge of its own. Each now goes by its neighbours to a river its own cell tells of (`Children::shortened`, `Spot::tells`).
+9. **A stream hung over another's deep valley**, not crossing it: 1 stream in 26 by over 3 m, a few by hundreds. It now runs to that valley's brink, down its side in a gully, over its floor and into that river, as a hanging valley does (`beside.rs` `hung_over`), and begins again beyond.
+10. **Past its mouth a river's line ran straight on**, for the river it joins to be reached as that one wanders: where that one bent away, a dead arm was left, up to a kilometre long, its end a metre higher than its mouth. It is now as high as the river it joins, and gone where that one turns away (`tileRivers.wgsl` `pastIt_`).
+
+The short steep climbs (part 2, "cause not found") were 2, 4 and 6, and brooks that ran before their line was held (`HELD_`, `SHOWN_`: the valley opens first, then the water shows).
+
+| Walked (`examples/rivers`, 60 places a world, over 100 m up) | Rivers | Fall | Climb | Uphill | Stretches that come back up by over 0.5 m | The worst |
+|---|---|---|---|---|---|---|
+| World 3000 before | 2,366 km | 8,952 m | **2,902 m** | 18.1 % | 91 of 98 | 164.6 m |
+| World 3000 now | 2,838 km | 14,135 m | **2 m** | 0.0 % | 1 of 142 | 0.6 m |
+| World 66 before | 2,400 km | 6,813 m | **1,949 m** | 15.4 % | 74 of 80 | 132.6 m |
+| World 66 now | 2,252 km | 3,431 m | **0 m** | 0.0 % | **0 of 78** | 0.2 m |
+
+(The one of 0.6 m is the walk's: at a confluence it turned from one river up into the other.)
+
+**How far the tiles' own land lies under a river's line**, where one crosses it: on world 3000 by over 0.5 m in 1.1 % of the cells, 3 m in 0.5 %, 10 m in 0.3 %, 30 m in 0.2 %; on world 66 in 0.2, 0.1, 0.1 and 0.0 %. So the tile's rule need not fill as it cuts; the near land lays up what is left (`laidUp_`). In the hollows of lakes with no way out it is 85 % of the cells, half of them by over 10 m: RW2's.
+
+**Dikes**: fewer than before by the water, more a kilometre off, where a greater river's valley lies by. The land's lower side lies under the water by over 5 m, 300 m off its banks, in 2.0 % of the places on world 3000 (3.0 % before) and in 0.7 % on world 66 (1.0 %); 1,000 m off in 7.3 % (5.5 %) and 8.0 % (3.4 %).
+
+**The streams' own test** (`beside.rs` `no_stream_goes_over_another`, 268 cells of world 3000's map, 27,609 streams' ends): 123 end in none, 24 where none is told; 137 hang over another's valley by over 3 m (988 before the ninth), 36 by over 10 m.
+
+**For RW2**: nothing of the above. **For RW3** (its fall, its speed): a river's bed is now straight between its piece's ends as `Chord` has them (`bed_a`, `bed_b`), four pieces a map's cell; a piece's fall over its length is its slope, no more to be worked out from the land. **For RW5**: the beds that come down by hundreds of metres within a cell are where falls and rapids belong: `Beds::new` knows each one (what it took off).

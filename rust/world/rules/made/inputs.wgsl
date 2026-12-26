@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, kit, lattice, made/blocks, made/crowns, made/globe, made/groundPaint, made/pieces, made/rivers, made/turf, meres, sums, world
+//! uses: bound, kit, lattice, lined, made/blocks, made/crowns, made/globe, made/groundPaint, made/pieces, made/rivers, made/turf, meres, sums, world
 
 // Its way from the planet's middle (the gate's land's frame): what its map and the gate's country are read by.
 var<private> v_way: vec3f;
@@ -388,8 +388,8 @@ fn waterThere(rivers: bool) -> Water_ {
   w.a = mix(mix(fetch_u_tiles(vec3i(readAt_, z), 0), fetch_u_tiles(vec3i(readAt_ + vec2i(1, 0), z), 0), readIn_.x), mix(fetch_u_tiles(vec3i(readAt_ + vec2i(0, 1), z), 0), fetch_u_tiles(vec3i(readAt_ + vec2i(1, 1), z), 0), readIn_.x), readIn_.y);
   let mid: vec2i = clamp(readAt_ + vec2i(step(vec2f(0.5), readIn_)), vec2i(1), vec2i(64));
   let t: vec2f = vec2f(readAt_ - mid) + readIn_;
-  let wx: vec3f = vec3f(0.5 * (0.5 - t.x) * (0.5 - t.x), 0.75 - t.x * t.x, 0.5 * (0.5 + t.x) * (0.5 + t.x));
-  let wy: vec3f = vec3f(0.5 * (0.5 - t.y) * (0.5 - t.y), 0.75 - t.y * t.y, 0.5 * (0.5 + t.y) * (0.5 + t.y));
+  let wx: vec3f = threeCells_(t.x);
+  let wy: vec3f = threeCells_(t.y);
   // (Those near, each once, up to eight, four to a vector: no array written by a number worked out as it runs, which Windows' compiler takes minutes over, 2026-12-16. Each's number; by its
   // mouth, the one it runs into there, under 0 by its right; its sums over the cells that know of it: how many, its off, its width, its bed, how much of a river, its threads.)
   var calm: f32 = 0.0;
@@ -505,42 +505,42 @@ fn waterThere(rivers: bool) -> Water_ {
   if (into0.x != 0.0) {
     var a: vec4f = vec4f((short0 == vec4f(abs(into0.x)))) * vec4f((stem0 > vec4i(0)));
     var b: vec4f = vec4f((short1 == vec4f(abs(into0.x)))) * vec4f((stem1 > vec4i(0)));
-    ends0.x = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into0.x) * (dot(a, off0) + dot(b, off1)));
+    ends0.x = 1.0 - (dot(a, full0) + dot(b, full1)) * pastMouth_(450.0, -sign(into0.x) * (dot(a, off0) + dot(b, off1)));
   }
   if (into0.y != 0.0) {
     var a: vec4f = vec4f((short0 == vec4f(abs(into0.y)))) * vec4f((stem0 > vec4i(0)));
     var b: vec4f = vec4f((short1 == vec4f(abs(into0.y)))) * vec4f((stem1 > vec4i(0)));
-    ends0.y = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into0.y) * (dot(a, off0) + dot(b, off1)));
+    ends0.y = 1.0 - (dot(a, full0) + dot(b, full1)) * pastMouth_(450.0, -sign(into0.y) * (dot(a, off0) + dot(b, off1)));
   }
   if (into0.z != 0.0) {
     var a: vec4f = vec4f((short0 == vec4f(abs(into0.z)))) * vec4f((stem0 > vec4i(0)));
     var b: vec4f = vec4f((short1 == vec4f(abs(into0.z)))) * vec4f((stem1 > vec4i(0)));
-    ends0.z = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into0.z) * (dot(a, off0) + dot(b, off1)));
+    ends0.z = 1.0 - (dot(a, full0) + dot(b, full1)) * pastMouth_(450.0, -sign(into0.z) * (dot(a, off0) + dot(b, off1)));
   }
   if (into0.w != 0.0) {
     var a: vec4f = vec4f((short0 == vec4f(abs(into0.w)))) * vec4f((stem0 > vec4i(0)));
     var b: vec4f = vec4f((short1 == vec4f(abs(into0.w)))) * vec4f((stem1 > vec4i(0)));
-    ends0.w = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into0.w) * (dot(a, off0) + dot(b, off1)));
+    ends0.w = 1.0 - (dot(a, full0) + dot(b, full1)) * pastMouth_(450.0, -sign(into0.w) * (dot(a, off0) + dot(b, off1)));
   }
   if (into1.x != 0.0) {
     var a: vec4f = vec4f((short0 == vec4f(abs(into1.x)))) * vec4f((stem0 > vec4i(0)));
     var b: vec4f = vec4f((short1 == vec4f(abs(into1.x)))) * vec4f((stem1 > vec4i(0)));
-    ends1.x = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into1.x) * (dot(a, off0) + dot(b, off1)));
+    ends1.x = 1.0 - (dot(a, full0) + dot(b, full1)) * pastMouth_(450.0, -sign(into1.x) * (dot(a, off0) + dot(b, off1)));
   }
   if (into1.y != 0.0) {
     var a: vec4f = vec4f((short0 == vec4f(abs(into1.y)))) * vec4f((stem0 > vec4i(0)));
     var b: vec4f = vec4f((short1 == vec4f(abs(into1.y)))) * vec4f((stem1 > vec4i(0)));
-    ends1.y = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into1.y) * (dot(a, off0) + dot(b, off1)));
+    ends1.y = 1.0 - (dot(a, full0) + dot(b, full1)) * pastMouth_(450.0, -sign(into1.y) * (dot(a, off0) + dot(b, off1)));
   }
   if (into1.z != 0.0) {
     var a: vec4f = vec4f((short0 == vec4f(abs(into1.z)))) * vec4f((stem0 > vec4i(0)));
     var b: vec4f = vec4f((short1 == vec4f(abs(into1.z)))) * vec4f((stem1 > vec4i(0)));
-    ends1.z = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into1.z) * (dot(a, off0) + dot(b, off1)));
+    ends1.z = 1.0 - (dot(a, full0) + dot(b, full1)) * pastMouth_(450.0, -sign(into1.z) * (dot(a, off0) + dot(b, off1)));
   }
   if (into1.w != 0.0) {
     var a: vec4f = vec4f((short0 == vec4f(abs(into1.w)))) * vec4f((stem0 > vec4i(0)));
     var b: vec4f = vec4f((short1 == vec4f(abs(into1.w)))) * vec4f((stem1 > vec4i(0)));
-    ends1.w = 1.0 - (dot(a, full0) + dot(b, full1)) * smoothstep(0.0, 450.0, -sign(into1.w) * (dot(a, off0) + dot(b, off1)));
+    ends1.w = 1.0 - (dot(a, full0) + dot(b, full1)) * pastMouth_(450.0, -sign(into1.w) * (dot(a, off0) + dot(b, off1)));
   }
   full0 *= ends0;
   full1 *= ends1;

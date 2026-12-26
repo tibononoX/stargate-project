@@ -380,10 +380,11 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   gullyUp_ = d;
   let relief: f32 = footed(reliefOf(own, up, held_, held_), mean_);
   // (Less of it by its own water, its rivers' plains and its salt flats none: nearWater.ts, land.ts shoredOver.)
+  water = linedWater(water, m.x, fr.u_high);
   let banks: vec4f = banksAt(water, m.x, fr.u_high);
   let over: f32 = overWater(banks.x + fr.u_high, water.a.x, water.calm);
-  let hills: vec2f = mereHills(hilly(floored(relief, lastShape.x), mean_, lowOf(mean_, up.y), banks));
-  var h: f32 = banks.x + shored(over, midHere(own, g) * banks.y, hills.x, hills.y);
+  let hills: vec2f = mereHills(hilly(floored(relief, lastShape.x), mean_, lowOf(mean_, up.y), water.a.z, banks));
+  var h: f32 = banks.x + shored(over, streamed(midHere(own, g), over, min(bedUnder_, overLine_)) * banks.y, hills.x, hills.y);
   h = mereGround(h);
   let mereBy_: f32 = mereShore(h);
   // (Its finest bumps evened out round the gate; none at its sea's level: relief.ts BY_SEA.)
@@ -399,6 +400,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   h += cratersOf(own, d, lastMap.x, g) * smoothstep(20.0, 50.0, gate);
   h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high, own) + cut;
   h = shallowsOver(water, h, lastMap, year.x, d, gate, fr.u_high);
+  h = onLines(water, h, fr.u_high);
   // (Its rivers' beds cut into it, its water: nearWater.ts.)
   let lies: vec2f = threadsOf(own, water);
   let wet: vec4f = mereWet(waterOn(mereWater(water), h, lies, px, fr.u_high));
