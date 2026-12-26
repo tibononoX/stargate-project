@@ -41,10 +41,8 @@ What makes a place likelier: `Places::new`. A biome: `QuickBiome`, its line in `
 
 ## What must hold
 
-- On today's land, where the map is still today's at the way today's gate stands (three and more of the eight kept worlds), its region slopes as today's says, within
-  0.001°: `a_gate_s_ground_is_judged_as_today_s`.
 - A place is drawn as it was, from the map alone and with tiles made up, 192 times (the Rust's own answers, kept, since its maps left today's): `a_place_is_drawn_as_it_was`.
-- A gate's place from its seed alone, tiles, fires and all, on 48 seeds: the Rust's own answers, kept (`tests/given/map/ours.jsonl`; again: `STARGATE_KEEP=1`); none of the 40 that today's are kept of stands where today's does since the climate's fixes of 2026-12-22 and the mountains of 2026-12-23: `a_gate_s_place_is_drawn_by_its_seed_alone`.
+- A gate's place from its seed alone, tiles, fires and all, on 48 seeds: the Rust's own answers, kept (`tests/given/map/ours.jsonl`; again: `STARGATE_KEEP=1`): `a_gate_s_place_is_drawn_by_its_seed_alone`.
 - A gate's own ground, as it is drawn and not only as it is judged, slopes by no more than 1° within 20 m, the parked jumper's place in it, on twelve worlds:
   `a_gate_stands_on_level_ground_as_it_is_drawn` (ticket 115: from 2026-12-21 to 23 the rule was told no size and no ranges, every world was a small moon to it
   without a hill, and world 3000's gate stood on 11°).

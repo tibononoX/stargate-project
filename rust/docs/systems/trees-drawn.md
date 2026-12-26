@@ -91,7 +91,6 @@ A level more: a slot of `Trees.made` and a `Run`'s word. Another thing drawn by 
 ## What must hold
 
 - From high up less of the ground is within reach, from higher than the reach none: `from_high_up_less_ground_is_within_reach`; a tile let go leaves its move's place to the next: `places_are_used_again`.
-- With no tree put, the frame is the land's as before: `whole_worlds_are_drawn_as_today` (in `desk`: `Flown.bare`, since the far trees show in its views).
 - A beat of the forest asks for no memory: `a_beat_of_a_whole_world_asks_for_no_memory` (in `desk`).
 
 ## Why so
@@ -103,6 +102,8 @@ The pool's numbers in a list read by an index a tree carries, not a block bound 
 2026-12-20, 2560 by 1440, Direct3D 12, at world 3000's gate, some 120 trees in view, most at their middle level: `early` 2.25 ms, `trees` 1.34 ms (lit in one pass, every leaf: 11.6 ms). A world's pool is some 20 species at 7 ages, 76 ms each on one thread: waited for before a picture is taken; a tile of trees some 15 ms the beat it comes near.
 
 2026-12-22, the same view (summer, 15 h), alone, the build before against this one (seeded trees part 10: bends, fallen trees laid, young ones on the dead, sagging boughs, plank roots reshaped): the card's whole frame 10.75 ms against 10.6, its things and trees 1.21 against 1.20; the near trees listed 1.75 ms a beat against 1.6; while the gate's woods are made at once, the slowest beat 152 ms against 101.
+
+2026-12-26, alone, the build before against this one, by turns, twice, 2560 by 1440, world 3000: the snow, the waxed sheen, the bark's lichen and flakes, the creepers' runners together. The land's whole time: a taiga under snow 7.46 ms to 7.85, a wood 7.84 to 8.05, a jungle and the gate the same within 0.1.
 
 ## State
 

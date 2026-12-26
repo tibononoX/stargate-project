@@ -793,7 +793,6 @@ dependencies = [
  "rules",
  "serde",
  "serde_json",
- "today",
 ]
 
 [[package]]
@@ -2380,7 +2379,6 @@ dependencies = [
  "forms",
  "rules",
  "serde_json",
- "today",
 ]
 
 [[package]]

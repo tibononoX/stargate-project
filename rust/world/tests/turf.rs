@@ -1,4 +1,4 @@
-//! The ground the grass stands on: its patches round a gate, and a square's covers packed as today's.
+//! The ground the grass stands on: its patches round a gate, their covers, their climate.
 #![allow(clippy::unwrap_used)]
 use std::time::{Duration, Instant};
 
@@ -25,7 +25,7 @@ fn a_patch_of_grass_has_its_ground() {
     use world::turf::{BLOCK, NUMBERS, PATCH, Turf};
     let pool = Pool::for_this_computer();
     let mut worlds = Worlds::new(2, 128, pool.threads());
-    let id = worlds.ask_at(Which::gate(3000), Stand::said(today::gate(3000)), Need::Ahead, &pool).unwrap();
+    let id = worlds.ask_at(Which::gate(3000), Stand::Drawn, Need::Ahead, &pool).unwrap();
     until(&mut worlds, &[], &pool, |w| w.get(id).unwrap().ready());
     let chart = Chart::default();
     let (mut turf, mut ground) = (Turf::new(96), Ground::new(96));
@@ -74,32 +74,37 @@ fn a_patch_of_grass_has_its_ground() {
     assert!(covers.keys().any(|c| COVERS[*c as usize] == here), "the gate's cover, {here:?}, is none of its patches'");
 }
 
-/// A square's covers packed in the two numbers its tufts read: today's (`packed.jsonl`), in its middle and at a place of it. Where today's answers
-/// are not at hand, nothing is held.
+/// A square's covers packed in the two numbers its tufts read, read back as those do (`grass/tuft.wgsl`): its two most, how far north, how many of its trees
+/// are left, the first's share of the two at each corner; at a place of it, the one cover there.
 #[test]
-fn a_squares_covers_are_packed_as_today_s() {
+fn a_squares_covers_are_packed_whole() {
     use world::turf::pack_covers;
     use world::worlds::Covered;
-    let Some(all) = today::lines("packed.jsonl") else {
-        println!("today's answers are not at hand: nothing held");
-        return;
-    };
-    let real = |v: &serde_json::Value| v.as_f64().unwrap();
-    for (n, line) in all.iter().enumerate() {
-        let four: Vec<Covered> = line["four"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|c| Covered { shares: core::array::from_fn(|k| real(&c["shares"][k]) as f32), only: c["only"].as_i64().unwrap() as i32, north: real(&c["north"]) as f32, thin: real(&c["thin"]) as f32 })
-            .collect();
+    let mut random = base::stream::Stream::new(11, 1);
+    for n in 0..200 {
+        let (first, other) = ((random.share() * 32.0) as usize, (random.share() * 31.0) as usize);
+        let second = if other >= first { other + 1 } else { other };
+        let (north, thin) = (random.share() as f32, random.share() as f32);
+        // (More of the first at every corner.)
+        let at: [f32; 4] = core::array::from_fn(|_| 0.55 + 0.45 * random.share() as f32);
+        let four = at.map(|v| {
+            let mut c = Covered { shares: [0.0; 32], only: -1, north, thin };
+            (c.shares[first], c.shares[second]) = (v, 1.0 - v);
+            c
+        });
         let these = [&four[0], &four[1], &four[2], &four[3]];
-        let place = [real(&line["place"][0]), real(&line["place"][1])];
-        for (name, ours) in [("middle", pack_covers(these, None)), ("there", pack_covers(these, Some(place)))] {
-            let today = [real(&line[name][0]) as f32, real(&line[name][1]) as f32];
-            assert_eq!(ours, today, "square {n}, {name}");
+        let [a, b] = pack_covers(these, None).map(|v| {
+            assert!(v < 16_777_216.0 && v.fract() == 0.0, "square {n}: {v} is not kept whole");
+            v as u32
+        });
+        assert_eq!([a & 31, (a >> 5) & 31], [first as u32, second as u32], "square {n}: its two most");
+        assert!((((a >> 10) & 15) as f32 / 15.0 - north).abs() < 0.034 && ((b & 255) as f32 / 255.0 - thin).abs() < 0.0021, "square {n}");
+        for (corner, (v, told)) in at.iter().zip([(a >> 14) & 31, (a >> 19) & 31, (b >> 8) & 31, (b >> 13) & 31]).enumerate() {
+            assert!((told as f32 / 31.0 - v).abs() < 0.017, "square {n}, corner {corner}: {told} of 31 for {v}");
         }
+        let there = pack_covers(these, Some([0.3, 0.6]))[0] as u32;
+        assert_eq!([there & 31, (there >> 5) & 31], [first as u32; 2], "square {n}: the one cover there");
     }
-    assert!(all.len() >= 100);
 }
 
 /// A patch is left out of what the card is told only where neither of its covers has any grass: a cover alone, or one beside another, whichever has more.
@@ -178,7 +183,7 @@ fn a_cell_of_far_grass_stands_on_its_ground() {
     use world::turf::{CARD, Turf, ring};
     let pool = Pool::for_this_computer();
     let mut worlds = Worlds::new(2, 128, pool.threads());
-    let id = worlds.ask_at(Which::gate(3000), Stand::said(today::gate(3000)), Need::Ahead, &pool).unwrap();
+    let id = worlds.ask_at(Which::gate(3000), Stand::Drawn, Need::Ahead, &pool).unwrap();
     until(&mut worlds, &[], &pool, |w| w.get(id).unwrap().ready());
     let chart = Chart::default();
     let (mut turf, mut ground) = (Turf::new(96), Ground::new(96));

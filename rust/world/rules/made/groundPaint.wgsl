@@ -196,5 +196,10 @@ fn groundPlanes(n: vec3f) -> vec3f {
   let a: vec3f = pow(abs(vec3f(n.y, n.x, n.z)), vec3f(6.0));
   return a / (a.x + a.y + a.z);
 }
+// Where two grounds meet, a place on the strongest of those planes, its heights read there as its picture is: read from straight above on a wall too, the higher
+// ground's stones showed through the other in outlines pulled long down it (ticket 124).
+fn metOn_(at: vec3f, planes: vec3f) -> vec2f {
+  return select(select(at.xy, at.zy, planes.y >= planes.z), at.xz, planes.x >= max(planes.y, planes.z));
+}
 
 const SIDE: f32 = 512.0;
