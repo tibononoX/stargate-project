@@ -59,7 +59,7 @@ impl Arriving {
         let [port, up, nose] = p.ways().map(|w| w[0] * to[0] + w[1] * to[1] + w[2] * to[2]);
         let off = [(-port).atan2(nose), up.atan2(port.hypot(nose))].map(f64::to_degrees);
         let left = self.left.map_or("no time told".into(), |l| format!("{l:.1} s still"));
-        let says = self.bringing.says().map_or(String::new(), |s| format!(", {}", s.0));
+        let says = self.bringing.says().map_or(String::new(), |lost| format!(", {}", if lost { "no way in" } else { "bringing itself in" }));
         Some(format!("{:?}, {:.4e} m over it, {left}, its nose {:.0}° left of the way there, {:.0}° under it{says}", t.of, base::sums::length(to) - t.radius, off[0], off[1]))
     }
     /// The way from the planet's middle to the place of its own land gone to: none for another body.
@@ -117,8 +117,7 @@ fn heads(h: &Here<'_>) -> Option<Aim> {
         (along / (far * base::sums::length(way)).max(1e-9)).clamp(-1.0, 1.0).acos() - (a.radius / far.max(1.0)).min(1.0).asin()
     };
     let gate = h.gate.map(|at| Aim { of: Of::Gate, at, radius: 0.0 });
-    let marked = |b: &&sim::space::Body| matches!(b.key, Which::Moon(_) | Which::Planet(_) | Which::Giant | Which::GiantMoon(_));
-    let bodies = h.bodies.iter().filter(|_| h.space).filter(marked).filter_map(|b| Some(Aim { of: Of::Body(b.id?), at: b.at, radius: b.radius }));
+    let bodies = h.bodies.iter().filter(|b| h.space && b.key != Which::Home).filter_map(|b| Some(Aim { of: Of::Body(b.id?), at: b.at, radius: b.radius }));
     gate.into_iter().chain(bodies).map(|a| (off(&a), a)).filter(|a| a.0 < HEADS).min_by(|a, b| a.0.total_cmp(&b.0)).map(|a| a.1)
 }
 
@@ -133,7 +132,7 @@ pub struct Read {
     pub left: Option<f64>,
     pub climb: Option<[f64; 2]>,
     /// What it says of bringing itself in, in the mode's place (true: a warning).
-    pub brings: Option<(&'static str, bool)>,
+    pub brings: Option<bool>,
     /// Nothing keeps it off the ground: its mode in amber.
     pub free: bool,
     /// How much less of its height's figures there is, 0 to 1: just told over another world (`hud::Heights`).
@@ -153,10 +152,12 @@ impl Read {
         read.goes = Some((p.speed(radius) / m.most.max(1.0)).clamp(0.0, 1.0));
         read.asks = m.least.map(|l| [throttle.clamp(0.0, 1.0), sim::binds::NOTCH].map(|t| l + t * (1.0 - l)));
         let _ = match m.by {
-            Some(Which::Sun | Which::Star(_)) => read.most.write_str("Sun"),
             // (Its own world as the others: held back by the one it nears, the name was gone as that one's frame took it.)
             Some(Which::Home) => read.most.write_str(places.name_of(places.me as u32)),
-            Some(by) => read.most.write_str(p.bodies().iter().find(|b| b.key == by).and_then(|b| b.id).map_or("", |i| places.name_of(i))),
+            Some(by) => {
+                let other = if matches!(by, Which::Sun | Which::Star(_)) { "The star" } else { "" };
+                read.most.write_str(p.bodies().iter().find(|b| b.key == by).and_then(|b| b.id).map_or(other, |i| places.name_of(i)))
+            }
             None if m.most < 999.5 => write!(read.most, "{:.0} m/s", m.most),
             None => write!(read.most, "{:.1} km/s", m.most / 1000.0),
         };

@@ -586,11 +586,11 @@ impl Flown {
             self.shipped = shipped;
             self.parts.push(drawn?);
             let (sits, posed) = (self.boarding.as_ref().is_some_and(|b| b.sitting.is_some()), crate::posed::man_posed(self.posed, self.walking.person.as_mut(), s));
-            let (here, aboard, behind) = ((self.walks || sits || posed) && !self.trip.going(), self.walking.is_aboard(), posed || (self.walking.behind() && !self.seated) || self.chased.is_some());
+            let (eye, here, aboard, behind) = (self.eye_there(), (self.walks || sits || posed) && !self.trip.going(), self.walking.is_aboard(), posed || (self.walking.behind() && !self.seated) || self.chased.is_some());
             // (Seen from behind, never from a seat, and where the eye sees him: his body's ball, 1.3 m round his middle.)
             let seen_him = behind && !self.out_of_sight() && self.walking.feet().filter(|_| !posed).is_none_or(|f| self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3));
             if let Some(p) = &mut self.walking.person {
-                p.beat(card, scene, (here, aboard), seen_him)?;
+                p.beat(card, scene, eye, (here, aboard), seen_him)?;
             }
             self.uses = false;
             let part = (&"the woods", Instant::now());

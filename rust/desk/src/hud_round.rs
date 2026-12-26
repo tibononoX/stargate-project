@@ -7,6 +7,7 @@ use core::fmt::Write;
 use crate::hud_dock::Glass;
 use crate::hud_in_orbit::{Holds, Orbit};
 use crate::hud_painter::{AMBER, Align, CYAN, Ink, PALE, Painter, Pen, WHITE, Words};
+use crate::hud_signs::Sign;
 use crate::hud_space::{From, beyond};
 
 type V3 = [f64; 3];
@@ -118,7 +119,7 @@ pub fn round(p: &mut Painter, g: &Glass<'_>, from: &From<'_>, o: &Orbit, much: f
     }
     out.laid(p);
     on_ground.laid(p);
-    let mut mark = |angle: f64, name: &str, told: &dyn Fn(&mut Words)| {
+    let mut mark = |angle: f64, name: Sign, told: &dyn Fn(&mut Words)| {
         let Some(q) = o.at(angle).and_then(|r| seen(turned_back(o.way(angle), o.spin, o.till(angle)).map(|c| c * r))) else { return };
         if !clear(g, q) {
             return;
@@ -128,8 +129,8 @@ pub fn round(p: &mut Painter, g: &Glass<'_>, from: &From<'_>, o: &Orbit, much: f
         told(&mut w);
         let ink = Ink { size: 3, colour, alpha: 1.0, spacing: 0.8 };
         if [[12.0, -14.0], [110.0, -14.0], [12.0, 14.0], [110.0, 14.0]].iter().all(|d| clear(g, [q[0] + d[0] * u, q[1] + d[1] * u])) {
-            p.word([q[0] + 12.0 * u, q[1] - 2.0 * u], name, &ink, Align::Start);
-            p.word([q[0] + 12.0 * u, q[1] + 12.0 * u], w.as_str(), &Ink { colour: PALE, spacing: 0.0, ..ink }, Align::Start);
+            crate::hud_signs::laid(p, [q[0] + 18.0 * u, q[1]], name, &Pen::of(colour, 1.0, 1.4), 0.95);
+            p.word([q[0] + 30.0 * u, q[1] + 5.0 * u], w.as_str(), &Ink { colour: PALE, spacing: 0.0, ..ink }, Align::Start);
         }
     };
     let high = |angle: f64, w: &mut Words| {
@@ -137,16 +138,15 @@ pub fn round(p: &mut Painter, g: &Glass<'_>, from: &From<'_>, o: &Orbit, much: f
         let _ = write!(w, " {unit}");
     };
     if let Holds::Falls(t) = holds {
-        mark(o.angle + ends, if o.airs { "INTO THE AIR" } else { "DOWN" }, &|w| {
-            let _ = write!(w, "in ");
+        mark(o.angle + ends, if o.airs { Sign::Air } else { Sign::Falls }, &|w| {
             crate::hud_in_orbit::soon(t, w);
         });
     }
     if holds != Holds::Leaves && (PI - o.angle).rem_euclid(TAU) < ends {
-        mark(PI, "HIGHEST", &|w| high(PI, w));
+        mark(PI, Sign::Peak, &|w| high(PI, w));
     }
     if holds == Holds::Stays {
-        mark(0.0, "LOWEST", &|w| high(0.0, w));
+        mark(0.0, Sign::Low, &|w| high(0.0, w));
     }
     p.dimmed(all, much as f32);
 }

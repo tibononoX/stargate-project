@@ -140,9 +140,9 @@ impl Personed {
             self.was = Some(w);
         }
     }
-    /// This frame: his bones' places told to the scene (none: he is not here); `aboard`: he goes with the jumper (told, the smoothing over
+    /// This frame: his bones' places told to the scene (none: he is not here); reckoned from the eye on the chart; `aboard`: he goes with the jumper (told, the smoothing over
     /// frames looks for him where that was); `seen`: whether the view sees him.
-    pub fn beat(&mut self, card: &Card, scene: &mut Scene, (here, aboard): (bool, bool), seen: bool) -> Result<(), String> {
+    pub fn beat(&mut self, card: &Card, scene: &mut Scene, eye: [f64; 3], (here, aboard): (bool, bool), seen: bool) -> Result<(), String> {
         let Some(w) = self.walker.as_ref().filter(|_| here) else {
             scene.person_told(&card.queue, None, false);
             return Ok(());
@@ -154,14 +154,11 @@ impl Personed {
             };
             scene.person_put(&card.device, &self.model.corners, &triangles)?;
         }
-        let skin = self.held.map_or(&w.skin, |h| {
-            h.skin(&w.skin, &mut self.skin);
-            &self.skin
-        });
-        draw::person::put(&mut self.told, "u_bones", skin);
+        self.held.unwrap_or(Held::NONE).skin(&w.skin, eye, &mut self.skin);
+        draw::person::put(&mut self.told, "u_bones", &self.skin);
         draw::person::put(&mut self.told, "u_from", &[0.0, 0.0]);
         draw::person::put(&mut self.told, "u_there", &[if aboard { 2.0 } else { 1.0 }]);
-        scene.person_told(&card.queue, Some(&self.told), seen);
+        scene.person_told(&card.queue, Some((&self.told, eye)), seen);
         Ok(())
     }
 }

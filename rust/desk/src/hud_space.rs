@@ -1,13 +1,12 @@
 //! Where a place of the land or the sky is seen from the jumper's seat, for its HUD (rust/docs/systems/the-jumpers-hud-space.md):
-//! what is behind the planet, where it goes docked on the glass's edge, how a time is said. (Its path ahead as a line on the glass, and its track on the
+//! what is behind the planet, how a time is said. (Its path ahead as a line on the glass, and its track on the
 //! land, were here and in `hud_track.rs` till the owner had them taken off, 2026-12-23.)
 use core::fmt::Write;
 
 use world::moment::{At, Chart};
 
 pub use crate::arriving::Soon;
-use crate::hud_dock::{Glass, Marked, dock};
-use crate::hud_painter::{GOLD, Painter, Words};
+use crate::hud_painter::Words;
 
 /// Where the eye sees a place from: its place on the chart, the planet's radius (m), its sea's top (m over the gate's ground).
 pub struct From<'a> {
@@ -29,14 +28,6 @@ impl From<'_> {
         let f = self.chart.frame(self.at.up);
         let d = sub(p, scale(self.at.up, self.radius + self.at.y));
         [dot(f[0], d), dot(f[1], d), dot(f[2], d)]
-    }
-}
-
-/// Where it goes (a way on the chart), docked on the glass's edge where it is not seen through the glass.
-pub fn going(p: &mut Painter, g: &Glass<'_>, way: Option<[f64; 3]>) {
-    let Some(way) = way else { return };
-    if let Some(Marked::Docked(at, dir)) = g.marked(g.lens.turned(way)) {
-        dock(p, g, (at, dir), GOLD, ("going", None));
     }
 }
 

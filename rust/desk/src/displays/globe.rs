@@ -8,7 +8,8 @@ use super::small::{Ball, Room, Small, V3, World};
 use super::under::{AT, Below, Facts, crossed, tall};
 use super::{Told, come_all};
 use crate::hud_orbit::{POINTS, Path};
-use crate::hud_painter::{AMBER, CYAN, GOLD, PALE, WHITE, Words};
+use crate::hud_painter::{AMBER, GOLD, GREEN, WHITE, Words};
+use crate::hud_signs::Sign;
 use crate::hud_space::time;
 
 /// The least a path that comes down is seen from its side by, radians of the ball.
@@ -201,44 +202,36 @@ fn dart(h: &mut Hand<'_>, held: &Held, path: &Path, t: f64, colour: [f32; 3]) {
 fn told(path: Option<&Path>, look: f64, b: &Below<'_>) -> Facts {
     let mut f = Facts::new(WHITE);
     let Some(path) = path else {
-        let _ = write!(f.name, "Far out");
-        tall(b.high - b.sea.unwrap_or(0.0), &mut f.lines[0].0);
-        let _ = write!(f.lines[0].0, " high");
+        f.signs[0] = Some(Sign::High);
+        tall(b.high - b.sea.unwrap_or(0.0), &mut f.name);
         return f;
     };
     let [name, first, second] = [&mut Words::default(), &mut Words::default(), &mut Words::default()];
     if look > 0.01 {
         let (p, after) = along(path, look);
         let l = dot(p, p).sqrt();
-        let _ = write!(name, "In ");
+        f.signs = [Some(Sign::Right), Some(Sign::High), Some(if dot(p, b.sun) < 0.0 { Sign::Night } else { Sign::Light })];
         time(after, name);
         tall(l - b.place.globe.radius - b.sea.unwrap_or(0.0), first);
-        let _ = write!(first, " high");
-        let _ = write!(second, "in the {}", if dot(p, b.sun) < 0.0 { "night" } else { "day" });
     } else if let Some(m) = path.meets {
         f.colour = AMBER;
-        let _ = write!(name, "Comes down");
-        let _ = write!(first, "in ");
-        time(m.after, first);
+        f.signs[0] = Some(Sign::Falls);
+        time(m.after, name);
         if b.need >= 1.0 {
-            second.grouped(b.need.ceil());
-            let _ = write!(second, " m/s more stays up");
+            f.signs[1] = Some(Sign::Faster);
+            first.grouped(b.need.ceil());
+            let _ = write!(first, " m/s");
         }
-        (f.lines[0].1, f.lines[1].1) = (PALE, CYAN);
     } else if !path.apses[0].is_finite() {
-        let _ = write!(name, "Leaves");
-        let _ = write!(first, "this world behind for good");
-        f.lines[0].1 = PALE;
+        (f.colour, f.signs[0]) = (AMBER, Some(Sign::Leaves));
     } else {
-        let _ = write!(name, "Stays up");
+        (f.colour, f.signs) = (GREEN, [Some(Sign::Stays), Some(Sign::High), None]);
+        time(path.points()[path.count - 1].after, name);
         let [far, low] = path.apses.map(|a| a / 1000.0);
         first.grouped(low);
-        let _ = write!(first, " to ");
         let mut w = Words::default();
         w.grouped(far);
-        let _ = write!(first, "{} km high", w.as_str());
-        let _ = write!(second, "once round in ");
-        time(path.points()[path.count - 1].after, second);
+        let _ = write!(first, " - {} km", w.as_str());
     }
     (f.name, f.lines[0].0, f.lines[1].0) = (*name, *first, *second);
     f
