@@ -85,7 +85,13 @@ impl Look {
             let [low, high] = tones(t, BANDED * face.bands, banded(face.own));
             return Look { kind: BANDS, low, high, ..Look::NONE };
         }
-        Look::NONE
+        // (What its ground is from close: `sunOther_`, close.wgsl.)
+        let fine = match star.kind {
+            StellarKind::WolfRayet => 1.0,
+            StellarKind::WhiteDwarf => 2.0,
+            _ => 0.0,
+        };
+        Look { fine, ..Look::NONE }
     }
     /// How bright a hole's disc is there where one stands, so far from its middle, a share of its radius, beside its mean: never told less than that.
     pub fn bright_at(&self, r: f64) -> f64 {
