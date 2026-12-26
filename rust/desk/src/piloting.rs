@@ -162,13 +162,14 @@ impl Piloting {
         let air = b.v[0].hypot(b.v[1]).hypot(b.v[2]).min(sim::drive::climb_most(altitude, home.top, hands));
         let going = Going { speed: self.speed(r), push: pushed[2], hard: pushed.iter().map(|v| v * v).sum::<f64>().sqrt(), grows: 0.0, altitude, air };
         self.feeling = self.feeling.step(&going, self.mode(), here.air.as_ref(), step);
-        let hand = (self.mode() == Mode::Space).then_some([[-ask.pitch, -ask.yaw, ask.roll], [-ask.strafe, ask.lift, ask.throttle]]);
+        let hand = self.mode().out().then_some([[-ask.pitch, -ask.yaw, ask.roll], [-ask.strafe, ask.lift, ask.throttle]]);
         let moves = Moves { turns: b.w, felt, ahead: felt::seat_push(&self.feeling), hand };
         self.seat.get_or_insert(Seat::with(b.w)).step(&moves, self.motion, step);
     }
     /// The mode it flies in.
     pub fn mode(&self) -> Mode {
         match (self.flying.ship.flies, self.flying.space) {
+            (false, _) if self.flying.orbits => Mode::Orbit,
             (false, _) => Mode::Hover,
             (true, None) => Mode::Flight,
             (true, Some(_)) => Mode::Space,

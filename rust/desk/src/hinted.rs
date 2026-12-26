@@ -1,7 +1,7 @@
 //! The key hints at the bottom right (rust/docs/systems/window-and-devices.md): what they are made for, and what they say, each key as the player has it.
 //! Few, and of the moment (the owner, 2026-12-25: "declutter the hints at the bottom right and make them more contextual"): what the moment calls for stays;
 //! what works at any time is told for a few seconds as one comes to where it does, then goes.
-use sim::binds::{AVOIDS, DISPLAY_BACK, DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, LOOK, MODE, ORBIT, Press, RAMP, TAB_LEFT, TAB_RIGHT};
+use sim::binds::{AVOIDS, DISPLAY_BACK, DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, LOOK, MODE, ORBIT, Press, RAMP, TAB_LEFT, TAB_RIGHT, ZOOM_IN, ZOOM_OUT};
 use ui::help::Verb;
 
 use crate::displays::hand::Icon;
@@ -18,6 +18,8 @@ pub struct Hinted {
     /// Off the ground; in flight mode.
     air: bool,
     flies: bool,
+    /// In space: out of flight mode it goes to orbit mode.
+    space: bool,
     /// Nothing keeps it off the ground, as the player has it.
     free: bool,
     hud: Option<(Hints, Free)>,
@@ -64,6 +66,7 @@ impl Hinted {
             engine: ship.is_some_and(|s| s.on),
             air: ship.is_some_and(|s| !s.touching),
             flies: ship.is_some_and(|s| s.flies),
+            space: f.ship.as_ref().is_some_and(|s| s.mode().out()),
             free: !f.hud.avoids.on,
             hand: (f.hud.up && called.any()).then_some(called.hand),
             hud: f.hud_keys(),
@@ -79,7 +82,7 @@ impl Hinted {
     /// in the air; its ramp asking again, that alone; what is wrong, the key that tells of it; as one comes there, its mode, the displays, the view. A display out,
     /// what does the thing in hand and puts it away; as it comes, its other keys too.
     pub fn said(self, c: &ui::controls::Controls) -> Vec<(Verb, String, &'static str)> {
-        let Hinted { seated, pilots, engine, air, flies, free: loose, hud, outside, uses, waits, pad, cam, new, .. } = self;
+        let Hinted { seated, pilots, engine, air, flies, space, free: loose, hud, outside, uses, waits, pad, cam, new, .. } = self;
         // (A key before a controller's button, or its X would be taken for the key X; on a controller the button first, the key where it has none.)
         let first = |p: &Press| if pad { matches!(p, Press::Button(None, _)) } else { matches!(p, Press::Key(_)) };
         let key = |p: &[Press]| p.iter().find(|p| first(p)).or(p.first()).map(name);
@@ -98,6 +101,7 @@ impl Hinted {
                     With::Along => (Verb::Press, joined(&[DISPLAY_UP, DISPLAY_DOWN])),
                     With::Aside => (Verb::Press, joined(&[DISPLAY_LEFT, DISPLAY_RIGHT])),
                     With::Tabs => (Verb::Press, joined(&[TAB_LEFT, TAB_RIGHT])),
+                    With::Zoom => (Verb::Press, joined(&[ZOOM_IN, ZOOM_OUT])),
                     With::Do => (Verb::Press, key(&b[DISPLAY_DO])),
                     With::DoHeld => (Verb::Hold, key(&b[DISPLAY_DO])),
                     // (On a controller, the button that goes back.)
@@ -109,7 +113,8 @@ impl Hinted {
                     // (The mouse pushes it whatever its keys.)
                     With::Push => (Verb::Push, Some(joined(&[DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_DOWN]).unwrap_or_else(|| "Mouse".to_string()))),
                 };
-                (verb, k, does)
+                // (A stick brings one out at once.)
+                (verb, k, if pad && with == With::Push { "Bring one out" } else { does })
             };
             let all: Vec<_> = hud.into_iter().flat_map(|h| h.0).flatten().collect();
             // (The cursor is the mouse's: none on a controller.)
@@ -118,7 +123,7 @@ impl Hinted {
             let out = hud.is_some_and(|h| h.1 == Free::Shown) || all.iter().any(|(with, _)| matches!(with, With::Push));
             if out {
                 // (Its ways told as it comes: with the mouse they are clicked, with a controller pushed.)
-                let ways = |w: &With| matches!(w, With::Along | With::Aside | With::Tabs | With::DoHeld);
+                let ways = |w: &With| matches!(w, With::Along | With::Aside | With::Tabs | With::Zoom | With::DoHeld);
                 let stays = all.iter().rev().filter(|(w, _)| !ways(w));
                 let told = stays.map(|h| shown(*h)).chain(cursor.filter(|_| new)).chain(all.iter().filter(|(w, _)| new && ways(w)).map(|h| shown(*h)));
                 return told.filter_map(|(v, k, d)| Some((v, k?, d))).take(MOST[1]).collect();
@@ -144,7 +149,11 @@ impl Hinted {
                 round.clone().filter(|_| pilots && cam),
                 (loose && flies && engine && pilots && new).then(|| (Verb::Press, key(&b[AVOIDS]), "Keep off the ground")),
             ];
-            let mode = (air && engine).then(|| (Verb::Press, key(&b[MODE]), if flies { "Hover" } else { "Flight mode" }));
+            let mode = (air && engine).then(|| (Verb::Press, key(&b[MODE]), match (flies, space) {
+                (true, true) => "Orbit",
+                (true, false) => "Hover",
+                _ => "Flight mode",
+            }));
             let view = Some((Verb::Press, own(1), "Change the view"));
             let comes = match outside {
                 Some(on) => [round.filter(|_| !cam), Some((Verb::Press, key(&b[HUD_OUTSIDE]), if on { "HUD off" } else { "HUD on" })), view, None],
@@ -218,6 +227,7 @@ mod tests {
         assert_eq!(says(fresh.told(up, 121.0))[..2], ["Flight mode", "The displays"], "lifted off");
         assert_eq!(says(fresh.told(up, 140.0)), Vec::<&str>::new());
         assert_eq!(says(fresh.told(Hinted { flies: true, ..up }, 141.0)), ["Change the view", "Hover", "The displays"]);
+        assert!(says(Hinted { flies: true, space: true, ..up }).contains(&"Orbit"), "in space");
         let free = says(fresh.told(Hinted { flies: true, free: true, ..up }, 300.0));
         assert_eq!(free[0], "Keep off the ground", "just let go of the ground");
         assert!(!says(fresh.told(Hinted { flies: true, free: true, ..up }, 320.0)).contains(&"Keep off the ground"));

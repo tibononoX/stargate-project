@@ -5,7 +5,7 @@
 use base::sums::{log, smooth};
 use draw::scene::Scene;
 use draw::sped::{Block, MOST, Mark};
-use sim::felt::{Feeling, Mode};
+use sim::felt::Feeling;
 use sim::ship::{matrix_of, out_of};
 use sim::space::{CRUISE_LEAST, CRUISE_TOP};
 
@@ -67,7 +67,7 @@ impl Sped {
         let dt = (t.feels.time - self.time).clamp(0.0, 0.1);
         self.time = t.feels.time;
         // (In space mode, once it goes faster than its own engines take it.)
-        let much = if t.feels.mode == Mode::Space { smooth(0.25 * CRUISE_LEAST, 2.0 * CRUISE_LEAST, t.feels.speed) } else { 0.0 };
+        let much = if t.feels.mode.out() { smooth(0.25 * CRUISE_LEAST, 2.0 * CRUISE_LEAST, t.feels.speed) } else { 0.0 };
         if much > 0.0 {
             self.dust(t, much, dt);
         }
@@ -137,6 +137,7 @@ impl crate::flown::Flown {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sim::felt::Mode;
 
     const LIGHT: f64 = sim::space::LIGHT;
     /// The eye in the pilot's seat, looking along the nose.

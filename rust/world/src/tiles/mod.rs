@@ -7,6 +7,7 @@ pub mod laid;
 pub mod levels;
 pub mod lists;
 mod near;
+pub mod sights;
 mod twigs;
 
 use core::f64::consts::PI;
