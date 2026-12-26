@@ -1,6 +1,6 @@
 //! What is seen of the jumper's speed (rust/docs/systems/the-feel-of-speed.md), laid each frame from what it feels like (`sim::felt`), in the frame's
-//! own eye, from its seats and from outside it alike: in space mode, level lines that come towards it as on a floor under it, wider the nearer, and pass
-//! under the foot of its windshield (the owner, 2026-12-26, with a sketch; faint grains till then). Nothing in an air: a jumper does not glow as it comes in
+//! own eye, from its seats and from outside it alike: in space mode, level lines that come towards it on the floor of a straight tunnel it flies in, out of the
+//! point it flies to, and pass under the foot of its windshield (the owner, 2026-12-26, with a sketch; faint grains till then). Nothing in an air: a jumper does not glow as it comes in
 //! (the owner, 2026-12-24). Told the scene, which draws them (`draw::sped`); nothing told while there is nothing to see.
 use base::sums::{log, smooth};
 use draw::scene::Scene;
@@ -14,10 +14,11 @@ use crate::card::Card;
 type V = [f64; 3];
 /// The floor they lie on, m under the jumper's own middle; how far behind and ahead of it they lie; how far apart.
 const UNDER: f64 = 4.5;
-const ALONG: [f64; 2] = [-12.0, 36.0];
-const APART: f64 = 2.2;
-/// Half as wide as one is where it comes from and where the windshield's foot hides it, m, and how far ahead that is.
-const HALF: [f64; 2] = [1.0, 13.0];
+const ALONG: [f64; 2] = [-12.0, 98.0];
+const APART: f64 = 5.0;
+/// Half as wide as the floor is, m, all along it: how far each is makes it wide or narrow, nothing else, or the floor looks tipped down (the owner, the same day:
+/// "imagine the jumper is flying inside a rectangle tunnel"). How far ahead the windshield's foot hides it.
+const HALF: f64 = 5.0;
 const FOOT: f64 = 14.0;
 /// So many go by a second, from so slow, m/s, to the fastest there is: as many times faster, as many times more; never so many that a frame in sixty of them
 /// takes one half way to the next, where they would seem to stand or go back.
@@ -25,8 +26,8 @@ const PASS: [f64; 2] = [1.3, 14.0];
 const FROM: f64 = 2_000.0;
 /// They come in between so fast and so fast, m/s.
 const COMES: [f64; 2] = [1_000.0, 6_000.0];
-/// Half as thick, m, and more the faster; their light (its last: how much of what is behind it hides, or they were lost over a bright world).
-const FINE: f64 = 0.018;
+/// Half as thick by the windshield's foot, m, thinner the farther as a stripe on a floor is, and more the faster; their light (its last: how much of what is behind it hides, or they were lost over a bright world).
+const FINE: f64 = 0.03;
 const LIGHT: [f32; 4] = [0.36, 0.78, 1.0, 0.55];
 const STRONG: f64 = 0.6;
 
@@ -79,10 +80,9 @@ impl Sped {
         for k in 0..many {
             let along = ALONG[1] - APART * (k as f64 + self.come);
             let near = ((ALONG[1] - along) / (ALONG[1] - FOOT)).min(1.0);
-            let half = HALF[0] + (HALF[1] - HALF[0]) * near;
-            let there = smooth(0.0, 0.35, near) * smooth(0.0, 8.0, along - ALONG[0]);
-            let [a, b] = [half, -half].map(|x| (t.seen)([middle + x, -UNDER, along]).map(|v| v as f32));
-            let (thick, strong) = (FINE * (1.0 + by / PASS[1]), STRONG * much * there);
+            let there = smooth(0.0, 0.7, near) * smooth(0.0, 8.0, along - ALONG[0]);
+            let [a, b] = [HALF, -HALF].map(|x| (t.seen)([middle + x, -UNDER, along]).map(|v| v as f32));
+            let (thick, strong) = (FINE * (1.0 + by / PASS[1]) * (FOOT / along.max(FOOT)).sqrt(), STRONG * much * there);
             if strong > 0.002 {
                 self.marks.push([[a[0], a[1], a[2], thick as f32], [b[0], b[1], b[2], strong as f32]]);
             }
@@ -145,7 +145,8 @@ mod tests {
             assert_eq!(laid(&mut s, &f).len(), 0);
         }
     }
-    /// The lines lie level before the pilot, all well under the middle of the view, each nearer one wider and stronger, those by the windshield's foot wider than it.
+    /// The lines lie level before the pilot, all well under the middle of the view, each nearer one wider and stronger, their ends on two straight
+    /// lines out of the point it flies to, as a tunnel's floor has them.
     #[test]
     fn the_lines_lie_under_and_widen_as_they_come() {
         let mut s = Sped::default();
@@ -161,7 +162,8 @@ mod tests {
                 })
                 .collect();
             assert!(told.len() >= 7 && told.windows(2).all(|w| w[1][0] > w[0][0] && w[1][1] > w[0][1] && w[1][2] >= w[0][2]), "{told:?}");
-            assert!(told.iter().all(|t| t[1] > 0.17) && told.iter().any(|t| t[1] > 0.5 && t[0] > 1.0), "{told:?}");
+            assert!(told.iter().all(|t| (t[0] / t[1] - told[0][0] / told[0][1]).abs() < 1e-3 && t[1] > 0.055) && told[0][1] < 0.08, "{told:?}");
+            assert!(told.iter().any(|t| t[1] > 0.4 && t[0] < 0.9), "{told:?}");
             assert!(s.marks.capacity() == MOST);
         }
     }
