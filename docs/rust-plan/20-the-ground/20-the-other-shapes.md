@@ -30,7 +30,7 @@ One rule for all [p]: what water makes is a tree of branches, narrow at its tips
 | Variants | The net with hags; side by side; healed, green in brown; pools only |
 | Wrong, in order | They do not join. They taper at both ends: the **upper** end is a blunt step, the lower one opens into a larger gully. Too far apart in a worn field (10 to 30 m [p]). No pools |
 
-## Stony desert: washes and terraces
+## Stony desert: washes and terraces ([in depth, part 24](24-stony-desert.md))
 
 | | |
 |---|---|
@@ -42,7 +42,7 @@ One rule for all [p]: what water makes is a tree of branches, narrow at its tips
 | Variants | Dark old terraces with few beds; a fresh pale fan, all braids; flat gravel to the horizon |
 | Wrong, in order | The dark wall runs unbroken along one side of nearly every bed. The brown and the grey meet along a straight line: the border should be a bank or a bed. Bushes at random |
 
-## Sand sea
+## Sand sea ([in depth, part 25](25-sand-sea.md))
 
 | | Crescents (barchans) | Ridges across the wind | Long ridges |
 |---|---|---|---|
@@ -70,7 +70,7 @@ One rule for all [p]: what water makes is a tree of branches, narrow at its tips
 | Variants | Round grey humps; sharp banded ribs; table hills on a flat floor; a valley's edge eating into a grass plain |
 | Wrong, in order | Smooth ground with single gashes near by. No floor. Bands paler than their light and shade |
 
-## Lava plain
+## Lava plain ([in depth, part 21](21-lava-plain.md))
 
 | | |
 |---|---|
