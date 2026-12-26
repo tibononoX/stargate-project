@@ -33,6 +33,7 @@ pub mod skyline;
 pub mod space;
 pub mod struck;
 pub mod torch;
+pub mod tracks;
 pub mod trip;
 pub mod views;
 pub mod vortex;

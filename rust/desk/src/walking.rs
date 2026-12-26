@@ -8,6 +8,7 @@ use sim::foot::{Ground, Input, Mover, Solid, moved};
 use sim::met::rocks_top;
 use sim::person::body::Did;
 use sim::bob::{Bob, bob_eye, bobbed, head_from};
+use sim::tracks::{Track, What as Left};
 use sim::rig::{Ask, Eye, RIG, Rig, View, Who, eye_for, rigged};
 use world::moment::{At, Chart, Under};
 use world::worlds::{Placed, Squares};
@@ -25,6 +26,9 @@ const OVER_GROUND: f64 = 0.008;
 /// up); else nothing one could come down on, so far under it.
 const BY_LAND: f64 = 30.0;
 const ON_SIDE: f64 = 0.5;
+/// What a boot stands on so much over the land is no land: a rock, the gate's stone. Under so much water it leaves no print. m.
+const ON_LAND: f64 = 0.04;
+const UNDER_WATER: f64 = 0.03;
 /// So far under the land, m, a walker is not where he could be (more than a step down into it), but was put there before its ground came.
 const UNDER_LAND: f64 = 1.0;
 /// How much the view moves with his head through his eyes (today's setting at its default, its most).
@@ -51,6 +55,20 @@ fn told(e: &Eye, chart: &Chart, r: f64) -> At {
     At { up: chart.way([e.at[0], e.at[2]], r), y: e.at[1], yaw: e.yaw, pitch: e.pitch, roll: e.roll }
 }
 
+/// The prints his feet left this beat, on the planet, where their ground takes one (`bare`: land, no water over it).
+fn printed(p: &crate::personed::Personed, m: &Mover, (chart, r): (&Chart, f64), bare: impl Fn([f64; 3]) -> bool) -> [Option<Track>; 2] {
+    // (Harder as he goes faster.)
+    let press = (0.9 + 0.07 * m.vx.hypot(m.vz)).min(1.3) as f32;
+    [Left::Left, Left::Right].map(|what| {
+        let (at, heading) = p.left(what as usize).filter(|(at, _)| bare(*at))?;
+        let way = chart.way([at[0], at[2]], r);
+        let ahead = chart.way([at[0] + heading.sin(), at[2] + heading.cos()], r);
+        let to = [0, 1, 2].map(|k| ahead[k] - way[k]);
+        let long = base::sums::length(to);
+        Some(Track { way, to: to.map(|v| (v / long) as f32), what, press, at: 0.0 })
+    })
+}
+
 /// Him, and what he meets near him, gathered where he last was (on the chart): the rocks as they lie, and all he bumps into.
 pub struct Walking {
     walker: Option<Mover>,
@@ -67,6 +85,8 @@ pub struct Walking {
     pub drawn: Option<At>,
     /// What his body did.
     done: crate::footfalls::Footfalls,
+    /// The prints his feet left this beat, for the world he walks on to keep (`Flown::afoot`); when is its to say.
+    pub(crate) prints: [Option<Track>; 2],
     /// His head through his eyes (today's `bob.ts`).
     bob: Option<Bob>,
     /// How much his head moves the view, the player's comfort: 1 as the game has it, 0 still.
@@ -114,7 +134,7 @@ impl Walking {
     fn with(person: Option<crate::personed::Personed>) -> Walking {
         /// Room from the start for so many things met round one: a list that grows as one walks asks for memory in the midst of a frame.
         const MET: usize = 1024;
-        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::with_capacity(MET), within: false, person, rig: None, view: View::Eyes, drawn: None, done: Default::default(), bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
+        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::with_capacity(MET), within: false, person, rig: None, view: View::Eyes, drawn: None, done: Default::default(), prints: [None; 2], bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
     }
 }
 impl Walking {
@@ -458,6 +478,7 @@ impl Walking {
             let stood = |x: f64, z: f64| ground.surface_at(x, z, m.y + sim::foot::STEP + 0.02);
             p.walk(&m, &Ground { earth: &stood, solids: ground.solids, blocks: ground.blocks }, s);
             self.done.keeps(p.did(), p.soles(&stood), |at| stood(at[0], at[2]) - land(at[0], at[2]));
+            self.prints = printed(p, &m, (&chart, r), |[x, y, z]| aboard.is_none() && !self.within && (y - land(x, z)).abs() < ON_LAND && floored(&under, chart.way([x, z], r), squares) - land(x, z) < UNDER_WATER);
         }
         self.walker = Some(m);
         // (The map's view is over the sea, not over its floor.)
@@ -472,8 +493,7 @@ impl Walking {
         let who = Who { at: [m.x, m.y, m.z], v: [m.vx, m.vz], facing: m.facing, sprints: asked.pace == sim::foot::Pace::Sprint && (m.vx, m.vz) != (0.0, 0.0), crouches: m.crouched };
         let room = |from: [f64; 3], way: [f64; 3], far: f64| ship.map_or(far, |g| g.room(from, way, far));
         *rig = rigged(rig, &rigs, &who, &ask, &over, s, Some(&room));
-        let (yaw, pitch) = (rig.yaw_to, rig.pitch_to);
-        let eyes = m.y + if m.crouched { EYES - CROUCHED } else { EYES };
+        let (yaw, pitch, eyes) = (rig.yaw_to, rig.pitch_to, m.y + if m.crouched { EYES - CROUCHED } else { EYES });
         let head = self.person.as_ref().and_then(|p| p.own_head(sim::bob::EYES)).filter(|_| self.view == View::Eyes);
         self.bob = head.map(|h| bobbed(self.bob.as_ref(), head_from(h, [m.x, m.y, m.z], m.facing), base::sums::length([m.vx, m.vz]) > 0.4 || !m.grounded, s));
         let (up, feet) = (rig.map > 0.004, [m.x, m.y, m.z]);
