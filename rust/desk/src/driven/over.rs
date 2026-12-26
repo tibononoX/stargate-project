@@ -83,9 +83,9 @@ impl Over {
                 if self.frames < 2 {
                     return Some(Poll::Pending);
                 }
-                f.near_its_sun(*radii);
+                let put = f.near_its_sun(*radii);
                 self.holds = true;
-                Poll::Ready(Ok("its worlds' clock held, till another world, a place or an hour is asked".into()))
+                Poll::Ready(put.map(|()| "its worlds' clock held, till another world, a place or an hour is asked".into()))
             }
             Order::Be(what) => super::be::be(f, what, self.frames),
             Order::Hour(h) => match self.here.hour {
@@ -168,24 +168,30 @@ pub fn way(f: &Flown) -> [f64; 2] {
     [crate::whereabouts::heading(f, &f.at), -f.at.pitch.to_degrees()]
 }
 impl Flown {
-    /// The eye, flying, on the way from the world's middle to its sun, so many of that sun's radii from its middle.
-    pub(crate) fn near_its_sun(&mut self, radii: f64) {
+    /// The eye, flying, on the way from the world's middle to its sun, so many of that sun's radii from its middle. Refused where that is no nearer than the world: past it the
+    /// height is under its ground, whose sky has no stars.
+    pub(crate) fn near_its_sun(&mut self, radii: f64) -> Result<(), String> {
         let f = self;
         let h = &f.over.light.hour.heavens;
-        let (up, y) = (h.sun, h.sun_far - radii * f.over.light.sky.sun_across(h) - f.over.radius());
+        let across = f.over.light.sky.sun_across(h);
+        let (up, y) = (h.sun, h.sun_far - radii * across - f.over.radius());
+        if y <= 0.0 {
+            return Err(format!("this world is {:.0} of its sun's radii from it: ask for less", h.sun_far / across));
+        }
         if f.seated {
             put_flown(f, up, y);
             // (Its nose to the sun, which is over that place.)
             if let Some(p) = f.ship.as_mut() {
                 p.flying.ship.q = sim::aloft::quat_of([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]]);
             }
-            return;
+            return Ok(());
         }
         if f.walks {
             f.walk();
         }
         f.at = world::moment::At { up, y, yaw: f.at.yaw, pitch: f.at.pitch, roll: 0.0 };
         f.over.follow(&mut f.at);
+        Ok(())
     }
 }
 
