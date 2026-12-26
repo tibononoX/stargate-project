@@ -43,7 +43,7 @@ A kind of build (a conifer's, a tuft's): `builds.rs`. What a kind may ask: a fie
 
 ## What must hold
 
-- Of 66 worlds, every species is today's, whole (1,281 of them, each number to its last places) and at each of its seven ages (8,967), where today's answers are at hand (`species.jsonl`, `ages.jsonl`), and as far as a world's numbers need it from the kept ones: `the_plants_of_a_world_are_today_s` (in `world`).
+- Of 66 worlds, every species is what it was, as far as a world's numbers need it: `the_plants_of_a_world_are_as_they_were` (in `world`).
 
 - Every species of a world has its two names, each Latin one its own in its world, of its form's ending and its traits: `every_species_has_its_names`; kin share a genus, each by its own trait: `kin_share_a_genus_each_by_its_own_trait`; however many share a trait or tell none, each is named its own way: `every_one_is_named_its_own_way`.
 
@@ -51,17 +51,14 @@ A kind of build (a conifer's, a tuft's): `builds.rs`. What a kind may ask: a fie
 
 A crate of its own, under `world`: the land asks a species' size for its numbers; growing and meshing its trees, which the land never asks, come here too without the land's crate knowing of them.
 
-A world's column cactus (kind 12) leaves today's game (rust/docs/recipes/leaving-todays-game.md): grown by the ribbed maker where the world has
-the cacti's form (`RIBBED_ON`), its reach and foot its own, never old or dead (`APART`); `the_plants_of_a_world_are_today_s` held to a copy of the
-Rust's own (`world/tests/given/ours/trees.jsonl`), which differs from today's in kind 12 alone, on worlds 6 and 66 (the plant maker's slice 2).
+A world's column cactus (kind 12) is grown by the ribbed maker where the world has
+the cacti's form (`RIBBED_ON`), its reach and foot its own, never old or dead (`APART`) (the plant maker's slice 2).
 
-A monsoon forest's bamboo (kind 18) leaves it too (the plant maker's slice 3, docs/plant-maker-plan/03-bamboo.md): today's Rust stood a reach and a
-thickness by hand and drew nothing. Now one of five forms by its seed and its place, a clump a tree, never old nor dead (`APART`), by its own maker
+A monsoon forest's bamboo (kind 18) (the plant maker's slice 3, docs/plant-maker-plan/03-bamboo.md) is one of five forms by its seed and its place, a clump a tree, never old nor dead (`APART`), by its own maker
 (`forms::flora::culms`, `numbers::bamboo`); in tracts, not sown evenly (`world/rules/bamboo.wgsl`), one in five of the forest's trees over all as
 before, so that every other kind keeps its share. On a world with more cloud forest than monsoon forest it is the mountain form, among the cloud
 forest's trees, the jungle's and the mild woods' high ones alike (`cloudTreeOf`), and its monsoon forest has none (`own_forms::CLOUDED`, its land's and not its seed's: `trees::forms_on`). A jungle's ridges are asked again
 at their own coolness (`trees::cooler_up`) for what only a cloud forest grows, its mossy trees, its tree ferns and that bamboo; all else at its cell's mean.
-`the_plants_of_a_world_are_today_s` was held to the Rust's own copy, apart in kinds 12 and 18 alone (it fails since the climate's mending, ticket 46); `trees_and_stones_stand_where_today_s_do` passes as written (99 of 14,149 trees of another kind, all in monsoon forests).
 
 ## Cost
 

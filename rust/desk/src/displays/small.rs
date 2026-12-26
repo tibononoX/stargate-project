@@ -153,7 +153,8 @@ pub struct Ship {
     pub lines: f64,
     pub formed: f64,
 }
-/// A piece of land: which mesh, how it is laid (`solid_land_corners.wgsl`), its cells and where its far end fades, its colours, how much of what is
+/// A piece of land: which mesh, how it is laid (`solid_land_corners.wgsl`), its squares of lines (how many a place of the ground) with how far aside the jumper's
+/// way goes a unit ahead, where its far end fades, its colours, how much of what is
 /// behind it hides, how formed.
 #[derive(Clone, Copy, Debug)]
 pub struct Land {

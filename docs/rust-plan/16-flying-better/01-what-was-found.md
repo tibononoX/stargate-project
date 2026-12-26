@@ -83,6 +83,9 @@ whether or not it is the target.
 - **Approach** (players: https://forums.frontier.co.uk/goto/post?id=8773486, found by search, the page itself refused): 75 % throttle as the time left reads 6 to 7 s, and one cannot overshoot; above it one can.
 - **Down to a planet** (Frontier's own guide, https://community.elitedangerous.com/node/348, by search): two marks on the height's scale, where orbital cruise begins and where it ends; a glide between it and
   normal flight. 2.5 km/s for the glide is a player's figure. Ours has no such step, which is better: the marks are the part to take.
+- **How fast by a planet** (looked for again on 2026-12-26; a search's summary of players' posts, the posts themselves not read, so the figures are only a hint): the farther from it, the faster, and its gravity well slows one further;
+  no more than some 200 km/s where orbital cruise begins, 5 km/s where one drops out of it. No rule was found written down. Its flight model by the players' wiki: Newton's, a fly-by-wire laid over it
+  (https://elite-dangerous.fandom.com/wiki/Flight_Model, by search).
 - **Supercruise overcharge** (2024, https://community.elitedangerous.com/galnet/03-MAY-3310, by search): a push past the limit, paid in heat, fuel and a ship hard to hold. Liked and disliked.
 - **Its panels** ([14-hud/01](../../jumper-plan/14-hud/01-the-show-and-games.md), and its designer, https://www.uxmatters.com/mt/archives/2015/09/an-interview-with-louise-mclennan-designer-of-elite-dangerous.php):
   each has one place round the pilot that never changes, called by looking there or by one key; it had to work the same by keyboard, pad, stick and VR, which kept it simple; the galaxy map's motion was tried

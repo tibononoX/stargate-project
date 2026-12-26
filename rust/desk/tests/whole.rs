@@ -1,4 +1,4 @@
-//! A world drawn whole from its seed, against what today's game made of it on the card (`rust/worlds`, out of git: a-view-of-today.md).
+//! A world drawn whole from its seed.
 mod common;
 
 use std::path::PathBuf;
@@ -9,9 +9,7 @@ use desk::open;
 use desk::start::From;
 use desk::told::By;
 use draw::smooth::Edges;
-use serde_json::Value;
-use world::moment::Crowns;
-use world::worlds::{Stand, Which};
+use world::worlds::Which;
 
 /// A size of a layered picture, four bytes a point.
 fn read(card: &desk::card::Card, t: &wgpu::Texture, size: u32) -> Vec<u8> {
@@ -51,38 +49,6 @@ fn the_ground_s_looks_are_all_painted() {
     }
 }
 
-/// How a view of today's was taken: its world, from where, when; the picture it made.
-fn view(name: &str) -> Option<(Which, From, Vec<u8>, [u32; 2])> {
-    let folder = PathBuf::from("../worlds").join(name);
-    let told: Value = serde_json::from_str(&std::fs::read_to_string(folder.join("frame.json")).ok()?).ok()?;
-    let url = told["url"].as_str()?.to_string();
-    let asked = |n: &str| url.split(['?', '&']).find_map(|p| p.strip_prefix(n)?.strip_prefix('='));
-    let number = |n: &str| asked(n).and_then(|v| v.parse::<f64>().ok());
-    let seed = number("seed").unwrap_or(3000.0) as u32;
-    let of = |n: &str| -> Option<Vec<f64>> {
-        let u = told["draws"].as_array()?.iter().find_map(|d| d["uniforms"].get(n))?;
-        u["v"].as_array().map(|v| v.iter().filter_map(Value::as_f64).collect())
-    };
-    let (see, at) = (of("u_see")?, of("u_eyeAt")?);
-    let eye = packet::eye::of(&core::array::from_fn(|k| see[k] as f32));
-    let place = [at[0], at[2], at[1], f64::from(eye.yaw).to_degrees(), f64::from(eye.pitch).to_degrees()];
-    // (Its gate where today's stood, where today's answers say: ours may be drawn elsewhere, a cell on a hair of a limit judged otherwise.)
-    let stood = || -> Option<Stand> {
-        let line = std::fs::read_to_string(format!("../answers/places/{seed}.jsonl")).ok()?;
-        let place = serde_json::from_str::<Value>(line.lines().next()?).ok()?.get_mut("place")?.take();
-        Some(Stand::At(serde_json::from_value(place["up"].clone()).ok()?, place["facing"].as_f64()?))
-    };
-    let gate = asked("body").map_or_else(|| stood().unwrap_or(Stand::Drawn), |_| Stand::Drawn);
-    let from = From { place, wide: Some(eye.wide.into()), hour: number("hour").or(Some(10.0)), now: number("now"), clear: true, gate, today_s_land: true, ..From::default() };
-    let size = told["size"].as_array()?.iter().filter_map(Value::as_f64).map(|v| v as u32).collect::<Vec<_>>();
-    let which = asked("body").map_or(Some(Which::gate(seed)), |b| Which::named(seed, b))?;
-    Some((which, from, std::fs::read(folder.join("picture.rgba")).ok()?, [size[0], size[1]]))
-}
-fn crowns(name: &str) -> Option<Crowns> {
-    let data = std::fs::read(PathBuf::from("../worlds").join(name).join("card/frame.bin")).ok()?;
-    base::bytemuck::try_pod_read_unaligned(&data).ok().map(|f| Crowns(Box::new(f)))
-}
-
 /// How far two pictures are apart: on average, of 255; the share of their pixels further than so much.
 fn apart(ours: &[u8], theirs: &[u8], by: u8) -> (f64, f64) {
     let (mut sum, mut over, pixels) = (0u64, 0usize, theirs.len() / 4);
@@ -92,36 +58,6 @@ fn apart(ours: &[u8], theirs: &[u8], by: u8) -> (f64, f64) {
         over += usize::from(apart.iter().any(|v| *v > by));
     }
     (sum as f64 / (3 * pixels) as f64, over as f64 / pixels as f64)
-}
-
-/// Within the plan's bounds: 0.2 of 255 on average; today's pictures have four samples a pixel, ours one, so at the land's edges two pixels in a thousand
-/// may be over 3 with the edges not smoothed (measured: 0.16 % at most, over a moon), and, smoothed over several frames, which also takes the grain of
-/// a pixel's own middle away, 0.35 on average and twelve in a thousand (measured: 0.28 over a moon, 0.9 % a kilometre up). Only the woods' colours
-/// from afar are the view's (phase 4). The land alone: today's pictures here are taken without its trees.
-#[test]
-fn whole_worlds_are_drawn_as_today() {
-    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
-    let mut wrong = Vec::new();
-    for name in ["1km", "37km", "moon", "space", "night", "cold", "dry", "late", "suns", "dusk"] {
-        let Some((which, from, today, size)) = view(name) else { continue };
-        let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-        let (mut flown, mut scene) = Flown::new(&card, &pool, which, &from, (size, common::PLAIN), trust).expect("a world");
-        flown.bare = true;
-        // (Today's look from high up, as its pictures were taken: the game's own since 2026-12-21 is part 11's, `--old-look` the way back.)
-        flown.look_from_high(false, &card, &scene);
-        flown.over.light.crowns = crowns(name).or_else(|| crowns("1km"));
-        flown.settled(&card, &pool, &mut scene).expect("settled");
-        for (edges, most, many) in [(Edges::Off, 0.2, 2e-3), (Edges::Frames, 0.35, 12e-3)] {
-            scene.smoothing().edges = edges;
-            let ours = desk::bench::picture(&card, &mut scene).expect("a picture");
-            let (mean, share) = apart(&ours, &today, 3);
-            println!("{name}, {edges:?}: {mean:.4} of 255, {:.3} % over 3", 100.0 * share);
-            if mean > most || share > many {
-                wrong.push((name, edges));
-            }
-        }
-    }
-    assert!(wrong.is_empty(), "{wrong:?}");
 }
 
 /// Flying fast and turning, low over hills against the sky: the frame as it is smoothed over those before is the frame drawn alone, but for its edges

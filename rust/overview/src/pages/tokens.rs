@@ -214,8 +214,9 @@ fn plan(ui: &mut Ui, r: Rect, w: &Week, shown: &mut Shown) {
     let days = p.text(pos2(inside.left(), low), Align2::LEFT_CENTER, &w.days, look::read(1.0), look::TEXT);
     if let Some(pace) = &w.pace {
         let (words, tone) = match pace.level {
-            Level::More => ("Sessions: told to use more".to_string(), look::LIME),
+            Level::More => ("Sessions: the next piece may begin".to_string(), look::LIME),
             Level::Usual => ("Sessions: as usual".to_string(), look::GREEN),
+            Level::Land => ("Sessions: told to land".to_string(), look::AMBER),
             // (By tens: it is no finer than that.)
             Level::Save | Level::Tight => (format!("Sessions: told to use {} % less", ((100 - pace.times + 5) / 10 * 10).max(10)), look::AMBER),
         };

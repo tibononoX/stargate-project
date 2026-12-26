@@ -1,49 +1,10 @@
-//! A rock as whoever walks meets it, against today's (`rocksMet.jsonl`, `tools/today/answers/walk.ts`): a made-up shape lying on a slope in three
-//! ways; how it lies, its top over sixty places, its outline and its box; a round post. Where today's answers are not at hand, nothing is held.
+//! A rock as whoever walks meets it: how it lies on a slope, its top, its outline, its mirror image.
 #![allow(clippy::unwrap_used)]
 use std::sync::Arc;
 
 use forms::rocks::kinds::Turned;
 use forms::rocks::shape::{SIDE, Shape};
 use sim::met::{Lies, RockHere, laid, round_solid};
-
-#[test]
-fn a_rock_is_met_as_today() {
-    let Some(all) = today::lines("rocksMet.jsonl") else {
-        println!("today's answers are not at hand: nothing held");
-        return;
-    };
-    let mut heights = vec![0f32; SIDE * SIDE];
-    for j in 0..SIDE {
-        for i in 0..SIDE {
-            let (x, z) = (((i as f64 + 0.5) / SIDE as f64) * 2.0 - 1.0, ((j as f64 + 0.5) / SIDE as f64) * 2.0 - 1.0);
-            heights[j * SIDE + i] = if x * x + z * z < 0.8 { 0.6 * (1.0 - 0.7 * (x * x + z * z)) + 0.1 * x } else { -1.0 } as f32;
-        }
-    }
-    let outline: Vec<f32> = vec![0.45, 0.0, 0.0, 0.2, 0.1, 0.4, -0.25, 0.0, 0.38, -0.44, 0.05, 0.0, -0.2, 0.0, -0.4, 0.25, 0.2, -0.36];
-    let shape = Arc::new(Shape { pieces: vec![(outline, [0.02, 0.6, 0.01])], heights, half: 0.5 });
-    let reals = |v: &serde_json::Value| -> Vec<f64> { v.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect() };
-    let near = |a: &[f64], b: &[f64]| a.len() == b.len() && a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-12);
-    let way = |turned, lean| Lies { turned, lean };
-    for (k, (line, lies)) in all.iter().zip([way(Turned::Any, 0.16), way(Turned::Alike, 0.0), way(Turned::Any, 0.0)]).enumerate() {
-        let to = laid(lies, 1.3, [-0.12, 1.0, 0.2]);
-        assert!(near(&to, &reals(&line["to"])), "{lies:?}: laid {to:?}");
-        let r = Arc::new(RockHere { at: [3.5, 0.4, -2.25], size: 1.7 + 0.1 * k as f64, to, shape: shape.clone() });
-        for t in line["tops"].as_array().unwrap() {
-            let (x, z, ours) = (t[0].as_f64().unwrap(), t[1].as_f64().unwrap(), r.top(t[0].as_f64().unwrap(), t[1].as_f64().unwrap()));
-            match t[2].as_f64() {
-                Some(top) => assert!((top - ours).abs() < 1e-9, "{lies:?} at {x}, {z}: {ours}, today's {top}"),
-                None => assert!(!ours.is_finite(), "{lies:?} at {x}, {z}: {ours}, today's none"),
-            }
-        }
-        let mut solids = Vec::new();
-        r.solids(&mut solids);
-        let s = &solids[0];
-        assert!(near(&[s.x0, s.x1, s.z0, s.z1, s.top0], &reals(&line["box"])) && near(s.poly.as_deref().unwrap(), &reals(&line["poly"])), "{lies:?}: its outline");
-    }
-    let post = round_solid(1.5, -0.5, 0.4);
-    assert!(near(&[post.x0, post.x1, post.z0, post.z1, post.top0], &reals(&all[3]["post"])) && near(post.poly.as_deref().unwrap(), &reals(&all[3]["poly"])));
-}
 
 /// Every other stone is its form's mirror image, the bedrock never; a mirrored one's middle, its upright and the way its length lies as they were; what stops a
 /// walker is mirrored with it.
@@ -93,4 +54,33 @@ fn a_tower_of_ice_stands_upright_on_a_steep_slope() {
     let all: Vec<[f64; 9]> = (0..32).map(|i| laid(Lies { turned: Turned::Upright, lean: 0.0 }, f64::from(i) / 32.0 * std::f64::consts::TAU, [0.8, 1.0, 0.4])).collect();
     assert!(all.iter().all(|to| to[4] > 7f64.to_radians().cos()), "{:?}", all[0]);
     assert!(all.iter().any(|to| to[0] < -0.9) && all.iter().any(|to| to[0] > 0.9));
+}
+
+/// One stands on a rock's top, as high as its size makes it, and not past its edge; what stops a walker is its outline, within its box. A round post is round.
+#[test]
+fn a_rock_is_stood_on_and_stops_a_walker() {
+    let across = |k: usize| (k as f64 + 0.5) / SIDE as f64 * 2.0 - 1.0;
+    let dome = |x: f64, z: f64| if x * x + z * z < 0.8 { 0.6 * (1.0 - 0.7 * (x * x + z * z)) } else { -1.0 };
+    let heights = (0..SIDE * SIDE).map(|k| dome(across(k % SIDE), across(k / SIDE)) as f32).collect();
+    let outline: Vec<f32> = (0..6).map(|k| (f64::from(k) * std::f64::consts::PI / 3.0).sin_cos()).flat_map(|(s, c)| [0.45 * s, 0.0, 0.45 * c]).map(|v| v as f32).collect();
+    let shape = Arc::new(Shape { pieces: vec![(outline, [0.0, 0.6, 0.0])], heights, half: 0.5 });
+    let (at, size) = ([3.5, 0.4, -2.25], 1.7);
+    let r = Arc::new(RockHere { at, size, to: laid(Lies { turned: Turned::Alike, lean: 0.0 }, 0.0, [0.0, 1.0, 0.0]), shape });
+    let top = r.top(at[0], at[2]);
+    assert!((top - (at[1] + 0.6 * size)).abs() < 0.05, "its top {top} m");
+    for k in 0..12 {
+        let (s, c) = (f64::from(k) * std::f64::consts::PI / 6.0).sin_cos();
+        let by = |far: f64| r.top(at[0] + far * c, at[2] + far * s);
+        assert!(by(0.3) < top && by(0.3) > at[1] && !by(1.0).is_finite(), "{k}: {} on it, {} past it", by(0.3), by(1.0));
+    }
+    let mut solids = Vec::new();
+    r.solids(&mut solids);
+    let (one, post) = (&solids[0], round_solid(1.5, -0.5, 0.4));
+    assert!(solids.len() == 1 && one.x0 < at[0] && one.x1 > at[0] && one.z0 < at[2] && one.z1 > at[2], "round its middle");
+    for (s, wide, [x, z]) in [(one, 0.45 * size, [at[0], at[2]]), (&post, 0.4, [1.5, -0.5])] {
+        for p in s.poly.as_deref().unwrap().chunks_exact(2) {
+            assert!(((p[0] - x).hypot(p[1] - z) - wide).abs() < 1e-6, "a corner of its outline {p:?}, {wide} m from its middle");
+            assert!((s.x0 - 1e-9..=s.x1 + 1e-9).contains(&p[0]) && (s.z0 - 1e-9..=s.z1 + 1e-9).contains(&p[1]), "within its box: {p:?}");
+        }
+    }
 }

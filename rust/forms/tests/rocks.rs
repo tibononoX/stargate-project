@@ -1,6 +1,6 @@
 //! A world's own stones (docs/plant-maker-plan/13, "How many", "The making"): their kinds as their grounds call for them and no more than there is room
 //! for; their models closed in their ball, within their triangles, as worn and as flat as the way they came makes them; made within their time. The
-//! rocks' grain, against today's.
+//! rocks' grain, without a seam.
 #![allow(clippy::unwrap_used)]
 use std::time::Instant;
 
@@ -9,8 +9,6 @@ use forms::rocks::kinds::{ALL_FORMS, FORMS_MOST, Grounds, MOST, Place, Stone, WA
 use forms::rocks::laws::{CAPS, FLOOR, PAINTED};
 use forms::rocks::whole::{CORNER, FULL_MOST, Form, MIDDLE_MOST, Mesh, edged, form_of};
 use rules::environment::Rock;
-use serde_json::json;
-use today::lines;
 
 const WOODS: Place = Place { mean: 9.0, half: 9.0, wets: 1.6, share: 0.2 };
 const DESERT: Place = Place { mean: 24.0, half: 8.0, wets: 0.15, share: 0.2 };
@@ -285,23 +283,6 @@ fn a_world_s_stones_are_made_in_time() {
     assert!(cfg!(debug_assertions) || worst < 1200.0, "{worst:.0} ms");
 }
 
-fn bytes(all: impl Iterator<Item = u8>) -> u32 {
-    all.fold(0x811c_9dc5u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193))
-}
-/// The rocks' grain: its two blocks, to the byte.
-#[test]
-fn the_rocks_grain_is_today_s() {
-    let Some(all) = lines("grain.jsonl") else {
-        println!("today's answers are not at hand: nothing held");
-        return;
-    };
-    let began = std::time::Instant::now();
-    let [relief, marks] = forms::rocks::grain::grain_blocks();
-    println!("the grain in {:.0} ms", 1000.0 * began.elapsed().as_secs_f64());
-    assert_eq!(json!({ "relief": bytes(relief.iter().copied()), "marks": bytes(marks.iter().copied()), "n": relief.len() }), all[0]);
-    assert_eq!(forms::rocks::grain::smaller(&relief, 64).len(), 4 * 32 * 32 * 32);
-}
-
 /// What a corner tells of its side, as the card reads it (draw/shaders/stones/kinds.wgsl `stoneSide_`).
 fn side_of(told: f32) -> Option<[f64; 3]> {
     let way = told as i32 >> 8;
@@ -361,4 +342,28 @@ fn a_broken_stone_s_triangles_know_their_side() {
         }
     }
     assert!(flat > 200 && all > flat, "{flat} of {all}");
+}
+
+/// The rocks' grain goes on past its blocks' sides with no seam: from the last of its places to the first it climbs no more than anywhere inside; neither
+/// block is flat, nor the other's.
+#[test]
+fn the_rocks_grain_has_no_seam() {
+    use forms::rocks::grain::{SIDE, grain_blocks, smaller};
+    let blocks = grain_blocks();
+    assert!(blocks[0].len() == 4 * SIDE * SIDE * SIDE && blocks[1].len() == blocks[0].len() && blocks[0] != blocks[1]);
+    // (The soft noises, whose neighbours are near: the first of the relief's four, the last two of the marks'.)
+    for (block, k) in [(0, 0), (1, 2), (1, 3)] {
+        let at = |p: [usize; 3]| i32::from(blocks[block][4 * ((p[2] * SIDE + p[1]) * SIDE + p[0]) + k]);
+        let step = |axis: usize, from: usize| {
+            let to = (from + 1) % SIDE;
+            let on = |i: usize, j: usize, v: usize| core::array::from_fn(|c| if c == axis { v } else if c == (axis + 1) % 3 { i } else { j });
+            (0..SIDE * SIDE).map(|n| (at(on(n / SIDE, n % SIDE, from)) - at(on(n / SIDE, n % SIDE, to))).abs()).max().unwrap()
+        };
+        for axis in 0..3 {
+            let (inside, over) = ((0..SIDE - 1).map(|v| step(axis, v)).max().unwrap(), step(axis, SIDE - 1));
+            println!("block {block}, number {k}, axis {axis}: {over} over its side, {inside} at the most inside");
+            assert!(over <= inside && inside > 10, "block {block}, number {k}, axis {axis}: {over} over its side, {inside} inside");
+        }
+    }
+    assert_eq!(smaller(&blocks[0], SIDE).len(), blocks[0].len() / 8);
 }

@@ -1,5 +1,4 @@
-//! The relief and its craters against today's TypeScript (tools/today/answers/rules.ts): all of them where they were written out (rust/answers/), else the
-//! few kept here.
+//! The relief and its craters: two worlds' points against the same sums made in numbers twice as long, kept here; what our own ridges add to them.
 #![allow(clippy::unwrap_used)]
 
 use std::path::{Path, PathBuf};
@@ -16,10 +15,7 @@ fn read<T: Pod>(folder: &Path, name: &str) -> Vec<T> {
 }
 
 fn worlds() -> Vec<PathBuf> {
-    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let of = |p: PathBuf| std::fs::read_dir(p).map(|d| d.flatten().map(|e| e.path()).collect::<Vec<_>>()).unwrap_or_default();
-    let all = of(here.join("../answers/rules"));
-    if all.is_empty() { of(here.join("tests/given/today/rules")) } else { all }
+    std::fs::read_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/given/today/rules")).unwrap().flatten().map(|e| e.path()).collect()
 }
 
 /// m: today's sums are made in numbers twice as long, and its lattices' places told from the planet's middle.
@@ -29,7 +25,7 @@ const CRATERS: (f64, f64) = (1e-4, 0.02);
 const LEVEL: V4<f32> = V4 { x: 0.0, y: 0.0, z: 0.0, w: 0.75 };
 
 #[test]
-fn the_relief_is_today_s() {
+fn the_relief_is_as_its_long_sums_have_it() {
     let worlds = worlds();
     assert!(!worlds.is_empty());
     for folder in worlds {

@@ -10,6 +10,7 @@ pub mod globe;
 pub mod go;
 pub mod hand;
 pub mod heights;
+pub mod lying;
 pub mod marks;
 pub mod point;
 pub mod ring;
@@ -258,6 +259,9 @@ impl Displays {
         let by = if by > 0.0 { -1 } else { 1 };
         if matches!(self.pointed.and_then(|p| self.over(p)), Some(Over::Go(_))) {
             self.go.scrolled(by);
+        } else if self.called.takes_keys() && self.called.hand == Icon::Under {
+            // (Rolled up, nearer, as a map is.)
+            self.under.nearer(-by);
         } else {
             self.on(by);
         }
@@ -270,6 +274,7 @@ impl Displays {
         }
         if self.called.ringing() {
             match asked.stick {
+                Some([x, y]) if x.hypot(y) >= CHOSEN => self.called.chosen([self.side * x * 60.0, y * 60.0]),
                 Some([x, y]) => self.called.pushed([self.side * x * 60.0, y * 60.0]),
                 None if asked.pushed != [0.0; 2] => self.called.push([self.side * asked.pushed[0], asked.pushed[1]]),
                 None => {}
@@ -284,11 +289,11 @@ impl Displays {
         if self.called.ringing() {
             match a {
                 Act::Key(down) => self.called.key(down),
-                Act::Left => self.called.pushed([-40.0 * self.side, 0.0]),
-                Act::Right => self.called.pushed([40.0 * self.side, 0.0]),
-                Act::Down => self.called.pushed([0.0, 40.0]),
+                Act::Left => self.called.chosen([-40.0 * self.side, 0.0]),
+                Act::Right => self.called.chosen([40.0 * self.side, 0.0]),
+                Act::Down => self.called.chosen([0.0, 40.0]),
                 Act::Up => self.called.pushed([0.0; 2]),
-                Act::Do | Act::Done | Act::One(_) | Act::Outside | Act::Avoids | Act::Back | Act::Tab(_) => {}
+                Act::Do | Act::Done | Act::One(_) | Act::Outside | Act::Avoids | Act::Back | Act::Tab(_) | Act::Zoom(_) => {}
                 Act::OnLand => self.fewer = true,
             }
             return;
@@ -306,6 +311,9 @@ impl Displays {
             Act::Right => self.aside(1.0),
             Act::Tab(by) if self.called.takes_keys() && self.called.hand == Icon::Go => self.go.aside((self.side * f64::from(by)) as isize),
             Act::Tab(_) => {}
+            // (Whichever display is in hand: nothing else is seen from nearer or farther.)
+            Act::Zoom(by) if self.called.is_out(Icon::Under) => self.under.nearer(isize::from(by)),
+            Act::Zoom(_) => {}
             // (A mark of one's own in hand: held, it is taken off; let go before, it is picked.)
             Act::Do if self.called.takes_keys() && self.called.hand == Icon::Go && self.go.begins() => {}
             Act::Do => self.done(),
@@ -326,7 +334,8 @@ impl Displays {
         match self.called.hand {
             Icon::Go => self.go.on(by),
             Icon::Ship => self.ship.on(by),
-            Icon::Under => self.under.on(by),
+            // (It has no rows: nearer and farther have their own keys.)
+            Icon::Under => {}
         }
     }
     fn aside(&mut self, by: f64) {
@@ -503,7 +512,6 @@ impl Displays {
                 1.0 - HIDDEN * v
             });
         }
-        self.go.marked(painter, n);
         self.small.begin(if painter.own > 0.0 { painter.own } else { painter.unit });
         let h = &mut Hand::new(painter, &sheet);
         let told =
@@ -576,8 +584,9 @@ pub enum With {
     /// Up and down in the one in hand; left and right; what is in hand done, by its key, by it held; their key tapped, held, let go; the ring pushed.
     Along,
     Aside,
-    /// The tabs' own keys.
+    /// The tabs' own keys; what is seen from nearer's and farther's.
     Tabs,
+    Zoom,
     Do,
     DoHeld,
     Key,
@@ -593,6 +602,8 @@ pub enum Free {
     Land,
     Shown,
 }
+/// A controller's stick pushed so far of all its way chooses, in their ring; less, it looks at one.
+const CHOSEN: f64 = 0.75;
 impl Free {
     /// As the hints say it.
     pub fn does(self) -> Option<&'static str> {
@@ -640,7 +651,7 @@ impl Displays {
             put(With::Do, self.ship.does());
         }
         if c.takes_keys() && c.hand == Icon::Under {
-            put(With::Along, "Nearer, farther");
+            put(With::Zoom, "Nearer, farther");
             let [aside, does] = self.under.does();
             if let Some(s) = aside {
                 put(With::Aside, s);
@@ -688,7 +699,17 @@ mod tests {
         assert_eq!(core::mem::take(&mut d.presses), sim::beat::RAMP);
         d.act(Act::One(2));
         assert!(d.called.is_out(Icon::Ship) && d.called.is_out(Icon::Under) && d.called.hand == Icon::Under);
-        assert!(d.hints().iter().flatten().any(|h| *h == (With::Along, "Nearer, farther")));
+        assert!(d.hints().iter().flatten().any(|h| *h == (With::Zoom, "Nearer, farther")));
+        d.under.step(9.0, (Mode::Flight, Some(500.0)));
+        let far = d.under.reach();
+        d.act(Act::Up);
+        d.under.step(9.0, (Mode::Flight, Some(500.0)));
+        assert_eq!(d.under.reach(), far, "its rows' ways are not for it");
+        for (by, to) in [(-1, far + 1.0), (1, far)] {
+            d.act(Act::Zoom(by));
+            d.under.step(9.0, (Mode::Flight, Some(500.0)));
+            assert_eq!(d.under.reach(), to);
+        }
         d.act(Act::One(2));
         d.act(Act::One(1));
         assert!(!d.any(), "its own key again puts it away");
@@ -702,11 +723,15 @@ mod tests {
             d.called.step(1.0 / 60.0);
         }
         assert_eq!((d.takes(), d.hints()[1]), ([false, true], Some((With::LetGo, "Leave it so"))));
-        d.act(Act::Right);
+        let mut pushed = Shown::default();
+        pushed.pushed = [90.0, 0.0];
+        d.asked(&pushed);
         assert_eq!((d.called.ring.way, d.hints()[1]), (Some(Icon::Ship), Some((With::LetGo, "Keep it out"))));
+        // (By a way, at once.)
         d.act(Act::Down);
-        d.act(Act::Key(false));
         assert!(d.called.is_out(Icon::Under) && !d.called.is_out(Icon::Ship) && !d.called.ringing());
+        d.act(Act::Key(false));
+        assert!(d.called.is_out(Icon::Under));
         // (Both at once, the key let go before the ring had come by itself.)
         d.act(Act::Key(true));
         d.act(Act::Right);
@@ -719,7 +744,7 @@ mod tests {
             d.called.step(1.0 / 60.0);
         }
         let mut told = Shown::default();
-        told.stick = Some([-0.9, 0.1]);
+        told.stick = Some([-0.6, 0.1]);
         d.asked(&told);
         assert_eq!(d.called.ring.way, Some(Icon::Go));
         (told.stick, told.pushed) = (None, [90.0, 0.0]);
@@ -727,11 +752,12 @@ mod tests {
         assert_eq!(d.called.ring.way, Some(Icon::Ship));
         // (From the co-pilot's seat the list is on the right, the jumper on the left.)
         d.side = -1.0;
-        for (way, out) in [(Act::Right, Icon::Go), (Act::Left, Icon::Ship), (Act::Down, Icon::Under)] {
-            d.act(way);
+        for (way, out) in [([0.6, 0.0], Icon::Go), ([-0.6, 0.0], Icon::Ship), ([0.0, 0.6], Icon::Under)] {
+            told.stick = Some(way);
+            d.asked(&told);
             assert_eq!(d.called.ring.way, Some(out));
         }
-        told.stick = Some([0.9, 0.1]);
+        told.stick = Some([0.6, 0.1]);
         d.asked(&told);
         assert_eq!(d.called.ring.way, Some(Icon::Go));
         (told.stick, told.pushed) = (None, [-90.0, 0.0]);
@@ -739,6 +765,12 @@ mod tests {
         assert_eq!(d.called.ring.way, Some(Icon::Ship));
         d.let_go();
         assert!(!d.called.ringing() && !d.called.is_out(Icon::Ship));
+        // (Pushed all the way, at once.)
+        d.act(Act::Key(true));
+        (0..20).for_each(|_| d.called.step(1.0 / 60.0));
+        (told.stick, told.pushed) = (Some([-0.9, 0.1]), [0.0; 2]);
+        d.asked(&told);
+        assert!(!d.called.ringing() && d.called.is_out(Icon::Ship));
     }
     /// The ramp open in flight, the ground met soon, the path come down: told as wrong by the display that shows it; not hovering, nor late enough to wait.
     #[test]

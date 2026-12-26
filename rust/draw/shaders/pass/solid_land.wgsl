@@ -6,7 +6,7 @@ fn solidLine_(v: f32, wide: f32) -> f32 {
   return 1.0 - smoothstep(wide - 0.5, wide + 0.5, d);
 }
 
-// A pixel of a piece of land: its relief shaded, a grid on it, its water flat and dark, green where one may set down, red where the jumper's way comes
+// A pixel of a piece of land: its relief shaded, a grid on it that lies on the ground and goes by with it, its water flat and dark, green where one may set down, red where the jumper's way comes
 // near; its cut sides darker to their foot; none of it past its far end.
 @fragment
 fn pixels(in: SolidLand) -> @location(0) vec4f {
@@ -15,7 +15,7 @@ fn pixels(in: SolidLand) -> @location(0) vec4f {
   let foot = (*s).own[2].z;
   let low = (*s).low.rgb;
   let t = in.told;
-  let grid = max(solidLine_(in.place.x * cells.x, 0.55), solidLine_(in.place.z * cells.y, 0.55));
+  let grid = max(solidLine_(in.ground.x, 0.55), solidLine_(in.ground.y, 0.55));
   let to_eye = normalize(in.way);
   let strong = (*s).how.x;
   var c: vec4f;

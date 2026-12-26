@@ -277,7 +277,7 @@ fn jumper(f: &Flown, p: &crate::piloting::Piloting, out: &mut Vec<ui::DevLine>) 
     out.push(Head(if p.flying.aloft.is_some() { "THE JUMPER, IN SPACE" } else { "THE JUMPER" }));
     out.extend(seat(f).map(|s| Row("Sat in", s)));
     out.push(Row("Power", if f.power.on { "on" } else { "off" }.into()));
-    out.push(Row("Engine", format!("{}, {}, wound up {:.0} %", if b.on { "on" } else { "off" }, if b.flies { "flight" } else { "hover" }, b.drive * 100.0)));
+    out.push(Row("Engine", format!("{}, {}, wound up {:.0} %", if b.on { "on" } else { "off" }, if b.flies { "flight" } else if p.flying.orbits { "orbit" } else { "hover" }, b.drive * 100.0)));
     out.push(Row("Speed", format!("{fast:.1} m/s, {:.0} km/h", fast * 3.6)));
     out.push(Row("Throttle", format!("{:.0} %", f.controls.throttle() * 100.0)));
     out.extend(f.hud.modes.arriving.told(p, r).map(|t| Row("Goes to", t)));

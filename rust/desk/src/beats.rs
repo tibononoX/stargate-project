@@ -34,7 +34,7 @@ impl Flown {
         let beats = self.paced.beats.due(s);
         for _ in 0..if self.wading.is_some() { 0 } else { beats } {
             let ship = self.ship.as_ref().map(|p| p.flying.ship);
-            let seen = Seen { walks: self.walks, seated: self.seated, pilots: self.pilots(), on: ship.is_some_and(|b| b.on), flies: ship.is_some_and(|b| b.flies), shows: self.hud_takes(), tabs: self.hud_tabs(), outside: self.chased.as_ref().and_then(Chased::orbit) };
+            let seen = Seen { walks: self.walks, seated: self.seated, pilots: self.pilots(), on: ship.is_some_and(|b| b.on), flies: ship.is_some_and(|b| b.flies), shows: self.hud_takes(), tabs: self.hud_tabs(), zooms: self.hud_zooms(), outside: self.chased.as_ref().and_then(Chased::orbit) };
             let mouse = core::mem::take(&mut held.mouse);
             let mut a = self.controls.read(held, mouse, seen, &self.at, (h, speed), BEAT);
             self.brought(&mut a, BEAT);
@@ -187,7 +187,7 @@ impl Flown {
         // (Its headlight switched while it is powered, its engine on or off; out with its power, on again with it if it was.)
         self.torch.head ^= a.does & LIGHTS != 0 && self.power.on;
         if a.does & MODE != 0 && b.on {
-            *b = b.flight_mode(!b.flies);
+            ship.flying.other_mode(!a.itself);
         }
     }
     /// Sat in its pilot's seat, wherever one is: for what is tried without walking to it.

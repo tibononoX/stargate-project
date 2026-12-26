@@ -18,10 +18,8 @@ What one sees on a trip through the gate: today's trip moment by moment (the las
 - `sim/src/trip/clouds.rs`
 - `sim/src/trip/told.rs`
 - `sim/src/trip/told/made.rs`
-- `sim/tests/trip_told.rs`
 - `sim/tests/trip_foretold.rs`
 - `rules/src/galaxy/place/way.rs`
-- `rules/tests/wormhole_way.rs`
 - `draw/src/trip.rs`
 - `draw/shaders/trip.wgsl`
 - `draw/shaders/whiten.wgsl`
@@ -62,8 +60,6 @@ Another look of the tunnel: a `WormholeParams`.
 
 ## What must hold
 
-- The trip's numbers and all the card is handed are today's: `a_trip_goes_and_is_told_as_today_s`, `its_mesh_and_its_clouds_are_today_s`, `its_pure_parts_are_today_s`.
-- The way through the galaxy is today's: `a_wormholes_way_is_todays`.
 - The bands stand straight while the stars spread, and the way bends again as the last of them go, with no jump: `the_way_is_straight_while_the_stars_spread_and_bends_as_they_go`.
 - A trip ends in the world dialled: `one_steps_through_the_gate_to_the_world_dialled`.
 - The white at its end comes when it was foretold, within a twentieth of a second, whenever the world there is ready (ticket 86): `the_white_at_a_trip_s_end_comes_when_it_is_foretold`.

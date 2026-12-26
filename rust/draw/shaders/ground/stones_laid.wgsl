@@ -26,7 +26,8 @@ var<private> laidDeep_: f32 = 0.0;
 var<private> laidHigh_: f32 = -1.0;
 var<private> laidBank_: f32 = 0.0;
 
-// `p` its place on the chart, `q` and `way` its way on the globe; `up`: how its big forms face the sky; `clear`: how much of the ground nothing hides them on;
+// `p` its place on the chart, `q` and `way` its way on the globe; `up`: how it faces the sky, by its big forms or its gullies, whichever is steeper (by the first alone, stones lay smeared down a
+// gully's wall: ticket 124); `clear`: how much of the ground nothing hides them on;
 // `snow`: how much of it the season's lies on; `gravel`: a river's or a shore's; how high over the sea, m.
 fn stonesTold_(q: vec3f, p: vec2f, way: vec3f, up: f32, clear: f32, snow: f32, gravel: f32, seaOver: f32, px: f32) {
   laidMuch_ = Much_(vec3f(0.0), vec3f(0.0), 0.0, 1.0, 0.25);

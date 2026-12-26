@@ -40,7 +40,7 @@ What a page keeps: a number more in `Finer`, a texture in `pages.rs`, its reader
 
 ## What must hold
 
-- The land, the sky and the light of ten views, from a seed, a place and an hour alone, are today's: `whole_worlds_are_drawn_as_today` (on a machine that has them).
+- The ground seen from high up has all its pages: `the_ground_seen_from_high_up_has_all_its_pages`.
 
 ## Why so
 

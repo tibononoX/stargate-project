@@ -30,6 +30,8 @@ const GROWN: u32 = 6145;
 const COLOURS: u32 = 6148;
 /// How far a stem goes a step, m.
 const STEP: f64 = 0.07;
+/// How thick a stem is drawn at the least at each level, its radius, m: a pixel or two from where that level is seen, or its leaves hang from nothing.
+const SEEN: [f64; 3] = [0.012, 0.022, 0.04];
 /// One loose card of leaves at a place so wide, m, at the most.
 const PLACE: f64 = 0.24;
 /// How far apart its mats lie, of their half-width; the least of these, and the most, m.
@@ -306,7 +308,7 @@ impl Growing<'_> {
                 self.cards.push(card);
             }
         }
-        self.stems.push(Stem { pts, hung, girth: 0.35 * self.girth });
+        self.stems.push(Stem { pts, hung, girth: 0.5 * self.girth });
     }
     /// All of it, as its world's habit has it: what climbs and what creeps at each foot of the gate, under its opening, at the DHD, from the spots
     /// it spread from; then what hangs from high up.
@@ -491,21 +493,23 @@ impl Growing<'_> {
         self.flats.retain(|_| is.next().unwrap_or(false));
     }
     /// Laid as corners at a level: its mats, each a square alone from afar; its loose cards fewer and bigger the farther it is seen from; its stems the
-    /// thickest alone, near.
+    /// thickest alone, near; what hangs with its stem at every level (without it its leaves hung in the air before the ring).
     fn laid(&self, c: &Climber, cols: &([V3; 2], V3), level: usize) -> Mesh {
         let mut m = Mesh { out: Vec::new() };
         let seen = [lerp(0.5, 0.9, self.lush), 0.9, 9.0][level];
         // (Under a heap of leaves few of them show.)
         let every = 1 + (3.0 * self.lush) as usize;
-        for s in self.stems.iter().filter(|s| s.girth > seen * self.girth).step_by(every).chain(self.stems.iter().filter(|s| level == 0 && s.hung.is_some())) {
+        for s in self.stems.iter().filter(|s| s.hung.is_none() && s.girth > seen * self.girth).step_by(every).chain(self.stems.iter().filter(|s| s.hung.is_some())) {
+            // (What hangs is young, greener and paler than what climbs: dark as old wood, no one saw it before a wood.)
+            let (thins, col) = if s.hung.is_some() { (0.7, stem_of(c, cols, 0.7)) } else { (0.35, stem_of(c, cols, 0.35)) };
             let step = 5 + 3 * level;
             let mut pts: Vec<V3> = s.pts.iter().step_by(step).copied().collect();
             if let (false, Some(end)) = ((s.pts.len() - 1).is_multiple_of(step), s.pts.last()) {
                 pts.push(*end);
             }
             let n = (pts.len() - 1).max(1) as f64;
-            let radii: Vec<f64> = (0..pts.len()).map(|i| s.girth * lerp(1.0, 0.35, i as f64 / n)).collect();
-            rope(&mut m, &Rope { pts: &pts, radii: &radii, sides: 3, flat: 1.0, twist: 0.0, aside: None }, c.wood, mat::ROPE + 0.449);
+            let radii: Vec<f64> = (0..pts.len()).map(|i| (s.girth * lerp(1.0, thins, i as f64 / n)).max(SEEN[level])).collect();
+            rope(&mut m, &Rope { pts: &pts, radii: &radii, sides: 3, flat: 1.0, twist: 0.0, aside: None }, col, mat::ROPE + 0.449);
         }
         leaves(&mut m, (&self.flats, &self.cards), c, cols, level);
         m
@@ -537,7 +541,10 @@ fn leaves(m: &mut Mesh, (flats, cards): (&[Flat], &[Card]), c: &Climber, (cols, 
             m.quad(k.map(|k| f.at[k].0), k.map(uv), col, stuff, k.map(|k| f.at[k].1));
         }
     }
-    for q in cards.iter().step_by(each) {
+    // (What hangs keeps more of its own: a few alone were no shoot.)
+    let hangs = [(1, 1.0), (2, 1.2), (3, 1.5)][level];
+    let loose = cards.iter().filter(|q| q.hung.is_none()).step_by(each).map(|q| (q, bigger));
+    for (q, bigger) in loose.chain(cards.iter().filter(|q| q.hung.is_some()).step_by(hangs.0).map(|q| (q, hangs.1))) {
         let col = of(q.tone, q.light, q.young);
         let (long, from) = (q.long * bigger, m.out.len());
         card(m, [q.a, add(q.a, mul(q.to, long))], HALF * long, q.face, col, stuff, |_| unit(add(q.face, [0.0, 0.3, 0.0])));
@@ -549,6 +556,10 @@ fn leaves(m: &mut Mesh, (flats, cards): (&[Flat], &[Card]), c: &Climber, (cols, 
 /// The half-width a mat may have nearest to one wanted, its leaves so long.
 fn half_of(long: f64, want: f64) -> f64 {
     LOTS.map(|n| n * long).into_iter().min_by(|a, b| (a / want).max(want / a).total_cmp(&(b / want).max(want / b))).unwrap_or(want).clamp(0.15, 0.6)
+}
+/// Its stems' colour: its wood's, so much of its leaves' own in it.
+fn stem_of(its: &Climber, (cols, _): &([V3; 2], V3), green: f64) -> V3 {
+    std::array::from_fn(|k| (1.0 - green) * its.wood[k] + green * cols[0][k])
 }
 /// How many leaves are painted on a mat so wide, as its place tells it.
 fn lot_of(half: f64, long: f64) -> f64 {
@@ -669,6 +680,24 @@ mod tests {
         });
         assert!(tops[0] > 0.3 && tops[0] < tops[1] && tops[1] < tops[2] && tops[2] > 4.0, "{tops:?}");
         assert!(grown(3, 0.6)[0].tree.full == grown(3, 0.6)[0].tree.full && grown(3, 0.6)[0].tree.full != grown(4, 0.6)[0].tree.full);
+    }
+    /// Whatever hangs before the ring hangs by a stem one sees, from near, from some way off and from afar.
+    #[test]
+    fn what_hangs_has_its_stem_from_afar_too() {
+        let mut seen = [0; 3];
+        for [whole, _] in (0..16).flat_map(|seed| [0.4, 0.8].map(|much| grown(seed, much))) {
+            let m = &whole.tree;
+            for (level, all) in [&m.full, &m.mid, &m.far].into_iter().enumerate() {
+                let of = |rope: bool| all.chunks_exact(STRIDE).filter(move |c| ((c[9] - mat::ROPE as f32).abs() < 0.5) == rope).map(|c| [f64::from(c[0]), f64::from(c[1]), f64::from(c[2])]);
+                let ropes: Vec<V3> = of(true).filter(|p| p[2].abs() > 0.2).collect();
+                for p in of(false).filter(|p| p[2] > 0.2 && p[1] > 2.2 && length([p[0], p[1] - 2.135]) < 2.2) {
+                    seen[level] += 1;
+                    assert!(ropes.iter().any(|r| length([r[0] - p[0], r[2] - p[2]]) < 0.7 && r[1] > p[1] - 0.7), "level {level}: {p:?} hangs from nothing");
+                }
+            }
+        }
+        println!("corners of what hangs in the ring, by level: {seen:?}");
+        assert!(seen.iter().all(|n| *n > 30), "{seen:?}");
     }
     /// Once the gate has opened nothing of it is left at the horizon nor in the splash's way, on any world; whole, some was.
     #[test]

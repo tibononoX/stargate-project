@@ -61,7 +61,8 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 - **Fly from the ground to other worlds**: hover, flight and space, with no cut
 - **Get up and walk about in flight**: walk in, sit, get up; its floor holds as it flies
-- **Speed, height and places on the glass**: heading too, shown on the windshield
+- **Coast in orbit**: in space the mode key keeps its speed, and its orbit is shown on the glass and on the planet itself
+- **Speed, height and places on the glass**: heading and a ladder of angles too, shown on the windshield; the greatest canyons, peaks and volcanoes named
 - **Screens to choose where to go**: the jumper itself, what lies under it, and marks of your own that are kept
 - **It lands itself at the place you pick**: it brings itself in; any touch gives it back
 - **Seen from outside, pods that open**: the camera trails it and leans with it; drive pods and weapon bays open and close as on the show

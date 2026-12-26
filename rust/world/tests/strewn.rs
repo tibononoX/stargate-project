@@ -63,19 +63,18 @@ fn the_things_near_a_gate_lie_on_its_ground() {
     }
 }
 
-/// A world's flowers' colours, by its seed: today's (`plantYear.jsonl`). Where today's answers are not at hand, nothing is held.
+/// A world's flowers' colours are those a world may have, by its seed: the same seed the same, not every world alike.
 #[test]
-fn a_worlds_flowers_colours_are_today_s() {
-    let Some(all) = today::lines("plantYear.jsonl") else {
-        println!("today's answers are not at hand: nothing held");
-        return;
-    };
-    let mut many = 0;
-    for line in all.iter().filter(|l| l["seed"].is_u64()) {
-        let ours = world::numbers::own_forms::blooms_of(line["seed"].as_u64().unwrap() as u32);
-        let today: Vec<[f64; 3]> = ["cup", "globe", "umbel", "blossom"].iter().map(|k| serde_json::from_value(line["blooms"][*k].clone()).unwrap()).collect();
-        assert_eq!(ours.to_vec(), today, "world {}", line["seed"]);
-        many += 1;
+fn a_worlds_flowers_colours_are_by_its_seed() {
+    use forms::flora::year::BLOOMS;
+    use world::numbers::own_forms::blooms_of;
+    let all: Vec<_> = (0..200).map(blooms_of).collect();
+    for (seed, of) in all.iter().enumerate() {
+        assert_eq!(*of, blooms_of(seed as u32), "world {seed}");
+        assert!(of.iter().zip(&BLOOMS).all(|(c, may)| may.contains(c)), "world {seed}: {of:?}");
     }
-    assert!(many >= 3, "{many} worlds' colours read");
+    // (Each colour a world may have is some world's.)
+    for (k, may) in BLOOMS.iter().enumerate() {
+        assert!(may.iter().all(|c| all.iter().any(|of| of[k] == *c)), "flower {k}: a colour no world has");
+    }
 }

@@ -43,7 +43,7 @@ The layers: `LAYER_`, and how many are hard, in `ledgesOf`. How deep each size i
 - Hard layers stand as cliffs on steep slopes alone, over a small part of them, and leave the land as high on the whole: `hard_layers_stand_as_cliffs_on_steep_slopes`.
 - No steps in the land, a few millimetres to a side: `the_land_has_no_steps` (it had thin tears of up to 1.7 m where a gully forked, its way switched at once from one sum to another, 2026-12-23).
 - The card and the processor give the same land with them: `the_card_answers_as_the_processor` ("living with its ranges").
-- Today's land has none (`Facts::ranges` off, `desk --old-look`): `the_relief_is_today_s`.
+- Today's land has none (`Facts::ranges` off, `desk --old-look`): `the_relief_is_as_its_long_sums_have_it`.
 
 ## Why so
 

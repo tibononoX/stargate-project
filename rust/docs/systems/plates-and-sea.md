@@ -56,7 +56,7 @@ A regime: its volcanoes in `big_volcanoes`, its lattices in `Lattice::of`, its a
 
 ## What must hold
 
-- A world without plates is today's, through the map: `the_maps_are_today_s`; one with plates is the Rust's own, kept.
+- A world with plates or without is what it was, through its map's lists: `every_list_is_as_it_was_by_its_sum`.
 - No two belts of a world are as wide and as high, to a tenth: `no_two_belts_of_a_world_are_alike`. The map's land is its squares' own, to a few metres: `the_map_s_land_is_the_squares_own`. An edge is as far as it is on the globe: `an_edge_is_as_far_as_it_is`.
 - Land is worn, never raised nor drowned by it, and higher land stays higher: `land_is_worn_never_raised_nor_drowned`.
 - What a crater holds, written as a number, is its shape summed: `the_craters_hold_what_is_written`.

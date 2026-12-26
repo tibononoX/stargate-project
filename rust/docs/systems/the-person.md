@@ -20,7 +20,6 @@ The person one plays, as Play in 3D has him (or her: `?who=woman`): the model re
 - `forms/src/person/pose/arms.rs`
 - `forms/src/person/skeleton.rs`
 - `forms/src/person/skin.rs`
-- `forms/tests/person_model.rs`
 - `sim/src/person.rs`
 - `sim/src/person/body.rs`
 - `sim/src/person/body/finish.rs`
@@ -71,9 +70,7 @@ Another figure: its two files and its line in `FIGURES`, a manner in `holds`. **
 
 ## What must hold
 
-- Both models, their buffers and 240 seeded poses are today's: `the_models_are_todays`, `the_buffers_are_todays`, `the_poses_are_todays`.
 - Seen from behind once the view key is pressed twice, the camera at the middle distance: `he_is_seen_from_behind`.
-- The recorded motion, the style, the draw list and three minutes of his body in motion are today's: `how_he_goes_is_todays`, `the_recordings_are_todays`, `he_is_drawn_as_today`, `he_moves_as_today`.
 - Standing by a wall (or a rock), his hand is pushed out of it towards him, as far as his own thigh lets it (today's `clearOfWalls`; on open ground, walking or running as recorded, nothing is asked of it, as today's): `his_hands_are_kept_clear_of_what_he_stands_by`.
 
 ## Why so

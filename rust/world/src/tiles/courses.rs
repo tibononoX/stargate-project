@@ -62,7 +62,7 @@ pub fn courses(plan: &MapPlan, map: &GlobeMap, planes: &Planes) -> Vec<Course> {
     all
 }
 /// The place whose way aside leads to `p`, from the last guess `d` and where that one leads.
-fn back(p: V3, d: V3, led: V3) -> V3 {
+pub(super) fn back(p: V3, d: V3, led: V3) -> V3 {
     unit(core::array::from_fn(|k| p[k] + d[k] - led[k]))
 }
 /// A river's cells from its mouth up, the greatest that flows into each, while enough flows.

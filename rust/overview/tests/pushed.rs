@@ -59,6 +59,24 @@ fn the_live_build_is_the_one_its_image_names() {
     assert!(waits.lacks == 2 && waits.next.is_some());
     names(&more);
     assert_eq!(read().map(|p| (p.lacks, p.next)), Some((0, None)));
+    // Its time is the game's own on that branch: the site pushed alone, later, is the same build.
+    let dated = |file: &str, when: &str| {
+        std::fs::create_dir_all(dir.join(file).parent().expect("a folder")).expect("a folder");
+        std::fs::write(dir.join(file), when).expect("a file");
+        g(&["add", "."]);
+        let made = Command::new("git")
+            .arg("-C")
+            .arg(&dir)
+            .args(["-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-q", "-m", file])
+            .env("GIT_COMMITTER_DATE", when)
+            .status();
+        assert!(made.expect("git").success());
+        g(&["rev-parse", "HEAD"])
+    };
+    dated("rust/world/a.rs", "2026-12-20T10:00:00Z");
+    dated("rust/docs/a.md", "2026-12-21T10:00:00Z");
+    names(&dated("server/a.ts", "2026-12-22T10:00:00Z"));
+    assert_eq!(read().map(|p| p.at), Some(1_797_760_800_000));
     std::fs::remove_dir_all(&dir).ok();
 }
 

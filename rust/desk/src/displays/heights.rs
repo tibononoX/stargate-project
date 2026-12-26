@@ -151,8 +151,9 @@ pub fn level(up: V3) -> [V3; 2] {
         let l = (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt();
         a.map(|v| v / l)
     };
+    // (Across, up and back turned as the land's own three are: the other way round, all was laid left for right till 2026-12-26.)
     let x = unit(cross(a, up));
-    [x, cross(up, x)]
+    [x, cross(x, up)]
 }
 /// The job: one round piece read, a row at a time while it is wanted.
 fn read(r: &mut Room, wanted: &Wanted<'_>) {
@@ -217,6 +218,8 @@ mod tests {
             for v in [dot(x, x) - 1.0, dot(z, z) - 1.0, dot(x, z), dot(x, up), dot(z, up)] {
                 assert!(v.abs() < 1e-12, "{up:?}: {v}");
             }
+            let back = [x[1] * up[2] - x[2] * up[1], x[2] * up[0] - x[0] * up[2], x[0] * up[1] - x[1] * up[0]];
+            assert!(dot(back, z) > 0.999, "{up:?}: turned over");
         }
     }
     /// The heights kept fit in the solids' list, after the land ahead's own.

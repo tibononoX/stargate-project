@@ -7,7 +7,7 @@ use base::sums::length;
 use by_hand::{Chart, UP, cross, dot, unit};
 use sim::air::Air;
 use sim::aloft::apses_of;
-use sim::drive::{nose_of, path_of};
+use sim::drive::{level_at, nose_of, path_of};
 use sim::flying::{Beat, Flying, Here, Land, Sky, beat};
 use sim::ship::{Ask, Body, FLIGHT, V3, World, flown};
 use sim::space::{self, Which};
@@ -17,6 +17,11 @@ const DT: f64 = 1.0 / 120.0;
 const EARTH: Here =
     Here { gravity: 9.81, radius: 6.371e6, sea: 0.0, air: Some(Air { sea: 1.225, hpa: 1013.25, scale: 8500.0, sound: 340.0 }), highest: 5000.0, spin: [0.0, 7e-5, 0.0] };
 
+/// The throttle that takes it so fast, m/s, level so high over the land, m.
+fn throttle_for(speed: f64, high: f64) -> f64 {
+    let [least, most] = level_at(high, f64::INFINITY, &FLIGHT);
+    ((speed - least) / (most - least)).clamp(0.0, 1.0)
+}
 /// At so fast, m/s, its stick held right over for three seconds, then let go: how fast it turns, degrees a second, how far its path is behind its nose then
 /// and a second after, degrees.
 fn turned(speed: f64) -> [f64; 3] {
@@ -36,7 +41,7 @@ fn turned(speed: f64) -> [f64; 3] {
     for k in 0..480 {
         let path = path_of(b.q, b.lags);
         let world = World { drift: Some(path.map(|c| c * (speed - 900.0).max(0.0))), top: Some(1e5), ..World::plain(9.81, &ground) };
-        let throttle = (speed.min(900.0) - 30.0) / 970.0;
+        let throttle = throttle_for(speed.min(900.0), 5000.0);
         b = flown(&b, &Ask { throttle, yaw: if k < 360 { 1.0 } else { 0.0 }, ..Ask::default() }, &world, DT, &FLIGHT);
         let nose = ways_in(b.q)[2];
         let behind = dot(unit(b.v), nose).clamp(-1.0, 1.0).acos().to_degrees();
@@ -78,7 +83,7 @@ fn changes(f: &sim::ship::Flight, (high, speed): (f64, f64), flies: bool) -> [f6
         if k == 60 {
             b = b.flight_mode(!flies);
         }
-        let throttle = if b.flies { if flies { (speed - 30.0) / 670.0 } else { 0.75 } } else { 0.0 };
+        let throttle = if b.flies { if flies { throttle_for(speed, high) } else { 0.75 } } else { 0.0 };
         b = flown(&b, &Ask { throttle, ..Ask::default() }, &world, DT, f);
         let push = b.drove.map(|c| c / 9.81);
         if k > 60 {

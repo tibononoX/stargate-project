@@ -16,10 +16,10 @@ place is picked ([its displays](the-jumpers-hud-displays.md)).
 - `desk/src/arriving.rs`
 - `desk/src/bringing.rs`
 
-**Door**: `sim::arrive`: `To`, `OVER_PLACE`, `HOVERS`, `BESIDE`, `EASES`, `NEARS_OUT`, `LEVELS`, `Route` (`of`, `told`, `at`, `long`), `Rules` (`of`, `over`, `level`, `nears`, `sea`, `radius`, `flight`), `time_left`. `sim::bring`: `Bring` (`new`, `set`, `beat`), `Sees`, `Gives`, `Stands`, `heads`, `NOSE`, `ALONE`, `LEAST`.
+**Door**: `sim::arrive`: `To`, `OVER_PLACE`, `HOVERS`, `BESIDE`, `EASES`, `NEARS_OUT`, `LEVELS`, `Route` (`of`, `told`, `at`, `long`), `Rules` (`of`, `over`, `over_land`, `level`, `nears`, `sea`, `radius`, `flight`), `time_left`. `sim::bring`: `Bring` (`new`, `set`, `beat`), `Sees`, `Gives`, `Stands`, `heads`, `NOSE`, `ALONE`, `LEAST`.
 `desk::arriving`: `Aim`, `Soon`, `Arriving` (`target`, `bringing`, `left`, `told`, `on`, `step`, `over`), `Read` (`of`; `free`: nothing keeps it off the ground, its mode amber), `CLIMB`; `Piloting::from_middle`. `desk::bringing`: `Bringing` (`off`, `says`, `has`, `since`, `has_it`, `by`, `let_go`, `beat`).
 
-Door sum: `8aef7808`
+Door sum: `3de2e6dd`
 
 ## In and out
 
@@ -34,9 +34,9 @@ two places where the straight way touches it, up to it first if it is lower. To 
 down as steeply to 60 m over the ground 700 m before it, and in low. To a body, to 100 km over it, or a quarter over where space begins there.
 
 **The time** (`time_left`): 96 places of that way at the most, each at a share of what is left, nearer each other as it nears; at each the most it may go there by the flight's own functions (`space_most`, `limits_of`, `grows_in`), the throttle's
-share of it, looked at nearer by halves where it must be far slower, as down into the air; to a place of the ground never more than it can slow down from (`Rules::nears`: by three tenths of what flight mode can, a tenth of its most a second, its drive's part more from 16 km off, to 45 m/s at 220 m, then as hovering, to 25 m beside it), over a body no faster than its hand would go, and its stop there added (14.5 s from 4 km off, less from slower), since it is to stop there; between them its speed grows and falls as the drive's does. It goes down the way as it is really flown (`Route::told`): out of the air at 119 km/s the jumper turns down some
+share of it, looked at nearer by halves where it must be far slower, as down into the air; to a place of the ground never more than it can slow down from (`Rules::nears`: by three tenths of what flight mode can, a fifth of its most a second; its speeds by its height over the land, as high as it is under it and at the place, `Rules::over_land`; its drive's part more from 16 km off, to 45 m/s at 220 m, then as hovering, to 25 m beside it), over a body no faster than its hand would go, and its stop there added (14.5 s from 4 km off, less from slower), since it is to stop there; between them its speed grows and falls as the drive's does. It goes down the way as it is really flown (`Route::told`): out of the air at 119 km/s the jumper turns down some
 1.2 s after its way does, so it comes down nearer the place and steeper; by the way itself (`Route::of`) a third too much was told, half way. Four times a second (`Arriving`); between, it counts down, and a small difference is taken by and by, so that the figure never jumps. None where it would take over 6 hours.
-Hovering, the distance over the speed, but while it is brought in.
+Hovering, the distance over the speed, but while it is brought in; so in orbit mode.
 
 **The hand** (`Bring`): it looks some way ahead on the way and turns the nose there, asks for a speed that would take it to the end in 2.5 s (in the air, to a place of the ground, `Rules::nears`), never past the throttle the pilot had set; ten times a second it looks at the land eight places ahead, 10 s of its way, and rises to pass 200 m
 over it, less as it nears the end; within 220 m of a place (or 2.5 s) it goes on in hover, level, to 25 m beside it and 30 m up; over a body it brings its nose down to the horizon, then hovers. It gives a pilot's asks only (`Gives`: the ways, the throttle, the mode), before they are kept: a flight played again is the same.

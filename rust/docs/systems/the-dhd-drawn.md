@@ -18,7 +18,6 @@ The DHD where it stands beside its gate, drawn as today's Play in 3D draws it (`
 - `forms/src/dhd/picture.rs`
 - `forms/src/dhd/picture/font.rs`
 - `forms/src/dhd/picture/fill.rs`
-- `forms/tests/dhd_told.rs`
 - `forms/tests/dhd_picture.rs`
 - `tools/today/symbols.mjs`
 
@@ -50,8 +49,7 @@ Another gate's DHD: `Dhded::new` with its address and point of origin.
 
 ## What must hold
 
-- What it is told is what today's tells: 60 drawings on three worlds (keys pressed and lit, the lights stepped, eyes round it, lights, whole and its lights alone), 840 uniforms, 21,420 numbers, to the bit: `the_card_is_told_what_today_s_is` (forms' `dhd_told`).
-- Its symbols' picture is today's in its layout, its letters, their turns and their boxes; its edges are near, not equal (another writer of text than Windows's): 2.5 % of pixels over 8 of 255 apart, mean 1.07, none away from an edge: `the_symbols_picture_is_near_today_s`, `the_picture_s_layout`.
+- Its symbols' picture has each key's symbol in its own cell, as big as it goes there and in its middle, its smaller sizes as bright: `the_picture_s_layout`.
 
 ## Why so
 

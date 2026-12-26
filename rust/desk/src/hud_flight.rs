@@ -102,7 +102,13 @@ pub fn flight(p: &mut Painter, (l, glass): (&Laid<'_>, &Glass<'_>), edged: &Edge
         }
         return;
     }
-    let Some(h) = horizon(l.lens, l.rail.side) else { return };
+    let Some(h) = horizon(l.lens, l.rail.side) else {
+        // (The level off the window, climbing or diving: its heading is told all the same.)
+        if let (Some(at), Some(g)) = (edged.between.filter(|q| glass.through(*q)), level) {
+            named(p, at, degrees(g, s.north, s.east));
+        }
+        return;
+    };
     let (mut h, cross) = oriented(l, edged.sign, h);
     if let Some((c, n)) = cross.filter(|(c, _)| glass.through(h.place(h.along_to(*c) + PAST * u))) {
         let end = [c[0] + n[0] * 18.0 * u, c[1] + n[1] * 18.0 * u];

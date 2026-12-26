@@ -13,7 +13,7 @@ pub const REFS: &str = "refs/remotes/origin";
 /// The build that is live.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Pushed {
-    /// When its image was there.
+    /// When the game it holds last changed on its branch; its image's own time, where that never did: a push of the site alone moves no game.
     pub at: i64,
     /// How many of the trunk's commits, the newest, it hasn't; when the newest it has came in: 0, further back than they are read.
     pub lacks: usize,
@@ -34,6 +34,8 @@ pub fn read(repo: &Path, trunk: &[Commit]) -> Option<Pushed> {
     let told = last("%ct%x1f%s", IMAGE)?;
     let (at, of) = image(&told)?;
     let lacks = git(repo, &["rev-list", "--count", "--first-parent", &format!("{of}..{TRUNK}"), "--"])?.trim().parse().ok()?;
+    let game = git(repo, &["log", "-1", "--first-parent", "-m", "--format=%ct", of, "--", "rust", ":(exclude)rust/docs", ":(exclude)rust/overview"]);
+    let at = game.and_then(|t| t.trim().parse::<i64>().ok()).map_or(at, |t| t * 1000);
     let sent = last("%ct %H", SENT).unwrap_or_default();
     let next = sent.trim().split_once(' ').filter(|(_, id)| *id != of).and_then(|(at, _)| at.parse::<i64>().ok()).map(|t| t * 1000);
     Some(Pushed { at, lacks, till: trunk.get(lacks).map_or(0, |c| c.at), next })

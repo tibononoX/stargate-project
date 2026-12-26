@@ -1,27 +1,25 @@
 //! The far grass's pictures, each kind's painted from its genes and its own seed (the plant maker's slice 1, docs/plant-maker-plan/02-grasses.md,
 //! "Tested"): the same by seed to the byte, apart by seed, by habit and by section; no head cut off at the top; 32 a kind painted quickly; and
-//! today's nine, given as genes, seen far off as they were on screen. A sheet of a few kinds' pictures, for the eye: `--ignored`.
+//! the nine first ones seen far off as they were. A sheet of a few kinds' pictures, for the eye: `--ignored`.
 #![allow(clippy::unwrap_used)]
 use forms::grass::genes::{Family, Grass, Habit, Head, Section};
-use forms::grass::{EACH, GRASSES, HIGH, KINDS, PER_KIND, SLANTS, WIDE, card_pictures, card_sizes, seen_of, todays};
+use forms::grass::{EACH, GRASSES, HIGH, KINDS, PER_KIND, WIDE, card_pictures, card_sizes, seen_of, todays};
 
-/// Today's nine as the game showed them far off (`grassy.wgsl` `SEEN0_` to `SEEN2_`, from `grassSeen.ts`, read on screen on 2026-12-16): how much
-/// of their ground's colour and of straw, at each of `SLANTS`; `GRASSES`' order; and today's straw.
-const TODAY_SEEN: [[[f64; 2]; 3]; 9] = [
-    [[0.636, 0.384], [0.628, 0.391], [0.675, 0.355]],
-    [[0.809, 0.184], [0.792, 0.207], [0.828, 0.187]],
-    [[1.0, 0.0], [1.0, 0.0], [1.0, 0.0]],
-    [[0.515, 0.504], [0.511, 0.506], [0.56, 0.467]],
-    [[0.842, 0.15], [0.832, 0.161], [0.844, 0.154]],
-    [[0.463, 0.549], [0.459, 0.554], [0.503, 0.525]],
-    [[0.888, 0.1], [0.877, 0.113], [0.898, 0.096]],
-    [[0.738, 0.266], [0.738, 0.265], [0.791, 0.217]],
-    [[0.67, 0.342], [0.66, 0.355], [0.718, 0.308]],
+/// The nine grasses as they are seen far off, by the game's own measure (2026-12-26): how much of their ground's colour and of their own dry one, at each of
+/// `SLANTS`, in `GRASSES`' order.
+const SEEN: [[[f64; 2]; 3]; 9] = [
+    [[0.723, 0.231], [0.721, 0.233], [0.747, 0.206]],
+    [[0.845, 0.109], [0.840, 0.113], [0.851, 0.102]],
+    [[0.994, 0.0], [0.993, 0.0], [0.995, 0.0]],
+    [[0.599, 0.349], [0.598, 0.350], [0.634, 0.315]],
+    [[0.865, 0.118], [0.856, 0.125], [0.892, 0.093]],
+    [[0.531, 0.422], [0.530, 0.423], [0.569, 0.384]],
+    [[0.880, 0.094], [0.865, 0.107], [0.890, 0.086]],
+    [[0.792, 0.170], [0.791, 0.170], [0.812, 0.147]],
+    [[0.741, 0.221], [0.740, 0.221], [0.758, 0.200]],
 ];
-/// How far today's nine as genes may be seen from today's, either share at any slant: the measure finds today's own pictures within 0.028 of it,
-/// today's own painter with seeds other than its own as far as 0.06 (the savanna's straw), which each kind's seed now is.
-const NEAR_TODAY: f64 = 0.04;
-const STRAW: [f64; 3] = [0.6, 0.55, 0.38];
+/// How far they may be seen from that.
+const NEAR: f64 = 0.02;
 /// The most a kind's 32 pictures may take on one thread, ms (part 02: some 16).
 const PAINTED_IN: f64 = 16.0;
 
@@ -166,30 +164,18 @@ fn thirty_two_pictures_a_kind_are_painted_quickly() {
     }
 }
 
+/// The nine grasses keep their looks from afar: a change of how one is painted that changes them is seen here.
 #[test]
-fn today_s_nine_as_genes_are_seen_as_today() {
-    // (As a colour far off, on a meadow's green: today's its ground's share of it and straw; ours its ground's and its straw and heads, these its
-    // own colour (the owner, 2026-12-22: far off as near), which today's painted as straw made brighter.)
-    const GREEN: [f64; 3] = [0.3, 0.45, 0.16];
-    let kinds = todays();
-    let mut worst = (0.0, "");
-    for (k, g) in kinds.iter().enumerate() {
-        let seen = seen_of(g, &card_pictures(std::slice::from_ref(g), 0, PER_KIND));
-        let far: [f64; 3] = std::array::from_fn(|c| g.straw[c] + (g.head_tone[c] - g.straw[c]) * g.heads / (g.heads + g.dead).max(1e-4));
-        let mut line = format!("{:9}", GRASSES[k].name);
-        for (s, (ours, theirs)) in seen.iter().zip(&TODAY_SEEN[k]).enumerate() {
-            let ours: [f64; 3] = std::array::from_fn(|c| GREEN[c] * f64::from(ours[0]) + far[c] * f64::from(ours[1]));
-            let theirs: [f64; 3] = std::array::from_fn(|c| GREEN[c] * theirs[0] + STRAW[c] * theirs[1]);
-            let off = (0..3).map(|c| ours[c] - theirs[c]).fold(0f64, |most, o| if o.abs() > most.abs() { o } else { most });
-            line += &format!("  at {}: {:.3?} ({:+.3})", SLANTS[s], ours, off);
-            if off.abs() > worst.0 {
-                worst = (off.abs(), GRASSES[k].name);
-            }
-        }
-        println!("{line}");
+fn the_nine_are_seen_far_off_as_they_were() {
+    let seen: Vec<Vec<[f64; 2]>> = todays().iter().map(|g| seen_of(g, &card_pictures(std::slice::from_ref(g), 0, PER_KIND)).iter().map(|s| [f64::from(s[0]), f64::from(s[1])]).collect()).collect();
+    for (k, kind) in seen.iter().enumerate() {
+        println!("    {kind:.3?}, // {}", GRASSES[k].name);
     }
-    println!("the farthest from today's: {:.3} ({})", worst.0, worst.1);
-    assert!(worst.0 <= NEAR_TODAY, "{} seen {:.3} from today's", worst.1, worst.0);
+    for (k, kind) in seen.iter().enumerate() {
+        for (ours, was) in kind.iter().zip(&SEEN[k]) {
+            assert!((0..2).all(|n| (ours[n] - was[n]).abs() < NEAR), "{}: seen {ours:.3?}, it was {was:?}", GRASSES[k].name);
+        }
+    }
 }
 
 /// A sheet of a few kinds' pictures for the eye, `rust/out/grass-kinds-<wide>x<high>.rgba` (raw, four bytes a pixel, rows from the top): a row a

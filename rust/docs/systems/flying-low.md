@@ -65,7 +65,7 @@ What else must be kept over (a building) is told by `World::stands`; another hei
 - A tree is found from a line that passes near it, over a tile's edge too: `the_highest_tree_on_the_way_is_found`.
 - Let go of it goes into the ground, down on it and against a hillside, and is stopped by it, never under it; kept off it, it never strikes it: `let_go_into_the_ground_it_is_stopped_by_it` (`sim/tests/momentum.rs`).
 - What it remembers stays where it stands in the world: `a_top_stays_where_it_is`.
-- What it flies like otherwise is as it was: `it_flies_as_today`, `hover_and_flight_change_over_with_no_jolt`.
+- What it flies like otherwise is as it was: `hover_and_flight_change_over_with_no_jolt`.
 - No memory asked, it is kept in the ship's body: `a_frame_at_the_jumper_s_controls_asks_for_no_memory`.
 
 ## Why so

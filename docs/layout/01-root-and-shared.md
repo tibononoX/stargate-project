@@ -27,7 +27,7 @@ scripts/turnCheck.mjs whether a job's Rust code compiles, looked at while it wai
 scripts/turnSteps.mjs the steps a turn's scripts are to go through, and those it went through (seen by turnCap.ps1), for the bars of the owner's overview; turnSteps.test.mjs
 scripts/turnPictures.mjs  the pictures handed over with a finished piece, copied beside the turns for the overview's page Game (docs/workflow/3); turnPictures.test.mjs
 scripts/progress.mjs  what came into the game sent to the friends' page, its pictures as small WebP files (docs/FRIENDS_PAGE.md); progress.test.mjs, the site's tests too
-progress/             the friends' page, an app of its own on the VPS: server.mjs (Node alone), page/ (what the browser gets), Dockerfile; built by .github/workflows/progress.yml
+progress/page/        what the browser gets of the friends' page, /progress on the site (server/src/friends.ts; docs/FRIENDS_PAGE.md)
 scripts/turnTimed.mjs an ordinary turn that asks for frame figures is not run: they come from a timing alone (docs/workflow/1); turnTimed.test.mjs
 scripts/turnClear.mjs a build's own old scraps, cleared as its turn starts (docs/workflow/1); turnClear.test.mjs
 scripts/turnTold.mjs  what a session is told of the times it tells: by how much its last turns were off as it asks for one, how long it took as it ends; tested in turnTold.test.mjs

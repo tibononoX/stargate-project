@@ -14,13 +14,13 @@ How the wormhole opens and closes over time, as today's game has it after the sh
 - `sim/src/vortex/own.rs`
 - `sim/src/vortex/behind.rs`
 - `sim/src/horizon.rs`
-- `sim/tests/vortex.rs`
 - `sim/src/horizon/told.rs`
 - `sim/src/horizon/told/picture.rs`
 - `sim/tests/horizon_told.rs`
 - `sim/src/vortex/told.rs`
 - `sim/src/vortex/told/body.rs`
 - `sim/tests/vortex_told.rs`
+- `sim/tests/kawoosh_catches.rs`
 
 **Door**: `vortex`: `passage_of` (`Seen`, `Passage`), `OPEN_AT`, `WHEN`, `SHUTS`, `in_step`, `VORTEX_DEFAULTS` (`VortexParams`), `PHASES_OPENING`, `PHASES_CLOSING`; `disc` (`disc_at` and the disc's moments), `plume` (the vortex's puffs and bubbles), `own`, `behind`. `horizon`: `HORIZON`, `horizon_alpha`, `FADE_IN_MS`, `FADE_OUT_MS`, `Wave`, `wave_uniforms`, `MAX_WAVES`, `WAVE_SECONDS`, `HorizonParams`, `HORIZON_DEFAULTS`, `HORIZON_UNIFORMS`.
 
@@ -40,9 +40,8 @@ Another look of the vortex: a `VortexParams`.
 
 ## What must hold
 
-- The numbers are those the game runs by: `the_numbers_the_game_runs_by`.
-- It opens and closes as today's, every 10 ms, and what is asked with a hundred other sets of numbers is answered as today's: to the bit but where a sine or a power is taken (2e-13 at the most), and two of 33,754 bubble numbers one 32-bit step off: `it_opens_and_closes_as_today`, `what_is_asked_is_answered_as_today`.
-- What the card is told to draw the horizon's picture and its sheet is today's to the bit, 94 frames, 12,159 uniforms: `the_card_is_told_what_today_s_is`; its sheet: `its_sheet_is_today_s`.
+- The kawoosh catches who stands before the gate, as far as it reaches, and no other: `it_catches_who_stands_before_the_gate_and_no_other`.
+- The horizon's ripples are told as the rule has them, its picture as large as it is seen: `ripples_and_sizes`.
 
 ## Why so
 

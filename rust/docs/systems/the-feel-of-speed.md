@@ -14,10 +14,10 @@ read by the flight); its figures and the edge itself ([the HUD](the-jumpers-hud.
 - `draw/src/sped.rs`
 - `draw/shaders/sped.wgsl`, `draw/shaders/pass/sped_corners.wgsl`, `draw/shaders/pass/sped.wgsl`
 
-**Door**: `sim::felt`: `Going`, `Felt`, `felt`, `fast_of`, `Mode`, `Feeling` (`step`, one beat; `half_wider`, how much it widens the view), `WIDEST`, `Seat` (`with`, `step`, `turned`, `pushed`), `Moves`, `seat_push`, `trembles`, `own_ways`. `desk::sped`: `Sped` (`lay`), `Told`, `cruises`;
+**Door**: `sim::felt`: `Going`, `Felt`, `felt`, `fast_of`, `Mode` (`folded`, `out`: its pods in, out in space; `Orbit` both), `Feeling` (`step`, one beat; `half_wider`, how much it widens the view), `WIDEST`, `Seat` (`with`, `step`, `turned`, `pushed`), `Moves`, `seat_push`, `trembles`, `own_ways`. `desk::sped`: `Sped` (`lay`), `Told`, `cruises`;
 `Flown::sped_laid`. `draw::sped`: `Block`, `Mark`, `MOST`, `BLOCK`, `MARKS`; `Scene::sped_put`, `sped_has`, `sped_told`.
 
-Door sum: `5ab98f71`
+Door sum: `ac7d76ba`
 
 ## In and out
 
@@ -55,7 +55,6 @@ Anything else that goes by speed reads `Feeling`: never the speed itself. The ou
 - Three speeds a clear step apart, nothing at rest, `three_speeds_are_told_apart_and_rest_is_nothing`; the air presses by its limit and not in space, `the_air_presses_by_its_limit_and_not_in_space`.
 - From the seat its turns come through smooth, one's head hardly thrown: `from_the_seat_its_turns_come_through_smooth`; a frame between two beats looks between them, straight up too: `a_loop_is_drawn_with_no_frame_aside`.
 - In space mode one's hand alone moves the view: `in_space_one_s_hand_alone_moves_the_view`.
-- The seat of the web game is kept to the last figure, `its_views_follow_as_today`: ours is beside it.
 - Nothing is drawn where there is nothing to see, `nothing_is_drawn_where_there_is_nothing_to_see`; none in the middle of the view, and 1 c told from 50 c, `a_cruise_at_1_c_and_at_50_c_are_told_apart`; the grains turn as it turns, `they_turn_as_it_turns`.
 - Pushing is told from coasting by ear, and air from space from outside, `the_jumper_s_speed_is_told_by_ear`.
 - A frame of it asks for no memory, `a_frame_at_the_jumper_s_controls_asks_for_no_memory`: the grains' list is made once, `a_cruise_at_1_c_and_at_50_c_are_told_apart`.

@@ -306,7 +306,7 @@ fn flight_of(p: &crate::piloting::Piloting, throttle: f64, radius: f64, sea: Opt
     let (height, under) = match mode {
         Mode::Hover => (over.map_or((None, high), |r| (Some("R"), r)), Some(("alt", high))),
         Mode::Flight => ((None, high), over.map(|r| ("R", r))),
-        Mode::Space => ((None, high), f.aloft.as_ref().map(|a| ("AP", apoapsis(p, a, drive, radius) - sea.unwrap_or(0.0)))),
+        Mode::Space | Mode::Orbit => ((None, high), f.aloft.as_ref().map(|a| ("AP", apoapsis(p, a, drive, radius) - sea.unwrap_or(0.0)))),
     };
     Flight { mode, throttle: if b.flies { throttle } else { 0.0 }, nose, going, speed, height, under, engine: Engine::RUNS, read: Default::default() }
 }
@@ -323,7 +323,7 @@ fn height_over(p: &crate::piloting::Piloting, (others, axes): (&crate::switching
     let pull = its.map_or(sim::drive::GM_EARTH * o.mass / (o.radius * o.radius), crate::piloting::pull_of);
     let high = dot(a.p, a.p).sqrt() - radius - sea;
     let v = add(a.v, scale(ways_in(a.q)[2], p.driven()));
-    let under = if flight.mode == Mode::Space { ("AP", sim::aloft::apses_of(a.p, v, pull, radius)[0] - sea) } else { ("alt", high) };
+    let under = if flight.mode.out() { ("AP", sim::aloft::apses_of(a.p, v, pull, radius)[0] - sea) } else { ("alt", high) };
     (flight.height, flight.under) = ((None, high), Some(under));
     o.id
 }

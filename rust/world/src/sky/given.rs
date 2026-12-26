@@ -285,7 +285,9 @@ impl Sky {
         if open * now.kr * lum(now.light.main) < FAINT {
             return;
         }
-        f.u_auroraOn = two(super::northern::STRONGER / AURORA_STORE, if eye.y / 1000.0 > now.heights.floor { 1.0 } else { 0.0 });
+        // (Behind the clouds as the stars are, their land's light by `Hour::clear`: never quite none, which would tell that there are none.)
+        let through = if self.from_high { (1.0 - h.overcast).max(1e-3) } else { 1.0 };
+        f.u_auroraOn = two(super::northern::STRONGER * through / AURORA_STORE, if eye.y / 1000.0 > now.heights.floor { 1.0 } else { 0.0 });
         f.u_aurora_eye = three(eye.up.map(|c| c * (km + eye.y / 1000.0)));
         (f.u_aurora_pole, f.u_aurora_night) = (three(a.pole), three(a.night));
         let [from, to, shift] = [now.oval.equatorward, now.oval.poleward, now.oval.shift].map(|v| v * PI / 180.0);

@@ -133,7 +133,7 @@ impl crate::flown::Flown {
         let strong = if mode == Mode::Hover { outlined(high) } else { 0.0 };
         // (A white sheet's: what fog gives back is all that falls.)
         let g = self.moment.frame.u_mistFog;
-        let dark = if mode == Mode::Space { 0.0 } else { lacks([g.x, g.y, g.z]) * ridges(high) };
+        let dark = if mode.out() { 0.0 } else { lacks([g.x, g.y, g.z]) * ridges(high) };
         if much == Much::Off {
             return none;
         }
@@ -165,7 +165,7 @@ impl crate::flown::Flown {
                 *t = rows;
             }
         }
-        if much == Much::Outline || mode == Mode::Space {
+        if much == Much::Outline || mode.out() {
             return told;
         }
         // (The ridges, as the eye lacks light.)

@@ -262,16 +262,20 @@ impl<'a> Sink<'a> {
     }
 }
 
+/// Where what stands on the sill's middle before the eye has its foot on the window (px), and its ways right and up there.
+pub(crate) fn foot(l: &Laid<'_>, sign: f64) -> Option<([f64; 2], [f64; 2], [f64; 2])> {
+    let rail = l.rail;
+    let axis = rail.at_across(l.across);
+    let k = (rail.corner..rail.points.len()).min_by(|i, j| (rail.along[*i] - axis).abs().total_cmp(&(rail.along[*j] - axis).abs()))?;
+    let (foot, n) = (l.on[k]?, inward(l.on, k, sign)?);
+    let ln = n[0].hypot(n[1]).max(1e-9);
+    let up = [n[0] / ln, n[1] / ln];
+    Some((foot, if up[1] <= 0.0 { [-up[1], up[0]] } else { [up[1], -up[0]] }, up))
+}
 /// The hologram this frame, out of the sill's middle before the eye (the edge laid first: `sign`, the side of its rail the glass is on).
 pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, &Shown), kept: &mut Kept) {
     let Some(of) = r.of else { return };
-    let rail = l.rail;
-    let axis = rail.at_across(l.across);
-    let Some(k) = (rail.corner..rail.points.len()).min_by(|i, j| (rail.along[*i] - axis).abs().total_cmp(&(rail.along[*j] - axis).abs())) else { return };
-    let (Some(foot), Some(n)) = (l.on[k], inward(l.on, k, sign)) else { return };
-    let ln = n[0].hypot(n[1]).max(1e-9);
-    let up = [n[0] / ln, n[1] / ln];
-    let right = if up[1] <= 0.0 { [-up[1], up[0]] } else { [up[1], -up[0]] };
+    let Some((foot, right, up)) = foot(l, sign) else { return };
     if kept.bare {
         return said(p, (foot, right, up), shown.landing, (kept.word, kept.nearest));
     }
@@ -339,7 +343,7 @@ fn far_first(p: &mut Painter, from: usize, kept: &mut Kept) {
 }
 
 /// The beam from the sill to the block's front, .4 fading to nothing: bands across it.
-fn beam(p: &mut Painter, (foot, right, up): ([f64; 2], [f64; 2], [f64; 2])) {
+pub(crate) fn beam(p: &mut Painter, (foot, right, up): ([f64; 2], [f64; 2], [f64; 2])) {
     const BANDS: usize = 8;
     let tall = (FRONT - FOOT) / BANDS as f64;
     let u = p.unit;

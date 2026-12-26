@@ -2,9 +2,9 @@
 //! to it; gone down in thought by the same rules as the flight's (`drive`, `space`, `air`). It reads the flight and changes nothing in it. Pure.
 use base::sums::{acos, cos, length, sin};
 
-use crate::drive::{Meets, counted, from_rest, grows_in, space_most_of};
+use crate::drive::{Meets, counted, from_rest, grows_in, level_at, space_most_of};
 use crate::flying::{BODIES, Here, meets, tops};
-use crate::ship::{Flight, V3, add, closing_at, dot, guard_of, limits_of};
+use crate::ship::{Flight, V3, add, closing_at, dot, guard_of};
 use crate::space::{Body, FALL, WELL_TIME, Which, held_for};
 
 /// A place gone to: where it is from its world's middle in the land's frame, m; the body it is, or that it is on; how far from that body's middle it is
@@ -228,6 +228,8 @@ pub struct Rules<'a> {
     home: Meets,
     hands: f64,
     flight: &'a Flight,
+    /// Where one is and where one goes, and how high the land is there over the sea, m: flight mode's speeds go by how high one is over it.
+    lands: [(V3, f64); 2],
     /// How space mode meets each body, in their order.
     met: [Meets; BODIES],
 }
@@ -248,7 +250,17 @@ impl<'a> Rules<'a> {
         for (m, b) in met.iter_mut().zip(bodies) {
             *m = meets(b, home, flight);
         }
-        Rules { bodies, throttle, radius: here.radius, sea: here.radius + here.sea, home, hands, flight, met }
+        Rules { bodies, throttle, radius: here.radius, sea: here.radius + here.sea, home, hands, flight, lands: [([0.0; 3], 0.0); 2], met }
+    }
+    /// The same, the land so high over the sea where one is and where one goes.
+    pub fn over_land(self, here: (V3, f64), there: (V3, f64)) -> Rules<'a> {
+        Rules { lands: [here, there], ..self }
+    }
+    /// How high the land is taken to be at a place of the way, m over the sea.
+    fn lies(&self, at: V3) -> f64 {
+        let [(here, low), (there, high)] = self.lands;
+        let (gone, left) = (length(minus(at, here)), length(minus(there, at)));
+        low + (high - low) * gone / (gone + left).max(1.0)
     }
     /// The bodies, each with how space mode meets it.
     fn met(&self) -> impl Iterator<Item = (&'a Body, Meets)> {
@@ -268,18 +280,16 @@ impl<'a> Rules<'a> {
     pub fn flight(&self) -> &Flight {
         self.flight
     }
-    /// How fast flight mode goes level so high over the sea, m/s: at no throttle, and at all of it.
-    pub fn level(&self, altitude: f64) -> [f64; 2] {
-        let (limits, least) = limits_of(self.flight, altitude.max(0.0), altitude, 1.0);
-        let most = limits.forward.min(self.hands);
-        [least.min(most), most]
+    /// How fast flight mode goes level so high over the land, m/s: at no throttle, and at all of it.
+    pub fn level(&self, height: f64) -> [f64; 2] {
+        level_at(height, self.hands, self.flight)
     }
     fn may(&self, at: V3, ahead: V3) -> May {
         let high = length(at) - self.sea;
         let throttle = self.throttle.clamp(0.0, 1.0);
         // (By its own engines: what its height and what it closes on let it go; as hard as they push at the most.)
         let engines = (high < self.home.top).then(|| {
-            let [least, level] = self.level(high);
+            let [least, level] = self.level(high - self.lies(at));
             let down = -dot(at, ahead) / length(at).max(1.0);
             let closes = if down > 0.0 { closing_at(high, guard_of(self.flight)) / down } else { f64::INFINITY };
             let most = level.min(closes);
@@ -293,12 +303,12 @@ impl<'a> Rules<'a> {
         let drives = Some([grows_in(self.bodies, at), from_rest(most)]);
         May { most: own.max(throttle * most), drives, falls: FALL * by.map_or(1.0, held_for).min(1.0), hard }
     }
-    /// The fastest it nears a place of the ground it is to stop at, so far from it, so high over the sea, m/s.
-    pub fn nears(&self, left: f64, altitude: f64) -> f64 {
+    /// The fastest it nears a place of the ground it is to stop at, so far from it, so high over the land, m/s.
+    pub fn nears(&self, left: f64, height: f64) -> f64 {
         if left <= HOVERS {
             return COMES.min(((left - BESIDE) / SETTLES).max(CREEPS));
         }
-        let slows = (SLOWS * self.level(altitude)[1] / self.flight.open_reach).min(guard_of(self.flight));
+        let slows = (SLOWS * self.level(height)[1] / self.flight.open_reach).min(guard_of(self.flight));
         (COMES * COMES + 2.0 * slows * (left - HOVERS)).sqrt() + counted(left, DRIVEN) / WELL_TIME
     }
     /// Its speed after `ds` m from `v`, going for `to`.
@@ -355,7 +365,7 @@ pub fn time_left(route: &Route, goes: V3, rules: &Rules) -> Option<f64> {
         } else if may.hard <= 0.0 {
             f64::INFINITY
         } else {
-            rules.nears(left, length(at) - rules.sea)
+            rules.nears(left, length(at) - rules.sea - rules.lies(at))
         };
         May { most: may.most.min(slows), ..may }
     };

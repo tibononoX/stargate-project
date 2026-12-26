@@ -17,7 +17,8 @@ fn solidHighAt_(at: vec2f, first: u32, side: i32) -> vec2f {
 // A corner of a piece of land in small: `at`: across and back on it (its frame: -1 to 1 across, ahead less than 0), then 0 its top, 1 its cut side's top,
 // 2 its foot. Its own numbers (draw/src/solids.rs `Land`): where it begins in its square of heights, one of its units across there; one ahead, where its
 // square begins, so many places a side; units a metre up, the height it stands on, its foot, how tall it is told, m; the jumper's height over it, how
-// that changes a unit ahead, how far aside it is told near (units), how it falls away with the world's round, m a unit ahead squared; its lines; its lift.
+// that changes a unit ahead, how far aside it is told near (units), how it falls away with the world's round, m a unit ahead squared; its squares of
+// lines, how many a place of the ground, and how far aside its way goes a unit ahead; its lift.
 @vertex
 fn corners(@location(0) at: vec3f, @location(1) which: u32) -> SolidLand {
   let start = solidOf[which].own[0];
@@ -41,11 +42,11 @@ fn corners(@location(0) at: vec3f, @location(1) which: u32) -> SolidLand {
   let n = normalize(vec3f(-dx * scale / (2.0 * e), 1.0, -dz * scale / (2.0 * e_z)));
   var near = 0.0;
   if (line.z > 0.0) {
-    near = smoothstep(-130.0, 0.0, high - line.x - ahead * line.y) * smoothstep(line.z, line.z * 0.35, abs(at.x));
+    near = smoothstep(-130.0, 0.0, high - line.x - ahead * line.y) * smoothstep(line.z, line.z * 0.35, abs(at.x - ahead * solidOf[which].own[4].y));
   }
   let place = vec3f(at.x, select(y, -up.z, at.z > 1.5), at.y);
   let wet = clamp(h.y, 0.0, 1.0) * step(h.y, 1.0);
   let told = select(vec4f(clamp((high - up.y) / max(up.w, 1e-3), 0.0, 1.0), clamp(h.y - 1.0, 0.0, 1.0), near, wet), vec4f(-1.0, y, 0.0, 0.0), at.z > 0.5);
   let along = clamp(length(at.xy) / max(how.y, 1e-3), 0.0, 1.0);
-  return SolidLand(solidOf[which].seen * vec4f(place, 1.0), n, solidOf[which].eye.xyz - place, place, told, along, which);
+  return SolidLand(solidOf[which].seen * vec4f(place, 1.0), n, solidOf[which].eye.xyz - place, place, told, along, which, here * solidOf[which].own[4].x);
 }

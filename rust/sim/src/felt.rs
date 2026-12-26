@@ -69,6 +69,17 @@ pub enum Mode {
     Hover,
     Flight,
     Space,
+    Orbit,
+}
+impl Mode {
+    /// Its pods in.
+    pub fn folded(self) -> bool {
+        matches!(self, Mode::Hover | Mode::Orbit)
+    }
+    /// Out in space.
+    pub fn out(self) -> bool {
+        matches!(self, Mode::Space | Mode::Orbit)
+    }
 }
 /// What is kept of it from beat to beat: what is felt now, its push swelling; its space drive's part of that; how much wider the view is, of the most;
 /// for how long it has been counted, s (its tremble's clock); its mode, how long since it changed, s, and how many times it has; how fast it goes, m/s;
@@ -115,7 +126,7 @@ impl Feeling {
         // (In space mode no push moves the view.)
         let wide = WIDENS[0] * to.fast + if mode == Mode::Space { 0.0 } else { WIDENS[1] * pushed.max(0.0) };
         // (Counted from its first beat; not where it goes back and forth over the edge of space.)
-        let edge = self.since < FLIPS && mode != Mode::Hover && self.mode != Mode::Hover;
+        let edge = self.since < FLIPS && !mode.folded() && !self.mode.folded();
         let changed = mode != self.mode && self.time > 0.0 && !edge;
         let strain = tanh(going.hard / HARD).max(drive_of(&going).abs());
         Feeling {

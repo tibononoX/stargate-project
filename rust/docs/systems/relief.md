@@ -66,7 +66,7 @@ in the rule itself. Not by `world/rules/kit_airless.wgsl`: that moves what is dr
 - One's bank rises by degrees (50.1 N, 131.8 E, points 3 m apart): none of its shore's steps over 3 m, fewer than one in twenty over 1 (60 and 123 of 648 till 2026-12-26, a row of teeth, ticket 166: begun 0.6 m over its water, its bumps let be within a few metres of it; now 3 % for 20 m, its bumps over 80): `a_smallest_lake_s_bank_is_no_row_of_teeth`.
 - Its land's slope has no fold along the lines between its map's cells: at 1.3365 N, 48.826 E it jumped by 0.23 across one and a slope's stones ended there as if by a ruler (ticket 170), 0.04 since 2026-12-26: `no_fold_runs_along_its_map_s_cells`. The map is read there by a curve over nine cells (`made/pieces.wgsl` `curved_`), by straight lines still by a lake, whose bank is laid by them, and along a tile's edge.
 - No cliff stands between two of its smallest lakes: over 23 km there, points 60 m apart, no more than 5 steps over 60 % steep besides those of the same land without them (5; with them 37 till 2026-12-24, their land let go within 50 m half way between two): `no_cliff_stands_between_its_smallest_lakes`.
-- The relief and the craters are today's, over 4,000 points on each of the eight kept worlds (seeds 3000, 114, 41, 6, 86, 161, 107, 66: all with some air) (300 on two, where the answers are not written out): `the_relief_is_today_s`.
+- The relief and the craters are what the same sums give in numbers twice as long, at 300 points of two worlds: `the_relief_is_as_its_long_sums_have_it`.
 
 ## Why so
 

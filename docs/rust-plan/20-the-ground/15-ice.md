@@ -133,7 +133,7 @@ What a point tells of a crack or a cliff (how much lower its ice is cut) is kept
   glacier or in a crack alone; a wall never turns to rock for being steep (`iceLevel_`), and none of the season's snow lies on it (`iceWalled_`).
 - **Told by the face that is drawn**, not by its points (`inputs.wgsl` `iceFaced_`): a wall is narrower than the mesh's cells, so its triangles hang down it from points that lie level, and the snow of those points hung down it in white teeth.
   Two mends by the points' own slope changed nothing. Any new shape as narrow (part 18's) has the same to meet.
-- **Painted by its own face** (`ice.wgsl` `iceFacing_`): the near ground's paint is kept as seen from straight above, and hung down a wall in hairs; so are its textures laid. A high cliff makes its land's big forms steep
+- **Painted by its own face** (`ice.wgsl` `paintFacing_`): the near ground's paint is kept as seen from straight above, and hung down a wall in hairs; so are its textures laid. A high cliff makes its land's big forms steep
   too, so any glacier's face over some 50° is a wall, however steep its land. A wall that leans back a little (39° and more) is painted so too: white panels hung on its lower half.
 - **Its border's raggedness ends two cells inside** (`iceEdge_`): 5 °C either way was enough to uncover its land's gravel all over a glacier, in patches from the air and in teeth down its cliffs. Its foot and its very end are
   rubble (`iceFoot_`), which thins out to nothing before a wall (`glacierTrough` `foot`).

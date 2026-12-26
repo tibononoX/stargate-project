@@ -1,9 +1,12 @@
 //! The week of the Claude plan (the owner, 2026-12-24: "make sure I don't run out before the reset but also don't waste ANY of it as it renews"): how much of
-//! it is used, where that leads at the pace of the last 24 hours, the last six weighing more, and what a day may take from now to end at the goal. The Claude app alone knows how much is
+//! it is used, where that leads at the pace of the last two days, the last six hours weighing more, and what a day may take from now to end at the goal. The Claude app alone knows how much is
 //! used: a session tells it once an hour (`scripts/workflowHook.mjs`); since, it is reckoned by what the sessions cost, a percent for so many dollars
 //! (`percent`).
-use super::Read;
+use std::collections::BTreeMap;
+
+use super::pace::{Today, lands, level, shares, turned};
 use super::runs::Span;
+use super::{Read, is_of};
 use crate::clock::{Clock, DAY, HOUR, MINUTE, ago, span};
 use crate::read::prices::cost;
 use crate::read::told::Limit;
@@ -16,33 +19,13 @@ const WEEK: i64 = 7 * DAY;
 /// So near the goal is on pace, percent.
 const NEAR: f64 = 5.0;
 
-/// A level holds this long at least, and what the sessions are told is written anew this often.
-const HOLDS: i64 = HOUR;
+/// What the sessions are told is written anew this often.
 const ANEW: i64 = 10 * MINUTE;
-/// What a percent costs is measured over this long, and by so many percent at least; the pace is that of a day, a third of it that of the last hours, so that
-/// what the sessions change is seen the same day.
+/// What a percent costs is measured over this long, and by so many percent at least; the pace is that of as long, a quarter of it that of the last hours, so that what the sessions
+/// change is seen the same day (a third and a day, before 2026-12-26: it followed the hour of the day).
 const MEASURED: i64 = 2 * DAY;
 const ENOUGH: f64 = 5.0;
 const LATELY: i64 = 6 * HOUR;
-
-/// How freely the sessions are to use the plan: by how many times what goes now may go (`times`), with a margin before it goes back, so that it does not come
-/// and go; at once, where there is less of it.
-pub fn level(times: f64, was: Option<&Pace>, now: i64) -> Level {
-    let old = was.map_or(Level::Usual, |p| p.level);
-    let tight = if old == Level::Tight { 0.75 } else { 0.65 };
-    let save = if old <= Level::Save { 1.0 } else { 0.9 };
-    let more = if old == Level::More { 1.05 } else { 1.15 };
-    let new = if times < tight {
-        Level::Tight
-    } else if times < save {
-        Level::Save
-    } else if times > more {
-        Level::More
-    } else {
-        Level::Usual
-    };
-    if new > old && was.is_some_and(|p| now - p.since < HOLDS) { old } else { new }
-}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Leads {
@@ -105,18 +88,70 @@ pub fn began(r: &Read, over: Span, clock: Clock, now: i64) -> i64 {
     (over == Span::Plan).then(|| begun(r, now)).flatten().map_or_else(|| over.from(clock, now), |p| p.0)
 }
 
+/// What the sessions cost: by the hour, whose, dollars.
+struct Costs<'a> {
+    of: Vec<(i64, &'a str, f64)>,
+    now: i64,
+}
+impl<'a> Costs<'a> {
+    fn of(r: &Read<'a>, first: i64, now: i64) -> Costs<'a> {
+        let since = crate::read::tokens::Of { hour: first, ..Default::default() };
+        Costs { of: r.tokens.by.range(since..).filter_map(|(o, s)| Some((o.hour, o.who.as_str(), cost(o, s)?.all()))).collect(), now }
+    }
+    /// (Sums are kept by the hour: a time takes its part of each, the hour in hand being as long as it has lasted.)
+    fn part(&self, hour: i64, from: i64, to: i64) -> f64 {
+        let end = (hour + HOUR).min(self.now).max(hour + 1);
+        ((end.min(to) - hour.max(from)).max(0)) as f64 / (end - hour) as f64
+    }
+    fn spent(&self, from: i64, to: i64) -> f64 {
+        self.of.iter().map(|(hour, _, c)| c * self.part(*hour, from, to)).sum()
+    }
+    /// Each session's, since then.
+    fn took(&self, from: i64) -> BTreeMap<&'a str, f64> {
+        let mut took = BTreeMap::new();
+        for (hour, who, c) in &self.of {
+            *took.entry(*who).or_default() += c * self.part(*hour, from, self.now);
+        }
+        took
+    }
+}
+
+/// Where the week stands: used; what goes a day, and how many times it what may; the percent of a dollar; when the Claude app's figures were told; the figures written.
+struct Going {
+    used: f64,
+    goes: f64,
+    times: f64,
+    each: f64,
+    at: i64,
+    whole: [i64; 5],
+}
+/// What the sessions are told by it, and what each may take today.
+fn told(r: &Read, costs: &Costs, g: Going, today: &Today, now: i64) -> Pace {
+    let was = r.turns.pace.as_ref();
+    let new = if lands(g.used, g.goes, was) { Level::Land } else { level(g.times, was, now) };
+    let (level, asks) = turned(new, was, g.at);
+    let same = was.filter(|p| p.level == level);
+    // (The same one until it is due again: it is written for each that differs.)
+    if let Some(p) = same.filter(|p| now - p.at < ANEW && p.asks == asks) {
+        return p.clone();
+    }
+    // (Those put away take nothing any more. A record is known by its session's title alone.)
+    let title = |who: &str| r.tokens.names.get(who).map_or("", String::as_str);
+    let there = |who: &str| r.sessions.is_empty() || r.sessions.iter().any(|s| s.title == title(who));
+    let lately = costs.took(now - MEASURED).into_iter().filter(|(who, t)| *t > 0.0 && there(who)).collect();
+    let (may, another) = shares(today.all, &lately, |who| r.turns.favour.tags.iter().any(|tag| is_of(title(who), tag)));
+    let gone = costs.took(today.from);
+    let tenths = |p: f64| (p * 10.0).round() as i64;
+    let shares = may.into_iter().map(|(who, m)| (who.to_string(), [tenths(m), tenths(g.each * gone.get(who).unwrap_or(&0.0))])).collect();
+    let times = (g.times.min(9.0) * 100.0).round() as i64;
+    Pace { level, since: same.map_or(now, |p| p.since), at: now, figures: g.whole, times, asks, from: today.from, shares, another: tenths(another) }
+}
+
 pub fn week(r: &Read, clock: Clock, now: i64) -> Option<Week> {
     let last = r.told.limits.iter().find(|l| l.of.is_empty())?;
     let goal = r.told.goal.unwrap_or(GOAL);
-    // (Sums are kept by the hour: a time takes its part of each, the hour in hand being as long as it has lasted.)
-    let first = (last.resets - WEEK).min(last.at - MEASURED) - HOUR;
-    let since = crate::read::tokens::Of { hour: first, ..Default::default() };
-    let costs: Vec<(i64, &str, f64)> = r.tokens.by.range(since..).filter_map(|(o, s)| Some((o.hour, o.who.as_str(), cost(o, s)?.all()))).collect();
-    let part = |hour: i64, from: i64, to: i64| {
-        let end = (hour + HOUR).min(now).max(hour + 1);
-        ((end.min(to) - hour.max(from)).max(0)) as f64 / (end - hour) as f64
-    };
-    let spent = |from: i64, to: i64| costs.iter().map(|(hour, _, c)| c * part(*hour, from, to)).sum::<f64>();
+    let costs = Costs::of(r, (last.resets - WEEK).min(last.at - MEASURED) - HOUR, now);
+    let spent = |from: i64, to: i64| costs.spent(from, to);
     let before = spent(last.resets - WEEK, last.at);
     let each = percent(&r.told.readings, last, spent).unwrap_or(if before > 0.0 { last.used / before } else { 0.0 });
     // (Started again since it was told: from nothing, a week each.)
@@ -125,7 +160,8 @@ pub fn week(r: &Read, clock: Clock, now: i64) -> Option<Week> {
     let left = (resets - now) as f64 / DAY as f64;
     let day = each * spent(now - DAY, now);
     let lately = each * spent(now - LATELY, now) * (DAY / LATELY) as f64;
-    let goes = (day * 2.0 + lately) / 3.0;
+    let two = each * spent(now - MEASURED, now) * (DAY as f64 / MEASURED as f64);
+    let goes = (two * 3.0 + lately) / 4.0;
     let ends = used + goes * left;
     let may = ((goal as f64 - used) / left.max(1.0 / 24.0)).max(0.0);
     let leads = if ends > 100.0 {
@@ -146,21 +182,10 @@ pub fn week(r: &Read, clock: Clock, now: i64) -> Option<Week> {
         Leads::Right => format!("On pace: ends at {ends:.0} %"),
         Leads::Spare => format!("Ends at {ends:.0} %: {:.0} % of the plan lost", 100.0 - ends),
     };
-    let was = r.turns.pace.as_ref();
     let pace = (!reading).then(|| {
-        let times = may / goes.max(0.1);
-        let level = level(times, was, now);
-        let same = was.filter(|p| p.level == level);
         let whole = [used, ends, goal as f64, day, may].map(|f| f.round() as i64);
-        // (The same one until it is due again: it is written for each that differs.)
-        same.filter(|p| now - p.at < ANEW).cloned().unwrap_or_else(|| {
-            let mut took = std::collections::BTreeMap::<&str, f64>::new();
-            for (hour, who, c) in &costs {
-                *took.entry(who).or_default() += each * c * part(*hour, now - DAY, now);
-            }
-            let took = took.into_iter().map(|(who, t)| (who.to_string(), (t * 10.0).round() as i64)).filter(|t| t.1 > 0).collect();
-            Pace { level, since: same.map_or(now, |p| p.since), at: now, figures: whole, times: (times.min(9.0) * 100.0).round() as i64, took }
-        })
+        let today = Today::of(clock.midnight(now), (begun, resets), |from| goal as f64 - used + each * spent(from.min(now), now));
+        told(r, &costs, Going { used, goes, times: may / goes.max(0.1), each, at: last.at, whole }, &today, now)
     });
     let today = each * spent(clock.midnight(now), now);
     let others: Vec<String> = r.told.limits.iter().filter(|l| !l.of.is_empty() && l.resets > now).map(|l| format!("{} alone {:.0} %", l.of, l.used)).collect();
@@ -178,7 +203,10 @@ pub fn week(r: &Read, clock: Clock, now: i64) -> Option<Week> {
             },
         resets: format!("{} at {}", clock.day(resets), clock.hour(resets)),
         says,
-        days: format!("{}To reach the goal: {may:.0} % a day for {left:.1} days", if reading { String::new() } else { format!("{day:.0} % in the last 24 hours, {today:.0} % today. ") }),
+        days: format!(
+            "{}To reach the goal: {may:.0} % a day for {left:.1} days",
+            if reading { String::new() } else { format!("{day:.0} % in the last 24 hours, {today:.0} % today. ") }
+        ),
         others: [others, vec![format!("told {}", ago(now - last.at))]].concat().join(", "),
         pace,
     })

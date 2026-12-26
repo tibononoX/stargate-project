@@ -29,6 +29,7 @@ Today's game and ours at the same views: written out, drawn, compared pixel by p
 - `tools/today/tries.mjs`
 - `tools/today/tries.test.mjs`
 - `world/examples/spots.rs`
+- `desk/examples/sights.rs`
 - `world/examples/waters.rs`
 - `world/examples/plants.rs`
 
@@ -68,6 +69,9 @@ land evenly and tells, of bushes, small plants, cacti and mushrooms, the places 
 **A place of each kind, to look at and to time** (`world/examples/spots.rs`, 2026-12-23): a change of the land's rules moves every place kept by its latitude and longitude. In a turn,
 `cargo run --profile live -p world --example spots -- 5 3000 12 4 250` (threads, world, places, km a side, step) looks a world's most mountainous places over, no window, in half a minute: of each cover and
 each band of slopes, the most even ground, with the `--at` and the `--hour` (late morning there) that `desk` takes.
+
+**What the jumper tells of** (`desk/examples/sights.rs`, 2026-12-26): in a turn, `cargo run --profile live -p desk --example sights -- 5 3000 1` (threads, worlds) lists each world's places ([places](the-jumpers-hud-places.md)): name, fact, latitude and
+longitude as `go` takes them, how far each moved to its true summit or its ice; how long finding and reading them took.
 
 **One view with several versions of its shaders** (`desk --tries=<folder>`, 2026-12-23): what a change costs, or a part taken out, from one start of the game in place of a build and a world's
 loading each. `node tools/today/tries.mjs <folder> <versions.mjs>` lays the versions out (each a list of changes over the shaders as they are, or a commit); with `--views` so at each view of a list; with `--time=100` each is timed, with

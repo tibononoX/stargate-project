@@ -26,7 +26,7 @@ A grown tree's corners, in full, at its middle level and at its far one, as toda
 - `forms/src/climbers/lay.rs`
 - `forms/tests/climbers.rs`
 - `forms/tests/far_level.rs`
-- `forms/tests/meshed.rs`
+- `forms/tests/root_ends.rs`
 - `forms/tests/ribbed.rs`
 - `forms/tests/culms.rs`
 
@@ -62,7 +62,7 @@ A kind of leaf: an arm of `Meshing::mesh` and its file. A material: a number in 
 
 ## What must hold
 
-- Their roots' ends taken off (they lie under level ground, each corner), 888 trees (one species in four as described; one in sixteen at all seven ages) are today's to the bit at both levels, with their bounds, crowns, leaf and bark numbers, and packed as the game keeps them, but the 52 on plank roots, held to their growing, leaf and bark alone (their planks are ours): `a_species_trees_are_meshed_as_today_s`, where today's answers are at hand (`tools/today/answers/main.ts trees`, then `meshed`).
+- Its roots end under level ground, each corner, at every age, whole and at the middle level: `a_tree_s_roots_end_under_level_ground`.
 
 - A far level under two thirds of the middle one's triangles, its crown as wide, as high and as thick with leaves: `a_tree_s_far_level_is_its_middle_one_with_fewer_triangles`.
 - A climbed tree within `LIMITS` at every age, its climbers within its ball at each level, its twigs last, none on a sapling, the same made again: `a_climbed_tree_holds`; each form within its ranges, some 92 of 100 right-handed: `each_form_is_drawn_within_its_ranges`; none where it is dry or open, beards and shelves alone where it is cold: `a_place_has_its_own`.

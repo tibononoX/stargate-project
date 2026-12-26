@@ -179,6 +179,20 @@ fn outside(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &Ask
     assert!(!f.outside_wheel(0.0), "from one's eyes again");
 }
 
+/// Out of flight mode in space it is in orbit mode, its orbit shown over the sill; and back.
+fn orbited(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &Asked) {
+    f.step(&Asked { does: MODE, ..*sat });
+    for _ in 0..360 {
+        f.step(sat);
+    }
+    let p = &f.ship.as_ref().unwrap().flying;
+    assert!(p.orbits && !p.ship.flies && p.ship.pods.at < 0.1, "in orbit mode, its pods in");
+    let laid = pictured(card, pool, (f, s), "orbit");
+    println!("in orbit mode {laid} marks, laid in {:?}", f.hud_took());
+    assert!(laid > 150, "its orbit laid: {laid}");
+    f.step(&Asked { does: MODE, ..*sat });
+    assert!(f.ship.as_ref().unwrap().flying.ship.flies);
+}
 /// In space: leaving for good, then slowed onto a path that falls back, warned of. How many marks it laid.
 fn fallen(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &Asked) -> usize {
     // (Up at full throttle it leaves for good, its drive helping it since low in the air: no ground met, none warned of.)
@@ -277,6 +291,7 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
     pictured(&card, &pool, (&mut f, &mut s), "space-go");
     println!("in space, where to go: {:?}, laid in {:?}", f.hud_list(), f.hud_took());
     f.hud_act(Act::One(0));
+    orbited(&card, &pool, (&mut f, &mut s), &sat);
     println!("marks laid: hover {hover}, flight {flight}, space {space} (space mode after {k} beats)");
     // (Away at full throttle, its nose where it is but well over the level: a cruise, its grains gone by.)
     for _ in 0..6000 {

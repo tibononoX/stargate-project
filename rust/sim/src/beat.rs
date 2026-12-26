@@ -50,6 +50,8 @@ pub struct Asked {
     pub throttle: f64,
     pub head: [f64; 2],
     pub does: u8,
+    /// Its mode changed by it as it brings itself in, not by its pilot: to hover, in space too.
+    pub itself: bool,
     /// The map open (today's M): on foot, the camera up to its map view (`rig`'s `map`).
     pub map: bool,
 }
@@ -74,7 +76,7 @@ impl Asked {
 }
 /// Asks kept beat by beat, as bytes.
 pub fn written(asks: &[Asked]) -> Vec<u8> {
-    let flags = |a: &Asked| u8::from(a.fast) | u8::from(a.walks) << 1 | u8::from(a.jump) << 2 | u8::from(a.crouch) << 3 | u8::from(a.map) << 4;
+    let flags = |a: &Asked| u8::from(a.fast) | u8::from(a.walks) << 1 | u8::from(a.jump) << 2 | u8::from(a.crouch) << 3 | u8::from(a.map) << 4 | u8::from(a.itself) << 5;
     asks.iter().flat_map(|a| a.numbers().into_iter().flat_map(f64::to_le_bytes).chain([flags(a), a.pace, a.does])).collect()
 }
 /// And read again; what is cut short is left out.
@@ -85,7 +87,7 @@ pub fn read(bytes: &[u8]) -> Vec<Asked> {
             let at = |k: usize| f64::from_le_bytes(core::array::from_fn(|i| c[8 * k + i]));
             let (flags, pace, does) = (c[136], c[137], c[138]);
             let bit = |k: u8| flags >> k & 1 != 0;
-            Asked { go: [at(0), at(1), at(2)], speed: at(3), yaw: at(4), pitch: at(5), foot: [at(6), at(7)], fly: core::array::from_fn(|k| at(8 + k)), throttle: at(14), head: [at(15), at(16)], fast: bit(0), walks: bit(1), jump: bit(2), crouch: bit(3), map: bit(4), pace, does }
+            Asked { go: [at(0), at(1), at(2)], speed: at(3), yaw: at(4), pitch: at(5), foot: [at(6), at(7)], fly: core::array::from_fn(|k| at(8 + k)), throttle: at(14), head: [at(15), at(16)], fast: bit(0), walks: bit(1), jump: bit(2), crouch: bit(3), map: bit(4), itself: bit(5), pace, does }
         })
         .collect()
 }
@@ -123,7 +125,7 @@ mod tests {
     }
     #[test]
     fn asks_are_read_as_they_were_written() {
-        let one = Asked { go: [0.3, -1.0, 1.0], fast: true, walks: true, yaw: 2.5, pitch: -0.1, speed: 0.5, foot: [0.6, -0.8], pace: 2, jump: true, crouch: false, fly: [1.0, -0.5, 0.25, 0.1, -0.2, 0.3], throttle: 0.7, head: [0.4, -0.3], does: ENGINE | USE, map: true };
+        let one = Asked { go: [0.3, -1.0, 1.0], fast: true, walks: true, yaw: 2.5, pitch: -0.1, speed: 0.5, foot: [0.6, -0.8], pace: 2, jump: true, crouch: false, fly: [1.0, -0.5, 0.25, 0.1, -0.2, 0.3], throttle: 0.7, head: [0.4, -0.3], does: ENGINE | USE, map: true, itself: true };
         let asks = [one, Asked::default()];
         assert_eq!(read(&written(&asks)), asks);
         assert_eq!(read(&written(&asks)[..BYTES + 9]).len(), 1);

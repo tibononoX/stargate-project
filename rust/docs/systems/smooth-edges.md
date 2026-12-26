@@ -41,7 +41,6 @@ What sways in the wind says how fast it goes along it, m/s, in the picture's fou
 - What goes with the jumper is looked for in it, whatever it flew between two frames: `what_goes_with_the_jumper_is_looked_for_in_it`.
 - A frame is carried to where the last one saw it: `a_frame_is_carried_to_where_the_last_one_saw_it`.
 - The shift moves the land and the sky alike: `a_shift_moves_the_land_and_the_sky_alike`.
-- Ten whole views are today's, not smoothed (0.2 of 255 on average, two pixels in a thousand over 3, at the land's edges) and smoothed over several frames (0.35, twelve in a thousand): `whole_worlds_are_drawn_as_today`.
 - Flying fast and turning, the smoothed frame is the frame alone but for its edges and a pixel's grain: `a_moving_eye_leaves_no_trail`.
 
 ## Why so

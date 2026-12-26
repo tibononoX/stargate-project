@@ -569,6 +569,8 @@ fn put(dir: &Path) -> Vec<String> {
 /// where we should be to hit the target, and slow down a bit when we're ahead"). Its words are scripts/workflowHook.mjs's, which tells them.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Level {
+    /// Nearly used up: each ends the piece in hand, and begins nothing.
+    Land,
     Tight,
     Save,
     #[default]
@@ -576,7 +578,7 @@ pub enum Level {
     More,
 }
 impl Level {
-    const WORDS: [(Level, &str); 4] = [(Level::Tight, "tight"), (Level::Save, "save"), (Level::Usual, "usual"), (Level::More, "more")];
+    const WORDS: [(Level, &str); 5] = [(Level::Land, "land"), (Level::Tight, "tight"), (Level::Save, "save"), (Level::Usual, "usual"), (Level::More, "more")];
     pub fn word(self) -> &'static str {
         Self::WORDS[self as usize].1
     }
@@ -591,29 +593,42 @@ pub struct Pace {
     pub figures: [i64; 5],
     /// How much of what goes now may go, percent: 50, half as much.
     pub times: i64,
-    /// What each session took in the last 24 hours, by its id, in tenths of a percent of the plan.
-    pub took: Vec<(String, i64)>,
+    /// The level the Claude app's last figures ask for alone, and when they were told: it turns if the next ones do too.
+    pub asks: Option<(Level, i64)>,
+    /// Since when today's plan is counted; what each session may take of it and has taken, by its id, in tenths of a percent; what one not named may.
+    pub from: i64,
+    pub shares: Vec<(String, [i64; 2])>,
+    pub another: i64,
 }
 impl Pace {
     fn of(v: &Value) -> Option<Pace> {
-        let word = text(v, "level");
-        let level = Level::WORDS.iter().find(|w| w.1 == word)?.0;
-        let took = v.get("took").and_then(Value::as_object).into_iter().flatten().filter_map(|(id, t)| Some((id.clone(), t.as_i64()?))).collect();
+        let word = |key: &str| Level::WORDS.iter().find(|w| w.1 == text(v, key)).map(|w| w.0);
+        let level = word("level")?;
+        let shares =
+            v.get("shares").and_then(Value::as_object).into_iter().flatten().filter_map(|(id, t)| Some((id.clone(), [t.get(0)?.as_i64()?, t.get(1)?.as_i64()?]))).collect();
         Some(Pace {
             level,
             since: whole(v, "since")?,
             at: whole(v, "at")?,
             figures: ["used", "ends", "goal", "day", "may"].map(|k| whole(v, k).unwrap_or(0)),
             times: whole(v, "times").unwrap_or(100),
-            took,
+            asks: word("asks").zip(whole(v, "asked")),
+            from: whole(v, "from").unwrap_or(0),
+            shares,
+            another: whole(v, "another").unwrap_or(0),
         })
     }
 }
 pub const PACE: &str = "pace.json";
 pub fn pace(dir: &Path, p: &Pace) -> std::io::Result<()> {
     let [used, ends, goal, day, may] = p.figures;
-    let took: serde_json::Map<String, Value> = p.took.iter().map(|(id, t)| (id.clone(), Value::from(*t))).collect();
-    std::fs::write(dir.join(PACE), serde_json::json!({ "level": p.level.word(), "since": p.since, "at": p.at, "used": used, "ends": ends, "goal": goal, "day": day, "may": may, "times": p.times, "took": took }).to_string())
+    let shares: serde_json::Map<String, Value> = p.shares.iter().map(|(id, t)| (id.clone(), Value::from(t.to_vec()))).collect();
+    let asks = p.asks.map(|a| a.0.word());
+    let what = serde_json::json!({
+        "level": p.level.word(), "since": p.since, "at": p.at, "used": used, "ends": ends, "goal": goal, "day": day, "may": may, "times": p.times,
+        "asks": asks, "asked": p.asks.map(|a| a.1), "from": p.from, "shares": shares, "another": p.another,
+    });
+    std::fs::write(dir.join(PACE), what.to_string())
 }
 /// What waited this long is passed no more by the short jobs: scripts/turn.mjs, `SOON_MS`.
 pub const SOON_MS: i64 = 15 * 60_000;

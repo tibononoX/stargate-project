@@ -98,21 +98,21 @@ impl Ahead {
         };
         let chart = match self.chart {
             Some((w, c)) if w == which && far(&c) < ANEW => c,
-            _ => {
-                let [x, z] = level(up);
-                let c = Chart { turn: [x, up, z], at_gate: false };
+            was => {
+                // (Its ways carried on from the last one's: the lines on the ground keep the way they lie.)
+                let turn = match was {
+                    Some((w, c)) if w == which => c.frame(up),
+                    _ => {
+                        let [x, z] = level(up);
+                        [x, up, z]
+                    }
+                };
+                let c = Chart { turn, at_gate: false };
                 self.chart = Some((which, c));
                 c
             }
         };
-        let told = |square: Square| {
-            let at = square.chart.flat(up, radius);
-            let a = 1e-4;
-            let next = square.chart.flat(unit(core::array::from_fn(|k| up[k] + a * on[k])), radius);
-            let [x, z] = [next[0] - at[0], next[1] - at[1]];
-            let l = x.hypot(z).max(1e-9);
-            Going { square, radius, at, on: [x / l, z / l], right: [-z / l, x / l] }
-        };
+        let told = |square: Square| told(square, up, on, radius);
         let step = COVERS * long / SIDE as f64;
         let mut square = Square { which, chart, step, first: [0; 2] };
         let g = told(square);
@@ -182,6 +182,10 @@ impl Going {
     fn on(&self, ahead: f64, right: f64) -> [f64; 2] {
         core::array::from_fn(|k| (self.at[k] + self.on[k] * ahead + self.right[k] * right) / self.square.step)
     }
+    /// The same land from the same place, looked along another level way.
+    pub fn toward(&self, up: V3, on: V3) -> Going {
+        told(self.square, up, on, self.radius)
+    }
     /// How long a strip it has whole, m.
     pub fn long(&self) -> f64 {
         self.square.step * SIDE as f64 / COVERS
@@ -200,6 +204,15 @@ impl Going {
         let d = [p[0] - self.at[0], p[1] - self.at[1]];
         [d[0] * self.on[0] + d[1] * self.on[1], d[0] * self.right[0] + d[1] * self.right[1]]
     }
+}
+/// Where it is on a square's chart, going that way.
+fn told(square: Square, up: V3, on: V3, radius: f64) -> Going {
+    let at = square.chart.flat(up, radius);
+    let a = 1e-4;
+    let next = square.chart.flat(unit(core::array::from_fn(|k| up[k] + a * on[k])), radius);
+    let [x, z] = [next[0] - at[0], next[1] - at[1]];
+    let l = x.hypot(z).max(1e-9);
+    Going { square, radius, at, on: [x / l, z / l], right: [-z / l, x / l] }
 }
 fn unit(a: V3) -> V3 {
     let l = (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt().max(1e-12);
@@ -234,6 +247,23 @@ fn read(r: &mut Room, wanted: &Wanted<'_>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What is to its right is on the right, whichever way it goes, anywhere on the world: the land was laid turned over, left for right, till 2026-12-26.
+    #[test]
+    fn what_is_to_its_right_is_on_the_right() {
+        for up in [[0.3, 0.8, -0.2], [0.0, 1.0, 0.0], [1.0, 0.0, 0.0], [-0.4, -0.7, 0.5]].map(unit) {
+            let [x, z] = level(up);
+            let c = Chart { turn: [x, up, z], at_gate: false };
+            for k in 0..8 {
+                let (s, co) = (0.8 * f64::from(k)).sin_cos();
+                let on: V3 = core::array::from_fn(|i| x[i] * s + z[i] * co);
+                let right = [on[1] * up[2] - on[2] * up[1], on[2] * up[0] - on[0] * up[2], on[0] * up[1] - on[1] * up[0]];
+                let g = told(Square { chart: c, ..square(100.0, [0; 2]) }, up, on, R);
+                let [d, a] = g.of(unit(core::array::from_fn(|i| up[i] + 1e-3 * right[i])));
+                assert!(a > 6_000.0 && d.abs() < 10.0, "{up:?}, {k}: {a:.0} m to the right, {d:.0} ahead");
+            }
+        }
+    }
 
     const R: f64 = 6.371e6;
     fn square(step: f64, first: [i64; 2]) -> Square {
