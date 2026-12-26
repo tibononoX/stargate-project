@@ -32,7 +32,7 @@ in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 | [05-what-each-step-came-to.md](15-the-new-light/05-what-each-step-came-to.md) | What each step came to, from L2a on: what was built otherwise than planned, its figures before and after, what stays open |
 | [06-on-the-yes.md](15-the-new-light/06-on-the-yes.md) | What leaves the game on the owner's yes at L5, by file and function, in two commits |
 | [07-the-last-steps.md](15-the-new-light/07-the-last-steps.md) | What the last steps came to: the air's shade, the open gate by day on the owner's word, what the whole costs |
-| [08-the-nights-light.md](15-the-new-light/08-the-nights-light.md) | The night's lights on the ground in their true amounts, the northern lights' first: done on 2026-12-26, with the owner's yes on six nights; one timing left |
+| [08-the-nights-light.md](15-the-new-light/08-the-nights-light.md) | The night's lights on the ground in their true amounts, the northern lights' first: done on 2026-12-26, with the owner's yes on six nights |
 | [RENDER_TRICKS, sections 15 and 16](../RENDER_TRICKS.md) | What others do and what it costs, with sources: metering, the curves beside ours, mixing in light, smoothing, bloom, bands, HDR screens; one light with a painter's answer, lamps by squares, shade in the air |
 
 ## What was found, in short
