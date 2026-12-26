@@ -1,6 +1,6 @@
-// The friends' page: what came into the game, for whoever has the link (docs/FRIENDS_PAGE.md; the owner, 2026-12-26: "only people with the link should be able to open
-// it"; "as an URL of our current hub, not a separate app"). It keeps a list and its pictures, sent by the owner's computer (scripts/progress.mjs), and gives them under the
-// link alone. Whatever else is asked for is not there, and it doesn't say why. Of whoever looks at it, nothing is kept nor asked.
+// The friends' page: what came into the game, for whoever has its address (docs/FRIENDS_PAGE.md; the owner, 2026-12-26: "as and URL of our current hub, not a separate app";
+// "No need to be highly secured, just make is so people with the link can access it"). It keeps a list and its pictures, sent by the owner's computer (scripts/progress.mjs).
+// Whatever else is asked for is not there, and it doesn't say why. Of whoever looks at it, nothing is kept nor asked.
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
@@ -11,7 +11,8 @@ import { gzipSync } from 'node:zlib';
 
 /** Where it is on the site. */
 export const FRIENDS_PATH = '/progress';
-export const LINK = /^[A-Za-z0-9_-]{22,64}$/;
+/** The codes the page had after its address on its first day: they lead to it still. */
+const CODE = /^[A-Za-z0-9_-]{22,64}$/;
 export const PICTURE = /^[a-z0-9]{1,40}(-[a-z0-9]{1,8}){0,3}\.webp$/;
 const MB = 1 << 20;
 /** The largest picture and list taken, and all the pictures together: they lie beside the site's database. */
@@ -39,8 +40,6 @@ const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const OWN = [path.join(REPO, 'progress', 'page'), path.join(REPO, 'rust', 'ui', 'src', 'fonts')];
 
 const sha = (what: string | Buffer) => createHash('sha256').update(what).digest();
-/** Compared in a time that says nothing of how much of it is right. */
-const same = (a: string, b: string) => timingSafeEqual(sha(a), sha(b));
 
 class No extends Error {
   constructor(
@@ -101,15 +100,17 @@ export function checked(told: unknown, has: (name: string) => boolean): told is 
 type Packed = { type: string; what: Buffer; small: Buffer; tag: string };
 const packed = (type: string, what: Buffer): Packed => ({ type, what, small: gzipSync(what), tag: `"${sha(what).toString('hex').slice(0, 20)}"` });
 
-/** Answers what is asked below its own address. `dir`: where the list and its pictures are kept; `key`: the sender's, by its SHA-256 alone. */
+/** Where no key is set: there is no such page. */
+export const noFriends = (_req: IncomingMessage, res: ServerResponse) => void res.writeHead(404, { ...HEADERS, 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }).end('not found');
+
+/** Answers what is asked at its own address and below it. `dir`: where the list and its pictures are kept; `key`: the sender's, by its SHA-256 alone. */
 export function friendsPage({ dir, key, own = OWN }: { dir: string; key: string; own?: string[] }) {
   const pictures = path.join(dir, 'pictures');
   mkdirSync(pictures, { recursive: true });
   const keyed = Buffer.from(key, 'hex');
   const file = (name: string) => path.join(dir, name);
-  const kept: { link: string; list: Packed | null } = { link: '', list: null };
+  const kept: { list: Packed | null } = { list: null };
   const read = () => {
-    kept.link = existsSync(file('link.txt')) ? readFileSync(file('link.txt'), 'utf8').trim() : '';
     kept.list = existsSync(file('list.json')) ? packed('application/json; charset=utf-8', readFileSync(file('list.json'))) : null;
   };
   read();
@@ -140,21 +141,22 @@ export function friendsPage({ dir, key, own = OWN }: { dir: string; key: string;
     }
     if (what !== 'list') throw nowhere();
     const text = (await body(req, MOST.list)).toString('utf8');
-    let list: { link?: unknown; list?: unknown } | null;
+    let list: { list?: unknown } | null;
     try {
       list = JSON.parse(text);
     } catch {
       throw new No(400, 'no JSON');
     }
-    if (typeof list?.link !== 'string' || !LINK.test(list.link) || !checked(list.list, has)) throw new No(400, 'not a list, or a picture of it is not here');
-    put(file('list.json'), JSON.stringify(list.list));
-    put(file('link.txt'), list.link);
+    if (!list || !checked(list.list, has)) throw new No(400, 'not a list, or a picture of it is not here');
+    const news = list.list;
+    put(file('list.json'), JSON.stringify(news));
+    rmSync(file('link.txt'), { force: true });
     read();
     // (What no card shows any more is gone, a hidden one's pictures first of all.)
-    const shown = new Set(list.list.cards.flatMap((c) => c.pictures.flatMap((p) => [p.small, p.large])));
+    const shown = new Set(news.cards.flatMap((c) => c.pictures.flatMap((p) => [p.small, p.large])));
     const gone = readdirSync(pictures).filter((n) => !shown.has(n));
     for (const n of gone) rmSync(path.join(pictures, n), { force: true });
-    return { cards: list.list.cards.length, gone: gone.length };
+    return { cards: news.cards.length, gone: gone.length };
   }
 
   function given(req: IncomingMessage, res: ServerResponse, name: string) {
@@ -193,11 +195,11 @@ export function friendsPage({ dir, key, own = OWN }: { dir: string; key: string;
         res.writeHead(200, { ...HEADERS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(told);
         return;
       }
-      const [link = '', ...rest] = at.split('/');
-      if (!kept.link || !same(link, kept.link)) throw nowhere();
-      // (The page's own files are asked for beside it.)
-      if (!rest.length) return void res.writeHead(308, { ...HEADERS, Location: `${req.baseUrl ?? ''}/${kept.link}/` }).end();
-      given(req, res, rest.join('/'));
+      const [first = '', ...rest] = at.split('/');
+      if (!CODE.test(first)) return given(req, res, at);
+      // (A page still open under its code asks for its list and pictures there.)
+      if (rest.join('/')) return given(req, res, rest.join('/'));
+      res.writeHead(302, { ...HEADERS, Location: req.baseUrl || '/', 'Cache-Control': 'no-store' }).end();
     } catch (e) {
       if (!(e instanceof No)) console.error('[friends]', e);
       if (res.headersSent) return void res.destroy();

@@ -60,7 +60,7 @@ fn it_is_sent_once_it_stands_and_where_there_is_a_site() {
     let (t, mut tells) = (tree(), Telling::default());
     let due = |tells: &mut Telling, t: &Tree, s: i64| tells.due(&dir, t, 1_000_000_000 + s * 1000);
     assert!(!due(&mut tells, &t, 0) && !due(&mut tells, &t, 60) && !dir.join("cards.json").exists(), "no site");
-    std::fs::write(dir.join("site.json"), r#"{"url":"https://friends.example","key":"k","link":"abc"}"#).expect("a site");
+    std::fs::write(dir.join("site.json"), r#"{"url":"https://friends.example/progress","key":"k"}"#).expect("a site");
     assert!(!due(&mut tells, &t, 60) && !due(&mut tells, &t, 80));
     assert!(due(&mut tells, &t, 91));
     assert!(dir.join("cards.json").exists() && !due(&mut tells, &t, 100), "it is being sent");
@@ -69,7 +69,7 @@ fn it_is_sent_once_it_stands_and_where_there_is_a_site() {
     std::thread::sleep(std::time::Duration::from_millis(30));
     std::fs::write(dir.join("sent.json"), "{}").expect("sent");
     assert!(!due(&mut tells, &t, 600), "it is there");
-    assert_eq!(web(&dir).link.as_deref(), Some("https://friends.example/abc/"));
+    assert_eq!(web(&dir).link.as_deref(), Some("https://friends.example/progress"));
     hide(&dir, "a", true).expect("hidden");
     hide(&dir, "c", true).expect("hidden");
     hide(&dir, "a", false).expect("shown");

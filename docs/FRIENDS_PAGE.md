@@ -1,9 +1,9 @@
 # The friends' page: what came into the game, on the web
 
 The owner, 2026-12-26, of the overview's page Game: "Do you think we can make a version of it that can update live on the vps, so I can browse it from phone or send it to friends so that can track
-progress?"; "Pictures need to be converted to webp and optimized for saving space"; "only people with the link should be able to open it". Kept by Tool - Overview app.
+progress?"; "Pictures need to be converted to webp and optimized for saving space"; "No need to be highly secured, just make is so people with the link can access it". Kept by Tool - Overview app.
 
-A page of the site itself, `/progress/<the link's secret part>/` (the owner, the same day: "as an URL of our current hub, not a separate app").
+A page of the site itself, `/progress` (the owner, the same day: "as and URL of our current hub, not a separate app"; of the code its address had for some hours: "why is there a has after?").
 
 ## What goes from where to where
 
@@ -13,17 +13,17 @@ A page of the site itself, `/progress/<the link's secret part>/` (the owner, the
    what the site lacks, then the list. ffmpeg is a program of the owner's computer, no package of ours.
    What is live and what is to come: the branch `rebuild-image` names the commit whose image the test site runs; the trunk's commits it lacks are to come (`rust/overview/src/read/pushed.rs`).
    GitHub is asked for that branch every two minutes while a push has no image yet, by the overview alone.
-3. **The site** (`server/src/friends.ts`) keeps the list and its pictures, takes them from whoever has the key, gives them under the link. A picture no card shows any more is deleted there.
+3. **The site** (`server/src/friends.ts`) keeps the list and its pictures, takes them from whoever has the key, gives them to whoever asks. A picture no card shows any more is deleted there.
 4. **The page** (`progress/page/`) asks for the list again every minute while it is looked at. On a phone the newest is on top; from 900 by 560 points it is the line of time, from left to right. A green line
    stands where the live build ends, each card says **Live** or **To come** (the owner, 2026-12-26: "so my friends and I know which features are to come live and which are already in").
 
-`stargate-build/progress/`, beside the repository and **never in it** (the repository is public): `site.json` (the address, the key, the link's secret part), `cards.json`, `sent.json` (what is there now),
+`stargate-build/progress/`, beside the repository and **never in it** (the repository is public): `site.json` (the address, the key), `cards.json`, `sent.json` (what is there now),
 `hidden.json` (by the overview's eye), `said.json` (by hand: `{"<commit>": {"says": "...", "names": [...]}}`, or `false`, not for them).
 
 ## What holds
 
-- **Only with the link**: 32 letters no one guesses, in the address. Anything else is "not found", without a word of why, the door for the sender too; no search engine keeps it (`X-Robots-Tag`), no page
-  it leads to is told it (`Referrer-Policy`). Whoever has it can pass it on: `node scripts/progress.mjs --new-link` makes another, and the old one shows nothing from then on.
+- **Open to whoever has its address**, and no account asked: `/progress` is all of it. It is told nowhere else: no page or menu of the site leads to it, no search engine keeps it (`X-Robots-Tag`), no page it
+  leads to is told it (`Referrer-Policy`). But who guesses it, or reads it here, sees it: nothing goes there that nobody else may see. The codes its first links had lead to it still.
 - **The server knows the key by its SHA-256 alone**; the key goes over https, never on to another address.
 - **Nothing of the sessions**: no name of theirs, no turn, token, ticket nor plan; no commit's name; not the words a picture was shown to the owner with; nothing of a picture but what is seen
   (`they_are_told_what_came_in_and_nothing_said_to_the_owner`, `scripts/progress.test.mjs`).

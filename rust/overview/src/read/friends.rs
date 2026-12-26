@@ -9,7 +9,7 @@ use super::mark;
 use crate::clock::MINUTE;
 use crate::view::Tree;
 
-/// The site, by its address, its key and the secret part of its link; what is to be sent; what was, once it is there; those hidden.
+/// The site, by its address and its key; what is to be sent; what was, once it is there; those hidden.
 const SITE: &str = "site.json";
 const CARDS: &str = "cards.json";
 const SENT: &str = "sent.json";
@@ -30,7 +30,7 @@ fn read_json(file: &Path) -> Option<Value> {
 }
 pub fn web(dir: &Path) -> Web {
     let site = read_json(&dir.join(SITE)).filter(|_| dir.join(SENT).is_file());
-    let link = site.as_ref().and_then(|s| Some(format!("{}/{}/", s.get("url")?.as_str()?, s.get("link")?.as_str()?)));
+    let link = site.as_ref().and_then(|s| s.get("url")?.as_str().map(String::from));
     let hidden = read_json(&dir.join(HIDDEN)).and_then(|h| Some(h.as_array()?.iter().filter_map(|i| i.as_str().map(String::from)).collect()));
     Web { link, hidden: hidden.unwrap_or_default() }
 }
