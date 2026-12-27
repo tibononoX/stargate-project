@@ -50,6 +50,10 @@ What it costs: a reader of plain files and a binder of garments, some 32 to 50 h
 | **Triangles** | Under a uniform only the head, neck and hands of the body are drawn: some 6,000 of its 26,700 [sum; G]. With the clothes, as many as today's 28,000 |
 | **Far off** | Fewer: the fingers and the face still, then a body of a few thousand triangles (our maker already thins a mesh [D: `LIGHT`]) |
 
+## For a creator
+
+The owner asked later for a creator for players ([part 9](09-a-creator.md)). This body comes with the shapes one needs, 1,258 of them, free to give to players inside the game; the two other bodies do not. Whatever the creator becomes, PE1 leaves its door open: the maker runs in the game itself, from numbers to a mesh in a moment.
+
 ## What is not known
 
 - **How large MakeHuman's files are**: on none of the pages read. To be read before the owner is asked for the download.

@@ -53,7 +53,7 @@ Whether any of this is wanted is the owner's (choice 3): the Rust game harms nob
 
 ## Choosing one's person
 
-A page of the menu: man or woman, build, height, face, skin, hair, each a dropdown or a slider, and "another" that draws one by seed; the figure turning beside it. Kept with the settings; sent to others once, as a seed and a few numbers (some 8 bytes).
+A creator for players, small at first: [part 9](09-a-creator.md).
 
 ## Others, and what lives there later
 

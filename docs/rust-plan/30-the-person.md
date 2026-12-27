@@ -1,6 +1,6 @@
 # 30. The person made anew
 
-Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a high-intensity research to have a plan to overhaul our character / Researches on best practices for movements, animations, 3d model, ergonomy and UX as well as some basic interactions, inventory, item bar etc / Should be modular to expand on it later on / Should we make our 3d human ourselves or should we find some online for free, and dress them up as we need?" Researched the same day by Doc - High Intensity. **Not agreed by the owner: a research, its steps and five choices to be answered.** Nothing was built, timed, downloaded or looked at in the game for it.
+Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a high-intensity research to have a plan to overhaul our character / Researches on best practices for movements, animations, 3d model, ergonomy and UX as well as some basic interactions, inventory, item bar etc / Should be modular to expand on it later on / Should we make our 3d human ourselves or should we find some online for free, and dress them up as we need?" Researched the same day by Doc - High Intensity. **Not agreed by the owner: a research, its steps and six choices to be answered.** Nothing was built, timed, downloaded or looked at in the game for it.
 
 | Part | What it holds |
 |---|---|
@@ -11,7 +11,8 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a 
 | [5. Carried and surroundings](30-the-person/05-carried-and-surroundings.md) | A kit, not a bag; the show's kit and what each is for today; falls, cold, no air; choosing one's person; others |
 | [6. The parts](30-the-person/06-the-parts.md) | Eleven parts and their doors; what one writes to add to each; goals of cost; what is sent for others; who builds what |
 | [7. The steps](30-the-person/07-the-steps.md) | PE0 to PE10: files, checks, hours, what each waits on |
-| [8. Choices and sources](30-the-person/08-choices-and-sources.md) | The owner's five choices; the downloads wanted; what was left; what could not be settled; sources |
+| [8. Choices and sources](30-the-person/08-choices-and-sources.md) | The owner's six choices; the downloads wanted; what was left; what could not be settled; sources |
+| [9. A creator for players](30-the-person/09-a-creator.md) | Added on the owner's question: whether, how far and when; Starfield's and two others; what it asks of the model; a made person as data; the screen; steps PC1 to PC3 |
 
 ## In short
 
@@ -22,7 +23,8 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a 
 - **A kit on his body and a bar of six, no bag**: binoculars, a camera, the way back to the gate, the flashlight; the rest of the show's kit when it has a use.
 - **"Muscles"**: springs for his trunk and arms and a step to catch himself now; going limp and getting up later.
 - **Modular**: eleven parts, each a list or a function with a door; adding a garment, a move, a thing to use or to carry is a file and a line.
-- Eleven steps, 142 to 218 hours; each worth playing alone.
+- **A creator for players: yes, small first.** The free body comes with the shapes for it (1,258, free to give to players); a made person is some 12 to 80 bytes. A dozen choices right after the clothes; the face by its parts and one's way of walking later.
+- Twelve steps, 150 to 230 hours, each worth playing alone; 170 to 262 with the creator grown.
 
 ## The steps
 
@@ -30,7 +32,8 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a 
 |---|---|---|---|
 | PE0 | **Measured; the woman chosen** | 4 to 6 | Nothing |
 | PE1 | **The new body**, for the owner to judge | 16 to 24 | Choice 1, its download |
-| PE2 | **Dressed in parts, and chosen** | 16 to 26 | PE1 liked |
+| PE2 | **Dressed in parts** | 14 to 22 | PE1 liked |
+| PC1 | **The first creator** | 10 to 16 | PE2 |
 | PE3 | **His body through his eyes**; sidesteps | 12 to 18 | PE1 |
 | PE4 | **One way of using things** | 12 to 18 | PE1 |
 | PE5 | **The moves that lack** | 20 to 30 | The recordings' download |
@@ -39,6 +42,8 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a 
 | PE8 | **What surrounds him** (choice 3) | 12 to 20 | PE2, PE6 |
 | PE9 | **Limp, and up again** | 20 to 30 | PE8 |
 | PE10 | **Shown** | 4 to 6 | The others |
+| PC2 | **The face by its parts** (if wanted) | 12 to 20 | PC1 played |
+| PC3 | **One's way of walking; persons kept** (if wanted) | 8 to 12 | PC1, PE6 |
 
 ## The owner's choices
 
@@ -47,3 +52,4 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a 
 3. May a world hurt him. Advised: yes, gently and late, with "no harm".
 4. A kit and a bar of six, no bag; binoculars, a camera, the way back to the gate. Advised: yes.
 5. A session for the person. Advised: one of its own, begun at PE0.
+6. A creator for players, and how far. Advised: the first one now (PC1), the face by its parts and the way of walking decided after playing it; not Starfield's depth.

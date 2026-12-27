@@ -6,9 +6,10 @@ Part of [the person made anew](../30-the-person.md). **Nothing here is agreed by
 
 1. **The model: a free body under our own clothes.** MakeHuman's free body (CC0), read by a maker of our own, drawn in our tones; our uniform kept and bound to it ([part 2](02-the-model.md)). Or: Quaternius' six ready bodies (CC0), less work, another's style. Or: ours kept and sculpted further by code, the most hours for the least face and hands. **My advice: the first**, judged by you at the end of PE1 before any clothes are made. It needs your yes to its download.
 2. **His own body seen through his eyes** (PE3): hands, chest and boots, the same body others see, with a setting to turn it off. **My advice: yes.** It is what makes using and holding things worth looking at, and it brings sidesteps, which he lacks.
-3. **May a world hurt him** (PE8): falls, cold, no air, dying and standing again by the gate, with a "no harm" setting. **My advice: yes, gently, and late**: it gives the jumper, the suit and the cold gear their reason. Without your yes PE8 and PE9 are left out and the plan is 110 to 168 hours.
+3. **May a world hurt him** (PE8): falls, cold, no air, dying and standing again by the gate, with a "no harm" setting. **My advice: yes, gently, and late**: it gives the jumper, the suit and the cold gear their reason. Without your yes PE8 and PE9 are left out: 32 to 50 hours less.
 4. **What he carries: a kit on his body and a bar of six, no bag** (PE7); first in it binoculars, a camera, and a device on his forearm that shows the way back to the gate and the jumper. **My advice: yes to all three**; say if the way back should be found without help.
-5. **A session for the person**, begun at PE0, which waits on nothing. **My advice: one of its own**: eleven steps in files nobody holds today.
+5. **A session for the person**, begun at PE0, which waits on nothing. **My advice: one of its own**: its steps are in files nobody holds today.
+6. **A creator for players, and how far** ([part 9](09-a-creator.md)). The first one, a dozen choices, right after the clothes (PC1, 10 to 16 hours); then the face by its parts (PC2) and one's way of walking (PC3), each only once the one before has been played. Or none: a man and a woman to pick. Or as deep as Starfield's from the start. **My advice: the first now, the two others decided after playing it.** Starfield's depth is where its players' hours and complaints are; the creator players set above it has no slider on a face.
 
 ## What I would want downloaded, each on your yes
 
@@ -58,6 +59,7 @@ Raised above, since they change the plan: his body through his eyes (2); harm (3
 - **Mixamo's and MetaHuman's licences in their own words**: both pages refused the reader. Both are left out on what was found, which is enough to leave them out.
 - **Star Citizen's way of using things**, the owner's reference: its pages were not found; told from memory and the owner's own words.
 - **What he costs a frame today.**
+- **Starfield's creator in its own words**: its wiki refused the reader; told from guides and a review, by a search. **How many players use what** in any creator: no figure found.
 - **The show's kit**: from memory; no picture of it is kept.
 
 ## Sources
@@ -69,6 +71,8 @@ Read by a reader at the source (whole unless said):
 - Moving: Daniel Holden, [Code vs Data Driven Displacement](https://theorangeduck.com/page/code-vs-data-driven-displacement) and his [motion matching](https://github.com/orangeduck/Motion-Matching); Wikipedia on the preferred walking speed, the change from walking to running, the Froude number, the time of useful consciousness, Euphoria, ragdoll physics; on hypothermia and falling (in part).
 - Seeing and using: the [Game Accessibility Guidelines](https://gameaccessibilityguidelines.com/full-list/); Wikipedia on the field of view in games, virtual reality sickness, first-person games, Mirror's Edge, Outer Wilds, Subnautica, Death Stranding (each in part).
 
-As a search's summary only: Mixamo's terms (Adobe's forum); MetaHuman in other engines since June 2025; Ready Player Me closed; Blender Studio's Human Base Meshes.
+- Creators: [Baldur's Gate 3's](https://bg3.wiki/wiki/Character_creation) (its looks whole); MakeHuman's formats of a [saved human](https://github.com/makehumancommunity/mpfb2/blob/master/docs/fileformats/human_preset.md), a [shape](https://github.com/makehumancommunity/mpfb2/blob/master/docs/fileformats/target.md) and their [groups](https://github.com/makehumancommunity/mpfb2/blob/master/docs/fileformats/target_metadata.md).
 
-Failed, and not tried again: Adobe's Mixamo page, Blender Studio's and Blender's own, Unreal's licence and its animation sample, Carnegie Mellon's site, the Star Citizen wiki's three pages, two pages of the accessibility guidelines, Wikipedia's "Technology in Stargate".
+As a search's summary only: Starfield's creator and what is said of it; Valheim's; Mixamo's terms (Adobe's forum); MetaHuman in other engines since June 2025; Ready Player Me closed; Blender Studio's Human Base Meshes.
+
+Failed, and not tried again: Adobe's Mixamo page, Blender Studio's and Blender's own, Unreal's licence and its animation sample, Carnegie Mellon's site, the Star Citizen wiki's three pages, Starfield's wiki, Valheim's and Kenshi's, two pages of the accessibility guidelines, Wikipedia's "Technology in Stargate".

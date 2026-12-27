@@ -23,6 +23,7 @@ Part of [the person made anew](../30-the-person.md). The owner: "Should be modul
 | One wants | One writes |
 |---|---|
 | Another face, build or skin | Nothing: numbers |
+| A choice in the creator | Its row, its number in a person's data (never used again for another), the shapes it moves |
 | A garment | Its file, its line in the list of garments (its place, its layer, what skin it hides) |
 | A set of clothes for a kind of world | A line: which garments, when |
 | A move | Its rule, a file in `foot/acts/`; its line in the list of acts; its recordings with their tag in the tool's list, or its formula |
@@ -63,7 +64,7 @@ How they are kept: fingers and face only within 15 m; the search for his motion 
 | What is in his hand, his set of clothes, how he is (cold, hurt) | 3 | As they change |
 | An act begun (which, on what edge) | 4 | Once |
 | A thing used (which, what) | 4 | Once |
-| His looks | 8 | Once, as he comes |
+| His looks ([part 9](09-a-creator.md)) | 12 to 80, 128 at the most | Once, as he comes, and when changed |
 
 His fingers, his reach, his springs, his shiver: worked out on each machine.
 
@@ -71,7 +72,7 @@ His fingers, his reach, his springs, his shiver: worked out on each machine.
 
 | | |
 |---|---|
-| **The steps PE0 to PE10** | A session for the person, to be named by the owner (choice 5): [the person](../../../rust/docs/systems/the-person.md)'s files have no session of their own today |
+| **The steps PE0 to PE10, PC1 to PC3** | A session for the person, to be named by the owner (choice 5): [the person](../../../rust/docs/systems/the-person.md)'s files have no session of their own today |
 | **[Playing together](../23-playing-together.md)** | The list of people and the line. This plan gives it the bytes above; its TG steps draw several |
 | **[Caves](../27-caves.md)** | Wait on PE5's getting up on things; ladders come with them |
 | **[The sound](../21-the-sound.md)** | A cue for each new move and thing used; her own breath |

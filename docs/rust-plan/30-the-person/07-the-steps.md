@@ -6,7 +6,8 @@ Part of [the person made anew](../30-the-person.md). In building order; each is 
 |---|---|---|---|
 | PE0 | **Measured; the woman chosen.** One picks the man or the woman | 4 to 6 | Nothing |
 | PE1 | **The new body.** A man and a woman with hands and faces, walking as today, not yet in our clothes: for the owner to judge | 16 to 24 | The owner's yes to choice 1 and its download |
-| PE2 | **Dressed in parts, and chosen.** Our uniform on any build; one's own face, skin, build and hair | 16 to 26 | PE1 liked |
+| PE2 | **Dressed in parts.** Our uniform on any build, a man's and a woman's first | 14 to 22 | PE1 liked |
+| PC1 | **The first creator** ([part 9](09-a-creator.md)). One's own face, skin, hair, build | 10 to 16 | PE2 |
 | PE3 | **His body through his eyes.** One sees one's hands, chest and boots; one sidesteps and steps back | 12 to 18 | PE1; better with PE2 |
 | PE4 | **One way of using things.** The thing looked at lights; his hand goes to it | 12 to 18 | PE1 (fingers) |
 | PE5 | **The moves that lack.** Up and over, a turn back, crouching and jumping as people do, sitting down anywhere | 20 to 30 | Nothing; the recordings' download |
@@ -16,7 +17,7 @@ Part of [the person made anew](../30-the-person.md). In building order; each is 
 | PE9 | **Limp, and up again.** Knocked down, he falls as a body does and gets up | 20 to 30 | PE8 |
 | PE10 | **Shown**, for the owner's yes | 4 to 6 | The others |
 
-142 to 218 hours. **Named, not planned**: ladders (with [caves](../27-caves.md)); a lope in low pull ([part 3](03-moving.md)); the pack's weight in his walk; swimming (put off by the owner); the MALP.
+150 to 230 hours. With the creator grown ([part 9](09-a-creator.md): PC2, the face by its parts, 12 to 20; PC3, one's way of walking and persons kept, 8 to 12): 170 to 262. **Named, not planned**: ladders (with [caves](../27-caves.md)); a lope in low pull ([part 3](03-moving.md)); the pack's weight in his walk; swimming (put off by the owner); the MALP.
 
 ## Each step
 
@@ -28,13 +29,16 @@ Part of [the person made anew](../30-the-person.md). In building order; each is 
 
 **PE1. The new body.** `forms/src/person/made/` (new): readers of MakeHuman's body, shapes, joints and weights; `Looks` to `Model`. `tools/`: a command that writes `man.pack` and `woman.pack` in the Rust game's own folder of assets. `forms/src/person/skeleton.rs`: fingers, jaw, eyes. `draw/shaders/person.wgsl`: skin, lips, brows, eyes in flat tones.
 - Begins by reading the files' layouts in MakeHuman's repository, and their sizes, before the owner is asked for the download.
+- The maker is the game's own code, called at run time as well as by the tool: numbers in, a mesh out, for the creator to come.
 - Checked by: tests that hold the reader (the body's points counted, a shape applied, a joint in the middle of its cube); `his_bones_hold_however_far_out` and `person_moves` as they are; in an open copy and in the Model Viewer: he and she walk, run, sit, from near and far, in daylight and by the flashlight.
 - **Ends with the owner looking.** If the look is refused: Quaternius' bodies ([part 2](02-the-model.md)), read by the same door, or ours kept.
 - Risks: a face nearly right; the layouts harder than said (then Blender, once, to write the same files); 72 joints nearly full.
 
-**PE2. Dressed in parts, and chosen.** `forms/src/person/worn/` (new): a garment bound to the body by three points, the skin it hides, sets. Our uniform, vest, pack, cap and boots made again as garments (the sculpting code brought from `web/src/tuner/people/` into the Rust tool, or its meshes read once and bound). `ui/src/`: the page of one's person.
+**PE2. Dressed in parts.** `forms/src/person/worn/` (new): a garment bound to the body by three points, the skin it hides, sets. Our uniform, vest, pack, cap and boots made again as garments (the sculpting code brought from `web/src/tuner/people/` into the Rust tool, or its meshes read once and bound).
 - Checked by: tests (no point of a garment under the skin on the slimmest and the broadest body; a set's skin left out); the uniform on five builds, walking and sitting, no skin through it; his look set beside PE0's pictures.
-- Cost: triangles as today. With others: 8 bytes once.
+- Cost: triangles as today.
+
+**PC1 to PC3. The creator**: [part 9](09-a-creator.md).
 
 **PE3. His body through his eyes.** `sim/src/person/told.rs` `shown` (his head's parts left out, not all of him); `sim/src/bob.rs` (the eye at his eyes' bone, steadied); `sim/src/foot.rs` `faced`, `sped` (through his eyes he faces the view; aside at three quarters, back at half); `sim/src/person/motion.rs` (recordings tagged ahead, aside, back).
 - Sidesteps by formula from the walks until 100STYLE's are in (with PE5's download).
