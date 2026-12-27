@@ -6,9 +6,9 @@
 // barrel's; 2 its faces east and west, a prickly pear's; -1 any way, lying as its ground slopes), by how much it strays from that (radians, one standard deviation), how many of it
 // stand all year where there is no winter (0: every one, always); how many pixels wide its model still is drawn, its picture from there on, and as which of today's kinds the snow
 // and the cold hide it; its look far off now in each half of the planet, as today's plants'
-// (`u_plantLooks`), and how many stand now where there is a winter. A kind its world has not: its ball 0, drawn nowhere. Then the way the wind always
+// (`u_plantLooks`), and how many stand now where there is a winter; what it glows by night there on the whole, cd/m2 by colour (glowed). A kind its world has not: its ball 0, drawn nowhere. Then the way the wind always
 // blows to there.
-struct SownKinds { balls: array<vec4f, 64>, own: array<vec4f, 64>, ways: array<vec4f, 64>, looks: array<vec4f, 128>, lee: vec4f }
+struct SownKinds { balls: array<vec4f, 64>, own: array<vec4f, 64>, ways: array<vec4f, 64>, looks: array<vec4f, 128>, glows: array<vec4f, 128>, lee: vec4f }
 @group(3) @binding(116) var<uniform> sownKinds: SownKinds;
 
 // Which of them a kind is.

@@ -1,10 +1,18 @@
-//! uses: bound, carries, falls/lamps, made/blocks, made/crowns, made/flora, made/sky, made/specked, made/strewn, sown/kinds, specks, stones/seated
+//! uses: bound, carries, falls/lamps, glowed, made/blocks, made/crowns, made/flora, made/sky, made/specked, made/strewn, sown/kinds, specks, stones/seated
 
 // Upright turned to stand on a slope, `by` how much its ground rises along x and z.
 fn onSlope_(by: vec2f) -> mat3x3f {
   let n: vec3f = normalize(vec3f(-by.x, 1.0, -by.y));
   let k: f32 = 1.0 / (1.0 + n.y);
   return mat3x3f(1.0 - k * n.x * n.x, -n.x, -k * n.x * n.z, n.x, n.y, n.z, -k * n.x * n.z, -n.z, 1.0 - k * n.z * n.z);
+}
+
+// What a plant's picture glows by night, in a stone's soil's place (made/pass_specks): nothing of what is left on the ground, whose soil is there.
+fn glowsFar_(i: i32, south: i32, snow: f32, light: f32) {
+  let glows_: vec3f = sownKinds.glows[i * 2 + south].xyz;
+  if (!sownLeft(i) && glows_.y > 0.0) {
+    v_soil = vec4f(glows_ * ((1.0 - 0.8 * snow) * glowNow_(glowChance_(light))), -1.0);
+  }
 }
 
 // A thing of a world's own kind lying far, seen by its pictures (their layer its kind), as today's plants are (made/pass_specks_corners):
@@ -97,6 +105,7 @@ fn main_() {
     // (Its ground's slope, in place of a stone's moss and skin.)
     v_much = a_how.zw;
   }
+  glowsFar_(i, i32(south), snow, own.y);
   v_snow = snow;
   v_shown = vec2f(0.0, shown);
   let with_: Carries_ = carries_(centre);

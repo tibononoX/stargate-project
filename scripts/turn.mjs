@@ -289,18 +289,27 @@ function alive(t, now) {
   }
 }
 
+/** A turn's file, read. Each turn writes its own again every half minute, whoever looks: found half written, it is read again, a second at the most; undefined,
+ *  it is gone. (On 2026-12-27 a running job was passed over so, and a fourth started beside three.) */
+function ticket(file) {
+  for (let k = 0; k < 40; k++) {
+    try {
+      return { ...JSON.parse(readFileSync(file, 'utf8')), touched: statSync(file).mtimeMs };
+    } catch (e) {
+      if (e.code === 'ENOENT') return undefined;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
+    }
+  }
+}
+
 /** The turns asked for and held; those of a dead process are taken away, unless one only looks. */
 export function read(dir, now, sweep = true) {
   const out = [];
   const [put, favours] = [picked(dir), favoured(dir)];
   for (const f of readdirSync(dir).filter((f) => f.endsWith('.ticket'))) {
     const file = path.join(dir, f);
-    let t;
-    try {
-      t = { ...JSON.parse(readFileSync(file, 'utf8')), touched: statSync(file).mtimeMs };
-    } catch {
-      continue;
-    }
+    const t = ticket(file);
+    if (!t) continue;
     if (favours.includes(t.who)) t.fav = true;
     if (alive(t, now)) out.push(t);
     else if (sweep) rmSync(file, { force: true });

@@ -15,11 +15,11 @@ fn no_wall_stands_across_a_slope() {
     let mut ground = Ground::new(16);
     for (seed, lat, lon) in STOOD {
         let mut worlds = Worlds::new(1, 64, pool.threads());
-        let id = worlds.ask(Which::gate(seed), Need::Ahead, &pool).unwrap();
+        let id = worlds.ask(Which::gate(seed), Need::Ahead, &pool).expect("a slot");
         let middle = way_on_planet(seed, lat, lon);
         let since = Instant::now();
         let mut high = |east: f64, north: f64| loop {
-            let w = worlds.get(id).unwrap();
+            let w = worlds.get(id).expect("asked for");
             if let Some(p) = w.placed().filter(|_| w.ready()) {
                 let a_metre = (1.0 / f64::from(p.numbers.R_)).to_degrees();
                 let d = p.globe.from_map(way_on_planet(seed, lat + north * a_metre, lon + east * a_metre / lat.to_radians().cos()));

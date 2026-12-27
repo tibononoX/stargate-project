@@ -23,6 +23,8 @@ pub struct Kinds {
     pub own: [[f32; 4]; MANY],
     pub ways: [[f32; 4]; MANY],
     pub looks: [[f32; 4]; 2 * MANY],
+    /// What each glows by night in each half of the planet, on the whole, cd/m2 by colour (draw/shaders/glowed.wgsl).
+    pub glows: [[f32; 4]; 2 * MANY],
     pub lee: [f32; 4],
 }
 /// What one's middle level adds to the kind it is told by, and one the wind has shaped, turned to its lee.
@@ -63,12 +65,12 @@ mod tests {
     fn the_block_is_the_shaders() {
         const { assert!(MANY == 64 && crate::trees::PLANTS_AT + MANY <= crate::trees::MOST) };
         let text = include_str!("../shaders/sown/kinds.wgsl");
-        assert!(text.contains(&format!("struct SownKinds {{ balls: array<vec4f, {MANY}>, own: array<vec4f, {MANY}>, ways: array<vec4f, {MANY}>, looks: array<vec4f, {}>, lee: vec4f }}", 2 * MANY)));
+        assert!(text.contains(&format!("struct SownKinds {{ balls: array<vec4f, {MANY}>, own: array<vec4f, {MANY}>, ways: array<vec4f, {MANY}>, looks: array<vec4f, {}>, glows: array<vec4f, {}>, lee: vec4f }}", 2 * MANY, 2 * MANY)));
         assert!(text.contains(&format!("clamp(({:.1} - px) / {:.1}, 0.0, 1.0)", LEVELS[1], LEVELS[1] - LEVELS[0])));
         assert!(MIDDLE as usize == MANY && BLOWN as usize == 2 * MANY);
         assert!(text.contains(&format!("var<uniform> {BLOCK}: SownKinds;")));
         assert!(text.contains(&format!("clamp(kind, 0, {})", MANY - 1)));
-        assert_eq!(size_of::<Kinds>(), 16 * (5 * MANY + 1));
+        assert_eq!(size_of::<Kinds>(), 16 * (7 * MANY + 1));
     }
 
     /// Their programs read the same corners and lists, each drawing only its own (`Drawn`); each binds their block, and the far one their pictures.
