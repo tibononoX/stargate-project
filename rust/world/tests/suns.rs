@@ -402,7 +402,7 @@ fn what_a_near_sun_lights_is_of_its_fire() {
 /// no giant has restless ground.
 #[test]
 fn a_sun_lives_in_real_time() {
-    let mut hour = Hour::zeroed();
+    let mut hour = Hour::default();
     let yellow = first(|f| alone(f, StellarKind::Main, 5500.0..6000.0));
     let (sky, radius) = (sky_of(yellow), Facts::new(Which::gate(yellow)).unwrap().system.star.radius * 695_700.0);
     let mut told = |time: f64| {
