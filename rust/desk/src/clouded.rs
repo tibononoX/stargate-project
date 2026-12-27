@@ -1,4 +1,4 @@
-//! A world's clouds as it is flown over, behind the weather's switch (`--weather`; ordered, `weather on`; off by itself): its weather's systems and the clouds' shapes made on
+//! A world's clouds as it is flown over, behind the weather's switch (on by itself; `--no-weather` or `--clear`, or ordered, `weather off`: none): its weather's systems and the clouds' shapes made on
 //! threads, then its map kept up with its moment (`draw::clouds`).
 use std::sync::Arc;
 

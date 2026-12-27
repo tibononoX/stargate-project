@@ -71,6 +71,8 @@ fn beltTrees_() -> f32 { return mix(1.25, 0.12, smoothstep(0.03, 0.12, formTold_
 var<private> loose_: f32 = 0.0;
 var<private> formDry_: f32 = 0.0;
 var<private> clay_: f32 = 0.0;
+// How many of a wood's trees stand there: none in an old stream's bed.
+fn bedless_() -> f32 { return 1.0 - smoothstep(0.62, 0.85, dell_); }
 fn formed_() {
   if (cw9_ + cw18_ + cw15_ > 0.0) {
     // (Its beds' fresh sand; their threads the most of it.)
@@ -120,7 +122,10 @@ fn formed_() {
   cw6_ -= floored * cw6_;
   cw7_ -= floored * cw7_;
   cw21_ -= floored * cw21_;
-  let wet: f32 = low * (cw2_ + cw19_);
+  // (A taiga's low places: wet moss.)
+  let mossy_: f32 = 0.4 * low * cw3_;
+  cw3_ -= mossy_;
+  let wet: f32 = mossy_ + low * (cw2_ + cw19_);
   let dry: f32 = high * (cw2_ + cw17_);
   let green: f32 = low * cw17_;
   cw2_ += green - low * cw2_ - high * cw2_;
@@ -275,6 +280,10 @@ fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dr
   clay_ = 0.0;
   loose_ = 0.0;
   formDry_ = 1.0 - smoothstep(1.2, 1.4, wets);
+  // (Its woods' own low and high places: soils.wgsl.)
+  let woods_: f32 = cw3_ + cw4_ + cw8_ + cw20_ + cw23_;
+  dell_ = woods_ * formTold_.x;
+  knoll_ = woods_ * formTold_.y;
   if (formTold_.x + formTold_.y > 0.0) {
     formed_();
   }
