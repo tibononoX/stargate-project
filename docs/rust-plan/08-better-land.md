@@ -12,9 +12,9 @@ upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 
 | 5 | The new light's (lamps by squares: [15](15-the-new-light.md), L3); till then the ten nearest fires |
 | 6 | The look it was for is met another way, by a finer mesh ([13](13-one-flow-from-space.md), step 4). The mesh split by its error is not made: it would give speed only, and is offered to "Speed" |
 | 8 | Built: [13](13-one-flow-from-space.md), step 6, on all land with air |
-| 9 | Next: once closed lakes keep their rivers ([rivers and lakes](24-rivers-and-lakes.md), RW2), for both change the same map. The valleys inside mountains are done by [18](18-where-mountains-stand.md), steps 5 to 7 |
+| 9 | Begun: the land comes down to its great rivers since 2026-12-27 ([ER1](25-erosion/03-the-steps.md#er1-the-land-graded-to-its-great-rivers)); a range's foot (ER2) next. The valleys inside mountains are done by [18](18-where-mountains-stand.md), steps 5 to 7 |
 | 10 | In part: moss, small stones, litter and wet hollows |
-| 12 | **Begun on 2026-12-26**: [how it is built](#12-things-that-last) |
+| 12 | **Done on 2026-12-27** but T5: boots and the jumper leave their marks, painted, fading, kept in a file and heard ([the steps](26-tracks.md#the-steps)). The boot in soft ground (T5) waits for the snow's own plan |
 | 13 | After 9 and 12, a plan of its own first |
 
 **Research first** (the owner, 2026-12-26, in the evening: "Have Doc - Research and plans do a detailed, step by step research on your plans first, so you know what you have to do"): 9, 12 and 13 are researched by Doc - Research and plans before anything more is built. What was written of 12 before that word, not built nor tried, waits on World - Better land's branch.
@@ -132,8 +132,8 @@ After 2, a module and a row each: cracked mud, salt crust, moss, scree, black sa
 
 **How it is built** (2026-12-26). Another way than the grid above, for one reason: a grid costs a reading at each pixel of each frame and holds only what lies round it, while a mark is a place, a way and a moment.
 
-1. Each print is kept by its place on the planet (`rust/sim/src/marks.rs`), a list a world, the oldest let go. The player's boots and the jumper's belly write it.
-2. It is painted into the near ground's own kept pictures (the rings, `rust/draw/src/rings.rs`) with the ground itself, by what the ground is there: how deep, how sharp, how soon it heals, wet or not (`rust/draw/shaders/ground/marked.wgsl`). A frame pays nothing for it; a new print paints again the few points it covers.
+1. Each print is kept by its place on the planet (`rust/sim/src/tracks.rs`), a list a world, the oldest let go. The player's boots and the jumper's belly write it.
+2. It is painted into the near ground's own kept pictures (the rings, `rust/draw/src/rings.rs`) with the ground itself, by what the ground is there: how deep, how sharp, how soon it heals, wet or not (`rust/draw/shaders/ground/tracked.wgsl`). A frame pays nothing for it; a new print paints again the few points it covers.
 3. Its relief, its shade and its wet are the ground's own, seen as stones and ripples are.
 4. Kept with the world: there again on coming back.
 

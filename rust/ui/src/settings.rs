@@ -20,6 +20,17 @@ pub enum OnLand {
     Off,
 }
 
+/// Which of the sky's bodies the jumper's HUD names over them: none; those one looks at; all in view.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum WorldNames {
+    Off,
+    #[default]
+    Looked,
+    All,
+}
+/// How bright its HUD may be, of 1.
+pub const HUD_LIGHTS: [f32; 5] = [0.5, 0.75, 1.0, 1.25, 1.5];
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Game {
@@ -30,7 +41,8 @@ pub struct Game {
     pub motion: f32,
     /// How strong the fine rays round a bright sun and a sun's flares are, 0 to 1; 1 as they are, 0 none.
     pub rays: f32,
-    /// The jumper brings itself in to the place picked, the stick left alone.
+    /// The jumper's own options, set in its list of places, under the gear (`desk`'s `hud_options.rs`), not on a page of the menu: it brings itself in to the
+    /// place picked, the stick left alone.
     pub brings: bool,
     /// In flight mode it keeps itself off the ground.
     pub avoids: bool,
@@ -38,6 +50,11 @@ pub struct Game {
     pub hud_outside: bool,
     /// What of it lies on the land.
     pub on_land: OnLand,
+    /// How bright its HUD is, of 1; which worlds it names.
+    pub hud_light: f32,
+    pub world_names: WorldNames,
+    /// Whether the bodies' own orbits are drawn on it, in space.
+    pub orbit_lines: bool,
     pub units: Units,
 }
 /// The view's width at first, degrees: the game's own (`desk`'s `WIDE`, half of it).
@@ -45,7 +62,7 @@ pub const WIDE: f32 = 91.5;
 pub const WIDES: [f32; 2] = [60.0, 110.0];
 impl Default for Game {
     fn default() -> Game {
-        Game { wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, hud_outside: true, on_land: OnLand::All, units: Units::Metres }
+        Game { wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, hud_outside: true, on_land: OnLand::All, hud_light: 1.0, world_names: WorldNames::Looked, orbit_lines: false, units: Units::Metres }
     }
 }
 
@@ -242,6 +259,7 @@ impl Settings {
         s.game.wide = s.game.wide.clamp(WIDES[0], WIDES[1]);
         s.game.motion = s.game.motion.clamp(0.0, 1.0);
         s.game.rays = s.game.rays.clamp(0.0, 1.0);
+        s.game.hud_light = s.game.hud_light.clamp(HUD_LIGHTS[0], HUD_LIGHTS[HUD_LIGHTS.len() - 1]);
         s.interface.glass = s.interface.glass.clamp(0.0, 1.0);
         s.interface.reticle = s.interface.reticle.clamp(0.0, 1.0);
         s

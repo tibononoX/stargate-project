@@ -13,5 +13,13 @@ serde.workspace = true
 serde_json.workspace = true
 sim = { path = "../sim" }
 
+# One set of options, whatever is asked for (base/Cargo.toml; `node tools/options.mjs`): what the game wants of libraries egui takes too.
+[target.'cfg(windows)'.dependencies]
+hashbrown = { version = "0.17", default-features = false, features = ["default-hasher", "inline-more"] }
+num-traits = { version = "0.2", features = ["libm"] }
+once_cell = { version = "1", default-features = false, features = ["race", "std"] }
+uuid = "1"
+zerocopy = { version = "0.8", features = ["derive"] }
+
 [lints]
 workspace = true

@@ -104,6 +104,10 @@ impl Cells {
         let k = j as usize * self.nx + i as usize;
         &self.runs[self.at[k] as usize * 2..self.at[k + 1] as usize * 2]
     }
+    /// The middle of a column, x and z.
+    fn middle(&self, k: usize) -> [f64; 2] {
+        [self.x0 + ((k % self.nx) as f64 + 0.5) * CELL, self.z0 + ((k / self.nx) as f64 + 0.5) * CELL]
+    }
     fn runs(&self) -> impl Iterator<Item = (usize, usize)> + '_ {
         (0..self.nx * self.nz).flat_map(move |k| (self.at[k] as usize..self.at[k + 1] as usize).map(move |r| (k, r)))
     }
@@ -160,38 +164,43 @@ fn merged(c: &Cells, columns: &[usize]) -> Vec<[usize; 4]> {
 }
 /// The columns as boxes, what of each run is within `band`: its ends rounded out, the same ones side by side merged.
 pub fn boxes_of(c: &Cells, band: [f64; 2]) -> Vec<Solid> {
+    boxes_told(c, ROUND, |_, [from, to]| Some([most([band[0], from]), least([band[1], to])]).filter(|r| r[0] <= r[1]))
+}
+/// The same, each run as `told` has it (the middle of its column, x and z; from, to; none: left out), its ends rounded out to so much, m.
+pub fn boxes_told(c: &Cells, round: f64, mut told: impl FnMut([f64; 2], [f64; 2]) -> Option<[f64; 2]>) -> Vec<Solid> {
     let mut keyed = Keyed::new();
     for (k, r) in c.runs() {
-        let (from, to) = (most([band[0], f64::from(c.runs[r * 2])]), least([band[1], f64::from(c.runs[r * 2 + 1])]));
-        if from > to {
-            continue;
-        }
-        keyed.add(((from / ROUND).floor() as i64, (to / ROUND).ceil() as i64), k);
+        let Some([from, to]) = told(c.middle(k), [f64::from(c.runs[r * 2]), f64::from(c.runs[r * 2 + 1])]) else { continue };
+        keyed.add(((from / round).floor() as i64, (to / round).ceil() as i64), k);
     }
     let mut out = Vec::new();
     for ((lo, hi), set) in &keyed.all {
         for [i, j, w, h] in merged(c, set) {
             let (x, z) = (|n: usize| c.x0 + n as f64 * CELL, |n: usize| c.z0 + n as f64 * CELL);
-            out.push(Solid { x0: x(i), x1: x(i + w), z0: z(j), z1: z(j + h), low: *lo as f64 * ROUND, top: *hi as f64 * ROUND });
+            out.push(Solid { x0: x(i), x1: x(i + w), z0: z(j), z1: z(j + h), low: *lo as f64 * round, top: *hi as f64 * round });
         }
     }
     out
 }
 /// The tops of its columns' runs with room over them, over its floor, as what is stood on: the like ones side by side merged.
 pub fn tops_of(c: &Cells) -> Vec<Floor> {
+    tops_told(c, ROUND, |_, top| top >= floor() + ON_FLOOR)
+}
+/// The same, of those `kept` (the middle of its column, x and z; how high), rounded out to so much, m.
+pub fn tops_told(c: &Cells, round: f64, mut kept: impl FnMut([f64; 2], f64) -> bool) -> Vec<Floor> {
     let mut keyed = Keyed::new();
     for (k, r) in c.runs() {
         let top = f64::from(c.runs[r * 2 + 1]);
         let over = if r + 1 < c.at[k + 1] as usize { f64::from(c.runs[(r + 1) * 2]) } else { f64::INFINITY };
-        if top < floor() + ON_FLOOR || over - top < ROOM_OVER {
+        if over - top < ROOM_OVER || !kept(c.middle(k), top) {
             continue;
         }
-        keyed.add((top / ROUND).ceil() as i64, k);
+        keyed.add((top / round).ceil() as i64, k);
     }
     let mut out = Vec::new();
     for (key, set) in &keyed.all {
         for [i, j, w, h] in merged(c, set) {
-            let (x, z, top) = (|n: usize| c.x0 + n as f64 * CELL, |n: usize| c.z0 + n as f64 * CELL, *key as f64 * ROUND);
+            let (x, z, top) = (|n: usize| c.x0 + n as f64 * CELL, |n: usize| c.z0 + n as f64 * CELL, *key as f64 * round);
             out.push(Floor { x0: x(i), x1: x(i + w), z0: z(j), z1: z(j + h), top0: top, top1: top });
         }
     }

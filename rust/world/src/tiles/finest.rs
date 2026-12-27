@@ -32,6 +32,44 @@ pub struct Underfoot<'a> {
     /// How far aside its rivers are read by the gate, m along its map's face's two ways.
     bends: [f64; 2],
 }
+/// A tile's number between its cells, at so many of its level's cells along its face: in this tile and its border, never the next tile's.
+fn between(tile: TileKey, [x, y]: [f64; 2], values: &[f32], k: usize) -> f64 {
+    let on = |v: f64, tile: u32| (v - f64::from(tile * TILE) + 0.5).max(0.0).min(SIDE as f64 - 1.001);
+    let (u, v) = (on(x, tile.i), on(y, tile.j));
+    let (a, b) = (u as usize, v as usize);
+    let (fu, fv) = (u - a as f64, v - b as f64);
+    let h = |i: usize, j: usize| f64::from(values[(j * SIDE + i) * 4 + k]);
+    (h(a, b) * (1.0 - fu) + h(a + 1, b) * fu) * (1.0 - fv) + (h(a, b + 1) * (1.0 - fu) + h(a + 1, b + 1) * fu) * fv
+}
+/// How a tile's land leans there, up along it, rise over run.
+fn leaning(tile: TileKey, at: [f64; 2], made: &TileNumbers, up: V3) -> V3 {
+    let lies: V3 = core::array::from_fn(|k| between(tile, at, &made.lies, k));
+    let out: f64 = (0..3).map(|k| lies[k] * up[k]).sum();
+    core::array::from_fn(|k| lies[k] - out * up[k])
+}
+/// A place of a map as one of its levels alone has it, its small relief left out: for who looks far over it.
+pub(crate) struct Afar {
+    pub tile: TileKey,
+    at: [f64; 2],
+}
+impl Afar {
+    /// The way d of the map, on a planet of that radius.
+    pub fn new(d: V3, radius_km: f64, level: u32) -> Afar {
+        let ((face, s, t), g) = (way_face(aside(d, radius_km)), level_size(level));
+        let at = [s * f64::from(g), t * f64::from(g)];
+        let tile = |v: f64| ((v / f64::from(TILE)) as u32).min(g / TILE - 1);
+        Afar { tile: TileKey { level, face: face as u32, i: tile(at[0]), j: tile(at[1]) }, at }
+    }
+    /// Its ground and its water's top there, m over its sea.
+    pub fn read(&self, made: &TileNumbers) -> [f64; 2] {
+        [&made.land, &made.water].map(|v| between(self.tile, self.at, v, 0))
+    }
+    /// How steep its ground is there, rise over run; none where water lies.
+    pub fn leans(&self, made: &TileNumbers, d: V3) -> Option<f64> {
+        let [ground, water] = self.read(made);
+        (water <= ground - OVER_WATER).then(|| long(leaning(self.tile, self.at, made, d)))
+    }
+}
 /// A way on its tile: where on its face, in the finest level's cells.
 #[derive(Clone, Copy)]
 struct Where {
@@ -41,13 +79,23 @@ struct Where {
 }
 impl<'a> Underfoot<'a> {
     pub fn new(plan: &'a MapPlan, map: &'a GlobeMap, planes: &'a Planes, held: bool) -> Underfoot<'a> {
-        let own = Own::new(map.radius_km, Carved::of(map, held));
+        let own = Own::new(map.radius_km, Carved::of(map, held, plan.seed));
         let bend = |n: i32| BENDS.iter().enumerate().fold(0.0, |s, (k, (i, by))| s + 2.0 * by * Own::SIZES[*i] * (own.lattice(*i, BENDS_SALT + 2 * k as i32 + n) - 0.5));
         Underfoot { plan, map, planes, held, lists: Lists::default(), kept: Vec::new(), bends: [bend(0), bend(1)] }
     }
     /// The tiles made meanwhile.
     pub fn into_tiles(self) -> Vec<(TileKey, TileNumbers)> {
         self.kept
+    }
+    /// The same, as they are kept.
+    pub(crate) fn tiles(&self) -> &[(TileKey, TileNumbers)] {
+        &self.kept
+    }
+    /// One made elsewhere, kept with them.
+    pub(crate) fn keep(&mut self, key: TileKey, tile: &TileNumbers) {
+        if self.kept(key).is_none() {
+            self.kept.push((key, tile.clone()));
+        }
     }
     /// A tile, made if it is not: where it is kept.
     pub fn tile(&mut self, key: TileKey) -> usize {
@@ -70,12 +118,7 @@ impl<'a> Underfoot<'a> {
     }
     /// A tile's number there, between its cells, in this tile and its border, never the next tile's.
     fn read(&self, w: &Where, x: f64, y: f64, values: &[f32], k: usize) -> f64 {
-        let on = |v: f64, tile: u32| (v - f64::from(tile * TILE) + 0.5).max(0.0).min(SIDE as f64 - 1.001);
-        let (u, v) = (on(x, w.tile.i), on(y, w.tile.j));
-        let (a, b) = (u as usize, v as usize);
-        let (fu, fv) = (u - a as f64, v - b as f64);
-        let h = |i: usize, j: usize| f64::from(values[(j * SIDE + i) * 4 + k]);
-        (h(a, b) * (1.0 - fu) + h(a + 1, b) * fu) * (1.0 - fv) + (h(a, b + 1) * (1.0 - fu) + h(a + 1, b + 1) * fu) * fv
+        between(w.tile, [x, y], values, k)
     }
     /// Its ground there, m; none where water lies, or on another face than its tile's (too near a face's edge to be read off one tile).
     fn ground(&self, w: &Where, made: &TileNumbers, d: V3) -> Option<f64> {
@@ -120,6 +163,10 @@ impl Finest for Underfoot<'_> {
         let tile = self.at(d).tile;
         self.kept.iter().any(|k| k.0 == tile)
     }
+    fn leans(&self, d: V3) -> Option<f64> {
+        let w = self.at(d);
+        Afar { tile: w.tile, at: [w.x, w.y] }.leans(self.kept(w.tile)?, aside(d, self.map.radius_km))
+    }
     fn tilt_at(&mut self, d: V3) -> Option<f64> {
         let w = self.at(d);
         let k = self.tile(w.tile);
@@ -129,11 +176,7 @@ impl Finest for Underfoot<'_> {
         let e = norm(cross(d, if d[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }));
         let n = norm(cross(d, e));
         let radius = self.map.radius_km * 1000.0;
-        let lies: V3 = core::array::from_fn(|k| self.read(&w, w.x, w.y, &made.lies, k));
-        let up = aside(d, self.map.radius_km);
-        let out: f64 = (0..3).map(|k| lies[k] * up[k]).sum();
-        let slope: V3 = core::array::from_fn(|k| lies[k] - out * up[k]);
-        let mut most = TOLD * long(slope);
+        let mut most = TOLD * long(leaning(w.tile, [w.x, w.y], made, aside(d, self.map.radius_km)));
         for (r, k) in OWN.iter().flat_map(|r| (0..8).map(move |k| (*r, f64::from(k)))) {
             let (s, c) = sums::sin_cos((k / 8.0) * 2.0 * PI);
             let (c, s) = ((c * r) / radius, (s * r) / radius);

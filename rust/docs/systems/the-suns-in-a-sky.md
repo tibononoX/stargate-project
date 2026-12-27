@@ -9,6 +9,7 @@ Each sun of a sky as it truly is, in [the light shown](the-light-shown.md): how 
 
 - `world/src/sky/faces.rs`
 - `world/src/sky/looks.rs`
+- `world/src/sky/regions.rs`
 - `world/tests/suns.rs`
 - `desk/tests/suns.rs`
 - `rules/src/spots.rs`
@@ -19,6 +20,7 @@ Each sun of a sky as it truly is, in [the light shown](the-light-shown.md): how 
 - `draw/shaders/suns_told.wgsl`
 - `draw/shaders/kinds.wgsl`
 - `draw/shaders/close.wgsl`
+- `draw/shaders/life.wgsl`
 - `draw/shaders/bent.wgsl`
 - `draw/shaders/stream.wgsl`
 - `draw/shaders/dead.wgsl`
@@ -28,7 +30,7 @@ Each sun of a sky as it truly is, in [the light shown](the-light-shown.md): how 
 
 **Door**: `Sky::rays` (the player's comfort), `Sky::ordered` (`Ordered`: a flare made for a driven copy, `flare`); `Hour::star` (its light now, its flare in it), `Hour::faces` (`SunFace`), `Hour::left`, `Hour::hides` (how much of each sun is hidden from the eye where it is), `Hour::left_there`; `Sky::give_faces` (`Told`, `SunTold`: the block `suns_`); `spots_on`, `spotted`, `Spot`, `SPOTS`. `LandLight::beside` and `Told::lit_beside` (the strongest other sun, for what it lights from its own side). `SunTold::seen_whole` (a star's own, for what measures its disc). In shaders: `whitened_`, `sunWide_`, `sunOff_`, `onSun_`, `sunDisc_`, `sunCorona_`, `sunVeil_`; `besideFalls_` (on what stands), `besideLand_` (on the land).
 
-Door sum: `69d83b27`
+Door sum: `8e6f9f43`
 
 ## In and out
 
@@ -64,7 +66,8 @@ In: a sky, told each beat how strong the player wants their rays (Settings, Game
 - **The gas a storm throws off its star** (`Flares::thrown`, `sunThrown_`) is the very cloud whose aurora comes a day or three of life later: it swells where its flare stands, breaks loose at the flash and goes at its wind's own speed, a radius of the star in 7 to 20 seconds of play
   round a sun as ours, one a second or so off a red dwarf, seen till 12 radii out. An arch of twisted threads on two feet, pink, then paler as it thins, a faint front before it; over the disc a dark red shade. Twenty steps through the slab it lies in, only for the looks that meet it, only while there is one. A star too hot
   to boil, a dead one, a swollen one throw none; nor do a red dwarf's small flares, which bring no storm.
-- **The loops a great flare leaves** (`Flares::rained`, `sunRain_`) stand on two rows of feet where it stood, for ten hours of life (ten minutes of play): each a flat ring met once by the look, white hot and full at first, then two layers of threads that cross (`sunThreads_`), each with drops of its own that run faster and faster, white at the head, deep red behind (`sunEmber_`), and clots of three sizes among them, the greatest wider than a bundle (`sunClots_`). **Small ones no flare begins** (`rules/src/showers.rs`) come and go all round a star that boils, some four at once on a quiet one, seven on a restless one, drawn by the same `sunLoops_`, each told its shape and how it is made (five `KINDS`: arches, long rows, wide low ones bent round the ball, a few tall strands, dense knots); under a few pixels none.
+- **The loops a great flare leaves** (`Flares::rained`, `sunRain_`) stand on two rows of feet where it stood, for ten hours: each a flat ring met once by the look, white hot and full at first, then two layers of threads that cross (`sunThreads_`), each with drops of its own that run faster and faster, white at the head, deep red behind (`sunEmber_`), and clots of three sizes among them, the greatest wider than a bundle (`sunClots_`). **Small ones no flare begins** (`rules/src/showers.rs`) come and go all round a star that boils, some four at once on a quiet one, seven on a restless one, drawn by the same `sunLoops_`, each told its shape and how it is made (five `KINDS`: arches, long rows, wide low ones bent round the ball, a few tall strands, dense knots); under a few pixels none.
+- **Its life is the real Sun's, in real time** (`life.wgsl`, `SunFace::pace`; measured: docs/rust-plan/19-the-suns/08-a-suns-life.md): on a star of the main sequence that boils, restless regions where its arches and spots are, fans of threads and three arches in each (where they stand told once a frame, `regions.rs`), small eruptions of five sizes, dark filaments, a glow past its edge, uneven, in soft plumes, tallest by its regions (`sunAura_`). A cell of 1,000 km lives eight minutes, a smaller one less, by the power two thirds of its width: still from afar, alive from low. By life's own clock, not the worlds' (60 times as fast): but its great flashes and the gas they throw, for the auroras they bring, and the shimmer of its heat.
 - **One tone from close** (`DEEP`, `deepened`): with `near` a star and all that stands on it is seen in its own colour deepened, crimson orange on the coolest, gold on a sun as ours, white, then blue; one that boils burns (`SunFace::fire`, `high.w`): its ground mottled from ember to gold (`sunGround_`), its edge ember (`sunLimb_`), its rim and gas of that hue (`sunPink_`), its ground wavers and churns as one looks (`sunHaze_`, `sunMottled_`), on a hot star a faint grain; the rain's embers (`sunEmber_`) laid on the same `disc`. From afar, at an eclipse, on the map: its true colours. Only the looks near them reckon them.
 - **What it lights there is of the same fire** (`Hour::cast`, `Cast::on`): the jumper, its cabin, the glare and the rays take the deepened tone with `near`, and the light is held as the disc is, by degrees from a disc 0.7 degrees wide on: a cabin beside an orange star was one burnt white.
 - **A flare stands on the ball where its world sees it** (`give_faces`, `stands`), wherever the eye is: it went round the star with the eye.
@@ -91,9 +94,8 @@ A thing more on a disc: its numbers in `SunTold` and in `SunFace` of suns.wgsl (
 - However wide it is drawn, a disc has all its light: `a_disc_gives_all_its_light_however_wide`; whatever its kind has on its face: `each_kind_gives_its_own_light` (on the card).
 - However low, its ground has something on it, and it stands still under an eye that goes: `its_ground_is_there_at_every_height` (on the card); low over it a jumper is carried
   round with it: `a_star_carries_it` (sim/tests/orbit.rs).
-- Low over it, its air presses on a jumper as a world's does, by its height alone: `a_star_makes_it_tremble` (sim/src/felt.rs). Its light is then no beam, but comes from all it fills of
-  the view: `wideShip_`, `wideIn_` (falls/ship.wgsl), looked at from the seat, no test.
-- Low over a star nothing is cut a quarter turn from its middle, and a soft edge fades to the last: `nothing_over_a_star_is_cut` (on the card).
+- Low over it, its air presses on a jumper as a world's does, by its height alone: `a_star_makes_it_tremble` (sim/src/felt.rs). Its light is then no beam, but comes from all it fills of the view: `wideShip_`, `wideIn_` (falls/ship.wgsl), looked at from the seat, no test.
+- Low over a star nothing is cut a quarter turn from its middle, and a soft edge fades to the last: `nothing_over_a_star_is_cut` (on the card); nor anything on it, where it is passed by unlooked at: `nothing_on_a_star_is_cut`, `what_is_passed_by_has_nothing_to_show` (on the card), `a_suns_own_ways_are_square`. What lives on it: as much of it bright and dark as on the real one, at its true pace: `a_sun_lives_as_the_real_one_does` (on the card), `a_sun_lives_in_real_time`.
 - A boiling sun gives as much light as a still one: `a_boiling_sun_gives_its_own_light`. A look past a hole ends where the exact sum has it, its shadow is 2.6 of its radii: `a_hole_bends_light_as_it_truly_does`.
 - From orbit the corona is told before the disc, which comes by degrees: `from_orbit_the_corona_rises_first`; the glare is where the disc is seen, at every height, and none is left once it has set: `the_air_raises_a_sun_and_its_glare_as_much`.
 - What a near sun lights has its colour and is no brighter than its disc: `what_a_near_sun_lights_is_of_its_fire`.
@@ -111,7 +113,7 @@ A thing more on a disc: its numbers in `SunTold` and in `SunFace` of suns.wgsl (
 
 ## Cost
 
-On the card, at 2560 × 1440, timed alone twice, against the suns as they were till that day (2026-12-25, `noon-3517` and `dusk-5046`): the rays and the dark glass 0.017 ms more in the last pass on a world like the Earth, 0.026 under a wide red sun; the disc 0.02 to 0.03 ms more in the sky's pass at noon, 0.01 less at dusk. From space on, step 3's build, twice each: under one sun nothing over 0.03 ms in any pass; under world 182's two, 0.10 to 0.18 ms more in the land's and what stands' own colour pass, 0.03 in the last. From close, with all that moves on it, 1.1 ms in the sky's pass, of a frame of 2 ms. An eclipse is not timed.
+On the card, at 2560 × 1440, timed alone twice, against the suns as they were till that day (2026-12-25, `noon-3517` and `dusk-5046`): the rays and the dark glass 0.017 ms more in the last pass on a world like the Earth, 0.026 under a wide red sun; the disc 0.02 to 0.03 ms more in the sky's pass at noon, 0.01 less at dusk. From space on, step 3's build, twice each: under one sun nothing over 0.03 ms in any pass; under world 182's two, 0.10 to 0.18 ms more in the land's and what stands' own colour pass, 0.03 in the last. From close, with all that moves on it, 1.1 ms in the sky's pass, of a frame of 2 ms; one that lives, 2.0 to 4.2 ms more than that at 2560 × 1440 (2026-12-27: 84 to 106 frames a second near a yellow one and a red dwarf, 111 to 150 before). An eclipse is not timed.
 
 ## State
 

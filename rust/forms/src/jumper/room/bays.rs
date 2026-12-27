@@ -89,7 +89,7 @@ fn shell_of(mesh: &Mesh, s: &Side, post: f64, shell: f64, strut: Option<P2>, ope
     run(mesh, s, &[groove[0], VAULT[0]], aft, post, mul(cabin, 0.7), mat::CABIN, Run::default());
     run(mesh, s, &[WALL[1], [WALL[0][0] + 0.003, 1.566]], aft, post, mul(cabin, 0.7), mat::CABIN, Run::default());
     run(mesh, s, &[VAULT[8], groove[8]], aft, post, mul(cabin, 0.6), mat::CABIN, Run::default());
-    lamp(mesh, s, post, shell);
+    mesh.rounded(35.0, || lamp(mesh, s, post, shell));
 }
 /// A bay's lamp: a sheet bent over its front, shut at its ends. (Where it is on that: along it, round it; how long it is.)
 fn lamp(mesh: &Mesh, s: &Side, post: f64, shell: f64) {

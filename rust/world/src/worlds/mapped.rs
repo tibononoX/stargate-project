@@ -38,7 +38,7 @@ impl Mapped {
     }
     /// How its land is carved: none of it where it is held to today's.
     pub fn carved(&self) -> Carved {
-        Carved::of(&self.map, self.facts.ranges)
+        Carved::of(&self.map, self.facts.ranges, self.facts.seed)
     }
     /// Where its gate could stand.
     pub fn places(&self, crew: Crew<'_>) -> Places<'_> {
@@ -47,7 +47,7 @@ impl Mapped {
     }
     /// Its gate's place drawn among them, its finest squares made meanwhile with it.
     pub fn gate(self: &Arc<Self>, places: &Places<'_>) -> (Gate, Vec<(TileKey, TileNumbers)>) {
-        let drawn = Trodden::drawn(self, places);
+        let drawn = Trodden::drawn(self, places, true, Crew(None));
         (drawn.gate, drawn.first)
     }
     /// Its gate where it is said to stand (the way to it, how it faces, radians), whatever its ground.
@@ -85,6 +85,11 @@ impl Mapped {
     pub fn remains(&self) -> Vec<(usize, numbers::remains::Remains)> {
         let f = &self.facts;
         numbers::remains::of_map(&self.map, &Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved }, self.trees().as_ref(), self.grass().as_ref())
+    }
+    /// What of what grows on it glows by night (none on most worlds).
+    pub fn glows(&self) -> Option<numbers::glows::Glows> {
+        let f = &self.facts;
+        numbers::glows::Glows::of(&self.map, f.seed, (f.env.day.minutes, f.env.day.locked.is_some(), rules::environment::ALIEN_BIOMES.contains(&f.env.biome)))
     }
     /// The patches of what creeps over its woods' ground (none where nothing does).
     pub fn creepers(&self) -> Option<forms::climbers::creep::patch::Patch> {
@@ -130,6 +135,8 @@ impl Mapped {
 pub enum Stand {
     #[default]
     Drawn,
+    /// The same, but facing as its seed drew it, turned to nothing: what turning it is held against (`examples/gates`).
+    Unturned,
     Landing([f64; 2]),
     At([f64; 3], f64),
 }

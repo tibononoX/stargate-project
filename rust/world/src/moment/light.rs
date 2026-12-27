@@ -46,6 +46,8 @@ pub struct Light {
     pub hour: Hour,
     pub galaxy: Option<Arc<GalaxySky>>,
     pub crowns: Option<Crowns>,
+    /// Its fields of flowers' colours now, from afar (`u_fields`), told by who has its plants (desk/src/sown.rs).
+    pub fields: [[f32; 4]; 32],
     /// How far they have come over the first ones, 0 to 1: all at once as a world opens, in `CROWNS_COME` s where it is seen already (`crowns_come`).
     crowned: f64,
     /// The star's light through its air, by its height and the place's: what the card reads.
@@ -160,6 +162,7 @@ impl Light {
             hour: Hour::default(),
             galaxy: None,
             crowns: None,
+            fields: [[0.0; 4]; 32],
             crowned: 1.0,
             through: air_mass_table(sky.air_now()),
             still: None,
@@ -264,6 +267,7 @@ impl Light {
         let cast = self.cast.give(&self.hour, e, self.sky.radius / 1000.0, open, f);
         self.sky.give_seasons(&self.hour, &self.tones, f);
         give_galaxy(self.galaxy.as_deref(), f);
+        f.u_fields = self.fields.map(|[r, g, b, much]| V4::new(r, g, b, much));
         match &self.crowns {
             Some(c) if self.crowned >= 1.0 => c.give(1.0, f),
             crowns => {

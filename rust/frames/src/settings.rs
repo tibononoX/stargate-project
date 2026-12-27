@@ -172,6 +172,8 @@ pub(crate) struct Keeping {
     pub given: bool,
     /// The frame to go back to once the video is read.
     pub resume: Option<u64>,
+    /// Whether that frame is then seen large.
+    pub large: bool,
 }
 
 impl Keeping {

@@ -71,7 +71,10 @@ impl Quarry {
             let mut own = crate::sown::of_world(mapped.trees().map(|t| t.low).unwrap_or_default(), mapped.mushrooms(), mapped.bushes(), mapped.herbs(), mapped.remains());
             // (What creeps over its woods' ground, the last of the things' kinds.)
             own.extend(mapped.creepers().map(|k| (world::numbers::creeping::KIND, Own::from(k))));
-            let sown = crate::sown::made(own.iter().map(|k| &k.1));
+            let mut sown = crate::sown::made(own.iter().map(|k| &k.1));
+            if let Some(g) = mapped.glows() {
+                crate::sown::glow(&own, &mut sown, &g);
+            }
             let stones = crate::stones::of_world(mapped.stones());
             let forms = crate::stones::made(stones.iter().map(|k| &k.1));
             Quarried { stones: (stones, forms), grain, sown: (own, sown) }

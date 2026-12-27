@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, creepPlaces, forms, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/pieces, made/sky, made/treeStands, made/turf, made/wetGround, soils, stonePlaces, sums, treePlaces, world
+//! uses: bound, creepPlaces, forms, herbPlaces, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/pieces, made/sky, made/treeStands, made/turf, made/wetGround, soils, stonePlaces, sums, treePlaces, world
 
 fn main_() {
   o = vec4u(0u);
@@ -34,7 +34,8 @@ fn main_() {
   // (What lies there: none where none would be in full woods, before its land is read; which, once it is known how its trees stand: thingPlaces.ts.)
   // (What creeps there is told of each cell first, whatever else may lie in it: `creepsHere_` reads it. Asked last, after an `||`, it was the cell before's.)
   let creeps: bool = creepAt_(q);
-  if (fr.u_what > 0 && !stoneMay_(site_ || ringed_(mayBe(q, 1.0, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0) >= 0 || creeps, drawOf(h, 12u), !site_, q, thingUp_)) {
+  let blooms: bool = fieldMayBe_(q);
+  if (fr.u_what > 0 && !stoneMay_(site_ || ringed_(mayBe(q, 1.0, f32(h2 & 65535u) / 65536.0, f32(h3 & 255u) / 256.0), c, (vec2f(in_) + 0.5) / 256.0) >= 0 || creeps || blooms, drawOf(h, 12u), !site_, q, thingUp_)) {
     return;
   }
   // (What lies there, on the finest land's triangle under it, the one walked on: its three corners, how much of each. A tree: its own place alone.)
@@ -168,7 +169,7 @@ fn main_() {
     kind_ = t3_;
     // (By its own place's water: its last corner's was read since.)
     lastWater = water0;
-    if (kind_ < 0 && creeps_ <= 0.0 && !stoneStill_(water0.w)) {
+    if (kind_ < 0 && creeps_ <= 0.0 && !fieldMay_ && !stoneStill_(water0.w)) {
       return;
     }
   }
@@ -183,6 +184,7 @@ fn main_() {
   var share: f32 = (1.0 * cw3_ + 1.0 * cw4_ + 0.25 * cw7_ + 1.0 * cw8_ + 0.1 * cw16_ + 1.0 * cw20_ + 0.35 * cw21_ + 0.02 * cw22_ + 1.0 * cw23_ + 0.5 * cw24_ + 0.7 * cw25_ + 0.12 * cw26_ + 1.0 * cw27_ + 0.6 * cw29_ + 0.4 * cw31_ - cw7_ * 0.25 * (1.0 - select(1.0, beltTrees_(), savannaBy_ > 0.0) * unburnt_(lookAt_(35, LOOK35_, q, 2091))) + select(0.0, 0.25 * cw9_ * columnKept_(winterHere_), (world_.forms_ & 32) != 0) - cw16_ * 0.1 * max(isBare(), polar_) - cw26_ * 0.12 * polar_ + cw19_ * 0.12 * smoothstep(5.0, 8.0, warm) - cw24_ * 0.5 * (1.0 - wetTrees(24, wetLow_)) - cw25_ * 0.7 * (1.0 - wetTrees(25, wetLow_)) - cw20_ * 0.5 * gumsBy(wets)) * (1.0 - smoothstep(-0.01, 0.01, over)) * mix(0.2, 1.0, grown);
   // (On lava and ash none where no wood would stand, nor where nothing grows; by hot springs dead ones alone: land.ts woodedAt.)
   share += (burntAsh_ * 0.12 * min(1.0 - isBare(), grown) - burntTrees * max(isBare(), 1.0 - grown)) * (1.0 - smoothstep(-0.01, 0.01, over)) * mix(0.2, 1.0, grown);
+  share *= select(max(bedless_(), 0.35), bedless_(), fr.u_what == 0);
   let spring_: bool = fireField_ > -14.0;
   if (spring_) {
     share = select(share * 0.14, 0.0, firePool_ > -4.0 || fireField_ > 30.0);
@@ -320,6 +322,7 @@ fn main_() {
     stoneYear_ = vec2f(summer_, map0.z);
     kind_ = stoneHere_(kind_, top, c, (vec2f(in_) + 0.5) / 256.0, vec2f(upBig_, abs(dot(normalize(cross(own3[1] - own3[0], own3[2] - own3[0])), d))), water0.w, seaOver_);
     kind_ = creepsHere_(kind_, top, f32(drawOf(h, 13u) >> 8u) / 16777216.0);
+    kind_ = fieldHere_(kind_, top, q, f32(drawOf(h, 14u) >> 8u) / 16777216.0);
     if (kind_ < 0) {
       return;
     }
@@ -432,7 +435,8 @@ fn main_() {
     }
     let mean: u32 = u32(clamp(floor((warm + 1.5 * (field - 2.0 * farField(d, 0.0)) - -64.0) * 8.0 + 0.5), 0.0, 1023.0));
     let half_: u32 = u32(clamp(floor(k.x * 8.0 + 0.5), 0.0, 255.0));
-    let lies: u32 = select(select(0u, 1u, rock > 0.5), 2u, -1.0 - summer_ + lapse * (0.7 * rough - 900.0 * max(0.0, 0.78 - up.y)) > 0.0);
+    // (3: on its ground, in a field of flowers: world/src/strewn.rs closes it.)
+    let lies: u32 = select(select(select(0u, 3u, inField_ && fr.u_what == 2), 1u, rock > 0.5), 2u, -1.0 - summer_ + lapse * (0.7 * rough - 900.0 * max(0.0, 0.78 - up.y)) > 0.0);
     o = vec4u(at.x | (at.y << 16u), bitcast<u32>(y), ((((u32(floor(127.0 * size_ + 0.5)) | (u32(kind_) << 7u)) | (u32(top) << 13u)) | (south << 18u)) | (mean << 19u)) | ((half_ & 7u) << 29u), ((((1u | ((half_ >> 3u) << 1u)) | (lies << 6u)) | (climbOf(da - d * (dot(da, n3) / up.x), d) << 8u)) | (climbOf(db - d * (dot(db, n3) / up.x), d) << 16u)) | (u32(255.0 * min(1.0, wooded) + 0.5) << 24u));
     return;
   }

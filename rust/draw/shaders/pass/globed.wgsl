@@ -36,6 +36,7 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   let d: vec3f = normalize(transpose(fr.u_toMap) * normalize(cubeWay(face, s, t)));
   let px: f32 = world_.R_ * 2.0 / FACE_;
   mapWide_ = px;
+  straight_ = true;
   // (Its coasts, lakes and lines as today's surface.ts bakes them, from the high look on (fromHigh.wgsl `bakeWide_`): each as wide again as what
   // makes it changes from this texel to the next, half the change across one, as surfaceTexture.ts has it: its height, its map's, its summer's
   // warmth as its lines go by it, their raggedness that a texel still shows with it. To the texels on both its sides, whichever is further off: the

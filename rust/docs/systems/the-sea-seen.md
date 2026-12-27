@@ -39,7 +39,7 @@ In: `u_seaWaves` (`world/src/moment/under.rs`): the eye's place in the square it
   that turns at once from a cell to the next, and the ripples were cut along straight lines.
 - **What rides on it** is carried for 2.5 s, faded out and begun again elsewhere, two of them half a turn apart (`carriedBy_`): its ripples (`flowWaves_`, the sea's own waves from 2.8 m down to a
   hand's width, crests across the stream the more the swifter it is), its lanes of rough and smooth water some 4 m wide, which lie still, and its white water (`flowSeen_`), which comes as it runs nearly as fast as its own
-  waves could (`flowSwift_`): a hundredth of it at half that, a third as it breaks. A lake and the sea have none of it, and one turns into the other over the last 0.15 m a second.
+  waves could (`flowSwift_`): a hundredth of it at half that, a third as it breaks; down a rapid's face it is carried for 0.7 s alone, in long threads down the stream (`rushedBy_`). A lake and the sea have none of it, and one turns into the other over the last 0.15 m a second.
 - **From under it** (the owner, 2026-12-23: "so that underwater land can be seen too"): once the eye is under the water's top where it is (`Under::wet`; `u_seaWaves`'s last number, how deep, m), the
   land is drawn by its bed, each point lowered by the depth it keeps of its water and its slopes the bed's own (`drowned`, `bedUnder` in the land's made shaders, laid there by `tools/today/lean.mjs`), with
   no water over it, and what is seen goes through the water last of all (`throughWater`, `pass/smooth.wgsl`): each colour lost by its way, red first, the light lost on its way down too, the
@@ -50,6 +50,9 @@ In: `u_seaWaves` (`world/src/moment/under.rs`): the eye's place in the square it
   (`seaFirst`, 2026-12-24). Its long swells and its first hills are read, the rest of it known to lie within some tens of metres of them, more in mountains (`floorStands`); so is told, for less,
   whether it lies all over a kilometre down, where the water's own colour is all there is, and whether it is surely all ice, or none, some way off the ice's edges (`floesPast`). The hills of the floor
   move those edges, a kilometre down too: near them it is worked out as before. Before that day only warm deep water did without it, its floor taken to stray by up to 2 km.
+- **A crater dug under the sea's level in high land** (`craterFloor_`, 2026-12-27, ticket 191): the map knows nothing of it and says land there, so its water was pale shallows in the tiles of open
+  sea and brown land round them, in squares. Where the map's land is 40 to 80 m up and more, its floor is as deep as the water is there, in both. In lower land, which a coast may cross anywhere, only
+  where the water is some metres deep while map and relief say land, and its points are nearer than 200 to 800 m to each other (as seen from some tens of kilometres up and lower).
 
 ## What is modular
 

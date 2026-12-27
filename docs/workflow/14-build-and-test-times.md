@@ -1,6 +1,6 @@
 # 14. Build and test times
 
-Part of [sessions side by side](../WORKFLOW.md). The owner, 2026-12-27: "How can we improve our build times and test times? A LOT of time is wasted on those lately, as the game's getting heavier". Looked into that morning by Doc - Research and plans. **All six steps agreed by the owner the same day ("Yes, all six")**, given to Debug - Optimization; none begun yet. Each step begun, done or dropped is said in its row below, with what it saved.
+Part of [sessions side by side](../WORKFLOW.md). The owner, 2026-12-27: "How can we improve our build times and test times? A LOT of time is wasted on those lately, as the game's getting heavier". Looked into that morning by Doc - Research and plans. **All six steps agreed by the owner the same day ("Yes, all six")**, given to Debug - Optimization, who began the first two that day. Each step begun, done or dropped is said in its row below, with what it saved.
 
 Marks: **[C]** read in the code, the build folders or the turns' record; **[S]** told by a search; **[sum]** worked out here; **[M]** a guess. No build was run for this page: the savings are guesses until measured.
 
@@ -30,12 +30,21 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
 
 | | What | Hours | What it should save, of the 36.5 | Risk |
 |---|---|---|---|---|
-| **BT1** | **Each shader's text once**: `static` in place of `const` in what `make` writes (`PROGRAMS`, `TABLES`) | 0.5 to 1 | 2 to 4 h [M]; the game's program from 177 MB to some 40 [sum]; some 5 GB less in each build folder [M] | None seen: the same texts |
-| **BT2** | **One set of options for all**: the few libraries' options named once, in a small crate `base` rests on; a check that fails when two ways of asking differ (`cargo tree`, 2 s) | 2 to 4 | 4 to 7 h [sum, from 270 needless `world`]; tests run on what the game runs on | `libm`'s options: the kept answers must stay the same to the bit |
+| **BT1** (built, 2026-12-27; its saving still to be told from the record) | **Each shader's text once**: `static` in place of `const` in what `make` writes (`PROGRAMS`, `TABLES`) | 0.5 to 1 | 2 to 4 h [M]; the game's program from 177 MB to some 40 [sum]; some 5 GB less in each build folder [M] | None seen: the same texts |
+| **BT2** (built, 2026-12-27; its saving still to be told from the record) | **One set of options for all**: the few libraries' options named once, in a small crate `base` rests on; a check that fails when two ways of asking differ (`cargo tree`, 2 s) | 2 to 4 | 4 to 7 h [sum, from 270 needless `world`]; tests run on what the game runs on | `libm`'s options: the kept answers must stay the same to the bit |
 | **BT3** | **The land's rules apart**: three or four crates made side by side, each function once; `world` keeps what is written by hand | 4 to 8 | 3 to 6 h [M]: some 20 to 30 s off a build of `world` from nothing, more for the 78 commits with no rule in them | The rules must stay as fast: small functions called across crates marked to be written in place |
 | **BT4** | **Three settings tried, each timed**: no last pass over each crate (`lto = "off"` in `live`), the other linker that comes with Rust (`rust-lld`), 16 parts a crate in place of 256 | 2 to 3 | Unknown: kept only if a build is a tenth shorter | The first may slow the game: its frame timed before and after |
 | **BT5** | **Fewer test programs**: `world`'s 54 into some 8, `desk`'s 31 into some 6 | 3 to 5 | Only if linking still counts after BT1 | Those that count memory, or have the card to themselves, stay alone |
 | **BT6** | **The slowest tests looked at**: `desk` rings (5 min), memory (3), hud (2), `world` woods and saved (2 each) | 2 to 4 | 1 to 2 h of the 7.9 | They must still hold what they hold |
+
+**What BT1 and BT2 did** (2026-12-27; sizes and counts, no build timed):
+
+- BT1: the game from 186 MB to 44, the drawing's test program from 145 to 16. All 230 unlike texts are there once each (`draw/src/bound.rs` holds it).
+- BT2: asked of Cargo's own list of units (`rust/tools/options.mjs`), `base` was made six ways, `world` five, `forms` seven, `draw` four, `ui` five; now one each. After the game, a test of `desk`
+  compiles `desk` alone. The kept answers are the same to the bit. A page's own options are as they were. `make` and `overview` are left out: a second's work, and nothing rests on it.
+- Each build folder makes everything whole once more at its next merge; count what is saved from the day after (the page's last part). The old copies in `target/live/deps` stay until
+  the folder is cleared.
+- **Next, for BT3**: `world/build.rs` and `make` write `places.rs`, `ground.rs`, `tile.rs`; begin with which functions are alike in them.
 
 **BT1 and BT2 first**: half a day, and together perhaps a quarter of all building [M]. Then a day of the record looked at again, and BT3. All in all some 9 to 17 hours of 36.5 in two days, by guess, and the wait for a turn falls with it, as the processor is what jobs share.
 

@@ -143,7 +143,7 @@ pub fn dropped(ui: &mut Ui, of: egui::ComboBox, inside: impl FnOnce(&mut Ui)) {
     });
 }
 /// A list told to `fade`, if there is more of it past its top or its bottom, points.
-fn goes_on(ui: &Ui, clip: Rect, past: [f32; 2]) {
+pub fn goes_on(ui: &Ui, clip: Rect, past: [f32; 2]) {
     let fade = Fade { clip, past: past.map(|p| p.max(0.0)) };
     if fade.past != [0.0; 2] {
         ui.data_mut(|d| d.get_temp_mut_or_default::<Vec<Fade>>(fading()).push(fade));

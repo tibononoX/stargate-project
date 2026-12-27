@@ -61,6 +61,7 @@ struct Frame {
   u_face: i32,
   u_fade: array<vec4f, 32>,
   u_farAir: vec4f,
+  u_fields: array<vec4f, 32>,
   u_fine: f32,
   u_finer: f32,
   u_fireCount: i32,
@@ -260,6 +261,8 @@ struct Dots {
 
 struct Afar {
   u_albedo: f32,
+  // (What each kind glows by night, in each half: its hue as bright as its brightest points, cd/m2; how much of its leaves on the whole, one more where its foot does.)
+  u_glows: array<vec4f, 62>,
   u_kindYears: array<vec4f, 124>,
   u_looks: array<vec4f, 62>,
   u_models: f32,

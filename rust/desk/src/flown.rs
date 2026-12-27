@@ -35,7 +35,7 @@ fn season_turned(was: Option<f64>, now: f64) -> bool {
 }
 /// Whether the near ground kept lies on another chart than this one, `kept` the last it was told of: a jump lays it anew, and what is kept by its place on
 /// it would be shown at the new place, the last one's (cobbles, sand and grass in squares round the eye, 2026-12-23).
-fn chart_laid(kept: &mut Option<Chart>, chart: Chart) -> bool {
+pub(crate) fn chart_laid(kept: &mut Option<Chart>, chart: Chart) -> bool {
     kept.replace(chart).is_some_and(|c| c != chart)
 }
 /// As the season turns (`kept`, the season last kept), the near ground kept painted again (the owner, 2026-12-21, "Phase 4 leftover (repainted as
@@ -81,8 +81,12 @@ pub struct Flown {
     pub outside_far: crate::beats::Far,
     /// Where one walks through the grass and went these last seconds: pushed aside there.
     pub(crate) trail: world::moment::trodden::Trail,
-    /// What crossed the ground of each world and left its track there (`sim::tracks`).
-    pub(crate) tracks: sim::tracks::Worlds<world::other_world::Which>,
+    /// What crossed the ground of each world and left its track there (`sim::tracks`), kept in files.
+    pub(crate) tracks: crate::walked::Walked,
+    /// Of them, what the card was told.
+    pub(crate) shown: Option<crate::tracked::Shown>,
+    /// How long since one that fades was looked for, s.
+    pub(crate) fade: f64,
     /// What of it one walks on, its ramp, its door, its lamps; one being set down into it.
     pub boarding: Option<crate::boarding::Boarding>,
     pub seated: bool,
@@ -97,6 +101,8 @@ pub struct Flown {
     pub(crate) still: bool,
     /// What one walks on in the jumper, made ahead.
     pub(crate) solid: crate::boarding::Readied,
+    /// The Tel'tak by the gate.
+    pub landed: crate::landed::Landed,
     /// The last beat's parts, what each took: told to the developer's panel.
     pub parts: Vec<Timed>,
     pub moment: Moment,
@@ -114,6 +120,8 @@ pub struct Flown {
     pub(crate) dialled: Option<f64>,
     /// Fires on the gate's chart, m: lamps alone, laid by a view that asks for them (`Flown::camp`).
     pub(crate) fires: Vec<[f64; 3]>,
+    /// What glows of what grows round the eye, by night.
+    pub(crate) shine: crate::glowing::Glowing,
     /// The light of what is molten near the eye.
     pub(crate) lava: crate::lava_light::LavaLight,
     /// The use key was pressed on foot since the last frame, by nothing nearer taken: the DHD's, if one is at it.
@@ -136,7 +144,7 @@ pub struct Flown {
     detail: Detail,
     /// Where its year stood when the near ground kept was last painted whole again.
     pub(crate) kept_season: Option<f64>,
-    kept_on: Option<Chart>,
+    pub(crate) kept_on: Option<Chart>,
     /// Its map's levels asked for from so many times as high as they are (1; more, to compare with a finer drawing: `pops::finer`).
     pub(crate) finer: f64,
     /// Drawn as the reference (rust-plan/13, step 0; `reference.rs`): every level of its map read wherever it is held, its squares pinned, no page
@@ -148,6 +156,8 @@ pub struct Flown {
     pub torch: crate::torch::Torch,
     /// Its land drawn without its air, its colour as it is lit (`--before-air`, `scales.rs`): the frame's `u_albedo` told -1.
     pub before_air: bool,
+    /// Its clouds from high up, behind the weather's switch.
+    pub clouded: crate::clouded::Clouded,
     /// The jumper's HUD, from the seat it is flown from; what is seen of its speed with it.
     /// (Boxed: the largest thing here, and a world made is handed on by value several times, each a copy on the stack.)
     pub(crate) hud: Box<crate::hud::Hud>,
@@ -241,8 +251,9 @@ impl Flown {
         let (mut when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         crate::clocked::at_hour(&mut over, &mut when, from.hour);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, fires: Vec::new(), lava: Default::default(), uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, tracks: Default::default(), outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, shine: Default::default(), fires: Vec::new(), lava: Default::default(), uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, tracks: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), landed: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
+        flown.clouded.on = from.weather && !from.clear;
         // (Not with today's look, which is told after: `look_from_high`.)
         open::waited_told(&mut scene, pool, &mut |scene| {
             told(3, scene.programs.come());
@@ -298,6 +309,9 @@ impl Flown {
     fn light_told(&mut self) {
         // (The eye metered by the jumper's cabin as much as it sees of it, as today's: else, at night, its lamps blew it white.)
         self.over.light.room = self.cabin_seen().map(|(c, lighting)| Room { share: c.share, lux: c.lux, day: c.day, lighting });
+        if let Some(c) = self.landed_seen() {
+            self.over.light.room = Some(Room { share: c.share, lux: c.lux, day: c.day, lighting: false });
+        }
         self.over.light.sky.rays = self.rays;
     }
     /// The suns' maps of what stands: drawn again as its trees come, or not at all.
@@ -419,9 +433,12 @@ impl Flown {
     }
     /// Whether one stands on its land, for how the world is drawn: not up from a seat of a jumper in the air, whose view is the seat's own (the owner,
     /// 2026-12-25: "View doesn't look right when walking inside the jumper while it's flying": the land had no air before it, the sky no planet).
+    /// Nor out of it on foot so high over the land (the owner, 2026-12-27: "the planet's render looks off when that character is stranded in space").
     pub fn on_the_land(&self) -> bool {
+        /// So high over the land, m, he stands on none of it.
+        const OFF_IT: f64 = 1000.0;
         let carried = self.walking.is_aboard() && self.ship.as_ref().is_some_and(|p| !p.flying.ship.touching);
-        self.walks && !self.seated && !carried
+        self.walks && !self.seated && !carried && self.walking.feet().is_none_or(|p| p[1] - self.over.under.high < OFF_IT)
     }
     /// On foot, the eye the frame is drawn from: the camera after him; the DHD used by hand, over its dial or turned a little after the mouse.
     pub fn eye_on_foot(&self) -> Option<At> {
@@ -542,25 +559,23 @@ impl Flown {
         self.light_told();
         self.suns_told(!scene.suns_there());
         self.over.air_shade.on = true;
+        self.tracks_beat(scene, &card.queue, s);
         let squares = self.made.squares().ok_or("no world")?;
         let part = (&"the moment, its light and air", Instant::now());
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
         moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), (self.before_air, self.reference));
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
         scene.ground_rings(&card.device, self.high(), view.narrowest())?;
-        if chart_laid(&mut self.kept_on, self.over.under.chart) {
-            scene.ground_anew();
-        }
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over);
         // (The land baked for afar: this beat's pages, its table.)
         scene.afar(&card.device, &card.queue, encoder, &self.moment.frame, (&self.over.land.afar, &place, squares))?;
         if season(&mut self.kept_season, self.over.light.hour.season, scene) {
             self.over.land.afar.anew();
         }
+        self.clouds_beat((card, pool), scene, encoder, s)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         // (Its trees: a metre's pixels a metre away, at the player's own width, not its speed's; the year's moment for its north, how much later its south's.)
-        let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
-        let year = (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later());
+        let (focal, year) = (f64::from(size[0]) / (2.0 * f64::from(self.wide)), (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later()));
         // (Where one walks through the grass, and went these last seconds, its feet's: pushed aside there, by and by standing again.)
         self.trail.step((self.walks && !self.seated && !self.trip.going() && !self.walking.is_aboard()).then(|| self.walking.feet()).flatten(), s);
         scene.grass_trodden(&card.queue, &self.trail.told());
@@ -587,8 +602,9 @@ impl Flown {
             let drawn = self.ships_beat(&mut shipped, (card, pool), scene, &seen, focal);
             self.shipped = shipped;
             self.parts.push(drawn?);
+            self.landed_drawn((card, pool), scene, focal)?;
             let (sits, posed) = (self.boarding.as_ref().is_some_and(|b| b.sitting.is_some()), crate::posed::man_posed(self.posed, self.walking.person.as_mut(), s));
-            let (eye, here, aboard, behind) = (self.eye_there(), (self.walks || sits || posed) && !self.trip.going(), self.walking.is_aboard(), posed || (self.walking.behind() && !self.seated) || self.chased.is_some());
+            let (eye, here, aboard, behind) = (self.eye_there(), (self.walks || sits || posed) && !self.trip.going(), self.aboard_what(), posed || (self.walking.behind() && !self.seated) || self.chased.is_some());
             // (Seen from behind, never from a seat, and where the eye sees him: his body's ball, 1.3 m round his middle.)
             let seen_him = behind && !self.out_of_sight() && self.walking.feet().filter(|_| !posed).is_none_or(|f| self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3));
             if let Some(p) = &mut self.walking.person {
@@ -603,6 +619,7 @@ impl Flown {
             }
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.parts.append(&mut self.forest.parts);
+            self.over.light.fields = *self.forest.fields();
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)
             if let Some(c) = self.forest.crowns().filter(|_| !self.crowns_told) {
                 self.over.light.crowns_come(c, self.far_over());
@@ -677,7 +694,9 @@ impl Flown {
         self.whole = false;
         pool.all_hands(false);
         self.solid.wait();
+        self.landed.wait();
         println!("all of it in {:.2} s", from.elapsed().as_secs_f64());
+        self.load.over();
         Ok(())
     }
 }

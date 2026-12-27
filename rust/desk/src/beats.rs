@@ -72,20 +72,31 @@ impl Flown {
             self.timed(&"play: on foot or flying again", Self::walk);
         }
         self.over.follow(&mut self.at);
+        let (chart, r) = (self.over.under.chart, self.over.radius());
+        if let Some(ship) = &mut self.ship {
+            ship.rechart(&chart, r);
+            self.walking.goes_with(&crate::boarding::parked_of(&ship.flying.ship), 0.0);
+        }
         self.timed(&"play: the jumper parked", Self::parked);
+        self.hull_lies();
         let moves = self.board(a, BEAT);
         self.power = self.power.beat((self.pilots(), self.ship.as_ref().is_some_and(|s| s.flying.ship.on)), BEAT);
+        self.landed_beat(a, BEAT);
         self.seats(a);
         let sitting = self.boarding.as_ref().and_then(|b| b.sitting.as_ref());
         let (pilots, place, eye) = (self.pilots(), sitting.map_or_else(sim::seated::pilot, |s| s.place), sitting.and_then(|s| s.eye));
         // (Its world turns under it by real lengths, at any pace; none while its clock is held.)
         let (held, opens) = (self.clock_held(), self.loading().is_some());
+        // (Precision mode: in space alone, off again once out of it; not while it brings itself in.)
+        self.hud.precise &= self.ship.as_ref().is_some_and(|s| s.flying.space.is_some());
+        let fine = self.hud.precise && !self.hud.modes.arriving.bringing.has();
         if let (Some(ship), Some(squares)) = (&mut self.ship, self.made.squares()) {
             let ask = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { a.fly[0] }, strafe: a.fly[1], lift: a.fly[2], yaw: a.fly[3], pitch: a.fly[4], roll: a.fly[5] };
             // (Left in flight mode, it holds the throttle it was set.)
             let alone = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { 0.0 }, ..Ask::default() };
             ship.motion = self.motion;
             // (With nobody at its controls, or bringing itself in, it keeps off the ground whatever the player has.)
+            ship.flying.fine = fine;
             ship.avoids = self.hud.avoids.on || !pilots || self.hud.modes.arriving.bringing.has();
             // (Put in the air as a run starts again, it stays there till the world round it is: behind the loading screen no key of its is heard, and flown
             // on it, that screen never went, the world never all there.)
@@ -203,7 +214,7 @@ impl Flown {
         }
         let a = &self.led_way(BEAT).map_or(*a, |foot| Asked { foot, pace: 0, ..*a });
         let Some(squares) = self.made.squares() else { return };
-        let place = self.over.place().clone();
+        let (place, feet) = (self.over.place().clone(), self.feet_by());
         let forest = (!self.bare).then_some(&self.forest);
         // (The gate's own where the chart is its: its event horizon a wall till its wormhole is calm.)
         let wormhole = self.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.moves).and_then(|m| m.wormhole);
@@ -217,12 +228,14 @@ impl Flown {
             let (stands, by) = self.walking.meets(&now, [x, self.at.y - crate::walking::EYES, z]);
             b.ground(stands, by)
         });
+        let hull = self.landed.met(place.mapped.facts.which, feet);
         self.walking.motion = self.motion;
         self.walking.map_open(a.map);
         self.walking.soft = self.controls.looks.soft;
-        self.at = self.walking.step((&place, squares, &mut self.over.under), (forest, ship, gate), &self.at, &asked, BEAT);
+        self.at = self.walking.step((&place, squares, &mut self.over.under), (forest, (ship, hull), gate), &self.at, &asked, BEAT);
         for print in std::mem::take(&mut self.walking.prints).into_iter().flatten() {
-            self.tracks.of(place.mapped.facts.which).leave(Track { at: self.when.time / 1000.0, ..print }, place.globe.radius);
+            let print = Track { at: self.when.time / 1000.0, lasts: self.lasts_there(print.way), ..print };
+            self.tracks.of(place.mapped.facts.which).leave(print, place.globe.radius);
         }
     }
     /// On foot, or flying again from there.

@@ -158,14 +158,18 @@ pub fn pictures(r: &Read, known: &Known, who: &[String]) -> Vec<Vec<Picture>> {
 const AREAS: [(i64, &str); 8] = [
     (1, "land ground mountain hill river lake ice glacier stone rock snow soil moss sand bog shore volcano crater mud stick crack earth terrain"),
     (2, "tree grass plant leaf leave bush wood bark creeping creeper liana mushroom forest crown cactu cacti reed trunk flower"),
-    (3, "sun star light sky moon planet shadow night northern galaxy pulsar magnetar eclipse dusk orbit space"),
+    (3, "sun star light sky moon planet shadow night northern galaxy pulsar magnetar eclipse dusk orbit space clock"),
     (4, "rain cloud fog storm weather"),
     (5, "gate wormhole dhd kawoosh dial walk arrival chevron stargate"),
-    (6, "jumper hud pod ramp cabin flight climb windshield seat"),
+    (6, "jumper hud pod ramp cabin flight climb windshield seat spaceship tak cockpit hull"),
     (7, "sound heard hear bird footstep song voice louder"),
     (9, "frame load loading start faster quicker smoother lighter controller menu option key crash browser fast timing cost"),
 ];
-/// Which of the nine areas a merge is of: that of its session's plans, where they are of one; else the one whose words it, its names and its session have the most of.
+/// Those of things in the world; the others are how it is heard, made and run, of any of them.
+const THINGS: std::ops::RangeInclusive<i64> = 1..=6;
+/// Which of the nine areas a merge is of: the one its session is named after (the owner, 2026-12-27: "stuff coming from the Game - Spaceships sessions should be
+/// labeled as Spaceships"); else that of its session's plans, where they are of one, but for a merge named by
+/// another's things alone and that says more of them (a DHD, by the session that has the Tel'tak); else the one whose words it, its names and its session have the most of.
 pub fn area(r: &Read, known: &Known, who: &str, c: &Commit) -> Option<i64> {
     match c.kind {
         Kind::Docs => return None,
@@ -173,16 +177,28 @@ pub fn area(r: &Read, known: &Known, who: &str, c: &Commit) -> Option<i64> {
         Kind::Tool => return ["editor", "tuner", "ascended"].iter().any(|w| format!("{who} {}", c.text).to_lowercase().contains(w)).then_some(8),
         Kind::Game => {}
     }
+    let called = who.rsplit(" - ").next().unwrap_or(who);
+    if let Some(a) = r.trunk.features.iter().find(|a| a.name.eq_ignore_ascii_case(called)) {
+        return Some(a.n);
+    }
     let plans = r.trunk.hands.iter().filter(|h| h.who == who).filter_map(|h| r.trunk.plans.iter().find(|p| p.name == h.plan));
     let own: BTreeSet<i64> = plans.filter_map(|p| if let Under::Category(n) = p.under { Some(n) } else { None }).collect();
-    if let (1, Some(n)) = (own.len(), own.first()) {
-        return Some(*n);
-    }
-    let mut by: BTreeMap<i64, usize> = BTreeMap::new();
-    for (text, weighs) in [(says(&c.text), 1), (super::branches::came(c).join(" "), 2), (who.rsplit(" - ").next().unwrap_or(who).to_string(), 3)] {
-        for n in known.roots(&text).iter().filter_map(|w| known.areas.get(w)).filter(|n| own.is_empty() || own.contains(n)) {
-            *by.entry(*n).or_default() += weighs;
+    let names = super::branches::came(c).join(" ");
+    let tally = |texts: &[(&str, usize)]| {
+        let mut by: BTreeMap<i64, usize> = BTreeMap::new();
+        for (text, weighs) in texts {
+            for n in known.roots(text).iter().filter_map(|w| known.areas.get(w)) {
+                *by.entry(*n).or_default() += weighs;
+            }
         }
+        by
+    };
+    let most = |by: &BTreeMap<i64, usize>, of: &dyn Fn(i64) -> bool| by.iter().filter(|x| of(*x.0)).reduce(|a, b| if b.1 > a.1 { b } else { a }).map(|x| *x.0);
+    let says = says(&c.text);
+    if let (1, Some(n)) = (own.len(), own.first()) {
+        let (named, all) = (tally(&[(&names, 1)]), tally(&[(&says, 1), (&names, 2)]));
+        let other = if THINGS.contains(n) && !named.contains_key(n) { most(&named, &|k| THINGS.contains(&k)) } else { None };
+        return other.filter(|o| all.get(o) > all.get(n)).or(Some(*n));
     }
-    by.into_iter().reduce(|a, b| if b.1 > a.1 { b } else { a }).map(|a| a.0)
+    most(&tally(&[(&says, 1), (&names, 2), (called, 3)]), &|n| own.is_empty() || own.contains(&n))
 }

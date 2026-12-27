@@ -4,7 +4,9 @@ mod ground;
 mod mapped;
 mod placed;
 mod squares;
+mod scenes;
 mod trodden;
+pub mod view;
 
 use std::sync::Arc;
 

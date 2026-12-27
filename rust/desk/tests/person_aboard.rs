@@ -69,6 +69,8 @@ fn he_walks_in_it_on_a_slope_and_as_it_flies() {
     drawn_evenly(&mut f);
     walked_in_flight(&mut f, &mut shot);
     sat_in_flight(&mut f, &mut shot);
+    used_out_in_space(&mut f);
+    left_falling(&mut f, &mut |f: &mut Flown| f.frame(&card, &pool, &mut scene, 1.0 / 60.0).map(|_| ()).expect("a frame"));
 }
 /// How far off the slope asked a place's is, uneven ground counted against it, and its slope each way.
 fn slope(f: &mut Flown, wanted: f64, x: f64, z: f64) -> (f64, f64, f64) {
@@ -242,6 +244,69 @@ fn sat_in_flight(f: &mut Flown, shot: Shot) {
         shot(f, &format!("sat_{name}"));
     }
     assert!(heads.iter().all(|h| long([h[0] - heads[0][0], h[1] - heads[0][1], h[2] - heads[0][2]]) < 1e-3), "sat as he sits level: {heads:?}");
+}
+/// Out in space at 400 km/s, its chart laid anew under it every beat (at 200, every other: never as the key was pressed), he uses what he looks at in it as he does on the ground: every press sits him down, none meets
+/// nothing (the owner, 2026-12-27: "the "clicking spots" … seems to be far behind, rendering it not working").
+fn used_out_in_space(f: &mut Flown) {
+    let (r, up) = (f.over.radius(), f.at.up);
+    let on = f.over.under.chart.frame(up)[0];
+    let flying = &mut f.ship.as_mut().unwrap().flying;
+    (flying.ship.flies, flying.orbits, flying.space) = (false, true, Some((1.0e6, None)));
+    flying.aloft = Some(sim::aloft::Aloft { p: up.map(|c| c * (r + 2.0e6)), v: on.map(|c| c * 4.0e5), q: [1.0, 0.0, 0.0, 0.0], w: [0.0; 3] });
+    for _ in 0..10 {
+        sits(f, 0.0, [0.0; 6]);
+    }
+    f.step(&Asked { walks: true, does: sim::beat::LEAVE, ..Asked::default() });
+    assert!(!f.seated && f.walking.is_aboard());
+    let looks = |f: &mut Flown, [yaw, pitch]: [f64; 2], does: u8| f.step(&Asked { walks: true, yaw, pitch, does, ..Asked::default() });
+    let names: Vec<&str> = sim::seated::places().iter().map(|p| p.name).collect();
+    let seat = (0..72).find_map(|k| {
+        let to = [f64::from(k % 24) * 15f64.to_radians(), 0.2 + 0.25 * f64::from(k / 24)];
+        looks(f, to, 0);
+        f.use_says().filter(|s| names.contains(s)).map(|_| to)
+    });
+    let to = seat.expect("a seat to look at round him");
+    let (mut sat, mut laid) = (0, 0);
+    for _ in 0..30 {
+        let was = f.over.under.chart;
+        looks(f, to, sim::beat::USE);
+        laid += usize::from(f.over.under.chart != was);
+        sat += usize::from(f.boarding.as_mut().unwrap().sitting.take().is_some());
+        looks(f, to, 0);
+    }
+    println!("out in space at {:.0} km/s: {sat} of 30 presses sit him down, the chart laid anew under {laid} of them", f.ship.as_ref().unwrap().speed(r) / 1e3);
+    assert!(sat == 30 && laid > 20, "{sat} {laid}");
+}
+/// Up from its seat as it falls round its world, nobody at its controls: he is in it still, however fast it falls (the owner's play-through, 2026-12-27: he was left behind in
+/// space, the jumper gone on).
+fn left_falling(f: &mut Flown, frame: &mut dyn FnMut(&mut Flown)) {
+    let (r, up) = (f.over.radius(), f.at.up);
+    let on = f.over.under.chart.frame(up)[0];
+    for falls in [0.0, 60.0, 200.0, 700.0, 3000.0] {
+        f.sit();
+        let flying = &mut f.ship.as_mut().unwrap().flying;
+        (flying.ship.flies, flying.orbits, flying.space) = (false, true, Some((1.0e6, None)));
+        flying.aloft = Some(sim::aloft::Aloft { p: up.map(|c| c * (r + 4.0e5)), v: [0, 1, 2].map(|k| on[k] * 300.0 - up[k] * falls), q: [1.0, 0.0, 0.0, 0.0], w: [0.0; 3] });
+        for _ in 0..10 {
+            sits(f, 0.0, [0.0; 6]);
+        }
+        f.step(&Asked { walks: true, does: sim::beat::LEAVE, ..Asked::default() });
+        let mut from = own(f).unwrap();
+        let mut off = 0.0_f64;
+        for k in 0..600 {
+            f.step(&Asked { walks: true, ..Asked::default() });
+            if k % 2 == 1 {
+                frame(f);
+            }
+            assert!(f.walking.is_aboard(), "falling at {falls} m/s, left behind after {k} beats");
+            let at = own(f).unwrap();
+            // (Up from it, he finds his feet first.)
+            from = if k < 60 { at } else { from };
+            off = off.max(long([0, 1, 2].map(|i| at[i] - from[i])));
+        }
+        println!("up from its seat as it falls at {falls} m/s, {:.0} m/s at the end: {off:.3} m from where he stood in it", f.ship.as_ref().unwrap().speed(r));
+        assert!(off < 0.01, "{off}");
+    }
 }
 /// Flown fast, the places it is drawn at are as far apart as the time between its frames, whatever their rate (ticket 136), and its pilot's eye with it.
 fn drawn_evenly(f: &mut Flown) {

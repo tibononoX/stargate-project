@@ -108,15 +108,15 @@ fn main_() {
 
 // How much a tuft at `p` is pressed, how high what is over it stands, m, how far aside of the ship's middle it is.
 fn underShip_(p: vec2f) -> vec3f {
-  // (Pressed down under the puddle jumper parked by the gate, as where one stands, out from under its middle: under its belly no higher than it, under its
-  // ramp once down flat on the ground; never into its cabin. Turned half a turn, its nose along -z: SHIP_GRASS.)
-  // (Into its own frame, turned as it stands, u_shipYaw its yaw's cosine and sine: glShip.ts intoShip.)
+  // (Pressed down under the Tel'tak landed by the gate, out from under its middle: no higher than its belly, 15 cm over the ground, whose rooms' floor is a
+  // hand over that (forms::teltak::low, its skids sim::teltak::SINKS deep). Into its own frame, turned as it stands, u_shipYaw its yaw's cosine and sine.)
   let d: vec2f = p - fr.u_shipAt.xy;
   let s: vec2f = vec2f(fr.u_shipYaw.x * d.x - fr.u_shipYaw.y * d.y, fr.u_shipYaw.y * d.x + fr.u_shipYaw.x * d.y);
-  let aside: f32 = 1.0 - smoothstep(1.81 - 0.1, 1.81 + 0.15, abs(s.x));
-  let hull: f32 = aside * smoothstep(-2.62 - 0.15, -2.62 + 0.1, s.y) * (1.0 - smoothstep(4.56 - 0.1, 4.56 + 0.15, s.y));
-  let ramp: f32 = aside * fr.u_shipAt.z * smoothstep(-5.08 - 0.15, -5.08, s.y) * (1.0 - smoothstep(-2.62, -2.62 + 0.2, s.y));
-  return vec3f(max(hull, ramp), select(0.30, mix(0.03, 0.43, clamp((s.y - -5.08) / 2.46, 0.0, 1.0)), ramp > hull), s.x);
+  let aside: f32 = 1.0 - smoothstep(2.6, 2.9, abs(s.x));
+  // (And before its hatch, to starboard, the sill's own width.)
+  let sill: f32 = smoothstep(-3.9, -3.7, s.x) * step(s.x, 0.0) * (1.0 - smoothstep(0.8, 1.0, abs(s.y - 2.94)));
+  let hull: f32 = max(aside, sill) * smoothstep(-5.2, -4.9, s.y) * (1.0 - smoothstep(9.8, 10.1, s.y));
+  return vec3f(hull, 0.12, s.x);
 }
 
 // How much slimmer a head is near the eye than its kind's leaves' breadth makes it: no wider there than an ear on a leaf of 24 mm, its pictures' width by 18 m

@@ -177,17 +177,8 @@ impl Screened {
         self.input.time = self.began.elapsed().as_secs_f64();
         let full = self.ui.shown.is_some() || self.ui.dev.0;
         if let Some(f) = flown {
-            // (Its HUD from outside turned on or off by its key: the player's choice from then on.)
-            if f.hud.outside.turned.take() {
-                self.ui.settings.game.hud_outside = f.hud.outside.on;
-                self.write();
-            }
-            if f.hud.onland.turned.take() {
-                self.ui.settings.game.on_land = f.hud.onland.much;
-                self.write();
-            }
-            if f.hud.avoids.turned.take() {
-                self.ui.settings.game.avoids = f.hud.avoids.on;
+            // (One of the jumper's options turned, by its key or in its list: the player's choice from then on.)
+            if f.hud.keep(&mut self.ui.settings.game) {
                 self.write();
             }
             let now = self.fresh.told(Hinted::of(f), self.input.time);
@@ -299,8 +290,7 @@ impl Screened {
         if let Some(f) = flown {
             f.widen(s.game.wide);
             (f.motion, f.rays) = (f64::from(s.game.motion), f64::from(s.game.rays));
-            f.hud.modes.arriving.bringing.off = !s.game.brings;
-            (f.hud.outside.on, f.hud.onland.much, f.hud.avoids.on) = (s.game.hud_outside, s.game.on_land, s.game.avoids);
+            f.hud.kept(&s.game);
             let c = s.controls.controls();
             (f.controls.binds, f.controls.own, f.controls.speed, f.controls.looks) = (c.binds, [c.own[0], c.own[1], c.own[4]], f64::from(c.look), c.looks);
             f.hud.displays.named(&f.controls.binds);

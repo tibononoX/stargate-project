@@ -1,8 +1,8 @@
 # 29. Where gates stand: a sight as one arrives
 
 Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "how to reseed the stargates, so they appear in interesting places in their worlds. It can be an impressive view, some exotic stuff on the planet, mountains etc, anything that can give a "wow" effect because of the incredible
-landscape. Not all gates should tho, some of them still need to spawn in forests, jungles etc, but I'd really like most of them to offer a really pretty sight once you arrive". Researched the same day by Doc - Research and plans. **Agreed by the owner the same day**, 7 gates in 10 with a sight, to begin now. Nothing was built,
-tried or timed.
+landscape. Not all gates should tho, some of them still need to spawn in forests, jungles etc, but I'd really like most of them to offer a really pretty sight once you arrive". Researched the same day by Doc - Research and plans. **Agreed by the owner the same day**, 7 gates in 10 with a sight, to begin now. Built since 2026-12-27 by
+Game - Wormhole look; how far each step is, under "The steps".
 
 Marks: **[C]** read in the code or counted from its kept answers (paths from `rust/`); **[S]** told by a search's answer, the page not opened; **[sum]** worked out here; **[M]** from memory or a guess.
 
@@ -59,7 +59,7 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 
 **3. The place**: some 12 places round that sight, at the right distance, that a gate can stand on; each view scored on the land's 1.6 km squares; the best 3 again on the finest, where today's search for level ground runs. The best one stands. None good enough: the next sight, three at the most, then today's draw.
 
-**4. A view's score**, from eyes 1.7 m up at the gate, 48 rays over the 100 degrees before it and 16 over the rest, out to 60 km, the planet's bend counted. Each part 0 to 1, the weights a first guess [M], set in GP7 on pictures:
+**4. A view's score**, from eyes 1.7 m up at the gate, 48 rays over the 100 degrees before it (none over the rest: no part of the score reads it), out to 60 km, the planet's bend counted. Each part 0 to 1, the weights a first guess [M], set in GP7 on pictures:
 
 | Part | Weight | Full when |
 |---|---|---|
@@ -68,7 +68,7 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 | How uneven the skyline is | 1 | It strays by 3 degrees |
 | Depth: land seen near, to 5 km, and past 10 | 1.5 | All three |
 | The land falling away before one | 1.5 | 100 m lower within 2 km |
-| Water seen | 1 | A tenth of the view |
+| Water seen | 1 | Three tenths of the way round what is before one, half a degree of it (a tenth of the whole view, as first written, is more than a flat lake ever fills from eyes 1.7 m up) |
 | Unlike covers in view | 0.5 | Three |
 | Shut in: ground or woods over the eyes within 200 m, before it | -3 | |
 
@@ -80,13 +80,58 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 
 | | What | Touches | Hours |
 |---|---|---|---|
-| **GP1** | **The measure**: 200 gates as they are, each one's score by part, its cover, its sight; kept to compare | `world/src/worlds/view.rs` (new), `world/examples/gates.rs` (new) | 3 to 5 |
-| **GP2** | **Each gate turned** to the best view from where it stands | `map/place.rs` `draw`, `worlds/trodden.rs` | 3 to 4 |
-| **GP3** | **The sights drawn, the places tried** round them | `map/place.rs`, `tiles/sights.rs`, `worlds/scenes.rs` (new) | 8 to 12 |
+| **GP1** | **Done** (2026-12-27). **The measure**: 200 gates as they are, each one's score by part, its cover, its sight; kept to compare | `world/src/worlds/view.rs`, `world/examples/gates/` (new) | 3 to 5 |
+| **GP2** | **Done** (2026-12-27). **Each gate turned** to the best view from where it stands | `map/place.rs` `draw`, `worlds/trodden.rs` | 3 to 4 |
+| **GP3** | **Done** (2026-12-27). **The sights drawn, the places tried** round them | `map/place.rs`, `worlds/scenes.rs` (new) | 8 to 12 |
 | **GP4** | **The near view**: woods and rises before it counted; a glade that opens towards the sight in a wood | `view.rs`, `world/src/woods.rs`, `strewn.rs` | 5 to 8 |
-| **GP5** | **Not the same ground at each gate**: 8 to 12 level spots of the relief's pattern in place of one (a terrace's edge, a low rise, a slope's foot, an open flat), by its sight | `map/own.rs`, `examples/flat_spot.rs` | 4 to 6 |
+| **GP5** | **Done** (2026-12-27). **Not the same ground at each gate**: 12 level spots of the relief's pattern in place of one, by its world's seed | `map/own.rs`, `examples/flat_spot.rs` | 4 to 6 |
 | **GP6** | **The sky's sights** | `scenes.rs`, `rules/src/heavens` | 3 to 5 |
+| **GP8** | **Canyons and valleys** (the owner, 2026-12-27: "Don't forget about canyons, valleys between mountains etc, it can also be really nice spots"): on a valley's floor between its mountains, looking along it; in a canyon or on its rim | `scenes.rs`, `view.rs`, `map/place.rs`, `tiles/finest.rs` | Told once its first measure is in |
 | **GP7** | **Shown**: 48 arrivals before and after on one sheet, by day, straight out of the gate; the owner strikes out the dull ones, the weights set by it | A driven copy | 4 to 6 |
+
+**What GP1 and GP2 told** (2026-12-27; seeds 1 to 200, `examples/gates`; as they were: `examples/gates/as_they_were.tsv`):
+
+| The 200 gates | A tenth under | A quarter under | Half under | A quarter over | A tenth over | At 2.75 or more |
+|---|---|---|---|---|---|---|
+| As their seeds faced them | -2.48 | -2.47 | 1.78 | 2.16 | 2.75 | 20 |
+| Turned (GP2) | -2.48 | -2.47 | 1.99 | 2.44 | 3.06 | 31 |
+
+- **2.75 is the mark**: what today's best tenth has. The plan asks it of at least 140 of the 200.
+- **Turning alone does little**: one gate in four stands in a wood that closes every way (under -2), and hardly any has a named sight in view (1, then 2). Twelve arrivals looked at in an open copy: plains, a low hill or two.
+  What is gained comes from GP3.
+- **What turning costs** (timed alone, 25 worlds, twice, on one thread): 0.75 s to place a gate in place of 0.38, so 0.37 s more a world, once, as it is made: over the 0.1 to 0.25 planned.
+- **A wood hides what is behind it** (14 m of trees, looked at 50, 120, 300 and 1,200 m off): without it jungles scored for hills nobody sees. **A basin is no sight**: hundreds of km wide, one stands in it and sees nothing of it.
+- 50 of the 200 are in jungles, forests or taiga. The steepest ground, 1.74 degrees within 20 m, was so before any was turned.
+
+**What GP3 and GP5 told** (2026-12-27; the same 200, `examples/gates`). Looked at in the game, the first measure was wrong: it gave its best marks to flat plains, for a salt flat or a line of water. It was set again on 33 arrivals: **high land makes a fine arrival**, broad and before one, 10 degrees and more the best; water counts where 1.5 degrees of it show; a salt flat, a delta and hot springs are no sights from the ground. **3.5 is a view one stops for.**
+
+| The 138 gates whose seeds ask for a sight | A quarter under | Half under | A quarter over | 3.5 and more | Nothing over 3 degrees |
+|---|---|---|---|---|---|
+| Put as before this plan | 0.68 | 1.35 | 1.79 | 1 | 121 |
+| Before a sight (GP3, GP5) | 2.22 | 3.49 | 4.89 | **68** | 42 |
+
+- (Told last on everybody's work of that evening, the new shores and rivers with it; 70 and 38 before.)
+- Of all 200, 105 are over what the best tenth of the old ones have (2.29). **The 140 asked for are not reached.** 48 gates are put deep in their cover, most shut in: GP4's. And many worlds have little high land by level ground: in 14 of 28 looked through, none of 36 regions had any that rises by one in ten.
+- **How it looks for one**: by how mountainous the map has a cell and those round it (of the map's figures the one that foretells high land best, told over 1,008 regions; how much higher the next cell stands foretells plateaus), then by the heights of the region, every 6 km, for the level places with the highest land before them.
+- Named sights are few: 3 glaciers, 2 volcanoes, one of them burning, a lake, a salt lake. 34 of the 138 stand on ice, for mountains are cold: for the owner's eye in GP7.
+- The steepest ground is 1 degree.
+- **What it costs**: 1.71 s to place a gate (timed alone, 40 worlds, one thread), for 0.28 as its seed alone draws it and some 0.75 turned (GP2): a second more, once a world. The owner, 2026-12-27: "If the placement means you have to wait 1 second more during the wormhole trip or during first loading, it's okay [...] as long as it doesn't make you wait when you're already in game". It does not: a world is placed by a job of its own (`worlds/mod.rs` `World::step`), no frame waits for it. Passing over places that look poor from afar was tried: 36 fine views in place of 70 that day, and no quicker.
+- Learnt: a square costs some 50 ms, so the far land is read by squares of 400 km; the small land round a gate turns with it, so it must be open **before** the gate, not anywhere round it; a score is looked at in the game before it is worked for.
+
+**The last look** (2026-12-27, in an open copy, on the lakes' new shores, RW6): nine arrivals, five of them by water (worlds 46, 149, 56, 33, 180): every gate stands dry, on level ground. Worlds 14, 120, 36 and 12 come out before great slopes, 180 before a lake under hills; 46, 149 and 33 are wide flat country with a line of water far off, 56 an ice field with a low rise: among the plain ones still, for GP8 and GP7.
+
+**For GP4**: world 128 shows what it is for: a meadow under tall crimson trees, one of the finest of ten arrivals drawn at random, and marked -2.6 for being shut in: a wood is a sight when it opens before the gate. `woods.rs` `Woods::made` and `strewn.rs` `tile_into` leave out what stands in the gate's room (`clear_of_gate`, `clear_by`): a glade is one more shape there, told by the gate (`worlds/mapped.rs` `Gate`). `view.rs` `ray` counts a wood's trees 50, 120, 300 and 1,200 m off; `scenes.rs` `seen` passes woods over (`WOODS`).
+
+**For GP8** (canyons and valleys; done before GP7, whatever its number). Read in the code on 2026-12-27: three rules keep every gate out of them, none of them the owner's.
+1. `tiles/finest.rs` `off_rivers`: none within 800 m of a river, for a valley's hills rise from it. It stands in for "level", from before a gate's ground was judged as it is drawn (`trodden.rs` `drawn_at`): what must stay is dry ground, off the river's own bed and banks.
+2. `map/place.rs` `STEEPEST`: none where the country round slopes by more than 10 degrees. The owner's rule is the ground within 20 m, which stays.
+3. `scenes.rs` `under_the_high` reads the land every 6 km: it steps over nearly every valley. A valley's river is known to the map (`map/valleys.rs`: its bed, how wide its floor is, how steep its sides; a glacier's trough has a wide flat floor), so its floor can be gone to straight.
+
+And a canyon is no sight by its name (`view.rs` `is_it`), rightly from the plain, where one sees nothing of it: from its floor its walls are high land like any other, from its rim the ground falls away. There are few: 18 on seven of the worlds counted by [plan 25](25-erosion/03-the-steps.md); their walls are being given [their stone](20-the-ground/41-cliffs.md) (C3).
+
+First the measure: on so many worlds, how many valleys and canyons have ground under 1 degree on their floors, and what is seen from there. A wall that stands too near closes the view: along the valley is the way to look.
+
+Scripts and tables: `F:/devWeb/stargate-build/wormhole/gates` (`gp3e.sh` builds and tells, `time.sh` times).
 
 30 to 46 hours. GP1 and GP2 can go now and alone. Each is finished, checked and merged by itself.
 

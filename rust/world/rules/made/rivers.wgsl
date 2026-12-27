@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, lined, made/blocks, made/ground, made/inputs, sums
+//! uses: bound, lined, made/blocks, made/ground, made/inputs, steps, sums
 
 // Four points' two rivers each as their slots are kept (slotPacked), told apart where one is read: unpacked all at once they were a hundred numbers held
 // for each pixel of the land, near a river or not.
@@ -310,6 +310,19 @@ fn overWater(high: f32, s: f32, calm: f32) -> f32 {
   return mix(high - s, own, max(calm, smoothstep(40.0, 160.0, high - s)));
 }
 
+// Its rivers under a lake's water, so high its land (m): narrower as the lake is deeper over them, to none. (One ran on along its bed to the lake's middle, a dark line on the water from high up.)
+fn drowned_(w: Water_, high: f32) -> Water_ {
+  let left: f32 = 1.0 - (1.0 - smoothstep(0.2, 0.6, w.calm)) * smoothstep(4.0, 12.0, w.a.x - high);
+  var out: Water_ = w;
+  if (left < 1.0) {
+    out.r[0].y *= left;
+    out.r[1].y *= left;
+    out.r[2].y *= left;
+    out.r[3].y *= left;
+  }
+  return out;
+}
+
 // Its map's height there (less from_) with its rivers' plains, their lines' own on their beds (lined.wgsl, which keeps how high it stands over them); how much of its relief is let be: its
 // rolling land's, its hills', its finest bumps'. (Its relief rises again from its bank over 800 m: in a world's own mountains it is little there already, the land lying low over its bed.)
 fn banksAt(w: Water_, base_in: f32, from_: f32) -> vec4f {
@@ -390,6 +403,8 @@ fn waterOn(w: Water_, h: f32, lies: vec2f, px: f32, from_: f32) -> vec4f {
     let bank: f32 = bankBy(w, i, W);
     let wide: f32 = bank / 0.35;
     var z: f32 = riverBed(r.x, W, threads, lies, bank);
+    // (Its pools under its steps, its lips over them: steps.wgsl.)
+    z += max(0.0, z - bank) * dot(stepPools_, vec4f(vec4i(i) == vec4i(0, 1, 2, 3)));
     let keep: f32 = keepOf(w, i, lies, true);
     z *= keep;
     let d: f32 = z - bank - 2.0 * (1.0 - clamp(2.0 * held - 1.0, 0.0, 1.0)) * (bank + deepOf(ownOf(W, threads)) + 0.5) - 0.04 * max(0.0, s - bedOf(W, threads) - wide) - 60.0 * (1.0 - keep);

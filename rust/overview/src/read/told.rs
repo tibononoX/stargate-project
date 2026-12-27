@@ -1,4 +1,4 @@
-//! What must be told, since nothing keeps it: what is new for a player, a question or a thing to try, a figure measured. What was brought from the
+//! What must be told, since nothing keeps it: a question or a thing to try, a figure measured. What was brought from the
 //! two dashboards of before (`plan.json`, once: the first plan, finished, among it), then a line for each thing told since
 //! (`told.jsonl`, written by scripts/tell.mjs). Kept beside the repository, never in it.
 use std::path::Path;
@@ -175,8 +175,6 @@ pub struct Told {
     pub alerts: Vec<Alert>,
     /// The first plan, as it was brought.
     pub plans: Vec<Plan>,
-    /// What is new, for a player, the newest first.
-    pub news: Vec<Line>,
     /// What the sessions wrote on their board, the newest first.
     pub log: Vec<Line>,
     pub waits: Vec<Wait>,
@@ -238,7 +236,6 @@ pub const WHOLE: &str = "Finishing the game";
 pub fn told(plan: &Value, since: &[Value]) -> Told {
     let mut out = Told {
         plans: list(plan, "dials").filter(|d| text(d, "name") != WHOLE).map(|d| Plan { name: text(d, "name"), line: text(d, "line"), phases: list(d, "phases").map(phase).collect(), ..Plan::default() }).collect(),
-        news: list(plan, "news").map(|n| line(n, "text")).collect(),
         log: list(plan, "log").map(|n| line(n, "text")).collect(),
         waits: list(plan, "waits").map(|w| wait(w, "text", !super::yes(w, "ask"))).collect(),
         figures: list(plan, "figures").map(|f| figure(f, text(f, "name"))).collect(),
@@ -247,7 +244,6 @@ pub fn told(plan: &Value, since: &[Value]) -> Told {
     for v in since {
         out.take(v);
     }
-    out.news.sort_by_key(|n| -n.at);
     out.log.sort_by_key(|n| -n.at);
     out.waits.sort_by_key(|n| -n.at);
     out
@@ -268,8 +264,6 @@ impl Told {
             self.alerts.retain(|a| a.id != id);
         } else if has("alert") {
             self.alert(v);
-        } else if has("new") {
-            self.news.push(line(v, "new"));
         } else if has("figure") {
             self.measured(figure(v, text(v, "figure")));
         } else if let (Some(used), Some(resets)) = (v.get("plan").and_then(Value::as_f64), whole(v, "resets")) {

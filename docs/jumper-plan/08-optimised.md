@@ -78,6 +78,13 @@ details up close? It'll need LODs too."
   six times coarser by); its windshield open; all its moving parts at every level; the levels taken as the screen asks,
   with their margin. Four faults put back on a copy, each caught (`faults2.py`, outside the repo).
 
+## Its round parts, lit round (the Rust game, 2026-12-27)
+
+The owner: "Can you smooth out those kind of surfaces visually? Without adding more polygons?", of the Tel'tak, "There is some shading issues like this in the jumper as well (the rim of the windshield from pilot view)", then,
+over a picture of the window's opening from inside: "I was mainly talking about these". That opening's side in the hull's plate was lit piece by piece, 24 flat ones round each upper corner. It is now lit as one bent face,
+by `Mesh::rounded` (`rust/forms/src/jumper/mesh/rounded.rs`), and so are the frame's outer side, the engines' round corners and their necks, the round things on its belly, the lamps' bent sheets, the drones' leaves. Not
+one triangle more. Left as they are: the knobs on its desks, whose facets are meant ("its edges bright, one facet more than the next"), and every edge that turns sharply.
+
 ## Not done
 
 - The game does not draw the jumper yet; when it does, it takes these levels as the viewer does.

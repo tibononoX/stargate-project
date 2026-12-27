@@ -204,6 +204,21 @@ pub fn driven_on(drive: f64, to: f64, own: f64, [most, grows]: [f64; 2], by: Opt
     let (evenly, over) = (falls.max(drive - SHEDS / held * all * dt), (4.0 * (all / most.max(1.0) - 1.0)).max(0.0).min(1.0));
     evenly + (falls - evenly) * over
 }
+/// With a fine hand on it, all it has comes to a round orbit's speed there in so long, s, its throttle open; never held to less than so much of that.
+const FINE: f64 = 40.0;
+const FINE_LEAST: f64 = 0.05;
+/// How hard it is pushed on and slowed then, m/s² (`round`: how fast a round orbit there goes, m/s): as hard as its throttle is open; slowed, as at all of it.
+pub fn gently(round: f64, throttle: f64) -> [f64; 2] {
+    [throttle.min(1.0).max(FINE_LEAST) * round / FINE, round / FINE]
+}
+/// Its drive's part a beat later so, from what it was (`was`) and would be (`next`): what is far over any orbit's speed is shed as ever, and all that is over
+/// the most there (`most`; `own`: its engines' part).
+pub fn finely(was: f64, next: f64, [own, most, round]: [f64; 3], [on, back]: [f64; 2], dt: f64) -> f64 {
+    if next >= was {
+        return next.min(was + on * dt);
+    }
+    if own + was > most { next } else { next.max(was.min(2.0 * round - own) - back * dt) }
+}
 /// What its drive hands on to its own speed along its nose as it comes in to where flight mode takes over, m/s.
 pub fn handed_over(own: f64, drive: f64, share: f64, down: f64, closes: f64) -> f64 {
     if down <= 0.0 || share >= 1.0 {

@@ -75,7 +75,7 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4
   // (A pixel's width on it where it is met: from close, its middle is far nearer than its edge.)
   var at = sunAt_(k, t, way, n);
   let met = select(max(0.0, dot(t, way) / sin(rs) - mu), at.far_, at.far_ >= 0.0);
-  if (suns_.sun[k].close.z > 0.0) { at = sunDrawn_(k, at); }
+  if (suns_.sun[k].close.z > 0.0) { at = sunDrawn_(k, at, n); }
   var ground = sunGround_(k, at, n, mu, px * max(met, 1e-9) / max(pow(mu, 0.7), 0.06));
   // (Its spots once its disc is wide enough in the view for one to be seen.)
   let wide = smoothstep(6.0, 10.0, 1.0 / fine);
@@ -111,8 +111,12 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4
     c *= mix(vec3f(1.0), suns_.sun[k].left.xyz, dark * wide);
     // (Deep in it only a red glow is left.)
     c *= mix(vec3f(1.0), vec3f(0.95, 0.66, 0.52), deep * wide * suns_.sun[k].close.z);
+    // (And where it lives a spot is of its own fire, no grey.)
+    if (suns_.sun[k].pace.w > 0.0) { c *= mix(vec3f(1.0), vec3f(1.0, 0.74, 0.45), min(1.0, 1.4 * dark) * wide * suns_.sun[k].high.w); }
     // (It hardly boils there, the less the darker it is.)
-    ground = mix(ground, vec3f(1.0), min(1.0, 2.0 * dark) * 0.85 * (1.0 - suns_.sun[k].left.y));
+    // (Where it lives, it lies as dark as the ground about it.)
+    let still = select(vec3f(1.0), mix(vec3f(1.0), vec3f(0.3, 0.13, 0.045), suns_.sun[k].high.w), suns_.sun[k].pace.w > 0.0);
+    ground = mix(ground, still, min(1.0, 2.0 * dark) * 0.85 * (1.0 - suns_.sun[k].left.y));
   }
   c *= ground * suns_.sun[k].disc.xyz;
   // (A flare's patch, a pixel wide at the least, all its light in it; past a point's edge it is lost, in the glare.)

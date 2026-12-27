@@ -310,3 +310,42 @@ fn a_job_that_builds_is_marked_heavy() {
     assert_eq!(v.next.iter().map(|n| n.heavy).collect::<Vec<_>>(), [true, false, false, false]);
     assert!(v.done[0].heavy && v.done[0].whole.contains("It was heavy"));
 }
+
+/// The processor whole or thread by thread (the owner, 2026-12-27: "show each threads individually? With a little switch in that window"): the icon clicked
+/// gives its way, a second click leaves it, and nothing under it moves. Where its threads are not told, there is no icon.
+#[test]
+fn the_processor_is_seen_whole_or_thread_by_thread() {
+    use overview::pages::computer::by_steps;
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let v = All::made().view(NOW);
+    let points = |threads: usize| (0..100).map(|k| Point { at: NOW + 1000 * k, processor: 0.5, threads: (0..threads).map(|t| (t % 2) as f32).collect(), ..Point::default() }).collect();
+    let mut shown = Shown { page: Page::Turns, live: Live { points: points(16), ..Live::default() }, ..Shown::default() };
+    let mut time = 0.0;
+    let nowhere = egui::Pos2::new(5.0, 1400.0);
+    click(&ctx, &v, &mut shown, false, nowhere, &mut time);
+    let ppp = ui::look::pixels_per_point([2560, 1440]);
+    let way = |k: usize| ctx.read_response(egui::Id::unique(("the processor's ways", k))).map(|r| r.rect.center() * ppp);
+    let thread = |k: usize| ctx.read_response(egui::Id::unique(("a thread", k))).map(|r| r.rect);
+    let (whole, each) = (way(0).expect("an icon"), way(1).expect("an icon"));
+    for (at, is) in [(whole, false), (each, true), (each, true), (whole, false), (each, true)] {
+        click(&ctx, &v, &mut shown, false, at, &mut time);
+        click(&ctx, &v, &mut shown, false, nowhere, &mut time);
+        assert_eq!((shown.threads, thread(15).is_some(), thread(16)), (is, is, None));
+        assert_eq!((way(0), way(1)), (Some(whole), Some(each)), "where they were");
+    }
+    let (first, last) = (thread(0).expect("drawn"), thread(15).expect("drawn"));
+    assert!(first.right() < last.left() && first.bottom() < last.top(), "two rows of them: {first:?} {last:?}");
+    shown.live.points = points(0);
+    for _ in 0..2 {
+        click(&ctx, &v, &mut shown, false, nowhere, &mut time);
+    }
+    assert_eq!((way(0), thread(0)), (None, None));
+    // A thread by steps of the clock: the same ones as time goes on, but for the last.
+    let mut of: Vec<Point> = (0..20).map(|k| Point { at: NOW + 1000 * k, threads: vec![k as f32], ..Point::default() }).collect();
+    let before = by_steps(&of, 0);
+    of.push(Point { at: NOW + 20_000, threads: vec![9.0], ..Point::default() });
+    let after = by_steps(&of, 0);
+    assert_eq!(before[..before.len() - 1], after[..before.len() - 1]);
+    assert!(before.iter().all(|s| s.0 % 4000 == 0) && by_steps(&of, 1).is_empty(), "{before:?}");
+}

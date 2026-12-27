@@ -52,7 +52,7 @@ fn run(mut t: Told, root: PathBuf, reports: &Arc<Reports>, began: Instant) -> Re
         return shot::warmed(&t, &root, reports);
     }
     if t.world.is_some() && !t.window() {
-        return shot::whole(&t, &root, PLAIN, reports);
+        return shot::whole(&t, &root, PLAIN, reports, began);
     }
     let folder = root.join("worlds").join(&t.view).join("card");
     if t.world.is_none() && !folder.join("view.txt").exists() {

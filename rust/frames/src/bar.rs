@@ -73,6 +73,12 @@ pub fn remember(ui: &Ui, id: Id, bar: Rect, view: f32) {
     ui.data_mut(|d| d.insert_temp(id, Was { bar, view, ..was }));
 }
 
+/// The tiles fade at the ends of their place where there is more past them (docs/UI_STYLE.md): the list as scrolled, `whole` tall.
+pub fn fading(ui: &Ui, clip: Rect, state: &egui::scroll_area::State, whole: f32) {
+    let down = state.clamped_offset().y;
+    look::goes_on(ui, clip, [down, whole - clip.height() - down]);
+}
+
 /// The mark the list is snapped to, lit: white, wider than the others.
 pub fn lit(ui: &Ui, bar: Rect, whole: f32, place: f32) {
     if whole > 0.0 {
@@ -93,6 +99,15 @@ pub fn marks(ui: &Ui, bar: Rect, whole: f32, at: impl Iterator<Item = (f32, Colo
     let tall = (2.0 / ppp).max(2.0);
     for (y, c) in places(bar.y_range(), whole, ppp, at) {
         p.rect_filled(Rect::from_center_size(pos2(bar.center().x, y), vec2(bar.width() + 2.0, tall)), 0.0, c);
+    }
+}
+
+/// Where frames are kept already: narrow ticks along the bar's left side, under the others.
+pub fn kept(ui: &Ui, bar: Rect, whole: f32, at: impl Iterator<Item = f32>) {
+    let p = ui.painter().with_clip_rect(bar);
+    let ppp = ui.ctx().pixels_per_point();
+    for (y, c) in places(bar.y_range(), whole, ppp, at.map(|y| (y, look::LIME))) {
+        p.rect_filled(Rect::from_min_size(pos2(bar.left(), y - 1.0), vec2(0.28 * bar.width(), 2.0)), 0.0, c);
     }
 }
 

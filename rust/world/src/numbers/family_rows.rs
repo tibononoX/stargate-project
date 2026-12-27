@@ -29,7 +29,7 @@ macro_rules! names {
     };
 }
 names!(MUSHROOM_NAMES, fungi::FORMS, 7);
-names!(HERB_NAMES, herbs::FORMS, 36);
+names!(HERB_NAMES, herbs::FORMS, 44);
 names!(BUSH_NAMES, shrubs::FORMS, 40);
 names!(ROCK_NAMES, ROCKS, 10);
 
@@ -299,6 +299,7 @@ fn herb_moot(form: herbs::Form, thing: usize, key: &str) -> bool {
         F::Pencils => &["leaves", "leaf", "slim", "lift young", "lift old", "droop", "stems", "straw", "silver"],
         F::Knees => &["leaves", "leaf", "lift young", "lift old", "droop", "stems", "straw", "silver"],
         F::Tuft | F::Tussock | F::Cotton | F::Feather => &["many", "lift old", "flowers many"],
+        F::Orchid | F::Wand => &["flowers many"],
         F::Hummock => &["wide", "many", "leaves", "slim", "lift young", "lift old", "stems"],
         _ => &[],
     };

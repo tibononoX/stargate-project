@@ -49,6 +49,9 @@ pub struct Lying {
     pub turn: f64,
     pub light: f64,
     pub chance: f64,
+    /// In a field of flowers; how far off it is drawn at all, m, where that is less than its like.
+    pub field: bool,
+    pub far: f64,
 }
 impl Lying {
     /// Its world's own kinds' sizes from its block (`numbers::sown`), today's others by their tables.
@@ -72,12 +75,16 @@ impl Lying {
             cover: ((own >> 13) & 31) as u8,
             south: (own >> 18) & 1 == 1,
             warm: [f64::from((own >> 19) & 1023) / WARMTH.1 + WARMTH.0, f64::from(half) / WARMTH.1],
-            snow: ((more >> 6) & 3) as u8,
+            // (3: in a field of flowers, no snow.)
+            snow: ((more >> 6) & 3) as u8 % 3,
             climb: [climb(more >> 8), climb(more >> 16)],
             wooded: f64::from(more >> 24) / 255.0,
             turn: f64::from(h & 1023) / 1024.0 * 2.0 * PI,
             light: 0.82 + 0.34 * f64::from((h >> 10) & 1023) / 1023.0,
             chance: f64::from(h >> 20) / 4096.0,
+            // (No wood over it.)
+            field: (more >> 6) & 3 == 3 && more >> 24 < 77,
+            far: f64::INFINITY,
         }
     }
     /// The way to it from its world's middle, the gate's land's frame.
@@ -141,6 +148,77 @@ fn filled(lying: &mut Vec<Lying>, gathers: impl Fn(usize) -> Option<f64>, metre:
                 ..*l
             });
         }
+    }
+}
+
+/// How far round it a small plant's like are counted, in cells; how many of the 25 cells there hold one where it stands in a clump, how many more stand
+/// round each for each cell over that, and at the most; how far off they stand, m; how big they are, of its size.
+const AMONG: i64 = 2;
+const CLUMPED: f64 = 2.0;
+const EACH: f64 = 1.8;
+const MORE: f64 = 14.0;
+const ABOUT_IT: [f64; 2] = [0.2, 1.15];
+const FELLOWS: [f64; 2] = [0.6, 1.15];
+
+/// So many more of a small plant round it, on its slope, each its own turn, size and light, by its own number, none smaller than `least` m nor bigger than `most`; `wide`: how long a cell is there along its face's two ways, m.
+fn about(l: &Lying, many: u32, [least, most]: [f64; 2], wide: [f64; 2]) -> impl Iterator<Item = Lying> + use<> {
+    let l = *l;
+    (0..many).map(move |k| {
+        let (h, turned) = (draw_of(l.place, 32 + k), draw_of(l.place, 64 + k));
+        let share = |bits: u32| f64::from((h >> bits) & 1023) / 1023.0;
+        let way = l.turn + 2.0 * PI * (f64::from(k) + 0.8 * share(0)) / f64::from(many);
+        let off = ABOUT_IT[0] + (ABOUT_IT[1] - ABOUT_IT[0]) * share(10);
+        let by = [off * way.cos(), off * way.sin()];
+        Lying {
+            cell: [l.cell[0] + by[0] / wide[0], l.cell[1] + by[1] / wide[1]],
+            foot: l.foot + l.climb[0] * by[0] + l.climb[1] * by[1],
+            size: (l.size * (FELLOWS[0] + (FELLOWS[1] - FELLOWS[0]) * share(20))).clamp(least, most),
+            turn: f64::from(turned & 1023) / 1024.0 * 2.0 * PI,
+            light: 0.82 + 0.34 * f64::from((turned >> 10) & 1023) / 1023.0,
+            chance: f64::from(turned >> 20) / 4096.0,
+            ..l
+        }
+    })
+}
+/// How many more stand round each flower of a field (world/rules/fields.wgsl), which has one a small cell: the fewest, of those so big, m, and the most, of those so small.
+const FIELDED: [(f64, f64); 2] = [(4.0, 0.6), (11.0, 0.2)];
+fn fielded(size: f64) -> u32 {
+    let [(few, big), (many, small)] = FIELDED;
+    (few + (many - few) * ((big - size) / (big - small)).clamp(0.0, 1.0)).round() as u32
+}
+/// One of those, drawn no farther than so many times its height, the nearest and the most: from some ten pixels high to three, each at its own chance. Past there the
+/// ground has the field's colour (world/rules/fieldsSeen.wgsl), and all of them to 250 m were the most of what a field cost.
+const THINNED: [f64; 2] = [120.0, 400.0];
+fn thinned(l: Lying) -> Lying {
+    Lying { far: l.size * (THINNED[0] + (THINNED[1] - THINNED[0]) * l.chance * l.chance), ..l }
+}
+
+/// The clumps closed: a small cell of 1.4 m has one plant, too few for them to meet, so round each that stands among its like in a wood more of them stand,
+/// the more the thicker they are: none round one alone. `soft`: whether a kind grows so there; `sizes`: how small and how big it may be, m; `metre` as `filled`'s, `own` the tile's
+/// first cell.
+fn clumped(lying: &mut Vec<Lying>, soft: impl Fn(&Lying) -> bool, sizes: impl Fn(usize) -> [f64; 2], metre: impl Fn(&Lying) -> [f64; 2], own: [i64; 2]) {
+    let fine = f64::from(What::Small.fine());
+    let side = i64::from(TILE);
+    let cell = |l: &Lying| [0, 1].map(|k| (l.cell[k] * fine).floor() as i64 - own[k]);
+    let mut by = vec![usize::MAX; (side * side) as usize];
+    let inside = |[i, j]: [i64; 2]| (0..side).contains(&i) && (0..side).contains(&j);
+    for l in lying.iter().filter(|l| soft(l)) {
+        if inside(cell(l)) {
+            by[(cell(l)[0] * side + cell(l)[1]) as usize] = l.kind;
+        }
+    }
+    for n in 0..lying.len() {
+        let l = lying[n];
+        let [i, j] = cell(&l);
+        if !soft(&l) || !inside([i, j]) {
+            continue;
+        }
+        let near = (-AMONG..=AMONG).flat_map(|a| (-AMONG..=AMONG).map(move |b| [i + a, j + b])).filter(|c| inside(*c));
+        // (By the cells that are the tile's: at its edge no fewer, or a thin line showed there.)
+        let (seen, like) = near.fold((0.0, 0.0), |(s, k), c| (s + 1.0, k + f64::from(u8::from(by[(c[0] * side + c[1]) as usize] == l.kind))));
+        let drawn = f64::from(draw_of(l.place, 31) & 1023) / 1023.0;
+        let many = ((like * 25.0 / seen - CLUMPED + drawn) * EACH).clamp(0.0, MORE) as u32;
+        lying.extend(about(&l, many, sizes(l.kind), metre(&l)));
     }
 }
 
@@ -246,11 +324,28 @@ impl Strewn {
             !gated || d[1] <= 0.0 || clear_by(d[0] * r, d[2] * r, room)
         };
         lying.extend(self.cells.iter().map(|c| Lying::of(c, t, &p.numbers)).filter(keeps));
-        if !small {
-            let metre = |l: &Lying| {
-                let [a, b, c] = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]].map(|[i, j]| p.lattice.way(l.face, l.cell[0] + i, l.cell[1] + j));
-                [b, c].map(|o| (0..3).map(|k| (o[k] - a[k]).powi(2)).sum::<f64>().sqrt() * r)
-            };
+        let metre = |l: &Lying| {
+            let [a, b, c] = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]].map(|[i, j]| p.lattice.way(l.face, l.cell[0] + i, l.cell[1] + j));
+            [b, c].map(|o| (0..3).map(|k| (o[k] - a[k]).powi(2)).sum::<f64>().sqrt() * r)
+        };
+        if small {
+            // (Under trees alone: a meadow's flowers stand as they did, but in its fields.)
+            let soft = |l: &Lying| l.wooded > 0.3 && crate::numbers::herbs::which(&p.numbers, l.kind) && crate::numbers::herbs::room(&p.numbers, l.kind) == Some(0.0);
+            let first = lying.len();
+            let sizes = |kind: usize| crate::numbers::herbs::sized(&p.numbers, kind).map_or([0.0, f64::INFINITY], |[least, more]| [least, least + more]);
+            clumped(lying, soft, sizes, metre, [t.i, t.j].map(|v| i64::from(v) * i64::from(TILE)));
+            for i in 0..first {
+                let l = lying[i];
+                if l.field {
+                    lying.extend(about(&l, fielded(l.size), sizes(l.kind), metre(&l)).map(thinned));
+                }
+            }
+            let mut n = 0;
+            lying.retain(|l| {
+                n += 1;
+                n <= first || keeps(l)
+            });
+        } else {
             filled(lying, |kind| crate::numbers::bushes::gathers(&p.numbers, kind), metre);
         }
     }
@@ -287,10 +382,49 @@ impl Strewn {
 
 #[cfg(test)]
 mod tests {
-    use super::{BESIDE, Lying, ROUND_IT, filled};
+    use super::{ABOUT_IT, BESIDE, Lying, MORE, ROUND_IT, about, clumped, fielded, filled, thinned};
 
     fn at(place: u32, kind: usize, cell: [f64; 2]) -> Lying {
-        Lying { place, face: 0, cell, foot: 0.0, kind, size: 2.0, cover: 0, south: false, warm: [9.0, 9.0], snow: 0, climb: [0.5, 0.0], wooded: 0.0, turn: 1.0, light: 1.0, chance: 0.5 }
+        Lying { place, face: 0, cell, foot: 0.0, kind, size: 2.0, cover: 0, south: false, warm: [9.0, 9.0], snow: 0, climb: [0.5, 0.0], wooded: 0.0, turn: 1.0, light: 1.0, chance: 0.5, field: false, far: f64::INFINITY }
+    }
+
+    /// Round each of a field's flowers more of its kind, the smaller the more, near its foot and on its slope, the same each time.
+    #[test]
+    fn a_field_s_flowers_meet() {
+        assert_eq!([0.1, 0.2, 0.4, 0.6, 1.5].map(fielded), [11, 11, 8, 4, 4]);
+        let one = at(77, 10, [0.5, 0.5]);
+        let all: Vec<Lying> = about(&one, 11, [1.5, 2.1], [5.6, 5.6]).collect();
+        assert!(all.len() == 11 && all == about(&one, 11, [1.5, 2.1], [5.6, 5.6]).collect::<Vec<_>>());
+        assert!(all.iter().map(|l| thinned(*l)).all(|l| (120.0 * l.size..=400.0 * l.size).contains(&l.far)) && one.far == f64::INFINITY);
+        for l in &all {
+            let by = [0, 1].map(|k| 5.6 * (l.cell[k] - one.cell[k]));
+            assert!((ABOUT_IT[0] - 1e-9..ABOUT_IT[1] + 1e-9).contains(&by[0].hypot(by[1])) && (l.foot - one.foot - 0.5 * by[0]).abs() < 1e-9 && l.kind == 10 && (1.5..=2.1).contains(&l.size));
+        }
+    }
+
+    /// Round each small plant of a full clump twelve more and up, near its foot and on its slope, at the tile's edge as in its middle; none round one alone, nor round
+    /// what does not grow so; the same each time.
+    #[test]
+    fn a_clump_is_closed_and_one_alone_is_not() {
+        let small = |place: u32, kind: usize, i: u32, j: u32| at(place, kind, [(f64::from(i) + 0.5) / 4.0, (f64::from(j) + 0.5) / 4.0]);
+        let clump = |kind: usize, i0: u32| (0..25).map(move |n| small(9 + 7 * n + i0, kind, i0 + n % 5, n / 5));
+        let first: Vec<Lying> = clump(10, 0).chain(clump(1, 30)).chain([small(900, 10, 50, 50)]).collect();
+        let closed = || {
+            let mut all = first.clone();
+            clumped(&mut all, |l| l.kind == 10, |_| [1.5, 2.1], |_| [5.6, 5.6], [0, 0]);
+            all
+        };
+        let all = closed();
+        assert!(all == closed() && all[..first.len()] == first[..]);
+        let more = &all[first.len()..];
+        // (Its corner on the tile's edge no thinner; the one across from it, nine of its 25 cells full, the thinnest.)
+        let round = |place: u32| more.iter().filter(|l| l.place == place).count();
+        assert!(round(9) == MORE as usize && (0..25).all(|n| (12..=14).contains(&round(9 + 7 * n))) && round(900) == 0);
+        for l in more {
+            let from = first.iter().find(|o| o.place == l.place).expect("one's own");
+            let off = 5.6 * (l.cell[0] - from.cell[0]).hypot(l.cell[1] - from.cell[1]);
+            assert!(l.kind == 10 && (1.5..=2.1).contains(&l.size) && off <= ABOUT_IT[1] + 1e-9 && (l.foot - 0.5 * 5.6 * (l.cell[0] - from.cell[0])).abs() < 1e-9);
+        }
     }
 
     /// Round each of a thicket's two or three more, near its foot and on its slope; none round one that stands alone, nor round what gathers nowhere; the same each time.

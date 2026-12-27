@@ -9,9 +9,18 @@ use super::ways::{Grid, V3, noise3};
 
 /// How its rivers' slope falls as what they drain grows (Hack, Flint).
 pub const THETA: f64 = 0.45;
-/// Its rivers' steepness, m^0.9: quiet land some 30, a range rising fast hundreds.
+/// Its rivers' steepness, m^0.9: quiet land's, a range rising fast hundreds.
+const QUIET: f64 = 30.0;
 pub fn ks_of(mountains: f64, young: bool) -> f64 {
-    30.0 + 450.0 * mountains * (if young { 1.0 } else { 0.3 })
+    QUIET + 450.0 * mountains * (if young { 1.0 } else { 0.3 })
+}
+/// A great river's across quiet land, m^0.9 (the Mississippi's: 82 m over its last 1,535 km), from the one drained land to the other, m²: over silt and sand
+/// it needs less of a fall than its streams.
+const GREAT: (f64, f64, f64) = (20.0, 3e9, 1e11);
+/// How steep a river's bed runs on the map, rise over run.
+pub fn fall_of(mountains: f64, young: bool, area: f64) -> f64 {
+    let great = smooth(sums::log10(GREAT.1), sums::log10(GREAT.2), sums::log10(area.max(1.0)));
+    (ks_of(mountains, young) - (QUIET - GREAT.0) * great) * sums::pow(area, -THETA)
 }
 /// Its valleys' sides at most, their slope: the angle its rock holds; a glacier's walls steeper.
 pub fn side_of(mountains: f64, glacial: bool) -> f64 {
@@ -95,7 +104,7 @@ impl Valleys {
     pub fn runs(&self, c: usize) -> bool {
         !self.bed[c].is_nan()
     }
-    /// The cells whose rivers flow into a cell.
+    /// The cells whose rivers flow into a cell, a lake's it leaves it by too (`Water::leaves_lake`: it has no bed).
     pub fn into_cell(&self, c: usize) -> &[i32] {
         &self.ups[self.up_from[c] as usize..self.up_from[c + 1] as usize]
     }
@@ -156,7 +165,7 @@ pub fn valleys_of(w: &Water, f: &ValleyFacts<'_>) -> Valleys {
     // Which river each is: down from where it begins as long as it is the greatest of those that meet, its number its last cell's.
     v.stem = vec![0; n];
     for c in w.order.iter().map(|c| *c as usize).filter(|c| !w.is_ocean(*c)) {
-        if v.runs(c) {
+        if v.runs(c) || w.leaves_lake(c) {
             let goes_on = w.next(c).filter(|d| v.runs(*d) && v.main_of(*d, &w.flow) == Some(c));
             v.stem[c] = goes_on.map_or_else(|| river_number(c as u32), |d| v.stem[d]);
         }
@@ -167,7 +176,7 @@ pub fn valleys_of(w: &Water, f: &ValleyFacts<'_>) -> Valleys {
 fn cut(w: &Water, f: &ValleyFacts<'_>, v: &mut Valleys, c: usize) {
     let (ground, mountains, glacial) = (f64::from(f.ground[c]), f64::from(f.mountains[c]), f.glacial[c] == 1);
     let area = f64::from(w.drains[c]).max(1.0) * 1e6;
-    let slope = ks_of(mountains, f.young) * sums::pow(area, -THETA);
+    let slope = fall_of(mountains, f.young, area);
     v.side[c] = side_of(mountains, glacial) as f32;
     v.floor[c] = floor_of(f64::from(w.flow[c]), slope, glacial) as f32;
     // In its lakes' water no river; across its plains and salt flats, level with them (the dry land of a closed lake's hollow is land like any other: its rivers run down to it).
@@ -211,7 +220,7 @@ fn cut(w: &Water, f: &ValleyFacts<'_>, v: &mut Valleys, c: usize) {
 /// Which cells flow into each.
 fn join(w: &Water, v: &mut Valleys) {
     let n = w.down.len();
-    let runs = |v: &Valleys, c: usize| w.next(c).filter(|_| v.runs(c));
+    let runs = |v: &Valleys, c: usize| w.next(c).filter(|d| v.runs(c) || (w.leaves_lake(c) && v.runs(*d)));
     v.up_from = vec![0; n + 1];
     for c in 0..n {
         if let Some(d) = runs(v, c) {

@@ -31,13 +31,14 @@ Today's game and ours at the same views: written out, drawn, compared pixel by p
 - `world/examples/spots.rs`
 - `world/examples/walls.rs`
 - `desk/examples/sights.rs`
+- `desk/examples/underfoot.rs`
 - `world/examples/waters.rs`
 - `world/examples/rivers/*`
 - `world/examples/plants.rs`
 
-**Door**: `tries::gone_through` (one view with several versions of its shaders, from one start: `--tries`), `views::listed`, `views::seen` (many views from one start: `--views`, each what it says stands in it: `views::With`; with `--time`, each timed; `views::Asks`: what for, whether each as if alone, with which versions of the shaders), `bench::timed`, `bench::picture` (a still picture: 48 frames of it where edges are smoothed over several), `bench::next` (the frame after it), `bench::seen` (the frame as it was last drawn); `Card.shown`, by `shown::begins`, `loads`, `anew`, `frame`, `ends`: that run's window, if the owner asks for it (a program with several cards gives them one); the scripts and the examples with no game (`rivers`, `walls`), each told at its head.
+**Door**: `tries::gone_through` (one view with several versions of its shaders, from one start: `--tries`), `tries::each` (the same with whatever a test asks of each version), `views::listed`, `views::seen` (many views from one start: `--views`, each what it says stands in it: `views::With`; with `--time`, each timed; `views::Asks`: what for, whether each as if alone, with which versions of the shaders), `bench::timed`, `bench::picture` (a still picture: 48 frames of it where edges are smoothed over several), `bench::next` (the frame after it), `bench::seen` (the frame as it was last drawn); `Card.shown`, by `shown::begins`, `loads`, `anew`, `frame`, `ends`: that run's window, if the owner asks for it (a program with several cards gives them one); the scripts and the examples with no game (`rivers`, `walls`), each told at its head.
 
-Door sum: `fa521472`
+Door sum: `80f4761a`
 
 ## In and out
 
@@ -67,10 +68,10 @@ so many frames, two on their way at once, the middle time of each pass. None is 
 
 **Whether its rivers run down** (`world/examples/rivers`, 2026-12-26, rust-plan/24): in a turn, `cargo run --profile live -p world --example rivers -- 6 3000 60` (threads, world, squares of its map) walks along rivers wide enough
 to see, some 20 km each way, on the land as it is drawn near, and tells how far each one's water climbs on its way down and where the worst are; then how far the squares' own land lies under their beds, and what the rivers say of themselves against what was walked (their fall, their length, their bends; their speed by how steep they are). `… 6 3000 at <lat,lon> <lat,lon>`
-tells every step of one walk; `… 3 3000 square <lat,lon>` prints a finest square's land, and its rivers' beds; `… 3 3000 lakes` the forty lakes most water runs to, and where the greatest river of each comes to it: places to look at one.
+tells every step of one walk; `… 3 3000 square <lat,lon>` prints a finest square's land, and its rivers' beds; `… 8 3000 steep 40` how much of the mountains' rivers (so many places) is how steep, the widest of each kind to look at, and how many stand on a bank of their own, the land 30 and 60 m off lower than their water; `… 8 3000 across <lat,lon> …` the land across the river nearest each place, from 400 m above it to 400 below; `… 3 3000 lakes` the forty lakes most water runs to, and where the greatest river of each comes to it: places to look at one.
 
 **Where plants stand thickest** (`world/examples/plants.rs`, 2026-12-25): in a turn, `cargo run --profile live -p world --example plants -- 5 3000 500 7` (threads, world, places, told a family) goes over a world's
-land evenly and tells, of bushes, small plants, cacti and mushrooms, the places with the most within 40 m, each with its latitude, longitude and hour as a list of views takes them. 90 s for world 3000; world 27 not done in 8 minutes, stopped.
+land evenly and tells, of bushes, small plants, cacti and mushrooms, the places with the most within 40 m, each with its latitude, longitude and hour as a list of views takes them; and where most sorts of plant are in flower within 9 m on the pictures' day. 90 s for world 3000; world 27 not done in 8 minutes, stopped.
 
 **A place of each kind, to look at and to time** (`world/examples/spots.rs`, 2026-12-23): a change of the land's rules moves every place kept by its latitude and longitude. In a turn,
 `cargo run --profile live -p world --example spots -- 5 3000 12 4 250` (threads, world, places, km a side, step) looks a world's most mountainous places over, no window, in half a minute: of each cover and
@@ -79,8 +80,7 @@ each band of slopes, the most even ground, with the `--at` and the `--hour` (lat
 **Walls left in the land by a rule** (`world/examples/walls.rs`, 2026-12-26): in a turn, `cargo run --profile live -p world --example walls -- 2 28 300` (threads, world, places) looks along lines over places spread round a world, 40 s,
 for ground that jumps by 2 m and more within a quarter of one, its glaciers' cracks counted apart; `-- 2 28 42.058 162.244 2000 40` (place, m a side, m between its lines) goes over one.
 
-**What the jumper tells of** (`desk/examples/sights.rs`, 2026-12-26): in a turn, `cargo run --profile live -p desk --example sights -- 5 3000 1` (threads, worlds) lists each world's places ([places](the-jumpers-hud-places.md)): name, fact, latitude and
-longitude as `go` takes them, how far each moved to its true summit or its ice; how long finding and reading them took.
+**What the jumper tells of** (`desk/examples/sights.rs`, 2026-12-26): in a turn, `cargo run --profile live -p desk --example sights -- 5 3000 1` (threads, worlds) lists each world's places ([places](the-jumpers-hud-places.md)): name, fact, latitude and longitude as `go` takes them, how far each moved to its true summit or its ice; how long finding and reading them took. **Where each kind of ground lies** (`desk/examples/underfoot.rs`, 2026-12-27): in a turn, `cargo run --profile live -p desk --example underfoot -- 4 0.0 3000`: the flattest places of each kind the boots tell apart, for `go` and `spot`.
 
 **One view with several versions of its shaders** (`desk --tries=<folder>`, 2026-12-23): what a change costs, or a part taken out, from one start of the game in place of a build and a world's
 loading each. `node tools/today/tries.mjs <folder> <versions.mjs>` lays the versions out (each a list of changes over the shaders as they are, or a commit); with `--views` so at each view of a list; with `--time=100` each is timed, with

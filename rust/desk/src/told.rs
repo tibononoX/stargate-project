@@ -68,6 +68,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
                     with --time=200 what each pass takes in each, in the place of its picture
   --alike           with --views and --now, each begun as if alone, its world opened anew: the same picture each time, within 1 of 255, whatever was seen
                     before it, for twice the time; and the frame after each, no time gone by
+  --no-weather      without its weather as far as it is built: no clouds seen from high up
   --before-air      its land drawn without its air, its colour as it is lit (with --shot)
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
@@ -251,6 +252,7 @@ impl Told {
     }
     pub fn of(args: impl Iterator<Item = String>) -> Result<Told, String> {
         let mut t = Told { view: "1km".into(), ..Told::default() };
+        t.from.weather = true;
         for a in args {
             let (name, value) = a.split_once('=').unwrap_or((&a, ""));
             let wrong = || format!("{a}?\n{HELP}");
@@ -313,6 +315,7 @@ impl Told {
                 "--alike" => t.alike = true,
                 "--again" => t.again = true,
                 "--before-air" => t.before_air = true,
+                "--no-weather" => t.from.weather = false,
                 "--pops-see" => t.pops_see = value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?,
                 "--pops" => {
                     let (s, high) = value.split_once(',').map_or((value, None), |(s, h)| (s, Some(h)));
@@ -379,6 +382,7 @@ mod tests {
         assert!(of("--world=3000 --glow=0").is_ok_and(|t| t.glow == Some(0.0)) && of("--world=3000 --glow=-1").is_err() && of("--world=3000 --glow=x").is_err());
         assert!(of("--world=3000 --quality=ultra").is_ok_and(|t| t.quality == Some(Level::Ultra)) && of("--world=3000 --quality=best").is_err());
         assert!(of("--world=3000 --new-suns").is_ok_and(|t| t.window()));
+        assert!(of("--world=3000").is_ok_and(|t| t.from.weather) && of("--world=3000 --no-weather").is_ok_and(|t| !t.from.weather));
     }
     /// The game's and the editor's, whose options are read here too (the owner, 2026-12-23: "Sound should be disabled in a driven copy").
     #[test]

@@ -59,7 +59,7 @@ The owner, 2026-12-22, from the pictures of the seat in each mode:
   land and the sky through the glass as without it. The pages that still told of the HUD before the polish put right.
 
 **Left, known**: the cockpit's dimmer (it cannot be turned in the Rust game yet); the orbit's sketch of the second round; 15° as too steep, a guess; a lake's
-water not raised on the relief; the relief's outer edge missing a moment as its radius changes, most as it zooms in.
+water not raised on the relief; the relief's outer edge missing a moment as its radius changed (mended 2026-12-27: the grid before is shown till the new one is read).
 
 **Checked**: `desk --test hud`, its pictures in each mode (`out/hud-{hover,flight-land,space-orbit}.rgba`): over white cloud the display and the
 figures hold; in space the docks keep off the tabs and off Planet 9's words; in hover the landing word clears the speed. The HUD laid in 0.27 ms
@@ -106,3 +106,5 @@ Asked by the owner on 2026-12-24, while the feel of speed was being flown:
   5. Later, not now: the player's own say over the power, in the menus of the jumper's display.
 
 Not the HUD's, tickets: the pilot's view left turned after looking round from another seat; the cabin pitch black in space at night.
+
+Left as it is by the owner (2026-12-27): over bright snow in daylight the heading, the small figures and the names of peaks and glaciers are hard to read; no shade is put behind them.
