@@ -21,6 +21,7 @@ The land's height between what the map holds and the pebbles: hills, uplands, ma
 - `world/rules/meresPaint.wgsl`
 - `world/rules/lakeIce.wgsl`
 - `world/rules/lakeMean.wgsl`
+- `world/tests/steps.rs`
 - `world/tests/today.rs`
 - `world/tests/glaciers.rs`
 - `world/tests/shallows.rs`

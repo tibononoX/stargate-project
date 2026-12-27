@@ -262,6 +262,42 @@ fn from_to(p: &Placed, seed: u32, from: &str, to: &str) -> Told<()> {
     Ok(())
 }
 
+/// What is asked but the walks: whether it was one of those.
+fn one_asked(p: &Placed, seed: u32, threads: usize, rest: &[String]) -> Told<bool> {
+    if let [square, place] = rest
+        && square == "square"
+    {
+        let (lat, lon) = place.split_once(',').ok_or("lat,lon")?;
+        square_told(p, seed, aside(way_on_planet(seed, lat.parse()?, lon.parse()?), p.mapped.map.radius_km));
+        return Ok(true);
+    }
+    if let [across, places @ ..] = rest
+        && across == "across"
+    {
+        for place in places {
+            let (lat, lon) = place.split_once(',').ok_or("lat,lon")?;
+            steep::across(p, seed, way_on_planet(seed, lat.parse()?, lon.parse()?)).ok_or("no river there")?;
+        }
+        return Ok(true);
+    }
+    if let [steep, many] = rest
+        && steep == "steep"
+    {
+        steep::told(p, seed, threads, many.parse()?, told);
+        return Ok(true);
+    }
+    if rest.first().is_some_and(|r| r == "lakes") {
+        lakes_told(p, seed);
+        return Ok(true);
+    }
+    if let [at, from, to] = rest
+        && at == "at"
+    {
+        return from_to(p, seed, from, to).map(|()| true);
+    }
+    Ok(false)
+}
+
 fn main() -> Told<()> {
     let said: Vec<String> = std::env::args().skip(1).collect();
     let [threads, seed, rest @ ..] = &said[..] else { return Err("how many threads, which world, how many places".into()) };
@@ -275,36 +311,8 @@ fn main() -> Told<()> {
         std::thread::sleep(std::time::Duration::from_millis(1));
     }
     let p: &Placed = worlds.get(id).and_then(|w| w.placed()).ok_or("not laid")?;
-    if let [square, place] = rest
-        && square == "square"
-    {
-        let (lat, lon) = place.split_once(',').ok_or("lat,lon")?;
-        square_told(p, seed, aside(way_on_planet(seed, lat.parse()?, lon.parse()?), p.mapped.map.radius_km));
+    if one_asked(p, seed, threads, rest)? {
         return Ok(());
-    }
-    if let [across, places @ ..] = rest
-        && across == "across"
-    {
-        for place in places {
-            let (lat, lon) = place.split_once(',').ok_or("lat,lon")?;
-            steep::across(p, seed, way_on_planet(seed, lat.parse()?, lon.parse()?)).ok_or("no river there")?;
-        }
-        return Ok(());
-    }
-    if let [steep, many] = rest
-        && steep == "steep"
-    {
-        steep::told(p, seed, threads, many.parse()?, told);
-        return Ok(());
-    }
-    if rest.first().is_some_and(|r| r == "lakes") {
-        lakes_told(p, seed);
-        return Ok(());
-    }
-    if let [at, from, to] = rest
-        && at == "at"
-    {
-        return from_to(p, seed, from, to);
     }
     let many: usize = rest.first().ok_or("how many places")?.parse()?;
     let (map, size) = (&p.mapped.map, p.mapped.map.size);

@@ -216,6 +216,34 @@ fn stepDown_(at: f32, broken: f32, fall: f32, tall: f32, size: i32) -> vec3f {
   return vec3f(down, select(1.6 * after - 1.0, mix(2.0 * t, 2.0 - 2.0 * t, drops) * high / face - 1.0 + 1.6 * after, t > 0.0), after - 0.4 * t);
 }
 
+// How far under its line a river's water stands by its steps, two sizes of them, how much steeper and how much deeper (`stepDown_`): at so far off its middle, its line so high (at); so steep, half
+// as wide as `half_`, braided so much, so far off its bed's edge.
+fn stepsAt_(at: vec2f, fall: f32, half_: f32, threads: f32, off: f32, px: f32) -> vec3f {
+  let own: vec2f = stepsOf_(fall, half_);
+  let size: f32 = log_(own.x / STEP_LEAST_) / log_(STEP_TIMES_);
+  let first: f32 = floor(size);
+  let next: f32 = smoothstep(0.15, 0.85, size - first);
+  // (Its lip is no straight line: broken by blocks a third as wide as itself and less, m across, where the piece's points can tell them: they stood in teeth along a brook's.)
+  let wide: f32 = 0.3 * half_ + 0.4;
+  let blocks: f32 = at.x / wide;
+  let block: f32 = floor(blocks);
+  let in_: f32 = smoothstep(0.2, 0.8, blocks - block);
+  let ragged: f32 = mix(one3(vec3i(i32(block), 0, 0), 73), one3(vec3i(i32(block) + 1, 0, 0), 73), in_);
+  var got: vec3f = vec3f(0.0);
+  for (var k: i32 = 0; k < 2 + fr.u_zero; k++) {
+    let high: f32 = STEP_LEAST_ * exp_((first + f32(k)) * log_(STEP_TIMES_));
+    // (None the piece cannot hold; and its gorge's walls come up beside it, the further off the deeper.)
+    let much: f32 = select(1.0 - next, next, k == 1) * smoothstep(2.0, 5.0, high / (fall * px)) * (1.0 - smoothstep(1.0, min(STEP_REACH_, 7.0 + 2.5 * high), off));
+    if (much > 0.0) {
+      // (Its breaks go no further up it than some part of its own width.)
+      let broken: f32 = min(0.16, 0.4 * half_ * fall / high) * ragged * smoothstep(2.0, 4.0, wide / px);
+      got += much * vec3f(high, 1.0, 1.0) * stepDown_(at.y / high, broken, fall, high, i32(first) + k);
+    }
+  }
+  // (A braided one's water goes over its gravel by many ways at once.)
+  return got * own.y * (1.0 - 0.7 * threads);
+}
+
 // A place's rivers with their lines so gathered, on a piece with points so far apart (px, m); q: the place on the planet, m, d: the way up there.
 // (First each river's line is made level from bank to bank: told by the map's cells, it lay across its bends aslant, and where it falls by a step the water climbed one bank by metres.)
 fn stepped_(w: Water_, px: f32, q: vec3f, d: vec3f) -> Water_ {
@@ -289,29 +317,7 @@ fn stepped_(w: Water_, px: f32, q: vec3f, d: vec3f) -> Water_ {
     let line: f32 = dot(aslant, mine) * smoothstep(0.002, 0.006, fall) * (1.0 - smoothstep(20.0, STEP_REACH_, off)) * (1.0 - smoothstep(6.0, 12.0, px));
     down += line * mine;
     let half_: f32 = max(dot(halves, mine), 0.25);
-    let own: vec2f = stepsOf_(fall, half_);
-    let size: f32 = log_(own.x / STEP_LEAST_) / log_(STEP_TIMES_);
-    let first: f32 = floor(size);
-    let next: f32 = smoothstep(0.15, 0.85, size - first);
-    // (Its lip is no straight line: broken by blocks a third as wide as itself and less, m across, where the piece's points can tell them: they stood in teeth along a brook's.)
-    let wide: f32 = 0.3 * half_ + 0.4;
-    let blocks: f32 = r.x / wide;
-    let block: f32 = floor(blocks);
-    let in_: f32 = smoothstep(0.2, 0.8, blocks - block);
-    let ragged: f32 = mix(one3(vec3i(i32(block), 0, 0), 73), one3(vec3i(i32(block) + 1, 0, 0), 73), in_);
-    var got: vec3f = vec3f(0.0);
-    for (var k: i32 = 0; k < 2 + fr.u_zero; k++) {
-      let high: f32 = STEP_LEAST_ * exp_((first + f32(k)) * log_(STEP_TIMES_));
-      // (None the piece cannot hold; and its gorge's walls come up beside it, the further off the deeper.)
-      let much: f32 = select(1.0 - next, next, k == 1) * smoothstep(2.0, 5.0, high / (fall * px)) * (1.0 - smoothstep(1.0, min(STEP_REACH_, 7.0 + 2.5 * high), off));
-      if (much > 0.0) {
-        // (Its breaks go no further up it than some part of its own width.)
-        let broken: f32 = min(0.16, 0.4 * half_ * fall / high) * ragged * smoothstep(2.0, 4.0, wide / px);
-        got += much * vec3f(high, 1.0, 1.0) * stepDown_((r.z - line) / high, broken, fall, high, i32(first) + k);
-      }
-    }
-    // (A braided one's water goes over its gravel by many ways at once.)
-    got *= own.y * (1.0 - 0.7 * max(0.0, w.threads[i]));
+    let got: vec3f = stepsAt_(vec2f(r.x, r.z - line), fall, half_, max(0.0, w.threads[i]), off, px);
     down += got.x * mine;
     stepRuns_ += got.y * mine;
     stepPools_ += got.z * mine;
