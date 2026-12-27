@@ -1,4 +1,4 @@
-//! uses: bound, carries, made/blocks, made/flora, sown/kinds, stones/seated
+//! uses: bound, carries, made/blocks, made/flora, sown/kinds, sown/opens, stones/seated
 
 // A thing of a world's own kind by its model's corners, as today's plants are (made/pass_plant_corners): its scale, its ball and how it is turned
 // its kind's as its world made them (`sownKinds`), not a table's of today's kinds; painted and lit by today's plants' pixels (pass/plant).
@@ -17,7 +17,10 @@ fn main_() {
   let now: f32 = warmNow(a_own.z, a_own.w, south);
   let snow: f32 = snowOn(cover, now, where_ >> 6u);
   let to: mat3x3f = sownLaid(i, a_how.x, sownBlown(a_own.x));
-  var from_: vec3f = to * a_at * (a_place.w * sownKinds.own[i].x);
+  // (Its petals where they are now: opens.)
+  let open_: f32 = opens_(clamp((a_mat.x - floor(a_mat.x + 0.5)) / 0.449, 0.0, 1.0), i32(south), a_how.y).x;
+  let at_: vec3f = foldedAt_(a_at, i32(a_mat.x + 0.5), a_colour, open_);
+  var from_: vec3f = to * at_ * (a_place.w * sownKinds.own[i].x);
   if (sownLies(i)) {
     from_.y += dot(a_how.zw, from_.xz);
   }
