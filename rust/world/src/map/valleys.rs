@@ -11,7 +11,8 @@ use super::ways::{Grid, V3, noise3};
 pub const THETA: f64 = 0.45;
 /// Its rivers' steepness, m^0.9: quiet land some 30, a range rising fast hundreds.
 pub fn ks_of(mountains: f64, young: bool) -> f64 {
-    30.0 + 450.0 * mountains * (if young { 1.0 } else { 0.3 })
+    static QUIET: std::sync::LazyLock<f64> = std::sync::LazyLock::new(|| std::env::var("QUIET").map_or(30.0, |v| v.parse().unwrap()));
+    *QUIET + 450.0 * mountains * (if young { 1.0 } else { 0.3 })
 }
 /// Its valleys' sides at most, their slope: the angle its rock holds; a glacier's walls steeper.
 pub fn side_of(mountains: f64, glacial: bool) -> f64 {
