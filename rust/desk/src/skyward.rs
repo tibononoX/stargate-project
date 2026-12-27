@@ -41,6 +41,8 @@ impl Skyward {
         let sky = self.asked(&afar, f, focal);
         asks.extend_from_slice(&sky);
         self.afar = afar;
+        let (on, shapes) = f.clouded.own();
+        self.afar.clouded(shapes.filter(|_| on));
         self.afar.beat((device, queue), pool, scene, &asks, f.when.time);
         self.owes = sky.iter().any(|a| self.afar.owes(*a));
         Ok(())
