@@ -109,6 +109,13 @@ Jungle: no seasons but wet and dry: water in the low ground some months, more le
 4. Light in patches, one gap, one pale fresh trunk.
 5. The same place in autumn or under melting snow.
 
+## What was built (2026-12-27)
+
+- **The land's shape**, `rust/world/rules/woodland.wgsl`: `dells_`, old stream beds that wind downhill some 200 m apart, flat-floored; `fells_`, worn pits with their mounds, at most one a cell of 17 m, up to 1.8 m deep; one mean height from far (`WOOD_LIES_`). Moved in the mesh after all, against the rule above: worn ones as wide as these take its 2.4 m.
+- **What lies there** follows it, by `dell_` and `knoll_` told from the shape (`soils.wgsl`: `bedOfWoods_`, `dampOfWoods_`, `backOfWoods_`): no trees in a bed, few leaves, bare wet earth; ferns thick in damp places and rare between (`treePlaces.wgsl`, `fernsKept_`); moss there and on mounds (`mossed.wgsl`).
+- **Learnt**: the shapes could not be seen under one even cover of leaves; what grows there shows them. In autumn low ferns are lost among the leaves: look at it in summer too.
+- **Not built**: fresh pits with their plate of roots and their log beside them, logs that lie one way, a gleam of water in a pit.
+
 ## What this did not settle
 
 How deep litter lies, how many trees have buttresses, logs in jungles, how wide old stream beds are: my judgement; the searches did not tell.
