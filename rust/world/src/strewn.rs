@@ -154,8 +154,8 @@ const MORE: f64 = 14.0;
 const ABOUT_IT: [f64; 2] = [0.2, 1.15];
 const FELLOWS: [f64; 2] = [0.6, 1.15];
 
-/// So many more of a small plant round it, on its slope, each its own turn, size and light, by its own number; `wide`: how long a cell is there along its face's two ways, m.
-fn about(l: &Lying, many: u32, wide: [f64; 2]) -> impl Iterator<Item = Lying> + use<> {
+/// So many more of a small plant round it, on its slope, each its own turn, size and light, by its own number, none smaller than `least` m nor bigger than `most`; `wide`: how long a cell is there along its face's two ways, m.
+fn about(l: &Lying, many: u32, [least, most]: [f64; 2], wide: [f64; 2]) -> impl Iterator<Item = Lying> + use<> {
     let l = *l;
     (0..many).map(move |k| {
         let (h, turned) = (draw_of(l.place, 32 + k), draw_of(l.place, 64 + k));
@@ -166,7 +166,7 @@ fn about(l: &Lying, many: u32, wide: [f64; 2]) -> impl Iterator<Item = Lying> + 
         Lying {
             cell: [l.cell[0] + by[0] / wide[0], l.cell[1] + by[1] / wide[1]],
             foot: l.foot + l.climb[0] * by[0] + l.climb[1] * by[1],
-            size: l.size * (FELLOWS[0] + (FELLOWS[1] - FELLOWS[0]) * share(20)),
+            size: (l.size * (FELLOWS[0] + (FELLOWS[1] - FELLOWS[0]) * share(20))).clamp(least, most),
             turn: f64::from(turned & 1023) / 1024.0 * 2.0 * PI,
             light: 0.82 + 0.34 * f64::from((turned >> 10) & 1023) / 1023.0,
             chance: f64::from(turned >> 20) / 4096.0,
@@ -186,8 +186,9 @@ fn in_field(c: &Cell) -> bool {
 }
 
 /// The clumps closed: a small cell of 1.4 m has one plant, too few for them to meet, so round each that stands among its like in a wood more of them stand,
-/// the more the thicker they are: none round one alone. `soft`: whether a kind grows so there; `metre` as `filled`'s, `own` the tile's first cell.
-fn clumped(lying: &mut Vec<Lying>, soft: impl Fn(&Lying) -> bool, metre: impl Fn(&Lying) -> [f64; 2], own: [i64; 2]) {
+/// the more the thicker they are: none round one alone. `soft`: whether a kind grows so there; `sizes`: how small and how big it may be, m; `metre` as `filled`'s, `own` the tile's
+/// first cell.
+fn clumped(lying: &mut Vec<Lying>, soft: impl Fn(&Lying) -> bool, sizes: impl Fn(usize) -> [f64; 2], metre: impl Fn(&Lying) -> [f64; 2], own: [i64; 2]) {
     let fine = f64::from(What::Small.fine());
     let side = i64::from(TILE);
     let cell = |l: &Lying| [0, 1].map(|k| (l.cell[k] * fine).floor() as i64 - own[k]);
@@ -209,7 +210,7 @@ fn clumped(lying: &mut Vec<Lying>, soft: impl Fn(&Lying) -> bool, metre: impl Fn
         let (seen, like) = near.fold((0.0, 0.0), |(s, k), c| (s + 1.0, k + f64::from(u8::from(by[(c[0] * side + c[1]) as usize] == l.kind))));
         let drawn = f64::from(draw_of(l.place, 31) & 1023) / 1023.0;
         let many = ((like * 25.0 / seen - CLUMPED + drawn) * EACH).clamp(0.0, MORE) as u32;
-        lying.extend(about(&l, many, metre(&l)));
+        lying.extend(about(&l, many, sizes(l.kind), metre(&l)));
     }
 }
 
@@ -323,9 +324,10 @@ impl Strewn {
             // (Under trees alone: a meadow's flowers stand as they did, but in its fields.)
             let soft = |l: &Lying| l.wooded > 0.3 && crate::numbers::herbs::which(&p.numbers, l.kind) && crate::numbers::herbs::room(&p.numbers, l.kind) == Some(0.0);
             let first = lying.len();
-            clumped(lying, soft, metre, [t.i, t.j].map(|v| i64::from(v) * i64::from(TILE)));
+            let sizes = |kind: usize| crate::numbers::herbs::sized(&p.numbers, kind).map_or([0.0, f64::INFINITY], |[least, more]| [least, least + more]);
+            clumped(lying, soft, sizes, metre, [t.i, t.j].map(|v| i64::from(v) * i64::from(TILE)));
             for l in self.cells.iter().filter(|c| in_field(c)).map(|c| Lying::of(c, t, &p.numbers)).filter(keeps) {
-                lying.extend(about(&l, fielded(l.size), metre(&l)));
+                lying.extend(about(&l, fielded(l.size), sizes(l.kind), metre(&l)));
             }
             let mut n = 0;
             lying.retain(|l| {
@@ -380,11 +382,11 @@ mod tests {
     fn a_field_s_flowers_meet() {
         assert_eq!([0.1, 0.2, 0.4, 0.6, 1.5].map(fielded), [11, 11, 8, 4, 4]);
         let one = at(77, 10, [0.5, 0.5]);
-        let all: Vec<Lying> = about(&one, 11, [5.6, 5.6]).collect();
-        assert!(all.len() == 11 && all == about(&one, 11, [5.6, 5.6]).collect::<Vec<_>>());
+        let all: Vec<Lying> = about(&one, 11, [1.5, 2.1], [5.6, 5.6]).collect();
+        assert!(all.len() == 11 && all == about(&one, 11, [1.5, 2.1], [5.6, 5.6]).collect::<Vec<_>>());
         for l in &all {
             let by = [0, 1].map(|k| 5.6 * (l.cell[k] - one.cell[k]));
-            assert!((ABOUT_IT[0] - 1e-9..ABOUT_IT[1] + 1e-9).contains(&by[0].hypot(by[1])) && (l.foot - one.foot - 0.5 * by[0]).abs() < 1e-9 && l.kind == 10);
+            assert!((ABOUT_IT[0] - 1e-9..ABOUT_IT[1] + 1e-9).contains(&by[0].hypot(by[1])) && (l.foot - one.foot - 0.5 * by[0]).abs() < 1e-9 && l.kind == 10 && (1.5..=2.1).contains(&l.size));
         }
     }
 
@@ -397,7 +399,7 @@ mod tests {
         let first: Vec<Lying> = clump(10, 0).chain(clump(1, 30)).chain([small(900, 10, 50, 50)]).collect();
         let closed = || {
             let mut all = first.clone();
-            clumped(&mut all, |l| l.kind == 10, |_| [5.6, 5.6], [0, 0]);
+            clumped(&mut all, |l| l.kind == 10, |_| [1.5, 2.1], |_| [5.6, 5.6], [0, 0]);
             all
         };
         let all = closed();
@@ -409,7 +411,7 @@ mod tests {
         for l in more {
             let from = first.iter().find(|o| o.place == l.place).expect("one's own");
             let off = 5.6 * (l.cell[0] - from.cell[0]).hypot(l.cell[1] - from.cell[1]);
-            assert!(l.kind == 10 && off <= ABOUT_IT[1] + 1e-9 && (l.foot - 0.5 * 5.6 * (l.cell[0] - from.cell[0])).abs() < 1e-9);
+            assert!(l.kind == 10 && (1.5..=2.1).contains(&l.size) && off <= ABOUT_IT[1] + 1e-9 && (l.foot - 0.5 * 5.6 * (l.cell[0] - from.cell[0])).abs() < 1e-9);
         }
     }
 
