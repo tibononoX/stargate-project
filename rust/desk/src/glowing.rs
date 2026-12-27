@@ -19,6 +19,8 @@ const FAR: [f64; 2] = [16.0, 7.0];
 const AT_FOOT: f64 = 0.35;
 /// How much more of it falls on what is near than so little light would (~: as it is, a wood of them lit its ground less than the stars do; the eye expects to see it lit).
 const FALLS: f64 = 5.0;
+/// How many small things a patch has where they stand scattered: past that they shade and share one another's light, or a field of flowers that glow lit its ground as day.
+const SCATTERED: f64 = 4.0;
 /// How many lamps are left for what else burns: the gate's chevrons.
 const KEPT: usize = 10;
 
@@ -52,6 +54,7 @@ struct Patch {
     light: V3,
     much: f64,
     wide: f64,
+    many: f64,
 }
 /// What gives light round the eye, a beat: filled anew each time, its room kept.
 #[derive(Default)]
@@ -93,6 +96,7 @@ impl Glowing {
             p.light[c] += left * light[c];
         }
         p.much += much;
+        p.many += left;
         p.wide += much * wide;
     }
     /// All of it as lamps, the strongest first, as many as there is room for beside `others`; `open`: how a lamp's light is told, its light a cd at a metre.
@@ -101,8 +105,9 @@ impl Glowing {
         out.extend(&self.trees);
         out.extend(self.patches.iter().map(|(_, p)| {
             let wide = p.wide / p.much;
+            let shared = (SCATTERED / p.many.max(SCATTERED)).powf(0.9);
             // (A patch's lights lie spread over it: as from a little over the ground, or it lit a disc of it and nothing round.)
-            Lamp { at: [p.at[0] / p.much, p.at[1] / p.much + 0.35, p.at[2] / p.much], light: p.light, far: FAR[1], soft: 0.25 + 0.4 * wide * wide }
+            Lamp { at: [p.at[0] / p.much, p.at[1] / p.much + 0.35, p.at[2] / p.much], light: p.light.map(|c| c * shared), far: FAR[1], soft: 0.25 + 0.4 * wide * wide }
         }));
         let told = FALLS * open / (core::f64::consts::PI * SUN_LUX);
         out[first..].iter_mut().for_each(|l| l.light = l.light.map(|c| c * told));
@@ -152,6 +157,17 @@ mod tests {
         let told = FALLS / (core::f64::consts::PI * SUN_LUX);
         assert!((out[0].light[1] - told).abs() < 1e-12 && (out[1].light[1] - 0.8 * told).abs() < 1e-12 && (out[1].at[0] - 1.5).abs() < 1e-9);
         assert!(out[3].light[1] < 1e-3 * told, "at its reach's end, next to none");
+    }
+    /// A field of flowers that glow, some thirty to a patch, lights its ground little more than a few of them scattered over it.
+    #[test]
+    fn a_field_lights_its_ground_little_more_than_a_few_do() {
+        let lit = |many: usize| {
+            let (mut g, mut out) = (Glowing::default(), Vec::new());
+            (0..many).for_each(|_| g.small([1.0, 0.0, 1.0], [0.1, 0.4, 0.2], (5.0, 0.5)));
+            g.lamps(1.0, 0, &mut out);
+            out[0].light[1]
+        };
+        assert!((lit(4) / lit(1) - 4.0).abs() < 1e-9 && (1.0..1.5).contains(&(lit(30) / lit(4))), "{}", lit(30) / lit(4));
     }
     #[test]
     fn there_are_never_more_than_the_card_takes() {

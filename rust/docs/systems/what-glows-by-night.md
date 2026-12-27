@@ -27,7 +27,7 @@ In: the world's seed, its covers, how long its nights are, whether its life is s
 
 **A part, never the whole** (`glowOf_`): lights on one or two cards of leaves in five; along the veins; patches in the bark's cracks at a trunk's foot; the ends of what hangs; flowers and fruit; a mushroom's gills. Past where a pixel tells them apart, each its mean, the same that its far pictures have (`LIT`).
 
-**On the ground** (`glowing.rs`): the trees within 30 m one by one, its crown a lamp and its foot another, small things by patches of 3 m within 16 m, each as strong as what of it glows is wide, told soft (`Lamp::soft`): many small lights over a patch light no hot spot. The strongest first, beside the gate's own.
+**On the ground** (`glowing.rs`): the trees within 30 m one by one, its crown a lamp and its foot another, small things by patches of 3 m within 16 m, a field's together little more than a few scattered ones (`SCATTERED`), each as strong as what of it glows is wide, told soft (`Lamp::soft`): many small lights over a patch light no hot spot. The strongest first, beside the gate's own.
 
 ## What is modular
 
@@ -39,7 +39,7 @@ Another part that glows: a bit in `glows.rs`, its share in `LIT`, its place in `
 - Where some do, one kind at least, seldom most of them: `a_world_where_some_glow_has_one_that_does_and_few_have_most`.
 - The card has it whole, all in its world's hue: `a_plant_s_glow_is_told_whole_and_its_world_s_hue_kept`.
 - They come on one by one, on the ground as in the picture: `plants_light_up_one_by_one_as_the_shaders_have_it`.
-- No lamp is seen to light up, nor more told than the card takes: `a_patch_s_things_are_one_lamp_and_none_is_seen_to_light_up`, `there_are_never_more_than_the_card_takes`.
+- No lamp is seen to light up, nor more told than the card takes: `a_patch_s_things_are_one_lamp_and_none_is_seen_to_light_up`, `there_are_never_more_than_the_card_takes`. A field that glows does not light its ground as day: `a_field_lights_its_ground_little_more_than_a_few_do`.
 
 ## Why so
 

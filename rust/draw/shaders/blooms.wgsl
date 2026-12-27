@@ -6,6 +6,8 @@
 
 // How light the plant is that is drawn now, among its kind (0.82 to 1.16): its sort goes by it. Told by whoever draws one (made/pass_plant).
 var<private> herbOne_: f32 = 0.82;
+// How far its flower is open, and how much of a bud it is (sown/opens); whole in its pictures and in its shadow.
+var<private> herbOpen_: vec2f = vec2f(1.0, 0.0);
 
 // Which of a kind's sorts a plant is, of four (`SHARES`).
 fn sortOf_(light: f32) -> i32 {
