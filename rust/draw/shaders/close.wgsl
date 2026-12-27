@@ -231,7 +231,13 @@ fn sunGround_(k: i32, at_: SunAt_, n: vec3f, mu: f32, fine: f32) -> vec3f {
   let fire = suns_.sun[k].high.w;
   if (fire <= 0.0) { return pow(vec3f(1.0 + much * g), vec3f(0.8, 1.0, 1.3)); }
   // (Its bright places flare up well over the rest, its dark ones are wide and deep.)
-  let heat = max(0.1, (1.0 + much * g * (1.0 - 0.3 * fire) + fire * (2.3 * mottled + alive.x)) * mix(1.0, alive.y, fire));
+  // (Where it lives its ground is held down, wide places of it dark, so that what burns on it has where to rise to.)
+  var heat = 1.0 + much * g * (1.0 - 0.3 * fire) + fire * 2.3 * mottled;
+  if (suns_.sun[k].pace.w > 0.0) {
+    let its = 1.0 + 0.8 * much * g + 4.8 * mottled;
+    heat = mix(heat, 0.28 * 0.5 * (its + sqrt(its * its + 0.12)) * alive.y + 1.6 * alive.x, fire);
+  }
+  heat = max(0.03, heat);
   return pow(vec3f(heat), mix(vec3f(0.8, 1.0, 1.3), select(vec3f(1.0, 1.7, 2.6), vec3f(1.0, 1.35, 1.6), heat > 1.0), fire));
 }
 // Its edge from close, `mu` the cosine there: it goes to ember, as the loops that stand on it are at their coolest.
@@ -280,7 +286,7 @@ fn sunArches_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> ve
     if (suns_.sun[k].pace.w > 0.0) {
       let far_out = select(1.0 / (1.0 - ahead * 5.6), 1.0 + tanh(4.0 * ahead), ahead > 0.0);
       let rays_ = 0.35 + 0.9 * sunSoft_(stands * 9.0 + 3.7) + 0.5 * sunSoft_(stands * 31.0);
-      sum += 0.26 * (0.6 + 0.6 * suns_.sun[k].pace.w) * far_out * rays_ * exp(-up_ / 0.06) * (1.0 - smoothstep(0.2, 0.4, up_)) * smoothstep(0.99, 1.0, on.q);
+      threads += vec3f(1.0, 0.6, 0.38) * 0.42 * (0.6 + 0.6 * suns_.sun[k].pace.w) * far_out * rays_ * exp(-up_ / 0.06) * (1.0 - smoothstep(0.2, 0.4, up_)) * smoothstep(0.99, 1.0, on.q);
     }
     // (A skin of small flames, of three sizes, each as tall as it is stirred, leaning, never still.)
     // (A quiet one has a thin air and no flames.)

@@ -105,10 +105,10 @@ fn sunBursts_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, m: i32, many: f3
     let to = cell.f - vec3f(beside) - (0.2 + 0.6 * vec3f(r.yz, q.x));
     // (Its own cell's ground alone, or it would stand in two.)
     let deep = dot(to, out_);
-    if (abs(deep) > 0.5) { continue; }
+    if (abs(deep) > 0.45) { continue; }
     let off = to - out_ * deep;
     // (Many small ones, few great. It flares up, then dies down, never steady.)
-    let size = mix(0.05, 0.2, q.y * q.y * q.y);
+    let size = mix(0.07, 0.26, q.y * q.y * q.y);
     let part = goes - turn;
     let lit = smoothstep(0.0, 0.12, part) * pow(1.0 - part, 1.3) * (0.75 + 0.25 * sin(40.0 * part + 6.0 * h.z) * sin(23.0 * part));
     // (Its plume: up and to one side, laid where the look meets the ground behind it.)
@@ -129,7 +129,9 @@ fn sunBursts_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, m: i32, many: f3
       let threads = 0.25 + 1.5 * sunLumps_(vec2f(5.0 * across + 40.0, 1.5 * x - 0.02 * goes + 9.0), whose.x ^ whose.z);
       plume = 0.6 * threads * exp(-2.0 * across * across) * smoothstep(-0.1, 0.05, x) * (1.0 - smoothstep(0.15, 1.05, x));
     }
-    light += (0.6 + 1.6 * r.z * r.z) * lit * (1.5 * head + plume);
+    // (Fading where its cell's ground ends: cut there, it had an edge.)
+    let within = 1.0 - smoothstep(0.25, 0.45, abs(deep));
+    light += within * (0.7 + 1.9 * r.z * r.z) * lit * (1.5 * head + plume);
   }
   return shows * light;
 }
@@ -137,8 +139,8 @@ fn sunBursts_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, m: i32, many: f3
 fn sunSmall_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, stir: f32) -> f32 {
   let own = u32(suns_.sun[k].prime.w);
   let more = 0.35 + 0.65 * suns_.sun[k].pace.w + 1.2 * stir;
-  return sunBursts_(k, at, n, mu, fine, 3, 0.4 * more, 1300.0, own) + 0.85 * sunBursts_(k, at, n, mu, fine, 6, 0.12 * more, 260.0, own + 1u)
-    + 0.7 * sunBursts_(k, at, n, mu, fine, 9, 0.07 * more, 60.0, own + 2u) + 0.6 * sunBursts_(k, at, n, mu, fine, 12, 0.05 * more, 14.0, own + 3u);
+  return sunBursts_(k, at, n, mu, fine, 3, 0.4 * more, 2000.0, own + 4u) + sunBursts_(k, at, n, mu, fine, 4, 0.7 * more, 1000.0, own) + 0.85 * sunBursts_(k, at, n, mu, fine, 7, 0.3 * more, 260.0, own + 1u)
+    + 0.7 * sunBursts_(k, at, n, mu, fine, 10, 0.18 * more, 60.0, own + 2u) + 0.6 * sunBursts_(k, at, n, mu, fine, 13, 0.12 * more, 14.0, own + 3u);
 }
 
 // What of all that is on its ground: how much brighter it is there, over `mottled`, its own hot patches; and how much of its light the dark things leave.
@@ -147,11 +149,13 @@ fn sunAlive_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, mottled: f32) -> 
   let core = restless.x;
   // (A lace of hot knots, its own patches made far stronger.)
   let knots = max(0.0, mottled + 0.05);
-  let more = core * (0.18 + 7.0 * knots * (0.35 + 2.4 * knots)) + sunSmall_(k, at, n, mu, fine, core);
-  let left = (1.0 - 0.32 * restless.y) * (1.0 - 0.7 * sunFilaments_(k, n, fine) * (1.0 - core));
+  let more = core * (0.5 + 34.0 * knots * knots) + sunSmall_(k, at, n, mu, fine, core);
+  let left = (1.0 + 2.0 * sunStirs_(sunOwn_(k, n) * 2.6 + 17.0)) * (1.0 - 0.32 * restless.y) * (1.0 - 0.7 * sunFilaments_(k, n, fine) * (1.0 - core));
   return vec2f(more, left);
 }
 
+// Their gas, `heat` 0 to 1: of the tone its hot ground has, white where it is hottest.
+fn sunFanned_(heat: f32) -> vec3f { let h = min(heat, 1.0); return vec3f(1.0, 0.62 + 0.38 * h, 0.4 + 0.6 * h); }
 // The fans that stand in its regions: from a bright foot fine threads open upward and thin out, gas going up them at its own speed. Beside its disc's mean light.
 fn sunFans_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32) -> vec3f {
   var light = vec3f(0.0);
@@ -174,6 +178,11 @@ fn sunFans_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32) -> vec
       let aside = e_ * cos(round_) + cross(place.up, e_) * sin(round_);
       let up = normalize(place.up + aside * reach * (0.35 + 0.6 * a.z));
       // (Its plane, turned any way; it leans out from its region's middle.)
+      // (Its foot, a round glow where it stands, whichever way it is looked at.)
+      let from_ = up + way * far_;
+      let near = from_ - t * dot(from_, t);
+      let glow = exp(-dot(near, near) / (0.012 * reach * reach + fine * fine)) * smoothstep(0.0, 0.1, -dot(from_, up));
+      light += 0.9 * glow * (0.45 + 0.9 * b.y) * sunFanned_(0.9);
       let lies = 3.1415927 * b.x;
       let f_ = normalize(cross(up, vec3f(0.31, 0.87, 0.38)));
       let along = f_ * cos(lies) + cross(up, f_) * sin(lies);
@@ -183,12 +192,12 @@ fn sunFans_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32) -> vec
       let l = dot(up + way * far_, over) / dip;
       if (l <= 0.0 || l >= hit) { continue; }
       let p = t * l - way * far_ - up;
-      let tall = reach * mix(0.9, 2.3, b.z * b.z);
+      let tall = reach * mix(1.1, 3.0, b.z * b.z);
       let y = (length(up + p) - 1.0) / tall;
       if (y < -0.02 || y > 1.3) { continue; }
       let y_ = max(y, 0.0);
       let x = dot(p, along) / tall - 0.5 * dot(aside, along) * y_ * (0.4 + y_);
-      let open = 0.035 + mix(0.3, 0.75, a.x) * pow(y_, 1.15);
+      let open = 0.012 + mix(0.3, 0.75, a.x) * pow(y_, 1.15);
       let c = x / open;
       if (abs(c) > 1.25) { continue; }
       // (Threads of three widths, each brighter and dimmer along it; those finer than a pixel are not told apart.)
@@ -200,10 +209,9 @@ fn sunFans_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32) -> vec
       let small = mix(sunLumps_(vec2f(31.0 * c + 90.0, 2.6 * y - 1.3 * flows + 90.0), whose + 2u), 0.5, smoothstep(0.008, 0.03, thin));
       let threads = (0.15 + 1.2 * wide_ * wide_) * (0.2 + 1.7 * mid * mid) * (0.35 + 1.5 * small * small);
       let edge = 1.0 - smoothstep(0.35, 1.25, abs(c));
-      let high = exp(-2.7 * y_) * (1.0 - smoothstep(0.75, 1.3, y_)) * smoothstep(-0.02, 0.01, y);
-      let foot = exp(-(x * x + y_ * y_) / 0.0045);
-      let its = (1.9 * threads * edge * high + 1.1 * foot * (0.5 + mid)) * (0.45 + 0.9 * b.y) * min(0.55 / abs(dip), 1.4);
-      light += its * sunEmber_(0.34 + 0.5 * exp(-5.0 * y_) + 0.25 * mid);
+      let high = exp(-2.7 * y_) * (1.0 - smoothstep(0.75, 1.3, y_)) * smoothstep(0.0, 0.05, y);
+      let its = 5.0 * threads * edge * high * (0.45 + 0.9 * b.y) * min(0.55 / abs(dip), 1.4);
+      light += its * sunFanned_(0.2 + 0.6 * exp(-4.0 * y_) + 0.3 * mid);
     }
   }
   return light;
