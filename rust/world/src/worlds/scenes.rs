@@ -7,6 +7,7 @@ use base::stream::Stream;
 use base::sums;
 use rules::canon::canon_of;
 
+use super::hollows::Hollow;
 use super::trodden::Trodden;
 use super::view::{Land, Panorama, ROUND, Rays, WIDE, WOODED, facing_to, score, summit};
 use crate::glade::{long, short};
@@ -51,6 +52,11 @@ const BEFORE: i32 = 5;
 const WALL: f64 = 0.3;
 const SPREAD: i32 = 2;
 const RANGE: f64 = 5.0;
+/// Within the mountains themselves (the owner, 2026-12-27: "Don't forget about canyons, valleys between mountains etc"): how much rather that is drawn; so many of their squares are
+/// looked through, one with a canyon in it so much rather.
+const AMONG: f64 = 5.0;
+const SQUARES: usize = 2;
+const CANYON: f64 = 8.0;
 /// A view as fine as this stands at once; one under the other, the next sight is tried (`score`).
 const FINE: f64 = 4.5;
 const ENOUGH: f64 = 3.5;
@@ -172,6 +178,8 @@ impl<'a> Trodden<'a> {
         }
         // (The last: by the highest land there is.)
         likely.push(RANGE);
+        // (And in the valleys and over the drops of its mountains.)
+        likely.push(AMONG);
         let (mut best, mut tried): (Option<Tried>, usize) = (None, 0);
         for k in 0..=LOOKED {
             let mut pick = random.share() * likely.iter().fold(0.0, |s, w| s + w);
@@ -181,6 +189,19 @@ impl<'a> Trodden<'a> {
             });
             let of = of.or_else(|| likely.iter().rposition(|w| *w > 0.0)).filter(|_| k < LOOKED && tried < SIGHTS);
             let Some(of) = of.or_else(|| (likely[there.len()] > 0.0).then_some(there.len())) else { break };
+            if of > there.len() {
+                likely[of] = 0.0;
+                tried += 1;
+                if let Some(found) = self.among_the_high(land, random, by, &there)
+                    && best.is_none_or(|b| found.worth > b.worth)
+                {
+                    best = Some(found);
+                }
+                if best.is_some_and(|b| b.shows >= if tried < SIGHTS { FINE } else { ENOUGH }) {
+                    break;
+                }
+                continue;
+            }
             // (The highest land is looked for twice.)
             likely[of] = if of == there.len() && likely[of] >= RANGE { RANGE / 2.0 } else { 0.0 };
             // (Of the peaks, the one drawn alone, where its summit is: each is long to look for.)
@@ -250,6 +271,33 @@ impl<'a> Trodden<'a> {
             }
         }
         sides
+    }
+    /// The best place on the floors of its mountains' valleys and over their drops, as their finest squares have them.
+    fn among_the_high(&mut self, land: &mut Land<'a>, random: &mut Stream, by: &Let<'_>, there: &[Sight]) -> Option<Tried> {
+        let shown: Vec<Sight> = there.iter().filter(|s| s.kind != Kind::Peak).copied().collect();
+        let mapped = self.world().mapped.clone();
+        let canyon = |c: usize| if mapped.plan.marks.canyon.get(c) == Some(&1) { CANYON } else { 1.0 };
+        let mut best: Option<Tried> = None;
+        for _ in 0..SQUARES {
+            let square = by.places.in_mountains(random, &canyon)?;
+            for Hollow { at, to } in self.hollows(square) {
+                let good = |d: V3, s: &Spot| s.stands && by.only.is_none_or(|q| by.places.quick(s) == q) && (by.cold)(d);
+                // (Looking the way it is drawn towards, wherever it stands near it.)
+                let way: V3 = core::array::from_fn(|k| to[k] - at[k]);
+                let facing = |up: V3| facing_to(up, unit(core::array::from_fn(|k| up[k] + way[k])));
+                let Some((up, here, flat)) = by.places.level_within(at, &facing, &good, self) else { continue };
+                self.finest_near(land);
+                let found = self.seen(by, land, &shown, Tried { up, to: None, facing: 0.0, shows: 0.0, worth: 0.0, here, flat });
+                let found = Tried { facing: facing(up), ..found };
+                if best.is_none_or(|b| found.worth > b.worth) {
+                    best = Some(found);
+                }
+                if found.shows >= FINE {
+                    return best;
+                }
+            }
+        }
+        best
     }
     /// The best place of these, one a side, its own ground level there.
     fn best_of(&mut self, land: &mut Land<'a>, (sides, to): (&[Vec<V3>], Option<V3>), by: &Let<'_>, there: &[Sight]) -> Option<Tried> {

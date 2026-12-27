@@ -13,7 +13,7 @@ use super::covers::{MapCovers, QuickBiome, There, game_biome, summer_dry};
 use super::crew::Crew;
 use super::own::{Carved, FLAT, Over, Own, Rings};
 use super::rolling::{Drawn, grows};
-use super::ways::{Grid, RAD, V3, around, aside, cross, dot, face_way, long};
+use super::ways::{Grid, RAD, V3, around, aside, cross, dot, face_way, laid, long};
 
 /// Which rule places the gates and turns them: one more each time any gate may stand or face otherwise by it, so that what was kept from before is told apart
 /// (`desk`'s `resume.rs`).
@@ -50,6 +50,9 @@ struct Near {
     farther: f64,
 }
 const NEAR: Near = Near { within: 5_000.0, across: 32, tries: 40, apart: 300.0, farther: 0.5 };
+/// The same among high land, by the ground alone (`level_within`), its steepness told by rise over run there; no steeper than so by its squares.
+const AMONG: Near = Near { within: 2_400.0, across: 16, tries: 24, apart: 0.0, farther: 0.02 };
+const GENTLE: f64 = 0.05;
 pub const FINE: Fine = Fine { tiles: 12, per_cell: 3, tries: 160, within: 8000.0 };
 
 /// What a place is to the gate: its map there, its climate, its water (`GlobeMap`'s lists), whether it can stand there, how steep its own ground and its region
@@ -295,6 +298,45 @@ impl<'a> Places<'a> {
             out.extend(ways.iter().zip(leans).zip(spots).map(|((d, lean), s)| lean.filter(|_| good(*d, &s)).map(|lean| (s, judged(&s, lean)))));
         }
         out
+    }
+    /// A place of its highest and most cut land, whatever a gate can stand on: a cell's own, by how mountainous it is, by far; `great`: how much likelier each is for what it holds.
+    pub(crate) fn in_mountains(&self, random: &mut Stream, great: &dyn Fn(usize) -> f64) -> Option<V3> {
+        let likely = |c: usize| {
+            let s = &self.spots[c];
+            let rather = if s.livable { KIND } else { 1.0 } * if s.lit { 1.0 } else { 1.0 / LIT };
+            if s.stands { rather * great(c) * s.belts * s.belts } else { 0.0 }
+        };
+        let total = (0..self.spots.len()).fold(0.0, |sum, c| sum + likely(c));
+        let mut pick = random.share() * total;
+        let c = (0..self.spots.len()).find(|c| {
+            pick -= likely(*c);
+            pick < 0.0
+        });
+        c.filter(|_| total > 0.0).map(|c| laid(self.ways[c], self.map.radius_km))
+    }
+    /// Level ground near a place in a valley or on a height, told by nothing but the ground itself as it is drawn there, facing so: the small land's worst, that
+    /// `level_near` goes by, is not all there is of it.
+    pub(crate) fn level_within(&self, base: V3, facing: &dyn Fn(V3) -> f64, good: &dyn Fn(V3, &Spot) -> bool, finest: &mut dyn Finest) -> Option<(V3, Spot, f64)> {
+        finest.tilt_at(base);
+        let ([e, north], by) = (level(base), AMONG.within / (self.map.radius_km * 1000.0));
+        let of = |k: usize| (2.0 * (k as f64 + 0.5) / AMONG.across as f64 - 1.0) * by;
+        let mut gentle: Vec<(V3, f64)> = (0..AMONG.across * AMONG.across)
+            .map(|k| (of(k % AMONG.across), of(k / AMONG.across)))
+            .filter_map(|(a, b)| {
+                let d = norm(core::array::from_fn(|k| base[k] + e[k] * a + north[k] * b));
+                let far = sums::sqrt(a * a + b * b) / by;
+                finest.leans(d).filter(|lean| *lean <= GENTLE).map(|lean| (d, lean + AMONG.farther * far))
+            })
+            .collect();
+        // (The first of equals.)
+        gentle.sort_by(|a, b| a.1.total_cmp(&b.1));
+        gentle.truncate(AMONG.tries);
+        gentle.into_iter().find_map(|(d, _)| {
+            finest.tilt_at(d)?;
+            let s = self.spot(d);
+            let steep = good(d, &s).then(|| finest.drawn_at(d, facing(d))).flatten()?;
+            (steep <= FLAT).then_some((d, s, steep))
+        })
     }
     /// Ground level enough for a gate near a place, facing as `facing` tells where it would stand (radians): the gentlest and the nearest its finest square tells round
     /// it first. None: none found.

@@ -81,7 +81,7 @@ pub struct Land<'a> {
 /// So many shares its rays are read in.
 const SHARES: usize = 8;
 /// How far from the gate its finest squares are read, where others are past it, m.
-const BY_IT: f64 = 4_500.0;
+const BY_IT: f64 = 12_000.0;
 /// What is seen at a place: its height, its water's top where it has some, m over the gate's; whether it is wet.
 #[derive(Clone, Copy, Debug)]
 struct Seen {

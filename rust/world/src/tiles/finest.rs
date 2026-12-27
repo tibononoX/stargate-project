@@ -109,6 +109,12 @@ impl<'a> Underfoot<'a> {
             self.kept.len() - 1
         })
     }
+    /// The square a place is in, made if it is not.
+    pub(crate) fn square(&mut self, d: V3) -> (TileKey, &TileNumbers) {
+        let key = self.at(d).tile;
+        let k = self.tile(key);
+        (key, &self.kept[k].1)
+    }
     pub fn kept(&self, key: TileKey) -> Option<&TileNumbers> {
         self.kept.iter().find(|k| k.0 == key).map(|k| &k.1)
     }

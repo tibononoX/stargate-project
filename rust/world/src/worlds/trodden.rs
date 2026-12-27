@@ -4,6 +4,7 @@ use std::sync::Arc;
 use base::sums;
 
 use super::ground::Ground;
+use super::hollows::{Hollow, hollows};
 use super::mapped::{Gate, Mapped};
 use super::placed::Placed;
 use super::scenes::Put;
@@ -88,6 +89,12 @@ impl<'a> Trodden<'a> {
         let (p, m) = (&self.world, &*self.world.mapped);
         let dry = m.map.kit.no_water > 0.5;
         sights(&m.plan, &m.map, &m.planes, &|at| Some(p.high(p.globe.from_map(at))).filter(|h| dry || *h >= 0.0))
+    }
+    /// The valleys and the drops of the square of its land a place is in.
+    pub(super) fn hollows(&mut self, d: V3) -> Vec<Hollow> {
+        let radius_km = self.world.mapped.map.radius_km;
+        let (key, land) = self.under.square(d);
+        hollows(key, land, radius_km)
     }
     pub(super) fn world(&self) -> &Placed {
         &self.world
