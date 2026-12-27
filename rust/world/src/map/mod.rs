@@ -118,6 +118,7 @@ pub struct MapPlan {
     pub settled: Vec<f32>,
     pub raised: Vec<f32>,
     /// How far its land came down to its great rivers, m (`graded`).
+    #[serde(skip)]
     pub lowered: Vec<f32>,
     /// Its water's surface, its salt, and 1 where a lake's water stands.
     pub surface: Vec<f32>,
