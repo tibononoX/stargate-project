@@ -68,6 +68,8 @@ pub struct Layout {
     pub whose: Option<[String; 2]>,
     /// Where the editor's windows stand, told by the host before each pass.
     pub stands: Stands,
+    /// The tab out held by its handle over the editor's window, and where, points of it (`brought`).
+    pub brought: Option<(Which, egui::Pos2)>,
 }
 
 impl Layout {
@@ -83,7 +85,7 @@ impl Layout {
         if front != Which::View && outs.iter().all(|o| o.which != front) {
             dock.show(front);
         }
-        Layout { front, dock, out: outs, raise: None, open: Vec::new(), kept, made: 0, settings: Default::default(), whose: None, stands: Default::default() }
+        Layout { front, dock, out: outs, raise: None, open: Vec::new(), kept, made: 0, settings: Default::default(), whose: None, stands: Default::default(), brought: None }
     }
 
     /// With these settings (as kept).
@@ -114,6 +116,7 @@ impl Layout {
     pub fn put_back(&mut self, which: Which) {
         if let Some(k) = self.out.iter().position(|o| o.which == which) {
             self.out.remove(k);
+            self.brought = None;
             self.dock.show(which);
         }
     }
@@ -123,16 +126,21 @@ impl Layout {
         let mut over = over.into();
         over.told(self.front, true);
         let Layout { front, open, kept, made, whose, .. } = self;
-        ui::chrome::window(ui, (&which.name().to_uppercase(), full, SIDES), |ui, part| {
+        let mut handle = None;
+        let asked = ui::chrome::window(ui, (&which.name().to_uppercase(), full, SIDES), |ui, part| {
             if part == ui::chrome::Part::Heading {
-                whose.iter().for_each(|w| crate::whose::ui(ui, ui.max_rect(), w));
+                let (mark, rest) = crate::brought::placed(ui.max_rect());
+                handle = Some(crate::brought::handle(ui, mark));
+                whose.iter().for_each(|w| crate::whose::ui(ui, rest, w));
             } else {
                 pane(ui, which, (open, kept, made), &mut over);
                 if which != Which::Helpbook && ui.input(|i| i.pointer.any_pressed()) && ui.rect_contains_pointer(ui.max_rect()) {
                     *front = which;
                 }
             }
-        })
+        });
+        handle.iter().for_each(|h| self.handled(which, h));
+        asked
     }
 
     /// The whole window laid out over `ui`, in our own frame (`full`: it takes the whole screen); what the frame was asked for.
@@ -183,6 +191,8 @@ impl Layout {
         if let Some((w, at)) = done.taken {
             self.take_out_at(w, at);
         }
+        // (One out held over the dock by its handle: where it would land.)
+        self.brought.and_then(|(_, at)| self.dock.target(at)).iter().for_each(|t| t.shown(ui.painter()));
         match over.views().and_then(|vs| vs.sounds.as_mut()).and_then(|s| s.wants.take()) {
             Some(Where::Window) => self.take_out(Which::SoundMap),
             Some(Where::Beside) => {

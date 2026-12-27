@@ -71,6 +71,33 @@ impl Kept {
     }
 }
 
+/// Which part of a place a tab let go over it takes: with the tabs there, or half of it, on that side.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    With,
+    Left,
+    Right,
+    Above,
+    Below,
+}
+/// Where a tab let go would land: the tabs there, which part of their place, both rectangles, points.
+#[derive(Clone, Copy, Debug)]
+pub struct Target {
+    place: TileId,
+    pub side: Side,
+    whole: Rect,
+    pub part: Rect,
+}
+impl Target {
+    /// Shown over the dock, as the library shows its own.
+    pub fn shown(&self, p: &egui::Painter) {
+        lands(p, Some(self.whole), self.part);
+    }
+}
+
+/// How high the tabs' titles are, points.
+const BAR: f32 = 2.0 * look::UNIT;
+
 pub struct Dock {
     tree: Tree<Which>,
     /// Its size at the last frame, points: a change goes to the View alone (`held`).
@@ -164,34 +191,70 @@ impl Dock {
     }
     /// A tab at the right of the View, each half as wide as the View was; the others as they were.
     fn beside(&mut self, which: Which) {
-        let tiles = &mut self.tree.tiles;
+        let tiles = &self.tree.tiles;
         let Some(view) = tiles.find_pane(&Which::View) else { return };
         // (The View with its title over it, and what is under tabs with it.)
         let view = tiles.parent_of(view).filter(|p| matches!(tiles.get(*p), Some(Tile::Container(Container::Tabs(_))))).unwrap_or(view);
-        let parent = tiles.parent_of(view);
+        self.halved(which, view, Side::Right);
+    }
+    /// Where a tab let go at `at` (points of the window) would land: the same places the library gives one dragged within it, each half of the tabs there and
+    /// all of them, the nearest by its middle; none: past the dock.
+    pub fn target(&self, at: Pos2) -> Option<Target> {
+        let tiles = &self.tree.tiles;
+        let tabs = tiles.iter().filter(|(_, t)| matches!(t, Tile::Container(Container::Tabs(_))));
+        let under = tabs.filter_map(|(id, _)| Some((*id, tiles.rect(*id)?))).filter(|(_, r)| r.contains(at));
+        let (place, whole) = under.min_by(|a, b| a.1.area().total_cmp(&b.1.area()))?;
+        let (left, right) = whole.split_left_right_at_fraction(0.5);
+        let (above, below) = whole.split_top_bottom_at_fraction(0.5);
+        let with = whole.split_top_bottom_at_y(whole.top() + BAR).1;
+        let parts = [(Side::With, with), (Side::Left, left), (Side::Right, right), (Side::Above, above), (Side::Below, below)];
+        let far = |r: &Rect| at.distance_sq(r.center());
+        parts.into_iter().min_by(|a, b| far(&a.1).total_cmp(&far(&b.1))).map(|(side, part)| Target { place, side, whole, part })
+    }
+    /// A tab that is not in the dock put where it was let go (`target`), in front there.
+    pub fn put(&mut self, which: Which, t: Target) {
+        if self.has(which) {
+            return;
+        }
+        if t.side != Side::With {
+            return self.halved(which, t.place, t.side);
+        }
+        let pane = self.tree.tiles.insert_pane(which);
+        if let Some(Tile::Container(Container::Tabs(tabs))) = self.tree.tiles.get_mut(t.place) {
+            tabs.add_child(pane);
+            tabs.set_active(pane);
+        }
+    }
+    /// A tab on one side of a place, each half of what that place was; the others as they were.
+    fn halved(&mut self, which: Which, place: TileId, side: Side) {
+        let tiles = &mut self.tree.tiles;
+        let dir = if matches!(side, Side::Above | Side::Below) { LinearDir::Vertical } else { LinearDir::Horizontal };
+        let after = !matches!(side, Side::Left | Side::Above);
+        let parent = tiles.parent_of(place);
         let pane = tiles.insert_pane(which);
         let own = tiles.insert_tab_tile(vec![pane]);
         if let Some(Tile::Container(Container::Linear(l))) = parent.and_then(|p| tiles.get_mut(p))
-            && l.dir == LinearDir::Horizontal
+            && l.dir == dir
         {
-            let half = 0.5 * l.shares[view];
-            l.shares.set_share(view, half);
+            let half = 0.5 * l.shares[place];
+            l.shares.set_share(place, half);
             l.shares.set_share(own, half);
-            let at = l.children.iter().position(|c| *c == view).map_or(l.children.len(), |k| k + 1);
+            let at = l.children.iter().position(|c| *c == place).map_or(l.children.len(), |k| k + usize::from(after));
             return l.children.insert(at, own);
         }
-        let row = tiles.insert_horizontal_tile(vec![view, own]);
+        let both = if after { vec![place, own] } else { vec![own, place] };
+        let row = tiles.insert_container(Linear::new(dir, both));
         match parent.and_then(|p| tiles.get_mut(p)) {
             Some(Tile::Container(Container::Linear(l))) => {
-                l.shares.replace_with(view, row);
-                l.children.iter_mut().filter(|c| **c == view).for_each(|c| *c = row);
+                l.shares.replace_with(place, row);
+                l.children.iter_mut().filter(|c| **c == place).for_each(|c| *c = row);
             }
             Some(Tile::Container(Container::Tabs(t))) => {
-                t.children.iter_mut().filter(|c| **c == view).for_each(|c| *c = row);
+                t.children.iter_mut().filter(|c| **c == place).for_each(|c| *c = row);
                 t.set_active(row);
             }
             Some(Tile::Container(Container::Grid(g))) => {
-                let at = g.children().position(|c| *c == view).unwrap_or(0);
+                let at = g.children().position(|c| *c == place).unwrap_or(0);
                 _ = g.replace_at(at, row);
             }
             _ => self.tree.root = Some(row),
@@ -357,7 +420,9 @@ struct Laid<'a, F> {
 /// Where a tab would land, shown over the dock: the place `whose` it would join (if it is known), the part of it it would take.
 fn lands(p: &egui::Painter, whose: Option<Rect>, part: Rect) {
     let line = Stroke::new(2.0, look::CYAN);
-    whose.iter().for_each(|r| drop(p.rect_stroke(*r, 0.0, line, egui::StrokeKind::Inside)));
+    if let Some(r) = whose {
+        p.rect_stroke(r, 0.0, line, egui::StrokeKind::Inside);
+    }
     p.rect(part, 0.0, look::faded(look::CYAN, 0.18), line, egui::StrokeKind::Inside);
 }
 
@@ -398,7 +463,7 @@ impl<F: FnMut(&mut Ui, Which)> Behavior<Which> for Laid<'_, F> {
         SimplificationOptions { all_panes_must_have_tabs: true, ..SimplificationOptions::default() }
     }
     fn tab_bar_height(&self, _: &egui::Style) -> f32 {
-        2.0 * look::UNIT
+        BAR
     }
     fn gap_width(&self, _: &egui::Style) -> f32 {
         3.0
