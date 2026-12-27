@@ -62,6 +62,27 @@ fn asked(@builtin(global_invocation_id) id: vec3u) {
 }
 ";
 
+const FLOOR: &str = "
+struct Point { q: vec3f, over: f32, up: vec3f, px: f32, land: vec2f, climate: array<f32, 3>, pad: array<f32, 3>, lies: vec4f }
+@group(1) @binding(0) var<storage, read> points: array<Point>;
+@group(1) @binding(1) var<storage, read_write> answers: array<array<f32, 10>>;
+@compute @workgroup_size(64)
+fn asked(@builtin(global_invocation_id) id: vec3u) {
+  let n = id.x + id.y * 4096u;
+  if (n >= arrayLength(&points)) { return; }
+  let p = points[n];
+  // (A place of a face, up to a cell past its edges: there and back.)
+  let face = i32(n % 6u);
+  let st = fract(vec2f(f32(n) * 0.7548777, f32(n) * 0.5698403));
+  var on: i32;
+  let back = onCube_(offCube_(face, st), &on);
+  // (Its map's land so high over the sea, and a crater dug to so deep under the sea; then with no water there, and with a lake's, 20 m over the sea.)
+  let m = vec4f(p.over, 0.0, 0.0, 0.0);
+  answers[n] = array<f32, 10>(back.x - st.x, back.y - st.y, f32(on - face), craterFloor_(p.over, 0.0, p.px, m), craterFloor_(p.over, 0.0, -1.0, m),
+    craterFloor_(p.over, 20.0, p.px, m), 0.0, 0.0, 0.0, 0.0);
+}
+";
+
 fn device(backends: wgpu::Backends) -> Option<(wgpu::Device, wgpu::Queue)> {
     let mut wanted = wgpu::InstanceDescriptor::new_without_display_handle();
     wanted.backends = backends;
@@ -198,5 +219,24 @@ fn the_sea_s_floor_lies_within_what_is_told_of_it_first() {
             println!("ranges of {ranges} m, a pixel of {px} m: {out} of {POINTS} outside, the nearest of its limits {:.1} m off under 1 km; {:.0} m told apart on average", -most, wide / POINTS as f64);
             assert_eq!(out, 0, "a pixel of {px} m");
         }
+    }
+}
+
+/// A crater dug under the sea's level in land that the map has over it is deep water by its own depth (`craterFloor_`, ticket 191), nothing else moved: not low
+/// land, nor where there is no water, nor under a lake of its own height. And a way through a place of the map's faces is that place's (`offCube_`, ticket 142).
+#[test]
+fn a_crater_under_the_sea_is_as_deep_as_it_was_dug() {
+    let library = Library::read(&["rules", "../draw/shaders"].map(std::path::Path::new)).expect("the rules");
+    let swaps = [("sums".into(), "sums_card".into())];
+    let text = library.joined_with("openSea", &["craterFloor_", "onCube_", "offCube_"], true, &swaps).expect("joined").text + FLOOR;
+    let Some((device, queue)) = device(wgpu::Backends::DX12) else { return println!("no card here: nothing asked") };
+    let mut all = points(&given("living").0, 6000);
+    for (k, p) in all.iter_mut().enumerate() {
+        (p.over, p.px) = (k as f32 / 10.0 - 100.0, 1.0 + k as f32 / 5.0);
+    }
+    for (a, p) in asked(&device, &queue, &text, &[(0, &vec![0u8; 65536])], &all).iter().zip(&all) {
+        assert!(a[0].abs() < 1e-5 && a[1].abs() < 1e-5 && a[2] == 0.0, "a face's place there and back: {a:?}");
+        let floor = if p.over <= 40.0 { p.over } else if p.over >= 80.0 { -p.px } else { a[3].clamp(-p.px, p.over) };
+        assert!((a[3] - floor).abs() < 0.01 && a[4] == p.over && a[5] == p.over, "land {} m up, water {} m deep: {a:?}", p.over, p.px);
     }
 }
