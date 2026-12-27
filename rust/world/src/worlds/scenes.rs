@@ -34,7 +34,7 @@ const ASIDE: f64 = 15.0;
 const TOWARDS: Rays = Rays { over: WIDE, many: 24 };
 const WAYS: usize = 32;
 /// Then so many of the best of them at most again on the finest squares, till so many are on level ground.
-const AGAIN: usize = 5;
+const AGAIN: usize = 8;
 const LEVEL: usize = 3;
 /// How steep a place's own ground may be told by the coarser squares, degrees: level ground may be near it still.
 const NEARLY: f64 = 1.3;

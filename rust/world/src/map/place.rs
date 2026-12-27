@@ -49,7 +49,7 @@ struct Near {
     apart: f64,
     farther: f64,
 }
-const NEAR: Near = Near { within: 5_000.0, across: 32, tries: 8, apart: 500.0, farther: 0.5 };
+const NEAR: Near = Near { within: 5_000.0, across: 32, tries: 40, apart: 300.0, farther: 0.5 };
 pub const FINE: Fine = Fine { tiles: 12, per_cell: 3, tries: 160, within: 8000.0 };
 
 /// What a place is to the gate: its map there, its climate, its water (`GlobeMap`'s lists), whether it can stand there, how steep its own ground and its region
@@ -330,7 +330,8 @@ impl<'a> Places<'a> {
         }
         None
     }
-    /// How likely each cell a gate can stand in is to be drawn (`able`) when it is to have something high by it: the higher the highest cell next to it stands over it.
+    /// How likely each cell a gate can stand in is to be drawn (`able`) when it is to have something high by it: the higher the highest cell next to it stands over it, by far
+    /// (most of a planet has hills of a sort by it: by their height alone those would be drawn).
     pub(crate) fn by_heights(&self) -> Vec<f64> {
         let size = self.map.size;
         let high = |c: usize| f64::from(self.spots[c].at[0]);
@@ -339,7 +340,7 @@ impl<'a> Places<'a> {
             let round = (j.saturating_sub(1)..=(j + 1).min(size - 1)).flat_map(|j| (i.saturating_sub(1)..=(i + 1).min(size - 1)).map(move |i| (face * size + j) * size + i));
             round.map(high).fold(high(c), f64::max) - high(c).max(0.0)
         };
-        self.able.iter().zip(&self.weights).map(|(c, w)| w * rise(*c) * rise(*c)).collect()
+        self.able.iter().zip(&self.weights).map(|(c, w)| (rise(*c), w)).map(|(r, w)| w * (r * r * r) * (r * r * r)).collect()
     }
     /// So many ways within a cell drawn by these likelinesses.
     pub(crate) fn some_in(&self, random: &mut Stream, weights: &[f64], many: usize) -> Vec<V3> {
