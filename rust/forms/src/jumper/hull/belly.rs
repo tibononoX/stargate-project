@@ -138,6 +138,7 @@ fn on_spine_all(solid: &Mesh, floor: &Surface, meet: f64) {
             solid.wall(floor, h, [-BELLY.spine, 0.0], mul(METAL, 0.7), mat::BELLY, true, &every);
         }
     };
+    let on_spine = |poly: &[P2], holes: &[Vec<P2>]| solid.rounded(20.0, || on_spine(poly, holes));
     let circle = |[cx, cz]: P2, r: f64| -> Vec<P2> { (0..24).map(|k| [cx + r * cos((2.0 * PI * f64::from(k)) / 24.0), cz + r * sin((2.0 * PI * f64::from(k)) / 24.0)]).collect() };
     on_spine(&fore(FORE_BOX, meet), &[]);
     on_spine(&fore(FORE_BOTTLE, meet), &FORE_BOTTLE_HOLES.iter().map(|h| fore(h, meet)).collect::<Vec<_>>());

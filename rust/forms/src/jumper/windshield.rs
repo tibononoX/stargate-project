@@ -89,8 +89,11 @@ pub fn windshield(solid: &Mesh, pane: &Mesh, surf: &Surface, sunk: f64) {
     solid.laid(surf, &with_hole(&frame, &glass), top, plate, mat::BEZEL, false, Some(&|x, v| [x, v]));
     solid.worn(surf, &frame, top, plate, Worn::default());
     solid.worn(surf, &glass, top, plate, Worn { hole: true, ..Worn::default() });
-    solid.wall(surf, &frame, [-sunk, top], mul(plate, 0.86), mat::BEZEL, false, &every);
-    solid.wall(surf, &glass, [-sunk - BEHIND, top], mul(plate, 0.7), mat::BEZEL, true, &every);
+    // (Lit round where they bend round: the opening's is seen from the seats.)
+    solid.rounded(25.0, || {
+        solid.wall(surf, &frame, [-sunk, top], mul(plate, 0.86), mat::BEZEL, false, &every);
+        solid.wall(surf, &glass, [-sunk - BEHIND, top], mul(plate, 0.7), mat::BEZEL, true, &every);
+    });
     pane.laid(surf, &glass, -sunk - PANE, colour(mat::GLASS), mat::GLASS, false, None);
     for &[x, v] in SCREWS {
         let round: Vec<P2> = (0..8).map(|k| [x + 0.007 * cos((f64::from(k) * PI) / 4.0), v + 0.007 * sin((f64::from(k) * PI) / 4.0)]).collect();

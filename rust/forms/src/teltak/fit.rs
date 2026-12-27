@@ -22,12 +22,20 @@ fn sides(c: &[V3; 4]) -> P2 {
 }
 impl Fit<'_> {
     /// A flat piece, m, seen from the side `within` is on; where on it each place is: along its first side, and up from it.
-    pub fn piece(&self, c: &[V3], within: V3, (col, stuff): (V3, f64)) {
+    pub fn piece(&self, c: &[V3], within: V3, paint: (V3, f64)) {
+        self.flat(c, within, paint, None);
+    }
+    /// One narrower at its top, what is cut in it upright all the same (a plate's is stretched to its corners, and leans with its sides): its sides cut that. It tells how long its foot
+    /// is, and how high it is.
+    pub fn upright(&self, c: [V3; 4], within: V3, paint: (V3, f64)) {
+        self.flat(&c, within, paint, Some([length(sub(c[1], c[0])), length(sub(add(c[2], c[3]), add(c[0], c[1]))) / 2.0]));
+    }
+    fn flat(&self, c: &[V3], within: V3, (col, stuff): (V3, f64), size: Option<P2>) {
         let n = facing(c, within);
         let along = unit(sub(c[1], c[0]));
         let up = cross(n, along);
         let corners: Vec<Corner> = c.iter().map(|p| Corner { p: *p, n, l: Some([dot(sub(*p, c[0]), along), dot(sub(*p, c[0]), up).abs()]), lit: None }).collect();
-        self.to.poly(&corners, col, stuff, How::facing(n));
+        self.to.poly(&corners, col, stuff, How { size, ..How::facing(n) });
     }
     /// A four-cornered piece that need not be flat: two flat ones, what is drawn on them going on from one to the other, lit as one bent face.
     pub fn bent(&self, c: [V3; 4], within: V3, (col, stuff): (V3, f64)) {
@@ -112,6 +120,47 @@ impl Fit<'_> {
             let c = [at(a, p[0], p[1]), at(b, p[0], p[1]), at(b, q[0], q[1]), at(a, q[0], q[1])];
             let off = add(mul(side, p[0] + q[0]), mul(out, p[1] + q[1] - 1.0));
             self.plate(c, add(mid, mul(off, 10.0)), paint);
+        }
+    }
+    /// One closed at both its ends.
+    pub fn closed(&self, ends: [V3; 2], size: P2, face: V3, paint: (V3, f64)) {
+        let along = unit(sub(ends[1], ends[0]));
+        let side = unit(cross(along, face));
+        let out = cross(side, along);
+        self.bar(ends, size, face, paint);
+        for (p, way) in ends.into_iter().zip([-1.0, 1.0]) {
+            let c = [[-1.0, 0.0], [1.0, 0.0], [1.0, 1.0], [-1.0, 1.0]].map(|[s, o]| add(p, add(mul(side, s * size[0] / 2.0), mul(out, o * size[1]))));
+            self.plate(c, add(p, mul(along, way * 9.0)), paint);
+        }
+    }
+    /// A frame round these corners, flat on the plane they lie in, so far within them and beyond, so thick towards `eye`'s side of it and so deep on the other: cut aslant at each, as a
+    /// window's is, any two of its bars sharing that cut; none goes further than `far` out past one.
+    pub fn framed(&self, c: [V3; 4], ([within, beyond], [thick, deep], far): (P2, P2, f64), eye: V3, paint: (V3, f64)) {
+        let middle = mul(c.into_iter().fold([0.0; 3], add), 0.25);
+        // (The way out of its plane; the way outward across each bar.)
+        let out = facing(&c, eye);
+        let sides: [V3; 4] = std::array::from_fn(|k| {
+            let (a, b) = (c[k], c[(k + 1) % 4]);
+            let mid = mul(add(a, b), 0.5);
+            let side = unit(cross(sub(b, a), out));
+            if dot(side, sub(mid, middle)) < 0.0 { mul(side, -1.0) } else { side }
+        });
+        // (At a corner: its outer edge's place and its inner one's, on the wall, then as high as it is thick: where both bars' edges are, so that each is as wide all along.)
+        let cut: [[V3; 4]; 4] = std::array::from_fn(|k| {
+            let (s, t) = (sides[(k + 3) % 4], sides[k]);
+            let all = dot(s, cross(t, out));
+            let at = |wide: f64, high: f64| mul(add(mul(add(cross(t, out), cross(out, s)), wide), mul(cross(s, t), high)), 1.0 / all);
+            let outer = at(beyond, 0.0);
+            let drawn = mul(outer, (far / length(outer)).min(1.0) - 1.0);
+            [add(outer, drawn), at(-within, -deep), add(at(beyond, thick), drawn), at(-within, thick)].map(|p| add(c[k], p))
+        });
+        for k in 0..4 {
+            let (a, b) = (cut[k], cut[(k + 1) % 4]);
+            let mid = mul(add(c[k], c[(k + 1) % 4]), 0.5);
+            let off = sub(mid, middle);
+            self.plate([a[2], b[2], b[3], a[3]], eye, paint);
+            self.plate([a[2], b[2], b[0], a[0]], add(mid, mul(off, 9.0)), paint);
+            self.plate([a[3], b[3], b[1], a[1]], middle, paint);
         }
     }
     /// A bar plated with gold as the set's beams are: plates in a row on it, dark between them.
