@@ -31,15 +31,15 @@ In: a level, 0 the finest. Out: its hull's, its inside's, its panes', its wings'
 
 ## How it is built
 
-**Sheets between measured lines** (`shape.rs`): each part of its hull is a surface stretched between four smooth lines (a Coons patch), or from one line to another; the nose is a line through eleven sections. One half, then mirrored.
+**Sheets between measured lines** (`shape.rs`): each part of its hull is a surface stretched between four smooth lines (a Coons patch), or from one line to another; the nose is a line through eleven sections, open where the cockpit and the hold come through it (`OPEN`, `OPEN_LOW`). One half, then mirrored.
 **A net a sheet** (`sheet.rs`): places so far apart by the level, joined by triangles. What is laid on a sheet is cut out of those same triangles: an inlay let in with walls round it, a line engraved, a seam, a window.
 So nothing lies over anything, nothing flickers from afar, and no gap opens between a mark and its hull, however coarse the net. Marks are told in order: the first that covers a place has it.
 **What moves** (`moves.rs`): each wing folds in under the hull about a line along its root, 142°; the hatch comes straight out, then goes aft. Told as `u_place`, as the jumper's pods are. Landed, its frame sits lower: it stands on its keel.
-**Its hatch** (`hatch.rs`) is cut out of the finished triangles, the hull's and the room's wall alike, by an eight-sided prism across the ship; a ribbed frame joins the two holes.
+**Its hatch** (`hatch.rs`) is cut out of the finished triangles, the hull's and the room's wall alike, by an eight-sided prism across the ship; a ribbed frame joins the two holes. The hatch is those two pieces with sides between them, the wall's moved out so that it is no thicker than it must be.
 **Its inside** (`room.rs`, `cockpit.rs`) is one long room of flat pieces, blocks and plated bars; the windshield is a hole in its frame, seen through both ways.
 **Its inside's light** (`teltakIn_`): six lamps at places of the ship's own by `u_power`, the day by how much one sees of the windshield and the open hatch, the sun by its deep shade over `Jumper::lightable`.
 **Marks** (`marks.rs`) are in shares of their sheet, 0 to 1 each way.
-**Its paints** (`teltak.wgsl`): the stone from the gate's metal, with soft clouds; the gold a pattern of straight strokes, plates parted by grooves, most cut again by finer strokes that run one way in each, leaning in the light; the signs of its side windows strokes on a net.
+**Its paints** (`teltak.wgsl`): the stone from the gate's metal, with soft clouds; the gold a pattern of straight strokes: three-cornered plates parted by grooves, most cut again by finer strokes along one of their sides, or one plate within another, leaning in the light; the signs of its side windows strokes on a net.
 
 ## What is modular
 
