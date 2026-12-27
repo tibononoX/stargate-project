@@ -115,17 +115,10 @@ pub struct Load {
     pub jobs: Vec<Worked>,
     kept: bool,
 }
-/// How long a start loaded, and how much of that its shaders were waited for where it is known, kept with the turn it is in: a line in the file that
-/// scripts/turn.mjs names it by. Out of a turn, nothing.
-pub fn kept(took: Duration, shaders: Option<Duration>) {
-    let Some(to) = std::env::var_os("STARGATE_LOADED") else { return };
-    let at = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
-    // (Whether it could be written changes nothing for who plays.)
-    let _ = std::fs::OpenOptions::new().create(true).append(true).open(to).and_then(|mut f| f.write_all(line(at, took, shaders).as_bytes()));
-}
-fn line(at: Duration, took: Duration, shaders: Option<Duration>) -> String {
-    let shaders = shaders.map_or(String::new(), |s| format!(",\"shaders\":{}", s.as_millis()));
-    format!("{{\"at\":{},\"took\":{}{shaders}}}\n", at.as_millis(), took.as_millis())
+/// A start's line in the file that scripts/turn.mjs names (`STARGATE_LOADED`), kept with the turn it is in: when it was over, how long it loaded, how much of
+/// that its shaders were waited for, ms.
+fn line(at: Duration, took: Duration, shaders: Duration) -> String {
+    format!("{{\"at\":{},\"took\":{},\"shaders\":{}}}\n", at.as_millis(), took.as_millis(), shaders.as_millis())
 }
 impl Load {
     pub fn new(pool: &Pool) -> Load {
@@ -156,10 +149,13 @@ impl Load {
             self.part(STEPS[s], began);
         }
     }
-    /// All of it in round the eye, for the first time: kept (`kept`).
+    /// All of it in round the eye, for the first time: kept with the turn it is in; out of one, nothing.
     pub fn over(&mut self) {
-        if let (false, Some(first)) = (std::mem::replace(&mut self.kept, true), self.parts.iter().map(|p| p.1).min()) {
-            kept(first.elapsed(), Some(self.shaders()));
+        let (was, first, to) = (std::mem::replace(&mut self.kept, true), self.parts.iter().map(|p| p.1).min(), std::env::var_os("STARGATE_LOADED"));
+        if let (false, Some(first), Some(to)) = (was, first, to) {
+            let line = line(SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default(), first.elapsed(), self.shaders());
+            // (Whether it could be written changes nothing for who plays.)
+            let _ = std::fs::OpenOptions::new().create(true).append(true).open(to).and_then(|mut f| f.write_all(line.as_bytes()));
         }
     }
     fn shaders(&self) -> Duration {
@@ -223,8 +219,7 @@ mod tests {
     #[test]
     fn a_start_says_how_long_it_loaded_and_how_much_of_it_were_its_shaders() {
         let ms = Duration::from_millis;
-        assert_eq!(line(ms(9000), ms(2500), Some(ms(1200))), "{\"at\":9000,\"took\":2500,\"shaders\":1200}\n");
-        assert_eq!(line(ms(9000), ms(2500), None), "{\"at\":9000,\"took\":2500}\n");
+        assert_eq!(line(ms(9000), ms(2500), ms(1200)), "{\"at\":9000,\"took\":2500,\"shaders\":1200}\n");
         let now = Instant::now();
         let load = Load { parts: vec![(STEPS[0], now, now + ms(300)), (STEPS[3], now + ms(300), now + ms(1000))], ..Load::default() };
         assert_eq!(load.shaders(), ms(700));

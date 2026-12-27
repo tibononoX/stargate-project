@@ -26,7 +26,7 @@ export function plan(text) {
 const LATE_MS = 5000;
 
 /** Those a turn begun at `began` went through, for those done, its files taken away. In each, `loads`: [when it was over, how long it took, its shaders' part of it], ms, for each
- *  start of the game or the editor that said so (rust/desk/src/loading.rs, `kept`; docs/workflow/11, W7). */
+ *  start of the game or the editor that said so (rust/desk/src/loading.rs, `Load::over`; docs/workflow/11, W7). */
 export function gone(dir, id, began = 0) {
   const taken = (end) => {
     const file = path.join(dir, `${id}.${end}`);
