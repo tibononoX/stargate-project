@@ -167,13 +167,13 @@ fn the_plans_open_on_what_is_in_hand() {
     let v = planned();
     let ctx = egui::Context::default();
     ui::look::set(&ctx);
-    let mut said = |s: Shown| after(&ctx, &v, &mut s.clone(), &[]).into_iter().filter(|(_, c)| c.x > PAST && c.y > 150.0).map(|(t, _)| t).collect::<Vec<_>>();
+    let said = |s: Shown| after(&ctx, &v, &mut s.clone(), &[]).into_iter().filter(|(_, c)| c.x > PAST && c.y > 110.0).map(|(t, _)| t).collect::<Vec<_>>();
     let front = said(on(None, None));
     let place = |t: &str| front.iter().position(|o| o == t);
-    assert!(place("In hand: 1") < place("Reefs") && place("Reefs") < place("Not in hand now: 1") && place("Not in hand now: 1") < place("Kelp"), "{front:?}");
+    assert!(place("IN HAND: 1") < place("Reefs") && place("Reefs") < place("NOT IN HAND NOW: 1") && place("NOT IN HAND NOW: 1") < place("Kelp"), "{front:?}");
     assert_eq!((place("Shells"), place("Sand"), place("Phase 3").is_some(), place("Phase 2").is_some(), place("Phase 4")), (None, None, true, true, None), "what is in hand, and what comes next");
     let of = said(on(Some(WHOLE), Some(0)));
-    assert!(["Reefs", "Shells", "Done: 1"].iter().all(|t| of.iter().any(|o| o == t)) && !of.iter().any(|o| o == "Kelp"), "{of:?}");
+    assert!(["Reefs", "Shells", "DONE: 1"].iter().all(|t| of.iter().any(|o| o == t)) && !of.iter().any(|o| o == "Kelp"), "{of:?}");
     assert_eq!(opened(&pressed(&v, &on(None, None), "Phase 3", PAST)), (Page::Plans, Some("Reefs"), Some(2)));
     assert_eq!(opened(&pressed(&v, &on(None, None), "Kelp", PAST)), (Page::Plans, Some("Kelp"), None));
 }
@@ -190,7 +190,7 @@ fn a_plan_opened_says_where_it_is_and_what_is_in_hand_of_it() {
     let down = ["In hand: 1", "Phase 3", "Still ahead: 2", "Phase 2", "Phase 4", "Done: 1", "Phase 1"].map(y);
     assert!(down.is_sorted_by(|a, b| a < b), "{down:?}");
     assert_eq!(all.iter().filter(|(t, _)| t == "Phase 3").count(), 2, "in the list, and whole beside it");
-    let mut press = |key: egui::Key, shown: &mut Shown| {
+    let press = |key: egui::Key, shown: &mut Shown| {
         after(&ctx, &v, shown, &[egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE }]);
         shown.phase
     };
@@ -203,6 +203,19 @@ fn a_plan_opened_says_where_it_is_and_what_is_in_hand_of_it() {
     assert_eq!(opened(&pressed(&v, &within, "1. Part 1", PAST)), (Page::Plans, Some(WHOLE), Some(0)));
     assert_eq!(opened(&pressed(&v, &within, "All plans", PAST)), (Page::Plans, None, None));
     assert_eq!(opened(&pressed(&v, &within, "Phase 1", PAST)), (Page::Plans, Some("Reefs"), Some(0)));
+}
+
+/// Under a plan's name, the sessions that have it: each opens its own page.
+#[test]
+fn a_plan_s_sessions_are_a_click_away() {
+    let v = All::made().view(NOW);
+    let hands = &v.plans.iter().find(|p| p.plan.name == "Now").expect("made").hands;
+    assert!(!hands.is_empty());
+    for h in hands {
+        let shown = pressed(&v, &on(Some("Now"), None), &h.who, PAST);
+        let named = v.sessions.iter().find(|s| Some(&s.id) == shown.session.as_ref()).map(|s| s.title.as_str());
+        assert_eq!((shown.page, named), (Page::Sessions, v.sessions.iter().any(|s| s.title == h.who).then_some(h.who.as_str())));
+    }
 }
 
 /// The telemetry opens on its summary: the owner's own play apart from the sessions' runs, every run a mark that opens it.

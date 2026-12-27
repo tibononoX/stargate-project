@@ -669,13 +669,6 @@ fn each_page_is_opened_by_its_tab_from_every_other() {
             assert_eq!(reached, others, "from {}, the whole screen: {full}", from.1);
         }
     }
-    // (Down the plan opened: its sessions, and nothing else there, open their page.)
-    let sessions = (10..60).filter(|k| {
-        let mut shown = Shown { page: Page::Plans, plan: Some("Now".into()), ..Shown::default() };
-        click(&ctx, &v, &mut shown, false, Pos2::new(1100.0, *k as f32 * 20.0), &mut time);
-        shown.page == Page::Sessions
-    });
-    assert!((3..8).contains(&sessions.count()), "two lines of some 39 pixels each");
 }
 
 /// What is behind the window is seen in its cut corners alone. They are cut by what is painted: given a region, it has Windows' old grey frame drawn

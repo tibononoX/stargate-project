@@ -14,7 +14,7 @@ use crate::view::plans::{Planned, guessed};
 
 /// The gate's side, units.
 const GATE: f32 = 8.6;
-/// How high a category's row is at the left, and a plan's: all of them have room on the owner's screen.
+/// How high a category's row is at the left, and a plan's.
 const ROWS: [f32; 2] = [2.4, 1.65];
 /// The least a card is wide; and how many phases it names of those in hand.
 const CARD: f32 = 34.0;
