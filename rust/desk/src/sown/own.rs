@@ -95,8 +95,13 @@ impl Own {
             Own::Left(_) => forms::flora::remains::EACH,
             Own::Creeper(_) => patch::EACH,
             Own::Cactus(k) if k.stands() > 1 => k.stands(),
+            Own::Herb(k) if !k.beds() => 1,
             _ => 0,
         }
+    }
+    /// How many times nearer than the others' its whole model gives way to its middle one (`draw::sown::LEVELS`): a small plant's, whole from 75 pixels across.
+    pub(super) fn nearer(&self) -> f64 {
+        if matches!(self, Own::Herb(_)) { 2.0 } else { 1.0 }
     }
     /// Whether one of its plants is one the wind has shaped.
     pub(super) fn blown(&self, nth: usize) -> bool {

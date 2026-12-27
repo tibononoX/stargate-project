@@ -57,7 +57,7 @@ fn main_() {
   let far: f32 = length(fr.u_eyeAt - about);
   let spare: f32 = 2.0 * r + 0.02 * far;
   let there: vec4f = dr.u_see * vec4f(about - fr.u_eyeAt, 1.0);
-  if (r <= 0.0 || 2.0 * r * fr.u_focal < 0.9 * (far - spare) || abs(there.x) > there.w + (1.0 + 2.0 * fr.u_focal / sp.u_window.x) * spare || abs(there.y) > there.w + (1.0 + 2.0 * fr.u_focal / sp.u_window.y) * spare) {
+  if (r <= 0.0 || far > a_more.z || 2.0 * r * fr.u_focal < 0.9 * (far - spare) || abs(there.x) > there.w + (1.0 + 2.0 * fr.u_focal / sp.u_window.x) * spare || abs(there.y) > there.w + (1.0 + 2.0 * fr.u_focal / sp.u_window.y) * spare) {
     return;
   }
   let own: vec3f = vec3f(a_how.x, a_how.y, a_more.x);

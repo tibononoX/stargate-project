@@ -47,7 +47,7 @@ The owner, 2026-12-27: "I want some places to have flower fields".
 | The new forms' ranges, where they grow | `table.rs`, `Home::needs` (`mod.rs`), the same folder |
 | Told the card | Numbers of a kind that were free (`u_barkA` w, `u_barkB`, `u_barkC`, `u_leafB` w, `u_leafC` w): a sort is three numbers |
 | Cut and painted near | `rust/draw/shaders/herbs.wgsl` |
-| Far | A plant's pictures hold its flowers' heads apart from its leaves (`Herb::headed`, `made/pass_sprigged`): coloured where they are seen by its own sort, as many as are open that day (`sownHeads_`, `made/pass_specks`), so that none changes colour or loses its flowers as one walks away. Before, a far picture was stalks without flowers under one tint |
+| Far | A plant's pictures hold its flowers' heads apart from its leaves (`Herb::headed`, `made/pass_sprigged`): coloured where they are seen by its own sort, as many as are open that day (`sownHeads_`, `made/pass_specks`), so that none changes colour or loses its flowers as one walks away. Before, a far picture was stalks without flowers under one tint. Not a reed's, a rush's, a plume grass's, a feather grass's nor a water lily's, whose flowers are painted otherwise |
 | Where the fields are | `rust/world/rules/fields.wgsl`, how many by the seed `rust/world/src/numbers/fields.rs`; laid by `herbPlaces.wgsl` `fieldHere_`; closed by `strewn.rs` `about`, shared with the woods' floor: four more round each plant, up to eleven where they are small |
 | Seen from afar | `rust/world/rules/fieldsSeen.wgsl`, in the ground's and the far grass's colour, by `u_fields` (`desk/src/sown.rs`) |
 | Found, to look at | `rust/world/examples/fields.rs`: a world's fields and how open they are on a day. The plants' year is 0.12 of a year behind the sun's (`calendar::LAG`): a day picked by the sun's year alone shows bare stalks |
@@ -60,7 +60,7 @@ No more kinds, models or draws a world than before: a sort costs its few numbers
 |---|---|---|---|
 | B1 | The sorts and their colours | Looked at near and far | Done 2026-12-27 |
 | B2 | The eight forms | Each looked at alone | Done 2026-12-27 |
-| B3 | Flower fields | Walked into on three worlds, seen across a valley, in flower and out of it | Built 2026-12-27, looked at on worlds 242 and 3000 (the owner, that day: "Those flower fields looks absolutely amazing") |
+| B3 | Flower fields | Walked into on three worlds, seen across a valley, in flower and out of it | Done 2026-12-27: worlds 242 and 3000, in flower and out of it: leaves and seed heads, then nothing where it freezes (the owner, that day: "Those flower fields looks absolutely amazing") |
 | B4 | In worlds | A meadow, a wood, a jungle, a steppe looked at; timed alone against the game before | |
 | B5 | The owner's look | Pictures shown before it goes in | |
 

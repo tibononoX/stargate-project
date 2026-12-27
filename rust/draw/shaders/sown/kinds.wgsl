@@ -5,7 +5,7 @@
 // metre high (its middle over its foot, how far round); what its model is drawn times, how it is turned (0 any way; 1 its tip to the sun's side, a
 // barrel's; 2 its faces east and west, a prickly pear's; -1 any way, lying as its ground slopes), by how much it strays from that (radians, one standard deviation), how many of it
 // stand all year where there is no winter (0: every one, always); how many pixels wide its model still is drawn, its picture from there on, and as which of today's kinds the snow
-// and the cold hide it; its look far off now in each half of the planet, as today's plants'
+// and the cold hide it, whether its model has levels and how many times nearer than a bush's its whole one gives way (`sownShown`); its look far off now in each half of the planet, as today's plants'
 // (`u_plantLooks`), and how many stand now where there is a winter; what it glows by night there on the whole, cd/m2 by colour (glowed), and how much of its look is its flowers', where
 // they are of several sorts, or under 0 how many of its heads are open (`sownHeads_`); those sorts' colours there now, eight bits each (blooms). A kind its world has not: its ball 0, drawn nowhere. Then the way the wind always
 // blows to there.
@@ -60,7 +60,7 @@ fn sownGiven(i: i32, px: f32) -> f32 {
 // Of a pixel's chances, those one's model is drawn at, so many pixels across: from where it has given way to what is drawn farther (its picture, or of a
 // kind that has levels, its whole model to its middle one) to where what is drawn nearer has to it.
 fn sownShown(i: i32, own: f32, px: f32) -> vec2f {
-  let less: f32 = clamp((150.0 - px) / 30.0, 0.0, 1.0);
+  let less: f32 = clamp((150.0 - px * sownKinds.ways[i].w) / 30.0, 0.0, 1.0);
   if (sownKinds.ways[i].z < 0.5) {
     return vec2f(sownGiven(i, px), 1.0);
   }

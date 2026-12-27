@@ -66,7 +66,7 @@ pub fn made<'a>(kinds: impl IntoIterator<Item = &'a Own>) -> Vec<Made> {
 fn of(kind: &Own) -> Made {
     let (plants, measured) = kind.plants();
     let models = match &plants[..] {
-        [p] => vec![told_once(if kind.beds() { &p.mid } else { &p.full })],
+        [p] if kind.stands() == 0 => vec![told_once(if kind.beds() { &p.mid } else { &p.full })],
         all => all.iter().flat_map(|p| [told_once(&p.full), told_once(&p.mid)]).collect(),
     };
     let p = &plants[GROWN.min(plants.len() - 1)];
@@ -278,6 +278,7 @@ impl Sown {
     /// while the one gives way to the other. None: a kind of one model.
     pub fn drawn(&self, kind: usize, chance: f64, px: f64) -> Option<[Option<(usize, f32)>; 2]> {
         let (nth, adds) = self.stand(kind, chance)?;
+        let px = px * self.get(kind)?.nearer();
         // (A pixel more either way: the card works out its own.)
         Some([(px > LEVELS[0] - 1.0).then(|| (slot(kind, nth, Level::Full), adds)), (px < LEVELS[1] + 1.0).then(|| (slot(kind, nth, Level::Middle), adds + MIDDLE))])
     }
@@ -287,7 +288,10 @@ impl Sown {
     }
     /// The model a kind's pictures are painted from.
     pub fn pictured(&self, kind: usize) -> usize {
-        if self.stands(kind) > 0 { slot(kind, GROWN, Level::Full) } else { kind }
+        match self.stands(kind) {
+            0 => kind,
+            n => slot(kind, GROWN.min(n - 1), Level::Full),
+        }
     }
     /// The way the wind always blows to where the eye is, on the chart (m/s; none told under 0.3), told where it has turned.
     pub fn blows(&mut self, queue: &wgpu::Queue, scene: &Scene, [x, z]: [f64; 2]) {
@@ -376,7 +380,7 @@ fn block_of<'a>(kinds: impl Iterator<Item = &'a (usize, Own)>, (left, asked, soo
         let out = *kind < SHOWN && left[k.lies() as usize] && asked != Some(*kind);
         b.balls[*kind] = [c[0], c[1], c[2], if out { 0.0 } else { k.ball().radius }].map(|v| v as f32);
         b.own[*kind] = [k.scale() as f32, f32::from(turned as i8), spread as f32, if *kind < SHOWN { k.steady() as f32 } else { 0.0 }];
-        b.ways[*kind] = [k.reach(soon) as f32, f32::from(k.follows()), f32::from(u8::from(k.stands() > 0)), 0.0];
+        b.ways[*kind] = [k.reach(soon) as f32, f32::from(k.follows()), f32::from(u8::from(k.stands() > 0)), k.nearer() as f32];
         b.looks[2 * kind] = [t[0] as f32, t[1] as f32, t[2] as f32, 1.0];
         b.looks[2 * kind + 1] = b.looks[2 * kind];
     }
@@ -482,11 +486,12 @@ mod tests {
         for ((kind, k), m) in kinds.iter().zip(&made) {
             let plants = k.plants().0;
             let whole: Vec<&Vec<f32>> = match &plants[..] {
-                [p] => vec![if k.beds() { &p.mid } else { &p.full }],
+                [p] if s.stands(*kind) == 0 => vec![if k.beds() { &p.mid } else { &p.full }],
                 all => all.iter().flat_map(|p| [&p.full, &p.mid]).collect(),
             };
             let several = matches!(k, Own::Left(_) | Own::Bush(_)) || matches!(k, Own::Cactus(k) if k.form == LowForm::Cholla);
-            assert_eq!((s.stands(*kind), m.models.len()), if several { (STANDS, 2 * STANDS) } else { (0, 1) }, "{kind}: its plants");
+            let alone = matches!(k, Own::Herb(h) if !h.beds());
+            assert_eq!((s.stands(*kind), m.models.len()), if several { (STANDS, 2 * STANDS) } else if alone { (1, 2) } else { (0, 1) }, "{kind}: its plants");
             for ((corners, triangles), full) in m.models.iter().zip(whole) {
                 assert_eq!(triangles.len(), full.len() / STRIDE, "{kind}: every corner of its model");
                 assert!(corners.len() < full.len() && corners.len() % STRIDE == 0, "{kind}: its corners told once");

@@ -13,7 +13,8 @@ pub const BLOCK: &str = "sownKinds";
 /// Each kind's numbers (draw/shaders/sown/kinds.wgsl): its ball for a model a metre high (its middle over its foot, how far round), none for a kind
 /// its world has not; what its model is drawn times, how it is turned (`TURNED`), by how much it strays from that (radians, one standard
 /// deviation); how many of it
-/// stand all year where there is no winter (none: every one, always); how many pixels wide its model is still drawn, as which of today's kinds the snow and the cold hide it; its look far off now, the north's then the south's (its colour, how many stand
+/// stand all year where there is no winter (none: every one, always); how many pixels wide its model is still drawn, as which of today's kinds the snow and the cold hide it, whether its
+/// model has levels, how many times nearer than a bush's its whole one gives way; its look far off now, the north's then the south's (its colour, how many stand
 /// now where there is one). By its kind. Then the way the wind always blows to where the eye is, on the chart (x and z, a unit long; nothing: none).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
@@ -69,7 +70,7 @@ mod tests {
         const { assert!(MANY == 64 && crate::trees::PLANTS_AT + MANY <= crate::trees::MOST) };
         let text = include_str!("../shaders/sown/kinds.wgsl");
         assert!(text.contains(&format!("struct SownKinds {{ balls: array<vec4f, {MANY}>, own: array<vec4f, {MANY}>, ways: array<vec4f, {MANY}>, looks: array<vec4f, {}>, glows: array<vec4f, {}>, sorts: array<vec4f, {}>, lee: vec4f }}", 2 * MANY, 2 * MANY, 2 * MANY)));
-        assert!(text.contains(&format!("clamp(({:.1} - px) / {:.1}, 0.0, 1.0)", LEVELS[1], LEVELS[1] - LEVELS[0])));
+        assert!(text.contains(&format!("clamp(({:.1} - px * sownKinds.ways[i].w) / {:.1}, 0.0, 1.0)", LEVELS[1], LEVELS[1] - LEVELS[0])));
         assert!(MIDDLE as usize == MANY && BLOWN as usize == 2 * MANY);
         assert!(text.contains(&format!("var<uniform> {BLOCK}: SownKinds;")));
         assert!(text.contains(&format!("clamp(kind, 0, {})", MANY - 1)));

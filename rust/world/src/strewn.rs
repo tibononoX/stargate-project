@@ -49,8 +49,9 @@ pub struct Lying {
     pub turn: f64,
     pub light: f64,
     pub chance: f64,
-    /// In a field of flowers.
+    /// In a field of flowers; how far off it is drawn at all, m, where that is less than its like.
     pub field: bool,
+    pub far: f64,
 }
 impl Lying {
     /// Its world's own kinds' sizes from its block (`numbers::sown`), today's others by their tables.
@@ -83,6 +84,7 @@ impl Lying {
             chance: f64::from(h >> 20) / 4096.0,
             // (No wood over it.)
             field: (more >> 6) & 3 == 3 && more >> 24 < 77,
+            far: f64::INFINITY,
         }
     }
     /// The way to it from its world's middle, the gate's land's frame.
@@ -183,6 +185,12 @@ const FIELDED: [(f64, f64); 2] = [(4.0, 0.6), (11.0, 0.2)];
 fn fielded(size: f64) -> u32 {
     let [(few, big), (many, small)] = FIELDED;
     (few + (many - few) * ((big - size) / (big - small)).clamp(0.0, 1.0)).round() as u32
+}
+/// One of those, drawn no farther than so many times its height, the nearest and the most: from some ten pixels high to three, each at its own chance. Past there the
+/// ground has the field's colour (world/rules/fieldsSeen.wgsl), and all of them to 250 m were the most of what a field cost.
+const THINNED: [f64; 2] = [120.0, 400.0];
+fn thinned(l: Lying) -> Lying {
+    Lying { far: l.size * (THINNED[0] + (THINNED[1] - THINNED[0]) * l.chance * l.chance), ..l }
 }
 
 /// The clumps closed: a small cell of 1.4 m has one plant, too few for them to meet, so round each that stands among its like in a wood more of them stand,
@@ -329,7 +337,7 @@ impl Strewn {
             for i in 0..first {
                 let l = lying[i];
                 if l.field {
-                    lying.extend(about(&l, fielded(l.size), sizes(l.kind), metre(&l)));
+                    lying.extend(about(&l, fielded(l.size), sizes(l.kind), metre(&l)).map(thinned));
                 }
             }
             let mut n = 0;
@@ -374,10 +382,10 @@ impl Strewn {
 
 #[cfg(test)]
 mod tests {
-    use super::{ABOUT_IT, BESIDE, Lying, MORE, ROUND_IT, about, clumped, fielded, filled};
+    use super::{ABOUT_IT, BESIDE, Lying, MORE, ROUND_IT, about, clumped, fielded, filled, thinned};
 
     fn at(place: u32, kind: usize, cell: [f64; 2]) -> Lying {
-        Lying { place, face: 0, cell, foot: 0.0, kind, size: 2.0, cover: 0, south: false, warm: [9.0, 9.0], snow: 0, climb: [0.5, 0.0], wooded: 0.0, turn: 1.0, light: 1.0, chance: 0.5, field: false }
+        Lying { place, face: 0, cell, foot: 0.0, kind, size: 2.0, cover: 0, south: false, warm: [9.0, 9.0], snow: 0, climb: [0.5, 0.0], wooded: 0.0, turn: 1.0, light: 1.0, chance: 0.5, field: false, far: f64::INFINITY }
     }
 
     /// Round each of a field's flowers more of its kind, the smaller the more, near its foot and on its slope, the same each time.
@@ -387,6 +395,7 @@ mod tests {
         let one = at(77, 10, [0.5, 0.5]);
         let all: Vec<Lying> = about(&one, 11, [1.5, 2.1], [5.6, 5.6]).collect();
         assert!(all.len() == 11 && all == about(&one, 11, [1.5, 2.1], [5.6, 5.6]).collect::<Vec<_>>());
+        assert!(all.iter().map(|l| thinned(*l)).all(|l| (120.0 * l.size..=400.0 * l.size).contains(&l.far)) && one.far == f64::INFINITY);
         for l in &all {
             let by = [0, 1].map(|k| 5.6 * (l.cell[k] - one.cell[k]));
             assert!((ABOUT_IT[0] - 1e-9..ABOUT_IT[1] + 1e-9).contains(&by[0].hypot(by[1])) && (l.foot - one.foot - 0.5 * by[0]).abs() < 1e-9 && l.kind == 10 && (1.5..=2.1).contains(&l.size));
