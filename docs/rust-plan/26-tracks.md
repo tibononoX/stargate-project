@@ -102,7 +102,7 @@ clay, a cobble); the wide rings hold no height, nothing of it there.
 ### T3. Prints painted with the ground
 
 **Built, 2026-12-27**: `draw/shaders/ground/tracked.wgsl` (`TAKES_`, a card a look; `tracksLaid_`), called once before `ring0` in `ring_paint.wgsl`; `draw/src/tracked.rs`, the list on the card; `desk/src/tracked.rs`, which tells it. Other than below: the ground's
-colour there is kept level (the view darkens a hollow by its share of the depth: round a print it would have been a lighter ring); damp sand and dust with no air over it have cards of their own by the wet and the air. Not on lava: no ring holds it.
+colour there is kept level (the view darkens a hollow by its share of the depth: round a print it would have been a lighter ring); damp sand and dust with no air over it have cards of their own by the wet and the air. Where there is no air, gravel and fine scree lie in dust and take a print too (`dusty_`). Not on lava: no ring holds it.
 
 - **Where**: in `ring_paint.wgsl`, after `stonesLaid_` and `leavesLaid_`, before `ring0` to `ring2` are written: a print presses the base, and stones stay ([the ground, 14](20-the-ground/14-what-layers-change.md)).
 - **How a point finds its prints**: the draft's list, by squares of 2 m, sixteen a square, read only while painting. One read tells an empty square, so bare ground pays next to nothing. Leave out the "broad" list till T8.
@@ -147,8 +147,9 @@ has, however fast the game's clock turns it). Mud 10 days, crust 20, earth 4, da
 
 ### T7. There again on coming back
 
-**Begun, 2026-12-27**: how a world's prints are written is built and tested (`Tracks::written`, `read`: 19 bytes each, how long it lasts with it; 8,192 a world). **Still to do**: the file itself, read as one comes to a world (`desk/src/tracked.rs` `tracks_beat`, where `Shown` changes
-world), written as one leaves it and as the game closes, beside `marks.txt` as `desk/src/displays/marks.rs` `Kept` does it (a driven copy's in its own folder: `hud_keeps`); sixteen files at the most.
+**Built, 2026-12-27** (`desk/src/walked.rs` `Walked`; `sim/src/tracks.rs` `written`, `read`): a file a world in `rust/tracks/`, beside `settings.json` (a driven copy's in its own folder), 19 bytes a print (how long it lasts with it), so 156 KB a full world,
+2.5 MB sixteen of them. Read as one comes to a world; written on a thread of its own each half minute if anything new was left, as one goes to another world, as the game closes. Seen in an open copy closed and opened again: the prints on snow and on sand are there. In a browser
+nothing is kept past the page: to be done with the browser version, if it is wanted (and then said in /legal).
 
 - A file a world, beside `settings.json`, written on leaving it and as the game closes, through the way files are kept safely there (`desk/src/files.rs` `keep`). Never each step.
 - **Smaller than the draft's 47 bytes**: a place in two numbers of six bytes, its way in one, what and how hard in one, when in four: 18 bytes. 8,192 marks, six km of walking, are 150 KB; sixteen worlds 2.4 MB, the world left longest ago let go.
@@ -167,6 +168,8 @@ world), written as one leaves it and as the game closes, beside `marks.txt` as `
 - **Checked**: a landing and a take-off on snow, sand, a meadow and rock, from outside; a timing of the frames after it lands.
 
 ### T9. Heard underfoot
+
+**Built, 2026-12-27** (`desk/src/heard.rs` `trod_again`, `desk/src/tracked.rs` `trodden`): a step within 20 cm of a print still there is heard at three quarters of its force, in fresh snow as on packed snow. Tested, not listened to.
 
 - A step on ground already pressed sounds firmer: `tracks.near(way, 0.2)` told with the step in `heard.rs` `body_heard`, the same sound a little shorter and duller for snow, wetter for mud. Straight in, no choice of the owner's.
 

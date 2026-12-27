@@ -14,7 +14,7 @@ upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 
 | 8 | Built: [13](13-one-flow-from-space.md), step 6, on all land with air |
 | 9 | Next: once closed lakes keep their rivers ([rivers and lakes](24-rivers-and-lakes.md), RW2), for both change the same map. The valleys inside mountains are done by [18](18-where-mountains-stand.md), steps 5 to 7 |
 | 10 | In part: moss, small stones, litter and wet hollows |
-| 12 | **Begun on 2026-12-26**: boots leave prints, painted and fading, since 2026-12-27 ([T1 to T4 and T6](26-tracks.md#the-steps)); then their file (T7), the jumper's marks (T8), the step heard (T9). The boot in soft ground (T5) waits for the snow's own plan |
+| 12 | **Begun on 2026-12-26**: boots leave prints, painted, fading, kept in a file and heard, since 2026-12-27 ([T1 to T7 but T5, T9](26-tracks.md#the-steps)); the jumper's marks (T8) are left. The boot in soft ground (T5) waits for the snow's own plan |
 | 13 | After 9 and 12, a plan of its own first |
 
 **Research first** (the owner, 2026-12-26, in the evening: "Have Doc - Research and plans do a detailed, step by step research on your plans first, so you know what you have to do"): 9, 12 and 13 are researched by Doc - Research and plans before anything more is built. What was written of 12 before that word, not built nor tried, waits on World - Better land's branch.
