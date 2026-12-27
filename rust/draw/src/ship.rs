@@ -84,7 +84,7 @@ impl Ship {
 }
 
 impl crate::scene::Scene {
-    /// Its meshes given (each by its own number), and its pictures made (the glyphs' as given, its smaller sizes after it: R8): from then on
+    /// Its meshes given (each by its own number), and its pictures made (the glyphs' as given, two bytes a pixel, the jumper's and the Tel'tak's, its smaller sizes after it): from then on
     /// its programs have their block.
     pub fn ship_put(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), meshes: &[(usize, &[f32], &[u32])], glyphs: &[u8]) -> Result<(), String> {
         let buffer = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
@@ -99,7 +99,7 @@ impl crate::scene::Scene {
             let d = |label, size: [u32; 2], format, levels, usage| wgpu::TextureDescriptor { label: Some(label), size: wgpu::Extent3d { width: size[0], height: size[1], depth_or_array_layers: 1 }, mip_level_count: levels, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage, view_formats: &[], texture_binding_view_dimension: None };
             let sun = device.create_texture(&d("the jumper's sun", [SUN_PX; 2], crate::shade::FORMAT, 1, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING));
             let levels = 32 - GLYPHS_PX[0].max(GLYPHS_PX[1]).leading_zeros();
-            let glyphed = device.create_texture_with_data(queue, &d("the jumper's glyphs", GLYPHS_PX, wgpu::TextureFormat::R8Unorm, levels, wgpu::TextureUsages::TEXTURE_BINDING), wgpu::util::TextureDataOrder::MipMajor, &halved(glyphs, GLYPHS_PX, levels));
+            let glyphed = device.create_texture_with_data(queue, &d("the jumper's glyphs", GLYPHS_PX, wgpu::TextureFormat::Rg8Unorm, levels, wgpu::TextureUsages::TEXTURE_BINDING), wgpu::util::TextureDataOrder::MipMajor, &halved(glyphs, GLYPHS_PX, levels));
             self.data.pictures.insert(SUN.into(), sun.create_view(&Default::default()));
             self.data.pictures.insert(GLYPHS.into(), glyphed.create_view(&Default::default()));
             self.ship.sun = Some(sun);
@@ -274,15 +274,21 @@ impl crate::scene::Scene {
         self.ship.sent = pending;
     }
 }
-/// A picture of a byte a pixel with its smaller sizes after it, each pixel the mean of the four over it.
+/// A picture of two bytes a pixel with its smaller sizes after it, each pixel the mean of the four over it.
 fn halved(first: &[u8], [w, h]: [u32; 2], levels: u32) -> Vec<u8> {
-    let (mut all, mut from, mut size) = (vec![0u8; (w * h) as usize], 0usize, [w as usize, h as usize]);
-    all[..first.len().min((w * h) as usize)].copy_from_slice(&first[..first.len().min((w * h) as usize)]);
+    let (mut all, mut from, mut size) = (vec![0u8; 2 * (w * h) as usize], 0usize, [w as usize, h as usize]);
+    let given = first.len().min(all.len());
+    all[..given].copy_from_slice(&first[..given]);
     for _ in 1..levels {
         let next = [(size[0] / 2).max(1), (size[1] / 2).max(1)];
-        let at = |x: usize, y: usize| from + y.min(size[1] - 1) * size[0] + x.min(size[0] - 1);
-        let level: Vec<u8> = (0..next[0] * next[1]).map(|k| { let (x, y) = (2 * (k % next[0]), 2 * (k / next[0])); ((u32::from(all[at(x, y)]) + u32::from(all[at(x + 1, y)]) + u32::from(all[at(x, y + 1)]) + u32::from(all[at(x + 1, y + 1)]) + 2) / 4) as u8 }).collect();
-        from += size[0] * size[1];
+        let at = |x: usize, y: usize, c: usize| u32::from(all[from + 2 * (y.min(size[1] - 1) * size[0] + x.min(size[0] - 1)) + c]);
+        let level: Vec<u8> = (0..2 * next[0] * next[1])
+            .map(|k| {
+                let (x, y, c) = (2 * (k / 2 % next[0]), 2 * (k / 2 / next[0]), k % 2);
+                ((at(x, y, c) + at(x + 1, y, c) + at(x, y + 1, c) + at(x + 1, y + 1, c) + 2) / 4) as u8
+            })
+            .collect();
+        from += 2 * size[0] * size[1];
         all.extend(level);
         size = next;
     }

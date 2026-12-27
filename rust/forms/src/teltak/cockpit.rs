@@ -3,7 +3,7 @@
 use super::console::{console, desk, faceted};
 use super::fit::{Fit, on};
 use super::paint;
-use super::room::{BEHIND, STEP, UP, ledge, middle, section};
+use super::room::{BEHIND, DECK, UP, WELL, ledge, middle, section};
 use super::shape::pane_in;
 use crate::jumper::mesh::{add, mat, mul, sub};
 use crate::jumper::trig::{cos, sin};
@@ -13,11 +13,13 @@ use std::f64::consts::PI;
 pub fn cockpit(f: &Fit) {
     panel(f);
     for side in [1.0, -1.0] {
-        seat(f, on(side, [0.47, UP, 4.94]));
+        seat(f, on(side, [0.47, UP, 5.18]));
         for x in [0.33, 0.60] {
-            grip(f, on(side, [x, UP, 5.41]));
+            grip(f, on(side, [x, UP, 5.62]));
         }
-        counter(f, side, [[0.93, UP, 3.52], [1.14, UP + 0.41, 4.0]]);
+        // (One by its wall, one along the deck's edge by the stair.)
+        counter(f, side, [[1.06, UP, 3.5], [1.36, UP + 0.40, 4.0]]);
+        counter(f, side, [[WELL + 0.06, UP, DECK + 0.05], [1.08, UP + 0.36, DECK + 0.38]]);
         ribs(f, side);
         beams(f, side);
     }
@@ -33,14 +35,16 @@ fn ribs(f: &Fit, side: f64) {
         f.plated([at(knee), at(top)], [0.22, 0.1], [-side, -0.8, 0.0]);
         f.plated([at(top), at(mid)], [0.22, 0.1], [0.0, -1.0, 0.0]);
     }
-    ledge(f, side, [STEP + 0.02, RIBS[1] + 0.09]);
+    for w in [[DECK + 0.01, 2.70], [2.70, 3.30]] {
+        ledge(f, side, w);
+    }
 }
-const RIBS: P2 = [STEP + 0.10, STEP + 0.42];
+const RIBS: P2 = [2.84, 3.16];
 /// The beams its panes lie between: along the ceiling's middle, along either wall and over its panes' middle, from the ribs to the windshield; round that; and a
 /// broader one, bordered with leaves, down along each wall's foot.
 fn beams(f: &Fit, side: f64) {
     let thin = (mul(paint::GILT, 0.6), mat::GILT);
-    let along = [RIBS[1] + 0.075, 4.4, 5.15];
+    let along = [3.30, 4.4, 5.15];
     let bar = |ends: [V3; 2]| {
         let mid = mul(add(ends[0], ends[1]), 0.5);
         f.bar(ends, [0.055, 0.03], sub(on(0.0, [0.0, -0.1, 4.6]), mid), thin);
@@ -82,8 +86,11 @@ fn black() -> (V3, f64) {
 }
 /// The panel under the windshield: dark, carved all over its middle in a brown gold, a small warm lamp here and there along its top.
 fn panel(f: &Fit) {
-    // (Its foot on what goes up before it.)
-    let at = on(0.0, [0.0, UP + 0.17, 5.80]);
+    // (Up to the sill, a shelf from it to that; on a plinth.)
+    let at = on(0.0, [0.0, UP + 0.25, 6.12]);
+    f.block((on(0.0, [0.0, UP, 6.10]), [0.88, 0.08]), (at, [0.84, 0.07]), black());
+    let shelf = [[-0.47, 0.196, 6.16], [0.47, 0.196, 6.16], [0.44, 0.21, 6.56], [-0.44, 0.21, 6.56]].map(|p| on(1.0, p));
+    f.piece(&shelf, on(0.0, [0.0, 9.0, 6.3]), (mul(paint::STEEL, 0.3), mat::ROOM));
     f.block((at, [0.84, 0.07]), (add(at, [0.0, 0.68, 0.05]), [0.62, 0.05]), black());
     f.block((add(at, [0.0, 0.68, 0.02]), [0.66, 0.12]), (add(at, [0.0, 0.72, 0.02]), [0.64, 0.11]), (mul(paint::STEEL, 0.4), mat::ROOM));
     let c = [[-0.77, 0.06], [0.77, 0.06], [0.61, 0.58], [-0.61, 0.58]].map(|[x, y]| add(at, [x, y, -0.078 + 0.074 * y]));

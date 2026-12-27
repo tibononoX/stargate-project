@@ -12,35 +12,40 @@ use crate::jumper::{P2, V3};
 use std::f64::consts::PI;
 
 /// The middle of the rings' plate along the ship, in the unit; how far out from it the ring goes, from and to, m.
-const RINGS: f64 = -2.62;
-const RING: P2 = [0.94, 1.28];
+const RINGS: f64 = -2.88;
+const RING: P2 = [1.06, 1.45];
 /// Its lamps, in the unit: across, how far fore; which way each looks. Their light is in the shaders' `roomLit_`.
-const LAMPS: [(P2, f64); 4] = [([DOOR[1] + 0.265, AT - HALF], -1.0), ([DOOR[0] - 0.31, AT - HALF], -1.0), ([0.735, AFT], 1.0), ([-0.735, AFT], 1.0)];
+const LAMPS: [(P2, f64); 4] = [([DOOR[1] + 0.29, AT - HALF], -1.0), ([DOOR[0] - 0.29, AT - HALF], -1.0), ([1.05, AFT], 1.0), ([-1.05, AFT], 1.0)];
 
 pub fn hold(f: &Fit) {
     rings(f);
     let fore = AT - HALF;
     for side in [1.0, -1.0] {
         ledge(f, side, [AFT, fore]);
-        for (foot, head) in [(-2.19, fore - 0.18), (-3.07, AFT + 0.34)] {
-            f.beam([on(side, [1.21, FLOOR, foot]), on(side, [0.80, 0.26, head])], [0.32, 0.44], true);
+        for (foot, head) in [(-2.08, fore - 0.20), (-3.68, AFT + 0.36)] {
+            // (On a block its slanted foot goes into.)
+            let at = on(side, [1.68, FLOOR, foot]);
+            f.block((at, [0.24, 0.32]), (add(at, [0.0, 0.17, 0.0]), [0.22, 0.30]), (paint::GILT, mat::GILT));
+            f.beam([on(side, [1.68, FLOOR + 0.045, foot]), on(side, [1.00, 0.52, head])], [0.34, 0.46], true);
         }
-        for z in [-1.97, -2.62, -3.26] {
+        for z in [-1.62, -2.46, -3.30, -4.14] {
             barrel(f, side, z);
         }
-        chest(f, on(1.0, [0.38 * side, FLOOR, AFT + 0.22]));
+        chest(f, on(1.0, [0.56 * side, FLOOR, AFT + 0.22]));
     }
-    chest(f, on(1.0, [-1.0, FLOOR, fore - 0.22]));
+    for x in [1.62, -1.62] {
+        chest(f, on(1.0, [x, FLOOR, fore - 0.22]));
+    }
     for ([x, z], way) in LAMPS {
         lamp(f, on(1.0, [x, -1.09, z + 0.022 * way]), way);
     }
     // The blocks over the door's wall; those that hang over the aft one's ledge, each row's foot out of the next one's head.
-    blocks(f, (fore, -1.0), &[[OVER + 0.16, 0.13], [0.15, 0.40]], [0.0, 0.0]);
-    blocks(f, (AFT, 1.0), &[[-0.52, -0.23], [-0.21, 0.08], [0.10, 0.40]], [0.118, 0.074]);
+    blocks(f, (fore, -1.0), &[[OVER + 0.16, 0.34], [0.36, 0.59]], [0.0, 0.0]);
+    blocks(f, (AFT, 1.0), &[[-0.52, -0.17], [-0.15, 0.20], [0.22, 0.58]], [0.118, 0.074]);
     let y = HOLD_LEDGE;
-    f.leafed([on(1.0, [-1.48, y - 0.103, AFT + 0.044]), on(1.0, [1.48, y - 0.103, AFT + 0.044])], [0.0, 0.103 * SCALE, 0.0], middle(0.0));
-    f.piece(&[[-1.48, AFT], [1.48, AFT], [1.48, AFT + 0.044], [-1.48, AFT + 0.044]].map(|[x, z]| on(1.0, [x, y, z])), middle(0.0).map(|v| v + 9.0), (paint::GILT, mat::GILT));
-    console(f, on(1.0, [-0.33, FLOOR, fore - 0.265]));
+    f.leafed([on(1.0, [-2.03, y - 0.103, AFT + 0.044]), on(1.0, [2.03, y - 0.103, AFT + 0.044])], [0.0, 0.103 * SCALE, 0.0], middle(0.0));
+    f.piece(&[[-2.03, AFT], [2.03, AFT], [2.03, AFT + 0.044], [-2.03, AFT + 0.044]].map(|[x, z]| on(1.0, [x, y, z])), middle(0.0).map(|v| v + 9.0), (paint::GILT, mat::GILT));
+    console(f, on(1.0, [-1.02, FLOOR, fore - 0.265]));
 }
 /// A wall lamp: an upright lit tube between two gold clasps.
 fn lamp(f: &Fit, at: V3, way: f64) {
@@ -136,7 +141,7 @@ fn blocks(f: &Fit, (z, way): (f64, f64), rows: &[P2], [hang, more]: P2) {
     let [_, knee, top, _] = section(AFT);
     // (How far inside of a side wall a place of the wall is.)
     let room = |[x, y]: P2| knee[0] - 0.015 + (top[0] - knee[0]) * (y - knee[1]) / (top[1] - knee[1]) - x.abs();
-    let many = 8;
+    let many = 10;
     let wide = 2.0 * knee[0] / f64::from(many);
     for &[lo, hi] in rows {
         for k in 0..many {

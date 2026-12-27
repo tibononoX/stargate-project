@@ -142,32 +142,14 @@ fn signs_(l: vec2f, px: f32) -> f32 {
   if (right.y < 0.62) { far = min(far, 1.0 - f.x); }
   return mix(0.38, 1.0 - smoothstep(0.16, 0.16 + max(0.08, px / 0.035), far), smoothstep(0.045, 0.015, px));
 }
-// The writing on the gold inside: signs one under another in upright bands, a raised rule between two bands; how high it stands there, 0 to 1. Each sign a few
-// strokes of its own: three lying one under another, an upright one.
-fn stroke_(q: vec2f, at: vec2f, half: vec2f, soft: f32) -> f32 {
-  let d: vec2f = abs(q - at) - half;
-  return 1.0 - smoothstep(-soft, soft, max(d.x, d.y));
-}
+// The writing on the gold inside: hieroglyphs in upright columns, a raised rule between two (forms::teltak::writing, the picture's second byte: sixteen columns 12 cm wide of
+// fourteen signs), each column one of the picture's, begun at a sign of its own; how high it stands there, 0 to 1.
 fn script_(l: vec2f, px: f32) -> f32 {
-  let size: vec2f = vec2f(0.105, 0.088);
-  let p: vec2f = l / size;
-  let i: vec2f = floor(p);
-  let f: vec2f = p - i;
-  let soft: f32 = max(0.035, 0.7 * px / size.y);
-  var there: f32 = stroke_(vec2f(min(f.x, 1.0 - f.x), 0.0), vec2f(0.0), vec2f(0.05, 1.0), soft);
-  for (var k: i32 = 0; k < 3; k++) {
-    let own: vec2f = inlayHash_(i * 3.0 + vec2f(f32(k), 7.0));
-    if (own.x < 0.2) { continue; }
-    let half: f32 = 0.10 + 0.19 * own.y;
-    let mid: f32 = 0.18 + half + fract(own.x * 5.7) * (0.64 - 2.0 * half);
-    there = max(there, stroke_(f, vec2f(mid, 0.24 + 0.26 * f32(k)), vec2f(half, 0.062), soft));
-  }
-  let own: vec2f = inlayHash_(i * 5.0 + 1.3);
-  if (own.y > 0.25) {
-    there = max(there, stroke_(f, vec2f(0.26 + 0.48 * own.x, 0.5), vec2f(0.035, 0.18 + 0.22 * fract(own.y * 7.3)), soft));
-  }
+  let own: vec2f = inlayHash_(vec2f(floor(l.x / 0.12), 3.0));
+  let at: vec2f = vec2f((floor(16.0 * own.x) + fract(l.x / 0.12)) / 16.0, fract(l.y / 1.64625 + floor(14.0 * own.y) / 14.0));
+  let high: f32 = smoothstep(0.1, 0.9, look_u_glyphs(at, log2(max(px * 1066.67, 1.0))).y);
   // (Too fine to tell apart from far: its mean.)
-  return mix(0.42, there, smoothstep(0.05, 0.018, px));
+  return mix(0.42, high, smoothstep(0.05, 0.018, px));
 }
 // The light of its own lamps at a place inside, m in the ship's frame, on a face turned `n`, seen from `v`: what falls there (1: a lit room's), and what a polished
 // face gives back. `power`: the hold's, the cockpit's.
@@ -178,13 +160,13 @@ struct RoomLit_ {
 fn roomLit_(p: vec3f, n: vec3f, v: vec3f, power: vec2f) -> RoomLit_ {
   let warm: vec3f = vec3f(1.0, 0.89, 0.74);
   let blue: vec3f = vec3f(0.50, 0.62, 1.0);
-  // (The hold's two and the four on its end walls; the pod room's two and the one on its pods; the cockpit's two; the passage's to its hatch.)
-  var at: array<vec4f, 12> = array<vec4f, 12>(vec4f(1.25, 4.47, -1.94, 3.4), vec4f(-1.25, 4.47, -1.94, 3.4), vec4f(1.71, 2.92, -0.05, 0.12), vec4f(0.03, 2.92, -0.05, 0.12), vec4f(0.97, 2.92, -3.69, 0.12), vec4f(-0.97, 2.92, -3.69, 0.12), vec4f(0.0, 4.72, 1.40, 3.6), vec4f(0.0, 4.57, 3.50, 3.6), vec4f(-0.75, 4.27, 1.80, 1.9), vec4f(0.0, 4.55, 7.20, 5.0), vec4f(0.0, 3.37, 8.75, 0.8), vec4f(-2.44, 3.90, 3.10, 0.8));
+  // (The hold's two and the four on its end walls; the pod room's two and the one on its pods; the cockpit's two; the passage's to its hatch, the alcove's.)
+  var at: array<vec4f, 13> = array<vec4f, 13>(vec4f(1.50, 4.75, -2.30, 5.60), vec4f(-1.50, 4.75, -2.30, 5.60), vec4f(0.98, 2.92, -0.05, 0.12), vec4f(-0.98, 2.92, -0.05, 0.12), vec4f(1.39, 2.92, -4.36, 0.12), vec4f(-1.39, 2.92, -4.36, 0.12), vec4f(0.0, 5.35, 1.10, 4.60), vec4f(0.0, 5.35, 3.30, 4.60), vec4f(0.0, 4.90, 1.70, 2.60), vec4f(0.0, 5.60, 7.10, 9.0), vec4f(0.0, 4.05, 8.95, 1.60), vec4f(-2.44, 3.95, 2.94, 0.80), vec4f(2.20, 3.95, 2.94, 0.60));
   var falls: vec3f = vec3f(0.0);
   var shines: vec3f = vec3f(0.0);
   let r: vec3f = reflect(-v, n);
   let hold: bool = p.z < 0.198;
-  for (var k: i32 = 0; k < 12; k++) {
+  for (var k: i32 = 0; k < 13; k++) {
     // (A wall stands between the hold and the rest.)
     if ((k < 6) != hold) { continue; }
     let d: vec3f = at[k].xyz - p;
@@ -206,7 +188,7 @@ fn hatchBack_(p: vec3f, r: vec3f) -> f32 {
     return 0.0;
   }
   let q: vec3f = p + r * ((-1.95 - p.x) / r.x);
-  let d: vec2f = abs(q.zy - vec2f(3.10, 3.06)) / vec2f(0.74, 0.98);
+  let d: vec2f = abs(q.zy - vec2f(2.94, 3.03)) / vec2f(0.90, 1.03);
   return smoothstep(1.12, 0.86, max(max(d.x, d.y), (d.x + d.y) / 1.56));
 }
 // How much of the day a place inside sees through an opening of so many m², its middle there.

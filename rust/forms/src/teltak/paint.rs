@@ -13,6 +13,8 @@ pub const BELLY: V3 = [0.25, 0.265, 0.30];
 pub const DARK: V3 = [0.05, 0.052, 0.06];
 pub const PANE: V3 = [0.09, 0.10, 0.12];
 pub const SIGNS: V3 = [0.34, 0.295, 0.19];
+/// The walls round what is let into its hull.
+pub const LET_IN: V3 = [0.13, 0.13, 0.14];
 /// The hatch's leaves, its raked panels.
 pub const LEAF: V3 = [0.56, 0.43, 0.215];
 pub const BRASS: V3 = [0.35, 0.265, 0.17];
@@ -26,7 +28,7 @@ pub const POD: V3 = [0.33, 0.39, 0.48];
 pub const BLOCK: V3 = [0.12, 0.155, 0.215];
 /// The dark panels between its beams, over its hold's ledges; the cockpit's panes; the rings' plate; the step to the cockpit.
 pub const SMOKE: V3 = [0.085, 0.105, 0.108];
-pub const SMOKED: V3 = [0.058, 0.062, 0.076];
+pub const SMOKED: V3 = [0.092, 0.098, 0.118];
 pub const RINGED: V3 = [0.36, 0.42, 0.48];
 pub const KERB: V3 = [0.27, 0.27, 0.26];
 /// What is lit: a warm white, a rose, a red, a blue white, the console's green.
