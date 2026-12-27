@@ -12,8 +12,10 @@ Keeps these pages true and the code from knotting: each file has one page, each 
 - `tools/src/tree.rs`
 - `tools/src/docs/*`
 - `tools/tests/real.rs`
+- `tools/options.mjs`
+- `tools/options.test.mjs`
 
-**Door**: `cargo run -p tools -- docs` (makes `docs/made/`), `docs --check`, `docs --door docs/systems/<page>.md`.
+**Door**: `cargo run -p tools -- docs` (makes `docs/made/`), `docs --check`, `docs --door docs/systems/<page>.md`. `node tools/options.mjs`: whether each crate is made one way.
 
 Door sum: `91f65532`
 
@@ -25,6 +27,11 @@ In: the files of `rust/` but what is made or kept (`target`, `worlds`, `answers`
 
 `code.rs` reads Rust by syn: functions, their lengths, public names, tests. A page's door is the sum of the public signatures of the files it owns: change one and the page must be read again and given the new sum. `laws.rs` reads who uses
 whom in the crates' own files and holds it to the table of [MAP](../MAP.md). Limits: `limits.rs`.
+
+`tools/options.mjs` asks Cargo what it would compile for each crate alone, for its tests, for the driven game and for all at once (its list of units: nothing is built),
+and tells any of our crates that is not made alike in all of them, with the library whose options differ. Run it after any change to a `Cargo.toml`. The mend: that option
+named by the lowest of our crates that reaches the library, for a computer alone, not a page (`base`, `draw`, `ui`, `desk`: "One set of options"). `make` and `overview` are left out: a second
+of work, and nothing rests on it.
 
 ## What is modular
 
@@ -45,11 +52,14 @@ A check: a function that adds to `wrong`, and a tree that fails it in `tests.rs`
 
 ## Why so
 
+One set of options: Cargo gives a library what all that is asked for at once wants of it, so `build -p desk` and `test -p world` made `world` anew for one another (`base` was made six
+ways, 2026-12-27), and `sim` alone was tested on other sums than the game runs on.
+
 syn, quote, proc-macro2 (MIT or Apache) read Rust as its compiler does; words looked for in text had missed functions. They are in no program that ships.
 
 ## Cost
 
-A second.
+A second; the options, 8 s, Cargo asked some 36 times.
 
 ## State
 
