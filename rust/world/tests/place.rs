@@ -199,7 +199,7 @@ fn a_gate_is_turned_to_what_lies_round_it() {
         let seen = |stand: Stand| {
             let p = world::worlds::Placed::new(mapped.clone(), stand, Crew(Some(&pool)));
             let there = sights(&mapped.plan, &mapped.map, &mapped.planes, &|at| Some(p.high(p.globe.from_map(at))));
-            let v = Panorama::new(&p, &mut Land::new(mapped.map.size, None, Crew(Some(&pool))), &there, AHEAD).unwrap().view(0.0);
+            let v = Panorama::new(&p, &mut Land::new(mapped.map.size, None, Crew(Some(&pool))), &there, AHEAD).unwrap().view(0.0, p.gate.glade);
             (score(&v.parts), p.gate.place.up, p.gate.place.facing)
         };
         let [was, now] = [Stand::Unturned, Stand::Drawn].map(seen);
@@ -221,7 +221,7 @@ fn most_gates_stand_before_a_sight() {
         let mapped = Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool))));
         let p = world::worlds::Placed::new(mapped.clone(), Stand::Drawn, Crew(Some(&pool)));
         let there = sights(&mapped.plan, &mapped.map, &mapped.planes, &|at| Some(p.high(p.globe.from_map(at))));
-        let v = Panorama::new(&p, &mut Land::new(mapped.map.size, None, Crew(Some(&pool))), &there, AHEAD).unwrap().view(0.0);
+        let v = Panorama::new(&p, &mut Land::new(mapped.map.size, None, Crew(Some(&pool))), &there, AHEAD).unwrap().view(0.0, p.gate.glade);
         println!("{seed}: {:.2}, {:?}, its ground {:.2}", score(&v.parts), v.sight, p.gate.place.flat);
         assert!(p.gate.place.flat <= 1.0, "seed {seed}: its ground slopes by {}", p.gate.place.flat);
         fine += usize::from(score(&v.parts) >= 3.5);

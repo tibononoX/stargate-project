@@ -6,11 +6,12 @@ use base::sums;
 use super::ground::Ground;
 use super::mapped::{Gate, Mapped};
 use super::placed::Placed;
+use super::scenes::Put;
 use super::view::{Land, Panorama, ROUND, Rays, WIDE, score};
 use crate::map::crew::Crew;
 use crate::map::lava::off_fires;
 use crate::map::own::{FLAT, OWN};
-use crate::map::place::{Finest, Placed as Stood, Places, placed_environment};
+use crate::map::place::{Finest, Placed as Place, Places, placed_environment};
 use crate::map::ways::V3;
 use crate::other_world::Body;
 use crate::patch::trees::tile_at;
@@ -35,6 +36,8 @@ const ASIDE: Rays = Rays { over: 160.0, many: 22 };
 const BETWEEN: usize = 5;
 /// What the sun on what is seen is worth, looking straight away from its equator (`view::PARTS`' measure).
 const SUNLIT: f64 = 0.3;
+/// A wood is opened far out where that shows as much as this.
+const OPENS: f64 = 2.5;
 
 /// The finest level's land, and its world as if its gate stood where one is tried: the relief every gate has round it, laid on that place's own spurs, gullies and
 /// crests.
@@ -53,17 +56,17 @@ impl<'a> Trodden<'a> {
         let mut t = Trodden { under, world, ground: Ground::new(m.map.size), around: Vec::new() };
         let (cold, seed) = (|d: V3| off_fires(&m.map.fires, d, m.map.radius_km * 1000.0), m.facts.seed);
         let turns = turns && m.facts.ranges && m.facts.which.body == Body::Gate;
-        let place = if turns {
+        let (place, glade) = if turns {
             // (One land for all that is looked at: its squares made once.)
             let mut land = Land::new(m.map.size, Some(FAR_BY), crew);
-            let (mut place, before) = t.chosen(&mut land, places, seed, &cold);
-            (place.facing, place.flat) = t.turned(land, before, &place);
-            place
+            let put = t.chosen(&mut land, places, seed, &cold);
+            let (facing, flat, glade) = t.turned(land, &put);
+            (Place { facing, flat, ..put.place }, glade)
         } else {
-            places.draw(seed, cold, Some(&mut t))
+            (places.draw(seed, cold, Some(&mut t)), 0.0)
         };
         let mut world = t.world;
-        world.stands(Gate { env: placed_environment(&m.facts.env, &place), place });
+        world.stands(Gate { env: placed_environment(&m.facts.env, &place), place, glade });
         world.first = t.under.into_tiles();
         world
     }
@@ -91,9 +94,9 @@ impl<'a> Trodden<'a> {
     }
     /// Which way a gate that stands there is turned, radians, and how steep its own ground is then, degrees: the way out of it that shows the most (`view`), its ground
     /// level there still; else as it was drawn. The small land round a gate turns with it, so that each way is looked at as it would lie: all of them by the land as
-    /// it lies for one, then the best few each by its own.
-    fn turned(&mut self, mut land: Land<'a>, before: bool, place: &Stood) -> (f64, f64) {
-        let (up, facing, flat) = (place.up, place.facing, place.flat);
+    /// it lies for one, then the best few each by its own. Then how long the glade before it is, m, if a wood stands there: a long one where it shows something, else the least it has.
+    fn turned(&mut self, mut land: Land<'a>, put: &Put) -> (f64, f64, f64) {
+        let (up, facing, flat, before, [long, least]) = (put.place.up, put.place.facing, put.place.flat, put.before, put.glade);
         self.finest_near(&mut land);
         land.afresh();
         let there = self.sights();
@@ -102,8 +105,11 @@ impl<'a> Trodden<'a> {
         // (Looking away from its equator, what is seen has the sun on it: more so the farther from it.)
         let worth = |facing: f64, s: f64| s + SUNLIT * sums::sin_cos(facing).1 * up[1].abs();
         let step = 2.0 * core::f64::consts::PI / TURNS as f64;
-        let Some(round) = Panorama::new(p, &mut land, &there, if before { ASIDE } else { ROUND }) else { return (facing, flat) };
-        let mut ways: Vec<(usize, f64)> = (0..TURNS).filter(|k| !before || *k <= ASIDE_BY || *k >= TURNS - ASIDE_BY).map(|k| (k, worth(facing - k as f64 * step, score(&round.view(k as f64 * step).parts)))).collect();
+        let Some(round) = Panorama::new(p, &mut land, &there, if before { ASIDE } else { ROUND }) else { return (facing, flat, 0.0) };
+        let mut ways: Vec<(usize, f64)> = (0..TURNS)
+            .filter(|k| !before || *k <= ASIDE_BY || *k >= TURNS - ASIDE_BY)
+            .map(|k| (k, worth(facing - k as f64 * step, score(&round.view(k as f64 * step, long).parts))))
+            .collect();
         ways.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
         let mut few: Vec<usize> = Vec::with_capacity(FEW);
         for (k, _) in ways {
@@ -116,13 +122,21 @@ impl<'a> Trodden<'a> {
         if !before && !few.contains(&0) {
             few.push(0);
         }
-        let mut told: Vec<(f64, f64)> = Vec::with_capacity(few.len());
+        let mut told: Vec<(f64, f64, f64)> = Vec::with_capacity(few.len());
         for k in few {
             let facing = facing - k as f64 * step;
             self.faces(up, facing);
             land.moved();
             if let Some(ahead) = Panorama::new(&self.world, &mut land, &there, FEWER) {
-                told.push((worth(facing, score(&ahead.view(0.0).parts)), facing));
+                let shows = score(&ahead.view(0.0, long).parts);
+                let glade = if !ahead.opens(0.0, long) {
+                    0.0
+                } else if before || shows >= OPENS {
+                    long
+                } else {
+                    least
+                };
+                told.push((worth(facing, shows), facing, glade));
             }
         }
         // (Its world has them drawn: made once.)
@@ -130,13 +144,13 @@ impl<'a> Trodden<'a> {
             self.under.keep(key, &tile);
         }
         told.sort_by(|a, b| b.0.total_cmp(&a.0));
-        for (_, way) in told {
-            match self.drawn_at(up, way) {
-                Some(steep) if steep <= FLAT || steep <= flat => return (way, steep),
+        for (_, way, glade) in &told {
+            match self.drawn_at(up, *way) {
+                Some(steep) if steep <= FLAT || steep <= flat => return (*way, steep, *glade),
                 _ => {}
             }
         }
-        (facing, flat)
+        (facing, flat, told.iter().find(|t| t.1 == facing).map_or(0.0, |t| t.2))
     }
 }
 impl Finest for Trodden<'_> {

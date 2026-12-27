@@ -24,6 +24,7 @@ pub mod weatherRule {
     include!(concat!(env!("OUT_DIR"), "/weather.rs"));
 }
 pub mod bend;
+pub mod glade;
 pub mod kept;
 pub mod map;
 pub mod moment;
