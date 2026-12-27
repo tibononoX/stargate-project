@@ -74,8 +74,7 @@ fn a_river_tells_how_it_runs() {
     let bends: Vec<_> = all.iter().flat_map(|s| s.told.bends.iter()).filter(|[_, walked, half]| 2.0 * half * walked.abs() > 1.0 / 6.0).collect();
     let right = bends.iter().filter(|[told, walked, _]| told * walked > 0.0).count();
     println!("{} steps in bends of six widths and less, the inside right at {right}", bends.len());
-    // (How many there are goes by which rivers are walked: 101 since the land came down to its great ones, 2026-12-27.)
-    assert!(bends.len() > 80 && right as f64 > 0.9 * bends.len() as f64);
+    assert!(bends.len() > 200 && right as f64 > 0.9 * bends.len() as f64);
 }
 /// How far from its end a river may say it is again, further down, m: a loop of its bends turns back up its line on its map.
 const FARTHER: f64 = 100.0;
@@ -94,10 +93,10 @@ fn no_river_climbs() {
 }
 
 /// Where rivers climbed on other worlds, by 1.6 to 12.9 m, till 2026-12-27, each with a place a little further along: by one it ran into, steep and beside it on its way; with low land beside; by a
-/// small lake that stood over it.
+/// small lake that stood over it. (World 4's second is where that river runs since its land came down to its great rivers.)
 const CLIMBED: [(u32, [[f64; 2]; 2]); 4] = [
     (4, [[21.53764, 23.82365], [21.53742, 23.82365]]),
-    (4, [[-5.68465, 24.33161], [-5.68619, 24.33066]]),
+    (4, [[-5.68871, 24.33152], [-5.68808, 24.33285]]),
     (14, [[-17.50662, -57.44771], [-17.51837, -57.43678]]),
     (66, [[-41.42440, 80.22273], [-41.42465, 80.22306]]),
 ];
@@ -121,14 +120,15 @@ fn no_river_climbs_where_one_did() {
 }
 
 /// Of the streams of its mountains hardly one stands on a wall, the land by it well under its water: one on the side of a deeper river's valley holds its hillside (RW5; the owner, 2026-12-27:
-/// "Why does this one looks higher up than the rest of the terrain?"). (Before, 3.4 in a hundred were, by over 5 m; 0.7 since. Of a quarter as many places a single stream tipped it.)
+/// "Why does this one looks higher up than the rest of the terrain?"). (Before, 3.4 in a hundred were, by over 5 m; since then 1.3 and 1.4 over 600 places, before the land came
+/// down to its great rivers and after: the 0.6 once told of 64 places was a lucky sample, so it is 200 now and two in a hundred.)
 #[test]
 fn no_stream_stands_on_a_wall() {
     let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
-    let lower = steep::counted(&p, 3000, 8, 64).lower;
+    let lower = steep::counted(&p, 3000, 8, 200).lower;
     let under = lower.iter().filter(|l| l.0[0] < -5.0).count();
     println!("{under} of {} stand over 5 m over the land 30 m off", lower.len());
-    assert!(lower.len() > 1200 && 100 * under < lower.len(), "{under} of {}", lower.len());
+    assert!(lower.len() > 4000 && 50 * under < lower.len(), "{under} of {}", lower.len());
 }
 
 /// Round lakes with no way out no stream is left over its ground: old shorelines, floods' channels and the lake's own hollow cut none from under it (RW2). (Before, 8 in 10 were, half
