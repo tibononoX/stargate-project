@@ -9,9 +9,10 @@ A world's clouds as one sees them from orbit or from very high, with their shade
 
 - `draw/src/clouds.rs`, `draw/src/clouds/shapes.rs`
 - `draw/shaders/clouded.wgsl`, `draw/shaders/pass/clouds.wgsl`
-- `desk/src/clouded.rs`
+- `desk/src/clouded.rs`, `desk/src/clouded_balls.rs`
+- `desk/tests/clouds.rs`
 
-**Door**: `draw::clouds`: `Block`, `Clouds`; `shapes`: `SIDE`, `made`; `Scene::clouds_put`, `clouds_has`, `clouds_failed`, `clouds_gone`, `clouds_told`. `desk::clouded`: `Clouded` (`on`); `Flown::clouds_beat`.
+**Door**: `draw::clouds`: `Block`, `Clouds`; `shapes`: `SIDE`, `made`; `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`. `desk::clouded`: `Clouded` (`on`, `switched`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `put`.
 
 Door sum: `00000000`
 
@@ -23,11 +24,15 @@ In, each frame: the moment, the eye's way on its world's map and its height; the
 
 **One pass over the finished frame, by its depth** (`pass/clouds.wgsl`, before what is seen through): a pixel's way meets the ball the clouds lie on; what is nearer than that (a peak, the jumper) keeps them off. The land under them is dimmed by what they hide and by their shade; the air before them is never dimmed.
 
-**How much of a place they cover is the map's word; where in it they lie, the shapes'** (`clouded.wgsl`): a block of four noises, each evened (`shapes.rs`), so that one cut at a cover leaves that cover. Three sizes: masses (610 km), heaps (83), edges (11). As a pixel grows too wide for them, the plain cover takes their place. Low clouds lie in cells, middle ones in sheets, towers in heaps; the high ones' streaks are a mean of five places down the wind.
+**How much of a place they cover is the map's word; where in it they lie, the shapes'** (`clouded.wgsl`): a block of four noises, each evened (`shapes.rs`), so that one cut at a cover leaves that cover. Four sizes: masses (610 km), groups (227), heaps (83), edges (11). **The map is read over some 60 km** (its own patches end within a point of it: cut out of those, the clouds were plates with rims), and a cloud is thin at its edge and thicker inwards (`Cloud_.deep`), its light with it. As a pixel grows too wide for the shapes, the plain cover takes their place. Low clouds lie in cells, middle ones in sheets, towers in heaps; the high ones' streaks are a mean of five places down the wind.
 
 **Between the map's two hours** each is carried along its wind aloft to now, the two laid over each other by how near they are.
 
 **Their light** is the land's own (`starLitAt`, at their height), so their tops are lit past the day's edge. How much they send back goes by how thick they are and how high the sun is; heaps have a bright side and a dim one, by how their tops rise towards the sun.
+
+**Worlds beside this one** have the same pass in their own scenes (`Ahead::clouded`). As the ship goes over to one, its clouds are the frame's at once, and those of the world left go with its map to the scene that draws it beside (`clouds_from`): none made again.
+
+**Worlds that are balls in the sky** (and in the star map) have theirs laid into the picture of their ground, on a job's thread (`clouded_balls.rs`): the ground's faces read back once, their weather asked at 128 points a face, the 512 a face of a big ball cut by the shapes. Again each hour of their weather, a minute of ours. The sky's program knows nothing of it.
 
 **Its making**: the shapes, then a world's weather, on threads; the map's six faces, one a frame. They come in over 1.5 s once the map is whole. Off, or on a world without air: the map and the shapes leave the card.
 
@@ -47,8 +52,8 @@ A pass of its own, not the air's sum as the plan had it: the frame's other progr
 
 ## Cost
 
-Not timed yet. On the card, while on: the weather's map (143 MB) and the shapes (some 10 MB).
+Not timed yet. On the card, while on: the weather's map at 256 points a face (143 MB at 512: from high up it is read coarser than either) and the shapes (some 10 MB), for this world and for each drawn beside.
 
 ## State
 
-Written on 2026-12-27; **not built, not looked at, not timed yet**. Seen from 18 km up, whole from 45. Not there: clouds on worlds beside this one and on dots; what they hide of the sun's glare and of the stars at the edge.
+Built and looked at from 9,000 to 60 km on 2026-12-27, its numbers still being set; **not timed yet**. Seen from 18 km up, whole from 45. Bodies and stars behind them at the world's edge are hidden, the pass being laid over the finished sky. Not there: the sun's glare dimmed by them (weather 5, where it is seen from under them).
