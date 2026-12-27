@@ -245,7 +245,7 @@ impl Panorama {
     fn lies(&self, n: &Near, out: f64) -> f64 {
         let (near, far) = ((n.off - n.wide / 2.0).max(0.0), n.off + n.wide / 2.0);
         let (half, reach) = ((WIDE / 2.0).to_radians(), n.wide / 2.0);
-        let (mut seen, mut of) = (0.0, 0.0);
+        let (mut seen, mut of) = (0.0f64, 0.0f64);
         for r in self.rays.iter().filter(|r| apart(r.round, out) <= half) {
             of += 1.0;
             let on = |s: f64| {
