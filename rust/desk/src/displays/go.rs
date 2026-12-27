@@ -6,6 +6,7 @@
 pub mod about;
 mod laid;
 pub mod options;
+pub mod plated;
 mod tree;
 
 use core::fmt::Write;
@@ -153,6 +154,8 @@ pub struct State {
     formed: f64,
     /// The jumper's options as they are; one turned here, what it is to be, till its HUD has taken it.
     pub set: options::Set,
+    /// The HUD has screens to part (`tablet.rs`): that option is there, the first.
+    parts: bool,
     pub turned: Option<(usize, u8)>,
 }
 impl Default for State {
@@ -191,6 +194,7 @@ impl Default for State {
             seen: None,
             formed: 0.0,
             set: [0; options::MANY],
+            parts: false,
             turned: None,
         }
     }
@@ -266,6 +270,10 @@ impl State {
             (self.keep, self.anew, self.taking) = (k, true, None);
         }
     }
+    /// Whether the HUD in use has screens to part.
+    pub fn parted(&mut self, parts: bool) {
+        self.anew |= core::mem::replace(&mut self.parts, parts) != parts;
+    }
     /// Whether it lists the jumper's options.
     pub fn options(&self) -> bool {
         self.keep == OPTIONS
@@ -292,6 +300,10 @@ impl State {
     /// The screen that tells of what is in hand called, or put away.
     pub fn told_more(&mut self) {
         self.details = !self.details;
+    }
+    /// Whether it is.
+    pub fn details_on(&self) -> bool {
+        self.details
     }
     /// How far that screen is out.
     pub fn detailed(&self) -> f64 {
@@ -470,7 +482,8 @@ impl State {
         }
         if self.options() {
             let row = |(k, o): (usize, &options::Choice)| Row { of: Of::Option(k), deep: 0, kind: Kind::Gear, name: words(o.name), fact: words(o.fact), at: [0.0; 3], radius: 0.0, wide: 0.0 };
-            self.rows.extend(options::ALL.iter().enumerate().map(row));
+            let first = self.parts.then_some(options::SCREENS);
+            self.rows.extend(first.into_iter().chain(0..options::SCREENS).map(|k| row((k, &options::ALL[k]))));
         }
         // (This world's alone: itself, what is on it, its moons.)
         let of = self.order.iter().position(|o| Some(o.0) == own).filter(|_| self.keep == LAND_ONLY);
@@ -510,6 +523,16 @@ impl State {
     /// What is picked, to be marked on the glass whether the list is out or not (`Places::target`): where, its radius, its name.
     pub fn picked(&self, n: &Near<'_>) -> Option<(V3, f64, Words)> {
         if self.picked == Some(Of::Gate) { n.here.gate.map(|g| (g, 0.0, words("Stargate"))) } else { self.target(n) }
+    }
+    /// Of what kind it is.
+    pub fn kind(&self) -> Option<Kind> {
+        match self.picked? {
+            Of::Gate => Some(Kind::Gate),
+            Of::Mark(_) => Some(Kind::Mark),
+            Of::Place(_) => Some(Kind::Place),
+            Of::Body(id) => self.known.get(id as usize).map(|k| k.kind),
+            Of::Option(_) => None,
+        }
     }
     /// What is picked let go once the jumper has come to it. (The gate has its own mark; a body's world, come to, has a list of its own.)
     pub fn comes(&mut self, n: &Near<'_>) {
@@ -608,10 +631,10 @@ fn icon(k: usize) -> P2 {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
 
-    fn with(many: usize) -> State {
+    pub(super) fn with(many: usize) -> State {
         let row = |k: usize| Row { of: Of::Place(k), deep: 0, kind: Kind::Place, name: words("Lake"), fact: Words::default(), at: [0.0, 1.0, 0.0], radius: 0.0, wide: 1.0 };
         State { rows: (0..many).map(row).collect(), anew: false, ..State::default() }
     }

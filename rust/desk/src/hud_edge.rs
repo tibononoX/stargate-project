@@ -399,30 +399,34 @@ fn tab_line(p: &Painter, l: &Laid<'_>, (tab, sign): (&Tab, f64)) -> Option<([f64
     Some(if start[0] <= end[0] { (start, end) } else { (end, start) })
 }
 
+/// The mode by its word, or what is so in its place; whether that is a warning.
+pub fn says(f: &Flight) -> (&'static str, bool) {
+    match (f.engine.on, f.read.brings, f.mode) {
+        (false, ..) => ("ENGINE OFF", true),
+        (_, Some(true), _) => ("NO WAY IN", true),
+        (_, Some(false), _) => ("BRINGING IN", false),
+        (.., Mode::Hover) => ("HOVER", false),
+        (.., Mode::Flight) => ("FLIGHT", f.read.free),
+        (.., Mode::Space) => (if f.read.fine { "PRECISION" } else { "SPACE" }, false),
+        (.., Mode::Orbit) => ("ORBIT", false),
+    }
+}
 /// The mode in the tab, level, and its bar to the tab's end; its engine off, that alone, in amber, beating as it falls; the box the tab takes.
 fn tab_words(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Option<[f64; 4]> {
     let (start, end) = tab_line(p, l, tab)?;
-    let u = p.unit;
+    let (u, (mode, warns)) = (p.unit, says(f));
     if !f.engine.on {
         // (It beats by growing paler, never fainter: read at any moment of it over land that comes up.)
         let beats = if f.engine.falls { 0.5 - 0.5 * (core::f64::consts::TAU * 1.2 * f.engine.since).cos() } else { 0.0 } as f32;
         let colour = [0, 1, 2].map(|k| AMBER[k] + 0.6 * beats * (WHITE[k] - AMBER[k]));
-        p.word([start[0] + 14.0 * u, start[1]], "ENGINE OFF", &Ink { size: SAID, colour, alpha: 1.0, spacing: 2.6 }, Align::Start);
+        p.word([start[0] + 14.0 * u, start[1]], mode, &Ink { size: SAID, colour, alpha: 1.0, spacing: 2.6 }, Align::Start);
         return Some([start[0], start[1] - 22.0 * u, end[0], start[1] + 6.0 * u]);
     }
-    let mode = match f.mode {
-        Mode::Hover => "HOVER",
-        Mode::Flight => "FLIGHT",
-        Mode::Space if f.read.fine => "PRECISION",
-        Mode::Space => "SPACE",
-        Mode::Orbit => "ORBIT",
-    };
     let from = start[0] + 14.0 * u;
     // (Bringing itself in, that in the mode's place, closer, its bar shorter.)
-    let (mode, ink) = match f.read.brings {
-        Some(warns) => (if warns { "NO WAY IN" } else { "BRINGING IN" }, Ink { size: SAID, colour: if warns { AMBER } else { GOLD }, alpha: 1.0, spacing: 0.6 }),
-        None => (mode, Ink { size: SAID, colour: if f.read.free && f.mode == Mode::Flight { AMBER } else { LIGHT }, alpha: 1.0, spacing: if f.read.fine { 0.6 } else { 2.6 } }),
-    };
+    let brings = f.read.brings.is_some();
+    let colour = if warns { AMBER } else if brings { GOLD } else { LIGHT };
+    let ink = Ink { size: SAID, colour, alpha: 1.0, spacing: if brings || f.read.fine { 0.6 } else { 2.6 } };
     let wide = p.word([from, start[1]], mode, &ink, Align::Start);
     if let Some(goes) = f.read.goes {
         bar(p, [from + wide + 12.0 * u, end[0] - 12.0 * u], start[1], (goes, f.read.asks), (f.read.most.as_str(), f.read.less));

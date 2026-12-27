@@ -4,12 +4,13 @@ use std::sync::LazyLock;
 
 use forms::jumper::V3;
 use forms::teltak::bulkhead::AT;
+use forms::teltak::lit;
 use forms::teltak::moves::{DOOR, HATCH, WINGS};
 use forms::teltak::room::{FLOOR, UP};
 use forms::teltak::shape::placed;
 use forms::teltak::solid::{floor_in, room_at, sill, solid_of, used};
 
-use super::{Door, Rooms, Shape, Spec, eight};
+use super::{Door, Hud, Little, Rooms, Shape, Spec, eight};
 use crate::aboard::Spot;
 use crate::aboard::lamps::{CABIN, InCabin};
 use crate::seated::{Arms, Place};
@@ -30,6 +31,7 @@ const CUSHION: f64 = 0.46;
 pub static SPEC: Spec = Spec {
     name: "the Tel'tak",
     key: "teltak",
+    hud: Hud::Tablet,
     sign: "THE TEL'TAK",
     tall: 9.8,
     flight: Flight {
@@ -73,6 +75,22 @@ pub static SPEC: Spec = Spec {
     own_eyes: false,
     model: forms::teltak::make_teltak,
     reach: 19.0,
+    little: Little {
+        lit: lit::lit,
+        posed: |hatch, wings, to| {
+            to[..lit::PARTS].copy_from_slice(&lit::posed(hatch, wings));
+            lit::PARTS
+        },
+        of: |k| match k {
+            0 | 1 => k,
+            lit::HATCH => 2,
+            k if lit::WINGS.contains(&k) => 3,
+            _ => 0,
+        },
+        size: 0.36,
+        lower: 0.7,
+        corners: |_| [[1.4, 3.6, -1.0], [0.7, 2.6, 2.6], [0.6, 0.4, 4.4], [1.6, 0.1, -3.4], [2.9, 0.1, -3.6], [2.9, 0.6, 0.6], [1.0, 3.0, -3.8]],
+    },
     outside: 2.3,
     // (Under its nose, a little down.)
     headlight: || [[0.0, 3.0, 12.2], [0.0, -0.0996, 0.995]],
@@ -108,7 +126,7 @@ fn seen([hatch, door]: [f64; 2], power: f64, [x, y, z]: V3) -> Option<InCabin> {
     // (As high and as wide as they are there; out by the hatch's way in as far as that goes.)
     let ([top, wide], by) = (room_at(z), x < 0.0 && x.abs() > room_at(z)[1] && floor_in([x, z]).is_some() && x > sill(hatch).x0);
     let across = if by { s(3.7, 2.4, -x) } else { s(wide + 0.3, wide, x.abs()) };
-    let share = across * s(fl - 0.3, fl + 0.2, y) * s(top + 0.3, top, y) * s(-4.3, -3.9, z) * s(9.6, 8.9, z);
+    let share = across * s(fl - 0.3, fl + 0.2, y) * s(top + 0.3, top, y) * s(-4.3, -3.9, z) * s(10.1, 9.5, z);
     // (Its openings are small: with the jumper's shares its rooms were seen near black by day.)
     let out = 0.02 + 0.04 * hatch;
     let day = if z < placed([0.0, 0.0, AT])[2] { 0.012 + 0.3 * door * out } else { out.max(0.08 * s(3.0, 6.0, z)) };
@@ -124,6 +142,8 @@ mod tests {
     fn it_is_told_as_it_is_made() {
         assert!((forms::teltak::moves::stands_lower() + SINKS - FOOT).abs() < 1e-9 && (SPEC.shape.stands + FOOT - MIDDLE).abs() < 1e-9);
         let [x, y, z] = placed([-EYE[0], EYE[1], EYE[2]]);
+        // (All of its lamps' light where its pilot's eye is, close to its windshield.)
+        assert!(seen([0.0; 2], 1.0, [x, y, z]).is_some_and(|c| c.share > 0.99), "its pilot is in its light");
         assert!(base::sums::length([x - SPEC.eyes[0], y + STANDS - SPEC.eyes[1], z - SPEC.eyes[2]]) < 1e-9);
     }
 }

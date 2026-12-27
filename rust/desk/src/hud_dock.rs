@@ -23,6 +23,8 @@ pub struct Glass<'a> {
     /// The way up of the world it flies over, as the eye has it (`point` tells turns against it); the side what is all but behind it is told to turn to.
     pub level: core::cell::Cell<Option<[f64; 3]>>,
     pub side: core::cell::Cell<f64>,
+    /// The arrow to a thing out of sight is three chevrons, on the HUD of gold and red.
+    pub gilt: core::cell::Cell<bool>,
 }
 /// Where the arrow to a thing out of sight stands: on a round about the view's middle, so much of the window across and up.
 const POINTS: [f64; 2] = [0.29, 0.29];
@@ -41,7 +43,7 @@ pub enum Marked {
 }
 impl<'a> Glass<'a> {
     pub fn new(lens: &'a Lens, rim: &'a Pane, outline: &'a [[f32; 2]], unit: f64) -> Glass<'a> {
-        Glass { lens, rim, outline, unit, taken: Default::default(), boxes: Default::default(), tabs: Default::default(), level: Default::default(), side: core::cell::Cell::new(1.0) }
+        Glass { lens, rim, outline, unit, taken: Default::default(), boxes: Default::default(), tabs: Default::default(), level: Default::default(), side: core::cell::Cell::new(1.0), gilt: Default::default() }
     }
     /// Whether a place of the window (px) is seen through the glass: its way from the eye meets the face's plane inside the glass's outline.
     pub fn through(&self, w: [f64; 2]) -> bool {
@@ -201,7 +203,15 @@ pub fn pointed(p: &mut Painter, g: &Glass<'_>, (at, dir): ([f64; 2], [f64; 2]), 
     let side = [-dir[1], dir[0]];
     let to = |on: f64, off: f64| [at[0] + (dir[0] * on + side[0] * off) * u, at[1] + (dir[1] * on + side[1] * off) * u];
     let (tip, notch) = (to(22.0, 0.0), to(-1.0, 0.0));
-    for s in [-1.0, 1.0] {
+    if g.gilt.get() {
+        for (k, strong) in [1.0, 0.65, 0.35].into_iter().enumerate() {
+            let on = 16.0 - 11.0 * k as f64;
+            for s in [-1.0, 1.0] {
+                p.line(to(on - 11.0, 13.0 * s), to(on, 0.0), &Pen::of(colour, strong, 3.4).glowing(4.0));
+            }
+        }
+    }
+    for s in [-1.0, 1.0].into_iter().filter(|_| !g.gilt.get()) {
         p.triangle([tip, to(-10.0, 15.0 * s), notch], colour, 1.0);
         p.line(to(-17.0, 13.0 * s), to(-9.0, 0.0), &Pen::of(colour, 0.7, 2.4));
         p.line(to(-25.0, 13.0 * s), to(-17.0, 0.0), &Pen::of(colour, 0.35, 2.4));

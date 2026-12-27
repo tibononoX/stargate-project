@@ -22,8 +22,9 @@ impl crate::flown::Flown {
     }
     /// While it is up: its small pictures' meshes on the card; the land read for them since the last frame laid there, more asked for.
     fn displays_beat(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) {
+        let craft = self.craft();
         let d = &mut self.hud.displays;
-        d.ready = self.hud.up && d.small.ready(Some(pool), &card.device, scene);
+        d.ready = self.hud.up && d.small.ready(craft, Some(pool), &card.device, scene);
         if !self.hud.up {
             return;
         }
@@ -86,12 +87,13 @@ impl crate::flown::Flown {
         }
         takes
     }
-    /// Where one's own marks and what crossed the ground are kept from one run to the next, where the game is played: a driven copy's own in its folder.
+    /// Where one's own marks, the ships and what crossed the ground are kept from one run to the next, where the game is played: a driven copy's own in its folder.
     pub fn hud_keeps(&mut self, told: &crate::told::Told, root: &std::path::Path) {
         if crate::screened::plays(told) {
             let at = told.drive.as_deref().unwrap_or(root);
             self.hud.displays.go.kept = Some(super::marks::Kept::new(at));
             self.tracks.keeps(at);
+            self.fleet.keeps(at);
         }
     }
     /// The displays so long later, s: for a test, which waits for nothing.

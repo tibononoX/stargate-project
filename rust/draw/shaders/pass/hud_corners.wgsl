@@ -82,6 +82,14 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
   } else if (m3.x < 2.5) {
     px = select(select(m0.xy, m0.zw, v == 1u), m1.xy, v >= 2u);
     local = vec2f(0.0);
+  } else if (m3.x > 13.5) {
+    // (A letter on a sheet that stands aslant: as one turned along a curve, over no land.)
+    px = m0.xy + s.x * (m0.zw - m0.xy) + s.y * (m1.xy - m0.xy);
+    local = m1.zw + s * m3.zw;
+  } else if (m3.x > 12.5) {
+    // (A plate's triangle, so bright at each of its corners.)
+    px = select(select(m0.xy, m0.zw, v == 1u), m1.xy, v >= 2u);
+    local = vec2f(select(select(m3.y, m3.z, v == 1u), m3.w, v >= 2u), 0.0);
   } else if (m3.x > 11.5) {
     // (A letter turned along a curve: its top left, its top right, its bottom left on the window; its box in the letters' picture.)
     px = m0.xy + s.x * (m0.zw - m0.xy) + s.y * (m1.xy - m0.xy);
@@ -127,14 +135,18 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
     }
   }
   let way = vec3f((px.x - 0.5 * hud.window.x) * hud.per_px, (0.5 * hud.window.y - px.y) * hud.per_px, 1.0);
-  let n = cross(hud.across.xyz, hud.up.xyz);
+  let stands = i >= hud.split;
+  let origin = select(hud.origin.xyz, hud.stands[0].xyz, stands);
+  let across = select(hud.across.xyz, hud.stands[1].xyz, stands);
+  let up = select(hud.up.xyz, hud.stands[2].xyz, stands);
+  let n = cross(across, up);
   let meets = dot(n, way);
-  let far = dot(n, hud.origin.xyz) / meets;
+  let far = dot(n, origin) / meets;
   if (abs(meets) < 1e-6 || far <= 0.0) {
     return HudSeen(vec4f(0.0, 0.0, -1.0, 1.0), local, vec2f(0.0), i, darker);
   }
-  let off = way * far - hud.origin.xyz;
-  let plate = vec2f(dot(off, hud.across.xyz), dot(off, hud.up.xyz));
+  let off = way * far - origin;
+  let plate = vec2f(dot(off, across), dot(off, up));
   // (The pictures' first row is their lowest: `placed` in piece.wgsl.)
   let ndc = vec2f(px.x / hud.window.x * 2.0 - 1.0, px.y / hud.window.y * 2.0 - 1.0);
   // (The light thrown on the cabin is over it: nothing is nearer than 6 cm. Its place on the glass's reckoning spreads as the glass's own does all the same.)

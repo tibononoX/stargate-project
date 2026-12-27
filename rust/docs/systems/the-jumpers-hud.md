@@ -5,7 +5,7 @@
 What the jumper's glass shows the one at its controls, collimated: lit on the glass where the view through it ends, laid over the world as far as the eye
 sees, as the second round of its mockups shows it ([its research and mockups](../../../docs/jumper-plan/14-hud.md), `edge.html`). Its phases:
 [part 12 of the plan](../../../docs/rust-plan/12-the-jumpers-hud.md), 1 to 7 built, the polish begun: its edge, figures and marks; in flight, the horizon; in hover, the relief under it, what stands there and whether it may set down; [in space](the-jumpers-hud-space.md), where it goes; [places and destinations](the-jumpers-hud-places.md); [the displays](the-jumpers-hud-displays.md) it is asked for. **Not its job**: the flight it tells of ([play](play.md)); the
-windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over the view ([screens](screens.md)).
+windshield's own signs ([the jumper](the-jumper.md)); the Tel'tak's own HUD ([its page](the-teltaks-hud.md)); the screens and menus over the view ([screens](screens.md)).
 
 ## Owns
 

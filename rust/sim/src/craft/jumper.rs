@@ -2,14 +2,21 @@
 use std::sync::LazyLock;
 
 use forms::jumper::hull::make_jumper;
+use forms::jumper::lit;
+use forms::jumper::pods::places::Ways;
+use forms::jumper::ramp::ramp_down;
 use forms::jumper::shape::SHAPE;
 
-use super::{Shape, Spec, eight};
+use super::{Little, Shape, Spec, eight};
 use crate::ship::{FLIGHT, HANG, LONG, STANDS, WIDE};
+
+/// Its pods' ways out, worked out once.
+static WAYS: LazyLock<Ways> = LazyLock::new(Ways::new);
 
 pub static SPEC: Spec = Spec {
     name: "the jumper",
     key: "jumper",
+    hud: super::Hud::Rim,
     sign: "THE JUMPER",
     tall: 2.9,
     flight: FLIGHT,
@@ -32,6 +39,21 @@ pub static SPEC: Spec = Spec {
     own_eyes: true,
     model: |level| make_jumper(&SHAPE, level),
     reach: 12.0,
+    little: Little {
+        lit: || lit::lit(&make_jumper(&SHAPE, 3)),
+        posed: |ramp, pods, to| {
+            *to = lit::posed(&WAYS, ramp * ramp_down(STANDS), pods);
+            lit::PARTS
+        },
+        of: |k| k.min(3),
+        size: 1.0,
+        lower: 0.0,
+        corners: |ramp| {
+            let mix = |a: f64, b: f64| a + (b - a) * ramp;
+            // (Its hull's, its pods', its ramp's end.)
+            [[1.9, 2.75, -4.1], [1.6, 2.75, 1.0], [1.6, 0.0, 4.5], [1.9, 0.0, -2.6], [3.1, 0.1, -2.9], [3.1, 0.1, 1.5], [1.1, mix(2.4, -0.4), mix(-4.1, -5.9)]]
+        },
+    },
     outside: 1.0,
     headlight: || {
         let h = forms::jumper::hull::measures::headlight();

@@ -1,0 +1,109 @@
+//! The sheet of light a ship's HUD stands on in its cockpit (docs/teltak-plan/hud.md; the owner, 2026-12-27: "Can you make it physsically IN the ship, like in the show?
+//! Not just an overlay fixed on the screen no matter where you look?"): the mockup's picture, 1,584 by 861 points, at an arm's length before the seat it is seen from, as the
+//! eye at rest there has it; its two ends come in to one where its screens part. It is a thing of the ship: turning one's head, leaning or standing up, one sees it from there.
+use super::hand::{P2, mix};
+use crate::hud_lens::{Lens, Pane};
+
+type V3 = [f64; 3];
+/// How many of the picture's points a radian is; the point straight ahead of the seat, and how far that way rises over the ship's own level, radians.
+pub const POINTS: f64 = 863.0;
+pub const MIDDLE: P2 = [792.0, 430.0];
+const RISES: f64 = 0.01;
+/// How far before the eye it stands, m; how much nearer its ends are, of that, flat and parted; from so far off its middle, over so much, points.
+const AWAY: f64 = 0.541;
+const NEARER: P2 = [0.05, 0.36];
+const ENDS: P2 = [300.0, 492.0];
+/// Its own plane's middle, where what stands before it hides it: on its screens, down the picture.
+const LOW: f64 = 660.0;
+
+fn away(x: f64, bent: f64) -> f64 {
+    let d = (((x - MIDDLE[0]).abs() - ENDS[0]) / ENDS[1]).clamp(0.0, 1.0);
+    AWAY * (1.0 - mix(NEARER[0], NEARER[1], bent) * d * d * (3.0 - 2.0 * d))
+}
+
+/// It as a frame's eye has it (right, up, ahead; m): where the eye at rest is, that one's ways there; how far its ends are bent in, 0 to 1.
+#[derive(Clone, Copy, Debug)]
+pub struct Light {
+    at: V3,
+    to: [V3; 3],
+    bent: f64,
+}
+impl Light {
+    /// Of the seat's eye at rest and the ship's ways as the frame's eye has them: to its right, up, to its nose.
+    pub fn of(at: V3, [right, up, nose]: [V3; 3], bent: f64) -> Light {
+        let (s, c) = RISES.sin_cos();
+        let to = [right, core::array::from_fn(|k| c * up[k] - s * nose[k]), core::array::from_fn(|k| c * nose[k] + s * up[k])];
+        Light { at, to, bent }
+    }
+    fn there(&self, [x, y]: P2) -> V3 {
+        let far = away(x, self.bent);
+        let [a, b] = [(x - MIDDLE[0]) / POINTS * far, (MIDDLE[1] - y) / POINTS * far];
+        core::array::from_fn(|k| self.at[k] + a * self.to[0][k] + b * self.to[1][k] + far * self.to[2][k])
+    }
+    /// Where a point of the picture is on the window, px; none, behind the eye.
+    pub fn on(&self, lens: &Lens, p: P2) -> Option<P2> {
+        lens.on_window(self.there(p))
+    }
+    /// And back: which point of it is at a place of the window (px); none, not on it.
+    pub fn point(&self, lens: &Lens, w: P2) -> Option<P2> {
+        let way = [(w[0] - 0.5 * lens.size[0]) / lens.focal, (0.5 * lens.size[1] - w[1]) / lens.focal, 1.0];
+        // (Both in the eye at rest's own ways.)
+        let own = |v: V3| self.to.map(|t| t[0] * v[0] + t[1] * v[1] + t[2] * v[2]);
+        let (d, e) = (own(way), own(self.at.map(|c| -c)));
+        if d[2] < 1e-3 {
+            return None;
+        }
+        // (So far on where it is as far off as the sheet is there: nearer each time.)
+        let mut x = MIDDLE[0];
+        let mut p = [0.0; 2];
+        for _ in 0..12 {
+            let far = away(x, self.bent);
+            let t = (far - e[2]) / d[2];
+            if t <= 0.0 {
+                return None;
+            }
+            p = [MIDDLE[0] + POINTS * (e[0] + t * d[0]) / far, MIDDLE[1] - POINTS * (e[1] + t * d[1]) / far];
+            x = p[0];
+        }
+        Some(p)
+    }
+    /// The plane it stands on.
+    pub fn plane(&self) -> Pane {
+        Pane { origin: self.there([MIDDLE[0], LOW]), across: self.to[0], up: self.to[1] }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use world::moment::At;
+
+    fn lens(yaw: f64, pitch: f64) -> Lens {
+        Lens::of([0.0; 3], &At { up: [0.0, 1.0, 0.0], y: 0.0, yaw, pitch, roll: 0.0 }, POINTS, [1584.0, 861.0])
+    }
+    fn seen(l: &Lens, moved: V3, bent: f64) -> Light {
+        Light::of(l.turned(moved.map(|c| -c)), [l.turned([1.0, 0.0, 0.0]), l.turned([0.0, 1.0, 0.0]), l.turned([0.0, 0.0, -1.0])], bent)
+    }
+    /// From the seat at rest it is the picture itself, but for the little its way ahead rises; its head turned, it goes the other way on the window; what a place of the
+    /// window is on it is what is seen there.
+    #[test]
+    fn it_stands_in_the_ship() {
+        let rest = lens(0.0, 0.0);
+        for p in [[792.0, 430.0], [60.0, 800.0], [1500.0, 540.0]] {
+            let [x, y] = seen(&rest, [0.0; 3], 1.0).on(&rest, p).expect("ahead");
+            assert!((x - p[0]).abs() < 8.0 && (y - p[1]).abs() < 12.0, "{p:?}: {x} {y}");
+        }
+        let turned = lens(0.4, 0.0);
+        let [x, _] = seen(&turned, [0.0; 3], 0.0).on(&turned, [792.0, 700.0]).expect("ahead");
+        assert!((x - 792.0).abs() > 300.0, "{x}");
+        for (l, moved, bent) in [(rest, [0.0; 3], 0.0), (turned, [0.05, -0.03, 0.02], 0.5), (lens(-0.3, -0.2), [0.1, 0.1, 0.3], 1.0)] {
+            let s = seen(&l, moved, bent);
+            for p in [[300.0, 600.0], [792.0, 790.0], [1200.0, 540.0]] {
+                if let Some(w) = s.on(&l, p) {
+                    let back = s.point(&l, w).expect("on it");
+                    assert!((back[0] - p[0]).hypot(back[1] - p[1]) < 0.05, "{p:?}: {back:?}");
+                }
+            }
+        }
+    }
+}

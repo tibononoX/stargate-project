@@ -28,6 +28,12 @@ fn solidAt_(uv: vec2f) -> vec4f {
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
+// A picture as a HUD of gold and red has it: what is blue in it as warm as it was cool, its greens and its golds as they are.
+fn warmed_(c: vec4f, much: f32) -> vec4f {
+  let m = max(max(c.r, c.g), max(c.b, 1e-4));
+  let blue = smoothstep(0.0, 0.15, (c.b - c.r) / m) * smoothstep(-0.1, 0.05, (c.b - 0.75 * c.g) / m);
+  return vec4f(mix(c.rgb, vec3f(c.b, 0.5 * (c.r + c.g), c.r), much * blue), c.a);
+}
 // What a pane darkens what is behind it with (the painter's `PANE`).
 const INK_ = vec3f(0.0118, 0.0392, 0.0863);
 // A letter's cover and the light round it at a place of the letters' picture (px), between its four nearest pixels.
@@ -110,7 +116,13 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
   } else if (m3.x < 2.5) {
     cover = 1.0;
   } else if (m3.x < 3.5) {
-    return holoAt_(in.local) * c.a * lit_();
+    return warmed_(holoAt_(in.local), m3.y) * c.a * lit_();
+  } else if (m3.x > 13.5) {
+    let t = letterAt_(in.local);
+    cover = t.x;
+    halo = 0.06 * t.y;
+  } else if (m3.x > 12.5) {
+    return vec4f(c.rgb * in.local.x, c.a) * lit_();
   } else if (m3.x > 11.5) {
     // (A name on the land: faint, it is its own light still, as it is told dimmed by its faintness already: twice, it would lie dark on the land.)
     c = vec4f(mix(c.rgb / max(c.a, 1e-3), ON_BRIGHT_, in.darker), min(c.a * mix(1.0, 1.5, in.darker), 1.0));
@@ -137,7 +149,7 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
   } else if (m3.x > 6.5) {
     return c * mix(m3.y, m3.z, in.local.x) * lit_();
   } else if (m3.x > 5.5) {
-    return solidAt_(in.local) * c.a * lit_();
+    return warmed_(solidAt_(in.local), m3.y) * c.a * lit_();
   } else {
     // (A pane under a display, or a piece of one: its colour, darker over land, fading smoothly to nothing over its soft width inside its sides and inside the whole
     // pane's top and bottom.)

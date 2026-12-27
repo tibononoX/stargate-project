@@ -122,7 +122,7 @@ fn icons(h: &mut Hand<'_>, s: &State) {
     }
 }
 /// How far to it and how long at the speed it goes, where that says something.
-fn far_to(r: &Row, n: &Near<'_>) -> (Words, Option<Words>) {
+pub(super) fn far_to(r: &Row, n: &Near<'_>) -> (Words, Option<Words>) {
     let at = match r.of {
         Of::Body(id) => n.here.bodies.iter().find(|b| b.id == Some(id)).map_or(r.at, |b| b.at),
         _ => r.at,
@@ -263,7 +263,7 @@ fn gate(h: &mut Hand<'_>, small: &mut Small, s: &State, ([x, y], form): (P2, f64
     }
 }
 /// What the row in hand is, seen in small: the gate as it is, a world with its own light on it, the land itself there.
-fn sight(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mut State, r: &Row, ([x, y], form): (P2, f64), t: &Told<'_>, n: &Near<'_>) {
+pub(super) fn sight(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mut State, r: &Row, ([x, y], form): (P2, f64), t: &Told<'_>, n: &Near<'_>) {
     let form = (form * 1.3 - 0.3).clamp(0.0, 1.0);
     let ([hx, hy], corner) = (t.head, [x - 90.0, y - 90.0]);
     match r.of {

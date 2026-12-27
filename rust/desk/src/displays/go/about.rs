@@ -19,7 +19,7 @@ use crate::hud_places::distance;
 use crate::hud_signs::Sign;
 
 /// So many figures of one at the most, two on a line.
-const FIGURES: usize = 10;
+pub(super) const FIGURES: usize = 10;
 /// Its name, what it is, the middle of its picture, its first figures and how far each two are under the last; how wide it is: points.
 const NAME: f64 = 206.0;
 const WHAT: f64 = 222.0;
@@ -34,7 +34,7 @@ const SMALL: f64 = 12.0;
 /// How far into its half of the line a figure is, past its sign.
 const PAST: f64 = 14.0;
 /// A figure: its sign, what that says where the cursor is on it, itself.
-type Figure = (Option<Sign>, &'static str, Words);
+pub(super) type Figure = (Option<Sign>, &'static str, Words);
 
 /// What is known of a body for good: its kind, how it looks in small, its name and its fact; what it is, its figures.
 #[derive(Clone, Copy)]
@@ -185,27 +185,26 @@ fn cell(i: usize) -> P2 {
 pub fn behind(h: &mut Hand<'_>, v: f64) {
     h.pane([188.0, foot(FIGURES)], &|y| [ship_spine(y) - WIDE - 12.0, ship_spine(y) + 4.0], super::super::said(v), 17.0);
 }
+/// What is known of what a row is: what that is, its figures; none, nothing.
+pub(super) fn figures(s: &State, r: &Row, n: &Near<'_>) -> Option<(Words, [Figure; FIGURES])> {
+    if let Of::Body(id) = r.of {
+        return s.known.get(id as usize).map(|k| (k.what, k.figures));
+    }
+    let mut own = [(None, "", Words::default()); FIGURES];
+    let sea = n.here.from.sea;
+    (own[0].0, own[0].1) = (Some(Sign::High), if sea.is_some() { "How high over the sea" } else { "How high it is" });
+    own[0].2.grouped(length(r.at) - n.here.from.radius - sea.unwrap_or(0.0));
+    // (Not where its own line has it: nothing twice.)
+    let _ = own[0].2.write_str(" m");
+    if r.fact.as_str().ends_with(own[0].2.as_str()) {
+        own[0].0 = None;
+    }
+    Some((r.fact, own))
+}
 /// It, so far out, the cursor there if it is: what the row in hand is (its picture is `laid.rs`'s). What a sign says is told where the cursor is on it, in the
 /// place of what the body is.
 pub fn about(h: &mut Hand<'_>, s: &State, r: &Row, (v, on): (f64, Option<P2>), n: &Near<'_>) {
-    let mut own = [(None, "", Words::default()); FIGURES];
-    let (what, figures) = match r.of {
-        Of::Body(id) => match s.known.get(id as usize) {
-            Some(k) => (&k.what, &k.figures),
-            None => return,
-        },
-        _ => {
-            let sea = n.here.from.sea;
-            (own[0].0, own[0].1) = (Some(Sign::High), if sea.is_some() { "How high over the sea" } else { "How high it is" });
-            own[0].2.grouped(length(r.at) - n.here.from.radius - sea.unwrap_or(0.0));
-            // (Not where its own line has it: nothing twice.)
-            let _ = own[0].2.write_str(" m");
-            if r.fact.as_str().ends_with(own[0].2.as_str()) {
-                own[0].0 = None;
-            }
-            (&r.fact, &own)
-        }
-    };
+    let Some((what, figures)) = figures(s, r, n) else { return };
     let many = figures.iter().take_while(|f| f.0.is_some()).count();
     let there = |i: usize| on.is_some_and(|p| p[0] > cell(i)[0] - 10.0 && p[0] < cell(i)[0] + 0.5 * WIDE - 12.0 && (p[1] - cell(i)[1]).abs() < 0.5 * EACH);
     let pointed = (0..many).find(|i| there(*i));

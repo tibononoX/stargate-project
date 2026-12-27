@@ -3,7 +3,7 @@
 //! does, and how it is kept: `hud_options.rs`.
 
 /// How many there are.
-pub const MANY: usize = 7;
+pub const MANY: usize = 8;
 pub const AVOIDS: usize = 0;
 pub const BRINGS: usize = 1;
 pub const LIGHT: usize = 2;
@@ -11,6 +11,8 @@ pub const NAMES: usize = 3;
 pub const ORBITS: usize = 4;
 pub const ON_LAND: usize = 5;
 pub const OUTSIDE: usize = 6;
+/// Of the HUD that stands in the cockpit alone (`displays/tablet.rs`).
+pub const SCREENS: usize = 7;
 
 /// An option: its name; what is said of it as it is in hand, its screen away; what its screen tells, line by line (the owner, the same day: "a short description of each
 /// options, providing that screen is open (like for nav and planet info)"); what it may be, from the least to the most.
@@ -58,7 +60,13 @@ pub const ALL: [Choice; MANY] = [
         told: &["Laid on the land itself: where you", "may set down, the ridges by night,", "the names of rivers and ranges.", "Landing: the first of these alone."],
         of: &["Off", "Landing", "All"],
     },
-    Choice { name: "Outside HUD", fact: "Shown in the outside view too", told: &["The HUD on the window as you see", "the jumper from outside."], of: SWITCH },
+    Choice { name: "Outside HUD", fact: "Shown in the outside view too", told: &["The HUD on the window as you see", "your ship from outside."], of: SWITCH },
+    Choice {
+        name: "Screens",
+        fact: "Over the console or beside it",
+        told: &["Where its screens open: over the", "middle of the console, or at the two", "sides, the way ahead left clear."],
+        of: &["Centre", "Sides"],
+    },
 ];
 
 /// What each is now, by its place among what it may be.

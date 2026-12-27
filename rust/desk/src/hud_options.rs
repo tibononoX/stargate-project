@@ -4,7 +4,7 @@ use core::cell::Cell;
 
 use ui::settings::{Game, HUD_LIGHTS, OnLand, WorldNames};
 
-use crate::displays::go::options::{AVOIDS, BRINGS, LIGHT, MANY, NAMES, ON_LAND, ORBITS, OUTSIDE, Set};
+use crate::displays::go::options::{AVOIDS, BRINGS, LIGHT, MANY, NAMES, ON_LAND, ORBITS, OUTSIDE, SCREENS, Set};
 use crate::hud::Hud;
 
 /// How bright the HUD is, of 1; whether an option was turned from the list since the screens last looked, which keep it.
@@ -47,6 +47,7 @@ impl Hud {
         set[ORBITS] = u8::from(self.modes.orbits);
         set[ON_LAND] = nth(&LANDS, &self.onland.much);
         set[OUTSIDE] = u8::from(self.outside.on);
+        set[SCREENS] = u8::from(self.displays.tablet.parted);
         set
     }
     /// One of them as the list has it from now on.
@@ -59,6 +60,7 @@ impl Hud {
             NAMES => self.modes.places.worlds = WORLDS[n],
             ORBITS => self.modes.orbits = on,
             ON_LAND => self.onland.much = LANDS[n],
+            SCREENS => self.displays.tablet.parted = on,
             _ => self.outside.on = on,
         }
         self.options.turned.set(true);
@@ -68,6 +70,7 @@ impl Hud {
         self.modes.arriving.bringing.off = !g.brings;
         (self.outside.on, self.onland.much, self.avoids.on) = (g.hud_outside, g.on_land, g.avoids);
         (self.options.light, self.modes.places.worlds, self.modes.orbits) = (g.hud_light, g.world_names, g.orbit_lines);
+        self.displays.tablet.parted = g.hud_sides;
     }
     /// What was turned, by its key or in the list, since this was last asked: put in the player's settings. Whether there was any.
     pub(crate) fn keep(&self, g: &mut Game) -> bool {
@@ -76,6 +79,7 @@ impl Hud {
             (g.brings, g.hud_outside) = (!self.modes.arriving.bringing.off, self.outside.on);
             (g.on_land, g.avoids) = (self.onland.much, self.avoids.on);
             (g.hud_light, g.world_names, g.orbit_lines) = (self.options.light, self.modes.places.worlds, self.modes.orbits);
+            g.hud_sides = self.displays.tablet.parted;
         }
         any
     }

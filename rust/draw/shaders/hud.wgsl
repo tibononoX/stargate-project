@@ -9,13 +9,16 @@ struct Hud {
   outline: u32,
   // How many times as dark a display's pane is over land as over sky (desk/src/hud.rs, `over_land`).
   over_land: f32,
-  pad: f32,
+  // The first mark that stands on the second plane, in the cockpit.
+  split: u32,
   // The pane's plane in the eye's frame (right, up, ahead; m): where the glass's reckoning begins, its way across and up it.
   origin: vec4f,
   across: vec4f,
   up: vec4f,
   // The star's way in the eye's frame, and the cosine of how wide it is; over 1: none one flies close to.
   star: vec4f,
+  // That plane: where it begins, its ways across and up.
+  stands: array<vec4f, 3>,
 }
 @group(3) @binding(110) var<uniform> hud: Hud;
 // A mark, four in a row: its place, its shape, its colour (premultiplied), its kind (0 a line, 1 a letter, 2 a triangle, 3 the hologram's picture) and

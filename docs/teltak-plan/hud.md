@@ -2,7 +2,7 @@
 
 **Asked**, the owner, 2026-12-27: "I want you to start doing mockups of the TelTak's hud / It needs to look different than the Jumper's hud, maybe different layout too, but overall same functionalities (same bindings when
 applicable etc) [...] Only mock ups for now"; then, having seen it: "I really like what you just did, what if the tablet and wings versions becomes an option in its menu for the tel'tak? [...] Keep working on it, improve it a bit"; then: "Can you make
-it physsically IN the ship, like in the show? Not just an overlay fixed on the screen no matter where you look?". **Nothing of it is in the game**: it waits for the owner's choice, then for the ship to fly ([the plan](../TELTAK_PLAN.md#the-phases), T6 and T7).
+it physsically IN the ship, like in the show? Not just an overlay fixed on the screen no matter where you look?". The game's own is made after it, since 2026-12-28 ([its page](../../rust/docs/systems/the-teltaks-hud.md); [the plan](../TELTAK_PLAN.md#the-phases), T7).
 
 **To try it**: open [`hud/mockup.html`](hud/mockup.html) in Chrome or Edge; its "?" lists the keys, the jumper's own. It flies over the land of [the jumper's mockup](../rust-plan/16-flying-better/06-the-displays.md), round a world, and hovers.
 

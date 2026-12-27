@@ -26,11 +26,14 @@ pub struct Block {
     pub marks: u32,
     pub outline: u32,
     pub over_land: f32,
-    pub pad: f32,
+    /// The first of the marks that stand on the second plane (`stands`): those of a HUD that is a sheet of light in the cockpit; past them all: none.
+    pub split: u32,
     pub origin: [f32; 4],
     pub across: [f32; 4],
     pub up: [f32; 4],
     pub star: [f32; 4],
+    /// That plane: where it begins, its ways across and up.
+    pub stands: [[f32; 4]; 3],
 }
 
 /// A mark, four times four numbers (`hud.wgsl`). A line: its ends (px from the window's top left), then its half width, its dark edge's width, its glow's,

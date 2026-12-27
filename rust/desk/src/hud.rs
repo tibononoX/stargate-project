@@ -10,12 +10,16 @@ use forms::jumper::shape::SHAPE;
 use forms::jumper::windshield::{PANE, glass};
 use sim::ship::{matrix_of, out_of};
 use sim::space::Which as By;
-use sim::views::ways_in;
+use sim::craft::Hud as Kind;
+use sim::views::{foot_of, ways_in};
 
 use crate::card::Card;
 use crate::hud_edge::{Engine, Flight, Laid, Mode, Rail, edge, runs};
 pub use crate::hud_lens::{Lens, Pane};
-use crate::hud_modes::{ByMode, Land};
+use crate::displays::light::{self, Light};
+use crate::displays::sheet::Sheet;
+use crate::displays::tablet::ahead::FAR;
+use crate::hud_modes::{ByMode, Land, tablet};
 use crate::hud_painter::Painter;
 use crate::hud_signs::Sign;
 
@@ -169,6 +173,65 @@ impl Hud {
         turned.set(true);
     }
 }
+/// What a HUD is laid by, whichever it is: how it is seen, so many pixels a point; the flight, what its displays are told of it, what is asked of them; the land, what stands on it; where
+/// the eye is; the ship flown; the world.
+struct Seen<'a> {
+    lens: &'a Lens,
+    unit: f64,
+    outside: bool,
+    flight: &'a Flight,
+    told: &'a crate::displays::Flown<'a>,
+    asked: &'a crate::controls::Shown,
+    land: &'a Land<'a>,
+    forest: &'a crate::forest::Forest,
+    at: &'a world::moment::At,
+    pilot: &'a crate::piloting::Piloting,
+    over: &'a world::moment::Over,
+}
+/// The planes what is laid stands on, so that the cockpit hides what is behind it: the first marks', the others' and which is the first of those; how many corners of the glass's outline end it.
+type Planes = ([Pane; 2], usize, u32);
+impl Hud {
+    /// The jumper's, along its windshield's rim; its lights run along it since so long ago, s.
+    fn on_rim(&mut self, by: &Seen<'_>, since: f64) -> Planes {
+        let (h, lens, b) = (self, by.lens, &by.pilot.flying.ship);
+        let turn = matrix_of(b.q);
+        let seen = |[o, a, u]: [[f64; 3]; 3]| Pane {
+            origin: lens.turned(sub(add(b.at, out_of(&turn, o)), lens.eye)),
+            across: lens.turned(out_of(&turn, a)),
+            up: lens.turned(out_of(&turn, u)),
+        };
+        let (pane, rim) = if by.outside { [h.outside.pane(lens, by.unit); 2].into() } else { (seen(h.plane), seen(h.rim)) };
+        // (The eye's place across the glass: its own frame's port way, from the jumper's middle.)
+        let across = if by.outside { 0.0 } else { dot(sub(lens.eye, b.at), [turn[0], turn[1], turn[2]]) };
+        let rail = if by.outside { &h.outside.rail } else { &h.rails[usize::from(across < 0.0)] };
+        let outline = if by.outside { &h.outside.edge[..] } else { &h.outline[..] };
+        // (The displays: what was asked of them, and what they darken, before all else is laid.)
+        let glass = crate::displays::Glass { lens, rim: &rim, rail, flat: by.outside.then_some(by.unit) };
+        h.displays.begun(&mut h.painter, &glass, h.rim, &h.rails, by.told, by.asked);
+        let from = h.painter.marks.len();
+        let mut laid = Laid { lens, rim: &rim, across, rail, on: &mut h.on, line: &mut h.line, fades: &mut h.fades };
+        let edged = edge(&mut h.painter, &mut laid, by.flight);
+        runs(&mut h.painter, &mut laid, (edged.sign, since));
+        let world = h.painter.marks.len();
+        h.modes.lay(&mut h.painter, (&laid, &edged, by.flight), (by.land, by.forest), (by.at, b, by.pilot.high), (outline, by.pilot, by.over), (&mut h.displays, &glass, by.told, [from, world]));
+        // (None from outside: the window alone ends it.)
+        ([pane, pane], usize::MAX, if by.outside { 0 } else { h.outline.len() as u32 })
+    }
+    /// One that stands in the cockpit as a sheet of light, before the eye at rest in the seat, `eye` in the ship's own frame (docs/teltak-plan/hud.md).
+    fn in_cockpit(&mut self, by: &Seen<'_>, eye: [f64; 3]) -> Planes {
+        let (h, lens, b) = (self, by.lens, &by.pilot.flying.ship);
+        let ship = tablet::ways(lens, b.q);
+        let rests = lens.turned(sub(add(foot_of(b), out_of(&matrix_of(b.q), eye)), lens.eye));
+        let light = Light::of(rests, ship, h.displays.tablet.bent());
+        let sheet = if by.outside { Sheet::flat(lens, by.unit) } else { Sheet::standing(lens, light) };
+        let window = h.outside.pane(lens, by.unit);
+        h.displays.tablet_begun(&sheet, by.told, by.asked);
+        let seen = tablet::Seen { lens, sheet: &sheet, window: &window, edge: &h.outside.edge, ship, outside: by.outside };
+        let split = h.modes.lay_on_sheet(&mut h.painter, &seen, (by.land, by.forest), (by.at, b, by.pilot.high), (by.pilot, by.over), (&mut h.displays, by.told, by.flight));
+        let far = Pane { origin: [0.0, 0.0, FAR], across: [1.0, 0.0, 0.0], up: [0.0, 1.0, 0.0] };
+        if by.outside { ([window, window], usize::MAX, 0) } else { ([far, light.plane()], split, 0) }
+    }
+}
 impl crate::flown::Flown {
     /// The HUD this frame, told the scene: none but from the seat the jumper is flown from, its power up or going down (its engine
     /// on or off); seen from outside it, the window's own, as the player has it.
@@ -181,8 +244,7 @@ impl crate::flown::Flown {
             self.hud.turned(a, self.chased.is_some());
         }
         self.hud.options_told();
-        // (Its own ship's alone: in another none is built yet.)
-        let shown = self.craft() == sim::craft::Craft::Jumper && !self.bare && self.seated && self.walking.map.is_none() && self.pilots() && (!outside || self.hud.outside.on);
+        let shown = !self.bare && self.seated && self.walking.map.is_none() && self.pilots() && (!outside || self.hud.outside.on);
         let power = self.power;
         let Some(p) = self.ship.as_ref().filter(|_| shown && power.up * much > 0.002) else {
             self.hud.painter.marks.clear();
@@ -195,10 +257,12 @@ impl crate::flown::Flown {
         let b = &p.flying.ship;
         let size = scene.size();
         let focal_of = |wide: f32| f64::from(size[0]) / (2.0 * f64::from(wide));
-        let (focal, own) = (focal_of(self.wide()), focal_of(self.own_wide()) / POINTS);
+        let kind = b.craft.spec().hud;
+        let points = if kind == Kind::Tablet { light::POINTS } else { POINTS };
+        let (focal, own) = (focal_of(self.wide()), focal_of(self.own_wide()) / points);
         // (Laid on the window itself, as large however wide its speed makes the view.)
         let on_window = crate::hud_outside::Outside::unit(size.map(f64::from), own);
-        let (unit, own) = if outside { (on_window, on_window) } else { (focal / POINTS, own) };
+        let (unit, own) = if outside { (on_window, on_window) } else { (focal / points, own) };
         let h = &mut self.hud;
         h.up = true;
         // (Its letters at their sizes on this window for the width the player set, as sharp and as large while the view widens with the speed; made
@@ -206,24 +270,12 @@ impl crate::flown::Flown {
         h.lettered(card, scene, (size[0], own))?;
         let [ex, ez] = self.over.under.chart.flat(self.at.up, self.over.radius());
         let lens = Lens::of([ex, self.at.y, ez], &self.at, focal, size.map(f64::from));
-        let turn = matrix_of(b.q);
-        let seen = |[o, a, u]: [[f64; 3]; 3]| Pane {
-            origin: lens.turned(sub(add(b.at, out_of(&turn, o)), lens.eye)),
-            across: lens.turned(out_of(&turn, a)),
-            up: lens.turned(out_of(&turn, u)),
-        };
-        let (pane, rim) = if outside { [h.outside.pane(&lens, unit); 2].into() } else { (seen(h.plane), seen(h.rim)) };
-        // (The eye's place across the glass: its own frame's port way, from the jumper's middle.)
-        let across = if outside { 0.0 } else { dot(sub(lens.eye, b.at), [turn[0], turn[1], turn[2]]) };
         let set = (self.controls.throttle(), self.over.radius());
         let mut flight = Flight { engine: Engine::of(&power, !b.touching), read: h.modes.read(p, set, !h.avoids.on), ..flight_of(p, set.0, set.1, self.over.under.sea()) };
         let over = height_over(p, (&self.others, self.over.light.hour.heavens.axes), &mut flight).unwrap_or(h.modes.places.me as u32);
         h.heights.told(&mut flight, over, self.when.since);
-        let rail = if outside { &h.outside.rail } else { &h.rails[usize::from(across < 0.0)] };
-        let outline = if outside { &h.outside.edge[..] } else { &h.outline[..] };
         h.painter.begin(unit);
         h.painter.own = own;
-        // (The displays: what was asked of them, and what they darken, before all else is laid.)
         let day = dot(self.at.up, self.over.light.hour.heavens.sun) > DUSK;
         let (ramp, waits) = self.boarding.as_ref().map_or(([0.0; 2], false), |b| (b.goes()[0], b.waits()));
         let dial = self.gated.as_ref().map_or_else(Default::default, |g| g.dial(self.when.played));
@@ -231,19 +283,22 @@ impl crate::flown::Flown {
         let own = !h.modes.arriving.bringing.has_it();
         let meets = [h.displays.under.meets(), h.modes.path.filter(|_| h.modes.by.is_none()).and_then(|p| p.meets).map(|m| m.after)].map(|m| m.filter(|_| own));
         let told = crate::displays::Flown::of(p, (flight.mode, flight.throttle), (self.torch.head, ramp, waits), (self.over.under.sea(), day), meets, dial);
-        let glass = crate::displays::Glass { lens: &lens, rim: &rim, rail, flat: outside.then_some(unit) };
-        h.displays.begun(&mut h.painter, &glass, h.rim, &h.rails, &told, &asked);
-        self.controls.presses |= core::mem::take(&mut h.displays.presses);
-        let from = h.painter.marks.len();
-        let mut laid = Laid { lens: &lens, rim: &rim, across, rail, on: &mut h.on, line: &mut h.line, fades: &mut h.fades };
-        let edged = edge(&mut h.painter, &mut laid, &flight);
-        let took = h.modes.arriving.bringing.since().unwrap_or(f64::INFINITY);
-        runs(&mut h.painter, &mut laid, (edged.sign, if power.engine { p.feeling.since.min(power.since).min(took) } else { f64::INFINITY }));
         let under = &self.over.under;
         let land = Land { place: &under.place, chart: &under.chart, squares: self.made.squares(), radius: self.over.radius(), sea: under.sea(), moored: &self.berths };
-        let world = h.painter.marks.len();
         h.modes.places.named = h.onland.names();
-        h.modes.lay(&mut h.painter, (&laid, &edged, &flight), (&land, &self.forest), (&self.at, b, p.high), (outline, p, &self.over), (&mut h.displays, &glass, &told, [from, world]));
+        let by = Seen { lens: &lens, unit, outside, flight: &flight, told: &told, asked: &asked, land: &land, forest: &self.forest, at: &self.at, pilot: p, over: &self.over };
+        let ([pane, stands], split, outline) = match kind {
+            Kind::Rim => {
+                let took = h.modes.arriving.bringing.since().unwrap_or(f64::INFINITY);
+                h.on_rim(&by, if power.engine { p.feeling.since.min(power.since).min(took) } else { f64::INFINITY })
+            }
+            Kind::Tablet => {
+                let sat = self.boarding.as_ref().and_then(|b| b.sitting.as_ref());
+                let place = sat.map_or_else(|| sim::seated::pilot_of(b.craft), |s| s.place);
+                h.in_cockpit(&by, sat.and_then(|s| s.eye).unwrap_or_else(|| sim::seated::eyes_of(b.craft, place)))
+            }
+        };
+        self.controls.presses |= core::mem::take(&mut h.displays.presses);
         if h.displays.ready && h.displays.small.any() {
             scene.solids_sized(&card.device, h.displays.small.size())?;
             h.displays.small.told(&card.queue, scene);
@@ -260,14 +315,14 @@ impl crate::flown::Flown {
             per_px: (1.0 / focal) as f32,
             bright: (power.up * much) as f32 * h.options.light,
             marks: 0,
-            // (None from outside: the window alone ends it.)
-            outline: if outside { 0 } else { h.outline.len() as u32 },
+            outline,
             over_land: over_land([ground.x, ground.y, ground.z]),
-            pad: 0.0,
+            split: split.min(u32::MAX as usize) as u32,
             origin: f(pane.origin),
             across: f(pane.across),
             up: f(pane.up),
             star,
+            stands: [f(stands.origin), f(stands.across), f(stands.up)],
         };
         scene.hud_told(&card.queue, &block, if h.hid { &[] } else { &h.painter.marks });
         h.took = started.elapsed();

@@ -11,13 +11,16 @@ pub mod go;
 pub mod hand;
 pub mod heights;
 pub mod hints;
+pub mod light;
 pub mod lying;
 pub mod marks;
+pub mod plates;
 pub mod point;
 pub mod ring;
 pub mod sheet;
 pub mod ship;
 pub mod small;
+pub mod tablet;
 pub mod under;
 
 use web_time::Instant;
@@ -37,7 +40,7 @@ use small::Small;
 
 /// The rail and what marks the world are so much fainter while the ring is out; the world's marks, under a display that is out.
 const FAINTER: f64 = 0.45;
-const HIDDEN: f64 = 0.92;
+pub(crate) const HIDDEN: f64 = 0.92;
 /// A controller's stick pushed so far of all its way chooses, in their ring; less, it looks at one.
 const CHOSEN: f64 = 0.75;
 /// A frame of the displays is no longer than this, s: after a wait they go on from where they were.
@@ -141,6 +144,8 @@ pub struct Displays {
     pub heights: heights::Heights,
     pub under: under::State,
     pub land: point::Point,
+    /// The HUD that stands in a cockpit as a sheet of light, where the ship has that one.
+    pub tablet: tablet::Tablet,
     /// Whether its small pictures can be drawn: their meshes on the card.
     pub ready: bool,
     /// Its mode, the last frame; the planet's radius, m.
@@ -177,6 +182,7 @@ impl Default for Displays {
             heights: heights::Heights::default(),
             under: under::State::default(),
             land: point::Point::default(),
+            tablet: tablet::Tablet::default(),
             ready: false,
             mode: None,
             radius: 0.0,
@@ -384,6 +390,9 @@ impl Displays {
     }
     /// What the cursor is on.
     fn over(&self, p: P2) -> Option<Over> {
+        if self.tablet.on {
+            return self.over_tablet(p);
+        }
         let on = |k: Icon| [p[0] - self.moves[k as usize][0], p[1] - self.moves[k as usize][1]];
         if self.called.is_out(Icon::Go)
             && let Some(s) = self.go.at(on(Icon::Go))
@@ -409,6 +418,8 @@ impl Displays {
         let dt = self.last.replace(now).map_or(0.0, |was| (now - was).as_secs_f64()).min(LONGEST);
         let rests = *self.rests.get_or_insert_with(|| [Rest::of(plane, &rails[0]), Rest::of(plane, &rails[1])]);
         let sheet = g.sheet(&rests);
+        self.tablet.on = false;
+        self.go.parted(false);
         (self.mode, self.side, self.moves) = (Some(f.mode), sheet.side, DISPLAYS.map(|k| sheet.moves(k)));
         self.asked(asked);
         self.pointing(&sheet);
@@ -477,6 +488,7 @@ impl Displays {
         }
         self.under.kept(f.body.over_floor());
         self.under.step(dt, (f.mode, f.high));
+        self.ship.hatch = f.body.craft != sim::craft::Craft::Jumper;
         self.ship.step(dt, &f.parts, f.steers);
     }
     /// What is darkened behind them, before all else is laid.
@@ -600,7 +612,13 @@ fn wrong(f: &Flown<'_>) -> Wrong {
     let mut w = Wrong::default();
     if f.parts.waits || (f.parts.ramp[1] > 0.0 && f.mode != Mode::Hover) {
         let mut said = Words::default();
-        let _ = write!(said, "{}", if f.parts.waits { "Lower the ramp? Press again" } else { "Ramp open" });
+        let words = match (f.body.craft, f.parts.waits) {
+            (sim::craft::Craft::Jumper, true) => "Lower the ramp? Press again",
+            (sim::craft::Craft::Jumper, false) => "Ramp open",
+            (_, true) => "Open the hatch? Press again",
+            (_, false) => "Hatch open",
+        };
+        let _ = said.write_str(words);
         w.said[Icon::Ship as usize] = Some(said);
     }
     for (k, words) in [(0, "The ground in "), (1, "Comes down in ")] {

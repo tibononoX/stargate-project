@@ -3,6 +3,10 @@
 //! each with its key and why it stands as it does; the one in hand pointed at on it. Nothing here asks the computer for memory.
 use core::fmt::Write;
 
+pub mod plated;
+
+use sim::craft::Craft;
+
 use super::called::eased;
 use super::hand::{Hand, Icon, Look, P2, Say, mix, soft};
 use super::sheet::ship_spine;
@@ -64,6 +68,8 @@ pub struct State {
     ramp: f64,
     waits: bool,
     engine: bool,
+    /// Its way in is a hatch, not a ramp.
+    pub hatch: bool,
 }
 impl State {
     /// What Enter does to the part in hand, as the hints say it.
@@ -71,10 +77,32 @@ impl State {
         match (self.hand, self.ramp > 0.0) {
             (ENGINE, _) => engine_does(self.engine),
             (LIGHTS, _) => "Lights",
-            (_, false) if self.waits => "Confirm: open the ramp",
-            (_, false) => "Open the ramp",
-            (_, true) => "Shut the ramp",
+            (_, false) if self.waits => {
+                if self.hatch {
+                    "Confirm: open the hatch"
+                } else {
+                    "Confirm: open the ramp"
+                }
+            }
+            (_, false) => {
+                if self.hatch {
+                    "Open the hatch"
+                } else {
+                    "Open the ramp"
+                }
+            }
+            (_, true) => {
+                if self.hatch {
+                    "Shut the hatch"
+                } else {
+                    "Shut the ramp"
+                }
+            }
         }
+    }
+    /// How far its engine has come up.
+    pub fn engine(&self) -> f64 {
+        self.parts[0]
     }
     pub fn on(&mut self, by: isize) {
         self.hand = self.hand.saturating_add_signed(by).min(NAMES.len() - 1);
@@ -151,7 +179,7 @@ pub fn ship(h: &mut Hand<'_>, small: &mut Small, s: &State, (out, form, hand): (
         let fly = !t.mode.folded();
         let model = model(s.lean, t.now, fly);
         let a = t.head[0] * 0.25;
-        let view = seen([21.4 * a.sin(), 7.6 - t.head[1] * 2.0, -21.4 * a.cos()], &model, t.parts.ramp[0]);
+        let view = seen([21.4 * a.sin(), 7.6 - t.head[1] * 2.0, -21.4 * a.cos()], &model, (t.body.craft, t.parts.ramp[0]));
         picture(small, &view, &model, s, (form, hand, wrong, fly), t);
         h.alpha(all, |h| {
             small.lay(h, Room::Ship, AT);
@@ -170,10 +198,9 @@ pub fn ship(h: &mut Hand<'_>, small: &mut Small, s: &State, (out, form, hand): (
 const SEEN: P2 = [0.385, 1.1];
 const FITS: P2 = [16.0, 170.0];
 /// From its eye: over its rows however steep it lies, its ramp down or not: seen from farther where it is taller than its room, and that much higher.
-fn seen(eye: V3, model: &super::small::M4, ramp: f64) -> View {
+fn seen(eye: V3, model: &super::small::M4, (craft, ramp): (Craft, f64)) -> View {
     let of = |wide: f64, at: f64| View::of(Room::Ship, eye, [0.0, at, 0.1], wide, 0.0);
-    // (Its hull's corners, its pods', its ramp's end.)
-    let corners = [[1.9, 2.75, -4.1], [1.6, 2.75, 1.0], [1.6, 0.0, 4.5], [1.9, 0.0, -2.6], [3.1, 0.1, -2.9], [3.1, 0.1, 1.5], [1.1, mix(2.4, -0.4, ramp), mix(-4.1, -5.9, ramp)]];
+    let corners = (craft.spec().little.corners)(ramp);
     let reaches = |v: &View| {
         corners.iter().flat_map(|c| [*c, [-c[0], c[1], c[2]]]).fold([f64::INFINITY, f64::NEG_INFINITY], |r, c| {
             let y = v.point(turns::put(model, c))[1];
@@ -328,7 +355,7 @@ mod tests {
             for a in [0.0, 0.0625, -0.0625_f64] {
                 for ramp in [0.0, 1.0] {
                     let model = model([k % 3, k / 3 % 3, k / 9].map(|v| f64::from(v) - 1.0), 0.0, false);
-                    let v = seen([21.4 * a.sin(), 7.6, -21.4 * a.cos()], &model, ramp);
+                    let v = seen([21.4 * a.sin(), 7.6, -21.4 * a.cos()], &model, (Craft::Jumper, ramp));
                     for c in [[1.9, 2.75, -4.1], [1.6, 0.0, 4.5], [3.1, 0.1, -2.9], [1.1, mix(2.4, -0.4, ramp), mix(-4.1, -5.9, ramp)]] {
                         for x in [c[0], -c[0]] {
                             let y = v.point(turns::put(&model, [x, c[1], c[2]]))[1];

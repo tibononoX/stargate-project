@@ -316,6 +316,10 @@ impl State {
         }
         f
     }
+    /// Whether it may set down where it is; none: not known yet.
+    pub fn landing(&self) -> Option<Landing> {
+        self.landing
+    }
     /// The nearest clear place, where it may not set down where it is: how far and which way.
     pub fn nearest(&self) -> Option<(f64, Sign)> {
         let s = self.list().first().filter(|_| matches!(self.landing, Some(Landing::Refused(_))))?;

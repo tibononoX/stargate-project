@@ -10,6 +10,7 @@ mod fit;
 pub mod hatch;
 mod hold;
 pub mod line;
+pub mod lit;
 pub mod low;
 pub mod marks;
 pub mod moves;

@@ -5,6 +5,7 @@
 use std::sync::LazyLock;
 
 use forms::jumper::hull::Jumper as Model;
+use forms::jumper::lit::Lit;
 use forms::jumper::solid::Floor;
 use forms::teltak::solid::HullSolid;
 
@@ -13,9 +14,11 @@ use crate::seated::Place;
 use crate::ship::{Body, Flight, V3};
 
 pub mod jumper;
+pub mod known;
 pub mod teltak;
+pub use known::ShipId;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Craft {
     #[default]
     Jumper,
@@ -24,11 +27,31 @@ pub enum Craft {
 /// All of them, as they are parked by a gate; the first is the one at hand there.
 pub const ALL: [Craft; 2] = [Craft::Jumper, Craft::Teltak];
 
+/// Which HUD it has: lines on its windshield along that one's rim; or a sheet of light that stands over its console, its screens on it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hud {
+    Rim,
+    Tablet,
+}
+/// It in small, in light, as its HUD shows it: what it is made of, its parts told apart; where each of those is, its way in so far open, its pods or its wings so far out (each 0 to 1), and
+/// how many there are; which of its four colours each has (its hull's, its glass', its way in's, its pods' or its wings'); how much of its size it is drawn at, so as to look as large as the
+/// jumper, and how much lower, m; the corners it then reaches to, its way in so far open (port's: its starboard is the same).
+pub struct Little {
+    pub lit: fn() -> Lit,
+    pub posed: fn(f64, f64, &mut [forms::jumper::pods::Place; LITTLE]) -> usize,
+    pub of: fn(usize) -> usize,
+    pub size: f64,
+    pub lower: f64,
+    pub corners: fn(f64) -> [V3; 7],
+}
+/// So many parts at the most.
+pub const LITTLE: usize = forms::jumper::lit::PARTS;
 /// What a ship is.
 pub struct Spec {
     /// Its name as it is said ("the Tel'tak"), and as it is kept in a file.
     pub name: &'static str,
     pub key: &'static str,
+    pub hud: Hud,
     /// Its name on a display, where it stands among other things; how high it is over what it stands on, m.
     pub sign: &'static str,
     pub tall: f64,
@@ -45,6 +68,7 @@ pub struct Spec {
     /// It at a level of detail, 0 the finest; how far from its foot any of it reaches, m, all of it out.
     pub model: fn(usize) -> Model,
     pub reach: f64,
+    pub little: Little,
     /// Seen from outside, how much farther off it is than the jumper, and all of that view's own lengths with it.
     pub outside: f64,
     /// Its headlight: where it is in the frame it is made in, the way it points.

@@ -273,21 +273,29 @@ pub(crate) fn foot(l: &Laid<'_>, sign: f64) -> Option<([f64; 2], [f64; 2], [f64;
     let up = [n[0] / ln, n[1] / ln];
     Some((foot, if up[1] <= 0.0 { [-up[1], up[0]] } else { [up[1], -up[0]] }, up))
 }
+/// Where it stands on the window, its ways right and up there.
+type On = ([f64; 2], [f64; 2], [f64; 2]);
 /// The hologram this frame, out of the sill's middle before the eye (the edge laid first: `sign`, the side of its rail the glass is on).
 pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, &Shown), kept: &mut Kept) {
-    let Some(of) = r.of else { return };
-    let Some((foot, right, up)) = foot(l, sign) else { return };
-    if kept.bare {
-        return said(p, (foot, right, up), shown.landing, (kept.word, kept.nearest));
+    let Some(on) = foot(l, sign).filter(|_| r.of.is_some()) else { return };
+    if !kept.bare {
+        standing(p, (on, p.unit, true), (r, shown), kept);
     }
+    said(p, on, shown.landing, (kept.word, kept.nearest));
+}
+/// Itself alone, its front's foot at a place of the window (px), its ways right and up there (units), so many px a point; on a beam of light or not.
+pub fn standing(p: &mut Painter, ((foot, right, up), unit, beams): (On, f64, bool), (r, shown): (&Relief, &Shown), kept: &mut Kept) {
+    let Some(of) = r.of else { return };
     let now = web_time::Instant::now();
     let part = kept.part(now);
     let radius = kept.zoomed(kept.wide.unwrap_or(RADII[of.2]), now);
-    let mut view = View::of(radius, (foot, right, up, p.unit), *shown, r.height(shown.at).unwrap_or(0.0));
+    let mut view = View::of(radius, (foot, right, up, unit), *shown, r.height(shown.at).unwrap_or(0.0));
     let ground = Ground::of(r, &view);
     kept.low += (ground.low - kept.low) * part;
     view.stood(foot, kept.low);
-    beam(p, (foot, right, up));
+    if beams {
+        beam(p, (foot, right, up));
+    }
     if kept.depths.capacity() < MOST {
         kept.depths.reserve(MOST);
         kept.order.reserve(MOST);
@@ -327,7 +335,6 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
     far_first(p, from, kept);
     kept.picture.told();
     kept.picture.mark(p);
-    said(p, (foot, right, up), shown.landing, (kept.word, kept.nearest));
     kept.view = Some(view);
 }
 

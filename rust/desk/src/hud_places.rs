@@ -67,6 +67,8 @@ pub struct Places {
     side: f64,
     /// The body picked as it was marked this frame: it goes by and by too as another world takes the jumper.
     aimed: Option<Marking>,
+    /// How far what is picked is and how soon it is there, as it was marked this frame.
+    pub far: Words,
 }
 /// So long the marks of one world take to give way to another's, s: at once, they told the frame in which its own took the jumper (the owner, 2026-12-25:
 /// "user shouldn't be able to tell when it happens").
@@ -148,6 +150,7 @@ impl Places {
         let mut m = destined(h, at, radius);
         m.of = h.bodies.iter().find(|b| b.at == at).and_then(|b| b.id);
         self.aimed = m.of.map(|_| m);
+        self.far = m.said;
         match g.point(m.way) {
             Some(Marked::Away(at, dir)) => pointed(p, g, (at, dir), GOLD, (name, m.said.as_str())),
             Some(Marked::Seen(w)) => {
