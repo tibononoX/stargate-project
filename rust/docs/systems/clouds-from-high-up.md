@@ -53,7 +53,7 @@ No streak is made by stretching the globe's own coordinates along a wind that tu
 
 ## Cost
 
-Not timed yet. On the card, while on: the weather's map at 256 points a face (143 MB at 512: from high up it is read coarser than either) and the shapes (some 10 MB), for this world and for each drawn beside.
+2.05 ms a frame at 2560 × 1440 over a half-clouded view from 2,500 km (the pass 1.95 ms; the land 7.68 ms without, 9.73 with; 117 frames a second, then 94), RTX 4060 Ti, 2026-12-27, `desk/tests/clouds.rs` in a `--timing` turn. Off, or lower than 18 km: nothing. Each world drawn beside with its own adds its own pass, not timed. On the card, while on: the weather's map at 256 points a face (143 MB at 512: from high up it is read coarser than either) and the shapes (some 10 MB), for this world and for each drawn beside.
 
 ## State
 

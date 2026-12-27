@@ -684,6 +684,7 @@ impl Flown {
         pool.all_hands(false);
         self.solid.wait();
         println!("all of it in {:.2} s", from.elapsed().as_secs_f64());
+        self.load.over();
         Ok(())
     }
 }

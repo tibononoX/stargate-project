@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, lined, made/blocks, made/ground, made/inputs, sums
+//! uses: bound, lined, made/blocks, made/ground, made/inputs, steps, sums
 
 // Four points' two rivers each as their slots are kept (slotPacked), told apart where one is read: unpacked all at once they were a hundred numbers held
 // for each pixel of the land, near a river or not.
@@ -390,6 +390,8 @@ fn waterOn(w: Water_, h: f32, lies: vec2f, px: f32, from_: f32) -> vec4f {
     let bank: f32 = bankBy(w, i, W);
     let wide: f32 = bank / 0.35;
     var z: f32 = riverBed(r.x, W, threads, lies, bank);
+    // (Its pools under its steps, its lips over them: steps.wgsl.)
+    z += max(0.0, z - bank) * dot(stepPools_, vec4f(vec4i(i) == vec4i(0, 1, 2, 3)));
     let keep: f32 = keepOf(w, i, lies, true);
     z *= keep;
     let d: f32 = z - bank - 2.0 * (1.0 - clamp(2.0 * held - 1.0, 0.0, 1.0)) * (bank + deepOf(ownOf(W, threads)) + 0.5) - 0.04 * max(0.0, s - bedOf(W, threads) - wide) - 60.0 * (1.0 - keep);

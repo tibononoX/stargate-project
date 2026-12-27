@@ -67,7 +67,7 @@ The program's own use of all this: a world made from its seed, flown over from i
 
 **Shown as a viewer asks** (`posed.rs`, 2026-12-22): `Flown::posed` (`Posed`: the jumper's look and level, the gate's ring, chevrons and footing (`gate_high`), the DHD lit, the man at a spot; the eye then not kept over the ground), none in the game: [the Model Viewer](the-model-viewer.md); `Flown::ship_level`, `dhd_foot`.
 
-Door sum: `66493874`
+Door sum: `077de0b3`
 
 ## In and out
 
@@ -105,7 +105,7 @@ Nothing: it is the plainest use there is, and goes when `sim` and `game` come.
 
 ## Why so
 
-It waits for its world before it opens, a loading screen drawn meanwhile (`Flown::new_told`). A trip shows nothing to wait for: its world is made ahead, unseen ([the trip through](the-trip-through.md)).
+It waits for its world before it opens, a loading screen drawn meanwhile (`Flown::new_told`); how long all of it took is kept with the turn it is in (`Load::over`). A trip shows nothing to wait for: its world is made ahead, unseen ([the trip through](the-trip-through.md)).
 
 ## Cost
 
