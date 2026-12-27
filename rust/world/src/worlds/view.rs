@@ -10,6 +10,7 @@ use crate::map::crew::Crew;
 use crate::map::ways::{V3, dot, unit};
 use crate::numbers::covers::Cover;
 use crate::patch::trees::tile_at;
+use crate::tiles::finest::Afar;
 use crate::tiles::sights::{Kind, Sight};
 use crate::tiles::{Lists, TileKey, TileNumbers};
 
@@ -55,8 +56,8 @@ pub struct View {
     pub highest: f64,
 }
 
-/// The land as a view reads it: by its map's finest squares; or by them near the gate alone, by a level coarser past that, far fewer to make. Each made once, all that a view
-/// asks for made and read by the crew at once.
+/// The land as a view reads it: as it is drawn, by its map's finest squares; or so near the gate alone, past that straight off a coarser level's squares, far fewer to make and
+/// a thousand times sooner read. Each made once, all that a view asks for made and read by the crew at once.
 pub struct Land<'a> {
     crew: Crew<'a>,
     far_by: Option<u32>,
@@ -89,16 +90,22 @@ impl<'a> Land<'a> {
             r.get_mut().unwrap_or_else(PoisonError::into_inner).moved();
         }
     }
-    /// The level a place is read by; none: the finest.
-    fn level(&self, p: &Placed, d: V3) -> Option<u32> {
-        self.far_by.filter(|_| (d[0] * d[0] + d[2] * d[2]) * p.globe.radius * p.globe.radius > BY_IT * BY_IT)
+    /// The place as a coarser level has it, where it is read so; none: as it is drawn.
+    fn afar(&self, p: &Placed, d: V3) -> Option<Afar> {
+        let level = self.far_by.map(|l| l.min(p.lattice.finest)).filter(|l| *l > 0);
+        level.filter(|_| (d[0] * d[0] + d[2] * d[2]) * p.globe.radius * p.globe.radius > BY_IT * BY_IT).map(|l| Afar::new(p.globe.to_map(d), p.mapped.map.radius_km, l))
     }
     /// The squares these places are read by made, those that are not.
     fn make(&mut self, p: &Placed, ways: impl Iterator<Item = V3>) {
         let (mut keys, mut all) = (Vec::with_capacity(8), Vec::new());
         for d in ways {
-            let lattice = self.level(p, d).map_or(p.lattice, |l| p.lattice.no_finer(l));
-            lattice.reads(tile_at(lattice, p.globe.to_map(d)).0, &mut keys);
+            match self.afar(p, d) {
+                Some(a) => {
+                    keys.clear();
+                    keys.push(a.tile);
+                }
+                None => p.lattice.reads(tile_at(p.lattice, p.globe.to_map(d)).0, &mut keys),
+            }
             for key in &keys {
                 if !self.kept.contains_key(key) && !all.contains(key) {
                     all.push(*key);
@@ -128,14 +135,21 @@ impl Reads<'_, '_> {
     /// The ground there held; none: it cannot be.
     fn hold(&mut self, p: &Placed, d: V3) -> Option<&Ground> {
         let kept = &self.land.kept;
-        self.ground.by(self.land.level(p, d));
         self.ground.hold(p, d, |k| kept.get(&k).map(|t| &**t)).then_some(&*self.ground)
     }
     fn at(&mut self, p: &Placed, d: V3) -> Option<Seen> {
+        if let Some(a) = self.land.afar(p, d) {
+            let ([bed, top], dry) = (a.read(self.land.kept.get(&a.tile)?), p.mapped.map.kit.no_water > 0.5);
+            return Some(Seen { top: if dry { bed } else { bed.max(top) }, wet: !dry && top > bed });
+        }
         let (bed, deep) = self.hold(p, d)?.wet(p, d);
         Some(Seen { top: bed + deep.max(0.0), wet: deep > 0.0 })
     }
+    /// None where it is not read as it is drawn.
     fn cover(&mut self, p: &Placed, d: V3) -> Option<Cover> {
+        if self.land.afar(p, d).is_some() {
+            return None;
+        }
         Some(self.hold(p, d)?.here(p, d)).filter(|h| h.water <= 0.0).map(|h| h.cover)
     }
 }
