@@ -31,7 +31,7 @@ Part of [the person made anew](../30-the-person.md). Read in the code on 2026-12
 | **Four views**, V: near, middle, far behind him, and through his eyes (the first) | [C] `sim/src/rig.rs` `View::ALL` |
 | **Through his eyes he has no body.** Nothing of him is drawn: no hands, no legs; only his shadow | [C] `sim/src/person/told.rs` `shown`: `!eyes` |
 | **The view** | 91.5 degrees wide at first, a setting; it moves with his head at 0.75, and one setting, "motion", quiets that and the jumper's sway together | [C] `ui/src/settings.rs` `WIDE`, `motion`; `desk/src/walking.rs` `HEAD_BOB` |
-| **Keys** | W A S D, Shift sprints, Left Alt walks, Space jumps, C crouches; F uses, V the view, T the flashlight, M the map. The eight on foot are bound as one likes; F, V and T are fixed. A controller does all of it | [C] `sim/src/binds.rs` `FootKeys`; `desk/src/controls.rs` `OWN` |
+| **Keys** | W A S D, Shift sprints, Left Alt walks, Space jumps, C crouches; F uses, V the view, T the flashlight, M the map. All bound as one likes: the eight of walking, and the game's own keys beside them. A controller does all of it | [C] `sim/src/binds.rs` `FootKeys`; `ui/src/controls.rs` `own` |
 | **Using things** | F, on what one looks at: the jumper's ramp, door and seats; the Tel'tak's doors; the DHD (F held frees the cursor over its dial). The corner says what F would do | [C] `desk/src/boarding.rs` `looked_at`, `says`; `sim/src/dhd_use.rs`; `desk/src/hinted.rs` |
 | **Each thing its own way.** The jumper's parts, the DHD and the Tel'tak each have their own code for being looked at and used: nothing is shared | [C] the same |
 | **His hand** never goes to what he uses | [C] `desk/src/dhd_hand.rs` moves a pointer, no arm |

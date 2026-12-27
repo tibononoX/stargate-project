@@ -42,7 +42,7 @@ What he wears and has, what is in his hand, and anything dropped, by its world a
 
 | | The rule to leave room for | From |
 |---|---|---|
-| **A fall** | By the speed he lands at, so that every pull is right by itself: nothing under 5 m/s (1.3 m on the Earth), hurt from 7.5 (2.9 m), dead from 15 (11.5 m) [sum, G]. On a small moon a fall of 20 m is nothing | Two storeys injure, seldom kill; guarded from 1.8 m [W] |
+| **A fall** | By the speed he lands at, so that every pull is right by itself: nothing under 5 m/s (1.3 m on the Earth), hurt from 7.5 (2.9 m), dead from 15 (11.5 m) [sum, G]. On a small moon of a sixth of the pull a fall of 7 m is nothing | Two storeys injure, seldom kill; guarded from 1.8 m [W] |
 | **Cold** | By the weather's own air and wind: minutes to hours in air; water at 10 °C kills in an hour, near freezing in 15 min [W] | |
 | **No air** | 6 to 8 s awake in none at all; 30 to 60 s at 9 km of the Earth's air, minutes at 7.6 km [W: the time of useful consciousness] | |
 | **What answers them** | Sets of clothes ([part 2](02-the-model.md)): cold gear, a suit; the jumper, whose ramp already warns of no air outside [C] | |

@@ -29,7 +29,7 @@ Every game settles it. The two ends [W: Holden, "Code vs Data Driven Displacemen
 | Move | The rule | Its motion from |
 |---|---|---|
 | **Sidestep, step back** | Through his eyes his body faces where he looks; behind him, as today | 100STYLE: walks and runs ahead, back and aside, standing, and the changes between, one actor, 60 a second, CC BY 4.0 [W]. Our pages found it slow for a run (1.3 m/s [D]): the walks and the crouch from it, runs from Carnegie Mellon's |
-| **A sharp turn back** | As today | Ohio State's Male 2, "Walks/Turns", 22 files [W]: we use this actor already, perhaps not these |
+| **A sharp turn back** | As today | Ohio State's Male 2 lists "Walks/Turns", 22 files [W]: we use this actor already, perhaps not these; whether they are plain turns or his martial ones the page does not say |
 | **Crouched walking** | As today (0.95 m/s) | 100STYLE, "Crouched" [W] |
 | **Up and over** | Before an edge, Space or going on: under 0.6 m he steps or jumps; to 1.2 m, hands on it and a knee up, 0.7 s; to 2.3 m, a pull up, 1.4 s; higher, no. His hands stay where they hold, his body goes where his arms reach (the web game's rule [D]) | By formula first, as the web game did; Quaternius' `CLIMB_UP_1M` (CC0, made by hand [W]) and Carnegie Mellon's climbs [M] to make it a person's |
 | **Jumps and landings** | As today | Carnegie Mellon's jumps [D: its row in KNOWLEDGE] |

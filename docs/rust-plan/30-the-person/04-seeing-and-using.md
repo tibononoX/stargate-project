@@ -29,9 +29,9 @@ What the pages give: a desktop's view 90 to 100 degrees wide, a console's 60, a 
 | How much the view moves with his head | One slider with the jumper's sway [C] | Its own, 0 to 100 % |
 | The view wider as he runs | 0 to some degrees, fixed [C: `wider_jog`, `wider`] | A slider, 0 to 100 % |
 | The view shaken as he lands | None | With the landing's gesture (PE6), a slider, 0 at first |
-| A dot in the view's middle | None on foot | Off, small, or only while something can be used |
+| A dot in the view's middle | The interface has a reticle's strength [C: `ui/src/settings.rs`]; whether anything shows on foot was not looked at | Off, small, or only while something can be used |
 | The mouse's and stick's speed, turned upside down | There [C: `rig.rs` `mouse`, `invert`] | Kept [basic] |
-| Every key and button bound as one likes | The eight of walking; F, V and T fixed [C] | F, V, T and all the new ones too [basic] |
+| Every key and button bound as one likes | All of them [C] | The new ones too [basic] |
 | **Held or pressed** | Sprint and crouch held, walk pressed [C] | Each of sprint, crouch and walk: held, or pressed once [intermediate: "avoid holding buttons down"]. Nothing asks for two keys at once |
 | "Weight" | | [Part 3](03-moving.md) |
 | No harm | | [Part 5](05-carried-and-surroundings.md) [intermediate: practice without failing] |
