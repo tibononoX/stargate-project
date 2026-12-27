@@ -40,16 +40,10 @@ fn seaFirst(d: vec3f, q: vec3f, px: f32, up: f32, m: vec4f, w: vec4f) -> Sea_ {
   s.season = s.k.x * mix(fr.u_turned[1].w, fr.u_turned[0].w, smoothstep(-0.05, 0.05, (fr.u_toMap * d).y));
   s.stands = floorStands(d, q, px, m.x, s.mountains);
   // (Over a kilometre down the sea's own colour is all there is, the same however deep: `seaOver`.)
-  let top: f32 = m.x - w.x + s.stands.y;
-  s.told = s.lakes <= 0.0 && top < -1000.0;
+  s.told = s.lakes <= 0.0 && m.x - w.x + s.stands.y < -1000.0;
   // (No ice comes near water this warm, whatever its floor does.)
   let warm: vec2f = m.y - fr.u_land.z * s.stands;
   s.icy = warm.y + s.season <= 8.5 || warm.y + s.k.x <= 5.5;
-  // (With no ice, from some 300 m down too, past its banks and its reefs, by how much its soft noise draws its depth out there, `seaSeen`'s: a kilometre is where that
-  // is the most it can be. Under a coast from 12 km up a sixth of the sea's pixels, 0.6 ms of 11.4 at 2560x1440, 2026-12-27.)
-  if (!s.icy && !s.told && s.lakes <= 0.0 && top < -260.0 && w.x - m.x > 130.0) {
-    s.told = -top * exp(farRough(d, px) / 400.0) > 262.0 + 1.27 * (15.0 + 150.0 * s.mountains) * hiddenForms(px);
-  }
   if (s.icy) {
     s.country = 0.6 * mix(lookAt_(20, LOOK20_, q, 97), 0.5, blurred(px, 26000.0)) + 0.4 * mix(lookAt_(21, LOOK21_, q, 98), 0.5, blurred(px, 7300.0));
     // (How wide its ice's border is: the far land's lines' own, by its slope there and its roughness across a pixel.)
