@@ -2,9 +2,7 @@
 //! blows, a palm out over the sea. A way on the chart, how far its tip leans, how much its windward side is shorn.
 use base::sums::smooth;
 
-use crate::map::MapPlan;
-use crate::map::climate::{Winds, latitude_of};
-use crate::map::ways::{RAD, V3, cross, dot, unit};
+use crate::map::ways::{RAD, V3, dot, unit};
 use crate::moment::Chart;
 use crate::numbers::kinds::Kind;
 use crate::woods::{AGES, Standing};
@@ -17,9 +15,12 @@ const CROWDED: f64 = 1.0;
 /// broadleaf's: 2° at a pole, 4° at a locked world's edge of day.
 const OPEN: [f64; 4] = [5.0, 2.0, 8.0, 8.0];
 const SUN_SIDE: [f64; 2] = [2.0, 4.0];
-/// The wind, m/s, over open land in the belts' strongest (forms' `TreePlace::wind`): nothing under the first, at the second 25° to the lee and its windward
-/// side 0.6 shorn (Griggs and Putnam); a little more beyond, to carpeting.
-pub const OPEN_WIND: f64 = 3.0;
+/// How far north its sun leans at four moments of its year, evenly: the year its wind is the mean of.
+const YEAR: [f64; 4] = [0.0, 1.0, 0.0, -1.0];
+/// What land that trees stand on, 0.3 m rough, leaves of the wind over open grass, 0.03 m rough.
+const ROUGH: f64 = 0.7;
+/// The wind, m/s: nothing under the first, at the second 25° to the lee and its windward side 0.6 shorn (Griggs and Putnam); a little more beyond, to
+/// carpeting.
 const WIND: [f64; 2] = [3.0, 9.0];
 const THROWN: f64 = 25.0;
 const SHORN: f64 = 0.6;
@@ -161,49 +162,39 @@ pub fn sun_side(d: V3, sunward: Option<V3>) -> V3 {
     along.map(|c| c / l * sine * by)
 }
 
-/// The way its prevailing wind blows to at the way `d` (its map's frame), along the ground, as long as it is strong there (1 in a belt's middle, less where
-/// one gives way to the next, its calms).
-pub fn lee_of(winds: &Winds, d: V3) -> V3 {
-    let d = unit(d);
-    if winds.sunward.is_some() {
-        return winds.at(d).map(|c| -c);
+/// The wind that always blows at the way `d` (its map's frame), along the ground, m/s over open land: the one wind (`Placed::wind`), its mean over the
+/// year, the way it blows to. Where a monsoon turns it about, little is left.
+pub fn lasting(p: &Placed, d: V3) -> V3 {
+    let mut all = [0.0; 3];
+    for lean in YEAR {
+        let w = p.wind(d, lean);
+        all = core::array::from_fn(|k| all[k] + w.to[k] * w.speed / YEAR.len() as f64);
     }
-    let east = unit([d[2], 0.0, -d[0]]);
-    let north = cross(d, east);
-    let mut from = [0.0; 3];
-    for (w, e, n) in winds.eased(latitude_of(d, None)).into_iter().flatten() {
-        from = core::array::from_fn(|k| from[k] + w * (east[k] * e + north[k] * n));
-    }
-    // (Each belt's own about a unit long.)
-    let strongest = (0.95f64 * 0.95 + 0.3 * 0.3).sqrt();
-    from.map(|c| -c / strongest)
+    all
 }
 
-/// The same at a place of the planet, on a chart: x and z, as long as it is strong there.
+/// The same at a place of the planet, on a chart: x and z, m/s.
 pub fn lee_on(p: &Placed, chart: &Chart, way: V3) -> [f64; 2] {
-    let g = p.globe.from_map(lee_of(&Here::of(p).winds, p.globe.to_map(way)));
+    let g = p.globe.from_map(lasting(p, p.globe.to_map(way)));
     let [right, _, back] = chart.frame(way);
     [dot(g, right), dot(g, back)]
 }
 
-/// What a world gives each of its trees alike: its winds, its sea's level over the gate's ground (none without one), its wind over open land as its
-/// air pushes, m/s (`OPEN_WIND` in the Earth's air).
+/// What a world gives each of its trees alike: the point under its sun if it is locked to it, its sea's level over the gate's ground (none without one),
+/// what its trees feel of a wind over open land, by how rough their land is and how hard its air pushes.
 #[derive(Clone, Copy, Debug)]
 pub struct Here {
-    pub winds: Winds,
+    pub sunward: Option<V3>,
     pub sea: Option<f64>,
-    pub wind: f64,
+    pub felt: f64,
 }
 impl Here {
     pub fn of(p: &Placed) -> Here {
-        Here::by(&p.mapped.plan, &p.mapped.facts.env, p.mapped.map.kit.no_water > 0.5, p.globe.land[0])
-    }
-    /// The same from its map's plan, its air, whether it is dry and its sea's level over the gate's ground.
-    pub fn by(plan: &MapPlan, env: &rules::environment::Environment, dry: bool, sea: f64) -> Here {
-        let winds = Winds { tropics: plan.tropics, jets: plan.jets, retrograde: plan.retrograde, sunward: plan.sunward };
         // (A wind pushes as its air's weight: as fast a wind as pushes as hard in the Earth's air, at 15 °C.)
-        let air = env.atmosphere.pressure * rules::environment::mean_molar_mass(&env.atmosphere) / 29.0;
-        Here { winds, sea: (!dry).then_some(sea), wind: OPEN_WIND * air.max(0.0).sqrt() }
+        let air = &p.mapped.facts.env.atmosphere;
+        let push = (air.pressure * rules::environment::mean_molar_mass(air) / 29.0).max(0.0).sqrt();
+        let dry = p.mapped.map.kit.no_water > 0.5;
+        Here { sunward: p.mapped.plan.sunward, sea: (!dry).then_some(p.globe.land[0]), felt: ROUGH * push }
     }
     /// One standing tree as its bend is worked out on the chart `chart` (`Standing::on`), of so a habit.
     pub fn tree(&self, p: &Placed, chart: &Chart, s: &Standing, habit: Habit) -> Tree {
@@ -219,8 +210,8 @@ impl Here {
             let g = p.globe.from_map(v);
             [dot(g, right), dot(g, back)]
         };
-        let lee = on(lee_of(&self.winds, d));
-        Round { sun: on(sun_side(d, self.winds.sunward)), lee, high: p.high(way) }
+        let lee = on(lasting(p, d));
+        Round { sun: on(sun_side(d, self.sunward)), lee, high: p.high(way) }
     }
     /// One standing tree by what is the same round it (`round`).
     pub fn with(&self, r: &Round, p: &Placed, chart: &Chart, s: &Standing, habit: Habit) -> Tree {
@@ -239,11 +230,11 @@ impl Here {
             over_sea: self.sea.map(|_| over_sea),
             sun: r.sun,
             lee: flat_unit(r.lee),
-            wind: self.wind * strength.min(1.0) * ridge * (1.0 + SHORE * shore),
+            wind: self.felt * strength * ridge * (1.0 + SHORE * shore),
         }
     }
 }
-/// What is the same for the trees round a place (`Here::round`): its sun's side and its wind's way on the chart (`Tree`'s), its map's cell's height
+/// What is the same for the trees round a place (`Here::round`): its sun's side (`Tree`'s) and its lasting wind, m/s, on the chart, its map's cell's height
 /// over the gate's ground, m.
 #[derive(Clone, Copy, Debug)]
 pub struct Round {
