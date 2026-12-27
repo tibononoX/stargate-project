@@ -111,7 +111,7 @@ fn landShown_(c: vec3f, q: vec3f, d: vec3f, tone: f32, much: f32, px: f32) -> ve
     let told: f32 = world_.ownForms_ * min(1.0, (cw9_ + cw18_) / max(kinds.y, 0.01)) * (1.0 - smoothstep(14.0, 70.0, px));
     let dark: f32 = (1.0 - told) * graded_(-0.8 * tone + rags - 0.08);
     let long_: f32 = 0.65 * sheetLong_(p, vec4i(3, 5, 1, -1), 3230).x + 0.35 * sheetLong_(p, vec4i(8, 13, 3, -2), 3231).x - 0.5;
-    let pale: f32 = (1.0 - told) * on * (1.0 - smoothstep(25.0, 90.0, px)) * past_(long_ + 0.25 * n.y + 0.12 * tone - 0.1, 0.04 + 0.2 * min(1.0, px / 60.0) + 0.1 * near_);
+    let pale: f32 = (1.0 - told) * on * (1.0 - smoothstep(25.0, 90.0, px)) * past_(long_ + 0.25 * n.y + 0.12 * tone - 0.1, 0.32);
     var s: vec3f = mix(vec3f(1.0), vec3f(0.8, 0.78, 0.78), dark) * mix(vec3f(1.0), vec3f(1.13, 1.1, 1.05), pale);
     s *= 1.0 + 0.2 * uneven;
     by += kinds.y * s;
