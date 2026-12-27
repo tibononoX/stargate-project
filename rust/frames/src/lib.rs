@@ -1,11 +1,16 @@
 //! The frame tiles (the owner's request, 2026-12-21): a video on this computer as tiles of its frames, to find a shot of the show quickly.
 //! A program of its own, for the kit of tools to come: `frames [video] [--ffmpeg=<folder>]` (docs/systems/frame-tiles.md). Its door for
 //! the Ascended Editor's Tools (docs/ascended-editor-plan, part 03 §5): `FrameTiles` (`new`, `open`, `ui`, `set_budget`), `HELP`, `is_video`.
+mod act;
 mod app;
 pub mod bar;
 pub mod decode;
 pub mod gallery;
 mod grid;
+mod head;
+mod icons;
+mod large;
+mod layout;
 pub mod names;
 pub mod outside;
 mod page;
@@ -14,17 +19,18 @@ pub mod resources;
 pub mod scan;
 pub mod select;
 pub mod settings;
-mod side;
 pub mod spacing;
 pub mod store;
+mod tags;
 pub mod transfer;
 mod viewer;
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
-pub use app::{BUDGET, Choice, FrameTiles, TALL, TILE, WIDE, shares};
-pub use page::{HELP, TILE_KEYS, VIDEOS, VIEW_KEYS, is_video};
+pub use app::{BUDGET, Choice, FrameTiles, TILE, shares};
+pub use layout::{TALL, WIDE};
+pub use page::{HELP, PICTURE_KEYS, TILE_KEYS, VIDEOS, VIEW_KEYS, is_video};
 
 /// What the threads beside the window send the tool; each wakes the window.
 pub enum Msg {
@@ -46,8 +52,12 @@ pub enum Msg {
     Saved(Result<String, String>),
     /// Frames or pictures tagged in the show's resources, or why not.
     Kept(Result<String, String>),
-    /// A picture of the resources read for its tile (none: it can't be).
-    Thumb(String, Option<Vec<u8>>),
+    /// These frames, kept: no longer chosen.
+    Framed(Vec<u64>),
+    /// A picture of the resources read at this size, for its tile or large (none: it can't be).
+    Thumb(String, [u32; 2], Option<Vec<u8>>),
+    /// The videos in the folder of the one opened, by name.
+    Beside(Vec<PathBuf>),
     /// The tags and the index of the resources in this folder, read (or why they can't be).
     Shelf(PathBuf, Result<resources::Read, String>),
     /// A tag added, by the name it is kept under; or why not.
