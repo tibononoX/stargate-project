@@ -7,7 +7,7 @@ use rules::environment::Biome;
 use rules::system::Life;
 use sound::RATE;
 use sound::banks::{Near, near, reach, shore, waves};
-use sound::beds::{BARE, Land, Of, Patch, Ring, Water, ring, within};
+use sound::beds::{BARE, Land, Of, Patch, Ring, Run, Water, ring, within};
 use sound::clips::Clips;
 use sound::covers::COVERS;
 use sound::ears::{Ears, HEADS};
@@ -20,6 +20,7 @@ use sound::made::{Gen, River, Surf};
 use sound::mixer::Order;
 use sound::own::{Own, WATER};
 use sound::place::{EARTH, Nothing};
+use sound::rapids::{BROOK, CARRIES, WHITES};
 use sound::render::{band, level, longest_gap, worst_click};
 use sound::score::{Hearing, Listener, World};
 use sound::wind::{BREEZE, Spot};
@@ -170,6 +171,73 @@ fn a_great_river_is_nearly_silent_and_a_stream_louder_than_a_brook() {
     let [trickle, brook, stream, great] = [at(0.02, 1.0), at(0.15, 2.0), at(0.45, 8.0), at(0.9, 60.0)];
     println!("12 m off: a trickle {trickle:.1}, a brook {brook:.1}, a stream {stream:.1}, a great river {great:.1} dB");
     assert!(stream > brook + 3.0 && brook >= trickle && great < brook - 6.0);
+}
+
+/// A still reach, a brook over its stones, a torrent, a rapid of a great river, a fall; the great river gliding by.
+const STILL: Run = Run { froude: 0.2, fall: 0.0005 };
+const STONES: Run = Run { froude: 0.7, fall: 0.012 };
+const TORRENT: Run = Run { froude: 1.0, fall: 0.06 };
+const FALLS: Run = Run { froude: 1.0, fall: 0.6 };
+#[test]
+fn a_river_is_heard_by_how_it_runs() {
+    let at = |carries, half, run: Run| {
+        let lies = brook(carries, half, |_| 12.0 + half);
+        let r: Ring = ring(&Lies(move |e, n| Patch { run: Some(run), ..lies(e, n) }, [0.0, 0.0]));
+        told(&near(&r, BREEZE, Vec3::Z))
+    };
+    let [still, stones, torrent, falls] = [STILL, STONES, TORRENT, FALLS].map(|run| at(0.25, 2.5, run));
+    let [glides, rapid] = [Run { froude: 0.16, fall: 0.0002 }, Run { froude: 0.85, fall: 0.01 }].map(|run| at(0.95, 60.0, run));
+    println!("12 m off: still {still:.1}, over stones {stones:.1}, a torrent {torrent:.1}, a fall {falls:.1}; a great river gliding {glides:.1}, in a rapid {rapid:.1} dB");
+    assert!(still < stones - 8.0 && torrent > stones + 3.0 && falls > torrent + 3.0);
+    assert!(glides < stones && rapid > glides + 12.0);
+    assert!((STONES.white() - BROOK).abs() < 0.15 && STILL.white() < 0.05 && FALLS.white() > 0.9, "{}", STONES.white());
+}
+
+/// As loud by itself however white (its level is its place's), no click, never stopping; lower and steadier the whiter.
+#[test]
+fn a_fall_thunders_where_a_brook_babbles() {
+    let of = |white: f32, much: f32| played(Gen::Flowing(Flowing::new((Voice::Brook, nature(Voice::Brook)), 7, much, 0.0, RATE).white(white)), 20.0);
+    // (How uneven it is: its loudness each twentieth of a second, about its mean, dB.)
+    let uneven = |x: &[f32]| {
+        let l: Vec<f32> = x.chunks((0.05 * RATE) as usize).skip(4).map(level).collect();
+        let mean = l.iter().sum::<f32>() / l.len() as f32;
+        (l.iter().map(|v| (v - mean).powi(2)).sum::<f32>() / l.len() as f32).sqrt()
+    };
+    let mut off = Vec::new();
+    for much in CARRIES {
+        let own = level(&of(BROOK, much));
+        for white in WHITES {
+            let x = of(white, much);
+            let bands = [60.0, 250.0, 1000.0, 4000.0].map(|lo| band(&x, lo, 4.0 * lo, RATE) - level(&x));
+            println!("{white} white, carrying {much}: {:+.1} dB; its bands {bands:.1?}; uneven by {:.1} dB, worst step {:.0} dB", level(&x) - own, uneven(&x), worst_click(&x));
+            assert!(x.iter().all(|v| v.is_finite()) && longest_gap(&x, RATE) < 0.5 && worst_click(&x) < 40.0);
+            off.push(level(&x) - own);
+        }
+    }
+    for much in CARRIES {
+        let [brook, falls] = [BROOK, 1.0].map(|w| of(w, much));
+        assert!(much > 0.6 || uneven(&falls) < 0.7 * uneven(&brook), "{:.2}, {:.2}", uneven(&falls), uneven(&brook));
+        assert!(band(&falls, 60.0, 500.0, RATE) - level(&falls) > band(&brook, 60.0, 500.0, RATE) - level(&brook) + 1.5, "{much}");
+    }
+    assert!(off.iter().all(|o| o.abs() < 1.5), "{off:.1?}");
+}
+
+/// Beside a still reach with a rapid sixty metres down it: the rapid is what one hears, from its side.
+#[test]
+fn a_rapid_is_heard_from_down_the_river() {
+    let runs = |rapid: bool| {
+        let (mut h, mut rx) = hearing(Own::game());
+        let lies = brook(0.45, 4.0, |_| 10.0);
+        let land = Lies(move |e, n| Patch { run: Some(if rapid && (45.0..90.0).contains(&e) { TORRENT } else { STILL }), ..lies(e, n) }, [0.0, 0.0]);
+        for k in 0..60 {
+            hears(&mut h, f64::from(k) * 0.1, [0.0, 0.0], &land, BREEZE);
+            while rx.pop().is_ok() {}
+        }
+        h.told().iter().filter(|t| t.layer == Layer::Water).map(|t| t.spl).fold(-200.0f32, f32::max)
+    };
+    let (still, rapid) = (runs(false), runs(true));
+    println!("the river {still:.1} dB, with a rapid down it {rapid:.1}");
+    assert!(rapid > still + 6.0);
 }
 
 #[test]
