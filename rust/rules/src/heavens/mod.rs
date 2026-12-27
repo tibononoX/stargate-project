@@ -5,7 +5,7 @@ mod now;
 mod reflects;
 
 pub use giant_face::{FaceBand, FaceRings, GAS_TAKES, GiantAir, GiantFace, HAZE_TAKES, Storm, giant_albedo, giant_face};
-pub use now::{GiantNow, Heavens, MoonNow, PlanetNow, Round, SunNow, gate_basis};
+pub use now::{GiantNow, Heavens, MoonNow, PlanetNow, Round, SunNow, WayRound, gate_basis};
 pub use reflects::*;
 
 use base::stream::Stream;

@@ -243,8 +243,9 @@ impl Piloting {
         self.told_again(over);
         true
     }
-    /// The chart laid anew under it: where it is on the new one, its turn and its speed told there.
-    fn rechart(&mut self, chart: &Chart, r: f64) {
+    /// The chart laid anew under it: where it is on the new one, its turn and its speed told there. At once as the eye's is (`Flown::step`): asked of between the two,
+    /// it was where it had been on the chart before, and nothing in it was in reach.
+    pub(crate) fn rechart(&mut self, chart: &Chart, r: f64) {
         if self.chart == *chart {
             return;
         }

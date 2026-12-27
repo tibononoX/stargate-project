@@ -101,6 +101,8 @@ pub struct Flown {
     pub(crate) still: bool,
     /// What one walks on in the jumper, made ahead.
     pub(crate) solid: crate::boarding::Readied,
+    /// The Tel'tak by the gate.
+    pub landed: crate::landed::Landed,
     /// The last beat's parts, what each took: told to the developer's panel.
     pub parts: Vec<Timed>,
     pub moment: Moment,
@@ -249,7 +251,7 @@ impl Flown {
         let (mut when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         crate::clocked::at_hour(&mut over, &mut when, from.hour);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, shine: Default::default(), fires: Vec::new(), lava: Default::default(), uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, tracks: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, shine: Default::default(), fires: Vec::new(), lava: Default::default(), uses: false, made, over, at, start, walks: false, walking: Default::default(), paced: Default::default(), ship: None, shipped: None, chased: None, tracks: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), before_air: false, parts: Vec::new(), solid: pool.into(), landed: pool.into(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         flown.clouded.on = from.weather && !from.clear;
         // (Not with today's look, which is told after: `look_from_high`.)
@@ -307,6 +309,9 @@ impl Flown {
     fn light_told(&mut self) {
         // (The eye metered by the jumper's cabin as much as it sees of it, as today's: else, at night, its lamps blew it white.)
         self.over.light.room = self.cabin_seen().map(|(c, lighting)| Room { share: c.share, lux: c.lux, day: c.day, lighting });
+        if let Some(c) = self.landed_seen() {
+            self.over.light.room = Some(Room { share: c.share, lux: c.lux, day: c.day, lighting: false });
+        }
         self.over.light.sky.rays = self.rays;
     }
     /// The suns' maps of what stands: drawn again as its trees come, or not at all.
@@ -428,9 +433,12 @@ impl Flown {
     }
     /// Whether one stands on its land, for how the world is drawn: not up from a seat of a jumper in the air, whose view is the seat's own (the owner,
     /// 2026-12-25: "View doesn't look right when walking inside the jumper while it's flying": the land had no air before it, the sky no planet).
+    /// Nor out of it on foot so high over the land (the owner, 2026-12-27: "the planet's render looks off when that character is stranded in space").
     pub fn on_the_land(&self) -> bool {
+        /// So high over the land, m, he stands on none of it.
+        const OFF_IT: f64 = 1000.0;
         let carried = self.walking.is_aboard() && self.ship.as_ref().is_some_and(|p| !p.flying.ship.touching);
-        self.walks && !self.seated && !carried
+        self.walks && !self.seated && !carried && self.walking.feet().is_none_or(|p| p[1] - self.over.under.high < OFF_IT)
     }
     /// On foot, the eye the frame is drawn from: the camera after him; the DHD used by hand, over its dial or turned a little after the mouse.
     pub fn eye_on_foot(&self) -> Option<At> {
@@ -567,8 +575,7 @@ impl Flown {
         self.clouds_beat((card, pool), scene, encoder, s)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         // (Its trees: a metre's pixels a metre away, at the player's own width, not its speed's; the year's moment for its north, how much later its south's.)
-        let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
-        let year = (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later());
+        let (focal, year) = (f64::from(size[0]) / (2.0 * f64::from(self.wide)), (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later()));
         // (Where one walks through the grass, and went these last seconds, its feet's: pushed aside there, by and by standing again.)
         self.trail.step((self.walks && !self.seated && !self.trip.going() && !self.walking.is_aboard()).then(|| self.walking.feet()).flatten(), s);
         scene.grass_trodden(&card.queue, &self.trail.told());
@@ -595,8 +602,9 @@ impl Flown {
             let drawn = self.ships_beat(&mut shipped, (card, pool), scene, &seen, focal);
             self.shipped = shipped;
             self.parts.push(drawn?);
+            self.landed_drawn((card, pool), scene, focal)?;
             let (sits, posed) = (self.boarding.as_ref().is_some_and(|b| b.sitting.is_some()), crate::posed::man_posed(self.posed, self.walking.person.as_mut(), s));
-            let (eye, here, aboard, behind) = (self.eye_there(), (self.walks || sits || posed) && !self.trip.going(), self.walking.is_aboard(), posed || (self.walking.behind() && !self.seated) || self.chased.is_some());
+            let (eye, here, aboard, behind) = (self.eye_there(), (self.walks || sits || posed) && !self.trip.going(), self.aboard_what(), posed || (self.walking.behind() && !self.seated) || self.chased.is_some());
             // (Seen from behind, never from a seat, and where the eye sees him: his body's ball, 1.3 m round his middle.)
             let seen_him = behind && !self.out_of_sight() && self.walking.feet().filter(|_| !posed).is_none_or(|f| self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3));
             if let Some(p) = &mut self.walking.person {
@@ -686,6 +694,7 @@ impl Flown {
         self.whole = false;
         pool.all_hands(false);
         self.solid.wait();
+        self.landed.wait();
         println!("all of it in {:.2} s", from.elapsed().as_secs_f64());
         self.load.over();
         Ok(())

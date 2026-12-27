@@ -14,7 +14,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 - `draw/shaders/pass/holo_cards_corners.wgsl`, `draw/shaders/pass/holo_cards.wgsl`
 - `draw/src/solids.rs`, `draw/shaders/solids.wgsl`, `draw/shaders/pass/solid.wgsl`, `draw/shaders/pass/solid_corners.wgsl`
 - `draw/shaders/pass/solid_land.wgsl`, `draw/shaders/pass/solid_land_corners.wgsl`, `draw/shaders/pass/solid_world.wgsl`, `draw/shaders/pass/solid_world_corners.wgsl`
-- `desk/src/hud.rs`, `desk/src/hud_lens.rs`, `desk/src/hud_edge.rs`, `desk/src/hud_flight.rs`, `desk/src/hud_ladder.rs`, `desk/src/hud_modes.rs`, `desk/src/hud_painter.rs`
+- `desk/src/hud.rs`, `desk/src/hud_lens.rs`, `desk/src/hud_edge.rs`, `desk/src/hud_where.rs` (where on the planet it is, small over the figures' tab), `desk/src/hud_flight.rs`, `desk/src/hud_ladder.rs`, `desk/src/hud_modes.rs`, `desk/src/hud_painter.rs`
 - `desk/src/hud_relief.rs`, `desk/src/hud_stands.rs`, `desk/src/hud_holo.rs`, `desk/src/hud_pictured.rs`, `desk/src/hud_solids.rs`, `desk/src/hud_words.rs`, `desk/src/hud_outside.rs`
 - `ui/src/letters.rs`, `desk/tests/hud.rs`
 
@@ -22,7 +22,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 `Scene::holo_sized`, `holo_size`, `holo_told`. `draw::solids` (the displays' solids in their picture): `Solid`, `Part`, `Corner`, `Spot`, `Form`, `Mesh`, `Drawn`, `Solids`, `SAMPLES`, `MOST`, `PARTS_MOST`, `HIGHS_MOST`;
 `Scene::solids_put`, `solids_has`, `solids_sized`, `solids_size`, `solids_high`, `solids_told`. `desk::hud_lens`: `Lens` (`of`, `turned`, `on_window`, `way`; the frame's own: `Flown::lens`), `Pane` (`at`), by `desk::hud` too; `desk::hud`: `Hud` (`hid`: F5), `POINTS`, `SIZES`;
 `Flown::hud_marks`, `hud_took`, `hud_relief`, `hud_landing`, `hud_picture`, `hud_path`, `hud_places`, [the displays'](the-jumpers-hud-displays.md); `hud::seated`, `seated_at`, the seats for tests. `desk::hud_outside`: `Outside` (`on`, `turned`, `unit`), `moved`. `desk::hud_edge`: `Rail` (`of`, `foot`, `at_across`, `at_up`), `Mode`, `Flight`, `Engine` (`RUNS`, `of`), `runs`,
-`Laid`, `Edged`, `edge`. `desk::hud_flight`: `Seen`, `compass`, `Horizon` (`place`, `along_to`, `under`), `horizon`, `oriented`, `flight`, `degrees`. `desk::hud_ladder`: `ladder`, `rung`, `Rung`.
+`Laid`, `Edged`, `edge`. `desk::hud_where`: `kept`, `coordinates`. `desk::hud_flight`: `Seen`, `compass`, `Horizon` (`place`, `along_to`, `under`), `horizon`, `oriented`, `flight`, `degrees`. `desk::hud_ladder`: `ladder`, `rung`, `Rung`.
 `desk::hud_modes`: `ByMode` (`lay`, `pictured`, `path`: its path in space, [in space](the-jumpers-hud-space.md); `places`), `Land` (what the land is read by, a frame).
 `desk::hud_relief`: `Relief` (`radius_for`, `beat`, `held`, `height`, `ground`, `wet`, `slope`, `share`, `stood`, `kept`, `stands_near`, `stands_round`,
 `landing`), `Landing`, `KEPT`, `RADII`, `CELLS`, `READS`, `STEEP`. `desk::hud_holo`: `Shown`, `Kept` (`zoomed`; `wide`, `word`, `nearest`, `view`, `through`: as [the display under it](the-jumpers-hud-displays.md) asks), `View` (`of`, `own`, `chart`, `lift`, `at`, `eye`, `camera`, `unit`,
@@ -31,7 +31,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 `desk::hud_painter`: `Painter` (`begin`, `own` and `wider`: its width against the player's; `line`, `path`, `path_faded`, `path_by`, `triangle`, `picture`, `ring`, `diamond`, `word`, `cap`, `wide`; the displays': `solid`, `fade`, `round`, `grown`, `pane_piece`, `pane_quad`, `thrown`, `dimmed`, `dimmed_by`), `Pen`
 (`of`, `glowing`, `faded`), `Ink`, `Align` (`turned`), `Words` (`grouped`), `speed`, `height`, `light`, `C`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`, `GREEN`, `WHITE`). `desk::hud_words` (the words on the glass read back from its marks, for a copy driven, `here all`, and the tests): `words` (`Said`), `told`, `over_each_other`; `Flown::hud_said`, `hud_crossed`. `ui::letters`: `Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
 
-Door sum: `d6a1b858`
+Door sum: `80f6ce79`
 
 ## In and out
 

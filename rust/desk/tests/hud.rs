@@ -128,7 +128,7 @@ fn called(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
     f.hud_act(Act::One(1));
     f.hud_hurry(1.0);
     pictured(card, pool, (f, s), "flight-ship");
-    println!("both displays out: {:?}, laid in {:?}", f.hud_out(), f.hud_took());
+    println!("both displays out: {:?}, laid in {:?}; {} m up, told: {}", f.hud_out(), f.hud_took(), f.ship.as_ref().unwrap().high.unwrap_or(f64::NAN), f.hud_said());
     assert_eq!(out(f), [true, true, false], "two out");
     for there in [[false; 3], [true, true, false]] {
         // (Tapped: let go before the ring comes.)
@@ -234,10 +234,10 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
     for k in 0..600 {
         f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 300 { MODE } else { 0 }, throttle: 0.5, ..sat });
     }
-    // (Its nose held up a while, then level: a hand on its stick.)
+    // (Its nose held up a while, then level: a hand on its stick; high enough that no hill ahead is warned of, whose display its key would bring first.)
     for k in 0..2400 {
         let nose = sim::views::ways_in(f.ship.as_ref().unwrap().flying.ship.q)[2];
-        let held = if k < 1200 { 0.2 } else { 0.0 };
+        let held = if k < 2000 { 0.2 } else { 0.0 };
         f.step(&Asked { fly: [0.0, 0.0, 0.0, 0.0, (-4.0 * (nose[1] - held)).clamp(-1.0, 1.0), 0.0], throttle: 0.5, ..sat });
     }
     let b = f.ship.as_ref().unwrap().flying.ship;

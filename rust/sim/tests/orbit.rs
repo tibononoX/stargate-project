@@ -110,6 +110,31 @@ fn it_keeps_its_speed() {
     println!("{had:.0} m/s with its drive, 5 s on {has:.0}");
     assert!(f.drive == 0.0 && (has - had).abs() < 20.0);
 }
+/// With a fine hand on its throttle (the owner, 2026-12-27: "it should damp your accelleration from your main thrusters") it comes to an orbit's speed in half a
+/// minute or more, not at once, the more slowly the less it is open, and slows as evenly; from a trip's speed it is slowed to near an orbit's as ever.
+#[test]
+fn a_fine_hand_on_its_throttle() {
+    let round = (MU / (EARTH.radius + 1.0e6)).sqrt();
+    let of = |fine: bool, throttle: f64, drive: f64, seconds: f64| {
+        let mut f = up_there(1.0e6, [0.0, 0.0, 1_000.0], drive);
+        f.fine = fine;
+        let mut most = (0.0_f64, length(f.goes(EARTH.spin).unwrap()));
+        go(&mut f, Ask { throttle, ..Ask::default() }, seconds, &mut |f| {
+            let v = length(f.goes(EARTH.spin).unwrap());
+            most = (most.0.max((v - most.1).abs() / DT), v);
+        });
+        [most.1, most.0]
+    };
+    let [[fast, _], [fine, hard], [less, soft]] = [of(false, 1.0, 0.0, 10.0), of(true, 1.0, 0.0, 10.0), of(true, 0.2, 0.0, 10.0)];
+    println!("a round orbit {round:.0} m/s; 10 s on: {fast:.0} m/s as ever; {fine:.0} finely, {:.0} m/s² at the most; at a fifth {less:.0}, {soft:.0} m/s²", hard);
+    assert!(fast > 3.0 * round && fine < 0.6 * round && fine > 1_000.0 + 0.1 * round && less < fine);
+    let [slowed, hard] = of(true, 0.0, 6_000.0, 5.0);
+    println!("let go at 7,000 m/s: 5 s on {slowed:.0} m/s, {hard:.0} m/s² at the most");
+    assert!(slowed > 4_500.0 && slowed < 6_900.0);
+    let [came, _] = of(true, 0.0, 3.0e6, 15.0);
+    println!("from 3,000 km/s, let go: 15 s on {came:.0} m/s");
+    assert!(came < 3.0 * round);
+}
 /// Asked ahead for a second it gains what hover's push gives in one, and keeps it once let go.
 #[test]
 fn a_push_is_kept() {

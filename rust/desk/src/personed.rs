@@ -28,6 +28,13 @@ const BY_HIM: f64 = 1.5;
 /// A boot is as flat as it was at its flattest within this, m.
 const FLAT: f64 = 0.002;
 
+/// What he is in: the jumper, that goes with him; the Tel'tak, that stands by the gate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Aboard {
+    None,
+    Jumper,
+    Teltak,
+}
 pub struct Personed {
     model: Model,
     motion: Option<Motion>,
@@ -205,8 +212,8 @@ impl Personed {
         }
     }
     /// This frame: his bones' places told to the scene (none: he is not here); reckoned from the eye on the chart; `aboard`: he goes with the jumper (told, the smoothing over
-    /// frames looks for him where that was); `seen`: whether the view sees him.
-    pub fn beat(&mut self, card: &Card, scene: &mut Scene, eye: [f64; 3], (here, aboard): (bool, bool), seen: bool) -> Result<(), String> {
+    /// frames looks for him where that was), or is in the Tel'tak; `seen`: whether the view sees him.
+    pub fn beat(&mut self, card: &Card, scene: &mut Scene, eye: [f64; 3], (here, aboard): (bool, Aboard), seen: bool) -> Result<(), String> {
         let Some(w) = self.walker.as_ref().filter(|_| here) else {
             scene.person_told(&card.queue, None, false);
             return Ok(());
@@ -221,7 +228,7 @@ impl Personed {
         self.held.unwrap_or(Held::NONE).skin(&w.skin, eye, &mut self.skin);
         draw::person::put(&mut self.told, "u_bones", &self.skin);
         draw::person::put(&mut self.told, "u_from", &[0.0, 0.0]);
-        draw::person::put(&mut self.told, "u_there", &[if aboard { 2.0 } else { 1.0 }]);
+        draw::person::put(&mut self.told, "u_there", &[match aboard { Aboard::None => 1.0, Aboard::Jumper => 2.0, Aboard::Teltak => 3.0 }]);
         scene.person_told(&card.queue, Some((&self.told, eye)), seen);
         Ok(())
     }

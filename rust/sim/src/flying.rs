@@ -7,7 +7,7 @@ use base::sums::length;
 use crate::air::{Air, space_from};
 use crate::aloft::{Aloft, Other, Pull, Space, aloft_of, chart_of, flown_aloft};
 use crate::drive::{
-    Ball, Carry, Far, GM_EARTH, GroundFrame, LOW, Meets, Moon, aloft_of_far, carried_by, carried_v, carry_of, closes_at, coasts_on, drive_to, driven_on, far_of, ground_turn, grows_in, handed_over, hands_at, helping,
+    Ball, Carry, Far, GM_EARTH, GroundFrame, LOW, Meets, Moon, aloft_of_far, carried_by, carried_v, carry_of, closes_at, coasts_on, drive_to, driven_on, far_of, ground_turn, finely, gently, grows_in, handed_over, hands_at, helping,
     helps_from, kept_out, let_go, level_at, level_frame, may_go, moon_reach, moved_by, own_most, path_of, pull_of, rebased, space_most, space_share, spin_share, squared, star_share, stars_way, stops_over, sun_shown, taken_over,
     turned_with,
 };
@@ -78,6 +78,8 @@ pub struct Flying {
     pub helped: Option<f64>,
     /// In orbit mode: its pods in, in space, it keeps the speed it had and is only pushed.
     pub orbits: bool,
+    /// Precision mode, in space: a fine hand on its throttle (`drive::gently`), as whoever flies it has it, told before each beat.
+    pub fine: bool,
     pub carry: Option<Carry>,
     pub spun: Option<Spun>,
     pub sun: f64,
@@ -91,7 +93,7 @@ pub struct Flying {
 impl Flying {
     pub fn new(ship: Body) -> Flying {
         let room = || Vec::with_capacity(BODIES);
-        Flying { ship, aloft: None, far: None, far_pull: None, drive: 0.0, space: None, helped: None, orbits: false, carry: None, spun: None, sun: 1.0, flown_for: 0.0, was: (None, room()), grounds: (None, Vec::with_capacity(BODIES)), moved: Vec::with_capacity(BODIES), next: room() }
+        Flying { ship, aloft: None, far: None, far_pull: None, drive: 0.0, space: None, helped: None, orbits: false, fine: false, carry: None, spun: None, sun: 1.0, flown_for: 0.0, was: (None, room()), grounds: (None, Vec::with_capacity(BODIES)), moved: Vec::with_capacity(BODIES), next: room() }
     }
     /// Its mode changed: into flight; out of it to hover, or, in space and asked by its pilot (`by_hand`), to orbit mode.
     pub fn other_mode(&mut self, by_hand: bool) {
@@ -233,11 +235,14 @@ impl Beat<'_> {
 pub fn beat(f: &mut Flying, b: &Beat) {
     let t = b.tops();
     f.flown_for += b.step;
+    let gently = f.gently(b);
     (f.carry, f.spun) = (None, None);
     if f.far.is_none() && f.aloft.is_none() {
         return on_chart(f, b, &t);
     }
     f.helped = None;
+    // (Its engines' part held to it as its drive's is, in `after`.)
+    let b = &Beat { flight: &Flight { gently, ..*b.flight }, ..*b };
     let next = if f.far.is_some() { far_out(f, b, &t) } else { high_up(f, b, &t) };
     let Some(aloft) = f.aloft else { return };
     let h = b.here;
@@ -451,8 +456,8 @@ fn after(f: &mut Flying, b: &Beat, t: &Tops) {
         }
     }
     // (Its engine off, it goes on as fast as its drive carried it, on the orbit that is; in orbit mode, all of that speed kept as its own.)
+    let mu = moon.map_or_else(|| f.far_pull.filter(|_| f.far.is_some()).map_or(h.gravity * h.radius * h.radius, |[g, r]| g * r * r), |c| c.mu);
     if (!ship.on || coasts) && f.drive > 0.0 {
-        let mu = moon.map_or_else(|| f.far_pull.filter(|_| f.far.is_some()).map_or(h.gravity * h.radius * h.radius, |[g, r]| g * r * r), |c| c.mu);
         let (path, turns) = (path_of(held.q, ship.lags), if f.far.is_some() || moon.is_some() { [0.0; 3] } else { cross(h.spin, held.p) });
         let was = add(held.v, turns, 1.0);
         let drove = path.map(|c| c * f.drive);
@@ -505,7 +510,11 @@ fn after(f: &mut Flying, b: &Beat, t: &Tops) {
     }
     let may = if ship.flies { may_go(most, met.own.min(closing_at(high, guard_of(b.flight))), stops) } else { 0.0 };
     let to = if ship.flies { drive_to(b.throttle, most, own + given, share).min((may - own - given).max(0.0)) } else { 0.0 };
-    f.drive = if ship.on { driven_on(f.drive - given, to, own + given, [may, grows_in(sky.bodies, aloft.p)], by, b.step) } else { 0.0 };
+    let was = f.drive - given;
+    f.drive = if ship.on { driven_on(was, to, own + given, [may, grows_in(sky.bodies, aloft.p)], by, b.step) } else { 0.0 };
+    if f.fine && ship.on && ship.flies && share > 0.0 {
+        f.drive = finely(was, f.drive, [own + given, may, (mu / length(over)).sqrt()], b.flight.gently, b.step);
+    }
     f.aloft = Some(aloft);
     if f.far.is_none() && r - h.radius < t.space * (1.0 - ALOFT_BACK) {
         (f.aloft, f.space) = (None, None);
@@ -513,6 +522,13 @@ fn after(f: &mut Flying, b: &Beat, t: &Tops) {
 }
 
 impl Flying {
+    /// How hard its engines push it on and slow it now, m/s², its throttle as it is (`Flight::gently`): in space mode, with a fine hand.
+    fn gently(&self, b: &Beat) -> [f64; 2] {
+        let (Some(a), true) = (self.aloft, self.fine && self.space.is_some() && self.ship.flies) else { return b.flight.gently };
+        let [g, r] = self.far_pull.filter(|_| self.far.is_some()).unwrap_or([b.here.gravity, b.here.radius]);
+        let (mu, from) = moon_world(self.carry).map_or_else(|| (g * r * r, self.far.map_or(a.p, |far| far.a.p)), |c| (c.mu, add(self.far.map_or(a.p, |far| far.a.p), c.at, -1.0)));
+        gently((mu / length(from).max(1.0)).sqrt(), b.throttle)
+    }
     /// How it goes, kept from its planet's middle, its drive's part with it, m/s, in the land's ways: as the land sees it, but out in space as the
     /// stars do, from the body whose pull holds it (`spin`: its planet's turning; so far out that turning alone is thousands of km a second). None on
     /// the chart.

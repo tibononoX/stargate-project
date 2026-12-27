@@ -71,6 +71,8 @@ pub struct Scene {
     pub gate: crate::gate::Gate,
     /// The puddle jumper.
     pub ship: crate::ship::Ship,
+    /// The Tel'tak that stands by its gate, drawn as the jumper is (`Scene::ship_turn`).
+    pub(crate) stands: crate::ship::Ship,
     /// The person one plays.
     pub person: crate::person::Person,
     /// What the jumper's HUD lays on the land; what is seen of its speed, and its HUD.
@@ -213,6 +215,7 @@ impl Scene {
             holo: Default::default(),
             solids: Default::default(),
             ship: Default::default(),
+            stands: Default::default(),
             dhd: Default::default(),
             horizon: Default::default(),
             kawoosh: Default::default(),
