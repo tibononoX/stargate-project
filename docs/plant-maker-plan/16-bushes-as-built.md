@@ -57,10 +57,10 @@ things-drawn.md.
 - Its O15 stands again (tall ones grown), and goes further: the low ones too, by no maker of the flora's.
 - Krummholz and the other forms of the tree line grow in cold lands' covers: no cover is the tree line's band.
 - **Past their pictures** (3 km the tall, 250 m the low) the ground does not take their colour yet: a heath seen from the air is its ground's.
-- **Not there**: rings (an old hazel's, a creosote's); thickets are built (below). Snow on their stems came with the snow on all plants, 2026-12-26 (`draw/shaders/made/pass_plant.wgsl`).
+- **Not there**: wide rings. An old plant's stems already stand round an emptied middle (`Shrub::stand`, its fourth: `hollow` 0.42), as a creosote's ring of 1 m after some 1,500 years (docs/flora/23); a wider one would be a thicket with a hole, young on its rim (`thicketKept_`: none where `there.x` is near 1, for the kinds and the share of patches that do); thickets are built (below). Snow on their stems came with the snow on all plants, 2026-12-26 (`draw/shaders/made/pass_plant.wgsl`).
 - Today's six stayed in `kinds.rs` and its tests, as the mushroom did, drawn on no world; gone with the last of today's, 2026-12-23 (part 01, "Gone since").
 
-## Thickets, built on 2026-12-27, not in the game yet
+## Thickets, built on 2026-12-27
 
 One bush among its suckers as one clone: the willow and alder thicket, the dogwood, the hedge, the canes, the dwarf pine, the krummholz, the rosebay and the jungle's
 understorey gather in ragged patches 12 to 23 m wide, the tallest in the middle; how much of a kind does, by its own seed (`Shrub::gathers`); as many in all as before (within
@@ -70,8 +70,9 @@ understorey gather in ragged patches 12 to 23 m wide, the tallest in the middle;
 - One bush to a cell of 31 m² leaves gaps, so round one with five others of its kind within 8.5 m stand two or three young ones, on its slope (`filled`, `world/src/strewn.rs`).
 - **Found on the way**: `takes` counts by the m², `u_area`: 0.1 a m² offers nearly every free cell to a bush, and its ground says how many stay. A first rule that left
   the area out had ten times too few bushes and cacti, and the land between its thickets bare.
-- **Left**: a thicket of kind 0 counted on world 27 is not seen where it stands: why; its cost timed; those at the edge of a tile have fewer young ones, their
-  neighbours over it not being counted; past 420 m the card draws the old ones alone.
+- **Seen** in an open copy on worlds 24 and 27 (leafless there, its dry season), by pictures on 3000 and 338. **Cost**, timed alone at 2560 x 1440, twice each, with and
+  without: world 24 with one in view 8.9 to 9.3 ms (105 to 101 frames a second), from 25 m up 8.5 to 8.9, world 3000 8.5 to 9.0, a wood of world 331 11.7 to 11.8.
+- **Left**: those at the edge of a tile have fewer young ones, their neighbours over it not being counted; past 420 m the card draws the old ones alone.
 
 ## Found on the way
 
