@@ -55,10 +55,14 @@ pub struct View {
 pub struct Land {
     near: Ground,
     far: Option<(Ground, u32)>,
+    /// Up to where from the gate its finest are read, where others are past it, m.
+    by_it: f64,
     kept: HashMap<TileKey, Arc<TileNumbers>>,
     keys: Vec<TileKey>,
     lists: Lists,
 }
+/// The level read where it is read coarsely (`tiles`: 1 to 4).
+const COARSE: u32 = 3;
 /// How far from the gate its finest squares are read, where others are past it, m.
 const BY_IT: f64 = 4_500.0;
 /// What is seen at a place: its height, its water's top where it has some, m over the gate's; whether it is wet.
@@ -70,7 +74,11 @@ struct Seen {
 impl Land {
     /// `far_by`: the level it is read by past `BY_IT` (none: by its finest).
     pub fn new(size: usize, far_by: Option<u32>) -> Land {
-        Land { near: Ground::new(size), far: far_by.map(|l| (Ground::coarse(size, l), l)), kept: HashMap::new(), keys: Vec::new(), lists: Lists::default() }
+        Land { near: Ground::new(size), far: far_by.map(|l| (Ground::coarse(size, l), l)), by_it: BY_IT, kept: HashMap::new(), keys: Vec::new(), lists: Lists::default() }
+    }
+    /// By a level coarser all over: what is told quickly of many places round one.
+    pub(super) fn coarse(size: usize) -> Land {
+        Land { by_it: 0.0, ..Land::new(size, Some(COARSE)) }
     }
     /// A square made already.
     pub(super) fn keep(&mut self, key: TileKey, tile: &TileNumbers) {
@@ -90,7 +98,7 @@ impl Land {
     /// The ground there held by whoever reads it, near the gate or far; none: it cannot be.
     fn hold(&mut self, p: &Placed, d: V3) -> Option<&Ground> {
         let q = p.globe.to_map(d);
-        let far = self.far.as_mut().filter(|_| (d[0] * d[0] + d[2] * d[2]) * p.globe.radius * p.globe.radius > BY_IT * BY_IT);
+        let far = self.far.as_mut().filter(|_| (d[0] * d[0] + d[2] * d[2]) * p.globe.radius * p.globe.radius > self.by_it * self.by_it);
         let (ground, lattice) = match far {
             Some((far, level)) => (far, p.lattice.no_finer(*level)),
             None => (&mut self.near, p.lattice),
@@ -178,6 +186,10 @@ impl Panorama {
         let rays = rounds.into_iter().map(|round| ray(p, land, round, ground)).collect::<Option<Vec<Ray>>>()?;
         let near = sights.iter().filter_map(|s| near(p, land, s, ground)).collect();
         Some(Panorama { rays, near, radius: p.globe.radius })
+    }
+    /// Its ways out, one a ray, radians from the gate's own.
+    pub fn ways(&self) -> impl Iterator<Item = f64> + '_ {
+        self.rays.iter().map(|r| r.round)
     }
     /// The view along a way out, radians from the gate's own.
     pub fn view(&self, out: f64) -> View {
