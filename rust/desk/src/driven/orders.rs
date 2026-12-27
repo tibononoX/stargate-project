@@ -46,7 +46,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   be \"the pilot's seat\"   put there at once, not walked: seated, the engine on, its HUD up; any seat; \"the gate\": on foot before it, from
                     wherever one is (to begin one's own work there; the walk, the ramp, the seats, the DHD are tried by the orders by goal)
   hour 14.5         the hour where one is
-  weather on        its clouds seen from high up, as far as the weather is built; off: none
+  weather off       without its clouds seen from high up (the weather as far as it is built); on: with them, as by itself
   flare 2 [1]       a flare on the sun, that adds so many times its light at its height, so many minutes of life from now (one is a second); 0: none
   state page.json   the editor's: its tabs, its pages and its windows as that file keeps them
   ground \"Sand\" [\"Low sun\" \"10 m\" \"A slope\" B]   the editor's Texture Viewer, that kind, all else as those words of its tab's say (a light, a

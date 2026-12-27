@@ -37,7 +37,7 @@ pub struct From {
     /// How many times as fast as life its clock goes; none: as life does.
     pub pace: Option<f64>,
     pub clear: bool,
-    /// Its weather as far as it is built, the clouds seen from high up (`--weather`, `clouded.rs`): off by itself.
+    /// Its weather as far as it is built, the clouds seen from high up (`clouded.rs`): on in the programs but for `--no-weather` (`Told::of`), off here, for the tests' own starts. Never with `clear`.
     pub weather: bool,
     /// The eye itself, where a report says a run was: the way to it from its world's middle, how high, m, round and down, radians. In the place of `place`.
     pub at: Option<[f64; 6]>,
