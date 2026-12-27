@@ -384,6 +384,7 @@ fn main_() {
     n3 *= sign(dot(n3, d));
     let up: vec2f = vec2f(dot(n3, d), dot(n, d));
     let steep: vec2f = sqrt(max(vec2f(0.0), 1.0 - up * up)) / up;
+    let drawn_: i32 = kind_;
     // (A salt flat's rim, its glasswort's alone among what is small: nearWater.ts RIM.)
     var t8_: i32;
     if (low_ >= 0) {
@@ -404,6 +405,10 @@ fn main_() {
     } else {
       t9_ = keptAt(kind_, q, wooded, share, grows, steep.x, steep.y, top, sr.x, rock, wets, near_, clump_);
     }
+    // (What stands in a bush's place and is none: as many where a thicket may be, bushPlaces.wgsl.)
+    if (fr.u_what == 1 && drawn_ == 0 && !isBush_(kind_)) {
+      t9_ *= bushThinned_(thicketAt_(q).x);
+    }
     if (f32(h2 >> 16u) / 65536.0 >= t9_) {
       return;
     }
@@ -416,7 +421,7 @@ fn main_() {
     // (Between the heaps, the small cells' too, 0.4 to 1.7 m, most of them small: under 0.6 m they were crumbs on bare snow.)
     let footed_: f32 = smoothstep(0.0, 0.35, stoneNears_);
     let least_: f32 = select(0.0, footed_ * mix(0.09, 0.57, nth_ * nth_), stoneLand_ == 3 && fr.u_what == 2);
-    let size_: f32 = bushHeld_(kind_, clamp(max(least_, sizeIn(kind_, select(nth_, mix(nth_, 1.0 - fewer_ * fewer_, footed_), stoneLand_ == 3), grows)), 0.0, 1.0), sr.x);
+    let size_: f32 = bushHeld_(kind_, bushSpread_(kind_, clamp(max(least_, sizeIn(kind_, select(nth_, mix(nth_, 1.0 - fewer_ * fewer_, footed_), stoneLand_ == 3), grows)), 0.0, 1.0), q), sr.x);
     // (Which of its world's rocks or stones it is: as it broke, or worn round; thingPlaces.ts brokenAt, formOf.)
     if (!isStone_(kind_) && (kind_ == 1 || kind_ == 11)) {
       let broken: f32 = min(0.92, 0.12 + 0.55 * (1.0 - smoothstep(0.0, 9.0, warm)) + 0.2 * (1.0 - smoothstep(0.15, 0.5, wets)) + 0.3 * rock + 0.35 * smoothstep(0.2, 0.6, steep.y));

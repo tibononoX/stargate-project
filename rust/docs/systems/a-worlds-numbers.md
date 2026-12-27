@@ -11,7 +11,7 @@ The one block that every rule of land reads of a world, on the card and by the p
 - `world/tests/numbers.rs`
 - `world/tests/cacti.rs`
 - `world/tests/fungi.rs`
-- `world/tests/bushes.rs`
+- `world/tests/bushes.rs`, `world/tests/thickets.rs`
 - `world/tests/herbs.rs`
 - `world/tests/climbers.rs`
 - `world/tests/bamboo.rs`

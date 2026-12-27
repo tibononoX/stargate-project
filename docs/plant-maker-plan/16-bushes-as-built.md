@@ -57,7 +57,18 @@ things-drawn.md.
 - Its O15 stands again (tall ones grown), and goes further: the low ones too, by no maker of the flora's.
 - Krummholz and the other forms of the tree line grow in cold lands' covers: no cover is the tree line's band.
 - **Past their pictures** (3 km the tall, 250 m the low) the ground does not take their colour yet: a heath seen from the air is its ground's.
-- **Not there**: a snow's depth on their stems; one bush among its suckers as one clone; rings (an old hazel's, a creosote's).
+- **Not there**: rings (an old hazel's, a creosote's); thickets, begun (below). Snow on their stems came with the snow on all plants, 2026-12-26 (`draw/shaders/made/pass_plant.wgsl`).
+
+## Thickets, begun on 2026-12-27 and not in the game
+
+One bush among its suckers as one clone: the willow and alder thicket, the dogwood, the hedge, the canes, the dwarf pine, the krummholz, the rosebay and the jungle's
+understorey gather in ragged patches 12 to 23 m wide, the tallest in the middle; how much of a kind does, by its own seed (`Shrub::gathers`); as many in all as before.
+On the branch `claude/rust-plants-bushes`: `thicketAt_`, `thicketKept_`, `bushDrawn_`, `bushSpread_` (`world/rules/bushPlaces.wgsl`), called by `mayBe` (`treePlaces.wgsl`), by
+`pass_grown.wgsl` and by `lies.wgsl` (those of a thicket may touch); held by `world/tests/thickets.rs`, which passes.
+
+**Why it is not handed over**: looked at on worlds 3000 and 66, before and after. A big cell is some 5.5 m wide and holds one bush of 2 to 4 m: a thicket does not close, it reads as a few
+bushes set apart, and the land between looks barer. **What it needs next**: two or three bushes a cell inside a thicket (the small cells, `What::Small`, hold them: their rows
+have room), or a thicket's own model, wide enough to meet its neighbours; then the number of thickets by how common the kind is, looked at again from 3 m and from 22 m up. Its cost is not timed.
 - Today's six stayed in `kinds.rs` and its tests, as the mushroom did, drawn on no world; gone with the last of today's, 2026-12-23 (part 01, "Gone since").
 
 ## Found on the way

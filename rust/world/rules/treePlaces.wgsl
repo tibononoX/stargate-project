@@ -67,7 +67,7 @@ fn mayBe(q: vec3f, wood: f32, u_in: f32, shape: f32) -> i32 {
     if (takes(&u, 0.006 * wood)) {
       return 32;
     }
-    return select(-1, 0, takes(&u, bushy_()));
+    return select(-1, 0, bushDrawn_(u, q));
   }
   if (takes(&u, 0.075 * (0.16 + 0.8 * smoothstep(0.5, 0.75, stony)))) {
     return select(11, -1, world_.stoneMany_ > 0.0);

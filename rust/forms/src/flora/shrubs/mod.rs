@@ -37,6 +37,7 @@ const HUES: u32 = 6105;
 const MODEL: u32 = 6106;
 /// A kind's own seed: `seed_in` its world's by this salt, then by its form's place.
 const NTH: u32 = 6107;
+const SPREAD: u32 = 6108;
 
 /// The most kinds a world has (plan 09, "Cost and cap").
 pub const MOST: usize = 8;
@@ -138,6 +139,18 @@ impl Form {
     }
     pub fn ranges(self) -> &'static Ranges {
         &RANGES[self as usize]
+    }
+    /// How much of it stands in thickets, one plant spread by its runners, its suckers or its boughs that root, least and most: none for what grows from one foot.
+    fn gathers(self) -> [f64; 2] {
+        match self {
+            Form::Osier => [0.7, 0.95],
+            Form::Thicket => [0.6, 0.9],
+            Form::Canes | Form::DwarfPine => [0.5, 0.9],
+            Form::Rosebay | Form::Krummholz => [0.4, 0.8],
+            Form::Hedge => [0.3, 0.7],
+            Form::Understorey => [0.2, 0.5],
+            _ => [0.0; 2],
+        }
     }
 }
 
@@ -339,6 +352,12 @@ impl Shrub {
     /// The same, its form's ranges `ranges`.
     pub fn of_in(form: Form, seed: u32, place: &TreePlace, world: &TreeWorld, ranges: &Ranges) -> Shrub {
         Shrub::drawn((form, 0), seed, place, world, ranges)
+    }
+
+    /// How much of it stands in thickets (world/rules/bushPlaces.wgsl), by its own seed.
+    pub fn gathers(&self) -> f64 {
+        let [least, most] = self.form.gathers();
+        lerp(least, most, Stream::new(self.seed, SPREAD).share())
     }
 
     fn drawn((form, homes): (Form, u16), seed: u32, place: &TreePlace, w: &TreeWorld, f: &Ranges) -> Shrub {
