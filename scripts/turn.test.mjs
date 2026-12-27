@@ -677,6 +677,19 @@ test('what hangs in a turn is stopped, all of it, and its session told why; what
   // (Each counts its own looks: on a full computer the seconds are many times as long. It failed at 40 s three times in a day.)
 }, 180_000);
 
+test('a job that runs is counted though its file is being written as one looks', () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'half-'));
+  try {
+    const file = path.join(at, 'a.ticket');
+    writeFileSync(file, '{"id":"a","wh');
+    const whole = JSON.stringify(t('a', 'merging', 1, { started: 1, pid: process.pid }));
+    spawn(process.execPath, ['-e', 'setTimeout(() => require("fs").writeFileSync(process.argv[1], process.argv[2]), 100)', file, whole]);
+    expect(read(at, Date.now()).map((o) => o.id)).toEqual(['a']);
+  } finally {
+    rmSync(at, { recursive: true, force: true });
+  }
+});
+
 test('a turn goes on for four times what its session told, fifteen minutes at least', () => {
   expect(['two minutes', 'some ten minutes', 'the land'].map((w) => longest(w) / 60_000)).toEqual([15, 40, 30]);
 });
