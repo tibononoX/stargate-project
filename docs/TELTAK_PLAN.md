@@ -44,18 +44,19 @@ Signs and patterns are our own.
 
 | Phase | What | Done when | How it stands |
 |---|---|---|---|
-| T1 | Its outside, whole, its underside too, its wings out as in flight; stone, gold, engraved lines, windows; four levels of detail; in the Model Viewer | it lies on the five pictures, and is looked at from every side | In hand, 2026-12-27 |
+| T1 | Its outside, whole, its underside too, its wings out as in flight; stone, gold, engraved lines, windows; four levels of detail; in the Model Viewer | it lies on the five pictures, and is looked at from every side | Made, 2026-12-27 |
 | T2 | What the owner's next pictures and words correct | the owner says so | |
-| T3 | How it stands on the ground: its wings folded down about their hinges, their ribs, its hatch in the side that opens | both go their way through nothing | In hand, 2026-12-27 |
-| T4 | Its inside: the cockpit, the hold, the escape pods, the rings, their light | the plan's rooms, seen | In hand, 2026-12-27 |
+| T3 | How it stands on the ground: its wings folded down about their hinges, their ribs, its hatch in the side that opens | both go their way through nothing | Made, 2026-12-27 |
+| T4 | Its inside: the cockpit, the hold, the escape pods, the rings, their light | the plan's rooms, seen | Made, 2026-12-27; of the rings, their platform alone |
 | T5 | In a world: what is solid of it, where one stands, boarded, walked in and flown as the jumper is | flown from its seat | |
 
-T1 to T4 are in hand, by the owner's word; T5, flying it, is not the model: not to be begun before they say so.
+The model (T1, T3, T4) is made from the pictures there are; T2 waits for the owner's next ones. T5, flying it, is not the model: not to be begun before they say so.
 
 ## For who goes on with it
 
 - The model: `forms/src/teltak.rs` (what it is put together of), `teltak/shape.rs` (every measure, in the pictures' unit), `teltak/marks.rs` (what is laid on its sheets, in shares of
   each), `teltak/sheet.rs` (a sheet cut to triangles with its marks in it), `teltak/paint.rs` (its colours). Its paints: `rust/draw/shaders/teltak.wgsl`.
+- In the Model Viewer: its views, `TELTAK` in `rust/ascended/src/models/mod.rs`; its times and its look, `models/teltak.rs`.
 - Its underside: `teltak/low.rs`. What moves, how far and how fast: `teltak/moves.rs`; the hatch's cut: `teltak/hatch.rs`. Its inside: `teltak/room.rs`, `teltak/cockpit.rs`; its light:
   `teltakIn_` in the shaders' `pass_ship.wgsl`, `roomLit_` in `teltak.wgsl`.
 - It is told as a `Jumper`: its inside its `fore`, its wings and hatch its `moved`, so that the jumper's passes draw it (`desk::shipped::Craft`).

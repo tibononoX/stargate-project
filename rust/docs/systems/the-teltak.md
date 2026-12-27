@@ -21,9 +21,9 @@ The Tel'tak's model, the Goa'uld cargo ship (the owner, 2026-12-27; its plan: [t
 - `forms/tests/teltak.rs`
 - `draw/shaders/teltak.wgsl`
 
-**Door**: `forms::teltak`: `make_teltak` (a level of detail in, a `forms::jumper::hull::Jumper` out: its inside is its `fore`, its wings and its hatch its `moved`), `size`; `moves::place_of`, `stands_lower`, `WINGS`, `HATCH`; `shape::SCALE`; in the shaders `hullStone_`, `inlay_`, `signs_`, `script_`, `roomLit_`, `dayIn_`.
+**Door**: `forms::teltak`: `make_teltak` (a level of detail in, a `forms::jumper::hull::Jumper` out: its inside is its `fore`, its wings and its hatch its `moved`), `size`; `moves::{Moves, Moved, place_of, stands_lower, hatch_box, WINGS, HATCH}`; `shape::SCALE`; in the shaders `hullStone_`, `inlay_`, `signs_`, `script_`, `roomLit_`, `dayIn_`, `hatchBack_`.
 
-Door sum: `00000000`
+Door sum: `15b8af7c`
 
 ## In and out
 
@@ -62,4 +62,4 @@ None in play. Its triangles, by level: 124,000, 59,000, 22,000, 5,100.
 
 ## State
 
-T1, T3 and T4 of its plan. It throws shade on the land but none on its own hull. Nothing solid of it, no seat to take: it is not walked in or flown.
+T1, T3 and T4 of its plan made (2026-12-27), the owner's next pictures to come. It throws shade on the land but none on its own hull. Nothing solid of it, no seat to take: it is not walked in or flown.
