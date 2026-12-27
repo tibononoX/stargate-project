@@ -80,6 +80,12 @@ impl<'a> Underfoot<'a> {
     pub(crate) fn tiles(&self) -> &[(TileKey, TileNumbers)] {
         &self.kept
     }
+    /// One made elsewhere, kept with them.
+    pub(crate) fn keep(&mut self, key: TileKey, tile: &TileNumbers) {
+        if self.kept(key).is_none() {
+            self.kept.push((key, tile.clone()));
+        }
+    }
     /// A tile, made if it is not: where it is kept.
     pub fn tile(&mut self, key: TileKey) -> usize {
         self.kept.iter().position(|k| k.0 == key).unwrap_or_else(|| {

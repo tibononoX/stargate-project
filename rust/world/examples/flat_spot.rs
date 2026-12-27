@@ -62,10 +62,30 @@ fn whole(at: V3) -> f64 {
     let steep = region(at);
     (0..8).map(|i| steep[i] / (3.0 + 5.0 * BELTS[i])).fold(own(at), f64::max)
 }
-/// The same where the land round it may fall or rise: six degrees on plains, ten in the highest mountains.
+/// The same where the land round it may fall or rise: six degrees on plains, ten in the highest mountains, but one way at least open (`shut`).
 fn freer(at: V3) -> f64 {
     let steep = region(at);
-    (0..8).map(|i| steep[i] / (6.0 + 4.0 * BELTS[i])).fold(own(at), f64::max)
+    (0..8).map(|i| steep[i] / (6.0 + 4.0 * BELTS[i])).fold(own(at).max(shut(at)), f64::max)
+}
+/// One comes out of a gate to see far: the land may rise over one's eyes, m, no more than so much, degrees, so far off, m, over so many of 24 ways side by side; on every land.
+const EYES: f64 = 1.7;
+const OPEN: [(f64, f64); 8] = [(40.0, 1.5), (70.0, 1.5), (110.0, 1.5), (170.0, 1.5), (240.0, 1.5), (300.0, 1.5), (700.0, 2.0), (1_600.0, 2.0)];
+const ARC: usize = 8;
+/// How shut in it is there, one: as much as it may be.
+fn shut(at: V3) -> f64 {
+    let land = Own::standing(RADIUS_KM, Carved { ranges: RANGES, spurs: SPURS, gullies: 1.0, spot: 0 }, at);
+    let (middle, fine) = (land.bare(0.0, 0.0, &BELTS, &RUGGED), land.fine());
+    let ways: Vec<[f64; 8]> = (0..24)
+        .map(|k| {
+            let (z, x) = (2.0 * PI * f64::from(k) / 24.0).sin_cos();
+            OPEN.iter().fold([0.0f64; 8], |most, (r, may)| {
+                let (high, bump) = (land.bare(r * x, r * z, &BELTS, &RUGGED), land.fine_at(r * x, r * z) - fine);
+                std::array::from_fn(|i| most[i].max(((high[i] - middle[i] + bump - EYES) / r).atan() * 180.0 / PI / may))
+            })
+        })
+        .collect();
+    let arc = |from: usize| (0..ARC).flat_map(|k| ways[(from + k) % 24]).fold(0.0, f64::max);
+    (0..24).map(arc).fold(f64::MAX, f64::min)
 }
 /// How far off the land round a spot is told, m, and on which of the lands: hills, neither a plain nor the highest mountains.
 const SEEN: [f64; 4] = [150.0, 400.0, 1_000.0, 2_500.0];
@@ -141,7 +161,7 @@ fn main() {
     };
     let mut first: Vec<(f64, usize)> = crew.fill(tries, |k| (worst(&steepest(drawn(k), 1.0, &[12.0], 8)), k));
     first.sort_by(|a, b| a.0.total_cmp(&b.0));
-    first.truncate(320);
+    first.truncate(480);
     let mut best: Vec<(V3, f64)> = crew.fill(first.len(), |k| refined(drawn(first[k].1), &mut Stream::new(first[k].1 as u32, 2), whole));
     best.sort_by(|a, b| a.1.total_cmp(&b.1));
     for (at, score) in best.iter().take(16) {
@@ -154,7 +174,7 @@ fn main() {
     free.retain(|f| f.1 <= 1.0);
     println!("\nlevel under the gate, freer round it: {} spots; those most unlike one another, and how unlike", free.len());
     for (at, apart) in unlike(&free, world::map::own::Carved { ranges: RANGES, spurs: SPURS, gullies: 1.0, spot: 0 }.at(), 16) {
-        println!("[{:.2}, {:.2}, {:.2}]  {apart:.3}  own {:.2}  region {:.1}", at[0], at[1], at[2], steepest(at, 1.0, &OWN, 16)[5], region(at)[5]);
+        println!("[{:.2}, {:.2}, {:.2}]  {apart:.3}  shut {:.2}  own {:.2}  region {:.1}", at[0], at[1], at[2], shut(at), steepest(at, 1.0, &OWN, 16)[5], region(at)[5]);
         let s = shape(at);
         for (k, r) in SEEN.iter().enumerate() {
             println!("   {r:5} m: {}", (0..8).map(|w| format!("{:6.0}", s[w * SEEN.len() + k] * r)).collect::<String>());

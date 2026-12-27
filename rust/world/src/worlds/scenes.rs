@@ -20,11 +20,13 @@ const SIGHT: f64 = 0.7;
 const COVER: f64 = 0.9;
 /// Its own stream, apart from the one its place anywhere is drawn on.
 const STREAM: u32 = 2931;
-/// So many sights are tried, so many places round each, so far off its way at the most tries each, so many of the best again on the finest squares.
+/// So many sights are tried, so many places round each, so many tries each at how far off it; then the best of them again on the finest squares.
 const TRIED: usize = 3;
 const PLACES: usize = 12;
-const TRIES: usize = 4;
-const AGAIN: usize = 3;
+const TRIES: usize = 10;
+/// (No more than so many of them, so many on level ground.)
+const AGAIN: usize = 7;
+const LEVEL: usize = 2;
 /// How far round a place level ground is looked for, m: its view stays much the same.
 const ROUND: f64 = 1_500.0;
 /// A view as fine as this stands at once; none under the other: today's draw then.
@@ -44,13 +46,14 @@ fn seen_from(s: &Sight) -> (f64, [f64; 2]) {
     match s.kind {
         Kind::Burning => (3.0, [8_000.0f64.max(0.6 * half), 20_000.0f64.max(1.6 * half)]),
         Kind::Volcano => (2.0, [10_000.0f64.max(0.5 * half), 40_000.0]),
-        Kind::Peak => (2.5, [8_000.0, 40_000.0]),
+        Kind::Peak => (2.5, [10_000.0, 58_000.0]),
         Kind::Caldera | Kind::Crater => (2.0, [rim, rim + 1_500.0f64.max(0.15 * rim)]),
         // (Hundreds of km wide: one stands in it, or by it, and sees nothing of it.)
         Kind::Basin => (0.0, [rim, 1.1 * rim]),
         Kind::Canyon => (3.0, [300.0, 6_000.0]),
-        Kind::Fjord => (3.0, [500.0, 7_000.0]),
-        Kind::Glacier => (2.0, [1_000.0, 10_000.0]),
+        Kind::Fjord => (3.0, [500.0, 12_000.0]),
+        // (Its mountains, from the lower land before them.)
+        Kind::Glacier => (2.0, [2_000.0, 35_000.0]),
         Kind::Delta => (0.5, [0.0, rim]),
         Kind::Lake => (1.5, [0.6 * shore, 1.8 * shore]),
         Kind::SaltLake | Kind::FrozenLake => (1.0, [0.6 * shore, 1.8 * shore]),
@@ -155,13 +158,17 @@ impl Trodden<'_> {
         tried.sort_by(|a, b| b.worth.total_cmp(&a.worth));
         tried.truncate(AGAIN);
         let mut land = self.finest_near();
-        let mut best: Option<Tried> = None;
+        let (mut best, mut level): (Option<Tried>, usize) = (None, 0);
         for t in tried {
+            if level == LEVEL {
+                break;
+            }
             let Some((up, here, flat)) = places.level_near(random, t.up, ROUND, &good, self) else {
                 why(|| "    no level ground".into());
                 continue;
             };
             let worth = self.worth(places, &mut land, there, up, &here);
+            level += 1;
             why(|| format!("    level {flat:.2}: worth {worth:.2}, was {:.2}", t.worth));
             if best.is_none_or(|b| worth > b.worth) {
                 best = Some(Tried { up, worth, here, flat });
@@ -174,7 +181,7 @@ impl Trodden<'_> {
         let kind = if places.any_livable() && here.livable { LIVABLE } else { 0.0 } - if here.lit { 0.0 } else { LIT };
         self.faces(up, 0.0);
         land.moved();
-        let Some(round) = Panorama::new(self.world(), land, there, false) else { return f64::MIN };
+        let Some(round) = Panorama::new(self.world(), land, there, None) else { return f64::MIN };
         // (Its cover is not read there: a wood would shut it in.)
         let woods = if land.is_coarse() && Cover::Map(places.quick(here)).wooded() >= WOODED { WOODS } else { 0.0 };
         kind - woods + round.ways().map(|out| score(&round.view(out).parts)).fold(f64::MIN, f64::max)
