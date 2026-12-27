@@ -24,11 +24,6 @@ const LOST: f64 = 1.0 / 6.0;
 pub const MOST: f64 = 0.75;
 const LEAST: f64 = 1.0;
 
-/// How much of its height land so mountainous keeps, 0 to 1.
-pub fn held(mountains: f64) -> f64 {
-    smooth(HELD[0], HELD[1], mountains)
-}
-
 /// What it is graded from: each cell's ground, m over its sea, how mountainous, whether its rivers' rock settled there (1) and whether a canyon runs there;
 /// whether its ranges are young.
 pub struct GradeFacts<'a> {
@@ -69,7 +64,7 @@ pub fn graded_of(w: &Water, f: &GradeFacts<'_>) -> Vec<f32> {
         }
         let wet = DRY + (1.0 - DRY) * (f64::from(w.runoff[c]) / RUNS_OFF).min(1.0);
         let reach = TRAVELS * YEARS * wet;
-        let had = smooth(reach, 0.5 * reach, far[c]) * (1.0 - held(mountains));
+        let had = smooth(reach, 0.5 * reach, far[c]) * smooth(HELD[1], HELD[0], mountains);
         let over = ground - line[c] - relief_of(mountains) / 2.0;
         let most = (LOST * wet * wear_of(mountains, f.young) * YEARS / 1000.0).min(MOST * ground);
         let next = w.next(c).map_or(0.0, |d| f64::from(f.ground[d]) - f64::from(down[d]));
