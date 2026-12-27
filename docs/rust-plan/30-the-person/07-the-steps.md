@@ -5,7 +5,7 @@ Part of [the person made anew](../30-the-person.md). In building order; each is 
 | | Step, and what the player gets | Hours | Waits on |
 |---|---|---|---|
 | PE0 | **Measured; the woman chosen.** One picks the man or the woman | 4 to 6 | Nothing |
-| PE1 | **The new body.** A man and a woman with hands and faces, walking as today, not yet in our clothes: for the owner to judge | 16 to 24 | The owner's yes to choice 1 and its download |
+| PE1 | **The new body.** A man and a woman with hands and faces, walking as today, in a plain shirt and shorts of ours, not yet in the uniform: for the owner to judge | 16 to 24 | The owner's yes to choice 1 and its download |
 | PE2 | **Dressed in parts.** Our uniform on any build, a man's and a woman's first | 14 to 22 | PE1 liked |
 | PC1 | **The first creator** ([part 9](09-a-creator.md)). One's own face, skin, hair, build | 10 to 16 | PE2 |
 | PE3 | **His body through his eyes.** One sees one's hands, chest and boots; one sidesteps and steps back | 12 to 18 | PE1; better with PE2 |
@@ -28,11 +28,13 @@ Part of [the person made anew](../30-the-person.md). In building order; each is 
 - Checked by: `desk/tests/person.rs` with her; she walks, sits in the jumper, uses the DHD.
 
 **PE1. The new body.** `forms/src/person/made/` (new): readers of MakeHuman's body, shapes, joints and weights; `Looks` to `Model`. `tools/`: a command that writes `man.pack` and `woman.pack` in the Rust game's own folder of assets. `forms/src/person/skeleton.rs`: fingers, jaw, eyes. `draw/shaders/person.wgsl`: skin, lips, brows, eyes in flat tones.
-- Begins by reading the files' layouts in MakeHuman's repository, and their sizes, before the owner is asked for the download.
+- Begins by reading the files' layouts in MakeHuman's repository. Its download is some 45 MB ([part 8](08-choices-and-sources.md)), on the owner's yes.
+- **A plain shirt and shorts of ours**, the first garment bound to the body, a small piece of this step: he is never drawn without them, here, in the Model Viewer, or later. Adults only, held by a test from this step on ([part 6](06-the-parts.md), "What must hold").
+- **Light through his skin**, a small thing shown with and without: a soft warm edge where light turns to shade, and light through his ears and fingers; in his own shader (`draw/shaders/person.wgsl`), no pass of its own, our flat tones kept. Judged by the owner with the rest.
 - The maker is the game's own code, called at run time as well as by the tool: numbers in, a mesh out, for the creator to come.
 - Checked by: tests that hold the reader (the body's points counted, a shape applied, a joint in the middle of its cube); `his_bones_hold_however_far_out` and `person_moves` as they are; in an open copy and in the Model Viewer: he and she walk, run, sit, from near and far, in daylight and by the flashlight.
 - **Ends with the owner looking.** If the look is refused: Quaternius' bodies ([part 2](02-the-model.md)), read by the same door, or ours kept.
-- Risks: a face nearly right; the layouts harder than said (then Blender, once, to write the same files); 72 joints nearly full.
+- Risks: a face nearly right; the layouts harder than said (then Blender, once, to write the same files); the card's 72 joints, of which he takes 68 ([part 2](02-the-model.md)).
 
 **PE2. Dressed in parts.** `forms/src/person/worn/` (new): a garment bound to the body by three points, the skin it hides, sets. Our uniform, vest, pack, cap and boots made again as garments (the sculpting code brought from `web/src/tuner/people/` into the Rust tool, or its meshes read once and bound).
 - Checked by: tests (no point of a garment under the skin on the slimmest and the broadest body; a set's skin left out); the uniform on five builds, walking and sitting, no skin through it; his look set beside PE0's pictures.
@@ -51,6 +53,7 @@ Part of [the person made anew](../30-the-person.md). In building order; each is 
 
 **PE5. The moves that lack.** `sim/src/foot/acts/` (new): up and over. The tool's list of recordings: Male 2's turns, 100STYLE's crouch, sidesteps and steps back, Carnegie Mellon's jumps and sitting. `sim/src/person/motion.rs`: a search among one tag.
 - Checked by: a course in an open copy (blocks of 0.6, 1.15, 1.75 and 2.3 m, a rail, a beam, as the web game's test planet had [D]); `person_moves`; no foot sliding more than today (measured by the test that holds his feet).
+- **In the same change**: 100STYLE's licence asks that its maker be named: Ian Mason, with the others on the site's /legal (`web/src/pages/LegalPage.tsx`) and in the game's own credits.
 - With others: 4 bytes an act. Risks: more moments to search (the tags); a jump of 1.1 m beside a true climb: set again here, with the owner.
 
 **PE6. A body that feels.** `sim/src/person/over/` (new): look, cold, wind, landing, the trunk and arms on springs (`springs.rs`'s way), the step that catches him (`feet.rs`). The "weight" slider.

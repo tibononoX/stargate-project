@@ -15,9 +15,9 @@ Part of [the person made anew](../30-the-person.md). **Nothing here is agreed by
 
 | What | For | Size | Licence |
 |---|---|---|---|
-| MakeHuman's data: the body, its shapes, a skeleton and its weights (from its add-on's repository) | PE1 | **Not on any page read**: PE1 reads it first and asks then | CC0 [W] |
+| MakeHuman's data: the body, its shapes, a skeleton and its weights (from its add-on's repository) | PE1 | **Some 45 MB**: the body 1.75, its shapes 38.7 (1,477 files), the default skeleton's weights 5.0; all its skeletons' weights would be 29.5 (the repository's list of files, read by Doc - Research and plans on 2026-12-27; nothing downloaded) | CC0 [W] |
 | MakeHuman's packs Shoes 01, Gloves 01, Hats 01 and 02 | PE2, PE8: boots, gloves, a helmet to start from | Not on the list read | CC0 [W] |
-| 100STYLE: its plain walk, sidesteps, steps back, "Crouched" | PE3, PE5 | Not said; files on Google Drive | CC BY 4.0: named on our credits [W] |
+| 100STYLE: its plain walk, sidesteps, steps back, "Crouched" | PE3, PE5 | Not said; files on Google Drive | CC BY 4.0: Ian Mason named on /legal and in the game's credits [W] |
 | Carnegie Mellon's jumps, climbs, sitting, getting up | PE5, PE9 | A few MB a subject [M] | Free for all uses, as today [D] |
 | Ohio State's Male 2, "Walks/Turns" | PE5 | Small | CC BY 3.0, credited already [D] |
 | Quaternius' animation libraries, the free parts | PE5: a climb of 1 m, carrying, slides | 15 and 17 MB [W] | CC0 [W] |
@@ -54,7 +54,7 @@ Raised above, since they change the plan: his body through his eyes (2); harm (3
 ## What I could not settle
 
 - **How he looks in our tones**: nobody has seen it. PE1 is there for that.
-- **MakeHuman's files**: their size, their exact layouts, whether its weights carry to our 28 bones as they are. Their pages describe them; the files were not opened (nothing was downloaded).
+- **MakeHuman's files**: their exact layouts, whether its weights carry to our 28 bones as they are. Their pages describe them; the files were not opened (nothing was downloaded).
 - **Carnegie Mellon's list of moves**: its site did not answer. Which subjects hold the climbs, jumps and getting up is from memory and our own page.
 - **Mixamo's and MetaHuman's licences in their own words**: both pages refused the reader. Both are left out on what was found, which is enough to leave them out.
 - **Star Citizen's way of using things**, the owner's reference: its pages were not found; told from memory and the owner's own words.

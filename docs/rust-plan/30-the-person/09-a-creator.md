@@ -8,7 +8,8 @@ Part of [the person made anew](../30-the-person.md). Added on 2026-12-27, on the
 
 - **When**: the first creator right after the clothes (PC1, after PE2), so that the first new person one plays is one's own.
 - **How far**: a dozen choices first; the face by its parts and one's way of walking later, each a step of its own, each decided after the one before has been played (choice 6).
-- **Not**: a slider for each of a face's 234 shapes, tattoos, make-up, a voice.
+- **Not**: a slider for each of the body's 234 pairs of shapes (a face's are some of them), tattoos, make-up, a voice.
+- **Adults only, never undressed** ([part 6](06-the-parts.md), "What must hold"): the age, the chance and the seeds stay within adults, face, build and height together; no slider for intimate parts, MakeHuman's two for the chest left out with them; he wears his plain layer in the creator as everywhere.
 
 ## How others do it
 
@@ -33,7 +34,7 @@ A creator needs three things of a body: **shapes blended on one shared mesh** (b
 
 **So the creator weighs for the pick, and closes nothing**: with MakeHuman's body it can come at any time. With Quaternius' it stays a choice among six; with ours it is a second making of the body.
 
-**What it asks of PE1**: the maker runs in the game itself, not only in a tool; it is given numbers and gives a mesh in a moment. And of the files: only the shapes the creator offers are packed with the game. All 1,258 are six million lines of text [W]; some 150 of them, packed as our files are, come to 2 or 3 MB [sum].
+**What it asks of PE1**: the maker runs in the game itself, not only in a tool; it is given numbers and gives a mesh in a moment. And of the files: only the shapes the creator offers are packed with the game. All of them are six million lines of text [W], 38.7 MB as they lie; some 150 of them, packed as our files are, come to 2 or 3 MB [sum].
 
 - **Skin** by a slider or two, not a list of nine: in flat tones a skin is a colour.
 - **Hair** is where every creator is found short: twelve shapes of ours at first, straight, wavy, curled and coiled among them, long and short, tied, shaved; with and without the cap.
@@ -47,7 +48,7 @@ A creator needs three things of a body: **shapes blended on one shared mesh** (b
 | **Small** | The first creator: some 12 bytes. With a face by its parts: 40 to 80 [sum] |
 | **Still read when the creator has grown** | A choice keeps its number for ever. An old person in a new game: what is not written is at its middle. A new person in an old game: what it does not know is passed over. A choice whose making changes gets a new number |
 | **Kept** | With the settings, as a short list of persons made, one of them one's own. Later as a line of letters to give to a friend (PC3) |
-| **Sent** ([plan 23](../23-playing-together.md)) | Once as one arrives, again if changed; 128 bytes at the most, each value held within its range by whoever receives it |
+| **Sent** ([plan 23](../23-playing-together.md)) | Once as one arrives, again if changed; 128 bytes at the most, each value held within its range by whoever receives it: an adult's, as one's own |
 | **Made** | Its shapes laid on the body and its clothes bound, once, on a job beside the frame: a goal of 50 ms [G]. Never in a frame |
 | **Its cost in view** | A different person is a mesh of his own on the card: half a MB each by today's (993,780 bytes for the two [D]); eight, 4 MB. A frame costs what eight alike would: each has his own joints already. Past 24 different persons in view, the farthest share a body |
 
@@ -79,6 +80,6 @@ They follow PE2, and none holds another step of the plan back.
 | PC2 | **The face by its parts.** Nose, jaw, cheeks, eyes, mouth, brows, ears: a few sliders each; beards; marks of age; twelve more hair shapes | 12 to 20 | PC1 played and liked |
 | PC3 | **One's way of walking, and persons kept.** Three or four sliders over the walk (the seven traits are there [C: `sim/src/person/style.rs` `TRAITS`]); several persons kept; a line of letters to give one to a friend | 8 to 12 | PC1; PE6 |
 
-- **PC1** touches `forms/src/person/made/` (the maker called in the game), `ui/src/` (the screen), `ui/src/settings.rs` (the persons kept), `desk/src/personed.rs` (made anew as it changes). Checked by: a person made, the game closed and opened: the same; a person of version 1 read by a test that knows a choice more, and the other way; every row by a controller; the uniform on the two ends of each slider, no skin through it.
+- **PC1** touches `forms/src/person/made/` (the maker called in the game), `ui/src/` (the screen), `ui/src/settings.rs` (the persons kept), `desk/src/personed.rs` (made anew as it changes). Checked by: a person made, the game closed and opened: the same; a person of version 1 read by a test that knows a choice more, and the other way; every row by a controller; the uniform on the two ends of each slider, no skin through it; **a test that no choice, chance, seed or person received gives anyone but an adult**, and that a person with a garment missing wears the plain layer. **In the same change**: the site's /legal (`web/src/pages/LegalPage.tsx`) says that a person made is kept on the player's machine and shown to others on the same world.
 - **PC2** is rows and packed shapes, no new code path: each part a line. Checked by: the ends of every slider looked at, alone and all together: no face that folds through itself.
 - **PC3**: the traits are told with the person's data, so others see one's walk.

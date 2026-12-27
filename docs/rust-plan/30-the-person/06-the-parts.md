@@ -41,6 +41,8 @@ Part of [the person made anew](../30-the-person.md). The owner: "Should be modul
 - **The makers are the Rust game's own.** The web game's tree is read no more for him: its files stay as they are, for it.
 - **Nothing of a world in a shader's text; what cannot be seen is not drawn**: his far bodies thin out, his fingers and face are not worked out past where they show.
 - **No real person's likeness**, nobody's model traced: faces by numbers and seed.
+- **Adults only.** MakeHuman's age goes down to a baby: ours does not. A person's age, face, build and height stay together within an adult's, whether chosen, drawn by chance or by seed, or received from another machine; a test holds the range.
+- **Never undressed.** The body always wears a plain layer of ours, a shirt and shorts: under every set, in the creator, in the Model Viewer and in every picture, and when a garment is missing or fails to load. No slider for the body's intimate parts.
 
 ## What he costs, and the goals
 
@@ -54,6 +56,8 @@ Today no figure a frame is known (part 1). Goals, to be set against what PE0 mea
 | Triangles | 30,000 near | 30,000 within 15 m; 8,000 to 60 m; 2,000 beyond; none past where he is a pixel tall | |
 
 How they are kept: fingers and face only within 15 m; the search for his motion ten times a second near, four past 30 m, each person's on a beat of its own so that they never fall together; springs and reaching only for those in view.
+
+**The card's 72 joints a model**: 68 are used by the new body ([part 2](02-the-model.md)), four left. The number is ours: a joint is three rows of the 256 every card has [C: `model.rs`], so 85 at the most. Each joint more is 48 bytes told to the card a frame and its share of the pose worked out, for every person in view: eight more joints on eight people, 3 KB a frame, little; but past 85 a model must be cut in two.
 
 ## What is sent for others, piece by piece
 
