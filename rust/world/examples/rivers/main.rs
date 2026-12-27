@@ -2,7 +2,10 @@
 //! some 20 km each way, and tells how far their water's top climbs on its way down; and how far the land of its map's finest squares lies under the rivers' own beds,
 //! before the near land is laid on it. No game, no card. `rivers <threads> <seed> <places to begin at>`, 1 GB, a minute.
 //! `rivers <threads> <seed> at <lat,lon> <lat,lon>`: the same from one place to another alone, each step told. `… square <lat,lon>`: a finest square's land and rivers.
+//! `… steep <places>`: how much of its mountains' rivers is as steep as each kind of bed asks, and the widest of each kind.
+//! `… across <lat,lon> …`: the land across the river nearest each place, and along it.
 //! `… lakes`: the forty lakes most water runs to, and where the greatest river of each comes to it.
+mod steep;
 mod walk;
 
 use std::error::Error;
@@ -23,8 +26,6 @@ type Told<T> = Result<T, Box<dyn Error>>;
 /// Where the land of its finest squares is counted: the cells a river crosses, those within a kilometre of one; of these, those in a hollow whose lake has no way out, apart.
 const WHERE: [&str; 4] =
     ["a river crosses", "a river crosses, in a hollow with no way out", "within a kilometre of a river", "within a kilometre of a river, in a hollow with no way out"];
-/// Of the squares read, one in so many has its rivers walked.
-const WALKED: usize = 1;
 /// A finest square's land over its sea, m, every other cell; then, of the cells by a river, how high that river's bed is.
 fn square_told(p: &Placed, seed: u32, way: V3) {
     let (map, plan) = (&p.mapped.map, &p.mapped.plan);
@@ -259,6 +260,42 @@ fn from_to(p: &Placed, seed: u32, from: &str, to: &str) -> Told<()> {
     Ok(())
 }
 
+/// What is asked but the walks: whether it was one of those.
+fn one_asked(p: &Placed, seed: u32, threads: usize, rest: &[String]) -> Told<bool> {
+    if let [square, place] = rest
+        && square == "square"
+    {
+        let (lat, lon) = place.split_once(',').ok_or("lat,lon")?;
+        square_told(p, seed, aside(way_on_planet(seed, lat.parse()?, lon.parse()?), p.mapped.map.radius_km));
+        return Ok(true);
+    }
+    if let [across, places @ ..] = rest
+        && across == "across"
+    {
+        for place in places {
+            let (lat, lon) = place.split_once(',').ok_or("lat,lon")?;
+            steep::across(p, seed, way_on_planet(seed, lat.parse()?, lon.parse()?)).ok_or("no river there")?;
+        }
+        return Ok(true);
+    }
+    if let [steep, many] = rest
+        && steep == "steep"
+    {
+        steep::told(p, seed, threads, many.parse()?, told);
+        return Ok(true);
+    }
+    if rest.first().is_some_and(|r| r == "lakes") {
+        lakes_told(p, seed);
+        return Ok(true);
+    }
+    if let [at, from, to] = rest
+        && at == "at"
+    {
+        return from_to(p, seed, from, to).map(|()| true);
+    }
+    Ok(false)
+}
+
 fn main() -> Told<()> {
     let said: Vec<String> = std::env::args().skip(1).collect();
     let [threads, seed, rest @ ..] = &said[..] else { return Err("how many threads, which world, how many places".into()) };
@@ -272,21 +309,8 @@ fn main() -> Told<()> {
         std::thread::sleep(std::time::Duration::from_millis(1));
     }
     let p: &Placed = worlds.get(id).and_then(|w| w.placed()).ok_or("not laid")?;
-    if let [square, place] = rest
-        && square == "square"
-    {
-        let (lat, lon) = place.split_once(',').ok_or("lat,lon")?;
-        square_told(p, seed, aside(way_on_planet(seed, lat.parse()?, lon.parse()?), p.mapped.map.radius_km));
+    if one_asked(p, seed, threads, rest)? {
         return Ok(());
-    }
-    if rest.first().is_some_and(|r| r == "lakes") {
-        lakes_told(p, seed);
-        return Ok(());
-    }
-    if let [at, from, to] = rest
-        && at == "at"
-    {
-        return from_to(p, seed, from, to);
     }
     let many: usize = rest.first().ok_or("how many places")?.parse()?;
     let (map, size) = (&p.mapped.map, p.mapped.map.size);
@@ -314,7 +338,7 @@ fn main() -> Told<()> {
                     if begins.is_empty() {
                         *ends.lock().unwrap_or_else(|e| e.into_inner()).entry("no river in its square").or_insert(0) += 1;
                     }
-                    for b in begins.iter().filter(|_| k % WALKED == 0) {
+                    for b in &begins {
                         let Some((first, u)) = w.met(b) else {
                             *ends.lock().unwrap_or_else(|e| e.into_inner()).entry("none met").or_insert(0) += 1;
                             continue;

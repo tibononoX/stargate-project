@@ -23,7 +23,11 @@ pub const FILE: &str = "resume.txt";
 /// What `tools/dev.ps1` says of its build while it runs (`building`, `failed`), in `rust/`: none, nothing to say.
 pub const BUILD: &str = "out/dev-build.txt";
 /// Its first line: a file of another making is not read.
-const KIND: &str = "stargate resume 1";
+const KIND: &str = "stargate resume";
+/// Its first line: what it is, and by which rule the gates stood: all of it is told from its world's gate, and a gate since placed or turned otherwise is another's.
+fn first_line() -> String {
+    format!("{KIND} {}", world::map::place::RULE)
+}
 /// How often it is written while the game runs; and the build's word looked at.
 const AGAIN: Duration = Duration::from_secs(2);
 const LOOK: Duration = Duration::from_millis(500);
@@ -153,7 +157,7 @@ impl Resume {
 
     pub fn written(&self) -> String {
         let b = |v: bool| u8::from(v).to_string();
-        let mut text = format!("{KIND}\nworld: {}\neye: {}\n", self.world, numbers(&self.eye));
+        let mut text = format!("{}\nworld: {}\neye: {}\n", first_line(), self.world, numbers(&self.eye));
         if let Some(g) = self.gate {
             text += &format!("gate: {}\n", numbers(&g));
         }
@@ -176,7 +180,7 @@ impl Resume {
 
     /// None: not such a file, or of another making.
     pub fn read(text: &str) -> Option<Resume> {
-        if text.lines().next() != Some(KIND) {
+        if text.lines().next() != Some(&first_line()) {
             return None;
         }
         let list = |name: &str| -> Option<Vec<f64>> { said(text, name)?.split(',').map(|v| v.trim().parse().ok()).collect() };
@@ -416,7 +420,7 @@ mod tests {
         let mut t = of("--world=42 --hour=10 --resume");
         started(&mut t, &dir);
         assert!(t.resumed.is_none() && t.world == Some(Which::gate(42)) && t.from.hour == Some(10.0));
-        std::fs::write(dir.join(FILE), one().written().replace(KIND, "stargate resume 0")).expect("written");
+        std::fs::write(dir.join(FILE), one().written().replace(&first_line(), "stargate resume 1")).expect("written");
         started(&mut t, &dir);
         assert!(t.resumed.is_none() && t.world == Some(Which::gate(42)));
         std::fs::write(dir.join(FILE), one().written()).expect("written");

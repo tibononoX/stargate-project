@@ -4,6 +4,9 @@
 #[path = "common/frame.rs"]
 #[allow(dead_code)]
 mod frame;
+#[path = "../examples/rivers/steep.rs"]
+#[allow(dead_code)]
+mod steep;
 #[path = "../examples/rivers/walk.rs"]
 #[allow(dead_code)]
 mod walk;
@@ -85,6 +88,17 @@ fn no_river_climbs() {
     println!("{} stretches, {:.0} km: they fall {fall:.0} m and climb {climb:.1}, the worst {most:.1}", all.len(), long / 1000.0);
     assert!(all.len() >= 5 && long > 100_000.0, "{} stretches, {long} m", all.len());
     assert!(most <= MAY && climb < 0.001 * fall, "it climbs {climb} m for {fall} down, {most} m at once");
+}
+
+/// Of the streams of its mountains hardly one stands on a wall, the land by it well under its water: one on the side of a deeper river's valley holds its hillside (RW5; the owner, 2026-12-27:
+/// "Why does this one looks higher up than the rest of the terrain?"). (Before, 3.4 in a hundred were, by over 5 m.)
+#[test]
+fn no_stream_stands_on_a_wall() {
+    let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
+    let lower = steep::counted(&p, 3000, 8, 16).lower;
+    let under = lower.iter().filter(|l| l.0[0] < -5.0).count();
+    println!("{under} of {} stand over 5 m over the land 30 m off", lower.len());
+    assert!(lower.len() > 300 && 100 * under < lower.len(), "{under} of {}", lower.len());
 }
 
 /// Round lakes with no way out no stream is left over its ground: old shorelines, floods' channels and the lake's own hollow cut none from under it (RW2). (Before, 8 in 10 were, half
