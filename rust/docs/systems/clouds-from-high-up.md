@@ -14,7 +14,7 @@ A world's clouds as one sees them from orbit or from very high, with their shade
 
 **Door**: `draw::clouds`: `Block`, `Clouds`; `shapes`: `SIDE`, `PARTS`, `part`, `made`; `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`. `desk::clouded`: `Clouded` (`on`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `Picture`; `Afar::cloudy_of`.
 
-Door sum: `00000000`
+Door sum: `0e0fd899`
 
 ## In and out
 
