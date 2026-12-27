@@ -100,7 +100,12 @@ fn rockMet_(n: ptr<function, vec3f>, rel: vec3f, step_: f32, wide: ptr<function,
   if (steep <= 0.0 || seen > 9.0 || (dr.u_see[0].w == 0.0 && dr.u_see[1].w == 0.0 && dr.u_see[2].w == 0.0)) {
     return;
   }
-  let met: Broke_ = rockWallMet_(v_at, way, *n, steep, seen, select(rockCut_(), RUBBLE_, fell > 0.02), fell > 0.02);
+  var met: Broke_;
+  if (fell > 0.02) {
+    met = rubbleMet_(v_at, way, *n, fell, seen);
+  } else {
+    met = rockWallMet_(v_at, way, *n, steep, seen);
+  }
   *n = met.n;
   v_at += met.by;
   v_q += fr.u_eyeFrame * vec3f(met.by.x, 0.0, met.by.z);
