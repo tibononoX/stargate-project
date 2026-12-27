@@ -215,7 +215,8 @@ fn flowSeen_(deep: f32, px: f32) {
   }
   // (Of both together, whose spread is 1, what stands over so much: a third of it as it breaks, a hundredth at half as swift as that.)
   let edge: f32 = 2.6 - 2.3 * smoothstep(0.4, 1.15, swift);
-  var white: f32 = 0.9 * lanes;
+  // (By its streaks more than by its lanes from near, or a brook's foam lay on it in patches as wide as itself.)
+  var white: f32 = mix(0.9, 0.6, slim) * lanes;
   // (Where no streak could bring it over, none is asked for.)
   if (slim <= 0.0 || white + 2.0 < edge - 0.8) {
     white_ = mix(cover, smoothstep(edge - 0.8, edge + 1.1, white), broad);
@@ -229,11 +230,12 @@ fn flowSeen_(deep: f32, px: f32) {
     // (By the stronger of the two alone, gone as they are equal.)
     let most: f32 = 1.0 - 4.0 * abs(by.x) / CARRIED_;
     if (fine > 0.0 && most > 0.0) {
-      streaks += 0.9 * fine * most * flowField_(at, 16384, 3);
+      // (Bent by the streaks it lies in, or its cells showed as little squares.)
+      streaks += 0.55 * fine * most * flowField_(at + 0.16 * vec2f(streaks, -streaks) + 0.3 * way.yx * streaks, 16384, 3);
     }
   }
   // (Thin at its edges and thick within: with a hard edge it was paper cut out and laid on it.)
-  white += 1.15 * slim * streaks;
+  white += 1.4 * slim * streaks;
   white_ = mix(cover, smoothstep(edge - 0.8, edge + 1.1, white), broad);
 }
 
