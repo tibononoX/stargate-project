@@ -1,6 +1,6 @@
 //! How fine a sight each gate has before it, world after world (docs/rust-plan/29-where-gates-stand.md, GP1): `gates <threads> <first seed> <how many> <a file> [as-drawn]`,
 //! a line a gate in the file (its seed, its biome, its score, each part of it, the sight it shows, how high its skyline is, how steep its ground), then what they have
-//! between them. No game, no card. `as-drawn`: each facing as its seed drew it, turned to nothing. `rust/world/examples/gates/as_they_were.tsv`: seeds 1 to 200 so.
+//! between them. No game, no card. No threads (0): each gate placed on one, as the game does. `as-drawn`: each facing as its seed drew it, turned to nothing. `rust/world/examples/gates/as_they_were.tsv`: seeds 1 to 200 so.
 use std::error::Error;
 use std::sync::Arc;
 use std::time::Instant;
@@ -8,13 +8,15 @@ use std::time::Instant;
 use base::jobs::Pool;
 use world::map::crew::Crew;
 use world::tiles::sights::sights;
-use world::worlds::view::{Land, PARTS, Panorama, score};
+use world::worlds::view::{AHEAD, Land, PARTS, Panorama, score};
 use world::worlds::{Facts, Mapped, Placed, Stand, Which};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let said: Vec<String> = std::env::args().skip(1).collect();
     let [threads, first, many, file, how @ ..] = &said[..] else { return Err("how many threads, the first seed, how many, a file: see the top of rust/world/examples/gates/main.rs".into()) };
-    let (pool, first, many) = (Pool::new(threads.parse()?), first.parse::<u32>()?, many.parse::<u32>()?);
+    let (pool, first, many) = (Pool::new(threads.parse::<usize>()?.max(1)), first.parse::<u32>()?, many.parse::<u32>()?);
+    // (None: on this thread alone, as the game makes a world.)
+    let crew = Crew((said[0] != "0").then_some(&pool));
     let names: Vec<&str> = PARTS.iter().map(|p| p.0).collect();
     let stand = if how.iter().any(|h| h == "as-drawn") { Stand::Unturned } else { Stand::Drawn };
     let mut out = format!("seed\tbiome\tscore\t{}\tshows\thighest\tsteep\n", names.join("\t"));
@@ -29,13 +31,13 @@ fn main() -> Result<(), Box<dyn Error>> {
         };
         let mapped = Arc::new(Mapped::new(Arc::new(facts), Crew(Some(&pool))));
         lap(0);
-        let p = Placed::new(mapped, stand, Crew(Some(&pool)));
+        let p = Placed::new(mapped, stand, crew);
         lap(1);
         let m = &p.mapped;
         let over = |at| Some(p.high(p.globe.from_map(at))).filter(|h| m.map.kit.no_water > 0.5 || *h >= 0.0);
         let there = sights(&m.plan, &m.map, &m.planes, &over);
         let mut land = Land::new(m.map.size, None, Crew(Some(&pool)));
-        let round = Panorama::new(&p, &mut land, &there, true).ok_or_else(|| format!("seed {seed}: its land cannot be read"))?;
+        let round = Panorama::new(&p, &mut land, &there, Some(AHEAD)).ok_or_else(|| format!("seed {seed}: its land cannot be read"))?;
         let v = round.view(0.0);
         lap(2);
         let (place, told) = (&p.gate.place, v.parts.map(|v| format!("{v:.2}")).join("\t"));

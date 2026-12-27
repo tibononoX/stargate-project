@@ -23,9 +23,11 @@ const UP: V3 = [0.0, 1.0, 0.0];
 const WAYS: usize = 16;
 /// The level of its map the land far from a gate is read by to turn it: cells of 1.6 km on the Earth, a square of 100 km (its finest, by it).
 const FAR_BY: u32 = 3;
-/// So many ways out are tried round it, by the land read once as it would lie facing one of them; the best few, so many of them apart, are then read as they would each lie.
+/// So many ways out are tried round it, by the land read once as it would lie facing one of them; the best few, so many of them apart, are then read as they would each lie,
+/// by so many rays.
 const TURNS: usize = 72;
-const FEW: usize = 4;
+const FEW: usize = 3;
+const RAYS: usize = 24;
 const BETWEEN: usize = 5;
 /// What the sun on what is seen is worth, looking straight away from its equator (`view::PARTS`' measure).
 const SUNLIT: f64 = 0.3;
@@ -79,27 +81,28 @@ impl<'a> Trodden<'a> {
         // (Looking away from its equator, what is seen has the sun on it: more so the farther from it.)
         let worth = |facing: f64, s: f64| s + SUNLIT * sums::sin_cos(facing).1 * up[1].abs();
         let step = 2.0 * core::f64::consts::PI / TURNS as f64;
-        let Some(round) = Panorama::new(p, &mut land, &there, false) else { return (facing, flat) };
+        let Some(round) = Panorama::new(p, &mut land, &there, None) else { return (facing, flat) };
         let mut ways: Vec<(usize, f64)> = (0..TURNS).map(|k| (k, worth(facing - k as f64 * step, score(&round.view(k as f64 * step).parts)))).collect();
         ways.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
-        let mut few: Vec<usize> = Vec::with_capacity(FEW + 1);
+        let mut few: Vec<usize> = Vec::with_capacity(FEW);
         for (k, _) in ways {
             let far = |j: &usize| (k + TURNS - j) % TURNS >= BETWEEN && (j + TURNS - k) % TURNS >= BETWEEN;
             if few.len() < FEW && few.iter().all(far) {
                 few.push(k);
             }
         }
-        if !few.contains(&0) {
-            few.push(0);
-        }
         let mut told: Vec<(f64, f64)> = Vec::with_capacity(few.len());
         for k in few {
             let facing = facing - k as f64 * step;
             self.faces(up, facing);
             land.moved();
-            if let Some(ahead) = Panorama::new(&self.world, &mut land, &there, true) {
+            if let Some(ahead) = Panorama::new(&self.world, &mut land, &there, Some(RAYS)) {
                 told.push((worth(facing, score(&ahead.view(0.0).parts)), facing));
             }
+        }
+        // (Its world has them drawn: made once.)
+        for (key, tile) in land.into_kept() {
+            self.under.keep(key, &tile);
         }
         told.sort_by(|a, b| b.0.total_cmp(&a.0));
         for (_, way) in told {

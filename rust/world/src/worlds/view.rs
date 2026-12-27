@@ -19,9 +19,9 @@ const EYES: f64 = 1.7;
 /// How wide what is before one is, degrees, and how far aside the sight itself may stand to be before one.
 pub const WIDE: f64 = 100.0;
 const BESIDE: f64 = 25.0;
-/// Rays over what is before one; all round where no way out is chosen yet.
-const AHEAD: usize = 48;
-const ROUND: usize = 72;
+/// Rays over what is before one, for a view told; all round where no way out is chosen yet.
+pub const AHEAD: usize = 48;
+const ROUND: usize = 48;
 /// Where along a ray the land is read, m from the gate.
 const STEPS: [f64; 36] = [
     15.0, 30.0, 50.0, 80.0, 120.0, 170.0, 200.0, 300.0, 450.0, 650.0, 900.0, 1200.0, 1600.0, 2000.0, 2600.0, 3300.0, 4100.0, 5000.0, 6200.0, 7600.0, 9000.0, 10_500.0,
@@ -83,6 +83,10 @@ impl<'a> Land<'a> {
     /// A square made already.
     pub(super) fn keep(&mut self, key: TileKey, tile: &TileNumbers) {
         self.kept.insert(key, Arc::new(tile.clone()));
+    }
+    /// All it had made.
+    pub(super) fn into_kept(self) -> impl Iterator<Item = (TileKey, Arc<TileNumbers>)> {
+        self.kept.into_iter()
     }
     /// The gate stands elsewhere, or faces another way: the squares are kept, the land is read again.
     pub(super) fn moved(&mut self) {
@@ -215,11 +219,11 @@ fn apart(a: f64, b: f64) -> f64 {
 }
 
 impl Panorama {
-    /// Rays before the gate alone, for it as it faces (`ahead`); or all round, farther apart, to look for the way it might. None: its land cannot be read.
-    pub fn new(p: &Placed, land: &mut Land<'_>, sights: &[Sight], ahead: bool) -> Option<Panorama> {
+    /// So many rays before the gate alone, for it as it faces (`ahead`: `AHEAD`, fewer to choose by); or all round, farther apart, to look for the way it might. None: its land cannot be read.
+    pub fn new(p: &Placed, land: &mut Land<'_>, sights: &[Sight], ahead: Option<usize>) -> Option<Panorama> {
         let one = |from: f64, wide: f64, many: usize| (0..many).map(move |k| (from + wide * (k as f64 + 0.5) / many as f64).to_radians());
         let rounds: Vec<f64> =
-            if ahead { one(-WIDE / 2.0, WIDE, AHEAD).collect() } else { one(0.0, 360.0, ROUND).collect() };
+            ahead.map_or_else(|| one(0.0, 360.0, ROUND).collect(), |many| one(-WIDE / 2.0, WIDE, many).collect());
         // (A basin is hundreds of km wide: one stands in it, and sees nothing of it.)
         let near: Vec<Near> = sights.iter().filter(|s| s.kind != Kind::Basin).filter_map(|s| near(p, s)).collect();
         let on_rays = rounds.iter().flat_map(|r| STEPS.iter().map(move |s| way(p, *r, *s)));
