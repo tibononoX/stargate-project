@@ -203,6 +203,61 @@ fn nothing_over_a_star_is_cut() {
     }
 }
 
+/// Nor is anything on it cut where it is passed by unlooked at, far enough from its place: all of it drawn with no such short cut (the lines marked `passed by`) is the same.
+#[test]
+fn what_is_passed_by_has_nothing_to_show() {
+    let mut told = Told::default();
+    told.white[3] = 1.0;
+    let its = &mut told.sun[0];
+    (its.edge, its.disc, its.shape) = ([0.4, 0.5, 0.65, 0.3], [1.0; 4], [1.0; 4]);
+    (its.north, its.prime, its.close) = ([0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 77.0], [12.3, 14.0, 1.0, 0.0]);
+    (its.low, its.high, its.pace) = ([1.0, 1.0, 1.0, 0.0], [1.0; 4], [900.0, 2e-3, 1.4e-4, 1.0]);
+    its.spots[0] = [0.48, 0.36, 0.8, 0.12];
+    its.settled();
+    // Each function again, whole, under another name.
+    let texts = [include_str!("../../draw/shaders/life.wgsl"), include_str!("../../draw/shaders/close.wgsl")].concat().replace("\r\n", "\n");
+    let whole = |name: &str| {
+        let from = texts.find(&format!("\nfn {name}(")).expect("it is there") + 1;
+        let text = &texts[from..from + texts[from..].find("\n}\n").expect("its end") + 3];
+        assert!(text.contains("// passed by"), "{name} passes by nothing");
+        text.lines().filter(|l| !l.ends_with("// passed by")).map(|l| l.replace(&format!("fn {name}("), &format!("fn {name}whole(")) + "\n").collect::<String>()
+    };
+    let wholes = ["sunFans_", "sunBows_", "sunRestless_", "sunDrawn_"].map(whole).concat();
+    for far in [4.0, 1.5, 1.1, 1.01] {
+        let run = format!(
+            "{wholes}
+@compute @workgroup_size(1) fn run(@builtin(global_invocation_id) id: vec3u) {{
+  let r = sunThree_(vec3u(id.x, 5u, 9u));
+  let way = normalize(r - 0.5);
+  let right = normalize(cross(way, vec3f(0.3, 0.9, 0.2)));
+  var worst = vec4f(0.0);
+  for (var j = 0u; j < 600u; j++) {{
+    let q = sunThree_(vec3u(id.x, j, 77u));
+    // A look somewhere over it, or a little past its edge.
+    let round_ = 6.2831853 * q.x;
+    let out_ = 1.25 * sqrt(q.y) / {far:?};
+    let t = normalize(way + (right * cos(round_) + cross(right, way) * sin(round_)) * out_ / sqrt(max(1.0 - out_ * out_, 0.02)));
+    let c = {far:?} * dot(t, way);
+    let in_ = c * c - {far:?} * {far:?} + 1.0;
+    let hit = select(1e9, c - sqrt(max(in_, 0.0)), in_ > 0.0);
+    worst.x = max(worst.x, length(sunFans_(0, t, way, {far:?}, hit, 1e-3) - sunFans_whole(0, t, way, {far:?}, hit, 1e-3)));
+    worst.y = max(worst.y, length(sunBows_(0, t, way, {far:?}, hit, 1e-3, in_ > 0.0) - sunBows_whole(0, t, way, {far:?}, hit, 1e-3, in_ > 0.0)));
+    if (in_ <= 0.0) {{ continue; }}
+    let n = normalize(t * hit - way * {far:?});
+    let at = sunAt_(0, t, way, n);
+    worst.z = max(worst.z, length(sunRestless_(0, n, 1e-3) - sunRestless_whole(0, n, 1e-3)));
+    worst.w = max(worst.w, length(sunDrawn_(0, at, n).off - sunDrawn_whole(0, at, n).off));
+  }}
+  out_[id.x] = worst;
+}}"
+        );
+        let Some(all) = asked(&told, &run) else { return println!("no card") };
+        let worst = all.iter().fold([0f32; 4], |w, a| [0, 1, 2, 3].map(|c| w[c].max(a[c])));
+        println!("from {far}, its fans, arches, regions and threads, beside all of them: {worst:?}");
+        assert!(worst.iter().all(|&w| w < 2e-3), "from {far}: {worst:?}");
+    }
+}
+
 /// Nor is anything on its ground: walked across out of each of its restless regions, its threads and how much of a region, of the dark about one and of a filament there is change
 /// by degrees, from far and from close.
 #[test]
@@ -232,8 +287,8 @@ fn nothing_on_a_star_is_cut() {
   var moved = vec3f(0.0);
   var had = vec3f(0.0);
   var worst = vec4f(0.0);
-  for (var j = 0; j < 6000; j++) {{
-    let off = 1e-4 * f32(j);
+  for (var j = 0; j < 30000; j++) {{
+    let off = 2e-5 * f32(j);
     let n = up * cos(off) + side * sin(off);
     let t = select(-up, normalize(n - 1.5 * up), {is_near});
     let at = sunAt_(0, t, -up, n);
@@ -252,8 +307,8 @@ fn nothing_on_a_star_is_cut() {
         );
         let Some(all) = asked(&told, &run) else { return println!("no card") };
         let worst = all.iter().fold([0f32; 4], |w, a| [0, 1, 2, 3].map(|c| w[c].max(a[c])));
-        println!("{near:?}: the most any of it changes in a ten thousandth of a radius: {worst:?}");
-        assert!(worst[0] < 1e-3 && worst[1..].iter().all(|&w| w < 0.06), "{near:?}: {worst:?}");
+        println!("{near:?}: the most any of it changes in a fifty thousandth of a radius: {worst:?}");
+        assert!(worst[0] < 2e-4 && worst[1..].iter().all(|&w| w < 0.04), "{near:?}: {worst:?}");
     }
 }
 

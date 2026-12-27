@@ -276,6 +276,10 @@ impl SunFace {
         let (sin, cos) = sin_cos(lies);
         add3(scale3(east, cos), scale3(cross3(up, east), sin))
     }
+    /// Its own ways, the sky's: to its zero meridian, a quarter turn on, to its north.
+    pub fn axes(&self) -> [V3; 3] {
+        self.axes
+    }
     /// How fast what is on it lives, in real time (`SunTold::pace`): the Sun's cells of 1,000 km eight minutes, by the power two thirds of their width; its gas at 100 km a second.
     pub fn pace(&self, time: f64) -> [f32; 4] {
         let size = self.size.max(1.0);
@@ -426,8 +430,10 @@ impl Sky {
             }
             let f = &mut out.faces[n];
             // (As the star map turns it, so that both show the same side.)
-            let (axis, facing) = (b.axis, b.facing(time));
-            let mut axes = [facing, cross3(axis, facing), axis].map(|v| out.heavens.axes.map(|a| dot3(v, a)));
+            // (Square to its axis: a star's zero meridian is told with no thought of its lean, and all that is painted on it was askew.)
+            let axis = b.axis;
+            let on = unit(cross3(axis, b.facing(time)));
+            let mut axes = [cross3(on, axis), on, axis].map(|v| out.heavens.axes.map(|a| dot3(v, a)));
             let way = if n == 0 { out.heavens.sun } else { out.heavens.suns[n - 1].way };
             f.to_world = in_sky(frame, scale3(way, -1.0));
             if [HOLE_DISC, HOLE].contains(&f.look.kind) {

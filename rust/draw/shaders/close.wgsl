@@ -128,7 +128,7 @@ fn sunDrawn_(k: i32, at_: SunAt_, n: vec3f) -> SunAt_ {
     for (var i = i32(suns_.sun[k].disc.w); i < i32(suns_.sun[k].close.y); i++) {
       let from_n = n - suns_.sun[k].places[i].xyz;
       let reach = 3.2 * suns_.sun[k].places[i].w;
-      if (dot(from_n, from_n) >= 1.05 * reach * reach) { continue; }
+      if (dot(from_n, from_n) >= 1.05 * reach * reach) { continue; } // passed by
       let from_ = (under - sunOwn_(k, suns_.sun[k].places[i].xyz)) + at_.off;
       let x = min(length(from_) / reach, 1.0);
       let off = from_ * (pow(max(x, 0.2), -0.42) - 1.0);
@@ -280,7 +280,8 @@ fn sunBows_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32, before
       let from_ = suns_.sun[k].places[i].xyz + way * far_;
       let nearest = max(dot(from_, t), 0.0);
       // (All three of it are passed by.)
-      if (dot(from_, from_) - nearest * nearest > 0.1) { c += rows - 1; continue; }
+      if (dot(from_, from_) - nearest * nearest > 0.13) { c += rows - 1; continue; } // passed by
+      if (nearest - 0.36 > hit) { c += rows - 1; continue; } // passed by
     }
     let place = sunPlace_(k, i);
     var up = place.up;

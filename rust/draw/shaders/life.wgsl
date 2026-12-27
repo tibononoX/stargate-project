@@ -27,12 +27,12 @@ fn sunRestless_(k: i32, n: vec3f, fine: f32) -> vec3f {
   for (var i = 0; i < i32(suns_.sun[k].close.y); i++) {
     let off = n - suns_.sun[k].places[i].xyz;
     let off_ = dot(off, off);
-    if (off_ > 0.46) { continue; }
+    if (off_ > 0.46) { continue; } // passed by
     let at = sunPlace_(k, i);
     let wide = at.reach;
     dark = max(dark, sunFilament_(k, i, at, n, fine));
     let near = off_ / (wide * wide);
-    if (near > 9.0) { continue; }
+    if (near > 9.0) { continue; } // passed by
     if (ragged > 8.0) { ragged = 1.1 * sunStirs_(sunOwn_(k, n) * 13.0 + 5.1) + 0.5 * sunStirs_(sunOwn_(k, n) * 41.0 - 8.3); }
     // (Longer along its belt than across it, as its spots draw it out.)
     let up_ = dot(off, suns_.sun[k].north.xyz);
@@ -160,7 +160,9 @@ fn sunFans_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32) -> vec
     let to = suns_.sun[k].places[i].xyz * (1.0 + reach) + way * far_;
     let nearest = max(dot(to, t), 0.0);
     let ball = 3.9 * reach + 0.02;
-    if (dot(to, to) - nearest * nearest > ball * ball) { continue; }
+    if (dot(to, to) - nearest * nearest > ball * ball) { continue; } // passed by
+    // (Nor of one behind its ground.)
+    if (nearest - ball > hit) { continue; } // passed by
     let place = sunPlace_(k, i);
     let e_ = normalize(cross(place.up, vec3f(0.31, 0.87, 0.38)));
     for (var j = 0u; j < 7u; j++) {
@@ -174,7 +176,9 @@ fn sunFans_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32) -> vec
       // (Its foot, a round glow where it stands, whichever way it is looked at.)
       let from_ = up + way * far_;
       let near = from_ - t * dot(from_, t);
-      let glow = exp(-dot(near, near) / (0.012 * reach * reach + fine * fine)) * smoothstep(0.0, 0.1, -dot(from_, up));
+      let foot = dot(near, near) / (0.012 * reach * reach + fine * fine);
+      var glow = 0.0;
+      if (foot < 12.0) { glow = exp(-foot) * smoothstep(0.0, 0.1, -dot(from_, up)); }
       light += 0.9 * glow * (0.45 + 0.9 * b.y) * sunFanned_(0.9);
       let lies = 3.1415927 * b.x;
       let f_ = normalize(cross(up, vec3f(0.31, 0.87, 0.38)));
@@ -185,6 +189,10 @@ fn sunFans_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32) -> vec
       let l = dot(up + way * far_, over) / dip;
       if (l <= 0.0 || l >= hit) { continue; }
       let p = t * l - way * far_ - up;
+      // (Gone before it is passed by: its widest, faint, reached past that and was cut along a ring.)
+      let from_place = t * l - to;
+      let within = 1.0 - smoothstep(0.6, 1.0, dot(from_place, from_place) / (ball * ball));
+      if (within <= 0.0) { continue; }
       let tall = reach * mix(1.1, 3.0, b.z * b.z);
       let y = (length(up + p) - 1.0) / tall;
       if (y < -0.02 || y > 1.3) { continue; }
@@ -203,7 +211,7 @@ fn sunFans_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32) -> vec
       let threads = (0.15 + 1.2 * wide_ * wide_) * (0.2 + 1.7 * mid * mid) * (0.35 + 1.5 * small * small);
       let edge = 1.0 - smoothstep(0.35, 1.25, abs(c));
       let high = exp(-2.7 * y_) * (1.0 - smoothstep(0.75, 1.3, y_)) * smoothstep(0.0, 0.05, y);
-      let its = 5.0 * threads * edge * high * (0.45 + 0.9 * b.y) * min(0.55 / abs(dip), 1.4);
+      let its = 5.0 * within * threads * edge * high * (0.45 + 0.9 * b.y) * min(0.55 / abs(dip), 1.4);
       light += its * sunFanned_(0.2 + 0.6 * exp(-4.0 * y_) + 0.3 * mid);
     }
   }

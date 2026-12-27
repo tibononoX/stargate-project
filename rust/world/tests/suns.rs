@@ -9,6 +9,7 @@ use rules::light::atmosphere::{sky_exposure, star_color};
 use rules::light::star_light::eye_share;
 use rules::light::{V3, each, lum};
 use rules::stars::StellarKind;
+use rules::vec3::dot3;
 use world::given::Frame;
 use world::sky::eye::{Read, Round, Wanted};
 use world::sky::faces::Ordered;
@@ -400,6 +401,19 @@ fn what_a_near_sun_lights_is_of_its_fire() {
 
 /// What is on a sun goes at its true pace: a second of play is one of its own, a cell of 1,000 km lives some eight minutes, its gas goes 100 km in a second; and only what boils and is
 /// no giant has restless ground.
+#[test]
+fn a_suns_own_ways_are_square() {
+    // Or a place on it is not where its ground is: its threads were cut along a ring.
+    for seed in [3000, 5046, 410, 254, 27] {
+        let mut hour = Hour::default();
+        sky_of(seed).at(NOW, None, &Eye::GATE, &mut hour);
+        for f in &hour.faces {
+            let [a, b, c] = f.axes();
+            let worst = [dot3(a, b), dot3(b, c), dot3(c, a), dot3(a, a) - 1.0, dot3(b, b) - 1.0, dot3(c, c) - 1.0].map(f64::abs).into_iter().fold(0.0, f64::max);
+            assert!(worst < 1e-9, "world {seed}: {worst}");
+        }
+    }
+}
 #[test]
 fn a_sun_lives_in_real_time() {
     let mut hour = Hour::default();
