@@ -83,10 +83,10 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 | **GP1** | **Done** (2026-12-27). **The measure**: 200 gates as they are, each one's score by part, its cover, its sight; kept to compare | `world/src/worlds/view.rs`, `world/examples/gates/` (new) | 3 to 5 |
 | **GP2** | **Done** (2026-12-27). **Each gate turned** to the best view from where it stands | `map/place.rs` `draw`, `worlds/trodden.rs` | 3 to 4 |
 | **GP3** | **Done** (2026-12-27). **The sights drawn, the places tried** round them | `map/place.rs`, `worlds/scenes.rs` (new) | 8 to 12 |
-| **GP4** | **The near view**: woods and rises before it counted; a glade that opens towards the sight in a wood | `view.rs`, `world/src/woods.rs`, `strewn.rs` | 5 to 8 |
+| **GP4** | **Done** (2026-12-27). **The near view**: woods and rises before it counted; a glade that opens towards the sight in a wood | `view.rs`, `world/src/woods.rs`, `strewn.rs` | 5 to 8 |
 | **GP5** | **Done** (2026-12-27). **Not the same ground at each gate**: 12 level spots of the relief's pattern in place of one, by its world's seed | `map/own.rs`, `examples/flat_spot.rs` | 4 to 6 |
 | **GP6** | **The sky's sights** | `scenes.rs`, `rules/src/heavens` | 3 to 5 |
-| **GP8** | **Canyons and valleys** (the owner, 2026-12-27: "Don't forget about canyons, valleys between mountains etc, it can also be really nice spots"): on a valley's floor between its mountains, looking along it; in a canyon or on its rim | `scenes.rs`, `view.rs`, `map/place.rs`, `tiles/finest.rs` | Told once its first measure is in |
+| **GP8** | **Done** (2026-12-27). **Canyons and valleys** (the owner, 2026-12-27: "Don't forget about canyons, valleys between mountains etc, it can also be really nice spots"): on a valley's floor between its mountains, looking along it; in a canyon or on its rim | `scenes.rs`, `view.rs`, `map/place.rs`, `tiles/finest.rs` | 8 |
 | **GP7** | **Shown**: 48 arrivals before and after on one sheet, by day, straight out of the gate; the owner strikes out the dull ones, the weights set by it | A driven copy | 4 to 6 |
 
 **What GP1 and GP2 told** (2026-12-27; seeds 1 to 200, `examples/gates`; as they were: `examples/gates/as_they_were.tsv`):
@@ -145,7 +145,16 @@ where its land is drawn. **That was a fault of the sights too**: lakes, peaks, g
 | GP3, GP5 | 2.22 | 3.49 | 4.89 | 68 | 42 |
 | With valleys, drops, glades and the sights where they are (GP4, GP8) | 2.66 | 4.30 | 5.62 | **81** | 27 |
 
-Of all 200, 119 are over what the best tenth of the old ones have (105 before); 25 of the 138 stand on ice, for 34; 39 have a glade; the steepest ground 1 degree.
+| Then more tried, the best five places turned before one is taken, woods as sights; on the land worn to its rivers | 2.59 | 4.71 | 5.89 | **89** | 31 |
+
+- 76 of the 200 stand in a jungle, a forest or a taiga (58 before the land was worn, 44 before this plan). A wood's glade is marked low for being shut in, though it is one of the sights asked for.
+- **Learnt**: a place was chosen by its finest way out, then turned to one whose ground is level: worlds 17, 76 and 84 lost half their mark so. The best five are now turned each, and the one that shows the most so stands.
+- **Learnt**: more tries at random made as many gates worse as better; reading 16 squares of mountains for their valleys and drops (cheap), and going to the best ten alone, is what paid.
+- A third of the gates drawn for a sight still have under 3.5: woods, and worlds with little high land.
+- **Looked at** in the game (2026-12-27): world 75 comes out in a meadow between two great cliffs, 164 before red cliffs under snow, 124 in a valley of ice, 134 before a volcano, 133 in a red forest before a lake; 37, 47 and 56 in glades, 3000 deep in its jungle; plain still: 153 (dunes), 155 (tundra), 38.
+- Not tried: the browser's version, how long it takes there.
+
+**For GP6** (the sky's sights): `scenes.rs` `chosen` draws what a gate is before, `trodden.rs` `turned` weighs a way by what the land shows (`score`) and the sun on it (`SUNLIT`): a planet, a ring or a sun that stands still in the sky is one more part there, told by its way and its height over the skyline (`view.rs` `Panorama::view`), only on worlds where it does not move.
 
 Scripts and tables: `F:/devWeb/stargate-build/wormhole/gates` (`gp3e.sh` builds and tells, `time.sh` times).
 
