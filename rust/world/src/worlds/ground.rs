@@ -24,8 +24,6 @@ pub struct Ground {
     /// Of which world, which tile.
     at: Option<(Which, Tile)>,
     of: Option<Which>,
-    /// The finest of its map's levels it is read by, where that is told (`by`).
-    level: Option<u32>,
 }
 /// The squares a reader on a job's thread asks for itself (`Ground::hold_own`): those of the tile it read last.
 #[derive(Default)]
@@ -158,13 +156,7 @@ pub struct Covered {
 impl Ground {
     /// For maps of so many cells along a face's side.
     pub fn new(size: usize) -> Ground {
-        Ground { reader: Reader::new(size), keys: Vec::with_capacity(8), frame: Box::new(bytemuck::Zeroable::zeroed()), lattices: bytemuck::Zeroable::zeroed(), at: None, of: None, level: None }
-    }
-    /// Its land read from now on by no finer a level of its map than this (none: by its finest): a hill or a river as that level has them, for who looks far over it.
-    pub fn by(&mut self, level: Option<u32>) {
-        if self.level != level {
-            (self.level, self.at) = (level, None);
-        }
+        Ground { reader: Reader::new(size), keys: Vec::with_capacity(8), frame: Box::new(bytemuck::Zeroable::zeroed()), lattices: bytemuck::Zeroable::zeroed(), at: None, of: None }
     }
     /// The squares round the way d (the gate's frame) held, from where they are kept; another world's forgotten. False: one is not there yet, and nothing is to be
     /// read there till it is.
@@ -175,8 +167,7 @@ impl Ground {
             return true;
         }
         self.fresh(p);
-        let lattice = self.level.map_or(p.lattice, |l| p.lattice.no_finer(l));
-        lattice.reads(tile, &mut self.keys);
+        p.lattice.reads(tile, &mut self.keys);
         if !self.reader.hold(&self.keys, of) {
             self.at = None;
             return false;
@@ -185,7 +176,6 @@ impl Ground {
         p.globe.give(&mut self.frame);
         give(&p.globe, tile, 0, high, &mut self.frame, &mut self.lattices);
         p.globe.look(&mut self.frame);
-        self.frame.u_level = lattice.finest as i32;
         self.at = Some((which, tile));
         true
     }

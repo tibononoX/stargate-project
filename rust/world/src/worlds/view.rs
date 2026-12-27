@@ -10,6 +10,7 @@ use crate::map::crew::Crew;
 use crate::map::ways::{V3, dot, unit};
 use crate::numbers::covers::Cover;
 use crate::patch::trees::tile_at;
+use crate::tiles::finest::Afar;
 use crate::tiles::sights::{Kind, Sight};
 use crate::tiles::{Lists, TileKey, TileNumbers};
 
@@ -27,8 +28,12 @@ const STEPS: [f64; 36] = [
     12_000.0, 14_000.0, 16_000.0, 18_500.0, 21_000.0, 24_000.0, 27_000.0, 30_500.0, 34_000.0, 38_000.0, 42_000.0, 47_000.0, 52_000.0, 60_000.0,
 ];
 const FAR: f64 = STEPS[STEPS.len() - 1];
-/// Every so many of them its cover is read too, from this one.
-const COVERS_AT: [usize; 7] = [3, 8, 13, 17, 21, 26, 31];
+/// At which of them its cover is read too: 50, 120, 300 and 1,200 m, 5 and 27 km. The first so many of them for its woods as well, which hide what is behind them: as high
+/// as their trees stand, m, where so much of the land is a wood's.
+const COVERS_AT: [usize; 6] = [2, 4, 7, 11, 17, 28];
+const WOODS: usize = 4;
+const TREES: f64 = 14.0;
+pub(super) const WOODED: f64 = 0.5;
 /// The ground nearer than the first is not looked at: nothing lower than so many degrees counts.
 const LOWEST: f64 = -15.0;
 
@@ -51,8 +56,8 @@ pub struct View {
     pub highest: f64,
 }
 
-/// The land as a view reads it: by its map's finest squares; or by them near the gate alone, by a level coarser past that, far fewer to make. Each made once, all that a view
-/// asks for made and read by the crew at once.
+/// The land as a view reads it: as it is drawn, by its map's finest squares; or so near the gate alone, past that straight off a coarser level's squares, far fewer to make and
+/// a thousand times sooner read. Each made once, all that a view asks for made and read by the crew at once.
 pub struct Land<'a> {
     crew: Crew<'a>,
     far_by: Option<u32>,
@@ -81,6 +86,9 @@ impl<'a> Land<'a> {
     pub(super) fn coarse(size: usize, by: u32, crew: Crew<'a>) -> Land<'a> {
         Land { by_it: 0.0, ..Land::new(size, Some(by), crew) }
     }
+    pub(super) fn is_coarse(&self) -> bool {
+        self.by_it <= 0.0
+    }
     /// A square made already.
     pub(super) fn keep(&mut self, key: TileKey, tile: &TileNumbers) {
         self.kept.insert(key, Arc::new(tile.clone()));
@@ -91,16 +99,22 @@ impl<'a> Land<'a> {
             r.get_mut().unwrap_or_else(PoisonError::into_inner).moved();
         }
     }
-    /// The level a place is read by; none: the finest.
-    fn level(&self, p: &Placed, d: V3) -> Option<u32> {
-        self.far_by.filter(|_| (d[0] * d[0] + d[2] * d[2]) * p.globe.radius * p.globe.radius > self.by_it * self.by_it)
+    /// The place as a coarser level has it, where it is read so; none: as it is drawn.
+    fn afar(&self, p: &Placed, d: V3) -> Option<Afar> {
+        let level = self.far_by.map(|l| l.min(p.lattice.finest)).filter(|l| *l > 0);
+        level.filter(|_| (d[0] * d[0] + d[2] * d[2]) * p.globe.radius * p.globe.radius >= self.by_it * self.by_it).map(|l| Afar::new(p.globe.to_map(d), p.mapped.map.radius_km, l))
     }
     /// The squares these places are read by made, those that are not.
     fn make(&mut self, p: &Placed, ways: impl Iterator<Item = V3>) {
         let (mut keys, mut all) = (Vec::with_capacity(8), Vec::new());
         for d in ways {
-            let lattice = self.level(p, d).map_or(p.lattice, |l| p.lattice.no_finer(l));
-            lattice.reads(tile_at(lattice, p.globe.to_map(d)).0, &mut keys);
+            match self.afar(p, d) {
+                Some(a) => {
+                    keys.clear();
+                    keys.push(a.tile);
+                }
+                None => p.lattice.reads(tile_at(p.lattice, p.globe.to_map(d)).0, &mut keys),
+            }
             for key in &keys {
                 if !self.kept.contains_key(key) && !all.contains(key) {
                     all.push(*key);
@@ -130,14 +144,21 @@ impl Reads<'_, '_> {
     /// The ground there held; none: it cannot be.
     fn hold(&mut self, p: &Placed, d: V3) -> Option<&Ground> {
         let kept = &self.land.kept;
-        self.ground.by(self.land.level(p, d));
         self.ground.hold(p, d, |k| kept.get(&k).map(|t| &**t)).then_some(&*self.ground)
     }
     fn at(&mut self, p: &Placed, d: V3) -> Option<Seen> {
+        if let Some(a) = self.land.afar(p, d) {
+            let ([bed, top], dry) = (a.read(self.land.kept.get(&a.tile)?), p.mapped.map.kit.no_water > 0.5);
+            return Some(Seen { top: if dry { bed } else { bed.max(top) }, wet: !dry && top > bed });
+        }
         let (bed, deep) = self.hold(p, d)?.wet(p, d);
         Some(Seen { top: bed + deep.max(0.0), wet: deep > 0.0 })
     }
+    /// None where it is not read as it is drawn.
     fn cover(&mut self, p: &Placed, d: V3) -> Option<Cover> {
+        if self.land.afar(p, d).is_some() {
+            return None;
+        }
         Some(self.hold(p, d)?.here(p, d)).filter(|h| h.water <= 0.0).map(|h| h.cover)
     }
 }
@@ -163,7 +184,7 @@ struct Ray {
     high: [f64; STEPS.len()],
     wet: [bool; STEPS.len()],
     covers: [Option<Cover>; COVERS_AT.len()],
-    /// How high the skyline stands there.
+    /// How high the land's skyline stands there; a wood's edge, over all the land: level.
     top: f64,
 }
 /// One of a world's sights near enough to be seen, about the gate: which way, how far, its middle; for what stands up its top there, m; else places in it.
@@ -208,7 +229,8 @@ impl Panorama {
         let one = |from: f64, wide: f64, many: usize| (0..many).map(move |k| (from + wide * (k as f64 + 0.5) / many as f64).to_radians());
         let rounds: Vec<f64> =
             if ahead { one(-WIDE / 2.0, WIDE, AHEAD).collect() } else { one(0.0, 360.0, ROUND).collect() };
-        let near: Vec<Near> = sights.iter().filter_map(|s| near(p, s)).collect();
+        // (A basin is hundreds of km wide: one stands in it, and sees nothing of it.)
+        let near: Vec<Near> = sights.iter().filter(|s| s.kind != Kind::Basin).filter_map(|s| near(p, &summit(p, land, s))).collect();
         let on_rays = rounds.iter().flat_map(|r| STEPS.iter().map(move |s| way(p, *r, *s)));
         land.make(p, on_rays.chain(near.iter().flat_map(|n| tops(p, n))).chain([UP]));
         let ground = land.each(1, |of, _| of.at(p, UP))?[0].top;
@@ -319,20 +341,47 @@ fn fall(r: &Ray) -> f64 {
 }
 fn ray(p: &Placed, land: &mut Reads<'_, '_>, round: f64, ground: f64) -> Option<Ray> {
     let none = [0.0; STEPS.len()];
+    // (How high all that is nearer hides: its land, its woods.)
+    let mut over = LOWEST;
     let mut r = Ray { round, hidden: none, shows: none, high: none, wet: [false; STEPS.len()], covers: [None; COVERS_AT.len()], top: LOWEST };
     for (k, off) in STEPS.iter().enumerate() {
         let d = way(p, round, *off);
         let at = land.at(p, d)?;
         let (high, up) = (at.top - ground, stands(p.globe.radius, at.top - ground, *off));
-        (r.hidden[k], r.high[k], r.wet[k]) = (r.top, high, at.wet);
-        r.shows[k] = (up - r.top).max(0.0);
-        r.top = r.top.max(up);
-        if let Some(c) = COVERS_AT.iter().position(|c| *c == k).filter(|_| r.shows[k] > 0.02) {
-            r.covers[c] = land.cover(p, d);
+        (r.hidden[k], r.high[k], r.wet[k]) = (over, high, at.wet);
+        r.shows[k] = (up - over).max(0.0);
+        if up >= over {
+            (r.top, over) = (up, up);
+        }
+        let Some(c) = COVERS_AT.iter().position(|c| *c == k).filter(|c| *c < WOODS || r.shows[k] > 0.02) else { continue };
+        let cover = land.cover(p, d);
+        r.covers[c] = cover.filter(|_| r.shows[k] > 0.02);
+        let trees = cover.filter(|c| c.wooded() >= WOODED).map_or(f64::MIN, |_| stands(p.globe.radius, high + TREES, *off));
+        if trees > over {
+            (r.top, over) = (0.0, trees);
         }
     }
     Some(r)
 }
+/// How far from its cell's middle a peak's summit may stand, m: half a cell of the map, on the Earth; how far apart it is looked for.
+const CELL_HALF: f64 = 52_000.0;
+const SUMMITS: i32 = 16;
+/// A peak told by its map's cell, a hundred km wide, put where its land stands the highest in it; none so far that it matters not; any other as it is.
+pub(super) fn summit(p: &Placed, land: &mut Land<'_>, s: &Sight) -> Sight {
+    let at = p.globe.from_map(s.at);
+    if s.kind != Kind::Peak || dot(at, UP) < 0.5 || round_of(p, at).1 > SIGHT_FAR + 1.5 * CELL_HALF {
+        return *s;
+    }
+    let by = CELL_HALF / f64::from(SUMMITS) / p.globe.radius;
+    let ways: Vec<V3> = (-SUMMITS..=SUMMITS).flat_map(|i| (-SUMMITS..=SUMMITS).map(move |j| unit([at[0] + f64::from(i) * by, at[1], at[2] + f64::from(j) * by]))).collect();
+    land.make(p, ways.iter().copied());
+    let Some(high) = land.each(ways.len(), |of, k| Some(of.at(p, ways[k])?.top)) else { return *s };
+    // (The first of equals.)
+    let top = (0..ways.len()).reduce(|best, k| if high[k] > high[best] { k } else { best }).unwrap_or(0);
+    Sight { at: p.globe.to_map(ways[top]), wide: PEAK_WIDE, ..*s }
+}
+/// How wide a peak's own mountain is, km.
+const PEAK_WIDE: f64 = 12.0;
 /// A sight as it is about the gate, its top not told yet; none: too far.
 fn near(p: &Placed, s: &Sight) -> Option<Near> {
     let at = p.globe.from_map(s.at);

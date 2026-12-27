@@ -72,10 +72,6 @@ impl Lattice {
         let blocks = (PI / 2.0 * radius / (CELL * f64::from(BLOCK))).ceil();
         Lattice { cells: blocks as i32 * BLOCK, radius, finest: finest(radius / 1000.0) }
     }
-    /// The same read by no finer a level of its map.
-    pub(crate) fn no_finer(self, level: u32) -> Lattice {
-        Lattice { finest: self.finest.min(level), ..self }
-    }
     /// A cell's angle, radians.
     pub fn angle(self) -> f64 {
         PI / 2.0 / f64::from(self.cells)

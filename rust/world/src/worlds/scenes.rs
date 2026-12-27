@@ -7,11 +7,12 @@ use rules::canon::canon_of;
 use base::stream::Stream;
 
 use super::trodden::Trodden;
-use super::view::{Land, Panorama, score};
+use super::view::{Land, Panorama, WOODED, score, summit};
 use crate::map::covers::QuickBiome;
 use crate::map::fire::across_at;
 use crate::map::place::{Placed as Place, Places, Spot};
 use crate::map::ways::{V3, unit};
+use crate::numbers::covers::Cover;
 use crate::tiles::sights::{Kind, Sight};
 
 /// How many gates in all have a sight, and how many that or their own cover: the rest stand anywhere.
@@ -32,6 +33,8 @@ const ENOUGH: f64 = 4.0;
 /// What it is worth, by a view's measure, that people can live there, where they can anywhere; that a sun that never moves lights it.
 const LIVABLE: f64 = 1.0;
 const LIT: f64 = 2.0;
+/// What it is worth less in a wood, looked at coarsely.
+const WOODS: f64 = 3.0;
 
 /// How much rather a sight of a kind is drawn: the rarer and the more striking, the likelier; and from how near to how far of it one sees it best, m, by its half width.
 fn seen_from(s: &Sight) -> (f64, [f64; 2]) {
@@ -43,7 +46,8 @@ fn seen_from(s: &Sight) -> (f64, [f64; 2]) {
         Kind::Volcano => (2.0, [10_000.0f64.max(0.5 * half), 40_000.0]),
         Kind::Peak => (2.5, [8_000.0, 40_000.0]),
         Kind::Caldera | Kind::Crater => (2.0, [rim, rim + 1_500.0f64.max(0.15 * rim)]),
-        Kind::Basin => (0.5, [rim, 1.1 * rim]),
+        // (Hundreds of km wide: one stands in it, or by it, and sees nothing of it.)
+        Kind::Basin => (0.0, [rim, 1.1 * rim]),
         Kind::Canyon => (3.0, [300.0, 6_000.0]),
         Kind::Fjord => (3.0, [500.0, 7_000.0]),
         Kind::Glacier => (2.0, [1_000.0, 10_000.0]),
@@ -74,6 +78,11 @@ struct Tried {
     flat: f64,
 }
 
+fn why(f: impl Fn() -> String) {
+    if std::env::var_os("STARGATE_WHY").is_some() {
+        eprintln!("{}", f());
+    }
+}
 impl Trodden<'_> {
     /// A gate's place, by its seed: before a sight, in its cover, or anywhere. Its facing is `turned`'s.
     pub(super) fn chosen(&mut self, places: &Places<'_>, seed: u32, cold: &dyn Fn(V3) -> bool) -> Place {
@@ -127,12 +136,14 @@ impl Trodden<'_> {
     }
     /// The best place round a sight, its own ground level there.
     fn round(&mut self, places: &Places<'_>, random: &mut Stream, cold: &dyn Fn(V3) -> bool, (there, of): (&[Sight], usize), only: Option<QuickBiome>) -> Option<Tried> {
-        let (sight, radius) = (&there[of], self.world().globe.radius);
-        let (_, [near, far]) = seen_from(sight);
+        let (mut land, radius) = (self.coarsely(), self.world().globe.radius);
+        // (Its summit looked for from over it.)
+        self.faces(there[of].at, 0.0);
+        let sight = summit(self.world(), &mut land, &there[of]);
+        let (_, [near, far]) = seen_from(&sight);
         let good = |d: V3, s: &Spot| s.able() && only.is_none_or(|q| places.quick(s) == q) && cold(d);
         let from = random.share();
         let mut tried: Vec<Tried> = Vec::with_capacity(PLACES);
-        let mut land = self.coarsely();
         for k in 0..PLACES {
             let round = 2.0 * PI * (k as f64 + from) / PLACES as f64;
             // (Every place draws as often, found or not: the next ones stay where they are.)
@@ -140,13 +151,18 @@ impl Trodden<'_> {
             let Some((up, here)) = ways.into_iter().map(|w| off(sight.at, round, w, radius)).map(|d| (d, places.spot(d))).find(|(d, s)| good(*d, s)) else { continue };
             tried.push(Tried { up, worth: self.worth(places, &mut land, there, up, &here), here, flat: here.flat });
         }
+        why(|| format!("  {:?} great {:.0} wide {:.0}: {} tried, worth {:.2?}", sight.kind, sight.great, sight.wide, tried.len(), tried.iter().map(|t| t.worth).collect::<Vec<_>>()));
         tried.sort_by(|a, b| b.worth.total_cmp(&a.worth));
         tried.truncate(AGAIN);
         let mut land = self.finest_near();
         let mut best: Option<Tried> = None;
         for t in tried {
-            let Some((up, here, flat)) = places.level_near(random, t.up, ROUND, &good, self) else { continue };
+            let Some((up, here, flat)) = places.level_near(random, t.up, ROUND, &good, self) else {
+                why(|| "    no level ground".into());
+                continue;
+            };
             let worth = self.worth(places, &mut land, there, up, &here);
+            why(|| format!("    level {flat:.2}: worth {worth:.2}, was {:.2}", t.worth));
             if best.is_none_or(|b| worth > b.worth) {
                 best = Some(Tried { up, worth, here, flat });
             }
@@ -159,7 +175,9 @@ impl Trodden<'_> {
         self.faces(up, 0.0);
         land.moved();
         let Some(round) = Panorama::new(self.world(), land, there, false) else { return f64::MIN };
-        kind + round.ways().map(|out| score(&round.view(out).parts)).fold(f64::MIN, f64::max)
+        // (Its cover is not read there: a wood would shut it in.)
+        let woods = if land.is_coarse() && Cover::Map(places.quick(here)).wooded() >= WOODED { WOODS } else { 0.0 };
+        kind - woods + round.ways().map(|out| score(&round.view(out).parts)).fold(f64::MIN, f64::max)
     }
 }
 
