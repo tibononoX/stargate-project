@@ -8,7 +8,7 @@ use crate::jumper::V3;
 use crate::jumper::mesh::add;
 
 /// How low its belly is under its rooms.
-const LOW: f64 = -1.82;
+const LOW: f64 = -1.88;
 /// The pan under its cockpit: where it comes out of the nose, inside that; its lower edge, down to the belly under the pod room and on along that.
 const ROOT: [V3; 5] = [[0.42, -0.93, 6.45], [0.95, -0.98, 5.95], [1.22, -1.02, 5.45], [1.40, -1.14, 4.4], [1.64, -1.20, 3.3]];
 const PAN: [V3; 8] =
@@ -16,19 +16,19 @@ const PAN: [V3; 8] =
 /// Where the pan ends aft and the belly begins that goes on to the back.
 const FROM: f64 = 1.6;
 /// The keel's lowest line, aft along it; the line its flank comes down from.
-const KEEL: [V3; 5] = [[0.10, LOW - 0.02, 1.85], [0.15, -1.94, 0.8], [0.15, -2.28, -0.9], [0.15, -2.52, -2.4], [0.15, KEEL_LOW, -4.4]];
-const EDGE: [V3; 5] = [[0.55, LOW, 1.85], [0.90, LOW, 0.8], [1.06, LOW, -0.9], [1.22, LOW - 0.01, -2.4], [1.5, -1.9, -4.9]];
+const KEEL: [V3; 5] = [[0.10, LOW - 0.02, 1.85], [0.15, -2.044, 0.813], [0.15, -2.272, -0.901], [0.15, -2.462, -2.406], [0.15, KEEL_LOW, -4.4]];
+const EDGE: [V3; 5] = [[0.55, LOW, 1.85], [0.865, LOW, 0.793], [1.102, LOW, -0.892], [1.197, LOW - 0.01, -2.405], [1.5, -1.9, -4.9]];
 /// How low its keel hangs as it flies; the ground once it is down, that its skids stand on.
 const KEEL_LOW: f64 = -2.7;
 pub const GROUND: f64 = -1.97;
 /// The line its keel draws up to, along the ship: how high at the middle, how much higher each step fore; how much is left of it.
-pub const DRAWN: [f64; 3] = [-1.845, 0.008, 0.05];
+pub const DRAWN: [f64; 3] = [-1.90, 0.0, 0.03];
 /// The top of the slope its keel ends in, on its middle.
 const END: V3 = [0.0, -1.9, -5.2];
 /// Where the side before the wing ends, a hair under it (`shape::SIDE_FOOT`): its thickness is not seen from under.
-const SIDE: [V3; 6] = [[2.27, -1.22, 3.62], [2.54, -1.35, 2.97], [2.94, -1.50, 2.5], [3.32, -1.67, 2.12], [3.6, -1.80, 1.83], [3.86, -1.87, 1.57]];
+const SIDE: [V3; 6] = [[2.27, -1.22, 3.62], [2.549, -1.344, 2.972], [2.93, -1.506, 2.498], [3.317, -1.676, 2.118], [3.613, -1.788, 1.834], [3.86, -1.87, 1.57]];
 /// The wall its skids slide along: its line from fore to aft, how high its top is; the ledge outside it, that it goes down to.
-const WALL: [V3; 6] = [[3.45, -1.82, 1.3], [3.6, -1.6, -0.6], [3.75, -1.52, -2.3], [4.1, -1.4, -4.1], [4.35, -1.3, -5.8], [4.42, -1.3, -7.5]];
+const WALL: [V3; 6] = [[3.45, -1.82, 1.3], [3.589, -1.603, -0.602], [3.773, -1.515, -2.296], [4.077, -1.406, -4.104], [4.362, -1.297, -5.798], [4.42, -1.3, -7.5]];
 const LEDGE: f64 = -1.7;
 /// What the ledge goes out to: the brow's foot, then the lip.
 const LEDGE_FORE: [V3; 2] = [[3.86, -1.87, 1.57], [4.0, -1.74, -0.6]];
@@ -56,7 +56,7 @@ const BY_KEEL: f64 = 0.72;
 fn flat_out() -> Along {
     let (edge, wall) = (EDGE[4], Line::through(&WALL).at(BY_KEEL));
     let last = mix(edge, wall, (CUT - edge[0]) / (wall[0] - edge[0]));
-    smooth(&[[CUT, LOW, FROM], [CUT, LOW, 0.2], [CUT, LOW, -1.5], [CUT, LOW + 0.02, -3.4], last])
+    smooth(&[[CUT, LOW, FROM], [CUT, LOW, 0.2], [CUT, LOW, -1.5], [CUT, LOW, -3.0], [CUT, LOW, -4.4], last])
 }
 
 pub fn keel() -> Over {

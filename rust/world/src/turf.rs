@@ -110,7 +110,8 @@ impl Turf {
 }
 
 /// A ring of the grass far off (today's `grassCards.ts` `ringOf`): where it begins, m (it ends twice as far); its cells' side, m; how wide its
-/// cards are, m; how many cards a cell of it has, along x and along z; at how many places a side its ground is read, and its covers.
+/// cards are, m; how many cards a cell of it has, along x and along z; at how many places a side its ground is read (every 2 m to 128 m
+/// off: a wood's hollows are some 6 m across), and its covers.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ring {
     pub inner: f64,
@@ -127,7 +128,7 @@ pub const CARDS_FROM: f64 = 32.0;
 pub const CARD: usize = 8;
 pub fn ring(r: usize) -> Ring {
     let by = f64::from(1u32 << r);
-    Ring { inner: CARDS_FROM * by, cell: 8.0 * by, across: by, along: if r > 0 { [14, 12] } else { [16, 16] }, reads: if r < 3 { 5 } else { 9 }, covers: if r > 0 { 4 } else { 2 } }
+    Ring { inner: CARDS_FROM * by, cell: 8.0 * by, across: by, along: if r > 0 { [14, 12] } else { [16, 16] }, reads: if r > 0 { 9 } else { 5 }, covers: if r > 0 { 4 } else { 2 } }
 }
 impl Ring {
     /// How many cards a cell of it has.
