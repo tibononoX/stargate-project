@@ -33,16 +33,16 @@ impl Whole {
         let [lean, bough, leaf] = match (self.build, self.form) {
             (Build::Ribbed { .. }, _) => return STILL,
             // (Bamboo bows deepest of all.)
-            (Build::Culms { .. }, _) => [0.11, 0.05, 0.3],
+            (Build::Culms { .. }, _) => [0.11, 0.05, 0.4],
             // (A palm streams, its trunk nearly still; a tree fern's fronds alone; stiff leaves on forks or on a stem hardly.)
             (_, Form::Palm) => [0.06 * trunk, 0.17, 0.0],
             (_, Form::Fern) => [0.02 * trunk, 0.15, 0.0],
             (Build::Plume { .. }, _) => [0.01 * trunk, 0.04, 0.0],
-            (Build::Spire { .. }, _) => [0.03 * trunk, 0.06, 0.14],
+            (Build::Spire { .. }, _) => [0.03 * trunk, 0.06, 0.2],
             // (One that weeps hangs loose.)
-            (Build::Crown, _) if g.rise_side < -0.05 => [0.045 * trunk, 0.15, 0.45],
-            (Build::Crown, _) if self.matter.leaf.needles.is_some() => [0.03 * trunk, 0.06, 0.16],
-            (Build::Crown, _) => [0.045 * trunk, 0.09, 0.35],
+            (Build::Crown, _) if g.rise_side < -0.05 => [0.045 * trunk, 0.16, 0.65],
+            (Build::Crown, _) if self.matter.leaf.needles.is_some() => [0.03 * trunk, 0.06, 0.24],
+            (Build::Crown, _) => [0.045 * trunk, 0.1, 0.55],
         };
         let k = if dead { 0.3 } else { 1.0 };
         [k * lean, k * bough, if dead { 0.0 } else { leaf }, sway(high)]
@@ -71,11 +71,11 @@ impl Bush {
     pub fn supple(self, high: f64) -> Supple {
         let [lean, bough, leaf] = match self {
             Bush::Mat | Bush::Krummholz | Bush::Cushion => return STILL,
-            Bush::Broom | Bush::Tamarisk | Bush::TreeHeath | Bush::Osier => [0.05, 0.17, 0.2],
-            Bush::Stool | Bush::Canes | Bush::Briar | Bush::Thicket | Bush::Raisin | Bush::Creosote | Bush::Elder | Bush::Mallee => [0.03, 0.13, 0.22],
-            Bush::Saxaul | Bush::Lavender | Bush::Wands | Bush::Understorey | Bush::Melastome | Bush::Hibiscus | Bush::Tufts | Bush::DwarfBirch => [0.022, 0.1, 0.16],
+            Bush::Broom | Bush::Tamarisk | Bush::TreeHeath | Bush::Osier => [0.05, 0.17, 0.26],
+            Bush::Stool | Bush::Canes | Bush::Briar | Bush::Thicket | Bush::Raisin | Bush::Creosote | Bush::Elder | Bush::Mallee => [0.03, 0.13, 0.28],
+            Bush::Saxaul | Bush::Lavender | Bush::Wands | Bush::Understorey | Bush::Melastome | Bush::Hibiscus | Bush::Tufts | Bush::DwarfBirch => [0.022, 0.1, 0.2],
             Bush::Hedge | Bush::Holly | Bush::Rosebay | Bush::Bilberry | Bush::Heather | Bush::GreyShrub | Bush::RockRose | Bush::Rosemary | Bush::Umbrella => {
-                [0.012, 0.06, 0.1]
+                [0.012, 0.06, 0.12]
             }
             Bush::DwarfPine | Bush::Juniper | Bush::ThornBush | Bush::Mound | Bush::Manzanita | Bush::Sugarbush | Bush::Gorse | Bush::Hebe => [0.008, 0.04, 0.06],
         };

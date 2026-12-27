@@ -12,11 +12,11 @@ own. What stands does three things, each as much as its kind is supple (`forms/s
 
 **Leaves most, then boughs, trunks nearly solid** (the owner, 2026-12-27: "Make sure the wind in vegetation affects the leaves much more, then their branches,
 then the trunks (which shouldn't move like right now, it's mostly solid, unless it's very thin), but keep the effect cheap enough"). Till then the lean of the
-whole, trunk and all, was most of what one saw, and the leaves went half a centimetre. Built that day, not looked at nor timed yet:
+whole, trunk and all, was most of what one saw, and the leaves went half a centimetre. Built that day, the first strength, a third less, looked at beside the old: leaves went two to three times as far, trunks stood; not timed yet:
 
 | | What | How |
 |---|---|---|
-| Leaves | each spray's tip 5 to 10 cm today, 35 in a gale; needles half of it; none where it is held | blown over a little, shaking about once a second, each at its own time |
+| Leaves | each spray's tip 8 to 15 cm today, half a metre in a gale; needles half of it; none where it is held | blown over a little, shaking about once a second, each at its own time |
 | Boughs | by how far out they reach, stiff by the trunk: some 5 cm at 5 m | up and down as they swing, neighbours along a bough together |
 | Lean | the whole, from its foot: all of it for a sapling or a stem as thin as a thumb, a twentieth for a trunk 30 cm through | with each gust, a slow tree over longer; its length kept |
 
@@ -25,7 +25,7 @@ whole, trunk and all, was most of what one saw, and the leaves went half a centi
 | Feather grass, tufts, reeds, plume grass, meadow flowers | a tenth of their height, as the grass |
 | Bamboo | its top 3 % of its height: its culms are thin; its leaves over that |
 | Palms, tree ferns | their fronds 3 to 4 % of how far they reach; their trunks hardly |
-| Broadleaved trees | their leaves 5 to 10 cm, their boughs 2 % of how far they reach; one that weeps, half as much again; their trunks under a centimetre, a sapling's 1 % of its height |
+| Broadleaved trees | their leaves 8 to 15 cm, their boughs 2 % of how far they reach; one that weeps, half as much again; their trunks under a centimetre, a sapling's 1 % of its height |
 | Conifers | two thirds of the boughs', half of the leaves' |
 | Dead ones | a third of the boughs': no leaves |
 | Brooms, tamarisks, willows, brambles | their leaves some 5 cm, their stems half of what they did |
