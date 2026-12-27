@@ -256,8 +256,8 @@ fn mereMiddle() -> vec2f {
 // The mere by a place: d its way (the gate's land's frame), own its step from the frame's middle (m), w its map's water there (landAt's, less
 // from_), px the spacing of what draws it (m), level its map's level, gate how far from the gate (m: none within 500 m of it). Where the map is read
 // is put back as it was.
-// A frozen plain's lakes the same, where no other is (thaw.wgsl): mean and summer, its climate's, °C.
-fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean: f32, summer: f32) {
+// A frozen plain's lakes the same, where no other is (thaw.wgsl): mean and summer, its climate's, °C; rains, how much rain its year takes from its warmest months (landAt's).
+fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean: f32, summer: f32, rains: f32) {
   mereHeld_ = 0.0;
   formFloor_ = 0.0;
   mereMost_ = MERE_REACH_;
@@ -324,7 +324,7 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
   let steep: f32 = length(uphill_);
   mereHill_ = mereBroad(x, land, 0.44 * px);
   // (Its hills levelled as the land's are there.)
-  mereHill_ = mix(mereHill_, mereMean_, 0.85 * frozenPlain_(there.y, there.y + summer - mean, steep * steep));
+  mereHill_ = mix(mereHill_, mereMean_, levelsAt_(there.y, there.y + summer - mean, there.z / max(0.02, 0.02 * there.y + rains), steep * steep));
   uphill_ = lies.xyz;
   overBed_ = lies.w;
   mapHigh_ = high.x;

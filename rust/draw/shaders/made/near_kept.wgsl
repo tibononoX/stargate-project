@@ -685,7 +685,8 @@ fn main_() {
   c += (1.0 - planet) * (iceGlint_(v_at.xz, look_, from_, under.ambient * sky, falls_.direct * open_, px) + lakeGlint_(v_at.xz, look_, from_, falls_.direct * open_, px));
   if (wetGround_ > 0.0) {
     let over_: vec3f = woodsMirrored_(falls_, shut_, wetN_, look_, skyRough_(reflect(-look_, wetN_), falls_.ambient) * sky, hills_);
-    c += (1.0 - planet) * (1.0 - max(waterK_, filmK_)) * (1.0 - canopy_) * wetShine(wetGround_ * iceDull_(px), wetN_, look_, from_, over_, falls_.direct * open_);
+    // (None on a young flow: its rain runs into its pits; the soil's sheen it lies on shone through its rock in pale flecks, 2026-12-27.)
+    c += (1.0 - planet) * (1.0 - max(waterK_, filmK_)) * (1.0 - canopy_) * (1.0 - max(0.0, cw30_ - burntAsh_)) * wetShine(wetGround_ * iceDull_(px), wetN_, look_, from_, over_, falls_.direct * open_);
   }
   // (The star in its water, as in the sea: globeGlsl.ts litGround.)
   // (And a salt flat's film of still water, as much of the sky as its slant gives back: its light all round, no air being dead calm.)
