@@ -217,6 +217,9 @@ fn half(side: f64, [solid, glass, inside]: [&Mesh; 3], level: Level) -> (Vec<f32
     making.nose();
     making.under();
     making.frame_within();
+    if side < 0.0 {
+        bay::bay(&solid, level);
+    }
     let [aft, fore, panel, lining, long, tongue, skid, keel] = own.map(|m| m.data());
     let [cut, end] = [placed([shape::CUT, 0.0, 0.0])[0], placed([0.0, 0.0, PANEL_AFT])[2]];
     let out = |p: V3| side * p[0] - cut;
@@ -232,7 +235,6 @@ fn half(side: f64, [solid, glass, inside]: [&Mesh; 3], level: Level) -> (Vec<f32
     if side > 0.0 {
         return ([panel, lining, long, tongue, eaves].concat(), moves);
     }
-    bay::bay(&solid, level);
     // Cut along the plane the brow has its seam in: what is inboard of it stays.
     let [panel, stays] = cut::parted(&panel, out);
     let [before, behind] = cut::parted(&long, |p| p[2] - end);

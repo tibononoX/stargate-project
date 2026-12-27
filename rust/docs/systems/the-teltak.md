@@ -29,7 +29,7 @@ The Tel'tak's model, the Goa'uld cargo ship (the owner, 2026-12-27; its plan: [t
 
 **Door**: `forms::teltak`: `make_teltak` (a level of detail in, a `forms::jumper::hull::Jumper` out: its inside is its `fore`, all that moves its `moved`), `size`; `moves::{Moves, Moved, place_of, stands_lower, WINGS, HATCH, DOOR}`; `shape::SCALE`; in the shaders `hullStone_`, `inlay_`, `leaded_`, `signs_`, `script_`, `roomLit_`, `dayIn_`, `hatchBack_`.
 
-Door sum: `ffcc987e`
+Door sum: `96687f9c`
 
 ## In and out
 

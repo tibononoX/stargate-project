@@ -6,15 +6,15 @@ Made from the code by `tools docs`, never by hand.
 |---|---|---|---|---|
 | `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 178 | 25704 |
 | `base` |  |  | 21 | 3727 |
-| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 255 | 56102 |
-| `draw` | `base`, `packet`, `rules`, `world` | `make` | 410 | 31971 |
-| `forms` | `base`, `rules` |  | 232 | 44911 |
+| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 255 | 56134 |
+| `draw` | `base`, `packet`, `rules`, `world` | `make` | 410 | 32020 |
+| `forms` | `base`, `rules` |  | 232 | 44928 |
 | `frames` | `draw`, `packet`, `ui` |  | 25 | 6315 |
 | `make` |  |  | 13 | 2182 |
 | `overview` | `ui` |  | 103 | 22697 |
 | `packet` |  |  | 4 | 284 |
 | `rules` | `base` | `today` | 85 | 16759 |
-| `sim` | `base`, `rules`, `forms` |  | 117 | 20845 |
+| `sim` | `base`, `rules`, `forms` |  | 117 | 20870 |
 | `site` |  | `base`, `desk`, `sound` | 7 | 440 |
 | `sound` | `base`, `rules` |  | 105 | 22060 |
 | `today` | `base` |  | 2 | 294 |
