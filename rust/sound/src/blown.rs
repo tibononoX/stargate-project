@@ -105,7 +105,7 @@ pub const OF_COVERS: [Option<Through>; 32] = [
 /// What a tree is heard by that stands on land of such a voice: a wood's is its own; where grass, heather, reeds or stone speak, what grows alone there.
 pub fn of_a_tree(t: Through) -> Through {
     match t {
-        Needles | BroadLeaves | BareTwigs | HardLeaves => t,
+        Needles | BroadLeaves | Through::BareTwigs | HardLeaves => t,
         StiffGrass | Sand => HardLeaves,
         Heather | Edges | Gully => Needles,
         Reeds | Meadow => BroadLeaves,

@@ -21,9 +21,9 @@ const GONE: f32 = 18.0;
 const NEARER: f32 = 2.5;
 /// m over its ground, from which the ear tells no tree from another.
 const HIGH: f32 = 40.0;
-/// How wide a crown is and where its middle is, by how high its tree stands.
-const WIDE: f32 = 0.22;
-const MIDDLE: f32 = 0.65;
+/// How wide a crown is and where its middle is, by how high its tree stands: in a wood; alone in the open, where it has leaves all round and far down.
+const WIDE: [f32; 2] = [0.22, 0.4];
+const MIDDLE: [f32; 2] = [0.65, 0.5];
 /// What a wood overhead adds up to against one square metre of leaves a metre off, by its crowns some 8 m up and the ground's own hush.
 const A_WOOD: f32 = 12.7;
 /// dB: a wood all round over its leaves' row (`beds::from_under`); a wide sound is let out so far under a point; a tree near is told so much over its part, for its leaves are
@@ -32,17 +32,12 @@ const WHOLE: f32 = 3.0;
 const ROUND: f32 = 6.0;
 const CRISP: f32 = 5.0;
 
-/// A tree that is heard: its foot (in the frame), how high it stands.
+/// A tree that is heard: its foot, its crown's middle (in the frame).
 #[derive(Clone, Copy, Debug)]
 struct Heard {
     ticket: Ticket,
     foot: Vec3,
-    high: f32,
-}
-impl Heard {
-    fn crown(&self) -> Vec3 {
-        self.foot + Vec3::Y * MIDDLE * self.high
-    }
+    crown: Vec3,
 }
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Grove {
@@ -53,7 +48,7 @@ pub(super) struct Grove {
 impl Grove {
     /// Told in another frame.
     pub(super) fn moved(&mut self, to: impl Fn(Vec3) -> Vec3) {
-        self.near.iter_mut().flatten().for_each(|t| t.foot = to(t.foot));
+        self.near.iter_mut().flatten().for_each(|t| (t.foot, t.crown) = (to(t.foot), to(t.crown)));
     }
 }
 /// The nearest trees that stand there, each once, m from the ear: the nearest of all, then the nearest to two places on its other side. None: they are still to come.
@@ -97,9 +92,11 @@ impl Hearing {
             let known = held(&was, foot).and_then(|w| was[w].take());
             let comes = smooth(0.0, 1.0, (COMES.0 - off(foot)) / (COMES.0 - COMES.1));
             // (Its leaves, as a part of a wood's; as much of the wood is it.)
-            let leaves = std::f32::consts::PI * (WIDE * high).powi(2) / A_WOOD;
-            let at = Vec3::new(foot.x, foot.y + MIDDLE * high, foot.z);
-            part += comes * leaves / at.length_squared().max(9.0);
+            let alone = 1.0 - self.ring.map_or(0.0, |r| smooth(0.2, 0.6, r.nearest(foot.x, foot.z).trees));
+            let [wide, middle] = [WIDE, MIDDLE].map(|[wood, open]| (wood + (open - wood) * alone) * high);
+            let leaves = std::f32::consts::PI * wide.powi(2) / A_WOOD;
+            let at = foot + Vec3::Y * middle;
+            part += comes * leaves * 10f32.powf(0.1 * CRISP) / at.length_squared().max(9.0);
             let db = wood + 10.0 * (leaves * comes.max(1e-3)).log10() - ROUND + CRISP - self.spl("a tree");
             let ticket = if let Some(t) = known.filter(|t| self.playing(t.ticket)) {
                 self.louder(t.ticket, db);
@@ -110,7 +107,7 @@ impl Hearing {
                 let row = named("a tree");
                 self.start(row, Some(here + at), db, made, How { layer: Layer::Leaves, voice: Voice::Blown(t), ..How::of(row, true) })
             };
-            self.grove.near[k] = Some(Heard { ticket, foot: here + foot, high });
+            self.grove.near[k] = Some(Heard { ticket, foot: here + foot, crown: here + at });
         }
         was.iter().flatten().for_each(|t| self.stop(t.ticket));
         // (On open land the wide leaves have no tree in them to be taken out.)
@@ -128,7 +125,7 @@ impl Hearing {
     pub(super) fn rustle(&mut self) {
         let grove = self.grove;
         for t in grove.near.iter().flatten() {
-            let gust = gust_at(self.now, &self.wind, self.fronts, t.crown() - self.here);
+            let gust = gust_at(self.now, &self.wind, self.fronts, t.crown - self.here);
             self.drive(t.ticket, Drive { a: self.crowns, b: gust, ..Drive::default() });
         }
     }
