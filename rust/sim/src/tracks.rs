@@ -24,7 +24,7 @@ impl What {
     pub fn reach(self) -> f64 {
         match self {
             What::Left | What::Right => 0.44,
-            What::Hull => 4.0,
+            What::Hull => 6.9,
         }
     }
     pub fn boot(self) -> bool {
@@ -87,8 +87,11 @@ pub fn lasts(on: Soft, wind: f64, airless: bool) -> f32 {
 
 /// So many are kept on a world, the oldest let go: some six km of walking.
 pub const MOST: usize = 8_192;
-/// Two of a kind nearer than this, m, one right after the other: the same foot not lifted, the same jumper not moved. The later takes the first's place.
-const SAME: [f64; 2] = [0.03, 0.25];
+/// Two prints of a boot nearer than this, m, one right after the other: the same foot not lifted.
+const SAME: f64 = 0.03;
+/// The jumper set down so near where it lay before, m, however long ago: the later takes the first's place (it is parked by a gate at each visit); within so long, s, it only bounced.
+const LAIN: f64 = 0.5;
+const BOUNCED: f64 = 60.0;
 
 /// A world's tracks, the oldest first.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -100,9 +103,16 @@ pub struct Tracks {
 impl Tracks {
     /// One left on a world so large, m. Whether it is a new one.
     pub fn leave(&mut self, m: Track, radius: f64) -> bool {
-        let same = |k: &Track| k.what == m.what && off(k.way, m.way) * radius < SAME[usize::from(!m.what.boot())];
-        if self.each.iter().rev().take(4).any(same) {
-            return false;
+        let near = |k: &Track, far: f64| k.what == m.what && off(k.way, m.way) * radius < far;
+        if m.what.boot() {
+            if self.each.iter().rev().take(4).any(|k| near(k, SAME)) {
+                return false;
+            }
+        } else if let Some(was) = self.each.iter().rposition(|k| near(k, LAIN)) {
+            if self.each.get(was).is_some_and(|k| (m.at - k.at).abs() < BOUNCED) {
+                return false;
+            }
+            self.each.remove(was);
         }
         if self.each.len() == MOST {
             self.each.pop_front();
@@ -273,6 +283,21 @@ mod tests {
         assert_eq!(m.near(at(0.0, 0.0).way, 50.0, R).count(), 0, "its beginning is gone");
         assert!(!m.leave(at(end + 0.01, (MOST + 999) as f64), R), "the same foot, not lifted");
         assert_eq!(m.since(m.left() - 3).count(), 3);
+    }
+
+    /// The jumper parked where it lay a week before leaves one mark, the later; bounced as it lands, the first; set down a metre off, two.
+    #[test]
+    fn the_jumper_parked_again_leaves_one_mark() {
+        let hull = |x: f64, k: f64| Track { what: What::Hull, ..at(x, k) };
+        let mut m = Tracks::default();
+        assert!(m.leave(hull(0.0, 0.0), R));
+        (0..20).for_each(|k| {
+            m.leave(at(5.0 + f64::from(k), f64::from(k)), R);
+        });
+        assert!(!m.leave(hull(0.3, 2.0), R));
+        assert!(m.leave(hull(0.3, 604_800.0), R) && m.len() == 21);
+        assert_eq!(m.since(m.left() - 1).map(|k| k.at).collect::<Vec<_>>(), [1.8e9 + 604_800.0]);
+        assert!(m.leave(hull(1.3, 604_801.0), R) && m.len() == 22);
     }
 
     /// By the wind: a print in dry sand lasts some 40 hours where it blows 3 m/s, 8 at 4, 2 or 3 at 6; in snow some 16 at 4 (the plan's own sums); in mud half of it is left

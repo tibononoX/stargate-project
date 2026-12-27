@@ -73,6 +73,7 @@ impl Flown {
         }
         self.over.follow(&mut self.at);
         self.timed(&"play: the jumper parked", Self::parked);
+        self.hull_lies();
         let moves = self.board(a, BEAT);
         self.power = self.power.beat((self.pilots(), self.ship.as_ref().is_some_and(|s| s.flying.ship.on)), BEAT);
         self.seats(a);
