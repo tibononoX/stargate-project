@@ -59,6 +59,8 @@ pub struct Hud {
     pub(crate) outside: crate::hud_outside::Outside,
     /// Whether the jumper keeps itself off the ground, as the player has it.
     pub(crate) avoids: crate::piloting::Avoids,
+    /// Its options as its list has them (`hud_options.rs`).
+    pub(crate) options: crate::hud_options::Options,
     /// Laid this frame: at the controls, its power up.
     pub(crate) up: bool,
     /// Laid and not shown (F5): to feel its speed by all the rest.
@@ -123,6 +125,7 @@ impl Default for Hud {
             displays: Default::default(),
             outside: Default::default(),
             avoids: Default::default(),
+            options: Default::default(),
             took: std::time::Duration::ZERO,
             up: false,
             hid: false,
@@ -170,6 +173,7 @@ impl crate::flown::Flown {
         for a in asked.acts() {
             self.hud.turned(a, self.chased.is_some());
         }
+        self.hud.options_told();
         let shown = !self.bare && self.seated && self.walking.map.is_none() && self.pilots() && (!outside || self.hud.outside.on);
         let power = self.power;
         let Some(p) = self.ship.as_ref().filter(|_| shown && power.up * much > 0.002) else {
@@ -246,7 +250,7 @@ impl crate::flown::Flown {
         let block = Block {
             window: [size[0] as f32, size[1] as f32],
             per_px: (1.0 / focal) as f32,
-            bright: (power.up * much) as f32,
+            bright: (power.up * much) as f32 * h.options.light,
             marks: 0,
             // (None from outside: the window alone ends it.)
             outline: if outside { 0 } else { h.outline.len() as u32 },

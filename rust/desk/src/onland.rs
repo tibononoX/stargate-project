@@ -148,7 +148,7 @@ impl crate::flown::Flown {
         let mut told = Block {
             window: size.map(|s| s as f32),
             per_px: (1.0 / lens.focal) as f32,
-            bright: (self.power.up * seen) as f32,
+            bright: (self.power.up * seen) as f32 * self.hud.options.light.min(1.0),
             up: four(lens.turned([0.0, 1.0, 0.0]), 0.0),
             middle: four([0, 1, 2].map(|k| feet[k] + under[k]), f64::from(u8::from(!outside))),
             port: four(own([1.0, 0.0, 0.0]), half),

@@ -5,6 +5,7 @@
 //! nothing moves under the cursor. Eight rows are shown, gone softly where there is more. Nothing here asks the computer for memory once its lists have their room.
 pub mod about;
 mod laid;
+pub mod options;
 mod tree;
 
 use core::fmt::Write;
@@ -49,18 +50,21 @@ const PLACE: P2 = [1_200.0, 14_000.0];
 const MARKED: f64 = 1_400.0;
 
 /// What is kept in the list: all, this world's, the sky's, one's own marks; by its icon and its name.
-pub const KEEPS: [(Kind, &str); 4] = [(Kind::All, "All"), (Kind::Place, "This world"), (Kind::Planet, "The sky"), (Kind::Mark, "Your marks")];
+/// The last is no kind of place: the jumper's options (`options.rs`).
+pub const KEEPS: [(Kind, &str); 5] = [(Kind::All, "All"), (Kind::Place, "This world"), (Kind::Planet, "The sky"), (Kind::Mark, "Your marks"), (Kind::Gear, "Options")];
 const LAND_ONLY: usize = 1;
 const SKY_ONLY: usize = 2;
 const MARKS_ONLY: usize = 3;
+const OPTIONS: usize = 4;
 
-/// What a row is of: the gate; one of one's own marks, by its number; a place of the land, by its place among its world's; a body of the sky's.
+/// What a row is of: the gate; one of one's own marks, by its number; a place of the land, by its place among its world's; a body of the sky's; one of the jumper's options.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Of {
     Gate,
     Mark(u32),
     Place(usize),
     Body(u32),
+    Option(usize),
 }
 /// One's own mark: its number, where it is from the planet's middle, what is there.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -147,6 +151,9 @@ pub struct State {
     /// Which place is seen in small, and how formed it is.
     seen: Option<Round>,
     formed: f64,
+    /// The jumper's options as they are; one turned here, what it is to be, till its HUD has taken it.
+    pub set: options::Set,
+    pub turned: Option<(usize, u8)>,
 }
 impl Default for State {
     fn default() -> State {
@@ -183,6 +190,8 @@ impl Default for State {
             open: 0.0,
             seen: None,
             formed: 0.0,
+            set: [0; options::MANY],
+            turned: None,
         }
     }
 }
@@ -240,21 +249,34 @@ impl State {
         }
         self.top = self.top.min(last);
     }
-    /// How many icons there are over it: one's own marks' only once there is one.
-    fn keeps(&self) -> usize {
-        if self.marks.is_empty() { MARKS_ONLY } else { KEEPS.len() }
+    /// The icons there are over it, by their place in `KEEPS`: one's own marks' only once there is one.
+    fn keeps(&self) -> impl Iterator<Item = usize> + use<> {
+        let none = self.marks.is_empty();
+        (0..KEEPS.len()).filter(move |k| *k != MARKS_ONLY || !none)
     }
     /// Another kind kept: the next, or the one before.
     pub fn aside(&mut self, by: isize) {
-        self.kept(self.keep.saturating_add_signed(by).min(self.keeps() - 1));
+        let at = self.keeps().position(|k| k == self.keep).unwrap_or(0).saturating_add_signed(by);
+        if let Some(k) = self.keeps().nth(at) {
+            self.kept(k);
+        }
     }
     pub fn kept(&mut self, k: usize) {
         if k != self.keep {
             (self.keep, self.anew, self.taking) = (k, true, None);
         }
     }
-    /// What is in hand picked: marked on the glass from now on; or let go, if it was.
+    /// Whether it lists the jumper's options.
+    pub fn options(&self) -> bool {
+        self.keep == OPTIONS
+    }
+    /// What is in hand picked: marked on the glass from now on; or let go, if it was. An option: the next of what it may be.
     pub fn pick(&mut self) {
+        if let Some(Of::Option(k)) = self.rows.get(self.sel).map(|r| r.of) {
+            let to = options::next(k, self.set[k]);
+            (self.set[k], self.turned) = (to, Some((k, to)));
+            return;
+        }
         let Some(r) = self.rows.get(self.sel).filter(|r| self.goes(r)) else { return };
         (self.away, self.came) = (false, None);
         if self.picked == Some(r.of) {
@@ -360,8 +382,8 @@ impl State {
     }
     /// What of it is there.
     pub fn at(&self, [x, y]: P2) -> Option<Spot> {
-        for k in 0..self.keeps() {
-            let i = icon(k);
+        for (at, k) in self.keeps().enumerate() {
+            let i = icon(at);
             if (x - i[0]).hypot(y - i[1]) < 16.0 {
                 return Some(Spot::Keep(k));
             }
@@ -376,6 +398,9 @@ impl State {
     }
     /// What Enter does there, as the hints say it.
     pub fn does(&self) -> Option<&'static str> {
+        if self.options() {
+            return Some("Change it");
+        }
         let r = self.rows.get(self.sel).filter(|r| self.goes(r))?;
         Some(if self.picked == Some(r.of) { "No more going there" } else { "Go there" })
     }
@@ -439,10 +464,14 @@ impl State {
         if self.keep == MARKS_ONLY {
             self.own_marks(0);
         }
+        if self.options() {
+            let row = |(k, o): (usize, &options::Choice)| Row { of: Of::Option(k), deep: 0, kind: Kind::Gear, name: words(o.name), fact: words(o.fact), at: [0.0; 3], radius: 0.0, wide: 0.0 };
+            self.rows.extend(options::ALL.iter().enumerate().map(row));
+        }
         // (This world's alone: itself, what is on it, its moons.)
         let of = self.order.iter().position(|o| Some(o.0) == own).filter(|_| self.keep == LAND_ONLY);
         let base = of.map_or(0, |k| self.order[k].1);
-        for k in of.unwrap_or(0)..if self.keep == MARKS_ONLY { 0 } else { self.order.len() } {
+        for k in of.unwrap_or(0)..if matches!(self.keep, MARKS_ONLY | OPTIONS) { 0 } else { self.order.len() } {
             let (id, deep) = self.order[k];
             if of.is_some_and(|o| k > o && deep <= base) {
                 break;
@@ -454,7 +483,8 @@ impl State {
             }
         }
         let home = self.rows.iter().position(|r| r.of == Of::Gate).or_else(|| self.rows.iter().position(|r| own.is_some_and(|id| r.of == Of::Body(id)))).unwrap_or(0);
-        self.sel = held.or(self.picked).and_then(|p| self.rows.iter().position(|r| r.of == p)).unwrap_or(home);
+        let row = |p: Of| self.rows.iter().position(|r| r.of == p);
+        self.sel = held.and_then(row).or(self.picked.and_then(row)).unwrap_or(home);
         if self.top == 0 || self.sel < self.top || self.sel >= self.top + SHOWN {
             self.in_sight();
             (self.lit, self.top_at) = (self.sel as f64, self.top as f64);
@@ -513,7 +543,7 @@ impl State {
     /// Where what is picked is now, from the planet's middle, its radius, its name; none for the gate, which has its own mark.
     fn target(&self, n: &Near<'_>) -> Option<(V3, f64, Words)> {
         match self.picked? {
-            Of::Gate => None,
+            Of::Gate | Of::Option(_) => None,
             Of::Mark(k) => self.marks.iter().find(|m| m.n == k).map(|m| {
                 let mut name = Words::default();
                 let _ = write!(name, "Mark {}", m.n);
@@ -567,7 +597,7 @@ impl<K: Copy + PartialEq> Few<K> {
         self.0.iter().find(|k| k.0 == Some(what)).is_none_or(|k| far <= k.1[EACH - 1])
     }
 }
-/// Where the icons over the list are.
+/// Where the icons over the list are, from the first.
 fn icon(k: usize) -> P2 {
     // (The title's own width: it never changes.)
     [super::sheet::pillar_x(176.0) + 8.0 + super::hand::TAB + 40.0 + 30.0 * k as f64, 169.0]
@@ -580,6 +610,22 @@ mod tests {
     fn with(many: usize) -> State {
         let row = |k: usize| Row { of: Of::Place(k), deep: 0, kind: Kind::Place, name: words("Lake"), fact: Words::default(), at: [0.0, 1.0, 0.0], radius: 0.0, wide: 1.0 };
         State { rows: (0..many).map(row).collect(), anew: false, ..State::default() }
+    }
+    /// The gear's tab is the last, marks or none; its rows are the jumper's options, changed there by what does it, and nothing is picked by it.
+    #[test]
+    fn the_gear_lists_the_jumper_s_options() {
+        let mut s = with(3);
+        (0..9).for_each(|_| s.aside(1));
+        assert!(s.options());
+        s.aside(-1);
+        assert_eq!(s.keep, SKY_ONLY, "no marks of one's own: their tab is not there");
+        s.aside(1);
+        s.rows = (0..options::MANY).map(|k| Row { of: Of::Option(k), ..s.rows[0] }).collect();
+        s.sel = options::LIGHT;
+        s.set[options::LIGHT] = 4;
+        s.pick();
+        assert_eq!((s.turned, s.picked, s.does()), (Some((options::LIGHT, 0)), None, Some("Change it")));
+        assert_eq!(s.at(icon(3)), Some(Spot::Keep(OPTIONS)));
     }
     /// The nearest of many, in their order; fewer than there is room for, all of them.
     #[test]
@@ -714,6 +760,6 @@ mod tests {
         assert_eq!(s.at([go_spine(TOP + PITCH) + 40.0, TOP + PITCH]), Some(Spot::Row(1)));
         assert_eq!(s.at([go_spine(TOP + 4.0 * PITCH) + 40.0, TOP + 4.0 * PITCH]), None);
         assert_eq!(s.at(icon(2)), Some(Spot::Keep(2)));
-        assert_eq!(s.at(icon(3)), None, "no mark yet");
+        assert_eq!([3, 4].map(|k| s.at(icon(k))), [Some(Spot::Keep(OPTIONS)), None], "no mark yet: the gear in the place of their tab");
     }
 }
