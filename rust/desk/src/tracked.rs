@@ -2,6 +2,7 @@
 //! (`draw::tracked`), the ground there painted again.
 use draw::scene::Scene;
 use draw::tracked::{NONE_LEFT, REACH, Told};
+use sim::ship::{matrix_of, out_of};
 use sim::tracks::{Soft, Track, What, lasts};
 use sound::foley::Ground;
 use world::moment::Chart;
@@ -26,6 +27,10 @@ const TRODDEN: f64 = 0.2;
 const PRESSED: f32 = 0.3;
 /// The clock set back by more than so much, s, is no beat of it.
 const BACK: f64 = 1.0;
+/// The jumper leaves its mark anew once it slid so far, m, on the ground; come to rest, so far. So high over it, m, it has left it.
+const SLID: f64 = 1.5;
+const RESTS: f64 = 0.5;
+const LEFT_IT: f64 = 1.0;
 const NONE: Track = Track { way: [0.0, 1.0, 0.0], to: [1.0, 0.0, 0.0], what: What::Left, press: 0.0, at: 0.0, lasts: 1.0 };
 
 /// What the boots meet, by how it loses a print.
@@ -56,6 +61,30 @@ impl Flown {
         let clock = place.clock();
         let on = crate::lay::underfoot(&self.over.under.here(way), Year::of(place, self.over.light.hour.season), false);
         lasts(soft(on), place.wind(place.globe.to_map(way), clock.lean(time)).speed, self.over.light.sky.airless())
+    }
+    /// The jumper's mark, where it is set down and along what it slides on (`What::Hull`): on whatever ground gives, none on rock, ice or water.
+    pub(crate) fn hull_lies(&mut self) {
+        let r = self.over.radius();
+        let Some(p) = &mut self.ship else { return };
+        let b = &p.flying.ship;
+        if p.flying.aloft.is_some() || !b.touching {
+            p.lain = p.lain.filter(|_| p.flying.aloft.is_none() && p.high.is_some_and(|h| h < LEFT_IT));
+            return;
+        }
+        let (nose, at) = (out_of(&matrix_of(b.q), [0.0, 0.0, 1.0]), [b.at[0], b.at[2]]);
+        let [way, ahead] = [0.0, 1.0].map(|s| p.chart.way([at[0] + s * nose[0], at[1] + s * nose[2]], r));
+        let slid = p.lain.map_or(f64::INFINITY, |l| [0, 1, 2].map(|k| (way[k] - l[k]) * r).iter().map(|v| v * v).sum::<f64>().sqrt());
+        if slid < if b.asleep { RESTS } else { SLID } {
+            return;
+        }
+        p.lain = Some(way);
+        let on = crate::lay::underfoot(&self.over.under.here(way), Year::of(self.over.place(), self.over.light.hour.season), false);
+        if matches!(on, Ground::Rock | Ground::Ice | Ground::Water | Ground::Seabed) {
+            return;
+        }
+        let to = [0, 1, 2].map(|k| ((ahead[k] - way[k]) * r) as f32);
+        let mark = Track { way, to, what: What::Hull, press: 1.0, at: self.when.time / 1000.0, lasts: self.lasts_there(way) };
+        self.tracks.of(self.over.place().mapped.facts.which).leave(mark, r);
     }
     /// Whether something was pressed there before, at a place on the chart, and is still.
     pub(crate) fn trodden(&self, at: [f64; 3]) -> bool {
