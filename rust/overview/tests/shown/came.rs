@@ -25,6 +25,10 @@ fn a_merge_is_told_by_its_own_names_its_sentence_and_its_area() {
     all.trunk.plans.clone_from(&all.told.plans);
     all.trunk.plans[0].under = Under::Category(8);
     assert_eq!(knot(&all).area, Some(2), "its session's plan, before its words");
+    let title = knot(&all).row.who;
+    all.trunk.features.push(Area { n: 6, name: title.rsplit(" - ").next().unwrap_or_default().into(), ..Area::default() });
+    assert_eq!(knot(&all).area, Some(3), "the one its session is named after ({title}), before all else");
+    all.trunk.features.pop();
     all.trunk.plans.clear();
     all.trunk.commits[0].text = "Merge claude/a (def), into rust-conversion: rain falls from its own clouds".into();
     assert_eq!(knot(&all).area, Some(1), "by its words");
