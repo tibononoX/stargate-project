@@ -195,9 +195,10 @@ impl<'a> Cutter<'a> {
         let ends = into.is_none() && d.is_some_and(|d| !v.runs(d));
         // (Which side of the one that goes on another comes in by: by where each comes from.)
         let from = v.main_of(c, &w.flow).map_or(here, |m| mid(self.wander[m], here));
-        let ups = v.into_cell(c);
-        for u in ups.iter().map(|u| *u as usize) {
-            let start = mid(self.wander[u], here);
+        let ups: Vec<usize> = v.into_cell(c).iter().map(|u| *u as usize).filter(|u| self.ours || v.runs(*u)).collect();
+        for u in ups.iter().copied() {
+            // (Out of a lake it runs from its middle, under its water: it comes to light at its shore, wherever that is.)
+            let start = if v.runs(u) { mid(self.wander[u], here) } else { self.grid.ways[u] };
             let beds = if self.ours {
                 let on = self.beds.on[u].map(f64::from);
                 [f64::from(self.beds.leaves[u]), on[0], on[1], on[2], end_bed]

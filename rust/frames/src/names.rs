@@ -126,3 +126,9 @@ pub fn free(name: &str, taken: impl Fn(&str) -> bool) -> String {
     let (stem, ext) = name.rsplit_once('.').unwrap_or((name, ""));
     (2..).map(|k| format!("{stem}-{k}.{ext}")).find(|n| !taken(n)).unwrap_or_else(|| name.to_string())
 }
+
+/// A video's name as shown: its show, then its file's name without its kind: `SG1 S05E17 - Impact (Fail Safe)`.
+pub fn titled(video: &str, source: &str) -> String {
+    let stem = video.rsplit_once('.').map_or(video, |(s, _)| s);
+    show_of(source).map_or_else(|| stem.to_string(), |s| format!("{} {stem}", s.to_uppercase()))
+}

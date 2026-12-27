@@ -100,7 +100,8 @@ fn washNet_(bent: vec2f, up: vec2f, n: i32, salt: i32, heads: bool, swells: f32,
 
 // Such a desert's shape there: .x how high, m; .y how much of a bed; .z how dark its stones' skin is, 1 at an old flat's heart.
 fn washes_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
-  let rises: vec3f = along_(slopeWay_);
+  // (By its map's slope and its broad hills': by all its slope the ways turned within a metre at every crest and gully, and the land jumped there, up to 14 m, 2026-12-27.)
+  let rises: vec3f = along_(uphill_ + 0.4 * hillsWay_);
   let steep: f32 = length(rises);
   let swell: vec3f = vec3f(sheetSoft_(p, 2, 7151).x, sheetSoft_(p + vec2f(16.0, 0.0), 2, 7151).x, sheetSoft_(p + vec2f(0.0, 16.0), 2, 7151).x);
   let up: vec2f = (sheetAt_(q + 8.0 * rises / max(steep, 1e-4), d) - p) * (steep / 8.0) + (9.0 / 16.0) * (swell.yz - swell.x);

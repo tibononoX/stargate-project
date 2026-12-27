@@ -15,7 +15,7 @@ jumper, then take a screen, analyze it, figure it it was on its side, then give 
 
 Measured from the two sessions' own records of that morning, first command to last answer:
 
-| | Up to a jumper, aboard, powered, just off the ground (UI - Jumper HUD) | To the DHD, a world dialled, through (Debug - Tickets) |
+| | Up to a jumper, aboard, powered, just off the ground (Game - Spaceships) | To the DHD, a world dialled, through (Debug - Tickets) |
 |---|---|---|
 | In all | 190 s | 89 s |
 | The game and its answers | 101 s | 62 s |

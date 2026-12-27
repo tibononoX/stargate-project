@@ -119,6 +119,7 @@ impl Program {
         let whole = window.is_maximized();
         let mut asked = None;
         let mut full = self.ctx.run_ui(raw, |ui| asked = chrome::window(ui, whole, |ui| tiles.ui(ui, true)));
+        ui::look::fade(&self.ctx, &mut full.shapes);
         let prims = self.ctx.tessellate(std::mem::take(&mut full.shapes), full.pixels_per_point);
         self.out.clear();
         ui::shapes::fill(&mut self.out, &prims, &full.textures_delta, full.pixels_per_point);

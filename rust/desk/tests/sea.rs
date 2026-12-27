@@ -120,8 +120,8 @@ fn a_warm_river_is_no_ice_at_one_s_feet() {
     assert!((10.0..110.0).contains(&middle), "{middle:.0}");
 }
 
-/// A brook 4 m wide on open savanna, 2.5 m a second down a slope of 30 m a km, which way it runs there, east and north: `world/examples/rivers` names such (docs/rust-plan/24, RW4).
-const BROOK: [f64; 2] = [-6.56335, -94.26077];
+/// A brook 5 m wide on open savanna, some 2.5 m a second down a slope of 27 m a km, which way it runs there, east and north: `world/examples/rivers` names such (docs/rust-plan/24, RW4).
+const BROOK: [f64; 2] = [-6.565048, -94.256542];
 const RUNS: [f64; 2] = [0.92, -0.39];
 
 /// What rides on a river's water goes down it (RW4; the owner, 2026-12-26: rivers that run): straight down over it, an eighth of a second apart, the later picture is most like the earlier one moved

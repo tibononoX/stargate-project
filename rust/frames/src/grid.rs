@@ -1,13 +1,15 @@
 //! The tiles in rows, only those in view drawn; their pictures kept on the card up to their share of the tool's budget, the least lately
 //! seen let go first; what is in view asked of the decoder first, then the rows after it, then the one before, no more than the share holds.
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use egui::{Align2, Color32, Rect, Sense, Stroke, StrokeKind, TextureHandle, TextureOptions, Ui, UiBuilder, pos2, vec2};
 use ui::look::{self, UNIT};
 
 use crate::bar;
+use crate::icons;
 use crate::decode::{MOST, NEAR, Picture, Run, WORKERS};
 use crate::probe::Video;
+use crate::resources::Shelf;
 use crate::select::Held;
 use crate::spacing::{Tiles, runs, spread, time_written};
 
@@ -116,20 +118,45 @@ pub struct Asked {
     pub first: u64,
 }
 
-/// The grid in `r`. `focus`: a tile to scroll to now, and the one to mark.
-#[allow(clippy::too_many_arguments)]
-pub fn grid(ui: &mut Ui, r: Rect, tiles: &Tiles, kept: &mut Kept, video: &Video, tile: f32, chosen: &BTreeSet<u64>, focus: (Option<u64>, Option<u64>)) -> Asked {
+/// What the tiles are marked with: the frames chosen; a tile to scroll to now, and the one last opened; the resources, where some frames
+/// are kept already (`frames`: those of this video).
+pub struct Marks<'a> {
+    pub chosen: &'a BTreeSet<u64>,
+    pub focus: (Option<u64>, Option<u64>),
+    pub shelf: &'a Shelf,
+    pub frames: Option<&'a BTreeMap<u64, usize>>,
+}
+
+impl Marks<'_> {
+    /// The tags of the frames kept from a tile's frame to the next tile's; none, none is kept.
+    pub fn tags(&self, from: u64, to: u64) -> Option<String> {
+        let mut kept = self.frames?.range(from..to.max(from + 1)).filter_map(|(_, i)| self.shelf.kept.get(*i)).peekable();
+        kept.peek()?;
+        let tags: BTreeSet<&str> = kept.flat_map(|k| &k.tags).map(String::as_str).collect();
+        Some(if tags.is_empty() { "no tag".into() } else { tags.into_iter().collect::<Vec<_>>().join(", ") })
+    }
+}
+
+/// How many tiles go in a row of `room`, each with its `gap`, and how wide they then are to fill it: `tile` at least, but where not even one fits.
+pub fn fitted(room: f32, tile: f32, gap: f32) -> (u64, f32) {
+    let cols = (room / (tile + gap)).floor().max(1.0);
+    (cols as u64, (room / cols - gap).floor().max(UNIT))
+}
+
+/// The grid in `r`.
+pub fn grid(ui: &mut Ui, r: Rect, tiles: &Tiles, kept: &mut Kept, video: &Video, tile: f32, marks: &Marks<'_>) -> Asked {
+    let (chosen, focus) = (marks.chosen, marks.focus);
     let ratio = video.size[0] as f32 / video.size[1].max(1) as f32;
-    let tile = tile.min(r.width() - 2.0 * GAP).max(UNIT);
-    let tile_h = (tile / ratio).round();
-    let row_h = tile_h + LABEL + GAP;
     // (Laid beside the scroll bar, always there.)
     let room = r.width() - 4.0 - bar::WIDTH - bar::MARGIN;
-    let cols = (((room - GAP) / (tile + GAP)).floor() as u64).max(1);
+    let (cols, tile) = fitted(room - GAP, tile, GAP);
+    let tile_h = (tile / ratio).round();
+    let row_h = tile_h + LABEL + GAP;
     let rows = tiles.count().div_ceil(cols);
     let left = ((room - cols as f32 * (tile + GAP) + GAP) / 2.0).max(0.0);
     let ppp = ui.ctx().pixels_per_point();
-    let width = (((tile * ppp) / 16.0).ceil() * 16.0).min(video.size[0] as f32) as u32;
+    // (By steps of 64 pixels: the window sized doesn't have them all made again at each pixel.)
+    let width = (((tile * ppp) / 64.0).ceil() * 64.0).min(video.size[0] as f32) as u32;
     let size = [width, ((width as f32 / ratio / 2.0).round() * 2.0).max(2.0) as u32];
     let mut clicked = None;
     let mut wanted: (Vec<u64>, Vec<u64>, Vec<u64>) = Default::default();
@@ -160,17 +187,22 @@ pub fn grid(ui: &mut Ui, r: Rect, tiles: &Tiles, kept: &mut Kept, video: &Video,
                 for i in row * cols..((row + 1) * cols).min(tiles.count()) {
                     let at = pos2(x0 + (i % cols) as f32 * (tile + GAP), top + row as f32 * row_h);
                     let frame = tiles.frame_of(i);
-                    if let Some(c) = one(ui, Rect::from_min_size(at, vec2(tile, tile_h)), i, frame, kept, video, chosen.contains(&frame), focus.1 == Some(i)) {
+                    let next = if i + 1 < tiles.count() { tiles.frame_of(i + 1) } else { u64::MAX };
+                    let seen = Tile { r: Rect::from_min_size(at, vec2(tile, tile_h)), i, frame, chosen: chosen.contains(&frame), focused: focus.1 == Some(i), tags: marks.tags(frame, next) };
+                    if let Some(c) = one(ui, seen, kept, video) {
                         clicked = Some(c);
                     }
                 }
             }
             let frames = |a: u64, b: u64| (a.min(tiles.count())..b.min(tiles.count())).map(|i| tiles.frame_of(i)).collect::<Vec<_>>();
             wanted = (frames(first * cols, (last + 1) * cols), frames((last + 1) * cols, (last + 4) * cols), frames(first.saturating_sub(1) * cols, first * cols));
+            ui.clip_rect()
         });
+        bar::fading(ui, out.inner, &out.state, out.content_size.y);
         // (The tiles chosen marked on the bar, and the one last opened; the one snapped to, lit.)
         let on = bar::rect(out.inner_rect, ui.max_rect());
         bar::remember(ui, bar_id, on, out.inner_rect.height());
+        bar::kept(ui, on, whole, marks.frames.into_iter().flatten().map(|(f, _)| place(index(*f))));
         let at = places.iter().map(|p| (*p, look::GREEN)).chain(focus.1.map(|i| (place(i), look::AMBER)));
         bar::marks(ui, on, whole, at);
         if let Some((_, p)) = snap {
@@ -191,9 +223,19 @@ pub fn grid(ui: &mut Ui, r: Rect, tiles: &Tiles, kept: &mut Kept, video: &Video,
     Asked { clicked, runs: runs.map(|frames| Run { frames, size, view: false }).collect(), size, first }
 }
 
-#[allow(clippy::too_many_arguments)]
-fn one(ui: &mut Ui, r: Rect, i: u64, frame: u64, kept: &mut Kept, video: &Video, chosen: bool, focused: bool) -> Option<Clicked> {
+/// A tile laid at `r`; the tags of the frames kept there already, if some are.
+struct Tile {
+    r: Rect,
+    i: u64,
+    frame: u64,
+    chosen: bool,
+    focused: bool,
+    tags: Option<String>,
+}
+
+fn one(ui: &mut Ui, Tile { r, i, frame, chosen, focused, tags }: Tile, kept: &mut Kept, video: &Video) -> Option<Clicked> {
     let response = ui.interact(r, ui.scope_id().with(("tile", i)), Sense::click());
+    let response = if let Some(t) = &tags { response.on_hover_text(format!("Kept: {t}")) } else { response };
     let p = ui.painter();
     p.rect_filled(r, 0.0, Color32::from_rgb(0x06, 0x18, 0x2a));
     match kept.seen(frame) {
@@ -222,6 +264,11 @@ fn one(ui: &mut Ui, r: Rect, i: u64, frame: u64, kept: &mut Kept, video: &Video,
         p.rect_filled(mark, 0.0, look::faded(look::GROUND, 0.6));
         p.rect_stroke(mark, 0.0, Stroke::new(2.0, look::LINE), StrokeKind::Inside);
     }
+    if tags.is_some() {
+        let on = Rect::from_min_size(r.min + vec2(0.3, 0.3) * UNIT, vec2(1.6, 1.1) * UNIT);
+        p.rect_filled(on, 0.0, look::faded(look::GROUND, 0.7));
+        icons::tag(p, on.center(), 0.5 * UNIT, look::LIME);
+    }
     let y = r.bottom() + LABEL / 2.0 + 1.0;
     p.text(pos2(r.left(), y), Align2::LEFT_CENTER, time_written(video.rate.time_of(frame), ':'), look::read(0.95), look::LIME);
     p.text(pos2(r.right(), y), Align2::RIGHT_CENTER, frame.to_string(), look::read(0.85), look::SECOND);
@@ -229,4 +276,19 @@ fn one(ui: &mut Ui, r: Rect, i: u64, frame: u64, kept: &mut Kept, video: &Video,
         return Some(Clicked::Open(i));
     }
     response.clicked().then(|| Clicked::Choose(i, Held::at_click(ui)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fitted;
+
+    #[test]
+    fn tiles_fill_their_row_none_narrower_than_asked() {
+        for (room, tile) in [(1180.0, 220.0), (1181.0, 190.0), (460.0, 220.0), (300.0, 220.0)] {
+            let (cols, wide) = fitted(room, tile, 10.0);
+            let left = room - cols as f32 * (wide + 10.0);
+            assert!(wide >= tile && (0.0..cols as f32).contains(&left), "{cols} of {wide} in {room}");
+        }
+        assert_eq!(fitted(100.0, 220.0, 10.0), (1, 90.0), "one, however narrow");
+    }
 }

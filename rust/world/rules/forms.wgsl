@@ -1,4 +1,4 @@
-//! uses: badlands, creeps, gullies, dunes, lattice, meres, relief, savannas, sheet, sums, washes, world
+//! uses: badlands, creeps, gullies, dunes, lattice, meres, relief, savannas, sheet, sums, washes, woodland, world
 
 // The land's own forms, 5 to 200 m across, by its climate, its slope and its water (rust-plan/20-the-ground, part 18; their figures: parts 19 to 23). They stand in the place of
 // today's one net of frost and one of peat (made/relief.wgsl). Each tells how much higher it makes the land, and how low and wet, how high and dry a place lies by it: what its
@@ -22,6 +22,8 @@ var<private> sandSeaBy_: f32 = 0.0;
 var<private> badBy_: f32 = 0.0;
 // Of a savanna (savannas.wgsl).
 var<private> savannaBy_: f32 = 0.0;
+// Of a wood's floor (woodland.wgsl).
+var<private> woodBy_: f32 = 0.0;
 
 // How much of a frozen plain a place is: its year's mean and its summer there, °C; its map's slope, squared (its hills it levels itself: `formsLevel_`).
 fn frozenPlain_(mean: f32, summer: f32, flat_: f32) -> f32 {
@@ -40,11 +42,13 @@ fn formsTold_(mean: f32, summer: f32, wets: f32, flat_: f32, steep: f32) {
   sandSeaBy_ = 0.0;
   badBy_ = 0.0;
   savannaBy_ = 0.0;
+  woodBy_ = 0.0;
   if (world_.ownForms_ > 0.0) {
     desertBy_ = stonyDesert_(mean, wets, steep);
     sandSeaBy_ = sandSea_(wets, steep);
     badBy_ = badCountry_(mean, wets, steep);
     savannaBy_ = savannaLand_(mean, wets, flat_);
+    woodBy_ = woodLand_(summer, wets, steep) * (1.0 - savannaBy_) * (1.0 - moor_(mean, summer, wets, steep));
   }
   if (world_.ownForms_ <= 0.0 || summer > 18.0 || summer < -2.0 || mean > 12.0) {
     return;
@@ -70,7 +74,7 @@ fn levelsAt_(mean: f32, summer: f32, wets: f32, flat_: f32) -> f32 {
 
 // How low and how high the ground lies by its forms on the mean.
 fn formsMean_() -> vec2f {
-  return formsBy_.x * vec2f(0.10, 0.13) + formsBy_.y * vec2f(0.04, 0.0) + formsBy_.z * vec2f(0.34, 0.16) + formsBy_.w * vec2f(0.05, 0.03) + desertBy_ * DESERT_MEAN_ + sandSeaBy_ * vec2f(SAND_FLOOR_, 0.0) + savannaBy_ * SAVANNA_MEAN_;
+  return formsBy_.x * vec2f(0.10, 0.13) + formsBy_.y * vec2f(0.04, 0.0) + formsBy_.z * vec2f(0.34, 0.16) + formsBy_.w * vec2f(0.05, 0.03) + desertBy_ * DESERT_MEAN_ + sandSeaBy_ * vec2f(SAND_FLOOR_, 0.0) + savannaBy_ * SAVANNA_MEAN_ + woodBy_ * WOOD_MEAN_;
 }
 
 // Ground parted by frost into pieces of five or six sides, three cracks meeting: how far from the nearest crack, m; its own number, 0 to 1; its piece's; how far the next one is. Some cracks hardly
@@ -275,18 +279,40 @@ fn badsOver_(high: f32, q: vec3f, d: vec3f, p: vec2f, edge_: f32, px: f32) -> f3
 
 // How much higher they make the land there, m, as `formsTold_` has them. q: its step from its frame's middle; d: its way out; px: how far apart what draws it has its points, m.
 fn formsOf_(q: vec3f, d: vec3f, px: f32) -> f32 {
+  let high: f32 = openForms_(q, d, px);
+  if (woodBy_ <= 0.0) {
+    return high;
+  }
+  // (Over what else is there: woods give way to moors, savannas and creeping hillsides by degrees.)
+  let left_: f32 = 1.0 - lost(px, 45.0);
+  if (left_ <= 0.0) {
+    return high + woodBy_ * WOOD_LIES_;
+  }
+  let p: vec2f = sheetAt_(q, d);
+  let there: f32 = left_ * smoothstep(100.0, 400.0, sheetEdge_);
+  let its: vec3f = woodland_(q, d, p, px);
+  formLow_ = clamp(formLow_ + there * woodBy_ * (its.y - WOOD_MEAN_.x), 0.0, 1.0);
+  formHigh_ = clamp(formHigh_ + there * woodBy_ * (its.z - WOOD_MEAN_.y), 0.0, 1.0);
+  return high + woodBy_ * mix(WOOD_LIES_, its.x, there);
+}
+
+// The same of all but its woods.
+fn openForms_(q: vec3f, d: vec3f, px: f32) -> f32 {
   formLow_ = 0.0;
   formHigh_ = 0.0;
   let plain: f32 = formsBy_.x;
   let moor: f32 = formsBy_.y;
   let mound: f32 = formsBy_.z;
   let creep: f32 = formsBy_.w;
-  if (plain + moor + mound + creep + desertBy_ + sandSeaBy_ + badBy_ + savannaBy_ <= 0.0) {
+  if (plain + moor + mound + creep + desertBy_ + sandSeaBy_ + badBy_ + savannaBy_ + woodBy_ <= 0.0) {
     return 0.0;
   }
   let on_: vec2f = formsMean_();
   formLow_ = on_.x;
   formHigh_ = on_.y;
+  if (plain + moor + mound + creep + desertBy_ + sandSeaBy_ + badBy_ + savannaBy_ <= 0.0) {
+    return 0.0;
+  }
   // (The deserts by themselves: what they are made of is wide enough to be seen from far higher. Little else is where one is.)
   if (desertBy_ + sandSeaBy_ + badBy_ + savannaBy_ > 0.0) {
     let p: vec2f = sheetAt_(q, d);
