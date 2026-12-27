@@ -29,6 +29,8 @@ pub struct Win {
     shaped: desk::shaped::Shaped,
     pub focused: bool,
     next: Option<Instant>,
+    /// Given orders, not used by hand: never moved nor sized by its owner's mouse, its fields typed in all the same.
+    driven: bool,
 }
 
 #[derive(Default)]
@@ -57,6 +59,7 @@ impl Outs {
                     shaped: Default::default(),
                     focused: false,
                     next: None,
+                    driven,
                 });
             }
         }
@@ -170,7 +173,7 @@ impl Win {
             WindowEvent::CursorMoved { position, .. } => {
                 let p = [position.x, position.y];
                 let size = self.window.inner_size();
-                self.edge = if self.window.is_maximized() {
+                self.edge = if self.driven || self.window.is_maximized() {
                     None
                 } else {
                     ui::chrome::edge((p[0], p[1]), (f64::from(size.width), f64::from(size.height)), f64::from(ui::chrome::CUT * ppp))
@@ -220,6 +223,12 @@ impl Win {
         true
     }
 
+    /// What an order says of it by no event of Windows' (a key, words, what is asked of a control), with its next pass.
+    pub fn hears(&mut self, e: Event) {
+        self.events.push(e);
+        self.window.request_redraw();
+    }
+
     /// egui's input for its next pass: its viewport, the editor's window as its parent, `ppp` the editor's scale; its surface sized to its
     /// window first.
     pub fn input(&mut self, device: &wgpu::Device, ppp: f32, time: f64) -> RawInput {
@@ -233,8 +242,9 @@ impl Win {
         let id = Out::viewport_of(self.which);
         let mut raw = RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, size)), viewport_id: id, ..Default::default() };
         let info = raw.viewports.entry(id).or_default();
-        (info.native_pixels_per_point, info.parent, info.focused) = (Some(ppp), Some(ViewportId::ROOT), Some(self.focused));
-        (raw.time, raw.focused, raw.events) = (Some(time), self.focused, std::mem::take(&mut self.events));
+        let focused = self.focused || self.driven;
+        (info.native_pixels_per_point, info.parent, info.focused) = (Some(ppp), Some(ViewportId::ROOT), Some(focused));
+        (raw.time, raw.focused, raw.events) = (Some(time), focused, std::mem::take(&mut self.events));
         raw
     }
 
@@ -272,6 +282,7 @@ impl Win {
     pub fn asked(&mut self, asked: Option<ui::chrome::Asked>, layout: &mut Layout) {
         use ui::chrome::Asked;
         match asked {
+            Some(Asked::Drag) if self.driven => {}
             Some(Asked::Drag) => {
                 self.window.drag_window().ok();
                 // (Windows keeps the button while the window moves: egui is told it was let go.)

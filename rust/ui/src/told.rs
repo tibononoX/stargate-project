@@ -204,6 +204,12 @@ impl Screen {
         self.words.iter_mut().filter(|w| within(r, middle(w.at))).for_each(|w| w.aside = true);
     }
 
+    /// What lies under another window, px: neither seen nor reached there.
+    pub fn covered(&mut self, by: [f32; 4]) {
+        self.words.retain(|w| !within(by, middle(w.at)));
+        self.controls.iter_mut().filter(|c| c.at.is_some_and(|at| within(by, middle(at)))).for_each(|c| c.at = None);
+    }
+
     /// All of it laid into another's, moved by where it is there (a view's own screens, in the editor's window).
     pub fn laid_into(&self, whole: &mut Screen, [x, y]: [f32; 2]) {
         let moved = |[l, t, w, h]: [f32; 4]| [l + x, t + y, w, h];
@@ -425,6 +431,15 @@ mod tests {
         p.click("its GRASS", None);
         assert!(p.ticked && p.screen.told(false).contains("checkbox \"Its grass\" = on"), "{}", p.screen.told(false));
         assert!(p.screen.says("height") && !p.screen.says("depth") && p.screen.named("No such", None).is_err());
+    }
+
+    #[test]
+    fn what_lies_under_another_window_is_not_reached() {
+        let mut p = Page::new();
+        let [l, t, w, h] = p.screen.named("Its grass", None).ok().and_then(|f| f.at()).expect("in sight");
+        p.screen.covered([l - 2.0, t - 2.0, w + 4.0, h + 4.0]);
+        assert!(p.screen.named("Its grass", None).is_ok_and(|f| f.at().is_none()), "{}", p.screen.told(false));
+        assert!(p.screen.named("Page", None).is_ok_and(|f| f.at().is_some()), "the rest as it was");
     }
 
     #[test]
