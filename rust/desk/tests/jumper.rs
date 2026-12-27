@@ -534,7 +534,8 @@ fn two_worlds_are_drawn_beside_at_once() {
         first = first.or((laid.contains(&middle)).then_some(k));
         let m = find(if first.is_some_and(|j| k > j + 240) { small } else { middle });
         let out = m.at.map(|c| c / length(m.at));
-        look_from(&mut f, [0, 1, 2].map(|i| m.at[i] - out[i] * (m.radius + 1.5e6)), out);
+        // (A hair aside of its middle: straight up, no way is its right, and nothing is drawn.)
+        look_from(&mut f, [0, 1, 2].map(|i| m.at[i] - out[i] * (m.radius + 1.5e6)), [out[0], out[1] + 0.02, out[2]]);
         if makes || k % 8 == 0 {
             let mut encoder = card.device.create_command_encoder(&Default::default());
             sky.tell(&mut f);
@@ -580,7 +581,8 @@ fn a_card_lost_near_a_moon_is_met() {
             }
             let m = f.ship.as_ref().unwrap().bodies().iter().find(|o| o.id == Some(13)).copied().unwrap();
             let out = m.at.map(|c| c / length(m.at));
-            look_from(f, [0, 1, 2].map(|i| m.at[i] - out[i] * (m.radius + 1.5e6)), out);
+            // (A hair aside of its middle: straight up, no way is its right, and nothing is drawn.)
+            look_from(f, [0, 1, 2].map(|i| m.at[i] - out[i] * (m.radius + 1.5e6)), [out[0], out[1] + 0.02, out[2]]);
             if !makes && k % 8 != 0 {
                 continue;
             }
@@ -597,10 +599,6 @@ fn a_card_lost_near_a_moon_is_met() {
             // (Its clock stands while programs are made, and with it the eye that opens to the dark: seen once it goes again.)
             laid += usize::from(!makes && there && f.laid_beside().any(|id| id == 13));
             if laid > 120 {
-                let sun = f.over.light.hour.heavens.sun;
-                println!("DIAG after {k} steps, the sun by the moon's way {:.3}, the eye {:?}, open {:?}, y {:.0}", (0..3).map(|i| sun[i] * out[i]).sum::<f64>(), f.at.up, f.over.light.open(), f.at.y);
-                let seen = draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read");
-                std::fs::write("../out/card-moon.rgba", &seen).expect("written");
                 return draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read");
             }
         }
