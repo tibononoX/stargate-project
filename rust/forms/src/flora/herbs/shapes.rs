@@ -8,7 +8,7 @@ use base::sums::{cos, sin, sqrt};
 
 use super::super::makers::{Lilies, Palm, Pencils, Tuft, lilies, palm, pencils, tuft};
 use super::super::parts::{Rosette, card, limb, turned};
-use super::{End, Form, Head, Herb, MODEL, bursts};
+use super::{End, Form, Head, Herb, MODEL, blooms, bursts};
 use crate::flora::{Level, Mesh, V3, add, mat, mix, mul, unit};
 use crate::mesh::mat::{FROND, HEAD, STEM, WHORL};
 use crate::place::lerp;
@@ -28,7 +28,13 @@ pub(super) fn flowered(k: &Herb) -> f64 {
         return 0.4;
     }
     let each = f64::from(k.stems.max(1)) * k.head[1] * f64::from(k.many.max(1));
-    let slim = if f.head == Head::Spire { 0.3 } else { 1.0 };
+    let slim = match f.head {
+        Head::Spire | Head::Torch => 0.3,
+        Head::Froth => 0.4,
+        // (So many along its stem.)
+        Head::Face => 0.7 * k.head[2],
+        _ => 1.0,
+    };
     let patch = (k.wide * k.high).max(k.leaf * k.high);
     (0.6 * each * slim * k.head[0] * k.head[0] / (0.8 * patch * patch).max(1e-6)).min(1.0)
 }
@@ -40,6 +46,7 @@ pub(super) fn grown(k: &Herb, l: &mut Level) -> Mesh {
         Form::Bracken => bracken(k, l),
         Form::Horsetail => jointed(k, l),
         Form::Cup | Form::Daisy | Form::Globe | Form::Thistle | Form::Umbel | Form::Spire | Form::Bell | Form::TallHerb | Form::Swords => flowers(k, l),
+        Form::Lily | Form::Tulip | Form::Coneflower | Form::Marigold | Form::Orchid | Form::Wand | Form::Froth | Form::Torch => flowers(k, l),
         Form::Creeper => creeper(k, l),
         Form::Rosette => spiral(k, l),
         Form::Lichen | Form::Cushion | Form::Moss => heaps(k, l),
@@ -222,15 +229,20 @@ fn flowers(k: &Herb, l: &mut Level) -> Mesh {
                 continue;
             }
             let (az, high) = (d[0] * TAU, k.high * (0.72 + 0.28 * d[1]));
-            let lean = 0.16 * d[2] * high;
+            let lean = if k.form == Form::Orchid { 0.25 + 0.3 * d[2] } else { 0.16 * d[2] } * high;
             let top = add(at, [cos(az) * lean, high, sin(az) * lean]);
             let thick = 0.0014 + 0.0045 * k.high;
-            stem(&mut m, l, &[at, add(mix(at, top, 0.5), [0.0, 0.03 * high, 0.0]), top], (thick, 0.6 * thick));
+            let middle = add(mix(at, top, 0.5), [0.0, if k.form == Form::Orchid { 0.14 } else { 0.03 } * high, 0.0]);
+            stem(&mut m, l, &[at, middle, top], (thick, 0.6 * thick));
             // (A few smaller leaves up its stem.)
-            if !mid && k.form != Form::Daisy && k.form != Form::Swords {
+            if !mid && !matches!(k.form, Form::Daisy | Form::Swords | Form::Tulip | Form::Orchid | Form::Torch) {
                 for (n, t) in [0.28, 0.5].into_iter().enumerate() {
                     blade(k, (&mut m, l), (mix(at, top, t), az + 2.4 * n as f64 + 6.0 * d[3], 0.6, 0.45 * k.leaf * k.high * (1.0 - 0.6 * t)), (1, k.slim, tone(k, d[4])));
                 }
+            }
+            if blooms::along(k) {
+                blooms::faces(k, (&mut m, l), [at, middle, top], (az, heads[0]));
+                continue;
             }
             let many = (k.head[1].floor() + f64::from(u8::from(d[5] < k.head[1].fract()))).clamp(1.0, 8.0) as usize;
             for (n, h) in heads.iter().take(many).enumerate() {
@@ -274,7 +286,18 @@ fn head(k: &Herb, (m, l): (&mut Mesh, &mut Level), at: V3, (az, h): (f64, [f64; 
         card(m, if deep > 0.0 { &ends[..] } else { &flat[..] }, |_| half, tilt, [1.0; 3], own, |_| tilt);
     };
     match k.ranges.flowers.head {
-        Head::None => {}
+        Head::None | Head::Face => {}
+        Head::Petals => blooms::petals(k, (m, l), at, (az, size, h)),
+        // (A dome: each dish smaller than the one under it, its rim hung, turned another way.)
+        Head::Double => {
+            for (half, up, hung, turn) in [(0.5, 0.0, 0.34, 0.0), (0.38, 0.09, 0.3, 1.0), (0.23, 0.17, 0.2, 2.1)] {
+                let (half, middle) = (half * size, add(at, mul(tilt, up * size)));
+                let (s, down) = (mul(side(az + turn), half), mul(tilt, -hung * half));
+                card(m, &[add(add(middle, mul(s, -1.0)), down), middle, add(add(middle, s), down)], |_| half, tilt, [1.0; 3], own, |_| tilt);
+            }
+        }
+        Head::Froth => upright(m, add(at, [0.0, -0.8 * size, 0.0]), add(at, [0.0, 0.2 * size, 0.0]), 0.3 * size, true),
+        Head::Torch => upright(m, add(at, [0.0, -0.8 * size, 0.0]), add(at, [0.0, 0.2 * size, 0.0]), 0.21 * size, true),
         Head::Cup => dish(m, 0.5 * size, 0.35),
         Head::Daisy => dish(m, 0.5 * size, 0.0),
         Head::Globe => {

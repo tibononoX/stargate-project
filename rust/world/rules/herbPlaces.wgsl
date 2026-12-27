@@ -61,6 +61,10 @@ fn herbKept_(kind: i32, part: f32, q: vec3f, wooded: f32, grows: f32, cover: i32
   if (law == 2) {
     return stands * (1.0 - 0.5 * rock) * (1.0 - wooded) * (1.0 - smoothstep(1.2, 2.2, wets));
   }
+  // (A flower's that stands where there is soil: a jungle's floor, a desert's, few.)
+  if (law == 5) {
+    return min(1.0, stands * max(part, 0.6 * grows * soilOf_(cover) * (1.0 - rock) * patches_));
+  }
   if (law > 2 && part <= 0.0) {
     let soil: f32 = grows * soilOf_(cover) * (1.0 - rock);
     return min(1.0, stands * soil * patches_ * select(0.6 - 0.3 * wooded, smoothstep(0.9, 1.8, wets), law == 3));

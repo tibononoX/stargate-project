@@ -21,6 +21,8 @@ const FAMILIES: [&str; 5] = ["bushes", "small plants", "cacti", "mushrooms", "re
 const LOOKED: [[f64; 3]; 5] = [[2.8, 1.3, 14.0], [1.3, 0.8, 24.0], [2.0, 1.0, 16.0], [0.8, 0.35, 14.0], [4.5, 1.5, 12.0]];
 /// How far round a place its plants are counted, m.
 const ROUND: f64 = 40.0;
+/// How far round it its flowers are, m.
+const NEAR: f64 = 9.0;
 
 /// The ground at a way, its squares waited for.
 fn held(worlds: &mut Worlds, ground: &mut Ground, id: Id<World>, d: V3, pool: &Pool) -> Result<(), String> {
@@ -56,6 +58,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mut best: [Vec<(usize, String)>; 5] = Default::default();
     let mut one: BTreeMap<(usize, usize), (f64, String)> = BTreeMap::new();
     let mut stout: BTreeMap<String, (f64, String)> = BTreeMap::new();
+    // (The flowers open on a day of the north's early summer, the first after the pictures' own: how many kinds and plants of them within a few paces, by its cover;
+    // and of each kind the biggest open.)
+    let env = rules::environment::seeded_planet(seed);
+    let day = (0..4000).map(|d| 1_765_000_000_000.0 + 43_200_000.0 * f64::from(d)).find(|now| (0.2..0.24).contains(&rules::calendar::year_phase(&env, seed, *now))).unwrap_or(1_765_000_000_000.0);
+    let phase = rules::calendar::year_phase(&env, seed, day);
+    println!("flowers on --now={day}, {phase:.2} of the year");
+    let mut open: BTreeMap<String, Vec<(usize, String)>> = BTreeMap::new();
+    let mut opened: BTreeMap<&str, (f64, String)> = BTreeMap::new();
     for k in 0..many {
         // (Evenly over the globe, a turn of the golden angle a place, from pole to pole.)
         let (y, a) = (1.0 - 2.0 * (k as f64 + 0.5) / many as f64, 2.399_963_229_728_653 * k as f64);
@@ -69,6 +79,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             continue;
         }
         let mut stand = [0usize; 5];
+        let mut flowers: BTreeMap<&str, usize> = BTreeMap::new();
+        let south = lat_lon_on_planet(seed, map)[0] < 0.0;
         let gate = lat_lon_on_planet(seed, p.gate.place.up)[1].to_degrees();
         for what in [What::Big, What::Small] {
             let mut strewn = Strewn::new(p.mapped.map.size, what);
@@ -77,6 +89,14 @@ fn main() -> Result<(), Box<dyn Error>> {
                 let w = t.way(p);
                 let off = (0..3).map(|j| (w[j] - d[j]).powi(2)).sum::<f64>().sqrt() * f64::from(p.numbers.R_);
                 let of = [bushes::sized(&p.numbers, t.kind).is_some(), herbs::which(&p.numbers, t.kind), cacti::low(&p.numbers, t.kind).is_some(), fungi::sized(&p.numbers, t.kind).is_some(), FORMS.iter().any(|(_, f)| remains::kind_of(*f) == t.kind)];
+                if off < NEAR && let Some((_, h)) = p.mapped.herbs().iter().find(|h| h.0 == t.kind).filter(|h| h.1.look((phase + if south { 0.5 } else { 0.0 }).fract()).bloom[3] > 0.4) {
+                    *flowers.entry(h.name()).or_default() += 1;
+                    if opened.get(h.name()).is_none_or(|b| b.0 < t.size) {
+                        let [lat, lon] = lat_lon_on_planet(seed, p.globe.to_map(w)).map(f64::to_degrees);
+                        let back = 1.1 + 0.8 * t.size;
+                        opened.insert(h.name(), (t.size, format!("{:.6},{lon:.6} {:.1} {:.2},0,16 on=foot  {:?}", lat - (back / f64::from(p.numbers.R_)).to_degrees(), (11.0 - (lon - gate) / 15.0).rem_euclid(24.0), 0.45 + 0.7 * t.size, g.cover)));
+                    }
+                }
                 if let Some(f) = of.iter().position(|f| *f).filter(|_| off < ROUND) {
                     stand[f] += 1;
                     if one.get(&(f, t.kind)).is_none_or(|b| b.0 < t.size) {
@@ -91,6 +111,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let [lat, lon] = lat_lon_on_planet(seed, map).map(f64::to_degrees);
         let hour = (11.0 - (lon - gate) / 15.0).rem_euclid(24.0);
         let told_ = format!("{lat:.4},{lon:.4} {hour:.1}  {:?}, {stand:?}; {:.0} m high, {:.0} degC in summer, {:.1} m of rain", g.cover, g.bed, g.summer, g.rain);
+        open.entry(format!("{:?}", g.cover)).or_default().push((flowers.values().map(|n| 10 * n.min(&12) + n).sum(), format!("{lat:.6},{lon:.6} {hour:.1} 1.5,0,14 on=foot  {:?} {flowers:?}", g.cover)));
         trunks(p, d, (seed, hour), &mut stout);
         for (f, n) in stand.into_iter().enumerate().filter(|(_, n)| *n > 0) {
             best[f].push((n, told_.clone()));
@@ -101,6 +122,15 @@ fn main() -> Result<(), Box<dyn Error>> {
         for (n, t) in all.iter().take(told) {
             println!("{name:<13} {n:>4}  {t}");
         }
+    }
+    for all in open.values_mut() {
+        all.sort_by_key(|a| std::cmp::Reverse(a.0));
+        for (_, t) in all.iter().filter(|a| a.0 > 0).take(2) {
+            println!("flowers  {t}");
+        }
+    }
+    for (name, (size, t)) in &opened {
+        println!("open {}  {t}, {size:.2} m", name.replace(' ', "-"));
     }
     for ((f, kind), (size, t)) in &one {
         println!("one of {:<13} {kind:>2} {size:.2} its size  {t}", FAMILIES[*f]);

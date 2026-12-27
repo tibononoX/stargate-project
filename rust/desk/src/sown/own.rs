@@ -262,6 +262,10 @@ impl Own {
             Own::Herb(k) => k.low(),
         }
     }
+    /// How much of that is its flowers', where they are of several sorts, and those sorts' colours.
+    pub(super) fn bloomed(&self, now: &LookNow) -> (f64, [[f64; 3]; 4]) {
+        if let Own::Herb(k) = self { k.bloomed(now) } else { (0.0, [[0.0; 3]; 4]) }
+    }
     /// Its colour far off now, before how many of it stand: a cactus's and a mushroom's in its tones, a bush's its twigs' too, its flowers', a small plant's its flowers' too.
     pub(super) fn far(&self, now: &LookNow) -> [f64; 3] {
         match self {

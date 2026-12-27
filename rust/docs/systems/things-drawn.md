@@ -29,6 +29,7 @@ What lies and grows among the trees, on the card and in the picture, each world'
 - `draw/shaders/chollas.wgsl`
 - `draw/shaders/remains.wgsl`
 - `draw/shaders/herbs.wgsl`
+- `draw/shaders/blooms.wgsl`
 - `draw/shaders/pass/sown_early.wgsl`
 - `draw/shaders/sown/kinds.wgsl`
 - `draw/shaders/sown/near.wgsl`

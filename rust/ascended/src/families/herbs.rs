@@ -1,4 +1,4 @@
-//! The Nature Viewer's small plants (docs/ascended-editor-plan/04-the-phases.md, A11): the plant maker's thirty-six forms (`forms::flora::herbs`),
+//! The Nature Viewer's small plants (docs/ascended-editor-plan/04-the-phases.md, A11): the plant maker's forty-four forms (`forms::flora::herbs`),
 //! ferns, flowers, creepers, moss, cushions, big leaves, what is like grass, what stands in water; the world's own twenty-two at most by its nine
 //! sorts of places (`numbers::herbs`), any other made on the place it would grow at.
 use desk::flown::Flown;
@@ -24,6 +24,10 @@ impl Little for Herb {
     }
     fn across(&self, size: f64) -> f64 {
         2.0 * self.ball.radius * size
+    }
+    /// (Twelve of a kind that flowers in several sorts show them all, as many of each as in the world: draw/shaders/blooms.wgsl `sortOf_`.)
+    fn light(&self, nth: usize) -> f64 {
+        0.82 + 0.34 * (5.0 + (nth % 12) as f64 / 12.0 + 0.04) / 11.13
     }
     fn show(kinds: Vec<Herb>, flown: &mut Flown) {
         flown.sow_shown(kinds);

@@ -1,4 +1,4 @@
-//! uses: made/blocks
+//! uses: blooms, made/blocks
 
 // The things of a world's own kinds, made from its seed (the plant maker's, docs/plant-maker-plan/08: its low cacti, its mushrooms, its bushes, its small plants): kinds 43 to 63
 // of a thing's word, after today's 43, and today's a maker has taken over, each its numbers as its world made them (draw/src/sown.rs, told by desk/src/sown.rs): its ball for a model a
@@ -6,9 +6,10 @@
 // barrel's; 2 its faces east and west, a prickly pear's; -1 any way, lying as its ground slopes), by how much it strays from that (radians, one standard deviation), how many of it
 // stand all year where there is no winter (0: every one, always); how many pixels wide its model still is drawn, its picture from there on, and as which of today's kinds the snow
 // and the cold hide it; its look far off now in each half of the planet, as today's plants'
-// (`u_plantLooks`), and how many stand now where there is a winter; what it glows by night there on the whole, cd/m2 by colour (glowed). A kind its world has not: its ball 0, drawn nowhere. Then the way the wind always
+// (`u_plantLooks`), and how many stand now where there is a winter; what it glows by night there on the whole, cd/m2 by colour (glowed), and how much of its look is its flowers', where
+// they are of several sorts; those sorts' colours, eight bits each (blooms). A kind its world has not: its ball 0, drawn nowhere. Then the way the wind always
 // blows to there.
-struct SownKinds { balls: array<vec4f, 64>, own: array<vec4f, 64>, ways: array<vec4f, 64>, looks: array<vec4f, 128>, glows: array<vec4f, 128>, lee: vec4f }
+struct SownKinds { balls: array<vec4f, 64>, own: array<vec4f, 64>, ways: array<vec4f, 64>, looks: array<vec4f, 128>, glows: array<vec4f, 128>, sorts: array<vec4f, 64>, lee: vec4f }
 @group(3) @binding(116) var<uniform> sownKinds: SownKinds;
 
 // Which of them a kind is.
@@ -32,6 +33,15 @@ fn sownLies(i: i32) -> bool { return sownCreeps(i) || sownKinds.own[i].y < -0.5;
 fn sownHue_(chance: f32) -> vec3f {
   let t: f32 = 2.0 * fract(chance * 43.17) - 1.0;
   return vec3f(1.0 + 0.055 * t, 1.0 - 0.006 * t, 1.0 - 0.11 * t);
+}
+
+// What its flowers' sort changes of its look far off, by how light it is among its kind.
+fn sownSort_(i: i32, south: i32, light: f32) -> vec3f {
+  let much: f32 = sownKinds.glows[2 * i + south].w;
+  if (much <= 0.0) {
+    return vec3f(0.0);
+  }
+  return much * (sortHue_(sownKinds.sorts[i][sortOf_(light)]) - sortHue_(sownKinds.sorts[i].x));
 }
 
 // As which of today's kinds it goes under the snow and waits for the warmth (`thereNow`): what carpets the ground as the berries (18), what stands over it
