@@ -95,7 +95,7 @@ impl Valleys {
     pub fn runs(&self, c: usize) -> bool {
         !self.bed[c].is_nan()
     }
-    /// The cells whose rivers flow into a cell.
+    /// The cells whose rivers flow into a cell, a lake's it leaves it by too (`Water::leaves_lake`: it has no bed).
     pub fn into_cell(&self, c: usize) -> &[i32] {
         &self.ups[self.up_from[c] as usize..self.up_from[c + 1] as usize]
     }
@@ -156,7 +156,7 @@ pub fn valleys_of(w: &Water, f: &ValleyFacts<'_>) -> Valleys {
     // Which river each is: down from where it begins as long as it is the greatest of those that meet, its number its last cell's.
     v.stem = vec![0; n];
     for c in w.order.iter().map(|c| *c as usize).filter(|c| !w.is_ocean(*c)) {
-        if v.runs(c) {
+        if v.runs(c) || w.leaves_lake(c) {
             let goes_on = w.next(c).filter(|d| v.runs(*d) && v.main_of(*d, &w.flow) == Some(c));
             v.stem[c] = goes_on.map_or_else(|| river_number(c as u32), |d| v.stem[d]);
         }
@@ -211,7 +211,7 @@ fn cut(w: &Water, f: &ValleyFacts<'_>, v: &mut Valleys, c: usize) {
 /// Which cells flow into each.
 fn join(w: &Water, v: &mut Valleys) {
     let n = w.down.len();
-    let runs = |v: &Valleys, c: usize| w.next(c).filter(|_| v.runs(c));
+    let runs = |v: &Valleys, c: usize| w.next(c).filter(|d| v.runs(c) || (w.leaves_lake(c) && v.runs(*d)));
     v.up_from = vec![0; n + 1];
     for c in 0..n {
         if let Some(d) = runs(v, c) {

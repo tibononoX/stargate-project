@@ -47,6 +47,8 @@ struct Piece {
     from: usize,
     to: usize,
     land: [f32; 8],
+    /// Where it begins no lower than this: the lake it came out of, as it leaves its shore.
+    from_least: f64,
 }
 /// Those of a cell: four of each river that comes in, or one from its source.
 type Pieces = Vec<Piece>;
@@ -80,10 +82,18 @@ impl Beds {
         for c in (0..n).filter(|c| next(*c).is_some()) {
             (told.beds[c], told.beds[n + c]) = (leaves(c), bed(c));
         }
+        // (Out of a lake it begins at its level, under its middle.)
+        let level = |u: usize| w.lake_of(u).filter(|_| !v.runs(u)).map(|l| l.level);
         for (c, u) in (0..n).filter(|c| next(*c).is_some()).flat_map(|c| v.into_cell(c).iter().map(move |u| (c, *u as usize))) {
+            if let Some(level) = level(u) {
+                told.beds[u] = level;
+            }
             for k in 0..3 {
                 let at = told.on(u, k);
-                told.beds[at] = bent((k + 1) as f64 / 4.0, [(bed(u) + bed(c)) / 2.0, bed(c), leaves(c)]);
+                told.beds[at] = level(u).map_or_else(
+                    || bent((k + 1) as f64 / 4.0, [(bed(u) + bed(c)) / 2.0, bed(c), leaves(c)]),
+                    |l| [l, l + (0.45 * (bed(c) - l)).clamp(-3.0, 0.0), (bed(c) + leaves(c)).min(2.0 * l) / 2.0][k],
+                );
             }
         }
         for (c, d) in (0..n).filter(|c| next(*c).is_some()).filter_map(|c| ends(c).map(|d| (c, d))) {
@@ -107,14 +117,26 @@ impl Beds {
             let mut out = Pieces::with_capacity(4 * ups.len() + 4);
             let mut lay = |way: Bent, u: usize, to: usize| {
                 let nodes = [u, told.on(u, 0), told.on(u, 1), told.on(u, 2), to];
-                out.extend((0..4).map(|k| Piece { from: nodes[k], to: nodes[k + 1], land: land(way.at(k as f64 / 4.0), way.at((k + 1) as f64 / 4.0)) }));
+                // (Out of a lake its first piece is level with it: under its water, whatever its shore.)
+                let still = level(u).filter(|_| to == c).map_or(f32::NEG_INFINITY, |l| (l + UNDER) as f32 + 0.5);
+                out.extend((0..4).map(|k| {
+                    let crossed = land(way.at(k as f64 / 4.0), way.at((k + 1) as f64 / 4.0));
+                    Piece {
+                        from: nodes[k],
+                        to: nodes[k + 1],
+                        land: if k == 0 { crossed.map(|v| v.max(still)) } else { crossed },
+                        from_least: if k == 1 { f64::from(still) - UNDER - 3.0 } else { f64::NEG_INFINITY },
+                    }
+                }));
             };
-            ups.iter().for_each(|u| lay(Bent { start: mid(wander[*u as usize], here), here, end }, *u as usize, c));
+            for u in ups.iter().map(|u| *u as usize) {
+                lay(Bent { start: if v.runs(u) { mid(wander[u], here) } else { grid.ways[u] }, here, end }, u, c);
+            }
             if let Some(d) = ends(c) {
                 lay(Bent::straight(end, grid.ways[d]), c, told.begins(d));
             }
             if ups.is_empty() {
-                out.insert(0, Piece { from: told.begins(c), to: c, land: land(here, end) });
+                out.insert(0, Piece { from: told.begins(c), to: c, land: land(here, end), from_least: f64::NEG_INFINITY });
             }
             out
         });
@@ -128,26 +150,7 @@ impl Beds {
                 (None, None) => leaves(*c),
             };
         }
-        for _ in 0..SWEEPS {
-            for (c, p) in down.iter().rev().flat_map(|c| all[*c].iter().map(move |p| (*c, p))) {
-                let [mut a, mut b] = [told.beds[p.from], told.beds[p.to]];
-                // (Its line's ends brought down as little as sets it so far under its land all along.)
-                for (k, land) in p.land.iter().enumerate() {
-                    let t = k as f64 / 7.0;
-                    let over = a + (b - a) * t - (f64::from(*land) - UNDER).max(least[c]);
-                    if over > 0.0 {
-                        let by = over / ((1.0 - t) * (1.0 - t) + t * t);
-                        (a, b) = (a - by * (1.0 - t), b - by * t);
-                    }
-                }
-                a = a.max(least[c]);
-                (told.beds[p.from], told.beds[p.to]) = (a, told.beds[p.to].min(b).min(a).max(least[c]));
-            }
-        }
-        // (Down all the way, whatever the last going over left.)
-        for p in down.iter().rev().flat_map(|c| all[*c].iter()) {
-            told.beds[p.to] = told.beds[p.to].min(told.beds[p.from]);
-        }
+        settle(&mut told.beds, &all, (&down, &least));
         debug_assert_eq!(map.size * map.size * 6, n);
         Beds {
             tile: Box::new(tile),
@@ -156,6 +159,29 @@ impl Beds {
             on: told.beds[2 * n..].chunks_exact(3).map(|v| core::array::from_fn(|k| v[k] as f32)).collect(),
             far: to_go(plan, (grid, wander)),
         }
+    }
+}
+/// The rivers' beds brought down till each lies so far under its land all along (`all`, a cell's pieces; `down`, the cells as their water goes; `least`, never under this).
+fn settle(beds: &mut [f64], all: &[Pieces], (down, least): (&[usize], &[f64])) {
+    for _ in 0..SWEEPS {
+        for (c, p) in down.iter().rev().flat_map(|c| all[*c].iter().map(move |p| (*c, p))) {
+            let [mut a, mut b] = [beds[p.from], beds[p.to]];
+            // (Its line's ends brought down as little as sets it so far under its land all along.)
+            for (k, land) in p.land.iter().enumerate() {
+                let t = k as f64 / 7.0;
+                let over = a + (b - a) * t - (f64::from(*land) - UNDER).max(least[c]);
+                if over > 0.0 {
+                    let by = over / ((1.0 - t) * (1.0 - t) + t * t);
+                    (a, b) = (a - by * (1.0 - t), b - by * t);
+                }
+            }
+            a = a.max(least[c]).max(p.from_least);
+            (beds[p.from], beds[p.to]) = (a, beds[p.to].min(b).min(a).max(least[c]));
+        }
+    }
+    // (Down all the way, whatever the last going over left.)
+    for p in down.iter().rev().flat_map(|c| all[*c].iter()) {
+        beds[p.to] = beds[p.to].min(beds[p.from]);
     }
 }
 /// How far each cell's river has still to go (`Beds::far`), those nearest their end first: through the next cell as its line is laid there (`Cutter::chords`); from the middle of a lake it

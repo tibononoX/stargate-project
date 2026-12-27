@@ -14,10 +14,6 @@ const SILTS_: vec3f = vec3f(600.0, 30.0, 1900.0);
 const DIPS_: vec2f = vec2f(500.0, 1900.0);
 const FREE_: f32 = 600.0;
 
-// How far under a line its map's land may lie and still be laid up to it, m: as much as that; none of it any more past the second, where the river comes down with its land. (Its beds come
-// from cells 104 km wide: where a range or a coast ends within one, its land falls hundreds of metres under them.)
-const LIFTS_: vec2f = vec2f(60.0, 120.0);
-
 // How high the land stands there over the line of a river near it, m, at least (banksAt): what may be laid on it.
 var<private> overLine_: f32 = 10000.0;
 
@@ -28,9 +24,11 @@ fn holds_(full: f32) -> f32 {
   return smoothstep(0.0, HELD_, full);
 }
 
-// How near a place is to a river's bed, for one that runs into it to come to its line: whole on it, none 220 m off its edge (as its bank does: bankMet).
+// How near a place is to a river's bed, for one that runs into it to come to its line: whole on it, none as far off its edge as that one is wide (JOINS_: at the least, at the most, m).
+// (220 m off whatever its width, one that ran along a steep river's side before it met it was as high as that river beside it, up its course and down again, and by its steps 12.9 m at once.)
+const JOINS_: vec2f = vec2f(10.0, 220.0);
 fn joins_(main_: vec4f, threads: f32) -> f32 {
-  return holds_(main_.w) * (1.0 - smoothstep(0.0, 220.0, abs(main_.x) - bedOf(main_.y, threads)));
+  return holds_(main_.w) * (1.0 - smoothstep(0.0, clamp(2.0 * main_.y, JOINS_.x, JOINS_.y), abs(main_.x) - bedOf(main_.y, threads)));
 }
 
 // How far past its mouth a river is, that lies so far (off, m) across the one it runs into: whole past so much. Not where that one lies cells away, further than a square tells of any past its
@@ -62,8 +60,8 @@ fn letBe_(v: f32, room: f32) -> f32 {
   return most / sqrt(most * most + v * v + 1e-4);
 }
 
-// Its rivers as its land has them (base: its map's height there less from_): each one's line come to that of the one it runs into beside it, which may be coming to a third's, and down with
-// land that lies far under it, or in its sea; its width there from where its line is held. How much it holds: nothing across the one it runs into, where a square still tells of it for a
+// Its rivers as its land has them (base: its map's height there less from_): each one's line come to that of the one it runs into beside it, which may be coming to a third's, and down to
+// its land in its sea alone (with land that lay far under it, it came up again where that did); its width there from where its line is held. How much it holds: nothing across the one it runs into, where a square still tells of it for a
 // cell or more.
 fn linedWater(w: Water_, base: f32, from_: f32) -> Water_ {
   var out: Water_ = w;
@@ -110,7 +108,7 @@ fn oneLine_(w: Water_, i: i32, base: f32, from_: f32) -> vec3f {
   }
   let under: f32 = line - from_ - base;
   if (under > 0.0) {
-    line -= under * (1.0 - (1.0 - smoothstep(LIFTS_.x, LIFTS_.y, under)) * smoothstep(-1.0, 2.0, base + from_));
+    line -= under * (1.0 - smoothstep(-1.0, 2.0, base + from_));
   }
   return vec3f(r.y * smoothstep(HELD_, SHOWN_, r.w), line, held);
 }

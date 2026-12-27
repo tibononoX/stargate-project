@@ -310,6 +310,19 @@ fn overWater(high: f32, s: f32, calm: f32) -> f32 {
   return mix(high - s, own, max(calm, smoothstep(40.0, 160.0, high - s)));
 }
 
+// Its rivers under a lake's water, so high its land (m): narrower as the lake is deeper over them, to none. (One ran on along its bed to the lake's middle, a dark line on the water from high up.)
+fn drowned_(w: Water_, high: f32) -> Water_ {
+  let left: f32 = 1.0 - (1.0 - smoothstep(0.2, 0.6, w.calm)) * smoothstep(4.0, 12.0, w.a.x - high);
+  var out: Water_ = w;
+  if (left < 1.0) {
+    out.r[0].y *= left;
+    out.r[1].y *= left;
+    out.r[2].y *= left;
+    out.r[3].y *= left;
+  }
+  return out;
+}
+
 // Its map's height there (less from_) with its rivers' plains, their lines' own on their beds (lined.wgsl, which keeps how high it stands over them); how much of its relief is let be: its
 // rolling land's, its hills', its finest bumps'. (Its relief rises again from its bank over 800 m: in a world's own mountains it is little there already, the land lying low over its bed.)
 fn banksAt(w: Water_, base_in: f32, from_: f32) -> vec4f {

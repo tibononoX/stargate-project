@@ -6,7 +6,7 @@
 //! keeps), `clips/` (videos the sessions keep there by `scripts/showRef.mjs`: in the index, not shown), `tags.json` (the tags, the
 //! owner's and those the sessions ask for), `index.json` (each picture's tags and where it came from), README.md
 //! (docs/systems/frame-tiles.md, "The show's resources"). Every read and write in a thread, its answer a message: no frame waits on them.
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -14,7 +14,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{Value, json};
 
-use crate::names::{frame_name, free};
+use crate::names::{frame_name, free, titled};
 use crate::outside::pngs as pngs_made;
 use crate::probe::{Tools, Video};
 use crate::spacing::time_written;
@@ -97,24 +97,56 @@ pub struct Tag {
     pub count: usize,
 }
 
-/// The tags and the index as read: each tag with its count, each picture's tags.
+/// The frame of a video a picture is: the video's path, its name as shown, the frame's number, its time in seconds.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Of {
+    pub source: String,
+    pub name: String,
+    pub frame: u64,
+    pub seconds: f64,
+}
+
+/// A picture of the index, as shown.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Kept {
+    pub file: String,
+    pub tags: Vec<String>,
+    pub note: String,
+    /// None: of elsewhere (pasted, put in by hand).
+    pub of: Option<Of>,
+}
+
+/// The tags and the index as read: each tag with its count, each picture.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Read {
     pub tags: Vec<Tag>,
-    pub tagged: Vec<(String, Vec<String>)>,
+    pub kept: Vec<Kept>,
 }
+
+/// Tags given to pictures, or taken from them, each its own.
+pub type Change = Vec<(String, Vec<String>)>;
+
+/// How many of the last sets of tags are told.
+pub const SETS: usize = 4;
 
 /// Where they are kept, the tags, those picked to tag with, and what is being typed.
 pub struct Shelf {
     pub files: Files,
     pub tags: Vec<Tag>,
-    /// The tags picked: given to what is tagged next, taken from what is untagged; the resources shown, those with all of them.
+    /// The tags picked: given to the frames kept next.
     pub picked: BTreeSet<String>,
+    /// What is typed to find a tag, or to add one.
     pub new_tag: String,
     pub about: String,
     pub note: String,
-    /// Each picture's tags, by its file.
-    pub tagged: Vec<(String, Vec<String>)>,
+    /// Whether the rarer tags are shown too.
+    pub rarer: bool,
+    /// The pictures of the index, and where each is in it by its file; those of each video (`key`), by their frames.
+    pub kept: Vec<Kept>,
+    at: HashMap<String, usize>,
+    frames: HashMap<String, BTreeMap<u64, usize>>,
+    /// The last sets of tags pictures were given, the newest first.
+    pub sets: Vec<Vec<String>>,
     /// Why the tags or the index can't be read (then nothing is written over them).
     pub problem: Option<String>,
     /// Being moved to another folder (`transfer`): nothing tagged meanwhile.
@@ -131,7 +163,11 @@ impl Shelf {
             new_tag: String::new(),
             about: String::new(),
             note: String::new(),
-            tagged: Vec::new(),
+            rarer: false,
+            kept: Vec::new(),
+            at: HashMap::new(),
+            frames: HashMap::new(),
+            sets: Vec::new(),
             problem: None,
             moving: false,
         }
@@ -145,11 +181,53 @@ impl Shelf {
     /// The tags and the index as read; the tags picked that are no more, let go.
     pub fn took(&mut self, read: Result<Read, String>) {
         match read {
-            Ok(r) => (self.tags, self.tagged, self.problem) = (r.tags, r.tagged, None),
+            Ok(r) => {
+                (self.tags, self.problem) = (r.tags, None);
+                self.put(r.kept);
+            }
             Err(e) => self.problem = Some(e),
         }
         let names: Vec<String> = self.tags.iter().map(|t| t.name.clone()).collect();
         self.picked.retain(|p| names.contains(p));
+    }
+
+    /// The pictures of the index, found by their file and by their video's frame from now on; their tags as the list writes them.
+    pub fn put(&mut self, mut kept: Vec<Kept>) {
+        let names: HashMap<String, &String> = self.tags.iter().map(|t| (t.name.to_ascii_lowercase(), &t.name)).collect();
+        for t in kept.iter_mut().flat_map(|k| &mut k.tags) {
+            if let Some(n) = names.get(&t.to_ascii_lowercase()) {
+                t.clone_from(n);
+            }
+        }
+        self.at = kept.iter().enumerate().map(|(i, k)| (k.file.clone(), i)).collect();
+        self.frames.clear();
+        for (i, k) in kept.iter().enumerate() {
+            if let Some(o) = &k.of {
+                self.frames.entry(key(&o.source)).or_default().insert(o.frame, i);
+            }
+        }
+        self.sets.clear();
+        for k in kept.iter().rev().filter(|k| !k.tags.is_empty()) {
+            let mut set = k.tags.clone();
+            set.sort_by_key(|t| t.to_lowercase());
+            if !self.sets.contains(&set) {
+                self.sets.push(set);
+            }
+            if self.sets.len() == SETS {
+                break;
+            }
+        }
+        self.kept = kept;
+    }
+
+    /// A picture of the index, by its file.
+    pub fn of(&self, file: &str) -> Option<&Kept> {
+        self.at.get(file).and_then(|i| self.kept.get(*i))
+    }
+
+    /// The frames of a video kept already, each with its place in `kept`.
+    pub fn frames_of(&self, video: &Path) -> Option<&BTreeMap<u64, usize>> {
+        self.frames.get(&key(&video.to_string_lossy()))
     }
 
     pub fn picked(&self) -> Vec<String> {
@@ -158,14 +236,26 @@ impl Shelf {
 
     /// A picture's tags, none if the index hasn't it.
     pub fn tags_of(&self, file: &str) -> &[String] {
-        self.tagged.iter().find(|(f, _)| f == file).map_or(&[], |(_, t)| t.as_slice())
+        self.of(file).map_or(&[], |k| k.tags.as_slice())
     }
+}
+
+/// A video's path as it is looked up: Windows' are the same whatever their letters' case, and their slashes.
+pub(crate) fn key(source: &str) -> String {
+    source.to_lowercase().replace('\\', "/")
+}
+
+/// A picture as the index keeps it.
+fn kept_of(p: &Value) -> Option<Kept> {
+    let source = p["source"].as_str().unwrap_or("");
+    let of = p["frame"].as_u64().map(|frame| Of { source: source.to_string(), name: titled(p["video"].as_str().unwrap_or(""), source), frame, seconds: p["seconds"].as_f64().unwrap_or(0.0) });
+    Some(Kept { file: p["file"].as_str()?.to_string(), tags: tags_of(p), note: p["note"].as_str().unwrap_or("").to_string(), of })
 }
 
 /// The tags and the index of the resources in `root`, as shown.
 pub fn read_shelf(root: &Path) -> Result<Read, String> {
     let (tags, index) = load(root)?;
-    Ok(Read { tags: shown(&tags, &index), tagged: index.iter().filter_map(|p| Some((p["file"].as_str()?.to_string(), tags_of(p)))).collect() })
+    Ok(Read { tags: shown(&tags, &index), kept: index.iter().filter_map(kept_of).collect() })
 }
 
 /// The tags and the index read again, in a thread; then `Msg::Shelf`.
@@ -423,13 +513,21 @@ pub fn tag_all(files: &Files, pictures: Vec<Value>, with: &[String], note: &str)
     write_array(&root.join(INDEX), &index)
 }
 
-/// Tags taken from pictures: the index read again, changed, written whole.
-pub fn untag_all(files: &Files, pictures: &[String], without: &[String]) -> Result<(), String> {
+/// Pictures given each its own tags, or rid of them (`take`): the tags and the index read again, changed, written whole.
+pub fn change(files: &Files, what: &Change, take: bool) -> Result<(), String> {
     let _one = files.hold()?;
     let root = &files.root;
-    let (_, mut index) = load(root)?;
-    for f in pictures {
-        untag(&mut index, f, without);
+    let (mut tags, mut index) = load(root)?;
+    let day = today();
+    for (f, with) in what {
+        if take {
+            untag(&mut index, f, with);
+        } else {
+            tag(&mut tags, &mut index, kept_line(f, "by hand", &day), with, "", &day);
+        }
+    }
+    if !take {
+        write_array(&root.join(TAGS), &tags)?;
     }
     write_array(&root.join(INDEX), &index)
 }
@@ -448,6 +546,9 @@ pub fn tag_frames(tools: &Tools, video: &Video, frames: Vec<u64>, (with, note): 
         let n = frames.len();
         let kept = framed(&tools, &video, &frames, &with, &note, &files, &|i| sent(Msg::Step(job, i, n)));
         sent(Msg::Step(job, n, n));
+        if kept.is_ok() {
+            sent(Msg::Framed(frames));
+        }
         sent(Msg::Kept(kept));
     });
 }
@@ -486,18 +587,24 @@ fn framed(tools: &Tools, video: &Video, frames: &[u64], with: &[String], note: &
     if n == frames.len() { Ok(said(n, "frame", with)) } else { Err(format!("{} (of {})", said(n, "frame", with), frames.len())) }
 }
 
-/// Pictures of the resources (put in by hand, or kept before) given the tags, or with `take` the tags taken from them. Then `Msg::Kept`.
-pub fn retag(pictures: Vec<String>, with: Vec<String>, take: bool, note: String, files: Files, sent: &Sent) {
+/// Pictures of the resources given their tags, or rid of them (`take`), in a thread; then `Msg::Kept`.
+pub fn retag(what: Change, take: bool, files: Files, sent: &Sent) {
     let sent = sent.clone();
     std::thread::spawn(move || {
-        let n = pictures.len();
-        let done = if take {
-            untag_all(&files, &pictures, &with).map(|()| format!("Took {} from {n} picture{}", with.join(", "), if n == 1 { "" } else { "s" }))
-        } else {
-            let day = today();
-            tag_all(&files, pictures.iter().map(|f| kept_line(f, "by hand", &day)).collect(), &with, &note).map(|()| said(n, "picture", &with))
-        };
-        sent(Msg::Kept(done));
+        let n = what.len();
+        let with: Vec<String> = what.iter().flat_map(|(_, w)| w.iter().cloned()).collect::<BTreeSet<_>>().into_iter().collect();
+        let done = change(&files, &what, take);
+        sent(Msg::Kept(done.map(|()| if take { format!("Took {} from {n} picture{}", with.join(", "), if n == 1 { "" } else { "s" }) } else { said(n, "picture", &with) })));
+    });
+}
+
+/// Pictures of the resources given a note, in place of the one they had, in a thread; then `Msg::Kept`.
+pub fn noted(pictures: Vec<String>, note: String, files: Files, sent: &Sent) {
+    let sent = sent.clone();
+    std::thread::spawn(move || {
+        let (n, day) = (pictures.len(), today());
+        let done = tag_all(&files, pictures.iter().map(|f| kept_line(f, "by hand", &day)).collect(), &[], &note);
+        sent(Msg::Kept(done.map(|()| format!("Note given to {n} picture{}", if n == 1 { "" } else { "s" }))));
     });
 }
 

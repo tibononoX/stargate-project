@@ -5,9 +5,11 @@ use base::jobs::Pool;
 use forms::flora::herbs::{HOMES, Herb, MOST};
 use rules::environment::seeded_planet;
 use rules::system::star_system;
+use world::map::covers::QuickBiome as Q;
 use world::map::crew::Crew;
 use world::map::{gate_orbit_as_today, globe_plan};
 use world::numbers::covers::{COVERS, Cover, covers_of};
+
 use world::numbers::{Whose, herbs, sown};
 use world::patch::trees::What;
 use world::strewn::Strewn;
@@ -58,7 +60,8 @@ fn a_world_s_small_plants_are_its_places_and_its_block_tells_them() {
 }
 
 /// Where a world has each of its covers, counted as the game lists its things round three places of it: only kinds that take a part
-/// on that cover stand there, each on its own cells, as big as it is made; a believable number a hectare.
+/// on that cover stand there, each on its own cells, as big as it is made; a believable number a hectare: in woods, ferns in full clumps, a few a square metre
+/// (the owner, 2026-12-27: "much denser").
 #[test]
 fn small_plants_stand_in_their_own_covers() {
     let pool = Pool::for_this_computer();
@@ -100,7 +103,8 @@ fn small_plants_stand_in_their_own_covers() {
                     let each: Vec<String> = kinds.iter().zip(by).filter(|(_, m)| *m > 0).map(|(k, m)| format!("{} {:.0}", k.1.name(), m as f64 / looked as f64 / hectares)).collect();
                     println!("{what:?} on {q:?}: {} a hectare", if each.is_empty() { "none".into() } else { each.join(", ") });
                 }
-                let most = if what == What::Small { 4000.0 } else { 150.0 };
+                let wood = matches!(q, Q::Taiga | Q::Woods | Q::Jungle | Q::EvergreenForest | Q::TemperateRainforest);
+                let most = if what == What::Big { 150.0 } else if wood { 50_000.0 } else { 4000.0 };
                 assert!(there as f64 / looked.max(1) as f64 / hectares <= most, "{seed}: {there} on {q:?}");
             }
         }
