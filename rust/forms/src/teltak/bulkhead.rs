@@ -86,7 +86,7 @@ pub fn leaves(level: Level) -> [Vec<f32>; 3] {
         for way in [1.0, -1.0] {
             let at = |[x, y]: P2| on(1.0, [x, y, AT + way * LEAF]);
             let seen = middle(AT + 5.0 * way);
-            let paint = (mul(paint::POD, 0.72), mat::ROOM);
+            let paint = (mul(paint::POD, 0.72), mat::STEEL);
             for post in [(l, k != 1), (r, k != 2)].into_iter().filter(|p| p.1).map(|p| p.0) {
                 let arc = round(post);
                 for w in arc.windows(2) {

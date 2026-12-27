@@ -90,9 +90,9 @@ fn panel(f: &Fit) {
     let at = on(0.0, [0.0, UP + 0.25, 6.12]);
     f.block((on(0.0, [0.0, UP, 6.10]), [0.88, 0.08]), (at, [0.84, 0.07]), black());
     let shelf = [[-0.47, 0.196, 6.16], [0.47, 0.196, 6.16], [0.44, 0.21, 6.56], [-0.44, 0.21, 6.56]].map(|p| on(1.0, p));
-    f.piece(&shelf, on(0.0, [0.0, 9.0, 6.3]), (mul(paint::STEEL, 0.3), mat::ROOM));
+    f.piece(&shelf, on(0.0, [0.0, 9.0, 6.3]), (mul(paint::STEEL, 0.3), mat::STEEL));
     f.block((at, [0.84, 0.07]), (add(at, [0.0, 0.68, 0.05]), [0.62, 0.05]), black());
-    f.block((add(at, [0.0, 0.68, 0.02]), [0.66, 0.12]), (add(at, [0.0, 0.72, 0.02]), [0.64, 0.11]), (mul(paint::STEEL, 0.4), mat::ROOM));
+    f.block((add(at, [0.0, 0.68, 0.02]), [0.66, 0.12]), (add(at, [0.0, 0.72, 0.02]), [0.64, 0.11]), (mul(paint::STEEL, 0.4), mat::STEEL));
     let c = [[-0.77, 0.06], [0.77, 0.06], [0.61, 0.58], [-0.61, 0.58]].map(|[x, y]| add(at, [x, y, -0.078 + 0.074 * y]));
     f.piece(&c, middle(4.0), (mul(paint::GILT, 0.42), mat::SCRIPT));
     for k in 0..5 {
@@ -123,7 +123,7 @@ fn counter(f: &Fit, side: f64, [lo, hi]: [V3; 2]) {
 fn seat(f: &Fit, at: V3) {
     let up = |x: f64, h: f64, z: f64| add(at, [x, h, z]);
     f.block((up(0.0, 0.0, 0.0), [0.2, 0.22]), (up(0.0, 0.05, 0.0), [0.17, 0.19]), black());
-    f.block((up(0.0, 0.05, 0.0), [0.045, 0.045]), (up(0.0, 0.34, 0.0), [0.045, 0.045]), (mul(paint::STEEL, 0.5), mat::ROOM));
+    f.block((up(0.0, 0.05, 0.0), [0.045, 0.045]), (up(0.0, 0.34, 0.0), [0.045, 0.045]), (mul(paint::STEEL, 0.5), mat::STEEL));
     f.block((up(0.0, 0.34, 0.02), [0.2, 0.2]), (up(0.0, 0.40, 0.02), [0.26, 0.25]), black());
     f.block((up(0.0, 0.40, 0.02), [0.26, 0.25]), (up(0.0, 0.46, 0.02), [0.23, 0.22]), black());
     // (Its back: across, up it, from its foot; how far behind the seat it is there.)
@@ -151,9 +151,9 @@ fn seat(f: &Fit, at: V3) {
             let y = 0.55 + 0.52 * thirds(k, 5);
             for s in [-1.0, 1.0] {
                 let x = 0.085 * s;
-                f.block((back([x, y], -0.085, 1.0), [0.052, 0.022]), (back([x, y + 0.062], -0.085, 1.0), [0.04, 0.012]), (mul(paint::STEEL, 0.75), mat::ROOM));
+                f.block((back([x, y], -0.085, 1.0), [0.052, 0.022]), (back([x, y + 0.062], -0.085, 1.0), [0.04, 0.012]), (mul(paint::STEEL, 0.75), mat::STEEL));
                 let (a, b) = (back([0.285 * s, y], 0.04, 1.0), back([0.285 * s, y + 0.02], -0.06, 1.0));
-                f.bar([a, b], [0.035, 0.012], [s, 0.0, 0.0], (mul(paint::STEEL, 0.55), mat::ROOM));
+                f.bar([a, b], [0.035, 0.012], [s, 0.0, 0.0], (mul(paint::STEEL, 0.55), mat::STEEL));
             }
         }
     }
