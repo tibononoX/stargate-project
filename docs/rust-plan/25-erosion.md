@@ -1,6 +1,6 @@
 # 25. Erosion over a whole planet
 
-Part of [RUST_PLAN](../RUST_PLAN.md); it is item 9 of [better land](08-better-land.md), step by step. Asked by the owner on 2026-12-26 ("do a detailed, step by step research on your plans first, so you know what you have to do"). Researched the same day by Doc - High Intensity, for World - Better land, who builds it. **Agreed: item 9 itself. Its steps and the four choices below are not answered yet.** Nothing was built, measured or looked at for this page: it is read in the code, reckoned, and looked up.
+Part of [RUST_PLAN](../RUST_PLAN.md); it is item 9 of [better land](08-better-land.md), step by step. Asked by the owner on 2026-12-26 ("do a detailed, step by step research on your plans first, so you know what you have to do"). Researched the same day by Doc - High Intensity, for World - Better land, who builds it. **Agreed: item 9 and its steps, on 2026-12-27, "as long as it's realistic"; and all four choices below.** Nothing was built, measured or looked at for this page: it is read in the code, reckoned, and looked up.
 
 | Part | What it holds |
 |---|---|
@@ -51,6 +51,8 @@ Agreed between World - Better land and Game - Rust conversion on 2026-12-26 (tol
 | Ice and water where the climate allows | ER1 by runoff, ER4 by the ice age's own snow line |
 
 ## The owner's choices
+
+Answered on 2026-12-27: **1, yes, "as long as it's realistic"**: ER0's table beside the Earth's is the measure, before and after; **3 and 4, agreed** as advised. **2, none**: "keep it as is", once told what a finer map would bring and cost.
 
 1. The insides of continents come down by up to some 330 m on every world with rivers (ER1). Advised: yes, once ER0 has shown how much land it touches.
 2. No finer map, no second level. Advised: none.

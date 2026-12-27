@@ -60,4 +60,4 @@ Some 50 ms a crown on one thread (measured over the test's 2,891), nearly all of
 
 ## State
 
-Written on 2026-12-20; the shrubs on 2026-12-23. Meshed by [a tree meshed](a-tree-meshed.md); not yet called by the game.
+Called by the game. Every tree of a world is grown here by its world's gravity, each species at its seven ages, through [a tree meshed](a-tree-meshed.md) (`mesh::tree::made_in`, asked by `desk/src/pool.rs`); the Ascended Editor's trees the same (`ascended/src/families/trees.rs`). A world's bushes are grown by `grow::shrub` (`flora::shrubs`, asked by `desk/src/sown/own.rs`). `grown`, with no gravity, is called by `mesh::tree::made` alone, which tests alone call.

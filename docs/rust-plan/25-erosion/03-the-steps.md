@@ -1,6 +1,6 @@
 # Erosion, 3: the steps, the owner's choices, what was left
 
-Part of [erosion](../25-erosion.md). Hours are of work for one session, World - Better land's. Marks as in [part 2](02-map-and-tiles.md). **Nothing here is agreed by the owner but item 9 itself.**
+Part of [erosion](../25-erosion.md). Hours are of work for one session, World - Better land's. Marks as in [part 2](02-map-and-tiles.md). **Agreed by the owner on 2026-12-27, [its four choices too](../25-erosion.md#the-owners-choices).**
 
 ## The steps
 
