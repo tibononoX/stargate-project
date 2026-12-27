@@ -21,6 +21,7 @@ The terrain rules ([TERRAIN_RULES](../TERRAIN_RULES.md), their index) are writte
 | **Erosion over a whole planet** (2026-12-26): what wears and lays in the Rust game today, by file; what belongs to the map and what to the tiles; figures (the stream power law, creep, slopes that hold, glaciers' troughs, fans, forelands) with how each was read; steps ER0 to ER5 | [rust-plan/25](../rust-plan/25-erosion.md) |
 | **Prints and tracks**: how deep a boot goes and how long it stays, by ground, wind and climate, with sources; ground pressures; how ours are to be built, T1 to T9 (2026-12-26) | [rust-plan/26](../rust-plan/26-tracks.md) |
 | **Caves, arches, rock shelters**: sizes, where each is, how far daylight goes in; how games cut a cave into a land of one height; how ours are to be built, C1 to C11 (2026-12-26) | [rust-plan/27](../rust-plan/27-caves.md) |
+| **What makes a view striking, and where gates stand** (2026-12-27): today's rule and its faults, how high a mountain must stand, how far one sees, a view's score, steps GP1 to GP7 | [rust-plan/29](../rust-plan/29-where-gates-stand.md) |
 | Coasts, glaciers, frozen ground, dunes, karst, caves, hillsides | [terrain/3](../terrain/3-surface.md) |
 | What past climates left: ice ages, sea levels, dried seas, megafloods, loess | [terrain/3.9](../terrain/3.9-deep-time.md) |
 | **Climate**: sunlight, spin, the air's belts, coasts, locked worlds, a giant's moon | [terrain/4](../terrain/4-climate.md) |

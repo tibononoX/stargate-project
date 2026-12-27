@@ -1,0 +1,122 @@
+# 29. Where gates stand: a sight as one arrives
+
+Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "how to reseed the stargates, so they appear in interesting places in their worlds. It can be an impressive view, some exotic stuff on the planet, mountains etc, anything that can give a "wow" effect because of the incredible
+landscape. Not all gates should tho, some of them still need to spawn in forests, jungles etc, but I'd really like most of them to offer a really pretty sight once you arrive". Researched the same day by Doc - Research and plans. **Agreed by the owner the same day**, 7 gates in 10 with a sight, to begin now. Nothing was built,
+tried or timed.
+
+Marks: **[C]** read in the code or counted from its kept answers (paths from `rust/`); **[S]** told by a search's answer, the page not opened; **[sum]** worked out here; **[M]** from memory or a guess.
+
+## In short
+
+- **Today a gate looks for level ground and for nothing else, and faces any way at all.** Of 48 gates kept as answers, every one stands in land that slopes by less than 3.6 degrees: plains. 16 are in deserts, 13 in forests, jungles or taiga.
+- **The way**: the seed first draws what one is to see, among the sights its planet really has (a range, a volcano, a canyon, a lake under mountains, a giant in the sky); then the place that shows it best is looked for; and **the gate is turned to face it**, for one comes out looking the way it faces.
+- **The game already knows each world's sights**: the jumper's list of places finds them (`world/src/tiles/sights.rs`). They only have to be asked before the gate is placed.
+- **The quickest gain**: turning each gate to the best view from where it stands already. Half a day.
+- Seven steps, 30 to 46 hours. No land is changed, no download, nothing in a frame.
+
+## What holds a gate today
+
+| | [C] | What it does to the view |
+|---|---|---|
+| 1 | Its ground under 1 degree over 20 m (the owner's), its region under 10 (`map/place.rs` `Spot::able`) | Right, but the most level places come first: 48 regions of 0.7 to 3.5 degrees |
+| 2 | Four times likelier where people could live, twice by water (`KIND`, `BY_WATER`) | Nothing asks for a mountain, a cliff, a sight |
+| 3 | It faces any way (`draw`: a share of a turn) | A range behind the gate is not seen as one comes out |
+| 4 | **Every gate stands at one same spot of the relief's pattern** (`map/own.rs` `CARVED_AT`), the most level there is | The small land round each gate is one land, only more or less of it: the same hollows and rises at every arrival |
+| 5 | Woods are cleared for the ring, the DHD, the kawoosh and the jumper alone (`woods.rs`) | In a wood no view, whatever stands behind it |
+
+## What makes one stop and look
+
+- Coasts, mountains and water are found the most beautiful, plain grass the least, for want of trees or a valley's shape [S: Seresinhe and others, 2017, 200,000 pictures of Great Britain rated by people; the paper itself could not be read]. The more unlike things in a view, the better it is liked [S].
+- A wide view from a place that itself feels sheltered pleases more than either alone (Appleton's prospect and refuge) [S]: an edge, a ledge, a wood's end, with something at one's back.
+- **How high a mountain must stand in the view** [sum, and M for what it feels like]: 3,000 m over one at 20 km is 8.5 degrees; under 2 it is a line on the horizon, 6 to 15 is a wall, past 25 it closes the view.
+- **How far one sees** [sum]: standing, the ground's horizon is 4.7 km off on a world the Earth's size; at 20 km 18 m of a thing are hidden, at 50 km 160 m. On a small moon less by the root of its radius. So mountains show from far, a lake or a canyon only from close or from above.
+- Three distances at once (something within 100 m, the land to 5 km, something great behind) give a view its depth [M]: what painters do.
+
+## The rule
+
+**1. The seed draws what kind of arrival it is.**
+
+| Share | Arrival |
+|---|---|
+| **7 in 10** | **A sight** (below) |
+| **2 in 10** | **In its cover**: a forest, a jungle, a mushroom wood, a moor in mist; closed in, its own beauty near: great trees, a glade, a stream |
+| **1 in 10** | Anywhere, as today: so that a sight stays one |
+
+**2. If a sight, which**: drawn among those its planet has, the rarer the likelier, the greatest of its kind more often than the next. A dull world gives the best it has: a lone hill, a wide shore, its sky.
+
+| Sight | From where | Found by |
+|---|---|---|
+| A range like a wall | A plain or a valley 8 to 40 km before it, its tops at 6 to 15 degrees | The map's mountains, `Kind::Peak` |
+| One great mountain, a volcano | 10 to 40 km | `Kind::Volcano` |
+| A burning volcano, its lava at night | 8 to 20 km, off its ash and lava (`off_fires`) | `Kind::Burning` |
+| Over a great drop: a canyon, a valley, a crater, a caldera | Its rim, 30 to 200 m back from the edge, the ground falling away before the gate | `Canyon`, `Crater`, `Caldera`; cliffs once built ([the ground's part 41](20-the-ground/41-cliffs.md)) |
+| A lake or a fjord with mountains behind | The shore, 5 to 30 m over the water | `Lake`, `Fjord`, the map's coasts |
+| The sea from a height | A coast's top, 30 to 200 m over it | Coasts |
+| A glacier's end, ice walls | 1 to 10 km | `Glacier` |
+| Strange ground: a dune sea, badlands, a salt flat, hot springs, lava fields | At its edge or within it | The grounds' fields, `SaltFlat`, `Springs` |
+| Falls and rapids | 100 to 600 m | [Rivers](24-rivers-and-lakes.md), once RW5 is in |
+| The sky: a giant, rings, a great moon, several suns, the northern lights | Where it stands 10 to 35 degrees over the horizon, over land worth seeing | `rules/src/heavens`, `orbits` |
+
+**3. The place**: some 12 places round that sight, at the right distance, that a gate can stand on; each view scored on the land's 1.6 km squares; the best 3 again on the finest, where today's search for level ground runs. The best one stands. None good enough: the next sight, three at the most, then today's draw.
+
+**4. A view's score**, from eyes 1.7 m up at the gate, 48 rays over the 100 degrees before it and 16 over the rest, out to 60 km, the planet's bend counted. Each part 0 to 1, the weights a first guess [M], set in GP7 on pictures:
+
+| Part | Weight | Full when |
+|---|---|---|
+| The drawn sight seen, within 25 degrees of the way out | 3 | All its top shows |
+| How high the land stands | 2 | Its highest at 6 to 15 degrees |
+| How uneven the skyline is | 1 | It strays by 3 degrees |
+| Depth: land seen near, to 5 km, and past 10 | 1.5 | All three |
+| The land falling away before one | 1.5 | 100 m lower within 2 km |
+| Water seen | 1 | A tenth of the view |
+| Unlike covers in view | 0.5 | Three |
+| Shut in: ground or woods over the eyes within 200 m, before it | -3 | |
+
+**5. It faces the best 100 degrees**, the sight a little to one side (10 to 20 degrees), so that the DHD does not stand before it. Of two alike, the one lit by day: looking away from its equator, its mountains have the sun on them.
+
+**The same for every player**: the score by our own sums, rounded to a thousandth, the first of equals: a desktop and a browser must find one place.
+
+## The steps
+
+| | What | Touches | Hours |
+|---|---|---|---|
+| **GP1** | **The measure**: 200 gates as they are, each one's score by part, its cover, its sight; kept to compare | `world/src/worlds/view.rs` (new), `world/examples/gates.rs` (new) | 3 to 5 |
+| **GP2** | **Each gate turned** to the best view from where it stands | `map/place.rs` `draw`, `worlds/trodden.rs` | 3 to 4 |
+| **GP3** | **The sights drawn, the places tried** round them | `map/place.rs`, `tiles/sights.rs`, `worlds/scenes.rs` (new) | 8 to 12 |
+| **GP4** | **The near view**: woods and rises before it counted; a glade that opens towards the sight in a wood | `view.rs`, `world/src/woods.rs`, `strewn.rs` | 5 to 8 |
+| **GP5** | **Not the same ground at each gate**: 8 to 12 level spots of the relief's pattern in place of one (a terrace's edge, a low rise, a slope's foot, an open flat), by its sight | `map/own.rs`, `examples/flat_spot.rs` | 4 to 6 |
+| **GP6** | **The sky's sights** | `scenes.rs`, `rules/src/heavens` | 3 to 5 |
+| **GP7** | **Shown**: 48 arrivals before and after on one sheet, by day, straight out of the gate; the owner strikes out the dull ones, the weights set by it | A driven copy | 4 to 6 |
+
+30 to 46 hours. GP1 and GP2 can go now and alone. Each is finished, checked and merged by itself.
+
+**Checked**: GP1's table again after each step (at least 7 gates in 10 over the score that today's best tenth has); every gate's ground still under 1 degree within 20 m and off lava, water and ash (the tests there are); shares of covers told, forests and jungles at least one gate in five; the same places from the page as from the desktop.
+
+**Costs** [sum]: 12 places on one or two of the 100 km squares and 3 on the finest, 64 rays each: 0.1 to 0.25 s a world once, on the job that makes it ahead, while a gate is dialled. A first start waits for it: the one place it is felt, of some 4.4 s today.
+
+## Risks
+
+1. **The land is still changing** (erosion's ER1, cliffs, falls, caves): nothing of a place is kept with the game, so each change places the gates again by the same rule. The weights are set once the great changes are in.
+2. **A saved visit keeps its gate** (`desk/src/resume.rs` holds where it stood): a save from before must be told apart and its gate placed anew, or one comes back to a gate on the old spot.
+3. **Level ground is rare on rims and ledges**: 1 degree over 20 m stays. If GP3 finds too few, GP5's spots are the first answer; a stone terrace under the gate, the second, to be asked of the owner.
+4. **Worlds of the show** keep the cover canon gives them; the sight is then looked for inside it.
+5. **Night, fog, a storm**: some arrivals will show nothing. Left so: the next day does.
+6. The galaxy's map tells a world by its seed's biome before one has been there (`seeded_planet`), its gate then stands in its place's own: as today, no worse.
+
+## Looked at and left
+
+- **The land shaped round the gate** (a mountain put there): nothing is changed for a gate today, and that is why it looks natural.
+- **Every place of a planet scored**: 55,000 cells for one gate; its sights are known, so 12 places do.
+- **A picture judged by a trained program**: a download and a dependency; the owner's eye on 48 pictures is better.
+
+## The owner's choices, with our advice
+
+Answered on 2026-12-27: yes, as advised.
+
+1. **How many gates have a sight?** 7 in 10, 2 in 10 in forests, jungles and the like, 1 in 10 anywhere (**advised**); or more, or fewer.
+2. **When?** Now for the measure and the turning (GP1, GP2), the rest straight after, the last look once the erosion, cliffs and falls are in (**advised**); or all of it after them.
+
+## Sources
+
+Told by searches, not opened: [Seresinhe, Preis, Moat 2017](https://royalsocietypublishing.org/doi/10.1098/rsos.170170) (its page refused programs; its features by weight not found); [prospect and refuge, and borrowed scenery](https://link.springer.com/article/10.1186/s40410-018-0079-3). Read on Wikipedia: Horizon (the distance by height and radius).
+Not found: Higuchi's angles for mountains (*The Visual and Spatial Structure of Landscapes*); ours are guesses, to be set by eye.
