@@ -5,6 +5,7 @@ use crate::jumper::V3;
 use crate::jumper::mesh::add;
 use crate::jumper::trig::{cos, sin};
 use base::sums::power;
+use std::cell::RefCell;
 use std::f64::consts::PI;
 
 /// Metres in the pictures' unit: 18 m from its nose to its back, by the people and the hatch in the show's stills. Its size is this number alone.
@@ -85,6 +86,8 @@ const NOSE: [[f64; 5]; 11] = [
 ];
 /// How much closer its net is towards its tip, where it bends the most.
 pub const TO_TIP: f64 = 1.5;
+/// How many of its lines along the ship are kept.
+const KEPT: usize = 12;
 /// How square its section is (2: an ellipse).
 const SQUARE: f64 = 2.6;
 /// The canopy's corners: its roof's fore end and aft end on the middle, the windshield's foot there, the point of the facet under it; the windshield's lower
@@ -134,9 +137,12 @@ pub fn flank() -> Over {
 }
 /// The gold band's and the lip's fore end, in under the brow's edge: nothing is seen through between them.
 pub fn band_fore() -> Over {
-    let (a, b) = (add(BAND[0], BAND_IN), LIP[0]);
-    let within = |p: V3| add(p, [-0.16, -0.1, 0.45]);
-    metres(ruled(straight(a, b), straight(within(a), within(b))))
+    let along = [add(BAND[0], BAND_IN), add(LIP[0], BAND_LOW), add(LIP[0], LIP_TOP), LIP[0]];
+    let edge = move |u: f64| {
+        let k = ((u * 3.0) as usize).min(2);
+        mix(along[k], along[k + 1], u * 3.0 - k as f64)
+    };
+    metres(ruled(Box::new(edge), Box::new(move |u| add(edge(u), [-0.16, -0.1, 0.45]))))
 }
 /// The step from the rear shell's front edge in to the brow, and through it.
 pub fn step() -> Over {
@@ -197,7 +203,19 @@ pub fn nose() -> Over {
         let (a, far) = if v < 0.5 { (v * PI, top) } else { (PI - v * PI, foot) };
         [wide * power(sin(a).max(0.0), e), at + (far - at) * power(cos(a).max(0.0), e), z]
     };
-    metres(Box::new(move |u, v| Line::through(&NOSE.map(|s| round(s, v))).at(power(u, TO_TIP))))
+    // (Its line along the ship at the last few shares round it, kept: a net and a search ask for the same ones again and again.)
+    let kept: RefCell<Vec<(f64, Line)>> = RefCell::default();
+    metres(Box::new(move |u, v| {
+        let mut kept = kept.borrow_mut();
+        let k = kept.iter().position(|(at, _)| *at == v).unwrap_or_else(|| {
+            if kept.len() == KEPT {
+                kept.remove(0);
+            }
+            kept.push((v, Line::through(&NOSE.map(|s| round(s, v)))));
+            kept.len() - 1
+        });
+        kept[k].1.at(power(u, TO_TIP))
+    }))
 }
 /// The canopy's flat faces, each told as its fore edge's top and foot, then its aft edge's: its roof, its windshield, the facet under it, its side's two; the
 /// apron from its foot down into the nose.
@@ -251,9 +269,15 @@ pub fn found(over: &Over, p: V3) -> [f64; 2] {
         (0..3).fold(0.0, |s, k| s + (q[k] - p[k]) * (q[k] - p[k]))
     };
     let (mut at, mut step) = ([0.5, 0.5], 0.25);
+    let mut best = far(at);
     while step > 1e-5 {
         let near = (0..25).map(|k| [at[0] + (f64::from(k % 5) - 2.0) * step / 2.0, at[1] + (f64::from(k / 5) - 2.0) * step / 2.0].map(|v| v.clamp(0.0, 1.0)));
-        at = near.fold(at, |a, b| if far(b) < far(a) { b } else { a });
+        for q in near {
+            let d = far(q);
+            if d < best {
+                (at, best) = (q, d);
+            }
+        }
         step *= 0.7;
     }
     at

@@ -67,5 +67,5 @@ pub fn place_of(what: Moves, wings: f64, hatch: f64) -> Place {
 /// The hatch's own middle and half its width and height, m (`hatch.rs`): along the ship, then up.
 pub fn hatch_box() -> [[f64; 2]; 2] {
     let at = placed([0.0, -0.13, 2.05]);
-    [[at[2], at[1]], [0.78 * SCALE, 0.89 * SCALE]]
+    [[at[2], at[1]], [0.78 * SCALE, 0.88 * SCALE]]
 }

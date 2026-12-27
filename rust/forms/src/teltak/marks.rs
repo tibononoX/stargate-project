@@ -205,10 +205,10 @@ pub fn nose(m: &mut Marks, over: &Over) {
     // (Open under the canopy: the cockpit is there.)
     let mut open: Vec<P2> = Vec::new();
     for w in OPEN.windows(2) {
-        open.extend((0..4).map(|k| f64::from(k) / 4.0).map(|t| found(over, mix(w[0], w[1], t))));
+        open.extend((0..3).map(|k| f64::from(k) / 3.0).map(|t| found(over, mix(w[0], w[1], t))));
     }
     for w in OPEN_LOW.windows(2) {
-        open.extend((0..4).map(|k| f64::from(k) / 4.0).map(|t| found(over, mix(w[0], w[1], t))));
+        open.extend((0..3).map(|k| f64::from(k) / 3.0).map(|t| found(over, mix(w[0], w[1], t))));
     }
     let last = found(over, OPEN_LOW[3]);
     open[0][1] = 0.0;

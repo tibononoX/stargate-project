@@ -15,13 +15,13 @@ pub const KEEL_LOW: f64 = -2.7;
 /// The top of the slope its keel ends in, on its middle.
 const END: V3 = [0.0, -1.9, -5.2];
 /// Where the side before the wing ends, a hair within it (`shape::SIDE_FOOT`).
-const SIDE: [V3; 6] = [[2.2, -1.17, 3.75], [2.52, -1.29, 2.97], [2.92, -1.44, 2.5], [3.3, -1.6, 2.12], [3.58, -1.73, 1.83], [3.82, -1.8, 1.57]];
+const SIDE: [V3; 6] = [[2.2, -1.17, 3.75], [2.52, -1.29, 2.97], [2.92, -1.44, 2.5], [3.3, -1.67, 2.12], [3.58, -1.8, 1.83], [3.82, -1.87, 1.57]];
 /// The ribbed wall: its line from fore to aft, how high its top is, its foot, and the ledge outside it.
-const WALL: [V3; 6] = [[3.45, -1.7, 1.3], [3.6, -1.6, -0.6], [3.75, -1.52, -2.3], [4.1, -1.4, -4.1], [4.35, -1.3, -5.8], [4.42, -1.3, -7.5]];
+const WALL: [V3; 6] = [[3.45, -1.82, 1.3], [3.6, -1.6, -0.6], [3.75, -1.52, -2.3], [4.1, -1.4, -4.1], [4.35, -1.3, -5.8], [4.42, -1.3, -7.5]];
 const WALL_FOOT: f64 = -2.0;
-const LEDGE: f64 = -1.6;
+const LEDGE: f64 = -1.7;
 /// What the ledge goes out to: the brow's foot, then the lip.
-const LEDGE_OUT: [V3; 6] = [[3.83, -1.6, 1.3], [4.0, -1.62, -0.6], [4.12, -1.6, -2.07], [4.6, -1.63, -4.03], [5.0, -1.62, -6.1], [4.92, -1.62, -8.03]];
+const LEDGE_OUT: [V3; 6] = [[3.83, -1.7, 1.3], [4.0, -1.72, -0.6], [4.12, -1.7, -2.07], [4.6, -1.7, -4.03], [5.0, -1.68, -6.1], [4.92, -1.68, -8.03]];
 /// How far along its line each stretch of the underside begins and ends: the keel's edge by the side, then by the wall as far as the keel goes.
 const ALONG: [f64; 2] = [4.0, 1.45];
 
@@ -64,13 +64,13 @@ pub fn fore() -> Over {
 pub fn chin() -> Over {
     let edge = Line::through(&EDGE);
     let from = edge.at(reached(&edge, ALONG[0]));
-    let up = |p: V3| [p[0] * 0.8, p[1] + 0.3, p[2] + 0.95];
+    let up = |p: V3| [p[0] * 0.78, p[1] + 0.1, p[2] + 0.95];
     metres(ruled(straight(from, SIDE[0]), straight(up(from), up(SIDE[0]))))
 }
 /// What closes its outer side, up into the nose's.
 pub fn cheek() -> Over {
-    let (a, b) = (SIDE[0], [SIDE[0][0] * 0.8, SIDE[0][1] + 0.3, SIDE[0][2] + 0.95]);
-    metres(ruled(straight(a, b), straight([a[0], a[1] + 0.4, a[2]], [b[0], b[1] + 0.2, b[2]])))
+    let (a, b) = ([2.27, -1.2, 3.6], [SIDE[0][0] * 0.78, SIDE[0][1] + 0.1, SIDE[0][2] + 0.95]);
+    metres(ruled(straight(a, b), straight([a[0] - 0.17, a[1] + 0.4, a[2]], [b[0] - 0.05, b[1] + 0.2, b[2]])))
 }
 pub fn step() -> Over {
     let edge = Line::through(&EDGE);
