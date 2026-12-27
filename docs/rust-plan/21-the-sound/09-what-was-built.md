@@ -95,7 +95,7 @@ into the game?": "Put it in"). That yes is for this step alone, not for what is 
 - **To judge**: eight places, each heard twice, today's then the proposed, brought to one loudness (all four steps' are in one page, `to hear/hear.html` in the sound's build folder; what wrote them went on 2026-12-25, the owner wanting the sounds straight in and no comparison).
 - **How sure**: a bubble's pitch and how it dies are measured science (Minnaert; van den Doel 2005); how many, how grouped, how loud against the rush, and the
   whole of the shingle and the rocks, are reasoned from the web game's recipes, the least sure.
-- **Not there**: rapids and falls, the land does not tell how steep a river runs; a rock in a brook as a thing of its own; ice that creaks (S10).
+- **Rapids and falls** since 2026-12-27 ([S14](10-what-was-built-since.md#what-s14-does-with-rivers)). **Not there**: a rock in a brook as a thing of its own; ice that creaks (S10).
 
 ## How a voice's numbers are held
 

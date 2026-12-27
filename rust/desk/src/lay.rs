@@ -2,13 +2,13 @@
 //! distances, and underfoot), its cover, its water with what a river carries, its ice and its lying snow, the ground the boots meet, all asked of the world's
 //! own map by the rule the land is drawn by. A few places a frame, those the ear has moved the most from first; none while it stands still.
 use rules::light::V3;
-use sound::beds::{BARE, DIRS, DISTS, Of, Patch, REACH, Ring, UNDERFOOT, Water, asked, dir_of};
+use sound::beds::{BARE, DIRS, DISTS, Of, Patch, REACH, Ring, Run, UNDERFOOT, Water, asked, dir_of};
 use sound::covers::COVERS as HEARD;
 use sound::foley;
 use world::moment::Chart;
 use world::numbers::covers::{COVERS, Cover};
 use world::other_world::Which;
-use world::worlds::{Ground, Here, Placed, River, Squares};
+use world::worlds::{Ground, Here, Placed, River, Runs, Squares};
 
 use crate::cold::{Year, iced, snowed, warmth};
 
@@ -43,9 +43,19 @@ pub fn number(c: Cover) -> u8 {
 pub fn carried(r: &River) -> f32 {
     ((r.flow() / FLOWS[0]).ln() / (FLOWS[1] / FLOWS[0]).ln()).clamp(0.0, 1.0)
 }
+/// How a river runs, to the ear, where the world pulls so much (the Earth's 1).
+pub fn run(r: &Runs, pull: f32) -> Run {
+    Run { froude: r.speed / (9.81 * pull * r.deep.max(0.05)).sqrt(), fall: r.fall }
+}
 /// What the sound is told of a place, `reach` m of it standing for all the ground near: its cover, its water, ice (`ice`) or not.
 pub fn patch(h: &Here, reach: f32, year: Year, ice: bool) -> Patch {
-    let still = if h.water <= 0.0 { Water::Dry } else if h.sea { Water::Sea } else { Water::Lake };
+    let still = if h.water <= 0.0 {
+        Water::Dry
+    } else if h.sea {
+        Water::Sea
+    } else {
+        Water::Lake
+    };
     let river = h.river.filter(|r| r.away() <= reach).map(|r| (carried(&r), r.half));
     let p = told(number(h.cover), (river, still), (snowed(h, year), ice), reach);
     Patch { ground: Some(underfoot(h, year, ice)), away: h.river.filter(|_| !ice).map_or(f32::INFINITY, |r| r.away()), over: -h.water as f32, ..p }
@@ -70,7 +80,13 @@ pub fn told(of: u8, (river, still): (Option<(f32, f32)>, Water), (snow, ice): (b
 pub fn underfoot(h: &Here, year: Year, ice: bool) -> foley::Ground {
     use foley::Ground as G;
     if h.water > SPLASHES {
-        return if ice { G::Ice } else if h.water > DROWNS { G::Seabed } else { G::Water };
+        return if ice {
+            G::Ice
+        } else if h.water > DROWNS {
+            G::Seabed
+        } else {
+            G::Water
+        };
     }
     if h.cliff.max(h.stony) > MOSTLY {
         return G::Rock;
@@ -78,7 +94,13 @@ pub fn underfoot(h: &Here, year: Year, ice: bool) -> foley::Ground {
     let ground = HEARD[usize::from(number(h.cover))].ground;
     if snowed(h, year) || ground == G::Snow {
         let c = warmth(h, year);
-        return if c > THAW { G::Slush } else if c < FROST { G::HardSnow } else { G::Snow };
+        return if c > THAW {
+            G::Slush
+        } else if c < FROST {
+            G::HardSnow
+        } else {
+            G::Snow
+        };
     }
     if h.scree.max(h.gravel) > MOSTLY {
         return G::Gravel;
@@ -155,12 +177,16 @@ impl Lay {
                 continue;
             }
             let here = reader.here(p, at);
+            let reach = (REACH * far).max(UNDERFOOT);
+            // (How it runs, asked only where one runs.)
+            let runs = here.river.filter(|r| r.away() <= reach).and_then(|_| reader.runs(p, at));
+            let run = runs.map(|r| run(&r, p.mapped.facts.body.gravity as f32));
             // (Its standing water's ice as it is drawn, which holds one up; a brook's by its warmth alone.)
             let ice = if here.water > 0.0 { reader.iced(p, at, year.season as f32) } else { iced(&here, here.water, year) };
             if i == 0 {
                 (self.ground, self.warmth, self.swing, self.north) = (Some(underfoot(&here, year, ice)), Some(warmth(&here, year) as f32), here.half, here.north);
             }
-            self.places[i] = Place { patch: patch(&here, (REACH * far).max(UNDERFOOT), year, ice), from: Some(way), waits: 0 };
+            self.places[i] = Place { patch: Patch { run, ..patch(&here, reach, year, ice) }, from: Some(way), waits: 0 };
         }
         self.places.iter_mut().for_each(|p| p.waits = p.waits.saturating_sub(1));
     }
@@ -208,12 +234,21 @@ impl Lay {
     /// In words: what is walked on and grows there, the waters round it (how far, which way from north by east), how many of its places are not known yet.
     pub fn said(&self) -> String {
         let of = |p: &Patch| if let Of::Cover(k) = p.of { HEARD[usize::from(k)].name } else { "nothing known" };
-        let waters: Vec<String> = (1..PLACES).filter(|i| self.places[*i].patch.water != Water::Dry).map(|i| {
-            let (far, [east, north]) = off(i);
-            format!("{:?} {far:.0} m at {:.0}°", self.places[i].patch.water, east.atan2(north).to_degrees().rem_euclid(360.0))
-        }).collect();
+        let waters: Vec<String> = (1..PLACES)
+            .filter(|i| self.places[*i].patch.water != Water::Dry)
+            .map(|i| {
+                let (far, [east, north]) = off(i);
+                let white = self.places[i].patch.run.map_or(String::new(), |r| format!(", {:.2} white, falling {:.1} %,", r.white(), 100.0 * r.fall));
+                format!("{:?}{white} {far:.0} m at {:.0}°", self.places[i].patch.water, east.atan2(north).to_degrees().rem_euclid(360.0))
+            })
+            .collect();
         let unknown = self.places.iter().filter(|p| p.patch.of == Of::Unknown).count();
-        format!("on {:?}, in {}; its waters: {}; {unknown} of {PLACES} places not known", self.ground, of(&self.places[0].patch), if waters.is_empty() { "none".into() } else { waters.join(", ") })
+        format!(
+            "on {:?}, in {}; its waters: {}; {unknown} of {PLACES} places not known",
+            self.ground,
+            of(&self.places[0].patch),
+            if waters.is_empty() { "none".into() } else { waters.join(", ") }
+        )
     }
     /// Whether every place has been asked where the ear is.
     pub fn whole(&self) -> bool {
@@ -230,7 +265,24 @@ mod tests {
 
     /// What a place is told as, a river so far off its middle and half so wide beside it.
     fn here(cover: Cover, water: f64, river: Option<River>) -> Here {
-        Here { bed: 0.0, water, salt: 0.0, gravel: 0.0, sea: false, summer: 18.0, rain: 0.8, half: 8.0, north: 0.7, term: 0.0, cover, slope: 0.0, stony: 0.0, cliff: 0.0, scree: 0.0, river }
+        Here {
+            bed: 0.0,
+            water,
+            salt: 0.0,
+            gravel: 0.0,
+            sea: false,
+            summer: 18.0,
+            rain: 0.8,
+            half: 8.0,
+            north: 0.7,
+            term: 0.0,
+            cover,
+            slope: 0.0,
+            stony: 0.0,
+            cliff: 0.0,
+            scree: 0.0,
+            river,
+        }
     }
 
     #[test]

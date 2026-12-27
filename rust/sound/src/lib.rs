@@ -35,6 +35,7 @@ pub mod own;
 pub mod place;
 pub mod rates;
 pub mod render;
+pub mod rapids;
 pub mod rare;
 pub mod ride;
 pub mod score;
