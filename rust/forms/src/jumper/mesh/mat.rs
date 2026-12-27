@@ -41,6 +41,10 @@ pub const SMOKED: f64 = 32.0;
 pub const LEAFED: f64 = 33.0;
 pub const RIDGE: f64 = 34.0;
 pub const BRASS: f64 = 35.0;
+/// The Tel'tak's front console: dark works of a machine, that its paint cuts in it.
+pub const WORKS: f64 = 36.0;
+/// The Tel'tak's two red balls, lit from within.
+pub const EMBER: f64 = 37.0;
 /// A material's colour (today's `COLOURS`: those that have one).
 pub fn colour(of: f64) -> V3 {
     const ALL: [(f64, V3); 16] = [

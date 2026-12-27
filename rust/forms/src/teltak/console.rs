@@ -79,7 +79,7 @@ pub fn console(f: &Fit) {
     }
     let slab = up(0.0, TOP[1], -0.17);
     f.block((slab, [0.19, 0.185]), (add(slab, [0.0, 0.035, 0.0]), [0.18, 0.175]), gold());
-    hood(f, add(slab, [0.0, 0.035, 0.0]));
+    f.to.rounded(45.0, || hood(f, add(slab, [0.0, 0.035, 0.0])));
 }
 /// The border along the top of one half of a face: a gold strip, a lip under it, leaves on it up to its cut corner.
 fn border(f: &Fit, at: &dyn Fn(P2, f64) -> V3, out: V3, seen: V3) {
@@ -117,7 +117,7 @@ fn prow(f: &Fit, at: V3, s: f64) {
     f.bent([head[0], head[1], foot[1], foot[0]], seen, gold());
     f.piece(&[head[1], up(0.19, 0.0, 0.0), foot[1]], add(at, [9.0 * s, 0.2, 0.0]), gold());
 }
-/// The hood on its slab: half a pointed shell, open aft; a dark dish in it, a green light in that.
+/// The hood on its slab: half a pointed shell, open aft; a dark dish in it, a green light in that. Lit round, but for its ridge.
 fn hood(f: &Fit, at: V3) {
     let up = |x: f64, h: f64, z: f64| add(at, [x, h, z]);
     let n = if f.level == 0 { 14 } else { 8 };
@@ -155,7 +155,7 @@ fn hood(f: &Fit, at: V3) {
 }
 /// The desk between the seats: a dark body, two gold lobes narrower to their tops, leaves on all their faces, a dark slab between them.
 pub fn desk(f: &Fit) {
-    let at = on(0.0, [0.0, UP, 5.42]);
+    let at = on(0.0, [0.0, UP, 5.76]);
     let up = |x: f64, h: f64, z: f64| add(at, [x, h, z]);
     f.block((at, [0.25, 0.18]), (up(0.0, 0.44, 0.0), [0.28, 0.21]), (paint::BLACK, mat::ROOM));
     for s in [-1.0, 1.0] {

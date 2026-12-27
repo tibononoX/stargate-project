@@ -23,8 +23,13 @@ pub(crate) const METAL: f64 = mat::BELLY;
 fn at(p: P2, z: f64) -> V3 {
     [p[0], p[1], z]
 }
-/// An outline across the ship drawn out along it, from one place to another, its ends closed.
+/// An outline across the ship drawn out along it, from one place to another, its ends closed; lit round where it is.
 fn prism(mesh: &Mesh, outline: &[P2], z0: f64, z1: f64, col: V3, mat: f64) {
+    mesh.rounded(ROUND, || prism_of(mesh, outline, [z0, z1], col, mat));
+}
+/// Sharper than this, degrees, an edge of it is lit as one.
+const ROUND: f64 = 30.0;
+fn prism_of(mesh: &Mesh, outline: &[P2], [z0, z1]: P2, col: V3, mat: f64) {
     let mut round = outline.to_vec();
     if !(area2(outline) > 0.0) {
         round.reverse();
@@ -184,7 +189,7 @@ fn channel(mesh: &Mesh, out: &[P2], within: &[P2], [z0, z1]: P2, col: V3) {
 /// A length of a half: of the sleeve hollow, of the other solid.
 fn drawn(mesh: &Mesh, h: &Half, of: &Length, round: P2, col: V3) {
     if h.outer {
-        channel(mesh, &round_of(h, of, round), &room_of(of, round), of.z, col);
+        mesh.rounded(ROUND, || channel(mesh, &round_of(h, of, round), &room_of(of, round), of.z, col));
     } else {
         prism(mesh, &round_of(h, of, round), of.z[0], of.z[1], col, METAL);
     }

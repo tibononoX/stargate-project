@@ -111,18 +111,19 @@ pub const TO_TIP: f64 = 1.5;
 const KEPT: usize = 12;
 /// The canopy's corners: its roof's fore end and aft end on the middle, its outer ones; the point it ends in, far down the nose; its frame's lower corner beside the
 /// windshield, and that corner's foot on the nose; its side's lower ones, on the nose too, where its two faces part and well under the brow.
-const ROOF_FORE: V3 = [0.0, 0.852, 6.07];
-const ROOF_AFT: V3 = [0.0, 1.886, 2.94];
-const ROOF_OUT: V3 = [0.738, 0.803, 5.13];
-const ROOF_OUT_AFT: V3 = [0.99, 1.244, 2.7];
+const ROOF_FORE: V3 = [0.0, 0.80, 5.80];
+const ROOF_AFT: V3 = [0.0, 1.80, 2.94];
+const ROOF_OUT: V3 = [0.945, 0.853, 4.93];
+const ROOF_OUT_AFT: V3 = [1.285, 0.762, 2.7];
 const POINT: V3 = [0.0, -0.148, 7.667];
-const SHIELD_OUT: V3 = [0.5, 0.07, 6.807];
-const SHIELD_LOW: V3 = [0.582, -0.037, 6.694];
-const SIDE_LOW: V3 = [1.299, 0.032, 4.405];
-const SIDE_LOW_AFT: V3 = [1.726, 0.181, 1.888];
-/// Port's half of the windshield, set back under its roof's edge: its top and its foot by the post, its foot and its top outward, all in one plane; its foot's middle.
-const PANE: [V3; 4] = [[0.039, 0.555, 6.037], [0.078, 0.29, 6.683], [0.457, 0.20, 6.579], [0.527, 0.608, 5.476]];
-const PANE_FOOT: V3 = [0.0, 0.308, 6.704];
+const SHIELD_OUT: V3 = [0.583, 0.046, 6.746];
+const SHIELD_LOW: V3 = [0.647, -0.025, 6.621];
+const SIDE_LOW: V3 = [1.42, -0.02, 4.32];
+const SIDE_LOW_AFT: V3 = [1.624, 0.25, 1.888];
+/// Port's half of the windshield, set back under its roof's edge: its top and its foot by the post, its foot and its top outward, all in one plane; its foot's middle. As large as the show's
+/// is from inside (the owner, 2026-12-27: "For windshield prefer measurements from inside shots"), the canopy round it.
+const PANE: [V3; 4] = [[0.074, 0.70, 5.847], [0.078, 0.29, 6.683], [0.533, 0.166, 6.576], [0.82, 0.77, 5.114]];
+const PANE_FOOT: V3 = [0.0, 0.3113, 6.7013];
 /// How much further aft the back's middle is than its corners, and how squarely it bends round to them.
 const BULGE: f64 = 1.72;
 const BENDS: f64 = 3.6;
@@ -298,13 +299,24 @@ pub fn nose() -> Over {
         kept[k].1.at(power(u, TO_TIP))
     }))
 }
-/// The canopy's flat faces, each told as its fore edge's top and foot, then its aft edge's: its roof, its windshield, its side's two; the apron from its foot down
-/// into the nose.
+/// What closes the way in between that roof and the brow, which hangs out over it by its middle: set back under the brow's edge, from within that down into the roof.
+pub fn neck() -> [[V3; 4]; 3] {
+    let plates = [[ROOF_FORE, ROOF_AFT, ROOF_OUT], [ROOF_AFT, ROOF_OUT_AFT, ROOF_OUT]];
+    let roof = |x: f64, z: f64| {
+        plates.map(|[a, b, c]| (a, unit(cross(sub(b, a), sub(c, a))))).map(|(a, n)| a[1] - (n[0] * (x - a[0]) + n[2] * (z - a[2])) / n[1]).into_iter().fold(f64::MAX, f64::min)
+    };
+    [0, 1, 2].map(|k| {
+        let [a, b] = [BROW[k], BROW[k + 1]].map(|[x, y, z]| [x, y + 0.02, z - 0.14]);
+        [a, b, [b[0], roof(b[0], b[2]) - 0.03, b[2]], [a[0], roof(a[0], a[2]) - 0.03, a[2]]].map(placed)
+    })
+}
+/// A flat face, told as its fore edge's top and foot, then its aft edge's.
 fn flat(a: V3, b: V3, c: V3, d: V3) -> Over {
     metres(ruled(straight(a, b), straight(c, d)))
 }
-pub fn roof() -> Over {
-    flat(ROOF_FORE, ROOF_AFT, ROOF_OUT, ROOF_OUT_AFT)
+/// Its roof, port's half: two flat plates, m, that meet in one line from the windshield's outer corner to the brow's middle; the second goes down to its side under the brow.
+pub fn roof() -> [[V3; 3]; 2] {
+    [[ROOF_FORE, ROOF_AFT, ROOF_OUT], [ROOF_AFT, ROOF_OUT_AFT, ROOF_OUT]].map(|c| c.map(placed))
 }
 pub fn shield() -> Over {
     flat(PANE[0], PANE[3], PANE[1], PANE[2])
@@ -332,24 +344,14 @@ pub fn framing() -> [(Vec<V3>, V3); 5] {
 pub fn sides() -> [[[V3; 4]; 2]; 2] {
     [[[SHIELD_OUT, ROOF_OUT, SIDE_LOW, SHIELD_LOW], SIDE_PANE], [[ROOF_OUT, ROOF_OUT_AFT, SIDE_LOW_AFT, SIDE_LOW], SIDE_PANE_AFT]].map(|plate| plate.map(|c| c.map(placed)))
 }
-pub fn apron() -> Over {
+/// What goes on from its foot, down into the nose: along each of that foot's three straight lines, from its point aft.
+pub fn apron() -> [Over; 3] {
     // (Its aft end's outward, for the pod room is within, and lower, as the nose falls away there.)
-    let foot = |p: V3| add(p, if p == SIDE_LOW_AFT { [0.16, -0.2, -0.1] } else { [-0.05 * p[0].min(1.0), -0.12, -0.03] });
-    metres(Box::new(move |u, v| {
-        let line = [POINT, SHIELD_LOW, SIDE_LOW, SIDE_LOW_AFT];
-        let k = if u < 0.2 {
-            0
-        } else if u < 0.6 {
-            1
-        } else {
-            2
-        };
-        let t = (u - [0.0, 0.2, 0.6][k]) / [0.2, 0.4, 0.4][k];
-        mix(mix(line[k], line[k + 1], t), mix(foot(line[k]), foot(line[k + 1]), t), v)
-    }))
+    let foot = |p: V3| add(p, if p == SIDE_LOW_AFT { [0.16, -0.2, -0.1] } else { [-0.02 * p[0].min(1.0), -0.12, -0.03] });
+    [[POINT, SHIELD_LOW], [SHIELD_LOW, SIDE_LOW], [SIDE_LOW, SIDE_LOW_AFT]].map(|[a, b]| metres(ruled(straight(a, b), straight(foot(a), foot(b)))))
 }
 /// Where the nose is open under the canopy, for the room: a hand's breadth within its foot, then under the brow, as far aft as the nose goes.
-pub const OPEN: [V3; 6] = [[0.0, -0.11, 7.45], [0.52, -0.02, 6.70], [1.21, 0.02, 4.43], [1.45, 0.09, 3.2], [1.56, 0.12, 2.58], [2.1, -0.4, 2.44]];
+pub const OPEN: [V3; 6] = [[0.0, -0.11, 7.45], [0.58, -0.05, 6.62], [1.33, -0.02, 4.35], [1.42, 0.16, 3.2], [1.56, 0.12, 2.58], [2.1, -0.4, 2.44]];
 /// And under the side and the hull: from there down the seam with the side before the wing, `LAPS` aft of it, in along its foot, then fore within the pan, over which the cockpit's floor is.
 pub const OPEN_LOW: [V3; 11] = [
     [2.23, -0.55, 2.31],
@@ -365,8 +367,8 @@ pub const OPEN_LOW: [V3; 11] = [
     [0.0, -0.98, 6.43],
 ];
 /// The side's windows' corners, in its plates' planes, the top's fore and aft, the foot's aft and fore: the narrow one, the four-cornered one behind it.
-const SIDE_PANE: [V3; 4] = [[0.611, 0.152, 6.362], [0.786, 0.665, 5.162], [1.142, 0.19, 4.681], [0.671, 0.071, 6.279]];
-const SIDE_PANE_AFT: [V3; 4] = [[0.807, 0.769, 4.879], [0.944, 1.009, 3.553], [1.474, 0.28, 2.875], [1.236, 0.197, 4.276]];
+const SIDE_PANE: [V3; 4] = [[0.711, 0.147, 6.275], [0.973, 0.698, 4.988], [1.278, 0.162, 4.575], [0.761, 0.066, 6.200]];
+const SIDE_PANE_AFT: [V3; 4] = [[1.012, 0.770, 4.706], [1.187, 0.748, 3.481], [1.494, 0.256, 2.842], [1.356, 0.163, 4.181]];
 /// The nose's gold: its upper line, then aft along the seam with the side before the wing; its foot, along the nose's rim.
 pub const NOSE_GOLD: [V3; 9] = [
     [1.298, -0.642, 6.795],

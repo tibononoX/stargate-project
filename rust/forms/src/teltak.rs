@@ -146,15 +146,22 @@ impl Making<'_> {
         marks::nose(&mut m, &over);
         self.put(&nose, (paint::HULL, mat::STONE), &m, Turned::default());
         let frame = (paint::FRAME, mat::STONE);
-        self.plain(&self.flat(&shape::roof(), [2.4, 0.9], [0.3, 1.0, 0.1]), (paint::HULL, mat::STONE), Turned::default());
-        // (Its windshield's frame, the slope down to the canopy's point.)
+        // (Its canopy's roof; its windshield's frame, the slope down to the canopy's point.)
         let fit = Fit { to: self.solid, level: self.level };
+        for plate in shape::roof() {
+            fit.piece(&plate, placed([3.0, 9.0, 6.0]), (paint::HULL, mat::STONE));
+        }
+        for plate in shape::neck() {
+            fit.piece(&plate, placed([2.0, 1.5, 9.0]), frame);
+        }
         for ((c, to), tone) in shape::framing().into_iter().zip([mul(paint::FRAME, 0.8), paint::FRAME, paint::FRAME, paint::HULL, paint::FRAME]) {
             fit.piece(&c, to, (tone, mat::STONE));
         }
         // (What closes the way in between its nose and its brow, aft of the canopy.)
         fit.piece(&BEHIND.map(|[x, y]| placed([x, y, BEHIND_AT])), placed([1.9, 0.0, 9.0]), (paint::DARK, mat::GAP));
-        self.plain(&self.sheet(&shape::apron(), [4.8, 0.4], [1.0, 0.2, 0.3], false), frame, Turned::default());
+        for leg in shape::apron() {
+            self.plain(&self.flat(&leg, [1.6, 0.4], [1.0, 0.2, 0.3]), frame, Turned::default());
+        }
         for plate in shape::sides() {
             fit.glazed(plate, 0.05 * shape::SCALE, placed([9.0, 5.0, 6.0]), [frame, (paint::SIGNS, mat::SIGNS)]);
         }
@@ -232,7 +239,7 @@ fn off_canopy(data: &[f32], side: f64) -> Vec<f32> {
     let end = plate[2][2];
     let [fore, aft] = cut::parted(data, |p: V3| p[2] - end);
     let [out, within] = cut::parted(&fore, over([plate[0], plate[1], plate[3]], [1.0, 0.0, 0.0]));
-    let [above, _] = cut::parted(&within, over([plate[0], plate[1], shape::roof()(1.0, 0.0)], [0.0, 1.0, 0.0]));
+    let [above, _] = cut::parted(&within, over([plate[0], plate[1], shape::roof()[0][1]], [0.0, 1.0, 0.0]));
     [aft, out, above].concat()
 }
 /// One side of it (1 port, -1 starboard) made on into the hull's and the panes' meshes: what of its hull is cut off what moves, then what moves.

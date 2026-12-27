@@ -37,15 +37,15 @@ const SECTIONS: [(f64, [P2; 4]); 12] = [
     (BESIDE + 0.001, BOXED),
     (DECK, BOXED),
     (DECK + 0.001, [[BY, UNDER], BOXED[1], BOXED[2], BOXED[3]]),
-    (2.7, [[1.90, UNDER], [1.55, 0.03], [1.0, 1.0], [0.0, 1.45]]),
-    (3.3, [[1.88, UNDER], [1.42, 0.05], [0.84, 1.02], [0.0, 1.60]]),
-    (4.4, [[1.60, UNDER], [1.15, 0.0], [0.73, 0.83], [0.0, 1.28]]),
-    (SEATS, [[1.38, UNDER], [0.95, -0.02], [0.67, 0.72], [0.0, 1.03]]),
-    (9.0, [[1.38, UNDER], [0.95, -0.02], [0.67, 0.72], [0.0, 1.03]]),
+    (2.7, [[1.88, UNDER], [1.50, 0.03], [0.95, 0.97], [0.0, 1.45]]),
+    (3.3, [[1.74, UNDER], [1.34, 0.03], [0.84, 0.97], [0.0, 1.55]]),
+    (4.4, [[1.50, UNDER], [1.16, 0.0], [0.86, 0.82], [0.0, 1.18]]),
+    (SEATS, [[1.36, UNDER], [1.01, -0.02], [0.83, 0.77], [0.0, 0.985]]),
+    (9.0, [[1.36, UNDER], [1.01, -0.02], [0.83, 0.77], [0.0, 0.985]]),
 ];
 /// Where the cockpit's walls end, a hair under its floor; where its front begins.
 const UNDER: f64 = UP - 0.02;
-const SEATS: f64 = 5.15;
+pub const SEATS: f64 = 4.95;
 /// How high the hold's ledge is, where its walls begin to lean.
 pub const HOLD_LEDGE: f64 = -0.65;
 const HOLD: [P2; 4] = [[2.05, FLOOR], [2.05, HOLD_LEDGE], [1.05, 0.60], [0.0, 1.05]];
@@ -70,7 +70,7 @@ pub fn wall(z: f64, y: f64) -> f64 {
 /// Where the front of it is, behind the windshield: how far behind that; the corners its floor ends by.
 pub const BEHIND: f64 = 0.04;
 const TOE: V3 = [1.0, UP, 5.9];
-const FRONT_FLOOR: V3 = [0.62, UP, 6.25];
+const FRONT_FLOOR: V3 = [0.74, UP, 6.50];
 
 /// The middle of it, for what faces in.
 pub fn middle(z: f64) -> V3 {

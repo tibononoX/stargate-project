@@ -11,6 +11,7 @@ use std::rc::Rc;
 pub mod holes;
 pub mod indexed;
 pub mod mat;
+pub mod rounded;
 pub use holes::{with_hole, with_holes};
 pub use indexed::indexed;
 pub use mat::colour;
