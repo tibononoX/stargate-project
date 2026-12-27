@@ -56,6 +56,7 @@ impl Scene {
             format: wgpu::TextureFormat::Rgba8Unorm,
             usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         };
         let shapes = device.create_texture_with_data(queue, &d, wgpu::util::TextureDataOrder::MipMajor, &crate::trip::with_smaller(block, shapes::SIDE));
         self.data.pictures.insert(SHAPES.into(), shapes.create_view(&Default::default()));
