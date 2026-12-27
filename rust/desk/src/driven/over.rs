@@ -95,6 +95,10 @@ impl Over {
                 }
                 None => wrong("no hour here"),
             },
+            Order::Weather(on) => {
+                f.clouded.on = *on;
+                done()
+            }
             Order::Flare(adds, soon) => {
                 f.over.light.sky.ordered = (*adds > 0.0).then_some(world::sky::faces::Ordered { adds: *adds, at: f.over.light.hour.time + soon * 1000.0 });
                 done()
@@ -155,7 +159,10 @@ pub fn waits(f: &Flown) -> Option<String> {
     if f.remade.waits() {
         return Some("this world, made again from what was saved".into());
     }
-    let all: Vec<&str> = f.waited().iter().filter(|w| w.0).map(|w| w.1).collect();
+    let mut all: Vec<&str> = f.waited().iter().filter(|w| w.0).map(|w| w.1).collect();
+    if f.clouded.waits() {
+        all.push("its clouds");
+    }
     (!all.is_empty()).then(|| all.join("; "))
 }
 /// A loading screen's step.

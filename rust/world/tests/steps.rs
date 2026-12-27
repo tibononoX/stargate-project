@@ -1,0 +1,85 @@
+//! Rapids and falls (world/rules/steps.wgsl; docs/rust-plan/24, RW5), asked of the rule alone: no world is made.
+#![allow(clippy::unwrap_used)]
+use base::bytemuck::Zeroable;
+use base::num::{F8, I8, M8, V4};
+use world::given::{Frame, Lattices, Map_, World_};
+use world::ground::{eight, one};
+
+/// How steep a river falls, m/m; its steps' height by their size (`STEP_LEAST_`, `STEP_TIMES_`).
+const FALLS: [f32; 6] = [0.004, 0.015, 0.04, 0.09, 0.2, 0.5];
+fn high(size: i32) -> f32 {
+    0.12 * 3f32.powi(size)
+}
+/// What its rules read, all of it empty: these ask for none.
+struct Nothing(Box<Frame>, Box<World_>, Box<Lattices>, Box<Map_>, [V4<f32>; 1], [u32; 1]);
+impl Nothing {
+    fn new() -> Nothing {
+        Nothing(Box::new(Frame::zeroed()), Box::new(World_::zeroed()), Box::new(Lattices::zeroed()), Box::new(Map_::zeroed()), [V4::all(0.0)], [0])
+    }
+    fn one(&self) -> one::State<'_> {
+        one::State::new(&self.0, &self.1, &self.2, &self.3, &self.4, &self.4, &self.4, &self.5)
+    }
+}
+
+/// A river whose line falls evenly falls by steps: never up again, never over its line, and with no break; over half of its fall on a fifth of its way, once it is steep.
+#[test]
+fn water_falls_by_steps_and_never_climbs() {
+    let of = Nothing::new();
+    let mut s = of.one();
+    const BY: f32 = 1e-4;
+    for size in 0..5 {
+        for (fall, bow) in FALLS.into_iter().flat_map(|f| [(f, 0.0), (f, 0.18)]) {
+            let (mut before, mut drops) = (f32::NAN, Vec::new());
+            for i in 0..120_000 {
+                let at = 11.0 + BY * i as f32;
+                let down = s.stepDown_(at, bow, fall, high(size), size);
+                let stands = at - down.x;
+                assert!(down.x > -1e-4, "over its line by {} at {at}, size {size}, fall {fall}", -down.x);
+                if before.is_finite() {
+                    let up = stands - before;
+                    assert!(up > -2e-5, "it climbs {} on its way down at {at}, size {size}, fall {fall}", -up);
+                    assert!(up < 0.15, "a break of {up} at {at}, size {size}, fall {fall}");
+                    drops.push(up);
+                }
+                before = stands;
+            }
+            drops.sort_by(|a, b| b.total_cmp(a));
+            let (all, steep) = (drops.iter().sum::<f32>(), drops[..drops.len() / 5].iter().sum::<f32>());
+            assert!((all - 12.0).abs() < 1.6, "it falls {all} for 12 of its line");
+            assert!(fall < 0.03 || steep > 0.5 * all, "size {size}, fall {fall}: {steep} of {all} on a fifth of its way");
+        }
+    }
+}
+
+/// None where it hardly falls, the higher the steeper and the wider it is; one step in five of a wide river a true fall, all of them where it runs down a wall, none on gentle ground.
+#[test]
+fn its_steps_are_as_its_fall_and_its_width() {
+    let of = Nothing::new();
+    let mut s = of.one();
+    assert_eq!(s.stepsOf_(0.001, 10.0).y, 0.0);
+    for half in [0.5, 3.0, 20.0] {
+        let all: Vec<_> = FALLS.iter().map(|f| s.stepsOf_(*f, half)).collect();
+        assert!(all.windows(2).all(|w| w[1].x >= w[0].x && w[1].y >= w[0].y), "half {half}");
+        assert!(all.iter().all(|a| (0.12..=25.0).contains(&a.x) && a.y < 0.9));
+    }
+    let mut falls = |fall: f32| (0..2000).filter(|k| s.stepFace_(*k as f32, 3, fall, 3.0) > 2.5).count();
+    let [gentle, steep, wall] = [0.015, 0.08, 0.45].map(&mut falls);
+    println!("true falls of 2000 steps: {gentle}, {steep}, {wall}");
+    assert!(gentle == 0 && (300..500).contains(&steep) && wall == 2000);
+}
+
+/// Eight places at once are answered as each alone.
+#[test]
+fn eight_places_answer_as_one() {
+    let of = Nothing::new();
+    let (mut alone, mut all) = (of.one(), eight::State::new(&of.0, &of.1, &of.2, &of.3, &of.4, &of.4, &of.4, &of.5));
+    for i in 0..400 {
+        let at = |k: usize| 7.0 + 0.013 * i as f32 + 1.7 * k as f32;
+        let fall = |k: usize| FALLS[(i + k) % FALLS.len()];
+        let got = all.stepDown_(M8::all(true), F8::of(core::array::from_fn(at)), F8::all(0.1), F8::of(core::array::from_fn(fall)), F8::all(high(2)), I8::all(2));
+        for k in 0..8 {
+            let one = alone.stepDown_(at(k), 0.1, fall(k), high(2), 2);
+            assert_eq!([got.x, got.y, got.z].map(|v| v.array()[k].to_bits()), [one.x, one.y, one.z].map(f32::to_bits), "{i}, {k}");
+        }
+    }
+}

@@ -23,9 +23,9 @@ Every sound mixed into the device's channels on the sound thread: points placed 
 - `sound/examples/cost/*`: what each part of the mixer costs, timed alone
 - `desk/examples/half_hour.rs`: how loud half an hour of play is, with no window
 
-**Door**: `Mixer` (`new`, `order`, `block`, `channels`, `ears`, `free`), `Order`, `Placing`, `Sides`, `HERE`, `POINTS`, `BEDS`, `STREAMS`, `LATEST`; `Ears` (`channels`), `Layout` (`speakers`, `of`, `on`), `HeadSet`, `HEADS`, `Binaural`, `pan`, `azimuth`, `Round`, `encode`, `decode_gain`, `virtual_ring`, `speaker_dir`; `Room`, `Tap`, `TAPS`, `OPEN`, `Echoes`; `Ear` (`minding`), `Range`, `sum`, the loudness constants; `Top` (`new`, `hold`, `gain`, `held`), `TOP`; `Rates` (`to`, `next`); `bed` (a wide sound begun, all its orders); `render`, `channel`, `level`, `band`, `write_wav`, `Between` (a hearing and its mixer with no device between them); `Order::Out`, `HUSHED`; `Meter` (`new`, `hear`, `steps`, `now`, `all`, `over`), `Loud`, `SILENT`; `BLOCK`, `RATE`; the filters of `dsp`; the crate's own list, `covers` and `living` in it ([what is heard](what-is-heard.md)).
+**Door**: `Mixer` (`new`, `order`, `block`, `channels`, `ears`, `free`), `Order`, `Placing`, `Sides`, `HERE`, `POINTS`, `BEDS`, `STREAMS`, `LATEST`; `Ears` (`channels`), `Layout` (`speakers`, `of`, `on`), `HeadSet`, `HEADS`, `Binaural`, `Ways` (`new`, `way`, `swap`, `feed`, `run`), `pan`, `azimuth`, `Round`, `encode`, `decode_gain`, `virtual_ring`, `speaker_dir`; `Room`, `Tap`, `TAPS`, `OPEN`, `Echoes`; `Ear` (`minding`), `Range`, `sum`, the loudness constants; `Top` (`new`, `hold`, `gain`, `held`), `TOP`; `Rates` (`to`, `next`); `bed` (a wide sound begun, all its orders); `render`, `channel`, `level`, `band`, `write_wav`, `Between` (a hearing and its mixer with no device between them); `Order::Out`, `HUSHED`; `Meter` (`new`, `hear`, `steps`, `now`, `all`, `over`), `Loud`, `SILENT`; `BLOCK`, `RATE`; the filters of `dsp`; the crate's own list, `covers` and `living` in it ([what is heard](what-is-heard.md)).
 
-Door sum: `b8b2fc73`
+Door sum: `3016893b`
 
 ## In and out
 
@@ -67,21 +67,21 @@ The browser's nodes (today's) cost a node an idea and run on the browser's clock
 
 ## Cost
 
-Timed alone, no other game open, 2026-12-23, and again on the 24th with the top held: no figure moved but the wood's, 1.7 where it was 2.7 (`cargo run --profile live -p sound --example cost`, in a turn with `--timing`): per cent of one core, the least of five times 4 s of sound.
+Timed alone, no other game open, 2026-12-23, and again on the 24th with the top held: no figure moved but the wood's, 1.7 where it was 2.7; the whole scenes and quiet again on the 27th, eight sounds at once through the ears (`Ways`) (`cargo run --profile live -p sound --example cost`, in a turn with `--timing`): per cent of one core, the least of five times 4 s of sound.
 
 | | Headphones | Two speakers | 7.1 |
 |---|---|---|---|
-| Nothing playing | 0.72 | 0.27 | 0.29 |
+| Nothing playing | 0.46 | 0.28 | 0.33 |
 | A point: a recording; leaves; the wind | 0.09 to 0.12 | 0.05 to 0.08 | 0.08 to 0.10 |
 | A point: a song; a caw; a brook; a coo; the jumper | 0.14 to 0.30 | 0.09 to 0.25 | 0.12 to 0.28 |
 | A point: three crickets, or three frogs | 0.35 to 0.37 | 0.29 to 0.32 | 0.32 to 0.35 |
 | A wide sound: leaves, the sea, surf, the wind | 0.16 to 0.22 | the same | the same |
 | A wide sound: a river; cicadas | 0.51; 0.64 | the same | the same |
 | A wide sound: frogs; crickets; bees | 1.13; 1.24; 1.31 | the same | the same |
-| **The full scene of its test** (24 points, 8 wide sounds, the echoes) | **5.0** | 3.5 | 4.3 |
-| A wood at dawn by a brook, as the game has it | 1.7 | 1.2 | 1.3 |
+| **The full scene of its test** (24 points, 8 wide sounds, the echoes) | **4.2** | 3.7 | 4.0 |
+| A wood at dawn by a brook, as the game has it, its trees near on the 27th | 1.5 | 1.3 | 1.4 |
 
-- **The test's aim, 5 % of a core, holds, with nothing to spare**: 4.96 % through headphones on the 25th (4.8 on the 24th), the dearest way out. It passes alone and fails on a busy machine (3.6 to 3.9 s a minute at 79 % of other work): run it in a turn with `--timing`. What is proposed to the owner: leave the aim at 5 %.
+- **The test's aim, 5 % of a core, holds, with some 0.8 % to spare since the 27th**: its test takes 2.49 s a minute through headphones, still the dearest way out (2.91 before), and 2.39 in 7.1; 3.0 at the most. It passes alone and fails on a busy machine (3.6 to 3.9 s a minute at 79 % of other work): run it in a turn with `--timing`. What is proposed to the owner: leave the aim at 5 %.
 - **A point costs 0.1 to 0.4 %, 0.2 as a rule.** Sixteen more than the 24 there are would take some 3 %: over the aim. What a step wants more of is found in the wide insects, frogs and bees: each costs as much as five to eight points, for being twelve callers and more on four sides (what the sound's plan makes of them as near callers, S6, takes their place).
 - **Quiet costs no more than nothing playing**: no slowing of the processor by numbers near nought was found.
 - The game's side, what is heard worked out and sent: 8 µs a beat. The meter, on two channels: 0.16 %.

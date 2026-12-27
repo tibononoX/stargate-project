@@ -75,6 +75,8 @@ pub struct Scene {
     pub person: crate::person::Person,
     /// What the jumper's HUD lays on the land; what is seen of its speed, and its HUD.
     pub(crate) onland: crate::onland::OnLand,
+    /// Its world's clouds from high up.
+    pub(crate) clouds: crate::clouds::Clouds,
     pub(crate) sped: crate::sped::Sped,
     pub(crate) hud: crate::hud::Hud,
     /// Its hologram in hover, the picture the HUD lays on the glass.
@@ -97,6 +99,8 @@ pub struct Scene {
     pub(crate) land_clear: f64,
     /// Which of its pieces drawn lie round the eye (`rings::Under`).
     pub(crate) land_under: crate::rings::Under,
+    /// What crossed the ground near the eye, as the card was told.
+    pub(crate) tracked: crate::tracked::Tracked,
     /// Their pictures from all sides, once the first is made.
     pub(crate) pictured: Option<crate::pictured::Pictured>,
     /// How much of the sun's disc all that stands leaves seen.
@@ -203,6 +207,7 @@ impl Scene {
             gate: Default::default(),
             person: Default::default(),
             onland: Default::default(),
+            clouds: Default::default(),
             sped: Default::default(),
             hud: Default::default(),
             holo: Default::default(),
@@ -217,6 +222,7 @@ impl Scene {
             land_whole: true,
             land_clear: f64::INFINITY,
             land_under: Default::default(),
+            tracked: Default::default(),
             sun_seen: crate::sunseen::SunSeen::new(device),
             sun_laid: false,
             hidden: crate::layers::Layers::ALL,
@@ -483,7 +489,9 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
 pub(crate) type Through = crate::through::Block;
 
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
-const WAITED: [&str; 43] = [
+const WAITED: [&str; 50] = [
+    // (A world's clouds, its weather's map: `Scene::clouds_put`.)
+    "clouded_", "u_cloudShapes", "weatherHeld_", "u_weather", "u_weatherColumns", "u_weatherNear", "u_weatherNearColumns",
     "wrn",
     "gatesOf", "dh", "u_symbols", "hzn", "sht", "u_phaseMap", "u_disc_", "fom", "blr", "u_drawn", "pff", "lyd", "u_picture", "u_plumeDeep", "trp", "u_ways", "u_clouds", "u_wall", "u_was",
     "u_halved", "u_glowFrom", "whitened", "prs", "shp", "u_sunDeep", "u_glyphs", OTHERS[0][0], OTHERS[0][1], OTHERS[1][0], OTHERS[1][1], OTHERS[2][0], OTHERS[2][1],

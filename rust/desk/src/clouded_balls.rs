@@ -1,0 +1,216 @@
+//! Clouds on a world seen as a ball in the sky: laid into its ground's picture (`afar.rs`) on a job's thread, from its own weather, and made again as that goes on. The sky's own
+//! program knows nothing of them (`clouded.rs` has those of the worlds near enough for a scene of their own).
+use std::sync::Arc;
+
+use base::jobs::{Asked, Need, Pool, State};
+use draw::clouds::shapes;
+use rules::light::reflects;
+use world::weather::systems::{Lows, Made, Systems, Systems_, over};
+use world::weather::{Hours, Table};
+use world::worlds::Placed;
+
+/// How many points a face its weather is asked at, whatever its picture has.
+const ASKED: usize = 128;
+/// Made again once its weather is so many hours on.
+const OLD: f64 = 1.0;
+/// How wide the shapes its clouds are cut to are laid, km.
+const WIDE: [f64; 2] = [610.0, 227.0];
+
+/// What a world's clouds are made of, its ground's picture as it was baked: so little that the world itself is let go of.
+struct Under {
+    numbers: world::given::World_,
+    table: Table,
+    made: Made,
+    wet: f32,
+    km: f64,
+    begins: [f64; 3],
+    ground: Vec<u8>,
+    side: usize,
+    shapes: Arc<Vec<u8>>,
+}
+/// Of one world: its world till they are begun, what they are made of from then on; which hour of its weather its picture has.
+pub struct Cloudy {
+    place: Option<Arc<Placed>>,
+    under: Option<Arc<Under>>,
+    making: Option<Asked<(Arc<Under>, Vec<u8>)>>,
+    hour: f64,
+}
+/// The way of a point of a face (+x, -x, +y, -y, +z, -z), as `pass/globed.wgsl` `cubeWay` bakes it.
+fn way(face: usize, s: f64, t: f64) -> [f64; 3] {
+    let v = match face {
+        0 => [1.0, -t, -s],
+        1 => [-1.0, -t, s],
+        2 => [s, 1.0, t],
+        3 => [s, -1.0, -t],
+        4 => [s, -t, 1.0],
+        _ => [-s, -t, -1.0],
+    };
+    let l = base::sums::length(v);
+    v.map(|c| c / l)
+}
+/// How much the masses' noise stands at a place, 0 to 1: between the points of the block round it.
+fn stands(block: &[u8], p: [f64; 3]) -> f32 {
+    let n = shapes::SIDE;
+    let at = p.map(|v| v.rem_euclid(1.0) * n as f64 - 0.5);
+    let (c, f) = (at.map(|v| v.floor()), at.map(|v| (v - v.floor()) as f32));
+    let mut sum = 0.0;
+    for k in 0..8usize {
+        let by = [k & 1, k >> 1 & 1, k >> 2];
+        let [x, y, z] = core::array::from_fn(|i| (c[i] as i64 + by[i] as i64).rem_euclid(n as i64) as usize);
+        let share: f32 = (0..3).map(|i| if by[i] == 1 { f[i] } else { 1.0 - f[i] }).product();
+        sum += share * f32::from(block[4 * ((z * n + y) * n + x)]);
+    }
+    sum / 255.0
+}
+/// Light as a byte of a picture.
+fn byte(light: f64) -> u8 {
+    let v = if light <= 0.003_130_8 { 12.92 * light } else { 1.055 * light.powf(1.0 / 2.4) - 0.055 };
+    (v.clamp(0.0, 1.0) * 255.0 + 0.5) as u8
+}
+impl Under {
+    fn of(p: &Placed, ground: Vec<u8>, side: usize, shapes: Arc<Vec<u8>>) -> Under {
+        let begins = crate::clouded::begins(p.mapped.facts.seed).map(f64::from);
+        Under { numbers: p.numbers, table: p.mapped.plan.weather.clone(), made: p.weather(), wet: crate::clouded::wet(p) as f32, km: p.mapped.map.radius_km, begins, ground, side, shapes }
+    }
+    /// How much of a point is covered, how bright its clouds: its weather there.
+    fn asked(&self, told: &Systems_, d: [f64; 3]) -> [f32; 2] {
+        let o = over(&self.numbers, told, d, self.table.land_at(d));
+        let [low, middle, high, tower] = [o.low, o.middle, o.high, o.tower].map(|c| self.wet * c);
+        let bare = (1.0 - 0.8 * low) * (1.0 - 0.92 * middle) * (1.0 - 0.35 * high) * (1.0 - 0.97 * tower);
+        [1.0 - bare, 0.6 + 0.2 * middle.max(tower)]
+    }
+    /// Its picture at an hour of its weather, every size one after the other, each its six faces in turn.
+    fn at(&self, hours: f64) -> Vec<u8> {
+        let (mut room, mut all, mut told) = (Lows::new(), Systems::new(), Box::new(<Systems_ as base::bytemuck::Zeroable>::zeroed()));
+        self.made.at(&self.table, hours, &mut room, &mut all);
+        all.give(&self.made.tracks, &mut told);
+        let mid = |i: usize, n: usize| (2 * i + 1) as f64 / n as f64 - 1.0;
+        let covers: Vec<[f32; 2]> = (0..6 * ASKED * ASKED).map(|k| self.asked(&told, way(k / (ASKED * ASKED), mid(k % ASKED, ASKED), mid(k / ASKED % ASKED, ASKED)))).collect();
+        let (side, light): (usize, [f64; 256]) = (self.side, core::array::from_fn(|c| reflects(c as f64 / 255.0)));
+        let mut out = self.ground.clone();
+        for (k, px) in out.chunks_exact_mut(4).enumerate() {
+            let (face, i, j) = (k / (side * side), k % side, k / side % side);
+            let [mut much, bright] = between(&covers[face * ASKED * ASKED..][..ASKED * ASKED], [i, j], side);
+            if much < 0.004 {
+                continue;
+            }
+            if side > ASKED {
+                let d = way(face, mid(i, side), mid(j, side));
+                let shape = WIDE.map(|w| stands(&self.shapes, core::array::from_fn(|c| d[c] * self.km / w + self.begins[c])));
+                let shape = 0.5 + 0.5 * (0.8 * (0.5 * (shape[0] + shape[1]) - 0.5) / (0.2887 * 0.707)).tanh();
+                much = ((shape - 1.0 + 1.08 * much) / 0.3).clamp(0.0, 1.0);
+            }
+            let (much, bright) = (f64::from(much), f64::from(bright));
+            for c in &mut px[..3] {
+                *c = byte(light[usize::from(*c)] * (1.0 - much) * (1.0 - 0.3 * much) + bright * much);
+            }
+        }
+        sizes(out, side)
+    }
+}
+/// What lies between a face's points at the one `i`, `j` of `side` a side.
+fn between(covers: &[[f32; 2]], at: [usize; 2], side: usize) -> [f32; 2] {
+    let [x, y] = at.map(|v| ((v as f32 + 0.5) * ASKED as f32 / side as f32 - 0.5).clamp(0.0, (ASKED - 1) as f32));
+    let (i, j) = (x as usize, y as usize);
+    let (u, v, i1, j1) = (x - i as f32, y - j as f32, (i + 1).min(ASKED - 1), (j + 1).min(ASKED - 1));
+    core::array::from_fn(|c| {
+        let g = |i: usize, j: usize| covers[j * ASKED + i][c];
+        (1.0 - v) * ((1.0 - u) * g(i, j) + u * g(i1, j)) + v * ((1.0 - u) * g(i, j1) + u * g(i1, j1))
+    })
+}
+/// Six faces one after the other, then their halves, down to the least a kept ground has.
+fn sizes(faces: Vec<u8>, side: usize) -> Vec<u8> {
+    let (mut all, mut from, mut side) = (faces, 0, side);
+    for _ in 1..draw::globed::levels(side as u32) {
+        let half = side / 2;
+        for k in 0..6 * half * half * 4 {
+            let (c, p) = (k % 4, k / 4);
+            let (face, x, y) = (p / (half * half), 2 * (p % half), 2 * (p / half % half));
+            let at = |i: usize, j: usize| u32::from(all[from + 4 * (face * side * side + (y + j) * side + x + i) + c]);
+            all.push(((at(0, 0) + at(1, 0) + at(0, 1) + at(1, 1) + 2) / 4) as u8);
+        }
+        from += 6 * side * side * 4;
+        side = half;
+    }
+    all
+}
+impl Cloudy {
+    /// A frame: its picture, when there is one newer than the last; one asked for as its weather goes on. `ground`: its faces as they were baked, once they are read back.
+    pub fn beat(&mut self, pool: &Pool, ground: &mut Option<Vec<u8>>, shapes: &Arc<Vec<u8>>, time: f64) -> Option<Picture> {
+        if let Some(job) = &mut self.making {
+            return match job.take() {
+                State::Waiting => None,
+                State::Done((under, picture)) => {
+                    (self.under, self.making) = (Some(under), None);
+                    Some(Picture(picture))
+                }
+                State::Failed => {
+                    self.making = None;
+                    None
+                }
+            };
+        }
+        let hours = Hours::of(time).told();
+        if (hours - self.hour).abs() < OLD {
+            return None;
+        }
+        self.making = if let Some(u) = self.under.clone() {
+            Some(pool.ask(Need::Idle, move |_| (u.clone(), u.at(hours))))
+        } else {
+            let (place, faces) = (self.place.clone()?, ground.take()?);
+            self.place = None;
+            let (side, shapes) = (((faces.len() / 24) as f64).sqrt().round() as usize, shapes.clone());
+            Some(pool.ask(Need::Ahead, move |_| {
+                let u = Arc::new(Under::of(&place, faces, side, shapes));
+                let picture = u.at(hours);
+                (u, picture)
+            }))
+        };
+        self.hour = hours;
+        None
+    }
+}
+/// A ground with its clouds, every size of it.
+pub struct Picture(Vec<u8>);
+impl Picture {
+    /// Onto its cube.
+    pub fn put(&self, queue: &wgpu::Queue, cube: &wgpu::Texture) {
+        let mut from = 0;
+        for level in 0..cube.mip_level_count() {
+            let side = cube.width() >> level;
+            let long = (6 * side * side * 4) as usize;
+            let into = wgpu::TexelCopyTextureInfo { mip_level: level, ..cube.as_image_copy() };
+            let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(4 * side), rows_per_image: Some(side) };
+            queue.write_texture(into, &self.0[from..from + long], layout, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 6 });
+            from += long;
+        }
+    }
+}
+impl crate::afar::Afar {
+    /// The clouds a world's ball is to have: none with the weather's switch off, or where its air holds none.
+    pub(crate) fn cloudy_of(&self, place: &Arc<Placed>) -> Option<Cloudy> {
+        let any = self.clouds.is_some() && crate::clouded::wet(place) > 0.0;
+        any.then(|| Cloudy { place: Some(place.clone()), under: None, making: None, hour: f64::NEG_INFINITY })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Each size is there, whole, down to the least a kept ground has, and holds what it halves.
+    #[test]
+    fn every_size_of_a_picture_is_there() {
+        let side = 32;
+        let all = sizes(vec![77; 6 * side * side * 4], side);
+        assert_eq!(all.len(), 4 * 6 * (32 * 32 + 16 * 16 + 8 * 8));
+        assert!(all.iter().all(|b| *b == 77));
+    }
+    /// A byte made light and back is itself.
+    #[test]
+    fn a_ground_with_no_cloud_over_it_stays_as_it_was() {
+        for c in 0..=255u8 {
+            assert_eq!(byte(reflects(f64::from(c) / 255.0)), c);
+        }
+    }
+}

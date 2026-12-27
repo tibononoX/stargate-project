@@ -43,6 +43,8 @@ pub struct Ahead {
     pub(crate) growing: Option<base::jobs::Asked<Forest>>,
     /// Its relief's pages may be wanted soon (`beside.rs`): what makes them no longer gives way to the frame.
     pub(crate) hurries: Arc<AtomicBool>,
+    /// Its clouds from high up (`clouded.rs`).
+    pub(crate) clouded: crate::clouded::Clouded,
 }
 impl Ahead {
     /// Its woods and what lies among them begun, once: each kind grown on the jobs' threads before one is there (9c, w), not from the switch on. Through
@@ -228,7 +230,7 @@ impl Making {
         if self.made.capacity() == 0 {
             self.made.reserve(SCENES);
         }
-        self.made.push(Ahead { id, world, over, scene, moment: Moment::default(), count: self.count, times: None, whole: false, wants_whole: false, making_whole: None, growing: None, hurries: Default::default(), far: Default::default(), season: None, forest: None });
+        self.made.push(Ahead { clouded: Default::default(), id, world, over, scene, moment: Moment::default(), count: self.count, times: None, whole: false, wants_whole: false, making_whole: None, growing: None, hurries: Default::default(), far: Default::default(), season: None, forest: None });
     }
     /// The world left at a switch kept as made, its sky and its land as they were (`over`): its land drawn beside the one gone over to from the
     /// first frame (the seamless-travel rule), none of it made again. Its scene is opened anew, as one made ahead is (`window`: its size and the
@@ -250,6 +252,7 @@ impl Making {
             Some(a) => {
                 a.over.land.afar.bakes.clear();
                 a.over.land.afar.all = true;
+                a.scene.clouds_from(&card.device, was)?;
                 a.scene.pieces_from(&card.device, &card.queue, was)
             }
             None => Ok(()),
