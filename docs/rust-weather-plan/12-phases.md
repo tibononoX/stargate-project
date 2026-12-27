@@ -14,6 +14,11 @@ written ([rust-plan 06](../rust-plan/06-the-phases.md)), its line on the status 
 (some ms) made by a job as the world is placed (`world/src/weather/of_a_world.rs`); `weatherSeen` (`draw/shaders/weather_seen.wgsl`) read by the air's sum, so the map's views (`READ`) go in a group the frame's programs share, or in the
 pass's own, and through `draw/src/dxil.rs`, whose registers count the shared layouts (the map's own two programs go round it: `Order::runner`).
 
+**Weather 4 is begun** (2026-12-27, behind its switch: `--weather`, or the order `weather on` in a driven copy): its rule and its pass are written and joined to the game, **not built, looked at or timed yet**
+([its page](../../rust/docs/systems/clouds-from-high-up.md)). It is a pass over the finished frame by its depth, not a layer in the air's sum: the frame's other programs stay as they are, so the switch off costs nothing.
+**What is left of it**: the build; the pictures from orbit, at the day's edge, from a moon, from 100 km over an overcast world (its stars kept); the numbers set by them (`clouded.wgsl`: `MASSES_`, `HEAPS_`, `cut_`'s edges, `thickness_`;
+`desk/src/clouded.rs`: `FROM`, `block`, `wet`); its cost in a `--timing` turn; its page's door sum (`tools -- docs`). Then what it does not have: worlds beside this one and dots by their own maps; what the clouds hide along each body's way.
+
 **Hours** are Claude's own, **a guess: some 50 to 85 h in all**, whole hours a phase since the owner's overview reads them so. They are the first guesses read at the pace measured since, each phase's figure its share of it, rounded: the Rust plan's phases with a look
 or a feel took 92 % of the middle of their guess, those of rules, sound and screens 21 % ([part 18](18-the-check-of-2026-12-23.md), 5); the time between sessions is not in them.
 **Each phase is judged by its tests and by Claude's own few aimed pictures**, held to numbers;

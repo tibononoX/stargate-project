@@ -97,7 +97,7 @@ In brackets, what holds it; "read" means nobody but the one who reads the change
 | the night's stars, the Milky Way | [the galaxy's sky](systems/the-galaxys-sky.md) |
 | another planet of a system, a moon, as a world | [other worlds](systems/other-worlds.md) |
 | what a star looks like, its colour, its flares; how a sky's suns are drawn and light it, a corona, the eye's white; stars, planets, moons, where they are, an eclipse; where a sky's bodies are, from any world | [a sun's face](systems/a-suns-face.md); [the suns in a sky](systems/the-suns-in-a-sky.md); [star systems](systems/star-systems.md); [the bodies of a sky](systems/the-bodies-of-a-sky.md) |
-| the weather, the wind, lightning, wet ground | [weather and wet ground](systems/weather-and-ground.md), [its sheets](recipes/a-sheet-of-the-weather.md); [its map on the card](systems/the-weathers-map.md) |
+| the weather, the wind, lightning, wet ground | [weather and wet ground](systems/weather-and-ground.md), [its sheets](recipes/a-sheet-of-the-weather.md); [its map on the card](systems/the-weathers-map.md); [its clouds from high up](systems/clouds-from-high-up.md) |
 | what a gate does, a glyph, an address | [the gates' engine](systems/the-gates-engine.md) |
 | the colour of a world's plants, rock and soil | [the land's colours](systems/the-lands-colours.md) |
 | a number every rule of land reads; a world's trees' species; one tree's wood; a world's rocks, the plants among them | [a world's numbers](systems/a-worlds-numbers.md); [a world's species](systems/a-worlds-species.md); [a tree grown](systems/a-tree-grown.md), [meshed](systems/a-tree-meshed.md), [drawn](systems/trees-drawn.md); [rocks made](systems/rocks-made.md), [plants made](systems/plants-made.md), [drawn](systems/things-drawn.md) |
