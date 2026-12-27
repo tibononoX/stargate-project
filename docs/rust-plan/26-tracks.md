@@ -115,7 +115,8 @@ colour there is kept level (the view darkens a hollow by its share of the depth:
 
 ### T4. A new print paints its own small box
 
-**Built, 2026-12-27** (`rings.rs` `again`, `parts_within`, `painted_part`): boxes of 0.9 m, two a frame, in the five rings down to 6 cm a point. Prints left together are not painted together: each its own box.
+**Built, 2026-12-27** (`rings.rs` `again`, `parts_within`, `painted_part`): boxes of 0.9 m, two a frame, in the five rings down to 6 cm a point. Prints left together are not painted together: each its own box. The strong test holds, to the byte, prints told at once too. **Timed**, a walk over snow at 1600 x 900, before and after, twice: 60 frames a second held in all, the longest 17.2 to 17.4 ms before, 17.1 to 17.2 after.
+With the limit of 60 on, so what it takes under that is not told; nor at 2560 x 1440.
 
 - Now a tile is painted whole or not at all: 2.5 ms for a 30 cm print, in each ring. **Instead**: a box of 0.8 m round the print, cut out by a scissor in both passes (`lay` and `paint` of `rings.rs`), the tile's own view kept. In the first ring that is 205 points
   a side, a sixth of a tile, 0.4 ms; a quarter of that in the next; 0.55 ms in all four rings [sum].
@@ -148,7 +149,7 @@ has, however fast the game's clock turns it). Mud 10 days, crust 20, earth 4, da
 ### T7. There again on coming back
 
 **Built, 2026-12-27** (`desk/src/walked.rs` `Walked`; `sim/src/tracks.rs` `written`, `read`): a file a world in `rust/tracks/`, beside `settings.json` (a driven copy's in its own folder), 19 bytes a print (how long it lasts with it), so 156 KB a full world,
-2.5 MB sixteen of them. Read as one comes to a world; written on a thread of its own each half minute if anything new was left, as one goes to another world, as the game closes. Seen in an open copy closed and opened again: the prints on snow and on sand are there. In a browser
+2.5 MB sixteen of them. Timed: 0.15 ms of a frame at the most as it is written, 1.5 ms beside it, some 6 ms once as one comes back to a full world. Read as one comes to a world; written on a thread of its own each half minute if anything new was left, as one goes to another world, as the game closes. Seen in an open copy closed and opened again: the prints on snow and on sand are there. In a browser
 nothing is kept past the page: to be done with the browser version, if it is wanted (and then said in /legal).
 
 - A file a world, beside `settings.json`, written on leaving it and as the game closes, through the way files are kept safely there (`desk/src/files.rs` `keep`). Never each step.
