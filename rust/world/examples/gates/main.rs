@@ -1,6 +1,6 @@
-//! How fine a sight each gate has before it, world after world (docs/rust-plan/29-where-gates-stand.md, GP1): `gates <threads> <first seed> <how many> <a file> [as-drawn]`, a line a
-//! gate//! in the file (its seed, its biome, its score, each part of it, the sight it shows, how high its skyline is, how steep its ground), then what they have between them. No
-//! game, no card. `rust/world/examples/gates/as_they_were.tsv`: the 200 of seeds 1 to 200 before any was turned (`as-drawn`: facing as their seeds drew them).
+//! How fine a sight each gate has before it, world after world (docs/rust-plan/29-where-gates-stand.md, GP1): `gates <threads> <first seed> <how many> <a file> [as-drawn]`,
+//! a line a gate in the file (its seed, its biome, its score, each part of it, the sight it shows, how high its skyline is, how steep its ground), then what they have
+//! between them. No game, no card. `as-drawn`: each facing as its seed drew it, turned to nothing. `rust/world/examples/gates/as_they_were.tsv`: seeds 1 to 200 so.
 use std::error::Error;
 use std::sync::Arc;
 use std::time::Instant;

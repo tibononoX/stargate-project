@@ -13,7 +13,10 @@ Where a gate can stand on its planet, where its seed draws it, and what it is th
 - `world/src/map/covers.rs`
 - `world/rules/gateLand.wgsl`
 - `world/rules/mapCover.wgsl`
+- `world/src/worlds/trodden.rs`: its ground judged as it is drawn, and the way it is turned
+- `world/src/worlds/view.rs`: what one sees as one comes out of it, scored
 - `world/tests/place.rs`
+- `world/examples/gates/`: the views of so many gates told, `as_they_were.tsv` those of seeds 1 to 200 before any was turned
 - `world/examples/flat_spot.rs`: finds where in the relief's pattern every gate stands; run again when a rule of the relief changes
 
 **Door**: `place`: `Places` (`new`, `draw`, `place_at`, `spot`), `Placed`, `dangers_of`, `placed_environment`, the trait `Finest`; `covers`: `MapCovers` (`cover_at`, `biome_at`), `There`, `QuickBiome`; `own`: `Carved` (`of`, `at`), `Own` (`new`, `standing`, `drawn`, `bare`, `fine`, `lattice`); `rolling`: `mid_of`, `mid_shift`, `grows`.
@@ -32,6 +35,11 @@ In: a map, its environment, its gravity, what its sky does to people. `draw` is 
   today's none of these, and today's spot (`OWN_AT`).
 - One of those cells is drawn, four times likelier where people could live, twice by water; then a place in it; then, with its tiles, places round one till one is flat enough: the ground of its own 20 m, and half the slope its squares tell for the 800 m round it, which the spurs, gullies and crests run down (`tiles/finest.rs`; since rust-plan/18, A5: by its own 20 m alone, world 2's stood on 5.6°).
 - **What passes is then judged as it is drawn** (`worlds/trodden.rs`, since A6): its world made as if its gate stood there, facing as it would, and its ground read 16 ways round at 5, 10 and 20 m. A guess from its squares let three gates of twelve stand on 2 to 4°. Not on land held to today's.
+- **It is then turned to the best of what lies round it** (`Trodden::turned`; docs/rust-plan/29, GP2; the owner, 2026-12-27: "most of them to offer a really pretty sight once you arrive"). One comes out the way it faces (`+z` of its chart). `view::Panorama` reads the land along
+  rays to 60 km (its height, its water, its covers) and says what shows over what stands before it; `Panorama::view` tells eight parts of a view, 0 to 1, `score` weighs them (`PARTS`: a first guess, to be set on pictures in GP7). The small land round a gate turns with it, so 72 ways are looked
+  at by the land as it lies for one, and the best four, and as it was drawn, by the land as it lies for each; the best whose own ground is still level is taken. Its near land by its finest squares, past 4.5 km by the level above (`Ground::coarse`), far fewer to make. Its score is rounded to a
+  thousandth, the first of equals: every machine turns it alike. `Stand::Unturned`: as its seed drew it, to compare.
+- **`place::RULE`** counts the rules that placed the gates: one more each time a gate may stand or face otherwise, so that what is kept of a visit (`desk/src/resume.rs`) from before is told apart.
 - No such cell: the gentlest dry one; none dry: the highest.
 - Its biome is its sea, its sea's ice, or the cover that has most of the place by the land's own covers, without the field that breaks their borders nor what water or fire lays.
 
