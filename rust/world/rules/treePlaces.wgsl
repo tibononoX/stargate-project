@@ -215,7 +215,13 @@ fn smallNestKept_(q: vec3f, cover: i32, rock: f32) -> f32 {
 }
 
 // How many of the ferns offered (`mayBe`) are kept: thick in a wood's damp dells and pits (woodland.wgsl), few between them.
-fn fernsKept_() -> f32 { return select(1.0, mix(0.07, 1.0, dampOfWoods_()), world_.ownForms_ > 0.0); }
+// Lush in stretches some 100 m across too, wherever they lie, and some damp places with few, so that no wood is the same all over (the owner, 2026-12-27).
+fn lushHere_(q: vec3f) -> f32 { return 0.7 * lookAt_(16, LOOK16_, q, 46) + 0.3 * lookAt_(7, LOOK7_, q, 31); }
+fn fernsKept_(q: vec3f) -> f32 {
+  if (world_.ownForms_ <= 0.0) { return 1.0; }
+  let lush: f32 = lushHere_(q);
+  return mix(0.05, 1.0, max(dampOfWoods_() * mix(0.3, 1.0, smoothstep(0.28, 0.42, lush)), smoothstep(0.52, 0.64, lush)));
+}
 // (As today's were kept.)
 fn keptToday_(kind: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f32, big: f32, cover: i32, summer: f32, rock: f32, wets: f32, near: f32, clump: f32) -> f32 {
   if (isBare() > 0.5 && (kind == 0 || kind == 9 || kind == 10 || kind == 14 || kind == 15 || kind == 16 || kind == 17 || kind == 18 || kind == 19 || kind == 20 || kind == 21 || kind == 22 || kind == 23 || kind == 24 || kind == 25 || kind == 26 || kind == 27 || kind == 28 || kind == 29 || kind == 30 || kind == 31 || kind == 32 || kind == 33 || kind == 34 || kind == 35 || kind == 36 || kind == 37 || kind == 38 || kind == 39 || kind == 40 || kind == 41 || kind == 42)) {
@@ -241,7 +247,7 @@ fn keptToday_(kind: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f
       t2_ = 0.0;
     }
     // (Thick in a wood's damp dells and pits, few between them.)
-    return t2_ * fernsKept_();
+    return t2_ * fernsKept_(q);
   }
   if (kind == 9 || kind == 17) {
     return select(0.0, trees, woodedOf_(cover) > 0.0);
