@@ -18,7 +18,7 @@ Part of [the water made anew](../28-water.md). Read on 2026-12-27 in the code (p
 | **Wet ground, puddles' shine** | `sea.wgsl` `wetShine`; `made/crowns.wgsl` `woodsMirrored_` | A film of water on the ground: the sky by its slant, the trees' colour under a wood [P] |
 | **Sound** | [the sound](../21-the-sound/09-what-was-built.md) | The sea and its surf, a still shore that laps by its wind, rivers by their run |
 | **Tides** | `rules/src/history.rs` `tides_of`; `map/shapes.rs` | A world's tides against the Earth's, from its moons and star (mass × radius⁴ over distance³). They choose a mouth's kind and lay tidal flats. **The sea's level never moves** [C] |
-| **Bodies in it** | `sim/` | One walks through any water onto its bed ([backlog 03](../../backlog/03-what-waits-3.md)); the jumper's altimeter meets the sea's top (`flying.rs` `Land`). Not followed further |
+| **Bodies in it** | `sim/` | One walks through any water onto its bed ([backlog 03](../../backlog/03-the-3d-game.md)); the jumper's altimeter meets the sea's top (`flying.rs` `Land`). Not followed further |
 
 What it costs today, ms a frame for the land's colour at 2560 by 1440 on the owner's card [P: [the sea as it is seen](../../../rust/docs/systems/the-sea-seen.md), 2026-12-24]: standing by a cold sea 2.7, over it from 1 km 3.0, a warm sea from 200 m 2.8, a planet of seas from 900 km 2.4. The waves' table worked out at each pixel was 1.5 ms: it is kept as numbers. Looking for the shore's trees from each pixel was 2.2 ms: ruled out.
 
