@@ -340,7 +340,7 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     if shown.page == Page::Sessions {
         look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Up Down", "the sessions", 0.85);
     }
-    if within && shown.plan.as_ref().is_some_and(|p| p != WHOLE) {
+    if plans::whole(shown) {
         look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Up Down", "the phases", 0.85);
     }
     if shown.page == Page::Issues {

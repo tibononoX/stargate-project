@@ -71,6 +71,10 @@ pub fn shut_one(shown: &mut Shown) -> bool {
     }
     was
 }
+/// Whether that is one plan.
+pub fn whole(shown: &Shown) -> bool {
+    inside(shown) && shown.plan.as_ref().is_some_and(|p| p != WHOLE)
+}
 pub fn all(shown: &mut Shown) {
     (shown.plan, shown.phase) = (None, None);
 }
@@ -258,7 +262,8 @@ const ROW: f32 = 1.55;
 fn tall(one: &Planned, area: &str) -> f32 {
     let (hand, _, next) = told(one);
     let rows = hand.len() + usize::from(next.is_some());
-    if area.is_empty() { 5.6 } else { 6.9 } + if rows == 0 { 0.0 } else { 0.4 + rows as f32 * ROW }
+    let head = if area.is_empty() { 5.6 } else { 6.9 };
+    if rows == 0 { head } else { head + 0.4 + rows as f32 * ROW }
 }
 /// A plan: its name, whose it is, a piece a phase, what is in hand of it and what comes next. A click opens it, one on a phase at that phase.
 fn card(ui: &mut Ui, r: Rect, one: &Planned, area: &str, shown: &mut Shown) {
