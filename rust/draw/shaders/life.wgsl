@@ -27,7 +27,7 @@ fn sunRestless_(k: i32, n: vec3f, fine: f32) -> vec3f {
   for (var i = 0; i < i32(suns_.sun[k].close.y); i++) {
     let off = n - suns_.sun[k].places[i].xyz;
     let off_ = dot(off, off);
-    if (off_ > 0.36) { continue; }
+    if (off_ > 0.46) { continue; }
     let at = sunPlace_(k, i);
     let wide = at.reach;
     dark = max(dark, sunFilament_(k, i, at, n, fine));
@@ -38,7 +38,8 @@ fn sunRestless_(k: i32, n: vec3f, fine: f32) -> vec3f {
     let up_ = dot(off, suns_.sun[k].north.xyz);
     let d = sqrt(near + 1.2 * up_ * up_ / (wide * wide)) + ragged;
     core = max(core, (0.6 + 0.4 * at.b.z) * (1.0 - smoothstep(0.25, 1.15, d)));
-    moat = max(moat, smoothstep(0.8, 1.35, d) * (1.0 - smoothstep(1.5, 2.6, d)));
+    // (Gone before it is looked for no more: its ragged edge reaches further than that in places, and was cut along a ring.)
+    moat = max(moat, smoothstep(0.8, 1.35, d) * (1.0 - smoothstep(1.5, 2.6, d)) * (1.0 - smoothstep(5.0, 9.0, near)));
   }
   return vec3f(core, moat * (1.0 - core), dark);
 }

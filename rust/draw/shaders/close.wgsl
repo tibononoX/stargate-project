@@ -128,7 +128,7 @@ fn sunDrawn_(k: i32, at_: SunAt_, n: vec3f) -> SunAt_ {
     for (var i = i32(suns_.sun[k].disc.w); i < i32(suns_.sun[k].close.y); i++) {
       let from_n = n - suns_.sun[k].places[i].xyz;
       let reach = 3.2 * suns_.sun[k].places[i].w;
-      if (dot(from_n, from_n) >= reach * reach) { continue; }
+      if (dot(from_n, from_n) >= 1.05 * reach * reach) { continue; }
       let from_ = (under - sunOwn_(k, suns_.sun[k].places[i].xyz)) + at_.off;
       let x = min(length(from_) / reach, 1.0);
       let off = from_ * (pow(max(x, 0.2), -0.42) - 1.0);

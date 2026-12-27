@@ -203,6 +203,60 @@ fn nothing_over_a_star_is_cut() {
     }
 }
 
+/// Nor is anything on its ground: walked across out of each of its restless regions, its threads and how much of a region, of the dark about one and of a filament there is change
+/// by degrees, from far and from close.
+#[test]
+fn nothing_on_a_star_is_cut() {
+    let mut told = Told::default();
+    told.white[3] = 1.0;
+    let its = &mut told.sun[0];
+    (its.edge, its.disc, its.shape) = ([0.4, 0.5, 0.65, 0.3], [1.0; 4], [1.0; 4]);
+    (its.north, its.prime, its.close) = ([0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 77.0], [12.3, 14.0, 1.0, 0.0]);
+    (its.low, its.high, its.pace) = ([1.0, 1.0, 1.0, 0.0], [1.0; 4], [900.0, 2e-3, 1.4e-4, 1.0]);
+    its.spots[0] = [0.48, 0.36, 0.8, 0.12];
+    its.settled();
+    // (None: from far, each walk out of its own region. Else from half a radius over that one.)
+    for near in [None, Some(0usize), Some(4), Some(9)] {
+        if let Some(i) = near {
+            let [x, y, z, _] = told.sun[0].places[i].map(f64::from);
+            told.sun[0].lies_under([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]], [-x, -y, -z], 0.5);
+        }
+        let run = format!(
+            "
+@compute @workgroup_size(1) fn run(@builtin(global_invocation_id) id: vec3u) {{
+  let i = select(i32(id.x) % 14, {i}, {is_near});
+  let up = normalize(suns_.sun[0].places[i].xyz);
+  let right = normalize(cross(up, vec3f(0.3, 0.9, 0.2)));
+  let round_ = 0.7 + 0.157 * f32(id.x);
+  let side = right * cos(round_) + cross(right, up) * sin(round_);
+  var moved = vec3f(0.0);
+  var had = vec3f(0.0);
+  var worst = vec4f(0.0);
+  for (var j = 0; j < 6000; j++) {{
+    let off = 1e-4 * f32(j);
+    let n = up * cos(off) + side * sin(off);
+    let t = select(-up, normalize(n - 1.5 * up), {is_near});
+    let at = sunAt_(0, t, -up, n);
+    let now = sunDrawn_(0, at, n).off - at.off;
+    let has = sunRestless_(0, n, 2e-3);
+    if (j > 0) {{
+      worst = max(worst, vec4f(length(now - moved), abs(has - had)));
+    }}
+    moved = now;
+    had = has;
+  }}
+  out_[id.x] = worst;
+}}",
+            i = near.unwrap_or(0),
+            is_near = near.is_some()
+        );
+        let Some(all) = asked(&told, &run) else { return println!("no card") };
+        let worst = all.iter().fold([0f32; 4], |w, a| [0, 1, 2, 3].map(|c| w[c].max(a[c])));
+        println!("{near:?}: the most any of it changes in a ten thousandth of a radius: {worst:?}");
+        assert!(worst[0] < 1e-3 && worst[1..].iter().all(|&w| w < 0.06), "{near:?}: {worst:?}");
+    }
+}
+
 /// However low one is over a star its ground has something on it, about as much at every height; and it stands still under an eye that goes: the same place told from two eyes
 /// some way apart is the same.
 #[test]
