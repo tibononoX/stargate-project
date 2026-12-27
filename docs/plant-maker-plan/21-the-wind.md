@@ -12,7 +12,8 @@ own. What stands does three things, each as much as its kind is supple (`forms/s
 
 **Leaves most, then boughs, trunks nearly solid** (the owner, 2026-12-27: "Make sure the wind in vegetation affects the leaves much more, then their branches,
 then the trunks (which shouldn't move like right now, it's mostly solid, unless it's very thin), but keep the effect cheap enough"). Till then the lean of the
-whole, trunk and all, was most of what one saw, and the leaves went half a centimetre. Built that day, the first strength, a third less, looked at beside the old: leaves went two to three times as far, trunks stood; not timed yet:
+whole, trunk and all, was most of what one saw, and the leaves went half a centimetre. Built that day, the first strength, a third less, looked at beside the old: leaves went two to three times as far, trunks stood. Timed alone, 2560 x 1440, twice, three
+worlds: nothing in a thicket and a jungle, 0.03 ms more on the trees of a thick wood (world 331), within what two runs of one copy differ by:
 
 | | What | How |
 |---|---|---|
