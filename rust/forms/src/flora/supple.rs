@@ -54,9 +54,9 @@ impl Small {
         let [lean, bough] = match self {
             Small::Lichen | Small::Cushion | Small::Moss | Small::Creeper | Small::Pads | Small::Candles | Small::Pencils | Small::Knees => return STILL,
             Small::Feather | Small::Tuft | Small::Cotton => [0.55, 0.2],
-            Small::Reed | Small::Plume | Small::Bell | Small::Cup => [0.4, 0.15],
-            Small::Daisy | Small::Umbel | Small::Globe | Small::Tussock | Small::Mops => [0.3, 0.15],
-            Small::Rushes | Small::Clubs | Small::Spire | Small::Horsetail => [0.2, 0.08],
+            Small::Reed | Small::Plume | Small::Bell | Small::Cup | Small::Tulip | Small::Orchid => [0.4, 0.15],
+            Small::Daisy | Small::Umbel | Small::Froth | Small::Coneflower | Small::Marigold | Small::Lily | Small::Globe | Small::Tussock | Small::Mops => [0.3, 0.15],
+            Small::Rushes | Small::Clubs | Small::Spire | Small::Wand | Small::Torch | Small::Horsetail => [0.2, 0.08],
             Small::Vase | Small::OakFern | Small::Bracken => [0.14, 0.2],
             Small::Shuttlecock | Small::Tongue | Small::TallHerb | Small::Thistle | Small::Paddles | Small::Hearts | Small::Hummock => [0.1, 0.14],
             // (Thick or sword leaves: its mast alone sways, high over them.)

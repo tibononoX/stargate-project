@@ -570,8 +570,7 @@ impl Flown {
         self.clouds_beat((card, pool), scene, encoder, s)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         // (Its trees: a metre's pixels a metre away, at the player's own width, not its speed's; the year's moment for its north, how much later its south's.)
-        let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
-        let year = (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later());
+        let (focal, year) = (f64::from(size[0]) / (2.0 * f64::from(self.wide)), (self.over.light.hour.season + 0.25, self.over.light.sky.tones.later()));
         // (Where one walks through the grass, and went these last seconds, its feet's: pushed aside there, by and by standing again.)
         self.trail.step((self.walks && !self.seated && !self.trip.going() && !self.walking.is_aboard()).then(|| self.walking.feet()).flatten(), s);
         scene.grass_trodden(&card.queue, &self.trail.told());
@@ -614,6 +613,7 @@ impl Flown {
             }
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.parts.append(&mut self.forest.parts);
+            self.over.light.fields = *self.forest.fields();
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)
             if let Some(c) = self.forest.crowns().filter(|_| !self.crowns_told) {
                 self.over.light.crowns_come(c, self.far_over());

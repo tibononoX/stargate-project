@@ -698,6 +698,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
     cw29_ += green_;
   }
   toneKinds_ = toneKindsNow_();
+  fieldShares_ = fieldSharesNow_();
   toneFar_ = true;
   let north: f32 = smoothstep(-0.05, 0.05, (fr.u_toMap * d).y);
   tonesHere(north);

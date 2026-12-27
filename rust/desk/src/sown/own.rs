@@ -95,8 +95,13 @@ impl Own {
             Own::Left(_) => forms::flora::remains::EACH,
             Own::Creeper(_) => patch::EACH,
             Own::Cactus(k) if k.stands() > 1 => k.stands(),
+            Own::Herb(k) if k.stemmed() && !k.beds() => 1,
             _ => 0,
         }
+    }
+    /// How many times nearer than the others' its whole model gives way to its middle one (`draw::sown::LEVELS`): a small plant's, whole from 75 pixels across.
+    pub(super) fn nearer(&self) -> f64 {
+        if matches!(self, Own::Herb(_)) { 2.0 } else { 1.0 }
     }
     /// Whether one of its plants is one the wind has shaped.
     pub(super) fn blown(&self, nth: usize) -> bool {
@@ -261,6 +266,14 @@ impl Own {
             Own::Bush(k) => k.low(),
             Own::Herb(k) => k.low(),
         }
+    }
+    /// How much of that is its flowers', where they are of several sorts, and those sorts' colours.
+    pub(super) fn bloomed(&self, now: &LookNow) -> (f64, [[f64; 3]; 4]) {
+        if let Own::Herb(k) = self { k.bloomed(now) } else { (0.0, [[0.0; 3]; 4]) }
+    }
+    /// What a field of it is from afar now (world/rules/fieldsSeen.wgsl): its colour, how much of it.
+    pub(super) fn field(&self, now: &LookNow) -> ([f64; 3], f64) {
+        if let Own::Herb(k) = self { k.field(now) } else { ([0.0; 3], 0.0) }
     }
     /// Its colour far off now, before how many of it stand: a cactus's and a mushroom's in its tones, a bush's its twigs' too, its flowers', a small plant's its flowers' too.
     pub(super) fn far(&self, now: &LookNow) -> [f64; 3] {

@@ -150,7 +150,7 @@ impl Glows {
     pub fn small(&self, kind: usize, form: Small) -> Option<Glow> {
         use Small::*;
         let parts = match form {
-            Cup | Daisy | Globe | Thistle | Umbel | Spire | Bell | Cotton | Candles => BLOOMS | VEINS,
+            Cup | Daisy | Globe | Thistle | Umbel | Spire | Bell | Cotton | Candles | Lily | Tulip | Coneflower | Marigold | Orchid | Wand | Froth | Torch => BLOOMS | VEINS,
             Lichen | Cushion | Moss | Hummock | Mops => LEAVES,
             Knees => FOOT,
             _ => VEINS,
