@@ -13,16 +13,16 @@ use crate::map::place::{Finest, Places, placed_environment};
 use crate::map::ways::V3;
 use crate::patch::trees::tile_at;
 use crate::patch::{Globe, turned};
+use crate::tiles::TileKey;
 use crate::tiles::finest::Underfoot;
 use crate::tiles::sights::sights;
-use crate::tiles::TileKey;
 
 const UP: V3 = [0.0, 1.0, 0.0];
 /// So many ways round it.
 const WAYS: usize = 16;
 /// The level of its map the land far from a gate is read by to turn it: cells of 1.6 km on the Earth, a square of 100 km (its finest, by it).
 const FAR_BY: u32 = 3;
-/// So many ways out are tried round it, by the land read once as it would lie facing one of them; the best few, so far apart, degrees, are then read as they would each lie.
+/// So many ways out are tried round it, by the land read once as it would lie facing one of them; the best few, so many of them apart, are then read as they would each lie.
 const TURNS: usize = 72;
 const FEW: usize = 4;
 const BETWEEN: usize = 5;
@@ -75,7 +75,7 @@ impl Trodden<'_> {
         let high = |at: V3| Some(p.high(p.globe.from_map(at))).filter(|h| dry || *h >= 0.0);
         let there = sights(&m.plan, &m.map, &m.planes, &high);
         // (Looking away from its equator, what is seen has the sun on it: more so the farther from it.)
-        let worth = |facing: f64, s: f64| s + SUNLIT * sums::sin_cos(facing).1 * sums::sqrt((1.0 - up[1] * up[1]).max(0.0)) * up[1].abs();
+        let worth = |facing: f64, s: f64| s + SUNLIT * sums::sin_cos(facing).1 * up[1].abs();
         let step = 2.0 * core::f64::consts::PI / TURNS as f64;
         let Some(round) = Panorama::new(p, &mut land, &there, false) else { return (facing, flat) };
         let mut ways: Vec<(usize, f64)> = (0..TURNS).map(|k| (k, worth(facing - k as f64 * step, score(&round.view(k as f64 * step).parts)))).collect();
