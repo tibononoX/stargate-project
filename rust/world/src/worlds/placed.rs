@@ -37,7 +37,8 @@ impl Placed {
         let m = &*mapped;
         let places = m.places(crew);
         let mut p = match at {
-            Stand::Drawn => Trodden::drawn(&mapped, &places),
+            Stand::Drawn => Trodden::drawn(&mapped, &places, true),
+            Stand::Unturned => Trodden::drawn(&mapped, &places, false),
             Stand::Landing(at) => Placed::standing(mapped.clone(), m.landing(&places, at)),
             Stand::At(up, facing) => Placed::standing(mapped.clone(), m.stated(&places, up, facing)),
         };

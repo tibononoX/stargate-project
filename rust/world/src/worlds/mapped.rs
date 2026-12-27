@@ -47,7 +47,7 @@ impl Mapped {
     }
     /// Its gate's place drawn among them, its finest squares made meanwhile with it.
     pub fn gate(self: &Arc<Self>, places: &Places<'_>) -> (Gate, Vec<(TileKey, TileNumbers)>) {
-        let drawn = Trodden::drawn(self, places);
+        let drawn = Trodden::drawn(self, places, true);
         (drawn.gate, drawn.first)
     }
     /// Its gate where it is said to stand (the way to it, how it faces, radians), whatever its ground.
@@ -130,6 +130,8 @@ impl Mapped {
 pub enum Stand {
     #[default]
     Drawn,
+    /// The same, but facing as its seed drew it, turned to nothing: what turning it is held against (`examples/gates`).
+    Unturned,
     Landing([f64; 2]),
     At([f64; 3], f64),
 }

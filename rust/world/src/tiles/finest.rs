@@ -49,6 +49,10 @@ impl<'a> Underfoot<'a> {
     pub fn into_tiles(self) -> Vec<(TileKey, TileNumbers)> {
         self.kept
     }
+    /// The same, as they are kept.
+    pub(crate) fn tiles(&self) -> &[(TileKey, TileNumbers)] {
+        &self.kept
+    }
     /// A tile, made if it is not: where it is kept.
     pub fn tile(&mut self, key: TileKey) -> usize {
         self.kept.iter().position(|k| k.0 == key).unwrap_or_else(|| {

@@ -51,14 +51,16 @@ pub struct View {
     pub highest: f64,
 }
 
-/// The land as a view reads it: by its map's finest squares, or by a level coarser, far fewer to make; each made once.
+/// The land as a view reads it: by its map's finest squares; or by them near the gate alone, by a level coarser past that, far fewer to make. Each made once.
 pub struct Land {
-    ground: Ground,
-    level: Option<u32>,
+    near: Ground,
+    far: Option<(Ground, u32)>,
     kept: HashMap<TileKey, Arc<TileNumbers>>,
     keys: Vec<TileKey>,
     lists: Lists,
 }
+/// How far from the gate its finest squares are read, where others are past it, m.
+const BY_IT: f64 = 4_500.0;
 /// What is seen at a place: its height, its water's top where it has some, m over the gate's; whether it is wet.
 #[derive(Clone, Copy, Debug)]
 struct Seen {
@@ -66,10 +68,13 @@ struct Seen {
     wet: bool,
 }
 impl Land {
-    /// `level`: read no finer than this (none: by its finest).
-    pub fn new(size: usize, level: Option<u32>) -> Land {
-        let ground = level.map_or_else(|| Ground::new(size), |l| Ground::coarse(size, l));
-        Land { ground, level, kept: HashMap::new(), keys: Vec::new(), lists: Lists::default() }
+    /// `far_by`: the level it is read by past `BY_IT` (none: by its finest).
+    pub fn new(size: usize, far_by: Option<u32>) -> Land {
+        Land { near: Ground::new(size), far: far_by.map(|l| (Ground::coarse(size, l), l)), kept: HashMap::new(), keys: Vec::new(), lists: Lists::default() }
+    }
+    /// A square made already.
+    pub(super) fn keep(&mut self, key: TileKey, tile: &TileNumbers) {
+        self.kept.insert(key, Arc::new(tile.clone()));
     }
     /// How many squares it has had made.
     pub fn made(&self) -> usize {
@@ -77,27 +82,33 @@ impl Land {
     }
     /// The gate stands elsewhere, or faces another way: the squares are kept, the land is read again.
     pub(super) fn moved(&mut self) {
-        self.ground.moved();
+        self.near.moved();
+        if let Some((far, _)) = &mut self.far {
+            far.moved();
+        }
     }
-    fn hold(&mut self, p: &Placed, d: V3) -> bool {
+    /// The ground there held by whoever reads it, near the gate or far; none: it cannot be.
+    fn hold(&mut self, p: &Placed, d: V3) -> Option<&Ground> {
         let q = p.globe.to_map(d);
-        let lattice = self.level.map_or(p.lattice, |l| p.lattice.no_finer(l));
+        let far = self.far.as_mut().filter(|_| (d[0] * d[0] + d[2] * d[2]) * p.globe.radius * p.globe.radius > BY_IT * BY_IT);
+        let (ground, lattice) = match far {
+            Some((far, level)) => (far, p.lattice.no_finer(*level)),
+            None => (&mut self.near, p.lattice),
+        };
         lattice.reads(tile_at(lattice, q).0, &mut self.keys);
         for key in &self.keys {
             if !self.kept.contains_key(key) {
                 self.kept.insert(*key, p.mapped.square(*key, &mut self.lists));
             }
         }
-        self.ground.hold(p, d, |k| self.kept.get(&k).map(|t| &**t))
+        ground.hold(p, d, |k| self.kept.get(&k).map(|t| &**t)).then_some(&*ground)
     }
     fn at(&mut self, p: &Placed, d: V3) -> Option<Seen> {
-        self.hold(p, d).then(|| {
-            let (bed, deep) = self.ground.wet(p, d);
-            Seen { top: bed + deep.max(0.0), wet: deep > 0.0 }
-        })
+        let (bed, deep) = self.hold(p, d)?.wet(p, d);
+        Some(Seen { top: bed + deep.max(0.0), wet: deep > 0.0 })
     }
     fn cover(&mut self, p: &Placed, d: V3) -> Option<Cover> {
-        self.hold(p, d).then(|| self.ground.here(p, d)).filter(|h| h.water <= 0.0).map(|h| h.cover)
+        Some(self.hold(p, d)?.here(p, d)).filter(|h| h.water <= 0.0).map(|h| h.cover)
     }
 }
 

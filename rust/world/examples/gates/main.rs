@@ -1,6 +1,6 @@
-//! How fine a sight each gate has before it, world after world (docs/rust-plan/29-where-gates-stand.md, GP1): `gates <threads> <first seed> <how many> <a file>`, a line a gate
-//! in the file (its seed, its biome, its score, each part of it, the sight it shows, how high its skyline is, how steep its ground), then what they have between them. No
-//! game, no card. `rust/world/examples/gates/as_they_were.tsv`: the 200 of seeds 1 to 200 before any was turned.
+//! How fine a sight each gate has before it, world after world (docs/rust-plan/29-where-gates-stand.md, GP1): `gates <threads> <first seed> <how many> <a file> [as-drawn]`, a line a
+//! gate//! in the file (its seed, its biome, its score, each part of it, the sight it shows, how high its skyline is, how steep its ground), then what they have between them. No
+//! game, no card. `rust/world/examples/gates/as_they_were.tsv`: the 200 of seeds 1 to 200 before any was turned (`as-drawn`: facing as their seeds drew them).
 use std::error::Error;
 use std::sync::Arc;
 use std::time::Instant;
@@ -13,9 +13,10 @@ use world::worlds::{Facts, Mapped, Placed, Stand, Which};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let said: Vec<String> = std::env::args().skip(1).collect();
-    let [threads, first, many, file] = &said[..] else { return Err("how many threads, the first seed, how many, a file: see the top of rust/world/examples/gates/main.rs".into()) };
+    let [threads, first, many, file, how @ ..] = &said[..] else { return Err("how many threads, the first seed, how many, a file: see the top of rust/world/examples/gates/main.rs".into()) };
     let (pool, first, many) = (Pool::new(threads.parse()?), first.parse::<u32>()?, many.parse::<u32>()?);
     let names: Vec<&str> = PARTS.iter().map(|p| p.0).collect();
+    let stand = if how.iter().any(|h| h == "as-drawn") { Stand::Unturned } else { Stand::Drawn };
     let mut out = format!("seed\tbiome\tscore\t{}\tshows\thighest\tsteep\n", names.join("\t"));
     let mut all: Vec<(f64, [f64; PARTS.len()])> = Vec::new();
     let mut took = [0.0; 3];
@@ -28,7 +29,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         };
         let mapped = Arc::new(Mapped::new(Arc::new(facts), Crew(Some(&pool))));
         lap(0);
-        let p = Placed::new(mapped, Stand::Drawn, Crew(Some(&pool)));
+        let p = Placed::new(mapped, stand, Crew(Some(&pool)));
         lap(1);
         let m = &p.mapped;
         let over = |at| Some(p.high(p.globe.from_map(at))).filter(|h| m.map.kit.no_water > 0.5 || *h >= 0.0);
