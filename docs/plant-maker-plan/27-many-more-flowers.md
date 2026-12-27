@@ -65,7 +65,7 @@ No more kinds, models or draws a world than before: a sort costs its few numbers
 | B2 | The eight forms | Each looked at alone | Done 2026-12-27 |
 | B3 | Flower fields | Walked into on three worlds, seen across a valley, in flower and out of it | Done 2026-12-27: worlds 242 and 3000, in flower and out of it: leaves and seed heads, then nothing where it freezes (the owner, that day: "Those flower fields looks absolutely amazing") |
 | B4 | In worlds | A meadow, a wood, a jungle, a steppe looked at; timed alone against the game before | Done 2026-12-27: fields in a savanna, two deserts and a tundra, a meadow and a wood looked at; no jungle. Timed as below |
-| B6 | Buds that open, flowers that close by night (the owner, 2026-12-27: "If you can make that fast and without taking 3000000 slots then yes") | One build; a field looked at by day, at dusk and by night | Begun 2026-12-27 |
+| B6 | Buds that open, flowers that close by night (the owner, 2026-12-27: "If you can make that fast and without taking 3000000 slots then yes") | One build; a field looked at by day, at dusk and by night | Done 2026-12-28: daisies on world 3000 from day to night, folded lilies on world 66 by night; not timed. There a glowing field lit its ground as day: each of its plants gives a tenth now (`glowing.rs` `FIELDED`) |
 | B5 | The owner's look | Pictures shown before it goes in | Shown 2026-12-27 (B3); the savanna's low grass came after |
 
 What a field costs, stood in at 2560 x 1440 on world 3000 (Direct3D 12, alone, two runs within 0.12 ms), the land's drawing in ms and frames a second:
