@@ -177,6 +177,7 @@ impl Flown {
             let still = if s.quiet >= QUIET { "" } else { ", some of it still waiting" };
             println!("{:?}: all of it in round the eye in {:.1} s{still}", s.which, s.since.elapsed().as_secs_f64());
             println!("{}", self.load.told());
+            self.load.over();
             #[cfg(target_arch = "wasm32")]
             crate::web::logged(&format!("all of it in round the eye in {:.1} s{still}\n{}", s.since.elapsed().as_secs_f64(), self.load.told()));
             self.opening.settling = None;

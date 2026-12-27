@@ -89,6 +89,18 @@ impl<'a> Walker<'a> {
         }
         self.ground.hold(self.p, d, |k| self.kept.get(&k).map(|s| &**s));
     }
+    /// How the river nearest runs there; how high the water's top is there, or the ground.
+    pub fn runs(&mut self, map: V3) -> Option<world::worlds::Runs> {
+        let d = self.p.globe.from_map(map);
+        self.hold(d);
+        self.ground.runs(self.p, d)
+    }
+    pub fn top(&mut self, map: V3) -> f64 {
+        let d = self.p.globe.from_map(map);
+        self.hold(d);
+        let b = self.ground.bottoms(self.p, &[d], 0.0)[0];
+        b.bed + b.deep.max(0.0)
+    }
     fn river(&mut self, map: V3) -> Option<(River, u32)> {
         let d = self.p.globe.from_map(map);
         self.hold(d);
