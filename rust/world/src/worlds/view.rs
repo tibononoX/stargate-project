@@ -27,8 +27,12 @@ const STEPS: [f64; 36] = [
     12_000.0, 14_000.0, 16_000.0, 18_500.0, 21_000.0, 24_000.0, 27_000.0, 30_500.0, 34_000.0, 38_000.0, 42_000.0, 47_000.0, 52_000.0, 60_000.0,
 ];
 const FAR: f64 = STEPS[STEPS.len() - 1];
-/// Every so many of them its cover is read too, from this one.
-const COVERS_AT: [usize; 7] = [3, 8, 13, 17, 21, 26, 31];
+/// At which of them its cover is read too: 50, 120, 300 and 1,200 m, 5 and 27 km. The first so many of them for its woods as well, which hide what is behind them: as high
+/// as their trees stand, m, where so much of the land is a wood's.
+const COVERS_AT: [usize; 6] = [2, 4, 7, 11, 17, 28];
+const WOODS: usize = 4;
+const TREES: f64 = 14.0;
+const WOODED: f64 = 0.5;
 /// The ground nearer than the first is not looked at: nothing lower than so many degrees counts.
 const LOWEST: f64 = -15.0;
 
@@ -157,7 +161,7 @@ struct Ray {
     high: [f64; STEPS.len()],
     wet: [bool; STEPS.len()],
     covers: [Option<Cover>; COVERS_AT.len()],
-    /// How high the skyline stands there.
+    /// How high the land's skyline stands there; a wood's edge, over all the land: level.
     top: f64,
 }
 /// One of a world's sights near enough to be seen, about the gate: which way, how far, its middle; for what stands up its top there, m; else places in it.
@@ -202,7 +206,8 @@ impl Panorama {
         let one = |from: f64, wide: f64, many: usize| (0..many).map(move |k| (from + wide * (k as f64 + 0.5) / many as f64).to_radians());
         let rounds: Vec<f64> =
             if ahead { one(-WIDE / 2.0, WIDE, AHEAD).collect() } else { one(0.0, 360.0, ROUND).collect() };
-        let near: Vec<Near> = sights.iter().filter_map(|s| near(p, s)).collect();
+        // (A basin is hundreds of km wide: one stands in it, and sees nothing of it.)
+        let near: Vec<Near> = sights.iter().filter(|s| s.kind != Kind::Basin).filter_map(|s| near(p, s)).collect();
         let on_rays = rounds.iter().flat_map(|r| STEPS.iter().map(move |s| way(p, *r, *s)));
         land.make(p, on_rays.chain(near.iter().flat_map(|n| tops(p, n))).chain([UP]));
         let ground = land.each(1, |of, _| of.at(p, UP))?[0].top;
@@ -309,16 +314,24 @@ fn fall(r: &Ray) -> f64 {
 }
 fn ray(p: &Placed, land: &mut Reads<'_, '_>, round: f64, ground: f64) -> Option<Ray> {
     let none = [0.0; STEPS.len()];
+    // (How high all that is nearer hides: its land, its woods.)
+    let mut over = LOWEST;
     let mut r = Ray { round, hidden: none, shows: none, high: none, wet: [false; STEPS.len()], covers: [None; COVERS_AT.len()], top: LOWEST };
     for (k, off) in STEPS.iter().enumerate() {
         let d = way(p, round, *off);
         let at = land.at(p, d)?;
         let (high, up) = (at.top - ground, stands(p.globe.radius, at.top - ground, *off));
-        (r.hidden[k], r.high[k], r.wet[k]) = (r.top, high, at.wet);
-        r.shows[k] = (up - r.top).max(0.0);
-        r.top = r.top.max(up);
-        if let Some(c) = COVERS_AT.iter().position(|c| *c == k).filter(|_| r.shows[k] > 0.02) {
-            r.covers[c] = land.cover(p, d);
+        (r.hidden[k], r.high[k], r.wet[k]) = (over, high, at.wet);
+        r.shows[k] = (up - over).max(0.0);
+        if up >= over {
+            (r.top, over) = (up, up);
+        }
+        let Some(c) = COVERS_AT.iter().position(|c| *c == k).filter(|c| *c < WOODS || r.shows[k] > 0.02) else { continue };
+        let cover = land.cover(p, d);
+        r.covers[c] = cover.filter(|_| r.shows[k] > 0.02);
+        let trees = cover.filter(|c| c.wooded() >= WOODED).map_or(f64::MIN, |_| stands(p.globe.radius, high + TREES, *off));
+        if trees > over {
+            (r.top, over) = (0.0, trees);
         }
     }
     Some(r)
