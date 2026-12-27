@@ -9,6 +9,7 @@ use rules::light::atmosphere::{sky_exposure, star_color};
 use rules::light::star_light::eye_share;
 use rules::light::{V3, each, lum};
 use rules::stars::StellarKind;
+use rules::vec3::dot3;
 use world::given::Frame;
 use world::sky::eye::{Read, Round, Wanted};
 use world::sky::faces::Ordered;
@@ -95,6 +96,18 @@ fn a_sun_gives_an_eye_its_own_light() {
     let (raw, eased) = (hour.star, each(|c| hour.star[c] * f64::from(told.white[c])));
     assert!((lum(eased) / lum(raw) - 1.0).abs() < 1e-3, "as bright, white or not");
     assert!(raw[0] / raw[2] > 1.4 * eased[0] / eased[2] && eased[0] > eased[2], "less red, still warm: {raw:?} {eased:?}");
+}
+
+/// Under an ember, whose light holds no blue, what light there is of another colour stays near its own: a lamp in a cabin, a screen (ticket 190).
+#[test]
+fn an_embers_day_turns_no_lamp_blue() {
+    let (sky, mut hour) = (sky_of(66), Hour::default());
+    let at = noon(&sky, &mut hour);
+    sky.at(at, None, &Eye::GATE, &mut hour);
+    assert!(hour.star[2] < 1e-3 * lum(hour.star), "no blue: {:?}", hour.star);
+    let white = sky.give_faces(&hour, &Eye::GATE, &SEEN, None).white;
+    println!("{white:?}");
+    assert!(white[0] < 1.0 && white[2] < 3.0, "{white:?}");
 }
 
 /// Of two suns that light the days together each gives its own; together, what they gave as one was told of both.
@@ -396,4 +409,38 @@ fn what_a_near_sun_lights_is_of_its_fire() {
         let whole = near(400.0).0;
         assert!(off(whole, hour.star.map(|c| c * hour.sun.light * sky.exposure / std::f64::consts::PI)) < 1e-9, "from far");
     }
+}
+
+/// What is on a sun goes at its true pace: a second of play is one of its own, a cell of 1,000 km lives some eight minutes, its gas goes 100 km in a second; and only what boils and is
+/// no giant has restless ground.
+#[test]
+fn a_suns_own_ways_are_square() {
+    // Or a place on it is not where its ground is: its threads were cut along a ring.
+    for seed in [3000, 5046, 410, 254, 27] {
+        let mut hour = Hour::default();
+        sky_of(seed).at(NOW, None, &Eye::GATE, &mut hour);
+        for f in &hour.faces {
+            let [a, b, c] = f.axes();
+            let worst = [dot3(a, b), dot3(b, c), dot3(c, a), dot3(a, a) - 1.0, dot3(b, b) - 1.0, dot3(c, c) - 1.0].map(f64::abs).into_iter().fold(0.0, f64::max);
+            assert!(worst < 1e-9, "world {seed}: {worst}");
+        }
+    }
+}
+#[test]
+fn a_sun_lives_in_real_time() {
+    let mut hour = Hour::default();
+    let yellow = first(|f| alone(f, StellarKind::Main, 5500.0..6000.0));
+    let (sky, radius) = (sky_of(yellow), Facts::new(Which::gate(yellow)).unwrap().system.star.radius * 695_700.0);
+    let mut told = |time: f64| {
+        sky.at(time, None, &Eye::GATE, &mut hour);
+        hour.faces[0].pace(time)
+    };
+    let (was, then) = (told(NOW), told(NOW + 1000.0));
+    assert!((f64::from(then[0] - was[0]).rem_euclid(21_600.0) - 1.0).abs() < 0.01, "{was:?}, then {then:?}");
+    let lives = 1.0 / (f64::from(was[1]) * (radius / 1000.0).powf(2.0 / 3.0));
+    assert!((lives - 480.0).abs() < 1.0 && (f64::from(was[2]) * radius - 100.0).abs() < 0.1 && (0.25..=1.0).contains(&was[3]), "{lives} s, {was:?}");
+    let giant = first(|f| alone(f, StellarKind::Giant, 3000.0..5000.0));
+    let mut its = Hour::default();
+    sky_of(giant).at(NOW, None, &Eye::GATE, &mut its);
+    assert_eq!(its.faces[0].pace(NOW)[3], 0.0);
 }

@@ -24,20 +24,20 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 2. Plants and wildlife
 
-- **Trees of each world's own species**: grown from the world's seed, with ages, old giants and dead wood
+- **Trees of each world's own species**: grown from the world's seed, with ages, old giants and dead wood; stumps, uprooted trees, driftwood and termite mounds on the ground
 - **Forests seen from the ground to orbit**: they hold all the way up
 - **Grass that bends as you walk**: each world's own kinds, bent by the wind and by who walks there
 - **Bushes, reeds, cacti and mushrooms**: forty forms of bush, some in thickets, small plants, climbers, bamboo, each only where its winters and summers let it live; waxed leaves shine near
 - **Creeping plants over woods and gates**: up the gate and its DHD too, each world's own amount, leaves and colours; the gate's first opening cuts what is in its way
 - **Plants that follow the seasons**: by the world's own year: leaves turn and fall, meadows go to straw, some creepers go crimson; in winter snow lies on trees and bushes
-- **Stumps, fallen trees and driftwood**: and uprooted trees and termite mounds: what lies on the ground
-- To come: glowing trees (Trees from a seed); animals
+- **Plants that glow at night**: on some worlds, trees, creepers, ferns, bushes or mushrooms give a faint light of their own, all in one hue, and light what is near them; on most, none do
+- To come: animals
 
 ## 3. Light, suns and space
 
 - **Day and night at their real length**: a day on Earth takes a day, every world its own length, the same moment for all
 - **A sky coloured by its air and its star**: by day and at dusk, each world's own
-- **Every kind of sun, from afar and close**: where it really is, its true colour, spots, flares, a corona at an eclipse; near it in space its ground churns, down to its last metres, and its glow fills the cabin, small loops rain fire, storms throw gas; a black hole bends what lies behind it, a pulsar sweeps two beams, a magnetar wears its field; a ship is lit in the star's own colour
+- **Every kind of sun, from afar and close**: where it really is, its true colour, spots, flares, a corona at an eclipse; near it in space its ground churns, down to its last metres, and its glow fills the cabin, small loops rain fire, small eruptions flare, arches and fans of threads stand over its restless regions, all at the real Sun's pace, storms throw gas; a black hole bends what lies behind it, a pulsar sweeps two beams, a magnetar wears its field; a ship is lit in the star's own colour
 - **Every planet and moon can be landed on**: whole star systems, each a world one can fly to, where it really is at that moment, with its phases and eclipses
 - **Stars, Milky Way and northern lights**: as seen from where the world lies in the galaxy; northern lights on the worlds that have them
 - **Shadows from trees, hills and mountains**: cast on the land, from the ground up to orbit

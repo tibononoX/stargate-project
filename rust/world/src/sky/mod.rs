@@ -10,6 +10,7 @@ pub mod light;
 mod looks;
 pub mod neighbours;
 pub mod northern;
+mod regions;
 pub mod seasons;
 pub mod shed;
 
