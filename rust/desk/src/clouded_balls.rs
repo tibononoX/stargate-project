@@ -5,8 +5,6 @@ use std::sync::Arc;
 use base::jobs::{Asked, Need, Pool, State};
 use draw::clouds::shapes;
 use rules::light::reflects;
-use world::given::World_;
-use world::map::ways::V3;
 use world::weather::systems::{Lows, Made, Systems, Systems_, over};
 use world::weather::{Hours, Table};
 use world::worlds::Placed;
@@ -20,7 +18,7 @@ const WIDE: [f64; 2] = [610.0, 227.0];
 
 /// What a world's clouds are made of, its ground's picture as it was baked: so little that the world itself is let go of.
 struct Under {
-    numbers: World_,
+    numbers: world::given::World_,
     table: Table,
     made: Made,
     wet: f32,
@@ -38,7 +36,7 @@ pub struct Cloudy {
     hour: f64,
 }
 /// The way of a point of a face (+x, -x, +y, -y, +z, -z), as `pass/globed.wgsl` `cubeWay` bakes it.
-fn way(face: usize, s: f64, t: f64) -> V3 {
+fn way(face: usize, s: f64, t: f64) -> [f64; 3] {
     let v = match face {
         0 => [1.0, -t, -s],
         1 => [-1.0, -t, s],
@@ -51,7 +49,7 @@ fn way(face: usize, s: f64, t: f64) -> V3 {
     v.map(|c| c / l)
 }
 /// How much the masses' noise stands at a place, 0 to 1: between the points of the block round it.
-fn stands(block: &[u8], p: V3) -> f32 {
+fn stands(block: &[u8], p: [f64; 3]) -> f32 {
     let n = shapes::SIDE;
     let at = p.map(|v| v.rem_euclid(1.0) * n as f64 - 0.5);
     let (c, f) = (at.map(|v| v.floor()), at.map(|v| (v - v.floor()) as f32));
@@ -75,7 +73,7 @@ impl Under {
         Under { numbers: p.numbers, table: p.mapped.plan.weather.clone(), made: p.weather(), wet: crate::clouded::wet(p) as f32, km: p.mapped.map.radius_km, begins, ground, side, shapes }
     }
     /// How much of a point is covered, how bright its clouds: its weather there.
-    fn asked(&self, told: &Systems_, d: V3) -> [f32; 2] {
+    fn asked(&self, told: &Systems_, d: [f64; 3]) -> [f32; 2] {
         let o = over(&self.numbers, told, d, self.table.land_at(d));
         let [low, middle, high, tower] = [o.low, o.middle, o.high, o.tower].map(|c| self.wet * c);
         let bare = (1.0 - 0.8 * low) * (1.0 - 0.92 * middle) * (1.0 - 0.35 * high) * (1.0 - 0.97 * tower);
@@ -137,17 +135,14 @@ fn sizes(faces: Vec<u8>, side: usize) -> Vec<u8> {
     all
 }
 impl Cloudy {
-    pub fn of(place: Arc<Placed>) -> Cloudy {
-        Cloudy { place: Some(place), under: None, making: None, hour: f64::NEG_INFINITY }
-    }
     /// A frame: its picture, when there is one newer than the last; one asked for as its weather goes on. `ground`: its faces as they were baked, once they are read back.
-    pub fn beat(&mut self, pool: &Pool, ground: &mut Option<Vec<u8>>, shapes: &Arc<Vec<u8>>, time: f64) -> Option<Vec<u8>> {
+    pub fn beat(&mut self, pool: &Pool, ground: &mut Option<Vec<u8>>, shapes: &Arc<Vec<u8>>, time: f64) -> Option<Picture> {
         if let Some(job) = &mut self.making {
             return match job.take() {
                 State::Waiting => None,
                 State::Done((under, picture)) => {
                     (self.under, self.making) = (Some(under), None);
-                    Some(picture)
+                    Some(Picture(picture))
                 }
                 State::Failed => {
                     self.making = None;
@@ -175,16 +170,27 @@ impl Cloudy {
         None
     }
 }
-/// A picture of its (`Cloudy::beat`) put on its cube, `side` points a face.
-pub fn put(queue: &wgpu::Queue, cube: &wgpu::Texture, picture: &[u8]) {
-    let mut from = 0;
-    for level in 0..cube.mip_level_count() {
-        let side = cube.width() >> level;
-        let long = (6 * side * side * 4) as usize;
-        let into = wgpu::TexelCopyTextureInfo { mip_level: level, ..cube.as_image_copy() };
-        let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(4 * side), rows_per_image: Some(side) };
-        queue.write_texture(into, &picture[from..from + long], layout, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 6 });
-        from += long;
+/// A ground with its clouds, every size of it.
+pub struct Picture(Vec<u8>);
+impl Picture {
+    /// Onto its cube.
+    pub fn put(&self, queue: &wgpu::Queue, cube: &wgpu::Texture) {
+        let mut from = 0;
+        for level in 0..cube.mip_level_count() {
+            let side = cube.width() >> level;
+            let long = (6 * side * side * 4) as usize;
+            let into = wgpu::TexelCopyTextureInfo { mip_level: level, ..cube.as_image_copy() };
+            let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(4 * side), rows_per_image: Some(side) };
+            queue.write_texture(into, &self.0[from..from + long], layout, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 6 });
+            from += long;
+        }
+    }
+}
+impl crate::afar::Afar {
+    /// The clouds a world's ball is to have: none with the weather's switch off, or where its air holds none.
+    pub(crate) fn cloudy_of(&self, place: &Arc<Placed>) -> Option<Cloudy> {
+        let any = self.clouds.is_some() && crate::clouded::wet(place) > 0.0;
+        any.then(|| Cloudy { place: Some(place.clone()), under: None, making: None, hour: f64::NEG_INFINITY })
     }
 }
 

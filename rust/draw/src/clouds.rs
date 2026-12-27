@@ -5,7 +5,6 @@ pub mod shapes;
 use base::bytemuck::{self, Pod, Zeroable};
 use base::jobs::Pool;
 use wgpu::util::DeviceExt;
-use world::map::ways::V3;
 use world::weather::systems::Made as Weather;
 use world::worlds::Placed;
 
@@ -13,7 +12,7 @@ use crate::scene::Scene;
 use crate::weather_map::{READ, WeatherMap};
 
 /// Its block and its shapes, as the shaders name them.
-pub(crate) const BLOCK: &str = "clouded_";
+const BLOCK: &str = "clouded_";
 const SHAPES: &str = "u_cloudShapes";
 /// How many points a face of its map has: from high up its cover is read over some 60 km, coarser than the least of these.
 const SIDE: u32 = 256;
@@ -107,7 +106,7 @@ impl Scene {
     }
     /// A beat: its map's share of it, `hours` since the epoch, the eye the way `eye` in its map's frame, then this frame's block. Whether its map is whole; its clouds
     /// are drawn once it is.
-    pub fn clouds_told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, of: (&Weather, &Placed), at: (f64, V3), block: &Block) -> bool {
+    pub fn clouds_told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, of: (&Weather, &Placed), at: (f64, [f64; 3]), block: &Block) -> bool {
         let ready = crate::list::FRAME.iter().find(|p| p.name == "clouds").is_some_and(|p| self.programs.ready(p));
         let Some(map) = &mut self.clouds.map else { return false };
         map.beat(queue, encoder, of, at, 1);

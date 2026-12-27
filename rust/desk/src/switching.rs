@@ -252,10 +252,8 @@ impl Flown {
         let (axes, was) = (self.over.light.hour.heavens.axes, self.over.light.sky.system.me as u32);
         let from_below = to.and_then(|_| self.sent_up());
         let mut old = std::mem::replace(&mut self.over, over);
-        // (Each with the season its ground was painted by: another's, and all its far land was baked again.)
-        let season = std::mem::replace(&mut self.kept_season, season);
-        // (Its clouds are that scene's already; those of the world left go with it.)
-        let clouded = std::mem::replace(&mut self.clouded, clouded);
+        // (Each with the season its ground was painted by, another's and all its far land was baked again; and with its clouds, its scene's already.)
+        let (season, clouded) = (std::mem::replace(&mut self.kept_season, season), std::mem::replace(&mut self.clouded, clouded));
         // (The far air's shade: a scene's own picture, and both have another from now on, or none.)
         (old.air_shade, self.over.air_shade) = Default::default();
         (self.fires, self.lava) = Default::default();
@@ -284,8 +282,7 @@ impl Flown {
             // (Its land drawn beside the new one's from the first frame, from its sky and its land as they were: no pop where its ball would be.)
             self.others.ahead.keep(card, pool, (was, left, old), ((scene.size(), self.screen), &self.trust), &mut was_drawn)?;
             if let Some(a) = self.others.ahead.get_mut(was) {
-                a.season = season;
-                a.clouded = clouded;
+                (a.season, a.clouded) = (season, clouded);
             }
             crate::beside::stays(&mut self.others.stays, was);
         } else {

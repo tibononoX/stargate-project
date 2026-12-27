@@ -29,11 +29,16 @@ pub enum Landing {
     Refused(&'static str),
 }
 
+/// A grid's slots, each the cell it holds, its ground's height, whether it is the sea.
+type Slots = [Option<([i64; 2], f64, bool)>; SIDE * SIDE];
+
 /// What is kept from frame to frame: each slot the cell it holds (its place over the cell's size, on the chart), its ground's height there (m over the
 /// gate's ground, raised to the sea) and whether it is the sea; every thing standing round, as each share last told it; what the grid is of
 /// (its world, its chart, its radius's place in `RADII`); what of the things' last shares stood in the jumper's room, and how many shares were told.
 pub struct Relief {
-    slots: [Option<([i64; 2], f64, bool)>; SIDE * SIDE],
+    slots: Slots,
+    /// The grid of the radius before, and its cells' size, m: shown where this one is not read yet, so that nothing is missing as it zooms.
+    was: (Slots, f64),
     stands: [Vec<Stands>; SHARES],
     pub(crate) of: Option<(Which, Chart, usize)>,
     in_room: [Option<&'static str>; SHARES],
@@ -41,7 +46,7 @@ pub struct Relief {
 }
 impl Default for Relief {
     fn default() -> Relief {
-        Relief { slots: [None; SIDE * SIDE], stands: Default::default(), of: None, in_room: [None; SHARES], told: 0 }
+        Relief { slots: [None; SIDE * SIDE], was: ([None; SIDE * SIDE], 1.0), stands: Default::default(), of: None, in_room: [None; SHARES], told: 0 }
     }
 }
 impl Relief {
@@ -57,9 +62,17 @@ impl Relief {
     /// the place read (`read`: its ground's height there and whether it is the sea; none, not there yet), nearest first. How many were tried.
     pub fn beat(&mut self, of: (Which, Chart, usize), at: [f64; 2], read: &mut dyn FnMut([f64; 2]) -> Option<(f64, bool)>) -> usize {
         if self.of != Some(of) {
+            // (Another radius alone: the same land, what stands on it too.)
+            if let Some(before) = self.of.filter(|o| (o.0, o.1) == (of.0, of.1)) {
+                core::mem::swap(&mut self.slots, &mut self.was.0);
+                self.was.1 = RADII[before.2] / CELLS as f64;
+            } else {
+                self.was.0.fill(None);
+                self.stands.iter_mut().for_each(Vec::clear);
+                (self.in_room, self.told) = ([None; SHARES], 0);
+            }
             self.slots.fill(None);
-            self.stands.iter_mut().for_each(Vec::clear);
-            (self.of, self.in_room, self.told) = (Some(of), [None; SHARES], 0);
+            self.of = Some(of);
         }
         let size = RADII[of.2] / CELLS as f64;
         let middle = [(at[0] / size).round() as i64, (at[1] / size).round() as i64];
@@ -92,30 +105,34 @@ impl Relief {
     }
     /// The four points round a place of the chart, each's height and whether it is the sea, and how far the place is between them; none, one not read.
     fn round(&self, p: [f64; 2]) -> Option<([(f64, bool); 4], [f64; 2])> {
-        let size = self.size()?;
+        Relief::round_in(&self.slots, self.size()?, p)
+    }
+    fn round_in(slots: &Slots, size: f64, p: [f64; 2]) -> Option<([(f64, bool); 4], [f64; 2])> {
         let (fx, fz) = (p[0] / size, p[1] / size);
         let (i, j) = (fx.floor() as i64, fz.floor() as i64);
-        let g = |key: [i64; 2]| self.slots[slot_of(key)].filter(|(k, _, _)| *k == key).map(|(_, g, s)| (g, s));
+        let g = |key: [i64; 2]| slots[slot_of(key)].filter(|(k, _, _)| *k == key).map(|(_, g, s)| (g, s));
         Some(([g([i, j])?, g([i + 1, j])?, g([i, j + 1])?, g([i + 1, j + 1])?], [fx - i as f64, fz - j as f64]))
     }
-    /// The ground's height at a place of the chart (m), from the four points round it; none, one of them not read.
+    /// The ground's height at a place of the chart (m), from the four points round it, by the grid before where this one is not read; none, by neither.
     pub fn height(&self, p: [f64; 2]) -> Option<f64> {
         self.ground(p).map(|g| g.0)
     }
     /// The same, and whether it is the sea (one of the four is).
     pub fn ground(&self, p: [f64; 2]) -> Option<(f64, bool)> {
-        let ([(a, x), (b, y), (c, z), (d, w)], [tx, tz]) = self.round(p)?;
-        Some(((a + (b - a) * tx) * (1.0 - tz) + (c + (d - c) * tx) * tz, x || y || z || w))
+        self.round(p).or_else(|| Relief::round_in(&self.was.0, self.was.1, p)).map(Relief::between)
     }
-    /// Whether a place of the chart is the sea, by the four points round it; none, not read.
+    fn between(([(a, x), (b, y), (c, z), (d, w)], [tx, tz]): ([(f64, bool); 4], [f64; 2])) -> (f64, bool) {
+        ((a + (b - a) * tx) * (1.0 - tz) + (c + (d - c) * tx) * tz, x || y || z || w)
+    }
+    /// Whether a place of the chart is the sea, by the four points round it; none, not read (by this grid itself, as what it may set down on).
     pub fn wet(&self, p: [f64; 2]) -> Option<bool> {
         Some(self.round(p)?.0.iter().any(|(_, sea)| *sea))
     }
     /// How steep the ground is there, rise over run, over a cell either way; none, not read.
     pub fn slope(&self, p: [f64; 2]) -> Option<f64> {
         let e = self.size()?;
-        let dx = self.height([p[0] + e, p[1]])? - self.height([p[0] - e, p[1]])?;
-        let dz = self.height([p[0], p[1] + e])? - self.height([p[0], p[1] - e])?;
+        let at = |x: f64, z: f64| Some(Relief::between(self.round([p[0] + x, p[1] + z])?).0);
+        let (dx, dz) = (at(e, 0.0)? - at(-e, 0.0)?, at(0.0, e)? - at(0.0, -e)?);
         Some(dx.hypot(dz) / (2.0 * e))
     }
     /// Which share of what stands is told this frame.
@@ -242,6 +259,29 @@ mod tests {
         assert_eq!(r.beat(of(1), [size, 0.0], &mut |_| Some((0.0, false))), READS, "another radius: read again");
     }
 
+    /// Another radius asked for: what was read is shown till its own points are, the edge too as it zooms in; what it may set down on waits for them.
+    #[test]
+    fn nothing_is_missing_as_it_zooms() {
+        for (from, to, edge) in [(4, 3, 380.0), (1, 2, 45.0)] {
+            let mut r = Relief::default();
+            while r.beat(of(from), [0.0, 0.0], &mut |c| Some((0.1 * c[0], false))) > 0 {}
+            for _ in 0..SHARES {
+                r.stood(&Room { at: [0.0, 0.0], ahead: [0.0, -1.0] }, &mut |out| out(tree([12.0, 1.0], 6.0)));
+            }
+            let mut frames = 0;
+            while r.beat(of(to), [0.0, 0.0], &mut |c| Some((0.1 * c[0], false))) > 0 {
+                let h = r.height([edge, 3.0]).expect("still there");
+                assert!((h - 0.1 * edge).abs() < 1e-9 && r.kept() == SHARES, "{h}");
+                assert!(frames > 0 || r.slope([edge, 3.0]).is_none(), "not judged by the grid before");
+                frames += 1;
+            }
+            assert!(frames > 1);
+        }
+        let mut r = Relief::default();
+        while r.beat(of(1), [0.0, 0.0], &mut |_| Some((0.0, false))) > 0 {}
+        r.beat((Which::gate(114), Chart::default(), 2), [0.0, 0.0], &mut |_| None);
+        assert_eq!(r.height([3.0, 3.0]), None, "another world's: nothing of the last");
+    }
     /// A slope over 15° is too steep to set down, one under it is not; the height between points is theirs, mixed.
     #[test]
     fn a_slope_over_fifteen_degrees_is_too_steep() {

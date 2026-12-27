@@ -5,7 +5,6 @@ use std::sync::Arc;
 use base::jobs::{Asked, Need, Pool, State};
 use draw::clouds::{Block, shapes};
 use draw::scene::Scene;
-use world::given::Frame;
 use world::moment::{At, Over};
 use world::weather::Hours;
 use world::weather::systems::Made;
@@ -93,10 +92,6 @@ fn block(p: &Placed, wet: f64, gas: f64, much: f64) -> Block {
     }
 }
 impl Clouded {
-    /// None of it made yet, its switch so.
-    pub fn switched(on: bool) -> Clouded {
-        Clouded { on, ..Clouded::default() }
-    }
     /// Whether this world has some, not all come yet.
     pub(crate) fn waits(&self) -> bool {
         self.on && self.wet.as_ref().is_some_and(|w| w.1 > 0.0) && self.came < 1.0
@@ -150,11 +145,11 @@ impl Clouded {
         self.came = 0.0;
         scene.clouds_put((&card.device, &card.queue, pool), place, &shapes)
     }
-    /// This frame's, `s` seconds on, once all of it is there: `scene` was just told its moment (`frame`), its eye at `at` over `over`.
-    pub(crate) fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, scene: &mut Scene, (over, at, frame): (&Over, &At, &Frame), s: f64) {
+    /// This frame's, `s` seconds on, once all of it is there: `scene` was just told its moment, its eye at `at` over `over`, its gas so deep (`Frame.u_airs`).
+    pub(crate) fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, scene: &mut Scene, (over, at, gas): (&Over, &At, f32), s: f64) {
         let Some((p, weather)) = self.weather.as_ref().filter(|_| scene.clouds_has()) else { return };
         let high = at.y - over.under.high;
-        let gas = f64::from(frame.u_airs.x) * over.radius();
+        let gas = f64::from(gas) * over.radius();
         let block = block(p, self.wet.as_ref().map_or(0.0, |w| w.1), gas, self.came * base::sums::smooth(FROM[0], FROM[1], high));
         let hours = Hours::of(over.light.hour.time).told();
         let whole = scene.clouds_told(queue, encoder, (weather, p), (hours, p.globe.to_map(at.up)), &block);
@@ -175,7 +170,7 @@ impl crate::flown::Flown {
     /// Its clouds this frame, `s` seconds on.
     pub(crate) fn clouds_beat(&mut self, with: (&Card, &Pool), scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<(), String> {
         self.clouded.readied(with, scene, self.over.place())?;
-        self.clouded.told(&with.0.queue, encoder, scene, (&self.over, &self.at, &self.moment.frame), s);
+        self.clouded.told(&with.0.queue, encoder, scene, (&self.over, &self.at, self.moment.frame.u_airs.x), s);
         self.clouded.step = s;
         Ok(())
     }

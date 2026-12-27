@@ -99,6 +99,8 @@ pub struct Scene {
     pub(crate) land_clear: f64,
     /// Which of its pieces drawn lie round the eye (`rings::Under`).
     pub(crate) land_under: crate::rings::Under,
+    /// What crossed the ground near the eye, as the card was told.
+    pub(crate) tracked: crate::tracked::Tracked,
     /// Their pictures from all sides, once the first is made.
     pub(crate) pictured: Option<crate::pictured::Pictured>,
     /// How much of the sun's disc all that stands leaves seen.
@@ -220,6 +222,7 @@ impl Scene {
             land_whole: true,
             land_clear: f64::INFINITY,
             land_under: Default::default(),
+            tracked: Default::default(),
             sun_seen: crate::sunseen::SunSeen::new(device),
             sun_laid: false,
             hidden: crate::layers::Layers::ALL,
@@ -488,7 +491,7 @@ pub(crate) type Through = crate::through::Block;
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
 const WAITED: [&str; 50] = [
     // (A world's clouds, its weather's map: `Scene::clouds_put`.)
-    crate::clouds::BLOCK, "u_cloudShapes", "weatherHeld_", "u_weather", "u_weatherColumns", "u_weatherNear", "u_weatherNearColumns",
+    "clouded_", "u_cloudShapes", "weatherHeld_", "u_weather", "u_weatherColumns", "u_weatherNear", "u_weatherNearColumns",
     "wrn",
     "gatesOf", "dh", "u_symbols", "hzn", "sht", "u_phaseMap", "u_disc_", "fom", "blr", "u_drawn", "pff", "lyd", "u_picture", "u_plumeDeep", "trp", "u_ways", "u_clouds", "u_wall", "u_was",
     "u_halved", "u_glowFrom", "whitened", "prs", "shp", "u_sunDeep", "u_glyphs", OTHERS[0][0], OTHERS[0][1], OTHERS[1][0], OTHERS[1][1], OTHERS[2][0], OTHERS[2][1],

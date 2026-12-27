@@ -221,6 +221,9 @@ impl Words {
     fn word(&mut self, is: &str) -> bool {
         self.all.next_if(|w| !w.1 && w.0 == is).is_some()
     }
+    fn on(&mut self) -> Result<bool, String> {
+        if self.word("on") { Ok(true) } else if self.word("off") { Ok(false) } else { Err("on, or off?".into()) }
+    }
     fn button(&mut self) -> Button {
         if self.word("right") {
             Button::Right
@@ -291,10 +294,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         "walk" => Order::Goal(Goal::Walk(w.text("to what")?)),
         "use" => Order::Goal(Goal::Use(w.text("what")?)),
         "sit" => Order::Goal(Goal::Sit(w.text("in which seat")?)),
-        "engine" | "power" => match (w.word("on"), w.word("off")) {
-            (false, false) => return Err("on, or off?".into()),
-            (on, _) => Order::Goal(Goal::Engine(on)),
-        },
+        "engine" | "power" => Order::Goal(Goal::Engine(w.on()?)),
         "leave" => Order::Goal(Goal::Leave),
         "dial" => Order::Goal(Goal::Dial(w.text("which world")?)),
         "through" => Order::Goal(Goal::Through),
@@ -356,11 +356,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         "near" => Order::Near(w.needed("how many of the sun's radii")?.max(1e-6)),
         "hour" => Order::Hour(w.needed("which hour")?),
         "flare" => Order::Flare(w.needed("how many times the sun's light")?, w.number().unwrap_or(1.0)),
-        "weather" => Order::Weather(match w.text("on or off")? {
-            t if t == "on" => true,
-            t if t == "off" => false,
-            t => return Err(format!("weather {t}? on or off")),
-        }),
+        "weather" => Order::Weather(w.on()?),
         "state" => Order::State(w.text("which file")?.into()),
         "ground" => Order::Ground(w.rest()),
         "grounds" => {

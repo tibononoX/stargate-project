@@ -12,7 +12,7 @@ A world's clouds as one sees them from orbit or from very high, with their shade
 - `desk/src/clouded.rs`, `desk/src/clouded_balls.rs`
 - `desk/tests/clouds.rs`
 
-**Door**: `draw::clouds`: `Block`, `Clouds`; `shapes`: `SIDE`, `PARTS`, `part`, `made`; `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`. `desk::clouded`: `Clouded` (`on`, `switched`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `put`.
+**Door**: `draw::clouds`: `Block`, `Clouds`; `shapes`: `SIDE`, `PARTS`, `part`, `made`; `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`. `desk::clouded`: `Clouded` (`on`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `Picture`; `Afar::cloudy_of`.
 
 Door sum: `00000000`
 
@@ -42,13 +42,14 @@ A kind of cloud is a share in `Cloud_.covers`, a top in `Block.tops`, a thicknes
 
 ## What must hold
 
-- With the switch off nothing runs and nothing is kept on the card: `When::Clouded`, `clouds_gone`.
+- With the switch off nothing runs and nothing is kept on the card (`When::Clouded`, `clouds_gone`), `they_come_with_the_switch_and_go_with_it`.
 - A cover cut out of the shapes covers what it says, `a_cover_cut_out_of_it_covers_what_it_says`; no seam where the block is laid again, `it_goes_on_past_its_sides`.
-- No streak made by stretching the globe's own coordinates along a wind that turns: that marbles, which the owner wants none of.
 
 ## Why so
 
 A pass of its own, not the air's sum as the plan had it: the frame's other programs are left as they are, so the switch off costs nothing and changes no look, and the clouds may be seen early.
+
+No streak is made by stretching the globe's own coordinates along a wind that turns: that marbles, which the owner wants none of.
 
 ## Cost
 

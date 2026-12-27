@@ -90,6 +90,7 @@ struct Round<'a> {
     here: Vec3,
     now: f64,
     comes: bool,
+    flees: Option<(Vec3, f32)>,
     around: &'a dyn Around,
     asks: u8,
     /// Where one flew off from.
@@ -144,10 +145,12 @@ pub struct Living {
     was: Option<Vec3>,
     asked: f64,
     turn: usize,
+    /// What goes by that birds flee, and from how near it, m.
+    pub flees: Option<(Vec3, f32)>,
 }
 impl Default for Living {
     fn default() -> Living {
-        Living { world: None, richness: 0.0, dealt: [false; HOMES], callers: Vec::new(), crowds: [None; CROWDS], hums: [None; HUMS], was: None, asked: 0.0, turn: 0 }
+        Living { world: None, richness: 0.0, dealt: [false; HOMES], callers: Vec::new(), crowds: [None; CROWDS], hums: [None; HUMS], was: None, asked: 0.0, turn: 0, flees: None }
     }
 }
 /// One that has its stretch of land given a place on it, `its` telling the land it lives on: a bird a tree that stands there, where the trees are known; another,
@@ -160,7 +163,9 @@ fn perched(p: &mut Perch, s: &Singer, its: impl Fn(Of) -> bool, on: &mut Round<'
         return;
     }
     let near = |at: Vec3, by: f32| (at - here).with_y(0.0).length() < by && (at.y - here.y).abs() < FLIES.1;
-    if let Some(at) = p.at.filter(|at| on.comes && near(*at, FLIES.0)) {
+    let flees = on.flees;
+    let flees = |at: Vec3| flees.is_some_and(|(from, by)| from.distance(at) < by);
+    if let Some(at) = p.at.filter(|at| on.comes && near(*at, FLIES.0) || flees(*at)) {
         on.flown.push(at);
         *p = Perch { at: None, silent: on.now + SILENT.0 + SILENT.1 * stream.share(), leaves: None, looks: 0, late: 0, ..*p };
     }
@@ -174,7 +179,7 @@ fn perched(p: &mut Perch, s: &Singer, its: impl Fn(Of) -> bool, on: &mut Round<'
     let spot = middle - here + Vec3::new(a.sin() * d, 0.0, a.cos() * d);
     let there = on.r.nearest(spot.x, spot.z);
     // (Not here, not now: tried again with the next look.)
-    if !its(there.of) || matches!(there.water, Water::Sea | Water::Lake) || near(here + spot, FLIES.0 + OFF) {
+    if !its(there.of) || matches!(there.water, Water::Sea | Water::Lake) || near(here + spot, FLIES.0 + OFF) || flees(here + spot) {
         return;
     }
     let (in_tree, in_open) = habit(s.kind);
@@ -201,7 +206,7 @@ fn perched(p: &mut Perch, s: &Singer, its: impl Fn(Of) -> bool, on: &mut Round<'
             }
         }
         // (The tree may stand nearer than the place it was looked for at.)
-        if near(here + at, FLIES.0 + 1.0) {
+        if near(here + at, FLIES.0 + 1.0) || flees(here + at) {
             return;
         }
     }
@@ -230,7 +235,7 @@ impl Living {
         let Some(w) = self.world else { return Vec::new() };
         let comes = self.was.is_some_and(|w| w.distance(here) > COMES);
         (self.was, self.asked) = (Some(here), now);
-        let mut round = Round { r, here, now, comes, around, asks: AT_A_TIME, flown: Vec::new() };
+        let mut round = Round { r, here, now, comes, flees: self.flees, around, asks: AT_A_TIME, flown: Vec::new() };
         for (p, _) in r.all() {
             if let Some(home) = self.home(p.of).filter(|h| !self.dealt[*h]) {
                 self.dealt[home] = true;

@@ -16,7 +16,6 @@ use world::pieces::{Detail, Land};
 use world::other_world::Which;
 use world::worlds::{Begun, Placed, Worlds};
 
-use crate::clouded_balls::Cloudy;
 use crate::opens::Baking;
 
 /// So many kept at most (some 500 kB of the card's each), so many finer (some 8 MB each).
@@ -43,7 +42,7 @@ pub struct Kept {
     wanted: u64,
     /// Its faces as they were read back and its clouds, behind the weather's switch alone.
     faces: Option<Vec<u8>>,
-    cloudy: Option<Cloudy>,
+    cloudy: Option<crate::clouded_balls::Cloudy>,
 }
 /// The one being made.
 enum Making {
@@ -148,7 +147,7 @@ impl Afar {
             if let (Some(shapes), Some(c)) = (&self.clouds, k.cloudy.as_mut().filter(|_| k.wanted == self.beats))
                 && let Some(picture) = c.beat(pool, &mut k.faces, shapes, time)
             {
-                crate::clouded_balls::put(queue, &k.cube, &picture);
+                picture.put(queue, &k.cube);
                 // (Another number: who draws it by its number copies it anew.)
                 (k.key, self.key) = (self.key, self.key + 1);
             }
@@ -233,7 +232,7 @@ impl Afar {
             self.kept.swap_remove(old);
         }
         let view = cube.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::Cube), ..Default::default() });
-        let cloudy = (self.clouds.is_some() && crate::clouded::wet(place) > 0.0).then(|| Cloudy::of(place.clone()));
+        let cloudy = self.cloudy_of(place);
         let back = (w.1 == SMALL || cloudy.is_some()).then(|| read_back(device, queue, &cube));
         self.kept.push(Kept { ask: w, key: self.key, frame: place.ground_frame(), mean: None, top: f64::from(place.numbers.top_), back, view, cube, wanted: self.beats, faces: None, cloudy });
         self.key += 1;
