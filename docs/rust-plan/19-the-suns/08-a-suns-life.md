@@ -61,4 +61,16 @@ The owner, shown the first two pictures: "It's already much better but I'm sure 
 5. **More small eruptions**: some hundred and fifty at once on a face, as measured; there were some thirty.
 6. Where its regions stand is worked out once a beat and told (`SunTold::places`), not at every pixel, so that all of it costs less.
 
-**Next**: the last tuning, its tests, its time against the build before it (`timed/before.exe` in the suns' build folder), and to `merging`.
+All six are drawn. What the looks taught: a small eruption was cut across where the share of cells that have one changes, so each comes and goes by degrees with it; smooth, they were balls out of focus, so they are torn and knotted by the grain of their ground.
+
+**What it costs**, timed alone twice at 2560 × 1440 (2026-12-27), the sky's pass, against the build before it:
+
+| | Before | The first way |
+|---|---|---|
+| The yellow sun from 1.5, 1.12, 1.01 radii | 5.4, 6.2, 6.8 ms | 9.8, 11.5, 11.8 ms |
+| The red dwarf from 1.6, 1.03 | 5.0, 6.4 ms | 10.8, 12.0 ms |
+| A brown dwarf, that has none of it | 4.9 ms | 5.0 ms |
+
+Too much: a small eruption was looked for in eight cells for each of five sizes. Each keeps to its own cell now, and two rooms of cells, one half a cell beside the other, leave no place bare: two looks in place of eight.
+
+**Next**: that way timed, its tests, a last look, and to `merging`.
