@@ -174,7 +174,7 @@ fn the_seed_s_corner_leaves_the_compass_clear() {
     use ascended::editor::seed::corner;
     for wide in [420.0_f32, 520.0, 600.0, 780.0, 1200.0, 1600.0] {
         let r = egui::Rect::from_min_size(egui::pos2(11.0, 131.0), egui::vec2(wide, 740.0));
-        let [l, t, w, h] = ui::map::ground::compass_in([wide as u32, 740], 1.0);
+        let [l, t, w, h] = ui::ground::compass_in([wide as u32, 740], 1.0);
         let compass = egui::Rect::from_min_size(r.min + egui::vec2(l, t) * r.size(), egui::vec2(w, h) * r.size());
         let (alone, under) = (corner(r, None), corner(r, Some(compass)));
         assert!(!under.intersects(compass.shrink(0.1)) && r.contains_rect(under), "{wide}: {under:?} over {compass:?}");
