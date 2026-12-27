@@ -116,8 +116,8 @@ impl Hearing {
             return;
         }
         self.birds_stop(|at| at.is_some_and(|at| from.contains(&at)));
-        let row = named(nature(Event::Wings).name);
-        for at in from.iter().filter(|at| at.distance(self.here) < WINGS.0).take(WINGS.1) {
+        let (row, here) = (named(nature(Event::Wings).name), self.here);
+        for at in from.iter().filter(|at| at.distance(here) < WINGS.0).take(WINGS.1) {
             let seed = self.stream.whole();
             self.start(row, Some(*at), 0.0, Gen::Rare(Rare::new(Event::Wings, seed)), How { layer: Layer::Birds, ..How::of(row, false) });
         }
