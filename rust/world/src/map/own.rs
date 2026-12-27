@@ -18,30 +18,19 @@ use crate::numbers::{CUT, RANGES, SPURS, gullies_of};
 /// Where in its relief's pattern a gate stands, m: one of these by its world's seed, where its parts are gentlest at once within 20 m, the jumper's place in it. In the
 /// game's own land, with its ranges, its spurs and its gullies (found by `examples/flat_spot.rs`); in today's, without them (found by today's web/scripts/ownSearch.ts).
 const CARVED_AT: [V3; 12] = [
-    // (An open flat, as every gate had till 2026-12-27; the rest as unlike it and one another as could be found.)
+    // (An open flat, as every gate had till 2026-12-27; the rest as unlike it and one another as could be found, open one way at least.)
     [21_177.88, -23_939.99, 28_976.81],
-    // A hill's top.
-    [-34_829.68, 21_701.69, 31_345.94],
-    // A slope's shoulder.
-    [22_572.76, -32_795.22, 35_173.31],
-    // A flat over lower land on two sides.
-    [29_814.98, -23_440.30, -10_855.21],
-    // A ridge's back.
-    [-26_364.63, -39_770.74, -27_267.81],
-    // A slope's foot.
-    [-34_262.93, -18_050.81, -21_899.16],
-    // A low rise.
-    [32_287.73, -7678.35, -2603.53],
-    // A shelf, the land falling before it.
-    [11_291.40, -23_748.89, -28_938.15],
-    // A hollow open on two sides.
-    [-1471.53, 2353.95, -27_075.02],
-    // A ledge.
-    [27_334.79, 9368.88, -9730.99],
-    // A spur's end.
-    [-26_666.54, -31_285.18, -26_424.17],
-    // A saddle.
-    [5443.95, -28_180.93, -7514.70],
+    [24_148.61, -16_596.16, -39_950.31],
+    [22_574.34, -32_791.25, 35_174.01],
+    [22_668.67, -12_606.81, -37_695.22],
+    [31_203.85, -38_191.16, 19_115.44],
+    [-34_262.81, -18_052.35, -21_897.57],
+    [-14_670.83, 31_684.86, -39_449.67],
+    [5181.31, 28_207.46, 33_391.25],
+    [-35_595.27, 26_333.80, -24_859.69],
+    [-6919.66, -36_790.19, 30_618.68],
+    [-13_108.28, -660.32, -25_326.85],
+    [35_603.91, 30_140.86, 30_588.92],
 ];
 /// The draw a world's is by (`Stream`).
 const SPOT: u32 = 2932;
