@@ -133,6 +133,11 @@ And a canyon is no sight by its name (`view.rs` `is_it`), rightly from the plain
 **What the measure told** (2026-12-27, 40 worlds): on a valley's floor, as on its rim, 2 to 4 places in 100 are level by the ground as it is drawn, in four valleys of ten at least one of 40 tried; what refused them all was the guess by the small land's worst. The rivers' own lines were no help: kilometres off, for a map's own places had not been put back
 where its land is drawn. **That was a fault of the sights too**: lakes, peaks, glaciers, canyons, deltas, and the names of rivers and ranges on the jumper's glass, all told up to some 30 km from where they are. Mended at its root (`map/ways.rs` `laid`), held by a test: 11 lakes of 11 in water, half of the rivers' points on the river itself.
 
+**Asked next** (the owner, 2026-12-27, to Tool - Merging): "Maybe jungles and forests have lost too many gates yes, and also jungle or dense forest spawn can also be considered as a great sight / For world 3000 keep it in jungle like was (and lock world 3000 as a dev world anyway)". So:
+
+- World 3000's gate is held in its jungle, on the nearest level ground to where it stood (`worlds/held.rs`), whatever the rules or the land become. We read the lock as its gate's alone.
+- A jungle or a dense forest is a sight of its own (`scenes.rs` `WOODED_ONES`): a third of the gates that ask for a sight have one, where their world has any, a glade always open before them.
+
 **Built** (`worlds/hollows.rs`, `scenes.rs` `among_the_high`): the finest squares of the mountains read for their valleys and their drops. The 200 gates told again, GP4 with them:
 
 | The 138 gates whose seeds ask for a sight | A quarter under | Half under | A quarter over | 3.5 and more | Nothing over 3 degrees |

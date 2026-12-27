@@ -22,6 +22,9 @@ use crate::tiles::sights::{Kind, Sight};
 /// How many gates in all have a sight, and how many that or their own cover: the rest stand anywhere.
 const SIGHT: f64 = 0.7;
 const COVER: f64 = 0.9;
+/// Of those with a sight, how many have a jungle or a forest for it, where their world has one (the owner, 2026-12-27: "jungle or dense forest spawn can also be considered as a
+/// great sight"): a glade is always open before those.
+const WOODED_ONES: f64 = 0.35;
 /// Its own stream, apart from the one its place anywhere is drawn on.
 const STREAM: u32 = 2931;
 /// So many sights at most are looked at for ground a gate may stand on, by the map alone; so many of those that have some are tried, on so many sides of them at least; so many places round each, the first good one of so many ways looked at on its own side of it.
@@ -107,8 +110,13 @@ fn deep(q: QuickBiome) -> bool {
     use QuickBiome as Q;
     matches!(q, Q::Taiga | Q::Woods | Q::Jungle | Q::EvergreenForest | Q::TemperateRainforest | Q::HeathAndMoor | Q::TussockMoor)
 }
+/// Whether it is a wood, dense, a sight of its own.
+fn wood(q: QuickBiome) -> bool {
+    use QuickBiome as Q;
+    matches!(q, Q::Taiga | Q::Woods | Q::Jungle | Q::EvergreenForest | Q::TemperateRainforest)
+}
 /// The place so far from another, m, so far round it, radians.
-fn off(at: V3, round: f64, far: f64, radius: f64) -> V3 {
+pub(super) fn off(at: V3, round: f64, far: f64, radius: f64) -> V3 {
     let ((s, c), (a, b), (east, north)) = (sums::sin_cos(far / radius), sums::sin_cos(round), across_at(at));
     unit(core::array::from_fn(|k| at[k] * c + (east[k] * b + north[k] * a) * s))
 }
@@ -156,7 +164,7 @@ impl<'a> Trodden<'a> {
         let mut random = Stream::new(seed, STREAM);
         let how = random.share();
         let mut glades = Stream::new(seed, GLADES);
-        let (share, open) = (glades.share(), glades.share() < OPEN);
+        let (share, open, wooded) = (glades.share(), glades.share() < OPEN, glades.share() < WOODED_ONES);
         let (glade, closed) = ([long(share), short(share)], [0.0; 2]);
         let deep_in = if open { glade } else { closed };
         let put = |place: Place, glade: [f64; 2]| vec![Put { place, before: false, glade, kind: 0.0, peak: None }];
@@ -169,7 +177,10 @@ impl<'a> Trodden<'a> {
             let known = places.draw(seed, cold, Some(self));
             return all(self.before_a_sight(land, &mut random, &Let { places, cold, only: Some(known.quick), glade: glade[0] })).unwrap_or_else(|| put(known, deep_in));
         }
-        let found = if how < SIGHT {
+        let in_wood = if how < SIGHT && wooded { places.draw_in(seed, &wood, cold, Some(self)).filter(|p| p.flat <= FLAT) } else { None };
+        let found = if let Some(place) = in_wood {
+            Some(put(place, glade))
+        } else if how < SIGHT {
             all(self.before_a_sight(land, &mut random, &Let { places, cold, only: None, glade: glade[0] }))
         } else if how < COVER {
             places.draw_in(seed, &deep, cold, Some(self)).filter(|p| p.flat <= FLAT).map(|p| put(p, deep_in))

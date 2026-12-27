@@ -262,6 +262,19 @@ fn what_a_map_tells_is_told_where_its_land_is() {
     assert!(4 * wet >= 3 * lakes.len(), "{wet} of {} lakes are in water", lakes.len());
     assert!(half < 1_000.0, "half of the rivers' places are {half} m off");
 }
+/// World 3000's gate is held in its jungle, where it stood (`worlds/held.rs`), whatever the rules or the land become.
+#[test]
+fn world_3000_has_its_gate_in_its_jungle() {
+    let pool = Pool::for_this_computer();
+    let mapped = Mapped::new(Arc::new(Facts::new(Which::gate(3000)).unwrap()), Crew(Some(&pool)));
+    let radius_km = mapped.map.radius_km;
+    let p = world::worlds::Placed::new(Arc::new(mapped), Stand::Drawn, Crew(Some(&pool)));
+    let (place, stood) = (&p.gate.place, [-0.229_613_438, -0.083_377_380, -0.969_704_017]);
+    let far = place.up.iter().zip(stood).map(|(a, b)| (a - b) * (a - b)).sum::<f64>().sqrt() * radius_km;
+    println!("{:.1} km from where it stood, {:.0} m high, {:.2} degrees, by water: {}", far, place.above, place.flat, place.by_water);
+    assert_eq!((place.quick, place.facing), (world::map::covers::QuickBiome::Jungle, 0.256_230_850_597_699_34));
+    assert!(far < 100.0 && place.flat <= 1.0, "{far} km off, {} degrees", place.flat);
+}
 /// How steep the ground may be drawn within 20 m of a gate, degrees: what it is judged by (`own::FLAT`), a hair with it (its sea is told once it is placed).
 const DRAWN: f64 = 1.02;
 

@@ -65,7 +65,10 @@ impl<'a> Trodden<'a> {
         let mut t = Trodden { under, world, ground: Ground::new(m.map.size), around: Vec::new() };
         let (cold, seed) = (|d: V3| off_fires(&m.map.fires, d, m.map.radius_km * 1000.0), m.facts.seed);
         let turns = turns && m.facts.ranges && m.facts.which.body == Body::Gate;
-        let (place, glade) = if turns {
+        let held = if turns { t.held(places, seed, &cold) } else { None };
+        let (place, glade) = if let Some(place) = held {
+            (place, 0.0)
+        } else if turns {
             // (One land for all that is looked at: its squares made once.)
             let mut land = Land::new(m.map.size, Some(FAR_BY), crew);
             let puts = t.chosen(&mut land, places, seed, &cold);
