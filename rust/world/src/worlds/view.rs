@@ -43,10 +43,11 @@ pub(super) const WOODED: f64 = 0.5;
 /// The ground nearer than the first is not looked at: nothing lower than so many degrees counts.
 const LOWEST: f64 = -15.0;
 
-/// The parts of a view, in `Parts`' order, and what each weighs. A first guess, to be set on pictures (the plan's GP7).
+/// The parts of a view, in `Parts`' order, and what each weighs: set on twenty arrivals looked at in the game (2026-12-27), where high land made every fine one. The owner's
+/// word on the plan's GP7 may move them.
 pub const PARTS: [(&str, f64); 8] =
-    [("sight", 3.0), ("high", 2.0), ("skyline", 1.0), ("depth", 1.5), ("falls", 1.5), ("water", 1.0), ("covers", 0.5), ("shut", -3.0)];
-/// The sight among its planet's shown; how high the land stands; how uneven its skyline is; how much is near, to 5 km and past 10; how it falls away; its water; its unlike
+    [("sight", 3.0), ("high", 4.0), ("skyline", 1.0), ("depth", 1.0), ("falls", 1.5), ("water", 1.5), ("covers", 0.5), ("shut", -3.0)];
+/// The sight among its planet's shown; how high and how broad the land stands; how uneven its skyline is; how much is near, to 5 km and past 10; how it falls away; its water; its unlike
 /// covers; how shut in one is. Each 0 to 1.
 pub type Parts = [f64; PARTS.len()];
 /// What its parts are worth together, told to a thousandth: so that two machines tell the same of two views alike.
@@ -239,8 +240,22 @@ pub struct Panorama {
 const SIGHT_FAR: f64 = 60_000.0;
 const TOP_WIDE: f64 = 5_000.0;
 /// One that lies is seen well where so much of it shows, degrees from its near side to its far one, past so far off, m: what is at one's feet is no sight.
-const LIES_WELL: f64 = 1.0;
+const LIES_WELL: f64 = 1.5;
 const LIES_PAST: f64 = 300.0;
+/// Whether what a ray sees at a step, within the round a sight is told by, is the sight itself: a lake's round holds its shores too, a glacier's the plain before its
+/// mountains. A salt flat looks as any other plain does: never one.
+fn is_it(kind: Kind, r: &Ray, k: usize) -> bool {
+    match kind {
+        Kind::Lake | Kind::SaltLake | Kind::FrozenLake | Kind::Fjord | Kind::Delta => r.wet[k],
+        Kind::Canyon => r.high[k] <= -CANYON_DEEP,
+        Kind::Glacier | Kind::Crater | Kind::Basin => r.top >= STANDS_OVER,
+        Kind::SaltFlat => false,
+        _ => true,
+    }
+}
+/// So far under the gate at the least a canyon's floor is, m; so high at the least a glacier's mountains or a crater's rim, degrees.
+const CANYON_DEEP: f64 = 40.0;
+const STANDS_OVER: f64 = 3.0;
 /// The kinds that stand up: seen by their tops; the rest by how much of them shows.
 fn stands_up(kind: Kind) -> bool {
     matches!(kind, Kind::Burning | Kind::Volcano | Kind::Peak | Kind::Caldera)
@@ -295,6 +310,11 @@ impl Panorama {
         let share = |of: &dyn Fn(&Ray) -> bool| mean(&|r| f64::from(u8::from(of(r))));
         let shows = |r: &Ray, from: f64, to: f64| STEPS.iter().zip(r.shows).any(|(s, v)| *s >= from && *s <= to && v > 0.02);
         let highest = before.iter().fold(-90.0f64, |m, r| m.max(r.top));
+        // (A quarter of what is before one is all it can have; by the view's edges it is worth half.)
+        let mut high: Vec<f64> = before.iter().map(|r| rises(r.top) * (1.0 - 0.5 * ((apart(r.round, out) / half - 0.6) / 0.4).clamp(0.0, 1.0))).collect();
+        high.sort_by(|a, b| b.total_cmp(a));
+        high.truncate((before.len() / 4).max(1));
+        let high = high.iter().fold(0.0, |s, v| s + v) / high.len().max(1) as f64;
         let level = mean(&|r| r.top.max(-2.0));
         let strays = sums::sqrt(mean(&|r| (r.top.max(-2.0) - level) * (r.top.max(-2.0) - level)));
         // (The third deepest of its falls: one ditch is no drop.)
@@ -311,7 +331,7 @@ impl Panorama {
         let (sight, shown) = self.sight(out);
         let parts = [
             shown,
-            rises(highest),
+            high,
             (strays / 3.0).min(1.0),
             depth,
             (falls.get(2).copied().unwrap_or(0.0) / 100.0).clamp(0.0, 1.0),
@@ -333,7 +353,7 @@ impl Panorama {
                 Some(top) => {
                     // (What stands before its foot: its own flank hides nothing of it.)
                     let (high, before) = (stands(self.radius, top, n.off), self.hides(n.round, n.off - 0.5 * n.wide.min(n.off)));
-                    ((high - before) / (0.25 * high).max(0.25)).clamp(0.0, 1.0) * (high / 3.0).clamp(0.0, 1.0)
+                    ((high - before) / (0.25 * high).max(0.25)).clamp(0.0, 1.0) * (high / 6.0).clamp(0.0, 1.0)
                 }
                 None => self.lies(n, out),
             };
@@ -360,21 +380,21 @@ impl Panorama {
                 let (a, b) = (s - n.off * sums::sin_cos(apart(r.round, n.round)).1, n.off * sums::sin_cos(apart(r.round, n.round)).0);
                 s >= near && s <= far && a * a + b * b <= reach * reach
             };
-            let shown = STEPS.iter().zip(r.shows).filter(|(s, _)| **s >= LIES_PAST && on(**s)).fold(0.0, |sum, (_, v)| sum + v);
+            let shown = (0..STEPS.len()).filter(|k| STEPS[*k] >= LIES_PAST && on(STEPS[*k]) && is_it(n.kind, r, *k)).fold(0.0, |sum, k| sum + r.shows[k]);
             seen += (shown / LIES_WELL).min(1.0);
         }
         if of > 0.0 { (4.0 * seen / of).min(1.0) } else { 0.0 }
     }
 }
-/// Water seen so many degrees high from near its level is seen well (a lake 300 m off, from 3 m over it); over so much of what is before one, it is all a view can have of it.
-const WATER_SEEN: f64 = 0.5;
+/// Water seen so many degrees high is seen well (one from 65 m off on, from its own level; half a degree, 7 pixels of a screen, is a line); over so much of what is before one, it is all a view can have of it.
+const WATER_SEEN: f64 = 1.5;
 const WATER_FULL: f64 = 0.3;
 /// Up to where what stands over the eyes shuts one in, and how high, degrees: 200 m (`hidden` tells what stands before a step).
 const SHUT_AT: usize = 7;
 const SHUT: f64 = 2.0;
-/// How well a skyline's highest stands, by its degrees: a line under 1; best from 6 to 15; past that it closes the view.
+/// How well the land stands before one, by its degrees: a line under 1.5; best from 10 to 20; past that it closes the view.
 fn rises(high: f64) -> f64 {
-    if high <= 15.0 { ((high - 1.0) / 5.0).clamp(0.0, 1.0) } else { (1.0 - 0.7 * (high - 15.0) / 15.0).max(0.3) }
+    if high <= 20.0 { ((high - 1.5) / 8.5).clamp(0.0, 1.0) } else { (1.0 - 0.7 * (high - 20.0) / 15.0).max(0.3) }
 }
 /// How far the land one sees falls away within 2 km, m.
 fn fall(r: &Ray) -> f64 {
@@ -448,15 +468,15 @@ fn tops(p: &Placed, n: &Near) -> impl Iterator<Item = V3> + use<> {
 mod tests {
     use super::*;
 
-    /// A mountain far off is hidden by its planet's bend as it is on the Earth; a wall is best from 6 to 15 degrees; a turn is told the short way round.
+    /// A mountain far off is hidden by its planet's bend as it is on the Earth; a wall is best from 10 to 20 degrees; a turn is told the short way round.
     #[test]
     fn what_stands_is_told_as_it_is_seen() {
         let earth = 6_371_000.0;
         assert!((stands(earth, 3_000.0, 20_000.0) - 8.43).abs() < 0.05, "{}", stands(earth, 3_000.0, 20_000.0));
         assert!(stands(earth, 100.0, 50_000.0) < 0.0 && stands(earth, 300.0, 50_000.0) > 0.0);
-        assert_eq!([rises(0.5), rises(6.0), rises(15.0)], [0.0, 1.0, 1.0]);
-        assert!(rises(30.0) < 0.31 && rises(3.0) > 0.3);
+        assert_eq!([rises(1.0), rises(10.0), rises(20.0)], [0.0, 1.0, 1.0]);
+        assert!(rises(35.0) < 0.31 && rises(6.0) > 0.5);
         assert!((apart(0.1, 6.2) - 0.183_185).abs() < 1e-5);
-        assert_eq!(score(&[1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0]), 10.5);
+        assert_eq!(score(&[1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0]), 12.5);
     }
 }

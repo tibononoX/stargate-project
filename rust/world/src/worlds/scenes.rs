@@ -42,10 +42,10 @@ const NEARLY: f64 = 1.3;
 /// another sight (`seen_from`).
 const REGIONS: usize = 3;
 const IN_EACH: usize = 4;
-const RANGE: f64 = 3.0;
+const RANGE: f64 = 5.0;
 /// A view as fine as this stands at once; one under the other, the next sight is tried (`score`).
-const FINE: f64 = 4.0;
-const ENOUGH: f64 = 2.75;
+const FINE: f64 = 5.0;
+const ENOUGH: f64 = 3.5;
 /// What it is worth, by a view's measure, that people can live there, where they can anywhere; that a sun that never moves lights it.
 const LIVABLE: f64 = 1.0;
 const LIT: f64 = 2.0;
@@ -59,8 +59,8 @@ fn seen_from(s: &Sight) -> (f64, [f64; 2]) {
     let (rim, shore) = (s.great * 500.0, sums::sqrt(s.great.max(0.0) / PI) * 1_000.0);
     match s.kind {
         Kind::Burning => (3.0, [8_000.0f64.max(0.6 * half), 20_000.0f64.max(1.6 * half)]),
-        Kind::Volcano => (2.0, [10_000.0f64.max(0.5 * half), 40_000.0]),
-        Kind::Peak => (2.5, [10_000.0, 58_000.0]),
+        Kind::Volcano => (2.0, [10_000.0f64.max(0.5 * half), 35_000.0]),
+        Kind::Peak => (2.5, [8_000.0, 35_000.0]),
         Kind::Caldera | Kind::Crater => (1.0, [rim, rim + 1_500.0f64.max(0.15 * rim)]),
         // (Hundreds of km wide: one stands in it, or by it, and sees nothing of it.)
         Kind::Basin => (0.0, [rim, 1.1 * rim]),
@@ -70,8 +70,9 @@ fn seen_from(s: &Sight) -> (f64, [f64; 2]) {
         Kind::Glacier => (2.0, [2_000.0, 35_000.0]),
         Kind::Delta => (0.3, [0.0, rim]),
         Kind::Lake => (1.5, [0.6 * shore, 1.8 * shore]),
-        Kind::SaltLake | Kind::FrozenLake => (1.0, [0.6 * shore, 1.8 * shore]),
-        Kind::SaltFlat => (0.5, [0.4 * shore, 1.2 * shore]),
+        Kind::SaltLake | Kind::FrozenLake => (0.5, [0.6 * shore, 1.8 * shore]),
+        // (A plain as any other, to the eye.)
+        Kind::SaltFlat => (0.0, [0.4 * shore, 1.2 * shore]),
         Kind::Springs => (1.0, [200.0, 2_000.0]),
     }
 }
