@@ -118,7 +118,7 @@ need no second writing.
 A map takes 160 ms where it took 2,200: room for passes over the whole planet. Water that carries soil down and lays it in valleys, fans and deltas; slopes that slide past their angle; ice that widens valleys. **Aim: a map under 500 ms.**
 Before 8, for the gullies follow its valleys. It moves every world: free while the game is in development.
 
-**Researched on 2026-12-26, step by step: [25](25-erosion.md)**, which goes before the lines above where they differ: most of what they name is in the game since; what is lacking is the land graded to its great rivers. Six steps (ER0 to ER5), what each touches, the figures with their sources, four choices of the owner's, none answered yet.
+**Researched on 2026-12-26, step by step: [25](25-erosion.md)**, which goes before the lines above where they differ: most of what they name is in the game since; what is lacking is the land graded to its great rivers. Six steps (ER0 to ER5), what each touches, the figures with their sources; agreed by the owner on 2026-12-27, but for a finer map, which they asked about.
 
 ### 10. New kinds of ground
 
@@ -139,7 +139,7 @@ After 2, a module and a row each: cracked mud, salt crust, moss, scree, black sa
 
 It is step G11 of [the ground's plan](20-the-ground/06-the-steps.md).
 
-**Researched on 2026-12-26, step by step: [26](26-tracks.md)**, which goes before the four lines above where they differ: nine steps, what each touches, the figures with their sources, four choices of the owner's.
+**Researched on 2026-12-26, step by step: [26](26-tracks.md)**, which goes before the four lines above where they differ: nine steps, what each touches, the figures with their sources; its choices answered on 2026-12-27.
 
 ### 13. Caves and overhangs
 
