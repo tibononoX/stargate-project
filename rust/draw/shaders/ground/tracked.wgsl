@@ -85,6 +85,8 @@ fn oneTrack_(k: u32, p: vec2f, g: Takes_, px: f32, all: ptr<function, Tracked_>)
   // (As far round it as a look goes along while it sinks that deep, or the ground there would end the look short of the print's floor.)
   (*all).near = max((*all).near, 1.0 - smoothstep(0.4, 1.0, d / min(0.02 + 3.0 * g.deep, 0.27)));
 }
+// Whether a look is of fine stuff where there is no air: all but rock, coarse scree, ice and snow. (Its gravel lies in dust.)
+fn dusty_(k: i32) -> f32 { return select(1.0, 0.0, k == 3 || k == 4 || k == 5 || k == 24 || k == 18 || k == 19 || (k >= 11 && k <= 13)); }
 fn trackedAt_(p: vec2f, g: Takes_, px: f32) -> Tracked_ {
   var all: Tracked_ = Tracked_(0.0, 0.0, 0.0, 0.0);
   let square: vec2u = vec2u(vec2i(floor(p / 2.0))) & vec2u(127u);
@@ -112,12 +114,16 @@ fn tracksLaid_(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, a:
   let square: vec2u = vec2u(vec2i(floor(p / 2.0))) & vec2u(127u);
   if (tracks_[SQUARES_AT_ + 4u * (square.y * 128u + square.x)].x == 0u) { return; }
   var t: vec4f = mix(TAKES_[b], TAKES_[a], by);
-  let s: vec3f = mix(PRESSED_[b], PRESSED_[a], by);
+  var s: vec3f = mix(PRESSED_[b], PRESSED_[a], by);
   // (Damp sand holds its edge and gives less; soaked mud and earth give more. Dust with no air over it: as the Moon's, 0.8 cm deep and the whole sole in it.)
   let sand: f32 = by * f32(a == 6 || a == 16) + (1.0 - by) * f32(b == 6 || b == 16);
   let damp: f32 = smoothstep(0.10, 0.45, wet);
   t = mix(mix(t, vec4f(min(t.x * (1.0 + 0.4 * damp), max(t.x, 0.02)), t.yzw), 1.0 - sand), vec4f(0.010, 0.008, 0.14, 0.9), sand * damp);
-  if (tracks_[0].x == 1u) { t = select(t, vec4f(0.008, 0.004, 0.14, 1.0), t.x > 0.0 && t.x < 0.05); }
+  if (tracks_[0].x == 1u) {
+    let dust: f32 = by * dusty_(a) + (1.0 - by) * dusty_(b);
+    t = mix(t, vec4f(0.008, 0.004, 0.14, 1.0), dust);
+    s = mix(s, vec3f(0.84, 0.0, 0.8), dust);
+  }
   let g: Takes_ = Takes_(t.x * smoothstep(0.80, 0.86, flat_), max(t.y, 0.004), t.z, t.w);
   if (g.deep <= 0.0005) { return; }
   let here: Tracked_ = trackedAt_(p, g, px);

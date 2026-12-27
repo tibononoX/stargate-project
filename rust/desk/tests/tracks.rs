@@ -53,6 +53,11 @@ fn a_box_painted_again_is_the_tile_painted_whole() {
     scene.ground_anew();
     whole(&mut f, &mut scene);
     let anew = read(&scene);
+    // (All told at once, as one comes back to a place, is the same as each told as it was left.)
+    scene.tracks_told(&card.queue, eye, false, prints.iter().rev().copied());
+    scene.ground_anew();
+    whole(&mut f, &mut scene);
+    assert!(read(&scene) == anew, "told at once");
     for k in 0..RINGS {
         for which in [0, 1] {
             let apart = |a: &[u8], b: &[u8]| a.iter().zip(b).filter(|(a, b)| a != b).count();

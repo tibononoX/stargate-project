@@ -14,6 +14,8 @@ use crate::flown::{Flown, chart_laid};
 pub(crate) struct Shown {
     on: (Which, Chart),
     had: u64,
+    /// The worlds' clock then, s.
+    now: f64,
 }
 
 /// How often one that has faded is looked for, s, and how near the eye, m: farther off it is painted as it was till one comes there again.
@@ -22,6 +24,8 @@ const NEAR: f64 = 16.0;
 /// So near a print, m, one steps in it; while so much of it is left.
 const TRODDEN: f64 = 0.2;
 const PRESSED: f32 = 0.3;
+/// The clock set back by more than so much, s, is no beat of it.
+const BACK: f64 = 1.0;
 const NONE: Track = Track { way: [0.0, 1.0, 0.0], to: [1.0, 0.0, 0.0], what: What::Left, press: 0.0, at: 0.0, lasts: 1.0 };
 
 /// What the boots meet, by how it loses a print.
@@ -75,7 +79,13 @@ impl Flown {
         let eye = on.1.flat(self.at.up, r);
         let (all, left) = (self.tracks.on(&on.0), self.tracks.on(&on.0).map_or(0, |t| t.left()));
         // (Those left since the last telling. On another chart, or in a scene told none yet, the ground is painted with them from the first.)
-        let since = self.shown.replace(Shown { on, had: left }).filter(|s| s.on == on).map(|s| s.had);
+        let was = self.shown.replace(Shown { on, had: left, now }).filter(|s| s.on == on);
+        // (The clock set back: what had faded by then is there again.)
+        let back = was.as_ref().is_some_and(|s| now < s.now - BACK);
+        if back {
+            scene.ground_anew();
+        }
+        let since = was.filter(|_| !back).map(|s| s.had);
         let new = || all.into_iter().flat_map(|t| t.since(since.unwrap_or(left))).map(|m| on_chart(m, &on.1, r, now));
         if since.is_some() && !scene.tracks_lack(eye) {
             new().for_each(|m| scene.track_left(queue, &m));
