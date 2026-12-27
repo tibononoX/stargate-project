@@ -15,6 +15,10 @@ var<private> told_: bool = false;
 var<private> toldChoice_: f32 = 0.0;
 var<private> toldRough_: vec3f = vec3f(0.0);
 
+// How far down a wood's dell or an old tree's pit a place lies, 0 to 1, all of it in an old stream's bed; how much of a fallen tree's mound it is (woodland.wgsl): told with its covers.
+var<private> dell_: f32 = 0.0;
+var<private> knoll_: f32 = 0.0;
+
 fn raggedAt(q: vec3f, px: f32) -> f32 {
   ragged_ = 0.0;
   if (fr.u_globe.w < 1.5 || lost(px, 47.0) >= 1.0) {
@@ -75,8 +79,13 @@ fn endsWide(px: f32) -> f32 {
 // How wet its water keeps the ground by it, 0 to 1 (N6): all at the water's edge, none 1.8 m over it (depth: how deep its water is, m, under 0 how far under
 // the ground), ragged as the covers' borders are; as wide a step as a pixel sees it. The silt it leaves lies where it is flat (pass_near.wgsl gMud).
 fn seepAt(depth: f32, wide: f32) -> f32 {
-  if (fr.u_globe.w < 1.5 || depth <= -50.0) {
+  if (fr.u_globe.w < 1.5) {
     return 0.0;
   }
-  return smoothstep(-1.8 - wide, -0.1 + wide, depth + 1.5 * ragged_);
+  // (A wood's low places keep their damp far from any water.)
+  let sunk: f32 = 0.6 * smoothstep(0.12, 0.75, dell_ + 0.3 * ragged_);
+  if (depth <= -50.0) {
+    return sunk;
+  }
+  return max(sunk, smoothstep(-1.8 - wide, -0.1 + wide, depth + 1.5 * ragged_));
 }

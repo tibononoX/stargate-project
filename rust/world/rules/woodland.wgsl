@@ -1,0 +1,127 @@
+//! uses: forms, gullies, kit, lattice, relief, savannas, sheet, sums, world
+
+// The floor of woods (rust-plan/20-the-ground, part 29): soft dells some 200 m apart that wind and join down the slope, an old stream's flat bed in each, a wet shallow spoon where one
+// begins; between them, in patches of old wood, the pits and mounds of the trees that fell, most of them one way, and ground that is never quite even. A young wood has none of those.
+
+// How much of a wood's floor a place is: where trees close over (made/cover.wgsl's forest: its rain, its summer), up to some 30 degrees steep; none where nothing grows.
+fn woodLand_(summer: f32, wets: f32, steep: f32) -> f32 {
+  return (1.0 - isBare()) * smoothstep(1.7, 2.1, wets) * smoothstep(10.0, 12.5, summer) * (1.0 - smoothstep(0.10, 0.36, steep));
+}
+// How low and how high it lies on the mean; how deep, m.
+const WOOD_MEAN_: vec2f = vec2f(0.095, 0.01);
+const WOOD_LIES_: f32 = -0.37;
+
+// Its dells: .x how high, m; .y how low and wet, all of it in the bed, half on the dell's floor.
+fn dells_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec2f {
+  let rises: vec3f = along_(uphill_ + 0.6 * hillsWay_);
+  let steep: f32 = length(rises);
+  let swell: vec3f = vec3f(sheetSoft_(p, 3, 7251).x, sheetSoft_(p + vec2f(12.0, 0.0), 3, 7251).x, sheetSoft_(p + vec2f(0.0, 12.0), 3, 7251).x);
+  let up: vec2f = (sheetAt_(q + 8.0 * rises / max(steep, 1e-4), d) - p) * (steep / 8.0) + (9.0 / 12.0) * (swell.yz - swell.x);
+  let some: vec2f = sheetSoft_(p, 11, 7252);
+  let n: i32 = 5;
+  let wide: f32 = SHEET_ / f32(n);
+  let bent: vec2f = p + 62.0 * (sheetSoft_(p, 11, 7253) - 0.5) + 27.0 * (sheetSoft_(p, 31, 7254) - 0.5) + 6.0 * (1.0 - lost(px, 10.0)) * (sheetSoft_(p, 101, 7255) - 0.5);
+  let g: vec2f = bent / wide;
+  let o: vec2f = floor(g);
+  let f: vec2f = g - o;
+  hagsRound_(sheetCell_.xy * n + vec2i(o), up, 7256);
+  var into: array<f32, 49>;
+  for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
+    let me: i32 = (i / 5 + 1) * 7 + i % 5 + 1;
+    let most: f32 = hagSteepest_(me);
+    for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
+      if (j != 4) {
+        let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
+        into[to_] += savannaRuns_(me, to_, most);
+      }
+    }
+  }
+  var bed: f32 = 0.0;
+  var floor_: f32 = 0.0;
+  var deep: f32 = 0.0;
+  for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
+    let me: i32 = (i / 3 + 2) * 7 + i % 3 + 2;
+    let most: f32 = hagSteepest_(me);
+    let own: f32 = max(step(0.5, hagAt_[me].w), min(1.0, into[me]));
+    for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
+      let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
+      if (j == 4) {
+        continue;
+      }
+      let runs: f32 = own * savannaRuns_(me, to_, most);
+      if (runs <= 0.0) {
+        continue;
+      }
+      let a: vec2f = hagAt_[me].xy;
+      let way: vec2f = hagAt_[to_].xy - a;
+      let t: f32 = clamp(dot(f - a, way) / dot(way, way), 0.0, 1.0);
+      let off: f32 = length(f - a - t * way) * wide;
+      // (How much runs there: nothing where one begins, whose bed is not yet cut.)
+      let met: f32 = smoothstep(0.0, 3.0, mix(into[me], max(into[to_], 1.0), t));
+      let cut: f32 = runs * smoothstep(0.0, 0.16, met);
+      let wants_: f32 = mix(0.9, 3.1, met) * mix(0.7, 1.35, some.y);
+      let half_: f32 = max(wants_, 1.3 * px);
+      bed = max(bed, cut * wants_ / half_ * (1.0 - smoothstep(half_, 1.4 * half_ + 0.7, off)));
+      let dell: f32 = runs * (1.0 - smoothstep(0.15, 1.0, off / (mix(12.0, 27.0, met) * mix(0.75, 1.25, some.x))));
+      floor_ = max(floor_, dell);
+      deep = max(deep, dell * mix(0.8, 2.5, met) * mix(0.7, 1.3, some.y) + 0.9 * bed * mix(0.45, 1.1, met));
+    }
+  }
+  return vec2f(-deep, max(bed, 0.5 * floor_ * floor_));
+}
+
+// Its fallen trees' pits, each with its mound along its long side: .x how high, m; .y how much of a pit; .z of a mound. One at the most to a cell of 17 m; none on a dell's floor.
+fn fells_(p: vec2f, old: f32, px: f32) -> vec3f {
+  let n: i32 = 60;
+  let apart: f32 = SHEET_ / f32(n);
+  let g: vec2f = (p + 1.6 * (sheetSoft_(p, 210, 7258) - 0.5)) / apart;
+  let c: vec2i = sheetCell_.xy * n + vec2i(floor(g));
+  let f: vec2f = fract(g);
+  // (The great storms' way, the same over a few kilometres.)
+  let storm: f32 = 6.2831853 * sheetBroad_(p, 2, 7259);
+  // (What frays them: whole ovals side by side were beans, 2026-12-27.)
+  let frays: vec2f = 1.1 * (sheetSoft_(p, 330, 7262) - 0.5) + 0.7 * (sheetSoft_(p, 160, 7263) - 0.5);
+  var its: vec3f = vec3f(0.0);
+  for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
+    let k: vec2i = vec2i(i % 3 - 1, i / 3 - 1);
+    let r: vec4f = sheetFour_(c + k, 7260);
+    let there: f32 = smoothstep(0.0, 0.14, 0.75 * old - r.z);
+    if (there <= 0.0) {
+      continue;
+    }
+    let at: vec2f = (f - vec2f(k) - vec2f(0.04 + 0.5 * f32((c.y + k.y) & 1), 0.04) - vec2f(0.42, 0.92) * r.xy) * apart;
+    if (dot(at, at) > 64.0) {
+      continue;
+    }
+    let own: f32 = fract(13.0 * r.w);
+    let turn: f32 = storm + 2.4 * (r.w - 0.5) + select(0.0, 2.6, own > 0.82);
+    let way: vec2f = vec2f(cos_(turn), sin_(turn));
+    let size: f32 = mix(0.7, 1.5, own * own);
+    // (Its age: worn, both lie wide and low, the pit nearly full.)
+    let worn: f32 = fract(29.0 * r.w);
+    let u: f32 = dot(at, way);
+    let v: f32 = dot(at, vec2f(-way.y, way.x));
+    // (No narrower than what draws it can hold. The mound a little aside of its pit, rounder than it.)
+    let half_: f32 = max(size * mix(1.5, 2.3, worn), 1.5 * px);
+    let in_: vec2f = vec2f((u + 0.8 * half_ + 0.09 * v * v / size) / half_, v / (mix(2.9, 2.4, worn) * size + 0.5 * px));
+    let on: vec2f = vec2f((u - 0.7 * half_) / (1.15 * half_), (v - 1.8 * size * (r.x - 0.5)) / (2.5 * size + 0.5 * px));
+    let pit: f32 = there * smoothstep(0.0, 1.0, 1.0 - dot(in_, in_) + frays.x);
+    let hump: f32 = there * smoothstep(0.0, 1.0, 1.0 - dot(on, on) + frays.y);
+    its += vec3f(size * (mix(0.62, 0.38, worn) * hump - mix(0.62, 0.22, worn) * pit), pit * mix(1.0, 0.6, worn), hump);
+  }
+  return its;
+}
+
+// Its shape there: .x how high, m; .y how low and wet; .z how high and dry.
+fn woodland_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
+  let dell: vec2f = dells_(q, d, p, px);
+  let left_: f32 = 1.0 - lost(px, 8.0);
+  if (left_ <= 0.0) {
+    return vec3f(dell, 0.0);
+  }
+  // (Old wood in patches, some 130 m across; by degrees.)
+  let old: f32 = smoothstep(0.38, 0.62, sheetField_(p, 8, 7257)) * (1.0 - smoothstep(0.12, 0.4, dell.y));
+  let uneven: f32 = (0.12 + 0.26 * old) * (sheetSoft_(p, 97, 7261).x - 0.5) * (1.0 - smoothstep(0.4, 0.8, dell.y));
+  let fell: vec3f = left_ * fells_(p, old, px);
+  return vec3f(dell.x + left_ * uneven + fell.x, max(dell.y, 0.6 * min(fell.y, 1.0)), 0.8 * min(fell.z, 1.0));
+}

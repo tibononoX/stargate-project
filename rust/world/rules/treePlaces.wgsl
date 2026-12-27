@@ -233,7 +233,8 @@ fn keptToday_(kind: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f
     } else {
       t2_ = 0.0;
     }
-    return t2_;
+    // (Thick in a wood's damp dells and pits, few between them.)
+    return t2_ * select(1.0, min(1.0, 0.45 + 1.5 * dell_), world_.ownForms_ > 0.0);
   }
   if (kind == 9 || kind == 17) {
     return select(0.0, trees, woodedOf_(cover) > 0.0);
