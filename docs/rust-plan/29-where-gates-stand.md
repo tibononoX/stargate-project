@@ -102,23 +102,23 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 - **A wood hides what is behind it** (14 m of trees, looked at 50, 120, 300 and 1,200 m off): without it jungles scored for hills nobody sees. **A basin is no sight**: hundreds of km wide, one stands in it and sees nothing of it.
 - 50 of the 200 are in jungles, forests or taiga. The steepest ground, 1.74 degrees within 20 m, was so before any was turned.
 
-**What GP3 and GP5 told** (2026-12-27; the same 200, `examples/gates`; the measure mended meanwhile, so that a mountain's own flank hides nothing of it: today's gates told again by it, the mark now 2.69):
+**What GP3 and GP5 told** (2026-12-27; the same 200, `examples/gates`). Looked at in the game, the first measure was wrong: it gave its best marks to flat plains, for a salt flat or a line of water. It was set again on 33 arrivals: **high land makes a fine arrival**, broad and before one, 10 degrees and more the best; water counts where 1.5 degrees of it show; a salt flat, a delta and hot springs are no sights from the ground. **3.5 is a view one stops for.**
 
-| The 200 gates | A tenth under | A quarter under | Half under | A quarter over | A tenth over | At the mark |
-|---|---|---|---|---|---|---|
-| Put and faced as before GP2 | -2.48 | 0.55 | 1.69 | 2.22 | 2.69 | 21 |
-| Before a sight (GP3, GP5) | -2.48 | 1.95 | 4.06 | 5.34 | 6.06 | **126** |
+| The 138 gates whose seeds ask for a sight | A quarter under | Half under | A quarter over | 3.5 and more | Nothing over 3 degrees |
+|---|---|---|---|---|---|
+| Put as before this plan | 0.68 | 1.35 | 1.79 | 1 | 121 |
+| Before a sight (GP3, GP5) | 2.25 | 3.55 | 5.31 | **70** | 38 |
 
-- Of the 138 whose seeds ask for a sight, 121 are at the mark. 92 of the 200 have a named one in view: salt flats 38, glaciers 12, deltas 10, lakes 9, salt lakes 8, canyons 7, springs 6, a fjord, a burning volcano. **Peaks and volcanoes stay rare**: round them hardly any ground is under 1 degree. Risk 3's stone terrace
-  would answer it, the owner's to say.
-- **The 140 asked for need GP4**: 48 gates are put deep in their cover, 36 of them shut in. Forests, jungles and taiga have 37 gates of the 200, a little under the one in five asked for: a wood is passed over when a sight is drawn, till a glade can open one.
-- The steepest ground is 0.98 degrees.
-- **What it costs** (timed alone, 40 worlds, on one thread): 0.96 s to place a gate, for 0.33 as its seed alone draws it and some 0.75 turned (GP2). So 0.2 s more a world than GP2, once. Timed before the last two mends (the third place tried, the twelve spots), not since.
-- Learnt: a square costs some 50 ms, so the far land is read by squares of 400 km, and only towards the sight; the small land round a gate turns with it, so it must be open **before** the gate, not anywhere round it.
+- Of all 200, 106 are over what the best tenth of the old ones have (2.29). **The 140 asked for are not reached.** 48 gates are put deep in their cover, most shut in: GP4's. And many worlds have little high land by level ground: in 14 of 28 looked through, none of 36 regions had any that rises by one in ten.
+- **How it looks for one**: by how mountainous the map has a cell and those round it (of the map's figures the one that foretells high land best, told over 1,008 regions; how much higher the next cell stands foretells plateaus), then by the heights of the region, every 6 km, for the level places with the highest land before them.
+- Named sights are few: 4 glaciers, 2 peaks, a volcano, one burning, a canyon, a lake. 34 of the 138 stand on ice, for mountains are cold: for the owner's eye in GP7.
+- The steepest ground is 1 degree.
+- **What it costs**: COST
+- Learnt: a square costs some 50 ms, so the far land is read by squares of 400 km; the small land round a gate turns with it, so it must be open **before** the gate, not anywhere round it; a score is looked at in the game before it is worked for.
 
 **Once the lakes' shores (RW6) are in**: look at a few gates by lakes. Their shores go in and out of the circle `scenes.rs` `seen_from` takes from a lake's area, and level 2 and the finest can disagree on what is dry within a cell or two of one, farther by the river out of it: the finest must be asked again before a gate is put there, as `level_near` does. Whoever is merged second, that work or this, makes `tests/given/map/ours.jsonl` again.
 
-**For GP4**: `woods.rs` `Woods::made` and `strewn.rs` `tile_into` leave out what stands in the gate's room (`clear_of_gate`, `clear_by`): a glade is one more shape there, told by the gate (`worlds/mapped.rs` `Gate`). `view.rs` `ray` counts a wood's trees 50, 120, 300 and 1,200 m off; `scenes.rs` `seen` passes woods over (`WOODS`).
+**For GP4**: world 128 shows what it is for: a meadow under tall crimson trees, one of the finest of ten arrivals drawn at random, and marked -2.6 for being shut in: a wood is a sight when it opens before the gate. `woods.rs` `Woods::made` and `strewn.rs` `tile_into` leave out what stands in the gate's room (`clear_of_gate`, `clear_by`): a glade is one more shape there, told by the gate (`worlds/mapped.rs` `Gate`). `view.rs` `ray` counts a wood's trees 50, 120, 300 and 1,200 m off; `scenes.rs` `seen` passes woods over (`WOODS`).
 
 Scripts and tables: `F:/devWeb/stargate-build/wormhole/gates` (`gp3e.sh` builds and tells, `time.sh` times).
 
