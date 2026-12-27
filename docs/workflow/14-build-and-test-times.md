@@ -1,6 +1,6 @@
 # 14. Build and test times
 
-Part of [sessions side by side](../WORKFLOW.md). The owner, 2026-12-27: "How can we improve our build times and test times? A LOT of time is wasted on those lately, as the game's getting heavier". Looked into that morning by Doc - Research and plans. **Nothing is built: the steps wait for the owner's yes.**
+Part of [sessions side by side](../WORKFLOW.md). The owner, 2026-12-27: "How can we improve our build times and test times? A LOT of time is wasted on those lately, as the game's getting heavier". Looked into that morning by Doc - Research and plans. **All six steps agreed by the owner the same day ("Yes, all six")**, given to Debug - Optimization; none begun yet. Each step begun, done or dropped is said in its row below, with what it saved.
 
 Marks: **[C]** read in the code, the build folders or the turns' record; **[S]** told by a search; **[sum]** worked out here; **[M]** a guess. No build was run for this page: the savings are guesses until measured.
 
