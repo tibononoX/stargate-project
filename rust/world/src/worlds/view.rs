@@ -206,7 +206,7 @@ impl Panorama {
         // (The third deepest of its falls: one ditch is no drop.)
         let mut falls: Vec<f64> = before.iter().map(|r| fall(r)).collect();
         falls.sort_by(|a, b| b.total_cmp(a));
-        let water = mean(&|r| (0..STEPS.len()).filter(|k| r.wet[*k]).fold(0.0, |s, k| s + r.shows[k])) / WATER_FULL;
+        let water = mean(&|r| ((0..STEPS.len()).filter(|k| r.wet[*k]).fold(0.0, |s, k| s + r.shows[k]) / WATER_SEEN).min(1.0)) / WATER_FULL;
         let mut covers: Vec<Cover> = Vec::new();
         for c in before.iter().flat_map(|r| r.covers.into_iter().flatten()) {
             if !covers.contains(&c) {
@@ -271,8 +271,9 @@ impl Panorama {
         if of > 0.0 { (4.0 * seen / of).min(1.0) } else { 0.0 }
     }
 }
-/// So many degrees of water, on the whole, is all a view can have of it: a tenth of 20 degrees.
-const WATER_FULL: f64 = 2.0;
+/// Water seen so many degrees high from near its level is seen well (a lake 300 m off, from 3 m over it); over so much of what is before one, it is all a view can have of it.
+const WATER_SEEN: f64 = 0.5;
+const WATER_FULL: f64 = 0.3;
 /// Up to where what stands over the eyes shuts one in, and how high, degrees: 200 m (`hidden` tells what stands before a step).
 const SHUT_AT: usize = 7;
 const SHUT: f64 = 2.0;
