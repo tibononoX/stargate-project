@@ -49,7 +49,7 @@ fn teltakIn_(mat: i32, col_in: vec3f, n_in: vec3f, slope: vec3f, px: f32) -> vec
 fn teltak_(mat: i32, col_in: vec3f, n_in: vec3f) -> vec3f {
   let px: f32 = pixel();
   let stone: HullStone_ = hullStone_(v_at, px);
-  if (mat >= 24) {
+  if (mat >= 24 && mat != 29) {
     return teltakIn_(mat, col_in * mix(vec3f(1.0), stone.tone, 0.5), n_in, stone.slope, px);
   }
   let n: vec3f = metalOut_(n_in, stone.slope);
@@ -72,7 +72,12 @@ fn teltak_(mat: i32, col_in: vec3f, n_in: vec3f) -> vec3f {
   let one: f32 = select(1.0 / turned, 0.0, abs(turned) < 1e-14);
   let along: vec3f = (dpdx(v_at) * ly.y - dpdy(v_at) * lx.y) * one;
   let down: vec3f = (dpdy(v_at) * lx.x - dpdx(v_at) * ly.x) * one;
-  let g: Inlay_ = inlay_(l, px);
+  var g: Inlay_;
+  if (mat == 29) {
+    g = plates_(l, px);
+  } else {
+    g = inlay_(l, px);
+  }
   let leans: vec3f = normalize(n + along * g.lean.x + down * g.lean.y);
   col = mix(col * g.tone * mix(vec3f(1.0), stone.tone, 0.6), vec3f(0.10, 0.085, 0.06), 0.88 * g.groove);
   // (Metal: the light of the strongest and of the sky in it, coloured as it is.)

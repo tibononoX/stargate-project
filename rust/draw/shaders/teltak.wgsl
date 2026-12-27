@@ -61,9 +61,9 @@ fn grooved_(far: f32, wide: f32, px: f32) -> f32 {
   let w: f32 = max(wide, 0.6 * px);
   return smoothstep(w + 0.6 * px, max(w - 0.6 * px, 0.0), far) * min(1.0, wide / w);
 }
-// Three-cornered plates parted by grooves; most are cut again by finer strokes, straight along one of their sides or one plate within another.
-fn inlay_(l: vec2f, px: f32) -> Inlay_ {
-  let p: vec2f = vec2f(0.94 * l.x + 0.34 * l.y, 0.94 * l.y - 0.34 * l.x);
+// Three-cornered plates parted by thin grooves, as leaded glass: on its back, along its ridge, on its nose.
+fn plates_(l: vec2f, px: f32) -> Inlay_ {
+  let p: vec2f = vec2f(0.94 * l.x + 0.34 * l.y, 0.94 * l.y - 0.34 * l.x) / 1.35;
   let a: InlayPlate_ = inlayPlate_(p);
   var side: vec3f = a.a;
   if (a.b.x < side.x) {
@@ -72,24 +72,56 @@ fn inlay_(l: vec2f, px: f32) -> Inlay_ {
   if (a.c.x < side.x) {
     side = a.c;
   }
-  let deep: f32 = side.x;
-  var run: vec3f = side;
-  if (a.own.x < 0.6) {
-    run = select(select(a.c, a.b, a.own.y < 0.66), a.a, a.own.y < 0.33);
+  let deep: f32 = side.x * 1.35;
+  let g: f32 = grooved_(deep, 0.013, px);
+  let lean: vec2f = -0.45 * side.yz * smoothstep(0.05, 0.015, deep) * (1.0 - g) * smoothstep(0.02, 0.006, px);
+  return Inlay_(1.0 + 0.30 * (a.own.y - 0.5), g, vec2f(0.94 * lean.x - 0.34 * lean.y, 0.34 * lean.x + 0.94 * lean.y));
+}
+// Rounds of bent strokes one over another, straight bars across them: on its other gold. Each stroke stands out rounded, a groove between two.
+fn inlay_(l: vec2f, px: f32) -> Inlay_ {
+  let i: vec2f = floor(l / 0.56);
+  var first: f32 = -1.0;
+  var far: f32 = 1.0;
+  var way: vec2f = vec2f(1.0, 0.0);
+  var tone: f32 = 0.5;
+  // (The uppermost round that reaches here: six strokes, one round the other.)
+  for (var k: i32 = 0; k < 9; k++) {
+    let g: vec2f = i + vec2f(f32(k % 3 - 1), f32(k / 3 - 1));
+    let own: vec2f = inlayHash_(g + 3.7);
+    let to: vec2f = l - (g + 0.5 + 0.30 * (own - 0.5)) * 0.56;
+    let r: f32 = length(to);
+    let over: f32 = fract(own.x * 9.13 + own.y * 5.71);
+    if (r < 0.54 && over > first) {
+      first = over;
+      let t: f32 = fract(r / 0.09);
+      far = min(t, 1.0 - t) * 0.09;
+      way = to / max(r, 1e-4) * sign(t - 0.5);
+      tone = fract(over * 7.7 + 0.31 * floor(r / 0.09));
+    }
   }
-  let some: f32 = step(a.own.x, 0.86);
-  let apart_: f32 = 0.066;
-  let t: f32 = fract(run.x / apart_);
-  // (None right by the plate's own edge: that has its groove.)
-  let fine: f32 = select(min(t, 1.0 - t) * apart_, 1.0, run.x < 0.5 * apart_);
-  let g1: f32 = grooved_(deep, 0.012, px);
-  let g2: f32 = 0.85 * some * grooved_(fine, 0.0065, px);
-  let shown: f32 = smoothstep(0.02, 0.006, px);
-  let round1: f32 = smoothstep(0.045, 0.015, deep) * (1.0 - g1);
-  let round2: f32 = some * smoothstep(0.026, 0.010, fine) * (1.0 - g2) * sign(0.5 - t);
-  let tone: f32 = 1.0 + 0.24 * (a.own.y - 0.5);
-  let lean: vec2f = -(0.45 * side.yz * round1 + 0.35 * run.yz * round2) * shown;
-  return Inlay_(tone, max(g1, g2), vec2f(0.94 * lean.x - 0.34 * lean.y, 0.34 * lean.x + 0.94 * lean.y));
+  // (The bars over them, one in most squares of a wider net, leaning one way or the other: two that meet make an arrow's head.)
+  let j: vec2f = floor(l / vec2f(0.62, 0.74));
+  first = -1.0;
+  for (var k: i32 = 0; k < 9; k++) {
+    let g: vec2f = j + vec2f(f32(k % 3 - 1), f32(k / 3 - 1));
+    let own: vec2f = inlayHash_(g + 41.3);
+    let over: f32 = fract(own.x * 5.3 + own.y * 8.9);
+    if (over < 0.30) { continue; }
+    let turn: f32 = select(select(1.5708, 0.72, own.x < 0.66), 2.42, own.x < 0.36) + 0.16 * (own.y - 0.5);
+    let to: vec2f = l - (g + 0.5 + 0.2 * (own.yx - 0.5)) * vec2f(0.62, 0.74);
+    let c: vec2f = vec2f(cos(turn), sin(turn));
+    let q: vec2f = vec2f(dot(to, c), dot(to, vec2f(-c.y, c.x)));
+    let edge: vec2f = vec2f(0.42, 0.052) - abs(q);
+    if (min(edge.x, edge.y) > 0.0 && over > first) {
+      first = over;
+      far = min(edge.x, edge.y);
+      way = select(c * sign(q.x), vec2f(-c.y, c.x) * sign(q.y), edge.y < edge.x);
+      tone = 0.8;
+    }
+  }
+  let g1: f32 = grooved_(far, 0.010, px);
+  let round1: f32 = smoothstep(0.040, 0.012, far) * (1.0 - g1) * smoothstep(0.02, 0.006, px);
+  return Inlay_(1.0 + 0.20 * (tone - 0.5), g1, 0.50 * way * round1);
 }
 // The signs in its side windows: strokes along and across, on a net, two in three of them there; how much one is there.
 fn signs_(l: vec2f, px: f32) -> f32 {

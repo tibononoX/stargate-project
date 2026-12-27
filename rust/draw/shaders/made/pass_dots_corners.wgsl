@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, carries, dots, falls, falls/airs, falls/lamps, falls/leaves, made/airFar, made/blocks, made/crowns, made/dots, made/flora, made/globe, relief, shaped, snowed, world
+//! uses: afar, bound, carries, dots, falls, falls/airs, falls/lamps, falls/leaves, glowed, made/airFar, made/blocks, made/crowns, made/dots, made/flora, made/globe, relief, shaped, snowed, world
 
 fn main_() {
   gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
@@ -138,6 +138,11 @@ fn main_() {
     // phase 3.)
     left = mix(left, through, g);
     added = mix(added, shines, g);
+  }
+  // (What it glows by night, on the whole: with the air's own light, over all of it. The dead have no leaf that does.)
+  let glows_: vec4f = fa.u_glows[kind / 7 * 2 + (i32(a_ground.w + 0.5) & 1)];
+  if (glows_.w > 0.0) {
+    added += glows_.xyz * left * (fract(glows_.w) * look_.w * glowOwn_(own.y) * glowNow_(glowChance_(own.y)));
   }
   // (The eye's curve worked out once a dot, at its crown's mean light, not at each of its pixels (a far tree is a few of them; at each, twice the
   // trees' time): what its leaves reflect on the whole, as its crowns are seen from afar (canopy.ts), its light as the eye sees it on that, 0 to 1

@@ -73,6 +73,18 @@ fn seaFirst(d: vec3f, q: vec3f, px: f32, up: f32, m: vec4f, w: vec4f) -> Sea_ {
   return s;
 }
 
+// How high its floor stands (high, m, by its map and its relief), where it is a crater dug under the sea's level in land that its map has over it: by how deep its own water is there
+// (deep, m), which alone knows of the crater. By its map there was no sea: pale shallows in the tiles of open sea, brown land round them, cut in squares (ticket 191). top: how high
+// what is drawn there stands; a lake's or a river's is its own, over the sea's. In low land, which a coast may cross anywhere, only where that water is deep and its map and relief say land
+// all the same, and only by points near enough to each other (apart, m) to know it: coarse ones cut a coast otherwise than it is.
+fn craterFloor_(high: f32, top: f32, deep: f32, apart: f32, m: vec4f) -> f32 {
+  if (deep <= 0.0 || top > fr.u_land.x + 0.5) {
+    return high;
+  }
+  let low: f32 = smoothstep(3.0, 9.0, deep) * smoothstep(0.0, 4.0, high - fr.u_land.x) * (1.0 - smoothstep(200.0, 800.0, apart));
+  return mix(high, min(high, fr.u_land.x - deep), max(smoothstep(40.0, 80.0, m.x), low));
+}
+
 // The colour there, and how much of it is open water: `groundAt` there, its land left out. high: how high its floor stands, m, where `seaFirst` has it needed.
 fn openSea(s: Sea_, high: f32, d: vec3f, q: vec3f, px: f32, m: vec4f, w: vec4f) -> vec4f {
   if (s.told) {

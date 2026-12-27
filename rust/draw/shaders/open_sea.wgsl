@@ -1,4 +1,4 @@
-//! uses: bound, falls/shade, farPages, fromHigh, made/air, made/airFar, made/airNear, made/blocks, made/globe, made/inputs, made/sky, openSea, world
+//! uses: bound, falls/shade, farPages, fromHigh, made/air, made/airFar, made/airNear, made/blocks, made/globe, made/inputs, made/pieces, made/sky, openSea, world
 
 // In the place of the land's colour, where a tile holds nothing but open sea (pass/sort.wgsl): the sea's own rules (`openSea`), lit as the planet's ground is
 // (`litBy`), through the same air as the land's (made/pass_colour.wgsl's end, as it is there). Before, each of its pixels worked out all of its near land, then
@@ -28,7 +28,8 @@ fn main_() {
   v_at = vec3f(p_.x, h, p_.y);
   let bent: f32 = (2.0 * dot(fr.u_up, v_q) + dot(v_q, v_q) / world_.R_) / world_.R_;
   let long_: f32 = sqrt(1.0 + bent);
-  let dips_: f32 = 0.01 * max(0.0, 2.0 * world_.spacing_ / exp2(unpack2x16float(last.w).y) - 20.0);
+  let apart_: f32 = world_.spacing_ / exp2(unpack2x16float(last.w).y);
+  let dips_: f32 = 0.01 * max(0.0, 2.0 * apart_ - 20.0);
   v_rel = (v_q - fr.u_lift + (select(max(h, fr.u_land.x), h, h < fr.u_land.x - dips_ - 0.01) - world_.R_ * bent / (long_ * (1.0 + long_))) * v_way) * fr.u_eyeFrame;
   let off: f32 = length(v_rel);
   let way: vec3f = normalize(v_rel);
@@ -59,7 +60,7 @@ fn main_() {
   let under: bool = page_.lies.w > 0.0 && max(20.0, first.stands.y) < -m.x && fr.u_mist.x + fr.u_mist.z <= 0.0;
   var floor_: f32 = fr.u_land.x;
   if (!select(first.told, under, held)) {
-    floor_ = reliefAt(v_q, vec2f(m.w * fr.u_land.y, ruggedAt(d, m)), px) + overAt(d, v_at.xz, m, px);
+    floor_ = craterFloor_(reliefAt(v_q, vec2f(m.w * fr.u_land.y, ruggedAt(d, m)), px) + overAt(d, v_at.xz, m, px), h, waterFrom(fetch_u_g(vec3i(p, 1), 0).y).x, apart_, m);
   }
   var g: vec4f;
   var high: f32 = fr.u_land.x;

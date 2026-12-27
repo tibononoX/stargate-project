@@ -27,7 +27,7 @@ fn it_is_as_big_as_measured_and_the_same_either_side() {
         let out = |c: &[f32]| c[3].hypot(c[4]).hypot(c[5]);
         assert!(corners(j).all(|c| (out(c) - 1.0).abs() < 1e-3), "level {k}: every way out one long");
         let of = |m: f64| corners(j).any(|c| f64::from(c[13]) == m);
-        assert!(of(mat::STONE) && of(mat::GOLD) && of(mat::SIGNS) && !j.glass.is_empty(), "level {k}: its hull, its gold, its windows");
+        assert!(of(mat::STONE) && of(mat::GOLD) && of(mat::PLATES) && of(mat::SIGNS) && !j.glass.is_empty(), "level {k}: its hull, its gold, its windows");
     }
     let many = all.each_ref().map(triangles);
     assert!(many[0] < 150_000 && many.windows(2).all(|w| w[1] * 3 < w[0] * 2), "{many:?}");
@@ -38,7 +38,7 @@ fn an_inlay_is_as_large_at_every_level() {
     let area = |j: &Jumper| {
         let corner = |t: &[f32], k: usize| [0, 1, 2].map(|n| f64::from(t[k * STRIDE + n]));
         let all: Vec<f32> = corners(j).flatten().copied().collect();
-        all.chunks_exact(3 * STRIDE).filter(|t| f64::from(t[13]) == mat::GOLD).fold(0.0, |s, t| {
+        all.chunks_exact(3 * STRIDE).filter(|t| [mat::GOLD, mat::PLATES].contains(&f64::from(t[13]))).fold(0.0, |s, t| {
             let [a, b, c] = [0, 1, 2].map(|k| corner(t, k));
             let (p, q) = ([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]);
             s + ((p[1] * q[2] - p[2] * q[1]).powi(2) + (p[2] * q[0] - p[0] * q[2]).powi(2) + (p[0] * q[1] - p[1] * q[0]).powi(2)).sqrt() / 2.0
