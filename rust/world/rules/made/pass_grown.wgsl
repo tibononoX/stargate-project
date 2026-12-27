@@ -180,7 +180,7 @@ fn main_() {
   let burntTrees: f32 = 0.4 * cw31_;
   // (Past the trees' limit, some 6.4 °C of growing season, no beach and no bog has one either.)
   let polar_: f32 = select(0.0, 1.0 - smoothstep(5.4, 7.4, growing), wintry_());
-  var share: f32 = (1.0 * cw3_ + 1.0 * cw4_ + 0.25 * cw7_ + 1.0 * cw8_ + 0.1 * cw16_ + 1.0 * cw20_ + 0.35 * cw21_ + 0.02 * cw22_ + 1.0 * cw23_ + 0.5 * cw24_ + 0.7 * cw25_ + 0.12 * cw26_ + 1.0 * cw27_ + 0.6 * cw29_ + 0.4 * cw31_ - cw7_ * 0.25 * (1.0 - unburnt_(lookAt_(35, LOOK35_, q, 2091))) + select(0.0, 0.25 * cw9_ * columnKept_(winterHere_), (world_.forms_ & 32) != 0) - cw16_ * 0.1 * max(isBare(), polar_) - cw26_ * 0.12 * polar_ + cw19_ * 0.12 * smoothstep(5.0, 8.0, warm) - cw24_ * 0.5 * (1.0 - wetTrees(24, wetLow_)) - cw25_ * 0.7 * (1.0 - wetTrees(25, wetLow_)) - cw20_ * 0.5 * gumsBy(wets)) * (1.0 - smoothstep(-0.01, 0.01, over)) * mix(0.2, 1.0, grown);
+  var share: f32 = (1.0 * cw3_ + 1.0 * cw4_ + 0.25 * cw7_ + 1.0 * cw8_ + 0.1 * cw16_ + 1.0 * cw20_ + 0.35 * cw21_ + 0.02 * cw22_ + 1.0 * cw23_ + 0.5 * cw24_ + 0.7 * cw25_ + 0.12 * cw26_ + 1.0 * cw27_ + 0.6 * cw29_ + 0.4 * cw31_ - cw7_ * 0.25 * (1.0 - select(1.0, beltTrees_(), savannaBy_ > 0.0) * unburnt_(lookAt_(35, LOOK35_, q, 2091))) + select(0.0, 0.25 * cw9_ * columnKept_(winterHere_), (world_.forms_ & 32) != 0) - cw16_ * 0.1 * max(isBare(), polar_) - cw26_ * 0.12 * polar_ + cw19_ * 0.12 * smoothstep(5.0, 8.0, warm) - cw24_ * 0.5 * (1.0 - wetTrees(24, wetLow_)) - cw25_ * 0.7 * (1.0 - wetTrees(25, wetLow_)) - cw20_ * 0.5 * gumsBy(wets)) * (1.0 - smoothstep(-0.01, 0.01, over)) * mix(0.2, 1.0, grown);
   // (On lava and ash none where no wood would stand, nor where nothing grows; by hot springs dead ones alone: land.ts woodedAt.)
   share += (burntAsh_ * 0.12 * min(1.0 - isBare(), grown) - burntTrees * max(isBare(), 1.0 - grown)) * (1.0 - smoothstep(-0.01, 0.01, over)) * mix(0.2, 1.0, grown);
   let spring_: bool = fireField_ > -14.0;
@@ -416,7 +416,7 @@ fn main_() {
     // (Between the heaps, the small cells' too, 0.4 to 1.7 m, most of them small: under 0.6 m they were crumbs on bare snow.)
     let footed_: f32 = smoothstep(0.0, 0.35, stoneNears_);
     let least_: f32 = select(0.0, footed_ * mix(0.09, 0.57, nth_ * nth_), stoneLand_ == 3 && fr.u_what == 2);
-    let size_: f32 = bushHeld_(kind_, clamp(max(least_, sizeIn(kind_, select(nth_, mix(nth_, 1.0 - fewer_ * fewer_, footed_), stoneLand_ == 3), grows)), 0.0, 1.0), sr.x);
+    let size_: f32 = bushHeld_(kind_, bushSpread_(kind_, clamp(max(least_, sizeIn(kind_, select(nth_, mix(nth_, 1.0 - fewer_ * fewer_, footed_), stoneLand_ == 3), grows)), 0.0, 1.0)), sr.x);
     // (Which of its world's rocks or stones it is: as it broke, or worn round; thingPlaces.ts brokenAt, formOf.)
     if (!isStone_(kind_) && (kind_ == 1 || kind_ == 11)) {
       let broken: f32 = min(0.92, 0.12 + 0.55 * (1.0 - smoothstep(0.0, 9.0, warm)) + 0.2 * (1.0 - smoothstep(0.15, 0.5, wets)) + 0.3 * rock + 0.35 * smoothstep(0.2, 0.6, steep.y));

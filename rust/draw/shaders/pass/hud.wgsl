@@ -61,6 +61,12 @@ fn ringAt_(at: vec2f, of_: vec2f, how: vec4f, fill: f32) -> vec2f {
   return vec2f(cover, select(0.12, 0.4, how.y > 0.0) * out) * here;
 }
 
+// A name's letters on snow and pale sand, where pale ones are lost: a deep blue, more of it.
+const ON_BRIGHT_ = vec3f(0.04, 0.22, 0.62);
+// How bright it all is, as the player has it: over 1, its light alone, what it hides no more than all.
+fn lit_() -> vec4f {
+  return vec4f(vec3f(hud.bright), min(hud.bright, 1.0));
+}
 // A mark's pixel: off the glass, none; a line's by how far it is from its middle (its core and its light round it), a letter's by its cover and the
 // light round it (its edge in the letters' picture), a triangle's its colour, the hologram's its picture's (read between its four nearest pixels); as
 // bright as the HUD is now. No dark edge: lit in its own colour, as a light would be, its core adding to what is behind more than hiding it (the owner,
@@ -78,7 +84,7 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
   }
   if (thrown) {
     let k = clamp(1.0 - length(in.local), 0.0, 1.0);
-    return vec4f(c.rgb * k, 0.0) * hud.bright;
+    return vec4f(c.rgb * k, 0.0) * lit_();
   }
   var cover = 0.0;
   var halo = 0.0;
@@ -104,10 +110,10 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
   } else if (m3.x < 2.5) {
     cover = 1.0;
   } else if (m3.x < 3.5) {
-    return holoAt_(in.local) * c.a * hud.bright;
+    return holoAt_(in.local) * c.a * lit_();
   } else if (m3.x > 11.5) {
     // (A name on the land: faint, it is its own light still, as it is told dimmed by its faintness already: twice, it would lie dark on the land.)
-    c = vec4f(c.rgb / max(c.a, 1e-3), c.a);
+    c = vec4f(mix(c.rgb / max(c.a, 1e-3), ON_BRIGHT_, in.darker), min(c.a * mix(1.0, 1.5, in.darker), 1.0));
     let t = letterAt_(in.local);
     cover = t.x;
     halo = 0.06 * t.y;
@@ -119,7 +125,7 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
     let across = min(in.local.x, 1.0 - in.local.x) * wide;
     let fade = smoothstep(0.0, m3.y, across) * smoothstep(0.0, m3.y, m3.z + high) * smoothstep(0.0, m3.y, m3.w - high);
     let a = clamp(c.z * fade * in.darker, 0.0, 1.0);
-    return vec4f(INK_ * a, a) * hud.bright;
+    return vec4f(INK_ * a, a) * lit_();
   } else if (m3.x > 8.5) {
     let t = letterAt_(in.local);
     cover = t.x;
@@ -129,19 +135,19 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
     cover = t.x;
     halo = t.y;
   } else if (m3.x > 6.5) {
-    return c * mix(m3.y, m3.z, in.local.x) * hud.bright;
+    return c * mix(m3.y, m3.z, in.local.x) * lit_();
   } else if (m3.x > 5.5) {
-    return solidAt_(in.local) * c.a * hud.bright;
+    return solidAt_(in.local) * c.a * lit_();
   } else {
     // (A pane under a display, or a piece of one: its colour, darker over land, fading smoothly to nothing over its soft width inside its sides and inside the whole
     // pane's top and bottom.)
     let m0 = hudMarks[4u * in.mark];
     let across = min(in.local.x, length(m0.zw - m0.xy) - in.local.x);
     let fade = smoothstep(0.0, m3.y, across) * smoothstep(0.0, m3.y, m3.z + in.local.y) * smoothstep(0.0, m3.y, m3.w - in.local.y);
-    return c * fade * hud.bright * in.darker;
+    return c * fade * lit_() * in.darker;
   }
   // (Its light: its core its own colour, laid over what is behind; the light round it its colour too, added to what is behind, dimming it little.)
   let lit = cover * c.a;
   let round = halo * (1.0 - cover) * c.a * m3.y;
-  return vec4f(c.rgb * (lit + round), 0.85 * lit + 0.2 * round) * hud.bright;
+  return vec4f(c.rgb * (lit + round), 0.85 * lit + 0.2 * round) * lit_();
 }

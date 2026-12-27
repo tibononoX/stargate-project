@@ -136,7 +136,7 @@ impl Gen {
             Gen::Surf(g) => g.heavy = d.a,
             Gen::Shore(g) => g.told(d.a, d.b),
             Gen::Open(g) => g.wind = d.a,
-            Gen::Flowing(g) => (g.much, g.every) = (d.a, d.b),
+            Gen::Flowing(g) => g.told(d.a, d.b),
             Gen::Caller(g) => (g.pace, g.hushed) = (d.a.max(0.1), d.b > 0.0),
             Gen::River(g) => g.flow = d.a,
             Gen::Drone(g) => g.wind = d.a,

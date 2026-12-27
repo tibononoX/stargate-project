@@ -1,7 +1,7 @@
 // Where a world's own bushes stand (the plant maker's slice 6, docs/plant-maker-plan/09-bushes.md), the things' kinds 0, 18, 22, 24, 34, 35, 56, 57: two
 // rows each of its block's bushKinds_ (world/src/numbers/bushes.rs `laid`), none where its bushMany_ is 0 (today's game: its six kinds). At most a tall
 // one (on the big cells) and a low one (on the small) a cover.
-//! uses: made/blocks, made/cover, made/inputs, made/look, world
+//! uses: clusters, made/blocks, made/cover, made/inputs, made/look, world
 
 // A row's kind, and a kind's row.
 fn bushKind_(i: i32) -> i32 {
@@ -57,6 +57,61 @@ fn bushy_() -> f32 {
 const BUSHES_TALL_: array<f32, 32> = array<f32, 32>(0.0, 0.0, 0.35, 0.4, 0.8, 0.08, 0.2, 0.9, 0.9, 0.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.2, 0.7, 1.0, 0.5, 0.9, 0.4, 0.8, 0.15, 0.0, 0.0, 1.0, 0.0, 0.5);
 const BUSHES_LOW_: array<f32, 32> = array<f32, 32>(0.0, 0.0, 0.8, 1.4, 0.2, 0.0, 0.0, 0.0, 0.0, 0.15, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.2, 0.4, 0.2, 0.5, 1.8, 0.25, 0.0, 0.0, 0.6, 0.0, 0.0, 0.0, 0.0, 0.3);
 
+// Where one that spreads by its runners or its suckers stands as a thicket (docs/plant-maker-plan/16, "Thickets"): a ragged patch 12 to 23 m wide at the most, one to a
+// cell of the look's lattice 26 (26 m) at the most, nearly every one of its big cells with a bush. How far in it a place is, 0 (in none) to 1 in its middle, and its
+// own chance to be there. None where no kind of its world spreads so.
+// How much of the ground such patches take, were each there (held by world/tests/thickets.rs).
+const THICKETS_: f32 = 0.18;
+fn thicketAt_(q: vec3f) -> vec2f {
+  var out: vec2f = vec2f(0.0);
+  var most: f32 = 0.0;
+  for (var i: i32 = 0; i < i32(world_.bushMany_); i++) {
+    most = max(most, world_.bushKinds_[2 * i + 1].w);
+  }
+  if (most <= 0.0) {
+    return out;
+  }
+  let p: vec3f = fr.u_lookIn[26] + LOOK26_ * q + 0.3 * (groupSoft_(7, LOOK7_, q, 6119u) - 0.5);
+  let from_: vec3f = floor(p - 0.5);
+  let first: vec3i = fr.u_lookCell[26] + vec3i(from_);
+  for (var k: i32 = 0; k < 8; k++) {
+    let o: vec3i = vec3i(k & 1, (k >> 1u) & 1, k >> 2u);
+    let h: u32 = groupHash_(first + o, 6118u);
+    let g: u32 = groupMixed_(h ^ 2654435769u);
+    let wide: f32 = 0.23 + 0.22 * f32(g & 1023u) / 1023.0;
+    let near: f32 = 1.0 - length(from_ + vec3f(o) + 0.2 + 0.6 * groupThree_(h) - p) / wide;
+    if (near > out.x) {
+      out = vec2f(near, f32((g >> 10u) & 1023u) / 1024.0);
+    }
+  }
+  return out;
+}
+// Whether a kind is one that spreads so.
+fn bushGathers_(kind: i32) -> bool {
+  return isBush_(kind) && world_.bushKinds_[2 * bushNth_(kind) + 1].w > 0.0;
+}
+// How far in a thicket of its own kind the cell is that `thicketKept_` was asked of last: 0, in none.
+var<private> thicketIs_: f32 = 0.0;
+// How many of a place's cells keep a tall one that stands on `kept` of them on the whole and gathers `gathers` of these in its thickets: as many thickets as hold those,
+// each whole, and the rest elsewhere, as many in all as if it did not. (Nearly every cell nothing else takes is drawn for a bush, `takes`: 0.1 a m² of its 31.)
+fn thicketKept_(kept: f32, gathers: f32, q: vec3f) -> f32 {
+  thicketIs_ = 0.0;
+  let there: vec2f = thicketAt_(q);
+  let chosen: f32 = min(1.0, kept * gathers / THICKETS_);
+  if (there.x > 0.0 && there.y < chosen) {
+    thicketIs_ = there.x;
+    return 1.0;
+  }
+  return max(0.0, kept - chosen * THICKETS_) / (1.0 - chosen * THICKETS_);
+}
+// How big one of a thicket is, of its kind's sizes: the oldest in its middle, the young at its edge; whatever else as it was.
+fn bushSpread_(kind: i32, size: f32) -> f32 {
+  if (!bushGathers_(kind)) {
+    return size;
+  }
+  return select(size, (0.1 + 0.9 * smoothstep(0.0, 0.7, thicketIs_)) * mix(0.7, 1.0, size), thicketIs_ > 0.0);
+}
+
 // How high a bush may stand by its summer, m (docs/terrain/sources.md, S142): a few cm at 3 °C, 15 at 5, 40 at 7, two metres at 9; and none held under some 12.
 fn bushTop_(summer: f32) -> f32 {
   return select(select(0.4 + 0.8 * (summer - 7.0), mix(0.15, 0.4, 0.5 * (summer - 5.0)), summer < 7.0), max(0.03, 0.075 * (summer - 3.0)), summer < 5.0);
@@ -91,5 +146,11 @@ fn bushKept_(kind: i32, q: vec3f, wooded: f32, grows: f32, cover: i32, own_: vec
   if (cover == 9) {
     kept *= 0.3 + 0.7 * smoothstep(0.02, 0.3, wets);
   }
-  return min(1.0, kept) * smoothstep(0.5, 1.0, bushTop_(own_.z) / max(bushSized_(kind).x, 0.01));
+  // (A stony desert's life draws its washes: thickest just beside a bed, few in it, hardly one on the old dark flats. washes.wgsl)
+  if ((cover == 9 || cover == 18) && formTold_.x + formTold_.y > 0.0) {
+    let beside: f32 = smoothstep(0.02, 0.2, formTold_.x) * (1.0 - smoothstep(0.6, 0.9, formTold_.x));
+    kept *= mix(0.6 + 3.0 * beside, 0.06, formTold_.y);
+  }
+  kept = min(1.0, kept) * smoothstep(0.5, 1.0, bushTop_(own_.z) / max(bushSized_(kind).x, 0.01));
+  return select(kept, thicketKept_(kept, r.w, q), tall);
 }

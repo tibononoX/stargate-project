@@ -1,6 +1,6 @@
 # The ground, 28: more grounds to give a shape of their own
 
-Part of [the ground](../20-the-ground.md). **Proposed on 2026-12-26** by Doc - Research and plans; the owner, that day: "Also, if we need more grounds like these, you can suggest to add more". **Agreed the same day, all eleven** (the owner, of the second list: "Add them, I want them"). Each is researched first, a page a kind, in this order; then drawn, then built, on the steps of [part 18](18-the-lands-own-shapes.md#the-steps). **All eleven researched the same day**, a page each: [29](29-floor-of-woods.md), [30](30-meadow-and-steppe.md), [31](31-bare-rock-and-high-ground.md), [32](32-shore.md), [33](33-dried-sea-and-cold-desert.md), [34](34-airless-ground.md), [35](35-river-flats.md), [36](36-boreal-bog.md), [37](37-hot-springs.md), [38](38-limestone-country.md), [39](39-burnt-ground.md); none drawn yet.
+Part of [the ground](../20-the-ground.md). **Proposed on 2026-12-26** by Doc - Research and plans; the owner, that day: "Also, if we need more grounds like these, you can suggest to add more". **Agreed the same day, all eleven** (the owner, of the second list: "Add them, I want them"). Each is researched first, a page a kind, in this order; then drawn, then built, on the steps of [part 18](18-the-lands-own-shapes.md#the-steps). **All eleven researched the same day**, a page each: [29](29-floor-of-woods.md), [30](30-meadow-and-steppe.md), [31](31-bare-rock-and-high-ground.md), [32](32-shore.md), [33](33-dried-sea-and-cold-desert.md), [34](34-airless-ground.md), [35](35-river-flats.md), [36](36-boreal-bog.md), [37](37-hot-springs.md), [38](38-limestone-country.md), [39](39-burnt-ground.md). **Being drawn since 2026-12-27**, outside the game, for the owner to see before any is built: `more-ideas/a` (woods' floor, meadow, bare rock, shore, river flats) and `more-ideas/b` (the six others) in the build folder. **All drawn that morning, a salt marsh with them; the six others shown to the owner first**; the rock and the marsh are being drawn again (turf smeared down blocks; wavy lines in the grass). **Shown whole, and the owner, the same morning: "Improve them first"**: [what each lacks](#redrawn-waiting-for-the-owners-word-2026-12-27). None is built before the owner's yes.
 
 Seven kinds have their shapes drawn and researched ([18](18-the-lands-own-shapes.md) to [27](27-savanna.md)): frozen, moor, stony desert, sand sea, badlands, lava, savanna. All are bare or nearly. What is left is where most gates stand: woods, meadows, shores, rock. The order is my judgement: how much of a world it covers, how often one walks it, how flat it is today.
 
@@ -26,6 +26,33 @@ Seven kinds have their shapes drawn and researched ([18](18-the-lands-own-shapes
 | 9 | **Hot springs' ground** | White and orange terraces, mud pools, small cones, dead trees | Small fields of it exist; rare, a landmark more than a ground |
 | 10 | **Limestone country** (dolines, towers) | Round sinks 10 to 200 m across [c], blind valleys, no streams | A whole land's shape: belongs to [Better land](../08-better-land.md) first |
 | 11 | **Burnt ground** | No shape: black, ash rings, then green | A state of woods, savanna and moor, not a ground |
+
+## Redrawn, waiting for the owner's word (2026-12-27)
+
+All redrawn against the table below and shown that day, 41 views (`F:/devWeb/stargate-build/rust-game/more-ideas/sheet-a.jpg`, `sheet-b.jpg`; their drawings in `a/` and `b/`, one `.wgsl` a ground: shapes to be written anew as rules, never carried over as they are, up to 30 s a picture). **Next, on a yes**: one ground at a time, in the order of the two tables above, on the steps of [part 18](18-the-lands-own-shapes.md): its shape as a rule beside `rules/washes.wgsl`, its mean for the far land (`formsMean_`), its look from the ground to space. Grass, trees and stones are the game's own.
+
+To put right when built: **wood**, its torn-up roots read as stars from 30 m; **marsh**, banks smooth by the feet, the mud flat taken for water from the air; **hot springs**, water seen running over from basin to basin, no cut gaps; **limestone**, slabs blocky on foot, hollows too even from high up; **burnt**, ash with no orange rim (it reads as embers); **dried sea**, hulls smooth as loaves on foot; **bare rock**, the balanced stone soapy.
+
+## What the first drawings lacked (asked for on 2026-12-27)
+
+The owner said only "Improve them first"; what follows is Game - Rust conversion's own look at the two sheets, held against what the owner has asked of the other grounds.
+
+**All of them**: on foot the first ten metres are bare and blurred, where one spends the game. There must be things there, solid, each with its own shadow: blades and tufts, stones of very unequal size half sunk, leaves, twigs, shells, moss, as the ground has them. And their large shapes repeat at one size and one spacing: three sizes at least, gathered in places, with quiet ground between.
+
+| Ground | What it lacks |
+|---|---|
+| Woods' floor | The torn-up roots read as a boulder: a thin plate 2 to 4 m across stood on edge, roots out of its rim, its log lying behind it, its pit in front. Pits like round holes from 30 m: longer than wide, by their logs, most of which lie one way. Leaves, ferns, moss, twigs on foot; roots at the great trunks' feet. A stream that bends |
+| Meadow | Side valleys like ribs: unequal lengths and spacing (30 to 300 m), some forked, some hardly begun, the main valley itself bending. Grass in blades on foot, taller and greener in the hollows, flowers in places. More than one pond and one slip |
+| Bare rock | Paving from high up: whole slabs tens of metres wide with hardly a crack beside places much broken, humps drawn out one way, smooth on one side, broken off on the other. Lichen, heather, a tarn that shows its water |
+| Shore, sand | On foot, ripples, shells, weed, blades on the dune's face, the wet sand's sheen. Its waves lie like white worms: long broken lines that follow the shore, foam spent on the sand |
+| Shore, salt marsh | Too like the moor: creeks that wind in loops and widen down to a mud flat and the sea, seen; a silvery edge along their banks, mud that shines, pools with no outlet |
+| River flats | Old bends told by a rule at each point, not set by hand; low ridges and hollows in curves inside each bend; gravel, reeds and drift on foot |
+| Dried sea | Old shores as steps along its hills; hulls that are less like darts; the cold desert drawn by itself |
+| Airless | The blurred ground on foot; stones half sunk, small pits; the faint upright lines in its sky found and gone |
+| Boreal bog | Hummocks on foot with moss, cotton grass, low shrubs; from high up its red and green less even |
+| Hot springs | Rims of the basins rounded and lobed, one spilling into the next; mud pools, sour bare clay; the mats' small ridges on foot |
+| Limestone | The bare foreground; cracks worn deep in its white slabs; trees of more than one kind; towers less alike, with streaks, overhangs, a cave |
+| Burnt | From high up, dark and busy: a few great patches burnt more or less; ash, charred logs, first shoots on foot |
 
 ## What they share, so that none is made from nothing
 

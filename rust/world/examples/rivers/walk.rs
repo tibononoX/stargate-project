@@ -55,13 +55,14 @@ pub struct Stretch {
     pub high: f64,
     pub told: Said,
 }
-/// What a stretch's river says of itself on its way down: by how far it comes nearer its end, m; the most it is farther from it again further down, m, where; how far it falls by its own fall, m;
+/// What a stretch's river says of itself on its way down: by how far it comes nearer its end, m; the most it is farther from it again further down, m, where; how swift it is at its swiftest, by how fast its own waves could run, there and a step further down; how far it falls by its own fall, m;
 /// how fast it runs, the mean along it, m a second; then at each step by a bend, its curve as told and as walked, 1/m over 0 to its left, and half as wide as it is, m.
 #[derive(Default)]
 pub struct Said {
     pub nearer: f64,
     pub farther: f64,
     pub there: V3,
+    pub swift: (f64, [V3; 2]),
     pub fall: f64,
     pub speed: f64,
     pub bends: Vec<[f64; 3]>,
@@ -87,6 +88,18 @@ impl<'a> Walker<'a> {
             self.kept.entry(*k).or_insert_with(|| self.p.mapped.square(*k, &mut self.lists));
         }
         self.ground.hold(self.p, d, |k| self.kept.get(&k).map(|s| &**s));
+    }
+    /// How the river nearest runs there; how high the water's top is there, or the ground.
+    pub fn runs(&mut self, map: V3) -> Option<world::worlds::Runs> {
+        let d = self.p.globe.from_map(map);
+        self.hold(d);
+        self.ground.runs(self.p, d)
+    }
+    pub fn top(&mut self, map: V3) -> f64 {
+        let d = self.p.globe.from_map(map);
+        self.hold(d);
+        let b = self.ground.bottoms(self.p, &[d], 0.0)[0];
+        b.bed + b.deep.max(0.0)
     }
     fn river(&mut self, map: V3) -> Option<(River, u32)> {
         let d = self.p.globe.from_map(map);
@@ -213,6 +226,11 @@ fn said(s: &[On]) -> Said {
         least = least.min(far);
         if far - least > out.farther {
             (out.farther, out.there) = (far - least, w[1].at);
+        }
+        // (By how fast its own waves could run: at 1 it breaks.)
+        let swift = f64::from(w[0].runs.speed) / (9.81 * f64::from(w[0].runs.deep.max(0.3))).sqrt();
+        if swift > out.swift.0 {
+            out.swift = (swift, [w[0].at, w[1].at]);
         }
         out.fall -= on * f64::from(w[0].runs.fall + w[1].runs.fall) / 2.0;
         out.speed += by * f64::from(w[0].runs.speed + w[1].runs.speed) / 2.0;

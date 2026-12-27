@@ -59,6 +59,8 @@ pub struct Hud {
     pub(crate) outside: crate::hud_outside::Outside,
     /// Whether the jumper keeps itself off the ground, as the player has it.
     pub(crate) avoids: crate::piloting::Avoids,
+    /// Its options as its list has them (`hud_options.rs`).
+    pub(crate) options: crate::hud_options::Options,
     /// Laid this frame: at the controls, its power up.
     pub(crate) up: bool,
     /// Laid and not shown (F5): to feel its speed by all the rest.
@@ -123,6 +125,7 @@ impl Default for Hud {
             displays: Default::default(),
             outside: Default::default(),
             avoids: Default::default(),
+            options: Default::default(),
             took: std::time::Duration::ZERO,
             up: false,
             hid: false,
@@ -170,6 +173,7 @@ impl crate::flown::Flown {
         for a in asked.acts() {
             self.hud.turned(a, self.chased.is_some());
         }
+        self.hud.options_told();
         let shown = !self.bare && self.seated && self.walking.map.is_none() && self.pilots() && (!outside || self.hud.outside.on);
         let power = self.power;
         let Some(p) = self.ship.as_ref().filter(|_| shown && power.up * much > 0.002) else {
@@ -246,7 +250,7 @@ impl crate::flown::Flown {
         let block = Block {
             window: [size[0] as f32, size[1] as f32],
             per_px: (1.0 / focal) as f32,
-            bright: (power.up * much) as f32,
+            bright: (power.up * much) as f32 * h.options.light,
             marks: 0,
             // (None from outside: the window alone ends it.)
             outline: if outside { 0 } else { h.outline.len() as u32 },
@@ -312,12 +316,12 @@ fn flight_of(p: &crate::piloting::Piloting, throttle: f64, radius: f64, sea: Opt
     };
     Flight { mode, throttle: if b.flies { throttle } else { 0.0 }, nose, going, speed, height, under, engine: Engine::RUNS, read: Default::default() }
 }
-/// In space, held back by another world than the one its frame is of: its height told over that one, whose name the tab says, as it will be once that
+/// In space, held back by another world than the one its frame is of, or by a star: its height told over that one, whose name the tab says, as it will be once that
 /// one's frame has taken it (`switching.rs`), so that nothing of it says when: which one, by its place on the system's map. (Hovering 113 km over its
 /// planet it said 232,048 km, those over the moon it came from, till the planet's frame took it: 2026-12-25.)
 fn height_over(p: &crate::piloting::Piloting, (others, axes): (&crate::switching::Others, [[f64; 3]; 3]), flight: &mut Flight) -> Option<u32> {
     let by = p.flying.space?.1?;
-    let o = p.bodies().iter().find(|b| b.key == by && !matches!(by, By::Home | By::Sun | By::Star(_)))?;
+    let o = p.bodies().iter().find(|b| b.key == by && by != By::Home)?;
     let a = p.seen_from(o, axes)?;
     // (By its own numbers once it is made, those its frame will go by.)
     let its = others.ahead.get(o.id?).map(|w| &w.over);
@@ -325,9 +329,10 @@ fn height_over(p: &crate::piloting::Piloting, (others, axes): (&crate::switching
     let pull = its.map_or(sim::drive::GM_EARTH * o.mass / (o.radius * o.radius), crate::piloting::pull_of);
     let high = dot(a.p, a.p).sqrt() - radius - sea;
     let v = add(a.v, scale(ways_in(a.q)[2], p.driven()));
-    // (Falling off for good, it has no highest to tell.)
+    // (Falling off for good, it has no highest to tell; nor over a star, but in orbit mode: slow for its pull, that would be the same height told twice.)
+    let star = matches!(by, By::Sun | By::Star(_)) && flight.mode != Mode::Orbit;
     let under = if flight.mode.out() { (Sign::Peak, sim::aloft::apses_of(a.p, v, pull, radius)[0] - sea) } else { (Sign::High, high) };
-    (flight.height, flight.under) = ((None, high), Some(under).filter(|u| u.1.is_finite()));
+    (flight.height, flight.under) = ((None, high), Some(under).filter(|u| u.1.is_finite() && !star));
     o.id
 }
 /// How high its orbit takes it over the planet's radius, m (endless: falling off for good): as the stars see it go, the planet's turning added.

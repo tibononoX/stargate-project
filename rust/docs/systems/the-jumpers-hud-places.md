@@ -17,7 +17,7 @@ the sky's bodies ([play](play.md), `Piloting::bodies`); [the displays](the-jumpe
 **Door**: `desk::hud_places`: `Places` (`of`, `lay`, `list`, `told`: how many times the list has changed, `target`: what is picked in [the displays](the-jumpers-hud-displays.md) marked, `name_of`, `name`, `named`), `Here` (`picked`:
 where what is picked is, which nothing else marks), `distance`; `desk::hud_sights`: `Place` (`there`: whether it is told of), `found`, `Truing`; `world::tiles::sights` ([the map's tiles](tiles-of-the-map.md)): `sights`, `Sight`, `Kind`.
 
-Door sum: `7f3b5dea`
+Door sum: `a960447f`
 
 ## In and out
 
@@ -37,10 +37,10 @@ a gate's world whose own name is over 20 letters by its place.
 **Each frame** (`Places::lay`): those within 400 km, or nearer than 40 times their size (fewer as one climbs: lakes and mountains from orbit), not
 behind the planet, seen through the glass; the 24 nearest the view's middle kept (a list kept); within 12° of it, three at most open (not over the
 figures): a stalk, the name white, the fact cyan; the rest a bare diamond. The gate (3.3 m over its ground) in every mode, on the gate's own world alone (`has_gate`: a moon or another planet has none, ticket 118); in space every body in view, its suns too: a small pale
-chevron over it, alone; its name and how far only as one looks at it (`over_it`; the owner, 2026-12-26: "in-world marker above it, in a more discreet way"). Out of view they are not told of, nor behind the planet; their words are left out where they would lie on others'. **What is picked** (`Places::target`) comes first, and all else gives way to it: bracketed gold where it is seen, a small mark over it; else an arrow of its own on a round about the view's middle, always out from there on the side it points to, so that where it
+chevron over it, alone; its name and how far only as one looks at it, or at any of a great one's face (`over_it`; the owner, 2026-12-26: "in-world marker above it, in a more discreet way"). Out of view they are not told of, nor behind the planet, a star or another body (`hidden`); their words are left out where they would lie on others'. **What is picked** (`Places::target`) comes first, and all else gives way to it: bracketed gold where it is seen, a small mark over it; else an arrow of its own on a round about the view's middle, always out from there on the side it points to, so that where it
 stands says the same as where it points (`Glass::point`); its name and how far behind it. Over a world it is told against the horizon: what is behind is to the left or the right, never over one's head, and is held to its side as one goes past straight behind.
 
-**The names** (`hud_names.rs`): from 5 to 8 km up they come in, to 3,000 km; one of [the marks on the land](marks-on-the-land.md), the last to come where two others are laid. A river's along its water (`RIVER  2,140 km`: the longest way its water comes), a range's on its crest (`MOUNTAINS  4,810 m`: its highest), each letter turned as the course is, the whole turned to be read. The world's
+**The names** (`hud_names.rs`): from 5 to 8 km up they come in, to 3,000 km; one of [the marks on the land](marks-on-the-land.md), the last to come where two others are laid. A river's along its water (`RIVER  2,140 km`: the longest way its water comes), a range's on its crest (`MOUNTAINS  4,810 m`: its highest), each letter turned as the course is, pale, deep blue where what is behind it is bright (snow, pale sand: `brightBehind_`, `pass/hud_corners.wgsl`), the whole turned to be read. The world's
 lines are found once a world: rivers of 3,000 m³/s at their mouth, up to where an eighth of it flows; from each great peak both ways along the highest. A name is held at one point of its line and stays there while it can be read: long enough on the window for its word, bent no more than 16 % of its
 width, seen no flatter than 6°. Three at the most, none within two letters' heights of another, nor on the displays, the figures, the places' words or a destination; at a third of its strength in the middle of the view.
 

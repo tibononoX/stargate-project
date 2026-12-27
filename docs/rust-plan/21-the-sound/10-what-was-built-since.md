@@ -47,7 +47,7 @@ put them in"), by [step](06-the-steps.md#the-steps). Judged by the owner's ear s
 - **To judge**: whether two minutes is too long for who dials often (`TAKES` in `score/calm.rs`); whether a bird that stays sounds alive or like a loudspeaker in a tree (`MOVES` in `living.rs`).
 - **A fresh read** found faults, mended before it went in: a wood's edge that lost its birds one by one, a sound just over 88 dB that silenced everything, a lesser bang that called back or sent off again those the
   kawoosh had silenced, a bird 6 m from the ear, birds heard from high in the air.
-- **Not done**: one's own jumper startles nobody, seen from outside too; another's that passes low scares the birds only by how loud it is; far beasts have no place of their own.
+- **Since**: a jumper that comes low scares them, one's own too (the 27th, [below](#the-jumper-and-the-birds)). **Not done**: far beasts have no place of their own.
 
 ## What S10 does
 
@@ -167,3 +167,39 @@ measured from what comes out, and there to be made better as they hear it.
 - **The gate heard shutting behind one** (2026-12-25, the owner: "the gate's closing sound didn't play"): it never was, on any world; what one's way through made the gate do was told a frame
   late to the ear, which took it for heard already. So was the cry of one who goes in by the wrong side.
 - **To judge**: is the wind right from outside, and little enough inside; is the gate right now, one by one; is the jumper dry enough; is the place behind the water too quiet or too loud.
+
+## What S14 does with rivers
+
+2026-12-27. How: [the land's voices](../../../rust/docs/systems/the-lands-voices.md), "A river by how it runs".
+
+- **A river is heard by how it runs**, now that the land tells it (World - Rivers and lakes): a reach that glides hardly speaks, a brook babbles, a rapid roars low and steady, a fall thunders;
+  how loud, by the water that comes down and how steeply; and a rapid is heard from down the river, over the still water at one's feet.
+- **Tried** in an open copy, world 28: at a rapid (7 m wide, falling 3 %, `--at=-39.47060,-145.79251`) the water is 67 dB, the loudest there; from some 400 m, 47; by a wide river that glides
+  (31 m, `--at=-39.36169,-145.29044`) 52, under the insects. A fall is held by its tests alone: none was found within 24 km of the gates of worlds 28, 66, 500, 1200, 3000.
+- **Taken without asking, easily undone**: a gliding river is never less than 10 dB under a brook (`STILL`, `rapids.rs`), or most lowland rivers would have been all but silent.
+- **To find such places**: `land_walk <threads> <world> rivers` tells where a world's rivers run the whitest and the stillest.
+- **To judge**: is a rapid loud enough, and does its roar sound as water or as wind.
+
+## S3's trees near
+
+2026-12-27. How: [the land's voices](../../../rust/docs/systems/the-lands-voices.md), "A tree near"; [the sound mixer](../../../rust/docs/systems/the-sound-mixer.md), its cost.
+
+- **The two nearest trees that stand there rustle each from its own crown**, by their leaves and the season, the gust one sees in them as it gets there; one alone in a meadow is walked up to,
+  and is nearly as loud as the grass at its foot (32 dB, the grass 34). In a wood they go by as one walks, and the wood is as loud as it was, within 1.5 dB.
+- **Room made first**: for headphones, every sound went by a model of the two ears a sample at a time. Eight go at once now, by the same sums (`ears.rs` `Ways`): less than a millionth of the sound
+  apart (`eight_at_once_are_heard_as_one_by_one`). Timed alone, the fullest scene takes 2.49 s a minute where it
+  took 2.91 (3.0 at the most), and quiet 0.46 % of a core where it took 0.72.
+- **Tried** in an open copy, world 28, in a wood (`go -39.4745,-145.79251 1.7`): trees 5 to 10 m off at 29 to 31 dB, the wood's leaves at 38, others taking their place as one walks. Walked to a tree
+  alone in a meadow by its test only.
+- **To judge**: whether a tree near is too loud over the rest (`CRISP` in `score/trees.rs`).
+
+## The jumper and the birds
+
+2026-12-27, the rest of S8. How: [the animals' voices](../../../rust/docs/systems/the-animals-voices.md), "A jumper low over them".
+
+- **A jumper that comes low scares the birds and hushes the land**, one's own too: those within 35 m leave, the rest fall silent, and come back within some two minutes, beside it too if it stands there with its engine running.
+- **A bird that flies off is heard by its wings**, before a jumper or before one's feet: eight in 310 m walked through a wood, the loudest 55 dB.
+- **Tried** in an open copy at world 28's gate: six kinds of bird sang by it, and a far beast; none once the jumper had risen 7 m, none 20 s after it was down. Their coming back is held by a test
+  (`a_jumper_that_comes_down_empties_the_wood_which_fills_again_beside_it`), not waited for there.
+- **To judge**: whether they stay away too long after a landing (`TAKES`), whether it scares from too far (`OVERHEAD`, both in `score/calm.rs`).
+- **What the next piece needs**: every step of this plan is in the game. What is left waits: for the owner's ear on all of it, for the recordings' yes (S5), for the weather (rain's wet steps, S7).

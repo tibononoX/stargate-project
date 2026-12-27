@@ -187,9 +187,16 @@ fn lieAt(d: vec3f, high: f32) {
   lieAside_(from_, lie, high);
 }
 
+// How those three noises grow there, a cell of theirs (steps.wgsl).
+var<private> asideX_: vec3f;
+var<private> asideY_: vec3f;
+var<private> asideZ_: vec3f;
 // The same as a square tells it, the way q, by the three noises that move it aside (`asideOf`) there and their slopes: a slope read aside, turned as
 // the way there is, then to the land's frame.
 fn lieBy_(told: vec4f, high: f32, q: vec3f, a: vec4f, b: vec4f, c: vec4f) {
+  asideX_ = a.yzw;
+  asideY_ = b.yzw;
+  asideZ_ = c.yzw;
   let at: vec3f = normalize(q + ASIDE_ * (vec3f(a.x, b.x, c.x) - 0.5));
   let over: f32 = dot(told.xyz, at);
   let up: vec3f = told.xyz - over * at;
@@ -649,7 +656,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let leaf: vec3f = tonesNow_[1];
   let soil0_: vec3f = tonesNow_[2];
   stonyBy(n.y, steepOver(n.y, landHigh_), 0.0, farSteepW_);
-  let soil: vec3f = soil0_ * bareTint(soil0_, fr.u_rock * 0.98, 0.0, 0.0, rain);
+  let soil: vec3f = varnished_(soil0_) * bareTint(soil0_, fr.u_rock * 0.98, 0.0, 0.0, rain);
   // How much of it is wooded, its woods thinning towards their limit (land.ts woodedAt), its trees standing as the near land's do (turf.ts woodsAt); how
   // much of its open ground is bare soil (no grass: a desert's, the bare grounds', a tundra's patches as they average out).
   let grown_: f32 = grownIn(growing, 0.0, wets, field);

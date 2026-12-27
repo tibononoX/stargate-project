@@ -5,6 +5,7 @@ mod mapped;
 mod placed;
 mod squares;
 mod trodden;
+pub mod view;
 
 use std::sync::Arc;
 

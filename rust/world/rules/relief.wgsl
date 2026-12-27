@@ -11,6 +11,8 @@ var<private> fineRise_: f32;
 var<private> slopes_: f32;
 // Its slope there with its way up, rise over run.
 var<private> slopeWay_: vec3f = vec3f(0.0);
+// Its broad hills' alone (1,900 and 620 m), no gully's and no bump's: what a net of hollows as wide as itself goes by.
+var<private> hillsWay_: vec3f = vec3f(0.0);
 
 var<private> whole_: f32 = 0.0;
 
@@ -234,6 +236,7 @@ fn laid_(q: vec3f, land: vec2f, px: f32, hills: f32, J: mat3x3f, Q: ptr<function
   z.way += hk * 120.0 * k * D.yzw;
   z.sq += sq_(hk * 120.0 * k, D.yzw);
   fineRise_ += hk * 120.0 * k * (D.x - 0.5);
+  hillsWay_ = hk * (400.0 * A.yzw + 120.0 * k * D.yzw);
   gullied_(2, 5, q, low, px, &z);
   let F: vec4f = softFrom_((*Q)[6], 210.0, hills);
   // (Its layers of rock, by its height as it is so far: ledges.wgsl; before its finest crests and hills, which break them.)

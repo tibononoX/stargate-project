@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, lakeIce, lakeMean, made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/sky, made/wetGround, meresPaint
+//! uses: bound, flow, lakeIce, lakeMean, made/blocks, made/cover, made/crowns, made/ground, made/inputs, made/look, made/pieces, made/sky, made/wetGround, meresPaint
 
 // Of its ground, how much is bare for its water's sake, its salt's crust, its gravel, its shore's wet edge, its water and its ice (nearWaterPaint.ts).
 var<private> bared_: f32 = 0.0;
@@ -120,6 +120,10 @@ fn waterOver(c_in: vec3f, q: vec3f, p: vec2f, high: f32, px: f32) -> vec3f {
   // (Not a river's where most of its pixel is its bank: near one its water runs clear between its reeds.)
   own = mix(own, vec3f(0.100, 0.100, 0.070), (1.0 - riverK_ * step(w.x, 0.0)) * (1.0 - smoothstep(0.7, 1.9, deep)) * clamp(0.9 * (cw25_ + cw26_) + 0.5 * cw24_, 0.0, 1.0));
   own = mix(c, own, max(1.0 - exp(-1.6 * deep), shareK_ / max(waterK_, 1e-3)));
+  // (White water, and what is under it paler for the air it beats in.)
+  flowSeen_(deep, px);
+  own = mix(own, vec3f(0.360, 0.500, 0.510), 0.35 * white_);
+  own = mix(own, vec3f(0.700, 0.760, 0.770), 0.88 * white_);
   let sooner: f32 = 1.5 * smoothstep(-300.0, 0.0, -deep);
   let summer: f32 = own_.x - fr.u_land.z * high;
   let ice: f32 = iceNear(max(smoothstep(2.0, -1.0, summer - sooner), smoothstep(-1.0, 1.0, (-1.0 - (seasonC_ - 1.5 * fieldC_) + sooner) / 0.3)), summer, seasonC_ - 1.5 * fieldC_, deep, high - fr.u_land.x, q, px);

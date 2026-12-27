@@ -46,6 +46,7 @@ pub fn points(clips: &Arc<Clips>) -> Vec<(&'static str, Make)> {
         ("three frogs", Box::new(|k| chorus(ChorusKind::Frogs, k))),
         ("a brook", Box::new(|k| Gen::River(River::new(k, 0.6, RATE)))),
         ("a brook's reach, proposed", Box::new(|k| Gen::Flowing(Flowing::new((Voice::Brook, nature(Voice::Brook)), k, 0.15, 0.0, RATE)))),
+        ("a torrent's reach", Box::new(|k| Gen::Flowing(Flowing::new((Voice::Brook, nature(Voice::Brook)), k, 0.3, 0.0, RATE).white(1.0)))),
         ("a shingle beach's wash, proposed", Box::new(|k| Gen::Flowing(Flowing::beach((Voice::Shingle, nature(Voice::Shingle)), (k, 11), 0.6, 9.0, 0.0, RATE)))),
         ("a cricket, proposed", Box::new(|k| caller(nights::Voice::Cricket, ChorusKind::Crickets, k))),
         ("a cicada", Box::new(|k| caller(nights::Voice::Cicada, ChorusKind::Cicadas, k))),

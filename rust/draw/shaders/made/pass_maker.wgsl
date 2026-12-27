@@ -1,5 +1,19 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, craters, forms, made/blocks, made/globe, made/pieces, made/sky, world
+//! uses: bound, craters, flow, forms, made/blocks, made/globe, made/pieces, made/sky, world
+
+// How the two rivers of one of its mesh's points run, by the points beside it.
+fn runsOf_(p: vec2i) -> u32 {
+  let at: vec2i = p + 1;
+  let own: vec4u = fetch_u_fineRivers(at, 0);
+  if (own.z == 0u) {
+    return 0u;
+  }
+  let a: vec4i = vec4i(at - vec2i(1, 0), at + vec2i(1, 0));
+  let b: vec4i = vec4i(at - vec2i(0, 1), at + vec2i(0, 1));
+  let near: array<vec3u, 4> = array<vec3u, 4>(fetch_u_fineRivers(a.xy, 0).xyw, fetch_u_fineRivers(a.zw, 0).xyw, fetch_u_fineRivers(b.xy, 0).xyw, fetch_u_fineRivers(b.zw, 0).xyw);
+  let rests: vec4u = vec4u(fetch_u_fineHeights(a.xy, 0).z, fetch_u_fineHeights(a.zw, 0).z, fetch_u_fineHeights(b.xy, 0).z, fetch_u_fineHeights(b.zw, 0).z);
+  return runsPacked_(own.z, own.xyw, fetch_u_fineHeights(at, 0).z, near, rests);
+}
 
 fn main_() {
   if (step_ == 2) {
@@ -19,6 +33,11 @@ fn main_() {
         river = fetch_u_fineRivers(2 * p + 1, 0).y;
       } else if (e.x == 1 && p.y < 2 && (p.y == 0 || p.x == 0)) {
         river = fetch_u_fineRivers(vec2i(64, 2 * (p.x + 32 * p.y)) + 1, 0).y;
+      } else if (e.x == 0) {
+        // (How they run: inputs.wgsl `runsAt_`.)
+        river = runsOf_(2 * p);
+      } else if (p.y == 2 || (p.y == 3 && p.x == 0)) {
+        river = runsOf_(vec2i(select(64, 2 * p.x, p.y == 2), 64));
       }
     }
     var t2_: u32;
@@ -55,6 +74,8 @@ fn main_() {
   var shape0: vec3f = vec3f(0.0);
   var water0: vec4f = vec4f(0.0);
   var rivers0: vec3u = vec3u(0u);
+  var speeds0: u32 = 0u;
+  var offs0: u32 = 0u;
   var cut0: u32 = 0u;
   var form0: u32 = 0u;
   for (var i: i32 = 0; i < 3 + fr.u_zero; i++) {
@@ -70,6 +91,10 @@ fn main_() {
       shape0 = lastShape;
       water0 = vec4f(lastWater.xyz, select(-1.0 - mapGravel_, mapGravel_, seaHere_));
       rivers0 = lastRivers;
+      if (fine && waterKept()) {
+        speeds0 = speedsPacked_();
+        offs0 = pack2x16float(clamp(lastOffs_, vec2f(-6e4), vec2f(6e4)));
+      }
       form0 = formKept_();
       if (iceLip_ && lastWater.x < -60.02) {
         cut0 = cutPacked_(select(iceCutTo_, iceCutBy_, all(odd == vec2i(0))));
@@ -78,7 +103,7 @@ fn main_() {
   }
   if (fine && waterKept()) {
     o = vec4u(bitcast<u32>(hs[0]), bitcast<u32>(select(hs[0], hs[1], count > 1)), waterOfPiece_(water0) | rivers0.z | cut0, form0);
-    rivers_ = vec4u(rivers0.xy, 0u, 0u);
+    rivers_ = vec4u(rivers0.xy, speeds0, offs0);
     return;
   }
   if (fine) {

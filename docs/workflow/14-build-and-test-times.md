@@ -1,0 +1,65 @@
+# 14. Build and test times
+
+Part of [sessions side by side](../WORKFLOW.md). The owner, 2026-12-27: "How can we improve our build times and test times? A LOT of time is wasted on those lately, as the game's getting heavier". Looked into that morning by Doc - Research and plans. **All six steps agreed by the owner the same day ("Yes, all six")**, given to Debug - Optimization, who began the first two that day. Each step begun, done or dropped is said in its row below, with what it saved.
+
+Marks: **[C]** read in the code, the build folders or the turns' record; **[S]** told by a search; **[sum]** worked out here; **[M]** a guess. No build was run for this page: the savings are guesses until measured.
+
+## Where the time goes
+
+The last 48 hours, 1,431 turns whose steps were kept (`done.jsonl`) [C]:
+
+| | Hours | How many | A usual one |
+|---|---|---|---|
+| **Building** (the game, and the tests before they run) | **36.5** | 1,175 | 71 s; one in ten over 4 min |
+| The game open (looks, pictures, timings) | 27.9 | 755 | 98 s |
+| Tests running | 7.9 | 455 | 14 s; one in ten over 3.5 min |
+| Checks alone | 1.9 | 210 | 32 s |
+
+So **the tests are not what is slow: building them is**, over four times as long. A build that goes from `world` up to the game takes 72 s with nothing beside it and 123 s beside other jobs. Merging builds the most (7.6 h), then the ground's session (5.3 h).
+
+## What makes it slow
+
+**1. Every shader's text is in the program twelve times.** [C] `draw`'s list of programs is a `const` (`make/src/bound.rs` `written`: `pub const PROGRAMS`), and Rust writes a constant again for each part of the code that uses it. Its 392 texts are 14 MB; the game holds 153 MB of them, in a program of 177. So does each test program that draws: some 33 of 120 to 180 MB in one folder. The last two days made some 2,100 programs of that kind, 100 MB and more too much each. It grows with every shader added, twelve times over.
+
+**2. The same code is compiled again, for nothing.** [C] One build folder holds **seven whole copies of `world`**, alike but for the options of a few small libraries (`bytemuck`, `syn`, `memchr`, `libm`, `windows`). Cargo gives a library the options wanted by all that is asked for at once: `cargo build -p desk` and `cargo test -p world` ask for different ones, so all our crates from `base` up are made again for each. 298 of the 689 turns that compiled a crate compiled one of them more than once, `world` 270 times too many (some of these rightly: a change between two builds).
+A thing to know with it: `sim` and `forms` tested alone run with other options of `libm` than the game has.
+
+**3. The land's rules are compiled in one piece.** [C] `world` has 39,000 lines written by hand and **129,000 made from the shaders' rules** (`places.rs` 54,600, `ground.rs` 39,000, `tile.rs` 12,900). Of its 77 s from nothing (2026-12-25), 42 are the first half of the compiler's work, which uses one thread of our sixteen. A third of those lines are functions written again, alike to the letter, in two or three of the files. 252 commits of three days touched `world`; 78 of them no rule at all.
+
+## What to do
+
+| | What | Hours | What it should save, of the 36.5 | Risk |
+|---|---|---|---|---|
+| **BT1** (built, 2026-12-27; its saving still to be told from the record) | **Each shader's text once**: `static` in place of `const` in what `make` writes (`PROGRAMS`, `TABLES`) | 0.5 to 1 | 2 to 4 h [M]; the game's program from 177 MB to some 40 [sum]; some 5 GB less in each build folder [M] | None seen: the same texts |
+| **BT2** (built, 2026-12-27; its saving still to be told from the record) | **One set of options for all**: the few libraries' options named once, in a small crate `base` rests on; a check that fails when two ways of asking differ (`cargo tree`, 2 s) | 2 to 4 | 4 to 7 h [sum, from 270 needless `world`]; tests run on what the game runs on | `libm`'s options: the kept answers must stay the same to the bit |
+| **BT3** | **The land's rules apart**: three or four crates made side by side, each function once; `world` keeps what is written by hand | 4 to 8 | 3 to 6 h [M]: some 20 to 30 s off a build of `world` from nothing, more for the 78 commits with no rule in them | The rules must stay as fast: small functions called across crates marked to be written in place |
+| **BT4** | **Three settings tried, each timed**: no last pass over each crate (`lto = "off"` in `live`), the other linker that comes with Rust (`rust-lld`), 16 parts a crate in place of 256 | 2 to 3 | Unknown: kept only if a build is a tenth shorter | The first may slow the game: its frame timed before and after |
+| **BT5** | **Fewer test programs**: `world`'s 54 into some 8, `desk`'s 31 into some 6 | 3 to 5 | Only if linking still counts after BT1 | Those that count memory, or have the card to themselves, stay alone |
+| **BT6** | **The slowest tests looked at**: `desk` rings (5 min), memory (3), hud (2), `world` woods and saved (2 each) | 2 to 4 | 1 to 2 h of the 7.9 | They must still hold what they hold |
+
+**What BT1 and BT2 did** (2026-12-27; sizes and counts, no build timed):
+
+- BT1: the game from 186 MB to 44, the drawing's test program from 145 to 16. All 230 unlike texts are there once each (`draw/src/bound.rs` holds it).
+- BT2: asked of Cargo's own list of units (`rust/tools/options.mjs`), `base` was made six ways, `world` five, `forms` seven, `draw` four, `ui` five; now one each. After the game, a test of `desk`
+  compiles `desk` alone. The kept answers are the same to the bit. A page's own options are as they were. `make` and `overview` are left out: a second's work, and nothing rests on it.
+- Each build folder makes everything whole once more at its next merge; count what is saved from the day after (the page's last part). The old copies in `target/live/deps` stay until
+  the folder is cleared.
+- **Next, for BT3**: `world/build.rs` and `make` write `places.rs`, `ground.rs`, `tile.rs`; begin with which functions are alike in them.
+
+**BT1 and BT2 first**: half a day, and together perhaps a quarter of all building [M]. Then a day of the record looked at again, and BT3. All in all some 9 to 17 hours of 36.5 in two days, by guess, and the wait for a turn falls with it, as the processor is what jobs share.
+
+**In the meantime, what each session can do**: ask for all in one command (`cargo test -p world -p sim --test a --test b`), not one after the other; and build the game and its tests with the same `-p` list.
+
+## Looked at and left
+
+- **Libraries kept for all** (`sccache`): done since 2026-12-23. Our own crates can't go through it, as they are built by parts.
+- **The virus scanner**: Windows' own is not watching files on this machine; nothing to gain.
+- **The disk**: the build folders are on a fast one (NVMe), 86 GB free of 1,863.
+- **Cargo's own setting for reason 2** (`feature-unification`): still in its trial version only [S].
+- **Tests on GitHub's machines** (free for a public repository [M]): no graphics card there, and each branch would have to be pushed.
+- **A processor with more cores**: the median is 79 % busy, with three jobs at once. Sixteen cores in the same socket would help builds, but the present one is the better for the game [M]. After the steps above, if ever.
+
+## How it was measured
+
+Steps and the compiler's programs seen are in each turn's `steps` (`scripts/turnSteps.mjs`). Copies of a crate: `.fingerprint` and `deps` of rust-conversion's build folder. The shaders' texts: each looked for whole in `desk.exe`, found 12 times. Options: `cargo tree -e normal,build,dev -f '{p} [{f}]'` for each way of asking, compared. The compiler's halves: the timings the speed pass kept on 2026-12-25 (`target/cargo-timings`).
+To measure again a day after each step: the hours of building over the turns that build, and `world` to `desk` (median 124 s on the 25th and the 26th).

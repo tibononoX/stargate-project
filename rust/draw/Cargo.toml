@@ -15,6 +15,26 @@ wgpu.workspace = true
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2.130"
 
+# One set of options, whatever is asked for (base/Cargo.toml; `node tools/options.mjs`): what the game's window, its controllers and the overview want of libraries
+# wgpu takes too, named here, or `draw` was made anew between `test -p draw`, the game and the overview.
+[target.'cfg(windows)'.dependencies]
+log = { version = "0.4", features = ["std"] }
+num-traits = { version = "0.2", features = ["libm"] }
+smallvec = { version = "1", features = ["const_generics", "const_new", "union"] }
+windows-core = "0.62"
+windows = { version = "0.62", default-features = false, features = [
+    "Devices_Power", "Foundation_Collections", "Gaming_Input_ForceFeedback", "System_Power", "Wdk_System_SystemInformation",
+    "Wdk_System_SystemServices", "Wdk_System_Threading", "Win32_Devices_DeviceAndDriverInstallation", "Win32_Devices_Display",
+    "Win32_Devices_Properties", "Win32_Foundation", "Win32_Graphics_Direct3D12", "Win32_Graphics_Direct3D_Dxc", "Win32_Graphics_Direct3D_Fxc",
+    "Win32_Graphics_DirectComposition", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Gdi", "Win32_Graphics_OpenGL", "Win32_Media_Audio",
+    "Win32_Media_KernelStreaming", "Win32_Media_Multimedia", "Win32_Security_Authorization", "Win32_Storage_FileSystem",
+    "Win32_System_Com_StructuredStorage", "Win32_System_Diagnostics_Debug", "Win32_System_Diagnostics_ToolHelp", "Win32_System_IO",
+    "Win32_System_Ioctl", "Win32_System_Kernel", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Performance",
+    "Win32_System_Power", "Win32_System_ProcessStatus", "Win32_System_Registry", "Win32_System_RemoteDesktop", "Win32_System_SystemInformation",
+    "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_Variant", "Win32_System_WindowsProgramming",
+    "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging", "std",
+] }
+
 [build-dependencies]
 make = { path = "../make" }
 

@@ -10,6 +10,10 @@ var<private> fireField_: f32 = -1e5;
 var<private> fireGlow_: vec3f;
 var<private> fireFalls_: vec3f;
 fn fireAt(q: vec3f, px: f32) {}
+var<private> lavaLow_: f32 = 0.0;
+var<private> lavaOn_: vec4f = vec4f(0.0);
+var<private> lavaLong_: f32 = 1.0;
+fn lavaShape_(px: f32) -> f32 { return 0.0; }
 fn fireShares(warm: f32, wets: f32, field: f32, noPlants: f32) -> vec3f { return vec3f(0.0); }
 fn groundByFire(px: f32) {}
 fn fireLaid() -> vec3f { return vec3f(0.0); }

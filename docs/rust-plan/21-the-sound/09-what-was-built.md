@@ -80,7 +80,7 @@ into the game?": "Put it in"). That yes is for this step alone, not for what is 
 - **Since, as it went into the game (2026-12-24)**: each of the four sides has its own voice, so that a wood walked into comes ahead, then at both sides, then
   behind, one voice becoming the next over 1.6 s; one wind for all of them, whose gusts go by from where it blows, up and down by a fifth of its speed; grass,
   reeds and sand from round one's feet, trees from over one. The wind is the crowns', so a wood is louder than it was: the ear gets used to it.
-- **Not done**: trees near as points one can walk up to; the gusts one hears are not yet the ones one sees go over the grass.
+- **Since**: the gusts heard are those seen (S20, the 25th); trees near that one can walk up to (the 27th, [what it does](10-what-was-built-since.md#s3s-trees-near)).
 
 ## What S4 proposes
 
@@ -95,7 +95,7 @@ into the game?": "Put it in"). That yes is for this step alone, not for what is 
 - **To judge**: eight places, each heard twice, today's then the proposed, brought to one loudness (all four steps' are in one page, `to hear/hear.html` in the sound's build folder; what wrote them went on 2026-12-25, the owner wanting the sounds straight in and no comparison).
 - **How sure**: a bubble's pitch and how it dies are measured science (Minnaert; van den Doel 2005); how many, how grouped, how loud against the rush, and the
   whole of the shingle and the rocks, are reasoned from the web game's recipes, the least sure.
-- **Not there**: rapids and falls, the land does not tell how steep a river runs; a rock in a brook as a thing of its own; ice that creaks (S10).
+- **Rapids and falls** since 2026-12-27 ([S14](10-what-was-built-since.md#what-s14-does-with-rivers)). **Not there**: a rock in a brook as a thing of its own; ice that creaks (S10).
 
 ## How a voice's numbers are held
 

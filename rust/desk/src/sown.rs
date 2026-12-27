@@ -286,10 +286,10 @@ impl Sown {
     pub fn pictured(&self, kind: usize) -> usize {
         if self.stands(kind) > 0 { slot(kind, GROWN, Level::Full) } else { kind }
     }
-    /// The way the wind always blows to where the eye is, on the chart, told where it has turned.
+    /// The way the wind always blows to where the eye is, on the chart (m/s; none told under 0.3), told where it has turned.
     pub fn blows(&mut self, queue: &wgpu::Queue, scene: &Scene, [x, z]: [f64; 2]) {
         let l = (x * x + z * z).sqrt();
-        let lee = if l < 0.05 { [0.0; 4] } else { [(x / l) as f32, (z / l) as f32, 0.0, 0.0] };
+        let lee = if l < 0.3 { [0.0; 4] } else { [(x / l) as f32, (z / l) as f32, 0.0, 0.0] };
         if (0..2).any(|k| (self.block.lee[k] - lee[k]).abs() > 0.02) {
             self.block.lee = lee;
             scene.sown_told(queue, &self.block);

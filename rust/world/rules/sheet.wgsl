@@ -62,6 +62,18 @@ fn sheetSoft_(p: vec2f, n: i32, salt: i32) -> vec2f {
   return mix(a, b, f.y);
 }
 
+// One over many of its cells, 0 to 1: a net of 1,024 m doubled so many times.
+fn sheetBroad_(p: vec2f, doubled: i32, salt: i32) -> f32 {
+  let many: f32 = f32(1 << u32(doubled));
+  let c0: vec2i = vec2i(sheetCell_.x >> u32(doubled), sheetCell_.y >> u32(doubled));
+  let g: vec2f = (vec2f(sheetCell_.xy - c0 * (1 << u32(doubled))) + p / SHEET_) / many;
+  let o: vec2f = floor(g);
+  let c: vec2i = c0 + vec2i(o);
+  var f: vec2f = g - o;
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(sheetFour_(c, salt).x, sheetFour_(c + vec2i(1, 0), salt).x, f.x), mix(sheetFour_(c + vec2i(0, 1), salt).x, sheetFour_(c + vec2i(1, 1), salt).x, f.x), f.y);
+}
+
 // A field of patches over it, 0 to 1, so many of its cells to the sheet's: bent by a finer one and broken by a third. One soft noise alone goes over from cell to cell along its own net: a field of
 // mounds ended at a line drawn with a ruler for 300 m (2026-12-26).
 fn sheetField_(p: vec2f, n: i32, salt: i32) -> f32 {

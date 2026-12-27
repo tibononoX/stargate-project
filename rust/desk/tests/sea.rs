@@ -9,6 +9,7 @@ use desk::flown::{Flown, Hands};
 use desk::start::From;
 use desk::told::By;
 use desk::{bench, open};
+use world::other_world::lat_lon_on_planet;
 use world::worlds::Which;
 
 /// How light each pixel of a picture is ((2 R + 5 G + B) / 8, of 255), sorted.
@@ -83,9 +84,9 @@ fn the_open_sea_gives_back_its_star_and_its_sky() {
 const BANK: [f64; 2] = [-11.74357, -113.87645];
 /// A shelf of world 3000's warm sea, its sand 2.5 m down: found the same way.
 const SHELF: [f64; 2] = [-9.92405, 87.06820];
-/// A warm river of world 3000's, 42 m wide, from its western bank: found anew each time the land moves by `world/examples/waters.rs` (ticket 122: two tests by a river
+/// A warm river of world 3000's, 36 m wide, from its western bank: found anew each time the land moves by `world/examples/waters.rs` (ticket 122: two tests by a river
 /// stood on dry savanna). Eleven in the morning there at 20 by its gate's clock.
-const RIVER: [f64; 2] = [-12.39636, -26.47481];
+const RIVER: [f64; 2] = [-12.39636, -26.47384];
 /// Turned to the water: the way the deepest lies, some twenty metres off.
 fn to_the_water(flown: &mut Flown) {
     let r = flown.over.radius();
@@ -119,13 +120,66 @@ fn a_warm_river_is_no_ice_at_one_s_feet() {
     assert!((10.0..110.0).contains(&middle), "{middle:.0}");
 }
 
-/// The frozen sea (world 3000, 61.06 N, 40.9 E) straight down from 300 m: level, so as light all over. Under a low sun it lay here and there in
+/// A brook 4 m wide on open savanna, 2.5 m a second down a slope of 30 m a km, which way it runs there, east and north: `world/examples/rivers` names such (docs/rust-plan/24, RW4).
+const BROOK: [f64; 2] = [-6.56335, -94.26077];
+const RUNS: [f64; 2] = [0.92, -0.39];
+
+/// What rides on a river's water goes down it (RW4; the owner, 2026-12-26: rivers that run): straight down over it, an eighth of a second apart, the later picture is most like the earlier one moved
+/// some way downstream, and it is partly white. Nothing on its bank moves.
+#[test]
+fn a_brook_s_water_runs_downstream() {
+    const SIZE: [u32; 2] = [320, 180];
+    const UP: f64 = 4.0;
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let from = From { place: [0.0, 0.0, UP, 0.0, 90.0], on: Some(BROOK), hour: Some(19.8), now: Some(1.765e12), clear: true, ..From::default() };
+    let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, (SIZE, common::PLAIN), trust).expect("a world");
+    flown.look_from_high(true, &card, &scene);
+    flown.settled(&card, &pool, &mut scene).expect("settled");
+    // Which way it runs in the picture, right and up: the view lies by its gate's chart, whose north is not the brook's.
+    let (chart, r) = (&flown.over.under.chart, flown.over.radius());
+    let on = |x: f64, z: f64| {
+        let at = chart.flat(flown.at.up, r);
+        lat_lon_on_planet(3000, flown.over.place().globe.to_map(chart.way([at[0] + x, at[1] + z], r)))
+    };
+    let toward = |x: f64, z: f64| {
+        let (a, b) = (on(0.0, 0.0), on(x, z));
+        let [east, north] = [(b[1] - a[1]) * a[0].cos(), b[0] - a[0]];
+        (east * RUNS[0] + north * RUNS[1]) / east.hypot(north)
+    };
+    let runs = [toward(50.0, 0.0), toward(0.0, -50.0)];
+    println!("{:.1} m deep; it runs {runs:.2?} in the picture", flown.over.under.here(flown.at.up).water);
+    let [wide, high] = SIZE.map(|v| v as i32);
+    // (Its middle alone: the brook's own water. Its rows from the bottom up.)
+    let mut seen = |s: f64| -> Vec<f64> {
+        flown.over.told_so_far(s);
+        flown.frame(&card, &pool, &mut scene, 0.0).expect("a frame");
+        let all = bench::picture(&card, &mut scene).expect("a picture");
+        all.chunks_exact(4).map(|p| (2.0 * f64::from(p[0]) + 5.0 * f64::from(p[1]) + f64::from(p[2])) / 8.0).collect()
+    };
+    let (first, then) = (seen(100.0), seen(100.12));
+    // How unlike the later one is the earlier moved by so many pixels, right and up.
+    let off = |by: [i32; 2]| {
+        let mut sum = 0.0;
+        for (x, y) in (wide / 2 - 45..wide / 2 + 45).flat_map(|x| (high / 2 - 35..high / 2 + 35).map(move |y| (x, y))) {
+            sum += (then[(y * wide + x) as usize] - first[((y - by[1]) * wide + x - by[0]) as usize]).abs();
+        }
+        sum
+    };
+    let best = (-24..=24).flat_map(|x| (-24..=24).map(move |y| [x, y])).min_by(|a, b| off(*a).total_cmp(&off(*b))).expect("some way");
+    let long = f64::from(best[0]).hypot(f64::from(best[1]));
+    let down = (f64::from(best[0]) * runs[0] + f64::from(best[1]) * runs[1]) / long.max(1e-9);
+    println!("moved by {best:?} pixels, {down:.2} of it downstream; unlike by {:.0}, unmoved {:.0}", off(best), off([0, 0]));
+    assert!(long >= 3.0 && down > 0.85 && off(best) < 0.8 * off([0, 0]), "{best:?}, {down:.2}");
+}
+
+/// The frozen sea (world 3000, 65 N, 40.9 E) straight down from 300 m: level, so as light all over. Under a low sun it lay here and there in
 /// its own shade, a faint pattern of triangles, some 3 of 255 (ticket 91).
 #[test]
 fn the_frozen_sea_shows_no_floor_through_its_ice() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let from = From { place: [0.0, 0.0, 300.0, 0.0, 90.0], on: Some([61.06, 40.9]), hour: Some(13.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
+    let from = From { place: [0.0, 0.0, 300.0, 0.0, 90.0], on: Some([65.0, 40.9]), hour: Some(13.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
     let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
     flown.look_from_high(true, &card, &scene);
     flown.settled(&card, &pool, &mut scene).expect("settled");
@@ -140,9 +194,11 @@ fn the_frozen_sea_shows_no_floor_through_its_ice() {
         }
     }
     blocks.sort_unstable_by(f64::total_cmp);
+    let here = flown.over.under.here(flown.at.up);
+    assert!(blocks.len() > 200, "{} blocks of ice: {:.0} m of water, {:.0} of 255 in its middle", blocks.len(), here.water, lightness(&picture)[320 * 90]);
     let (low, high) = (blocks[blocks.len() / 20], blocks[blocks.len() * 19 / 20]);
     println!("{} blocks of ice, from {low:.2} to {high:.2} of 255", blocks.len());
-    assert!(blocks.len() > 200 && high - low < 1.0, "{} blocks, {low:.2} to {high:.2}", blocks.len());
+    assert!(high - low < 1.0, "{low:.2} to {high:.2}");
 }
 
 /// Into the same river on foot (the owner, 2026-12-23: "have the player walk through the water for now, no collision with it"): its water holds nobody up,

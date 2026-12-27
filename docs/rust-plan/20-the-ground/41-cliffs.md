@@ -1,6 +1,6 @@
 # The ground, 41: cliffs
 
-Part of [the ground](../20-the-ground.md). **Asked for on 2026-12-26; not begun.** The owner, with a view of our own game, from a test run of the new rivers: "We'll also need work on cliffs in general, I really like what you did with rhe "ice walls", so cliffs will need a work in that kind of direction, add it to the plan".
+Part of [the ground](../20-the-ground.md). **Asked for on 2026-12-26; begun that night**: the picture's place is known (C1), the five stones are drawn, from the air and from the foot (C2: `cliff-ideas/rock.wgsl`, outside the repository), and were shown. **The owner, 2026-12-27: "Improve them first"**: drawn again (`rock4.wgsl`, its pictures in `out5`), below, and shown the same morning at 07:05; none goes in the game before a yes. The owner, with a view of our own game, from a test run of the new rivers: "We'll also need work on cliffs in general, I really like what you did with rhe "ice walls", so cliffs will need a work in that kind of direction, add it to the plan".
 The picture: `F:/Stargate/shows-refs/pictures/cliffs-to-rework_ground-cliffs.webp` (tags Ground, Cliffs). Of the ice walls: [part 15](15-ice.md#how-the-ice-cliffs-and-the-open-cracks-are-made-i6-and-i7-begun-2026-12-25).
 
 ## What is wrong in it [seen in the picture; the causes marked ? are guesses, to be checked in an open copy]
@@ -13,6 +13,13 @@ The picture: `F:/Stargate/shows-refs/pictures/cliffs-to-rework_ground-cliffs.web
 | Grass runs straight to the foot and to the lip | Nothing fell before it: no scree, no blocks; no broken edge above |
 | Every one the same pale rock, one height for hundreds of metres | It follows nothing of its stone |
 | Two of them open on either side of a stream | **Right, and kept** (the owner, the same day): the view is World - Rivers and lakes' test run of the new rivers ([plan 24](../24-rivers-and-lakes.md)), "and I'm pretty sure those kind of "canyon" formation is accurate". A stream that cuts through a hard layer leaves just that: a gap, a wall on each side. What lacks is their rock |
+
+**What an open copy and the code say (C1, 2026-12-27, the picture's place)**:
+
+- **What makes the wall**: the valleys' steps (`tile.wgsl` `carvedAt`, `noise.wgsl` `stepped`; each river's own height of step, `v_stepHigh`). A side rises by treads, and the last quarter of each step's height is its riser, all of one height for as far as the river keeps it: the wall. The hard layers (`ledges.wgsl` `cliff_`) make none here.
+- **The smear is mended** since the picture (`paintFacing_`, ticket 124). What is left is one smooth sheet in soft light and shade, a lip lost in a blur, a foot cut as with a knife: the rock has no shape under the map's cells, and no stone lies before it.
+- **Straight sides**: its outline goes by the map's own cells, some tens of metres a side, where the step begins between two of them. Not the mesh's triangles, as guessed: `iceFaced_` alone would not mend it.
+- **So C3 needs**: how far up its riser a place is told with the map's height (the step's height and where its foot is), so that a pixel knows its own wall, its foot and its lip, and breaks them finer than the cells. World - Rivers and lakes' files, `tile.wgsl` and `tileRivers.wgsl`: asked of it first.
 
 ## What the ice walls have, to be had by rock
 
@@ -35,6 +42,16 @@ The picture: `F:/Stargate/shows-refs/pictures/cliffs-to-rework_ground-cliffs.web
 | Basalt | Columns side by side, broken off at unequal heights, their pieces below |
 | Soft rock and earth | No true cliff: a gullied bank, slips at its foot ([badlands](26-badlands.md)) |
 
+## Drawn again (C2, asked for on 2026-12-27)
+
+What the first five lacked, by my own look at them; the owner said only "Improve them first":
+
+- **No form at the size of a house to a tower**: each wall one curtain of even height. Now corners and buttresses, and gullies cut from the lip down; the heap below lies where a gully ends.
+- **A lip as clean as a knife's**: now in blocks, some sunk, some gone, the grass held back from it.
+- **Flat patches that looked painted on** (granite, limestone), **planks** (sandstone), **bark** (slate): fewer sizes of block, each facing its own way, small breaking in places only; sandstone in great bands with hollows between soft thin beds; limestone's thick beds over thin ones eaten back; slate's great smooth slabs with packets of thin ones between.
+- **One row of even columns** (basalt): now the even ones below and thin crooked ones over them, as a thick flow cools.
+- **Wavy lines on the heaps**: their grit took its colour from the beds; now from its stone's mean.
+
 ## Rules
 
 - **A cliff has a cause**: a hard layer on a steep slope (today's `cliff_`), **a river cut down through one (a canyon, a gap)**, a river's outer bend, a shore, a glacier's trough, a crater's or a volcano's rim. None without.
@@ -47,8 +64,8 @@ The picture: `F:/Stargate/shows-refs/pictures/cliffs-to-rework_ground-cliffs.web
 
 | Step | What | Done when |
 |---|---|---|
-| **C1. What stands today** | The picture's place, asked of World - Rivers and lakes; which rule makes a canyon's walls there, how high and how steep they come out; each guess above checked | Said here, with its causes |
-| **C2. Drawn** | Granite, limestone, sandstone, slate and basalt, each from the air, from its foot and from its lip, outside the game | The owner's yes on the pictures |
+| **C1. What stands today** | The picture's place, asked of World - Rivers and lakes; which rule makes a canyon's walls there, how high and how steep they come out; each guess above checked | Said here, with its causes. **The place** (from World - Rivers and lakes): `3000 8.769000N 46.899500E 450m h301.0 d16.0 t1765000000 fly`, hour 13. **Done, 2026-12-27**: the causes above |
+| **C2. Drawn** | Granite, limestone, sandstone, slate and basalt, each from the air, from its foot and from its lip, outside the game | The owner's yes on the pictures. **First shown 2026-12-26 to 27, to be improved first (the owner); drawn again 2026-12-27** |
 | **C3. The first in the game, whole** | One stone, on a river's canyon, the picture's kind: its face, lip, foot and ends, near and far | An open copy walked and flown, 60 a second at 2560 by 1440, the owner's yes |
 | **C4. The other stones, then where else** | One at a time; then outer bends, shores and troughs | As C3, each |
 

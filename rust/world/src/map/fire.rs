@@ -20,7 +20,7 @@ pub struct LiveFire {
     pub spring: [f64; 3],
 }
 
-fn mix32(n: u32) -> u32 {
+pub(crate) fn mix32(n: u32) -> u32 {
     let mut h = (n ^ (n >> 15)).wrapping_mul(0x2c1b_3c6d);
     h = (h ^ (h >> 12)).wrapping_mul(0x297a_2d39);
     h ^ (h >> 15)

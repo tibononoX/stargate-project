@@ -14,6 +14,12 @@ written ([rust-plan 06](../rust-plan/06-the-phases.md)), its line on the status 
 (some ms) made by a job as the world is placed (`world/src/weather/of_a_world.rs`); `weatherSeen` (`draw/shaders/weather_seen.wgsl`) read by the air's sum, so the map's views (`READ`) go in a group the frame's programs share, or in the
 pass's own, and through `draw/src/dxil.rs`, whose registers count the shared layouts (the map's own two programs go round it: `Order::runner`).
 
+**Weather 4 is built and handed over** (2026-12-27, behind its switch: `--weather`, or the order `weather on` in a driven copy; [its page](../../rust/docs/systems/clouds-from-high-up.md)). It is a pass over the
+finished frame by its depth, not a layer in the air's sum: the frame's other programs stay as they are, so the switch off costs nothing. Worlds beside this one have the same pass in their own scenes; those that are balls in the sky have
+their clouds laid into their ground's picture on a job's thread.
+**Seen by daylight** from 9,000 to 60 km on worlds 3000 and 24, its test passed. It shows fewer clouds than a real globe has, being those of the systems alone: each climate's own share comes with 2c. Its numbers: `clouded.wgsl` (`cut_`,
+`thickness_`), `desk/src/clouded.rs` (`FROM`, `block`, `wet`). It costs 2.05 ms a frame at 2560 × 1440, twice what part 07 guessed from 400 km (0.7 to 1.0): a pixel reads its clouds three times (itself, its shade, its side to the sun: `pass/clouds.wgsl`), each over the map's two hours. To be brought down with weather 5, which traces a part of the pixels a frame. **What is left of it**: the owner's look; an overcast world from 100 km, which needs 2c's covers. Put off to weather 5: the sun's glare dimmed by clouds, seen mostly from under them.
+
 **Hours** are Claude's own, **a guess: some 50 to 85 h in all**, whole hours a phase since the owner's overview reads them so. They are the first guesses read at the pace measured since, each phase's figure its share of it, rounded: the Rust plan's phases with a look
 or a feel took 92 % of the middle of their guess, those of rules, sound and screens 21 % ([part 18](18-the-check-of-2026-12-23.md), 5); the time between sessions is not in them.
 **Each phase is judged by its tests and by Claude's own few aimed pictures**, held to numbers;

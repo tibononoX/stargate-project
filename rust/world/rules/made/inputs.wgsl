@@ -198,6 +198,12 @@ fn riversAt(slot: i32, p: vec2i) -> vec3u {
   return vec3u(one.x, fetch_u_slopes(base + select(vec2i(2 * (p.y % 32) + 1, select(3, 1, p.y < 32)), 2 * p + vec2i(1, 0), p.x < 32), 0).w, one.y);
 }
 
+// How its two rivers run (flow.wgsl `runsPacked_`), beside them.
+fn runsAt_(slot: i32, p: vec2i) -> u32 {
+  let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
+  return fetch_u_slopes(base + select(select(vec2i(2 * p.x + 1, 5), vec2i(1, 7), p.x == 32), 2 * p + vec2i(0, 1), p.y < 32), 0).w;
+}
+
 fn octOf(n_in: vec3f) -> u32 {
   var n = n_in;
   n /= abs(n.x) + abs(n.y) + abs(n.z);
@@ -565,10 +571,11 @@ fn waterThere(rivers: bool) -> Water_ {
   full0 *= ends0;
   full1 *= ends1;
   // (The nearest alone, in their order; its width as much of it as it is yet. Never blended with 1e9 by mix: its 32 bits left their distances in steps of 64 m, and two as near came out as one.)
+  // (A young one as near as it is from where its water shows: put 300 m off for each tenth it lacked, a fall's own river was told by no pixel, and lay there still.)
   let has0: vec4f = vec4f((stem0 > vec4i(0)));
-  var far0: vec4f = has0 * (abs(off0) - wide0 + (1.0 - full0) * 3000.0) + (1.0 - has0) * 1e9;
+  var far0: vec4f = has0 * (abs(off0) - wide0 + (1.0 - min(full0 / SHOWN_, vec4f(1.0))) * 3000.0) + (1.0 - has0) * 1e9;
   let has1: vec4f = vec4f((stem1 > vec4i(0)));
-  var far1: vec4f = has1 * (abs(off1) - wide1 + (1.0 - full1) * 3000.0) + (1.0 - has1) * 1e9;
+  var far1: vec4f = has1 * (abs(off1) - wide1 + (1.0 - min(full1 / SHOWN_, vec4f(1.0))) * 3000.0) + (1.0 - has1) * 1e9;
   var whose: vec4f = vec4f(-1.0);
   var runs: vec4f = vec4f(0.0);
   {
