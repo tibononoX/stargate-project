@@ -86,10 +86,12 @@ impl crate::flown::Flown {
         }
         takes
     }
-    /// Where one's own marks are kept from one run to the next, where the game is played: a driven copy's own in its folder.
+    /// Where one's own marks and what crossed the ground are kept from one run to the next, where the game is played: a driven copy's own in its folder.
     pub fn hud_keeps(&mut self, told: &crate::told::Told, root: &std::path::Path) {
         if crate::screened::plays(told) {
-            self.hud.displays.go.kept = Some(super::marks::Kept::new(told.drive.as_deref().unwrap_or(root)));
+            let at = told.drive.as_deref().unwrap_or(root);
+            self.hud.displays.go.kept = Some(super::marks::Kept::new(at));
+            self.tracks.keeps(at);
         }
     }
     /// The displays so long later, s: for a test, which waits for nothing.
