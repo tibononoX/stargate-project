@@ -36,6 +36,9 @@ struct SunFace {
   // From close (close.wgsl): the time, in its cells' lives; how many arches stand on it, or a black hole's disc's radius in the hole's own; how much of all this is shown;
   // how far a black hole is, in its own radii (0: it is none, or too far to bend a star). The hole that stands beside its sun has first how far it is beside that sun, third how much brighter it is drawn.
   close: vec4f,
+  // Its life from close (life.wgsl), in real time: seconds, begun again every three hours; how many lives a second a cell of its radius would have, a smaller one more; how many radii its
+  // gas goes in one, at 100 km a second; how restless it is, 0 if nothing of that is on it.
+  pace: vec4f,
   // A dead star's (dead.wgsl): the way one of its beams goes now, the pole its cap is on; how bright what stands round it is shown (0: nothing is). Then how far the eye is, in its
   // radii; how strong its beams are (1 a pulsar's, a half or less a magnetar's); a magnetar's flash: how long since it began, s, how strong.
   beam: vec4f,

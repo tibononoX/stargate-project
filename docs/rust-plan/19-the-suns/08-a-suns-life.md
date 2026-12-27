@@ -35,3 +35,12 @@ A second of play is a second of the star's: its boiling, its small eruptions, it
 6. Compared with the picture (the same measures taken of ours), each kind of star in its own tones, timed.
 
 For the stars that boil, by how stirred each is: a quiet one has few regions, a red dwarf many. Not for the hot ones, the giants' faint skin, the dead, the brown dwarfs, till the owner says.
+
+## Where it stands (2026-12-27, 04:40)
+
+**A draft, neither built nor looked at when it was committed**: steps 1 to 5 are written, none of them tried. Not to be merged yet.
+- `draw/shaders/life.wgsl` (new): `sunLives_` (a cell's life by its size), `sunPlace_` and `sunReach_` (the regions, on its spots and its arches' feet), `sunRestless_`, `sunFilaments_`, `sunBursts_` and `sunSmall_` (the eruptions, three sizes), `sunAlive_` (all of that on its ground), `sunFans_`.
+- `draw/shaders/close.wgsl`: `sunDrawn_` calls `sunAlive_`, `sunArches_` calls `sunFans_` and has the glow past the edge; every size of its ground goes by `sunLives_`.
+- `SunTold::pace` (`world/src/sky/faces.rs`, `SunFace::pace`; `suns_told.wgsl`); its arches are 6 to 14, from 3 to 9. A flare's loops (`rules/src/face.rs`, `Flares::rained`) and the small rains (`rules/src/showers.rs`) go in real time.
+
+**Next**: build it (`hold.sh`, in the suns' build folder, holds one copy open for its shaders to be tried); look at a yellow sun whole and from close, a red dwarf, a brown dwarf and a giant, which should look as before; take the measures of ours beside the Sun's (`ref/ours.mjs`, there too); time it alone against `timed/before.exe`; then the tests (`rules` faces, `desk` suns), the systems' page (`life.wgsl` is not named there yet), and to `merging`.

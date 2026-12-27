@@ -26,6 +26,7 @@ fn asked(told: &Told, run: &str) -> Option<Vec<[f32; 4]>> {
         include_str!("../../draw/shaders/kinds.wgsl"),
         include_str!("../../draw/shaders/bent.wgsl"),
         include_str!("../../draw/shaders/close.wgsl"),
+        include_str!("../../draw/shaders/life.wgsl"),
         include_str!("../../draw/shaders/dead.wgsl"),
         of("sunWide_"),
         of("OnSun_"),

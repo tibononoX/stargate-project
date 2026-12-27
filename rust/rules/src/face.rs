@@ -365,7 +365,8 @@ impl Flares {
     }
     /// The loops its last storm's flare left, while they rain.
     pub fn rained(&self, now: f64) -> Option<Rained> {
-        let hour = HOUR * LIFE;
+        // (In real time, as all that lives on it is seen: only its flash and its gas go by the worlds' clock.)
+        let hour = HOUR;
         // (A storm begins as long after its flash as its wind takes: in one of these slots.)
         let (soonest, latest) = (now - RAINS * hour + self.crosses(1.0), now + self.crosses(0.0));
         let storms = (SpaceWeather::slot(soonest) - 1..=SpaceWeather::slot(latest) + 1).filter_map(|slot| Some((slot, self.weather.from_its_star(slot)?)));

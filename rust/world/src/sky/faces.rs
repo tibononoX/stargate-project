@@ -81,6 +81,9 @@ const DEEP: [(f64, V3); 8] = [
 const FIRE_UNDER: [f64; 2] = [7100.0, 5600.0];
 const FIRE_HELD: f64 = 1.5;
 const BOILS: f64 = 1.2e6;
+/// The Sun's radius, km. How long the clock of a sun's life goes before it begins again, s: past that the card's numbers are too coarse for what is quickest.
+const SUN_KM: f64 = 695_700.0;
+const PACE_AGAIN: f64 = 10_800.0;
 /// How high the greatest flare's loops stand in the end, in the star's radii.
 const LOOPS: f64 = 0.36;
 /// A black hole's radius, m, for each of the Sun's mass; from how many of them away its bending of the light is drawn (past them, by no more than a pixel or two), or once its
@@ -177,6 +180,9 @@ pub struct SunFace {
     made: f64,
     pub face: Face,
     look: Look,
+    /// Its radius, km; how restless its ground is.
+    size: f64,
+    stir: f64,
     /// Its tone from close beside its own colour (`DEEP`); how much of it burns.
     deep: V3,
     fire: f64,
@@ -268,6 +274,11 @@ impl SunFace {
         let (sin, cos) = sin_cos(lies);
         add3(scale3(east, cos), scale3(cross3(up, east), sin))
     }
+    /// How fast what is on it lives, in real time (`SunTold::pace`): the Sun's cells of 1,000 km eight minutes, by the power two thirds of their width; its gas at 100 km a second.
+    fn pace(&self, time: f64) -> [f32; 4] {
+        let size = self.size.max(1.0);
+        [(time / 1000.0).rem_euclid(PACE_AGAIN), 1.0 / (480.0 * pow(size / 1000.0, 2.0 / 3.0)), 100.0 / size, self.stir].map(|v| v as f32)
+    }
     /// What stands over it, seen from close: a flare's loops, the small rains, the gas thrown off.
     fn throws(&self, s: &mut SunTold) {
         if let Some(x) = self.rained {
@@ -332,6 +343,7 @@ pub struct SunTold {
     pub low: [f32; 4],
     pub high: [f32; 4],
     pub close: [f32; 4],
+    pub pace: [f32; 4],
     pub beam: [f32; 4],
     pub turns: [f32; 4],
     pub under: [i32; 4],
@@ -426,7 +438,7 @@ impl Sky {
                 let after = (time - o.at) * EARTH_PACE / 60_000.0;
                 f.flare = both(f.flare, flare_of(&f.face, o.adds, after));
                 f.thrown = f.great.as_ref().filter(|_| o.adds > 0.0).and_then(|g| g.thrown_of(after)).or(f.thrown);
-                f.rained = f.great.as_ref().filter(|_| o.adds > 0.0).and_then(|g| g.rained_of(after)).or(f.rained);
+                f.rained = f.great.as_ref().filter(|_| o.adds > 0.0).and_then(|g| g.rained_of((time - o.at) / 60_000.0)).or(f.rained);
             }
             // (As much of them as the player's comfort has.)
             let much = self.rays.clamp(0.0, 1.0);
@@ -462,8 +474,9 @@ impl Sky {
         let burns = matches!(star.kind, StellarKind::Main | StellarKind::Giant | StellarKind::Supergiant);
         let fire = if burns { smooth(FIRE_UNDER[0], FIRE_UNDER[1], star.temperature) } else { 0.0 };
         let deep = if burns { deepened(star.temperature, face.color) } else { [1.0; 3] };
+        let stir = if star.kind == StellarKind::Main { face.corona.map_or(0.0, |c| 0.25 + 0.75 * c.round) } else { 0.0 };
         into.truncate(n);
-        into.push(SunFace { body, made: time, face, look, deep, fire, spots, many, great, small, flare: None, thrown: None, rained: None, showers: ([Shower::default(); SHOWERS], 0), axes: [[0.0; 3]; 3], to_world: UP, flares: [1.0; 3], beam: None, flash: None });
+        into.push(SunFace { body, made: time, face, look, size: star.radius * SUN_KM, stir, deep, fire, spots, many, great, small, flare: None, thrown: None, rained: None, showers: ([Shower::default(); SHOWERS], 0), axes: [[0.0; 3]; 3], to_world: UP, flares: [1.0; 3], beam: None, flash: None });
     }
     /// Another sun's light beside the sun's, `share` what it warms beside it, `k` its place among them; the faces now, and the sun's light with its flare.
     pub(super) fn beside(&self, body: usize, k: usize, share: f64, (faces, star): (&[SunFace], V3)) -> V3 {
@@ -672,10 +685,11 @@ impl Sky {
             } else if hole && k == 0 {
                 self.hole_near(h, f.body, look)
             } else {
-                let arches = face.corona.map_or(0.0, |c| (3.0 + 6.0 * c.round).round());
+                let arches = face.corona.map_or(0.0, |c| (6.0 + 8.0 * c.round).round());
                 // (Begun again every three hours of play, no later: past that the card's numbers are too coarse for what moves by it to go smoothly.)
                 [(h.time * EARTH_PACE / BOILS).rem_euclid(512.0), arches, near, 0.0].map(|v| v as f32)
             };
+            s.pace = f.pace(h.time);
             s.disc = four(each(|c| glass * whole * tone[c] / f.flares[c]), if radius > 0.0 { f.many as f64 } else { 0.0 });
             s.left = four(face.spots.map_or([1.0; 3], |s| s.left), self.rays.clamp(0.0, 1.0) * RAYS * smooth(WASHED[1], WASHED[0], drawn));
             let mut pink = 0.0;

@@ -1,10 +1,9 @@
 //! The small rains of a sun, that no flare begins: over its restless ground gas gathers high in its loops, cools and falls back, here and there, hour after hour. As many as
-//! it is active, all round it, each by a clock of its own and of a kind of its own (`KINDS`), as they are on the Sun: arches, long rows, wide ones that go far round it, a few tall
+//! it is active, all round it, each by a clock of its own, in real time, and of a kind of its own (`KINDS`), as they are on the Sun: arches, long rows, wide ones that go far round it, a few tall
 //! strands, dense knots. Drawn from close alone (draw/shaders/close.wgsl). The great one after a storm's flare is `Flares::rained`.
 use base::stream::Stream;
 use base::sums::{cos, log, mix, sin};
 
-use crate::ephemeris::EARTH_PACE;
 use crate::face::by_id;
 use crate::stars::{Star, StellarKind};
 use crate::{HOUR, TURN, clamp, weighted};
@@ -72,7 +71,7 @@ pub fn showers_on(star: &Star, seed: u32, now: f64, out: &mut [Shower; SHOWERS])
     for place in 0..SHOWERS as u32 {
         let mut clock = Stream::new(own.wrapping_add(place.wrapping_mul(40_503)), NUMBERS);
         let round = clock.between(ROUND[0], ROUND[1]);
-        let turns = now * EARTH_PACE / (HOUR * round) + clock.share();
+        let turns = now / (HOUR * round) + clock.share();
         let hours = (turns - turns.floor()) * round;
         let mut its = Stream::new(clock.whole() ^ (turns.floor() as i64 as u32).wrapping_mul(668_265_263), NUMBERS + 1);
         if hours >= SHOWER_LASTS || its.share() > mix(0.5, 1.0, active) {

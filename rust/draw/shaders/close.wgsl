@@ -1,4 +1,4 @@
-//! uses: suns_told, kinds, bent
+//! uses: suns_told, kinds, bent, life
 
 // A sun from close, out of any air (docs/rust-plan/19-the-suns/02-the-design.md, 4): its ground that boils, its thin pink edge and the arches that stand on it; and a black
 // hole: its disc about one, its shadow, the stars it bends. What is told of it: `close` (suns_told.wgsl).
@@ -88,9 +88,9 @@ fn sunBoil_(u: vec3i, off: vec3f, many: u32, lives: f32, own: u32) -> f32 {
   let in_ = clamp(2.0 * (got.y - got.x), 0.0, 1.0);
   return in_ * (2.0 - in_) * mix(0.45, 1.0, got.z);
 }
-// Hot patches of every size, 0 on the whole: they churn, each size by itself, the small ones the faster (a twentieth of a life goes by a second). At every height those from a few hundred
+// Hot patches of every size, 0 on the whole: they churn, each size by itself, in its own time (`sunLives_`), `quick` times as fast. At every height those from a few hundred
 // pixels wide to two: the wide ones go as one comes down, the fine ones come.
-fn sunMottled_(k: i32, at: SunAt_, lives: f32, fine: f32) -> f32 {
+fn sunMottled_(k: i32, at: SunAt_, quick: f32, fine: f32) -> f32 {
   let widest = min(700.0, 0.125 / fine);
   let from_ = max(3, i32(ceil(-log2(fine * 700.0))));
   let u = at.u;
@@ -103,7 +103,7 @@ fn sunMottled_(k: i32, at: SunAt_, lives: f32, fine: f32) -> f32 {
     let shows = smoothstep(1.4, 4.0, wide) * (1.0 - smoothstep(300.0, 700.0, wide));
     // (Through the ball, not along it: so it changes where it is, and does not slide.)
     let odd = (m & 1) == 1;
-    let shift = vec3f(0.62, -0.51, 0.6) * (1.3 * lives * pow(1.28, f32(min(m, 12) - 3)) * select(-1.0, 1.0, odd)) + own + f32(m) * 7.3;
+    let shift = vec3f(0.62, -0.51, 0.6) * (1.3 * quick * sunLives_(k, m) * select(-1.0, 1.0, odd)) + own + f32(m) * 7.3;
     var its = 0.0;
     if (odd) { its = sunStirred_(v, at.askew, u32(m), shift); } else { its = sunStirred_(u, at.off, u32(m), shift); }
     sum += 0.31 * pow(0.87, log2(widest / wide)) * shows * its;
@@ -146,25 +146,25 @@ fn sunHaze_(k: i32, at: SunAt_, mu: f32, fine: f32) -> SunAt_ {
   return SunAt_(at.off + off, at.askew + ASKEW_ * off, at.far_, at.look, at.u, at.v, at.most);
 }
 // Cells so wide in the view, the size under them coming as that one goes: 0 in their lanes to 1, `BOILS_AT` on the mean.
-fn sunCells_(at: SunAt_, lives: f32, own: u32, fine: f32, wide: f32) -> f32 {
+fn sunCells_(k: i32, at: SunAt_, quick: f32, own: u32, fine: f32, wide: f32) -> f32 {
   let size = clamp(-log2(fine * wide), 4.0, f32(at.most) - 1.0);
   let m = i32(floor(size));
   let part = smoothstep(0.0, 1.0, size - floor(size));
   var g = 0.0;
-  if (part < 0.99) { g += (1.0 - part) * sunBoil_(at.u, at.off, u32(m), lives, own + u32(m)); }
-  if (part > 0.01) { g += part * sunBoil_(at.u, at.off, u32(m + 1), lives, own + u32(m + 1)); }
+  if (part < 0.99) { g += (1.0 - part) * sunBoil_(at.u, at.off, u32(m), quick * sunLives_(k, m), own + u32(m)); }
+  if (part > 0.01) { g += part * sunBoil_(at.u, at.off, u32(m + 1), quick * sunLives_(k, m + 1), own + u32(m + 1)); }
   return g;
 }
 // The ground of those that do not boil, each its own: a hot star's, in which hotter gas wells up in knots; a Wolf-Rayet's, no ground but gas that streams out past one; a white
 // dwarf's, small tight cells, hard and even; a brown dwarf's, banks of cloud drawn out along its bands, its heat showing where they part; a dead one's, a dark crust, cracked.
 const STREAMS_: f32 = 1.0;
 const TIGHT_: f32 = 2.0;
-fn sunOther_(k: i32, at_: SunAt_, lives: f32, own: u32, fine: f32, much: f32) -> vec3f {
+fn sunOther_(k: i32, at_: SunAt_, own: u32, fine: f32, much: f32) -> vec3f {
   var at = at_;
   let kind = i32(suns_.sun[k].shape.w);
   if (kind == DEAD_) {
-    let crack = 1.0 - sunCells_(at, 0.02 * lives, own, fine, 90.0);
-    let heat = 0.72 + 1.5 * crack * crack * crack * crack + 0.5 * sunMottled_(k, at, 0.3 * lives, fine);
+    let crack = 1.0 - sunCells_(k, at, 0.02, own, fine, 90.0);
+    let heat = 0.72 + 1.5 * crack * crack * crack * crack + 0.5 * sunMottled_(k, at, 0.3, fine);
     return mix(vec3f(1.0), pow(vec3f(max(heat, 0.1)), vec3f(1.2, 1.0, 0.85)), much);
   }
   if (kind == BANDS_) {
@@ -173,7 +173,7 @@ fn sunOther_(k: i32, at_: SunAt_, lives: f32, own: u32, fine: f32, much: f32) ->
     at.off = at.off * vec3f(0.25, 0.25, 1.0);
     at.v = at.u;
     at.askew = at.off;
-    let banks = sunMottled_(k, at, 0.35 * lives, fine) + 0.25 * (sunCells_(at, 0.1 * lives, own, fine, 260.0) - BOILS_AT);
+    let banks = sunMottled_(k, at, 0.35, fine) + 0.25 * (sunCells_(k, at, 0.1, own, fine, 260.0) - BOILS_AT);
     let heat = 0.8 + 1.1 * banks + 1.3 * smoothstep(0.05, 0.5, banks);
     return mix(vec3f(1.0), pow(vec3f(max(heat, 0.1)), vec3f(0.95, 1.1, 1.3)), much);
   }
@@ -181,7 +181,8 @@ fn sunOther_(k: i32, at_: SunAt_, lives: f32, own: u32, fine: f32, much: f32) ->
     // (Seen twice, each time growing from the point under the eye till it is half as wide again and gone, the one as the other begins: all of it comes past one, for ever.)
     var m = 0.0;
     for (var i = 0; i < 2; i++) {
-      let part = lives * 2.2 + 0.5 * f32(i);
+      // (At a thousand km a second, as such a wind blows.)
+      let part = 10.0 * suns_.sun[k].pace.x * suns_.sun[k].pace.z + 0.5 * f32(i);
       let goes = fract(part);
       let grows = exp2(-0.9 * goes);
       var its = at;
@@ -190,26 +191,28 @@ fn sunOther_(k: i32, at_: SunAt_, lives: f32, own: u32, fine: f32, much: f32) ->
       let shift = 0.13 * floor(part);
       its.off += vec3f(shift, -shift, 0.7 * shift) + 0.31 * f32(i);
       its.askew += vec3f(-shift, 0.6 * shift, shift) + 0.57 * f32(i);
-      m += (0.5 - 0.5 * cos(6.2831853 * goes)) * sunMottled_(k, its, 3.0 * lives, fine * grows);
+      m += (0.5 - 0.5 * cos(6.2831853 * goes)) * sunMottled_(k, its, 3.0, fine * grows);
     }
     return pow(vec3f(max(0.15, 1.0 + 1.9 * much * m)), vec3f(1.25, 1.0, 0.8));
   }
   if (kind == PLAIN_ && suns_.sun[k].low.w == TIGHT_) {
-    let g = sunCells_(at, 0.4 * lives, own, fine, 45.0) - BOILS_AT;
-    return pow(vec3f(max(0.2, 1.0 + much * (0.42 * g + 0.45 * sunMottled_(k, at, 0.5 * lives, fine)))), vec3f(1.2, 1.0, 0.85));
+    let g = sunCells_(k, at, 0.4, own, fine, 45.0) - BOILS_AT;
+    return pow(vec3f(max(0.2, 1.0 + much * (0.42 * g + 0.45 * sunMottled_(k, at, 0.5, fine)))), vec3f(1.2, 1.0, 0.85));
   }
-  let knots = sunCells_(at, 0.5 * lives, own, fine, 170.0);
-  return pow(vec3f(max(0.2, 1.0 + much * (0.95 * sunMottled_(k, at, lives, fine) + 0.5 * (knots * knots * knots - 0.15)))), vec3f(1.2, 1.0, 0.8));
+  let knots = sunCells_(k, at, 0.5, own, fine, 170.0);
+  return pow(vec3f(max(0.2, 1.0 + much * (0.95 * sunMottled_(k, at, 1.0, fine) + 0.5 * (knots * knots * knots - 0.15)))), vec3f(1.2, 1.0, 0.8));
 }
 // What that makes of its light there, beside its mean: `fine` a pixel's width on its ground, in its radii.
 fn sunGround_(k: i32, at_: SunAt_, n: vec3f, mu: f32, fine: f32) -> vec3f {
   let much = suns_.sun[k].close.z;
   if (much <= 0.0) { return vec3f(1.0); }
-  let lives = suns_.sun[k].close.x;
   let own = u32(suns_.sun[k].prime.w);
   var at = sunHaze_(k, at_, mu, fine);
-  if (i32(suns_.sun[k].shape.w) != CELLS_) { return sunOther_(k, at, lives, own, fine, much); }
-  let mottled = sunMottled_(k, at, lives, fine);
+  if (i32(suns_.sun[k].shape.w) != CELLS_) { return sunOther_(k, at, own, fine, much); }
+  let mottled = sunMottled_(k, at, 1.0, fine);
+  // (What lives on it: life.wgsl.)
+  var alive = vec2f(0.0, 1.0);
+  if (suns_.sun[k].pace.w > 0.0) { alive = sunAlive_(k, at, n, mu, fine, mottled); }
   // (Cells of two sizes at a time, or three, each eight times the last; the widest it is always mottled by. What is a wide one's height hides or shows the fine ones on it.)
   let along = at.look - sunOwn_(k, n) * dot(at.look, sunOwn_(k, n));
   let last = i32(floor((-log2(3.0 * fine) - 5.0) / 3.0));
@@ -219,7 +222,7 @@ fn sunGround_(k: i32, at_: SunAt_, n: vec3f, mu: f32, fine: f32) -> vec3f {
     let wide = 1.0 / (fine * exp2(f32(m)));
     let shows = select(0.47, 0.1, j == 0) * smoothstep(3.0, 9.0, wide) * mix(1.0, 0.3, smoothstep(60.0, 200.0, wide)) * (1.0 - smoothstep(200.0, 700.0, wide));
     if (shows < 0.004) { continue; }
-    let its = sunBoil_(at.u, at.off, u32(m), lives * max(0.1, f32(j)), own + u32(j)) - BOILS_AT;
+    let its = sunBoil_(at.u, at.off, u32(m), sunLives_(k, m), own + u32(j)) - BOILS_AT;
     g += shows * its;
     // (Not aslant: its relief folded over itself there, in lines.)
     at.off -= along * (0.25 * its * exp2(-f32(m)) * smoothstep(0.3, 0.8, mu));
@@ -228,7 +231,7 @@ fn sunGround_(k: i32, at_: SunAt_, n: vec3f, mu: f32, fine: f32) -> vec3f {
   let fire = suns_.sun[k].high.w;
   if (fire <= 0.0) { return pow(vec3f(1.0 + much * g), vec3f(0.8, 1.0, 1.3)); }
   // (Its bright places flare up well over the rest, its dark ones are wide and deep.)
-  let heat = max(0.1, 1.0 + much * g * (1.0 - 0.3 * fire) + fire * 2.3 * mottled);
+  let heat = max(0.1, (1.0 + much * g * (1.0 - 0.3 * fire) + fire * (2.3 * mottled + alive.x)) * mix(1.0, alive.y, fire));
   return pow(vec3f(heat), mix(vec3f(0.8, 1.0, 1.3), select(vec3f(1.0, 1.7, 2.6), vec3f(1.0, 1.35, 1.6), heat > 1.0), fire));
 }
 // Its edge from close, `mu` the cosine there: it goes to ember, as the loops that stand on it are at their coolest.
@@ -252,9 +255,6 @@ fn sunArches_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> ve
   if (on.q > 1.4) { return vec3f(0.0); }
   let fine = px / tan(rs);
   let own = u32(suns_.sun[k].prime.w);
-  let north = suns_.sun[k].north.xyz;
-  let prime = suns_.sun[k].prime.xyz;
-  let third = cross(prime, north);
   // (How far the eye's way goes before it meets its ground.)
   let hit = select(1e9, far_ * dot(t, way) - on.mu, on.q < 1.0);
   var sum = 0.0;
@@ -262,7 +262,8 @@ fn sunArches_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> ve
   // (Over its ground too, thinner and thinner under one: a haze one sinks into.)
   {
     // (It licks up and down, as flame does.)
-    let lick = suns_.sun[k].close.x * vec3f(6.0, -9.0, 7.0);
+    let runs = suns_.sun[k].pace.x * suns_.sun[k].pace.z;
+    let lick = runs * vec3f(60.0, -90.0, 70.0);
     // (So much of it as the look goes through: from low over it, not all lies before one; looking up, the less the higher. What it meets is ahead, or it is all about the eye, and even.)
     let ahead = far_ * dot(t, way);
     // (Over its horizon, by the place on that it stands over: by where the look passes nearest, which comes nearer as one looks up, its flames were specks.)
@@ -275,6 +276,12 @@ fn sunArches_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> ve
     let down_ = 1.0 / (1.0 + on.mu * sqrt(1.5708 / high));
     let within = 1.0 + 1.6 * exp(-(far_ - 1.0) / 0.004);
     sum += 0.25 * through * within * (0.0055 / high) * exp(-up_ / high) * down_;
+    // (Its thin outer gas, that shines on well past its edge, in rays.)
+    if (suns_.sun[k].pace.w > 0.0) {
+      let far_out = select(1.0 / (1.0 - ahead * 5.6), 1.0 + tanh(4.0 * ahead), ahead > 0.0);
+      let rays_ = 0.35 + 0.9 * sunSoft_(stands * 9.0 + 3.7) + 0.5 * sunSoft_(stands * 31.0);
+      sum += 0.26 * (0.6 + 0.6 * suns_.sun[k].pace.w) * far_out * rays_ * exp(-up_ / 0.06) * (1.0 - smoothstep(0.2, 0.4, up_)) * smoothstep(0.99, 1.0, on.q);
+    }
     // (A skin of small flames, of three sizes, each as tall as it is stirred, leaning, never still.)
     // (A quiet one has a thin air and no flames.)
     if (many <= 0) { sum *= 0.5; }
@@ -284,7 +291,7 @@ fn sunArches_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> ve
         let shows = 1.0 - smoothstep(0.25, 0.7, fine * many_);
         if (shows <= 0.0) { break; }
         let tall = 0.0095 * pow(0.6, f32(i));
-        let at = stands * many_ + suns_.sun[k].close.x * vec3f(7.0, -8.0, 9.0) * (1.0 + 0.5 * f32(i)) + vec3f(0.3, 0.24, -0.28) * (up_ / tall) + f32(i) * 19.7;
+        let at = stands * many_ + runs * vec3f(0.3, -0.35, 0.4) / tall + vec3f(0.3, 0.24, -0.28) * (up_ / tall) + f32(i) * 19.7;
         let jet = smoothstep(-0.12, 0.5, sunStirs_(at));
         let its = tall * (0.12 + 1.5 * jet * jet);
         sum += 0.45 * tanh(max(ahead, 0.0) * 6.0) * shows * jet * exp(-pow(up_ / its, 1.5)) * smoothstep(0.99, 1.0, on.q);
@@ -296,13 +303,10 @@ fn sunArches_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> ve
   // (Over its disc they are hardly seen: so much is behind them.)
   let over_ = select(1.0, 0.1, on.q < 1.0);
   for (var i = select(0, -1, flares); i < many; i++) {
-    let a = sunThree_(vec3u(u32(i + 1), own, 5u));
-    let b = sunThree_(vec3u(u32(i + 1), own, 6u));
-    let z = (0.12 + 0.5 * a.x) * select(1.0, -1.0, a.y < 0.5);
-    let round_ = 6.2831853 * a.z;
-    var up = (prime * cos(round_) + third * sin(round_)) * sqrt(1.0 - z * z) + north * z;
-    if (i >= 0 && i < i32(suns_.sun[k].disc.w)) { up = normalize(suns_.sun[k].spots[i].xyz); }
-    if (i < 0) { up = normalize(suns_.sun[k].flare.xyz); }
+    let place = sunPlace_(k, i);
+    let up = place.up;
+    let a = place.a;
+    let b = place.b;
     let e_ = normalize(cross(up, vec3f(0.31, 0.87, 0.38)));
     let lies = 3.1415927 * b.x;
     let along = e_ * cos(lies) + cross(up, e_) * sin(lies);
@@ -324,13 +328,14 @@ fn sunArches_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> ve
     let across_ = (r - 0.95 + 0.04 * (sunRound_(fract(0.25 * at.x / max(r, 0.1) + 0.5), 5u, own + u32(i + 40)) - 0.5)) / spread;
     if (abs(across_) > 1.7 || turn > 1.0) { continue; }
     let leg = select(-1.0, 1.0, at.x > 0.0);
-    let hours = suns_.sun[k].close.x / 3.0;
+    let hours = suns_.sun[k].pace.x / 3600.0;
     let hot = select(0.12 + 0.2 * a.x, 0.6, i < 0);
     let thin = fine / (tall * spread);
     let whose = own + u32(i + 1) * 16u + 20000u;
     let its = sunThreads_(across_ + 0.5 * (turn - 0.4), turn, hours, thin, hot, 0.55, leg, 1.0, whose) + sunThreads_(across_ - 0.45 * (turn - 0.4), turn, hours + 0.37, thin, hot, 0.55, leg, 1.0, whose + 4098u);
     threads += 1.5 * its * exp(-1.4 * across_ * across_) * min(1.0 / abs(across), 2.5) * select(0.6 + 0.5 * b.y, 1.8, i < 0) * over_;
   }
+  if (suns_.sun[k].pace.w > 0.0) { threads += sunFans_(k, t, way, far_, hit, fine); }
   let air = select(sunPink_(k), vec3f(0.62, 0.8, 1.0), many <= 0 && suns_.sun[k].high.w <= 0.0);
   return much * (sum * air + threads) * suns_.sun[k].disc.xyz;
 }
