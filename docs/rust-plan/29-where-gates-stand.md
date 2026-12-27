@@ -1,8 +1,8 @@
 # 29. Where gates stand: a sight as one arrives
 
 Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "how to reseed the stargates, so they appear in interesting places in their worlds. It can be an impressive view, some exotic stuff on the planet, mountains etc, anything that can give a "wow" effect because of the incredible
-landscape. Not all gates should tho, some of them still need to spawn in forests, jungles etc, but I'd really like most of them to offer a really pretty sight once you arrive". Researched the same day by Doc - Research and plans. **Agreed by the owner the same day**, 7 gates in 10 with a sight, to begin now. Nothing was built,
-tried or timed.
+landscape. Not all gates should tho, some of them still need to spawn in forests, jungles etc, but I'd really like most of them to offer a really pretty sight once you arrive". Researched the same day by Doc - Research and plans. **Agreed by the owner the same day**, 7 gates in 10 with a sight, to begin now. Built since 2026-12-27 by
+Game - Wormhole look; how far each step is, under "The steps".
 
 Marks: **[C]** read in the code or counted from its kept answers (paths from `rust/`); **[S]** told by a search's answer, the page not opened; **[sum]** worked out here; **[M]** from memory or a guess.
 
@@ -80,7 +80,7 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 
 | | What | Touches | Hours |
 |---|---|---|---|
-| **GP1** | **The measure**: 200 gates as they are, each one's score by part, its cover, its sight; kept to compare | `world/src/worlds/view.rs` (new), `world/examples/gates.rs` (new) | 3 to 5 |
+| **GP1** | **Begun** (2026-12-27). **The measure**: 200 gates as they are, each one's score by part, its cover, its sight; kept to compare | `world/src/worlds/view.rs`, `world/examples/gates/` (new) | 3 to 5 |
 | **GP2** | **Each gate turned** to the best view from where it stands | `map/place.rs` `draw`, `worlds/trodden.rs` | 3 to 4 |
 | **GP3** | **The sights drawn, the places tried** round them | `map/place.rs`, `tiles/sights.rs`, `worlds/scenes.rs` (new) | 8 to 12 |
 | **GP4** | **The near view**: woods and rises before it counted; a glade that opens towards the sight in a wood | `view.rs`, `world/src/woods.rs`, `strewn.rs` | 5 to 8 |

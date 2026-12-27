@@ -24,6 +24,8 @@ pub struct Ground {
     /// Of which world, which tile.
     at: Option<(Which, Tile)>,
     of: Option<Which>,
+    /// The finest of its map's levels it is read by, where that is told (`coarse`).
+    level: Option<u32>,
 }
 /// The squares a reader on a job's thread asks for itself (`Ground::hold_own`): those of the tile it read last.
 #[derive(Default)]
@@ -156,7 +158,11 @@ pub struct Covered {
 impl Ground {
     /// For maps of so many cells along a face's side.
     pub fn new(size: usize) -> Ground {
-        Ground { reader: Reader::new(size), keys: Vec::with_capacity(8), frame: Box::new(bytemuck::Zeroable::zeroed()), lattices: bytemuck::Zeroable::zeroed(), at: None, of: None }
+        Ground { reader: Reader::new(size), keys: Vec::with_capacity(8), frame: Box::new(bytemuck::Zeroable::zeroed()), lattices: bytemuck::Zeroable::zeroed(), at: None, of: None, level: None }
+    }
+    /// The same, its land read by no finer a level of its map than this: a hill or a river as that level has them, for who looks far over it.
+    pub fn coarse(size: usize, level: u32) -> Ground {
+        Ground { level: Some(level), ..Ground::new(size) }
     }
     /// The squares round the way d (the gate's frame) held, from where they are kept; another world's forgotten. False: one is not there yet, and nothing is to be
     /// read there till it is.
@@ -167,7 +173,8 @@ impl Ground {
             return true;
         }
         self.fresh(p);
-        p.lattice.reads(tile, &mut self.keys);
+        let lattice = self.level.map_or(p.lattice, |l| p.lattice.no_finer(l));
+        lattice.reads(tile, &mut self.keys);
         if !self.reader.hold(&self.keys, of) {
             self.at = None;
             return false;
@@ -176,6 +183,7 @@ impl Ground {
         p.globe.give(&mut self.frame);
         give(&p.globe, tile, 0, high, &mut self.frame, &mut self.lattices);
         p.globe.look(&mut self.frame);
+        self.frame.u_level = lattice.finest as i32;
         self.at = Some((which, tile));
         true
     }
@@ -226,6 +234,12 @@ impl Ground {
     pub fn bed(&self, p: &Placed, d: V3) -> f64 {
         let (e, level) = self.on(p, d);
         f64::from(self.state(p).bedAt(e)) + level
+    }
+    /// The same and how deep its water is there, m (0 or less: none).
+    pub fn wet(&self, p: &Placed, d: V3) -> (f64, f64) {
+        let (e, level) = self.on(p, d);
+        let mut s = self.state(p);
+        (f64::from(s.bedAt(e)) + level, f64::from(s.lastWater.x))
     }
     /// Whether the water that stands there is ice in the north's `season` (`Year::season`), as it is drawn; its squares held.
     pub fn iced(&self, p: &Placed, d: V3, season: f32) -> bool {
