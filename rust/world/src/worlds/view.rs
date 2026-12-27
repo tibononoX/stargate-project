@@ -66,6 +66,8 @@ pub struct Land<'a> {
     /// Who reads it: one a share of the rays.
     readers: Vec<Mutex<Ground>>,
     kept: HashMap<TileKey, Arc<TileNumbers>>,
+    /// The peaks looked for already (`summit`), by where the map has them.
+    summits: Vec<(V3, Sight)>,
 }
 /// So many shares its rays are read in.
 const SHARES: usize = 8;
@@ -80,7 +82,7 @@ struct Seen {
 impl<'a> Land<'a> {
     /// `far_by`: the level it is read by past `BY_IT` (none: by its finest).
     pub fn new(size: usize, far_by: Option<u32>, crew: Crew<'a>) -> Land<'a> {
-        Land { crew, far_by, by_it: BY_IT, readers: (0..SHARES).map(|_| Mutex::new(Ground::new(size))).collect(), kept: HashMap::new() }
+        Land { crew, far_by, by_it: BY_IT, readers: (0..SHARES).map(|_| Mutex::new(Ground::new(size))).collect(), kept: HashMap::new(), summits: Vec::new() }
     }
     /// By that level all over: what is told quickly of many places round one.
     pub(super) fn coarse(size: usize, by: u32, crew: Crew<'a>) -> Land<'a> {
@@ -385,13 +387,18 @@ pub(super) fn summit(p: &Placed, land: &mut Land<'_>, s: &Sight) -> Sight {
     if s.kind != Kind::Peak || dot(at, UP) < 0.5 || round_of(p, at).1 > SIGHT_FAR + 1.5 * CELL_HALF {
         return *s;
     }
+    if let Some((_, found)) = land.summits.iter().find(|f| f.0 == s.at) {
+        return *found;
+    }
     let by = CELL_HALF / f64::from(SUMMITS) / p.globe.radius;
     let ways: Vec<V3> = (-SUMMITS..=SUMMITS).flat_map(|i| (-SUMMITS..=SUMMITS).map(move |j| unit([at[0] + f64::from(i) * by, at[1], at[2] + f64::from(j) * by]))).collect();
     land.make(p, ways.iter().copied());
     let Some(high) = land.each(ways.len(), |of, k| Some(of.at(p, ways[k])?.top)) else { return *s };
     // (The first of equals.)
     let top = (0..ways.len()).reduce(|best, k| if high[k] > high[best] { k } else { best }).unwrap_or(0);
-    Sight { at: p.globe.to_map(ways[top]), wide: PEAK_WIDE, ..*s }
+    let found = Sight { at: p.globe.to_map(ways[top]), wide: PEAK_WIDE, ..*s };
+    land.summits.push((s.at, found));
+    found
 }
 /// How wide a peak's own mountain is, km.
 const PEAK_WIDE: f64 = 12.0;

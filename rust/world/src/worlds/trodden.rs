@@ -121,6 +121,7 @@ impl<'a> Trodden<'a> {
         for (key, tile) in land.into_kept() {
             self.under.keep(key, &tile);
         }
+        super::scenes::why(|| "  turned".into());
         told.sort_by(|a, b| b.0.total_cmp(&a.0));
         for (_, way) in told {
             match self.drawn_at(up, way) {
