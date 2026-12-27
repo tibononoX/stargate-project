@@ -1,7 +1,7 @@
 //! The tabs docked (phase A3; docs/ascended-editor-plan/02-the-program.md §7): side by side, in rows or a grid, or together under tabs; a tab
 //! dragged shows where it lands, a cyan target, and snaps there; the edges between are dragged. The only file that names the docking library
 //! (egui_tiles 0.19), its few calls through its `Behavior`, drawn in the gate room's look. The arrangement is kept in our own words (`Kept`).
-use egui::{Color32, Id, Stroke, Ui, Visuals};
+use egui::{Color32, Id, Pos2, Rect, Stroke, Ui, Visuals};
 use egui_tiles::{Behavior, Container, Grid, Linear, LinearDir, SimplificationOptions, TabState, Tile, TileId, Tiles, Tree, UiResponse};
 use serde_json::{Value, json};
 use ui::look;
@@ -197,6 +197,12 @@ impl Dock {
             _ => self.tree.root = Some(row),
         }
     }
+    /// The tab dragged past the window's edge, and where the pointer is, points of the window; never the View.
+    fn past(&self, ui: &Ui) -> Option<(Which, Pos2)> {
+        let at = ui.input(|i| i.pointer.interact_pos()).filter(|p| !ui.ctx().content_rect().contains(*p))?;
+        let id = self.tree.dragged_id(ui.ctx())?;
+        self.tree.tiles.get_pane(&id).filter(|w| **w != Which::View).map(|w| (*w, at))
+    }
     /// A tab at the right of all, the root made a row if it is not.
     fn alongside(&mut self, id: TileId) {
         let tabs = self.tree.tiles.insert_tab_tile(vec![id]);
@@ -216,7 +222,14 @@ impl Dock {
             Some(was) if was != now => self.held(now - was),
             Some(_) => {}
         }
-        let mut b = Laid { pane, titles, done: Done::default() };
+        // (Let go past the window's edge, a tab is out before the library lays the rest: it would put it in the nearest place.)
+        let past = self.past(ui);
+        let mut done = Done::default();
+        if let Some((w, at)) = past.filter(|_| ui.input(|i| i.pointer.any_released())) {
+            self.remove(w);
+            done.taken = Some((w, Some(at)));
+        }
+        let mut b = Laid { pane, titles, past: past.is_some(), done };
         self.tree.ui(&mut b, ui);
         b.done
     }
@@ -323,19 +336,29 @@ fn read_back(tiles: &Tiles<Which>, id: TileId) -> Kept {
     }
 }
 
-/// What was done to the tabs in a pass: those shut by their cross, the one clicked, the one asked to be taken out into a window of its own.
+/// What was done to the tabs in a pass: those shut by their cross, the one clicked, the one asked to be taken out into a window of
+/// its own, and where it was let go past the window's edge (points of the window; none: asked by its menu).
 #[derive(Default)]
 pub struct Done {
     pub shut: Vec<Which>,
     pub clicked: Option<Which>,
-    pub taken: Option<Which>,
+    pub taken: Option<(Which, Option<Pos2>)>,
 }
 
 /// The library's hooks, in the gate room's look: a tab's title from `titles`, its body by `pane`.
 struct Laid<'a, F> {
     pane: F,
     titles: &'a [(Which, String)],
+    /// The tab dragged is past the window's edge: let go there, it is taken out, and lands nowhere in the dock.
+    past: bool,
     done: Done,
+}
+
+/// Where a tab would land, shown over the dock: the place `whose` it would join (if it is known), the part of it it would take.
+fn lands(p: &egui::Painter, whose: Option<Rect>, part: Rect) {
+    let line = Stroke::new(2.0, look::CYAN);
+    whose.iter().for_each(|r| drop(p.rect_stroke(*r, 0.0, line, egui::StrokeKind::Inside)));
+    p.rect(part, 0.0, look::faded(look::CYAN, 0.18), line, egui::StrokeKind::Inside);
 }
 
 impl<F: FnMut(&mut Ui, Which)> Behavior<Which> for Laid<'_, F> {
@@ -356,7 +379,7 @@ impl<F: FnMut(&mut Ui, Which)> Behavior<Which> for Laid<'_, F> {
         if let Some(w) = which.filter(|w| *w != Which::View) {
             egui::Popup::context_menu(&r).close_behavior(crate::settings::KEPT).show(|ui| {
                 if ui.button(egui::RichText::new("Take out into a window").font(look::read(0.95))).clicked() {
-                    self.done.taken = Some(w);
+                    self.done.taken = Some((w, None));
                     ui.close();
                 }
             });
@@ -401,11 +424,20 @@ impl<F: FnMut(&mut Ui, Which)> Behavior<Which> for Laid<'_, F> {
     fn tab_text_color(&self, _: &Visuals, _: &Tiles<Which>, _: TileId, state: &TabState) -> Color32 {
         if state.active { look::TEXT } else { look::SECOND }
     }
-    fn drag_preview_stroke(&self, _: &Visuals) -> Stroke {
-        Stroke::new(2.0, look::CYAN)
+    fn paint_drag_preview(&self, _: &Visuals, p: &egui::Painter, whose: Option<Rect>, part: Rect) {
+        if !self.past {
+            lands(p, whose, part);
+        }
     }
-    fn drag_preview_color(&self, _: &Visuals) -> Color32 {
-        look::faded(look::CYAN, 0.18)
+    /// The tab under the pointer; past the window's edge, what letting go there does.
+    fn drag_ui(&mut self, tiles: &Tiles<Which>, ui: &mut Ui, id: TileId) {
+        let title = self.tab_title_for_tile(tiles, id);
+        egui::Frame::popup(ui.style()).show(ui, |ui| {
+            ui.label(title);
+            if self.past {
+                ui.label(egui::RichText::new("into a window of its own").font(look::read(0.82)).color(look::CYAN));
+            }
+        });
     }
     fn dragged_overlay_color(&self, _: &Visuals) -> Color32 {
         look::faded(look::GROUND, 0.5)

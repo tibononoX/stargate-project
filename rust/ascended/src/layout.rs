@@ -4,6 +4,7 @@
 use egui::{Align2, Rect, pos2, vec2};
 use ui::look;
 
+use crate::brought::Stands;
 use crate::dock::Dock;
 use crate::sounds::aside::Where;
 use crate::tab::{Group, Host, Over};
@@ -15,6 +16,8 @@ const STRIP: f32 = 2.2;
 const SIDES: f32 = 0.7;
 /// The views' tabs' height over the view, units.
 const VIEWS: f32 = 2.6;
+/// How far in from a window's corner the pointer holds a tab let go past the edge: on its heading, points.
+const HELD: egui::Vec2 = vec2(6.0 * look::UNIT, 2.0 * look::UNIT);
 
 /// A tab taken out into a window of its own (A3, step 4): which, where its window was and how big, pixels (none: where Windows puts it).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -63,6 +66,8 @@ pub struct Layout {
     pub settings: crate::settings::Settings,
     /// The session that opened this copy, and what for (`whose.rs`); none: the owner's own.
     pub whose: Option<[String; 2]>,
+    /// Where the editor's windows stand, told by the host before each pass.
+    pub stands: Stands,
 }
 
 impl Layout {
@@ -78,7 +83,7 @@ impl Layout {
         if front != Which::View && outs.iter().all(|o| o.which != front) {
             dock.show(front);
         }
-        Layout { front, dock, out: outs, raise: None, open: Vec::new(), kept, made: 0, settings: Default::default(), whose: None }
+        Layout { front, dock, out: outs, raise: None, open: Vec::new(), kept, made: 0, settings: Default::default(), whose: None, stands: Default::default() }
     }
 
     /// With these settings (as kept).
@@ -93,12 +98,17 @@ impl Layout {
 
     /// A tab taken out of the dock into a window of its own (all but the View): what it holds goes with it.
     pub fn take_out(&mut self, which: Which) {
+        self.take_out_at(which, None);
+    }
+    /// The same, its window's heading under the place it was let go at, points of the editor's window (none: where Windows puts it).
+    pub fn take_out_at(&mut self, which: Which, at: Option<egui::Pos2>) {
         if which == Which::View || self.out.iter().any(|o| o.which == which) {
             return;
         }
         self.dock.remove(which);
         // (The Sound Map wide enough for its levels beside it.)
-        self.out.push(Out { which, at: None, size: if which == Which::SoundMap { [1100, 820] } else { Out::SIZE } });
+        let at = at.map(|p| self.stands.main.on_screen(p - HELD).map(|v| v.round() as i32));
+        self.out.push(Out { which, at, size: if which == Which::SoundMap { [1100, 820] } else { Out::SIZE } });
     }
     /// A window out shut: its tab back in the dock, as it was.
     pub fn put_back(&mut self, which: Which) {
@@ -170,8 +180,8 @@ impl Layout {
         for w in done.shut {
             self.shut(w, over.views());
         }
-        if let Some(w) = done.taken {
-            self.take_out(w);
+        if let Some((w, at)) = done.taken {
+            self.take_out_at(w, at);
         }
         match over.views().and_then(|vs| vs.sounds.as_mut()).and_then(|s| s.wants.take()) {
             Some(Where::Window) => self.take_out(Which::SoundMap),

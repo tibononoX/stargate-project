@@ -19,6 +19,7 @@ use winit::keyboard::{KeyCode, PhysicalKey};
 use winit::window::{Window, WindowId};
 
 use crate::aim::keyed;
+use crate::brought::Stand;
 use crate::coming::{With, viewers};
 use crate::layout::Layout;
 use crate::tab::{Bare, Host, Over};
@@ -298,6 +299,7 @@ impl Program {
         let size = [s.config.width, s.config.height];
         let ppp = scale(window) * interface;
         self.shaped.cut(window, ui::chrome::OFF * ppp);
+        self.layout.stands.main = Stand::of(window, ppp);
         let mut raw = RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(size[0] as f32, size[1] as f32) / ppp)), ..Default::default() };
         raw.viewport_id = ViewportId::ROOT;
         raw.viewports.entry(ViewportId::ROOT).or_default().native_pixels_per_point = Some(ppp);
@@ -378,6 +380,7 @@ impl Program {
         let (Some(s), Some(w)) = (&mut self.screen, self.outs.find(id)) else { return Ok(()) };
         let raw = w.input(&s.card.device, scale(&w.window) * self.layout.settings.interface, self.start.elapsed().as_secs_f64());
         let (which, full) = (w.which, w.window.is_maximized());
+        self.layout.stands.out = Stand::of(&w.window, scale(&w.window) * self.layout.settings.interface);
         let mut pass = Pass { views: self.views.as_mut(), coming: self.coming.as_ref(), o: &self.o, toast: &mut self.toast, ctx: &self.ctx };
         let mut asked = None;
         let mut out = self.ctx.run_ui(raw, |ui| asked = pass.laid(ui, &mut self.layout, Some(which), full));
