@@ -44,7 +44,7 @@ Part of [the water made anew](../28-water.md). Figures for the rules of the part
 | | Ours: 0.55, 0.15 and 0.065 a metre down and back in a warm clear sea, 2.5 times that in a cold one | [C: `seaDepth.wgsl`] |
 | **Its colour from above** | Blue: clear water. Green: life in it. Yellow to brown: what rotting plants leave, then silt, which makes it thick and pale brown. Red: a bloom | [W: Ocean color] |
 | **From below** | All the sky in a round window 97 degrees across (48.6 from straight up); outside it the bed's own dim picture; its rim dark; waves tear its edge | [W: Snell's window] |
-| **Light dancing on the bed** | Each wave is a lens: bright lines where the rays cross. No figure found; by the lens's rule a wave of length λ and height H gathers light best at a depth of some `λ² / (8 H)`... to be worked out in the design, not taken from here | [W: Caustic; the depth M] |
+| **Light dancing on the bed** | Each wave is a lens: bright lines where its rays cross. No figure in the page. By the lens's rule (water bends light as 1.33): a wave λ long and H high gathers the light at a depth of some `0.2 × λ² / H`: 1.8 m under a ripple 0.3 m long and 1 cm high, 8 m under a wave of 2 m and 10 cm, 40 m under one of 10 m and 0.5 m. So the bright net on a bed 0.5 to 5 m down is the ripples' and small waves'; deeper, the star's own width (half a degree for a sun) blurs it: 4.6 cm at 5 m, 18 cm at 20 | [W: Caustic, for what it is; the rest sum] |
 
 ## What touches it
 
