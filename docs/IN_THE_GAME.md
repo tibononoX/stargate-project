@@ -71,7 +71,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Screens to choose where to go**: the jumper itself, what lies under it, and marks of your own that are kept; under a gear, the jumper's options: ground avoidance, brightness, names over worlds
 - **It lands itself at the place you pick**: it brings itself in; any touch gives it back
 - **Seen from outside, pods that open**: the camera trails it and leans with it; drive pods and weapon bays open and close as on the show
-- To come: the last polish of the glass (The jumper's HUD); the Tel'tak beside the gate (Tel'tak); landing spots shown on the land (Flying better)
+- To come: the last polish of the glass (The jumper's HUD); a cargo ship beside the gate (The Tel'tak); landing spots shown on the land (Flying better)
 
 ## 7. The sound
 
