@@ -62,4 +62,4 @@ None in play. Its triangles, by level: 124,000, 59,000, 22,000, 5,100.
 
 ## State
 
-T1, T3 and T4 of its plan made (2026-12-27), the owner's next pictures to come. It throws shade on the land but none on its own hull. Nothing solid of it, no seat to take: it is not walked in or flown.
+A first model of T1, T3 and T4 of its plan (2026-12-27), paused by the owner: it needs more work, by the pictures they will give. It throws shade on the land but none on its own hull. Nothing solid of it, no seat to take: it is not walked in or flown.

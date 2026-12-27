@@ -4,6 +4,9 @@
 give you more refs later on". The same day: "Don't hand it over for merging until the model's done, so keep working on it with what you have for noww": all of the
 model (T1 to T4) is made on its own branch (`claude/forest-trees`), and merged once it is done. The Goa'uld cargo ship, for the Rust game. More pictures will come: what they change goes here first, then in the model.
 
+**Paused**, the owner, 2026-12-27, once they had seen it: "Needs more work, pause it for now I'll give you more refs". Nothing more is done on it before those pictures. What there is stays
+on its branch, not merged; its hand-over was withdrawn.
+
 ## Its references
 
 Twenty pictures, in the owner's folder of the show, never in this repository (`node scripts/showRef.mjs --find="Tel'tak"`; their files begin with `teltak-`):
@@ -44,16 +47,19 @@ Signs and patterns are our own.
 
 | Phase | What | Done when | How it stands |
 |---|---|---|---|
-| T1 | Its outside, whole, its underside too, its wings out as in flight; stone, gold, engraved lines, windows; four levels of detail; in the Model Viewer | it lies on the five pictures, and is looked at from every side | Made, 2026-12-27 |
-| T2 | What the owner's next pictures and words correct | the owner says so | |
-| T3 | How it stands on the ground: its wings folded down about their hinges, their ribs, its hatch in the side that opens | both go their way through nothing | Made, 2026-12-27 |
-| T4 | Its inside: the cockpit, the hold, the escape pods, the rings, their light | the plan's rooms, seen | Made, 2026-12-27; of the rings, their platform alone |
+| T1 | Its outside, whole, its underside too, its wings out as in flight; stone, gold, engraved lines, windows; four levels of detail; in the Model Viewer | it lies on the five pictures, and is looked at from every side | A first model, 2026-12-27; needs more work: paused |
+| T2 | What the owner's next pictures and words correct | the owner says so | The next step, once the pictures are there |
+| T3 | How it stands on the ground: its wings folded down about their hinges, their ribs, its hatch in the side that opens | both go their way through nothing | A first model, 2026-12-27; paused |
+| T4 | Its inside: the cockpit, the hold, the escape pods, the rings, their light | the plan's rooms, seen | A first model, 2026-12-27, of the rings their platform alone; paused |
 | T5 | In a world: what is solid of it, where one stands, boarded, walked in and flown as the jumper is | flown from its seat | |
 
-The model (T1, T3, T4) is made from the pictures there are; T2 waits for the owner's next ones. T5, flying it, is not the model: not to be begun before they say so.
+A first model (T1, T3, T4) is made from the pictures there are, and is not done: it goes on with T2, by the owner's next ones. T5, flying it, is not the model: not to be begun before they say so.
 
 ## For who goes on with it
 
+- New pictures: kept by `scripts/showRef.mjs`, their cameras fitted on the model as it is, then `shape.rs` and `low.rs` put right by them. The scripts that did it for the first twenty, on
+  the owner's computer: `F:/devWeb/stargate-build/3d-design/teltak-measure` (`sfm.mjs` cameras and points together, `cam.mjs` one camera, `cast.mjs` a traced line cast on the shape,
+  `see.mjs` the triangles of `dump.rs` drawn alone).
 - The model: `forms/src/teltak.rs` (what it is put together of), `teltak/shape.rs` (every measure, in the pictures' unit), `teltak/marks.rs` (what is laid on its sheets, in shares of
   each), `teltak/sheet.rs` (a sheet cut to triangles with its marks in it), `teltak/paint.rs` (its colours). Its paints: `rust/draw/shaders/teltak.wgsl`.
 - In the Model Viewer: its views, `TELTAK` in `rust/ascended/src/models/mod.rs`; its times and its look, `models/teltak.rs`.
