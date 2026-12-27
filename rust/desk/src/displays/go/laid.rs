@@ -175,8 +175,9 @@ fn row(h: &mut Hand<'_>, s: &State, i: usize, out: f64, n: &Near<'_>) {
             under(h, s, i, x);
             let ink = gold(if by > 0.5 { WHITE } else { CYAN });
             match set {
-                // (An option: a light, out while it is off.)
-                Some((_, now)) => h.ring([x, y], 3.4 * mix(0.95, 1.3, by), &Look::of(ink, 1.5).glow(4.0), if now > 0 || r.of == Of::Option(options::LIGHT) { 1.0 } else { 0.0 }),
+                // (An option: a light; off, a wide faint ring, open however bright the HUD is.)
+                Some((k, 0)) if k != options::LIGHT => h.ring([x, y], 4.4 * mix(0.95, 1.2, by), &Look::of(ink, 1.1).op(0.6).glow(1.0), 0.0),
+                Some(_) => h.ring([x, y], 3.4 * mix(0.95, 1.3, by), &Look::of(ink, 1.5).glow(4.0), 1.0),
                 None => h.mark([x, y], r.kind, ink, mix(0.95, 1.3, by), (1.0, 4.0)),
             }
             // (Its fact is told on its screen, with that out.)
