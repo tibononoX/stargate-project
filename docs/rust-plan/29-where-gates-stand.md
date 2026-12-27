@@ -81,7 +81,7 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 | | What | Touches | Hours |
 |---|---|---|---|
 | **GP1** | **Done** (2026-12-27). **The measure**: 200 gates as they are, each one's score by part, its cover, its sight; kept to compare | `world/src/worlds/view.rs`, `world/examples/gates/` (new) | 3 to 5 |
-| **GP2** | **Done** (2026-12-27), but for what it costs a world, to be timed. **Each gate turned** to the best view from where it stands | `map/place.rs` `draw`, `worlds/trodden.rs` | 3 to 4 |
+| **GP2** | **Done** (2026-12-27). **Each gate turned** to the best view from where it stands | `map/place.rs` `draw`, `worlds/trodden.rs` | 3 to 4 |
 | **GP3** | **Begun** (2026-12-27, on `claude/wormhole-look-gp3`; where it is: below). **The sights drawn, the places tried** round them | `map/place.rs`, `tiles/sights.rs`, `worlds/scenes.rs` (new) | 8 to 12 |
 | **GP4** | **The near view**: woods and rises before it counted; a glade that opens towards the sight in a wood | `view.rs`, `world/src/woods.rs`, `strewn.rs` | 5 to 8 |
 | **GP5** | **Begun** (2026-12-27, the same branch). **Not the same ground at each gate**: 8 to 12 level spots of the relief's pattern in place of one (a terrace's edge, a low rise, a slope's foot, an open flat), by its sight | `map/own.rs`, `examples/flat_spot.rs` | 4 to 6 |
@@ -98,6 +98,7 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 - **2.75 is the mark**: what today's best tenth has. The plan asks it of at least 140 of the 200.
 - **Turning alone does little**: one gate in four stands in a wood that closes every way (under -2), and hardly any has a named sight in view (1, then 2). Twelve arrivals looked at in an open copy: plains, a low hill or two.
   What is gained comes from GP3.
+- **What turning costs** (timed alone, 25 worlds, twice, on one thread): 0.75 s to place a gate in place of 0.38, so 0.37 s more a world, once, as it is made: over the 0.1 to 0.25 planned.
 - **A wood hides what is behind it** (14 m of trees, looked at 50, 120, 300 and 1,200 m off): without it jungles scored for hills nobody sees. **A basin is no sight**: hundreds of km wide, one stands in it and sees nothing of it.
 - 50 of the 200 are in jungles, forests or taiga. The steepest ground, 1.74 degrees within 20 m, was so before any was turned.
 
