@@ -10,7 +10,7 @@ Each is finished, checked and merged alone. The first moves nothing; each of the
 |---|---|---|---|
 | ER0 | **The measure, kept.** Nothing | 4 to 6 | Nothing |
 | ER1 | **Built on 2026-12-27. The land graded to its great rivers.** From orbit, continents with low insides tilted to their rivers and high land kept far from them and in dry country. From a jumper, a great river level with its plain, no more in a trench all across it | 10 to 16 | RW2, merged |
-| ER2 | **A range's foot.** Plains that rise to their mountains over one to three hundred km; gravel rivers run steeper on them | 3 to 5 | ER1 |
+| ER2 | **Measured on 2026-12-27, not built: ours rise already.** **A range's foot.** Plains that rise to their mountains over one to three hundred km; gravel rivers run steeper on them | 3 to 5 | ER1 |
 | ER3 | **One load.** A delta, a fan, as large as what its river brings: wide below wet young ranges, small below old plains | 4 to 7 | A word with Rivers and lakes |
 | ER4 | **Ice by height.** A glacier's trough from its range's heads down to where the ice ended, wide for a great glacier and narrow for a small one, round across; side valleys carved too, hanging over it | 10 to 16 | Rivers and lakes: RW5, and its word on its files |
 | ER5 | **Shown, for the owner's yes.** The same views before and after, the figures beside the Earth's, the costs | 3 to 5 | The others |
@@ -103,6 +103,18 @@ The Earth's quiet land 300 to 500 km from the sea stands at 290 m, on a finer gr
 - **Risks**: (1) the ramp between lowered and kept land is a cell wide, 100 km: if it reads as a tilted table from orbit, its edge wants a mark of its own (choice 4); (2) climate is not worked out again on the lowered land, only its warmth, as for the lakes' fill: lowlands 200 m lower keep their rain; (3) gates, woods and the stored answers all move. (4) a canyon's plateau stands over lowered land on its lower side, by a ramp a cell wide as in (1); where a world has many canyons much of its dry high land is held: ER0's row (f) says how much.
 
 ### ER2. A range's foot
+
+**Measured first, on 2026-12-27** (`scripts/mountains/foot.mjs`): the middle height, m, of land that is no mountain and 150 km or more from the sea, by how far off the nearest range is, km, on grids of 28 km:
+
+| | 60 to 100 | 100 to 150 | 150 to 200 | 200 to 300 | 300 to 400 | 400 to 600 | It rises by |
+|---|---|---|---|---|---|---|---|
+| The Earth | 710 | 660 | 506 | 398 | 334 | 316 | 394 |
+| World 3000 | 903 | 812 | 764 | 694 | 611 | 579 | 324 |
+| World 114 | 1,043 | 986 | 934 | 856 | 807 | 791 | 252 |
+| World 66 | 813 | 528 | 493 | 446 | 383 | 320 | 493 |
+| World 4 | 910 | 672 | 611 | 560 | 512 | 492 | 418 |
+
+So the plains rise to their mountains as they are, by the Earth's own measure of it: the rule below would add nothing one sees, and is **not built**. What still differs is how high worlds 3000 and 114 stand far from any range (579 and 791 m for 316): a world's own sea, not its foot.
 
 - **The rule**: a river's line cannot be flatter than its load lets it: in ER1's sum the slope is the greater of `ks × A^-0.45` and `a × load / flow` (rock over water, by volume), so the line climbs faster where a river leaves its range, and `W` ends there in a ramp. A Himalayan river of 1,500 m³/s from 50,000 km² wearing 1.5 mm a year carries 1.6 parts in a thousand [sum]; with `a` 0.3 its plain falls 0.5 m a km [M: to be set on our worlds; the one figure found is the Kosi's fan, 15,000 km²].
 - **Touches**: `map/graded.rs`; reads `Water::silt` and `flow`.
