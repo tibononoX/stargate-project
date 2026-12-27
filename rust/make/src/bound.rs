@@ -92,7 +92,7 @@ pub fn written(p: &Programs, out: &std::path::Path, threads: usize) -> Result<St
     let mut s = shared(p)?;
     let sum = sum(&s);
     writeln!(s, "pub const SUM: u64 = {sum};").ok();
-    writeln!(s, "pub const SHARED: [&[Bind]; 3] = [SHARED0, SHARED1, SHARED2];\npub const TABLES: &[u8] = include_bytes!(concat!(env!(\"OUT_DIR\"), \"/tables.bin\"));\npub const PROGRAMS: &[Program] = &[").ok();
+    writeln!(s, "pub const SHARED: [&[Bind]; 3] = [SHARED0, SHARED1, SHARED2];\npub static TABLES: &[u8] = include_bytes!(concat!(env!(\"OUT_DIR\"), \"/tables.bin\"));\npub static PROGRAMS: &[Program] = &[").ok();
     std::fs::write(out.join("tables.bin"), &p.library.tables.bytes).map_err(|e| e.to_string())?;
     for (program, own) in p.list.iter().zip(checked(&p.list, threads)?) {
         for (stage, j) in program.texts() {
