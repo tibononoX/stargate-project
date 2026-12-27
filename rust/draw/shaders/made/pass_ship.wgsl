@@ -39,7 +39,8 @@ fn teltakIn_(mat: i32, col_in: vec3f, n_in: vec3f, slope: vec3f, px: f32) -> vec
   if (mat == 25) {
     // (The floor, polished: the open hatch lies in it, the more the flatter one looks.)
     let flat_: f32 = 1.0 - max(dot(n, v), 0.0);
-    back = open__ship(vec3f(-1.0, 0.0, 0.0)) * shp.u_door * hatchBack_(v_hull, reflect(-v, n)) * (0.02 + 0.25 * flat_ * flat_ * flat_);
+    let to: vec3f = reflect(-v, n);
+    back = open__ship(to) * shp.u_door * hatchBack_(v_hull, to) * (0.01 + 0.14 * flat_ * flat_ * flat_);
   }
   let lit: vec3f = back + reflects(col) * (open__ship(n) * day + fallsShip_().direct * sun + own.falls * lamp + lamps_(n));
   return seen__ship(lit + gloss * own.shines * lamp * mix(vec3f(0.3), reflects(col) * 2.0, select(1.0, 0.0, mat == 25)), 1.0);

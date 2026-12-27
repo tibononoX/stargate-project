@@ -3,6 +3,7 @@
 //! told in the model's own frame, its front to +z; those of the jumper that show a part ask it out.
 pub mod facts;
 pub mod shown;
+mod teltak;
 
 use draw::layers::Layer;
 

@@ -9,6 +9,7 @@ A tool of the Ascended Editor (the owner, 2026-12-22: "Port the 3D viewer model 
 
 - `ascended/src/models/mod.rs`
 - `ascended/src/models/shown.rs`
+- `ascended/src/models/teltak.rs`
 - `ascended/src/models/facts.rs`
 - `ascended/src/tools/models.rs`
 - `ascended/tests/models.rs`

@@ -133,7 +133,7 @@ struct RoomLit_ {
 }
 fn roomLit_(p: vec3f, n: vec3f, v: vec3f, power: vec2f) -> RoomLit_ {
   let warm: vec3f = vec3f(1.0, 0.83, 0.62);
-  var at: array<vec4f, 6> = array<vec4f, 6>(vec4f(0.66, 4.3, -1.5, 5.2), vec4f(-0.66, 4.3, -1.5, 5.2), vec4f(0.66, 4.22, 0.82, 5.2), vec4f(-0.66, 4.22, 0.82, 5.2), vec4f(0.0, 4.05, 4.7, 4.0), vec4f(0.0, 3.05, 6.7, 0.8));
+  var at: array<vec4f, 6> = array<vec4f, 6>(vec4f(0.66, 4.3, -1.5, 5.2), vec4f(-0.66, 4.3, -1.5, 5.2), vec4f(0.66, 4.22, 0.82, 5.2), vec4f(-0.66, 4.22, 0.82, 5.2), vec4f(0.0, 4.05, 4.7, 5.5), vec4f(0.0, 3.05, 6.7, 0.8));
   var falls: vec3f = vec3f(0.0);
   var shines: vec3f = vec3f(0.0);
   let r: vec3f = reflect(-v, n);

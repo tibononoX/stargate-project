@@ -85,8 +85,10 @@ fn every_model_is_drawn_alone_before_its_backdrop() {
             }
             assert!(share > 0.005, "{} · {}: nothing there", model.name(), seen.name);
             if k == 0 {
-                let edge = (0..SIZE[0]).all(|x| empty(x, 0) && empty(x, SIZE[1] - 1)) && (0..SIZE[1]).all(|y| empty(0, y) && empty(SIZE[0] - 1, y));
-                assert!(edge, "{}: whole in its first view, nothing else drawn", model.name());
+                let [w, h] = SIZE;
+                let edge = (0..w).flat_map(|x| [(x, 0), (x, h - 1)]).chain((0..h).flat_map(|y| [(0, y), (w - 1, y)]));
+                let there: Vec<_> = edge.filter(|&(x, y)| !empty(x, y)).collect();
+                assert!(there.is_empty(), "{}: whole in its first view, nothing else drawn: {} px at its edge, the first {:?}", model.name(), there.len(), &there[..there.len().min(3)]);
             }
         }
     }

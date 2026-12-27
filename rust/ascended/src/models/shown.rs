@@ -7,12 +7,11 @@ use desk::shipped::Craft;
 use draw::layers::{LAYERS, Layers};
 use forms::dhd::told::SPOT;
 use forms::jumper::{bulkhead, pods, ramp, weapons};
-use forms::teltak::moves;
 use sim::ship::{STANDS, Way, way_on};
 use world::moment::gate_foot::GateFoot;
 
 use super::facts::Thing;
-use super::{Asks, Model, Seen};
+use super::{Asks, Model, Seen, teltak};
 use crate::editor::lit::{Lamped, Lit};
 use crate::orbit::{Aim, Alone};
 use crate::view::{Grown, View};
@@ -26,8 +25,6 @@ pub const LIGHTS: [&str; 3] = ["A lamp, going along with the eye", "A lamp, held
 /// How high its floor is over the ground, flying, m; how fast it turns by itself, radians a second (the web's); where a man, a rock or a plant is
 /// stood on the gate's chart, in front of it, m; the eye's least height over the ground where there is one, m.
 const FLIES: f64 = 2.4;
-/// How much stronger the Tel'tak's lamps are told: the game's eye opens to a room it stands in, this one is used to the day outside, a hundred times as bright.
-const ROOM_LIT: f64 = 12.0;
 const TURNS: f64 = 0.35;
 const FRONT: [f64; 2] = [0.0, 9.0];
 const OVER: f64 = 0.15;
@@ -135,7 +132,7 @@ impl Shown {
     /// The jumper's parts `dt` s nearer to what is asked, in the times the game gives them.
     fn moved(&mut self, dt: f64) {
         let s = self.ship;
-        let (first, wings) = if self.model == Model::Teltak { (moves::HATCH, moves::WINGS) } else { ([ramp::SECONDS, ramp::EASE], [pods::SECONDS, pods::EASE]) };
+        let [first, wings] = if self.model == Model::Teltak { teltak::times() } else { [[ramp::SECONDS, ramp::EASE], [pods::SECONDS, pods::EASE]] };
         let timed = [(s.ramp, first), (s.door, bulkhead::DOORS), (s.pods, wings), (s.weapons, [weapons::SECONDS, weapons::EASE])];
         for (way, (out, time)) in self.ways.iter_mut().zip(timed) {
             *way = way_on(*way, if out { 1.0 } else { 0.0 }, dt, time);
@@ -157,10 +154,8 @@ impl Shown {
         let one = |on: bool| if on { 1.0 } else { 0.0 };
         let [aft, cockpit, sides, dash] = self.ship.lamps.map(one);
         let [ramp, door, pods, weapons] = self.ways.map(|w| w.at);
-        // (The Tel'tak: down, it stands on its keel; its wings are its pods', its hatch its ramp's; it has none of the rest.)
         if self.model == Model::Teltak {
-            let lift = if self.flies() { FLIES } else { -moves::stands_lower() };
-            return forms::jumper::told::Look { lift, power: [ROOM_LIT * cockpit, ROOM_LIT * aft], panels: None, dials: None, drive: 0.0, turn: ramp, pods, door: ramp, head: 0.0, weapons: 0.0 };
+            return teltak::look([aft, cockpit], [pods, ramp], self.flies().then_some(FLIES));
         }
         forms::jumper::told::Look {
             lift: if self.flies() { FLIES } else { STANDS },
