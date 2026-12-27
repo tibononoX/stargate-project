@@ -25,9 +25,10 @@
 <body>
 <main>
   <div class="bar"><h1>The Tel'tak's HUD</h1>
-    <label>Seen in <select id="scene"><option value="flight">flight</option><option value="hover">hover</option><option value="space">space</option><option value="orbit">orbit</option></select></label>
+    <label>From <select id="place"><option value="pilot">the pilot's seat</option><option value="other">the other seat</option><option value="behind">behind the seats</option></select></label>
+    <label>In <select id="scene"><option value="flight">flight</option><option value="hover">hover</option><option value="space">space</option><option value="orbit">orbit</option></select></label>
     <label>And <select id="trouble"><option value="0">all is well</option><option value="1">something is wrong</option></select></label>
-    <span class="keys"><button type="button" aria-label="The keys">?</button><div><b>W S</b><span>throttle</span><b>A D</b><span>turn; hovering, slide aside</span><b>Space C</b><span>climb, dive; hovering, up and down</span><b>X</b><span>the next mode</span><b>H</b><span>tapped: the last screens, or put away; held: the ring</span>
+    <span class="keys"><button type="button" aria-label="The keys">?</button><div><b>Drag</b><span>look round; twice clicked, ahead again</span><b>W S</b><span>throttle</span><b>A D</b><span>turn; hovering, slide aside</span><b>Space C</b><span>climb, dive; hovering, up and down</span><b>X</b><span>the next mode</span><b>H</b><span>tapped: the last screens, or put away; held: the ring</span>
       <b>↑ ↓ ← →</b><span>in the screen in hand; → in Where to go: its details</span><b>, .</b><span>another list</span><b>PgUp PgDn</b><span>nearer, farther</span><b>Enter</b><span>do it</span><b>U T K</b><span>engine, lights, hatch</span><b>B</b><span>precision, in space</span></div></span>
   </div>
   <canvas id="view" tabindex="0" aria-label="The view from the Tel'tak's pilot's seat, its HUD worked with the keys"></canvas>
@@ -64,7 +65,10 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => { delete F.keys[e.code]; if (e.key === 'h' || e.key === 'H') letGo(); });
 addEventListener('blur', () => { F.keys = {}; clearTimeout(timer); if (S.ring.to) { push(0, 0); S.ring.to = 0; } heldAt = 0; });
 canvas.addEventListener('pointermove', (e) => { if (!S.ring.to) return; const b = canvas.getBoundingClientRect(), p = [e.clientX - b.left, e.clientY - b.top]; from ??= p; push(p[0] - from[0], p[1] - from[1]); });
-for (const [n, f] of [['scene', (v) => go(v)], ['trouble', (v) => go(S.scene, Number(v))]]) byId(n).addEventListener('change', (e) => { f(e.target.value); canvas.focus(); });
+// Looking round: the view drawn along by the pointer; twice clicked, ahead again.
+let drag = null; canvas.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY, ...S.turned]; canvas.setPointerCapture(e.pointerId); }); for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { drag = null; });
+canvas.addEventListener('pointermove', (e) => { if (!drag || S.ring.to) return; const k = W / canvas.clientWidth / 771; S.turned = [HUD.clamp(drag[2] - (e.clientX - drag[0]) * k, -2.6, 2.6), HUD.clamp(drag[3] + (e.clientY - drag[1]) * k, -0.95, 1.1)]; }); canvas.addEventListener('dblclick', () => { S.turned = [0, 0]; });
+for (const [n, f] of [['place', (v) => { COCKPIT.go(v); S.turned = v === 'behind' ? [-0.06, -0.06] : [0, 0]; }], ['scene', (v) => go(v)], ['trouble', (v) => go(S.scene, Number(v))]]) byId(n).addEventListener('change', (e) => { f(e.target.value); canvas.focus(); });
 
 const fit = () => { const w = Math.round(canvas.clientWidth * Math.min(2, devicePixelRatio || 1)); if (w && canvas.width !== w) { canvas.width = w; canvas.height = Math.round(w * H / W); HUD.scaled(w / W); } };
 let was = 0; const beat = (t) => { const dt = Math.min(0.05, (t - was) / 1000); was = t; if (!window.still) { fit(); HUD.step(dt); HUD.draw(); } requestAnimationFrame(beat); };
@@ -76,7 +80,7 @@ const STILLS = {
   ship: () => { go('flight', 0); S.ship.lights = 1; S.shipSel = 1; out('ship'); }, wrong: () => { go('flight', 1); out('under'); }, warned: () => { go('flight', 1); out(); }, hover: () => { go('hover', 0); out(); }, land: () => { go('hover', 1); out('under'); }, space: () => { go('space', 0); pick('Sco 214306 3a'); S.picked = 'Sco 214306 3a'; out(); }, around: () => { go('space', 0); pick('Sco 214306 3b'); S.picked = 'Sco 214306 3b'; S.details = false; out('under', 'go'); }, falls: () => { go('space', 1); out('under'); },
   orbit: () => { go('orbit', 0); out(); }, options: () => { go('flight', 0); HUD.keepOnly('options'); S.sel = 0; S.lit = 0; S.details = true; out('go'); }, ring: () => { go('flight', 0); out(); ringOn(); push(-40, 0); }, off: () => { go('hover', 0); S.ship.engine = 0; out(); },
 };
-window.takeStill = (name, k = 1, plan = 'tablet') => { window.still = true; Object.assign(S, { plan, picked: null, details: false, keep: 'all', precision: false }); S.ring.to = 0; S.ship.lights = 0; S.ship.engine = 1; F.keys = {}; S.apart = plan === 'wings' ? 1 : 0; STILLS[name](); canvas.width = W * k; canvas.height = H * k; HUD.scaled(k); const roll = F.roll, speed = F.speed; for (let i = 0; i < 40; i++) { HUD.step(0.03); if (S.scene === 'flight') { F.roll = roll; } } void speed; HUD.draw(); window.still = name !== 'live'; return canvas.toDataURL('image/jpeg', 0.88); };
+window.takeStill = (name, k = 1, plan = 'tablet', place = 'pilot', look = [0, 0]) => { window.still = true; COCKPIT.go(place); S.turned = [...look]; S.look2 = [...look]; Object.assign(S, { plan, picked: null, details: false, keep: 'all', precision: false }); S.ring.to = 0; S.ship.lights = 0; S.ship.engine = 1; F.keys = {}; S.apart = plan === 'wings' ? 1 : 0; STILLS[name](); canvas.width = W * k; canvas.height = H * k; HUD.scaled(k); const roll = F.roll, speed = F.speed; for (let i = 0; i < 40; i++) { HUD.step(0.03); if (S.scene === 'flight') { F.roll = roll; } } void speed; HUD.draw(); window.still = name !== 'live'; return canvas.toDataURL('image/jpeg', 0.88); };
 window.STILLS = STILLS;
 Promise.all(['600 12px "Chakra Petch"', '400 12px Michroma'].map((f) => document.fonts.load(f))).then(() => { go('flight', 0); canvas.focus(); window.ready = true; requestAnimationFrame(beat); });
 </script>

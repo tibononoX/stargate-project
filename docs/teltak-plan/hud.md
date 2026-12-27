@@ -1,7 +1,8 @@
 # The Tel'tak's HUD: its mockup
 
 **Asked**, the owner, 2026-12-27: "I want you to start doing mockups of the TelTak's hud / It needs to look different than the Jumper's hud, maybe different layout too, but overall same functionalities (same bindings when
-applicable etc) [...] Only mock ups for now"; then, having seen it: "I really like what you just did, what if the tablet and wings versions becomes an option in its menu for the tel'tak? [...] Keep working on it, improve it a bit". **Nothing of it is in the game**: it waits for the owner's choice, then for the ship to fly ([the plan](../TELTAK_PLAN.md#the-phases), T6 and T7).
+applicable etc) [...] Only mock ups for now"; then, having seen it: "I really like what you just did, what if the tablet and wings versions becomes an option in its menu for the tel'tak? [...] Keep working on it, improve it a bit"; then: "Can you make
+it physsically IN the ship, like in the show? Not just an overlay fixed on the screen no matter where you look?". **Nothing of it is in the game**: it waits for the owner's choice, then for the ship to fly ([the plan](../TELTAK_PLAN.md#the-phases), T6 and T7).
 
 **To try it**: open [`hud/mockup.html`](hud/mockup.html) in Chrome or Edge; its "?" lists the keys, the jumper's own. It flies over the land of [the jumper's mockup](../rust-plan/16-flying-better/06-the-displays.md), round a world, and hovers.
 
@@ -22,14 +23,23 @@ One thing in place of the jumper's lines along the rim: **a tablet of light**, l
 | What is wrong | its icon at its display | red plates by the pyramid, the most pressing on the right ([picture](hud/pictures/warned.jpg)) |
 | Speed, in space | bars, the floor of a tunnel | the same, notched as chevrons |
 
+**It stands in the ship.** One looks round, or gets up, and it stays where it is: hidden by a seat's back, seen from the other seat or from behind, its light on the console, the grips and the frames. Three things, each at its own depth:
+
+- *The sheet of light*: the band, its screens, H's leaves, 0.87 m before the pilot's eye, square to where they look when they look ahead; its ends bend in towards them, more with the screens at the sides. Thrown from the slit in the console's shelf.
+- *On the glass*: the brackets, the horizon, the aim, the speed's bars, the chevrons: at the ship's way ahead, so behind the post and the frames.
+- *Out there*: names, bodies' ways round: where they are, through the panes alone.
+
+In the show it stands on the console, between the two seats, as wide as the glass. Ours is nearer and lower, before the seat one is in: there it would hide where one flies, and its words would be two thirds as large.
+For the game: a picture of the HUD drawn apart (as the consoles' are), laid on a bent sheet of the cabin's own scene, in its depth; what is on the glass, as the jumper's.
+
 **Two layouts, by an option**: "Screens", first in its list of options, *centre* or *sides*, changed at once and remembered. *Centre*, as in the show: both screens over the middle of the console, before the lower glass while they are out.
 *Sides*: one at either end of the band, at its own height, under the glass: both windows stay free ([picture](hud/pictures/two-wings.jpg)). The screens are the same, drawn once; only where they stand differs, so it costs little to keep up.
 
 ## What is not settled
 
-- The cockpit behind it is the new one, by its real places (Game - 3D design's, 2026-12-27, not merged yet), in plain faces till its picture is laid in.
-- **Where the pilot's eye is**: [0.34, 0.52, 5.20] in the ship's pictures' unit, tried against five others: straight behind the seat's middle (0.47 across) the wall takes the left of the view and the post leans over the right; 17 cm nearer the
-  middle, 1.48 m over the deck, its own pane is straight ahead, the other beside it. For T6.
+- The cockpit is the new one by its real places (Game - 3D design's, 2026-12-27, not merged yet), in plain faces: not the game's surfaces.
+- **Where the pilot's eye is**: [0.34, 0.46, 5.24] in the ship's pictures' unit, 1.40 m over the deck. Straight behind the seat's middle (0.47 across) the wall takes the left of the view and the post leans over the right; 17 cm nearer the middle, its own
+  pane is straight ahead, the other beside it. The seat, 46 cm high now, wants to be some 15 cm higher for it. For T6, with Game - 3D design.
 - Samples, not the game's: the names, the ground under a hover, the "Outside HUD" (told as an option, not drawn).
 - Not proposed: the cloak and the rings, which the show's ship has and the game's does not.
 

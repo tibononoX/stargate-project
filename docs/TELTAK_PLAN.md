@@ -156,6 +156,9 @@ work, no sound just yet either"; then: "Make sure it has collisions too ofc". T6
 
 ## Its HUD
 
+**In the ship, not on the screen** (the owner, 2026-12-27: "Can you make it physsically IN the ship, like in the show? Not just an overlay fixed on the screen no matter where you look?"): it is a thing that stands in
+the cockpit: a sheet of light thrown from the slit in the console's shelf. It keeps its place when one looks aside or gets up, is hidden by what stands before it, and lights what is near. In the mockup, then in the game (T6).
+
 **Both layouts, by an option** (the owner, 2026-12-27: "what if the tablet and wings versions becomes an option in its menu for the tel'tak? Or would that be annoying to maintain?", "Keep working on it, improve it a bit"): "Screens",
 *centre* or *sides*, first in its list of options, remembered as the others are. Little to keep up: the same screens, drawn once; only where they stand differs (`place` and `shown` in the mockup's `tablet.js`).
 
