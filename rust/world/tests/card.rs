@@ -71,9 +71,9 @@ fn asked(@builtin(global_invocation_id) id: vec3u) {
   let n = id.x + id.y * 4096u;
   if (n >= arrayLength(&points)) { return; }
   let p = points[n];
-  // (A place of a face, up to a cell past its edges: there and back.)
+  // (A place of a face, there and back; not on its very edge, which is two faces' at once.)
   let face = i32(n % 6u);
-  let st = fract(vec2f(f32(n) * 0.7548777, f32(n) * 0.5698403));
+  let st = 0.005 + 0.99 * fract(vec2f(f32(n) * 0.7548777, f32(n) * 0.5698403));
   var on: i32;
   let back = onCube_(offCube_(face, st), &on);
   // (Its map's land so high over the sea, and a crater dug to so deep under the sea; then with no water there, and with a lake's, 20 m over the sea.)
