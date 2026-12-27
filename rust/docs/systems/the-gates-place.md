@@ -19,7 +19,7 @@ Where a gate can stand on its planet, where its seed draws it, and what it is th
 
 **Door**: `place`: `RULE` (counts the rules that placed the gates), `Places` (`new`, `draw`, `place_at`, `spot`), `Placed`, `dangers_of`, `placed_environment`, the trait `Finest`; `covers`: `MapCovers` (`cover_at`, `biome_at`), `There`, `QuickBiome`; `own`: `Carved` (`of`, `at`), `Own` (`new`, `standing`, `drawn`, `bare`, `fine`, `lattice`); `rolling`: `mid_of`, `mid_shift`, `grows`.
 
-Door sum: `dca1c7c6`
+Door sum: `2624cb8e`
 
 ## In and out
 
