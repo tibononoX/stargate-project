@@ -11,7 +11,7 @@ Made from the code by `tools docs`, never by hand.
 | `forms` | `base`, `rules` |  | 235 | 46721 |
 | `frames` | `draw`, `packet`, `ui` |  | 32 | 8051 |
 | `make` |  |  | 13 | 2182 |
-| `overview` | `ui` |  | 103 | 22840 |
+| `overview` | `ui` |  | 103 | 22851 |
 | `packet` |  |  | 4 | 284 |
 | `rules` | `base` | `today` | 85 | 16822 |
 | `sim` | `base`, `rules`, `forms` |  | 119 | 21303 |
