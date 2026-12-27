@@ -14,6 +14,7 @@ their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and
 - `desk/src/displays/sheet.rs`, `desk/src/displays/ring.rs`, `desk/src/displays/small.rs`
 - `desk/src/displays/hints.rs`, `desk/src/hud_signs.rs`
 - `desk/src/displays/go.rs`, `desk/src/displays/go/laid.rs`, `desk/src/displays/go/tree.rs`, `desk/src/displays/go/about.rs`, `desk/src/displays/marks.rs`, `desk/src/displays/heights.rs`
+- `desk/src/displays/go/options.rs`, `desk/src/hud_options.rs`
 - `desk/src/displays/ship.rs`, `desk/src/displays/under.rs`, `desk/src/displays/lying.rs`, `desk/src/displays/ahead.rs`, `desk/src/displays/globe.rs`
 - `desk/src/displays/clear.rs`, `desk/src/displays/point.rs`, `desk/src/hud_land.rs`
 - `forms/src/jumper/lit.rs`
@@ -25,7 +26,7 @@ their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and
 `go::State` (`aim`: where the place kept is, for [the arrival](the-arrival.md)), `go::Near`, `go::Dial`, `marks::Kept`, `heights::Heights`, `heights::Reads`, `ahead::Ahead`, `ship::engine_does`, `under::State` (`holo`: how much of the hover's hologram there is, none over 200 m), `under::Below`, `clear::State`, `clear::reach`, `globe::falls`,
 `point::Point`. `desk::hud_land`: `cover_name`. `desk::hud_signs`, for the whole HUD: `Sign` (`EVERY`, `bits`), `Bit`, `laid`, `why`, `way`. `forms::jumper::lit`: `lit` (the jumper as they draw it: `Lit`), `posed`, `HULL`, `GLASS`, `RAMP`, `PODS`, `PARTS`; `forms::gate::lit`: `lit` (the gate as they draw it), `FRAME`, `RING`, `STONES`, `LAMPS`, `PARTS`.
 
-Door sum: `8e84435e`
+Door sum: `5780877a`
 
 ## In and out
 
@@ -54,6 +55,8 @@ keep a part of them: this world and its moons, the sky's bodies, one's marks. A 
 it is marked gold on the glass and the list goes. One's own marks are kept by world (`marks.rs`), 32 a world, the oldest making room; the key that picks one, held on it, takes it off, the row's foot lit as far as it is held.
 Of marks seen one over another the nearest is named. A mark or a place picked is let go once it is come to (`comes`), its brackets opening from it.
 
+**The jumper's options** (`go/options.rs`, `hud_options.rs`; the owner, 2026-12-27: "Have a new gear icon in the tab menu, it'll list jumper options"): the list's last tab, the gear: ground avoidance, auto-approach, brightness, the names over worlds, the marks on the ground, the HUD from outside. Each row a light, its name, what it is now; the key that picks, or a click, goes to the next. What the one in hand does is told on the screen at the right, called and put away as a place's is (`about::option`). They are here alone, on no page of the menu; kept with the player's settings (`Hud::keep`, `Hud::kept`), whose Game page put back to its defaults leaves them. Over 100 % the light alone grows (`lit_`, `pass/hud.wgsl`).
+
 **The jumper** (`ship.rs`): its engine, its lights, its ramp, worked from there (each a sign, its ring lit when it is on; the name, the key and what goes with it of the one in hand alone; off the ground the ramp asks to be pressed again: its row has a "?", the warning over the glass, the key hints; on foot and from outside, a toast, `Flown::ramp_warned`); the model from right behind, its nose always ahead, leaning as one steers (`Piloting::steers`; the owner, 2026-12-26; `it_leans_as_one_steers`), its pods, its ramp, its lamps as they are; how hard the throttle pushes, the air outside.
 
 **What is under it** (`under.rs`; the pane behind its words is as wide as they are): seen from nearer or farther by keys of its own (`ZOOM_IN`, `ZOOM_OUT`: Page Up and Down, the pad's + and −; a controller's cross and the mouse's wheel while it is in hand; the owner, 2026-12-26); in flight the land ahead, 5, 20 or 60 km of it (`ahead.rs`: 256 by 256 heights round it, read on the jobs' threads, a square that goes round as it moves), seen along the jumper's nose, its lines lying on the ground and going by with it (`LINES`), the little jumper turned as the true one (`lying.rs`), its scale held still till the land outgrows it; the way it goes across it,
@@ -65,7 +68,7 @@ world as a ball, its own land and seas, the path over it to scale (`globe.rs`). 
 
 ## What is modular
 
-Another row's kind: `go::Of`, its place in `State::make`, its picture in `go/laid.rs`. Another solid: a `Form` given in `Small::ready`. Another part of the jumper: `ship::NAMES`, `SIGNS`. Another sign: a `Sign`, in `EVERY` and `bits`. What is wrong: `wrong` in `displays.rs`.
+Another option: `options::ALL`, and what it sets in `Hud::set`, `put`, `kept` and `keep`. Another row's kind: `go::Of`, its place in `State::make`, its picture in `go/laid.rs`. Another solid: a `Form` given in `Small::ready`. Another part of the jumper: `ship::NAMES`, `SIGNS`. Another sign: a `Sign`, in `EVERY` and `bits`. What is wrong: `wrong` in `displays.rs`.
 
 ## What must hold
 
@@ -75,6 +78,7 @@ Another row's kind: `go::Of`, its place in `State::make`, its picture in `go/lai
   one in hand, `what_is_asked_reaches_the_one_in_hand`.
 - The mockup's points lie where it has them, from either seat, `the_mockup_s_points_lie_where_it_has_them_on_the_glass`.
 - A sign keeps to its square, whatever it is, `a_sign_keeps_to_its_square`.
+- Each option works, is kept, and comes round to where it was, `each_option_is_put_to_work_and_kept`; the gear picks nothing, `the_gear_lists_the_jumper_s_options`.
 - Every body is listed once, under what it goes round, `every_body_is_under_what_it_goes_round`; what its screen says is no wider than it, `every_body_tells_its_figures`.
 - The list holds still and shows the row in hand, no kind of place fills it, `the_row_in_hand_is_always_shown`, `a_kind_of_place_does_not_fill_the_list`, `the_wheel_moves_the_list_under_the_cursor`; a mark is taken off by the key held, not by it pressed, `a_mark_is_taken_off_by_the_key_held`; what is picked is let go once come to, not beside it, `what_is_come_to_is_let_go`; no mark's name lies on another's, `names_of_marks_do_not_lie_on_one_another`; one's own marks are read as they were written, another copy's kept, `marks_written_are_read_the_same`.
 - The ground ahead is met where the way goes, `the_ground_ahead_is_met_where_the_way_goes`, but where the jumper goes over it by itself, `what_it_goes_over_by_itself_is_not_met`; the land pointed at, where the cursor's way meets it, `the_land_is_met_where_the_way_goes`.

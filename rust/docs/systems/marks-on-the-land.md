@@ -38,7 +38,7 @@ owner wants none. As strong as the eye lacks light: whole under a sheet of 0.04,
 
 **Never more than two at once**, in this order: the outline, the dark, the sweep, the names on rivers and ranges (`OnLand::names`).
 
-**A key for less** (`binds::ON_LAND`, L at first; the setting "Marks on the land"): all, the outline alone, none; it stays as it is left.
+**A key for less** (`binds::ON_LAND`, L at first; the option "Ground marks" under the gear of [its list](the-jumpers-hud-displays.md)): all, the outline alone, none; it stays as it is left.
 
 ## What is modular
 
