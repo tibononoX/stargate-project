@@ -61,6 +61,8 @@ fn ringAt_(at: vec2f, of_: vec2f, how: vec4f, fill: f32) -> vec2f {
   return vec2f(cover, select(0.12, 0.4, how.y > 0.0) * out) * here;
 }
 
+// A name's letters on snow and pale sand, where pale ones are lost: a deep blue, more of it.
+const ON_BRIGHT_ = vec3f(0.04, 0.22, 0.62);
 // A mark's pixel: off the glass, none; a line's by how far it is from its middle (its core and its light round it), a letter's by its cover and the
 // light round it (its edge in the letters' picture), a triangle's its colour, the hologram's its picture's (read between its four nearest pixels); as
 // bright as the HUD is now. No dark edge: lit in its own colour, as a light would be, its core adding to what is behind more than hiding it (the owner,
@@ -107,7 +109,7 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
     return holoAt_(in.local) * c.a * hud.bright;
   } else if (m3.x > 11.5) {
     // (A name on the land: faint, it is its own light still, as it is told dimmed by its faintness already: twice, it would lie dark on the land.)
-    c = vec4f(c.rgb / max(c.a, 1e-3), c.a);
+    c = vec4f(mix(c.rgb / max(c.a, 1e-3), ON_BRIGHT_, in.darker), min(c.a * mix(1.0, 1.5, in.darker), 1.0));
     let t = letterAt_(in.local);
     cover = t.x;
     halo = 0.06 * t.y;

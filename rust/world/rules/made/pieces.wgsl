@@ -158,6 +158,10 @@ var<private> mapGravel_: f32;
 
 var<private> lastRivers: vec3u;
 
+// Its two rivers' numbers, and how wide each runs by itself, m, half of it (flow.wgsl).
+var<private> lastRuns_: vec4f;
+var<private> lastOffs_: vec2f;
+
 // Whether its sea reaches there: not in a hollow lower than it (globeMap.ts SEA_OVER).
 var<private> seaHere_: bool;
 
@@ -370,7 +374,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   glacierDeep_ = sum / 6.0;
   shallowsLow_ = low;
   let year: vec4f = look_u_climate(mapWay, 0.0);
-  mereAt(d, own, water, px, level, gate, m.y, m.y + year.x);
+  mereAt(d, own, water, px, level, gate, m.y, m.y + year.x, year.y);
   m += curve;
   lastMap = m + vec4f(fr.u_high, 0.0, 0.0, 0.0);
   let up: vec2f = vec2f(m.w * fr.u_land.y, ruggedHere(own, lastMap));
@@ -403,7 +407,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   let mereBy_: f32 = mereShore(h);
   // (Its finest bumps evened out round the gate; none at its sea's level: relief.ts BY_SEA.)
   let fine: f32 = fineOf(own, g);
-  h += (fireThick_ + pooled(px)) * off_;
+  h += (fireThick_ + lavaShape_(px) + pooled(px)) * off_;
   // (Its small bumps let be where its forms are, to their own mean: to the gate's own bump, all such land stood metres off, and an island of a small lake rose sheer from it, 2026-12-26.)
   let plain: f32 = 1.0 - max(formsLevel_(), 0.6 * formsBy_.y);
   h += bumped(over) * mereBy_ * banks.w * even_ * mix(fr.u_fine, FINE_MEAN_ + plain * (fine - FINE_MEAN_), smoothstep(20.0, 50.0, gate));
@@ -433,6 +437,8 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   lastWater = vec4f(wet.z, 0.023622047244094488 * wet.w, water.a.z, max(water.a.w, bedGravel(water)));
   mapGravel_ = water.a.w;
   lastRivers = riversKept(water, lies, px);
+  lastOffs_ = vec2f(water.r[0].x, water.r[1].x);
+  lastRuns_ = vec4f(water.whose.xy, ownOf(water.r[0].y, water.threads[0]), ownOf(water.r[1].y, water.threads[1]));
   seaHere_ = water.a.x > -0.5;
   h = glacierOn(wet.x);
   // (Its ice's open cracks: iceOpens.wgsl.)

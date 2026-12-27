@@ -649,7 +649,7 @@ fn groundAt(d: vec3f, q: vec3f, high: f32, n: vec3f, px: f32, home: f32, m: vec4
   let leaf: vec3f = tonesNow_[1];
   let soil0_: vec3f = tonesNow_[2];
   stonyBy(n.y, steepOver(n.y, landHigh_), 0.0, farSteepW_);
-  let soil: vec3f = soil0_ * bareTint(soil0_, fr.u_rock * 0.98, 0.0, 0.0, rain);
+  let soil: vec3f = varnished_(soil0_) * bareTint(soil0_, fr.u_rock * 0.98, 0.0, 0.0, rain);
   // How much of it is wooded, its woods thinning towards their limit (land.ts woodedAt), its trees standing as the near land's do (turf.ts woodsAt); how
   // much of its open ground is bare soil (no grass: a desert's, the bare grounds', a tundra's patches as they average out).
   let grown_: f32 = grownIn(growing, 0.0, wets, field);

@@ -7,6 +7,9 @@ struct Four_ { a: vec4u, b: vec4u, rest: vec4u, at: vec2f }
 
 struct River_ { r: vec4f, t: f32, known: f32 }
 
+// How a pixel's rivers run, m a second, along its piece's two ways: along it, and the other one, which goes against its grid's (flow.wgsl `flow_`).
+var<private> flowOn_: vec2f = vec2f(0.0);
+
 fn bankOf(W: f32) -> f32 {
   return min(2.5, 0.5 * min(1.0, W / 1.5) + 0.008 * W);
 }
@@ -133,6 +136,24 @@ fn riverIn(q: Four_, id: u32, off: f32, j: i32, apart: f32) -> River_ {
   return River_(vec4f(between_(u, q.at), mix(u.y - u.x, u.w - u.z, q.at.y), mix(u.z - u.x, u.w - u.y, q.at.x), between_(W, q.at)), between_(t, q.at), known);
 }
 
+// How a river's middle runs at a place of a piece, m a second, along its piece's two ways. (Each point's own way, between them: by how its distance changes in a cell it turned at once from
+// one to the next, and what rides on it was cut along their edges.)
+fn runsIn_(slot: i32, g_in: vec2f, id: u32) -> vec2f {
+  let q: Four_ = fourAt(slot, g_in);
+  let i: vec2i = clamp(vec2i(floor(g_in)), vec2i(0), vec2i(31));
+  let both: vec4u = vec4u(runsAt_(slot, i), runsAt_(slot, i + vec2i(1, 0)), runsAt_(slot, i + vec2i(0, 1)), runsAt_(slot, i + 1));
+  let first: vec4<bool> = idsOf(q.a, q.rest) == vec4u(id);
+  let told: vec4u = select(both >> vec4u(16u), both & vec4u(65535u), first);
+  let k: vec4f = vec4f((first | (idsOf(q.b, q.rest >> vec4u(2u)) == vec4u(id))) & (told > vec4u(255u)));
+  let n: f32 = max(dot(k, vec4f(1.0)), 1.0);
+  let root: vec4f = vec4f(told >> vec4u(8u)) / 255.0;
+  let fast: vec4f = k * 12.0 * root * root;
+  let to: vec4f = vec4f(told & vec4u(255u)) * (6.2831853 / 256.0);
+  let x: vec4f = fast * cos(to);
+  let y: vec4f = fast * sin(to);
+  return vec2f(between_(mix(vec4f(dot(k, x) / n), x, k), q.at), between_(mix(vec4f(dot(k, y) / n), y, k), q.at));
+}
+
 fn hides_(deep: f32) -> f32 {
   let d: f32 = 1.6 * deep;
   return 1.0 - 1.0 / (1.0 + 0.67 * d + 0.14 * d * d);
@@ -219,6 +240,8 @@ fn riversOver(slot: i32, ab: vec2f, parent: i32, abp: vec2f, k: f32, dx: vec2f, 
   var bare: f32 = 0.0;
   var held: f32 = 0.0;
   var wide: f32 = 1.0;
+  var runsBy: f32 = 0.0;
+  flowOn_ = vec2f(0.0);
   for (var i: i32 = 0; i < 2; i++) {
     let W: f32 = select(two.r.w, one.r.w, i == 0);
     let known: f32 = select(two.known, one.known, i == 0);
@@ -244,6 +267,16 @@ fn riversOver(slot: i32, ab: vec2f, parent: i32, abp: vec2f, k: f32, dx: vec2f, 
     let t1_: vec2f = vec2f(known);
     look.y *= t1_.x;
     look.z *= t1_.y;
+    // (Slack by its banks, as the water there is shallow; where two meet, both's by how much of the pixel each takes.)
+    if (look.y > 0.0 && look.x > 0.0) {
+      let full: f32 = min(1.0, look.x / deepOf(ownOf(W, t)));
+      var by: vec2f = runsIn_(slot, ab, select(id1, id0, i == 0));
+      if (parent >= 0 && k > 0.0) {
+        by = mix(by, runsIn_(parent, abp, select(id1, id0, i == 0)), k);
+      }
+      flowOn_ += look.y * full * (2.0 - full) * by;
+      runsBy += look.y;
+    }
     if (look.x > depth) {
       depth = look.x;
       held = smoothstep(2.8, 6.0, 2.0 * W / apart);
@@ -254,9 +287,11 @@ fn riversOver(slot: i32, ab: vec2f, parent: i32, abp: vec2f, k: f32, dx: vec2f, 
     share = max(share, look.y);
     bare = max(bare, look.z);
   }
+  flowOn_ /= max(runsBy, 1e-3);
   let was: vec4f = pieceWater_;
   // (None of it in a lake's water, over it.)
   let lake: f32 = select(0.0, smoothstep(0.0, 0.3, was.x - max(depth, 0.0)), was.y <= 0.0);
+  flowOn_ *= 1.0 - lake;
   pieceWater_.x = mix(max(was.x, depth), was.x, held);
   pieceWater_.y = 0.023622 * select(min(1.0, was.y / 0.023622), 1.0, depth >= was.x) + 0.976378 * share * (1.0 - held) * (1.0 - lake);
   // (Its bare bed as its gravel is painted, by how much of the pixel it takes: nearWaterPaint.ts gravelK_.)

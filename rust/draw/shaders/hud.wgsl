@@ -35,7 +35,7 @@ struct HudSeen {
   // On the glass's own reckoning, m: spread as the glass is seen.
   @location(1) plate: vec2f,
   @location(2) @interpolate(flat) mark: u32,
-  // How many times as dark a pane is as over sky alone.
+  // How many times as dark a pane is as over sky alone; of a name's letter on the land, how much it lies on something bright.
   @location(3) @interpolate(flat) darker: f32,
 }
 
