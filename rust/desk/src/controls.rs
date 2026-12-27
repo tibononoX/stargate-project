@@ -67,6 +67,8 @@ pub enum Act {
     OnLand,
     /// Whether it keeps itself off the ground.
     Avoids,
+    /// Its throttle gentler in space, on or off.
+    Precision,
     /// The one in hand put away.
     Back,
     /// The tab before (-1), or after (1).
@@ -127,6 +129,7 @@ impl Shown {
                 binds::HUD_OUTSIDE if held && !was && pilots => self.act(Act::Outside),
                 binds::ON_LAND if held && !was && up => self.act(Act::OnLand),
                 binds::AVOIDS if held && !was && pilots => self.act(Act::Avoids),
+                binds::PRECISION if held && !was && pilots => self.act(Act::Precision),
                 binds::DISPLAY_BACK if held && !was && takes => self.act(Act::Back),
                 binds::TAB_LEFT if held && !was && tabs => self.act(Act::Tab(-1)),
                 binds::TAB_RIGHT if held && !was && tabs => self.act(Act::Tab(1)),
@@ -576,11 +579,11 @@ mod tests {
         assert_eq!(c.was.0 & LIGHTS, LIGHTS);
         asked(&mut c, &[], &[], UP, 0.01);
         c.binds.buttons[binds::DISPLAYS] = vec![Press::Key(Key::of("KeyJ"))];
-        c.binds.buttons[binds::DISPLAY_ONE + 2] = vec![Press::Key(Key::of("KeyB"))];
+        c.binds.buttons[binds::DISPLAY_ONE + 2] = vec![Press::Key(Key::of("KeyN"))];
         assert_eq!(asked(&mut c, &["KeyH"], &[], UP, 0.01), []);
-        assert_eq!(asked(&mut c, &["KeyJ", "KeyB"], &[], UP, 0.01), [Act::Key(true), Act::One(2)]);
+        assert_eq!(asked(&mut c, &["KeyJ", "KeyN"], &[], UP, 0.01), [Act::Key(true), Act::One(2)]);
         // (The HUD gone while it is held: told let go, so that nothing stays held.)
-        assert_eq!(asked(&mut c, &["KeyJ", "KeyB"], &[], [false; 3], 0.01), []);
+        assert_eq!(asked(&mut c, &["KeyJ", "KeyN"], &[], [false; 3], 0.01), []);
         assert_eq!(asked(&mut c, &[], &[], [false; 3], 0.01), [Act::Key(false)]);
         assert_eq!(asked(&mut c, &["KeyJ"], &[], [false; 3], 0.01), []);
     }

@@ -3,7 +3,7 @@
 ## Job
 
 The Tel'tak's model, the Goa'uld cargo ship (the owner, 2026-12-27; its plan: [the Tel'tak](../../../docs/TELTAK_PLAN.md)): its hull, its wings that slide in, its landing skids, the panel that slides off the bay its hatch comes out of, its cockpit, pod room and hold, at four levels of detail; its paints, its inside's light.
-**Not its job**: drawing it: [the jumper](the-jumper.md)'s passes do, told which ship by `desk::shipped::Craft`; showing it: [the Model Viewer](the-model-viewer.md). It is in no world yet.
+**Not its job**: drawing it: [the jumper](the-jumper.md)'s passes do, told which ship by `desk::shipped::Craft`; showing it: [the Model Viewer](the-model-viewer.md). It stands by every gate, on its left, walked in; it is not flown.
 
 ## Owns
 
@@ -25,15 +25,20 @@ The Tel'tak's model, the Goa'uld cargo ship (the owner, 2026-12-27; its plan: [t
 - `forms/src/teltak/room.rs`
 - `forms/src/teltak/shape.rs`
 - `forms/src/teltak/sheet.rs`
+- `forms/src/teltak/solid.rs`
 - `forms/src/teltak/writing.rs`
 - `forms/tests/teltak.rs`
 - `draw/shaders/teltak.wgsl`
+- `draw/shaders/falls/teltak.wgsl`
 - `draw/shaders/teltak_room.wgsl`
 - `draw/shaders/teltak_lit.wgsl`
+- `sim/src/teltak.rs`
+- `sim/tests/teltak.rs`
+- `desk/src/landed.rs`
 
 **Door**: `forms::teltak`: `make_teltak` (a level of detail in, a `forms::jumper::hull::Jumper` out: its inside is its `fore`, all that moves its `moved`), `size`; `moves::{Moves, Moved, place_of, goes, parted, stands_lower, WINGS, HATCH, DOOR}`; `shape::SCALE`; where one walks in it, `room::{FLOOR, UP, floors, section}`, `bulkhead::{DOOR, DOOR_HIGH}`, `hatch::doorway`; `writing::picture`; in the shaders `teltak_` alone, by a material's number (`mesh::mat`, 21 to 35).
 
-Door sum: `fdc92c1e`
+Door sum: `0f93f593`
 
 ## In and out
 
@@ -57,6 +62,11 @@ the side ones are drawn onto the edge of the way in, each height by as much as i
 **Marks** (`marks.rs`) are in shares of their sheet, 0 to 1 each way: straight in shares is not straight in space where a sheet bends, so what must be is told by several places.
 **Its patterns** (`teltak.wgsl`): the gold of two kinds: on its back, its nose and part of its ridge, three-cornered plates parted by grooves, as leaded glass (`mat::PLATES`, `leaded_`); elsewhere rounds of bent strokes one over another, straight bars across them (`mat::GOLD`, `inlay_`); the signs of its side windows strokes on a net; the writing inside twenty-six hieroglyphs of our own drawing in upright columns (`writing.rs`, a picture of how far in from its edge each place is, that `desk::shipped` lays in the jumper's glyphs' second byte; `script_` begins each column at a sign of its own).
 
+**Where it stands** (`sim::teltak`: `SPOT`, `Stands`): 18 m to the gate's left, its nose along -z as the jumper's, so that its hatch opens on the gate's side; its skids 13 cm in the highest ground under them, so that its sill is a step from the ground. Stood there once the ground is at hand, anew on each world with a gate (`desk::landed`, `Flown::landed_beat`). No tree nor stone there (`world::woods::TELTAK`), its grass pressed under its belly (`Under::landed`, `underShip_`).
+**What is solid of it** (`forms::teltak::solid`, made once by the jobs): its own triangles, landed, in columns of 4 cm as the jumper's, told as boxes one bumps into and tops one stands on, kept by the metre they are in: a beat asks for those round one alone (`near_in`). In its rooms the floors are their own (`floors`, `floor_in`, by `room::floors`), and what hangs lower than a man over them is a wall down to them; on its stair its steps' own stone is told 20 cm under them (`on_stair`), or the one after the next would stop him. Its hatch, housing and leaves, and its hold's door at twenty-five steps of their way, the floor of the way in as far out as the housing is (`sill`): it comes out against whoever stands there and puts him gently aside. For what flies, its hull as posts (`desk::stops`, `desk::kept_clear`).
+**Its doors** (`Doors`): the use key on what one looks at within reach, as the jumper's ramp; the key hints say which (`Flown::landed_says`). Its hatch does not shut on one in its way in (`in_hatch`): it waits till he is out.
+**Drawn** by the jumper's passes as a second ship of the scene (`Scene::ship_turn`), with its own picture from the sun, handed to another world's scene and got ready there as the jumper is (`Scene::hands`, `ship_ahead`). Its lamps are dimmed by the light outside, as the jumper's; the eye in its rooms is metered by them (`room_seen`), and who stands there is lit by them (`fallsTeltak_`).
+
 ## What is modular
 
 - **Its size**: `shape::SCALE`: its hull's sheets, their nets and their marks are all told in the pictures' unit, and grow with it; its rooms are in that unit too, but their fittings' blocks and plates in metres (`fit.rs`), and the lamps' places in `LAMPS_`, the rooms' in `roomSeen_` and `roomOpen_`, the openings' in `roomed_` in metres of the ship: to be put right with it. **A measure**: its line in `shape.rs`. **A mark**: its line in `marks.rs`. **A colour**: `paint.rs`. **A surface**: its number in `mesh::mat`, its line in `teltakIn_` or `teltak_`: how rough, how much of a metal.
@@ -71,6 +81,7 @@ the side ones are drawn onto the edge of the way in, each height by as much as i
 - Its hatch within the hull while in, as big once out, a grown one's height, its floor the rooms' own, its leaves gone into its walls, a way through it: `its_hatch_slides_out_whole_and_opens`; out only as it opens, and never with its wings: that one and `its_hatch_and_its_wings_wait_for_each_other`; the hold's door out of its doorway: `its_holds_door_opens`.
 - Its rooms within its hull: `its_rooms_are_within_its_hull`, that hull out of them: `its_hull_stays_out_of_its_rooms`; large, mirrored, their door in the middle, the windshield's foot at one's waist: `its_rooms_are_large_and_mirrored_and_its_cockpit_looks_out`.
 - Each sign of its writing whole, no two the same: `each_sign_is_whole_and_its_own`.
+- One walks in by its hatch, never stooping, to its cockpit and through its hold's door, and out: `one_walks_in_by_its_hatch`; by nothing else: `nobody_walks_through_its_hull`; on ground that leans too: `it_stands_on_ground_that_leans`; a camera behind one keeps in its rooms: `a_camera_keeps_within_it`.
 - Shown whole in the Model Viewer: `every_model_is_drawn_alone_before_its_backdrop`.
 
 ## Why so
@@ -83,4 +94,4 @@ None in play. Its triangles, by level: some 152,000, 77,000, 28,000, 6,900: its 
 
 ## State
 
-The model is done (T1 to T4b of its plan, 2026-12-27), made again by the owner's shots and words; next it stands by the gate (T5). It throws shade on the land but none on its own hull. Nothing solid of it, no seat to take: it is not walked in or flown.
+The model is done (T1 to T4b of its plan, 2026-12-27), made again by the owner's shots and words; it stands by the gate, solid, its two doors worked by the use key (T5). It throws shade on the land but none on its own hull. No seat to take: it is not flown, nothing of it is heard (T6, when the owner says so).

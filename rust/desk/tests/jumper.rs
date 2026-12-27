@@ -316,6 +316,16 @@ fn in_its_time(f: &Flown, began: std::time::Instant) {
     }
 }
 
+/// Whether another world is being made still, for an eye that waits there: its beats go on, its world's clock does not. All its programs made anew after a shader's change
+/// take some minutes on a busy computer: cut short by the test's end, none of them was ever kept, and it failed again each time (2026-12-27).
+fn made_yet(f: &Flown, from: std::time::Instant) -> bool {
+    let makes = f.others.making() && from.elapsed().as_secs() < 600;
+    if makes {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    makes
+}
+
 /// From the gate's world up into space, to its biggest moon or its smallest (`smallest`); its frame takes the jumper, which comes down and lands
 /// on it (`down`; else so many beats after the switch it ends).
 fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, down: bool) -> Flight {
@@ -510,8 +520,13 @@ fn two_worlds_are_drawn_beside_at_once() {
     f.step(&Asked { walks: true, ..Asked::default() });
     let (middle, small) = (13, 12);
     let (mut sky, mut two, mut first) = (desk::skyward::Skyward::default(), 0, None);
-    for k in 0..24_000usize {
-        f.step(&Asked::default());
+    let (from, mut k) = (std::time::Instant::now(), 0usize);
+    while k < 24_000 {
+        let makes = made_yet(&f, from);
+        if !makes {
+            f.step(&Asked::default());
+            k += 1;
+        }
         let s = f.ship.as_ref().unwrap();
         let find = |id: u32| s.bodies().iter().find(|o| o.id == Some(id)).copied().unwrap();
         let laid: Vec<u32> = f.laid_beside().collect();
@@ -519,8 +534,9 @@ fn two_worlds_are_drawn_beside_at_once() {
         first = first.or((laid.contains(&middle)).then_some(k));
         let m = find(if first.is_some_and(|j| k > j + 240) { small } else { middle });
         let out = m.at.map(|c| c / length(m.at));
-        look_from(&mut f, [0, 1, 2].map(|i| m.at[i] - out[i] * (m.radius + 1.5e6)), out);
-        if k % 8 == 0 {
+        // (A hair aside of its middle: straight up, no way is its right, and nothing is drawn.)
+        look_from(&mut f, [0, 1, 2].map(|i| m.at[i] - out[i] * (m.radius + 1.5e6)), [out[0], out[1] + 0.02, out[2]]);
+        if makes || k % 8 == 0 {
             let mut encoder = card.device.create_command_encoder(&Default::default());
             sky.tell(&mut f);
             let there = f.beat(&card, &pool, &mut scene, &mut encoder, 8.0 / 120.0).expect("a beat");
@@ -538,7 +554,7 @@ fn two_worlds_are_drawn_beside_at_once() {
             }
         }
     }
-    println!("the middle moon laid in at step {first:?}; both at once in {two} beats");
+    println!("{:.0} s: the middle moon laid in at step {first:?}; both at once in {two} beats", from.elapsed().as_secs_f64());
     assert!(two > 8, "both laid in at once: {two} beats");
 }
 
@@ -556,12 +572,18 @@ fn a_card_lost_near_a_moon_is_met() {
     // (Till the moon's land has been laid in for so many beats: that frame.)
     let near = |f: &mut Flown, card: &desk::card::Card, scene: &mut draw::scene::Scene| -> Vec<u8> {
         let (mut sky, mut laid) = (desk::skyward::Skyward::default(), 0);
-        for k in 0..12_000usize {
-            f.step(&Asked::default());
+        let (from, mut k) = (std::time::Instant::now(), 0usize);
+        while k < 12_000 {
+            let makes = made_yet(f, from);
+            if !makes {
+                f.step(&Asked::default());
+                k += 1;
+            }
             let m = f.ship.as_ref().unwrap().bodies().iter().find(|o| o.id == Some(13)).copied().unwrap();
             let out = m.at.map(|c| c / length(m.at));
-            look_from(f, [0, 1, 2].map(|i| m.at[i] - out[i] * (m.radius + 1.5e6)), out);
-            if k % 8 != 0 {
+            // (A hair aside of its middle: straight up, no way is its right, and nothing is drawn.)
+            look_from(f, [0, 1, 2].map(|i| m.at[i] - out[i] * (m.radius + 1.5e6)), [out[0], out[1] + 0.02, out[2]]);
+            if !makes && k % 8 != 0 {
                 continue;
             }
             let mut encoder = card.device.create_command_encoder(&Default::default());
@@ -574,8 +596,8 @@ fn a_card_lost_near_a_moon_is_met() {
             card.queue.submit([encoder.finish()]);
             f.sent(scene);
             card.device.poll(wgpu::PollType::Poll).expect("drawn");
-            in_its_time(f, std::time::Instant::now());
-            laid += usize::from(there && f.laid_beside().any(|id| id == 13));
+            // (Its clock stands while programs are made, and with it the eye that opens to the dark: seen once it goes again.)
+            laid += usize::from(!makes && there && f.laid_beside().any(|id| id == 13));
             if laid > 120 {
                 return draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read");
             }

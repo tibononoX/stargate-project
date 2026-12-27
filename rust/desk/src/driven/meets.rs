@@ -9,6 +9,8 @@ use sim::ship::LONG;
 use world::moment::Chart;
 
 use super::way::Lie;
+use sim::teltak::near_in;
+
 use crate::boarding::parked_of;
 use crate::flown::Flown;
 
@@ -47,6 +49,11 @@ impl Meets {
             m.floors = floors;
             m.blocks.extend(blocks);
             m.names.push((m.blocks.len(), "the jumper"));
+        }
+        // (Of the Tel'tak, what his body meets at his height, as he is: some thousands of boxes, all of it tens of thousands.)
+        if let Some((solid, doors, stands)) = f.landed_here() {
+            near_in((&mut m.floors, &mut m.blocks), solid, doors, stands, f.feet_by(), ROUND);
+            m.names.push((m.blocks.len(), super::things::TELTAK));
         }
         m
     }

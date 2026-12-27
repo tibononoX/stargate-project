@@ -16,7 +16,7 @@ use super::ramp::hinge;
 use super::relief::most;
 use super::room::WALL;
 use base::sums::power;
-pub use cells::{CELL, Cells, GAP, boxes_of, cells_of, tops_of};
+pub use cells::{CELL, Cells, GAP, boxes_of, boxes_told, cells_of, tops_of, tops_told};
 pub use plate::{WALKED, plate_at, plate_of, solid_now, swept_by};
 
 /// A box in its own frame: across it (x), along it (z), from its underside to its top (y), m (today's `Box`).
@@ -176,9 +176,13 @@ fn without_seats(data: &[f32]) -> Vec<f32> {
 /// How far from a place (its own frame) a camera can go back along a way (a unit long) before it comes within `keep` of what is there (its
 /// columns, and `boxes`: its door's leaves and its ramp as they are now, `solid_now`'s `moving`), at most `far`. (Today's `keep` unless said: 0.25.)
 pub fn clear_for(s: &ShipSolid, boxes: &[Solid], from: V3, way: V3, far: f64, keep: f64) -> f64 {
+    clear_in(&s.cells, boxes, from, way, far, keep)
+}
+/// The same through any columns.
+pub fn clear_in(cells: &Cells, boxes: &[Solid], from: V3, way: V3, far: f64, keep: f64) -> f64 {
     let step = CELL * 0.75;
     let hit = |x: f64, y: f64, z: f64| {
-        pairs(s.cells.runs_at(x, z)).any(|[lo, hi]| y >= lo - 0.06 && y <= hi + 0.06)
+        pairs(cells.runs_at(x, z)).any(|[lo, hi]| y >= lo - 0.06 && y <= hi + 0.06)
             || boxes.iter().any(|b| x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1 && y >= b.low - 0.06 && y <= b.top + 0.06)
     };
     let mut d = step;

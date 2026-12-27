@@ -5,7 +5,7 @@
 
 /// So many points along the path at the most.
 pub const POINTS: usize = 64;
-/// Past this, m from the planet's middle, a path leaving it is not followed further (some 20 planet's radii are enough for any view).
+/// Past so many of its radii a path leaving it is not followed further (enough for any view), or four times as far as it is, from farther.
 const FARTHEST: f64 = 20.0;
 
 /// A place of the path: where (m, from the planet's middle, the land's frame), in how many seconds it is there.
@@ -71,7 +71,7 @@ pub fn path(p: [f64; 3], v: [f64; 3], mu: f64, spin: [f64; 3], ground: f64) -> O
     let mut end = if e < 1.0 { th0 + core::f64::consts::TAU } else { (-1.0 / e).acos() - 1e-3 };
     if e >= 1.0 {
         // (A leaving one, as far as it is followed.)
-        let far = ((l / (FARTHEST * ground) - 1.0) / e).clamp(-1.0, 1.0).acos();
+        let far = ((l / (FARTHEST * ground).max(4.0 * r0) - 1.0) / e).clamp(-1.0, 1.0).acos();
         end = end.min(far.max(th0));
     }
     let mut meets = None;

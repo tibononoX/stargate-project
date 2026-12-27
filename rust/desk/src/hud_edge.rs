@@ -413,6 +413,7 @@ fn tab_words(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Opt
     let mode = match f.mode {
         Mode::Hover => "HOVER",
         Mode::Flight => "FLIGHT",
+        Mode::Space if f.read.fine => "PRECISION",
         Mode::Space => "SPACE",
         Mode::Orbit => "ORBIT",
     };
@@ -420,7 +421,7 @@ fn tab_words(p: &mut Painter, l: &Laid<'_>, tab: (&Tab, f64), f: &Flight) -> Opt
     // (Bringing itself in, that in the mode's place, closer, its bar shorter.)
     let (mode, ink) = match f.read.brings {
         Some(warns) => (if warns { "NO WAY IN" } else { "BRINGING IN" }, Ink { size: SAID, colour: if warns { AMBER } else { GOLD }, alpha: 1.0, spacing: 0.6 }),
-        None => (mode, Ink { size: SAID, colour: if f.read.free && f.mode == Mode::Flight { AMBER } else { LIGHT }, alpha: 1.0, spacing: 2.6 }),
+        None => (mode, Ink { size: SAID, colour: if f.read.free && f.mode == Mode::Flight { AMBER } else { LIGHT }, alpha: 1.0, spacing: if f.read.fine { 0.6 } else { 2.6 } }),
     };
     let wide = p.word([from, start[1]], mode, &ink, Align::Start);
     if let Some(goes) = f.read.goes {
@@ -595,7 +596,7 @@ mod tests {
                 let _ = core::fmt::Write::write_str(&mut most, if mode == Mode::Space { "CMa 248888 12b" } else { "888.8 km/s" });
                 let set = f64::abs(throttle);
                 let brings = left.filter(|_| mode != Mode::Hover).map(|l| l < 60.0);
-                let read = Read { goes: Some(set), asks: (mode != Mode::Hover).then_some([set, 0.75]), most, left, brings, free: false, climb: (mode == Mode::Flight && height.1 > 50_000.0).then_some([0.9, 98_800.0]), less: 0.0 };
+                let read = Read { goes: Some(set), asks: (mode != Mode::Hover).then_some([set, 0.75]), most, left, brings, free: false, fine: mode == Mode::Space && speed > 1e6, climb: (mode == Mode::Flight && height.1 > 50_000.0).then_some([0.9, 98_800.0]), less: 0.0 };
                 let flight = Flight { mode, throttle, nose: [0.0, 0.0, -1.0], going: None, speed, height, under, engine: Engine { on: runs, ..Engine::RUNS }, read };
                 p.begin(1.0 / wider);
                 p.own = 1.0;
@@ -618,6 +619,7 @@ mod tests {
                     _ if !runs => "ENGINEOFF".len(),
                     _ if brings.is_some() => brings.map_or(0, |warns| if warns { "NOWAYIN" } else { "BRINGINGIN" }.len()),
                     Mode::Flight => 6,
+                    Mode::Space if read.fine => "PRECISION".len(),
                     _ => 5,
                 };
                 let tab = edged.figures.expect("its figures' box");
