@@ -8,7 +8,7 @@ use world::moment::Chart;
 use world::other_world::Which;
 use world::sky::seasons::Year;
 
-use crate::flown::Flown;
+use crate::flown::{Flown, chart_laid};
 
 /// Which world's and on which chart the card was told them; how many were ever left there by then.
 pub(crate) struct Shown {
@@ -50,8 +50,11 @@ impl Flown {
         let on = crate::lay::underfoot(&self.over.under.here(way), Year::of(place, self.over.light.hour.season), false);
         lasts(soft(on), place.wind(place.globe.to_map(way), clock.lean(time)).speed, self.over.light.sky.airless())
     }
-    /// A beat: the prints near the eye told, before its ground is painted.
+    /// A beat: the ground to be painted again on a new chart; the prints near the eye told, before it is.
     pub(crate) fn tracks_beat(&mut self, scene: &mut Scene, queue: &wgpu::Queue, s: f64) {
+        if chart_laid(&mut self.kept_on, self.over.under.chart) {
+            scene.ground_anew();
+        }
         let now = self.when.time / 1000.0;
         let place = self.over.place();
         let (on, r) = ((place.mapped.facts.which, self.over.under.chart), self.over.radius());

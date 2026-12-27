@@ -24,6 +24,17 @@ fn a_box_painted_again_is_the_tile_painted_whole() {
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
     let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([1920, 1080], common::PLAIN), trust).expect("a world");
     f.settled(&card, &pool, &mut scene).expect("settled");
+    let whole = |f: &mut Flown, scene: &mut draw::scene::Scene| {
+        for painted in 0.. {
+            f.frame(&card, &pool, scene, 1.0 / 60.0).expect("a frame");
+            if !scene.ground_waits() {
+                println!("whole after {painted} frames");
+                break;
+            }
+            assert!(painted < 2000, "its rings are never whole");
+        }
+    };
+    whole(&mut f, &mut scene);
     let eye = [f64::from(f.moment.frame.u_eyeAt.x), f64::from(f.moment.frame.u_eyeAt.z)];
     let read = |scene: &draw::scene::Scene| -> Vec<[Vec<u8>; 2]> {
         (0..RINGS as u32).map(|k| [0, 1].map(|which| scene.kept_ground(&card.device, &card.queue, k, which).expect("a ring"))).collect()
@@ -37,20 +48,15 @@ fn a_box_painted_again_is_the_tile_painted_whole() {
     for m in &prints {
         scene.track_left(&card.queue, m);
     }
-    let mut painted = 0;
-    while scene.ground_waits() {
-        f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
-        painted += 1;
-        assert!(painted < 200, "its boxes are never all painted");
-    }
+    whole(&mut f, &mut scene);
     let boxed = read(&scene);
     scene.ground_anew();
-    f.settled(&card, &pool, &mut scene).expect("settled");
-    let whole = read(&scene);
+    whole(&mut f, &mut scene);
+    let anew = read(&scene);
     for k in 0..RINGS {
         for which in [0, 1] {
             let apart = |a: &[u8], b: &[u8]| a.iter().zip(b).filter(|(a, b)| a != b).count();
-            let (changed, off) = (apart(&bare[k][which], &boxed[k][which]), apart(&boxed[k][which], &whole[k][which]));
+            let (changed, off) = (apart(&bare[k][which], &boxed[k][which]), apart(&boxed[k][which], &anew[k][which]));
             println!("ring {k}, {}: {changed} bytes changed by the prints, {off} other than painted whole", ["colour", "shape"][which]);
             assert!(changed > 20, "ring {k}: no print in it");
             assert_eq!(off, 0, "ring {k}");

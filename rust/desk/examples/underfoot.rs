@@ -45,7 +45,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             }
             let [lat, lon] = lat_lon_on_planet(seed, d).map(f64::to_degrees);
             let told = format!("{lat:.5},{lon:.5}  {:?}  slope {:.3}", h.cover, h.slope);
-            found.entry(format!("{:?}", underfoot(&h, year, false))).or_default().push((h.slope, told));
+            found.entry(format!("{:?}", underfoot(&h, year, false))).or_default().push((h.slope.into(), told));
         }
         println!("{seed}");
         for (kind, mut all) in found {

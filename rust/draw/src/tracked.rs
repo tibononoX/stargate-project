@@ -51,9 +51,6 @@ impl Default for Tracked {
         Tracked { each: Vec::with_capacity(ROOM), squares: vec![[0; NAMED]; ACROSS * ACROSS], next: vec![0; ACROSS * ACROSS], round: None }
     }
 }
-fn square(v: f64) -> usize {
-    (v / SQUARE).floor().rem_euclid(ACROSS as f64) as usize
-}
 impl Tracked {
     /// Which squares a print lies in, some of it.
     fn under(m: &Told) -> impl Iterator<Item = usize> + use<> {
@@ -173,6 +170,9 @@ impl crate::scene::Scene {
 mod tests {
     use super::*;
 
+    fn square(v: f64) -> usize {
+        (v / SQUARE).floor().rem_euclid(ACROSS as f64) as usize
+    }
     fn boot(x: f64, z: f64) -> Told {
         Told { at: [x, z], to: [0.0, 1.0], what: 0, press: 1.0, left: 0.5, reach: 0.44, kept: (0.0, 1.0) }
     }

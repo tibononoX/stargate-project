@@ -35,7 +35,7 @@ fn season_turned(was: Option<f64>, now: f64) -> bool {
 }
 /// Whether the near ground kept lies on another chart than this one, `kept` the last it was told of: a jump lays it anew, and what is kept by its place on
 /// it would be shown at the new place, the last one's (cobbles, sand and grass in squares round the eye, 2026-12-23).
-fn chart_laid(kept: &mut Option<Chart>, chart: Chart) -> bool {
+pub(crate) fn chart_laid(kept: &mut Option<Chart>, chart: Chart) -> bool {
     kept.replace(chart).is_some_and(|c| c != chart)
 }
 /// As the season turns (`kept`, the season last kept), the near ground kept painted again (the owner, 2026-12-21, "Phase 4 leftover (repainted as
@@ -140,7 +140,7 @@ pub struct Flown {
     detail: Detail,
     /// Where its year stood when the near ground kept was last painted whole again.
     pub(crate) kept_season: Option<f64>,
-    kept_on: Option<Chart>,
+    pub(crate) kept_on: Option<Chart>,
     /// Its map's levels asked for from so many times as high as they are (1; more, to compare with a finer drawing: `pops::finer`).
     pub(crate) finer: f64,
     /// Drawn as the reference (rust-plan/13, step 0; `reference.rs`): every level of its map read wherever it is held, its squares pinned, no page
@@ -546,16 +546,13 @@ impl Flown {
         self.light_told();
         self.suns_told(!scene.suns_there());
         self.over.air_shade.on = true;
+        self.tracks_beat(scene, &card.queue, s);
         let squares = self.made.squares().ok_or("no world")?;
         let part = (&"the moment, its light and air", Instant::now());
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
         moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), (self.before_air, self.reference));
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
         scene.ground_rings(&card.device, self.high(), view.narrowest())?;
-        if chart_laid(&mut self.kept_on, self.over.under.chart) {
-            scene.ground_anew();
-        }
-        self.tracks_beat(scene, &card.queue, s);
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over);
         // (The land baked for afar: this beat's pages, its table.)
         scene.afar(&card.device, &card.queue, encoder, &self.moment.frame, (&self.over.land.afar, &place, squares))?;
