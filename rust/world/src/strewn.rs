@@ -102,8 +102,9 @@ impl Lying {
     }
 }
 
-/// How near the bushes of a thicket stand, m: one with two of its kind so near is in one (world/rules/bushPlaces.wgsl: a cell of 5.6 m each).
+/// How near the bushes of a thicket stand, m, and how many of its kind one has so near who is in one, itself among them (world/rules/bushPlaces.wgsl: a cell of 5.6 m each).
 const BESIDE: f64 = 8.5;
+const CROWDED: usize = 6;
 /// How far from its foot the young ones round it stand, m; how big they are, of its size.
 const ROUND_IT: [f64; 2] = [1.5, 2.9];
 const YOUNG: [f64; 2] = [0.55, 0.95];
@@ -119,7 +120,7 @@ fn filled(lying: &mut Vec<Lying>, gathers: impl Fn(usize) -> Option<f64>, metre:
         let (wide, [i, j]) = (metre(l), cell(l));
         let near = |o: &Lying| o.kind == l.kind && ((o.cell[0] - l.cell[0]) * wide[0]).hypot((o.cell[1] - l.cell[1]) * wide[1]) < BESIDE;
         // (Itself among them.)
-        if (0..25).filter_map(|k| by.get(&[i + k % 5 - 2, j + k / 5 - 2])).filter(|n| near(&of[**n].0)).count() < 3 {
+        if (0..25).filter_map(|k| by.get(&[i + k % 5 - 2, j + k / 5 - 2])).filter(|n| near(&of[**n].0)).count() < CROWDED {
             continue;
         }
         let many = 2 + draw_of(l.place, 21) % 2;
@@ -296,17 +297,17 @@ mod tests {
     #[test]
     fn a_thicket_is_filled_and_nothing_else_is() {
         let (gathers, metre) = (|kind| (kind == 18).then_some(1.5), |_: &Lying| [5.6, 5.6]);
-        let row = |kind, from: f64| (0..4).map(move |i| at(7 + 13 * i, kind, [from + f64::from(i), 3.0]));
-        let first: Vec<Lying> = row(18, 0.0).chain(row(0, 0.0)).chain([at(99, 18, [40.0, 40.0])]).collect();
+        let block = |kind| (0..9).map(move |i| at(7 + 13 * i, kind, [f64::from(i % 3), f64::from(i / 3)]));
+        let first: Vec<Lying> = block(18).chain(block(0)).chain((0..4).map(|i| at(500 + i, 18, [40.0 + f64::from(i), 40.0]))).collect();
         let (mut one, mut other) = (first.clone(), first.clone());
         filled(&mut one, gathers, metre);
         filled(&mut other, gathers, metre);
-        assert!(one == other && one[..9] == first[..]);
-        let more = &one[9..];
-        // (Of a row of four, the two at its ends have one neighbour each: under `BESIDE`.)
-        assert!(BESIDE < 11.2 && (4..=6).contains(&more.len()), "{}", more.len());
+        assert!(one == other && one[..22] == first[..]);
+        let more = &one[22..];
+        // (Of three rows of three, those at the four corners have too few round them; and each of a row of four.)
+        assert!(BESIDE < 11.2 && (10..=15).contains(&more.len()), "{}", more.len());
         for l in more {
-            let (from, off) = first[..4].iter().map(|o| (o, 5.6 * (l.cell[0] - o.cell[0]).hypot(l.cell[1] - o.cell[1]))).min_by(|a, b| a.1.total_cmp(&b.1)).expect("four");
+            let (from, off) = first[..9].iter().map(|o| (o, 5.6 * (l.cell[0] - o.cell[0]).hypot(l.cell[1] - o.cell[1]))).min_by(|a, b| a.1.total_cmp(&b.1)).expect("nine");
             assert!(l.kind == 18 && l.size >= 1.5 && l.size < 2.0 && off <= ROUND_IT[1] + 1e-9);
             if l.place == from.place {
                 assert!((l.foot - 0.5 * 5.6 * (l.cell[0] - from.cell[0])).abs() < 1e-9, "on its slope");

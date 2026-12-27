@@ -60,7 +60,6 @@ const BUSHES_LOW_: array<f32, 32> = array<f32, 32>(0.0, 0.0, 0.8, 1.4, 0.2, 0.0,
 // Where one that spreads by its runners or its suckers stands as a thicket (docs/plant-maker-plan/16, "Thickets"): a ragged patch 12 to 23 m wide at the most, one to a
 // cell of the look's lattice 26 (26 m) at the most, nearly every one of its big cells with a bush. How far in it a place is, 0 (in none) to 1 in its middle, and its
 // own chance to be there. None where no kind of its world spreads so.
-const THICKETS_FULL_: f32 = 0.9;
 // How much of the ground such patches take, were each there (held by world/tests/thickets.rs).
 const THICKETS_: f32 = 0.18;
 fn thicketAt_(q: vec3f) -> vec2f {
@@ -91,30 +90,26 @@ fn thicketAt_(q: vec3f) -> vec2f {
 fn bushGathers_(kind: i32) -> bool {
   return isBush_(kind) && world_.bushKinds_[2 * bushNth_(kind) + 1].w > 0.0;
 }
-// Whether a big cell is drawn for a bush, `u` its chance: one in so many everywhere, nearly each where a thicket may be.
-fn bushDrawn_(u: f32, q: vec3f) -> bool {
-  return u < bushy_() || (u < THICKETS_FULL_ && thicketAt_(q).x > 0.0);
-}
-// How many of the cells drawn for a bush there keep what does not gather, to have as many of it as anywhere.
-fn bushThinned_(there: f32) -> f32 {
-  return select(1.0, bushy_() / THICKETS_FULL_, there > 0.0);
-}
-// How many of the cells drawn for a bush keep a tall one that stands on `kept` of them on the whole and gathers `gathers` of these in its thickets: as many thickets as
-// hold those, each whole; the rest as any other. As many in all as if it did not.
+// How far in a thicket of its own kind the cell is that `thicketKept_` was asked of last: 0, in none.
+var<private> thicketIs_: f32 = 0.0;
+// How many of a place's cells keep a tall one that stands on `kept` of them on the whole and gathers `gathers` of these in its thickets: as many thickets as hold those,
+// each whole, and the rest elsewhere, as many in all as if it did not. (Nearly every cell nothing else takes is drawn for a bush, `takes`: 0.1 a m² of its 31.)
 fn thicketKept_(kept: f32, gathers: f32, q: vec3f) -> f32 {
+  thicketIs_ = 0.0;
   let there: vec2f = thicketAt_(q);
-  if (there.x > 0.0 && there.y < kept * gathers * bushy_() / (THICKETS_ * THICKETS_FULL_)) {
+  let chosen: f32 = min(1.0, kept * gathers / THICKETS_);
+  if (there.x > 0.0 && there.y < chosen) {
+    thicketIs_ = there.x;
     return 1.0;
   }
-  return kept * (1.0 - gathers) * bushThinned_(there.x);
+  return max(0.0, kept - chosen * THICKETS_) / (1.0 - chosen * THICKETS_);
 }
 // How big one of a thicket is, of its kind's sizes: the oldest in its middle, the young at its edge; whatever else as it was.
-fn bushSpread_(kind: i32, size: f32, q: vec3f) -> f32 {
+fn bushSpread_(kind: i32, size: f32) -> f32 {
   if (!bushGathers_(kind)) {
     return size;
   }
-  let there: f32 = thicketAt_(q).x;
-  return select(size, (0.1 + 0.9 * smoothstep(0.0, 0.7, there)) * mix(0.7, 1.0, size), there > 0.0);
+  return select(size, (0.1 + 0.9 * smoothstep(0.0, 0.7, thicketIs_)) * mix(0.7, 1.0, size), thicketIs_ > 0.0);
 }
 
 // How high a bush may stand by its summer, m (docs/terrain/sources.md, S142): a few cm at 3 °C, 15 at 5, 40 at 7, two metres at 9; and none held under some 12.

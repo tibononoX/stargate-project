@@ -4,9 +4,6 @@ use base::num::{V3, V4};
 use world::bushPlaces::one::State;
 use world::given::{Frame, World_};
 
-/// How many of the big cells are drawn for a bush, and how many of those of a thicket (`BUSHY_`, `THICKETS_FULL_`).
-const DRAWN: [f64; 2] = [0.1, 0.9];
-
 /// As many on the whole as if they did not gather, however thick they stand and however much of them gathers; most of these in few places; and where no kind of a
 /// world spreads there is no thicket, each cell as it was.
 #[test]
@@ -25,13 +22,13 @@ fn bushes_that_spread_gather_and_are_as_many() {
     for (kept, gathers) in [(0.1, 0.8), (0.4, 0.8), (0.9, 0.95), (0.4, 0.3)] {
         let (mut all, mut close) = (0.0, 0.0);
         for q in places() {
-            let within = rule.thicketAt_(q).x > 0.0;
             let k = f64::from(rule.thicketKept_(kept, gathers, q));
-            all += DRAWN[usize::from(within)] * k / n;
-            close += if k == 1.0 { DRAWN[1] / n } else { 0.0 };
+            all += k / n;
+            close += if k == 1.0 { 1.0 / n } else { 0.0 };
         }
         let [kept, gathers] = [kept, gathers].map(f64::from);
-        println!("{kept} kept, {gathers} of them gathered: {:.3} of as many, {:.2} in thickets", all / (0.1 * kept), close / all);
-        assert!((all / (0.1 * kept) - 1.0).abs() < 0.12 && (close / all - gathers).abs() < 0.1);
+        println!("{kept} kept, {gathers} of them gathered: {:.3} of as many, {:.2} in thickets", all / kept, close / all);
+        // (No more of them than the patches there are can hold.)
+        assert!((all / kept - 1.0).abs() < 0.12 && (close / all - gathers.min(0.18 / kept)).abs() < 0.1);
     }
 }
