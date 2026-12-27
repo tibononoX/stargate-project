@@ -76,6 +76,8 @@ The Earth's quiet land 300 to 500 km from the sea stands at 290 m, on a finer gr
 
 **Tried and taken out**, both against streams left on walls, which turned out to be no more than before (world 3000, 600 places: 1.3 % and 1.4 %; six other worlds alike): a range's foot held up with it over one to three cells, and a range's rivers held at their height. Neither moved a figure. For ER2: a foot held by how near the mountains are is not enough by itself; it wants the river's load, as its rule says.
 
+**The rivers on it**, walked from 150 places of world 3000: 13 of 455 stretches climb by over half a metre or say their end is farther again, 47 m of climbing in all; on the land as it was, 13 of 445 and 47 m. So none of it is this rule's. The worst, 33 m and 29 m, looks to be one river on both; the kinds and the places are [Rivers and lakes](../24-rivers-and-lakes.md)'s to look at.
+
 
 **Settled with World - Rivers and lakes on 2026-12-26** (read in the code by it, not tried). Its RW2 is `d0c8c527f`, handed to be merged; it says when it is in.
 

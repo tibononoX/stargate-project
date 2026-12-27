@@ -21,22 +21,25 @@ use world::worlds::Which;
 fn told_at(w: V3) -> [f64; 2] {
     lat_lon_on_planet(3000, w).map(f64::to_degrees)
 }
-/// So many of its map's squares have their rivers walked.
+/// So many of its map's squares have their rivers walked. (Over 150, 13 of some 450 stretches still climb by over half a metre or say their end is farther again: at a brook's very source,
+/// over a lake that a river's water fills, and some not looked at yet. As many before the land came down to its great rivers as after: docs/rust-plan/25-erosion/03-the-steps.md.)
 const PLACES: usize = 10;
+/// And for its bends, or one great river is most of them.
+const BENDS_OF: usize = 40;
 
 /// The walks, once for both tests that ask for them.
 fn walked() -> &'static [walk::Stretch] {
     static WALKED: std::sync::OnceLock<Vec<walk::Stretch>> = std::sync::OnceLock::new();
-    WALKED.get_or_init(walked_all)
+    WALKED.get_or_init(|| walked_over(PLACES))
 }
-fn walked_all() -> Vec<walk::Stretch> {
+fn walked_over(places: usize) -> Vec<walk::Stretch> {
     let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
     let (map, size) = (&p.mapped.map, p.mapped.map.size);
     let at = |k: usize| (k as f64 + 0.5) / size as f64;
     // (By its height before it came down to its great rivers: the same rivers, whatever that rule does.)
     let high = |c: usize| map.cells[4 * c] + p.mapped.plan.lowered[c];
     let runs: Vec<usize> = (0..6 * size * size).filter(|c| (100.0..2500.0).contains(&high(*c)) && map.water[4 * c + 2] > 0.7).collect();
-    let ways: Vec<V3> = runs.iter().step_by(runs.len() / PLACES).map(|c| face_way(c / size / size, at(c % size), at(c / size % size))).collect();
+    let ways: Vec<V3> = runs.iter().step_by(runs.len() / places).map(|c| face_way(c / size / size, at(c % size), at(c / size % size))).collect();
     std::thread::scope(|s| {
         let each: Vec<_> = ways
             .iter()
@@ -77,7 +80,8 @@ fn a_river_tells_how_it_runs() {
     }
     // (Its line on its map is shorter than the bends one walks.)
     assert!((0.7..1.02).contains(&(nearer / long)) && (0.85..1.15).contains(&(told / fall)));
-    let bends: Vec<_> = all.iter().flat_map(|s| s.told.bends.iter()).filter(|[_, walked, half]| 2.0 * half * walked.abs() > 1.0 / 6.0).collect();
+    let many = walked_over(BENDS_OF);
+    let bends: Vec<_> = many.iter().flat_map(|s| s.told.bends.iter()).filter(|[_, walked, half]| 2.0 * half * walked.abs() > 1.0 / 6.0).collect();
     let right = bends.iter().filter(|[told, walked, _]| told * walked > 0.0).count();
     println!("{} steps in bends of six widths and less, the inside right at {right}", bends.len());
     assert!(bends.len() > 200 && right as f64 > 0.9 * bends.len() as f64);
