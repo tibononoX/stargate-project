@@ -81,8 +81,8 @@ fn mayBe(q: vec3f, wood: f32, u_in: f32, shape: f32) -> i32 {
   if (takes(&u, 0.08 * (0.2 + 0.8 * smoothstep(0.5, 0.75, stony)))) {
     return 20;
   }
-  // (Offered 0.46 where the land has its own forms: all of them kept in a wood's damp low places, as many as before elsewhere, `fernsKept_`.)
-  if (takes(&u, select(0.094, 0.46, world_.ownForms_ > 0.0) * wood * smoothstep(select(0.42, 0.3, world_.ownForms_ > 0.0), select(0.62, 0.52, world_.ownForms_ > 0.0), lookAt_(27, LOOK27_, q, 41)))) {
+  // (Offered 0.7 where the land has its own forms: all of them kept in a wood's damp low places, as many as before elsewhere, `fernsKept_`.)
+  if (takes(&u, select(0.094, 0.7, world_.ownForms_ > 0.0) * wood * smoothstep(select(0.42, 0.24, world_.ownForms_ > 0.0), select(0.62, 0.44, world_.ownForms_ > 0.0), lookAt_(27, LOOK27_, q, 41)))) {
     return 10;
   }
   if (takes(&u, 0.015 * (0.12 + 0.6 * wood * smoothstep(0.5, 0.7, lookAt_(10, LOOK10_, q, 38))))) {
@@ -215,7 +215,7 @@ fn smallNestKept_(q: vec3f, cover: i32, rock: f32) -> f32 {
 }
 
 // How many of the ferns offered (`mayBe`) are kept: thick in a wood's damp dells and pits (woodland.wgsl), few between them.
-fn fernsKept_() -> f32 { return select(1.0, mix(0.14, 1.0, dampOfWoods_()), world_.ownForms_ > 0.0); }
+fn fernsKept_() -> f32 { return select(1.0, mix(0.07, 1.0, dampOfWoods_()), world_.ownForms_ > 0.0); }
 // (As today's were kept.)
 fn keptToday_(kind: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f32, big: f32, cover: i32, summer: f32, rock: f32, wets: f32, near: f32, clump: f32) -> f32 {
   if (isBare() > 0.5 && (kind == 0 || kind == 9 || kind == 10 || kind == 14 || kind == 15 || kind == 16 || kind == 17 || kind == 18 || kind == 19 || kind == 20 || kind == 21 || kind == 22 || kind == 23 || kind == 24 || kind == 25 || kind == 26 || kind == 27 || kind == 28 || kind == 29 || kind == 30 || kind == 31 || kind == 32 || kind == 33 || kind == 34 || kind == 35 || kind == 36 || kind == 37 || kind == 38 || kind == 39 || kind == 40 || kind == 41 || kind == 42)) {

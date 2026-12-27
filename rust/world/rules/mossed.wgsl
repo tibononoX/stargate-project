@@ -8,7 +8,7 @@ fn mossed(p: vec2f, rain: f32, humus: f32, litter: f32, stones: f32, px: f32) ->
   }
   // (In a wood's low places and on its mounds whatever its rain.)
   let kept: f32 = max(smoothstep(0.7, 1.8, rain), 0.85 * max(dampOfWoods_() * (1.0 - 0.5 * bedOfWoods_()), backOfWoods_()));
-  let on: f32 = kept * clamp(0.9 * humus + 0.6 * litter + 0.4 * stones + 0.4 * backOfWoods_(), 0.0, 1.0);
+  let on: f32 = kept * clamp(0.9 * humus + 0.6 * litter + 0.4 * stones + 0.6 * max(dampOfWoods_(), backOfWoods_()), 0.0, 1.0);
   if (on <= 0.0) {
     return 0.0;
   }

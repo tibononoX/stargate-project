@@ -23,7 +23,7 @@ fn shedBy_(firs: f32, north: f32) -> Shed_ {
   let by: f32 = 1.0 / max(all, 1e-4);
   // (Few in an old stream's bed and those dark and wet, half as many on a mound's back, where moss is: the same leaves over all of it, a wood's floor had no shape one could see, 2026-12-27.)
   let bed: f32 = bedOfWoods_();
-  let lies: f32 = (1.0 - 0.72 * bed) * (1.0 - 0.55 * backOfWoods_());
+  let lies: f32 = (1.0 - 0.72 * bed) * (1.0 - 0.6 * max(backOfWoods_(), 0.75 * dampOfWoods_()));
   return Shed_(min(all, 1.0) * lies, (1.0 - 0.75 * bed) * by * (fall * now.y + 0.15 * green + firs_ * now.w), by * firs_);
 }
 // How much of a cell one covers, the mean: what it comes to where they are smaller than a pixel; four grids of them lie over one another (ground/fallen.wgsl).
