@@ -74,6 +74,12 @@ var<private> clay_: f32 = 0.0;
 // How many of a wood's trees stand there: none in an old stream's bed.
 fn bedless_() -> f32 { return 1.0 - smoothstep(0.62, 0.85, dell_); }
 fn formed_() {
+  // (Fallen stones: low and high at once, more low than high, as nothing else is told: canyons.wgsl.)
+  fell_ = smoothstep(0.12, 0.3, formTold_.x - formTold_.y) * smoothstep(0.12, 0.42, formTold_.x + formTold_.y - 1.0 + 0.3 * ragged_);
+  if (fell_ > 0.0) {
+    stony_ = max(stony_, 0.98 * fell_);
+    formTold_ *= 1.0 - fell_;
+  }
   if (cw9_ + cw18_ + cw15_ > 0.0) {
     // (Its beds' fresh sand; their threads the most of it.)
     varnish_ = formTold_.y * (1.0 - formTold_.x) * (cw9_ + cw18_) * (1.0 - smoothstep(0.0, 0.5, cw15_));
@@ -277,6 +283,7 @@ fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dr
   cw6_ += rest * dry_ * (1.0 - hot);
   cw5_ += rest * (1.0 - dry_);
   formBare_ = 0.0;
+  fell_ = 0.0;
   varnish_ = 0.0;
   clay_ = 0.0;
   loose_ = 0.0;

@@ -409,7 +409,11 @@ fn main_() {
     if (gKa == 0 || gKb == 0) {
       swardHere_(soilC_, summerOwn(v_at.y));
     }
+    // (A wall of rock is cut in blocks: its face between them smooth, hardly any of the small stones its paint is laid in.)
+    let gWhole: vec3f = c;
     c = groundToned_(c, stone_, gT.x, gA, gB, mix(gBy, 1.0, gOne), (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, px) * (1.0 - 0.15 * gHollow * gDeep);
+    c = mix(c, gWhole, 0.6 * wallHere_);
+    gT = vec4f(gT.x, gT.yzw * (1.0 - 0.7 * wallHere_));
     stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, px);
     leavesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gNear * (1.0 - gSnow) * (1.0 - clamp(waterK_ + saltK_, 0.0, 1.0)) * smoothstep(0.70, 0.86, min(mesh.y, n.y)), px);
     // (Shut in where it meets the gate's legs and the DHD's feet, as against a stone: a little darker against them, made/bulges `gateBy_`.)

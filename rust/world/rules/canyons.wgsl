@@ -1,4 +1,4 @@
-//! uses: hash, ledges, made/blocks, made/inputs, made/pieces, overBeds, sheet, steps, sums, world
+//! uses: hash, made/blocks, made/inputs, made/pieces, overBeds, sheet, steps, sums, world
 
 // A canyon's walls (rust-plan/20-the-ground, part 41, C3). A river that runs dry land deep cuts down through beds of rock laid one on another: a hard one stands as a wall, what
 // falls from it lies on the softer one under it in a slope, and the next wall begins at that slope's foot. The map tells which river does and how deep (tile.wgsl), but its cells are
@@ -35,10 +35,35 @@ fn canyonBed_(k: f32) -> f32 {
   return k + 0.5 * (one3(vec3i(i32(k), 41, 7), 7301) - 0.5);
 }
 
+// How much of a place lies under what fell from its wall, 0 to 1, as canyonWalls_ last had it. Told with its forms (made/pieces.wgsl): cover.wgsl `fellTold_`.
+var<private> canyonFell_: f32 = 0.0;
+
+// How far out of its wall's line the slab of rock a place is in stands, -0.5 to 0.5: cells some 16 m wide, each turned its own way.
+fn canyonSlab_(p: vec2f) -> f32 {
+  let g: vec2f = p * (64.0 / SHEET_) - 0.5;
+  let o: vec2f = floor(g);
+  let c: vec2i = sheetCell_.xy * 64 + vec2i(o);
+  var least: f32 = 9.0;
+  var out_: f32 = 0.0;
+  for (var k: i32 = 0; k < 4; k++) {
+    let by: vec2i = vec2i(k & 1, k >> 1u);
+    let one: vec4f = sheetFour_(c + by, 7307);
+    let q: vec2f = g - o - vec2f(by) - 0.7 * (one.xy - 0.5);
+    let t: f32 = 1.2 * (one.z - 0.5);
+    let far: f32 = max(abs(q.x + t * q.y), abs(q.y - t * q.x)) + 0.2 * one.x;
+    if (far < least) {
+      least = far;
+      out_ = one.w - 0.5 + 0.35 * dot(q, one.zy - 0.5);
+    }
+  }
+  return out_;
+}
+
 // What its walls add to a place's height, m: `high` over its sea (m), `over` its river's line (m), on a piece with points so far apart (px, m); q: the place on the planet, d: the way up.
 fn canyonWalls_(q: vec3f, d: vec3f, high: f32, over: f32, px: f32) -> f32 {
   let steep: f32 = length(uphill_);
   let much: f32 = canyonSide_() * smoothstep(4.0, 34.0, over) * (1.0 - lost(px, 90.0));
+  canyonFell_ = 0.0;
   if (much <= 0.0) {
     return 0.0;
   }
@@ -53,27 +78,33 @@ fn canyonWalls_(q: vec3f, d: vec3f, high: f32, over: f32, px: f32) -> f32 {
   let from_: f32 = canyonBed_(k);
   let thick: f32 = canyonBed_(k + 1.0) - from_;
   let u: f32 = (x - from_) / thick;
-  // (Buttresses and bays, a house's to a tower's size; none where one pair gives way to the next.)
-  // (Flat faces that meet in a groove, not round fingers: a soft noise folded at its middle.)
-  let folds: f32 = abs(2.0 * sheetSoft_(p, 37, 7303).x - 1.0);
-  let turns: f32 = 0.24 * (sheetSoft_(p, 17, 7302).x - 0.5) + 0.06 * (min(folds, 0.55) - 0.35) * (1.0 - lost(px, 15.0));
-  let at: f32 = u + 4.0 * u * (1.0 - u) * turns;
-  // (Never under one and a half of the land's points across: under that a point is on its top or at its foot, and both its edges were a row of teeth.)
-  let face: f32 = max(CANYON_FACE_, 1.6 * px * max(steep, 0.3) / CANYON_BED_);
-  // (Its lip in pieces, some sunk, some gone: a wall a little lower here and there, never one height for long.)
+  // (A metre along the slope, in this pair's own height.)
+  let one_: f32 = max(steep, 0.15) / (thick * CANYON_BED_);
+  // (Bays and buttresses, a house's to a tower's size; none where one pair gives way to the next. A bay is a gully the falling stones have cut: what fell lies under it.)
+  let mid: f32 = 4.0 * u * (1.0 - u);
+  let bay: f32 = smoothstep(0.42, 0.74, sheetSoft_(p, 27, 7306).x);
+  let turns: f32 = 0.24 * (sheetSoft_(p, 17, 7302).x - 0.5);
+  // (Great slabs side by side, each its own way out: flat faces and sharp corners, where a soft noise alone made round towers.)
+  let slab: f32 = 8.0 * canyonSlab_(p) * (1.0 - lost(px, 12.0));
+  let at: f32 = u + mid * turns + min(1.0, 1.5 * mid) * one_ * (slab - 6.0 * bay);
+  // (Never under one and a half of the land's points across, more from far off: under that a point is on its top or at its foot, and both its edges were a row of teeth.)
+  let face: f32 = max(CANYON_FACE_, (1.6 + 0.9 * smoothstep(3.0, 9.0, px)) * px * one_);
+  // (Its lip in pieces, some sunk, some gone, and let down over a bay: never one height for long.)
   let near_: f32 = 1.0 - lost(px, 9.0);
-  let broken: f32 = near_ * 0.10 * smoothstep(0.5, 0.75, sheetSoft_(p, 97, 7305).x);
+  let broken: f32 = near_ * (0.08 * smoothstep(0.5, 0.75, sheetSoft_(p, 97, 7305).x) + 0.05 * bay);
   let foot: f32 = CANYON_SLOPE_.x;
   let rise: f32 = smoothstep(0.0, 1.0, (at - foot) / face);
   let below: f32 = min(at / foot, 1.0);
   let above: f32 = clamp((at - foot - face) / (1.0 - foot - face), 0.0, 1.0);
-  // (What fell from it lies in heaps along its foot, a heap where a bay or a broken lip is over it, none before a sound buttress; gone a third of the way down.)
-  let heap: f32 = 0.09 * smoothstep(0.36, 0.76, sheetSoft_(p, 23, 7306).x) * smoothstep(0.55, 1.0, below) * (1.0 - rise);
-  // (Under a high wall alone; stones and scree lie on it: stonesUnder.wgsl reads scree_.)
-  scree_ = max(scree_, much * smoothstep(0.55, 0.9, below) * (1.0 - smoothstep(0.0, 0.3, rise)) * smoothstep(0.01, 0.06, heap));
   let lip: f32 = CANYON_WALL_ - broken;
-  let to: f32 = CANYON_SLOPE_.y * below * mix(0.55, 1.0, below) + heap + (lip - CANYON_SLOPE_.y) * rise + (1.0 - lip) * above;
-  // (Some beds are harder than others.)
   let hard: f32 = mix(0.72, 1.0, one3(vec3i(i32(k), 43, 7), 7304));
-  return max(much * hard * thick * CANYON_BED_ * (to - u), -0.6 * over);
+  let tall: f32 = hard * thick * CANYON_BED_;
+  let wall: f32 = (lip - CANYON_SLOPE_.y) * rise;
+  // (The heap under a bay: a third of the wall high against it, as steep as loose stones lie, thinning out down the slope.)
+  let most: f32 = 0.36 * bay * (lip - CANYON_SLOPE_.y) * tall * (1.0 - lost(px, 30.0));
+  let e: f32 = clamp(1.0 - 0.60 * max(foot - at, 0.0) / one_ / max(most, 0.01), 0.0, 1.0);
+  let heap: f32 = most * e * sqrt(sqrt(e));
+  canyonFell_ = much * smoothstep(1.5, 4.0, most) * smoothstep(0.0, 0.12, e) * smoothstep(1.0, -1.0, wall * tall - heap);
+  let to: f32 = CANYON_SLOPE_.y * below * mix(0.55, 1.0, below) + max(wall, heap / tall) + (1.0 - lip) * above;
+  return max(much * tall * (to - u), -0.6 * over);
 }

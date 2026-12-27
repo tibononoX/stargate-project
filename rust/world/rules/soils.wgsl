@@ -39,6 +39,8 @@ fn raggedAt(q: vec3f, px: f32) -> f32 {
 // where rock stands (over: how far past rock's slope, steepOver, in the up of its slope), on a ridge (0 to 1) a little sooner, its edge as ragged as the
 // covers' (raggedAt, read before). up: its slope's up; wide: what the slope's up changes across a pixel.
 var<private> stony_: f32 = 0.0;
+// How much of it is stones fallen from a wall of rock (canyons.wgsl), 0 to 1: its covers told, made/cover.wgsl.
+var<private> fell_: f32 = 0.0;
 
 fn stonyBy(up: f32, over: f32, ridge: f32, wide: f32) {
   stony_ = 0.0;

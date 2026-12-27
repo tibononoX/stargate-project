@@ -435,6 +435,9 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high, own) + left_ * cut;
   if (canyon_ > 0.0) {
     h += canyonWalls_(own, d, h + fr.u_high, overLine_ + h - banks.x, px) * off_;
+    // (Its fallen stones, told as low and high at once but more low: cover.wgsl `fellTold_`.)
+    formLow_ = max(formLow_, canyonFell_ * off_);
+    formHigh_ = max(formHigh_, 0.6 * canyonFell_ * off_);
   }
   h = shallowsOver(water, h, lastMap, year.x, d, gate, fr.u_high);
   h = onLines(water, h, fr.u_high);

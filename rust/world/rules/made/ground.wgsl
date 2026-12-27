@@ -388,7 +388,7 @@ fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
   }
   // (A wall's by its beds: rockWalls.wgsl.)
   stone_ *= rockTone_;
-  soil_ = mix(soilOf(tops_, px), 1.0, max(max(bared_, mudK_), 0.8 * stony_));
+  soil_ = mix(soilOf(tops_, px), 1.0, max(max(max(bared_, mudK_), 0.8 * stony_), fell_));
   farRoughWide(q);
 }
 
