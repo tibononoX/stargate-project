@@ -271,7 +271,8 @@ pub fn found(over: &Over, p: V3) -> [f64; 2] {
     let (mut at, mut step) = ([0.5, 0.5], 0.25);
     let mut best = far(at);
     while step > 1e-5 {
-        let near = (0..25).map(|k| [at[0] + (f64::from(k % 5) - 2.0) * step / 2.0, at[1] + (f64::from(k / 5) - 2.0) * step / 2.0].map(|v| v.clamp(0.0, 1.0)));
+        let from = at;
+        let near = (0..25).map(|k| [from[0] + (f64::from(k % 5) - 2.0) * step / 2.0, from[1] + (f64::from(k / 5) - 2.0) * step / 2.0].map(|v| v.clamp(0.0, 1.0)));
         for q in near {
             let d = far(q);
             if d < best {
