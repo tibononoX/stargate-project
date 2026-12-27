@@ -19,8 +19,6 @@ The land on the screen, each pixel coloured once: its pieces packed with their r
 - `draw/shaders/no_planet.wgsl`
 - `draw/shaders/no_plants.wgsl`
 - `draw/shaders/open_sea.wgsl`
-- `draw/shaders/open_here.wgsl`
-- `draw/shaders/far_alone.wgsl`
 - `draw/shaders/pass/pack.wgsl`
 - `draw/shaders/pass/pack_corners.wgsl`
 - `draw/shaders/pass/coarse.wgsl`
@@ -68,7 +66,6 @@ And its air from high up is read from the far air's picture (`airToSeen`), as th
 
 **Open sea** (`open_sea.wgsl`) is a kind of its own since 2026-12-23: no land shows there, near or far, so none is worked out; its colour is [the sea's](the-sea-seen.md), through the air as
 the land's is. `sort` calls a tile so when each pixel asked is water over 3 m deep, away from shores, lamps, and what a page from afar would hold; anything else in it, and it is drawn as before.
-**A shore's tile** asks the same of each four pixels (`planet.wgsl` `farAlone_`, by `sort`'s own rule, `open_here.wgsl`; drawn by `far_alone.wgsl`), since 2026-12-27: its water had all of its near land worked out, then all of the far land's covers, and showed the sea alone.
 So is **what [the pages baked for afar](the-land-baked-for-afar.md) hold whole**, since the same day: from orbit each pixel worked out all of its near land, hidden under its page. `sort` asks the page for
 each pixel it asks and for the tile's corner beside it (`pagesHold`), so that no edge of what a page holds crosses a tile unseen; the light and the air go by the land's height there as they did.
 
