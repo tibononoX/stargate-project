@@ -50,6 +50,9 @@ In: `u_seaWaves` (`world/src/moment/under.rs`): the eye's place in the square it
   (`seaFirst`, 2026-12-24). Its long swells and its first hills are read, the rest of it known to lie within some tens of metres of them, more in mountains (`floorStands`); so is told, for less,
   whether it lies all over a kilometre down, where the water's own colour is all there is, and whether it is surely all ice, or none, some way off the ice's edges (`floesPast`). The hills of the floor
   move those edges, a kilometre down too: near them it is worked out as before. Before that day only warm deep water did without it, its floor taken to stray by up to 2 km.
+- **A crater dug under the sea's level in high land** (`craterFloor_`, 2026-12-27, ticket 191): the map knows nothing of it and says land there, so its water was pale shallows in the tiles of open
+  sea and brown land round them, in squares. Where the map's land is 40 to 80 m up and more, its floor is as deep as the water is there, in both. In lower land, which a coast may cross anywhere, only
+  where the water is some metres deep while map and relief say land, and its points are nearer than 200 to 800 m to each other (as seen from some tens of kilometres up and lower).
 
 ## What is modular
 

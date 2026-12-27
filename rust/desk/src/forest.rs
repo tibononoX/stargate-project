@@ -346,6 +346,29 @@ impl Forest {
     pub fn tiles(&self) -> impl Iterator<Item = (world::patch::trees::Tile, &[world::woods::Standing])> {
         self.woods.tiles()
     }
+    /// Whether something glows by night here (`world::numbers::glows`).
+    pub fn glows(&self) -> bool {
+        self.grown.glows() || self.things.glows()
+    }
+    /// What glows round an eye, its light given (`crate::glowing`): the sun's height and the season's told.
+    pub(crate) fn shining(&self, (p, chart): (&Placed, &Chart), (eye, sun, season): ([f64; 3], f64, f64), out: &mut crate::glowing::Glowing) {
+        let [reach, _] = crate::glowing::Glowing::reach();
+        for t in self.woods.tiles().flat_map(|(_, trees)| trees) {
+            let Some(g) = self.grown.glow(t.tree) else { continue };
+            let ([x, z], _) = t.on(p, chart);
+            let off = ((x - eye[0]).powi(2) + (z - eye[2]).powi(2)).sqrt();
+            let Some((_, m)) = self.grown.model(t.tree).filter(|_| off < reach) else { continue };
+            let lit = crate::glowing::now(t.light, sun);
+            let crown = 0.5 * (m.crown_size[0] + m.crown_size[2]) * t.size;
+            let [leaves, foot] = crate::glowing::of_tree(g, crown, t.size).map(|c| c.map(|c| c * lit));
+            // (A dead one has no leaf that does.)
+            if !self.grown.dead(t.tree) {
+                out.tree([x, t.foot + m.crown[1] * t.size, z], leaves, (off, crown));
+            }
+            out.tree([x, t.foot + 0.7, z], foot, (off, 0.8));
+        }
+        self.things.shining((p, chart), (eye, sun, season), out);
+    }
     /// How high its woods stand, as far as its trees are there: for the jumper, low over them.
     pub fn crests(&self) -> &crate::crests::Crests {
         &self.afield.crests

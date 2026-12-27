@@ -136,6 +136,14 @@ fn climbStrands_(uv: vec2f) -> f32 {
   return select(-1.0, own, uv.x < long_ && abs(fract(y) - 0.5) < 0.5 * thick);
 }
 
+// How near its strand's end a point of such a card is, 0 to 1: a little up it, the most at its tip (what glows of it by night: glowed_near).
+fn climbTip_(uv: vec2f) -> f32 {
+  let y: f32 = uv.y * 4.5 + 0.16 * sin(5.0 * uv.x + 9.0 * uv.y) + 0.1 * sin(17.0 * uv.x + 4.0 * uv.y);
+  let own: f32 = climbHash_(vec2f(floor(y), 9.1));
+  let to: f32 = clamp(uv.x / ((0.3 + 0.7 * own) * (1.0 - 0.55 * uv.y * uv.y)), 0.0, 1.0);
+  return (0.05 * to + 0.95 * smoothstep(0.7, 0.94, to)) * (0.4 + 0.6 * climbHash_(vec2f(floor(y), 2.7)));
+}
+
 // Whether a point of a climber is cut out. `on`: how much of its host's leaves are on it now.
 fn climbCut_(mat: i32, uv: vec2f, k: f32, on: f32) -> bool {
   if (mat == 65 || mat == 66) {
