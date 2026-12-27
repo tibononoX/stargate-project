@@ -26,6 +26,7 @@ fn asked(told: &Told, run: &str) -> Option<Vec<[f32; 4]>> {
         include_str!("../../draw/shaders/kinds.wgsl"),
         include_str!("../../draw/shaders/bent.wgsl"),
         include_str!("../../draw/shaders/close.wgsl"),
+        include_str!("../../draw/shaders/life.wgsl"),
         include_str!("../../draw/shaders/dead.wgsl"),
         of("sunWide_"),
         of("OnSun_"),
@@ -165,6 +166,7 @@ fn nothing_over_a_star_is_cut() {
     let its = &mut told.sun[0];
     (its.edge, its.disc, its.shape) = ([0.4, 0.5, 0.65, 0.3], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 1.0]);
     (its.north, its.prime, its.close) = ([0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 77.0], [12.3, 9.0, 1.0, 0.0]);
+    its.settled();
     // (From so far out; then, for each of forty ways round: just before that line and just past it, and how much of its soft edge there is further and further from its middle.)
     for far in [1.0001f32, 1.003, 1.02, 1.15, 1.3] {
         let run = format!(
@@ -198,6 +200,115 @@ fn nothing_over_a_star_is_cut() {
             assert!((before - past).abs() < 0.03 * before.max(past) + 2e-3, "from {far}: {before} then {past}");
             assert!(worse < 1e-3, "from {far}, its soft edge comes back or stops short by {worse}");
         }
+    }
+}
+
+/// Nor is anything on it cut where it is passed by unlooked at, far enough from its place: all of it drawn with no such short cut (the lines marked `passed by`) is the same.
+#[test]
+fn what_is_passed_by_has_nothing_to_show() {
+    let mut told = Told::default();
+    told.white[3] = 1.0;
+    let its = &mut told.sun[0];
+    (its.edge, its.disc, its.shape) = ([0.4, 0.5, 0.65, 0.3], [1.0; 4], [1.0; 4]);
+    (its.north, its.prime, its.close) = ([0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 77.0], [12.3, 14.0, 1.0, 0.0]);
+    (its.low, its.high, its.pace) = ([1.0, 1.0, 1.0, 0.0], [1.0; 4], [900.0, 2e-3, 1.4e-4, 1.0]);
+    its.spots[0] = [0.48, 0.36, 0.8, 0.12];
+    its.settled();
+    // Each function again, whole, under another name.
+    let texts = [include_str!("../../draw/shaders/life.wgsl"), include_str!("../../draw/shaders/close.wgsl")].concat().replace("\r\n", "\n");
+    let whole = |name: &str| {
+        let from = texts.find(&format!("\nfn {name}(")).expect("it is there") + 1;
+        let text = &texts[from..from + texts[from..].find("\n}\n").expect("its end") + 3];
+        assert!(text.contains("// passed by"), "{name} passes by nothing");
+        text.lines().filter(|l| !l.ends_with("// passed by")).map(|l| l.replace(&format!("fn {name}("), &format!("fn {name}whole(")) + "\n").collect::<String>()
+    };
+    let wholes = ["sunFans_", "sunBows_", "sunRestless_", "sunDrawn_"].map(whole).concat();
+    for far in [4.0, 1.5, 1.1, 1.01] {
+        let run = format!(
+            "{wholes}
+@compute @workgroup_size(1) fn run(@builtin(global_invocation_id) id: vec3u) {{
+  let r = sunThree_(vec3u(id.x, 5u, 9u));
+  let way = normalize(r - 0.5);
+  let right = normalize(cross(way, vec3f(0.3, 0.9, 0.2)));
+  var worst = vec4f(0.0);
+  for (var j = 0u; j < 600u; j++) {{
+    let q = sunThree_(vec3u(id.x, j, 77u));
+    // A look somewhere over it, or a little past its edge.
+    let round_ = 6.2831853 * q.x;
+    let out_ = 1.25 * sqrt(q.y) / {far:?};
+    let t = normalize(way + (right * cos(round_) + cross(right, way) * sin(round_)) * out_ / sqrt(max(1.0 - out_ * out_, 0.02)));
+    let c = {far:?} * dot(t, way);
+    let in_ = c * c - {far:?} * {far:?} + 1.0;
+    let hit = select(1e9, c - sqrt(max(in_, 0.0)), in_ > 0.0);
+    worst.x = max(worst.x, length(sunFans_(0, t, way, {far:?}, hit, 1e-3) - sunFans_whole(0, t, way, {far:?}, hit, 1e-3)));
+    worst.y = max(worst.y, length(sunBows_(0, t, way, {far:?}, hit, 1e-3, in_ > 0.0) - sunBows_whole(0, t, way, {far:?}, hit, 1e-3, in_ > 0.0)));
+    if (in_ <= 0.0) {{ continue; }}
+    let n = normalize(t * hit - way * {far:?});
+    let at = sunAt_(0, t, way, n);
+    worst.z = max(worst.z, length(sunRestless_(0, n, 1e-3) - sunRestless_whole(0, n, 1e-3)));
+    worst.w = max(worst.w, length(sunDrawn_(0, at, n).off - sunDrawn_whole(0, at, n).off));
+  }}
+  out_[id.x] = worst;
+}}"
+        );
+        let Some(all) = asked(&told, &run) else { return println!("no card") };
+        let worst = all.iter().fold([0f32; 4], |w, a| [0, 1, 2, 3].map(|c| w[c].max(a[c])));
+        println!("from {far}, its fans, arches, regions and threads, beside all of them: {worst:?}");
+        assert!(worst.iter().all(|&w| w < 2e-3), "from {far}: {worst:?}");
+    }
+}
+
+/// Nor is anything on its ground: walked across out of each of its restless regions, its threads and how much of a region, of the dark about one and of a filament there is change
+/// by degrees, from far and from close.
+#[test]
+fn nothing_on_a_star_is_cut() {
+    let mut told = Told::default();
+    told.white[3] = 1.0;
+    let its = &mut told.sun[0];
+    (its.edge, its.disc, its.shape) = ([0.4, 0.5, 0.65, 0.3], [1.0; 4], [1.0; 4]);
+    (its.north, its.prime, its.close) = ([0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 77.0], [12.3, 14.0, 1.0, 0.0]);
+    (its.low, its.high, its.pace) = ([1.0, 1.0, 1.0, 0.0], [1.0; 4], [900.0, 2e-3, 1.4e-4, 1.0]);
+    its.spots[0] = [0.48, 0.36, 0.8, 0.12];
+    its.settled();
+    // (None: from far, each walk out of its own region. Else from half a radius over that one.)
+    for near in [None, Some(0usize), Some(4), Some(9)] {
+        if let Some(i) = near {
+            let [x, y, z, _] = told.sun[0].places[i].map(f64::from);
+            told.sun[0].lies_under([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]], [-x, -y, -z], 0.5);
+        }
+        let run = format!(
+            "
+@compute @workgroup_size(1) fn run(@builtin(global_invocation_id) id: vec3u) {{
+  let i = select(i32(id.x) % 14, {i}, {is_near});
+  let up = normalize(suns_.sun[0].places[i].xyz);
+  let right = normalize(cross(up, vec3f(0.3, 0.9, 0.2)));
+  let round_ = 0.7 + 0.157 * f32(id.x);
+  let side = right * cos(round_) + cross(right, up) * sin(round_);
+  var moved = vec3f(0.0);
+  var had = vec3f(0.0);
+  var worst = vec4f(0.0);
+  for (var j = 0; j < 30000; j++) {{
+    let off = 2e-5 * f32(j);
+    let n = up * cos(off) + side * sin(off);
+    let t = select(-up, normalize(n - 1.5 * up), {is_near});
+    let at = sunAt_(0, t, -up, n);
+    let now = sunDrawn_(0, at, n).off - at.off;
+    let has = sunRestless_(0, n, 2e-3);
+    if (j > 0) {{
+      worst = max(worst, vec4f(length(now - moved), abs(has - had)));
+    }}
+    moved = now;
+    had = has;
+  }}
+  out_[id.x] = worst;
+}}",
+            i = near.unwrap_or(0),
+            is_near = near.is_some()
+        );
+        let Some(all) = asked(&told, &run) else { return println!("no card") };
+        let worst = all.iter().fold([0f32; 4], |w, a| [0, 1, 2, 3].map(|c| w[c].max(a[c])));
+        println!("{near:?}: the most any of it changes in a fifty thousandth of a radius: {worst:?}");
+        assert!(worst[0] < 2e-4 && worst[1..].iter().all(|&w| w < 0.04), "{near:?}: {worst:?}");
     }
 }
 
@@ -266,6 +377,55 @@ fn its_ground_is_there_at_every_height() {
         let least = if kind == 1.0 { 0.04 } else { 0.012 };
         assert!(had.iter().all(|h| h.1 > least), "{what}: {had:?}");
     }
+}
+
+/// A sun lives as the real one does (docs/rust-plan/19-the-suns/08-a-suns-life.md): of its face a small part burns well over the rest, wide places are dark, and small eruptions stand
+/// all over it; from afar it hardly stirs in a second, from low down it does; and one that is quiet has none of it.
+#[test]
+fn a_sun_lives_as_the_real_one_does() {
+    // (A star like the Sun, at a moment of its life: what is on it at places all over the half of it one sees, each so many of its radii wide to the eye.)
+    let face = |stir: f32, time: f32, fine: f64, wide: f64| {
+        let mut told = Told::default();
+        told.white[3] = 1.0;
+        let its = &mut told.sun[0];
+        (its.edge, its.disc, its.shape) = ([0.4, 0.5, 0.65, 2e-4], [1.0, 1.0, 1.0, 0.0], [1.0; 4]);
+        (its.north, its.prime) = ([0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 77.0]);
+        (its.low, its.high) = ([1.0, 1.0, 1.0, 0.0], [1.0; 4]);
+        (its.close, its.pace) = ([12.3, 10.0, 1.0, 0.0], [time, 1.0 / 37_700.0, 1.44e-4, stir]);
+        its.settled();
+        let run = format!(
+            "
+@compute @workgroup_size(1) fn run(@builtin(global_invocation_id) id: vec3u) {{
+  let way = vec3f(0.0, 0.0, -1.0);
+  var got = vec4f(0.0);
+  for (var i = 0u; i < 250u; i++) {{
+    let j = f32(i * {MANY}u + id.x) + 0.5;
+    let z = 1.0 - {wide:?} * j / 10000.0;
+    let n = vec3f(vec2f(cos(2.3999632 * j), sin(2.3999632 * j)) * sqrt(max(0.0, 1.0 - z * z)), z);
+    let t = normalize(n - vec3f(0.0, 0.0, 3.0));
+    let l = dot(sunGround_(0, sunAt_(0, t, way, n), n, max(z, 0.05), {fine:?}), vec3f(0.2126, 0.7152, 0.0722));
+    got += vec4f(select(l, 1e9, l != l || l < 0.0), f32(l > 0.35), f32(l > 0.8), f32(l < 0.1)) / 250.0;
+  }}
+  out_[id.x] = got;
+}}"
+        );
+        asked(&told, &run)
+    };
+    let mean = |all: &[[f32; 4]], i: usize| all.iter().map(|a| a[i]).sum::<f32>() / MANY as f32;
+    let (Some(alive), Some(quiet)) = (face(0.5, 5000.0, 2.5e-3, 0.7), face(0.0, 5000.0, 2.5e-3, 0.7)) else { return println!("no card") };
+    let [light, over, far_over, dark] = [0, 1, 2, 3].map(|i| mean(&alive, i));
+    println!("light {light:.3}; well over it {over:.4}, far over {far_over:.4}, dark {dark:.3}; a quiet one {:.3}", mean(&quiet, 0));
+    // (Its ground is held down, a sixth of a quiet one's, so that what burns on it has where to rise to.)
+    assert!((0.1..0.3).contains(&light) && (0.004..0.15).contains(&over) && (5e-4..0.05).contains(&far_over) && (0.05..0.6).contains(&dark), "{light} {over} {far_over} {dark}");
+    assert!((0.85..1.15).contains(&mean(&quiet, 0)), "a quiet one's ground is as it was");
+    // (What changes in ten seconds of play, each spot beside itself.)
+    let stirs = |fine: f64, wide: f64| {
+        let (was, then) = (face(0.5, 5000.0, fine, wide)?, face(0.5, 5010.0, fine, wide)?);
+        Some(was.iter().zip(&then).map(|(a, b)| (a[0] - b[0]).abs()).sum::<f32>() / MANY as f32 / mean(&was, 0))
+    };
+    let (afar, low) = (stirs(2.5e-3, 0.7).unwrap_or_default(), stirs(2e-6, 1e-9).unwrap_or_default());
+    println!("in ten seconds {afar:.4} of it changes from afar, {low:.4} from low over it");
+    assert!(afar < 0.01 && low > 3.0 * afar, "{afar} from afar, {low} from low over it");
 }
 
 /// Past a black hole a star is seen where its light truly comes from, by the exact sum of its bend; and what goes nearer than 2.6 of the hole's radii is lost in it.

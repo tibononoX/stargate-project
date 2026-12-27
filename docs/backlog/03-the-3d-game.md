@@ -196,12 +196,6 @@ flight**, out of the far gate at speed, that world made ahead as for a walker; *
 It ends "one's jumper is found by the gate one walks through". Waits on: the owner; dialling from the jumper, above, goes with it. After it, all aboard cross together:
 [playing together](../rust-plan/23-playing-together/12-space-and-the-rest.md), TG23.
 
-### What the Rust game's plans left in no phase (found on 2026-12-23, every plan held against the code)
-
-- **Trees that glow at night** ([seeded trees](../SEEDED_TREES_PLAN.md), phase 5; [how](../seeded-trees-plan/03-colours-glow-and-names.md)): flowers, fruit, lures, rotting wood, on few worlds, near and far. After the new light, which gives what glows a true amount.
-
-Waits on: the owner.
-
 ## Reflections in wet ground, water and metal
 
 The owner, 2026-12-25: "look into how we could add in reflection that'd be cheap [...] right now the wet ground reflects a bit the sky but ignores completely the trees, making it look weird". Researched the same day:

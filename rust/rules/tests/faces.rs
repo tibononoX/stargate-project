@@ -204,7 +204,7 @@ fn a_flare_s_gas_is_the_storm_the_aurora_reads() {
             }
             assert!(seen.out < rules::face::THROWN_SEEN);
             // (And its loops stand where it left, from its flash on, for ten hours of life.)
-            let hours = |h: f64| flares.rained(flash + h * 60.0 * MINUTE).filter(|r| r.strength == storm.strength).map(|r| (r.hours, r.at));
+            let hours = |h: f64| flares.rained(flash + h * HOUR).filter(|r| r.strength == storm.strength).map(|r| (r.hours, r.at));
             if let (Some((h, at)), Some(gas)) = (hours(1.0), flares.thrown(flash).filter(|g| g.strength == storm.strength)) {
                 assert!((h - 1.0).abs() < 1e-6 && at == gas.at, "seed {seed}: {h} h, {at:?}");
             }
@@ -480,7 +480,7 @@ fn small_rains_come_and_go() {
         let n = showers_on(star, 7, now, &mut all);
         all[..n].to_vec()
     };
-    let hour = HOUR / EARTH_PACE;
+    let hour = HOUR;
     let many = |star: &Star| (0..400).map(|k| at(star, NOW + f64::from(k) * 7.0 * hour).len() as f64).sum::<f64>() / 400.0;
     let (quiet, stormy) = (many(&restless(5800.0, 0.5)), many(&restless(3000.0, 20.0)));
     assert!((2.5..5.0).contains(&quiet) && (5.5..9.0).contains(&stormy), "{quiet} on a quiet one, {stormy} on a restless one");

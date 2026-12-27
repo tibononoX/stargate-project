@@ -104,6 +104,43 @@ fn onCube_(q: vec3f, face: ptr<function, i32>) -> vec2f {
   return st * 0.5 + 0.5;
 }
 
+// The way through a place of a face of the cube, 0 to 1, a little past its edges too: `onCube_` the other way.
+fn offCube_(face: i32, st: vec2f) -> vec3f {
+  let a: vec2f = 2.0 * st - 1.0;
+  switch (face) {
+    case 0: { return vec3f(1.0, -a.y, -a.x); }
+    case 1: { return vec3f(-1.0, -a.y, a.x); }
+    case 2: { return vec3f(a.x, 1.0, a.y); }
+    case 3: { return vec3f(a.x, -1.0, -a.y); }
+    case 4: { return vec3f(a.x, -a.y, 1.0); }
+    default: { return vec3f(-a.x, -a.y, -1.0); }
+  }
+}
+
+// The coarsest map there (and its water, w) by smooth curves (cubic B-splines) through the sixteen cells round it: four reads, each between four of them.
+fn smoothMap_(face: i32, st: vec2f, w: ptr<function, vec4f>) -> vec4f {
+  let x: vec2f = st * 96.0 - 0.5;
+  let i: vec2f = floor(x);
+  let f: vec2f = x - i;
+  let o: vec2f = 1.0 - f;
+  let w0: vec2f = o * o * o / 6.0;
+  let w1: vec2f = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0;
+  let w3: vec2f = f * f * f / 6.0;
+  let past: vec2f = 1.0 - w0 - w1;
+  let low: vec2f = i - 1.0 + w1 / (w0 + w1);
+  let high: vec2f = i + 1.0 + w3 / past;
+  var m: vec4f = vec4f(0.0);
+  *w = vec4f(0.0);
+  for (var k: i32 = 0; k < 4 + fr.u_zero; k++) {
+    let far: vec2<bool> = vec2<bool>((k & 1) == 1, k > 1);
+    let by: vec2f = select(1.0 - past, past, far);
+    let way: vec3f = offCube_(face, (select(low, high, far) + 0.5) / 96.0);
+    m += by.x * by.y * look_u_map(way, 0.0);
+    *w += by.x * by.y * look_u_water(way, 0.0);
+  }
+  return m;
+}
+
 // How much of a level's square shows at a place of a face, `off` the eye's own way (0: it is not there; under 0: neither it nor a finer one reaches so
 // far), and where its picture holds it.
 fn squareAt_(l: i32, face: i32, st: vec2f, off: f32, there: ptr<function, vec3f>) -> f32 {
@@ -129,20 +166,32 @@ fn squareAt_(l: i32, face: i32, st: vec2f, off: f32, there: ptr<function, vec3f>
 // Its map the way d (globe.ts mapHere): read a little aside, by a noise of some of its cells, so that none of its cells' edges runs straight; its finer levels
 // over it round where one is, each within its reach, as lod.ts Lod.at has them; its water there in w, read the same way.
 // (How its land lies there with it: overBeds.wgsl.)
+// (Its coarsest map, where no finer square is in yet, by curves through its sixteen cells round there and not straight from one to the next: its cells are 100 km wide, and for the
+// seconds a planet is first seen its coasts went in a staircase of them, its lakes as rounded squares, ticket 142. Not where the star map's ground is baked, which
+// has its own way with its coasts: `straight_`, set by globed.wgsl.)
+var<private> straight_: bool = false;
 fn mapAt(d: vec3f, w: ptr<function, vec4f>) -> vec4f {
   let from_: vec3f = fr.u_toMap * d;
   let q: vec3f = asideOf(from_);
   var lie: vec4f = levelAt_(q);
-  var m: vec4f = look_u_map(q, 0.0);
-  *w = look_u_water(q, 0.0);
-  pondsOnMap(w);
   let off: f32 = length(q - fr.u_mapFocus);
-  if (fr.u_levelReach.x <= 0.0 || off >= 0.85 * fr.u_levelReach.x) {
+  let none: bool = fr.u_levelReach.x <= 0.0 || off >= 0.85 * fr.u_levelReach.x;
+  var face: i32;
+  let st: vec2f = onCube_(q, &face);
+  var held0: vec3f;
+  let smooth_: bool = fr.u_globe.w >= 1.5 && !straight_ && (none || squareAt_(0, face, st, off, &held0) < 0.999);
+  var m: vec4f;
+  if (smooth_) {
+    m = smoothMap_(face, st, w);
+  } else {
+    m = look_u_map(q, 0.0);
+    *w = look_u_water(q, 0.0);
+  }
+  pondsOnMap(w);
+  if (none) {
     lieAside_(from_, lie, m.x);
     return m;
   }
-  var face: i32;
-  let st: vec2f = onCube_(q, &face);
   for (var l: i32 = 0; l < 4; l++) {
     var st3: vec3f;
     let k: f32 = squareAt_(l, face, st, off, &st3);

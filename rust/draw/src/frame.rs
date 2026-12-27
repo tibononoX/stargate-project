@@ -102,6 +102,7 @@ impl Scene {
         let lane = if self.beside_only { 2 } else { usize::from(!screen) };
         let now = match FRAME[k].when {
             When::Climbing => self.climbed && self.given.kind != "airless",
+            When::Clouded => self.clouds.drawn(),
             When::Always | When::Shown => true,
         };
         self.runs[lane][k] && now && (!self.covered || FRAME[k].when == When::Shown)
@@ -330,7 +331,7 @@ impl Scene {
                         "beyond" | "beyondHim" => OF_HIM,
                         _ => 1,
                     });
-                    p.draw(0..if matches!(base, "sky" | "others" | "over" | "imprint") { 4 } else { 3 }, 0..1);
+                    p.draw(0..if matches!(base, "sky" | "others" | "over" | "clouds" | "imprint") { 4 } else { 3 }, 0..1);
                 }
             }
         }
@@ -366,7 +367,11 @@ impl Scene {
         p.set_vertex_buffer(0, self.data.grid.slice(..));
         p.set_vertex_buffer(1, self.data.pieces.slice(..));
         p.set_index_buffer(self.data.index.slice(..), wgpu::IndexFormat::Uint16);
-        p.draw_indexed(0..(self.given.index.len() / 2) as u32, 0, these);
+        p.draw_indexed(0..(self.given.index.len() / 2) as u32, 0, these.clone());
+        if self.given.hung {
+            p.set_index_buffer(self.data.walls.slice(..), wgpu::IndexFormat::Uint16);
+            p.draw_indexed(0..(self.data.walls.size() / 2) as u32, 0, these);
+        }
     }
 }
 

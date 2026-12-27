@@ -18,26 +18,26 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Mountains, volcanoes and craters**: ranges each with its age, height and width, side valleys, plains at their feet; volcanoes and craters where the world's past left them
 - **Rivers, lakes and seas to walk into**: the rain finds its way down and carves its valleys, no river ever climbing; its water runs downstream, ripples and foam with it, and comes down steep ground by pools, white rapids and falls; waves, reefs and tidal flats; one walks down into the water, onto its bed; in the cold, lakes frozen under blown snow, some smooth, some cracked deep into their clear ice
 - **Climates, seasons and glaciers**: warmth and rain worked out all over the planet, 32 kinds of cover that follow, glaciers in the mountains, ending in cliffs of broken ice, with open cracks and towers of ice on them; floes on cold seas
-- **Soil, stones and moss underfoot**: every ground in several looks by its place, fallen leaves in their season, small sticks and moss under the woods; each world's own rocks, fallen or carried by a river, by ice, by wind; boots leave prints in snow, sand, mud and moon dust: the wind wears them away, without air they stay, and they are there the next time one plays
+- **Soil, stones and moss underfoot**: every ground in several looks by its place, fallen leaves in their season, small sticks and moss under the woods; each world's own rocks, fallen or carried by a river, by ice, by wind; boots leave prints in snow, sand, mud and moon dust, and the jumper the shape of its belly where it lands: the wind wears them away, without air they stay, and they are there the next time one plays
 - **Land with shapes of its own**: frozen plains in polygons, with thaw lakes, mounds of peat and tongues of earth on their slopes; moors cut by branching gullies down to the dark peat; seas of dunes with sharp crests; stony deserts of old dark flats cut by pale washes; badlands eating into the plains; savannas with green hollows and red mounds; lava flows of plates and splits, and by an erupting volcano a glowing river under rafts of crust; each ground with its own patches seen from high up, the same from space down to one's feet
 - To come: lava's rubble, puddles, frost (The ground)
 
 ## 2. Plants and wildlife
 
-- **Trees of each world's own species**: grown from the world's seed, with ages, old giants and dead wood
+- **Trees of each world's own species**: grown from the world's seed, with ages, old giants and dead wood; stumps, uprooted trees, driftwood and termite mounds on the ground
 - **Forests seen from the ground to orbit**: they hold all the way up
 - **Grass that bends as you walk**: each world's own kinds, bent by the wind and by who walks there
 - **Bushes, reeds, cacti and mushrooms**: forty forms of bush, some in thickets, small plants, climbers, bamboo, each only where its winters and summers let it live; waxed leaves shine near
 - **Creeping plants over woods and gates**: up the gate and its DHD too, each world's own amount, leaves and colours; the gate's first opening cuts what is in its way
 - **Plants that follow the seasons**: by the world's own year: leaves turn and fall, meadows go to straw, some creepers go crimson; in winter snow lies on trees and bushes
-- **Stumps, fallen trees and driftwood**: and uprooted trees and termite mounds: what lies on the ground
-- To come: glowing trees (Trees from a seed); animals
+- **Plants that glow at night**: on some worlds, trees, creepers, ferns, bushes or mushrooms give a faint light of their own, all in one hue, and light what is near them; on most, none do
+- To come: animals
 
 ## 3. Light, suns and space
 
 - **Day and night at their real length**: a day on Earth takes a day, every world its own length, the same moment for all
 - **A sky coloured by its air and its star**: by day and at dusk, each world's own
-- **Every kind of sun, from afar and close**: where it really is, its true colour, spots, flares, a corona at an eclipse; near it in space its ground churns, down to its last metres, and its glow fills the cabin, small loops rain fire, storms throw gas; a black hole bends what lies behind it, a pulsar sweeps two beams, a magnetar wears its field; a ship is lit in the star's own colour
+- **Every kind of sun, from afar and close**: where it really is, its true colour, spots, flares, a corona at an eclipse; near it in space its ground churns, down to its last metres, and its glow fills the cabin, small loops rain fire, small eruptions flare, arches and fans of threads stand over its restless regions, all at the real Sun's pace, storms throw gas; a black hole bends what lies behind it, a pulsar sweeps two beams, a magnetar wears its field; a ship is lit in the star's own colour
 - **Every planet and moon can be landed on**: whole star systems, each a world one can fly to, where it really is at that moment, with its phases and eclipses
 - **Stars, Milky Way and northern lights**: as seen from where the world lies in the galaxy; northern lights on the worlds that have them
 - **Shadows from trees, hills and mountains**: cast on the land, from the ground up to orbit

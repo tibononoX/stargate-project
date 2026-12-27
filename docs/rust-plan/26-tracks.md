@@ -160,9 +160,11 @@ nothing is kept past the page: to be done with the browser version, if it is wan
 
 ### T8. The jumper's marks
 
-**Next, not begun.** What it needs, by file: `sim/src/tracks.rs` `leave` (a `Hull` within half a metre of another on that world takes its place, however long ago: it is parked by each gate at each visit), `What::reach` (some 6.7 m with the swept ring); `desk/src/beats.rs` `step`, after
-`ship.beat` (left as `ship.flying.ship.touching` begins and it is all but still; its ground by `lay::underfoot`, none over water); `tracked.wgsl` `oneTrack_` (its early end by distance is a boot's; the belly a rounded box, the swept ring only on loose dry ground with air over it).
-Seen on foot and from above on snow, sand, a meadow and rock.
+**Built, 2026-12-27** (`sim/src/tracks.rs` `leave`, `What::Hull`; `desk/src/tracked.rs` `hull_lies`, called by `beats.rs` `step`; `draw/shaders/ground/tracked.wgsl` `oneHull_`). Left as it touches, then each 1.5 m it slides, so a scrape comes by itself; one
+set down within half a metre of an older one takes its place, however long ago. None on stone, ice or water. Its belly evens the ground it lay on: the sand's ripples and the gravel's grain are gone under it, their light and dark with them.
+Looked at in an open copy, the jumper down till the ground stopped it, then away: on snow, on a dune, in grass (nothing seen, the grass stands over it) and on a moon's gravel. Timed at 2560 x 1387 (a window on a screen of 2560 x 1440), the limit of 60 on, as it touches, on snow and on sand, twice each: 60 frames a second, the longest frame 17.2 to 17.4 ms, the same as hovering over nothing new (17.1 to 17.4). Not seen: bare rock, by the code left without. Small stones it stands on are still there after it.
+
+What was asked of it, and how it differs: no list of its own (it lies in the boots' list), and its swept ring reaches some 2 m, in dry sand and fresh snow alone.
 
 - **Its belly**: a smooth flattened shape, 2.5 by 7.4 m, 1 cm at the most in mud and sand; in fresh snow 3 to 4 cm, for snow gives under so little; ripples, frost and small bumps pressed out; its edge soft. The draft's 1.6 times a boot's depth is wrong by the pressures above.
 - **Its breath**: loose snow and dust swept from a ring of some 3 m round it, in streaks away from it, the ground there darker or barer. None on wet ground.

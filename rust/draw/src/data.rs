@@ -16,6 +16,8 @@ pub struct Data {
     pub pieces: wgpu::Buffer,
     pub grid: wgpu::Buffer,
     pub index: wgpu::Buffer,
+    /// The walls that hang from a piece's edges (`given::walls`).
+    pub walls: wgpu::Buffer,
     pub bytes: u64,
 }
 
@@ -107,6 +109,7 @@ impl Data {
         let pieces = buffer("the pieces", bytemuck::cast_slice(&g.pieces), wgpu::BufferUsages::VERTEX);
         let grid = buffer("the grid's corners", &g.grid, wgpu::BufferUsages::VERTEX);
         let index = buffer("the grid's triangles", &g.index, wgpu::BufferUsages::INDEX);
+        let walls = buffer("the walls under its edges", &crate::given::walls(), wgpu::BufferUsages::INDEX);
         let mut pictures = HashMap::new();
         let mut depths = None;
         // (Always of its own size: a pass draws it, whatever a view recorded holds of today's.)
@@ -135,7 +138,7 @@ impl Data {
             let t = point(device, name, crate::rings::RINGS as u32, if k == 2 { crate::rings::MORE } else { crate::rings::FORMAT });
             pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
         }
-        Ok(Data { buffers, pictures, airs, samplers: samplers(device), pieces, grid, index, bytes })
+        Ok(Data { buffers, pictures, airs, samplers: samplers(device), pieces, grid, index, walls, bytes })
     }
 }
 
@@ -253,6 +256,9 @@ fn samplers(device: &wgpu::Device) -> HashMap<&'static str, wgpu::Sampler> {
         // (The tunnel's: its wall's clouds go round every way; its picture and the last view are held at their edges.)
         ("clouded", device.create_sampler(&wgpu::SamplerDescriptor { label: Some("clouded"), address_mode_u: Repeat, address_mode_v: Repeat, address_mode_w: Repeat, mag_filter: Linear, min_filter: Linear, mipmap_filter: Mip::Linear, ..Default::default() })),
         ("walled", one("walled", [Held, Held], Mip::Linear, None, 1)),
+        // (The weather's map; the shapes its clouds are cut to, going on past their sides.)
+        ("weatherHolds_", one("weatherHolds_", [Held, Held], Mip::Linear, None, 1)),
+        ("cloudHolds_", device.create_sampler(&wgpu::SamplerDescriptor { label: Some("cloudHolds_"), address_mode_u: Repeat, address_mode_v: Repeat, address_mode_w: Repeat, mag_filter: Linear, min_filter: Linear, mipmap_filter: Mip::Linear, ..Default::default() })),
         ("wased", device.create_sampler(&wgpu::SamplerDescriptor { label: Some("wased"), address_mode_u: wgpu::AddressMode::MirrorRepeat, address_mode_v: Held, mag_filter: Linear, min_filter: Linear, mipmap_filter: Mip::Linear, ..Default::default() })),
         // (Round every way: a block of noise goes on past its sides.)
         ("grained", device.create_sampler(&wgpu::SamplerDescriptor { label: Some("grained"), address_mode_u: Repeat, address_mode_v: Repeat, address_mode_w: Repeat, mag_filter: Linear, min_filter: Linear, mipmap_filter: Mip::Linear, ..Default::default() })),
