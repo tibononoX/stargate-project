@@ -187,7 +187,15 @@ pub fn week(r: &Read, clock: Clock, now: i64) -> Option<Week> {
         let today = Today::of(clock.midnight(now), (begun, resets), |from| goal as f64 - used + each * spent(from.min(now), now));
         told(r, &costs, Going { used, goes, times: may / goes.max(0.1), each, at: last.at, whole }, &today, now)
     });
-    let today = each * spent(clock.midnight(now), now);
+    // (Of this week alone, as all that stands beside it: what went before it started again is none of it.)
+    let midnight = clock.midnight(now);
+    let today = if begun > midnight { used } else { (each * spent(midnight, now)).min(used) };
+    let took = match () {
+        _ if reading => String::new(),
+        _ if begun > midnight => format!("{today:.0} % since it started again at {}. ", clock.hour(begun)),
+        _ if now - begun < DAY => format!("{today:.0} % today. "),
+        _ => format!("{day:.0} % in the last 24 hours, {today:.0} % today. "),
+    };
     let others: Vec<String> = r.told.limits.iter().filter(|l| !l.of.is_empty() && l.resets > now).map(|l| format!("{} alone {:.0} %", l.of, l.used)).collect();
     Some(Week {
         used,
@@ -203,10 +211,7 @@ pub fn week(r: &Read, clock: Clock, now: i64) -> Option<Week> {
             },
         resets: format!("{} at {}", clock.day(resets), clock.hour(resets)),
         says,
-        days: format!(
-            "{}To reach the goal: {may:.0} % a day for {left:.1} days",
-            if reading { String::new() } else { format!("{day:.0} % in the last 24 hours, {today:.0} % today. ") }
-        ),
+        days: format!("{took}To reach the goal: {may:.0} % a day for {left:.1} days"),
         others: [others, vec![format!("told {}", ago(now - last.at))]].concat().join(", "),
         pace,
     })

@@ -94,7 +94,7 @@ fn whereWas(p: vec2i, at: vec2f, size: vec2i) -> vec3f {
   let says = textureLoad(u_onceColor, clamp(nearest, vec2i(0), last), 0).a;
   let swift = select(swiftOf_(says), 0.0, far);
   if (swift != 0.0 && smoothing.later > 0.0) {
-    let way = dr.u_see * vec4f(fr.u_wind.x, 0.0, fr.u_wind.y, 0.0);
+    let way = dr.u_see * vec4f(fr.u_wind.x, SLANT_, fr.u_wind.y, 0.0);
     from_eye -= vec3f(way.xy * smoothing.wide, -way.w) * (swift * smoothing.later);
   }
   var then = smoothing.turn * from_eye;

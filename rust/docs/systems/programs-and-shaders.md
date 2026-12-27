@@ -53,6 +53,7 @@ Files in `draw/shaders/` and `world/rules/`; the table `draw/shaders/programs.tx
 ## What must hold
 
 - Only what is reached is joined: `only_what_is_reached_is_joined`.
+- Each text is in the program once, its list a `static`: `a_text_is_in_the_program_once`.
 - A table is read from its block: `a_table_is_read_from_its_block`.
 - A text with a table left in it is refused: `a_table_left_in_a_text_is_refused`.
 - A kind holds only its own modules: `a_kind_holds_only_its_own_modules`.

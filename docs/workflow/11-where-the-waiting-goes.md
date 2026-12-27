@@ -67,6 +67,8 @@ With builds a third shorter and pictures a quarter, 44 h; with W6 as well, 29. T
 
 - **A failed turn keeps its place.** 132 turns failed, 93 of them within about a minute, mostly builds and their tests; asking again cost 11.5 hours. But played again, letting them go first makes the
   others wait as much: 46 hours against 42. With W1 the second wait is short anyway.
+- **A session's jobs one after the other** (the owner, 2026-12-27: "Would it be more efficient to have an option to "pack" jobs order by sessions?"): two days played again, 1,826 jobs. The wait is the same, 110 hours, and a
+  session with several jobs in line is done with them all in 18.2 minutes in place of 18.4. They wait for each other in any case, and what one session gains in line another loses.
 - **A fourth place for jobs of a minute or less**: 40 hours against 42.
 - **One build for two merges close together**: 41 against 42.
 

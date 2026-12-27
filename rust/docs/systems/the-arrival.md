@@ -43,7 +43,7 @@ over it, less as it nears the end; within 220 m of a place (or 2.5 s) it goes on
 No nearer in 20 s, it hovers and says it knows no way.
 
 **Who has the hand** (`Bringing`): it takes it in flight and space mode, a place picked, the nose within 10° of the way or of the place, over 6 s to go, the throttle not at nothing, nothing touched for 2 s. A way moved by 4 % or held, the throttle, the
-mode, the engine, the seat give it back at once, as it is, the throttle where it was left; a device's lever that stands where it stood is no touch. The player's setting "Brings itself in" is the last word. The tab says BRINGING IN, or NO WAY IN; a
+mode, the engine, the seat give it back at once, as it is, the throttle where it was left; a device's lever that stands where it stood is no touch. The player's option "Auto-approach" (under the gear of [its list](the-jumpers-hud-displays.md)) is the last word. The tab says BRINGING IN, or NO WAY IN; a
 light runs along the edge as it takes the hand or gives it back.
 
 ## What is modular
