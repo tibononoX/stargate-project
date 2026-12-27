@@ -12,7 +12,7 @@ mod steep;
 mod walk;
 
 use base::jobs::Pool;
-use walk::{Lies, MAY, On, Step, Walker, beside, stretches};
+use walk::{Lies, MAY, On, Step, Walker, apart, beside, stretches};
 use world::map::ways::{V3, face_way, unit};
 use world::other_world::{lat_lon_on_planet, way_on_planet};
 use world::tiles::Cutter;
@@ -45,12 +45,18 @@ fn walked_all() -> Vec<walk::Stretch> {
                 s.spawn(move || {
                     let (mut w, mut begins) = (Walker::of(p), Vec::new());
                     beside(p, [*way].into_iter(), &mut Lies::default(), &mut begins);
-                    let walked = begins.iter().filter_map(|b| {
-                        let (first, u) = w.met(b)?;
+                    let mut walked: Vec<Vec<On>> = Vec::new();
+                    for b in &begins {
+                        let Some((first, u)) = w.met(b) else { continue };
+                        // (A river once, however many of its places one may begin at: five on one great river were a third of all that was walked.)
+                        let near = |o: &On| apart(o.at, first.at, w.radius) < 3.0 * o.half + 30.0;
+                        if walked.iter().flatten().any(near) {
+                            continue;
+                        }
                         let [ahead, behind] = [u, u.map(|v| -v)].map(|u| w.walk(first, u).0);
-                        Some(behind.into_iter().rev().map(|o| On { along: -o.along, ..o }).chain([first]).chain(ahead).collect::<Vec<On>>())
-                    });
-                    walked.flat_map(|line| stretches(&line)).collect::<Vec<_>>()
+                        walked.push(behind.into_iter().rev().map(|o| On { along: -o.along, ..o }).chain([first]).chain(ahead).collect());
+                    }
+                    walked.iter().flat_map(|line| stretches(line)).collect::<Vec<_>>()
                 })
             })
             .collect();
@@ -108,7 +114,8 @@ fn no_river_climbs_where_one_did() {
         for (seed, [a, b]) in places {
             let [a, b] = [a, b].map(|q| way_on_planet(*seed, q[0], q[1]));
             let (mut w, u) = (Walker::of(&p), unit(core::array::from_fn(|i| b[i] - a[i])));
-            let Step::On(first) = w.across(a, u, 60.0) else { panic!("no river on world {seed} at {:.5?}", told_at(a)) };
+            // (The nearest within some 700 m to each side: its bends move with its world's own small land.)
+            let Step::On(first) = w.across(a, u, 280.0) else { panic!("no river on world {seed} at {:.5?}", told_at(a)) };
             let [ahead, behind] = [u, u.map(|v| -v)].map(|u| w.walk(first, u).0);
             let line: Vec<On> = behind.into_iter().rev().map(|o| On { along: -o.along, ..o }).chain([first]).chain(ahead).collect();
             let all = stretches(&line);
