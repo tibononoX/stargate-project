@@ -77,4 +77,22 @@ Then each part was left out in turn: none is dear by itself. Low over the yellow
 
 **A faint ring** round a region, a cut in the ground's threads, was a star's own ways not square to one another: its zero meridian was told with no thought of its lean, so a place on it, worked out in two ways, was not the same place. Mended where they are made (`Sky::suns_now`); a picture of the very spot with it and without found it, after two wrong guesses. Two tests more look for any cut (`nothing_on_a_star_is_cut`, `what_is_passed_by_has_nothing_to_show`).
 
-**Done**, handed to `merging` on 2026-12-27. If it is ever to cost less: the small eruptions (`sunBurst_`, three hashes a cell, some six cells a pixel), then the arches past its edge (`sunThreads_`, two layers each).
+If it is ever to cost less: the small eruptions (`sunBurst_`, three hashes a cell, some six cells a pixel), then the arches past its edge (`sunThreads_`, two layers each).
+
+## The glow past its edge (asked for on 2026-12-27)
+
+The owner, with a picture of the yellow one from afar: "I think the outline "glow" needs improvements". Measured on the Solar Orbiter's picture and on that one, in light, the disc's middle 1; the dimmest tenth of the edge, its middle, the brightest tenth:
+
+| Radii | The Sun | Ours till now |
+|---|---|---|
+| 0.95 | 0.67, 1.57, 2.43 | 0.59, 0.82, 1.16 |
+| 1.005 | 1.89, 4.52, 5.54 | 1.37, 1.71, 1.93 |
+| 1.04 | 0.67, 1.34, 2.78 | 0.99, 1.24, 1.44 |
+| 1.1 | 0.12, 0.28, 1.51 | 0.44, 0.59, 0.71 |
+| 1.2 | 0.02, 0.04, 0.40 | 0.10, 0.14, 0.18 |
+
+So ours was an even band with even spokes, a drawn sun; the real one:
+1. **Is uneven**: twelve times as bright here as there at a tenth of a radius; tall over its restless regions, next to nothing between them and at its poles.
+2. **Falls fast, then trails**: by half in 0.025 of the radius where it is quiet, in 0.07 where it is not, its last light a deep red.
+3. **Has a thin bright line at its very edge**, and its ground grows brighter toward it: no dark rim.
+4. **Is made of soft plumes** that lean, each of its own length, no spokes.
