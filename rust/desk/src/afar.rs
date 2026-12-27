@@ -16,6 +16,7 @@ use world::pieces::{Detail, Land};
 use world::other_world::Which;
 use world::worlds::{Begun, Placed, Worlds};
 
+use crate::clouded_balls::Cloudy;
 use crate::opens::Baking;
 
 /// So many kept at most (some 500 kB of the card's each), so many finer (some 8 MB each).
@@ -40,6 +41,9 @@ pub struct Kept {
     pub view: wgpu::TextureView,
     pub cube: wgpu::Texture,
     wanted: u64,
+    /// Its faces as they were read back and its clouds, behind the weather's switch alone.
+    faces: Option<Vec<u8>>,
+    cloudy: Option<Cloudy>,
 }
 /// The one being made.
 enum Making {
@@ -64,10 +68,12 @@ pub struct Afar {
     /// The next number to name one by (0 is the world one is on's own); beats.
     key: i32,
     beats: u64,
+    /// The weather's switch, the shapes its clouds are cut to once they are there (`Clouded::own`).
+    pub clouds: Option<Arc<Vec<u8>>>,
 }
 impl Default for Afar {
     fn default() -> Afar {
-        Afar { worlds: None, making: None, kept: Vec::new(), never: Vec::new(), halver: None, key: 1, beats: 0 }
+        Afar { worlds: None, making: None, kept: Vec::new(), never: Vec::new(), halver: None, key: 1, beats: 0, clouds: None }
     }
 }
 
@@ -91,7 +97,10 @@ impl Kept {
     fn read(&mut self) {
         let Some((buffer, _)) = self.back.take_if(|b| b.1.load(Relaxed)) else { return };
         if let Ok(data) = buffer.slice(..).get_mapped_range() {
-            self.mean = Some(mean_of(&data, self.cube.width() as usize));
+            if self.ask.1 == SMALL {
+                self.mean = Some(mean_of(&data, self.cube.width() as usize));
+            }
+            self.faces = self.cloudy.is_some().then(|| data.to_vec());
         }
     }
 }
@@ -113,6 +122,13 @@ pub fn want_of(w: Which) -> Option<ui::Want> {
 }
 
 impl Afar {
+    /// The weather switched on (the shapes of its clouds) or off: every ground baked anew, with its clouds or without.
+    pub fn clouded(&mut self, shapes: Option<Arc<Vec<u8>>>) {
+        if self.clouds.is_some() != shapes.is_some() {
+            self.kept.clear();
+        }
+        self.clouds = shapes;
+    }
     /// The card lost, and every cube with it: those still wanted are baked again on the next.
     pub fn lost(&mut self) {
         self.kept.clear();
@@ -129,6 +145,13 @@ impl Afar {
         self.kept.retain(|k| k.ask.1 <= SMALL || k.wanted == self.beats);
         for k in &mut self.kept {
             k.read();
+            if let (Some(shapes), Some(c)) = (&self.clouds, k.cloudy.as_mut().filter(|_| k.wanted == self.beats))
+                && let Some(picture) = c.beat(pool, &mut k.faces, shapes, time)
+            {
+                crate::clouded_balls::put(queue, &k.cube, &picture);
+                // (Another number: who draws it by its number copies it anew.)
+                (k.key, self.key) = (self.key, self.key + 1);
+            }
         }
         if self.making.is_none()
             && let Some(w) = wanted.iter().rev().find(|w| !self.kept.iter().any(|k| k.ask == **w) && !self.never.contains(w))
@@ -210,8 +233,9 @@ impl Afar {
             self.kept.swap_remove(old);
         }
         let view = cube.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::Cube), ..Default::default() });
-        let back = (w.1 == SMALL).then(|| read_back(device, queue, &cube));
-        self.kept.push(Kept { ask: w, key: self.key, frame: place.ground_frame(), mean: None, top: f64::from(place.numbers.top_), back, view, cube, wanted: self.beats });
+        let cloudy = (self.clouds.is_some() && crate::clouded::wet(place) > 0.0).then(|| Cloudy::of(place.clone()));
+        let back = (w.1 == SMALL || cloudy.is_some()).then(|| read_back(device, queue, &cube));
+        self.kept.push(Kept { ask: w, key: self.key, frame: place.ground_frame(), mean: None, top: f64::from(place.numbers.top_), back, view, cube, wanted: self.beats, faces: None, cloudy });
         self.key += 1;
         true
     }

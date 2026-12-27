@@ -168,8 +168,11 @@ impl Flown {
                 self.parts.push((&crate::ahead::WHOLE, began, took));
             }
         }
+        let clouded = self.clouded.own();
         for a in o.ahead.all_mut() {
             a.far_land(card, pool)?;
+            a.clouded.as_of(&clouded);
+            a.clouded.readied((card, pool), &mut a.scene, a.over.place())?;
             if a.wants_whole {
                 a.jumper(card)?;
             }
@@ -241,7 +244,7 @@ impl Flown {
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
         let began = Instant::now();
-        let Ahead { id, world, mut over, scene: mut next, forest, season, .. } = ahead;
+        let Ahead { id, world, mut over, scene: mut next, forest, season, clouded, .. } = ahead;
         // (Drawn beside till now, its colour and its depth alone: whole from now on, smoothed on from what was seen.)
         next.take_over(&card.device, &card.queue, scene)?;
         over.land.whole_room();
@@ -251,6 +254,8 @@ impl Flown {
         let mut old = std::mem::replace(&mut self.over, over);
         // (Each with the season its ground was painted by: another's, and all its far land was baked again.)
         let season = std::mem::replace(&mut self.kept_season, season);
+        // (Its clouds are that scene's already; those of the world left go with it.)
+        let clouded = std::mem::replace(&mut self.clouded, clouded);
         // (The far air's shade: a scene's own picture, and both have another from now on, or none.)
         (old.air_shade, self.over.air_shade) = Default::default();
         (self.fires, self.lava) = Default::default();
@@ -280,6 +285,7 @@ impl Flown {
             self.others.ahead.keep(card, pool, (was, left, old), ((scene.size(), self.screen), &self.trust), &mut was_drawn)?;
             if let Some(a) = self.others.ahead.get_mut(was) {
                 a.season = season;
+                a.clouded = clouded;
             }
             crate::beside::stays(&mut self.others.stays, was);
         } else {

@@ -5,6 +5,8 @@ use std::sync::Arc;
 use base::jobs::{Asked, Need, Pool, State};
 use draw::clouds::{Block, shapes};
 use draw::scene::Scene;
+use world::given::Frame;
+use world::moment::{At, Over};
 use world::weather::Hours;
 use world::weather::systems::Made;
 use world::worlds::Placed;
@@ -26,26 +28,31 @@ pub struct Clouded {
     weather: Option<Weather>,
     making: Option<Asked<Weather>>,
     came: f64,
+    /// How long the last frame was, s: for the worlds beside.
+    pub(crate) step: f64,
     /// How wet the world it is over is, worked out once.
     wet: Option<(Arc<Placed>, f64)>,
 }
 /// Whether a world has the air for clouds, and how wet its climate is: how much of what its weather has it has the water for.
-fn wet(p: &Placed) -> f64 {
+pub(crate) fn wet(p: &Placed) -> f64 {
     let (rain, n) = (&p.mapped.plan.weather.rain, p.mapped.plan.weather.rain.len().max(1));
     let mean = rain.iter().map(|r| r.iter().map(|v| f64::from(*v)).sum::<f64>() / 4.0).sum::<f64>() / n as f64;
     if p.gate.env.atmosphere.pressure < 0.02 { 0.0 } else { base::sums::smooth(0.0, 0.25, mean) }
 }
+/// Where in the clouds' shapes a world's own begin.
+pub(crate) fn begins(seed: u32) -> [f32; 3] {
+    [0, 9, 21].map(|k| (seed.wrapping_mul(2_654_435_761).rotate_left(k) >> 8) as f32 / 16_777_216.0)
+}
 /// What the pass is told of this world, its gas thinning out to a third in so many m: the Earth's tops, by how deep its air is.
 fn block(p: &Placed, wet: f64, gas: f64, much: f64) -> Block {
-    let seed = p.mapped.facts.seed;
-    let share = |k: u32| (seed.wrapping_mul(2_654_435_761).rotate_left(k) >> 8) as f32 / 16_777_216.0;
+    let [x, y, z] = begins(p.mapped.facts.seed);
     let by = gas / 8000.0;
     Block {
         much: much as f32,
         thick: (p.gate.env.atmosphere.pressure.sqrt()).clamp(0.4, 1.6) as f32,
         rests: [0.0; 2],
         tops: [1900.0, 5000.0, 10_000.0, 12_500.0].map(|h| (h * by) as f32),
-        begins: [share(0), share(9), share(21), wet as f32],
+        begins: [x, y, z, wet as f32],
     }
 }
 impl Clouded {
@@ -85,34 +92,54 @@ impl Clouded {
         self.weather.as_ref()
     }
 }
-impl crate::flown::Flown {
-    /// Its clouds this frame, `s` seconds on; with the switch off nothing of them, their memory given back.
-    pub(crate) fn clouds_beat(&mut self, (card, pool): (&Card, &Pool), scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<(), String> {
-        let (place, high) = (self.over.place().clone(), self.high());
-        let wet = if self.clouded.on { self.clouded.wet(&place) } else { 0.0 };
+impl Clouded {
+    /// What it needs made on threads and put on the card of `scene`, which draws this world; with the switch off, or none to be seen here, all of it let go of.
+    pub(crate) fn readied(&mut self, (card, pool): (&Card, &Pool), scene: &mut Scene, place: &Arc<Placed>) -> Result<(), String> {
+        let wet = if self.on { self.wet(place) } else { 0.0 };
+        // (Made on a world with no clouds of its own too: for those of the worlds in its sky.)
+        let shapes = if self.on { self.shapes(pool) } else { None };
         if wet <= 0.0 {
-            let c = &mut self.clouded;
-            *c = Clouded { on: c.on, shapes: c.shapes.take(), wet: c.wet.take(), ..Clouded::default() };
+            *self = Clouded { on: self.on, shapes: self.shapes.take(), shaping: self.shaping.take(), wet: self.wet.take(), ..Clouded::default() };
             return if scene.clouds_has() { scene.clouds_gone(&card.device) } else { Ok(()) };
         }
         if let Some(why) = scene.clouds_failed() {
             return Err(format!("the weather's map: {why}"));
         }
-        let known = self.clouded.weather.as_ref().is_some_and(|(p, _)| Arc::ptr_eq(p, &place));
-        let Some(shapes) = self.clouded.shapes(pool) else { return Ok(()) };
-        if self.clouded.weather(&place, pool).is_none() {
+        let known = self.weather.as_ref().is_some_and(|(p, _)| Arc::ptr_eq(p, place));
+        let Some(shapes) = shapes else { return Ok(()) };
+        if self.weather(place, pool).is_none() || (known && scene.clouds_has()) {
             return Ok(());
         }
-        if !known || !scene.clouds_has() {
-            scene.clouds_put((&card.device, &card.queue, pool), &place, &shapes)?;
-            self.clouded.came = 0.0;
+        self.came = 0.0;
+        scene.clouds_put((&card.device, &card.queue, pool), place, &shapes)
+    }
+    /// This frame's, `s` seconds on, once all of it is there: `scene` was just told its moment (`frame`), its eye at `at` over `over`.
+    pub(crate) fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, scene: &mut Scene, (over, at, frame): (&Over, &At, &Frame), s: f64) {
+        let Some((p, weather)) = self.weather.as_ref().filter(|_| scene.clouds_has()) else { return };
+        let high = at.y - over.under.high;
+        let gas = f64::from(frame.u_airs.x) * over.radius();
+        let block = block(p, self.wet.as_ref().map_or(0.0, |w| w.1), gas, self.came * base::sums::smooth(FROM[0], FROM[1], high));
+        let hours = Hours::of(over.light.hour.time).told();
+        let whole = scene.clouds_told(queue, encoder, (weather, p), (hours, p.globe.to_map(at.up)), &block);
+        self.came = if whole { (self.came + s / COMES).min(1.0) } else { 0.0 };
+    }
+    /// Switched and given the shapes as another has them: those of a world beside, as its own.
+    pub(crate) fn as_of(&mut self, own: &(bool, Option<Arc<Vec<u8>>>)) {
+        self.on = own.0;
+        if self.shapes.is_none() {
+            self.shapes.clone_from(&own.1);
         }
-        let gas = f64::from(self.moment.frame.u_airs.x) * self.over.radius();
-        let much = self.clouded.came * base::sums::smooth(FROM[0], FROM[1], high);
-        let hours = Hours::of(self.over.light.hour.time).told();
-        let Some((p, weather)) = &self.clouded.weather else { return Ok(()) };
-        let whole = scene.clouds_told(&card.queue, encoder, (weather, p), (hours, p.globe.to_map(self.at.up)), &block(p, wet, gas, much));
-        self.clouded.came = if whole { (self.clouded.came + s / COMES).min(1.0) } else { 0.0 };
+    }
+    pub(crate) fn own(&self) -> (bool, Option<Arc<Vec<u8>>>) {
+        (self.on, self.shapes.clone())
+    }
+}
+impl crate::flown::Flown {
+    /// Its clouds this frame, `s` seconds on.
+    pub(crate) fn clouds_beat(&mut self, with: (&Card, &Pool), scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<(), String> {
+        self.clouded.readied(with, scene, self.over.place())?;
+        self.clouded.told(&with.0.queue, encoder, scene, (&self.over, &self.at, &self.moment.frame), s);
+        self.clouded.step = s;
         Ok(())
     }
 }

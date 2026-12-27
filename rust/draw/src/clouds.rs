@@ -15,8 +15,8 @@ use crate::weather_map::{READ, WeatherMap};
 /// Its block and its shapes, as the shaders name them.
 pub(crate) const BLOCK: &str = "clouded_";
 const SHAPES: &str = "u_cloudShapes";
-/// How many points a face of its map has.
-const SIDE: u32 = 512;
+/// How many points a face of its map has: from high up its cover is read over some 60 km, coarser than the least of these.
+const SIDE: u32 = 256;
 
 /// What its pass is told: how much of the clouds is seen (0 to 1); how thick they are, times the Earth's; how high the tops of the low, the middle, the high and the
 /// towers stand, m; where in the shapes this world's begin, and how much of what the map says its air has the water for.
@@ -67,6 +67,20 @@ impl Scene {
         let usage = wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST;
         self.data.buffers.insert(BLOCK.into(), device.create_buffer(&wgpu::BufferDescriptor { label: Some(BLOCK), size: size_of::<Block>() as u64, usage, mapped_at_creation: false }));
         self.clouds = Clouds { map: Some(map), shown: false };
+        self.regroup(device)
+    }
+    /// Those of the scene that drew this world till now, as they are, if it had any: none of it made again.
+    pub fn clouds_from(&mut self, device: &wgpu::Device, was: &mut Scene) -> Result<(), String> {
+        if was.clouds.map.is_none() {
+            return Ok(());
+        }
+        self.clouds = std::mem::take(&mut was.clouds);
+        for name in READ[1..5].iter().chain([&SHAPES]) {
+            self.data.pictures.extend(was.data.pictures.get(*name).map(|v| ((*name).into(), v.clone())));
+        }
+        for name in [READ[0], BLOCK] {
+            self.data.buffers.extend(was.data.buffers.get(name).map(|b| (name.into(), b.clone())));
+        }
         self.regroup(device)
     }
     pub fn clouds_has(&self) -> bool {

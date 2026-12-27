@@ -253,6 +253,7 @@ impl Flown {
         if !a.scene.told(&card.queue, encoder, &a.moment, &a.over) {
             return None;
         }
+        a.clouded.told(&card.queue, encoder, &mut a.scene, (&a.over, &b.at, &a.moment.frame), self.clouded.step);
         a.scene.afar(&card.device, &card.queue, encoder, &a.moment.frame, (&a.over.land.afar, &place, squares)).ok()?;
         a.over.land.afar.all = false;
         if crate::flown::season(&mut a.season, a.over.light.hour.season, &mut a.scene) {

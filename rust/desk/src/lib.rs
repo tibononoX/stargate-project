@@ -17,6 +17,7 @@ pub mod caught;
 pub mod chased;
 pub mod clocked;
 pub mod clouded;
+pub mod clouded_balls;
 pub mod cold;
 pub mod controls;
 pub mod crossing;
