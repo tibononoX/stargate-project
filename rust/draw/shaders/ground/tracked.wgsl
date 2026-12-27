@@ -13,7 +13,7 @@ const EACH_AT_: u32 = 65537u;
 
 // By look (ground/looks.wgsl): how deep a man's print goes in it, m; how soft its edge is, m; how high the rim it throws up, of its depth; how much of his sole's tread it keeps.
 const TAKES_: array<vec4f, 28> = array<vec4f, 28>(
-  vec4f(0.006, 0.030, 0.00, 0.0), vec4f(0.010, 0.010, 0.12, 0.7), vec4f(0.008, 0.035, 0.00, 0.0), vec4f(0.0), vec4f(0.0), vec4f(0.088, 0.014, 0.08, 0.5), vec4f(0.024, 0.028, 0.30, 0.0),
+  vec4f(0.006, 0.030, 0.00, 0.0), vec4f(0.010, 0.010, 0.12, 0.7), vec4f(0.008, 0.035, 0.00, 0.0), vec4f(0.0), vec4f(0.0), vec4f(0.088, 0.014, 0.08, 0.5), vec4f(0.022, 0.042, 0.25, 0.0),
   vec4f(0.013, 0.018, 0.10, 0.4), vec4f(0.0), vec4f(0.008, 0.005, 0.10, 0.2), vec4f(0.032, 0.011, 0.35, 0.8), vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.005, 0.008, 0.08, 0.8), vec4f(0.005, 0.014, 0.05, 0.3),
   vec4f(0.015, 0.012, 0.18, 0.6), vec4f(0.012, 0.024, 0.20, 0.1), vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.005, 0.004, 0.05, 0.5), vec4f(0.014, 0.007, 0.18, 1.0), vec4f(0.070, 0.012, 0.06, 0.5),
   vec4f(0.007, 0.016, 0.05, 0.4), vec4f(0.008, 0.032, 0.00, 0.0), vec4f(0.018, 0.018, 0.12, 0.4));
@@ -74,7 +74,9 @@ fn oneTrack_(k: u32, p: vec2f, g: Takes_, px: f32, all: ptr<function, Tracked_>)
   let e: f32 = max(g.soft * (2.5 - 1.5 * left), 1.2 * px);
   let in_: f32 = 1.0 - smoothstep(-0.6 * e, 0.5 * e, d);
   let keeps: f32 = g.tread * (1.0 - smoothstep(0.004, 0.009, px)) * smoothstep(0.75, 0.95, left);
-  let bears: f32 = mix(1.0, lugs_(side, d), 0.45 * keeps) * in_;
+  // (Its lugs stand a few millimetres out of the sole, however deep it goes.)
+  let lugs: f32 = (1.0 - lugs_(side, d)) * keeps * min(0.45, 0.004 / max(g.deep, 1e-4));
+  let bears: f32 = (1.0 - lugs) * in_;
   let high: f32 = (d - 0.5 * e - 0.004) / (0.6 * e + 0.005);
   (*all).down = max((*all).down, g.deep * press * bears);
   (*all).up = max((*all).up, g.deep * g.rim * press * exp(-high * high));
@@ -125,8 +127,9 @@ fn tracksLaid_(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, a:
   let z: Tracked_ = trackedAt_(p + vec2f(0.0, step_), g, px);
   let lean: vec2f = (vec2f(x.up * (1.0 - x.on) - x.down, z.up * (1.0 - z.on) - z.down) - high) / step_;
   *tilt = vec4f((*tilt).x, (*tilt).yzw * (1.0 - s.z * here.on) + vec3f(lean.x, 0.0, lean.y));
-  // (So much more depth for it there, the ground in it no lower than it lay: what the view reads as a share is told anew.)
-  let own: f32 = (1.0 - over) * deep * (1.0 - s.z * here.on) + 0.5 * deep * s.z * here.on;
+  // (So much more depth for it there, its bumps pressed down to its middle: what the view reads as a share is told anew.)
+  let lay_: f32 = (1.0 - over) * deep;
+  let own: f32 = mix(lay_, max(lay_, 0.5 * deep), s.z * here.on);
   trackedDeep_ = min(deep + here.near * 1.35 * g.deep, 0.25);
   trackedOver_ = clamp(1.0 - (own - high) / max(trackedDeep_, 1e-5), 0.0, 1.0);
   // (The view darkens a hollow by its share of the depth (near_kept `gHollow`): the ground round a print is no lighter for lying in a deeper one.)
