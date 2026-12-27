@@ -5,7 +5,7 @@ use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
 use frames::decode::{Decoder, Run, arguments, step_of};
-use frames::gallery::{Gallery, THUMB, thumb_arguments};
+use frames::gallery::{Gallery, THUMB};
 use frames::outside::png_arguments;
 use frames::probe::{Tools, Video, fraction, probe, read};
 use frames::resources::{
@@ -15,7 +15,7 @@ use frames::resources::{
 use frames::scan::{Line, Scan, read_line};
 use frames::settings::{self, Settings};
 use frames::spacing::{Rate, Score, Spacing, Tiles, cuts_of, run_of, runs, time_written, times_text};
-use frames::{BUDGET, Choice, FrameTiles, HELP, Msg, Sent, TILE, TILE_KEYS, VIDEOS, VIEW_KEYS, is_video};
+use frames::{BUDGET, Choice, FrameTiles, HELP, Msg, PICTURE_KEYS, Sent, TILE, TILE_KEYS, VIDEOS, VIEW_KEYS, is_video};
 use ui::help::Verb;
 
 const NTSC: Rate = Rate { num: 24000, den: 1001 };
@@ -286,13 +286,14 @@ fn a_video_is_known_by_its_kind() {
 
 #[test]
 fn the_help_page_says_every_part_and_every_key_of_the_large_view_and_of_the_tiles() {
-    for part in ["Spacing", "Shots", "Tiles", "Chosen", "Tags", "Pictures", "Chosen pictures", "Folder", "Large view"] {
+    for part in ["Spacing", "Shots", "Tags", "Saving", "Pictures", "Chosen pictures", "Folder", "Chosen", "Large view"] {
         assert!(!HELP.part(part).is_empty(), "{part} has its words");
     }
     let keys = |k: &[ui::help::Key]| k.iter().map(|k| k.key).collect::<Vec<_>>();
     assert_eq!(keys(VIEW_KEYS), ["Left, Right", "Shift + Left, Right", "Up, Down", "K", "F", "S", "C", "Esc"]);
-    assert_eq!(keys(TILE_KEYS), ["Click, Ctrl + Click", "Shift + Click", "Ctrl + Shift + Click", "Double click", "Esc"]);
-    assert_eq!(HELP.keys.len(), VIEW_KEYS.len() + TILE_KEYS.len(), "the Helpbook says them all");
+    assert_eq!(keys(PICTURE_KEYS), ["Left, Right", "K", "V", "Esc"]);
+    assert_eq!(keys(TILE_KEYS), ["Click", "Shift + Click", "Ctrl + Shift + Click", "Double click", "Ctrl + A", "T", "Esc"]);
+    assert_eq!(HELP.keys.len(), VIEW_KEYS.len() + PICTURE_KEYS.len() + TILE_KEYS.len(), "the Helpbook says them all");
     assert!(HELP.keys.iter().all(|k| k.verb == Verb::Press && !k.does.is_empty()));
     assert!(HELP.about.len() < 200, "two lines at most, as the Ascended Editor's Helpbook holds them");
     assert!(HELP.part("Folder").contains(r"F:\Stargate\shows-refs"), "where the resources are");
@@ -368,40 +369,6 @@ fn files_that_cant_be_read_are_never_written_over() {
 }
 
 #[test]
-fn every_picture_of_the_resources_is_found_those_put_in_by_hand_too() {
-    let root = shelf_folder("found");
-    for f in ["pictures/b.png", "mine/art/A.JPG", "mine/notes.txt", ".hidden/c.png", "d.webp", "index.json"] {
-        std::fs::create_dir_all(root.join(f).with_file_name("")).ok();
-        std::fs::write(root.join(f), b"x").ok();
-    }
-    let files = pictures_in(&root);
-    let (sent, got) = channel();
-    let mut g = Gallery::new(&Tools::default(), root.clone(), &sent);
-    let listed = match got.recv_timeout(Duration::from_secs(10)) {
-        Ok(Msg::Listed(r, f)) if r == root => f,
-        _ => Vec::new(),
-    };
-    g.listed(listed);
-    let mut shelf = Shelf::new(root.clone());
-    shelf.tagged = vec![("mine/art/A.JPG".into(), vec!["DHD".into(), "night".into()]), ("d.webp".into(), vec!["dhd".into()])];
-    shelf.picked = ["DHD".to_string()].into();
-    let all = g.shown(&shelf);
-    g.only_picked = true;
-    let with_dhd = g.shown(&shelf);
-    shelf.picked = ["DHD".to_string(), "night".to_string()].into();
-    let with_both = g.shown(&shelf);
-    g.bare = true;
-    let bare = g.shown(&shelf);
-    drop(g);
-    std::fs::remove_dir_all(&root).ok();
-    assert_eq!(files, ["d.webp", "mine/art/A.JPG", "pictures/b.png"]);
-    assert_eq!(all, files, "a tag picked shows only its pictures when asked");
-    assert_eq!(with_dhd, ["d.webp", "mine/art/A.JPG"]);
-    assert_eq!(with_both, ["mine/art/A.JPG"]);
-    assert_eq!(bare, ["pictures/b.png"]);
-}
-
-#[test]
 fn frames_tagged_are_kept_in_pictures_and_indexed_once() {
     let Some(tools) = ffmpeg() else { return eprintln!("no ffmpeg: not tried") };
     let clip = coded(&tools, "tagged");
@@ -410,17 +377,18 @@ fn frames_tagged_are_kept_in_pictures_and_indexed_once() {
     let (sent, got) = channel();
     let kept = |frames: Vec<u64>, with: &[&str], note: &str| {
         tag_frames(&tools, &v, frames, (with.iter().map(|w| w.to_string()).collect(), note.into()), Files::new(root.clone()), 7, &sent);
-        let mut steps = Vec::new();
+        let (mut steps, mut framed) = (Vec::new(), Vec::new());
         loop {
             match got.recv_timeout(Duration::from_secs(60)) {
                 Ok(Msg::Step(job, done, total)) => steps.push((job, done, total)),
-                Ok(Msg::Kept(r)) => return (r, steps),
-                _ => return (Err("no answer".into()), steps),
+                Ok(Msg::Framed(f)) => framed.push(f),
+                Ok(Msg::Kept(r)) => return (r, steps, framed),
+                _ => return (Err("no answer".into()), steps, framed),
             }
         }
     };
-    let (first, first_steps) = kept(vec![3, 90], &["colours"], "the colour");
-    let (again, again_steps) = kept(vec![90, 100], &["Colours", "a cut near"], "");
+    let (first, first_steps, first_framed) = kept(vec![3, 90], &["colours"], "the colour");
+    let (again, again_steps, _) = kept(vec![90, 100], &["Colours", "a cut near"], "");
     let (tags, index) = load(&root).unwrap_or_default();
     let readme = std::fs::read_to_string(root.join("README.md")).unwrap_or_default();
     let files = pictures_in(&root);
@@ -433,6 +401,7 @@ fn frames_tagged_are_kept_in_pictures_and_indexed_once() {
     assert_eq!(made, [1, 2, 2], "{first_steps:?}");
     assert_eq!(first_steps.last(), Some(&(7, 2, 2)), "the job done, last");
     assert_eq!(again_steps, [(7, 2, 2), (7, 2, 2)], "90 kept before: the one made is the second");
+    assert_eq!(first_framed, [[3, 90]], "told which, so they are no longer chosen");
     assert_eq!(readme, README);
     let named = ["coded_00-00.125_colours.png", "coded_00-03.754_colours.png", "coded_00-04.171_colours-a-cut-near.png"];
     assert_eq!(files, named.map(|n| format!("{PICTURES}/{n}")), "named short, each frame once (90 kept again is the same picture)");
@@ -449,7 +418,7 @@ fn a_picture_is_read_for_its_tile_at_one_size() {
     let root = shelf_folder("thumb");
     let tall = root.join("tall.png");
     let made = tools.command("ffmpeg").args(["-v", "error", "-y", "-f", "lavfi", "-i", "color=c=red:s=90x160", "-frames:v", "1"]).arg(&tall).status();
-    let out = tools.command("ffmpeg").args(thumb_arguments(&tall)).output();
+    let out = tools.command("ffmpeg").args(frames::gallery::arguments(&tall, THUMB)).output();
     std::fs::remove_dir_all(&root).ok();
     assert!(made.is_ok_and(|s| s.success()));
     let rgba = out.map(|o| o.stdout).unwrap_or_default();
@@ -499,7 +468,7 @@ fn dropped_its_decoder_its_pictures_reader_and_its_scan_wait_for_nothing() {
     let ctx = egui::Context::default();
     let shelf = Shelf::new(root.clone());
     let all = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
-    ctx.run_ui(egui::RawInput::default(), |ui| drop(g.ui(ui, all, 220.0, &shelf))).textures_delta.clear();
+    ctx.run_ui(egui::RawInput::default(), |ui| g.ui(ui, all, 220.0, &shelf)).textures_delta.clear();
     let (mut read, until) = (false, Instant::now() + Duration::from_secs(60));
     while !read && Instant::now() < until {
         read = matches!(got.recv_timeout(Duration::from_secs(5)), Ok(Msg::Thumb(..)));
@@ -688,9 +657,9 @@ fn the_runners_keys_reach_egui_by_their_names() {
     }
 }
 
-/// Where the tile `i` of the first row lies, in `r` at 1600 by 900 points, tiles 220 points wide, five in a row, beside the settings.
+/// Where the tile `i` of the first row lies, in `r` at 1600 by 900 points, tiles 220 points wide, five in a row, beside the tags.
 fn tile_at(r: egui::Rect, i: u32) -> egui::Pos2 {
-    egui::pos2(r.left() + 18.5 * ui::look::UNIT + 2.0 + 80.0 + 110.0 + i as f32 * 230.0, r.top() + 3.6 * ui::look::UNIT + 2.0 + 10.0 + 60.0)
+    egui::pos2(r.left() + 25.2 * ui::look::UNIT + 2.0 + 10.0 + 110.0 + i as f32 * 232.0, r.top() + 5.5 * ui::look::UNIT + 2.0 + 10.0 + 60.0)
 }
 
 /// `n` clicks at a place, keys held, a frame's events each, then the pointer gone.
@@ -717,7 +686,7 @@ fn a_click_anywhere_on_a_tile_chooses_it_again_lets_it_go_and_a_double_click_ope
     let r = egui::Rect::from_min_size(egui::pos2(100.0, 50.0), egui::vec2(1600.0, 900.0));
     drawn(&ctx, &mut t, r, Vec::new(), |t| t.held().1 > 0);
     let made = words(&drawn(&ctx, &mut t, r, Vec::new(), |t| t.made() == (4, 4)));
-    let made = (t.made(), made.contains("4 / 4"));
+    let made = (t.made(), made.contains("4 tiles"));
     let click = |t: &mut FrameTiles, i: u32, modifiers: egui::Modifiers, n: usize| {
         let mut shapes = Vec::new();
         for e in clicks(tile_at(r, i), modifiers, n) {

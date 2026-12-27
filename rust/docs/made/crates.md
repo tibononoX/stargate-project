@@ -4,12 +4,12 @@ Made from the code by `tools docs`, never by hand.
 
 | Crate | Stands on | Built or tried with | Files | Lines |
 |---|---|---|---|---|
-| `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 177 | 25592 |
+| `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 177 | 25593 |
 | `base` |  |  | 21 | 3727 |
 | `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 255 | 56102 |
 | `draw` | `base`, `packet`, `rules`, `world` | `make` | 409 | 31793 |
 | `forms` | `base`, `rules` |  | 214 | 41748 |
-| `frames` | `draw`, `packet`, `ui` |  | 25 | 6315 |
+| `frames` | `draw`, `packet`, `ui` |  | 32 | 8051 |
 | `make` |  |  | 13 | 2182 |
 | `overview` | `ui` |  | 103 | 22697 |
 | `packet` |  |  | 4 | 284 |
