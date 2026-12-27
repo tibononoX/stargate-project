@@ -275,9 +275,14 @@ fn mark(p: &mut Painter, w: [f64; 2], said: Option<(&str, &str)>) {
     }
 }
 
+/// How far from its middle a ball's edge is seen, px, its middle ahead: from near, wider than its radius over how far off it is; from its ground, far
+/// wider than any window.
+fn edge_seen(focal: f64, radius: f64, far: f64) -> f64 {
+    focal * radius / (far * far - radius * radius).max(1e-6 * radius * radius).sqrt()
+}
 /// How far from its middle a destination's brackets are, points: as wide as it is seen, at least so wide.
 fn seen_wide(h: &Here<'_>, m: &Marking) -> f64 {
-    let seen = if m.way[2] > 0.0 { h.glass.lens.focal * m.radius / length(m.way).max(1.0) } else { 0.0 };
+    let seen = if m.way[2] > 0.0 && m.radius > 0.0 { edge_seen(h.glass.lens.focal, m.radius, length(m.way)) } else { 0.0 };
     (seen / h.glass.unit + 6.0).max(13.0)
 }
 /// A destination (its place from the planet's middle; its radius, m) as it is to be marked: how far to it (to its ground) and how soon one is there, where that is known.
@@ -320,7 +325,7 @@ fn over_it(p: &mut Painter, h: &Here<'_>, m: &Marking, name: &str) {
     let (g, u) = (h.glass, p.unit);
     let Some(w) = g.lens.on_window(m.way) else { return };
     // (Over its top as it is seen; one so near that its top is off the glass needs none.)
-    let seen = if m.radius > 0.0 { g.lens.focal * m.radius / length(m.way).max(1.0) } else { 0.0 };
+    let seen = if m.radius > 0.0 { edge_seen(g.lens.focal, m.radius, length(m.way)) } else { 0.0 };
     let tip = [w[0], w[1] - seen.max(3.0 * u) - 5.0 * u];
     if !g.clear_at(tip) || g.kept([tip[0], tip[1], tip[0], tip[1]], 2.0 * u) {
         return;
@@ -422,6 +427,12 @@ mod tests {
         let bodies = [body(Key::Home, [0.0; 3], 6e6), body(Key::Sun, star, 7e8)];
         let hid = |at| hidden(&bodies, [0.0, 7e6, 0.0], at);
         assert_eq!([[0.0, 1e8, -9e10], [6e10, 0.0, -9e10], [0.0, 0.0, -1e9], [0.0, 0.0, 9e10], star].map(hid), [true, false, false, false, false]);
+    }
+    /// A ball's edge is where the eye's way just touches it: from two radii off its middle, 30 degrees aside.
+    #[test]
+    fn a_mark_is_over_the_edge_one_sees() {
+        assert!((edge_seen(771.0, 1.0, 2.0) - 771.0 * 30f64.to_radians().tan()).abs() < 1e-9);
+        assert!((edge_seen(771.0, 1.0, 1000.0) - 0.771).abs() < 1e-5 && [1.0, 0.5].iter().all(|far| (edge_seen(771.0, 1.0, *far) - 771_000.0).abs() < 1.0));
     }
     #[test]
     fn a_number_is_parted_by_thousands() {

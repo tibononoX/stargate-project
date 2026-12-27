@@ -75,7 +75,7 @@ The owner, flying it. Six, then five more:
 
 ## Asked for on the way, 2026-12-27
 
-- **Over a star** (found flying down to one, [the suns](19-the-suns/07-down-to-the-surface.md), step 4): its height is the height over the star while the star holds it back; the marks and names of bodies behind a star, or behind any other body, are left out. What is picked keeps its mark.
+- **Over a star** (found flying down to one, [the suns](19-the-suns/07-down-to-the-surface.md), step 4): its height is the height over the star while the star holds it back; the marks and names of bodies behind a star, or behind any other body, are left out, and a mark stands over the edge one sees of a body, from near too. What is picked keeps its mark. Built and looked at, from three radii to 1.02.
 
 ## For the owner to say
 
