@@ -38,8 +38,8 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
   if (deep > 0.0 && under_ > 0.02 && mu > -0.05) {
     let aside: vec3f = (sun - on * mu) / max(mu, 0.12) * (high / world_.R_);
     shade = letThrough_(cloudAt_(normalize(on + aside), max(wide, 1.0), false), max(mu, 0.05));
-    // (What the sky lights of it stays, more of it the lower the sun.)
-    shade = mix(1.0, shade, smoothstep(-0.05, 0.12, mu) * 0.85);
+    // (What the sky and the clouds' own sides light of it stays, more of it the lower the sun.)
+    shade = mix(1.0, shade, smoothstep(-0.05, 0.12, mu) * 0.6);
   }
 
   var direct: vec3f;

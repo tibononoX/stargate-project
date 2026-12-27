@@ -17,8 +17,8 @@ pass's own, and through `draw/src/dxil.rs`, whose registers count the shared lay
 **Weather 4 is built, its look still being set** (2026-12-27, behind its switch: `--weather`, or the order `weather on` in a driven copy; [its page](../../rust/docs/systems/clouds-from-high-up.md)). It is a pass over the
 finished frame by its depth, not a layer in the air's sum: the frame's other programs stay as they are, so the switch off costs nothing. Worlds beside this one have the same pass in their own scenes; those that are balls in the sky have
 their clouds laid into their ground's picture on a job's thread.
-**What is left of it**: the pictures by daylight (`hour` in a driven copy is each place's own: told again after each `go`) and the numbers set by them (`clouded.wgsl`: `cut_`, `thickness_`; `desk/src/clouded.rs`: `FROM`, `block`,
-`wet`); its test (`desk/tests/clouds.rs`), which tells its cost in a `--timing` turn; its page's door sum (`tools -- docs`). Put off to weather 5: the sun's glare dimmed by clouds, seen mostly from under them.
+**Seen by daylight** from 9,000 to 60 km on worlds 3000 and 24, its test passed. It shows fewer clouds than a real globe has, being those of the systems alone: each climate's own share comes with 2c. Its numbers: `clouded.wgsl` (`cut_`,
+`thickness_`), `desk/src/clouded.rs` (`FROM`, `block`, `wet`). **What is left of it**: the owner's look; an overcast world from 100 km, which needs 2c's covers. Put off to weather 5: the sun's glare dimmed by clouds, seen mostly from under them.
 
 **Hours** are Claude's own, **a guess: some 50 to 85 h in all**, whole hours a phase since the owner's overview reads them so. They are the first guesses read at the pace measured since, each phase's figure its share of it, rounded: the Rust plan's phases with a look
 or a feel took 92 % of the middle of their guess, those of rules, sound and screens 21 % ([part 18](18-the-check-of-2026-12-23.md), 5); the time between sessions is not in them.

@@ -12,7 +12,7 @@ A world's clouds as one sees them from orbit or from very high, with their shade
 - `desk/src/clouded.rs`, `desk/src/clouded_balls.rs`
 - `desk/tests/clouds.rs`
 
-**Door**: `draw::clouds`: `Block`, `Clouds`; `shapes`: `SIDE`, `made`; `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`. `desk::clouded`: `Clouded` (`on`, `switched`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `put`.
+**Door**: `draw::clouds`: `Block`, `Clouds`; `shapes`: `SIDE`, `PARTS`, `part`, `made`; `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`. `desk::clouded`: `Clouded` (`on`, `switched`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `put`.
 
 Door sum: `00000000`
 
@@ -28,13 +28,13 @@ In, each frame: the moment, the eye's way on its world's map and its height; the
 
 **Between the map's two hours** each is carried along its wind aloft to now, the two laid over each other by how near they are.
 
-**Their light** is the land's own (`starLitAt`, at their height), so their tops are lit past the day's edge. How much they send back goes by how thick they are and how high the sun is; heaps have a bright side and a dim one, by how their tops rise towards the sun.
+**Their light** is the land's own (`starLitAt`, at their height), so their tops are lit past the day's edge. How much they send back goes by how thick they are and how high the sun is, and **what they do not send back goes through** (`letThrough_`), down to the land and up again: a thin cloud greys no ice under it; heaps have a bright side and a dim one, by how their tops rise towards the sun.
 
 **Worlds beside this one** have the same pass in their own scenes (`Ahead::clouded`). As the ship goes over to one, its clouds are the frame's at once, and those of the world left go with its map to the scene that draws it beside (`clouds_from`): none made again.
 
 **Worlds that are balls in the sky** (and in the star map) have theirs laid into the picture of their ground, on a job's thread (`clouded_balls.rs`): the ground's faces read back once, their weather asked at 128 points a face, the 512 a face of a big ball cut by the shapes. Again each hour of their weather, a minute of ours. The sky's program knows nothing of it.
 
-**Its making**: the shapes, then a world's weather, on threads; the map's six faces, one a frame. They come in over 1.5 s once the map is whole. Off, or on a world without air: the map and the shapes leave the card.
+**Its making**: the shapes, in 16 parts, then a world's weather, on threads; the map's six faces, one a frame. They come in over 1.5 s once the map is whole. A driven copy's `wait settled` waits for them. Off, or on a world without air: the map and the shapes leave the card.
 
 ## What is modular
 
@@ -56,4 +56,4 @@ Not timed yet. On the card, while on: the weather's map at 256 points a face (14
 
 ## State
 
-Built and looked at from 9,000 to 60 km on 2026-12-27, its numbers still being set; **not timed yet**. Seen from 18 km up, whole from 45. Bodies and stars behind them at the world's edge are hidden, the pass being laid over the finished sky. Not there: the sun's glare dimmed by them (weather 5, where it is seen from under them).
+Built and looked at from 9,000 to 60 km on worlds 3000 and 24 on 2026-12-27. **Fewer clouds than a real globe has**: the map holds those of its systems alone until each climate's own share is cut (weather 2c). Seen from 18 km up, whole from 45. Bodies and stars behind them at the world's edge are hidden, the pass being laid over the finished sky. Not there: the sun's glare dimmed by them (weather 5, where it is seen from under them).
