@@ -13,6 +13,9 @@ const YEARS: f64 = 100e6;
 /// How mountainous land is from where it comes down in full to where it keeps its height: a range that rises is held up as fast as it wears, and an old one
 /// is drawn as low as its age has left it (`belts.rs`).
 const HELD: [f64; 2] = [0.05, 0.35];
+/// Its foot is held with it, so much less a cell further off (some 100 km), over so many cells: a plain rises to its range, and the range's rivers do not find
+/// the land under them gone at once.
+const FOOT: (f32, usize) = (0.3, 3);
 /// How fast a cut travels up a river, m^0.1 a year, from what it drains to the power `THETA`.
 const TRAVELS: f64 = 2e-6;
 /// The runoff that gives the whole of it, m a year; land dry today, this share of it: over so many years it had its wet ages too.
@@ -49,6 +52,10 @@ pub fn graded_of(w: &Water, f: &GradeFacts<'_>) -> Vec<f32> {
     }
     // (A canyon's land was raised lately: neither it nor what lies round it has come down.)
     let still = |c: usize| f.raised[c] > 0.0 || w.lake_of(c).is_some() || f.canyon[c] != 0 || around(c).any(|b| f.canyon[b] != 0);
+    let mut held = f.mountains.to_vec();
+    for _ in 0..FOOT.1 {
+        held = (0..n).map(|c| around(c).fold(held[c], |most, b| most.max(held[b] - FOOT.0))).collect();
+    }
     let (mut line, mut far, mut down) = (vec![0.0; n], vec![0.0; n], vec![0.0f32; n]);
     for c in w.order.iter().map(|c| *c as usize).filter(|c| !w.is_ocean(*c)) {
         let (ground, mountains) = (f64::from(f.ground[c]), f64::from(f.mountains[c]));
@@ -64,7 +71,7 @@ pub fn graded_of(w: &Water, f: &GradeFacts<'_>) -> Vec<f32> {
         }
         let wet = DRY + (1.0 - DRY) * (f64::from(w.runoff[c]) / RUNS_OFF).min(1.0);
         let reach = TRAVELS * YEARS * wet;
-        let had = smooth(reach, 0.5 * reach, far[c]) * smooth(HELD[1], HELD[0], mountains);
+        let had = smooth(reach, 0.5 * reach, far[c]) * smooth(HELD[1], HELD[0], f64::from(held[c]));
         let over = ground - line[c] - relief_of(mountains) / 2.0;
         let most = (LOST * wet * wear_of(mountains, f.young) * YEARS / 1000.0).min(MOST * ground);
         let next = w.next(c).map_or(0.0, |d| f64::from(f.ground[d]) - f64::from(down[d]));

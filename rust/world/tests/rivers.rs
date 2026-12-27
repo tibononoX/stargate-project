@@ -33,7 +33,9 @@ fn walked_all() -> Vec<walk::Stretch> {
     let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
     let (map, size) = (&p.mapped.map, p.mapped.map.size);
     let at = |k: usize| (k as f64 + 0.5) / size as f64;
-    let runs: Vec<usize> = (0..6 * size * size).filter(|c| (100.0..2500.0).contains(&map.cells[4 * c]) && map.water[4 * c + 2] > 0.7).collect();
+    // (By its height before it came down to its great rivers: the same rivers, whatever that rule does.)
+    let high = |c: usize| map.cells[4 * c] + p.mapped.plan.lowered[c];
+    let runs: Vec<usize> = (0..6 * size * size).filter(|c| (100.0..2500.0).contains(&high(*c)) && map.water[4 * c + 2] > 0.7).collect();
     let ways: Vec<V3> = runs.iter().step_by(runs.len() / PLACES).map(|c| face_way(c / size / size, at(c % size), at(c / size % size))).collect();
     std::thread::scope(|s| {
         let each: Vec<_> = ways
