@@ -65,12 +65,16 @@ All six are drawn. What the looks taught: a small eruption was cut across where 
 
 **What it costs**, timed alone twice at 2560 × 1440 (2026-12-27), the sky's pass, against the build before it:
 
-| | Before | The first way | Two cells for eight |
-|---|---|---|---|
-| The yellow sun from 1.5, 1.12, 1.01 radii | 5.4, 6.2, 6.8 ms | 9.8, 11.5, 11.8 ms | 8.4, 9.8, 10.1 ms |
-| The red dwarf from 1.6, 1.03 | 5.0, 6.4 ms | 10.8, 12.0 ms | 9.9, 10.6 ms |
-| A brown dwarf, that has none of it | 4.9 ms | 5.0 ms | 4.9 ms |
+| | Before | The first way | Two cells for eight | As it is handed over |
+|---|---|---|---|---|
+| The yellow sun from 1.5, 1.12, 1.01 radii | 5.4, 6.2, 6.8 ms | 9.8, 11.5, 11.8 ms | 8.4, 9.8, 10.1 ms | 7.5, 9.0, 9.3 ms (108, 94, 91 frames a second) |
+| The red dwarf from 1.6, 1.03 | 5.0, 6.4 ms | 10.8, 12.0 ms | 9.9, 10.6 ms | 8.7, 10.1 ms (96, 84) |
+| A brown dwarf, that has none of it | 4.9 ms | 5.0 ms | 4.9 ms | 4.9 ms (153) |
 
 Too much: a small eruption was looked for in eight cells for each of five sizes. Each keeps to its own cell now, and two rooms of cells, one half a cell beside the other, leave no place bare: two looks in place of eight.
 
-**Next**: each part left out in turn and timed, to see which of them costs; the dear ones made cheaper; its tests, a last look, and to `merging`.
+Then each part was left out in turn: none is dear by itself. Low over the yellow one, of 10.0 ms: its arches 1.2, its fans 1.0, the small eruptions 0.9, the combed ground 0.4, regions and filaments 0.3; its outer rays 0.15. What was dear in arches and fans was to work out where each stands, again at every pixel: that is told once a frame now (`world/src/sky/regions.rs`). To pass by those behind the star gained next to nothing.
+
+**A faint ring** round a region, a cut in the ground's threads, was a star's own ways not square to one another: its zero meridian was told with no thought of its lean, so a place on it, worked out in two ways, was not the same place. Mended where they are made (`Sky::suns_now`); a picture of the very spot with it and without found it, after two wrong guesses. Two tests more look for any cut (`nothing_on_a_star_is_cut`, `what_is_passed_by_has_nothing_to_show`).
+
+**Done**, handed to `merging` on 2026-12-27. If it is ever to cost less: the small eruptions (`sunBurst_`, three hashes a cell, some six cells a pixel), then the arches past its edge (`sunThreads_`, two layers each).
