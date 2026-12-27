@@ -15,7 +15,7 @@ pub fn cockpit(f: &Fit) {
         for x in [0.44, 0.80] {
             grip(f, on(side, [x, UP, 5.60]));
         }
-        counter(f, side, [[1.14, UP, 3.08], [1.50, -0.12, 3.92]]);
+        counter(f, side, [[1.14, UP, 3.08], [1.50, -0.32, 3.92]]);
         // The beam up either wall, from the step to the windshield; a post where it begins.
         f.plated([on(side, [1.36, 0.02, 3.05]), on(side, [0.9, -0.12, 5.3])], [0.2, 0.09], [-side, 0.35, 0.0]);
         let [foot, knee, top, _] = section(STEP + 0.12);
@@ -184,7 +184,9 @@ fn table(f: &Fit, at: V3, s: f64) {
         leaves_up(f, [on(a, 0.13), on(b, 0.13)], [on(a, 0.01), on(b, 0.01)], seen);
     }
     f.boarded([up(b, 0.0, -d), up(b, 0.0, d)], [0.0, high(b), 0.0], up(9.0, 0.3, 0.0), gold());
-    let top = |i: f64, lift: f64| [up(a + i, high(a + i) + lift, -d + i), up(b - i, high(b - i) + lift, -d + i), up(b - i, high(b - i) + lift, d - i), up(a + i, high(a + i) + lift, d - i)];
+    let top = |i: f64, lift: f64| {
+        [up(a + i, high(a + i) + lift, -d + i), up(b - i, high(b - i) + lift, -d + i), up(b - i, high(b - i) + lift, d - i), up(a + i, high(a + i) + lift, d - i)]
+    };
     let sky = add(at, [0.4 * s, 50.0, 0.0]);
     f.piece(&top(0.0, 0.0), sky, gold());
     f.piece(&top(0.035, 0.005), sky, (mul(paint::ROOM, 0.7), mat::ROOM));

@@ -62,7 +62,7 @@ fn grooved_(far: f32, wide: f32, px: f32) -> f32 {
   return smoothstep(w + 0.6 * px, max(w - 0.6 * px, 0.0), far) * min(1.0, wide / w);
 }
 // Three-cornered plates parted by thin grooves, as leaded glass: on its back, along its ridge, on its nose.
-fn plates_(l: vec2f, px: f32) -> Inlay_ {
+fn leaded_(l: vec2f, px: f32) -> Inlay_ {
   let p: vec2f = vec2f(0.94 * l.x + 0.34 * l.y, 0.94 * l.y - 0.34 * l.x) / 1.35;
   let a: InlayPlate_ = inlayPlate_(p);
   var side: vec3f = a.a;
@@ -90,13 +90,16 @@ fn inlay_(l: vec2f, px: f32) -> Inlay_ {
     let own: vec2f = inlayHash_(g + 3.7);
     let to: vec2f = l - (g + 0.5 + 0.30 * (own - 0.5)) * 0.56;
     let r: f32 = length(to);
-    let over: f32 = fract(own.x * 9.13 + own.y * 5.71);
-    if (r < 0.54 && over > first) {
+    let own1: f32 = fract(own.x * 9.13 + own.y * 5.71);
+    // (One half of each lies over all others, its other half under them: no whole round is seen, only bows.)
+    let faces: f32 = 6.2832 * fract(own1 * 17.3);
+    let over: f32 = own1 + select(0.0, 1.0, dot(to, vec2f(cos(faces), sin(faces))) > 0.03);
+    if (r < 0.60 && over > first) {
       first = over;
       let t: f32 = fract(r / 0.09);
       far = min(t, 1.0 - t) * 0.09;
       way = to / max(r, 1e-4) * sign(t - 0.5);
-      tone = fract(over * 7.7 + 0.31 * floor(r / 0.09));
+      tone = fract(own1 * 7.7 + 0.31 * floor(r / 0.09));
     }
   }
   // (The bars over them, one in most squares of a wider net, leaning one way or the other: two that meet make an arrow's head.)
@@ -138,24 +141,32 @@ fn signs_(l: vec2f, px: f32) -> f32 {
   if (right.y < 0.62) { far = min(far, 1.0 - f.x); }
   return mix(0.38, 1.0 - smoothstep(0.16, 0.16 + max(0.08, px / 0.035), far), smoothstep(0.045, 0.015, px));
 }
-// The writing on the gold inside: signs one under another in upright bands, a raised rule between two bands; how high it stands there, 0 to 1. Each sign strokes of
-// its own on a net of four by five.
+// The writing on the gold inside: signs one under another in upright bands, a raised rule between two bands; how high it stands there, 0 to 1. Each sign a few
+// strokes of its own: three lying one under another, an upright one.
+fn stroke_(q: vec2f, at: vec2f, half: vec2f, soft: f32) -> f32 {
+  let d: vec2f = abs(q - at) - half;
+  return 1.0 - smoothstep(-soft, soft, max(d.x, d.y));
+}
 fn script_(l: vec2f, px: f32) -> f32 {
-  let size: vec2f = vec2f(0.105, 0.125);
+  let size: vec2f = vec2f(0.105, 0.088);
   let p: vec2f = l / size;
   let i: vec2f = floor(p);
   let f: vec2f = p - i;
-  let rule: f32 = 1.0 - smoothstep(0.05, 0.05 + max(0.03, px / size.x), min(f.x, 1.0 - f.x));
-  let q: vec2f = (f - vec2f(0.16, 0.1)) / vec2f(0.68, 0.8) * vec2f(4.0, 5.0);
-  var there: f32 = 0.0;
-  if (q.x > 0.0 && q.x < 4.0 && q.y > 0.0 && q.y < 5.0) {
-    let c: vec2f = floor(q);
-    let e: vec2f = abs(q - c - 0.5);
-    let on: f32 = step(inlayHash_(i * 7.0 + c + 3.0).x, 0.52);
-    let soft: f32 = max(0.10, px / 0.02);
-    there = on * (1.0 - smoothstep(0.46 - soft, 0.46, max(e.x, e.y)));
+  let soft: f32 = max(0.035, 0.7 * px / size.y);
+  var there: f32 = stroke_(vec2f(min(f.x, 1.0 - f.x), 0.0), vec2f(0.0), vec2f(0.05, 1.0), soft);
+  for (var k: i32 = 0; k < 3; k++) {
+    let own: vec2f = inlayHash_(i * 3.0 + vec2f(f32(k), 7.0));
+    if (own.x < 0.2) { continue; }
+    let half: f32 = 0.10 + 0.19 * own.y;
+    let mid: f32 = 0.18 + half + fract(own.x * 5.7) * (0.64 - 2.0 * half);
+    there = max(there, stroke_(f, vec2f(mid, 0.24 + 0.26 * f32(k)), vec2f(half, 0.062), soft));
   }
-  return mix(0.45, max(there, rule), smoothstep(0.03, 0.009, px));
+  let own: vec2f = inlayHash_(i * 5.0 + 1.3);
+  if (own.y > 0.25) {
+    there = max(there, stroke_(f, vec2f(0.26 + 0.48 * own.x, 0.5), vec2f(0.035, 0.18 + 0.22 * fract(own.y * 7.3)), soft));
+  }
+  // (Too fine to tell apart from far: its mean.)
+  return mix(0.42, there, smoothstep(0.05, 0.018, px));
 }
 // The light of its own lamps at a place inside, m in the ship's frame, on a face turned `n`, seen from `v`: what falls there (1: a lit room's), and what a polished
 // face gives back. `power`: the hold's, the cockpit's.
@@ -164,7 +175,7 @@ struct RoomLit_ {
   shines: vec3f,
 }
 fn roomLit_(p: vec3f, n: vec3f, v: vec3f, power: vec2f) -> RoomLit_ {
-  let warm: vec3f = vec3f(1.0, 0.83, 0.62);
+  let warm: vec3f = vec3f(1.0, 0.89, 0.74);
   let blue: vec3f = vec3f(0.50, 0.62, 1.0);
   // (The hold's two and its rings' band; the pod room's two and the one on its pods; the cockpit's two.)
   var at: array<vec4f, 8> = array<vec4f, 8>(vec4f(1.25, 4.35, -1.99, 2.8), vec4f(-1.25, 4.35, -1.99, 2.8), vec4f(0.0, 2.62, -1.99, 1.5), vec4f(0.0, 4.60, 1.35, 3.6), vec4f(0.0, 4.45, 3.05, 3.4), vec4f(-0.75, 4.15, 1.75, 1.9), vec4f(0.0, 4.02, 5.45, 4.2), vec4f(0.0, 3.05, 6.7, 0.8));
@@ -181,8 +192,9 @@ fn roomLit_(p: vec3f, n: vec3f, v: vec3f, power: vec2f) -> RoomLit_ {
     let tint: vec3f = select(select(warm, vec3f(1.0, 0.5, 0.4), k == 7), blue, k == 2 || k == 5);
     let lit: vec3f = tint * select(power.x, power.y, k > 5) * at[k].w / (0.5 + far);
     // (Part of it comes off the walls: nothing in there is black.)
-    falls += lit * (0.35 + 0.65 * max(dot(n, way), 0.0));
-    shines += lit * pow(max(dot(r, way), 0.0), 40.0);
+    falls += lit * (0.42 + 0.58 * max(dot(n, way), 0.0));
+    let glint: f32 = max(dot(r, way), 0.0);
+    shines += lit * (pow(glint, 40.0) + 0.16 * pow(glint, 7.0));
   }
   return RoomLit_(falls, shines);
 }
@@ -192,7 +204,7 @@ fn hatchBack_(p: vec3f, r: vec3f) -> f32 {
     return 0.0;
   }
   let q: vec3f = p + r * ((-1.95 - p.x) / r.x);
-  let d: vec2f = abs(q.zy - vec2f(2.28, 3.05)) / vec2f(0.80, 0.80);
+  let d: vec2f = abs(q.zy - vec2f(2.28, 2.55)) / vec2f(0.58, 0.62);
   return smoothstep(1.12, 0.86, max(max(d.x, d.y), (d.x + d.y) / 1.56));
 }
 // How much of the day a place inside sees through an opening of so many m², its middle there.

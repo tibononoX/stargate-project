@@ -4,9 +4,9 @@ use super::bulkhead::{AT, HALF};
 use super::fit::{Fit, on};
 use super::paint;
 use super::room::{FLOOR, STEP, ledge, middle, section};
+use crate::jumper::V3;
 use crate::jumper::mesh::{Corner, How, add, cross, dot, mat, mul, sub, unit};
 use crate::jumper::trig::{cos, sin};
-use crate::jumper::V3;
 use std::f64::consts::PI;
 
 /// Where its pods stand across it, in the unit; how far fore of the wall their middle is.
@@ -20,9 +20,9 @@ pub fn pod_room(f: &Fit) {
     }
     for side in [1.0, -1.0] {
         // (The hatch's doorway parts the starboard one: over its shoulders it goes on.)
-        ledge(f, side, [from, if side > 0.0 { STEP } else { 0.26 }]);
+        ledge(f, side, [from, if side > 0.0 { STEP } else { 0.50 }]);
         if side < 0.0 {
-            ledge(f, side, [2.14, STEP]);
+            ledge(f, side, [1.90, STEP]);
         }
         beam(f, side, 2.62);
         ceiling(f, side);
@@ -86,7 +86,7 @@ fn ceiling(f: &Fit, side: f64) {
 }
 /// On the wall aft of the hatch: what opens it.
 fn by_the_hatch(f: &Fit) {
-    let wall = on(-1.0, [2.0, -0.35, 0.02]);
+    let wall = on(-1.0, [2.0, -0.45, 0.12]);
     let at = |x: f64, y: f64, z: f64| add(wall, [x, y, z]);
     f.piece(&[at(0.03, -0.2, -0.12), at(0.03, -0.2, 0.12), at(0.03, 0.14, 0.12), at(0.03, 0.14, -0.12)], middle(1.0), (paint::GILT, mat::GILT));
     for k in 0..6 {
@@ -143,29 +143,31 @@ fn pod(f: &Fit, foot: V3) {
             strip(f, &ring(at(0.93), 0.0), &ring(at(1.0), 0.0), groove);
         }
     }
-    strip(f, &ring(1.0, 0.0), &ring(1.05, 0.0), steel);
-    pipe(f, add(foot, [0.0, 0.28 + long, 0.0]), [steel, groove]);
+    strip(f, &ring(1.0, 0.0), &ring(1.0 + PIPE[0] / long, 0.0), steel);
+    strip(f, &ring(1.0 + PIPE[0] / long, 0.0), &ring(1.0 + PIPE[0] / long, wide(1.0 + PIPE[0] / long) - PIPE[1]), groove);
+    pipe(f, add(foot, [0.0, 0.28 + long, 0.0]), round, [steel, groove]);
     // What is lit at its head, a warm band in its front.
     let lit = add(foot, [0.0, 0.28 + long * 0.93, wide(0.93) + 0.004]);
     let c = [[-0.05, -0.05], [0.05, -0.05], [0.035, 0.05], [-0.035, 0.05]].map(|[x, y]| add(lit, [x, y, 0.0]));
     f.piece(&c, add(lit, [0.0, 0.0, 1.0]), (paint::LIT, mat::LIT));
 }
-/// Its pipe: up from its head, over and down behind it, in thick rings; a square collar where it ends.
-fn pipe(f: &Fit, head: V3, [steel, groove]: [(V3, f64); 2]) {
+/// How high over its head its pipe begins; how thick that is, and in its grooves.
+const PIPE: [f64; 3] = [0.02, 0.135, 0.118];
+/// Its pipe, of so many sides: up from its head, over and down behind it, in thick rings; a square collar where it ends.
+fn pipe(f: &Fit, head: V3, round: u32, [steel, groove]: [(V3, f64); 2]) {
     let deep = 0.33;
     let bend = |t: f64| {
         let a = t * PI;
-        (add(head, [0.0, 0.02 + 0.2 * sin(a), -deep * 0.5 * (1.0 - cos(a))]), unit([0.0, 0.2 * cos(a), -deep * 0.5 * sin(a)]))
+        (add(head, [0.0, PIPE[0] + 0.2 * sin(a), -deep * 0.5 * (1.0 - cos(a))]), unit([0.0, 0.2 * cos(a), -deep * 0.5 * sin(a)]))
     };
     let many = [15, 10, 6, 3][f.level];
-    let round = [12, 8, 6, 5][f.level];
     let turn = |t: f64, r: f64| -> Ring {
         let (at, way) = bend(t);
         let across = [0.0, -way[2], way[1]];
         (0..=round)
             .map(|k| 2.0 * PI * f64::from(k) / f64::from(round))
             .map(|a| {
-                let out = add(mul(across, cos(a)), [sin(a), 0.0, 0.0]);
+                let out = add(mul(across, sin(a)), [cos(a), 0.0, 0.0]);
                 (add(at, mul(out, r)), out)
             })
             .collect()
@@ -173,8 +175,13 @@ fn pipe(f: &Fit, head: V3, [steel, groove]: [(V3, f64); 2]) {
     for k in 0..many {
         let [a, b] = [f64::from(k), f64::from(k + 1)].map(|v| v / f64::from(many));
         let dark = k % 3 == 2;
-        let r = if dark { 0.118 } else { 0.135 };
+        let r = if dark { PIPE[2] } else { PIPE[1] };
         strip(f, &turn(a, r), &turn(b, r), if dark { groove } else { steel });
+        if dark {
+            // (Its two sides, from the ring before it down, and up to the one after.)
+            strip(f, &turn(a, PIPE[1]), &turn(a, r), groove);
+            strip(f, &turn(b, r), &turn(b, PIPE[1]), groove);
+        }
     }
     let end = add(head, [0.0, -0.04, -deep]);
     f.block((end, [0.165, 0.09]), (add(end, [0.0, 0.1, 0.0]), [0.15, 0.08]), steel);

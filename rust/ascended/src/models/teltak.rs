@@ -3,7 +3,7 @@ use forms::jumper::told::Look;
 use forms::teltak::moves;
 
 /// How much stronger its lamps are told: the game's eye opens to a room it stands in, this one is used to the day outside, a hundred times as bright.
-const ROOM_LIT: f64 = 12.0;
+const ROOM_LIT: f64 = 30.0;
 
 /// How long its hatch, its wings and its hold's door take, and how much of that to get under way, s.
 pub fn times() -> [[f64; 2]; 3] {

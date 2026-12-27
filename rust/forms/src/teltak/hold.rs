@@ -4,7 +4,7 @@ use super::bulkhead::{AT, DOOR, HALF};
 use super::fit::{Fit, on};
 use super::paint;
 use super::pod_room::beam;
-use super::room::{AFT, FLOOR, ledge, middle, section};
+use super::room::{AFT, FLOOR, HOLD_LEDGE, ledge, middle, section};
 use super::shape::{SCALE, placed};
 use crate::jumper::mesh::{add, cross, mat, mul, sub, unit};
 use crate::jumper::trig::{cos, sin};
@@ -31,7 +31,7 @@ pub fn hold(f: &Fit) {
         }
         // A lamp either side of the door, against the wall.
         let x = if side > 0.0 { DOOR[1] + 0.36 } else { DOOR[0] - 0.42 };
-        let lamp = on(1.0, [x, -0.18, fore - 0.03]);
+        let lamp = on(1.0, [x, -0.38, fore - 0.03]);
         f.block((add(lamp, [0.0, -0.2, 0.0]), [0.05, 0.03]), (add(lamp, [0.0, 0.2, 0.0]), [0.05, 0.03]), (paint::LIT, mat::LIT));
         for y in [-0.24, 0.2] {
             f.block((add(lamp, [0.0, y, 0.0]), [0.075, 0.05]), (add(lamp, [0.0, y + 0.05, 0.0]), [0.075, 0.05]), (paint::GILT, mat::GILT));
@@ -46,8 +46,6 @@ pub fn hold(f: &Fit) {
     }
     console(f, on(1.0, [-0.45, FLOOR, fore - 0.36]));
 }
-/// How high its ledge is: where its walls begin to lean.
-const HOLD_LEDGE: f64 = 0.3;
 
 fn round(at: V3, r: f64, up: f64, k: usize, n: usize) -> V3 {
     let a = 2.0 * PI * k as f64 / n as f64;
@@ -176,7 +174,7 @@ fn console(f: &Fit, at: V3) {
     let seen = up(3.0, -9.0);
     let lid = |x: f64, t: f64, out: f64| add(at, [x, 0.72 + 0.34 * t, -0.17 + 0.3 * t - out]);
     f.piece(&[lid(-0.34, 0.0, 0.0), lid(0.34, 0.0, 0.0), lid(0.34, 1.0, 0.0), lid(-0.34, 1.0, 0.0)], seen, dark);
-    f.piece(&[lid(-0.29, 0.1, 0.01), lid(0.29, 0.1, 0.01), lid(0.29, 0.9, 0.01), lid(-0.29, 0.9, 0.01)], seen, (mul(paint::GLOW, 0.10), mat::LIT));
+    f.piece(&[lid(-0.29, 0.1, 0.01), lid(0.29, 0.1, 0.01), lid(0.29, 0.9, 0.01), lid(-0.29, 0.9, 0.01)], seen, (mul(paint::GLOW, 0.30), mat::LIT));
     f.piece(&[lid(-0.34, 1.0, 0.0), lid(0.34, 1.0, 0.0), add(at, [0.36, 0.7, 0.2]), add(at, [-0.36, 0.7, 0.2])], up(1.0, 9.0), dark);
     for s in [-1.0, 1.0] {
         f.piece(&[lid(0.34 * s, 0.0, 0.0), lid(0.34 * s, 1.0, 0.0), add(at, [0.34 * s, 0.7, 0.2])], add(at, [9.0 * s, 0.8, 0.0]), dark);

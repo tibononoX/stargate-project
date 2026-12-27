@@ -15,7 +15,7 @@ Twenty pictures, in the owner's folder of the show, never in this repository (`n
 |---|---|
 | `teltak-front`, `-side` (three), `-back`: five views of one model | the outside, measured (below); its inlays, its engraved lines |
 | `teltak-card` | the plan from above and behind, what is under it, its size as the card says it: 14.7 m |
-| `teltak-ice` (two), `-desert`, `-runway`, `-hangar` | the show's: its underside, its hatch in the side with people by it, its wings folded down as it stands |
+| `teltak-ice` (two), `-desert`, `-runway`, `-hangar` | the show's: its underside, its hatch in the side with people by it, it as it stands, its wings in |
 | `teltak-plan`, `-set-drawing`, `-cockpit`, `-hold` | its inside, for later |
 | `teltak-hyperspace` (two), `-forest`, `-barn` | its colours in the show's light |
 
@@ -24,7 +24,7 @@ And 2,137 frames of thirteen shots, from the owner's own copies (2026-12-27; tag
 | Shot | What it gives |
 |---|---|
 | S03E07, 37:01 and 37:17 | it on the ground, from its back and its side, men by it: how high it stands, the open bay, the ribbed skirt, the gold of each panel |
-| S03E07, 37:24 | taking off: the panel that shuts the bay, then the wings swinging out, its underside from behind |
+| S03E07, 37:24 | taking off: the panel that shuts the bay, then the wings sliding out from under the lip, its underside from behind |
 | S03E07, 5:01 | the hatch opening |
 | S03E07, 5:16; S03E12, 6:53 | the pod room, a pod from close, the cockpit whole, the hatch from within |
 | S03E13, 40:07; S04E12, 24:37 and 24:52 | the hold: the rings' plate, the door in its three leaves, the chests, the lit niches |
@@ -47,13 +47,21 @@ some 5 cm (`teltak/low.rs`). A keel, its flanks with two barred panes each; ribb
 **It on the ground** (2026-12-27, the cameras of 37:02, 37:22 and 37:24 fitted on the hull as it is, 3 to 15 px off): all that is outboard of the hull's own cut, 2.28 either side, and before
 the rear shell is one panel: the brow's foot, the side before the wing, the belly under it. It slides aft under the shell by some 2 of the pictures' unit and leaves **a bay** open: a wall with two long
 dark hollows, round at their fore end, a band of works between them, a dark rim. The ribbed skirt hangs to 0.45 under the lip. By the men, some 1.75 m high, the ground is 3 under the measures' zero at 18 m long, which agrees
-with the size taken; it is 0.25 lower than its keel, on nothing one sees. **It is made to stand on its keel**.
+with the size taken: 0.25 lower than its keel, on nothing one sees, before the owner's words on its skids.
 
-**Its hatch**: a frame like a coffin, eight-sided, its shoulders a third of the way down: 0.8 wide at its top, 2 at its shoulders, 2.7 high, down to the ground, its middle 1.2 before the zero. It comes straight out of the bay by
-some 1. Four slatted leaves shut it, meeting in an X: they draw back into its shoulders, the top and the bottom first, in 1.2 s.
+**Its landing skids** (the owner, 2026-12-27: "Those vertical "teeth" parts on the rims of the tel'tak are basically its landing skids, they need to come back in when the wings are deployed"). One either side
+under the lip, from the panel's end to the back corner: dark, a row of pale panes let in it, round at their tops, a rail across (S03E07, 37:01, 37:17). As it flies they are up in the hull behind the lip.
+Down, they reach 2.02 under the zero, what it stands on; its keel draws up into its flat belly for it to stand so low (`low::GROUND`, `moves::KEEL`: ours, the show does not show it).
 
-**Where the show's sets do not fit its ship**: its rooms are at the ground's level and taller than the hull is there. Ours are within the hull, so their floor is 1.6 m over the ground: steps go up through the
-hatch's frame. They lie flat in the floor while it is shut.
+**Its wings slide** (the owner, 2026-12-27: "Tel'Tak wings don't fold, they slide inside, the front part slides in the back/longer part all while the back/longer part slides inside/up the hull"; S03E07,
+37:26 to 37:29 shows it, coming out). The aft half goes up along its own slope, between the lip and the ribbed wall, into the shell: 1.9 in and 1.6 up. The fore half goes 3.7 aft into it at the same time, so the
+aft one is the thicker, its sheath. Both ways were searched for on the measured shapes (`teltak/moves.rs`: `UP_IN`, `INTO`): once in, all of a wing is within the hull and clear of its rooms.
+
+**Its hatch** (the owner, 2026-12-27: "that hatch is way too big and it should only have one or two steps, the inside's floor should be fairly close the ground, quite low on the ship"): a frame like a coffin,
+six-sided, its shoulders a third of the way down; 0.66 wide at its top, 1.46 at its shoulders, 1.9 high, its middle 1.2 before the zero. It comes straight out of the bay by some 0.9, down to the ground. Four slatted
+leaves shut it, meeting in an X: they draw back into its shoulders, the top and the bottom first, in 1.2 s. The floor is 0.7 m over the ground: two steps, 23 cm each way up, drawn in while it is shut.
+
+**Where the show's sets do not fit its ship**: its rooms are taller than the hull is there. Ours are within the hull, their floor as low as its belly lets it, that made 0.1 to 0.3 fuller under them.
 
 **Its inside**, by the shots: from the front, the cockpit; the pod room, where the hatch is; a wall with a door in three leaves, one up, two down; the hold, with the rings' plate in its floor. Gold walls in two tiers
 of signs parted by a ledge, slanting beams of stepped plates, a coffered ceiling, a dark polished floor; pods as tall ribbed cylinders, a thick pipe from the top of each into the wall. Signs and patterns are our own.
@@ -66,7 +74,7 @@ of signs parted by a ledge, slanting beams of stepped plates, a coffered ceiling
 |---|---|---|---|
 | T1 | Its outside, whole, its underside too, its wings out as in flight; stone, gold, engraved lines, windows; four levels of detail; in the Model Viewer | it lies on the five pictures, and is looked at from every side | A first model, 2026-12-27; the gold's pattern to be put right, panel by panel |
 | T2 | What the owner's next pictures and words correct | the owner says so | In hand, 2026-12-27: the bay and the hatch, then the inside, then the gold |
-| T3 | How it stands on the ground: its wings folded, its panels drawn back, its hatch open | all go their way through nothing | In hand: made again by the shots |
+| T3 | How it stands on the ground: its wings slid in, its panels drawn back, its hatch open | all go their way through nothing | In hand: its skids, its low floor and its small hatch by the owner's words, 2026-12-27 |
 | T4 | Its inside: the cockpit, the pod room, the hold, their doors, the rings' plate, their light | the plan's rooms, seen | In hand: made again by the shots |
 | T5 | In a world: what is solid of it, where one stands, boarded, walked in and flown as the jumper is | flown from its seat | |
 

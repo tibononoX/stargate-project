@@ -13,25 +13,30 @@ use crate::jumper::mesh::{Level, Mesh, mat, mul};
 use crate::jumper::{P2, V3};
 
 /// Its floor, the cockpit's, where the step between them is, where the hold ends aft, in the unit.
-pub const FLOOR: f64 = -1.02;
-pub const UP: f64 = -0.86;
+pub const FLOOR: f64 = -1.30;
+pub const UP: f64 = -1.04;
 pub const STEP: f64 = 2.9;
 pub const AFT: f64 = -5.2;
 /// Its section at a few places along it: how far along, its floor's edge (across, up), where its wall begins to lean, where it meets the ceiling, the ceiling's
 /// middle. Each a hand's breadth or more within the hull.
-const SECTIONS: [(f64, [P2; 4]); 8] = [
+const SECTIONS: [(f64, [P2; 4]); 9] = [
     (AFT, HOLD),
     (bulkhead::AT - bulkhead::HALF, HOLD),
-    (bulkhead::AT + bulkhead::HALF, [[2.0, FLOOR], [2.0, 0.1], [1.1, 1.65], [0.0, 1.75]]),
-    (1.4, [[2.0, FLOOR], [2.0, 0.05], [1.0, 1.55], [0.0, 1.7]]),
-    (STEP, [[1.9, FLOOR], [1.55, 0.1], [0.78, 1.15], [0.0, 1.45]]),
-    (4.4, [[1.45, FLOOR], [1.12, -0.05], [0.66, 0.84], [0.0, 1.1]]),
-    (5.15, [[1.25, FLOOR], [0.88, -0.08], [0.6, 0.66], [0.0, 0.92]]),
-    (9.0, [[1.25, FLOOR], [0.88, -0.08], [0.6, 0.66], [0.0, 0.92]]),
+    (bulkhead::AT + bulkhead::HALF, [[2.0, FLOOR], [2.0, 0.05], [1.1, 1.6], [0.0, 1.72]]),
+    (1.4, [[2.0, FLOOR], [2.0, 0.0], [1.0, 1.5], [0.0, 1.68]]),
+    (STEP, [[1.85, FLOOR], [1.5, 0.0], [0.78, 1.15], [0.0, 1.45]]),
+    (STEP + 0.001, [[1.85, UNDER], [1.5, 0.0], [0.78, 1.15], [0.0, 1.45]]),
+    (4.4, [[1.45, UNDER], [1.12, -0.05], [0.66, 0.84], [0.0, 1.1]]),
+    (5.15, [[1.25, UNDER], [0.88, -0.08], [0.6, 0.66], [0.0, 0.92]]),
+    (9.0, [[1.25, UNDER], [0.88, -0.08], [0.6, 0.66], [0.0, 0.92]]),
 ];
-const HOLD: [P2; 4] = [[2.0, FLOOR], [2.0, 0.3], [1.2, 1.7], [0.0, 1.95]];
+/// Where the cockpit's walls end, a hair under its floor.
+const UNDER: f64 = UP - 0.02;
+/// How high the hold's ledge is, where its walls begin to lean.
+pub const HOLD_LEDGE: f64 = 0.14;
+const HOLD: [P2; 4] = [[2.0, FLOOR], [2.0, HOLD_LEDGE], [1.2, 1.65], [0.0, 1.95]];
 /// How many of them the room goes through; the first of the cockpit's; the wall's own thickness, not a room.
-const THROUGH: usize = 7;
+const THROUGH: usize = 8;
 const COCKPIT: usize = 4;
 const WALL: usize = 1;
 /// Its section anywhere along it.
@@ -52,7 +57,7 @@ pub fn wall(z: f64, y: f64) -> f64 {
 const FRONT_TOP: V3 = [0.0, 0.75, 6.02];
 const FRONT_LOW: V3 = [0.45, -0.06, 6.68];
 const FRONT_MID: V3 = [0.0, 0.2, 6.6];
-const FRONT_FLOOR: V3 = [0.9, FLOOR, 6.2];
+const FRONT_FLOOR: V3 = [0.9, UNDER, 6.2];
 
 /// The middle of it, for what faces in.
 pub fn middle(z: f64) -> V3 {
@@ -72,7 +77,7 @@ pub fn room(to: &Mesh, level: Level) -> Vec<f32> {
     }
     walls(level)
 }
-/// Its walls, its ceilings and its floor, the hatch's doorway and the hole over its steps cut in them.
+/// Its walls, its ceilings and its floor, the hatch's doorway cut in them.
 fn walls(level: Level) -> Vec<f32> {
     let [sides, floors] = [Mesh::new(level), Mesh::new(level)];
     let (dark, script) = ((paint::ROOM, mat::ROOM), (paint::GILT, mat::SCRIPT));
@@ -84,10 +89,7 @@ fn walls(level: Level) -> Vec<f32> {
             let f = Fit { to: &sides, level };
             let (low, high) = if k >= COCKPIT { (dark, dark) } else { (script, if k == 0 { (paint::BLOCK, mat::ROOM) } else { script }) };
             for (i, paint) in [(0, low), (1, high), (2, dark)] {
-                // (Not flat where its sections differ: as two pieces.)
-                let c = [at(&a, i, za), at(&b, i, zb), at(&b, i + 1, zb), at(&a, i + 1, za)];
-                f.piece(&[c[0], c[1], c[2]], within, paint);
-                f.piece(&[c[0], c[2], c[3]], within, paint);
+                f.bent([at(&a, i, za), at(&b, i, zb), at(&b, i + 1, zb), at(&a, i + 1, za)], within, paint);
             }
             if k < COCKPIT {
                 let f = Fit { to: &floors, level };
@@ -99,14 +101,14 @@ fn walls(level: Level) -> Vec<f32> {
     let far = |x: f64| if x > 0.0 { 1e3 } else { 0.0 };
     let flat = |p: V3| told([p[0], p[1], p[2]]);
     let mut all = holed(&sides.data(), &hatch::doorway(), |p| [flat(p)[2] + far(p[0]), flat(p)[1]]);
-    all.extend(holed(&floors.data(), &hatch::well(), |p| [flat(p)[0], flat(p)[2]]));
+    all.extend(floors.data());
     all
 }
 /// The front of it, the cockpit's floor and its step; its aft wall.
 fn front(f: &Fit) {
     let (dark, floor) = ((paint::ROOM, mat::ROOM), (paint::DECK, mat::DECKED));
     for side in [1.0, -1.0] {
-        let edge = [on(side, [1.84, UP, STEP]), on(side, [1.4, UP, 4.4]), on(side, [1.2, UP, 5.15]), on(side, [0.88, UP, 6.2])];
+        let edge = [on(side, [1.85, UP, STEP]), on(side, [1.45, UP, 4.4]), on(side, [1.25, UP, 5.15]), on(side, [0.9, UP, 6.2])];
         f.piece(&[on(0.0, [0.0, UP, STEP]), edge[0], edge[1], edge[2], edge[3], on(0.0, [0.0, UP, 6.2])], middle(4.5), floor);
         let last = section(5.15);
         let of = |k: usize| on(side, [last[k][0], last[k][1], 5.15]);
@@ -119,11 +121,11 @@ fn front(f: &Fit) {
         for c in [[of(2), top, high], [of(2), high, out], [of(2), out, down], [of(2), down, low]] {
             f.piece(&c, middle(5.4), dark);
         }
-        f.piece(&[foot, low, mid, on(0.0, [0.0, FLOOR, 6.2])], middle(5.0), dark);
+        f.piece(&[foot, low, mid, on(0.0, [0.0, UNDER, 6.2])], middle(5.0), dark);
         let riser = |x: f64, y: f64| on(side, [x, y, STEP]);
-        f.piece(&[riser(0.0, FLOOR), riser(1.88, FLOOR), riser(1.82, UP), riser(0.0, UP)], middle(0.0), dark);
+        f.piece(&[riser(0.0, FLOOR), riser(1.85, FLOOR), riser(1.85, UP), riser(0.0, UP)], middle(0.0), dark);
         // (Plated along its edge, as the drawing has it.)
-        f.plated([riser(0.02, FLOOR + 0.08), riser(1.82, FLOOR + 0.08)], [0.145, 0.05], [0.0, 0.0, -1.0]);
+        f.plated([riser(0.02, FLOOR + 0.13), riser(1.8, FLOOR + 0.13)], [0.23, 0.05], [0.0, 0.0, -1.0]);
         // Its aft wall: signs under the ledge, blocks over it.
         let end = |x: f64, y: f64| on(side, [x, y, AFT]);
         let [foot, knee, top, mid] = HOLD;

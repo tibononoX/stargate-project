@@ -225,7 +225,7 @@ pub fn nose(m: &mut Marks, over: &Over) {
     for w in OPEN_LOW.windows(2) {
         open.extend((0..3).map(|k| f64::from(k) / 3.0).map(|t| found(over, mix(w[0], w[1], t))));
     }
-    let last = found(over, OPEN_LOW[3]);
+    let last = found(over, OPEN_LOW[5]);
     open[0][1] = 0.0;
     open.extend([[last[0], 1.0], [1.0, 1.0], [1.0, 0.0]]);
     m.all.push(m.sheet.filled(&open, Laid::Hole));
@@ -262,11 +262,17 @@ pub fn keel(m: &mut Marks, over: &Over) {
     }
 }
 /// The ribs of the walls its wings hang from: what is dark between them.
-pub fn ribs(m: &mut Marks) {
-    let many = [30, 30, 15, 0][m.level];
+/// A skid's teeth: pale panes let in between its posts, round at their tops, a rail across them.
+pub fn teeth(m: &mut Marks) {
+    let many = [30, 24, 12, 0][m.level];
+    let deep = DEEP[m.level];
     for k in 0..many {
         let at = |t: f64| (f64::from(k) + t) / f64::from(many);
-        m.all.push(m.sheet.filled(&[[at(0.52), 0.1], [at(0.96), 0.1], [at(0.96), 1.0], [at(0.52), 1.0]], Laid::Sunk(DARK, mat::GAP, 1.4 * DEEP[m.level])));
+        let arch = [[0.20, 0.34], [0.20, 0.22], [0.27, 0.12], [0.40, 0.06], [0.60, 0.06], [0.73, 0.12], [0.80, 0.22], [0.80, 0.34]].map(|[t, v]| [at(t), v]);
+        let low = [[0.20, 0.42], [0.80, 0.42], [0.80, 0.93], [0.20, 0.93]].map(|[t, v]| [at(t), v]);
+        for of in [&arch[..], &low[..]] {
+            m.all.push(m.sheet.filled(of, Laid::Sunk(EDGE, mat::STONE, deep)));
+        }
     }
 }
 /// The windshield's pane, see-through; the signs in the side's two windows.

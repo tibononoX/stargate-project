@@ -12,9 +12,9 @@ use std::f64::consts::PI;
 pub const AT: f64 = -1.0;
 pub const HALF: f64 = 0.07;
 pub const DOOR: P2 = [0.45, 1.4];
-pub const DOOR_HIGH: f64 = 0.92;
+pub const DOOR_HIGH: f64 = 0.74;
 /// Where the lower leaves' round shoulders begin, by the door's middle and by its posts.
-const SHOULDERS: P2 = [-0.3, 0.42];
+const SHOULDERS: P2 = [-0.52, 0.22];
 /// Half how thick a leaf is.
 const LEAF: f64 = 0.022;
 

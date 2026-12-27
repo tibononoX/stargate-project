@@ -24,6 +24,16 @@ impl Fit<'_> {
         let corners: Vec<Corner> = c.iter().map(|p| Corner { p: *p, n, l: Some([dot(sub(*p, c[0]), along), dot(sub(*p, c[0]), up).abs()]), lit: None }).collect();
         self.to.poly(&corners, col, stuff, How::facing(n));
     }
+    /// A four-cornered piece that need not be flat: two flat ones, what is drawn on them going on from one to the other.
+    pub fn bent(&self, c: [V3; 4], within: V3, (col, stuff): (V3, f64)) {
+        let along = unit(sub(c[1], c[0]));
+        for t in [[c[0], c[1], c[2]], [c[0], c[2], c[3]]] {
+            let n = facing(&t, within);
+            let up = cross(n, along);
+            let corners = t.map(|p| Corner { p, n, l: Some([dot(sub(p, c[0]), along), dot(sub(p, c[0]), up).abs()]), lit: None });
+            self.to.poly(&corners, col, stuff, How::facing(n));
+        }
+    }
     /// A block, m: its foot's middle and half its width and depth, then its top's; all its sides but its foot.
     pub fn block(&self, foot: (V3, P2), top: (V3, P2), paint: (V3, f64)) {
         let ring = |(at, [w, d]): (V3, P2)| [[-w, -d], [w, -d], [w, d], [-w, d]].map(|[x, z]| add(at, [x, 0.0, z]));
@@ -69,6 +79,9 @@ impl Fit<'_> {
         for k in 0..many as usize {
             let at = [k as f64 + 0.05, k as f64 + 0.95].map(|t| along(t / many));
             self.bar(at, [wide * 0.92, thick], face, (paint::GILT, mat::GILT));
+            if self.level == 0 && wide > 0.18 {
+                self.raised(at, [wide, thick], face);
+            }
             // (Its two ends, seen in the joints.)
             let (way, side) = (unit(sub(at[1], at[0])), unit(cross(unit(sub(at[1], at[0])), face)));
             let out = cross(side, way);
@@ -76,6 +89,16 @@ impl Fit<'_> {
                 let c = [[-0.46, 0.0], [0.46, 0.0], [0.46, 1.0], [-0.46, 1.0]].map(|[x, y]| add(p, add(mul(side, x * wide), mul(out, y * thick))));
                 self.piece(&c, add(p, mul(way, s)), (mul(paint::GILT, 0.6), mat::GILT));
             }
+        }
+    }
+    /// What stands on a plate: a smaller one on its middle, two fine grooves along that.
+    fn raised(&self, [a, b]: [V3; 2], [wide, thick]: P2, face: V3) {
+        let along = |t: f64| add(a, mul(sub(b, a), t));
+        self.bar([along(0.16), along(0.84)], [wide * 0.62, thick + 0.012], face, (mul(paint::GILT, 1.08), mat::GILT));
+        let side = unit(cross(unit(sub(b, a)), face));
+        for s in [-0.09, -0.02] {
+            let off = mul(side, s * wide);
+            self.bar([add(along(0.2), off), add(along(0.8), off)], [0.008, thick + 0.0135], face, (mul(paint::GILT, 0.25), mat::GILT));
         }
     }
     /// A gold strip with a row of pointed leaves on it, from one place to another, so high, seen from the side `within` is on: the set's border.

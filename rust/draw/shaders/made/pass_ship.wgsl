@@ -23,11 +23,15 @@ fn teltakIn_(mat: i32, col_in: vec3f, n_in: vec3f, slope: vec3f, px: f32) -> vec
   var n: vec3f = metalOut_(n_in, slope * rough);
   if (mat == 27) {
     let high: f32 = script_(v_local_ship.xy, px);
-    gloss = 0.4 * high;
-    col *= mix(0.30, 1.05, high);
+    // (Its strokes stand out: the light catches on their sides.)
+    let e: f32 = max(0.004, 0.7 * px);
+    let lean: vec2f = vec2f(script_(v_local_ship.xy + vec2f(e, 0.0), px), script_(v_local_ship.xy + vec2f(0.0, e), px)) - high;
+    n = normalize(n - 0.55 * smoothstep(0.03, 0.008, px) * leans_(v_local_ship.xy, lean));
+    gloss = 0.25 + 0.35 * high;
+    col *= mix(0.50, 1.05, high);
   }
   let v: vec3f = normalize(shp.u_shipEye - v_world);
-  let day: f32 = min(dayIn_(v_hull, n, vec3f(0.0, 3.59, 7.2), 1.2) + shp.u_door * select(dayIn_(v_hull, n, vec3f(-2.1, 2.7, 2.28), 2.2), 0.0, v_hull.z < 0.145), 1.0);
+  let day: f32 = min(dayIn_(v_hull, n, vec3f(0.0, 3.59, 7.2), 1.2) + shp.u_door * select(dayIn_(v_hull, n, vec3f(-2.1, 2.45, 2.28), 1.9), 0.0, v_hull.z < 0.145), 1.0);
   let nl: f32 = dot(n, fallsShip_().to);
   var sun: f32 = 0.0;
   if (nl > 0.0) {
@@ -44,6 +48,14 @@ fn teltakIn_(mat: i32, col_in: vec3f, n_in: vec3f, slope: vec3f, px: f32) -> vec
   }
   let lit: vec3f = back + reflects(col) * (open__ship(n) * day + fallsShip_().direct * sun + own.falls * lamp + lamps_(n));
   return seen__ship(lit + gloss * own.shines * lamp * mix(vec3f(0.3), reflects(col) * 2.0, select(1.0, 0.0, mat == 25)), 1.0);
+}
+// A lean told along a face's own two ways, as one of the ship's.
+fn leans_(l: vec2f, lean: vec2f) -> vec3f {
+  let lx: vec2f = dpdx(l);
+  let ly: vec2f = dpdy(l);
+  let turned: f32 = lx.x * ly.y - lx.y * ly.x;
+  let one: f32 = select(1.0 / turned, 0.0, abs(turned) < 1e-14);
+  return ((dpdx(v_at) * ly.y - dpdy(v_at) * lx.y) * lean.x + (dpdy(v_at) * lx.x - dpdx(v_at) * ly.x) * lean.y) * one;
 }
 // Its hull, its gold and its signs as the light falls on them, or its inside.
 fn teltak_(mat: i32, col_in: vec3f, n_in: vec3f) -> vec3f {
@@ -65,20 +77,13 @@ fn teltak_(mat: i32, col_in: vec3f, n_in: vec3f) -> vec3f {
   if (mat == 23) {
     return paint_ship(mix(vec3f(0.05, 0.055, 0.07), col, signs_(l, px)), n, 1.0);
   }
-  // (Its sheet's two ways here, from how both go from one pixel to the next.)
-  let lx: vec2f = dpdx(l);
-  let ly: vec2f = dpdy(l);
-  let turned: f32 = lx.x * ly.y - lx.y * ly.x;
-  let one: f32 = select(1.0 / turned, 0.0, abs(turned) < 1e-14);
-  let along: vec3f = (dpdx(v_at) * ly.y - dpdy(v_at) * lx.y) * one;
-  let down: vec3f = (dpdy(v_at) * lx.x - dpdx(v_at) * ly.x) * one;
   var g: Inlay_;
   if (mat == 29) {
-    g = plates_(l, px);
+    g = leaded_(l, px);
   } else {
     g = inlay_(l, px);
   }
-  let leans: vec3f = normalize(n + along * g.lean.x + down * g.lean.y);
+  let leans: vec3f = normalize(n + leans_(l, g.lean));
   col = mix(col * g.tone * mix(vec3f(1.0), stone.tone, 0.6), vec3f(0.10, 0.085, 0.06), 0.88 * g.groove);
   // (Metal: the light of the strongest and of the sky in it, coloured as it is.)
   return paint_ship(col, leans, 1.8 * (1.0 - g.groove));

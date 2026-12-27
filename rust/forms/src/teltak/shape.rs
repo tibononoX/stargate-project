@@ -189,7 +189,7 @@ pub fn wing_aft() -> Over {
     let top = moved(LIP, [-0.1, 0.05, 0.0]);
     metres(between(smooth(&top), smooth(&WING_AFT), smooth(&moved(WING_SEAM, [0.0, 0.0, -0.05])), straight(top[6], WING_AFT[5])))
 }
-/// The hinge the wing folds about: a long knuckle between the brow's foot and the wing's edge.
+/// A long knuckle between the brow's foot and the wing's edge.
 pub fn hinge() -> Over {
     metres(Box::new(|u, v| {
         let (a, b) = (mix(BROW[BROW.len() - 1], BROW_FOOT, u), mix(WING_FRONT[0], WING_SEAM[0], u));
@@ -262,9 +262,9 @@ pub fn apron() -> Over {
     }))
 }
 /// Where the nose is open under the canopy, for the room: a hand's breadth within its foot, then under the brow, as far aft as the nose goes.
-pub const OPEN: [V3; 5] = [[0.0, -0.13, 7.2], [0.46, -0.06, 6.72], [1.2, 0.0, 4.43], [1.72, 0.0, 2.6], [2.0, -0.14, 2.2]];
-/// And under the side and the hull, where the hold's corner is: from there down the nose's own side, then in along its foot.
-pub const OPEN_LOW: [V3; 4] = [[2.28, -0.7, 2.2], [2.27, -1.0, 3.1], [2.1, -1.06, 3.4], [0.0, -1.11, 3.45]];
+pub const OPEN: [V3; 6] = [[0.0, -0.13, 7.2], [0.46, -0.06, 6.72], [1.2, 0.0, 4.43], [1.55, 0.0, 3.0], [1.95, -0.1, 2.62], [2.2, -0.3, 2.5]];
+/// And under the side and the hull, where the hold's corner is: from there down the seam with the side before the wing, then in along its foot.
+pub const OPEN_LOW: [V3; 6] = [[2.28, -0.45, 2.42], [2.28, -0.63, 2.45], [2.28, -0.76, 2.88], [2.28, -0.93, 3.37], [2.15, -1.06, 3.55], [0.0, -1.11, 3.57]];
 /// The windows' corners, as seen in the pictures: port's half of the windshield, the side's three-cornered one, the four-cornered one behind it.
 pub const SHIELD_PANE: [V3; 4] = [[0.05, 0.56, 6.02], [0.06, 0.33, 6.63], [0.43, 0.15, 6.55], [0.55, 0.62, 5.54]];
 pub const SIDE_PANE: [V3; 3] = [[0.56, 0.10, 6.32], [0.77, 0.65, 5.14], [1.14, 0.18, 4.70]];

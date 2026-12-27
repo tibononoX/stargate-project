@@ -74,7 +74,7 @@ Flying it, reading it, looking at it; other ships.
 |---|---|---|---|
 | The jumper's HUD | Flight, hover, space and places shown on the jumper's own glass | [phases](rust-plan/12-the-jumpers-hud.md#the-phases) | |
 | Flying better | The jumper: a better outside camera, speed that is felt and read, quicker displays, marks laid on the land | [phases](rust-plan/16-flying-better.md#the-phases), each phase's steps in its parts 3 to 7 | Agreed on 2026-12-23. Four of its five phases done on 2026-12-24: the displays, with the owner's OK, the feel of speed, the arrival, the outside camera, whose figures are theirs to judge from the seat. The marks on the land (5) begun on 2026-12-25, on their word. |
-| The Tel'tak | The Goa'uld cargo ship as a 3D model: its outside from the owner's pictures, then its wings that fold, its inside, flying it | [phases](TELTAK_PLAN.md#the-phases) | Asked on 2026-12-27; a first model is made, on its own branch, not merged. Paused the same day, then on again with the owner's new shots: how it stands, its hatch, its inside and its gold are made again; flying it waits for their word |
+| The Tel'tak | The Goa'uld cargo ship as a 3D model: its outside from the owner's pictures, then its wings that slide in, its inside, flying it | [phases](TELTAK_PLAN.md#the-phases) | Asked on 2026-12-27; a first model is made, on its own branch, not merged. Paused the same day, then on again with the owner's new shots: how it stands, its hatch, its inside and its gold are made again; flying it waits for their word |
 
 ## 7. The sound
 
