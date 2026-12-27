@@ -33,7 +33,8 @@ fn sheetLong_(p: vec2f, m: vec4i, salt: i32) -> vec2f {
 fn past_(x: f32, soft: f32) -> f32 { return smoothstep(-soft, soft, x); }
 
 // The same for the patches of a land: most of it comes little by little, a hint of an edge alone where it is crossed. Flat tones cut at one line were a camouflage print, 2026-12-26.
-fn graded_(x: f32, soft: f32) -> f32 { return 0.35 * past_(x, soft) + 0.65 * past_(x, 0.55); }
+// (A third of it was that edge: a moor from 1,500 m up was still one, 2026-12-27. A sixth, and broken into clumps where they are told.)
+fn graded_(x: f32, soft: f32) -> f32 { return 0.16 * past_(x, 1.6 * soft) + 0.84 * past_(x, 0.6); }
 
 // A ground's colour c by its water and its wind, a pixel px m wide. d: the way out there; tone: from wet, -1, to dry, 1; much: how strongly (less on snow, none under woods).
 fn landShown_(c: vec3f, q: vec3f, d: vec3f, tone: f32, much: f32, px: f32) -> vec3f {
@@ -68,8 +69,8 @@ fn landShown_(c: vec3f, q: vec3f, d: vec3f, tone: f32, much: f32, px: f32) -> ve
   // (Snow and ice are grey as well: none of its joints there, less of its patches.)
   let stone: f32 = (1.0 - smoothstep(0.62, 0.8, most)) * (1.0 - smoothstep(0.02, 0.1, (c.z - c.x) / max(most, 0.02)));
   if (kinds.x + kinds.w > 0.0) {
-    let wet: f32 = graded_(-1.05 * tone + rags - 0.2, soft);
-    let dry: f32 = graded_(1.0 * tone + 0.8 * rags + 0.5 * n.x - 0.2, soft) * (1.0 - wet);
+    let wet: f32 = graded_(-1.05 * tone + rags + 0.6 * fine * clumps - 0.2, soft);
+    let dry: f32 = graded_(1.0 * tone + 0.8 * rags + 0.5 * n.x - 0.6 * fine * clumps - 0.2, soft) * (1.0 - wet);
     if (grass > 0.0) {
       // (Its marshes with darker sedge standing in clumps; its dry backs of straw with low scrub.)
       var g: vec3f = mix(vec3f(1.0), vec3f(0.74, 0.84, 0.72), wet) * mix(vec3f(1.0), vec3f(1.16, 1.09, 0.93), dry);
@@ -93,7 +94,7 @@ fn landShown_(c: vec3f, q: vec3f, d: vec3f, tone: f32, much: f32, px: f32) -> ve
     // (A stony land's dark pavement, whole patches of it, and the pale grit the wind and rare floods have strung out over it.)
     // (A stony desert's own flats and beds are its patches as long as they are drawn, washes.wgsl: these come as those go.)
     let told: f32 = world_.ownForms_ * min(1.0, (cw9_ + cw18_) / max(kinds.y, 0.01)) * (1.0 - smoothstep(14.0, 70.0, px));
-    let dark: f32 = (1.0 - told) * graded_(-0.8 * tone + rags - 0.08, soft);
+    let dark: f32 = (1.0 - told) * graded_(-0.8 * tone + rags + 0.6 * fine * clumps - 0.08, soft);
     let long_: f32 = 0.65 * sheetLong_(p, vec4i(3, 5, 1, -1), 3230).x + 0.35 * sheetLong_(p, vec4i(8, 13, 3, -2), 3231).x - 0.5;
     let pale: f32 = (1.0 - told) * on * (1.0 - smoothstep(25.0, 90.0, px)) * past_(long_ + 0.25 * n.y + 0.12 * tone - 0.1, 0.04 + 0.2 * min(1.0, px / 60.0) + 0.1 * near_);
     var s: vec3f = mix(vec3f(1.0), vec3f(0.8, 0.78, 0.78), dark) * mix(vec3f(1.0), vec3f(1.13, 1.1, 1.05), pale);
