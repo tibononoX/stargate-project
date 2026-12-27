@@ -110,6 +110,43 @@ fn lakeAt(d: vec3f) -> vec3f {
   return vec3f(sum.x, select(0.0, sum.y / sum.x, sum.x > 0.0), sum.z);
 }
 
+// The lake nearest the way d, told by the nine cells round it, on a world's own land: how much of what lies round is its (1 in its middle, a half at its cells' edge, 0 a cell off), less what is
+// another's at another height: between two there is a shore of each; its level; how deep it is on the whole, m; how near the middle of a cell of its own.
+fn lakeRound(d: vec3f) -> vec4f {
+  var face: i32;
+  var st: vec2f;
+  wayFace(d, &face, &st);
+  let xy: vec2f = st * f32(tile_.size);
+  let ij: vec2i = vec2i(floor(xy));
+  let t: vec2f = xy - floor(xy) - 0.5;
+  let low: vec2f = 0.5 * (0.5 - t) * (0.5 - t);
+  let mid: vec2f = 0.75 - t * t;
+  let top: vec2f = 0.5 * (0.5 + t) * (0.5 + t);
+  var most: f32 = 0.0;
+  var level: f32 = 0.0;
+  for (var k: i32 = 0; k < 9; k++) {
+    let c: vec4f = cell(WATERS_, around(face, ij.x + k % 3 - 1, ij.y + k / 3 - 1, tile_.size));
+    let by: f32 = c.z * select(select(top.x, mid.x, k % 3 == 1), low.x, k % 3 == 0) * select(select(top.y, mid.y, k / 3 == 1), low.y, k / 3 == 0);
+    level = select(level, c.w, by > most);
+    most = max(most, by);
+  }
+  if (most <= 0.0) { return vec4f(0.0); }
+  var its: f32 = 0.0;
+  var other: f32 = 0.0;
+  var deep: f32 = 0.0;
+  for (var k: i32 = 0; k < 9; k++) {
+    let c: vec4f = cell(WATERS_, around(face, ij.x + k % 3 - 1, ij.y + k / 3 - 1, tile_.size));
+    let by: f32 = c.z * select(select(top.x, mid.x, k % 3 == 1), low.x, k % 3 == 0) * select(select(top.y, mid.y, k / 3 == 1), low.y, k / 3 == 0);
+    let same: bool = abs(c.w - level) < 0.5;
+    its += select(0.0, by, same);
+    other += select(by, 0.0, same);
+    deep += select(0.0, by * max(0.0, c.w - c.y), same);
+  }
+  let own: vec4f = cell(WATERS_, around(face, ij.x, ij.y, tile_.size));
+  let core: f32 = select(0.0, 1.0 - smooth_(0.1, 0.4, length(t)), own.z > 0.0 && abs(own.w - level) < 0.5);
+  return vec4f(max(0.0, its - other), level, deep / its, core);
+}
+
 fn unit(v: vec3f) -> vec3f {
   let l: f32 = length(v);
   return select(v, v / l, l > 0.0);

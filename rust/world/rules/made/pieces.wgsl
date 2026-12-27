@@ -430,6 +430,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high, own) + cut;
   h = shallowsOver(water, h, lastMap, year.x, d, gate, fr.u_high);
   h = onLines(water, h, fr.u_high);
+  water = drowned_(water, h + fr.u_high);
   // (Its rivers' beds cut into it, its water: nearWater.ts.)
   let lies: vec2f = threadsOf(own, water);
   let wet: vec4f = mereWet(waterOn(mereWater(water), h, lies, px, fr.u_high));
