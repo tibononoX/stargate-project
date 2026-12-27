@@ -36,7 +36,7 @@ A creator needs three things of a body: **shapes blended on one shared mesh** (b
 
 **What it asks of PE1**: the maker runs in the game itself, not only in a tool; it is given numbers and gives a mesh in a moment. And of the files: only the shapes the creator offers are packed with the game. All of them are six million lines of text [W], 38.7 MB as they lie; some 150 of them, packed as our files are, come to 2 or 3 MB [sum].
 
-- **Skin** by a slider or two, not a list of nine: in flat tones a skin is a colour.
+- **Skin** by a slider or two, not a list of nine: the skin is worked out from one colour ([part 2](02-the-model.md#his-skin-his-eyes-his-cloth)). Freckles, stubble and marks of age are numbers of the same skin.
 - **Hair** is where every creator is found short: twelve shapes of ours at first, straight, wavy, curled and coiled among them, long and short, tied, shaved; with and without the cap.
 - **Eyes**: a colour. **Brows, beards**: parts.
 
@@ -66,7 +66,7 @@ By [UI_STYLE](../../UI_STYLE.md): one frame, a heading and rows parted by faint 
 
 ## No real person's likeness
 
-- **Offered**: starting persons drawn by seed from the shapes, numbered, not named; sliders that stay within the shapes' range; our flat tones, in which nobody is a photograph.
+- **Offered**: starting persons drawn by seed from the shapes, numbered, not named; sliders that stay within the shapes' range; a skin made by our code, in which nobody is a photograph.
 - **Left out**: a photograph or a scan brought in to make a face; any picture laid on the skin by the player; starting persons modelled on or named after anyone, the show's people among them.
 - What a player shapes by hand is theirs to answer for; we offer no means made for it.
 

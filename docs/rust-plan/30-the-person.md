@@ -16,7 +16,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a 
 
 ## In short
 
-- **The model: both.** A free body (MakeHuman's, CC0: it may lie in our public repository and be changed) read by a maker of our own, under our own uniform, in the flat tones he has now. It brings hands with fingers, faces, any build and skin by a few numbers, and clothes that fit every body. Mixamo's files may not be passed on, MetaHuman is photoreal and Unreal's, Ready Player Me has closed.
+- **The model: both.** A free body (MakeHuman's, CC0: it may lie in our public repository and be changed) read by a maker of our own, under our own uniform, with a skin made by our own code. It brings hands with fingers, faces, any build and skin by a few numbers, and clothes that fit every body. Mixamo's files may not be passed on, MetaHuman is photoreal and Unreal's, Ready Player Me has closed.
 - **What moves him stays**: the rules that answer in a third of a second and the recorded motion under them are the right shape. He gains sidesteps and steps back, getting up on things, a recorded crouch, jump and turn back, sitting down; all from recordings whose licences allow a public game.
 - **He gets a body through his own eyes**, the same one others see; and with it the settings that keep a view comfortable.
 - **One way of using things**: whatever can be used puts itself in one list; the thing lights, the corner says what F does, his hand goes there.
@@ -24,15 +24,15 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a 
 - **"Muscles"**: springs for his trunk and arms and a step to catch himself now; going limp and getting up with harm, later.
 - **Modular**: eleven parts, each a list or a function with a door; adding a garment, a move, a thing to use or to carry is a file and a line.
 - **A creator for players: yes, small first.** The free body comes with the shapes for it (1,258, free to give to players); a made person is some 12 to 80 bytes. A dozen choices right after the clothes; the face by its parts and one's way of walking later.
-- Ten steps, 118 to 180 hours, each worth playing alone; 138 to 212 with the creator grown. Harm, survival and going limp are for later, in a plan of their own.
+- Ten steps, 130 to 200 hours, each worth playing alone; 150 to 232 with the creator grown. Harm, survival and going limp are for later, in a plan of their own.
 
 ## The steps
 
 | | Step | Hours | Waits on |
 |---|---|---|---|
 | PE0 | **Measured; the woman chosen** | 4 to 6 | Nothing |
-| PE1 | **The new body**, for the owner to judge | 16 to 24 | Its download |
-| PE2 | **Dressed in parts** | 14 to 22 | PE1 liked |
+| PE1 | **The new body**, for the owner to judge | 24 to 38 | Its download |
+| PE2 | **Dressed in parts** | 18 to 28 | PE1 liked |
 | PC1 | **The first creator** | 10 to 16 | PE2 |
 | PE3 | **His body through his eyes**; sidesteps | 12 to 18 | PE1 |
 | PE4 | **One way of using things** | 12 to 18 | PE1 |
