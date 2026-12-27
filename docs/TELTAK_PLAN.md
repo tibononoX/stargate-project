@@ -2,7 +2,7 @@
 
 **Asked**, the owner, 2026-12-27: "Here are references you can save for a new ship called "Tel'Tak" / I want you to start the 3D model of it based on those, I'll
 give you more refs later on". The same day: "Don't hand it over for merging until the model's done, so keep working on it with what you have for noww": all of the
-model (T1 to T4) is made on its own branch (`claude/forest-trees`), and merged once it is done. The Goa'uld cargo ship, for the Rust game. More pictures will come: what they change goes here first, then in the model.
+model (T1 to T4) was made on its own branch (`claude/forest-trees`), and merged once it was done, the same day. The Goa'uld cargo ship, for the Rust game. More pictures will come: what they change goes here first, then in the model.
 
 **Paused, then on again**, the owner, 2026-12-27: "Needs more work, pause it for now I'll give you more refs"; then "I've tagged a little bit more refs for the tel'tak, not fully what you
 requested but it should help". It stayed on its branch until the model was done, the same day.
@@ -79,7 +79,8 @@ the show has it, that goes on from the round side before it by a dark ring at th
 hatch of the Teltak refs", S05E17, 30:11 to 30:18, by which it is shaped; last: "The hatch shouldn't shrink, it should stay the same size when open or closed. / Also, there shouldn't be any steps, the
 hatch/airlock floor is at the same height as the rest of the ship inside floor"): a six-sided housing, narrow at its face and half as wide again by the hull, its sides raked between the two: plain panels of a brown gold
 let in between trims of pale steel, steel by the ground, on the fore one, under its shoulder, a small gold plate with two signs, that opens it. Its face leans back over its shoulders. It never changes size: it slides
-straight in and out by 0.85 m, over a passage that stays, as the last of the landing, once the panels are gone aft, and stays out, shut or open. Its floor is the passage's, the pod room's and the hold's: one, 30 cm over the ground, no step.
+straight in and out by 0.85 m, over a passage that stays. It is out only while it is open (the owner, 2026-12-27: "The door should actually extend out only when you open it, not alongside the wings retracting"): landed, its
+panels gone aft, it stays in its bay, shut, its face even with the bay's wall; opened, it slides out in 1.2 s, then its leaves part; shut, the other way about, and its wings wait until it is in (`moves::goes`). Its floor is the passage's, the pod room's and the hold's: one, 30 cm over the ground, no step.
 
 *Its leaves* are gold and meet in an X at its shoulders' height: one either side of level slats, one over and one under of upright slats, set behind them. In the show (30:12.6 to 30:14.8) the top one and the bottom one
 part down their middle and each half goes behind the side leaf by it; then those two draw aside into the housing. So do ours, in 1.2 s each: the bottom one's halves in four strips that slide one behind another, as no
@@ -106,6 +107,33 @@ of signs parted by a ledge, slanting beams of stepped plates, a coffered ceiling
 By the men on the runway its hatch would be 2.3 m high and reach 1.7 m out: ours is 2.1 m high, and reaches 1.0 m out. The camera of that shot could not be fitted on the hull to better than 14 px (its
 canopy there is another model's), so nothing of the hull was moved by it.
 
+**Its inside again** (the owner, 2026-12-27, once the model was in the viewer): "The interior of the tel'tak needs rework, the inside door should actually be in the middle, and the rooms bigger (taking more of the
+internal space) / Also, I think the size of the ship is good, but the entry door needs to be a bit bigger / There's also an issue with the cockpit being waaaay too low against its windshield / And the "glyphs" of
+the walls etc, are actually egyptian hieroglyphs"; then: "If you need you can scale down the ship to make the windshield fit, but make sure the interior is all contained / The inside is mostly symmetrical and sides are
+mirrored with the door in the middle" (not scaled: the windshield, the rooms and the hatch would shrink with it). So: the ship's size and its hull stay; the hold's door goes to the middle of its wall; the rooms go out to the hull; the cockpit's floor goes up till who sits there
+looks out of the windshield; the hatch grows; the walls' signs are drawn as hieroglyphs, by our own hand.
+As laid out, in the pictures' unit (by the show's stills 2125, 2782, 2853, 3235, 4314 in the owner's folder): the windshield's sill 1.1 m over the cockpit's floor, a standing man's waist, where it was 2.1: that floor at
+-0.60 (`room::UP`), a deck 1.6 m over the pod room's, whose floor stays the hatch's; a stair of eight steps goes up to it, fore of the hatch (the show has a step or two there: its hatch and its windshield do not fit one
+floor in this hull). Its ceiling is up under the hull's roof. The pod room is 5.3 m wide, 4.1 long, the hold 5.4 by 4.6 (each some 4 by 4 before), as far out as the hull leaves them and the wings on their way in. The
+door between them in the middle, 1.2 m by 2.3, two pods either side of it. The hatch 1.8 m wide at its shoulders, 2.1 high (1.5 by 2.0 before): higher it cannot go without moving the hull's brow. What it slides back into
+stands out of the pod room's wall as an airlock; across from it, to port, an alcove of the same shape. Twenty-six hieroglyphs, in columns (`teltak/writing.rs`).
+
+**Its lines** (the owner, 2026-12-27, a green line drawn along the bent edges of its side window): "Straight lines should be straight lines throughout the ship". So: the canopy's side is two flat plates (`shape::sides`), that
+meet in one line down from the roof's corner, 8 degrees from one plane as measured; their windows lie in them, cut and sunk as flat pieces, not on a net, so that each edge is one straight line however far off one is; the
+nose's top went down by up to 13 cm behind, where it stood over the canopy's foot and hid it in a bend. The underside's panes are straight between their corners. The hull's long edges, that went from one measured place to
+the next with a wobble of a few centimetres, are one clean curve each, the ridge and the keel nearly straight; so are its engraved lines, seven of them straight. Mostly within 8 cm of what was measured, a few within 14.
+
+**Its surfaces** (the owner, 2026-12-27: "I also want you to improve all the textures of the tel'tak, more detailed, use of pbr/parallax to give the hieroglyphs some depth etc, right now it looks too "cartoony""). What the
+stills show, and ours has not (their lines in the owner's folder: the same as above):
+
+- *The walls' signs* are pressed in gold, crowded, the rules between the columns raised: dark where they go in, a bright line along each edge a lamp is on. The lamps' light falls off fast along a wall.
+- *The beams' plates and the desk* are satin gold, paler along their worn edges, a long soft shine on each. *The pods* are a satin blue grey steel, their seams dark. *The dark walls* are a cloudy blue green metal, scratched.
+  *The floor* is dark and polished: walls, pods and lamps are seen in it, blurred.
+- *The hull* is a weathered blue grey, with wide soft patches paler or a little ochre, pitted; its engraved lines are rounded and catch the light; its inlays are cut deep, old gold, dark in the grooves.
+
+How: each surface a real one, by how rough it is and whether it is metal, its lamps' shine worked out by that (`teltak.wgsl`); the signs by their height, looked into, so that they shift as one walks by and shade themselves;
+every detail gone once a pixel is wider than it. No picture of the show, none of its patterns.
+
 **Not known yet**: the belly from straight under.
 
 ## The phases
@@ -115,7 +143,8 @@ canopy there is another model's), so nothing of the hull was moved by it.
 | T1 | Its outside, whole, its underside too, its wings out as in flight; stone, gold, engraved lines, windows; four levels of detail; in the Model Viewer | it lies on the five pictures, and is looked at from every side | Done, 2026-12-27: laid on the pictures, looked at from every side |
 | T2 | What the owner's next pictures and words correct | the owner says so | Done, 2026-12-27, but for what they say next: their words on the wings, the skids, the hatch, the port side, the nose and the canopy are in; the gold made again in its two patterns |
 | T3 | How it stands on the ground: its wings slid in, its panel drawn back, its hatch open | all go their way through nothing | Done, 2026-12-27: its skids, its one low floor, its hatch of one size, its wings' new way in, by the owner's words |
-| T4 | Its inside: the cockpit, the pod room, the hold, their doors, the rings' plate, their light | the plan's rooms, seen | Done, 2026-12-27, by the shots, S04E14's move through it the last. Not in it: the second door at the end of the hatch's passage, the rings' plate raised and lit |
+| T4 | Its inside: the cockpit, the pod room, the hold, their doors, the rings' plate, their light | the plan's rooms, seen | Done, 2026-12-27, made again by the owner's words ("Its inside again", "Its lines", above), looked at room by room in the Model Viewer. Not in it: the second door at the end of the hatch's passage, the rings' plate raised and lit |
+| T4b | Its surfaces ("Its surfaces", above): the signs with real depth, gold, steel and floor as real metals, the hull, its lines and its inlays in more detail | each room and the outside looked at from close and from far, its cost timed | In hand, 3D design, since 2026-12-27 |
 | T5 | It stands by the gate, on its left side, as the jumper does on its right: solid, walked round and in, its doors opening and shutting as they do in the Model Viewer. Not flown, no sound yet | one walks in by its hatch and through to its cockpit | Asked on 2026-12-27, for Game - Spaceships; not begun |
 | T6 | Flown as the jumper is, from its seat; heard | flown from its seat | Waits for the owner's word |
 
@@ -130,11 +159,12 @@ work, no sound just yet either"; then: "Make sure it has collisions too ofc". T6
 - The model: `forms/src/teltak.rs` (what it is put together of), `teltak/shape.rs` (every measure, in the pictures' unit), `teltak/marks.rs` (what is laid on its sheets, in shares of
   each), `teltak/sheet.rs` (a sheet cut to triangles with its marks in it), `teltak/paint.rs` (its colours). Its paints: `rust/draw/shaders/teltak.wgsl`.
 - In the Model Viewer: its views, `TELTAK` in `rust/ascended/src/models/mod.rs`; its times and its look, `models/teltak.rs`.
-- Its underside: `teltak/low.rs`. What moves, how far and how fast: `teltak/moves.rs`; the hatch: `teltak/hatch.rs`, its outlines `FACE`, `WITHIN`, `REAR`. Its inside: `teltak/room.rs`, `teltak/cockpit.rs`, `teltak/console.rs`; its light:
+- Its underside: `teltak/low.rs`. What moves, how far and how fast: `teltak/moves.rs`; the hatch: `teltak/hatch.rs`, its outlines `FACE`, `WITHIN`, `REAR`. Its inside: `teltak/room.rs`, `teltak/cockpit.rs`, `teltak/console.rs`; its walls' signs: `teltak/writing.rs`; its light:
   `teltakIn_` in the shaders' `pass_ship.wgsl`, `roomLit_` in `teltak.wgsl`.
 - It is told as a `Jumper`: its inside its `fore`, its wings and hatch its `moved`, so that the jumper's passes draw it (`desk::shipped::Craft`).
 - For T5: nothing of it is solid (`jumper/solid.rs` is the jumper's own), it has no seat one takes, and its rings are a platform alone. `desk::shipped::Shipped` holds one ship, its `Craft`: play needs a second beside
   the jumper's. The jumper's place is `sim::aboard::SPOT`, 11 m to the gate's right, its nose along -z: turned the same, the Tel'tak on the left has its hatch, to starboard, on the gate's side. It is 23.4 m long, wings in
   some 12 wide. It stands on its skids `moves::stands_lower` under its frame's zero. What opens, by which number from 0 to 1, and in how long: `moves::{WINGS, HATCH, DOOR}`, `place_of`; how the Model Viewer tells them:
-  `rust/ascended/src/models/teltak.rs`. Its floor is one, from the hatch's sill to the hold; two low steps up to the cockpit.
+  `rust/ascended/src/models/teltak.rs`. Its floor is one, from the hatch's sill to the hold, 1.98 m over its frame's zero (`room::FLOOR`); the cockpit's is at 3.56 (`room::UP`), up a stair of eight steps between `room::STAIR`'s
+  two ends, `room::WELL` wide either side of the middle; the hold's door is in the middle (`bulkhead::DOOR`, `DOOR_HIGH`).
 - It throws its shade on the land, and none on itself: the jumper's passes give that to its cabin alone.

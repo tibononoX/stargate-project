@@ -1,7 +1,7 @@
 //! What of the Tel'tak moves, and where it is once it has. To land: its wings slide in, each one's fore half into its aft one while that goes up into the hull (the
 //! owner, 2026-12-27: they do not fold); then its skids come down and its keel draws up, that it may stand low on them; then, to starboard alone, where its door is (the
-//! owner, 2026-12-27), the panels before the wing slide aft under the rear shell, one within another, and the hatch's housing slides out of the bay they leave, whole, as
-//! big out as in. To let one in: its leaves go into the housing's walls. Inside: the hold's door, in three leaves.
+//! owner, 2026-12-27), the panels before the wing slide aft under the rear shell, one within another. To let one in, and only then (the owner, 2026-12-27: "only when you open
+//! it, not alongside the wings"): the hatch's housing slides out of the bay they left, whole, as big out as in, then its leaves go into its walls. Inside: the hold's door.
 use super::hatch::{SLIDES, leaf_at};
 use super::low::{DRAWN as KEEL, GROUND};
 use super::shape::{SCALE, placed};
@@ -53,20 +53,20 @@ const HANGS: V3 = [-0.02, 0.012, 0.0];
 const PANEL: V3 = [0.0, 0.3, -2.35];
 const TONGUE: V3 = [0.09, 0.42, -3.5];
 /// How far its skids go up into the hull, and out, clear of the wall they slide along.
-const SKID: V3 = [0.06, 0.33, 0.0];
-/// How long its wings, its skids, its panels and its hatch's housing take, s, and how much of that to get under way and to come to rest; its hatch's leaves; the hold's door.
-pub const WINGS: [f64; 2] = [7.0, 0.7];
-pub const HATCH: [f64; 2] = [2.4, 0.3];
+const SKID: V3 = [0.0524, 0.326, 0.0];
+/// How long its wings, its skids and its panels take, s, and how much of that to get under way and to come to rest; its hatch, its housing then its leaves; the hold's door.
+pub const WINGS: [f64; 2] = [5.9, 0.6];
+pub const HATCH: [f64; 2] = [3.6, 0.3];
 pub const DOOR: [f64; 2] = [1.1, 0.25];
-/// The shares of that its wings slide in (the aft half, the fore one, that is the first to go), its skids come down, its panels slide, its hatch's housing comes out; its leaves
-/// go in (those of the top and the bottom, the sides).
-const WING: [[f64; 2]; 2] = [[0.115, 0.46], [0.0, 0.3225]];
-const STAND: [f64; 2] = [0.42, 0.62];
-const SLIDE: [f64; 2] = [0.60, 0.84];
-const COME: [f64; 2] = [0.83, 1.0];
+/// The shares of that its wings slide in (the aft half, the fore one, that is the first to go), its skids come down, its panels slide; the share of its hatch's its housing
+/// comes out in; of what is left of it, those its leaves go in (those of the top and the bottom, the sides).
+const WING: [[f64; 2]; 2] = [[0.137, 0.548], [0.0, 0.384]];
+const STAND: [f64; 2] = [0.50, 0.738];
+const SLIDE: [f64; 2] = [0.714, 1.0];
+pub const COME: f64 = 1.0 / 3.0;
 const DRAWN: [[f64; 2]; 2] = [[0.0, 0.48], [0.50, 1.0]];
 /// How far its hold's door's leaves go: the upper one up, the lower ones aside, in the unit.
-const DOOR_WAY: [f64; 2] = [0.97, 0.38];
+const DOOR_WAY: [f64; 2] = [1.14, 0.46];
 /// How much lower than as it flies its frame is once it stands on its skids, m.
 pub fn stands_lower() -> f64 {
     placed([0.0, GROUND, 0.0])[1]
@@ -103,15 +103,24 @@ fn part([a, b]: [f64; 2], at: f64) -> f64 {
     let t = ((at - a) / (b - a)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
-/// Where a part is: its wings and its panels so much of the way out (0 landed, 1 as it flies), its hatch's leaves so far open, its hold's door's so far.
+/// How far its hatch's leaves are open, its hatch so far.
+pub fn parted(hatch: f64) -> f64 {
+    ((hatch - COME) / (1.0 - COME)).clamp(0.0, 1.0)
+}
+/// Where its wings and its hatch are to go, asked out and open or not, from where they are: its hatch opens once it has landed, and is shut, its housing in, before they come out.
+pub fn goes([out, open]: [bool; 2], [wings, hatch]: [f64; 2]) -> [f64; 2] {
+    let one = |on: bool| if on { 1.0 } else { 0.0 };
+    [if hatch > 0.0 { wings } else { one(out) }, one(open && !out && wings == 0.0)]
+}
+/// Where a part is: its wings and its panels so much of the way out (0 landed, 1 as it flies), its hatch so far open, its hold's door so far.
 pub fn place_of(what: Moves, wings: f64, hatch: f64, door: f64) -> Place {
     let landed = 1.0 - wings;
     let ([wing, fore], down, aft) = (WING.map(|w| part(w, landed)), part(STAND, landed), part(SLIDE, landed));
     let by = |v: V3| along(v.map(|k| k * aft));
     let on = |side: f64, port: Place| if side > 0.0 { port } else { across(&port) };
-    // (Its leaves wait for its housing to be out, and are shut before that goes in.)
-    let hatch = hatch.min(((landed - 0.98) / 0.02).clamp(0.0, 1.0));
-    let frame = along([SLIDES * (1.0 - part(COME, landed)), 0.0, 0.0]);
+    // (In, behind its panels, until it has landed.)
+    let hatch = if wings > 0.0 { 0.0 } else { hatch };
+    let frame = along([SLIDES * (1.0 - part([0.0, COME], hatch)), 0.0, 0.0]);
     match what {
         Moves::Wing(side) => on(side, after(&along(HANGS), &slid(&UP_IN, wing))),
         Moves::WingFore(side) => {
@@ -123,7 +132,7 @@ pub fn place_of(what: Moves, wings: f64, hatch: f64, door: f64) -> Place {
         Moves::Skid(side) => on(side, along(SKID.map(|v| v * (1.0 - down)))),
         Moves::Keel => keel(1.0 - (1.0 - KEEL[2]) * down),
         Moves::Frame => frame,
-        Moves::Leaf(k) => after(&frame, &leaf_at(k, DRAWN.map(|d| part(d, hatch)))),
+        Moves::Leaf(k) => after(&frame, &leaf_at(k, DRAWN.map(|d| part(d, parted(hatch))))),
         Moves::Door(k) => along([[0.0, DOOR_WAY[0], 0.0], [DOOR_WAY[1], 0.0, 0.0], [-DOOR_WAY[1], 0.0, 0.0]][k].map(|v| v * door)),
     }
 }
