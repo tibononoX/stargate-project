@@ -68,6 +68,8 @@ pub struct Land<'a> {
     kept: HashMap<TileKey, Arc<TileNumbers>>,
     /// The peaks looked for already (`summit`), by where the map has them.
     summits: Vec<(V3, Sight)>,
+    /// The squares asked for since `afresh`.
+    asked: HashSet<TileKey>,
 }
 /// So many shares its rays are read in.
 const SHARES: usize = 8;
@@ -82,22 +84,32 @@ struct Seen {
 impl<'a> Land<'a> {
     /// `far_by`: the level it is read by past `BY_IT` (none: by its finest).
     pub fn new(size: usize, far_by: Option<u32>, crew: Crew<'a>) -> Land<'a> {
-        Land { crew, far_by, by_it: BY_IT, readers: (0..SHARES).map(|_| Mutex::new(Ground::new(size))).collect(), kept: HashMap::new(), summits: Vec::new() }
+        Land { crew, far_by, by_it: BY_IT, readers: (0..SHARES).map(|_| Mutex::new(Ground::new(size))).collect(), kept: HashMap::new(), summits: Vec::new(), asked: HashSet::new() }
     }
-    /// By that level all over: what is told quickly of many places round one.
-    pub(super) fn coarse(size: usize, by: u32, crew: Crew<'a>) -> Land<'a> {
-        Land { by_it: 0.0, ..Land::new(size, Some(by), crew) }
+    /// By its coarser level all over, or its finest near the gate: the first for what is told quickly of many places.
+    pub(super) fn coarsely(&mut self, so: bool) {
+        self.by_it = if so { 0.0 } else { BY_IT };
+        self.moved();
+    }
+    /// So many squares it has made or was given.
+    pub(super) fn many(&self) -> usize {
+        self.kept.len()
+    }
+    /// From now on is told what it is asked for (`into_asked`).
+    pub(super) fn afresh(&mut self) {
+        self.asked.clear();
     }
     pub(super) fn is_coarse(&self) -> bool {
         self.by_it <= 0.0
     }
     /// A square made already.
     pub(super) fn keep(&mut self, key: TileKey, tile: &TileNumbers) {
-        self.kept.insert(key, Arc::new(tile.clone()));
+        self.kept.entry(key).or_insert_with(|| Arc::new(tile.clone()));
     }
-    /// All it had made.
-    pub(super) fn into_kept(self) -> impl Iterator<Item = (TileKey, Arc<TileNumbers>)> {
-        self.kept.into_iter()
+    /// All that was asked for since `afresh`.
+    pub(super) fn into_asked(self) -> impl Iterator<Item = (TileKey, Arc<TileNumbers>)> {
+        let asked = self.asked;
+        self.kept.into_iter().filter(move |t| asked.contains(&t.0))
     }
     /// The gate stands elsewhere, or faces another way: the squares are kept, the land is read again.
     pub(super) fn moved(&mut self) {
@@ -121,13 +133,15 @@ impl<'a> Land<'a> {
                 }
                 None => p.lattice.reads(tile_at(p.lattice, p.globe.to_map(d)).0, &mut keys),
             }
-            all.extend(keys.iter().filter(|key| !self.kept.contains_key(*key)));
+            all.extend(keys.iter().filter(|key| !self.kept.contains_key(*key) || !self.asked.contains(*key)));
         }
         self.made(p, all);
     }
     fn made(&mut self, p: &Placed, mut all: Vec<TileKey>) {
         let mut seen = HashSet::with_capacity(all.len());
-        all.retain(|key| !self.kept.contains_key(key) && seen.insert(*key));
+        all.retain(|key| seen.insert(*key));
+        self.asked.extend(&all);
+        all.retain(|key| !self.kept.contains_key(key));
         let made = self.crew.few(all.len(), |k| Some(p.mapped.square(all[k], &mut Lists::default())));
         self.kept.extend(all.iter().copied().zip(made).filter_map(|(k, t)| Some((k, t?))));
     }
@@ -306,7 +320,8 @@ impl Panorama {
             }
             let shown = match n.top {
                 Some(top) => {
-                    let (high, before) = (stands(self.radius, top, n.off), self.hides(n.round, n.off * 0.98));
+                    // (What stands before its foot: its own flank hides nothing of it.)
+                    let (high, before) = (stands(self.radius, top, n.off), self.hides(n.round, n.off - 0.5 * n.wide.min(n.off)));
                     ((high - before) / (0.25 * high).max(0.25)).clamp(0.0, 1.0) * (high / 3.0).clamp(0.0, 1.0)
                 }
                 None => self.lies(n, out),
@@ -384,7 +399,8 @@ const SUMMITS: i32 = 16;
 /// A peak told by its map's cell, a hundred km wide, put where its land stands the highest in it; none so far that it matters not; any other as it is.
 pub(super) fn summit(p: &Placed, land: &mut Land<'_>, s: &Sight) -> Sight {
     let at = p.globe.from_map(s.at);
-    if s.kind != Kind::Peak || dot(at, UP) < 0.5 || round_of(p, at).1 > SIGHT_FAR + 1.5 * CELL_HALF {
+    let found = (s.wide - PEAK_WIDE).abs() < 1e-9;
+    if s.kind != Kind::Peak || found || dot(at, UP) < 0.5 || round_of(p, at).1 > SIGHT_FAR + 1.5 * CELL_HALF {
         return *s;
     }
     if let Some((_, found)) = land.summits.iter().find(|f| f.0 == s.at) {

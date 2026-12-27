@@ -51,10 +51,15 @@ impl<'a> Trodden<'a> {
         let mut t = Trodden { under, world, crew, ground: Ground::new(m.map.size), around: Vec::new() };
         let (cold, seed) = (|d: V3| off_fires(&m.map.fires, d, m.map.radius_km * 1000.0), m.facts.seed);
         let turns = turns && m.facts.ranges && m.facts.which.body == Body::Gate;
-        let mut place = if turns { t.chosen(places, seed, &cold) } else { places.draw(seed, cold, Some(&mut t)) };
-        if turns {
-            (place.facing, place.flat) = t.turned(place.up, place.facing, place.flat);
-        }
+        let mut place = if turns {
+            // (One land for all that is looked at: its squares made once.)
+            let mut land = Land::new(m.map.size, Some(FAR_BY), crew);
+            let mut place = t.chosen(&mut land, places, seed, &cold);
+            (place.facing, place.flat) = t.turned(land, place.up, place.facing, place.flat);
+            place
+        } else {
+            places.draw(seed, cold, Some(&mut t))
+        };
         let mut world = t.world;
         world.stands(Gate { env: placed_environment(&m.facts.env, &place), place });
         world.first = t.under.into_tiles();
@@ -67,16 +72,11 @@ impl<'a> Trodden<'a> {
         self.ground.moved();
     }
     /// Its world's land, the finest squares made already with it near a gate, by coarser ones past that.
-    pub(super) fn finest_near(&self) -> Land<'a> {
-        let mut land = Land::new(self.world.mapped.map.size, Some(FAR_BY), self.crew);
+    pub(super) fn finest_near(&self, land: &mut Land<'a>) {
         for (key, tile) in self.under.tiles() {
             land.keep(*key, tile);
         }
-        land
-    }
-    /// The same by a level coarser all over: what is told quickly of many places round one.
-    pub(super) fn coarsely(&self) -> Land<'a> {
-        Land::coarse(self.world.mapped.map.size, FAR_BY, self.crew)
+        land.coarsely(false);
     }
     /// What stands out on its world.
     pub(super) fn sights(&self) -> Vec<Sight> {
@@ -90,8 +90,9 @@ impl<'a> Trodden<'a> {
     /// Which way a gate that stands there is turned, radians, and how steep its own ground is then, degrees: the way out of it that shows the most (`view`), its ground
     /// level there still; else as it was drawn. The small land round a gate turns with it, so that each way is looked at as it would lie: all of them by the land as
     /// it lies for one, then the best few each by its own.
-    fn turned(&mut self, up: V3, facing: f64, flat: f64) -> (f64, f64) {
-        let mut land = self.finest_near();
+    fn turned(&mut self, mut land: Land<'a>, up: V3, facing: f64, flat: f64) -> (f64, f64) {
+        self.finest_near(&mut land);
+        land.afresh();
         let there = self.sights();
         self.faces(up, facing);
         let p = &self.world;
@@ -118,7 +119,7 @@ impl<'a> Trodden<'a> {
             }
         }
         // (Its world has them drawn: made once.)
-        for (key, tile) in land.into_kept() {
+        for (key, tile) in land.into_asked() {
             self.under.keep(key, &tile);
         }
         super::scenes::why(|| "  turned".into());
