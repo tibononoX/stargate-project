@@ -47,9 +47,9 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
   // (Heaps lit as masses: the side to the sun bright, the other in the sky's light, by how the tops rise towards it.)
   let flat_: vec3f = sun - on * mu;
   let along: f32 = length(flat_);
-  let step_: f32 = max(1.6 * wide, 2.2);
+  let step_: f32 = max(1.6 * wide, 4.0);
   // (Less of it the wider a pixel: from far off a heap's two sides are one.)
-  let sides: f32 = 0.6 * (1.0 - smoothstep(1.5, 9.0, wide));
+  let sides: f32 = 0.4 * (1.0 - smoothstep(1.5, 9.0, wide));
   var lit: f32 = max(mu, 0.0);
   if (sides > 0.0 && covers > 0.02 && along > 1e-3 && mu > -0.1) {
     let ahead: Cloud_ = cloudAt_(normalize(on + flat_ / along * step_ / weatherHeld_.hour.z), wide, false);

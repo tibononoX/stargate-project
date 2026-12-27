@@ -96,7 +96,7 @@ fn cloudAt_(d: vec3f, px: f32, whole: bool) -> Cloud_ {
 }
 
 // How thick each kind is there, as light meets it (its optical depth): low, middle, high, towers; the thin edges of it thin.
-fn thickness_(c: Cloud_) -> vec4f { return vec4f(34.0, 46.0, 2.2, 110.0) * clouded_.thick * c.deep * sqrt(c.deep); }
+fn thickness_(c: Cloud_) -> vec4f { return vec4f(60.0, 80.0, 2.4, 180.0) * clouded_.thick * c.deep * sqrt(c.deep); }
 // How much of what lies under them shows through, seen at such a slant (the cosine).
 fn opens_(c: Cloud_, slant: f32) -> f32 {
   let left: vec4f = 1.0 - c.covers * (1.0 - exp(-thickness_(c) / max(slant, 0.08)));
