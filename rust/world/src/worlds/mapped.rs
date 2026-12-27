@@ -38,7 +38,7 @@ impl Mapped {
     }
     /// How its land is carved: none of it where it is held to today's.
     pub fn carved(&self) -> Carved {
-        Carved::of(&self.map, self.facts.ranges)
+        Carved::of(&self.map, self.facts.ranges, self.facts.seed)
     }
     /// Where its gate could stand.
     pub fn places(&self, crew: Crew<'_>) -> Places<'_> {

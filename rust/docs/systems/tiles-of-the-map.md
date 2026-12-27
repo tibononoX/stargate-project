@@ -24,9 +24,9 @@ The map's finer levels, a tile of 64 by 64 cells at a time, four levels down to 
 - `world/tests/rivers.rs`
 - `world/tests/shores.rs`
 
-**Door**: `Planes::new` once a world (its `levels`' `kept`: where its coarse tiles' heights are kept from one start to the next, [a world's load](a-worlds-load.md)); `make` a tile (`held`: its levels one land; by its own rule alone without), or `set_up` for its numbers and lists alone; `TileKey`, `Lists`, `TileNumbers`; `finest::Underfoot`, the finest level's ground as the gate's place asks it, `finest::Afar`, a level's own ground at a place, for who looks far over it; `finest`, how many levels a world has; `courses::courses` (`Course`, `Of`): the lines its great rivers and its ranges run along, for the names laid on them ([places](the-jumpers-hud-places.md)).
+**Door**: `Planes::new` once a world (its `levels`' `kept`: where its coarse tiles' heights are kept from one start to the next, [a world's load](a-worlds-load.md)); `make` a tile (`held`: its levels one land; by its own rule alone without), or `set_up` for its numbers and lists alone; `TileKey`, `Lists`, `TileNumbers`; `finest::Underfoot`, the finest level's ground as the gate's place asks it, `finest::Afar`, a level's own ground at a place, and how it leans there (`leans`), for who looks far over it; `finest`, how many levels a world has; `courses::courses` (`Course`, `Of`): the lines its great rivers and its ranges run along, for the names laid on them ([places](the-jumpers-hud-places.md)).
 
-Door sum: `ef47a198`
+Door sum: `acef5d1b`
 
 ## In and out
 
