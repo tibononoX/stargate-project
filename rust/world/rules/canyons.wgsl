@@ -58,12 +58,13 @@ fn canyonWalls_(q: vec3f, d: vec3f, high: f32, over: f32, px: f32) -> f32 {
   let folds: f32 = abs(2.0 * sheetSoft_(p, 37, 7303).x - 1.0);
   let turns: f32 = 0.24 * (sheetSoft_(p, 17, 7302).x - 0.5) + 0.06 * (min(folds, 0.55) - 0.35) * (1.0 - lost(px, 15.0));
   let at: f32 = u + 4.0 * u * (1.0 - u) * turns;
-  let face: f32 = max(CANYON_FACE_, 0.7 * px * max(steep, 0.3) / CANYON_BED_);
+  // (Never under one and a half of the land's points across: under that a point is on its top or at its foot, and both its edges were a row of teeth.)
+  let face: f32 = max(CANYON_FACE_, 1.6 * px * max(steep, 0.3) / CANYON_BED_);
   // (Its lip in pieces, some sunk, some gone: a wall a little lower here and there, never one height for long.)
   let near_: f32 = 1.0 - lost(px, 9.0);
   let broken: f32 = near_ * 0.10 * smoothstep(0.5, 0.75, sheetSoft_(p, 97, 7305).x);
   let foot: f32 = CANYON_SLOPE_.x;
-  let rise: f32 = clamp((at - foot) / face, 0.0, 1.0);
+  let rise: f32 = smoothstep(0.0, 1.0, (at - foot) / face);
   let below: f32 = min(at / foot, 1.0);
   let above: f32 = clamp((at - foot - face) / (1.0 - foot - face), 0.0, 1.0);
   // (What fell from it lies in heaps along its foot, a heap where a bay or a broken lip is over it, none before a sound buttress; gone a third of the way down.)
