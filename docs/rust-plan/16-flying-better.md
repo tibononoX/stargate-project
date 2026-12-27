@@ -77,6 +77,8 @@ The owner, flying it. Six, then five more:
 
 - **Over a star** (found flying down to one, [the suns](19-the-suns/07-down-to-the-surface.md), step 4): its height is the height over the star while the star holds it back; the marks and names of bodies behind a star, or behind any other body, are left out, and a mark stands over the edge one sees of a body, from near too. What is picked keeps its mark. Built and looked at, from three radii to 1.02.
 
+- **The jumper's options under a gear in its list** (the owner: "make the ground avoidance toggle part of the jumper's menus, not the game's settings / Have a new gear icon in the tab menu, it'll list jumper options like assistances, HUD brightness, names on top of worlds etc (keep options names concise)"): the last tab over WHERE TO GO. Ground avoidance, Auto-approach (was "Brings itself in"), HUD brightness (50 to 150 %, new), World names (off, looked at, all; new), Ground marks, Outside HUD. All of them leave the game's settings, so that each is in one place; they are remembered from one start of the game to the next (the owner, the same day), as the rest of the player's settings are; what the one in hand does is told in a few short lines on the screen at the right, where it is open, as a planet's figures are (the owner, the same day). Built.
+
 ## For the owner to say
 
 1. Which phase first. **Settled, 2026-12-23: "The outside camera"; changed 2026-12-24: "starting with speed, then camera".**
