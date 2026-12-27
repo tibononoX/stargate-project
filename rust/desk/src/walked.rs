@@ -38,8 +38,9 @@ impl Walked {
     pub fn of(&mut self, world: Which) -> &mut Tracks {
         self.worlds.of(world)
     }
-    /// A beat on a world, s long.
-    pub fn beat(&mut self, world: Which, s: f64) {
+    /// A beat on a world, s long. Whether what was left there another time was read now.
+    pub fn beat(&mut self, world: Which, s: f64) -> bool {
+        let mut came = false;
         if self.here.is_none_or(|h| h.0 != world) {
             self.writes();
             if self.worlds.on(&world).is_none()
@@ -47,6 +48,7 @@ impl Walked {
                 && let Some(there) = fs::read(file).ok().and_then(|b| Tracks::read(&b))
             {
                 *self.worlds.of(world) = there;
+                came = true;
             }
             self.here = Some((world, self.left(world), 0.0));
         }
@@ -57,6 +59,7 @@ impl Walked {
                 self.writes();
             }
         }
+        came
     }
     fn left(&self, world: Which) -> u64 {
         self.worlds.on(&world).map_or(0, Tracks::left)

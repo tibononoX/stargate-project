@@ -19,6 +19,9 @@ pub(crate) struct Shown {
 /// How often one that has faded is looked for, s, and how near the eye, m: farther off it is painted as it was till one comes there again.
 const FADES: f64 = 1.0;
 const NEAR: f64 = 16.0;
+/// So near a print, m, one steps in it; while so much of it is left.
+const TRODDEN: f64 = 0.2;
+const PRESSED: f32 = 0.3;
 const NONE: Track = Track { way: [0.0, 1.0, 0.0], to: [1.0, 0.0, 0.0], what: What::Left, press: 0.0, at: 0.0, lasts: 1.0 };
 
 /// What the boots meet, by how it loses a print.
@@ -50,9 +53,20 @@ impl Flown {
         let on = crate::lay::underfoot(&self.over.under.here(way), Year::of(place, self.over.light.hour.season), false);
         lasts(soft(on), place.wind(place.globe.to_map(way), clock.lean(time)).speed, self.over.light.sky.airless())
     }
+    /// Whether something was pressed there before, at a place on the chart, and is still.
+    pub(crate) fn trodden(&self, at: [f64; 3]) -> bool {
+        let (r, now) = (self.over.radius(), self.when.time / 1000.0);
+        let way = self.over.under.chart.way([at[0], at[2]], r);
+        self.tracks.on(&self.over.place().mapped.facts.which).is_some_and(|t| t.near(way, TRODDEN, r).any(|m| m.left(now) > PRESSED))
+    }
     /// A beat: the ground to be painted again on a new chart; the prints near the eye told, before it is.
     pub(crate) fn tracks_beat(&mut self, scene: &mut Scene, queue: &wgpu::Queue, s: f64) {
         if chart_laid(&mut self.kept_on, self.over.under.chart) {
+            scene.ground_anew();
+        }
+        // (Those of another time, read as one comes: the ground painted by then has none of them.)
+        if self.tracks.beat(self.over.place().mapped.facts.which, s) {
+            self.shown = None;
             scene.ground_anew();
         }
         let now = self.when.time / 1000.0;

@@ -81,8 +81,8 @@ pub struct Flown {
     pub outside_far: crate::beats::Far,
     /// Where one walks through the grass and went these last seconds: pushed aside there.
     pub(crate) trail: world::moment::trodden::Trail,
-    /// What crossed the ground of each world and left its track there (`sim::tracks`).
-    pub(crate) tracks: sim::tracks::Worlds<world::other_world::Which>,
+    /// What crossed the ground of each world and left its track there (`sim::tracks`), kept in files.
+    pub(crate) tracks: crate::walked::Walked,
     /// Of them, what the card was told.
     pub(crate) shown: Option<crate::tracked::Shown>,
     /// How long since one that fades was looked for, s.

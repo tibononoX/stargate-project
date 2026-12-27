@@ -45,6 +45,7 @@ Play at a fixed beat: what is asked, the state it moves, the clock its worlds go
 - `sim/src/torch.rs`
 - `sim/src/tracks.rs`: where each boot left its print, by world, and how long it lasts there
 - `desk/src/tracked.rs`: the prints near the eye told to the card ([painted there](a-world-on-the-card.md)), one that has faded told again
+- `desk/src/walked.rs`: kept from one run to the next, a file a world, sixteen: `what_was_left_is_there_the_next_time`, `so_many_worlds_and_no_more`
 - `desk/tests/tracks.rs`
 - `sim/tests/torch.rs`
 - `sim/src/seated.rs`
