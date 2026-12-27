@@ -81,12 +81,22 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 | | What | Touches | Hours |
 |---|---|---|---|
 | **GP1** | **Begun** (2026-12-27). **The measure**: 200 gates as they are, each one's score by part, its cover, its sight; kept to compare | `world/src/worlds/view.rs`, `world/examples/gates/` (new) | 3 to 5 |
-| **GP2** | **Each gate turned** to the best view from where it stands | `map/place.rs` `draw`, `worlds/trodden.rs` | 3 to 4 |
+| **GP2** | **Begun** (2026-12-27). **Each gate turned** to the best view from where it stands | `map/place.rs` `draw`, `worlds/trodden.rs` | 3 to 4 |
 | **GP3** | **The sights drawn, the places tried** round them | `map/place.rs`, `tiles/sights.rs`, `worlds/scenes.rs` (new) | 8 to 12 |
 | **GP4** | **The near view**: woods and rises before it counted; a glade that opens towards the sight in a wood | `view.rs`, `world/src/woods.rs`, `strewn.rs` | 5 to 8 |
 | **GP5** | **Not the same ground at each gate**: 8 to 12 level spots of the relief's pattern in place of one (a terrace's edge, a low rise, a slope's foot, an open flat), by its sight | `map/own.rs`, `examples/flat_spot.rs` | 4 to 6 |
 | **GP6** | **The sky's sights** | `scenes.rs`, `rules/src/heavens` | 3 to 5 |
 | **GP7** | **Shown**: 48 arrivals before and after on one sheet, by day, straight out of the gate; the owner strikes out the dull ones, the weights set by it | A driven copy | 4 to 6 |
+
+**Where GP1 and GP2 are** (2026-12-27, 04:50): both written and committed on `claude/wormhole-look-874ab5`, **not yet built, tried or measured**. GP1: `Panorama::new`, `Panorama::view` and `score` in
+`worlds/view.rs`, `examples/gates/main.rs` (its last argument `as-drawn`: no gate turned). GP2: `Trodden::turned` in `worlds/trodden.rs`, `Stand::Unturned` to compare, `place::RULE` for the saved visits
+(`desk/src/resume.rs`), its test `a_gate_is_turned_to_what_lies_round_it`. Left, in order:
+
+1. Build; tell the 200 gates both ways; keep `as-drawn`'s as `examples/gates/as_they_were.tsv`, its summary here; what turning costs a world.
+2. The tests of `world` that hold a gate's place or chart, their kept answers made again (`STARGATE_KEEP=1`), what moved said in the commit; the resume's tests in `desk`; `rust/docs/made` again.
+3. Some gates looked at in an open copy as one comes out of them, then both handed to merging, each by itself.
+
+GP3 begins from `sights()`, which only knows what stands on a map already drawn: its places are to be drawn round them in `Places::draw` (`map/place.rs`), before the draw by cells.
 
 30 to 46 hours. GP1 and GP2 can go now and alone. Each is finished, checked and merged by itself.
 
