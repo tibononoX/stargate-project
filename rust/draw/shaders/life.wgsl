@@ -90,7 +90,9 @@ fn sunBursts_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, m: i32, many: f3
     let goes = suns_.sun[k].pace.x / life + 31.0 * h.y;
     let turn = floor(goes);
     let r = sunThree_(whose + vec3u(u32(turn) * 97u + 13u, 7u, 3u));
-    if (r.x > many) { continue; }
+    // (How many there are changes from place to place: one comes and goes by degrees with it, or it was cut across.)
+    let there = smoothstep(0.0, 0.14, many * 1.2 - r.x);
+    if (there <= 0.0) { continue; }
     let q = sunThree_(whose + vec3u(u32(turn) * 53u + 29u, 11u, 5u));
     let to = cell.f - vec3f(beside) - (0.2 + 0.6 * vec3f(r.yz, q.x));
     // (Its own cell's ground alone, or it would stand in two.)
@@ -120,7 +122,7 @@ fn sunBursts_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, m: i32, many: f3
       plume = 0.6 * threads * exp(-2.0 * across * across) * smoothstep(-0.1, 0.05, x) * (1.0 - smoothstep(0.15, 1.05, x));
     }
     // (Fading where its cell's ground ends: cut there, it had an edge.)
-    let within = 1.0 - smoothstep(0.25, 0.45, abs(deep));
+    let within = there * (1.0 - smoothstep(0.25, 0.45, abs(deep))) * (1.0 - smoothstep(0.2, 0.42, dot(to, to)));
     light += within * (0.7 + 1.9 * r.z * r.z) * lit * (1.5 * head + plume);
   }
   return shows * light;
@@ -141,7 +143,7 @@ fn sunAlive_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, mottled: f32) -> 
   // (A lace of hot knots, its own patches made far stronger.)
   let knots = max(0.0, mottled + 0.05);
   let more = core * (0.5 + 34.0 * knots * knots) + sunSmall_(k, at, n, mu, fine, core);
-  let left = (1.0 + 2.0 * sunStirs_(sunOwn_(k, n) * 2.6 + 17.0)) * (1.0 - 0.32 * restless.y) * (1.0 - 0.7 * restless.z * (1.0 - core));
+  let left = (1.0 + 2.4 * sunStirs_(sunOwn_(k, n) * 2.6 + 17.0)) * (1.0 - 0.32 * restless.y) * (1.0 - 0.7 * restless.z * (1.0 - core));
   return vec2f(more, left);
 }
 

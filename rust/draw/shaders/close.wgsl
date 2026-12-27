@@ -245,8 +245,8 @@ fn sunGround_(k: i32, at_: SunAt_, n: vec3f, mu: f32, fine: f32) -> vec3f {
   // (Where it lives its ground is held down, wide places of it dark, so that what burns on it has where to rise to.)
   var heat = 1.0 + much * g * (1.0 - 0.3 * fire) + fire * 2.3 * mottled;
   if (suns_.sun[k].pace.w > 0.0) {
-    let its = 1.0 + 0.8 * much * g + 4.8 * mottled;
-    heat = mix(heat, 0.28 * 0.5 * (its + sqrt(its * its + 0.12)) * alive.y + 1.6 * alive.x, fire);
+    let its = 1.0 + 0.8 * much * g + 6.0 * mottled;
+    heat = mix(heat, 0.27 * 0.5 * (its + sqrt(its * its + 0.08)) * alive.y + 1.6 * alive.x, fire);
   }
   heat = max(0.03, heat);
   return pow(vec3f(heat), mix(vec3f(0.8, 1.0, 1.3), select(vec3f(1.0, 1.7, 2.6), vec3f(1.0, 1.35, 1.6), heat > 1.0), fire));
@@ -355,7 +355,7 @@ fn sunArches_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> ve
     // (Its thin outer gas, that shines on well past its edge, in rays.)
     if (suns_.sun[k].pace.w > 0.0) {
       // (Before its disc too: half the way it goes through at its edge, less and less toward its middle.)
-      let before_ = select(1.0, 0.5 * 0.22 / (0.22 + on.mu), on.q < 1.0);
+      let before_ = select(1.0, 0.5 * 0.07 / (0.07 + on.mu), on.q < 1.0);
       let far_out = before_ * select(1.0 / (1.0 - ahead * 5.6), 1.0 + tanh(4.0 * ahead), ahead > 0.0);
       let rays_ = 0.35 + 0.9 * sunSoft_(stands * 9.0 + 3.7) + 0.5 * sunSoft_(stands * 31.0);
       threads += vec3f(1.0, 0.6, 0.38) * 0.42 * (0.6 + 0.6 * suns_.sun[k].pace.w) * far_out * rays_ * exp(-up_ / 0.06) * (1.0 - smoothstep(0.2, 0.4, up_));
