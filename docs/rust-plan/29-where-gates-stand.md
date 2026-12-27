@@ -82,9 +82,9 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 |---|---|---|---|
 | **GP1** | **Begun** (2026-12-27). **The measure**: 200 gates as they are, each one's score by part, its cover, its sight; kept to compare | `world/src/worlds/view.rs`, `world/examples/gates/` (new) | 3 to 5 |
 | **GP2** | **Begun** (2026-12-27). **Each gate turned** to the best view from where it stands | `map/place.rs` `draw`, `worlds/trodden.rs` | 3 to 4 |
-| **GP3** | **The sights drawn, the places tried** round them | `map/place.rs`, `tiles/sights.rs`, `worlds/scenes.rs` (new) | 8 to 12 |
+| **GP3** | **Begun** (2026-12-27, on the branch `claude/wormhole-look-gp3`). **The sights drawn, the places tried** round them | `map/place.rs`, `tiles/sights.rs`, `worlds/scenes.rs` (new) | 8 to 12 |
 | **GP4** | **The near view**: woods and rises before it counted; a glade that opens towards the sight in a wood | `view.rs`, `world/src/woods.rs`, `strewn.rs` | 5 to 8 |
-| **GP5** | **Not the same ground at each gate**: 8 to 12 level spots of the relief's pattern in place of one (a terrace's edge, a low rise, a slope's foot, an open flat), by its sight | `map/own.rs`, `examples/flat_spot.rs` | 4 to 6 |
+| **GP5** | **Begun** (2026-12-27, the same branch: `Carved::spot`, the list still one; `flat_spot` now looks for unlike ones). **Not the same ground at each gate**: 8 to 12 level spots of the relief's pattern in place of one (a terrace's edge, a low rise, a slope's foot, an open flat), by its sight | `map/own.rs`, `examples/flat_spot.rs` | 4 to 6 |
 | **GP6** | **The sky's sights** | `scenes.rs`, `rules/src/heavens` | 3 to 5 |
 | **GP7** | **Shown**: 48 arrivals before and after on one sheet, by day, straight out of the gate; the owner strikes out the dull ones, the weights set by it | A driven copy | 4 to 6 |
 

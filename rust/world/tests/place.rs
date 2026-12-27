@@ -174,8 +174,21 @@ impl Round<'_> {
         self.ground.bed(p, d)
     }
 }
+/// A world of the show keeps the cover it is known by, wherever its gate is put for a sight (docs/rust-plan/29, GP3).
+#[test]
+fn a_world_of_the_show_keeps_its_cover() {
+    let (pool, mut moved) = (Pool::for_this_computer(), 0);
+    for name in ["Chulak", "Abydos", "Cimmeria", "Edora"] {
+        let seed = rules::canon::CANON.iter().find(|c| c.name == name).unwrap().seed;
+        let mapped = Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool))));
+        let [known, now] = [Stand::Unturned, Stand::Drawn].map(|s| world::worlds::Placed::new(mapped.clone(), s, Crew(Some(&pool))).gate.place);
+        assert_eq!(known.quick, now.quick, "{name}");
+        moved += usize::from(known.up != now.up);
+    }
+    println!("{moved} of 4 stand before a sight");
+}
 /// A gate is turned to the best of what lies round it (docs/rust-plan/29, GP2): by all the land its view reads as one stands there, no gate has a worse one before it
-/// than as its seed drew it, but for a hair (its far land is read a level coarser to turn it), and several have a far better one. It stands where it stood.
+/// than as its seed drew it, but for a hair (its far land is read a level coarser to turn it), and several have a far better one.
 #[test]
 fn a_gate_is_turned_to_what_lies_round_it() {
     use world::tiles::sights::sights;
@@ -191,8 +204,8 @@ fn a_gate_is_turned_to_what_lies_round_it() {
         };
         let [was, now] = [Stand::Unturned, Stand::Drawn].map(seen);
         println!("{seed}: {:.2}, turned {:.2}", was.0, now.0);
-        assert_eq!(was.1, now.1, "seed {seed} stands elsewhere");
-        assert!(now.0 > was.0 - 0.7, "seed {seed}: {} before it, {} as it was drawn", now.0, was.0);
+        // (One moved into its woods or its jungle may see less far: 2 gates in 10 are.)
+        assert!(now.0 > was.0 - 0.7 || now.1 != was.1, "seed {seed}: {} before it, {} as it was drawn", now.0, was.0);
         better += usize::from(now.0 > was.0 + 0.5);
     }
     assert!(better >= 2, "{better} of 5 see better");
