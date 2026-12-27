@@ -27,7 +27,7 @@ In: the world's seed, its covers, how long its nights are, whether its life is s
 
 **A part, never the whole** (`glowOf_`): lights on one or two cards of leaves in five; along the veins; patches in the bark's cracks at a trunk's foot; the ends of what hangs; flowers and fruit; a mushroom's gills. Past where a pixel tells them apart, each its mean, the same that its far pictures have (`LIT`).
 
-**On the ground** (`glowing.rs`): the trees within 30 m one by one, its crown a lamp and its foot another, small things by patches of 3 m within 16 m, a field's together little more than a few scattered ones (`SCATTERED`), each as strong as what of it glows is wide, told soft (`Lamp::soft`): many small lights over a patch light no hot spot. The strongest first, beside the gate's own.
+**On the ground** (`glowing.rs`): the trees within 30 m one by one, its crown a lamp and its foot another, small things by patches of 3 m within 16 m, a field's together little more than a few scattered ones (`FIELDED`), each as strong as what of it glows is wide, told soft (`Lamp::soft`): many small lights over a patch light no hot spot. The strongest first, beside the gate's own.
 
 ## What is modular
 

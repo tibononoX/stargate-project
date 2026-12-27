@@ -492,7 +492,7 @@ impl Lying {
             }
             let (Some(light), Some(ball)) = (self.quarry.sown.shines(t, season), self.balls.get(t.kind)) else { continue };
             // (As wide as it is seen from over it, half of it leaves.)
-            let (wide, lit) = (ball.radius * t.size, crate::glowing::now(t.light, sun));
+            let (wide, lit) = (ball.radius * t.size, crate::glowing::now(t.light, sun) * if t.field { crate::glowing::FIELDED } else { 1.0 });
             out.small([x, t.foot + ball.centre[1].max(0.0) * t.size, z], light.map(|c| c * lit * 0.5 * core::f64::consts::PI * wide * wide), ((dx * dx + dz * dz).sqrt(), wide));
         }
     }
