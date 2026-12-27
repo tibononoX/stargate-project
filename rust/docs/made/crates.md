@@ -4,11 +4,11 @@ Made from the code by `tools docs`, never by hand.
 
 | Crate | Stands on | Built or tried with | Files | Lines |
 |---|---|---|---|---|
-| `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 178 | 25733 |
+| `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 178 | 25741 |
 | `base` |  |  | 21 | 3727 |
-| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 255 | 56137 |
-| `draw` | `base`, `packet`, `rules`, `world` | `make` | 412 | 32472 |
-| `forms` | `base`, `rules` |  | 234 | 46451 |
+| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 255 | 56178 |
+| `draw` | `base`, `packet`, `rules`, `world` | `make` | 413 | 32716 |
+| `forms` | `base`, `rules` |  | 235 | 46911 |
 | `frames` | `draw`, `packet`, `ui` |  | 32 | 8051 |
 | `make` |  |  | 13 | 2182 |
 | `overview` | `ui` |  | 103 | 22851 |
@@ -20,4 +20,4 @@ Made from the code by `tools docs`, never by hand.
 | `today` | `base` |  | 2 | 294 |
 | `tools` | `draw`, `make` |  | 100 | 11622 |
 | `ui` | `base`, `packet`, `rules`, `sim` |  | 33 | 10203 |
-| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 302 | 53521 |
+| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 307 | 53933 |
