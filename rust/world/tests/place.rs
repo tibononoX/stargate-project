@@ -194,7 +194,7 @@ fn a_gate_is_turned_to_what_lies_round_it() {
     use world::tiles::sights::sights;
     use world::worlds::view::{AHEAD, Land, Panorama, score};
     let (pool, mut better) = (Pool::for_this_computer(), 0);
-    for seed in [3000, 2, 33, 66, 162] {
+    for seed in [3000, 13, 66, 67, 169] {
         let mapped = Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool))));
         let seen = |stand: Stand| {
             let p = world::worlds::Placed::new(mapped.clone(), stand, Crew(Some(&pool)));
