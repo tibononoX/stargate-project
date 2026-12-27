@@ -86,6 +86,11 @@ impl Mapped {
         let f = &self.facts;
         numbers::remains::of_map(&self.map, &Whose { seed: f.seed, env: &f.env, system: &f.system, body: &f.body, saved: &f.saved }, self.trees().as_ref(), self.grass().as_ref())
     }
+    /// What of what grows on it glows by night (none on most worlds).
+    pub fn glows(&self) -> Option<numbers::glows::Glows> {
+        let f = &self.facts;
+        numbers::glows::Glows::of(&self.map, f.seed, (f.env.day.minutes, f.env.day.locked.is_some(), rules::environment::ALIEN_BIOMES.contains(&f.env.biome)))
+    }
     /// The patches of what creeps over its woods' ground (none where nothing does).
     pub fn creepers(&self) -> Option<forms::climbers::creep::patch::Patch> {
         numbers::creeping::patches(self.facts.seed, self.trees().as_ref())

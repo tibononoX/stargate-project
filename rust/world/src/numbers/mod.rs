@@ -7,6 +7,7 @@ pub mod covers;
 pub mod creeping;
 pub mod family_rows;
 pub mod fungi;
+pub mod glows;
 pub mod grass;
 pub mod grounds;
 pub mod herbs;
