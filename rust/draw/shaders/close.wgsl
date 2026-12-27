@@ -357,13 +357,9 @@ fn sunArches_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> ve
     let down_ = 1.0 / (1.0 + on.mu * sqrt(1.5708 / high));
     let within = 1.0 + 1.6 * exp(-(far_ - 1.0) / 0.004);
     sum += 0.25 * through * within * (0.0055 / high) * exp(-up_ / high) * down_;
-    // (Its thin outer gas, that shines on well past its edge, in rays.)
+    // (Its thin outer gas, that shines on past its edge: life.wgsl.)
     if (suns_.sun[k].pace.w > 0.0) {
-      // (Before its disc too: half the way it goes through at its edge, less and less toward its middle.)
-      let before_ = select(1.0, 0.5 * 0.07 / (0.07 + on.mu), on.q < 1.0);
-      let far_out = before_ * select(1.0 / (1.0 - ahead * 5.6), 1.0 + tanh(4.0 * ahead), ahead > 0.0);
-      let rays_ = 0.35 + 0.9 * sunSoft_(stands * 9.0 + 3.7) + 0.5 * sunSoft_(stands * 31.0);
-      threads += vec3f(1.0, 0.6, 0.38) * 0.42 * (0.6 + 0.6 * suns_.sun[k].pace.w) * far_out * rays_ * exp(-up_ / 0.06) * (1.0 - smoothstep(0.2, 0.4, up_));
+      threads += sunAura_(k, t, way, stands, ahead, on.q, on.mu, fine);
     }
     // (A skin of small flames, of three sizes, each as tall as it is stirred, leaning, never still.)
     // (A quiet one has a thin air and no flames.)

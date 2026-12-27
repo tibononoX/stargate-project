@@ -147,6 +147,41 @@ fn sunAlive_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, mottled: f32) -> 
 
 // Their gas, `heat` 0 to 1: of the tone its hot ground has, white where it is hottest.
 fn sunFanned_(heat: f32) -> vec3f { let h = min(heat, 1.0); return vec3f(1.0, 0.62 + 0.38 * h, 0.4 + 0.6 * h); }
+// Its thin outer gas, that shines on past its edge, over the place `stands` there, `q` radii from its middle: measured on the real one, a dozen times as bright here as there. A thin
+// bright line at the very edge; over that it falls by half in 0.01 to 0.07 of a radius, by how stirred its ground is there, next to nothing at its poles; soft plumes in it, each of its
+// own length and leaning its own way; and the last of it a deep red, paler on a paler star. Before its disc too, the more the nearer its edge: so no dark rim is left.
+fn sunAura_(k: i32, t: vec3f, way: vec3f, stands: vec3f, ahead: f32, q: f32, mu: f32, fine: f32) -> vec3f {
+  let up_ = max(0.0, q - 1.0);
+  if (up_ > 0.4) { return vec3f(0.0); }
+  let own = suns_.sun[k].prime.w;
+  let at = sunOwn_(k, stands);
+  var stirred = clamp(0.4 + 1.3 * (sunSoft_(at * 2.9 + own) - 0.5), 0.0, 1.0) * (1.0 - 0.7 * smoothstep(0.7, 0.95, abs(at.z)));
+  // (Tallest about a restless region.)
+  for (var i = 0; i < i32(suns_.sun[k].close.y); i++) {
+    let place = suns_.sun[k].places[i];
+    let off = stands - place.xyz;
+    stirred += (1.0 - stirred) * 0.9 * exp(-dot(off, off) / (4.5 * place.w * place.w));
+  }
+  var tall = 0.02 + 0.055 * stirred * stirred;
+  // (So much of it as the look goes through, from where the eye is.)
+  let through = select(1.0 / (1.0 - ahead * 5.6), 1.0 + tanh(4.0 * ahead), ahead > 0.0);
+  let much = 0.75 * (0.6 + 0.6 * suns_.sun[k].pace.w) * through;
+  let line = 0.5 * exp(-up_ / max(0.007, 1.2 * fine)) * (1.0 - smoothstep(0.0, 0.16, mu));
+  let near_ = mix(vec3f(1.0, 0.86, 0.74), vec3f(1.0, 0.64, 0.4), suns_.sun[k].high.w);
+  if (q < 1.0) {
+    return near_ * much * ((0.55 + 0.5 * stirred) * 0.5 * (1.0 - smoothstep(0.0, 0.6, mu)) / (1.0 + mu * sqrt(1.5708 / tall)) + line);
+  }
+  let aside = sunOwn_(k, normalize(cross(t, way) + vec3f(1e-7, 0.0, 0.0)));
+  let from_ = at + aside * (1.6 * sunStirs_(at * 3.4 + own + 9.0) * up_);
+  // (Three widths of them; those finer than a pixel are not told apart.)
+  let wide_ = sunStirs_(from_ * 15.0 - own);
+  let mid = sunStirs_(from_ * 47.0 + 5.3) * (1.0 - smoothstep(0.15, 0.5, fine * 47.0));
+  let small = sunStirs_(from_ * 140.0 - 8.1) * (1.0 - smoothstep(0.15, 0.5, fine * 140.0));
+  tall *= max(0.6, 1.0 + 0.8 * wide_);
+  let plumes = max(0.3, 1.0 + smoothstep(0.0, 0.08, up_) * (0.5 * wide_ + 0.6 * mid + 0.4 * small));
+  let light = (0.55 + 0.5 * stirred) * exp(-up_ / tall) * plumes + line + (0.05 + 0.08 * stirred) * exp(-up_ / 0.11) * (0.5 + 0.5 * plumes);
+  return mix(near_, mix(vec3f(1.0, 0.64, 0.42), vec3f(1.0, 0.33, 0.1), suns_.sun[k].high.w), smoothstep(0.0, 0.2, up_)) * much * light * (1.0 - smoothstep(0.1, 0.4, up_));
+}
 // The fans that stand in its regions: from a bright foot fine threads open upward and thin out, gas going up them at its own speed. Beside its disc's mean light.
 fn sunFans_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32) -> vec3f {
   var light = vec3f(0.0);
@@ -158,9 +193,15 @@ fn sunFans_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32) -> vec
     let to = suns_.sun[k].places[i].xyz * (1.0 + reach) + way * far_;
     let nearest = max(dot(to, t), 0.0);
     let ball = 3.9 * reach + 0.02;
-    if (dot(to, to) - nearest * nearest > ball * ball) { continue; } // passed by
+    let by = max(0.0, dot(to, to) - nearest * nearest) / (ball * ball);
+    if (by > 1.0) { continue; } // passed by
     // (Nor of one behind its ground.)
     if (nearest - ball > hit) { continue; } // passed by
+    // (A haze of gas hangs over it: so its edge is brightest and tallest where a region stands there.)
+    let hangs = 1.6 * reach;
+    let there = 0.5 * (tanh(1.5 * (hit - nearest) / hangs) + tanh(1.5 * dot(to, t) / hangs));
+    let before_ = mix(0.3, 0.05, smoothstep(0.0, 0.35, far_ * dot(t, way) - hit));
+    light += select(0.45, before_, hit < 1e8) * (0.4 + 0.6 * suns_.sun[k].pace.w) * max(0.0, there) * exp(-2.0 * ball * sqrt(by) / hangs) * pow(max(0.0, 1.0 - by), 3.0) * mix(vec3f(1.0, 0.8, 0.64), vec3f(1.0, 0.56, 0.3), suns_.sun[k].high.w);
     for (var j = 0; j < 7; j++) {
       // (Its foot; the way its plane looks, turned any way: it leans out from its region's middle.)
       let stands = suns_.sun[k].fans[14 * i + 2 * j];
