@@ -128,7 +128,8 @@ fn sunBursts_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, m: i32, many: f3
 // All of them there: on the Sun some hundred and fifty at once on a face, from 0.008 of its radius, half of them gone in eighteen minutes; campfires from nearer; sparks from low over it.
 fn sunSmall_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, stir: f32) -> f32 {
   let own = u32(suns_.sun[k].prime.w);
-  let more = 0.35 + 0.65 * suns_.sun[k].pace.w + 1.2 * stir;
+  // (Gathered in places, few in others.)
+  let more = (0.35 + 0.65 * suns_.sun[k].pace.w) * max(0.25, 1.0 + 3.0 * sunStirs_(sunOwn_(k, n) * 5.0 - 3.3)) + 1.2 * stir;
   return sunBursts_(k, at, n, mu, fine, 3, 0.4 * more, 2000.0, own + 4u) + sunBursts_(k, at, n, mu, fine, 4, 0.7 * more, 1000.0, own) + 0.85 * sunBursts_(k, at, n, mu, fine, 7, 0.3 * more, 260.0, own + 1u)
     + 0.7 * sunBursts_(k, at, n, mu, fine, 10, 0.18 * more, 60.0, own + 2u) + 0.6 * sunBursts_(k, at, n, mu, fine, 13, 0.12 * more, 14.0, own + 3u);
 }

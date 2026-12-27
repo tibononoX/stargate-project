@@ -259,6 +259,65 @@ fn sunLimb_(k: i32, mu: f32) -> vec3f {
 // What of its light its thin edge and the gas it throws give: the pink of hydrogen, and among the rest from close its ember.
 fn sunPink_(k: i32) -> vec3f { return mix(vec3f(1.0, 0.36, 0.44), vec3f(1.0, 0.38, 0.22), suns_.sun[k].high.w); }
 
+// Its arches: each a bundle of fine threads standing on its ground, met once by the look. How far that goes before it meets the ground, a pixel's width there, whether it is before its disc.
+fn sunBows_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32, before: bool) -> vec3f {
+  let many = i32(suns_.sun[k].close.y);
+  let own = u32(suns_.sun[k].prime.w);
+  var threads = vec3f(0.0);
+  // (A great one's loops are `sunRain_`'s.)
+  let flares = suns_.sun[k].burns.w > 0.5 && suns_.sun[k].loops.w <= 0.0;
+  // (Over its disc they are hardly seen: so much is behind them.)
+  // (But on one that lives, whose ground is darker: three a region there, each lower than the last and turned its own way.)
+  let lives = suns_.sun[k].pace.w > 0.0;
+  let over_ = select(1.0, select(0.1, 0.8, lives), before);
+  let rows = select(1, 3, lives);
+  for (var c = select(0, -1, flares); c < many * rows; c++) {
+    let i = select(c / rows, -1, c < 0);
+    let j = select(c % rows, 0, c < 0);
+    if (i >= 0) {
+      let from_ = suns_.sun[k].places[i].xyz + way * far_;
+      let nearest = max(dot(from_, t), 0.0);
+      if (dot(from_, from_) - nearest * nearest > 0.1) { continue; }
+    }
+    let place = sunPlace_(k, i);
+    var up = place.up;
+    let a = place.a;
+    let b = place.b;
+    let e_ = normalize(cross(up, vec3f(0.31, 0.87, 0.38)));
+    if (j > 0) { up = normalize(up + (e_ * (a.y - 0.5) + cross(up, e_) * (a.z - 0.5)) * place.reach * select(1.6, -1.8, j == 2)); }
+    let lies = 3.1415927 * b.x + 0.8 * f32(j);
+    let along = normalize(e_ * cos(lies) + cross(up, e_) * sin(lies));
+    let along_ = normalize(along - up * dot(along, up));
+    let over = cross(up, along_);
+    let across = dot(t, over);
+    if (abs(across) < 1e-3) { continue; }
+    let s = far_ * dot(way, over) / across;
+    if (s <= 0.0 || s >= hit) { continue; }
+    let x = t * s - way * far_;
+    if (dot(x, up) < 0.7) { continue; }
+    let tall = mix(0.045, 0.15, b.y * b.y) * select(1.0, 1.3, i < 0) * select(select(1.0, 0.62, j == 1), 0.38, j == 2);
+    let half_ = tall * mix(0.45, 0.9, b.z);
+    let at = vec2f(dot(x, along_) / half_, max(0.0, length(x) - 1.0) / tall);
+    let r = length(at);
+    if (r > 1.5) { continue; }
+    // (A bundle of fine threads, as its rains': wider at its top, gas always coming down it; two layers, that cross.)
+    let turn = abs(atan2(at.x, at.y)) / 1.5707963;
+    let spread = mix(0.3, 0.13, smoothstep(0.0, 1.0, turn)) * mix(0.6, 1.3, b.x);
+    let across_ = (r - 0.95 + 0.04 * (sunRound_(fract(0.25 * at.x / max(r, 0.1) + 0.5), 5u, own + u32(i + 40)) - 0.5)) / spread;
+    if (abs(across_) > 1.7 || turn > 1.0) { continue; }
+    let leg = select(-1.0, 1.0, at.x > 0.0);
+    let hours = suns_.sun[k].pace.x / 3600.0;
+    let hot = select(0.12 + 0.2 * a.x, 0.6, i < 0);
+    let thin = fine / (tall * spread);
+    let whose = own + u32(i + 1) * 16u + 20000u + u32(j) * 701u;
+    let its = sunThreads_(across_ + 0.5 * (turn - 0.4), turn, hours, thin, hot, 0.55, leg, 1.0, whose) + sunThreads_(across_ - 0.45 * (turn - 0.4), turn, hours + 0.37, thin, hot, 0.55, leg, 1.0, whose + 4098u);
+    // (Of the tone of the hot ground they stand on.)
+    let shines = max(its.x, max(its.y, its.z));
+    let gas = select(its, 1.5 * shines * sunFanned_(0.35 + 0.6 * shines), lives && i >= 0);
+    threads += 1.5 * gas * exp(-1.4 * across_ * across_) * min(1.0 / abs(across), 2.5) * select(0.6 + 0.5 * b.y, 1.8, i < 0) * over_;
+  }
+  return threads;
+}
 // Its thin pink edge, and its arches: beside its disc's mean light. An arch is a bundle of fine threads standing on its ground, so many of them by how stirred it is, where its
 // spots are if it has any; a flare lights one of its own.
 fn sunArches_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec3f {
@@ -317,58 +376,7 @@ fn sunArches_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> ve
       }
     }
   }
-  // (A great one's loops are `sunRain_`'s.)
-  let flares = suns_.sun[k].burns.w > 0.5 && suns_.sun[k].loops.w <= 0.0;
-  // (Over its disc they are hardly seen: so much is behind them.)
-  // (But on one that lives, whose ground is darker: three a region there, each lower than the last and turned its own way.)
-  let lives = suns_.sun[k].pace.w > 0.0;
-  let over_ = select(1.0, select(0.1, 0.8, lives), on.q < 1.0);
-  let rows = select(1, 3, lives);
-  for (var c = select(0, -1, flares); c < many * rows; c++) {
-    let i = select(c / rows, -1, c < 0);
-    let j = select(c % rows, 0, c < 0);
-    if (i >= 0) {
-      let from_ = suns_.sun[k].places[i].xyz + way * far_;
-      let nearest = max(dot(from_, t), 0.0);
-      if (dot(from_, from_) - nearest * nearest > 0.1) { continue; }
-    }
-    let place = sunPlace_(k, i);
-    var up = place.up;
-    let a = place.a;
-    let b = place.b;
-    let e_ = normalize(cross(up, vec3f(0.31, 0.87, 0.38)));
-    if (j > 0) { up = normalize(up + (e_ * (a.y - 0.5) + cross(up, e_) * (a.z - 0.5)) * place.reach * select(1.6, -1.8, j == 2)); }
-    let lies = 3.1415927 * b.x + 0.8 * f32(j);
-    let along = normalize(e_ * cos(lies) + cross(up, e_) * sin(lies));
-    let along_ = normalize(along - up * dot(along, up));
-    let over = cross(up, along_);
-    let across = dot(t, over);
-    if (abs(across) < 1e-3) { continue; }
-    let s = far_ * dot(way, over) / across;
-    if (s <= 0.0 || s >= hit) { continue; }
-    let x = t * s - way * far_;
-    if (dot(x, up) < 0.7) { continue; }
-    let tall = mix(0.045, 0.15, b.y * b.y) * select(1.0, 1.3, i < 0) * select(select(1.0, 0.62, j == 1), 0.38, j == 2);
-    let half_ = tall * mix(0.45, 0.9, b.z);
-    let at = vec2f(dot(x, along_) / half_, max(0.0, length(x) - 1.0) / tall);
-    let r = length(at);
-    if (r > 1.5) { continue; }
-    // (A bundle of fine threads, as its rains': wider at its top, gas always coming down it; two layers, that cross.)
-    let turn = abs(atan2(at.x, at.y)) / 1.5707963;
-    let spread = mix(0.3, 0.13, smoothstep(0.0, 1.0, turn)) * mix(0.6, 1.3, b.x);
-    let across_ = (r - 0.95 + 0.04 * (sunRound_(fract(0.25 * at.x / max(r, 0.1) + 0.5), 5u, own + u32(i + 40)) - 0.5)) / spread;
-    if (abs(across_) > 1.7 || turn > 1.0) { continue; }
-    let leg = select(-1.0, 1.0, at.x > 0.0);
-    let hours = suns_.sun[k].pace.x / 3600.0;
-    let hot = select(0.12 + 0.2 * a.x, 0.6, i < 0);
-    let thin = fine / (tall * spread);
-    let whose = own + u32(i + 1) * 16u + 20000u + u32(j) * 701u;
-    let its = sunThreads_(across_ + 0.5 * (turn - 0.4), turn, hours, thin, hot, 0.55, leg, 1.0, whose) + sunThreads_(across_ - 0.45 * (turn - 0.4), turn, hours + 0.37, thin, hot, 0.55, leg, 1.0, whose + 4098u);
-    // (Of the tone of the hot ground they stand on.)
-    let shines = max(its.x, max(its.y, its.z));
-    let gas = select(its, 1.5 * shines * sunFanned_(0.35 + 0.6 * shines), lives && i >= 0);
-    threads += 1.5 * gas * exp(-1.4 * across_ * across_) * min(1.0 / abs(across), 2.5) * select(0.6 + 0.5 * b.y, 1.8, i < 0) * over_;
-  }
+  threads += sunBows_(k, t, way, far_, hit, fine, on.q < 1.0);
   if (suns_.sun[k].pace.w > 0.0) { threads += sunFans_(k, t, way, far_, hit, fine); }
   let air = select(sunPink_(k), vec3f(0.62, 0.8, 1.0), many <= 0 && suns_.sun[k].high.w <= 0.0);
   return much * (sum * air + threads) * suns_.sun[k].disc.xyz;
