@@ -24,6 +24,7 @@ pub mod crossing;
 pub mod crowns;
 pub mod files;
 pub mod ending;
+pub mod fleet;
 pub mod flown;
 pub mod fly;
 pub mod aboarding;

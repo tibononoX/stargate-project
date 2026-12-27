@@ -243,7 +243,7 @@ impl Flown {
     }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
-        let began = Instant::now();
+        let (began, left_on) = (Instant::now(), (self.over.place().mapped.facts.which, self.over.radius()));
         let Ahead { id, world, mut over, scene: mut next, forest, season, clouded, .. } = ahead;
         // (Drawn beside till now, its colour and its depth alone: whole from now on, smoothed on from what was seen.)
         next.take_over(&card.device, &card.queue, scene)?;
@@ -312,8 +312,12 @@ impl Flown {
             self.over.light.galaxy = Some(g.clone());
         }
         // (Aboard the jumper that is taken, one stands or sits in it as one did.)
-        let aboard = to.is_some() && self.walking.is_aboard();
+        let aboard = (to.is_some() || self.trip.flown()) && self.walking.is_aboard();
         let looked = self.at;
+        let (left, there) = (left_on, self.over.place().mapped.facts.which);
+        if left.0 != there {
+            self.ships_left(left.0, left.1, to.is_some() || self.trip.flown());
+        }
         if !aboard {
             self.walking.anew();
         }

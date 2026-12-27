@@ -104,9 +104,12 @@ impl crate::scene::Scene {
             self.ship_block(device);
             let d = |label, size: [u32; 2], format, levels, usage| wgpu::TextureDescriptor { label: Some(label), size: wgpu::Extent3d { width: size[0], height: size[1], depth_or_array_layers: 1 }, mip_level_count: levels, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage, view_formats: &[], texture_binding_view_dimension: None };
             let sun = device.create_texture(&d("the jumper's sun", [SUN_PX; 2], crate::shade::FORMAT, 1, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING));
-            if parked && self.data.pictures.contains_key(GLYPHS) {
+            if (parked || glyphs.is_empty()) && self.data.pictures.contains_key(GLYPHS) {
+                if !parked {
+                    self.data.pictures.insert(SUN.into(), sun.create_view(&Default::default()));
+                }
                 self.ship.sun = Some(sun);
-                return Ok(());
+                return if parked { Ok(()) } else { self.regroup(device) };
             }
             let levels = 32 - GLYPHS_PX[0].max(GLYPHS_PX[1]).leading_zeros();
             let glyphed = device.create_texture_with_data(queue, &d("the jumper's glyphs", GLYPHS_PX, wgpu::TextureFormat::Rg8Unorm, levels, wgpu::TextureUsages::TEXTURE_BINDING), wgpu::util::TextureDataOrder::MipMajor, &halved(glyphs, GLYPHS_PX, levels));
@@ -118,6 +121,15 @@ impl crate::scene::Scene {
             self.regroup(device)?;
         }
         Ok(())
+    }
+    /// The meshes of another in turn, of its own craft, had by the one in turn too: on the card once, however many of a craft there are. Its picture from the sun its own.
+    pub fn ship_shares(&mut self, by: (&wgpu::Device, &wgpu::Queue), of: usize) -> Result<(), String> {
+        let k = self.in_turn;
+        self.ship_in_turn(of);
+        let meshes: Vec<(usize, Laid)> = self.ship.meshes.iter().map(|(n, l)| (*n, l.clone())).collect();
+        self.ship_in_turn(k);
+        self.ship.meshes.extend(meshes);
+        if self.ship.sun.is_none() { self.ship_put(by, &[], &[]) } else { Ok(()) }
     }
     /// Whether its meshes are.
     pub fn ship_has(&self) -> bool {

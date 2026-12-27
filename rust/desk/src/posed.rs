@@ -59,7 +59,7 @@ impl Flown {
     }
     /// The jumper's level of detail drawn now, once it is drawn.
     pub fn ship_level(&self) -> Option<usize> {
-        self.shipped.first().and_then(Option::as_ref).map(crate::shipped::Shipped::level)
+        self.shipped.first().map(crate::shipped::Shipped::level)
     }
     /// How high the land is under the DHD, m over the gate's ground, once read.
     pub fn dhd_foot(&self) -> Option<f64> {

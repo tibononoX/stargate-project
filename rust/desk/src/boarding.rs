@@ -89,8 +89,6 @@ pub trait Inside: Send {
     /// Which of its rooms one whose feet are there stands in.
     fn which_room(&self, p: &Parked, feet: V3) -> Option<&'static str>;
     fn copied(&self) -> Box<dyn Inside>;
-    /// It as it is first parked, what is solid of it kept.
-    fn anew(self: Box<Self>) -> Box<dyn Inside>;
 }
 /// A ship's, made from its model: by a thread of the jobs as the run begins (the jumper's takes some 0.7 s).
 pub fn inside_of(craft: Craft) -> Box<dyn Inside> {
@@ -126,7 +124,7 @@ pub struct Boarding {
 pub fn parked_of(b: &Body) -> Parked {
     Parked { at: sim::views::foot_of(b), turn: matrix_of(b.q) }
 }
-/// That made ahead, kept till it is taken.
+/// What is in a craft, made ahead once: as many of that craft as there are, each with its own, as it is first parked.
 pub struct Readied {
     craft: Craft,
     asked: Option<base::jobs::Asked<Box<dyn Inside>>>,
@@ -137,17 +135,13 @@ impl Readied {
     pub fn of(pool: &base::jobs::Pool, craft: Craft) -> Readied {
         Readied { craft, asked: Some(pool.ask(base::jobs::Need::Ahead, move |_| inside_of(craft))), made: None }
     }
-    /// Taken once made: none while it is being made; made here if it could not be there, or was taken already.
-    pub fn take(&mut self) -> Option<Box<dyn Inside>> {
+    /// One of them, once that is made: none while it is being made; made here if it could not be there.
+    pub fn one(&mut self) -> Option<Box<dyn Inside>> {
         self.look();
         if self.asked.is_some() {
             return None;
         }
-        Some(self.made.take().unwrap_or_else(|| inside_of(self.craft)))
-    }
-    /// Given back, for when it is parked anew.
-    pub fn back(&mut self, inside: Box<dyn Inside>) {
-        self.made = Some(inside.anew());
+        Some(self.made.get_or_insert_with(|| inside_of(self.craft)).copied())
     }
     /// Waited for, by whoever waits for all of a world.
     pub fn wait(&mut self) {

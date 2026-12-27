@@ -1,5 +1,7 @@
 //! The jumper as one walks to it and aboard it (today's `CameraTrial.tsx` with `jumperHere.ts`): its ramp and its door going where they were last sent, its lamps as who is near or in it asks,
 //! what one walks on in it, bumps into and looks at. Rules of its own: `sim::aboard`.
+use std::sync::Arc;
+
 use forms::jumper::cabin::bulkhead_at;
 use forms::jumper::hull::make_jumper;
 use forms::jumper::ramp::{EASE, SECONDS, hinge, ramp_down, ramp_end};
@@ -35,7 +37,8 @@ const SURE_SAYS: &str = "Confirm: lower the ramp";
 
 #[derive(Clone)]
 pub struct Cabin {
-    solid: ShipSolid,
+    /// (One for all the jumpers there are, but for one whose ramp came to rest on ground of its own.)
+    solid: Arc<ShipSolid>,
     now: Now,
     ramp: (Way, f64),
     /// Asked for off the ground, it waits to be asked again.
@@ -48,7 +51,7 @@ pub struct Cabin {
 }
 /// Made from its finest model: some 0.7 s, so by a thread of the jobs as the run begins.
 pub fn made() -> Box<dyn Inside> {
-    Box::new(Cabin::with(solid_of(&make_jumper(&SHAPE, 0), STANDS, down())))
+    Box::new(Cabin::with(Arc::new(solid_of(&make_jumper(&SHAPE, 0), STANDS, down()))))
 }
 /// What of its floors one walks on: not its tops, the last of them.
 fn walked<'a>(now: &'a Now, solid: &ShipSolid) -> &'a [Floor] {
@@ -56,7 +59,7 @@ fn walked<'a>(now: &'a Now, solid: &ShipSolid) -> &'a [Floor] {
 }
 impl Cabin {
     /// As it is parked (today's: its ramp up, its door open), what one walks on in it made already.
-    fn with(solid: ShipSolid) -> Cabin {
+    fn with(solid: Arc<ShipSolid>) -> Cabin {
         let now = solid_now(&solid, 0.0, 1.0);
         Cabin {
             solid,
@@ -83,13 +86,13 @@ impl Cabin {
         };
         let (mut up, mut on) = (ramp_down(STANDS - RESTS[0]), ramp_down(STANDS + RESTS[1]));
         if over(on) > 0.0 {
-            return self.solid.rests(down());
+            return Arc::make_mut(&mut self.solid).rests(down());
         }
         for _ in 0..12 {
             let mid = 0.5 * (up + on);
             if over(mid) > 0.0 { up = mid } else { on = mid }
         }
-        self.solid.rests(on);
+        Arc::make_mut(&mut self.solid).rests(on);
     }
 }
 impl Inside for Cabin {
@@ -198,9 +201,6 @@ impl Inside for Cabin {
     fn copied(&self) -> Box<dyn Inside> {
         Box::new(self.clone())
     }
-    fn anew(self: Box<Self>) -> Box<dyn Inside> {
-        Box::new(Cabin::with(self.solid))
-    }
 }
 
 #[cfg(test)]
@@ -211,7 +211,7 @@ mod tests {
     /// today's; over none, as on level.
     #[test]
     fn its_ramp_rests_on_the_ground_there_is() {
-        let mut g = Cabin::with(solid_of(&make_jumper(&SHAPE, 0), STANDS, down()));
+        let mut g = Cabin::with(Arc::new(solid_of(&make_jumper(&SHAPE, 0), STANDS, down())));
         let b = Body::parked([0.0, 10.0, 0.0], 0.0);
         let foot = sim::views::foot_of(&b)[1];
         let level = g.solid.deck;

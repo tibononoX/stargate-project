@@ -8,6 +8,7 @@ From world to world through the gate: the world an open wormhole leads to is mad
 ## Owns
 
 - `sim/src/passing.rs`
+- `sim/src/flown_through.rs`: a ship flown into the water, and out of it there
 - `sim/tests/passing.rs`
 - `desk/src/tripping.rs`
 - `desk/src/ending.rs`
@@ -25,6 +26,8 @@ Door sum: `e60a11a4`
 In: where the gate's open wormhole leads (`Dialled::leads`), where one on foot is from the gate, the gates' machine's word on who enters (`GateEvent::EnterWormhole`). Out: the world there one's own (`Flown::over_to`), the eye before its gate, the gate there with the machine.
 
 ## How it is built
+
+**A ship flown into it** (the owner, 2026-12-28: "make a quick patch to let the jumper cross the stargate"): one aboard a ship by the gate, its fore (`flown_through::fore`, about its pilot's eyes) gone through the water within the ring's opening, is taken at once (`goes_in`), the ship with one. It stands still while the ride lasts, no beat of its flight run; over the world there it is put whole before the gate (`flown_out`, `flown_through::comes_out`), its middle as far to its own side and as high over the ring's as it went in, and flies on by itself. The ships that do not go are left where they are (`Flown::ships_left`, [the Tel'tak's page](the-teltak.md)).
 
 `Flown::trip`, each frame after the ships' worlds: while the gate leads to another seed's world, that world's gate land is asked for (`Made::ahead`), then its sky, land and scene (`Making`). One goes through its water within 2.4 m of its middle, from before it, on foot, once the wormhole is ready (`crossing.rs`), and may step back out until all of one's body is through (0.5 m, `passing::THROUGH`); from there one goes on by oneself, as asked for the same day. It takes one once the eye and one's body are 1.3 m in, or one's body 4.2 m wherever the camera is (`passing::takes`; the owner, 2026-12-25; until then today's rule took one at 0.47 m before it), and the machine says what comes of it: only `Outcome::Travel` takes one; else one is put back out. One comes out as far aside as one went in, but never more than 1.4 m (`passing::ASIDE`); stepping out by oneself and nothing of one's own moving meanwhile are in `beats.rs` (`afoot`), the arrival in `Flown::trip`. Where no way through the galaxy is found the tunnel is a straight one (`Tunnelled::between`). Between two gates nothing of one's own moves, and the tunnel is what is seen (its way: `Galaxy::wormhole_way` between the two worlds' places); the world there is one's own from the tunnel's first frame, unseen (below), and seen once the tunnel is all white, which then goes from over it. There: `over_to` with no ship's body (another system: the worlds held near the one left are let go), one 1.3 m behind its water, facing out, as far to one's right as one went in; the machine kept, seen from the planet there (`Dialled::there`). Then straight out by oneself, whichever way one looks, till 0.7 m before it, 2.6 s at most; the player has no say in it (the owner, 2026-12-25).
 

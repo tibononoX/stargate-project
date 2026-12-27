@@ -4,7 +4,6 @@ use draw::scene::Scene;
 use forms::jumper::told::{Look, Parked, WorldLight};
 use sim::ship::{STANDS, matrix_of};
 use sim::aboard::lamps::{InCabin, SpaceLit, lamps_dimmed, outside_lux, outside_seen, space_lit};
-use sim::craft::{ALL, Craft};
 
 use crate::boarding::{Boarding, parked_of};
 use crate::card::Card;
@@ -56,10 +55,9 @@ impl crate::flown::Flown {
     /// The cabin of the ship the eye sees the most of, as a room it is in, its lamps as they are about to be, and whether they are on their way up: the eye metered by
     /// their light as much as it sees of it (today's glTrial.ts `sky.room`, from jumperHere.ts `cabinFor`). None: no ship here.
     pub(crate) fn cabin_seen(&self) -> Option<(InCabin, bool)> {
-        ALL.into_iter().filter_map(|c| self.cabin_of(c)).reduce(|a, b| if b.0.share > a.0.share { b } else { a })
+        self.vessels().filter_map(|v| self.cabin_of(v)).reduce(|a, b| if b.0.share > a.0.share { b } else { a })
     }
-    fn cabin_of(&self, craft: Craft) -> Option<(InCabin, bool)> {
-        let (p, boarding) = self.vessel(craft)?;
+    fn cabin_of(&self, (p, boarding): (&Piloting, Option<&Boarding>)) -> Option<(InCabin, bool)> {
         let (b, boarding) = (&p.flying.ship, boarding?);
         let (outside, flown, look) = (self.outside(), self.ship_flown(b), self.ship_look(b, Some(boarding))?);
         let now = lamps_dimmed(look.power, look.panels, look.dials, outside, flown);
@@ -85,28 +83,54 @@ impl crate::flown::Flown {
         let off = told([p.at[0] - ex, p.at[1] - self.at.y, p.at[2] - ez]);
         Some(([0, 1, 2].map(|k| stood.at[k] + off[k]), [0, 3, 6].map(|c| told([p.turn[c], p.turn[c + 1], p.turn[c + 2]]))))
     }
-    /// The ships this frame, timed; none of them in the first beats of a world gone over to (`tripping.rs`). Each has its place among them, by its number; what is drawn of one that is not
-    /// here is let go of.
-    pub(crate) fn ships_beat(&self, shipped: &mut Vec<Option<Shipped>>, by: (&Card, &base::jobs::Pool), scene: &mut Scene, focal: f64) -> Result<crate::flown::Timed, String> {
+    /// The ships this frame, timed; none of them in the first beats of a world gone over to (`tripping.rs`). Each has its place among them, by its ID (
+    /// `Shipped::who`); nothing is drawn where none is.
+    pub(crate) fn ships_beat(&self, shipped: &mut Vec<Shipped>, by: (&Card, &base::jobs::Pool), scene: &mut Scene, focal: f64) -> Result<crate::flown::Timed, String> {
         let (from, yet) = (web_time::Instant::now(), self.jumper_yet());
-        let (own, inside) = (self.ship.as_ref().map(|p| p.flying.ship.craft), self.aboard_what());
+        let (own, inside) = (self.ship.as_ref().map(|p| p.id), self.aboard_what());
         scene.smoothing().ridden = self.ridden();
-        shipped.resize_with(ALL.len(), || None);
+        self.places_told(shipped);
         // (Who is in which told of all before any is drawn: he is lit by that one's light.)
-        for (k, craft) in ALL.into_iter().enumerate() {
+        for (k, s) in shipped.iter().enumerate() {
             scene.ship_in_turn(k);
-            scene.ship_has_him(inside == Some(craft), own == Some(craft));
+            scene.ship_has_him(s.who.is_some() && inside == s.who, s.who.is_some() && own == s.who);
         }
         let mut done = Ok(());
-        for ((k, craft), kept) in ALL.into_iter().enumerate().zip(shipped) {
+        for k in 0..shipped.len() {
             scene.ship_in_turn(k);
-            match self.vessel(craft).filter(|_| yet && done.is_ok()) {
-                Some((p, boarding)) => done = self.ship_beat((p, boarding), kept.get_or_insert_with(Shipped::default), by, scene, focal),
+            let (before, from) = shipped.split_at_mut(k);
+            let Some((s, after)) = from.split_first_mut() else { break };
+            match self.vessels().find(|v| s.who == Some(v.0.id)).filter(|_| yet && done.is_ok()) {
+                Some(ship) => {
+                    let craft = s.craft();
+                    let others = before.iter().enumerate().chain(after.iter().enumerate().map(|(i, o)| (k + 1 + i, o)));
+                    for (n, o) in others.filter(|(_, o)| o.craft() == craft && self.posed.is_none()) {
+                        if s.shares(o) {
+                            scene.ship_shares((&by.0.device, &by.0.queue), n)?;
+                        }
+                    }
+                    done = self.ship_beat(ship, s, by, scene, focal);
+                }
                 None => scene.ship_begun(),
             }
         }
         scene.ship_in_turn(0);
         done.map(|()| (&"the ships" as &&str, from, from.elapsed()))
+    }
+    /// A place for each ship that is here: the one it had; else one no ship here has, of its craft if there is one, that has its meshes already.
+    fn places_told(&self, shipped: &mut Vec<Shipped>) {
+        for id in self.vessels().map(|v| v.0.id) {
+            if shipped.iter().any(|s| s.who == Some(id)) {
+                continue;
+            }
+            let free = |s: &Shipped| s.who.is_none_or(|w| self.vessels().all(|v| v.0.id != w));
+            let k = shipped.iter().position(|s| free(s) && s.craft() == id.craft).or_else(|| shipped.iter().position(free));
+            let k = k.unwrap_or_else(|| {
+                shipped.push(Shipped::default());
+                shipped.len() - 1
+            });
+            shipped[k].taken_by(id);
+        }
     }
     /// The light on the land where the eye is, as a ship there is told it.
     pub(crate) fn land_lit(&self) -> WorldLight {

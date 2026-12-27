@@ -1,13 +1,15 @@
 //! A ship drawn where it is (`sim::craft`): its model at the level of detail its size on the screen asks for, given to the scene
 //! once a level; each frame today's draw list (`told::Room`: its own picture from the sun when that has changed, its shadow in the sun's near
 //! map, its solid parts, its panes, its glows) laid in the scene's blocks, a block a draw.
+use std::sync::Arc;
+
 use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
 use draw::ship::Onto;
 use forms::jumper::hull::{Jumper, level_for};
 use forms::jumper::mesh::indexed;
 use forms::jumper::told::{Eye, Look, Parked, Part, Pass, Room, Step, WorldLight, glows, head_glow};
-use sim::craft::Craft;
+use sim::craft::{Craft, ShipId};
 
 use crate::card::Card;
 
@@ -21,8 +23,10 @@ pub struct Seen {
 /// A level made on a thread of the jobs: its model, its meshes as the card is given them, the windshield's signs' picture.
 type Made = (Jumper, Vec<(usize, Vec<f32>, Vec<u32>)>, Vec<u8>);
 pub struct Shipped {
+    /// Which ship is drawn here; none any more, its craft's meshes kept for the next.
+    pub(crate) who: Option<ShipId>,
     craft: Craft,
-    made: [Option<Jumper>; 4],
+    made: [Option<Arc<Jumper>>; 4],
     given: [bool; 4],
     /// The level its size on the screen asks for.
     level: usize,
@@ -41,7 +45,7 @@ pub struct Shipped {
 }
 impl Default for Shipped {
     fn default() -> Shipped {
-        Shipped { craft: Craft::Jumper, made: Default::default(), given: [false; 4], level: 3, pinned: None, room: Room::new(), asked: Default::default(), brought: Default::default(), cast: None, before: None, still: 0.0, alone: false }
+        Shipped { who: None, craft: Craft::Jumper, made: Default::default(), given: [false; 4], level: 3, pinned: None, room: Room::new(), asked: Default::default(), brought: Default::default(), cast: None, before: None, still: 0.0, alone: false }
     }
 }
 /// A mesh's own number among the scene's: its level's two hundred, then its part.
@@ -133,8 +137,26 @@ impl Shipped {
     /// The ship to draw from now on: another than before, all of it is made anew.
     pub(crate) fn shows(&mut self, craft: Craft) {
         if self.craft != craft {
-            *self = Shipped { craft, pinned: self.pinned, alone: self.alone, ..Shipped::default() };
+            *self = Shipped { who: self.who, craft, pinned: self.pinned, alone: self.alone, ..Shipped::default() };
         }
+    }
+    pub(crate) fn craft(&self) -> Craft {
+        self.craft
+    }
+    /// Another ship drawn here from now on: nothing is known of where it stood.
+    pub(crate) fn taken_by(&mut self, who: ShipId) {
+        (self.who, self.cast, self.before, self.still) = (Some(who), None, None, 0.0);
+        self.shows(who.craft);
+    }
+    /// The levels another of its craft has on the card, had by this one too (`Scene::ship_shares`): whether there were any it had not.
+    pub(crate) fn shares(&mut self, of: &Shipped) -> bool {
+        let mut any = false;
+        for k in (0..4).filter(|k| of.given[*k] && of.made[*k].is_some()) {
+            if !self.given[k] {
+                (self.made[k], self.given[k], self.asked[k], self.brought[k], any) = (of.made[k].clone(), true, None, None, true);
+            }
+        }
+        any
     }
     /// A frame: where it is parked and how it is shown, the sun's way on the chart, the light where it is, the view of the sun's map drawn this frame, the near one or the other
     /// sun's (none: it casts nothing there), the eye (none: out of the view).
@@ -152,7 +174,7 @@ impl Shipped {
         // (The levels made meanwhile taken; the one asked for made, here if all is asked now, else by the jobs.)
         for (k, asked) in self.asked.iter_mut().enumerate() {
             match asked.as_mut().map(Asked::take) {
-                Some(State::Done((ship, meshes, glyphs))) => (self.made[k], self.brought[k], *asked) = (Some(ship), Some((meshes, glyphs)), None),
+                Some(State::Done((ship, meshes, glyphs))) => (self.made[k], self.brought[k], *asked) = (Some(Arc::new(ship)), Some((meshes, glyphs)), None),
                 Some(State::Failed) => *asked = None,
                 Some(State::Waiting) | None => {}
             }
@@ -160,7 +182,7 @@ impl Shipped {
         let wanted = self.level;
         if self.made[wanted].is_none() {
             if now {
-                self.made[wanted] = Some((self.craft.spec().model)(wanted));
+                self.made[wanted] = Some(Arc::new((self.craft.spec().model)(wanted)));
             } else if self.asked[wanted].is_none() {
                 let craft = self.craft;
                 self.asked[wanted] = Some(pool.ask(Need::Ahead, move |_| {
@@ -172,7 +194,7 @@ impl Shipped {
         }
         // (Drawn at the level asked for, or meanwhile at the nearest made; not yet, where none is.)
         let Some(level) = (0..4).filter(|k| self.made[*k].is_some()).min_by_key(|k| k.abs_diff(wanted)) else { return Ok(()) };
-        let Some(ship) = self.made[level].as_ref() else { return Ok(()) };
+        let Some(ship) = self.made[level].as_deref() else { return Ok(()) };
         if !self.given[level] || !scene.ship_has() {
             let (all, glyphs) = self.brought[level].take().unwrap_or_else(|| (meshes(level, ship), glyph_picture()));
             let given: Vec<(usize, &[f32], &[u32])> = all.iter().map(|(k, c, t)| (*k, &c[..], &t[..])).collect();

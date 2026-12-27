@@ -8,4 +8,5 @@ What is a ship's own is told in one file, its `Spec` (`sim/src/craft/<ship>.rs`)
 4. If it is walked in: its `Rooms`: what is solid of them, the floor under a place, their ceiling and walls, its hatch and its door ([the Tel'tak's](../systems/the-teltak.md), "What is solid of it"). A ship without them is not entered.
 5. What it is by its feel: `cargo test --profile live -p sim --test heavy` tells each ship's speeds, turns and landing side by side; its own lines there.
 6. Seen: in the Model Viewer (`ascended/src/models/shown.rs`), then in an open copy, `be "in the <ship>'s pilot's seat"` ([driving one](driving-an-open-copy.md)).
-7. Its line under [the Tel'tak](../systems/the-teltak.md)'s "Owns" or a page of its own ([a system](a-system.md)).
+7. Nothing for its ID, nor for where it is kept: each gate has one of every craft of `ALL`, each its own (`sim::craft::ShipId`, `desk/src/fleet.rs`). Whether it fits through the gate is told by its width (`sim::flown_through::takes`).
+8. Its line under [the Tel'tak](../systems/the-teltak.md)'s "Owns" or a page of its own ([a system](a-system.md)).

@@ -1,13 +1,15 @@
-//! The ships there are where one is: one of each parked by the gate of a world one comes to (`sim::craft::ALL`), as the ground there is at hand. The one one flies, sits in or walks to is
+//! The ships there are where one is, each by its own ID (`ShipId`): one of each craft parked by the gate of a world one comes to (`sim::craft::ALL`), as the ground there is at hand, unless
+//! it was left elsewhere; and whichever were left there (`fleet.rs`), one flown through the gate beside that gate's own. The one one flies, sits in or walks to is
 //! `Flown::ship`, with what is in it `Flown::boarding`; the others stand by here, each whole, till one on foot is nearer to it than to that one: then the two change places. So all that is
 //! told of a ship, its doors, its seats, its HUD, is told of the one at hand, whichever that is.
 use base::jobs::Pool;
-use sim::craft::{ALL, Craft};
+use sim::craft::{ALL, Craft, ShipId};
 use sim::foot::Solid;
 use sim::ship::{Body, STANDS, V3};
 use world::other_world::Which;
 
 use crate::boarding::{Boarding, Readied, Who, parked_of};
+use crate::fleet::Left;
 use crate::flown::Flown;
 use crate::piloting::Piloting;
 use crate::walking::EYES;
@@ -34,10 +36,10 @@ impl Berth {
     }
 }
 pub struct Berths {
-    /// What is in each of them, made ahead, by its number.
+    /// What is in each craft, made ahead, by its number.
     ready: Vec<Readied>,
     pub all: Vec<Berth>,
-    /// The world they stand on.
+    /// The world they are on; none: another was just come to.
     on: Option<Which>,
     /// What of them is near him, on the chart: filled anew each beat in the room it has.
     solids: Vec<Solid>,
@@ -75,32 +77,16 @@ pub(crate) fn all_of<'a>(ship: Option<&'a Piloting>, boarding: Option<&'a Boardi
 impl Berths {
     /// What is in one, made ahead: none of it while that is being made.
     pub(crate) fn inside(&mut self, craft: Craft) -> Option<Boarding> {
-        self.ready[craft.number()].take().map(Boarding::with)
+        self.ready[craft.number()].one().map(Boarding::with)
     }
     /// The same, waited for.
     pub(crate) fn now(&mut self, craft: Craft) -> Boarding {
         self.ready[craft.number()].wait();
         self.inside(craft).unwrap_or_else(|| Boarding::from(craft))
     }
-    /// Given back, for when one of them is parked anew.
-    pub(crate) fn back(&mut self, boarding: Option<Boarding>) {
-        if let Some(b) = boarding {
-            self.ready[b.craft().number()].back(b.inside);
-        }
-    }
     /// So many posts are they all at the most.
     pub(crate) fn many(&self) -> usize {
         self.all.iter().filter_map(|b| b.boarding.as_ref()).map(|b| b.posts().len()).sum()
-    }
-    /// None of them any more: another world's.
-    fn cleared(&mut self) {
-        for b in core::mem::take(&mut self.all) {
-            self.back(b.boarding);
-        }
-        self.on = None;
-    }
-    pub fn of(&self, craft: Craft) -> Option<&Berth> {
-        self.all.iter().find(|b| b.craft() == craft)
     }
     /// Their hulls near a place as posts on the chart: where each stands, how high and how wide it is.
     pub(crate) fn posts(&self, at: V3) -> impl Iterator<Item = (V3, f64, f64)> + '_ {
@@ -131,15 +117,47 @@ impl Flown {
     pub fn craft(&self) -> Craft {
         self.ship.as_ref().map_or(Craft::Jumper, |p| p.flying.ship.craft)
     }
-    /// One of the ships here and what is in it, at hand or not.
+    /// All the ships here, each with what is in it: the one at hand first.
+    pub fn vessels(&self) -> impl Iterator<Item = (&Piloting, Option<&Boarding>)> {
+        self.ship.iter().map(|p| (p, self.boarding.as_ref())).chain(self.berths.all.iter().map(|b| (&b.pilot, b.boarding.as_ref())))
+    }
+    /// The one of that craft at hand, or the nearest of those that stand by.
     pub fn vessel(&self, craft: Craft) -> Option<(&Piloting, Option<&Boarding>)> {
-        let own = self.ship.as_ref().filter(|p| p.flying.ship.craft == craft).map(|p| (p, self.boarding.as_ref()));
-        own.or_else(|| self.berths.of(craft).map(|b| (&b.pilot, b.boarding.as_ref())))
+        let of = |v: &(&Piloting, Option<&Boarding>)| v.0.flying.ship.craft == craft;
+        let own = self.ship.as_ref().map(|p| (p, self.boarding.as_ref())).filter(of);
+        let eye = self.eye_there();
+        let far = |v: &(&Piloting, Option<&Boarding>)| off(&v.0.flying.ship, eye);
+        own.or_else(|| self.vessels().filter(of).min_by(|a, b| far(a).total_cmp(&far(b))))
+    }
+    /// The ships as another world is gone to: each kept as it is left on the one it was on (`fleet.rs`), but the one that goes with one (`with`).
+    pub(crate) fn ships_left(&mut self, was: Which, r: f64, with: bool) {
+        for b in core::mem::take(&mut self.berths.all) {
+            self.fleet.leaves(was, Left::of(&b.pilot, b.head, r));
+        }
+        self.berths.on = None;
+        if !with && let Some(p) = self.ship.take() {
+            self.fleet.leaves(was, Left::of(&p, self.torch.head, r));
+            (self.boarding, self.power, self.torch.head) = (None, Default::default(), false);
+        }
+        self.fleet.writes();
+    }
+    /// Where those here stand, now and then, for the next run of the game: not while one flies.
+    fn berths_kept(&mut self, s: f64) {
+        let flown = self.pilots() || self.ship.as_ref().is_some_and(|p| !p.flying.ship.asleep && !p.flying.ship.touching);
+        if !self.fleet.looks(flown, s) {
+            return;
+        }
+        let (which, r) = (self.which(), self.over.radius());
+        for (p, head) in self.ship.iter().map(|p| (p, self.torch.head)).chain(self.berths.all.iter().map(|b| (&b.pilot, b.head))).filter(|(p, _)| !p.lies) {
+            self.fleet.stands(which, Left::of(p, head, r));
+        }
+        self.fleet.writes();
     }
     /// A beat of them: those not here yet parked by the gate, once the ground there is at hand; those that stand by, on; the nearest to one on foot taken for the one at hand.
     pub(crate) fn berths_beat(&mut self, still: bool, s: f64) {
         self.moored();
         self.at_hand();
+        self.berths_kept(s);
         let (chart, r) = (self.over.under.chart, self.over.radius());
         for b in &mut self.berths.all {
             b.pilot.rechart(&chart, r);
@@ -148,7 +166,7 @@ impl Flown {
                 inside.beat(&ship, &Who::NOBODY, &mut |_, _| f64::NEG_INFINITY, s);
             }
             // (One left in hover keeps itself there.)
-            if let Some(squares) = self.made.squares().filter(|_| !ship.asleep && b.pilot.high.is_none_or(|h| h < AWAY)) {
+            if let Some(squares) = self.made.squares().filter(|_| (!ship.asleep || b.pilot.lies) && b.pilot.high.is_none_or(|h| h < AWAY)) {
                 b.pilot.beat(&mut self.over, (squares, self.forest.crests()), (sim::ship::Ask::default(), 0.0), still, s);
             }
         }
@@ -158,21 +176,32 @@ impl Flown {
             [[p[0], p[2]], b.round()]
         });
     }
-    /// Each of them that is not on this world parked by its gate.
+    /// Whether that ship is on this world.
+    fn is_here(&self, id: ShipId) -> bool {
+        self.vessels().any(|v| v.0.id == id)
+    }
+    /// Those left on this world put where they were, as one comes to it; its gate's own that are nowhere else parked by it.
     fn moored(&mut self) {
-        let which = self.over.place().mapped.facts.which;
-        if self.berths.on.is_some_and(|on| on != which) {
-            self.berths.cleared();
-        }
+        let which = self.which();
         // (A viewer has one ship, the first, whichever is drawn in its place.)
         let (at_gate, chart, r, alone) = (self.over.under.chart.at_gate, self.over.under.chart, self.over.radius(), self.posed.is_some() || self.by_gate().is_none());
+        if self.berths.on != Some(which) && self.posed.is_none() {
+            while let Some(left) = self.fleet.comes(which) {
+                if !self.is_here(left.id) {
+                    self.berths.all.push(Berth { head: left.head, ..Berth::of(left.again(r), None) });
+                }
+            }
+            self.berths.on = Some(which);
+        }
         for craft in ALL {
-            if !at_gate || self.vessel(craft).is_some() || alone && craft != ALL[0] || alone && self.ship.is_some() {
+            // (Where there is no gate, a jumper that is no gate's.)
+            let id = if alone { ShipId::lent(which.seed, craft) } else { ShipId::own(which.seed, craft) };
+            if !at_gate || self.is_here(id) || self.fleet.is_away(id) || alone && (craft != ALL[0] || self.ship.is_some()) {
                 continue;
             }
             let Some(squares) = self.made.squares() else { return };
             let (under, mut whole) = (&mut self.over.under, true);
-            let pilot = Piloting::parked(craft, &chart, r, &mut |x, z| {
+            let pilot = Piloting::parked(id, &chart, r, &mut |x, z| {
                 let ground = under.bed(chart.way([x, z], r), squares, f64::INFINITY);
                 whole &= ground.is_some();
                 ground.unwrap_or(f64::NEG_INFINITY)
@@ -180,7 +209,6 @@ impl Flown {
             if !whole {
                 continue;
             }
-            self.berths.on = Some(which);
             if self.ship.is_none() && craft == ALL[0] {
                 self.ship = Some(pilot);
             } else {
@@ -204,19 +232,20 @@ impl Flown {
         let feet = self.feet_by();
         let own = self.ship.as_ref().map_or(f64::INFINITY, |p| off(&p.flying.ship, feet));
         let far = |b: &Berth| off(&b.pilot.flying.ship, feet);
-        if let Some(craft) = self.berths.all.iter().filter(|b| far(b) + NEARER < own).min_by(|a, b| far(a).total_cmp(&far(b))).map(Berth::craft) {
-            self.takes(craft);
+        if let Some(id) = self.berths.all.iter().filter(|b| far(b) + NEARER < own).min_by(|a, b| far(a).total_cmp(&far(b))).map(|b| b.pilot.id) {
+            self.takes(id);
         }
     }
     /// That one at hand, the one that was put where it stood by. Whether it is.
-    pub(crate) fn takes(&mut self, craft: Craft) -> bool {
-        if self.ship.as_ref().is_some_and(|p| p.flying.ship.craft == craft) {
+    pub(crate) fn takes(&mut self, id: ShipId) -> bool {
+        if self.ship.as_ref().is_some_and(|p| p.id == id) {
             return true;
         }
-        let Some(k) = self.berths.all.iter().position(|b| b.craft() == craft) else { return false };
+        let Some(k) = self.berths.all.iter().position(|b| b.pilot.id == id) else { return false };
         let to = self.berths.all.swap_remove(k);
         let was = self.ship.replace(to.pilot);
-        let (boarding, power, head) = (core::mem::replace(&mut self.boarding, to.boarding), core::mem::replace(&mut self.power, to.power), core::mem::replace(&mut self.torch.head, to.head));
+        let (boarding, power, head) =
+            (core::mem::replace(&mut self.boarding, to.boarding), core::mem::replace(&mut self.power, to.power), core::mem::replace(&mut self.torch.head, to.head));
         if let Some(pilot) = was {
             self.berths.all.push(Berth { pilot, boarding, power, head });
         }
@@ -228,8 +257,8 @@ impl Flown {
         self.walking.feet().unwrap_or([x, y - EYES, z])
     }
     /// The one he is in, on foot or sat; for his light.
-    pub(crate) fn aboard_what(&self) -> Option<Craft> {
-        (self.walking.is_aboard() || self.seated).then(|| self.craft())
+    pub(crate) fn aboard_what(&self) -> Option<ShipId> {
+        self.ship.as_ref().filter(|_| self.walking.is_aboard() || self.seated).map(|p| p.id)
     }
 }
 

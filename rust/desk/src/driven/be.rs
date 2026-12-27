@@ -41,10 +41,8 @@ pub fn be(f: &mut Flown, what: &str, frames: u32) -> Poll<Result<String, String>
         f.walk();
     }
     let Some((craft, k)) = to else { return Poll::Ready(Ok(PUT.into())) };
-    if f.vessel(craft).is_none_or(|v| v.1.is_none()) {
-        return late(craft.spec().name);
-    }
-    f.takes(craft);
+    let Some(id) = f.vessel(craft).filter(|v| v.1.is_some()).map(|v| v.0.id) else { return late(craft.spec().name) };
+    f.takes(id);
     if !f.seated || f.boarding.as_ref().and_then(|b| b.sitting.as_ref()).is_none_or(|s| s.place != k) {
         crate::resume::sat_in(f, k);
         if let Some(p) = f.ship.as_mut().filter(|p| flies_from(craft, k) && !p.flying.ship.on) {
@@ -53,7 +51,7 @@ pub fn be(f: &mut Flown, what: &str, frames: u32) -> Poll<Result<String, String>
         return Poll::Pending;
     }
     // (Its HUD comes up with its power, as one sits; its engine takes a little more.)
-    let lit = f.ship.as_ref().is_some_and(|p| p.flying.ship.drive >= 1.0) && (f.chased.is_some() || f.hud_keys().is_some() || craft != Craft::Jumper);
+    let lit = f.ship.as_ref().is_some_and(|p| p.flying.ship.drive >= 1.0) && (f.chased.is_some() || f.hud_keys().is_some());
     if flies_from(craft, k) && !lit {
         return if frames > UP { Poll::Ready(Err("seated, and its engine never came up".into())) } else { Poll::Pending };
     }

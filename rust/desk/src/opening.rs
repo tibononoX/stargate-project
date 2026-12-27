@@ -225,12 +225,15 @@ impl Flown {
         ahead.world = self.made.ahead(which, pool).ok_or("no room for the world opened")?;
         self.opening.asked = None;
         self.gated = None;
+        // (One left in the air by nobody's flying is back by its gate; those that stand stay where they are.)
+        self.ship = self.ship.take().filter(|p| p.flying.aloft.is_none() && p.flying.ship.touching);
+        self.boarding = self.boarding.take().filter(|_| self.ship.is_some());
+        self.boarding.iter_mut().for_each(|b| b.sitting = None);
         // (As through a gate: none of the worlds near the one left are kept.)
         self.over_to(card, pool, scene, ahead, None)?;
         self.gated = if which == Which::gate(which.seed) { Gated::of_seed(which.seed) } else { None };
         (self.seated, self.chased, self.walks) = (false, None, false);
-        self.unboard();
-        (self.ship, self.shipped) = (None, Vec::new());
+        self.shipped = Vec::new();
         self.start = (START, None);
         self.stand(START);
         // (At a latitude and longitude, as `--at` puts the eye: the chart laid under it there.)

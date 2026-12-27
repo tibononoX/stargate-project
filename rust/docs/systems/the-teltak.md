@@ -3,7 +3,7 @@
 ## Job
 
 The Tel'tak's model, the Goa'uld cargo ship (the owner, 2026-12-27; its plan: [the Tel'tak](../../../docs/TELTAK_PLAN.md)): its hull, its wings that slide in, its landing skids, the panel that slides off the bay its hatch comes out of, its cockpit, pod room and hold, at four levels of detail; its paints, its inside's light.
-**Not its job**: drawing it: [the jumper](the-jumper.md)'s passes do, told which ship by `desk::shipped::Craft`; showing it: [the Model Viewer](the-model-viewer.md). It stands by every gate, on its left, walked in; it is not flown.
+**Not its job**: drawing it: [the jumper](the-jumper.md)'s passes do, told which ship by `desk::shipped::Craft`; showing it: [the Model Viewer](the-model-viewer.md). It stands by every gate, on its left, walked in and flown.
 
 ## Owns
 
@@ -35,7 +35,7 @@ The Tel'tak's model, the Goa'uld cargo ship (the owner, 2026-12-27; its plan: [t
 - `sim/src/craft.rs`, `sim/src/craft/jumper.rs`, `sim/src/craft/teltak.rs`: what is a ship's own, each ship's in one file ([another ship](../recipes/a-ship.md))
 - `sim/src/rooms.rs`: rooms walked in, their hatch and their door, any ship's that has them
 - `sim/tests/teltak.rs`, `sim/tests/heavy.rs`
-- `desk/src/berths.rs`: the ships parked by a gate, the one at hand
+- `sim/src/craft/known.rs`: a ship's ID; `desk/src/berths.rs`: the ships on the world one is on, the one at hand; `desk/src/fleet.rs`: where every other was left, kept in `rust/ships.txt`; `desk/tests/ships.rs`
 - `desk/src/boarding/cabin.rs`, `desk/src/boarding/roomed.rs`
 
 **Door**: `forms::teltak`: `make_teltak` (a level of detail in, a `forms::jumper::hull::Jumper` out: its inside is its `fore`, all that moves its `moved`), `size`; `moves::{Moves, Moved, place_of, goes, parted, stands_lower, WINGS, HATCH, DOOR}`; `shape::SCALE`; where one walks in it, `room::{FLOOR, UP, floors, section}`, `bulkhead::{DOOR, DOOR_HIGH}`, `hatch::doorway`; `writing::picture`; in the shaders `teltak_` alone, by a material's number (`mesh::mat`, 21 to 37).
@@ -66,7 +66,7 @@ the side ones are drawn onto the edge of the way in, each height by as much as i
 **Marks** (`marks.rs`) are in shares of their sheet, 0 to 1 each way: straight in shares is not straight in space where a sheet bends, so what must be is told by several places.
 **Its patterns** (`teltak.wgsl`): the gold of two kinds: on its back, its nose and part of its ridge, three-cornered plates parted by grooves, as leaded glass (`mat::PLATES`, `leaded_`); elsewhere rounds of bent strokes one over another, straight bars across them (`mat::GOLD`, `inlay_`); the signs of its side windows strokes on a net; the writing inside twenty-six hieroglyphs of our own drawing in upright columns (`writing.rs`, a picture of how far in from its edge each place is, that `desk::shipped` lays in the jumper's glyphs' second byte; `script_` begins each column at a sign of its own).
 
-**Where it stands** (`craft/teltak.rs`: its `spot`; `sim::rooms::Stands`): 18 m to the gate's left, its nose along -z as the jumper's, so that its hatch opens on the gate's side; its skids 13 cm in the highest ground under them, so that its sill is a step from the ground. Stood there once the ground is at hand, anew on each world with a gate (`desk::berths`). No tree nor stone there (`world::woods::TELTAK`), its grass pressed under its belly (`Under::landed`, `underShip_`).
+**Where it stands** (`craft/teltak.rs`: its `spot`; `sim::rooms::Stands`): 18 m to the gate's left, its nose along -z as the jumper's, so that its hatch opens on the gate's side; its skids 13 cm in the highest ground under them, so that its sill is a step from the ground. Stood there once the ground is at hand, one at each gate, each its own (`ShipId`, `desk::berths`), unless it was left elsewhere (`desk::fleet`). No tree nor stone there (`world::woods::TELTAK`), its grass pressed under its belly (`Under::landed`, `underShip_`).
 **What is solid of it** (`forms::teltak::solid`, made once by the jobs): its own triangles, landed, in columns of 4 cm as the jumper's, told as boxes one bumps into and tops one stands on, kept by the metre they are in: a beat asks for those round one alone (`near_in`). In its rooms the floors are their own (`floors`, `floor_in`, by `room::floors`), and what hangs lower than a man over them is a wall down to them; on its stair its steps' own stone is told 20 cm under them (`on_stair`), or the one after the next would stop him. Its hatch, housing and leaves, and its hold's door at twenty-five steps of their way, the floor of the way in as far out as the housing is (`sill`): it comes out against whoever stands there and puts him gently aside. For what flies, its hull as posts (`desk::stops`, `desk::kept_clear`).
 **Its doors** (`Doors`): the use key on what one looks at within reach, as the jumper's ramp; the key hints say which. Its hatch does not shut on one in its way in (`in_hatch`): it waits till he is out.
 **Drawn** by the jumper's passes as a second ship of the scene (`Scene::ship_turn`), with its own picture from the sun, handed to another world's scene and got ready there as the jumper is (`Scene::hands`, `ship_ahead`). Its lamps are dimmed by the light outside, as the jumper's; the eye in its rooms is metered by them (`room_seen`), and who stands there is lit by them (`fallsTeltak_`).

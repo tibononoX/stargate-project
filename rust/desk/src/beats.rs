@@ -104,7 +104,10 @@ impl Flown {
                 ship.flying.ship.asleep = opens;
             }
             let from = web_time::Instant::now();
-            ship.beat(&mut self.over, (squares, self.forest.crests()), (if pilots { ask } else { alone }, a.throttle), held, BEAT);
+            // (Between two gates it stands where it was taken, then where it comes out.)
+            if !self.trip.going() {
+                ship.beat(&mut self.over, (squares, self.forest.crests()), (if pilots { ask } else { alone }, a.throttle), held, BEAT);
+            }
             self.parts.push((&"play: the jumper's flight", from, from.elapsed()));
             // (Whoever is aboard it with it.)
             self.walking.goes_with(&crate::boarding::parked_of(&ship.flying.ship), BEAT);
@@ -198,9 +201,11 @@ impl Flown {
             ship.flying.other_mode(!a.itself);
         }
     }
-    /// Sat in the first ship's pilot's seat, wherever one is, whichever is the nearest: for what is tried without walking to it.
+    /// Sat in the nearest jumper's pilot's seat, wherever one is: for what is tried without walking to it.
     pub fn sit(&mut self) {
-        self.takes(sim::craft::ALL[0]);
+        if let Some(id) = self.vessel(sim::craft::ALL[0]).map(|v| v.0.id) {
+            self.takes(id);
+        }
         self.seated = self.ship.is_some();
     }
     /// On foot: carried on over the land as it is drawn and what lies on it (`walking.rs`).

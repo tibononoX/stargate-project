@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 
 use rules::heavens::Round;
-use sim::craft::Craft;
+use sim::craft::ShipId;
 use sim::drive::{GroundFrame, ground_frame_of};
 use sim::felt::{self, Feeling, Going, Mode, Moves, Seat};
 use sim::flying::{Beat, Flying, Here, Land, Sky, beat};
@@ -23,6 +23,10 @@ const NO_AIR: f64 = 0.05;
 const G: f64 = 9.806_65;
 
 pub struct Piloting {
+    /// Which ship it is, wherever it goes.
+    pub id: ShipId,
+    /// Put where it stood, the ground under it not read yet: set on it once it is.
+    pub(crate) lies: bool,
     pub flying: Flying,
     /// The way from the planet's middle to where it is, and the chart it was last told on: laid anew, its turn and its speed are told on the
     /// new one.
@@ -61,10 +65,10 @@ impl Default for Avoids {
 }
 impl Piloting {
     /// One of them parked by the gate (`Body::by_gate`; `ground`: the land's height on the chart).
-    pub fn parked(craft: Craft, chart: &Chart, radius: f64, ground: &mut dyn FnMut(f64, f64) -> f64) -> Piloting {
-        let ([x, z], _) = craft.spec().spot;
-        let flying = Flying::new(Body::by_gate(craft, ground));
-        Piloting { flying, up: chart.way([x, z], radius), chart: *chart, seat: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0, feeling: Feeling::default(), stops: Default::default(), avoids: true, steers: [0.0; 3], lain: None }
+    pub fn parked(id: ShipId, chart: &Chart, radius: f64, ground: &mut dyn FnMut(f64, f64) -> f64) -> Piloting {
+        let ([x, z], _) = id.craft.spec().spot;
+        let flying = Flying::new(Body::by_gate(id.craft, ground));
+        Piloting { id, lies: false, flying, up: chart.way([x, z], radius), chart: *chart, seat: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0, feeling: Feeling::default(), stops: Default::default(), avoids: true, steers: [0.0; 3], lain: None }
     }
     /// How its world turns, as the stars see it (radians a second about its axis, in its land's frame): none while its clock is held.
     pub(crate) fn spin(&self) -> [f64; 3] {
@@ -101,6 +105,13 @@ impl Piloting {
         let (place, chart) = (over.place().clone(), over.under.chart);
         let r = place.globe.radius;
         self.rechart(&chart, r);
+        // (Put where it stood: on the ground there, once that is read.)
+        if self.lies {
+            if over.under.bed(self.up, squares, f64::INFINITY).is_none() {
+                return;
+            }
+            (self.lies, self.flying.ship.asleep) = (false, false);
+        }
         told(&over.light.sky.system, (&over.light.hour.heavens, over.light.hour.time), r, &mut self.bodies, &mut self.grounds);
         let here = here_of(over, still);
         let sea = over.under.sea();

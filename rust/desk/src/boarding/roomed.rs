@@ -134,7 +134,4 @@ impl Inside for Roomed {
     fn copied(&self) -> Box<dyn Inside> {
         Box::new(self.clone())
     }
-    fn anew(self: Box<Self>) -> Box<dyn Inside> {
-        Box::new(Roomed::with(self.craft, self.rooms, self.solid))
-    }
 }

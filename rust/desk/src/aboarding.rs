@@ -63,16 +63,11 @@ impl crate::flown::Flown {
         self.walking.goes_with(&parked_of(&ship.flying.ship), 0.0);
         self.at = self.walking.carried(looked, (&self.over.under.chart, self.over.radius())).filter(|_| !self.seated).unwrap_or(self.at);
     }
-    /// Out of it as it is first parked, what one walks on in it kept.
-    pub(crate) fn unboard(&mut self) {
-        self.berths.back(self.boarding.take());
-    }
     /// A beat of it at the jumper, before one moves: false while one is being set down into its seat (nothing else of one moves).
     pub(crate) fn board(&mut self, a: &Asked, dt: f64) -> bool {
         // (What one walks on in it, made ahead: none of it yet while that is being made.)
         let craft = self.craft();
         if self.ship.is_some() && self.boarding.as_ref().is_none_or(|b| b.craft() != craft) {
-            self.berths.back(self.boarding.take());
             self.boarding = self.berths.inside(craft);
         }
         let (Some(ship), chart, r) = (&self.ship, self.over.under.chart, self.over.radius()) else { return true };

@@ -1,19 +1,26 @@
 //! From world to world through the gate: the world its open wormhole leads to is made ahead, unseen, as a ship's is (`switching.rs`); one on
 //! foot who goes far enough into the place behind its event horizon (`crossing.rs`, `sim::passing`) is, once that world is ready, in that place behind the
 //! gate there, as far aside as one went in, walking out of it by oneself. The gates' machine goes with one: the gate there is the same wormhole's other end.
+//! A ship flown into it is taken as its nose goes through (`sim::flown_through`), by the same ride, whoever is aboard with it, and comes out whole before the gate there, flying on.
 use std::time::Duration;
 
 use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
 use rules::gate::{GateEvent, Outcome};
+use forms::gate::layout::{BAND, RADIUS};
+use sim::flown_through::{self, comes_out};
 use sim::passing::{STEPS_OUT, aside, close_by, steps_out, takes};
+use sim::ship::Body;
 use web_time::Instant;
+use world::moment::Chart;
 use world::worlds::Which;
 
 use crate::ahead::{Making, WorldId};
 use crate::card::Card;
+use crate::dialled::Leads;
 use crate::flown::Flown;
 use crate::gated::Gated;
+use crate::piloting::Piloting;
 use crate::tunnelled::{Shows, Tunnelled};
 
 /// The one made ahead, among those `Making` holds.
@@ -28,6 +35,8 @@ struct Going {
     began: Instant,
     said: Instant,
     there: Option<There>,
+    /// The ship one flew in, as it was then, and how high the middle of the ring there was.
+    ship: Option<(Body, f64)>,
 }
 /// Over the world there, under the tunnel: since when, how many beats ago; how many beats in a row nothing it shows was waited for; how long till all of it was in; what was
 /// waited for, how long.
@@ -84,6 +93,8 @@ pub struct Trip {
     gate: Option<Asked<Option<Gated>>>,
     /// How far before the gate one was at the last frame, m.
     pub(crate) before: Option<f64>,
+    /// How far before it the ship one is in was (`flown_through::fore`), m.
+    flew: Option<f64>,
     going: Option<Going>,
     /// Coming out of the gate there: stepping out by oneself, since so long, s.
     comes: Option<f64>,
@@ -98,6 +109,10 @@ impl Trip {
     /// Whether one is between two gates: nothing of one's own moves then.
     pub fn going(&self) -> bool {
         self.going.is_some()
+    }
+    /// Whether one went in aboard a ship, which goes with one.
+    pub(crate) fn flown(&self) -> bool {
+        self.going.as_ref().is_some_and(|g| g.ship.is_some())
     }
     /// Whether the wormhole is all one sees, from the step into it to the end of its flash: nothing is shown over it nor taken from the player then, but
     /// Esc's menu and its pages (`ui::Here::tunnel`).
@@ -220,8 +235,10 @@ impl Flown {
         let at = self.by_gate().filter(|_| self.walks && !self.seated);
         let before = std::mem::replace(&mut self.trip.before, at.map(|a| a[1]));
         self.crosses(at, before, leads.is_some_and(|l| l.ready));
+        let ship = self.ship_by_gate();
+        let flew = std::mem::replace(&mut self.trip.flew, ship.map(|(b, _)| flown_through::fore(&b)[2]));
         self.shuts_behind();
-        let Some((seed, world)) = self.trip.aimed else { return self.ends(at, before) };
+        let Some((_, world)) = self.trip.aimed else { return self.ends(at, before) };
         if let Some(place) = self.made.placed(world) {
             let detail = self.detail();
             self.trip.ahead.ask((ID, world), place, (detail, base::jobs::Need::UnderTheFeet), pool);
@@ -247,28 +264,46 @@ impl Flown {
         if let (None, Some([x, z]), true, Some(l)) = (&self.trip.going, at, self.crossing.within, leads.filter(|l| l.ready))
             && takes(self.eye_before().unwrap_or(z), z)
         {
-            // (The gates' machine says what comes of it.)
-            let now = self.when.played;
-            let came = self.gated.as_mut().and_then(|g| g.dialled.as_mut()).map(|d| d.machine.act(&GateEvent::EnterWormhole { planet_id: d.here, behind: false, vortex: false }, now));
-            if came == Some(Outcome::Travel { from: l.from, to: l.planet }) {
-                let now = Instant::now();
-                let mut tunnel = match self.trip.tunnel.take().map(|mut t| t.take()) {
-                    Some(State::Done(t)) => t,
-                    _ => Tunnelled::worked_out(here, seed),
-                };
-                tunnel.begin(card, scene)?;
-                self.parts.push((&TUNNEL, now, now.elapsed()));
-                self.trip.going = Some(Going { aside: aside(x), planet: l.planet, tunnel, began: now, said: now, there: None });
-                println!("into the gate, for the world of seed {seed}");
-            } else {
+            if !self.goes_in((card, &mut *scene), (here, l), aside(x), None)? {
                 // (It does not: out of it again.)
                 self.crossing.within = false;
                 self.put_by_gate([x, STEPS_OUT.stops], core::f64::consts::PI);
                 self.trip.before = None;
             }
         }
+        // A ship's nose through the water.
+        if let (None, Some((b, centre)), Some(from), Some(l)) = (&self.trip.going, ship, flew, leads.filter(|l| l.ready))
+            && flown_through::takes(from, &b, (centre, BAND.opening * RADIUS))
+        {
+            self.goes_in((card, &mut *scene), (here, l), 0.0, Some((b, centre)))?;
+        }
         self.ends(at, before)?;
         self.rides(card, pool, scene)
+    }
+    /// The ship one is in as it is by the gate, on the gate's own chart, and how high the ring's middle is.
+    fn ship_by_gate(&self) -> Option<(Body, f64)> {
+        self.by_gate()?;
+        let p = self.ship.as_ref().filter(|p| (self.seated || self.walking.is_aboard()) && p.flying.aloft.is_none() && p.chart.at_gate)?;
+        Some((p.flying.ship, self.gated.as_ref()?.horizon.centre()))
+    }
+    /// One goes into the wormhole, `aside` of its middle on foot, or aboard that ship: whether it takes one, as the gates' machine says.
+    fn goes_in(&mut self, (card, scene): (&Card, &mut Scene), (here, l): (u32, Leads), aside: f64, ship: Option<(Body, f64)>) -> Result<bool, String> {
+        let now = self.when.played;
+        let came = self.gated.as_mut().and_then(|g| g.dialled.as_mut()).map(|d| d.machine.act(&GateEvent::EnterWormhole { planet_id: d.here, behind: false, vortex: false }, now));
+        if came != Some(Outcome::Travel { from: l.from, to: l.planet }) {
+            return Ok(false);
+        }
+        let now = Instant::now();
+        let mut tunnel = match self.trip.tunnel.take().map(|mut t| t.take()) {
+            Some(State::Done(t)) => t,
+            _ => Tunnelled::worked_out(here, l.seed),
+        };
+        tunnel.begin(card, scene)?;
+        self.parts.push((&TUNNEL, now, now.elapsed()));
+        self.trip.going = Some(Going { aside, planet: l.planet, tunnel, began: now, said: now, there: None, ship });
+        let by = self.ship.as_ref().filter(|_| ship.is_some()).map_or(String::new(), |p| format!(", aboard {}", p.id));
+        println!("into the gate, for the world of seed {}{by}", l.seed);
+        Ok(true)
     }
     /// A beat of the ride: the world there gone over to as soon as it is made, unseen, the tunnel drawn on over it; all that it shows then made round one, a
     /// little of it a beat, as in play; only once nothing of it is waited for does the tunnel's end come, and out of its white, that world (9c, v: the owner,
@@ -320,12 +355,13 @@ impl Flown {
         println!("{}", going.told());
         scene.trip_covers(false);
         scene.trip_white((&card.device, &card.queue), Some(1.0))?;
-        self.trip = Trip { comes: Some(0.0), gone: self.trip.gone + 1, fades: Some(going.tunnel), ..Default::default() };
+        self.trip = Trip { comes: going.ship.is_none().then_some(0.0), gone: self.trip.gone + 1, fades: Some(going.tunnel), ..Default::default() };
         Ok(())
     }
     /// Over to the world there, under the tunnel: one in the place behind its gate's water, as far to one's right as one went in, facing out of it.
     fn arrives(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: crate::ahead::Ahead) -> Result<(), String> {
-        let Some((aside, planet)) = self.trip.going.as_ref().map(|g| (g.aside, g.planet)) else { return Ok(()) };
+        let Some((aside, planet, ship)) = self.trip.going.as_ref().map(|g| (g.aside, g.planet, g.ship)) else { return Ok(()) };
+        let looked = self.at;
         // (Seen as one saw oneself on the way in: one's own eyes, or from behind.)
         let (old, view) = (self.gated.take(), self.walking.view);
         let gate = self.trip.gate.take().map(|mut g| g.take());
@@ -338,15 +374,31 @@ impl Flown {
             g.dialled = Some(d.there(planet));
         }
         self.gated = gated;
-        self.put_by_gate([-aside, STEPS_OUT.from], core::f64::consts::PI);
+        if let Some((b, centre)) = ship {
+            self.flown_out(&b, centre, &looked);
+        } else {
+            self.put_by_gate([-aside, STEPS_OUT.from], core::f64::consts::PI);
+            self.crossing.arrives();
+        }
         self.walking.view = view;
-        self.crossing.arrives();
         self.walks = true;
         (self.trip.aimed, self.trip.before) = (None, None);
         if let Some(g) = &mut self.trip.going {
             g.there = Some(There { since: Instant::now(), beats: 0, quiet: 0, all: None, load: Default::default() });
         }
         Ok(())
+    }
+    /// The ship one went in with, as it was before the gate left (`b`, its ring's middle so high), before the gate here, flying out of it; whoever is aboard as he was (`looked`).
+    fn flown_out(&mut self, b: &Body, centre: f64, looked: &world::moment::At) {
+        let (Some(was), Some(there)) = (self.ship.take(), self.gated.as_ref().map(|g| g.horizon.centre())) else { return };
+        let (chart, r) = (Chart::default(), self.over.radius());
+        let mut p = Piloting::parked(was.id, &chart, r, &mut |_, _| 0.0);
+        p.flying.ship = comes_out(b, centre, there);
+        let at = p.flying.ship.at;
+        p.up = chart.way([at[0], at[2]], r);
+        self.at = p.eye(&chart, r, [0.0; 2]);
+        self.ship = Some(p);
+        self.kept_aboard(looked);
     }
 }
 

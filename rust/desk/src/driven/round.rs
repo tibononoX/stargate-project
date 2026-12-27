@@ -54,6 +54,12 @@ pub fn told(f: &Flown, caught: bool) -> String {
             out += &format!("\n{}: {}", craft.spec().name, told.join("; "));
         }
     }
+    // (Which ships they are, by their IDs, those far off too.)
+    let eye = f.eye_there();
+    let ships: Vec<String> = f.vessels().map(|(p, _)| format!("{} {:.0} m off", p.id, crate::berths::off(&p.flying.ship, eye))).collect();
+    if !ships.is_empty() {
+        out += &format!("\nships on this world: {}", ships.join(", "));
+    }
     for (name, to) in super::by_gate::stands(f).into_iter().filter(|(name, _)| ALL.iter().all(|c| c.spec().name != *name)) {
         let (far, right) = aside(here(f), f.yaw(), [to[0], to[2]]);
         let is = gate(f).filter(|_| name == "the gate").map_or(String::new(), |is| format!("; {is}"));
