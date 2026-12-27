@@ -1,5 +1,5 @@
 //! Whether worlds' land is graded to its rivers, measured on their maps (docs/rust-plan/25-erosion/03-the-steps.md, ER0). No game, no card; nothing written.
-//!   graded <threads> <seed>...
+//!   graded <threads> <seed>...      (WHERE=1: and where to look)
 //! For each world, then for the middle one of all of them: how far its rivers' beds lie under their land, by what they drain; how high its land stands by
 //! how far it is from the sea and from a great river; its rock's accounts and its deltas beside what their rivers bring; its glaciers' valleys and how much
 //! of them lies under the snow line of its ice age; its canyons.
@@ -12,8 +12,9 @@ use base::jobs::Pool;
 use world::map::crew::Crew;
 use world::map::shapes::MouthKind;
 use world::map::stands::ice_cap;
-use world::map::valleys::{SEA_ROSE, relief_of};
+use world::map::valleys::{SEA_ROSE, fall_of, relief_of};
 use world::map::ways::Grid;
+use world::other_world::lat_lon_on_planet;
 use world::worlds::{Facts, Mapped, Which};
 
 /// What a river drains, km²: a class ends at each, the last goes on.
@@ -80,6 +81,21 @@ impl World {
         let (w, v, marks, settled) = (&self.m.plan.water, &self.m.plan.valleys, &self.m.plan.marks, &self.m.plan.settled);
         let mut under = vec![Vec::new(); DRAINS.len() + 1];
         let mut most = vec![0.0; DRAINS.len() + 1];
+        // (How far a bed stands over its river's falling line from its mouth up, `fall_of`: what makes its valley a trench across land that never came down.)
+        let mut line = vec![0.0; self.grid.len()];
+        let mut over = Vec::new();
+        for c in w.order.iter().map(|c| *c as usize).filter(|c| !w.is_ocean(*c)) {
+            let drains = f64::from(w.drains[c]).max(1.0) * 1e6;
+            let long = w.next(c).map_or(0.0, |d| 1000.0 * self.km(c, d));
+            let base = w.next(c).map_or(0.0, |d| line[d]);
+            line[c] = w.lake_of(c).map_or(base + fall_of(f64::from(self.mountains(c)), self.m.plan.ground.land.young, drains) * long, |l| l.level);
+            if v.runs(c) && marks.canyon[c] == 0 && w.lake_of(c).is_none() && drains > DRAINS[2] * 1e6 {
+                over.push(f64::from(v.bed[c]) - line[c]);
+            }
+        }
+        for (share, name) in [(0.5, "the middle one"), (0.75, "one in four more than"), (0.9, "one in ten more than")] {
+            told.push((format!("(a) over: bed over its river's line, {name}, m"), at(&mut over, share)));
+        }
         // (Not a canyon's, let down farther; nor across a lake's plain, laid level with it.)
         for c in self.land().filter(|c| v.runs(*c) && marks.canyon[*c] == 0 && w.lake_of(*c).is_none_or(|l| l.frozen)) {
             let k = class(f64::from(w.drains[c]), &DRAINS);
@@ -171,6 +187,23 @@ impl World {
             told.push((format!("(f) {name}, m"), at(&mut deep, share)));
         }
     }
+    /// Where its great rivers' land came down the most, and where most of what came down lies: to be looked at (`WHERE=1`).
+    fn sites(&self, seed: u32) {
+        let (w, p) = (&self.m.plan.water, &self.m.plan);
+        let at = |d: [f64; 3]| lat_lon_on_planet(seed, d).map(f64::to_degrees);
+        let great = |c: &usize| p.valleys.runs(*c) && f64::from(w.drains[*c]) > DRAINS[2] && w.lake_of(*c).is_none() && w.flow[*c] > 800.0;
+        let mut all: Vec<usize> = self.land().filter(great).collect();
+        all.sort_by(|a, b| p.lowered[*b].total_cmp(&p.lowered[*a]));
+        for c in all.into_iter().take(12) {
+            let ([lat, lon], bed) = (at(self.grid.ways[c]), p.valleys.bed[c]);
+            eprintln!("{seed} river {lat:.4} {lon:.4} down {} m, land {} m, bed {bed:.0} m, flow {:.0}, mountains {:.2}, runoff {:.2}", p.lowered[c], w.ground[c], w.flow[c], self.mountains(c), w.runoff[c]);
+        }
+        let mut sum = [0.0; 3];
+        self.land().for_each(|c| (0..3).for_each(|k| sum[k] += self.grid.ways[c][k] * f64::from(p.lowered[c])));
+        let long = sum.iter().map(|v| v * v).sum::<f64>().sqrt();
+        let [lat, lon] = at(sum.map(|v| v / long));
+        eprintln!("{seed} most {lat:.4} {lon:.4}");
+    }
     fn told(&self) -> Told {
         let mut told = Told::new();
         self.beds(&mut told);
@@ -191,7 +224,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         let facts = Facts::new(Which::gate(seed.parse()?)).ok_or_else(|| format!("no world {seed}"))?;
         let m = Mapped::new(Arc::new(facts), Crew(Some(&pool)));
         let grid = Grid::new(m.map.size, Crew(Some(&pool)));
-        each.push(World { m, grid }.told());
+        let w = World { m, grid };
+        if std::env::var_os("WHERE").is_some() {
+            w.sites(seed.parse()?);
+        }
+        each.push(w.told());
     }
     println!("what\tthe middle world\tleast\tmost\t{}", seeds.join("\t"));
     for k in 0..each.first().map_or(0, Vec::len) {
