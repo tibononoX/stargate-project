@@ -63,7 +63,7 @@ fn page(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let [left, right] = columns(lower(rest, 1.8), [70.0, 37.0], 3.6);
     let long = |r: Rect| Rect::from_min_max(r.min, pos2(r.right(), r.top() + 1000.0 * UNIT));
     let (_, low) = line::draw(ui, long(left), r.bottom(), v, shown);
-    let low = low.max(computer::draw(ui, long(right), v, &shown.live)).max(r.bottom());
+    let low = low.max(computer::draw(ui, long(right), v, &shown.live, &mut shown.threads)).max(r.bottom());
     ui.painter().vline(right.left() - 1.8 * UNIT, left.top()..=low, Stroke::new(1.0, look::faded(look::LINE, 0.5)));
     let below = |y: f32| Rect::from_min_max(pos2(r.left(), y), pos2(r.right(), y + 1000.0 * UNIT));
     let end = past::draw(ui, below(low + 2.4 * UNIT), v, shown);
