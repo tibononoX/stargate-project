@@ -75,6 +75,10 @@ pub struct Jumper {
     pub weapons: Vec<WeaponPart>,
     pub leaves: Vec<Leaf>,
     pub glass: Vec<f32>,
+    /// The Tel'tak's wings and its hatch, each where it is made (`teltak::moves`): the jumper has none.
+    pub moved: Vec<crate::teltak::moves::Moved>,
+    /// What of its inside the sun can light, its least corner and its greatest; none: as the jumper's is (`told::placed::lightable`).
+    pub lightable: Option<[V3; 2]>,
     pub centre: V3,
     pub radius: f64,
     /// The box round it all, in its own frame: its ramp up or down, its pods and weapons in or out, its least corner and its greatest.
@@ -126,6 +130,8 @@ pub fn make_jumper(s: &Shape, level: Level) -> Jumper {
         weapons: weapons(s, &flank, &plates::face_out(), level),
         leaves: leaves.iter().zip([1.0, -1.0]).map(|(m, side)| Leaf { side, data: m.data() }).collect(),
         glass: pane.data(),
+        moved: Vec::new(),
+        lightable: None,
         centre: [0.0; 3],
         radius: 0.0,
         holds: [[0.0; 3]; 2],
@@ -137,7 +143,7 @@ fn corners(data: &[f32]) -> impl Iterator<Item = V3> + '_ {
     data.chunks_exact(STRIDE).map(|c| [f64::from(c[0]), f64::from(c[1]), f64::from(c[2])])
 }
 /// The least and the greatest of some places, each way.
-fn span(of: impl Iterator<Item = V3>) -> (V3, V3) {
+pub(crate) fn span(of: impl Iterator<Item = V3>) -> (V3, V3) {
     of.fold(([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]), |(lo, hi), p| (std::array::from_fn(|k| least([lo[k], p[k]])), std::array::from_fn(|k| most([hi[k], p[k]]))))
 }
 /// What holds it: a sphere round it all, its ramp shut or on its way down, to level with the ground it stands on, its pods in or on their way out;

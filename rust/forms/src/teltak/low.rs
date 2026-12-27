@@ -1,0 +1,171 @@
+//! What the Tel'tak is underneath, its port half: a flat-bottomed pan under its cockpit, its belly flat and low under its rooms, a keel hanging along its middle, two
+//! barred panes a side; the hull going up from there to the walls its landing skids slide along: down along its foot once its wings are in, drawn up into the hull as it
+//! flies (the owner, 2026-12-27). Measured in the two stills over the ice, their cameras worked out from the hull's own places; but fuller than there under its rooms, as
+//! the picture from in front has it, for their floor to lie low and to be one with its hatch's (docs/TELTAK_PLAN.md, "Measured").
+use super::line::{Along, Line, Over, mix, ruled, smooth, straight};
+use super::shape::{CUT, LIP, metres, round_back};
+use crate::jumper::V3;
+use crate::jumper::mesh::add;
+
+/// How low its belly is under its rooms.
+const LOW: f64 = -1.82;
+/// The pan under its cockpit: where it comes out of the nose, inside that; its lower edge, down to the belly under the pod room and on along that.
+const ROOT: [V3; 5] = [[0.42, -0.93, 6.45], [0.95, -0.98, 5.95], [1.22, -1.02, 5.45], [1.40, -1.14, 4.4], [1.64, -1.20, 3.3]];
+const PAN: [V3; 8] =
+    [[0.30, -0.95, 6.45], [0.74, -1.25, 5.97], [0.98, -1.465, 5.52], [1.12, -1.48, 4.4], [1.32, -1.47, 3.3], [1.50, -1.70, 2.72], [1.60, LOW + 0.005, 2.52], [1.62, LOW, FROM]];
+/// Where the pan ends aft and the belly begins that goes on to the back.
+const FROM: f64 = 1.6;
+/// The keel's lowest line, aft along it; the line its flank comes down from.
+const KEEL: [V3; 5] = [[0.10, LOW - 0.02, 1.85], [0.15, -1.94, 0.8], [0.15, -2.28, -0.9], [0.15, -2.52, -2.4], [0.15, KEEL_LOW, -4.4]];
+const EDGE: [V3; 5] = [[0.55, LOW, 1.85], [0.90, LOW, 0.8], [1.06, LOW, -0.9], [1.22, LOW - 0.01, -2.4], [1.5, -1.9, -4.9]];
+/// How low its keel hangs as it flies; the ground once it is down, that its skids stand on.
+const KEEL_LOW: f64 = -2.7;
+pub const GROUND: f64 = -1.97;
+/// The line its keel draws up to, along the ship: how high at the middle, how much higher each step fore; how much is left of it.
+pub const DRAWN: [f64; 3] = [-1.845, 0.008, 0.05];
+/// The top of the slope its keel ends in, on its middle.
+const END: V3 = [0.0, -1.9, -5.2];
+/// Where the side before the wing ends, a hair under it (`shape::SIDE_FOOT`): its thickness is not seen from under.
+const SIDE: [V3; 6] = [[2.27, -1.22, 3.62], [2.54, -1.35, 2.97], [2.94, -1.50, 2.5], [3.32, -1.67, 2.12], [3.6, -1.80, 1.83], [3.86, -1.87, 1.57]];
+/// The wall its skids slide along: its line from fore to aft, how high its top is; the ledge outside it, that it goes down to.
+const WALL: [V3; 6] = [[3.45, -1.82, 1.3], [3.6, -1.6, -0.6], [3.75, -1.52, -2.3], [4.1, -1.4, -4.1], [4.35, -1.3, -5.8], [4.42, -1.3, -7.5]];
+const LEDGE: f64 = -1.7;
+/// What the ledge goes out to: the brow's foot, then the lip.
+const LEDGE_FORE: [V3; 2] = [[3.86, -1.87, 1.57], [4.0, -1.74, -0.6]];
+
+/// How far along a line that goes aft it is so far along the ship.
+fn reached(line: &Line, z: f64) -> f64 {
+    let (mut a, mut b) = (0.0, 1.0);
+    for _ in 0..40 {
+        let m = (a + b) / 2.0;
+        if line.at(m)[2] > z { a = m } else { b = m }
+    }
+    (a + b) / 2.0
+}
+/// The ledge's line along the wall: no higher than its top.
+fn ledge_in() -> [V3; 6] {
+    WALL.map(|p| [p[0], p[1].min(LEDGE), p[2]])
+}
+/// What it goes out to: from the side's foot under the brow, then along the lip.
+fn ledge_out() -> Vec<V3> {
+    LEDGE_FORE.iter().chain(&LIP).copied().collect()
+}
+/// The wall's line, as far aft as the keel's edge goes: so much of it.
+const BY_KEEL: f64 = 0.72;
+/// The line the flat of its belly ends at, in the plane its hull is cut in: outboard of it the belly goes up to the wall.
+fn flat_out() -> Along {
+    let (edge, wall) = (EDGE[4], Line::through(&WALL).at(BY_KEEL));
+    let last = mix(edge, wall, (CUT - edge[0]) / (wall[0] - edge[0]));
+    smooth(&[[CUT, LOW, FROM], [CUT, LOW, 0.2], [CUT, LOW, -1.5], [CUT, LOW + 0.02, -3.4], last])
+}
+
+pub fn keel() -> Over {
+    metres(ruled(smooth(&EDGE), smooth(&KEEL)))
+}
+/// What its flank slides up along as it draws in: the hull's own, a hair within it, down to where it then ends.
+pub fn keel_guide() -> Over {
+    let within = |p: V3| add(p, [-0.02, 0.0, 0.0]);
+    let foot: Vec<V3> = EDGE
+        .iter()
+        .zip(KEEL)
+        .map(|(e, k)| {
+            let line = DRAWN[0] + DRAWN[1] * e[2];
+            within(mix(*e, k, ((e[1] - line) / (e[1] - k[1])).max(0.0) + 0.04))
+        })
+        .collect();
+    metres(ruled(smooth(&EDGE.map(within)), smooth(&foot)))
+}
+/// From that guide out over the belly's edge: nothing is seen through between them while the keel is drawn up.
+pub fn keel_lip() -> Over {
+    metres(ruled(smooth(&EDGE.map(|p| add(p, [0.06, 0.02, 0.0]))), smooth(&EDGE.map(|p| add(p, [-0.02, 0.0, 0.0])))))
+}
+/// The strip its two flanks meet at.
+pub fn keel_foot() -> Over {
+    metres(ruled(smooth(&KEEL), smooth(&KEEL.map(|p| [0.0, p[1], p[2]]))))
+}
+pub fn keel_end() -> Over {
+    metres(ruled(straight(KEEL[4], EDGE[4]), straight(end_out(), EDGE[4])))
+}
+/// The strip its foot ends in, up that slope.
+pub fn keel_tail() -> Over {
+    let middle = |p: V3| [0.0, p[1], p[2]];
+    metres(ruled(straight(middle(KEEL[4]), KEEL[4]), straight(END, end_out())))
+}
+/// Where the slope's top is, as far out as the foot's strip.
+fn end_out() -> V3 {
+    mix(END, EDGE[4], KEEL[4][0] / EDGE[4][0])
+}
+/// The pan's side, from the nose down; then what is flat of it, from the ship's middle out, and its slope down to the belly.
+pub fn pan_side() -> Over {
+    metres(ruled(smooth(&ROOT), smooth(&PAN[..5])))
+}
+pub fn pan() -> Over {
+    let line = Line::through(&PAN);
+    metres(Box::new(move |u, v| {
+        let p = line.at(u);
+        mix([0.0, p[1] - 0.015, p[2]], p, v)
+    }))
+}
+/// The belly under its rooms: from the keel's edge out to the plane its hull is cut in.
+pub fn flat() -> Over {
+    let edge = Line::through(&EDGE);
+    let from = reached(&edge, FROM);
+    metres(ruled(Box::new(move |u| edge.at(from + (1.0 - from) * u)), flat_out()))
+}
+/// Before the wing, from the pan out to the side's foot; the step from there in to the wall; along the wall; then aft to the back.
+pub fn fore() -> Over {
+    let line = Line::through(&PAN);
+    let from = reached(&line, PAN[4][2]);
+    metres(ruled(Box::new(move |u| line.at(from + (1.0 - from) * u)), smooth(&SIDE)))
+}
+/// How far fore, up and in from there it goes on, into the nose: no gap under its round side.
+pub fn chin() -> Over {
+    let up = |p: V3| [p[0] * 0.78, p[1] + 0.1, p[2] + 0.95];
+    metres(ruled(straight(PAN[4], SIDE[0]), straight([1.50, -1.0, 4.3], up(SIDE[0]))))
+}
+/// What closes its outer side, up into the nose's.
+pub fn cheek() -> Over {
+    let foot = [[2.12, -0.76, 2.85], [2.14, -0.93, 3.34], [2.2, -1.2, 3.62], [2.03, -1.14, 4.1], [SIDE[0][0] * 0.78, SIDE[0][1] + 0.1, SIDE[0][2] + 0.95]];
+    metres(ruled(smooth(&foot), smooth(&foot.map(|p| add(p, [-0.2, 0.35, 0.0])))))
+}
+pub fn step() -> Over {
+    let from = [CUT, LOW, FROM];
+    metres(ruled(straight(from, SIDE[5]), straight(from, WALL[0])))
+}
+pub fn along() -> Over {
+    let wall = Line::through(&WALL);
+    metres(ruled(flat_out(), Box::new(move |u| wall.at(BY_KEEL * u))))
+}
+/// The last of it, up to the back: behind the keel, then out from there. Two, for the line between them to start at the very corner of its edge, whatever their nets.
+pub fn aft() -> [Over; 2] {
+    let at = Line::through(&WALL).at(BY_KEEL);
+    let back = |from: f64, to: f64| -> Along {
+        let line = round_back(ledge_in()[5]);
+        Box::new(move |u| line(from + (to - from) * u))
+    };
+    [metres(ruled(straight(END, EDGE[4]), back(0.0, BENT))), metres(ruled(straight(EDGE[4], at), back(BENT, 1.0)))]
+}
+/// How far round the back the line from the keel's own edge comes to it.
+const BENT: f64 = 0.35;
+pub fn wall() -> Over {
+    metres(ruled(smooth(&WALL), smooth(&ledge_in())))
+}
+/// The skid, down: from over the ledge to the ground, from the panel's end to the back corner, upright, a hand out from the wall.
+pub fn skid() -> Over {
+    let wall = Line::through(&WALL);
+    let (from, to) = (reached(&wall, -2.2), 1.0);
+    let at = move |u: f64, y: f64| {
+        let p = wall.at(from + (to - from) * u);
+        [p[0] + 0.14, y, p[2]]
+    };
+    metres(Box::new(move |u, v| mix(at(u, GROUND + 0.32), at(u, GROUND), v)))
+}
+pub fn ledge() -> Over {
+    metres(ruled(smooth(&ledge_in()), smooth(&ledge_out())))
+}
+pub fn ledge_back() -> Over {
+    metres(ruled(round_back(ledge_in()[5]), round_back(LIP[6])))
+}
+/// The two barred panes, one behind the other: in the pan's side, in the keel's flank; their corners.
+pub const PANES: [&[V3]; 2] =
+    [&[[1.23, -1.18, 4.95], [1.47, -1.28, 3.80], [1.32, -1.42, 3.62], [1.15, -1.42, 4.70]], &[[0.80, -1.88, 0.15], [0.97, -1.96, -2.2], [0.36, -2.31, -1.85], [0.32, -2.01, 0.35]]];

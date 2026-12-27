@@ -48,6 +48,8 @@ pub enum Part {
     Pod(usize),
     Leaf(usize),
     Weapon(usize),
+    /// The Tel'tak's wings and its hatch.
+    Moved(usize),
     Glass,
     Glow(usize),
     HeadGlow,
