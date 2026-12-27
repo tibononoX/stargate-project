@@ -26,7 +26,7 @@ By Doc - High Intensity. Read in the Rust code, measured once with no window, th
 | RW3 | **A river tells how it runs**: fall, speed, distance along, the inside of a bend. **Built** on 2026-12-26 ([how](24-rivers-and-lakes/04-what-was-built.md)) | 5 to 8 |
 | RW4 | **The water runs**: ripples downstream, white where steep. **Built** on 2026-12-26 and 27 ([how](24-rivers-and-lakes/04-what-was-built.md)) | 10 to 16 |
 | RW5 | **Rapids and falls**. **Built** on 2026-12-27 ([how](24-rivers-and-lakes/04-what-was-built.md)) | 12 to 20 |
-| RW6 | **A lake's shore is the land's**, its way out at its rim's lowest | 8 to 14 |
+| RW6 | **A lake's shore is the land's**. **Built** on 2026-12-27 ([how](24-rivers-and-lakes/04-what-was-built.md)) | 8 to 14 |
 | RW7 | **Small lakes of every kind** | 8 to 12 |
 | RW8 | **The year**: high and low water, dry beds | 6 to 10 |
 | RW9 | **Bends as wide as they are** | 8 to 14 |

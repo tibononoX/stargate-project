@@ -2,7 +2,7 @@
 
 ## Job
 
-A world's clouds as one sees them from orbit or from very high, with their shade on the land, from its weather's map. Behind the weather's switch, off by itself. [The weather's plan, 07 and weather 4](../../../docs/rust-weather-plan/12-phases.md).
+A world's clouds as one sees them from orbit or from very high, with their shade on the land, from its weather's map. Behind the weather's switch, on by itself since 2026-12-27 (the owner). [The weather's plan, 07 and weather 4](../../../docs/rust-weather-plan/12-phases.md).
 **Not its job**: what the weather is ([weather and wet ground](weather-and-ground.md)); the map it reads ([its map on the card](the-weathers-map.md)); clouds seen from under or among them (weather 5 and 6).
 
 ## Owns
@@ -18,7 +18,7 @@ Door sum: `0e0fd899`
 
 ## In and out
 
-In, each frame: the moment, the eye's way on its world's map and its height; the weather's map; the finished land's depth; the air's sum from high up. Out: one pass over the frame's colour. Switched by `--weather`, or by the order `weather on`.
+In, each frame: the moment, the eye's way on its world's map and its height; the weather's map; the finished land's depth; the air's sum from high up. Out: one pass over the frame's colour. Switched off by `--no-weather` or `--clear`, or by the order `weather off`; off too in the tests' own starts (`From::default`).
 
 ## How it is built
 

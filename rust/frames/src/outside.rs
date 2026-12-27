@@ -7,7 +7,7 @@ use std::process::{Command, Stdio};
 
 use crate::decode::WORKERS;
 use crate::names::frame_name;
-use crate::page::VIDEOS;
+use crate::page::{VIDEOS, is_video};
 use crate::probe::{Tools, Video};
 use crate::{Msg, Sent};
 
@@ -69,6 +69,17 @@ pub fn png_arguments(video: &Video, frame: u64, out: &Path) -> Vec<String> {
 pub fn first_folder(video: &Video) -> PathBuf {
     let stem = video.path.file_stem().map_or_else(|| "video".into(), |s| s.to_string_lossy().into_owned());
     video.path.with_file_name(format!("{stem} frames"))
+}
+
+/// The videos in a video's folder, by name, itself among them, in a thread; then `Msg::Beside`.
+pub fn beside(video: &Path, sent: &Sent) {
+    let (video, sent) = (video.to_path_buf(), sent.clone());
+    std::thread::spawn(move || {
+        let Some(folder) = video.parent() else { return };
+        let mut all: Vec<PathBuf> = std::fs::read_dir(folder).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| is_video(p)).collect();
+        all.sort_by_key(|p| p.file_name().map(|n| n.to_string_lossy().to_lowercase()));
+        sent(Msg::Beside(all));
+    });
 }
 
 /// Windows' dialog to open a video, then `Msg::Opened`.

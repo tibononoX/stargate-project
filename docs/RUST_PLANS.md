@@ -56,7 +56,7 @@ Clouds, rain, snow, fog and storms, the same for everyone.
 
 | Plan | In plain words | Its phases | How it stands |
 |---|---|---|---|
-| The weather | Weather that is the same for everyone, by planet: clouds, rain, snow, fog, storms, seen from the ground to orbit, and heard | [phases](rust-weather-plan/12-phases.md) | **Weather 1, 2a and 3a built on 2026-12-26** (one wind for all; the lows and their fronts, as sheets; their map on the card), **weather 4 built on 2026-12-27** (clouds from orbit, behind a switch, off, 2.05 ms a frame: the owner's look at them is waited for). Next: weather 2c, each climate's own share of clouds and rain, and the weather where one stands. What one can see comes after the new light and the suns; its calculations could start earlier (the owner, 2026-12-23). First a planet's weather seen from orbit behind a switch, after some 12 to 20 h; some 50 to 85 h in all, a guess. [Checked on 2026-12-23](rust-weather-plan/18-the-check-of-2026-12-23.md), its advice taken that day. |
+| The weather | Weather that is the same for everyone, by planet: clouds, rain, snow, fog, storms, seen from the ground to orbit, and heard | [phases](rust-weather-plan/12-phases.md) | **Weather 1, 2a and 3a built on 2026-12-26** (one wind for all; the lows and their fronts, as sheets; their map on the card), **weather 4 built on 2026-12-27** (clouds from orbit, 2.05 ms a frame, on by themselves since that day, the owner's word; a switch turns them off). On hold until the owner says so: weather 2c, each climate's own share of clouds and rain, and the weather where one stands. What one can see comes after the new light and the suns; its calculations could start earlier (the owner, 2026-12-23). First a planet's weather seen from orbit behind a switch, after some 12 to 20 h; some 50 to 85 h in all, a guess. [Checked on 2026-12-23](rust-weather-plan/18-the-check-of-2026-12-23.md), its advice taken that day. |
 
 ## 5. The gate and its travellers
 
@@ -127,8 +127,8 @@ Only those given to a session, and not finished.
 | How plants look | World - Plant generator |
 | The plant maker | World - Plant generator |
 | Through the gate | Game - Wormhole look |
-| The jumper's HUD | UI - Jumper HUD |
-| Flying better | UI - Jumper HUD |
+| The jumper's HUD | Game - Spaceships |
+| Flying better | Game - Spaceships |
 | The Tel'tak | Game - 3D design |
 | The Ascended Editor | Tool - Ascended Editor |
 | Speed | Debug - Optimization |

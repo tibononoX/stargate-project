@@ -13,6 +13,7 @@ impl Frames {
     fn new(ctx: &egui::Context) -> Frames {
         let mut f = FrameTiles::new(ctx, frames::probe::Tools::default(), None);
         f.set_budget(BUDGET);
+        f.hints_behind();
         Frames(f)
     }
 }

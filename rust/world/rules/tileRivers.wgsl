@@ -18,6 +18,9 @@ var<private> v_bed: f32;
 var<private> v_off: f32;
 var<private> v_floor_: f32;
 var<private> v_wide: f32;
+// The river nearest a place of those that run lower than a lake's level (`v_rim`, m; none as it is): how far off, its bed, its floor or its water, the wider.
+var<private> v_rim: f32 = -1.0e30;
+var<private> v_out: vec3f;
 var<private> v_phase: f32;
 var<private> v_side: f32;
 var<private> v_pattern: i32;
@@ -198,6 +201,7 @@ fn valleys(list: vec2i, d: vec3f, box: f32, h: f32) {
     let ov: vec3f = ad - t * ab;
     let off: f32 = length(ov) * R;
     let bed: f32 = p0.w + (p1.w - p0.w) * t;
+    if (bed < v_rim - 1.0 && off < v_out.x) { v_out = vec3f(off, bed, max(p2.y, p2.w)); }
     let up: f32 = h - bed;
     if (up <= 0.0) {
       continue;

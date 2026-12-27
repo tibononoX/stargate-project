@@ -91,14 +91,14 @@ fn no_river_climbs() {
 }
 
 /// Of the streams of its mountains hardly one stands on a wall, the land by it well under its water: one on the side of a deeper river's valley holds its hillside (RW5; the owner, 2026-12-27:
-/// "Why does this one looks higher up than the rest of the terrain?"). (Before, 3.4 in a hundred were, by over 5 m.)
+/// "Why does this one looks higher up than the rest of the terrain?"). (Before, 3.4 in a hundred were, by over 5 m; 0.7 since. Of a quarter as many places a single stream tipped it.)
 #[test]
 fn no_stream_stands_on_a_wall() {
     let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
-    let lower = steep::counted(&p, 3000, 8, 16).lower;
+    let lower = steep::counted(&p, 3000, 8, 64).lower;
     let under = lower.iter().filter(|l| l.0[0] < -5.0).count();
     println!("{under} of {} stand over 5 m over the land 30 m off", lower.len());
-    assert!(lower.len() > 300 && 100 * under < lower.len(), "{under} of {}", lower.len());
+    assert!(lower.len() > 1200 && 100 * under < lower.len(), "{under} of {}", lower.len());
 }
 
 /// Round lakes with no way out no stream is left over its ground: old shorelines, floods' channels and the lake's own hollow cut none from under it (RW2). (Before, 8 in 10 were, half

@@ -103,13 +103,23 @@ fn asideOf(d: vec3f) -> vec3f {
   }
   return aside / tile_.radiusKm;
 }
+// The lake round a place (`lakeRound`); the way its rivers are read by.
+var<private> g_round: vec4f;
+fn rimAt(wd: vec3f) {
+  g_round = lakeRound(wd);
+  v_rim = select(-BIG, g_round.y, g_round.x > 0.1);
+  v_out = vec3f(BIG, 0.0, 0.0);
+}
 fn carvedAt(d: vec3f) {
   let wd: vec3f = unit(d + asideOf(d));
   nearWay_ = wd;
   var side: i32 = tile_.size;
+  if (tile_.meant > 0) { rimAt(wd); }
   for (var l: i32 = 0; l <= tile_.streams; l++) {
     valleys(listOf(l, cellIn(wd, side)), wd, tile_.cellM, g_h);
     side *= 4;
+    // (The map's own rivers alone lead out of a lake.)
+    v_rim = -BIG;
   }
   g_under = underBy(v_foot, v_low < 1.0e20 && tile_.streams >= 2);
   if (v_low >= g_h) { return; }
@@ -128,11 +138,61 @@ fn carvedAt(d: vec3f) {
   }
 }
 
+// How much of a lake there is where its water ends: a little out from its cells' edge.
+const SHORE_: f32 = 0.42;
+// How far its bays and its capes go in and out, by how much of it there is: four sizes of them, each some third of the one before; so many to a cell of the map.
+const BAYS_: array<vec2f, 4> = array<vec2f, 4>(vec2f(0.5, 0.4), vec2f(1.6, 0.16), vec2f(5.0, 0.05), vec2f(15.0, 0.016));
+fn baysAt(d: vec3f) -> f32 {
+  var sum: f32 = 0.0;
+  for (var i: i32 = 0; i < 4; i++) {
+    let k: f32 = BAYS_[i].x * f32(tile_.size);
+    if (tile_.cellM * k > 700.0 * tile_.radiusKm) { continue; }
+    let p: vec3f = TURN[(3 * i + 5) % 24] * d;
+    sum += BAYS_[i].y * (2.0 * noise3(p * k + vec3f(f32(i)), 2095 + i) - 1.0);
+  }
+  return sum;
+}
+// A lake's shore is its land's (docs/rust-plan/24, RW6): it goes in and out by bays and capes, up its valleys and round its ridges, islands off it; its floor comes up to its level there, and the
+// land stands over it from there on as high as it stands, by degrees.
+fn shoredAt(d: vec3f) {
+  let lake: vec4f = g_round;
+  g_lake = vec3f(max(0.0, lake.x - 0.1), lake.y, 0.0);
+  if (g_lake.x <= 0.0) { return; }
+  let level: f32 = lake.y;
+  let known: bool = v_low < 1.0e20;
+  // (A river that leads down from it, but for one in its own middle: it runs in a gorge through the lake's rim, as wide as its floor; the lake ends short of it, the land between stands over them both.)
+  let leads: f32 = smooth_(1.0, 4.0, level - v_out.y) * select(0.0, 1.0, v_out.x < 1.0e20);
+  let gorge: f32 = max(v_out.z, max(500.0, 1.5 * tile_.cellM));
+  let dry: f32 = leads * (1.0 - smooth_(2.5 * gorge, 4.0 * gorge, v_out.x)) * (1.0 - smooth_(0.6, 0.7, lake.x));
+  let kept: f32 = (1.0 - smooth_(gorge, 2.5 * gorge, v_out.x)) * (1.0 - smooth_(0.5, 0.6, lake.x));
+  let by: f32 = baysAt(d) + 0.2 * (OVERS - select(OVERS, g_over, known));
+  var much: f32 = lake.x + smooth_(0.1, 0.3, lake.x) * by;
+  much = mix(much, max(much, SHORE_ + 0.14), lake.w);
+  much = mix(much, min(much, 0.0), dry);
+  let out: f32 = clamp((SHORE_ - much) / (SHORE_ - 0.1), 0.0, 1.0);
+  let floor_: f32 = -lake.z * smooth_(0.0, 0.25, much - SHORE_);
+  let land: f32 = 20.0 * out + max(0.0, g_h - level) * smooth_(0.0, 0.25, out);
+  let near: f32 = smooth_(0.1, SHORE_ - 0.15, max(lake.x, much));
+  // (Nor any land by that river lower than its bed: a deep's floor, where its line crosses one.)
+  g_h += near * (1.0 - smooth_(2.5 * gorge, 4.0 * gorge, v_out.x)) * max(0.0, v_out.y - g_h);
+  let more: f32 = near * (level + select(land, floor_, much > SHORE_) - g_h);
+  // (All of it alike, its streams' beds too, which are laid after it: tiles/beds.rs `Bare`. Let be by how high it stood over its own stream, it was cut in squares where that is another one.)
+  g_h += more * (1.0 - kept * leads);
+  // (Its shore is held to no parent's mean, whichever way it goes: tiles/levels.rs `free`. Its rim was let down under its water.)
+  g_lake.x = max(g_lake.x, 0.3 * near);
+  g_lake.y -= select(0.0, 600.0, much < SHORE_ - 0.12);
+}
+
 // Under a lake's water never higher than its floor; its surface falling away under its land at its end; the sea held back from a hollow lower than it.
 fn filledAt(d: vec3f, settled: f32) {
   g_lake = lakeAt(d);
   g_still = -30000.0;
-  if (g_lake.x > 0.0) {
+  if (tile_.meant > 0) {
+    let seas: f32 = g_lake.z;
+    shoredAt(d);
+    g_lake.z = seas;
+    g_still = select(-30000.0, g_lake.y, g_lake.x > 0.0);
+  } else if (g_lake.x > 0.0) {
     // (Towards the lake whole, and wherever its stream is down at its level: it ran on through the shallows between banks of its own. Further off its streams' beds stay where they run.)
     let down: f32 = g_lake.x * min(0.0, settled - g_h);
     g_h += down * mix(letCut_(-down), 1.0, max(smooth_(0.3, 0.7, g_lake.x), 1.0 - smooth_(0.0, 2.0, v_foot - g_lake.y)));
@@ -181,7 +241,8 @@ fn markedAt(d: vec3f, E: vec4f) {
     }
   }
   if (E.z > 0.0 && g_h > 0.0) {
-    let deep: f32 = E.z * 60.0 * letCut_(60.0);
+    // (None by a lake: its rim was cut through under its level.)
+    let deep: f32 = E.z * 60.0 * letCut_(60.0) * (1.0 - select(0.0, smooth_(0.0, 0.05, g_lake.x), tile_.meant > 0));
     if (tile_.cellM < 2400.0) {
       g_h -= deep * net(noise3(d * (radiusM / 6000.0), 2083), 0.55, 0.75);
     } else if (tile_.meant > 0) {
@@ -218,6 +279,8 @@ fn bareAt(q: vec3f) {
   let B: vec4f = plane(WATERS_, d);
   laidAt(d, E.x, B);
   v_low = BIG;
+  if (tile_.meant > 0) { rimAt(q); }
+  v_rim = -BIG;
   filledAt(d, B.y);
   g_h = max(g_h, g_still);
 }
@@ -312,6 +375,8 @@ fn waterOf(surface: f32, ponded: bool, salted: f32, over: f32) -> vec4f {
     stream = channel(v_off, v_wide, box);
   }
   if (ponded && p_off < 0.0) { stream = 0.0; }
+  // (None drawn under a lake it has come into.)
+  if (tile_.meant > 0 && g_lake.x > 0.0) { stream *= 1.0 - smooth_(2.0, 8.0, surface - g_h); }
   let salt: f32 = select(salted, salted * (0.9 * (1.0 - smooth_(2.0, 20.0, over)) + 0.1 * (1.0 - smooth_(10.0, 150.0, over))), salted > 0.0);
   return vec4f(surface, floor(max(stream, g_river) * 1000.0 + 0.5) / 1000.0, floor(salt * 1000.0 + 0.5) / 1000.0, floor(g_gravel * 1000.0 + 0.5) / 1000.0);
 }
@@ -321,7 +386,7 @@ fn waterOf(surface: f32, ponded: bool, salted: f32, over: f32) -> vec4f {
 fn besideOf(ponded: bool, share: f32, district: i32) {
   var calm: f32 = 1.0;
   if (ponded) { calm = smooth_(0.0, p_holds - 1.5 * tile_.cellM, p_off); }
-  if (g_lake.x > 0.0) { calm = 0.0; }
+  if (g_lake.x > 0.0) { calm = select(0.0, 1.0 - smooth_(0.0, 0.1, g_lake.x), tile_.meant > 0); }
   runs_ = vec4f(0.0);
   for (var k: i32 = 0; k < 3; k++) {
     let kept: f32 = select(select(calm, clamp(share / MERE_SHARE_KEPT, 0.0, 1.0), k == 1), f32(district) / 63.0, k == 2);
