@@ -72,6 +72,7 @@ pub mod hud_ladder;
 pub mod hud_land;
 pub mod hud_dock;
 pub mod hud_names;
+pub mod hud_options;
 pub mod hud_orbit;
 pub mod hud_pictured;
 pub mod hud_places;
