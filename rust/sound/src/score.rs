@@ -529,10 +529,9 @@ impl Hearing {
         if now - self.ring_at >= RING_EVERY || self.ring.is_none() {
             self.ring_at = now;
             let ring = beds::ring(land);
+            self.living.flees = self.passes(around);
             let flown = self.living.round(&ring, (self.here, now), around, &mut self.stream);
-            if !flown.is_empty() {
-                self.birds_stop(|at| at.is_some_and(|at| flown.contains(&at)));
-            }
+            self.fly_off(&flown);
             self.happens(&ring, around, moment);
             self.ring = Some(ring);
             self.along_banks(around, spot);

@@ -11,6 +11,7 @@ use sound::calls::SongKind;
 use sound::clips::Clips;
 use sound::covers::{COVERS, lot_of};
 use sound::ears::{Ears, HEADS};
+use sound::events::{Jumper, JumperNow, More};
 use sound::layers::{Layer, Place, Told, Voice};
 use sound::life::{Class, Moment};
 use sound::living::Living;
@@ -337,6 +338,58 @@ fn the_night_s_insects_stop_too_are_back_the_first_and_mind_a_lesser_bang_less()
     println!("a lesser one 5 s after the great one: {still:.1}; 35 s after: {again:.1}");
     assert!(before > 30.0 && hushed < before - 15.0 && back > before - 3.0, "{before}, {hushed}, {back}");
     assert!(lesser > before - 3.0 && still < before - 15.0 && again > before - 4.0, "{lesser}, {still}, {again}");
+}
+
+/// How many songs begin in so many s, wings that beat, in a wood where a jumper comes down 12 m off (from 60 m up, in 10 s), then stands there with its engine running.
+#[test]
+fn a_jumper_that_comes_down_empties_the_wood_which_fills_again_beside_it() {
+    for own in [false, true] {
+        let mut jumper = Jumper::default();
+        let wings = std::cell::RefCell::new(Vec::new());
+        let sung = songs(
+            HERE,
+            420.0,
+            |_, _| [0.0; 2],
+            |t, h| {
+                if t >= 120.0 {
+                    let high = 1.0 + 6.0 * (130.0 - t).max(0.0);
+                    jumper.more(More { followed: own, ..More::default() });
+                    jumper.set(h, &JumperNow { up: 1.0, aboard: false, at: [12.0, high, 0.0], strain: 0.1, press: 0.0 }, 5);
+                }
+                for w in h.told().iter().filter(|s| s.row.name == "wings") {
+                    let mut all = wings.borrow_mut();
+                    if !all.iter().any(|(id, _)| *id == w.id) {
+                        all.push((w.id, t));
+                    }
+                }
+            },
+        );
+        let songs = |a: f64, b: f64| sung.iter().filter(|s| s.voice != Voice::None && (a..b).contains(&s.t)).count();
+        let (before, hushed, back) = (songs(30.0, 120.0), songs(130.0, 150.0), songs(290.0, 380.0));
+        let flew = wings.borrow().iter().filter(|w| (120.0..131.0).contains(&w.1)).count();
+        println!("a jumper, own {own}: {before} songs in the 90 s before, {hushed} in 20 s once it is down, {back} in 90 s two minutes and a half later; {flew} flew off");
+        assert!(hushed <= 1 && back * 2 > before && flew > 0, "own {own}: {before}, {hushed}, {back}, {flew} flew");
+    }
+}
+#[test]
+fn a_bird_one_walks_up_to_is_heard_to_fly_off() {
+    let mut at = Vec::new();
+    songs(
+        HERE,
+        240.0,
+        |t, _| [1.3 * t as f32, 0.0],
+        |t, h| {
+            for w in h.told().iter().filter(|s| s.row.name == "wings") {
+                let Place::At(from) = w.place else { panic!("wings are somewhere: {w:?}") };
+                if !at.iter().any(|(id, ..)| *id == w.id) {
+                    at.push((w.id, t, from, w.spl));
+                }
+            }
+        },
+    );
+    let near: Vec<_> = at.iter().filter(|(_, _, from, _)| from.x.hypot(from.z) < 14.5).collect();
+    println!("{} flew off within earshot in 310 m walked, the loudest {:.0} dB", near.len(), near.iter().map(|w| w.3).fold(0.0, f32::max));
+    assert!((2..40).contains(&near.len()), "{near:?}");
 }
 
 /// Answers and all, each kind sings as often as its own pace has it.

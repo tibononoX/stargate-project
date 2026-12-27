@@ -21,9 +21,11 @@ const GONE: f32 = 18.0;
 const NEARER: f32 = 2.5;
 /// m over its ground, from which the ear tells no tree from another.
 const HIGH: f32 = 40.0;
-/// How wide a crown is and where its middle is, by how high its tree stands: in a wood; alone in the open, where it has leaves all round and far down.
-const WIDE: [f32; 2] = [0.22, 0.4];
-const MIDDLE: [f32; 2] = [0.65, 0.5];
+/// How wide a crown is and where its middle is, by how high its tree stands: in a wood; alone in the open, where it has leaves all round and farther down.
+const WIDE: [f32; 2] = [0.36, 0.42];
+const MIDDLE: [f32; 2] = [0.55, 0.5];
+/// Of all a wood's leaves, so much is those of the trees near at the most.
+const MOST: f32 = 0.6;
 /// What a wood overhead adds up to against one square metre of leaves a metre off, by its crowns some 8 m up and the ground's own hush.
 const A_WOOD: f32 = 12.7;
 /// dB: a wood all round over its leaves' row (`beds::from_under`); a wide sound is let out so far under a point; a tree near is told so much over its part, for its leaves are
@@ -85,19 +87,26 @@ impl Hearing {
         // (One heard is kept till another is well nearer.)
         let mut all = all.map(|t| t.filter(|t| off(t.0) < GONE).map(|t| (off(t.0) - if held(&was, t.0).is_some() { NEARER } else { 0.0 }, t)));
         all.sort_by(|a, b| a.map_or(f32::MAX, |t| t.0).total_cmp(&b.map_or(f32::MAX, |t| t.0)));
-        let (speed, mut part) = (self.crowns, 0.0);
+        let speed = self.crowns;
         let wood = self.spl("leaves") + 20.0 + 30.0 * speed.max(0.5).log10() + WHOLE;
-        for (k, tree) in all.into_iter().take(TREES).enumerate() {
-            let Some((_, (foot, high))) = tree else { continue };
-            let known = held(&was, foot).and_then(|w| was[w].take());
+        // (The leaves of each, as a part of a wood's, and where their middle is; as much of the wood is it.)
+        let mut near: [Option<(Vec3, Vec3, f32)>; TREES] = std::array::from_fn(|k| {
+            let (_, (foot, high)) = all[k]?;
             let comes = smooth(0.0, 1.0, (COMES.0 - off(foot)) / (COMES.0 - COMES.1));
-            // (Its leaves, as a part of a wood's; as much of the wood is it.)
             let alone = 1.0 - self.ring.map_or(0.0, |r| smooth(0.2, 0.6, r.nearest(foot.x, foot.z).trees));
             let [wide, middle] = [WIDE, MIDDLE].map(|[wood, open]| (wood + (open - wood) * alone) * high);
-            let leaves = std::f32::consts::PI * wide.powi(2) / A_WOOD;
-            let at = foot + Vec3::Y * middle;
-            part += comes * leaves * 10f32.powf(0.1 * CRISP) / at.length_squared().max(9.0);
-            let db = wood + 10.0 * (leaves * comes.max(1e-3)).log10() - ROUND + CRISP - self.spl("a tree");
+            Some((foot, foot + Vec3::Y * middle, comes.max(1e-3) * 10f32.powf(0.1 * CRISP) * std::f32::consts::PI * wide.powi(2) / A_WOOD))
+        });
+        // (On open land the wide leaves have no tree in them to be taken out; in a wood, those near are never more than the whole.)
+        let woods = self.ring.map_or(0.0, |r| smooth(0.2, 0.6, r.here.trees));
+        let part: f32 = near.iter().flatten().map(|(_, at, leaves)| leaves / at.length_squared().max(9.0)).sum();
+        let held_to = 1.0 - woods * (1.0 - (MOST / part.max(1e-6)).min(1.0));
+        near.iter_mut().flatten().for_each(|t| t.2 *= held_to);
+        self.grove.less = 10.0 * (1.0 - woods * part.min(MOST)).log10();
+        for (k, tree) in near.into_iter().enumerate() {
+            let Some((foot, at, leaves)) = tree else { continue };
+            let known = held(&was, foot).and_then(|w| was[w].take());
+            let db = wood + 10.0 * leaves.log10() - ROUND - self.spl("a tree");
             let ticket = if let Some(t) = known.filter(|t| self.playing(t.ticket)) {
                 self.louder(t.ticket, db);
                 t.ticket
@@ -110,9 +119,6 @@ impl Hearing {
             self.grove.near[k] = Some(Heard { ticket, foot: here + foot, crown: here + at });
         }
         was.iter().flatten().for_each(|t| self.stop(t.ticket));
-        // (On open land the wide leaves have no tree in them to be taken out.)
-        let woods = self.ring.map_or(0.0, |r| smooth(0.2, 0.6, r.here.trees));
-        self.grove.less = 10.0 * (1.0 - woods * part.min(0.6)).log10();
     }
     /// What a tree there rustles by: its place's own leaves, or, on open land, those of what grows alone there. None where nothing has a voice.
     fn leaves_of(&self, foot: Vec3, season: Option<Season>) -> Option<(Through, Nature)> {
