@@ -554,12 +554,12 @@ impl Flown {
             scene.ground_anew();
         }
         let there = scene.told(&card.queue, encoder, &self.moment, &self.over);
-        self.clouds_beat((card, pool), scene, encoder, s)?;
         // (The land baked for afar: this beat's pages, its table.)
         scene.afar(&card.device, &card.queue, encoder, &self.moment.frame, (&self.over.land.afar, &place, squares))?;
         if season(&mut self.kept_season, self.over.light.hour.season, scene) {
             self.over.land.afar.anew();
         }
+        self.clouds_beat((card, pool), scene, encoder, s)?;
         self.parts.push((part.0, part.1, part.1.elapsed()));
         // (Its trees: a metre's pixels a metre away, at the player's own width, not its speed's; the year's moment for its north, how much later its south's.)
         let focal = f64::from(size[0]) / (2.0 * f64::from(self.wide));
