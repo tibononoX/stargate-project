@@ -110,6 +110,12 @@ pub fn redraws(asked: ViewportId, outs: &[Out]) -> Vec<ViewportId> {
     if asked == ViewportId::ROOT { all.collect() } else { all.filter(|v| *v == asked).collect() }
 }
 
+/// How long after its pass a window out is drawn again, egui asking for it so soon; none: at nothing asked. Never at once: Windows gives a window that asks
+/// from within its own drawing the next turn too, before any other's, and the editor's own window would never be drawn again.
+pub fn again(delay: Duration) -> Option<Duration> {
+    (delay < Duration::from_secs(60)).then_some(delay.max(Duration::from_millis(8)))
+}
+
 fn attributes(o: &Out, owner: &Window, whose: Option<&[String; 2]>) -> winit::window::WindowAttributes {
     let mut a = Window::default_attributes()
         .with_title(crate::whose::titled(o.which.name(), whose))
@@ -223,6 +229,10 @@ impl Win {
         true
     }
 
+    /// To be drawn again as the program next waits (`Outs::due`).
+    pub fn asks(&mut self) {
+        self.next = Some(Instant::now());
+    }
     /// What an order says of it by no event of Windows' (a key, words, what is asked of a control), with its next pass.
     pub fn hears(&mut self, e: Event) {
         self.events.push(e);
@@ -259,8 +269,7 @@ impl Win {
             T::Success(t) | T::Suboptimal(t) => t,
             T::Outdated | T::Lost => {
                 self.surface.configure(&card.device, &self.config);
-                self.window.request_redraw();
-                return;
+                return self.asks();
             }
             _ => return,
         };
@@ -271,11 +280,7 @@ impl Win {
         card.queue.submit([encoder.finish()]);
         card.queue.present(frame);
         self.window.set_cursor(desk::caught::looks(self.edge.map_or(cursor, ui::chrome::sizing)));
-        if delay.is_zero() {
-            self.window.request_redraw();
-        } else if delay < Duration::from_secs(60) {
-            self.next = Some(Instant::now() + delay);
-        }
+        self.next = again(delay).map(|d| Instant::now() + d);
     }
 
     /// What its frame was asked for done to its window: shut, its tab back in the dock.

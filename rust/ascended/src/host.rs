@@ -714,8 +714,8 @@ impl ApplicationHandler<egui::ViewportId> for Program {
             w.request_redraw();
         }
         for v in crate::outs::redraws(asked, &self.layout.out) {
-            if let Some(w) = self.outs.windows.iter().find(|w| crate::layout::Out::viewport_of(w.which) == v) {
-                w.window.request_redraw();
+            if let Some(w) = self.outs.windows.iter_mut().find(|w| crate::layout::Out::viewport_of(w.which) == v) {
+                w.asks();
             }
         }
     }

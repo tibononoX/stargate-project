@@ -135,6 +135,9 @@ fn a_tab_taken_out_redraws_when_its_thread_asks() {
         assert_eq!(redraws(a, &outs), [outs[0].viewport(), outs[1].viewport()], "every window out drawn again");
     }
     assert_eq!(redraws(outs[1].viewport(), &outs), [outs[1].viewport()], "its own ask: it alone");
+    // (One that asks at once is drawn again in a while: the editor's window has its turn between.)
+    let ms = std::time::Duration::from_millis;
+    assert_eq!([ms(0), ms(40), ms(90_000)].map(ascended::outs::again), [Some(ms(8)), Some(ms(40)), None]);
 }
 
 /// The card lost with a window out: every tab made again from what it kept, the one out still out and laid out in its window.
