@@ -26,17 +26,20 @@ fn sunPlace_(k: i32, i: i32) -> SunPlace_ {
 // How wide the `i`th is, in radii: two in five are great ones.
 fn sunReach_(at: SunPlace_) -> f32 { return mix(0.045, 0.15, at.b.y * at.b.y) * select(0.75, 1.15, at.a.x > 0.6); }
 
-// How restless its ground is there: how much of a region it is in, 0 to 1, ragged; how much of the dark about one.
-fn sunRestless_(k: i32, n: vec3f) -> vec2f {
+// Its regions there, all in one go: how much of one it is in, 0 to 1, ragged; how much of the dark about one; how much of a filament.
+fn sunRestless_(k: i32, n: vec3f, fine: f32) -> vec3f {
   var core = 0.0;
   var moat = 0.0;
+  var dark = 0.0;
   let ragged = sunStirs_(sunOwn_(k, n) * 13.0 + 5.1);
   let finer = sunStirs_(sunOwn_(k, n) * 41.0 - 8.3);
   for (var i = 0; i < i32(suns_.sun[k].close.y); i++) {
     let at = sunPlace_(k, i);
     let wide = sunReach_(at);
     let off = n - at.up;
-    let near = dot(off, off) / (wide * wide);
+    let off_ = dot(off, off);
+    if (off_ < 0.36) { dark = max(dark, sunFilament_(k, i, at, n, fine)); }
+    let near = off_ / (wide * wide);
     if (near > 9.0) { continue; }
     // (Longer along its belt than across it, as its spots draw it out.)
     let up_ = dot(off, suns_.sun[k].north.xyz);
@@ -44,41 +47,36 @@ fn sunRestless_(k: i32, n: vec3f) -> vec2f {
     core = max(core, (0.6 + 0.4 * at.b.z) * (1.0 - smoothstep(0.25, 1.15, d)));
     moat = max(moat, smoothstep(0.8, 1.35, d) * (1.0 - smoothstep(1.5, 2.6, d)));
   }
-  return vec2f(core, moat * (1.0 - core));
+  return vec3f(core, moat * (1.0 - core), dark);
 }
 
-// Its filaments, 0 to 1: cooler gas held over its ground, seen dark against it: long, a little bent, feathered along one side.
-fn sunFilaments_(k: i32, n: vec3f, fine: f32) -> f32 {
+// The filament by the `i`th of them, 0 to 1: cooler gas held over its ground, seen dark against it: long, a little bent, feathered along one side.
+fn sunFilament_(k: i32, i: i32, at: SunPlace_, n: vec3f, fine: f32) -> f32 {
   let own = u32(suns_.sun[k].prime.w);
-  var dark = 0.0;
-  for (var i = 0; i < i32(suns_.sun[k].close.y); i++) {
-    let at = sunPlace_(k, i);
-    let a = sunThree_(vec3u(u32(i), own, 61u));
-    let b = sunThree_(vec3u(u32(i), own, 62u));
-    if (a.x > 0.75) { continue; }
-    // (It lies past a region's dark, on one side or the other.)
-    let east = normalize(cross(suns_.sun[k].north.xyz, at.up) + vec3f(1e-5, 0.0, 0.0));
-    let reach = sunReach_(at);
-    let up = normalize(at.up + east * (reach + 0.1 + 0.14 * a.y) * select(-1.0, 1.0, a.z > 0.5) + suns_.sun[k].north.xyz * 0.24 * (b.x - 0.5));
-    let long = mix(0.09, 0.24, b.y);
-    let off = n - up;
-    if (dot(off, off) > 1.4 * long * long) { continue; }
-    let lies = 2.4 * (b.z - 0.5);
-    let e_ = normalize(cross(suns_.sun[k].north.xyz, up) + vec3f(1e-5, 0.0, 0.0));
-    let along = e_ * cos(lies) + cross(up, e_) * sin(lies);
-    let x = dot(off, along) / long;
-    if (abs(x) >= 1.0) { continue; }
-    var y = dot(off, cross(up, along)) / long;
-    y -= 0.3 * (a.y - 0.5) * (x * x - 0.4) + 0.05 * (sunLumps_(vec2f(4.0 * x + 9.0, 3.0), own + u32(i)) - 0.5);
-    let ends = 1.0 - smoothstep(0.45, 1.0, abs(x));
-    // (Its body, thick and thin; its barbs, aslant.)
-    let thick = 0.028 * (0.35 + 1.3 * sunLumps_(vec2f(9.0 * x + 40.0, 7.0), own + u32(i))) * ends + 1e-4;
-    let soft = max(0.6 * thick, 1.5 * fine / long);
-    let body = 1.0 - smoothstep(thick - soft, thick + soft, abs(y));
-    let barb = smoothstep(0.55, 0.8, sunLumps_(vec2f(38.0 * (x + 0.8 * y) + 90.0, 14.0 * y + 20.0), own + u32(i))) * smoothstep(0.0, 0.02, y) * (1.0 - smoothstep(0.03, 0.16, y));
-    dark = max(dark, ends * max(body * (0.65 + 0.35 * sunLumps_(vec2f(26.0 * x + 70.0, 60.0 * y + 40.0), own)), 0.6 * barb));
-  }
-  return dark;
+  let a = sunThree_(vec3u(u32(i), own, 61u));
+  let b = sunThree_(vec3u(u32(i), own, 62u));
+  if (a.x > 0.75) { return 0.0; }
+  // (It lies past a region's dark, on one side or the other.)
+  let east = normalize(cross(suns_.sun[k].north.xyz, at.up) + vec3f(1e-5, 0.0, 0.0));
+  let reach = sunReach_(at);
+  let up = normalize(at.up + east * (reach + 0.1 + 0.14 * a.y) * select(-1.0, 1.0, a.z > 0.5) + suns_.sun[k].north.xyz * 0.24 * (b.x - 0.5));
+  let long = mix(0.09, 0.24, b.y);
+  let off = n - up;
+  if (dot(off, off) > 1.4 * long * long) { return 0.0; }
+  let lies = 2.4 * (b.z - 0.5);
+  let e_ = normalize(cross(suns_.sun[k].north.xyz, up) + vec3f(1e-5, 0.0, 0.0));
+  let along = e_ * cos(lies) + cross(up, e_) * sin(lies);
+  let x = dot(off, along) / long;
+  if (abs(x) >= 1.0) { return 0.0; }
+  var y = dot(off, cross(up, along)) / long;
+  y -= 0.3 * (a.y - 0.5) * (x * x - 0.4) + 0.05 * (sunLumps_(vec2f(4.0 * x + 9.0, 3.0), own + u32(i)) - 0.5);
+  let ends = 1.0 - smoothstep(0.45, 1.0, abs(x));
+  // (Its body, thick and thin; its barbs, aslant.)
+  let thick = 0.028 * (0.35 + 1.3 * sunLumps_(vec2f(9.0 * x + 40.0, 7.0), own + u32(i))) * ends + 1e-4;
+  let soft = max(0.6 * thick, 1.5 * fine / long);
+  let body = 1.0 - smoothstep(thick - soft, thick + soft, abs(y));
+  let barb = smoothstep(0.55, 0.8, sunLumps_(vec2f(38.0 * (x + 0.8 * y) + 90.0, 14.0 * y + 20.0), own + u32(i))) * smoothstep(0.0, 0.02, y) * (1.0 - smoothstep(0.03, 0.16, y));
+  return ends * max(body * (0.65 + 0.35 * sunLumps_(vec2f(26.0 * x + 70.0, 60.0 * y + 40.0), own)), 0.6 * barb);
 }
 
 // Small eruptions, one size of them: in some of the cells of 2^-`m` radii that its ground goes through one stands for a while, a bright head on its ground and a short plume that
@@ -145,12 +143,12 @@ fn sunSmall_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, stir: f32) -> f32
 
 // What of all that is on its ground: how much brighter it is there, over `mottled`, its own hot patches; and how much of its light the dark things leave.
 fn sunAlive_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, mottled: f32) -> vec2f {
-  let restless = sunRestless_(k, n);
+  let restless = sunRestless_(k, n, fine);
   let core = restless.x;
   // (A lace of hot knots, its own patches made far stronger.)
   let knots = max(0.0, mottled + 0.05);
   let more = core * (0.5 + 34.0 * knots * knots) + sunSmall_(k, at, n, mu, fine, core);
-  let left = (1.0 + 2.0 * sunStirs_(sunOwn_(k, n) * 2.6 + 17.0)) * (1.0 - 0.32 * restless.y) * (1.0 - 0.7 * sunFilaments_(k, n, fine) * (1.0 - core));
+  let left = (1.0 + 2.0 * sunStirs_(sunOwn_(k, n) * 2.6 + 17.0)) * (1.0 - 0.32 * restless.y) * (1.0 - 0.7 * restless.z * (1.0 - core));
   return vec2f(more, left);
 }
 
@@ -167,7 +165,7 @@ fn sunFans_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32) -> vec
     // (Told apart from afar: no look that passes well by it.)
     let to = place.up * (1.0 + reach) + way * far_;
     let nearest = max(dot(to, t), 0.0);
-    let ball = 2.6 * reach + 0.02;
+    let ball = 3.9 * reach + 0.02;
     if (dot(to, to) - nearest * nearest > ball * ball) { continue; }
     let e_ = normalize(cross(place.up, vec3f(0.31, 0.87, 0.38)));
     for (var j = 0u; j < 5u; j++) {
