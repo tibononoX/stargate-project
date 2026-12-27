@@ -10,7 +10,7 @@ use crate::jumper::{P2, V3};
 use std::f64::consts::PI;
 
 /// Where its middle is along the ship, in the unit.
-const AT: f64 = 4.36;
+const AT: f64 = 4.52;
 /// Half its outline seen from behind: how wide so high, its foot, its corner, its top. Where its border begins.
 const FOOT: P2 = [0.68, 0.0];
 const CORNER: P2 = [0.64, 0.50];
@@ -146,7 +146,7 @@ fn hood(f: &Fit, at: V3) {
 }
 /// The desk between the seats: a dark body, two gold lobes narrower to their tops, leaves on all their faces, a dark slab between them.
 pub fn desk(f: &Fit) {
-    let at = on(0.0, [0.0, UP, 5.20]);
+    let at = on(0.0, [0.0, UP, 5.42]);
     let up = |x: f64, h: f64, z: f64| add(at, [x, h, z]);
     f.block((at, [0.25, 0.18]), (up(0.0, 0.44, 0.0), [0.28, 0.21]), (paint::BLACK, mat::ROOM));
     for s in [-1.0, 1.0] {

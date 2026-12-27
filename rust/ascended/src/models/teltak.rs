@@ -1,6 +1,7 @@
 //! The Tel'tak as the Model Viewer asks for it: told as the jumper is, its wings as its pods, its hatch as its ramp, its hold's door as its weapons.
 use forms::jumper::told::Look;
 use forms::teltak::moves;
+pub use forms::teltak::moves::goes;
 
 /// How much stronger its lamps are told: the game's eye opens to a room it stands in, this one is used to the day outside, a hundred times as bright.
 const ROOM_LIT: f64 = 30.0;
