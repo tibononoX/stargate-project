@@ -74,6 +74,8 @@ Its figures, on the seventeen worlds (the middle one; world 3000 beside), before
 
 The Earth's quiet land 300 to 500 km from the sea stands at 290 m, on a finer grid. **What it does not do**: a great river's bed still lies some 107 m under the middle of its cell's land (69 before): it is the hills' height over it, half of `relief_of`, and one bed in four still lies as deep as it is let. A plain as flat as the Mississippi's own, a cell wide, is a valley floor's work, not this rule's.
 
+**What it costs**, timed alone, three times each, the same code without it and with it: a map 152 to 162 ms with the pool's threads and 160 to 179 with it, 427 to 443 and 429 to 442 on one; a square of land 2.6 to 2.8 ms and 2.7 to 2.8. Nothing is added to a frame: the seventh plane is read only as a square is made.
+
 **Tried and taken out**, both against streams left on walls, which turned out to be no more than before (world 3000, 600 places: 1.3 % and 1.4 %; six other worlds alike): a range's foot held up with it over one to three cells, and a range's rivers held at their height. Neither moved a figure. For ER2: a foot held by how near the mountains are is not enough by itself; it wants the river's load, as its rule says.
 
 **The rivers on it**, walked from 150 places of world 3000: 13 of 455 stretches climb by over half a metre or say their end is farther again, 47 m of climbing in all; on the land as it was, 13 of 445 and 47 m. So none of it is this rule's. The worst, 33 m and 29 m, looks to be one river on both; the kinds and the places are [Rivers and lakes](../24-rivers-and-lakes.md)'s to look at.
