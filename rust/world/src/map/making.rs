@@ -158,13 +158,13 @@ impl Top {
         });
         let raised = raise(&mut cells, &water, land.lapse);
         let winds = Winds { tropics, jets: climate.jets, retrograde: w.body.retrograde, sunward: warmths.sunward };
-        let cut = Cut { w, grid, crust, raw, sea, climate: &climate, water: &water, cells: &cells, summer: &summer(&cells), iced: &iced, winds };
+        let cut = Cut { w, grid, crust, raw, sea, climate: &climate, water: &water, cells: &cells, summer: &summer(&cells), iced: &iced, winds, lowered: None };
         let canyons = cut.canyons();
         let (ground, mountains) = (channel(&cells, 0), channel(&cells, 3));
         let facts = GradeFacts { grid, radius_km: w.body.radius_km, ground: &ground, mountains: &mountains, raised: &raised, canyon: &canyons.canyon, young: land.young };
         let lowered = graded_of(&water, &facts);
         lower(&mut cells, &mut water, &lowered, land.lapse);
-        let cut = Cut { w, grid, crust, raw, sea, climate: &climate, water: &water, cells: &cells, summer: &summer(&cells), iced: &iced, winds };
+        let cut = Cut { w, grid, crust, raw, sea, climate: &climate, water: &water, cells: &cells, summer: &summer(&cells), iced: &iced, winds, lowered: Some(&lowered) };
         let (marks, valleys, shapes) = cut.told(&canyons);
         lay_loess(&mut cells, &marks, land.lapse);
         Top { cells, climate, tropics, water, raised, lowered, marks, valleys, shapes }
@@ -276,6 +276,7 @@ struct Cut<'a> {
     summer: &'a [f32],
     iced: &'a [u8],
     winds: Winds,
+    lowered: Option<&'a [f32]>,
 }
 /// Its cells' numbers each on its own, and where its glaciers carved.
 struct Lands {
@@ -327,6 +328,7 @@ impl Cut<'_> {
             sea_fall: if history.ice_ages == IceAges::None { 0.0 } else { history.sea_fall },
             canyon: &m.canyon,
             dried: &m.dried,
+            lowered: self.lowered,
         };
         valleys_of(self.water, &facts)
     }

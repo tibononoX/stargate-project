@@ -3,6 +3,7 @@ use core::f64::consts::PI;
 use base::sums::{self, smooth};
 use serde::Serialize;
 
+use super::graded::held;
 use super::marks::CANYONS;
 use super::water::Water;
 use super::ways::{Grid, V3, noise3};
@@ -119,7 +120,8 @@ impl Valleys {
 }
 
 /// What its valleys are made from, besides its water: how far apart its rivers are, m; each cell's ground (m), how mountainous, whether glaciers lay there;
-/// whether its ranges are young; how far its sea fell at its last ice age, m; the cells whose river runs in a canyon; how far a dried sea's mouths were cut.
+/// whether its ranges are young; how far its sea fell at its last ice age, m; the cells whose river runs in a canyon; how far a dried sea's mouths were cut;
+/// how far each cell's land came down to its great rivers, m (none, before it does).
 pub struct ValleyFacts<'a> {
     pub grid: &'a Grid,
     pub radius_km: f64,
@@ -131,6 +133,7 @@ pub struct ValleyFacts<'a> {
     pub sea_fall: f64,
     pub canyon: &'a [u8],
     pub dried: &'a [f32],
+    pub lowered: Option<&'a [f32]>,
 }
 impl ValleyFacts<'_> {
     fn metres(&self, a: usize, b: usize) -> f64 {
@@ -192,7 +195,8 @@ fn cut(w: &Water, f: &ValleyFacts<'_>, v: &mut Valleys, c: usize) {
         base = match w.lake_of(d) {
             Some(l) if w.stands(d) => l.level,
             _ if !v.runs(d) => f64::from(f.ground[d]),
-            _ => f64::from(v.bed[d]),
+            // (A range keeps its rivers' height as it keeps its land's: they come down to the plain at its front, as its land does, not all through it.)
+            _ => f64::from(v.bed[d]) + f.lowered.map_or(0.0, |low| held(mountains) * f64::from((low[d] - low[c]).max(0.0))),
         };
         length = f.metres(c, d);
     } else if let Ok(sea) = usize::try_from(w.into[c]) {
