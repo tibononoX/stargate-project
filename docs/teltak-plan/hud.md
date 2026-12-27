@@ -23,9 +23,9 @@ One thing in place of the jumper's lines along the rim: **a tablet of light**, l
 | What is wrong | its icon at its display | red plates by the pyramid, the most pressing on the right ([picture](hud/pictures/warned.jpg)) |
 | Speed, in space | bars, the floor of a tunnel | the same, notched as chevrons |
 
-**It stands in the ship.** One looks round, or gets up, and it stays where it is: hidden by a seat's back, seen from the other seat or from behind, its light on the console, the grips and the frames. Three things, each at its own depth:
+**It stands in the ship.** One looks round, or gets up, and it stays where it is: hidden by a seat's back, seen from the other seat or from behind, its light on the console, the grips and the frames ([looking aside](hud/pictures/looking-aside.jpg), [from behind the seats](hud/pictures/from-behind.jpg)). Three things, each at its own depth:
 
-- *The sheet of light*: the band, its screens, H's leaves, 0.87 m before the pilot's eye, square to where they look when they look ahead; its ends bend in towards them, more with the screens at the sides. Thrown from the slit in the console's shelf.
+- *The sheet of light*: the band, its screens, H's leaves, 0.74 m before the pilot's eye, square to where they look when they look ahead; its ends bend in towards them, more with the screens at the sides. Thrown from the slit in the console's shelf.
 - *On the glass*: the brackets, the horizon, the aim, the speed's bars, the chevrons: at the ship's way ahead, so behind the post and the frames.
 - *Out there*: names, bodies' ways round: where they are, through the panes alone.
 
