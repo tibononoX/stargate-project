@@ -1,6 +1,7 @@
 use core::f64::consts::PI;
 
 use base::num::{F8, M8, V2, V3 as Three, V4, Wide};
+use base::stream::Stream;
 use base::sums;
 
 use super::GlobeMap;
@@ -14,9 +15,11 @@ use crate::gateLand::one::State;
 use crate::given::{Lattices, World_};
 use crate::numbers::{CUT, RANGES, SPURS, gullies_of};
 
-/// Where in its relief's pattern every gate stands, m: where its parts are gentlest at once within 20 m, the jumper's place in it. In the game's own land, with
-/// its ranges, its spurs and its gullies (found by `examples/flat_spot.rs`); in today's, without them (found by today's web/scripts/ownSearch.ts).
-const CARVED_AT: V3 = [21_177.88, -23_939.99, 28_976.81];
+/// Where in its relief's pattern a gate stands, m: one of these by its world's seed, where its parts are gentlest at once within 20 m, the jumper's place in it. In the
+/// game's own land, with its ranges, its spurs and its gullies (found by `examples/flat_spot.rs`); in today's, without them (found by today's web/scripts/ownSearch.ts).
+const CARVED_AT: [V3; 1] = [[21_177.88, -23_939.99, 28_976.81]];
+/// The draw a world's is by (`Stream`).
+const SPOT: u32 = 2932;
 const OWN_AT: V3 = [38_962.22, -9259.59, -13_103.65];
 /// What the game's own land has over today's: how high its ranges stand, how deep its spurs' valleys are, m, how gullied its slopes are; none of it: today's.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -24,15 +27,18 @@ pub struct Carved {
     pub ranges: f64,
     pub spurs: f64,
     pub gullies: f64,
+    /// Which of the pattern's level spots its gate stands on (`CARVED_AT`).
+    pub spot: usize,
 }
 impl Carved {
-    /// A map's, as its numbers tell its rules (`numbers::of`); none where it is held to today's (`Facts::ranges`).
-    pub fn of(map: &GlobeMap, ours: bool) -> Carved {
-        if ours { Carved { ranges: RANGES, spurs: SPURS, gullies: gullies_of(map.kit.no_water, map.craters.cut) } } else { Carved::default() }
+    /// A map's, as its numbers tell its rules (`numbers::of`), its gate's spot by its world's seed; none where it is held to today's (`Facts::ranges`).
+    pub fn of(map: &GlobeMap, ours: bool, seed: u32) -> Carved {
+        let spot = Stream::new(seed, SPOT).whole() as usize % CARVED_AT.len();
+        if ours { Carved { ranges: RANGES, spurs: SPURS, gullies: gullies_of(map.kit.no_water, map.craters.cut), spot } } else { Carved::default() }
     }
     /// Where in its relief's pattern its gate stands, m.
     pub fn at(&self) -> V3 {
-        if self.spurs > 0.0 { CARVED_AT } else { OWN_AT }
+        if self.spurs > 0.0 { CARVED_AT[self.spot % CARVED_AT.len()] } else { OWN_AT }
     }
 }
 /// The steepest the gate's own ground may be, degrees; how far round it that is judged, m; and its region.

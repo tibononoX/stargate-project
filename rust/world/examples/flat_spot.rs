@@ -24,7 +24,7 @@ const OWN: [f64; 3] = [5.0, 10.0, 20.0];
 
 /// How steep it is round a spot on each land, degrees: over those radii, so many ways each, so gullied.
 fn steepest(at: V3, gullies: f64, radii: &[f64], ways: usize) -> [f64; 8] {
-    let own = Own::standing(RADIUS_KM, Carved { ranges: RANGES, spurs: SPURS, gullies }, at);
+    let own = Own::standing(RADIUS_KM, Carved { ranges: RANGES, spurs: SPURS, gullies, spot: 0 }, at);
     let middle = own.bare(0.0, 0.0, &BELTS, &RUGGED);
     let mut most = [0.0f64; 8];
     for r in radii {
@@ -45,7 +45,7 @@ fn own(at: V3) -> f64 {
 }
 /// How steep its region is on each land, degrees, its finest bumps on it: they are evened out within 50 m of a gate alone.
 fn region(at: V3) -> [f64; 8] {
-    let land = Own::standing(RADIUS_KM, Carved { ranges: RANGES, spurs: SPURS, gullies: 1.0 }, at);
+    let land = Own::standing(RADIUS_KM, Carved { ranges: RANGES, spurs: SPURS, gullies: 1.0, spot: 0 }, at);
     let (middle, fine) = (land.bare(0.0, 0.0, &BELTS, &RUGGED), land.fine());
     let mut most = [0.0f64; 8];
     for r in [60.0, 100.0, 200.0, 300.0] {
@@ -72,7 +72,7 @@ const SEEN: [f64; 4] = [150.0, 400.0, 1_000.0, 2_500.0];
 const HILLS: [usize; 2] = [3, 5];
 /// The slope to the land round a spot, over all of `SEEN`, eight ways round, the way it falls the most first: a gate is turned, so that way matters not.
 fn shape(at: V3) -> Vec<f64> {
-    let land = Own::standing(RADIUS_KM, Carved { ranges: RANGES, spurs: SPURS, gullies: 1.0 }, at);
+    let land = Own::standing(RADIUS_KM, Carved { ranges: RANGES, spurs: SPURS, gullies: 1.0, spot: 0 }, at);
     let told = |x: f64, z: f64| {
         let high = land.bare(x, z, &BELTS, &RUGGED);
         HILLS.iter().map(|i| high[*i]).sum::<f64>() / HILLS.len() as f64
@@ -95,9 +95,9 @@ fn unlike(all: &[(V3, f64)], from: V3, many: usize) -> Vec<(V3, f64)> {
     let (mut kept, mut told) = (vec![shape(from)], Vec::new());
     while told.len() < many.min(all.len()) {
         let least = |k: usize| kept.iter().map(|o| far(&shapes[k], o)).fold(f64::MAX, f64::min);
-        let Some(next) = (0..all.len()).max_by(|a, b| least(*a).total_cmp(&least(*b))) else { break };
+        let Some((next, apart)) = (0..all.len()).map(|k| (k, least(k))).max_by(|a, b| a.1.total_cmp(&b.1)) else { break };
         kept.push(shapes[next].clone());
-        told.push((all[next].0, least(next)));
+        told.push((all[next].0, apart));
     }
     told
 }
@@ -117,7 +117,7 @@ fn refined(first: V3, random: &mut Stream, whole: fn(V3) -> f64) -> (V3, f64) {
 }
 /// How much higher the land stands on the whole so far round it, m, on each land.
 fn round(at: V3, r: f64) -> [f64; 8] {
-    let own = Own::standing(RADIUS_KM, Carved { ranges: RANGES, spurs: SPURS, gullies: 1.0 }, at);
+    let own = Own::standing(RADIUS_KM, Carved { ranges: RANGES, spurs: SPURS, gullies: 1.0, spot: 0 }, at);
     let middle = own.bare(0.0, 0.0, &BELTS, &RUGGED);
     let mut sum = [0.0; 8];
     for k in 0..24 {
@@ -153,7 +153,7 @@ fn main() {
     let mut free: Vec<(V3, f64)> = crew.fill(first.len(), |k| refined(drawn(first[k].1), &mut Stream::new(first[k].1 as u32, 3), freer));
     free.retain(|f| f.1 <= 1.0);
     println!("\nlevel under the gate, freer round it: {} spots; those most unlike one another, and how unlike", free.len());
-    for (at, apart) in unlike(&free, world::map::own::Carved { ranges: RANGES, spurs: SPURS, gullies: 1.0 }.at(), 16) {
+    for (at, apart) in unlike(&free, world::map::own::Carved { ranges: RANGES, spurs: SPURS, gullies: 1.0, spot: 0 }.at(), 16) {
         println!("[{:.2}, {:.2}, {:.2}]  {apart:.3}  own {:.2}  region {:.1}", at[0], at[1], at[2], steepest(at, 1.0, &OWN, 16)[5], region(at)[5]);
         let s = shape(at);
         for (k, r) in SEEN.iter().enumerate() {

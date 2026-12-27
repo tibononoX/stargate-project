@@ -41,7 +41,7 @@ struct Where {
 }
 impl<'a> Underfoot<'a> {
     pub fn new(plan: &'a MapPlan, map: &'a GlobeMap, planes: &'a Planes, held: bool) -> Underfoot<'a> {
-        let own = Own::new(map.radius_km, Carved::of(map, held));
+        let own = Own::new(map.radius_km, Carved::of(map, held, plan.seed));
         let bend = |n: i32| BENDS.iter().enumerate().fold(0.0, |s, (k, (i, by))| s + 2.0 * by * Own::SIZES[*i] * (own.lattice(*i, BENDS_SALT + 2 * k as i32 + n) - 0.5));
         Underfoot { plan, map, planes, held, lists: Lists::default(), kept: Vec::new(), bends: [bend(0), bend(1)] }
     }
