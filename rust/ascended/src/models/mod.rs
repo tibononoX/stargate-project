@@ -11,6 +11,7 @@ pub enum Model {
     Gate,
     Dhd,
     Jumper,
+    Teltak,
     Man,
     Thing,
 }
@@ -91,6 +92,21 @@ const JUMPER: &[Seen] = &[
     seen("From under", [150.0, -9.0, 16.0], [0.0, 1.5, 0.0], FLYING),
     seen("Its belly", [-40.0, -28.0, 4.6], [0.0, -0.1, 1.6], FLYING),
 ];
+/// The Tel'tak's, from its wings' foot under its middle, its nose to +z, its port side to +x.
+const TELTAK: &[Seen] = &[
+    view("Aslant", [42.0, 16.0, 31.0], [0.0, 3.6, 0.0]),
+    view("In front", [0.0, 6.0, 24.0], [0.0, 3.6, 1.0]),
+    view("Its side", [90.0, 3.0, 28.0], [0.0, 3.8, 0.0]),
+    view("Behind", [180.0, 10.0, 25.0], [0.0, 3.8, -2.0]),
+    view("Behind, aslant", [142.0, 26.0, 29.0], [0.0, 3.4, -1.0]),
+    view("From above", [0.0, 78.0, 32.0], [0.0, 3.0, 0.0]),
+    view("From under", [24.0, -26.0, 27.0], [0.0, 2.4, 0.0]),
+    view("Its windshield", [28.0, 20.0, 7.0], [0.3, 3.7, 6.6]),
+    view("Its brow", [58.0, 26.0, 9.5], [1.6, 4.0, 3.4]),
+    view("Its gold, close up", [82.0, 22.0, 5.0], [2.7, 4.3, -1.2]),
+    view("Its back, close up", [180.0, 14.0, 7.5], [0.0, 5.0, -6.0]),
+    view("A wing", [62.0, 30.0, 9.0], [5.0, 0.9, -0.6]),
+];
 /// A thing's, from its ball's middle, in its ball's radii (`shown::Shown::aim`).
 const THING: &[Seen] = &[
     view("Aslant", [30.0, 14.0, 3.4], [0.0; 3]),
@@ -100,12 +116,13 @@ const THING: &[Seen] = &[
 ];
 
 impl Model {
-    pub const ALL: [Model; 5] = [Model::Gate, Model::Dhd, Model::Jumper, Model::Man, Model::Thing];
+    pub const ALL: [Model; 6] = [Model::Gate, Model::Dhd, Model::Jumper, Model::Teltak, Model::Man, Model::Thing];
     pub fn name(self) -> &'static str {
         match self {
             Model::Gate => "The gate",
             Model::Dhd => "The DHD",
             Model::Jumper => "The puddle jumper",
+            Model::Teltak => "The Tel'tak",
             Model::Man => "The man",
             Model::Thing => "A rock or a small plant",
         }
@@ -115,6 +132,7 @@ impl Model {
             Model::Gate => GATE,
             Model::Dhd => DHD,
             Model::Jumper => JUMPER,
+            Model::Teltak => TELTAK,
             Model::Man => MAN,
             Model::Thing => THING,
         }
@@ -125,6 +143,7 @@ impl Model {
             Model::Gate => [0.4, 40.0],
             Model::Dhd | Model::Man => [0.4, 12.0],
             Model::Jumper => [0.4, 60.0],
+            Model::Teltak => [0.4, 90.0],
             Model::Thing => [0.1, 30.0],
         }
     }
@@ -133,7 +152,7 @@ impl Model {
         match self {
             Model::Gate => &[Layer::Gate],
             Model::Dhd => &[Layer::Dhd],
-            Model::Jumper => &[Layer::Jumper],
+            Model::Jumper | Model::Teltak => &[Layer::Jumper],
             Model::Man => &[Layer::Person],
             Model::Thing => &[Layer::Rocks, Layer::Plants],
         }

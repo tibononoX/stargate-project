@@ -1,0 +1,15 @@
+//! The Tel'tak's colours (docs/TELTAK_PLAN.md): a blue-grey stone of a metal, its engraved lines paler, dull gold in its inlays, a bluer nose.
+use crate::jumper::V3;
+
+pub const HULL: V3 = [0.40, 0.425, 0.47];
+pub const PALE: V3 = [0.53, 0.55, 0.61];
+/// The strips that edge its inlays and its corners.
+pub const EDGE: V3 = [0.31, 0.33, 0.37];
+pub const NOSE: V3 = [0.35, 0.40, 0.56];
+pub const GOLD: V3 = [0.56, 0.47, 0.29];
+/// Its windows' frames; its underside; the dark between its parts; its panes; the signs in its side windows.
+pub const FRAME: V3 = [0.24, 0.25, 0.29];
+pub const BELLY: V3 = [0.25, 0.265, 0.30];
+pub const DARK: V3 = [0.05, 0.052, 0.06];
+pub const PANE: V3 = [0.09, 0.10, 0.12];
+pub const SIGNS: V3 = [0.50, 0.48, 0.42];

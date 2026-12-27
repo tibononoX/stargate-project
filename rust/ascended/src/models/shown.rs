@@ -3,6 +3,7 @@
 use std::time::Instant;
 
 use desk::posed::Posed;
+use desk::shipped::Craft;
 use draw::layers::{LAYERS, Layers};
 use forms::dhd::told::SPOT;
 use forms::jumper::{bulkhead, pods, ramp, weapons};
@@ -149,6 +150,10 @@ impl Shown {
     }
     /// The jumper's look now.
     pub fn look_of_ship(&self) -> forms::jumper::told::Look {
+        // (The Tel'tak's own foot is its frame's, and nothing of it moves or is lit yet.)
+        if self.model == Model::Teltak {
+            return forms::jumper::told::Look { lift: 0.0, power: [0.0; 2], panels: None, dials: None, drive: 0.0, turn: 0.0, pods: 0.0, door: 0.0, head: 0.0, weapons: 0.0 };
+        }
         let one = |on: bool| if on { 1.0 } else { 0.0 };
         let [aft, cockpit, sides, dash] = self.ship.lamps.map(one);
         let [ramp, door, pods, weapons] = self.ways.map(|w| w.at);
@@ -172,9 +177,9 @@ impl Shown {
         Some(match self.model {
             Model::Gate => Stands { at: [0.0; 2], foot: 0.0, up: Posed { whole: self.before < 2, ..Posed::default() }.gate_high(), turn: 0.0 },
             Model::Dhd => Stands { at: [SPOT[0], SPOT[1]], foot: v.flown.dhd_foot()?, up: forms::dhd::mesh::STANDS, turn: SPOT[2] },
-            Model::Jumper => {
+            Model::Jumper | Model::Teltak => {
                 let b = &v.flown.ship.as_ref()?.flying.ship;
-                let ([x, y, z], up) = (sim::views::foot_of(b), if self.flies() { FLIES } else { STANDS });
+                let ([x, y, z], up) = (sim::views::foot_of(b), self.look_of_ship().lift);
                 Stands { at: [x, z], foot: y, up, turn: desk::piloting::SPOT.1 }
             }
             Model::Man => Stands { at: FRONT, foot: land(FRONT)?, up: 0.0, turn: 0.0 },
@@ -230,7 +235,8 @@ impl Shown {
         let [top, bottom] = if g.locked { LOCK } else { [0.0; 2] };
         let gate = desk::gated::Doing { ring: g.ring, lock_top: top, lock_bottom: bottom, lit: g.lit.min(8) as i32, lock_lit: g.lit > 8 };
         let man = stands.filter(|_| self.model == Model::Man).map(|s| ([s.at[0], s.foot, s.at[1]], s.turn));
-        v.flown.posed = Some(Posed { ship: Some(self.look_of_ship()), level: self.ship.level, gate: Some(gate), whole: self.before < 2, dhd: Some(self.dhd_lit), man });
+        let craft = if self.model == Model::Teltak { Craft::Teltak } else { Craft::Jumper };
+        v.flown.posed = Some(Posed { ship: Some(self.look_of_ship()), craft, level: self.ship.level, gate: Some(gate), whole: self.before < 2, dhd: Some(self.dhd_lit), man });
         let thing = stands.filter(|_| self.model == Model::Thing).zip(Thing::of(v, self.kind));
         let south = crate::stood::south(v.flown.over.place());
         let shown = thing.map(|(s, t)| desk::lying::ShownThing { kind: self.kind, at: FRONT, foot: s.foot, size: t.size, turn: 0.0, model: None, south });

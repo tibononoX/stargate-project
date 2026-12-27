@@ -17,6 +17,8 @@ use crate::personed::Personed;
 pub struct Posed {
     /// The jumper's look, its floor's height over its foot in it (`lift`); its drive lit, it is in flight mode.
     pub ship: Option<Look>,
+    /// Which ship stands where the jumper does.
+    pub craft: crate::shipped::Craft,
     /// The level the jumper is drawn at, 0 its finest, 3 its coarsest; none: by its size on the screen.
     pub level: Option<usize>,
     pub gate: Option<Doing>,

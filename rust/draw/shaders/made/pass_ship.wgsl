@@ -1,7 +1,38 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls/ship, made/flora, made/globe, ship
+//! uses: falls/ship, made/flora, made/globe, metal, ship, teltak
 
 var<private> v_at: vec3f;
+
+// The Tel'tak's hull, its gold and its signs as the light falls on them.
+fn teltak_(mat: i32, col_in: vec3f, n_in: vec3f) -> vec3f {
+  let px: f32 = pixel();
+  let stone: HullStone_ = hullStone_(v_at, px);
+  let n: vec3f = metalOut_(n_in, stone.slope);
+  var col: vec3f = col_in;
+  if (mat == 21) {
+    // (A wall, darker to its foot.)
+    if (v_how_ship.y < -0.5) {
+      col *= mix(0.5, 0.95, clamp(v_local_ship.y / max(v_local_ship.w, 1e-4), 0.0, 1.0));
+    }
+    return paint_ship(col * stone.tone, n, 1.0);
+  }
+  let l: vec2f = v_local_ship.xy;
+  if (mat == 23) {
+    return paint_ship(mix(vec3f(0.05, 0.055, 0.07), col, signs_(l, px)), n, 1.0);
+  }
+  // (Its sheet's two ways here, from how both go from one pixel to the next.)
+  let lx: vec2f = dpdx(l);
+  let ly: vec2f = dpdy(l);
+  let turned: f32 = lx.x * ly.y - lx.y * ly.x;
+  let one: f32 = select(1.0 / turned, 0.0, abs(turned) < 1e-14);
+  let along: vec3f = (dpdx(v_at) * ly.y - dpdy(v_at) * lx.y) * one;
+  let down: vec3f = (dpdy(v_at) * lx.x - dpdx(v_at) * ly.x) * one;
+  let g: Inlay_ = inlay_(l, px);
+  let leans: vec3f = normalize(n + along * g.lean.x + down * g.lean.y);
+  col = mix(col * g.tone * mix(vec3f(1.0), stone.tone, 0.6), vec3f(0.10, 0.085, 0.06), 0.88 * g.groove);
+  // (Metal: the light of the strongest and of the sky in it, coloured as it is.)
+  return paint_ship(col, leans, 1.8 * (1.0 - g.groove));
+}
 
 fn main_() {
   if (shp.u_pass == 1 || shp.u_pass == 3) {
@@ -48,6 +79,11 @@ fn main_() {
     let seen_ship: vec3f = sky_ship(r, 0.0) + fallsShip_().direct * pow(max(dot(r, fallsShip_().to), 0.0), 400.0) * 64.0 * sunShip_;
     let shows: f32 = mirror + tint * (1.0 - mirror);
     o = vec4f(seen__ship(seen_ship * mirror + reflects(col) * (open__ship(n) + besideShip_(n) + lamps_(n)) * tint * (1.0 - mirror), shows), shows);
+    return;
+  }
+  // (The Tel'tak's: teltak.wgsl.)
+  if (mat >= 21) {
+    o = vec4f(teltak_(mat, col, n), 1.0);
     return;
   }
   // (Its hull's paint: `worn_ship` below.)

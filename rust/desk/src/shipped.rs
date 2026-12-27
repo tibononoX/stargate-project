@@ -1,4 +1,4 @@
-//! The puddle jumper drawn where it is (`forms::jumper`): its model at the level of detail its size on the screen asks for, given to the scene
+//! The puddle jumper drawn where it is (`forms::jumper`), or another ship in its place (`Craft`): its model at the level of detail its size on the screen asks for, given to the scene
 //! once a level; each frame today's draw list (`told::Room`: its own picture from the sun when that has changed, its shadow in the sun's near
 //! map, its solid parts, its panes, its glows) laid in the scene's blocks, a block a draw.
 use base::jobs::{Asked, Need, Pool, State};
@@ -8,6 +8,7 @@ use forms::jumper::hull::{Jumper, level_for, make_jumper};
 use forms::jumper::mesh::indexed;
 use forms::jumper::shape::SHAPE;
 use forms::jumper::told::{Eye, Look, Parked, Part, Pass, Room, Step, WorldLight, glows, head_glow};
+use forms::teltak::make_teltak;
 
 use crate::card::Card;
 
@@ -18,9 +19,32 @@ pub struct Seen {
     pub px: f64,
     pub size: (f64, f64),
 }
+/// Which ship is drawn: play has the jumper alone; the Tel'tak is the Model Viewer's (`posed.rs`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Craft {
+    #[default]
+    Jumper,
+    Teltak,
+}
+impl Craft {
+    pub fn made(self, level: usize) -> Jumper {
+        match self {
+            Craft::Jumper => make_jumper(&SHAPE, level),
+            Craft::Teltak => make_teltak(level),
+        }
+    }
+    /// How far from its foot any of it reaches, m, ramp, pods and weapons out: the jumper some 11 m long, 4.6 m high; the Tel'tak 18 m, 8.6 m.
+    pub fn reach(self) -> f64 {
+        match self {
+            Craft::Jumper => 12.0,
+            Craft::Teltak => 14.0,
+        }
+    }
+}
 /// A level made on a thread of the jobs: its model, its meshes as the card is given them, the windshield's signs' picture.
 type Made = (Jumper, Vec<(usize, Vec<f32>, Vec<u32>)>, Vec<u8>);
 pub struct Shipped {
+    craft: Craft,
     made: [Option<Jumper>; 4],
     given: [bool; 4],
     /// The level its size on the screen asks for.
@@ -40,7 +64,7 @@ pub struct Shipped {
 }
 impl Default for Shipped {
     fn default() -> Shipped {
-        Shipped { made: Default::default(), given: [false; 4], level: 3, pinned: None, room: Room::new(), asked: Default::default(), brought: Default::default(), cast: None, before: None, still: 0.0, alone: false }
+        Shipped { craft: Craft::Jumper, made: Default::default(), given: [false; 4], level: 3, pinned: None, room: Room::new(), asked: Default::default(), brought: Default::default(), cast: None, before: None, still: 0.0, alone: false }
     }
 }
 /// A mesh's own number among the scene's: its level's hundred, then its part.
@@ -126,6 +150,12 @@ impl Shipped {
     pub fn level(&self) -> usize {
         self.level
     }
+    /// The ship to draw from now on: another than before, all of it is made anew.
+    pub(crate) fn shows(&mut self, craft: Craft) {
+        if self.craft != craft {
+            *self = Shipped { craft, pinned: self.pinned, alone: self.alone, ..Shipped::default() };
+        }
+    }
     /// A frame: where it is parked and how it is shown, the sun's way on the chart, the light where it is, the view of the sun's map drawn this frame, the near one or the other
     /// sun's (none: it casts nothing there), the eye (none: out of the view).
     #[allow(clippy::too_many_arguments)]
@@ -150,10 +180,11 @@ impl Shipped {
         let wanted = self.level;
         if self.made[wanted].is_none() {
             if now {
-                self.made[wanted] = Some(make_jumper(&SHAPE, wanted));
+                self.made[wanted] = Some(self.craft.made(wanted));
             } else if self.asked[wanted].is_none() {
+                let craft = self.craft;
                 self.asked[wanted] = Some(pool.ask(Need::Ahead, move |_| {
-                    let ship = make_jumper(&SHAPE, wanted);
+                    let ship = craft.made(wanted);
                     let meshes = meshes(wanted, &ship);
                     (ship, meshes, glyph_picture())
                 }));

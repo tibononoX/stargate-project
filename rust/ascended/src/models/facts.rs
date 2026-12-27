@@ -1,18 +1,21 @@
-//! What is known of a model shown: how big it is, of how many triangles; the jumper's four levels counted on the pool, the once; a rock's or a
+//! What is known of a model shown: how big it is, of how many triangles; a ship's four levels counted on the pool, the once; a rock's or a
 //! plant's middle and reach.
 use base::jobs::{Asked, Need, Pool, State};
-use forms::jumper::hull::{Jumper, make_jumper};
+use desk::shipped::Craft;
+use forms::jumper::hull::Jumper;
 use forms::jumper::mesh::STRIDE;
-use forms::jumper::shape::{SHAPE, size};
+use forms::jumper::shape::size;
 
 use super::Model;
 use crate::view::View;
 
-/// The jumper's triangles at each level, once counted.
+/// A ship's triangles at each level, once counted, and how big it is.
 #[derive(Default)]
 pub struct Counted {
-    asked: Option<Asked<[usize; 4]>>,
+    of: Craft,
+    asked: Option<Asked<([usize; 4], [f64; 3])>>,
     pub levels: Option<[usize; 4]>,
+    size: [f64; 3],
 }
 
 fn triangles(j: &Jumper) -> usize {
@@ -21,13 +24,19 @@ fn triangles(j: &Jumper) -> usize {
     parts.map(Vec::len).sum::<usize>() / STRIDE / 3
 }
 impl Counted {
-    pub fn beat(&mut self, pool: &Pool) {
+    pub fn beat(&mut self, of: Craft, pool: &Pool) {
+        if self.of != of {
+            *self = Counted { of, ..Counted::default() };
+        }
         if self.levels.is_some() {
             return;
         }
-        let asked = self.asked.get_or_insert_with(|| pool.ask(Need::Ahead, |_| core::array::from_fn(|k| triangles(&make_jumper(&SHAPE, k)))));
-        if let State::Done(levels) = asked.take() {
-            (self.levels, self.asked) = (Some(levels), None);
+        let asked = self.asked.get_or_insert_with(|| pool.ask(Need::Ahead, move |_| {
+            let all: [Jumper; 4] = core::array::from_fn(|k| of.made(k));
+            (all.each_ref().map(triangles), forms::teltak::size(&all[0]))
+        }));
+        if let State::Done((levels, size)) = asked.take() {
+            (self.levels, self.size, self.asked) = (Some(levels), size, None);
         }
     }
 }
@@ -71,9 +80,15 @@ pub fn of(model: Model, view: &View, (counted, kind): (&Counted, usize)) -> Vec<
         Model::Gate => vec![("Size", "6.7 m across".into()), ("Made of", count(view.flown.gated.as_ref().map(desk::gated::Gated::triangles)))],
         Model::Dhd => vec![("Made of", count(view.flown.gated.as_ref().and_then(|g| g.dhd.as_ref()).map(desk::dhded::Dhded::triangles)))],
         Model::Man => vec![("Made of", count(view.flown.walking.person.as_ref().map(desk::personed::Personed::triangles)))],
-        Model::Jumper => {
-            let [long, wide, tall, _] = size();
-            let mut all = vec![("Size, its pods in", format!("{long} m long, {wide} m wide, {tall} m tall"))];
+        Model::Jumper | Model::Teltak => {
+            let mut all = Vec::new();
+            if model == Model::Jumper {
+                let [long, wide, tall, _] = size();
+                all.push(("Size, its pods in", format!("{long} m long, {wide} m wide, {tall} m tall")));
+            } else if counted.levels.is_some() {
+                let [long, wide, tall] = counted.size;
+                all.push(("Size, its wings out", format!("{long} m long, {wide} m wide, {tall} m tall")));
+            }
             match counted.levels {
                 Some(l) => all.push(("Triangles by level", l.map(thousands).join(" · "))),
                 None => all.push(("Triangles by level", "counting…".into())),

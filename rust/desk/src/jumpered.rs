@@ -8,9 +8,6 @@ use sim::aboard::lamps::{InCabin, SpaceLit, cabin_for, lamps_dimmed, outside_lux
 use crate::card::Card;
 use crate::shipped::Seen;
 
-/// How far from its foot any of it reaches, m, ramp, pods and weapons out: some 11 m long, 4.6 m high.
-const REACH: f64 = 12.0;
-
 impl crate::flown::Flown {
     /// The light on the jumper kept from its planet's middle, out of the air, and the sun's way there on the chart; none under that, where it has
     /// the land's. (Lit as the land under it, it was black, and its cabin, wherever that land had its night: ticket 97.)
@@ -100,6 +97,8 @@ impl crate::flown::Flown {
         let parked = Parked { at: sim::views::foot_of(b), turn: matrix_of(b.q) };
         // (Parked, its ramp down and its door open, as today's has it; flown, its ramp up.)
         let mut look = self.ship_look(b).unwrap_or(Look { lift: STANDS, power: [0.0; 2], panels: None, dials: None, drive: b.drive, turn: 0.0, pods: b.pods.at, door: 1.0, head: 0.0, weapons: 0.0 });
+        let craft = self.posed.unwrap_or_default().craft;
+        shipped.shows(craft);
         shipped.pinned = self.posed.and_then(|p| p.level);
         // (Its lamps dimmed by the light outside, as today's: at night a few hundredths of what they give by day. Drawn full, its cabin was
         // white at night: the owner, 2026-12-22, "jumper light is overly bright".)
@@ -123,7 +122,7 @@ impl crate::flown::Flown {
         let map = self.over.suns.cast();
         // (Drawn into the view only where the eye sees it: its ball, whichever way it is turned, out of the view or behind hills and thick woods, and it
         // only casts. From inside it, always.)
-        let seen = self.sight.shows(parked.at, REACH).then_some(&eye);
+        let seen = self.sight.shows(parked.at, craft.reach()).then_some(&eye);
         // (It stood still on its chart there, and the near map's own grain speckled its rim, till another world's frame took it: 2026-12-25.)
         shipped.alone = space.is_some();
         shipped.beat((card, pool, self.whole), scene, (&parked, &look), sun, &lit, map.as_ref().map(|(k, see)| (*k, see)), seen)
