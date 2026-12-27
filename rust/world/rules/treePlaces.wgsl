@@ -1,6 +1,6 @@
 // Where trees and things stand, and what each is: ours since 2026-12-22 (the plant maker's slice 2, docs/plant-maker-plan/04), taken whole
 // from tools/today/modules.mjs's made text (today's treePlaces.glsl), to grow each world's own kinds. Today's lines kept as they were.
-//! uses: bamboo, bound, bushPlaces, creepPlaces, fromHigh, herbPlaces, kit, made/blocks, made/cover, made/globe, made/ground, made/inputs, made/look, made/relief, made/sky, made/treeStands, made/turf, stonePlaces, sums, world
+//! uses: bamboo, bound, bushPlaces, creepPlaces, fromHigh, herbPlaces, kit, made/blocks, made/cover, made/globe, made/ground, made/inputs, made/look, made/relief, made/sky, made/treeStands, made/turf, soils, stonePlaces, sums, world
 
 // Its way out of the planet where a thing may be (its relief's point q's): its fresh craters' blocks there (relief.ts craterBlocks).
 var<private> thingUp_: vec3f = vec3f(0.0, 1.0, 0.0);
@@ -81,7 +81,8 @@ fn mayBe(q: vec3f, wood: f32, u_in: f32, shape: f32) -> i32 {
   if (takes(&u, 0.08 * (0.2 + 0.8 * smoothstep(0.5, 0.75, stony)))) {
     return 20;
   }
-  if (takes(&u, 0.094 * wood * smoothstep(0.42, 0.62, lookAt_(27, LOOK27_, q, 41)))) {
+  // (Offered 0.7 where the land has its own forms: all of them kept in a wood's damp low places, as many as before elsewhere, `fernsKept_`.)
+  if (takes(&u, select(0.094, 0.7, world_.ownForms_ > 0.0) * wood * smoothstep(select(0.42, 0.24, world_.ownForms_ > 0.0), select(0.62, 0.44, world_.ownForms_ > 0.0), lookAt_(27, LOOK27_, q, 41)))) {
     return 10;
   }
   if (takes(&u, 0.015 * (0.12 + 0.6 * wood * smoothstep(0.5, 0.7, lookAt_(10, LOOK10_, q, 38))))) {
@@ -110,6 +111,10 @@ fn gumsBy(wets: f32) -> f32 {
 // A cover's own in a bush's or a tuft's place (thingPlaces.ts ofCover: the same); a world's own bushes in today's bushes'
 // (bushPlaces.wgsl), its small plants in theirs (herbPlaces.wgsl).
 fn ofCover(kind: i32, cover: i32, k: f32) -> i32 {
+  // (Ferns in the place of its berries, tufts and flowers where a wood's floor is low and damp: woodland.wgsl.)
+  if (dell_ > 0.17 && (kind == 13 || kind == 18 || kind == 19 || kind == 20) && k < dampOfWoods_()) {
+    return herbOf_(10, cover);
+  }
   return herbOf_(ofCoverOwn_(kind, cover, k), cover);
 }
 fn ofCoverOwn_(kind_in: i32, cover: i32, k_in: f32) -> i32 {
@@ -209,6 +214,14 @@ fn smallNestKept_(q: vec3f, cover: i32, rock: f32) -> f32 {
   return 0.28 * (1.0 - rock) * smoothstep(0.5, 0.72, lookAt_(7, LOOK7_, q, 6170));
 }
 
+// How many of the ferns offered (`mayBe`) are kept: thick in a wood's damp dells and pits (woodland.wgsl), few between them.
+// Lush in stretches some 100 m across too, wherever they lie, and some damp places with few, so that no wood is the same all over (the owner, 2026-12-27).
+fn lushHere_(q: vec3f) -> f32 { return 0.7 * lookAt_(16, LOOK16_, q, 46) + 0.3 * lookAt_(7, LOOK7_, q, 31); }
+fn fernsKept_(q: vec3f) -> f32 {
+  if (world_.ownForms_ <= 0.0) { return 1.0; }
+  let lush: f32 = lushHere_(q);
+  return mix(0.05, 1.0, max(dampOfWoods_() * mix(0.3, 1.0, smoothstep(0.28, 0.42, lush)), smoothstep(0.52, 0.64, lush)));
+}
 // (As today's were kept.)
 fn keptToday_(kind: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f32, big: f32, cover: i32, summer: f32, rock: f32, wets: f32, near: f32, clump: f32) -> f32 {
   if (isBare() > 0.5 && (kind == 0 || kind == 9 || kind == 10 || kind == 14 || kind == 15 || kind == 16 || kind == 17 || kind == 18 || kind == 19 || kind == 20 || kind == 21 || kind == 22 || kind == 23 || kind == 24 || kind == 25 || kind == 26 || kind == 27 || kind == 28 || kind == 29 || kind == 30 || kind == 31 || kind == 32 || kind == 33 || kind == 34 || kind == 35 || kind == 36 || kind == 37 || kind == 38 || kind == 39 || kind == 40 || kind == 41 || kind == 42)) {
@@ -233,7 +246,8 @@ fn keptToday_(kind: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f
     } else {
       t2_ = 0.0;
     }
-    return t2_;
+    // (Thick in a wood's damp dells and pits, few between them.)
+    return t2_ * fernsKept_(q);
   }
   if (kind == 9 || kind == 17) {
     return select(0.0, trees, woodedOf_(cover) > 0.0);
