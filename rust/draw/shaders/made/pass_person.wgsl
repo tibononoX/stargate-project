@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/shade, falls/suns, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, ship
+//! uses: falls, falls/lamps, falls/shade, falls/suns, falls/teltak, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, ship
 
 var<private> v_at: vec3f;
 
@@ -16,9 +16,11 @@ fn main_() {
   let way: vec3f = normalize(v_at - fr.u_eyeAt);
   // (In the jumper, what comes in to him there, and its lamps.)
   let aboard_: bool = prs.u_there > 1.5;
+  // (Those of the Tel'tak by the gate: u_there 3.)
+  let landed_: bool = prs.u_there > 2.5;
   // What stands in the way of the light.
   var open_: f32 = 1.0;
-  if (!aboard_) {
+  if (!aboard_ || landed_) {
     open_ = openAt(v_at, n);
     // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
     open_ *= v_shine_person.w;
@@ -31,7 +33,9 @@ fn main_() {
   // low sun's wash gone with its light.)
   var l: Falls_ = fallsHere_();
   var its_: vec3f = vec3f(0.0);
-  if (aboard_) {
+  if (landed_) {
+    l = fallsTeltak_(v_at, n, &its_);
+  } else if (aboard_) {
     l = fallsAboard_(v_at, n, v_shine_person.w, &its_);
   }
   var beside_: vec3f = vec3f(0.0);

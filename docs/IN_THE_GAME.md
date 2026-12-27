@@ -27,7 +27,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Trees of each world's own species**: grown from the world's seed, with ages, old giants and dead wood; stumps, uprooted trees, driftwood and termite mounds on the ground
 - **Forests seen from the ground to orbit**: they hold all the way up
 - **Grass that bends as you walk**: each world's own kinds, bent by the wind and by who walks there
-- **Bushes, reeds, cacti and mushrooms**: forty forms of bush, some in thickets, small plants, climbers, bamboo, each only where its winters and summers let it live; waxed leaves shine near
+- **Bushes, flowers, cacti and mushrooms**: forty forms of bush, some in thickets, lilies, tulips, orchids and other flowers in each world's own colours, whole fields of them in their season, climbers, bamboo, each only where its winters and summers let it live; waxed leaves shine near
 - **Creeping plants over woods and gates**: up the gate and its DHD too, each world's own amount, leaves and colours; the gate's first opening cuts what is in its way
 - **Plants that follow the seasons**: by the world's own year: leaves turn and fall, meadows go to straw, some creepers go crimson; in winter snow lies on trees and bushes
 - **Plants that glow at night**: on some worlds, trees, creepers, ferns, bushes or mushrooms give a faint light of their own, all in one hue, and light what is near them; on most, none do
@@ -62,16 +62,16 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 6. Spaceships
 
-- **Fly from the ground to other worlds**: hover, flight and space, with no cut
+- **Fly from the ground to other worlds**: hover, flight and space, with no cut; in space the mode key keeps its speed, and its orbit is shown on the glass and on the planet itself
 - **Get up and walk about in flight**: walk in, sit, get up; its floor holds as it flies
-- **Coast in orbit**: in space the mode key keeps its speed, and its orbit is shown on the glass and on the planet itself
 - **Fly to a star or another planet quickly and smoothly**, over lines that rush by beneath the ship; every star, planet and moon is in the list of places, nested, with a screen of details
 - **Any lever, pedal or stick can be bound as a button**
 - **Speed, height and places on the glass**: heading and a ladder of angles too, shown on the windshield; the greatest canyons, peaks and volcanoes named; near a star, how high one is over it
-- **Screens to choose where to go**: the jumper itself, what lies under it, and marks of your own that are kept; under a gear, the jumper's options: ground avoidance, brightness, names over worlds
+- **Screens to choose where to go**: the jumper itself, the body that holds it (its star too), and marks of your own that are kept; under a gear, the jumper's options: ground avoidance, brightness, names over worlds, the bodies' orbits
 - **It lands itself at the place you pick**: it brings itself in; any touch gives it back
 - **Seen from outside, pods that open**: the camera trails it and leans with it; drive pods and weapon bays open and close as on the show
-- To come: the last polish of the glass (The jumper's HUD); a cargo ship beside the gate (The Tel'tak); landing spots shown on the land (Flying better)
+- **A Goa'uld cargo ship by the gate**: the Tel'tak stands on its left; its hatch and its hold's door open, and one walks through it to its cockpit. It is not flown yet
+- To come: the last polish of the glass (The jumper's HUD); landing spots shown on the land (Flying better)
 
 ## 7. The sound
 

@@ -89,7 +89,7 @@ fn tiled(room: &mut Room, _: &Wanted<'_>) {
     room.stones.clear();
     for l in &lying {
         let (at, lean) = l.on(p, chart);
-        sorted(Far { lain: lain(l, at, lean), more: [l.chance as f32, l.wooded as f32, *reach, 0.0] }, (&mut room.sown, &mut room.stones));
+        sorted(Far { lain: lain(l, at, lean), more: [l.chance as f32, l.wooded as f32, reach.min(l.far as f32), 0.0] }, (&mut room.sown, &mut room.stones));
     }
     room.lying = lying;
     // (The ball they lie in: round their middle, and as high again as the biggest.)

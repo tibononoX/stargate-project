@@ -33,6 +33,8 @@ pub struct Seen {
     pub far: f64,
     pub at: [f64; 3],
     pub asks: Asks,
+    /// So high a view, degrees, as from where somebody's eye is in the game; else through the longer lens.
+    pub high: Option<f64>,
 }
 const AS_IT_IS: Asks = Asks { flying: None, pods: None, ramp: None, weapons: None };
 // (What a view shows of it out, the rest that would hide it in.)
@@ -42,7 +44,7 @@ const PODS_IN: Asks = Asks { pods: Some(false), ramp: Some(false), weapons: Some
 const FLYING: Asks = Asks { flying: Some(true), ramp: Some(false), ..AS_IT_IS };
 const WEAPONS: Asks = Asks { pods: Some(false), ramp: Some(false), weapons: Some(true), ..AS_IT_IS };
 const fn seen(name: &'static str, [round, lift, far]: [f64; 3], at: [f64; 3], asks: Asks) -> Seen {
-    Seen { name, round, lift, far, at, asks }
+    Seen { name, round, lift, far, at, asks, high: None }
 }
 const fn view(name: &'static str, eye: [f64; 3], at: [f64; 3]) -> Seen {
     seen(name, eye, at, AS_IT_IS)
@@ -113,8 +115,11 @@ const TELTAK: &[Seen] = &[
     aloft("Its gold, close up", [82.0, 22.0, 6.8], [3.7, 5.9, -1.6]),
     aloft("Its back, close up", [180.0, 14.0, 10.2], [0.0, 6.8, -8.2]),
     aloft("A wing", [62.0, 30.0, 12.2], [6.8, 1.2, -0.8]),
-    landed("Its cockpit", [177.0, 7.0, 3.0], [0.0, 4.85, 8.9], false),
-    landed("Its cockpit, from in front", [0.0, 21.0, 2.4], [0.0, 4.0, 6.4], false),
+    landed("Its cockpit", [177.0, 7.0, 3.2], [0.0, 4.85, 9.2], false),
+    // (The pilot's eye, to starboard, the copilot's seat to port: a hand's breadth inward of the seat's middle, level: from -0.449, 4.963, 9.121.)
+    Seen { high: Some(53.0), ..aloft("From its pilot's seat", [180.0, -0.5, 0.4], [-0.449, 4.966, 9.521]) },
+    landed("Its cockpit, from in front", [0.0, 15.0, 3.3], [0.0, 4.05, 6.5], false),
+    landed("A red ball", [212.0, 34.0, 0.75], [0.58, 4.24, 9.77], false),
     landed("Its console", [190.0, 18.0, 2.1], [0.0, 4.35, 7.1], false),
     landed("Its pod room, from its cockpit", [0.0, 20.0, 5.6], [0.0, 3.2, 0.3], true),
     landed("Its pod room, to its cockpit", [180.0, -3.0, 4.2], [0.0, 3.9, 4.6], true),
@@ -127,10 +132,10 @@ const TELTAK: &[Seen] = &[
     landed("Its writing", [77.0, 6.0, 1.8], [-2.65, 2.9, -2.3], false),
 ];
 const fn aloft(name: &'static str, [round, lift, far]: [f64; 3], at: [f64; 3]) -> Seen {
-    Seen { name, round, lift, far, at, asks: Asks { flying: Some(true), pods: Some(true), ramp: Some(false), weapons: Some(false) } }
+    seen(name, [round, lift, far], at, Asks { flying: Some(true), pods: Some(true), ramp: Some(false), weapons: Some(false) })
 }
 const fn landed(name: &'static str, [round, lift, far]: [f64; 3], at: [f64; 3], hatch: bool) -> Seen {
-    Seen { name, round, lift, far, at, asks: Asks { flying: Some(false), pods: Some(false), ramp: Some(hatch), weapons: Some(hatch) } }
+    seen(name, [round, lift, far], at, Asks { flying: Some(false), pods: Some(false), ramp: Some(hatch), weapons: Some(hatch) })
 }
 /// A thing's, from its ball's middle, in its ball's radii (`shown::Shown::aim`).
 const THING: &[Seen] = &[

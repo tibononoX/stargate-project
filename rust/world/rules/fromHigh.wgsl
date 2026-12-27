@@ -1,4 +1,4 @@
-//! uses: bound, farPages, landTone, lattice, made/blocks, made/cover, made/globe, made/look, north, relief, soils, winds, world
+//! uses: bound, farPages, fieldsSeen, landTone, lattice, made/blocks, made/cover, made/globe, made/look, north, relief, soils, winds, world
 
 // From high up (plan, part 11, A2 and A3), behind a switch (fr.u_globe.w, 2 more than it is) till the owner has seen it: what is too fine to see of the land is not dropped,
 // its effect is kept. The land's big forms (its crests of 2 to 9 km, up to 2,500 m high where it is all mountains) are lost to a pixel wider than
@@ -641,7 +641,9 @@ fn bareTint(soil: vec3f, stone: vec3f, bared: f32, salt: f32, rain: f32) -> vec3
 }
 
 // A ground's colour c (what it reflects) with its tone: wooded, so much of it under woods; the wetter a little greener.
-fn farMosaic(c: vec3f, d: vec3f, px: f32, wooded: f32) -> vec3f {
+fn farMosaic(c_in: vec3f, d: vec3f, px: f32, wooded: f32) -> vec3f {
+  // (Its flowers' first, their ground's tone over them as over the rest.)
+  let c: vec3f = fieldSeen_(c_in, toneQ_, select(fieldSharesNow_(), fieldShares_, toneFar_), 1.0 - clamp(wooded, 0.0, 1.0), px, (fr.u_toMap * d).y >= 0.0);
   if (fr.u_globe.w < 1.5) {
     return c;
   }
