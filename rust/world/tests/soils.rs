@@ -43,7 +43,7 @@ fn grounds(at: [f64; 2], apart: f64, side: i32, pool: &Pool) -> Vec<(Here, Here)
     all
 }
 
-/// In world 3000's mountains at 22.9 N, 40.4 E: none on ground that lies back, most of the ground on slopes of some 30 degrees, none in the old look.
+/// In world 3000's mountains at 23.5 N, 40.6 E: none on ground that lies back, most of the ground on slopes of some 30 degrees, none in the old look.
 #[test]
 fn steep_slopes_are_stony_and_gentle_ones_are_not() {
     let pool = Pool::for_this_computer();
