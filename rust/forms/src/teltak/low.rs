@@ -4,6 +4,7 @@
 use super::line::{Line, Over, mix, ruled, smooth, straight};
 use super::shape::{metres, round_back};
 use crate::jumper::V3;
+use crate::jumper::mesh::add;
 
 /// The keel's lowest line, from under the nose aft; the line its flank comes down from.
 const KEEL: [V3; 8] =
@@ -21,7 +22,7 @@ const WALL: [V3; 6] = [[3.45, -1.82, 1.3], [3.6, -1.6, -0.6], [3.75, -1.52, -2.3
 const WALL_FOOT: f64 = -2.0;
 const LEDGE: f64 = -1.7;
 /// What the ledge goes out to: the brow's foot, then the lip.
-const LEDGE_OUT: [V3; 6] = [[3.83, -1.7, 1.3], [4.0, -1.72, -0.6], [4.12, -1.7, -2.07], [4.6, -1.7, -4.03], [5.0, -1.68, -6.1], [4.92, -1.68, -8.03]];
+const LEDGE_OUT: [V3; 6] = [[3.82, -1.87, 1.57], [4.0, -1.74, -0.6], [4.12, -1.63, -2.07], [4.6, -1.64, -4.03], [5.0, -1.63, -6.1], [4.92, -1.63, -8.03]];
 /// How far along its line each stretch of the underside begins and ends: the keel's edge by the side, then by the wall as far as the keel goes.
 const ALONG: [f64; 2] = [4.0, 1.45];
 
@@ -69,8 +70,8 @@ pub fn chin() -> Over {
 }
 /// What closes its outer side, up into the nose's.
 pub fn cheek() -> Over {
-    let (a, b) = ([2.27, -1.2, 3.6], [SIDE[0][0] * 0.78, SIDE[0][1] + 0.1, SIDE[0][2] + 0.95]);
-    metres(ruled(straight(a, b), straight([a[0] - 0.17, a[1] + 0.4, a[2]], [b[0] - 0.05, b[1] + 0.2, b[2]])))
+    let foot = [[2.28, -0.76, 2.85], [2.28, -0.93, 3.34], [2.28, -1.2, 3.62], [2.05, -1.14, 4.1], [SIDE[0][0] * 0.78, SIDE[0][1] + 0.1, SIDE[0][2] + 0.95]];
+    metres(ruled(smooth(&foot), smooth(&foot.map(|p| add(p, [-0.2, 0.35, 0.0])))))
 }
 pub fn step() -> Over {
     let edge = Line::through(&EDGE);

@@ -49,6 +49,11 @@ pub struct Sheet {
 /// How near its edge a way out is taken: at a corner where all of it meets there is none.
 const IN: f64 = 0.006;
 
+/// A place kept on its own half of the ship: what is let in at the middle would come out through the other half.
+fn held(p: V3) -> V3 {
+    [p[0].max(0.0), p[1], p[2]]
+}
+
 impl Sheet {
     /// A sheet so many squares along and down, facing the side `out` is on; `middle`: its edge at u = 0 lies on the ship's middle, over which it goes on.
     pub fn new(over: &Over, many: [usize; 2], out: V3, middle: bool) -> Sheet {
@@ -79,7 +84,7 @@ impl Sheet {
         let across = self.many[0] + 1;
         let places = self.places.iter().zip(&self.ways).enumerate().map(|(k, (p, n))| {
             let (u, v) = ((k % across) as f64 / self.many[0] as f64, (k / across) as f64 / self.many[1] as f64);
-            sub(*p, mul(*n, thick(u, v)))
+            held(sub(*p, mul(*n, thick(u, v))))
         });
         Sheet { many: self.many, long: self.long, places: places.collect(), ways: self.ways.iter().map(|n| mul(*n, -1.0)).collect() }
     }
@@ -103,7 +108,7 @@ impl Sheet {
             }
         };
         let n = unit(put(&self.ways));
-        Corner { p: add(put(&self.places), mul(n, h)), n, l: Some(q), lit: None }
+        Corner { p: held(add(put(&self.places), mul(n, h))), n, l: Some(q), lit: None }
     }
     /// The triangle a place is in.
     fn which(&self, q: P2) -> (usize, usize, bool) {

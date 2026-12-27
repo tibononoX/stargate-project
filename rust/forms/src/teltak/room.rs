@@ -2,8 +2,9 @@
 //! plan. Its walls stand up, then lean in to a dark ceiling, gold with signs between plated arches; the slatted platform of its rings in the middle, cocoons by the
 //! walls. In the pictures' unit as the hull is, but for what is told in m.
 use super::cockpit::cockpit;
+use super::marks::REVEAL;
 use super::paint;
-use super::shape::placed;
+use super::shape::{placed, shield_in};
 use crate::jumper::mesh::{Corner, How, Level, Mesh, add, cross, dot, mat, mul, sub, unit};
 use crate::jumper::trig::{cos, sin};
 use crate::jumper::{P2, V3};
@@ -158,11 +159,16 @@ fn shell(f: &Fit) {
         for c in [&[of(2), of(3), top][..], &[of(1), of(2), low], &[of(0), of(1), low, foot]] {
             f.piece(c, middle(5.4), dark);
         }
+        // (And from there to the frame's own edges.)
+        let [high, out, down] = shield_in(REVEAL).map(|p| on(side, p));
+        for c in [[of(2), top, high], [of(2), high, out], [of(2), out, down], [of(2), down, low]] {
+            f.piece(&c, middle(5.4), dark);
+        }
         f.piece(&[foot, low, mid, on(0.0, [0.0, FLOOR, 6.2])], middle(5.0), dark);
         let riser = |x: f64, y: f64| on(side, [x, y, STEP]);
         f.piece(&[riser(0.0, FLOOR), riser(1.88, FLOOR), riser(1.82, UP), riser(0.0, UP)], middle(0.0), dark);
         // (Plated along its edge, as the drawing has it.)
-        f.plated([riser(0.02, FLOOR + 0.1), riser(1.82, FLOOR + 0.1)], [0.17, 0.05], [0.0, 0.0, -1.0]);
+        f.plated([riser(0.02, FLOOR + 0.08), riser(1.82, FLOOR + 0.08)], [0.145, 0.05], [0.0, 0.0, -1.0]);
     }
     let s = SECTIONS[0].1;
     let end = |x: f64, k: usize| on(x, [s[k][0], s[k][1], AFT]);
@@ -259,7 +265,9 @@ fn cocoon(f: &Fit, foot: V3, side: f64) {
             .map(|k| {
                 let a = 2.0 * PI * f64::from(k) / f64::from(round);
                 let out = [cos(a), 0.0, sin(a)];
-                (add(middle, [out[0] * (wide(t) - less), 0.0, out[2] * (wide(t) * 1.12 - less)]), out)
+                // (It leans, and draws in at its head: the way out of it is square to the way up it.)
+                let up = unit(add([-side * 0.68 * t, long, 0.0], mul(out, (wide(t + 0.01) - wide(t - 0.01)) / 0.02)));
+                (add(middle, [out[0] * (wide(t) - less), 0.0, out[2] * (wide(t) * 1.12 - less)]), unit(sub(out, mul(up, dot(out, up)))))
             })
             .collect()
     };
@@ -273,7 +281,14 @@ fn cocoon(f: &Fit, foot: V3, side: f64) {
         let at = |t: f64| (f64::from(k) + t) / f64::from(bands);
         strip(&ring(at(0.0), 0.0), &ring(at(0.88), 0.0), steel);
         if k + 1 < bands {
-            strip(&ring(at(0.86), 0.025), &ring(at(1.02), 0.025), groove);
+            // (A groove in it: down, along, up; but a dark line from further off.)
+            if f.level == 0 {
+                strip(&ring(at(0.88), 0.0), &ring(at(0.9), 0.025), groove);
+                strip(&ring(at(0.9), 0.025), &ring(at(0.98), 0.025), groove);
+                strip(&ring(at(0.98), 0.025), &ring(at(1.0), 0.0), groove);
+            } else {
+                strip(&ring(at(0.88), 0.0), &ring(at(1.0), 0.0), groove);
+            }
         }
     }
     let over = 1.0 - 0.12 / f64::from(bands);

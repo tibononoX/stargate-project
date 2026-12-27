@@ -73,22 +73,22 @@ fn inlay_(l: vec2f, px: f32) -> Inlay_ {
     side = a.c;
   }
   let deep: f32 = side.x;
-  var from: vec3f = side;
+  var run: vec3f = side;
   if (a.own.x < 0.6) {
-    from = select(select(a.c, a.b, a.own.y < 0.66), a.a, a.own.y < 0.33);
+    run = select(select(a.c, a.b, a.own.y < 0.66), a.a, a.own.y < 0.33);
   }
   let some: f32 = step(a.own.x, 0.86);
   let apart_: f32 = 0.066;
-  let t: f32 = fract(from.x / apart_);
+  let t: f32 = fract(run.x / apart_);
   // (None right by the plate's own edge: that has its groove.)
-  let fine: f32 = select(min(t, 1.0 - t) * apart_, 1.0, from.x < 0.5 * apart_);
+  let fine: f32 = select(min(t, 1.0 - t) * apart_, 1.0, run.x < 0.5 * apart_);
   let g1: f32 = grooved_(deep, 0.012, px);
   let g2: f32 = 0.85 * some * grooved_(fine, 0.0065, px);
   let shown: f32 = smoothstep(0.02, 0.006, px);
   let round1: f32 = smoothstep(0.045, 0.015, deep) * (1.0 - g1);
   let round2: f32 = some * smoothstep(0.026, 0.010, fine) * (1.0 - g2) * sign(0.5 - t);
   let tone: f32 = 1.0 + 0.24 * (a.own.y - 0.5);
-  let lean: vec2f = -(0.45 * side.yz * round1 + 0.35 * from.yz * round2) * shown;
+  let lean: vec2f = -(0.45 * side.yz * round1 + 0.35 * run.yz * round2) * shown;
   return Inlay_(tone, max(g1, g2), vec2f(0.94 * lean.x - 0.34 * lean.y, 0.34 * lean.x + 0.94 * lean.y));
 }
 // The signs in its side windows: strokes along and across, on a net, two in three of them there; how much one is there.

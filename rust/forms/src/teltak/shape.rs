@@ -2,7 +2,7 @@
 //! from 43 points of the ship seen in several of them (docs/TELTAK_PLAN.md, "Measured"). In the pictures' own unit; `placed` makes metres of it.
 use super::line::{Along, Line, Over, between, mix, ruled, smooth, straight};
 use crate::jumper::V3;
-use crate::jumper::mesh::add;
+use crate::jumper::mesh::{add, cross, mul, sub, unit};
 use crate::jumper::trig::{cos, sin};
 use base::sums::power;
 use std::cell::RefCell;
@@ -227,6 +227,11 @@ pub fn roof() -> Over {
 }
 pub fn shield() -> Over {
     flat(ROOF_FORE, ROOF_OUT, SHIELD_FOOT, SHIELD_OUT)
+}
+/// The corners of its frame's inner side, port, in the unit: its top on the middle, its top and its foot outward.
+pub fn shield_in(deep: f64) -> [V3; 3] {
+    let n = unit(cross(sub(SHIELD_OUT, ROOF_FORE), sub(ROOF_OUT, ROOF_FORE)));
+    [ROOF_FORE, ROOF_OUT, SHIELD_OUT].map(|p| sub(p, mul(n, deep / SCALE)))
 }
 pub fn facet() -> Over {
     flat(SHIELD_FOOT, SHIELD_OUT, FACET, SHIELD_LOW)

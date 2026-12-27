@@ -11,6 +11,8 @@ use base::sums::length;
 const THIN: f64 = 0.16;
 const LOOSE: f64 = 0.985;
 const FRAME_IN: f64 = 1.05;
+/// How far behind its hull what is let into it goes, at the most, m.
+const LET_IN: f64 = 0.08;
 /// How much of its corners is cut off, a share of its half width and height.
 const CORNERS: P2 = [0.46, 0.42];
 /// How many places along each side the hull's own shape is followed by, and how many ribs the frame has, at each level.
@@ -54,6 +56,10 @@ fn kept(piece: &[At], side: impl Fn(P2) -> f64) -> Vec<At> {
 }
 fn place(c: &At) -> V3 {
     [f64::from(c[0]), f64::from(c[1]), f64::from(c[2])]
+}
+/// The middle of one of a piece's numbers.
+fn mean(p: &[At], k: usize) -> f64 {
+    p.iter().map(|c| f64::from(c[k])).sum::<f64>() / p.len() as f64
 }
 fn area(p: &[At]) -> f64 {
     let sum = (1..p.len().saturating_sub(1)).fold([0.0; 3], |s, k| add(s, crate::jumper::mesh::cross(sub(place(&p[k]), place(&p[0])), sub(place(&p[k + 1]), place(&p[0])))));
@@ -125,7 +131,9 @@ fn skin(pieces: &[Vec<At>], q: P2) -> Option<f64> {
 pub fn hatched(hull: &[f32], room: &[f32], level: Level) -> [Vec<f32>; 3] {
     let ((rest, mut pieces), (mut room, walls)) = (cut(hull), cut(room));
     // (Of the hull's outer side alone: what faces in, or lies edge on, was behind it.)
-    pieces.retain(|p| p.iter().map(|c| c[3]).sum::<f32>() / (p.len() as f32) < -0.12 && p.iter().all(|c| f64::from(c[0]) < -FRAME_IN));
+    let outer: Vec<Vec<At>> = pieces.iter().filter(|p| mean(p, 3) < -0.12 && p.iter().all(|c| f64::from(c[0]) < -FRAME_IN)).cloned().collect();
+    // (And the walls round what is let into it, close behind.)
+    pieces.retain(|p| mean(p, 3) < 0.5 && skin(&outer, [mean(p, 2), mean(p, 1)]).is_some_and(|x| (mean(p, 0) - x).abs() < LET_IN));
     // Round it: the hatch's own sides, and the hole's frame, ribbed, both following the hull where they meet it.
     let (sides, frame) = (Mesh::new(level), Mesh::new(level));
     let [middle, _] = hatch_box();
@@ -137,7 +145,7 @@ pub fn hatched(hull: &[f32], room: &[f32], level: Level) -> [Vec<f32>; 3] {
             let (a, b, t) = (o[k / many], o[(k / many + 1) % 8], (k % many) as f64 / many as f64);
             let q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
             let near = [middle[0] + (q[0] - middle[0]) * 0.996, middle[1] + (q[1] - middle[1]) * 0.996];
-            last = skin(&pieces, near).unwrap_or(last);
+            last = skin(&outer, near).unwrap_or(last);
             wall = skin(&walls, near).unwrap_or(wall);
             (q, [last, wall])
         };
@@ -146,12 +154,17 @@ pub fn hatched(hull: &[f32], room: &[f32], level: Level) -> [Vec<f32>; 3] {
     // Its outer side is the hull that was there; its inner one the room's wall that was, as much further out as it can be.
     let out = (ring.iter().map(|(_, [x, wall])| wall - x).fold(f64::INFINITY, f64::min) - THIN).max(0.0);
     let mut door = Vec::new();
-    for p in &pieces {
-        fan(&mut door, p);
-    }
-    for p in &walls {
-        let moved: Vec<At> = p.iter().map(|c| std::array::from_fn(|i| if i == 0 { c[0] - out as f32 } else { c[i] })).collect();
-        fan(&mut door, &moved);
+    for (of, out) in [(&pieces, 0.0), (&walls, out)] {
+        for p in of {
+            let moved = |c: &At| {
+                let mut c = *c;
+                c[0] -= out as f32;
+                (c[1], c[2]) = ((middle[1] + (f64::from(c[1]) - middle[1]) * LOOSE) as f32, (middle[0] + (f64::from(c[2]) - middle[0]) * LOOSE) as f32);
+                c
+            };
+            let moved: Vec<At> = p.iter().map(moved).collect();
+            fan(&mut door, &moved);
+        }
     }
     for (k, (p, [px, pw])) in ring.iter().enumerate() {
         let (q, [qx, qw]) = ring[(k + 1) % ring.len()];
