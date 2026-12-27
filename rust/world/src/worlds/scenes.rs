@@ -171,7 +171,7 @@ impl<'a> Trodden<'a> {
                     shown.extend((sight.kind == Kind::Peak).then_some(sight));
                     (round(random, &sight, WAYS, self.world().globe.radius), Some(sight.at))
                 }
-                None => (self.under_the_high(land, random, by.places), None),
+                None => (self.under_the_high(land, random, by), None),
             };
             tried += 1;
             if let Some(found) = self.best_of(land, (&sides, to), by, &shown)
@@ -198,20 +198,21 @@ impl<'a> Trodden<'a> {
         sides.iter().filter(fit).count() >= FIT
     }
     /// Ways to look at under the highest land of regions that have some: level places at the feet of what stands the highest before them, a few round each.
-    fn under_the_high(&mut self, land: &mut Land<'a>, random: &mut Stream, places: &Places<'_>) -> Vec<Vec<V3>> {
-        let (weights, radius) = (places.by_heights(), self.world().globe.radius);
+    fn under_the_high(&mut self, land: &mut Land<'a>, random: &mut Stream, by: &Let<'_>) -> Vec<Vec<V3>> {
+        let (weights, radius) = (by.places.by_mountains(), self.world().globe.radius);
         let mut sides = Vec::with_capacity(REGIONS * IN_EACH);
         for _ in 0..REGIONS {
-            let ways = region(places.some_in(random, &weights, 1)[0], radius);
+            let ways = region(by.places.some_in(random, &weights, 1)[0], radius);
             let high = land.heights(self.world(), &ways);
             if high.is_empty() {
                 // (A small moon's land has no coarser level to read.)
-                sides.extend(places.some_in(random, &weights, WAYS * IN_EACH).chunks(WAYS).map(<[V3]>::to_vec));
+                sides.extend(by.places.some_in(random, &weights, WAYS * IN_EACH).chunks(WAYS).map(<[V3]>::to_vec));
                 continue;
             }
             let (leans, before) = (land.leans(self.world(), &ways), stands_before(&high, radius));
-            let level = sums::sin_cos(NEARLY.to_radians()).0;
-            let mut all: Vec<usize> = (0..ways.len()).filter(|k| leans[*k].is_some_and(|l| l <= level) && before[*k] <= WALL).collect();
+            // (Level by all that is told of it: in the mountains themselves the small land leaves no level ground.)
+            let level = by.places.gentle(&ways, &leans, &|d, s| by.good(d, s));
+            let mut all: Vec<usize> = (0..ways.len()).filter(|k| level[*k].is_some_and(|f| f.1 <= FLAT) && before[*k] <= WALL).collect();
             all.sort_by(|a, b| before[*b].total_cmp(&before[*a]));
             let mut taken: Vec<(i32, i32)> = Vec::with_capacity(IN_EACH);
             for k in all {

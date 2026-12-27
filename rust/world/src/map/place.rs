@@ -330,17 +330,18 @@ impl<'a> Places<'a> {
         }
         None
     }
-    /// How likely each cell a gate can stand in is to be drawn (`able`) when it is to have something high by it: the higher the highest cell next to it stands over it, by far
-    /// (most of a planet has hills of a sort by it: by their height alone those would be drawn).
-    pub(crate) fn by_heights(&self) -> Vec<f64> {
+    /// How likely each cell a gate can stand in is to be drawn (`able`) when it is to have something high by it: by how mountainous it and those next to it are, by far (of all
+    /// the map tells, that foretells it best, told over 1,008 regions; how much higher the next cell stands, a hundred km off, tells of plateaus).
+    pub(crate) fn by_mountains(&self) -> Vec<f64> {
         let size = self.map.size;
-        let high = |c: usize| f64::from(self.spots[c].at[0]);
-        let rise = |c: usize| {
+        let round = |c: usize| {
             let (face, i, j) = (c / size / size, c % size, c / size % size);
-            let round = (j.saturating_sub(1)..=(j + 1).min(size - 1)).flat_map(|j| (i.saturating_sub(1)..=(i + 1).min(size - 1)).map(move |i| (face * size + j) * size + i));
-            round.map(high).fold(high(c), f64::max) - high(c).max(0.0)
+            let all = (j.saturating_sub(1)..=(j + 1).min(size - 1)).flat_map(move |j| (i.saturating_sub(1)..=(i + 1).min(size - 1)).map(move |i| (face * size + j) * size + i));
+            let (sum, many) = all.fold((0.0, 0.0), |(s, n), c| (s + self.spots[c].belts, n + 1.0));
+            // (A world with none: anywhere on it.)
+            sum / many + 1e-3
         };
-        self.able.iter().zip(&self.weights).map(|(c, w)| (rise(*c), w)).map(|(r, w)| w * (r * r * r) * (r * r * r)).collect()
+        self.able.iter().zip(&self.weights).map(|(c, w)| (round(*c), w)).map(|(r, w)| w * (r * r) * (r * r)).collect()
     }
     /// So many ways within a cell drawn by these likelinesses.
     pub(crate) fn some_in(&self, random: &mut Stream, weights: &[f64], many: usize) -> Vec<V3> {
