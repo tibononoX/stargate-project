@@ -36,6 +36,21 @@ fn behind_(b: vec4f) -> f32 {
   return max(land, mix(1.0, OVER_STAR_, star));
 }
 
+// How bright the view is behind a letter laid on the land (px: its middle, its corners from there), its light before the eye's curve as `evened` keeps it: 0 the
+// dark, a meadow by day 0.2, pale sand 0.4, snow 0.6. Asked at 16 places as far again round it, one answer a letter.
+@group(3) @binding(1) var u_smoothed: texture_2d<f32>;
+fn brightBehind_(mid: vec2f, a: vec2f, b: vec2f) -> f32 {
+  let size = vec2f(textureDimensions(u_smoothed));
+  var sum = 0.0;
+  for (var k = 0u; k < 16u; k++) {
+    let s = (vec2f(f32(k % 4u), f32(k / 4u)) - 1.5) / 1.5;
+    let p = clamp((mid + s.x * a + s.y * b) / hud.window, vec2f(0.0), vec2f(1.0));
+    let v = textureLoad(u_smoothed, vec2i(vec2f(p.x, 1.0 - p.y) * (size - 1.0)), 0).rgb;
+    sum += dot(v * v, vec3f(0.2126, 0.7152, 0.0722)) / 16.0;
+  }
+  return sum;
+}
+
 // A mark's four corners on the window (a triangle's third twice; the hologram's picture's three, the fourth across from its first), then put back
 // where their way from the eye meets the pane's plane: their depth that of the glass there, their place on the glass's reckoning (the even-odd test of
 // `hud.wgsl`, each pixel). A way that never meets it is drawn nowhere.
@@ -71,6 +86,10 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
     // (A letter turned along a curve: its top left, its top right, its bottom left on the window; its box in the letters' picture.)
     px = m0.xy + s.x * (m0.zw - m0.xy) + s.y * (m1.xy - m0.xy);
     local = m1.zw + s * m3.zw;
+    // (Whether it lies on something bright: 1 on snow and pale sand. Narrow, so that few are ever as bright as what is behind them.)
+    let a = m0.zw - m0.xy;
+    let b = m1.xy - m0.xy;
+    darker = smoothstep(0.28, 0.36, brightBehind_(m0.xy + 0.5 * (a + b), a, b));
   } else if (m3.x > 10.5) {
     // (The light a display throws: as far across and up as it goes about its middle.)
     local = s * 2.0 - 1.0;
