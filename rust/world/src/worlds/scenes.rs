@@ -51,7 +51,7 @@ const WALL: f64 = 0.3;
 const SPREAD: i32 = 2;
 const RANGE: f64 = 5.0;
 /// A view as fine as this stands at once; one under the other, the next sight is tried (`score`).
-const FINE: f64 = 5.0;
+const FINE: f64 = 4.5;
 const ENOUGH: f64 = 3.5;
 /// What it is worth, by a view's measure, that people can live there, where they can anywhere; that a sun that never moves lights it.
 const LIVABLE: f64 = 1.0;
@@ -71,7 +71,7 @@ fn seen_from(s: &Sight) -> (f64, [f64; 2]) {
         Kind::Caldera | Kind::Crater => (1.0, [rim, rim + 1_500.0f64.max(0.15 * rim)]),
         // (Hundreds of km wide: one stands in it, or by it, and sees nothing of it.)
         Kind::Basin => (0.0, [rim, 1.1 * rim]),
-        Kind::Canyon => (3.0, [300.0, 3_000.0]),
+        Kind::Canyon => (1.0, [300.0, 3_000.0]),
         Kind::Fjord => (3.0, [500.0, 12_000.0]),
         // (Its mountains, from the lower land before them.)
         Kind::Glacier => (2.0, [2_000.0, 35_000.0]),

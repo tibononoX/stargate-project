@@ -112,6 +112,10 @@ impl<'a> Trodden<'a> {
                 few.push(k);
             }
         }
+        // (As its seed drew it, too: none is turned to worse.)
+        if !before && !few.contains(&0) {
+            few.push(0);
+        }
         let mut told: Vec<(f64, f64)> = Vec::with_capacity(few.len());
         for k in few {
             let facing = facing - k as f64 * step;

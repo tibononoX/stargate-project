@@ -251,20 +251,17 @@ const TOP_WIDE: f64 = 5_000.0;
 const LIES_WELL: f64 = 1.5;
 const LIES_PAST: f64 = 300.0;
 /// Whether what a ray sees at a step, within the round a sight is told by, is the sight itself: a lake's round holds its shores too, a glacier's the plain before its
-/// mountains. A salt flat looks as any other plain does, a delta and hot springs are told by the ground round them: none is one from where one stands.
+/// mountains. A salt flat looks as any other plain does, a delta, hot springs and a canyon are told by the ground round them: none is one from where one
+/// stands (how a canyon falls away is told apart).
 fn is_it(kind: Kind, r: &Ray, k: usize) -> bool {
     match kind {
         Kind::Lake | Kind::SaltLake | Kind::FrozenLake | Kind::Fjord => r.wet[k],
-        Kind::Canyon => r.high[k] <= -CANYON_DEEP,
         Kind::Glacier | Kind::Crater | Kind::Basin => r.top >= STANDS_OVER,
-        Kind::SaltFlat | Kind::Delta | Kind::Springs => false,
+        Kind::SaltFlat | Kind::Delta | Kind::Springs | Kind::Canyon => false,
         _ => true,
     }
 }
-/// So far under the gate at the least a canyon's floor is, m; so high at the least a glacier's mountains or a crater's rim, degrees.
-const CANYON_DEEP: f64 = 40.0;
-/// One seen from so far back that it is a line is a plain's edge: so much of its depth is to show, degrees.
-const CANYON_WELL: f64 = 5.0;
+/// So high at the least a glacier's mountains or a crater's rim, degrees.
 const STANDS_OVER: f64 = 3.0;
 /// The kinds that stand up: seen by their tops; the rest by how much of them shows.
 fn stands_up(kind: Kind) -> bool {
@@ -391,7 +388,7 @@ impl Panorama {
                 s >= near && s <= far && a * a + b * b <= reach * reach
             };
             let shown = (0..STEPS.len()).filter(|k| STEPS[*k] >= LIES_PAST && on(STEPS[*k]) && is_it(n.kind, r, *k)).fold(0.0, |sum, k| sum + r.shows[k]);
-            seen += (shown / if n.kind == Kind::Canyon { CANYON_WELL } else { LIES_WELL }).min(1.0);
+            seen += (shown / LIES_WELL).min(1.0);
         }
         if of > 0.0 { (4.0 * seen / of).min(1.0) } else { 0.0 }
     }
