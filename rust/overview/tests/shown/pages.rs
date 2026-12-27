@@ -81,35 +81,128 @@ fn clicks(v: &View, from: &Shown, x: f32, down: std::ops::Range<usize>) -> Vec<S
     .collect()
 }
 
-/// At the left the gate, then the nine categories, once each; a category opens on its plans, and what is in hand of any plan opens there, at its phase.
-#[test]
-fn the_plans_open_on_what_is_in_hand_and_a_category_on_its_plans() {
+/// Plans of two categories, and one finished before.
+fn planned() -> View {
     let mut all = All::made();
-    let plan = |name: &str, n: i64, phases: Vec<Phase>| Plan { name: name.into(), under: Under::Category(n), phases, ..Plan::default() };
+    let plan = |name: &str, under: Under, phases: Vec<Phase>| Plan { name: name.into(), under, phases, ..Plan::default() };
     all.told.plans.clear();
     all.trunk.categories = (1..=2).map(|n| Category { n, name: format!("Part {n}"), line: "What it is.".into() }).collect();
-    all.trunk.plans = vec![plan("Reefs", 1, vec![phase(1, &[At::Done]), phase(2, &[At::Now])]), plan("Kelp", 2, vec![phase(1, &[At::Ahead])]), plan("Shells", 1, vec![phase(1, &[At::Ahead])])];
-    let v = all.view(NOW);
-    let opened = |all: Vec<Shown>| {
-        let mut out: Vec<(Option<String>, Option<usize>)> = all.into_iter().filter(|s| s.page == Page::Plans).map(|s| (s.plan, s.phase)).collect();
-        out.dedup();
-        out
+    let reefs = vec![phase(1, &[At::Done]), phase(2, &[At::Ahead]), phase(3, &[At::Now]), phase(4, &[At::Ahead])];
+    let of = Under::Category;
+    all.trunk.plans = vec![plan("Reefs", of(1), reefs), plan("Kelp", of(2), vec![phase(1, &[At::Ahead])]), plan("Shells", of(1), vec![phase(1, &[At::Done])]), plan("Sand", Under::Before, vec![phase(1, &[At::Done])])];
+    all.view(NOW)
+}
+const SCREEN: [f32; 2] = [2560.0, 1440.0];
+/// The page as it stands after what is done to it: every text of it that is seen, and its middle, in pixels.
+fn after(ctx: &egui::Context, v: &View, shown: &mut Shown, done: &[egui::Event]) -> Vec<(String, Pos2)> {
+    let ppp = ui::look::pixels_per_point(SCREEN.map(|s| s as u32));
+    let mut out = Vec::new();
+    for events in [done, &[], &[]] {
+        let mut raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(SCREEN[0], SCREEN[1]) / ppp)), events: events.to_vec(), ..RawInput::default() };
+        raw.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(ppp);
+        out.clear();
+        for s in ctx.run_ui(raw, |ui| pages::draw(ui, v, shown, true)).shapes {
+            texts(&s.shape, s.clip_rect, ppp, &mut out);
+        }
+    }
+    out
+}
+fn texts(s: &egui::Shape, within: Rect, ppp: f32, out: &mut Vec<(String, Pos2)>) {
+    match s {
+        egui::Shape::Vec(more) => more.iter().for_each(|s| texts(s, within, ppp, out)),
+        egui::Shape::Text(t) => {
+            let c = t.pos + t.galley.rect.center().to_vec2();
+            if within.contains(c) {
+                out.push((t.galley.text().to_string(), c * ppp));
+            }
+        }
+        _ => {}
+    }
+}
+/// The page with that text clicked, the first drawn of those from `x` pixels on.
+fn pressed(v: &View, from: &Shown, text: &str, x: f32) -> Shown {
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let mut shown = from.clone();
+    let at = after(&ctx, v, &mut shown, &[]).into_iter().find(|(t, c)| t == text && c.x > x).unwrap_or_else(|| panic!("{text} is not on the page of {:?}, {:?}", from.plan, from.phase)).1;
+    click(&ctx, v, &mut shown, true, at, &mut 1.0);
+    shown
+}
+fn on(plan: Option<&str>, phase: Option<usize>) -> Shown {
+    Shown { page: Page::Plans, plan: plan.map(String::from), phase, ..Shown::default() }
+}
+fn opened(s: &Shown) -> (Page, Option<&str>, Option<usize>) {
+    (s.page, s.plan.as_deref(), s.phase)
+}
+/// Past the list at the left, pixels.
+const PAST: f32 = 800.0;
+
+/// The owner, 2026-12-27: "navigation in plans can be a bit confusing": every plan is at the left whatever is opened, in the same place, and opens there.
+#[test]
+fn every_plan_is_a_click_away_wherever_one_is() {
+    let v = planned();
+    let from = [on(None, None), on(Some(WHOLE), Some(0)), on(Some(WHOLE), Some(1)), on(Some("Reefs"), None), on(Some("Reefs"), Some(1)), on(Some("Kelp"), Some(0)), on(Some("Sand"), None), on(Some("One since gone"), Some(7))];
+    let listed = |s: &Shown| {
+        let ctx = egui::Context::default();
+        ui::look::set(&ctx);
+        let all = after(&ctx, &v, &mut s.clone(), &[]);
+        let names = ["Finishing the game", "1. Part 1", "Reefs", "Shells", "2. Part 2", "Kelp", "Finished before", "Sand"];
+        names.map(|n| all.iter().find(|(t, c)| t == n && c.x < PAST).unwrap_or_else(|| panic!("{n} is at the left of {:?}", opened(s))).1.y.round())
     };
-    let whole = |k| (Some(WHOLE.to_string()), Some(k));
-    let begin = Shown { page: Page::Plans, plan: Some("Kelp".into()), phase: Some(0), ..Shown::default() };
-    let kelp = (Some("Kelp".to_string()), Some(0));
-    let left = opened(clicks(&v, &begin, 300.0, 12..80));
-    let left: Vec<_> = left.into_iter().filter(|o| *o != kelp).collect();
-    assert_eq!(left, [(None, None), whole(0), whole(1), (Some("New for a player".into()), None)], "from the top");
-    let of = |name: &str, k: usize| (Some(name.to_string()), Some(k));
-    let nothing = |o: &(Option<String>, Option<usize>)| *o != (None, None);
-    let begin = Shown { page: Page::Plans, ..Shown::default() };
-    assert_eq!(opened(clicks(&v, &begin, 1200.0, 12..120)).into_iter().filter(nothing).collect::<Vec<_>>(), [of("Reefs", 1)], "in hand");
-    assert_eq!(opened(clicks(&v, &begin, 2100.0, 12..120)).into_iter().filter(nothing).collect::<Vec<_>>(), [of("Shells", 0), of("Kelp", 0)], "not begun, by their categories");
-    // (The first category: the plan in hand of it is the one opened, its two phases under it; then the other plan.)
-    let begin = Shown { page: Page::Plans, plan: Some(WHOLE.into()), phase: Some(0), ..Shown::default() };
-    let within: Vec<_> = opened(clicks(&v, &begin, 1200.0, 12..120)).into_iter().filter(|o| *o != whole(0)).collect();
-    assert_eq!(within, [of("Reefs", 0), of("Reefs", 1), (Some("Shells".into()), None)]);
+    let first = listed(&from[0]);
+    assert!(first.is_sorted(), "by their categories: {first:?}");
+    for s in &from {
+        assert_eq!(listed(s), first, "nothing at the left moves: {:?}", opened(s));
+        for name in ["Reefs", "Shells", "Kelp", "Sand"].into_iter().filter(|n| s.plan.as_deref() != Some(n)) {
+            assert_eq!(opened(&pressed(&v, s, name, 0.0)), (Page::Plans, Some(name), None));
+        }
+        assert_eq!(opened(&pressed(&v, s, "2. Part 2", 0.0)), (Page::Plans, Some(WHOLE), Some(1)));
+        assert_eq!(opened(&pressed(&v, s, "Finishing the game", 0.0)), (Page::Plans, None, None));
+    }
+}
+
+/// The front: a card for each plan with something left, those in hand first; a phase on it opens the plan at that phase. A category has its own alone, done too.
+#[test]
+fn the_plans_open_on_what_is_in_hand() {
+    let v = planned();
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let mut said = |s: Shown| after(&ctx, &v, &mut s.clone(), &[]).into_iter().filter(|(_, c)| c.x > PAST && c.y > 150.0).map(|(t, _)| t).collect::<Vec<_>>();
+    let front = said(on(None, None));
+    let place = |t: &str| front.iter().position(|o| o == t);
+    assert!(place("In hand: 1") < place("Reefs") && place("Reefs") < place("Not in hand now: 1") && place("Not in hand now: 1") < place("Kelp"), "{front:?}");
+    assert_eq!((place("Shells"), place("Sand"), place("Phase 3").is_some(), place("Phase 2").is_some(), place("Phase 4")), (None, None, true, true, None), "what is in hand, and what comes next");
+    let of = said(on(Some(WHOLE), Some(0)));
+    assert!(["Reefs", "Shells", "Done: 1"].iter().all(|t| of.iter().any(|o| o == t)) && !of.iter().any(|o| o == "Kelp"), "{of:?}");
+    assert_eq!(opened(&pressed(&v, &on(None, None), "Phase 3", PAST)), (Page::Plans, Some("Reefs"), Some(2)));
+    assert_eq!(opened(&pressed(&v, &on(None, None), "Kelp", PAST)), (Page::Plans, Some("Kelp"), None));
+}
+
+/// A plan opened: what is in hand first, and picked; the arrows go down the phases as they are listed; the line on top, or Escape, leads back.
+#[test]
+fn a_plan_opened_says_where_it_is_and_what_is_in_hand_of_it() {
+    let v = planned();
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let mut shown = on(Some("Reefs"), None);
+    let all = after(&ctx, &v, &mut shown, &[]);
+    let y = |t: &str| all.iter().find(|(o, c)| o == t && c.x > PAST).unwrap_or_else(|| panic!("{t}: {all:?}")).1.y;
+    let down = ["In hand: 1", "Phase 3", "Still ahead: 2", "Phase 2", "Phase 4", "Done: 1", "Phase 1"].map(y);
+    assert!(down.is_sorted_by(|a, b| a < b), "{down:?}");
+    assert_eq!(all.iter().filter(|(t, _)| t == "Phase 3").count(), 2, "in the list, and whole beside it");
+    let mut press = |key: egui::Key, shown: &mut Shown| {
+        after(&ctx, &v, shown, &[egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE }]);
+        shown.phase
+    };
+    use egui::Key::{ArrowDown, ArrowUp, Escape};
+    assert_eq!([ArrowDown, ArrowDown, ArrowDown, ArrowDown, ArrowUp].map(|k| press(k, &mut shown)), [Some(1), Some(3), Some(0), Some(0), Some(3)]);
+    assert_eq!((press(Escape, &mut shown), opened(&shown), shown.asked.len()), (None, (Page::Plans, None, None), 0), "back to all of them, the window still there");
+    press(Escape, &mut shown);
+    assert_eq!(shown.asked, [pages::Asked::PutAway]);
+    let within = on(Some("Reefs"), Some(1));
+    assert_eq!(opened(&pressed(&v, &within, "1. Part 1", PAST)), (Page::Plans, Some(WHOLE), Some(0)));
+    assert_eq!(opened(&pressed(&v, &within, "All plans", PAST)), (Page::Plans, None, None));
+    assert_eq!(opened(&pressed(&v, &within, "Phase 1", PAST)), (Page::Plans, Some("Reefs"), Some(0)));
 }
 
 /// The telemetry opens on its summary: the owner's own play apart from the sessions' runs, every run a mark that opens it.

@@ -12,6 +12,7 @@ pub mod large;
 mod line;
 pub mod openers;
 mod past;
+pub mod plan;
 mod plans;
 mod spending;
 pub mod sessions;
@@ -252,10 +253,9 @@ Looking back, below: usual waits and runs; a timing counts for two. This week: s
 Task Manager counts raised speed: it tells more."
         }
         Page::Plans => {
-            "Finishing the game is the sum of every plan left, in nine categories. Shares and bars go by hours; a step nobody guessed counts as the mean of its plan's. A lamp: a session at work on a plan of it.\n\n\
-The gate shows what is in hand and what comes next, of every plan; a chevron locks at each ninth of the whole that is done, not one a category. A category shows its plans; a new plan joins it by itself.\n\n\
-In a plan's bar, a piece a phase: green once done, amber in hand. Moved, dropped: it counts no more. The pin puts a plan on the first page.\n\n\
-The names are the sessions each is given to, by the docs: blue at work now, grey not.\n\n\
+            "At the left, every plan under its category, always in the same place; a click opens it. A lamp: a session at work on it. The gate, or Esc, goes back to all of them; the line on top of a plan says where it is.\n\n\
+Finishing the game is the sum of every plan left. Shares and hours go by what was guessed; a phase nobody guessed counts as the mean of its plan's. A chevron locks at each ninth of the whole that is done.\n\n\
+In a plan's bar, a piece a phase: green once done, amber in hand; in the plan opened, a click on one picks it. The pin puts a plan on the first page.\n\n\
 All is read from the plans' own pages, seconds after a session commits them, on its own branch too: \"Done, to be merged\" is not in the game yet."
         }
         Page::Game => {
@@ -334,10 +334,14 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     }
     let foot = pos2(screen.right() - 2.4 * UNIT, screen.bottom() - 1.3 * UNIT);
     let opened = shown.page == Page::Game && (shown.branch.is_some() || shown.game.way);
-    let left = look::hint(ui.painter(), foot, "Esc", if opened { "back" } else { "put it away" }, 0.85);
+    let within = plans::inside(shown);
+    let left = look::hint(ui.painter(), foot, "Esc", if opened { "back" } else if within { "all plans" } else { "put it away" }, 0.85);
     let left = look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "1 to 8", "the pages", 0.85);
     if shown.page == Page::Sessions {
         look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Up Down", "the sessions", 0.85);
+    }
+    if within && shown.plan.as_ref().is_some_and(|p| p != WHOLE) {
+        look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Up Down", "the phases", 0.85);
     }
     if shown.page == Page::Issues {
         let left = look::hint(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Ctrl V", "paste a picture or files, or drop them here", 0.85);
@@ -386,7 +390,7 @@ fn keys(ui: &Ui, shown: &mut Shown) {
         }
         if i.key_pressed(Key::Escape) && !menu {
             // (What is opened over a page is shut first.)
-            if shown.large.take().is_none() && !(shown.page == Page::Game && game::shut_one(shown)) {
+            if shown.large.take().is_none() && !(shown.page == Page::Game && game::shut_one(shown)) && !plans::shut_one(shown) {
                 if shown.all { shown.all = false } else { shown.asked.push(Asked::PutAway) }
             }
         }

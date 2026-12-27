@@ -5,10 +5,7 @@ const of = (...args) => said(['--who=load', ...args], 1000);
 
 test('each thing told is a line of its own, with who and when', () => {
   expect(of('--ask=Which one?')).toEqual([{ at: 1000, who: 'load', ask: 'Which one?', id: 'trs' }]);
-  expect(of('--new=Fog=thick', '--settled=t1')).toEqual([
-    { at: 1000, who: 'load', settled: 't1' },
-    { at: 1000, who: 'load', new: 'Fog=thick' },
-  ]);
+  expect(of('--try=Fog=thick', '--settled=t1').map((l) => [l.settled, l.try])).toEqual([['t1', undefined], [undefined, 'Fog=thick']]);
   expect(of('--figure=The load', '--is=5.1', '--was=25', '--unit=s')[0]).toMatchObject({ figure: 'The load', is: 5.1, was: 25, unit: 's' });
 });
 
@@ -40,7 +37,7 @@ test('a notice has a few words, and may open a page or a folder, never a program
   expect(said(['--who=sea', '--alert=x', `--open=${import.meta.dirname}`], 1)[0].open).toBe(import.meta.dirname);
   for (const open of ['http://example.com', 'file:///c:/x', 'C:/Windows/notepad.exe', 'scripts', 'claude://x']) expect(() => said(['--who=sea', '--alert=x', `--open=${open}`], 1)).toThrow('--open');
   expect(() => said(['--who=sea', `--alert=${'x'.repeat(61)}`], 1)).toThrow('60 letters');
-  expect(() => said(['--who=sea', '--new=x', '--text=y'], 1)).toThrow('with --alert');
+  expect(() => said(['--who=sea', '--ask=x', '--text=y'], 1)).toThrow('with --alert');
 });
 
 test('until when a notice matters: so long, an hour of the day, or a date', () => {

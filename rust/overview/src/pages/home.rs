@@ -455,7 +455,7 @@ fn plan(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
         for (k, h) in hand {
             let of = if h.steps.is_empty() { "In hand".into() } else { format!("{} of {}", h.steps.iter().filter(|s| s.at == At::Done).count(), h.steps.len()) };
             let label = if h.label.is_empty() { h.n.to_string() } else { h.label.clone() };
-            let (r, seen) = row(ui, ("", 1.4), "", &format!("{label}. {}", h.name), 5.0);
+            let (r, seen) = row(ui, ("", 1.4), "", &format!("{label}. {}", super::plan::brief(&h.name)), 5.0);
             ui.painter().text(r.right_top(), Align2::RIGHT_TOP, of, look::strong(0.95), look::AMBER);
             if seen.clicked() {
                 (shown.page, shown.plan, shown.phase) = (Page::Plans, Some(d.plan.name.clone()), Some(k));

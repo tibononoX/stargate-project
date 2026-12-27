@@ -227,7 +227,6 @@ pub struct View {
     pub cards: Vec<Card>,
     /// Every session, by name.
     pub sessions: Vec<sessions::One>,
-    pub news: Vec<Row>,
     pub tree: Tree,
     pub plans: Vec<plans::Planned>,
     pub told: Told,
@@ -657,7 +656,6 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
     let tree = branches::tree(r, clock, now);
     let when = |at: i64| clock.when(at, now);
     let alone = r.turns.running.iter().any(|t| t.timing);
-    let line = |l: &crate::read::told::Line| Row { when: when(l.at), who: called(r, &l.who), text: l.text.clone(), whole: l.text.clone(), good: true, ..Row::default() };
     let log = |l: &crate::read::logs::Log| Row { when: when(l.at), who: called(r, &l.tree), text: l.words.clone(), whole: l.path.to_string_lossy().into_owned(), good: true, ..Row::default() };
     let next = in_line(r, now);
     let (kinds, favour) = favoured(r);
@@ -714,7 +712,6 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         done: done.collect(),
         cards,
         sessions,
-        news: r.told.news.iter().map(line).collect(),
         counts: counts(r, clock, now),
         tree,
         plans,

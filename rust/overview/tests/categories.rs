@@ -58,13 +58,13 @@ fn made(more: &str) -> Vec<Planned> {
 fn a_new_plan_changes_the_count_the_hours_and_the_chevrons() {
     let was = made("");
     let sum = first(&was).expect("the sum");
-    assert_eq!((sum.plan.name.as_str(), sum.at, sum.count.as_str()), (WHOLE, At::Now, "2 of 18 steps"), "those moved, dropped or finished before count nowhere");
+    assert_eq!((sum.plan.name.as_str(), sum.at, sum.count.as_str()), (WHOLE, At::Now, "2 of 18 phases"), "those moved, dropped or finished before count nowhere");
     assert_eq!(sum.left, "20 h, 7 not guessed", "6 h of part 2, 2 h of each of the seven others");
     assert_eq!(sum.plan.locked(), 1, "6 h of 40");
 
     let now = made("| New | Words | [steps](new.md) | |\n");
     let sum = first(&now).expect("the sum");
-    assert_eq!((sum.count.as_str(), sum.left.as_str()), ("2 of 21 steps", "35 to 37 h, 8 not guessed"));
+    assert_eq!((sum.count.as_str(), sum.left.as_str()), ("2 of 21 phases", "35 to 37 h, 8 not guessed"));
     assert_eq!((sum.plan.phases[2].at(), sum.plan.locked()), (At::Now, 0), "its category is in hand with it; 6 h of 64 are no ninth any more");
     // (A step weighs its hours; one nobody guessed, the mean of its plan's: 6 done, of 6 and 6 and seven times 4 and 24.)
     assert!((sum.plan.part() - 6.0 / 64.0).abs() < 1e-3, "{}", sum.plan.part());
@@ -121,7 +121,7 @@ fn a_plan_in_no_category_is_shown_and_not_counted() {
     let index = index("") + lost;
     let read = plans(&index, |files| files.iter().map(|f| page(f)).collect());
     let all = all(&Of { told: &[], read: &read, categories: &categories(&index), hands: &[] }, None, |_| (Doing::Quiet, String::new()));
-    assert_eq!((all[0].count.as_str(), all[1].plan.name.as_str(), all[1].plan.under), ("2 of 18 steps", "Lost", Under::Nothing), "right under the sum");
+    assert_eq!((all[0].count.as_str(), all[1].plan.name.as_str(), all[1].plan.under), ("2 of 18 phases", "Lost", Under::Nothing), "right under the sum");
     assert_eq!(all.last().map(|p| p.plan.name.as_str()), Some("Old"));
 }
 

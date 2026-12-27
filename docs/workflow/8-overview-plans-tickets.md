@@ -8,7 +8,7 @@ a new plan needs its row there, in one of its nine categories): nothing to do bu
 of it is told any more. Tell it only what nothing else says, in one line each, when it happens:
 
     node F:/devWeb/stargate-react/scripts/tell.mjs --who=<you> --ask="<a question to the owner>"     --try="<what to try, and where>"        both print an id; once answered: --settled=<id>
-    ... --new="<what a player now sees>"      --figure="<what>" --is=7.8 --unit=ms --was=11.9 --note="<how it was measured>"
+    ... --figure="<what>" --is=7.8 --unit=ms --was=11.9 --note="<how it was measured>"
     ... --alert="<a few words>" --text="<one line>" --open=<an https link, or a folder> --until=<45m, 2h, 18:30 or a date>
 
 **A notice** (`--alert`; the owner, 2026-12-24: "it needs to catch my attention no matter which tab I'm on") stands over every page and flashes on the taskbar until they put it away. Rare: only what

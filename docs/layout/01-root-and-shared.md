@@ -21,7 +21,7 @@ scripts/mountains/    where the worlds' mountains stand, measured beside the Ear
                       rust/world/examples/heights.rs wrote; steep.mjs how much of a window is steep; its test beside it
 scripts/turn.mjs      turns at the computer for the sessions at work, two heavy jobs at once, a third with room, a timing alone, and their notes (docs/WORKFLOW.md); its test beside it
 scripts/issue.mjs     the owner's tickets, for the sessions: lists, opens, answers, gives to review and closes them, with pictures, videos and logs; its test beside it
-scripts/tell.mjs      tells the owner's overview (rust/overview) what it can read nowhere: a question, a thing to try, what is new, a figure, a notice to act on soon; its test beside it
+scripts/tell.mjs      tells the owner's overview (rust/overview) what it can read nowhere: a question, a thing to try, a figure, a notice to act on soon; its test beside it
 scripts/turnLoad.mjs  what each turn took of the computer, written with it once it ends; whether one more has room, and the three modes' figures; tested in turn.test.mjs
 scripts/turnCheck.mjs whether a job's Rust code compiles, looked at while it waits in line; what does not is told at once (docs/workflow/1); turnCheck.test.mjs
 scripts/turnSteps.mjs the steps a turn's scripts are to go through, and those it went through (seen by turnCap.ps1), for the bars of the owner's overview; turnSteps.test.mjs
