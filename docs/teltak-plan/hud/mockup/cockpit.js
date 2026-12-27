@@ -5,7 +5,7 @@
   'use strict';
   const { W, H } = HAND, { V } = SOLIDS, PX = 863, LOW = -0.01, M = 1 / 1.32, UP = -0.60;
   // Its places (across to port, up, fore): each eye's; where the sheet of light is, and how it bends in to one at its ends.
-  const SEAT = [0.47, 5.84], PLACES = { pilot: [0.34, 0.46, 5.76], other: [-0.34, 0.46, 5.76], behind: [0.16, 0.66, 3.72] }, E0 = PLACES.pilot, AWAY = 0.41;
+  const SEAT = [0.47, 5.84], PLACES = { pilot: [-0.34, 0.46, 5.76], other: [0.34, 0.46, 5.76], behind: [-0.16, 0.66, 3.72] }, E0 = PLACES.pilot, AWAY = 0.41;
   // (Seen: right, up, fore, for one who looks fore: port is on the left.)
   const to = ([x, y, z]) => [-x, y, z], add = V.add, mul = V.mul, sub = V.sub, unit = V.unit, cross = V.cross, dot = V.dot, mix = (a, b, t) => add(a, mul(sub(b, a), t));
   const PANE = [[0.074, 0.70, 5.847], [0.078, 0.29, 6.683], [0.533, 0.166, 6.576], [0.82, 0.77, 5.114]], SEATS = 4.95, TOE = [1.0, UP, 5.9], FLOOR = [0.80, UP, 6.50], DECK = 2.16;
@@ -27,7 +27,7 @@
     const thin = mul(GILT, 0.6), of = (z, k, t) => { const q = section(z), n = q[Math.min(3, k + 1)]; return on([q[k][0] + (n[0] - q[k][0]) * t, q[k][1] + (n[1] - q[k][1]) * t, z]); }, beam = (a, b) => bar([a, b], [0.085 * M, 0.028 * M], sub(HEART, mix(a, b, 0.5)), thin);
     for (const [a, b] of [[3.3, 4.4], [4.4, SEATS]]) { for (const [k, t] of [[1, 0.5], [2, 0], [1, 0]]) beam(of(a, k, t), of(b, k, t)); if (s > 0) beam(of(a, 3, 0), of(b, 3, 0)); } if (s > 0) beam(of(SEATS, 3, 0), over); beam(of(SEATS, 2, 0), out); beam(of(SEATS, 1, 0.5), mix(out, low, 0.5)); beam(of(SEATS, 1, 0), low);
     for (const z of [2.84, 3.16]) { const q = section(z).map((v) => on([v[0], v[1], z])); for (const [a, b, f] of [[q[0], q[1], [-s, 0, 0]], [q[1], q[2], [-s, -0.8, 0]], [q[2], q[3], [0, -1, 0]]]) bar([a, b], [0.22 * M, 0.1 * M], f, GILT); }
-    for (let k = 0; k < 4; k++) bar([P[k], P[(k + 1) % 4]], [0.10 * M, 0.042 * M], sub(HEART, mix(P[k], P[(k + 1) % 4], 0.5)), mul(GILT, 0.85), 1, 0.03);
+    const R = P.map((p) => add(mul(p, 1.02), mul(add(P[0], P[2]), -0.01))); for (let k = 0; k < 4; k++) bar([R[k], R[(k + 1) % 4]], [0.10 * M, 0.042 * M], sub([0, -0.1, 4.6], mix(R[k], R[(k + 1) % 4], 0.5)), mul(GILT, 0.85), 1, 0.03);
     // A seat, its grips, a counter by the wall.
     const seat = on([SEAT[0], UP, SEAT[1]]), m = (at, x, h, z) => add(at, [x * M, h * M, z * M]), k2 = (w, d) => [w * M, d * M], col = mul(BLACK, 1.5); block([m(seat, 0, 0, 0), k2(0.2, 0.22)], [m(seat, 0, 0.05, 0), k2(0.17, 0.19)], BLACK); block([m(seat, 0, 0.05, 0), k2(0.045, 0.045)], [m(seat, 0, 0.34, 0), k2(0.045, 0.045)], mul(STEEL, 0.5)); block([m(seat, 0, 0.34, 0.02), k2(0.22, 0.22)], [m(seat, 0, 0.46, 0.02), k2(0.25, 0.24)], col);
     const oct = [[-0.2, 0.40], [-0.28, 0.56], [-0.28, 0.98], [-0.16, 1.2], [0.16, 1.2], [0.28, 0.98], [0.28, 0.56], [0.2, 0.40]], back = ([x, y], o, l = 1) => m(seat, x * l, 0.8 + (y - 0.8) * l, -0.25 - 0.16 * (y - 0.4) + o), hc = m(seat, 0, 0.8, -0.3); for (const [o, e, w] of [[0.045, 0.075, 1], [-0.045, -0.075, -1]]) { piece(oct.map((q) => back(q, e, 0.86)), add(hc, [0, 0, 9 * w]), col); for (let k = 0; k < 8; k++) piece([back(oct[k], o), back(oct[(k + 1) % 8], o), back(oct[(k + 1) % 8], e, 0.86), back(oct[k], e, 0.86)], add(hc, [0, 0, 9 * w]), mul(col, 1.3)); }

@@ -25,7 +25,7 @@
 <body>
 <main>
   <div class="bar"><h1>The Tel'tak's HUD</h1>
-    <label>From <select id="place"><option value="pilot">the pilot's seat</option><option value="other">the other seat</option><option value="behind">behind the seats</option></select></label>
+    <label>From <select id="place"><option value="pilot">the pilot's seat (right)</option><option value="other">the copilot's seat (left)</option><option value="behind">behind the seats</option></select></label>
     <label>In <select id="scene"><option value="flight">flight</option><option value="hover">hover</option><option value="space">space</option><option value="orbit">orbit</option></select></label>
     <label>And <select id="trouble"><option value="0">all is well</option><option value="1">something is wrong</option></select></label>
     <span class="keys"><button type="button" aria-label="The keys">?</button><div><b>Drag</b><span>look round; twice clicked, ahead again</span><b>W S</b><span>throttle</span><b>A D</b><span>turn; hovering, slide aside</span><b>Space C</b><span>climb, dive; hovering, up and down</span><b>X</b><span>the next mode</span><b>H</b><span>tapped: the last screens, or put away; held: the ring</span>
@@ -68,7 +68,7 @@ canvas.addEventListener('pointermove', (e) => { if (!S.ring.to) return; const b 
 // Looking round: the view drawn along by the pointer; twice clicked, ahead again.
 let drag = null; canvas.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY, ...S.turned]; canvas.setPointerCapture(e.pointerId); }); for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { drag = null; });
 canvas.addEventListener('pointermove', (e) => { if (!drag || S.ring.to) return; const k = W / canvas.clientWidth / COCKPIT.PX; S.turned = [HUD.clamp(drag[2] - (e.clientX - drag[0]) * k, -2.6, 2.6), HUD.clamp(drag[3] + (e.clientY - drag[1]) * k, -0.95, 1.1)]; }); canvas.addEventListener('dblclick', () => { S.turned = [0, 0]; });
-for (const [n, f] of [['place', (v) => { COCKPIT.go(v); S.turned = v === 'behind' ? [-0.06, -0.18] : [0, 0]; }], ['scene', (v) => go(v)], ['trouble', (v) => go(S.scene, Number(v))]]) byId(n).addEventListener('change', (e) => { f(e.target.value); canvas.focus(); });
+for (const [n, f] of [['place', (v) => { COCKPIT.go(v); S.turned = v === 'behind' ? [0.06, -0.18] : [0, 0]; }], ['scene', (v) => go(v)], ['trouble', (v) => go(S.scene, Number(v))]]) byId(n).addEventListener('change', (e) => { f(e.target.value); canvas.focus(); });
 
 const fit = () => { const w = Math.round(canvas.clientWidth * Math.min(2, devicePixelRatio || 1)); if (w && canvas.width !== w) { canvas.width = w; canvas.height = Math.round(w * H / W); HUD.scaled(w / W); } };
 let was = 0; const beat = (t) => { const dt = Math.min(0.05, (t - was) / 1000); was = t; if (!window.still) { fit(); HUD.step(dt); HUD.draw(); } requestAnimationFrame(beat); };
