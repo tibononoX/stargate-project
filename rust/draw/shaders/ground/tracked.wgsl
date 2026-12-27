@@ -12,10 +12,11 @@ const SQUARES_AT_: u32 = 1u;
 const EACH_AT_: u32 = 65537u;
 
 // By look (ground/looks.wgsl): how deep a man's print goes in it, m; how soft its edge is, m; how high the rim it throws up, of its depth; how much of his sole's tread it keeps.
+// (Snow 3 cm at the most and mud 2, the owner's word of 2026-12-27: the boot sinks in nothing yet, and nobody is to stand over his own prints.)
 const TAKES_: array<vec4f, 28> = array<vec4f, 28>(
-  vec4f(0.006, 0.030, 0.00, 0.0), vec4f(0.010, 0.010, 0.12, 0.7), vec4f(0.008, 0.035, 0.00, 0.0), vec4f(0.0), vec4f(0.0), vec4f(0.088, 0.014, 0.08, 0.5), vec4f(0.022, 0.042, 0.25, 0.0),
-  vec4f(0.013, 0.018, 0.10, 0.4), vec4f(0.0), vec4f(0.008, 0.005, 0.10, 0.2), vec4f(0.032, 0.011, 0.35, 0.8), vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.005, 0.008, 0.08, 0.8), vec4f(0.005, 0.014, 0.05, 0.3),
-  vec4f(0.015, 0.012, 0.18, 0.6), vec4f(0.012, 0.024, 0.20, 0.1), vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.005, 0.004, 0.05, 0.5), vec4f(0.014, 0.007, 0.18, 1.0), vec4f(0.070, 0.012, 0.06, 0.5),
+  vec4f(0.006, 0.030, 0.00, 0.0), vec4f(0.010, 0.010, 0.12, 0.7), vec4f(0.008, 0.035, 0.00, 0.0), vec4f(0.0), vec4f(0.0), vec4f(0.030, 0.011, 0.08, 0.6), vec4f(0.022, 0.042, 0.25, 0.0),
+  vec4f(0.013, 0.018, 0.10, 0.4), vec4f(0.0), vec4f(0.008, 0.005, 0.10, 0.2), vec4f(0.020, 0.011, 0.30, 0.8), vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.005, 0.008, 0.08, 0.8), vec4f(0.005, 0.014, 0.05, 0.3),
+  vec4f(0.015, 0.012, 0.18, 0.6), vec4f(0.012, 0.024, 0.20, 0.1), vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.0), vec4f(0.005, 0.004, 0.05, 0.5), vec4f(0.014, 0.007, 0.18, 1.0), vec4f(0.024, 0.010, 0.06, 0.6),
   vec4f(0.007, 0.016, 0.05, 0.4), vec4f(0.008, 0.032, 0.00, 0.0), vec4f(0.018, 0.018, 0.12, 0.4));
 // How light it is where pressed, once its ground's; how wet its floor comes; how much of the ground's own bumps it presses flat.
 const PRESSED_: array<vec3f, 28> = array<vec3f, 28>(
@@ -115,7 +116,7 @@ fn tracksLaid_(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, a:
   // (Damp sand holds its edge and gives less; soaked mud and earth give more. Dust with no air over it: as the Moon's, 0.8 cm deep and the whole sole in it.)
   let sand: f32 = by * f32(a == 6 || a == 16) + (1.0 - by) * f32(b == 6 || b == 16);
   let damp: f32 = smoothstep(0.10, 0.45, wet);
-  t = mix(mix(t, vec4f(t.x * (1.0 + 0.4 * damp), t.yzw), 1.0 - sand), vec4f(0.010, 0.008, 0.14, 0.9), sand * damp);
+  t = mix(mix(t, vec4f(min(t.x * (1.0 + 0.4 * damp), max(t.x, 0.02)), t.yzw), 1.0 - sand), vec4f(0.010, 0.008, 0.14, 0.9), sand * damp);
   if (tracks_[0].x == 1u) { t = select(t, vec4f(0.008, 0.004, 0.14, 1.0), t.x > 0.0 && t.x < 0.05); }
   let g: Takes_ = Takes_(t.x * smoothstep(0.80, 0.86, flat_), max(t.y, 0.004), t.z, t.w);
   if (g.deep <= 0.0005) { return; }
