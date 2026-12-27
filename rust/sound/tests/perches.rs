@@ -345,7 +345,7 @@ fn the_night_s_insects_stop_too_are_back_the_first_and_mind_a_lesser_bang_less()
 fn a_jumper_that_comes_down_empties_the_wood_which_fills_again_beside_it() {
     for own in [false, true] {
         let mut jumper = Jumper::default();
-        let wings = std::cell::RefCell::new(Vec::new());
+        let wings = std::cell::RefCell::new(Vec::<(u32, f64)>::new());
         let sung = songs(
             HERE,
             420.0,
@@ -373,7 +373,7 @@ fn a_jumper_that_comes_down_empties_the_wood_which_fills_again_beside_it() {
 }
 #[test]
 fn a_bird_one_walks_up_to_is_heard_to_fly_off() {
-    let mut at = Vec::new();
+    let mut at: Vec<(u32, f64, Vec3, f32)> = Vec::new();
     songs(
         HERE,
         240.0,
