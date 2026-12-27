@@ -14,11 +14,13 @@ From a world's own numbers, once: its map, six faces of 96 by 96 cells (some 120
 - `world/src/map/kit.rs`
 - `world/src/map/wet.rs`
 - `world/src/map/grain.rs`
+- `world/src/map/graded.rs`
 - `world/tests/map.rs`
+- `world/tests/graded.rs`
 
 **Door**: `globe_plan`, `globe_steps` and `Stages` (the same map by the same steps, with what three of its steps leave that its end no longer has: its land before its sea wore it, its warmth before its climate, its land as its sea left it; the Ascended Editor's Planet Viewer's, 2026-12-22, agreed with rust-conversion), `gate_orbit` (`gate_orbit_as_today`: its year as today's climate drew it, for what is held to today's), `MapOrbit` (its `round`: the year its climate reads, its system's, a planet of the Sun's its real one); `GlobeMap`, `MapPlan` (its `weather`: what [the weather](weather-and-ground.md) reads of its climate), `small_facts`; the climate's own, for a land given whole (the Earth's check): `climate_of`, `ClimateFacts`, `Climate`, `years_by_latitude`, `ground_of` (where a dry world's air has its pressure); for who reads it, `ways`: `map_at`, `one_at`, `lake_at`, `aside`, `cell_of`, `face_way`, `way_face`, `neighbours_of`, `noise3`, `fbm`.
 
-Door sum: `b795f64e`
+Door sum: `c6dc490e`
 
 ## In and out
 
@@ -31,7 +33,7 @@ In this order, each step reading only those before (`globe_plan`). A small moon'
 
 1. Its cells, their neighbours (`Grid`); its plates and continents (`Crust`); its land as they, its volcanoes and its craters make it (`Raw`); the level that covers its share of sea.
 2. Its warmth by latitude (`Warmths`); its land worn to its sea, its history, its shelves, its glaciers' work (`Sea`).
-3. `Top`: its climate; its runoff, its rivers and lakes; where their rock settled; its past climates' marks; its valleys; its rivers' shapes; its loess.
+3. `Top`: its climate; its runoff, its rivers and lakes; where their rock settled; its canyons chosen; its quiet land brought down to its great rivers (`graded.rs`, rust-plan/25, ER1: `MapPlan::lowered`, m, a plane of its tiles' too), its canyons and mountains left standing; its past climates' marks; its valleys; its rivers' shapes; its loess.
 4. `Told`: its water as it is drawn, its kit, its craters' numbers, its live volcanoes; which way its mountains lie (`grain.rs`, rust-plan/18, A6), a cell: the way its heights change the most over some 300 km round it, whatever made them, so that no belt's own lengths have to meet another's. Its tiles' streams go by it ([its tiles](tiles-of-the-map.md)).
 
 What a world can have (`kit`): liquid water, plants, ice caps; on a dry world, over what its old high ground lies and under what its old seas' floors.
@@ -49,6 +51,7 @@ What a world can have (`kit`): liquid water, plants, ice caps; on a dry world, o
 - On the eight kept worlds at 32 cells, and 3000 at 96, every list is what it was, by its sum: `every_list_is_as_it_was_by_its_sum`; of one world (107) every list and number by its name: `a_world_kept_is_as_it_was`.
   What moves them on purpose keeps them again, `STARGATE_KEEP=1` (`given/map`, what moved since in `given/map/ours`).
 - A map is the same whoever makes it, one thread or many: `a_map_is_the_same_whoever_makes_it`, `a_list_is_the_same_whoever_makes_it`.
+- No land comes down under what its water runs to: `no_land_comes_down_under_what_its_water_runs_to`. A canyon keeps its land high: `a_canyon_keeps_its_land_high`. The map and its water tell the same ground: `the_map_and_its_water_tell_the_same_ground`.
 - A belt lies along itself, a lone height and level land no way: `a_belt_lies_along_itself`.
 - A way is back where it was, every cell has its neighbours: `a_way_is_back_where_it_was`, `every_cell_has_its_neighbours`.
 

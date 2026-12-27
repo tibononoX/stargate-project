@@ -9,7 +9,7 @@ Each is finished, checked and merged alone. The first moves nothing; each of the
 | | Step, and what the player sees | Hours | Waits for |
 |---|---|---|---|
 | ER0 | **The measure, kept.** Nothing | 4 to 6 | Nothing |
-| ER1 | **The land graded to its great rivers.** From orbit, continents with low insides tilted to their rivers and high land kept far from them and in dry country. From a jumper, a great river level with its plain, no more in a trench all across it | 10 to 16 | RW2, merged |
+| ER1 | **Built on 2026-12-27. The land graded to its great rivers.** From orbit, continents with low insides tilted to their rivers and high land kept far from them and in dry country. From a jumper, a great river level with its plain, no more in a trench all across it | 10 to 16 | RW2, merged |
 | ER2 | **A range's foot.** Plains that rise to their mountains over one to three hundred km; gravel rivers run steeper on them | 3 to 5 | ER1 |
 | ER3 | **One load.** A delta, a fan, as large as what its river brings: wide below wet young ranges, small below old plains | 4 to 7 | A word with Rivers and lakes |
 | ER4 | **Ice by height.** A glacier's trough from its range's heads down to where the ice ended, wide for a great glacier and narrow for a small one, round across; side valleys carved too, hanging over it | 10 to 16 | Rivers and lakes: RW5, and its word on its files |
@@ -52,6 +52,29 @@ it hardly knows its rivers. ER3 is needed too: our deltas are nearly three times
 
 ### ER1. The land graded to its great rivers
 
+**Built on 2026-12-27** (`map/graded.rs` `graded_of`; `making.rs` `Top::new`; a seventh plane, `LOWERED_`, read by `laidAt`). The rule below is what was planned; what was built differs in five points, each set on figures or on pictures:
+
+- **Mountains keep their height, all of them, by a rule of their own** (`HELD`: the whole of it up to 0.05 mountainous, none from 0.35). The two reasons given below did not hold them: high ranges came down by a fifth and more on most worlds, world 4's from 3,018 m to 2,096, its snow gone from orbit. A range that rises is held up as fast as it wears; an old one is already drawn as low as its age has left it (`belts.rs`), and was worn twice. So `Λ` no longer goes by the world's age.
+- **Great rivers fall more gently** (`valleys.rs` `fall_of`): 20 in place of 30 from 3,000 to 100,000 km² drained, on quiet land, as the Mississippi's 82 m over its last 1,535 km give. Small streams keep theirs (`ks_of`). With 30 the rule did next to nothing. Agreed with World - Rivers and lakes.
+- **Dry land comes down too, three tenths as much** (`DRY`): over a hundred million years it had its wet ages. A world with no running water at all is left as it is.
+- **A sixth of the wear, three quarters of its height at the most** (`LOST`, `MOST`).
+- Cells whose rivers' rock settled there are left, as lakes, canyons and what lies round them are.
+
+Its figures, on the seventeen worlds (the middle one; world 3000 beside), before and after:
+
+| | Before | After | 3000 before | 3000 after |
+|---|---|---|---|---|
+| Quiet land's middle height, m: 200 to 300 km from the sea | 310 | 264 | 318 | 261 |
+| 300 to 500 km | 375 | 328 | 384 | 319 |
+| Quiet land 0 to 100 km from a great river, m | 331 | 309 | 335 | 317 |
+| 300 to 500 km from it | 435 | 426 | 562 | 476 |
+| High ranges' middle height, m | 2,773 | 2,773 | 3,083 | 3,083 |
+| Great rivers' bed over their line, one in four more than, m | 56 | 22 | 92 | 36 |
+| Canyons, on all seventeen | 18 | 19 | 4 | 4 |
+
+The Earth's quiet land 300 to 500 km from the sea stands at 290 m, on a finer grid. **What it does not do**: a great river's bed still lies some 107 m under the middle of its cell's land (69 before): it is the hills' height over it, half of `relief_of`, and one bed in four still lies as deep as it is let. A plain as flat as the Mississippi's own, a cell wide, is a valley floor's work, not this rule's.
+
+
 **Settled with World - Rivers and lakes on 2026-12-26** (read in the code by it, not tried). Its RW2 is `d0c8c527f`, handed to be merged; it says when it is in.
 
 - **Where**: after `raise` and before `Cut`, as below. `water_of` is not run again there, so: no cell goes under the one its water goes to (`w.next(c)`, else `w.into[c]`), since a dip across a river pulls down all of it below; a lake's own cells are left, and no land beside a lake goes
@@ -67,7 +90,7 @@ it hardly knows its rivers. ER3 is needed too: our deltas are nearly three times
   3. `t`, how far the cell is graded, 1 to 0 as `X` goes from half of `Λ` to `Λ`. `Λ` is `K × years`: 200 for old quiet land (2e-6 a year over 100 million years), 20 where the world's land is young (`land.young`), times its runoff over 0.3 m a year, 1 at the most; none where no water runs [M: the two figures are where to begin; set on ER0's row (b)].
   4. `W`, how far the land comes down: `t × (ground - G - stand)` where that is over nought, `stand` half the land's relief (`relief_of / 2`: 150 m on quiet land, 1,500 in the highest ranges) [C: `cut`'s own figure, so the bed then lies on `G`]. No more than its wear over those years, a sixth of it [S31]: 330 m on quiet land. Never under the land of the cell its water goes to; never under 1 m over the sea; a lake's hollow and its level come down together, by its outlet's `W`.
   5. **Canyons keep their land.** A canyon is a deep bed under land that stands high: `marks.rs` `canyons` wants dry quiet land over 600 m, a river of 500 m³/s and a bed 250 m under it, and `cut` then lets that bed lie up to 1,800 m down (`CANYONS`) [C]. Points 1 to 4 alone would bring that land down to 150 to 490 m over its line, and the canyon with it. So: the canyons are chosen first, on the ground not yet lowered, and a cell marked a canyon and the cells round it have no `W` (land raised lately: its rivers have not had the time). The cells round it too, since the plane is mixed between cells. The land above a canyon then stays no lower than it, by point 4's "never under the land of the cell its water goes to".
-- **Why it holds the mountains**: there `ks` is up to 480 and `stand` up to 1,500 m: the line lies near the land, `W` is nought. Dry insides and hollows with no way out keep their height: no runoff, or a lake for a base.
+- **Why it holds the mountains** (it did not: see above): there `ks` is up to 480 and `stand` up to 1,500 m: the line lies near the land, `W` is nought. Dry insides and hollows with no way out keep their height: no runoff, or a lake for a base.
 - **Touches**: a new `map/graded.rs`; `map/making.rs` `Top::new`, after `raise` and in three moves: the canyons chosen on the ground as `raise` left it, as `Cut::told` chooses them today (`marks.rs` `canyons`, the valleys cut once for their beds, `canyons` again with those beds); then `graded`, given them; then `Cut::told` on the lowered ground, its canyons given and not chosen again (`MarkFacts`, a kept list where it has `canyon_bed`; every other mark from the lowered ground). No pass of `valleys_of` more than today. The ground and its warmth are changed as `raise` does it (`cooler`); `globe_steps` the same; `map/marks.rs` `MarkFacts`, `marks_of` (the canyons given); `MapPlan`, one list more; `tiles/` `Planes::new`, one plane more; `rules/tile.wgsl` `laidAt` (the land less `W`, never under the sea for it). **Not** `map/water.rs`, `map/valleys.rs` nor the tiles' rivers: `cut` gives the graded bed by itself, from the lowered ground. Worlds held to today's (`Facts::ranges` off) have none.
 - **Checked by**: a test of the map (no cell's ground under the bed of the cell its water goes to; no cell crosses the sea's level; a lake's level never over its outlet's ground); `examples/rivers`' walk on worlds 3000 and 66 (no stretch climbs over 0.5 m, as now); ER0's rows (a) and (b) before and after, beside the Earth's; the map's time; three worlds from orbit and one great river from a jumper and on foot, before and after, in an open copy. As many canyons as before on each of ER0's worlds, and none shallower (ER0's row (f), before and after): downstream land only comes down, so a canyon's bed can only lie as low or lower.
 - **Costs**: a pass over 55,000 cells, under 1 ms [sum]. Nothing in a frame.
