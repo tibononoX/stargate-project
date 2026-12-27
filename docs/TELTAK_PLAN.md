@@ -4,8 +4,8 @@
 give you more refs later on". The same day: "Don't hand it over for merging until the model's done, so keep working on it with what you have for noww": all of the
 model (T1 to T4) is made on its own branch (`claude/forest-trees`), and merged once it is done. The Goa'uld cargo ship, for the Rust game. More pictures will come: what they change goes here first, then in the model.
 
-**Paused**, the owner, 2026-12-27, once they had seen it: "Needs more work, pause it for now I'll give you more refs". Nothing more is done on it before those pictures. What there is stays
-on its branch, not merged; its hand-over was withdrawn.
+**Paused, then on again**, the owner, 2026-12-27: "Needs more work, pause it for now I'll give you more refs"; then "I've tagged a little bit more refs for the tel'tak, not fully what you
+requested but it should help". T2 is in hand. It stays on its branch, not merged, until the model is done.
 
 ## Its references
 
@@ -18,6 +18,18 @@ Twenty pictures, in the owner's folder of the show, never in this repository (`n
 | `teltak-ice` (two), `-desert`, `-runway`, `-hangar` | the show's: its underside, its hatch in the side with people by it, its wings folded down as it stands |
 | `teltak-plan`, `-set-drawing`, `-cockpit`, `-hold` | its inside, for later |
 | `teltak-hyperspace` (two), `-forest`, `-barn` | its colours in the show's light |
+
+And 2,137 frames of thirteen shots, from the owner's own copies (2026-12-27; tagged Landed, Hatch, Unfolding Wings, Pod Room, Hold, Cockpit...; the best of each has a note):
+
+| Shot | What it gives |
+|---|---|
+| S03E07, 37:01 and 37:17 | it on the ground, from its back and its side, men by it: how high it stands, the open bay, the ribbed skirt, the gold of each panel |
+| S03E07, 37:24 | taking off: the panel that shuts the bay, then the wings swinging out, its underside from behind |
+| S03E07, 5:01 | the hatch opening |
+| S03E07, 5:16; S03E12, 6:53 | the pod room, a pod from close, the cockpit whole, the hatch from within |
+| S03E13, 40:07; S04E12, 24:37 and 24:52 | the hold: the rings' plate, the door in its three leaves, the chests, the lit niches |
+| S03E13, 39:01; S04E12, 28:18 | the cockpit from in front, through the windshield |
+| S03E12, 11:06; S04E12, 28:12 | it in hyperspace, from every side |
 
 ## Measured
 
@@ -32,28 +44,33 @@ says 14.7 m, which would make its hatch some 1.8 m high. 18 m is taken, and is o
 **Its underside** (2026-12-27), from the two stills over the ice: their cameras fitted on the hull as it is, 5 px off, and the places seen in both told by them, the two agreeing to
 some 5 cm (`teltak/low.rs`). A keel, its flanks with two barred panes each; ribbed walls behind the wings, that these hang from.
 
-**Its wings folded**: in about their roots, 142°, level beside the keel. The hangar's and the runway's stills are of an older ship of the show's and fit no better than 15 to 30 px:
-in them it seems to stand some 0.6 m higher than on its keel. **It is made to stand on its keel**: a choice, to be put right by a picture of its foot.
+**It on the ground** (2026-12-27, the cameras of 37:02, 37:22 and 37:24 fitted on the hull as it is, 3 to 15 px off): all that is outboard of the hull's own cut, 2.28 either side, and before
+the rear shell is one panel: the brow's foot, the side before the wing, the belly under it. It slides aft under the shell by some 2 of the pictures' unit and leaves **a bay** open: a wall with two long
+dark hollows, round at their fore end, a band of works between them, a dark rim. The ribbed skirt hangs to 0.45 under the lip. By the men, some 1.75 m high, the ground is 3 under the measures' zero at 18 m long, which agrees
+with the size taken; it is 0.25 lower than its keel, on nothing one sees. **It is made to stand on its keel**.
 
-**Its hatch**: to starboard, through the brow's foot, eight-sided, some 1.5 m by 1.8; out, then aft. That it goes aft is a guess.
+**Its hatch**: a frame like a coffin, eight-sided, its shoulders a third of the way down: 0.8 wide at its top, 2 at its shoulders, 2.7 high, down to the ground, its middle 1.2 before the zero. It comes straight out of the bay by
+some 1. Four slatted leaves shut it, meeting in an X: they draw back into its shoulders, the top and the bottom first, in 1.2 s.
 
-**Its inside**, from the set drawing, the plan and two stills: made to fit within the hull, so lower than the show's, whose set is larger than its ship. One room: the hold, 7 m
-long, a platform for the rings, six cocoons, arches of gold plates, gold walls with signs; a step up to the cockpit, its two seats, its console with a dome, its red globe.
-Signs and patterns are our own.
+**Where the show's sets do not fit its ship**: its rooms are at the ground's level and taller than the hull is there. Ours are within the hull, so their floor is 1.6 m over the ground: steps go up through the
+hatch's frame. They lie flat in the floor while it is shut.
 
-**Not known yet**: how it stands; which way the hatch goes; the aft door and what is behind it; the inside of the wings' ribs.
+**Its inside**, by the shots: from the front, the cockpit; the pod room, where the hatch is; a wall with a door in three leaves, one up, two down; the hold, with the rings' plate in its floor. Gold walls in two tiers
+of signs parted by a ledge, slanting beams of stepped plates, a coffered ceiling, a dark polished floor; pods as tall ribbed cylinders, a thick pipe from the top of each into the wall. Signs and patterns are our own.
+
+**Not known yet**: the hold's aft wall; the belly from straight under; the port side's bay (made as the starboard one, without a hatch).
 
 ## The phases
 
 | Phase | What | Done when | How it stands |
 |---|---|---|---|
-| T1 | Its outside, whole, its underside too, its wings out as in flight; stone, gold, engraved lines, windows; four levels of detail; in the Model Viewer | it lies on the five pictures, and is looked at from every side | A first model, 2026-12-27; needs more work: paused |
-| T2 | What the owner's next pictures and words correct | the owner says so | The next step, once the pictures are there |
-| T3 | How it stands on the ground: its wings folded down about their hinges, their ribs, its hatch in the side that opens | both go their way through nothing | A first model, 2026-12-27; paused |
-| T4 | Its inside: the cockpit, the hold, the escape pods, the rings, their light | the plan's rooms, seen | A first model, 2026-12-27, of the rings their platform alone; paused |
+| T1 | Its outside, whole, its underside too, its wings out as in flight; stone, gold, engraved lines, windows; four levels of detail; in the Model Viewer | it lies on the five pictures, and is looked at from every side | A first model, 2026-12-27; the gold's pattern to be put right, panel by panel |
+| T2 | What the owner's next pictures and words correct | the owner says so | In hand, 2026-12-27: the bay and the hatch, then the inside, then the gold |
+| T3 | How it stands on the ground: its wings folded, its panels drawn back, its hatch open | all go their way through nothing | In hand: made again by the shots |
+| T4 | Its inside: the cockpit, the pod room, the hold, their doors, the rings' plate, their light | the plan's rooms, seen | In hand: made again by the shots |
 | T5 | In a world: what is solid of it, where one stands, boarded, walked in and flown as the jumper is | flown from its seat | |
 
-A first model (T1, T3, T4) is made from the pictures there are, and is not done: it goes on with T2, by the owner's next ones. T5, flying it, is not the model: not to be begun before they say so.
+T5, flying it, is not the model: not to be begun before they say so.
 
 ## For who goes on with it
 
@@ -67,5 +84,4 @@ A first model (T1, T3, T4) is made from the pictures there are, and is not done:
   `teltakIn_` in the shaders' `pass_ship.wgsl`, `roomLit_` in `teltak.wgsl`.
 - It is told as a `Jumper`: its inside its `fore`, its wings and hatch its `moved`, so that the jumper's passes draw it (`desk::shipped::Craft`).
 - For T5: nothing of it is solid (`jumper/solid.rs` is the jumper's own), it has no seat one takes, and its rings are a platform alone.
-- The next pictures most worth having: it on the ground with its wings folded, its side hatch, its underside; they settle the three guesses above.
 - It throws its shade on the land, and none on itself: the jumper's passes give that to its cabin alone.
