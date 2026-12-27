@@ -1,5 +1,5 @@
 //! What the jumper tells of on each world asked for (`desk::hud_sights`): each place, its fact, where it stands (for `go` in an open copy), before and after its ground is
-//! read; how long both took. No game, no card: `sights <threads> <seed> [seed...]`.
+//! read; how long both took; then its ranges, whose names lie on the land (`desk::hud_names`): how long each crest is, how many places it has. No game, no card: `sights <threads> <seed> [seed...]`.
 use std::error::Error;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use base::jobs::{Need, Pool};
 use desk::hud_sights::{Truing, found};
 use world::other_world::lat_lon_on_planet;
+use world::tiles::courses::{Of, courses};
 use world::worlds::{Which, Worlds};
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -34,6 +35,11 @@ fn main() -> Result<(), Box<dyn Error>> {
             let moved = place.globe.radius * (0..3).map(|k| (p.way[k] - was.way[k]).powi(2)).sum::<f64>().sqrt() / 1000.0;
             let gone = if p.there { "" } else { "  (not there)" };
             println!("  {:<20} {:<20} {lat:.4},{lon:.4}  ground {:.0} m, {:.0} before, {moved:.1} km from there{gone}", p.what, p.fact.as_str(), p.high, was.high);
+        }
+        let m = &place.mapped;
+        for c in courses(&m.plan, &m.map, &m.planes).iter().filter(|c| c.of == Of::Range) {
+            let [lat, lon] = lat_lon_on_planet(*seed, c.along[c.along.len() / 2]).map(f64::to_degrees);
+            println!("  a range of {:.0} m, {:.0} km long, {} places; its middle {lat:.4},{lon:.4}", c.great, c.long, c.along.len());
         }
     }
     Ok(())
