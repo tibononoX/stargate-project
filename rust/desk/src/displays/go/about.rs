@@ -13,8 +13,8 @@ use super::super::come;
 use super::super::hand::{Hand, Kind, Look, P2, Say, mix, soft};
 use super::super::sheet::ship_spine;
 use super::super::small::Ball;
-use super::{Near, Of, Row, State, length, words};
-use crate::hud_painter::{AMBER, BLUE, CYAN, GREEN, WHITE, Words};
+use super::{Near, Of, Row, State, length, options, words};
+use crate::hud_painter::{AMBER, BLUE, CYAN, GREEN, PALE, WHITE, Words};
 use crate::hud_places::distance;
 use crate::hud_signs::Sign;
 
@@ -27,6 +27,10 @@ const PICTURE: f64 = 282.0;
 const FIRST: f64 = 356.0;
 const EACH: f64 = 23.0;
 const WIDE: f64 = 232.0;
+/// What an option does: its first line, how far each is under the last, how large.
+const TOLD: f64 = 250.0;
+const LINE: f64 = 17.0;
+const SMALL: f64 = 12.0;
 /// How far into its half of the line a figure is, past its sign.
 const PAST: f64 = 14.0;
 /// A figure: its sign, what that says where the cursor is on it, itself.
@@ -205,34 +209,55 @@ pub fn about(h: &mut Hand<'_>, s: &State, r: &Row, (v, on): (f64, Option<P2>), n
     let many = figures.iter().take_while(|f| f.0.is_some()).count();
     let there = |i: usize| on.is_some_and(|p| p[0] > cell(i)[0] - 10.0 && p[0] < cell(i)[0] + 0.5 * WIDE - 12.0 && (p[1] - cell(i)[1]).abs() < 0.5 * EACH);
     let pointed = (0..many).find(|i| there(*i));
+    framed(h, r, (pointed.map_or(what.as_str(), |i| figures[i].1), foot(many) - 8.0), v, |h| {
+        for (i, (sign, _, said)) in figures.iter().enumerate().take(many) {
+            let (Some(sign), [x, y], lit) = (*sign, cell(i), pointed == Some(i)) else { continue };
+            let colour = match sign {
+                Sign::People => GREEN,
+                Sign::NoPeople => AMBER,
+                _ if lit => WHITE,
+                _ => CYAN,
+            };
+            h.alpha(come(v, (i / 2) as f64, FIGURES / 2), |h| {
+                h.sign([x, y], sign, &Look::of(colour, 1.3).glow(2.0), 1.0);
+                h.word([x + PAST, y + 4.3], said.as_str(), &Say::of(12.5, WHITE));
+            });
+        }
+    });
+}
+/// The screen itself, so far out: its line down to its end, the name of what is in hand, what is said under it, then what `rest` lays.
+fn framed(h: &mut Hand<'_>, r: &Row, (what, end): (&str, f64), v: f64, rest: impl FnOnce(&mut Hand<'_>)) {
     let u = soft(v);
     h.moved([18.0 * (1.0 - u), 0.0], |h| {
         h.alpha(u, |h| {
             const N: usize = 32;
-            let end = mix(190.0, foot(many) - 8.0, u);
+            let end = mix(190.0, end, u);
             let points: [P2; N] = core::array::from_fn(|k| {
                 let y = mix(186.0, end, k as f64 / (N - 1) as f64);
                 [ship_spine(y), y]
             });
             h.line_by(&points, &Look::of(BLUE, 1.8), &|k| ((end + 4.0 - points[k][1]) / 44.0).clamp(0.0, 1.0));
-            let left = |y: f64| ship_spine(y) - WIDE + 6.0;
             h.mark([left(NAME), NAME - 5.5], r.kind, WHITE, 1.2, (1.0, 4.0));
             h.word([left(NAME) + 19.0, NAME], r.name.as_str(), &Say::of(17.0, WHITE));
-            h.word([left(NAME) + 19.0, WHAT], pointed.map_or(what.as_str(), |i| figures[i].1), &Say::of(12.0, CYAN));
-            for (i, (sign, _, said)) in figures.iter().enumerate().take(many) {
-                let (Some(sign), [x, y], lit) = (*sign, cell(i), pointed == Some(i)) else { continue };
-                let colour = match sign {
-                    Sign::People => GREEN,
-                    Sign::NoPeople => AMBER,
-                    _ if lit => WHITE,
-                    _ => CYAN,
-                };
-                h.alpha(come(v, (i / 2) as f64, FIGURES / 2), |h| {
-                    h.sign([x, y], sign, &Look::of(colour, 1.3).glow(2.0), 1.0);
-                    h.word([x + PAST, y + 4.3], said.as_str(), &Say::of(12.5, WHITE));
-                });
-            }
+            h.word([left(NAME) + 19.0, WHAT], what, &Say::of(12.0, CYAN));
+            rest(h);
         });
+    });
+}
+fn left(y: f64) -> f64 {
+    ship_spine(y) - WIDE + 6.0
+}
+/// One of the jumper's options (its number, what it is now): what it does, in a few short lines.
+pub fn option(h: &mut Hand<'_>, r: &Row, (k, now): (usize, u8), v: f64) {
+    let o = &options::ALL[k];
+    let end = TOLD + LINE * o.told.len() as f64 + 20.0;
+    framed(h, r, (o.of[usize::from(now)], end), v, |h| {
+        for (i, line) in o.told.iter().enumerate() {
+            let y = TOLD + LINE * i as f64;
+            h.alpha(come(v, i as f64, o.told.len()), |h| {
+                h.word([left(y), y], line, &Say::of(SMALL, PALE));
+            });
+        }
     });
 }
 
@@ -268,5 +293,11 @@ mod tests {
             }
         }
         println!("{most} figures at the most");
+        // (An option's lines, its name beside what it is in the list.)
+        for o in &options::ALL {
+            assert!(o.told.len() < 5 && o.told.iter().all(|l| wide(l, SMALL) < WIDE - 8.0), "{}: too long", o.name);
+            assert!(o.of.iter().all(|w| wide(o.name, 16.0) + wide(w, 14.0) + 34.0 < super::super::WIDE), "{}: no room for what it is", o.name);
+            assert!(wide(o.fact, 11.0) + 25.0 < super::super::WIDE, "{}", o.name);
+        }
     }
 }

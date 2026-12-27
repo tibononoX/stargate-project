@@ -262,7 +262,10 @@ impl Heard {
             } else {
                 stood_on(at, *raised, there)
             };
-            let (h, seed, force) = (&mut self.aloud.hearing, self.beats.wrapping_mul(16).wrapping_add(k as u32), d.force as f32);
+            // (On what one pressed before: firmer.)
+            let again = !pale && !aboard && !raised && matches!(d.kind, Cue::Step | Cue::Push) && f.trodden(at);
+            let (on, firm) = if again { trod_again(on) } else { (on, 1.0) };
+            let (h, seed, force) = (&mut self.aloud.hearing, self.beats.wrapping_mul(16).wrapping_add(k as u32), firm * d.force as f32);
             events::body(h, kind, on, force, d.seconds.unwrap_or(0.0) as f32, Some(at), seed);
             if d.kind == Cue::Push && !aboard && !raised && !pale {
                 events::brushed(h, sound::dsp::smooth(KNEES.0, KNEES.1, f.lay.grown()), force, Some(at), seed ^ 3);
@@ -277,11 +280,26 @@ fn stood_on(at: [f64; 3], raised: bool, (land, gate): (Ground, Option<[f64; 3]>)
     }
     if gate.is_some_and(|g| (at[0] - g[0]).hypot(at[2] - g[2]) < BY_GATE) { Ground::Stone } else { Ground::Rock }
 }
+/// A step where one stepped before: what it is on by then, and how much of the step's force is heard: snow is packed, the rest gives less.
+fn trod_again(on: Ground) -> (Ground, f32) {
+    match on {
+        Ground::Snow => (Ground::HardSnow, 0.8),
+        Ground::Sand | Ground::DampSand | Ground::Mud | Ground::Dirt | Ground::Ash | Ground::Moss | Ground::Litter | Ground::WetLitter | Ground::Grass | Ground::Salt => (on, 0.75),
+        _ => (on, 1.0),
+    }
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// Fresh snow stepped in before sounds packed; stone is stone.
+    #[test]
+    fn trodden_ground_sounds_firmer() {
+        assert_eq!(trod_again(Ground::Snow), (Ground::HardSnow, 0.8));
+        assert!(trod_again(Ground::Mud).1 < 1.0);
+        assert_eq!(trod_again(Ground::Stone), (Ground::Stone, 1.0));
+    }
     #[test]
     fn a_foot_is_heard_on_what_it_stands_on() {
         let on = |at, raised| stood_on(at, raised, (Ground::Grass, Some([0.0, 13.0, 0.0])));
