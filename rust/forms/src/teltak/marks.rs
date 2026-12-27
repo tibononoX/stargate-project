@@ -58,7 +58,7 @@ impl<'a> Marks<'a> {
         if self.level < 2 {
             let mut round = o.clone();
             round.push(o[0]);
-            self.all.push(self.sheet.ruled(&round, 2.0 * RIM, Laid::Painted(EDGE, mat::STONE)));
+            self.all.push(self.sheet.ruled(&round, 2.0 * RIM, Laid::Painted(EDGE, mat::RIDGE)));
         }
     }
     fn line(&mut self, through: &[P2], wide: f64, col: V3) {
@@ -69,7 +69,7 @@ impl<'a> Marks<'a> {
             } else {
                 (0..=8).map(|k| f64::from(k) / 8.0).map(|t| [0, 1].map(|n| through[0][n] + (through[1][n] - through[0][n]) * t)).collect()
             };
-            self.all.push(self.sheet.ruled(&line, wide, Laid::Painted(col, if col == DARK { mat::GAP } else { mat::STONE })));
+            self.all.push(self.sheet.ruled(&line, wide, Laid::Painted(col, if col == DARK { mat::GAP } else { mat::RIDGE })));
         }
     }
     fn lines(&mut self, all: &[&[P2]]) {
@@ -87,7 +87,7 @@ impl<'a> Marks<'a> {
         self.all.push(self.sheet.filled(&o, Laid::Sunk(DARK, mat::GAP, if self.level < 2 { deep } else { 0.0 })));
         if self.level < 2 {
             let round: Vec<P2> = o.iter().chain([&o[0]]).copied().collect();
-            self.all.push(self.sheet.ruled(&round, 0.11, Laid::Painted(FRAME, mat::STONE)));
+            self.all.push(self.sheet.ruled(&round, 0.11, Laid::Painted(FRAME, mat::RIDGE)));
         }
     }
 }
@@ -267,7 +267,7 @@ pub fn barred(m: &mut Marks, over: &Over, which: usize) {
     m.all.push(m.sheet.filled(&round, Laid::Sunk(SIGNS, mat::SIGNS, DEEP[m.level])));
     round.push(round[0]);
     if m.level < 2 {
-        m.all.push(m.sheet.ruled(&round, 0.09, Laid::Painted(FRAME, mat::STONE)));
+        m.all.push(m.sheet.ruled(&round, 0.09, Laid::Painted(FRAME, mat::RIDGE)));
     }
 }
 /// A skid's teeth: pale panes let in between its posts, round at their tops, a rail across them.

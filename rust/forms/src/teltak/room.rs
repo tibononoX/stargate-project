@@ -95,7 +95,7 @@ pub fn room(to: &Mesh, level: Level) -> Vec<f32> {
 /// Its walls, its ceilings and its floor, the hatch's doorway cut in them, and the alcove's across from it.
 fn walls(level: Level) -> Vec<f32> {
     let [sides, floors] = [Mesh::new(level), Mesh::new(level)];
-    let (dark, script, panes) = ((paint::ROOM, mat::ROOM), (paint::GILT, mat::SCRIPT), (paint::SMOKED, mat::ROOM));
+    let (dark, script, panes) = ((paint::ROOM, mat::ROOM), (paint::GILT, mat::SCRIPT), (paint::SMOKED, mat::SMOKED));
     for side in [1.0, -1.0] {
         for (k, w) in SECTIONS[..THROUGH].windows(2).enumerate().filter(|(k, _)| !NONE.contains(k)) {
             let ((za, a), (zb, b)) = (w[0], w[1]);
@@ -127,7 +127,7 @@ fn walls(level: Level) -> Vec<f32> {
 }
 /// The front of it; its aft wall.
 fn front(f: &Fit) {
-    let dark = (paint::SMOKED, mat::ROOM);
+    let dark = (paint::SMOKED, mat::SMOKED);
     for side in [1.0, -1.0] {
         let last = section(SEATS);
         let of = |k: usize| on(side, [last[k][0], last[k][1], SEATS]);
@@ -168,7 +168,7 @@ fn front(f: &Fit) {
 /// The cockpit's floor, as a deck over the pod room's: signs on its front either side of the stair, a border of leaves and a gold edge along its top, stone down either side of the
 /// stair.
 fn deck(f: &Fit) {
-    let (floor, stone) = ((paint::DECK, mat::DECKED), (paint::KERB, mat::ROOM));
+    let (floor, stone) = ((paint::DECK, mat::DECKED), (paint::KERB, mat::HEWN));
     let sky = |z: f64| on(0.0, [0.0, 9.0, z]);
     for side in [1.0, -1.0] {
         let at = |x: f64, y: f64, z: f64| on(side, [x, y, z]);
@@ -209,7 +209,7 @@ pub fn floors() -> Vec<Storey> {
 }
 /// Half of it: of plain stone, their edges cut off.
 fn stair(f: &Fit, side: f64) {
-    let (stone, bright) = ((paint::KERB, mat::ROOM), (mul(paint::KERB, 1.2), mat::ROOM));
+    let (stone, bright) = ((paint::KERB, mat::HEWN), (mul(paint::KERB, 1.2), mat::HEWN));
     let (cut, sky) = (0.02, on(0.0, [0.0, 9.0, STAIR[1]]));
     for k in 0..STEPS {
         let ([z, foot], [to, top]) = (step(k), step(k + 1));

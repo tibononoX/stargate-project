@@ -131,8 +131,9 @@ stills show, and ours has not (their lines in the owner's folder: the same as ab
   *The floor* is dark and polished: walls, pods and lamps are seen in it, blurred.
 - *The hull* is a weathered blue grey, with wide soft patches paler or a little ochre, pitted; its engraved lines are rounded and catch the light; its inlays are cut deep, old gold, dark in the grooves.
 
-How: each surface a real one, by how rough it is and whether it is metal, its lamps' shine worked out by that (`teltak.wgsl`); the signs by their height, looked into, so that they shift as one walks by and shade themselves;
-every detail gone once a pixel is wider than it. No picture of the show, none of its patterns.
+How: each surface a real one, by how rough it is and whether it is metal, its lamps' shine worked out by that (`teltak_lit.wgsl`); the signs by their height, looked into, so that they shift as one walks by and shade themselves;
+every detail gone once a pixel is wider than it. No picture of the show, none of its patterns. No polygon is made for it (the owner, the same day: "Don't actually cut the hieroglyphs in 3D polygons, use parallax or something like the
+jumper's windshield rim"): the walls stay flat, the signs and the borders' leaves, that were flat pieces laid on, are in the paint alone.
 
 **Not known yet**: the belly from straight under.
 
@@ -157,10 +158,10 @@ work, no sound just yet either"; then: "Make sure it has collisions too ofc". T6
   the owner's computer: `F:/devWeb/stargate-build/3d-design/teltak-measure` (`sfm.mjs` cameras and points together, `cam.mjs` one camera, `cast.mjs` a traced line cast on the shape,
   `see.mjs` the triangles of `dump.rs` drawn alone).
 - The model: `forms/src/teltak.rs` (what it is put together of), `teltak/shape.rs` (every measure, in the pictures' unit), `teltak/marks.rs` (what is laid on its sheets, in shares of
-  each), `teltak/sheet.rs` (a sheet cut to triangles with its marks in it), `teltak/paint.rs` (its colours). Its paints: `rust/draw/shaders/teltak.wgsl`.
+  each), `teltak/sheet.rs` (a sheet cut to triangles with its marks in it), `teltak/paint.rs` (its colours). Its surfaces, in `rust/draw/shaders`: `teltak.wgsl` (its patterns, how a metal is worn),
+  `teltak_room.wgsl` (its signs' depth, its floor, its lamps), `teltak_lit.wgsl` (the light on them, by a material's number: `forms::jumper::mesh::mat`, 21 to 35).
 - In the Model Viewer: its views, `TELTAK` in `rust/ascended/src/models/mod.rs`; its times and its look, `models/teltak.rs`.
-- Its underside: `teltak/low.rs`. What moves, how far and how fast: `teltak/moves.rs`; the hatch: `teltak/hatch.rs`, its outlines `FACE`, `WITHIN`, `REAR`. Its inside: `teltak/room.rs`, `teltak/cockpit.rs`, `teltak/console.rs`; its walls' signs: `teltak/writing.rs`; its light:
-  `teltakIn_` in the shaders' `pass_ship.wgsl`, `roomLit_` in `teltak.wgsl`.
+- Its underside: `teltak/low.rs`. What moves, how far and how fast: `teltak/moves.rs`; the hatch: `teltak/hatch.rs`, its outlines `FACE`, `WITHIN`, `REAR`. Its inside: `teltak/room.rs`, `teltak/cockpit.rs`, `teltak/console.rs`; its walls' signs: `teltak/writing.rs`.
 - It is told as a `Jumper`: its inside its `fore`, its wings and hatch its `moved`, so that the jumper's passes draw it (`desk::shipped::Craft`).
 - For T5: nothing of it is solid (`jumper/solid.rs` is the jumper's own), it has no seat one takes, and its rings are a platform alone. `desk::shipped::Shipped` holds one ship, its `Craft`: play needs a second beside
   the jumper's. The jumper's place is `sim::aboard::SPOT`, 11 m to the gate's right, its nose along -z: turned the same, the Tel'tak on the left has its hatch, to starboard, on the gate's side. It is 23.4 m long, wings in
