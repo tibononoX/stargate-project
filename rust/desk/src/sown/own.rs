@@ -95,7 +95,7 @@ impl Own {
             Own::Left(_) => forms::flora::remains::EACH,
             Own::Creeper(_) => patch::EACH,
             Own::Cactus(k) if k.stands() > 1 => k.stands(),
-            Own::Herb(k) if !k.beds() => 1,
+            Own::Herb(k) if k.stemmed() && !k.beds() => 1,
             _ => 0,
         }
     }

@@ -490,7 +490,7 @@ mod tests {
                 all => all.iter().flat_map(|p| [&p.full, &p.mid]).collect(),
             };
             let several = matches!(k, Own::Left(_) | Own::Bush(_)) || matches!(k, Own::Cactus(k) if k.form == LowForm::Cholla);
-            let alone = matches!(k, Own::Herb(h) if !h.beds());
+            let alone = matches!(k, Own::Herb(h) if h.stemmed() && !h.beds());
             assert_eq!((s.stands(*kind), m.models.len()), if several { (STANDS, 2 * STANDS) } else if alone { (1, 2) } else { (0, 1) }, "{kind}: its plants");
             for ((corners, triangles), full) in m.models.iter().zip(whole) {
                 assert_eq!(triangles.len(), full.len() / STRIDE, "{kind}: every corner of its model");

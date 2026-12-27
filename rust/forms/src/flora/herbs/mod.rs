@@ -596,6 +596,11 @@ impl Herb {
         // (A share of 2: its heads told apart, `headed`: made/pass_sprigged.)
         Look { tone: [[1.0; 3]; 2], leaves: 1.0, bloom: self.headed().then_some(([1.0; 3], 2.0)), fruit: None, on_buds: true }
     }
+    /// Whether it is flowers on stems over low leaves (`shapes::flowers`), whose middle level has every head its whole one has.
+    pub fn stemmed(&self) -> bool {
+        use Form::{Bell, Coneflower, Cup, Daisy, Froth, Globe, Lily, Marigold, Orchid, Spire, Swords, TallHerb, Thistle, Torch, Tulip, Umbel, Wand};
+        matches!(self.form, Cup | Daisy | Globe | Thistle | Umbel | Spire | Bell | TallHerb | Swords | Lily | Tulip | Coneflower | Marigold | Orchid | Wand | Froth | Torch)
+    }
     /// Whether its pictures hold its flowers' heads apart from its leaves, coloured where they are seen by its plant's own sort, as many as are open (a cushion's lie on it; a reed's
     /// plume, a rush's and a grass's are painted as spikes, a water lily's as its own: their colour is told with their leaves').
     pub fn headed(&self) -> bool {

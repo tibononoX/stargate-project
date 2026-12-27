@@ -222,18 +222,18 @@ fn flowers(k: &Herb, l: &mut Level) -> Mesh {
             }
             blade(k, (&mut m, l), (from, az, if tall { 0.35 * lift } else { lift }, long), (segs - 1, k.slim * if mid { 1.4 } else { 1.0 }, tone(k, d[2])));
         }
-        for j in 0..k.stems {
+        // (Every stem and head at both levels: with half of them a field turned thin a few paces off.)
+        for _ in 0..k.stems {
             let d: [f64; 6] = core::array::from_fn(|_| r.share());
             let heads: [[f64; 4]; 8] = core::array::from_fn(|_| core::array::from_fn(|_| r.share()));
-            if mid && j % 2 == 1 {
-                continue;
-            }
             let (az, high) = (d[0] * TAU, k.high * (0.72 + 0.28 * d[1]));
             let lean = if k.form == Form::Orchid { 0.25 + 0.3 * d[2] } else { 0.16 * d[2] } * high;
             let top = add(at, [cos(az) * lean, high, sin(az) * lean]);
             let thick = 0.0014 + 0.0045 * k.high;
             let middle = add(mix(at, top, 0.5), [0.0, if k.form == Form::Orchid { 0.14 } else { 0.03 } * high, 0.0]);
-            stem(&mut m, l, &[at, middle, top], (thick, 0.6 * thick));
+            let bent = [at, middle, top];
+            let straight = [at, top];
+            stem(&mut m, l, if mid && k.form != Form::Orchid { &straight[..] } else { &bent[..] }, (thick, 0.6 * thick));
             // (A few smaller leaves up its stem.)
             if !mid && !matches!(k.form, Form::Daisy | Form::Swords | Form::Tulip | Form::Orchid | Form::Torch) {
                 for (n, t) in [0.28, 0.5].into_iter().enumerate() {
@@ -256,7 +256,10 @@ fn flowers(k: &Herb, l: &mut Level) -> Mesh {
                     let reach = 0.16 * high * (0.7 + 0.6 * h[0]);
                     let up = if k.ranges.flowers.head == Head::Bell { 0.3 } else { 1.1 };
                     let end = add(from, mul(unit([cos(a), up, sin(a)]), reach));
-                    stem(&mut m, l, &[from, end], (0.5 * thick, 0.35 * thick));
+                    // (Its branch a fifth of a pixel wide at the middle level.)
+                    if !mid {
+                        stem(&mut m, l, &[from, end], (0.5 * thick, 0.35 * thick));
+                    }
                     end
                 };
                 head(k, (&mut m, l), end, (az + 1.3 * n as f64, *h));
@@ -308,7 +311,7 @@ fn head(k: &Herb, (m, l): (&mut Mesh, &mut Level), at: V3, (az, h): (f64, [f64; 
         Head::Bell => {
             // (Hung from its stalk's end, its mouth down.)
             let down = unit([0.35 * (h[2] - 0.5), -1.0, 0.35 * (h[3] - 0.5)]);
-            upright(m, at, add(at, mul(down, size)), 0.42 * size, true);
+            upright(m, at, add(at, mul(down, size)), 0.42 * size, !mid);
         }
         Head::Umbel => {
             if !mid {

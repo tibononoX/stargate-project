@@ -56,6 +56,7 @@ fn main_() {
   // ground has it, a tuft here and there over it.)
   var tone_: vec3f = fr.u_grass;
   var kind: i32 = -1;
+  var low_: f32 = 0.0;
   var grassy: f32 = grassyHere(y);
   {
     let c_: vec2i = vec2i(cover);
@@ -68,9 +69,9 @@ fn main_() {
     let wild: f32 = turf.y;
     turf.y = woodAt_1(q_, p, standOf_(is_)) * woodedOf(is_) * f32(c_.y & 255) / 255.0;
     turf.x *= (1.0 - 0.8 * turf.y) / max(1.0 - 0.8 * wild, 0.2);
-    // (Low in a field of flowers, or they were lost in it: fields.wgsl; its colour theirs from farther than they are drawn.)
+    // (Low in a field of flowers: fields.wgsl; its colour theirs from farther than they are drawn.)
     let ground_: i32 = fieldGround_(is_);
-    turf.z *= 1.0 - 0.55 * fieldAt_(q_, ground_) * (1.0 - turf.y);
+    low_ = fieldAt_(q_, ground_) * (1.0 - turf.y);
     fieldShares_ = select(vec4f(0.0), vec4f(vec4i(0, 1, 2, 3) == vec4i(ground_)), ground_ >= 0);
     fieldTuft_ = true;
     kind = grassKindOf(is_, turf.y, summerHere(y), smoothstep(0.2, 0.8, same((p + fr.u_unrolled) * 0.3, 84)), chance);
@@ -98,10 +99,13 @@ fn main_() {
   let gust: f32 = dot(p + fr.u_unrolled, fr.u_wind.xy) * 0.045 + 0.35 * lookAt_(22, LOOK22_, q_, 36);
   // (As dense to the eye the farther, their blades wider; a card's scale, its own. 64 more to its kind: one of those near the feet alone, no seed stems.)
   t_root = vec4f(p.x, y, p.y, wider / there);
-  t_form = vec4f((0.09 + 0.25 * turf.z) * k0.x / 0.32 * shown, turn, chance, gust);
+  t_form = vec4f(lowIn_((0.09 + 0.25 * turf.z) * k0.x / 0.32, low_) * shown, turn, chance, gust);
   t_tone = vec4f(own, shown);
   t_lie = vec4f(n.xz, fade, f32(max(kind, 0) + select(0, 64, order > 0.25)));
 }
+
+// How tall a tuft is, `low` of the way into a field of flowers: no taller there than 12 cm, whatever grass it is, or they were lost in it.
+fn lowIn_(high: f32, low: f32) -> f32 { return mix(high, min(high, 0.12), low); }
 
 // A tuft's colour, its kind's own tone_ there: at_ its root, n its ground's normal, own_ how wide, its chance, its ground's dry patches (turf.w). (Out of main_, to keep it under 100 lines.)
 fn toneOnGround(tone_: vec3f, q_: vec3f, at_: vec3f, n: vec3f, own_: vec3f) -> vec3f {
