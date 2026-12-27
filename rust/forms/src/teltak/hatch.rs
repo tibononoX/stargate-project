@@ -1,212 +1,172 @@
-//! The Tel'tak's hatch: eight-sided, to starboard, through the brow's foot and the side under it. Its hull is made whole and then cut through, straight across
-//! the ship, so that the hatch's outer side is the very piece of hull that was there and nothing of its outline can part from the hole it fills.
-use super::moves::hatch_box;
+//! The Tel'tak's hatch, to starboard: a frame shaped as a coffin that comes out of the bay the panels leave and down to the ground, shut by four slatted leaves that meet
+//! in an X; its steps, up through it into the pod room, flat in that one's floor while it is shut; the passage from the room's wall to the bay's. As it is open.
+//! Measured on S03E07, 5:01 and 37:02 (docs/TELTAK_PLAN.md). In the unit: along the ship, then up.
+use super::bay::BACK;
+use super::fit::{Fit, on};
 use super::paint;
-use crate::jumper::mesh::{Corner, How, Level, Mesh, STRIDE, add, mat, mul, sub, unit};
+use super::room::{FLOOR, wall};
+use crate::jumper::mesh::{Level, Mesh, mat, mul};
+use crate::jumper::relief::keep_side;
 use crate::jumper::{P2, V3};
-use base::sums::length;
 
-/// How far short of its hull the hatch's inner side stays where it is thinnest, m; how much smaller than its hole it is; how near the middle nothing is of the
-/// hull's side any more, m.
-const THIN: f64 = 0.16;
-const LOOSE: f64 = 0.985;
-const FRAME_IN: f64 = 1.05;
-/// How far behind its hull what is let into it goes, at the most, m.
-const LET_IN: f64 = 0.08;
-/// How far in the hull goes from one place of the outline to the next where that is a step, m.
-const STEPS: f64 = 0.1;
-/// How much of its corners is cut off, a share of its half width and height.
-const CORNERS: P2 = [0.46, 0.42];
-/// How many places along each side the hull's own shape is followed by, and how many ribs the frame has, at each level.
-const PLACES: [usize; 4] = [10, 6, 3, 2];
-const RIBS: [usize; 4] = [14, 10, 4, 1];
-type At = [f32; STRIDE];
+/// How far along the ship its middle is; its outline's heights and half widths there: its top, its shoulders, its foot; how thick its frame is.
+const MIDDLE: f64 = 1.2;
+const OUTER: [P2; 3] = [[0.46, -0.06], [1.0, -0.9], [0.68, -2.64]];
+const INNER: [P2; 3] = [[0.40, -0.19], [0.87, -0.92], [0.58, -2.55]];
+/// How far out its frame reaches, and its leaves are.
+const OUT: f64 = 3.35;
+const SHUT: f64 = 3.2;
+/// What of it stays where it is as it goes in: its top, by the bay's wall.
+pub const HOME: V3 = [-BACK - 0.03, OUTER[0][1], MIDDLE];
+/// Where the leaves meet; where each draws back to (up, along the ship): the top one, the bottom one, the aft one, the fore one.
+const MEET: P2 = [MIDDLE, -1.06];
+pub const LEAVES: [P2; 4] = [[INNER[0][1], MIDDLE], [INNER[2][1], MIDDLE], [INNER[1][1], MIDDLE - INNER[1][0]], [INNER[1][1], MIDDLE + INNER[1][0]]];
+/// Its steps: how far from the ship's middle they begin and end, how low they go, half their width, how many.
+pub const STEPS_FROM: f64 = 1.4;
+const STEPS_TO: f64 = 3.2;
+const STEPS_LOW: f64 = -2.55;
+const STEPS_HALF: f64 = 0.56;
+const STEPS: u32 = 8;
+/// The doorway in the room's wall: its half widths and heights, its foot on the floor.
+const DOORWAY: [P2; 3] = [[0.40, 0.75], [0.86, 0.12], [0.60, FLOOR]];
+/// How low the passage goes to the bay's wall: to the belly there.
+const LOW: f64 = -1.42;
+/// How many ribs its frame's sides have, slats its leaves, at each level.
+const RIBS: [usize; 4] = [12, 8, 3, 1];
+const SLATS: [usize; 4] = [15, 9, 0, 0];
 
-/// Its outline, along the ship and up, anticlockwise, times `size`.
-pub fn outline(size: f64) -> [P2; 8] {
-    let [[z, y], [w, h]] = hatch_box();
-    let (a, b) = (1.0 - CORNERS[0], 1.0 - CORNERS[1]);
-    [[1.0, -b], [1.0, b], [a, 1.0], [-a, 1.0], [-1.0, b], [-1.0, -b], [-a, -1.0], [a, -1.0]].map(|[p, q]| [z + p * w * size, y + q * h * size])
+/// Six corners from three half widths and heights: anticlockwise as seen with the ship's nose to the right, from the foot's fore one.
+fn six([top, mid, foot]: [P2; 3]) -> [P2; 6] {
+    [[foot[0], foot[1]], [mid[0], mid[1]], [top[0], top[1]], [-top[0], top[1]], [-mid[0], mid[1]], [-foot[0], foot[1]]].map(|[z, y]| [MIDDLE + z, y])
 }
-fn flat(c: &At) -> P2 {
-    [f64::from(c[2]), f64::from(c[1])]
+/// The hole in the bay's wall, and the one in the room's.
+pub fn opening() -> [P2; 6] {
+    let [top, mid, foot] = INNER;
+    let t = (LOW - mid[1]) / (foot[1] - mid[1]);
+    six([top, mid, [mid[0] + (foot[0] - mid[0]) * t, LOW]])
 }
-/// How far a place is on the inner side of a side of the outline.
-fn within([a, b]: [P2; 2], q: P2) -> f64 {
-    (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])
+pub fn doorway() -> [P2; 6] {
+    six(DOORWAY)
 }
-/// The part of a convex piece on the side of a line where `side` is over 0.
-fn kept(piece: &[At], side: impl Fn(P2) -> f64) -> Vec<At> {
-    let mut out = Vec::new();
-    for (k, a) in piece.iter().enumerate() {
-        let b = &piece[(k + 1) % piece.len()];
-        let (da, db) = (side(flat(a)), side(flat(b)));
-        if da >= 0.0 {
-            out.push(*a);
-        }
-        if (da > 0.0 && db < 0.0) || (da < 0.0 && db > 0.0) {
-            let t = (da / (da - db)) as f32;
-            let mut c: At = std::array::from_fn(|i| a[i] + (b[i] - a[i]) * t);
-            let n = unit([f64::from(c[3]), f64::from(c[4]), f64::from(c[5])]);
-            (c[3], c[4], c[5]) = (n[0] as f32, n[1] as f32, n[2] as f32);
-            // (What it is made of is told by number: of one piece, never between two.)
-            (c[13], c[14], c[15]) = (a[13], a[14], a[15]);
-            out.push(c);
-        }
-    }
-    out
+/// The hole in the room's floor over its steps: from the ship's middle out, then along it.
+pub fn well() -> [P2; 4] {
+    let (a, b) = (STEPS_FROM - 0.01, 2.2);
+    [[-b, MIDDLE - STEPS_HALF - 0.02], [-a, MIDDLE - STEPS_HALF - 0.02], [-a, MIDDLE + STEPS_HALF + 0.02], [-b, MIDDLE + STEPS_HALF + 0.02]]
 }
-fn place(c: &At) -> V3 {
-    [f64::from(c[0]), f64::from(c[1]), f64::from(c[2])]
+fn at(x: f64, [z, y]: P2) -> V3 {
+    on(-1.0, [x, y, z])
 }
-/// The middle of one of a piece's numbers.
-fn mean(p: &[At], k: usize) -> f64 {
-    p.iter().map(|c| f64::from(c[k])).sum::<f64>() / p.len() as f64
+fn between(a: V3, b: V3, t: f64) -> V3 {
+    [0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * t)
 }
-fn area(p: &[At]) -> f64 {
-    let sum = (1..p.len().saturating_sub(1)).fold([0.0; 3], |s, k| add(s, crate::jumper::mesh::cross(sub(place(&p[k]), place(&p[0])), sub(place(&p[k + 1]), place(&p[0])))));
-    length(sum) / 2.0
-}
-fn fan(to: &mut Vec<f32>, piece: &[At]) {
-    for k in 1..piece.len().saturating_sub(1) {
-        for c in [&piece[0], &piece[k], &piece[k + 1]] {
-            to.extend_from_slice(c);
-        }
-    }
-}
-
-/// The hull with its hole, and what was cut out of it: each a convex piece.
-fn cut(hull: &[f32]) -> (Vec<f32>, Vec<Vec<At>>) {
-    let o = outline(1.0);
-    let sides: [[P2; 2]; 8] = std::array::from_fn(|k| [o[k], o[(k + 1) % 8]]);
-    let (mut rest, mut out) = (Vec::with_capacity(hull.len()), Vec::new());
-    for t in hull.chunks_exact(3 * STRIDE) {
-        let mut inside: Vec<At> = t.chunks_exact(STRIDE).filter_map(|c| c.try_into().ok()).collect();
-        // (To starboard alone, and clear of all of it on one side: as it was.)
-        if inside.iter().any(|c| c[0] > 0.0) || sides.iter().any(|s| inside.iter().all(|c| within(*s, flat(c)) <= 0.0)) {
-            rest.extend_from_slice(t);
-            continue;
-        }
-        let mut beyond: Vec<Vec<At>> = Vec::new();
-        for s in sides {
-            let off = kept(&inside, |q| -within(s, q));
-            if off.len() > 2 && area(&off) > 1e-7 {
-                beyond.push(off);
-            }
-            inside = kept(&inside, |q| within(s, q));
-            if inside.len() < 3 {
-                break;
-            }
-        }
-        if inside.len() < 3 || area(&inside) < 1e-7 {
-            rest.extend_from_slice(t);
-            continue;
-        }
-        for piece in &beyond {
-            fan(&mut rest, piece);
-        }
-        out.push(inside);
-    }
-    (rest, out)
-}
-/// How far out to starboard the pieces are at a place of the outline: the furthest of them there.
-fn skin(pieces: &[Vec<At>], q: P2) -> Option<f64> {
-    let mut far: Option<f64> = None;
-    for p in pieces {
-        for k in 1..p.len() - 1 {
-            let [a, b, c] = [&p[0], &p[k], &p[k + 1]];
-            let [fa, fb, fc] = [flat(a), flat(b), flat(c)];
-            let whole = within([fa, fb], fc);
-            if whole.abs() < 1e-9 {
-                continue;
-            }
-            let (u, v) = (within([fc, fa], q) / whole, within([fa, fb], q) / whole);
-            if u >= -1e-6 && v >= -1e-6 && u + v <= 1.0 + 1e-6 {
-                let x = f64::from(a[0]) * (1.0 - u - v) + f64::from(b[0]) * u + f64::from(c[0]) * v;
-                far = Some(far.map_or(x, |f| f.min(x)));
-            }
-        }
-    }
-    far
-}
-/// Places round the outline, how far out the hull and the room's wall are at each. Where the hull steps in, from the brow to what is under it, the very place
-/// twice, once by each: no side of the hatch goes askew from the one to the other.
-fn ring(outer: &[Vec<At>], walls: &[Vec<At>], level: Level) -> Vec<(P2, [f64; 2])> {
-    let ([middle, _], o, many) = (hatch_box(), outline(1.0), PLACES[level]);
-    let near = |q: P2| [middle[0] + (q[0] - middle[0]) * 0.996, middle[1] + (q[1] - middle[1]) * 0.996];
-    let (mut last, mut wall) = (-2.4, -FRAME_IN);
-    let mut at = |q: P2| {
-        last = skin(outer, near(q)).unwrap_or(last);
-        wall = skin(walls, near(q)).unwrap_or(wall);
-        [last, wall]
-    };
-    let along = |a: P2, b: P2, t: f64| [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-    let place = |k: usize| along(o[k / many % 8], o[(k / many + 1) % 8], (k % many) as f64 / many as f64);
-    let mut all = Vec::new();
-    for k in 0..8 * many {
-        let (p, q) = (place(k), place(k + 1));
-        let (mut before, mut after) = (at(p), at(q));
-        all.push((p, before));
-        if (before[0] - after[0]).abs() < STEPS {
-            continue;
-        }
-        let (mut lo, mut hi) = (0.0, 1.0);
-        for _ in 0..12 {
-            let m = (lo + hi) / 2.0;
-            let x = at(along(p, q, m));
-            if (x[0] - before[0]).abs() < (x[0] - after[0]).abs() { (lo, before) = (m, x) } else { (hi, after) = (m, x) }
-        }
-        all.extend([(along(p, q, hi), before), (along(p, q, hi), after)]);
-    }
-    all
-}
-/// The hatch cut out of the hull and of the room's wall: the hull, the room with the hole's frame from the one to the other, and the hatch.
-pub fn hatched(hull: &[f32], room: &[f32], level: Level) -> [Vec<f32>; 3] {
-    let ((rest, mut pieces), (mut room, walls)) = (cut(hull), cut(room));
-    // (Of the hull's outer side alone: what faces in, or lies edge on, was behind it.)
-    let out_of = |p: &Vec<At>| mean(p, 3) < -0.12 && p.iter().all(|c| f64::from(c[0]) < -FRAME_IN);
-    let outer: Vec<Vec<At>> = pieces.iter().filter(|p| out_of(p)).cloned().collect();
-    // (And the walls round what is let into it, close behind.)
-    pieces.retain(|p| out_of(p) || (mean(p, 3) < 0.75 && skin(&outer, [mean(p, 2), mean(p, 1)]).is_some_and(|x| (mean(p, 0) - x).abs() < LET_IN)));
-    // Round it: the hatch's own sides, and the hole's frame, ribbed, both following the hull where they meet it.
-    let (sides, frame) = (Mesh::new(level), Mesh::new(level));
-    let [middle, _] = hatch_box();
-    let ring = ring(&outer, &walls, level);
-    // Its outer side is the hull that was there; its inner one the room's wall that was, as much further out as it can be.
-    let out = (ring.iter().map(|(_, [x, wall])| wall - x).fold(f64::INFINITY, f64::min) - THIN).max(0.0);
-    let mut door = Vec::new();
-    for (of, out) in [(&pieces, 0.0), (&walls, out)] {
-        for p in of {
-            let moved = |c: &At| {
-                let mut c = *c;
-                c[0] -= out as f32;
-                (c[1], c[2]) = ((middle[1] + (f64::from(c[1]) - middle[1]) * LOOSE) as f32, (middle[0] + (f64::from(c[2]) - middle[0]) * LOOSE) as f32);
-                c
-            };
-            let moved: Vec<At> = p.iter().map(moved).collect();
-            fan(&mut door, &moved);
-        }
-    }
-    for (k, (p, [px, pw])) in ring.iter().enumerate() {
-        let (q, [qx, qw]) = ring[(k + 1) % ring.len()];
-        if length([p[0] - q[0], p[1] - q[1]]) < 1e-9 {
-            continue;
-        }
-        let away = unit([0.0, p[0] - q[0], q[1] - p[1]]);
-        let small = |r: P2| [middle[0] + (r[0] - middle[0]) * LOOSE, middle[1] + (r[1] - middle[1]) * LOOSE];
-        let quad = |to: &Mesh, [a, b]: [P2; 2], x: [[f64; 2]; 2], n: V3, col: V3| {
-            let at = [[x[0][0], a[1], a[0]], [x[0][1], b[1], b[0]], [x[1][1], b[1], b[0]], [x[1][0], a[1], a[0]]];
-            to.poly(&at.map(|p| Corner { p, n, l: Some([p[2], p[0]]), lit: None }), col, mat::STONE, How::facing(n));
-        };
-        quad(&sides, [small(*p), small(q)], [[*px, qx], [pw - out, qw - out]], away, paint::FRAME);
-        let ribs = 2 * RIBS[level];
+/// A tube of flat sides from one ring of places to another, ribbed: seen from its middle, or from outside.
+fn tube(f: &Fit, [from, to]: [&[V3]; 2], ribs: usize, inward: bool, cols: [(V3, f64); 2]) {
+    let n = from.len();
+    let mid = |ring: &[V3]| ring.iter().fold([0.0; 3], |s, p| [0, 1, 2].map(|k| s[k] + p[k] / n as f64));
+    let heart = between(mid(from), mid(to), 0.5);
+    for k in 0..n {
+        let j = (k + 1) % n;
         for r in 0..ribs {
-            let at = |x: f64, wall: f64, k: usize| x + (wall - x) * k as f64 / ribs as f64;
-            let col = if r % 2 == 0 { paint::EDGE } else { mul(paint::FRAME, 0.6) };
-            quad(&frame, [*p, q], [[at(*px, *pw, r), at(qx, qw, r)], [at(*px, *pw, r + 1), at(qx, qw, r + 1)]], mul(away, -1.0), col);
+            let [a, b] = [r as f64 / ribs as f64, (r + 1) as f64 / ribs as f64];
+            let c = [between(from[k], to[k], a), between(from[j], to[j], a), between(from[j], to[j], b), between(from[k], to[k], b)];
+            let side = between(c[0], c[2], 0.5);
+            let seen = if inward { heart } else { between(heart, side, 2.0) };
+            // (Not always flat: as two pieces.)
+            f.piece(&[c[0], c[1], c[2]], seen, cols[r % 2]);
+            f.piece(&[c[0], c[2], c[3]], seen, cols[r % 2]);
         }
     }
-    door.extend(sides.data());
-    room.extend(frame.data());
-    [rest, room, door]
+}
+/// The passage from the room's wall to the bay's, slatted in gold; open at its foot, where the steps are.
+pub fn passage(f: &Fit) {
+    let inner = doorway().map(|q| at(wall(q[0], q[1]), q));
+    let outer = opening().map(|q| at(BACK, q));
+    let gilt = [(paint::GILT, mat::GILT), (mul(paint::GILT, 0.35), mat::GILT)];
+    for w in 0..5 {
+        tube(f, [&inner[w..w + 2], &outer[w..w + 2]], RIBS[f.level].min(6), true, gilt);
+    }
+}
+/// Its frame: ribbed outside and in, its face pale over its shoulders and dark under them, a dark lip behind that.
+pub fn frame(level: Level) -> Vec<f32> {
+    let to = Mesh::new(level);
+    let f = Fit { to: &to, level };
+    let (o, i) = (six(OUTER), six(INNER));
+    let ring = |of: [P2; 6], x: f64| of.map(|q| at(x, q));
+    let back = BACK + 0.05;
+    let ribs = 2 * RIBS[level] / 2;
+    tube(&f, [&ring(o, back), &ring(o, OUT)], ribs, false, [(paint::FRAME, mat::STONE), (mul(paint::FRAME, 0.55), mat::STONE)]);
+    tube(&f, [&ring(i, back), &ring(i, OUT)], ribs, true, [(mul(paint::GILT, 0.6), mat::GILT), (mul(paint::GILT, 0.25), mat::GILT)]);
+    let lip = six(OUTER.map(|[w, y]| [w + 0.05, if y > -2.0 { y + 0.05 } else { y }]));
+    let far = at(OUT + 5.0, [MIDDLE, -1.2]);
+    for k in 0..6 {
+        let j = (k + 1) % 6;
+        let col = if (1..4).contains(&k) { paint::SILL } else { mul(paint::SILL, 0.42) };
+        f.piece(&[at(OUT, o[k]), at(OUT, o[j]), at(OUT, i[j]), at(OUT, i[k])], far, (col, mat::STONE));
+        f.piece(&[at(OUT - 0.07, lip[k]), at(OUT - 0.07, lip[j]), at(OUT - 0.07, o[j]), at(OUT - 0.07, o[k])], far, (paint::FRAME, mat::STONE));
+        f.piece(&[at(back, o[k]), at(back, o[j]), at(back, i[j]), at(back, i[k])], at(0.0, [MIDDLE, -1.2]), (paint::FRAME, mat::STONE));
+    }
+    to.data()
+}
+/// Its steps, up through its frame to the room's floor: polished treads, gold risers, a cheek either side, closed under.
+pub fn steps(level: Level) -> Vec<f32> {
+    let to = Mesh::new(level);
+    let f = Fit { to: &to, level };
+    let n = if level < 3 { STEPS } else { 1 };
+    let (run, rise) = ((STEPS_TO - STEPS_FROM) / f64::from(n), (FLOOR - STEPS_LOW) / f64::from(n));
+    let [a, b] = [MIDDLE - STEPS_HALF, MIDDLE + STEPS_HALF];
+    let up = at(2.3, [MIDDLE, 4.0]);
+    for k in 0..n {
+        let (x, y) = (STEPS_FROM + run * f64::from(k), FLOOR - rise * f64::from(k));
+        f.piece(&[at(x, [a, y]), at(x, [b, y]), at(x + run, [b, y]), at(x + run, [a, y])], up, (paint::DECK, mat::DECKED));
+        f.piece(&[at(x + run, [a, y]), at(x + run, [b, y]), at(x + run, [b, y - rise]), at(x + run, [a, y - rise])], at(9.0, [MIDDLE, y]), (mul(paint::GILT, 0.8), mat::GILT));
+    }
+    // (Its cheeks stand a hand over the treads; what closes it lies as far under them.)
+    let slope = [[STEPS_FROM, FLOOR + 0.02], [STEPS_TO, STEPS_LOW + 0.16], [STEPS_TO, STEPS_LOW - 0.02], [STEPS_FROM + 0.24, FLOOR - 0.42], [STEPS_FROM, FLOOR - 0.3]];
+    for (z, s) in [(a, -1.0), (b, 1.0)] {
+        for (z, s) in [(z, s), (z + 0.03 * s, s)] {
+            f.piece(&slope.map(|[x, y]| at(x, [z, y])), at(2.3, [MIDDLE + 9.0 * s, -1.5]), (paint::FRAME, mat::STONE));
+        }
+    }
+    let [_, _, low, mid, high] = slope;
+    for w in [[low, mid], [mid, high]] {
+        f.piece(&[at(w[0][0], [a, w[0][1]]), at(w[0][0], [b, w[0][1]]), at(w[1][0], [b, w[1][1]]), at(w[1][0], [a, w[1][1]])], at(2.0, [MIDDLE, -9.0]), (paint::BELLY, mat::STONE));
+    }
+    to.data()
+}
+/// Its four leaves, shut: the top one, the bottom one, the aft one, the fore one. Each a dark plate with slats over it, seen from both its sides, a rail along the X.
+pub fn leaves(level: Level) -> [Vec<f32>; 4] {
+    let [fore_foot, fore, fore_top, aft_top, aft, aft_foot] = six(INNER);
+    let all: [&[P2]; 4] = [&[MEET, fore_top, aft_top], &[aft_foot, fore_foot, MEET], &[MEET, aft_top, aft, aft_foot], &[MEET, fore_foot, fore, fore_top]];
+    std::array::from_fn(|k| {
+        let to = Mesh::new(level);
+        let f = Fit { to: &to, level };
+        for out in [1.0, -1.0] {
+            let seen = at(SHUT + 5.0 * out, [MIDDLE, -1.2]);
+            let gilt = if out > 0.0 { (paint::SILL, mat::STONE) } else { (paint::GILT, mat::GILT) };
+            let plate = if level < 2 { (paint::DARK, mat::ROOM) } else { (mul(gilt.0, 0.4), gilt.1) };
+            f.piece(&all[k].iter().map(|q| at(SHUT + 0.012 * out, *q)).collect::<Vec<_>>(), seen, plate);
+            slats(&f, all[k], k == 1, out, (mul(gilt.0, if k < 2 { 0.4 } else { 0.85 }), gilt.1), seen);
+            if level < 2 {
+                let rails = all[k].iter().enumerate().map(|(n, p)| (*p, all[k][(n + 1) % all[k].len()])).filter(|(p, q)| *p == MEET || *q == MEET);
+                for (p, q) in rails {
+                    f.bar([at(SHUT, p), at(SHUT, q)], [0.09, 0.06], [-out, 0.0, 0.0], gilt);
+                }
+            }
+        }
+        to.data()
+    })
+}
+/// The slats of a leaf, as louvres: each leans out to its foot. Upright on the bottom one.
+fn slats(f: &Fit, leaf: &[P2], upright: bool, out: f64, paint: (V3, f64), seen: V3) {
+    let n = SLATS[f.level];
+    let over = usize::from(!upright);
+    let (lo, hi) = leaf.iter().fold((f64::MAX, f64::MIN), |(a, b), q| (a.min(q[over]), b.max(q[over])));
+    for k in 0..n {
+        let [a, b] = [0.12, 0.72].map(|t| lo + (hi - lo) * (k as f64 + t) / n as f64);
+        let c = keep_side(&keep_side(leaf, |q| q[over] - a), |q| b - q[over]);
+        if c.len() > 2 {
+            let lean = |q: P2| SHUT + out * (0.02 + 0.03 * (b - q[over]) / (b - a));
+            f.piece(&c.iter().map(|q| at(lean(*q), *q)).collect::<Vec<_>>(), seen, paint);
+        }
+    }
 }

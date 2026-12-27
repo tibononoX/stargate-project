@@ -76,6 +76,15 @@ impl<'a> Marks<'a> {
         let o = outline(of, self.level);
         self.all.push(self.sheet.filled(&o, Laid::Painted(col, mat::STONE)));
     }
+    /// A long dark hollow, a rim round it.
+    pub fn hollow(&mut self, of: &[Vec<P2>; 2], deep: f64) {
+        let o = outline(&[&of[0], &of[1]], self.level);
+        self.all.push(self.sheet.filled(&o, Laid::Sunk(DARK, mat::GAP, if self.level < 2 { deep } else { 0.0 })));
+        if self.level < 2 {
+            let round: Vec<P2> = o.iter().chain([&o[0]]).copied().collect();
+            self.all.push(self.sheet.ruled(&round, 0.11, Laid::Painted(FRAME, mat::STONE)));
+        }
+    }
     fn window(&mut self, over: &Over, corners: &[V3], what: Laid) {
         let o: Vec<P2> = corners.iter().map(|p| found(over, *p)).collect();
         self.all.push(self.sheet.filled(&o, what));

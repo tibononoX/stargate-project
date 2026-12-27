@@ -132,8 +132,9 @@ impl Shown {
     /// The jumper's parts `dt` s nearer to what is asked, in the times the game gives them.
     fn moved(&mut self, dt: f64) {
         let s = self.ship;
-        let [first, wings] = if self.model == Model::Teltak { teltak::times() } else { [[ramp::SECONDS, ramp::EASE], [pods::SECONDS, pods::EASE]] };
-        let timed = [(s.ramp, first), (s.door, bulkhead::DOORS), (s.pods, wings), (s.weapons, [weapons::SECONDS, weapons::EASE])];
+        let theirs = [[ramp::SECONDS, ramp::EASE], [pods::SECONDS, pods::EASE], [weapons::SECONDS, weapons::EASE]];
+        let [first, wings, last] = if self.model == Model::Teltak { teltak::times() } else { theirs };
+        let timed = [(s.ramp, first), (s.door, bulkhead::DOORS), (s.pods, wings), (s.weapons, last)];
         for (way, (out, time)) in self.ways.iter_mut().zip(timed) {
             *way = way_on(*way, if out { 1.0 } else { 0.0 }, dt, time);
         }
@@ -155,7 +156,7 @@ impl Shown {
         let [aft, cockpit, sides, dash] = self.ship.lamps.map(one);
         let [ramp, door, pods, weapons] = self.ways.map(|w| w.at);
         if self.model == Model::Teltak {
-            return teltak::look([aft, cockpit], [pods, ramp], self.flies().then_some(FLIES));
+            return teltak::look([aft, cockpit], [pods, ramp, weapons], self.flies().then_some(FLIES));
         }
         forms::jumper::told::Look {
             lift: if self.flies() { FLIES } else { STANDS },

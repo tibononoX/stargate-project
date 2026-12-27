@@ -154,7 +154,7 @@ impl Room {
             self.pass(pass, Part::Weapon(k), sink);
         }
         for (k, m) in ship.moved.iter().enumerate() {
-            self.tell("u_place", &matrix(&place_of(m.what, look.pods, look.door)));
+            self.tell("u_place", &matrix(&place_of(m.what, look.pods, look.door, look.weapons)));
             self.pass(pass, Part::Moved(k), sink);
         }
         self.tell("u_place", &here);

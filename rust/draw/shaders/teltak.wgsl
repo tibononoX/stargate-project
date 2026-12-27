@@ -133,15 +133,21 @@ struct RoomLit_ {
 }
 fn roomLit_(p: vec3f, n: vec3f, v: vec3f, power: vec2f) -> RoomLit_ {
   let warm: vec3f = vec3f(1.0, 0.83, 0.62);
-  var at: array<vec4f, 6> = array<vec4f, 6>(vec4f(0.66, 4.3, -1.5, 5.2), vec4f(-0.66, 4.3, -1.5, 5.2), vec4f(0.66, 4.22, 0.82, 5.2), vec4f(-0.66, 4.22, 0.82, 5.2), vec4f(0.0, 4.05, 4.7, 5.5), vec4f(0.0, 3.05, 6.7, 0.8));
+  let blue: vec3f = vec3f(0.50, 0.62, 1.0);
+  // (The hold's two and its rings' band; the pod room's two and the one on its pods; the cockpit's two.)
+  var at: array<vec4f, 8> = array<vec4f, 8>(vec4f(1.25, 4.35, -1.99, 2.8), vec4f(-1.25, 4.35, -1.99, 2.8), vec4f(0.0, 2.62, -1.99, 1.5), vec4f(0.0, 4.60, 1.35, 3.6), vec4f(0.0, 4.45, 3.05, 3.4), vec4f(-0.75, 4.15, 1.75, 1.9), vec4f(0.0, 4.02, 5.45, 4.2), vec4f(0.0, 3.05, 6.7, 0.8));
   var falls: vec3f = vec3f(0.0);
   var shines: vec3f = vec3f(0.0);
   let r: vec3f = reflect(-v, n);
-  for (var k: i32 = 0; k < 6; k++) {
+  let hold: bool = p.z < 0.145;
+  for (var k: i32 = 0; k < 8; k++) {
+    // (A wall stands between the hold and the rest.)
+    if ((k < 3) != hold) { continue; }
     let d: vec3f = at[k].xyz - p;
     let far: f32 = dot(d, d);
     let way: vec3f = d / sqrt(max(far, 1e-4));
-    let lit: vec3f = select(warm * power.x, select(warm, vec3f(1.0, 0.5, 0.4), k == 5) * power.y, k > 3) * at[k].w / (0.5 + far);
+    let tint: vec3f = select(select(warm, vec3f(1.0, 0.5, 0.4), k == 7), blue, k == 2 || k == 5);
+    let lit: vec3f = tint * select(power.x, power.y, k > 5) * at[k].w / (0.5 + far);
     // (Part of it comes off the walls: nothing in there is black.)
     falls += lit * (0.35 + 0.65 * max(dot(n, way), 0.0));
     shines += lit * pow(max(dot(r, way), 0.0), 40.0);
@@ -153,8 +159,8 @@ fn hatchBack_(p: vec3f, r: vec3f) -> f32 {
   if (r.x > -0.02) {
     return 0.0;
   }
-  let q: vec3f = p + r * ((-2.2 - p.x) / r.x);
-  let d: vec2f = abs(q.zy - vec2f(3.10, 3.07)) / vec2f(0.76, 0.85);
+  let q: vec3f = p + r * ((-1.95 - p.x) / r.x);
+  let d: vec2f = abs(q.zy - vec2f(2.28, 3.05)) / vec2f(0.80, 0.80);
   return smoothstep(1.12, 0.86, max(max(d.x, d.y), (d.x + d.y) / 1.56));
 }
 // How much of the day a place inside sees through an opening of so many m², its middle there.

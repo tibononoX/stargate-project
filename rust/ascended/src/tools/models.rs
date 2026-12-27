@@ -212,7 +212,7 @@ fn teltak(ui: &mut egui::Ui, s: &mut Shown) {
     look::heading(ui, "The Tel'tak");
     let j = &mut s.ship;
     let was = (j.pods, j.flying);
-    ticks(ui, "Its parts", &mut [("Wings out", Some(&mut j.pods)), ("Hatch open", Some(&mut j.ramp)), ("Flying", Some(&mut j.flying))], Models::HELP.part("The Tel'tak"));
+    ticks(ui, "Its parts", &mut [("Wings out", Some(&mut j.pods)), ("Hatch open", Some(&mut j.ramp)), ("Hold's door open", Some(&mut j.weapons)), ("Flying", Some(&mut j.flying))], Models::HELP.part("The Tel'tak"));
     // (Its wings out, it flies; set down, they fold.)
     if j.pods && !was.0 {
         j.flying = true;

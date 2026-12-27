@@ -1,0 +1,115 @@
+//! What the Tel'tak's inside, its bay and its hatch are put together of: flat pieces, blocks, bars, the set's gold plates, its borders of leaves, its boards.
+use super::paint;
+use super::shape::placed;
+use crate::jumper::mesh::{Corner, How, Level, Mesh, add, cross, dot, mat, mul, sub, unit};
+use crate::jumper::{P2, V3};
+use base::sums::length;
+
+/// What it is all made with: a mesh, and how fine.
+pub struct Fit<'a> {
+    pub to: &'a Mesh,
+    pub level: Level,
+}
+/// The way across a flat piece's face, on the side of `within`.
+fn facing(c: &[V3], within: V3) -> V3 {
+    let n = unit(cross(sub(c[1], c[0]), sub(c[2], c[0])));
+    if dot(n, sub(within, c[0])) < 0.0 { mul(n, -1.0) } else { n }
+}
+impl Fit<'_> {
+    /// A flat piece, m, seen from the side `within` is on; where on it each place is: along its first side, and up from it.
+    pub fn piece(&self, c: &[V3], within: V3, (col, stuff): (V3, f64)) {
+        let n = facing(c, within);
+        let along = unit(sub(c[1], c[0]));
+        let up = cross(n, along);
+        let corners: Vec<Corner> = c.iter().map(|p| Corner { p: *p, n, l: Some([dot(sub(*p, c[0]), along), dot(sub(*p, c[0]), up).abs()]), lit: None }).collect();
+        self.to.poly(&corners, col, stuff, How::facing(n));
+    }
+    /// A block, m: its foot's middle and half its width and depth, then its top's; all its sides but its foot.
+    pub fn block(&self, foot: (V3, P2), top: (V3, P2), paint: (V3, f64)) {
+        let ring = |(at, [w, d]): (V3, P2)| [[-w, -d], [w, -d], [w, d], [-w, d]].map(|[x, z]| add(at, [x, 0.0, z]));
+        let (a, b) = (ring(foot), ring(top));
+        for k in 0..4 {
+            let j = (k + 1) % 4;
+            let c = [a[k], a[j], b[j], b[k]];
+            let mid = mul(c.iter().fold([0.0; 3], |s, p| add(s, *p)), 0.25);
+            let from = mul(add(foot.0, top.0), 0.5);
+            self.piece(&c, add(mid, sub(mid, from)), paint);
+        }
+        self.piece(&b, add(top.0, sub(top.0, foot.0)), paint);
+    }
+    /// A block standing square between two corners of the unit's, on one side of the ship.
+    pub fn stood(&self, side: f64, [lo, hi]: [V3; 2], paint: (V3, f64)) {
+        let (a, b) = (on(side, lo), on(side, hi));
+        let half = [(b[0] - a[0]).abs() / 2.0, (b[2] - a[2]).abs() / 2.0];
+        let mid = |y: f64| [(a[0] + b[0]) / 2.0, y, (a[2] + b[2]) / 2.0];
+        self.block((mid(a[1]), half), (mid(b[1]), half), paint);
+    }
+    /// A bar between two places, m, so wide and so thick, its face towards `face`; closed at neither end.
+    pub fn bar(&self, [a, b]: [V3; 2], [wide, thick]: P2, face: V3, paint: (V3, f64)) {
+        let along = unit(sub(b, a));
+        let side = unit(cross(along, face));
+        let out = cross(side, along);
+        let at = |p: V3, s: f64, o: f64| add(p, add(mul(side, s * wide / 2.0), mul(out, o * thick)));
+        let mid = mul(add(a, b), 0.5);
+        for [p, q] in [[[-1.0, 1.0], [1.0, 1.0]], [[1.0, 1.0], [1.0, 0.0]], [[-1.0, 0.0], [-1.0, 1.0]]] {
+            let c = [at(a, p[0], p[1]), at(b, p[0], p[1]), at(b, q[0], q[1]), at(a, q[0], q[1])];
+            let off = add(mul(side, p[0] + q[0]), mul(out, p[1] + q[1] - 1.0));
+            self.piece(&c, add(mid, mul(off, 10.0)), paint);
+        }
+    }
+    /// A bar plated with gold as the set's beams are: plates in a row on it, dark between them.
+    pub fn plated(&self, ends: [V3; 2], [wide, thick]: P2, face: V3) {
+        self.bar(ends, [wide, thick * 0.6], face, (paint::ROOM, mat::ROOM));
+        if self.level > 1 {
+            return self.bar(ends, [wide * 0.9, thick], face, (paint::GILT, mat::GILT));
+        }
+        let long = length(sub(ends[1], ends[0]));
+        let many = (long / 0.27).round().max(1.0);
+        let along = |t: f64| add(ends[0], mul(sub(ends[1], ends[0]), t));
+        for k in 0..many as usize {
+            let at = [k as f64 + 0.05, k as f64 + 0.95].map(|t| along(t / many));
+            self.bar(at, [wide * 0.92, thick], face, (paint::GILT, mat::GILT));
+            // (Its two ends, seen in the joints.)
+            let (way, side) = (unit(sub(at[1], at[0])), unit(cross(unit(sub(at[1], at[0])), face)));
+            let out = cross(side, way);
+            for (p, s) in [(at[0], -1.0), (at[1], 1.0)] {
+                let c = [[-0.46, 0.0], [0.46, 0.0], [0.46, 1.0], [-0.46, 1.0]].map(|[x, y]| add(p, add(mul(side, x * wide), mul(out, y * thick))));
+                self.piece(&c, add(p, mul(way, s)), (mul(paint::GILT, 0.6), mat::GILT));
+            }
+        }
+    }
+    /// A gold strip with a row of pointed leaves on it, from one place to another, so high, seen from the side `within` is on: the set's border.
+    pub fn leafed(&self, [a, b]: [V3; 2], up: V3, within: V3) {
+        let far = add(b, up);
+        self.piece(&[a, b, far, add(a, up)], within, (paint::GILT, mat::GILT));
+        if self.level > 0 {
+            return;
+        }
+        let along = sub(b, a);
+        let n = facing(&[a, b, far], within);
+        let many = (length(along) / (length(up) * 0.55)).round().max(1.0);
+        let at = |x: f64, y: f64| add(add(a, mul(along, x / many)), add(mul(up, y), mul(n, 0.005)));
+        for k in 0..many as usize {
+            let x = k as f64;
+            for (l, r, dark) in [(0.12, 0.5, 0.34), (0.5, 0.88, 0.55)] {
+                let c = if l < 0.3 { [at(x + l, 0.34), at(x + r, 0.1), at(x + r, 0.92)] } else { [at(x + l, 0.1), at(x + r, 0.34), at(x + l, 0.92)] };
+                self.piece(&c, within, (mul(paint::GILT, dark), mat::GILT));
+            }
+        }
+    }
+    /// A face of boards lying one over another, dark between them: from its foot to its top, so high each.
+    pub fn boarded(&self, [a, b]: [V3; 2], up: V3, within: V3, paint: (V3, f64)) {
+        let n = if self.level > 1 { 1 } else { (length(up) / 0.105).round().max(1.0) as usize };
+        self.piece(&[a, b, add(b, up), add(a, up)], within, (paint::BLACK, mat::ROOM));
+        let out = mul(facing(&[a, b, add(b, up)], within), 0.012);
+        for k in 0..n {
+            let [lo, hi] = [0.08, 0.96].map(|t| mul(up, (k as f64 + t) / n as f64));
+            // (Each leans out to its foot: its edge shows.)
+            self.piece(&[add(add(a, lo), out), add(add(b, lo), out), add(b, hi), add(a, hi)], within, paint);
+        }
+    }
+}
+/// A place of the unit's on one side of the ship, m.
+pub fn on(side: f64, [x, y, z]: V3) -> V3 {
+    placed([side * x, y, z])
+}

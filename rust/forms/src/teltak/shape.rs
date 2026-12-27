@@ -16,6 +16,10 @@ const MIDDLE: f64 = -1.15;
 pub fn placed(p: V3) -> V3 {
     [p[0] * SCALE, (p[1] - FOOT) * SCALE, (p[2] - MIDDLE) * SCALE]
 }
+/// A place told in m, back in the pictures' unit.
+pub(super) fn told(p: V3) -> V3 {
+    [p[0] / SCALE, p[1] / SCALE + FOOT, p[2] / SCALE + MIDDLE]
+}
 pub(super) fn metres(over: Over) -> Over {
     Box::new(move |u, v| placed(over(u, v)))
 }
@@ -67,7 +71,7 @@ const WING_FOOT: [V3; 5] = [[5.8, -3.05, 1.07], [5.83, -3.17, 0.5], [5.8, -3.25,
 const WING_SEAM: [V3; 6] = [[4.1, -1.62, -2.1], [4.5, -1.83, -2.38], [4.99, -2.19, -2.68], [5.43, -2.56, -2.91], [5.7, -2.93, -2.98], [5.85, -3.28, -2.98]];
 const WING_AFT: [V3; 6] = [[5.85, -3.28, -3.04], [5.88, -3.05, -3.9], [5.66, -2.8, -5.2], [5.46, -2.42, -6.26], [5.28, -2.06, -7.0], [4.95, -1.7, -7.85]];
 /// The side before the wing, under the brow: its seam with the nose, its lower edge back to the hinge, where it goes in under the brow.
-const SIDE_SEAM: [V3; 5] = [[2.28, -0.3, 1.9], [2.28, -0.63, 2.41], [2.28, -0.76, 2.85], [2.28, -0.93, 3.34], [2.28, -1.21, 3.59]];
+pub(super) const SIDE_SEAM: [V3; 5] = [[2.28, -0.3, 1.9], [2.28, -0.63, 2.41], [2.28, -0.76, 2.85], [2.28, -0.93, 3.34], [2.28, -1.21, 3.59]];
 const SIDE_FOOT: [V3; 6] = [[2.28, -1.21, 3.59], [2.54, -1.32, 2.97], [2.94, -1.47, 2.5], [3.32, -1.63, 2.12], [3.6, -1.76, 1.83], [3.86, -1.83, 1.57]];
 const SIDE_IN: [V3; 4] = [[2.28, -0.3, 1.9], [2.85, -0.97, 1.5], [3.3, -1.5, 1.0], [3.62, -1.76, 0.8]];
 /// The nose, a section every so far from its tip aft: how far along, its half width, how high that is, its top, its foot.

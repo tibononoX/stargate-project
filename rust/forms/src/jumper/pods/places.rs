@@ -47,8 +47,8 @@ pub fn put(m: &Place, p: V3) -> V3 {
 pub fn facing(m: &Place, [x, y, z]: V3) -> V3 {
     [m.x[0] * x + m.y[0] * y + m.z[0] * z, m.x[1] * x + m.y[1] * y + m.z[1] * z, m.x[2] * x + m.y[2] * y + m.z[2] * z]
 }
-/// One after another: what `b` puts somewhere, put by `a`; what undoes one (none of them stretches anything).
-fn after(a: &Place, b: &Place) -> Place {
+/// One after another: what `b` puts somewhere, put by `a`; what undoes one (of those that stretch nothing).
+pub(crate) fn after(a: &Place, b: &Place) -> Place {
     Place { x: facing(a, b.x), y: facing(a, b.y), z: facing(a, b.z), at: put(a, b.at) }
 }
 fn undo(m: &Place) -> Place {
