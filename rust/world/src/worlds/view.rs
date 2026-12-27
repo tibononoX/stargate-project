@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use base::sums;
 
 use super::{Ground, Placed};
+use crate::glade::within;
 use crate::map::crew::Crew;
 use crate::map::ways::{V3, aside, dot, unit};
 use crate::numbers::covers::Cover;
@@ -30,8 +31,8 @@ pub const AHEAD: Rays = Rays { over: WIDE, many: 48 };
 pub const ROUND: Rays = Rays { over: 360.0, many: 48 };
 /// Where along a ray the land is read, m from the gate.
 const STEPS: [f64; 36] = [
-    15.0, 30.0, 50.0, 80.0, 120.0, 170.0, 200.0, 300.0, 450.0, 650.0, 900.0, 1200.0, 1600.0, 2000.0, 2600.0, 3300.0, 4100.0, 5000.0, 6200.0, 7600.0, 9000.0, 10_500.0,
-    12_000.0, 14_000.0, 16_000.0, 18_500.0, 21_000.0, 24_000.0, 27_000.0, 30_500.0, 34_000.0, 38_000.0, 42_000.0, 47_000.0, 52_000.0, 60_000.0,
+    15.0, 30.0, 50.0, 80.0, 120.0, 170.0, 200.0, 300.0, 450.0, 650.0, 900.0, 1200.0, 1600.0, 2000.0, 2600.0, 3300.0, 4100.0, 5000.0, 6200.0, 7600.0, 9000.0, 10_500.0, 12_000.0,
+    14_000.0, 16_000.0, 18_500.0, 21_000.0, 24_000.0, 27_000.0, 30_500.0, 34_000.0, 38_000.0, 42_000.0, 47_000.0, 52_000.0, 60_000.0,
 ];
 const FAR: f64 = STEPS[STEPS.len() - 1];
 /// At which of them its cover is read too: 50, 120, 300 and 1,200 m, 5 and 27 km. The first so many of them for its woods as well, which hide what is behind them: as high
@@ -45,8 +46,7 @@ const LOWEST: f64 = -15.0;
 
 /// The parts of a view, in `Parts`' order, and what each weighs: set on twenty arrivals looked at in the game (2026-12-27), where high land made every fine one. The owner's
 /// word on the plan's GP7 may move them.
-pub const PARTS: [(&str, f64); 8] =
-    [("sight", 3.0), ("high", 4.0), ("skyline", 1.0), ("depth", 1.0), ("falls", 1.5), ("water", 1.5), ("covers", 0.5), ("shut", -3.0)];
+pub const PARTS: [(&str, f64); 8] = [("sight", 3.0), ("high", 4.0), ("skyline", 1.0), ("depth", 1.0), ("falls", 1.5), ("water", 1.5), ("covers", 0.5), ("shut", -3.0)];
 /// The sight among its planet's shown; how high and how broad the land stands; how uneven its skyline is; how much is near, to 5 km and past 10; how it falls away; its water; its unlike
 /// covers; how shut in one is. Each 0 to 1.
 pub type Parts = [f64; PARTS.len()];
@@ -216,7 +216,45 @@ fn stands(radius: f64, high: f64, off: f64) -> f64 {
     sums::atan(((radius + high) * c - radius - EYES) / ((radius + high) * s)).to_degrees()
 }
 
-/// A ray: the way it goes, radians from the way out; at each step how high what stands before it hides, degrees; what shows of each step, degrees; what lies there.
+/// The land along a ray as it lies: the way it goes, radians from the way out; at each step how high its ground stands in the view, degrees, and over the gate's, m, and
+/// whether it is water; what covers it, and how high the wood there stands, degrees (none: no wood).
+#[derive(Clone)]
+struct Lies {
+    round: f64,
+    up: [f64; STEPS.len()],
+    high: [f64; STEPS.len()],
+    wet: [bool; STEPS.len()],
+    covers: [Option<Cover>; COVERS_AT.len()],
+    trees: [Option<f64>; WOODS],
+}
+impl Lies {
+    /// What is seen along it, over what it is seen; no wood stands at the steps that are `open`.
+    fn seen(&self, open: impl Fn(usize) -> bool) -> Ray {
+        let none = [0.0; STEPS.len()];
+        // (How high all that is nearer hides: its land, its woods.)
+        let mut over = LOWEST;
+        let mut r = Ray { round: self.round, hidden: none, shows: none, high: self.high, wet: self.wet, covers: [None; COVERS_AT.len()], top: LOWEST };
+        for (k, up) in self.up.into_iter().enumerate() {
+            r.hidden[k] = over;
+            r.shows[k] = (up - over).max(0.0);
+            if up >= over {
+                (r.top, over) = (up, up);
+            }
+            let Some(c) = COVERS_AT.iter().position(|c| *c == k) else { continue };
+            r.covers[c] = self.covers[c].filter(|_| r.shows[k] > 0.02);
+            if let Some(trees) = self.trees.get(c).copied().flatten().filter(|t| *t > over && !open(k)) {
+                (r.top, over) = (0.0, trees);
+            }
+        }
+        r
+    }
+    /// Whether a step of it is in a glade so long along a way out.
+    fn in_glade(&self, k: usize, out: f64, glade: f64) -> bool {
+        let (s, c) = sums::sin_cos(self.round - out);
+        within(glade, s * STEPS[k], c * STEPS[k])
+    }
+}
+/// A ray as it is seen: the way it goes, radians from the way out; at each step how high what stands before it hides, degrees; what shows of each step, degrees; what lies there.
 #[derive(Clone)]
 struct Ray {
     round: f64,
@@ -240,7 +278,7 @@ struct Near {
 }
 /// All that is seen round a gate, facing as it does; every way out of it may then be asked.
 pub struct Panorama {
-    rays: Vec<Ray>,
+    rays: Vec<Lies>,
     near: Vec<Near>,
     radius: f64,
 }
@@ -307,10 +345,16 @@ impl Panorama {
     pub fn ways(&self) -> impl Iterator<Item = f64> + '_ {
         self.rays.iter().map(|r| r.round)
     }
-    /// The view along a way out, radians from the gate's own.
-    pub fn view(&self, out: f64) -> View {
+    /// Whether a wood stands before a way out where a glade so long would open it.
+    pub(super) fn opens(&self, out: f64, glade: f64) -> bool {
+        let before = |r: &&Lies| apart(r.round, out) <= (WIDE / 2.0).to_radians();
+        self.rays.iter().filter(before).any(|r| (0..WOODS).any(|c| r.trees[c].is_some() && r.in_glade(COVERS_AT[c], out, glade)))
+    }
+    /// The view along a way out, radians from the gate's own, a glade so long before it (`crate::glade`; 0: none).
+    pub fn view(&self, out: f64, glade: f64) -> View {
         let half = (WIDE / 2.0).to_radians();
-        let mut before: Vec<&Ray> = self.rays.iter().filter(|r| apart(r.round, out) <= half + 1e-9).collect();
+        let rays: Vec<Ray> = self.rays.iter().map(|r| r.seen(|k| r.in_glade(k, out, glade))).collect();
+        let mut before: Vec<&Ray> = rays.iter().filter(|r| apart(r.round, out) <= half + 1e-9).collect();
         before.sort_by(|a, b| a.round.total_cmp(&b.round));
         let many = before.len().max(1) as f64;
         let mean = |of: &dyn Fn(&Ray) -> f64| before.iter().fold(0.0, |s, r| s + of(r)) / many;
@@ -335,7 +379,7 @@ impl Panorama {
             }
         }
         let depth = [(0.0, 200.0), (500.0, 5_000.0), (10_000.0, FAR)].iter().fold(0.0, |s, (a, b)| s + (share(&|r| shows(r, *a, *b)) / 0.4).min(1.0)) / 3.0;
-        let (sight, shown) = self.sight(out);
+        let (sight, shown) = self.sight(&rays, out);
         let parts = [
             shown,
             high,
@@ -349,7 +393,7 @@ impl Panorama {
         View { parts, sight, highest }
     }
     /// The sight that shows best along a way out, and how much of it does, 0 to 1.
-    fn sight(&self, out: f64) -> (Option<Kind>, f64) {
+    fn sight(&self, rays: &[Ray], out: f64) -> (Option<Kind>, f64) {
         let mut best = (None, 0.0);
         for n in &self.near {
             let within = n.off < n.wide / 2.0;
@@ -359,10 +403,10 @@ impl Panorama {
             let shown = match n.top {
                 Some(top) => {
                     // (What stands before its foot: its own flank hides nothing of it.)
-                    let (high, before) = (stands(self.radius, top, n.off), self.hides(n.round, n.off - 0.5 * n.wide.min(n.off)));
+                    let (high, before) = (stands(self.radius, top, n.off), hides(rays, n.round, n.off - 0.5 * n.wide.min(n.off)));
                     ((high - before) / (0.25 * high).max(0.25)).clamp(0.0, 1.0) * (high / 6.0).clamp(0.0, 1.0)
                 }
-                None => self.lies(n, out),
+                None => lies(rays, n, out),
             };
             if shown > best.1 {
                 best = (Some(n.kind), shown);
@@ -370,28 +414,28 @@ impl Panorama {
         }
         best
     }
-    /// How high what stands before a place hides, degrees: by the ray nearest it.
-    fn hides(&self, round: f64, off: f64) -> f64 {
-        let ray = self.rays.iter().min_by(|a, b| apart(a.round, round).total_cmp(&apart(b.round, round)));
-        ray.map_or(90.0, |r| STEPS.iter().position(|s| *s > off).map_or(r.top, |k| r.hidden[k]))
+}
+/// How high what stands before a place hides, degrees: by the ray nearest it.
+fn hides(rays: &[Ray], round: f64, off: f64) -> f64 {
+    let ray = rays.iter().min_by(|a, b| apart(a.round, round).total_cmp(&apart(b.round, round)));
+    ray.map_or(90.0, |r| STEPS.iter().position(|s| *s > off).map_or(r.top, |k| r.hidden[k]))
+}
+/// How much shows of a sight that lies, along a way out: a quarter of what is before one is all of it, so much of it seen on each ray (`LIES_WELL`): from its own level
+/// a lake or a salt flat is a line, from over it a sight.
+fn lies(rays: &[Ray], n: &Near, out: f64) -> f64 {
+    let (near, far) = ((n.off - n.wide / 2.0).max(0.0), n.off + n.wide / 2.0);
+    let (half, reach) = ((WIDE / 2.0).to_radians(), n.wide / 2.0);
+    let (mut seen, mut of) = (0.0f64, 0.0f64);
+    for r in rays.iter().filter(|r| apart(r.round, out) <= half) {
+        of += 1.0;
+        let on = |s: f64| {
+            let (a, b) = (s - n.off * sums::sin_cos(apart(r.round, n.round)).1, n.off * sums::sin_cos(apart(r.round, n.round)).0);
+            s >= near && s <= far && a * a + b * b <= reach * reach
+        };
+        let shown = (0..STEPS.len()).filter(|k| STEPS[*k] >= LIES_PAST && on(STEPS[*k]) && is_it(n.kind, r, *k)).fold(0.0, |sum, k| sum + r.shows[k]);
+        seen += (shown / LIES_WELL).min(1.0);
     }
-    /// How much shows of a sight that lies, along a way out: a quarter of what is before one is all of it, so much of it seen on each ray (`LIES_WELL`): from its own level
-    /// a lake or a salt flat is a line, from over it a sight.
-    fn lies(&self, n: &Near, out: f64) -> f64 {
-        let (near, far) = ((n.off - n.wide / 2.0).max(0.0), n.off + n.wide / 2.0);
-        let (half, reach) = ((WIDE / 2.0).to_radians(), n.wide / 2.0);
-        let (mut seen, mut of) = (0.0f64, 0.0f64);
-        for r in self.rays.iter().filter(|r| apart(r.round, out) <= half) {
-            of += 1.0;
-            let on = |s: f64| {
-                let (a, b) = (s - n.off * sums::sin_cos(apart(r.round, n.round)).1, n.off * sums::sin_cos(apart(r.round, n.round)).0);
-                s >= near && s <= far && a * a + b * b <= reach * reach
-            };
-            let shown = (0..STEPS.len()).filter(|k| STEPS[*k] >= LIES_PAST && on(STEPS[*k]) && is_it(n.kind, r, *k)).fold(0.0, |sum, k| sum + r.shows[k]);
-            seen += (shown / LIES_WELL).min(1.0);
-        }
-        if of > 0.0 { (4.0 * seen / of).min(1.0) } else { 0.0 }
-    }
+    if of > 0.0 { (4.0 * seen / of).min(1.0) } else { 0.0 }
 }
 /// Water seen so many degrees high is seen well (one from 65 m off on, from its own level; half a degree, 7 pixels of a screen, is a line); over so much of what is before one, it is all a view can have of it.
 const WATER_SEEN: f64 = 1.5;
@@ -407,30 +451,29 @@ fn rises(high: f64) -> f64 {
 fn fall(r: &Ray) -> f64 {
     STEPS.iter().enumerate().filter(|(k, s)| **s <= 2_000.0 && r.shows[*k] > 0.0).fold(0.0, |m, (k, _)| f64::max(m, -r.high[k]))
 }
-fn ray(p: &Placed, land: &mut Reads<'_, '_>, round: f64, ground: f64) -> Option<Ray> {
-    let none = [0.0; STEPS.len()];
-    // (How high all that is nearer hides: its land, its woods.)
+fn ray(p: &Placed, land: &mut Reads<'_, '_>, round: f64, ground: f64) -> Option<Lies> {
+    // (How high what hides what is farther stands, were the woods a glade may open not there: a cover is read where it may be seen.)
     let mut over = LOWEST;
-    let mut r = Ray { round, hidden: none, shows: none, high: none, wet: [false; STEPS.len()], covers: [None; COVERS_AT.len()], top: LOWEST };
+    let mut r = Lies { round, up: [0.0; STEPS.len()], high: [0.0; STEPS.len()], wet: [false; STEPS.len()], covers: [None; COVERS_AT.len()], trees: [None; WOODS] };
     for (k, off) in STEPS.iter().enumerate() {
         let d = way(p, round, *off);
         let at = land.at(p, d)?;
         let (high, up) = (at.top - ground, stands(p.globe.radius, at.top - ground, *off));
-        (r.hidden[k], r.high[k], r.wet[k]) = (over, high, at.wet);
-        r.shows[k] = (up - over).max(0.0);
-        if up >= over {
-            (r.top, over) = (up, up);
-        }
-        let Some(c) = COVERS_AT.iter().position(|c| *c == k).filter(|c| *c < WOODS || r.shows[k] > 0.02) else { continue };
-        let cover = land.cover(p, d);
-        r.covers[c] = cover.filter(|_| r.shows[k] > 0.02);
-        let trees = cover.filter(|c| c.wooded() >= WOODED).map_or(f64::MIN, |_| stands(p.globe.radius, high + TREES, *off));
-        if trees > over {
-            (r.top, over) = (0.0, trees);
+        (r.up[k], r.high[k], r.wet[k]) = (up, high, at.wet);
+        let shows = up - over;
+        over = over.max(up);
+        let Some(c) = COVERS_AT.iter().position(|c| *c == k).filter(|c| *c < WOODS || shows > 0.02) else { continue };
+        r.covers[c] = land.cover(p, d);
+        if c < WOODS && r.covers[c].is_some_and(|c| c.wooded() >= WOODED) {
+            let trees = stands(p.globe.radius, high + TREES, *off);
+            r.trees[c] = Some(trees);
+            over = if *off > OPENED { over.max(trees) } else { over };
         }
     }
     Some(r)
 }
+/// No glade opens a wood farther off than this, m.
+const OPENED: f64 = 340.0;
 /// How far from its cell's middle a peak's summit may stand, m: half a cell of the map, on the Earth; how far apart it is looked for.
 const CELL_HALF: f64 = 52_000.0;
 const SUMMITS: i32 = 16;

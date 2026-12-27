@@ -9,6 +9,7 @@ use rules::canon::canon_of;
 
 use super::trodden::Trodden;
 use super::view::{Land, Panorama, ROUND, Rays, WIDE, WOODED, facing_to, score, summit};
+use crate::glade::{long, short};
 use crate::map::covers::QuickBiome;
 use crate::map::fire::across_at;
 use crate::map::own::FLAT;
@@ -56,8 +57,13 @@ const ENOUGH: f64 = 3.5;
 /// What it is worth, by a view's measure, that people can live there, where they can anywhere; that a sun that never moves lights it.
 const LIVABLE: f64 = 1.0;
 const LIT: f64 = 2.0;
-/// What a view is worth in a wood, looked at coarsely: it closes every way.
+/// What a view is worth that a wood closes every way; how much less one is worth in a wood, looked at coarsely, where its trees are not told: they hide what is low past its
+/// glade.
 const WOODS: f64 = -2.0;
+const IN_WOODS: f64 = 1.0;
+/// The stream a gate's glade is drawn on; how many of those that stand deep in their cover have one.
+const GLADES: u32 = 2932;
+const OPEN: f64 = 0.5;
 
 /// How much rather a sight of a kind is drawn: the rarer and the more striking, the likelier; and from how near to how far of it one sees it best, m, by its half width.
 fn seen_from(s: &Sight) -> (f64, [f64; 2]) {
@@ -111,6 +117,14 @@ struct Let<'a> {
     places: &'a Places<'a>,
     cold: &'a dyn Fn(V3) -> bool,
     only: Option<QuickBiome>,
+    /// How long a glade opens the wood before it, if it stands in one, m.
+    glade: f64,
+}
+/// Where a gate is put: its place; whether it is before a sight already; how long a glade may open the wood before it, m (0: none), and how long one it has in any case.
+pub(super) struct Put {
+    pub place: Place,
+    pub before: bool,
+    pub glade: [f64; 2],
 }
 impl Let<'_> {
     fn good(&self, d: V3, s: &Spot) -> bool {
@@ -120,22 +134,29 @@ impl Let<'_> {
 
 impl<'a> Trodden<'a> {
     /// A gate's place, by its seed: before a sight, in its cover, or anywhere. Its facing is `turned`'s.
-    pub(super) fn chosen(&mut self, land: &mut Land<'a>, places: &Places<'_>, seed: u32, cold: &dyn Fn(V3) -> bool) -> (Place, bool) {
+    pub(super) fn chosen(&mut self, land: &mut Land<'a>, places: &Places<'_>, seed: u32, cold: &dyn Fn(V3) -> bool) -> Put {
         let mut random = Stream::new(seed, STREAM);
         let how = random.share();
+        let mut glades = Stream::new(seed, GLADES);
+        let (share, open) = (glades.share(), glades.share() < OPEN);
+        let (glade, closed) = ([long(share), short(share)], [0.0; 2]);
+        let deep_in = if open { glade } else { closed };
+        let put = |(place, before): (Place, bool), glade: [f64; 2]| Put { place, before, glade };
         // (A world of the show keeps the cover it is known by: a sight is looked for within it.)
         if canon_of(seed).is_some() {
             let known = places.draw(seed, cold, Some(self));
-            return self.before_a_sight(land, &mut random, &Let { places, cold, only: Some(known.quick) }).unwrap_or((known, false));
+            return self
+                .before_a_sight(land, &mut random, &Let { places, cold, only: Some(known.quick), glade: glade[0] })
+                .map_or_else(|| put((known, false), deep_in), |f| put(f, glade));
         }
         let found = if how < SIGHT {
-            self.before_a_sight(land, &mut random, &Let { places, cold, only: None })
+            self.before_a_sight(land, &mut random, &Let { places, cold, only: None, glade: glade[0] }).map(|f| put(f, glade))
         } else if how < COVER {
-            places.draw_in(seed, &deep, cold, Some(self)).filter(|p| p.flat <= FLAT).map(|p| (p, false))
+            places.draw_in(seed, &deep, cold, Some(self)).filter(|p| p.flat <= FLAT).map(|p| put((p, false), deep_in))
         } else {
             None
         };
-        found.unwrap_or_else(|| (places.draw(seed, cold, Some(self)), false))
+        found.unwrap_or_else(|| put((places.draw(seed, cold, Some(self)), false), closed))
     }
     fn before_a_sight(&mut self, land: &mut Land<'a>, random: &mut Stream, by: &Let<'_>) -> Option<(Place, bool)> {
         if by.places.make_do() {
@@ -275,16 +296,14 @@ impl<'a> Trodden<'a> {
     /// The same with what a gate there would have before it, turned the best way.
     fn seen(&mut self, by: &Let<'_>, land: &mut Land<'_>, there: &[Sight], t: Tried) -> Tried {
         let kind = if by.places.any_livable() && t.here.livable { LIVABLE } else { 0.0 } - if t.here.lit { 0.0 } else { LIT };
-        // (Its cover is not read there.)
-        if land.is_coarse() && Cover::Map(by.places.quick(&t.here)).wooded() >= WOODED {
-            return Tried { shows: WOODS, worth: WOODS + kind, ..t };
-        }
+        // (Its cover is not read there: a glade opens it, its trees stand past that.)
+        let kind = kind - if land.is_coarse() && Cover::Map(by.places.quick(&t.here)).wooded() >= WOODED { IN_WOODS } else { 0.0 };
         // (Towards its sight, or all round.)
         let facing = t.to.map_or(0.0, |to| beside(t.up, to));
         self.faces(t.up, facing);
         land.moved();
         let Some(round) = Panorama::new(self.world(), land, there, if t.to.is_some() { TOWARDS } else { ROUND }) else { return Tried { shows: f64::MIN, worth: f64::MIN, ..t } };
-        let one = |out: f64| (out, score(&round.view(out).parts));
+        let one = |out: f64| (out, score(&round.view(out, by.glade).parts));
         let (out, best) = if t.to.is_some() { one(0.0) } else { round.ways().map(one).fold((0.0, f64::MIN), |b, w| if w.1 > b.1 { w } else { b }) };
         Tried { facing: facing - out, shows: best, worth: best + kind, ..t }
     }

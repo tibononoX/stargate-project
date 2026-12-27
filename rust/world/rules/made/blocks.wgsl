@@ -76,6 +76,8 @@ struct Frame {
   u_galaxyTurn: mat3x3f,
   u_gasScatters: vec3f,
   u_gasTakes: vec3f,
+  // (How long the glade before the gate is, m, 0 none: `outOfGlade_`. In a hole, as `u_shut`.)
+  u_glade: f32,
   u_gateAt: vec2f,
   u_giant: vec4f,
   u_giantAbsorb: vec3f,
