@@ -4,7 +4,7 @@
 //! nearer and farther; a look ahead along the way, by hand. All of it to one scale and as the world is. Nothing here asks the computer for memory once it is begun.
 use core::fmt::Write;
 
-use sim::ship::{Body, FLIGHT};
+use sim::ship::{Body, Flight};
 use sim::views::ways_in;
 use world::moment::Under;
 use world::worlds::Placed;
@@ -69,6 +69,8 @@ pub struct Below<'a> {
     pub going: V3,
     /// How much of that is its drive's, m/s, and from so high over the sea, over so much, that helps it (`sim::drive::counted`): less of it the lower.
     pub drive: [f64; 3],
+    /// How the ship flies.
+    pub flight: &'static Flight,
     pub nose: V3,
     pub high: f64,
     pub warm: Option<f64>,
@@ -284,7 +286,7 @@ impl State {
         let mut s = strip(long, v, [b.high, climb], &ground);
         if let Some([d, after]) = &mut s.hits {
             let (high, all) = (b.high - b.sea.unwrap_or(0.0), dot(b.going, b.going).sqrt());
-            *after *= sim::drive::longer([high, high + *d * climb], [all - b.drive[0], b.drive[0]], [b.drive[1], b.drive[2]], &FLIGHT);
+            *after *= sim::drive::longer([high, high + *d * climb], [all - b.drive[0], b.drive[0]], [b.drive[1], b.drive[2]], b.flight);
         }
         self.strip = Some(s);
         Some(Along { seen, way: g, strip: s, climb })

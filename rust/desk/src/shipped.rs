@@ -1,14 +1,13 @@
-//! The puddle jumper drawn where it is (`forms::jumper`), or another ship in its place (`Craft`): its model at the level of detail its size on the screen asks for, given to the scene
+//! A ship drawn where it is (`sim::craft`): its model at the level of detail its size on the screen asks for, given to the scene
 //! once a level; each frame today's draw list (`told::Room`: its own picture from the sun when that has changed, its shadow in the sun's near
 //! map, its solid parts, its panes, its glows) laid in the scene's blocks, a block a draw.
 use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
 use draw::ship::Onto;
-use forms::jumper::hull::{Jumper, level_for, make_jumper};
+use forms::jumper::hull::{Jumper, level_for};
 use forms::jumper::mesh::indexed;
-use forms::jumper::shape::SHAPE;
 use forms::jumper::told::{Eye, Look, Parked, Part, Pass, Room, Step, WorldLight, glows, head_glow};
-use forms::teltak::make_teltak;
+use sim::craft::Craft;
 
 use crate::card::Card;
 
@@ -18,28 +17,6 @@ pub struct Seen {
     pub axes: [[f64; 3]; 3],
     pub px: f64,
     pub size: (f64, f64),
-}
-/// Which ship is drawn: play has the jumper alone; the Tel'tak is the Model Viewer's (`posed.rs`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Craft {
-    #[default]
-    Jumper,
-    Teltak,
-}
-impl Craft {
-    pub fn made(self, level: usize) -> Jumper {
-        match self {
-            Craft::Jumper => make_jumper(&SHAPE, level),
-            Craft::Teltak => make_teltak(level),
-        }
-    }
-    /// How far from its foot any of it reaches, m, ramp, pods and weapons out: the jumper some 11 m long, 4.6 m high; the Tel'tak 24 m, 11.7 m.
-    pub fn reach(self) -> f64 {
-        match self {
-            Craft::Jumper => 12.0,
-            Craft::Teltak => 19.0,
-        }
-    }
 }
 /// A level made on a thread of the jobs: its model, its meshes as the card is given them, the windshield's signs' picture.
 type Made = (Jumper, Vec<(usize, Vec<f32>, Vec<u32>)>, Vec<u8>);
@@ -183,11 +160,11 @@ impl Shipped {
         let wanted = self.level;
         if self.made[wanted].is_none() {
             if now {
-                self.made[wanted] = Some(self.craft.made(wanted));
+                self.made[wanted] = Some((self.craft.spec().model)(wanted));
             } else if self.asked[wanted].is_none() {
                 let craft = self.craft;
                 self.asked[wanted] = Some(pool.ask(Need::Ahead, move |_| {
-                    let ship = craft.made(wanted);
+                    let ship = (craft.spec().model)(wanted);
                     let meshes = meshes(wanted, &ship);
                     (ship, meshes, glyph_picture())
                 }));

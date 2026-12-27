@@ -109,10 +109,10 @@ pub fn eye_between(a: V3, b: V3, k: f64) -> V3 {
     let [port, _, nose] = ways_in(unit([0, 1, 2, 3].map(|i| same * p[i] * (1.0 - k) + q[i] * k)));
     eye_turn(nose, port.map(|c| -c))
 }
-/// Where the jumper stands, as it is met and seen from: its frame's foot so far under its middle along its own up; its turn's ways.
+/// Where a ship stands, as it is met and seen from: the foot its own frame is `STANDS` over, along its own up.
 pub fn foot_of(b: &Body) -> V3 {
     let m = matrix_of(b.q);
-    add(b.at, [m[3], m[4], m[5]], -STANDS)
+    add(b.at, [m[3], m[4], m[5]], -(b.shape().over + STANDS))
 }
 
 /// Free view. Let go within so long, s: a tap; how fast one's head eases back ahead, a share a second; how far round one turns, and how far

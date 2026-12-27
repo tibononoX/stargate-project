@@ -1,0 +1,177 @@
+//! The ships one flies (the owner, 2026-12-27: "Make the spaceships coding modular, we'll add more ships in the future so make it with scaling in mind"). What is a ship's own is told in
+//! one file, its `Spec`: its numbers in flight, its size and what of it meets the ground, where it is parked, its seats, its rooms and their doors, its model. All that flies, walks in, draws
+//! or shows a ship asks that, by the craft its body is of (`ship::Body::craft`), never which ship it is. Another ship: its model (`forms`), its file here, its name in `Craft` and `ALL`.
+//! Pure.
+use std::sync::LazyLock;
+
+use forms::jumper::hull::Jumper as Model;
+use forms::jumper::solid::Floor;
+use forms::teltak::solid::HullSolid;
+
+use crate::aboard::lamps::InCabin;
+use crate::seated::Place;
+use crate::ship::{Body, Flight, V3};
+
+pub mod jumper;
+pub mod teltak;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Craft {
+    #[default]
+    Jumper,
+    Teltak,
+}
+/// All of them, as they are parked by a gate; the first is the one at hand there.
+pub const ALL: [Craft; 2] = [Craft::Jumper, Craft::Teltak];
+
+/// What a ship is.
+pub struct Spec {
+    /// Its name as it is said ("the Tel'tak"), and as it is kept in a file.
+    pub name: &'static str,
+    pub key: &'static str,
+    /// Its name on a display, where it stands among other things; how high it is over what it stands on, m.
+    pub sign: &'static str,
+    pub tall: f64,
+    pub flight: Flight,
+    pub shape: Shape,
+    /// Where it is parked by a gate: on the gate's chart, m, and how it is turned, radians about the upright.
+    pub spot: ([f64; 2], f64),
+    /// Its places to sit; those it is flown from have a pilot in their name (`seated::flies`).
+    pub seats: LazyLock<Vec<Place>>,
+    /// The pilot's eyes in its own frame (port, up, nose; m, over its foot as it stands parked: `ship::STANDS` under that frame); whether the view from its seats is from his own eyes as he
+    /// sits there, or from where it was settled whoever sits in it.
+    pub eyes: V3,
+    pub own_eyes: bool,
+    /// It at a level of detail, 0 the finest; how far from its foot any of it reaches, m, all of it out.
+    pub model: fn(usize) -> Model,
+    pub reach: f64,
+    /// Seen from outside, how much farther off it is than the jumper, and all of that view's own lengths with it.
+    pub outside: f64,
+    /// Its headlight: where it is in the frame it is made in, the way it points.
+    pub headlight: fn() -> [V3; 2],
+    /// Its rooms, where they are walked in by `rooms`; none: they have rules of their own (the jumper's: `aboard`).
+    pub rooms: Option<Rooms>,
+}
+/// Its size, m: how high the middle it turns about is over its foot, where it stands; how high over the frame it is made in; how big it is, across, up, along, for how it turns; its points
+/// that meet the ground, from its middle, and where its weight lies among them; what of the ground it stands on, in its own frame (port from and to, nose from and to); its hull as balls:
+/// their middles from its own, how far each reaches, how far from its middle any of them does; how long its pods, or its wings, take out and in, s, and how much of that at either end.
+#[derive(Clone, Copy, Debug)]
+pub struct Shape {
+    pub stands: f64,
+    pub over: f64,
+    pub size: V3,
+    pub feet: [V3; 6],
+    pub heavy: V3,
+    pub lies: [f64; 4],
+    pub balls: [V3; 8],
+    pub ball: f64,
+    pub hull: f64,
+    pub pods: [f64; 2],
+}
+/// Its hull's balls, two at each of four places along it.
+const fn eight([x, y]: [f64; 2], along: [f64; 4]) -> [V3; 8] {
+    let [a, b, c, d] = along;
+    [[-x, y, a], [x, y, a], [-x, y, b], [x, y, b], [-x, y, c], [x, y, c], [-x, y, d], [x, y, d]]
+}
+/// Rooms one walks in: what of them is solid, from its model; the floor under a place of its own frame, none where it is in no room; how high its ceiling is there along it, and how far out
+/// its walls are; the floor of its hatch's way in, that so far open; how bright they are to an eye there and how much of the day comes in, their lamps so bright; its hatch and its door
+/// (`DOORS` of them, the hatch first).
+#[derive(Clone, Copy)]
+pub struct Rooms {
+    pub solid: fn(&Model) -> HullSolid,
+    pub floor: fn([f64; 2]) -> Option<f64>,
+    pub room: fn(f64) -> [f64; 2],
+    pub sill: fn(f64) -> Floor,
+    pub used: fn(f64) -> [[V3; 2]; 2],
+    pub seen: fn([f64; 2], f64, V3) -> Option<InCabin>,
+    pub doors: [Door; 2],
+    /// How bright its lamps are, 1 the jumper's.
+    pub lamps: f64,
+}
+/// A door: its name; how long it takes, s, and how much of that at either end; what the use key does to it, shut and open.
+#[derive(Clone, Copy, Debug)]
+pub struct Door {
+    pub name: &'static str,
+    pub time: [f64; 2],
+    pub says: [&'static str; 2],
+}
+impl Craft {
+    pub fn spec(self) -> &'static Spec {
+        match self {
+            Craft::Jumper => &jumper::SPEC,
+            Craft::Teltak => &teltak::SPEC,
+        }
+    }
+    pub fn flight(self) -> &'static Flight {
+        &self.spec().flight
+    }
+    pub fn shape(self) -> &'static Shape {
+        &self.spec().shape
+    }
+    pub fn seats(self) -> &'static [Place] {
+        &self.spec().seats
+    }
+    pub fn rooms(self) -> Option<&'static Rooms> {
+        self.spec().rooms.as_ref()
+    }
+    /// Its place among them all.
+    pub fn number(self) -> usize {
+        ALL.iter().position(|c| *c == self).unwrap_or(0)
+    }
+    /// The one a file names so.
+    pub fn keyed(key: &str) -> Option<Craft> {
+        ALL.into_iter().find(|c| c.spec().key == key)
+    }
+}
+impl Body {
+    /// How it is turned about the upright: the cosine and the sine.
+    pub fn round(&self) -> [f64; 2] {
+        let m = crate::ship::matrix_of(self.q);
+        let level = m[0].hypot(m[2]).max(1e-9);
+        [m[0] / level, -m[2] / level]
+    }
+    /// One parked by a gate, at its spot there, its foot on the highest ground under what it stands on (`ground`: the land's height on the gate's chart).
+    pub fn by_gate(craft: Craft, ground: &mut dyn FnMut(f64, f64) -> f64) -> Body {
+        let (([x, z], yaw), [x0, x1, z0, z1]) = (craft.spec().spot, craft.shape().lies);
+        let (sin, cos) = (yaw.sin(), yaw.cos());
+        let mut high = f64::NEG_INFINITY;
+        for i in 0..=4 {
+            for j in 0..=8 {
+                let (a, b) = (x0 + (x1 - x0) * f64::from(i) / 4.0, z0 + (z1 - z0) * f64::from(j) / 8.0);
+                high = high.max(ground(x + cos * a + sin * b, z - sin * a + cos * b));
+            }
+        }
+        Body::parked_as(craft, [x, high, z], yaw)
+    }
+    pub fn flight(&self) -> &'static Flight {
+        self.craft.flight()
+    }
+    pub fn shape(&self) -> &'static Shape {
+        self.craft.shape()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::seated::{flies, pilot_of};
+
+    /// Every ship is whole: a pilot's seat it is flown from; a foot under its middle; its weight over what it stands on; its hull within what its balls are looked for in; none parked in another.
+    #[test]
+    fn each_ship_is_told_whole() {
+        for c in ALL {
+            let (s, spec) = (c.shape(), c.spec());
+            assert!(flies(&c.seats()[pilot_of(c)]) && Craft::keyed(spec.key) == Some(c), "{}", spec.name);
+            assert!(s.stands > 0.0 && s.feet.iter().all(|f| (f[1] + s.stands).abs() < 0.05), "{}: its feet", spec.name);
+            let out = |k: usize| s.feet.iter().fold([f64::INFINITY, f64::NEG_INFINITY], |[a, b], f| [a.min(f[k]), b.max(f[k])]);
+            assert!([0, 2].iter().all(|k| (out(*k)[0]..out(*k)[1]).contains(&s.heavy[*k])), "{}: its weight", spec.name);
+            assert!(s.balls.iter().all(|b| base::sums::length(*b) + s.ball <= s.hull + 0.6), "{}: its balls", spec.name);
+        }
+        for (i, a) in ALL.iter().enumerate() {
+            for b in &ALL[i + 1..] {
+                let ([ax, az], [bx, bz]) = (a.spec().spot.0, b.spec().spot.0);
+                assert!((ax - bx).hypot(az - bz) > 0.5 * (a.shape().size[0] + b.shape().size[0]) + 3.0);
+            }
+        }
+    }
+}

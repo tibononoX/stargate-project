@@ -47,7 +47,7 @@ pub mod live;
 pub mod bent;
 pub mod lain;
 pub mod lay;
-pub mod landed;
+pub mod berths;
 pub mod laying;
 pub mod lying;
 pub mod dhded;

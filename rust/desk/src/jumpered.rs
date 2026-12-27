@@ -1,12 +1,15 @@
-//! The jumper where it stands in what is flown over, each frame: how it is parked and shown (`sim::ship`'s body), the sun's way and the light
-//! there, the sun's near map, the eye; drawn by `shipped.rs`.
+//! The ships where they stand in what is flown over, each frame, the one at hand and those that stand by (`berths.rs`): how each is parked and shown (`sim::ship`'s body), the sun's way
+//! and the light there, the sun's near map, the eye; drawn by `shipped.rs`, each in its turn (`Scene::ship_in_turn`).
 use draw::scene::Scene;
 use forms::jumper::told::{Look, Parked, WorldLight};
 use sim::ship::{STANDS, matrix_of};
-use sim::aboard::lamps::{InCabin, SpaceLit, cabin_for, lamps_dimmed, outside_lux, outside_seen, space_lit};
+use sim::aboard::lamps::{InCabin, SpaceLit, lamps_dimmed, outside_lux, outside_seen, space_lit};
+use sim::craft::{ALL, Craft};
 
+use crate::boarding::{Boarding, parked_of};
 use crate::card::Card;
-use crate::shipped::Seen;
+use crate::piloting::Piloting;
+use crate::shipped::{Seen, Shipped};
 
 impl crate::flown::Flown {
     /// The light on the jumper kept from its planet's middle, out of the air, and the sun's way there on the chart; none under that, where it has
@@ -50,16 +53,20 @@ impl crate::flown::Flown {
         };
         outside_seen(outside, f64::from(f.u_adapted.x), self.high())
     }
-    /// The jumper's cabin as a room the eye is in, its lamps as they are about to be, and whether they are on their way up: the eye metered by
-    /// their light as much as it sees of it (today's glTrial.ts `sky.room`, from jumperHere.ts `cabinFor`). None: no jumper here.
+    /// The cabin of the ship the eye sees the most of, as a room it is in, its lamps as they are about to be, and whether they are on their way up: the eye metered by
+    /// their light as much as it sees of it (today's glTrial.ts `sky.room`, from jumperHere.ts `cabinFor`). None: no ship here.
     pub(crate) fn cabin_seen(&self) -> Option<(InCabin, bool)> {
-        let b = &self.ship.as_ref()?.flying.ship;
-        let (outside, flown, look) = (self.outside(), self.ship_flown(b), self.ship_look(b)?);
+        ALL.into_iter().filter_map(|c| self.cabin_of(c)).reduce(|a, b| if b.0.share > a.0.share { b } else { a })
+    }
+    fn cabin_of(&self, craft: Craft) -> Option<(InCabin, bool)> {
+        let (p, boarding) = self.vessel(craft)?;
+        let (b, boarding) = (&p.flying.ship, boarding?);
+        let (outside, flown, look) = (self.outside(), self.ship_flown(b), self.ship_look(b, Some(boarding))?);
         let now = lamps_dimmed(look.power, look.panels, look.dials, outside, flown);
-        let (power, panels) = self.ship_soon()?;
+        let (power, panels) = self.ship_soon(boarding);
         let soon = lamps_dimmed(power, Some(panels), look.dials, outside, flown);
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
-        let c = cabin_for(&crate::boarding::parked_of(b), soon.0, [x, self.at.y, z], Some(soon.1[0].max(soon.1[1])), flown);
+        let c = boarding.seen(&parked_of(b), soon.0, [x, self.at.y, z], soon.1[0].max(soon.1[1]), flown);
         // (Its lamps on their way up: the eye closes with them, not after, as today's.)
         Some((c, soon.0[1] > now.0[1] || soon.0[0] > now.0[0]))
     }
@@ -78,16 +85,28 @@ impl crate::flown::Flown {
         let off = told([p.at[0] - ex, p.at[1] - self.at.y, p.at[2] - ez]);
         Some(([0, 1, 2].map(|k| stood.at[k] + off[k]), [0, 3, 6].map(|c| told([p.turn[c], p.turn[c + 1], p.turn[c + 2]]))))
     }
-    /// The jumper this frame, timed; none of it in the first beats of a world gone over to (`tripping.rs`).
-    pub(crate) fn ships_beat(&self, shipped: &mut Option<crate::shipped::Shipped>, by: (&Card, &base::jobs::Pool), scene: &mut Scene, seen: &world::pieces::Seen, focal: f64) -> Result<crate::flown::Timed, String> {
-        let from = web_time::Instant::now();
-        match (&mut *shipped, &self.ship) {
-            _ if !self.jumper_yet() => {}
-            (Some(s), _) => self.jumper_beat(s, by, scene, seen, focal)?,
-            (None, Some(_)) => self.jumper_beat(shipped.insert(Default::default()), by, scene, seen, focal)?,
-            (None, None) => {}
+    /// The ships this frame, timed; none of them in the first beats of a world gone over to (`tripping.rs`). Each has its place among them, by its number; what is drawn of one that is not
+    /// here is let go of.
+    pub(crate) fn ships_beat(&self, shipped: &mut Vec<Option<Shipped>>, by: (&Card, &base::jobs::Pool), scene: &mut Scene, focal: f64) -> Result<crate::flown::Timed, String> {
+        let (from, yet) = (web_time::Instant::now(), self.jumper_yet());
+        let (own, inside) = (self.ship.as_ref().map(|p| p.flying.ship.craft), self.aboard_what());
+        scene.smoothing().ridden = self.ridden();
+        shipped.resize_with(ALL.len(), || None);
+        // (Who is in which told of all before any is drawn: he is lit by that one's light.)
+        for (k, craft) in ALL.into_iter().enumerate() {
+            scene.ship_in_turn(k);
+            scene.ship_has_him(inside == Some(craft), own == Some(craft));
         }
-        Ok((&"the jumper", from, from.elapsed()))
+        let mut done = Ok(());
+        for ((k, craft), kept) in ALL.into_iter().enumerate().zip(shipped) {
+            scene.ship_in_turn(k);
+            match self.vessel(craft).filter(|_| yet && done.is_ok()) {
+                Some((p, boarding)) => done = self.ship_beat((p, boarding), kept.get_or_insert_with(Shipped::default), by, scene, focal),
+                None => scene.ship_begun(),
+            }
+        }
+        scene.ship_in_turn(0);
+        done.map(|()| (&"the ships" as &&str, from, from.elapsed()))
     }
     /// The light on the land where the eye is, as a ship there is told it.
     pub(crate) fn land_lit(&self) -> WorldLight {
@@ -100,22 +119,23 @@ impl crate::flown::Flown {
         let size = scene.size();
         Seen { eye: self.eye_there(), axes: crate::dhd_hand::view_axes(&self.at), px: focal, size: (f64::from(size[0]), f64::from(size[1])) }
     }
-    /// The jumper this frame, where there is one on this world's chart.
-    pub(crate) fn jumper_beat(&self, shipped: &mut crate::shipped::Shipped, (card, pool): (&Card, &base::jobs::Pool), scene: &mut Scene, _: &world::pieces::Seen, focal: f64) -> Result<(), String> {
-        scene.smoothing().ridden = self.ridden();
-        let Some(p) = &self.ship else { return Ok(()) };
+    /// One of them this frame, on this world's chart.
+    fn ship_beat(&self, (p, boarding): (&Piloting, Option<&Boarding>), shipped: &mut Shipped, (card, pool): (&Card, &base::jobs::Pool), scene: &mut Scene, focal: f64) -> Result<(), String> {
         let b = &p.flying.ship;
         let parked = Parked { at: sim::views::foot_of(b), turn: matrix_of(b.q) };
         // (Parked, its ramp down and its door open, as today's has it; flown, its ramp up.)
-        let mut look = self.ship_look(b).unwrap_or(Look { lift: STANDS, power: [0.0; 2], panels: None, dials: None, drive: b.drive, turn: 0.0, pods: b.pods.at, door: 1.0, head: 0.0, weapons: 0.0 });
-        let craft = self.posed.unwrap_or_default().craft;
+        let door = if b.craft.rooms().is_some() { 0.0 } else { 1.0 };
+        let mut look = self.ship_look(b, boarding).unwrap_or(Look { lift: STANDS, power: [0.0; 2], panels: None, dials: None, drive: b.drive, turn: 0.0, pods: b.pods.at, door, head: 0.0, weapons: 0.0 });
+        let craft = self.posed.map_or(b.craft, |p| p.craft);
         shipped.shows(craft);
         shipped.pinned = self.posed.and_then(|p| p.level);
         // (Its lamps dimmed by the light outside, as today's: at night a few hundredths of what they give by day. Drawn full, its cabin was
         // white at night: the owner, 2026-12-22, "jumper light is overly bright".)
         let (power, panels) = lamps_dimmed(look.power, look.panels, look.dials, self.outside(), self.ship_flown(b));
-        (look.power, look.panels, look.head) = (power, Some(panels), if self.head_lit() { 1.0 } else { 0.0 });
-        let (lit, space) = (self.land_lit(), self.in_space());
+        // (Its glow is a part of the jumper's model alone.)
+        let head = self.head_lit(b.craft) && b.craft.rooms().is_none();
+        (look.power, look.panels, look.head) = (power, Some(panels), if head { 1.0 } else { 0.0 });
+        let (lit, space) = (self.land_lit(), self.in_space().filter(|_| p.flying.aloft.is_some()));
         let lit = space.map_or(lit, |(s, _)| {
             // (As wide as it is in the view: its light comes from all of that, the less of it a beam.)
             let wide = self.over.light.hour.sun.radius.sin();
@@ -128,7 +148,7 @@ impl crate::flown::Flown {
         let map = self.over.suns.cast();
         // (Drawn into the view only where the eye sees it: its ball, whichever way it is turned, out of the view or behind hills and thick woods, and it
         // only casts. From inside it, always.)
-        let seen = self.sight.shows(parked.at, craft.reach()).then_some(&eye);
+        let seen = self.sight.shows(parked.at, craft.spec().reach).then_some(&eye);
         // (It stood still on its chart there, and the near map's own grain speckled its rim, till another world's frame took it: 2026-12-25.)
         shipped.alone = space.is_some();
         shipped.beat((card, pool, self.whole), scene, (&parked, &look), sun, &lit, map.as_ref().map(|(k, see)| (*k, see)), seen)

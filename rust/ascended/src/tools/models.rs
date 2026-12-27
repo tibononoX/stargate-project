@@ -1,7 +1,7 @@
 //! The Model Viewer (docs/ascended-editor-plan/06-the-model-viewer.md; the owner, 2026-12-22: "Port the 3D viewer model into the new AE"): the game's
 //! own gate, DHD, jumper, man, rocks and small plants, one at a time, turned round by hand in a view of their own, seen from named sides, before
 //! nothing or by the gate, lit by a lamp or their world; each one's states. A viewer: nothing it does is saved, nothing of the game changed.
-use desk::shipped::Craft;
+use sim::craft::Craft;
 use ui::help::{Key, Page, Part, Verb};
 use ui::look;
 

@@ -1,7 +1,6 @@
 //! What is hard near the jumper, told to its flight (`sim::struck`; ticket 138): the trunks and the rocks about it and where it goes next
 //! (`hud_stands::around`, a share a frame), the gate's ring and its DHD, in the chart's frame.
 use forms::gate::layout::{BAND, RADIUS};
-use forms::teltak::solid::HullSolid;
 use sim::ship::V3;
 use sim::struck::Hard;
 use world::moment::Chart;
@@ -37,16 +36,10 @@ fn hard(s: &Stands) -> Option<Hard> {
         Form::Block { half, high, .. } => Some(Hard::Post { foot, high, wide: half[0].min(half[1]) }),
     }
 }
-/// The Tel'tak where it stands by the gate, if it does.
-pub type Hull<'a> = Option<(&'a HullSolid, &'a sim::teltak::Stands)>;
-/// Its hull as posts on the chart: where each stands, how high and how wide it is.
-pub(crate) fn posts(hull: Hull<'_>) -> impl Iterator<Item = (V3, f64, f64)> + '_ {
-    hull.into_iter().flat_map(|(s, stands)| s.posts.iter().map(|([x, z], high, wide)| (stands.out([*x, 0.0, *z]), *high, *wide)))
-}
 impl Stops {
     /// A frame on: a share of them told anew round where it is (`at`, going `v`, `high` over the ground); none from so high up that nothing stands
     /// there. `gate`: how high its ring's middle and its DHD's foot are, on its own chart.
-    pub fn told(&mut self, p: &world::worlds::Placed, chart: &Chart, forest: &crate::forest::Forest, (at, v, high): (V3, V3, f64), (gate, hull): (Option<(f64, Option<f64>)>, Hull<'_>)) {
+    pub fn told(&mut self, p: &world::worlds::Placed, chart: &Chart, forest: &crate::forest::Forest, (at, v, high): (V3, V3, f64), (gate, moored): (Option<(f64, Option<f64>)>, &crate::berths::Berths)) {
         if self.chart.as_ref() != Some(chart) || high > LOW {
             self.near.iter_mut().for_each(Vec::clear);
             self.chart = Some(*chart);
@@ -62,7 +55,7 @@ impl Stops {
         if list.capacity() < MOST {
             list.reserve(MOST);
         }
-        around(forest, ([f64::INFINITY; 2], false), &near, &mut |s| {
+        around(forest, (([f64::INFINITY; 2], false), None), &near, &mut |s| {
             // (Only what is by its way: beside it, no farther aside than its hull reaches and may turn.)
             let d = [s.at[0] - at[0], s.at[1] - at[2]];
             let by = ((d[0] * v[0] + d[1] * v[2]) / (v[0] * v[0] + v[2] * v[2]).max(1e-9)).clamp(0.0, AHEAD);
@@ -71,7 +64,7 @@ impl Stops {
                 list.extend(hard(&s));
             }
         });
-        let most = SHARES * MOST + 2 + hull.map_or(0, |h| h.0.posts.len());
+        let most = SHARES * MOST + 2 + moored.many();
         if self.all.capacity() < most {
             self.all.reserve(most);
         }
@@ -81,7 +74,7 @@ impl Stops {
             self.all.push(Hard::Ring { middle: [0.0, middle, 0.0], way: [0.0, 0.0, 1.0], radii: [BAND.opening * RADIUS, RADIUS], thick: THICK });
             self.all.extend(dhd.map(|y| Hard::Post { foot: [x, y, z], high: DHD[1], wide: DHD[0] }));
         }
-        self.all.extend(posts(hull).map(|(foot, high, wide)| Hard::Post { foot, high, wide }));
+        self.all.extend(moored.posts(at).map(|(foot, high, wide)| Hard::Post { foot, high, wide }));
     }
     /// What is hard near it on this chart: none till told on it.
     pub fn on(&self, chart: &Chart) -> &[Hard] {
@@ -92,11 +85,10 @@ impl crate::flown::Flown {
     /// What the jumper may strike told anew, while it is awake.
     pub(crate) fn stops_told(&mut self) {
         let (chart, r) = (&self.over.under.chart, self.over.radius());
-        let hull = self.landed.here(self.over.place().mapped.facts.which).filter(|_| chart.at_gate).map(|h| (&**h.0, h.2));
         let Some(p) = self.ship.as_mut().filter(|p| !p.flying.ship.asleep && p.flying.aloft.is_none()) else { return };
         let (at, v) = (p.flying.ship.at, p.goes(r));
         let gate = self.gated.as_ref().filter(|_| chart.at_gate).map(|g| (g.horizon.centre(), g.dhd_high));
-        p.stops.told(self.over.place(), chart, &self.forest, (at, v, p.high.unwrap_or(at[1])), (gate, hull));
+        p.stops.told(self.over.place(), chart, &self.forest, (at, v, p.high.unwrap_or(at[1])), (gate, &self.berths));
     }
 }
 

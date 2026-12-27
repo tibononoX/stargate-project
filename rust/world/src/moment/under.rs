@@ -74,7 +74,7 @@ pub struct Under {
     /// The gate's own climate, which the grass reads.
     meadow: super::meadow::Meadow,
     /// Where the Tel'tak stands on this chart, x and z, m: no grass in its rooms. None: not here.
-    pub landed: Option<[f64; 2]>,
+    pub landed: Option<[[f64; 2]; 2]>,
     /// What is played, s (`When::played`): what the wind in its grass goes by, so that a moment drawn again is the same.
     pub time: f64,
     /// How far north its sun leans for its winds (`weather::Clock::lean`).

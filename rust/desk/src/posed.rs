@@ -7,6 +7,7 @@ use forms::jumper::told::Look;
 use sim::foot::{Ground, Mover};
 use sim::ship::Body;
 
+use crate::boarding::Boarding;
 use crate::dhded::Dhded;
 use crate::dialled::Dialled;
 use crate::flown::Flown;
@@ -18,7 +19,7 @@ pub struct Posed {
     /// The jumper's look, its floor's height over its foot in it (`lift`); its drive lit, it is in flight mode.
     pub ship: Option<Look>,
     /// Which ship stands where the jumper does.
-    pub craft: crate::shipped::Craft,
+    pub craft: sim::craft::Craft,
     /// The level the jumper is drawn at, 0 its finest, 3 its coarsest; none: by its size on the screen.
     pub level: Option<usize>,
     pub gate: Option<Doing>,
@@ -41,15 +42,15 @@ impl Posed {
 }
 
 impl Flown {
-    /// The jumper as it is shown: as asked, else as its ramp, its door and its lamps are.
-    pub(crate) fn ship_look(&self, b: &Body) -> Option<Look> {
-        self.posed.and_then(|p| p.ship).or_else(|| self.boarding.as_ref().map(|g| g.look(b)))
+    /// A ship as it is shown: as asked, else as its ramp, its door and its lamps are.
+    pub(crate) fn ship_look(&self, b: &Body, boarding: Option<&Boarding>) -> Option<Look> {
+        self.posed.and_then(|p| p.ship).or_else(|| boarding.map(|g| g.look(b)))
     }
     /// Its lamps as they are about to be: those overhead, its panels.
-    pub(crate) fn ship_soon(&self) -> Option<([f64; 2], [f64; 2])> {
+    pub(crate) fn ship_soon(&self, boarding: &Boarding) -> ([f64; 2], [f64; 2]) {
         match self.posed.and_then(|p| p.ship) {
-            Some(l) => Some((l.power, l.panels.unwrap_or([l.power[0]; 2]))),
-            None => self.boarding.as_ref().map(crate::boarding::Boarding::soon),
+            Some(l) => (l.power, l.panels.unwrap_or([l.power[0]; 2])),
+            None => boarding.soon(),
         }
     }
     /// How far it is flown, for its lamps: 1 in flight mode.
@@ -58,7 +59,7 @@ impl Flown {
     }
     /// The jumper's level of detail drawn now, once it is drawn.
     pub fn ship_level(&self) -> Option<usize> {
-        self.shipped.as_ref().map(crate::shipped::Shipped::level)
+        self.shipped.first().and_then(Option::as_ref).map(crate::shipped::Shipped::level)
     }
     /// How high the land is under the DHD, m over the gate's ground, once read.
     pub fn dhd_foot(&self) -> Option<f64> {

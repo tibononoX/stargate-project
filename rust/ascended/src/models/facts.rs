@@ -1,7 +1,7 @@
 //! What is known of a model shown: how big it is, of how many triangles; a ship's four levels counted on the pool, the once; a rock's or a
 //! plant's middle and reach.
 use base::jobs::{Asked, Need, Pool, State};
-use desk::shipped::Craft;
+use sim::craft::Craft;
 use forms::jumper::hull::Jumper;
 use forms::jumper::mesh::STRIDE;
 use forms::jumper::shape::size;
@@ -32,7 +32,7 @@ impl Counted {
             return;
         }
         let asked = self.asked.get_or_insert_with(|| pool.ask(Need::Ahead, move |_| {
-            let all: [Jumper; 4] = core::array::from_fn(|k| of.made(k));
+            let all: [Jumper; 4] = core::array::from_fn(|k| (of.spec().model)(k));
             (all.each_ref().map(triangles), forms::teltak::size(&all[0]))
         }));
         if let State::Done((levels, size)) = asked.take() {

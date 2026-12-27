@@ -81,8 +81,8 @@ impl Meadow {
         }
     }
     /// `now`: what is played, s (`When::played`); `by`: how far the grass's places are moved from its own chart onto the chart now (`Under::grass`);
-    /// `landed`: where the Tel'tak stands on it.
-    pub fn give(&self, place: &Placed, now: f64, (by, landed): ([f64; 2], Option<[f64; 2]>), f: &mut Frame) {
+    /// `landed`: where the Tel'tak stands on it, and the cosine and sine of how it is turned.
+    pub fn give(&self, place: &Placed, now: f64, (by, landed): ([f64; 2], Option<[[f64; 2]; 2]>), f: &mut Frame) {
         let [summer, rain, dry, half] = self.climate.unwrap_or([20.0, 1.2, 0.54, 10.0]);
         f.u_here = V4::new(summer, rain, place.globe.land[2] as f32, dry);
         // (How much colder than its summer the chart's middle is now: half its swing, by its half of the planet's season.)
@@ -91,8 +91,8 @@ impl Meadow {
         let [x, z] = self.blows.to.map(|c| c as f32);
         f.u_wind = V4::new(x, z, pushes(self.blows.speed) as f32, (now % 100_000.0) as f32);
         // (Its tufts' chances and its gusts read by where they are on the grass's own chart, the chart now moving or not: today's look.ts u_unrolled.)
-        let [x, y] = landed.map_or([NOWHERE; 2], |at| at.map(|v| v as f32));
-        (f.u_shipAt, f.u_shipYaw) = (Three { x, y, z: 0.0 }, V2::new(-1.0, 0.0));
+        let [[x, y], [c, s]] = landed.map_or([[NOWHERE; 2], [-1.0, 0.0]], |l| l.map(|p| p.map(|v| v as f32)));
+        (f.u_shipAt, f.u_shipYaw) = (Three { x, y, z: 0.0 }, V2::new(c, s));
         f.u_unrolled = V2::new(-by[0] as f32, -by[1] as f32);
     }
 }

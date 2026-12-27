@@ -3,14 +3,14 @@
 //! two (`flies_from`); up from the seat, standing where one sat.
 use forms::jumper::told::Parked;
 use sim::beat::{Asked, LEAVE, RAMP, USE};
-use sim::seated::{SIT, Stood, flies_from, pilot, places, seat_of, stood_up};
+use sim::seated::{SIT, Stood, flies_from, pilot_of, seat_of, stood_up};
 use sim::ship::STANDS;
 use world::moment::At;
 
-use crate::boarding::{Boarding, Sitting, parked_of};
+use crate::boarding::{Sitting, Who, parked_of};
 
-/// Farther from its middle than so, m, nothing of it is within reach: its half-length, its ramp down, one's reach.
-const NEAR: f64 = 12.0;
+/// Farther from its hull than so, m, nothing of it is within reach: its ramp down, one's reach.
+const NEAR: f64 = 7.0;
 /// One's eyes on the chart and the way they look, as the use key is read.
 pub(crate) fn looks(at: &At, chart: &world::moment::Chart, r: f64) -> ([f64; 3], [f64; 3]) {
     let [x, z] = chart.flat(at.up, r);
@@ -38,23 +38,24 @@ impl crate::flown::Flown {
     }
     /// Seated where it is flown from (sat in at once, `sit`: the pilot's seat).
     pub fn pilots(&self) -> bool {
-        self.seated && self.boarding.as_ref().and_then(|b| b.sitting.as_ref()).is_none_or(|s| flies_from(s.place))
+        self.seated && self.boarding.as_ref().and_then(|b| b.sitting.as_ref()).is_none_or(|s| flies_from(self.craft(), s.place))
     }
     /// What the use key would do to what one on foot looks at in the jumper, for the key hints: none away from it, or as one sits down.
     pub fn use_says(&self) -> Option<&'static str> {
         let (ship, boarding) = (self.ship.as_ref()?, self.boarding.as_ref()?);
         let eye = self.looks().0;
-        let near = self.walks && !self.seated && boarding.sitting.is_none() && ship.off([eye[0], eye[2]]) < NEAR;
-        near.then(|| boarding.says(self.looks_in()?)).flatten()
+        let near = self.walks && !self.seated && boarding.sitting.is_none() && crate::berths::off(&ship.flying.ship, eye) < NEAR;
+        near.then(|| boarding.use_says(self.looks_in()?)).flatten()
     }
     /// Whether its ramp waits to be asked for again before it goes down, off the ground; and what to warn of where its HUD does not (on foot, from
     /// outside).
     pub fn ramp_waits(&self) -> bool {
-        self.boarding.as_ref().is_some_and(Boarding::waits)
+        self.boarding.as_ref().is_some_and(|b| b.waits())
     }
     pub fn ramp_warned(&self) -> Option<&'static str> {
-        let p = self.ship.as_ref().filter(|_| self.ramp_waits() && (self.chased.is_some() || !self.pilots()))?;
-        Some(if p.air_outside(self.over.under.sea()).is_some() { "In flight. Press again to lower the ramp" } else { "No air outside. Press again to lower the ramp" })
+        let (p, b) = self.ship.as_ref().zip(self.boarding.as_ref()).filter(|_| self.chased.is_some() || !self.hud.up)?;
+        let [flying, airless, _] = b.confirms();
+        b.warns().or_else(|| b.waits().then(|| if p.air_outside(self.over.under.sea()).is_some() { flying } else { airless }))
     }
     /// The jumper taken by another world, one stands or sits in it as one did (`looked`: one's eye before).
     pub(crate) fn kept_aboard(&mut self, looked: &At) {
@@ -64,30 +65,29 @@ impl crate::flown::Flown {
     }
     /// Out of it as it is first parked, what one walks on in it kept.
     pub(crate) fn unboard(&mut self) {
-        self.boarding = self.boarding.take().map(|b| Boarding::with(b.solid));
+        self.berths.back(self.boarding.take());
     }
     /// A beat of it at the jumper, before one moves: false while one is being set down into its seat (nothing else of one moves).
     pub(crate) fn board(&mut self, a: &Asked, dt: f64) -> bool {
         // (What one walks on in it, made ahead: none of it yet while that is being made.)
-        if self.boarding.is_none() && self.ship.is_some() {
-            let Some(solid) = self.solid.take() else { return true };
-            self.boarding = Some(Boarding::with(solid));
+        let craft = self.craft();
+        if self.ship.is_some() && self.boarding.as_ref().is_none_or(|b| b.craft() != craft) {
+            self.berths.back(self.boarding.take());
+            self.boarding = self.berths.inside(craft);
         }
         let (Some(ship), chart, r) = (&self.ship, self.over.under.chart, self.over.radius()) else { return true };
         let (way, looked) = (self.looks().1, self.looks_in());
         let b = ship.flying.ship;
         let Some(boarding) = self.boarding.as_mut() else { return true };
-        if boarding.lowers() {
-            let (under, squares) = (&mut self.over.under, self.made.squares());
-            boarding.rests_on(&b, |x, z| {
-                let way = chart.way([x, z], r);
-                squares.and_then(|s| under.bed(way, s, b.at[1])).unwrap_or_else(|| under.coarse(way))
-            });
-        }
+        let (under, squares) = (&mut self.over.under, self.made.squares());
+        let mut ground = |x: f64, z: f64| {
+            let way = chart.way([x, z], r);
+            squares.and_then(|s| under.bed(way, s, b.at[1])).unwrap_or_else(|| under.coarse(way))
+        };
         let feet = self.walking.feet().unwrap_or([f64::NAN; 3]);
         // (Its desks lit for who is in a seat it is flown from, from as he sits down in it.)
-        let pilot_seat = boarding.sitting.as_ref().map_or(self.seated, |s| flies_from(s.place));
-        boarding.beat(&b, feet, pilot_seat, dt);
+        let pilot_seat = boarding.sitting.as_ref().map_or(self.seated, |s| flies_from(craft, s.place));
+        boarding.beat(&b, &Who { feet, flies: pilot_seat }, &mut ground, dt);
         // (Who sits in it: set down so far, in the seat where it is now.)
         // (Once set down, posed again only as the seat moves: a beat of sitting still asks for no memory.)
         if let Some(s) = &mut boarding.sitting
@@ -96,7 +96,7 @@ impl crate::flown::Flown {
             // (Posed in it as it would stand level, then turned with it: he sat upright in it as it banked, ticket 132.)
             let own = self.walking.aboard(&parked_of(&b)).own;
             let Some(p) = &mut self.walking.person else { return true };
-            let seat = seat_of(&places()[s.place], &own, STANDS, 1.0, [0.0; 2]);
+            let seat = seat_of(&craft.seats()[s.place], &own, STANDS, 1.0, [0.0; 2]);
             if seat != s.seat || s.t < 2.0 {
                 s.seat = seat;
                 p.sat(&s.from, &s.seat, s.t.min(1.0));
@@ -105,7 +105,7 @@ impl crate::flown::Flown {
                 }
             }
             // (Set down, his eyes as he sits kept in its own frame: the view from the seat is from them as it flies, as today's.)
-            if s.t >= 1.0 && s.eye.is_none() {
+            if s.t >= 1.0 && s.eye.is_none() && craft.spec().own_eyes {
                 s.eye = p.own_head(sim::bob::EYES).map(|h| forms::jumper::told::into_ship(&own, h, false));
             }
         }
@@ -115,12 +115,12 @@ impl crate::flown::Flown {
             }
             if a.does & LEAVE != 0 {
                 // (Up, where one sat: on its floor, facing the way the seat does; looking the way one looked, or that way, seen from outside before.)
-                let place = &places()[boarding.sitting.take().map_or(pilot(), |s| s.place)];
+                let place = &craft.seats()[boarding.sitting.take().map_or_else(|| pilot_of(craft), |s| s.place)];
                 let outside = self.chased.take().is_some();
                 (self.seated, self.walks) = (false, true);
                 let own = self.walking.stands_up(&parked_of(&b));
                 let facing = seat_of(place, &own, STANDS, 1.0, [0.0; 2]).at.facing;
-                self.walking.stands_at(stood_up(place, &own, STANDS, boarding.solid.floors[0].top0), facing);
+                self.walking.stands_at(stood_up(place, &own, STANDS, place.floor), facing);
                 let ([x, y, z], [wx, wy, wz]) = self.walking.stood_eye(if outside { None } else { Some(way) }, facing);
                 self.at = At { up: chart.way([x, z], r), y, yaw: (-wx).atan2(-wz), pitch: (-wy).clamp(-1.0, 1.0).asin(), roll: 0.0 };
             }
@@ -140,7 +140,7 @@ impl crate::flown::Flown {
         // (Any of its places, as today's.)
         if let Some(k) = looked.and_then(|l| boarding.used(&b, l)) {
             let own = self.walking.aboard(&parked_of(&b)).own;
-            let seat = seat_of(&places()[k], &own, STANDS, 1.0, [0.0; 2]);
+            let seat = seat_of(&craft.seats()[k], &own, STANDS, 1.0, [0.0; 2]);
             let from = self.walking.stood_at().unwrap_or(Stood { at: seat.at, hold: seat.hold, feet: seat.feet });
             boarding.sitting = Some(Sitting { t: 0.0, from, seat, place: k, eye: None });
         }

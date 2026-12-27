@@ -106,16 +106,16 @@ impl Chased {
     }
     /// The eye `dt` s on, round the jumper; `seat`: where it is from its seat, slid out from and back to; `ground`: the land's height on the chart.
     pub fn eye(&mut self, p: &Piloting, (chart, r): (&Chart, f64), ground: impl Fn(f64, f64) -> f64, asks: &Asks, seat: At, dt: f64) -> At {
-        let b = &p.flying.ship;
+        let (b, big) = (&p.flying.ship, p.flying.ship.craft.spec().outside);
         let m = matrix_of(b.q);
         let goes = p.goes(r);
         let going = Going { mode: p.mode(), v: goes, sinks: -goes[1], high: p.high };
         // (Its speed widens it as it does from the seat, only more.)
         let widens = p.feeling.half_wider(self.motion);
-        let Seen { far, over: high, down } = self.outside.step(&going, asks.far, [asks.half, WIDER * widens], dt);
+        let Seen { far, over: high, down } = self.outside.step(&going, asks.far * big, [asks.half, WIDER * widens], dt);
         let lags = self.trail.get_or_insert(Slides::with(b.w)).step(b.w, self.motion, dt);
         let foot = foot_of(b);
-        let over = out_of(&m, [0.0, OVER, 0.0]);
+        let over = out_of(&m, [0.0, OVER * big, 0.0]);
         let middle = [0, 1, 2].map(|k| foot[k] + over[k]);
         let low = p.high.is_some_and(|h| h < LOW + far);
         // (How high its eye would be over the least it may, turned so; far from the ground, anywhere.)
@@ -139,7 +139,7 @@ impl Chased {
         let from_it = |p: V3| length([0, 1, 2].map(|k| p[k] - middle[k]));
         let share = from_it(at) / from_it([out[0], out[1] + lift, out[2]]).max(1e-6);
         let near = ((HELD[0] - share) / (HELD[0] - HELD[1])).clamp(0.0, 1.0);
-        let rises = OVER_ROOF * near;
+        let rises = OVER_ROOF * big * near;
         at = [0, 1, 2].map(|k| at[k] + up[k] * rises);
         if p.high.is_some() {
             at[1] = at[1].max(ground(at[0], at[2]) + OVER_LAND);
@@ -156,7 +156,7 @@ impl Chased {
         self.wider = widens * (1.0 + (WIDER - 1.0) * t);
         if t < 1.0 {
             let from = chart.flat(seat.up, r);
-            let (from, by) = ([from[0], seat.y, from[1]], out_of(&m, BEFORE));
+            let (from, by) = ([from[0], seat.y, from[1]], out_of(&m, BEFORE.map(|v| v * big)));
             let by = [0, 1, 2].map(|k| foot[k] + by[k]);
             // (Bent towards the place over its windshield: past it, not through its roof.)
             at = [0, 1, 2].map(|k| (1.0 - t) * (1.0 - t) * from[k] + 2.0 * t * (1.0 - t) * by[k] + t * t * at[k]);

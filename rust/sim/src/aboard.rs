@@ -10,38 +10,18 @@ pub mod within;
 use std::sync::Arc;
 
 use crate::foot::{STEP, Solid, TALL};
-use crate::ship::{LONG, STANDS, WIDE};
+use crate::ship::STANDS;
 use forms::jumper::V3;
 use forms::jumper::cabin::{bulkhead_at, floor};
-use forms::jumper::ramp::{LONG as RAMP_LONG, hinge, ramp_down};
+use forms::jumper::ramp::{hinge, ramp_down};
 use forms::jumper::solid::{Floor, ShipSolid, Solid as Box, clear_for};
-use forms::jumper::told::{Look, Parked, into_ship, out_of_ship, turn_of};
+use forms::jumper::told::{Look, Parked, into_ship, out_of_ship};
 
 pub use used::{REACH, ShipPart, Spot, does_to, in_its_way, looked_at, through, used_by};
 
 /// Where it is parked on the gate's chart (m) and how it is turned (today's `land.ts` `SHIP_SPOT`): beside the gate, its nose along -z.
 pub const SPOT: [f64; 2] = [11.0, 2.0];
 pub const SPOT_YAW: f64 = std::f64::consts::PI;
-/// Parked at `spot` turned so (radians about the upright), its foot on the highest ground under its hull (`ground`: the land's height on the
-/// chart; today's `parkedOn`).
-pub fn parked_on(spot: [f64; 2], yaw: f64, ground: &dyn Fn(f64, f64) -> f64) -> Parked {
-    let turn = turn_of(yaw);
-    let flat = Parked { at: [spot[0], 0.0, spot[1]], turn };
-    let mut high = f64::NEG_INFINITY;
-    for i in 0..=4 {
-        for j in 0..=8 {
-            let [x, _, z] = out_of_ship(&flat, [WIDE * (f64::from(i) / 4.0 - 0.5), 0.0, LONG * (f64::from(j) / 8.0 - 0.5)]);
-            high = high.max(ground(x, z));
-        }
-    }
-    Parked { at: [spot[0], high, spot[1]], turn }
-}
-/// Where one starts beside it, on the chart: some 3 m behind its ramp's end, down the middle, facing the way its nose is turned (today's
-/// `startBy`).
-pub fn start_by(parked: &Parked) -> [f64; 2] {
-    let [x, _, z] = out_of_ship(parked, [0.0, 0.0, -LONG / 2.0 - RAMP_LONG - 3.0]);
-    [x, z]
-}
 /// How far its ramp turns down to rest on level ground, parked.
 pub fn down() -> f64 {
     ramp_down(STANDS)
@@ -111,14 +91,18 @@ pub fn low_of(b: &Box) -> f64 {
 /// A box of its own frame where one walks (the chart moved by `shift` for him), its underside and its top on the chart's heights; turned
 /// otherwise than square, its outline on the chart.
 pub fn block_of(b: &Box, p: &Parked, shift: [f64; 2]) -> Solid {
-    let (mut top, mut low) = (height_of(p, b.top), Some(height_of(p, low_of(b))));
+    block_by(b, low_of(b), p, shift)
+}
+/// The same, its underside told so low.
+pub(crate) fn block_by(b: &Box, under: f64, p: &Parked, shift: [f64; 2]) -> Solid {
+    let (mut top, mut low) = (height_of(p, b.top), Some(height_of(p, under)));
     if !is_square(p) {
         // (Tilted, its outline as it is half its height up, as high as its middle is: who is by it is stopped where its side is, not where it would
         // stand level, ticket 131.)
         let mut up = 0.0;
         if !is_level(p) {
             let at = |y: f64| out_of_ship(p, [0.5 * (b.x0 + b.x1), STANDS + y, 0.5 * (b.z0 + b.z1)])[1];
-            (top, low, up) = (at(b.top), Some(at(low_of(b))), STANDS + 0.5 * (b.top + low_of(b)));
+            (top, low, up) = (at(b.top), Some(at(under)), STANDS + 0.5 * (b.top + under));
         }
         let poly: Vec<f64> = [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]]
             .iter()
@@ -158,7 +142,6 @@ pub fn blocks_near(boxes: &[Box], p: &Parked, shift: [f64; 2], at: [f64; 2], rea
 /// The same, into `out` (what it held let go, its room kept: a beat asks for no memory).
 pub fn blocks_near_in(out: &mut Vec<Solid>, boxes: &[Box], p: &Parked, (shift, at): ([f64; 2], [f64; 2]), reach: f64) {
     let here = into_ship(p, [at[0], p.at[1], at[1]], false);
-    out.clear();
     out.extend(boxes.iter().filter(|b| near([b.x0, b.x1, b.z0, b.z1], here, reach)).map(|b| block_of(b, p, shift)));
 }
 /// What of it is stood on that reaches within `reach` m of a place on the chart, as the walker's (`foot::Ground::solids`); none turned otherwise
@@ -168,9 +151,8 @@ pub fn floors_near(floors: &[Floor], p: &Parked, shift: [f64; 2], at: [f64; 2], 
     floors_near_in(&mut out, floors, p, (shift, at), reach);
     out
 }
-/// The same, into `out` (what it held let go, its room kept).
+/// The same, added to `out`.
 pub fn floors_near_in(out: &mut Vec<Solid>, floors: &[Floor], p: &Parked, (shift, at): ([f64; 2], [f64; 2]), reach: f64) {
-    out.clear();
     if !is_square(p) {
         return;
     }
@@ -180,9 +162,10 @@ pub fn floors_near_in(out: &mut Vec<Solid>, floors: &[Floor], p: &Parked, (shift
 /// Turned otherwise than square to the chart: how high what of it is stood on is at a place on the chart (unshifted), as ground the walker stands
 /// on there (to take into `foot::Ground::earth`); none (-∞) where none of it is, or square.
 pub fn floor_at(floors: &[Floor], p: &Parked, x: f64, z: f64) -> f64 {
-    if is_square(p) {
-        return f64::NEG_INFINITY;
-    }
+    if is_square(p) { f64::NEG_INFINITY } else { floor_over(floors.iter(), p, x, z) }
+}
+/// The highest of those there, however it stands.
+pub(crate) fn floor_over<'a>(floors: impl Iterator<Item = &'a Floor>, p: &Parked, x: f64, z: f64) -> f64 {
     let mut top = f64::NEG_INFINITY;
     let high = |f: &Floor, w: f64| f.top0 + ((f.top1 - f.top0) * (w - f.z0)) / if f.z1 - f.z0 == 0.0 { 1.0 } else { f.z1 - f.z0 };
     if !is_level(p) {

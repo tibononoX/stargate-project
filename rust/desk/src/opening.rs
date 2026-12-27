@@ -230,7 +230,7 @@ impl Flown {
         self.gated = if which == Which::gate(which.seed) { Gated::of_seed(which.seed) } else { None };
         (self.seated, self.chased, self.walks) = (false, None, false);
         self.unboard();
-        (self.ship, self.shipped) = (None, None);
+        (self.ship, self.shipped) = (None, Vec::new());
         self.start = (START, None);
         self.stand(START);
         // (At a latitude and longitude, as `--at` puts the eye: the chart laid under it there.)

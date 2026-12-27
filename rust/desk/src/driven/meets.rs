@@ -9,8 +9,7 @@ use sim::ship::LONG;
 use world::moment::Chart;
 
 use super::way::Lie;
-use sim::teltak::near_in;
-
+use crate::berths::all_of;
 use crate::boarding::parked_of;
 use crate::flown::Flown;
 
@@ -27,6 +26,7 @@ pub struct Meets {
     blocks: Vec<Solid>,
     names: Vec<(usize, &'static str)>,
     floors: Vec<Solid>,
+    feet: [f64; 3],
 }
 impl Meets {
     /// Round where one is.
@@ -38,22 +38,17 @@ impl Meets {
             met.gather(f.forest.things(), place, &chart, here, ROUND);
             f.forest.trunks(place, &chart, here, ROUND, |x, z, r, foot| met.post(x, z, r, foot));
         }
-        let mut m = Meets { chart, rocks: met.rocks, names: vec![(met.blocks.len(), "a rock, a stump or a trunk")], blocks: met.blocks, floors: Vec::new() };
+        let mut m = Meets { chart, rocks: met.rocks, names: vec![(met.blocks.len(), "a rock, a stump or a trunk")], blocks: met.blocks, floors: Vec::new(), feet: [0.0; 3] };
         if f.by_gate().is_some() {
             let shut = f.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.moves).and_then(|m| m.wormhole).is_some_and(|w| !w.ready);
             gate_built(shut, &mut m.blocks);
             m.names.push((m.blocks.len(), "the gate or its DHD"));
         }
-        if let (Some(boarding), Some(ship)) = (&f.boarding, &f.ship) {
-            let (floors, blocks) = boarding.whole(&ship.flying.ship);
-            m.floors = floors;
-            m.blocks.extend(blocks);
-            m.names.push((m.blocks.len(), "the jumper"));
-        }
         // (Of the Tel'tak, what his body meets at his height, as he is: some thousands of boxes, all of it tens of thousands.)
-        if let Some((solid, doors, stands)) = f.landed_here() {
-            near_in((&mut m.floors, &mut m.blocks), solid, doors, stands, f.feet_by(), ROUND);
-            m.names.push((m.blocks.len(), super::things::TELTAK));
+        m.feet = f.feet_by();
+        for (b, inside) in all_of(f.ship.as_ref(), f.boarding.as_ref(), &f.berths) {
+            inside.near(&parked_of(b), m.feet, Some(ROUND), &mut m.floors, &mut m.blocks);
+            m.names.push((m.blocks.len(), b.craft.spec().name));
         }
         m
     }
@@ -64,11 +59,11 @@ impl Meets {
     /// The ground he meets, given to `with`.
     fn on<T>(&self, f: &mut Flown, with: impl FnOnce(&Ground<'_>) -> T) -> Option<T> {
         let r = f.over.radius();
-        let parked = f.boarding.as_ref().zip(f.ship.as_ref()).map(|(b, s)| (b, s.flying.ship));
+        let ships: Vec<_> = all_of(f.ship.as_ref(), f.boarding.as_ref(), &f.berths).map(|(b, inside)| (parked_of(b), inside)).collect();
         let (squares, under) = (f.made.squares()?, std::cell::RefCell::new(&mut f.over.under));
         let earth = |x: f64, z: f64| {
             let land = under.borrow_mut().bottom(self.chart.way([x, z], r), squares, f64::INFINITY).unwrap_or(f64::NEG_INFINITY);
-            land.max(rocks_top(&self.rocks, x, z)).max(parked.as_ref().map_or(f64::NEG_INFINITY, |(b, s)| b.floor_at(s, x, z)))
+            land.max(rocks_top(&self.rocks, x, z)).max(ships.iter().map(|(p, inside)| inside.floor_at(p, [x, self.feet[1], z])).fold(f64::NEG_INFINITY, f64::max))
         };
         Some(with(&Ground { earth: &earth, solids: &self.floors, blocks: &self.blocks }))
     }

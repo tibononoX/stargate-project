@@ -152,7 +152,8 @@ jumper's windshield rim"): the walls stay flat, the signs and the borders' leave
 | T7 | Its own HUD. Mockups first, nothing of it in the game before the owner has chosen ("Its HUD", below) | the owner has tried the mockups and chosen; then built with T6 | Asked on 2026-12-27; its mockup made the same day, in two layouts, by Game - Spaceships: the owner, the same day: "I really like what you just did", both layouts kept as an option of its menu; its viewpoint settled ("That's the viewpoint we'll have in the game"), its pilot on the right. The game's own begun on 2026-12-27 ("Start working on the actual in game hud for the tel'tak") |
 
 T5, the owner, 2026-12-27: "When you're done, have Game - Spaceships place the Tel'Tak on the left side of the Gate, as the jumper is on the right / Tell it to not make it fly yet, but doors animations should
-work, no sound just yet either"; then: "Make sure it has collisions too ofc". T6, flying it: begun on their word, 2026-12-27.
+work, no sound just yet either"; then: "Make sure it has collisions too ofc". T6, flying it: begun on their word, 2026-12-27. And, the same day: "Make the spaceships coding modular, we'll add more ships in the future so make it with scaling in mind": what is a ship's own is in one file of
+its own (`rust/sim/src/craft/`: its size, its weight, how it flies, its seats, its doors, its model, where it is parked), and the flight, the walking, the drawing and the HUDs ask that file, never which ship it is.
 
 ## Its HUD
 

@@ -181,7 +181,8 @@ impl crate::flown::Flown {
             self.hud.turned(a, self.chased.is_some());
         }
         self.hud.options_told();
-        let shown = !self.bare && self.seated && self.walking.map.is_none() && self.pilots() && (!outside || self.hud.outside.on);
+        // (Its own ship's alone: in another none is built yet.)
+        let shown = self.craft() == sim::craft::Craft::Jumper && !self.bare && self.seated && self.walking.map.is_none() && self.pilots() && (!outside || self.hud.outside.on);
         let power = self.power;
         let Some(p) = self.ship.as_ref().filter(|_| shown && power.up * much > 0.002) else {
             self.hud.painter.marks.clear();
@@ -239,7 +240,7 @@ impl crate::flown::Flown {
         let took = h.modes.arriving.bringing.since().unwrap_or(f64::INFINITY);
         runs(&mut h.painter, &mut laid, (edged.sign, if power.engine { p.feeling.since.min(power.since).min(took) } else { f64::INFINITY }));
         let under = &self.over.under;
-        let land = Land { place: &under.place, chart: &under.chart, squares: self.made.squares(), radius: self.over.radius(), sea: under.sea() };
+        let land = Land { place: &under.place, chart: &under.chart, squares: self.made.squares(), radius: self.over.radius(), sea: under.sea(), moored: &self.berths };
         let world = h.painter.marks.len();
         h.modes.places.named = h.onland.names();
         h.modes.lay(&mut h.painter, (&laid, &edged, &flight), (&land, &self.forest), (&self.at, b, p.high), (outline, p, &self.over), (&mut h.displays, &glass, &told, [from, world]));

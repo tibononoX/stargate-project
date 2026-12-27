@@ -9,7 +9,6 @@ use sim::tracks::Track;
 pub use crate::chased::{Chased, Far};
 use crate::controls::{Held, Seen};
 use crate::flown::{Flown, Hands};
-use crate::piloting::Piloting;
 
 /// A beat, s.
 pub const BEAT: f64 = sim::beat::BEAT;
@@ -77,16 +76,17 @@ impl Flown {
             ship.rechart(&chart, r);
             self.walking.goes_with(&crate::boarding::parked_of(&ship.flying.ship), 0.0);
         }
-        self.timed(&"play: the jumper parked", Self::parked);
+        let held = self.clock_held();
+        self.timed(&"play: the ships that stand by", |f| f.berths_beat(held, BEAT));
         self.hull_lies();
         let moves = self.board(a, BEAT);
+        self.doors_first();
         self.power = self.power.beat((self.pilots(), self.ship.as_ref().is_some_and(|s| s.flying.ship.on)), BEAT);
-        self.landed_beat(a, BEAT);
         self.seats(a);
         let sitting = self.boarding.as_ref().and_then(|b| b.sitting.as_ref());
-        let (pilots, place, eye) = (self.pilots(), sitting.map_or_else(sim::seated::pilot, |s| s.place), sitting.and_then(|s| s.eye));
+        let (pilots, place, eye) = (self.pilots(), sitting.map_or_else(|| sim::seated::pilot_of(self.craft()), |s| s.place), sitting.and_then(|s| s.eye));
         // (Its world turns under it by real lengths, at any pace; none while its clock is held.)
-        let (held, opens) = (self.clock_held(), self.loading().is_some());
+        let opens = self.loading().is_some();
         // (Precision mode: in space alone, off again once out of it; not while it brings itself in.)
         self.hud.precise &= self.ship.as_ref().is_some_and(|s| s.flying.space.is_some());
         let fine = self.hud.precise && !self.hud.modes.arriving.bringing.has();
@@ -165,18 +165,14 @@ impl Flown {
         self.parts.push((name, from, from.elapsed()));
         done
     }
-    /// The jumper parked by the gate, once the ground there is at hand.
-    fn parked(&mut self) {
-        if self.ship.is_some() || !self.over.under.chart.at_gate {
-            return;
+    /// Asked into flight with a door open that its pods, or its wings, would strike: that shuts first, and they wait for it.
+    fn doors_first(&mut self) {
+        let (Some(p), Some(b)) = (&mut self.ship, &mut self.boarding) else { return };
+        let ship = &mut p.flying.ship;
+        ship.held = !b.clears_pods();
+        if ship.held && ship.flies {
+            b.shuts();
         }
-        let (Some(squares), chart, r) = (self.made.squares(), self.over.under.chart, self.over.radius()) else { return };
-        let ([x, z], _) = crate::piloting::SPOT;
-        if self.over.under.bed(chart.way([x, z], r), squares, f64::INFINITY).is_none() {
-            return;
-        }
-        let under = core::cell::RefCell::new(&mut self.over.under);
-        self.ship = Some(Piloting::parked(&chart, r, |x, z| under.borrow_mut().bed(chart.way([x, z], r), squares, f64::INFINITY).unwrap_or(f64::NEG_INFINITY)));
     }
     /// What is done at its seat: its engine, its mode, its headlight (sitting down and standing up: `aboarding.rs`); on foot, the view key and the
     /// use key kept for the gate; his flashlight anywhere (`torch.rs`).
@@ -202,8 +198,9 @@ impl Flown {
             ship.flying.other_mode(!a.itself);
         }
     }
-    /// Sat in its pilot's seat, wherever one is: for what is tried without walking to it.
+    /// Sat in the first ship's pilot's seat, wherever one is, whichever is the nearest: for what is tried without walking to it.
     pub fn sit(&mut self) {
+        self.takes(sim::craft::ALL[0]);
         self.seated = self.ship.is_some();
     }
     /// On foot: carried on over the land as it is drawn and what lies on it (`walking.rs`).
@@ -228,11 +225,11 @@ impl Flown {
             let (stands, by) = self.walking.meets(&now, [x, self.at.y - crate::walking::EYES, z]);
             b.ground(stands, by)
         });
-        let hull = self.landed.met(place.mapped.facts.which, feet);
+        let moored = self.berths.met(feet);
         self.walking.motion = self.motion;
         self.walking.map_open(a.map);
         self.walking.soft = self.controls.looks.soft;
-        self.at = self.walking.step((&place, squares, &mut self.over.under), (forest, (ship, hull), gate), &self.at, &asked, BEAT);
+        self.at = self.walking.step((&place, squares, &mut self.over.under), (forest, (ship, moored), gate), &self.at, &asked, BEAT);
         for print in std::mem::take(&mut self.walking.prints).into_iter().flatten() {
             let print = Track { at: self.when.time / 1000.0, lasts: self.lasts_there(print.way), ..print };
             self.tracks.of(place.mapped.facts.which).leave(print, place.globe.radius);

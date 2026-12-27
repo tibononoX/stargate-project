@@ -57,10 +57,11 @@ pub struct Ship {
     aboard: Option<wgpu::Buffer>,
     /// What holds it all, its least corner and its greatest in its own frame, m; and how surely it stands as the sun's near map has it, 0 to 1.
     stands: ([[f32; 3]; 2], f32),
-    /// The one that stands by the gate, not the jumper: its picture from the sun is its own draws' alone, and it goes with nobody.
+    /// Another than the jumper: its picture from the sun is its own draws' alone.
     parked: bool,
-    /// Whether the person is in the one that stands, lit as it is within.
+    /// Whether the person is in it, lit as it is within; whether it goes with the one who plays.
     his: bool,
+    with: bool,
 }
 impl Ship {
     /// As another scene has it on the card: its meshes, its picture from the sun, its block and its draws' own (`carried.rs`).
@@ -122,12 +123,22 @@ impl crate::scene::Scene {
     pub fn ship_has(&self) -> bool {
         !self.ship.meshes.is_empty() && self.ship.sun.is_some()
     }
-    /// The other of the two ships in turn, for all that is asked of it here till it is asked again: the jumper, and the one that stands by the gate
-    /// (`desk::shipped`). Between frames the jumper.
-    pub fn ship_turn(&mut self) {
-        // (The jumper is the scene's own before the first turn: the other is the one that stands.)
-        self.stands.parked |= !self.ship.parked;
-        core::mem::swap(&mut self.ship, &mut self.stands);
+    /// One of the ships in turn, for all that is asked of it here till another is: the jumper is 0, any other its own number (`desk::shipped`). Between frames the jumper.
+    pub fn ship_in_turn(&mut self, k: usize) {
+        if self.in_turn > 0 {
+            core::mem::swap(&mut self.ship, &mut self.moored[self.in_turn - 1]);
+        }
+        while self.moored.len() < k {
+            self.moored.push(Ship { parked: true, ..Ship::default() });
+        }
+        if k > 0 {
+            core::mem::swap(&mut self.ship, &mut self.moored[k - 1]);
+        }
+        self.in_turn = k;
+    }
+    /// How many there have been.
+    pub fn ships(&self) -> usize {
+        self.moored.len() + 1
     }
     /// Its own picture from the sun by its name, while a group of a draw of the one that stands is made: what the name had.
     fn sun_named(&mut self) -> Option<wgpu::TextureView> {
@@ -154,10 +165,11 @@ impl crate::scene::Scene {
     /// Its block and its own picture from the sun, there by their names whether there is a jumper or not: the person's program reads both, for who is in it.
     pub(crate) fn ship_block(&mut self, device: &wgpu::Device) {
         // (By those names is the jumper's, whichever is in turn.)
-        if self.ship.parked {
-            self.ship_turn();
+        if self.in_turn > 0 {
+            let k = self.in_turn;
+            self.ship_in_turn(0);
             self.ship_block(device);
-            return self.ship_turn();
+            return self.ship_in_turn(k);
         }
         if self.ship.aboard.is_none() {
             self.ship.aboard = Some(self.ship_buffer(device));
@@ -185,9 +197,9 @@ impl crate::scene::Scene {
     pub fn ship_stands(&mut self, holds: [[f64; 3]; 2], still: f32) {
         self.ship.stands = (holds.map(|c| c.map(|v| v as f32)), still);
     }
-    /// Whether who one plays is in the one that stands by the gate: he is lit by its block, not the jumper's.
-    pub fn ship_has_him(&mut self, his: bool) {
-        self.ship.his = his;
+    /// Whether who one plays is in it: he is lit by its block (by the jumper's, in none); whether it is the one that goes with him. Told of each before any is drawn.
+    pub fn ship_has_him(&mut self, his: bool, with: bool) {
+        (self.ship.his, self.ship.with) = (his, with);
     }
     /// A frame begun: none of its draws are there yet (but none: it is not here).
     pub fn ship_begun(&mut self) {
@@ -210,12 +222,12 @@ impl crate::scene::Scene {
         }
         let (holds, still) = self.ship.stands;
         // (Beside its corners: how surely it stands; whether it goes with the one who plays.)
-        for (to, (c, w)) in block.u_holds.iter_mut().zip(holds.into_iter().zip([still, if self.ship.parked { 0.0 } else { 1.0 }])) {
+        for (to, (c, w)) in block.u_holds.iter_mut().zip(holds.into_iter().zip([still, if self.ship.with { 1.0 } else { 0.0 }])) {
             *to = [c[0], c[1], c[2], w].into();
         }
         queue.write_buffer(&self.ship.slots[slot], 0, bytemuck::bytes_of(&block));
-        // (Told after the jumper's, the one that stands is what he reads where he is in it.)
-        let his = if self.ship.parked { self.data.buffers.get(BLOCK).filter(|_| self.ship.his) } else { self.ship.aboard.as_ref() };
+        // (The jumper's is what he reads where he is in none.)
+        let his = if self.in_turn > 0 { self.data.buffers.get(BLOCK).filter(|_| self.ship.his) } else { self.ship.aboard.as_ref().filter(|_| self.moored.iter().all(|s| !s.his)) };
         if let Some(b) = his.filter(|_| onto == Onto::View && self.ship.view.is_empty()) {
             queue.write_buffer(b, 0, bytemuck::bytes_of(&block));
         }
@@ -246,13 +258,15 @@ impl crate::scene::Scene {
         self.ship.groups.insert((program, slot), made?);
         Ok(())
     }
-    /// Those made again that hold what is another now (the sun's picture, made after its first draws are listed), of the two ships.
+    /// Those made again that hold what is another now (the sun's picture, made after its first draws are listed), of all the ships.
     pub(crate) fn ship_regrouped(&mut self, device: &wgpu::Device) -> Result<(), String> {
-        let first = self.one_regrouped(device);
-        self.ship_turn();
-        let other = self.one_regrouped(device);
-        self.ship_turn();
-        first.and(other)
+        let mut done = Ok(());
+        for k in 0..self.ships() {
+            self.ship_in_turn(k);
+            done = done.and(self.one_regrouped(device));
+        }
+        self.ship_in_turn(0);
+        done
     }
     fn one_regrouped(&mut self, device: &wgpu::Device) -> Result<(), String> {
         let named = self.sun_named();
@@ -275,16 +289,13 @@ impl crate::scene::Scene {
         all.into_iter().try_for_each(|of| self.ship_grouped(device, of))
     }
     /// Some of the draws it had in the scene that hands it over got ready here, `most` a frame: made in the first frame over another world, they took 17 ms
-    /// of it (2026-12-26); the one that stands by the gate after it. True: none is left.
+    /// of it (2026-12-26); the others after it. True: none is left.
     pub fn ship_ahead(&mut self, device: &wgpu::Device, most: usize) -> Result<bool, String> {
-        if self.ship.owed.is_empty() {
-            self.ship_turn();
-            let made = self.one_ahead(device, most);
-            self.ship_turn();
-            made?;
-        } else {
-            self.one_ahead(device, most)?;
-        }
+        let owes = if self.ship.owed.is_empty() { self.moored.iter().position(|s| !s.owed.is_empty()).map_or(0, |k| k + 1) } else { 0 };
+        self.ship_in_turn(owes);
+        let made = self.one_ahead(device, most);
+        self.ship_in_turn(0);
+        made?;
         Ok(!self.ship_owes())
     }
     fn one_ahead(&mut self, device: &wgpu::Device, most: usize) -> Result<(), String> {
@@ -298,7 +309,7 @@ impl crate::scene::Scene {
     }
     /// Whether some are left to be got ready so.
     pub fn ship_owes(&self) -> bool {
-        !(self.ship.owed.is_empty() && self.stands.owed.is_empty())
+        !(self.ship.owed.is_empty() && self.moored.iter().all(|s| s.owed.is_empty()))
     }
     /// What was drawn into its own picture from the sun (`clear`: that picture emptied first), or into the sun's near map, sent to the card.
     pub fn ship_sent(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), onto: Onto, clear: bool) {

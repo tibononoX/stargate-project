@@ -35,6 +35,8 @@ pub struct Land<'a> {
     pub squares: Option<&'a Squares>,
     pub radius: f64,
     pub sea: Option<f64>,
+    /// The other ships there are.
+    pub moored: &'a crate::berths::Berths,
 }
 
 /// What the modes keep from frame to frame: the relief under it and its reader of the land (made the first time it reads it, some 6 MB).
@@ -186,6 +188,7 @@ impl ByMode {
             up,
             going,
             drive: p.drives(),
+            flight: b.flight(),
             nose,
             high,
             warm: p.air().map(|_| land.place.warmth(up, high - sea)),
@@ -243,7 +246,7 @@ impl ByMode {
                 let room = Room { at: spot, ahead };
                 self.room = room;
                 let near = Near::of(place, chart, spot, ((RADII[k] * core::f64::consts::SQRT_2).min(KEPT) + 8.0, self.relief.share()));
-                self.relief.stood(&room, &mut |out| around(forest, (gate, chart.at_gate && gated), &near, out));
+                self.relief.stood(&room, &mut |out| around(forest, ((gate, chart.at_gate && gated), Some(land.moored)), &near, out));
                 let shown = Shown { at: spot, ahead, high: high.unwrap_or(0.0), gate: gated.then_some(gate), landing: self.relief.landing(&room) };
                 let clear = &mut shows.under.clear;
                 clear.beat(&self.relief, &room, ((place.mapped.facts.which, *chart), shown.high, shown.landing));
@@ -289,7 +292,7 @@ impl ByMode {
         // (Its drive lets go of it as it comes down: as in flight mode after it, or the ground was 9 s off, then 13.)
         if let Some(m) = path.as_mut().and_then(|q| q.meets.as_mut()) {
             let ([drive, from, over], own) = (p.drives(), (a.v[0] * a.v[0] + a.v[1] * a.v[1] + a.v[2] * a.v[2]).sqrt());
-            m.after *= sim::drive::longer([far - r, g], [own, drive], [from, over], &sim::ship::FLIGHT);
+            m.after *= sim::drive::longer([far - r, g], [own, drive], [from, over], p.flying.ship.flight());
         }
         self.meet = path.and_then(|q| q.meets).map(|m| {
             let l = (m.at[0] * m.at[0] + m.at[1] * m.at[1] + m.at[2] * m.at[2]).sqrt();
