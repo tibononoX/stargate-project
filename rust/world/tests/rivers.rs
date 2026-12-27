@@ -90,13 +90,14 @@ fn no_river_climbs() {
     assert!(most <= MAY && climb < 0.001 * fall, "it climbs {climb} m for {fall} down, {most} m at once");
 }
 
-/// Where rivers climbed on other worlds, by 1.6 to 12.9 m, till 2026-12-27, each with a place a little further along: by one it ran into, steep and beside it on its way; with low land beside; by a
-/// small lake that stood over it.
-const CLIMBED: [(u32, [[f64; 2]; 2]); 4] = [
+/// Where rivers climbed, by 1.6 to 33 m, till 2026-12-27, each with a place a little further along: by one it ran into, steep and beside it on its way; with low land beside; by a
+/// small lake that stood over it; between two that ran side by side, one 90 m over the other.
+const CLIMBED: [(u32, [[f64; 2]; 2]); 5] = [
     (4, [[21.53764, 23.82365], [21.53742, 23.82365]]),
     (4, [[-5.68465, 24.33161], [-5.68619, 24.33066]]),
     (14, [[-17.50662, -57.44771], [-17.51837, -57.43678]]),
     (66, [[-41.42440, 80.22273], [-41.42465, 80.22306]]),
+    (3000, [[37.9052, -34.97297], [37.90565, -34.97319]]),
 ];
 #[test]
 fn no_river_climbs_where_one_did() {

@@ -14,7 +14,7 @@ use crate::map::{GlobeMap, MapPlan};
 /// width (m), its pattern, its meanders' phase at its lower end and their wavelength (m; 0 none), its valley's steps (m); which river it is of, which it runs
 /// into in its last stretch (0 none) and by which side (1 its left, looking downstream); whether it begins or ends there, and how much of its width it has at
 /// once from a stream that feeds it (0 none); how far its water has still to go from its lower end to where it ends, in its sea or in a lake with no way out, m; on which side of it all lies past
-/// each of its ends, where its river turns back there (`outer`).
+/// each of its ends, where its river turns back there (`outer`); where it goes on past its mouth, under the one it runs into, and its bed there (`Chord::under`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Chord {
     pub a: V3,
@@ -37,6 +37,24 @@ pub struct Chord {
     pub head: bool,
     pub last: bool,
     pub turns: [i8; 2],
+    pub goes: Option<(V3, f64)>,
+}
+/// What a piece past a mouth has for its second corner (`Chord::whole`): it is a river no more within a cell or so of it (`rules/tileRivers.wgsl` `riverKept`). As long as it went on, its own falls
+/// stood 2 m off those of the one it lay under.
+const GOES: i8 = 2;
+impl Chord {
+    /// Where it goes on past its mouth, one that runs into a river at a corner sharper than a right angle (`turns`: its outer side) from out there: half way down that one, on its bed, to `next`.
+    /// By its own line gone on it came to no bank of that one again, and ran on into the grass, 200 m of it, by a meadow of world 4 (2026-12-27).
+    pub fn under(&self, turns: i8, (next, bed): (V3, f64)) -> Option<(V3, f64)> {
+        (self.last && turns != 0 && self.left == (turns > 0)).then(|| (mid(self.b, next), (self.bed_b + bed) / 2.0))
+    }
+    /// Itself, and what goes on of it past its mouth.
+    pub fn whole(&self, radius_m: f64) -> [Option<Chord>; 2] {
+        let Some((to, bed)) = self.goes else { return [Some(*self), None] };
+        let turns = outer(self.a, self.b, to);
+        let on = Chord { a: self.b, b: to, bed_a: self.bed_b, bed_b: bed, reach: 1.0, head: false, fed: 0.0, turns: [turns, GOES], far: self.far - long(sub(to, self.b)) * radius_m, goes: None, ..*self };
+        [Some(Chord { last: false, turns: [self.turns[0], turns], goes: None, ..*self }), Some(on)]
+    }
 }
 /// How far a valley reaches off its river at most, of its level's cell; how far its rivers wander from its cells' middles.
 pub const REACH: f64 = 0.6;

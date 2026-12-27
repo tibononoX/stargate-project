@@ -198,7 +198,7 @@ impl Twigs {
         for (n, k) in c.cuts.clone().enumerate() {
             let x = self.cuts[k];
             let into = self.number_at(cut, (x.on, x.u, x.stem));
-            let mut upper = Chord { bed_a: left.bed_a.max(x.bed), stem: p.number(1 + n as u32), into, left: x.left, last: true, turns: [left.turns[0], 0], ..left };
+            let mut upper = Chord { bed_a: left.bed_a.max(x.bed), stem: p.number(1 + n as u32), into, left: x.left, last: true, turns: [left.turns[0], 0], goes: None, ..left };
             // (How far it has still to go, counted from where it begins: that of its uncut self.)
             let mut far = left.far + length(&left) * cut.radius_m;
             let mut goes = |a: V3, b: V3| {

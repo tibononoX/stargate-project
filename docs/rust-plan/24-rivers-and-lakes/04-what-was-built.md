@@ -145,7 +145,7 @@ Better land walked other worlds than 3000 and found rivers that climbed: world 4
 
 **Streams on walls, counted over more places** (Better land, 2026-12-27; over 5 m over the land 30 m off): world 3000 1.3 % of 16,300 (the 0.7 % above was a lucky sample of 1,896), 114 1.0, 53 1.5, 1 0.6, 2 0.8, 7 1.1, 11 1.3. **World 14 11.4 %**, over 64 places: a fault of its own, not looked into yet; to be done before RW8.
 
-**Left**: one that still climbs, found by Better land from 150 places of world 3000 (the same before and after the land was lowered; 33 of the 47 m of climbing over them all): river 295 by 37.9052 N 34.9722 W, down to 1,613 m and up to 1,646 within 60 m. Next in hand. Besides: a brook's first 20 m at its source, 1.2 m up (48.84579 S 35.03757 W).
+**Found after, by Better land** from 150 places of world 3000: river 295, below.
 
 ## Rivers that were none (2026-12-27)
 
@@ -155,4 +155,11 @@ Two rivers ran into another out of nothing, by 21.536 N 23.825 E on world 4, one
 - **Checked** on 48 squares of world 4, cells side by side with a river on either hand and none within six tenths of a cell: 212 of 11,838 before, 26 of 11,641 after. The test: `world/tests/rivers.rs` `a_river_told_on_either_hand_lies_between`. Looked at in an open copy, before and after: those two are gone. No kept answer moved.
 - **Not to be tried again**: a cell's distance held to how far its neighbours lie, in the near land (`waterThere`): it cut real rivers off. The two pieces of a corner looked for in a cell's lists: far off only one of them is in them.
 
-**Left**: a third there, that begins at its full width in the meadow (21.5355 N 23.8245 E) and runs into the same one, is still drawn: another cause, not found yet. Next in hand, with river 295.
+**The one in the meadow itself** (21.5355 N 23.8245 E) was another thing: a true stream, 31, drawn 200 m past its mouth. A stream goes on straight past its mouth, for the river it runs into to be reached as that one wanders, and ends across it. This one runs into 756 at that sharp corner, from out there: it came to no other bank. Such a one now goes on under that river, on its bed (`Chord::under`, `whole`), and is none within a cell or so (`rules/tileRivers.wgsl` `riverKept`). As long as it was one for 800 m, its own falls stood 2 m off those of the river it lay under.
+
+**River 295** (world 3000, 37.9052 N 34.9722 W; 33 m up) came down between two great rivers, 545 and 899, that run side by side for some 60 km to one mouth, one 90 m over the other 100 m off it: each had its bed by its own land. Now of two that come into one cell of the map the one stands over the other by no more than a twentieth of what lies between them (`tiles/beds.rs` `side_by_side`, `BESIDE`).
+
+- **Checked**: `no_river_climbs_where_one_did`, that place among them: 0.12 m up at the most in 15.7 km; the meadow's 0.00. Seven river tests, `lakes`, `place`; before the last change (how soon the hidden end is none) `edges`, `shores`, `map`, `numbers`, `rules`, `sky_hours`, `steps` too. No kept answer moved. Looked at in an open copy, before and after, before that last change.
+- **Moved with it**: a small lake some 300 m from the meadow is no more; why was not looked into.
+
+**Left**: a brook's first 20 m at its source, 1.2 m up (48.84579 S 35.03757 W, world 3000).

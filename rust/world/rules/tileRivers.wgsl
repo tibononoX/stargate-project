@@ -128,7 +128,10 @@ fn riverKept(at: i32, d: vec3f, box: f32, calm: f32) -> vec4f {
   // (From its source as nothing; or, fed there, all of a river, as wide as the stream that feeds it brings.)
   var full: f32 = select(grown, 1.0, fed > 0.0);
   let wide: f32 = select(p2.w, p2.w * (fed + (1.0 - fed) * grown), fed > 0.0);
-  if (along > 1.0 && (bits & 32) != 0) {
+  if (ends.z > 1.0) {
+    // (Under the one it ran into: `Chord::whole`.)
+    full *= 1.0 - smooth_(0.25, 1.25, (along * length_) / box);
+  } else if (along > 1.0 && (bits & 32) != 0) {
     full *= 1.0 - smooth_(1.0, 2.5, (along - 1.0) * length_ / box);
   }
   let threads: f32 = select(select(1.0, 0.0, pattern == 4 && p2.w >= 60.0), 2.0, pattern == 3 && p2.w >= 12.0);

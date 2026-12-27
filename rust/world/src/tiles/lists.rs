@@ -257,7 +257,7 @@ impl Lists {
             if cut.ours {
                 self.twigs.part(cut, p, mark);
             }
-            self.pieces.extend(self.twigs.told(mark).flat_map(piece));
+            self.pieces.extend(self.twigs.told(mark).flat_map(|k| k.whole(cut.radius_m)).flatten().flat_map(|k| piece(&k)));
             self.twigs.forget(mark);
             (from, self.pieces.len() as u32)
         });
