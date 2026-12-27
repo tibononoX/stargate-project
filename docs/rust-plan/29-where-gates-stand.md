@@ -1,8 +1,8 @@
 # 29. Where gates stand: a sight as one arrives
 
 Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "how to reseed the stargates, so they appear in interesting places in their worlds. It can be an impressive view, some exotic stuff on the planet, mountains etc, anything that can give a "wow" effect because of the incredible
-landscape. Not all gates should tho, some of them still need to spawn in forests, jungles etc, but I'd really like most of them to offer a really pretty sight once you arrive". Researched the same day by Doc - Research and plans. **Agreed by the owner the same day**, 7 gates in 10 with a sight, to begin now. Nothing was built,
-tried or timed.
+landscape. Not all gates should tho, some of them still need to spawn in forests, jungles etc, but I'd really like most of them to offer a really pretty sight once you arrive". Researched the same day by Doc - Research and plans. **Agreed by the owner the same day**, 7 gates in 10 with a sight, to begin now. Built since 2026-12-27 by
+Game - Wormhole look; how far each step is, under "The steps".
 
 Marks: **[C]** read in the code or counted from its kept answers (paths from `rust/`); **[S]** told by a search's answer, the page not opened; **[sum]** worked out here; **[M]** from memory or a guess.
 
@@ -59,7 +59,7 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 
 **3. The place**: some 12 places round that sight, at the right distance, that a gate can stand on; each view scored on the land's 1.6 km squares; the best 3 again on the finest, where today's search for level ground runs. The best one stands. None good enough: the next sight, three at the most, then today's draw.
 
-**4. A view's score**, from eyes 1.7 m up at the gate, 48 rays over the 100 degrees before it and 16 over the rest, out to 60 km, the planet's bend counted. Each part 0 to 1, the weights a first guess [M], set in GP7 on pictures:
+**4. A view's score**, from eyes 1.7 m up at the gate, 48 rays over the 100 degrees before it (none over the rest: no part of the score reads it), out to 60 km, the planet's bend counted. Each part 0 to 1, the weights a first guess [M], set in GP7 on pictures:
 
 | Part | Weight | Full when |
 |---|---|---|
@@ -68,7 +68,7 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 | How uneven the skyline is | 1 | It strays by 3 degrees |
 | Depth: land seen near, to 5 km, and past 10 | 1.5 | All three |
 | The land falling away before one | 1.5 | 100 m lower within 2 km |
-| Water seen | 1 | A tenth of the view |
+| Water seen | 1 | Three tenths of the way round what is before one, half a degree of it (a tenth of the whole view, as first written, is more than a flat lake ever fills from eyes 1.7 m up) |
 | Unlike covers in view | 0.5 | Three |
 | Shut in: ground or woods over the eyes within 200 m, before it | -3 | |
 
@@ -80,13 +80,39 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 
 | | What | Touches | Hours |
 |---|---|---|---|
-| **GP1** | **The measure**: 200 gates as they are, each one's score by part, its cover, its sight; kept to compare | `world/src/worlds/view.rs` (new), `world/examples/gates.rs` (new) | 3 to 5 |
-| **GP2** | **Each gate turned** to the best view from where it stands | `map/place.rs` `draw`, `worlds/trodden.rs` | 3 to 4 |
-| **GP3** | **The sights drawn, the places tried** round them | `map/place.rs`, `tiles/sights.rs`, `worlds/scenes.rs` (new) | 8 to 12 |
+| **GP1** | **Done** (2026-12-27). **The measure**: 200 gates as they are, each one's score by part, its cover, its sight; kept to compare | `world/src/worlds/view.rs`, `world/examples/gates/` (new) | 3 to 5 |
+| **GP2** | **Done** (2026-12-27). **Each gate turned** to the best view from where it stands | `map/place.rs` `draw`, `worlds/trodden.rs` | 3 to 4 |
+| **GP3** | **Begun** (2026-12-27, on `claude/wormhole-look-gp3`; where it is: below). **The sights drawn, the places tried** round them | `map/place.rs`, `tiles/sights.rs`, `worlds/scenes.rs` (new) | 8 to 12 |
 | **GP4** | **The near view**: woods and rises before it counted; a glade that opens towards the sight in a wood | `view.rs`, `world/src/woods.rs`, `strewn.rs` | 5 to 8 |
-| **GP5** | **Not the same ground at each gate**: 8 to 12 level spots of the relief's pattern in place of one (a terrace's edge, a low rise, a slope's foot, an open flat), by its sight | `map/own.rs`, `examples/flat_spot.rs` | 4 to 6 |
+| **GP5** | **Begun** (2026-12-27, the same branch). **Not the same ground at each gate**: 8 to 12 level spots of the relief's pattern in place of one (a terrace's edge, a low rise, a slope's foot, an open flat), by its sight | `map/own.rs`, `examples/flat_spot.rs` | 4 to 6 |
 | **GP6** | **The sky's sights** | `scenes.rs`, `rules/src/heavens` | 3 to 5 |
 | **GP7** | **Shown**: 48 arrivals before and after on one sheet, by day, straight out of the gate; the owner strikes out the dull ones, the weights set by it | A driven copy | 4 to 6 |
+
+**What GP1 and GP2 told** (2026-12-27; seeds 1 to 200, `examples/gates`; as they were: `examples/gates/as_they_were.tsv`):
+
+| The 200 gates | A tenth under | A quarter under | Half under | A quarter over | A tenth over | At 2.75 or more |
+|---|---|---|---|---|---|---|
+| As their seeds faced them | -2.48 | -2.47 | 1.78 | 2.16 | 2.75 | 20 |
+| Turned (GP2) | -2.48 | -2.47 | 1.99 | 2.44 | 3.06 | 31 |
+
+- **2.75 is the mark**: what today's best tenth has. The plan asks it of at least 140 of the 200.
+- **Turning alone does little**: one gate in four stands in a wood that closes every way (under -2), and hardly any has a named sight in view (1, then 2). Twelve arrivals looked at in an open copy: plains, a low hill or two.
+  What is gained comes from GP3.
+- **What turning costs** (timed alone, 25 worlds, twice, on one thread): 0.75 s to place a gate in place of 0.38, so 0.37 s more a world, once, as it is made: over the 0.1 to 0.25 planned.
+- **A wood hides what is behind it** (14 m of trees, looked at 50, 120, 300 and 1,200 m off): without it jungles scored for hills nobody sees. **A basin is no sight**: hundreds of km wide, one stands in it and sees nothing of it.
+- 50 of the 200 are in jungles, forests or taiga. The steepest ground, 1.74 degrees within 20 m, was so before any was turned.
+
+**Where GP3 and GP5 are** (2026-12-27, 08:30; branch `claude/wormhole-look-gp3`, built and told over the 200 gates, no test run, not looked at, not to be merged): 72 gates of 200 at 2.75 or more; a quarter over 4.13, a tenth over
+5.38, half still under 1.78. Of the 138 whose seed asks for a sight, 55 have one named in view: salt flats 23, salt lakes 8, deltas 8, lakes 7, springs 5, glaciers 3, a canyon 1; no peak and no volcano. What holds it back, and what is next, in order:
+
+1. **No level ground near what is high** (`scenes.rs` `round`, `place.rs` `level_near`): 64 peaks drawn, 28 with no place fit even roughly, then 175 places that found nothing under 1 degree within 1.5 km, 10 that did. Volcanoes 1 of 21, glaciers 19 of
+   175, fjords none; salt flats, being flat, 56 of 117. The search is by chance in one finest square: to be tried, farther (3 to 5 km) and led by the slope its squares tell, not by chance. If still too few: risk 3's stone terrace, the owner's to say.
+2. **A sight not found falls back to anywhere**: the best place seen under `ENOUGH` (4.0) is thrown away; keep it from 2.75 up.
+3. **Spots that still shut the view** (`own.rs` `CARVED_AT`, by their order there): 1 and 2 (shut 0.62 and 0.76), then 9 and 7; 3, 4, 5, 6, 10 and 11 are open. Those four out, or others looked for.
+4. **Its cost**: some 2 to 2.8 s a world told on three threads beside other jobs (no timing), for 0.4 as gates are drawn today and 0.1 to 0.25 planned. Most of it should be the finest squares made for places then refused [M]: 1 mended, measure it.
+5. Gates deep in their cover (48 of 200): 35 shut in, as asked for; GP4's glades are theirs.
+
+Its scripts and tables: `F:/devWeb/stargate-build/wormhole/gates` (`gp3c.sh` builds and tells, `lost.py` says where places are lost).
 
 30 to 46 hours. GP1 and GP2 can go now and alone. Each is finished, checked and merged by itself.
 
