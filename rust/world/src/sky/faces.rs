@@ -83,7 +83,7 @@ const FIRE_HELD: f64 = 1.5;
 const BOILS: f64 = 1.2e6;
 /// The Sun's radius, km. How long the clock of a sun's life goes before it begins again, s: past that the card's numbers are too coarse for what is quickest.
 const SUN_KM: f64 = 695_700.0;
-const PACE_AGAIN: f64 = 10_800.0;
+const PACE_AGAIN: f64 = 21_600.0;
 /// How high the greatest flare's loops stand in the end, in the star's radii.
 const LOOPS: f64 = 0.36;
 /// A black hole's radius, m, for each of the Sun's mass; from how many of them away its bending of the light is drawn (past them, by no more than a pixel or two), or once its
@@ -275,7 +275,7 @@ impl SunFace {
         add3(scale3(east, cos), scale3(cross3(up, east), sin))
     }
     /// How fast what is on it lives, in real time (`SunTold::pace`): the Sun's cells of 1,000 km eight minutes, by the power two thirds of their width; its gas at 100 km a second.
-    fn pace(&self, time: f64) -> [f32; 4] {
+    pub fn pace(&self, time: f64) -> [f32; 4] {
         let size = self.size.max(1.0);
         [(time / 1000.0).rem_euclid(PACE_AGAIN), 1.0 / (480.0 * pow(size / 1000.0, 2.0 / 3.0)), 100.0 / size, self.stir].map(|v| v as f32)
     }

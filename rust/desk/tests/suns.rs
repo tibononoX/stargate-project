@@ -269,6 +269,53 @@ fn its_ground_is_there_at_every_height() {
     }
 }
 
+/// A sun lives as the real one does (docs/rust-plan/19-the-suns/08-a-suns-life.md): of its face a small part burns well over the rest, wide places are dark, and small eruptions stand
+/// all over it; from afar it hardly stirs in a second, from low down it does; and one that is quiet has none of it.
+#[test]
+fn a_sun_lives_as_the_real_one_does() {
+    // (A star like the Sun, at a moment of its life: what is on it at places all over the half of it one sees, each so many of its radii wide to the eye.)
+    let face = |stir: f32, time: f32, fine: f64, wide: f64| {
+        let mut told = Told::default();
+        told.white[3] = 1.0;
+        let its = &mut told.sun[0];
+        (its.edge, its.disc, its.shape) = ([0.4, 0.5, 0.65, 2e-4], [1.0, 1.0, 1.0, 0.0], [1.0; 4]);
+        (its.north, its.prime) = ([0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 77.0]);
+        (its.low, its.high) = ([1.0, 1.0, 1.0, 0.0], [1.0; 4]);
+        (its.close, its.pace) = ([12.3, 10.0, 1.0, 0.0], [time, 1.0 / 37_700.0, 1.44e-4, stir]);
+        let run = format!(
+            "
+@compute @workgroup_size(1) fn run(@builtin(global_invocation_id) id: vec3u) {{
+  let way = vec3f(0.0, 0.0, -1.0);
+  var got = vec4f(0.0);
+  for (var i = 0u; i < 250u; i++) {{
+    let j = f32(i * {MANY}u + id.x) + 0.5;
+    let z = 1.0 - {wide:?} * j / 10000.0;
+    let n = vec3f(vec2f(cos(2.3999632 * j), sin(2.3999632 * j)) * sqrt(max(0.0, 1.0 - z * z)), z);
+    let t = normalize(n - vec3f(0.0, 0.0, 3.0));
+    let l = dot(sunGround_(0, sunAt_(0, t, way, n), n, max(z, 0.05), {fine:?}), vec3f(0.2126, 0.7152, 0.0722));
+    got += vec4f(select(l, 1e9, l != l || l < 0.0), f32(l > 1.8), f32(l > 3.0), f32(l < 0.6)) / 250.0;
+  }}
+  out_[id.x] = got;
+}}"
+        );
+        asked(&told, &run)
+    };
+    let mean = |all: &[[f32; 4]], i: usize| all.iter().map(|a| a[i]).sum::<f32>() / MANY as f32;
+    let (Some(alive), Some(quiet)) = (face(0.5, 5000.0, 2.5e-3, 0.7), face(0.0, 5000.0, 2.5e-3, 0.7)) else { return println!("no card") };
+    let [light, over, far_over, dark] = [0, 1, 2, 3].map(|i| mean(&alive, i));
+    println!("light {light:.3}; well over it {over:.3}, far over {far_over:.4}, dark {dark:.3}; a quiet one {:.3} {:.4}", mean(&quiet, 0), mean(&quiet, 1));
+    assert!((0.7..1.5).contains(&light) && (0.02..0.2).contains(&over) && (0.001..0.07).contains(&far_over) && dark > 0.05, "{light} {over} {far_over} {dark}");
+    assert!(over > 2.0 * mean(&quiet, 1), "a quiet one has little of it");
+    // (What changes in ten seconds of play, each spot beside itself.)
+    let stirs = |fine: f64, wide: f64| {
+        let (was, then) = (face(0.5, 5000.0, fine, wide)?, face(0.5, 5010.0, fine, wide)?);
+        Some(was.iter().zip(&then).map(|(a, b)| (a[0] - b[0]).abs()).sum::<f32>() / MANY as f32 / mean(&was, 0))
+    };
+    let (afar, low) = (stirs(2.5e-3, 0.7).unwrap_or_default(), stirs(2e-6, 1e-9).unwrap_or_default());
+    println!("in ten seconds {afar:.4} of it changes from afar, {low:.4} from low over it");
+    assert!(afar < 0.01 && low > 3.0 * afar, "{afar} from afar, {low} from low over it");
+}
+
 /// Past a black hole a star is seen where its light truly comes from, by the exact sum of its bend; and what goes nearer than 2.6 of the hole's radii is lost in it.
 #[test]
 fn a_hole_bends_light_as_it_truly_does() {

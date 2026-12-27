@@ -397,3 +397,23 @@ fn what_a_near_sun_lights_is_of_its_fire() {
         assert!(off(whole, hour.star.map(|c| c * hour.sun.light * sky.exposure / std::f64::consts::PI)) < 1e-9, "from far");
     }
 }
+
+/// What is on a sun goes at its true pace: a second of play is one of its own, a cell of 1,000 km lives some eight minutes, its gas goes 100 km in a second; and only what boils and is
+/// no giant has restless ground.
+#[test]
+fn a_sun_lives_in_real_time() {
+    let mut hour = Hour::zeroed();
+    let yellow = first(|f| alone(f, StellarKind::Main, 5500.0..6000.0));
+    let (sky, radius) = (sky_of(yellow), Facts::new(Which::gate(yellow)).unwrap().system.star.radius * 695_700.0);
+    let mut told = |time: f64| {
+        sky.at(time, None, &Eye::GATE, &mut hour);
+        hour.faces[0].pace(time)
+    };
+    let (was, then) = (told(NOW), told(NOW + 1000.0));
+    assert!((f64::from(then[0] - was[0]).rem_euclid(21_600.0) - 1.0).abs() < 0.01, "{was:?}, then {then:?}");
+    let lives = 1.0 / (f64::from(was[1]) * (radius / 1000.0).powf(2.0 / 3.0));
+    assert!((lives - 480.0).abs() < 1.0 && (f64::from(was[2]) * radius - 100.0).abs() < 0.1 && (0.25..=1.0).contains(&was[3]), "{lives} s, {was:?}");
+    let giant = first(|f| alone(f, StellarKind::Giant, 3000.0..5000.0));
+    sky_of(giant).at(NOW, None, &Eye::GATE, &mut hour);
+    assert_eq!(hour.faces[0].pace(NOW)[3], 0.0);
+}

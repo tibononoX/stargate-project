@@ -108,7 +108,7 @@ fn sunBursts_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, m: i32, many: f3
     if (abs(deep) > 0.5) { continue; }
     let off = to - out_ * deep;
     // (Many small ones, few great. It flares up, then dies down, never steady.)
-    let size = mix(0.035, 0.17, q.y * q.y * q.y);
+    let size = mix(0.05, 0.2, q.y * q.y * q.y);
     let part = goes - turn;
     let lit = smoothstep(0.0, 0.12, part) * pow(1.0 - part, 1.3) * (0.75 + 0.25 * sin(40.0 * part + 6.0 * h.z) * sin(23.0 * part));
     // (Its plume: up and to one side, laid where the look meets the ground behind it.)
@@ -133,11 +133,12 @@ fn sunBursts_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, m: i32, many: f3
   }
   return shows * light;
 }
-// All of them there: those seen from afar, campfires from nearer, sparks from low over it.
+// All of them there: on the Sun some hundred and fifty at once on a face, from 0.008 of its radius, half of them gone in eighteen minutes; campfires from nearer; sparks from low over it.
 fn sunSmall_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, stir: f32) -> f32 {
   let own = u32(suns_.sun[k].prime.w);
   let more = 0.35 + 0.65 * suns_.sun[k].pace.w + 1.2 * stir;
-  return sunBursts_(k, at, n, mu, fine, 4, 0.13 * more, 2700.0, own) + 0.8 * sunBursts_(k, at, n, mu, fine, 8, 0.07 * more, 110.0, own + 1u) + 0.6 * sunBursts_(k, at, n, mu, fine, 12, 0.05 * more, 14.0, own + 2u);
+  return sunBursts_(k, at, n, mu, fine, 3, 0.4 * more, 1300.0, own) + 0.85 * sunBursts_(k, at, n, mu, fine, 6, 0.12 * more, 260.0, own + 1u)
+    + 0.7 * sunBursts_(k, at, n, mu, fine, 9, 0.07 * more, 60.0, own + 2u) + 0.6 * sunBursts_(k, at, n, mu, fine, 12, 0.05 * more, 14.0, own + 3u);
 }
 
 // What of all that is on its ground: how much brighter it is there, over `mottled`, its own hot patches; and how much of its light the dark things leave.
