@@ -1,11 +1,11 @@
 //! How each thing that grows gives way to the wind (docs/plant-maker-plan/21-the-wind.md; the owner, 2026-12-23: "I want you to let the vegetation
-//! react to wind (when appropriate)"): by what it is. Grass, reeds, palms and willows go with a breath, boughs' ends with a breeze, trunks hardly; a
+//! react to wind (when appropriate)"): by what it is. Grass, reeds, palms and willows go with a breath, leaves most, boughs less, trunks hardly; a
 //! cactus, a cushion, a mushroom, a mat, a stump never (docs/flora/03, "The wind"). What the card does with it: draw/shaders/sway.wgsl.
 use super::herbs::Form as Small;
 use super::shrubs::Form as Bush;
 use crate::species::{Build, Form, Whole};
 
-/// How far over its top goes for each metre of its height, how far a bough's end swings for each metre it reaches out, how far its twigs flutter, m, all
+/// How far over its top goes for each metre of its height, how far a bough's end swings for each metre it reaches out, how far a spray of its leaves' tip, m, all
 /// in a wind of 1 (a gale's 0.9, a light one's 0.2); how long one of its sways takes there and back, s.
 pub type Supple = [f64; 4];
 /// What never moves.
@@ -16,28 +16,36 @@ fn sway(high: f64) -> f64 {
     (0.24 * high.max(0.0).powf(0.75)).max(0.8)
 }
 
+/// How much of its lean is left to a trunk so thick at its foot (its radius, m): all of it to a sapling's, as thin as a thumb; hardly any to one 30 cm
+/// through (the owner, 2026-12-27: "it's mostly solid, unless it's very thin").
+fn gives(foot: f64) -> f64 {
+    let k = ((foot - 0.02) / 0.13).clamp(0.0, 1.0);
+    1.0 - 0.95 * k * k * (3.0 - 2.0 * k)
+}
+
 impl Whole {
-    /// One of its trees `high` metres high; a dead one's bare boughs catch little.
-    pub fn supple(&self, high: f64, dead: bool) -> Supple {
+    /// One of its trees `high` metres high, its trunk's radius at its foot `foot` m; a dead one's bare boughs catch little.
+    pub fn supple(&self, high: f64, foot: f64, dead: bool) -> Supple {
         let g = &self.genes;
         // (A slender trunk goes over farther than a stout one: 30 times as high as thick, as most are; a baobab's hardly.)
         let slim = (g.tall / (60.0 * g.foot.max(0.01))).clamp(0.25, 1.4);
-        let [lean, bough, twig] = match (self.build, self.form) {
+        let trunk = slim * gives(foot);
+        let [lean, bough, leaf] = match (self.build, self.form) {
             (Build::Ribbed { .. }, _) => return STILL,
             // (Bamboo bows deepest of all.)
-            (Build::Culms { .. }, _) => [0.11, 0.05, 0.05],
-            // (A palm streams, its trunk bowing; a tree fern's fronds alone; stiff leaves on forks or on a stem hardly.)
-            (_, Form::Palm) => [0.06 * slim, 0.1, 0.03],
-            (_, Form::Fern) => [0.02, 0.09, 0.03],
-            (Build::Plume { .. }, _) => [0.01, 0.03, 0.01],
-            (Build::Spire { .. }, _) => [0.03 * slim, 0.035, 0.015],
+            (Build::Culms { .. }, _) => [0.11, 0.05, 0.3],
+            // (A palm streams, its trunk nearly still; a tree fern's fronds alone; stiff leaves on forks or on a stem hardly.)
+            (_, Form::Palm) => [0.06 * trunk, 0.17, 0.0],
+            (_, Form::Fern) => [0.02 * trunk, 0.15, 0.0],
+            (Build::Plume { .. }, _) => [0.01 * trunk, 0.04, 0.0],
+            (Build::Spire { .. }, _) => [0.03 * trunk, 0.06, 0.14],
             // (One that weeps hangs loose.)
-            (Build::Crown, _) if g.rise_side < -0.05 => [0.045 * slim, 0.09, 0.05],
-            (Build::Crown, _) if self.matter.leaf.needles.is_some() => [0.03 * slim, 0.035, 0.015],
-            (Build::Crown, _) => [0.045 * slim, 0.055, 0.04],
+            (Build::Crown, _) if g.rise_side < -0.05 => [0.045 * trunk, 0.15, 0.45],
+            (Build::Crown, _) if self.matter.leaf.needles.is_some() => [0.03 * trunk, 0.06, 0.16],
+            (Build::Crown, _) => [0.045 * trunk, 0.09, 0.35],
         };
         let k = if dead { 0.3 } else { 1.0 };
-        [k * lean, k * bough, k * twig, sway(high)]
+        [k * lean, k * bough, if dead { 0.0 } else { leaf }, sway(high)]
     }
 }
 impl Small {
@@ -61,17 +69,17 @@ impl Small {
 impl Bush {
     /// One `high` metres high.
     pub fn supple(self, high: f64) -> Supple {
-        let [lean, bough, twig] = match self {
+        let [lean, bough, leaf] = match self {
             Bush::Mat | Bush::Krummholz | Bush::Cushion => return STILL,
-            Bush::Broom | Bush::Tamarisk | Bush::TreeHeath | Bush::Osier => [0.09, 0.13, 0.025],
-            Bush::Stool | Bush::Canes | Bush::Briar | Bush::Thicket | Bush::Raisin | Bush::Creosote | Bush::Elder | Bush::Mallee => [0.06, 0.1, 0.025],
-            Bush::Saxaul | Bush::Lavender | Bush::Wands | Bush::Understorey | Bush::Melastome | Bush::Hibiscus | Bush::Tufts | Bush::DwarfBirch => [0.045, 0.08, 0.02],
+            Bush::Broom | Bush::Tamarisk | Bush::TreeHeath | Bush::Osier => [0.05, 0.17, 0.2],
+            Bush::Stool | Bush::Canes | Bush::Briar | Bush::Thicket | Bush::Raisin | Bush::Creosote | Bush::Elder | Bush::Mallee => [0.03, 0.13, 0.22],
+            Bush::Saxaul | Bush::Lavender | Bush::Wands | Bush::Understorey | Bush::Melastome | Bush::Hibiscus | Bush::Tufts | Bush::DwarfBirch => [0.022, 0.1, 0.16],
             Bush::Hedge | Bush::Holly | Bush::Rosebay | Bush::Bilberry | Bush::Heather | Bush::GreyShrub | Bush::RockRose | Bush::Rosemary | Bush::Umbrella => {
-                [0.025, 0.045, 0.012]
+                [0.012, 0.06, 0.1]
             }
-            Bush::DwarfPine | Bush::Juniper | Bush::ThornBush | Bush::Mound | Bush::Manzanita | Bush::Sugarbush | Bush::Gorse | Bush::Hebe => [0.015, 0.03, 0.008],
+            Bush::DwarfPine | Bush::Juniper | Bush::ThornBush | Bush::Mound | Bush::Manzanita | Bush::Sugarbush | Bush::Gorse | Bush::Hebe => [0.008, 0.04, 0.06],
         };
-        [lean, bough, twig, sway(high)]
+        [lean, bough, leaf, sway(high)]
     }
 }
 
@@ -87,10 +95,16 @@ mod tests {
         let small: Vec<(&str, Supple)> = herbs::FORMS.iter().map(|(n, f)| (*n, f.supple(0.5))).collect();
         let bushes: Vec<(&str, Supple)> = shrubs::FORMS.iter().map(|(n, f)| (*n, f.supple(1.5))).collect();
         for (name, s) in small.iter().chain(&bushes) {
-            assert!(*s == STILL || (s[3] >= 0.8 && s[0] > 0.0 && s[0] < 0.6 && (0.0..0.25).contains(&s[1]) && (0.0..0.03).contains(&s[2])), "{name}: {s:?}");
+            assert!(*s == STILL || (s[3] >= 0.8 && s[0] > 0.0 && s[0] < 0.6 && (0.0..0.25).contains(&s[1]) && (0.0..0.3).contains(&s[2])), "{name}: {s:?}");
         }
         assert_eq!((small.iter().filter(|s| s.1 == STILL).count(), bushes.iter().filter(|s| s.1 == STILL).count()), (8, 3));
         assert!(Small::Reed.supple(2.0)[0] > Small::Vase.supple(2.0)[0] && Bush::Broom.supple(1.5)[0] > Bush::Holly.supple(1.5)[0]);
+    }
+    /// A sapling goes over whole, a trunk as thick as one's thigh hardly at all: under a hundredth of a metre at the top of a tree of 20 m in today's wind.
+    #[test]
+    fn a_trunk_is_solid_unless_it_is_thin() {
+        assert!(gives(0.015) == 1.0 && gives(0.05) > 0.6 && gives(0.08) < 0.6 && gives(0.15) < 0.051 && gives(0.9) < 0.051);
+        assert!(0.045 * 1.4 * gives(0.2) * 20.0 * 0.2 < 0.013);
     }
     /// A tall tree sways slowly, a low one fast, as they were measured to.
     #[test]

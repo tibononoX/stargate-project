@@ -21,7 +21,7 @@ fn corners(s: Sprig) -> Sprung {
   let tall: f32 = max(min(ball.y + ball.w, 2.0 * ball.y) * s.a_place.w, 0.01);
   if (!all(gl_Position == vec4f(2.0, 2.0, 2.0, 1.0))) {
     // (Where the wind has it now: lit, shaded and painted where it stands at rest.)
-    let sways: vec4f = swayed_(v_at, s.a_place.xyz, (ball.y + ball.w) * s.a_place.w, suppleOf[which], s.a_how.x);
+    let sways: vec4f = swayed_(v_at, s.a_place.xyz, (ball.y + ball.w) * s.a_place.w, suppleOf[which], s.a_how.x, leafs_(v_mat, v_uv.x, v_k_plant));
     swift = sways.w;
     gl_Position = dr.u_see * vec4f(v_at + sways.xyz - fr.u_eyeAt, 1.0);
   }
