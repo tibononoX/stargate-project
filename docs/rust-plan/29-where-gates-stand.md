@@ -59,7 +59,7 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 
 **3. The place**: some 12 places round that sight, at the right distance, that a gate can stand on; each view scored on the land's 1.6 km squares; the best 3 again on the finest, where today's search for level ground runs. The best one stands. None good enough: the next sight, three at the most, then today's draw.
 
-**4. A view's score**, from eyes 1.7 m up at the gate, 48 rays over the 100 degrees before it and 16 over the rest, out to 60 km, the planet's bend counted. Each part 0 to 1, the weights a first guess [M], set in GP7 on pictures:
+**4. A view's score**, from eyes 1.7 m up at the gate, 48 rays over the 100 degrees before it (none over the rest: no part of the score reads it), out to 60 km, the planet's bend counted. Each part 0 to 1, the weights a first guess [M], set in GP7 on pictures:
 
 | Part | Weight | Full when |
 |---|---|---|

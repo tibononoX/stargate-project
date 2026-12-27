@@ -7,6 +7,7 @@ use super::ground::Ground;
 use super::mapped::{Gate, Mapped};
 use super::placed::Placed;
 use super::view::{Land, Panorama, score};
+use crate::map::crew::Crew;
 use crate::map::lava::off_fires;
 use crate::map::own::{FLAT, OWN};
 use crate::map::place::{Finest, Places, placed_environment};
@@ -34,16 +35,17 @@ const SUNLIT: f64 = 0.3;
 pub(super) struct Trodden<'a> {
     under: Underfoot<'a>,
     world: Placed,
+    crew: Crew<'a>,
     ground: Ground,
     around: Vec<TileKey>,
 }
-impl Trodden<'_> {
+impl<'a> Trodden<'a> {
     /// Its world, its gate where its seed draws it, its finest squares made meanwhile with it.
     /// `turns`: it is turned to the best of what lies round it there (`turned`).
-    pub fn drawn(mapped: &Arc<Mapped>, places: &Places<'_>, turns: bool) -> Placed {
+    pub fn drawn(mapped: &'a Arc<Mapped>, places: &Places<'_>, turns: bool, crew: Crew<'a>) -> Placed {
         let (m, under) = (&**mapped, Underfoot::new(&mapped.plan, &mapped.map, &mapped.planes, mapped.facts.ranges));
         let world = Placed::standing(mapped.clone(), m.stated(places, UP, 0.0));
-        let mut t = Trodden { under, world, ground: Ground::new(m.map.size), around: Vec::new() };
+        let mut t = Trodden { under, world, crew, ground: Ground::new(m.map.size), around: Vec::new() };
         let mut place = places.draw(m.facts.seed, |d| off_fires(&m.map.fires, d, m.map.radius_km * 1000.0), Some(&mut t));
         if turns && m.facts.ranges {
             (place.facing, place.flat) = t.turned(place.up, place.facing, place.flat);
@@ -66,7 +68,7 @@ impl Trodden<'_> {
         let mapped = self.world.mapped.clone();
         let m = &*mapped;
         let dry = m.map.kit.no_water > 0.5;
-        let mut land = Land::new(m.map.size, Some(FAR_BY));
+        let mut land = Land::new(m.map.size, Some(FAR_BY), self.crew);
         for (key, tile) in self.under.tiles() {
             land.keep(*key, tile);
         }
