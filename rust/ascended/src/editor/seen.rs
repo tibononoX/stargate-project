@@ -144,7 +144,7 @@ impl Tab for Seen {
                 planet.beat(ui.ctx(), host.pool, world);
                 planet.ui(ui, whole);
                 hints(ui, whole, &told(PLANET));
-                let _ = self.seed.ui(ui, (host.views, host.pool), whole);
+                let _ = self.seed.ui(ui, (host.views, host.pool), crate::editor::seed::corner(whole, None));
                 return;
             }
         }
@@ -152,19 +152,19 @@ impl Tab for Seen {
         let loading = host.views.loading();
         if textures(ui, host.views, whole, loading) {
             hints(ui, whole, &told(GROUND));
-            let _ = self.seed.ui(ui, (host.views, host.pool), whole);
+            let _ = self.seed.ui(ui, (host.views, host.pool), crate::editor::seed::corner(whole, None));
             return;
         }
         if sounds(ui, host.views, whole) {
             if let Some(s) = &mut host.views.sounds {
                 about(ui, s, whole);
-                s.ground.taken.push(crate::editor::seed::corner(whole));
+                s.ground.taken.push(crate::editor::seed::corner(whole, None));
             }
-            let _ = self.seed.ui(ui, (host.views, host.pool), whole);
+            let _ = self.seed.ui(ui, (host.views, host.pool), crate::editor::seed::corner(whole, None));
             return;
         }
         if wormhole(ui, host.views, (r, strip), px) {
-            let _ = self.seed.ui(ui, (host.views, host.pool), r);
+            let _ = self.seed.ui(ui, (host.views, host.pool), crate::editor::seed::corner(r, None));
             return;
         }
         let view = host.views.shown();
@@ -196,10 +196,10 @@ impl Tab for Seen {
         if loading.is_none() {
             hints(ui, r, &now(view, keys));
         }
-        let c = crate::editor::seed::corner(r);
+        let c = crate::editor::seed::corner(r, view.compass(r).filter(|_| loading.is_none()));
         view.corner = Some([px(c.left()), px(c.top()), px(c.width()), px(c.height())]);
         crate::editor::day::ui(ui, strip, Some(view), loading.is_some());
-        let _ = self.seed.ui(ui, (host.views, host.pool), r);
+        let _ = self.seed.ui(ui, (host.views, host.pool), c);
     }
 
     fn bare(_: &Bare<'_>) -> Option<Seen> {

@@ -34,17 +34,20 @@ pub fn rolled(salt: u64, n: u64) -> u32 {
     }
 }
 
-/// The corner's rectangle in a view's.
-pub fn corner(r: Rect) -> Rect {
+/// The corner's rectangle in a view's; under its compass, where one is shown and the view is too narrow for both side by side.
+pub fn corner(r: Rect, compass: Option<Rect>) -> Rect {
     let size = vec2(WIDE, HIGH) * look::UNIT;
-    Rect::from_min_size(pos2(r.right() - size.x - 0.5 * look::UNIT, r.top() + 0.5 * look::UNIT), size)
+    let at = Rect::from_min_size(pos2(r.right() - size.x - 0.5 * look::UNIT, r.top() + 0.5 * look::UNIT), size);
+    match compass.filter(|c| c.intersects(at)) {
+        Some(c) => at.translate(vec2(0.0, c.bottom() - at.top())),
+        None => at,
+    }
 }
 
 impl Seed {
-    /// Drawn over the view's top right corner: its seed, typed over (Enter opens it), and "Roll new". What it asks is opened in the world's view.
+    /// Drawn over the view's top right corner (`at`, from `corner`): its seed, typed over (Enter opens it), and "Roll new". What it asks is opened in the world's view.
     /// Where its field and its button are drawn.
-    pub fn ui(&mut self, ui: &mut egui::Ui, (views, pool): (&mut Views, &base::jobs::Pool), r: Rect) -> [Rect; 2] {
-        let at = corner(r);
+    pub fn ui(&mut self, ui: &mut egui::Ui, (views, pool): (&mut Views, &base::jobs::Pool), at: Rect) -> [Rect; 2] {
         ui.painter().rect_filled(at, 3.0, Color32::from_black_alpha(150));
         let flown = &views.world.flown;
         let (now, opening) = (desk::resume::named(flown.which()), flown.opening());

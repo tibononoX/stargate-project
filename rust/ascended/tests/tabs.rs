@@ -168,6 +168,20 @@ fn the_view_draws_the_world_flying_then_on_foot() {
     assert!(!v.catches(), "Esc frees it");
 }
 
+/// On foot in a View however narrow, the seed's corner is under the compass where both would not fit side by side, in its place elsewhere (ticket 157).
+#[test]
+fn the_seed_s_corner_leaves_the_compass_clear() {
+    use ascended::editor::seed::corner;
+    for wide in [420.0_f32, 520.0, 600.0, 780.0, 1200.0, 1600.0] {
+        let r = egui::Rect::from_min_size(egui::pos2(11.0, 131.0), egui::vec2(wide, 740.0));
+        let [l, t, w, h] = ui::map::ground::compass_in([wide as u32, 740], 1.0);
+        let compass = egui::Rect::from_min_size(r.min + egui::vec2(l, t) * r.size(), egui::vec2(w, h) * r.size());
+        let (alone, under) = (corner(r, None), corner(r, Some(compass)));
+        assert!(!under.intersects(compass.shrink(0.1)) && r.contains_rect(under), "{wide}: {under:?} over {compass:?}");
+        assert_eq!(under == alone, !alone.intersects(compass), "{wide}: moved only where it covered it");
+    }
+}
+
 /// A seed rolled has a world one can open, its own for its salt and its roll, another for the next roll.
 #[test]
 fn a_seed_rolled_has_a_world() {
@@ -198,7 +212,7 @@ fn seed_s_corner() {
     let mut views = ascended::views::Views::new(world(&card, &pool, &root));
     views.trees = Some(world(&card, &pool, &root));
     let r = egui::Rect::from_min_size(Pos2::ZERO, egui::vec2(800.0, 600.0));
-    let c = corner(r);
+    let c = corner(r, None);
     views.world.rect = Some([0, 0, 800, 600]);
     views.world.corner = Some([c.left() as u32, c.top() as u32, c.width() as u32, c.height() as u32]);
     assert!(!views.world.pointed(Some([f64::from(c.center().x), f64::from(c.center().y)])), "the corner's pointer, not the view's");
@@ -209,7 +223,7 @@ fn seed_s_corner() {
     let mut pass = |views: &mut ascended::views::Views, events: Vec<Event>| {
         let raw = RawInput { screen_rect: Some(r), events, ..Default::default() };
         let mut drawn = [egui::Rect::NOTHING; 2];
-        ctx.run_ui(raw, |ui| drawn = seed.ui(ui, (views, &pool), r)).textures_delta.clear();
+        ctx.run_ui(raw, |ui| drawn = seed.ui(ui, (views, &pool), c)).textures_delta.clear();
         drawn
     };
     let click = |at: Pos2| {

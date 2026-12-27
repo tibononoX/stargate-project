@@ -38,6 +38,7 @@ A kind of star: a line of `KINDS`. A galaxy: a line of `OTHERS`.
 ## What must hold
 
 - The places of 1,200 gates are today's; three skies to the byte, 777,600 of stars and the Milky Way's: `a_system_s_night_is_today_s`.
+- Earth, the one world of the book with no sun among the show's, is where its address puts it, on the Sun's own ring: `earth_is_where_its_address_is`; each of the book's has a place: `every_world_of_the_book_has_a_place`.
 
 ## Why so
 

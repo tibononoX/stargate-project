@@ -172,6 +172,8 @@ fn heard() {
         std::thread::sleep(Duration::from_millis(5));
     }
     assert!(views.trees.is_some() && views.loading().is_some_and(|l| l.step >= ROUND), "then what is round its eye");
+    let hour = views.trees.as_ref().and_then(|v| v.here().hour).expect("a day there");
+    assert!((hour - 15.0).abs() < 0.1, "it opens in daylight, whatever the hour there: {hour}");
     assert!(views.hears().is_none(), "it hears nothing yet");
     // (Neither laid out nor looked at, as with another window worked in meanwhile: it loads all the same.)
     views.world.rect = None;

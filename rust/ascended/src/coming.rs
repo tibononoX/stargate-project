@@ -54,6 +54,10 @@ pub fn viewers(views: &mut Views, with: &With<'_>, reports: &Reports) {
                 if own == Shown::Models {
                     v.ids = crate::view::MODELS;
                 }
+                // (Its plants in daylight, whatever the hour there; its day bar has it after.)
+                if own == Shown::Nature {
+                    v.set_hour(crate::families::grass::HOUR);
+                }
                 v.focus(focused);
                 *view = Some(v);
             });

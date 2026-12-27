@@ -119,6 +119,11 @@ impl Screened {
             self.input.text.extend(t.chars().filter(|c| !c.is_control()));
         }
     }
+    /// Where the compass is on foot, while one is shown: left, top, width and height, as shares of the picture's own.
+    pub fn compass(&self) -> Option<[f32; 4]> {
+        self.here.compass.as_ref()?;
+        Some(ui::map::ground::compass_in(self.input.size, self.input.larger))
+    }
     /// Driven by orders: the player's settings as they were read, never written, in a window; what the screens show told as text.
     pub fn apart(&mut self) {
         self.file = None;
