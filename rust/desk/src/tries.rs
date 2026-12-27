@@ -14,11 +14,8 @@ use crate::card::Card;
 use crate::flown::Flown;
 use crate::{bench, open};
 
-pub fn gone_through(card: &Card, pool: &Pool, (flown, scene): (&mut Flown, &mut Scene), folder: &Path, (frames, shot): (Option<usize>, Option<&str>)) -> Result<(), String> {
-    let wrong = |e: std::io::Error| format!("{}: {e}", folder.display());
-    let mut all: Vec<_> = std::fs::read_dir(folder).map_err(wrong)?.filter_map(|e| Some(e.ok()?.path())).filter(|p| p.is_dir()).collect();
-    all.sort();
-    let one = |scene: &mut Scene, name: &str| -> Result<(), String> {
+pub fn gone_through(card: &Card, pool: &Pool, of: (&mut Flown, &mut Scene), folder: &Path, (frames, shot): (Option<usize>, Option<&str>)) -> Result<(), String> {
+    each(card, pool, of, folder, &mut |scene, name| {
         if let Some(n) = frames {
             println!("{name}: {}", bench::timed(card, scene, n)?.told());
         }
@@ -27,7 +24,14 @@ pub fn gone_through(card: &Card, pool: &Pool, (flown, scene): (&mut Flown, &mut 
             std::fs::write(&to, bench::picture(card, scene)?).map_err(|e| format!("{to}: {e}"))?;
         }
         Ok(())
-    };
+    })
+}
+
+/// `one` with each version of the shaders in `folder`, by its name; with those built in first and last.
+pub fn each(card: &Card, pool: &Pool, (flown, scene): (&mut Flown, &mut Scene), folder: &Path, one: &mut dyn FnMut(&mut Scene, &str) -> Result<(), String>) -> Result<(), String> {
+    let wrong = |e: std::io::Error| format!("{}: {e}", folder.display());
+    let mut all: Vec<_> = std::fs::read_dir(folder).map_err(wrong)?.filter_map(|e| Some(e.ok()?.path())).filter(|p| p.is_dir()).collect();
+    all.sort();
     // (The rings after the textures: they are painted from them. Without the second they were the first version's in every picture, 128 m round the eye.)
     let mut painted = |scene: &mut Scene| -> Result<(), String> {
         scene.textures_anew();

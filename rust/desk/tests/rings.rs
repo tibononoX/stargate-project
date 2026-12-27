@@ -6,10 +6,12 @@ use std::path::PathBuf;
 use std::sync::LazyLock;
 
 use base::jobs::Pool;
+use desk::card::Card;
 use desk::flown::Flown;
 use desk::open;
 use desk::start::From;
 use desk::told::By;
+use draw::scene::Scene;
 use world::worlds::Which;
 
 const SIDE: usize = 2048;
@@ -30,14 +32,19 @@ struct Kept {
 /// Read once for the tests here: a savanna, a mountain's side, a cold plain among lakes; and from 300 m up. None with no card.
 static KEPT: LazyLock<Vec<Kept>> = LazyLock::new(|| read(2.0));
 static FROM_THE_AIR: LazyLock<Vec<Kept>> = LazyLock::new(|| read(300.0));
+const PLACES: [(&str, [f64; 2]); 3] = [("savanna", [5.09, 29.93]), ("mountains", [22.9442, 40.3801]), ("lakes", [52.75602, -37.74626])];
 fn read(high: f64) -> Vec<Kept> {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return Vec::new() };
-    let at = |(name, on): (&'static str, [f64; 2])| {
-        let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-        let from = From { place: [0.0, 0.0, high, 0.0, 20.0], on: Some(on), hour: Some(12.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
-        let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, (SEEN, common::PLAIN), trust).expect("a world");
-        flown.look_from_high(true, &card, &scene);
-        flown.settled(&card, &pool, &mut scene).expect("settled");
+    PLACES.map(|at| opened(&card, &pool, at, high, &mut |_, _| {})).into()
+}
+/// The world opened at a place, its rings read; `more` with it still open.
+fn opened(card: &Card, pool: &Pool, (name, on): (&'static str, [f64; 2]), high: f64, more: &mut dyn FnMut(&mut Flown, &mut Scene)) -> Kept {
+    let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
+    let from = From { place: [0.0, 0.0, high, 0.0, 20.0], on: Some(on), hour: Some(12.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
+    let (mut flown, mut scene) = Flown::new(card, pool, Which::gate(3000), &from, (SEEN, common::PLAIN), trust).expect("a world");
+    flown.look_from_high(true, card, &scene);
+    flown.settled(card, pool, &mut scene).expect("settled");
+    let first = {
         let eye = [f64::from(flown.moment.frame.u_eyeAt.x), f64::from(flown.moment.frame.u_eyeAt.z)];
         let kept = scene.rings_kept();
         let read = |rings: usize, which: usize| {
@@ -45,7 +52,31 @@ fn read(high: f64) -> Vec<Kept> {
         };
         Kept { name, eye, colours: read(kept.len(), 0), shapes: read(if high > 100.0 { kept.len() } else { 2 }, 1), which: kept.clone() }
     };
-    [("savanna", [5.09, 29.93]), ("mountains", [22.9442, 40.3801]), ("lakes", [52.75602, -37.74626])].map(at).into()
+    more(&mut flown, &mut scene);
+    first
+}
+
+/// What parts one ring from the next: the first place's rings, or `STARGATE_PLACE`'s, with each version of the shaders laid out in `STARGATE_TRIES` by
+/// tools/today/tries.mjs, a part of the paint taken out in each. Holds nothing: it tells.
+#[cfg(feature = "watch")]
+#[test]
+#[ignore = "a tool: STARGATE_TRIES=<folder>"]
+fn each_ring_with_each_try() {
+    let (Some(card), Ok(folder)) = (common::card(false), std::env::var("STARGATE_TRIES")) else { return };
+    let place = std::env::var("STARGATE_PLACE").unwrap_or_else(|_| PLACES[0].0.into());
+    let (pool, at) = (Pool::for_this_computer(), *PLACES.iter().find(|p| p.0 == place).expect("a place"));
+    opened(&card, &pool, at, 2.0, &mut |flown, scene| {
+        // (The world's own rings, by the shaders as they are, come first and last.)
+        let eye = [f64::from(flown.moment.frame.u_eyeAt.x), f64::from(flown.moment.frame.u_eyeAt.z)];
+        let told = &mut |scene: &mut Scene, name: &str| {
+            let range = scene.rings_kept();
+            let read = |k: usize| scene.kept_ground(&card.device, &card.queue, (k % draw::rings::RINGS) as u32, 0).expect("a ring");
+            let one = Kept { name: "", eye, colours: range.clone().map(read).collect(), shapes: Vec::new(), which: range };
+            println!("{name}{}", apart(&one).1);
+            Ok(())
+        };
+        desk::tries::each(&card, &pool, (flown, scene), &PathBuf::from(&folder), told).expect("the tries");
+    });
 }
 
 fn point(ring: usize) -> f64 {
@@ -85,41 +116,47 @@ fn a_wide_ring_is_the_mean_of_the_finer_one_near_and_far() {
 fn each_the_mean_of_the_finer(rings: &[Kept]) {
     let mut worst: f64 = 0.0;
     for kept in rings {
-        let mut told = String::new();
-        for (at, k) in kept.which.clone().enumerate().skip(1) {
-            let middle = kept.eye.map(|v| (v / point(k) / BLOCK as f64).floor() as i64 * BLOCK as i64);
-            // (Half the finer ring each way: always painted.)
-            let blocks = (SIDE / 8 / BLOCK) as i64;
-            let mut off: Vec<f64> = Vec::new();
-            let (mut all, mut finer) = (0.0, 0.0);
-            for (bx, bz) in (-blocks..blocks).flat_map(|x| (-blocks..blocks).map(move |z| (x, z))) {
-                let (mut own, mut mean) = ([0.0; 3], [0.0; 3]);
-                for (x, z) in (0..BLOCK as i64).flat_map(|x| (0..BLOCK as i64).map(move |z| (x, z))) {
-                    let (x, z) = (middle[0] + bx * BLOCK as i64 + x, middle[1] + bz * BLOCK as i64 + z);
-                    let here = light(&kept.colours[at], x, z);
-                    let four = [(0, 0), (1, 0), (0, 1), (1, 1)].map(|o| light(&kept.colours[at - 1], 2 * x + o.0, 2 * z + o.1));
-                    for c in 0..3 {
-                        own[c] += here[c];
-                        mean[c] += four.iter().map(|f| f[c]).sum::<f64>() / 4.0;
-                    }
-                }
-                off.push((0..3).map(|c| (own[c] - mean[c]).abs()).sum::<f64>() / mean.iter().sum::<f64>().max(1e-3));
-                (all, finer) = (all + own.iter().sum::<f64>(), finer + mean.iter().sum::<f64>());
-            }
-            off.sort_by(f64::total_cmp);
-            let whole = all / finer - 1.0;
-            told += &format!(
-                "  {:.1} cm: {:+.1} % on the whole, {:.1} % at the half, {:.1} % at nine tenths;",
-                100.0 * point(k),
-                100.0 * whole,
-                100.0 * off[off.len() / 2],
-                100.0 * off[off.len() * 9 / 10]
-            );
-            worst = worst.max(whole.abs());
-        }
+        let (most, told) = apart(kept);
         println!("{}:{told}", kept.name);
+        worst = worst.max(most);
     }
     assert!(worst < 0.03, "{worst}");
+}
+/// How far each ring is from the mean of the next finer one: the most of them, a share of its light; each told.
+fn apart(kept: &Kept) -> (f64, String) {
+    let (mut worst, mut told): (f64, String) = (0.0, String::new());
+    for (at, k) in kept.which.clone().enumerate().skip(1) {
+        let middle = kept.eye.map(|v| (v / point(k) / BLOCK as f64).floor() as i64 * BLOCK as i64);
+        // (Half the finer ring each way: always painted.)
+        let blocks = (SIDE / 8 / BLOCK) as i64;
+        let mut off: Vec<f64> = Vec::new();
+        let (mut all, mut finer) = (0.0, 0.0);
+        for (bx, bz) in (-blocks..blocks).flat_map(|x| (-blocks..blocks).map(move |z| (x, z))) {
+            let (mut own, mut mean) = ([0.0; 3], [0.0; 3]);
+            for (x, z) in (0..BLOCK as i64).flat_map(|x| (0..BLOCK as i64).map(move |z| (x, z))) {
+                let (x, z) = (middle[0] + bx * BLOCK as i64 + x, middle[1] + bz * BLOCK as i64 + z);
+                let here = light(&kept.colours[at], x, z);
+                let four = [(0, 0), (1, 0), (0, 1), (1, 1)].map(|o| light(&kept.colours[at - 1], 2 * x + o.0, 2 * z + o.1));
+                for c in 0..3 {
+                    own[c] += here[c];
+                    mean[c] += four.iter().map(|f| f[c]).sum::<f64>() / 4.0;
+                }
+            }
+            off.push((0..3).map(|c| (own[c] - mean[c]).abs()).sum::<f64>() / mean.iter().sum::<f64>().max(1e-3));
+            (all, finer) = (all + own.iter().sum::<f64>(), finer + mean.iter().sum::<f64>());
+        }
+        off.sort_by(f64::total_cmp);
+        let whole = all / finer - 1.0;
+        told += &format!(
+            "  {:.1} cm: {:+.1} % on the whole, {:.1} % at the half, {:.1} % at nine tenths;",
+            100.0 * point(k),
+            100.0 * whole,
+            100.0 * off[off.len() / 2],
+            100.0 * off[off.len() * 9 / 10]
+        );
+        worst = worst.max(whole.abs());
+    }
+    (worst, told)
 }
 
 /// How much of the sky a point of a ring sees between its bumps, over its mean: `ringOpen` of draw/shaders/rings.wgsl, a pixel there as wide as the
