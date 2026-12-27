@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, flow, iceWalls, rockWalls, made/blocks, made/crowns, made/inputs, made/pieces, made/rivers, world
+//! uses: bound, flow, iceWalls, rockWalls, made/blocks, made/crowns, made/inputs, made/pieces, made/rivers, soils, world
 
 var<private> v_at: vec3f;
 
@@ -57,7 +57,7 @@ fn main_() {
   cutKept_ = 0u;
   if (waterKept() && pieceWater_.x < -60.02 && !drowned() && (cutNear_ || n.y < 0.62)) {
     iceMet_(&n, mesh, rel_, step_, &wide_);
-  } else if (n.y < 0.62 && !drowned()) {
+  } else if ((n.y < 0.62 || pieceForm_.x - pieceForm_.y > 0.12) && !drowned()) {
     rockMet_(&n, rel_, step_, &wide_);
   }
   g0 = vec4u(bitcast<vec3u>(v_q), bitcast<u32>(max(wide_, 1e-30)));
@@ -92,13 +92,15 @@ fn relHere_() -> vec3f {
 fn rockMet_(n: ptr<function, vec3f>, rel: vec3f, step_: f32, wide: ptr<function, f32>) {
   let far: f32 = length(rel);
   let way: vec3f = rel / far;
-  let steep: f32 = smoothstep(1.3, 2.1, length((*n).xz) / max((*n).y, 0.05));
+  // (What fell from it, by its forms: soils.wgsl.)
+  let fell: f32 = fellBy_(pieceForm_, 0.0);
+  let steep: f32 = max(fell, smoothstep(1.3, 2.1, length((*n).xz) / max((*n).y, 0.05)));
   let seen: f32 = 0.7 * far * step_ / max(-dot(*n, way), 0.3);
   // (Seen from straight above, for the ground's kept paint, none: iceMet_.)
   if (steep <= 0.0 || seen > 9.0 || (dr.u_see[0].w == 0.0 && dr.u_see[1].w == 0.0 && dr.u_see[2].w == 0.0)) {
     return;
   }
-  let met: Broke_ = rockWallMet_(v_at, way, *n, steep, seen);
+  let met: Broke_ = rockWallMet_(v_at, way, *n, steep, seen, select(rockCut_(), RUBBLE_, fell > 0.02), fell > 0.02);
   *n = met.n;
   v_at += met.by;
   v_q += fr.u_eyeFrame * vec3f(met.by.x, 0.0, met.by.z);

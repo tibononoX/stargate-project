@@ -75,7 +75,7 @@ var<private> clay_: f32 = 0.0;
 fn bedless_() -> f32 { return 1.0 - smoothstep(0.62, 0.85, dell_); }
 fn formed_() {
   // (Fallen stones: low and high at once, more low than high, as nothing else is told: canyons.wgsl.)
-  fell_ = smoothstep(0.12, 0.3, formTold_.x - formTold_.y) * smoothstep(0.12, 0.42, formTold_.x + formTold_.y - 1.0 + 0.3 * ragged_);
+  fell_ = fellBy_(formTold_, ragged_);
   if (fell_ > 0.0) {
     stony_ = max(stony_, 0.98 * fell_);
     formTold_ *= 1.0 - fell_;

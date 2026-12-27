@@ -1,4 +1,4 @@
-//! uses: hash, ice, iceWalls, lattice, made/blocks, made/turf
+//! uses: hash, ice, iceWalls, lattice, made/blocks, made/inputs, made/turf, soils
 
 // A wall of rock as a pixel sees it (rust-plan/20-the-ground, part 41, C3). The land's triangles are 2.4 m wide and more: of them alone a cliff was one smooth sheet. So each pixel
 // follows its own way on into it, as far as its blocks stand back: beds one on another, each cut by its own joints into blocks of unequal width, their faces flat, their sides seen
@@ -81,10 +81,17 @@ fn rockBlock_(at: vec3f, high: f32, wide_: f32, lean: f32, n: i32) -> RockBlock_
 fn rockBack_(b: RockBlock_, at: vec3f, most: f32) -> f32 {
   return clamp(most * b.back + dot(b.leans, at - b.mid) * min(1.0, 0.5 * most), 0.0, most);
 }
+// What fell from it: blocks of a man's size and more, their beds and joints turned aslant of the ground's.
+const RUBBLE_: vec4f = vec4f(0.42, 1.9, 1.05, 1.5);
+fn rubbleOn_(v: vec3f) -> vec3f {
+  return vec3f(v.x + 0.55 * v.y, v.y - 0.50 * v.x + 0.35 * v.z, v.z - 0.45 * v.y);
+}
 // On from a place `at` of a wall that faces `out_`, the way `way`, its blocks standing back so much of what its stone has (`much`). `px`: a pixel there, m. As iceWallMet_ tells it.
-fn rockWallMet_(at: vec3f, way: vec3f, out_: vec3f, much: f32, px: f32) -> Broke_ {
-  let cut: vec4f = rockCut_();
-  let into: f32 = max(-dot(way, out_), 0.22);
+// `cut`: how it is cut (rockCut_, or RUBBLE_ for what fell from it, whose blocks lie askew: `rubbleOn_`).
+fn rockWallMet_(from_: vec3f, along: vec3f, out_: vec3f, much: f32, px: f32, cut: vec4f, fell: bool) -> Broke_ {
+  let into: f32 = max(-dot(along, out_), 0.22);
+  let at: vec3f = select(from_, rubbleOn_(from_), fell);
+  let way: vec3f = select(along, rubbleOn_(along), fell);
   let most: f32 = much * cut.z * (1.0 - lost(px, min(cut.x, cut.y)));
   var t: f32 = 0.0;
   var n: vec3f = out_;
@@ -142,7 +149,7 @@ fn rockWallMet_(at: vec3f, way: vec3f, out_: vec3f, much: f32, px: f32) -> Broke
       n = normalize(n + few * (0.8 * c.leans + 0.4 * c.side * c.back * (1.0 - smoothstep(0.0, 0.16 * small.x, c.gap))));
     }
   }
-  return Broke_(way * t, n, t * into, 1.0, false);
+  return Broke_(along * t, n, t * into, 1.0, false);
 }
 // How much of the pixel is a wall of rock, by how steep the face is that is drawn, not its land's big forms, by which its covers are told: a wall narrower than those was painted as
 // the meadow over it. Ragged, and from the slope at its foot on: by the steepness of each triangle alone it ended in a row of teeth.
@@ -157,15 +164,25 @@ fn rockWall_(p: vec2f, px: f32) -> f32 {
 var<private> rockTone_: vec3f = vec3f(1.0);
 fn rockTold_(p: vec2f, px: f32) -> f32 {
   rockTone_ = vec3f(1.0);
-  let wall: f32 = rockWall_(p, px);
+  // (What fell from it is its stone too, its edge torn where the last blocks lie in the grass.)
+  let ends: f32 = fellBy_(pieceForm_, 0.9 * (same(p / 2.3, 7420) - 0.5) * (1.0 - lost(px, 2.3)) + 0.5 * (same(p / 0.9, 7421) - 0.5) * (1.0 - lost(px, 0.9)));
+  let wall: f32 = max(rockWall_(p, px), ends);
   if (wall <= 0.0) {
     return wall;
   }
-  let cut: vec4f = rockCut_();
-  let b: RockBlock_ = rockBlock_(vec3f(p.x, iceHigh_, p.y), cut.x, cut.y, cut.w, 7401);
+  let fell: bool = ends > 0.02;
+  let cut: vec4f = select(rockCut_(), RUBBLE_, fell);
+  let at: vec3f = vec3f(p.x, iceHigh_, p.y);
+  let b: RockBlock_ = rockBlock_(select(at, rubbleOn_(at), fell), cut.x, cut.y, cut.w, 7401);
   let seen: f32 = 1.0 - lost(px, cut.x);
   let bed: vec3f = iceThree_(u32(b.id.y) * 668265263u, 7405);
   let runs: f32 = smoothstep(0.50, 0.78, same(p / 2.7, 7413)) * smoothstep(0.3, 0.65, same(p / 21.0, 7414)) * (1.0 - lost(px, 2.7));
+  if (fell) {
+    // (Each block its own tone, dark between them.)
+    let own: f32 = 0.86 + seen * (0.34 * (fract(b.back * 37.0) - 0.5) - 0.42 * (1.0 - smoothstep(0.02, 0.16, b.gap)));
+    rockTone_ = mix(vec3f(1.0), own * vec3f(1.0 + 0.05 * bed.x, 1.0, 1.0 - 0.05 * bed.x), wall);
+    return wall;
+  }
   let light: f32 = 1.0 + seen * (0.17 * (bed.x - 0.5) + 0.07 * (fract(b.back * 37.0) - 0.5)) - 0.30 * runs - 0.14 * seen * (1.0 - smoothstep(0.02, 0.10, b.gap));
   // (Broad patches up and across its face, a warm stain here and there: its paint's own small stones are mostly left out there.)
   let on: vec2f = vec2f(p.x + 0.7 * iceHigh_, p.y - 0.7 * iceHigh_);

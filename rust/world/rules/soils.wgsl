@@ -41,6 +41,10 @@ fn raggedAt(q: vec3f, px: f32) -> f32 {
 var<private> stony_: f32 = 0.0;
 // How much of it is stones fallen from a wall of rock (canyons.wgsl), 0 to 1: its covers told, made/cover.wgsl.
 var<private> fell_: f32 = 0.0;
+// By how low and how high it is told: both at once and more low than high, as nothing else is. `by`: what breaks its edge.
+fn fellBy_(told: vec2f, by: f32) -> f32 {
+  return smoothstep(0.12, 0.3, told.x - told.y) * smoothstep(0.12, 0.42, told.x + told.y - 1.0 + 0.3 * by);
+}
 
 fn stonyBy(up: f32, over: f32, ridge: f32, wide: f32) {
   stony_ = 0.0;
