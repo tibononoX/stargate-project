@@ -67,9 +67,9 @@ fn canyonWalls_(q: vec3f, d: vec3f, high: f32, over: f32, px: f32) -> f32 {
   let below: f32 = min(at / foot, 1.0);
   let above: f32 = clamp((at - foot - face) / (1.0 - foot - face), 0.0, 1.0);
   // (What fell from it lies in heaps along its foot, a heap where a bay or a broken lip is over it, none before a sound buttress; gone a third of the way down.)
-  let heap: f32 = 0.17 * smoothstep(0.42, 0.72, sheetSoft_(p, 31, 7306).x) * smoothstep(0.55, 1.0, below) * (1.0 - rise);
+  let heap: f32 = 0.09 * smoothstep(0.36, 0.76, sheetSoft_(p, 23, 7306).x) * smoothstep(0.55, 1.0, below) * (1.0 - rise);
   // (Under a high wall alone; stones and scree lie on it: stonesUnder.wgsl reads scree_.)
-  scree_ = max(scree_, much * smoothstep(0.55, 0.9, below) * (1.0 - smoothstep(0.0, 0.3, rise)) * smoothstep(0.02, 0.12, heap));
+  scree_ = max(scree_, much * smoothstep(0.55, 0.9, below) * (1.0 - smoothstep(0.0, 0.3, rise)) * smoothstep(0.01, 0.06, heap));
   let lip: f32 = CANYON_WALL_ - broken;
   let to: f32 = CANYON_SLOPE_.y * below * mix(0.55, 1.0, below) + heap + (lip - CANYON_SLOPE_.y) * rise + (1.0 - lip) * above;
   // (Some beds are harder than others.)

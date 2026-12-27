@@ -331,6 +331,8 @@ fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dr
     cw31_ = 0.0;
   }
   // (A wall of rock has none of its land's covers: told by the face that is drawn, rockWalls.wgsl.)
+  // (But a badland's clay, through which no rock shows: loose_.)
+  wallHere_ *= 1.0 - loose_;
   if (wallHere_ > 0.0) {
     let left_: f32 = 1.0 - wallHere_;
     cw2_ *= left_;

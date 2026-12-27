@@ -25,19 +25,22 @@ fn rockBlock_(at: vec3f, high: f32, wide_: f32, lean: f32, n: i32) -> RockBlock_
   let f: f32 = y - pack;
   var row: f32 = 8.0 * pack;
   var ends: vec2f = vec2f(0.0, 1.0);
-  if (own.x > 0.72) {
+  if (own.x > 0.86) {
     let cuts: vec4f = vec4f(0.0, 0.18 + 0.12 * own.y, 0.44 + 0.12 * own.z, 0.7 + 0.12 * own.y);
     let i: f32 = f32(f >= cuts.y) + f32(f >= cuts.z) + f32(f >= cuts.w);
     row += i;
     ends = select(select(select(vec2f(cuts.w, 1.0), cuts.zw, i < 2.5), cuts.yz, i < 1.5), cuts.xy, i < 0.5);
-  } else if (own.x > 0.3) {
+  } else if (own.x > 0.48) {
     let cut: f32 = 0.28 + 0.44 * own.y;
     row += select(5.0, 4.0, f < cut);
     ends = select(vec2f(cut, 1.0), vec2f(0.0, cut), f < cut);
   }
   let up: f32 = min(f - ends.x, ends.y - f) * 3.0 * high;
   // (A thick bed breaks in wide blocks, a thin one in narrow.)
-  let thick: f32 = (ends.y - ends.x) * 3.0 * high;
+  // (In most, the joints run on down through its beds: deep cracks a wall's height long. Each bed's its own, they were courses laid by a mason.)
+  let whole: bool = own.y > 0.35;
+  let thick: f32 = select((ends.y - ends.x) * 3.0 * high, 1.7 * high, whole);
+  let col: f32 = select(row, 8.0 * pack, whole);
   let wide: f32 = wide_ * clamp(0.45 + 0.4 * thick / high, 0.5, 1.7) * mix(0.65, 1.9, own.z * own.z);
   // (Its joints, each bed's its own.)
   let p: vec2f = at.xz / wide + 17.0 * own.yz;
@@ -49,7 +52,7 @@ fn rockBlock_(at: vec3f, high: f32, wide_: f32, lean: f32, n: i32) -> RockBlock_
   var a: vec3f = vec3f(0.5);
   for (var k: i32 = 0; k < 4; k++) {
     let c: vec2f = o + vec2f(f32(k & 1), f32(k >> 1u));
-    let one: vec3f = iceThree_((u32(i32(c.x)) * 374761393u) ^ (u32(i32(c.y)) * 2246822519u) ^ (u32(i32(row)) * 668265263u), n);
+    let one: vec3f = iceThree_((u32(i32(c.x)) * 374761393u) ^ (u32(i32(c.y)) * 2246822519u) ^ (u32(i32(col)) * 668265263u), n);
     let q: vec2f = p - c - 0.5 - 0.8 * (one.xy - 0.5);
     let t: f32 = 0.9 * (one.z - 0.5);
     let d: vec2f = vec2f(q.x + t * q.y, q.y - t * q.x);
@@ -115,7 +118,9 @@ fn rockWallMet_(at: vec3f, way: vec3f, out_: vec3f, much: f32, px: f32) -> Broke
           t = hi;
           let deep: f32 = t * into - rockBack_(b, at + way * t, most);
           // (A ledge's top is rock too, too narrow for grass: never told as level ground.)
-          n = normalize(mix(n, b.side + select(0.0, 1.1, b.side.y > 0.5) * out_, smoothstep(0.03, 0.2, deep) * smoothstep(0.1, -0.1, dot(b.side, way))));
+          // (A side that looks away is a corner's: the one towards the eye. Its paint, laid as on the face before it, was pulled long.)
+          let side: vec3f = select(b.side, normalize(out_ - 1.5 * vec3f(way.x, 0.0, way.z)), dot(b.side, way) > -0.02);
+          n = normalize(mix(n, side + select(0.0, 1.1, side.y > 0.5) * out_, smoothstep(0.01, 0.07, deep)));
         } else {
           t = max(t - past / into, 0.0);
         }

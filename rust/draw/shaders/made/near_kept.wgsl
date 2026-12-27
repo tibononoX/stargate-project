@@ -53,7 +53,7 @@ fn main_() {
       craterFresh_ = bitcast<f32>(select(fetch_u_g(vec3i(vec2i(gl_FragCoord.xy), 1), 0).y, far_.y, far_.x != 0u));
     }
   }
-  // (Kept: where a ring holds the place, on ground that does not stand too steep to be seen from above (KEPT_LEANS_). Its
+  // (Kept: where a ring holds the place, on ground that does not stand too steep to be seen from above (KEPT_LEANS_), nor is a wall of rock. Its
   // covers are in what is kept: they are worked out only where no ring is read.)
   kdx_ = dpdx(v_at.xz);
   kdy_ = dpdy(v_at.xz);
@@ -71,7 +71,7 @@ fn main_() {
   // next to none, the one way of having it going into the other by chance.)
   let kShows: bool = px < PAINTED_ * (0.46 + 0.09 * ringChance(0.5 * v_at.xz));
   var kWide_: i32 = -1;
-  if (fr.u_groundOn > 0.5 && (off < fr.u_nearGround.x || kShows) && kFacing.y > KEPT_LEANS_ && iceDown_ < 0.3 && !(drowned() && pieceWater_.x > 0.0)) {
+  if (fr.u_groundOn > 0.5 && (off < fr.u_nearGround.x || kShows) && kFacing.y > KEPT_LEANS_ && iceDown_ < 0.3 && wallHere_ < 0.25 && !(drowned() && pieceWater_.x > 0.0)) {
     ring_ = ringFor(v_at.xz, kNarrow);
     if (ring_ >= 0 && off >= fr.u_nearGround.x) {
       kWide_ = ringWideFrom_(ring_);
