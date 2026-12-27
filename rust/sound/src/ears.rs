@@ -1,7 +1,9 @@
 //! Where the sound ends: speakers (2 to 7.1), or headphones through a model of the head. Directions in the head's frame: x right, y up, z ahead.
 use base::glam::Vec3;
+use base::num::F8;
 
-use crate::dsp::{Biquad, Delay, Kind};
+use crate::BLOCK;
+use crate::dsp::{Biquad, Biquads, Kind};
 
 /// The speakers, in the order a sound card's channels have them (WAVE's).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -139,7 +141,8 @@ pub fn pan(layout: Layout, d: Vec3, spread: f32, out: &mut [f32; 8]) {
 /// ear's shape: a shelf down behind, a notch that climbs with what is above.
 #[derive(Clone, Debug)]
 pub struct Binaural {
-    line: Delay,
+    /// What went by, shaped, the last of it last.
+    past: [f32; PAST],
     shadow: [[f32; 4]; 2],
     zs: [[f32; 2]; 2],
     back: Biquad,
@@ -149,10 +152,12 @@ pub struct Binaural {
     rate: f32,
 }
 const SOUND: f32 = 343.0;
+/// Samples kept of what went by: the far ear is late by fewer.
+const PAST: usize = 128;
 impl Binaural {
     pub fn new(head: HeadSet, rate: f32) -> Binaural {
         let mut b =
-            Binaural { line: Delay::new(96), shadow: [[1.0, 0.0, 0.0, 0.0]; 2], zs: [[0.0; 2]; 2], back: Biquad::default(), above: Biquad::default(), late: [0.0; 2], head, rate };
+            Binaural { past: [0.0; PAST], shadow: [[1.0, 0.0, 0.0, 0.0]; 2], zs: [[0.0; 2]; 2], back: Biquad::default(), above: Biquad::default(), late: [0.0; 2], head, rate };
         b.toward(Vec3::Z);
         b
     }
@@ -186,20 +191,93 @@ impl Binaural {
         let up = d.y.clamp(-1.0, 1.0);
         self.above.set(Kind::Peak(-9.0 * p * (1.0 - up.abs() * 0.5)), 6500.0 + 3500.0 * up.max(0.0) - 1500.0 * (-up).max(0.0), 4.0, self.rate);
     }
-    /// One sample in, the two ears' out, added to `out`.
-    #[inline]
-    pub fn run(&mut self, x: f32, g: f32, out: &mut [f32]) {
-        let x = self.above.run(self.back.run(x));
-        self.line.push(x);
-        for e in 0..2 {
-            let s = self.line.read(self.late[e]);
-            let [b0, b1, a1, _] = self.shadow[e];
-            let z = &mut self.zs[e];
-            let y = b0 * s + b1 * z[0] - a1 * z[1];
-            z[0] = s;
-            z[1] = y;
-            out[e] += y * g;
+    /// How late each ear hears it: whole samples, and what of one is left.
+    fn lates(&self) -> [(usize, f32); 2] {
+        self.late.map(|l| {
+            let l = l.clamp(0.0, (PAST - 2) as f32);
+            (l as usize, l - l.floor())
+        })
+    }
+}
+
+/// Every way into the two ears, eight worked out at a time: they were a third of all a full scene took, one by one (2026-12-27). Each is fed a block, or is not
+/// heard in it; then all that were are run, and come out together.
+pub struct Ways {
+    all: Vec<Binaural>,
+    feeds: Vec<[f32; BLOCK]>,
+    fed: Vec<usize>,
+}
+type Lanes = [[f32; 8]; BLOCK];
+impl Ways {
+    pub fn new(many: usize, head: HeadSet, rate: f32) -> Ways {
+        Ways { all: (0..many).map(|_| Binaural::new(head, rate)).collect(), feeds: vec![[0.0; BLOCK]; many], fed: Vec::with_capacity(many) }
+    }
+    pub fn way(&mut self, i: usize) -> &mut Binaural {
+        &mut self.all[i]
+    }
+    pub fn swap(&mut self, i: usize, j: usize) {
+        self.all.swap(i, j);
+    }
+    /// What goes in by one of them this block, once a block, written whole by whoever asks.
+    pub fn feed(&mut self, i: usize) -> &mut [f32; BLOCK] {
+        self.fed.push(i);
+        &mut self.feeds[i]
+    }
+    /// All that were fed, added to what the two ears hear.
+    pub fn run(&mut self, out: &mut [[f32; BLOCK]]) {
+        let mut heard = [[F8::all(0.0); BLOCK]; 2];
+        for ids in self.fed.chunks(8) {
+            eight(&mut self.all, &self.feeds, ids, &mut heard);
         }
+        self.fed.clear();
+        for (out, heard) in out.iter_mut().zip(&heard) {
+            for (o, h) in out.iter_mut().zip(heard) {
+                let h = h.array();
+                *o += (h[0] + h[1]) + (h[2] + h[3]) + ((h[4] + h[5]) + (h[6] + h[7]));
+            }
+        }
+    }
+}
+/// Up to eight ways, what goes in by each shaped by the ear, then late and in the head's shadow at either.
+fn eight(all: &mut [Binaural], feeds: &[[f32; BLOCK]], ids: &[usize], heard: &mut [[F8; BLOCK]; 2]) {
+    let mut lanes: Lanes = [[0.0; 8]; BLOCK];
+    for (l, i) in ids.iter().enumerate() {
+        lanes.iter_mut().zip(&feeds[*i]).for_each(|(v, x)| v[l] = *x);
+    }
+    let of = |f: &dyn Fn(&Binaural) -> Biquad| Biquads::of(std::array::from_fn(|l| ids.get(l).map_or_else(Biquad::default, |i| f(&all[*i]))));
+    let (mut back, mut above) = (of(&|b| b.back), of(&|b| b.above));
+    for v in &mut lanes {
+        *v = above.run(back.run(F8::of(*v))).array();
+    }
+    let (backs, aboves) = (back.states(), above.states());
+    let mut ears: [Lanes; 2] = [[[0.0; 8]; BLOCK]; 2];
+    for (l, i) in ids.iter().enumerate() {
+        let b = &mut all[*i];
+        b.back.left(backs.map(|z| z[l]));
+        b.above.left(aboves.map(|z| z[l]));
+        let mut line = [0.0f32; PAST + BLOCK];
+        line[..PAST].copy_from_slice(&b.past);
+        line[PAST..].iter_mut().zip(&lanes).for_each(|(x, v)| *x = v[l]);
+        for (ear, (late, part)) in ears.iter_mut().zip(b.lates()) {
+            let (near, next) = (&line[PAST - late..][..BLOCK], &line[PAST - late - 1..][..BLOCK]);
+            for ((v, a), b) in ear.iter_mut().zip(near).zip(next) {
+                v[l] = a + (b - a) * part;
+            }
+        }
+        b.past.copy_from_slice(&line[BLOCK..]);
+    }
+    for (e, (ear, heard)) in ears.iter().zip(heard).enumerate() {
+        let of = |f: &dyn Fn(&Binaural) -> f32| F8::of(std::array::from_fn(|l| ids.get(l).map_or(0.0, |i| f(&all[*i]))));
+        let [b0, b1, a1] = [0, 1, 2].map(|n| of(&|b| b.shadow[e][n]));
+        let (mut was, mut y) = (of(&|b| b.zs[e][0]), of(&|b| b.zs[e][1]));
+        for (h, s) in heard.iter_mut().zip(ear) {
+            let s = F8::of(*s);
+            y = b0 * s + b1 * was - a1 * y;
+            was = s;
+            *h = *h + y;
+        }
+        let (was, y) = (was.array(), y.array());
+        ids.iter().enumerate().for_each(|(l, i)| all[*i].zs[e] = [was[l], y[l]]);
     }
 }
 
@@ -227,4 +305,60 @@ pub fn virtual_ring() -> [Vec3; 9] {
 pub fn speaker_dir(az: f32) -> Vec3 {
     let a = az.to_radians();
     Vec3::new(a.sin(), 0.0, a.cos())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::dsp::{Delay, Noise};
+
+    /// One way, a sample at a time, as its sums are written: what eight at once are held to.
+    struct Plain(Binaural, Delay);
+    impl Plain {
+        fn run(&mut self, x: f32) -> [f32; 2] {
+            let b = &mut self.0;
+            let x = b.above.run(b.back.run(x));
+            self.1.push(x);
+            std::array::from_fn(|e| {
+                let s = self.1.read(b.late[e]);
+                let [b0, b1, a1, _] = b.shadow[e];
+                let y = b0 * s + b1 * b.zs[e][0] - a1 * b.zs[e][1];
+                b.zs[e] = [s, y];
+                y
+            })
+        }
+    }
+    /// Thirteen sounds that turn about the head, some of them not heard for a while, as one by one: less than a hundredth of a thousandth of it apart.
+    #[test]
+    fn eight_at_once_are_heard_as_one_by_one() {
+        const MANY: usize = 13;
+        let head = HEADS[2];
+        let mut ways = Ways::new(MANY, head, crate::RATE);
+        let mut plain: Vec<Plain> = (0..MANY).map(|_| Plain(Binaural::new(head, crate::RATE), Delay::new(96))).collect();
+        let mut noise: Vec<Noise> = (0..MANY as u32).map(|k| Noise::new(k + 1)).collect();
+        let (mut all, mut off) = (0.0f64, 0.0f64);
+        for n in 0..400usize {
+            let (mut out, mut held) = ([[0.0f32; BLOCK]; 2], [[0.0f32; BLOCK]; 2]);
+            for k in (0..MANY).filter(|k| (n / 50 + k) % 4 != 0) {
+                let a = n as f32 * 0.01 * (k as f32 - 6.0) + k as f32;
+                let d = Vec3::new(a.sin(), 0.6 * (a * 0.7).sin(), a.cos()).normalize();
+                ways.way(k).toward_as(d, k % 3 == 0);
+                plain[k].0.toward_as(d, k % 3 == 0);
+                let x: [f32; BLOCK] = std::array::from_fn(|_| noise[k].pink());
+                *ways.feed(k) = x;
+                for (i, x) in x.iter().enumerate() {
+                    let two = plain[k].run(*x);
+                    held.iter_mut().zip(two).for_each(|(h, y)| h[i] += y);
+                }
+            }
+            ways.run(&mut out);
+            for (o, h) in out.iter().flatten().zip(held.iter().flatten()) {
+                all += f64::from(*h).powi(2);
+                off += f64::from(o - h).powi(2);
+            }
+        }
+        let db = 10.0 * (off / all).log10();
+        println!("eight at once against one by one: {db:.0} dB");
+        assert!(all > 1.0 && db < -100.0, "{db}");
+    }
 }

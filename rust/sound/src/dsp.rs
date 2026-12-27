@@ -1,6 +1,8 @@
 //! The small parts every sound is made of: filters, noises, delays, ramps.
 use std::f32::consts::{PI, TAU};
 
+use base::num::F8;
+
 /// A value carried to its target over one block, no step heard.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Ramp {
@@ -92,6 +94,38 @@ impl Biquad {
     }
     pub fn clear(&mut self) {
         self.z = [0.0; 2];
+    }
+}
+
+/// Eight of them side by side, each its own sums, as one: what eight sounds go through, for a little over what one takes.
+#[derive(Clone, Copy)]
+pub struct Biquads {
+    b: [F8; 3],
+    a: [F8; 2],
+    z: [F8; 2],
+}
+impl Biquads {
+    /// Eight's coefficients and states.
+    pub fn of(all: [Biquad; 8]) -> Biquads {
+        let lanes = |f: &dyn Fn(&Biquad) -> f32| F8::of(std::array::from_fn(|l| f(&all[l])));
+        Biquads { b: std::array::from_fn(|i| lanes(&|q| q.b[i])), a: std::array::from_fn(|i| lanes(&|q| q.a[i])), z: std::array::from_fn(|i| lanes(&|q| q.z[i])) }
+    }
+    #[inline(always)]
+    pub fn run(&mut self, x: F8) -> F8 {
+        let y = self.b[0] * x + self.z[0];
+        self.z[0] = self.b[1] * x - self.a[0] * y + self.z[1];
+        self.z[1] = self.b[2] * x - self.a[1] * y;
+        y
+    }
+    /// Their states, to be given back to each.
+    pub fn states(&self) -> [[f32; 8]; 2] {
+        self.z.map(F8::array)
+    }
+}
+impl Biquad {
+    /// Its state, as eight at once left it.
+    pub fn left(&mut self, z: [f32; 2]) {
+        self.z = z;
     }
 }
 
