@@ -99,6 +99,10 @@ impl Water {
     pub fn stands(&self, c: usize) -> bool {
         self.channels[c * WATER] > 0.0
     }
+    /// Whether it is a lake's cell its water leaves it by, into a cell of land.
+    pub fn leaves_lake(&self, c: usize) -> bool {
+        !self.is_ocean(c) && self.stands(c) && self.next(c).is_some_and(|d| !self.stands(d) && !self.is_ocean(d))
+    }
     /// The cell its water goes to.
     pub fn next(&self, c: usize) -> Option<usize> {
         usize::try_from(self.down[c]).ok()
