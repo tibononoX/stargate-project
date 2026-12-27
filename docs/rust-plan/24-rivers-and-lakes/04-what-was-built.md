@@ -163,3 +163,12 @@ Two rivers ran into another out of nothing, by 21.536 N 23.825 E on world 4, one
 - **Moved with it**: a small lake some 300 m from the meadow is no more; why was not looked into.
 
 **Left**: a brook's first 20 m at its source, 1.2 m up (48.84579 S 35.03757 W, world 3000).
+
+## RW7, begun (2026-12-28), paused by the owner
+
+Not finished, not handed over: on the branch `claude/rivers-and-lakes-3da9d0` alone, in a commit marked WIP.
+
+- **There**: lakes in wet craters and calderas (`Bowl`), tarns where a stream begins in once icy mountains (`Tarn`), lakes held up in such valleys (`Dammed`): `tiles/lakes/kinds.rs` (`gather_kinds`, `seen`, `level_of`, `bed_by`), called by `tiles/lakes.rs`; where tarns may be, `map/shapes.rs` `tarns`.
+- **Checked**: it builds; `lakes` (3 tests) and `rivers` (7) pass with it.
+- **Not known yet**: whether those lakes are right, or are there at all. Their own test, `world/tests/small_lakes.rs`, was stopped at its 7 minutes without having told of its first world. Either the test reads too many squares (`MOUNTAINS`, 60 places and 40 calderas a world) or finding these lakes makes each square slow. None was looked at in the game.
+- **Next**: time one square of the mountains with and without `gather_kinds` (it asks for every stream's cell within reach, and `level_of` for the land at 24 places a lake); cut the test down to a minute; then one of each looked at. After that ponds behind a moraine, old bends beside a wandering river, and a crater's lake that touches a great one.

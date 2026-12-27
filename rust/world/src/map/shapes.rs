@@ -52,6 +52,8 @@ const FAN: FanRule = FanRule { from: 0.4, onto: 0.2, area: 0.5, least: 1000.0, m
 /// How much of a lake district is lake: the ice's, the frozen ground's.
 const GLACIAL_SHARE: f64 = 0.12;
 const THAW_SHARE: f64 = 0.07;
+/// Of the streams that begin in its once icy mountains, how many begin in a tarn.
+const TARNS: f64 = 0.45;
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -82,6 +84,9 @@ pub struct Shapes {
     pub fan_of: Vec<i32>,
     pub district: Vec<u8>,
     pub lake_share: Vec<f32>,
+    /// Of its streams, how many begin in a tarn: where its old ice lay in mountains (rust-plan/24, RW7).
+    #[serde(skip)]
+    pub tarns: Vec<f32>,
 }
 
 /// What its rivers' and lakes' shapes come from: its ground, its climate (its year's and its summer's warmth, °C), whether plants hold its banks, its tides
@@ -146,6 +151,7 @@ pub fn shapes_of(w: &Water, v: &Valleys, f: &ShapeFacts<'_>) -> Shapes {
     }
     let districts: Vec<(u8, f32)> = (0..n).map(|c| if w.is_ocean(c) || w.lake[c] >= 0 { (0, 0.0) } else { f.district(c) }).collect();
     (s.district, s.lake_share) = districts.into_iter().unzip();
+    s.tarns = (0..n).map(|c| if w.is_ocean(c) || w.lake[c] >= 0 || f.ground[c] <= 0.0 { 0.0 } else { f.tarns(c) }).collect();
     s
 }
 
@@ -193,6 +199,11 @@ impl ShapeFacts<'_> {
         // (The smaller, the steeper: some 10° at 1 km, 2° at 20.)
         let slope = sums::tan(((10.0 - 8.0 * smooth(FAN.least, FAN.most, radius)) * PI) / 180.0);
         Fan { cell: c as u32, radius, slope, dry }
+    }
+    /// How many of its streams begin in a tarn: where its old ice lay in mountains, which its summers have bared.
+    fn tarns(&self, c: usize) -> f32 {
+        let (m, summer) = (f64::from(self.mountains[c]), f64::from(self.summer[c]));
+        if self.ice_lay[c] == 0 || summer <= 0.0 { 0.0 } else { (TARNS * smooth(0.25, 0.45, m) * smooth(0.0, 2.0, summer) * smooth(0.1, 0.4, f64::from(self.rain[c]))) as f32 }
     }
     /// The ice's where its ice sheets lay and the land is low, the frozen ground's where it thaws each summer on flat land.
     fn district(&self, c: usize) -> (u8, f32) {

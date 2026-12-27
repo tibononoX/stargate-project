@@ -27,7 +27,7 @@ const ASIDE: f64 = 0.6;
 /// How much longer a length across a world's own mountains is to its streams, and shorter one along them, where they lie all one way.
 const GRAIN: f64 = 0.8;
 /// How far a finer stream of a world's own land wanders from its cell's middle, of its cell: by less its valleys lay along the cells' rows.
-const WANDERS: f64 = 0.42;
+pub(super) const WANDERS: f64 = 0.42;
 const YEAR: f64 = 365.25 * 86_400.0;
 
 /// Keys that are whole numbers already: their bits stirred, no more.
@@ -208,7 +208,7 @@ fn hashed(a: u32) -> f64 {
     f64::from(a.wrapping_mul(0x27d4_eb2f)) / 4_294_967_296.0
 }
 /// A finer cell's middle, wandered off it by its hash.
-fn spot_way(size: usize, p: Spot, wander: f64) -> V3 {
+pub(super) fn spot_way(size: usize, p: Spot, wander: f64) -> V3 {
     let g = f64::from(Spot::side(size, p.level));
     let w = face_way(p.face as usize, (f64::from(p.i) + 0.5) / g, (f64::from(p.j) + 0.5) / g);
     let id = p.key(size);

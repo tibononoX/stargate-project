@@ -1,0 +1,229 @@
+//! The small lakes no district has (rust-plan/24, RW7): one in the bowl of a caldera or a crater, as high as its rim or the river out of it lets it stand; a tarn where a stream begins under the walls
+//! the old ice left; one held up in such a valley by the rock its glacier pushed before it. Each stands or not by its own middle alone, as a district's do, and takes the shape of the land it lies in.
+use base::num::{F8, M8, V3 as Way, Wide};
+use base::sums::{self, sin_cos, smooth};
+use core::f64::consts::TAU;
+
+use super::{BANK, HOLDS, Lake, Lakes, SHORE, hashed, lakes_of};
+use crate::map::lattices::span;
+use crate::map::volcanoes::{Kind as Made, Volcano};
+use crate::map::ways::{V3, cross, dot, unit};
+use crate::tile::eight::State;
+use crate::tiles::chords::Cutter;
+use crate::tiles::courses::back;
+use crate::tiles::levels::Of;
+use crate::tiles::twigs::{Spot, WANDERS, spot_way};
+
+/// What holds a lake's water.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Kind {
+    /// The bowl of a caldera, or of a crater a stone from space left.
+    Bowl,
+    /// The rock a glacier pushed before it, across its valley.
+    Dammed,
+    /// The hollow under the walls a glacier began at.
+    Tarn,
+    /// Its district: the ice's, the frozen ground's.
+    Ice,
+    Thaw,
+}
+impl Kind {
+    pub(super) fn of_district(self) -> bool {
+        self >= Kind::Ice
+    }
+    /// How ragged its shore is.
+    pub(super) fn ragged(self) -> f64 {
+        match self {
+            Kind::Ice => super::RAGGED[0],
+            Kind::Thaw => super::RAGGED[1],
+            Kind::Bowl => 0.0,
+            Kind::Dammed | Kind::Tarn => 0.35,
+        }
+    }
+    /// How deep it is in its middle, m, by its own draw.
+    pub(super) fn deep(self, own: f64) -> f64 {
+        match self {
+            Kind::Ice => 4.0 + 16.0 * own,
+            Kind::Thaw => 1.0 + 2.0 * own,
+            Kind::Tarn => 6.0 + 18.0 * own,
+            Kind::Dammed => 15.0 + 45.0 * own,
+            Kind::Bowl => f64::INFINITY,
+        }
+    }
+    /// How fast its land may rise past its bank: a district's lies in a plain; the others' stands up from the water.
+    pub(super) fn walls(self) -> f64 {
+        if self.of_district() { super::SLOPE } else { 0.7 }
+    }
+    /// So many m of land over its water put its shore a metre further in: it takes its valley's shape.
+    pub(super) fn drawn_in(self, over: f64) -> f64 {
+        match self {
+            Kind::Dammed | Kind::Tarn => over.max(0.0) / 0.1,
+            _ => 0.0,
+        }
+    }
+}
+
+/// Of the heads of the streams where the old ice lay in mountains, how many hold a tarn; of its streams of the level over them, how many are dammed (`map/shapes.rs` `tarns`).
+const DAMMED: f64 = 1.3;
+/// Half as wide as this at least and this at most, m; a tarn at least so many of the finest cells.
+const TARN: [f64; 2] = [340.0, 620.0];
+const IN_VALLEY: [f64; 2] = [900.0, 2400.0];
+const LEAST: f64 = 0.85;
+/// A bowl's lake: none in one narrower than so many of a level's cells (`Volcano::rise` cuts none), where less than so much rain falls (m a year); its water stands so far up its walls.
+const BOWL: f64 = 1.5;
+const RAIN: f64 = 0.45;
+const FULL: [f64; 2] = [0.3, 0.8];
+/// How far the ways its rivers are told by lie aside at the most, m (`Cutter::warp`).
+const ASIDE: f64 = 9000.0;
+
+/// A river as a place knows it: which place's ring, how far it lies from the lake's middle, m; how far off it is, its line, its number, how much of a river it is yet.
+struct River {
+    ring: usize,
+    far: f64,
+    off: f64,
+    line: f64,
+    stem: u16,
+    whole: f64,
+}
+/// The land at a lake's middle and on three rings round it (each eight places, the first's first its middle), the rivers there; none by a sea or a great lake.
+fn seen(s: &mut State<'_>, l: &Lake, rings: [f64; 3], radius: f64) -> Option<([f64; 24], Vec<River>)> {
+    let side = unit(cross(l.at, if l.at[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }));
+    let up = cross(l.at, side);
+    let (mut high, mut rivers) = ([0.0; 24], Vec::new());
+    for (ring, far) in rings.into_iter().enumerate() {
+        let far = |k: usize| if ring == 0 && k == 0 { 0.0 } else { far * l.r };
+        let way = Way::<f32>::lanes(|k| {
+            let (sin, cos) = sin_cos((k as f64 + 0.5 * ring as f64) * TAU / 8.0);
+            let d = unit(core::array::from_fn(|c| l.at[c] + far(k) / radius * (cos * side[c] + sin * up[c])));
+            Way::new(d[0] as f32, d[1] as f32, d[2] as f32)
+        });
+        s.groundAt(M8::all(true), way);
+        let (h, still) = (s.g_h.array(), s.g_lake.x.array());
+        if s.g_sea.any() || (0..8).any(|k| h[k] <= 2.0 || still[k] > 0.0) {
+            return None;
+        }
+        (0..8).for_each(|k| high[8 * ring + k] = f64::from(h[k]));
+        for (at, whose) in s.nearest_.map(|n| (n.x, n.y.array())) {
+            if whose == [0; 8] {
+                continue;
+            }
+            let way = s.nearWay_;
+            let told = s.riverKept(M8::all(true), at, way, l.fine as f32, F8::all(0.0));
+            let [off, wide, line] = [told.x, told.y, told.z].map(F8::array);
+            rivers.extend((0..8).filter(|k| whose[*k] != 0).map(|k| River {
+                ring,
+                far: far(k),
+                off: f64::from(off[k].abs()),
+                line: f64::from((line[k] / 64.0).floor()) / 8.0 - 12_000.0,
+                stem: whose[k] as u16,
+                whole: f64::from(wide[k] - 128.0 * (wide[k] / 128.0).floor()) / 127.0,
+            }));
+        }
+    }
+    Some((high, rivers))
+}
+/// The height of a lake's water that no district has, by the ground and the rivers there, and the number of the river it lies on; none: nothing there holds one.
+pub(super) fn level_of(s: &mut State<'_>, l: &Lake, radius: f64) -> Option<(f64, u16)> {
+    if l.kind == Kind::Bowl {
+        let (high, rivers) = seen(s, l, [0.45, 1.0, 1.15], radius)?;
+        let mut floor: [f64; 8] = core::array::from_fn(|k| high[k]);
+        floor.sort_unstable_by(f64::total_cmp);
+        // (Its rim where it is lowest; no higher than the river that leaves it runs: its line is the lowest of those that cross it.)
+        let rim = (0..8).map(|k| high[8 + k].max(high[16 + k])).fold(f64::INFINITY, f64::min);
+        let line = rivers.iter().filter(|r| r.off + r.far < l.r).map(|r| r.line).fold(f64::INFINITY, f64::min);
+        let share = FULL[0] + (FULL[1] - FULL[0]) * hashed(l.id, 2411);
+        let level = (floor[3] + share * (rim - floor[3])).min(line).floor();
+        return (level > floor[3] + 4.0).then_some((level, 0));
+    }
+    let (high, rivers) = seen(s, l, [0.55, 1.05, SHORE + HOLDS], radius)?;
+    let mid = rivers.iter().filter(|r| r.far == 0.0).min_by(|a, b| a.off.total_cmp(&b.off)).filter(|r| r.off < 0.4 * l.r)?;
+    let tarn = l.kind == Kind::Tarn;
+    // (A tarn's is a stream that begins there; a dammed one's runs through, and falls little on its way.)
+    if tarn != (mid.whole < 0.5) {
+        return None;
+    }
+    let (stem, own) = (mid.stem, mid.line);
+    let (mut low, mut top) = (own, own);
+    rivers.iter().filter(|r| r.stem == stem && r.ring < 2).for_each(|r| (low, top) = (low.min(r.line), top.max(r.line)));
+    let reach = SHORE * l.r + l.holds.min(super::holds_of(l.r, l.fine)) + super::BY_IT * l.fine;
+    let others = rivers.iter().filter(|r| r.stem != stem && r.off + r.far < reach).map(|r| r.line).fold(f64::INFINITY, f64::min);
+    let level = (own + 1.0).min(others).floor();
+    let walls = high[8..16].iter().filter(|h| **h > level + if tarn { 20.0 } else { 12.0 }).count();
+    let least = |of: &[f64]| of.iter().copied().fold(f64::INFINITY, f64::min);
+    // (How high its dam would stand, by its shore and where it holds its land no more.)
+    let dam = [level - least(&high[8..16]), level - least(&high[16..])];
+    let holds = if tarn { dam[0] < 0.1 * l.r && dam[1] < 0.25 * l.r + 60.0 } else { top - low < 0.05 * l.r && dam[0] < 0.03 * l.r + 5.0 && dam[1] < 0.08 * l.r + 20.0 };
+    (level > own - 4.0 && walls >= 3 && holds).then_some((level, stem))
+}
+/// The bed of a river in a lake's cell, so far past its shore, m, of its land laid so high: down to its water where it lies over it, up to it by its dam; its own again where it holds no land more.
+pub(super) fn bed_by(l: &Lake, line: f64, (out, shore, high): (f64, f64, f64), (off, stem): (f64, u16)) -> f64 {
+    if l.kind == Kind::Bowl {
+        // (Those that cross it alone: one that runs by it outside keeps its own.)
+        return if off < -out { line.min(l.level) } else { line };
+    }
+    if stem != l.stem {
+        return line;
+    }
+    if shore < 0.0 {
+        return line.clamp(high.min(l.level), l.level);
+    }
+    let bank = l.bank();
+    let least = super::filled(out.max(0.0), (l.holds, l.cell, bank), l.level).min(l.level);
+    let most = l.level + bank * shore + l.kind.walls() * (shore - BANK.1 * l.cell).max(0.0);
+    line + (line.clamp(least, most.max(least)) - line) * (1.0 - smooth(0.6 * l.holds, l.holds, out))
+}
+
+impl Lakes {
+    /// Those no district has that may stand within so far of a square's middle, m: its calderas and its craters, the heads and the streams of its once icy mountains. Onto `near`.
+    pub(super) fn gather_kinds(&mut self, of: Of<'_>, middle: V3, (near, cell, fine): (f64, f64, f64)) {
+        let (plan, size) = (of.plan, of.map.size);
+        let radius_km = plan.ground.radius_km;
+        let radius = radius_km * 1000.0;
+        let shown = |r: f64| r >= 0.8 * cell;
+        let widest = |r: f64| (1..=crate::tiles::LEVELS).map(|l| crate::tiles::cell_km(l, radius_km) * 1000.0).find(|c| r >= 0.8 * c).unwrap_or(fine);
+        let mut put = |at: V3, r: f64, id: u32, kind: Kind| {
+            let far = near + 3.0 * SHORE * r + 2.0 * super::holds_of(r, widest(r));
+            if shown(r) && dot(at, middle) > sums::cos((far / radius).min(3.0)) {
+                self.near.push(Lake { room: super::holds_of(r, widest(r)), holds: super::holds_of(r, cell), cell, fine, ..lakes_of(at, r, id, kind) });
+            }
+        };
+        let bowl = |v: &Volcano| {
+            let c = crate::map::ways::cell_of(v.at, size);
+            let r = v.crater * radius;
+            let wet = f64::from(of.map.cells[4 * c + 2]) > RAIN && f64::from(plan.water.runoff[c]) > 0.0 && f64::from(of.map.cells[4 * c]) > 0.0;
+            (matches!(v.kind, Made::Caldera | Made::Impact) && wet && r > BOWL * cell).then_some((v.at, r, (v.at[0].to_bits() >> 20) as u32))
+        };
+        // (Its great ones hold no lake: wider than a square knows its land.)
+        let most = 12_000.0;
+        let all = plan.volcanoes.iter().chain(&plan.craters);
+        all.filter_map(bowl).filter(|b| b.1 < most).for_each(|(at, r, id)| put(at, r, id, Kind::Bowl));
+        of.planes.small(plan, middle, (near + 4.0 * most) / radius, cell / 1000.0, |v| {
+            if let Some((at, r, id)) = bowl(v) {
+                put(at, r, id, Kind::Bowl);
+            }
+        });
+        if !of.planes.tarns {
+            return;
+        }
+        let cut = Cutter::of(plan, of.map, of.planes, fine, true);
+        for (level, kind, [least, most], often) in [(1, Kind::Dammed, IN_VALLEY, DAMMED), (2, Kind::Tarn, [TARN[0].max(LEAST * fine), TARN[1].max(1.6 * LEAST * fine)], 1.0)] {
+            if !shown(most) {
+                continue;
+            }
+            let n = Spot::side(size, level);
+            let far = near + 3.0 * SHORE * most + 2.0 * super::holds_of(most, widest(most));
+            for (face, [i0, i1, j0, j1]) in (0..6).filter_map(|face| Some((face, span(face, middle, (far + ASIDE) / radius, n as i32)?))) {
+                for (i, j) in (j0..=j1).flat_map(|j| (i0..=i1).map(move |i| (i, j))) {
+                    let p = Spot { level, face: face as u32, i: i as u32, j: j as u32 };
+                    let id = p.key(size);
+                    if hashed(id, 2401) >= often * f64::from(plan.shapes.tarns[p.cell(size)]) {
+                        continue;
+                    }
+                    let own = spot_way(size, p, WANDERS);
+                    let at = (0..8).fold(own, |d, _| back(own, d, cut.warp(d)));
+                    put(at, least + (most - least) * sums::pow(hashed(id, 2403), 2.0), id, kind);
+                }
+            }
+        }
+    }
+}
