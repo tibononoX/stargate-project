@@ -1,7 +1,7 @@
 //! uses: forms, gullies, lattice, relief, sheet, sums, world
 
 // The stony desert (rust-plan/20-the-ground, part 24): a patchwork of ages. The lowest, the washes' beds, pale and fresh, their threads parting and joining round long bars; over
-// them young rough ground; over that the old flats, dark, even and all but bare, their rims eaten by small head washes. A border between two is always a bank or a bed.
+// them young rough ground; over that the old flats, darkest at their hearts, even and all but bare, their rims eaten by small head washes. A border between two is always a bank or a bed.
 
 // How much of a stony desert a place is: dry, not yet sand, no colder than its frost would part it, never steep.
 fn stonyDesert_(mean: f32, wets: f32, steep: f32) -> f32 {
@@ -15,7 +15,7 @@ fn oldThere_(p: vec2f) -> f32 {
   return smoothstep(0.25, 0.75, sheetBroad_(p, 2, 7157));
 }
 fn oldLies_(old: f32) -> f32 {
-  return mix(0.16, 0.56, old);
+  return mix(0.21, 0.53, old);
 }
 
 // How far within its nearest bed's edge a place is, m, under 0 out of it; how much of its depth a bed keeps whose width is less than what draws it can hold; how much of a thread of
@@ -98,7 +98,7 @@ fn washNet_(bent: vec2f, up: vec2f, n: i32, salt: i32, heads: bool, swells: f32,
   }
 }
 
-// Such a desert's shape there: .x how high, m; .y how much of a bed; .z how much of an old flat.
+// Such a desert's shape there: .x how high, m; .y how much of a bed; .z how dark its stones' skin is, 1 at an old flat's heart.
 fn washes_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
   let rises: vec3f = along_(slopeWay_);
   let steep: f32 = length(rises);
@@ -127,5 +127,8 @@ fn washes_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
   let old: f32 = smoothstep(-bank, bank, far) * (1.0 - bed);
   let bars: f32 = (1.0 - lost(px, 7.0)) * (sheetSoft_(p, 146, 7158).x - 0.5);
   let h: f32 = -mix(0.7, 1.4, some.x) * bed - 0.4 * washThread_ * bed + (0.4 * bars * (1.0 - old) + 0.25 * bed * (1.0 - washThread_)) + old * mix(0.9, 2.6, some.y) - head * (0.4 + 0.7 * old);
-  return vec3f(h, max(bed * mix(0.45, 1.0, washThread_), head), old * (1.0 - head));
+  // (Its stones' skin darkens little by little from a flat's rim to its heart, and is begun on the young ground that comes to one: dark and pale alone, parted by a noise cut at one
+  // value, were a camouflage print from 1 km to 30, 2026-12-27. The bank itself keeps a fifth of it.)
+  let skin: f32 = mix(0.34 * smoothstep(-110.0, 0.0, far), 0.52 + 0.48 * smoothstep(0.0, 62.0, far), old) * (1.0 + 0.013 * (winds.x + winds.y));
+  return vec3f(h, max(bed * mix(0.45, 1.0, washThread_), head), min(1.0, skin) * (1.0 - bed) * (1.0 - head));
 }
