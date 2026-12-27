@@ -34,6 +34,8 @@ const HUES: u32 = 6124;
 const MODEL: u32 = 6125;
 /// A kind's own seed: `seed_in` its world's by this salt, then by its place in what its world needs.
 const NTH: u32 = 6126;
+/// Whether its flowers close by night.
+const CLOSES: u32 = 6127;
 
 /// The most kinds a world has: as many as the things' numbers today's 22 had.
 pub const MOST: usize = 22;
@@ -600,6 +602,10 @@ impl Herb {
     pub fn stemmed(&self) -> bool {
         use Form::{Bell, Coneflower, Cup, Daisy, Froth, Globe, Lily, Marigold, Orchid, Spire, Swords, TallHerb, Thistle, Torch, Tulip, Umbel, Wand};
         matches!(self.form, Cup | Daisy | Globe | Thistle | Umbel | Spire | Bell | TallHerb | Swords | Lily | Tulip | Coneflower | Marigold | Orchid | Wand | Froth | Torch)
+    }
+    /// Whether its flowers close by night: three in four of the kinds whose petals can.
+    pub fn closes(&self) -> bool {
+        blooms::folds(self.form) && Stream::new(self.seed, CLOSES).share() < 0.75
     }
     /// Whether its pictures hold its flowers' heads apart from its leaves, coloured where they are seen by its plant's own sort, as many as are open (a cushion's lie on it; a reed's
     /// plume, a rush's and a grass's are painted as spikes, a water lily's as its own: their colour is told with their leaves').

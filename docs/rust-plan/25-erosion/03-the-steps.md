@@ -10,8 +10,8 @@ Each is finished, checked and merged alone. The first moves nothing; each of the
 |---|---|---|---|
 | ER0 | **The measure, kept.** Nothing | 4 to 6 | Nothing |
 | ER1 | **Built on 2026-12-27. The land graded to its great rivers.** From orbit, continents with low insides tilted to their rivers and high land kept far from them and in dry country. From a jumper, a great river level with its plain, no more in a trench all across it | 10 to 16 | RW2, merged |
-| ER2 | **A range's foot.** Plains that rise to their mountains over one to three hundred km; gravel rivers run steeper on them | 3 to 5 | ER1 |
-| ER3 | **One load.** A delta, a fan, as large as what its river brings: wide below wet young ranges, small below old plains | 4 to 7 | A word with Rivers and lakes |
+| ER2 | **Measured on 2026-12-27, not built: ours rise already.** **A range's foot.** Plains that rise to their mountains over one to three hundred km; gravel rivers run steeper on them | 3 to 5 | ER1 |
+| ER3 | **Built on 2026-12-28.** **One load.** A delta, a fan, as large as what its river brings: wide below wet young ranges, small below old plains | 4 to 7 | A word with Rivers and lakes |
 | ER4 | **Ice by height.** A glacier's trough from its range's heads down to where the ice ended, wide for a great glacier and narrow for a small one, round across; side valleys carved too, hanging over it | 10 to 16 | Rivers and lakes: RW5, and its word on its files |
 | ER5 | **Shown, for the owner's yes.** The same views before and after, the figures beside the Earth's, the costs | 3 to 5 | The others |
 
@@ -74,6 +74,8 @@ Its figures, on the seventeen worlds (the middle one; world 3000 beside), before
 
 The Earth's quiet land 300 to 500 km from the sea stands at 290 m, on a finer grid. **What it does not do**: a great river's bed still lies some 107 m under the middle of its cell's land (69 before): it is the hills' height over it, half of `relief_of`, and one bed in four still lies as deep as it is let. A plain as flat as the Mississippi's own, a cell wide, is a valley floor's work, not this rule's.
 
+**Left of it, first thing when this goes on again** (merging's word, 2026-12-27): tests whose places the land moved, to be given new places, not looser limits: `world/tests/glaciers.rs` `a_crack_is_open_in_the_ice_alone`, `no_crack_is_shut_by_a_sheer_wall`; `desk/tests/sea.rs` `a_warm_river_is_no_ice_at_one_s_feet`, `one_walks_into_a_river_and_sees_its_bed`, `a_brook_s_water_runs_downstream` (`world/examples/waters.rs` finds such places), `the_open_sea_gives_back_its_star_and_its_sky`; `world/tests/pieces.rs` `a_land_comes_whole_at_each_place_far_apart`, by 46.8864 S 2.5948 E: slower, or never whole? And world 3000 opens slower: to be timed once its gate is back in its jungle.
+
 **What it costs**, timed alone, three times each, the same code without it and with it: a map 152 to 162 ms with the pool's threads and 160 to 179 with it, 427 to 443 and 429 to 442 on one; a square of land 2.6 to 2.8 ms and 2.7 to 2.8. Nothing is added to a frame: the seventh plane is read only as a square is made.
 
 **Tried and taken out**, both against streams left on walls, which turned out to be no more than before (world 3000, 600 places: 1.3 % and 1.4 %; six other worlds alike): a range's foot held up with it over one to three cells, and a range's rivers held at their height. Neither moved a figure. For ER2: a foot held by how near the mountains are is not enough by itself; it wants the river's load, as its rule says.
@@ -104,6 +106,18 @@ The Earth's quiet land 300 to 500 km from the sea stands at 290 m, on a finer gr
 
 ### ER2. A range's foot
 
+**Measured first, on 2026-12-27** (`scripts/mountains/foot.mjs`): the middle height, m, of land that is no mountain and 150 km or more from the sea, by how far off the nearest range is, km, on grids of 28 km:
+
+| | 60 to 100 | 100 to 150 | 150 to 200 | 200 to 300 | 300 to 400 | 400 to 600 | It rises by |
+|---|---|---|---|---|---|---|---|
+| The Earth | 710 | 660 | 506 | 398 | 334 | 316 | 394 |
+| World 3000 | 903 | 812 | 764 | 694 | 611 | 579 | 324 |
+| World 114 | 1,043 | 986 | 934 | 856 | 807 | 791 | 252 |
+| World 66 | 813 | 528 | 493 | 446 | 383 | 320 | 493 |
+| World 4 | 910 | 672 | 611 | 560 | 512 | 492 | 418 |
+
+So the plains rise to their mountains as they are, by the Earth's own measure of it: the rule below would add nothing one sees, and is **not built**. What still differs is how high worlds 3000 and 114 stand far from any range (579 and 791 m for 316): a world's own sea, not its foot.
+
 - **The rule**: a river's line cannot be flatter than its load lets it: in ER1's sum the slope is the greater of `ks × A^-0.45` and `a × load / flow` (rock over water, by volume), so the line climbs faster where a river leaves its range, and `W` ends there in a ramp. A Himalayan river of 1,500 m³/s from 50,000 km² wearing 1.5 mm a year carries 1.6 parts in a thousand [sum]; with `a` 0.3 its plain falls 0.5 m a km [M: to be set on our worlds; the one figure found is the Kosi's fan, 15,000 km²].
 - **Touches**: `map/graded.rs`; reads `Water::silt` and `flow`.
 - **Checked by**: the land's middle height by distance from the mountains' foot, beside the Earth's ("By mountains" in 18's table); a range's front from orbit and from a jumper.
@@ -111,8 +125,21 @@ The Earth's quiet land 300 to 500 km from the sea stands at 290 m, on a finer gr
 
 ### ER3. One load
 
+**Built on 2026-12-28** (`map/shapes.rs` `mouth`, `fan`), as below. On the seventeen worlds, before and after:
+
+| | Before | After |
+|---|---|---|
+| A delta's reach, the middle one of the middle world | 27 km | 9 |
+| The least and the widest | 20 and 200 km | 5 and 171 |
+| Against what its load builds, the middle one | 2.8 times | 1 |
+| A fan's reach, the middle one; one in ten under and over | 14.6 km; 10.2, 18.8 | 15.4; 10.7, 19.1 |
+
+- 5 km is the least a delta reaches (`REACHES`): 664 of 1,349 are held at it, on worlds 2, 3 and 16. A fan's basin gives by the root of how fast it wears, 0.05 mm a year (the middle one's) giving as before, from 0.6 to 1.25 times.
+- **Seen**, four worlds' greatest mouths from 420 and 600 km up: a river that brings much (world 3, 12.84 N 131.71 W, 0.058 km³ a year) keeps its bird's foot of 156 km; those that bring little (world 2, 5.83 N 83.93 W, as much water as the Congo and more, 0.005 km³) no longer send bars 200 km out, their delta filling the drowned flat behind the shore.
+- **Deltas are on five of the seventeen worlds alone**, as before: elsewhere mouths are tidal funnels (5,907 of 11,342) or drowned valleys (4,086). Not looked into: whether so many tides are right.
+
 - **The rule**: a delta's area is its river's rock since the sea stood still (`SEA_ROSE`, 7,000 years) over the depth it is laid in, 30 m [M]; 0.1 km³ a year gives 23,000 km² [sum]. `mouth`'s radius `R` is no circle's: it is how far the delta reaches from its mouth, as `tileShapes.wgsl` `shaped` draws it [C]. A wave's delta is half an ellipse, `R` each way along the coast and 0.55 `R` out to sea: 0.86 `R²`, so `R = sqrt(area / 0.86)`, 164 km here, 90 km out to sea (half a circle of that area would be 122 km) [sum]. A river's delta is fingers 0.7 to 1 `R` long over some 1.5 radians (`fingered`): about 0.55 `R²` round them, so `R = sqrt(area / 0.55)`, 206 km here, held at the 200 km of `DELTA_MOST` [sum]. A tide's funnel and an estuary's are `R` long inland: left by their flow as now, the estuary's fill being by its load already (`cut`). A fan's radius by its basin's area as now, times its basin's wear and rain's share in place of the draw's full range (a third of the draw kept).
-- **Touches**: `map/shapes.rs` `mouth`, `fan` only. Rivers and lakes changes the same file's lake districts (RW7): told by a note before it is begun.
+- **Touched**: `map/shapes.rs` `mouth`, `fan` only. Rivers and lakes changes the same file's lake districts (RW7): told by a note before it is begun.
 - **Checked by**: ER0's row (c); the widest and the smallest delta of two worlds from orbit.
 - **Left for Rivers and lakes**: a valley's floor wide where its river is overloaded (`valleys.rs` `floor_of`): theirs to take or leave.
 

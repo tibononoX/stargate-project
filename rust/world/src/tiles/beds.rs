@@ -6,7 +6,7 @@ use base::num::{M8, V3 as Way, V4, Wide};
 use super::chords::{Bent, mid, sub};
 use crate::given::Tile_;
 use crate::map::crew::Crew;
-use crate::map::ways::{Grid, V3, long, unit};
+use crate::map::ways::{Grid, V3, dot, long, unit};
 use crate::map::{GlobeMap, MapPlan};
 use crate::tile::eight::State;
 
@@ -14,6 +14,9 @@ use crate::tile::eight::State;
 pub const UNDER: f64 = 4.0;
 /// How many times all its rivers are gone over.
 const SWEEPS: usize = 4;
+/// Two rivers on their way to one mouth: the one stands no higher over the other than so much of what lies between them. (Each by its own land, two ran side by side for 60 km of world 3000, one
+/// 90 m over the other 100 m off it, and a brook that came down to the one was lifted by the other, by 33 m: 2026-12-27.)
+const BESIDE: f64 = 0.05;
 
 /// Its land as its tiles make it, before any valley is cut in it.
 #[derive(Clone, Copy)]
@@ -104,7 +107,8 @@ impl Beds {
             }
         }
         // Its land along each piece, eight places of it, both its ends among them.
-        let all: Vec<Pieces> = crew.fill(n, |c| {
+        let way_in = |u: usize, c: usize, d: usize| Bent { start: if v.runs(u) { mid(wander[u], wander[c]) } else { grid.ways[u] }, here: wander[c], end: mid(wander[c], wander[d]) };
+        let mut all: Vec<Pieces> = crew.fill(n, |c| {
             let Some(d) = next(c) else { return Pieces::new() };
             let (here, end) = (wander[c], mid(wander[c], wander[d]));
             let land = |a: V3, b: V3| {
@@ -130,7 +134,7 @@ impl Beds {
                 }));
             };
             for u in ups.iter().map(|u| *u as usize) {
-                lay(Bent { start: if v.runs(u) { mid(wander[u], here) } else { grid.ways[u] }, here, end }, u, c);
+                lay(way_in(u, c, d), u, c);
             }
             if let Some(d) = ends(c) {
                 lay(Bent::straight(end, grid.ways[d]), c, told.begins(d));
@@ -151,6 +155,12 @@ impl Beds {
             };
         }
         settle(&mut told.beds, &all, (&down, &least));
+        for c in down.iter().copied().filter(|c| v.into_cell(*c).len() > 1) {
+            let Some(d) = next(c) else { continue };
+            let ways: Vec<(Bent, bool)> = v.into_cell(c).iter().map(|u| (way_in(*u as usize, c, d), level(*u as usize).is_some())).collect();
+            side_by_side(&mut all[c], &told.beds, &ways, plan.ground.radius_km * 1000.0);
+        }
+        settle(&mut told.beds, &all, (&down, &least));
         debug_assert_eq!(map.size * map.size * 6, n);
         Beds {
             tile: Box::new(tile),
@@ -158,6 +168,23 @@ impl Beds {
             begins: told.beds[n..2 * n].iter().map(|v| *v as f32).collect(),
             on: told.beds[2 * n..].chunks_exact(3).map(|v| core::array::from_fn(|k| v[k] as f32)).collect(),
             far: to_go(plan, (grid, wander)),
+        }
+    }
+}
+/// The rivers that come into a cell, four pieces of each (`Piece`), held to one another (`BESIDE`): the land of each no higher than the line of any beside it lets it stand. Not under a lake one
+/// comes out of (`ways`: each one's, whether it does).
+fn side_by_side(pieces: &mut [Piece], beds: &[f64], ways: &[(Bent, bool)], radius_m: f64) {
+    let nodes: Vec<[V3; 5]> = ways.iter().map(|w| core::array::from_fn(|k| w.0.at(k as f64 / 4.0))).collect();
+    let lines: Vec<[f64; 2]> = pieces[..4 * ways.len()].iter().map(|p| [beds[p.from], beds[p.to]]).collect();
+    let on = |a: V3, b: V3, t: f64| -> V3 { core::array::from_fn(|i| a[i] + t * (b[i] - a[i])) };
+    for (n, k) in (0..4 * ways.len()).flat_map(|n| (0..8).map(move |k| (n, k))).filter(|(n, _)| !(ways[n / 4].1 && n % 4 == 0)) {
+        let p = on(nodes[n / 4][n % 4], nodes[n / 4][n % 4 + 1], k as f64 / 7.0);
+        for m in (0..4 * ways.len()).filter(|m| m / 4 != n / 4) {
+            let (a, b) = (nodes[m / 4][m % 4], nodes[m / 4][m % 4 + 1]);
+            let (ab, ap) = (sub(b, a), sub(p, a));
+            let t = (dot(ap, ab) / dot(ab, ab).max(1e-30)).clamp(0.0, 1.0);
+            let most = lines[m][0] + t * (lines[m][1] - lines[m][0]) + BESIDE * radius_m * long(sub(p, on(a, b, t))) + UNDER;
+            pieces[n].land[k] = pieces[n].land[k].min(most as f32);
         }
     }
 }

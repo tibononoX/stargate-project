@@ -9,7 +9,7 @@ Part of [the person made anew](../30-the-person.md). **The six choices were answ
 3. **May a world hurt him** (PE8): falls, cold, no air, dying and standing again by the gate, with a "no harm" setting. **My advice: yes, gently, and late**: it gives the jumper, the suit and the cold gear their reason. Without your yes PE8 and PE9 are left out: 32 to 50 hours less. **Answered: not now; "full player damage/survival will be a thing for later".** PE8 and PE9 are left out.
 4. **What he carries: a kit on his body and a bar of six, no bag** (PE7); first in it binoculars, a camera, and a device on his forearm that shows the way back to the gate and the jumper. **My advice: yes to all three**; say if the way back should be found without help. **Answered: "I do like that, the camera could be used to scan plants etc, or used as a full blown scanner actually, we'll have to dig into that".**
 5. **A session for the person**, begun at PE0, which waits on nothing. **My advice: one of its own**: its steps are in files nobody holds today. **Answered: "yes, session of its own".**
-6. **A creator for players, and how far** ([part 9](09-a-creator.md)). The first one, a dozen choices, right after the clothes (PC1, 10 to 16 hours); then the face by its parts (PC2) and one's way of walking (PC3), each only once the one before has been played. Or none: a man and a woman to pick. Or as deep as Starfield's from the start. **My advice: the first now, the two others decided after playing it.** Starfield's depth is where its players' hours and complaints are; the creator players set above it has no slider on a face. **Answered: agreed.**
+6. **A creator for players, and how far** ([part 9](09-a-creator.md)). The first one, a dozen choices, right after the clothes (PC1, 10 to 16 hours); then the face by its parts (PC2) and one's way of walking (PC3), each only once the one before has been played. Or none: a man and a woman to pick. Or as deep as Starfield's from the start. **My advice: the first now, the two others decided after playing it.** Starfield's depth is where its players' hours and complaints are; the creator players set above it has no slider on a face. **Answered: agreed**; and, the same day, all that is cosmetic after the play: PC1 comes after PE10.
 
 ## What I would want downloaded, each on your yes
 
@@ -48,12 +48,12 @@ Raised above, since they change the plan: his body through his eyes (2); harm (3
 - **A camera and moves of their own for first person**, as Mirror's Edge: against the owner's rule of feel, and hundreds of moves.
 - **A bag with a grid**: nothing is gathered.
 - **Weapons**: nothing to fire at.
-- **Photographed skins and strands of hair**: not our look.
+- **Photographed skins and strands of hair**: not our look; the skin is made by our code ([part 2](02-the-model.md#his-skin-his-eyes-his-cloth)).
 - **Learned motion** (networks in place of the search): data whose licences forbid it, and no need at 7,500 moments.
 
 ## What I could not settle
 
-- **How he looks in our tones**: nobody has seen it. PE1 is there for that.
+- **How he looks with our skin**: nobody has seen it. PL is there for that.
 - **MakeHuman's files**: their exact layouts, whether its weights carry to our 28 bones as they are. Their pages describe them; the files were not opened (nothing was downloaded).
 - **Carnegie Mellon's list of moves**: its site did not answer. Which subjects hold the climbs, jumps and getting up is from memory and our own page.
 - **Mixamo's and MetaHuman's licences in their own words**: both pages refused the reader. Both are left out on what was found, which is enough to leave them out.

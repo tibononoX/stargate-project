@@ -74,8 +74,25 @@ fn offSpire_(uv: vec2f) -> bool {
   let v: f32 = abs(uv.y);
   return v > w || (v > 0.14 && spireAt_(uv) > mix(1.02, 1.5, smoothstep(0.05, 0.3, uv.x) * smoothstep(1.0, 0.7, v / max(w, 0.05))));
 }
-fn offOwnHead_(uv: vec2f, is: i32) -> bool {
+// Where a point of a head is on the whole flower, as far as that is open: a flat one's petals drawn in to its heart, a ball's all of it, a spike's or a bell's slender; petals
+// that are cards of their own are folded by their corners (sown/opens).
+fn drawnIn_(form: i32, uv: vec2f) -> vec2f {
+  let open: f32 = herbOpen_.x;
+  if (open >= 1.0 || form == 7) {
+    return uv;
+  }
+  if (form < 3 || form == 5 || form == 10) {
+    let p: vec2f = headFlat_(uv);
+    let r: f32 = max(length(p), 1e-4);
+    let heart: f32 = select(0.0, min(tr.u_leafC.z, 0.4), form < 2 || form == 10);
+    let q: vec2f = p * (select(heart + (r - heart) / mix(0.32, 1.0, open), r, r < heart) / r);
+    return vec2f(0.5 * q.x + 0.5, q.y);
+  }
+  return vec2f(uv.x, uv.y / mix(0.5, 1.0, open));
+}
+fn offOwnHead_(uv_: vec2f, is: i32) -> bool {
   let form: i32 = i32(tr.u_leafC.x + 0.5);
+  let uv: vec2f = drawnIn_(form, uv_);
   let v: f32 = abs(uv.y);
   if (form > 6 && form != 10) {
     return offBloom_(form, uv, is);
@@ -145,6 +162,10 @@ fn herbHead_(m: i32, uv: vec2f, c: vec3f, is: i32) -> vec3f {
     return c;
   }
   let form: i32 = i32(tr.u_leafC.x + 0.5);
+  // (A bud green yet, its colour coming through.)
+  return mix(headTone_(form, drawnIn_(form, uv), c, is), vec3f(0.2, 0.32, 0.1), 0.8 * herbOpen_.y);
+}
+fn headTone_(form: i32, uv: vec2f, c: vec3f, is: i32) -> vec3f {
   if (form == 4) {
     return select(flowered_(c, is) * (0.8 + 0.3 * fract(uv.y * 9.0)), tr.u_barkA.xyz * (0.75 + 0.4 * h_trees(floor(uv * vec2f(14.0, 6.0)))), uv.x < 0.42);
   }

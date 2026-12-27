@@ -211,6 +211,8 @@ impl Own {
     }
     pub(super) fn steady(&self) -> f64 {
         match self {
+            // (Always there, its flowers closing by night: draw/shaders/sown/opens.wgsl.)
+            Own::Herb(k) if k.closes() => -1.0,
             Own::Cactus(_) | Own::Bush(_) | Own::Herb(_) | Own::Left(_) | Own::Creeper(_) => 0.0,
             Own::Mushroom(k) => k.steady,
         }

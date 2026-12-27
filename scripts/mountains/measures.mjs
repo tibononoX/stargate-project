@@ -245,13 +245,15 @@ export function hollows(h, W, H, sea = 0, least = 5) {
   return { share: sunk / land, deep: sunk ? deep / sunk : 0 };
 }
 
-/** How far each cell of land is from the sea along the grid, km (eight ways, each step as long as it is at its latitude). */
-export function fromSea(g, R) {
+/** How far each cell of land is from the sea along the grid, km. */
+export const fromSea = (g, R) => away(g, R, (c) => !(g.h[c] > 0));
+/** How far each cell is from the nearest of some, along the grid, km (eight ways, each step as long as it is at its latitude). */
+export function away(g, R, from) {
   const { W, H } = g;
   const far = new Float64Array(W * H).fill(Infinity);
   const [high, wide] = [(Math.PI * R) / H, (2 * Math.PI * R) / W];
   const pile = new Least();
-  for (let c = 0; c < W * H; c++) if (!(g.h[c] > 0)) {
+  for (let c = 0; c < W * H; c++) if (from(c)) {
     far[c] = 0;
     pile.push(0, c);
   }
