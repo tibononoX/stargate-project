@@ -54,7 +54,7 @@ struct FanRule {
     least: f64,
     most: f64,
 }
-const FAN: FanRule = FanRule { from: 0.4, onto: 0.2, area: 0.5, wears: 0.1, least: 1000.0, most: 20_000.0 };
+const FAN: FanRule = FanRule { from: 0.4, onto: 0.2, area: 0.5, wears: 0.05, least: 1000.0, most: 20_000.0 };
 /// How much of a lake district is lake: the ice's, the frozen ground's.
 const GLACIAL_SHARE: f64 = 0.12;
 const THAW_SHARE: f64 = 0.07;
@@ -202,9 +202,9 @@ impl ShapeFacts<'_> {
     fn fan(&self, c: usize, (drains, load): (f64, f64), dry: bool) -> Fan {
         // (As much rock as its basin gives; each its own by a little, its storms not the next one's.)
         let wears = load * 1e6 / (drains / 1e6);
-        let gives = sums::sqrt(wears / FAN.wears).clamp(0.6, 1.4);
+        let gives = sums::sqrt(wears / FAN.wears).clamp(0.6, 1.25);
         let area = FAN.area * sums::pow(drains / 1e6, 0.9);
-        let radius = ((sums::sqrt((2.0 * area) / PI) * 1000.0) * gives * (0.63 + 0.19 * hash_of(c, 9))).clamp(FAN.least, FAN.most);
+        let radius = ((sums::sqrt((2.0 * area) / PI) * 1000.0).min(FAN.most) * gives * (0.63 + 0.19 * hash_of(c, 9))).max(FAN.least);
         // (The smaller, the steeper: some 10° at 1 km, 2° at 20.)
         let slope = sums::tan(((10.0 - 8.0 * smooth(FAN.least, FAN.most, radius)) * PI) / 180.0);
         Fan { cell: c as u32, radius, slope, dry }

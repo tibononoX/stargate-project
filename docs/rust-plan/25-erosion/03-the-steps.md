@@ -11,7 +11,7 @@ Each is finished, checked and merged alone. The first moves nothing; each of the
 | ER0 | **The measure, kept.** Nothing | 4 to 6 | Nothing |
 | ER1 | **Built on 2026-12-27. The land graded to its great rivers.** From orbit, continents with low insides tilted to their rivers and high land kept far from them and in dry country. From a jumper, a great river level with its plain, no more in a trench all across it | 10 to 16 | RW2, merged |
 | ER2 | **Measured on 2026-12-27, not built: ours rise already.** **A range's foot.** Plains that rise to their mountains over one to three hundred km; gravel rivers run steeper on them | 3 to 5 | ER1 |
-| ER3 | **One load.** A delta, a fan, as large as what its river brings: wide below wet young ranges, small below old plains | 4 to 7 | A word with Rivers and lakes |
+| ER3 | **Built on 2026-12-28.** **One load.** A delta, a fan, as large as what its river brings: wide below wet young ranges, small below old plains | 4 to 7 | A word with Rivers and lakes |
 | ER4 | **Ice by height.** A glacier's trough from its range's heads down to where the ice ended, wide for a great glacier and narrow for a small one, round across; side valleys carved too, hanging over it | 10 to 16 | Rivers and lakes: RW5, and its word on its files |
 | ER5 | **Shown, for the owner's yes.** The same views before and after, the figures beside the Earth's, the costs | 3 to 5 | The others |
 
@@ -123,8 +123,21 @@ So the plains rise to their mountains as they are, by the Earth's own measure of
 
 ### ER3. One load
 
+**Built on 2026-12-28** (`map/shapes.rs` `mouth`, `fan`), as below. On the seventeen worlds, before and after:
+
+| | Before | After |
+|---|---|---|
+| A delta's reach, the middle one of the middle world | 27 km | 9 |
+| The least and the widest | 20 and 200 km | 5 and 171 |
+| Against what its load builds, the middle one | 2.8 times | 1 |
+| A fan's reach, the middle one; one in ten under and over | 14.6 km; 10.2, 18.8 | 15.4; 10.7, 19.1 |
+
+- 5 km is the least a delta reaches (`REACHES`): 664 of 1,349 are held at it, on worlds 2, 3 and 16. A fan's basin gives by the root of how fast it wears, 0.05 mm a year (the middle one's) giving as before, from 0.6 to 1.25 times.
+- **Seen**, four worlds' greatest mouths from 420 and 600 km up: a river that brings much (world 3, 12.84 N 131.71 W, 0.058 km³ a year) keeps its bird's foot of 156 km; those that bring little (world 2, 5.83 N 83.93 W, as much water as the Congo and more, 0.005 km³) no longer send bars 200 km out, their delta filling the drowned flat behind the shore.
+- **Deltas are on five of the seventeen worlds alone**, as before: elsewhere mouths are tidal funnels (5,907 of 11,342) or drowned valleys (4,086). Not looked into: whether so many tides are right.
+
 - **The rule**: a delta's area is its river's rock since the sea stood still (`SEA_ROSE`, 7,000 years) over the depth it is laid in, 30 m [M]; 0.1 km³ a year gives 23,000 km² [sum]. `mouth`'s radius `R` is no circle's: it is how far the delta reaches from its mouth, as `tileShapes.wgsl` `shaped` draws it [C]. A wave's delta is half an ellipse, `R` each way along the coast and 0.55 `R` out to sea: 0.86 `R²`, so `R = sqrt(area / 0.86)`, 164 km here, 90 km out to sea (half a circle of that area would be 122 km) [sum]. A river's delta is fingers 0.7 to 1 `R` long over some 1.5 radians (`fingered`): about 0.55 `R²` round them, so `R = sqrt(area / 0.55)`, 206 km here, held at the 200 km of `DELTA_MOST` [sum]. A tide's funnel and an estuary's are `R` long inland: left by their flow as now, the estuary's fill being by its load already (`cut`). A fan's radius by its basin's area as now, times its basin's wear and rain's share in place of the draw's full range (a third of the draw kept).
-- **Touches**: `map/shapes.rs` `mouth`, `fan` only. Rivers and lakes changes the same file's lake districts (RW7): told by a note before it is begun.
+- **Touched**: `map/shapes.rs` `mouth`, `fan` only. Rivers and lakes changes the same file's lake districts (RW7): told by a note before it is begun.
 - **Checked by**: ER0's row (c); the widest and the smallest delta of two worlds from orbit.
 - **Left for Rivers and lakes**: a valley's floor wide where its river is overloaded (`valleys.rs` `floor_of`): theirs to take or leave.
 
