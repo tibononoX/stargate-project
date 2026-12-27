@@ -97,7 +97,7 @@ clay, a cobble); the wide rings hold no height, nothing of it there.
 - Not taken: heights kept in metres in the 8 bits there are. Steps of 1 mm, an eighth of the sun's shade on sand: it would show in bands.
 - **Checked**: pictures of four grounds before and after (snow, sand, stones on earth, a meadow), at 2 m and lying low: the same but where two kinds meet. A timing: no change.
 
-**Built, 2026-12-27** (`rings.wgsl` `ringDown`, `near_kept.wgsl`): `near_packed.wgsl` reads no kept height, nothing to mend there.
+**Built, 2026-12-27** (`rings.wgsl` `ringDown`, `near_kept.wgsl`): `near_packed.wgsl` reads no kept height, nothing to mend there. Compared by eye before and after on sand, snow, hard snow with stones, a savanna and a bog: no difference seen.
 
 ### T3. Prints painted with the ground
 

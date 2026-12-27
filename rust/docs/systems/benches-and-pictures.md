@@ -80,10 +80,7 @@ each band of slopes, the most even ground, with the `--at` and the `--hour` (lat
 **Walls left in the land by a rule** (`world/examples/walls.rs`, 2026-12-26): in a turn, `cargo run --profile live -p world --example walls -- 2 28 300` (threads, world, places) looks along lines over places spread round a world, 40 s,
 for ground that jumps by 2 m and more within a quarter of one, its glaciers' cracks counted apart; `-- 2 28 42.058 162.244 2000 40` (place, m a side, m between its lines) goes over one.
 
-**Where each kind of ground lies** (`desk/examples/underfoot.rs`, 2026-12-27): in a turn, `cargo run --profile live -p desk --example underfoot -- 4 0.0 3000`: the flattest places of each kind the boots tell apart, for `go` and `spot`.
-
-**What the jumper tells of** (`desk/examples/sights.rs`, 2026-12-26): in a turn, `cargo run --profile live -p desk --example sights -- 5 3000 1` (threads, worlds) lists each world's places ([places](the-jumpers-hud-places.md)): name, fact, latitude and
-longitude as `go` takes them, how far each moved to its true summit or its ice; how long finding and reading them took.
+**What the jumper tells of** (`desk/examples/sights.rs`, 2026-12-26): in a turn, `cargo run --profile live -p desk --example sights -- 5 3000 1` (threads, worlds) lists each world's places ([places](the-jumpers-hud-places.md)): name, fact, latitude and longitude as `go` takes them, how far each moved to its true summit or its ice; how long finding and reading them took. **Where each kind of ground lies** (`desk/examples/underfoot.rs`, 2026-12-27): in a turn, `cargo run --profile live -p desk --example underfoot -- 4 0.0 3000`: the flattest places of each kind the boots tell apart, for `go` and `spot`.
 
 **One view with several versions of its shaders** (`desk --tries=<folder>`, 2026-12-23): what a change costs, or a part taken out, from one start of the game in place of a build and a world's
 loading each. `node tools/today/tries.mjs <folder> <versions.mjs>` lays the versions out (each a list of changes over the shaders as they are, or a commit); with `--views` so at each view of a list; with `--time=100` each is timed, with
