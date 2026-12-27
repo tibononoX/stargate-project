@@ -133,7 +133,8 @@ stills show, and ours has not (their lines in the owner's folder: the same as ab
 
 How: each surface a real one, by how rough it is and whether it is metal, its lamps' shine worked out by that (`teltak_lit.wgsl`); the signs by their height, looked into, so that they shift as one walks by and shade themselves;
 every detail gone once a pixel is wider than it. No picture of the show, none of its patterns. No polygon is made for it (the owner, the same day: "Don't actually cut the hieroglyphs in 3D polygons, use parallax or something like the
-jumper's windshield rim"): the walls stay flat, the signs and the borders' leaves, that were flat pieces laid on, are in the paint alone.
+jumper's windshield rim"): the walls stay flat, the signs and the borders' leaves, that were flat pieces laid on, are in the paint alone. Its rooms stay dim by day, their gold out of the dark by its lamps
+(the owner, the same day, of a brighter try: "It's fine, the darker lighting was good"): not to be made lighter.
 
 **Not known yet**: the belly from straight under.
 
@@ -145,7 +146,7 @@ jumper's windshield rim"): the walls stay flat, the signs and the borders' leave
 | T2 | What the owner's next pictures and words correct | the owner says so | Done, 2026-12-27, but for what they say next: their words on the wings, the skids, the hatch, the port side, the nose and the canopy are in; the gold made again in its two patterns |
 | T3 | How it stands on the ground: its wings slid in, its panel drawn back, its hatch open | all go their way through nothing | Done, 2026-12-27: its skids, its one low floor, its hatch of one size, its wings' new way in, by the owner's words |
 | T4 | Its inside: the cockpit, the pod room, the hold, their doors, the rings' plate, their light | the plan's rooms, seen | Done, 2026-12-27, made again by the owner's words ("Its inside again", "Its lines", above), looked at room by room in the Model Viewer. Not in it: the second door at the end of the hatch's passage, the rings' plate raised and lit |
-| T4b | Its surfaces ("Its surfaces", above): the signs with real depth, gold, steel and floor as real metals, the hull, its lines and its inlays in more detail | each room and the outside looked at from close and from far, its cost timed | In hand, 3D design, since 2026-12-27 |
+| T4b | Its surfaces ("Its surfaces", above): the signs with real depth, gold, steel and floor as real metals, the hull, its lines and its inlays in more detail | each room and the outside looked at from close and from far, its cost timed | Done, 2026-12-27, looked at in the Model Viewer room by room and from outside, near and far; its cost a frame still to be timed (3D design) |
 | T5 | It stands by the gate, on its left side, as the jumper does on its right: solid, walked round and in, its doors opening and shutting as they do in the Model Viewer. Not flown, no sound yet | one walks in by its hatch and through to its cockpit | Asked on 2026-12-27, for Game - Spaceships; not begun |
 | T6 | Flown as the jumper is, from its seat; heard | flown from its seat | Waits for the owner's word |
 

@@ -33,7 +33,7 @@ The Tel'tak's model, the Goa'uld cargo ship (the owner, 2026-12-27; its plan: [t
 
 **Door**: `forms::teltak`: `make_teltak` (a level of detail in, a `forms::jumper::hull::Jumper` out: its inside is its `fore`, all that moves its `moved`), `size`; `moves::{Moves, Moved, place_of, goes, parted, stands_lower, WINGS, HATCH, DOOR}`; `shape::SCALE`; where one walks in it, `room::{FLOOR, UP, floors, section}`, `bulkhead::{DOOR, DOOR_HIGH}`, `hatch::doorway`; `writing::picture`; in the shaders `teltak_` alone, by a material's number (`mesh::mat`, 21 to 35).
 
-Door sum: `2212a5d2`
+Door sum: `fdc92c1e`
 
 ## In and out
 
@@ -52,7 +52,7 @@ the side ones are drawn onto the edge of the way in, each height by as much as i
 **Its inside**, its two sides each other's mirror, as wide as its hull and its wings on their way in leave it; its floor one and as low as its belly lets it, the cockpit's a deck 1.6 m over it (`room::UP`), a stair up to that: the shell of its rooms by their section at a few places (`room.rs`), the hatch's doorway cut in it, an alcove of that shape across from it (`hatch::alcove`); the wall with the hold's door in its middle (`bulkhead.rs`), `pod_room.rs`, `hold.rs`, `cockpit.rs` with its `console.rs`, all of flat pieces, plated bars, boards and borders (`fit.rs`). The windshield is a sheet of its own, set back under the roof's edge (`shape::PANE`), in a frame of flat pieces (`framing`), the room's front made on to it from within.
 **Its surfaces** (the owner, 2026-12-27: "more detailed, use of pbr/parallax to give the hieroglyphs some depth etc, right now it looks too "cartoony""): each place is worked out to a `Skin_`: its colour, its way out, how rough, how much of a metal, how open to the light all round and to a lamp's; one sum lights them all, outside (`hullLit_`) and in (`roomed_`): what falls on it, what it gives back of the lamps and the star (`lobe_`), of the sky or the room (`mirrors_`). Its hull (`hullStone_`): soft patches, streaks, pits; any worked metal (`worked_`): duller in patches, its plate's edges rubbed bare (`rim_`), which the mesh tells by how far in from them a place is (`Fit::plate`); its engraved lines round over (`skinRidge_`, `mat::RIDGE`: how far off a line's middle, `sheet.rs`); dark glass, stone, a polished floor of slabs. Every detail goes out, to its mean, as a pixel gets as wide as it: nothing shimmers from afar (looked at, no test).
 **Seen into, never cut** (the owner, the same day: "Don't actually cut the hieroglyphs in 3D polygons, use parallax"): the walls are flat; `relief_` follows the look down through how high the signs (`script_`) or a border's leaves (`borderLeaves_`) stand, 7.5 mm, then asks how it slopes there, whether what stands by it hides the strongest lamp, how open it is. The side windows' bars over their pane (`barsDeep_`) and the inlays' grooves by one such step.
-**Its inside's light**: thirteen lamps at places of the ship's own by `u_power` (`LAMPS_`, `roomLit_`), the hold's six kept to it by its wall, the day by how much one sees of the windshield and the open hatch, the sun by its deep shade over `Jumper::lightable`; a polished face gives back the room as a box of gold walls, pods and dark (`roomSeen_`), the floor the open hatch as well (`hatchBack_`); darker by the foot of a wall (`roomOpen_`).
+**Its inside's light**: thirteen lamps at places of the ship's own by `u_power` (`LAMPS_`, `roomLit_`), the hold's six kept to it by its wall, the day by how much one sees of the windshield and the open hatch, the sun by its deep shade over `Jumper::lightable`; a polished face gives back the room as a box of gold walls, pods and dark (`roomSeen_`), the floor the open hatch as well (`hatchBack_`); darker by the foot of a wall (`roomOpen_`). Dim by day, as the owner likes it ("the darker lighting was good", 2026-12-27).
 **Straight is straight** (the owner's words): the canopy's side is two flat plates with their windows sunk in them (`shape::sides`, `Fit::glazed`), apart from any net; the measured places of the hull's long edges lie on one clean curve each.
 **Marks** (`marks.rs`) are in shares of their sheet, 0 to 1 each way: straight in shares is not straight in space where a sheet bends, so what must be is told by several places.
 **Its patterns** (`teltak.wgsl`): the gold of two kinds: on its back, its nose and part of its ridge, three-cornered plates parted by grooves, as leaded glass (`mat::PLATES`, `leaded_`); elsewhere rounds of bent strokes one over another, straight bars across them (`mat::GOLD`, `inlay_`); the signs of its side windows strokes on a net; the writing inside twenty-six hieroglyphs of our own drawing in upright columns (`writing.rs`, a picture of how far in from its edge each place is, that `desk::shipped` lays in the jumper's glyphs' second byte; `script_` begins each column at a sign of its own).
@@ -79,7 +79,7 @@ The jumper is one tube, unrolled; this hull has no such axis, and its edges are 
 
 ## Cost
 
-None in play. Its triangles, by level: some 155,000, 77,000, 28,000, 6,900.
+None in play. Its triangles, by level: some 152,000, 77,000, 28,000, 6,900: its walls' signs and leaves are none of them.
 
 ## State
 
