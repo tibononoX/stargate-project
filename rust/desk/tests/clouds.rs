@@ -33,7 +33,7 @@ fn they_come_with_the_switch_and_go_with_it() {
     let size = if bench::timing() { [2560, 1440] } else { [640, 360] };
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let from = From { place: [0.0, 0.0, 3e6, 0.0, 75.0], hour: Some(12.0), now: Some(NOW), ..From::default() };
+    let from = From { place: [45.0, 0.0, 2.5e6, 0.0, 75.0], hour: Some(13.0), now: Some(NOW), ..From::default() };
     let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, (size, common::PLAIN), trust).expect("a world");
     flown.settled(&card, &pool, &mut scene).expect("settled");
     let bare = frames(&card, &pool, &mut flown, &mut scene, 4);
@@ -50,7 +50,9 @@ fn they_come_with_the_switch_and_go_with_it() {
         std::thread::sleep(Duration::from_millis(2));
     }
     println!("there after {:.1} s", began.elapsed().as_secs_f64());
-    (0..100).for_each(|_| drop(flown.frame(&card, &pool, &mut scene, 0.02).expect("a frame")));
+    for _ in 0..100 {
+        flown.frame(&card, &pool, &mut scene, 0.02).expect("a frame");
+    }
     let clouded = frames(&card, &pool, &mut flown, &mut scene, 4);
     let more = apart(&bare, &clouded);
     if let Some(before) = before {

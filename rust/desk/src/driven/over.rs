@@ -159,7 +159,10 @@ pub fn waits(f: &Flown) -> Option<String> {
     if f.remade.waits() {
         return Some("this world, made again from what was saved".into());
     }
-    let all: Vec<&str> = f.waited().iter().filter(|w| w.0).map(|w| w.1).collect();
+    let mut all: Vec<&str> = f.waited().iter().filter(|w| w.0).map(|w| w.1).collect();
+    if f.clouded.waits() {
+        all.push("its clouds");
+    }
     (!all.is_empty()).then(|| all.join("; "))
 }
 /// A loading screen's step.

@@ -19,12 +19,49 @@ const FROM: [f64; 2] = [18_000.0, 45_000.0];
 const COMES: f64 = 1.5;
 
 type Weather = (Arc<Placed>, Made);
+/// Its shapes on the threads: their parts, those done, then the whole of them.
+#[derive(Default)]
+struct Shaping {
+    asked: Vec<Asked<Vec<[f32; 4]>>>,
+    done: Vec<Vec<[f32; 4]>>,
+    whole: Option<Asked<Vec<u8>>>,
+}
+impl Shaping {
+    /// The whole block, once it is there; asked for by the first call.
+    fn beat(&mut self, pool: &Pool) -> Option<Vec<u8>> {
+        if let Some(whole) = &mut self.whole {
+            match whole.take() {
+                State::Done(b) => return Some(b),
+                State::Failed => *self = Shaping::default(),
+                State::Waiting => {}
+            }
+            return None;
+        }
+        if self.asked.is_empty() {
+            self.asked = (0..shapes::PARTS).map(|k| pool.ask(Need::Ahead, move |_| shapes::part(shapes::SIDE, k))).collect();
+        }
+        // (Taken in their order.)
+        while let Some(next) = self.asked.get_mut(self.done.len()) {
+            match next.take() {
+                State::Done(p) => self.done.push(p),
+                State::Failed => {
+                    *self = Shaping::default();
+                    return None;
+                }
+                State::Waiting => return None,
+            }
+        }
+        let parts = std::mem::take(&mut self.done);
+        self.whole = Some(pool.ask(Need::Ahead, move |_| shapes::made(&parts)));
+        None
+    }
+}
 #[derive(Default)]
 pub struct Clouded {
     pub on: bool,
     /// Its shapes, the same on every world.
     shapes: Option<Arc<Vec<u8>>>,
-    shaping: Option<Asked<Vec<u8>>>,
+    shaping: Shaping,
     weather: Option<Weather>,
     making: Option<Asked<Weather>>,
     came: f64,
@@ -60,6 +97,10 @@ impl Clouded {
     pub fn switched(on: bool) -> Clouded {
         Clouded { on, ..Clouded::default() }
     }
+    /// Whether this world has some, not all come yet.
+    pub(crate) fn waits(&self) -> bool {
+        self.on && self.wet.as_ref().is_some_and(|w| w.1 > 0.0) && self.came < 1.0
+    }
     fn wet(&mut self, place: &Arc<Placed>) -> f64 {
         if self.wet.as_ref().is_none_or(|(p, _)| !Arc::ptr_eq(p, place)) {
             self.wet = Some((place.clone(), wet(place)));
@@ -68,11 +109,7 @@ impl Clouded {
     }
     fn shapes(&mut self, pool: &Pool) -> Option<Arc<Vec<u8>>> {
         if self.shapes.is_none() {
-            match self.shaping.get_or_insert_with(|| pool.ask(Need::Ahead, |_| shapes::made(shapes::SIDE))).take() {
-                State::Done(b) => self.shapes = Some(Arc::new(b)),
-                State::Failed => self.shaping = None,
-                State::Waiting => {}
-            }
+            self.shapes = self.shaping.beat(pool).map(Arc::new);
         }
         self.shapes.clone()
     }
@@ -99,7 +136,7 @@ impl Clouded {
         // (Made on a world with no clouds of its own too: for those of the worlds in its sky.)
         let shapes = if self.on { self.shapes(pool) } else { None };
         if wet <= 0.0 {
-            *self = Clouded { on: self.on, shapes: self.shapes.take(), shaping: self.shaping.take(), wet: self.wet.take(), ..Clouded::default() };
+            *self = Clouded { on: self.on, shapes: self.shapes.take(), shaping: std::mem::take(&mut self.shaping), wet: self.wet.take(), ..Clouded::default() };
             return if scene.clouds_has() { scene.clouds_gone(&card.device) } else { Ok(()) };
         }
         if let Some(why) = scene.clouds_failed() {

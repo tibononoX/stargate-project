@@ -56,7 +56,7 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool) -> Cloud_ {
   let small: f32 = 1.0 - smoothstep(2.0, 14.0, px);
   let blur: f32 = smoothstep(12.0, 50.0, px);
   // (Fair weather's heaps stand in cells, in groups; a front's sheets are soft and torn; a tower is a few heaps grown together.)
-  let fair: f32 = evened_(0.15 * masses.x + 0.3 * groups.x + 0.3 * heaps.y + 0.17 * heaps.w + 0.08 * edges.x, sqrt(0.112 + 0.125 * small));
+  let fair: f32 = evened_(0.15 * masses.x + 0.3 * groups.x + 0.3 * heaps.y + 0.11 * heaps.w + 0.08 * edges.x, sqrt(0.112 + 0.109 * small));
   let sheet: f32 = evened_(0.35 * masses.z + 0.3 * groups.z + 0.2 * heaps.x + 0.1 * heaps.w + 0.05 * edges.w, sqrt(0.212 + 0.052 * small));
   let grown: f32 = evened_(0.45 * groups.x + 0.35 * heaps.x + 0.12 * heaps.w + 0.08 * edges.x, sqrt(0.202 + 0.143 * small));
   let l: vec2f = cut_(low, fair, 0.55, blur);
@@ -96,25 +96,18 @@ fn cloudAt_(d: vec3f, px: f32, whole: bool) -> Cloud_ {
 }
 
 // How thick each kind is there, as light meets it (its optical depth): low, middle, high, towers; the thin edges of it thin.
-fn thickness_(c: Cloud_) -> vec4f { return vec4f(60.0, 80.0, 2.4, 180.0) * clouded_.thick * c.deep * sqrt(c.deep); }
-// How much of what lies under them shows through, seen at such a slant (the cosine).
-fn opens_(c: Cloud_, slant: f32) -> f32 {
-  let left: vec4f = 1.0 - c.covers * (1.0 - exp(-thickness_(c) / max(slant, 0.08)));
-  return left.x * left.y * left.z * left.w;
+fn thickness_(c: Cloud_) -> vec4f { return vec4f(75.0, 95.0, 2.4, 180.0) * clouded_.thick * pow(max(c.deep, vec4f(0.0)), vec4f(1.25)); }
+// How much of the place any of them covers.
+fn anyOf_(c: Cloud_) -> f32 {
+  let free: vec4f = 1.0 - c.covers;
+  return 1.0 - free.x * free.y * free.z * free.w;
 }
 // How thick it is where there is any.
-fn thickHere_(c: Cloud_) -> f32 {
-  let free: vec4f = 1.0 - c.covers;
-  return dot(c.covers, thickness_(c)) / max(1.0 - free.x * free.y * free.z * free.w, 0.02);
-}
+fn thickHere_(c: Cloud_) -> f32 { return dot(c.covers, thickness_(c)) / max(anyOf_(c), 0.02); }
 // What so thick a cloud sends back of a light so high over it (its cosine): two streams, 0.86 of it going on ahead at each droplet.
 fn sentBack_(thick: f32, mu: f32) -> f32 {
   let on: f32 = 0.14 * thick;
   return clamp((on + (0.6667 - mu) * (1.0 - exp(-thick / max(mu, 0.02)))) / (1.3333 + on), 0.0, 1.0);
 }
-// What it lets through to the land, all in all.
-fn letThrough_(c: Cloud_, mu: f32) -> f32 {
-  let free: vec4f = 1.0 - c.covers;
-  let any: f32 = 1.0 - free.x * free.y * free.z * free.w;
-  return 1.0 - any * sentBack_(thickHere_(c), mu);
-}
+// What it lets through, all in all: down to the land, or of the land up to the eye. (A droplet sends most of a light on ahead: a thin cloud takes little from bright ice.)
+fn letThrough_(c: Cloud_, mu: f32) -> f32 { return 1.0 - anyOf_(c) * sentBack_(thickHere_(c), mu); }

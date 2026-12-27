@@ -70,13 +70,19 @@ fn evened(v: &[f32]) -> Vec<u8> {
     (0..BINS).for_each(|k| under[k + 1] += under[k]);
     v.iter().map(|x| ((under[bin(*x)] + under[bin(*x) + 1]) as f32 / (2 * v.len()) as f32 * 255.0 + 0.5) as u8).collect()
 }
-/// The block, its rows along x, then y, then z, a slice at a time by `each` (a pool's many hands, or one).
-pub fn made(side: usize) -> Vec<u8> {
+/// In so many parts it is made, each on a thread of its own.
+pub const PARTS: usize = 16;
+/// One part of the block, as its noises give it: its rows along x, then y, then z.
+pub fn part(side: usize, k: usize) -> Vec<[f32; 4]> {
     let point = |k: usize| of([k % side, k / side % side, k / (side * side)].map(|v| (v as f32 + 0.5) / side as f32));
-    let all: Vec<[f32; 4]> = (0..side.pow(3)).map(point).collect();
-    let mut out = vec![0; 4 * all.len()];
+    let each = side.pow(3) / PARTS;
+    (k * each..(k + 1) * each).map(point).collect()
+}
+/// The block, of all its parts in their order.
+pub fn made(parts: &[Vec<[f32; 4]>]) -> Vec<u8> {
+    let mut out = vec![0; 4 * parts.iter().map(Vec::len).sum::<usize>()];
     for c in 0..4 {
-        let one: Vec<f32> = all.iter().map(|p| p[c]).collect();
+        let one: Vec<f32> = parts.iter().flatten().map(|p| p[c]).collect();
         evened(&one).into_iter().enumerate().for_each(|(k, v)| out[4 * k + c] = v);
     }
     out
@@ -89,7 +95,7 @@ mod tests {
     /// As much of it lies over any height as that height leaves: a cover cut there covers what it says.
     #[test]
     fn a_cover_cut_out_of_it_covers_what_it_says() {
-        let block = made(32);
+        let block = made(&(0..PARTS).map(|k| part(32, k)).collect::<Vec<_>>());
         for c in 0..4 {
             for much in [0.1, 0.3, 0.5, 0.8] {
                 let over = block.iter().skip(c).step_by(4).filter(|v| f32::from(**v) / 255.0 > 1.0 - much).count();
