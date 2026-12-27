@@ -29,9 +29,48 @@ fn borderLeaves_(l: vec2f, size: vec2f, px: f32) -> f32 {
   let rail: f32 = smoothstep(0.045 * size.y + s, 0.045 * size.y - s, min(l.y, size.y - l.y));
   return mix(0.5, max(max(rim, blade), rail), smoothstep(0.30 * w, 0.10 * w, px));
 }
-fn high_(leafed: bool, l: vec2f, size: vec2f, px: f32) -> f32 {
-  if (leafed) {
+// The face of the console under its windshield: works of a machine, one side the other's mirror; three rows of plates, a narrow one by a wide one, each as high as it likes, a groove
+// between two; on each upright ribs, level bars between two posts, a chevron in a chevron, a frame in a frame, or a block with a slot in it.
+fn machine_(l: vec2f, size: vec2f, px: f32) -> f32 {
+  let x: f32 = abs(l.x - 0.5 * size.x) + 0.055;
+  let two: f32 = fract(x / 0.29) * 0.29;
+  let wide: bool = two > 0.11;
+  let cell: vec2f = vec2f(select(0.11, 0.18, wide), size.y / 3.0);
+  // (The wide ones' rows half a row off the narrow ones'.)
+  let row: f32 = l.y / cell.y + select(0.0, 0.5, wide);
+  let own: vec2f = inlayHash_(vec2f(2.0 * floor(x / 0.29) + select(0.0, 1.0, wide), floor(row)) + vec2f(17.0, 5.0));
+  let up: f32 = fract(row) * cell.y;
+  let q: vec2f = abs(vec2f(select(two, two - 0.11, wide), up) - 0.5 * cell);
+  let e: f32 = 0.0016 + 0.7 * px;
+  let kind: i32 = i32(5.0 * own.x);
+  var pitch: f32 = 0.036;
+  var at: f32 = q.x;
+  var solid: f32 = 0.0;
+  if (kind == 1) {
+    at = up;
+    solid = smoothstep(0.34 * cell.x - e, 0.34 * cell.x + e, q.x);
+  } else if (kind == 2) {
+    at = up + 0.75 * max(q.x - 0.012, 0.0);
+    pitch = 0.056;
+  } else if (kind == 3) {
+    at = max(q.x + 0.5 * (cell.y - cell.x), q.y) + 0.010;
+    pitch = 0.043;
+  } else if (kind == 4) {
+    let b: f32 = max(q.x - 0.32 * cell.x, q.y - 0.26 * cell.y);
+    solid = smoothstep(e, -e, b) * (1.0 - 0.8 * smoothstep(e, -e, max(q.x - 0.20 * cell.x, q.y - 0.05 * cell.y)));
+  }
+  let rib: f32 = smoothstep(0.27 * pitch + e, 0.27 * pitch - e, abs(fract(at / pitch) - 0.5) * pitch);
+  let edge: f32 = min(0.5 * cell.x - q.x, 0.5 * cell.y - q.y);
+  let high: f32 = (0.12 + 0.36 * own.y + 0.50 * max(select(rib, 0.0, kind == 4), solid)) * smoothstep(0.0035 - e, 0.0035 + e, edge);
+  return mix(0.42, high, smoothstep(0.030, 0.011, px));
+}
+// Which is cut there: the walls' signs, a border of leaves (1), the console's works (2).
+fn high_(cut_: i32, l: vec2f, size: vec2f, px: f32) -> f32 {
+  if (cut_ == 1) {
     return borderLeaves_(l, size, px);
+  }
+  if (cut_ == 2) {
+    return machine_(l, size, px);
   }
   return script_(l, px);
 }
@@ -44,16 +83,16 @@ struct Relief_ {
   open: f32,
 }
 const DEEP_: f32 = 0.0075;
-fn relief_(leafed: bool, l: vec2f, size: vec2f, px: f32, w: SkinWays_, n: vec3f, v: vec3f, lamp: vec3f) -> Relief_ {
+fn relief_(cut_: i32, l: vec2f, size: vec2f, px: f32, w: SkinWays_, n: vec3f, v: vec3f, lamp: vec3f) -> Relief_ {
   let near: f32 = smoothstep(0.0075, 0.0035, px);
   var at: vec2f = l;
   if (near > 0.0) {
     let way: vec2f = -shifts_(w, v, n) * DEEP_ * near;
-    var gap: f32 = 1.0 - high_(leafed, l, size, px);
+    var gap: f32 = 1.0 - high_(cut_, l, size, px);
     var gone: f32 = 0.0;
     for (var k: i32 = 1; k <= 9; k++) {
       let t: f32 = f32(k) / 9.0;
-      let next: f32 = 1.0 - t - high_(leafed, l + way * t, size, px);
+      let next: f32 = 1.0 - t - high_(cut_, l + way * t, size, px);
       if (next <= 0.0) {
         gone += (t - gone) * gap / max(gap - next, 1e-4);
         break;
@@ -63,43 +102,46 @@ fn relief_(leafed: bool, l: vec2f, size: vec2f, px: f32, w: SkinWays_, n: vec3f,
     }
     at = l + way * gone;
   }
-  let high: f32 = high_(leafed, at, size, px);
+  let high: f32 = high_(cut_, at, size, px);
   let e: f32 = max(0.0011, 0.75 * px);
   let ex: vec2f = vec2f(e / max(length(w.along), 1e-5), 0.0);
   let ey: vec2f = vec2f(0.0, e / max(length(w.up), 1e-5));
-  let slope: vec2f = vec2f(high_(leafed, at + ex, size, px) - high_(leafed, at - ex, size, px), high_(leafed, at + ey, size, px) - high_(leafed, at - ey, size, px)) * DEEP_ / (2.0 * e);
+  let slope: vec2f = vec2f(high_(cut_, at + ex, size, px) - high_(cut_, at - ex, size, px), high_(cut_, at + ey, size, px) - high_(cut_, at - ey, size, px)) * DEEP_ / (2.0 * e);
   var lit: f32 = 1.0;
   if (near > 0.0) {
     let up: vec2f = shifts_(w, lamp, n) * DEEP_ * (1.0 - high);
     for (var k: i32 = 1; k <= 5; k++) {
       let t: f32 = f32(k) / 5.0;
-      lit = min(lit, 1.0 - smoothstep(0.02, 0.30, high_(leafed, at + up * t, size, px) - mix(high, 1.0, t)));
+      lit = min(lit, 1.0 - smoothstep(0.02, 0.30, high_(cut_, at + up * t, size, px) - mix(high, 1.0, t)));
     }
     lit = mix(1.0, lit, near);
   }
   // (Low, and high things by it: little of the light all round gets there.)
-  let by: f32 = high_(leafed, at, size, max(px, 0.0065));
+  let by: f32 = high_(cut_, at, size, max(px, 0.0065));
   return Relief_(high, slope, lit, clamp(1.0 - 0.62 * (1.0 - high) * (0.45 + 0.9 * by), 0.25, 1.0));
 }
 
 // Its lamps: where each is, how strong. The hold's two and the four on its end walls; the pod room's two and the one on its pods; the cockpit's two; the passage's to its hatch, the
-// alcove's.
-const LAMPS_: array<vec4f, 13> = array<vec4f, 13>(vec4f(1.50, 4.75, -2.30, 7.20), vec4f(-1.50, 4.75, -2.30, 7.20), vec4f(0.98, 2.92, -0.05, 0.12), vec4f(-0.98, 2.92, -0.05, 0.12), vec4f(1.39, 2.92, -4.36, 0.12), vec4f(-1.39, 2.92, -4.36, 0.12), vec4f(0.0, 5.35, 1.10, 5.90), vec4f(0.0, 5.35, 3.30, 5.90), vec4f(0.0, 4.90, 1.70, 2.60), vec4f(0.0, 5.60, 7.10, 9.0), vec4f(0.0, 4.05, 8.95, 0.90), vec4f(-2.44, 3.95, 2.94, 1.0), vec4f(2.20, 3.95, 2.94, 0.80));
+// alcove's; the strip along its front console, lit from as near along it as one is.
+const LAMPS_: array<vec4f, 14> = array<vec4f, 14>(vec4f(1.50, 4.75, -2.30, 7.20), vec4f(-1.50, 4.75, -2.30, 7.20), vec4f(0.98, 2.92, -0.05, 0.12), vec4f(-0.98, 2.92, -0.05, 0.12), vec4f(1.39, 2.92, -4.36, 0.12), vec4f(-1.39, 2.92, -4.36, 0.12), vec4f(0.0, 5.35, 1.10, 5.90), vec4f(0.0, 5.35, 3.30, 5.90), vec4f(0.0, 4.90, 1.70, 2.60), vec4f(0.0, 5.60, 7.10, 9.0), vec4f(0.0, 4.05, 8.95, 0.90), vec4f(-2.44, 3.95, 2.94, 1.0), vec4f(2.20, 3.95, 2.94, 0.80), vec4f(0.0, 4.50, 9.88, 0.30));
+fn lampFrom_(k: i32, p: vec3f) -> vec3f {
+  return vec3f(select(LAMPS_[k].x, clamp(p.x, -0.66, 0.66), k == 13), LAMPS_[k].yz);
+}
 // Those a place gets light from: a wall stands between the hold and the rest.
 fn lampsBy_(p: vec3f) -> vec2i {
-  return select(vec2i(6, 13), vec2i(0, 6), p.z < 0.198);
+  return select(vec2i(6, 14), vec2i(0, 6), p.z < 0.198);
 }
 // What of one falls square on a face at a place. `power`: the hold's, the cockpit's.
 fn lampAt_(k: i32, far: f32, power: vec2f) -> vec3f {
-  let tint: vec3f = select(select(vec3f(1.0, 0.89, 0.74), vec3f(1.0, 0.62, 0.48), k == 10), vec3f(0.50, 0.62, 1.0), k == 8);
-  return tint * select(power.x, power.y, k == 9 || k == 10) * LAMPS_[k].w / (select(0.5, 0.05, k > 1 && k < 6) + far);
+  let tint: vec3f = select(select(vec3f(1.0, 0.89, 0.74), vec3f(1.0, 0.62, 0.48), k == 10 || k == 13), vec3f(0.50, 0.62, 1.0), k == 8);
+  return tint * select(power.x, power.y, k == 9 || k == 10 || k == 13) * LAMPS_[k].w / (select(0.5, 0.05, (k > 1 && k < 6) || k == 13) + far);
 }
 // The way most of their light comes from at a place.
 fn lampMost_(p: vec3f) -> vec3f {
   var sum: vec3f = vec3f(0.0, 1e-4, 0.0);
   let by: vec2i = lampsBy_(p);
   for (var k: i32 = by.x; k < by.y; k++) {
-    let d: vec3f = LAMPS_[k].xyz - p;
+    let d: vec3f = lampFrom_(k, p) - p;
     let far: f32 = dot(d, d);
     sum += d / sqrt(max(far, 1e-4)) * lampAt_(k, far, vec2f(1.0)).x;
   }
@@ -118,7 +160,7 @@ fn roomLit_(p: vec3f, n: vec3f, v: vec3f, rough: f32, power: vec2f) -> RoomLit_ 
   let broad: f32 = sqrt(rough * rough + 0.03);
   let by: vec2i = lampsBy_(p);
   for (var k: i32 = by.x; k < by.y; k++) {
-    let d: vec3f = LAMPS_[k].xyz - p;
+    let d: vec3f = lampFrom_(k, p) - p;
     let far: f32 = dot(d, d);
     let way: vec3f = d / sqrt(max(far, 1e-4));
     let lit: vec3f = lampAt_(k, far, power);
@@ -128,6 +170,19 @@ fn roomLit_(p: vec3f, n: vec3f, v: vec3f, rough: f32, power: vec2f) -> RoomLit_ 
     all.shines += lit * (0.5 + far) / (1.9 + far) * lobe_(n, v, way, broad);
   }
   return all;
+}
+// The red ball before each of its seats (forms::teltak::cockpit), the one on a place's own side: its middle; the way its arm goes from it.
+fn ember_(p: vec3f) -> vec3f {
+  return vec3f(select(-0.6204, 0.6204, p.x > 0.0), 4.224, 9.7548);
+}
+const EMBER_ARM_: vec3f = vec3f(0.0, -0.394, 0.919);
+// Its light on a face at a place: none on what its cup hides from it.
+fn emberFalls_(p: vec3f, n: vec3f) -> vec3f {
+  let d: vec3f = ember_(p) - p;
+  let far: f32 = dot(d, d);
+  let way: vec3f = d / sqrt(max(far, 1e-4));
+  let out: f32 = smoothstep(0.55, 0.05, dot(-way, EMBER_ARM_)) * smoothstep(8.0, 8.8, p.z);
+  return vec3f(1.0, 0.13, 0.07) * 0.06 / (0.02 + far) * max(dot(n, way), 0.0) * out;
 }
 // What a polished face at a place gives back of the room along `r`, soft by how rough it is: the room as a box, its gold walls as high as they go, the pods, the dark over them, the floor;
 // each as light as the room's two lamps make it there.
@@ -144,7 +199,7 @@ fn roomSeen_(p: vec3f, r: vec3f, rough: f32, power: vec2f) -> vec3f {
   }
   if (up) {
     lo = vec3f(-1.95, 3.56, 4.37);
-    hi = vec3f(1.95, 6.00, 9.40);
+    hi = vec3f(1.95, 6.00, 9.95);
     lamps = vec2i(9, 9);
   }
   let d: vec3f = select(r, vec3f(1e-3), abs(r) < vec3f(1e-3));

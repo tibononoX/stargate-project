@@ -216,7 +216,9 @@ impl Shown {
         let alone = self.before < 2;
         (v.lit, v.backdrop) = (Some(self.lit()), if self.before == 1 { PALE } else { DARK });
         (v.reach, v.grown) = if alone { (Some(FAR_OFF), Grown::NONE) } else { (None, Grown::ALL) };
-        v.flown.widen(wide_for(v.scene.size()));
+        let [w, h] = v.scene.size().map(f64::from);
+        let as_high = |high: f64| 2.0 * ((high / 2.0).to_radians().tan() * w / h).atan().to_degrees();
+        v.flown.widen(self.model.views()[self.view].high.map_or_else(|| wide_for(v.scene.size()), |high| as_high(high) as f32));
         let stands = self.stands(v);
         self.posed(v, stands);
         let Some(stands) = stands else { return };
