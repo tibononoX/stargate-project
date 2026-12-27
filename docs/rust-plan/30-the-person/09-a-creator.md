@@ -6,7 +6,7 @@ Part of [the person made anew](../30-the-person.md). Added on 2026-12-27, on the
 
 **Yes, and it costs little once the body is MakeHuman's**: a person there is already a few numbers, so a creator is a screen over the maker of PE1. **How far: small first, grown twice, short of Starfield's depth.**
 
-- **When**: the first creator right after the clothes (PC1, after PE2), so that the first new person one plays is one's own.
+- **When**: after the steps of play (the owner, 2026-12-28: cosmetic things "part of the later end/polish steps"). Until then one picks the man or the woman (PE0).
 - **How far**: a dozen choices first; the face by its parts and one's way of walking later, each a step of its own, each decided after the one before has been played (choice 6).
 - **Not**: a slider for each of the body's 234 pairs of shapes (a face's are some of them), tattoos, make-up, a voice.
 - **Adults only, never undressed** ([part 6](06-the-parts.md), "What must hold"): the age, the chance and the seeds stay within adults, face, build and height together; no slider for intimate parts, MakeHuman's two for the chest left out with them; he wears his plain layer in the creator as everywhere.
@@ -72,11 +72,11 @@ By [UI_STYLE](../../UI_STYLE.md): one frame, a heading and rows parted by faint 
 
 ## The steps
 
-They follow PE2, and none holds another step of the plan back.
+They follow PE10, and none holds another step of the plan back.
 
 | | Step, and what the player gets | Hours | Waits on |
 |---|---|---|---|
-| PC1 | **The first creator.** One's own person: a starting face of twelve by seed, man or woman, skin, hair, eyes, build, height, age, cap; chance, undo; kept, and seen by others | 10 to 16 | PE2 |
+| PC1 | **The first creator.** One's own person: a starting face of twelve by seed, man or woman, skin, hair, eyes, build, height, age, cap; chance, undo; kept, and seen by others | 10 to 16 | PE10; better with PL |
 | PC2 | **The face by its parts.** Nose, jaw, cheeks, eyes, mouth, brows, ears: a few sliders each; beards; marks of age; twelve more hair shapes | 12 to 20 | PC1 played and liked |
 | PC3 | **One's way of walking, and persons kept.** Three or four sliders over the walk (the seven traits are there [C: `sim/src/person/style.rs` `TRAITS`]); several persons kept; a line of letters to give one to a friend | 8 to 12 | PC1; PE6 |
 
