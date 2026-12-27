@@ -49,11 +49,18 @@ fn the_jumper_is_drawn_by_the_gate() {
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
     let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
     f.settled(&card, &pool, &mut scene).expect("settled");
-    for _ in 0..30 {
+    // (Its shape is made by a job beside the frames: waited for, half a minute at most. Thirty frames were too few on a busy computer.)
+    let from = std::time::Instant::now();
+    for k in 0.. {
         f.step(&Asked { walks: true, yaw: f.at.yaw, pitch: f.at.pitch, ..Asked::default() });
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+        if k >= 30 && (scene.ship_has() || from.elapsed().as_secs() > 30) {
+            println!("the jumper there: {}, {k} frames, {:.1} s", f.ship.is_some(), from.elapsed().as_secs_f64());
+            break;
+        }
     }
-    assert!(f.ship.is_some() && scene.ship_has(), "parked and given to the scene");
+    assert!(f.ship.is_some(), "parked");
+    assert!(scene.ship_has(), "given to the scene");
     // (Sat in it, the view key: from outside it, behind it and over it.)
     f.sit();
     for k in 0..90 {
