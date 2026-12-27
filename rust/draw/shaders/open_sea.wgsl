@@ -1,4 +1,4 @@
-//! uses: bound, falls/shade, farPages, fromHigh, made/air, made/airFar, made/airNear, made/blocks, made/globe, made/inputs, made/sky, openSea, world
+//! uses: bound, falls/shade, farPages, fromHigh, made/air, made/airFar, made/airNear, made/blocks, made/globe, made/inputs, made/pieces, made/sky, openSea, world
 
 // In the place of the land's colour, where a tile holds nothing but open sea (pass/sort.wgsl): the sea's own rules (`openSea`), lit as the planet's ground is
 // (`litBy`), through the same air as the land's (made/pass_colour.wgsl's end, as it is there). Before, each of its pixels worked out all of its near land, then
@@ -59,7 +59,7 @@ fn main_() {
   let under: bool = page_.lies.w > 0.0 && max(20.0, first.stands.y) < -m.x && fr.u_mist.x + fr.u_mist.z <= 0.0;
   var floor_: f32 = fr.u_land.x;
   if (!select(first.told, under, held)) {
-    floor_ = reliefAt(v_q, vec2f(m.w * fr.u_land.y, ruggedAt(d, m)), px) + overAt(d, v_at.xz, m, px);
+    floor_ = craterFloor_(reliefAt(v_q, vec2f(m.w * fr.u_land.y, ruggedAt(d, m)), px) + overAt(d, v_at.xz, m, px), h, waterFrom(fetch_u_g(vec3i(p, 1), 0).y).x, m);
   }
   var g: vec4f;
   var high: f32 = fr.u_land.x;
