@@ -92,8 +92,8 @@ fn relHere_() -> vec3f {
 fn rockMet_(n: ptr<function, vec3f>, rel: vec3f, step_: f32, wide: ptr<function, f32>) {
   let far: f32 = length(rel);
   let way: vec3f = rel / far;
-  // (What fell from it, by its forms: soils.wgsl.)
-  let fell: f32 = fellBy_(pieceForm_, 0.0);
+  // (What fell from it.)
+  let fell: f32 = rubbleHere_(v_at.xz, 0.7 * far * step_);
   let steep: f32 = max(fell, smoothstep(1.3, 2.1, length((*n).xz) / max((*n).y, 0.05)));
   let seen: f32 = 0.7 * far * step_ / max(-dot(*n, way), 0.3);
   // (Seen from straight above, for the ground's kept paint, none: iceMet_.)

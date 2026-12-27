@@ -146,10 +146,10 @@ fn rockWallMet_(at: vec3f, way: vec3f, out_: vec3f, much: f32, px: f32) -> Broke
 }
 // What fell from it, in heaps under its bays (canyons.wgsl): boulders of every size, each turned its own way, its top aslant, its sides steep, the small ones between the great. As a
 // wall's blocks laid in beds they lay in courses, a roof's tiles.
-const RUBBLE_: vec2f = vec2f(4.4, 1.5);
+const RUBBLE_: vec2f = vec2f(4.0, 1.3);
 struct Rubble_ { high: f32, falls: vec2f, own: f32 }
-// One of them over a place: how high, m; how it falls each way, a slope; its own number, 0 to 1. `size`: a cell, m.
-fn rubble_(p: vec2f, size: f32, n: i32) -> Rubble_ {
+// One of them over a place: how high, m; how it falls each way, a slope; its own number, 0 to 1. `size`: a cell, m; `least`: how small the smallest is, in cells.
+fn rubble_(p: vec2f, size: f32, least: f32, n: i32) -> Rubble_ {
   let g: vec2f = p / size - 0.5;
   let o: vec2f = floor(g);
   var met: Rubble_ = Rubble_(0.0, vec2f(0.0), 0.5);
@@ -160,10 +160,10 @@ fn rubble_(p: vec2f, size: f32, n: i32) -> Rubble_ {
     let b: vec3f = iceThree_(id, n + 1);
     let turn: vec2f = vec2f(a.z - 0.5, b.z - 0.5) + 0.001;
     let x: vec2f = turn / length(turn);
-    let q: vec2f = p / size - c - 0.5 - 0.7 * (a.xy - 0.5);
+    let q: vec2f = p / size - c - 0.5 - 0.6 * (a.xy - 0.5);
     let u: vec2f = vec2f(dot(q, x), dot(q, vec2f(-x.y, x.x)));
-    let r: f32 = mix(0.24, 0.62, b.x * b.x);
-    let long: f32 = mix(1.0, 1.6, a.x);
+    let r: f32 = mix(least, 0.64, b.x * b.x);
+    let long: f32 = mix(1.0, 1.35, a.x);
     // (Its top, its four sides, its corners broken off: the lowest of them.)
     let lean: vec2f = 0.9 * (vec2f(b.y, a.y) - 0.5);
     var high: f32 = r * (0.75 + 0.5 * b.y) + dot(lean, u);
@@ -188,13 +188,20 @@ fn rubble_(p: vec2f, size: f32, n: i32) -> Rubble_ {
   }
   return met;
 }
+// How much of the pixel such a heap is, by its forms, its edge torn: against its wall it ended by the land's own triangles, in teeth.
+fn rubbleHere_(p: vec2f, px: f32) -> f32 {
+  if (pieceForm_.x - pieceForm_.y < 0.05) {
+    return 0.0;
+  }
+  return fellBy_(pieceForm_, 1.7 * (same(p / 2.9, 7420) - 0.5) * (1.0 - lost(px, 2.9)) + 0.8 * (same(p / 1.0, 7421) - 0.5) * (1.0 - lost(px, 1.0)));
+}
 // The great ones there and, where none is, the small.
 fn rubbleAll_(p: vec2f, px: f32) -> Rubble_ {
-  let big: Rubble_ = rubble_(p, RUBBLE_.x, 7431);
+  let big: Rubble_ = rubble_(p, RUBBLE_.x, 0.28, 7431);
   if (big.high > 0.6 || lost(px, RUBBLE_.y) >= 1.0) {
     return big;
   }
-  let small: Rubble_ = rubble_(p, RUBBLE_.y, 7433);
+  let small: Rubble_ = rubble_(p, RUBBLE_.y, 0.46, 7433);
   if (small.high > big.high) {
     return small;
   }
@@ -212,7 +219,7 @@ fn rubbleMet_(at: vec3f, way: vec3f, out_: vec3f, much: f32, px: f32) -> Broke_ 
   var t: f32 = 0.0;
   var last: f32 = 0.0;
   for (var i: i32 = 0; i < 6; i++) {
-    let gap: f32 = most - min(most, seen * rubble_(at.xz + way.xz * t, RUBBLE_.x, 7431).high) - t * into;
+    let gap: f32 = most - min(most, seen * rubble_(at.xz + way.xz * t, RUBBLE_.x, 0.28, 7431).high) - t * into;
     if (gap <= 0.0) {
       // (Between the last step and this one, by how far each was from it.)
       t -= step_ * gap / min(gap - last, -1e-4);
@@ -240,7 +247,7 @@ var<private> rockTone_: vec3f = vec3f(1.0);
 fn rockTold_(p: vec2f, px: f32) -> f32 {
   rockTone_ = vec3f(1.0);
   // (What fell from it is its stone too, its edge torn where the last blocks lie in the grass.)
-  let ends: f32 = fellBy_(pieceForm_, 0.9 * (same(p / 2.3, 7420) - 0.5) * (1.0 - lost(px, 2.3)) + 0.5 * (same(p / 0.9, 7421) - 0.5) * (1.0 - lost(px, 0.9)));
+  let ends: f32 = rubbleHere_(p, px);
   let wall: f32 = max(rockWall_(p, px), ends);
   if (wall <= 0.0) {
     return wall;
@@ -249,7 +256,7 @@ fn rockTold_(p: vec2f, px: f32) -> f32 {
     // (Each boulder its own tone, dark between them.)
     let on: Rubble_ = rubbleAll_(p, px);
     let near: f32 = 1.0 - lost(px, RUBBLE_.x);
-    let own: f32 = 0.84 + near * (0.36 * (on.own - 0.5) + 0.12 - 0.5 * (1.0 - smoothstep(0.0, 0.45, on.high)));
+    let own: f32 = 0.84 + near * (0.36 * (on.own - 0.5) + 0.12 - 0.34 * (1.0 - smoothstep(0.0, 0.35, on.high)));
     rockTone_ = mix(vec3f(1.0), own * vec3f(1.0 + 0.06 * (on.own - 0.5), 1.0, 1.0 - 0.06 * (on.own - 0.5)), wall);
     return wall;
   }
