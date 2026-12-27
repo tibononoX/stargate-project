@@ -62,9 +62,10 @@ fn savannas_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
       let t: f32 = clamp(dot(f - a, way) / dot(way, way), 0.0, 1.0);
       let off: f32 = length(f - a - t * way) * wide;
       let met: f32 = smoothstep(0.0, 3.0, mix(into[me], max(into[to_], 1.0), t));
-      let half_: f32 = mix(9.0, 38.0, met) * mix(0.7, 1.4, some.x) * (0.4 + 0.6 * runs);
+      let half_: f32 = mix(8.0, 31.0, met) * mix(0.7, 1.3, some.x) * (0.4 + 0.6 * runs);
+      // (Gone within 64 m of its middle, as far as the points asked of reach: wider, it was cut along the net's lines, 2026-12-27.)
       hollow = max(hollow, runs * (1.0 - smoothstep(half_ - 3.0, half_ + 5.0, off)));
-      let slope_: f32 = runs * (1.0 - smoothstep(0.6 * half_, half_ + mix(26.0, 48.0, met), off));
+      let slope_: f32 = runs * (1.0 - smoothstep(0.6 * half_, min(half_ + mix(22.0, 34.0, met), 64.0), off));
       side = max(side, slope_);
       deep = max(deep, slope_ * mix(1.1, 3.0, met));
     }

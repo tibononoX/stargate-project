@@ -39,6 +39,12 @@ fn rag(p: vec2f, size: f32, s: f32) -> f32 {
   return 0.5 * sin_(p.x / size + 1.9 * sin_(p.y / (1.7 * size) + s) + s) + 0.5 * sin_(p.y / (0.83 * size) + 1.7 * sin_(p.x / (1.3 * size) - s) + 2.1 * s);
 }
 
+// How far out or in the edge of a pool or a fall so wide goes, a share of it, by bumps as big as it is: by bumps of 230 m alone a lake of lava 7 km across its middle was a disc
+// drawn with a compass from 100 km up (2026-12-27).
+fn fireBays_(p: vec2f, size: f32, at: f32) -> f32 {
+  return 0.15 * rag(p, 0.45 * size, at + 7.0) + 0.08 * rag(p, 0.16 * size, at + 9.0);
+}
+
 fn fireAt(q: vec3f, px: f32) {
   fireYears_ = 1000000000.0;
   fireAsh_ = 0.0;
@@ -120,7 +126,7 @@ fn fireAt(q: vec3f, px: f32) {
       }
     }
     if (live_ && ash_.w == 0.0 && crater > 0.0) {
-      let e: f32 = 0.45 * crater * (1.0 + 0.12 * wide) - r;
+      let e: f32 = 0.45 * crater * (1.0 + 0.12 * wide + fireBays_(p, 0.45 * crater, at)) - r;
       fireMolten_ = max(fireMolten_, e);
       if (e > 0.0) {
         fireYears_ = 0.0;
@@ -128,7 +134,7 @@ fn fireAt(q: vec3f, px: f32) {
       }
     }
     if (live_ && C.w > 0.0) {
-      let far: f32 = ash_.x * (1.0 + 0.25 * wide);
+      let far: f32 = ash_.x * (1.0 + 0.25 * wide + fireBays_(p, ash_.x, at + 3.0));
       let to2: vec2f = ash_.yz;
       let down: f32 = dot(p, to2);
       let plume: f32 = length(vec3f(max(0.0, down) / 2.6, (p.y * to2.x - p.x * to2.y) / 0.5, min(0.0, down) * 3.0)) / far;

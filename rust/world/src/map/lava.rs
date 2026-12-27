@@ -30,6 +30,10 @@ struct Fire<'a> {
 pub(crate) fn rag(a: f64, b: f64, size: f64, s: f64) -> f64 {
     0.5 * sums::sin(a / size + 1.9 * sums::sin(b / (1.7 * size) + s) + s) + 0.5 * sums::sin(b / (0.83 * size) + 1.7 * sums::sin(a / (1.3 * size) - s) + 2.1 * s)
 }
+/// How far out or in the edge of a pool or a fall so wide goes, a share of it (`made/fire.wgsl` `fireBays_`).
+pub(crate) fn bays(a: f64, b: f64, size: f64, at: f64) -> f64 {
+    0.15 * rag(a, b, 0.45 * size, at + 7.0) + 0.08 * rag(a, b, 0.16 * size, at + 9.0)
+}
 /// A soft noise over its flows, 0 to 1 (`made/fire.wgsl` `lavaSoft_`).
 fn soft(p: [f64; 2], size: f64, salt: f64) -> f64 {
     let g = p.map(|v| v / size + salt);
@@ -62,7 +66,7 @@ impl<'a> Fire<'a> {
         let wide = rag(a, b, 230.0, at) * 0.6 + rag(a, b, 87.0, at + 4.1) * 0.4;
         let fray = rag(a, b, 41.0, at + 1.3) * 0.6 + rag(a, b, 13.0, at + 2.9) * 0.4;
         let lava = self.drawn.flows.iter().flatten().any(|f| f.covers(a, b, wide, fray));
-        let lake = self.drawn.erupts() && self.crater > 0.0 && LAKE * self.crater * (1.0 + 0.12 * wide) - r > 0.0;
+        let lake = self.drawn.erupts() && self.crater > 0.0 && LAKE * self.crater * (1.0 + 0.12 * wide + bays(a, b, LAKE * self.crater, at)) - r > 0.0;
         let [x, y, field] = self.of.spring;
         let springs = field > 0.0 && field * (1.0 + 0.14 * rag(a, b, 37.0, at)) - long([a - x, b - y]) >= 0.0;
         !lava && !lake && !springs && self.ash(a, b, r, (wide, fray)) < 0.3
@@ -77,7 +81,7 @@ impl<'a> Fire<'a> {
         if !self.of.active || !self.of.ashy {
             return 0.0;
         }
-        let far = self.drawn.ash * (1.0 + 0.25 * wide);
+        let far = self.drawn.ash * (1.0 + 0.25 * wide + bays(a, b, self.drawn.ash, f64::from(self.of.seed % 89) + 3.0));
         let (s, c) = sums::sin_cos(self.drawn.wind);
         let down = a * c + b * s;
         let plume = long([down.max(0.0) / PLUME.0, (b * c - a * s) / PLUME.1, down.min(0.0) * 3.0]) / far;

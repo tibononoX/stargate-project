@@ -3,7 +3,7 @@ use base::num::V4;
 use base::sums::{round, sin_cos};
 
 use crate::map::fire::{Drawn, FLOWS, LiveFire, NO_LAVA, POOL_STEP as STEP, POOLS, REACH, TURNS, across_at};
-use crate::map::lava::{LAKE, rag};
+use crate::map::lava::{LAKE, bays, rag};
 use crate::map::ways::{V3, dot, long};
 
 /// How many volcanoes a place may have by it; the rows of four one takes: its own, its flows' two each, its pools' a half each.
@@ -70,7 +70,7 @@ impl Fire {
         let wide = rag(a, b, 230.0, at) * 0.6 + rag(a, b, 87.0, at + 4.1) * 0.4;
         let fray = rag(a, b, 41.0, at + 1.3) * 0.6 + rag(a, b, 13.0, at + 2.9) * 0.4;
         let flows = self.drawn.flows.iter().flatten().filter(|f| f.years <= 0.0).map(|f| f.molten(a, b, wide, fray)).fold(-1e5, f64::max);
-        if self.active && self.crater > 0.0 && self.drawn.erupts() { flows.max(LAKE * self.crater * (1.0 + 0.12 * wide) - long([a, b])) } else { flows }
+        if self.active && self.crater > 0.0 && self.drawn.erupts() { flows.max(LAKE * self.crater * (1.0 + 0.12 * wide + bays(a, b, LAKE * self.crater, at)) - long([a, b])) } else { flows }
     }
     fn put(&self, q: V3, to: &mut [V4<f32>]) {
         let mut row = |k: usize, v: [f64; 4]| to[k] = V4::from(v.map(|v| v as f32));
