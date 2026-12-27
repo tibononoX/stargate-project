@@ -56,7 +56,9 @@ impl Thing {
         let [least, more] = lying.sized(kind);
         // (A stone's are by its world's law, not by its kind's: a metre, its ball's own.)
         let size = if least + more > 0.0 { least + more / 2.0 } else { 1.0 };
-        Some(Thing { size, middle: ball.centre.map(|c| c * size), radius: ball.radius * size })
+        // (Seen alone, a stone shows what its ground hides too, about as much as what is over it: its middle is at that ground, not its ball's over it.)
+        let middle = if forms::things::stone_of(kind).is_some() { [0.0; 3] } else { ball.centre.map(|c| c * size) };
+        Some(Thing { size, middle, radius: ball.radius * size })
     }
 }
 

@@ -46,11 +46,22 @@ impl Bench {
     /// Its picture once its level is made and its edges are smooth, its first row the lowest.
     fn drawn(&mut self) -> Vec<u8> {
         self.shown.arrived();
-        // (Its level of detail made on the pool meanwhile, a second at most.)
+        // (Its level of detail made on the pool meanwhile: waited for till something is there, some ten seconds at most; then for its edges.)
+        let backdrop = self.view.backdrop.map(|c| (c * 255.0).round() as u8);
+        for _ in 0..100 {
+            self.frames(2);
+            if self.picture().chunks_exact(4).any(|q| (0..3).any(|c| q[c].abs_diff(backdrop[c]) > 1)) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
         for _ in 0..12 {
             self.frames(2);
             std::thread::sleep(std::time::Duration::from_millis(20));
         }
+        self.picture()
+    }
+    fn picture(&self) -> Vec<u8> {
         draw::pictures::read(&self.card.device, &self.card.queue, self.view.scene.picture()).unwrap()
     }
 }
@@ -59,6 +70,10 @@ impl Bench {
 /// show it.
 #[test]
 fn every_model_is_drawn_alone_before_its_backdrop() {
+    // (A view is more than a test's own thread has room for.)
+    std::thread::Builder::new().stack_size(8 << 20).spawn(each_model).expect("a thread").join().expect("passed");
+}
+fn each_model() {
     let Some(mut b) = Bench::new() else { return };
     let all = kinds(&b.view);
     println!("its things: {all:?}");
