@@ -36,7 +36,9 @@ Part of [the suns](../19-the-suns.md). The owner, 2026-12-26: "take a jumper and
 5. **Done, 2026-12-26: a face for each**: hot stars, white dwarfs, the Wolf-Rayet's streaming gas, brown dwarfs' storms and bands, the dead stars' hot crust.
 6. **Done, 2026-12-26: felt**: the air of the star wavering on the glass, the hull shaking and its sound, stronger the lower. Whether one can die there stays in [the backlog](../../backlog/01-before-the-cutover.md) ("Dangerous stars").
 
-**What it costs**, timed alone, twice each, before and after (2026-12-26, 2560 x 1440, the sky's pass, ms): a yellow sun from 3 radii 2.5, now 2.7; from 1.75, 4.9, now 5.7; from 1.01 straight at it, the dearest there is, 8.3, now 10.9; its horizon from there 4.9, now 6.1; a Wolf-Rayet from 1.05 radii 1.7, now 4.4; a brown dwarf 2.0, now 7.0. Were it to be made cheaper: the heat's waver (`sunHaze_`, nine noises a pixel) and the mottling's nine sizes (`sunMottled_`) come first.
+**What it costs**, timed alone, twice each, before and after (2026-12-26, 2560 x 1440, the sky's pass, ms): a yellow sun from 3 radii 2.5, now 2.7; from 1.75, 4.9, now 5.7; from 1.01 straight at it, the dearest there is, 8.3, now 10.9; its horizon from there 4.9, now 6.1; a Wolf-Rayet from 1.05 radii 1.7, now 4.4; a brown dwarf 2.0, now 7.0.
+
+**Made cheaper, 2026-12-27, the same picture** (within 1 of 255 at every pixel): the search for a ground's cells was half of a brown dwarf's time, and is told out with no loop (`sunBoil_`, close.wgsl). Timed alone, twice, four builds in turn, the sky's pass, ms: a brown dwarf from 1.05 radii 7.0, now 4.9 (155 frames a second); a yellow sun from 1.01 straight at it 10.9, now 6.7 (119). Left of a brown dwarf's: its mottling 1.0, its heat's waver 0.9, its cells 1.4, the rest 1.5. Tried and left out: leaving a search's cells by groups inside a loop (5.85), a table of them (5.6), each asked for before it is worked out (5.2), three noises of the waver on the same corners (0.1 less); the waver's finest size gone and one size of cells over more of the view (0.45 less), as that takes some of its finest shimmer.
 
 ## How each is to be built
 
