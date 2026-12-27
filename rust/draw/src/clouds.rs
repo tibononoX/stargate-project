@@ -86,6 +86,10 @@ impl Scene {
     pub fn clouds_has(&self) -> bool {
         self.clouds.map.is_some()
     }
+    /// Whether the next frame draws them.
+    pub fn clouds_drawn(&self) -> bool {
+        self.clouds.drawn()
+    }
     /// What was wrong with its map's programs, if anything.
     pub fn clouds_failed(&self) -> Option<&str> {
         self.clouds.map.as_ref().and_then(|m| m.failed())
