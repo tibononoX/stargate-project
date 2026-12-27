@@ -36,11 +36,19 @@ A second of play is a second of the star's: its boiling, its small eruptions, it
 
 For the stars that boil, by how stirred each is: a quiet one has few regions, a red dwarf many. Not for the hot ones, the giants' faint skin, the dead, the brown dwarfs, till the owner says.
 
-## Where it stands (2026-12-27, 04:40)
+## Built and looked at (2026-12-27)
 
-**A draft, neither built nor looked at when it was committed**: steps 1 to 5 are written, none of them tried. Not to be merged yet.
-- `draw/shaders/life.wgsl` (new): `sunLives_` (a cell's life by its size), `sunPlace_` and `sunReach_` (the regions, on its spots and its arches' feet), `sunRestless_`, `sunFilaments_`, `sunBursts_` and `sunSmall_` (the eruptions, three sizes), `sunAlive_` (all of that on its ground), `sunFans_`.
-- `draw/shaders/close.wgsl`: `sunDrawn_` calls `sunAlive_`, `sunArches_` calls `sunFans_` and has the glow past the edge; every size of its ground goes by `sunLives_`.
-- `SunTold::pace` (`world/src/sky/faces.rs`, `SunFace::pace`; `suns_told.wgsl`); its arches are 6 to 14, from 3 to 9. A flare's loops (`rules/src/face.rs`, `Flares::rained`) and the small rains (`rules/src/showers.rs`) go in real time.
+All five parts are drawn (`draw/shaders/life.wgsl`; what is told: `SunFace::pace`, `world/src/sky/faces.rs`). In the open copy, a yellow sun (world 3000) and a red dwarf (5046), whole and from low down. What the first look taught:
+- **Nothing shone, for want of room.** Our ground lay at 174 of 255, the brightest there could be 1.17 times that; the Sun's picture has its ground at 79 and goes to 2.6 times. So the ground of a star that lives is held down to some 0.3 of what it was, its dark places wider and deeper, and
+  what burns rises out of it. Its middle light in the view is 122 now.
+- **Each colour from one fire**: the fans were salmon over gold; they have the tone of the hot ground (`sunFanned_`). A spot's pale ring is as dark as the ground about it.
+- **Small eruptions of five sizes**, for each height one flies at: two seen from afar, the wider for some half an hour, the narrower a quarter; then of some four minutes, one, and seconds.
 
-**Next**: build it (`hold.sh`, in the suns' build folder, holds one copy open for its shaders to be tried); look at a yellow sun whole and from close, a red dwarf, a brown dwarf and a giant, which should look as before; take the measures of ours beside the Sun's (`ref/ours.mjs`, there too); time it alone against `timed/before.exe`; then the tests (`rules` faces, `desk` suns), the systems' page (`life.wgsl` is not named there yet), and to `merging`.
+| | The Sun | Ours, the yellow one whole |
+|---|---|---|
+| A tenth of its ground under, over | 0.68, 1.49 | 0.78, 1.23 |
+| Past its edge: 1.0, 1.06, 1.1, 1.15 radii | 1.42, 1.04, 0.63, 0.38 | 1.09, 1.02, 0.81, 0.59 |
+
+Its contrast is less than the picture's on purpose: that is far ultraviolet, in which a sun's ground is nearly black; ours is to stay a star to the eye.
+
+**Next**: the last tuning, its tests, its time against the build before it (`timed/before.exe` in the suns' build folder), and to `merging`.
