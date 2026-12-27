@@ -80,7 +80,7 @@ pub fn sun_view(sun: V3, ship: &Jumper, turn: f64) -> [f32; 16] {
     let right = if flat > 1e-3 { [sun[2] / flat, 0.0, -sun[0] / flat] } else { [1.0, 0.0, 0.0] };
     let up = [sun[1] * right[2] - sun[2] * right[1], sun[2] * right[0] - sun[0] * right[2], sun[0] * right[1] - sun[1] * right[0]];
     let rows = [right, up, [-sun[0], -sun[1], -sun[2]]];
-    let corners = lightable(turn);
+    let corners = ship.lightable.unwrap_or_else(|| lightable(turn));
     let mut m = [0.0f32; 16];
     for (i, row) in rows.iter().enumerate() {
         let reach = |far: bool| (0..3).fold(0.0, |s, k| s + row[k] * corners[usize::from((row[k] > 0.0) == far)][k]);
