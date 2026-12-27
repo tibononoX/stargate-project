@@ -129,7 +129,17 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 
 And a canyon is no sight by its name (`view.rs` `is_it`), rightly from the plain, where one sees nothing of it: from its floor its walls are high land like any other, from its rim the ground falls away. There are few: 18 on seven of the worlds counted by [plan 25](25-erosion/03-the-steps.md); their walls are being given [their stone](20-the-ground/41-cliffs.md) (C3).
 
-First the measure: on so many worlds, how many valleys and canyons have ground under 1 degree on their floors, and what is seen from there. A wall that stands too near closes the view: along the valley is the way to look.
+**What the measure told** (2026-12-27, 40 worlds): on a valley's floor, as on its rim, 2 to 4 places in 100 are level by the ground as it is drawn, in four valleys of ten at least one of 40 tried; what refused them all was the guess by the small land's worst. The rivers' own lines were no help: kilometres off, for a map's own places had not been put back
+where its land is drawn. **That was a fault of the sights too**: lakes, peaks, glaciers, canyons, deltas, and the names of rivers and ranges on the jumper's glass, all told up to some 30 km from where they are. Mended at its root (`map/ways.rs` `laid`), held by a test: 11 lakes of 11 in water, half of the rivers' points on the river itself.
+
+**Built** (`worlds/hollows.rs`, `scenes.rs` `among_the_high`): the finest squares of the mountains read for their valleys and their drops. The 200 gates told again, GP4 with them:
+
+| The 138 gates whose seeds ask for a sight | A quarter under | Half under | A quarter over | 3.5 and more | Nothing over 3 degrees |
+|---|---|---|---|---|---|
+| GP3, GP5 | 2.22 | 3.49 | 4.89 | 68 | 42 |
+| With valleys, drops, glades and the sights where they are (GP4, GP8) | 2.66 | 4.30 | 5.62 | **81** | 27 |
+
+Of all 200, 119 are over what the best tenth of the old ones have (105 before); 25 of the 138 stand on ice, for 34; 39 have a glade; the steepest ground 1 degree.
 
 Scripts and tables: `F:/devWeb/stargate-build/wormhole/gates` (`gp3e.sh` builds and tells, `time.sh` times).
 
