@@ -146,7 +146,9 @@ pub(super) fn trace(p: &Painter, g: Rect, points: &[Point], of: fn(&Point) -> f3
 /// What each moment was, up to the last one at the right; a gap is left where two are further apart than `apart`, ms.
 fn curve(p: &Painter, g: Rect, points: &[(i64, f32)], apart: i64) {
     let Some(now) = points.last().map(|p| p.0) else { return };
-    let x = |at: i64| g.right() - (now - at) as f32 / SHOWN as f32 * g.width();
+    // (On whole pixels: two steps that share a part of one are seen through each other there, a stripe.)
+    let ppp = p.ctx().pixels_per_point();
+    let x = |at: i64| ((g.right() - (now - at) as f32 / SHOWN as f32 * g.width()) * ppp).round() / ppp;
     for two in points.windows(2) {
         let (from, to, part) = (x(two[0].0).max(g.left()), x(two[1].0), two[1].1.clamp(0.0, 1.0));
         if to <= from || two[1].0 - two[0].0 > apart {
