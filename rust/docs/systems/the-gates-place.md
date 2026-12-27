@@ -11,6 +11,7 @@ Where a gate can stand on its planet, where its seed draws it, and what it is th
 - `world/src/map/own.rs`
 - `world/src/map/rolling.rs`
 - `world/src/map/covers.rs`
+- `world/src/glade.rs`, `world/rules/glade.wgsl`: the glade before a gate in a wood
 - `world/rules/gateLand.wgsl`
 - `world/rules/mapCover.wgsl`
 - `world/tests/place.rs`
@@ -43,6 +44,9 @@ In: a map, its environment, its gravity, what its sky does to people. `draw` is 
   rays to 60 km (its height, its water, its covers) and says what shows over what stands before it; `Panorama::view` tells eight parts of a view, 0 to 1, `score` weighs them (`PARTS`: set on 33 arrivals looked at in the game: high land first, broad and before one; water only as it is seen; a salt flat, a delta and springs are no sights). The small land round a gate turns with it, so 72 ways are looked
   at by the land as it lies for one, and the best three by the land as it lies for each; the best whose own ground is still level is taken. One put before a sight already is turned by 30 degrees at the most. Its near land by its finest squares, past 4.5 km straight off a level two coarser (`tiles::finest::Afar`: its small relief left out), far fewer to make and far sooner read; all it asks for is made, then read, by the crew at once (`view::Land`). Its score is rounded to a
   thousandth, the first of equals: every machine turns it alike. `Stand::Unturned`: as its seed drew it, to compare.
+- **A glade opens the wood before it** (`glade.rs`; docs/rust-plan/29, GP4): an open place that begins at the gate and goes out the way it faces, its edge straying, its length by its world's seed: 300 to 340 m where the view through it is worth `OPENS` or the gate is put before a sight, else 100 to 140 m; half of the gates put deep in a cover have
+  one, those put anywhere none. Its view is told as it would be with the glade (`Panorama::view`: the trees of a ray's near steps passed over where they stand in it), so a gate may be put before a sight in a wood (the coarse look takes `IN_WOODS` off it). No tree, bamboo or other of the wood's is made in it (`woods.rs` `made`, by `glade::clears`), its ground is painted as a gap's
+  (`rules/glade.wgsl` `outOfGlade_`, `u_glade` of the frame, the same shape: held by a test). The land under it is as it was. The gate keeps its length (`worlds::Gate::glade`).
 - **`place::RULE`** counts the rules that placed the gates: one more each time a gate may stand or face otherwise, so that what is kept of a visit (`desk/src/resume.rs`) from before is told apart.
 - No such cell: the gentlest dry one; none dry: the highest.
 - Its biome is its sea, its sea's ice, or the cover that has most of the place by the land's own covers, without the field that breaks their borders nor what water or fire lays.
@@ -53,6 +57,7 @@ What makes a place likelier: `Places::new`. A biome: `QuickBiome`, its line in `
 
 ## What must hold
 
+- A glade opens before its gate alone, whatever its length, and its ground is painted by the shape its trees are left out by: `glade.rs`'s two tests.
 - A place is drawn as it was, from the map alone and with tiles made up, 192 times (the Rust's own answers, kept, since its maps left today's): `a_place_is_drawn_as_it_was`.
 - A gate's place from its seed alone, tiles, fires and all, on 48 seeds: the Rust's own answers, kept (`tests/given/map/ours.jsonl`; again: `STARGATE_KEEP=1`): `a_gate_s_place_is_drawn_by_its_seed_alone`.
 - A gate's own ground, as it is drawn and not only as it is judged, slopes by no more than 1° within 20 m, the parked jumper's place in it, on twelve worlds:
