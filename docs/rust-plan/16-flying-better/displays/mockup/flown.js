@@ -2,19 +2,19 @@
 // HUD. The land and the world are land.js's; hovering keeps its picture of the game. A stand-in for the game's own view, drawn only so that the displays can be tried on the move.
 (() => {
   'use strict';
-  const L = window.LAND, { V } = SOLIDS, { clamp, mix, soft } = L, PX = 771, MID = [792, 430], SEAT = 0.167; // points a radian; the eye looks so much lower than the nose
+  const L = window.LAND, { V } = SOLIDS, { clamp, mix, soft } = L, MID = [792, 430]; let PX = 771, SEAT = 0.167; // points a radian; the eye looks so much lower than the nose (`view`: another ship's)
   const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), along = (list) => list.reduce((s, [v, k]) => add(s, v, k), [0, 0, 0]);
   const spun = (v, axis, a) => { const [c, s] = [Math.cos(a), Math.sin(a)], x = V.cross(axis, v), d = V.dot(axis, v) * (1 - c); return v.map((q, i) => q * c + x[i] * s + axis[i] * d); };
   const MU = 398600, R = 6371;
 
   // ---------- Where it is ----------
-  const F = { mode: 'flight', p: [0, 0], alt: 2.3, head: 0, pitch: 0, roll: 0, thr: 0.4, speed: 0.2, r: [0, R + 390, 0], v: [0, 0, 0], body: null, keys: {}, sun: null, sky: {}, hit: 0 };
+  const F = { mode: 'flight', p: [0, 0], alt: 2.3, head: 0, pitch: 0, roll: 0, thr: 0.4, speed: 0.2, r: [0, R + 390, 0], v: [0, 0, 0], body: null, keys: {}, sun: null, sky: {}, hit: 0, look: [0, 0] };
   const start = (trouble = 0) => {
     Object.assign(F, { p: [0, 0], head: 0, pitch: 0, roll: 0, thr: trouble ? 0.64 : 0.4, speed: trouble ? 0.32 : 0.2, alt: trouble ? 1.24 : 2.3 });
     const up = V.unit([0.42, 0.55, 0.72]), way = V.unit(V.cross(V.cross(up, [0.3, 1, -0.2]), up)), side = V.cross(way, up), high = trouble ? 122 : 390;
     F.r = V.mul(up, R + high); F.v = V.mul(way, trouble ? 7.42 : 7.752); F.body = { f: spun(way, side, -0.2), u: spun(up, side, -0.2), r: side };
     F.sun = V.unit(along([[up, 0.62], [way, 0.35], [side, -0.7]])); F.gate = V.unit(along([[up, 1], [way, 0.05], [side, 0.045]]));
-    const e = eye(), seen = (x, y) => V.unit(along([[e.f, 1], [e.r, (x - MID[0]) / PX], [e.u, (MID[1] - y) / PX]]));
+    const e = eye([0, 0]), seen = (x, y) => V.unit(along([[e.f, 1], [e.r, (x - MID[0]) / PX], [e.u, (MID[1] - y) / PX]]));
     F.sky = { 'Moon I': seen(1130, 92), 'Moon II': seen(-300, 300), 'Moon III': seen(300, 1900), 'Planet 3': seen(1330, 60), 'Planet 1': seen(610, 52), 'Planet 4': seen(700, -900), 'Planet 5': seen(2300, 700) };
   };
   // The jumper's own three ways (ahead, up, right), then the eye's, which looks lower.
@@ -23,7 +23,8 @@
     const f = [Math.sin(F.head) * Math.cos(F.pitch), Math.sin(F.pitch), -Math.cos(F.head) * Math.cos(F.pitch)], r0 = [Math.cos(F.head), 0, Math.sin(F.head)], u0 = V.cross(r0, f);
     return { f, r: spun(r0, f, F.roll), u: spun(u0, f, F.roll) };
   };
-  const eye = () => { const b = body(); return { f: spun(b.f, b.r, -SEAT), u: spun(b.u, b.r, -SEAT), r: b.r }; };
+  // (`look`: how far aside and up one looks from there, radians; nothing, in the jumper's.)
+  const eye = ([a, c] = F.look) => { const b = body(), p = c - SEAT, f = along([[b.r, Math.sin(a) * Math.cos(p)], [b.u, Math.sin(p)], [b.f, Math.cos(a) * Math.cos(p)]]), r = along([[b.r, Math.cos(a)], [b.f, -Math.sin(a)]]); return { f, r, u: V.cross(r, f) }; };
   // Where a way falls on the picture; `ahead`: whether it is before the eye at all.
   const project = (d, e = eye()) => { const z = V.dot(d, e.f), k = Math.abs(z) < 1e-6 ? 1e-6 : z; return { ahead: z > 0.02, x: MID[0] + PX * V.dot(d, e.r) / k, y: MID[1] - PX * V.dot(d, e.u) / k, side: [V.dot(d, e.r), -V.dot(d, e.u)] }; };
   const from = (x, y, h) => { const [dx, dz] = [x - F.p[0], y - F.p[1]]; return [dx, h - (dx * dx + dz * dz) / (2 * R) - F.alt, dz]; };
@@ -102,7 +103,7 @@
   const empty = gl.createVertexArray(), mesh = gl.createVertexArray(); let count = 0;
   { const pts = [], tri = []; for (let j = 0; j <= RINGS; j++) for (let i = 0; i <= SPOKES; i++) { pts.push(i / SPOKES * 2 - 1, j / RINGS); if (i && j) { const a = j * (SPOKES + 1) + i, b = a - SPOKES - 1; tri.push(a, a - 1, b, a - 1, b - 1, b); } } count = tri.length;
     gl.bindVertexArray(mesh); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.STATIC_DRAW); const a = gl.getAttribLocation(land.p, 'at'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(tri), gl.STATIC_DRAW); }
-  const SUN = V.unit([-0.62, 0.50, 0.42]), TALL = 690; // (Its foot is under the sill: what is never seen is not drawn.)
+  const SUN = V.unit([-0.62, 0.50, 0.42]); let TALL = 690; // (Its foot is under the sill: what is never seen is not drawn.)
   // Drawn 1584 by 690 points, the eye's middle at MID.
   const draw = (g, k) => {
     const w = Math.round(1584 * k), h = Math.round(TALL * k); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } gl.viewport(0, 0, w, h);
@@ -121,5 +122,5 @@
   // Whether the land stands between the eye and a place.
   const hidden = (w) => { const l = Math.hypot(...w); for (let i = 1; i < 26; i++) { const t = i / 26 * 0.97; if (F.alt + w[1] * t + (l * t) ** 2 / (2 * R) < L.at(F.p[0] + w[0] * t, F.p[1] + w[2] * t, 4)[0] - 0.03) return true; } return false; };
   start();
-  window.FLOWN = { F, R, start, step, draw, body, eye, project, from, ahead, under, path, meets, hidden, spun, along, SEAT, SUN };
+  window.FLOWN = { F, R, start, step, draw, body, eye, project, from, ahead, under, path, meets, hidden, spun, along, SEAT, SUN, view: (px, seat, tall) => { PX = px; SEAT = seat; TALL = tall; } };
 })();

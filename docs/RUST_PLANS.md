@@ -129,7 +129,7 @@ Only those given to a session, and not finished.
 | Through the gate | Game - Wormhole look |
 | The jumper's HUD | Game - Spaceships |
 | Flying better | Game - Spaceships |
-| The Tel'tak | Game - 3D design |
+| The Tel'tak | Game - 3D design, Game - Spaceships |
 | The Ascended Editor | Tool - Ascended Editor |
 | Speed | Debug - Optimization |
 | The sound | Game - Sound |

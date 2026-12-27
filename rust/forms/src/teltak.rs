@@ -18,6 +18,7 @@ mod pod_room;
 pub mod room;
 pub mod shape;
 pub mod sheet;
+pub mod solid;
 pub mod writing;
 
 use crate::jumper::hull::{Jumper, Window, span};

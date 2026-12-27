@@ -12,7 +12,7 @@ const FAMILIES: [(&str, u32, &[&str]); 10] = [
     ("mushrooms", 6060, &["forms/src/flora/fungi/"]),
     ("stones", 6080, &["forms/src/rocks/", "forms/src/pigment.rs"]),
     ("bushes", 6100, &["forms/src/flora/shrubs/"]),
-    ("small plants", 6120, &["forms/src/flora/herbs/"]),
+    ("small plants", 6120, &["forms/src/flora/herbs/", "world/src/numbers/fields.rs"]),
     ("climbers", 6140, &["forms/src/climbers/"]),
     ("what is left", 6160, &["forms/src/flora/remains/"]),
     ("what glows", 6180, &["world/src/numbers/glows.rs"]),

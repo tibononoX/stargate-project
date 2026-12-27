@@ -61,6 +61,7 @@ struct Frame {
   u_face: i32,
   u_fade: array<vec4f, 32>,
   u_farAir: vec4f,
+  u_fields: array<vec4f, 32>,
   u_fine: f32,
   u_finer: f32,
   u_fireCount: i32,

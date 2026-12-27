@@ -282,7 +282,7 @@ impl Scene {
             "dhd" | "person" | "ship" | "shipGlass" | "shipGlow" => match self.with(p, base, None) {
                 Some(_) if base == "dhd" => self.dhd.draw(p),
                 Some(_) if base == "person" => self.person.draw(p),
-                Some(_) => self.ship.draw(p, base),
+                Some(_) => [&self.ship, &self.stands].into_iter().for_each(|s| s.draw(p, base)),
                 None => {}
             },
             "sheet" | "sheetdeep" => {
