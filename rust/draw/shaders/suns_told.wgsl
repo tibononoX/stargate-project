@@ -39,6 +39,8 @@ struct SunFace {
   // Its life from close (life.wgsl), in real time: seconds, begun again every six hours; how many lives a second a cell of its radius would have, a smaller one more; how many radii its
   // gas goes in one, at 100 km a second; how restless it is, 0 if nothing of that is on it.
   pace: vec4f,
+  // Where its restless regions are, as many as its arches: ways, and their radii (`SunTold::settled`).
+  places: array<vec4f, 14>,
   // A dead star's (dead.wgsl): the way one of its beams goes now, the pole its cap is on; how bright what stands round it is shown (0: nothing is). Then how far the eye is, in its
   // radii; how strong its beams are (1 a pulsar's, a half or less a magnetar's); a magnetar's flash: how long since it began, s, how strong.
   beam: vec4f,

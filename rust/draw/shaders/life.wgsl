@@ -8,23 +8,15 @@ fn sunLives_(k: i32, m: i32) -> f32 {
   let pace = suns_.sun[k].pace;
   return pace.x * min(pace.y * exp2(0.6666667 * f32(m)), 0.25);
 }
-// Where the `i`th of its restless regions stands: on a spot if it has so many, else in the two belts spots keep to. Its arches stand there too (`sunArches_`).
-struct SunPlace_ { up: vec3f, a: vec3f, b: vec3f }
+// The `i`th of its restless regions, or the place of its flare: where, two of its own numbers, how wide (`SunTold::settled`). Its arches stand there too (`sunArches_`).
+struct SunPlace_ { up: vec3f, a: vec3f, b: vec3f, reach: f32 }
 fn sunPlace_(k: i32, i: i32) -> SunPlace_ {
   let own = u32(suns_.sun[k].prime.w);
-  let north = suns_.sun[k].north.xyz;
-  let prime = suns_.sun[k].prime.xyz;
   let a = sunThree_(vec3u(u32(i + 1), own, 5u));
   let b = sunThree_(vec3u(u32(i + 1), own, 6u));
-  let z = (0.12 + 0.5 * a.x) * select(1.0, -1.0, a.y < 0.5);
-  let round_ = 6.2831853 * a.z;
-  var up = (prime * cos(round_) + cross(prime, north) * sin(round_)) * sqrt(1.0 - z * z) + north * z;
-  if (i >= 0 && i < i32(suns_.sun[k].disc.w)) { up = normalize(suns_.sun[k].spots[i].xyz); }
-  if (i < 0) { up = normalize(suns_.sun[k].flare.xyz); }
-  return SunPlace_(up, a, b);
+  if (i < 0) { return SunPlace_(normalize(suns_.sun[k].flare.xyz), a, b, 0.1); }
+  return SunPlace_(suns_.sun[k].places[i].xyz, a, b, suns_.sun[k].places[i].w);
 }
-// How wide the `i`th is, in radii: two in five are great ones.
-fn sunReach_(at: SunPlace_) -> f32 { return mix(0.045, 0.15, at.b.y * at.b.y) * select(0.75, 1.15, at.a.x > 0.6); }
 
 // Its regions there, all in one go: how much of one it is in, 0 to 1, ragged; how much of the dark about one; how much of a filament.
 fn sunRestless_(k: i32, n: vec3f, fine: f32) -> vec3f {
@@ -34,11 +26,12 @@ fn sunRestless_(k: i32, n: vec3f, fine: f32) -> vec3f {
   let ragged = sunStirs_(sunOwn_(k, n) * 13.0 + 5.1);
   let finer = sunStirs_(sunOwn_(k, n) * 41.0 - 8.3);
   for (var i = 0; i < i32(suns_.sun[k].close.y); i++) {
-    let at = sunPlace_(k, i);
-    let wide = sunReach_(at);
-    let off = n - at.up;
+    let off = n - suns_.sun[k].places[i].xyz;
     let off_ = dot(off, off);
-    if (off_ < 0.36) { dark = max(dark, sunFilament_(k, i, at, n, fine)); }
+    if (off_ > 0.36) { continue; }
+    let at = sunPlace_(k, i);
+    let wide = at.reach;
+    dark = max(dark, sunFilament_(k, i, at, n, fine));
     let near = off_ / (wide * wide);
     if (near > 9.0) { continue; }
     // (Longer along its belt than across it, as its spots draw it out.)
@@ -55,11 +48,10 @@ fn sunFilament_(k: i32, i: i32, at: SunPlace_, n: vec3f, fine: f32) -> f32 {
   let own = u32(suns_.sun[k].prime.w);
   let a = sunThree_(vec3u(u32(i), own, 61u));
   let b = sunThree_(vec3u(u32(i), own, 62u));
-  if (a.x > 0.75) { return 0.0; }
+  if (a.x > 0.9) { return 0.0; }
   // (It lies past a region's dark, on one side or the other.)
   let east = normalize(cross(suns_.sun[k].north.xyz, at.up) + vec3f(1e-5, 0.0, 0.0));
-  let reach = sunReach_(at);
-  let up = normalize(at.up + east * (reach + 0.1 + 0.14 * a.y) * select(-1.0, 1.0, a.z > 0.5) + suns_.sun[k].north.xyz * 0.24 * (b.x - 0.5));
+  let up = normalize(at.up + east * (at.reach + 0.1 + 0.14 * a.y) * select(-1.0, 1.0, a.z > 0.5) + suns_.sun[k].north.xyz * 0.24 * (b.x - 0.5));
   let long = mix(0.09, 0.24, b.y);
   let off = n - up;
   if (dot(off, off) > 1.4 * long * long) { return 0.0; }
@@ -72,7 +64,7 @@ fn sunFilament_(k: i32, i: i32, at: SunPlace_, n: vec3f, fine: f32) -> f32 {
   y -= 0.3 * (a.y - 0.5) * (x * x - 0.4) + 0.05 * (sunLumps_(vec2f(4.0 * x + 9.0, 3.0), own + u32(i)) - 0.5);
   let ends = 1.0 - smoothstep(0.45, 1.0, abs(x));
   // (Its body, thick and thin; its barbs, aslant.)
-  let thick = 0.028 * (0.35 + 1.3 * sunLumps_(vec2f(9.0 * x + 40.0, 7.0), own + u32(i))) * ends + 1e-4;
+  let thick = 0.042 * (0.35 + 1.3 * sunLumps_(vec2f(9.0 * x + 40.0, 7.0), own + u32(i))) * ends + 1e-4;
   let soft = max(0.6 * thick, 1.5 * fine / long);
   let body = 1.0 - smoothstep(thick - soft, thick + soft, abs(y));
   let barb = smoothstep(0.55, 0.8, sunLumps_(vec2f(38.0 * (x + 0.8 * y) + 90.0, 14.0 * y + 20.0), own + u32(i))) * smoothstep(0.0, 0.02, y) * (1.0 - smoothstep(0.03, 0.16, y));
@@ -160,18 +152,18 @@ fn sunFans_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32) -> vec
   let own = u32(suns_.sun[k].prime.w);
   let runs = suns_.sun[k].pace.x * suns_.sun[k].pace.z;
   for (var i = 0; i < i32(suns_.sun[k].close.y); i++) {
-    let place = sunPlace_(k, i);
-    let reach = sunReach_(place);
+    let reach = suns_.sun[k].places[i].w;
     // (Told apart from afar: no look that passes well by it.)
-    let to = place.up * (1.0 + reach) + way * far_;
+    let to = suns_.sun[k].places[i].xyz * (1.0 + reach) + way * far_;
     let nearest = max(dot(to, t), 0.0);
     let ball = 3.9 * reach + 0.02;
     if (dot(to, to) - nearest * nearest > ball * ball) { continue; }
+    let place = sunPlace_(k, i);
     let e_ = normalize(cross(place.up, vec3f(0.31, 0.87, 0.38)));
-    for (var j = 0u; j < 5u; j++) {
+    for (var j = 0u; j < 7u; j++) {
       let a = sunThree_(vec3u(u32(i), own + j, 71u));
       let b = sunThree_(vec3u(u32(i), own + j, 72u));
-      if (a.x > 0.8) { continue; }
+      if (a.x > 0.85) { continue; }
       let round_ = 6.2831853 * a.y;
       let aside = e_ * cos(round_) + cross(place.up, e_) * sin(round_);
       let up = normalize(place.up + aside * reach * (0.35 + 0.6 * a.z));
@@ -194,8 +186,8 @@ fn sunFans_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32) -> vec
       let y = (length(up + p) - 1.0) / tall;
       if (y < -0.02 || y > 1.3) { continue; }
       let y_ = max(y, 0.0);
-      let x = dot(p, along) / tall - 0.5 * dot(aside, along) * y_ * (0.4 + y_);
-      let open = 0.012 + mix(0.3, 0.75, a.x) * pow(y_, 1.15);
+      let x = dot(p, along) / tall - 0.8 * dot(aside, along) * y_ * (0.3 + y_);
+      let open = 0.012 + mix(0.35, 1.0, a.x) * pow(y_, 1.1);
       let c = x / open;
       if (abs(c) > 1.25) { continue; }
       // (Threads of three widths, each brighter and dimmer along it; those finer than a pixel are not told apart.)

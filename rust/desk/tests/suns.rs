@@ -166,6 +166,7 @@ fn nothing_over_a_star_is_cut() {
     let its = &mut told.sun[0];
     (its.edge, its.disc, its.shape) = ([0.4, 0.5, 0.65, 0.3], [1.0, 1.0, 1.0, 0.0], [1.0, 1.0, 1.0, 1.0]);
     (its.north, its.prime, its.close) = ([0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 77.0], [12.3, 9.0, 1.0, 0.0]);
+    its.settled();
     // (From so far out; then, for each of forty ways round: just before that line and just past it, and how much of its soft edge there is further and further from its middle.)
     for far in [1.0001f32, 1.003, 1.02, 1.15, 1.3] {
         let run = format!(
@@ -282,6 +283,7 @@ fn a_sun_lives_as_the_real_one_does() {
         (its.north, its.prime) = ([0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 77.0]);
         (its.low, its.high) = ([1.0, 1.0, 1.0, 0.0], [1.0; 4]);
         (its.close, its.pace) = ([12.3, 10.0, 1.0, 0.0], [time, 1.0 / 37_700.0, 1.44e-4, stir]);
+        its.settled();
         let run = format!(
             "
 @compute @workgroup_size(1) fn run(@builtin(global_invocation_id) id: vec3u) {{

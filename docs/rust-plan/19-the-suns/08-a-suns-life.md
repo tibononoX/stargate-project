@@ -51,4 +51,14 @@ All five parts are drawn (`draw/shaders/life.wgsl`; what is told: `SunFace::pace
 
 Its contrast is less than the picture's on purpose: that is far ultraviolet, in which a sun's ground is nearly black; ours is to stay a star to the eye.
 
+## More of it (asked for on 2026-12-27)
+
+The owner, shown the first two pictures: "It's already much better but I'm sure you can improve it even more". What the real one still has over ours, side by side:
+1. **Loops over the ground**, not at the edge alone: three arches a region in place of one, of three heights, turned each its way, seen before the disc in the gold of all the rest.
+2. **Thicker sheaves**, that bend outward as they rise, more of them.
+3. **Fibres**: the ground round a region is combed toward it, as it is round a spot; more and wider filaments.
+4. **A bright edge**: its thin outer gas lies before its disc too, the more the nearer its edge; so no dark rim is left between the ground and the glow.
+5. **More small eruptions**: some hundred and fifty at once on a face, as measured; there were some thirty.
+6. Where its regions stand is worked out once a beat and told (`SunTold::places`), not at every pixel, so that all of it costs less.
+
 **Next**: the last tuning, its tests, its time against the build before it (`timed/before.exe` in the suns' build folder), and to `merging`.
