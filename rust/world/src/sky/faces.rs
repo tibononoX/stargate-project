@@ -28,6 +28,9 @@ use super::{Eye, ORBIT_FROM, Sky, UP};
 
 /// How much of the way to white the eye takes its suns' light: at 0 the land is as red as its sun, at 1 white under any (the owner's to set at step 6).
 pub const WHITENS: f64 = 0.6;
+/// The least of a colour its suns' light holds for the eye to make up for, a share of its strength: the coolest true star's blue. An ember's sun gives no blue at all, and an eye that made
+/// up for that turned the little blue of a lamp, a screen or the dusk seventy times stronger: a cabin and a shade pure blue (ticket 190).
+const LEAST: f64 = 0.25;
 /// From so little light to so much, tens to the power, the Sun's from the Earth 1: a street's lamps to a lit room's.
 const DARK: [f64; 2] = [-5.0, -3.0];
 /// How much of its light a wholly hidden sun leaves its sky, a share of the day's: what the air outside the shadow sends in (the total eclipses of the Earth's
@@ -540,7 +543,7 @@ impl Sky {
         });
         // (Nor by a sun so dark that its noon is a night.)
         let much = WHITENS * day * (1.0 - lamps) * smooth(DARK[0], DARK[1], log10(strong));
-        let to = all.map(|c| pow((c / strong).max(1e-3), -much));
+        let to = all.map(|c| pow((c / strong).max(LEAST), -much));
         // (White or not, as bright as it was.)
         let bright = lum(each(|c| to[c] * all[c] / strong)).max(1e-9);
         to.map(|c| c / bright)
