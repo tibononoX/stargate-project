@@ -49,8 +49,6 @@ pub struct Lying {
     pub turn: f64,
     pub light: f64,
     pub chance: f64,
-    /// One of the young that fill a thicket (`filled`).
-    pub young: bool,
 }
 impl Lying {
     /// Its world's own kinds' sizes from its block (`numbers::sown`), today's others by their tables.
@@ -80,7 +78,6 @@ impl Lying {
             turn: f64::from(h & 1023) / 1024.0 * 2.0 * PI,
             light: 0.82 + 0.34 * f64::from((h >> 10) & 1023) / 1023.0,
             chance: f64::from(h >> 20) / 4096.0,
-            young: false,
         }
     }
     /// The way to it from its world's middle, the gate's land's frame.
@@ -141,7 +138,6 @@ fn filled(lying: &mut Vec<Lying>, gathers: impl Fn(usize) -> Option<f64>, metre:
                 turn: f64::from(turned & 1023) / 1024.0 * 2.0 * PI,
                 light: 0.82 + 0.34 * f64::from((turned >> 10) & 1023) / 1023.0,
                 chance: f64::from(turned >> 20) / 4096.0,
-                young: true,
                 ..*l
             });
         }
@@ -294,7 +290,7 @@ mod tests {
     use super::{BESIDE, Lying, ROUND_IT, filled};
 
     fn at(place: u32, kind: usize, cell: [f64; 2]) -> Lying {
-        Lying { place, face: 0, cell, foot: 0.0, kind, size: 2.0, cover: 0, south: false, warm: [9.0, 9.0], snow: 0, climb: [0.5, 0.0], wooded: 0.0, turn: 1.0, light: 1.0, chance: 0.5, young: false }
+        Lying { place, face: 0, cell, foot: 0.0, kind, size: 2.0, cover: 0, south: false, warm: [9.0, 9.0], snow: 0, climb: [0.5, 0.0], wooded: 0.0, turn: 1.0, light: 1.0, chance: 0.5 }
     }
 
     /// Round each of a thicket's two or three more, near its foot and on its slope; none round one that stands alone, nor round what gathers nowhere; the same each time.
@@ -312,7 +308,7 @@ mod tests {
         assert!(BESIDE < 11.2 && (10..=15).contains(&more.len()), "{}", more.len());
         for l in more {
             let (from, off) = first[..9].iter().map(|o| (o, 5.6 * (l.cell[0] - o.cell[0]).hypot(l.cell[1] - o.cell[1]))).min_by(|a, b| a.1.total_cmp(&b.1)).expect("nine");
-            assert!(l.young && l.kind == 18 && l.size >= 1.5 && l.size < 2.0 && off <= ROUND_IT[1] + 1e-9);
+            assert!(l.kind == 18 && l.size >= 1.5 && l.size < 2.0 && off <= ROUND_IT[1] + 1e-9);
             if l.place == from.place {
                 assert!((l.foot - 0.5 * 5.6 * (l.cell[0] - from.cell[0])).abs() < 1e-9, "on its slope");
             }

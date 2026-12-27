@@ -334,9 +334,7 @@ impl Lying {
                 continue;
             }
             let px = 2.0 * ball.radius * t.size * focal / off.max(0.01);
-            let mut lain = crate::specked::lain(t, [x, z], lean);
-            lain.own[0] += if t.young { draw::sown::YOUNG } else { 0.0 };
-            self.listed((t.kind, t.chance), px, lain, &mut lists);
+            self.listed((t.kind, t.chance), px, crate::specked::lain(t, [x, z], lean), &mut lists);
         }
         for (kind, chance, [x, foot, z], l) in self.shown_lain().filter(|s| self.has(scene, s.0)) {
             let Some(ball) = self.balls.get(kind) else { continue };
@@ -391,9 +389,7 @@ impl Lying {
     /// One seen so many pixels across into the lists, by its model: a stone by its form's, a bush by its plant's at its level, by both while one gives way
     /// to the other.
     fn listed(&self, (kind, chance): (usize, f64), px: f64, l: Lain, lists: &mut Vec<(usize, Lain)>) {
-        // (A thicket's young is its middle level nearer: `sownShown`.)
-        let seen = if l.own[0] >= draw::sown::YOUNG { px / draw::sown::YOUNG_SOONER } else { px };
-        match self.quarry.stones.drawn(kind, chance, px).or_else(|| self.quarry.sown.drawn(kind, chance, seen)) {
+        match self.quarry.stones.drawn(kind, chance, px).or_else(|| self.quarry.sown.drawn(kind, chance, px)) {
             None => lists.push((kind, l)),
             Some(by) => lists.extend(by.into_iter().flatten().map(|by| told_by(by, l))),
         }

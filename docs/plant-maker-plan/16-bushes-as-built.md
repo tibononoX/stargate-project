@@ -72,6 +72,8 @@ understorey gather in ragged patches 12 to 23 m wide, the tallest in the middle;
   the area out had ten times too few bushes and cacti, and the land between its thickets bare.
 - **Seen** in an open copy on worlds 24 and 27 (leafless there, its dry season), by pictures on 3000 and 338. **Cost**, timed alone at 2560 x 1440, twice each, with and
   without: world 24 with one in view 8.9 to 9.3 ms (105 to 101 frames a second), from 25 m up 8.5 to 8.9, world 3000 8.5 to 9.0, a wood of world 331 11.7 to 11.8.
+- **Made cheaper**, the same picture: what lies near is drawn nearest first, as the trees are (`lying.rs`): 0.09 ms less with a thicket before one, 0.02 from 25 m up. Tried and
+  left out: a thicket's young in their middle model from 13 m on, 0.01 to 0.08 ms for pixels that changed. What is left is the leaves one sees.
 - **Left**: those at the edge of a tile have fewer young ones, their neighbours over it not being counted; past 420 m the card draws the old ones alone.
 
 ## Found on the way

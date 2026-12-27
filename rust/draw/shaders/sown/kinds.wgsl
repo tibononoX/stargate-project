@@ -13,7 +13,7 @@ struct SownKinds { balls: array<vec4f, 64>, own: array<vec4f, 64>, ways: array<v
 
 // Which of them a kind is.
 fn sownOf(kind: i32) -> i32 { return clamp(kind, 0, 63); }
-// What one near is told by: its kind, 0 to 63; then 64 for its middle level, 128 for one the wind has shaped, 256 for a thicket's young (draw/src/sown.rs `MIDDLE`, `BLOWN`, `YOUNG`).
+// What one near is told by: its kind, 0 to 63; then 64 for its middle level, 128 for one the wind has shaped (draw/src/sown.rs `MIDDLE`, `BLOWN`).
 fn sownKind(own: f32) -> i32 { return i32(own + 0.5) & 63; }
 fn sownBlown(own: f32) -> bool { return (i32(own + 0.5) & 128) != 0; }
 
@@ -47,9 +47,7 @@ fn sownGiven(i: i32, px: f32) -> f32 {
 // Of a pixel's chances, those one's model is drawn at, so many pixels across: from where it has given way to what is drawn farther (its picture, or of a
 // kind that has levels, its whole model to its middle one) to where what is drawn nearer has to it.
 fn sownShown(i: i32, own: f32, px: f32) -> vec2f {
-  // (One of the young that fill a thicket, among bigger ones: as if it were so much farther.)
-  let seen: f32 = select(px, px / 2.2, (i32(own + 0.5) & 256) != 0);
-  let less: f32 = clamp((150.0 - seen) / 30.0, 0.0, 1.0);
+  let less: f32 = clamp((150.0 - px) / 30.0, 0.0, 1.0);
   if (sownKinds.ways[i].z < 0.5) {
     return vec2f(sownGiven(i, px), 1.0);
   }
