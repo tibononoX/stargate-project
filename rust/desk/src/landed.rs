@@ -12,7 +12,7 @@ use forms::teltak::solid::{HullSolid, solid_of};
 use sim::aboard::lamps::{InCabin, lamps_dim};
 use sim::beat::{Asked, USE};
 use sim::foot::Solid;
-use sim::teltak::{Doors, LAMPS, Part, Stands, in_reach, near_in, room_seen, within};
+use sim::teltak::{Doors, LAMPS, Part, Stands, in_hatch, in_reach, near_in, room_seen, within};
 use world::other_world::Which;
 
 use crate::boarding::{HullMet, Readied};
@@ -112,7 +112,8 @@ impl Flown {
             (self.landed.on, self.landed.doors) = (Some((which, stands)), Doors::default());
         }
         self.over.under.landed = self.landed.on.map(|(_, s)| [s.at[0], s.at[2]]);
-        self.landed.doors.beat(dt);
+        let met = self.walks && !self.walking.is_aboard() && self.landed.on.is_some_and(|(_, s)| in_hatch(&s, self.feet_by()));
+        self.landed.doors.beat(dt, met);
         if a.does & USE != 0
             && let Some(part) = self.landed_used()
         {

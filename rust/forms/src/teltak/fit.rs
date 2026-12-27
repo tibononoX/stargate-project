@@ -1,6 +1,6 @@
 //! What the Tel'tak's inside, its bay and its hatch are put together of: flat pieces, blocks, bars, the set's gold plates, its borders of leaves, its boards.
 use super::paint;
-use super::shape::placed;
+use super::shape::{SCALE, placed};
 use crate::jumper::mesh::{Corner, How, Level, Mesh, add, cross, dot, mat, mul, sub, unit};
 use crate::jumper::{P2, V3};
 use base::sums::length;
@@ -33,6 +33,25 @@ impl Fit<'_> {
             let corners = t.map(|p| Corner { p, n, l: Some([dot(sub(p, c[0]), along), dot(sub(p, c[0]), up).abs()]), lit: None });
             self.to.poly(&corners, col, stuff, How::facing(n));
         }
+    }
+    /// A flat plate with a window sunk in it, by their corners, m, the window's each beside the plate's: every edge straight at every level. Where on it a place is goes
+    /// on over all of it, in the unit.
+    pub fn glazed(&self, [out, pane]: [[V3; 4]; 2], deep: f64, within: V3, [plate, sunk]: [(V3, f64); 2]) {
+        let n = facing(&out, within);
+        let along = unit(sub(out[1], out[0]));
+        let up = cross(n, along);
+        let face = |c: [V3; 4], (col, stuff): (V3, f64)| {
+            let l = |p: V3| [dot(sub(p, out[0]), along), dot(sub(p, out[0]), up).abs()].map(|v| v / SCALE);
+            self.to.poly(&c.map(|p| Corner { p, n, l: Some(l(p)), lit: None }), col, stuff, How::facing(n));
+        };
+        let floor = pane.map(|p| sub(p, mul(n, deep)));
+        let mid = mul(pane.iter().fold([0.0; 3], |s, p| add(s, *p)), 0.25);
+        for k in 0..4 {
+            let j = (k + 1) % 4;
+            face([out[k], out[j], pane[j], pane[k]], plate);
+            self.piece(&[pane[k], pane[j], floor[j], floor[k]], mid, (paint::LET_IN, mat::STONE));
+        }
+        face(floor, sunk);
     }
     /// A block, m: its foot's middle and half its width and depth, then its top's; all its sides but its foot.
     pub fn block(&self, foot: (V3, P2), top: (V3, P2), paint: (V3, f64)) {

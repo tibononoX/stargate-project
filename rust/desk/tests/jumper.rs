@@ -510,8 +510,14 @@ fn two_worlds_are_drawn_beside_at_once() {
     f.step(&Asked { walks: true, ..Asked::default() });
     let (middle, small) = (13, 12);
     let (mut sky, mut two, mut first) = (desk::skyward::Skyward::default(), 0, None);
+    let (from, mut said) = (std::time::Instant::now(), None);
     for k in 0..24_000usize {
         f.step(&Asked::default());
+        let now = (f.programs_beside(middle), f.eyes_beside().count(), f.beside_unseen());
+        if said != Some(now) {
+            println!("DIAG step {k}, {:.1} s: programs to come {:?}, eyes beside {}, unseen {}", from.elapsed().as_secs_f64(), now.0, now.1, now.2);
+            said = Some(now);
+        }
         let s = f.ship.as_ref().unwrap();
         let find = |id: u32| s.bodies().iter().find(|o| o.id == Some(id)).copied().unwrap();
         let laid: Vec<u32> = f.laid_beside().collect();

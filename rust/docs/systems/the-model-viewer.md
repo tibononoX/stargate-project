@@ -16,7 +16,7 @@ A tool of the Ascended Editor (the owner, 2026-12-22: "Port the 3D viewer model 
 
 **Door**: in the editor, Windows › Tools › Model Viewer: its tab, and "Models" over the View. In the crates: `desk::posed::Posed` in `Flown::posed` (none in the game), `Flown::ship_level`, `Flown::dhd_foot`; `ascended::models` (`Model`, `Seen`, `Asks`, `kinds`), `ascended::models::shown` (`Shown`, `Ship`, `Gate`, `Stands`, `BEFORE`, `LIGHTS`, `wide_for`), `ascended::models::facts` (`Counted`, `Things`, `of`, `thousands`), `ascended::tools::models` (`kept_of`, `shown_as`), `ascended::orbit::Alone`, `View::lit`, `View::backdrop`, `Views::want_models`.
 
-Door sum: `68fac178`
+Door sum: `3fce86f9`
 
 ## In and out
 
@@ -28,7 +28,7 @@ In: the gate's world of the system the editor's view is on; the models the game 
 
 **Its states** (`desk/src/posed.rs`; the game asks none, `Flown::posed`, and each reader then falls back on play's own): the jumper's whole `Look` in place of what its boarding has, its headlight, its level of detail; the gate's ring, chevrons, lock and footing (alone, the whole ring on a floor; by its world, buried as in the game); the DHD's lights; the man stood at a spot. While posed, the eye is not kept over the ground. `Shown::beat` tells them each frame, the jumper's four parts on their way by `sim::ship::way_on` in the game's own times.
 
-**The Tel'tak** (`Posed::craft`, `desk::shipped::Craft`; the game asks the jumper alone) stands where the jumper does, drawn by its passes; its pods' share is its wings out, its ramp's its hatch open, its weapons' its hold's door open, in its own times (`models/teltak.rs`, its lamps told stronger there, for an eye used to the day); another ship asked, all of the last one's levels go.
+**The Tel'tak** (`Posed::craft`, `desk::shipped::Craft`; the game asks the jumper alone) stands where the jumper does, drawn by its passes; its pods' share is its wings out, its ramp's its hatch open, its weapons' its hold's door open, in its own times, its hatch and its wings waiting for each other (`models/teltak.rs`, `goes`; its lamps told stronger there, for an eye used to the day); another ship asked, all of the last one's levels go.
 
 **The eye** (`orbit::Alone`): round the model's own middle, within its reach, from under it too where there is no ground; what slides it over the ground slides it up and down. `Stands` says where each model's frame is and how it is turned, so that its views are told in its own frame, its front to +z, as the web's are. The lens is the web's (`wide_for`), which its views were set by. Inside the jumper it opens to the cabin's own lamps, as the game's does, the editor's lamp lit or not (`world/src/moment/light.rs`).
 

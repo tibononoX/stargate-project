@@ -297,6 +297,10 @@ impl Flown {
     pub fn moment_beside(&self, id: u32) -> Option<&world::moment::Moment> {
         Some(&self.others.ahead.get(id)?.moment)
     }
+    /// How many programs of that world's own scene are still to come; none, where it has no scene.
+    pub fn programs_beside(&self, id: u32) -> Option<usize> {
+        self.others.ahead.get(id).map(|a| a.scene.programs.making())
+    }
     /// Whether a world beside was left undrawn this beat, out of the view.
     pub fn beside_unseen(&self) -> bool {
         self.others.beside.iter().any(|b| !b.shown)

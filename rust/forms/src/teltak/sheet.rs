@@ -233,7 +233,7 @@ impl Sheet {
             }
             let out = [(q[1] - p[1]) / l * left, -(q[0] - p[0]) / l * left];
             let away = [(p[0] + q[0]) / 2.0 + out[0] * 0.1, (p[1] + q[1]) / 2.0 + out[1] * 0.1];
-            self.wall(to, *p, q, (-deep, 0.0), away, [0.13, 0.13, 0.14]);
+            self.wall(to, *p, q, (-deep, 0.0), away, super::paint::LET_IN);
         }
     }
     fn put_one(&self, (to, glass): (&Mesh, &Mesh), tri: (usize, usize, bool), whole: Vec<P2>, (col, stuff): (V3, f64), marks: &[Mark]) {

@@ -19,6 +19,7 @@ pub mod room;
 pub mod shape;
 pub mod sheet;
 pub mod solid;
+pub mod writing;
 
 use crate::jumper::hull::{Jumper, Window, span};
 use crate::jumper::mesh::{Level, Mesh, STRIDE, add, cross, dot, mat, mul, sub, unit};
@@ -155,18 +156,14 @@ impl Making<'_> {
         // (What closes the way in between its nose and its brow, aft of the canopy.)
         fit.piece(&BEHIND.map(|[x, y]| placed([x, y, BEHIND_AT])), placed([1.9, 0.0, 9.0]), (paint::DARK, mat::GAP));
         self.plain(&self.sheet(&shape::apron(), [4.8, 0.4], [1.0, 0.2, 0.3], false), frame, Turned::default());
-        type Of = fn(&mut Marks, &Over);
-        let faces: [(Over, [f64; 2], V3, Of); 3] = [
-            (shape::shield(), [1.0, 0.9], [0.2, 0.7, 1.0], marks::shield),
-            (shape::side_fore(), [2.0, 1.6], [1.0, 0.5, 0.3], marks::side_fore),
-            (shape::side_aft(), [1.8, 1.0], [1.0, 0.5, 0.1], marks::side_aft),
-        ];
-        for (over, size, out, of) in faces {
-            let face = self.flat(&over, size, out);
-            let mut m = Marks::of(&face, self.level);
-            of(&mut m, &over);
-            self.put(&face, frame, &m, Turned::default());
+        for plate in shape::sides() {
+            fit.glazed(plate, 0.05 * shape::SCALE, placed([9.0, 5.0, 6.0]), [frame, (paint::SIGNS, mat::SIGNS)]);
         }
+        let over = shape::shield();
+        let face = self.flat(&over, [1.0, 0.9], [0.2, 0.7, 1.0]);
+        let mut m = Marks::of(&face, self.level);
+        marks::shield(&mut m, &over);
+        self.put(&face, frame, &m, Turned::default());
     }
     fn under(&self) {
         let (belly, down) = ((paint::BELLY, mat::STONE), [0.0, -1.0, 0.0]);
@@ -187,7 +184,8 @@ impl Making<'_> {
         marks::barred(&mut m, &over, 0);
         self.put(&side, belly, &m, Turned::default());
         self.plain(&self.sheet(&low::pan(), [5.0, 1.2], down, true), belly, Turned::default());
-        self.plain(&self.flat(&low::flat(), [6.6, 1.2], down), belly, Turned::default());
+        // (As many squares along it as what goes on outboard from it, or its rooms' floor would come through where that begins to rise.)
+        self.plain(&self.sheet(&low::flat(), [6.6, 1.2 / FLAT], down, false), belly, Turned::default());
         self.on(self.tongue, &self.sheet(&low::fore(), [2.8, 1.8], down, false), belly, Turned::default());
         self.plain(&self.flat(&low::chin(), [1.6, 1.0], down), belly, Turned::default());
         self.plain(&self.sheet(&low::cheek(), [1.0, 0.4], [1.0, 0.0, 0.3], false), belly, Turned::default());
@@ -223,6 +221,21 @@ fn window(glass: &[f32]) -> Window {
     let n = unit(if n[2] < 0.0 { [0.0, -n[1], -n[2]] } else { [0.0, n[1], n[2]] });
     Window { n, d: corners(glass).fold(f64::INFINITY, |m, p| m.min(dot(p, n))) - 0.01 }
 }
+/// What is outside its canopy, on one side of it, of some of its hull: its brow's edge and lining hang over that, and would come through into the cockpit.
+fn off_canopy(data: &[f32], side: f64) -> Vec<f32> {
+    let [_, [plate, _]] = shape::sides();
+    let over = |[a, b, c]: [V3; 3], out: V3| {
+        let n = unit(cross(sub(b, a), sub(c, a)));
+        let n = if dot(n, out) < 0.0 { mul(n, -1.0) } else { n };
+        move |p: V3| dot(n, sub([side * p[0], p[1], p[2]], a))
+    };
+    // (Aft of it that hull is its rooms' own cover.)
+    let end = plate[2][2];
+    let [fore, aft] = cut::parted(data, |p: V3| p[2] - end);
+    let [out, within] = cut::parted(&fore, over([plate[0], plate[1], plate[3]], [1.0, 0.0, 0.0]));
+    let [above, _] = cut::parted(&within, over([plate[0], plate[1], shape::roof()(1.0, 0.0)], [0.0, 1.0, 0.0]));
+    [aft, out, above].concat()
+}
 /// One side of it (1 port, -1 starboard) made on into the hull's and the panes' meshes: what of its hull is cut off what moves, then what moves.
 fn half(side: f64, [solid, glass]: [&Mesh; 2], level: Level) -> (Vec<f32>, Vec<Moved>) {
     let own = [0; 9].map(|_| Mesh::new(level));
@@ -250,6 +263,7 @@ fn half(side: f64, [solid, glass]: [&Mesh; 2], level: Level) -> (Vec<f32>, Vec<M
         bay::bay(&solid, level);
     }
     let [aft, fore, panel, lining, long, tongue, fore_side, skid, keel] = own.map(|m| m.data());
+    let [panel, lining] = [panel, lining].map(|data| off_canopy(&data, side));
     let [cut, end] = [placed([shape::CUT, 0.0, 0.0])[0], placed([0.0, 0.0, PANEL_AFT])[2]];
     let out = |p: V3| side * p[0] - cut;
     let [lining, within] = cut::parted(&lining, out);
@@ -285,6 +299,7 @@ pub fn make_teltak(level: Level) -> Jumper {
         hull.extend(stays);
         moved.extend(moves);
     }
+    hatch::pocket(&Fit { to: &solid, level });
     // (Its keel's two halves go as one.)
     let (halves, mut moved): (Vec<Moved>, Vec<Moved>) = moved.into_iter().partition(|m| m.what == Moves::Keel);
     moved.push(Moved { what: Moves::Keel, data: halves.into_iter().flat_map(|m| m.data).collect() });
@@ -309,7 +324,7 @@ pub fn make_teltak(level: Level) -> Jumper {
     let centre = mul(add(least, most_), 0.5);
     let radius = all.iter().fold(0.0, |r, p| most([r, length(sub(*p, centre))]));
     let (lo, hi) = span(corners(&outside).chain(moved.iter().filter(|m| matches!(m.what, Moves::Wing(_) | Moves::WingFore(_) | Moves::Panel)).flat_map(|m| corners(&m.data))));
-    let lightable = Some([placed([-2.25, room::FLOOR - 0.05, room::AFT - 0.1]), placed([2.25, 2.0, 6.75])]);
+    let lightable = Some([placed([-2.35, room::FLOOR - 0.05, room::AFT - 0.1]), placed([2.35, 2.0, 6.75])]);
     let window = window(&glass);
     let none = Vec::new;
     Jumper {

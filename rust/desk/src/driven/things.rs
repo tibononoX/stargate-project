@@ -113,7 +113,7 @@ impl Acts {
         }
     }
     fn hull(part: Part, ship: (Arc<HullSolid>, Doors, Stands)) -> Acts {
-        let [lo, hi] = used()[usize::from(part == Part::Door)];
+        let [lo, hi] = used(ship.1.open()[0])[usize::from(part == Part::Door)];
         Acts::Hull { part, spot: Spot { lo, hi }, ship: Box::new(ship), by: from_its_middle() }
     }
     fn dial(place: DhdPlace, keys: &[DhdKey], part: Dial) -> Acts {
