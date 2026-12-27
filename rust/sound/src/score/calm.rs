@@ -15,7 +15,7 @@ const LOUD: (f32, f32) = (88.0, 100.0);
 const CUTS: f32 = 0.6;
 /// A jumper as it goes by: m from it at which it frightens as the loudest sound does, and no more. A thing so great overhead frightens more than it is heard. It goes
 /// once it is so many m from where it was half a second before: one that stands there, its engine running, is got used to.
-const OVERHEAD: (f32, f32) = (5.0, 45.0);
+const OVERHEAD: (f32, f32) = (12.0, 80.0);
 const GOES: f64 = 0.3;
 /// m from it within which birds leave their places.
 const FLEES: f32 = 35.0;
