@@ -1,6 +1,6 @@
 # 30. The person made anew
 
-Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a high-intensity research to have a plan to overhaul our character / Researches on best practices for movements, animations, 3d model, ergonomy and UX as well as some basic interactions, inventory, item bar etc / Should be modular to expand on it later on / Should we make our 3d human ourselves or should we find some online for free, and dress them up as we need?" Researched the same day by Doc - High Intensity. **Not agreed by the owner: a research, its steps and six choices to be answered.** Nothing was built, timed, downloaded or looked at in the game for it.
+Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a high-intensity research to have a plan to overhaul our character / Researches on best practices for movements, animations, 3d model, ergonomy and UX as well as some basic interactions, inventory, item bar etc / Should be modular to expand on it later on / Should we make our 3d human ourselves or should we find some online for free, and dress them up as we need?" Researched the same day by Doc - High Intensity. **Agreed by the owner on 2026-12-28, its six choices answered, and only registered: "Only register it for now". Nothing starts, no download and no session, before they say so.** Nothing was built, timed, downloaded or looked at in the game for it.
 
 | Part | What it holds |
 |---|---|
@@ -11,7 +11,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a 
 | [5. Carried and surroundings](30-the-person/05-carried-and-surroundings.md) | A kit, not a bag; the show's kit and what each is for today; falls, cold, no air; choosing one's person; others |
 | [6. The parts](30-the-person/06-the-parts.md) | Eleven parts and their doors; what one writes to add to each; goals of cost; what is sent for others; who builds what |
 | [7. The steps](30-the-person/07-the-steps.md) | PE0 to PE10: files, checks, hours, what each waits on |
-| [8. Choices and sources](30-the-person/08-choices-and-sources.md) | The owner's six choices; the downloads wanted; what was left; what could not be settled; sources |
+| [8. Choices and sources](30-the-person/08-choices-and-sources.md) | The owner's six choices and their answers; the downloads wanted; what was left; what could not be settled; sources |
 | [9. A creator for players](30-the-person/09-a-creator.md) | Added on the owner's question: whether, how far and when; Starfield's and two others; what it asks of the model; a made person as data; the screen; steps PC1 to PC3 |
 
 ## In short
@@ -21,35 +21,35 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a 
 - **He gets a body through his own eyes**, the same one others see; and with it the settings that keep a view comfortable.
 - **One way of using things**: whatever can be used puts itself in one list; the thing lights, the corner says what F does, his hand goes there.
 - **A kit on his body and a bar of six, no bag**: binoculars, a camera, the way back to the gate, the flashlight; the rest of the show's kit when it has a use.
-- **"Muscles"**: springs for his trunk and arms and a step to catch himself now; going limp and getting up later.
+- **"Muscles"**: springs for his trunk and arms and a step to catch himself now; going limp and getting up with harm, later.
 - **Modular**: eleven parts, each a list or a function with a door; adding a garment, a move, a thing to use or to carry is a file and a line.
 - **A creator for players: yes, small first.** The free body comes with the shapes for it (1,258, free to give to players); a made person is some 12 to 80 bytes. A dozen choices right after the clothes; the face by its parts and one's way of walking later.
-- Twelve steps, 150 to 230 hours, each worth playing alone; 170 to 262 with the creator grown.
+- Ten steps, 118 to 180 hours, each worth playing alone; 138 to 212 with the creator grown. Harm, survival and going limp are for later, in a plan of their own.
 
 ## The steps
 
 | | Step | Hours | Waits on |
 |---|---|---|---|
 | PE0 | **Measured; the woman chosen** | 4 to 6 | Nothing |
-| PE1 | **The new body**, for the owner to judge | 16 to 24 | Choice 1, its download |
+| PE1 | **The new body**, for the owner to judge | 16 to 24 | Its download |
 | PE2 | **Dressed in parts** | 14 to 22 | PE1 liked |
 | PC1 | **The first creator** | 10 to 16 | PE2 |
 | PE3 | **His body through his eyes**; sidesteps | 12 to 18 | PE1 |
 | PE4 | **One way of using things** | 12 to 18 | PE1 |
 | PE5 | **The moves that lack** | 20 to 30 | The recordings' download |
 | PE6 | **A body that feels** | 12 to 18 | PE3 |
-| PE7 | **The kit** | 14 to 22 | PE4 |
-| PE8 | **What surrounds him** (choice 3) | 12 to 20 | PE2, PE6 |
-| PE9 | **Limp, and up again** | 20 to 30 | PE8 |
+| PE7 | **The kit** | 14 to 22 | PE4; the scanner looked into first |
+| PE8 | **What surrounds him**: **Moved**, 2026-12-28, to a plan of its own, later: harm and survival ([backlog](../backlog/03-the-3d-game.md)) | 12 to 20 | |
+| PE9 | **Limp, and up again**: **Moved**, with PE8 | 20 to 30 | |
 | PE10 | **Shown** | 4 to 6 | The others |
 | PC2 | **The face by its parts** (if wanted) | 12 to 20 | PC1 played |
 | PC3 | **One's way of walking; persons kept** (if wanted) | 8 to 12 | PC1, PE6 |
 
-## The owner's choices
+## The owner's choices, answered on 2026-12-28
 
-1. The model: a free body under our own clothes. Advised: yes, judged at the end of PE1.
-2. His own body seen through his eyes. Advised: yes, with a setting.
-3. May a world hurt him. Advised: yes, gently and late, with "no harm".
-4. A kit and a bar of six, no bag; binoculars, a camera, the way back to the gate. Advised: yes.
-5. A session for the person. Advised: one of its own, begun at PE0.
-6. A creator for players, and how far. Advised: the first one now (PC1), the face by its parts and the way of walking decided after playing it; not Starfield's depth.
+1. The model: a free body under our own clothes, judged at the end of PE1. **Yes**: "Alright for MakeHuman's body as a baseline".
+2. His own body seen through his eyes. **Yes, with no setting to turn it off.**
+3. May a world hurt him. **Not now**: "full player damage/survival will be a thing for later". PE8 and PE9 leave this plan.
+4. A kit and a bar of six, no bag; binoculars, a camera, the way back to the gate. **Yes**; and the camera may scan plants and the like, or be a scanner outright: "we'll have to dig into that", before PE7.
+5. A session for the person. **Yes, one of its own**, once the owner says to begin.
+6. A creator for players: the first one (PC1), then the face by its parts and the way of walking decided after playing it; not Starfield's depth. **Agreed.**
