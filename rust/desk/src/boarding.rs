@@ -7,7 +7,7 @@ use forms::jumper::shape::SHAPE;
 use forms::jumper::solid::plate::Now;
 use forms::jumper::solid::{Floor, ShipSolid, solid_now, solid_of};
 use forms::jumper::told::{Look, Parked, out_of_ship};
-use sim::aboard::lamps::{LAMPS_ALL, LAMPS_DARK, Lamps, LampsKept, LampsWay, lamps_asked, lamps_kept, lamps_look, lamps_on, lamps_shown, lamps_soon};
+use sim::aboard::lamps::{LAMPS_ALL, LAMPS_DARK, LampsKept, LampsWay, lamps_asked, lamps_kept, lamps_look, lamps_on, lamps_shown, lamps_soon};
 use sim::aboard::used::{ShipPart, Twice, does_to, looked_at, looked_within};
 use sim::aboard::{PARKED_LOOK, blocks_near, blocks_near_in, down, floor_at, floors_near, floors_near_in, ship_room};
 use sim::foot::Solid;
@@ -49,6 +49,18 @@ impl ShipMet<'_> {
         ship_room(self.solid, &self.now.moving, &self.ground.parked, from, way, far)
     }
 }
+/// The Tel'tak by the gate as who walks near it meets it (`desk::landed`): what he stands on and bumps into, and what stops a camera behind him.
+#[derive(Clone, Copy)]
+pub struct HullMet<'a> {
+    pub solids: &'a [Solid],
+    pub blocks: &'a [Solid],
+    pub(crate) by: (&'a forms::teltak::solid::HullSolid, &'a sim::teltak::Doors, &'a sim::teltak::Stands),
+}
+impl HullMet<'_> {
+    pub fn room(&self, from: [f64; 3], way: [f64; 3], far: f64) -> f64 {
+        sim::teltak::room(self.by.0, self.by.1, self.by.2, from, way, far)
+    }
+}
 /// What of its floors one walks on: not its tops, the last of them.
 fn walked<'a>(now: &'a Now, solid: &ShipSolid) -> &'a [Floor] {
     &now.floors[..now.floors.len() - solid.tops.len()]
@@ -78,24 +90,28 @@ fn solid_made() -> ShipSolid {
     solid_of(&make_jumper(&SHAPE, 0), STANDS, down())
 }
 /// That made ahead, kept till it is taken.
-pub struct Readied {
-    asked: Option<base::jobs::Asked<ShipSolid>>,
-    made: Option<ShipSolid>,
+pub struct Readied<T = ShipSolid> {
+    asked: Option<base::jobs::Asked<T>>,
+    made: Option<T>,
+    makes: fn() -> T,
 }
 /// Asked of the jobs as a world is made.
 impl From<&base::jobs::Pool> for Readied {
     fn from(pool: &base::jobs::Pool) -> Readied {
-        Readied { asked: Some(pool.ask(base::jobs::Need::Ahead, |_| solid_made())), made: None }
+        Readied::of(pool, solid_made)
     }
 }
-impl Readied {
+impl<T: Send + 'static> Readied<T> {
+    pub fn of(pool: &base::jobs::Pool, makes: fn() -> T) -> Readied<T> {
+        Readied { asked: Some(pool.ask(base::jobs::Need::Ahead, move |_| makes())), made: None, makes }
+    }
     /// Taken once made: none while it is being made; made here if it could not be there, or was taken already.
-    pub fn take(&mut self) -> Option<ShipSolid> {
+    pub fn take(&mut self) -> Option<T> {
         self.look();
         if self.asked.is_some() {
             return None;
         }
-        Some(self.made.take().unwrap_or_else(solid_made))
+        Some(self.made.take().unwrap_or_else(self.makes))
     }
     /// Waited for, by whoever waits for all of a world.
     pub fn wait(&mut self) {
@@ -142,10 +158,10 @@ impl Boarding {
         self.twice = self.twice.beat(!b.touching, dt);
         self.ramp.0 = way_on(self.ramp.0, self.ramp.1, dt, [SECONDS, EASE]);
         self.door.0 = way_on(self.door.0, self.door.1, dt, forms::jumper::bulkhead::DOORS);
-        // (Its engine on, all lit wherever one's feet are, its dashboard with its pilot, as today's: they went out a moment after it took off, one's feet
-        // still where one had stood, ticket 97.)
+        // (Its engine on, all lit wherever one's feet are, its dashboard too with nobody at it (the owner, 2026-12-27: "leaving the seat should leave the
+        // consoles/dashboard lit up"): they went out a moment after it took off, one's feet still where one had stood, ticket 97.)
         self.kept = if b.on {
-            LampsKept { lamps: Lamps { dash: seated, ..LAMPS_ALL }, away: 0.0 }
+            LampsKept { lamps: LAMPS_ALL, away: 0.0 }
         } else {
             lamps_kept(self.kept, lamps_asked(self.kept.lamps, &parked_of(b), feet, seated), dt)
         };
@@ -191,9 +207,9 @@ impl Boarding {
         let l = self.kept.lamps;
         (self.ramp.0, [l.aft, l.cockpit, l.sides, l.dash])
     }
-    /// What of it one looks at from `eye` along `way`, within `reach` m of one's eyes, and how far from them.
-    pub fn looked(&self, b: &Body, eye: [f64; 3], way: [f64; 3], reach: f64) -> Option<(ShipPart, f64)> {
-        looked_within(&self.solid, &self.now, &parked_of(b), (eye, way, eye), reach)
+    /// What of it one looks at from `eye` along `way`, it standing so (`Flown::looks_in`), within `reach` m of one's eyes, and how far from them.
+    pub fn looked(&self, (p, eye, way): (Parked, [f64; 3], [f64; 3]), reach: f64) -> Option<(ShipPart, f64)> {
+        looked_within(&self.solid, &self.now, &p, (eye, way, eye), reach)
     }
     /// The ramp asked up or down: down off the ground, only the second time (`waits` after the first).
     pub fn ramp(&mut self, b: &Body) {
@@ -244,14 +260,13 @@ impl Boarding {
     }
     /// What the use key would do to what one looks at from `eye` along `way`, as the key hints say it: by where its ramp and its door were last
     /// sent, as today's (ticket 94). None: nothing there.
-    pub fn says(&self, b: &Body, eye: [f64; 3], way: [f64; 3]) -> Option<&'static str> {
-        looked_at(&self.solid, &self.now, &parked_of(b), eye, way, eye)
-            .map(|part| if part == ShipPart::Ramp && self.waits() { SURE_SAYS } else { does_to(part, [self.ramp.1, self.door.1]) })
+    pub fn says(&self, (p, eye, way): (Parked, [f64; 3], [f64; 3])) -> Option<&'static str> {
+        looked_at(&self.solid, &self.now, &p, eye, way, eye).map(|part| if part == ShipPart::Ramp && self.waits() { SURE_SAYS } else { does_to(part, [self.ramp.1, self.door.1]) })
     }
-    /// What the use key does to what one looks at from `eye` along `way` (`head`: one's head): a place sat in (its number), else the ramp or
+    /// What the use key does to what one looks at from `eye` along `way`, it standing so: a place sat in (its number), else the ramp or
     /// the door sent the other way; none: nothing there.
-    pub fn used(&mut self, b: &Body, eye: [f64; 3], way: [f64; 3], head: [f64; 3]) -> Option<usize> {
-        match looked_at(&self.solid, &self.now, &parked_of(b), eye, way, head)? {
+    pub fn used(&mut self, b: &Body, (p, eye, way): (Parked, [f64; 3], [f64; 3])) -> Option<usize> {
+        match looked_at(&self.solid, &self.now, &p, eye, way, eye)? {
             ShipPart::Place(k) => return Some(k),
             ShipPart::Ramp => self.ramp(b),
             ShipPart::Door => self.door.1 = if self.door.1 > 0.0 { 0.0 } else { 1.0 },

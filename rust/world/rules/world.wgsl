@@ -108,5 +108,8 @@ struct World_ {
   windSun_: vec4f,
   // How much its land has of forms of its own (forms.wgsl; 0 in today's game: one net of frost, one of peat).
   ownForms_: f32,
+  // Its fields of flowers (fields.wgsl; world/src/numbers/fields.rs; 0 in today's game: none): from how much of their pattern on there is one, the higher the fewer; how
+  // much more in a desert; free.
+  fields_: vec4f,
 }
 @group(0) @binding(1) var<uniform> world_: World_;

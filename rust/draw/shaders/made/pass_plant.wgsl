@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, glowed, glowed_near, gloss, made/blocks, made/flora, made/globe, snowed
+//! uses: blooms, falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, glowed, glowed_near, gloss, made/blocks, made/flora, made/globe, snowed
 
 var<private> v_at: vec3f;
 
@@ -17,6 +17,7 @@ var<private> v_snowed: f32;
 var<private> v_kept: f32;
 
 fn main_() {
+  herbOne_ = v_how.y;
   let is_: i32 = yearOf_plant(v_mat, v_k_plant);
   if (cutFlora_plant(v_mat, v_uv, is_)) {
     discard;

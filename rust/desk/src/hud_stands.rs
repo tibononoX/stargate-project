@@ -162,6 +162,11 @@ pub fn around(forest: &crate::forest::Forest, (gate, at_gate): ([f64; 2], bool),
         let form = Form::Round { wide: ball.radius * l.size, high: (ball.centre[1] + ball.radius) * l.size };
         out(Stands { at, foot: l.foot, form, what, drawn: true, tree: None });
     }
+    // (The Tel'tak landed on its left: `sim::teltak`.)
+    let [tx, tz] = [gate[0] + sim::teltak::SPOT[0], gate[1] + sim::teltak::SPOT[1]];
+    if at_gate && near.share == 0 && (tx - near.at[0]).hypot(tz - near.at[1]) < near.reach + TELTAK.0[1] {
+        out(Stands { at: [tx, tz], foot: f64::NAN, form: Form::Block { half: TELTAK.0, turn: 0.0, high: TELTAK.1 }, what: "THE TEL'TAK", drawn: true, tree: None });
+    }
     if near.share != 0 || (gate[0] - near.at[0]).hypot(gate[1] - near.at[1]) > near.reach + GATE.0 {
         return;
     }
@@ -177,6 +182,8 @@ pub fn around(forest: &crate::forest::Forest, (gate, at_gate): ([f64; 2], bool),
 /// The gate's room (m): round its ring and its DHD, which way it faces not known; round its ring alone; how high it stands. Its DHD's, round it.
 const GATE: (f64, f64, f64) = (7.7, 3.6, 6.7);
 const DHD: (f64, f64) = (1.5, 1.2);
+/// The Tel'tak's, landed: half as wide and as long, how high.
+const TELTAK: ([f64; 2], f64) = ([6.2, 11.8], 9.8);
 
 /// The jumper's room on the ground: where its middle is on the chart and its heading there (a level unit way).
 #[derive(Clone, Copy, Debug, Default)]

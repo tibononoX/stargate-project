@@ -19,7 +19,7 @@ pub type Q = [f64; 4];
 /// a speed, eases its push, reaches a turning, s; how long its power takes to come up; the most its drive pushes, g; in space mode, how long straight at a
 /// body takes at the most it allows, s (`space::WELL_TIME`); its inertia (the owner, 2026-12-24): how fast it goes as half of what it may lose of its turning
 /// is lost, m/s, and what is left of it at the fastest; how long its path trails its nose, s of its turning; while its pods move, how much its push ahead
-/// changes a second at the most, m/s³; whether in flight mode it keeps itself off the ground, or goes into it if it is flown there.
+/// changes a second at the most, m/s³; in flight mode, how hard it is pushed on ahead and slowed at the most, m/s² (what keeps it off a body is not held to it); whether in flight mode it keeps itself off the ground, or goes into it if it is flown there.
 #[derive(Clone, Copy, Debug)]
 pub struct Flight {
     pub mass: f64,
@@ -41,6 +41,7 @@ pub struct Flight {
     pub turns: [f64; 2],
     pub trails: f64,
     pub shifts: f64,
+    pub gently: [f64; 2],
     pub avoids: bool,
 }
 impl Flight {
@@ -80,6 +81,7 @@ pub const FLIGHT: Flight = Flight {
     turns: [600.0, 0.5],
     trails: 0.14,
     shifts: 40.0,
+    gently: [f64::INFINITY; 2],
     avoids: true,
 };
 /// How big it is, its pods in: long, wide; how far its belly hangs under its floor, m (today's `ships/shape.ts` `JUMPER`).
@@ -503,6 +505,9 @@ impl Beat<'_> {
             (0..3).filter(|&j| upward[j].abs() > 0.2).for_each(|j| most[j] = f64::INFINITY);
         }
         let mut a = [0, 1, 2].map(|j| ((want[j] - own[j]) / FIRM).min(most[j]).max(-most[j]));
+        if self.flies && !guarded {
+            a[2] = a[2].min(f.gently[0]).max(-f.gently[1]);
+        }
         if a[2] * ahead >= 0.0 && a[2].abs() > ahead.abs() && lim.ease > 0.0 {
             let sign = if a[2] > 0.0 {
                 1.0

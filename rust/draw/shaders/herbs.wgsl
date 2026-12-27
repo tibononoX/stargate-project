@@ -2,8 +2,8 @@
 // sun's maps: a frond or a leaf (material 60), a flower's head (61), a horsetail's whorl (62), each cut and shaded by its kind's own numbers
 // (forms/src/flora/herbs `painted`); a stem (63), in its year's colour. The numbers: u_leafA its pairs of pinnae or lobes (0: uncut), where its blade is
 // widest, its foot's width, how deep it is cut (1: to its rib); u_leafB its bare stalk's share, how much its pinnae are cut again, a whorl's rays;
-// u_leafC its head's form, its rays or petals, its heart's share; u_barkA its heart's colour.
-//! uses: made/blocks, made/flora
+// u_leafC its head's form, its rays or petals, its heart's share; u_barkA its heart's colour. Its flowers' sorts, their petals: blooms.
+//! uses: blooms, made/blocks, made/flora
 
 // A frond: along its blade x, across it t, 1 at its outline.
 fn frondAt_(uv: vec2f) -> vec2f {
@@ -77,6 +77,9 @@ fn offSpire_(uv: vec2f) -> bool {
 fn offOwnHead_(uv: vec2f, is: i32) -> bool {
   let form: i32 = i32(tr.u_leafC.x + 0.5);
   let v: f32 = abs(uv.y);
+  if (form > 6 && form != 10) {
+    return offBloom_(form, uv, is);
+  }
   if (form == 6) {
     return offSpire_(vec2f(uv.x, uv.y * select(1.0, 1.5, is == 2)));
   }
@@ -93,7 +96,7 @@ fn offOwnHead_(uv: vec2f, is: i32) -> bool {
     let reach: f32 = 1.0 - 0.3 * h_trees(vec2f(floor(uv.y * 9.0), 4.0));
     return v > mix(0.4, 0.95, (uv.x - 0.42) / 0.58) || uv.x > reach || (uv.x > 0.66 && fract(uv.y * 9.0) > 0.72);
   }
-  let p: vec2f = headFlat_(uv) * select(1.0, 1.7, is == 2 && form < 2);
+  let p: vec2f = headFlat_(uv) * select(1.0, 1.7, is == 2 && (form < 2 || form == 10));
   if (form == 5) {
     return offUmbel_(p);
   }
@@ -101,9 +104,8 @@ fn offOwnHead_(uv: vec2f, is: i32) -> bool {
   if (form == 2 || is == 2 || r < tr.u_leafC.z) {
     return r > 0.84 + 0.16 * h_trees(floor(p * 5.0) + 1.0);
   }
-  // (Petals round its heart: a cup's few and broad, a daisy's many and narrow.)
-  let gap: f32 = abs(cos(atan2(p.y, p.x) * 0.5 * tr.u_leafC.y));
-  return r > select(0.5 + 0.48 * sqrt(gap), select(0.2, 0.96, gap > 0.42) - 0.12 * (1.0 - gap), form == 1);
+  // (Petals round its heart, its sort's.)
+  return rayAt_(p).x < 0.0;
 }
 
 // A cushion's flowers, up to a centimetre across: a ball anywhere in two of three cells of 2 cm, its skin passing through some; 1 on one.
@@ -144,17 +146,20 @@ fn herbHead_(m: i32, uv: vec2f, c: vec3f, is: i32) -> vec3f {
   }
   let form: i32 = i32(tr.u_leafC.x + 0.5);
   if (form == 4) {
-    return select(c * (0.8 + 0.3 * fract(uv.y * 9.0)), tr.u_barkA.xyz * (0.75 + 0.4 * h_trees(floor(uv * vec2f(14.0, 6.0)))), uv.x < 0.42);
+    return select(flowered_(c, is) * (0.8 + 0.3 * fract(uv.y * 9.0)), tr.u_barkA.xyz * (0.75 + 0.4 * h_trees(floor(uv * vec2f(14.0, 6.0)))), uv.x < 0.42);
+  }
+  if (form > 6 && form != 10) {
+    return bloomed_(form, uv, c, is);
   }
   if (form == 6) {
-    // (Each flower lighter in its middle, the spike's shade between them.)
-    return c * mix(1.08, 0.5, smoothstep(0.55, 1.3, spireAt_(vec2f(uv.x, uv.y * select(1.0, 1.5, is == 2)))));
+    // (Each flower lighter in its middle, the spike's shade between them; marked, the lowest in its second colour.)
+    return inTwo_(flowered_(c, is), uv.x, is) * mix(1.08, 0.5, smoothstep(0.55, 1.3, spireAt_(vec2f(uv.x, uv.y * select(1.0, 1.5, is == 2)))));
   }
   let p: vec2f = headFlat_(uv);
-  if (form < 2 && is == 1) {
+  if ((form < 2 || form == 10) && is == 1) {
     let r: f32 = length(p);
-    let petal: vec3f = c * (0.88 + 0.16 * smoothstep(0.2, 0.9, r));
+    let petal: vec3f = petalled_(flowered_(c, is), rayAt_(p));
     return mix(petal, tr.u_barkA.xyz * (0.8 + 0.3 * h_trees(floor(p * 12.0))), smoothstep(tr.u_leafC.z + 0.05, tr.u_leafC.z - 0.05, r));
   }
-  return c * (0.82 + 0.28 * h_trees(floor(uv * vec2f(13.0, 5.0)) + 5.0));
+  return select(flowered_(c, is), inTwo_(flowered_(c, is), 1.0 - uv.x, is), form == 3) * (0.82 + 0.28 * h_trees(floor(uv * vec2f(13.0, 5.0)) + 5.0));
 }

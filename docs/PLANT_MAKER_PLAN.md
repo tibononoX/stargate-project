@@ -55,6 +55,7 @@ their place. The trees (procedural, approved) stay as they are; cacti, bamboo, m
 | [24](plant-maker-plan/24-more-shapes-for-stones.md) | **More shapes for stones, more bare rock in a jungle** (the owner, 2026-12-25): what a shape costs, where it is told; four steps |
 | [25](plant-maker-plan/25-termite-mounds.md) | **Termite mounds made anew** (the owner, 2026-12-25): what real ones do; seven builders, a big and a small one a world; three steps |
 | [26](plant-maker-plan/26-a-level-before-the-pictures.md) | **A level before the pictures** (the owner, 2026-12-25), trees first, then everything drawn by a picture afar: where each turns into its picture today; five steps, the far grass out of its rings among them |
+| [27](plant-maker-plan/27-many-more-flowers.md) | **Many more flowers** (the owner, 2026-12-27): eight more forms, up to four sorts in a kind, each its colours, petals and markings; four steps |
 
 Sources: [F148] to [F199] and [F201] to [F227] in [flora/21](flora/21-sources.md), "The plant maker".
 
