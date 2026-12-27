@@ -72,7 +72,8 @@ impl Lying {
             cover: ((own >> 13) & 31) as u8,
             south: (own >> 18) & 1 == 1,
             warm: [f64::from((own >> 19) & 1023) / WARMTH.1 + WARMTH.0, f64::from(half) / WARMTH.1],
-            snow: ((more >> 6) & 3) as u8,
+            // (3: in a field of flowers, no snow.)
+            snow: ((more >> 6) & 3) as u8 % 3,
             climb: [climb(more >> 8), climb(more >> 16)],
             wooded: f64::from(more >> 24) / 255.0,
             turn: f64::from(h & 1023) / 1024.0 * 2.0 * PI,
@@ -142,6 +143,35 @@ fn filled(lying: &mut Vec<Lying>, gathers: impl Fn(usize) -> Option<f64>, metre:
             });
         }
     }
+}
+
+/// How many more flowers stand round each of a field's (world/rules/fields.wgsl), how far off, m, and how big they are, of its size: a small cell has one, too few to meet.
+const FELLOWS: u32 = 3;
+const FELLOW_AT: [f64; 2] = [0.3, 0.9];
+const FELLOW: [f64; 2] = [0.7, 1.15];
+/// Whether a cell's thing is a field's (pass_grown's `lies`).
+fn in_field(c: &Cell) -> bool {
+    (c.w >> 6) & 3 == 3
+}
+/// Those round one, on its slope, each its own turn, its own light and so its own sort; `wide`: how long a cell is there along its face's two ways, m.
+fn fellows(l: &Lying, wide: [f64; 2]) -> impl Iterator<Item = Lying> {
+    let l = *l;
+    (0..FELLOWS).map(move |k| {
+        let (h, turned) = (draw_of(l.place, 31 + k), draw_of(l.place, 41 + k));
+        let share = |bits: u32| f64::from((h >> bits) & 1023) / 1023.0;
+        let way = l.turn + 2.0 * PI * (f64::from(k) + 0.8 * share(0)) / f64::from(FELLOWS);
+        let off = FELLOW_AT[0] + (FELLOW_AT[1] - FELLOW_AT[0]) * share(10);
+        let by = [off * way.cos(), off * way.sin()];
+        Lying {
+            cell: [l.cell[0] + by[0] / wide[0], l.cell[1] + by[1] / wide[1]],
+            foot: l.foot + l.climb[0] * by[0] + l.climb[1] * by[1],
+            size: l.size * (FELLOW[0] + (FELLOW[1] - FELLOW[0]) * share(20)),
+            turn: f64::from(turned & 1023) / 1024.0 * 2.0 * PI,
+            light: 0.82 + 0.34 * f64::from((turned >> 10) & 1023) / 1023.0,
+            chance: f64::from(turned >> 20) / 4096.0,
+            ..l
+        }
+    })
 }
 
 /// The things of the tiles round an eye, big or small, kept as the eye goes.
@@ -246,11 +276,15 @@ impl Strewn {
             !gated || d[1] <= 0.0 || clear_by(d[0] * r, d[2] * r, room)
         };
         lying.extend(self.cells.iter().map(|c| Lying::of(c, t, &p.numbers)).filter(keeps));
-        if !small {
-            let metre = |l: &Lying| {
-                let [a, b, c] = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]].map(|[i, j]| p.lattice.way(l.face, l.cell[0] + i, l.cell[1] + j));
-                [b, c].map(|o| (0..3).map(|k| (o[k] - a[k]).powi(2)).sum::<f64>().sqrt() * r)
-            };
+        let metre = |l: &Lying| {
+            let [a, b, c] = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]].map(|[i, j]| p.lattice.way(l.face, l.cell[0] + i, l.cell[1] + j));
+            [b, c].map(|o| (0..3).map(|k| (o[k] - a[k]).powi(2)).sum::<f64>().sqrt() * r)
+        };
+        if small {
+            for l in self.cells.iter().filter(|c| in_field(c)).map(|c| Lying::of(c, t, &p.numbers)) {
+                lying.extend(fellows(&l, metre(&l)).filter(keeps));
+            }
+        } else {
             filled(lying, |kind| crate::numbers::bushes::gathers(&p.numbers, kind), metre);
         }
     }
@@ -287,10 +321,22 @@ impl Strewn {
 
 #[cfg(test)]
 mod tests {
-    use super::{BESIDE, Lying, ROUND_IT, filled};
+    use super::{BESIDE, FELLOW_AT, FELLOWS, Lying, ROUND_IT, fellows, filled};
 
     fn at(place: u32, kind: usize, cell: [f64; 2]) -> Lying {
         Lying { place, face: 0, cell, foot: 0.0, kind, size: 2.0, cover: 0, south: false, warm: [9.0, 9.0], snow: 0, climb: [0.5, 0.0], wooded: 0.0, turn: 1.0, light: 1.0, chance: 0.5 }
+    }
+
+    /// Round each of a field's flowers three more, near its foot and on its slope, the same each time.
+    #[test]
+    fn a_field_s_flowers_meet() {
+        let one = at(77, 10, [0.5, 0.5]);
+        let all: Vec<Lying> = fellows(&one, [1.4, 1.4]).collect();
+        assert!(all.len() == FELLOWS as usize && all == fellows(&one, [1.4, 1.4]).collect::<Vec<_>>());
+        for l in &all {
+            let by = [0, 1].map(|k| 1.4 * (l.cell[k] - one.cell[k]));
+            assert!((FELLOW_AT[0] - 1e-9..FELLOW_AT[1] + 1e-9).contains(&by[0].hypot(by[1])) && (l.foot - one.foot - 0.5 * by[0]).abs() < 1e-9 && l.kind == 10);
+        }
     }
 
     /// Round each of a thicket's two or three more, near its foot and on its slope; none round one that stands alone, nor round what gathers nowhere; the same each time.

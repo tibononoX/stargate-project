@@ -266,6 +266,10 @@ impl Own {
     pub(super) fn bloomed(&self, now: &LookNow) -> (f64, [[f64; 3]; 4]) {
         if let Own::Herb(k) = self { k.bloomed(now) } else { (0.0, [[0.0; 3]; 4]) }
     }
+    /// What a field of it is from afar now (world/rules/fieldsSeen.wgsl): its colour, how much of it.
+    pub(super) fn field(&self, now: &LookNow) -> ([f64; 3], f64) {
+        if let Own::Herb(k) = self { k.field(now) } else { ([0.0; 3], 0.0) }
+    }
     /// Its colour far off now, before how many of it stand: a cactus's and a mushroom's in its tones, a bush's its twigs' too, its flowers', a small plant's its flowers' too.
     pub(super) fn far(&self, now: &LookNow) -> [f64; 3] {
         match self {

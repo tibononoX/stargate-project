@@ -611,6 +611,7 @@ impl Flown {
             }
             self.parts.push((part.0, part.1, part.1.elapsed()));
             self.parts.append(&mut self.forest.parts);
+            self.over.light.fields = *self.forest.fields();
             // (The woods' colour from afar: its own trees', once their pictures are read, unless a view's was asked for.)
             if let Some(c) = self.forest.crowns().filter(|_| !self.crowns_told) {
                 self.over.light.crowns_come(c, self.far_over());

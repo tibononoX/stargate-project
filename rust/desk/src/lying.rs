@@ -280,7 +280,7 @@ impl Lying {
         self.meadow.beat((card, scene, pool), p, (grass, eye, high), sight, ((phase, painted), haste));
         lap(&mut self.parts, &"what lies: the meadow");
         self.quarry.windowed(card, scene, window);
-        self.quarry.sown.looks(&card.queue, scene, (phase, later));
+        self.quarry.sown.looks(&card.queue, scene, &p.numbers, (phase, later));
         self.quarry.sown.blows(&card.queue, scene, world::bend::lee_on(p, chart, at.up));
         self.quarry.paint(card, scene, pool, if all { crate::quarry::LAYERS } else { 2 });
         lap(&mut self.parts, &"what lies: stones, plants");
@@ -507,6 +507,10 @@ impl Lying {
     /// A kind's ball at its size 1 (where its middle is over its foot, how far it reaches): for the jumper's HUD.
     pub fn ball(&self, kind: usize) -> Option<&Ball> {
         self.balls.get(kind)
+    }
+    /// Its fields of flowers' colours now, from afar (`Sown::fields`).
+    pub fn fields(&self) -> &[base::num::V4<f32>; 32] {
+        &self.quarry.sown.fields
     }
     /// Its big things near and its bigger small stones (`stones::FELT`), each where it lies on the chart, and what they are made of: what whoever walks
     /// may meet (`underfoot.rs`).

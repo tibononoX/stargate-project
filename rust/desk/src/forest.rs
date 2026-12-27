@@ -328,6 +328,10 @@ impl Forest {
     pub fn crowns(&mut self) -> Option<world::moment::Crowns> {
         self.grown.canopy().told()
     }
+    /// Its fields of flowers' colours now, from afar.
+    pub fn fields(&self) -> &[base::num::V4<f32>; 32] {
+        self.things.fields()
+    }
     /// Things shown where they are asked (`Lying::show_things`): the sun's maps drawn again with them.
     pub fn show_things(&mut self, shown: &[crate::lying::ShownThing]) {
         self.things.show_things(shown);

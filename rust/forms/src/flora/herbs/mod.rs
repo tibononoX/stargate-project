@@ -606,6 +606,13 @@ impl Herb {
         let over = shapes::flowered(self);
         [within(over * now.bloom[3], 0.0, 0.7), within(over * now.fruit[3], 0.0, 0.5)]
     }
+    /// What a field of it is from afar now: its sorts' colour, all together, and how much of it is seen over their leaves.
+    pub fn field(&self, now: &LookNow) -> (V3, f64) {
+        let all: f64 = SHARES[..self.sorts.len()].iter().sum();
+        let hue = core::array::from_fn(|c| self.sorts.iter().zip(SHARES).map(|(s, w)| s.hue[c] * w / all).sum());
+        let [flowers, seeds] = self.over(now);
+        (hue, within(1.6 * flowers, 0.0, 0.8) * (1.0 - seeds))
+    }
     /// How much of its far colour is its flowers' own in the end, and each of its sorts' colour, its first's where it has no more: what its far pictures tell its sorts apart by.
     pub fn bloomed(&self, now: &LookNow) -> (f64, [V3; SORTS]) {
         let [flowers, seeds] = self.over(now);

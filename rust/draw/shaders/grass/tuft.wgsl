@@ -1,4 +1,4 @@
-//! uses: grass/grasses, fromHigh, landTone, made/blocks, made/flora, made/globe, made/groundPaint, made/inputs, made/look, made/turf, soils, tufts
+//! uses: grass/grasses, fields, fieldsSeen, fromHigh, landTone, made/blocks, made/flora, made/globe, made/groundPaint, made/inputs, made/look, made/turf, soils, tufts
 
 // A tuft's numbers worked out, near on its patch or far on its card (`tf.u_far`): today's `TUFT_VS`, as it was made into made/pass_tufts_corners.
 // Run by pass/tufts.wgsl.
@@ -68,6 +68,11 @@ fn main_() {
     let wild: f32 = turf.y;
     turf.y = woodAt_1(q_, p, standOf_(is_)) * woodedOf(is_) * f32(c_.y & 255) / 255.0;
     turf.x *= (1.0 - 0.8 * turf.y) / max(1.0 - 0.8 * wild, 0.2);
+    // (Low in a field of flowers, or they were lost in it: fields.wgsl; its colour theirs from farther than they are drawn.)
+    let ground_: i32 = fieldGround_(is_);
+    turf.z *= 1.0 - 0.55 * fieldAt_(q_, ground_) * (1.0 - turf.y);
+    fieldShares_ = select(vec4f(0.0), vec4f(vec4i(0, 1, 2, 3) == vec4i(ground_)), ground_ >= 0);
+    fieldTuft_ = true;
     kind = grassKindOf(is_, turf.y, summerHere(y), smoothstep(0.2, 0.8, same((p + fr.u_unrolled) * 0.3, 84)), chance);
     tone_ *= select(vec3f(1.0), grassRow(kind, 2).xyz, kind >= 0);
   }
