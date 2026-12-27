@@ -154,7 +154,9 @@ fn flowSeen_(deep: f32, px: f32) {
   carriedBy_(p);
   let swift: f32 = flowSwift_(fast, deep);
   // (Seen from too far to tell its streaks, as white as they are on the whole.)
-  let cover: f32 = 0.37 * smoothstep(0.6, 1.15, swift);
+  // (Down a fall nearly all of it.)
+  let falls_: f32 = smoothstep(1.2, 2.4, swift);
+  let cover: f32 = 0.37 * smoothstep(0.6, 1.15, swift) + 0.45 * falls_;
   let broad: f32 = 1.0 - smoothstep(1.2, 3.5, px);
   if (broad <= 0.0) {
     white_ = cover;
@@ -172,7 +174,7 @@ fn flowSeen_(deep: f32, px: f32) {
     return;
   }
   // (Of both together, whose spread is 1, what stands over so much: a third of it as it breaks, a hundredth at half as swift as that.)
-  let edge: f32 = 2.6 - 2.3 * smoothstep(0.4, 1.15, swift);
+  let edge: f32 = 2.6 - 2.3 * smoothstep(0.4, 1.15, swift) - 1.7 * falls_;
   // (By its streaks more than by its lanes from near, or a brook's foam lay on it in patches as wide as itself.)
   var white: f32 = mix(0.9, 0.6, slim) * lanes;
   // (Where no streak could bring it over, none is asked for.)

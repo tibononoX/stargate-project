@@ -98,3 +98,13 @@ Taken here as the plan's page counts it, on the owner's word that evening; the w
 - **Its test**: `desk/tests/sea.rs` `a_brook_s_water_runs_downstream`: of two pictures an eighth of a second apart, the later is the earlier moved downstream. Its brook and the river of the two tests beside it move with the land: found anew by `world/examples/rivers` and `waters.rs`.
 
 **For RW5**: how swift a pixel's river is comes out of `flowSwift_` (`world/rules/flow.wgsl`), its white water out of `flowSeen_`; how fast each river runs at a piece's points is kept by `lastRuns_` (`made/pieces.wgsl`), told by `runsBy_` for the map's rivers and by its bed's fall for a stream. A step in the bed must be cut in the bed's own height (`tiles/twigs/` and `rules/made/rivers.wgsl` `waterOn`), then told to `runs`. Taken up with it: a stream seen from 1500 m that passes straight over another's valley, world 3000, 42.31984 N 136.99035 E (merging, 2026-12-27; `twigs/beside.rs`, one of the 137 left by RW1).
+
+## RW5, rapids and falls (begun 2026-12-27, not done)
+
+How it is made: `world/rules/steps.wgsl` `stepped_`, called by `landAt` (`made/pieces.wgsl`) once its rivers' lines are laid (`linedWater`).
+
+- **A river's line is gathered into steps by its own height alone**: at so many metres over the sea, a lip. So its water never climbs, two rivers that meet have the same steps there, the tiles need not know of them, and the near land, the walker's and the card's are one rule. The water stands at its line or under it, never over: no dike above a fall, a gorge below it.
+- **How high, how far apart**: by its fall and its width (part 3's table): fords some 6 widths apart, steps of a brook 2.5, falls where it runs down a wall. Two sizes at a time, of `STEP_LEAST_` times three, so that they are not all alike.
+- **A step's face** (`stepFace_`): a brook's a small drop; a wide river's a long white chute, one in five a true fall (the owner's third choice: white water first, true falls at few places); from some 350 m a km all of them falls.
+- **Its water**: faster down the face, slack in the pool, the pool deeper under the fall (`stepRuns_`, `stepPools_`); its white water follows from its speed (`flow.wgsl`).
+- **Where to look**: `world/examples/rivers`, `… 8 3000 steep 40`: how much of the mountains' rivers is as steep as each kind asks, and the widest of each. On world 3000 57 % of them fall by over 15 m a km, 13 % by over 65.
