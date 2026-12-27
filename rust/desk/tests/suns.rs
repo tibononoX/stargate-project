@@ -295,7 +295,7 @@ fn a_sun_lives_as_the_real_one_does() {
     let n = vec3f(vec2f(cos(2.3999632 * j), sin(2.3999632 * j)) * sqrt(max(0.0, 1.0 - z * z)), z);
     let t = normalize(n - vec3f(0.0, 0.0, 3.0));
     let l = dot(sunGround_(0, sunAt_(0, t, way, n), n, max(z, 0.05), {fine:?}), vec3f(0.2126, 0.7152, 0.0722));
-    got += vec4f(select(l, 1e9, l != l || l < 0.0), f32(l > 1.8), f32(l > 3.0), f32(l < 0.6)) / 250.0;
+    got += vec4f(select(l, 1e9, l != l || l < 0.0), f32(l > 0.35), f32(l > 0.8), f32(l < 0.1)) / 250.0;
   }}
   out_[id.x] = got;
 }}"
@@ -305,9 +305,10 @@ fn a_sun_lives_as_the_real_one_does() {
     let mean = |all: &[[f32; 4]], i: usize| all.iter().map(|a| a[i]).sum::<f32>() / MANY as f32;
     let (Some(alive), Some(quiet)) = (face(0.5, 5000.0, 2.5e-3, 0.7), face(0.0, 5000.0, 2.5e-3, 0.7)) else { return println!("no card") };
     let [light, over, far_over, dark] = [0, 1, 2, 3].map(|i| mean(&alive, i));
-    println!("light {light:.3}; well over it {over:.3}, far over {far_over:.4}, dark {dark:.3}; a quiet one {:.3} {:.4}", mean(&quiet, 0), mean(&quiet, 1));
-    assert!((0.7..1.5).contains(&light) && (0.02..0.2).contains(&over) && (0.001..0.07).contains(&far_over) && dark > 0.05, "{light} {over} {far_over} {dark}");
-    assert!(over > 2.0 * mean(&quiet, 1), "a quiet one has little of it");
+    println!("light {light:.3}; well over it {over:.4}, far over {far_over:.4}, dark {dark:.3}; a quiet one {:.3}", mean(&quiet, 0));
+    // (Its ground is held down, a sixth of a quiet one's, so that what burns on it has where to rise to.)
+    assert!((0.1..0.3).contains(&light) && (0.004..0.15).contains(&over) && (5e-4..0.05).contains(&far_over) && (0.05..0.6).contains(&dark), "{light} {over} {far_over} {dark}");
+    assert!((0.85..1.15).contains(&mean(&quiet, 0)), "a quiet one's ground is as it was");
     // (What changes in ten seconds of play, each spot beside itself.)
     let stirs = |fine: f64, wide: f64| {
         let (was, then) = (face(0.5, 5000.0, fine, wide)?, face(0.5, 5010.0, fine, wide)?);

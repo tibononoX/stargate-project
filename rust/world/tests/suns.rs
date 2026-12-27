@@ -414,6 +414,7 @@ fn a_sun_lives_in_real_time() {
     let lives = 1.0 / (f64::from(was[1]) * (radius / 1000.0).powf(2.0 / 3.0));
     assert!((lives - 480.0).abs() < 1.0 && (f64::from(was[2]) * radius - 100.0).abs() < 0.1 && (0.25..=1.0).contains(&was[3]), "{lives} s, {was:?}");
     let giant = first(|f| alone(f, StellarKind::Giant, 3000.0..5000.0));
-    sky_of(giant).at(NOW, None, &Eye::GATE, &mut hour);
-    assert_eq!(hour.faces[0].pace(NOW)[3], 0.0);
+    let mut its = Hour::default();
+    sky_of(giant).at(NOW, None, &Eye::GATE, &mut its);
+    assert_eq!(its.faces[0].pace(NOW)[3], 0.0);
 }
