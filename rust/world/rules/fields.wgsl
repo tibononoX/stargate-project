@@ -16,11 +16,11 @@ fn fieldAt_(q: vec3f, ground: i32) -> f32 {
     return 0.0;
   }
   // (Most places are told by the broadest alone.)
-  let broad: f32 = 0.62 * lookAt_(15, LOOK15_, q, 6130);
-  if (broad + 0.38 <= from_) {
+  let broad: f32 = 0.7 * lookAt_(15, LOOK15_, q, 6130);
+  if (broad + 0.3 <= from_) {
     return 0.0;
   }
-  return smoothstep(from_, from_ + 0.11, broad + 0.26 * lookAt_(13, LOOK13_, q, 6131) + 0.12 * lookAt_(7, LOOK7_, q, 6132));
+  return smoothstep(from_, from_ + 0.14, broad + 0.18 * lookAt_(13, LOOK13_, q, 6131) + 0.12 * lookAt_(7, LOOK7_, q, 6132));
 }
 // Its bands there: from one whole number to the next, one of the four parts of a cover's flowers; near one the two are mixed.
 fn fieldBand_(q: vec3f) -> f32 {

@@ -106,7 +106,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         let kind = kinds(&p.numbers)[sort][band];
         let all = p.mapped.herbs();
         let own = kind.and_then(|k| all.iter().find(|h| h.0 == k));
-        let (hue, much) = own.map_or(([0.0; 3], 0.0), |h| h.1.field(&h.1.look((phase + if lat < 0.0 { 0.5 } else { 0.0 }).fract())));
+        let look = own.map(|h| (h, h.1.look((phase + if lat < 0.0 { 0.5 } else { 0.0 }).fract())));
+        let (hue, much) = look.map_or(([0.0; 3], 0.0), |(h, l)| (h.1.field(&l).0, l.bloom[3]));
         let mut strewn = Strewn::new(p.mapped.map.size, What::Small);
         strewn.hold(p, there, 6.0, 99);
         let near = strewn.lying().filter(|t| herbs::which(&p.numbers, t.kind) && t.way(p).iter().zip(&there).map(|(a, b)| (a - b).powi(2)).sum::<f64>().sqrt() * r < 6.0).count();
