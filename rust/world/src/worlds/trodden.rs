@@ -104,11 +104,22 @@ impl<'a> Trodden<'a> {
         let dry = m.map.kit.no_water > 0.5;
         sights(&m.plan, &m.map, &m.planes, &|at| Some(p.high(p.globe.from_map(at))).filter(|h| dry || *h >= 0.0))
     }
-    /// The valleys and the drops of the square of its land a place is in.
-    pub(super) fn hollows(&mut self, d: V3) -> Vec<Hollow> {
+    /// The valleys and the drops of the squares of its land these places are in, those that show the most first.
+    pub(super) fn hollows(&mut self, land: &mut Land<'a>, ways: &[V3]) -> Vec<Hollow> {
         let radius_km = self.world.mapped.map.radius_km;
-        let (key, land) = self.under.square(d);
-        hollows(key, land, radius_km)
+        let mut keys: Vec<TileKey> = Vec::with_capacity(ways.len());
+        for key in ways.iter().map(|d| self.under.square(*d)) {
+            if !keys.contains(&key) {
+                keys.push(key);
+            }
+        }
+        let made = land.squares(&self.world, &keys);
+        let mut all: Vec<Hollow> = Vec::new();
+        for (key, tile) in keys.into_iter().zip(&made) {
+            all.extend(hollows(key, tile, radius_km));
+        }
+        all.sort_by(|a, b| b.shows.total_cmp(&a.shows));
+        all
     }
     pub(super) fn world(&self) -> &Placed {
         &self.world

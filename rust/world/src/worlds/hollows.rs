@@ -2,6 +2,7 @@
 //! great slope's edge, looking out. Told from one of its finest squares alone, 1.6 km a cell on the Earth: what stands within some 8 km of each of its cells.
 use core::f64::consts::PI;
 
+use super::view::rises;
 use crate::map::ways::{V3, face_way, laid};
 use crate::tiles::{SIDE, TILE, TileKey, TileNumbers, level_size};
 
@@ -10,6 +11,8 @@ use crate::tiles::{SIDE, TILE, TileKey, TileNumbers, level_size};
 pub(super) struct Hollow {
     pub at: V3,
     pub to: V3,
+    /// How fine a view of its own square it has, told by its cells alone, by a view's measure: how high the land stands over it one way, how far it falls away there.
+    pub shows: f64,
 }
 /// Eight ways round a cell, each square to the one two after it.
 const ROUND: [(i32, i32); 8] = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)];
@@ -27,6 +30,9 @@ const LIES: f64 = 0.12;
 const VALLEYS: usize = 3;
 const DROPS: usize = 2;
 const APART: usize = 4;
+/// What high land and a fall are worth, as `view::PARTS` has them.
+const HIGH: f64 = 4.0;
+const FALLS: f64 = 1.5;
 /// So far over the water by it, m.
 const DRY: f64 = 3.0;
 
@@ -46,20 +52,23 @@ pub(super) fn hollows(key: TileKey, land: &TileNumbers, radius_km: f64) -> Vec<H
         let run = ROUND.map(|(x, y)| cell * f64::from(x * x + y * y).sqrt());
         let walls: [f64; 8] = core::array::from_fn(|k| (1..=FAR).map(|n| (high(a + n * ROUND[k].0, b + n * ROUND[k].1) - here) / (f64::from(n) * run[k])).fold(f64::MIN, f64::max));
         let along = |k: usize| walls[(k + 2) % 8].min(walls[(k + 6) % 8]).min(WALLS[1]) - ACROSS * walls[k].max(0.0);
+        let falls = |k: usize| (1..=DOWN).map(|n| here - high(a + n * ROUND[k].0, b + n * ROUND[k].1)).fold(f64::MIN, f64::max);
+        // (What stands before one a little to either side, as well.)
+        let before = |k: usize| walls[(k + 7) % 8].max(walls[k]).max(walls[(k + 1) % 8]);
+        let shows = best(|k| HIGH * rises(before(k).atan().to_degrees()) + FALLS * (falls(k) / DROP[0]).clamp(0.0, 1.0)).1;
         let (k, worth) = best(along);
         if walls[(k + 2) % 8].min(walls[(k + 6) % 8]) >= WALLS[0] {
-            valleys.push(Found { a, b, k, worth });
+            valleys.push(Found { a, b, k, worth, shows });
         }
-        let falls = |k: usize| (1..=DOWN).map(|n| here - high(a + n * ROUND[k].0, b + n * ROUND[k].1)).fold(f64::MIN, f64::max);
         let (k, deep) = best(falls);
         if deep >= DROP[0] {
-            drops.push(Found { a, b, k, worth: deep.min(DROP[1]) });
+            drops.push(Found { a, b, k, worth: deep.min(DROP[1]), shows });
         }
     }
     let way = |a: i32, b: i32| laid(face_way(key.face as usize, (f64::from(key.i * TILE) + f64::from(a) - 0.5) / g, (f64::from(key.j * TILE) + f64::from(b) - 0.5) / g), radius_km);
     let (valleys, drops) = (few(valleys, VALLEYS), few(drops, DROPS));
     let turns = (0..VALLEYS.max(DROPS)).flat_map(|k| [valleys.get(k), drops.get(k)]);
-    turns.flatten().map(|f| Hollow { at: way(f.a, f.b), to: way(f.a + 3 * ROUND[f.k].0, f.b + 3 * ROUND[f.k].1) }).collect()
+    turns.flatten().map(|f| Hollow { at: way(f.a, f.b), to: way(f.a + 3 * ROUND[f.k].0, f.b + 3 * ROUND[f.k].1), shows: f.shows }).collect()
 }
 /// A cell, which way it looks, how good it is.
 #[derive(Clone, Copy)]
@@ -68,6 +77,7 @@ struct Found {
     b: i32,
     k: usize,
     worth: f64,
+    shows: f64,
 }
 /// The best of eight ways, the first of equals.
 fn best(of: impl Fn(usize) -> f64) -> (usize, f64) {

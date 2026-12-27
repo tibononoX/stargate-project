@@ -151,6 +151,11 @@ impl<'a> Land<'a> {
         let made = self.crew.few(all.len(), |k| Some(p.mapped.square(all[k], &mut Lists::default())));
         self.kept.extend(all.iter().copied().zip(made).filter_map(|(k, t)| Some((k, t?))));
     }
+    /// These squares, made if they are not.
+    pub(super) fn squares(&mut self, p: &Placed, keys: &[TileKey]) -> Vec<Arc<TileNumbers>> {
+        self.made(p, keys.to_vec());
+        keys.iter().filter_map(|k| self.kept.get(k).cloned()).collect()
+    }
     /// How steep the land is at each of these ways of the map by its coarser level, rise over run; none where water lies, nor on a square but the first way's
     /// that is not made yet.
     pub(super) fn leans(&mut self, p: &Placed, ways: &[V3]) -> Vec<Option<f64>> {
@@ -447,7 +452,7 @@ const WATER_FULL: f64 = 0.3;
 const SHUT_AT: usize = 7;
 const SHUT: f64 = 2.0;
 /// How well the land stands before one, by its degrees: a line under 1.5; best from 10 to 20; past that it closes the view.
-fn rises(high: f64) -> f64 {
+pub(super) fn rises(high: f64) -> f64 {
     if high <= 20.0 { ((high - 1.5) / 8.5).clamp(0.0, 1.0) } else { (1.0 - 0.7 * (high - 20.0) / 15.0).max(0.3) }
 }
 /// How far the land one sees falls away within 2 km, m.

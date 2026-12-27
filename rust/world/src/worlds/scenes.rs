@@ -55,8 +55,11 @@ const RANGE: f64 = 5.0;
 /// Within the mountains themselves (the owner, 2026-12-27: "Don't forget about canyons, valleys between mountains etc"): how much rather that is drawn; so many of their squares are
 /// looked through, one with a canyon in it so much rather.
 const AMONG: f64 = 5.0;
-const SQUARES: usize = 4;
+const SQUARES: usize = 16;
 const CANYON: f64 = 8.0;
+/// So many of their valleys and drops at most are gone to, those that show the most by their squares first, till so many have level ground.
+const VISITED: usize = 10;
+const LOOKED_FROM: usize = 5;
 /// A view as fine as this stands at once; one under the other, the highest land and the valleys are tried too, so many times in all (`score`): a gate may take 5 s to place
 /// (the owner, 2026-12-27: "focus on great views").
 const FINE: f64 = 5.5;
@@ -286,20 +289,21 @@ impl<'a> Trodden<'a> {
         let mapped = self.world().mapped.clone();
         let canyon = |c: usize| if mapped.plan.marks.canyon.get(c) == Some(&1) { CANYON } else { 1.0 };
         let mut all: Vec<Tried> = Vec::new();
-        for _ in 0..SQUARES {
-            let Some(square) = by.places.in_mountains(random, &canyon) else { break };
-            for Hollow { at, to } in self.hollows(square) {
-                let good = |d: V3, s: &Spot| s.stands && by.only.is_none_or(|q| by.places.quick(s) == q) && (by.cold)(d);
-                // (Looking the way it is drawn towards, wherever it stands near it.)
-                let way: V3 = core::array::from_fn(|k| to[k] - at[k]);
-                let facing = |up: V3| facing_to(up, unit(core::array::from_fn(|k| up[k] + way[k])));
-                let Some((up, here, flat)) = by.places.level_within(at, &facing, &good, self) else { continue };
-                self.finest_near(land);
-                let found = self.seen(by, land, &shown, Tried { up, to: None, peak: None, facing: 0.0, shows: 0.0, worth: 0.0, here, flat });
-                all.push(Tried { facing: facing(up), ..found });
-                if found.shows >= FINE {
-                    return all;
-                }
+        let squares: Vec<V3> = (0..SQUARES).map_while(|_| by.places.in_mountains(random, &canyon)).collect();
+        for Hollow { at, to, .. } in self.hollows(land, &squares).into_iter().take(VISITED) {
+            if all.len() == LOOKED_FROM {
+                break;
+            }
+            let good = |d: V3, s: &Spot| s.stands && by.only.is_none_or(|q| by.places.quick(s) == q) && (by.cold)(d);
+            // (Looking the way it is drawn towards, wherever it stands near it.)
+            let way: V3 = core::array::from_fn(|k| to[k] - at[k]);
+            let facing = |up: V3| facing_to(up, unit(core::array::from_fn(|k| up[k] + way[k])));
+            let Some((up, here, flat)) = by.places.level_within(at, &facing, &good, self) else { continue };
+            self.finest_near(land);
+            let found = self.seen(by, land, &shown, Tried { up, to: None, peak: None, facing: 0.0, shows: 0.0, worth: 0.0, here, flat });
+            all.push(Tried { facing: facing(up), ..found });
+            if found.shows >= FINE {
+                return all;
             }
         }
         all
