@@ -109,6 +109,14 @@ Jungle: no seasons but wet and dry: water in the low ground some months, more le
 4. Light in patches, one gap, one pale fresh trunk.
 5. The same place in autumn or under melting snow.
 
+## What was built (2026-12-27)
+
+- **The land's shape**, `rust/world/rules/woodland.wgsl`: `dells_`, old stream beds that wind downhill some 200 m apart, flat-floored; `fells_`, worn pits with their mounds, at most one a cell of 17 m, up to 1.8 m deep; one mean height from far (`WOOD_LIES_`). Moved in the mesh after all, against the rule above: worn ones as wide as these take its 2.4 m.
+- **What lies there** follows it, by `dell_` and `knoll_` told from the shape (`soils.wgsl`: `bedOfWoods_`, `dampOfWoods_`, `backOfWoods_`): no trees in a bed, few leaves, bare wet earth; ferns thick in damp places and rare between (`treePlaces.wgsl`, `fernsKept_`); moss there and on mounds (`mossed.wgsl`).
+- **Learnt**: the shapes could not be seen under one even cover of leaves; what grows there shows them. In autumn low ferns are lost among the leaves: look at it in summer too.
+- **Denser** (the owner, 2026-12-27, of the before and now: "much better, but do you think we can afford to make them denser? More ferns, small plants on the ground etc, making it look fluffier (not always tho, in some places you know, for variety)"): the rule has one small plant a cell of 1.4 m at most, so round each that stands among its like up to fourteen more are set, on the spare threads, as a thicket's young are (`rust/world/src/strewn.rs`, `clumped`); lush stretches some 100 m across and bare ones by the rule (`treePlaces.wgsl`, `lushHere_`). Shown with six (75 frames a second in a ferny hollow in summer, 2560×1440, against 81 before) and with fourteen (68 to 69, 14.2 ms): "Yes, much denser". In a jungle 82 against 90 with none more, by a shaded stream bed 77 against 78. Next to try, not begun: taller ferns in the dampest places and more kinds among them, fluffier than more of the same.
+- **Not built**: fresh pits with their plate of roots and their log beside them, logs that lie one way, a gleam of water in a pit.
+
 ## What this did not settle
 
 How deep litter lies, how many trees have buttresses, logs in jungles, how wide old stream beds are: my judgement; the searches did not tell.

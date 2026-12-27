@@ -424,7 +424,8 @@ fn nearGround(q: vec3f, p: vec2f, steep: f32, px: f32, fine: f32, lines: vec2f, 
   let left: f32 = stainLeft_(2.15, fine);
   let grain: f32 = 0.5 + left * (lookAt_(9, LOOK9_, q, 37) - 0.5);
   let earth: vec3f = soilC_ * (0.9 + 0.2 * grain);
-  let under_: f32 = smoothstep(0.15, 0.6, (*wood));
+  // (Little in an old stream's bed: bare wet earth.)
+  let under_: f32 = smoothstep(0.15, 0.6, (*wood)) * (1.0 - 0.75 * bedOfWoods_());
   under_g = under_;
   let under: vec3f = mix(earth, fr.u_floor * (1.0 + 0.2 * left * (lookAt_(10, LOOK10_, q, 38) - 0.5)), under_);
   // (None where its covers grow none: under a thin taiga's trees it had grown all the same, 2026-12-16.)
