@@ -25,7 +25,6 @@
 <body>
 <main>
   <div class="bar"><h1>The Tel'tak's HUD</h1>
-    <label>Layout <select id="plan"><option value="tablet">the tablet</option><option value="wings">the wings</option></select></label>
     <label>Seen in <select id="scene"><option value="flight">flight</option><option value="hover">hover</option><option value="space">space</option><option value="orbit">orbit</option></select></label>
     <label>And <select id="trouble"><option value="0">all is well</option><option value="1">something is wrong</option></select></label>
     <span class="keys"><button type="button" aria-label="The keys">?</button><div><b>W S</b><span>throttle</span><b>A D</b><span>turn; hovering, slide aside</span><b>Space C</b><span>climb, dive; hovering, up and down</span><b>X</b><span>the next mode</span><b>H</b><span>tapped: the last screens, or put away; held: the ring</span>
@@ -52,18 +51,20 @@ const go = (scene, trouble) => { HUD.go(scene, trouble); byId('scene').value = s
 const ringOn = () => { S.ring.was = Object.fromEntries(HUD.DISPLAYS.map((k) => [k, HUD.isOut(k)])); S.ring.order = [...S.order]; S.ring.hand = S.hand; S.ring.to = 1; S.ring.way = null; S.ring.push = [0, 0]; from = null; };
 const push = (x, y) => { S.ring.push = [x, y]; const way = Math.hypot(x, y) < 20 ? null : Math.abs(x) > Math.abs(y) ? (x < 0 ? 'go' : 'ship') : y > 0 ? 'under' : null; if (way === S.ring.way) return; S.ring.way = way; S.order = [...S.ring.order]; S.hand = S.ring.hand; for (const k of HUD.DISPLAYS) S.out[k].to = S.ring.was[k] ? 1 : 0; if (way && !S.ring.was[way]) HUD.call(way); };
 const letGo = () => { clearTimeout(timer); if (S.ring.to) { const k = S.ring.way; S.ring.to = 0; if (k && S.ring.was[k]) HUD.call(k, false); } else if (heldAt) HUD.tapped(); heldAt = 0; };
+// (Its options, kept from one visit to the next, as the game keeps them.)
+const keep = () => { try { localStorage.setItem('teltak-hud', JSON.stringify(S.options)); } catch { /* not kept */ } }; try { const l = JSON.parse(localStorage.getItem('teltak-hud')); if (l?.length === S.options.length) S.options = l; } catch { /* as they come */ }
 const FLY = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'KeyC'], WAY = { ArrowLeft: [-40, 0], ArrowRight: [40, 0], ArrowDown: [0, 40], ArrowUp: [0, 0] };
 addEventListener('keydown', (e) => {
   if (e.target.tagName === 'SELECT' || e.ctrlKey || e.metaKey) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (k === 'h') { e.preventDefault(); if (e.repeat || heldAt) return; heldAt = performance.now(); timer = setTimeout(ringOn, 200); return; }
   if (FLY.includes(e.code)) { e.preventDefault(); F.keys[e.code] = true; return; } if (S.ring.to) { if (WAY[k]) { e.preventDefault(); push(...WAY[k]); } return; }
-  const does = { x: () => go({ flight: 'space', space: 'orbit', orbit: 'hover', hover: 'flight' }[S.scene]), u: () => HUD.flip(0), t: () => HUD.flip(1), k: () => HUD.flip(2), b: () => { S.precision = !S.precision; }, ',': () => HUD.tab(-1), '.': () => HUD.tab(1), PageUp: () => HUD.zoom(1), PageDown: () => HUD.zoom(-1), ArrowUp: () => HUD.move(-1), ArrowDown: () => HUD.move(1), ArrowLeft: () => HUD.aside(-1), ArrowRight: () => HUD.aside(1), Enter: HUD.enter }[k];
+  const does = { x: () => go({ flight: 'space', space: 'orbit', orbit: 'hover', hover: 'flight' }[S.scene]), u: () => HUD.flip(0), t: () => HUD.flip(1), k: () => HUD.flip(2), b: () => { S.precision = !S.precision; }, ',': () => HUD.tab(-1), '.': () => HUD.tab(1), PageUp: () => HUD.zoom(1), PageDown: () => HUD.zoom(-1), ArrowUp: () => HUD.move(-1), ArrowDown: () => HUD.move(1), ArrowLeft: () => HUD.aside(-1), ArrowRight: () => HUD.aside(1), Enter: () => { HUD.enter(); keep(); } }[k];
   if (!does) return; e.preventDefault(); if (!e.repeat || k.startsWith('Arrow')) { does(); HUD.fresh(); }
 });
 addEventListener('keyup', (e) => { delete F.keys[e.code]; if (e.key === 'h' || e.key === 'H') letGo(); });
 addEventListener('blur', () => { F.keys = {}; clearTimeout(timer); if (S.ring.to) { push(0, 0); S.ring.to = 0; } heldAt = 0; });
 canvas.addEventListener('pointermove', (e) => { if (!S.ring.to) return; const b = canvas.getBoundingClientRect(), p = [e.clientX - b.left, e.clientY - b.top]; from ??= p; push(p[0] - from[0], p[1] - from[1]); });
-for (const [n, f] of [['plan', (v) => { S.plan = v; }], ['scene', (v) => go(v)], ['trouble', (v) => go(S.scene, Number(v))]]) byId(n).addEventListener('change', (e) => { f(e.target.value); canvas.focus(); });
+for (const [n, f] of [['scene', (v) => go(v)], ['trouble', (v) => go(S.scene, Number(v))]]) byId(n).addEventListener('change', (e) => { f(e.target.value); canvas.focus(); });
 
 const fit = () => { const w = Math.round(canvas.clientWidth * Math.min(2, devicePixelRatio || 1)); if (w && canvas.width !== w) { canvas.width = w; canvas.height = Math.round(w * H / W); HUD.scaled(w / W); } };
 let was = 0; const beat = (t) => { const dt = Math.min(0.05, (t - was) / 1000); was = t; if (!window.still) { fit(); HUD.step(dt); HUD.draw(); } requestAnimationFrame(beat); };
@@ -73,9 +74,9 @@ const out = (...k) => { for (const d of HUD.DISPLAYS) HUD.call(d, false); for (c
 const STILLS = {
   rest: () => { go('flight', 0); out(); }, go: () => { go('flight', 0); pick('Ridge'); out('go'); S.details = false; }, details: () => { go('flight', 0); pick('Volcano'); out('go'); S.details = true; S.picked = 'Volcano'; S.since = S.now; }, two: () => { go('flight', 0); pick('Lake'); S.details = false; S.picked = 'Lake'; out('under', 'go'); F.roll = 0.3; F.head = -0.15; },
   ship: () => { go('flight', 0); S.ship.lights = 1; S.shipSel = 1; out('ship'); }, wrong: () => { go('flight', 1); out('under'); }, warned: () => { go('flight', 1); out(); }, hover: () => { go('hover', 0); out(); }, land: () => { go('hover', 1); out('under'); }, space: () => { go('space', 0); pick('Sco 214306 3a'); S.picked = 'Sco 214306 3a'; out(); }, around: () => { go('space', 0); pick('Sco 214306 3b'); S.picked = 'Sco 214306 3b'; S.details = false; out('under', 'go'); }, falls: () => { go('space', 1); out('under'); },
-  orbit: () => { go('orbit', 0); out(); }, options: () => { go('flight', 0); HUD.keepOnly('options'); S.sel = 2; S.lit = 2; S.details = true; out('go'); }, ring: () => { go('flight', 0); out(); ringOn(); push(-40, 0); }, off: () => { go('hover', 0); S.ship.engine = 0; out(); },
+  orbit: () => { go('orbit', 0); out(); }, options: () => { go('flight', 0); HUD.keepOnly('options'); S.sel = 0; S.lit = 0; S.details = true; out('go'); }, ring: () => { go('flight', 0); out(); ringOn(); push(-40, 0); }, off: () => { go('hover', 0); S.ship.engine = 0; out(); },
 };
-window.takeStill = (name, k = 1, plan = 'tablet') => { window.still = true; Object.assign(S, { plan, picked: null, details: false, keep: 'all', precision: false }); S.ring.to = 0; S.ship.lights = 0; S.ship.engine = 1; F.keys = {}; STILLS[name](); byId('plan').value = plan; canvas.width = W * k; canvas.height = H * k; HUD.scaled(k); const roll = F.roll, speed = F.speed; for (let i = 0; i < 40; i++) { HUD.step(0.03); if (S.scene === 'flight') { F.roll = roll; } } void speed; HUD.draw(); window.still = name !== 'live'; return canvas.toDataURL('image/jpeg', 0.88); };
+window.takeStill = (name, k = 1, plan = 'tablet') => { window.still = true; Object.assign(S, { plan, picked: null, details: false, keep: 'all', precision: false }); S.ring.to = 0; S.ship.lights = 0; S.ship.engine = 1; F.keys = {}; S.apart = plan === 'wings' ? 1 : 0; STILLS[name](); canvas.width = W * k; canvas.height = H * k; HUD.scaled(k); const roll = F.roll, speed = F.speed; for (let i = 0; i < 40; i++) { HUD.step(0.03); if (S.scene === 'flight') { F.roll = roll; } } void speed; HUD.draw(); window.still = name !== 'live'; return canvas.toDataURL('image/jpeg', 0.88); };
 window.STILLS = STILLS;
 Promise.all(['600 12px "Chakra Petch"', '400 12px Michroma'].map((f) => document.fonts.load(f))).then(() => { go('flight', 0); canvas.focus(); window.ready = true; requestAnimationFrame(beat); });
 </script>

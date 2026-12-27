@@ -15,6 +15,7 @@
     { n: `${STAR} 3c`, kind: 'moon', deep: 2, f: ['Bare rock, no air', '0.05 g'], km: 244170, sky: 'Moon III', up: [2.4, 0.3] }, { n: `${STAR} 4`, kind: 'planet', deep: 1, f: ['Gas, 9 moons', '1.1 g'], km: 1204 * LS, sky: 'Planet 4', up: [-1.3, 0.7], look: 'gas' }, { n: `${STAR} 5`, kind: 'planet', deep: 1, f: ['Gas, 31 moons', '2.3 g'], km: 2360 * LS, sky: 'Planet 5', up: [2.9, 0.2], look: 'gas' },
   ];
   const OPTIONS = [
+    ['Screens', ['centre', 'sides'], ['Both over the middle, or one at', 'each side and the middle free.']],
     ['Ground avoidance', ['on', 'off'], ['In flight, climbs over hills and', 'treetops ahead by itself.']], ['Auto-approach', ['on', 'off'], ['With a place picked, let go of the', 'stick: it flies there and stops.']], ['HUD brightness', ['100 %', '125 %', '50 %', '75 %'], ['Less for the night, more for snow', 'and bright skies.']],
     ['World names', ['all', 'looked at', 'off'], ['The name over planets, moons', 'and stars.']], ['Orbit lines', ['on', 'off'], ['In space, a thin line for the way', 'each body goes round.']], ['Ground marks', ['all', 'landing', 'off'], ['The landing outline, ridges and', 'names, laid on the land itself.']], ['Outside HUD', ['on', 'off'], ['The same tablet in the view from', 'outside, smaller.']],
   ];

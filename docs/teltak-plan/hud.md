@@ -1,7 +1,7 @@
 # The Tel'tak's HUD: its mockup
 
 **Asked**, the owner, 2026-12-27: "I want you to start doing mockups of the TelTak's hud / It needs to look different than the Jumper's hud, maybe different layout too, but overall same functionalities (same bindings when
-applicable etc) [...] Only mock ups for now". **Nothing of it is in the game**: it waits for the owner's choice, then for the ship to fly ([the plan](../TELTAK_PLAN.md#the-phases), T6 and T7).
+applicable etc) [...] Only mock ups for now"; then, having seen it: "I really like what you just did, what if the tablet and wings versions becomes an option in its menu for the tel'tak? [...] Keep working on it, improve it a bit". **Nothing of it is in the game**: it waits for the owner's choice, then for the ship to fly ([the plan](../TELTAK_PLAN.md#the-phases), T6 and T7).
 
 **To try it**: open [`hud/mockup.html`](hud/mockup.html) in Chrome or Edge; its "?" lists the keys, the jumper's own. It flies over the land of [the jumper's mockup](../rust-plan/16-flying-better/06-the-displays.md), round a world, and hovers.
 
@@ -22,14 +22,17 @@ One thing in place of the jumper's lines along the rim: **a tablet of light**, l
 | What is wrong | its icon at its display | red plates by the pyramid, the most pressing on the right ([picture](hud/pictures/warned.jpg)) |
 | Speed, in space | bars, the floor of a tunnel | the same, notched as chevrons |
 
-**Two layouts** to choose from, in the page's first menu: *the tablet*, as in the show, all in the middle, over the lower glass while it is open; *the wings*, its two screens apart at either side, the middle free ([picture](hud/pictures/two-wings.jpg)).
+**Two layouts, by an option**: "Screens", first in its list of options, *centre* or *sides*, changed at once and remembered. *Centre*, as in the show: both screens over the middle of the console, before the lower glass while they are out.
+*Sides*: one at either end of the band, at its own height, under the glass: both windows stay free ([picture](hud/pictures/two-wings.jpg)). The screens are the same, drawn once; only where they stand differs, so it costs little to keep up.
 
 ## What is not settled
 
-- The cockpit behind it is a stand-in: the game's is being made again, to its right size (the owner, 2026-12-27, asked of Game - 3D design). The tablet is one place and one size (`BAND`, `PANEL` in `tablet.js`), to be put where the new desk is.
+- The cockpit behind it is the new one, by its real places (Game - 3D design's, 2026-12-27, not merged yet), in plain faces till its picture is laid in.
+- **Where the pilot's eye is**: [0.34, 0.52, 5.20] in the ship's pictures' unit, tried against five others: straight behind the seat's middle (0.47 across) the wall takes the left of the view and the post leans over the right; 17 cm nearer the
+  middle, 1.48 m over the deck, its own pane is straight ahead, the other beside it. For T6.
 - Samples, not the game's: the names, the ground under a hover, the "Outside HUD" (told as an option, not drawn).
 - Not proposed: the cloak and the rings, which the show's ship has and the game's does not.
 
 ## Its files
 
-`hud/mockup/`: `hand.js` (its plates, chevrons, signs, words, its wire in depth), `ship.js` (the ship as wire), `places.js` (what it tells of), `tablet.js` (the HUD), `cockpit.js` (the stand-in); the land and the flight are `docs/rust-plan/16-flying-better/displays/mockup`'s.
+`hud/mockup/`: `hand.js` (its plates, chevrons, signs, words, its wire in depth), `ship.js` (the ship as wire), `places.js` (what it tells of), `tablet.js` (the HUD), `cockpit.js` (the cockpit, laid by its real places); the land and the flight are `docs/rust-plan/16-flying-better/displays/mockup`'s.
