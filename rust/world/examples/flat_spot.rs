@@ -62,35 +62,33 @@ fn whole(at: V3) -> f64 {
     let steep = region(at);
     (0..8).map(|i| steep[i] / (3.0 + 5.0 * BELTS[i])).fold(own(at), f64::max)
 }
-/// The same where the land round it may fall or rise: six degrees on plains, ten in the highest mountains, but one way at least open (`shut`).
+/// The same where the land round it may fall or rise: six degrees on plains, ten in the highest mountains, but open before the gate (`shut`).
 fn freer(at: V3) -> f64 {
     let steep = region(at);
     (0..8).map(|i| steep[i] / (6.0 + 4.0 * BELTS[i])).fold(own(at).max(shut(at)), f64::max)
 }
-/// One comes out of a gate to see far: the land may rise over one's eyes, m, no more than so much, degrees, so far off, m, over so many of 24 ways side by side; on every land.
+/// One comes out of a gate to see far: the land may rise over one's eyes, m, no more than so much, degrees, so far off, m, 60 degrees each side of its way
+/// out (z; so many of 24 ways round, from x); on every land. The land round a gate turns with it: open behind it or beside it is no help.
 const EYES: f64 = 1.7;
 const OPEN: [(f64, f64); 8] = [(40.0, 1.5), (70.0, 1.5), (110.0, 1.5), (170.0, 1.5), (240.0, 1.5), (300.0, 1.5), (700.0, 2.0), (1_600.0, 2.0)];
-const ARC: usize = 8;
+const ARC: std::ops::RangeInclusive<i32> = 2..=10;
 /// How shut in it is there, one: as much as it may be.
 fn shut(at: V3) -> f64 {
     let land = Own::standing(RADIUS_KM, Carved { ranges: RANGES, spurs: SPURS, gullies: 1.0, spot: 0 }, at);
     let (middle, fine) = (land.bare(0.0, 0.0, &BELTS, &RUGGED), land.fine());
-    let ways: Vec<[f64; 8]> = (0..24)
-        .map(|k| {
-            let (z, x) = (2.0 * PI * f64::from(k) / 24.0).sin_cos();
-            OPEN.iter().fold([0.0f64; 8], |most, (r, may)| {
-                let (high, bump) = (land.bare(r * x, r * z, &BELTS, &RUGGED), land.fine_at(r * x, r * z) - fine);
-                std::array::from_fn(|i| most[i].max(((high[i] - middle[i] + bump - EYES) / r).atan() * 180.0 / PI / may))
-            })
+    ARC.flat_map(|k| {
+        let (z, x) = (2.0 * PI * f64::from(k) / 24.0).sin_cos();
+        OPEN.iter().fold([0.0f64; 8], |most, (r, may)| {
+            let (high, bump) = (land.bare(r * x, r * z, &BELTS, &RUGGED), land.fine_at(r * x, r * z) - fine);
+            std::array::from_fn(|i| most[i].max(((high[i] - middle[i] + bump - EYES) / r).atan() * 180.0 / PI / may))
         })
-        .collect();
-    let arc = |from: usize| (0..ARC).flat_map(|k| ways[(from + k) % 24]).fold(0.0, f64::max);
-    (0..24).map(arc).fold(f64::MAX, f64::min)
+    })
+    .fold(0.0, f64::max)
 }
 /// How far off the land round a spot is told, m, and on which of the lands: hills, neither a plain nor the highest mountains.
 const SEEN: [f64; 4] = [150.0, 400.0, 1_000.0, 2_500.0];
 const HILLS: [usize; 2] = [3, 5];
-/// The slope to the land round a spot, over all of `SEEN`, eight ways round, the way it falls the most first: a gate is turned, so that way matters not.
+/// The slope to the land round a spot, over all of `SEEN`, eight ways round, as it lies about the gate: it turns with it.
 fn shape(at: V3) -> Vec<f64> {
     let land = Own::standing(RADIUS_KM, Carved { ranges: RANGES, spurs: SPURS, gullies: 1.0, spot: 0 }, at);
     let told = |x: f64, z: f64| {
@@ -98,15 +96,12 @@ fn shape(at: V3) -> Vec<f64> {
         HILLS.iter().map(|i| high[*i]).sum::<f64>() / HILLS.len() as f64
     };
     let middle = told(0.0, 0.0);
-    let ways: Vec<[f64; SEEN.len()]> = (0..8)
-        .map(|k| {
+    (0..8)
+        .flat_map(|k| {
             let (z, x) = (2.0 * PI * f64::from(k) / 8.0).sin_cos();
             SEEN.map(|r| (told(r * x, r * z) - middle) / r)
         })
-        .collect();
-    let falls = |k: &usize| ways[*k][1] + ways[*k][2];
-    let first = (0..8).min_by(|a, b| falls(a).total_cmp(&falls(b))).unwrap_or(0);
-    (0..8).flat_map(|k| ways[(first + k) % 8]).collect()
+        .collect()
 }
 /// So many of them, each the most unlike those before it; the first the one every gate stood on.
 fn unlike(all: &[(V3, f64)], from: V3, many: usize) -> Vec<(V3, f64)> {

@@ -11,6 +11,7 @@ use super::trodden::Trodden;
 use super::view::{Land, Panorama, ROUND, Rays, WIDE, WOODED, facing_to, score, summit};
 use crate::map::covers::QuickBiome;
 use crate::map::fire::across_at;
+use crate::map::own::FLAT;
 use crate::map::place::{Placed as Place, Places, Spot};
 use crate::map::ways::{V3, unit};
 use crate::numbers::covers::Cover;
@@ -107,18 +108,11 @@ impl Let<'_> {
     }
 }
 
-pub(super) fn why(f: impl Fn() -> String) {
-    if std::env::var_os("STARGATE_WHY").is_some() {
-        static FROM: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
-        eprintln!("{:.0}\t{}", FROM.get_or_init(std::time::Instant::now).elapsed().as_secs_f64() * 1000.0, f());
-    }
-}
 impl<'a> Trodden<'a> {
     /// A gate's place, by its seed: before a sight, in its cover, or anywhere. Its facing is `turned`'s.
     pub(super) fn chosen(&mut self, land: &mut Land<'a>, places: &Places<'_>, seed: u32, cold: &dyn Fn(V3) -> bool) -> (Place, bool) {
         let mut random = Stream::new(seed, STREAM);
         let how = random.share();
-        why(|| format!("seed {seed} {how:.2}"));
         // (A world of the show keeps the cover it is known by: a sight is looked for within it.)
         if canon_of(seed).is_some() {
             let known = places.draw(seed, cold, Some(self));
@@ -127,7 +121,7 @@ impl<'a> Trodden<'a> {
         let found = if how < SIGHT {
             self.before_a_sight(land, &mut random, &Let { places, cold, only: None })
         } else if how < COVER {
-            places.draw_in(seed, &deep, cold, Some(self)).map(|p| (p, false))
+            places.draw_in(seed, &deep, cold, Some(self)).filter(|p| p.flat <= FLAT).map(|p| (p, false))
         } else {
             None
         };
@@ -145,7 +139,6 @@ impl<'a> Trodden<'a> {
             nth = if k > 0 && there[k - 1].kind == s.kind { nth + 1 } else { 0 };
             likely.push(seen_from(s).0 / f64::from(1 + nth));
         }
-        why(|| format!("  sights {}", there.len()));
         let (mut best, mut tried): (Option<Tried>, usize) = (None, 0);
         for k in 0..=LOOKED {
             let mut pick = random.share() * likely.iter().fold(0.0, |s, w| s + w);
@@ -157,7 +150,6 @@ impl<'a> Trodden<'a> {
             if let Some(of) = of {
                 likely[of] = 0.0;
             }
-            // (No sight left that shows: by the highest land there is.)
             // (Of the peaks, the one drawn alone, where its summit is: each is long to look for.)
             let mut shown: Vec<Sight> = there.iter().filter(|s| s.kind != Kind::Peak).copied().collect();
             let (sides, to) = match of {
@@ -167,10 +159,10 @@ impl<'a> Trodden<'a> {
                     shown.extend((sight.kind == Kind::Peak).then_some(sight));
                     (round(random, &sight, WAYS, self.world().globe.radius), Some(sight.at))
                 }
+                // (No sight left that shows.)
                 None => (by_the_high(random, by.places), None),
             };
             tried += 1;
-            why(|| format!("  {}", of.map_or("High".into(), |of| format!("{:?} great {:.0} wide {:.0}", there[of].kind, there[of].great, there[of].wide))));
             if let Some(found) = self.best_of(land, (&sides, to), by, &shown)
                 && best.is_none_or(|b| found.worth > b.worth)
             {
@@ -212,7 +204,6 @@ impl<'a> Trodden<'a> {
         // (In a wood nothing is seen.)
         tried.retain(|t| t.shows > WOODS);
         tried.sort_by(|a, b| b.worth.total_cmp(&a.worth));
-        why(|| format!("    {} tried, {} squares: {:.1?}", tried.len(), land.many(), tried.iter().map(|t| t.shows).collect::<Vec<_>>()));
         tried.truncate(AGAIN);
         let mut best: Option<Tried> = None;
         let mut level = 0;
@@ -222,14 +213,12 @@ impl<'a> Trodden<'a> {
             }
             let facing = |up: V3| t.to.map_or(t.facing, |to| beside(up, to));
             let Some((up, here, flat)) = by.places.level_near(t.up, &facing, &good, self) else {
-                why(|| "    no level ground".into());
                 continue;
             };
             level += 1;
             self.finest_near(land);
             // (Facing as its ground was judged: `turned` looks for better.)
             let found = Tried { facing: facing(up), ..self.seen(by, land, there, Tried { up, here, flat, ..t }) };
-            why(|| format!("    level {flat:.2}: shows {:.2}, was {:.2}; {} squares", found.shows, t.shows, land.many()));
             if best.is_none_or(|b| found.worth > b.worth) {
                 best = Some(found);
             }
@@ -253,7 +242,6 @@ impl<'a> Trodden<'a> {
         let Some(round) = Panorama::new(self.world(), land, there, if t.to.is_some() { TOWARDS } else { ROUND }) else { return Tried { shows: f64::MIN, worth: f64::MIN, ..t } };
         let one = |out: f64| (out, score(&round.view(out).parts));
         let (out, best) = if t.to.is_some() { one(0.0) } else { round.ways().map(one).fold((0.0, f64::MIN), |b, w| if w.1 > b.1 { w } else { b }) };
-        why(|| format!("      parts {:.1?} {:?}", round.view(out).parts, round.view(out).sight));
         Tried { facing: facing - out, shows: best, worth: best + kind, ..t }
     }
 }

@@ -17,16 +17,20 @@ use crate::numbers::{CUT, RANGES, SPURS, gullies_of};
 
 /// Where in its relief's pattern a gate stands, m: one of these by its world's seed, where its parts are gentlest at once within 20 m, the jumper's place in it. In the
 /// game's own land, with its ranges, its spurs and its gullies (found by `examples/flat_spot.rs`); in today's, without them (found by today's web/scripts/ownSearch.ts).
-const CARVED_AT: [V3; 8] = [
-    // (An open flat, as every gate had till 2026-12-27; the rest as unlike it and one another as could be found, open one way at least.)
+const CARVED_AT: [V3; 12] = [
+    // (An open flat, as every gate had till 2026-12-27; the rest as unlike it and one another as could be found, open before the gate.)
     [21_177.88, -23_939.99, 28_976.81],
-    [22_668.67, -12_606.81, -37_695.22],
-    [31_203.85, -38_191.16, 19_115.44],
-    [-34_262.81, -18_052.35, -21_897.57],
-    [-14_670.83, 31_684.86, -39_449.67],
-    [-35_595.27, 26_333.80, -24_859.69],
-    [-13_108.28, -660.32, -25_326.85],
-    [35_603.91, 30_140.86, 30_588.92],
+    [14_723.86, -12_326.89, 11_707.46],
+    [11_310.90, -23_517.26, 39_010.81],
+    [-10_247.78, 29_766.16, -9962.86],
+    [-21_387.81, -24_082.95, -4833.79],
+    [-28_887.36, -16_993.59, 23_816.05],
+    [-24_243.21, -8432.11, -9849.79],
+    [-39_992.59, -17_578.56, 34_154.83],
+    [-27_269.62, 31_706.70, -12_430.55],
+    [3361.92, -36_087.16, -33_441.30],
+    [-30_591.75, 6640.28, -28_316.61],
+    [-18_176.62, 346.23, 20_216.39],
 ];
 /// The draw a world's is by (`Stream`).
 const SPOT: u32 = 2932;

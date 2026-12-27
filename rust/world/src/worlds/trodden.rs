@@ -22,7 +22,7 @@ use crate::tiles::sights::{Sight, sights};
 const UP: V3 = [0.0, 1.0, 0.0];
 /// So many ways round it.
 const WAYS: usize = 16;
-/// The level of its map the land far from a gate is read by to turn it: cells of 1.6 km on the Earth, a square of 100 km (its finest, by it).
+/// The level of its map the land far from a gate is read by to turn it: cells of 6.5 km on the Earth, a square of 400 km: few are made.
 const FAR_BY: u32 = 2;
 /// So many ways out are tried round it, by the land read once as it would lie facing one of them; the best few, so many of them apart, are then read as they would each lie,
 /// by so many rays.
@@ -55,7 +55,7 @@ impl<'a> Trodden<'a> {
         let turns = turns && m.facts.ranges && m.facts.which.body == Body::Gate;
         let place = if turns {
             // (One land for all that is looked at: its squares made once.)
-            let mut land = Land::new(m.map.size, Some(std::env::var("STARGATE_FAR").ok().and_then(|v| v.parse().ok()).unwrap_or(FAR_BY)), crew);
+            let mut land = Land::new(m.map.size, Some(FAR_BY), crew);
             let (mut place, before) = t.chosen(&mut land, places, seed, &cold);
             (place.facing, place.flat) = t.turned(land, before, &place);
             place
@@ -125,7 +125,6 @@ impl<'a> Trodden<'a> {
         for (key, tile) in land.into_asked() {
             self.under.keep(key, &tile);
         }
-        super::scenes::why(|| "  turned".into());
         told.sort_by(|a, b| b.0.total_cmp(&a.0));
         for (_, way) in told {
             match self.drawn_at(up, way) {
