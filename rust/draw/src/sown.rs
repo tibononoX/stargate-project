@@ -28,6 +28,9 @@ pub struct Kinds {
 /// What one's middle level adds to the kind it is told by, and one the wind has shaped, turned to its lee.
 pub const MIDDLE: f32 = 64.0;
 pub const BLOWN: f32 = 128.0;
+/// And for one of the young that fill a thicket, among bigger ones: its middle level so many times nearer (`sownShown`).
+pub const YOUNG: f32 = 256.0;
+pub const YOUNG_SOONER: f64 = 2.2;
 /// Between so many pixels across, the whole model of a kind that has levels gives way to its middle one (draw/shaders/sown/kinds.wgsl `sownShown`).
 pub const LEVELS: [f64; 2] = [120.0, 150.0];
 /// How a kind is turned: any way; its tip to the sun's side (a barrel); its faces east and west (a prickly pear); any way, but leaning as its ground does (a cushion).
@@ -64,7 +67,8 @@ mod tests {
         const { assert!(MANY == 64 && crate::trees::PLANTS_AT + MANY <= crate::trees::MOST) };
         let text = include_str!("../shaders/sown/kinds.wgsl");
         assert!(text.contains(&format!("struct SownKinds {{ balls: array<vec4f, {MANY}>, own: array<vec4f, {MANY}>, ways: array<vec4f, {MANY}>, looks: array<vec4f, {}>, lee: vec4f }}", 2 * MANY)));
-        assert!(text.contains(&format!("clamp(({:.1} - px) / {:.1}, 0.0, 1.0)", LEVELS[1], LEVELS[1] - LEVELS[0])));
+        assert!(text.contains(&format!("clamp(({:.1} - seen) / {:.1}, 0.0, 1.0)", LEVELS[1], LEVELS[1] - LEVELS[0])));
+        assert!(text.contains(&format!("select(px, px / {YOUNG_SOONER:.1}, (i32(own + 0.5) & {YOUNG:.0}) != 0)")));
         assert!(MIDDLE as usize == MANY && BLOWN as usize == 2 * MANY);
         assert!(text.contains(&format!("var<uniform> {BLOCK}: SownKinds;")));
         assert!(text.contains(&format!("clamp(kind, 0, {})", MANY - 1)));

@@ -127,6 +127,18 @@ fn strewn(room: &mut Strewing, _: &Wanted<'_>) {
 fn told_by((model, adds): (usize, f32), l: Lain) -> (usize, Lain) {
     (model, Lain { own: [l.own[0] + adds, l.own[1], l.own[2], l.own[3]], ..l })
 }
+/// Those listed, those of one model beside one another, told apart from their models: each, and where those of a model begin and how many they are.
+fn lotted(lists: &[(usize, Lain)], lain: &mut Vec<Lain>, lots: &mut Vec<Lot>) {
+    lain.clear();
+    lots.clear();
+    for (kind, l) in lists.iter().copied() {
+        match lots.last_mut() {
+            Some(lot) if lot.kind == kind => lot.count += 1,
+            _ => lots.push(Lot { kind, first: lain.len() as u32, count: 1 }),
+        }
+        lain.push(l);
+    }
+}
 
 impl Lying {
     pub fn new(p: &Placed, pool: &Pool) -> Lying {
@@ -322,7 +334,9 @@ impl Lying {
                 continue;
             }
             let px = 2.0 * ball.radius * t.size * focal / off.max(0.01);
-            self.listed((t.kind, t.chance), px, crate::specked::lain(t, [x, z], lean), &mut lists);
+            let mut lain = crate::specked::lain(t, [x, z], lean);
+            lain.own[0] += if t.young { draw::sown::YOUNG } else { 0.0 };
+            self.listed((t.kind, t.chance), px, lain, &mut lists);
         }
         for (kind, chance, [x, foot, z], l) in self.shown_lain().filter(|s| self.has(scene, s.0)) {
             let Some(ball) = self.balls.get(kind) else { continue };
@@ -333,16 +347,12 @@ impl Lying {
                 self.listed((kind, chance), 2.0 * ball.radius * size * focal / off.max(0.01), l, &mut lists);
             }
         }
-        lists.sort_unstable_by_key(|l| l.0);
-        self.lain.clear();
-        self.lots.clear();
-        for (kind, l) in lists.iter().copied() {
-            match self.lots.last_mut() {
-                Some(lot) if lot.kind == kind => lot.count += 1,
-                _ => self.lots.push(Lot { kind, first: self.lain.len() as u32, count: 1 }),
-            }
-            self.lain.push(l);
-        }
+        // (The nearest first, of one model and of all, as the trees are: a leaf behind another's is left out before it is cut out.)
+        let off = |l: &Lain| crate::forest::off_from(eye, &l.place);
+        lists.sort_unstable_by(|a, b| a.0.cmp(&b.0).then_with(|| off(&a.1).total_cmp(&off(&b.1))));
+        lotted(&lists, &mut self.lain, &mut self.lots);
+        let lain = &self.lain;
+        self.lots.sort_unstable_by(|a, b| off(&lain[a.first as usize]).total_cmp(&off(&lain[b.first as usize])));
         self.lists = lists;
         lap(&mut self.parts, &"what lies: near listed");
         scene.things.lie(&card.device, &card.queue, &self.lain, &self.lots);
@@ -381,7 +391,9 @@ impl Lying {
     /// One seen so many pixels across into the lists, by its model: a stone by its form's, a bush by its plant's at its level, by both while one gives way
     /// to the other.
     fn listed(&self, (kind, chance): (usize, f64), px: f64, l: Lain, lists: &mut Vec<(usize, Lain)>) {
-        match self.quarry.stones.drawn(kind, chance, px).or_else(|| self.quarry.sown.drawn(kind, chance, px)) {
+        // (A thicket's young is its middle level nearer: `sownShown`.)
+        let seen = if l.own[0] >= draw::sown::YOUNG { px / draw::sown::YOUNG_SOONER } else { px };
+        match self.quarry.stones.drawn(kind, chance, px).or_else(|| self.quarry.sown.drawn(kind, chance, seen)) {
             None => lists.push((kind, l)),
             Some(by) => lists.extend(by.into_iter().flatten().map(|by| told_by(by, l))),
         }
@@ -509,15 +521,7 @@ impl Lying {
         lists.extend(shown.map(|(kind, chance, _, l)| by(kind, chance, l)));
         lists.sort_unstable_by_key(|l| l.0);
         let (lain, lots) = &mut self.cast[usize::from(far)];
-        lain.clear();
-        lots.clear();
-        for (kind, l) in lists.iter().copied() {
-            match lots.last_mut() {
-                Some(lot) if lot.kind == kind => lot.count += 1,
-                _ => lots.push(Lot { kind, first: lain.len() as u32, count: 1 }),
-            }
-            lain.push(l);
-        }
+        lotted(&lists, lain, lots);
         self.lists = lists;
         (lain, lots)
     }
