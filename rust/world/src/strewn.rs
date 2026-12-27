@@ -49,6 +49,8 @@ pub struct Lying {
     pub turn: f64,
     pub light: f64,
     pub chance: f64,
+    /// In a field of flowers.
+    pub field: bool,
 }
 impl Lying {
     /// Its world's own kinds' sizes from its block (`numbers::sown`), today's others by their tables.
@@ -79,6 +81,8 @@ impl Lying {
             turn: f64::from(h & 1023) / 1024.0 * 2.0 * PI,
             light: 0.82 + 0.34 * f64::from((h >> 10) & 1023) / 1023.0,
             chance: f64::from(h >> 20) / 4096.0,
+            // (No wood over it.)
+            field: (more >> 6) & 3 == 3 && more >> 24 < 77,
         }
     }
     /// The way to it from its world's middle, the gate's land's frame.
@@ -179,10 +183,6 @@ const FIELDED: [(f64, f64); 2] = [(4.0, 0.6), (11.0, 0.2)];
 fn fielded(size: f64) -> u32 {
     let [(few, big), (many, small)] = FIELDED;
     (few + (many - few) * ((big - size) / (big - small)).clamp(0.0, 1.0)).round() as u32
-}
-/// Whether a cell's thing is a field's, no wood over it (pass_grown's `lies`).
-fn in_field(c: &Cell) -> bool {
-    (c.w >> 6) & 3 == 3 && c.w >> 24 < 77
 }
 
 /// The clumps closed: a small cell of 1.4 m has one plant, too few for them to meet, so round each that stands among its like in a wood more of them stand,
@@ -326,8 +326,11 @@ impl Strewn {
             let first = lying.len();
             let sizes = |kind: usize| crate::numbers::herbs::sized(&p.numbers, kind).map_or([0.0, f64::INFINITY], |[least, more]| [least, least + more]);
             clumped(lying, soft, sizes, metre, [t.i, t.j].map(|v| i64::from(v) * i64::from(TILE)));
-            for l in self.cells.iter().filter(|c| in_field(c)).map(|c| Lying::of(c, t, &p.numbers)).filter(keeps) {
-                lying.extend(about(&l, fielded(l.size), sizes(l.kind), metre(&l)));
+            for i in 0..first {
+                let l = lying[i];
+                if l.field {
+                    lying.extend(about(&l, fielded(l.size), sizes(l.kind), metre(&l)));
+                }
             }
             let mut n = 0;
             lying.retain(|l| {
@@ -374,7 +377,7 @@ mod tests {
     use super::{ABOUT_IT, BESIDE, Lying, MORE, ROUND_IT, about, clumped, fielded, filled};
 
     fn at(place: u32, kind: usize, cell: [f64; 2]) -> Lying {
-        Lying { place, face: 0, cell, foot: 0.0, kind, size: 2.0, cover: 0, south: false, warm: [9.0, 9.0], snow: 0, climb: [0.5, 0.0], wooded: 0.0, turn: 1.0, light: 1.0, chance: 0.5 }
+        Lying { place, face: 0, cell, foot: 0.0, kind, size: 2.0, cover: 0, south: false, warm: [9.0, 9.0], snow: 0, climb: [0.5, 0.0], wooded: 0.0, turn: 1.0, light: 1.0, chance: 0.5, field: false }
     }
 
     /// Round each of a field's flowers more of its kind, the smaller the more, near its foot and on its slope, the same each time.

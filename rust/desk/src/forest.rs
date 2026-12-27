@@ -329,7 +329,7 @@ impl Forest {
         self.grown.canopy().told()
     }
     /// Its fields of flowers' colours now, from afar.
-    pub fn fields(&self) -> &[base::num::V4<f32>; 32] {
+    pub fn fields(&self) -> &[[f32; 4]; 32] {
         self.things.fields()
     }
     /// Things shown where they are asked (`Lying::show_things`): the sun's maps drawn again with them.

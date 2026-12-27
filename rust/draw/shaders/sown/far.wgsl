@@ -15,6 +15,15 @@ fn glowsFar_(i: i32, south: i32, snow: f32, light: f32) {
   }
 }
 
+// Its flowers' heads, where its pictures hold them: their colour, how many are open; told by -9 in a stone's skin's place.
+fn headsFar_(i: i32, south: i32, light: f32) {
+  let heads_: f32 = sownHeads_(i, south);
+  if (heads_ >= 0.0) {
+    v_tintB = sownHead_(i, south, light) * light;
+    v_much = vec2f(heads_, -9.0);
+  }
+}
+
 // A thing of a world's own kind lying far, seen by its pictures (their layer its kind), as today's plants are (made/pass_specks_corners):
 // its ball, how it is turned and its look now its kind's as its world made them (`sownKinds`); a plant's, or what is left on the ground, never a rock's.
 fn main_() {
@@ -97,13 +106,7 @@ fn main_() {
   // (Its radius; how soft its light's edges are, the smaller the softer; how much of a pixel it fills where it is less than one; how thick its wood is there.)
   v_ball = vec4f(r, mix(0.34, 0.03, clamp((px - 4.0) / 20.0, 0.0, 1.0)), min(1.0, px * px), a_more.y);
   v_tintA = (look_.xyz + sownSort_(i, i32(south), own.y)) * own.y * select(sownHue_(own.y), vec3f(1.0), sownLeft(i));
-  v_tintB = vec3f(0.0);
-  // (Its flowers' heads, where its pictures hold them: their colour, how many are open; told by -9 in a stone's skin's place.)
-  let heads_: f32 = sownHeads_(i, i32(south));
-  if (heads_ >= 0.0) {
-    v_tintB = sownHead_(i, i32(south), own.y) * own.y;
-    v_much = vec2f(heads_, -9.0);
-  }
+  headsFar_(i, i32(south), own.y);
   // (What is left on the ground, a stump, driftwood, a mound: its ground on its foot, as near; told as a stone's far off: stones/far.)
   if (sownLeft(i)) {
     let soil_: vec4f = groundAt_(cover, south, snow, foot.xz);

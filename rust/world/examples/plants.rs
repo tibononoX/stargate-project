@@ -6,7 +6,6 @@ use std::error::Error;
 use std::time::{Duration, Instant};
 
 use base::jobs::{Need, Pool};
-use base::table::Id;
 use forms::flora::remains::FORMS;
 use world::map::ways::V3;
 use world::numbers::{bushes, cacti, fungi, herbs, remains};
@@ -14,7 +13,7 @@ use world::other_world::lat_lon_on_planet;
 use world::patch::trees::What;
 use world::strewn::Strewn;
 use world::woods::{AGES, Woods, trunk_of};
-use world::worlds::{Eye, Ground, Placed, Which, World, Worlds};
+use world::worlds::{Eye, Ground, Placed, Which, Worlds};
 
 const FAMILIES: [&str; 5] = ["bushes", "small plants", "cacti", "mushrooms", "remains"];
 /// Where one of each is looked at from: how far south of it, m, how high the eye, m, how far down it looks, degrees.
@@ -25,7 +24,8 @@ const ROUND: f64 = 40.0;
 const NEAR: f64 = 9.0;
 
 /// The ground at a way, its squares waited for.
-fn held(worlds: &mut Worlds, ground: &mut Ground, id: Id<World>, d: V3, pool: &Pool) -> Result<(), String> {
+fn held(worlds: &mut Worlds, ground: &mut Ground, seed: u32, d: V3, pool: &Pool) -> Result<(), String> {
+    let id = worlds.ask(Which::gate(seed), Need::Ahead, pool).ok_or("no world")?;
     let from = Instant::now();
     loop {
         let w = worlds.get(id).ok_or("no world")?;
@@ -73,7 +73,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let r = (1.0 - y * y).sqrt();
         let map: V3 = [r * a.cos(), y, r * a.sin()];
         let d = worlds.get(id).and_then(|w| w.placed()).ok_or("not laid")?.globe.from_map(map);
-        held(&mut worlds, &mut ground, id, d, &pool)?;
+        held(&mut worlds, &mut ground, seed, d, &pool)?;
         let p = worlds.get(id).and_then(|w| w.placed()).ok_or("not laid")?;
         let g = ground.here(p, d);
         if g.sea || g.water > 0.0 {

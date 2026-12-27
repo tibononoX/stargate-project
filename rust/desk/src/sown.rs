@@ -118,7 +118,7 @@ pub struct Sown {
     block: Box<Kinds>,
     told: Option<f64>,
     /// Its fields of flowers' colours now, as the land and its grass are told them (world/rules/fieldsSeen.wgsl).
-    pub fields: [V4<f32>; 32],
+    pub fields: [[f32; 4]; 32],
     left: Left,
     /// The one of the world's own kinds shown where it is asked, whatever is left out.
     asked: Option<usize>,
@@ -128,7 +128,7 @@ pub struct Sown {
 impl Sown {
     /// Its world's flowers' colours given.
     pub fn new(blooms: Blooms) -> Sown {
-        Sown { kinds: Vec::new(), numbers: Vec::new(), glows: Vec::new(), shown: Vec::new(), shown_numbers: Vec::new(), blooms, block: Box::new(Kinds::zeroed()), told: None, fields: [V4::new(0.0, 0.0, 0.0, 0.0); 32], left: [false; 6], asked: None, soon: false }
+        Sown { kinds: Vec::new(), numbers: Vec::new(), glows: Vec::new(), shown: Vec::new(), shown_numbers: Vec::new(), blooms, block: Box::new(Kinds::zeroed()), told: None, fields: [[0.0; 4]; 32], left: [false; 6], asked: None, soon: false }
     }
     /// The things' kinds they are.
     pub fn kinds(&self) -> impl Iterator<Item = usize> + Clone + '_ {
@@ -315,7 +315,8 @@ impl Sown {
         }
     }
     /// Each kind's look at this moment of its year, the north's and the south's `later` more: told again as the season goes on.
-    pub fn looks(&mut self, queue: &wgpu::Queue, scene: &Scene, block: &world::given::World_, (phase, later): (f64, f64)) {
+    /// `fields`: the kinds that stand in its fields of flowers (`World_::fielded`).
+    pub fn looks(&mut self, queue: &wgpu::Queue, scene: &Scene, fields: impl FnOnce() -> [[Option<usize>; 4]; 4], (phase, later): (f64, f64)) {
         if (self.kinds.is_empty() && self.shown.is_empty()) || self.told.is_some_and(|t| (t - phase).abs() < 1e-4) {
             return;
         }
@@ -333,10 +334,10 @@ impl Sown {
             scene.sown_year_told(queue, *kind, n);
         }
         scene.sown_told(queue, &self.block);
-        for (i, kind) in world::numbers::fields::kinds(block).iter().flatten().enumerate() {
+        for (i, kind) in fields().iter().flatten().enumerate() {
             for (h, at) in [phase, phase + later].into_iter().enumerate() {
                 let (hue, much) = kind.and_then(|kind| self.kinds.iter().find(|k| k.0 == kind)).map_or(([0.0; 3], 0.0), |(_, k)| k.field(&k.look(at, &self.blooms)));
-                self.fields[16 * h + i] = V4::new(hue[0] as f32, hue[1] as f32, hue[2] as f32, much as f32);
+                self.fields[16 * h + i] = [hue[0] as f32, hue[1] as f32, hue[2] as f32, much as f32];
             }
         }
     }

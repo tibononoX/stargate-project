@@ -5,7 +5,6 @@ use std::time::{Duration, Instant};
 
 use base::jobs::{Need, Pool};
 use base::num::V3 as Step;
-use base::table::Id;
 use world::given::Frame;
 use world::map::ways::V3;
 use world::numbers::fields::{GROUNDS, kinds, rich};
@@ -13,10 +12,11 @@ use world::numbers::{covers::COVERS, herbs};
 use world::other_world::lat_lon_on_planet;
 use world::patch::trees::What;
 use world::strewn::Strewn;
-use world::worlds::{Eye, Ground, Which, World, Worlds};
+use world::worlds::{Eye, Ground, Which, Worlds};
 
 /// The ground at a way, its squares waited for.
-fn held(worlds: &mut Worlds, ground: &mut Ground, id: Id<World>, d: V3, pool: &Pool) -> Result<(), String> {
+fn held(worlds: &mut Worlds, ground: &mut Ground, seed: u32, d: V3, pool: &Pool) -> Result<(), String> {
+    let id = worlds.ask(Which::gate(seed), Need::Ahead, pool).ok_or("no world")?;
     let from = Instant::now();
     loop {
         let w = worlds.get(id).ok_or("no world")?;
@@ -59,7 +59,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let r = (1.0 - y * y).sqrt();
         let map: V3 = [r * a.cos(), y, r * a.sin()];
         let d = worlds.get(id).and_then(|w| w.placed()).ok_or("not laid")?.globe.from_map(map);
-        held(&mut worlds, &mut ground, id, d, &pool)?;
+        held(&mut worlds, &mut ground, seed, d, &pool)?;
         let p = worlds.get(id).and_then(|w| w.placed()).ok_or("not laid")?;
         let on = |c| GROUNDS.iter().position(|g| g.iter().any(|k| COVERS[*k] == c));
         let g = ground.here(p, d);
@@ -96,7 +96,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let s = step(best.1[0], best.1[1]);
         let there: V3 = core::array::from_fn(|k| d[k] + s[k] / r);
         let there = there.map(|x| x / long(there));
-        held(&mut worlds, &mut ground, id, there, &pool)?;
+        held(&mut worlds, &mut ground, seed, there, &pool)?;
         let p = worlds.get(id).and_then(|w| w.placed()).ok_or("not laid")?;
         let g = ground.here(p, there);
         let [lat, lon] = lat_lon_on_planet(seed, p.globe.to_map(there)).map(f64::to_degrees);
