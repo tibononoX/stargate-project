@@ -44,6 +44,8 @@ pub struct Given {
     /// The first of them that have pages of their finer relief: none, where no land is made here.
     pub fine: u32,
     pub all: u32,
+    /// Whether walls hang from their edges: some of the land has not come.
+    pub hung: bool,
     pub see: [f32; 16],
 }
 
@@ -58,7 +60,34 @@ fn word<T: std::str::FromStr>(w: &[&str], k: usize) -> Result<T, String> {
 /// The corners of a quarter of a piece, sixteen steps a side, two triangles a step.
 pub const STEPS: u16 = 16;
 fn corners() -> Vec<u8> {
-    (0..=STEPS).flat_map(|y| (0..=STEPS).flat_map(move |x| [f32::from(x), f32::from(y)])).flat_map(f32::to_le_bytes).collect()
+    let on = (0..=STEPS).flat_map(|y| (0..=STEPS).map(move |x| [x, y]));
+    on.chain(rim().map(|c| c.map(|v| v + HUNG))).flatten().map(f32::from).flat_map(f32::to_le_bytes).collect()
+}
+/// What tells the foot of its walls from its edge right over it, added to both its places (`pass/pack_corners.wgsl`).
+pub const HUNG: u16 = 32;
+/// The corners of its edges, once round.
+fn rim() -> impl Iterator<Item = [u16; 2]> {
+    (0..4 * STEPS).map(|k| {
+        let (side, on) = (k / STEPS, k % STEPS);
+        match side {
+            0 => [on, 0],
+            1 => [STEPS, on],
+            2 => [STEPS - on, STEPS],
+            _ => [0, STEPS - on],
+        }
+    })
+}
+/// The triangles of the walls that hang from its edges, drawn while some of the land has not come (`Land::hung`): where a fine quarter meets a coarse one that stands in for what is not made
+/// yet, or one still turning into its own shape, one looked between them into the dark (ticket 162).
+pub fn walls() -> Vec<u8> {
+    let (row, first) = (STEPS + 1, (STEPS + 1) * (STEPS + 1));
+    let edge: Vec<u16> = rim().map(|[x, y]| y * row + x).collect();
+    let wall = |k: usize| {
+        let next = (k + 1) % edge.len();
+        let (a, b, under, by) = (edge[k], edge[next], first + k as u16, first + next as u16);
+        [a, b, by, a, by, under]
+    };
+    (0..edge.len()).flat_map(wall).flat_map(u16::to_le_bytes).collect()
 }
 fn triangles() -> Vec<u8> {
     let row = STEPS + 1;
@@ -101,6 +130,7 @@ impl Given {
             near: 1,
             fine: 0,
             all: 1,
+            hung: false,
             see: [0.0; 16],
         }
     }
@@ -123,6 +153,7 @@ impl Given {
             near: 0,
             fine: 0,
             all: 0,
+            hung: false,
             see: [0.0; 16],
         };
         let text = String::from_utf8(files.read("view.txt")?).map_err(|e| e.to_string())?;
@@ -187,6 +218,21 @@ mod tests {
     impl Files for One {
         fn read(&self, _: &str) -> Result<Vec<u8>, String> {
             Ok(self.0.clone())
+        }
+    }
+
+    /// Every step of its edge has its wall, from the edge itself to the foot right under it, and nothing inside it has one.
+    #[test]
+    fn a_wall_hangs_from_every_step_of_its_edge() {
+        let corners: Vec<[f32; 2]> = corners().chunks_exact(8).map(bytemuck::pod_read_unaligned).collect();
+        let walls: Vec<u16> = walls().chunks_exact(2).map(bytemuck::pod_read_unaligned).collect();
+        let (hung, steps) = (f32::from(HUNG), f32::from(STEPS));
+        assert_eq!((corners.len(), walls.len()), (17 * 17 + 64, 64 * 6));
+        for wall in walls.chunks_exact(6) {
+            let at = [0, 1, 2, 5].map(|k| corners[usize::from(wall[k])]);
+            assert!(at[2] == at[1].map(|v| v + hung) && at[3] == at[0].map(|v| v + hung), "its foot under it: {at:?}");
+            assert!((0..2).any(|k| at[0][k] == at[1][k] && (at[0][k] == 0.0 || at[0][k] == steps)), "on an edge: {at:?}");
+            assert!((at[0][0] - at[1][0]).abs() + (at[0][1] - at[1][1]).abs() == 1.0, "one step: {at:?}");
         }
     }
 

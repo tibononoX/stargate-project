@@ -97,6 +97,18 @@ fn a_sun_gives_an_eye_its_own_light() {
     assert!(raw[0] / raw[2] > 1.4 * eased[0] / eased[2] && eased[0] > eased[2], "less red, still warm: {raw:?} {eased:?}");
 }
 
+/// Under an ember, whose light holds no blue, what light there is of another colour stays near its own: a lamp in a cabin, a screen (ticket 190).
+#[test]
+fn an_embers_day_turns_no_lamp_blue() {
+    let (sky, mut hour) = (sky_of(66), Hour::default());
+    let at = noon(&sky, &mut hour);
+    sky.at(at, None, &Eye::GATE, &mut hour);
+    assert!(hour.star[2] < 1e-3 * lum(hour.star), "no blue: {:?}", hour.star);
+    let white = sky.give_faces(&hour, &Eye::GATE, &SEEN, None).white;
+    println!("{white:?}");
+    assert!(white[0] < 1.0 && white[2] < 3.0, "{white:?}");
+}
+
 /// Of two suns that light the days together each gives its own; together, what they gave as one was told of both.
 #[test]
 fn two_suns_give_what_both_do() {
