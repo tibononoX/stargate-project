@@ -199,7 +199,7 @@ fn a_gate_is_turned_to_what_lies_round_it() {
         let seen = |stand: Stand| {
             let p = world::worlds::Placed::new(mapped.clone(), stand, Crew(Some(&pool)));
             let there = sights(&mapped.plan, &mapped.map, &mapped.planes, &|at| Some(p.high(p.globe.from_map(at))));
-            let v = Panorama::new(&p, &mut Land::new(mapped.map.size, None, Crew(Some(&pool))), &there, Some(AHEAD)).unwrap().view(0.0);
+            let v = Panorama::new(&p, &mut Land::new(mapped.map.size, None, Crew(Some(&pool))), &there, AHEAD).unwrap().view(0.0);
             (score(&v.parts), p.gate.place.up, p.gate.place.facing)
         };
         let [was, now] = [Stand::Unturned, Stand::Drawn].map(seen);

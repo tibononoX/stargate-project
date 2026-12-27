@@ -40,14 +40,16 @@ pub struct Fine {
     pub tries: i32,
     pub within: f64,
 }
-/// Level ground near a place worth standing at: looked for so far round it, m, at so many places a side, so many of the gentlest tried, so far apart at least, m.
+/// Level ground near a place worth standing at: looked for so far round it, m, at so many places a side, so many of the gentlest tried, so far apart at least, m;
+/// how much steeper one as far as that may be told than one there, degrees, and be tried after it.
 struct Near {
     within: f64,
     across: usize,
     tries: usize,
     apart: f64,
+    farther: f64,
 }
-const NEAR: Near = Near { within: 5_000.0, across: 32, tries: 8, apart: 500.0 };
+const NEAR: Near = Near { within: 5_000.0, across: 32, tries: 8, apart: 500.0, farther: 0.5 };
 pub const FINE: Fine = Fine { tiles: 12, per_cell: 3, tries: 160, within: 8000.0 };
 
 /// What a place is to the gate: its map there, its climate, its water (`GlobeMap`'s lists), whether it can stand there, how steep its own ground and its region
@@ -294,8 +296,9 @@ impl<'a> Places<'a> {
         }
         out
     }
-    /// Ground level enough for a gate that faces so (radians) near a place, the gentlest its finest square tells round it first; none: none found.
-    pub(crate) fn level_near(&self, base: V3, facing: f64, good: &dyn Fn(V3, &Spot) -> bool, finest: &mut dyn Finest) -> Option<(V3, Spot, f64)> {
+    /// Ground level enough for a gate near a place, facing as `facing` tells where it would stand (radians): the gentlest and the nearest its finest square tells round
+    /// it first. None: none found.
+    pub(crate) fn level_near(&self, base: V3, facing: &dyn Fn(V3) -> f64, good: &dyn Fn(V3, &Spot) -> bool, finest: &mut dyn Finest) -> Option<(V3, Spot, f64)> {
         finest.tilt_at(base);
         let ([e, north], by) = (level(base), NEAR.within / (self.map.radius_km * 1000.0));
         let of = |k: usize| (2.0 * (k as f64 + 0.5) / NEAR.across as f64 - 1.0) * by;
@@ -306,7 +309,8 @@ impl<'a> Places<'a> {
         let leans: Vec<Option<f64>> = ways.iter().map(|d| finest.leans(*d)).collect();
         let found = self.gentle(&ways, &leans, good);
         let mut gentle: Vec<(usize, Spot, f64)> = found.into_iter().enumerate().filter_map(|(k, f)| f.map(|(s, judged)| (k, s, judged))).filter(|g| g.2 <= FLAT).collect();
-        gentle.sort_by(|a, b| a.2.total_cmp(&b.2).then(a.0.cmp(&b.0)));
+        let worse = |g: &(usize, Spot, f64)| g.2 + NEAR.farther * sums::sqrt(of(g.0 % NEAR.across).powi(2) + of(g.0 / NEAR.across).powi(2)) / by;
+        gentle.sort_by(|a, b| worse(a).total_cmp(&worse(b)).then(a.0.cmp(&b.0)));
         let (mut tried, apart): (Vec<V3>, f64) = (Vec::with_capacity(NEAR.tries), sums::sin_cos(NEAR.apart / (self.map.radius_km * 1000.0)).1);
         for (k, s, _) in gentle {
             let d = ways[k];
@@ -319,7 +323,7 @@ impl<'a> Places<'a> {
             tried.push(d);
             let Some(fine) = finest.tilt_at(d) else { continue };
             let judged = self.rings.steep(s.belts, s.rugged, self.drawn.tilt + fine)[0];
-            let steep = if judged > FLAT { judged } else { finest.drawn_at(d, facing).map_or(judged, |drawn| drawn.max(judged)) };
+            let steep = if judged > FLAT { judged } else { finest.drawn_at(d, facing(d)).map_or(judged, |drawn| drawn.max(judged)) };
             if steep <= FLAT {
                 return Some((d, s, steep));
             }

@@ -10,6 +10,7 @@ use crate::map::crew::Crew;
 use crate::map::ways::{V3, aside, dot, unit};
 use crate::numbers::covers::Cover;
 use crate::patch::trees::tile_at;
+use crate::patch::{off_map, turned};
 use crate::tiles::finest::Afar;
 use crate::tiles::sights::{Kind, Sight};
 use crate::tiles::{Lists, TileKey, TileNumbers};
@@ -19,9 +20,14 @@ const EYES: f64 = 1.7;
 /// How wide what is before one is, degrees, and how far aside the sight itself may stand to be before one.
 pub const WIDE: f64 = 100.0;
 const BESIDE: f64 = 25.0;
-/// Rays over what is before one, for a view told; all round where no way out is chosen yet.
-pub const AHEAD: usize = 48;
-const ROUND: usize = 48;
+/// How a view is looked at: over so many degrees round the way out, so many rays. As it is told of a gate; all round one.
+#[derive(Clone, Copy, Debug)]
+pub struct Rays {
+    pub over: f64,
+    pub many: usize,
+}
+pub const AHEAD: Rays = Rays { over: WIDE, many: 48 };
+pub const ROUND: Rays = Rays { over: 360.0, many: 48 };
 /// Where along a ray the land is read, m from the gate.
 const STEPS: [f64; 36] = [
     15.0, 30.0, 50.0, 80.0, 120.0, 170.0, 200.0, 300.0, 450.0, 650.0, 900.0, 1200.0, 1600.0, 2000.0, 2600.0, 3300.0, 4100.0, 5000.0, 6200.0, 7600.0, 9000.0, 10_500.0,
@@ -145,12 +151,13 @@ impl<'a> Land<'a> {
         let made = self.crew.few(all.len(), |k| Some(p.mapped.square(all[k], &mut Lists::default())));
         self.kept.extend(all.iter().copied().zip(made).filter_map(|(k, t)| Some((k, t?))));
     }
-    /// How steep the land is at each of these ways of the map by its coarser level, rise over run; none where water lies.
+    /// How steep the land is at each of these ways of the map by its coarser level, rise over run; none where water lies, nor on a square but the first way's
+    /// that is not made yet.
     pub(super) fn leans(&mut self, p: &Placed, ways: &[V3]) -> Vec<Option<f64>> {
         let Some(level) = self.far_by.map(|l| l.min(p.lattice.finest)).filter(|l| *l > 0) else { return vec![Some(0.0); ways.len()] };
         let radius = p.mapped.map.radius_km;
         let there: Vec<Afar> = ways.iter().map(|d| Afar::new(*d, radius, level)).collect();
-        self.made(p, there.iter().map(|a| a.tile).collect());
+        self.made(p, there.iter().take(1).map(|a| a.tile).collect());
         there.iter().zip(ways).map(|(a, d)| a.leans(self.kept.get(&a.tile)?, aside(*d, radius))).collect()
     }
     /// So many things of its land worked out, each by a reader of its own share.
@@ -242,8 +249,15 @@ fn stands_up(kind: Kind) -> bool {
 /// Which way a place of the gate's chart is, radians from the way out of it, and how far, m.
 fn round_of(p: &Placed, d: V3) -> (f64, f64) {
     let flat = sums::sqrt(d[0] * d[0] + d[2] * d[2]);
-    let half = |y: f64, x: f64| 2.0 * sums::atan(y / (sums::sqrt(x * x + y * y) + x).max(1e-12));
     (half(d[0], d[2]), half(flat, d[1]) * p.globe.radius)
+}
+fn half(y: f64, x: f64) -> f64 {
+    2.0 * sums::atan(y / (sums::sqrt(x * x + y * y) + x).max(1e-12))
+}
+/// Which way a gate that stands at `up` faces when its way out goes to another place of its map, radians.
+pub(super) fn facing_to(up: V3, to: V3) -> f64 {
+    let d = off_map(&turned(up, 0.0), to);
+    -half(d[0], d[2])
 }
 /// How far apart two ways round are, radians.
 fn apart(a: f64, b: f64) -> f64 {
@@ -253,11 +267,9 @@ fn apart(a: f64, b: f64) -> f64 {
 }
 
 impl Panorama {
-    /// So many rays before the gate alone, for it as it faces (`ahead`: `AHEAD`, fewer to choose by); or all round, farther apart, to look for the way it might. None: its land cannot be read.
-    pub fn new(p: &Placed, land: &mut Land<'_>, sights: &[Sight], ahead: Option<usize>) -> Option<Panorama> {
-        let one = |from: f64, wide: f64, many: usize| (0..many).map(move |k| (from + wide * (k as f64 + 0.5) / many as f64).to_radians());
-        let rounds: Vec<f64> =
-            ahead.map_or_else(|| one(0.0, 360.0, ROUND).collect(), |many| one(-WIDE / 2.0, WIDE, many).collect());
+    /// Before the gate alone, for it as it faces (`AHEAD`), or over more, to look for the way it might (`ROUND`). None: its land cannot be read.
+    pub fn new(p: &Placed, land: &mut Land<'_>, sights: &[Sight], by: Rays) -> Option<Panorama> {
+        let rounds: Vec<f64> = (0..by.many).map(|k| (by.over * ((k as f64 + 0.5) / by.many as f64 - 0.5)).to_radians()).collect();
         // (A basin is hundreds of km wide: one stands in it, and sees nothing of it.)
         let near: Vec<Near> = sights.iter().filter(|s| s.kind != Kind::Basin).filter_map(|s| near(p, &summit(p, land, s))).collect();
         let on_rays = rounds.iter().flat_map(|r| STEPS.iter().map(move |s| way(p, *r, *s)));
