@@ -8,11 +8,12 @@ pub const PX: [usize; 2] = [2048, 1756];
 pub const COLUMNS: usize = 16;
 pub const ROWS: usize = 14;
 pub const WIDE: f64 = 0.12;
-/// So many of its pixels a sign is wide and high, in a place of its column's `CELL`; so many its raised rules are, either side of a column; so many an edge is soft over.
+/// So many of its pixels a sign is wide and high, in a place of its column's `CELL`; so many its raised rules are, either side of a column; so many a byte tells, from as far out of an
+/// edge as it goes to as far in from it.
 const SIGN: [usize; 2] = [96, 112];
 const CELL: usize = PX[0] / COLUMNS;
 const RULE: usize = 5;
-const SOFT: f64 = 3.0;
+const REACH: f64 = 12.0;
 
 /// What a sign is laid with, each in a box one wide and one high, up from its foot: a line through places, so thick by half at its start and at its end; a filled outline; a
 /// ring (its middle, how far out, how thick by half, how much taller than wide); a disc.
@@ -72,7 +73,7 @@ fn off(p: P2, mark: &Mark, corners: &[P2]) -> f64 {
         Disc([x, y, out]) => length([p[0] - x, p[1] - y]) - out,
     }
 }
-/// A sign's own picture: how much of each pixel is raised, its rows from its foot up.
+/// A sign's own picture: how far in from its edge each pixel is, half of a byte on that edge, its rows from its foot up.
 fn drawn((round, marks): &Sign) -> Vec<u8> {
     let corners: Vec<Vec<P2>> = marks
         .iter()
@@ -89,7 +90,7 @@ fn drawn((round, marks): &Sign) -> Vec<u8> {
             // (A hair smaller than its place, that none is cut off at its edge.)
             let p = [(k % w) as f64 / w as f64, (k / w) as f64 / h as f64].map(|v| 0.5 + (v - 0.5) * 1.06);
             let far = marks.iter().zip(&corners).fold(f64::INFINITY, |d, ((cut, m), c)| if *cut { d.max(-off(p, m, c)) } else { d.min(off(p, m, c)) });
-            ((0.5 - far * w as f64 / SOFT).clamp(0.0, 1.0) * 255.0) as u8
+            ((0.5 - far * w as f64 / REACH).clamp(0.0, 1.0) * 255.0) as u8
         })
         .collect()
 }
@@ -110,9 +111,8 @@ pub fn picture() -> Vec<u8> {
     }
     for (k, v) in all.iter_mut().enumerate() {
         let x = k % CELL;
-        if !(RULE..CELL - RULE).contains(&x) {
-            *v = 255;
-        }
+        let from = x.min(CELL - 1 - x) as f64 + 0.5;
+        *v = (*v).max(((0.5 + (RULE as f64 - from) / REACH).clamp(0.0, 1.0) * 255.0) as u8);
     }
     all
 }
@@ -573,9 +573,9 @@ mod tests {
         for (n, s) in all.iter().enumerate() {
             let raised = s.iter().filter(|v| **v > 127).count() as f64 / (w * h) as f64;
             assert!((0.08..0.6).contains(&raised), "sign {n}: {raised}");
-            assert!((0..w * h).all(|k| (k / w > 0 && k / w < h - 1 && k % w > 0 && k % w < w - 1) || s[k] < 200), "sign {n}: cut off");
+            assert!((0..w * h).all(|k| (k / w > 0 && k / w < h - 1 && k % w > 0 && k % w < w - 1) || s[k] < 146), "sign {n}: cut off");
             for (m, other) in all.iter().enumerate().skip(n + 1) {
-                let apart = s.iter().zip(other).filter(|(a, b)| a.abs_diff(**b) > 127).count() as f64 / (w * h) as f64;
+                let apart = s.iter().zip(other).filter(|(a, b)| (**a > 127) != (**b > 127)).count() as f64 / (w * h) as f64;
                 assert!(apart > 0.06, "signs {n} and {m}: {apart}");
             }
         }

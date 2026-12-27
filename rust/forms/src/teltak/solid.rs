@@ -5,7 +5,7 @@
 use super::bulkhead;
 use super::hatch::{DEEP, MIDDLE, OUT, WITHIN};
 use super::moves::{Moves, place_of};
-use super::room::{BY, FLOOR, floors as storeys, section};
+use super::room::{BY, FLOOR, STAIR, WELL, floors as storeys, section};
 use super::shape::{SCALE, placed, told};
 use crate::jumper::hull::Jumper;
 use crate::jumper::mesh::STRIDE;
@@ -185,9 +185,18 @@ pub fn sill(hatch: f64) -> Floor {
     let way = level([-OUT, 0.05 - BY], [MIDDLE - WITHIN[2][0], MIDDLE + WITHIN[2][0]], FLOOR);
     Floor { x0: way.x0 + drawn_in(hatch), ..way }
 }
+/// How much lower than its steps a stair is as what one bumps into, m: he who is as wide as a step is long would be stopped by the one after the next.
+const UNDER_STEP: f64 = 0.2;
+/// Whether a place is on the stair, or where one comes up from it, the last of its steps still under him.
+fn on_stair([x, z]: [f64; 2]) -> bool {
+    let [u, _, w] = told([x, 0.0, z]);
+    u.abs() < WELL - 0.03 && (STAIR[0]..STAIR[1] + 0.3).contains(&w)
+}
 /// What of a run is in one's way: over a floor of its own, what hangs lower than one stands goes down to it, what hangs higher lets one by.
 fn hangs(at: [f64; 2], [from, to]: [f64; 2]) -> [f64; 2] {
     match floor_in(at) {
+        // (Its steps' own stone, whose top may be told a hair over its floor.)
+        Some(fl) if to < fl + 0.3 && on_stair(at) => [from.min(fl - UNDER_STEP - 0.01), fl - UNDER_STEP],
         Some(fl) if from > fl + STEPS && from < fl + TALL => [fl, to],
         // (Rounded out after, it still does.)
         Some(fl) if from >= fl + TALL => [from.max(fl + TALL + CLEARS + ROUND), to.max(fl + TALL + CLEARS + ROUND)],

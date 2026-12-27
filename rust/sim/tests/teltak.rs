@@ -41,7 +41,7 @@ impl Walk {
     /// A beat of a hundred and twentieth of a second, asked so.
     fn beat(&mut self, input: &Input) {
         let (mut solids, mut blocks): (Vec<Solid>, Vec<Solid>) = (Vec::new(), Vec::new());
-        self.doors.beat(1.0 / 120.0, in_hatch(&self.stands, [self.m.x, self.m.y, self.m.z]));
+        self.doors.beat(1.0 / 120.0, in_hatch(&self.doors, &self.stands, [self.m.x, self.m.y, self.m.z]));
         near_in((&mut solids, &mut blocks), solid(), &self.doors, &self.stands, [self.m.x, self.m.y, self.m.z], 1.0);
         self.most = [self.most[0].max(solids.len()), self.most[1].max(blocks.len())];
         self.m = moved(&self.m, input, &Ground { earth: &|_, _| 0.0, solids: &solids, blocks: &blocks }, 1.0 / 120.0, 1.0);
@@ -93,16 +93,27 @@ fn one_walks_in_by_its_hatch() {
     assert_eq!(w.uses([-2.9, FLOOR + 1.0, IN]), Some(Part::Hatch));
     w.waits(4.2);
     println!("put from {before:.2} to {:.2}", w.own()[0]);
-    assert!(w.own()[0] < -3.7 && w.m.y < 0.05 && !within(&w.stands, [w.m.x, w.m.y, w.m.z]), "out of its housing's way: {:?}", w.own());
+    assert!(w.own()[0] < -3.7 && w.m.y < 0.05 && !within(&w.doors, &w.stands, [w.m.x, w.m.y, w.m.z]), "out of its housing's way: {:?}", w.own());
     w.low = false;
     assert!(w.to([-0.6, IN], 8.0), "open, he is stopped at {:?}", w.own());
     println!("in, at {:?}", w.own());
     assert!((w.own()[1] - FLOOR).abs() < 0.03, "on its floor: {:?}", w.own());
-    assert!(w.to([0.0, IN], 3.0) && w.to([0.0, 6.6], 8.0), "to its cockpit, stopped at {:?}", w.own());
+    let up = w.to([0.0, IN], 3.0) && w.to([0.0, 6.6], 8.0);
+    if !up {
+        for k in 0..30 {
+            let z = w.own()[2] - 0.2 + 0.04 * f64::from(k);
+            println!("at {z:.2}: {:.2?}", solid().cells.runs_at(w.own()[0], z));
+        }
+    }
+    assert!(up, "to its cockpit, stopped at {:?}", w.own());
     println!("in its cockpit at {:?}", w.own());
     assert!((w.own()[1] - FLOOR - DECK).abs() < 0.03, "up its stair: {:?}", w.own());
     let seen = room_seen(&w.doors, &w.stands, 1.0, [w.m.x, w.m.y + 1.7, w.m.z]);
     assert!(seen.is_some_and(|r| r.share > 0.99), "its lamps' light in its cockpit: {seen:?}");
+    // (Beside the stair the deck's front stops him; from its edge he does not fall through it.)
+    assert!(w.to([0.0, 3.0], 8.0) && w.to([1.4, 3.3], 3.0) && !w.to([1.4, 4.9], 2.0), "under the deck: {:?}", w.own());
+    assert!((w.own()[1] - FLOOR).abs() < 0.03, "on the pod room's floor: {:?}", w.own());
+    assert!(w.to([0.0, 3.0], 3.0));
     let door = [0.0, 1.6];
     assert!(w.to(door, 8.0), "back, stopped at {:?}", w.own());
     assert!(!w.to([0.0, -1.0], 3.0), "its hold's door shut, it lets him by");
@@ -143,7 +154,7 @@ fn it_stands_on_ground_that_leans() {
             .into_iter()
             .fold(f64::INFINITY, f64::min);
         println!("leaning {:>3.0} degrees round: a step of {step:.3} m, its floor {least:.3} m over the ground at the least", a.to_degrees());
-        assert!(step < sim::foot::BUMP && least > 0.03, "{step} {least}");
+        assert!(step < sim::foot::STEP && least > 0.02, "{step} {least}");
     }
 }
 /// Walked at from all round, its hull lets nobody into it but by its hatch.
@@ -155,7 +166,7 @@ fn nobody_walks_through_its_hull() {
         w.to([0.0, 1.0], 20.0);
         let own = w.own();
         println!("from {:>3.0} degrees: {own:.2?}{}", a.to_degrees(), if w.m.crouched { ", stooping" } else { "" });
-        assert!(!within(&w.stands, [w.m.x, w.m.y, w.m.z]), "in its rooms from {a}: {own:?}");
+        assert!(!within(&w.doors, &w.stands, [w.m.x, w.m.y, w.m.z]), "in its rooms from {a}: {own:?}");
     }
 }
 /// A camera behind one in its pod room stays within; one far from it goes back as far as it likes.
@@ -163,6 +174,6 @@ fn nobody_walks_through_its_hull() {
 fn a_camera_keeps_within_it() {
     let (d, s) = (Doors::default(), Stands::on(&mut |_, _| 0.0));
     let far = room(solid(), &d, &s, s.out([0.0, FLOOR + 1.6, IN]), [-1.0, 0.0, 0.0], 5.0);
-    assert!((0.5..2.2).contains(&far), "{far}");
+    assert!((0.5..2.3).contains(&far), "{far}");
     assert_eq!(room(solid(), &d, &s, [30.0, 1.6, 0.0], [1.0, 0.0, 0.0], 5.0), 5.0);
 }

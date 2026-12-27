@@ -17,8 +17,8 @@ use base::sums::length;
 
 /// Where it stands on the gate's chart, m: to its left, its nose along -z as the jumper's, so that its hatch, to starboard, opens on the gate's side.
 pub const SPOT: [f64; 2] = [-18.0, 2.0];
-/// So much of its skids is in the ground, m: heavy, and its sill, 22 cm over what it stands on, no more than a step from the ground by it.
-pub const SINKS: f64 = 0.06;
+/// So much of its skids is in the ground, m: heavy, and its sill, 22 cm over what it stands on, a step from the ground by it, that climbs some 10 cm along it.
+pub const SINKS: f64 = 0.13;
 /// How bright its lamps are, 1 the jumper's.
 pub const LAMPS: f64 = 1.0;
 /// Of what is over one's feet and under them, so much is gathered, m: no more of it is met in a beat.
@@ -141,15 +141,19 @@ pub fn room(s: &HullSolid, doors: &Doors, stands: &Stands, from: V3, way: V3, fa
     }
     doors.boxes(s).into_iter().map(|b| clear_in(c, b, at, to, far, 0.25)).fold(far, f64::min)
 }
+/// Its floor there, of its rooms or of its hatch's way in as far out as that is now.
+fn floor_now(doors: &Doors, [x, z]: [f64; 2]) -> Option<f64> {
+    floor_in([x, z]).filter(|_| x > sill(doors.open()[0]).x0)
+}
 /// Whether feet there on the chart are on the floor of its rooms, or of its hatch's way in.
-pub fn within(stands: &Stands, feet: V3) -> bool {
+pub fn within(doors: &Doors, stands: &Stands, feet: V3) -> bool {
     let [x, y, z] = stands.own(feet);
-    floor_in([x, z]).is_some_and(|fl| y > fl - 0.3 && y < fl + 2.5)
+    floor_now(doors, [x, z]).is_some_and(|fl| y > fl - 0.3 && y < fl + 2.5)
 }
 /// Whether feet there on the chart are in its hatch's way in, out of its rooms' wall: that does not shut on them.
-pub fn in_hatch(stands: &Stands, feet: V3) -> bool {
+pub fn in_hatch(doors: &Doors, stands: &Stands, feet: V3) -> bool {
     let [x, _, z] = stands.own(feet);
-    x < -room_at(z)[1] && within(stands, feet)
+    x < -room_at(z)[1] && within(doors, stands, feet)
 }
 /// Its rooms as the eye is in them, its lamps so bright (as they are dimmed): how much of what it sees is in there, so bright, and how much of the day comes in there: the
 /// most in its cockpit, by its windshield; by its hatch as that is open; in its hold least. None: it is in none of them.
@@ -157,7 +161,7 @@ pub fn room_seen(doors: &Doors, stands: &Stands, power: f64, eye: V3) -> Option<
     let ([x, y, z], fl) = (stands.own(eye), placed([0.0, FLOOR, 0.0])[1]);
     let s = |a: f64, b: f64, v: f64| ((v - a) / (b - a)).clamp(0.0, 1.0);
     // (As high and as wide as they are there; out by the hatch's way in as far as that goes.)
-    let ([top, wide], by) = (room_at(z), x < 0.0 && x.abs() > room_at(z)[1] && floor_in([x, z]).is_some());
+    let ([top, wide], by) = (room_at(z), x < 0.0 && x.abs() > room_at(z)[1] && floor_now(doors, [x, z]).is_some());
     let across = if by { s(3.7, 2.4, -x) } else { s(wide + 0.3, wide, x.abs()) };
     let share = across * s(fl - 0.3, fl + 0.2, y) * s(top + 0.3, top, y) * s(-4.3, -3.9, z) * s(9.6, 8.9, z);
     let [hatch, door] = doors.open();

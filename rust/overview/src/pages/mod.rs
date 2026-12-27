@@ -1,7 +1,7 @@
 //! The pages, and what is round them: the heading that moves the window, the pages' names, the keys.
 mod alerts;
 pub mod came;
-mod computer;
+pub mod computer;
 pub mod game;
 mod figures;
 mod home;
@@ -198,8 +198,9 @@ pub struct Shown {
     pub places: Vec<Option<(i64, String)>>,
     /// The session picked, by its name in the Claude app.
     pub session: Option<String>,
-    /// The computer's last two minutes.
+    /// The computer's last two minutes; the processor's threads shown one by one.
     pub live: Live,
+    pub threads: bool,
     pub asked: Vec<Asked>,
     /// The notices shown last, and when one last came, s.
     pub rang: (Vec<crate::view::alerts::Alert>, f64),

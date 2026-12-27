@@ -25,8 +25,8 @@ use crate::walking::EYES;
 /// So far round him what of it he may meet is gathered, m; none of it farther than this from its middle.
 const NEAR: f64 = 1.2;
 const FAR: f64 = 24.0;
-/// Room from the start for so many of its boxes near him (1,551 at the most, walked all round it and through it).
-const MET: usize = 2048;
+/// Room from the start for so many of its boxes near him (2,755 at the most, walked all round it and through it, on its stair).
+const MET: usize = 4096;
 
 /// What one walks on in it and bumps into, made from its model: by a thread of the jobs as the run begins.
 fn solid_made() -> Arc<HullSolid> {
@@ -112,7 +112,7 @@ impl Flown {
             (self.landed.on, self.landed.doors) = (Some((which, stands)), Doors::default());
         }
         self.over.under.landed = self.landed.on.map(|(_, s)| [s.at[0], s.at[2]]);
-        let met = self.walks && !self.walking.is_aboard() && self.landed.on.is_some_and(|(_, s)| in_hatch(&s, self.feet_by()));
+        let met = self.walks && !self.walking.is_aboard() && self.landed.on.is_some_and(|(_, s)| in_hatch(&self.landed.doors, &s, self.feet_by()));
         self.landed.doors.beat(dt, met);
         if a.does & USE != 0
             && let Some(part) = self.landed_used()
@@ -129,7 +129,7 @@ impl Flown {
     /// Whether his feet are in its rooms.
     pub(crate) fn within_landed(&self) -> bool {
         let feet = self.feet_by();
-        !self.walking.is_aboard() && self.landed_here().is_some_and(|(_, _, stands)| within(stands, feet))
+        !self.walking.is_aboard() && self.landed_here().is_some_and(|(_, doors, stands)| within(doors, stands, feet))
     }
     /// What he is in, for his light.
     pub(crate) fn aboard_what(&self) -> Aboard {

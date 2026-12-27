@@ -15,6 +15,11 @@ fn facing(c: &[V3], within: V3) -> V3 {
     let n = unit(cross(sub(c[1], c[0]), sub(c[2], c[0])));
     if dot(n, sub(within, c[0])) < 0.0 { mul(n, -1.0) } else { n }
 }
+/// How long and how high a four-cornered face is, in the mean.
+fn sides(c: &[V3; 4]) -> P2 {
+    let far = |a: usize, b: usize| length(sub(c[a], c[b]));
+    [(far(0, 1) + far(3, 2)) / 2.0, (far(0, 3) + far(1, 2)) / 2.0]
+}
 impl Fit<'_> {
     /// A flat piece, m, seen from the side `within` is on; where on it each place is: along its first side, and up from it.
     pub fn piece(&self, c: &[V3], within: V3, (col, stuff): (V3, f64)) {
@@ -24,14 +29,37 @@ impl Fit<'_> {
         let corners: Vec<Corner> = c.iter().map(|p| Corner { p: *p, n, l: Some([dot(sub(*p, c[0]), along), dot(sub(*p, c[0]), up).abs()]), lit: None }).collect();
         self.to.poly(&corners, col, stuff, How::facing(n));
     }
-    /// A four-cornered piece that need not be flat: two flat ones, what is drawn on them going on from one to the other.
+    /// A four-cornered piece that need not be flat: two flat ones, what is drawn on them going on from one to the other, lit as one bent face.
     pub fn bent(&self, c: [V3; 4], within: V3, (col, stuff): (V3, f64)) {
         let along = unit(sub(c[1], c[0]));
-        for t in [[c[0], c[1], c[2]], [c[0], c[2], c[3]]] {
-            let n = facing(&t, within);
+        // (How it faces at each of its corners, by its two edges there.)
+        let faces = [0, 1, 2, 3].map(|k| facing(&[c[(k + 3) % 4], c[k], c[(k + 1) % 4]], within));
+        for t in [[0, 1, 2], [0, 2, 3]] {
+            let n = facing(&t.map(|k| c[k]), within);
             let up = cross(n, along);
-            let corners = t.map(|p| Corner { p, n, l: Some([dot(sub(p, c[0]), along), dot(sub(p, c[0]), up).abs()]), lit: None });
+            let corners = t.map(|k| Corner { p: c[k], n: faces[k], l: Some([dot(sub(c[k], c[0]), along), dot(sub(c[k], c[0]), up).abs()]), lit: None });
             self.to.poly(&corners, col, stuff, How::facing(n));
+        }
+    }
+    /// A four-cornered plate, m, flat or not: how far in from its edges a place of it is is told, for its paint to wear them.
+    pub fn plate(&self, c: [V3; 4], within: V3, paint: (V3, f64)) {
+        let size = sides(&c);
+        self.told(c, size, size, within, paint);
+    }
+    /// What is cut out of a plate: one as well where four corners are left of it.
+    pub fn board(&self, c: &[V3], within: V3, paint: (V3, f64)) {
+        match c {
+            [a, b, d, e] => self.plate([*a, *b, *d, *e], within, paint),
+            _ => self.piece(c, within, paint),
+        }
+    }
+    /// Two flat pieces between four corners, that tell where on them a place is: from nought at the first one to `to` at the one across; and how large they are.
+    fn told(&self, c: [V3; 4], [x, y]: P2, size: P2, within: V3, (col, stuff): (V3, f64)) {
+        let l = [[0.0, 0.0], [x, 0.0], [x, y], [0.0, y]];
+        for t in [[0, 1, 2], [0, 2, 3]] {
+            let n = facing(&t.map(|k| c[k]), within);
+            let corners = t.map(|k| Corner { p: c[k], n, l: Some(l[k]), lit: None });
+            self.to.poly(&corners, col, stuff, How { size: Some(size), ..How::facing(n) });
         }
     }
     /// A flat plate with a window sunk in it, by their corners, m, the window's each beside the plate's: every edge straight at every level. Where on it a place is goes
@@ -62,9 +90,9 @@ impl Fit<'_> {
             let c = [a[k], a[j], b[j], b[k]];
             let mid = mul(c.iter().fold([0.0; 3], |s, p| add(s, *p)), 0.25);
             let from = mul(add(foot.0, top.0), 0.5);
-            self.piece(&c, add(mid, sub(mid, from)), paint);
+            self.plate(c, add(mid, sub(mid, from)), paint);
         }
-        self.piece(&b, add(top.0, sub(top.0, foot.0)), paint);
+        self.plate(b, add(top.0, sub(top.0, foot.0)), paint);
     }
     /// A block standing square between two corners of the unit's, on one side of the ship.
     pub fn stood(&self, side: f64, [lo, hi]: [V3; 2], paint: (V3, f64)) {
@@ -83,7 +111,7 @@ impl Fit<'_> {
         for [p, q] in [[[-1.0, 1.0], [1.0, 1.0]], [[1.0, 1.0], [1.0, 0.0]], [[-1.0, 0.0], [-1.0, 1.0]]] {
             let c = [at(a, p[0], p[1]), at(b, p[0], p[1]), at(b, q[0], q[1]), at(a, q[0], q[1])];
             let off = add(mul(side, p[0] + q[0]), mul(out, p[1] + q[1] - 1.0));
-            self.piece(&c, add(mid, mul(off, 10.0)), paint);
+            self.plate(c, add(mid, mul(off, 10.0)), paint);
         }
     }
     /// A bar plated with gold as the set's beams are: plates in a row on it, dark between them.
@@ -120,25 +148,22 @@ impl Fit<'_> {
             self.bar([add(along(0.2), off), add(along(0.8), off)], [0.008, thick + 0.0135], face, (mul(paint::GILT, 0.25), mat::GILT));
         }
     }
-    /// A gold strip with a row of pointed leaves on it, from one place to another, so high, seen from the side `within` is on: the set's border.
+    /// A gold strip with a row of pointed leaves in it, from one place to another, so high, seen from the side `within` is on: the set's border.
     pub fn leafed(&self, [a, b]: [V3; 2], up: V3, within: V3) {
-        let far = add(b, up);
-        self.piece(&[a, b, far, add(a, up)], within, (paint::GILT, mat::GILT));
-        if self.level > 0 {
-            return;
-        }
-        let along = sub(b, a);
-        let n = facing(&[a, b, far], within);
-        let many = (length(along) / (length(up) * 0.5)).round().max(1.0);
-        for k in 0..many as usize {
-            self.leaf(&|x, y| add(add(a, mul(along, (k as f64 + x) / many)), mul(up, y)), n, within);
-        }
+        let (long, high) = (length(sub(b, a)), length(up));
+        let many = (long / (high * 0.5)).round().max(1.0);
+        self.leaves([a, b, add(b, up), add(a, up)], many, within);
     }
-    /// One leaf of a border: a pointed one in low relief, dark round it; where it is by its shares across and up, the way out of the face it lies on.
-    pub fn leaf(&self, at: &dyn Fn(f64, f64) -> V3, out: V3, within: V3) {
-        for (half, lo, hi, lift, tone) in [(0.40, 0.07, 0.94, 0.004, 0.36), (0.26, 0.13, 0.80, 0.008, 1.05)] {
-            let c = [[-half, lo], [half, lo], [half, 0.55 * hi], [0.0, hi], [-half, 0.55 * hi]].map(|[x, y]| add(at(0.5 + x, y), mul(out, lift)));
-            self.piece(&c, within, (mul(paint::GILT, tone), mat::GILT));
+    /// So many leaves side by side on a four-cornered face, m, from its foot's two corners round to its top's: its paint cuts them in it, each standing between two rails.
+    pub fn leaves(&self, c: [V3; 4], many: f64, within: V3) {
+        let [wide, high] = sides(&c);
+        // (Narrower to its top: a piece a leaf, or each would lean at the seam between the two.)
+        let slanted = length(sub(sub(c[1], c[0]), sub(c[2], c[3]))) > 0.02 * wide;
+        let n = if slanted { many as usize } else { 1 };
+        let on = |a: V3, b: V3, k: usize| add(a, mul(sub(b, a), k as f64 / n as f64));
+        for k in 0..n {
+            let one = [on(c[0], c[1], k), on(c[0], c[1], k + 1), on(c[3], c[2], k + 1), on(c[3], c[2], k)];
+            self.told(one, [many / n as f64, high], [wide / many, high], within, (paint::GILT, mat::LEAFED));
         }
     }
     /// A leaning beam from its foot's middle to its head's, m, so wide across the ship and so deep: plated on the two faces that look up and down; on the two that
@@ -169,7 +194,7 @@ impl Fit<'_> {
         for k in 0..n {
             let [lo, hi] = [0.08, 0.96].map(|t| mul(up, (k as f64 + t) / n as f64));
             // (Each leans out to its foot: its edge shows.)
-            self.piece(&[add(add(a, lo), out), add(add(b, lo), out), add(b, hi), add(a, hi)], within, paint);
+            self.plate([add(add(a, lo), out), add(add(b, lo), out), add(b, hi), add(a, hi)], within, paint);
         }
     }
 }
