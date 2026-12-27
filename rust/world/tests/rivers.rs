@@ -72,7 +72,8 @@ fn a_river_tells_how_it_runs() {
     let bends: Vec<_> = all.iter().flat_map(|s| s.told.bends.iter()).filter(|[_, walked, half]| 2.0 * half * walked.abs() > 1.0 / 6.0).collect();
     let right = bends.iter().filter(|[told, walked, _]| told * walked > 0.0).count();
     println!("{} steps in bends of six widths and less, the inside right at {right}", bends.len());
-    assert!(bends.len() > 200 && right as f64 > 0.9 * bends.len() as f64);
+    // (How many there are goes by which rivers are walked: 101 since the land came down to its great ones, 2026-12-27.)
+    assert!(bends.len() > 80 && right as f64 > 0.9 * bends.len() as f64);
 }
 /// How far from its end a river may say it is again, further down, m: a loop of its bends turns back up its line on its map.
 const FARTHER: f64 = 100.0;

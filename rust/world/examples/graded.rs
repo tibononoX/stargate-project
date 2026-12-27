@@ -23,6 +23,8 @@ const DRAINS: [f64; 3] = [1e3, 1e4, 1e5];
 const FAR: [f64; 5] = [100.0, 200.0, 300.0, 500.0, 1000.0];
 /// Land no more mountainous than this is quiet.
 const QUIET: f32 = 0.15;
+/// How mountainous hills, low ranges and high ones are at the least.
+const RANGES: [f64; 3] = [0.15, 0.4, 0.7];
 /// How deep the water is that a delta is laid in, km (a guess, the plan's).
 const LAID: f64 = 0.03;
 
@@ -129,6 +131,19 @@ impl World {
             }
         }
     }
+    /// (b) How high its mountainous land stands, m, the middle one and one in ten more than, and how far of that it came down.
+    fn ranges(&self, told: &mut Told) {
+        let p = &self.m.plan;
+        for (k, name) in ["quiet land", "hills", "low ranges", "high ranges"].into_iter().enumerate() {
+            let of = |c: &usize| class(f64::from(self.mountains(*c)), &RANGES) == k;
+            let mut high: Vec<f64> = self.land().filter(of).map(|c| f64::from(p.settled[c])).collect();
+            let mut was: Vec<f64> = self.land().filter(of).map(|c| f64::from(p.settled[c] + p.lowered[c])).collect();
+            told.push((format!("(b) {name}: m"), at(&mut high, 0.5)));
+            told.push((format!("(b) {name}, before it came down: m"), at(&mut was, 0.5)));
+            told.push((format!("(b) {name}, one in ten more than: m"), at(&mut high, 0.9)));
+            told.push((format!("(b) {name}, before, one in ten more than: m"), at(&mut was, 0.9)));
+        }
+    }
     /// (c) The rock, km³ a year; the deltas beside what their rivers bring.
     fn rock(&self, told: &mut Told) {
         let w = &self.m.plan.water;
@@ -208,6 +223,7 @@ impl World {
         let mut told = Told::new();
         self.beds(&mut told);
         self.heights(&mut told);
+        self.ranges(&mut told);
         self.rock(&mut told);
         self.ice(&mut told);
         self.canyons(&mut told);
