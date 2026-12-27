@@ -144,12 +144,13 @@ fn filled(lying: &mut Vec<Lying>, gathers: impl Fn(usize) -> Option<f64>, metre:
     }
 }
 
-/// How far round it a small plant's like are counted, in cells; how many of the 25 cells there hold one where it stands in a clump, and how many more
-/// stand round each at the most; how far off they stand, m; how big they are, of its size.
+/// How far round it a small plant's like are counted, in cells; how many of the 25 cells there hold one where it stands in a clump, how many more stand
+/// round each for each cell over that, and at the most; how far off they stand, m; how big they are, of its size.
 const AMONG: i64 = 2;
-const CLUMPED: f64 = 3.0;
-const MORE: f64 = 6.0;
-const ABOUT_IT: [f64; 2] = [0.22, 0.95];
+const CLUMPED: f64 = 2.0;
+const EACH: f64 = 1.8;
+const MORE: f64 = 14.0;
+const ABOUT_IT: [f64; 2] = [0.2, 1.15];
 const FELLOWS: [f64; 2] = [0.6, 1.15];
 
 /// The clumps closed: a small cell of 1.4 m has one plant, too few for them to meet, so round each that stands among its like in a wood more of them stand,
@@ -175,10 +176,10 @@ fn clumped(lying: &mut Vec<Lying>, soft: impl Fn(&Lying) -> bool, metre: impl Fn
         // (By the cells that are the tile's: at its edge no fewer, or a thin line showed there.)
         let (seen, like) = near.fold((0.0, 0.0), |(s, k), c| (s + 1.0, k + f64::from(u8::from(by[(c[0] * side + c[1]) as usize] == l.kind))));
         let drawn = f64::from(draw_of(l.place, 31) & 1023) / 1023.0;
-        let many = (like * 25.0 / seen - CLUMPED + drawn).clamp(0.0, MORE) as u32;
+        let many = ((like * 25.0 / seen - CLUMPED + drawn) * EACH).clamp(0.0, MORE) as u32;
         let wide = metre(&l);
         for k in 0..many {
-            let (h, turned) = (draw_of(l.place, 32 + k), draw_of(l.place, 40 + k));
+            let (h, turned) = (draw_of(l.place, 32 + k), draw_of(l.place, 64 + k));
             let share = |bits: u32| f64::from((h >> bits) & 1023) / 1023.0;
             let way = l.turn + 2.0 * PI * (f64::from(k) + 0.8 * share(0)) / f64::from(many);
             let off = ABOUT_IT[0] + (ABOUT_IT[1] - ABOUT_IT[0]) * share(10);
@@ -355,7 +356,7 @@ mod tests {
         Lying { place, face: 0, cell, foot: 0.0, kind, size: 2.0, cover: 0, south: false, warm: [9.0, 9.0], snow: 0, climb: [0.5, 0.0], wooded: 0.0, turn: 1.0, light: 1.0, chance: 0.5 }
     }
 
-    /// Round each small plant of a full clump six more, near its foot and on its slope, at the tile's edge as in its middle; none round one alone, nor round
+    /// Round each small plant of a full clump twelve more and up, near its foot and on its slope, at the tile's edge as in its middle; none round one alone, nor round
     /// what does not grow so; the same each time.
     #[test]
     fn a_clump_is_closed_and_one_alone_is_not() {
@@ -370,7 +371,9 @@ mod tests {
         let all = closed();
         assert!(all == closed() && all[..first.len()] == first[..]);
         let more = &all[first.len()..];
-        assert_eq!(more.len(), 25 * MORE as usize, "all of the clump's, its corner on the tile's edge too");
+        // (Its corner on the tile's edge no thinner; the one across from it, nine of its 25 cells full, the thinnest.)
+        let round = |place: u32| more.iter().filter(|l| l.place == place).count();
+        assert!(round(9) == MORE as usize && (0..25).all(|n| (12..=14).contains(&round(9 + 7 * n))) && round(900) == 0);
         for l in more {
             let from = first.iter().find(|o| o.place == l.place).expect("one's own");
             let off = 5.6 * (l.cell[0] - from.cell[0]).hypot(l.cell[1] - from.cell[1]);
