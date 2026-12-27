@@ -117,4 +117,4 @@ frames: 0.20 ms in flight, 0.28 with two displays out, 0.37 in space, 0.43 with 
 
 The rail runs straight along the rim since 2026-12-23 (the owner: "Make the lines frollow the windshield rim straight tho, avoid weird jumps like these"). Phases 1 to 7 written on 2026-12-22 (the owner: "Alright start building it!", then "Finish the HUD plan"), and the polish begun: [each of the owner's notes](../../../docs/rust-plan/12-the-jumpers-hud/07-the-polish.md)
 on its pictures by `desk/tests/hud.rs` (`out/hud-*.rgba`, 1584 by 861; world 3000 in hover, low and 31 m up, flight and space). It ends on the owner's OK from the pilot's seat, not given yet.
-Not yet: a slope's limit from the jumper's own rule; a lake's water on the relief; its outer edge missing a moment as its radius changes; letters upright, not slant on the glass.
+Not yet: a slope's limit from the jumper's own rule; a lake's water on the relief; letters upright, not slant on the glass.
