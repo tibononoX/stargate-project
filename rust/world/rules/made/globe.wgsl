@@ -167,7 +167,9 @@ fn squareAt_(l: i32, face: i32, st: vec2f, off: f32, there: ptr<function, vec3f>
 // over it round where one is, each within its reach, as lod.ts Lod.at has them; its water there in w, read the same way.
 // (How its land lies there with it: overBeds.wgsl.)
 // (Its coarsest map, where no finer square is in yet, by curves through its sixteen cells round there and not straight from one to the next: its cells are 100 km wide, and for the
-// seconds a planet is first seen its coasts went in a staircase of them, its lakes as rounded squares, ticket 142.)
+// seconds a planet is first seen its coasts went in a staircase of them, its lakes as rounded squares, ticket 142. Not where the star map's ground is baked, which
+// has its own way with its coasts: `straight_`, set by globed.wgsl.)
+var<private> straight_: bool = false;
 fn mapAt(d: vec3f, w: ptr<function, vec4f>) -> vec4f {
   let from_: vec3f = fr.u_toMap * d;
   let q: vec3f = asideOf(from_);
@@ -177,7 +179,7 @@ fn mapAt(d: vec3f, w: ptr<function, vec4f>) -> vec4f {
   var face: i32;
   let st: vec2f = onCube_(q, &face);
   var held0: vec3f;
-  let smooth_: bool = fr.u_globe.w >= 1.5 && (none || squareAt_(0, face, st, off, &held0) < 0.999);
+  let smooth_: bool = fr.u_globe.w >= 1.5 && !straight_ && (none || squareAt_(0, face, st, off, &held0) < 0.999);
   var m: vec4f;
   if (smooth_) {
     m = smoothMap_(face, st, w);
