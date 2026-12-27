@@ -3,10 +3,48 @@
 
 var<private> v_at: vec3f;
 
-// The Tel'tak's hull, its gold and its signs as the light falls on them.
+// The Tel'tak's inside: its lamps' light, the day's through its windshield and its open hatch, the sun's where it falls in.
+fn teltakIn_(mat: i32, col_in: vec3f, n_in: vec3f, slope: vec3f, px: f32) -> vec3f {
+  var col: vec3f = col_in;
+  if (mat == 28) {
+    // (Lit by itself: out, as what is by it.)
+    let power: f32 = select(shp.u_power.y, shp.u_power.x, v_hull.z > 3.93);
+    return seen__ship(reflects(col) * (0.15 * open__ship(n_in) + vec3f(3000.0 * power * shp.u_cd)), 1.0);
+  }
+  var gloss: f32 = 0.05;
+  var rough: f32 = 0.5;
+  if (mat == 25) {
+    gloss = 0.5;
+    rough = 0.1;
+  }
+  if (mat == 26) {
+    gloss = 0.55;
+  }
+  var n: vec3f = metalOut_(n_in, slope * rough);
+  if (mat == 27) {
+    let high: f32 = script_(v_local_ship.xy, px);
+    gloss = 0.4 * high;
+    col *= mix(0.30, 1.05, high);
+  }
+  let v: vec3f = normalize(shp.u_shipEye - v_world);
+  let day: f32 = min(dayIn_(v_hull, n, vec3f(0.0, 3.59, 7.2), 1.2) + shp.u_door * dayIn_(v_hull, n, vec3f(-2.5, 3.0, 3.1), 2.4), 1.0);
+  let nl: f32 = dot(n, fallsShip_().to);
+  var sun: f32 = 0.0;
+  if (nl > 0.0) {
+    sun = nl * sunny_ship(v_hull, n) * sunShip_;
+  }
+  let own: RoomLit_ = roomLit_(v_hull, n, v, shp.u_power.yx);
+  let lamp: f32 = 318.3098861837907 * shp.u_cd;
+  let lit: vec3f = reflects(col) * (open__ship(n) * day + fallsShip_().direct * sun + own.falls * lamp + lamps_(n));
+  return seen__ship(lit + gloss * own.shines * lamp * mix(vec3f(0.3), reflects(col) * 2.0, select(1.0, 0.0, mat == 25)), 1.0);
+}
+// Its hull, its gold and its signs as the light falls on them, or its inside.
 fn teltak_(mat: i32, col_in: vec3f, n_in: vec3f) -> vec3f {
   let px: f32 = pixel();
   let stone: HullStone_ = hullStone_(v_at, px);
+  if (mat >= 24) {
+    return teltakIn_(mat, col_in * mix(vec3f(1.0), stone.tone, 0.5), n_in, stone.slope, px);
+  }
   let n: vec3f = metalOut_(n_in, stone.slope);
   var col: vec3f = col_in;
   if (mat == 21) {

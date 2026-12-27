@@ -1,6 +1,6 @@
 //! uses: metal, noised
 
-// The Tel'tak's paints (forms::teltak, docs/TELTAK_PLAN.md): its stone of a hull, the gold of its inlays, the signs in its side windows. The gold's pattern and the
+// The Tel'tak's paints (forms::teltak, docs/TELTAK_PLAN.md): its stone of a hull, the gold of its inlays, the signs in its side windows, its inside and the light there. The gold's pattern and the
 // signs are the game's own, of straight strokes only. `l`: where on its sheet, m; `px`: how wide a pixel is there, m.
 
 // What a pixel of an inlay is: its colour's share, how far it is a groove, which way its face leans on its sheet.
@@ -15,82 +15,85 @@ fn inlayHash_(p: vec2f) -> vec2f {
   let r: vec3f = q + dot(q, q.yzx + 33.33);
   return fract((r.xx + r.yz) * r.zy);
 }
-// The cells about places strewn one a square: how far the nearest border is (its third: the way to it, an angle's two; its fourth and on the cell's own number).
-struct Cell_ {
-  far: f32,
-  to: vec2f,
-  own: f32,
+// A side of a plate: how far in from it a place is, m; the way in from it.
+fn inlaySide_(p: vec2f, a: vec2f, b: vec2f) -> vec3f {
+  let w: vec2f = normalize(b - a);
+  let n: vec2f = vec2f(-w.y, w.x);
+  return vec3f(dot(p - a, n), n);
 }
-fn inlayCell_(p: vec2f) -> Cell_ {
-  let i: vec2f = floor(p);
-  let f: vec2f = p - i;
-  var best: f32 = 9.0;
-  var at: vec2f = vec2f(0.0);
-  var on: vec2f = vec2f(0.0);
-  for (var y: i32 = -1; y <= 1; y++) {
-    for (var x: i32 = -1; x <= 1; x++) {
-      let g: vec2f = vec2f(f32(x), f32(y));
-      let r: vec2f = g + 0.1 + 0.8 * inlayHash_(i + g) - f;
-      let d: f32 = dot(r, r);
-      if (d < best) {
-        best = d;
-        at = r;
-        on = g;
-      }
+// The three-cornered plate a place is on: its three sides, two numbers of its own.
+struct Plate_ {
+  a: vec3f,
+  b: vec3f,
+  c: vec3f,
+  own: vec2f,
+}
+// The corners of a net of longish squares, each moved a little; no more than leaves both halves of every square the right way round.
+fn inlayCorner_(i: vec2f) -> vec2f {
+  return (i + 0.24 * (2.0 * inlayHash_(i) - 1.0)) * vec2f(0.66, 0.40);
+}
+// Each square is cut from corner to corner, one way or the other.
+fn inlayPlate_(p: vec2f) -> Plate_ {
+  let i: vec2f = floor(p / vec2f(0.66, 0.40));
+  for (var k: i32 = 0; k < 9; k++) {
+    let g: vec2f = i + vec2f(f32(k % 3 - 1), f32(k / 3 - 1));
+    let a: vec2f = inlayCorner_(g);
+    let b: vec2f = inlayCorner_(g + vec2f(1.0, 0.0));
+    let c: vec2f = inlayCorner_(g + vec2f(1.0, 1.0));
+    let d: vec2f = inlayCorner_(g + vec2f(0.0, 1.0));
+    let own: vec2f = inlayHash_(g + 71.7);
+    let rising: bool = own.x < 0.5;
+    let q: vec2f = select(d, c, rising);
+    let r: vec2f = select(b, a, rising);
+    let one: Plate_ = Plate_(inlaySide_(p, a, b), inlaySide_(p, b, q), inlaySide_(p, q, a), fract(own * 7.31));
+    if (min(one.a.x, min(one.b.x, one.c.x)) >= 0.0) {
+      return one;
+    }
+    let other: Plate_ = Plate_(inlaySide_(p, r, c), inlaySide_(p, c, d), inlaySide_(p, d, r), fract(own * 13.7));
+    if (min(other.a.x, min(other.b.x, other.c.x)) >= 0.0) {
+      return other;
     }
   }
-  var far: f32 = 9.0;
-  var to: vec2f = vec2f(1.0, 0.0);
-  for (var y: i32 = -2; y <= 2; y++) {
-    for (var x: i32 = -2; x <= 2; x++) {
-      let g: vec2f = on + vec2f(f32(x), f32(y));
-      let r: vec2f = g + 0.1 + 0.8 * inlayHash_(i + g) - f;
-      let w: vec2f = r - at;
-      let l: f32 = dot(w, w);
-      if (l > 1e-4) {
-        let way: vec2f = w / sqrt(l);
-        let d: f32 = dot(0.5 * (r + at), way);
-        if (d < far) {
-          far = d;
-          to = way;
-        }
-      }
-    }
-  }
-  return Cell_(far, to, inlayHash_(i + on + 71.7).x);
+  return Plate_(vec3f(0.0, 1.0, 0.0), vec3f(0.0, 1.0, 0.0), vec3f(0.0, 1.0, 0.0), vec2f(0.5));
 }
 // A groove so wide, m, its border so far off; no thinner than a pixel, but then as much fainter.
 fn grooved_(far: f32, wide: f32, px: f32) -> f32 {
   let w: f32 = max(wide, 0.6 * px);
   return smoothstep(w + 0.6 * px, max(w - 0.6 * px, 0.0), far) * min(1.0, wide / w);
 }
-// Broad plates parted by deep grooves, most of them cut across again by finer strokes that run one way in each.
+// Three-cornered plates parted by grooves; most are cut again by finer strokes, straight along one of their sides or one plate within another.
 fn inlay_(l: vec2f, px: f32) -> Inlay_ {
-  let big: f32 = 2.3;
-  let a: Cell_ = inlayCell_(l * big);
-  let deep: f32 = a.far / big;
-  let turn_: f32 = 6.2832 * a.own;
-  let c: f32 = cos(turn_);
-  let s: f32 = sin(turn_);
-  let many: vec2f = vec2f(3.0, 8.5);
-  let q: vec2f = vec2f(c * l.x + s * l.y, c * l.y - s * l.x) * many + 40.0 * a.own;
-  let b: Cell_ = inlayCell_(q);
-  // (Told in m again: its strokes lie closer one way than the other.)
-  let across: vec2f = b.to * many;
-  let fine: f32 = b.far / max(length(across), 1e-3);
-  let some: f32 = step(0.3, a.own);
-  let g1: f32 = grooved_(deep, 0.017, px);
-  let g2: f32 = 0.8 * some * grooved_(fine, 0.009, px);
+  let p: vec2f = vec2f(0.94 * l.x + 0.34 * l.y, 0.94 * l.y - 0.34 * l.x);
+  let a: Plate_ = inlayPlate_(p);
+  var side: vec3f = a.a;
+  if (a.b.x < side.x) {
+    side = a.b;
+  }
+  if (a.c.x < side.x) {
+    side = a.c;
+  }
+  let deep: f32 = side.x;
+  var from: vec3f = side;
+  if (a.own.x < 0.6) {
+    from = select(select(a.c, a.b, a.own.y < 0.66), a.a, a.own.y < 0.33);
+  }
+  let some: f32 = step(a.own.x, 0.86);
+  let apart_: f32 = 0.066;
+  let t: f32 = fract(from.x / apart_);
+  // (None right by the plate's own edge: that has its groove.)
+  let fine: f32 = select(min(t, 1.0 - t) * apart_, 1.0, from.x < 0.5 * apart_);
+  let g1: f32 = grooved_(deep, 0.012, px);
+  let g2: f32 = 0.85 * some * grooved_(fine, 0.0065, px);
   let shown: f32 = smoothstep(0.02, 0.006, px);
-  let round1: f32 = smoothstep(0.055, 0.02, deep) * (1.0 - g1);
-  let round2: f32 = some * smoothstep(0.028, 0.010, fine) * (1.0 - g2);
-  let back: vec2f = normalize(vec2f(c * across.x - s * across.y, s * across.x + c * across.y));
-  let tone: f32 = 1.0 + 0.24 * (a.own - 0.5) + 0.16 * some * (b.own - 0.5) * smoothstep(0.05, 0.02, px);
-  return Inlay_(tone, max(g1, g2), (0.55 * a.to * round1 + 0.40 * back * round2) * shown);
+  let round1: f32 = smoothstep(0.045, 0.015, deep) * (1.0 - g1);
+  let round2: f32 = some * smoothstep(0.026, 0.010, fine) * (1.0 - g2) * sign(0.5 - t);
+  let tone: f32 = 1.0 + 0.24 * (a.own.y - 0.5);
+  let lean: vec2f = -(0.45 * side.yz * round1 + 0.35 * from.yz * round2) * shown;
+  return Inlay_(tone, max(g1, g2), vec2f(0.94 * lean.x - 0.34 * lean.y, 0.34 * lean.x + 0.94 * lean.y));
 }
 // The signs in its side windows: strokes along and across, on a net, two in three of them there; how much one is there.
 fn signs_(l: vec2f, px: f32) -> f32 {
-  let p: vec2f = l / 0.075;
+  let p: vec2f = l / 0.052;
   let i: vec2f = floor(p);
   let f: vec2f = p - i;
   let here: vec2f = inlayHash_(i);
@@ -101,7 +104,55 @@ fn signs_(l: vec2f, px: f32) -> f32 {
   if (over.x < 0.62) { far = min(far, 1.0 - f.y); }
   if (here.y < 0.62) { far = min(far, f.x); }
   if (right.y < 0.62) { far = min(far, 1.0 - f.x); }
-  return mix(0.38, 1.0 - smoothstep(0.16, 0.16 + max(0.08, px / 0.05), far), smoothstep(0.06, 0.02, px));
+  return mix(0.38, 1.0 - smoothstep(0.16, 0.16 + max(0.08, px / 0.035), far), smoothstep(0.045, 0.015, px));
+}
+// The writing on the gold inside: signs one under another in upright bands, a raised rule between two bands; how high it stands there, 0 to 1. Each sign strokes of
+// its own on a net of four by five.
+fn script_(l: vec2f, px: f32) -> f32 {
+  let size: vec2f = vec2f(0.105, 0.125);
+  let p: vec2f = l / size;
+  let i: vec2f = floor(p);
+  let f: vec2f = p - i;
+  let rule: f32 = 1.0 - smoothstep(0.05, 0.05 + max(0.03, px / size.x), min(f.x, 1.0 - f.x));
+  let q: vec2f = (f - vec2f(0.16, 0.1)) / vec2f(0.68, 0.8) * vec2f(4.0, 5.0);
+  var there: f32 = 0.0;
+  if (q.x > 0.0 && q.x < 4.0 && q.y > 0.0 && q.y < 5.0) {
+    let c: vec2f = floor(q);
+    let e: vec2f = abs(q - c - 0.5);
+    let on: f32 = step(inlayHash_(i * 7.0 + c + 3.0).x, 0.52);
+    let soft: f32 = max(0.10, px / 0.02);
+    there = on * (1.0 - smoothstep(0.46 - soft, 0.46, max(e.x, e.y)));
+  }
+  return mix(0.45, max(there, rule), smoothstep(0.03, 0.009, px));
+}
+// The light of its own lamps at a place inside, m in the ship's frame, on a face turned `n`, seen from `v`: what falls there (1: a lit room's), and what a polished
+// face gives back. `power`: the hold's, the cockpit's.
+struct RoomLit_ {
+  falls: vec3f,
+  shines: vec3f,
+}
+fn roomLit_(p: vec3f, n: vec3f, v: vec3f, power: vec2f) -> RoomLit_ {
+  let warm: vec3f = vec3f(1.0, 0.83, 0.62);
+  var at: array<vec4f, 6> = array<vec4f, 6>(vec4f(0.66, 4.3, -1.5, 5.2), vec4f(-0.66, 4.3, -1.5, 5.2), vec4f(0.66, 4.22, 0.82, 5.2), vec4f(-0.66, 4.22, 0.82, 5.2), vec4f(0.0, 4.05, 4.7, 4.0), vec4f(0.0, 3.05, 6.7, 0.8));
+  var falls: vec3f = vec3f(0.0);
+  var shines: vec3f = vec3f(0.0);
+  let r: vec3f = reflect(-v, n);
+  for (var k: i32 = 0; k < 6; k++) {
+    let d: vec3f = at[k].xyz - p;
+    let far: f32 = dot(d, d);
+    let way: vec3f = d / sqrt(max(far, 1e-4));
+    let lit: vec3f = select(warm * power.x, select(warm, vec3f(1.0, 0.5, 0.4), k == 5) * power.y, k > 3) * at[k].w / (0.5 + far);
+    // (Part of it comes off the walls: nothing in there is black.)
+    falls += lit * (0.22 + 0.78 * max(dot(n, way), 0.0));
+    shines += lit * pow(max(dot(r, way), 0.0), 40.0);
+  }
+  return RoomLit_(falls, shines);
+}
+// How much of the day a place inside sees through an opening of so many m², its middle there.
+fn dayIn_(p: vec3f, n: vec3f, middle: vec3f, wide: f32) -> f32 {
+  let d: vec3f = middle - p;
+  let far: f32 = max(dot(d, d), 1e-3);
+  return min(wide * (0.15 + 0.85 * max(dot(n, d / sqrt(far)), 0.0)) / (3.14159 * far + wide), 1.0);
 }
 // What the hull's stone makes of its colour, and the slope of its grain: soft clouds a metre or two wide, hardly rubbed, a grain; clean (the owner, 2026-12-25, of
 // the jumper's: "more uniform, clean", then "a bit more grain").

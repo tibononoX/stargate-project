@@ -1,11 +1,13 @@
 //! What is laid on the Tel'tak's sheets, in shares of each: its gold inlays, its engraved lines, its seams, its windows. Their places are the owner's pictures',
 //! cast on the sheets through the cameras worked out for them; their curves are drawn clean, and the inlays' pattern is the game's own (teltak.wgsl).
-use super::line::{Line, Over};
-use super::paint::{DARK, EDGE, GOLD, NOSE, PALE, SIGNS};
-use super::shape::{CUT, SHIELD_PANE, SIDE_PANE, SIDE_PANE_AFT, found, placed};
+use super::line::{Line, Over, mix};
+use super::low::PANES;
+use super::paint::{DARK, EDGE, FRAME, GOLD, NOSE, PALE, SIGNS};
+use super::shape::{CUT, OPEN, OPEN_LOW, SHIELD_PANE, SIDE_PANE, SIDE_PANE_AFT, TO_TIP, found, placed};
 use super::sheet::{Laid, Mark, Sheet};
 use crate::jumper::mesh::{Level, mat};
 use crate::jumper::{P2, V3};
+use base::sums::power;
 
 /// How deep an inlay is let in, m, at each level (0: laid flush); how wide an engraved line is, the dark round an inlay, a seam.
 const DEEP: [f64; 4] = [0.05, 0.05, 0.0, 0.0];
@@ -57,7 +59,11 @@ impl<'a> Marks<'a> {
     fn line(&mut self, through: &[P2], wide: f64, col: V3) {
         // (Thinner than a pixel from as far as the coarsest serves.)
         if self.level < 3 {
-            let line = if through.len() > 2 { curve(through, self.level) } else { (0..=8).map(|k| f64::from(k) / 8.0).map(|t| [0, 1].map(|n| through[0][n] + (through[1][n] - through[0][n]) * t)).collect() };
+            let line = if through.len() > 2 {
+                curve(through, self.level)
+            } else {
+                (0..=8).map(|k| f64::from(k) / 8.0).map(|t| [0, 1].map(|n| through[0][n] + (through[1][n] - through[0][n]) * t)).collect()
+            };
             self.all.push(self.sheet.ruled(&line, wide, Laid::Painted(col, if col == DARK { mat::GAP } else { mat::STONE })));
         }
     }
@@ -79,7 +85,21 @@ impl<'a> Marks<'a> {
 pub fn flank(m: &mut Marks) {
     // (The crescent; the one along the ridge from the top; the lens in the back corner.)
     m.inlay(&[
-        &[[0.22, 0.292], [0.30, 0.333], [0.36, 0.386], [0.411, 0.446], [0.455, 0.51], [0.486, 0.575], [0.495, 0.645], [0.485, 0.70], [0.452, 0.735], [0.39, 0.77], [0.28, 0.807], [0.15, 0.835], [0.0, 0.852]],
+        &[
+            [0.22, 0.292],
+            [0.30, 0.333],
+            [0.36, 0.386],
+            [0.411, 0.446],
+            [0.455, 0.51],
+            [0.486, 0.575],
+            [0.495, 0.645],
+            [0.485, 0.70],
+            [0.452, 0.735],
+            [0.39, 0.77],
+            [0.28, 0.807],
+            [0.15, 0.835],
+            [0.0, 0.852],
+        ],
         &[[0.0, 0.812], [0.11, 0.786], [0.21, 0.75], [0.30, 0.708], [0.367, 0.657], [0.402, 0.60], [0.402, 0.54], [0.382, 0.475], [0.34, 0.41], [0.28, 0.341], [0.22, 0.292]],
     ]);
     m.inlay(&[
@@ -102,7 +122,21 @@ pub fn flank(m: &mut Marks) {
 pub fn brow(m: &mut Marks, over: &Over) {
     m.inlay(&[&[[0.0, 0.525], [0.04, 0.52], [0.075, 0.507], [0.108, 0.475], [0.141, 0.411], [0.172, 0.27], [0.195, 0.09], [0.20, 0.0]], &[[0.0, 0.0], [0.0, 0.525]]]);
     m.inlay(&[
-        &[[0.145, 0.955], [0.165, 0.895], [0.20, 0.825], [0.25, 0.745], [0.31, 0.667], [0.374, 0.603], [0.44, 0.556], [0.505, 0.536], [0.565, 0.552], [0.624, 0.612], [0.692, 0.706], [0.755, 0.80], [0.812, 0.955]],
+        &[
+            [0.145, 0.955],
+            [0.165, 0.895],
+            [0.20, 0.825],
+            [0.25, 0.745],
+            [0.31, 0.667],
+            [0.374, 0.603],
+            [0.44, 0.556],
+            [0.505, 0.536],
+            [0.565, 0.552],
+            [0.624, 0.612],
+            [0.692, 0.706],
+            [0.755, 0.80],
+            [0.812, 0.955],
+        ],
         &[[0.812, 0.955], [0.145, 0.955]],
     ]);
     // (The seam it is cut in, straight along the ship; the groove its foot ends at, over the hinge.)
@@ -117,11 +151,15 @@ pub fn brow(m: &mut Marks, over: &Over) {
             [lo, v]
         })
         .collect();
-    // (Over the inlay too: laid before it.)
+    // (Over the inlays too, on their floor there: laid before them.)
     let from = m.all.len();
     m.line(&seam, SEAM, DARK);
-    let laid = m.all.len() - from;
-    m.all.rotate_right(laid);
+    if m.all.len() > from {
+        let floor = Laid::Sunk(DARK, mat::GAP, DEEP[m.level]);
+        let crossed: Vec<Mark> = m.all[..from].iter().filter(|i| matches!(i.what, Laid::Sunk(..))).map(|i| m.all[from].within(i, floor)).collect();
+        m.all[..].rotate_right(1);
+        m.all.splice(0..0, crossed);
+    }
     m.line(&[[0.962, 0.0], [0.957, 0.25], [0.956, 0.5], [0.964, 0.75], [0.988, 1.0]], SEAM * 0.6, DARK);
     m.lines(&[
         &[[0.0, 0.59], [0.09, 0.645], [0.179, 0.69], [0.267, 0.694], [0.349, 0.663], [0.42, 0.62]],
@@ -148,7 +186,11 @@ pub fn back(m: &mut Marks) {
     ]);
 }
 pub fn wing_fore(m: &mut Marks) {
-    m.inlay(&[&[[0.486, 0.95], [0.52, 0.86], [0.575, 0.765], [0.655, 0.68], [0.76, 0.605], [0.895, 0.555]], &[[0.895, 0.555], [0.91, 0.70], [0.915, 0.83], [0.92, 0.95]], &[[0.92, 0.95], [0.486, 0.95]]]);
+    m.inlay(&[
+        &[[0.486, 0.95], [0.52, 0.86], [0.575, 0.765], [0.655, 0.68], [0.76, 0.605], [0.895, 0.555]],
+        &[[0.895, 0.555], [0.91, 0.70], [0.915, 0.83], [0.92, 0.95]],
+        &[[0.92, 0.95], [0.486, 0.95]],
+    ]);
     m.lines(&[
         &[[0.48, 0.0], [0.32, 0.13], [0.15, 0.29], [0.0, 0.42]],
         &[[0.575, 0.0], [0.605, 0.20], [0.64, 0.40], [0.69, 0.62]],
@@ -159,13 +201,62 @@ pub fn wing_aft(m: &mut Marks) {
     m.inlay(&[&[[0.03, 0.565], [0.122, 0.605], [0.215, 0.70], [0.332, 0.85], [0.40, 0.95]], &[[0.40, 0.95], [0.03, 0.95]]]);
     m.lines(&[&[[0.0, 0.355], [0.197, 0.44], [0.44, 0.56], [0.74, 0.88], [0.80, 1.0]]]);
 }
-pub fn nose(m: &mut Marks) {
-    m.inlay(&[&[[0.25, 0.486], [0.384, 0.458], [0.517, 0.443], [0.654, 0.428], [0.80, 0.43], [0.95, 0.447]], &[[0.95, 0.66], [0.80, 0.66], [0.55, 0.645], [0.36, 0.60], [0.25, 0.486]]]);
-    m.filled(&[&[[0.0, 0.0], [0.115, 0.0]], &[[0.115, 0.0], [0.125, 0.06], [0.152, 0.164], [0.184, 0.309], [0.215, 0.41], [0.24, 0.50], [0.255, 0.65], [0.26, 0.82], [0.26, 1.0]], &[[0.26, 1.0], [0.0, 1.0]]], NOSE);
+pub fn nose(m: &mut Marks, over: &Over) {
+    // (Open under the canopy: the cockpit is there.)
+    let mut open: Vec<P2> = Vec::new();
+    for w in OPEN.windows(2) {
+        open.extend((0..4).map(|k| f64::from(k) / 4.0).map(|t| found(over, mix(w[0], w[1], t))));
+    }
+    for w in OPEN_LOW.windows(2) {
+        open.extend((0..4).map(|k| f64::from(k) / 4.0).map(|t| found(over, mix(w[0], w[1], t))));
+    }
+    let last = found(over, OPEN_LOW[3]);
+    open[0][1] = 0.0;
+    open.extend([[last[0], 1.0], [1.0, 1.0], [1.0, 0.0]]);
+    m.all.push(m.sheet.filled(&open, Laid::Hole));
+    // (Told evenly along it; its net is closer towards its tip.)
+    let along = |of: &[P2]| -> Vec<P2> { of.iter().map(|p| [power(p[0], 1.0 / TO_TIP), p[1]]).collect() };
+    m.inlay(&[
+        &along(&[[0.25, 0.486], [0.384, 0.458], [0.517, 0.443], [0.654, 0.428], [0.80, 0.43], [0.95, 0.447]]),
+        &along(&[[0.95, 0.66], [0.80, 0.66], [0.55, 0.645], [0.36, 0.60], [0.25, 0.486]]),
+    ]);
+    m.filled(
+        &[
+            &along(&[[0.0, 0.0], [0.115, 0.0]]),
+            &along(&[[0.115, 0.0], [0.125, 0.06], [0.152, 0.164], [0.184, 0.309], [0.215, 0.41], [0.24, 0.50], [0.255, 0.65], [0.26, 0.82], [0.26, 1.0]]),
+            &along(&[[0.26, 1.0], [0.0, 1.0]]),
+        ],
+        NOSE,
+    );
+}
+/// How deep the windshield is set in its frame, m: as thick as that is.
+pub const REVEAL: f64 = 0.12;
+/// The hole it is seen through, on the frame's inner side.
+pub fn shield_within(m: &mut Marks, over: &Over) {
+    m.window(over, &SHIELD_PANE, Laid::Hole);
+}
+/// The keel's two barred panes.
+pub fn keel(m: &mut Marks, over: &Over) {
+    for pane in PANES {
+        m.window(over, pane, Laid::Sunk(SIGNS, mat::SIGNS, DEEP[m.level]));
+        let mut round: Vec<P2> = pane.iter().map(|p| found(over, *p)).collect();
+        round.push(round[0]);
+        if m.level < 2 {
+            m.all.push(m.sheet.ruled(&round, 0.09, Laid::Painted(FRAME, mat::STONE)));
+        }
+    }
+}
+/// The ribs of the walls its wings hang from: what is dark between them.
+pub fn ribs(m: &mut Marks) {
+    let many = [30, 30, 15, 0][m.level];
+    for k in 0..many {
+        let at = |t: f64| (f64::from(k) + t) / f64::from(many);
+        m.all.push(m.sheet.filled(&[[at(0.52), 0.1], [at(0.96), 0.1], [at(0.96), 1.0], [at(0.52), 1.0]], Laid::Sunk(DARK, mat::GAP, 1.4 * DEEP[m.level])));
+    }
 }
 /// The windshield's pane, see-through; the signs in the side's two windows.
 pub fn shield(m: &mut Marks, over: &Over) {
-    m.window(over, &SHIELD_PANE, Laid::Pane(0.05, 0.5));
+    m.window(over, &SHIELD_PANE, Laid::Pane(0.05, REVEAL));
 }
 pub fn side_fore(m: &mut Marks, over: &Over) {
     m.window(over, &SIDE_PANE, Laid::Sunk(SIGNS, mat::SIGNS, 0.05));

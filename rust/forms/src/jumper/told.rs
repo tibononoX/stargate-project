@@ -14,6 +14,7 @@ pub mod placed;
 pub mod said;
 
 use super::controls::DIMMERS;
+use crate::teltak::moves::place_of;
 use super::hull::{ALL, Jumper, NONE, Seen, leaf_at, pod_at, seen};
 use super::pods::{PodPart, Ways, across};
 use super::ramp::{REAR_SUNK, door, hinge, ramp_at, rear_surface};
@@ -151,6 +152,10 @@ impl Room {
         for (k, w) in ship.weapons.iter().enumerate() {
             self.tell("u_place", &moved(weapon_moved(w.part, w.side, look.weapons)));
             self.pass(pass, Part::Weapon(k), sink);
+        }
+        for (k, m) in ship.moved.iter().enumerate() {
+            self.tell("u_place", &matrix(&place_of(m.what, look.pods, look.door)));
+            self.pass(pass, Part::Moved(k), sink);
         }
         self.tell("u_place", &here);
     }

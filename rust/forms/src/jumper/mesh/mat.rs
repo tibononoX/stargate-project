@@ -26,6 +26,12 @@ pub const DIAL: f64 = 19.0;
 pub const STONE: f64 = 21.0;
 pub const GOLD: f64 = 22.0;
 pub const SIGNS: f64 = 23.0;
+/// Inside it: its dark walls and its fittings; its polished floor; plain gold; gold with signs; what is lit by itself.
+pub const ROOM: f64 = 24.0;
+pub const DECKED: f64 = 25.0;
+pub const GILT: f64 = 26.0;
+pub const SCRIPT: f64 = 27.0;
+pub const LIT: f64 = 28.0;
 /// A material's colour (today's `COLOURS`: those that have one).
 pub fn colour(of: f64) -> V3 {
     const ALL: [(f64, V3); 16] = [

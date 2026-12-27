@@ -11,7 +11,7 @@ fn main_() {
   v_how_ship = a_how;
   let hinge: vec3f = vec3f(0.0, shp.u_turn.xy);
   v_hull = (shp.u_place * vec4f(hinge + turned_ship(a_at - hinge), 1.0)).xyz;
-  var q: vec3f = v_hull + vec3f(0.0, select(shp.u_lift, 0.0, a_how.x > 19.5), 0.0);
+  var q: vec3f = v_hull + vec3f(0.0, select(shp.u_lift, 0.0, a_how.x > 19.5 && a_how.x < 20.5), 0.0);
   if (shp.u_pass == 4) {
     q += shp.u_right * a_local.x * a_local.z + shp.u_up * a_local.y * a_local.w;
   }

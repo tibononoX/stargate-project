@@ -81,6 +81,7 @@ fn number(level: usize, part: Part) -> usize {
             Part::Weapon(k) => 50 + k,
             Part::Glow(k) => 60 + k,
             Part::HeadGlow => 70,
+            Part::Moved(k) => 80 + k,
         }
 }
 /// Its meshes as the card is given them, by their numbers.
@@ -89,6 +90,7 @@ fn meshes(level: usize, j: &Jumper) -> Vec<(usize, Vec<f32>, Vec<u32>)> {
     all.extend(j.pods.iter().enumerate().map(|(k, p)| (Part::Pod(k), &p.data[..])));
     all.extend(j.leaves.iter().enumerate().map(|(k, l)| (Part::Leaf(k), &l.data[..])));
     all.extend(j.weapons.iter().enumerate().map(|(k, w)| (Part::Weapon(k), &w.data[..])));
+    all.extend(j.moved.iter().enumerate().map(|(k, m)| (Part::Moved(k), &m.data[..])));
     let (glows, head) = (glows(), head_glow());
     all.extend(glows.iter().enumerate().map(|(k, g)| (Part::Glow(k), &g[..])));
     all.push((Part::HeadGlow, &head));

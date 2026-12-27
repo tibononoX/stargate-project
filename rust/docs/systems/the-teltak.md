@@ -2,33 +2,42 @@
 
 ## Job
 
-The Tel'tak's model, the Goa'uld cargo ship (the owner, 2026-12-27; its plan: [the Tel'tak](../../../docs/TELTAK_PLAN.md)): its outside at four levels of detail, its paints.
+The Tel'tak's model, the Goa'uld cargo ship (the owner, 2026-12-27; its plan: [the Tel'tak](../../../docs/TELTAK_PLAN.md)): its hull, its wings that fold, its hatch, its cockpit and hold, at four levels of detail; its paints, its inside's light.
 **Not its job**: drawing it: [the jumper](the-jumper.md)'s passes do, told which ship by `desk::shipped::Craft`; showing it: [the Model Viewer](the-model-viewer.md). It is in no world yet.
 
 ## Owns
 
 - `forms/src/teltak.rs`
+- `forms/src/teltak/cockpit.rs`
+- `forms/src/teltak/hatch.rs`
 - `forms/src/teltak/line.rs`
+- `forms/src/teltak/low.rs`
 - `forms/src/teltak/marks.rs`
+- `forms/src/teltak/moves.rs`
 - `forms/src/teltak/paint.rs`
+- `forms/src/teltak/room.rs`
 - `forms/src/teltak/shape.rs`
 - `forms/src/teltak/sheet.rs`
 - `forms/tests/teltak.rs`
 - `draw/shaders/teltak.wgsl`
 
-**Door**: `forms::teltak`: `make_teltak` (a level of detail in, a `forms::jumper::hull::Jumper` out, with no rooms and no moving part), `size`; `shape::SCALE`; in the shaders `hullStone_`, `inlay_`, `signs_`.
+**Door**: `forms::teltak`: `make_teltak` (a level of detail in, a `forms::jumper::hull::Jumper` out: its inside is its `fore`, its wings and its hatch its `moved`), `size`; `moves::place_of`, `stands_lower`, `WINGS`, `HATCH`; `shape::SCALE`; in the shaders `hullStone_`, `inlay_`, `signs_`, `script_`, `roomLit_`, `dayIn_`.
 
 Door sum: `00000000`
 
 ## In and out
 
-In: a level, 0 the finest. Out: its hull's and its panes' triangles, 16 numbers a corner as the jumper's (nose +z, port +x, its wings' lowest at 0), what holds them.
+In: a level, 0 the finest. Out: its hull's, its inside's, its panes', its wings' and its hatch's triangles, 16 numbers a corner as the jumper's (nose +z, port +x, its wings' lowest at 0), what holds them.
 
 ## How it is built
 
 **Sheets between measured lines** (`shape.rs`): each part of its hull is a surface stretched between four smooth lines (a Coons patch), or from one line to another; the nose is a line through eleven sections. One half, then mirrored.
 **A net a sheet** (`sheet.rs`): places so far apart by the level, joined by triangles. What is laid on a sheet is cut out of those same triangles: an inlay let in with walls round it, a line engraved, a seam, a window.
 So nothing lies over anything, nothing flickers from afar, and no gap opens between a mark and its hull, however coarse the net. Marks are told in order: the first that covers a place has it.
+**What moves** (`moves.rs`): each wing folds in under the hull about a line along its root, 142°; the hatch comes straight out, then goes aft. Told as `u_place`, as the jumper's pods are. Landed, its frame sits lower: it stands on its keel.
+**Its hatch** (`hatch.rs`) is cut out of the finished triangles, the hull's and the room's wall alike, by an eight-sided prism across the ship; a ribbed frame joins the two holes.
+**Its inside** (`room.rs`, `cockpit.rs`) is one long room of flat pieces, blocks and plated bars; the windshield is a hole in its frame, seen through both ways.
+**Its inside's light** (`teltakIn_`): six lamps at places of the ship's own by `u_power`, the day by how much one sees of the windshield and the open hatch, the sun by its deep shade over `Jumper::lightable`.
 **Marks** (`marks.rs`) are in shares of their sheet, 0 to 1 each way.
 **Its paints** (`teltak.wgsl`): the stone from the gate's metal, with soft clouds; the gold a pattern of straight strokes, plates parted by grooves, most cut again by finer strokes that run one way in each, leaning in the light; the signs of its side windows strokes on a net.
 
@@ -40,6 +49,7 @@ So nothing lies over anything, nothing flickers from afar, and no gap opens betw
 
 - As long, wide and high as measured, the same either side, every corner sound, each level a third lighter at least: `it_is_as_big_as_measured_and_the_same_either_side`.
 - As much gold at every level: `an_inlay_is_as_large_at_every_level`.
+- Folded, its wings clear of the ground and within the hull's width; its hatch out of its way once open, a hole through hull and wall: `it_stands_on_its_keel_its_wings_folded_and_its_hatch_opens`.
 - Shown whole in the Model Viewer: `every_model_is_drawn_alone_before_its_backdrop`.
 
 ## Why so
@@ -52,4 +62,4 @@ None in play. In the Model Viewer: COST
 
 ## State
 
-T1 of its plan. It throws shade on the land but none on itself. No room behind its panes, no moving part.
+T1, T3 and T4 of its plan. It throws shade on the land but none on its own hull. Nothing solid of it, no seat to take: it is not walked in or flown.

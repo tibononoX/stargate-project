@@ -92,21 +92,34 @@ const JUMPER: &[Seen] = &[
     seen("From under", [150.0, -9.0, 16.0], [0.0, 1.5, 0.0], FLYING),
     seen("Its belly", [-40.0, -28.0, 4.6], [0.0, -0.1, 1.6], FLYING),
 ];
-/// The Tel'tak's, from its wings' foot under its middle, its nose to +z, its port side to +x.
+/// The Tel'tak's, from its wings' foot under its middle, its nose to +z, its port side to +x: in flight, its wings out, unless it says otherwise.
 const TELTAK: &[Seen] = &[
-    view("Aslant", [42.0, 16.0, 31.0], [0.0, 3.6, 0.0]),
-    view("In front", [0.0, 6.0, 24.0], [0.0, 3.6, 1.0]),
-    view("Its side", [90.0, 3.0, 28.0], [0.0, 3.8, 0.0]),
-    view("Behind", [180.0, 10.0, 25.0], [0.0, 3.8, -2.0]),
-    view("Behind, aslant", [142.0, 26.0, 29.0], [0.0, 3.4, -1.0]),
-    view("From above", [0.0, 78.0, 32.0], [0.0, 3.0, 0.0]),
-    view("From under", [24.0, -26.0, 27.0], [0.0, 2.4, 0.0]),
-    view("Its windshield", [28.0, 20.0, 7.0], [0.3, 3.7, 6.6]),
-    view("Its brow", [58.0, 26.0, 9.5], [1.6, 4.0, 3.4]),
-    view("Its gold, close up", [82.0, 22.0, 5.0], [2.7, 4.3, -1.2]),
-    view("Its back, close up", [180.0, 14.0, 7.5], [0.0, 5.0, -6.0]),
-    view("A wing", [62.0, 30.0, 9.0], [5.0, 0.9, -0.6]),
+    aloft("Aslant", [42.0, 16.0, 31.0], [0.0, 3.6, 0.0]),
+    aloft("In front", [0.0, 6.0, 24.0], [0.0, 3.6, 1.0]),
+    aloft("Its side", [90.0, 3.0, 28.0], [0.0, 3.8, 0.0]),
+    aloft("Behind", [180.0, 10.0, 25.0], [0.0, 3.8, -2.0]),
+    aloft("Behind, aslant", [142.0, 26.0, 29.0], [0.0, 3.4, -1.0]),
+    aloft("From above", [0.0, 78.0, 32.0], [0.0, 3.0, 0.0]),
+    aloft("From under", [36.0, -24.0, 26.0], [0.0, 2.4, 0.0]),
+    landed("Landed, its hatch open", [-52.0, 9.0, 23.0], [0.0, 3.4, 0.5], true),
+    landed("Its hatch", [-68.0, 8.0, 9.0], [-3.4, 3.0, 2.2], true),
+    landed("Its foot, a wing folded", [70.0, 1.0, 11.0], [3.4, 1.6, -1.0], false),
+    aloft("Its windshield", [28.0, 20.0, 7.0], [0.3, 3.7, 6.6]),
+    aloft("Its brow", [58.0, 26.0, 9.5], [1.6, 4.0, 3.4]),
+    aloft("Its gold, close up", [82.0, 22.0, 5.0], [2.7, 4.3, -1.2]),
+    aloft("Its back, close up", [180.0, 14.0, 7.5], [0.0, 5.0, -6.0]),
+    aloft("A wing", [62.0, 30.0, 9.0], [5.0, 0.9, -0.6]),
+    landed("Its cockpit", [168.0, 8.0, 3.1], [0.0, 3.35, 5.9], false),
+    landed("Its hold, from the cockpit", [4.0, 5.0, 5.2], [0.0, 3.15, -1.8], true),
+    landed("Its hold, towards the cockpit", [176.0, 5.0, 5.6], [0.0, 3.2, 2.6], true),
+    landed("Its hatch, from within", [62.0, 4.0, 3.2], [-1.9, 3.0, 2.9], true),
 ];
+const fn aloft(name: &'static str, [round, lift, far]: [f64; 3], at: [f64; 3]) -> Seen {
+    Seen { name, round, lift, far, at, asks: Asks { flying: Some(true), pods: Some(true), ramp: Some(false), weapons: None } }
+}
+const fn landed(name: &'static str, [round, lift, far]: [f64; 3], at: [f64; 3], hatch: bool) -> Seen {
+    Seen { name, round, lift, far, at, asks: Asks { flying: Some(false), pods: Some(false), ramp: Some(hatch), weapons: None } }
+}
 /// A thing's, from its ball's middle, in its ball's radii (`shown::Shown::aim`).
 const THING: &[Seen] = &[
     view("Aslant", [30.0, 14.0, 3.4], [0.0; 3]),

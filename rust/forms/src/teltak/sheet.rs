@@ -13,14 +13,23 @@ pub enum Laid {
     Painted(V3, f64),
     /// Let into it, so deep, m: its floor's colour and material.
     Sunk(V3, f64, f64),
-    /// A window: its pane so deep, what is behind it as deep as the second, m.
+    /// A window seen through: its pane so deep, its reveal as deep as the second, m.
     Pane(f64, f64),
+    /// Nothing there: a hole.
+    Hole,
 }
 /// Something laid on a sheet: the convex pieces it fills, in the sheet's own two lengths, and its outline (none for a line engraved).
 pub struct Mark {
     pub what: Laid,
     pieces: Vec<Vec<P2>>,
     outline: Vec<P2>,
+}
+impl Mark {
+    /// As much of it as lies within another, as something else: a seam across an inlay, on that one's floor.
+    pub fn within(&self, of: &Mark, what: Laid) -> Mark {
+        let both = |p: &Vec<P2>| of.pieces.iter().filter(|c| !apart(p, c)).filter_map(|c| split(p.clone(), c).0).collect::<Vec<_>>();
+        Mark { what, pieces: self.pieces.iter().flat_map(both).collect(), outline: Vec::new() }
+    }
 }
 /// Which of a sheet's edges are turned in, and how far, m: what is seen of its thickness from beside it.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -188,7 +197,7 @@ impl Sheet {
         }
         for m in marks {
             let deep = match m.what {
-                Laid::Painted(..) => continue,
+                Laid::Painted(..) | Laid::Hole => continue,
                 Laid::Sunk(_, _, deep) => deep,
                 Laid::Pane(_, deep) => deep,
             };
@@ -243,10 +252,8 @@ impl Sheet {
                     match m.what {
                         Laid::Painted(col, stuff) => lay(to, &inside, 0.0, col, stuff),
                         Laid::Sunk(col, stuff, deep) => lay(to, &inside, -deep, col, stuff),
-                        Laid::Pane(pane, back) => {
-                            lay(glass, &inside, -pane, super::paint::PANE, mat::GLASS);
-                            lay(to, &inside, -back, super::paint::DARK, mat::GAP);
-                        }
+                        Laid::Pane(pane, _) => lay(glass, &inside, -pane, super::paint::PANE, mat::GLASS),
+                        Laid::Hole => {}
                     }
                 }
                 left = rest;

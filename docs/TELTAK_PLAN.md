@@ -26,17 +26,29 @@ drawn clean, and the gold's pattern is our own.
 **How big**: the pictures give its shape, not its size. By the people at its hatch and the runway's horizon in the show's stills it is some 18 m from nose to back; the card
 says 14.7 m, which would make its hatch some 1.8 m high. 18 m is taken, and is one number (`shape::SCALE`): **the owner's to choose**.
 
-**Not known yet**, drawn plain: its underside but for the keel and the outline; what is behind its panes; how the wings' ribs fold.
+**Its underside** (2026-12-27), from the two stills over the ice: their cameras fitted on the hull as it is, 5 px off, and the places seen in both told by them, the two agreeing to
+some 5 cm (`teltak/low.rs`). A keel, its flanks with two barred panes each; ribbed walls behind the wings, that these hang from.
+
+**Its wings folded**: in about their roots, 142°, level beside the keel. The hangar's and the runway's stills are of an older ship of the show's and fit no better than 15 to 30 px:
+in them it seems to stand some 0.6 m higher than on its keel. **It is made to stand on its keel**: a choice, to be put right by a picture of its foot.
+
+**Its hatch**: to starboard, through the brow's foot, eight-sided, some 1.5 m by 1.8; out, then aft. That it goes aft is a guess.
+
+**Its inside**, from the set drawing, the plan and two stills: made to fit within the hull, so lower than the show's, whose set is larger than its ship. One room: the hold, 7 m
+long, a platform for the rings, six cocoons, arches of gold plates, gold walls with signs; a step up to the cockpit, its two seats, its console with a dome, its red globe.
+Signs and patterns are our own.
+
+**Not known yet**: how it stands; which way the hatch goes; the aft door and what is behind it; the inside of the wings' ribs.
 
 ## The phases
 
 | Phase | What | Done when | How it stands |
 |---|---|---|---|
-| T1 | Its outside, whole, its wings out as in flight; stone, gold, engraved lines, windows; four levels of detail; in the Model Viewer | it lies on the five pictures, and is looked at from every side | In hand, 2026-12-27 |
+| T1 | Its outside, whole, its underside too, its wings out as in flight; stone, gold, engraved lines, windows; four levels of detail; in the Model Viewer | it lies on the five pictures, and is looked at from every side | In hand, 2026-12-27 |
 | T2 | What the owner's next pictures and words correct | the owner says so | |
-| T3 | How it stands on the ground: its wings folded down about their hinges, their ribs, its hatch in the side that opens | both go their way through nothing | |
-| T4 | Its inside: the cockpit, the hold, the escape pods, the rings; walked in | the plan's rooms, seen and walked | |
-| T5 | In a world: where one stands, boarded and flown as the jumper is | flown from its seat | |
+| T3 | How it stands on the ground: its wings folded down about their hinges, their ribs, its hatch in the side that opens | both go their way through nothing | In hand, 2026-12-27 |
+| T4 | Its inside: the cockpit, the hold, the escape pods, the rings, their light | the plan's rooms, seen | In hand, 2026-12-27 |
+| T5 | In a world: what is solid of it, where one stands, boarded, walked in and flown as the jumper is | flown from its seat | |
 
 T1 to T4 are in hand, by the owner's word; T5, flying it, is not the model: not to be begun before they say so.
 
@@ -44,6 +56,8 @@ T1 to T4 are in hand, by the owner's word; T5, flying it, is not the model: not 
 
 - The model: `forms/src/teltak.rs` (what it is put together of), `teltak/shape.rs` (every measure, in the pictures' unit), `teltak/marks.rs` (what is laid on its sheets, in shares of
   each), `teltak/sheet.rs` (a sheet cut to triangles with its marks in it), `teltak/paint.rs` (its colours). Its paints: `rust/draw/shaders/teltak.wgsl`.
-- The wings are already apart from the hull (`Making::wings`): to fold, each needs a mesh of its own, as the jumper's pods have (`Part`), and its turn about `shape::hinge`'s line.
-- It is told as a `Jumper` with no rooms, so that the jumper's passes draw it (`desk::shipped::Craft`). Its inside will want its own rooms' light: the shader's `within_ship` knows the jumper's cabin alone.
+- Its underside: `teltak/low.rs`. What moves, how far and how fast: `teltak/moves.rs`; the hatch's cut: `teltak/hatch.rs`. Its inside: `teltak/room.rs`, `teltak/cockpit.rs`; its light:
+  `teltakIn_` in the shaders' `pass_ship.wgsl`, `roomLit_` in `teltak.wgsl`.
+- It is told as a `Jumper`: its inside its `fore`, its wings and hatch its `moved`, so that the jumper's passes draw it (`desk::shipped::Craft`).
+- For T5: nothing of it is solid (`jumper/solid.rs` is the jumper's own), it has no seat one takes, and its rings are a platform alone.
 - It throws its shade on the land, and none on itself: the jumper's passes give that to its cabin alone.

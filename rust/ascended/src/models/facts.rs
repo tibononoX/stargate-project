@@ -20,7 +20,7 @@ pub struct Counted {
 
 fn triangles(j: &Jumper) -> usize {
     let parts = [&j.outside, &j.fore, &j.aft, &j.ramp].into_iter().chain(j.pods.iter().map(|p| &p.data));
-    let parts = parts.chain(j.weapons.iter().map(|w| &w.data)).chain(j.leaves.iter().map(|l| &l.data));
+    let parts = parts.chain(j.weapons.iter().map(|w| &w.data)).chain(j.leaves.iter().map(|l| &l.data)).chain(j.moved.iter().map(|m| &m.data));
     parts.map(Vec::len).sum::<usize>() / STRIDE / 3
 }
 impl Counted {
