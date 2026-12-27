@@ -27,7 +27,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
   let on: vec3f = fr.u_toMap * d;
   let sun: vec3f = fr.u_toMap * fr.u_sunAt;
   let c: Cloud_ = cloudAt_(on, wide, true);
-  let open_: f32 = opens_(c.covers, slant);
+  let open_: f32 = opens_(c, slant);
   var covers: f32 = 1.0 - open_;
 
   // Their shade, where the light that reaches the land came through them: beside them as the sun is low.
@@ -35,7 +35,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
   var shade: f32 = 1.0;
   if (deep > 0.0 && covers < 0.97 && mu > -0.05) {
     let aside: vec3f = (sun - on * mu) / max(mu, 0.12) * (high / world_.R_);
-    shade = letThrough_(cloudAt_(normalize(on + aside), max(wide, 1.0), false).covers, max(mu, 0.05));
+    shade = letThrough_(cloudAt_(normalize(on + aside), max(wide, 1.0), false), max(mu, 0.05));
     // (What the sky lights of it stays, more of it the lower the sun.)
     shade = mix(1.0, shade, smoothstep(-0.05, 0.12, mu) * 0.85);
   }
@@ -48,13 +48,15 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
   let flat_: vec3f = sun - on * mu;
   let along: f32 = length(flat_);
   let step_: f32 = max(1.6 * wide, 2.2);
+  // (Less of it the wider a pixel: from far off a heap's two sides are one.)
+  let sides: f32 = 0.6 * (1.0 - smoothstep(1.5, 9.0, wide));
   var lit: f32 = max(mu, 0.0);
-  if (covers > 0.02 && along > 1e-3 && mu > -0.1) {
+  if (sides > 0.0 && covers > 0.02 && along > 1e-3 && mu > -0.1) {
     let ahead: Cloud_ = cloudAt_(normalize(on + flat_ / along * step_ / weatherHeld_.hour.z), wide, false);
-    let rise: f32 = clamp((ahead.stands - c.stands) / step_, -1.3, 1.3);
-    lit = mix(lit, max(0.0, mu - rise * along) / sqrt(1.0 + rise * rise), 0.7);
+    let rise: f32 = clamp((ahead.stands - c.stands) / step_, -1.0, 1.0);
+    lit = mix(lit, max(0.0, mu - rise * along) / sqrt(1.0 + rise * rise), sides);
   }
-  let thick: f32 = thickHere_(c.covers);
+  let thick: f32 = thickHere_(c);
   let back: f32 = sentBack_(thick, clamp(mu, 0.05, 1.0));
   let cloud: vec3f = 0.97 * (back * lit * direct + sentBack_(thick, 0.5) * ambient);
 
