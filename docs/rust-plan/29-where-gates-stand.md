@@ -107,13 +107,14 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 | The 138 gates whose seeds ask for a sight | A quarter under | Half under | A quarter over | 3.5 and more | Nothing over 3 degrees |
 |---|---|---|---|---|---|
 | Put as before this plan | 0.68 | 1.35 | 1.79 | 1 | 121 |
-| Before a sight (GP3, GP5) | 2.25 | 3.55 | 5.31 | **70** | 38 |
+| Before a sight (GP3, GP5) | 2.22 | 3.49 | 4.89 | **68** | 42 |
 
-- Of all 200, 106 are over what the best tenth of the old ones have (2.29). **The 140 asked for are not reached.** 48 gates are put deep in their cover, most shut in: GP4's. And many worlds have little high land by level ground: in 14 of 28 looked through, none of 36 regions had any that rises by one in ten.
+- (Told last on everybody's work of that evening, the new shores and rivers with it; 70 and 38 before.)
+- Of all 200, 105 are over what the best tenth of the old ones have (2.29). **The 140 asked for are not reached.** 48 gates are put deep in their cover, most shut in: GP4's. And many worlds have little high land by level ground: in 14 of 28 looked through, none of 36 regions had any that rises by one in ten.
 - **How it looks for one**: by how mountainous the map has a cell and those round it (of the map's figures the one that foretells high land best, told over 1,008 regions; how much higher the next cell stands foretells plateaus), then by the heights of the region, every 6 km, for the level places with the highest land before them.
-- Named sights are few: 4 glaciers, 2 peaks, a volcano, one burning, a canyon, a lake. 34 of the 138 stand on ice, for mountains are cold: for the owner's eye in GP7.
+- Named sights are few: 3 glaciers, 2 volcanoes, one of them burning, a lake, a salt lake. 34 of the 138 stand on ice, for mountains are cold: for the owner's eye in GP7.
 - The steepest ground is 1 degree.
-- **What it costs**: COST
+- **What it costs**: 1.71 s to place a gate (timed alone, 40 worlds, one thread), for 0.28 as its seed alone draws it and some 0.75 turned (GP2): a second more, once a world. The owner, 2026-12-27: "If the placement means you have to wait 1 second more during the wormhole trip or during first loading, it's okay [...] as long as it doesn't make you wait when you're already in game". It does not: a world is placed by a job of its own (`worlds/mod.rs` `World::step`), no frame waits for it. Passing over places that look poor from afar was tried: 36 fine views in place of 70 that day, and no quicker.
 - Learnt: a square costs some 50 ms, so the far land is read by squares of 400 km; the small land round a gate turns with it, so it must be open **before** the gate, not anywhere round it; a score is looked at in the game before it is worked for.
 
 **Once the lakes' shores (RW6) are in**: look at a few gates by lakes. Their shores go in and out of the circle `scenes.rs` `seen_from` takes from a lake's area, and level 2 and the finest can disagree on what is dry within a cell or two of one, farther by the river out of it: the finest must be asked again before a gate is put there, as `level_near` does. Whoever is merged second, that work or this, makes `tests/given/map/ours.jsonl` again.
