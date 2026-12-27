@@ -38,11 +38,13 @@ const AGAIN: usize = 5;
 const LEVEL: usize = 3;
 /// How steep a place's own ground may be told by the coarser squares, degrees: level ground may be near it still.
 const NEARLY: f64 = 1.3;
-/// Where no sight shows: so many regions with something high by them, so many places in each.
+/// Under a range like a wall, or where no other sight shows: so many regions with something high by them, so many places in each; how much rather that is drawn than
+/// another sight (`seen_from`).
 const REGIONS: usize = 3;
 const IN_EACH: usize = 4;
+const RANGE: f64 = 3.0;
 /// A view as fine as this stands at once; one under the other, the next sight is tried (`score`).
-const FINE: f64 = 5.0;
+const FINE: f64 = 4.0;
 const ENOUGH: f64 = 2.75;
 /// What it is worth, by a view's measure, that people can live there, where they can anywhere; that a sun that never moves lights it.
 const LIVABLE: f64 = 1.0;
@@ -66,10 +68,10 @@ fn seen_from(s: &Sight) -> (f64, [f64; 2]) {
         Kind::Fjord => (3.0, [500.0, 12_000.0]),
         // (Its mountains, from the lower land before them.)
         Kind::Glacier => (2.0, [2_000.0, 35_000.0]),
-        Kind::Delta => (0.5, [0.0, rim]),
+        Kind::Delta => (0.3, [0.0, rim]),
         Kind::Lake => (1.5, [0.6 * shore, 1.8 * shore]),
         Kind::SaltLake | Kind::FrozenLake => (1.0, [0.6 * shore, 1.8 * shore]),
-        Kind::SaltFlat => (1.0, [0.4 * shore, 1.2 * shore]),
+        Kind::SaltFlat => (0.5, [0.4 * shore, 1.2 * shore]),
         Kind::Springs => (1.0, [200.0, 2_000.0]),
     }
 }
@@ -139,6 +141,8 @@ impl<'a> Trodden<'a> {
             nth = if k > 0 && there[k - 1].kind == s.kind { nth + 1 } else { 0 };
             likely.push(seen_from(s).0 / f64::from(1 + nth));
         }
+        // (The last: by the highest land there is.)
+        likely.push(RANGE);
         let (mut best, mut tried): (Option<Tried>, usize) = (None, 0);
         for k in 0..=LOOKED {
             let mut pick = random.share() * likely.iter().fold(0.0, |s, w| s + w);
@@ -147,19 +151,17 @@ impl<'a> Trodden<'a> {
                 *w > 0.0 && pick < 0.0
             });
             let of = of.or_else(|| likely.iter().rposition(|w| *w > 0.0)).filter(|_| k < LOOKED && tried < SIGHTS);
-            if let Some(of) = of {
-                likely[of] = 0.0;
-            }
+            let Some(of) = of.or_else(|| (likely[there.len()] > 0.0).then_some(there.len())) else { break };
+            likely[of] = 0.0;
             // (Of the peaks, the one drawn alone, where its summit is: each is long to look for.)
             let mut shown: Vec<Sight> = there.iter().filter(|s| s.kind != Kind::Peak).copied().collect();
-            let (sides, to) = match of {
-                Some(of) if !self.fit(random, by, &there[of]) => continue,
-                Some(of) => {
-                    let sight = self.summit_of(land, &there[of]);
+            let (sides, to) = match there.get(of) {
+                Some(s) if !self.fit(random, by, s) => continue,
+                Some(s) => {
+                    let sight = self.summit_of(land, s);
                     shown.extend((sight.kind == Kind::Peak).then_some(sight));
                     (round(random, &sight, WAYS, self.world().globe.radius), Some(sight.at))
                 }
-                // (No sight left that shows.)
                 None => (by_the_high(random, by.places), None),
             };
             tried += 1;
@@ -168,7 +170,7 @@ impl<'a> Trodden<'a> {
             {
                 best = Some(found);
             }
-            if of.is_none() || best.is_some_and(|b| b.shows >= if tried < SIGHTS { FINE } else { ENOUGH }) {
+            if best.is_some_and(|b| b.shows >= if tried < SIGHTS { FINE } else { ENOUGH }) {
                 break;
             }
         }

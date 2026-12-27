@@ -97,10 +97,6 @@ impl<'a> Land<'a> {
         self.by_it = if so { 0.0 } else { BY_IT };
         self.moved();
     }
-    /// So many squares it has made or was given.
-    pub(super) fn many(&self) -> usize {
-        self.kept.len()
-    }
     /// From now on is told what it is asked for (`into_asked`).
     pub(super) fn afresh(&mut self) {
         self.asked.clear();
@@ -242,6 +238,9 @@ pub struct Panorama {
 /// So far off at the most a sight is looked for, m; how wide its top is, at the most.
 const SIGHT_FAR: f64 = 60_000.0;
 const TOP_WIDE: f64 = 5_000.0;
+/// One that lies is seen well where so much of it shows, degrees from its near side to its far one, past so far off, m: what is at one's feet is no sight.
+const LIES_WELL: f64 = 1.0;
+const LIES_PAST: f64 = 300.0;
 /// The kinds that stand up: seen by their tops; the rest by how much of them shows.
 fn stands_up(kind: Kind) -> bool {
     matches!(kind, Kind::Burning | Kind::Volcano | Kind::Peak | Kind::Caldera)
@@ -349,7 +348,8 @@ impl Panorama {
         let ray = self.rays.iter().min_by(|a, b| apart(a.round, round).total_cmp(&apart(b.round, round)));
         ray.map_or(90.0, |r| STEPS.iter().position(|s| *s > off).map_or(r.top, |k| r.hidden[k]))
     }
-    /// How much shows of a sight that lies, along a way out: a quarter of what is before one is all of it.
+    /// How much shows of a sight that lies, along a way out: a quarter of what is before one is all of it, so much of it seen on each ray (`LIES_WELL`): from its own level
+    /// a lake or a salt flat is a line, from over it a sight.
     fn lies(&self, n: &Near, out: f64) -> f64 {
         let (near, far) = ((n.off - n.wide / 2.0).max(0.0), n.off + n.wide / 2.0);
         let (half, reach) = ((WIDE / 2.0).to_radians(), n.wide / 2.0);
@@ -360,9 +360,8 @@ impl Panorama {
                 let (a, b) = (s - n.off * sums::sin_cos(apart(r.round, n.round)).1, n.off * sums::sin_cos(apart(r.round, n.round)).0);
                 s >= near && s <= far && a * a + b * b <= reach * reach
             };
-            if STEPS.iter().zip(r.shows).any(|(s, v)| on(*s) && v > 0.05) {
-                seen += 1.0;
-            }
+            let shown = STEPS.iter().zip(r.shows).filter(|(s, _)| **s >= LIES_PAST && on(**s)).fold(0.0, |sum, (_, v)| sum + v);
+            seen += (shown / LIES_WELL).min(1.0);
         }
         if of > 0.0 { (4.0 * seen / of).min(1.0) } else { 0.0 }
     }
