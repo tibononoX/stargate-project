@@ -24,6 +24,7 @@ use super::given::{SUNS, Seen};
 use super::hour::{Hour, in_sky};
 use super::light::LandLight;
 use super::looks::{DEAD, HOLE, HOLE_BARE, HOLE_DISC, Look, SHOWN_FROM, SHOWN_WIDE};
+use super::regions::{ARCHES, FANS, REGIONS, Stands};
 use super::{Eye, ORBIT_FROM, Sky, UP};
 
 /// How much of the way to white the eye takes its suns' light: at 0 the land is as red as its sun, at 1 white under any (the owner's to set at step 6).
@@ -84,8 +85,6 @@ const BOILS: f64 = 1.2e6;
 /// The Sun's radius, km. How long the clock of a sun's life goes before it begins again, s: past that the card's numbers are too coarse for what is quickest.
 const SUN_KM: f64 = 695_700.0;
 const PACE_AGAIN: f64 = 21_600.0;
-/// The most restless regions a sun has.
-const REGIONS: usize = 14;
 /// How high the greatest flare's loops stand in the end, in the star's radii.
 const LOOPS: f64 = 0.36;
 /// A black hole's radius, m, for each of the Sun's mass; from how many of them away its bending of the light is drawn (past them, by no more than a pixel or two), or once its
@@ -351,6 +350,9 @@ pub struct SunTold {
     pub close: [f32; 4],
     pub pace: [f32; 4],
     pub places: [[f32; 4]; REGIONS],
+    pub bows: [[Stands; ARCHES]; REGIONS],
+    pub flares: Stands,
+    pub fans: [[Stands; FANS]; REGIONS],
     pub beam: [f32; 4],
     pub turns: [f32; 4],
     pub under: [i32; 4],
@@ -381,20 +383,6 @@ impl SunTold {
         (self.under, self.askew) = ([a[0], a[1], a[2], (high as f32).to_bits().cast_signed()], [b[0], b[1], b[2], 1]);
         (self.rest, self.askew_rest) = (four(its, 0.0), four(askew, 0.0));
     }
-    /// Its restless regions laid where its arches stand: on its spots, as many as it has, then in the two belts spots keep to; two in five of them great ones. By the shader's own
-    /// numbers (`sunThree_`), which have the rest of each.
-    pub fn settled(&mut self) {
-        let [prime, north] = [self.prime, self.north].map(|v| [0, 1, 2].map(|c| f64::from(v[c])));
-        let (third, own, spots) = (cross3(prime, north), self.prime[3] as u32, self.disc[3] as usize);
-        for i in 0..REGIONS.min(self.close[1] as usize) {
-            let [a, b] = [5, 6].map(|n| three([i as u32 + 1, own, n]));
-            let z = (0.12 + 0.5 * a[0]) * if a[1] < 0.5 { 1.0 } else { -1.0 };
-            let ((sin, cos), flat) = (sin_cos(2.0 * PI * a[2]), (1.0 - z * z).sqrt());
-            let belt = add3(scale3(add3(scale3(prime, cos), scale3(third, sin)), flat), scale3(north, z));
-            let spot = self.spots.get(i).filter(|_| i < spots).map(|s| unit([0, 1, 2].map(|c| f64::from(s[c]))));
-            self.places[i] = four(spot.unwrap_or(belt), between(0.045, 0.15, b[1] * b[1]) * if a[0] > 0.6 { 1.15 } else { 0.75 });
-        }
-    }
     /// The same, seen that way with all its light and through no glass: what a disc is measured by.
     pub fn seen_whole(star: &Star, oval: Option<Oval>, (seed, now): (u32, f64), axes: [V3; 3], at: V3) -> SunTold {
         let face = face_of(star, seed, now);
@@ -402,7 +390,7 @@ impl SunTold {
         SunTold { disc: four([look.of_round(dot3(axes[2], at)); 3], 0.0), ..SunTold::own(&face, &look, axes) }
     }
 }
-fn four(v: V3, w: f64) -> [f32; 4] {
+pub(super) fn four(v: V3, w: f64) -> [f32; 4] {
     [v[0] as f32, v[1] as f32, v[2] as f32, w as f32]
 }
 /// Between two amounts by their logarithms.
@@ -740,6 +728,7 @@ impl Sky {
             if let Some(x) = f.flare {
                 let way = f.stands(x.at);
                 s.flare = four(way, x.wide);
+                s.flared();
                 // (All it adds, over its patch as it is seen from the side, beside the disc's mean.)
                 let over = glass * x.light / (x.wide * x.wide * (-dot3(way, at)).max(0.2)).max(1e-12);
                 s.burns = four(each(|c| over * x.color[c] / face.color[c].max(1e-3) / f.flares[c]), 1.0);
@@ -749,19 +738,6 @@ impl Sky {
         t.glow = [between(FREE, GLOW[0], widest), GLOW[1], lit, LIT[1]].map(|v| v as f32);
         t
     }
-}
-/// `sunThree_` (close.wgsl): three numbers of a place, each 0 to 1.
-fn three(at: [u32; 3]) -> V3 {
-    let mixed = |v: &mut [u32; 3]| {
-        v[0] = v[0].wrapping_add(v[1].wrapping_mul(v[2]));
-        v[1] = v[1].wrapping_add(v[2].wrapping_mul(v[0]));
-        v[2] = v[2].wrapping_add(v[0].wrapping_mul(v[1]));
-    };
-    let mut v = at.map(|c| c.wrapping_mul(1_664_525).wrapping_add(1_013_904_223));
-    mixed(&mut v);
-    v = v.map(|c| c ^ (c >> 16));
-    mixed(&mut v);
-    v.map(|c| f64::from(c >> 8) / 16_777_215.0)
 }
 /// How much of what stands round a dead star is shown, so wide a ball, its radius in radians: by how far it is, all of them being as wide.
 fn dead_shown(radius: f64) -> f64 {

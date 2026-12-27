@@ -8,14 +8,12 @@ fn sunLives_(k: i32, m: i32) -> f32 {
   let pace = suns_.sun[k].pace;
   return pace.x * min(pace.y * exp2(0.6666667 * f32(m)), 0.25);
 }
-// The `i`th of its restless regions, or the place of its flare: where, two of its own numbers, how wide (`SunTold::settled`). Its arches stand there too (`sunArches_`).
-struct SunPlace_ { up: vec3f, a: vec3f, b: vec3f, reach: f32 }
+// The `i`th of its restless regions: where, one of its own numbers, how wide (`SunTold::settled`). Its arches stand there too (`sunArches_`).
+struct SunPlace_ { up: vec3f, b: vec3f, reach: f32 }
 fn sunPlace_(k: i32, i: i32) -> SunPlace_ {
   let own = u32(suns_.sun[k].prime.w);
-  let a = sunThree_(vec3u(u32(i + 1), own, 5u));
   let b = sunThree_(vec3u(u32(i + 1), own, 6u));
-  if (i < 0) { return SunPlace_(normalize(suns_.sun[k].flare.xyz), a, b, 0.1); }
-  return SunPlace_(suns_.sun[k].places[i].xyz, a, b, suns_.sun[k].places[i].w);
+  return SunPlace_(suns_.sun[k].places[i].xyz, b, suns_.sun[k].places[i].w);
 }
 
 // Its regions there, all in one go: how much of one it is in, 0 to 1, ragged; how much of the dark about one; how much of a filament.
@@ -163,27 +161,19 @@ fn sunFans_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32) -> vec
     if (dot(to, to) - nearest * nearest > ball * ball) { continue; } // passed by
     // (Nor of one behind its ground.)
     if (nearest - ball > hit) { continue; } // passed by
-    let place = sunPlace_(k, i);
-    let e_ = normalize(cross(place.up, vec3f(0.31, 0.87, 0.38)));
-    for (var j = 0u; j < 7u; j++) {
-      let a = sunThree_(vec3u(u32(i), own + j, 71u));
-      let b = sunThree_(vec3u(u32(i), own + j, 72u));
-      if (a.x > 0.85) { continue; }
-      let round_ = 6.2831853 * a.y;
-      let aside = e_ * cos(round_) + cross(place.up, e_) * sin(round_);
-      let up = normalize(place.up + aside * reach * (0.35 + 0.6 * a.z));
-      // (Its plane, turned any way; it leans out from its region's middle.)
-      // (Its foot, a round glow where it stands, whichever way it is looked at.)
+    for (var j = 0; j < 7; j++) {
+      // (Its foot; the way its plane looks, turned any way: it leans out from its region's middle.)
+      let stands = suns_.sun[k].fans[14 * i + 2 * j];
+      let tall = stands.w;
+      if (tall <= 0.0) { continue; }
+      let up = stands.xyz;
+      // (A round glow where it stands, whichever way it is looked at.)
       let from_ = up + way * far_;
       let near = from_ - t * dot(from_, t);
       let foot = dot(near, near) / (0.012 * reach * reach + fine * fine);
-      var glow = 0.0;
-      if (foot < 12.0) { glow = exp(-foot) * smoothstep(0.0, 0.1, -dot(from_, up)); }
-      light += 0.9 * glow * (0.45 + 0.9 * b.y) * sunFanned_(0.9);
-      let lies = 3.1415927 * b.x;
-      let f_ = normalize(cross(up, vec3f(0.31, 0.87, 0.38)));
-      let along = f_ * cos(lies) + cross(up, f_) * sin(lies);
-      let over = normalize(cross(up, along) + up * 0.5 * (b.y - 0.5));
+      if (foot < 12.0) { light += 0.9 * exp(-foot) * smoothstep(0.0, 0.1, -dot(from_, up)) * (0.45 + 0.9 * sunThree_(vec3u(u32(i), own + u32(j), 72u)).y) * sunFanned_(0.9); }
+      let leans = suns_.sun[k].fans[14 * i + 2 * j + 1];
+      let over = leans.xyz;
       let dip = dot(t, over);
       if (abs(dip) < 2e-3) { continue; }
       let l = dot(up + way * far_, over) / dip;
@@ -193,16 +183,15 @@ fn sunFans_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32) -> vec
       let from_place = t * l - to;
       let within = 1.0 - smoothstep(0.6, 1.0, dot(from_place, from_place) / (ball * ball));
       if (within <= 0.0) { continue; }
-      let tall = reach * mix(1.1, 3.0, b.z * b.z);
       let y = (length(up + p) - 1.0) / tall;
       if (y < -0.02 || y > 1.3) { continue; }
       let y_ = max(y, 0.0);
-      let x = dot(p, along) / tall - 0.8 * dot(aside, along) * y_ * (0.3 + y_);
-      let open = 0.012 + mix(0.35, 1.0, a.x) * pow(y_, 1.1);
+      let x = dot(p, normalize(cross(over, up))) / tall - leans.w * y_ * (0.3 + y_);
+      let open = 0.012 + mix(0.35, 1.0, sunThree_(vec3u(u32(i), own + u32(j), 71u)).x) * pow(y_, 1.1);
       let c = x / open;
       if (abs(c) > 1.25) { continue; }
       // (Threads of three widths, each brighter and dimmer along it; those finer than a pixel are not told apart.)
-      let whose = own + u32(i) * 8u + j + 300u;
+      let whose = own + u32(i * 8 + j) + 300u;
       let thin = fine / (tall * open);
       let flows = runs / tall;
       let wide_ = sunLumps_(vec2f(3.2 * c + 20.0, 1.1 * y - 0.6 * flows + 50.0), whose);
@@ -211,7 +200,7 @@ fn sunFans_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32) -> vec
       let threads = (0.15 + 1.2 * wide_ * wide_) * (0.2 + 1.7 * mid * mid) * (0.35 + 1.5 * small * small);
       let edge = 1.0 - smoothstep(0.35, 1.25, abs(c));
       let high = exp(-2.7 * y_) * (1.0 - smoothstep(0.75, 1.3, y_)) * smoothstep(0.0, 0.05, y);
-      let its = 5.0 * within * threads * edge * high * (0.45 + 0.9 * b.y) * min(0.55 / abs(dip), 1.4);
+      let its = 5.0 * within * threads * edge * high * (0.45 + 0.9 * sunThree_(vec3u(u32(i), own + u32(j), 72u)).y) * min(0.55 / abs(dip), 1.4);
       light += its * sunFanned_(0.2 + 0.6 * exp(-4.0 * y_) + 0.3 * mid);
     }
   }

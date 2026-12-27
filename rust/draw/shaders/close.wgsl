@@ -283,15 +283,14 @@ fn sunBows_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32, before
       if (dot(from_, from_) - nearest * nearest > 0.13) { c += rows - 1; continue; } // passed by
       if (nearest - 0.36 > hit) { c += rows - 1; continue; } // passed by
     }
-    let place = sunPlace_(k, i);
-    var up = place.up;
-    let a = place.a;
-    let b = place.b;
-    let e_ = normalize(cross(up, vec3f(0.31, 0.87, 0.38)));
-    if (j > 0) { up = normalize(up + (e_ * (a.y - 0.5) + cross(up, e_) * (a.z - 0.5)) * place.reach * select(1.6, -1.8, j == 2)); }
-    let lies = 3.1415927 * b.x + 0.8 * f32(j);
-    let along = normalize(e_ * cos(lies) + cross(up, e_) * sin(lies));
-    let along_ = normalize(along - up * dot(along, up));
+    var foot = suns_.sun[k].flares[0];
+    var lies = suns_.sun[k].flares[1];
+    if (i >= 0) {
+      foot = suns_.sun[k].bows[6 * i + 2 * j];
+      lies = suns_.sun[k].bows[6 * i + 2 * j + 1];
+    }
+    let up = foot.xyz;
+    let along_ = lies.xyz;
     let over = cross(up, along_);
     let across = dot(t, over);
     if (abs(across) < 1e-3) { continue; }
@@ -299,13 +298,15 @@ fn sunBows_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32, before
     if (s <= 0.0 || s >= hit) { continue; }
     let x = t * s - way * far_;
     if (dot(x, up) < 0.7) { continue; }
-    let tall = mix(0.045, 0.15, b.y * b.y) * select(1.0, 1.3, i < 0) * select(select(1.0, 0.62, j == 1), 0.38, j == 2);
-    let half_ = tall * mix(0.45, 0.9, b.z);
+    let tall = foot.w;
+    let half_ = lies.w;
     let at = vec2f(dot(x, along_) / half_, max(0.0, length(x) - 1.0) / tall);
     let r = length(at);
     if (r > 1.5) { continue; }
     // (A bundle of fine threads, as its rains': wider at its top, gas always coming down it; two layers, that cross.)
     let turn = abs(atan2(at.x, at.y)) / 1.5707963;
+    let a = sunThree_(vec3u(u32(i + 1), own, 5u));
+    let b = sunThree_(vec3u(u32(i + 1), own, 6u));
     let spread = mix(0.3, 0.13, smoothstep(0.0, 1.0, turn)) * mix(0.6, 1.3, b.x);
     let across_ = (r - 0.95 + 0.04 * (sunRound_(fract(0.25 * at.x / max(r, 0.1) + 0.5), 5u, own + u32(i + 40)) - 0.5)) / spread;
     if (abs(across_) > 1.7 || turn > 1.0) { continue; }
