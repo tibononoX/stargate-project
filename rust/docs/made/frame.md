@@ -16,14 +16,13 @@ Made from the code by `tools docs`, never by hand.
 | 10 | dots | dots | FarAir | Colour, as it was left | Depth, gone on with | Always |
 | 11 | colour | colour, under, gateLines | Packed, Normal, Burning, FarAir, Depth | Colour, as it was left | Depth, read | Always |
 | 12 | sky | others, sky, over |  | Colour, as it was left | Depth, gone on with | Always |
-| 13 | clouds | clouds | Depth, FarAir | Colour, as it was left | Depth, read | Clouded |
-| 14 | through | sheetdeep, sunseen, sheet, lay, beyond, beyondHim, imprint, shipGlass, shipGlow | FarAir | Colour, as it was left | Depth, gone on with | Always |
-| 15 | smooth | smooth | Colour, Depth, History | Smoothed |  | Always |
-| 16 | rays | rays | Smoothed, Depth | Shafts |  | Always |
-| 17 | tone | tone | Smoothed, Shafts, Depth | View |  | Always |
-| 18 | hud | onland, sped, hud | Depth, Smoothed | View, as it was left | Depth, read | Always |
-| 19 | keep | keep | Smoothed | History |  | Always |
-| 20 | show | show | View | Screen |  | Shown |
+| 13 | through | sheetdeep, sunseen, sheet, lay, beyond, beyondHim, imprint, shipGlass, shipGlow | FarAir | Colour, as it was left | Depth, gone on with | Always |
+| 14 | smooth | smooth | Colour, Depth, History | Smoothed |  | Always |
+| 15 | rays | rays | Smoothed, Depth | Shafts |  | Always |
+| 16 | tone | tone | Smoothed, Shafts, Depth | View |  | Always |
+| 17 | hud | onland, sped, hud | Depth, Smoothed | View, as it was left | Depth, read | Always |
+| 18 | keep | keep | Smoothed | History |  | Always |
+| 19 | show | show | View | Screen |  | Shown |
 
 ## What they make
 
