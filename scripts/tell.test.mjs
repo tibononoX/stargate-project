@@ -5,7 +5,7 @@ const of = (...args) => said(['--who=load', ...args], 1000);
 
 test('each thing told is a line of its own, with who and when', () => {
   expect(of('--ask=Which one?')).toEqual([{ at: 1000, who: 'load', ask: 'Which one?', id: 'trs' }]);
-  expect(of('--try=Fog=thick', '--settled=t1').map((l) => [l.settled, l.try])).toEqual([['t1', undefined], [undefined, 'Fog=thick']]);
+  expect(of('--try=Fog=thick', '--settled=t1').map((l) => [l.settled, l.try])).toEqual([[undefined, 'Fog=thick'], ['t1', undefined]]);
   expect(of('--figure=The load', '--is=5.1', '--was=25', '--unit=s')[0]).toMatchObject({ figure: 'The load', is: 5.1, was: 25, unit: 's' });
 });
 
