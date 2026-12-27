@@ -76,10 +76,10 @@ fn asked(@builtin(global_invocation_id) id: vec3u) {
   let st = 0.005 + 0.99 * fract(vec2f(f32(n) * 0.7548777, f32(n) * 0.5698403));
   var on: i32;
   let back = onCube_(offCube_(face, st), &on);
-  // (Its map's land so high over the sea, and a crater dug to so deep under the sea; then with no water there, and with a lake's, 20 m over the sea.)
+  // (Its map's land so high over the sea, and a crater dug to so deep under the sea; then with no water there, and with a lake's, 20 m over the sea; the first by points 2 km apart, the last again by points 50 m apart.)
   let m = vec4f(p.over, 0.0, 0.0, 0.0);
-  answers[n] = array<f32, 10>(back.x - st.x, back.y - st.y, f32(on - face), craterFloor_(p.over, 0.0, p.px, m), craterFloor_(p.over, 0.0, -1.0, m),
-    craterFloor_(p.over, 20.0, p.px, m), 0.0, 0.0, 0.0, 0.0);
+  answers[n] = array<f32, 10>(back.x - st.x, back.y - st.y, f32(on - face), craterFloor_(p.over, 0.0, p.px, 2000.0, m), craterFloor_(p.over, 0.0, -1.0, 50.0, m),
+    craterFloor_(p.over, 20.0, p.px, 50.0, m), craterFloor_(p.over, 0.0, p.px, 50.0, m), 0.0, 0.0, 0.0);
 }
 ";
 
@@ -223,7 +223,7 @@ fn the_sea_s_floor_lies_within_what_is_told_of_it_first() {
 }
 
 /// A crater dug under the sea's level in land that the map has over it is deep water by its own depth (`craterFloor_`, ticket 191), nothing else moved: not low
-/// land, nor where there is no water, nor under a lake of its own height. And a way through a place of the map's faces is that place's (`offCube_`, ticket 142).
+/// land by points far apart, nor low land that lies under the sea by its map already, nor where there is no water, nor under a lake of its own height. And a way through a place of the map's faces is that place's (`offCube_`, ticket 142).
 #[test]
 fn a_crater_under_the_sea_is_as_deep_as_it_was_dug() {
     let library = Library::read(&["rules", "../draw/shaders"].map(std::path::Path::new)).expect("the rules");
@@ -238,5 +238,7 @@ fn a_crater_under_the_sea_is_as_deep_as_it_was_dug() {
         assert!(a[0].abs() < 1e-5 && a[1].abs() < 1e-5 && a[2] == 0.0, "a face's place there and back: {a:?}");
         let floor = if p.over <= 40.0 { p.over } else if p.over >= 80.0 { -p.px } else { a[3].clamp(-p.px, p.over) };
         assert!((a[3] - floor).abs() < 0.01 && a[4] == p.over && a[5] == p.over, "land {} m up, water {} m deep: {a:?}", p.over, p.px);
+        let near = if p.over <= 0.0 { p.over } else if p.px >= 9.0 && p.over >= 4.0 || p.over >= 80.0 { -p.px } else { a[6].clamp(-p.px, p.over) };
+        assert!((a[6] - near).abs() < 0.01, "land {} m up, water {} m deep, from near: {a:?}", p.over, p.px);
     }
 }
