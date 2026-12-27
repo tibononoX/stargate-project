@@ -12,7 +12,7 @@ use world::worlds::{Ground, Own, Which, Worlds};
 
 /// So many places looked at, all round; so many told of a kind.
 const LOOKED: usize = 6000;
-const TOLD: usize = 3;
+const TOLD: usize = 4;
 
 fn main() -> Result<(), Box<dyn Error>> {
     let mut said = std::env::args().skip(1);
@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             if h.sea || h.water > -0.2 {
                 continue;
             }
-            let [lat, lon] = lat_lon_on_planet(seed, d).map(f64::to_degrees);
+            let [lat, lon] = lat_lon_on_planet(seed, place.globe.to_map(d)).map(f64::to_degrees);
             let told = format!("{lat:.5},{lon:.5}  {:?}  slope {:.3}", h.cover, h.slope);
             found.entry(format!("{:?}", underfoot(&h, year, false))).or_default().push((h.slope.into(), told));
         }

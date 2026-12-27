@@ -42,7 +42,7 @@ fn a_box_painted_again_is_the_tile_painted_whole() {
     assert_eq!(scene.rings_kept().start, 0, "the finest ring is kept");
     let bare = read(&scene);
     // (A walk past the eye, and one print on a tile's corner in every ring: the chart's own middle's multiples of 64 m have one.)
-    let boot = |x: f64, z: f64, what: u8| Told { at: [x, z], to: [0.6, 0.8], what, press: 1.0, left: 1.0, reach: 0.44, kept: (0.0, 1.0) };
+    let boot = |x: f64, z: f64, what: u8| Told { at: [x, z], to: [0.6, 0.8], what, press: 1.0, left: 1.0, reach: 0.44, kept: (0.0, f32::INFINITY) };
     let corner = eye.map(|v| (v / 2.0).round() * 2.0);
     let prints: Vec<Told> = (0..6).map(|k| boot(eye[0] + 0.42 * f64::from(k) - 1.0, eye[1] + 0.56 * f64::from(k) - 1.5, (k % 2) as u8)).chain([boot(corner[0], corner[1], 0)]).collect();
     for m in &prints {
