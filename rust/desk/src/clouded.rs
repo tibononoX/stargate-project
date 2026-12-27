@@ -47,6 +47,10 @@ fn block(p: &Placed, gas: f64, much: f64) -> Block {
     }
 }
 impl Clouded {
+    /// None of it made yet, its switch so.
+    pub fn switched(on: bool) -> Clouded {
+        Clouded { on, ..Clouded::default() }
+    }
     fn shapes(&mut self, pool: &Pool) -> Option<Arc<Vec<u8>>> {
         if self.shapes.is_none() {
             match self.shaping.get_or_insert_with(|| pool.ask(Need::Ahead, |_| shapes::made(shapes::SIDE))).take() {
