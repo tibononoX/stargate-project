@@ -25,7 +25,7 @@ One thing in place of the jumper's lines along the rim: **a tablet of light**, l
 
 **It stands in the ship.** One looks round, or gets up, and it stays where it is: hidden by a seat's back, seen from the other seat or from behind, its light on the console, the grips and the frames ([looking aside](hud/pictures/looking-aside.jpg), [from behind the seats](hud/pictures/from-behind.jpg)). Three things, each at its own depth:
 
-- *The sheet of light*: the band, its screens, H's leaves, 0.74 m before the pilot's eye, square to where they look when they look ahead; its ends bend in towards them, more with the screens at the sides. Thrown from the slit in the console's shelf.
+- *The sheet of light*: the band, its screens, H's leaves, 0.59 m before the pilot's eye, square to where they look when they look ahead; its ends bend in towards them, more with the screens at the sides. Thrown from the slit in the console's shelf.
 - *On the glass*: the brackets, the horizon, the aim, the speed's bars, the chevrons: at the ship's way ahead, so behind the post and the frames.
 - *Out there*: names, bodies' ways round: where they are, through the panes alone.
 
@@ -38,8 +38,10 @@ For the game: a picture of the HUD drawn apart (as the consoles' are), laid on a
 ## What is not settled
 
 - The cockpit is the new one by its real places (Game - 3D design's, 2026-12-27, not merged yet), in plain faces: not the game's surfaces.
-- **Where the pilot's eye is**: [0.34, 0.46, 5.24] in the ship's pictures' unit, 1.40 m over the deck. Straight behind the seat's middle (0.47 across) the wall takes the left of the view and the post leans over the right; 17 cm nearer the middle, its own
-  pane is straight ahead, the other beside it. The seat, 46 cm high now, wants to be some 15 cm higher for it. For T6, with Game - 3D design.
+- **The seats and the balls** (the owner, 2026-12-27, over a picture of the mockup: "Seat needs to be closer to the windshields, and there's only one red ball per seat, in the middle, coming out of the dashboard"): in the mockup the seats stand 42 cm further
+  fore, at z 5.84 in the ship's pictures' unit; before the middle of each, one ball 19 cm across, on a short arm out of the console's face, held by dark bands as in S05E17, 30:08 ([picture](hud/pictures/seats-and-balls.jpg)). In the game: with Game - 3D design.
+- **Where the pilot's eye is**: [0.34, 0.46, 5.56] in that unit, 1.40 m over the deck, 17 cm nearer the ship's middle than the seat's: its own pane straight ahead, the other beside it. The walls are nearer there: the sheet of light is no
+  further than 0.59 m, or they cut its left end. The seat, 46 cm high now, wants to be some 15 cm higher for it. For T6, with Game - 3D design.
 - Samples, not the game's: the names, the ground under a hover, the "Outside HUD" (told as an option, not drawn).
 - Not proposed: the cloak and the rings, which the show's ship has and the game's does not.
 
