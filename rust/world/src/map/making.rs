@@ -13,10 +13,11 @@ use super::climate::{Winds, real_orbit, today_s_round, tropics_of};
 use super::craters::{CraterFacts, crater_world};
 use super::crew::Crew;
 use super::fire::{LiveFire, live_fire, may_live};
+use super::graded::{GradeFacts, graded_of};
 use super::grain::grain_of;
 use super::kit::{Kit, kit_numbers, kit_of};
 use super::land::{Crust, Raw, crater_facts};
-use super::marks::{MarkFacts, Marks, marks_of};
+use super::marks::{CanyonRuns, MarkFacts, Marks, marks_of};
 use super::sea::Sea;
 use super::shapes::{ShapeFacts, Shapes, shapes_of};
 use super::valleys::{ValleyFacts, Valleys, valleys_of};
@@ -123,6 +124,7 @@ struct Top {
     tropics: f64,
     water: Water,
     raised: Vec<f32>,
+    lowered: Vec<f32>,
     marks: Marks,
     valleys: Valleys,
     shapes: Shapes,
@@ -143,7 +145,7 @@ impl Top {
         }
         let summer = |cells: &[f32]| -> Vec<f32> { climate.summer.iter().zip(channel(cells, 1)).map(|(s, t)| (f64::from(t) + f64::from(*s)) as f32).collect() };
         let wear: Vec<f32> = channel(&cells, 3).iter().map(|m| wear_of(f64::from(*m), land.young) as f32).collect();
-        let water = water_of(&WaterFacts {
+        let mut water = water_of(&WaterFacts {
             grid,
             over: &channel(&cells, 0),
             rain: &channel(&cells, 2),
@@ -155,11 +157,17 @@ impl Top {
             km: w.body.radius_km,
         });
         let raised = raise(&mut cells, &water, land.lapse);
-        let summer = summer(&cells);
-        let cut = Cut { w, grid, crust, raw, sea, climate: &climate, water: &water, cells: &cells, summer: &summer, iced: &iced };
-        let (marks, valleys, shapes) = cut.told(Winds { tropics, jets: climate.jets, retrograde: w.body.retrograde, sunward: warmths.sunward });
+        let winds = Winds { tropics, jets: climate.jets, retrograde: w.body.retrograde, sunward: warmths.sunward };
+        let cut = Cut { w, grid, crust, raw, sea, climate: &climate, water: &water, cells: &cells, summer: &summer(&cells), iced: &iced, winds };
+        let canyons = cut.canyons();
+        let (ground, mountains) = (channel(&cells, 0), channel(&cells, 3));
+        let facts = GradeFacts { grid, radius_km: w.body.radius_km, ground: &ground, mountains: &mountains, raised: &raised, canyon: &canyons.canyon, young: land.young };
+        let lowered = graded_of(&water, &facts);
+        lower(&mut cells, &mut water, &lowered, land.lapse);
+        let cut = Cut { w, grid, crust, raw, sea, climate: &climate, water: &water, cells: &cells, summer: &summer(&cells), iced: &iced, winds };
+        let (marks, valleys, shapes) = cut.told(&canyons);
         lay_loess(&mut cells, &marks, land.lapse);
-        Top { cells, climate, tropics, water, raised, marks, valleys, shapes }
+        Top { cells, climate, tropics, water, raised, lowered, marks, valleys, shapes }
     }
 }
 impl World<'_> {
@@ -235,6 +243,15 @@ fn raise(cells: &mut [f32], water: &Water, lapse: f64) -> Vec<f32> {
     };
     water.ground.iter().enumerate().map(of).collect()
 }
+/// Its land brought down to its great rivers, its water's ground with it, a little warmer.
+fn lower(cells: &mut [f32], water: &mut Water, down: &[f32], lapse: f64) {
+    for (c, down) in down.iter().enumerate().filter(|(_, v)| **v > 0.0) {
+        let was = f64::from(cells[c * CHANNELS]);
+        cells[c * CHANNELS] -= down;
+        water.ground[c] = cells[c * CHANNELS];
+        cooler(cells, c, (was, was - f64::from(*down)), lapse);
+    }
+}
 /// Its loess laid over its land, once its rivers are cut: higher by it, a little cooler, smoother.
 fn lay_loess(cells: &mut [f32], marks: &Marks, lapse: f64) {
     for (c, thick) in marks.loess.iter().map(|v| f64::from(*v)).enumerate().filter(|(_, v)| *v > 0.0) {
@@ -258,63 +275,88 @@ struct Cut<'a> {
     cells: &'a [f32],
     summer: &'a [f32],
     iced: &'a [u8],
+    winds: Winds,
+}
+/// Its cells' numbers each on its own, and where its glaciers carved.
+struct Lands {
+    ground: Vec<f32>,
+    warmth: Vec<f32>,
+    rain: Vec<f32>,
+    mountains: Vec<f32>,
+    glacial: Vec<u8>,
 }
 impl Cut<'_> {
-    fn told(&self, winds: Winds) -> (Marks, Valleys, Shapes) {
-        let (grid, radius_km, history) = (self.grid, self.w.body.radius_km, &self.sea.history);
-        let per_area = (4.0 * PI * sums::pow(radius_km * 1000.0, 2.0)) / grid.total;
+    fn lands(&self) -> Lands {
         let [ground, warmth, rain, mountains] = core::array::from_fn(|k| channel(self.cells, k));
-        let glacial: Vec<u8> = (0..grid.len()).map(|c| u8::from(self.raw.kind[c] == Hollow::Ice && f64::from(mountains[c]) > 0.1)).collect();
-        let facts = MarkFacts {
-            grid,
-            per_area,
-            ground: &ground,
-            mountains: &mountains,
-            rain: &rain,
+        let glacial = (0..self.grid.len()).map(|c| u8::from(self.raw.kind[c] == Hollow::Ice && f64::from(mountains[c]) > 0.1)).collect();
+        Lands { ground, warmth, rain, mountains, glacial }
+    }
+    fn per_area(&self) -> f64 {
+        (4.0 * PI * sums::pow(self.w.body.radius_km * 1000.0, 2.0)) / self.grid.total
+    }
+    fn facts<'a>(&'a self, l: &'a Lands) -> MarkFacts<'a> {
+        MarkFacts {
+            grid: self.grid,
+            per_area: self.per_area(),
+            ground: &l.ground,
+            mountains: &l.mountains,
+            rain: &l.rain,
             summer: self.summer,
             koppen: &self.climate.koppen,
             crust: &self.raw.crusts,
             edge: self.crust.plated().then_some(&self.crust.edges),
             water: self.water,
-            glacial: &glacial,
+            glacial: &l.glacial,
             ice_lay: self.iced,
-            history,
-            winds,
+            history: &self.sea.history,
+            winds: self.winds,
             canyon_bed: None,
-        };
-        let valleys = |m: &Marks| {
-            let facts = ValleyFacts {
-                grid,
-                radius_km,
-                spacing: ((PI / 2.0) * radius_km * 1000.0) / grid.size as f64,
-                ground: &ground,
-                mountains: &mountains,
-                glacial: &glacial,
-                young: self.crust.ground.land.young,
-                sea_fall: if history.ice_ages == IceAges::None { 0.0 } else { history.sea_fall },
-                canyon: &m.canyon,
-                dried: &m.dried,
-            };
-            valleys_of(self.water, &facts)
-        };
-        // (Its canyons twice: every river that might run in one, its valleys cut so; then only those their fall lets cut deep, the rest as they were.)
-        let mut marks = marks_of(&facts);
-        if marks.canyons > 0 {
-            let bed = valleys(&marks).bed;
-            marks = marks_of(&MarkFacts { canyon_bed: Some(&bed), ..facts });
+            canyons: None,
         }
-        let valleys = valleys(&marks);
+    }
+    fn valleys(&self, l: &Lands, m: &Marks) -> Valleys {
+        let (radius_km, history) = (self.w.body.radius_km, &self.sea.history);
+        let facts = ValleyFacts {
+            grid: self.grid,
+            radius_km,
+            spacing: ((PI / 2.0) * radius_km * 1000.0) / self.grid.size as f64,
+            ground: &l.ground,
+            mountains: &l.mountains,
+            glacial: &l.glacial,
+            young: self.crust.ground.land.young,
+            sea_fall: if history.ice_ages == IceAges::None { 0.0 } else { history.sea_fall },
+            canyon: &m.canyon,
+            dried: &m.dried,
+        };
+        valleys_of(self.water, &facts)
+    }
+    /// Its canyons, before its land comes down to its rivers: every river that might run in one, its valleys cut so; then only those their fall lets cut deep.
+    fn canyons(&self) -> CanyonRuns {
+        let lands = self.lands();
+        let facts = self.facts(&lands);
+        let might = facts.canyon_runs();
+        if might.many == 0 {
+            return might;
+        }
+        let bed = self.valleys(&lands, &marks_of(&MarkFacts { canyons: Some(&might), ..self.facts(&lands) })).bed;
+        MarkFacts { canyon_bed: Some(&bed), ..facts }.canyon_runs()
+    }
+    fn told(&self, canyons: &CanyonRuns) -> (Marks, Valleys, Shapes) {
+        let lands = self.lands();
+        let marks = marks_of(&MarkFacts { canyons: Some(canyons), ..self.facts(&lands) });
+        let valleys = self.valleys(&lands, &marks);
+        let radius_km = self.w.body.radius_km;
         let shapes = shapes_of(
             self.water,
             &valleys,
             &ShapeFacts {
-                grid,
+                grid: self.grid,
                 radius_km,
-                per_area,
-                ground: &ground,
-                mountains: &mountains,
-                rain: &rain,
-                warmth: &warmth,
+                per_area: self.per_area(),
+                ground: &lands.ground,
+                mountains: &lands.mountains,
+                rain: &lands.rain,
+                warmth: &lands.warmth,
                 summer: self.summer,
                 plants: self.w.kit.plants,
                 tides: tides_of(self.w.body.mass, radius_km, &self.w.orbit.raisers),
@@ -368,6 +410,7 @@ impl Told<'_> {
             history: sea.history,
             settled: top.water.ground.clone(),
             raised: top.raised,
+            lowered: top.lowered,
             surface: inlets_of(&wet, &top.cells, &grid),
             salt: wet.iter().skip(2).step_by(WET).copied().collect(),
             lakes: (0..n).map(|c| if !top.water.is_ocean(c) && top.water.stands(c) { 1.0 } else { 0.0 }).collect(),

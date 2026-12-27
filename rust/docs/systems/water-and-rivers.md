@@ -13,9 +13,9 @@ Where a map's rain goes: its rivers, its lakes, salt flats and land without a wa
 - `world/src/map/marks.rs`
 - `world/tests/closed_lakes.rs`
 
-**Door**: `water`: `Water` (`next`, `lake_of`, `stands`, `is_ocean`, `leaves_lake`), `Lake`, `Hollow`; `valleys`: `Valleys` (`runs`, `into_cell`, `main_of`), `width_of`, `ridge_over`; `shapes`: `Shapes`, `hash_of`; `marks`: `Marks`, `mark_hash`.
+**Door**: `water`: `Water` (`next`, `lake_of`, `stands`, `is_ocean`, `leaves_lake`), `Lake`, `Hollow`; `valleys`: `Valleys` (`runs`, `into_cell`, `main_of`), `width_of`, `ridge_over`, `fall_of` (how steep a river runs, a great one gentler); `shapes`: `Shapes`, `hash_of`; `marks`: `Marks`, `mark_hash`, `CanyonRuns` (`canyon_runs`: the canyons chosen before the land comes down, given to `marks_of`).
 
-Door sum: `2cc47b52`
+Door sum: `151f9021`
 
 ## In and out
 
