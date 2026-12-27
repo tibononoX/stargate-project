@@ -198,7 +198,7 @@ impl Twigs {
         for (n, k) in c.cuts.clone().enumerate() {
             let x = self.cuts[k];
             let into = self.number_at(cut, (x.on, x.u, x.stem));
-            let mut upper = Chord { bed_a: left.bed_a.max(x.bed), stem: p.number(1 + n as u32), into, left: x.left, last: true, ..left };
+            let mut upper = Chord { bed_a: left.bed_a.max(x.bed), stem: p.number(1 + n as u32), into, left: x.left, last: true, turns: [left.turns[0], 0], ..left };
             // (How far it has still to go, counted from where it begins: that of its uncut self.)
             let mut far = left.far + length(&left) * cut.radius_m;
             let mut goes = |a: V3, b: V3| {
@@ -211,7 +211,7 @@ impl Twigs {
                 if long(sub(brink, left.a)) > ENDS {
                     let far = goes(upper.a, brink);
                     self.told.push((Chord { b: brink, bed_b: high, far, into: 0, left: true, last: false, ..upper }, None));
-                    (upper.head, upper.fed) = (false, 0.0);
+                    (upper.head, upper.fed, upper.turns) = (false, 0.0, [0; 2]);
                 } else {
                     upper.head = true;
                 }
@@ -220,6 +220,7 @@ impl Twigs {
                     let far = goes(upper.a, foot);
                     self.told.push((Chord { b: foot, bed_b: low, far, into: 0, left: true, last: false, ..upper }, None));
                     (upper.a, upper.bed_a, upper.head, upper.fed) = (foot, low, false, 0.0);
+                    upper.turns = [0; 2];
                 }
             }
             let far = goes(upper.a, x.at);
@@ -228,7 +229,7 @@ impl Twigs {
                 return;
             }
             // (A cell further on, or halfway: begun on the other's bed, its line, higher, lifted that one's water there.)
-            left = Chord { a: on(&own, x.again), bed_a: bed(&own, x.again), head: true, fed: 0.0, ..left };
+            left = Chord { a: on(&own, x.again), bed_a: bed(&own, x.again), head: true, fed: 0.0, turns: [0, left.turns[1]], ..left };
         }
         left.stem = self.number_at(cut, (p, 1.0, own.stem));
         left.into = c.end.filter(|_| own.last).map_or(own.into, |end| self.number_at(cut, end));

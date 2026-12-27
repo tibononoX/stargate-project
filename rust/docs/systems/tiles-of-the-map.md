@@ -26,7 +26,7 @@ The map's finer levels, a tile of 64 by 64 cells at a time, four levels down to 
 
 **Door**: `Planes::new` once a world (its `levels`' `kept`: where its coarse tiles' heights are kept from one start to the next, [a world's load](a-worlds-load.md)); `make` a tile (`held`: its levels one land; by its own rule alone without), or `set_up` for its numbers and lists alone; `TileKey`, `Lists`, `TileNumbers`; `finest::Underfoot`, the finest level's ground as the gate's place asks it, `finest::Afar`, a level's own ground at a place, for who looks far over it; `finest`, how many levels a world has; `courses::courses` (`Course`, `Of`): the lines its great rivers and its ranges run along, for the names laid on them ([places](the-jumpers-hud-places.md)).
 
-Door sum: `ef47a198`
+Door sum: `d233c7f4`
 
 ## In and out
 
@@ -48,6 +48,8 @@ how much of it a river covers, its salt, its gravel, then the same room again fo
    **None over its land, none over another** (2026-12-26, RW1): a stream's bed lies 4 m under its land at four places along it, that land as the valleys of the rivers round it leave it (`Children::lets`, `beside.rs` `left_by`); one whose land lies over 20 m under what it would run into has no
    water, nor those that run into it (`HUNG`: 6 % fewer streams on world 3000). None runs further than its cell is told by the squares round it: it goes by its neighbours to a river near enough (`Children::shortened`, `Spot::tells`). One that a lower one of its level crosses, told by the cell beside it, or a greater one, runs into it there, and begins again some 400 m beyond; one that hangs over another's valley, by over 3 m, runs down that valley's side in a gully and over its floor into it (`hung_over`), and begins again past it (`Twigs::part`: each part above has a number of its own, by which those that run into that very part name it, `number_at`).
    **How far its water has still to go** (`Chord::far`, 2026-12-26, RW3): from a piece's lower end along the line of its river, then of the one that runs into, to the sea, or to the middle of a lake with no way out, through the lakes on the way. A map's rivers' are told once a world (`beds.rs` `to_go`), a stream's from the nearest place on the one it joins (`Twigs::lay`). Along the line on the map: the bends one walks are up to a tenth longer.
+   **Past a corner sharper than a right angle all lies on its outer side** (`Chord::turns`, `outer`, 2026-12-27): each piece tells it for both its ends. By the pieces' own lines gone on, cells side
+   by side out there had the river on either hand, hundreds of metres off, and the near land drew one between them.
    Each stream's number says where its cell lies among twelve by twelve (`Spot::number`, under `STREAMS_NUMBERS`; the map's rivers' above): by a hash two near one another had the same now and then, and each was told the other's bed.
 4. The rule, `world/rules/tile.wgsl`, eight cells at once: the plates again with finer noises, the sea, the volcanoes, the valleys cut in, lakes, deltas, benches; then the rivers beside. A small moon's cells: its shape alone (`rockAt`), its heights over its lowest place.
 5. A world's own new land (`Facts::ranges`; not one held to today's) is one land at every level (`levels.rs`; rust-plan/13, step 1; the owner, 2026-12-22: "There is still that weird issue where coastlines changes A LOT from further away"): each cell is the mean of its sixteen of the next level.

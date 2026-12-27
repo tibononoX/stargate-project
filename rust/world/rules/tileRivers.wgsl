@@ -105,6 +105,13 @@ fn riverKept(at: i32, d: vec3f, box: f32, calm: f32) -> vec4f {
   // (Before its source and past its mouth by its line gone on straight.)
   let past: bool = (along > 1.0 && (bits & 32) != 0) || (along < 0.0 && (bits & 16) != 0 && (bits >> 19u) == 0);
   var s: f32 = select(length(ov) * R * select(1.0, -1.0, dot(ov, left) < 0.0), dot(ad, left) / length(left) * R, past);
+  // (Past a corner sharper than a right angle all lies on its outer side. By the piece's own line gone on, cells side by side out there had the river on other hands, hundreds of metres off:
+  // between them the near land drew it, 2026-12-27.)
+  let ends: vec4f = listed(at + 4);
+  let turns: f32 = select(select(0.0, ends.z, along >= 1.0), ends.y, along <= 0.0);
+  if (turns != 0.0 && !past) {
+    s = abs(s) * turns;
+  }
   if (pattern == 2 && (bits & 64) != 0) {
     let wave: f32 = 20.0 * p2.w;
     let p: f32 = p3.y + (2.0 * PI * (1.0 - t) * length_) / wave;

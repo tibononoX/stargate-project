@@ -143,4 +143,16 @@ Better land walked other worlds than 3000 and found rivers that climbed: world 4
 
 **Checked**: some 60 places walked each on worlds 4, 14, 66 and 3000. World 4's worst is 1.1 m (32.77165 N 32.46290 E, a dip of one pace where a brook crosses another river's bed on its way to its own), 14's 0.6 twice, 66's 0.1, 3000's 0.4. The four places are in `world/tests/rivers.rs` `no_river_climbs_where_one_did`. Looked at in an open copy, before and after.
 
-**Left, seen in those pictures, there before too**: a river that begins at its full width in a meadow and runs into another (world 4, 21.536 N 23.825 E). It is no river: number 756 bends back there, so that cells side by side have it 368 m off on one side and 432 on the other, and the near land's blend of the two goes through nought. Next in hand. World 3000's place by 35.35 S 30.89 E climbs on Better land's lowered land alone: theirs to add to the test.
+**Streams on walls, counted over more places** (Better land, 2026-12-27; over 5 m over the land 30 m off): world 3000 1.3 % of 16,300 (the 0.7 % above was a lucky sample of 1,896), 114 1.0, 53 1.5, 1 0.6, 2 0.8, 7 1.1, 11 1.3. **World 14 11.4 %**, over 64 places: a fault of its own, not looked into yet; to be done before RW8.
+
+**Left**: one that still climbs, found by Better land from 150 places of world 3000 (the same before and after the land was lowered; 33 of the 47 m of climbing over them all): river 295 by 37.9052 N 34.9722 W, down to 1,613 m and up to 1,646 within 60 m. Next in hand. Besides: a brook's first 20 m at its source, 1.2 m up (48.84579 S 35.03757 W).
+
+## Rivers that were none (2026-12-27)
+
+Two rivers ran into another out of nothing, by 21.536 N 23.825 E on world 4, one of them some 50 m wide. A cell keeps on which side of a river it lies; past a corner sharper than a right angle the nearest of the river is the corner itself, and the line of the piece before it, gone on straight, has a place on another side than the line of the piece after it. Two cells side by side so told have the river between them, for the near land, wherever they lie.
+
+- **Now** each piece of a river tells on which side of it all lies past each of its ends (`tiles/chords.rs` `outer`, `Chord::turns`; told by `tiles/twigs.rs` `lay` and `feed`, where a stream's next piece is known), and `rules/tileRivers.wgsl` `riverKept` goes by it. Only sums made once with a square: nothing in a frame.
+- **Checked** on 48 squares of world 4, cells side by side with a river on either hand and none within six tenths of a cell: 212 of 11,838 before, 26 of 11,641 after. The test: `world/tests/rivers.rs` `a_river_told_on_either_hand_lies_between`. Looked at in an open copy, before and after: those two are gone. No kept answer moved.
+- **Not to be tried again**: a cell's distance held to how far its neighbours lie, in the near land (`waterThere`): it cut real rivers off. The two pieces of a corner looked for in a cell's lists: far off only one of them is in them.
+
+**Left**: a third there, that begins at its full width in the meadow (21.5355 N 23.8245 E) and runs into the same one, is still drawn: another cause, not found yet. Next in hand, with river 295.
