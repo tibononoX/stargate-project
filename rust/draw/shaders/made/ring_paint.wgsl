@@ -1,7 +1,7 @@
 // Made from made/pass_near and made/pass_colour by tools/today/nearPacked.mjs: the near ground painted from above, kept in rings (pass/ring.wgsl). Its finer
 // slopes are those `pack` read from its pages; its squares are whole ones (those that cross an edge are drawn by their triangles still), so how fast
 // its ground's place changes from a pixel to the next is told rightly.
-//! uses: bound, craters, falls, falls/lamps, fires, ground/ice_flat, ground/ice_tones, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, planet, relief, ring_grass, shed, stains, world
+//! uses: bound, craters, falls, falls/lamps, fires, ground/ice_flat, ground/ice_tones, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ground/tracked, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, planet, relief, ring_grass, shed, stains, world
 
 var<private> v_at: vec3f;
 
@@ -418,10 +418,12 @@ fn main_() {
     if (rB > 0.0) {
       rH = rA * rH + rB * groundHeight(gB, rOn, px);
     }
-    ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), 0.5 + 0.25 * gT.z);
     let rSole: f32 = rA * G_DEPTH[gA] + rB * G_DEPTH[gB];
-    ring1 = vec4f(0.5 + 0.25 * gT.y, 0.5 + 0.25 * gT.w, laidOver_(rH, rSole), 4.0 * (rSole + laidTop_));
-    ring2 = vec4f(iceGloss_(gWet, 0.0), ringWood_, 0.0, 0.0);
+    // (What crossed it, pressed into it: ground/tracked.wgsl.)
+    tracksLaid_(&c, &gT, v_at.xz, gA, gB, gBy, soilC_, laidOver_(rH, rSole), rSole + laidTop_, gWet, min(mesh.y, n.y), px);
+    ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), 0.5 + 0.25 * gT.z);
+    ring1 = vec4f(0.5 + 0.25 * gT.y, 0.5 + 0.25 * gT.w, trackedOver_, 4.0 * trackedDeep_);
+    ring2 = vec4f(iceGloss_(trackedWet_, 0.0), ringWood_, 0.0, 0.0);
     return;
     // (Their bumps: the light as on its finer slopes, R2.)
     let gFacing: f32 = dot(normalize(gN - gT.yzw), fr.u_sunTo);
