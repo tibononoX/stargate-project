@@ -1,23 +1,23 @@
 # The person, 7: the steps
 
-Part of [the person made anew](../30-the-person.md). In building order; each is finished, checked, merged and worth playing alone. Paths from `rust/`. **Not agreed by the owner.** Hours are of work for one session; costs are goals ([part 6](06-the-parts.md)) until PE0 has measured.
+Part of [the person made anew](../30-the-person.md). In building order; each is finished, checked, merged and worth playing alone. Paths from `rust/`. **Agreed by the owner on 2026-12-28, and only registered: nothing starts before they say so.** Hours are of work for one session; costs are goals ([part 6](06-the-parts.md)) until PE0 has measured.
 
 | | Step, and what the player gets | Hours | Waits on |
 |---|---|---|---|
 | PE0 | **Measured; the woman chosen.** One picks the man or the woman | 4 to 6 | Nothing |
-| PE1 | **The new body.** A man and a woman with hands and faces, walking as today, in a plain shirt and shorts of ours, not yet in the uniform: for the owner to judge | 16 to 24 | The owner's yes to choice 1 and its download |
+| PE1 | **The new body.** A man and a woman with hands and faces, walking as today, in a plain shirt and shorts of ours, not yet in the uniform: for the owner to judge | 16 to 24 | Its download, when the owner says to begin |
 | PE2 | **Dressed in parts.** Our uniform on any build, a man's and a woman's first | 14 to 22 | PE1 liked |
 | PC1 | **The first creator** ([part 9](09-a-creator.md)). One's own face, skin, hair, build | 10 to 16 | PE2 |
 | PE3 | **His body through his eyes.** One sees one's hands, chest and boots; one sidesteps and steps back | 12 to 18 | PE1; better with PE2 |
 | PE4 | **One way of using things.** The thing looked at lights; his hand goes to it | 12 to 18 | PE1 (fingers) |
 | PE5 | **The moves that lack.** Up and over, a turn back, crouching and jumping as people do, sitting down anywhere | 20 to 30 | Nothing; the recordings' download |
 | PE6 | **A body that feels.** He looks where one looks, leans into the wind, hunches in the cold, gives as he lands, catches himself | 12 to 18 | PE3 for the look |
-| PE7 | **The kit.** A bar of things; binoculars, a camera, the way back to the gate; the flashlight in hand | 14 to 22 | PE4 |
-| PE8 | **What surrounds him** (choice 3). Falls, cold, no air; cold gear and a suit; dying and coming back | 12 to 20 | PE2, PE6 |
-| PE9 | **Limp, and up again.** Knocked down, he falls as a body does and gets up | 20 to 30 | PE8 |
+| PE7 | **The kit.** A bar of things; binoculars, a camera, the way back to the gate; the flashlight in hand | 14 to 22 | PE4; the scanner looked into first |
+| PE8 | **What surrounds him.** Falls, cold, no air; cold gear and a suit; dying and coming back. **Moved**, 2026-12-28, to a plan of its own, later: harm and survival | 12 to 20 | |
+| PE9 | **Limp, and up again.** Knocked down, he falls as a body does and gets up. **Moved** with PE8 | 20 to 30 | |
 | PE10 | **Shown**, for the owner's yes | 4 to 6 | The others |
 
-150 to 230 hours. With the creator grown ([part 9](09-a-creator.md): PC2, the face by its parts, 12 to 20; PC3, one's way of walking and persons kept, 8 to 12): 170 to 262. **Named, not planned**: ladders (with [caves](../27-caves.md)); a lope in low pull ([part 3](03-moving.md)); the pack's weight in his walk; swimming (put off by the owner); the MALP.
+118 to 180 hours, PE8 and PE9 left out. With the creator grown ([part 9](09-a-creator.md): PC2, the face by its parts, 12 to 20; PC3, one's way of walking and persons kept, 8 to 12): 138 to 212. **Named, not planned**: ladders (with [caves](../27-caves.md)); a lope in low pull ([part 3](03-moving.md)); the pack's weight in his walk; swimming (put off by the owner); the MALP.
 
 ## Each step
 
@@ -60,13 +60,13 @@ Part of [the person made anew](../30-the-person.md). In building order; each is 
 - Checked by: standing in a gale, in frost, landing from 0.5, 1 and 2 m, stopping short at an edge; at "weight" 0 he is as today.
 - Cost: springs for those in view only.
 
-**PE7. The kit.** `sim/src/kit.rs` (new); `forms/` three small things; `ui/src/` the bar; `desk/src/saved` what he has. Binoculars (the view narrowed, steadied), the camera (a picture written, nothing of the interface on it), the forearm's device (choice 4), the flashlight taken in hand.
+**PE7. The kit.** Before it, what the camera is to be is looked into (the owner, 2026-12-28): a camera, one that scans plants and the like, or a scanner; how one aims, what it tells, what is kept of what was found ([Scanning what lives](../../backlog/03-the-3d-game.md)). `sim/src/kit.rs` (new); `forms/` three small things; `ui/src/` the bar; `desk/src/saved` what he has. Binoculars (the view narrowed, steadied), the camera (a picture written, nothing of the interface on it), the forearm's device (choice 4), the flashlight taken in hand.
 - Checked by: each taken, used, put away, by keys and by a controller; kept after the game is closed; the bar gone after 2 s.
 
-**PE8. What surrounds him.** `sim/src/person/state.rs` (new); the sets of clothes by the world; dying and standing again (`desk/src/walking.rs` `anew` is the door [C]). "No harm" in the settings.
+**PE8. What surrounds him.** Not in this plan any more; kept for the one to come. `sim/src/person/state.rs` (new); the sets of clothes by the world; dying and standing again (`desk/src/walking.rs` `anew` is the door [C]). "No harm" in the settings.
 - Checked by: a fall on the Earth and on a small moon; a frozen world in uniform and in cold gear; an airless one with and without the suit; with "no harm", nothing.
 
-**PE9. Limp, and up again.** `sim/src/person/limp.rs` (new): rods and joints with their limits, on the ground as it is; recorded ways up.
+**PE9. Limp, and up again.** The same. `sim/src/person/limp.rs` (new): rods and joints with their limits, on the ground as it is; recorded ways up.
 - Checked by: falls on flat ground, a slope, steps, into water; he never ends in the ground or folded; up again within 3 s.
 
-**PE10. Shown.** PE0's pictures before and after; the costs beside the goals; a film: chosen, walked, a thing used, climbed, the kit, a fall.
+**PE10. Shown.** PE0's pictures before and after; the costs beside the goals; a film: chosen, walked, a thing used, climbed, the kit.
