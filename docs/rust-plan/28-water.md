@@ -1,6 +1,6 @@
 # 28. The water made anew: seas first, then every water
 
-Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-26 ("start a new high intensity research to make a plan about oceans and improving our water render in general"); it is the page "the water is to be made anew" (the owner, 2026-12-25) had not, which [rivers and lakes](24-rivers-and-lakes.md) waits for. Researched on 2026-12-27 by Doc - High Intensity. **Not agreed by the owner: a research, its steps and five choices to be answered.** Nothing was built, tried, timed or looked at for it.
+Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-26 ("start a new high intensity research to make a plan about oceans and improving our water render in general"); it is the page "the water is to be made anew" (the owner, 2026-12-25) had not, which [rivers and lakes](24-rivers-and-lakes.md) waits for. Researched on 2026-12-27 by Doc - High Intensity. **Registered on 2026-12-27 on the owner's word ("Only register it"): nothing starts, and no session has it, until the owner says; the five choices are still to be answered.** Nothing was built, tried, timed or looked at for it.
 
 | Part | What it holds |
 |---|---|

@@ -1,6 +1,6 @@
 # The water, 6: who builds what, the owner's choices, what was left
 
-Part of [the water made anew](../28-water.md). **Nothing here is agreed by the owner.**
+Part of [the water made anew](../28-water.md). **The plan is registered only (the owner, 2026-12-27); the choices below are not answered yet.**
 
 ## Who builds what
 
