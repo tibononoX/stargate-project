@@ -136,7 +136,7 @@ where its land is drawn. **That was a fault of the sights too**: lakes, peaks, g
 **Asked next** (the owner, 2026-12-27, to Tool - Merging): "Maybe jungles and forests have lost too many gates yes, and also jungle or dense forest spawn can also be considered as a great sight / For world 3000 keep it in jungle like was (and lock world 3000 as a dev world anyway)". So:
 
 - World 3000's gate is held in its jungle, on the nearest level ground to where it stood (`worlds/held.rs`), whatever the rules or the land become. We read the lock as its gate's alone.
-- A jungle or a dense forest is a sight of its own (`scenes.rs` `WOODED_ONES`): a third of the gates that ask for a sight have one, where their world has any, a glade always open before them.
+- A jungle or a dense forest is a sight of its own (`scenes.rs` `WOODED_ONES`): some of the gates that ask for a sight have one, where their world has any, a glade always open before them.
 
 **Built** (`worlds/hollows.rs`, `scenes.rs` `among_the_high`): the finest squares of the mountains read for their valleys and their drops. The 200 gates told again, GP4 with them:
 

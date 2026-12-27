@@ -24,7 +24,7 @@ const SIGHT: f64 = 0.7;
 const COVER: f64 = 0.9;
 /// Of those with a sight, how many have a jungle or a forest for it, where their world has one (the owner, 2026-12-27: "jungle or dense forest spawn can also be considered as a
 /// great sight"): a glade is always open before those.
-const WOODED_ONES: f64 = 0.35;
+const WOODED_ONES: f64 = 0.15;
 /// Its own stream, apart from the one its place anywhere is drawn on.
 const STREAM: u32 = 2931;
 /// So many sights at most are looked at for ground a gate may stand on, by the map alone; so many of those that have some are tried, on so many sides of them at least; so many places round each, the first good one of so many ways looked at on its own side of it.
