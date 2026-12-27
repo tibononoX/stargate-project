@@ -61,4 +61,5 @@ The model (T1, T3, T4) is made from the pictures there are; T2 waits for the own
   `teltakIn_` in the shaders' `pass_ship.wgsl`, `roomLit_` in `teltak.wgsl`.
 - It is told as a `Jumper`: its inside its `fore`, its wings and hatch its `moved`, so that the jumper's passes draw it (`desk::shipped::Craft`).
 - For T5: nothing of it is solid (`jumper/solid.rs` is the jumper's own), it has no seat one takes, and its rings are a platform alone.
+- The next pictures most worth having: it on the ground with its wings folded, its side hatch, its underside; they settle the three guesses above.
 - It throws its shade on the land, and none on itself: the jumper's passes give that to its cabin alone.
