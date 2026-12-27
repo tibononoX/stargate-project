@@ -398,7 +398,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   rises = mix(rises, mean_, formsLevel_());
   let relief: f32 = footed(rises, mean_);
   // (Less of it by its own water, its rivers' plains and its salt flats none: nearWater.ts, land.ts shoredOver.)
-  water = stepped_(linedWater(water, m.x, fr.u_high), px);
+  water = stepped_(linedWater(water, m.x, fr.u_high), px, own, d);
   let banks: vec4f = banksAt(water, m.x, fr.u_high);
   let over: f32 = overWater(banks.x + fr.u_high, water.a.x, water.calm);
   let hills: vec2f = mereHills(hilly(floored(relief, lastShape.x), mean_, lowOf(mean_, up.y), water.a.z, banks));

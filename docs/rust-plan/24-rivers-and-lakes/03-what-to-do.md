@@ -1,6 +1,6 @@
 # Rivers and lakes, 3: what to do
 
-Part of [rivers and lakes](../24-rivers-and-lakes.md). The figures that were lacking, how others do it, three ways weighed, one recommended, then the steps. What is my own judgement says so. **Nothing of it is in the game.**
+Part of [rivers and lakes](../24-rivers-and-lakes.md). The figures that were lacking, how others do it, three ways weighed, one recommended, then the steps. What is my own judgement says so. Written before anything of it was built: what is in the game now is [part 4](04-what-was-built.md)'s.
 
 ## The figures that were lacking
 
