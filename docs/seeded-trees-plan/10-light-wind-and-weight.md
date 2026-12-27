@@ -32,7 +32,7 @@ sagging. Do it only for RUST version of course". The WebGL game stays as it is.
 - **Toward the light**: the way from its neighbours to the open (the standing trees within 12 m, each pulling as 1/d), by how lopsided they are round
   it, at most 5° for a broadleaf, 2° for a conifer (a strong leader), 8° for a palm; plus the sun's side, `sin |lat|` of 2° toward the equator (on a
   world locked to its sun, 4° toward the point under it). None inside a closed wood with neighbours all round (they cancel).
-- **The wind**: its world's prevailing wind there (`map::climate::Winds`), its strength the place's (`TreePlace::wind`) more on ridges and shores,
+- **The wind**: its place's lasting wind, the one wind's mean over the year since 2026-12-27 (`bend.rs` `lasting`; before, a belt's by latitude), more on ridges and shores,
   broken by the wood (× (1 − its thickness round it)). Under 3 m/s nothing; then leaning to the lee and shorn as the index grows: at 9 m/s 25°,
   its windward side 0.6 shorn. Heath and tundra trees, already low, take it fully.
 - **Palms by the sea**: a palm whose foot is within 6 m of the sea's level leans out toward the water (down its slope), 10° to 30° by its own
@@ -53,5 +53,6 @@ sagging. Do it only for RUST version of course". The WebGL game stays as it is.
 | 3 | Each tree's bend: the card's side (near trees, their shadows, their pictures) | 2026-12-22 (`trees.wgsl` `bent_`, `afar.wgsl` `bentFoot_`; `desk/src/bent.rs`) |
 | 4 | Each tree's bend: toward the light, the wind, palms by the sea | 2026-12-22 (`world/src/bend.rs`; round world 3000's gate a broadleaf leans 1.4° on the whole, 5.2° the most, a palm 2.1° and 8°; its wind 3.1 m/s, 6 of 39,000 shorn) |
 | 5 | Seen and timed in the game | 2026-12-22 (world 3000's gate, alone: the card's frame 10.6 ms against 10.75 before; [trees drawn](../../rust/docs/systems/trees-drawn.md), Cost) |
+| 6 | Bent by the one wind, as the grass, the ear and the sea have it | 2026-12-27 (`world/src/bend.rs` `lasting`: @@) |
 
 Sources: [flora/21](../flora/21-sources.md), F228 to F231.
