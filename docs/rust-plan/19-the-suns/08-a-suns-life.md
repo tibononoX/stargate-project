@@ -96,3 +96,7 @@ So ours was an even band with even spokes, a drawn sun; the real one:
 2. **Falls fast, then trails**: by half in 0.025 of the radius where it is quiet, in 0.07 where it is not, its last light a deep red.
 3. **Has a thin bright line at its very edge**, and its ground grows brighter toward it: no dark rim.
 4. **Is made of soft plumes** that lean, each of its own length, no spokes.
+
+**Built the same day** (`sunAura_`, and the haze over each region in `sunFans_`, `draw/shaders/life.wgsl`), measured again: 0.95: 0.61, 0.91, 1.26; 1.005: 2.21, 2.44, 2.66; 1.04: 0.67, 1.10,
+1.80; 1.1: 0.14, 0.27, 0.81; 1.2: 0.04, 0.06, 0.15. Its brightest places are kept under the real one's: as bright as those, they looked like painted flames. Ruled out on the way: plumes that lean and
+tell more (hair), a haze over the disc (it washed its dark patches out). Paler on a paler star. It costs 0.1 to 0.5 ms more in the sky's pass at 2560 × 1440, timed alone twice (84 to 134 frames a second near a yellow one and a red dwarf), the most from low over its horizon or whole in view; nothing on a brown dwarf.
