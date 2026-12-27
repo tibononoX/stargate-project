@@ -6,7 +6,7 @@ pub struct Place {
     pub repo: PathBuf,
     /// The turns (scripts/turn.mjs).
     pub turns: PathBuf,
-    /// What was told the overview: the plan, what is new, questions (scripts/tell.mjs).
+    /// What was told the overview: the plan, questions (scripts/tell.mjs).
     pub told: PathBuf,
     /// The tickets (scripts/issue.mjs), and the pictures pasted for one not written yet.
     pub issues: PathBuf,

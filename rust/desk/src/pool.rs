@@ -247,7 +247,7 @@ impl Grown {
                     let numbers = numbers_of(&p);
                     scene.tree_given(card.1, which, levels, &numbers);
                     if let Some(Some((whole, _))) = self.species.get(which / AGES.len()) {
-                        scene.supple_told(card.1, which, whole.supple(p.top, AGES[which % AGES.len()].dead()));
+                        scene.supple_told(card.1, which, whole.supple(p.top, p.foot, AGES[which % AGES.len()].dead()));
                     }
                     let (centre, radius, crown, crown_size, end, perch) = (p.centre, p.radius, p.crown, p.crown_size, p.end, p.perch);
                     self.models[which] = Some(Model { centre, radius, lies: end.is_some(), end, perch, top: p.top, squash: p.squash, foot: p.foot, feet: p.feet, crown, crown_size, numbers });
