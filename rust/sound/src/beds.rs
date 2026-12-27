@@ -6,6 +6,7 @@ use base::glam::Vec3;
 use crate::covers::COVERS;
 use crate::foley::Ground;
 use crate::mixer::STREAMS;
+use crate::rapids::Run;
 
 /// What lies at a place.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -28,6 +29,8 @@ pub struct Patch {
     pub ground: Option<Ground>,
     pub away: f32,
     pub over: f32,
+    /// How its river runs there; none: its land does not tell.
+    pub run: Option<Run>,
 }
 /// What a place is, to those that live there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,7 +42,7 @@ pub enum Of {
     /// Not known yet: nothing is heard to live there.
     Unknown,
 }
-pub const BARE: Patch = Patch { water: Water::Dry, trees: 0.0, grass: 0.0, of: Of::Biome, ground: None, away: f32::INFINITY, over: f32::INFINITY };
+pub const BARE: Patch = Patch { water: Water::Dry, trees: 0.0, grass: 0.0, of: Of::Biome, ground: None, away: f32::INFINITY, over: f32::INFINITY, run: None };
 /// The land, asked along the ground: at so many metres east (x) and north (z) of the ear.
 pub trait Land {
     fn at(&self, east: f32, north: f32) -> Patch;
@@ -160,13 +163,27 @@ pub fn from_under(r: &Ring, f: impl Fn(&Patch) -> f32, (hush, over): (f32, f32),
 }
 /// `Spread::Line` of any share.
 pub fn along_line(r: &Ring, f: impl Fn(&Patch) -> f32) -> Heard {
+    along_line_by(r, |p, _| f(p))
+}
+/// The same, a patch's share by how far it is too, m: along each way, what of the line is the loudest at the ear.
+pub fn along_line_by(r: &Ring, f: impl Fn(&Patch, f32) -> f32) -> Heard {
     let mut power = [0.0f32; DIRS];
     let mut far = 0.0;
-    let here = f(&r.here);
+    let here = f(&r.here, 0.0);
     for (k, row) in r.out.iter().enumerate() {
-        if let Some(j) = (0..DISTS.len()).find(|j| f(&row[*j]) > 0.0) {
-            let d = if here > 0.0 { 1.0 } else if j == 0 { DISTS[0] * 0.5 } else { (DISTS[j - 1] * DISTS[j]).sqrt() };
-            let w = f(&row[j]) * std::f32::consts::TAU / DIRS as f32 / (2.0 * d) * (-d / 3000.0).exp();
+        let away = |j: usize| {
+            if here > 0.0 {
+                DISTS[j] - DISTS[0] + 1.0
+            } else if j == 0 {
+                DISTS[0] * 0.5
+            } else {
+                (DISTS[j - 1] * DISTS[j]).sqrt()
+            }
+        };
+        let loudest = (0..DISTS.len()).map(|j| (f(&row[j], DISTS[j]) / away(j), j)).filter(|l| l.0 > 0.0).reduce(|a, b| if b.0 > a.0 { b } else { a });
+        if let Some((share, j)) = loudest {
+            let d = away(j);
+            let w = share * std::f32::consts::TAU / DIRS as f32 / 2.0 * (-d / 3000.0).exp();
             power[k] += w;
             far += w * d;
         }

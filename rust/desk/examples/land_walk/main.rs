@@ -2,7 +2,8 @@
 //! nearest river, heard twice over the same steps: by the world's biome alone, as the game was, and by its land. Tells what the land said on the way, what was
 //! playing, what asking it cost, how often a river is where its ground is wet; writes both to listen to, one after the other, given a folder.
 //! `cargo run --profile live -p desk --example land_walk -- <threads> <seed> [folder] [sun, degrees] [rising: 1 or 0] [season there: 1 the middle
-//! of its summer, as it is if not told, -1 of its winter]`; for the folder, `look`: only what there is to walk, `-`: nothing written.
+//! of its summer, as it is if not told, -1 of its winter]`; for the folder, `look`: only what there is to walk, `-`: nothing written, `rivers`: how white
+//! its rivers run, and where one hears the loudest and the stillest.
 mod country;
 
 use std::path::Path;
@@ -138,7 +139,16 @@ fn walk(c: &mut Country, l: &Leg, (w, celsius, sun, rising, year): (&World, f32,
         *clock += 0.1;
         if n % 50 == 49 || n + 1 == beats {
             let r = ring(&land);
-            println!("{:>4.0} m  ({}) {:.0} °C {} {:?}, river {}, carries {:?}", gone, c.place(up), warmth(&here, year), name(&here), underfoot(&here, year, desk::cold::iced(&here, here.water, year)), here.river.map_or("none".into(), |r| format!("{:.0} m off", r.away())), r.flow());
+            println!(
+                "{:>4.0} m  ({}) {:.0} °C {} {:?}, river {}, carries {:?}",
+                gone,
+                c.place(up),
+                warmth(&here, year),
+                name(&here),
+                underfoot(&here, year, desk::cold::iced(&here, here.water, year)),
+                here.river.map_or("none".into(), |r| format!("{:.0} m off", r.away())),
+                r.flow()
+            );
             println!("        its biome: {}\n        its land:  {}", both[0].playing(), both[1].playing());
         }
     }
@@ -161,7 +171,11 @@ fn flown(c: &mut Country, l: &Leg) -> Result<(), Fails> {
     }
     all.sort_by(f64::total_cmp);
     let mean = all.iter().sum::<f64>() / all.len() as f64;
-    println!("flown at 250 m/s, 60 m up: the land asked in {mean:.1} µs a frame on the average, {:.0} in the slowest of a hundred, {:.0} the longest", all[all.len() * 99 / 100], all[all.len() - 1]);
+    println!(
+        "flown at 250 m/s, 60 m up: the land asked in {mean:.1} µs a frame on the average, {:.0} in the slowest of a hundred, {:.0} the longest",
+        all[all.len() * 99 / 100],
+        all[all.len() - 1]
+    );
     Ok(())
 }
 
@@ -175,6 +189,9 @@ fn main() -> Result<(), Fails> {
     let w = World { biome: env.biome, variant: env.variant, lives: facts.body.life, habitability: facts.body.habitability as f32, seed };
     let celsius = place.gate.place.warmth as f32;
     println!("world {seed}: {:?}, {:?}, {celsius:.0} °C; at its gate {}", w.biome, w.lives, name(&c.at([0.0, 0.0])?));
+    if rest.first().is_some_and(|a| a == "rivers") {
+        return country::whites(&mut c, 9000.0);
+    }
     let from = Instant::now();
     let walks = legs(&mut c)?;
     println!("found in {:.0} s", from.elapsed().as_secs_f64());

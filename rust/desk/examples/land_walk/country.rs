@@ -8,7 +8,7 @@ use desk::lay::number;
 use sound::covers::COVERS;
 use world::moment::Under;
 use world::other_world::lat_lon_on_planet;
-use world::worlds::{Eye, Ground, Here, Which, World as Made, Worlds};
+use world::worlds::{Eye, Ground, Here, Runs, Which, World as Made, Worlds};
 
 /// m walked on each side of the edge, and down to the river.
 const ASIDE: f64 = 80.0;
@@ -45,6 +45,11 @@ impl Country {
     pub fn place(&self, way: [f64; 3]) -> String {
         let [lat, lon] = lat_lon_on_planet(self.seed, self.under.place.globe.to_map(way)).map(f64::to_degrees);
         format!("{lat:.5},{lon:.5}")
+    }
+    /// How the river nearest there runs.
+    pub fn runs(&mut self, at: [f64; 2]) -> Result<Option<Runs>, Fails> {
+        self.at(at)?;
+        Ok(self.reader.runs(&self.under.place, self.under.chart.way(at, self.under.radius())))
     }
     /// The ground so far east and south of the gate, its squares waited for.
     pub fn at(&mut self, at: [f64; 2]) -> Result<Here, Fails> {
@@ -163,4 +168,35 @@ pub fn legs(c: &mut Country) -> Result<Vec<Leg>, Fails> {
         println!("the river told against the ground's own water, 400 m across it: {} places agree, {} do not", wet[1], wet[0]);
     }
     Ok([border, river].into_iter().flatten().collect())
+}
+/// Its rivers round the gate, to `far` m: how many run how white, then the whitest and the stillest one may stand by, each with its place, as the orders to an open copy take it.
+pub fn whites(c: &mut Country, far: f64) -> Result<(), Fails> {
+    let mut all: Vec<(f32, f32, String)> = Vec::new();
+    for j in 1..=(far / 150.0) as usize {
+        for k in 0..48 {
+            let at = on([0.0; 2], round(k, 48), 150.0 * j as f64);
+            let here = c.at(at)?;
+            let Some(river) = here.river.filter(|r| r.away() < 25.0 && here.water <= 0.0) else { continue };
+            let Some(r) = c.runs(at)? else { continue };
+            let run = desk::lay::run(&r, c.under.place.mapped.facts.body.gravity as f32);
+            let carries = desk::lay::carried(&river);
+            let place = c.place(c.under.chart.way(at, c.under.radius()));
+            let told = format!(
+                "{:.2} white, {:+.0} dB, {:.1} m wide, {:.1} m³/s, falling {:.2} %, {:.1} m/s, {:.0} m off: --at={place}",
+                run.white(),
+                run.loud(carries),
+                2.0 * r.half,
+                river.flow(),
+                100.0 * r.fall,
+                r.speed,
+                river.away()
+            );
+            all.push((run.white(), run.loud(carries), told));
+        }
+    }
+    all.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let of = |lo: f32| all.iter().filter(|a| (lo..lo + 0.2).contains(&a.0)).count();
+    println!("{} places by a river; so white from 0, each fifth: {:?}", all.len(), [0.0, 0.2, 0.4, 0.6, 0.8].map(of));
+    all.iter().take(6).chain(all.iter().rev().take(3)).for_each(|a| println!("  {}", a.2));
+    Ok(())
 }

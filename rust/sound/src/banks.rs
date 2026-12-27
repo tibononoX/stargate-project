@@ -8,6 +8,7 @@ use crate::covers::COVERS;
 use crate::dsp::smooth;
 use crate::flowing::Voice;
 use crate::foley::Ground;
+use crate::rapids::{BROOK, Run};
 
 /// A water's bank: some places along it, m east and north of the ear, the nearest first; how far that is, how far from one to the next.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -17,7 +18,7 @@ pub struct Bank {
     pub apart: f32,
 }
 /// m: nearer than the first, a water is heard by its points; past the second, only as a wide sound from its side, as today.
-const RIVERS: (f32, f32) = (45.0, 80.0);
+pub const RIVERS: (f32, f32) = (45.0, 80.0);
 const LAKES: (f32, f32) = (25.0, 45.0);
 const SEAS: (f32, f32) = (60.0, 110.0);
 /// How far apart along its bank, for how far it is, m.
@@ -64,6 +65,13 @@ fn settled(r: &Ring, p: Vec3, to: Vec3, step: f32) -> Vec3 {
     let short = (q - p).dot(to);
     let off = if short > 0.0 { short - a } else { short + a };
     p + to * off.clamp(-step, step)
+}
+/// How the river runs at a place of its bank: as the place asked nearest it that has its river tells.
+fn run_at(r: &Ring, at: Vec3) -> Option<Run> {
+    let place = |k: usize, j: usize| dir_of(k) * DISTS[j];
+    let all = (0..DIRS).flat_map(|k| (0..DISTS.len()).map(move |j| (k, j)));
+    let told = all.filter_map(|(k, j)| Some((place(k, j).distance_squared(at), r.out[k][j].run?)));
+    told.chain(r.here.run.map(|w| (at.length_squared(), w))).min_by(|a, b| a.0.total_cmp(&b.0)).map(|w| w.1)
 }
 /// The same by what the ring met alone, where the land does not tell how far its river is: some way to the nearest that has it, no more is known.
 fn met(r: &Ring) -> Option<Bank> {
@@ -154,6 +162,8 @@ pub struct Want {
     pub voice: Voice,
     pub much: f32,
     pub every: f32,
+    /// How white a river is there (`rapids`).
+    pub white: f32,
     pub after: f32,
     pub db: f32,
 }
@@ -174,6 +184,10 @@ impl Near {
         }
         self
     }
+}
+/// dB: how loud a river is there, by how it runs, or, untold, by what it carries.
+pub fn louds(run: Option<Run>, carries: f32) -> f32 {
+    run.map_or_else(|| loud(carries), |r| r.loud(carries))
 }
 /// dB: a river's loudness by what it carries, a brook's 0. More water falls louder, until it runs deep and wide and slow: nearly silent.
 pub fn loud(carries: f32) -> f32 {
@@ -197,7 +211,11 @@ pub fn near(r: &Ring, wind: f32, from: Vec3) -> Near {
     if let Some((b, much)) = reach(r).filter(|(b, _)| b.far < RIVERS.1) {
         let share = fade(b.far, RIVERS);
         for (k, at) in b.at.iter().take(3).enumerate() {
-            all.wants[k] = at.map(|at| Want { at, voice: Voice::Brook, much, every: 0.0, after: 0.0, db: loud(much) + level(share, b.apart, 7.0) });
+            all.wants[k] = at.map(|at| {
+                let run = run_at(r, at);
+                let white = run.map_or(BROOK, |r| r.white());
+                Want { at, voice: Voice::Brook, much, every: 0.0, white, after: 0.0, db: louds(run, much) + level(share, b.apart, 7.0) }
+            });
         }
         all.beds[0] = -14.0 * share;
     }
@@ -207,7 +225,8 @@ pub fn near(r: &Ring, wind: f32, from: Vec3) -> Near {
         let high = waves(wind, fetch(r, k)) * blown;
         for (n, at) in b.at.iter().take(2).enumerate() {
             let db = 20.0 * (high.max(1e-4) / 0.05).log10() + level(share, b.apart, 5.0);
-            all.wants[3 + n] = at.filter(|_| high > 0.004).map(|at| Want { at, voice: Voice::Lap, much: (high / 0.12).min(1.0), every: 0.9 + 3.0 * high.min(0.3), after: 0.0, db });
+            all.wants[3 + n] =
+                at.filter(|_| high > 0.004).map(|at| Want { at, voice: Voice::Lap, much: (high / 0.12).min(1.0), every: 0.9 + 3.0 * high.min(0.3), white: 0.0, after: 0.0, db });
         }
     }
     if let Some((b, _, of)) = shore(r, true, 4).filter(|(b, ..)| b.far < SEAS.1) {
@@ -220,7 +239,7 @@ pub fn near(r: &Ring, wind: f32, from: Vec3) -> Near {
         for (n, at) in b.at.iter().enumerate() {
             // (A wave comes in aslant, and breaks along the beach: some 25 m a second.)
             let along = [0.0, 1.0, -1.0, 2.0][n] * b.apart;
-            all.wants[5 + n] = at.map(|at| Want { at, voice, much, every: SWELL, after: 0.1 + along / 25.0, db: 6.0 * (much - 0.5) + level(share, b.apart, 12.0) });
+            all.wants[5 + n] = at.map(|at| Want { at, voice, much, every: SWELL, white: 0.0, after: 0.1 + along / 25.0, db: 6.0 * (much - 0.5) + level(share, b.apart, 12.0) });
         }
         all.beds[1] = -13.0 * share;
     }

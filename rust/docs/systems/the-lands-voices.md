@@ -10,6 +10,7 @@ What the land itself sounds of, thing by thing, **in the game since 2026-12-24**
 - `sound/src/voiced.rs`: the families' voices and their numbers, by name
 - `sound/src/blown.rs`: the wind's voices
 - `sound/src/flowing.rs`: water's
+- `sound/src/rapids.rs`: a river by how it runs
 - `sound/src/shore.rs`: the sea from afar
 - `sound/src/banks.rs`: where the waters near meet their land
 - `sound/src/hides.rs`: what hides a sound
@@ -27,7 +28,7 @@ What the land itself sounds of, thing by thing, **in the game since 2026-12-24**
 - `sound/examples/wind_voices.rs`: the wind's beside today's, a file each
 - `desk/src/between.rs`: the gate, its DHD, the jumper and the boulders near, as plain shapes
 
-**Door**: `shore`: `Shore` (`new`, `told`, `fill`), `Open` (`new`, `fill`); `rare`: `Rare` (`new`, `length`, `fill`), `Event`, `ALL`, `Nature` (`may`), `nature`, `layer`, `OF_COVERS`; `voiced`: `Voiced` (`ALL`, `name`, `nature`, `each`), `numbers`, `with`, `of`, `whole`; `blown`: `Blown` (`new`, `fill`), `Through` (`in_season`), `ALL`, `OF_COVERS`, `Nature` (`numbers`, `with`), `VOICES`, `Touch`, `Sough`, `nature`, `at`, `most`, `by_sides`, `speaks`, `pitch`; `flowing`: `Flowing` (`new`, `beach`, `far`, `fill`), `Voice`, `ALL`, `Nature`, `nature`, `bubble`; `banks`: `Bank`, `reach`, `shore`, `Near` (`only`), `Want`, `near`, `PLACES`, `loud`, `waves`, `heavy`, `SWELL`; `hides`: `Thing` (`middle`, `moved`), `Veil`, `ALL`, `Nature`, `nature`, `past`, `woods`, `through`; desk's `between`: `things`.
+**Door**: `rapids`: `Run` (`white`, `loud`), `BROOK`, `goes`, `Goes`; `shore`: `Shore` (`new`, `told`, `fill`), `Open` (`new`, `fill`); `rare`: `Rare` (`new`, `length`, `fill`), `Event`, `ALL`, `Nature` (`may`), `nature`, `layer`, `OF_COVERS`; `voiced`: `Voiced` (`ALL`, `name`, `nature`, `each`), `numbers`, `with`, `of`, `whole`; `blown`: `Blown` (`new`, `fill`), `Through` (`in_season`), `ALL`, `OF_COVERS`, `Nature` (`numbers`, `with`), `VOICES`, `Touch`, `Sough`, `nature`, `at`, `most`, `by_sides`, `speaks`, `pitch`; `flowing`: `Flowing` (`new`, `beach`, `far`, `fill`), `Voice`, `ALL`, `Nature`, `nature`, `bubble`; `banks`: `Bank`, `reach`, `shore`, `Near` (`only`), `Want`, `near`, `PLACES`, `loud`, `waves`, `heavy`, `SWELL`; `hides`: `Thing` (`middle`, `moved`), `Veil`, `ALL`, `Nature`, `nature`, `past`, `woods`, `through`; desk's `between`: `things`.
 
 Door sum: `69851483`
 
@@ -91,4 +92,4 @@ Timed alone, 2026-12-24, headphones, per cent of one core a point (`sound/exampl
 
 ## State
 
-Works, by its tests, and plays in the game. **The owner has not heard it yet**: [the Audio Tuner](the-audio-tuner.md) has each family in places that let it out, and what they say of it is put right as it comes. No rapids nor falls: the land does not tell how steep a river runs. What hides was heard by tests in made places, not in a world: desk tells its things near, compiled and not tried.
+Works, by its tests, and plays in the game. **The owner has not heard it yet**: [the Audio Tuner](the-audio-tuner.md) has each family in places that let it out, and what they say of it is put right as it comes. What hides was heard by tests in made places, not in a world: desk tells its things near, compiled and not tried.

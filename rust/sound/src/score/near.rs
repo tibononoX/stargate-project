@@ -13,6 +13,7 @@ use crate::hides::{self, Thing, Veil};
 use crate::made::{Drive, Gen, Leaves, River, Sea, Surf};
 use crate::mixer::STREAMS;
 use crate::place::{Around, Way};
+use crate::rapids::BROOK;
 use crate::shore::{Open, Shore};
 use crate::wind::{Spot, gust_at};
 
@@ -139,10 +140,16 @@ impl Hearing {
                 self.bed(RIVER, from, river, |_, seed| Gen::River(River::new(seed, flow, crate::RATE)), [Drive { a: flow, ..Drive::default() }; STREAMS]);
             }
             Some(n) => {
-                let from = beds::along_line(r, |p| if matches!(p.water, Water::River(_)) { 1.0 } else { 0.0 });
-                let db = river - 3.0 + banks::loud(flow) + less[0];
-                let made = |_, seed| Gen::Flowing(Flowing::new((Voice::Brook, n), seed, flow, 0.0, crate::RATE).far());
-                self.bed(RIVER, from, db, made, [Drive { a: flow, ..Drive::default() }; STREAMS]);
+                // (Each reach as loud as it runs; what of it is heard by its bank's places, that much less.)
+                let share = |p: &beds::Patch, far: f32| match p.water {
+                    Water::River(carries) => 10f32.powf(0.1 * (banks::louds(p.run, carries) + if far < banks::RIVERS.0 { less[0] } else { 0.0 })),
+                    _ => 0.0,
+                };
+                let from = beds::along_line_by(r, share);
+                let whites = beds::along_line_by(r, |p, far| share(p, far) * p.run.map_or(BROOK, |w| w.white()));
+                let white = 10f32.powf(0.1 * (whites.db - from.db)).clamp(0.0, 1.0);
+                let made = |_, seed| Gen::Flowing(Flowing::new((Voice::Brook, n), seed, flow, 0.0, crate::RATE).white(white).far());
+                self.bed(RIVER, from, river - 3.0, made, [Drive { a: flow, b: white, ..Drive::default() }; STREAMS]);
             }
         }
     }
@@ -176,7 +183,7 @@ impl Hearing {
             let goes_on = was.filter(|b| b.of == of && self.slots.iter().any(|s| s.ticket == b.ticket.0 && s.playing.is_some() && s.at.is_some_and(|at| at.distance(to) < LEAPS)));
             let ticket = if let Some(b) = goes_on {
                 self.louder(b.ticket, db);
-                self.drive(b.ticket, Drive { a: w.much, b: w.every, ..Drive::default() });
+                self.drive(b.ticket, Drive { a: w.much, b: if w.voice == Voice::Brook { w.white } else { w.every }, ..Drive::default() });
                 b.ticket
             } else {
                 self.leave(was);
@@ -187,7 +194,7 @@ impl Hearing {
                 };
                 let seed = self.nears.whole();
                 let of_it = if row == 0 {
-                    Flowing::new(of, seed, w.much, w.every, crate::RATE)
+                    Flowing::new(of, seed, w.much, w.every, crate::RATE).white(w.white)
                 } else {
                     Flowing::beach(of, (seed, row), w.much, w.every, self.now - f64::from(w.after), crate::RATE)
                 };
