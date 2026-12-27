@@ -61,7 +61,17 @@ impl Driving {
         let Some(folder) = &t.drive else { return Ok(None) };
         let driver = Driver::new(folder, t.who.as_deref())?;
         let folder = driver.folder().into();
-        let seen = Seen { folder, shooting: Shooting::default(), main: Screen::default(), screen: Screen::default(), windows: Vec::new(), hand: Hand::default(), over: Over::default(), grounds: Default::default(), began: Instant::now() };
+        let seen = Seen {
+            folder,
+            shooting: Shooting::default(),
+            main: Screen::default(),
+            screen: Screen::default(),
+            windows: Vec::new(),
+            hand: Hand::default(),
+            over: Over::default(),
+            grounds: Default::default(),
+            began: Instant::now(),
+        };
         Ok(Some(Driving { driver, seen, outs: Vec::new(), ear: Default::default(), said: String::new() }))
     }
     /// A pass of the editor's window, as it was laid out.
@@ -182,7 +192,9 @@ impl Playing<'_> {
         if let WindowEvent::CursorMoved { position: at, .. } = &e
             && !self.seen.hand.held
         {
-            let over = |p: &mut Program, w| p.stands(w).is_some_and(|(_, [l, t, w, h])| egui::Rect::from_min_size(egui::pos2(l, t), egui::vec2(w, h)).contains(egui::pos2(at.x as f32, at.y as f32)));
+            let over = |p: &mut Program, w| {
+                p.stands(w).is_some_and(|(_, [l, t, w, h])| egui::Rect::from_min_size(egui::pos2(l, t), egui::vec2(w, h)).contains(egui::pos2(at.x as f32, at.y as f32)))
+            };
             let on = self.seen.windows.iter().rev().map(|w| w.0).find(|w| over(self.program, *w));
             if on != self.seen.hand.on {
                 self.give(WindowEvent::CursorLeft { device_id });
