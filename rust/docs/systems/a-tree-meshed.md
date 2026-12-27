@@ -3,7 +3,7 @@
 ## Job
 
 A grown tree's corners, in full, at its middle level and at its far one, as today's game makes them: its thick wood one smooth surface, its thin wood tubes, its last shoots twig cards, its leaves cards on them (a crown's sprays, a spire's needles, a tuft's fronds); its bounds, its crown, and the numbers the trees' shader reads of its leaf and its bark.
-**Not its job**: growing its wood ([a tree grown](a-tree-grown.md)); a species' numbers ([a world's species](a-worlds-species.md)); drawing it, its pictures from afar, picking which stand in view (to come: plan, part 06, the trees' steps d to g).
+**Not its job**: growing its wood ([a tree grown](a-tree-grown.md)); a species' numbers ([a world's species](a-worlds-species.md)); drawing it, its pictures from afar, picking which stand in view ([trees drawn](trees-drawn.md)).
 
 ## Owns
 
@@ -36,7 +36,7 @@ Door sum: `ce1c0f8f`
 
 ## In and out
 
-In: a species whole, the tree's number in it, its age (`made`); or a skeleton and what it is made of (`tree_from`). Out: a `Tree`: two lists of corners, twelve 32-bit numbers each (its place, the way it is lit from, its colour or the way its wood runs, its material with a leaf's own number over it, its two own), three corners a triangle; its bark's colour, its crown's middle and half-size, the sphere round it, its leaf's and its bark's numbers. Any thread; nothing kept; some 76 ms a tree with its growing.
+In: a species whole, the tree's number in it, its age (`made`); or a skeleton and what it is made of (`tree_from`). Out: a `Tree`: three lists of corners, twelve 32-bit numbers each (its place, the way it is lit from, its colour or the way its wood runs, its material with a leaf's own number over it, its two own), three corners a triangle; its bark's colour, its crown's middle and half-size, the sphere round it, its leaf's and its bark's numbers. Any thread; nothing kept; some 76 ms a tree with its growing.
 
 ## How it is built
 
@@ -54,11 +54,11 @@ The field is kept in 32 bits and every sum is in today's order, as in the growin
 
 **Its far level** (docs/plant-maker-plan/26; the game's own, none of today's), the last before its pictures: made as the middle one is, within the third number of its `LIMITS`, some two fifths of its triangles: its wood folded on till it strays 12 cm, its sprays under half as many, each longer by as much and further back on its shoot, so that its crown ends where it did (`leaves.rs` `FAR`). A bamboo's has two fifths of its middle one's; a column cactus's is its middle one. Its box is the other two's (`packed.rs`).
 
-**What climbs it** (`Matter.climbers`, [a world's species](a-worlds-species.md); none on a tree of today's). `climbers/lay.rs` lays it after the wood and before the leaves, on the skeleton's joints and what was drawn of them, within 0.17 of the level's triangles (`SHARE`), which the leaves then have less; none on a sapling or a fallen tree, each form from its own age on (ivy half-grown, ropes grown, shelves old). Each thing carries its own number over its material (`mat::ROPE`, `CREEPER`, `CREEPER_FALLS`, `BEARD`, `SHELF`: 64 to 68), so that each standing tree shows its own share ([trees drawn](trees-drawn.md)). The ball counts them at both levels; the crown's box does not.
+**What climbs it** (`Matter.climbers`, [a world's species](a-worlds-species.md); none on a tree of today's). `climbers/lay.rs` lays it after the wood and before the leaves, on the skeleton's joints and what was drawn of them, within 0.17 of the level's triangles (`SHARE`), which the leaves then have less; none on a sapling or a fallen tree, each form from its own age on (ivy half-grown, ropes grown, shelves old). Each thing carries its own number over its material (`mat::ROPE`, `CREEPER`, `CREEPER_FALLS`, `BEARD`, `SHELF`: 64 to 68), so that each standing tree shows its own share ([trees drawn](trees-drawn.md)). The ball counts them at every level; the crown's box does not.
 
 ## What is modular
 
-A kind of leaf: an arm of `Meshing::mesh` and its file. A material: a number in `mat`, and its painting in the trees' shader (to come).
+A kind of leaf: an arm of `Meshing::mesh` and its file. A material: a number in `mat`, and its painting in the trees' shaders ([trees drawn](trees-drawn.md)).
 
 ## What must hold
 
@@ -77,12 +77,12 @@ Some 76 ms a tree on one thread, growing and both levels together (measured over
 
 ## State
 
-2026-12-22: the bamboos (kind 18) are made here, nothing grown: five forms (thicket, giant, thorned, grove, mountain), each of seven ages within its form's aim (`culms.rs`), some 3 ms an age. Their branches are of `mat::BARK`, whose paint reads the bark's twelve numbers: a bamboo's twelve mean its nodes, so that paint must not read them for one.
+Called by the game. Every tree of a world is made here by its world's gravity, each species at its seven ages (`made_in`, asked by `desk/src/pool.rs`); the Ascended Editor's trees the same (`ascended/src/families/trees.rs`). Their shaders, their drawing and their pictures from afar are [trees drawn](trees-drawn.md). `made`, with no gravity, is called by tests alone.
 
-2026-12-23: a standing tree's roots go on into the ground (`root_ends`, ticket 108): their ends, 12 cm down, hung in the air on a slope's downhill side. Each has a piece more from its very end, as thick, a straight taper nearly upright, as deep as it lies far out (a knee in it came out of steep ground beside the root), all of it under level ground, so nothing changes there. Laid apart, first in each level (`Tree::ends`, their corners), over `LIMITS`: 70 triangles in full, 40 at the middle level; its wood, its leaves, its bounds and its pictures' fit are as without them.
+The bamboos (kind 18) are made here, nothing grown: five forms (thicket, giant, thorned, grove, mountain), each of seven ages within its form's aim (`culms.rs`), some 3 ms an age. Their branches are of `mat::BARK`, whose paint reads the bark's twelve numbers: a bamboo's twelve mean its nodes, so that paint does not read them for one (`draw/shaders/culms.wgsl`, `culmTwig`).
 
-2026-12-22: the plank roots are the Rust game's own, no longer today's (the owner: "their trunk's base is doubled and spiky", "reshape the plank roots in Rust"): stood round the trunk's own middle (round the model's, they met beside a trunk that stands off it, two of them a pointed cone), some 4.5 m high at the most (7.5), a wedge a third of the trunk's width where it meets it, their top edge a fuller curve (`planks`). A tree on plank roots is meshed otherwise than today's since.
+A standing tree's roots go on into the ground (`root_ends`, ticket 108). Each has a piece more from its very end, as thick, a straight taper nearly upright, as deep as it lies far out, all of it under level ground. Laid apart, first in each level (`Tree::ends`, their corners), over `LIMITS`: 70 triangles in full, 40 at the middle level and at the far one; its wood, its leaves, its bounds and its pictures' fit are as without them.
 
-2026-12-22: the column cacti (kind 12) are made here, nothing grown: five forms (saguaro, cardon, organ pipe, tree cactus, woolly), each a ribbed tube of rings whose ribs follow its girth one at a time, spines a fin on the crests (mat 35), its middle level a painted smooth tube, a dead one a cage of its ribs' wood; each age within its form's aim (`ribbed.rs`).
+The plank roots are the Rust game's own: stood round the trunk's own middle, some 4.5 m high at the most, a wedge a third of the trunk's width where it meets it, their top edge a fuller curve (`planks`).
 
-Written on 2026-12-20. Not yet called by the game: the trees' shaders, their drawing and their pictures from afar come next (plan, part 06, steps d to g).
+The column cacti (kind 12) are made here, nothing grown: five forms (saguaro, cardon, organ pipe, tree cactus, woolly), each a ribbed tube of rings whose ribs follow its girth one at a time, spines a fin on the crests (mat 35), its middle level a painted smooth tube, a dead one a cage of its ribs' wood; each age within its form's aim (`ribbed.rs`).
