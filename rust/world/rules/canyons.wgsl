@@ -83,12 +83,16 @@ fn canyonWalls_(q: vec3f, d: vec3f, high: f32, over: f32, px: f32) -> f32 {
   // (Bays and buttresses, a house's to a tower's size; none where one pair gives way to the next. A bay is a gully the falling stones have cut: what fell lies under it.)
   let mid: f32 = 4.0 * u * (1.0 - u);
   let bay: f32 = smoothstep(0.42, 0.74, sheetSoft_(p, 27, 7306).x);
-  let turns: f32 = 0.24 * (sheetSoft_(p, 17, 7302).x - 0.5);
+  let turn_: f32 = sheetSoft_(p, 17, 7302).x;
+  let turns: f32 = 0.24 * (turn_ - 0.5);
+  // (A metre out from its wall in that height too: more where it turns fast. By the slope alone a heap stood three times as steep as loose stones lie, and was taken for rock.)
+  let by_: vec2f = 0.24 * mid * (vec2f(sheetSoft_(p + vec2f(6.0, 0.0), 17, 7302).x, sheetSoft_(p + vec2f(0.0, 6.0), 17, 7302).x) - turn_) / 6.0;
+  let out_: f32 = length(vec3f(by_, one_));
   // (Great slabs side by side, each its own way out: flat faces and sharp corners, where a soft noise alone made round towers.)
   let slab: f32 = 8.0 * canyonSlab_(p) * (1.0 - lost(px, 12.0));
   let at: f32 = u + mid * turns + min(1.0, 1.5 * mid) * one_ * (slab - 6.0 * bay);
   // (Never under one and a half of the land's points across, more from far off: under that a point is on its top or at its foot, and both its edges were a row of teeth.)
-  let face: f32 = max(CANYON_FACE_, (1.6 + 0.9 * smoothstep(3.0, 9.0, px)) * px * one_);
+  let face: f32 = max(CANYON_FACE_, (1.6 + 0.9 * smoothstep(3.0, 9.0, px)) * px * out_);
   // (Its lip in pieces, some sunk, some gone, and let down over a bay: never one height for long.)
   let near_: f32 = 1.0 - lost(px, 9.0);
   let broken: f32 = near_ * (0.08 * smoothstep(0.5, 0.75, sheetSoft_(p, 97, 7305).x) + 0.05 * bay);
@@ -101,9 +105,11 @@ fn canyonWalls_(q: vec3f, d: vec3f, high: f32, over: f32, px: f32) -> f32 {
   let tall: f32 = hard * thick * CANYON_BED_;
   let wall: f32 = (lip - CANYON_SLOPE_.y) * rise;
   // (The heap under a bay: a third of the wall high against it, as steep as loose stones lie, thinning out down the slope.)
-  let most: f32 = 0.36 * bay * (lip - CANYON_SLOPE_.y) * tall * (1.0 - lost(px, 30.0));
-  let e: f32 = clamp(1.0 - 0.60 * max(foot - at, 0.0) / one_ / max(most, 0.01), 0.0, 1.0);
-  let heap: f32 = most * e * sqrt(sqrt(e));
+  let most: f32 = 0.32 * bay * (lip - CANYON_SLOPE_.y) * tall * (1.0 - lost(px, 30.0));
+  let run: f32 = (foot - at) / out_;
+  let e: f32 = clamp(1.0 - 0.45 * max(run, 0.0) / max(most, 0.01), 0.0, 1.0);
+  // (On up against the wall: with a level top it was a ledge of grass half-way up.)
+  let heap: f32 = most * e * sqrt(sqrt(e)) + smoothstep(1.5, 4.0, most) * 0.5 * clamp(-run, 0.0, 6.0);
   canyonFell_ = much * smoothstep(1.5, 4.0, most) * smoothstep(0.0, 0.12, e) * smoothstep(1.0, -1.0, wall * tall - heap);
   let to: f32 = CANYON_SLOPE_.y * below * mix(0.55, 1.0, below) + max(wall, heap / tall) + (1.0 - lip) * above;
   return max(much * tall * (to - u), -0.6 * over);
