@@ -7,8 +7,10 @@ use sim::aboard::{REACH, ShipPart, aboard_at, does_to};
 use sim::dhd_use::{Book, Eye, Near, Size, Spot, What, dhd_hint, idle, part_on, way_at};
 use sim::seated::{flies_from, pilot, places};
 use sim::ship::{LONG, WIDE};
+use sim::teltak::Part;
 
 use super::by_gate::aside;
+use super::things::{TELTAK, named_hull};
 use crate::boarding::parked_of;
 use crate::flown::Flown;
 
@@ -23,6 +25,7 @@ pub fn states(f: &Flown) -> Vec<State> {
     let mut all = vec![("you".into(), doing(f))];
     all.extend(use_key(f).map(|(key, does, _)| (key, does)));
     all.extend(jumper(f).into_iter().map(|(name, is)| (name.to_string(), is)));
+    all.extend(hull(f).into_iter().map(|(part, is)| (named_hull(part).to_string(), is)));
     all.extend(gate(f).map(|is| ("the gate".into(), is)));
     all.extend(book(f).map(|open| ("the address book".into(), if open { "open" } else { "shut" }.into())));
     all
@@ -55,6 +58,11 @@ pub fn told(f: &Flown, caught: bool) -> String {
         if !told.is_empty() {
             out += &format!("\nthe jumper: {}", told.join("; "));
         }
+    }
+    if let Some((_, _, stands)) = f.landed_here() {
+        let (far, right) = aside(here(f), f.yaw(), [stands.at[0], stands.at[2]]);
+        let parts: Vec<String> = hull(f).into_iter().map(|(p, is)| format!("{} {is}", if p == Part::Hatch { "hatch" } else { "hold door" })).collect();
+        out += &format!("\n{TELTAK}: {far:.1} m, {}; {}", turned(right), parts.join(", "));
     }
     for (name, to) in super::by_gate::stands(f).into_iter().filter(|(name, _)| *name != "the jumper") {
         let (far, right) = aside(here(f), f.yaw(), [to[0], to[2]]);
@@ -153,6 +161,11 @@ fn jumper(f: &Flown) -> Vec<(&'static str, String)> {
     }
     all
 }
+/// The Tel'tak's hatch and its hold's door, where it stands.
+fn hull(f: &Flown) -> Vec<(Part, String)> {
+    let Some((_, doors, _)) = f.landed_here() else { return Vec::new() };
+    [Part::Hatch, Part::Door].map(|p| (p, going(doors.goes(p), ["shut", "shutting", "opening", "open"]))).into()
+}
 /// What goes from 0 to 1: `at` one end, on its way back, on its way there, at the other.
 fn going([at, to]: [f64; 2], names: [&str; 4]) -> String {
     // (At rest to the last hair: till then its ramp is a plate on its way, which one walks onto nowhere.)
@@ -180,6 +193,7 @@ pub fn use_key(f: &Flown) -> Option<(String, String, Option<f64>)> {
         return None;
     }
     let (does, off) = match looked(f) {
+        None if f.landed_says().is_some() => (f.landed_says().unwrap_or_default().to_lowercase(), None),
         Some((part, off)) if off <= REACH => (acts(f, part), Some(off)),
         looked => match (dhd(f), looked) {
             (Some(does), _) => (does, None),

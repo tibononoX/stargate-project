@@ -1,0 +1,228 @@
+//! The Tel'tak as one who walks meets it, landed (docs/TELTAK_PLAN.md, T5): worked out from its own triangles as the jumper is (`jumper::solid`), in its own frame, m. What
+//! never moves, in columns (a camera's way through it) and in boxes one bumps into; what one stands on, its rooms' floors at their own height, the top of whatever has room
+//! over it; its hatch's leaves and its hold's door's at so many steps of their way. All of it kept by the metre it is in: a hull this big is tens of thousands of boxes, one
+//! by it meets some hundreds. And its hull as posts, coarsely, for what flies by. Pure.
+use super::bulkhead;
+use super::hatch::{MIDDLE, OUT, WITHIN};
+use super::moves::{Moves, place_of};
+use super::room::{AFT, FLOOR, STAIR, STEP, UP, section};
+use super::shape::{placed, told};
+use crate::jumper::hull::Jumper;
+use crate::jumper::mesh::STRIDE;
+use crate::jumper::pods::{Place, put};
+use crate::jumper::solid::{Cells, Floor, Solid, boxes_told, cells_of, tops_told};
+
+/// How finely the heights of its boxes and of its tops are told, m: each by more, a curved hull is a box a column.
+const ROUND: f64 = 0.06;
+/// Over its floor by no more than this, m, a thing is stepped onto; lower over it than one stands and so much more, it is a wall down to it, as in the jumper
+/// (`sim::aboard::low_of`): nobody is made to crouch by a beam's corner.
+const STEPS: f64 = 0.22;
+const TALL: f64 = 1.84;
+const CLEARS: f64 = 0.1;
+/// What lies within so much over its floor is the floor's, m.
+const ON_FLOOR: f64 = 0.12;
+/// How far its rooms go forward: to where the floor turns up under the windshield, in the unit.
+const FORE: f64 = 5.6;
+/// How many steps its leaves are told at, from shut to open.
+pub const STAGES: usize = 8;
+/// How far apart its posts stand, and how wide each is, m.
+const APART: f64 = 1.6;
+const POST: f64 = 1.0;
+
+/// Things kept by the metre their least corner is in, none wider than one.
+#[derive(Clone, Debug)]
+pub struct Spread<T> {
+    x0: f64,
+    z0: f64,
+    nx: usize,
+    nz: usize,
+    at: Vec<u32>,
+    all: Vec<T>,
+}
+/// What lies over a place: its plan, and it cut to a smaller one.
+pub trait Lies: Copy {
+    fn plan(&self) -> [f64; 4];
+    fn cut(self, plan: [f64; 4]) -> Self;
+}
+impl Lies for Solid {
+    fn plan(&self) -> [f64; 4] {
+        [self.x0, self.x1, self.z0, self.z1]
+    }
+    fn cut(self, [x0, x1, z0, z1]: [f64; 4]) -> Solid {
+        Solid { x0, x1, z0, z1, ..self }
+    }
+}
+impl Lies for Floor {
+    fn plan(&self) -> [f64; 4] {
+        [self.x0, self.x1, self.z0, self.z1]
+    }
+    /// (Its tops alone are cut, that are level.)
+    fn cut(self, [x0, x1, z0, z1]: [f64; 4]) -> Floor {
+        Floor { x0, x1, z0, z1, ..self }
+    }
+}
+impl<T: Lies> Spread<T> {
+    fn of(things: Vec<T>) -> Spread<T> {
+        let cut = |[a, b]: [f64; 2]| {
+            let n = (b - a).ceil().max(1.0) as usize;
+            (0..n).map(move |k| [a + (b - a) * k as f64 / n as f64, a + (b - a) * (k + 1) as f64 / n as f64])
+        };
+        let mut all: Vec<T> = Vec::with_capacity(things.len());
+        for t in things {
+            let [x0, x1, z0, z1] = t.plan();
+            all.extend(cut([x0, x1]).flat_map(|x| cut([z0, z1]).map(move |z| t.cut([x[0], x[1], z[0], z[1]]))));
+        }
+        let (mut lo, mut hi) = ([f64::INFINITY; 2], [f64::NEG_INFINITY; 2]);
+        for [x0, _, z0, _] in all.iter().map(Lies::plan) {
+            (lo, hi) = ([lo[0].min(x0), lo[1].min(z0)], [hi[0].max(x0), hi[1].max(z0)]);
+        }
+        if all.is_empty() {
+            return Spread { x0: 0.0, z0: 0.0, nx: 0, nz: 0, at: vec![0], all };
+        }
+        let [nx, nz] = [0, 1].map(|k| (hi[k] - lo[k]).floor() as usize + 1);
+        let of = |t: &T| {
+            let [x0, _, z0, _] = t.plan();
+            (z0 - lo[1]).floor() as usize * nx + (x0 - lo[0]).floor() as usize
+        };
+        all.sort_by_key(of);
+        let mut at = vec![0u32; nx * nz + 1];
+        for t in &all {
+            at[of(t) + 1] += 1;
+        }
+        for k in 0..nx * nz {
+            at[k + 1] += at[k];
+        }
+        Spread { x0: lo[0], z0: lo[1], nx, nz, at, all }
+    }
+    pub fn all(&self) -> &[T] {
+        &self.all
+    }
+    /// Those that reach within `reach` m of a place, across and along.
+    pub fn near(&self, [x, z]: [f64; 2], reach: f64) -> impl Iterator<Item = &T> + '_ {
+        let rows = |at: f64, from: f64, n: usize| {
+            let k = |v: f64| (v - from).floor().clamp(0.0, n as f64) as usize;
+            [k(at - reach - 1.0), k(at + reach + 1.0)]
+        };
+        let ([a, b], [from, to]) = (rows(x, self.x0, self.nx), rows(z, self.z0, self.nz));
+        let row = move |j: usize| self.all[self.at[j * self.nx + a] as usize..self.at[j * self.nx + b] as usize].iter();
+        (from..to).flat_map(row).filter(move |t| {
+            let [x0, x1, z0, z1] = t.plan();
+            x1 > x - reach && x0 < x + reach && z1 > z - reach && z0 < z + reach
+        })
+    }
+}
+
+/// All of it as one meets it, landed, its hatch's housing out.
+#[derive(Clone, Debug)]
+pub struct HullSolid {
+    pub cells: Cells,
+    pub fixed: Spread<Solid>,
+    pub tops: Spread<Floor>,
+    pub floors: Vec<Floor>,
+    /// Its hatch's leaves and its hold's door's, shut first, open last.
+    pub hatch: Vec<Vec<Solid>>,
+    pub door: Vec<Vec<Solid>>,
+    /// Its hull as posts: where each stands, x and z, how high its top is, how wide it is.
+    pub posts: Vec<([f64; 2], f64, f64)>,
+}
+/// Triangles where a part of it is.
+fn moved(data: &[f32], place: &Place) -> Vec<f32> {
+    let mut to = data.to_vec();
+    for c in to.chunks_exact_mut(STRIDE) {
+        let at = put(place, [0, 1, 2].map(|k| f64::from(c[k])));
+        (c[0], c[1], c[2]) = (at[0] as f32, at[1] as f32, at[2] as f32);
+    }
+    to
+}
+/// How high the floor is there of what one walks in, its rooms and its hatch's way in, m; none: it is not in them.
+pub fn floor_in([x, z]: [f64; 2]) -> Option<f64> {
+    let [u, _, w] = told([x, 0.0, z]);
+    let high = |y: f64| Some(placed([0.0, y, 0.0])[1]);
+    if (AFT..FORE).contains(&w) {
+        let s = section(w);
+        if u.abs() < s[0][0].max(s[1][0]) {
+            return high(if w < STAIR {
+                FLOOR
+            } else if w < STEP {
+                0.5 * (FLOOR + UP)
+            } else {
+                UP
+            });
+        }
+    }
+    ((-OUT..0.0).contains(&u) && (w - MIDDLE).abs() < WITHIN[1][0]).then(|| high(FLOOR)).flatten()
+}
+/// A box of its floor between two corners of its plan, in the unit, so high.
+fn level([x0, x1]: [f64; 2], [z0, z1]: [f64; 2], y: f64) -> Floor {
+    let ([x0, y, z0], [x1, _, z1]) = (placed([x0, y, z0]), placed([x1, y, z1]));
+    Floor { x0, x1, z0, z1, top0: y, top1: y }
+}
+/// Its floors: its hold's and its pod room's, one; the way in, as wide as its sill; the step up; its cockpit's.
+fn floors() -> Vec<Floor> {
+    let (hold, cockpit) = (section(AFT)[0][0], section(STEP + 0.01)[0][0]);
+    let sill = WITHIN[2][0];
+    vec![
+        level([-hold, hold], [AFT, STAIR], FLOOR),
+        level([-OUT, -hold + 0.05], [MIDDLE - sill, MIDDLE + sill], FLOOR),
+        level([-cockpit, cockpit], [STAIR, STEP], 0.5 * (FLOOR + UP)),
+        level([-cockpit, cockpit], [STEP, FORE], UP),
+    ]
+}
+/// What of a run is in one's way: over a floor of its own, what hangs lower than one stands goes down to it, what hangs higher lets one by.
+fn hangs(at: [f64; 2], [from, to]: [f64; 2]) -> [f64; 2] {
+    match floor_in(at) {
+        Some(fl) if from > fl + STEPS && from < fl + TALL => [fl, to],
+        // (Rounded out after, it still does.)
+        Some(fl) if from >= fl + TALL => [from.max(fl + TALL + CLEARS + ROUND), to.max(fl + TALL + CLEARS + ROUND)],
+        _ => [from, to],
+    }
+}
+/// The boxes of some of its parts, its leaves so far open.
+fn leaves(j: &Jumper, of: impl Fn(Moves) -> bool, open: f64) -> Vec<Solid> {
+    let data: Vec<f32> = j.moved.iter().filter(|m| of(m.what)).flat_map(|m| moved(&m.data, &place_of(m.what, 0.0, open, open))).collect();
+    boxes_told(&cells_of(&data, [f64::NEG_INFINITY, f64::INFINITY]), ROUND, |at, run| Some(hangs(at, run)))
+}
+/// Its hull as posts, one wherever there is some of it, as high as its highest there.
+fn posts(c: &Cells) -> Vec<([f64; 2], f64, f64)> {
+    let (long, wide) = (c.nz as f64 * 0.04, c.nx as f64 * 0.04);
+    let many = |far: f64| ((far / APART).ceil() as i32).max(1);
+    let (nx, nz) = (many(wide), many(long));
+    (0..nx * nz)
+        .filter_map(|k| {
+            let [x, z] = [c.x0 + (f64::from(k % nx) + 0.5) * wide / f64::from(nx), c.z0 + (f64::from(k / nx) + 0.5) * long / f64::from(nz)];
+            let mut high = f64::NEG_INFINITY;
+            for a in -2..=2 {
+                for b in -2..=2 {
+                    high = c.runs_at(x + 0.15 * f64::from(a), z + 0.15 * f64::from(b)).last().map_or(high, |t| high.max(f64::from(*t)));
+                }
+            }
+            high.is_finite().then_some(([x, z], high, POST))
+        })
+        .collect()
+}
+/// Worked out from its model (one of its two finest levels, that have its rooms).
+pub fn solid_of(j: &Jumper) -> HullSolid {
+    let still = |m: Moves| !matches!(m, Moves::Leaf(_) | Moves::Door(_));
+    let mut data: Vec<f32> = [&j.outside, &j.fore, &j.glass].into_iter().flatten().copied().collect();
+    data.extend(j.moved.iter().filter(|m| still(m.what)).flat_map(|m| moved(&m.data, &place_of(m.what, 0.0, 0.0, 0.0))));
+    let cells = cells_of(&data, [f64::NEG_INFINITY, f64::INFINITY]);
+    let fixed = Spread::of(boxes_told(&cells, ROUND, |at, run| Some(hangs(at, run))));
+    // (Its rooms' floors are their own; what is on them has its top.)
+    let tops = Spread::of(tops_told(&cells, ROUND, |at, top| floor_in(at).is_none_or(|fl| top > fl + ON_FLOOR)));
+    let stages = |of: fn(Moves) -> bool| (0..=STAGES).map(|k| leaves(j, of, k as f64 / STAGES as f64)).collect();
+    let posts = posts(&cells);
+    HullSolid { cells, fixed, tops, floors: floors(), hatch: stages(|m| matches!(m, Moves::Leaf(_))), door: stages(|m| matches!(m, Moves::Door(_))), posts }
+}
+/// Which of those steps its leaves are at, so far open: open, only once they are.
+pub fn stage(open: f64) -> usize {
+    (open.clamp(0.0, 1.0) * STAGES as f64).floor() as usize
+}
+/// Where its hatch's leaves are looked at, and its hold's door: a box of its own frame each, least corner and greatest.
+pub fn used() -> [[[f64; 3]; 2]; 2] {
+    let (hatch, door) = ([WITHIN[1][0], WITHIN[0][1]], bulkhead::DOOR);
+    let of = |a: [f64; 3], b: [f64; 3]| [placed(a), placed(b)];
+    [
+        of([-OUT - 0.03, FLOOR, MIDDLE - hatch[0]], [-OUT + 0.24, hatch[1], MIDDLE + hatch[0]]),
+        of([door[0], FLOOR, bulkhead::AT - 0.08], [door[1], bulkhead::DOOR_HIGH, bulkhead::AT + 0.08]),
+    ]
+}

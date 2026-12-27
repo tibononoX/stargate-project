@@ -20,11 +20,11 @@ use base::sums::atan2;
 pub const MIDDLE: f64 = 1.2;
 const FACE: [P2; 3] = [[0.30, -0.15], [0.68, -0.635], [0.46, -1.765]];
 const INNER: [P2; 3] = [[0.265, -0.187], [0.62, -0.645], [0.418, -1.752]];
-const WITHIN: [P2; 3] = [[0.235, -0.215], [0.57, LEDGE], [0.375, FLOOR]];
+pub(super) const WITHIN: [P2; 3] = [[0.235, -0.215], [0.57, LEDGE], [0.375, FLOOR]];
 const REAR: [P2; 3] = [[0.36, -0.15], [0.94, -0.65], [0.65, -1.765]];
 /// How far out its face stands, up to its shoulders; how far back that leans over them, by its top; where its back is, a hair within the bay's wall; how far in it slides,
 /// its face then behind the panels, its back by the rooms' wall.
-const OUT: f64 = 2.90;
+pub(super) const OUT: f64 = 2.90;
 const LEAN: f64 = 0.20;
 const HIND: f64 = BACK - 0.02;
 pub const SLIDES: f64 = 0.64;

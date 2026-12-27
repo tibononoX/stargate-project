@@ -76,6 +76,7 @@ impl Flown {
         self.hull_lies();
         let moves = self.board(a, BEAT);
         self.power = self.power.beat((self.pilots(), self.ship.as_ref().is_some_and(|s| s.flying.ship.on)), BEAT);
+        self.landed_beat(a, BEAT);
         self.seats(a);
         let sitting = self.boarding.as_ref().and_then(|b| b.sitting.as_ref());
         let (pilots, place, eye) = (self.pilots(), sitting.map_or_else(sim::seated::pilot, |s| s.place), sitting.and_then(|s| s.eye));
@@ -204,7 +205,7 @@ impl Flown {
         }
         let a = &self.led_way(BEAT).map_or(*a, |foot| Asked { foot, pace: 0, ..*a });
         let Some(squares) = self.made.squares() else { return };
-        let place = self.over.place().clone();
+        let (place, feet) = (self.over.place().clone(), self.feet_by());
         let forest = (!self.bare).then_some(&self.forest);
         // (The gate's own where the chart is its: its event horizon a wall till its wormhole is calm.)
         let wormhole = self.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.moves).and_then(|m| m.wormhole);
@@ -218,10 +219,11 @@ impl Flown {
             let (stands, by) = self.walking.meets(&now, [x, self.at.y - crate::walking::EYES, z]);
             b.ground(stands, by)
         });
+        let hull = self.landed.met(place.mapped.facts.which, feet);
         self.walking.motion = self.motion;
         self.walking.map_open(a.map);
         self.walking.soft = self.controls.looks.soft;
-        self.at = self.walking.step((&place, squares, &mut self.over.under), (forest, ship, gate), &self.at, &asked, BEAT);
+        self.at = self.walking.step((&place, squares, &mut self.over.under), (forest, (ship, hull), gate), &self.at, &asked, BEAT);
         for print in std::mem::take(&mut self.walking.prints).into_iter().flatten() {
             let print = Track { at: self.when.time / 1000.0, lasts: self.lasts_there(print.way), ..print };
             self.tracks.of(place.mapped.facts.which).leave(print, place.globe.radius);

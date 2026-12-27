@@ -54,7 +54,7 @@ The person one plays, as Play in 3D has him (or her: `?who=woman`): the model re
 
 **Door**: `forms::person`: `FIGURES`, `pack::unpacked`, `model::{read_model, model_of, Model, BUFFER, STRIDE, MOST_JOINTS}`, `skin::{skin_of, skin_into, Skinning, carried}`, `pose::{posed, Posed, Hold, Arm, Grip, FootAt}`, `skeleton::{BONES, bone, parent, bone_of}`, `math`; `sim::person`: `motion::{motion_of, Motion}`, `style`, `holds::{MAN, WOMAN, manner_of}`, `recorded::JOGS`, `body::{walker_at, walker_again, walked, shifted, driven, point_of, Walker, Who}`, `told::{Room, By, Use, Seen, shown, person, Step}`; `draw::person`: `put`, `BLOCK`, `JOINTS`, `Scene::person_put`, `person_has`, `person_told`, `person_cast` (onto one of the suns' maps); `desk::personed`: `Personed` (`new`, `drive`, `walk`, `head` (on the chart), `own_head` (where he is reckoned, aboard the jumper: [play](play.md)), `footing`, `outline` (his limbs in the plane of a gate's water: [through the gate's water](through-the-water.md)), `left` (where a foot that has just left the ground had stood, its boot at its flattest as drawn: its print, [play](play.md)' `tracks`), `stood`, `sat`, `beat`, `triangles`).
 
-Door sum: `2883a3e0`
+Door sum: `3d2b06a9`
 
 ## In and out
 
@@ -62,7 +62,7 @@ In: a figure's two files (its model, its recorded motion: bytes; the program has
 
 ## How it is built
 
-A frame as today's: the mover the rules move is first `driven` by the body (a push, a carry), then the body is `walked` after it: the recording whose legs are most like his now and whose way ahead is most like what is asked goes on from there, a little faster or slower; a foot on the ground stays; from one way of moving to another what differs is eased out. The skin is made from the pose, from a far origin if he is drawn from one. His draws today: his own shadow's picture, the depths that hide the kawoosh and the gate's lights, and the view (not through his own eyes). Here his program (translated, block `prs`) is drawn among the things, so what is nearer hides him and he hides the kawoosh behind him as the rest does; his shadow goes into the sun's near map as the gate's; his own shadow picture and the gate lights' depth are not used. The program walks him with the rules (`desk::walking`): the rules' mover first driven by his legs, then moved, then his body walked after it.
+A frame as today's: the mover the rules move is first `driven` by the body (a push, a carry), then the body is `walked` after it: the recording whose legs are most like his now and whose way ahead is most like what is asked goes on from there, a little faster or slower; a foot on the ground stays; from one way of moving to another what differs is eased out. The skin is made from the pose, from a far origin if he is drawn from one. His draws today: his own shadow's picture, the depths that hide the kawoosh and the gate's lights, and the view (not through his own eyes). Here his program (translated, block `prs`) is drawn among the things, so what is nearer hides him and he hides the kawoosh behind him as the rest does; his shadow goes into the sun's near map as the gate's; his own shadow picture and the gate lights' depth are not used. The program walks him with the rules (`desk::walking`): the rules' mover first driven by his legs, then moved, then his body walked after it. His light within a ship is that ship's: `Aboard` (none, the jumper, [the Tel'tak](the-teltak.md)), told as `u_there` 1, 2, 3.
 
 ## What is modular
 

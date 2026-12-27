@@ -49,6 +49,18 @@ impl ShipMet<'_> {
         ship_room(self.solid, &self.now.moving, &self.ground.parked, from, way, far)
     }
 }
+/// The Tel'tak by the gate as who walks near it meets it (`desk::landed`): what he stands on and bumps into, and what stops a camera behind him.
+#[derive(Clone, Copy)]
+pub struct HullMet<'a> {
+    pub solids: &'a [Solid],
+    pub blocks: &'a [Solid],
+    pub(crate) by: (&'a forms::teltak::solid::HullSolid, &'a sim::teltak::Doors, &'a sim::teltak::Stands),
+}
+impl HullMet<'_> {
+    pub fn room(&self, from: [f64; 3], way: [f64; 3], far: f64) -> f64 {
+        sim::teltak::room(self.by.0, self.by.1, self.by.2, from, way, far)
+    }
+}
 /// What of its floors one walks on: not its tops, the last of them.
 fn walked<'a>(now: &'a Now, solid: &ShipSolid) -> &'a [Floor] {
     &now.floors[..now.floors.len() - solid.tops.len()]
@@ -78,24 +90,28 @@ fn solid_made() -> ShipSolid {
     solid_of(&make_jumper(&SHAPE, 0), STANDS, down())
 }
 /// That made ahead, kept till it is taken.
-pub struct Readied {
-    asked: Option<base::jobs::Asked<ShipSolid>>,
-    made: Option<ShipSolid>,
+pub struct Readied<T = ShipSolid> {
+    asked: Option<base::jobs::Asked<T>>,
+    made: Option<T>,
+    makes: fn() -> T,
 }
 /// Asked of the jobs as a world is made.
 impl From<&base::jobs::Pool> for Readied {
     fn from(pool: &base::jobs::Pool) -> Readied {
-        Readied { asked: Some(pool.ask(base::jobs::Need::Ahead, |_| solid_made())), made: None }
+        Readied::of(pool, solid_made)
     }
 }
-impl Readied {
+impl<T: Send + 'static> Readied<T> {
+    pub fn of(pool: &base::jobs::Pool, makes: fn() -> T) -> Readied<T> {
+        Readied { asked: Some(pool.ask(base::jobs::Need::Ahead, move |_| makes())), made: None, makes }
+    }
     /// Taken once made: none while it is being made; made here if it could not be there, or was taken already.
-    pub fn take(&mut self) -> Option<ShipSolid> {
+    pub fn take(&mut self) -> Option<T> {
         self.look();
         if self.asked.is_some() {
             return None;
         }
-        Some(self.made.take().unwrap_or_else(solid_made))
+        Some(self.made.take().unwrap_or_else(self.makes))
     }
     /// Waited for, by whoever waits for all of a world.
     pub fn wait(&mut self) {

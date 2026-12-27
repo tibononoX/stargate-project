@@ -32,6 +32,7 @@ pub mod ship;
 pub mod skyline;
 pub mod space;
 pub mod struck;
+pub mod teltak;
 pub mod torch;
 pub mod tracks;
 pub mod trip;

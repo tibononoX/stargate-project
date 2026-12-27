@@ -18,6 +18,7 @@ mod pod_room;
 pub mod room;
 pub mod shape;
 pub mod sheet;
+pub mod solid;
 
 use crate::jumper::hull::{Jumper, Window, span};
 use crate::jumper::mesh::{Level, Mesh, STRIDE, add, cross, dot, mat, mul, sub, unit};

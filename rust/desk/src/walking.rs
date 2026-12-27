@@ -13,7 +13,7 @@ use sim::rig::{Ask, Eye, RIG, Rig, View, Who, eye_for, rigged};
 use world::moment::{At, Chart, Under};
 use world::worlds::{Placed, Squares};
 
-use crate::boarding::ShipMet;
+use crate::boarding::{HullMet, ShipMet};
 
 /// An eye on foot is so high over its feet, m (today's `bob.ts`); crouched, so much lower.
 pub const EYES: f64 = 1.68;
@@ -75,6 +75,8 @@ pub struct Walking {
     gathered: [f64; 2],
     met: crate::underfoot::Met,
     joined: Vec<Solid>,
+    /// What of the two ships he may stand on, gathered with them.
+    floors: Vec<Solid>,
     /// Whether he is in the place behind a gate's water: its walls stop him.
     pub within: bool,
     /// His body, once his figure is read.
@@ -133,8 +135,8 @@ impl Walking {
     }
     fn with(person: Option<crate::personed::Personed>) -> Walking {
         /// Room from the start for so many things met round one: a list that grows as one walks asks for memory in the midst of a frame.
-        const MET: usize = 1024;
-        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::with_capacity(MET), within: false, person, rig: None, view: View::Eyes, drawn: None, done: Default::default(), prints: [None; 2], bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
+        const MET: usize = 3072;
+        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::with_capacity(MET), floors: Vec::with_capacity(MET), within: false, person, rig: None, view: View::Eyes, drawn: None, done: Default::default(), prints: [None; 2], bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
     }
 }
 impl Walking {
@@ -294,7 +296,8 @@ impl Walking {
     }
     /// What he meets round there, gathered again once he has gone a metre, or the chart was laid anew: the rocks, stumps and trunks within reach;
     /// with what of the gate stands there (`gate`: its event horizon a wall), and the jumper's, in the room they had. Aboard, the jumper's alone.
-    fn gathers(&mut self, (forest, ship, gate): (Option<&crate::forest::Forest>, Option<&ShipMet<'_>>, Option<bool>), (place, chart): (&Placed, &Chart), [x, z]: [f64; 2]) {
+    /// And the Tel'tak's with them (`hull`).
+    fn gathers(&mut self, (forest, (ship, hull), gate): (Option<&crate::forest::Forest>, (Option<&ShipMet<'_>>, Option<HullMet<'_>>), Option<bool>), (place, chart): (&Placed, &Chart), [x, z]: [f64; 2]) {
         let ashore = self.aboard.is_none();
         if let Some(forest) = forest.filter(|_| ashore && !((self.gathered[0] - x).abs() < 1.0 && (self.gathered[1] - z).abs() < 1.0)) {
             self.gathered = [x, z];
@@ -302,7 +305,9 @@ impl Walking {
             forest.trunks(place, chart, [x, z], NEAR_ROCKS + 1.5, |x, z, r, foot| self.met.post(x, z, r, foot));
         }
         self.joined.clear();
-        self.joined.extend(self.met.blocks.iter().filter(|_| ashore).chain(ship.map_or(&[][..], |g| &g.ground.blocks)).cloned());
+        self.joined.extend(self.met.blocks.iter().filter(|_| ashore).chain(ship.map_or(&[][..], |g| &g.ground.blocks)).chain(hull.map_or(&[][..], |h| h.blocks)).cloned());
+        self.floors.clear();
+        self.floors.extend(ship.map_or(&[][..], |g| &g.ground.solids).iter().chain(hull.map_or(&[][..], |h| h.solids)).cloned());
         if let Some(shut) = gate.filter(|_| ashore) {
             sim::met::gate_built(shut, &mut self.joined);
             if self.within {
@@ -415,10 +420,10 @@ impl Walking {
     /// stands on the chart (its own), and its wormhole not calm yet: what of it stops him (`sim::met::gate_built`); `asked`: the way he is asked
     /// to go as he faces (to his right, back), how fast, a jump, a crouch. Aboard the jumper all of it is reckoned in that, as if it stood level
     /// (`boards`), the land under it too, nothing else of the world met.
-    pub fn step(&mut self, (place, squares, under): (&Placed, &Squares, &mut Under), (forest, ship, gate): (Option<&crate::forest::Forest>, Option<ShipMet<'_>>, Option<bool>), at: &At, asked: &Input, s: f64) -> At {
+    pub fn step(&mut self, (place, squares, under): (&Placed, &Squares, &mut Under), (forest, (ship, hull), gate): (Option<&crate::forest::Forest>, (Option<ShipMet<'_>>, Option<HullMet<'_>>), Option<bool>), at: &At, asked: &Input, s: f64) -> At {
         let (r, chart) = (place.globe.radius, under.chart);
         let (ship, held) = (ship.as_ref(), self.aboard.and_then(|w| w.held()));
-        let aboard = self.aboard;
+        let (aboard, hull) = (self.aboard, hull.filter(|_| self.aboard.is_none()));
         let [x, z] = self.under_eye(chart.flat(at.up, r));
         let [x, y, z] = match (aboard, self.walker) {
             (Some(_), Some(m)) => [m.x, m.y, m.z],
@@ -443,7 +448,7 @@ impl Walking {
             (None, Some(h)) => h.land(&bed, [x, z], y),
             (None, None) => bed(x, z),
         };
-        self.gathers((forest, ship, gate), (place, &chart), [x, z]);
+        self.gathers((forest, (ship, hull), gate), (place, &chart), [x, z]);
         let rocks = if aboard.is_some() { &[][..] } else { &self.met.rocks[..] };
         // (Where the jumper stands turned off square, its floors are the ground there.)
         let floor = |x: f64, z: f64| ship.map_or(f64::NEG_INFINITY, |g| g.floor(x, z));
@@ -455,7 +460,7 @@ impl Walking {
         let (sin, cos) = (at.yaw.sin(), at.yaw.cos());
         let input = Input { x: asked.x * cos + asked.z * sin, z: -asked.x * sin + asked.z * cos, ..*asked };
         // (The chart may have been laid anew since: he is where the eye is on it. Under the Earth's pull on every world, as today's game has him.)
-        let ground = Ground { earth: &earth, solids: ship.map_or(&[][..], |g| &g.ground.solids), blocks: &self.joined };
+        let ground = Ground { earth: &earth, solids: &self.floors, blocks: &self.joined };
         // (Stood anew: on what is under his feet there, the jumper's floors too. And never under the land: where its ground came only after he was
         // put there (a place far from the gate, its squares made after), he is stood on it, his body with him (docs/BUGS.md, the owner twice,
         // 2026-12-22: "You're still under the ground").)
@@ -491,7 +496,7 @@ impl Walking {
         let drag = [(rig.yaw_to - at.yaw) / (0.0026 * RIG.mouse), (at.pitch - rig.pitch_to) / (0.0026 * RIG.mouse)];
         let ask = Ask { turn: 0.0, way: 0.0, drag, view: self.view, map: self.map.is_some() };
         let who = Who { at: [m.x, m.y, m.z], v: [m.vx, m.vz], facing: m.facing, sprints: asked.pace == sim::foot::Pace::Sprint && (m.vx, m.vz) != (0.0, 0.0), crouches: m.crouched };
-        let room = |from: [f64; 3], way: [f64; 3], far: f64| ship.map_or(far, |g| g.room(from, way, far));
+        let room = |from: [f64; 3], way: [f64; 3], far: f64| ship.map_or(far, |g| g.room(from, way, far)).min(hull.map_or(far, |h| h.room(from, way, far)));
         *rig = rigged(rig, &rigs, &who, &ask, &over, s, Some(&room));
         let (yaw, pitch, eyes) = (rig.yaw_to, rig.pitch_to, m.y + if m.crouched { EYES - CROUCHED } else { EYES });
         let head = self.person.as_ref().and_then(|p| p.own_head(sim::bob::EYES)).filter(|_| self.view == View::Eyes);

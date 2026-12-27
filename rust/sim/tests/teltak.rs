@@ -1,0 +1,154 @@
+//! The Tel'tak by the gate as one on foot meets it: solid all round, walked in by its hatch once that is open, through to its cockpit and its hold.
+#![allow(clippy::unwrap_used)]
+use std::sync::OnceLock;
+
+use forms::teltak::make_teltak;
+use forms::teltak::solid::{HullSolid, solid_of};
+use sim::foot::{Ground, Input, Mover, Pace, STILL, Solid, moved};
+use sim::teltak::{Doors, Part, SPOT, Stands, in_reach, near_in, room, within};
+
+fn solid() -> &'static HullSolid {
+    static MADE: OnceLock<HullSolid> = OnceLock::new();
+    MADE.get_or_init(|| {
+        let from = std::time::Instant::now();
+        let j = make_teltak(1);
+        let made = from.elapsed();
+        let s = solid_of(&j);
+        println!("it reaches from {:?} to {:?}; posts to {:?}", j.lo, j.hi, s.posts.iter().map(|p| p.1).fold(0.0, f64::max));
+        println!(
+            "made in {made:?}, solid in {:?}: {} boxes, {} tops, {} posts, leaves {:?} and {:?}",
+            from.elapsed() - made,
+            s.fixed.all().len(),
+            s.tops.all().len(),
+            s.posts.len(),
+            s.hatch.iter().map(Vec::len).collect::<Vec<_>>(),
+            s.door.iter().map(Vec::len).collect::<Vec<_>>()
+        );
+        s
+    })
+}
+struct Walk {
+    m: Mover,
+    doors: Doors,
+    stands: Stands,
+    most: [usize; 2],
+    low: bool,
+}
+impl Walk {
+    fn at([x, z]: [f64; 2]) -> Walk {
+        Walk { m: Mover::standing([x, 0.0, z], 0.0), doors: Doors::default(), stands: Stands::on(&mut |_, _| 0.0), most: [0; 2], low: false }
+    }
+    /// A beat of a hundred and twentieth of a second, asked so.
+    fn beat(&mut self, input: &Input) {
+        let (mut solids, mut blocks): (Vec<Solid>, Vec<Solid>) = (Vec::new(), Vec::new());
+        self.doors.beat(1.0 / 120.0);
+        near_in((&mut solids, &mut blocks), solid(), &self.doors, &self.stands, [self.m.x, self.m.y, self.m.z], 1.0);
+        self.most = [self.most[0].max(solids.len()), self.most[1].max(blocks.len())];
+        self.m = moved(&self.m, input, &Ground { earth: &|_, _| 0.0, solids: &solids, blocks: &blocks }, 1.0 / 120.0, 1.0);
+        self.low |= self.m.crouched;
+    }
+    /// Towards a place of its own frame (across, along) for so long at the most: whether he got there.
+    fn to(&mut self, own: [f64; 2], seconds: f64) -> bool {
+        let [x, _, z] = self.stands.out([own[0], 0.0, own[1]]);
+        for _ in 0..(seconds * 120.0) as usize {
+            let (dx, dz) = (x - self.m.x, z - self.m.z);
+            let far = dx.hypot(dz);
+            if far < 0.1 {
+                return true;
+            }
+            self.beat(&Input { x: dx / far, z: dz / far, pace: Pace::Walk, ..STILL });
+        }
+        false
+    }
+    fn own(&self) -> [f64; 3] {
+        self.stands.own([self.m.x, self.m.y, self.m.z])
+    }
+    fn waits(&mut self, seconds: f64) {
+        (0..(seconds * 120.0) as usize).for_each(|_| self.beat(&STILL));
+    }
+    /// Uses what he looks at, from his eyes, towards a place of its own frame.
+    fn uses(&mut self, own: [f64; 3]) -> Option<Part> {
+        let (eye, to) = ([self.m.x, self.m.y + 1.7, self.m.z], self.stands.out(own));
+        let d = [0, 1, 2].map(|k| to[k] - eye[k]);
+        let n = d[0].hypot(d[1]).hypot(d[2]);
+        let part = in_reach(solid(), &self.doors, &self.stands, (eye, d.map(|v| v / n)))?;
+        self.doors.used(part);
+        Some(part)
+    }
+}
+/// The middle of its way in, along it; before it; within.
+const IN: f64 = 3.1;
+const FLOOR: f64 = 2.06;
+
+/// From before its hatch: shut, it stops him; opened by hand, he walks in, never stooping, up to the cockpit, back and through the hold's door once that is open.
+#[test]
+fn one_walks_in_by_its_hatch() {
+    let mut w = Walk::at([SPOT[0] + 6.5, SPOT[1] - IN]);
+    assert!(!w.to([0.0, IN], 5.0), "shut, it lets him in: {:?}", w.own());
+    println!("stopped at {:?}, met at the most {:?}", w.own(), w.most);
+    w.m = Mover::standing([SPOT[0] + 5.3, 0.0, SPOT[1] - IN], 0.0);
+    assert_eq!(w.uses([-3.8, FLOOR + 1.2, IN]), Some(Part::Hatch));
+    w.waits(3.0);
+    w.low = false;
+    assert!(w.to([-0.6, IN], 8.0), "open, he is stopped at {:?}", w.own());
+    println!("in, at {:?}", w.own());
+    assert!((w.own()[1] - FLOOR).abs() < 0.03, "on its floor: {:?}", w.own());
+    assert!(w.to([0.0, 5.6], 8.0), "to its cockpit, stopped at {:?}", w.own());
+    println!("in its cockpit at {:?}", w.own());
+    assert!((w.own()[1] - FLOOR - 0.45).abs() < 0.03, "up its two steps: {:?}", w.own());
+    let door = [0.9, 1.6];
+    assert!(w.to(door, 8.0), "back, stopped at {:?}", w.own());
+    assert!(!w.to([0.9, -1.0], 3.0), "its hold's door shut, it lets him by");
+    assert!(w.to([0.9, 1.3], 3.0));
+    assert_eq!(w.uses([0.9, FLOOR + 1.0, 0.2]), Some(Part::Door));
+    w.waits(1.5);
+    assert!(w.to([0.9, -1.0], 5.0), "through the hold's door, stopped at {:?}", w.own());
+    assert!(w.to([0.0, -3.0], 5.0), "across the hold, stopped at {:?}", w.own());
+    assert!(!w.low, "he stooped");
+    println!("met at the most {:?}", w.most);
+    // (Out again the way he came.)
+    for to in [[0.9, -1.0], [0.9, 1.4], [-0.6, IN], [-6.0, IN]] {
+        assert!(w.to(to, 8.0), "on his way out to {to:?}, stopped at {:?}", w.own());
+    }
+    assert!(w.m.y.abs() < 1e-6, "on the ground again");
+}
+/// On ground that leans any way as much as it does by a gate, 20 cm along it, its sill is a step from the ground before it, and its floor over all the ground under its rooms.
+#[test]
+fn it_stands_on_ground_that_leans() {
+    for k in 0..16 {
+        let (a, lean) = (f64::from(k) / 16.0 * std::f64::consts::TAU, 0.008);
+        let mut ground = |x: f64, z: f64| lean * (x * a.sin() + z * a.cos());
+        let s = Stands::on(&mut ground);
+        let (sill, before) = (s.out([-3.8, FLOOR, IN]), s.out([-4.2, 0.0, IN]));
+        let step = sill[1] - ground(before[0], before[2]);
+        let least = [[-2.2, -3.8], [2.2, -3.8], [-1.5, 9.0], [1.5, 9.0]]
+            .map(|[x, z]| {
+                let at = s.out([x, FLOOR, z]);
+                at[1] - ground(at[0], at[2])
+            })
+            .into_iter()
+            .fold(f64::INFINITY, f64::min);
+        println!("leaning {:>3.0} degrees round: a step of {step:.3} m, its floor {least:.3} m over the ground at the least", a.to_degrees());
+        assert!(step < sim::foot::BUMP && least > 0.03, "{step} {least}");
+    }
+}
+/// Walked at from all round, its hull lets nobody into it but by its hatch.
+#[test]
+fn nobody_walks_through_its_hull() {
+    for k in 0..24 {
+        let a = f64::from(k) / 24.0 * std::f64::consts::TAU;
+        let mut w = Walk::at([SPOT[0] + 17.0 * a.sin(), SPOT[1] + 17.0 * a.cos()]);
+        w.to([0.0, 1.0], 20.0);
+        let own = w.own();
+        println!("from {:>3.0} degrees: {own:.2?}{}", a.to_degrees(), if w.m.crouched { ", stooping" } else { "" });
+        assert!(!within(&w.stands, [w.m.x, w.m.y, w.m.z]), "in its rooms from {a}: {own:?}");
+    }
+}
+/// A camera behind one in its pod room stays within; one far from it goes back as far as it likes.
+#[test]
+fn a_camera_keeps_within_it() {
+    let (d, s) = (Doors::default(), Stands::on(&mut |_, _| 0.0));
+    let far = room(solid(), &d, &s, s.out([0.0, FLOOR + 1.6, IN]), [-1.0, 0.0, 0.0], 5.0);
+    assert!((0.5..2.2).contains(&far), "{far}");
+    assert_eq!(room(solid(), &d, &s, [30.0, 1.6, 0.0], [1.0, 0.0, 0.0], 5.0), 5.0);
+}

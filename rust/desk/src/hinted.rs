@@ -74,7 +74,7 @@ impl Hinted {
             hand: (f.hud.up && called.any()).then_some(called.hand),
             hud: f.hud_keys(),
             outside: f.chased.is_some().then_some(f.hud.outside.on),
-            uses: f.use_says(),
+            uses: f.use_says().or_else(|| f.landed_says()),
             waits: f.ramp_waits(),
             pad: f.controls.by_pad,
             cam: f.controls.cam,
