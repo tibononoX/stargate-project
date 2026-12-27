@@ -87,13 +87,14 @@ pub fn grows_on(k: &Shrub, cover: Cover) -> bool {
     HOMES.iter().enumerate().any(|(i, h)| k.homes >> i & 1 == 1 && covers(*h).contains(&cover))
 }
 /// A block told of a world's bushes: how many kinds; two rows each: its size's least, m, how much more at its most, the covers it grows on (a bit each,
-/// the first sixteen, the rest); how thick it stands there, how much of that under trees, the room it takes round it times its size (0: a low one).
+/// the first sixteen, the rest); how thick it stands there, how much of that under trees, the room it takes round it times its size (0: a low one), how much of it
+/// stands in thickets.
 pub fn laid(w: &mut World_, kinds: &[Shrub]) {
     let mut rows = [[0f32; 4]; ROWS];
     for (i, k) in kinds.iter().take(MOST).enumerate() {
         let bits = COVERS.iter().enumerate().filter(|(_, c)| grows_on(k, **c)).fold(0u32, |b, (c, _)| b | 1 << c);
         rows[2 * i] = [k.sized[0] as f32, k.sized[1] as f32, (bits & 0xffff) as f32, (bits >> 16) as f32];
-        rows[2 * i + 1] = [k.ranges.stands as f32, k.ranges.shade as f32, k.ranges.room.unwrap_or(0.0) as f32, 0.0];
+        rows[2 * i + 1] = [k.ranges.stands as f32, k.ranges.shade as f32, k.ranges.room.unwrap_or(0.0) as f32, if k.low() { 0.0 } else { k.gathers() as f32 }];
     }
     (w.bushMany_, w.bushKinds_) = (kinds.len().min(MOST) as f32, rows.map(four));
 }
@@ -105,6 +106,11 @@ fn row(block: &World_, kind: usize) -> Option<usize> {
 pub fn sized(block: &World_, kind: usize) -> Option<[f64; 2]> {
     let r = block.bushKinds_[2 * row(block, kind)?];
     Some([f64::from(r.x), f64::from(r.y)])
+}
+/// The least size of one that stands in thickets, m (world/rules/bushPlaces.wgsl `bushGathers_`); none where the kind is none of its, or stands alone.
+pub fn gathers(block: &World_, kind: usize) -> Option<f64> {
+    let i = 2 * row(block, kind)?;
+    (block.bushKinds_[i + 1].w > 0.0).then(|| f64::from(block.bushKinds_[i].x))
 }
 /// The room it takes round it, times its size (0: a low one); none where the kind is none of its.
 pub fn room(block: &World_, kind: usize) -> Option<f64> {
