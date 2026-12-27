@@ -24,7 +24,7 @@ In: `u_seaWaves` (`world/src/moment/under.rs`): the eye's place in the square it
 
 - Each wave is one thing at three sizes (after Bruneton, Neyret and Holzschuch, 2010, without their moved mesh): wider than a pixel it leans the surface; narrower, its slopes go into how rough the pixel is; from orbit all of them have. The light is the same at every height: only which half has it changes.
 - Seventeen sizes of waves half an octave apart from 90 m down, two a size, crossing; the longest as long as its wind can raise. They come in groups: where a size runs high, and how far its crests fall behind, are two soft fields (`groupsAt`; no whole number divided in it: a card does that so slowly that it was over a third of what the waves cost). Without them the waves wove a regular cloth over the sea.
-- The wind by its belts, 4, 6 and 10 m/s (`windOver`), a lake's 0.45 of it. How far its slopes spread by it as Cox and Munk measured in 1954: 0.003 + 0.00512 a m/s.
+- The wind over it is the one wind ([weather](weather-and-ground.md), `windOver`), by its world's belts and their season since 2026-12-26 (`seaWind_`; 4, 6 and 10 m/s by the Earth's before), a lake's 0.45 of it. How far its slopes spread by it as Cox and Munk measured in 1954: 0.003 + 0.00512 a m/s.
 - What is given back: the sky the surface leans to by a rough sea's own share (Fresnel's), the star's light spread over the slopes not told one by one.
 
 - **Wet ground** (`wetShine`; rust-plan/13, N6) is water too, thin on its grains: a share of the sky by its slant and the star spread as wide as it is rough (closer the wetter), laid over its colour, which is darker for being wet. It was given as more light on the ground's own colour, a paler patch rather than a gloss. **Under trees it gives back the trees** (`woodsMirrored_`, `world/rules/made/crowns.wgsl`; the owner, 2026-12-25: it "ignores completely the trees"; [the research](../../../docs/render-tricks/15-reflections.md)): as closed as the crowns are over it (`shutOver_`), their colour from beside in the light they have there, and of the sky what their gaps let through that way; in the open, the sky as before. The colour is that of the wood the eye is in, or was in last, by its season (`u_beside`, told by `moment::woods::Woods`), from one wood to the next in some seconds: near, the ground is read from its rings, which do not keep whose trees stand there. No trunk or gate in its place: that is the next step ([what waits](../../../docs/backlog/03-the-3d-game.md)).
@@ -53,7 +53,7 @@ In: `u_seaWaves` (`world/src/moment/under.rs`): the eye's place in the square it
 
 ## What is modular
 
-A wind: `windOver`. More or fewer sizes of waves: `SEA_WAVES_`, `SEA_LONGEST_`, their table `SEA_TOLD_`, how much of the slopes they hold `SEA_HELD_`. A river's white water: `flowSeen_`'s `edge` and `cover`, which go together.
+A wind: `seaWind_`. More or fewer sizes of waves: `SEA_WAVES_`, `SEA_LONGEST_`, their table `SEA_TOLD_`, how much of the slopes they hold `SEA_HELD_`. A river's white water: `flowSeen_`'s `edge` and `cover`, which go together.
 
 ## What must hold
 

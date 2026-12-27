@@ -19,6 +19,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Rivers, lakes and seas to walk into**: the rain finds its way down and carves its valleys, no river ever climbing; waves, reefs and tidal flats; one walks down into the water, onto its bed; in the cold, lakes frozen under blown snow, some smooth, some cracked deep into their clear ice
 - **Climates, seasons and glaciers**: warmth and rain worked out all over the planet, 32 kinds of cover that follow, glaciers in the mountains, ending in cliffs of broken ice, with open cracks and towers of ice on them; floes on cold seas
 - **Soil, stones and moss underfoot**: every ground in several looks by its place, fallen leaves in their season, small sticks and moss under the woods; each world's own rocks, fallen or carried by a river, by ice, by wind
+- **Land with shapes of its own**: frozen plains in polygons, with thaw lakes, mounds of peat and tongues of earth on their slopes; moors cut by branching gullies down to the dark peat; each ground with its own patches seen from high up, the same from space down to one's feet
 - To come: lava's rubble, puddles, frost (The ground)
 
 ## 2. Plants and wildlife
@@ -36,7 +37,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 - **Day and night at their real length**: a day on Earth takes a day, every world its own length, the same moment for all
 - **A sky coloured by its air and its star**: by day and at dusk, each world's own
-- **Every kind of sun, from afar and close**: where it really is, its true colour, spots, flares, a corona at an eclipse; near it in space its ground churns, small loops rain fire, storms throw gas; a black hole bends what lies behind it, a pulsar sweeps two beams, a magnetar wears its field; a ship is lit in the star's own colour
+- **Every kind of sun, from afar and close**: where it really is, its true colour, spots, flares, a corona at an eclipse; near it in space its ground churns, down to its last metres, and its glow fills the cabin, small loops rain fire, storms throw gas; a black hole bends what lies behind it, a pulsar sweeps two beams, a magnetar wears its field; a ship is lit in the star's own colour
 - **Every planet and moon can be landed on**: whole star systems, each a world one can fly to, where it really is at that moment, with its phases and eclipses
 - **Stars, Milky Way and northern lights**: as seen from where the world lies in the galaxy; northern lights on the worlds that have them
 - **Shadows from trees, hills and mountains**: cast on the land, from the ground up to orbit
@@ -44,7 +45,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 4. The weather
 
-- **Wind that moves the plants**: trees, bushes, reeds and grass sway in it, and it is heard
+- **Wind that moves the plants**: trees, bushes, reeds and grass sway in it, and it is heard; it blows as each place's climate and season have it, the sea's waves too
 - To come: clouds, rain, snow, fog and storms (The weather)
 
 ## 5. The gate and its travellers
@@ -65,7 +66,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Coast in orbit**: in space the mode key keeps its speed, and its orbit is shown on the glass and on the planet itself
 - **Fly to a star or another planet quickly and smoothly**, over lines that rush by beneath the ship; every star, planet and moon is in the list of places, nested, with a screen of details
 - **Any lever, pedal or stick can be bound as a button**
-- **Speed, height and places on the glass**: heading and a ladder of angles too, shown on the windshield; the greatest canyons, peaks and volcanoes named
+- **Speed, height and places on the glass**: heading and a ladder of angles too, shown on the windshield; the greatest canyons, peaks and volcanoes named; near a star, how high one is over it
 - **Screens to choose where to go**: the jumper itself, what lies under it, and marks of your own that are kept
 - **It lands itself at the place you pick**: it brings itself in; any touch gives it back
 - **Seen from outside, pods that open**: the camera trails it and leans with it; drive pods and weapon bays open and close as on the show

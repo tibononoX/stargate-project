@@ -101,5 +101,12 @@ struct World_ {
   // Its own creeping plant over its woods' ground (docs/rust-plan/22-how-plants-look/08; 0 in today's game): how much of it, 0 to 1; 1 where
   // it sheds its leaves; the coldest season it bears, °C (creepPlaces.wgsl); the coldest its desert's column cacti do (treePlaces.wgsl `columnKept_`).
   creepers_: vec4f,
+  // Its winds' belts (winds.wgsl; docs/systems/weather-and-ground.md): its tropics' edge and where its polar easterlies begin, degrees from its rain belt; 1, or
+  // -1 where it turns backwards (0 in today's game, whose blocks end before it: no wind of its own); where its rain belt lies over the year, degrees north.
+  windBelts_: vec4f,
+  // How far that belt follows its sun, degrees over the land and over the sea; free; where the swirls its belts bend in are read.
+  windSun_: vec4f,
+  // How much its land has of forms of its own (forms.wgsl; 0 in today's game: one net of frost, one of peat).
+  ownForms_: f32,
 }
 @group(0) @binding(1) var<uniform> world_: World_;

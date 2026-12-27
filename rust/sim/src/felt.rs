@@ -24,7 +24,7 @@ const SWELLS: f64 = 0.18;
 
 /// How it goes now: its speed over the land (its drive's part with it), m/s; its own engines' push ahead, the pull met, and any way
 /// (`hard`), m/s²; how fast its speed grows in space mode, where its drive makes it (less than 0: falls), m/s², 0 in the others; how high over its world's sea, m; how fast the air
-/// goes by it, as it is heard and felt, m/s.
+/// goes by it, as it is heard and felt, m/s; how hard a star's own air presses on it (`star_presses`), 0 to 1.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Going {
     pub speed: f64,
@@ -33,6 +33,11 @@ pub struct Going {
     pub grows: f64,
     pub altitude: f64,
     pub air: f64,
+    pub star: f64,
+}
+/// Low over a star its own air presses on it, however fast it goes: glowing gas that rises and falls all the time. So high over it, a share of its radius.
+pub fn star_presses(high: f64) -> f64 {
+    0.95 * exp(-high.max(0.0) / 0.007)
 }
 /// What is felt of it, each from 0, nothing of it, to 1: how fast it feels; how hard it is pushed ahead (down to -1: held back); how hard the air presses
 /// on it, 1 as hard as when it goes as fast as that air lets it. (None for heat: a jumper does not glow as it comes into an air, the owner, 2026-12-24.)
@@ -59,7 +64,7 @@ pub fn felt(g: &Going, air: Option<&Air>) -> Felt {
     let drive = drive_of(g);
     let limit = air_limit(air, g.altitude);
     let pressed = (g.air / limit) * (g.air / limit);
-    Felt { fast: fast_of(g.speed), pushed: (own + drive).max(-1.0).min(1.0), pressed: pressed.min(1.0) }
+    Felt { fast: fast_of(g.speed), pushed: (own + drive).max(-1.0).min(1.0), pressed: pressed.max(g.star).min(1.0) }
 }
 
 /// The mode it flies in, as what changes with it is felt and heard.
@@ -357,6 +362,13 @@ mod tests {
         }
         println!("at its widest {most:.3} of the most, left at 100 m/s {:.3}, {step:.5} a beat", f.wide);
         assert!((0.6..=1.0).contains(&most) && f.wide < 0.25 && step < 0.02);
+    }
+    /// Low over a star its seat trembles as in an air, the more the lower, though it hardly moves and there is none of a world's; a tenth of its radius up, not at all.
+    #[test]
+    fn a_star_makes_it_tremble() {
+        let at = |high: f64| felt(&Going { speed: 5.0, altitude: 1e11, star: star_presses(high), ..Going::default() }, None).pressed;
+        let all = [0.1, 0.02, 0.005, 1e-4].map(at);
+        assert!(all[0] < 1e-4 && all.windows(2).all(|w| w[1] > w[0]) && all[3] > 0.9 && all[3] <= 1.0, "{all:?}");
     }
     /// It trembles only where the air presses, never past its most, none of it at 0 % comfort; from one beat to the next hardly moved: never a shake.
     #[test]

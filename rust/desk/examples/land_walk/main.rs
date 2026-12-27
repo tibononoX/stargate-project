@@ -134,7 +134,7 @@ fn walk(c: &mut Country, l: &Leg, (w, celsius, sun, rising, year): (&World, f32,
         };
         let flat = Flat(w.biome, &land);
         tell(0, &flat, &flat, (spot_over(w.biome, EAR as f32, w.seed), celsius), ground_of(w.biome));
-        tell(1, &land, &land, (land.spot(EAR as f32, w.seed), lay.warmth().unwrap_or(celsius)), lay.underfoot().unwrap_or(foley::Ground::Metal));
+        tell(1, &land, &land, (land.spot(EAR as f32), lay.warmth().unwrap_or(celsius)), lay.underfoot().unwrap_or(foley::Ground::Metal));
         *clock += 0.1;
         if n % 50 == 49 || n + 1 == beats {
             let r = ring(&land);

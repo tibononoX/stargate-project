@@ -52,9 +52,9 @@ The person one plays, as Play in 3D has him (or her: `?who=woman`): the model re
 - `desk/tests/person.rs`
 - `desk/tests/person_aboard.rs`
 
-**Door**: `forms::person`: `FIGURES`, `pack::unpacked`, `model::{read_model, model_of, Model, BUFFER, STRIDE, MOST_JOINTS}`, `skin::{skin_of, skin_into, Skinning, carried}`, `pose::{posed, Posed, Hold, Arm, Grip, FootAt}`, `skeleton::{BONES, bone, parent, bone_of}`, `math`; `sim::person`: `motion::{motion_of, Motion}`, `style`, `holds::{MAN, WOMAN, manner_of}`, `recorded::JOGS`, `body::{walker_at, walker_again, walked, shifted, driven, point_of, Walker, Who}`, `told::{Room, By, Use, Seen, shown, person, Step}`; `draw::person`: `put`, `BLOCK`, `JOINTS`, `Scene::person_put`, `person_has`, `person_told`, `person_cast` (onto one of the suns' maps); `desk::personed`: `Personed` (`new`, `drive`, `walk`, `head` (on the chart), `own_head` (where he is reckoned, aboard the jumper: [play](play.md)), `footing`, `outline` (his limbs in the plane of a gate's water: [through the gate's water](through-the-water.md)), `stood`, `sat`, `beat`, `triangles`).
+**Door**: `forms::person`: `FIGURES`, `pack::unpacked`, `model::{read_model, model_of, Model, BUFFER, STRIDE, MOST_JOINTS}`, `skin::{skin_of, skin_into, Skinning, carried}`, `pose::{posed, Posed, Hold, Arm, Grip, FootAt}`, `skeleton::{BONES, bone, parent, bone_of}`, `math`; `sim::person`: `motion::{motion_of, Motion}`, `style`, `holds::{MAN, WOMAN, manner_of}`, `recorded::JOGS`, `body::{walker_at, walker_again, walked, shifted, driven, point_of, Walker, Who}`, `told::{Room, By, Use, Seen, shown, person, Step}`; `draw::person`: `put`, `BLOCK`, `JOINTS`, `Scene::person_put`, `person_has`, `person_told`, `person_cast` (onto one of the suns' maps); `desk::personed`: `Personed` (`new`, `drive`, `walk`, `head` (on the chart), `own_head` (where he is reckoned, aboard the jumper: [play](play.md)), `footing`, `outline` (his limbs in the plane of a gate's water: [through the gate's water](through-the-water.md)), `left` (where a foot that has just left the ground had stood, its boot at its flattest as drawn: its print, [play](play.md)' `tracks`), `stood`, `sat`, `beat`, `triangles`).
 
-Door sum: `5e7f66d2`
+Door sum: `2883a3e0`
 
 ## In and out
 

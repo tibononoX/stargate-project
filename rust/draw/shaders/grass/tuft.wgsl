@@ -1,4 +1,4 @@
-//! uses: grass/grasses, made/blocks, made/flora, made/globe, made/groundPaint, made/inputs, made/look, made/turf, soils, tufts
+//! uses: grass/grasses, fromHigh, landTone, made/blocks, made/flora, made/globe, made/groundPaint, made/inputs, made/look, made/turf, soils, tufts
 
 // A tuft's numbers worked out, near on its patch or far on its card (`tf.u_far`): today's `TUFT_VS`, as it was made into made/pass_tufts_corners.
 // Run by pass/tufts.wgsl.
@@ -84,17 +84,11 @@ fn main_() {
     let share_: f32 = clamp(5.0 / off, 0.025, 1.0);
     there = clamp(20.0 / off, 0.1, 1.0) / mix(0.85, 1.0, smoothstep(5.0, 20.0, off));
     fade = smoothstep(0.0, 0.12, 1.12 - order / share_) * (1.0 - smoothstep(0.75 * fr.u_grassReach, fr.u_grassReach, off)) * (1.0 - comes(length(p - fr.u_eyeAt.xz), 22.40, 32.0, fract(chance * 7.7)));
+    // (Nor right under an eye so high, the cards come in there in their place: desk's meadowed.rs OVER.)
+    fade *= 1.0 - smoothstep(45.0, 70.0, fr.u_eyeAt.y - y);
   }
   shown = shownOnGround(shown, q_, y, n);
-  // (Its colour the ground's there: its meadow's, its dry patches' (nearGround), the tone of its textures under its root; each tuft a little its own.)
-  var own: vec3f = mix(tone_ * vec3f(0.8, 0.9, 0.78), grassAt(tone_, lookAt_(14, LOOK14_, q_, 44)), 0.5) * mix(vec3f(0.78, 0.93, 0.8), vec3f(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, turf.w)) / vec3f(0.93, 0.985, 0.875);
-  // (As wide as it stands for: a card's whole patch, metres of it farther off.)
-  let size: f32 = select(0.06, wider, tf.u_far > 0.5);
-  if (fr.u_groundOn > 0.5) {
-    own *= groundOf(vec2i(0, 0), vec2f(1.0, 0.0), 0.0, vec3f(p.x, y, p.y), vec3f(size, 0.0, 0.0), vec3f(0.0, 0.0, size), groundPlanes(n), size).x;
-  }
-  // (A card less so the more tufts it has, theirs in its picture: as much whatever their size, each had shown as a block from above.)
-  own *= 1.0 + 0.16 * select(1.0, min(1.0, 1.5 / wider), tf.u_far > 0.5) * (fract(chance * 5.7) - 0.5);
+  let own: vec3f = toneOnGround(tone_, q_, vec3f(p.x, y, p.y), n, vec3f(wider, chance, turf.w));
   // (The gust crossing it: where its front is, in its own phase.)
   let gust: f32 = dot(p + fr.u_unrolled, fr.u_wind.xy) * 0.045 + 0.35 * lookAt_(22, LOOK22_, q_, 36);
   // (As dense to the eye the farther, their blades wider; a card's scale, its own. 64 more to its kind: one of those near the feet alone, no seed stems.)
@@ -104,6 +98,29 @@ fn main_() {
   t_lie = vec4f(n.xz, fade, f32(max(kind, 0) + select(0, 64, order > 0.25)));
 }
 
+// A tuft's colour, its kind's own tone_ there: at_ its root, n its ground's normal, own_ how wide, its chance, its ground's dry patches (turf.w). (Out of main_, to keep it under 100 lines.)
+fn toneOnGround(tone_: vec3f, q_: vec3f, at_: vec3f, n: vec3f, own_: vec3f) -> vec3f {
+  let p: vec2f = at_.xz;
+  let y: f32 = at_.y;
+  let wider: f32 = own_.x;
+  let chance: f32 = own_.y;
+  // (Its colour the ground's there: its meadow's, its dry patches' (nearGround), the tone of its textures under its root; each tuft a little its own.)
+  var own: vec3f = mix(tone_ * vec3f(0.8, 0.9, 0.78), grassAt(tone_, lookAt_(14, LOOK14_, q_, 44)), 0.5) * mix(vec3f(0.78, 0.93, 0.8), vec3f(1.08, 1.04, 0.95), smoothstep(0.3, 0.7, own_.z)) / vec3f(0.93, 0.985, 0.875);
+  // (As wide as it stands for: a card's whole patch, metres of it farther off.)
+  let size: f32 = select(0.06, wider, tf.u_far > 0.5);
+  if (fr.u_groundOn > 0.5) {
+    own *= groundOf(vec2i(0, 0), vec2f(1.0, 0.0), 0.0, vec3f(p.x, y, p.y), vec3f(size, 0.0, 0.0), vec3f(0.0, 0.0, size), groundPlanes(n), size).x;
+  }
+  // (Its ground's patches of marsh and of straw, seen from high up, are its own too: landTone.wgsl. Its meadow's alone: where another ground lies, no grass stands.)
+  toneQ_ = q_;
+  toneKinds_ = vec4f(1.0, 0.0, 0.0, 0.0);
+  toneFar_ = true;
+  own = farMosaic(own, normalize(world_.R_ * fr.u_eyeAxes[1] + q_), max(size, 0.0012 * length(p - fr.u_eyeAt.xz)), 0.0);
+  // (A card less so the more tufts it has, theirs in its picture: as much whatever their size, each had shown as a block from above.)
+  own *= 1.0 + 0.16 * select(1.0, min(1.0, 1.5 / wider), tf.u_far > 0.5) * (fract(chance * 5.7) - 0.5);
+  return own;
+}
+
 // What its ground leaves shown of a tuft so shown, there (q_, y m high), its ground's normal n: none on bare rock nor snow, nor under the season's
 // snow, nor by the sea's edge. (Out of main_, as it was, to keep it under 100 lines.)
 fn shownOnGround(shown_: f32, q_: vec3f, y: f32, n: vec3f) -> f32 {
@@ -111,7 +128,7 @@ fn shownOnGround(shown_: f32, q_: vec3f, y: f32, n: vec3f) -> f32 {
   // (None on bare rock or snow: the ground's own lines there, glTrial.ts linesAt; docs/LAND_UP_CLOSE_PLAN.md phase 1.)
   let rough_: f32 = 260.0 * (lookAt_(15, LOOK15_, q_, 45) - 0.5) + 120.0 * (lookAt_(16, LOOK16_, q_, 46) - 0.5) + farRough(normalize(fr.u_up + q_ / world_.R_), 0.0);
   let over_: f32 = steepOver(n.y, y);
-  let bare_: f32 = max(smoothstep(-12.0 * fr.u_here.z, 12.0 * fr.u_here.z, 3.0 - summerHere(y + rough_)), smoothstep(-0.01, 0.01, over_));
+  let bare_: f32 = max(smoothstep(-12.0 * fr.u_here.z, 12.0 * fr.u_here.z, 3.0 - summerHere(y + rough_) - lowland_(y + rough_)), smoothstep(-0.01, 0.01, over_));
   // (Few on a stony slope, as its ground is painted there: soils.wgsl; asked only where a slope could be one.)
   if (over_ > -0.2 && n.y < 0.99) {
     let border_: f32 = raggedAt(q_, 0.0);
@@ -120,7 +137,15 @@ fn shownOnGround(shown_: f32, q_: vec3f, y: f32, n: vec3f) -> f32 {
   }
   shown *= (1.0 - bare_) * (1.0 - smoothstep(-14.0 * fr.u_here.z, 14.0 * fr.u_here.z, -1.0 - summerHere(y + 0.7 * rough_ - 900.0 * max(0.0, 0.78 - n.y))));
   // (Nor under the season's snow: its summer less how much colder it is now, glTrial.ts seasonDrop, as the ground's, cover.ts.)
-  shown *= 1.0 - smoothstep(-0.3, 0.3, -1.0 - (summerHere(y) - fr.u_drop));
+  // (Its edge where the ground has it, made/ground.wgsl `snowNow_`: by the same patches, asked only where they could tell. Told by its warmth alone, grass stood all
+  // over a plain's snow in dark specks, 2026-12-26.)
+  var snowed_: f32 = -1.0 - (summerHere(y) - fr.u_drop);
+  if (shown > 0.0 && abs(snowed_) < 6.0) {
+    let edge_: f32 = raggedAt(q_, 0.0);
+    let choice_: f32 = clamp(2.4 * (0.55 * lookAt_(23, LOOK23_, q_, 2093) + 0.3 * lookAt_(24, LOOK24_, q_, 2093) - 0.425) + edge_, -1.0, 1.0);
+    snowed_ += 5.0 * ragged_ - 1.5 * (choice_ - farField(normalize(fr.u_up + q_ / world_.R_), 0.0));
+  }
+  shown *= 1.0 - smoothstep(-1.0, 0.2, snowed_);
   // (Nor by the sea's edge. Well under its level, its squares are bare already where that stands, land.ts coversAt; else a hollow lower than it.)
   shown *= select(smoothstep(0.2, 1.0, y - fr.u_sea), 1.0, y < fr.u_sea - 0.6);
   return shown;

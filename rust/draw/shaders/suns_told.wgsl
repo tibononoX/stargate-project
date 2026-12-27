@@ -40,6 +40,12 @@ struct SunFace {
   // radii; how strong its beams are (1 a pulsar's, a half or less a magnetar's); a magnetar's flash: how long since it began, s, how strong.
   beam: vec4f,
   turns: vec4f,
+  // Low over it: the point under the eye, in the star's own ways (`prime`, `cross(north, prime)`, `north`), in 2^30ths of its radius, and how high the eye is, its radii, the bits
+  // of a float; the same turned by `ASKEW_`, and whether it is told; what either leaves out.
+  under: vec4i,
+  askew: vec4i,
+  rest: vec4f,
+  askew_rest: vec4f,
   // Its spots' places, ways too, and their radii.
   spots: array<vec4f, 14>,
 }

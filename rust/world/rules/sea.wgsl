@@ -1,4 +1,4 @@
-//! uses: bound, flow, made/blocks, made/ground, made/inputs, made/sky
+//! uses: bound, flow, made/blocks, made/ground, made/inputs, made/sky, winds, world
 
 // The sea and the lakes as light leaves them (rust-plan/13, step 5; the owner, 2026-12-21: "make sea look realistic too (not full water work ye)"): the sky and
 // the star off a surface of waves. Each wave is one thing at three sizes, after Bruneton, Neyret and Holzschuch 2010 (without their moved mesh): wider than
@@ -37,10 +37,15 @@ const SEA_TOLD_: array<vec3f, 34> = array<vec3f, 34>(
   vec3f(549.0, 4082.0, 1063.0), vec3f(3316.0, 2443.0, 1063.0),
   vec3f(5744.0, -969.0, 1264.0), vec3f(2481.0, 5270.0, 1264.0));
 
-// The wind over it, m/s, by its belts: some 4 under the sun's path, 6 in the trades, 10 in the westerlies; a lake's is what its shores let through.
-fn windOver(d: vec3f, lake: f32) -> f32 {
-  let lat: f32 = abs((fr.u_toMap * d).y);
-  return (6.0 + 4.0 * smoothstep(0.5, 0.75, lat) - 2.0 * (1.0 - smoothstep(0.05, 0.2, lat))) * mix(1.0, 0.45, lake);
+// The wind over it, m/s: the one wind (winds.wgsl), in its season; on a world not told it, by the Earth's belts; a lake's is what its shores let through.
+fn seaWind_(d: vec3f, lake: f32) -> f32 {
+  let at: vec3f = fr.u_toMap * d;
+  let lat: f32 = abs(at.y);
+  var wind: f32 = 6.0 + 4.0 * smoothstep(0.5, 0.75, lat) - 2.0 * (1.0 - smoothstep(0.05, 0.2, lat));
+  if (world_.windBelts_.z != 0.0) {
+    wind = windOver(at, 0.0, fr.u_light.x).w;
+  }
+  return wind * mix(1.0, 0.45, lake);
 }
 
 // Two soft fields over the square, -1 to 1, a cell of it 1 / many of its side: how the waves of a size fall behind here and there, and how high they run.
@@ -102,7 +107,7 @@ fn wavesAt(p: vec2f, look: vec3f, px: f32, spread: f32, longest: f32) -> vec3f {
 
 // What the water gives back over its own light c, so much of the pixel water; sun, direct: the way to the light there and its light; ambient: the sky's.
 fn seaWaved(c: vec3f, much: f32, d: vec3f, look: vec3f, sun: vec3f, px: f32, lake: f32, ambient: vec3f, direct: vec3f) -> vec3f {
-  let wind: f32 = windOver(d, lake);
+  let wind: f32 = seaWind_(d, lake);
   let spread: f32 = 0.003 + 0.00512 * wind;
   // (A river's own, flow.wgsl; as it comes to rest in a lake or by its bank the one turns into the other.)
   let p: vec2f = fr.u_seaWaves.xy + v_rel.xz;

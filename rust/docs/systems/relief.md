@@ -7,10 +7,11 @@ The land's height between what the map holds and the pebbles: hills, uplands, ma
 
 ## Owns
 
+- `world/rules/sheet.wgsl`, `world/rules/forms.wgsl`, `world/rules/creeps.wgsl`, `world/rules/thaw.wgsl`: the land's own shapes (frozen plains, moors), by their flat sheets
 - `world/rules/relief.wgsl`
 - `world/rules/overBeds.wgsl`
 - `world/rules/lined.wgsl`
-- `world/rules/fromHigh.wgsl`
+- `world/rules/fromHigh.wgsl`, `world/rules/landTone.wgsl` (what each ground shows from 300 m up: patches and their grain)
 - `world/rules/craters.wgsl`
 - `world/rules/glaciers.wgsl`, `world/rules/iceOpens.wgsl`, `world/rules/iceCracks.wgsl` (a crack's outline), `world/rules/iceWalls.wgsl` (what a pixel meets in a crack or a wall), `world/rules/iceYears.wgsl` (where ice lasts)
 - `world/rules/shallows.wgsl`

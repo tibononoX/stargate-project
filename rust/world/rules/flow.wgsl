@@ -116,7 +116,7 @@ fn runsPacked_(speeds: u32, mine: vec3u, rest: u32, near: array<vec3u, 4>, rests
 }
 
 // How a pixel's water moves, m a second, in the eye's level plane (`v_rel.xz`): none but on a river. Kept in twenty bits, eleven for its way, in the last ones of what its pixel keeps of
-// how wide it is and of its climate, a hundred thousandth of each: no room was left.
+// how wide it is and of its climate, over the eight its land's form has there (`formedClimate_`): a five hundredth of it, on a river alone. No room was left.
 // (Slower than the least of these, m a second, it lies as a lake does.)
 const FLOWS_LEAST_: f32 = 0.02;
 var<private> flow_: vec2f = vec2f(0.0);
@@ -133,14 +133,14 @@ fn flows_(water: u32) -> bool {
 }
 fn flowInto_(wide: u32, climate: vec2u) -> vec3u {
   let v: u32 = flowKept_();
-  return vec3u((wide & ~255u) | (v & 255u), (climate & vec2u(~63u)) | (vec2u(v >> 8u, v >> 14u) & vec2u(63u)));
+  return vec3u((wide & ~255u) | (v & 255u), (climate & vec2u(~0x3f00u)) | (vec2u(v, v >> 6u) & vec2u(0x3f00u)));
 }
 fn flowRead_(wide: u32, water: u32, climate: vec2u) {
   flow_ = vec2f(0.0);
   if (!flows_(water)) {
     return;
   }
-  let v: u32 = (wide & 255u) | ((climate.x & 63u) << 8u) | ((climate.y & 63u) << 14u);
+  let v: u32 = (wide & 255u) | (climate.x & 0x3f00u) | ((climate.y & 0x3f00u) << 6u);
   let fast: f32 = f32(v >> 11u) / 511.0;
   let way: f32 = f32(v & 2047u) * (6.2831853 / 2048.0);
   flow_ = FASTEST_ * fast * fast * vec2f(cos(way), sin(way));

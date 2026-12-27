@@ -1,6 +1,7 @@
 //! uses: hash
 
-struct Lattices { cell: array<vec4i, 23>, within: array<vec4f, 23>, zero: i32 }
+// (Then the planet's three flat sheets by the same middle, one a pair of its cube's faces: the cell it is in and which face; where in it, m, and where on its face's plane: sheet.wgsl.)
+struct Lattices { cell: array<vec4i, 23>, within: array<vec4f, 23>, zero: i32, sheet: array<vec4i, 3>, sheetIn: array<vec4f, 3> }
 @group(0) @binding(5) var<uniform> lattices: Lattices;
 
 const R0_: mat3x3f = mat3x3f(0.000181217508, -0.00588535727, -0.00494988157, 0.00763498974, -0.000454393748, 0.000819789990, -0.000919613789, -0.00493231119, 0.00583079878);

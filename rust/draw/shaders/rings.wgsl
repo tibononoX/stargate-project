@@ -1,10 +1,11 @@
 //! uses: bound, made/bulges
 
-// The near ground as it is kept (draw/src/rings.rs): painted from straight above into rings round whoever walks, each twice as wide and half as fine as the
-// one inside it; each of its sixteen tiles at its own place of the chart, wrapped round, so that walking paints only what comes in. The part of each ring
+// The near ground as it is kept (draw/src/rings.rs): painted from straight above into rings round whoever walks or flies, each twice as wide and half as fine as the
+// one inside it, the finest of them what a pixel right under the eye asks for; each of its sixteen tiles at its own place of the chart, wrapped round, so that walking paints only what comes in. The part of each ring
 // that is painted, on the chart, m (its least x and z, its most); the width of one of its points, m (x), 0 where none is, less than 0 where the ring was
-// left unpainted for being too fine to be seen from so high, and is not whole again yet.
-struct Rings { held: array<vec4f, 6>, points: array<vec4f, 6> }
+// come back to from higher up and is not whole again yet; the layer it is kept in (y). The next finer ring than those kept, too fine to be seen from so high: where it
+// would lie, and (`first`) the width of its points, 0 where there is none; which of all the first kept is, 0 the finest; which of those kept is the last.
+struct Rings { held: array<vec4f, 6>, points: array<vec4f, 6>, finer: vec4f, first: vec4f }
 @group(3) @binding(42) var<uniform> rings: Rings;
 // Its colour (the root of half of it), and how its bumps tilt it up, asked for on steep ground alone; how they tilt it along (x and z), how high they stand
 // (0 to 1), how deep (m, by four); how wet it is, and how much of a wood stands over it. What tilts, by four, about a half.
@@ -23,15 +24,24 @@ fn ringChance(p: vec2f) -> f32 {
 }
 // Which ring a place of the chart is read from, a pixel there `narrow` m across its narrow way: the finest painted one that holds it and whose points are
 // no finer than half of that (the sampler reads along the pixel's long way). -1: none: it is worked out there as it was before; so too where the ring to read
-// is one left unpainted, never a coarser one in its place.
+// is one not kept or not whole yet, never a coarser one in its place.
+fn ringIn_(p: vec2f, t: f32) -> f32 { return (24.0 + 232.0 * ringChance(p / max(4.0 * t, 1e-6))) * t; }
 fn ringFor(p: vec2f, narrow: f32) -> i32 {
-  for (var k = 0; k < 6; k++) {
+  let last = i32(rings.first.z);
+  let fine = rings.first.x;
+  if (fine > 0.0 && 2.0 * fine >= narrow) {
+    let in_ = ringIn_(p, fine);
+    if (all(p > rings.finer.xy + in_) && all(p < rings.finer.zw - in_)) { return -1; }
+  }
+  for (var k = 0; k <= last; k++) {
     let r = rings.held[k];
     let t = abs(rings.points[k].x);
     // (A few points in from its edge: what reads it reaches as far along the pixel's long way. Then the next, coarser one takes over point by point across
-    // two hundred and thirty more (a few of them under the finer one's own such band: read there from two rings on), by chance, its bumps lower than the finer one's: where they met along a line, it was seen on snow, thin and straight, ticket 98; across a hundred, on scree from 14 m up.)
-    let in_ = select(24.0 + 232.0 * ringChance(p / max(4.0 * t, 1e-6)), 24.0, k == 5) * t;
-    if (t > 0.0 && all(p > r.xy + in_) && all(p < r.zw - in_) && (2.0 * t >= narrow || k == 5)) { return select(-1, k, rings.points[k].x > 0.0); }
+    // two hundred and thirty more (a few of them under the finer one's own such band: read there from two rings on), by chance, its bumps lower than the finer one's: where they met along a line, it was seen on snow, thin and straight, ticket 98; across a hundred, on scree from 14 m up. The last gives way so to what is worked out
+    // where it is seen; but on foot, where it reaches past what is read of it.)
+    let walked = k == last && rings.first.y < 0.5;
+    let in_ = select(ringIn_(p, t), 24.0 * t, walked);
+    if (t > 0.0 && all(p > r.xy + in_) && all(p < r.zw - in_) && (2.0 * t >= narrow || walked)) { return select(-1, k, rings.points[k].x > 0.0); }
   }
   return -1;
 }
@@ -39,7 +49,7 @@ fn ringFor(p: vec2f, narrow: f32) -> i32 {
 // far each may reach). Past it comes its other side, a tile kept for eight metres away: read there, a few points in a line by the gate were black
 // (world 66, 2026-12-25).
 fn ringPast_(k: i32, a: vec2f, b: vec2f) -> i32 {
-  if (k < 0 || k > 4 || rings.points[k + 1].x <= 0.0) { return k; }
+  if (k < 0 || k >= i32(rings.first.z) || rings.points[k + 1].x <= 0.0) { return k; }
   let r = rings.held[k];
   let in_ = 4.0 * rings.points[k].x;
   return select(k + 1, k, all(min(a, b) > r.xy + in_) && all(max(a, b) < r.zw - in_));
@@ -78,6 +88,7 @@ fn stoodAt_(p: vec2f, berm: bool, lips: vec4i, left: f32) -> f32 {
   if (lips.x > 0) { high = max(high, left * moundAt(p, lips)); }
   return high;
 }
+fn ringLayer_(k: i32) -> i32 { return i32(rings.points[k].y); }
 // How much of its depth the ground keeps beside the rocks, 0 to 1: it is drawn a few centimetres under its surface, and a rock stands on that surface. Round one
 // it comes up to it, or the rock hung over its ground by as much (the owner, 2026-12-26: "some seem to be floating a little bit over the ground").
 fn lowBy_(p: vec2f, lips: vec4i, left: f32) -> f32 {
@@ -89,20 +100,42 @@ fn ringUv(k: i32, p: vec2f) -> vec2f { return p / (RING_SIDE_ * rings.points[k].
 // Read as a pixel sees it, dx and dy its steps on the chart, m.
 fn ringColour(k: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec4f {
   let s = 1.0 / (RING_SIDE_ * rings.points[k].x);
-  return textureSampleGrad(u_ringColour, paint, ringUv(k, p), k, dx * s, dy * s);
+  return textureSampleGrad(u_ringColour, paint, ringUv(k, p), ringLayer_(k), dx * s, dy * s);
 }
 fn ringShape(k: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec4f {
   let s = 1.0 / (RING_SIDE_ * rings.points[k].x);
-  return textureSampleGrad(u_ringShape, paint, ringUv(k, p), k, dx * s, dy * s);
+  return textureSampleGrad(u_ringShape, paint, ringUv(k, p), ringLayer_(k), dx * s, dy * s);
 }
-fn ringMore(k: i32, p: vec2f) -> vec2f { return textureSampleLevel(u_ringMore, turned, ringUv(k, p), k, 0.0).xy; }
+fn ringMore(k: i32, p: vec2f) -> vec2f { return textureSampleLevel(u_ringMore, turned, ringUv(k, p), ringLayer_(k), 0.0).xy; }
 // The same as a pixel sees it: clear ice's frost is as fine as its colour's.
 fn ringMoreSeen(k: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec2f {
   let s = 1.0 / (RING_SIDE_ * rings.points[k].x);
-  return textureSampleGrad(u_ringMore, paint, ringUv(k, p), k, dx * s, dy * s).xy;
+  return textureSampleGrad(u_ringMore, paint, ringUv(k, p), ringLayer_(k), dx * s, dy * s).xy;
 }
 // Its bumps' height alone, at a place: what its depth is stepped through.
-fn ringHigh(k: i32, p: vec2f) -> f32 { return textureSampleLevel(u_ringShape, turned, ringUv(k, p), k, 0.0).z; }
+fn ringHigh(k: i32, p: vec2f) -> f32 { return textureSampleLevel(u_ringShape, turned, ringUv(k, p), ringLayer_(k), 0.0).z; }
+// The first wide ring from one on (ring_grass.wgsl), -1 if none is painted there; and a place's colour from afar as such a ring keeps it.
+fn ringWide_(k: i32) -> bool { return ringWidth_(rings.points[k].x); }
+fn ringWideFrom_(k: i32) -> i32 {
+  for (var j = max(k, 0); j <= i32(rings.first.z); j++) {
+    if (abs(rings.points[j].x) > 0.1) { return select(-1, j, rings.points[j].x > 0.0); }
+  }
+  return -1;
+}
+fn ringFar_(colour: vec4f, shape: vec4f, gone: f32) -> vec3f {
+  let far = vec3f(colour.w, shape.zw);
+  return ringGrassed_(2.0 * far * far, shape.xy, gone);
+}
+// The ground's colour from afar at a place, its grass's on it, as what stands there melts into it, a pixel there px m; and whether it is kept, 0 or 1: none under trees,
+// whose crowns are in it.
+fn ringAfar_(p: vec2f, px: f32) -> vec4f {
+  var k = ringFor(p, px);
+  if (k >= 0) { k = ringWideFrom_(k); }
+  if (k < 0) { return vec4f(0.0); }
+  let trees = 1.0 - smoothstep(0.04, 0.12, ringMore(k, p).y);
+  let dx = vec2f(px, 0.0);
+  return vec4f(ringFar_(ringColour(k, p, dx, dx.yx), ringShape(k, p, dx, dx.yx), 1.0), trees);
+}
 // How much of the sky the ground at a place sees between its own bumps (rust-plan/13, N4: "in the crevices the rings' heights' own shade from the sky"), 0 to 1:
 // four ways from it, the highest of two places along each shuts out as much of the sky as it stands over it. depth: how deep its bumps go, m; px: a pixel
 // there, m, its shade gone before its bumps are too small to see. Over its mean, more shade the deeper the bumps (measured on three grounds: 0.997 at 3 cm, 0.984 at 9.5, 0.933 at 17.5), so

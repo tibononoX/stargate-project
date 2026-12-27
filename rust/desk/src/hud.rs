@@ -163,7 +163,7 @@ impl crate::flown::Flown {
     /// The HUD this frame, told the scene: none but from the seat the jumper is flown from, its power up or going down (its engine
     /// on or off); seen from outside it, the window's own, as the player has it.
     pub(crate) fn hud_laid(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
-        let started = Instant::now();
+        let (started, star) = (Instant::now(), self.star_seen());
         // (None on a bare world's frames, as no jumper is drawn there: the land and the sky alone, compared frame to frame.)
         let asked = self.controls.displays.take();
         let (outside, much) = self.chased.as_ref().map_or((false, 1.0), |c| c.hud());
@@ -255,6 +255,7 @@ impl crate::flown::Flown {
             origin: f(pane.origin),
             across: f(pane.across),
             up: f(pane.up),
+            star,
         };
         scene.hud_told(&card.queue, &block, if h.hid { &[] } else { &h.painter.marks });
         h.took = started.elapsed();
@@ -311,12 +312,12 @@ fn flight_of(p: &crate::piloting::Piloting, throttle: f64, radius: f64, sea: Opt
     };
     Flight { mode, throttle: if b.flies { throttle } else { 0.0 }, nose, going, speed, height, under, engine: Engine::RUNS, read: Default::default() }
 }
-/// In space, held back by another world than the one its frame is of: its height told over that one, whose name the tab says, as it will be once that
+/// In space, held back by another world than the one its frame is of, or by a star: its height told over that one, whose name the tab says, as it will be once that
 /// one's frame has taken it (`switching.rs`), so that nothing of it says when: which one, by its place on the system's map. (Hovering 113 km over its
 /// planet it said 232,048 km, those over the moon it came from, till the planet's frame took it: 2026-12-25.)
 fn height_over(p: &crate::piloting::Piloting, (others, axes): (&crate::switching::Others, [[f64; 3]; 3]), flight: &mut Flight) -> Option<u32> {
     let by = p.flying.space?.1?;
-    let o = p.bodies().iter().find(|b| b.key == by && !matches!(by, By::Home | By::Sun | By::Star(_)))?;
+    let o = p.bodies().iter().find(|b| b.key == by && by != By::Home)?;
     let a = p.seen_from(o, axes)?;
     // (By its own numbers once it is made, those its frame will go by.)
     let its = others.ahead.get(o.id?).map(|w| &w.over);
@@ -324,9 +325,10 @@ fn height_over(p: &crate::piloting::Piloting, (others, axes): (&crate::switching
     let pull = its.map_or(sim::drive::GM_EARTH * o.mass / (o.radius * o.radius), crate::piloting::pull_of);
     let high = dot(a.p, a.p).sqrt() - radius - sea;
     let v = add(a.v, scale(ways_in(a.q)[2], p.driven()));
-    // (Falling off for good, it has no highest to tell.)
+    // (Falling off for good, it has no highest to tell; nor over a star, but in orbit mode: slow for its pull, that would be the same height told twice.)
+    let star = matches!(by, By::Sun | By::Star(_)) && flight.mode != Mode::Orbit;
     let under = if flight.mode.out() { (Sign::Peak, sim::aloft::apses_of(a.p, v, pull, radius)[0] - sea) } else { (Sign::High, high) };
-    (flight.height, flight.under) = ((None, high), Some(under).filter(|u| u.1.is_finite()));
+    (flight.height, flight.under) = ((None, high), Some(under).filter(|u| u.1.is_finite() && !star));
     o.id
 }
 /// How high its orbit takes it over the planet's radius, m (endless: falling off for good): as the stars see it go, the planet's turning added.

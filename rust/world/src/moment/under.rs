@@ -75,6 +75,8 @@ pub struct Under {
     meadow: super::meadow::Meadow,
     /// What is played, s (`When::played`): what the wind in its grass goes by, so that a moment drawn again is the same.
     pub time: f64,
+    /// How far north its sun leans for its winds (`weather::Clock::lean`).
+    pub lean: f64,
     pub reach: Reach,
 }
 /// The square the sea's waves come round in, m, and the time, s: sea.wgsl's `SEA_SIDE_`, `SEA_TIME_`.
@@ -100,6 +102,7 @@ impl Under {
             paint,
             meadow: Default::default(),
             time: 0.0,
+            lean: 0.0,
             reach: Reach::default(),
         }
     }
@@ -117,6 +120,7 @@ impl Under {
     pub fn read(&mut self, way: V3, squares: &Squares) {
         self.grass_anew(way);
         let middle = self.grass.way([0.0, 0.0], self.radius());
+        self.meadow.wind(&self.place, &self.grass, middle, self.lean);
         self.meadow.read(&mut self.reader, &self.place, squares, middle);
         let gate = [0.0, 1.0, 0.0];
         if self.shut.is_none() && way[1] > 0.0 && way[0].hypot(way[2]) * self.radius() < 500.0 && self.reader.hold(&self.place, gate, |k| squares.get(k)) {
@@ -130,6 +134,10 @@ impl Under {
     /// What it is there, as last held.
     pub fn here(&self, way: V3) -> Here {
         self.reader.here(&self.place, way)
+    }
+    /// The wind round the eye, on its chart.
+    pub fn wind(&self) -> super::Blows {
+        self.meadow.blows()
     }
     /// How deep the eye is, so high (m over the gate's ground) where the ground is `here`: from under water the land is drawn by its bed.
     pub fn wet(&mut self, here: &Here, y: f64) {
@@ -183,6 +191,7 @@ impl Under {
         }
         let [gx, gz] = self.grass.flat(at.up, r);
         self.grass_by = [x - gx, z - gz];
+        f.u_light.x = self.lean as f32;
         self.meadow.give(&self.place, self.time, self.grass_by, f);
         let [x, z] = self.chart.flat([0.0, 1.0, 0.0], r).map(|v| v as f32);
         f.u_gateAt = V2::new(x, z);

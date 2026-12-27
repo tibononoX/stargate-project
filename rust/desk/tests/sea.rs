@@ -173,13 +173,13 @@ fn a_brook_s_water_runs_downstream() {
     assert!(long >= 3.0 && down > 0.85 && off(best) < 0.8 * off([0, 0]), "{best:?}, {down:.2}");
 }
 
-/// The frozen sea (world 3000, 61.06 N, 40.9 E) straight down from 300 m: level, so as light all over. Under a low sun it lay here and there in
+/// The frozen sea (world 3000, 65 N, 40.9 E) straight down from 300 m: level, so as light all over. Under a low sun it lay here and there in
 /// its own shade, a faint pattern of triangles, some 3 of 255 (ticket 91).
 #[test]
 fn the_frozen_sea_shows_no_floor_through_its_ice() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
-    let from = From { place: [0.0, 0.0, 300.0, 0.0, 90.0], on: Some([61.06, 40.9]), hour: Some(13.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
+    let from = From { place: [0.0, 0.0, 300.0, 0.0, 90.0], on: Some([65.0, 40.9]), hour: Some(13.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
     let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
     flown.look_from_high(true, &card, &scene);
     flown.settled(&card, &pool, &mut scene).expect("settled");
