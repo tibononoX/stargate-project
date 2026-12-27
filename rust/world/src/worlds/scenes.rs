@@ -42,6 +42,13 @@ const NEARLY: f64 = 1.3;
 /// another sight (`seen_from`).
 const REGIONS: usize = 3;
 const IN_EACH: usize = 4;
+/// A region is read at so many places a side, so far apart, m; what stands within so many of them of a place is before it; so steep at the most as told there, rise over
+/// run: past it a wall closes the view; and the places tried no nearer each other than so many.
+const SIDE: i32 = 27;
+const STEP: f64 = 6_000.0;
+const BEFORE: i32 = 5;
+const WALL: f64 = 0.3;
+const SPREAD: i32 = 2;
 const RANGE: f64 = 5.0;
 /// A view as fine as this stands at once; one under the other, the next sight is tried (`score`).
 const FINE: f64 = 5.0;
@@ -153,7 +160,8 @@ impl<'a> Trodden<'a> {
             });
             let of = of.or_else(|| likely.iter().rposition(|w| *w > 0.0)).filter(|_| k < LOOKED && tried < SIGHTS);
             let Some(of) = of.or_else(|| (likely[there.len()] > 0.0).then_some(there.len())) else { break };
-            likely[of] = 0.0;
+            // (The highest land is looked for twice.)
+            likely[of] = if of == there.len() && likely[of] >= RANGE { RANGE / 2.0 } else { 0.0 };
             // (Of the peaks, the one drawn alone, where its summit is: each is long to look for.)
             let mut shown: Vec<Sight> = there.iter().filter(|s| s.kind != Kind::Peak).copied().collect();
             let (sides, to) = match there.get(of) {
@@ -163,7 +171,7 @@ impl<'a> Trodden<'a> {
                     shown.extend((sight.kind == Kind::Peak).then_some(sight));
                     (round(random, &sight, WAYS, self.world().globe.radius), Some(sight.at))
                 }
-                None => (by_the_high(random, by.places), None),
+                None => (self.under_the_high(land, random, by.places), None),
             };
             tried += 1;
             if let Some(found) = self.best_of(land, (&sides, to), by, &shown)
@@ -188,6 +196,38 @@ impl<'a> Trodden<'a> {
         let sides = round(random, sight, 8, self.world().globe.radius);
         let fit = |side: &&Vec<V3>| by.places.gentle(side, &[Some(0.0); 8], &|d, s| by.good(d, s)).iter().flatten().any(|f| f.1 <= NEARLY);
         sides.iter().filter(fit).count() >= FIT
+    }
+    /// Ways to look at under the highest land of regions that have some: level places at the feet of what stands the highest before them, a few round each.
+    fn under_the_high(&mut self, land: &mut Land<'a>, random: &mut Stream, places: &Places<'_>) -> Vec<Vec<V3>> {
+        let (weights, radius) = (places.by_heights(), self.world().globe.radius);
+        let mut sides = Vec::with_capacity(REGIONS * IN_EACH);
+        for _ in 0..REGIONS {
+            let ways = region(places.some_in(random, &weights, 1)[0], radius);
+            let high = land.heights(self.world(), &ways);
+            if high.is_empty() {
+                // (A small moon's land has no coarser level to read.)
+                sides.extend(places.some_in(random, &weights, WAYS * IN_EACH).chunks(WAYS).map(<[V3]>::to_vec));
+                continue;
+            }
+            let (leans, before) = (land.leans(self.world(), &ways), stands_before(&high, radius));
+            let level = sums::sin_cos(NEARLY.to_radians()).0;
+            let mut all: Vec<usize> = (0..ways.len()).filter(|k| leans[*k].is_some_and(|l| l <= level) && before[*k] <= WALL).collect();
+            all.sort_by(|a, b| before[*b].total_cmp(&before[*a]));
+            let mut taken: Vec<(i32, i32)> = Vec::with_capacity(IN_EACH);
+            for k in all {
+                let (x, y) = (k as i32 % SIDE, k as i32 / SIDE);
+                if taken.len() == IN_EACH {
+                    break;
+                }
+                if taken.iter().any(|t| (t.0 - x).abs().max((t.1 - y).abs()) < SPREAD) {
+                    continue;
+                }
+                taken.push((x, y));
+                let mut round = || off(ways[k], 2.0 * PI * random.share(), 0.5 * STEP * random.share(), radius);
+                sides.push(std::iter::once(ways[k]).chain((1..WAYS).map(|_| round())).collect());
+            }
+        }
+        sides
     }
     /// The best place of these, one a side, its own ground level there.
     fn best_of(&mut self, land: &mut Land<'a>, (sides, to): (&[Vec<V3>], Option<V3>), by: &Let<'_>, there: &[Sight]) -> Option<Tried> {
@@ -259,10 +299,33 @@ fn round(random: &mut Stream, sight: &Sight, many: usize, radius: f64) -> Vec<Ve
     let mut way = |k: usize| off(sight.at, 2.0 * PI * from + apart * (k as f64 + random.share()), near + (far - near) * random.share(), radius);
     (0..PLACES).map(|k| (0..many).map(|_| way(k)).collect()).collect()
 }
-/// Ways to look at in regions with something high by them.
-fn by_the_high(random: &mut Stream, places: &Places<'_>) -> Vec<Vec<V3>> {
-    let weights = places.by_heights();
-    (0..REGIONS).flat_map(|_| places.some_in(random, &weights, WAYS * IN_EACH).chunks(WAYS).map(<[V3]>::to_vec).collect::<Vec<_>>()).collect()
+/// The ways of a region read as a square of places (`SIDE`, `STEP`), row by row, about its middle.
+fn region(middle: V3, radius: f64) -> Vec<V3> {
+    let (half, (east, north)) = (SIDE / 2, across_at(middle));
+    let one = |x: i32, y: i32| {
+        let (x, y) = (f64::from(x) * STEP / radius, f64::from(y) * STEP / radius);
+        unit(core::array::from_fn(|k| middle[k] + east[k] * x + north[k] * y))
+    };
+    (-half..=half).flat_map(|y| (-half..=half).map(move |x| (x, y))).map(|(x, y)| one(x, y)).collect()
+}
+/// How high the land stands before each place of a region, rise over run, its planet's bend taken off: the third highest of what is near it, so that it is no lone tooth.
+fn stands_before(high: &[f64], radius: f64) -> Vec<f64> {
+    let at = |x: i32, y: i32| ((0..SIDE).contains(&x) && (0..SIDE).contains(&y)).then(|| (y * SIDE + x) as usize);
+    let one = |x: i32, y: i32| {
+        let here = at(x, y).map_or(0.0, |k| high[k]);
+        let mut best = [0.0f64; 3];
+        for (i, j) in (-BEFORE..=BEFORE).flat_map(|j| (-BEFORE..=BEFORE).map(move |i| (i, j))).filter(|o| *o != (0, 0)) {
+            let Some(k) = at(x + i, y + j) else { continue };
+            let far = STEP * sums::sqrt(f64::from(i * i + j * j));
+            let rise = (high[k] - here) / far - far / (2.0 * radius);
+            if rise > best[2] {
+                best[2] = rise;
+                best.sort_by(|a, b| b.total_cmp(a));
+            }
+        }
+        best[2]
+    };
+    (0..SIDE).flat_map(|y| (0..SIDE).map(move |x| (x, y))).map(|(x, y)| one(x, y)).collect()
 }
 
 #[cfg(test)]

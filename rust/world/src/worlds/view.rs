@@ -157,6 +157,14 @@ impl<'a> Land<'a> {
         self.made(p, there.iter().take(1).map(|a| a.tile).collect());
         there.iter().zip(ways).map(|(a, d)| a.leans(self.kept.get(&a.tile)?, aside(*d, radius))).collect()
     }
+    /// How high the land or its water stands at each of these ways of the map by its coarser level, m; none told where it is read by its finest alone.
+    pub(super) fn heights(&mut self, p: &Placed, ways: &[V3]) -> Vec<f64> {
+        let Some(level) = self.far_by.map(|l| l.min(p.lattice.finest)).filter(|l| *l > 0) else { return Vec::new() };
+        let there: Vec<Afar> = ways.iter().map(|d| Afar::new(*d, p.mapped.map.radius_km, level)).collect();
+        self.made(p, there.iter().map(|a| a.tile).collect());
+        let high = |a: &Afar| self.kept.get(&a.tile).map(|t| a.read(t)).map(|[bed, top]| bed.max(top));
+        there.iter().map(high).collect::<Option<Vec<f64>>>().unwrap_or_default()
+    }
     /// So many things of its land worked out, each by a reader of its own share.
     fn each<T: Clone + Send>(&self, n: usize, f: impl Fn(&mut Reads<'_, 'a>, usize) -> Option<T> + Sync) -> Option<Vec<T>> {
         let share = n.div_ceil(SHARES).max(1);
