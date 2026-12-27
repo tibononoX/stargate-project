@@ -1,4 +1,4 @@
-//! uses: hash, iceWalls, lattice, made/blocks
+//! uses: hash, ice, iceWalls, lattice, made/blocks, made/turf
 
 // A wall of rock as a pixel sees it (rust-plan/20-the-ground, part 41, C3). The land's triangles are 2.4 m wide and more: of them alone a cliff was one smooth sheet. So each pixel
 // follows its own way on into it, as far as its blocks stand back: beds one on another, each cut by its own joints into blocks of unequal width, their faces flat, their sides seen
@@ -17,19 +17,28 @@ fn rockCut_() -> vec4f {
 }
 // A block of it: which; how far it stands back, 0 to 1; how its face leans, a slope each way; its middle, m; how near its nearest edge is, m; the way out of that side.
 struct RockBlock_ { id: vec3i, back: f32, leans: vec3f, mid: vec3f, gap: f32, side: vec3f }
-fn rockBlock_(at: vec3f, high: f32, wide: f32, lean: f32, n: i32) -> RockBlock_ {
-  // (Its bed: of unequal thickness, laid a little aslant.)
-  let y: f32 = (at.y + 0.03 * at.x + 0.02 * at.z) / high;
-  var row: f32 = floor(y);
-  let low_: f32 = row + 0.6 * (iceThree_(u32(i32(row)) * 668265263u, n + 7).x - 0.5);
-  if (y < low_) {
-    row -= 1.0;
+fn rockBlock_(at: vec3f, high: f32, wide_: f32, lean: f32, n: i32) -> RockBlock_ {
+  // (Its bed, laid a little aslant: three beds' height is one massive bed, or two, or four thin ones. All of one thickness, with joints as even, they were a wall of bricks.)
+  let y: f32 = (at.y + 0.03 * at.x + 0.02 * at.z) / (3.0 * high);
+  let pack: f32 = floor(y);
+  let own: vec3f = iceThree_(u32(i32(pack)) * 668265263u, n + 7);
+  let f: f32 = y - pack;
+  var row: f32 = 8.0 * pack;
+  var ends: vec2f = vec2f(0.0, 1.0);
+  if (own.x > 0.72) {
+    let cuts: vec4f = vec4f(0.0, 0.18 + 0.12 * own.y, 0.44 + 0.12 * own.z, 0.7 + 0.12 * own.y);
+    let i: f32 = f32(f >= cuts.y) + f32(f >= cuts.z) + f32(f >= cuts.w);
+    row += i;
+    ends = select(select(select(vec2f(cuts.w, 1.0), cuts.zw, i < 2.5), cuts.yz, i < 1.5), cuts.xy, i < 0.5);
+  } else if (own.x > 0.3) {
+    let cut: f32 = 0.28 + 0.44 * own.y;
+    row += select(5.0, 4.0, f < cut);
+    ends = select(vec2f(cut, 1.0), vec2f(0.0, cut), f < cut);
   }
-  let own: vec3f = iceThree_(u32(i32(row)) * 668265263u, n + 7);
-  let next: vec3f = iceThree_(u32(i32(row) + 1) * 668265263u, n + 7);
-  let from_: f32 = row + 0.6 * (own.x - 0.5);
-  let to: f32 = row + 1.0 + 0.6 * (next.x - 0.5);
-  let up: f32 = min(y - from_, to - y) * high;
+  let up: f32 = min(f - ends.x, ends.y - f) * 3.0 * high;
+  // (A thick bed breaks in wide blocks, a thin one in narrow.)
+  let thick: f32 = (ends.y - ends.x) * 3.0 * high;
+  let wide: f32 = wide_ * clamp(0.45 + 0.4 * thick / high, 0.5, 1.7);
   // (Its joints, each bed's its own.)
   let p: vec2f = at.xz / wide + 17.0 * own.yz;
   let o: vec2f = floor(p - 0.5);
@@ -57,14 +66,14 @@ fn rockBlock_(at: vec3f, high: f32, wide: f32, lean: f32, n: i32) -> RockBlock_ 
   }
   let across: f32 = 0.5 * (second - least) * wide;
   let b: vec3f = iceThree_((u32(i32(who.x)) * 374761393u) ^ (u32(i32(who.y)) * 2246822519u) ^ (u32(i32(row)) * 668265263u), n + 1);
-  var side: vec3f = vec3f(0.0, select(-1.0, 1.0, 2.0 * y > from_ + to), 0.0);
+  var side: vec3f = vec3f(0.0, select(-1.0, 1.0, 2.0 * f > ends.x + ends.y), 0.0);
   if (across < up) {
     let t: f32 = 0.9 * (a.z - 0.5);
     side = select(vec3f(0.0, 0.0, sign(by.y)), vec3f(sign(by.x), 0.0, 0.0), abs(by.x) > abs(by.y));
     side = normalize(vec3f(side.x - t * side.z, 0.0, side.z + t * side.x));
   }
   let mid: vec2f = (who + 0.5 + 0.6 * (a.xy - 0.5) - 17.0 * own.yz) * wide;
-  return RockBlock_(vec3i(vec2i(who), i32(row)).xzy, 0.72 * b.x * b.x + 0.28 * own.y, (b.yzx - 0.5) * vec3f(lean, 0.5 * lean, lean), vec3f(mid.x, at.y + (0.5 * (from_ + to) - y) * high, mid.y), min(across, up), side);
+  return RockBlock_(vec3i(vec2i(who), i32(row)).xzy, 0.72 * b.x * b.x + 0.28 * own.y, (b.yzx - 0.5) * vec3f(lean, 0.5 * lean, lean), vec3f(mid.x, at.y + (0.5 * (ends.x + ends.y) - f) * 3.0 * high, mid.y), min(across, up), side);
 }
 fn rockBack_(b: RockBlock_, at: vec3f, most: f32) -> f32 {
   return clamp(most * b.back + dot(b.leans, at - b.mid) * min(1.0, 0.5 * most), 0.0, most);
@@ -106,8 +115,34 @@ fn rockWallMet_(at: vec3f, way: vec3f, out_: vec3f, much: f32, px: f32) -> Broke
   let small: vec2f = vec2f(0.24 * cut.x, 0.3 * cut.y);
   let near: f32 = much * (1.0 - lost(px, min(small.x, small.y)));
   if (near > 0.03) {
-    let c: RockBlock_ = rockBlock_(at + way * t + 0.4 * n, small.x, small.y, 1.6 * cut.w, 7403);
-    n = normalize(n + near * (0.8 * c.leans + 0.5 * c.side * (0.25 + c.back) * (1.0 - smoothstep(0.0, 0.16 * small.x, c.gap))));
+    // (In places alone: most of a face is whole.)
+    let there: vec3f = at + way * t + 0.4 * n;
+    let few: f32 = near * smoothstep(0.5, 0.72, same((there.xz + vec2f(0.7, -0.6) * there.y) / 9.0, 7412));
+    if (few > 0.03) {
+      let c: RockBlock_ = rockBlock_(there, small.x, small.y, 1.6 * cut.w, 7403);
+      n = normalize(n + few * (0.8 * c.leans + 0.4 * c.side * c.back * (1.0 - smoothstep(0.0, 0.16 * small.x, c.gap))));
+    }
   }
   return Broke_(way * t, n, t * into, 1.0, false);
+}
+// The colour of the ground there (`c`) where it is a wall of rock: its stone's, by its beds and its blocks, streaked down where water runs over it. By the face that is drawn, not by its
+// land's big forms, by which the ground's covers are told: a wall narrower than those was painted as the meadow over it.
+fn rockWall_() -> f32 {
+  return smoothstep(1.15, 1.7, iceFalls_);
+}
+fn rockSeen_(c: vec3f, p: vec2f, stone: vec3f, ice: f32, px: f32) -> vec3f {
+  let wall: f32 = rockWall_() * (1.0 - ice);
+  if (wall <= 0.0) {
+    return c;
+  }
+  let cut: vec4f = rockCut_();
+  let at: vec3f = vec3f(p.x, iceHigh_, p.y);
+  let b: RockBlock_ = rockBlock_(at, cut.x, cut.y, cut.w, 7401);
+  let seen: f32 = 1.0 - lost(px, cut.x);
+  let bed: vec3f = iceThree_(u32(b.id.y) * 668265263u, 7405);
+  let runs: f32 = smoothstep(0.52, 0.8, same(p / 2.7, 7413)) * smoothstep(0.35, 0.7, same(p / 21.0, 7414)) * (1.0 - lost(px, 2.7));
+  let grit: f32 = (same((p + vec2f(0.8, 0.6) * iceHigh_) / 0.7, 7415) - 0.5) * (1.0 - lost(px, 0.7));
+  let light: f32 = 1.0 + seen * (0.22 * (bed.x - 0.5) + 0.16 * (fract(b.back * 37.0) - 0.5)) + 0.12 * grit - 0.3 * runs;
+  let warm: f32 = 0.10 * seen * (bed.y - 0.5);
+  return mix(c, stone * light * vec3f(1.0 + warm, 1.0, 1.0 - warm), wall);
 }

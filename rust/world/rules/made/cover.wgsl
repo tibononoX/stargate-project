@@ -137,6 +137,7 @@ fn formed_() {
   cw13_ += 0.3 * dry;
 }
 
+var<private> wallHere_: f32 = 0.0;
 fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dry: f32, term: f32, belts: f32, field: f32, s_in: f32, above: f32) {
   var s = s_in;
   cw0_ = 0.0;
@@ -328,6 +329,41 @@ fn coverWeights(summer: f32, warm: f32, winter: f32, wets: f32, growing: f32, dr
     cw29_ = 0.0;
     cw10_ += cw31_;
     cw31_ = 0.0;
+  }
+  // (A wall of rock has none of its land's covers: told by the face that is drawn, rockWalls.wgsl.)
+  if (wallHere_ > 0.0) {
+    let left_: f32 = 1.0 - wallHere_;
+    cw2_ *= left_;
+    cw3_ *= left_;
+    cw4_ *= left_;
+    cw5_ *= left_;
+    cw6_ *= left_;
+    cw7_ *= left_;
+    cw8_ *= left_;
+    cw9_ *= left_;
+    cw10_ *= left_;
+    cw11_ *= left_;
+    cw12_ *= left_;
+    cw13_ *= left_;
+    cw14_ *= left_;
+    cw15_ *= left_;
+    cw16_ *= left_;
+    cw17_ *= left_;
+    cw18_ *= left_;
+    cw19_ *= left_;
+    cw20_ *= left_;
+    cw21_ *= left_;
+    cw22_ *= left_;
+    cw23_ *= left_;
+    cw24_ *= left_;
+    cw25_ *= left_;
+    cw26_ *= left_;
+    cw27_ *= left_;
+    cw28_ *= left_;
+    cw29_ *= left_;
+    cw30_ *= left_;
+    cw31_ *= left_;
+    cw1_ = mix(cw1_, 1.0 - cw0_, wallHere_);
   }
 }
 

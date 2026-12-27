@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, craters, falls, falls/lamps, falls/shade, falls/suns, fires, ground/lake_flat, ice, kit, made/airFar, made/airNear, made/blocks, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/inputs, made/look, made/nearWaterPaint, made/pieces, planet, shed, world
+//! uses: bound, craters, falls, falls/lamps, falls/shade, falls/suns, fires, ground/lake_flat, ice, kit, made/airFar, made/airNear, made/blocks, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/inputs, made/look, made/nearWaterPaint, made/pieces, planet, rockWalls, shed, world
 
 var<private> v_at: vec3f;
 
@@ -32,6 +32,7 @@ fn main_() {
     t1_ = 0.0;
   }
   sealess_ = t1_;
+  wallHere_ = rockWall_();
   // (Its covers after its slopes, by its big forms' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)
   // (A world without water's high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight.)
   if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {
@@ -332,6 +333,7 @@ fn farLand(q: vec3f, off: f32, up: f32) -> vec3f {
     ice = iceSeen_(q, p, v_out.xz / max(v_out.y, 0.1), px, stone, snowNow_);
     c = mix(c, ice, cw0_);
   }
+  c = rockSeen_(c, p, stone, cw0_, px);
   // (Snow lying in its cold season, where its warmth now is under freezing: less of it seen on its woods' canopy.)
   let lies_: f32 = snowNow_ * (1.0 - iceWalled_) * mix(1.0, 0.55, woods);
   c = mix(c, fr.u_snow * 0.97, lies_);

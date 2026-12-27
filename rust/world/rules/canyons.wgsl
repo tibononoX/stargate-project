@@ -1,4 +1,4 @@
-//! uses: hash, made/blocks, made/inputs, made/pieces, overBeds, sheet, steps, sums, world
+//! uses: hash, ledges, made/blocks, made/inputs, made/pieces, overBeds, sheet, steps, sums, world
 
 // A canyon's walls (rust-plan/20-the-ground, part 41, C3). A river that runs dry land deep cuts down through beds of rock laid one on another: a hard one stands as a wall, what
 // falls from it lies on the softer one under it in a slope, and the next wall begins at that slope's foot. The map tells which river does and how deep (tile.wgsl), but its cells are
@@ -57,11 +57,19 @@ fn canyonWalls_(q: vec3f, d: vec3f, high: f32, over: f32, px: f32) -> f32 {
   let turns: f32 = 0.24 * (sheetSoft_(p, 17, 7302).x - 0.5) + 0.12 * (sheetSoft_(p, 53, 7303).x - 0.5) * (1.0 - lost(px, 15.0));
   let at: f32 = u + 4.0 * u * (1.0 - u) * turns;
   let face: f32 = max(CANYON_FACE_, 0.7 * px * max(steep, 0.3) / CANYON_BED_);
+  // (Its lip in pieces, some sunk, some gone: a wall a little lower here and there, never one height for long.)
+  let near_: f32 = 1.0 - lost(px, 9.0);
+  let broken: f32 = near_ * 0.10 * smoothstep(0.5, 0.75, sheetSoft_(p, 97, 7305).x);
   let foot: f32 = CANYON_SLOPE_.x;
   let rise: f32 = clamp((at - foot) / face, 0.0, 1.0);
   let below: f32 = min(at / foot, 1.0);
   let above: f32 = clamp((at - foot - face) / (1.0 - foot - face), 0.0, 1.0);
-  let to: f32 = CANYON_SLOPE_.y * below * mix(0.55, 1.0, below) + (CANYON_WALL_ - CANYON_SLOPE_.y) * rise + (1.0 - CANYON_WALL_) * above;
+  // (What fell from it lies in heaps along its foot, a heap where a bay or a broken lip is over it, none before a sound buttress; gone a third of the way down.)
+  let heap: f32 = 0.17 * smoothstep(0.42, 0.72, sheetSoft_(p, 31, 7306).x) * smoothstep(0.55, 1.0, below) * (1.0 - rise);
+  // (Under a high wall alone; stones and scree lie on it: stonesUnder.wgsl reads scree_.)
+  scree_ = max(scree_, much * smoothstep(0.55, 0.9, below) * (1.0 - smoothstep(0.0, 0.3, rise)) * smoothstep(0.02, 0.12, heap));
+  let lip: f32 = CANYON_WALL_ - broken;
+  let to: f32 = CANYON_SLOPE_.y * below * mix(0.55, 1.0, below) + heap + (lip - CANYON_SLOPE_.y) * rise + (1.0 - lip) * above;
   // (Some beds are harder than others.)
   let hard: f32 = mix(0.72, 1.0, one3(vec3i(i32(k), 43, 7), 7304));
   return max(much * hard * thick * CANYON_BED_ * (to - u), -0.6 * over);
