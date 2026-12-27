@@ -26,8 +26,6 @@ type Told<T> = Result<T, Box<dyn Error>>;
 /// Where the land of its finest squares is counted: the cells a river crosses, those within a kilometre of one; of these, those in a hollow whose lake has no way out, apart.
 const WHERE: [&str; 4] =
     ["a river crosses", "a river crosses, in a hollow with no way out", "within a kilometre of a river", "within a kilometre of a river, in a hollow with no way out"];
-/// Of the squares read, one in so many has its rivers walked.
-const WALKED: usize = 1;
 /// A finest square's land over its sea, m, every other cell; then, of the cells by a river, how high that river's bed is.
 fn square_told(p: &Placed, seed: u32, way: V3) {
     let (map, plan) = (&p.mapped.map, &p.mapped.plan);
@@ -340,7 +338,7 @@ fn main() -> Told<()> {
                     if begins.is_empty() {
                         *ends.lock().unwrap_or_else(|e| e.into_inner()).entry("no river in its square").or_insert(0) += 1;
                     }
-                    for b in begins.iter().filter(|_| k % WALKED == 0) {
+                    for b in &begins {
                         let Some((first, u)) = w.met(b) else {
                             *ends.lock().unwrap_or_else(|e| e.into_inner()).entry("none met").or_insert(0) += 1;
                             continue;
