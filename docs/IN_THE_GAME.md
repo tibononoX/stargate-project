@@ -51,7 +51,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 5. The gate and its travellers
 
-- **Gates before a sight, worn by their world**: most look on mountains, a volcano or a lake as one steps out, some stand in forests and jungles; the gate and its DHD green and mossy under their creepers, dusty in deserts, frosted and under snow in the cold; the signs stay clear
+- **Gates before a sight, worn by the world**: most look on mountains, a volcano or a lake as one steps out, some stand in forests and jungles; the gate and its DHD green and mossy under their creepers, dusty in deserts, frosted and under snow in the cold; the signs stay clear
 - **Dial the gate by hand on its DHD**: key by key, with the gate's own symbols; the ring turns, the nine chevrons lock
 - **Step through the wormhole**: it bursts out, settles and closes in time with its sounds; the tunnel lasts as long as the world ahead takes to be ready
 - **A place behind the water**: bright and pale, where one may look round and step back out as long as one's body is not all through; a little further in, the wormhole draws one out into lines. One walks out of the water on the other side, one's outline closing in it
@@ -71,7 +71,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Screens to choose where to go**: the jumper itself, what lies under it, and marks of your own that are kept; under a gear, the jumper's options: ground avoidance, brightness, names over worlds
 - **It lands itself at the place you pick**: it brings itself in; any touch gives it back
 - **Seen from outside, pods that open**: the camera trails it and leans with it; drive pods and weapon bays open and close as on the show
-- To come: the last polish of the glass (The jumper's HUD); the Tel'tak to the left of the gate, to walk into; landing spots shown on the land (Flying better)
+- To come: the last polish of the glass (The jumper's HUD); the Tel'tak beside the gate (Tel'tak); landing spots shown on the land (Flying better)
 
 ## 7. The sound
 
