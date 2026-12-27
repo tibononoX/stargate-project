@@ -4,7 +4,7 @@ Part of [the person made anew](../30-the-person.md). The owner's question: "Shou
 
 ## The answer
 
-**Both: a free body under clothes of our own.** The body (its head, face, hands, build) from MakeHuman's free data, read by a maker of our own; the uniform, vest, pack, cap and boots stay ours, made by our code as today, and are bound to that body so that they fit any build. Drawn in the flat tones he has now, no photograph on his skin.
+**Both: a free body under clothes of our own.** The body (its head, face, hands, build) from MakeHuman's free data, read by a maker of our own; the uniform, vest, pack, cap and boots stay ours, made by our code as today, and are bound to that body so that they fit any build. No photograph on his skin: it is made by our own code ([below](#his-skin-his-eyes-his-cloth)).
 
 Why:
 
@@ -35,9 +35,26 @@ What it costs: a reader of plain files and a binder of garments, some 32 to 50 h
 
 - **A maker of our own, in Rust** (`forms/src/person/made/`, and a tool that writes his files), reading MakeHuman's files as they are: the body's mesh, its shapes (lists of points moved), a skeleton's joints (each from a small cube of the body's helpers, so that the bones follow any build [W]) and its weights. No Blender, none of MakeHuman's code, nothing at run time but our own packed files, as today. Their layouts are written down in MakeHuman's own repository [W: named, not read]: the step begins by reading them.
 - **Why not Blender and its MakeHuman add-on**, which would do the same today: it needs Blender 4.2 (the owner's machine has 3.2, 3.6 and 4.0 [C]), a download of several hundred MB, and its results could be held by no test of ours. It stays the way out if the files prove harder to read than their pages say.
-- **To our skeleton.** Our 28 bones keep their names. A hand's three (thumb, fingers, fingertips) become three of its fifteen finger bones, so twelve are new a hand; a jaw and two eyes are added: 28 + 24 + 3 = 55 bones, 68 joints with his 13 straps and hair, of the 72 the card holds a model [C: `forms/src/person/model.rs` `MOST_JOINTS`, `draw/src/person.rs` `JOINTS`]. **Four are left** for all that will swing on a garment (a hood, a coat, a holster). The 72 is ours to raise ([part 6](06-the-parts.md)). Our recorded motion is kept on our skeleton in shares of his size [D]: nothing of it changes. Fingers go by a few shapes worked out (open, at rest, a fist, a grip of a given width, one finger out).
-- **His skin and face** in our tones: a skin's colour by one number, lips, brows and eyes as flat shapes, as his vest and cap are today. MakeHuman's photographed skins are not used. A little light through it, as skin has: PE1 shows it with and without.
+- **To our skeleton.** Our 28 bones keep their names. A hand's three (thumb, fingers, fingertips) become three of its fifteen finger bones, so twelve are new a hand; a jaw and two eyes are added: 28 + 24 + 3 = 55 bones, 68 joints with his 13 straps and hair (70 with the two lids [below](#his-skin-his-eyes-his-cloth)), of the 72 the card holds a model [C: `forms/src/person/model.rs` `MOST_JOINTS`, `draw/src/person.rs` `JOINTS`]. **Two are left** for all that will swing on a garment (a hood, a coat, a holster). The 72 is ours to raise ([part 6](06-the-parts.md)). Our recorded motion is kept on our skeleton in shares of his size [D]: nothing of it changes. Fingers go by a few shapes worked out (open, at rest, a fist, a grip of a given width, one finger out).
+- **His skin and face**: [below](#his-skin-his-eyes-his-cloth). MakeHuman's photographed skins are not used.
 - **Hair** as ours is: a sculpted mass that swings, not MakeHuman's cards of painted strands.
+
+## His skin, his eyes, his cloth
+
+Added on 2026-12-28. The owner, of MakeHuman's own pictures: "Will we be able to improve their textures and skin? Those looks kinda meh"; then, to this: "Yes, add it". It takes the place of the flat tones first planned.
+Nothing of theirs is used but the shape. What looks poor in theirs: a photograph wrapped round the body, one shine all over, no light through it, dead eyes [M: from four of their pictures].
+
+| | What it is | How |
+|---|---|---|
+| **Colour that varies** | Redder at the cheeks, nose, ears, knuckles and elbows, paler elsewhere; lips, brows; by choice freckles, stubble, marks of age | A few numbers kept at each point of the body (how red, how thin, how oily, where hair grows), **set once: every body has the same points**, so they fit every face and build. The colour is worked out from the one the person has |
+| **Relief from near** | Pores, the lips' creases, the knuckles' folds | Worked out in the shader from the place on the body; under 5 m, gone by 15 with the fingers' own level ([part 6](06-the-parts.md)). Soft: never contour lines nor marbling (the owner's rule) |
+| **An uneven shine** | A little on nose and forehead, matt cheeks, wet lips and eyes; more in rain | A number a point; the game's own rule of light. The rain's from the weather, when it has it |
+| **Light through it** | A warm edge where light turns to shade; ears and fingers lit from behind | How thin he is there, a number a point |
+| **Eyes** | An iris set back under a clear front, one small glint, the lid's shade on the ball. What does most for a living face [M] | In the shader, on the body's own eye |
+| **A blink**, and eyes that move | Every few seconds; the look itself is PE6's | Two bones for the upper lids: 70 joints of the card's 72, two left for what swings |
+| **Cloth** (PE2) | The weave, seams, worn edges on our garments; mud, dust and snow from where he walked | The weave as the skin's relief; the dirt is [the ground's plan](../20-the-ground/08-what-stands-and-what-crosses.md)'s, "On what moves" |
+
+**The look it is held to**: our game's, painterly, textured and not over-detailed; a good painted person, never a photograph of one. **Its cost**: no pass of its own; the detail near alone; measured against PE0's figure of him, inside [part 6](06-the-parts.md)'s goals. **Hours**: 8 to 14 more in PE1, 4 to 6 more in PE2 [M].
 
 ## How he is dressed
 
@@ -58,5 +75,5 @@ The owner asked later for a creator for players ([part 9](09-a-creator.md)). Thi
 ## What is not known
 
 - **How many shapes there are**: its page of formats says 1,258 ship with it [W]; the list of its files shows 1,477 under its shapes' folder (read on GitHub by Doc - Research and plans, 2026-12-27, nothing downloaded). What the 219 others are, no page read says. The files' sizes are known: some 45 MB for what PE1 wants ([part 8](08-choices-and-sources.md)).
-- **How he looks in our tones**: the reason PE1 ends with the owner looking at him before any clothes are made.
+- **How he looks with our skin**: the reason PE1 ends with the owner looking at him before any clothes are made.
 - **Faces from near.** A face that is nearly right is worse than a plain one. Kept simple, under a cap, and judged at PE1.
