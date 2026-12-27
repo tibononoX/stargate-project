@@ -131,6 +131,10 @@ fn fireAt(q: vec3f, px: f32) {
       if (e > 0.0) {
         fireYears_ = 0.0;
         fireEdge_ = e;
+        // (Crusted over all of it but its seams, as a river far down its flow is: firePaint.wgsl.)
+        lavaOn_ = vec4f(p.x + 4.0 * crater, 0.0, e, 0.45 * crater);
+        lavaLong_ = crater;
+        lavaAcross_ = 0.4 * p.y;
       }
     }
     if (live_ && C.w > 0.0) {

@@ -12,6 +12,13 @@ fn savannaLand_(mean: f32, wets: f32, flat_: f32) -> f32 {
 const SAVANNA_MEAN_: vec2f = vec2f(0.20, 0.03);
 const SAVANNA_LIES_: f32 = -0.55;
 
+// How much a point of its net runs to a neighbour: the steepest of its falls, the next as steep less and less. By a fifth of its slope, where a moor's goes by 0.01: as the land's slope turned, a
+// hollow went from one way to the other within 7 m and ended at a bank as straight as a ruler (2026-12-27).
+fn savannaRuns_(me: i32, to_: i32, most: f32) -> f32 {
+  let fall: f32 = hagFall_(me, to_);
+  return smoothstep(0.80 * most - 0.006, 0.98 * most, fall) * smoothstep(0.0, 0.006, fall);
+}
+
 // Its shape there: .x how high, m; .y how much of a hollow's floor, a fifth on its sides, where hardly a tree stands (made/cover.wgsl `beltTrees_`); .z how much of a mound's top.
 fn savannas_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
   let rises: vec3f = along_(slopeWay_);
@@ -35,7 +42,7 @@ fn savannas_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
     for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
       if (j != 4) {
         let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
-        into[to_] += hagRuns_(me, to_, most);
+        into[to_] += savannaRuns_(me, to_, most);
       }
     }
   }
@@ -52,8 +59,7 @@ fn savannas_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
       if (j == 4) {
         continue;
       }
-      // (Where it parts in two, both all the way down: each by its share alone, they lay in broken strokes, 2026-12-27.)
-      let runs: f32 = smoothstep(0.04, 0.4, own * hagRuns_(me, to_, most));
+      let runs: f32 = own * savannaRuns_(me, to_, most);
       if (runs <= 0.0) {
         continue;
       }

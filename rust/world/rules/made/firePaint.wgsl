@@ -137,7 +137,7 @@ fn fireOver(c_in: vec3f, px: f32) -> vec3f {
       let most: f32 = 0.05 + 1.9 * hot * hot;
       let glow: vec3f = mix(vec3f(1.0, 0.09, 0.005), vec3f(1.0, 0.4, 0.07), hot * (2.0 - hot)) * (bright * most / (bright + most));
       // (Too far to tell its pools from its crust: their mean.)
-      let all_: f32 = 3000.0 * gate_.lavaOn_.y / 127000.0;
+      let all_: f32 = mix(1.0, 0.12, smoothstep(0.0, 0.75, lavaOn_.x / lavaLong_)) * 3000.0 * gate_.lavaOn_.y / 127000.0;
       fireGlow_ += mix(glow, vec3f(1.0, 0.3, 0.04) * (all_ * 0.6 / (all_ + 0.6)), smoothstep(4.0, 14.0, px)) * melt;
     }
   }
