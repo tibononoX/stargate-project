@@ -76,7 +76,7 @@ His fingers, his reach, his springs, his shiver: worked out on each machine.
 
 | | |
 |---|---|
-| **The steps PE0 to PE10, PC1 to PC3** | A session of its own (the owner, 2026-12-28), started when they say so: [the person](../../../rust/docs/systems/the-person.md)'s files have no session of their own today |
+| **All the steps** | A session of its own (the owner, 2026-12-28), started when they say so: [the person](../../../rust/docs/systems/the-person.md)'s files have no session of their own today |
 | **[Playing together](../23-playing-together.md)** | The list of people and the line. This plan gives it the bytes above; its TG steps draw several |
 | **[Caves](../27-caves.md)** | Wait on PE5's getting up on things; ladders come with them |
 | **[The sound](../21-the-sound.md)** | A cue for each new move and thing used; her own breath |

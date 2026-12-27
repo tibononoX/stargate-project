@@ -41,7 +41,7 @@ What it costs: a reader of plain files and a binder of garments, some 32 to 50 h
 
 ## His skin, his eyes, his cloth
 
-Added on 2026-12-28. The owner, of MakeHuman's own pictures: "Will we be able to improve their textures and skin? Those looks kinda meh"; then, to this: "Yes, add it". It takes the place of the flat tones first planned.
+Added on 2026-12-28. The owner, of MakeHuman's own pictures: "Will we be able to improve their textures and skin? Those looks kinda meh"; then, to this: "Yes, add it". **It comes last, in the step PL** (the owner, the same day: "cosmetic stuff should be part of the later end/polish steps"): the steps of play keep the plain tones he has now.
 Nothing of theirs is used but the shape. What looks poor in theirs: a photograph wrapped round the body, one shine all over, no light through it, dead eyes [M: from four of their pictures].
 
 | | What it is | How |
@@ -51,10 +51,10 @@ Nothing of theirs is used but the shape. What looks poor in theirs: a photograph
 | **An uneven shine** | A little on nose and forehead, matt cheeks, wet lips and eyes; more in rain | A number a point; the game's own rule of light. The rain's from the weather, when it has it |
 | **Light through it** | A warm edge where light turns to shade; ears and fingers lit from behind | How thin he is there, a number a point |
 | **Eyes** | An iris set back under a clear front, one small glint, the lid's shade on the ball. What does most for a living face [M] | In the shader, on the body's own eye |
-| **A blink**, and eyes that move | Every few seconds; the look itself is PE6's | Two bones for the upper lids: 70 joints of the card's 72, two left for what swings |
-| **Cloth** (PE2) | The weave, seams, worn edges on our garments; mud, dust and snow from where he walked | The weave as the skin's relief; the dirt is [the ground's plan](../20-the-ground/08-what-stands-and-what-crosses.md)'s, "On what moves" |
+| **A blink**, and eyes that move | Every few seconds; the look itself is PE6's | Two bones for the upper lids, there from PE1: 70 joints of the card's 72, two left for what swings |
+| **Cloth** | The weave, seams, worn edges on our garments; mud, dust and snow from where he walked | The weave as the skin's relief; the dirt is [the ground's plan](../20-the-ground/08-what-stands-and-what-crosses.md)'s, "On what moves" |
 
-**The look it is held to**: our game's, painterly, textured and not over-detailed; a good painted person, never a photograph of one. **Its cost**: no pass of its own; the detail near alone; measured against PE0's figure of him, inside [part 6](06-the-parts.md)'s goals. **Hours**: 8 to 14 more in PE1, 4 to 6 more in PE2 [M].
+**The look it is held to**: our game's, painterly, textured and not over-detailed; a good painted person, never a photograph of one. **Its cost**: no pass of its own; the detail near alone; measured against PE0's figure of him, inside [part 6](06-the-parts.md)'s goals. **Hours**: 12 to 20, of which the cloth 4 to 6 [M].
 
 ## How he is dressed
 
@@ -75,5 +75,5 @@ The owner asked later for a creator for players ([part 9](09-a-creator.md)). Thi
 ## What is not known
 
 - **How many shapes there are**: its page of formats says 1,258 ship with it [W]; the list of its files shows 1,477 under its shapes' folder (read on GitHub by Doc - Research and plans, 2026-12-27, nothing downloaded). What the 219 others are, no page read says. The files' sizes are known: some 45 MB for what PE1 wants ([part 8](08-choices-and-sources.md)).
-- **How he looks with our skin**: the reason PE1 ends with the owner looking at him before any clothes are made.
+- **How he looks**: a plain body at PE1, our skin at PL; the reason PE1 ends with the owner looking at him before any clothes are made.
 - **Faces from near.** A face that is nearly right is worse than a plain one. Kept simple, under a cap, and judged at PE1.
