@@ -1,8 +1,9 @@
 //! How far a world being opened has come, for a loading screen (`ui::loading`; the owner, 2026-12-22: "make the viewport black with a loading
 //! screen & progress bar until the scene is fully loaded", "I want that loading screen on the normal game too"): its steps, made aside then
 //! round the eye, and where it is (`Flown::loading`, `opening.rs`; `Flown::new_told` at the game's start).
+use std::io::Write;
 use std::time::Duration;
-use web_time::Instant;
+use web_time::{Instant, SystemTime, UNIX_EPOCH};
 
 use base::jobs::{Pool, Worked};
 use world::other_world::Body;
@@ -112,6 +113,19 @@ pub struct Load {
     worked: [Duration; 2],
     /// Their jobs' times by where they were asked, since the game's start.
     pub jobs: Vec<Worked>,
+    kept: bool,
+}
+/// How long a start loaded, and how much of that its shaders were waited for where it is known, kept with the turn it is in: a line in the file that
+/// scripts/turn.mjs names it by. Out of a turn, nothing.
+pub fn kept(took: Duration, shaders: Option<Duration>) {
+    let Some(to) = std::env::var_os("STARGATE_LOADED") else { return };
+    let at = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+    // (Whether it could be written changes nothing for who plays.)
+    let _ = std::fs::OpenOptions::new().create(true).append(true).open(to).and_then(|mut f| f.write_all(line(at, took, shaders).as_bytes()));
+}
+fn line(at: Duration, took: Duration, shaders: Option<Duration>) -> String {
+    let shaders = shaders.map_or(String::new(), |s| format!(",\"shaders\":{}", s.as_millis()));
+    format!("{{\"at\":{},\"took\":{}{shaders}}}\n", at.as_millis(), took.as_millis())
 }
 impl Load {
     pub fn new(pool: &Pool) -> Load {
@@ -141,6 +155,15 @@ impl Load {
         if let Some((s, began)) = self.step.take() {
             self.part(STEPS[s], began);
         }
+    }
+    /// All of it in round the eye, for the first time: kept (`kept`).
+    pub fn over(&mut self) {
+        if let (false, Some(first)) = (std::mem::replace(&mut self.kept, true), self.parts.iter().map(|p| p.1).min()) {
+            kept(first.elapsed(), Some(self.shaders()));
+        }
+    }
+    fn shaders(&self) -> Duration {
+        self.parts.iter().filter(|p| p.0 == STEPS[3]).map(|p| p.2 - p.1).sum()
     }
     /// Something still waited for in this beat: from the first beat it was to the last.
     pub fn waits(&mut self, name: &'static str) {
@@ -196,6 +219,16 @@ impl Load {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_start_says_how_long_it_loaded_and_how_much_of_it_were_its_shaders() {
+        let ms = Duration::from_millis;
+        assert_eq!(line(ms(9000), ms(2500), Some(ms(1200))), "{\"at\":9000,\"took\":2500,\"shaders\":1200}\n");
+        assert_eq!(line(ms(9000), ms(2500), None), "{\"at\":9000,\"took\":2500}\n");
+        let now = Instant::now();
+        let load = Load { parts: vec![(STEPS[0], now, now + ms(300)), (STEPS[3], now + ms(300), now + ms(1000))], ..Load::default() };
+        assert_eq!(load.shaders(), ms(700));
+    }
 
     #[test]
     fn a_loading_screen_only_goes_forward() {

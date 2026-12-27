@@ -17,6 +17,8 @@ A build, a test run, a run of pictures, a full check:
   first was the worlds' clock at real time, merged the same day; the owner, 2026-12-23: "Can you move it as a priority feature?") Who may is `FIRST` in `scripts/turn.mjs`; for nothing else.
 - **What the computer did meanwhile** is written with each turn that ends (`load` in `done.jsonl`, `scripts/turnLoad.mjs`): the processor's mean and height, the same with no other
   turn beside, the memory left, the graphics card, and how long somebody waited while the processor was under 60 %.
+- **How long each start of the game or the editor loaded** is written with it too (`loads` in its step, `scripts/turnSteps.mjs`; the owner, 2026-12-27): when it was over, how long it
+  took and how much of that its shaders were waited for (not known of the editor), ms, from the program's first line to all of it in round the eye; pictures with no window and tests that open a world too.
 - **A third job** (the owner, 2026-12-24: "make turns more dynamic to have computer loaded more often on average") starts beside two while the processor, by its last half
   minute and what such a job takes, stays under the mode's limit (in Normal there is none). Nothing to do for it. From the day's 880 turns: 88 h waited for 35 h of work, 42 % of it for the one copy then allowed.
 - **Short jobs first** (the owner's yes, 2026-12-24): one told a minute or less goes before the longer ones, until one of those has waited 15 minutes. By what you tell in `--for`, put right by

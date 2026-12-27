@@ -114,6 +114,7 @@ pub struct Program {
     again: Option<Instant>,
     /// Frames drawn since the view shown was, for `--shot`; which it was.
     shown: (u32, Shown),
+    loaded: bool,
     /// `--drive`: its orders.
     driven: Option<driven::Driving>,
     pub failed: Option<String>,
@@ -168,6 +169,7 @@ impl Program {
             paced: Instant::now(),
             again: None,
             shown: (0, Shown::World),
+            loaded: false,
             driven: None,
             failed: None,
         }
@@ -268,6 +270,10 @@ impl Program {
             self.lost()?;
         }
         self.arrived()?;
+        if !self.loaded && !self.waits() {
+            self.loaded = true;
+            desk::loading::kept(self.start.elapsed(), None);
+        }
         self.synced(events)?;
         // (The interface's size, once its bar is let go: `settings`.)
         if self.layout.settings.taken(self.ctx.input(|i| i.pointer.any_down())) {

@@ -3,6 +3,7 @@ use std::path::Path;
 
 use base::bytemuck;
 use base::jobs::{Need, Pool, State};
+use web_time::Instant;
 use world::moment::Crowns;
 
 use crate::card::Card;
@@ -34,13 +35,13 @@ pub fn warmed(t: &Told, root: &Path, reports: &Reports) -> Result<(), String> {
 }
 
 /// As it is told; its colours as `format` has them. Seen in a window meanwhile, if the owner asks for it (`shown.rs`).
-pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Reports) -> Result<(), String> {
+pub fn whole(t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Reports, began: Instant) -> Result<(), String> {
     let card = Card::new(t.by)?;
-    let done = drawn(&card, t, root, format, reports);
+    let done = drawn(&card, t, root, format, (reports, began));
     crate::shown::ends(&card);
     done
 }
-fn drawn(card: &Card, t: &Told, root: &Path, format: wgpu::TextureFormat, reports: &Reports) -> Result<(), String> {
+fn drawn(card: &Card, t: &Told, root: &Path, format: wgpu::TextureFormat, (reports, began): (&Reports, Instant)) -> Result<(), String> {
     let pool = Pool::for_this_computer();
     println!("{}", card.name);
     reports.card(card);
@@ -49,6 +50,7 @@ fn drawn(card: &Card, t: &Told, root: &Path, format: wgpu::TextureFormat, report
     let window = (t.size.unwrap_or([2560, 1440]), format);
     let start = crate::start::From { cache: Some(root.join("cache")), ..t.from.clone() };
     let (mut flown, mut scene) = Flown::new(card, &pool, which, &start, window, open::trust(card, t.by, &root.join("cache")))?;
+    flown.load.before("its card", began);
     if let Some(name) = &t.weigh { return crate::weigh::weighed(card, &pool, &mut scene, name) }
     if let Some(view) = &t.crowns {
         let data = std::fs::read(root.join("worlds").join(view).join("card/frame.bin")).map_err(|e| format!("{view}: {e}"))?;
