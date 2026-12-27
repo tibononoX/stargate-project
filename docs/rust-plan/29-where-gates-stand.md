@@ -68,7 +68,7 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 | How uneven the skyline is | 1 | It strays by 3 degrees |
 | Depth: land seen near, to 5 km, and past 10 | 1.5 | All three |
 | The land falling away before one | 1.5 | 100 m lower within 2 km |
-| Water seen | 1 | A tenth of the view |
+| Water seen | 1 | Three tenths of the way round what is before one, half a degree of it (a tenth of the whole view, as first written, is more than a flat lake ever fills from eyes 1.7 m up) |
 | Unlike covers in view | 0.5 | Three |
 | Shut in: ground or woods over the eyes within 200 m, before it | -3 | |
 
