@@ -67,7 +67,7 @@ impl Displays {
             // which places are listed.)
             match self.go.marked_in_hand() {
                 Some(_) => put(With::DoHeld, "Take it off"),
-                None => put(With::Tabs, "Which places"),
+                None => put(With::Tabs, if self.go.options() { "Another list" } else { "Which places" }),
             }
             // (The jumper's display lies where they would be.)
             if !c.is_out(Icon::Ship) {

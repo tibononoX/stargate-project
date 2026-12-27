@@ -9,7 +9,7 @@ use super::super::heights::{HALF, Heights, Round, SIDE};
 use super::super::sheet::{go_spine, pillar_x};
 use super::super::small::{self, Ball, Gate, Laid, ROUND, Room, Small, V3, View, World, spun};
 use super::super::{Told, come, said};
-use super::about;
+use super::{about, options};
 use super::{IN, KEEPS, MARKS, Near, Of, PITCH, Row, SHOWN, State, TOP, WIDE, far_side, icon, length};
 use crate::displays::Icon;
 use crate::hud_painter::{AMBER, Align, BLUE, CYAN, GOLD, PALE, WHITE, Words};
@@ -31,7 +31,7 @@ pub fn behind(h: &mut Hand<'_>, s: &State, out: f64, hand: bool) {
     let v = said(out);
     let foot = (TOP + SHOWN as f64 * PITCH - 12.0).min(s.y(s.rows.len() as f64) - 12.0).max(TOP);
     h.pane([200.0, foot], &|y| [go_spine(y) + 14.0, far_side(y) + 20.0], v, 17.0);
-    if hand && !s.rows.is_empty() && s.screen < 0.5 {
+    if hand && !s.rows.is_empty() && s.screen < 0.5 && !s.options() {
         let y = s.y(s.lit);
         h.pane_box([far_side(y) + 48.0, y - 52.0, far_side(y) + 150.0, y + 70.0], 1.1 * v, 24.0);
     }
@@ -83,7 +83,8 @@ pub fn go(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mu
         });
     });
     let r = s.rows.get(s.lit.round().max(0.0) as usize).copied()?;
-    if !hand {
+    // (An option is nowhere: nothing of it to show in small, nor to lead to.)
+    if !hand || matches!(r.of, Of::Option(_)) {
         return Some(r);
     }
     let y = s.y(s.lit);
@@ -100,14 +101,17 @@ pub fn go(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mu
 }
 /// The screen that tells of what is in hand, on the glass's other side, so far out (`about.rs`); itself in small on it.
 pub fn details(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mut State, r: &Row, (v, form, on): (f64, f64, Option<P2>), t: &Told<'_>, n: &Near<'_>) {
+    if let Of::Option(k) = r.of {
+        return about::option(h, r, (k, s.set[k]), v);
+    }
     about::about(h, s, r, (v, on), n);
     if s.screen >= 0.5 {
         h.alpha(said(v), |h| sight(h, (small, heights), s, r, (about::picture(), form), t, n));
     }
 }
 fn icons(h: &mut Hand<'_>, s: &State) {
-    for (k, (kind, name)) in KEEPS.iter().enumerate().take(s.keeps()) {
-        let ([x, y], on) = (icon(k), s.keep == k);
+    for (at, k) in s.keeps().enumerate() {
+        let ((kind, name), [x, y], on) = (&KEEPS[k], icon(at), s.keep == k);
         h.mark([x, y], *kind, Hand::told(on), 1.3, (if on { 1.0 } else { 0.6 }, 4.0));
         if on {
             h.line(&[[x - 8.0, 181.0], [x + 8.0, 181.0]], &Look::of(GOLD, 1.4).glow(3.0));
@@ -161,11 +165,20 @@ fn row(h: &mut Hand<'_>, s: &State, i: usize, out: f64, n: &Near<'_>) {
     let (x, end, chosen) = (go_spine(y) + IN * r.deep as f64, far_side(y), s.picked == Some(r.of));
     let c = come(out, (i as f64 - s.top_at).max(0.0), SHOWN);
     let gold = |c: [f32; 3]| if chosen { GOLD } else { c };
-    let (far, t) = far_to(r, n);
+    let set = if let Of::Option(k) = r.of { Some((k, s.set[k])) } else { None };
+    let (far, t) = match set {
+        Some((k, now)) => (super::words(options::ALL[k].of[usize::from(now)]), None),
+        None => far_to(r, n),
+    };
     h.alpha(there * c, |h| {
         h.moved([-14.0 * (1.0 - c), 0.0], |h| {
             under(h, s, i, x);
-            h.mark([x, y], r.kind, gold(if by > 0.5 { WHITE } else { CYAN }), mix(0.95, 1.3, by), (1.0, 4.0));
+            let ink = gold(if by > 0.5 { WHITE } else { CYAN });
+            match set {
+                // (An option: a light, out while it is off.)
+                Some((_, now)) => h.ring([x, y], 3.4 * mix(0.95, 1.3, by), &Look::of(ink, 1.5).glow(4.0), if now > 0 || r.of == Of::Option(options::LIGHT) { 1.0 } else { 0.0 }),
+                None => h.mark([x, y], r.kind, ink, mix(0.95, 1.3, by), (1.0, 4.0)),
+            }
             // (Its fact is told on its screen, with that out.)
             let told = if r.fact.as_str().is_empty() { 0.0 } else { 1.0 - s.screen };
             let up = 5.5 * by * told;
@@ -254,6 +267,8 @@ fn sight(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mut
     let ([hx, hy], corner) = (t.head, [x - 90.0, y - 90.0]);
     match r.of {
         Of::Gate => gate(h, small, s, ([x, y], form), t),
+        // (Nowhere: `go` and `details` ask for none.)
+        Of::Option(_) => {}
         Of::Body(id) => {
             let Some(q) = s.known.get(id as usize) else { return };
             let way = |at: V3| n.here.glass.lens.turned(n.here.from.way(at));

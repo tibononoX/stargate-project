@@ -36,6 +36,7 @@ pub enum Kind {
     Planet,
     Moon,
     All,
+    Gear,
 }
 /// A display, by its icon.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -286,6 +287,13 @@ impl<'a> Hand<'a> {
             Kind::Mark => {
                 self.line(&[p(-3.0, 7.0), p(-3.0, -6.0)], &pen(1.5));
                 self.shape(&[p(-3.0, -6.5), p(6.0, -3.2), p(-3.0, 0.0)], colour, (op, glow));
+            }
+            Kind::Gear => {
+                self.ring([x, y], 3.7 * k, &pen(1.9), 0.0);
+                for a in 0..8 {
+                    let (s, c) = (core::f64::consts::FRAC_PI_4 * f64::from(a)).sin_cos();
+                    self.line(&[p(4.6 * c, 4.6 * s), p(6.9 * c, 6.9 * s)], &pen(2.1));
+                }
             }
             Kind::All => {
                 for d in [-4.0, 0.0, 4.0] {
