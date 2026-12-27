@@ -67,7 +67,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Fly to a star or another planet quickly and smoothly**, over lines that rush by beneath the ship; every star, planet and moon is in the list of places, nested, with a screen of details
 - **Any lever, pedal or stick can be bound as a button**
 - **Speed, height and places on the glass**: heading and a ladder of angles too, shown on the windshield; the greatest canyons, peaks and volcanoes named; near a star, how high one is over it
-- **Screens to choose where to go**: the jumper itself, what lies under it, and marks of your own that are kept
+- **Screens to choose where to go**: the jumper itself, what lies under it, and marks of your own that are kept; under a gear, the jumper's options: ground avoidance, brightness, names over worlds
 - **It lands itself at the place you pick**: it brings itself in; any touch gives it back
 - **Seen from outside, pods that open**: the camera trails it and leans with it; drive pods and weapon bays open and close as on the show
 - To come: the last polish of the glass (The jumper's HUD); landing spots shown on the land (Flying better)

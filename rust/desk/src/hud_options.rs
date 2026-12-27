@@ -1,0 +1,108 @@
+//! What the jumper's options are, as its HUD goes by them (rust/docs/systems/the-jumpers-hud-displays.md): those its list shows (`displays/go/options.rs`), read from what
+//! each sets and put back there; kept with the player's settings (`screened.rs`).
+use core::cell::Cell;
+
+use ui::settings::{Game, HUD_LIGHTS, OnLand, WorldNames};
+
+use crate::displays::go::options::{AVOIDS, BRINGS, LIGHT, MANY, NAMES, ON_LAND, OUTSIDE, Set};
+use crate::hud::Hud;
+
+/// How bright the HUD is, of 1; whether an option was turned from the list since the screens last looked, which keep it.
+pub(crate) struct Options {
+    pub light: f32,
+    pub turned: Cell<bool>,
+}
+impl Default for Options {
+    fn default() -> Options {
+        Options { light: 1.0, turned: Cell::new(false) }
+    }
+}
+const LANDS: [OnLand; 3] = [OnLand::Off, OnLand::Outline, OnLand::All];
+const WORLDS: [WorldNames; 3] = [WorldNames::Off, WorldNames::Looked, WorldNames::All];
+/// Where one is among what it may be.
+fn nth<T: PartialEq>(all: &[T], one: &T) -> u8 {
+    all.iter().position(|a| a == one).unwrap_or(0) as u8
+}
+/// The step of its light the nearest one so bright.
+fn lit(light: f32) -> u8 {
+    let far = |k: &usize| (HUD_LIGHTS[*k] - light).abs();
+    (0..HUD_LIGHTS.len()).min_by(|a, b| far(a).total_cmp(&far(b))).unwrap_or(0) as u8
+}
+
+impl Hud {
+    /// Before its list is laid: what was turned in it put to work, and each told it as it is now.
+    pub(crate) fn options_told(&mut self) {
+        if let Some(one) = self.displays.go.turned.take() {
+            self.put(one);
+        }
+        self.displays.go.set = self.set();
+    }
+    /// Each option as it is now.
+    pub(crate) fn set(&self) -> Set {
+        let mut set = [0; MANY];
+        set[AVOIDS] = u8::from(self.avoids.on);
+        set[BRINGS] = u8::from(!self.modes.arriving.bringing.off);
+        set[LIGHT] = lit(self.options.light);
+        set[NAMES] = nth(&WORLDS, &self.modes.places.worlds);
+        set[ON_LAND] = nth(&LANDS, &self.onland.much);
+        set[OUTSIDE] = u8::from(self.outside.on);
+        set
+    }
+    /// One of them as the list has it from now on.
+    pub(crate) fn put(&mut self, (k, to): (usize, u8)) {
+        let (on, n) = (to > 0, usize::from(to));
+        match k {
+            AVOIDS => self.avoids.on = on,
+            BRINGS => self.modes.arriving.bringing.off = !on,
+            LIGHT => self.options.light = HUD_LIGHTS[n],
+            NAMES => self.modes.places.worlds = WORLDS[n],
+            ON_LAND => self.onland.much = LANDS[n],
+            _ => self.outside.on = on,
+        }
+        self.options.turned.set(true);
+    }
+    /// What the player's settings have of them, put to work.
+    pub(crate) fn kept(&mut self, g: &Game) {
+        self.modes.arriving.bringing.off = !g.brings;
+        (self.outside.on, self.onland.much, self.avoids.on) = (g.hud_outside, g.on_land, g.avoids);
+        (self.options.light, self.modes.places.worlds) = (g.hud_light, g.world_names);
+    }
+    /// What was turned, by its key or in the list, since this was last asked: put in the player's settings. Whether there was any.
+    pub(crate) fn keep(&self, g: &mut Game) -> bool {
+        let any = [&self.outside.turned, &self.onland.turned, &self.avoids.turned, &self.options.turned].map(Cell::take).contains(&true);
+        if any {
+            (g.brings, g.hud_outside) = (!self.modes.arriving.bringing.off, self.outside.on);
+            (g.on_land, g.avoids) = (self.onland.much, self.avoids.on);
+            (g.hud_light, g.world_names) = (self.options.light, self.modes.places.worlds);
+        }
+        any
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::displays::go::options::{ALL, next};
+    use ui::settings::Settings;
+
+    /// Each option turned through all it may be in the list is so in the game, and is kept in the player's file, which puts it back at the next start.
+    #[test]
+    fn each_option_is_put_to_work_and_kept() {
+        let mut h = Hud::default();
+        let mut s = Settings::default();
+        h.kept(&s.game);
+        assert!(!h.keep(&mut s.game), "nothing turned");
+        for k in 0..MANY {
+            for _ in ALL[k].of {
+                let to = next(k, h.set()[k]);
+                h.put((k, to));
+                assert_eq!(h.set()[k], to, "{}", ALL[k].name);
+                assert!(h.keep(&mut s.game));
+                let mut again = Hud::default();
+                again.kept(&Settings::read(&s.written()).game);
+                assert_eq!(again.set(), h.set(), "{}", ALL[k].name);
+            }
+        }
+        assert_eq!(s.game, Game::default(), "all the way round");
+    }
+}
