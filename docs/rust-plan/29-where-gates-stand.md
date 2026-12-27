@@ -82,9 +82,9 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 |---|---|---|---|
 | **GP1** | **Done** (2026-12-27). **The measure**: 200 gates as they are, each one's score by part, its cover, its sight; kept to compare | `world/src/worlds/view.rs`, `world/examples/gates/` (new) | 3 to 5 |
 | **GP2** | **Done** (2026-12-27), but for what it costs a world, to be timed. **Each gate turned** to the best view from where it stands | `map/place.rs` `draw`, `worlds/trodden.rs` | 3 to 4 |
-| **GP3** | **The sights drawn, the places tried** round them | `map/place.rs`, `tiles/sights.rs`, `worlds/scenes.rs` (new) | 8 to 12 |
+| **GP3** | **Begun** (2026-12-27, on `claude/wormhole-look-gp3`; where it is: below). **The sights drawn, the places tried** round them | `map/place.rs`, `tiles/sights.rs`, `worlds/scenes.rs` (new) | 8 to 12 |
 | **GP4** | **The near view**: woods and rises before it counted; a glade that opens towards the sight in a wood | `view.rs`, `world/src/woods.rs`, `strewn.rs` | 5 to 8 |
-| **GP5** | **Not the same ground at each gate**: 8 to 12 level spots of the relief's pattern in place of one (a terrace's edge, a low rise, a slope's foot, an open flat), by its sight | `map/own.rs`, `examples/flat_spot.rs` | 4 to 6 |
+| **GP5** | **Begun** (2026-12-27, the same branch). **Not the same ground at each gate**: 8 to 12 level spots of the relief's pattern in place of one (a terrace's edge, a low rise, a slope's foot, an open flat), by its sight | `map/own.rs`, `examples/flat_spot.rs` | 4 to 6 |
 | **GP6** | **The sky's sights** | `scenes.rs`, `rules/src/heavens` | 3 to 5 |
 | **GP7** | **Shown**: 48 arrivals before and after on one sheet, by day, straight out of the gate; the owner strikes out the dull ones, the weights set by it | A driven copy | 4 to 6 |
 
@@ -100,6 +100,18 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
   What is gained comes from GP3.
 - **A wood hides what is behind it** (14 m of trees, looked at 50, 120, 300 and 1,200 m off): without it jungles scored for hills nobody sees. **A basin is no sight**: hundreds of km wide, one stands in it and sees nothing of it.
 - 50 of the 200 are in jungles, forests or taiga. The steepest ground, 1.74 degrees within 20 m, was so before any was turned.
+
+**Where GP3 and GP5 are** (2026-12-27, 08:30; branch `claude/wormhole-look-gp3`, built and told over the 200 gates, no test run, not looked at, not to be merged): 72 gates of 200 at 2.75 or more; a quarter over 4.13, a tenth over
+5.38, half still under 1.78. Of the 138 whose seed asks for a sight, 55 have one named in view: salt flats 23, salt lakes 8, deltas 8, lakes 7, springs 5, glaciers 3, a canyon 1; no peak and no volcano. What holds it back, and what is next, in order:
+
+1. **No level ground near what is high** (`scenes.rs` `round`, `place.rs` `level_near`): 64 peaks drawn, 28 with no place fit even roughly, then 175 places that found nothing under 1 degree within 1.5 km, 10 that did. Volcanoes 1 of 21, glaciers 19 of
+   175, fjords none; salt flats, being flat, 56 of 117. The search is by chance in one finest square: to be tried, farther (3 to 5 km) and led by the slope its squares tell, not by chance. If still too few: risk 3's stone terrace, the owner's to say.
+2. **A sight not found falls back to anywhere**: the best place seen under `ENOUGH` (4.0) is thrown away; keep it from 2.75 up.
+3. **Spots that still shut the view** (`own.rs` `CARVED_AT`, by their order there): 1 and 2 (shut 0.62 and 0.76), then 9 and 7; 3, 4, 5, 6, 10 and 11 are open. Those four out, or others looked for.
+4. **Its cost**: some 2 to 2.8 s a world told on three threads beside other jobs (no timing), for 0.4 as gates are drawn today and 0.1 to 0.25 planned. Most of it should be the finest squares made for places then refused [M]: 1 mended, measure it.
+5. Gates deep in their cover (48 of 200): 35 shut in, as asked for; GP4's glades are theirs.
+
+Its scripts and tables: `F:/devWeb/stargate-build/wormhole/gates` (`gp3c.sh` builds and tells, `lost.py` says where places are lost).
 
 30 to 46 hours. GP1 and GP2 can go now and alone. Each is finished, checked and merged by itself.
 
