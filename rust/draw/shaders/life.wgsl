@@ -73,7 +73,7 @@ fn sunFilament_(k: i32, i: i32, at: SunPlace_, n: vec3f, fine: f32) -> f32 {
 
 // Small eruptions, one size of them: in some of the cells of 2^-`m` radii that its ground goes through one stands for a while, a bright head on its ground and a short plume that
 // leans over it; gone, another somewhere else. So many of the cells have one (`many`); they last so long in their middle, s.
-fn sunBursts_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, m: i32, many: f32, lasts: f32, own: u32) -> f32 {
+fn sunBursts_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, grain: f32, m: i32, many: f32, lasts: f32, own: u32) -> f32 {
   let wide = 1.0 / (fine * exp2(f32(m)));
   let shows = smoothstep(14.0, 60.0, wide) * (1.0 - smoothstep(3500.0, 7000.0, wide));
   if (shows <= 0.0) { return 0.0; }
@@ -113,7 +113,8 @@ fn sunBursts_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, m: i32, many: f3
     let x = dot(off, to_) / dot(to_, to_) / long;
     let y = length(off - to_ * x * long);
     let foot = size * 0.42 + thin;
-    let head = exp(-dot(off, off) / (foot * foot)) * min(1.0, size * size / (thin * thin));
+    // (Torn, and knotted within, as its ground is: smooth, they were balls out of focus.)
+    let head = max(0.0, 0.55 + 4.0 * grain) * exp(-dot(off, off) / (foot * foot) * clamp(1.0 - 5.0 * grain, 0.35, 3.0)) * min(1.0, size * size / (thin * thin));
     var plume = 0.0;
     if (x > -0.1 && x < 1.1) {
       let open = size * (0.3 + 1.1 * max(x, 0.0)) + thin;
@@ -128,12 +129,12 @@ fn sunBursts_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, m: i32, many: f3
   return shows * light;
 }
 // All of them there: on the Sun some hundred and fifty at once on a face, from 0.008 of its radius, half of them gone in eighteen minutes; campfires from nearer; sparks from low over it.
-fn sunSmall_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, stir: f32) -> f32 {
+fn sunSmall_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, grain: f32, stir: f32) -> f32 {
   let own = u32(suns_.sun[k].prime.w);
   // (Gathered in places, few in others.)
   let more = (0.35 + 0.65 * suns_.sun[k].pace.w) * max(0.25, 1.0 + 3.0 * sunStirs_(sunOwn_(k, n) * 5.0 - 3.3)) + 1.2 * stir;
-  return sunBursts_(k, at, n, mu, fine, 3, 0.4 * more, 2000.0, own + 4u) + sunBursts_(k, at, n, mu, fine, 4, 0.7 * more, 1000.0, own) + 0.85 * sunBursts_(k, at, n, mu, fine, 7, 0.3 * more, 260.0, own + 1u)
-    + 0.7 * sunBursts_(k, at, n, mu, fine, 10, 0.18 * more, 60.0, own + 2u) + 0.6 * sunBursts_(k, at, n, mu, fine, 13, 0.12 * more, 14.0, own + 3u);
+  return sunBursts_(k, at, n, mu, fine, grain, 3, 0.4 * more, 2000.0, own + 4u) + sunBursts_(k, at, n, mu, fine, grain, 4, 0.7 * more, 1000.0, own) + 0.85 * sunBursts_(k, at, n, mu, fine, grain, 7, 0.3 * more, 260.0, own + 1u)
+    + 0.7 * sunBursts_(k, at, n, mu, fine, grain, 10, 0.18 * more, 60.0, own + 2u) + 0.6 * sunBursts_(k, at, n, mu, fine, grain, 13, 0.12 * more, 14.0, own + 3u);
 }
 
 // What of all that is on its ground: how much brighter it is there, over `mottled`, its own hot patches; and how much of its light the dark things leave.
@@ -142,7 +143,7 @@ fn sunAlive_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, mottled: f32) -> 
   let core = restless.x;
   // (A lace of hot knots, its own patches made far stronger.)
   let knots = max(0.0, mottled + 0.05);
-  let more = core * (0.5 + 34.0 * knots * knots) + sunSmall_(k, at, n, mu, fine, core);
+  let more = core * (0.5 + 34.0 * knots * knots) + sunSmall_(k, at, n, mu, fine, mottled, core);
   let left = (1.0 + 2.4 * sunStirs_(sunOwn_(k, n) * 2.6 + 17.0)) * (1.0 - 0.32 * restless.y) * (1.0 - 0.7 * restless.z * (1.0 - core));
   return vec2f(more, left);
 }
