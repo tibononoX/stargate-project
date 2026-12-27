@@ -21,7 +21,8 @@ fn savannaRuns_(me: i32, to_: i32, most: f32) -> f32 {
 
 // Its shape there: .x how high, m; .y how much of a hollow's floor, a fifth on its sides, where hardly a tree stands (made/cover.wgsl `beltTrees_`); .z how much of a mound's top.
 fn savannas_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
-  let rises: vec3f = along_(slopeWay_);
+  // (By its map's slope and its broad hills', as much of them as is left there: by all its slope it was turned by each gully and bump, and cut in straight pieces, 2026-12-27.)
+  let rises: vec3f = along_(uphill_ + 0.4 * hillsWay_);
   let steep: f32 = length(rises);
   let swell: vec3f = vec3f(sheetSoft_(p, 1, 7231).x, sheetSoft_(p + vec2f(24.0, 0.0), 1, 7231).x, sheetSoft_(p + vec2f(0.0, 24.0), 1, 7231).x);
   let up: vec2f = (sheetAt_(q + 8.0 * rises / max(steep, 1e-4), d) - p) * (steep / 8.0) + (13.0 / 24.0) * (swell.yz - swell.x);
