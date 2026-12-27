@@ -220,7 +220,7 @@ impl Block {
         let lamps = self.gate_lamps[..self.gate_chevrons[3] as usize].iter().map(|at| {
             let shows = crate::lamps::reach(light);
             let far = shows * power(f64::min(1.0, seen::BESIDE_IT / f64::max(shows, 1e-6)), f64::from(at[3]));
-            crate::lamps::Lamp { at: by(*at), light, far }
+            crate::lamps::Lamp { at: by(*at), light, far, soft: 0.0 }
         }).collect();
         (self, lamps)
     }

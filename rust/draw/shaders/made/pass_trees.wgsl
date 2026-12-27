@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, gloss, made/blocks, made/flora, made/globe, shaped, shrubs, snowed
+//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, glowed, glowed_near, gloss, made/blocks, made/flora, made/globe, shaped, shrubs, snowed
 
 var<private> v_at: vec3f;
 
@@ -30,6 +30,8 @@ fn main_() {
   if (is_ == 0) {
     col *= sunned_(v_local, foliage);
   }
+  // (What it glows by night, before its ground and its snow lie on it.)
+  let glowing_: vec3f = glows_plant(tr.u_shares[v_h], glowChance_(v_how.y), v_mat, v_uv, v_local, v_k_trees, is_, foliage > 0.5, barkLow_(col, tr.u_bark * v_how.y), 0.0);
   // (Its ground on its foot: foot. Its bark's furrows are its low places, a leaf has none.)
   var soiled_: f32 = 0.0;
   if (v_foot.x < 2.2 * v_foot.y && foliage < 1.0) {
@@ -60,7 +62,7 @@ fn main_() {
   let falls_: Falls_ = fallsHere_();
   let glossy_: f32 = waxOf_(v_mat, tr.u_shares[v_h].y, select(0.0, foliage, is_ == 0));
   let lit_: vec3f = waxed_(litTree(falls_, reflects(col), world, foliage, ao, vec4f(0.0), way, open_), falls_, v_at, normalize(outward_(normalize(v_normal), v_how.x)), world, way, glossy_, ao, open_, (v_mat == 65 || v_mat == 66) && v_uv.x < -0.2);
-  o = vec4f(dithered(aired(lit_ + reflects(col) * ao * (lampsFall_(v_at - fr.u_eyeAt, world, 0.6 * foliage, gateFalls_(v_at, world) + besideFalls_(v_at, world))), v_air_trees, v_shine_trees)), 1.0);
+  o = vec4f(dithered(aired(lit_ + reflects(col) * ao * (lampsFall_(v_at - fr.u_eyeAt, world, 0.6 * foliage, gateFalls_(v_at, world) + besideFalls_(v_at, world))) + glowing_ * (1.0 - white_), v_air_trees, v_shine_trees)), 1.0);
 }
 
 var<private> o: vec4f;

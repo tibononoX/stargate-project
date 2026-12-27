@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, made/specked, made/strewn, specks, suns_told, stones/seated
+//! uses: falls, falls/lamps, falls/leaves, falls/shade, falls/suns, foot, glowed, made/blocks, made/cover, made/crowns, made/flora, made/globe, made/ground, made/inputs, made/specked, made/strewn, specks, suns_told, stones/seated
 
 var<private> v_at: vec3f;
 
@@ -175,6 +175,14 @@ fn main_() {
   // The place's lamps (lamps.ts: his flashlight, the gate's light with the event horizon's waves thrown over it), on what it reflects, with the sun's and
   // the sky's; through what is thin, a little from behind. (The gate's worked out here, or at the corners for what is drawn by the thousand.)
   c += reflects(min(own_, vec3f(1.0))) * (lampsFall_(v_at - fr.u_eyeAt, n, 0.5, gateWaved_(v_at, v_blue, v_orange)) + besideFalls_(v_at + 1.1 * v_ball.x * suns_.besideTo.xyz, n) * select(sky, mix(0.5, 1.0, left_), as_));
+  // (What a plant glows by night: sown/far. Its lights apart while they are told apart.)
+  if (v_soil.w < -0.5) {
+    let g__: vec2f = 24.0 * v_on;
+    let spot__: vec2f = floor(g__);
+    let own__: f32 = glowHash_(spot__.x + 3.7 * cell_.x, spot__.y + 9.1 * cell_.y);
+    let round__: f32 = smoothstep(0.4, 0.05, length(g__ - spot__ - 0.25 - 0.5 * fract(own__ * vec2f(61.0, 173.0))));
+    c += v_soil.xyz * mix(1.0, 0.7 + (4.0 + 200.0 * own__) * round__ * step(own__, 0.07), smoothstep(40.0, 110.0, 1.0 / max(fwidth(v_on.x), 1e-4)));
+  }
   // The air between, as it is: what it leaves of the light by colour, what it adds of its own, before the eye's curve (glsl.ts airAt).
   c = asSeen(c * v_shine_specks.xyz + v_air_specks.xyz);
   o = vec4f(dithered(c), select(partly(filled_), filled_, sharp_ > 0.5));
