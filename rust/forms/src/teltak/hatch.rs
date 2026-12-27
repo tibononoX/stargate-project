@@ -13,6 +13,8 @@ const LOOSE: f64 = 0.985;
 const FRAME_IN: f64 = 1.05;
 /// How far behind its hull what is let into it goes, at the most, m.
 const LET_IN: f64 = 0.08;
+/// How far in the hull goes from one place of the outline to the next where that is a step, m.
+const STEPS: f64 = 0.1;
 /// How much of its corners is cut off, a share of its half width and height.
 const CORNERS: P2 = [0.46, 0.42];
 /// How many places along each side the hull's own shape is followed by, and how many ribs the frame has, at each level.
@@ -127,30 +129,49 @@ fn skin(pieces: &[Vec<At>], q: P2) -> Option<f64> {
     }
     far
 }
+/// Places round the outline, how far out the hull and the room's wall are at each. Where the hull steps in, from the brow to what is under it, the very place
+/// twice, once by each: no side of the hatch goes askew from the one to the other.
+fn ring(outer: &[Vec<At>], walls: &[Vec<At>], level: Level) -> Vec<(P2, [f64; 2])> {
+    let ([middle, _], o, many) = (hatch_box(), outline(1.0), PLACES[level]);
+    let near = |q: P2| [middle[0] + (q[0] - middle[0]) * 0.996, middle[1] + (q[1] - middle[1]) * 0.996];
+    let (mut last, mut wall) = (-2.4, -FRAME_IN);
+    let mut at = |q: P2| {
+        last = skin(outer, near(q)).unwrap_or(last);
+        wall = skin(walls, near(q)).unwrap_or(wall);
+        [last, wall]
+    };
+    let along = |a: P2, b: P2, t: f64| [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    let place = |k: usize| along(o[k / many % 8], o[(k / many + 1) % 8], (k % many) as f64 / many as f64);
+    let mut all = Vec::new();
+    for k in 0..8 * many {
+        let (p, q) = (place(k), place(k + 1));
+        let (mut before, mut after) = (at(p), at(q));
+        all.push((p, before));
+        if (before[0] - after[0]).abs() < STEPS {
+            continue;
+        }
+        let (mut lo, mut hi) = (0.0, 1.0);
+        for _ in 0..12 {
+            let m = (lo + hi) / 2.0;
+            let x = at(along(p, q, m));
+            if (x[0] - before[0]).abs() < (x[0] - after[0]).abs() { (lo, before) = (m, x) } else { (hi, after) = (m, x) }
+        }
+        all.extend([(along(p, q, hi), before), (along(p, q, hi), after)]);
+    }
+    all
+}
 /// The hatch cut out of the hull and of the room's wall: the hull, the room with the hole's frame from the one to the other, and the hatch.
 pub fn hatched(hull: &[f32], room: &[f32], level: Level) -> [Vec<f32>; 3] {
     let ((rest, mut pieces), (mut room, walls)) = (cut(hull), cut(room));
     // (Of the hull's outer side alone: what faces in, or lies edge on, was behind it.)
-    let outer: Vec<Vec<At>> = pieces.iter().filter(|p| mean(p, 3) < -0.12 && p.iter().all(|c| f64::from(c[0]) < -FRAME_IN)).cloned().collect();
+    let out_of = |p: &Vec<At>| mean(p, 3) < -0.12 && p.iter().all(|c| f64::from(c[0]) < -FRAME_IN);
+    let outer: Vec<Vec<At>> = pieces.iter().filter(|p| out_of(p)).cloned().collect();
     // (And the walls round what is let into it, close behind.)
-    pieces.retain(|p| mean(p, 3) < 0.5 && skin(&outer, [mean(p, 2), mean(p, 1)]).is_some_and(|x| (mean(p, 0) - x).abs() < LET_IN));
+    pieces.retain(|p| out_of(p) || (mean(p, 3) < 0.75 && skin(&outer, [mean(p, 2), mean(p, 1)]).is_some_and(|x| (mean(p, 0) - x).abs() < LET_IN)));
     // Round it: the hatch's own sides, and the hole's frame, ribbed, both following the hull where they meet it.
     let (sides, frame) = (Mesh::new(level), Mesh::new(level));
     let [middle, _] = hatch_box();
-    let many = PLACES[level];
-    let ring: Vec<(P2, [f64; 2])> = {
-        let o = outline(1.0);
-        let (mut last, mut wall) = (-2.4, -FRAME_IN);
-        let one = |k: usize| {
-            let (a, b, t) = (o[k / many], o[(k / many + 1) % 8], (k % many) as f64 / many as f64);
-            let q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-            let near = [middle[0] + (q[0] - middle[0]) * 0.996, middle[1] + (q[1] - middle[1]) * 0.996];
-            last = skin(&outer, near).unwrap_or(last);
-            wall = skin(&walls, near).unwrap_or(wall);
-            (q, [last, wall])
-        };
-        (0..8 * many).map(one).collect()
-    };
+    let ring = ring(&outer, &walls, level);
     // Its outer side is the hull that was there; its inner one the room's wall that was, as much further out as it can be.
     let out = (ring.iter().map(|(_, [x, wall])| wall - x).fold(f64::INFINITY, f64::min) - THIN).max(0.0);
     let mut door = Vec::new();
@@ -168,6 +189,9 @@ pub fn hatched(hull: &[f32], room: &[f32], level: Level) -> [Vec<f32>; 3] {
     }
     for (k, (p, [px, pw])) in ring.iter().enumerate() {
         let (q, [qx, qw]) = ring[(k + 1) % ring.len()];
+        if length([p[0] - q[0], p[1] - q[1]]) < 1e-9 {
+            continue;
+        }
         let away = unit([0.0, p[0] - q[0], q[1] - p[1]]);
         let small = |r: P2| [middle[0] + (r[0] - middle[0]) * LOOSE, middle[1] + (r[1] - middle[1]) * LOOSE];
         let quad = |to: &Mesh, [a, b]: [P2; 2], x: [[f64; 2]; 2], n: V3, col: V3| {

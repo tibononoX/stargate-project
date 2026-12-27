@@ -26,8 +26,8 @@ pub const LIGHTS: [&str; 3] = ["A lamp, going along with the eye", "A lamp, held
 /// How high its floor is over the ground, flying, m; how fast it turns by itself, radians a second (the web's); where a man, a rock or a plant is
 /// stood on the gate's chart, in front of it, m; the eye's least height over the ground where there is one, m.
 const FLIES: f64 = 2.4;
-/// How much stronger the Tel'tak's lamps are told: the game's eye opens to a room it stands in, this one is used to the light outside.
-const ROOM_LIT: f64 = 2.0;
+/// How much stronger the Tel'tak's lamps are told: the game's eye opens to a room it stands in, this one is used to the day outside, a hundred times as bright.
+const ROOM_LIT: f64 = 12.0;
 const TURNS: f64 = 0.35;
 const FRONT: [f64; 2] = [0.0, 9.0];
 const OVER: f64 = 0.15;

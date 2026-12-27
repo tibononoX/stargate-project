@@ -2,7 +2,7 @@
 //! wings hang from, ribbed, seen from within as it flies and along its foot once they are folded. Measured in the two stills over the ice, their cameras worked
 //! out from the hull's own places: what is seen in both agrees to 0.1 of the unit (docs/TELTAK_PLAN.md, "Measured").
 use super::line::{Line, Over, mix, ruled, smooth, straight};
-use super::shape::{metres, round_back};
+use super::shape::{LIP, metres, round_back};
 use crate::jumper::V3;
 use crate::jumper::mesh::add;
 
@@ -22,7 +22,7 @@ const WALL: [V3; 6] = [[3.45, -1.82, 1.3], [3.6, -1.6, -0.6], [3.75, -1.52, -2.3
 const WALL_FOOT: f64 = -2.0;
 const LEDGE: f64 = -1.7;
 /// What the ledge goes out to: the brow's foot, then the lip.
-const LEDGE_OUT: [V3; 6] = [[3.82, -1.87, 1.57], [4.0, -1.74, -0.6], [4.12, -1.63, -2.07], [4.6, -1.64, -4.03], [5.0, -1.63, -6.1], [4.92, -1.63, -8.03]];
+const LEDGE_FORE: [V3; 2] = [[3.82, -1.87, 1.57], [4.0, -1.74, -0.6]];
 /// How far along its line each stretch of the underside begins and ends: the keel's edge by the side, then by the wall as far as the keel goes.
 const ALONG: [f64; 2] = [4.0, 1.45];
 
@@ -38,6 +38,10 @@ fn reached(line: &Line, z: f64) -> f64 {
 /// The ledge's line along the wall: no higher than its top.
 fn ledge_in() -> [V3; 6] {
     WALL.map(|p| [p[0], p[1].min(LEDGE), p[2]])
+}
+/// What it goes out to: from the side's foot under the brow, then along the lip.
+fn ledge_out() -> Vec<V3> {
+    LEDGE_FORE.iter().chain(&LIP).copied().collect()
 }
 fn level(line: [V3; 6], y: f64) -> [V3; 6] {
     line.map(|p| [p[0], y, p[2]])
@@ -94,10 +98,10 @@ pub fn wall() -> Over {
     metres(ruled(smooth(&WALL), smooth(&level(WALL, WALL_FOOT))))
 }
 pub fn ledge() -> Over {
-    metres(ruled(smooth(&ledge_in()), smooth(&LEDGE_OUT)))
+    metres(ruled(smooth(&ledge_in()), smooth(&ledge_out())))
 }
 pub fn ledge_back() -> Over {
-    metres(ruled(round_back(ledge_in()[5]), round_back(LEDGE_OUT[5])))
+    metres(ruled(round_back(ledge_in()[5]), round_back(LIP[6])))
 }
 /// The two barred panes in the keel's flank, one behind the other: their corners, as cast on it from both stills.
 pub const PANES: [&[V3]; 2] = [

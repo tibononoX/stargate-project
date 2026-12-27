@@ -14,10 +14,10 @@ pub const DARK: V3 = [0.05, 0.052, 0.06];
 pub const PANE: V3 = [0.09, 0.10, 0.12];
 pub const SIGNS: V3 = [0.34, 0.295, 0.19];
 /// Inside: its dark walls, its black fittings, its floor, polished; its gold; its steel; what is lit, a warm white, a rose, a red.
-pub const ROOM: V3 = [0.115, 0.12, 0.135];
+pub const ROOM: V3 = [0.145, 0.145, 0.155];
 pub const BLACK: V3 = [0.055, 0.057, 0.065];
-pub const DECK: V3 = [0.075, 0.077, 0.085];
-pub const GILT: V3 = [0.62, 0.46, 0.20];
+pub const DECK: V3 = [0.10, 0.10, 0.108];
+pub const GILT: V3 = [0.62, 0.475, 0.25];
 pub const STEEL: V3 = [0.46, 0.48, 0.50];
 pub const LIT: V3 = [1.0, 0.86, 0.66];
 pub const ROSE: V3 = [1.0, 0.55, 0.45];

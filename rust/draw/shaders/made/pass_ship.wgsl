@@ -9,7 +9,7 @@ fn teltakIn_(mat: i32, col_in: vec3f, n_in: vec3f, slope: vec3f, px: f32) -> vec
   if (mat == 28) {
     // (Lit by itself: out, as what is by it.)
     let power: f32 = select(shp.u_power.y, shp.u_power.x, v_hull.z > 3.93);
-    return seen__ship(reflects(col) * (0.15 * open__ship(n_in) + vec3f(3000.0 * power * shp.u_cd)), 1.0);
+    return seen__ship(reflects(col) * (0.15 * open__ship(n_in) + vec3f(3000.0 * min(power, 2.0) * shp.u_cd)), 1.0);
   }
   var gloss: f32 = 0.05;
   var rough: f32 = 0.5;
@@ -35,7 +35,13 @@ fn teltakIn_(mat: i32, col_in: vec3f, n_in: vec3f, slope: vec3f, px: f32) -> vec
   }
   let own: RoomLit_ = roomLit_(v_hull, n, v, shp.u_power.yx);
   let lamp: f32 = 318.3098861837907 * shp.u_cd;
-  let lit: vec3f = reflects(col) * (open__ship(n) * day + fallsShip_().direct * sun + own.falls * lamp + lamps_(n));
+  var back: vec3f = vec3f(0.0);
+  if (mat == 25) {
+    // (The floor, polished: the open hatch lies in it, the more the flatter one looks.)
+    let flat_: f32 = 1.0 - max(dot(n, v), 0.0);
+    back = open__ship(vec3f(-1.0, 0.0, 0.0)) * shp.u_door * hatchBack_(v_hull, reflect(-v, n)) * (0.02 + 0.25 * flat_ * flat_ * flat_);
+  }
+  let lit: vec3f = back + reflects(col) * (open__ship(n) * day + fallsShip_().direct * sun + own.falls * lamp + lamps_(n));
   return seen__ship(lit + gloss * own.shines * lamp * mix(vec3f(0.3), reflects(col) * 2.0, select(1.0, 0.0, mat == 25)), 1.0);
 }
 // Its hull, its gold and its signs as the light falls on them, or its inside.

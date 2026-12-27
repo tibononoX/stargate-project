@@ -143,10 +143,19 @@ fn roomLit_(p: vec3f, n: vec3f, v: vec3f, power: vec2f) -> RoomLit_ {
     let way: vec3f = d / sqrt(max(far, 1e-4));
     let lit: vec3f = select(warm * power.x, select(warm, vec3f(1.0, 0.5, 0.4), k == 5) * power.y, k > 3) * at[k].w / (0.5 + far);
     // (Part of it comes off the walls: nothing in there is black.)
-    falls += lit * (0.22 + 0.78 * max(dot(n, way), 0.0));
+    falls += lit * (0.35 + 0.65 * max(dot(n, way), 0.0));
     shines += lit * pow(max(dot(r, way), 0.0), 40.0);
   }
   return RoomLit_(falls, shines);
+}
+// How much of the open hatch a polished floor gives back at a place inside, looked at along `r` from it: its shape, soft at its edges.
+fn hatchBack_(p: vec3f, r: vec3f) -> f32 {
+  if (r.x > -0.02) {
+    return 0.0;
+  }
+  let q: vec3f = p + r * ((-2.2 - p.x) / r.x);
+  let d: vec2f = abs(q.zy - vec2f(3.10, 3.07)) / vec2f(0.76, 0.85);
+  return smoothstep(1.12, 0.86, max(max(d.x, d.y), (d.x + d.y) / 1.56));
 }
 // How much of the day a place inside sees through an opening of so many m², its middle there.
 fn dayIn_(p: vec3f, n: vec3f, middle: vec3f, wide: f32) -> f32 {
