@@ -149,6 +149,10 @@ var<private> mapGravel_: f32;
 
 var<private> lastRivers: vec3u;
 
+// Its two rivers' numbers, and how wide each runs by itself, m, half of it (flow.wgsl).
+var<private> lastRuns_: vec4f;
+var<private> lastOffs_: vec2f;
+
 // Whether its sea reaches there: not in a hollow lower than it (globeMap.ts SEA_OVER).
 var<private> seaHere_: bool;
 
@@ -408,6 +412,8 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   lastWater = vec4f(wet.z, 0.023622047244094488 * wet.w, water.a.z, max(water.a.w, bedGravel(water)));
   mapGravel_ = water.a.w;
   lastRivers = riversKept(water, lies, px);
+  lastOffs_ = vec2f(water.r[0].x, water.r[1].x);
+  lastRuns_ = vec4f(water.whose.xy, ownOf(water.r[0].y, water.threads[0]), ownOf(water.r[1].y, water.threads[1]));
   seaHere_ = water.a.x > -0.5;
   h = glacierOn(wet.x);
   // (Its ice's open cracks: iceOpens.wgsl.)

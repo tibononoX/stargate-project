@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, made/ground, made/inputs, made/sky
+//! uses: bound, flow, made/blocks, made/ground, made/inputs, made/sky
 
 // The sea and the lakes as light leaves them (rust-plan/13, step 5; the owner, 2026-12-21: "make sea look realistic too (not full water work ye)"): the sky and
 // the star off a surface of waves. Each wave is one thing at three sizes, after Bruneton, Neyret and Holzschuch 2010 (without their moved mesh): wider than
@@ -104,7 +104,16 @@ fn wavesAt(p: vec2f, look: vec3f, px: f32, spread: f32, longest: f32) -> vec3f {
 fn seaWaved(c: vec3f, much: f32, d: vec3f, look: vec3f, sun: vec3f, px: f32, lake: f32, ambient: vec3f, direct: vec3f) -> vec3f {
   let wind: f32 = windOver(d, lake);
   let spread: f32 = 0.003 + 0.00512 * wind;
-  let waves: vec3f = wavesAt(fr.u_seaWaves.xy + v_rel.xz, look, px, spread, 0.85 * wind * wind);
+  // (A river's own, flow.wgsl; as it comes to rest in a lake or by its bank the one turns into the other.)
+  let p: vec2f = fr.u_seaWaves.xy + v_rel.xz;
+  let runs: f32 = smoothstep(FLOWS_LEAST_, 0.15, length(flow_));
+  var waves: vec3f = vec3f(0.0);
+  if (runs < 1.0) {
+    waves = wavesAt(p, look, px, spread, 0.85 * wind * wind);
+  }
+  if (runs > 0.0) {
+    waves = mix(waves, flowWaves_(p, look, px, spread, max(pieceWater_.x, 0.0)), runs);
+  }
   let rough: f32 = sqrt(waves.z);
   // (Of the slopes too fine to see, those that face the eye show the most: a little over a long view down, as far as they go at a grazing one.)
   let flat_: f32 = length(look.xz);
@@ -128,7 +137,8 @@ fn seaWaved(c: vec3f, much: f32, d: vec3f, look: vec3f, sun: vec3f, px: f32, lak
     let shown: f32 = 0.02 + 0.98 * pow(1.0 - clamp(dot(look, half_), 0.0, 1.0), 5.0);
     o += direct * shown * lobe / (4.0 * max(look.y, 0.1));
   }
-  return mix(c, o, much);
+  // (White water throws all light back every way: no mirror.)
+  return mix(c, o, much * (1.0 - 0.9 * white_));
 }
 
 // What wet ground gives back over its own light (rust-plan/13, N6: "wet ground darker and glossier"): the thin water on its grains, a share of the sky by its

@@ -187,6 +187,12 @@ fn riversAt(slot: i32, p: vec2i) -> vec3u {
   return vec3u(one.x, fetch_u_slopes(base + select(vec2i(2 * (p.y % 32) + 1, select(3, 1, p.y < 32)), 2 * p + vec2i(1, 0), p.x < 32), 0).w, one.y);
 }
 
+// How its two rivers run (flow.wgsl `runsPacked_`), beside them.
+fn runsAt_(slot: i32, p: vec2i) -> u32 {
+  let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
+  return fetch_u_slopes(base + select(select(vec2i(2 * p.x + 1, 5), vec2i(1, 7), p.x == 32), 2 * p + vec2i(0, 1), p.y < 32), 0).w;
+}
+
 fn octOf(n_in: vec3f) -> u32 {
   var n = n_in;
   n /= abs(n.x) + abs(n.y) + abs(n.z);

@@ -85,3 +85,12 @@ Bends are told some 1.4 times as tight as walked over six widths, half of them b
 
 **For RW4**: the card has `runs` in the squares' seventh kind but the near land reads no square: a piece's points keep their rivers in three numbers (`made/rivers.wgsl` `riversKept`, read by `riversAt` in `made/inputs.wgsl`), full. The near passes that draw water are `pass_near`, `near_packed`, `near_kept` and `pass_colour` (`waterOver`, then `seaWaved`, whose waves go by `wavesAt` in `sea.wgsl` and know no river: that is where a river's own ripples go, by its distance and its place across). The slower water by the banks is `speedOf_` with the depth there.
 **For RW5**: the fall kept goes up to some 1 m/m; `Runs::fall` tells where a rapid belongs. **For [river flats](../20-the-ground/35-river-flats.md)**: `Runs::inside`, as many widths as the bend's radius has, over 0 on the inside.
+
+## RW4, the water runs (2026-12-26 and 27)
+
+Taken here as the plan's page counts it, on the owner's word that evening; the water's remaking has no page yet. No land moved. How it is made: [the sea as it is seen](../../../rust/docs/systems/the-sea-seen.md), "A river runs".
+
+- **Its ripples, its streaks of foam and its shine slide downstream**, fastest in the middle, slack by the banks; a lake lies still, and one turns into the other at its mouth. Lanes of rough and smooth water some 4 m wide lie along it.
+- **White water** comes where it runs nearly as fast as its own waves could: a hundredth of it at half that, a third as it breaks, soft at its edges, torn into streaks along the stream.
+- **Another way than part 3**: carried along for 2.5 s and begun again, by its speed, not by its distance along and across: a river's distance runs up to thousands of km, too large for a card's numbers, and two rivers that meet have two.
+- **What went wrong first**, not to be done again: `near_kept` draws the near land in the game (the kinds of tile 4 to 12 in `programs.txt`), not `pass_colour` alone; the way taken from how the distance changes in a cell cut the ripples along straight lines.
