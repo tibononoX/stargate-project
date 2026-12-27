@@ -91,7 +91,7 @@ Numbers in a file and not code, so that a tool, or the owner, changes one with n
 
 ## Cost
 
-Timed alone, 2026-12-24, headphones, per cent of one core a point (`sound/examples/cost`): a brook's place 0.17, a beach's 0.19, today's brook as a point 0.19. The sea from afar, all four sides: a shore 0.19, the open water 0.17, as the plain ones. A place asks two to nine of the 24 points. What hides is worked out on the game's side, twice a second for the things near and with each sound's way: not timed.
+Timed alone, 2026-12-24, headphones, per cent of one core a point (`sound/examples/cost`): a brook's place 0.17, a beach's 0.19, today's brook as a point 0.19; a torrent's place less than a brook's (0.16 to 0.19, 2026-12-27). The sea from afar, all four sides: a shore 0.19, the open water 0.17, as the plain ones. A place asks two to nine of the 24 points. What hides is worked out on the game's side, twice a second for the things near and with each sound's way: not timed.
 
 ## State
 

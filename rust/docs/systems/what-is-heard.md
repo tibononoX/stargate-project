@@ -96,7 +96,7 @@ The game's side asks the world and sends orders; the sound thread only mixes. A 
 
 ## Cost
 
-Asking the land, on the game's side: 12 to 15 µs a frame on foot, 40 to 45 flown low at 250 m/s, 0.7 ms the longest (2026-12-24, `land_walk`, timed alone); none standing still. The rest is not timed in a world yet: its span is "what is heard" in desk's profile (F8). No memory asked a beat but for a new sound's slot.
+Asking the land, on the game's side: 12 to 15 µs a frame on foot, 40 to 45 flown low at 250 m/s, 0.7 ms the longest (2026-12-24, `land_walk`, timed alone); by a river, how it runs asked too, 15.9 on foot, 111 the longest (2026-12-27); none standing still. The rest is not timed in a world yet: its span is "what is heard" in desk's profile (F8). No memory asked a beat but for a new sound's slot.
 
 ## State
 
