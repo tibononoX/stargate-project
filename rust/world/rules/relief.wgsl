@@ -215,6 +215,8 @@ fn laid_(q: vec3f, land: vec2f, px: f32, hills: f32, J: mat3x3f, Q: ptr<function
   let low: f32 = 1.0 - smoothstep(0.35, 0.6, mix(A.x, select(z.s, overBed_, ours), smoothstep(0.0, 0.1, land.x)));
   gullied_(0, 2, q, low, px, &z);
   let mx: f32 = z.mx;
+  // (What turns at once at the top of a crest of 860 m, less so over some width of it: what its layers of rock may not go by, or a cliff of theirs began there in one plumb step, ticket 189.)
+  var turns: vec3f = vec3f(0.0);
   if (land.x > 0.0) {
     let B: vec4f = crestFrom_((*W)[4], 860.0, px, J);
     let tB: vec3f = transpose(J) * B.yzw;
@@ -226,6 +228,7 @@ fn laid_(q: vec3f, land: vec2f, px: f32, hills: f32, J: mat3x3f, Q: ptr<function
     z.h += mx * 2500.0 * 0.14 * by * tK;
     z.g += mx * 2500.0 * 0.14 * (0.8 * tK * z.gS + by * k * crestTop_ * tB);
     z.way += mx * 2500.0 * 0.14 * by * k * crestWide_ * tB;
+    turns = mx * 2500.0 * 0.14 * by * k * (crestTop_ - crestWide_) * tB;
     z.sq += sq_(mx * 2500.0 * 0.14 * 0.8 * tK, z.tS) + sq_(mx * 2500.0 * 0.14 * by * k, tB);
     fineRise_ += mx * 2500.0 * 0.14 * by * k * (B.x - 0.648);
   }
@@ -240,7 +243,8 @@ fn laid_(q: vec3f, land: vec2f, px: f32, hills: f32, J: mat3x3f, Q: ptr<function
   gullied_(2, 5, q, low, px, &z);
   let F: vec4f = softFrom_((*Q)[6], 210.0, hills);
   // (Its layers of rock, by its height as it is so far: ledges.wgsl; before its finest crests and hills, which break them.)
-  let ledge: vec2f = ledgesOf(z.h + mapHigh_, dot(z.g, z.g), vec2f(D.x, F.x), px);
+  let lain: vec3f = z.g - turns;
+  let ledge: vec2f = ledgesOf(z.h + mapHigh_, dot(lain, lain), vec2f(D.x, F.x), px);
   z.h += ledge.x;
   z.g *= 1.0 + ledge.y;
   fineRise_ += ledge.x;
