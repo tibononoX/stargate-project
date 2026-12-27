@@ -56,3 +56,8 @@ Done, 2026-12-23: the tests of `sway`, `smooth` and `supple`; in an open copy of
 apart: crowns, fronds and bushes a few pixels off, trunks' feet, stones and stumps where they were, nothing torn apart or smeared; in the Ascended Editor by
 day, a reed, a plume grass, a bamboo and four trees swaying from their feet up, a cactus still. A film of it was not made. It costs 0.1 ms a frame
 ([part 22](22-what-it-costs.md)).
+
+The leaves first, 2026-12-27: the tests of `sway`, `smooth`, `supple` and `sown`; in open copies beside the old, worlds 331 and 24, pictures at the game's own
+speed: the leaves swing the most, the boughs less, the trunks stand; their edges are as clean as before, but for a tree halfway between two of its models,
+whose moving leaves are a little softer and show the dots of the change more. Looked at 50 ms apart, as a film takes them, edges are rougher: the smoothing
+has fewer frames to go by. Not run in the browser version.
