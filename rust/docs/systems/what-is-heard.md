@@ -32,7 +32,7 @@ The game's side of the sound: what plays, from where, and how loud at the ear, s
 
 **Door**: `Hearing` (`new`, `world`, `play`, `screen`, `moved`, `drive`, `louder`, `stop`, `playing`, `beat`, `anew`, `ride`, `with_one`, `turned`, `about`, `shut_in`, `beyond`, `ear_at`, `own`, `heard_by`, `set_ears`, `silence`, `waits`, `told`, `clips`, `frame`, `here`, `free`, `is_played`; its fields `levels`, `layers`, `ear`, `ears`, `wind`, `bed_db`, `lasting`, `unplayed`); `layers`: `Layer`, `Layers`, `Told`, `Place`, `Voice`, `Listener`, `World`, `Ticket`, `Levels` (`of`: the player's volume for a family, all of it times its kind); `Land` (`at`), `Patch`, `Water`, `Of`, `BARE`, `within`, `REACH`, `UNDERFOOT`, `Ring` (`nearest`, `all`, `flow`, `stands`), `ring`, `asked`, `DIRS`, `DISTS`, `dir_of`, `Heard`, `NONE`, `Spread`, `heard`, `over_area`, `along_line`, the covers (`trees`, `green`, `shore`, `lake`, `breaks`, `river`, `wet`, `anywhere`); `Life`, `life_of`, `Singer`, `ChorusOf`, `DroneOf`, `Moment`, `activity`, `day_part`, `pace`, `song`; `covers`: `COVERS`, `Cover`, `CROWDS`, `Lot`, `lot_of`; `living`: `Living`, `HUMS`; `events`: `of_cue`, `cue`, `through`, `clip`, `From`, `Stands` (`upright`), `GateLoops`, `GateNow`, `Alarm`, `Jumper` (`set`, `more`, `does`, `mode`: its drive going over, `gone`), `JumperNow` (`up`: how far its engine is wound up; how hard it strains, how hard the air presses), `More`, `Body`, `body`, `brushed`, `stride`, `key`, `beep`, `chat`, `on_screen`; desk's `round`: `Round` (`new`, `high`, `spot`), `There` (`of`, `moment`), `season_of`, `ground_of`, `boots`, `cover`, `spot_over`, `spot_on`, `spot_in`, `air_of`, `met`; `lay`: `Lay` (`beat`, `at`, `ring`, `underfoot`, `warmth`, `swing`, `whole`), `patch`, `told`, `underfoot`, `number`, `carried`; `cold`: `Year` (`of`), `warmth`, `snowed`, `iced`, `Frost` (`at`); `taped`: `Taped` (`new`, `goes`, `written`), `said`; `aloud`: `Aloud` (`of`, `given`, `keep`, `set`, `through`, `played`, `given_back`), `ears_for`, `recordings`, `HEAD`.
 
-Door sum: `27caa4b3`
+Door sum: `a110d265`
 
 ## In and out
 
@@ -96,7 +96,7 @@ The game's side asks the world and sends orders; the sound thread only mixes. A 
 
 ## Cost
 
-Asking the land, on the game's side: 12 to 15 µs a frame on foot, 40 to 45 flown low at 250 m/s, 0.7 ms the longest (2026-12-24, `land_walk`, timed alone); none standing still. The rest is not timed in a world yet: its span is "what is heard" in desk's profile (F8). No memory asked a beat but for a new sound's slot.
+Asking the land, on the game's side: 12 to 15 µs a frame on foot, 40 to 45 flown low at 250 m/s, 0.7 ms the longest (2026-12-24, `land_walk`, timed alone); by a river, how it runs asked too, 15.9 on foot, 111 the longest (2026-12-27); none standing still. The rest is not timed in a world yet: its span is "what is heard" in desk's profile (F8). No memory asked a beat but for a new sound's slot.
 
 ## State
 
