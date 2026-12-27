@@ -1,4 +1,4 @@
-//! uses: hash, ice, iceWalls, lattice, made/blocks, made/inputs, made/turf, soils
+//! uses: hash, ice, iceWalls, lattice, made/blocks, made/inputs, made/turf, soils, sums
 
 // A wall of rock as a pixel sees it (rust-plan/20-the-ground, part 41, C3). The land's triangles are 2.4 m wide and more: of them alone a cliff was one smooth sheet. So each pixel
 // follows its own way on into it, as far as its blocks stand back: beds one on another, each cut by its own joints into blocks of unequal width, their faces flat, their sides seen
@@ -144,46 +144,44 @@ fn rockWallMet_(at: vec3f, way: vec3f, out_: vec3f, much: f32, px: f32) -> Broke
   }
   return Broke_(way * t, n, t * into, 1.0, false);
 }
-// What fell from it, in heaps under its bays (canyons.wgsl): boulders of every size, each turned its own way, its top aslant, its sides steep, the small ones between the great. As a
-// wall's blocks laid in beds they lay in courses, a roof's tiles.
-const RUBBLE_: vec2f = vec2f(4.0, 1.3);
-struct Rubble_ { high: f32, falls: vec2f, own: f32 }
-// One of them over a place: how high, m; how it falls each way, a slope; its own number, 0 to 1. `size`: a cell, m; `least`: how small the smallest is, in cells.
-fn rubble_(p: vec2f, size: f32, least: f32, n: i32) -> Rubble_ {
-  let g: vec2f = p / size - 0.5;
-  let o: vec2f = floor(g);
-  var met: Rubble_ = Rubble_(0.0, vec2f(0.0), 0.5);
-  for (var k: i32 = 0; k < 4; k++) {
-    let c: vec2f = o + vec2f(f32(k & 1), f32(k >> 1u));
-    let id: u32 = (u32(i32(c.x)) * 374761393u) ^ (u32(i32(c.y)) * 2246822519u);
+// What fell from it, in heaps under its bays (canyons.wgsl): boulders of every size, whole in all three ways, each turned its own way, its corners broken off. (A wall's blocks laid
+// in beds lay in courses, a roof's tiles; boulders told by their place on the map alone were pulled into posts where a heap is steep.)
+const RUBBLE_: vec2f = vec2f(4.2, 1.25);
+// How far off the nearest of them is, in cells, under 0 in it; which way its face there looks; how far off the next.
+struct Rubble_ { off: f32, n: vec3f, next: f32 }
+// `size`: a cell, m; `least`: how small the smallest is, in cells; `top`: the heap's own face, its way out and how far along that it lies: none stands out of it, those near it small.
+fn rubble_(at: vec3f, size: f32, least: f32, n: i32, top: vec4f) -> Rubble_ {
+  let g: vec3f = at / size;
+  let o: vec3f = floor(g - 0.5);
+  var met: Rubble_ = Rubble_(0.6, vec3f(0.0, 1.0, 0.0), 0.6);
+  for (var k: i32 = 0; k < 8; k++) {
+    let c: vec3f = o + vec3f(f32(k & 1), f32((k >> 1u) & 1), f32(k >> 2u));
+    let id: u32 = ((u32(i32(c.x)) * 374761393u) ^ (u32(i32(c.y)) * 668265263u)) ^ (u32(i32(c.z)) * 2246822519u);
     let a: vec3f = iceThree_(id, n);
     let b: vec3f = iceThree_(id, n + 1);
-    let turn: vec2f = vec2f(a.z - 0.5, b.z - 0.5) + 0.001;
-    let x: vec2f = turn / length(turn);
-    let q: vec2f = p / size - c - 0.5 - 0.6 * (a.xy - 0.5);
-    let u: vec2f = vec2f(dot(q, x), dot(q, vec2f(-x.y, x.x)));
-    let r: f32 = mix(least, 0.64, b.x * b.x);
-    let long: f32 = mix(1.0, 1.35, a.x);
-    // (Its top, its four sides, its corners broken off: the lowest of them.)
-    let lean: vec2f = 0.9 * (vec2f(b.y, a.y) - 0.5);
-    var high: f32 = r * (0.75 + 0.5 * b.y) + dot(lean, u);
-    var falls: vec2f = lean;
-    let s: vec2f = sign(u);
-    let ends: vec3f = vec3f(2.6 * (r - abs(u.x)), 2.6 * (r - long * abs(u.y)), 1.7 * (1.35 * r - abs(u.x) - long * abs(u.y)));
-    if (ends.x < high) {
-      high = ends.x;
-      falls = vec2f(-2.6 * s.x, 0.0);
+    let mid: vec3f = c + 0.5 + 0.5 * (a - 0.5);
+    let r: f32 = min(mix(least, 0.5, b.x * b.x), 0.85 * (top.w / size - dot(top.xyz, mid)));
+    let q: vec3f = g - mid;
+    if (r < 0.04 || length(q) - 1.45 * r > met.next) {
+      continue;
     }
-    if (ends.y < high) {
-      high = ends.y;
-      falls = vec2f(0.0, -2.6 * long * s.y);
-    }
-    if (ends.z < high) {
-      high = ends.z;
-      falls = vec2f(-1.7 * s.x, -1.7 * long * s.y);
-    }
-    if (high * size > met.high) {
-      met = Rubble_(high * size, falls.x * x + falls.y * vec2f(-x.y, x.x), b.z);
+    let x: vec3f = normalize(b.zxy - vec3f(0.503, 0.497, 0.511));
+    let y: vec3f = normalize(cross(x, a.yzx - vec3f(0.489, 0.507, 0.493)));
+    let z: vec3f = cross(x, y);
+    let u: vec3f = vec3f(dot(q, x), dot(q, y), dot(q, z));
+    let half_: vec3f = r * vec3f(1.0, mix(0.7, 1.0, a.y), mix(0.55, 0.85, b.z));
+    let e: vec3f = abs(u) - half_;
+    let corner: f32 = 0.577 * (abs(u.x) + abs(u.y) + abs(u.z) - 0.76 * (half_.x + half_.y + half_.z));
+    let off: f32 = max(max(e.x, corner), max(e.y, e.z));
+    if (off < met.off) {
+      var w: vec3f = vec3f(0.577);
+      if (off > corner) {
+        w = select(select(vec3f(0.0, 0.0, 1.0), vec3f(0.0, 1.0, 0.0), e.y >= e.z), vec3f(1.0, 0.0, 0.0), e.x >= max(e.y, e.z));
+      }
+      w = w * sign(u);
+      met = Rubble_(off, w.x * x + w.y * y + w.z * z, met.off);
+    } else {
+      met.next = min(met.next, off);
     }
   }
   return met;
@@ -195,43 +193,33 @@ fn rubbleHere_(p: vec2f, px: f32) -> f32 {
   }
   return fellBy_(pieceForm_, 1.7 * (same(p / 2.9, 7420) - 0.5) * (1.0 - lost(px, 2.9)) + 0.8 * (same(p / 1.0, 7421) - 0.5) * (1.0 - lost(px, 1.0)));
 }
-// The great ones there and, where none is, the small.
-fn rubbleAll_(p: vec2f, px: f32) -> Rubble_ {
-  let big: Rubble_ = rubble_(p, RUBBLE_.x, 0.28, 7431);
-  if (big.high > 0.6 || lost(px, RUBBLE_.y) >= 1.0) {
-    return big;
-  }
-  let small: Rubble_ = rubble_(p, RUBBLE_.y, 0.46, 7433);
-  if (small.high > big.high) {
-    return small;
-  }
-  return big;
-}
-// On from a place of such a heap, as rockWallMet_ on from a wall's: the pixel's way down between its great ones, then what it meets there.
+// On from a place of such a heap, as rockWallMet_ on from a wall's: the pixel's way down between its great ones, a step at a time as far as the nearest is off, and the small ones
+// where it comes between them all.
 fn rubbleMet_(at: vec3f, way: vec3f, out_: vec3f, much: f32, px: f32) -> Broke_ {
   let into: f32 = max(-dot(way, out_), 0.25);
   let seen: f32 = much * (1.0 - lost(px, RUBBLE_.x));
-  let most: f32 = 2.4 * seen;
+  let most: f32 = 2.8 * seen;
   if (most < 0.03) {
     return Broke_(vec3f(0.0), out_, 0.0, 1.0, false);
   }
-  let step_: f32 = most / (6.0 * into);
+  let top: vec4f = vec4f(out_, dot(out_, at));
   var t: f32 = 0.0;
-  var last: f32 = 0.0;
-  for (var i: i32 = 0; i < 6; i++) {
-    let gap: f32 = most - min(most, seen * rubble_(at.xz + way.xz * t, RUBBLE_.x, 0.28, 7431).high) - t * into;
-    if (gap <= 0.0) {
-      // (Between the last step and this one, by how far each was from it.)
-      t -= step_ * gap / min(gap - last, -1e-4);
+  var n: vec3f = out_;
+  for (var i: i32 = 0; i < 9; i++) {
+    let on: Rubble_ = rubble_(at + way * t, RUBBLE_.x, 0.2, 7431, top);
+    n = on.n;
+    if (on.off < 0.008) {
       break;
     }
-    last = gap;
-    t += step_;
+    t += on.off * RUBBLE_.x;
+    if (t * into > most) {
+      t = most / into;
+      let small: Rubble_ = rubble_(at + way * t, RUBBLE_.y, 0.32, 7433, vec4f(0.0, 0.0, 0.0, 1e6));
+      n = mix(out_, small.n + 0.8 * out_, 1.0 - lost(px, RUBBLE_.y));
+      break;
+    }
   }
-  t = max(t, 0.0);
-  let on: Rubble_ = rubbleAll_(at.xz + way.xz * t, px);
-  let n: vec3f = normalize(out_ / max(out_.y, 0.3) - seen * vec3f(on.falls.x, 0.0, on.falls.y));
-  return Broke_(way * t, n, t * into, 1.0, false);
+  return Broke_(way * t, normalize(mix(out_, n + 0.12 * out_, seen)), t * into, 1.0, false);
 }
 // How much of the pixel is a wall of rock, by how steep the face is that is drawn, not its land's big forms, by which its covers are told: a wall narrower than those was painted as
 // the meadow over it. Ragged, and from the slope at its foot on: by the steepness of each triangle alone it ended in a row of teeth.
@@ -244,7 +232,7 @@ fn rockWall_(p: vec2f, px: f32) -> f32 {
 }
 // Its tone there, of its stone's colour: by its beds and its blocks, streaked down where water runs over it.
 var<private> rockTone_: vec3f = vec3f(1.0);
-fn rockTold_(p: vec2f, px: f32) -> f32 {
+fn rockTold_(p: vec2f, px: f32, n: vec3f) -> f32 {
   rockTone_ = vec3f(1.0);
   // (What fell from it is its stone too, its edge torn where the last blocks lie in the grass.)
   let ends: f32 = rubbleHere_(p, px);
@@ -253,11 +241,12 @@ fn rockTold_(p: vec2f, px: f32) -> f32 {
     return wall;
   }
   if (ends > 0.02) {
-    // (Each boulder its own tone, dark between them.)
-    let on: Rubble_ = rubbleAll_(p, px);
+    // (Each face of a boulder its own tone, paler on top, dark where two meet and where one sees down between them.)
+    let on: Rubble_ = rubble_(vec3f(p.x, iceHigh_, p.y), RUBBLE_.x, 0.2, 7431, vec4f(0.0, 0.0, 0.0, 1e6));
     let near: f32 = 1.0 - lost(px, RUBBLE_.x);
-    let own: f32 = 0.84 + near * (0.36 * (on.own - 0.5) + 0.12 - 0.34 * (1.0 - smoothstep(0.0, 0.35, on.high)));
-    rockTone_ = mix(vec3f(1.0), own * vec3f(1.0 + 0.06 * (on.own - 0.5), 1.0, 1.0 - 0.06 * (on.own - 0.5)), wall);
+    let face: f32 = 0.5 * sin_(dot(n, vec3f(5.1, 3.7, 7.3)));
+    let own: f32 = 0.92 + near * (0.24 * face + 0.12 * n.y - 0.20 * (1.0 - smoothstep(0.0, 0.09, on.next)) - 0.26 * smoothstep(0.02, 0.09, on.off));
+    rockTone_ = mix(vec3f(1.0), own * vec3f(1.0 + 0.05 * face, 1.0, 1.0 - 0.05 * face), wall);
     return wall;
   }
   let cut: vec4f = rockCut_();

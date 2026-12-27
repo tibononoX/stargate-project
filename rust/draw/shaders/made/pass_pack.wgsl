@@ -105,6 +105,8 @@ fn rockMet_(n: ptr<function, vec3f>, rel: vec3f, step_: f32, wide: ptr<function,
     met = rubbleMet_(v_at, way, *n, fell, seen);
   } else {
     met = rockWallMet_(v_at, way, *n, steep, seen);
+    // (A ledge of a wall is rock: grass ran along it in threads.)
+    met.n = normalize(mix(met.n, *n, 0.8 * steep * smoothstep(0.45, 0.65, met.n.y)));
   }
   *n = met.n;
   v_at += met.by;
