@@ -2,7 +2,9 @@
 //! some 20 km each way, and tells how far their water's top climbs on its way down; and how far the land of its map's finest squares lies under the rivers' own beds,
 //! before the near land is laid on it. No game, no card. `rivers <threads> <seed> <places to begin at>`, 1 GB, a minute.
 //! `rivers <threads> <seed> at <lat,lon> <lat,lon>`: the same from one place to another alone, each step told. `… square <lat,lon>`: a finest square's land and rivers.
+//! `… steep <places>`: how much of its mountains' rivers is as steep as each kind of bed asks, and the widest of each kind.
 //! `… lakes`: the forty lakes most water runs to, and where the greatest river of each comes to it.
+mod steep;
 mod walk;
 
 use std::error::Error;
@@ -277,6 +279,12 @@ fn main() -> Told<()> {
     {
         let (lat, lon) = place.split_once(',').ok_or("lat,lon")?;
         square_told(p, seed, aside(way_on_planet(seed, lat.parse()?, lon.parse()?), p.mapped.map.radius_km));
+        return Ok(());
+    }
+    if let [steep, many] = rest
+        && steep == "steep"
+    {
+        steep::told(p, seed, threads, many.parse()?, told);
         return Ok(());
     }
     if rest.first().is_some_and(|r| r == "lakes") {

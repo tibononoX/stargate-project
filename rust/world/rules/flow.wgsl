@@ -1,14 +1,7 @@
-//! uses: bound, made/blocks, made/ground, made/inputs, made/pieces, made/rivers, sea, sums, world
+//! uses: bound, made/blocks, made/ground, made/inputs, made/pieces, made/rivers, sea, steps, sums, world
 
 // How a river's water runs (docs/rust-plan/24, RW4): its speed, from its fall as its map's squares keep it to each pixel of it, and what slides downstream with it: its ripples, the lanes
 // of rough and smooth water drawn out along it, its white water.
-
-// (As tileRivers.wgsl packs them.)
-const RUNS_ROUND: f32 = 262144.0;
-const RUNS_LEAST: f32 = 1e-5;
-const RUNS_STEP: f32 = 0.18274421;
-// Which kind of a square's numbers they are.
-const RUNS_KIND: i32 = 6;
 
 // How fast water so deep runs down such a fall, m a second (Manning: https://en.wikipedia.org/wiki/Manning_formula): the steeper the rougher its bed, from sand to stones; where the world
 // pulls less (`pull`, the Earth's 1), the slower. No faster than its own waves: a steep one breaks into steps and pools, which hold it there.
@@ -18,43 +11,6 @@ fn speedOf_(deep: f32, fall: f32, pull: f32) -> f32 {
   }
   let rough: f32 = 0.035 + 0.015 * clamp(log_(fall / 0.001) / 3.4, 0.0, 1.0);
   return min(exp_(0.6666667 * log_(deep)) * sqrt(fall * pull) / rough, sqrt(9.81 * pull * deep));
-}
-
-// The river of that number where the map's squares were read last: how far its water has still to go, m, round and round (under 0: none there knows of it); its fall, m/m.
-fn runsBy_(whose: i32) -> vec2f {
-  // (Over the same nine cells as the rest of it; how far it has to go from the first that knows, the others' less or more than that by half a round at the most.)
-  let mid: vec2i = clamp(readAt_ + vec2i(step(vec2f(0.5), readIn_)), vec2i(1), vec2i(64));
-  let wx: vec3f = nineBy_(readAt_.x, mid.x, readIn_.x);
-  let wy: vec3f = nineBy_(readAt_.y, mid.y, readIn_.y);
-  var known: f32 = 0.0;
-  var first: f32 = 0.0;
-  var far: f32 = 0.0;
-  var fall: f32 = 0.0;
-  for (var k: i32 = 0; k < 27 + fr.u_zero; k++) {
-    let b: i32 = k % 3;
-    let o: vec2i = vec2i((k / 3) % 3, k / 9);
-    let at: vec2i = mid + o - 1;
-    let told: i32 = i32(fetch_u_tiles(vec3i(at, read_ + (b + 2) * 128), 0).w);
-    let by: f32 = wx[o.x] * wy[o.y];
-    if ((told & 1023) != whose || by <= 0.0) {
-      continue;
-    }
-    let runs: vec4f = fetch_u_tiles(vec3i(at, read_ + RUNS_KIND * 128), 0);
-    let kept: f32 = select(select(runs.z, runs.y, b == 1), runs.x, b == 0);
-    let metres: f32 = floor(kept / 64.0);
-    if (known <= 0.0) {
-      first = metres;
-    }
-    let more: f32 = metres - first;
-    known += by;
-    far += by * (more - RUNS_ROUND * floor(more / RUNS_ROUND + 0.5));
-    fall += by * (kept - 64.0 * metres);
-  }
-  if (known <= 0.0) {
-    return vec2f(-1.0, 0.0);
-  }
-  let goes: f32 = first + far / known;
-  return vec2f(goes - RUNS_ROUND * floor(goes / RUNS_ROUND), RUNS_LEAST * (exp_(RUNS_STEP * fall / known) - 1.0));
 }
 
 // How fast a piece's point has its two rivers run in their middle (landAt's last: `lastRuns_`), eight bits each, the finer the slower.
@@ -73,7 +29,9 @@ fn speedsPacked_() -> u32 {
     }
     let runs: vec2f = runsBy_(i32(lastRuns_[i] + 0.5));
     // (Held up level by the lake or the sea it ends in, it still moves on, as down a centimetre a kilometre.)
-    let v: f32 = speedOf_(deepOf(own), max(runs.y, RUNS_LEAST), pull);
+    // (Down a step's face or out from under it as much faster, white all through where that is steep; slack in the pool after: steps.wgsl.)
+    let steeper: f32 = select(stepRuns_.y, stepRuns_.x, i == 0);
+    let v: f32 = speedOf_(deepOf(own), max(runs.y, RUNS_LEAST), pull) * sqrt(clamp(1.0 + steeper, 0.12, 9.0));
     let k: u32 = u32(sqrt(min(1.0, v / FASTEST_)) * 255.0 + 0.5);
     if (i == 0) {
       kept.x = k;
