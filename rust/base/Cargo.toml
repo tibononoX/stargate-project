@@ -13,6 +13,16 @@ libm = { version = "=0.2.16", default-features = false }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 num_cpus = "1"
+# One set of options, whatever is asked for (docs/workflow/14, BT2; `node tools/options.mjs` checks it): all that some of our crates or their libraries want of
+# these, named here where every one of ours takes it, or `world` was made anew between `build -p desk` and `test -p world`. Those of a page stay as they were.
+bytemuck = { version = "1", features = ["avx512_simd", "extern_crate_alloc"] }
+libm = { version = "=0.2.16", features = ["arch"] }
+memchr = "2"
+
+# (The same for what is used while building; base has no build step, so nothing more is compiled for it.)
+[build-dependencies]
+syn = { version = "3", features = ["extra-traits", "fold", "full", "visit"] }
+syn2 = { package = "syn", version = "2", features = ["extra-traits", "full"] }
 
 [lints]
 workspace = true
