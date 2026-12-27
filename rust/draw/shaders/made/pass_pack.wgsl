@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, flow, iceWalls, made/blocks, made/crowns, made/inputs, made/pieces, made/rivers, world
+//! uses: bound, flow, iceWalls, rockWalls, made/blocks, made/crowns, made/inputs, made/pieces, made/rivers, world
 
 var<private> v_at: vec3f;
 
@@ -57,6 +57,8 @@ fn main_() {
   cutKept_ = 0u;
   if (waterKept() && pieceWater_.x < -60.02 && !drowned() && (cutNear_ || n.y < 0.62)) {
     iceMet_(&n, mesh, rel_, step_, &wide_);
+  } else if (n.y < 0.62 && !drowned()) {
+    rockMet_(&n, rel_, step_, &wide_);
   }
   g0 = vec4u(bitcast<vec3u>(v_q), bitcast<u32>(max(wide_, 1e-30)));
   var t1_: u32;
@@ -85,6 +87,22 @@ fn relHere_() -> vec3f {
   let bent: f32 = (2.0 * dot(fr.u_up, v_q) + dot(v_q, v_q) / world_.R_) / world_.R_;
   let long_: f32 = sqrt(1.0 + bent);
   return (v_q - fr.u_lift + (v_at.y - world_.R_ * bent / (long_ * (1.0 + long_))) * v_way) * fr.u_eyeFrame;
+}
+// A pixel of a wall of rock: the same by its beds and its joints (rockWalls.wgsl).
+fn rockMet_(n: ptr<function, vec3f>, rel: vec3f, step_: f32, wide: ptr<function, f32>) {
+  let far: f32 = length(rel);
+  let way: vec3f = rel / far;
+  let steep: f32 = smoothstep(1.3, 2.1, length((*n).xz) / max((*n).y, 0.05));
+  let seen: f32 = 0.7 * far * step_ / max(-dot(*n, way), 0.3);
+  // (Seen from straight above, for the ground's kept paint, none: iceMet_.)
+  if (steep <= 0.0 || seen > 9.0 || (dr.u_see[0].w == 0.0 && dr.u_see[1].w == 0.0 && dr.u_see[2].w == 0.0)) {
+    return;
+  }
+  let met: Broke_ = rockWallMet_(v_at, way, *n, steep, seen);
+  *n = met.n;
+  v_at += met.by;
+  v_q += fr.u_eyeFrame * vec3f(met.by.x, 0.0, met.by.z);
+  *wide = far * step_ / max(-dot(met.n, way), 0.3);
 }
 // A pixel of the ice's wall, or of a crack in it: where its own way goes on to, what it meets there (`n`: its way out, bent so; `big`: its ground's, its big forms').
 fn iceMet_(n: ptr<function, vec3f>, big: vec3f, rel: vec3f, step_: f32, wide: ptr<function, f32>) {

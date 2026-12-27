@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, forms, glaciers, iceOpens, kit, made/blocks, made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, overBeds, relief, shallows, steps, sums, world
+//! uses: bound, canyons, forms, glaciers, iceOpens, kit, made/blocks, made/fire, made/foot, gullies, made/globe, made/inputs, made/relief, made/riverBends, made/rivers, made/sky, meres, overBeds, relief, shallows, steps, sums, world
 
 // The coldest a point keeps its warmth as, °C: nothing is colder. (From -200 on, a moon whose ice begins colder than that had none of it near, all of it from
 // afar: 2026-12-25.)
@@ -358,6 +358,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
         lieThere(own, r.x + fr.u_high);
         water = read;
         curve = curved_(read.calm);
+        canyonThere_();
         bends_ = met_;
       } else if (read_ >= 0) {
         water.r = read.r;
@@ -427,7 +428,14 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   }
   // (Its craters, as a piece so coarse sees them, none round the gate: relief.ts cratersOf, by its ground's age there, its map's height over its sea.)
   h += cratersOf(own, d, lastMap.x, g) * smoothstep(20.0, 50.0, gate);
-  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high, own) + cut;
+  // (Little of them on a canyon's sides: the badlands' even ridges cut its walls into a comb.)
+  let left_: f32 = 1.0 - 0.9 * canyonSide_();
+  formLow_ *= left_;
+  formHigh_ *= left_;
+  h = glacierTrough(water, h, lastMap, year.x, px, gate, fr.u_high, own) + left_ * cut;
+  if (canyon_ > 0.0) {
+    h += canyonWalls_(own, d, h + fr.u_high, overLine_ + h - banks.x, px) * off_;
+  }
   h = shallowsOver(water, h, lastMap, year.x, d, gate, fr.u_high);
   h = onLines(water, h, fr.u_high);
   water = drowned_(water, h + fr.u_high);
