@@ -124,6 +124,7 @@ struct Fed {
     a: V3,
     bed: f64,
     fed: f64,
+    turns: i8,
 }
 /// A finer stream whose land lies so far under what it would run into, m, is none: its water had to climb out of a hollow of its own.
 const HUNG: f64 = 20.0;
@@ -276,7 +277,7 @@ impl Twigs {
         let begun = self.group(cut, p).fed;
         for (k, known) in self.told[from..].iter_mut().filter(|(k, _)| k.head) {
             if let Some(f) = self.feds[begun.start as usize..begun.end as usize].iter().find(|f| f.from == k.a) {
-                (k.a, k.bed_a, k.fed, *known) = (f.a, f.bed, f.fed, None);
+                (k.a, k.bed_a, k.fed, k.turns[0], *known) = (f.a, f.bed, f.fed, f.turns, None);
             }
         }
     }
@@ -489,6 +490,7 @@ impl Twigs {
                 ..Chord::default()
             };
         }
+        turned(&mut owns, &c.down, &main);
         let fed = self.feed(cut, &c, &mut owns, parent, rivers);
         for k in 0..N {
             // (Those nothing runs into, or nothing as wide as a river is told from: where they begin.)
@@ -531,9 +533,25 @@ impl Twigs {
             }
             (owns[upper].into, owns[upper].left, owns[upper].last) = (0, true, false);
             let fed = sums::round((31.0 * widest) / source.wide).max(1.0).min(31.0) / 31.0;
-            self.feds.push(Fed { from: source.a, a: owns[upper].b, bed: owns[upper].bed_b, fed });
+            let turns = outer(owns[upper].a, owns[upper].b, source.b);
+            owns[upper].turns[1] = turns;
+            for k in (0..N).filter(|k| heads[*k]) {
+                owns[k].goes = owns[k].under(turns, (source.b, source.bed_b));
+            }
+            self.feds.push(Fed { from: source.a, a: owns[upper].b, bed: owns[upper].bed_b, fed, turns });
         }
         begun..self.feds.len() as u32
+    }
+}
+
+/// The corners of a cell's streams: where the one that goes on (`main`, of each) turns back into the next, its outer side; the others that come to it there from out there go on under it.
+fn turned(owns: &mut [Chord; N], down: &[i8; N], main: &[Option<usize>; N]) {
+    for (d, k) in main.iter().enumerate().filter_map(|(d, k)| k.map(|k| (d, k))) {
+        let turns = outer(owns[k].a, owns[d].a, owns[d].b);
+        (owns[k].turns[1], owns[d].turns[0]) = (turns, turns);
+        for u in (0..N).filter(|u| down[*u] == d as i8) {
+            owns[u].goes = owns[u].under(turns, (owns[d].b, owns[d].bed_b));
+        }
     }
 }
 

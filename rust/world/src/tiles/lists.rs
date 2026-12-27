@@ -257,7 +257,7 @@ impl Lists {
             if cut.ours {
                 self.twigs.part(cut, p, mark);
             }
-            self.pieces.extend(self.twigs.told(mark).flat_map(piece));
+            self.pieces.extend(self.twigs.told(mark).flat_map(|k| k.whole(cut.radius_m)).flatten().flat_map(|k| piece(&k)));
             self.twigs.forget(mark);
             (from, self.pieces.len() as u32)
         });
@@ -301,7 +301,7 @@ fn piece(k: &Chord) -> [Texel; PIECE] {
         texel([k.b[0], k.b[1], k.b[2], k.bed_b]),
         texel([k.side, k.floor, k.reach, k.wide]),
         texel([told, k.phase, f64::from(k.into), k.step]),
-        // (Round and round, so that it is whole to a metre in 32 bits: `FAR_ROUND`.)
-        texel([k.far.rem_euclid(262_144.0), 0.0, 0.0, 0.0]),
+        // (Its outer sides past its ends; how far, round and round, so that it is whole to a metre in 32 bits: `FAR_ROUND`.)
+        texel([k.far.rem_euclid(262_144.0), f64::from(k.turns[0]), f64::from(k.turns[1]), 0.0]),
     ]
 }
