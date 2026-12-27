@@ -77,7 +77,7 @@ slice that builds it in the game, the trees first.
 
 Built: the program, its view and its tabs (A1 to A4), the families' pages (A5 to A12), the frame tiles, the Planet Viewer, the Model Viewer, the Texture Viewer, the Audio Tuner (AS1, AS2), driven while open and by goals (DG1 to DG3). Left:
 
-- a world opened from the address book; a tab taken out by a drag, or from one window onto another (A3);
+- a world opened from the address book (A3);
 - the owner seeing a thing Saved in its world (A5 to A12);
 - the gate's iris, the woman and the keyboard, when the game has them (AM1);
 - the owner's look at the eleven kinds in the Texture Viewer (AT1), with nine propositions beside earth, sand and rock (T2, `rust-game`, 2026-12-24); snow's and the others' (T3) nobody has yet;
