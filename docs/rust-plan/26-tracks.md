@@ -160,6 +160,10 @@ nothing is kept past the page: to be done with the browser version, if it is wan
 
 ### T8. The jumper's marks
 
+**Next, not begun.** What it needs, by file: `sim/src/tracks.rs` `leave` (a `Hull` within half a metre of another on that world takes its place, however long ago: it is parked by each gate at each visit), `What::reach` (some 6.7 m with the swept ring); `desk/src/beats.rs` `step`, after
+`ship.beat` (left as `ship.flying.ship.touching` begins and it is all but still; its ground by `lay::underfoot`, none over water); `tracked.wgsl` `oneTrack_` (its early end by distance is a boot's; the belly a rounded box, the swept ring only on loose dry ground with air over it).
+Seen on foot and from above on snow, sand, a meadow and rock.
+
 - **Its belly**: a smooth flattened shape, 2.5 by 7.4 m, 1 cm at the most in mud and sand; in fresh snow 3 to 4 cm, for snow gives under so little; ripples, frost and small bumps pressed out; its edge soft. The draft's 1.6 times a boot's depth is wrong by the pressures above.
 - **Its breath**: loose snow and dust swept from a ring of some 3 m round it, in streaks away from it, the ground there darker or barer. None on wet ground.
 - **Dragged as it lands** (it touches with speed along the ground): a scrape as long as it slid.
