@@ -389,6 +389,14 @@ fn the_plan_s_week_is_followed_to_its_end() {
     let w = of(72.0, now - DAY, now - 12 * HOUR, None);
     assert!(w.used < 20.0 && w.used > 1.0, "started again twelve hours ago: {}", w.used);
     assert_eq!(w.ends.round(), 168.0, "the two days' pace, 24 % each, is counted across the start of a week");
+    // (The owner, 2026-12-27, some minutes after a new week began: "the 4% used today are since midnight, not from the selected "This week" renew".)
+    let clock = Clock::default();
+    let midnight = clock.midnight(now);
+    let mut since = |begun: i64| of(72.0, begun - DAY, begun, None).days;
+    let begun = now - 2 * HOUR;
+    assert!(begun > midnight && since(begun).starts_with(&format!("2 % since it started again at {}. To reach", clock.hour(begun))), "{}", since(begun));
+    let yesterday = since(midnight - HOUR);
+    assert!(yesterday.contains(" % today. To reach") && !yesterday.contains("24 hours"), "{yesterday}");
     // What was told of these last hours is what a percent costs now, not the week as a whole: 48 % in four days, but 10 in the last ten hours.
     all.told.limits = vec![Limit { at: now, of: String::new(), used: 48.0, resets }];
     let told = |hours: i64, used: f64, resets: i64| Limit { at: now - hours * HOUR, of: String::new(), used, resets };

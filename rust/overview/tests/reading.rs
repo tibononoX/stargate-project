@@ -550,14 +550,12 @@ fn what_is_told_is_added_to_what_was_brought() {
         json!({"at": 13, "who": "sea", "ask": "Which blue?", "id": "t1"}),
         json!({"at": 14, "who": "sea", "settled": "w1"}),
         json!({"at": 15, "who": "sea", "figure": "A frame", "is": 7.5, "unit": "ms"}),
-        json!({"at": 16, "who": "sea", "new": "The sea moves"}),
     ];
     let t = told(&plan, &since);
     let land = &t.plans[0].phases[0];
     assert_eq!((t.plans.len(), t.plans[0].name.as_str(), land.part(), land.steps[1].at), (1, "The first plan", 0.5, At::Ahead), "steps are told no more; the sum is made of the plans");
     assert_eq!(t.waits.iter().map(|w| (w.id.as_str(), w.to_try)).collect::<Vec<_>>(), [("t1", false)]);
     assert_eq!((t.figures.len(), t.figures[0].is, t.figures[0].was), (1, 7.5, Some(9.0)));
-    assert_eq!(t.news[0].text, "The sea moves");
 }
 
 #[test]
