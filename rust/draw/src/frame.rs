@@ -366,7 +366,11 @@ impl Scene {
         p.set_vertex_buffer(0, self.data.grid.slice(..));
         p.set_vertex_buffer(1, self.data.pieces.slice(..));
         p.set_index_buffer(self.data.index.slice(..), wgpu::IndexFormat::Uint16);
-        p.draw_indexed(0..(self.given.index.len() / 2) as u32, 0, these);
+        p.draw_indexed(0..(self.given.index.len() / 2) as u32, 0, these.clone());
+        if self.given.hung {
+            p.set_index_buffer(self.data.walls.slice(..), wgpu::IndexFormat::Uint16);
+            p.draw_indexed(0..(self.data.walls.size() / 2) as u32, 0, these);
+        }
     }
 }
 

@@ -16,6 +16,8 @@ pub struct Data {
     pub pieces: wgpu::Buffer,
     pub grid: wgpu::Buffer,
     pub index: wgpu::Buffer,
+    /// The walls that hang from a piece's edges (`given::walls`).
+    pub walls: wgpu::Buffer,
     pub bytes: u64,
 }
 
@@ -105,6 +107,7 @@ impl Data {
         let pieces = buffer("the pieces", bytemuck::cast_slice(&g.pieces), wgpu::BufferUsages::VERTEX);
         let grid = buffer("the grid's corners", &g.grid, wgpu::BufferUsages::VERTEX);
         let index = buffer("the grid's triangles", &g.index, wgpu::BufferUsages::INDEX);
+        let walls = buffer("the walls under its edges", &crate::given::walls(), wgpu::BufferUsages::INDEX);
         let mut pictures = HashMap::new();
         let mut depths = None;
         // (Always of its own size: a pass draws it, whatever a view recorded holds of today's.)
@@ -133,7 +136,7 @@ impl Data {
             let t = point(device, name, crate::rings::RINGS as u32, if k == 2 { crate::rings::MORE } else { crate::rings::FORMAT });
             pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
         }
-        Ok(Data { buffers, pictures, airs, samplers: samplers(device), pieces, grid, index, bytes })
+        Ok(Data { buffers, pictures, airs, samplers: samplers(device), pieces, grid, index, walls, bytes })
     }
 }
 

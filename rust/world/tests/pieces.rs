@@ -30,6 +30,30 @@ fn a_land_that_nobody_sees_comes_whole_at_once() {
 fn the_ground_seen_from_high_up_has_all_its_pages() {
     assert!(comes_whole(12_000.0, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 40) > 0, "none of it drawn");
 }
+/// While some of what is seen has not come, or still turns into its own shape, walls hang from its edges, at least as far as the coarsest gap there is wide; once all has, none
+/// (ticket 162: black cracks across a moon just turned to).
+#[test]
+fn walls_hang_from_its_edges_till_all_has_come() {
+    let pool = Pool::for_this_computer();
+    let (mut worlds, id, p) = opened(&pool);
+    let (eye, on) = over(&p, 25_000.0, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]]);
+    let (mut land, from, mut now, mut hung) = (Land::new(&p, Detail::default()), Instant::now(), 100.0, 0);
+    loop {
+        worlds.beat(&[(id, on)], &pool);
+        now += 1.0 / 60.0;
+        land.beat(&p, &worlds.get(id).unwrap().squares, &eye, now, 4);
+        worlds.also(id, &land.wanted);
+        let turns = land.quarters.iter().any(|q| q[11] < 1.0);
+        assert!(land.hung > 0.0 || !turns, "one turns into its own shape with no wall by it");
+        hung += u32::from(land.hung > 0.0 && !land.quarters.is_empty());
+        if land.waiting() == 0 && !turns {
+            break;
+        }
+        assert!(from.elapsed() < Duration::from_secs(60), "{}", land.told());
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    assert!(hung > 10 && land.hung == 0.0, "{hung} beats with walls, {} m of them at the end", land.hung);
+}
 /// With no land in sight there is nothing to wait for: an eye turned to the sky, from space and from over the mountains, waited for its shadow for ever (2026-12-23:
 /// a game opened so stayed two minutes behind its loading screen).
 #[test]

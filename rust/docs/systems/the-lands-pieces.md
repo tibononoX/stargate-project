@@ -25,6 +25,7 @@ In: a `Placed`, its `Squares`, a `Seen` (where the eye is, its axes, the sides o
 
 - Each face of the planet's cube is cut three by three, each piece in four where the eye is nearer than `k` times its side, down to 16 depths. Every one is the same grid, 32 steps a side, drawn by quarters of 16.
 - `Choice` goes down from the 54: past its range its parent draws it; hidden, nothing does; not made yet, its parent stands in. As it nears the end of its range a piece turns into its parent, by `start` and `range`, so no step shows.
+- **Walls while it comes** (`Land::hung`, ticket 162): a parent standing in, or a piece still turning into its own shape, does not follow the finer ones beside it: from 25 km over a cratered moon the dark showed between them. Till all has come a wall hangs from every quarter's edge, twice as far as the coarsest such piece's points are apart, of the edge's own ground (`draw/src/given.rs` `walls`, `pass/pack_corners.wgsl`). Once all is there none is drawn: `walls_hang_from_its_edges_till_all_has_come`.
 - Hidden: outside the eye's sides, or past the horizon of the planet's lowest ground, by each piece's lowest and highest (`Bounds`, from the map).
 - A piece is made once its squares are there, the coarsest first, then the nearest; a slot of the card is its own till it is let go (`Cache`).
 - `Part`: near pieces, far ones, then the coarsest three depths: three programs.

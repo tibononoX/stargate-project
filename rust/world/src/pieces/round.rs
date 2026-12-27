@@ -22,6 +22,8 @@ pub const ROOM: usize = 1024;
 pub const BESIDE_ROOM: usize = 256;
 /// How long a new piece takes to come from its parent's shape to its own, s.
 const FADE: f64 = 0.6;
+/// The most a wall hangs from a quarter's edge, m.
+const HUNG_MOST: f64 = 5500.0;
 /// How many pieces and pages an eye on the ground has, about (world 3000's: 593 and 514).
 const USUAL: usize = 1000;
 /// The most the land rises or falls from a piece's middle on the sphere, m: for how near it may come.
@@ -192,6 +194,9 @@ pub struct Land {
     /// How far round the ground under the eye none of the coarsest pieces lies, m (under 0: they are under it): what is painted of the near ground
     /// is painted from the others alone.
     pub clear: f64,
+    /// How far walls hang from its quarters' edges, m: over any gap between a fine one and a coarse one that stands in for what is not made yet, or one that still turns into its own shape
+    /// (ticket 162). None once all has come.
+    pub hung: f64,
     /// Where each of them reads its finer relief, in the same order.
     pub pages_of: Vec<Pages>,
     /// Goes up as a piece is made that its own shadow is drawn from.
@@ -286,6 +291,7 @@ impl Land {
             near: 0,
             fine: 0,
             clear: f64::NEG_INFINITY,
+            hung: 0.0,
             pages_of: Vec::with_capacity(4 * ROOM),
             paging: Vec::with_capacity(PAGING_HURRIED),
             lacks: false,
@@ -477,6 +483,8 @@ impl Land {
         let mut asked = Asked { held: &mut self.held, missing: &mut self.missing, used: 0 };
         choice.choose(&mut self.shapes, &mut asked, &mut self.drawn);
         let used = asked.used;
+        // (By the coarsest that stands in for another: the parent of what is missing.)
+        self.hung = self.missing.iter().map(|(n, _)| hung_by(usize::from(n.depth), g.radius)).fold(0.0, f64::max);
         // (What stands in the light's way out of sight: held on, and what it lacks made once all in sight is, while there is room.)
         // (Counted once where it is in sight as well: ticket 130. With what it goes through to come to it: let go between two of its pictures where room was
         // short, that was made again in the place of what had just been, for ever at some gates: ticket 168.)
@@ -554,6 +562,9 @@ impl Land {
             // (Its parent's slopes too, as it turns into it: gone through this beat, so it is there.)
             let parent = n.parent().and_then(|up| self.held.slot(up)).map_or(0, |s| s + 1);
             let fade = ((now - piece.since) / FADE).min(1.0);
+            if fade < 1.0 {
+                self.hung = self.hung.max(hung_by(depth, r));
+            }
             let part = if depth <= COARSE {
                 Part::Coarse
             } else if depth <= deep {
@@ -671,6 +682,8 @@ impl Land {
         f.u_terrain = V2::new(eye.ground as f32, g.land[0] as f32);
         let four = |v: f64| V4::new(if v.is_finite() { v as f32 } else { 1e30 }, 0.0, 0.0, 0.0);
         (f.u_range, f.u_start) = (self.ranges.1.range.map(four), self.ranges.1.start.map(four));
+        // (Beside the first range, which no piece reads: how far its walls hang, `pass/pack_corners.wgsl`.)
+        f.u_range[0].y = self.hung as f32;
         f.u_fireCount = fires::put(&g.fires, &self.burning.near, g.point(eye.up), &mut f.u_fires);
     }
 }
@@ -745,6 +758,10 @@ pub fn give(p: &Placed, n: Node, f: &mut Frame, l: &mut Lattices) {
     f.u_depth = V4::new(depth as i32, level_of(depth), level_of(up), 0);
     f.u_spacing = V2::new(spacing_of(depth, g.radius) as f32, spacing_of(up, g.radius) as f32);
     f.u_zero = 0;
+}
+/// How far a wall hangs that hides the gap by a piece's parent, in its place or in its shape: twice as far as its points are apart, no more than land is high.
+fn hung_by(depth: usize, radius: f64) -> f64 {
+    (2.0 * spacing_of(depth.saturating_sub(1), radius)).min(HUNG_MOST)
 }
 /// The map's level a piece is read from: never finer than it, never finer than the map has.
 fn level_of(depth: usize) -> i32 {
