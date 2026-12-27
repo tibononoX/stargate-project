@@ -53,6 +53,6 @@ sagging. Do it only for RUST version of course". The WebGL game stays as it is.
 | 3 | Each tree's bend: the card's side (near trees, their shadows, their pictures) | 2026-12-22 (`trees.wgsl` `bent_`, `afar.wgsl` `bentFoot_`; `desk/src/bent.rs`) |
 | 4 | Each tree's bend: toward the light, the wind, palms by the sea | 2026-12-22 (`world/src/bend.rs`; round world 3000's gate a broadleaf leans 1.4° on the whole, 5.2° the most, a palm 2.1° and 8°; its wind 3.1 m/s, 6 of 39,000 shorn) |
 | 5 | Seen and timed in the game | 2026-12-22 (world 3000's gate, alone: the card's frame 10.6 ms against 10.75 before; [trees drawn](../../rust/docs/systems/trees-drawn.md), Cost) |
-| 6 | Bent by the one wind, as the grass, the ear and the sea have it | 2026-12-27 (`world/src/bend.rs` `lasting`: @@) |
+| 6 | Bent by the one wind, as the grass, the ear and the sea have it | 2026-12-27 (`world/src/bend.rs` `lasting`: most trees as they stood; the hundredth that lean the most, on world 24, 8° for 5° before, its most thrown 29°; world 331's 22°; world 3000's as before, 8°. Seen on world 331, a windy ridge: firs leant and streaming to the lee. Not timed: worked out once a tile, 2 ms) |
 
 Sources: [flora/21](../flora/21-sources.md), F228 to F231.
