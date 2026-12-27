@@ -9,9 +9,18 @@ use super::ways::{Grid, V3, noise3};
 
 /// How its rivers' slope falls as what they drain grows (Hack, Flint).
 pub const THETA: f64 = 0.45;
-/// Its rivers' steepness, m^0.9: quiet land some 30, a range rising fast hundreds.
+/// Its rivers' steepness, m^0.9: quiet land's, a range rising fast hundreds.
+const QUIET: f64 = 30.0;
 pub fn ks_of(mountains: f64, young: bool) -> f64 {
-    30.0 + 450.0 * mountains * (if young { 1.0 } else { 0.3 })
+    QUIET + 450.0 * mountains * (if young { 1.0 } else { 0.3 })
+}
+/// A great river's across quiet land, m^0.9 (the Mississippi's: 82 m over its last 1,535 km), from the one drained land to the other, m²: over silt and sand
+/// it needs less of a fall than its streams.
+const GREAT: (f64, f64, f64) = (20.0, 3e9, 1e11);
+/// How steep a river's bed runs on the map, rise over run.
+pub fn fall_of(mountains: f64, young: bool, area: f64) -> f64 {
+    let great = smooth(sums::log10(GREAT.1), sums::log10(GREAT.2), sums::log10(area.max(1.0)));
+    (ks_of(mountains, young) - (QUIET - GREAT.0) * great) * sums::pow(area, -THETA)
 }
 /// Its valleys' sides at most, their slope: the angle its rock holds; a glacier's walls steeper.
 pub fn side_of(mountains: f64, glacial: bool) -> f64 {
@@ -167,7 +176,7 @@ pub fn valleys_of(w: &Water, f: &ValleyFacts<'_>) -> Valleys {
 fn cut(w: &Water, f: &ValleyFacts<'_>, v: &mut Valleys, c: usize) {
     let (ground, mountains, glacial) = (f64::from(f.ground[c]), f64::from(f.mountains[c]), f.glacial[c] == 1);
     let area = f64::from(w.drains[c]).max(1.0) * 1e6;
-    let slope = ks_of(mountains, f.young) * sums::pow(area, -THETA);
+    let slope = fall_of(mountains, f.young, area);
     v.side[c] = side_of(mountains, glacial) as f32;
     v.floor[c] = floor_of(f64::from(w.flow[c]), slope, glacial) as f32;
     // In its lakes' water no river; across its plains and salt flats, level with them (the dry land of a closed lake's hollow is land like any other: its rivers run down to it).

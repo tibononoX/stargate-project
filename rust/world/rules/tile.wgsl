@@ -261,9 +261,11 @@ fn markedAt(d: vec3f, E: vec4f) {
   g_mount = max(g_mount, g_rough);
 }
 
-// Its hollows filled by its rivers' rock (B); its loess, so deep, cut by gullies; its ridges over its mean as far as its valleys go under it.
+// Its hollows filled by its rivers' rock (B); brought down to its great rivers; its loess, so deep, cut by gullies; its ridges over its mean as far as its valleys go under it.
 fn laidAt(d: vec3f, loess: f32, B: vec4f) {
   if (B.x > 0.0) { g_h += B.x * max(0.0, B.y - g_h); }
+  // (map/graded.rs `MOST`, the same: never down to its sea for it.)
+  g_h -= min(plane(LOWERED_, d).x, 0.75 * max(0.0, g_h));
   if (loess > 0.0 && g_h > 0.0) {
     g_mount *= 1.0 - 0.6 * smooth_(0.0, 150.0, loess);
     var gullied: f32 = select(0.0, 0.5 * GULLIES, tile_.meant > 0);

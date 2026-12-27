@@ -74,7 +74,7 @@ struct Standing {
     all: Vec<Volcano>,
 }
 /// What all its tiles read of a world, worked out once and never changed, so that any number of them may be made at the same time: its first level as the rule
-/// reads it (cells, waters, salts, benches, mantle, shelves, one after another), its cells, where its rivers wander through them, its small volcanoes.
+/// reads it (cells, waters, salts, benches, mantle, shelves, how far it came down, one after another), its cells, where its rivers wander through them, its small volcanoes.
 pub struct Planes {
     pub cells: Vec<V4<f32>>,
     pub(crate) grid: Grid,
@@ -100,6 +100,7 @@ impl Planes {
         cells.extend(mixed([&plan.raised, &plan.settled, &plan.lakes, &plan.surface]));
         cells.extend(mixed([&plan.salt, &plan.base_rain, &plan.shapes.lake_share, &district]));
         [&plan.benches, &plan.mantle, &plan.shelves].into_iter().for_each(|v| cells.extend(four(v)));
+        cells.extend(plan.lowered.iter().map(|v| V4::new(*v, 0.0, 0.0, 0.0)));
         // (A lid's small shields are too many to keep and ask nothing of the map: each tile draws its own.)
         let kept = Lattice::of(plan.ground.land.regime).iter().filter(|l| **l != Lattice::Shields);
         let standing = kept.map(|l| Standing::new(*l, &small_facts(plan), crew)).collect();
