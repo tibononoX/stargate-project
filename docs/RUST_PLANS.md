@@ -66,9 +66,9 @@ The gate, its DHD, the wormhole; who goes through it, how they move, playing tog
 |---|---|---|---|
 | Through the gate | A ride as long as the loading, a world ready as you step out, the wormhole's look and sound | [steps](rust-plan/14-finishing-the-game.md#through-the-gate) | |
 
-## 6. The jumper
+## 6. Spaceships
 
-Flying it, reading it, looking at it; other ships.
+The jumper and the other ships, the Tel'tak first: flying them, reading them, looking at them.
 
 | Plan | In plain words | Its phases | How it stands |
 |---|---|---|---|
