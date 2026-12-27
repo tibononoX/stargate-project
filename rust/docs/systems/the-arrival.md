@@ -70,4 +70,4 @@ The time left: 0.033 ms, four times a second (`it_is_quick`), under its limit of
 
 ## State
 
-Built on 2026-12-24, flown four times that day on world 3000: from orbit to its gate, any touch giving it back at once. Told and true, at the most past four seconds: 6 % and 3 % off from orbit, 12 % from 4.5 km. Not flown yet: a world with mountains, a body standing between.
+Built on 2026-12-24, flown four times that day on world 3000: from orbit to its gate, any touch giving it back at once. Told and true, at the most past four seconds: 6 % and 3 % off from orbit, 12 % from 4.5 km. Over mountains on 2026-12-27, world 114: from 1 km over the snow, a peak of 9,197 m between, to a mark 144 km off on a steep slope: up to 32 km, there in 95 s, hovering 46 m over it. Not flown yet: a body standing between; a ridge it can only just clear (its test has one).
