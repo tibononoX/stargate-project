@@ -11,6 +11,21 @@ fn woodLand_(summer: f32, wets: f32, steep: f32) -> f32 {
 const WOOD_MEAN_: vec2f = vec2f(0.095, 0.01);
 const WOOD_LIES_: f32 = -0.37;
 
+// How much a point of its net runs to each of eight neighbours, four on (right, then the three of the next row) and four back, as a savanna's (savannas.wgsl `savannaRuns_`): each fall
+// between two points worked out once, for both.
+var<private> dellFall_: array<vec4f, 49>;
+struct Runs_ { on: vec4f, back: vec4f }
+fn dellFallTo_(i: i32, n: i32) -> f32 { return hagFall_(i, min(n, 48)); }
+fn dellRuns_(me: i32) -> Runs_ {
+  let on: vec4f = dellFall_[me];
+  let back: vec4f = -vec4f(dellFall_[me - 1].x, dellFall_[me - 6].y, dellFall_[me - 7].z, dellFall_[me - 8].w);
+  let top: vec4f = max(max(on, back), vec4f(0.0));
+  let most: f32 = max(max(top.x, top.y), max(top.z, top.w));
+  let from_: vec4f = vec4f(0.80 * most - 0.006);
+  let to_: vec4f = vec4f(0.98 * most);
+  return Runs_(smoothstep(from_, to_, on) * smoothstep(vec4f(0.0), vec4f(0.006), on), smoothstep(from_, to_, back) * smoothstep(vec4f(0.0), vec4f(0.006), back));
+}
+
 // Its dells: .x how high, m; .y how low and wet, all of it in the bed, half on the dell's floor.
 fn dells_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec2f {
   let rises: vec3f = along_(uphill_ + 0.6 * hillsWay_);
@@ -25,30 +40,33 @@ fn dells_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec2f {
   let o: vec2f = floor(g);
   let f: vec2f = g - o;
   hagsRound_(sheetCell_.xy * n + vec2i(o), up, 7256);
+  for (var i: i32 = 0; i < 48 + lattices.zero; i++) {
+    dellFall_[i] = vec4f(dellFallTo_(i, i + 1), dellFallTo_(i, i + 6), dellFallTo_(i, i + 7), dellFallTo_(i, i + 8));
+  }
   var into: array<f32, 49>;
   for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
     let me: i32 = (i / 5 + 1) * 7 + i % 5 + 1;
-    let most: f32 = hagSteepest_(me);
-    for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
-      if (j != 4) {
-        let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
-        into[to_] += savannaRuns_(me, to_, most);
-      }
-    }
+    let runs: Runs_ = dellRuns_(me);
+    into[me + 1] += runs.on.x;
+    into[me + 6] += runs.on.y;
+    into[me + 7] += runs.on.z;
+    into[me + 8] += runs.on.w;
+    into[me - 1] += runs.back.x;
+    into[me - 6] += runs.back.y;
+    into[me - 7] += runs.back.z;
+    into[me - 8] += runs.back.w;
   }
   var bed: f32 = 0.0;
   var floor_: f32 = 0.0;
   var deep: f32 = 0.0;
   for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
     let me: i32 = (i / 3 + 2) * 7 + i % 3 + 2;
-    let most: f32 = hagSteepest_(me);
+    let its: Runs_ = dellRuns_(me);
     let own: f32 = max(step(0.5, hagAt_[me].w), min(1.0, into[me]));
-    for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
-      let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
-      if (j == 4) {
-        continue;
-      }
-      let runs: f32 = own * savannaRuns_(me, to_, most);
+    for (var j: i32 = 0; j < 8 + lattices.zero; j++) {
+      let k: i32 = j & 3;
+      let to_: i32 = me + select(1, -1, j > 3) * select(k + 5, 1, k == 0);
+      let runs: f32 = own * select(its.on[k], its.back[k], j > 3);
       if (runs <= 0.0) {
         continue;
       }
@@ -82,8 +100,9 @@ fn fells_(p: vec2f, old: f32, px: f32) -> vec3f {
   // (What frays them: whole ovals side by side were beans, 2026-12-27.)
   let frays: vec2f = 1.1 * (sheetSoft_(p, 330, 7262) - 0.5) + 0.7 * (sheetSoft_(p, 160, 7263) - 0.5);
   var its: vec3f = vec3f(0.0);
-  for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
-    let k: vec2i = vec2i(i % 3 - 1, i / 3 - 1);
+  // (One reaches 8 m, less than half a cell: the four cells nearest hold all there are.)
+  for (var i: i32 = 0; i < 4 + lattices.zero; i++) {
+    let k: vec2i = vec2i(i & 1, i >> 1) * select(vec2i(-1), vec2i(1), f > vec2f(0.5));
     let r: vec4f = sheetFour_(c + k, 7260);
     let there: f32 = smoothstep(0.0, 0.14, 0.75 * old - r.z);
     if (there <= 0.0) {
