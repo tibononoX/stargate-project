@@ -279,6 +279,9 @@ impl Jumper {
         let d = Drive { a: j.strain, b: j.press, c: j.up, d: pods, e: m.moves, f: m.open };
         // (Stopped, till it has wound down; the air over it falling is heard still.)
         let want = (j.up > 0.0 || j.press > 0.01).then(|| self.from(j));
+        if j.up > 0.5 {
+            h.jumper_by(j.at, self.from(j) != Whence::Outside);
+        }
         if self.sides.map(|s| s.0) != want {
             // (Those heard from elsewhere go as these come.)
             let were = self.sides.take();

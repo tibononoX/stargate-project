@@ -174,6 +174,29 @@ impl Round<'_> {
         self.ground.bed(p, d)
     }
 }
+/// A gate is turned to the best of what lies round it (docs/rust-plan/29, GP2): by all the land its view reads as one stands there, no gate has a worse one before it
+/// than as its seed drew it, but for a hair (its far land is read a level coarser to turn it), and several have a far better one. It stands where it stood.
+#[test]
+fn a_gate_is_turned_to_what_lies_round_it() {
+    use world::tiles::sights::sights;
+    use world::worlds::view::{AHEAD, Land, Panorama, score};
+    let (pool, mut better) = (Pool::for_this_computer(), 0);
+    for seed in [3000, 2, 33, 66, 162] {
+        let mapped = Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool))));
+        let seen = |stand: Stand| {
+            let p = world::worlds::Placed::new(mapped.clone(), stand, Crew(Some(&pool)));
+            let there = sights(&mapped.plan, &mapped.map, &mapped.planes, &|at| Some(p.high(p.globe.from_map(at))));
+            let v = Panorama::new(&p, &mut Land::new(mapped.map.size, None, Crew(Some(&pool))), &there, Some(AHEAD)).unwrap().view(0.0);
+            (score(&v.parts), p.gate.place.up, p.gate.place.facing)
+        };
+        let [was, now] = [Stand::Unturned, Stand::Drawn].map(seen);
+        println!("{seed}: {:.2}, turned {:.2}", was.0, now.0);
+        assert_eq!(was.1, now.1, "seed {seed} stands elsewhere");
+        assert!(now.0 > was.0 - 0.7, "seed {seed}: {} before it, {} as it was drawn", now.0, was.0);
+        better += usize::from(now.0 > was.0 + 0.5);
+    }
+    assert!(better >= 2, "{better} of 5 see better");
+}
 /// How steep the ground may be drawn within 20 m of a gate, degrees: what it is judged by (`own::FLAT`), a hair with it (its sea is told once it is placed).
 const DRAWN: f64 = 1.02;
 

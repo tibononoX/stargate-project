@@ -151,8 +151,18 @@ fn drawsUp_(w: Water_) -> f32 {
 }
 
 // Its ground h (less from_) once all is laid on it, brought to its rivers' lines: on a river's bed and its banks its bank's top, so much over the line (waterOn: its water stands that much under
-// it), and from there back to its own over the more ground the further off it was.
+// it), and from there back to its own over the more ground the further off it was. Twice over: a stream on the side of a deeper river's valley holds the land beside it against that one's pull,
+// as far as it would be pulled off its line; by its own height alone it held none, and stood on a wall over a hillside gone from under it (the owner, 2026-12-27).
 fn onLines(w: Water_, h: f32, from_: f32) -> f32 {
+  let once: f32 = broughtTo_(w, h, h, from_);
+  if (once == h) {
+    return h;
+  }
+  return broughtTo_(w, h, once, from_);
+}
+
+// So brought, each river's reach by how far off its line the ground is, and was once brought (`was`). (Weighed so that on a river's own bed no other's line counts.)
+fn broughtTo_(w: Water_, h: f32, was: f32, from_: f32) -> f32 {
   var to: f32 = 0.0;
   var by: f32 = 0.0;
   var most: f32 = 0.0;
@@ -164,8 +174,9 @@ fn onLines(w: Water_, h: f32, from_: f32) -> f32 {
     let bank: f32 = bankBy(w, i, r.y);
     let top: f32 = r.z - from_ + bank;
     let off: f32 = abs(r.x) - bedOf(r.y, w.threads[i]) - bank / 0.35;
-    let k: f32 = heldBy_(i) * (1.0 - smoothstep(0.0, 40.0 + 6.0 * abs(top - h), off)) * select(1.0, drawsUp_(w), top > h);
-    let much: f32 = k * k * k * k;
+    let far: f32 = max(abs(top - h), abs(top - was) * drawsUp_(w));
+    let k: f32 = heldBy_(i) * (1.0 - smoothstep(0.0, 40.0 + 6.0 * far, off)) * select(1.0, drawsUp_(w), top > h);
+    let much: f32 = k * k * k * k / (1.0001 - k);
     to += much * top;
     by += much;
     most = max(most, k);

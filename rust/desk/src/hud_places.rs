@@ -11,6 +11,8 @@ use base::jobs::{self, Asked, Need, Pool};
 use sim::space::{Body, Which as Key};
 use world::worlds::{Placed, Which};
 
+use ui::settings::WorldNames;
+
 use crate::hud_dock::{Glass, Marked, pointed};
 use crate::hud_names::Names;
 use crate::hud_painter::{Align, CYAN, GOLD, Ink, PALE, Painter, Pen, WHITE, Words};
@@ -48,6 +50,8 @@ pub struct Places {
     /// The names on its rivers and its ranges (`hud_names.rs`), whether they are wanted.
     names: Names,
     pub named: bool,
+    /// Which of the sky's bodies are named over them, as the player has it.
+    pub worlds: WorldNames,
     /// The destinations marked this frame, and when; those of the world left as it was left, since when.
     marked: Vec<Marking>,
     laid: Option<Instant>,
@@ -169,7 +173,7 @@ impl Places {
         self.places(p, h);
         self.marked.clear();
         self.marked.extend(self.aimed.take());
-        let (marked, was) = (&mut self.marked, &self.was);
+        let (marked, was, worlds) = (&mut self.marked, &self.was, self.worlds);
         let eye = scale(h.from.at.up, h.from.radius + h.from.at.y);
         let mut mark = |p: &mut Painter, of: Option<u32>, at: [f64; 3], (name, radius): (&str, f64)| {
             // (What is behind the planet is not in view, nor what a star, or any other, hides.)
@@ -178,7 +182,7 @@ impl Places {
             }
             let m = Marking { of, ..destined(h, at, radius) };
             p.less = if was.iter().any(|w| w.of == of) { 0.0 } else { less };
-            over_it(p, h, &m, name);
+            over_it(p, h, &m, name, worlds);
             marked.push(m);
         };
         if let Some(gate) = h.gate {
@@ -186,7 +190,7 @@ impl Places {
         }
         // (Its own moons and what it goes round first: where words would lie on others', the later ones' are left out.)
         for own in [true, false] {
-            for b in h.bodies.iter().filter(|b| h.space && b.key != Key::Home && own == matches!(b.key, Key::Moon(_) | Key::Giant | Key::GiantMoon(_))) {
+            for b in h.bodies.iter().filter(|b| h.space && worlds != WorldNames::Off && b.key != Key::Home && own == matches!(b.key, Key::Moon(_) | Key::Giant | Key::GiantMoon(_))) {
                 if let Some(id) = b.id {
                     mark(p, b.id, b.at, (self.bodies.get(id as usize).map_or("", String::as_str), b.radius));
                 }
@@ -194,9 +198,9 @@ impl Places {
         }
         // (Those of the world left, where they were seen last.)
         p.less = 1.0 - less;
-        for w in self.was.iter().filter(|w| !self.marked.iter().any(|m| m.of == w.of)) {
+        for w in self.was.iter().filter(|w| (worlds != WorldNames::Off || w.of.is_none()) && !self.marked.iter().any(|m| m.of == w.of)) {
             let name = w.of.map_or("Stargate", |i| self.bodies.get(i as usize).map_or("", String::as_str));
-            over_it(p, h, w, name);
+            over_it(p, h, w, name, worlds);
         }
         p.less = 0.0;
         self.laid = Some(Instant::now());
@@ -321,7 +325,7 @@ fn bracketed(p: &mut Painter, h: &Here<'_>, m: &Marking, w: [f64; 2], name: &str
     }
 }
 /// What is in view and not picked: a small mark over it, its name over that, how far as one looks at it. Its words left out where they would lie on others.
-fn over_it(p: &mut Painter, h: &Here<'_>, m: &Marking, name: &str) {
+fn over_it(p: &mut Painter, h: &Here<'_>, m: &Marking, name: &str, worlds: WorldNames) {
     let (g, u) = (h.glass, p.unit);
     let Some(w) = g.lens.on_window(m.way) else { return };
     // (Over its top as it is seen; one so near that its top is off the glass needs none.)
@@ -332,7 +336,7 @@ fn over_it(p: &mut Painter, h: &Here<'_>, m: &Marking, name: &str) {
     }
     p.path(&[[tip[0] - 4.5 * u, tip[1] - 4.5 * u], tip, [tip[0] + 4.5 * u, tip[1] - 4.5 * u]], &Pen::of(PALE, 0.7, 1.3), false);
     let off = (tip[0] - 0.5 * g.lens.size[0]).hypot(tip[1] - 0.5 * g.lens.size[1]) / g.lens.focal;
-    let looked = off < OPENS.tan();
+    let looked = off < OPENS.tan() || (worlds == WorldNames::All && m.of.is_some());
     g.take(tip);
     // (Its name and how far, only as one looks at it: the chevron alone says that something is there.)
     if !looked {

@@ -571,10 +571,11 @@ fn waterThere(rivers: bool) -> Water_ {
   full0 *= ends0;
   full1 *= ends1;
   // (The nearest alone, in their order; its width as much of it as it is yet. Never blended with 1e9 by mix: its 32 bits left their distances in steps of 64 m, and two as near came out as one.)
+  // (A young one as near as it is from where its water shows: put 300 m off for each tenth it lacked, a fall's own river was told by no pixel, and lay there still.)
   let has0: vec4f = vec4f((stem0 > vec4i(0)));
-  var far0: vec4f = has0 * (abs(off0) - wide0 + (1.0 - full0) * 3000.0) + (1.0 - has0) * 1e9;
+  var far0: vec4f = has0 * (abs(off0) - wide0 + (1.0 - min(full0 / SHOWN_, vec4f(1.0))) * 3000.0) + (1.0 - has0) * 1e9;
   let has1: vec4f = vec4f((stem1 > vec4i(0)));
-  var far1: vec4f = has1 * (abs(off1) - wide1 + (1.0 - full1) * 3000.0) + (1.0 - has1) * 1e9;
+  var far1: vec4f = has1 * (abs(off1) - wide1 + (1.0 - min(full1 / SHOWN_, vec4f(1.0))) * 3000.0) + (1.0 - has1) * 1e9;
   var whose: vec4f = vec4f(-1.0);
   var runs: vec4f = vec4f(0.0);
   {

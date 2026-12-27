@@ -222,7 +222,8 @@ impl Flown {
         self.walking.soft = self.controls.looks.soft;
         self.at = self.walking.step((&place, squares, &mut self.over.under), (forest, ship, gate), &self.at, &asked, BEAT);
         for print in std::mem::take(&mut self.walking.prints).into_iter().flatten() {
-            self.tracks.of(place.mapped.facts.which).leave(Track { at: self.when.time / 1000.0, ..print }, place.globe.radius);
+            let print = Track { at: self.when.time / 1000.0, lasts: self.lasts_there(print.way), ..print };
+            self.tracks.of(place.mapped.facts.which).leave(print, place.globe.radius);
         }
     }
     /// On foot, or flying again from there.
