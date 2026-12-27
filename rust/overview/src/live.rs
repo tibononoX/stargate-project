@@ -29,10 +29,12 @@ pub enum Watch {
     Shown,
 }
 /// One sample: each a part of the whole, from 0 to 1.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Point {
     pub at: i64,
     pub processor: f32,
+    /// Each of its threads, in Windows' order; none, where Windows does not count them apart.
+    pub threads: Vec<f32>,
     pub memory: f32,
     pub card: f32,
     pub card_memory: f32,
@@ -129,6 +131,8 @@ fn threads() -> usize {
 struct Looked {
     /// None till the programs are asked for, or where Windows won't tell.
     system: Option<System>,
+    /// The processor's threads one by one, by Windows' own counters.
+    threads: Option<System>,
     /// None with no NVIDIA card, or its driver away: nothing is told of the card then.
     card: Option<Nvml>,
     /// What the processor had done at the last look: its time idle, and in all.
@@ -142,7 +146,11 @@ struct Looked {
 }
 impl Looked {
     fn new() -> Looked {
-        Looked { system: None, card: Nvml::init().ok(), done: machine::processor().unwrap_or_default(), last: now(), then: 0, disks: None, spent: HashMap::new() }
+        // (The first look at the threads tells nothing: what the next ones count from.)
+        let mut threads = System::new().ok();
+        threads.iter_mut().for_each(System::refresh_cpu_usage);
+        let card = Nvml::init().ok();
+        Looked { system: None, threads, card, done: machine::processor().unwrap_or_default(), last: now(), then: 0, disks: None, spent: HashMap::new() }
     }
 
     fn sample(&mut self, live: &mut Live, programs: bool) {
@@ -166,7 +174,11 @@ impl Looked {
         let Some(processor) = busy(self.done, done, threads()) else { return };
         self.done = done;
         let memory = machine::memory().map(|b| b as f32 / GB);
-        let mut p = Point { at, processor, memory: memory[0] / memory[1].max(1.0), ..Point::default() };
+        let each = self.threads.as_mut().map(|s| {
+            s.refresh_cpu_usage();
+            s.cpus().iter().map(|c| (c.usage() / 100.0).clamp(0.0, 1.0)).collect()
+        });
+        let mut p = Point { at, processor, threads: each.unwrap_or_default(), memory: memory[0] / memory[1].max(1.0), ..Point::default() };
         live.memory = memory;
         let card = self.card.as_ref().and_then(|c| c.device_by_index(0).ok());
         let card = card.and_then(|d| {

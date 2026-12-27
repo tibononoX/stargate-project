@@ -69,7 +69,7 @@ fn rings(f: &Fit) {
     let [from, to] = RING;
     let dark = (paint::BLACK, mat::ROOM);
     for (ra, rb, lift, paint) in
-        [(from - 0.02, to + 0.02, 0.004, dark), (from, to, 0.008, (paint::RINGED, mat::ROOM)), (from + 0.05, from + 0.062, 0.011, dark), (to - 0.062, to - 0.05, 0.011, dark)]
+        [(from - 0.02, to + 0.02, 0.004, dark), (from, to, 0.008, (paint::RINGED, mat::STEEL)), (from + 0.05, from + 0.062, 0.011, dark), (to - 0.062, to - 0.05, 0.011, dark)]
     {
         if f.level > 1 && lift > 0.01 {
             continue;
@@ -112,7 +112,7 @@ fn barrel(f: &Fit, side: f64, z: f64) {
     for k in 0..many {
         let c = [at(k, -half, 0.0), at(k, half, 0.0), at(k + 1, half, 0.0), at(k + 1, -half, 0.0)];
         let lit = k > 0 && k + 1 < many && 2 * k + 1 != many;
-        f.piece(&c, out(&c), if lit { (mul(paint::LIT, 0.5), mat::LIT) } else { gold });
+        f.board(&c, out(&c), if lit { (mul(paint::LIT, 0.5), mat::LIT) } else { gold });
         for h in 0..5 {
             let s = half * (f64::from(h) / 2.0 - 1.0);
             let [p, q] = [s - 0.028, s + 0.028];
@@ -155,14 +155,14 @@ fn blocks(f: &Fit, (z, way): (f64, f64), rows: &[P2], [hang, more]: P2) {
                 }
                 let at = |[x, y]: P2, out: f64| on(1.0, [x, y, z + way * (hang + more * (hi - y) / (hi - lo) + out)]);
                 let seen = on(1.0, [0.0, lo - 0.4, z + 9.0 * way]);
-                let paint = (mul(paint::BLOCK, tone), mat::ROOM);
-                f.piece(&c.iter().map(|q| at(*q, out)).collect::<Vec<_>>(), seen, paint);
+                let paint = (mul(paint::BLOCK, tone), mat::STEEL);
+                f.board(&c.iter().map(|q| at(*q, out)).collect::<Vec<_>>(), seen, paint);
                 let heart = c.iter().fold([0.0; 2], |s, q| [0, 1].map(|n| s[n] + q[n] / c.len() as f64));
                 for i in 0..c.len() {
                     let (p, q) = (c[i], c[(i + 1) % c.len()]);
                     let away = [0, 1].map(|n| 3.0 * (p[n] + q[n]) / 2.0 - 2.0 * heart[n]);
                     let back = if inset > 0.0 { 0.0 } else { -hang.min(0.074) };
-                    f.piece(&[at(p, back), at(q, back), at(q, out), at(p, out)], at(away, out / 2.0), (mul(paint.0, 0.7), mat::ROOM));
+                    f.piece(&[at(p, back), at(q, back), at(q, out), at(p, out)], at(away, out / 2.0), (mul(paint.0, 0.7), mat::STEEL));
                 }
             }
         }
@@ -170,7 +170,7 @@ fn blocks(f: &Fit, (z, way): (f64, f64), rows: &[P2], [hang, more]: P2) {
 }
 /// A chest along an end wall: dark, eight-sided from its end, ribs over its lid.
 fn chest(f: &Fit, at: V3) {
-    let dark = (mul(paint::STEEL, 0.32), mat::ROOM);
+    let dark = (mul(paint::STEEL, 0.32), mat::STEEL);
     let profile = [[-0.2, 0.03], [-0.24, 0.12], [-0.24, 0.26], [-0.14, 0.38], [0.14, 0.38], [0.24, 0.26], [0.24, 0.12], [0.2, 0.03]];
     let body = |half: f64, grow: f64, paint: (V3, f64), from: f64| {
         let p = |[x, y]: P2, s: f64| add(at, [from + s * half, 0.03 + (y - 0.03) * grow, x * grow]);
@@ -186,7 +186,7 @@ fn chest(f: &Fit, at: V3) {
     body(0.42, 1.0, dark, 0.0);
     if f.level < 2 {
         for k in 0..5 {
-            body(0.03, 1.07, (mul(paint::STEEL, 0.55), mat::ROOM), -0.32 + 0.16 * f64::from(k));
+            body(0.03, 1.07, (mul(paint::STEEL, 0.55), mat::STEEL), -0.32 + 0.16 * f64::from(k));
         }
     }
 }
@@ -199,7 +199,7 @@ fn console(f: &Fit, at: V3) {
     let seen = up(3.0, -9.0);
     let lid = |x: f64, t: f64, out: f64| add(at, [x, 0.72 + 0.34 * t, -0.17 + 0.3 * t - out]);
     f.piece(&[lid(-0.34, 0.0, 0.0), lid(0.34, 0.0, 0.0), lid(0.34, 1.0, 0.0), lid(-0.34, 1.0, 0.0)], seen, dark);
-    f.piece(&[lid(-0.29, 0.1, 0.01), lid(0.29, 0.1, 0.01), lid(0.29, 0.9, 0.01), lid(-0.29, 0.9, 0.01)], seen, (mul(paint::GLOW, 0.30), mat::LIT));
+    f.board(&[lid(-0.29, 0.1, 0.01), lid(0.29, 0.1, 0.01), lid(0.29, 0.9, 0.01), lid(-0.29, 0.9, 0.01)], seen, (mul(paint::GLOW, 0.30), mat::LIT));
     f.piece(&[lid(-0.34, 1.0, 0.0), lid(0.34, 1.0, 0.0), add(at, [0.36, 0.7, 0.2]), add(at, [-0.36, 0.7, 0.2])], up(1.0, 9.0), dark);
     for s in [-1.0, 1.0] {
         f.piece(&[lid(0.34 * s, 0.0, 0.0), lid(0.34 * s, 1.0, 0.0), add(at, [0.34 * s, 0.7, 0.2])], add(at, [9.0 * s, 0.8, 0.0]), dark);
@@ -207,6 +207,6 @@ fn console(f: &Fit, at: V3) {
     for k in 0..6 {
         let x = -0.25 + 0.1 * f64::from(k);
         let c = [[-0.035, 0.63], [0.035, 0.63], [0.035, 0.67], [-0.035, 0.67]].map(|[a, y]| add(at, [x + a, y, -0.223]));
-        f.piece(&c, seen, (mul(paint::LIT, 0.5), mat::LIT));
+        f.board(&c, seen, (mul(paint::LIT, 0.5), mat::LIT));
     }
 }

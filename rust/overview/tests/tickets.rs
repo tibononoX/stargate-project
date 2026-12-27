@@ -171,7 +171,7 @@ fn two_looks_too_near_say_nothing_of_the_processor() {
         ask.send(watch).expect("heard");
     }
     let mut ask = Some(ask);
-    let mut points = Vec::new();
+    let mut points: Vec<overview::live::Point> = Vec::new();
     run(&asked, |live| {
         points = live.points;
         if points.len() == 2 {
@@ -179,6 +179,12 @@ fn two_looks_too_near_say_nothing_of_the_processor() {
         }
     });
     assert!(points.len() == 2 && points[1].at - points[0].at >= 400, "{points:?}");
+    // (Each thread told, and together what the processor is told to do: read a moment later, so not to the hundredth.)
+    let many = std::thread::available_parallelism().map_or(1, usize::from);
+    for p in &points {
+        let mean = p.threads.iter().sum::<f32>() / many as f32;
+        assert!(p.threads.len() == many && (mean - p.processor).abs() < 0.25, "{many} threads, {mean}: {p:?}");
+    }
 }
 
 /// For a trial by hand, beside Windows' own counters: the live figures, two seconds at a time.
@@ -189,7 +195,8 @@ fn the_live_figures_are_told() {
         let live = a_while(2);
         let took: Vec<_> = live.takers.iter().take(4).map(|t| format!("{} {:.0} % {:.1} GB", t.name, 100.0 * t.processor, t.memory)).collect();
         for p in &live.points {
-            println!("{} processor {:.1}", p.at / 1000, 100.0 * p.processor);
+            let each: Vec<_> = p.threads.iter().map(|t| format!("{:.0}", 100.0 * t)).collect();
+            println!("{} processor {:.1}, its threads {:.1}: {}", p.at / 1000, 100.0 * p.processor, 100.0 * p.threads.iter().sum::<f32>() / each.len().max(1) as f32, each.join(" "));
         }
         println!("{} read {:.1} written {:.1}; {}", live.points.last().map_or(0, |p| p.at / 1000), live.disks[0], live.disks[1], took.join(", "));
     }
