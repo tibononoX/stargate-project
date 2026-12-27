@@ -328,7 +328,7 @@ impl Sown {
                 self.block.looks[2 * kind + h] = speck(k.far(&look), k.standing(at));
                 let (flowers, sorts) = k.bloomed(&look);
                 self.block.glows[2 * kind + h] = speck(glow.map_or([0.0; 3], |g| g.mean(look.bloom[3] + look.fruit[3])), flowers);
-                self.block.sorts[*kind] = sorts.map(|c| packed(c) as f32);
+                self.block.sorts[2 * kind + h] = sorts.map(|c| packed(c) as f32);
             }
             scene.sown_year_told(queue, *kind, n);
         }

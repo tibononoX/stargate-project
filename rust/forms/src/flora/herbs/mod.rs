@@ -593,11 +593,19 @@ impl Herb {
     }
     /// The look its pictures are painted in: all its leaves, and what of its flowers is seen from afar most of its season (`speck` tints both).
     pub fn picture_look(&self) -> Look {
-        Look { tone: [[1.0; 3]; 2], leaves: 1.0, bloom: None, fruit: None, on_buds: true }
+        // (A share of 2: its heads told apart, `headed`: made/pass_sprigged.)
+        Look { tone: [[1.0; 3]; 2], leaves: 1.0, bloom: self.headed().then_some(([1.0; 3], 2.0)), fruit: None, on_buds: true }
     }
-    /// Its colour far off now: its leaves in their tones, its flowers over them.
+    /// Whether its pictures hold its flowers' heads apart from its leaves, coloured where they are seen by its plant's own sort, as many as are open (a cushion's lie on it).
+    pub fn headed(&self) -> bool {
+        self.ranges.flowers.head != Head::None && self.form != Form::Cushion
+    }
+    /// Its colour far off now: its leaves in their tones; its flowers over them where its pictures do not hold them.
     pub fn far(&self, now: &LookNow) -> V3 {
         let own: V3 = if self.skinned() { self.mean } else { core::array::from_fn(|k| self.mean[k] * 0.5 * (now.tone_a[k] + now.tone_b[k])) };
+        if self.headed() {
+            return own;
+        }
         let [flowers, seeds] = self.over(now);
         mix(mix(own, self.sorts[0].hue, flowers), self.ranges.flowers.seed, seeds)
     }
@@ -606,17 +614,24 @@ impl Herb {
         let over = shapes::flowered(self);
         [within(over * now.bloom[3], 0.0, 0.7), within(over * now.fruit[3], 0.0, 0.5)]
     }
-    /// What a field of it is from afar now: its sorts' colour, all together, and how much of it is seen over their leaves.
+    /// What a field of it is from afar now: its leaves' colour and its flowers' of all its sorts together, or its seeds'; and how much of its ground they hide.
     pub fn field(&self, now: &LookNow) -> (V3, f64) {
         let all: f64 = SHARES[..self.sorts.len()].iter().sum();
-        let hue = core::array::from_fn(|c| self.sorts.iter().zip(SHARES).map(|(s, w)| s.hue[c] * w / all).sum());
-        let [flowers, seeds] = self.over(now);
-        (hue, within(1.6 * flowers, 0.0, 0.8) * (1.0 - seeds))
+        let (_, hues) = self.bloomed(now);
+        let hue = core::array::from_fn(|c| hues.iter().zip(&SHARES[..self.sorts.len()]).map(|(s, w)| s[c] * w / all).sum());
+        let over = self.over(now);
+        (mix(self.far(now), hue, within(1.6 * (over[0] + over[1]), 0.0, 0.8)), 0.55)
     }
-    /// How much of its far colour is its flowers' own in the end, and each of its sorts' colour, its first's where it has no more: what its far pictures tell its sorts apart by.
+    /// How its flowers are told far off, and each of its sorts' colour, its first's where it has no more: under 0, one less than less its share of heads open, in flower
+    /// or in seed (`headed`); else how much of its far colour is its flowers' own in the end, where they are of several sorts.
     pub fn bloomed(&self, now: &LookNow) -> (f64, [V3; SORTS]) {
         let [flowers, seeds] = self.over(now);
-        (if self.sorts.len() > 1 { flowers * (1.0 - seeds) } else { 0.0 }, core::array::from_fn(|n| self.sorts.get(n).unwrap_or(&self.sorts[0]).hue))
+        let hues = core::array::from_fn(|n| self.sorts.get(n).unwrap_or(&self.sorts[0]).hue);
+        if self.headed() {
+            let open = now.bloom[3] + now.fruit[3];
+            return (-1.0 - open, hues.map(|h| mix(h, self.ranges.flowers.seed, now.fruit[3] / open.max(1e-6))));
+        }
+        (if self.sorts.len() > 1 { flowers * (1.0 - seeds) } else { 0.0 }, hues)
     }
 }
 

@@ -24,10 +24,10 @@ pub struct Kinds {
     pub ways: [[f32; 4]; MANY],
     pub looks: [[f32; 4]; 2 * MANY],
     /// What each glows by night in each half of the planet, on the whole, cd/m2 by colour (draw/shaders/glowed.wgsl).
-    /// Then how much of its look now is its flowers', where they are of several sorts.
+    /// Then how much of its look now is its flowers', where they are of several sorts; under 0, one less than less its share of heads open, held apart in its pictures.
     pub glows: [[f32; 4]; 2 * MANY],
-    /// Its flowers' sorts' colours, eight bits a colour (draw/shaders/blooms.wgsl).
-    pub sorts: [[f32; 4]; MANY],
+    /// Its flowers' sorts' colours now in each half of the planet, eight bits a colour (draw/shaders/blooms.wgsl).
+    pub sorts: [[f32; 4]; 2 * MANY],
     pub lee: [f32; 4],
 }
 /// What one's middle level adds to the kind it is told by, and one the wind has shaped, turned to its lee.
@@ -68,7 +68,7 @@ mod tests {
     fn the_block_is_the_shaders() {
         const { assert!(MANY == 64 && crate::trees::PLANTS_AT + MANY <= crate::trees::MOST) };
         let text = include_str!("../shaders/sown/kinds.wgsl");
-        assert!(text.contains(&format!("struct SownKinds {{ balls: array<vec4f, {MANY}>, own: array<vec4f, {MANY}>, ways: array<vec4f, {MANY}>, looks: array<vec4f, {}>, glows: array<vec4f, {}>, sorts: array<vec4f, {MANY}>, lee: vec4f }}", 2 * MANY, 2 * MANY)));
+        assert!(text.contains(&format!("struct SownKinds {{ balls: array<vec4f, {MANY}>, own: array<vec4f, {MANY}>, ways: array<vec4f, {MANY}>, looks: array<vec4f, {}>, glows: array<vec4f, {}>, sorts: array<vec4f, {}>, lee: vec4f }}", 2 * MANY, 2 * MANY, 2 * MANY)));
         assert!(text.contains(&format!("clamp(({:.1} - px) / {:.1}, 0.0, 1.0)", LEVELS[1], LEVELS[1] - LEVELS[0])));
         assert!(MIDDLE as usize == MANY && BLOWN as usize == 2 * MANY);
         assert!(text.contains(&format!("var<uniform> {BLOCK}: SownKinds;")));

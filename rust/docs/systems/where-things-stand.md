@@ -23,6 +23,7 @@ Which cells of the planet's lattice have a tree, a rock, a bush, a tuft or a flo
 - `world/tests/clusters.rs`
 - `world/tests/stones_under.rs`
 - `world/rules/bushPlaces.wgsl`
+- `world/examples/fields.rs` (where a world's fields are and in flower, as views)
 - `world/rules/herbPlaces.wgsl`, `world/rules/fields.wgsl`, `world/rules/fieldsSeen.wgsl` (flower fields; how they are seen from afar)
 - `world/rules/thingSizes.wgsl`
 - `world/src/patch/trees.rs`

@@ -7,9 +7,9 @@
 // stand all year where there is no winter (0: every one, always); how many pixels wide its model still is drawn, its picture from there on, and as which of today's kinds the snow
 // and the cold hide it; its look far off now in each half of the planet, as today's plants'
 // (`u_plantLooks`), and how many stand now where there is a winter; what it glows by night there on the whole, cd/m2 by colour (glowed), and how much of its look is its flowers', where
-// they are of several sorts; those sorts' colours, eight bits each (blooms). A kind its world has not: its ball 0, drawn nowhere. Then the way the wind always
+// they are of several sorts, or under 0 how many of its heads are open (`sownHeads_`); those sorts' colours there now, eight bits each (blooms). A kind its world has not: its ball 0, drawn nowhere. Then the way the wind always
 // blows to there.
-struct SownKinds { balls: array<vec4f, 64>, own: array<vec4f, 64>, ways: array<vec4f, 64>, looks: array<vec4f, 128>, glows: array<vec4f, 128>, sorts: array<vec4f, 64>, lee: vec4f }
+struct SownKinds { balls: array<vec4f, 64>, own: array<vec4f, 64>, ways: array<vec4f, 64>, looks: array<vec4f, 128>, glows: array<vec4f, 128>, sorts: array<vec4f, 128>, lee: vec4f }
 @group(3) @binding(116) var<uniform> sownKinds: SownKinds;
 
 // Which of them a kind is.
@@ -41,8 +41,11 @@ fn sownSort_(i: i32, south: i32, light: f32) -> vec3f {
   if (much <= 0.0) {
     return vec3f(0.0);
   }
-  return much * (sortHue_(sownKinds.sorts[i][sortOf_(light)]) - sortHue_(sownKinds.sorts[i].x));
+  return much * (sortHue_(sownKinds.sorts[2 * i + south][sortOf_(light)]) - sortHue_(sownKinds.sorts[2 * i + south].x));
 }
+// Its flowers' heads, where its pictures hold them apart (made/pass_sprigged): how many are open now, under 0 where they do not; and this plant's colour of them.
+fn sownHeads_(i: i32, south: i32) -> f32 { return -1.0 - sownKinds.glows[2 * i + south].w; }
+fn sownHead_(i: i32, south: i32, light: f32) -> vec3f { return sortHue_(sownKinds.sorts[2 * i + south][sortOf_(light)]); }
 
 // As which of today's kinds it goes under the snow and waits for the warmth (`thereNow`): what carpets the ground as the berries (18), what stands over it
 // as the thorns (22), a mushroom by its own (17), a small plant by its part.

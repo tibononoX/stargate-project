@@ -61,8 +61,9 @@ fn main() -> Result<(), Box<dyn Error>> {
     // (The flowers open on a day of the north's early summer, the first after the pictures' own: how many kinds and plants of them within a few paces, by its cover;
     // and of each kind the biggest open.)
     let env = rules::environment::seeded_planet(seed);
-    let day = (0..4000).map(|d| 1_765_000_000_000.0 + 43_200_000.0 * f64::from(d)).find(|now| (0.2..0.24).contains(&rules::calendar::year_phase(&env, seed, *now))).unwrap_or(1_765_000_000_000.0);
-    let phase = rules::calendar::year_phase(&env, seed, day);
+    let of_year = |now: f64| (rules::calendar::year_phase(&env, seed, now) - rules::calendar::LAG).rem_euclid(1.0);
+    let day = (0..4000).map(|d| 1_765_000_000_000.0 + 43_200_000.0 * f64::from(d)).find(|now| (0.22..0.27).contains(&of_year(*now))).unwrap_or(1_765_000_000_000.0);
+    let phase = of_year(day);
     println!("flowers on --now={day}, {phase:.2} of the year");
     let mut open: BTreeMap<String, Vec<(usize, String)>> = BTreeMap::new();
     let mut opened: BTreeMap<&str, (f64, String)> = BTreeMap::new();
