@@ -2,7 +2,7 @@
 // the rings it is kept in where there is one. Its finer
 // slopes are those `pack` read from its pages; its squares are whole ones (those that cross an edge are drawn by their triangles still), so how fast
 // its ground's place changes from a pixel to the next is told rightly.
-//! uses: bound, craters, falls, falls/lamps, falls/shade, falls/suns, feet, fires, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mirrored, mossed, planet, relief, ring_grass, rings, shed, stains, world
+//! uses: bound, craters, falls, falls/lamps, falls/shade, falls/suns, feet, fires, flow, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mirrored, mossed, planet, relief, ring_grass, rings, shed, stains, world
 
 var<private> v_at: vec3f;
 
@@ -771,6 +771,9 @@ fn fromG() {
     pieceWater_ = waterFrom(b.y);
   }
   v_climate = bitcast<vec2f>(b.zw);
+  if (waterKept()) {
+    flowRead_(a.w, b.y, b.zw);
+  }
   pieceForm_ = formOf_(b.zw);
   let kz_: vec2f = unpack2x16float(c.y);
   v_k = vec3f(unpack2x16float(c.x), kz_.x);

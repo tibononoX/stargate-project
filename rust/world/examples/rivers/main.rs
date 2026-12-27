@@ -174,6 +174,14 @@ fn runs_told(seed: u32, all: &[Stretch]) {
         let mean = |f: fn(&Stretch) -> f64| of.iter().map(|s| f(s) * s.long).sum::<f64>() / long.max(1.0);
         let [least, most] = [f64::min, f64::max].map(|m| of.iter().map(|s| s.told.speed).reduce(m).unwrap_or(f64::NAN));
         println!("  from {low:5.1}: {:4} of {:6.1} km, {:6.1} m, {:.2} m a second ({least:.2} to {most:.2})", of.len(), long / 1000.0, mean(|s| s.half), mean(|s| s.told.speed));
+        // (Places to look at one, within 40 degrees of the middle of its world: the greatest, the swiftest.)
+        let warm = of.iter().filter(|s| lat_lon_on_planet(seed, s.told.swift.1[0])[0].to_degrees().abs() < 40.0);
+        for by in [|s: &Stretch| s.half, |s: &Stretch| s.told.swift.0] {
+            if let Some(s) = warm.clone().max_by(|a, b| by(a).total_cmp(&by(b))) {
+                let [here, on] = s.told.swift.1;
+                println!("        as at {}, down to {}: half as wide {:.1} m, {:.2} as swift as its waves", told(seed, here), told(seed, on), s.half, s.told.swift.0);
+            }
+        }
     }
     let bends: Vec<[f64; 3]> = all.iter().flat_map(|s| s.told.bends.iter().copied()).collect();
     for (low, top) in [(0.0, 3.0), (3.0, 6.0), (6.0, 12.0), (12.0, 30.0)] {

@@ -3,11 +3,12 @@
 ## Job
 
 What light the sea, a lake and a river send to the eye: the sky and the star off a surface of waves, the same at every height, from standing by it to orbit.
-**Not its job**: where the water stands and how deep its colour is ([its plates and its sea](plates-and-sea.md), [water and rivers](water-and-rivers.md), [the land on the card](the-land-on-the-card.md)); water that moves, foam, its shore's surf (not made); swimming, and its sounds under water (not made).
+**Not its job**: where the water stands and how deep its colour is ([its plates and its sea](plates-and-sea.md), [water and rivers](water-and-rivers.md), [the land on the card](the-land-on-the-card.md)); a sea that breaks, its shore's surf (not made); swimming, and its sounds under water (not made).
 
 ## Owns
 
 - `world/rules/sea.wgsl`
+- `world/rules/flow.wgsl`
 - `world/rules/openSea.wgsl`
 - `world/rules/mirrored.wgsl`
 
@@ -31,6 +32,14 @@ In: `u_seaWaves` (`world/src/moment/under.rs`): the eye's place in the square it
   half of it from all round, no lower than some 12 degrees up, for what is rough (`skyRough_`: wet ground, clear ice, metal, the jumper's paint). All water is as it was, the sea's own words for the sky (`seaWaved`), a film's light all round: the trees on its shores, looked for from
   each pixel, cost 2.2 ms before a river, a film's own sky drew a pale line along a wooded bank, and the water is to be made anew (the owner, 2026-12-25). [The jumper](the-jumper.md), [the gate](the-gate-drawn.md) and [its DHD](the-dhd-drawn.md)
   see round them the trees of the wood the eye is in, by how closed it is (`u_wooded`, told by `moment::woods::Woods`), none once over their tops (`overSeen_`). Colours in their right place, no shape of anything; a hill before the sky is not told either.
+- **A river runs** (`flow.wgsl`; [rust-plan/24](../../../docs/rust-plan/24-rivers-and-lakes.md), RW4, 2026-12-26). A piece of land, as it is made, works out how fast its two rivers run at each of its
+  mesh's points (`speedsPacked_`, by the map's squares) and which way (`runsPacked_`, by how far off the river the points beside are), sixteen bits a river, in a place its slopes left free (`runsAt_`,
+  `made/inputs.wgsl`). `riversOver` mixes them to a pixel, slack by the banks, and `flow_` takes them on, m a second in the eye's level plane, in twenty bits: the last ones of the pixel's width and of
+  its climate, for no room was left (`flowInto_`, `flowRead_`; both `made/pass_colour.wgsl` and `made/near_kept.wgsl` read them). The way is kept a point, not taken from how the distance changes in a cell:
+  that turns at once from a cell to the next, and the ripples were cut along straight lines.
+- **What rides on it** is carried for 2.5 s, faded out and begun again elsewhere, two of them half a turn apart (`carriedBy_`): its ripples (`flowWaves_`, the sea's own waves from 2.8 m down to a
+  hand's width, crests across the stream the more the swifter it is), its lanes of rough and smooth water some 4 m wide, which lie still, and its white water (`flowSeen_`), which comes as it runs nearly as fast as its own
+  waves could (`flowSwift_`): a hundredth of it at half that, a third as it breaks. A lake and the sea have none of it, and one turns into the other over the last 0.15 m a second.
 - **From under it** (the owner, 2026-12-23: "so that underwater land can be seen too"): once the eye is under the water's top where it is (`Under::wet`; `u_seaWaves`'s last number, how deep, m), the
   land is drawn by its bed, each point lowered by the depth it keeps of its water and its slopes the bed's own (`drowned`, `bedUnder` in the land's made shaders, laid there by `tools/today/lean.mjs`), with
   no water over it, and what is seen goes through the water last of all (`throughWater`, `pass/smooth.wgsl`): each colour lost by its way, red first, the light lost on its way down too, the
@@ -44,7 +53,7 @@ In: `u_seaWaves` (`world/src/moment/under.rs`): the eye's place in the square it
 
 ## What is modular
 
-A wind: `seaWind_`. More or fewer sizes of waves: `SEA_WAVES_`, `SEA_LONGEST_`, their table `SEA_TOLD_`, how much of the slopes they hold `SEA_HELD_`.
+A wind: `seaWind_`. More or fewer sizes of waves: `SEA_WAVES_`, `SEA_LONGEST_`, their table `SEA_TOLD_`, how much of the slopes they hold `SEA_HELD_`. A river's white water: `flowSeen_`'s `edge` and `cover`, which go together.
 
 ## What must hold
 
