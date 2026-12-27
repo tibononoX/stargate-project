@@ -48,7 +48,7 @@ impl Layer {
             Family::Jumper => Layer::Jumper,
             Family::Steps => Layer::Steps,
             Family::Screens => Layer::Screens,
-            Family::Wind if row.name == "leaves" => Layer::Leaves,
+            Family::Wind if row.name == "leaves" || row.name == "a tree" => Layer::Leaves,
             Family::Wind => Layer::Wind,
             Family::Water => Layer::Water,
             Family::Life => Layer::Strange,

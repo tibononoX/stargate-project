@@ -17,9 +17,11 @@ What the land itself sounds of, thing by thing, **in the game since 2026-12-24**
 - `sound/src/rare.rs`: the land's rare sounds
 - `sound/src/score/rare.rs`: when and where one happens
 - `sound/src/score/near.rs`: what the game's side plays of them
+- `sound/src/score/trees.rs`: the trees near, each from its crown
 - `sound/tests/blown.rs`
 - `sound/tests/wind.rs`: the gusts, and each side's voice
 - `sound/tests/flowing.rs`
+- `sound/tests/trees.rs`: a tree walked up to, a wood as loud as it was
 - `sound/tests/shore.rs`: the sea from afar
 - `sound/examples/shore_heard.rs`: it beside the plain one, a file each
 - `sound/tests/hides.rs`
@@ -43,6 +45,8 @@ A bank is found on the ring the land was asked on, by what each `Patch` tells of
 **The wind's** (`blown.rs`, the plan's S3, 2026-12-23): eleven things the wind blows through (needles, broad and hard leaves, bare twigs, reeds, stiff and soft grass, heather, sand, a rock's edges, a gully), each by two makers: leaves touching, small knocks and scrapes in bunches as a branch trembles; and whirls shed off a stem, whose pitch is 0.2 times the wind's speed over its thickness, so that it climbs with each gust. The plants' numbers are the web game's (`lib/ambience/plants.ts`, from Fégeant 1999 and Bolin 2009); sand's, edges' and gullies' are reasoned. **Each of the four sides has its own**, that of most of what grows there (`by_sides`), and keeps it till another is well over it (`speaks`): walked into, a wood comes ahead first, then at both sides, then behind; one becomes the other over 1.6 s (`Order::BedSide`). Trees are heard from over one, grass, reeds and sand from round one's feet.
 
 **The gusts** (`wind::gust`, 2026-12-24): one wind for all that is heard, up and down by some fifth of its speed, a gust each quarter of a minute or so; it goes by, first where the wind comes from (`gust_at`), so that it is heard to come through the trees, pass over, and go. **In the game they are the gusts one sees** (`Fronts`, 2026-12-25): the fronts that cross the grass and sway the trees, by the shaders' own numbers and from the way they come there (`world::moment::fronts`, told each beat to `Hearing::fronts`): one over one's own feet is heard as the grass there goes down. Where none are drawn (the tuner's places) they are the wind's own. What blows and how hard is still the land's and, one day, the weather's to say.
+
+**A tree near** (`score/trees.rs`, 2026-12-27): the two nearest that stand within 16 m (`Around::tree`, the birds' own question, asked with the ring) rustle each from its crown, by the leaves of its place, or on open land by those of what grows alone there (`blown::of_a_tree`). As loud as its leaves are of a wood's, by how big its crown is and how far; that much is taken from the wide leaves, so that a wood stays as loud as it was. A gust is in it when it gets there. One heard is kept till another is 2.5 m nearer.
 
 **Water's** (`flowing.rs`, S4, 2026-12-24): bubbles, each ringing at its size and no longer than one so wide does (Minnaert; van den Doel), in runs of about one size as a hollow of the brook lets them go; splashes; a rush under them. A brook by what it carries: more water, bigger hollows, lower and louder, until it runs deep and wide and hardly speaks. A still water's small waves by the wind and how far it blows over the water. The sea's by what the beach is of: sand draws back softly, shingle rattles, rock is slammed and drips. One beach has one swell: its waves are told by the clock, and run along it.
 
@@ -74,6 +78,7 @@ A bank is found on the ring the land was asked on, by what each `Patch` tells of
 - What the wind stirs swells and sinks, never held and let go (sand's hiss was, and sounded switched on and off): `sand_and_needles_swell_and_are_never_cut`.
 - The bare table has no voice and the game has them all: `the_bare_table_has_no_voice_and_the_game_has_them_all`; they go as they came: `what_is_proposed_goes_away_as_it_came`.
 - Each side speaks with its own, and keeps to it at an edge: `each_side_speaks_with_its_own_and_keeps_to_it_at_an_edge`; a wood is walked into with no break: `a_wood_is_walked_into_with_no_break`, only what changes begun again: `only_what_changes_begins_again`; a gust is one in the mean, and goes by with the wind: `a_gust_comes_and_goes_and_is_one_in_the_mean`, `a_gust_goes_by_with_the_wind`.
+- A tree alone is walked up to: `a_tree_alone_is_walked_up_to`; a wood is as loud as it was, its trees going by: `a_wood_is_as_loud_as_it_was_and_its_trees_go_by`.
 - Trees are over one, grass round one: `grass_is_heard_from_round_ones_feet_and_leaves_from_over_one`.
 - One water given a voice leaves the others as they are: `one_water_proposed_leaves_the_others_as_they_are`.
 - Every number of every voice is written and read again the same, and what is not one of its own is refused: `water_what_hides_and_the_night_are_their_numbers_by_name`.

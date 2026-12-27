@@ -9,6 +9,7 @@ mod rare;
 mod sent;
 mod shut;
 mod taken;
+mod trees;
 pub use taken::Trod;
 
 use std::collections::VecDeque;
@@ -169,6 +170,7 @@ pub struct Hearing {
     /// The waters' banks near, the things that stand there, the night's callers: where they have voices of their own (`near`, `nights`).
     banks: near::Waters,
     stands: near::Stands,
+    grove: trees::Grove,
     nights: nights::Near,
     /// When who lives there was last startled.
     fright: calm::Fright,
@@ -233,6 +235,7 @@ impl Hearing {
             crowns: 0.0,
             banks: near::Waters::default(),
             stands: near::Stands::default(),
+            grove: trees::Grove::default(),
             nights: nights::Near::default(),
             fright: calm::Fright::default(),
             seldom: rare::Seldom::default(),
@@ -288,6 +291,7 @@ impl Hearing {
         self.voices = [None; POINTS];
         self.beds_on = [false; BEDS];
         self.banks = near::Waters::default();
+        self.grove = trees::Grove::default();
         self.room_at = -1.0;
         self.begun.told = 1.0;
     }
@@ -329,6 +333,7 @@ impl Hearing {
         }
         self.lively = [None; CROWDS];
         self.off_banks();
+        self.off_trees();
         self.none_near();
         (self.stream, self.wides, self.nears) = (Stream::new(w.seed, 9), Stream::new(w.seed, 10), Stream::new(w.seed, 11));
         self.ring = None;
@@ -505,6 +510,7 @@ impl Hearing {
                     b.to = new.local(old.planet(b.to));
                 }
                 self.stands = near::Stands::default();
+                self.grove.moved(|p| new.local(old.planet(p)));
                 self.nights.moved(|p| new.local(old.planet(p)));
             }
             self.frame = Some(new);
@@ -530,10 +536,12 @@ impl Hearing {
             self.happens(&ring, around, moment);
             self.ring = Some(ring);
             self.along_banks(around, spot);
+            self.call_trees(around, spot, moment.season);
             self.look_round(around);
             self.call_near(around, moment, spot.high);
         }
         self.follow_banks(dt);
+        self.rustle();
         self.ended();
         // (A tenth of the sounds a beat asks what hides them.)
         let n = self.slots.len();

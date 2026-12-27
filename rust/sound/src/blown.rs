@@ -102,6 +102,15 @@ pub const OF_COVERS: [Option<Through>; 32] = [
     Some(Edges),
     Some(BroadLeaves),
 ];
+/// What a tree is heard by that stands on land of such a voice: a wood's is its own; where grass, heather, reeds or stone speak, what grows alone there.
+pub fn of_a_tree(t: Through) -> Through {
+    match t {
+        Needles | BroadLeaves | BareTwigs | HardLeaves => t,
+        StiffGrass | Sand => HardLeaves,
+        Heather | Edges | Gully => Needles,
+        Reeds | Meadow => BroadLeaves,
+    }
+}
 /// What there is of it at a place, its cover's own voice and how much, 0 to 1.
 pub fn at(p: &Patch) -> Option<(Through, f32)> {
     let Of::Cover(c) = p.of else { return None };

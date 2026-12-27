@@ -109,6 +109,8 @@ pub const TABLE: &[Row] = &[
     made("ramp", Jumper, 88.0, 0.0, AIR, 0.5, 1.0),
     made("wind", Wind, 0.0, 1e9, AIR, 0.2, 0.0),
     made("leaves", Wind, 0.0, 1e9, AIR, 0.0, 0.0),
+    // (One that stands near: `score/trees.rs`.)
+    made("a tree", Wind, 60.0, 5.0, AIR, 0.0, 0.3),
     made("sea", Water, 74.0, 1e9, AIR, 0.6, 0.0),
     made("surf", Water, 84.0, 1e9, AIR, 0.4, 0.3),
     made("river", Water, 70.0, 1e9, AIR, 0.1, 0.3),
