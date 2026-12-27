@@ -75,7 +75,7 @@ fn sunDisc_(k: i32, t: vec3f, way: vec3f, off: f32, told_: f32, px: f32) -> vec4
   // (A pixel's width on it where it is met: from close, its middle is far nearer than its edge.)
   var at = sunAt_(k, t, way, n);
   let met = select(max(0.0, dot(t, way) / sin(rs) - mu), at.far_, at.far_ >= 0.0);
-  if (suns_.sun[k].close.z > 0.0) { at = sunDrawn_(k, at); }
+  if (suns_.sun[k].close.z > 0.0) { at = sunDrawn_(k, at, n); }
   var ground = sunGround_(k, at, n, mu, px * max(met, 1e-9) / max(pow(mu, 0.7), 0.06));
   // (Its spots once its disc is wide enough in the view for one to be seen.)
   let wide = smoothstep(6.0, 10.0, 1.0 / fine);

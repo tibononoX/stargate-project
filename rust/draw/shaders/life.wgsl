@@ -23,8 +23,7 @@ fn sunRestless_(k: i32, n: vec3f, fine: f32) -> vec3f {
   var core = 0.0;
   var moat = 0.0;
   var dark = 0.0;
-  let ragged = sunStirs_(sunOwn_(k, n) * 13.0 + 5.1);
-  let finer = sunStirs_(sunOwn_(k, n) * 41.0 - 8.3);
+  var ragged = 9.0;
   for (var i = 0; i < i32(suns_.sun[k].close.y); i++) {
     let off = n - suns_.sun[k].places[i].xyz;
     let off_ = dot(off, off);
@@ -34,9 +33,10 @@ fn sunRestless_(k: i32, n: vec3f, fine: f32) -> vec3f {
     dark = max(dark, sunFilament_(k, i, at, n, fine));
     let near = off_ / (wide * wide);
     if (near > 9.0) { continue; }
+    if (ragged > 8.0) { ragged = 1.1 * sunStirs_(sunOwn_(k, n) * 13.0 + 5.1) + 0.5 * sunStirs_(sunOwn_(k, n) * 41.0 - 8.3); }
     // (Longer along its belt than across it, as its spots draw it out.)
     let up_ = dot(off, suns_.sun[k].north.xyz);
-    let d = sqrt(near + 1.2 * up_ * up_ / (wide * wide)) + 1.1 * ragged + 0.5 * finer;
+    let d = sqrt(near + 1.2 * up_ * up_ / (wide * wide)) + ragged;
     core = max(core, (0.6 + 0.4 * at.b.z) * (1.0 - smoothstep(0.25, 1.15, d)));
     moat = max(moat, smoothstep(0.8, 1.35, d) * (1.0 - smoothstep(1.5, 2.6, d)));
   }
@@ -72,61 +72,59 @@ fn sunFilament_(k: i32, i: i32, at: SunPlace_, n: vec3f, fine: f32) -> f32 {
 }
 
 // Small eruptions, one size of them: in some of the cells of 2^-`m` radii that its ground goes through one stands for a while, a bright head on its ground and a short plume that
-// leans over it; gone, another somewhere else. So many of the cells have one (`many`); they last so long in their middle, s.
+// leans over it; gone, another somewhere else. So many of the cells have one (`many`); they last so long in their middle, s. Each keeps to its own cell, so that this one alone is
+// looked at; two rooms of cells, the one laid half a cell beside the other, leave no place bare.
 fn sunBursts_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, grain: f32, m: i32, many: f32, lasts: f32, own: u32) -> f32 {
   let wide = 1.0 / (fine * exp2(f32(m)));
   let shows = smoothstep(14.0, 60.0, wide) * (1.0 - smoothstep(3500.0, 7000.0, wide));
   if (shows <= 0.0) { return 0.0; }
-  let cell = sunCell_(at.u, at.off, u32(m), vec3f(0.0));
   let out_ = sunOwn_(k, n);
-  let side = select(vec3i(1), vec3i(-1), cell.f < vec3f(0.5));
   let thin = 1.5 / wide;
-  var light = 0.0;
-  for (var c = 0; c < 8; c++) {
-    let beside = side * vec3i(c & 1, (c >> 1u) & 1, c >> 2u);
-    let whose = vec3u(cell.i + beside + 1073741824) + vec3u(0u, 0u, own * 8192u);
-    let h = sunThree_(whose);
-    let life = lasts * exp2(3.0 * h.x - 1.5);
-    let goes = suns_.sun[k].pace.x / life + 31.0 * h.y;
-    let turn = floor(goes);
-    let r = sunThree_(whose + vec3u(u32(turn) * 97u + 13u, 7u, 3u));
-    // (How many there are changes from place to place: one comes and goes by degrees with it, or it was cut across.)
-    let there = smoothstep(0.0, 0.14, many * 1.2 - r.x);
-    if (there <= 0.0) { continue; }
-    let q = sunThree_(whose + vec3u(u32(turn) * 53u + 29u, 11u, 5u));
-    let to = cell.f - vec3f(beside) - (0.2 + 0.6 * vec3f(r.yz, q.x));
-    // (Its own cell's ground alone, or it would stand in two.)
-    let deep = dot(to, out_);
-    if (abs(deep) > 0.45) { continue; }
-    let off = to - out_ * deep;
-    // (Many small ones, few great. It flares up, then dies down, never steady.)
-    let size = mix(0.07, 0.26, q.y * q.y * q.y);
-    let part = goes - turn;
-    let lit = smoothstep(0.0, 0.12, part) * pow(1.0 - part, 1.3) * (0.75 + 0.25 * sin(40.0 * part + 6.0 * h.z) * sin(23.0 * part));
-    // (Its plume: up and to one side, laid where the look meets the ground behind it.)
-    let a_ = 6.2831853 * q.z;
-    let e_ = normalize(cross(out_, vec3f(0.31, 0.87, 0.38)));
-    let lean = e_ * cos(a_) + cross(out_, e_) * sin(a_);
-    let look = at.look - out_ * dot(at.look, out_);
-    var to_ = 0.55 * lean + look * (0.8 / max(mu, 0.3));
-    let long = min(size * (1.6 + 2.6 * r.y), 0.46) * min(1.0, 1.3 / length(to_));
-    let x = dot(off, to_) / dot(to_, to_) / long;
-    let y = length(off - to_ * x * long);
-    let foot = size * 0.42 + thin;
-    // (Torn, and knotted within, as its ground is: smooth, they were balls out of focus.)
-    let head = max(0.0, 0.55 + 4.0 * grain) * exp(-dot(off, off) / (foot * foot) * clamp(1.0 - 5.0 * grain, 0.35, 3.0)) * min(1.0, size * size / (thin * thin));
-    var plume = 0.0;
-    if (x > -0.1 && x < 1.1) {
-      let open = size * (0.3 + 1.1 * max(x, 0.0)) + thin;
-      let across = y / open * sign(dot(cross(to_, off), out_));
-      let threads = 0.25 + 1.5 * sunLumps_(vec2f(5.0 * across + 40.0, 1.5 * x - 0.02 * goes + 9.0), whose.x ^ whose.z);
-      plume = 0.6 * threads * exp(-2.0 * across * across) * smoothstep(-0.1, 0.05, x) * (1.0 - smoothstep(0.15, 1.05, x));
-    }
-    // (Fading where its cell's ground ends: cut there, it had an edge.)
-    let within = there * (1.0 - smoothstep(0.25, 0.45, abs(deep))) * (1.0 - smoothstep(0.2, 0.42, dot(to, to)));
-    light += within * (0.7 + 1.9 * r.z * r.z) * lit * (1.5 * head + plume);
+  return shows * (sunBurst_(k, sunCell_(at.u, at.off, u32(m), vec3f(0.0)), out_, at.look, mu, thin, grain, many, lasts, own)
+    + sunBurst_(k, sunCell_(at.u, at.off, u32(m), vec3f(0.5, 0.37, 0.61)), out_, at.look, mu, thin, grain, many, lasts, own + 40u));
+}
+fn sunBurst_(k: i32, cell: SunCell_, out_: vec3f, eye: vec3f, mu: f32, thin: f32, grain: f32, many: f32, lasts: f32, own: u32) -> f32 {
+  let whose = vec3u(cell.i + 1073741824) + vec3u(0u, 0u, own * 8192u);
+  let h = sunThree_(whose);
+  let life = lasts * exp2(3.0 * h.x - 1.5);
+  let goes = suns_.sun[k].pace.x / life + 31.0 * h.y;
+  let turn = floor(goes);
+  let r = sunThree_(whose + vec3u(u32(turn) * 97u + 13u, 7u, 3u));
+  // (How many there are changes from place to place: one comes and goes by degrees with it, or it was cut across.)
+  let there = smoothstep(0.0, 0.14, many * 1.2 - r.x);
+  if (there <= 0.0) { return 0.0; }
+  let q = sunThree_(whose + vec3u(u32(turn) * 53u + 29u, 11u, 5u));
+  let to = cell.f - (0.34 + 0.32 * vec3f(r.yz, q.x));
+  let deep = dot(to, out_);
+  if (abs(deep) > 0.45) { return 0.0; }
+  let off = to - out_ * deep;
+  // (Many small ones, few great. It flares up, then dies down, never steady.)
+  let size = mix(0.07, 0.26, q.y * q.y * q.y);
+  let part = goes - turn;
+  let lit = smoothstep(0.0, 0.12, part) * pow(1.0 - part, 1.3) * (0.75 + 0.25 * sin(40.0 * part + 6.0 * h.z) * sin(23.0 * part));
+  // (Its plume: up and to one side, laid where the look meets the ground behind it.)
+  let a_ = 6.2831853 * q.z;
+  let e_ = normalize(cross(out_, vec3f(0.31, 0.87, 0.38)));
+  let lean = e_ * cos(a_) + cross(out_, e_) * sin(a_);
+  let look = eye - out_ * dot(eye, out_);
+  var to_ = 0.55 * lean + look * (0.8 / max(mu, 0.3));
+  let long = min(size * (1.6 + 2.6 * r.y), 0.46) * min(1.0, 1.3 / length(to_));
+  let x = dot(off, to_) / dot(to_, to_) / long;
+  let y = length(off - to_ * x * long);
+  let foot = size * 0.42 + thin;
+  // (Torn, and knotted within, as its ground is: smooth, they were balls out of focus.)
+  let head = max(0.0, 0.55 + 4.0 * grain) * exp(-dot(off, off) / (foot * foot) * clamp(1.0 - 5.0 * grain, 0.35, 3.0)) * min(1.0, size * size / (thin * thin));
+  var plume = 0.0;
+  if (x > -0.1 && x < 1.1) {
+    let open = size * (0.3 + 1.1 * max(x, 0.0)) + thin;
+    let across = y / open * sign(dot(cross(to_, off), out_));
+    let threads = 0.25 + 1.5 * sunLumps_(vec2f(5.0 * across + 40.0, 1.5 * x - 0.02 * goes + 9.0), whose.x ^ whose.z);
+    plume = 0.6 * threads * exp(-2.0 * across * across) * smoothstep(-0.1, 0.05, x) * (1.0 - smoothstep(0.15, 1.05, x));
   }
-  return shows * light;
+  // (Fading where its cell ends: cut there, it had an edge.)
+  let sides = min(cell.f, 1.0 - cell.f);
+  let within = there * (1.0 - smoothstep(0.25, 0.45, abs(deep))) * smoothstep(0.0, 0.14, min(sides.x, min(sides.y, sides.z)));
+  return within * (0.7 + 1.9 * r.z * r.z) * lit * (1.5 * head + plume);
 }
 // All of them there: on the Sun some hundred and fifty at once on a face, from 0.008 of its radius, half of them gone in eighteen minutes; campfires from nearer; sparks from low over it.
 fn sunSmall_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, grain: f32, stir: f32) -> f32 {

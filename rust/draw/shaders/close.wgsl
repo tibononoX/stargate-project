@@ -111,7 +111,7 @@ fn sunMottled_(k: i32, at: SunAt_, quick: f32, fine: f32) -> f32 {
   return sum;
 }
 // Its ground round its spots drawn toward them, in long threads: where the look meets it, moved so.
-fn sunDrawn_(k: i32, at_: SunAt_) -> SunAt_ {
+fn sunDrawn_(k: i32, at_: SunAt_, n: vec3f) -> SunAt_ {
   var at = at_;
   let under = vec3f(suns_.sun[k].under.xyz) / 1073741824.0;
   for (var i = 0; i < i32(suns_.sun[k].disc.w); i++) {
@@ -126,9 +126,11 @@ fn sunDrawn_(k: i32, at_: SunAt_) -> SunAt_ {
   // (And round its other regions, less.)
   if (suns_.sun[k].pace.w > 0.0) {
     for (var i = i32(suns_.sun[k].disc.w); i < i32(suns_.sun[k].close.y); i++) {
+      let from_n = n - suns_.sun[k].places[i].xyz;
+      let reach = 3.2 * suns_.sun[k].places[i].w;
+      if (dot(from_n, from_n) >= reach * reach) { continue; }
       let from_ = (under - sunOwn_(k, suns_.sun[k].places[i].xyz)) + at_.off;
-      let x = length(from_) / (3.2 * suns_.sun[k].places[i].w);
-      if (x >= 1.0) { continue; }
+      let x = min(length(from_) / reach, 1.0);
       let off = from_ * (pow(max(x, 0.2), -0.42) - 1.0);
       at.off += off;
       at.askew += ASKEW_ * off;
@@ -274,10 +276,11 @@ fn sunBows_(k: i32, t: vec3f, way: vec3f, far_: f32, hit: f32, fine: f32, before
   for (var c = select(0, -1, flares); c < many * rows; c++) {
     let i = select(c / rows, -1, c < 0);
     let j = select(c % rows, 0, c < 0);
-    if (i >= 0) {
+    if (j == 0 && i >= 0) {
       let from_ = suns_.sun[k].places[i].xyz + way * far_;
       let nearest = max(dot(from_, t), 0.0);
-      if (dot(from_, from_) - nearest * nearest > 0.1) { continue; }
+      // (All three of it are passed by.)
+      if (dot(from_, from_) - nearest * nearest > 0.1) { c += rows - 1; continue; }
     }
     let place = sunPlace_(k, i);
     var up = place.up;
