@@ -146,6 +146,7 @@ pub mod sight;
 pub mod start;
 pub mod told;
 pub mod torch;
+mod tracked;
 pub mod tripping;
 pub mod tunnelled;
 pub mod turfed;

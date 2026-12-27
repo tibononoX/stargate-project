@@ -1,5 +1,6 @@
 //! The near ground kept: painted from straight above into rings round whoever walks, each twice as wide and half as fine as the one inside it, and painted
 //! again only as one walks out of a ring's middle. From higher up they are the wider ones: six of ten, the finest of them what a pixel under the eye asks for.
+use std::collections::VecDeque;
 use std::ops::Range;
 
 use base::bytemuck::{self, Pod, Zeroable};
@@ -23,6 +24,12 @@ const TILE: u32 = 512;
 const ACROSS: u32 = SIDE / TILE;
 const A_FRAME: usize = 4;
 const GOING_ON: usize = 2;
+/// How many boxes a frame are painted again (`Rings::again`), in one that paints fewer than two tiles.
+const BOXES: usize = 2;
+/// How wide a point the last ring has that shows what lies on the ground, m: past it a print is no more than two or three of them.
+const SHOWN: f64 = 0.06;
+/// How far past a box its tile is laid, points: what paints it reads its neighbours.
+const ROUND: u32 = 4;
 /// How far the first ring reaches each way, m: 3.9 mm a point; on foot the last kept, 32 times as far; the widest there is, 2,048 m, 2 m a point.
 const FIRST: f64 = 4.0;
 const WIDEST: usize = 9;
@@ -166,10 +173,30 @@ pub struct Rings {
     /// Where the eye was a beat ago; how far it goes in one, m, the mean of the last ten or so.
     last: [f64; 2],
     went: f64,
+    /// What is to be painted again, a part of one tile each: the first asked for first, the finest ring's first.
+    again: VecDeque<Part>,
     /// How many tiles were painted since they were made: for timings.
     pub painted: usize,
     /// The pieces a tile is laid from, in runs: one list for them all, with room for the most there can be.
     runs: Vec<Range<u32>>,
+}
+/// A part of a ring's tile, its points from where to where.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Part {
+    ring: usize,
+    tile: [i64; 2],
+    from: [u32; 2],
+    to: [u32; 2],
+}
+/// The parts of a ring's tiles within `reach` m of a place of the chart.
+fn parts_within(ring: usize, at: [f64; 2], reach: f64) -> impl Iterator<Item = Part> {
+    let side = i64::from(TILE);
+    let ends = at.map(|v| [((v - reach) / point(ring)).floor() as i64, ((v + reach) / point(ring)).ceil() as i64]);
+    let tiles = ends.map(|[lo, hi]| lo.div_euclid(side)..=(hi - 1).div_euclid(side));
+    tiles[1].clone().flat_map(move |z| tiles[0].clone().map(move |x| [x, z])).map(move |tile| {
+        let within = |c: usize, v: i64| (v - tile[c] * side).clamp(0, side) as u32;
+        Part { ring, tile, from: [0, 1].map(|c| within(c, ends[c][0])), to: [0, 1].map(|c| within(c, ends[c][1])) }
+    })
 }
 struct Laid {
     layers: [wgpu::TextureView; 4],
@@ -246,7 +273,7 @@ impl Rings {
                 see,
             });
         }
-        Ok(Rings { kept, laid, pack, each: [Ring::default(); RINGS], finest: 0, last: [0.0; 2], went: 0.0, painted: 0, runs: Vec::with_capacity(2 * ROOM) })
+        Ok(Rings { kept, laid, pack, each: [Ring::default(); RINGS], finest: 0, last: [0.0; 2], went: 0.0, again: VecDeque::with_capacity(64), painted: 0, runs: Vec::with_capacity(2 * ROOM) })
     }
 
     /// Which are kept.
@@ -262,6 +289,22 @@ impl Rings {
         let (was, now) = (kept_from(self.finest), kept_from(finest));
         now.filter(|k| !was.contains(k)).for_each(|k| self.each[layer(k)] = Ring { left: k < was.start, ..Ring::default() });
         self.finest = finest;
+    }
+
+    /// What lies within `reach` m of a place of the chart to be painted again, in the rings fine enough to show it: where a tile waits to be painted, it brings it.
+    pub fn again(&mut self, at: [f64; 2], reach: f64) {
+        self.again.extend(self.kept().take_while(|k| point(*k) < SHOWN).flat_map(|k| parts_within(k, at, reach)));
+    }
+    /// The next part to be painted again whose tile is there and whole.
+    fn next_again(&mut self) -> Option<Part> {
+        let kept = self.kept();
+        loop {
+            let p = self.again.pop_front()?;
+            let r = &self.each[layer(p.ring)];
+            if kept.contains(&p.ring) && r.painted(p.tile) && !r.rough[Ring::slot(p.tile)] {
+                return Some(p);
+            }
+        }
     }
 
     /// A beat: the rings laid round an eye at that place of the chart, m; those it has walked out of begun again; a few tiles painted, the finest ring's
@@ -308,29 +351,50 @@ impl Rings {
                 if slot == most || !lacks(&self.each[layer(k)], tile, k) {
                     continue;
                 }
-                let (l, wide) = (&self.laid[slot], f64::from(TILE) * point(k));
-                let first = [tile[0] as f64 * wide, tile[1] as f64 * wide];
-                // (Seen from straight above: across by the chart's x, down the picture by its z, every point as far.)
-                let mut see = [0f32; 16];
-                (see[0], see[9], see[15]) = ((2.0 / wide) as f32, (2.0 / wide) as f32, 1.0);
-                (see[12], see[13]) = (((eye[0] - first[0]) * 2.0 / wide - 1.0) as f32, ((eye[1] - first[1]) * 2.0 / wide - 1.0) as f32);
-                by.queue.write_buffer(&l.see, 0, bytemuck::bytes_of(&see));
-                let lo = [first[0] - eye[0], first[1] - eye[1]];
-                under.runs(lo, lo.map(|v| v + wide), &mut runs);
-                self.lay(by, encoder, pack, slot, |p| pieces(p, &runs));
-                self.paint(by, encoder, ringed, slot, layer(k) as u32, Ring::slot(tile) as u32);
+                let all = Part { ring: k, tile, from: [0; 2], to: [TILE; 2] };
+                self.painted_part(by, encoder, (pack, ringed), (slot, all, eye), (under, &mut runs), &pieces);
                 self.each[layer(k)].has[Ring::slot(tile)] = Some(tile);
                 self.each[layer(k)].rough[Ring::slot(tile)] = !whole;
                 slot += 1;
             }
         }
         self.painted += slot;
+        // (Then what lies on them now: small boxes, never beside two tiles.)
+        while slot < BOXES
+            && let Some(part) = self.next_again()
+        {
+            self.painted_part(by, encoder, (pack, ringed), (slot, part, eye), (under, &mut runs), &pieces);
+            slot += 1;
+        }
         self.runs = runs;
         self.each.iter_mut().for_each(Ring::stands);
         let block = if painting { self.told(eye) } else { Block::zeroed() };
         if let Some(b) = by.data.buffers.get("rings") {
             by.queue.write_buffer(b, 0, bytemuck::bytes_of(&block));
         }
+    }
+    /// A tile laid from its pieces and painted, or a part of it, by the numbers of the whole: the same to the byte.
+    fn painted_part(
+        &self,
+        by: &By<'_>,
+        encoder: &mut wgpu::CommandEncoder,
+        (pack, ringed): (&wgpu::RenderPipeline, &wgpu::RenderPipeline),
+        (slot, part, eye): (usize, Part, [f64; 2]),
+        (under, runs): (&Under, &mut Vec<Range<u32>>),
+        pieces: &impl Fn(&mut wgpu::RenderPass<'_>, &[Range<u32>]),
+    ) {
+        let (l, wide) = (&self.laid[slot], f64::from(TILE) * point(part.ring));
+        let first = [part.tile[0] as f64 * wide, part.tile[1] as f64 * wide];
+        // (Seen from straight above: across by the chart's x, down the picture by its z, every point as far.)
+        let mut see = [0f32; 16];
+        (see[0], see[9], see[15]) = ((2.0 / wide) as f32, (2.0 / wide) as f32, 1.0);
+        (see[12], see[13]) = (((eye[0] - first[0]) * 2.0 / wide - 1.0) as f32, ((eye[1] - first[1]) * 2.0 / wide - 1.0) as f32);
+        by.queue.write_buffer(&l.see, 0, bytemuck::bytes_of(&see));
+        let (from, to) = (part.from.map(|v| v.saturating_sub(ROUND)), part.to.map(|v| (v + ROUND).min(TILE)));
+        let at = |c: usize, v: u32| first[c] - eye[c] + f64::from(v) * point(part.ring);
+        under.runs([at(0, from[0]), at(1, from[1])], [at(0, to[0]), at(1, to[1])], runs);
+        self.lay(by, encoder, pack, slot, (from, to), |p| pieces(p, runs));
+        self.paint(by, encoder, ringed, slot, part);
     }
     fn told(&self, eye: [f64; 2]) -> Block {
         let mut b = Block::zeroed();
@@ -356,7 +420,7 @@ impl Rings {
         b
     }
 
-    fn lay(&self, by: &By<'_>, encoder: &mut wgpu::CommandEncoder, pack: &wgpu::RenderPipeline, slot: usize, pieces: impl Fn(&mut wgpu::RenderPass<'_>)) {
+    fn lay(&self, by: &By<'_>, encoder: &mut wgpu::CommandEncoder, pack: &wgpu::RenderPipeline, slot: usize, (from, to): ([u32; 2], [u32; 2]), pieces: impl Fn(&mut wgpu::RenderPass<'_>)) {
         let l = &self.laid[slot];
         let clear = wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store };
         let onto = |view| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: clear });
@@ -377,9 +441,11 @@ impl Rings {
         }
         p.set_bind_group(3, &self.pack[slot], &[0]);
         p.set_stencil_reference(1);
+        p.set_scissor_rect(from[0], from[1], to[0] - from[0], to[1] - from[1]);
         pieces(&mut p);
     }
-    fn paint(&self, by: &By<'_>, encoder: &mut wgpu::CommandEncoder, ringed: &wgpu::RenderPipeline, slot: usize, ring: u32, tile: u32) {
+    fn paint(&self, by: &By<'_>, encoder: &mut wgpu::CommandEncoder, ringed: &wgpu::RenderPipeline, slot: usize, part: Part) {
+        let (ring, tile) = (layer(part.ring) as u32, Ring::slot(part.tile) as u32);
         let view = |t: &wgpu::Texture| {
             t.create_view(&wgpu::TextureViewDescriptor {
                 dimension: Some(wgpu::TextureViewDimension::D2),
@@ -397,17 +463,19 @@ impl Rings {
             p.set_bind_group(g as u32, group, &[]);
         }
         p.set_bind_group(3, &self.laid[slot].read, if self.laid[slot].sees { &[0] } else { &[] });
-        let side = TILE as f32;
-        p.set_viewport((tile % ACROSS) as f32 * side, (tile / ACROSS) as f32 * side, side, side, 0.0, 1.0);
+        let (side, corner) = (TILE as f32, [tile % ACROSS, tile / ACROSS].map(|v| v * TILE));
+        p.set_viewport(corner[0] as f32, corner[1] as f32, side, side, 0.0, 1.0);
+        p.set_scissor_rect(corner[0] + part.from[0], corner[1] + part.from[1], part.to[0] - part.from[0], part.to[1] - part.from[1]);
         p.draw(0..3, 0..1);
     }
     /// All of it to be painted again: another season, another world's light on it.
     pub fn anew(&mut self) {
         self.each = [Ring::default(); RINGS];
+        self.again.clear();
     }
-    /// Whether every ring kept is painted whole.
+    /// Whether every ring kept is painted whole, nothing of it to be painted again.
     pub fn whole(&self) -> bool {
-        kept_from(self.finest).map(|k| &self.each[layer(k)]).all(|r| r.wanted().iter().all(|t| r.painted(*t) && !r.rough[Ring::slot(*t)]))
+        self.again.is_empty() && kept_from(self.finest).map(|k| &self.each[layer(k)]).all(|r| r.wanted().iter().all(|t| r.painted(*t) && !r.rough[Ring::slot(*t)]))
     }
     /// One of a ring's pictures read back (of `NAMES`: 0 its colours, 1 its shape), by its layer (on foot, its number), waited for: for tools and tests.
     pub fn read(&self, device: &wgpu::Device, queue: &wgpu::Queue, ring: u32, which: usize) -> Result<Vec<u8>, String> {
@@ -440,6 +508,22 @@ mod tests {
             assert_eq!([many(k, f64::NEG_INFINITY), many(k, -20.0), many(k, 0.0), many(k, 1000.0), many(k, f64::INFINITY)], [0, 0, 0, 16, 16], "ring {k}");
             let some = many(k, 1.2 * half(k));
             assert!(some > 0 && some < 16, "ring {k}: {some}");
+        }
+    }
+
+    /// What is painted again round a place is all that lies near it, each point of it once, in the tiles it lies in, across their edges and the chart's middle.
+    #[test]
+    fn a_box_is_cut_by_its_tiles() {
+        for (ring, at) in [(0, [0.3, 0.2]), (0, [0.0, 0.0]), (2, [-3.9, 8.1]), (4, [100.0, -64.1])] {
+            let parts: Vec<Part> = parts_within(ring, at, 0.44).collect();
+            let area: u32 = parts.iter().map(|p| (p.to[0] - p.from[0]) * (p.to[1] - p.from[1])).sum();
+            let wide = 0.88 / point(ring);
+            assert!(f64::from(area) >= wide * wide && f64::from(area) <= (wide + 2.0).powi(2), "{ring}: {area} points of {wide} each way");
+            for p in &parts {
+                assert!((0..2).all(|c| p.from[c] < p.to[c] && p.to[c] <= TILE), "{p:?}");
+                let near = |c: usize| (p.tile[c] as f64 * f64::from(TILE) + f64::from(p.from[c])) * point(ring) - at[c];
+                assert!((0..2).all(|c| near(c) < 0.44 && near(c) > -0.44 - point(ring)), "{p:?}");
+            }
         }
     }
 

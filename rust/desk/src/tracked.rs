@@ -1,0 +1,95 @@
+//! What crossed the ground (`sim::tracks`), told to the card round the eye: all of it as one comes to a place, then each print as it is left
+//! (`draw::tracked`), the ground there painted again.
+use draw::scene::Scene;
+use draw::tracked::{NONE_LEFT, REACH, Told};
+use sim::tracks::{Soft, Track, What, lasts};
+use sound::foley::Ground;
+use world::moment::Chart;
+use world::other_world::Which;
+use world::sky::seasons::Year;
+
+use crate::flown::Flown;
+
+/// Which world's and on which chart the card was told them; how many were ever left there by then.
+pub(crate) struct Shown {
+    on: (Which, Chart),
+    had: u64,
+}
+
+/// How often one that has faded is looked for, s, and how near the eye, m: farther off it is painted as it was till one comes there again.
+const FADES: f64 = 1.0;
+const NEAR: f64 = 16.0;
+const NONE: Track = Track { way: [0.0, 1.0, 0.0], to: [1.0, 0.0, 0.0], what: What::Left, press: 0.0, at: 0.0, lasts: 1.0 };
+
+/// What the boots meet, by how it loses a print.
+fn soft(g: Ground) -> Soft {
+    match g {
+        Ground::Snow | Ground::HardSnow | Ground::Slush => Soft::Snow,
+        Ground::Sand => Soft::Sand,
+        Ground::DampSand => Soft::DampSand,
+        Ground::Mud => Soft::Mud,
+        Ground::Grass | Ground::Litter | Ground::WetLitter => Soft::Grown,
+        Ground::Salt => Soft::Crust,
+        _ => Soft::Earth,
+    }
+}
+/// A print on the chart.
+fn on_chart(m: &Track, chart: &Chart, r: f64, now: f64) -> Told {
+    let at = chart.flat(m.way, r);
+    let ahead = chart.flat([0, 1, 2].map(|k| m.way[k] + f64::from(m.to[k]) / r), r);
+    let to = [ahead[0] - at[0], ahead[1] - at[1]];
+    let long = to[0].hypot(to[1]).max(1e-9);
+    Told { at, to: to.map(|v| v / long), what: m.what as u8, press: m.press, left: m.left(now), reach: m.what.reach(), kept: (m.at, m.lasts) }
+}
+
+impl Flown {
+    /// How long a print lasts at a place, hours, by what lies there and its mean wind.
+    pub(crate) fn lasts_there(&self, way: [f64; 3]) -> f32 {
+        let (place, time) = (self.over.place(), self.when.time);
+        let clock = place.clock();
+        let on = crate::lay::underfoot(&self.over.under.here(way), Year::of(place, self.over.light.hour.season), false);
+        lasts(soft(on), place.wind(place.globe.to_map(way), clock.lean(time)).speed, self.over.light.sky.airless())
+    }
+    /// A beat: the prints near the eye told, before its ground is painted.
+    pub(crate) fn tracks_beat(&mut self, scene: &mut Scene, queue: &wgpu::Queue, s: f64) {
+        let now = self.when.time / 1000.0;
+        let place = self.over.place();
+        let (on, r) = ((place.mapped.facts.which, self.over.under.chart), self.over.radius());
+        let eye = on.1.flat(self.at.up, r);
+        let (all, left) = (self.tracks.on(&on.0), self.tracks.on(&on.0).map_or(0, |t| t.left()));
+        // (Those left since the last telling. On another chart, or in a scene told none yet, the ground is painted with them from the first.)
+        let since = self.shown.replace(Shown { on, had: left }).filter(|s| s.on == on).map(|s| s.had);
+        let new = || all.into_iter().flat_map(|t| t.since(since.unwrap_or(left))).map(|m| on_chart(m, &on.1, r, now));
+        if since.is_some() && !scene.tracks_lack(eye) {
+            new().for_each(|m| scene.track_left(queue, &m));
+            self.fade += s;
+            if self.fade > FADES {
+                self.fade = 0.0;
+                scene.tracks_fade(queue, eye, NEAR, |m| Track { at: m.kept.0, lasts: m.kept.1, ..NONE }.left(now));
+            }
+            return;
+        }
+        let near = all.into_iter().flat_map(|t| t.near(self.at.up, REACH, r)).map(|m| on_chart(m, &on.1, r, now)).filter(|m| m.left > NONE_LEFT);
+        scene.tracks_told(queue, eye, self.over.light.sky.airless(), near);
+        new().for_each(|m| scene.ground_again(m.at, m.reach));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A print lies on the chart where it was left, pointing the way it was walked, anywhere on the chart.
+    #[test]
+    fn a_print_lies_on_the_chart_as_it_was_left() {
+        let r = 6.1e6;
+        let chart = Chart::default();
+        for (at, a) in [([0.0, 0.0], 0.3f64), ([812.0, -390.0], 2.0), ([-3.0, 1200.0], -1.1)] {
+            let [way, ahead] = [0.0, 0.5].map(|s| chart.way([at[0] + s * a.sin(), at[1] + s * a.cos()], r));
+            let to = [0, 1, 2].map(|k| ((ahead[k] - way[k]) * r / 0.5) as f32);
+            let m = on_chart(&Track { way, to, what: sim::tracks::What::Left, press: 1.0, at: 0.0, lasts: 40.0 }, &chart, r, 0.0);
+            assert!((m.at[0] - at[0]).hypot(m.at[1] - at[1]) < 1e-3, "{:?} for {at:?}", m.at);
+            assert!((m.to[0] - a.sin()).hypot(m.to[1] - a.cos()) < 1e-3, "{:?} for {a}", m.to);
+        }
+    }
+}

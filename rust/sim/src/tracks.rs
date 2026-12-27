@@ -3,7 +3,9 @@
 //! how hard it was pressed and when.
 use std::collections::VecDeque;
 
-use base::sums::{acos, length};
+use base::sums::{acos, atan2, cos, exp, length, sin};
+use std::f64::consts::TAU;
+use rules::ephemeris::EARTH_PACE;
 
 type V3 = [f64; 3];
 
@@ -18,10 +20,10 @@ pub enum What {
 }
 impl What {
     const ALL: [What; 3] = [What::Left, What::Right, What::Hull];
-    /// How far from its middle it reaches at the most, m, what it throws up round it with it.
+    /// How far from its middle it reaches at the most, m, with what it throws up round it and the ground that lies deeper for it (draw/shaders/ground/tracked.wgsl).
     pub fn reach(self) -> f64 {
         match self {
-            What::Left | What::Right => 0.24,
+            What::Left | What::Right => 0.44,
             What::Hull => 4.0,
         }
     }
@@ -31,7 +33,7 @@ impl What {
 }
 
 /// One: where its middle is and which way its front points, level there, both from the planet's middle and one long; how hard it was pressed (a man
-/// walking: 1); when, s of the worlds' clock.
+/// walking: 1); when, s of the worlds' clock; how long it lasts (`lasts`), hours of the world's own time.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Track {
     pub way: V3,
@@ -39,10 +41,52 @@ pub struct Track {
     pub what: What,
     pub press: f32,
     pub at: f64,
+    pub lasts: f32,
+}
+impl Track {
+    /// How much of it is left at a moment of the worlds' clock, s: 1 as it is left, a third of it once it has lasted; none is older than it is by a clock set back.
+    pub fn left(&self, now: f64) -> f32 {
+        let hours = (now - self.at).max(0.0) * EARTH_PACE / 3600.0;
+        exp(-hours / f64::from(self.lasts)) as f32
+    }
 }
 
-/// So many are kept on a world, the oldest let go: some twelve km of walking.
-pub const MOST: usize = 16_384;
+/// What takes a print, by how it loses it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Soft {
+    Snow,
+    Sand,
+    DampSand,
+    Mud,
+    /// Earth, moss, ash.
+    Earth,
+    /// Leaves, grass: pressed, up again.
+    Grown,
+    /// A dried one, of salt or mud.
+    Crust,
+}
+/// How long a print lasts on it, hours, where the wind blows so on the mean, m/s, 10 m up: till a wind comes that moves what it is of, which then fills it within the hour
+/// (docs/rust-plan/26-tracks.md, "The wind's part"). With no air over it, for ever. Of the weather, once there is any: rain and snowfall go here.
+pub fn lasts(on: Soft, wind: f64, airless: bool) -> f32 {
+    if airless {
+        return f32::INFINITY;
+    }
+    // (From how strong a wind it moves, m/s; how long it lasts else.)
+    let (moves, else_) = match on {
+        Soft::Snow => (7.5, 480.0),
+        Soft::Sand => (6.5, 720.0),
+        Soft::DampSand => (f64::INFINITY, 36.0),
+        Soft::Mud => (f64::INFINITY, 240.0),
+        Soft::Earth => (f64::INFINITY, 96.0),
+        Soft::Grown => (f64::INFINITY, 18.0),
+        Soft::Crust => (f64::INFINITY, 480.0),
+    };
+    let blows = if wind > 0.01 { exp(-0.785 * (moves / wind).powi(2)) } else { 0.0 };
+    (1.0 / (blows + 1.0 / else_)) as f32
+}
+
+/// So many are kept on a world, the oldest let go: some six km of walking.
+pub const MOST: usize = 8_192;
 /// Two of a kind nearer than this, m, one right after the other: the same foot not lifted, the same jumper not moved. The later takes the first's place.
 const SAME: [f64; 2] = [0.03, 0.25];
 
@@ -94,10 +138,14 @@ impl Tracks {
         to.extend_from_slice(HEAD);
         to.extend_from_slice(&(self.each.len() as u32).to_le_bytes());
         for m in &self.each {
-            m.way.iter().for_each(|v| to.extend_from_slice(&v.to_le_bytes()));
-            m.to.iter().chain([&m.press]).for_each(|v| to.extend_from_slice(&v.to_le_bytes()));
-            to.extend_from_slice(&((m.at * 1000.0).max(0.0) as u64).to_le_bytes()[..MS]);
-            to.push(m.what as u8);
+            for v in on_square(m.way) {
+                to.extend_from_slice(&((v * FINE).round() as u64).to_le_bytes()[..6]);
+            }
+            let [east, north] = beside(m.way).map(|a| (0..3).map(|k| a[k] * f64::from(m.to[k])).sum::<f64>());
+            to.push((atan2(east, north) / TAU * 256.0).round().rem_euclid(256.0) as u8);
+            to.push(m.what as u8 | (((m.press * 40.0).round() as u8).min(63) << 2));
+            to.extend_from_slice(&(m.at.clamp(0.0, f64::from(u32::MAX)) as u32).to_le_bytes());
+            to.push(if m.lasts.is_finite() { (1.0 + 16.0 * (4.0 * m.lasts).log2()).clamp(1.0, 255.0) as u8 } else { 0 });
         }
         to
     }
@@ -110,18 +158,22 @@ impl Tracks {
             return None;
         }
         let one = |b: &[u8]| -> Option<Track> {
-            let long = |k: usize| Some(f64::from_le_bytes(*b.get(8 * k..)?.first_chunk()?));
-            let short = |k: usize| Some(f32::from_le_bytes(*b.get(24 + 4 * k..)?.first_chunk()?));
-            let mut ms = [0u8; 8];
-            ms[..MS].copy_from_slice(b.get(40..40 + MS)?);
-            let m = Track {
-                way: [long(0)?, long(1)?, long(2)?],
-                to: [short(0)?, short(1)?, short(2)?],
-                press: short(3)?,
-                at: u64::from_le_bytes(ms) as f64 / 1000.0,
-                what: *What::ALL.get(usize::from(*b.last()?))?,
+            let place = |k: usize| {
+                let mut v = [0u8; 8];
+                v[..6].copy_from_slice(b.get(6 * k..6 * k + 6)?);
+                Some(u64::from_le_bytes(v) as f64 / FINE)
             };
-            (m.way.iter().all(|v| v.is_finite()) && m.to.iter().chain([&m.press]).all(|v| v.is_finite())).then_some(m)
+            let way = off_square([place(0)?, place(1)?]);
+            let ([east, north], a) = (beside(way), f64::from(*b.get(12)?) / 256.0 * TAU);
+            let (of, lasts) = (*b.get(13)?, *b.get(18)?);
+            Some(Track {
+                way,
+                to: [0, 1, 2].map(|k| (sin(a) * east[k] + cos(a) * north[k]) as f32),
+                what: *What::ALL.get(usize::from(of & 3))?,
+                press: f32::from(of >> 2) / 40.0,
+                at: f64::from(u32::from_le_bytes(*b.get(14..)?.first_chunk()?)),
+                lasts: if lasts == 0 { f32::INFINITY } else { ((f32::from(lasts) - 1.0) / 16.0).exp2() / 4.0 },
+            })
         };
         let each: Option<VecDeque<Track>> = rest.chunks_exact(EACH).map(one).collect();
         Some(Tracks { each: each?, left: many as u64 })
@@ -160,10 +212,36 @@ impl<K: PartialEq> Worlds<K> {
         &mut self.0[last].1
     }
 }
-const HEAD: &[u8] = b"tracks 1\n";
-/// Bytes one takes: its place (24), its way and its press (16), when (6, ms), what (1).
-const EACH: usize = 47;
-const MS: usize = 6;
+const HEAD: &[u8] = b"tracks 2\n";
+/// Bytes one takes: its place (12: 0.05 mm on an Earth), its way (1: a degree and a half), what and how hard (1), when (4, s), how long it lasts (1, by sixteenths of a doubling).
+const EACH: usize = 19;
+const FINE: f64 = (1u64 << 48) as f64 - 1.0;
+
+/// A way from the planet's middle on a square, 0 to 1 each way: an octahedron unfolded.
+fn on_square([x, y, z]: V3) -> [f64; 2] {
+    let by = x.abs() + y.abs() + z.abs();
+    let (x, z) = (x / by, z / by);
+    let [u, v] = if y >= 0.0 { [x, z] } else { [(1.0 - z.abs()) * 1f64.copysign(x), (1.0 - x.abs()) * 1f64.copysign(z)] };
+    [0.5 + 0.5 * u, 0.5 + 0.5 * v]
+}
+fn off_square(at: [f64; 2]) -> V3 {
+    let [u, v] = at.map(|v| 2.0 * v - 1.0);
+    let y = 1.0 - u.abs() - v.abs();
+    let (x, z) = if y >= 0.0 { (u, v) } else { ((1.0 - v.abs()) * 1f64.copysign(u), (1.0 - u.abs()) * 1f64.copysign(v)) };
+    let long = length([x, y, z]);
+    [x / long, y / long, z / long]
+}
+/// Two ways along the ground there, square to each other.
+fn beside(way: V3) -> [V3; 2] {
+    let from = if way[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] };
+    let across = cross3(from, way);
+    let long = length(across);
+    let east = across.map(|v| v / long);
+    [east, cross3(way, east)]
+}
+fn cross3(a: V3, b: V3) -> V3 {
+    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+}
 
 /// The corner two ways make at the planet's middle, radians. By the chord: right for places a millimetre apart, where their cosine is 1.
 fn off(a: V3, b: V3) -> f64 {
@@ -178,7 +256,7 @@ mod tests {
     const R: f64 = 6.4e6;
     fn at(x: f64, k: f64) -> Track {
         let a = x / R;
-        Track { way: [base::sums::sin(a), base::sums::cos(a), 0.0], to: [1.0, 0.0, 0.0], what: if k % 2.0 == 0.0 { What::Left } else { What::Right }, press: 1.0, at: 1.8e9 + k }
+        Track { way: [base::sums::sin(a), base::sums::cos(a), 0.0], to: [1.0, 0.0, 0.0], what: if k % 2.0 == 0.0 { What::Left } else { What::Right }, press: 1.0, at: 1.8e9 + k, lasts: 40.0 }
     }
 
     /// Walked a long way, the latest are kept; those near a place are found; one not lifted is told once.
@@ -197,6 +275,20 @@ mod tests {
         assert_eq!(m.since(m.left() - 3).count(), 3);
     }
 
+    /// By the wind: a print in dry sand lasts some 40 hours where it blows 3 m/s, 8 at 4, 2 or 3 at 6; in snow some 16 at 4 (the plan's own sums); in mud half of it is left
+    /// after a week; none goes with no air, nor by a clock set back.
+    #[test]
+    fn a_print_goes_with_the_wind() {
+        let hours = [(Soft::Sand, 3.0), (Soft::Sand, 4.0), (Soft::Sand, 6.0), (Soft::Snow, 4.0)].map(|(on, wind)| lasts(on, wind, false));
+        for (h, [least, most]) in hours.iter().zip([[34.0, 42.0], [7.0, 9.0], [2.0, 3.0], [13.0, 17.0]]) {
+            assert!((least..most).contains(h), "{hours:?}");
+        }
+        assert!(lasts(Soft::Sand, 0.0, false) > 24.0 * 29.0 && lasts(Soft::Snow, 9.0, true) == f32::INFINITY);
+        let after = |lasts: f32, hours: f64| Track { lasts, ..at(0.0, 0.0) }.left(1.8e9 + hours * 3600.0 / EARTH_PACE);
+        assert!((0.4..0.6).contains(&after(lasts(Soft::Mud, 6.0, false), 24.0 * 7.0)));
+        assert_eq!((after(f32::INFINITY, 1e7), after(5.0, -30.0), after(5.0, 0.0)), (1.0, 1.0, 1.0));
+    }
+
     /// Each world has its own; past sixteen, the one longest not walked on is let go.
     #[test]
     fn each_world_keeps_its_own() {
@@ -210,19 +302,29 @@ mod tests {
         assert_eq!((many(0), many(1), many(2), many(99)), (Some(2), None, Some(1), Some(1)));
     }
 
-    /// Written and read back, each is where it was within a tenth of a millimetre, at the same moment; a file cut short, or of another kind, is none.
+    /// Written and read back, each is where it was within a tenth of a millimetre, at the same second, points the same way within a degree, lasts as long within a twentieth; a file cut short, or of another kind, is none.
     #[test]
     fn they_are_read_back_as_they_were() {
         let mut m = Tracks::default();
         (0..300).for_each(|k| {
             m.leave(at(0.7 * f64::from(k), f64::from(k)), R);
         });
-        m.leave(Track { what: What::Hull, ..at(5.0, 0.0) }, R);
+        m.leave(Track { what: What::Hull, lasts: f32::INFINITY, ..at(5.0, 0.0) }, R);
+        // (On the octahedron's other half, near its folds and its corners.)
+        for (k, [x, y, z]) in [[0.3, -0.9, 0.1], [-0.5, -0.01, 0.8], [0.0, -1.0, 0.0], [-0.7, 0.001, -0.7]].into_iter().enumerate() {
+            let long = length([x, y, z]);
+            let way = [x / long, y / long, z / long];
+            m.leave(Track { way, to: beside(way)[k % 2].map(|v| v as f32), ..at(0.0, k as f64) }, R);
+        }
         let w = m.written();
-        assert_eq!(w.len(), HEAD.len() + 4 + 301 * EACH);
+        assert_eq!(w.len(), HEAD.len() + 4 + 305 * EACH);
         let back = Tracks::read(&w).expect("a file of them");
-        assert_eq!(back.len(), 301);
-        assert!(back.each.iter().zip(&m.each).all(|(a, b)| a.way == b.way && a.what == b.what && (a.at - b.at).abs() < 0.002));
+        assert_eq!(back.len(), 305);
+        for (a, b) in back.each.iter().zip(&m.each) {
+            let along: f32 = (0..3).map(|k| a.to[k] * b.to[k]).sum();
+            assert!(off(a.way, b.way) * R < 1e-4 && a.what == b.what && (a.at - b.at).abs() < 1.0 && along > 0.9998, "{a:?} for {b:?}");
+            assert!((a.press - b.press).abs() < 0.02 && (a.lasts == b.lasts || (a.lasts / b.lasts - 1.0).abs() < 0.05), "{a:?} for {b:?}");
+        }
         assert!(Tracks::read(&w[..w.len() - 1]).is_none() && Tracks::read(b"else").is_none() && Tracks::read(&[]).is_none());
     }
 }

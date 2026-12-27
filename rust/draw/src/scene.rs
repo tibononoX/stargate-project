@@ -97,6 +97,8 @@ pub struct Scene {
     pub(crate) land_clear: f64,
     /// Which of its pieces drawn lie round the eye (`rings::Under`).
     pub(crate) land_under: crate::rings::Under,
+    /// What crossed the ground near the eye, as the card was told.
+    pub(crate) tracked: crate::tracked::Tracked,
     /// Their pictures from all sides, once the first is made.
     pub(crate) pictured: Option<crate::pictured::Pictured>,
     /// How much of the sun's disc all that stands leaves seen.
@@ -217,6 +219,7 @@ impl Scene {
             land_whole: true,
             land_clear: f64::INFINITY,
             land_under: Default::default(),
+            tracked: Default::default(),
             sun_seen: crate::sunseen::SunSeen::new(device),
             sun_laid: false,
             hidden: crate::layers::Layers::ALL,

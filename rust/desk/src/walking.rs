@@ -65,7 +65,7 @@ fn printed(p: &crate::personed::Personed, m: &Mover, (chart, r): (&Chart, f64), 
         let ahead = chart.way([at[0] + heading.sin(), at[2] + heading.cos()], r);
         let to = [0, 1, 2].map(|k| ahead[k] - way[k]);
         let long = base::sums::length(to);
-        Some(Track { way, to: to.map(|v| (v / long) as f32), what, press, at: 0.0 })
+        Some(Track { way, to: to.map(|v| (v / long) as f32), what, press, at: 0.0, lasts: 0.0 })
     })
 }
 
