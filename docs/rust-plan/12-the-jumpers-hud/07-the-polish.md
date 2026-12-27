@@ -106,3 +106,5 @@ Asked by the owner on 2026-12-24, while the feel of speed was being flown:
   5. Later, not now: the player's own say over the power, in the menus of the jumper's display.
 
 Not the HUD's, tickets: the pilot's view left turned after looking round from another seat; the cabin pitch black in space at night.
+
+Left as it is by the owner (2026-12-27): over bright snow in daylight the heading, the small figures and the names of peaks and glaciers are hard to read; no shade is put behind them.
