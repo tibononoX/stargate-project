@@ -11,7 +11,7 @@ pub struct Planned {
     pub plan: Plan,
     /// In hand, once a phase of it is.
     pub at: At,
-    /// "7 of 8 phases", or its steps where its phases have some.
+    /// "7 of 8 phases", or its steps where its phases have some; the sum of all counts the phases of all.
     pub count: String,
     /// What is in hand of it, else what comes next.
     pub next: String,
@@ -65,7 +65,8 @@ fn planned(plan: &Plan, told: bool) -> Planned {
     };
     let steps = || plan.phases.iter().flat_map(|p| &p.steps);
     let count = if at != At::Done && steps().next().is_some() {
-        format!("{} of {} steps", steps().filter(|s| s.at == At::Done).count(), steps().count())
+        let what = if plan.name == WHOLE { "phases" } else { "steps" };
+        format!("{} of {} {what}", steps().filter(|s| s.at == At::Done).count(), steps().count())
     } else {
         format!("{done} of {all} phases")
     };
