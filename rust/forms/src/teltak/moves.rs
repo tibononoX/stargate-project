@@ -1,6 +1,6 @@
 //! What of the Tel'tak moves, and where it is once it has. To land: its wings slide in, each one's fore half into its aft one while that goes up into the hull (the
-//! owner, 2026-12-27: they do not fold); then its skids come down and its keel draws up, that it may stand low on them; then the panels before the wings slide aft
-//! under the rear shell, one within another. To let one in: to starboard, the hatch's frame comes out of the bay they leave and down to the ground, its steps come
+//! owner, 2026-12-27: they do not fold); then its skids come down and its keel draws up, that it may stand low on them; then, to starboard
+//! alone, where its door is (the owner, 2026-12-27), the panels before the wing slide aft under the rear shell, one within another. To let one in: the hatch's frame comes out of the bay they leave and down to the ground, its steps come
 //! out behind it, its four leaves draw back. Inside: the hold's door, in three leaves.
 use super::hatch::{HOME, LEAVES};
 use super::low::{DRAWN as KEEL, GROUND};
@@ -12,14 +12,14 @@ use crate::jumper::pods::Place;
 use crate::jumper::pods::places::{across, after, put};
 use crate::jumper::trig::{cos, sin};
 
-/// Which part; a side of it 1 to port, -1 to starboard. A wing's aft half; its fore one; the panel the brow's foot is of; the one before that, down to the nose; its
+/// Which part; a side of it 1 to port, -1 to starboard. A wing's aft half; its fore one; to starboard, the panel the brow's foot is of; the one before that, down to the nose; its
 /// landing skid; its keel; the hatch's frame, its steps, its leaves (top, bottom, aft, fore); the hold's door's leaves (its upper one, port's, starboard's).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Moves {
     Wing(f64),
     WingFore(f64),
-    Panel(f64),
-    Tongue(f64),
+    Panel,
+    Tongue,
     Skid(f64),
     Keel,
     Frame,
@@ -53,7 +53,7 @@ const SINKS: V3 = [-0.03, -0.03, 0.0];
 const PANEL: V3 = [0.0, 0.3, -2.35];
 const TONGUE: V3 = [0.0, 0.34, -3.5];
 /// How far its skids go up into the hull, and out, clear of the wall they slide along.
-const SKID: V3 = [0.1, 0.42, 0.0];
+const SKID: V3 = [0.06, 0.325, 0.0];
 /// How long its wings and its panels take, s, and how much of that to get under way and to come to rest; the hatch; the hold's door.
 pub const WINGS: [f64; 2] = [5.6, 0.7];
 pub const HATCH: [f64; 2] = [3.4, 0.5];
@@ -126,8 +126,8 @@ pub fn place_of(what: Moves, wings: f64, hatch: f64, door: f64) -> Place {
             let sunk = along(SINKS.map(|v| v * (wing * 10.0).min(1.0)));
             on(side, after(&slid(&UP_IN, wing), &after(&sunk, &slid(&INTO, wing))))
         }
-        Moves::Panel(side) => on(side, by(PANEL)),
-        Moves::Tongue(side) => on(side, by(TONGUE)),
+        Moves::Panel => by(PANEL),
+        Moves::Tongue => by(TONGUE),
         Moves::Skid(side) => on(side, along(SKID.map(|v| v * (1.0 - down)))),
         Moves::Keel => keel(1.0 - (1.0 - KEEL[2]) * down),
         Moves::Frame => frame,

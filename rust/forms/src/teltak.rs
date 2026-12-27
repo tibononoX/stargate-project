@@ -18,12 +18,13 @@ pub mod room;
 pub mod shape;
 pub mod sheet;
 
-use crate::jumper::V3;
 use crate::jumper::hull::{Jumper, Window, span};
 use crate::jumper::mesh::{Level, Mesh, STRIDE, add, cross, dot, mat, mul, sub, unit};
 use crate::jumper::pods::{mirrored, put};
 use crate::jumper::relief::most;
+use crate::jumper::{P2, V3};
 use base::sums::length;
+use fit::Fit;
 use line::Over;
 use marks::Marks;
 use moves::{Moved, Moves};
@@ -56,6 +57,9 @@ struct Making<'a> {
 const PANEL_AFT: f64 = -2.0;
 /// Inboard its lining is kept only by its fore edge, where one sees in under it: aft of that are its rooms. How far aft of a line along that edge, in the unit.
 const EAVES: [f64; 3] = [4.5, 0.9, 0.6];
+/// The plate that shuts what one would see over its nose, in under its brow, into its rooms' walls: how far along the ship; its corners.
+const BEHIND_AT: f64 = 1.92;
+const BEHIND: [P2; 5] = [[1.84, -0.3], [2.15, -0.3], [2.15, -0.1], [2.0, 0.08], [1.84, 0.28]];
 impl Making<'_> {
     /// A sheet some so many metres along and down, facing the side `out` is on.
     fn sheet(&self, over: &Over, [along, down]: [f64; 2], out: V3, middle: bool) -> Sheet {
@@ -132,6 +136,8 @@ impl Making<'_> {
         let frame = (paint::FRAME, mat::STONE);
         self.plain(&self.flat(&shape::roof(), [2.4, 0.9], [0.3, 1.0, 0.1]), (paint::HULL, mat::STONE), Turned::default());
         self.plain(&self.flat(&shape::facet(), [0.6, 0.9], [0.2, 1.0, 0.8]), (paint::HULL, mat::STONE), Turned::default());
+        // (What closes the way in between its nose and its brow, aft of the canopy.)
+        Fit { to: self.solid, level: self.level }.piece(&BEHIND.map(|[x, y]| placed([x, y, BEHIND_AT])), placed([1.9, 0.0, 9.0]), (paint::DARK, mat::GAP));
         self.plain(&self.sheet(&shape::apron(), [4.8, 0.4], [1.0, 0.2, 0.3], false), (paint::HULL, mat::STONE), Turned::default());
         type Of = fn(&mut Marks, &Over);
         let faces: [(Over, [f64; 2], V3, Of); 3] = [
@@ -155,6 +161,7 @@ impl Making<'_> {
         keel.put((self.keel, self.glass), belly, &m.all, Turned::default());
         self.on(self.keel, &self.sheet(&low::keel_foot(), [11.0, 0.15], down, false), belly, Turned::default());
         self.on(self.keel, &self.flat(&low::keel_end(), [1.5, 0.9], [0.0, -0.5, -1.0]), belly, Turned::default());
+        self.on(self.keel, &self.flat(&low::keel_tail(), [0.15, 0.9], [0.0, -0.5, -1.0]), belly, Turned::default());
         self.plain(&self.sheet(&low::keel_guide(), [11.0, 0.3], out, false), belly, Turned::default());
         self.on(self.tongue, &self.sheet(&low::fore(), [3.2, 2.2], down, false), belly, Turned::default());
         self.plain(&self.flat(&low::chin(), [1.6, 1.0], down), belly, Turned::default());
@@ -210,35 +217,29 @@ fn half(side: f64, [solid, glass, inside]: [&Mesh; 3], level: Level) -> (Vec<f32
     making.nose();
     making.under();
     making.frame_within();
-    bay::bay(&solid, level, side < 0.0);
-    // Cut along the plane the brow has its seam in: what is inboard of it stays.
+    let [aft, fore, panel, lining, long, tongue, skid, keel] = own.map(|m| m.data());
     let [cut, end] = [placed([shape::CUT, 0.0, 0.0])[0], placed([0.0, 0.0, PANEL_AFT])[2]];
     let out = |p: V3| side * p[0] - cut;
-    let [aft, fore, panel, lining, long, tongue, skid, keel] = own.map(|m| m.data());
-    let [mut panel, mut stays] = cut::parted(&panel, out);
-    let [before, behind] = cut::parted(&long, |p| p[2] - end);
-    let [more, inboard] = cut::parted(&before, out);
     let [lining, within] = cut::parted(&lining, out);
     let eaves = |p: V3| {
         let [x, _, z] = shape::told(p);
         z - (EAVES[0] - EAVES[1] * x.abs() - EAVES[2])
     };
     let [eaves, _] = cut::parted(&within, eaves);
-    let [tongue, chin] = cut::parted(&tongue, out);
-    panel.extend([more, lining].concat());
-    stays.extend([behind, inboard, chin, eaves].concat());
     let of = |what: Moves, data: Vec<f32>| Moved { what, data };
-    (
-        stays,
-        vec![
-            of(Moves::Wing(side), aft),
-            of(Moves::WingFore(side), fore),
-            of(Moves::Panel(side), panel),
-            of(Moves::Tongue(side), tongue),
-            of(Moves::Skid(side), skid),
-            of(Moves::Keel, keel),
-        ],
-    )
+    let mut moves = vec![of(Moves::Wing(side), aft), of(Moves::WingFore(side), fore), of(Moves::Skid(side), skid), of(Moves::Keel, keel)];
+    // (No door to port: all of its hull there stays; the owner, 2026-12-27.)
+    if side > 0.0 {
+        return ([panel, lining, long, tongue, eaves].concat(), moves);
+    }
+    bay::bay(&solid, level);
+    // Cut along the plane the brow has its seam in: what is inboard of it stays.
+    let [panel, stays] = cut::parted(&panel, out);
+    let [before, behind] = cut::parted(&long, |p| p[2] - end);
+    let [more, inboard] = cut::parted(&before, out);
+    let [tongue, chin] = cut::parted(&tongue, out);
+    moves.extend([of(Moves::Panel, [panel, more, lining].concat()), of(Moves::Tongue, tongue)]);
+    ([stays, behind, inboard, chin, eaves].concat(), moves)
 }
 /// The Tel'tak at a level of detail, 0 its finest.
 pub fn make_teltak(level: Level) -> Jumper {
@@ -273,7 +274,7 @@ pub fn make_teltak(level: Level) -> Jumper {
     let (least, most_) = span(all.iter().copied());
     let centre = mul(add(least, most_), 0.5);
     let radius = all.iter().fold(0.0, |r, p| most([r, length(sub(*p, centre))]));
-    let (lo, hi) = span(corners(&outside).chain(moved.iter().filter(|m| matches!(m.what, Moves::Wing(_) | Moves::WingFore(_) | Moves::Panel(_))).flat_map(|m| corners(&m.data))));
+    let (lo, hi) = span(corners(&outside).chain(moved.iter().filter(|m| matches!(m.what, Moves::Wing(_) | Moves::WingFore(_) | Moves::Panel)).flat_map(|m| corners(&m.data))));
     let lightable = Some([placed([-2.25, room::FLOOR - 0.05, room::AFT - 0.1]), placed([2.25, 2.0, 6.75])]);
     let window = window(&glass);
     let none = Vec::new;

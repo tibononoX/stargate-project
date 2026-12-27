@@ -105,7 +105,7 @@ const TELTAK: &[Seen] = &[
     landed("Landed, its hatch open", [-52.0, 9.0, 23.0], [0.0, 3.0, 0.5], true),
     landed("Its hatch", [-68.0, 6.0, 6.0], [-2.6, 2.3, 2.2], true),
     landed("Its hatch, shut", [-68.0, 6.0, 6.0], [-2.6, 2.3, 2.2], false),
-    landed("The bay its panel leaves", [66.0, 6.0, 8.5], [2.4, 2.4, 1.6], false),
+    landed("Landed, its port side", [66.0, 6.0, 14.0], [2.0, 2.6, 0.6], false),
     landed("Landed, from behind", [-142.0, 5.0, 17.0], [-1.0, 2.6, -2.0], false),
     aloft("Its windshield", [28.0, 20.0, 7.0], [0.3, 3.7, 6.6]),
     aloft("Its brow", [58.0, 26.0, 9.5], [1.6, 4.0, 3.4]),

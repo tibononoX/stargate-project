@@ -30,7 +30,7 @@ pub fn bulkhead(f: &Fit) {
         let seen = middle(z + 4.0 * way);
         let (low, over) = if way > 0.0 { ((paint::ROOM, mat::ROOM), (paint::ROOM, mat::ROOM)) } else { ((paint::GILT, mat::SCRIPT), (paint::BLOCK, mat::ROOM)) };
         let out = knee[0];
-        let mut lay = |c: &[P2], paint: (V3, f64)| f.piece(&c.iter().map(|q| at(*q)).collect::<Vec<_>>(), seen, paint);
+        let lay = |c: &[P2], paint: (V3, f64)| f.piece(&c.iter().map(|q| at(*q)).collect::<Vec<_>>(), seen, paint);
         lay(&[[-out, FLOOR], [l, FLOOR], [l, knee[1]], [-out, knee[1]]], low);
         lay(&[[-out, knee[1]], [l, knee[1]], [l, high(l)], [0.0, mid[1]], [-top[0], top[1]]], over);
         lay(&[[r, FLOOR], [out, FLOOR], [out, knee[1]], [r, knee[1]]], low);

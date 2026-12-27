@@ -1,5 +1,5 @@
-//! The bay the Tel'tak's panels leave open either side once they have slid aft: in the very plane its hull is cut in, a rim and a wall behind it, two long dark
-//! hollows in it, round at their fore end, a band of works between them; to starboard the hatch's hole. Measured on S03E07, 37:22 and 37:24 (docs/TELTAK_PLAN.md).
+//! The bay the Tel'tak's panels leave open to starboard once they have slid aft: in the very plane its hull is cut in, a rim and a wall behind it, two long dark
+//! hollows in it, round at their fore end, a band of works between them; the hatch's hole. Measured on S03E07, 37:22 and 37:24 (docs/TELTAK_PLAN.md).
 use super::fit::Fit;
 use super::hatch;
 use super::line::{ruled, straight};
@@ -52,8 +52,8 @@ fn outline() -> [Vec<P2>; 2] {
     foot.push([AFT, foot[foot.len() - 1][1]]);
     [top, foot]
 }
-/// One of them, on the side its mesh is made on; `hatch`: the hatch's hole in it.
-pub fn bay(to: &Mesh, level: Level, hatch: bool) {
+/// All of it, on the side its mesh is made on.
+pub fn bay(to: &Mesh, level: Level) {
     let f = Fit { to, level };
     let [top, foot] = outline();
     // Its rim, from the hull's cut in to its wall.
@@ -65,20 +65,17 @@ pub fn bay(to: &Mesh, level: Level, hatch: bool) {
         f.piece(&[c[0], c[2], c[3]], heart, (paint::FRAME, mat::STONE));
     }
     let foot: Vec<P2> = all[top.len()..].iter().map(|q| q[1]).collect();
-    wall(to, level, hatch, [&top, &foot]);
+    wall(to, level, [&top, &foot]);
     if level > 1 {
         return;
     }
     // Two pipes along the works between the hollows; a rail either side of where the hatch comes out.
     let steel = (mul(paint::STEEL, 0.5), mat::STONE);
-    let runs: &[P2] = if hatch { &[[AFT, 0.56]] } else { &[[AFT, 2.3]] };
-    for [a, b] in runs {
-        for (y, wide) in [(-0.40, 0.09), (-0.55, 0.05)] {
-            f.bar([placed([BACK, y, *a]), placed([BACK, y, *b])], [wide, 0.05], [1.0, 0.0, 0.0], steel);
-        }
+    for (y, wide) in [(-0.40, 0.09), (-0.55, 0.05)] {
+        f.bar([placed([BACK, y, AFT]), placed([BACK, y, 0.56])], [wide, 0.05], [1.0, 0.0, 0.0], steel);
     }
     for s in [-1.0, 1.0] {
-        let rail = [[BACK, -0.14, 1.2 + 0.46 * s], [BACK, -0.95, 1.2 + 0.86 * s]].map(placed);
+        let rail = [[BACK + 0.05, -0.14, 1.2 + 0.46 * s], [BACK + 0.05, -0.95, 1.2 + 0.86 * s]].map(placed);
         f.bar(rail, [0.13, 0.08], [1.0, 0.0, 0.0], (paint::FRAME, mat::STONE));
     }
 }
@@ -94,14 +91,12 @@ fn within(line: &[P2], [a, b]: P2) -> Vec<P2> {
     }
     out
 }
-fn wall(to: &Mesh, level: Level, hatch: bool, [top, foot]: [&[P2]; 2]) {
+fn wall(to: &Mesh, level: Level, [top, foot]: [&[P2]; 2]) {
     let line = |y: f64| straight([BACK, y, AFT - 0.05], [BACK, y, FORE]);
     let sheet = Sheet::new(&metres(ruled(line(TOP), line(FOOT))), [1, 1], [1.0, 0.0, 0.0], false);
     let share = |[z, y]: P2| [(z - AFT + 0.05) / (FORE - AFT + 0.05), (TOP - y) / (TOP - FOOT)];
     let mut m = Marks::of(&sheet, level);
-    if hatch {
-        m.all.push(sheet.filled(&hatch::opening().map(share), Laid::Hole));
-    }
+    m.all.push(sheet.filled(&hatch::opening().map(share), Laid::Hole));
     // (What of it would stand out of the hull: over its outline, and under it.)
     let end = top[top.len() - 1];
     let over: Vec<P2> = top.iter().copied().chain([[FORE, end[1]], [FORE, TOP], [AFT - 0.05, TOP], [AFT - 0.05, top[0][1]]]).map(share).collect();
@@ -110,9 +105,8 @@ fn wall(to: &Mesh, level: Level, hatch: bool, [top, foot]: [&[P2]; 2]) {
         m.all.push(sheet.filled(&off, Laid::Hole));
     }
     for (hollow, by) in HOLLOWS.into_iter().zip(BY_HATCH) {
-        let ways: &[P2] = if hatch { &[[AFT, hatch::MIDDLE - by], [hatch::MIDDLE + by, FORE]] } else { &[[AFT, FORE]] };
-        for way in ways {
-            m.hollow(&hollow.map(|line| within(line, *way).into_iter().map(share).collect::<Vec<P2>>()), DEEP);
+        for way in [[AFT, hatch::MIDDLE - by], [hatch::MIDDLE + by, FORE]] {
+            m.hollow(&hollow.map(|line| within(line, way).into_iter().map(share).collect::<Vec<P2>>()), DEEP);
         }
     }
     m.all.push(sheet.filled(&WORKS.map(share), Laid::Painted(mul(paint::SIGNS, 0.7), mat::SIGNS)));

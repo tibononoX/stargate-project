@@ -4,7 +4,11 @@
 var<private> v_at: vec3f;
 
 fn main_() {
-  v_normal = mat3x3f(shp.u_place[0].xyz, shp.u_place[1].xyz, shp.u_place[2].xyz) * turned_ship(a_normal);
+  // (Across a face still, of a part drawn out or in one way more than another: as turned alone where it is not.)
+  let px: vec3f = shp.u_place[0].xyz;
+  let py: vec3f = shp.u_place[1].xyz;
+  let pz: vec3f = shp.u_place[2].xyz;
+  v_normal = mat3x3f(cross(py, pz), cross(pz, px), cross(px, py)) * turned_ship(a_normal);
   v_colour = a_colour;
   v_at = a_at;
   v_local_ship = a_local;

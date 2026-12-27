@@ -3,7 +3,6 @@
 //! Measured on S03E07, 5:01 and 37:02 (docs/TELTAK_PLAN.md). In the unit: along the ship, then up.
 use super::bay::BACK;
 use super::fit::{Fit, on};
-use super::low::GROUND;
 use super::paint;
 use super::room::{FLOOR, section, wall};
 use crate::jumper::mesh::{Level, Mesh, mat, mul};
@@ -22,15 +21,16 @@ pub const HOME: V3 = [-BACK - 0.03, OUTER[0][1], MIDDLE];
 /// Where the leaves meet; where each draws back to (up, along the ship): the top one, the bottom one, the aft one, the fore one.
 const MEET: P2 = [MIDDLE, -0.82];
 pub const LEAVES: [P2; 4] = [[INNER[0][1], MIDDLE], [INNER[2][1], MIDDLE], [INNER[1][1], MIDDLE - INNER[1][0]], [INNER[1][1], MIDDLE + INNER[1][0]]];
-/// Its steps, from the bay's wall out: where its sill and each of its two treads ends; half their width. As high each as the next, from the ground to the floor.
+/// Its two steps, from the bay's wall out: where its sill ends, then its one tread. As high each as the other, from the frame's foot to the floor.
 pub const STEPS_FROM: f64 = BACK;
-const TREADS: [f64; 3] = [2.34, 2.64, 2.92];
-const STEPS_HALF: f64 = 0.42;
-const RISE: f64 = (FLOOR - GROUND) / 3.0;
+const TREADS: [f64; 2] = [2.42, 2.80];
+const RISE: f64 = (FLOOR - INNER[2][1]) / TREADS.len() as f64;
 /// The doorway in the room's wall: its half widths and heights, its shoulders where that begins to lean, its foot on the floor.
 const DOORWAY: [P2; 3] = [[0.30, 0.56], [0.64, 0.0], [0.44, FLOOR]];
-/// How far into the room the passage's end stands out of its wall, over the hole's edge.
-const PROUD: f64 = 0.015;
+/// How far into the room the passage's end stands out of its wall, and how much wider it is than the hole there: over its edge. How far it goes into the frame, as
+/// much narrower than that.
+const PROUD: P2 = [0.015, 0.012];
+const INTO: f64 = 0.055;
 /// How low the passage goes to the bay's wall.
 const LOW: f64 = FLOOR - 0.02;
 /// How many ribs its frame's sides have, slats its leaves, at each level.
@@ -78,16 +78,32 @@ fn tube(f: &Fit, [from, to]: [&[V3]; 2], ribs: usize, inward: bool, cols: [(V3, 
         }
     }
 }
-/// The passage from the room's wall to the bay's, slatted in gold, the floor going on through it.
+/// Six corners, each so much further from their middle.
+fn grown(ring: [P2; 6], by: f64) -> [P2; 6] {
+    let heart = ring.iter().fold([0.0; 2], |s, q| [0, 1].map(|k| s[k] + q[k] / 6.0));
+    ring.map(|q| {
+        let far = (q[0] - heart[0]).hypot(q[1] - heart[1]);
+        [0, 1].map(|k| q[k] + (q[k] - heart[k]) / far * by)
+    })
+}
+/// The passage from the room's wall into the hatch's frame, slatted in gold, the floor going on through it.
 pub fn passage(f: &Fit) {
-    let inner = doorway().map(|q| at(wall(q[0], q[1]) - PROUD, q));
-    let outer = opening().map(|q| at(BACK, q));
+    let hole = doorway();
+    let inner = grown(hole, PROUD[1]).map(|q| at(wall(q[0], q[1]) - PROUD[0], q));
+    let outer = [0.0, INTO].map(|more| grown(opening(), -PROUD[1]).map(|q| at(BACK + more, q)));
     let gilt = [(paint::GILT, mat::GILT), (mul(paint::GILT, 0.35), mat::GILT)];
     for w in 0..5 {
-        tube(f, [&inner[w..w + 2], &outer[w..w + 2]], RIBS[f.level].min(6), true, gilt);
+        tube(f, [&inner[w..w + 2], &outer[0][w..w + 2]], RIBS[f.level].min(6), true, gilt);
+        tube(f, [&outer[0][w..w + 2], &outer[1][w..w + 2]], 1, true, gilt);
     }
-    let [near, far] = [wall(MIDDLE, FLOOR) - 0.01, BACK].map(|x| [MIDDLE - DOORWAY[2][0], MIDDLE + DOORWAY[2][0]].map(|z| at(x, [z, FLOOR])));
+    let near = [hole[0][0], hole[5][0]].map(|z| at(wall(z, FLOOR) - 0.03, [z, FLOOR]));
+    let far = [1.0, -1.0].map(|s| at(BACK, [MIDDLE + s * wide(FLOOR), FLOOR]));
     f.piece(&[near[0], near[1], far[1], far[0]], at(BACK, [MIDDLE, 4.0]), (paint::DECK, mat::DECKED));
+}
+/// Half how wide its frame is within, so high under its shoulders; a hair more, for what stands in it.
+fn wide(y: f64) -> f64 {
+    let [_, a, b] = INNER;
+    a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + 0.01
 }
 /// Its frame: ribbed outside and in, its face pale over its shoulders and dark under them, a dark lip behind that.
 pub fn frame(level: Level) -> Vec<f32> {
@@ -110,33 +126,24 @@ pub fn frame(level: Level) -> Vec<f32> {
     }
     to.data()
 }
-/// Its sill and its two steps down through its frame: polished treads, gold risers, a cheek either side, closed under.
+/// Its sill and its two steps down through its frame, from side to side of it: polished treads, gold risers, a gold strip along each edge.
 pub fn steps(level: Level) -> Vec<f32> {
     let to = Mesh::new(level);
     let f = Fit { to: &to, level };
-    let [a, b] = [MIDDLE - STEPS_HALF, MIDDLE + STEPS_HALF];
     let (up, away) = (at(2.3, [MIDDLE, 4.0]), at(9.0, [MIDDLE, -1.6]));
+    let across = |x: f64, y: f64| [-1.0, 1.0].map(|s| at(x, [MIDDLE + s * wide(y), y]));
     let mut from = STEPS_FROM;
     for (k, to) in TREADS.into_iter().enumerate() {
         let y = FLOOR - RISE * k as f64;
-        let foot = (y - RISE).max(GROUND + 0.03);
-        f.piece(&[at(from, [a, y]), at(from, [b, y]), at(to, [b, y]), at(to, [a, y])], up, (paint::DECK, mat::DECKED));
-        f.piece(&[at(to, [a, y]), at(to, [b, y]), at(to, [b, foot]), at(to, [a, foot])], away, (mul(paint::GILT, 0.8), mat::GILT));
+        // (As wide all along as at its edge.)
+        let ([a, b], [c, d]) = (across(from, y), across(to, y));
+        f.piece(&[a, b, d, c], up, (paint::DECK, mat::DECKED));
+        let [e, g] = across(to, y - RISE);
+        f.piece(&[c, d, g, e], away, (mul(paint::GILT, 0.8), mat::GILT));
         if level < 2 {
-            // (Its edge, a gold strip along it.)
-            f.bar([at(to, [a, y - 0.02]), at(to, [b, y - 0.02])], [0.045, 0.012], [-1.0, 0.0, 0.0], (paint::GILT, mat::GILT));
+            f.bar(across(to, y - 0.02), [0.045, 0.012], [-1.0, 0.0, 0.0], (paint::GILT, mat::GILT));
         }
         from = to;
-    }
-    let end = TREADS[2] + 0.015;
-    let side = [[STEPS_FROM, FLOOR + 0.015], [TREADS[0], FLOOR + 0.015], [end, FLOOR - 1.7 * RISE], [end, GROUND + 0.03], [2.5, GROUND + 0.03], [2.2, FLOOR - 0.16]];
-    for (z, s) in [(a, -1.0), (b, 1.0)] {
-        for z in [z, z + 0.03 * s] {
-            f.piece(&side.map(|[x, y]| at(x, [z, y])), at(2.3, [MIDDLE + 9.0 * s, -1.5]), (paint::FRAME, mat::STONE));
-        }
-    }
-    for w in side[3..].windows(2) {
-        f.piece(&[at(w[0][0], [a, w[0][1]]), at(w[0][0], [b, w[0][1]]), at(w[1][0], [b, w[1][1]]), at(w[1][0], [a, w[1][1]])], at(2.0, [MIDDLE, -9.0]), (paint::BELLY, mat::STONE));
     }
     to.data()
 }

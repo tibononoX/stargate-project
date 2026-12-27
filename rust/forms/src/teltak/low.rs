@@ -70,7 +70,16 @@ pub fn keel_foot() -> Over {
     metres(ruled(smooth(&KEEL), smooth(&KEEL.map(|p| [0.0, p[1], p[2]]))))
 }
 pub fn keel_end() -> Over {
-    metres(ruled(straight(KEEL[7], EDGE[7]), straight(END, EDGE[7])))
+    metres(ruled(straight(KEEL[7], EDGE[7]), straight(end_out(), EDGE[7])))
+}
+/// The strip its foot ends in, up that slope.
+pub fn keel_tail() -> Over {
+    let middle = |p: V3| [0.0, p[1], p[2]];
+    metres(ruled(straight(middle(KEEL[7]), KEEL[7]), straight(END, end_out())))
+}
+/// Where the slope's top is, as far out as the foot's strip.
+fn end_out() -> V3 {
+    mix(END, EDGE[7], KEEL[7][0] / EDGE[7][0])
 }
 /// The underside: before the wing, from the keel out to the side's foot; the step from there in to the wall; along the wall; then aft to the back.
 pub fn fore() -> Over {
@@ -87,7 +96,7 @@ pub fn chin() -> Over {
 }
 /// What closes its outer side, up into the nose's.
 pub fn cheek() -> Over {
-    let foot = [[2.24, -0.76, 2.85], [2.23, -0.93, 3.34], [2.22, -1.2, 3.62], [2.03, -1.14, 4.1], [SIDE[0][0] * 0.78, SIDE[0][1] + 0.1, SIDE[0][2] + 0.95]];
+    let foot = [[2.12, -0.76, 2.85], [2.14, -0.93, 3.34], [2.2, -1.2, 3.62], [2.03, -1.14, 4.1], [SIDE[0][0] * 0.78, SIDE[0][1] + 0.1, SIDE[0][2] + 0.95]];
     metres(ruled(smooth(&foot), smooth(&foot.map(|p| add(p, [-0.2, 0.35, 0.0])))))
 }
 pub fn step() -> Over {
@@ -110,15 +119,15 @@ const BENT: f64 = 0.35;
 pub fn wall() -> Over {
     metres(ruled(smooth(&WALL), smooth(&ledge_in())))
 }
-/// The skid, down: from over the ledge to the ground, from the panel's end to the back corner, its foot a little further out than its top.
+/// The skid, down: from over the ledge to the ground, from the panel's end to the back corner, upright, a hand out from the wall.
 pub fn skid() -> Over {
     let wall = Line::through(&WALL);
-    let (from, to) = (reached(&wall, -2.12), 1.0);
-    let at = move |u: f64, out: f64, y: f64| {
+    let (from, to) = (reached(&wall, -2.2), 1.0);
+    let at = move |u: f64, y: f64| {
         let p = wall.at(from + (to - from) * u);
-        [p[0] + out, y, p[2]]
+        [p[0] + 0.14, y, p[2]]
     };
-    metres(Box::new(move |u, v| mix(at(u, 0.05, GROUND + 0.45), at(u, 0.2, GROUND), v)))
+    metres(Box::new(move |u, v| mix(at(u, GROUND + 0.35), at(u, GROUND), v)))
 }
 pub fn ledge() -> Over {
     metres(ruled(smooth(&ledge_in()), smooth(&ledge_out())))

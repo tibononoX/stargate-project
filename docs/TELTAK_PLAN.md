@@ -49,32 +49,35 @@ the rear shell is one panel: the brow's foot, the side before the wing, the bell
 dark hollows, round at their fore end, a band of works between them, a dark rim. The ribbed skirt hangs to 0.45 under the lip. By the men, some 1.75 m high, the ground is 3 under the measures' zero at 18 m long, which agrees
 with the size taken: 0.25 lower than its keel, on nothing one sees, before the owner's words on its skids.
 
+**To starboard alone** (the owner, 2026-12-27: "The part hiding the hatch/door shouldn't be symmetrical, it should slide only on the right side of the tel'tak as there's no door on the left, so no sliding part on the left
+side besides the normal wings + landing skids"). The hull to port is whole; the brow's seam is drawn there still, as the pictures have it.
+
 **Its landing skids** (the owner, 2026-12-27: "Those vertical "teeth" parts on the rims of the tel'tak are basically its landing skids, they need to come back in when the wings are deployed"). One either side
 under the lip, from the panel's end to the back corner: dark, a row of pale panes let in it, round at their tops, a rail across (S03E07, 37:01, 37:17). As it flies they are up in the hull behind the lip.
 Down, they reach 2.02 under the zero, what it stands on; its keel draws up into its flat belly for it to stand so low (`low::GROUND`, `moves::KEEL`: ours, the show does not show it).
 
 **Its wings slide** (the owner, 2026-12-27: "Tel'Tak wings don't fold, they slide inside, the front part slides in the back/longer part all while the back/longer part slides inside/up the hull"; S03E07,
-37:26 to 37:29 shows it, coming out). The aft half goes up along its own slope, between the lip and the ribbed wall, into the shell: 1.9 in and 1.6 up. The fore half goes 3.7 aft into it at the same time, so the
+37:26 to 37:29 shows it, coming out). The aft half goes up along its own slope, between the lip and the ribbed wall, into the shell: 1.9 in and 1.8 up. The fore half goes 4 aft into it at the same time, so the
 aft one is the thicker, its sheath. Both ways were searched for on the measured shapes (`teltak/moves.rs`: `UP_IN`, `INTO`): once in, all of a wing is within the hull and clear of its rooms.
 
 **Its hatch** (the owner, 2026-12-27: "that hatch is way too big and it should only have one or two steps, the inside's floor should be fairly close the ground, quite low on the ship"): a frame like a coffin,
 six-sided, its shoulders a third of the way down; 0.66 wide at its top, 1.46 at its shoulders, 1.9 high, its middle 1.2 before the zero. It comes straight out of the bay by some 0.9, down to the ground. Four slatted
-leaves shut it, meeting in an X: they draw back into its shoulders, the top and the bottom first, in 1.2 s. The floor is 0.7 m over the ground: two steps, 23 cm each way up, drawn in while it is shut.
+leaves shut it, meeting in an X: they draw back into its shoulders, the top and the bottom first, in 1.2 s. The floor is 0.7 m over the ground: over the frame's own foot two steps up, 30 cm each, drawn in while it is shut.
 
 **Where the show's sets do not fit its ship**: its rooms are taller than the hull is there. Ours are within the hull, their floor as low as its belly lets it, that made 0.1 to 0.3 fuller under them.
 
 **Its inside**, by the shots: from the front, the cockpit; the pod room, where the hatch is; a wall with a door in three leaves, one up, two down; the hold, with the rings' plate in its floor. Gold walls in two tiers
 of signs parted by a ledge, slanting beams of stepped plates, a coffered ceiling, a dark polished floor; pods as tall ribbed cylinders, a thick pipe from the top of each into the wall. Signs and patterns are our own.
 
-**Not known yet**: the hold's aft wall; the belly from straight under; the port side's bay (made as the starboard one, without a hatch).
+**Not known yet**: the hold's aft wall; the belly from straight under.
 
 ## The phases
 
 | Phase | What | Done when | How it stands |
 |---|---|---|---|
 | T1 | Its outside, whole, its underside too, its wings out as in flight; stone, gold, engraved lines, windows; four levels of detail; in the Model Viewer | it lies on the five pictures, and is looked at from every side | A first model, 2026-12-27; the gold's pattern to be put right, panel by panel |
-| T2 | What the owner's next pictures and words correct | the owner says so | In hand, 2026-12-27: the bay and the hatch, then the inside, then the gold |
-| T3 | How it stands on the ground: its wings slid in, its panels drawn back, its hatch open | all go their way through nothing | In hand: its skids, its low floor and its small hatch by the owner's words, 2026-12-27 |
+| T2 | What the owner's next pictures and words correct | the owner says so | In hand, 2026-12-27: their words on the wings, the skids, the hatch and the port side are in; the gold made again in its two patterns |
+| T3 | How it stands on the ground: its wings slid in, its panel drawn back, its hatch open | all go their way through nothing | In hand: its skids, its low floor and its small hatch by the owner's words, 2026-12-27 |
 | T4 | Its inside: the cockpit, the pod room, the hold, their doors, the rings' plate, their light | the plan's rooms, seen | In hand: made again by the shots |
 | T5 | In a world: what is solid of it, where one stands, boarded, walked in and flown as the jumper is | flown from its seat | |
 
