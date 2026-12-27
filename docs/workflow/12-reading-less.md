@@ -43,6 +43,9 @@ Together some 5 % of all cost, a sixth of the "Reading files" row [a guess: the 
 **How it is judged**: two days after, against the two before: characters looked at in the ten answers after a summing up (90,000), lines read again (28 %), pieces over 250 lines (839), and that no more comes back
 to be mended. If the first two have not fallen by a third, it goes.
 
+**Its result** (2026-12-27, the 48 hours to 20:30, against the 72 before it was built; by the same scripts): characters looked at in the ten answers after a summing up **90,000 to 72,000** (a fifth less); lines read again
+**28 % to 23**; pieces over 250 lines 280 a day to 120, a quarter less for the same cost. `piece.mjs` was called 315 times. Better, but not by the third set beforehand: **whether it stays is the owner's to say**.
+
 ## Not to do
 
 - **Rewriting the docs for this**: 2 % of the cost, cut into parts already. What a page is worth is what it says; the owner's rules and the plans stay as they are.
