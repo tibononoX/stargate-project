@@ -3,35 +3,40 @@
 use super::bulkhead::{AT, HALF};
 use super::fit::{Fit, on};
 use super::paint;
-use super::room::{FLOOR, STAIR, STEP, ledge, middle, section};
-use crate::jumper::V3;
+use super::room::{BESIDE, BY, DECK, FLOOR, UP, ledge, middle, section};
 use crate::jumper::mesh::{Corner, How, add, dot, mat, mul, sub, unit};
 use crate::jumper::trig::{cos, sin};
+use crate::jumper::{P2, V3};
 use std::f64::consts::PI;
 
-/// Where its pods stand across it, in the unit; how far fore of the wall their middle is.
-const PODS: [f64; 4] = [-1.19, -0.82, -0.28, 0.045];
-const OUT: f64 = 0.37;
+/// Where its pods stand either side of the door, from the ship's middle, in the unit; how far fore of the wall their middle is; how much larger than told they are: some 2.2 m high.
+const PODS: P2 = [0.86, 1.34];
+const OUT: f64 = 0.45;
+const LARGE: f64 = 1.25;
+/// Where the post beside them is.
+const POST: f64 = 1.70;
 
 pub fn pod_room(f: &Fit) {
     let from = AT + HALF;
-    for x in PODS {
-        pod(f, on(1.0, [x, FLOOR, from + OUT]));
-    }
     for side in [1.0, -1.0] {
-        // (The hatch's doorway parts the starboard one: over its shoulders it goes on.)
-        ledge(f, side, [from, if side > 0.0 { STAIR } else { 0.56 }]);
-        if side < 0.0 {
-            ledge(f, side, [1.84, STAIR]);
+        for x in PODS {
+            let foot = on(side, [x, FLOOR, from + OUT]);
+            let large = f.to.elsewhere(move |p| add(foot, mul(sub(p, foot), LARGE)), |n| n);
+            pod(&Fit { to: &large, level: f.level }, foot);
         }
-        f.beam([on(side, [1.13, FLOOR + 0.045, 2.20]), on(side, [0.66, 0.24, 1.16])], [0.30, 0.34], false);
+        // (The hatch's doorway parts it, and the alcove's across from it.)
+        for w in [[from, BESIDE - 0.01], [BESIDE + 0.01, 0.31], [1.85, DECK - 0.01]] {
+            ledge(f, side, w);
+        }
+        // From the deck by the stair, leaning aft up to the ceiling.
+        let at = on(side, [1.25, UP, 2.44]);
+        f.block((at, [0.19, 0.27]), (add(at, [0.0, 0.17, 0.0]), [0.17, 0.25]), (paint::GILT, mat::GILT));
+        f.beam([on(side, [1.25, UP + 0.045, 2.44]), on(side, [0.80, 0.84, 1.42])], [0.30, 0.34], false);
         ceiling(f, side);
-    }
-    // A post between the two pairs, an arch over it to the ceiling.
-    let post = |y: f64| on(1.0, [-0.55, y, from]);
-    f.plated([post(FLOOR), post(0.03)], [0.24, 0.12], [0.0, 0.0, 1.0]);
-    for w in [[[-0.55, 0.01, from], [-0.55, 0.32, from + 0.40]], [[-1.46, -0.63, from], [-1.46, FLOOR, from]]] {
-        f.plated(w.map(|p| on(1.0, p)), [0.24, 0.12], [0.0, -0.4, 1.0]);
+        // A post beside the pods, an arch over it along the wall as that leans in.
+        let post = |y: f64| on(side, [POST, y, from]);
+        f.plated([post(FLOOR), post(-0.10)], [0.24, 0.12], [0.0, 0.0, 1.0]);
+        f.plated([on(side, [POST, -0.12, from]), on(side, [1.40, 0.42, from + 0.40])], [0.24, 0.12], [-0.4 * side, -0.4, 1.0]);
     }
     by_the_hatch(f);
 }
@@ -44,11 +49,10 @@ fn ceiling(f: &Fit, side: f64) {
     };
     let down = [0.0, -1.0, 0.0];
     for t in [0.04, 0.96] {
-        f.plated([at(t, from, 0.0), at(t, 1.4, 0.0)], [0.16, 0.09], down);
-        f.plated([at(t, 1.4, 0.0), at(t, STEP, 0.0)], [0.16, 0.09], down);
+        f.plated([at(t, from, 0.0), at(t, DECK, 0.0)], [0.16, 0.09], down);
     }
     let many = 4;
-    let z = |k: f64| from + (STEP - from) * k / f64::from(many);
+    let z = |k: f64| from + (DECK - from) * k / f64::from(many);
     for k in 1..many {
         f.plated([at(0.08, z(f64::from(k)), 0.0), at(0.92, z(f64::from(k)), 0.0)], [0.16, 0.09], down);
     }
@@ -62,18 +66,18 @@ fn ceiling(f: &Fit, side: f64) {
             f.piece(&c, seen, (mul(paint::ROOM, 0.7), mat::ROOM));
         }
         let lamp = [[0.46, 0.44], [0.54, 0.44], [0.54, 0.56], [0.46, 0.56]].map(|[t, s]| at(t, z(k + s), 0.037));
-        f.piece(&lamp, seen, (paint::LIT, mat::LIT));
+        f.board(&lamp, seen, (paint::LIT, mat::LIT));
     }
 }
 /// On the wall aft of the hatch: what opens it.
 fn by_the_hatch(f: &Fit) {
-    let wall = on(-1.0, [1.48, -1.10, 0.36]);
+    let wall = on(-1.0, [BY, -1.10, 0.23]);
     let at = |x: f64, y: f64, z: f64| add(wall, [x, y, z]);
     f.piece(&[at(0.03, -0.2, -0.12), at(0.03, -0.2, 0.12), at(0.03, 0.14, 0.12), at(0.03, 0.14, -0.12)], middle(1.0), (paint::GILT, mat::GILT));
     for k in 0..6 {
         let (y, z) = (-0.13 + 0.09 * f64::from(k / 2), -0.045 + 0.09 * f64::from(k % 2));
         let c = [[-0.028, -0.026], [0.028, -0.026], [0.028, 0.026], [-0.028, 0.026]].map(|[a, b]| at(0.036, y + b, z + a));
-        f.piece(&c, middle(1.0), if k == 5 { (paint::RED, mat::LIT) } else { (paint::ROOM, mat::ROOM) });
+        f.board(&c, middle(1.0), if k == 5 { (paint::RED, mat::LIT) } else { (paint::ROOM, mat::ROOM) });
     }
 }
 
@@ -87,9 +91,9 @@ fn strip(f: &Fit, a: &Ring, b: &Ring, paint: (V3, f64)) {
 }
 /// An escape pod, m, its foot's middle given: a tall ribbed cylinder on a flared foot, a slab behind it on another; a thick ribbed pipe from its head back to that.
 fn pod(f: &Fit, foot: V3) {
-    let steel = (paint::POD, mat::ROOM);
-    let groove = (mul(paint::POD, 0.3), mat::ROOM);
-    let base = (mul(paint::POD, 0.85), mat::ROOM);
+    let steel = (paint::POD, mat::STEEL);
+    let groove = (mul(paint::POD, 0.3), mat::STEEL);
+    let base = (mul(paint::POD, 0.85), mat::STEEL);
     f.block((foot, [0.23, 0.25]), (add(foot, [0.0, 0.3, 0.0]), [0.165, 0.18]), base);
     let slab = add(foot, [0.0, 0.0, -0.33]);
     f.block((slab, [0.2, 0.13]), (add(slab, [0.0, 0.34, 0.0]), [0.15, 0.075]), base);
@@ -130,7 +134,7 @@ fn pod(f: &Fit, foot: V3) {
     // What is lit at its head, a warm band in its front.
     let lit = add(foot, [0.0, 0.28 + long * 0.93, wide(0.93) + 0.004]);
     let c = [[-0.05, -0.05], [0.05, -0.05], [0.035, 0.05], [-0.035, 0.05]].map(|[x, y]| add(lit, [x, y, 0.0]));
-    f.piece(&c, add(lit, [0.0, 0.0, 1.0]), (paint::LIT, mat::LIT));
+    f.board(&c, add(lit, [0.0, 0.0, 1.0]), (paint::LIT, mat::LIT));
 }
 /// How high over its head its pipe begins; how thick that is, and in its grooves.
 const PIPE: [f64; 3] = [0.02, 0.135, 0.118];

@@ -18,7 +18,7 @@ pub fn placed(p: V3) -> V3 {
     [p[0] * SCALE, (p[1] - FOOT) * SCALE, (p[2] - MIDDLE) * SCALE]
 }
 /// A place told in m, back in the pictures' unit.
-pub(super) fn told(p: V3) -> V3 {
+pub fn told(p: V3) -> V3 {
     [p[0] / SCALE, p[1] / SCALE + FOOT, p[2] / SCALE + MIDDLE]
 }
 pub(super) fn metres(over: Over) -> Over {
@@ -28,54 +28,65 @@ pub(super) fn metres(over: Over) -> Over {
 /// The rear shell's front edge, from the ridge down to the band.
 const FRONT: [V3; 15] = [
     [0.0, 2.9, 1.98],
-    [0.23, 2.87, 1.66],
-    [0.46, 2.77, 1.33],
-    [0.66, 2.62, 1.06],
-    [0.87, 2.4, 0.83],
-    [1.09, 2.12, 0.62],
-    [1.31, 1.77, 0.43],
-    [1.52, 1.43, 0.27],
-    [1.75, 1.02, 0.09],
-    [2.0, 0.62, -0.13],
-    [2.28, 0.26, -0.39],
-    [2.56, -0.05, -0.68],
-    [2.86, -0.34, -0.99],
-    [3.22, -0.68, -1.34],
+    [0.223, 2.891, 1.636],
+    [0.454, 2.795, 1.318],
+    [0.671, 2.624, 1.055],
+    [0.88, 2.389, 0.832],
+    [1.081, 2.109, 0.64],
+    [1.309, 1.75, 0.443],
+    [1.511, 1.417, 0.276],
+    [1.75, 1.031, 0.077],
+    [2.004, 0.647, -0.144],
+    [2.287, 0.269, -0.405],
+    [2.561, -0.051, -0.674],
+    [2.856, -0.355, -0.972],
+    [3.216, -0.692, -1.34],
     [3.58, -1.03, -1.7],
 ];
 /// The gold band's upper edge, from there aft; the lip under it; the ridge from the top down to the back corner.
-const BAND: [V3; 7] = [[3.58, -1.03, -1.7], [3.86, -1.04, -2.62], [4.19, -1.04, -3.61], [4.45, -1.04, -4.68], [4.6, -1.04, -5.7], [4.65, -1.03, -6.7], [4.63, -1.03, -7.66]];
-pub(super) const LIP: [V3; 7] = [[4.1, -1.6, -2.07], [4.35, -1.62, -3.0], [4.6, -1.63, -4.03], [4.86, -1.63, -5.07], [5.0, -1.62, -6.1], [5.02, -1.62, -7.1], [4.92, -1.62, -8.03]];
-const RIDGE: [V3; 8] =
-    [[0.0, 5.6, -3.88], [0.8, 4.46, -4.57], [1.5, 3.5, -5.13], [2.07, 2.78, -5.52], [2.85, 1.72, -6.1], [3.6, 0.62, -6.72], [4.2, -0.32, -7.26], [4.63, -1.03, -7.66]];
+const BAND: [V3; 7] =
+    [[3.58, -1.03, -1.7], [3.883, -1.039, -2.612], [4.181, -1.042, -3.614], [4.437, -1.04, -4.684], [4.6, -1.037, -5.699], [4.667, -1.033, -6.695], [4.63, -1.03, -7.66]];
+pub(super) const LIP: [V3; 7] =
+    [[4.1, -1.6, -2.07], [4.343, -1.621, -2.998], [4.614, -1.63, -4.027], [4.85, -1.628, -5.076], [4.998, -1.623, -6.101], [5.027, -1.619, -7.094], [4.92, -1.62, -8.03]];
+const RIDGE: [V3; 8] = [
+    [0.0, 5.6, -3.88],
+    [0.846, 4.475, -4.539],
+    [1.547, 3.514, -5.096],
+    [2.072, 2.779, -5.518],
+    [2.816, 1.711, -6.127],
+    [3.561, 0.609, -6.747],
+    [4.178, -0.328, -7.271],
+    [4.63, -1.03, -7.66],
+];
 /// The brow's front edge, from its middle down to the hinge; its middle, from under the shell to that edge.
 const BROW: [V3; 13] = [
     [0.0, 1.72, 4.5],
-    [0.2, 1.66, 4.42],
-    [0.45, 1.5, 4.17],
-    [0.75, 1.22, 3.8],
-    [1.05, 0.93, 3.5],
-    [1.35, 0.65, 3.23],
-    [1.65, 0.32, 3.0],
-    [1.95, 0.03, 2.76],
-    [2.28, -0.3, 2.45],
-    [2.68, -0.65, 2.19],
-    [3.15, -1.03, 1.86],
-    [3.5, -1.35, 1.54],
+    [0.163, 1.648, 4.371],
+    [0.425, 1.494, 4.144],
+    [0.768, 1.224, 3.819],
+    [1.069, 0.936, 3.522],
+    [1.352, 0.641, 3.249],
+    [1.645, 0.331, 2.981],
+    [1.935, 0.032, 2.737],
+    [2.287, -0.308, 2.464],
+    [2.675, -0.654, 2.184],
+    [3.1405, -1.034, 1.855],
+    [3.527, -1.334, 1.562],
     [3.83, -1.57, 1.3],
 ];
-const BROW_MIDDLE: [V3; 6] = [[0.0, 2.6, 1.98], [0.0, 2.54, 2.48], [0.0, 2.39, 3.16], [0.0, 2.17, 3.71], [0.0, 1.92, 4.2], [0.0, 1.72, 4.5]];
+const BROW_MIDDLE: [V3; 6] = [[0.0, 2.6, 1.98], [0.0, 2.544, 2.481], [0.0, 2.386, 3.158], [0.0, 2.173, 3.714], [0.0, 1.918, 4.196], [0.0, 1.72, 4.5]];
 const BROW_FOOT: V3 = [4.05, -1.6, -2.1];
 /// The wing: its front edge out from the hinge, its lower edge aft, the seam between its two leaves, its aft edge back to the corner.
-const WING_FRONT: [V3; 7] = [[3.86, -1.83, 1.57], [4.25, -2.03, 1.29], [4.71, -2.28, 1.0], [5.1, -2.48, 0.84], [5.42, -2.68, 0.83], [5.64, -2.86, 0.98], [5.8, -3.05, 1.07]];
-const WING_FOOT: [V3; 5] = [[5.8, -3.05, 1.07], [5.83, -3.17, 0.5], [5.8, -3.25, -0.8], [5.82, -3.27, -2.0], [5.85, -3.28, -2.98]];
-const WING_SEAM: [V3; 6] = [[4.1, -1.62, -2.1], [4.5, -1.83, -2.38], [4.99, -2.19, -2.68], [5.43, -2.56, -2.91], [5.7, -2.93, -2.98], [5.85, -3.28, -2.98]];
-const WING_AFT: [V3; 6] = [[5.85, -3.28, -3.04], [5.88, -3.05, -3.9], [5.66, -2.8, -5.2], [5.46, -2.42, -6.26], [5.28, -2.06, -7.0], [4.95, -1.7, -7.85]];
+const WING_FRONT: [V3; 7] =
+    [[3.86, -1.83, 1.57], [4.251, -2.031, 1.296], [4.708, -2.278, 0.992], [5.096, -2.481, 0.84], [5.417, -2.674, 0.851], [5.649, -2.872, 0.96], [5.8, -3.05, 1.07]];
+const WING_FOOT: [V3; 5] = [[5.8, -3.05, 1.07], [5.817, -3.161, 0.498], [5.813, -3.26, -0.798], [5.811, -3.263, -2.001], [5.85, -3.28, -2.98]];
+const WING_SEAM: [V3; 6] = [[4.1, -1.62, -2.1], [4.495, -1.844, -2.376], [4.996, -2.173, -2.687], [5.429, -2.566, -2.903], [5.697, -2.934, -2.984], [5.85, -3.28, -2.98]];
+const WING_AFT: [V3; 6] = [[5.85, -3.28, -3.04], [5.84, -3.097, -3.908], [5.696, -2.76, -5.194], [5.468, -2.406, -6.255], [5.249, -2.102, -7.009], [4.95, -1.7, -7.85]];
 /// The side before the wing, under the brow: its seam with the nose, its lower edge back to the hinge, where it goes in under the brow.
-pub(super) const SIDE_SEAM: [V3; 5] = [[2.28, -0.3, 1.9], [2.28, -0.63, 2.41], [2.28, -0.76, 2.85], [2.28, -0.93, 3.34], [2.28, -1.21, 3.59]];
+pub(super) const SIDE_SEAM: [V3; 5] = [[2.28, -0.3, 1.9], [2.28, -0.635, 2.407], [2.28, -0.751, 2.854], [2.28, -0.936, 3.337], [2.28, -1.21, 3.59]];
 /// How far under that side's fore edge the nose goes on.
 pub(super) const LAPS: f64 = 0.10;
-const SIDE_FOOT: [V3; 6] = [[2.28, -1.21, 3.59], [2.54, -1.32, 2.97], [2.94, -1.47, 2.5], [3.32, -1.63, 2.12], [3.6, -1.76, 1.83], [3.86, -1.83, 1.57]];
+const SIDE_FOOT: [V3; 6] = [[2.28, -1.21, 3.59], [2.549, -1.314, 2.972], [2.93, -1.476, 2.498], [3.317, -1.636, 2.118], [3.613, -1.748, 1.834], [3.86, -1.83, 1.57]];
 const SIDE_IN: [V3; 4] = [[2.28, -0.3, 1.9], [2.85, -0.97, 1.5], [3.3, -1.5, 1.0], [3.62, -1.76, 0.8]];
 /// The nose, a section every so far from its tip aft: how far along, its half width at its rim, how high that is, its top, its foot, how square it is over its rim and
 /// under it (1: straight from one to the other, 2: an ellipse). Its sides go straight down from its canopy to a rim low on it, flat underneath; under its canopy its top is not there.
@@ -84,15 +95,15 @@ const NOSE: [[f64; 7]; 13] = [
     [7.97, 0.42, -0.50, -0.39, -0.575, 2.0, 2.0],
     [7.86, 0.79, -0.625, -0.275, -0.70, 2.0, 2.3],
     [7.6, 0.95, -0.715, -0.165, -0.828, 2.0, 2.4],
-    [7.1, 1.185, -0.76, -0.048, -0.912, 2.0, 2.4],
-    [6.7, 1.32, -0.80, 0.03, -0.955, 2.0, 2.6],
-    [6.2, 1.474, -0.895, 0.21, -0.989, 1.596, 3.0],
-    [5.6, 1.691, -0.96, 0.747, -1.04, 1.154, 3.4],
-    [5.0, 1.878, -1.033, 1.447, -1.113, 1.015, 3.4],
-    [4.4, 2.054, -1.113, 1.282, -1.193, 1.175, 3.4],
-    [3.7, 2.253, -1.213, 1.342, -1.293, 1.257, 3.4],
-    [2.7, 2.47, -1.32, 1.105, -1.40, 1.541, 3.4],
-    [1.4, 2.47, -1.32, 1.105, -1.40, 1.541, 3.4],
+    [7.1, 1.185, -0.76, -0.062, -0.912, 2.0, 2.4],
+    [6.7, 1.32, -0.80, 0.025, -0.955, 2.0, 2.6],
+    [6.2, 1.474, -0.895, 0.204, -0.989, 1.596, 3.0],
+    [5.6, 1.691, -0.96, 0.736, -1.04, 1.154, 3.4],
+    [5.0, 1.878, -1.033, 1.412, -1.113, 1.015, 3.4],
+    [4.4, 2.054, -1.113, 1.251, -1.193, 1.175, 3.4],
+    [3.7, 2.253, -1.213, 1.209, -1.293, 1.257, 3.4],
+    [2.7, 2.47, -1.32, 0.942, -1.40, 1.541, 3.4],
+    [1.4, 2.47, -1.32, 0.942, -1.40, 1.541, 3.4],
 ];
 /// How much closer its net is towards its tip, where it bends the most.
 pub const TO_TIP: f64 = 1.5;
@@ -103,12 +114,12 @@ const KEPT: usize = 12;
 const ROOF_FORE: V3 = [0.0, 0.852, 6.07];
 const ROOF_AFT: V3 = [0.0, 1.886, 2.94];
 const ROOF_OUT: V3 = [0.738, 0.803, 5.13];
-const ROOF_OUT_AFT: V3 = [0.936, 1.244, 2.7];
+const ROOF_OUT_AFT: V3 = [0.99, 1.244, 2.7];
 const POINT: V3 = [0.0, -0.148, 7.667];
-const SHIELD_OUT: V3 = [0.517, 0.077, 6.813];
-const SHIELD_LOW: V3 = [0.579, -0.038, 6.693];
+const SHIELD_OUT: V3 = [0.5, 0.07, 6.807];
+const SHIELD_LOW: V3 = [0.582, -0.037, 6.694];
 const SIDE_LOW: V3 = [1.299, 0.032, 4.405];
-const SIDE_LOW_AFT: V3 = [1.835, 0.24, 1.91];
+const SIDE_LOW_AFT: V3 = [1.726, 0.181, 1.888];
 /// Port's half of the windshield, set back under its roof's edge: its top and its foot by the post, its foot and its top outward, all in one plane; its foot's middle.
 const PANE: [V3; 4] = [[0.039, 0.555, 6.037], [0.078, 0.29, 6.683], [0.457, 0.20, 6.579], [0.527, 0.608, 5.476]];
 const PANE_FOOT: V3 = [0.0, 0.308, 6.704];
@@ -316,15 +327,14 @@ pub fn framing() -> [(Vec<V3>, V3); 5] {
     ]
     .map(|(c, to)| (c.into_iter().map(placed).collect(), placed(to)))
 }
-pub fn side_fore() -> Over {
-    flat(SHIELD_OUT, ROOF_OUT, SHIELD_LOW, SIDE_LOW)
-}
-pub fn side_aft() -> Over {
-    flat(ROOF_OUT, ROOF_OUT_AFT, SIDE_LOW, SIDE_LOW_AFT)
+/// Its side's two plates, each flat, with the window in it: their corners, m, the top's and then the foot's, a window's each beside its plate's. They meet in one line, from
+/// the roof's corner down to the nose.
+pub fn sides() -> [[[V3; 4]; 2]; 2] {
+    [[[SHIELD_OUT, ROOF_OUT, SIDE_LOW, SHIELD_LOW], SIDE_PANE], [[ROOF_OUT, ROOF_OUT_AFT, SIDE_LOW_AFT, SIDE_LOW], SIDE_PANE_AFT]].map(|plate| plate.map(|c| c.map(placed)))
 }
 pub fn apron() -> Over {
     // (Its aft end's outward, for the pod room is within, and lower, as the nose falls away there.)
-    let foot = |p: V3| add(p, if p == SIDE_LOW_AFT { [0.14, -0.5, -0.1] } else { [-0.05 * p[0].min(1.0), -0.12, -0.03] });
+    let foot = |p: V3| add(p, if p == SIDE_LOW_AFT { [0.16, -0.2, -0.1] } else { [-0.05 * p[0].min(1.0), -0.12, -0.03] });
     metres(Box::new(move |u, v| {
         let line = [POINT, SHIELD_LOW, SIDE_LOW, SIDE_LOW_AFT];
         let k = if u < 0.2 {
@@ -339,7 +349,7 @@ pub fn apron() -> Over {
     }))
 }
 /// Where the nose is open under the canopy, for the room: a hand's breadth within its foot, then under the brow, as far aft as the nose goes.
-pub const OPEN: [V3; 6] = [[0.0, -0.11, 7.45], [0.44, 0.0, 6.70], [1.2, 0.13, 4.43], [1.46, 0.24, 3.2], [1.60, 0.12, 2.58], [2.1, -0.4, 2.44]];
+pub const OPEN: [V3; 6] = [[0.0, -0.11, 7.45], [0.52, -0.02, 6.70], [1.21, 0.02, 4.43], [1.45, 0.09, 3.2], [1.56, 0.12, 2.58], [2.1, -0.4, 2.44]];
 /// And under the side and the hull: from there down the seam with the side before the wing, `LAPS` aft of it, in along its foot, then fore within the pan, over which the cockpit's floor is.
 pub const OPEN_LOW: [V3; 11] = [
     [2.23, -0.55, 2.31],
@@ -354,24 +364,24 @@ pub const OPEN_LOW: [V3; 11] = [
     [0.30, -0.98, 6.4],
     [0.0, -0.98, 6.43],
 ];
-/// The side's windows' corners: the narrow one, the four-cornered one behind it.
-pub const SIDE_PANE: [V3; 4] = [[0.59, 0.143, 6.355], [0.78, 0.663, 5.16], [1.137, 0.188, 4.679], [0.732, 0.097, 6.299]];
-pub const SIDE_PANE_AFT: [V3; 4] = [[0.813, 0.764, 4.879], [1.25, 0.196, 4.278], [1.454, 0.278, 2.872], [0.813, 1.028, 3.543]];
+/// The side's windows' corners, in its plates' planes, the top's fore and aft, the foot's aft and fore: the narrow one, the four-cornered one behind it.
+const SIDE_PANE: [V3; 4] = [[0.611, 0.152, 6.362], [0.786, 0.665, 5.162], [1.142, 0.19, 4.681], [0.671, 0.071, 6.279]];
+const SIDE_PANE_AFT: [V3; 4] = [[0.807, 0.769, 4.879], [0.944, 1.009, 3.553], [1.474, 0.28, 2.875], [1.236, 0.197, 4.276]];
 /// The nose's gold: its upper line, then aft along the seam with the side before the wing; its foot, along the nose's rim.
 pub const NOSE_GOLD: [V3; 9] = [
     [1.298, -0.642, 6.795],
-    [1.413, -0.682, 6.2],
-    [1.526, -0.708, 5.6],
-    [1.639, -0.712, 5.0],
-    [1.823, -0.693, 4.4],
-    [1.974, -0.673, 3.8],
-    [2.131, -0.646, 3.2],
-    [2.19, -0.635, 2.9],
+    [1.387, -0.687, 6.194],
+    [1.515, -0.707, 5.598],
+    [1.665, -0.708, 5.006],
+    [1.828, -0.694, 4.4],
+    [1.983, -0.672, 3.801],
+    [2.117, -0.647, 3.197],
+    [2.171, -0.636, 2.897],
     [2.24, -0.62, 2.36],
 ];
 pub const NOSE_SEAM: [V3; 4] = [[2.24, -0.62, 2.36], [2.25, -0.76, 2.82], [2.23, -0.93, 3.30], [2.262, -1.205, 3.57]];
 pub const NOSE_FOOT: [V3; 7] =
-    [[2.262, -1.205, 3.57], [2.054, -1.10, 4.4], [1.878, -1.02, 5.0], [1.691, -0.95, 5.6], [1.474, -0.885, 6.2], [1.38, -0.835, 6.5], [1.336, -0.80, 6.70]];
+    [[2.262, -1.205, 3.57], [2.041, -1.104, 4.397], [1.87, -1.028, 4.999], [1.69, -0.95, 5.599], [1.499, -0.868, 6.205], [1.401, -0.827, 6.505], [1.336, -0.8, 6.7]];
 /// Where its blue tip ends: from its top's middle out and aft to its rim, then under it.
 pub const NOSE_BLUE: [V3; 13] = [
     [0.0, -0.165, 7.6],

@@ -37,7 +37,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let over = |at| Some(p.high(p.globe.from_map(at))).filter(|h| m.map.kit.no_water > 0.5 || *h >= 0.0);
         let there = sights(&m.plan, &m.map, &m.planes, &over);
         let mut land = Land::new(m.map.size, None, Crew(Some(&pool)));
-        let round = Panorama::new(&p, &mut land, &there, Some(AHEAD)).ok_or_else(|| format!("seed {seed}: its land cannot be read"))?;
+        let round = Panorama::new(&p, &mut land, &there, AHEAD).ok_or_else(|| format!("seed {seed}: its land cannot be read"))?;
         let v = round.view(0.0);
         lap(2);
         let (place, told) = (&p.gate.place, v.parts.map(|v| format!("{v:.2}")).join("\t"));

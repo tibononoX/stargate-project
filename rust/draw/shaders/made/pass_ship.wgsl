@@ -1,95 +1,7 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls/ship, made/flora, made/globe, metal, ship, teltak
+//! uses: falls/ship, made/flora, made/globe, metal, ship, teltak_lit
 
 var<private> v_at: vec3f;
-
-// The Tel'tak's inside: its lamps' light, the day's through its windshield and its open hatch, the sun's where it falls in.
-fn teltakIn_(mat: i32, col_in: vec3f, n_in: vec3f, slope: vec3f, px: f32) -> vec3f {
-  var col: vec3f = col_in;
-  if (mat == 28) {
-    // (Lit by itself: out, as what is by it.)
-    let power: f32 = select(shp.u_power.y, shp.u_power.x, v_hull.z > 4.95);
-    return seen__ship(reflects(col) * (0.15 * open__ship(n_in) + vec3f(3000.0 * min(power, 2.0) * shp.u_cd)), 1.0);
-  }
-  var gloss: f32 = 0.05;
-  var rough: f32 = 0.5;
-  if (mat == 25) {
-    gloss = 0.5;
-    rough = 0.1;
-  }
-  if (mat == 26) {
-    gloss = 0.55;
-  }
-  var n: vec3f = metalOut_(n_in, slope * rough);
-  if (mat == 27) {
-    let high: f32 = script_(v_local_ship.xy, px);
-    // (Its strokes stand out: the light catches on their sides.)
-    let e: f32 = max(0.004, 0.7 * px);
-    let lean: vec2f = vec2f(script_(v_local_ship.xy + vec2f(e, 0.0), px), script_(v_local_ship.xy + vec2f(0.0, e), px)) - high;
-    n = normalize(n - 0.55 * smoothstep(0.03, 0.008, px) * leans_(v_local_ship.xy, lean));
-    gloss = 0.25 + 0.35 * high;
-    col *= mix(0.50, 1.05, high);
-  }
-  let v: vec3f = normalize(shp.u_shipEye - v_world);
-  let day: f32 = min(dayIn_(v_hull, n, vec3f(0.0, 4.88, 9.79), 2.2) + shp.u_door * select(dayIn_(v_hull, n, vec3f(-2.86, 3.06, 3.10), 2.4), 0.0, v_hull.z < 0.198), 1.0);
-  let nl: f32 = dot(n, fallsShip_().to);
-  var sun: f32 = 0.0;
-  if (nl > 0.0) {
-    sun = nl * sunny_ship(v_hull, n) * sunShip_;
-  }
-  let own: RoomLit_ = roomLit_(v_hull, n, v, shp.u_power.yx);
-  let lamp: f32 = 318.3098861837907 * shp.u_cd;
-  var back: vec3f = vec3f(0.0);
-  if (mat == 25) {
-    // (The floor, polished: the open hatch lies in it, the more the flatter one looks.)
-    let flat_: f32 = 1.0 - max(dot(n, v), 0.0);
-    let to: vec3f = reflect(-v, n);
-    back = open__ship(to) * shp.u_door * hatchBack_(v_hull, to) * (0.01 + 0.14 * flat_ * flat_ * flat_);
-  }
-  let lit: vec3f = back + reflects(col) * (open__ship(n) * day + fallsShip_().direct * sun + own.falls * lamp + lamps_(n));
-  return seen__ship(lit + gloss * own.shines * lamp * mix(vec3f(0.3), reflects(col) * 2.0, select(1.0, 0.0, mat == 25)), 1.0);
-}
-// A lean told along a face's own two ways, as one of the ship's.
-fn leans_(l: vec2f, lean: vec2f) -> vec3f {
-  let lx: vec2f = dpdx(l);
-  let ly: vec2f = dpdy(l);
-  let turned: f32 = lx.x * ly.y - lx.y * ly.x;
-  let one: f32 = select(1.0 / turned, 0.0, abs(turned) < 1e-14);
-  return ((dpdx(v_at) * ly.y - dpdy(v_at) * lx.y) * lean.x + (dpdy(v_at) * lx.x - dpdx(v_at) * ly.x) * lean.y) * one;
-}
-// Its hull, its gold and its signs as the light falls on them, or its inside.
-fn teltak_(mat: i32, col_in: vec3f, n_in: vec3f) -> vec3f {
-  let px: f32 = pixel();
-  let stone: HullStone_ = hullStone_(v_at, px);
-  if (mat >= 24 && mat != 29) {
-    return teltakIn_(mat, col_in * mix(vec3f(1.0), stone.tone, 0.5), n_in, stone.slope, px);
-  }
-  let n: vec3f = metalOut_(n_in, stone.slope);
-  var col: vec3f = col_in;
-  if (mat == 21) {
-    // (A wall, darker to its foot.)
-    if (v_how_ship.y < -0.5) {
-      col *= mix(0.5, 0.95, clamp(v_local_ship.y / max(v_local_ship.w, 1e-4), 0.0, 1.0));
-    }
-    return paint_ship(col * stone.tone, n, 1.0);
-  }
-  // (What is laid on its hull is told in the pictures' unit.)
-  let l: vec2f = v_local_ship.xy;
-  let fine: f32 = px / 1.32;
-  if (mat == 23) {
-    return paint_ship(mix(vec3f(0.05, 0.055, 0.07), col, signs_(l, fine)), n, 1.0);
-  }
-  var g: Inlay_;
-  if (mat == 29) {
-    g = leaded_(l, fine);
-  } else {
-    g = inlay_(l, fine);
-  }
-  let leans: vec3f = normalize(n + leans_(l, g.lean));
-  col = mix(col * g.tone * mix(vec3f(1.0), stone.tone, 0.6), vec3f(0.10, 0.085, 0.06), 0.88 * g.groove);
-  // (Metal: the light of the strongest and of the sky in it, coloured as it is.)
-  return paint_ship(col, leans, 1.8 * (1.0 - g.groove));
-}
 
 fn main_() {
   if (shp.u_pass == 1 || shp.u_pass == 3) {
@@ -138,7 +50,7 @@ fn main_() {
     o = vec4f(seen__ship(seen_ship * mirror + reflects(col) * (open__ship(n) + besideShip_(n) + lamps_(n)) * tint * (1.0 - mirror), shows), shows);
     return;
   }
-  // (The Tel'tak's: teltak.wgsl.)
+  // (The Tel'tak's: teltak_lit.wgsl.)
   if (mat >= 21) {
     o = vec4f(teltak_(mat, col, n), 1.0);
     return;

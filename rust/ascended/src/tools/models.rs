@@ -65,7 +65,7 @@ impl Tab for Models {
             },
             Part {
                 name: "The Tel'tak",
-                does: "Its wings out, it flies; set down, they slide up into it, the fore half into the aft one, and it stands on its skids, which draw up into it as it flies. Its hatch, to starboard, comes out, two steps down to the ground; inside, its hold has a door. The game has it nowhere yet: only here.",
+                does: "Its wings out, it flies; set down, they slide up into it, the fore half into the aft one, and it stands on its skids, which draw up into it as it flies. Its hatch, to starboard, comes out as it is opened, then its leaves part; it goes back in before its wings come out. Inside, its hold has a door. The game has it nowhere yet: only here.",
             },
             Part { name: "Level", does: "The ship's level of detail: by its size on the screen, as in the game, or one of its four, whatever its size." },
             Part { name: "The gate", does: "Its chevrons lit, the ninth its top one; its ring turned; its top chevron's parts slid as it locks. The Rust game has no iris yet." },

@@ -10,7 +10,7 @@ use crate::jumper::{P2, V3};
 use std::f64::consts::PI;
 
 /// Where its middle is along the ship, in the unit.
-const AT: f64 = 4.36;
+const AT: f64 = 4.52;
 /// Half its outline seen from behind: how wide so high, its foot, its corner, its top. Where its border begins.
 const FOOT: P2 = [0.68, 0.0];
 const CORNER: P2 = [0.64, 0.50];
@@ -33,7 +33,7 @@ fn aft(x: f64) -> f64 {
 }
 /// A flat face of boards one over another, dark between them: its outline by its own two ways, where a place of it is, so far out of it.
 fn clad(f: &Fit, outline: &[P2], at: &dyn Fn(P2, f64) -> V3, seen: V3) {
-    let lay = |of: &[P2], out: &dyn Fn(P2) -> f64, paint: (V3, f64)| f.piece(&of.iter().map(|q| at(*q, out(*q))).collect::<Vec<_>>(), seen, paint);
+    let lay = |of: &[P2], out: &dyn Fn(P2) -> f64, paint: (V3, f64)| f.board(&of.iter().map(|q| at(*q, out(*q))).collect::<Vec<_>>(), seen, paint);
     if f.level > 1 {
         return lay(outline, &|_| 0.0, gold());
     }
@@ -66,7 +66,15 @@ pub fn console(f: &Fit) {
         clad(f, &[[0.0, 0.0], [1.0, 0.0], [1.0, CORNER[1]], [0.0, CORNER[1]]], &end, up(9.0 * s, 0.3, 0.0));
         f.bent([end([0.0, CORNER[1]], 0.0), end([1.0, CORNER[1]], 0.0), end([1.0, TOP[1]], 0.0), end([0.0, TOP[1]], 0.0)], up(9.0 * s, 9.0, 0.0), gold());
         let (x, h, d) = (TOP[0], TOP[1], 0.016);
-        f.piece(&[up(0.0, h, aft(0.0) - d), up(s * x, h, aft(x) - d), up(s * x, h, FORE + d), up(0.0, h, FORE + d)], up(0.0, 50.0, 0.0), gold());
+        for t in [0.0, 1.0].into_iter().filter(|_| s > 0.0) {
+            // (Its top, whole from end to end; fore, and aft where it goes to a point.)
+            let c = if t > 0.0 {
+                [up(-x, h, aft(x) - d), up(x, h, aft(x) - d), up(x, h, FORE + d), up(-x, h, FORE + d)]
+            } else {
+                [up(0.0, h, aft(0.0) - d), up(x, h, aft(x) - d), up(0.0, h, aft(x) - d), up(-x, h, aft(x) - d)]
+            };
+            f.piece(&c, up(0.0, 50.0, 0.0), gold());
+        }
         prow(f, at, s);
     }
     let slab = up(0.0, TOP[1], -0.17);
@@ -90,7 +98,8 @@ fn border(f: &Fit, at: &dyn Fn(P2, f64) -> V3, out: V3, seen: V3) {
         if high < BORDER + 0.07 {
             break;
         }
-        f.leaf(&|u, v| at([x + each * u, BORDER + 0.012 + (high - BORDER - 0.012) * v], 0.014), out, seen);
+        let low = BORDER + 0.012;
+        f.leaves([[x, low], [far, low], [far, high], [x, high]].map(|q| at(q, 0.018)), 1.0, seen);
     }
 }
 /// One side of its prow: a pointed shield with a ridge down it, over a smooth foot that flares to the floor.
@@ -146,7 +155,7 @@ fn hood(f: &Fit, at: V3) {
 }
 /// The desk between the seats: a dark body, two gold lobes narrower to their tops, leaves on all their faces, a dark slab between them.
 pub fn desk(f: &Fit) {
-    let at = on(0.0, [0.0, UP, 5.20]);
+    let at = on(0.0, [0.0, UP, 5.42]);
     let up = |x: f64, h: f64, z: f64| add(at, [x, h, z]);
     f.block((at, [0.25, 0.18]), (up(0.0, 0.44, 0.0), [0.28, 0.21]), (paint::BLACK, mat::ROOM));
     for s in [-1.0, 1.0] {
@@ -173,9 +182,7 @@ pub fn leaves_up(f: &Fit, [a, b]: [V3; 2], [c, d]: [V3; 2], out: V3) {
         add(lo, mul(sub(hi, lo), y))
     };
     let seen = add(at(0.5, 0.5), mul(out, 9.0));
-    for k in 0..4 {
-        f.leaf(&|u, v| at(0.05 + 0.9 * (f64::from(k) + u) / 4.0, 0.04 + 0.92 * v), out, seen);
-    }
+    f.leaves([[0.05, 0.04], [0.95, 0.04], [0.95, 0.96], [0.05, 0.96]].map(|[x, y]| add(at(x, y), mul(out, 0.004))), 4.0, seen);
 }
 /// Rings of places one over another, closed over at the top.
 pub fn faceted(f: &Fit, rings: &[Vec<V3>], top: V3, paint: (V3, f64)) {

@@ -25,12 +25,16 @@ pub struct Mark {
     pub what: Laid,
     pieces: Vec<Vec<P2>>,
     outline: Vec<P2>,
+    /// A line's: how far along it and off its middle each corner of its pieces is; how wide it is.
+    along: (Vec<[P2; 3]>, f64),
 }
+/// None of them: no line.
+const NO_LINE: (Vec<[P2; 3]>, f64) = (Vec::new(), 0.0);
 impl Mark {
     /// As much of it as lies within another, as something else: a seam across an inlay, on that one's floor.
     pub fn within(&self, of: &Mark, what: Laid) -> Mark {
         let both = |p: &Vec<P2>| of.pieces.iter().filter(|c| !apart(p, c)).filter_map(|c| split(p.clone(), c).0).collect::<Vec<_>>();
-        Mark { what, pieces: self.pieces.iter().flat_map(both).collect(), outline: Vec::new() }
+        Mark { what, pieces: self.pieces.iter().flat_map(both).collect(), outline: Vec::new(), along: NO_LINE }
     }
 }
 /// Which of a sheet's edges are turned in, and how far: what is seen of its thickness from beside it.
@@ -127,7 +131,7 @@ impl Sheet {
     /// What fills an outline (in shares).
     pub fn filled(&self, outline: &[P2], what: Laid) -> Mark {
         let outline: Vec<P2> = outline.iter().map(|q| self.spot(*q)).collect();
-        Mark { what, pieces: triangles(&outline).iter().map(|t| turned(t.map(|k| outline[k]).to_vec())).collect(), outline }
+        Mark { what, pieces: triangles(&outline).iter().map(|t| turned(t.map(|k| outline[k]).to_vec())).collect(), outline, along: NO_LINE }
     }
     /// A line on it (in shares), so wide, wherever it goes: measured on the sheet itself, not by its two lengths.
     pub fn ruled(&self, line: &[P2], wide: f64, what: Laid) -> Mark {
@@ -149,11 +153,20 @@ impl Sheet {
             })
             .collect();
         let off = |i: usize, k: f64| [line[i][0] + k * sides[i][0], line[i][1] + k * sides[i][1]];
-        let quads = (0..n - 1).flat_map(|i| {
-            let [a, b, c, d] = [off(i, -1.0), off(i + 1, -1.0), off(i + 1, 1.0), off(i, 1.0)];
-            [turned(vec![a, b, c]), turned(vec![a, c, d])]
-        });
-        Mark { what, pieces: quads.collect(), outline: Vec::new() }
+        let mut far = vec![0.0; n];
+        (1..n).for_each(|i| far[i] = far[i - 1] + length([line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]]));
+        let (mut pieces, mut along) = (Vec::new(), Vec::new());
+        for i in 0..n - 1 {
+            for corners in [[(i, -1.0), (i + 1, -1.0), (i + 1, 1.0)], [(i, -1.0), (i + 1, 1.0), (i, 1.0)]] {
+                let mut all = corners.map(|(i, k)| (off(i, k), [far[i], k * wide / 2.0]));
+                if area2(&all.map(|c| c.0)) < 0.0 {
+                    all.reverse();
+                }
+                pieces.push(all.map(|c| c.0).to_vec());
+                along.push(all.map(|c| c.1));
+            }
+        }
+        Mark { what, pieces, outline: Vec::new(), along: (along, wide) }
     }
     /// A line cut where the net's own lines cross it, each piece with the triangle it lies on.
     fn along_net(&self, a: P2, b: P2) -> Vec<(P2, P2)> {
@@ -233,7 +246,7 @@ impl Sheet {
             }
             let out = [(q[1] - p[1]) / l * left, -(q[0] - p[0]) / l * left];
             let away = [(p[0] + q[0]) / 2.0 + out[0] * 0.1, (p[1] + q[1]) / 2.0 + out[1] * 0.1];
-            self.wall(to, *p, q, (-deep, 0.0), away, [0.13, 0.13, 0.14]);
+            self.wall(to, *p, q, (-deep, 0.0), away, super::paint::LET_IN);
         }
     }
     fn put_one(&self, (to, glass): (&Mesh, &Mesh), tri: (usize, usize, bool), whole: Vec<P2>, (col, stuff): (V3, f64), marks: &[Mark]) {
@@ -241,9 +254,15 @@ impl Sheet {
             let corners: Vec<Corner> = piece.iter().map(|q| self.on(tri, *q, h)).collect();
             mesh.poly(&corners, col, stuff, How::default());
         };
+        // (One that stands out round over is told how far along it and off its middle a place of it is.)
+        let ridge = |m: &Mark, k: usize, piece: &[P2], col: V3| {
+            let (of, l) = (&m.pieces[k], m.along.0[k]);
+            let corners: Vec<Corner> = piece.iter().map(|q| Corner { l: Some(between(of, l, *q)), ..self.on(tri, *q, 0.0) }).collect();
+            to.poly(&corners, col, mat::RIDGE, How { size: Some([FLOWS, m.along.1]), ..How::default() });
+        };
         let mut left = vec![turned(whole)];
         for m in marks {
-            for c in &m.pieces {
+            for (k, c) in m.pieces.iter().enumerate() {
                 if left.is_empty() {
                     return;
                 }
@@ -257,6 +276,7 @@ impl Sheet {
                     rest.extend(outside);
                     let Some(inside) = inside else { continue };
                     match m.what {
+                        Laid::Painted(col, stuff) if stuff == mat::RIDGE => ridge(m, k, &inside, col),
                         Laid::Painted(col, stuff) => lay(to, &inside, 0.0, col, stuff),
                         Laid::Sunk(col, stuff, deep) => lay(to, &inside, -deep, col, stuff),
                         Laid::Pane(pane, _) => lay(glass, &inside, -pane, super::paint::PANE, mat::GLASS),
@@ -272,6 +292,15 @@ impl Sheet {
     }
 }
 
+/// How long a line is told to be: it has no ends.
+const FLOWS: f64 = 1000.0;
+/// What is told at the three corners of a triangle, at a place of it.
+fn between(of: &[P2], told: [P2; 3], q: P2) -> P2 {
+    let area = |a: P2, b: P2| (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]);
+    let parts = [area(of[1], of[2]), area(of[2], of[0]), area(of[0], of[1])];
+    let all: f64 = parts.iter().sum();
+    [0, 1].map(|n| (0..3).map(|k| told[k][n] * parts[k]).sum::<f64>() / all)
+}
 /// A convex polygon turned anticlockwise.
 fn turned(mut p: Vec<P2>) -> Vec<P2> {
     if area2(&p) < 0.0 {
