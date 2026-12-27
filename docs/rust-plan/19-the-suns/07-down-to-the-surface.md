@@ -32,7 +32,7 @@ Part of [the suns](../19-the-suns.md). The owner, 2026-12-26: "take a jumper and
 1. **Done, 2026-12-26: the broken things**: the cuts, the Wolf-Rayet's edge, the square patches, the star that stops growing.
 2. **Done, 2026-12-26: a ground at every height**: finer and finer detail down to the hull's own size, always some of it in view and moving; cells with depth, bright within and dark in their lanes; no wavy lines.
 3. **Done, 2026-12-26: what stands on it**: a skin of small flames at the horizon and a glowing haze one sinks into; the arches made of the rains' threads (`sunLoops_`), flown under and through; spots sunken, dark and red within, their surroundings drawn toward them.
-4. **Done, 2026-12-26: its light in the jumper** (its height over the star left to `hud`): a star lights by as much of the view as it fills, round the hull and into the cabin; the HUD readable before it, its height over the star told (with `hud`).
+4. **Done, 2026-12-26: its light in the jumper** (its height over the star told since by `hud`): a star lights by as much of the view as it fills, round the hull and into the cabin; the HUD readable before it, its height over the star told (with `hud`).
 5. **Done, 2026-12-26: a face for each**: hot stars, white dwarfs, the Wolf-Rayet's streaming gas, brown dwarfs' storms and bands, the dead stars' hot crust.
 6. **Done, 2026-12-26: felt**: the air of the star wavering on the glass, the hull shaking and its sound, stronger the lower. Whether one can die there stays in [the backlog](../../backlog/01-before-the-cutover.md) ("Dangerous stars").
 
