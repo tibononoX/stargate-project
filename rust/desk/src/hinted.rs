@@ -2,8 +2,8 @@
 //! Few, and of the moment (the owner, 2026-12-25: "declutter the hints at the bottom right and make them more contextual"): what the moment calls for stays;
 //! what works at any time is told for a few seconds as one comes to where it does, then goes.
 use sim::binds::{
-    AVOIDS, DISPLAY_BACK, DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, LOOK, MODE, ORBIT, Press, RAMP, TAB_LEFT,
-    TAB_RIGHT, ZOOM_IN, ZOOM_OUT,
+    AVOIDS, DISPLAY_BACK, DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, LOOK, MODE, ORBIT, PRECISION, Press, RAMP,
+    TAB_LEFT, TAB_RIGHT, ZOOM_IN, ZOOM_OUT,
 };
 use ui::help::Verb;
 
@@ -23,6 +23,8 @@ pub struct Hinted {
     flies: bool,
     /// In space: out of flight mode it goes to orbit mode.
     space: bool,
+    /// Its throttle gentler there.
+    fine: bool,
     /// Nothing keeps it off the ground, as the player has it.
     free: bool,
     hud: Option<(Hints, Free)>,
@@ -70,6 +72,7 @@ impl Hinted {
             air: ship.is_some_and(|s| !s.touching),
             flies: ship.is_some_and(|s| s.flies),
             space: f.ship.as_ref().is_some_and(|s| s.mode().out()),
+            fine: f.hud.precise,
             free: !f.hud.avoids.on,
             hand: (f.hud.up && called.any()).then_some(called.hand),
             hud: f.hud_keys(),
@@ -85,7 +88,7 @@ impl Hinted {
     /// in the air; its ramp asking again, that alone; what is wrong, the key that tells of it; as one comes there, its mode, the displays, the view. A display out,
     /// what does the thing in hand and puts it away; as it comes, its other keys too.
     pub fn said(self, c: &ui::controls::Controls) -> Vec<(Verb, String, &'static str)> {
-        let Hinted { seated, pilots, engine, air, flies, space, free: loose, hud, outside, uses, waits, pad, cam, new, .. } = self;
+        let Hinted { seated, pilots, engine, air, flies, space, fine, free: loose, hud, outside, uses, waits, pad, cam, new, .. } = self;
         // (A key before a controller's button, or its X would be taken for the key X; on a controller the button first, the key where it has none.)
         let first = |p: &Press| if pad { matches!(p, Press::Button(None, _) | Press::Axis(None, ..)) } else { matches!(p, Press::Key(_)) };
         let key = |p: &[Press]| p.iter().find(|p| first(p)).or(p.first()).map(name);
@@ -169,6 +172,7 @@ impl Hinted {
             let view = Some((Verb::Press, own(1), "Change the view"));
             let comes = match outside {
                 Some(on) => [round.filter(|_| !cam), Some((Verb::Press, key(&b[HUD_OUTSIDE]), if on { "HUD off" } else { "HUD on" })), view, None],
+                None if flies && space => [mode, Some((Verb::Press, key(&b[PRECISION]), if fine { "Precision off" } else { "Precision" })), held.map(|h| shown(*h)), view],
                 None if flies => [view, mode, held.map(|h| shown(*h)), None],
                 None => [mode, held.map(|h| shown(*h)), cursor, view],
             };
@@ -242,7 +246,7 @@ mod tests {
         assert_eq!(says(fresh.told(up, 121.0))[..2], ["Flight mode", "The displays"], "lifted off");
         assert_eq!(says(fresh.told(up, 140.0)), Vec::<&str>::new());
         assert_eq!(says(fresh.told(Hinted { flies: true, ..up }, 141.0)), ["Change the view", "Hover", "The displays"]);
-        assert!(says(Hinted { flies: true, space: true, ..up }).contains(&"Orbit"), "in space");
+        assert_eq!(says(Hinted { flies: true, space: true, ..up }), ["Orbit", "Precision", "The displays"], "in space");
         let free = says(fresh.told(Hinted { flies: true, free: true, ..up }, 300.0));
         assert_eq!(free[0], "Keep off the ground", "just let go of the ground");
         assert!(!says(fresh.told(Hinted { flies: true, free: true, ..up }, 320.0)).contains(&"Keep off the ground"));

@@ -3,7 +3,8 @@
 use std::cell::{Cell, RefCell};
 
 use forms::jumper::told::Parked;
-use sim::aboard::within::{Held, Lean, UPRIGHT, Within, back, share};
+use sim::aboard::within::{Held, Lean, UPRIGHT, Within, back, quat_of, share};
+use sim::ship::times;
 use sim::foot::{Ground, Input, Mover, Solid, moved};
 use sim::met::rocks_top;
 use sim::person::body::Did;
@@ -211,6 +212,16 @@ impl Walking {
             let by = h.way(by);
             p.held = Some(Held { to: [0, 1, 2].map(|k| h.to[k] + by[k]), ..h });
         }
+    }
+    /// Aboard on foot, all he looks at in it told by it alone, no chart in it (the owner, 2026-12-27: "the ship you're in is becomes your character's main reference
+    /// frame"): where it stands as he is reckoned in it, his eyes there and the way he looks (`way`: by `At`'s own angles). None: he is not.
+    pub(crate) fn own_looks(&self, way: [f64; 3]) -> Option<(Parked, [f64; 3], [f64; 3])> {
+        let (w, m) = (self.aboard?, self.walker?);
+        let (feet, eyes) = ([m.x, m.y, m.z], [m.x, m.y + if m.crouched { EYES - CROUCHED } else { EYES }, m.z]);
+        // (Just come aboard a tilted one, he leans yet.)
+        let round = quat_of(&w.held().unwrap_or(Held::NONE).turn);
+        let lean = if self.lean.0 == UPRIGHT { UPRIGHT } else { times(times(back(round), self.lean.0), round) };
+        Some(Held::leaning(None, feet, lean).map_or((w.own, eyes, way), |h| (w.own, h.at(eyes), h.way(way))))
     }
     /// Where his feet are as he is reckoned, and whether that is aboard the jumper.
     pub(crate) fn reckoned(&self) -> Option<([f64; 3], bool)> {
@@ -440,7 +451,7 @@ impl Walking {
             last.get()
         };
         // (Aboard, as it lies under the jumper: none one could come down on, high over it or that on its side.)
-        let none = aboard.filter(|w| w.now.turn[4] < ON_SIDE || w.now.at[1] - bed(w.now.at[0], w.now.at[2]) > BY_LAND).map(|w| w.own.at[1] - BY_LAND);
+        let none = aboard.filter(|w| none_under(w, (&mut under.borrow_mut(), squares), (&chart, r), at.y - EYES)).map(|w| w.own.at[1] - BY_LAND);
         // (Seen from the map's height, as it lies: far off along a tilted floor would be far under it.)
         let lies = aboard.filter(|_| mapped).map_or(held, |w| Held::leaning(held, [x, y, z], back(w.turned().1)));
         let land = |x: f64, z: f64| match (none, &lies) {
@@ -520,6 +531,14 @@ impl Walking {
         self.keeps();
         At { up: chart.way([ex, ez], r), y: ey, yaw, pitch, ..*at }
     }
+}
+
+/// Whether the jumper one is aboard has no land one could come down on: high over it or on its side. Where its squares are not at hand (from high up), as its whole map
+/// has it: the ground was his own feet's height a beat before there, which held him up as the jumper fell, till he was out of it through its roof, left behind in space (the
+/// owner's play-through, 2026-12-27).
+fn none_under(w: &Within, (under, squares): (&mut Under, &Squares), (chart, r): (&Chart, f64), from: f64) -> bool {
+    let way = chart.way([w.now.at[0], w.now.at[2]], r);
+    w.now.turn[4] < ON_SIDE || w.now.at[1] - under.bottom(way, squares, from).unwrap_or_else(|| under.coarse(way)) > BY_LAND
 }
 
 #[cfg(test)]

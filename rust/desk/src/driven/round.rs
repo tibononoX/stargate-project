@@ -205,8 +205,7 @@ pub fn use_key(f: &Flown) -> Option<(String, String, Option<f64>)> {
 }
 /// What of the jumper is in the middle of the view, and how far off, m.
 pub fn looked(f: &Flown) -> Option<(ShipPart, f64)> {
-    let (eye, way) = f.looks();
-    f.boarding.as_ref()?.looked(&f.ship.as_ref()?.flying.ship, eye, way, SEEN)
+    f.boarding.as_ref()?.looked(f.looks_in()?, SEEN)
 }
 pub fn named(part: ShipPart) -> String {
     match part {

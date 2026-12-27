@@ -433,9 +433,12 @@ impl Flown {
     }
     /// Whether one stands on its land, for how the world is drawn: not up from a seat of a jumper in the air, whose view is the seat's own (the owner,
     /// 2026-12-25: "View doesn't look right when walking inside the jumper while it's flying": the land had no air before it, the sky no planet).
+    /// Nor out of it on foot so high over the land (the owner, 2026-12-27: "the planet's render looks off when that character is stranded in space").
     pub fn on_the_land(&self) -> bool {
+        /// So high over the land, m, he stands on none of it.
+        const OFF_IT: f64 = 1000.0;
         let carried = self.walking.is_aboard() && self.ship.as_ref().is_some_and(|p| !p.flying.ship.touching);
-        self.walks && !self.seated && !carried
+        self.walks && !self.seated && !carried && self.walking.feet().is_none_or(|p| p[1] - self.over.under.high < OFF_IT)
     }
     /// On foot, the eye the frame is drawn from: the camera after him; the DHD used by hand, over its dial or turned a little after the mouse.
     pub fn eye_on_foot(&self) -> Option<At> {

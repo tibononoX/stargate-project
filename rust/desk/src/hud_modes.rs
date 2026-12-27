@@ -13,7 +13,7 @@ use crate::hud_dock::Glass;
 use crate::hud_edge::{Edged, Flight, Laid, Mode};
 use crate::hud_flight::{Seen, compass};
 use crate::hud_holo::Shown;
-use crate::hud_in_orbit::Orbit;
+use crate::hud_in_orbit::{By, Orbit};
 use crate::hud_orbit::Path;
 use crate::hud_painter::Painter;
 use crate::hud_relief::{KEPT, RADII, Relief};
@@ -47,6 +47,10 @@ pub struct ByMode {
     ground: Option<Ground>,
     /// Its path in space this frame (`hud_orbit.rs`), and the way to where it last met the ground (its height there read for the next).
     pub path: Option<Path>,
+    /// What that is round, where it is not the world under it as its land turns: another body, its sun, or that world from far out, as the stars see it.
+    pub by: Option<By>,
+    /// Whether the bodies' own orbits are laid, in space (`hud_orbits.rs`): the player's option.
+    pub orbits: bool,
     meet: Option<[f64; 3]>,
     /// How much faster it must go to stay up, m/s.
     need: f64,
@@ -95,10 +99,19 @@ impl ByMode {
         if let Some(b) = orbit.filter(|_| pictured > 0.01).and_then(|_| crate::hud_in_orbit::taken(laid, edged, painter.unit)) {
             glass.keep(b);
         }
+        self.by = None;
         self.path = flight.mode.out().then(|| self.path_of(pilot, under, land.radius)).flatten();
         let from = crate::hud_space::From { at, chart: land.chart, radius: land.radius, sea: land.sea };
+        if self.orbits && flight.mode.out() {
+            crate::hud_orbits::orbits(painter, glass, &from, pilot.bodies(), (&over.light.sky.system, &over.light.hour.heavens, over.light.hour.time));
+        }
         if let Some(o) = &orbit {
             crate::hud_round::round(painter, glass, &from, o, folds);
+        }
+        // (Where on the planet it is; over no planet, nowhere.)
+        let told_at = edged.figures.filter(|_| self.by.is_none());
+        if let Some(tab) = told_at {
+            crate::hud_where::kept(painter, glass, tab);
         }
         // (Its places and destinations, in every mode.)
         // (Its Stargate, where it has one: the bodies beside a gate's world have none, ticket 118.)
@@ -135,6 +148,9 @@ impl ByMode {
         let below = self.below((land, over), pilot, (b, gate));
         shows.under.falls = self.path.as_ref().is_some_and(crate::displays::globe::falls);
         shows.lay(painter, seen, told, marks, (&near, &below));
+        if let Some(tab) = told_at {
+            crate::hud_where::coordinates(painter, tab, (land.place, at.up));
+        }
     }
     /// The world under the jumper and how it goes over it, for the displays: in space as the stars' sums have it, else on the chart.
     fn below<'a>(&'a self, (land, over): (&Land<'a>, &'a world::moment::Over), p: &crate::piloting::Piloting, (b, gate): (&Body, Option<[f64; 3]>)) -> crate::displays::under::Below<'a> {
@@ -156,7 +172,14 @@ impl ByMode {
             }
         };
         let sea = land.sea.unwrap_or(0.0);
+        let find = |key| p.bodies().iter().find(|b| b.key == key);
+        let body = find(self.by.map_or(sim::space::Which::Home, |b| b.key)).and_then(|b| b.id);
+        // (Lit from where its sun is, as seen from the body told of.)
+        let sun = self.by.zip(find(sim::space::Which::Sun)).map_or(over.light.hour.heavens.sun, |(b, s)| unit(core::array::from_fn(|k| s.at[k] - b.at[k])).0);
         crate::displays::under::Below {
+            by: self.by.as_ref(),
+            body,
+            name: body.map_or("", |id| self.places.name_of(id)),
             place: land.place,
             land: &over.under,
             sea: land.sea,
@@ -168,7 +191,7 @@ impl ByMode {
             warm: p.air().map(|_| land.place.warmth(up, high - sea)),
             path: self.path.as_ref(),
             need: self.need,
-            sun: over.light.hour.heavens.sun,
+            sun,
             gate,
         }
     }
@@ -242,11 +265,16 @@ impl ByMode {
         }
     }
     /// In space, its path as Kepler has it: from its place and speed as the stars see it, its drive along its nose counted, round a ground as high as
-    /// the land was where it last met it, or the sea; none far out or where a moon carries it.
+    /// the land was where it last met it, or the sea; round another body that holds it, a moon, its sun, or far out, round that one's ground (`by`).
     fn path_of(&mut self, p: &crate::piloting::Piloting, under: &world::moment::Under, r: f64) -> Option<Path> {
         let f = &p.flying;
-        let a = f.aloft.as_ref().filter(|_| f.far.is_none() && f.carry.as_ref().is_none_or(|c| c.share < 0.5))?;
+        let a = f.aloft.as_ref()?;
         let nose = ways_in(a.q)[2];
+        self.by = By::now(p, r, under.sea()).filter(|b| f.far.is_some() || b.key != sim::space::Which::Home);
+        if let Some(b) = &self.by {
+            (self.need, self.meet) = (0.0, None);
+            return crate::hud_orbit::path(b.p, [0, 1, 2].map(|k| b.v[k] + nose[k] * f.drive), b.mu, [0.0; 3], b.near[0]);
+        }
         let v = [a.v[0] + nose[0] * f.drive, a.v[1] + nose[1] * f.drive, a.v[2] + nose[2] * f.drive];
         let g = self.meet.map_or(f64::NEG_INFINITY, |w| under.coarse(w)).max(under.sea().unwrap_or(f64::NEG_INFINITY));
         let g = if g.is_finite() { g } else { 0.0 };

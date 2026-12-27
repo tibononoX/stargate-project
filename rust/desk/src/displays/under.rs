@@ -1,4 +1,4 @@
-//! WHAT IS UNDER IT: the display off the sill (rust/docs/systems/the-jumpers-hud-displays.md; docs/rust-plan/16-flying-better/06-the-displays.md, step 5; the mockup's `under`):
+//! REFERENCE BODY: the display off the sill (rust/docs/systems/the-jumpers-hud-displays.md; docs/rust-plan/16-flying-better/06-the-displays.md, step 5; the mockup's `under`):
 //! one piece of the world in every mode. In flight the land ahead as a solid strip, seen from behind the jumper, the jumper over it, the way it goes and where that meets the
 //! ground; in space the world as a ball with its path over it (`globe.rs`); hovering the ground right under it (`clear.rs`, on the hologram of `hud_holo.rs`). Three reaches,
 //! nearer and farther; a look ahead along the way, by hand. All of it to one scale and as the world is. Nothing here asks the computer for memory once it is begun.
@@ -13,7 +13,7 @@ use super::ahead::{Ahead, Going};
 use super::called::eased;
 use super::go;
 use super::hand::{Hand, Kind, Look, P2, Say, mix, soft};
-use super::small::{self, AHEAD, ASIDE, LAND, LONG, Laid, Room, Ship, Small, V3, View, light, turns};
+use super::small::{self, AHEAD, ASIDE, Ball, LAND, LONG, Laid, Room, Ship, Small, V3, View, light, turns};
 use super::lying::{headed, rolled, steady, stood};
 use super::{Told, come_all, said};
 use crate::hud_edge::Mode;
@@ -77,6 +77,10 @@ pub struct Below<'a> {
     pub need: f64,
     pub sun: V3,
     pub gate: Option<V3>,
+    /// What holds it, where it is not that world as its land turns (its path is round it then, its sun's way from it); which body of the system is told of, its name.
+    pub by: Option<&'a crate::hud_in_orbit::By>,
+    pub body: Option<u32>,
+    pub name: &'a str,
 }
 
 /// The way ahead: how long a strip (m); how fast along it, m/s; where it meets the ground and in how long (m, s); the highest it passes in the strip (how far, how high, m); by
@@ -326,7 +330,7 @@ impl Along {
 pub fn behind(h: &mut Hand<'_>, s: &State, out: f64, mode: Mode) {
     let v = said(out);
     // (As wide as its words: past short ones it was a dark patch on bright land.)
-    h.pane_box([WORDS[0] - 18.0, 542.0, WORDS[0] + s.wide.max(80.0) + 18.0, 614.0], v, 17.0);
+    h.pane_box([WORDS[0] - 18.0, if mode == Mode::Space { 524.0 } else { 542.0 }, WORDS[0] + s.wide.max(80.0) + 18.0, 614.0], v, 17.0);
     let to = |a: P2, b: P2, y: f64| mix(a[0], b[0], ((y - a[1]) / (b[1] - a[1])).clamp(0.0, 1.0));
     match mode {
         Mode::Flight => h.pane(
@@ -408,13 +412,14 @@ pub fn under(h: &mut Hand<'_>, small: &mut Small, s: &mut State, (out, form, han
         return;
     }
     let mut told = None;
+    let ball = b.by.and(b.body).and_then(|id| marks.ball(id)).unwrap_or(Ball::This);
     if mode != Mode::Hover {
         h.alpha(all, |h| {
             let (y, half) = if mode == Mode::Flight { (606.0, 118.0) } else { (610.0, 90.0) };
             shaft(h, [y, half], form);
             told = match (&along, mode) {
                 (Some(a), _) => Some(flight(h, small, s, a, form, (n, marks), (t, b))),
-                (None, Mode::Space) => Some(super::globe::globe(h, small, [between(&BALL, s.at), s.look[0]], form, t, b)),
+                (None, Mode::Space) => Some(super::globe::globe(h, small, [between(&BALL, s.at), s.look[0]], form, t, (b, ball))),
                 _ => {
                     // (Its land not read yet: formed once it is.)
                     s.formed = 0.0;
@@ -431,8 +436,14 @@ pub fn under(h: &mut Hand<'_>, small: &mut Small, s: &mut State, (out, form, han
                 let to = f.lay(h);
                 s.wide = if s.wide > 0.0 { eased(s.wide, to, s.dt, 0.25) } else { to };
             }
+            // (In space, whose name: over what is told, under the steps.)
+            let named = mode == Mode::Space && !b.name.is_empty();
+            if named {
+                h.word([WORDS[0], WORDS[1] - 20.0], b.name, &Say::of(12.5, PALE));
+                s.wide = s.wide.max(h.wide(b.name, &Say::of(12.5, PALE)));
+            }
             if hand {
-                steps(h, s, mode);
+                h.moved([0.0, if named { -20.0 } else { 0.0 }], |h| steps(h, s, mode));
             }
         });
     });

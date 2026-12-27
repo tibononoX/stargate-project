@@ -37,7 +37,7 @@ fn round_to(k: usize, ends: f64) -> f64 {
 const AT_ONCE: usize = 96;
 const TRIED: f64 = 12.0;
 /// A line laid as it goes on, what of it is on the glass, whole from where it comes on it to where it leaves.
-struct Line {
+pub(crate) struct Line {
     pen: Pen,
     last: Option<[f64; 2]>,
     points: [[f64; 2]; AT_ONCE],
@@ -45,11 +45,11 @@ struct Line {
     count: usize,
 }
 impl Line {
-    fn of(pen: Pen) -> Line {
+    pub(crate) fn of(pen: Pen) -> Line {
         Line { pen, last: None, points: [[0.0; 2]; AT_ONCE], bright: [0.0; AT_ONCE], count: 0 }
     }
     /// On to its next place on the window (none: it is not seen there), so bright.
-    fn to(&mut self, p: &mut Painter, g: &Glass<'_>, next: Option<[f64; 2]>, bright: f32) {
+    pub(crate) fn to(&mut self, p: &mut Painter, g: &Glass<'_>, next: Option<[f64; 2]>, bright: f32) {
         let Some(b) = next else {
             self.last = None;
             return self.laid(p);
@@ -87,7 +87,7 @@ impl Line {
         self.count += 1;
     }
     /// What of it is told so far, laid.
-    fn laid(&mut self, p: &mut Painter) {
+    pub(crate) fn laid(&mut self, p: &mut Painter) {
         p.path_faded(&self.points[..self.count], &self.pen, false, &|k| self.bright[k]);
         self.count = 0;
     }

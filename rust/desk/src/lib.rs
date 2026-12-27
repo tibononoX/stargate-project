@@ -78,6 +78,8 @@ pub mod hud_dock;
 pub mod hud_names;
 pub mod hud_options;
 pub mod hud_orbit;
+pub mod hud_orbits;
+pub mod hud_where;
 pub mod hud_pictured;
 pub mod hud_places;
 pub mod hud_round;

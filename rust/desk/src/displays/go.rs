@@ -17,7 +17,7 @@ use super::called::{eased, gone};
 use super::hand::{Kind, P2};
 use super::heights::Round;
 use super::sheet::go_spine;
-use super::small::V3;
+use super::small::{Ball, V3};
 use crate::arriving::Aim;
 use crate::hud_painter::Words;
 use crate::hud_places::{Here, Places};
@@ -395,6 +395,10 @@ impl State {
     /// How many rows it has, the name of the one in hand, whether it is seen in small whole: told to a test.
     pub fn told(&self) -> (usize, Option<&str>, bool) {
         (self.rows.len(), self.rows.get(self.sel).map(|r| r.name.as_str()), self.formed >= 1.0)
+    }
+    /// How a body of its world's system looks in small.
+    pub(super) fn ball(&self, id: u32) -> Option<Ball> {
+        self.known.get(id as usize).map(|k| k.ball)
     }
     /// What Enter does there, as the hints say it.
     pub fn does(&self) -> Option<&'static str> {

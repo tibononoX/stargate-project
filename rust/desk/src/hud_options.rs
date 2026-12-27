@@ -4,7 +4,7 @@ use core::cell::Cell;
 
 use ui::settings::{Game, HUD_LIGHTS, OnLand, WorldNames};
 
-use crate::displays::go::options::{AVOIDS, BRINGS, LIGHT, MANY, NAMES, ON_LAND, OUTSIDE, Set};
+use crate::displays::go::options::{AVOIDS, BRINGS, LIGHT, MANY, NAMES, ON_LAND, ORBITS, OUTSIDE, Set};
 use crate::hud::Hud;
 
 /// How bright the HUD is, of 1; whether an option was turned from the list since the screens last looked, which keep it.
@@ -44,6 +44,7 @@ impl Hud {
         set[BRINGS] = u8::from(!self.modes.arriving.bringing.off);
         set[LIGHT] = lit(self.options.light);
         set[NAMES] = nth(&WORLDS, &self.modes.places.worlds);
+        set[ORBITS] = u8::from(self.modes.orbits);
         set[ON_LAND] = nth(&LANDS, &self.onland.much);
         set[OUTSIDE] = u8::from(self.outside.on);
         set
@@ -56,6 +57,7 @@ impl Hud {
             BRINGS => self.modes.arriving.bringing.off = !on,
             LIGHT => self.options.light = HUD_LIGHTS[n],
             NAMES => self.modes.places.worlds = WORLDS[n],
+            ORBITS => self.modes.orbits = on,
             ON_LAND => self.onland.much = LANDS[n],
             _ => self.outside.on = on,
         }
@@ -65,7 +67,7 @@ impl Hud {
     pub(crate) fn kept(&mut self, g: &Game) {
         self.modes.arriving.bringing.off = !g.brings;
         (self.outside.on, self.onland.much, self.avoids.on) = (g.hud_outside, g.on_land, g.avoids);
-        (self.options.light, self.modes.places.worlds) = (g.hud_light, g.world_names);
+        (self.options.light, self.modes.places.worlds, self.modes.orbits) = (g.hud_light, g.world_names, g.orbit_lines);
     }
     /// What was turned, by its key or in the list, since this was last asked: put in the player's settings. Whether there was any.
     pub(crate) fn keep(&self, g: &mut Game) -> bool {
@@ -73,7 +75,7 @@ impl Hud {
         if any {
             (g.brings, g.hud_outside) = (!self.modes.arriving.bringing.off, self.outside.on);
             (g.on_land, g.avoids) = (self.onland.much, self.avoids.on);
-            (g.hud_light, g.world_names) = (self.options.light, self.modes.places.worlds);
+            (g.hud_light, g.world_names, g.orbit_lines) = (self.options.light, self.modes.places.worlds, self.modes.orbits);
         }
         any
     }

@@ -3,13 +3,14 @@
 //! does, and how it is kept: `hud_options.rs`.
 
 /// How many there are.
-pub const MANY: usize = 6;
+pub const MANY: usize = 7;
 pub const AVOIDS: usize = 0;
 pub const BRINGS: usize = 1;
 pub const LIGHT: usize = 2;
 pub const NAMES: usize = 3;
-pub const ON_LAND: usize = 4;
-pub const OUTSIDE: usize = 5;
+pub const ORBITS: usize = 4;
+pub const ON_LAND: usize = 5;
+pub const OUTSIDE: usize = 6;
 
 /// An option: its name; what is said of it as it is in hand, its screen away; what its screen tells, line by line (the owner, the same day: "a short description of each
 /// options, providing that screen is open (like for nav and planet info)"); what it may be, from the least to the most.
@@ -44,6 +45,12 @@ pub const ALL: [Choice; MANY] = [
         fact: "Over planets, moons and stars",
         told: &["In space, the name and the distance", "over planets, moons and stars: those", "you look at, or all in view."],
         of: &["Off", "Looked at", "All"],
+    },
+    Choice {
+        name: "Orbit lines",
+        fact: "Where planets and moons go",
+        told: &["In space, a thin line for the way", "each planet, moon and star really", "goes round."],
+        of: SWITCH,
     },
     Choice {
         name: "Ground marks",

@@ -72,6 +72,11 @@ impl Flown {
             self.timed(&"play: on foot or flying again", Self::walk);
         }
         self.over.follow(&mut self.at);
+        let (chart, r) = (self.over.under.chart, self.over.radius());
+        if let Some(ship) = &mut self.ship {
+            ship.rechart(&chart, r);
+            self.walking.goes_with(&crate::boarding::parked_of(&ship.flying.ship), 0.0);
+        }
         self.timed(&"play: the jumper parked", Self::parked);
         self.hull_lies();
         let moves = self.board(a, BEAT);
@@ -82,12 +87,16 @@ impl Flown {
         let (pilots, place, eye) = (self.pilots(), sitting.map_or_else(sim::seated::pilot, |s| s.place), sitting.and_then(|s| s.eye));
         // (Its world turns under it by real lengths, at any pace; none while its clock is held.)
         let (held, opens) = (self.clock_held(), self.loading().is_some());
+        // (Precision mode: in space alone, off again once out of it; not while it brings itself in.)
+        self.hud.precise &= self.ship.as_ref().is_some_and(|s| s.flying.space.is_some());
+        let fine = self.hud.precise && !self.hud.modes.arriving.bringing.has();
         if let (Some(ship), Some(squares)) = (&mut self.ship, self.made.squares()) {
             let ask = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { a.fly[0] }, strafe: a.fly[1], lift: a.fly[2], yaw: a.fly[3], pitch: a.fly[4], roll: a.fly[5] };
             // (Left in flight mode, it holds the throttle it was set.)
             let alone = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { 0.0 }, ..Ask::default() };
             ship.motion = self.motion;
             // (With nobody at its controls, or bringing itself in, it keeps off the ground whatever the player has.)
+            ship.flying.fine = fine;
             ship.avoids = self.hud.avoids.on || !pilots || self.hud.modes.arriving.bringing.has();
             // (Put in the air as a run starts again, it stays there till the world round it is: behind the loading screen no key of its is heard, and flown
             // on it, that screen never went, the world never all there.)
