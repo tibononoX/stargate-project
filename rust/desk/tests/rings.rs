@@ -127,12 +127,15 @@ fn each_the_mean_of_the_finer(rings: &[Kept]) {
 fn open_of(shape: &[u8], point: f64, x: i64, z: i64) -> f64 {
     let at = |x: i64, z: i64, c: usize| f64::from(shape[byte_at(x, z) + c]) / 255.0;
     let depth = 0.25 * at(x, z, 3);
+    // (How far its bumps lie under its surface, by the depth kept at that very point: `ringDown`.)
+    let down = |x: i64, z: i64| 0.25 * at(x, z, 3) * (1.0 - at(x, z, 2));
+    let here = down(x, z);
     let reach = (0.8 * depth).max(2.5 * point);
     let shut: f64 = [(0.924, 0.383), (-0.383, 0.924), (-0.924, -0.383), (0.383, -0.924)]
         .iter()
         .map(|w: &(f64, f64)| {
-            let over = |far: f64| (at(x + (w.0 * far / point).round() as i64, z + (w.1 * far / point).round() as i64, 2) - at(x, z, 2)).max(0.0) / far;
-            let up = depth * over(0.4 * reach).max(over(reach));
+            let over = |far: f64| (here - down(x + (w.0 * far / point).round() as i64, z + (w.1 * far / point).round() as i64)).max(0.0) / far;
+            let up = over(0.4 * reach).max(over(reach));
             up * up / (1.0 + up * up)
         })
         .sum();
