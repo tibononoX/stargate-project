@@ -105,10 +105,9 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
 /// The gate of them all, which shows them all; the categories, each with its plans; what stands beside the plans.
 fn index(ui: &mut Ui, r: Rect, v: &View, parts: &[Part], at: &Seen, shown: &mut Shown) {
     let (top, rest) = under(r, GATE + 0.4);
-    if let Some(one) = v.plans.iter().find(|p| p.sums()).or(v.plans.iter().find(|p| p.told)) {
-        if sum(ui, top, one, matches!(at, Seen::All)).clicked() {
-            all(shown);
-        }
+    let whole = v.plans.iter().find(|p| p.sums()).or(v.plans.iter().find(|p| p.told));
+    if whole.is_some_and(|one| sum(ui, top, one, matches!(at, Seen::All)).clicked()) {
+        all(shown);
     }
     let name = if let Seen::One(_, p) = at { p.plan.name.as_str() } else { "" };
     let turned = plan::turned(ui, "plan", name.to_string());
@@ -233,6 +232,7 @@ fn cards(ui: &mut Ui, r: Rect, parts: &[&Part], every: bool, shown: &mut Shown) 
         }
         for (name, plans) in groups.into_iter().filter(|g| !g.1.is_empty()) {
             look::heading(ui, &format!("{name}: {}", plans.len()));
+            ui.add_space(0.35 * UNIT);
             let width = ui.available_width() - 0.6 * UNIT;
             let gap = 1.2 * UNIT;
             let n = (((width + gap) / (CARD * UNIT + gap)) as usize).clamp(1, 4);
@@ -259,10 +259,14 @@ fn told(one: &Planned) -> (Vec<(usize, &Phase)>, usize, Option<(usize, &Phase)>)
     (hand, more, every().find(|(_, p)| p.at() == At::Ahead))
 }
 const ROW: f32 = 1.55;
+/// Done, nobody's any more: nothing to say under its name.
+fn unsaid(one: &Planned) -> bool {
+    one.at == At::Done && one.hands.is_empty() && one.left.is_empty()
+}
 fn tall(one: &Planned, area: &str) -> f32 {
     let (hand, _, next) = told(one);
     let rows = hand.len() + usize::from(next.is_some());
-    let head = if area.is_empty() { 5.6 } else { 6.9 };
+    let head = if area.is_empty() { 5.6 } else { 6.9 } - if unsaid(one) { 1.55 } else { 0.0 };
     if rows == 0 { head } else { head + 0.4 + rows as f32 * ROW }
 }
 /// A plan: its name, whose it is, a piece a phase, what is in hand of it and what comes next. A click opens it, one on a phase at that phase.
@@ -289,7 +293,9 @@ fn card(ui: &mut Ui, r: Rect, one: &Planned, area: &str, shown: &mut Shown) {
     } else if one.at != At::Done {
         p.text(pos2(inside.left(), y), Align2::LEFT_TOP, "No session has it yet", look::read(0.92), look::SECOND);
     }
-    y += 1.55 * UNIT;
+    if !unsaid(one) {
+        y += 1.55 * UNIT;
+    }
     let bits = pieces(p, Rect::from_min_size(pos2(inside.left(), y), vec2(inside.width(), 0.42 * UNIT)), &one.plan);
     y += 1.0 * UNIT;
     let (hand, more, next) = told(one);

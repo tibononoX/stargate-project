@@ -10,7 +10,7 @@ use crate::clock::Clock;
 use crate::parts::{clicked, columns, laid, none, pointed, say, scrolled, square, step, tip, tone, under};
 use crate::read::record::At;
 use crate::read::told::{Gone, Phase, percent};
-use crate::view::View;
+use crate::view::{View, first_large};
 use crate::view::plans::{Hand, Planned, standing};
 
 /// A phase's name, up to what its page says beside it: "Rays between peaks. Left out, 2026-12-25" is "Rays between peaks".
@@ -244,7 +244,7 @@ fn came(ui: &mut Ui, r: Rect, of: &Planned, one: &Phase, clock: Clock) {
         ui.add_space(0.4 * UNIT);
         let more = one.name[name.len()..].trim_start_matches(['.', ':', ';', ' ']);
         for l in std::iter::once(more).chain(one.plain.lines()).filter(|l| !l.is_empty()) {
-            words(ui, l, look::read(1.05), look::TEXT, 0.0, 0.5);
+            words(ui, &first_large(l), look::read(1.05), look::TEXT, 0.0, 0.5);
         }
         ui.add_space(0.6 * UNIT);
         if !one.ends.is_empty() {

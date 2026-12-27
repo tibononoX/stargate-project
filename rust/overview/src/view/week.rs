@@ -189,7 +189,7 @@ pub fn week(r: &Read, clock: Clock, now: i64) -> Option<Week> {
     });
     // (Of this week alone, as all that stands beside it: what went before it started again is none of it.)
     let midnight = clock.midnight(now);
-    let today = each * spent(midnight.max(begun), now);
+    let today = if begun > midnight { used } else { (each * spent(midnight, now)).min(used) };
     let took = match () {
         _ if reading => String::new(),
         _ if begun > midnight => format!("{today:.0} % since it started again at {}. ", clock.hour(begun)),
