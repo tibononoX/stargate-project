@@ -5,7 +5,7 @@ give you more refs later on". The same day: "Don't hand it over for merging unti
 model (T1 to T4) is made on its own branch (`claude/forest-trees`), and merged once it is done. The Goa'uld cargo ship, for the Rust game. More pictures will come: what they change goes here first, then in the model.
 
 **Paused, then on again**, the owner, 2026-12-27: "Needs more work, pause it for now I'll give you more refs"; then "I've tagged a little bit more refs for the tel'tak, not fully what you
-requested but it should help". T2 is in hand. It stays on its branch, not merged, until the model is done.
+requested but it should help". It stayed on its branch until the model was done, the same day.
 
 ## Its references
 
@@ -112,13 +112,15 @@ canopy there is another model's), so nothing of the hull was moved by it.
 
 | Phase | What | Done when | How it stands |
 |---|---|---|---|
-| T1 | Its outside, whole, its underside too, its wings out as in flight; stone, gold, engraved lines, windows; four levels of detail; in the Model Viewer | it lies on the five pictures, and is looked at from every side | A first model, 2026-12-27; the gold's pattern to be put right, panel by panel |
-| T2 | What the owner's next pictures and words correct | the owner says so | In hand, 2026-12-27: their words on the wings, the skids, the hatch, the port side, the nose and the canopy are in; the gold made again in its two patterns |
-| T3 | How it stands on the ground: its wings slid in, its panel drawn back, its hatch open | all go their way through nothing | In hand: its skids, its one low floor, its hatch of one size, its wings' new way in, by the owner's words, 2026-12-27 |
-| T4 | Its inside: the cockpit, the pod room, the hold, their doors, the rings' plate, their light | the plan's rooms, seen | In hand: made again by the shots, S04E14's move through it the last |
-| T5 | In a world: what is solid of it, where one stands, boarded, walked in and flown as the jumper is | flown from its seat | |
+| T1 | Its outside, whole, its underside too, its wings out as in flight; stone, gold, engraved lines, windows; four levels of detail; in the Model Viewer | it lies on the five pictures, and is looked at from every side | Done, 2026-12-27: laid on the pictures, looked at from every side |
+| T2 | What the owner's next pictures and words correct | the owner says so | Done, 2026-12-27, but for what they say next: their words on the wings, the skids, the hatch, the port side, the nose and the canopy are in; the gold made again in its two patterns |
+| T3 | How it stands on the ground: its wings slid in, its panel drawn back, its hatch open | all go their way through nothing | Done, 2026-12-27: its skids, its one low floor, its hatch of one size, its wings' new way in, by the owner's words |
+| T4 | Its inside: the cockpit, the pod room, the hold, their doors, the rings' plate, their light | the plan's rooms, seen | Done, 2026-12-27, by the shots, S04E14's move through it the last. Not in it: the second door at the end of the hatch's passage, the rings' plate raised and lit |
+| T5 | It stands by the gate, on its left side, as the jumper does on its right: solid, walked round and in, its doors opening and shutting as they do in the Model Viewer. Not flown, no sound yet | one walks in by its hatch and through to its cockpit | Asked on 2026-12-27, for Game - Spaceships; not begun |
+| T6 | Flown as the jumper is, from its seat; heard | flown from its seat | Waits for the owner's word |
 
-T5, flying it, is not the model: not to be begun before they say so.
+T5, the owner, 2026-12-27: "When you're done, have Game - Spaceships place the Tel'Tak on the left side of the Gate, as the jumper is on the right / Tell it to not make it fly yet, but doors animations should
+work, no sound just yet either"; then: "Make sure it has collisions too ofc". T6, flying it: not to be begun before they say so.
 
 ## For who goes on with it
 
@@ -131,5 +133,8 @@ T5, flying it, is not the model: not to be begun before they say so.
 - Its underside: `teltak/low.rs`. What moves, how far and how fast: `teltak/moves.rs`; the hatch: `teltak/hatch.rs`, its outlines `FACE`, `WITHIN`, `REAR`. Its inside: `teltak/room.rs`, `teltak/cockpit.rs`, `teltak/console.rs`; its light:
   `teltakIn_` in the shaders' `pass_ship.wgsl`, `roomLit_` in `teltak.wgsl`.
 - It is told as a `Jumper`: its inside its `fore`, its wings and hatch its `moved`, so that the jumper's passes draw it (`desk::shipped::Craft`).
-- For T5: nothing of it is solid (`jumper/solid.rs` is the jumper's own), it has no seat one takes, and its rings are a platform alone.
+- For T5: nothing of it is solid (`jumper/solid.rs` is the jumper's own), it has no seat one takes, and its rings are a platform alone. `desk::shipped::Shipped` holds one ship, its `Craft`: play needs a second beside
+  the jumper's. The jumper's place is `sim::aboard::SPOT`, 11 m to the gate's right, its nose along -z: turned the same, the Tel'tak on the left has its hatch, to starboard, on the gate's side. It is 23.4 m long, wings in
+  some 12 wide. It stands on its skids `moves::stands_lower` under its frame's zero. What opens, by which number from 0 to 1, and in how long: `moves::{WINGS, HATCH, DOOR}`, `place_of`; how the Model Viewer tells them:
+  `rust/ascended/src/models/teltak.rs`. Its floor is one, from the hatch's sill to the hold; two low steps up to the cockpit.
 - It throws its shade on the land, and none on itself: the jumper's passes give that to its cabin alone.

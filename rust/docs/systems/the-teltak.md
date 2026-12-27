@@ -75,4 +75,4 @@ None in play. Its triangles, by level: some 148,000, 74,000, 27,000, 6,400.
 
 ## State
 
-T2 of its plan is in hand (2026-12-27): a first model made again by the owner's shots, its nose, its canopy, its hatch and its wings' way in by their words. It throws shade on the land but none on its own hull. Nothing solid of it, no seat to take: it is not walked in or flown.
+The model is done (T1 to T4 of its plan, 2026-12-27), made again by the owner's shots and words; next it stands by the gate (T5). It throws shade on the land but none on its own hull. Nothing solid of it, no seat to take: it is not walked in or flown.
