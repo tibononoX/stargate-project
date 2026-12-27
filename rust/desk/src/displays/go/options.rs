@@ -48,7 +48,7 @@ pub const ALL: [Choice; MANY] = [
     Choice {
         name: "Ground marks",
         fact: "Landing outline, ridges, names",
-        told: &["Laid on the land itself: where you", "may set down, the ridges in the dark,", "the names of rivers and ranges.", "Landing: where you may set down alone."],
+        told: &["Laid on the land itself: where you", "may set down, the ridges by night,", "the names of rivers and ranges.", "Landing: the first of these alone."],
         of: &["Off", "Landing", "All"],
     },
     Choice { name: "Outside HUD", fact: "Shown in the outside view too", told: &["The HUD on the window as you see", "the jumper from outside."], of: SWITCH },

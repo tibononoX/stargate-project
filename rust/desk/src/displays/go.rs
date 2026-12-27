@@ -760,6 +760,6 @@ mod tests {
         assert_eq!(s.at([go_spine(TOP + PITCH) + 40.0, TOP + PITCH]), Some(Spot::Row(1)));
         assert_eq!(s.at([go_spine(TOP + 4.0 * PITCH) + 40.0, TOP + 4.0 * PITCH]), None);
         assert_eq!(s.at(icon(2)), Some(Spot::Keep(2)));
-        assert_eq!(s.at(icon(3)), None, "no mark yet");
+        assert_eq!([3, 4].map(|k| s.at(icon(k))), [Some(Spot::Keep(OPTIONS)), None], "no mark yet: the gear in the place of their tab");
     }
 }
