@@ -112,8 +112,12 @@ fn ringMoreSeen(k: i32, p: vec2f, dx: vec2f, dy: vec2f) -> vec2f {
   let s = 1.0 / (RING_SIDE_ * rings.points[k].x);
   return textureSampleGrad(u_ringMore, paint, ringUv(k, p), ringLayer_(k), dx * s, dy * s).xy;
 }
-// Its bumps' height alone, at a place: what its depth is stepped through.
-fn ringHigh(k: i32, p: vec2f) -> f32 { return textureSampleLevel(u_ringShape, turned, ringUv(k, p), ringLayer_(k), 0.0).z; }
+// How far its bumps lie under its surface at a place, m: what its depth is stepped through. By the depth kept at that very point: by the one where the view came in,
+// the ground beside a deep print was as deep as the print (rust-plan/26, T2).
+fn ringDown(k: i32, p: vec2f) -> f32 {
+  let s = textureSampleLevel(u_ringShape, turned, ringUv(k, p), ringLayer_(k), 0.0);
+  return 0.25 * s.w * (1.0 - s.z);
+}
 // The first wide ring from one on (ring_grass.wgsl), -1 if none is painted there; and a place's colour from afar as such a ring keeps it.
 fn ringWide_(k: i32) -> bool { return ringWidth_(rings.points[k].x); }
 fn ringWideFrom_(k: i32) -> i32 {
@@ -145,13 +149,13 @@ fn ringOpen(k: i32, p: vec2f, depth: f32, px: f32) -> f32 {
   let reach = max(0.8 * depth, 2.5 * rings.points[k].x);
   let keep = smoothstep(0.004, 0.02, depth) * (1.0 - smoothstep(0.15, 0.6, px / reach));
   if (keep <= 0.0) { return 1.0; }
-  let here = ringHigh(k, p);
+  let here = ringDown(k, p);
   var shut = 0.0;
   for (var j = 0; j < 4; j++) {
     let way = select(vec2f(0.924, 0.383), vec2f(-0.383, 0.924), (j & 1) == 1) * select(1.0, -1.0, j >= 2);
-    let near = max(ringHigh(k, p + 0.4 * reach * way) - here, 0.0) / (0.4 * reach);
-    let far = max(ringHigh(k, p + reach * way) - here, 0.0) / reach;
-    let up = depth * max(near, far);
+    let near = max(here - ringDown(k, p + 0.4 * reach * way), 0.0) / (0.4 * reach);
+    let far = max(here - ringDown(k, p + reach * way), 0.0) / reach;
+    let up = max(near, far);
     shut += up * up / (1.0 + up * up);
   }
   return mix(1.0, (1.0 - 0.25 * shut) / ringOpenMean(depth), keep);
