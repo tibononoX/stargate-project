@@ -49,29 +49,44 @@ fn sunStirred_(u: vec3i, off: vec3f, many: u32, shift: vec3f) -> f32 {
 
 // The mean of `sunBoil_` over its ball.
 const BOILS_AT: f32 = 0.391;
+// The cells of `sunBoil_` looked at, one, two and four at a time: `was` and what comes back, how far the nearest is and the second, and how pale the nearest.
+struct SunCells_ { i: vec3i, f: vec3f, lives: f32, own: u32 }
+fn sunRoom_(got: vec3f) -> f32 { return min(got.y, got.x + 0.5); }
+fn sunOne_(at: SunCells_, beside: vec3i, was: vec3f) -> vec3f {
+  let h = sunThree_(vec3u(at.i + beside) + vec3u(0u, 0u, at.own * 8192u));
+  let old = 2.0 * fract(at.lives * (0.7 + 0.6 * h.x) + 7.3 * h.y + 3.1 * h.x) - 1.0;
+  let far = length(at.f - vec3f(beside) - h) + 0.22 * old * old;
+  return select(vec3f(was.x, min(was.y, far), was.z), vec3f(far, was.x, fract(5.7 * h.z + h.y)), far < was.x);
+}
+fn sunTwo_(at: SunCells_, from_: vec3i, a: vec3i, was: vec3f) -> vec3f { return sunOne_(at, from_ + a, sunOne_(at, from_, was)); }
+fn sunFour_(at: SunCells_, from_: vec3i, a: vec3i, b: vec3i, was: vec3f) -> vec3f { return sunTwo_(at, from_ + b, a, sunTwo_(at, from_, a, was)); }
 // Its boiling ground, 2^`many` cells a radius: 0 in the dark lanes between them, 1 in the middle of the palest; each waxes and wanes in its own time. The ball cut out of
 // a room full of cells, so that no row of them shows; their edges a little rough, not straight.
 fn sunBoil_(u: vec3i, off: vec3f, many: u32, lives: f32, own: u32) -> f32 {
   let a = sunStirred_(u, off, many + 1u, vec3f(0.0));
   let b = sunStirred_(u, off, many + 1u, vec3f(17.3));
   let at = sunCell_(u, off, many, 0.35 * vec3f(a, b, -0.7 * (a + b)));
-  var first = 9.0;
-  var second = 9.0;
-  var pale = 0.0;
-  // (Its own cell first: most of the others are then too far to matter.)
-  for (var n = 0; n < 27; n++) {
-    let c = (n + 13) % 27;
-    let beside = vec3i(c % 3, (c / 3) % 3, c / 9) - 1;
-    let gap = max(vec3f(0.0), max(vec3f(beside) - at.f, at.f - vec3f(beside) - 1.0));
-    if (dot(gap, gap) > second * second) { continue; }
-    let h = sunThree_(vec3u(at.i + beside + 4096) + vec3u(0u, 0u, own * 8192u));
-    let old = 2.0 * fract(lives * (0.7 + 0.6 * h.x) + 7.3 * h.y + 3.1 * h.x) - 1.0;
-    let far = length(at.f - vec3f(beside) - h) + 0.22 * old * old;
-    if (far < first) { second = first; first = far; pale = fract(5.7 * h.z + h.y); } else if (far < second) { second = far; }
-  }
+  // (The eight on the side it is nearer to, then the far side's four and two at a time, where one of them may matter: past the second nearest none does, nor half a cell past the
+  // nearest, where all is as pale. Told so, with no loop, it is the same ground as from all 27, for under half the time.)
+  let side = select(vec3i(1), vec3i(-1), at.f < vec3f(0.5));
+  let x = vec3i(side.x, 0, 0);
+  let y = vec3i(0, side.y, 0);
+  let z = vec3i(0, 0, side.z);
+  let past = max(at.f, 1.0 - at.f);
+  let far_ = past * past;
+  let its = SunCells_(at.i + 4096, at.f, lives, own);
+  var got = sunFour_(its, z, x, y, sunFour_(its, vec3i(0), x, y, vec3f(9.0, 9.0, 0.0)));
+  if (past.x < sunRoom_(got)) { got = sunFour_(its, -x, y, z, got); }
+  if (past.y < sunRoom_(got)) { got = sunFour_(its, -y, x, z, got); }
+  if (past.z < sunRoom_(got)) { got = sunFour_(its, -z, x, y, got); }
+  let most = sunRoom_(got) * sunRoom_(got);
+  if (far_.x + far_.y < most) { got = sunTwo_(its, -x - y, z, got); }
+  if (far_.x + far_.z < most) { got = sunTwo_(its, -x - z, y, got); }
+  if (far_.y + far_.z < most) { got = sunTwo_(its, -y - z, x, got); }
+  if (far_.x + far_.y + far_.z < most) { got = sunOne_(its, -side, got); }
   // (Paler toward its middle: no line is drawn round it, it goes dark into the lane.)
-  let in_ = clamp(2.0 * (second - first), 0.0, 1.0);
-  return in_ * (2.0 - in_) * mix(0.45, 1.0, pale);
+  let in_ = clamp(2.0 * (got.y - got.x), 0.0, 1.0);
+  return in_ * (2.0 - in_) * mix(0.45, 1.0, got.z);
 }
 // Hot patches of every size, 0 on the whole: they churn, each size by itself, the small ones the faster (a twentieth of a life goes by a second). At every height those from a few hundred
 // pixels wide to two: the wide ones go as one comes down, the fine ones come.
