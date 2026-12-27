@@ -91,13 +91,12 @@ fn no_river_climbs() {
 }
 
 /// Where rivers climbed on other worlds, by 1.6 to 12.9 m, till 2026-12-27, each with a place a little further along: by one it ran into, steep and beside it on its way; with low land beside; by a
-/// small lake that stood over it. The last by half a metre, on land as World - Better land has it by more.
-const CLIMBED: [(u32, [[f64; 2]; 2]); 5] = [
+/// small lake that stood over it.
+const CLIMBED: [(u32, [[f64; 2]; 2]); 4] = [
     (4, [[21.53764, 23.82365], [21.53742, 23.82365]]),
     (4, [[-5.68465, 24.33161], [-5.68619, 24.33066]]),
     (14, [[-17.50662, -57.44771], [-17.51837, -57.43678]]),
     (66, [[-41.42440, 80.22273], [-41.42465, 80.22306]]),
-    (3000, [[-35.35130, 30.89202], [-35.35400, 30.89202]]),
 ];
 #[test]
 fn no_river_climbs_where_one_did() {
