@@ -80,6 +80,11 @@ impl Fleet {
         });
         &mut self.all[k]
     }
+    /// None was ever moved: each by its own gate, in the file too.
+    pub(crate) fn forgets(&mut self) {
+        self.all.clear();
+        self.writes();
+    }
     /// One left on a world, as another is gone to.
     pub fn leaves(&mut self, world: Which, left: Left) {
         if left.id.is_lent() {
@@ -206,6 +211,11 @@ mod tests {
         fleet.writes();
         let mut again = Fleet::default();
         again.keeps(&root);
+        // (Begun again: each by its own gate, in the file too.)
+        fleet.forgets();
+        let mut anew = Fleet::default();
+        anew.keeps(&root);
+        assert!(!fleet.is_away(a) && anew.all.is_empty());
         std::fs::remove_dir_all(&root).expect("cleared");
         assert_eq!((again.comes(A), again.comes(A), again.comes(B)), (Some(left(a, 70.0, true)), None, None));
         assert!(read("else\n").is_empty() && read(&format!("{}\n3000-jumper-1 3000 1 2\n", first_line())).is_empty());

@@ -119,6 +119,15 @@ impl Gated {
         (self.lamps, self.horizon, self.kawoosh) = Default::default();
         self.dhd.iter_mut().for_each(crate::dhded::Dhded::afresh);
     }
+    /// How high its ring's middle is over its ground, m.
+    pub fn middle(&self) -> f64 {
+        self.horizon.centre()
+    }
+    /// Shut, nothing dialled, nobody at its DHD.
+    pub(crate) fn anew(&mut self) {
+        (self.dialled, self.doing, self.hand) = Default::default();
+        self.afresh();
+    }
     /// A frame: its lamps a step on (`beat`: the clock, ms), and it told to the scene as it is seen; none: it is not here. `in_view`: whether it
     /// is drawn (out of the view it still casts its shadow).
     pub fn beat(&mut self, card: &Card, scene: &mut Scene, beat: f64, seen: Option<&Seen>, in_view: bool) {

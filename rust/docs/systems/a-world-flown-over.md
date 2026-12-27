@@ -9,6 +9,7 @@ The program's own use of all this: a world made from its seed, flown over from i
 
 - `desk/src/made.rs`
 - `desk/src/flown.rs`
+- `desk/src/anew.rs`
 - `desk/src/clocked.rs`
 - `desk/src/loading.rs`
 - `desk/src/played.rs`
@@ -74,6 +75,8 @@ Door sum: `fe454a92`
 `desk --world=3000` (or `3000,planet-3000-3-moon-3`), with `--from`, `--hour`, `--now`, `--pace`, `--clear`, and `--gate` (where its gate is said to stand: a view of today's is compared at today's gate, `whole.mjs` and the test tell it from today's answers): `--help` tells them. A picture without a window: `--shot=<file>`; so `--world=114 --hour=15 --clear --from=0,0,500,0,5 --shot=out/x.rgba` is seed 114 at 15:00, 500 m over its gate (`--from`: east and south of the gate, up, m; turned left and down, degrees: all five). In the window: the keys of `Fly`, F6 on foot and back, PageUp and PageDown an hour later and sooner (a development build's). Told none of `--hour`, `--now`, `--pace`: the real moment ([play](play.md)); `--hour` alone, that hour of today there, on a moon or another body too (by its own day: `clocked::at_hour`; not on one whose day never ends), going on as life does. `--tour=20`: a flight without a window, each beat timed.
 
 ## How it is built
+
+**Begun again** (`anew.rs`, the pause menu's Respawn): `Home` holds the world and the moment a run begins on, as the command line told them before a run was resumed (`Told::home`). Asked for, all that one did is forgotten at the next beat (`Flown::forgets`: the ships, the gate, the trip, the hands, the HUD, the lamps, the ground's tracks, the clock), then that world opened in place if another is on, and all of it forgotten once more on it, behind the loading screen. A new thing that keeps a state of its own is forgotten there too.
 
 One beat: squares asked for round the eye, pieces chosen, what they lack made, the moment told, the frame drawn; what came back of the last ones taken in. Flying goes by the eye's height: a share of it a second. On foot one stands 1.68 m over the triangles drawn (`walking::EYES`), and the world is drawn as from the ground: not up from a seat of a jumper in the air, where it is as from the seat (`Flown::on_the_land`); where one was put before they came (a place far from the gate) and finds oneself over a metre under them, one is stood on them again, one's body with one (`walking.rs` `UNDER_LAND`; docs/BUGS.md, 2026-12-22). No open water holds one up, on foot or flying free (the owner, 2026-12-23: "have the player walk through the water for now, no collision with it, so that underwater land can be seen too"): one goes down onto its bed (`Under::bottom`), 250 m under its top at the most, the sea's floor level from there. Its ice does, wherever it is drawn (`Ground::iced`, by the drawn ice's own rule), on foot, flying free and under the jumper's legs, but not what is over 0.6 m under its top already; the map's view stays over the sea.
 

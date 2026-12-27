@@ -290,6 +290,7 @@ pub const VIEWS: [&str; 4] = ["near", "middle", "far", "eyes"];
 
 /// The run told `--resume`: what it starts from; none, the file is not there or not of this making (the run starts as it was told).
 pub fn started(t: &mut Told, root: &Path) {
+    t.home = t.world.map(|w| (w, t.from.clone()));
     if let Some(run) = t.run.clone() {
         let logs = t.logs.as_ref().map_or_else(|| root.join("logs"), PathBuf::from);
         match Resume::of_run(&run, &logs) {

@@ -171,6 +171,8 @@ pub struct Told {
     pub open: Option<ui::Shown>,
     /// What it started from, put to work once its world is open.
     pub resumed: Option<crate::resume::Resume>,
+    /// The world and the moment told before that was read, which Respawn begins again from (`anew.rs`).
+    pub home: Option<(Which, crate::start::From)>,
     /// A spot read off a picture (`--spot`), and a run's second (`--from-run`).
     pub spot: Option<crate::spot::Spot>,
     pub run: Option<String>,

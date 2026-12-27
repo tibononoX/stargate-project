@@ -45,6 +45,13 @@ pub struct Berths {
     solids: Vec<Solid>,
     blocks: Vec<Solid>,
 }
+impl Berths {
+    /// None of them there: each by its gate's again from the next beat on, as they are first parked.
+    pub(crate) fn anew(&mut self) {
+        self.all.clear();
+        self.on = None;
+    }
+}
 impl From<&Pool> for Berths {
     fn from(pool: &Pool) -> Berths {
         Berths { ready: ALL.map(|c| Readied::of(pool, c)).into(), all: Vec::with_capacity(ALL.len()), on: None, solids: Vec::new(), blocks: Vec::new() }

@@ -2,7 +2,7 @@
 
 ## Job
 
-What is laid over the game: the pause menu (Resume; Respawn, back where the run began by the gate of the world one is on, on foot through his eyes, as every run now begins unless told `--fly` or `--from`: `Flown::respawn`, the owner, 2026-12-21; Options; Quit), the options' five pages (Game, Graphics, Sound, Controls, Interface), the star map (as today's, docs/webgl-features/01-maps.md: the ground, the planet, its star system, the galaxy), where one is (the world, its hour, the coordinates or "In space"), the key hints bottom right, the developer's panel; the settings, kept in `settings.json` and applied at once.
+What is laid over the game: the pause menu (Resume; Respawn, the whole game begun again (`Flown::respawn`, `desk/src/anew.rs`; the owner, 2026-12-28): the world the run began on, on foot by its gate, every ship back by its own; Options; Quit), the options' five pages (Game, Graphics, Sound, Controls, Interface), the star map (as today's, docs/webgl-features/01-maps.md: the ground, the planet, its star system, the galaxy), where one is (the world, its hour, the coordinates or "In space"), the key hints bottom right, the developer's panel; the settings, kept in `settings.json` and applied at once.
 **Not its job**: what the settings change (the beat, the land's reach, the smoothing: their own systems); the sound itself ([what is heard](what-is-heard.md): the Sound page's settings reach it by `Heard::set`).
 
 ## Owns

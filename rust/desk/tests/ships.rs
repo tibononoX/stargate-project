@@ -34,7 +34,7 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
     let sat = Asked { walks: true, ..Asked::default() };
     f.step(&Asked { does: ENGINE, ..sat });
     // (Before the gate, its nose to it, its hull's middle at the ring's, hovering.)
-    let centre = f.gated.as_ref().unwrap().horizon.centre();
+    let centre = f.gated.as_ref().unwrap().middle();
     let b = &mut f.ship.as_mut().unwrap().flying.ship;
     (b.q, b.at, b.v, b.asleep, b.touching) = (round_up(core::f64::consts::PI), [0.0, 0.0, 25.0], [0.0; 3], false, false);
     b.at[1] = centre - sim::flown_through::middle(b)[1];
@@ -93,4 +93,36 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
     assert_eq!(ids(&f), want);
     let at = f.vessels().find(|v| v.0.id == ShipId::own(3000, Craft::Jumper)).unwrap().0.flying.ship.at;
     assert!((0..3).all(|k| (at[k] - stood.at[k]).abs() < 0.3), "left at {:?}, found at {at:?}", stood.at);
+    // Respawn: the game begun again, on the world it began on, at its hour, on foot, every ship back by its gate, that one too.
+    f.later(5.0);
+    (f.torch.lit, f.seated) = (true, true);
+    f.respawn();
+    let mut beats = 0;
+    while beats == 0 || f.loading().is_some() {
+        f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+        f.step(&Asked::default());
+        beats += 1;
+        assert!(beats < 20_000, "begun again within 20,000 beats");
+    }
+    println!("begun again in {beats} beats");
+    assert!(f.which() == Which::gate(3000) && f.walks && !f.seated && !f.torch.lit && f.ship.is_some());
+    let day = &f.over.place().gate.env.day;
+    assert!((f.now() - from.time(day)).abs() < 60_000.0, "its clock where it began: {} for {}", f.now(), from.time(day));
+    assert_eq!(ids(&f), ["3000-jumper-1", "3000-teltak-1"]);
+    for (p, _) in f.vessels() {
+        let ([x, z], _) = p.id.craft.spec().spot;
+        let at = p.flying.ship.at;
+        assert!((at[0] - x).hypot(at[2] - z) < 0.5, "{} by its gate: {at:?}", p.id);
+    }
+    // Asked for again there: at once, that jumper back from wherever it is, the walker by the gate.
+    f.ship.as_mut().unwrap().flying.ship.at[0] += 200.0;
+    f.stand([300.0, 0.0, 2.0, 0.0, 0.0]);
+    f.respawn();
+    for _ in 0..600 {
+        f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+        f.step(&Asked::default());
+    }
+    let ([x, z], _) = Craft::Jumper.spec().spot;
+    let at = f.vessel(Craft::Jumper).unwrap().0.flying.ship.at;
+    assert!((at[0] - x).hypot(at[2] - z) < 0.5 && f.by_the_gate().is_some_and(|[x, z]| x.hypot(z) < 30.0), "{at:?}, {:?}", f.by_the_gate());
 }

@@ -30,6 +30,18 @@ fn lit(light: f32) -> u8 {
 }
 
 impl Hud {
+    /// As it is at first, its displays put away, nowhere picked; kept: the options as they are, the marks the player made, its small pictures on the card.
+    pub(crate) fn anew(&mut self, binds: &sim::binds::Binds) {
+        let was = std::mem::take(self);
+        let mut own = Game::default();
+        was.options.turned.set(true);
+        was.keep(&mut own);
+        self.kept(&own);
+        // (One turned a moment ago is in the settings yet.)
+        self.options.turned.set(true);
+        (self.displays.small, self.displays.go.kept) = (was.displays.small, was.displays.go.kept);
+        self.displays.named(binds);
+    }
     /// Before its list is laid: what was turned in it put to work, and each told it as it is now.
     pub(crate) fn options_told(&mut self) {
         if let Some(one) = self.displays.go.turned.take() {
@@ -90,6 +102,22 @@ mod tests {
     use super::*;
     use crate::displays::go::options::{ALL, next};
     use ui::settings::Settings;
+
+    /// Begun again, it is as at first but for the options, which are as they were, and still to be kept if one was just turned.
+    #[test]
+    fn begun_again_its_options_stay() {
+        let (mut h, mut s) = (Hud::default(), Settings::default());
+        h.kept(&s.game);
+        (0..MANY).for_each(|k| h.put((k, next(k, h.set()[k]))));
+        let set = h.set();
+        (h.precise, h.hid) = (true, true);
+        h.anew(&sim::binds::Binds::default());
+        assert!(h.set() == set && !h.precise && !h.hid);
+        assert!(h.keep(&mut s.game));
+        let mut again = Hud::default();
+        again.kept(&s.game);
+        assert_eq!(again.set(), set);
+    }
 
     /// Each option turned through all it may be in the list is so in the game, and is kept in the player's file, which puts it back at the next start.
     #[test]

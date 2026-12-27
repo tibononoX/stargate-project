@@ -43,7 +43,7 @@ pub fn band(h: &mut Hand<'_>, f: &Figures<'_>, (engine, now): (f64, f64)) {
     let (Band { x, y, foot, half }, [left, right]) = (BAND, body());
     let lit = mix(0.7, 1.0, engine);
     h.plate_between(&left, &right, &WINE, lit);
-    h.plate(&[[x - 14.0, foot], [x + 14.0, foot], [x, foot + 11.0]], &Plate { ..WINE }, lit);
+    h.plate(&[[x - 14.0, foot], [x + 14.0, foot], [x, foot + 11.0]], &WINE, lit);
     let mut round = [[0.0; 2]; 15];
     for k in 0..7 {
         (round[k], round[14 - k]) = (right[k], left[k]);
@@ -162,7 +162,7 @@ pub fn crown(h: &mut Hand<'_>, y: f64, f: &Figures<'_>, (wrong, out): (&Wrong, [
     r.reverse();
     h.plate_between(&l, &r, &super::super::plates::GILT, mix(0.6, 1.0, engine));
     let within = |p: [P2; 4]| p.map(|[a, b]| [x + (a - x) * 0.86, mix(y - 3.0, b + 5.0, ((y - b) / 10.0).clamp(0.0, 1.0))]);
-    h.plate_between(&within(l), &within(r), &Plate { ..BLACK }, 1.0);
+    h.plate_between(&within(l), &within(r), &BLACK, 1.0);
     h.plate_between(&within(l), &within(r), &WINE, 0.7);
     pyramid(h, [x, y - 12.0], 0.82, if first.is_some() { RED } else { GOLD }, engine);
     for (s, w) in [(1.0, &first), (-1.0, &second)] {

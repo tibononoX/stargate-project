@@ -46,6 +46,12 @@ impl Over {
             Order::World(which) if first && !f.open(*which, None, pool) => wrong("no such world, or no room for it now"),
             Order::World(_) if f.loading().is_some() => Poll::Pending,
             Order::World(_) => done(),
+            Order::Respawn => {
+                if first {
+                    f.respawn();
+                }
+                if first || f.loading().is_some() { Poll::Pending } else { done() }
+            }
             Order::Go(on, high) if f.seated => {
                 let place = f.over.place();
                 let up = place.globe.from_map(world::other_world::way_on_planet(place.mapped.facts.seed, on[0], on[1]));

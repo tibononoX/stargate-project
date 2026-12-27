@@ -87,6 +87,9 @@ impl Flown {
             };
             return Some(Loading { which, step, within });
         }
+        if let Some(which) = self.home.waits() {
+            return Some(Loading { which, step: 0, within: 0.0 });
+        }
         let s = self.opening.settling.as_ref()?;
         if let Some(within) = s.shaders {
             return Some(Loading { which: s.which, step: ROUND - 1, within });
@@ -208,6 +211,7 @@ impl Flown {
     /// A beat of it: the world asked for got ready, then gone over to; the eye at its start, flying.
     pub(crate) fn opened(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         self.settling(pool, scene);
+        self.begins_again(pool, scene);
         let Some((which, mut world)) = self.opening.asked else { return Ok(()) };
         // (Asked again each beat: a world of this system the sky holds beside is the same one, which it may let go of meanwhile.)
         if !self.opening.ahead.has(ID) {
@@ -234,7 +238,6 @@ impl Flown {
         self.gated = if which == Which::gate(which.seed) { Gated::of_seed(which.seed) } else { None };
         (self.seated, self.chased, self.walks) = (false, None, false);
         self.shipped = Vec::new();
-        self.start = (START, None);
         self.stand(START);
         // (At a latitude and longitude, as `--at` puts the eye: the chart laid under it there.)
         let asked = crate::start::From { on: self.opening.on.take(), ..Default::default() };
@@ -244,7 +247,11 @@ impl Flown {
         }
         self.walking.anew();
         self.opening.opened += 1;
-        self.settle_anew(pool);
+        if self.home.waits() == Some(which) {
+            self.begun(pool, scene);
+        } else {
+            self.settle_anew(pool);
+        }
         Ok(())
     }
     /// A world let go of, unless the sky holds it beside one's own (the same entry).
