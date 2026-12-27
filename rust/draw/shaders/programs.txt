@@ -146,6 +146,8 @@ draw mean2 pass/window pass/mean2
 # Another world's land beside this one's, drawn by its own scene from the same eye: desk/src/beside.rs.
 draw others pass/sky_corners pass/others
 draw sky pass/sky_corners pass/sky
+# A world's clouds from high up, behind the weather's switch: draw/src/clouds.rs.
+draw clouds pass/sky_corners pass/clouds
 draw smooth pass/window pass/smooth
 # The one pass that gives the light to the screen (docs/rust-plan/15-the-new-light).
 draw tone pass/window pass/tone
