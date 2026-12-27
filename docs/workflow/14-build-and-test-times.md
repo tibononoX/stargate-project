@@ -37,6 +37,15 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
 | **BT5** | **Fewer test programs**: `world`'s 54 into some 8, `desk`'s 31 into some 6 | 3 to 5 | Only if linking still counts after BT1 | Those that count memory, or have the card to themselves, stay alone |
 | **BT6** | **The slowest tests looked at**: `desk` rings (5 min), memory (3), hud (2), `world` woods and saved (2 each) | 2 to 4 | 1 to 2 h of the 7.9 | They must still hold what they hold |
 
+**What BT1 and BT2 did** (2026-12-27; sizes and counts, no build timed):
+
+- BT1: the game from 186 MB to 44, the drawing's test program from 145 to 16. All 230 unlike texts are there once each (`draw/src/bound.rs` holds it).
+- BT2: asked of Cargo's own list of units (`rust/tools/options.mjs`), `base` was made six ways, `world` five, `forms` seven, `draw` four, `ui` five; now one each. After the game, a test of `desk`
+  compiles `desk` alone. The kept answers are the same to the bit. A page's own options are as they were. `make` and `overview` are left out: a second's work, and nothing rests on it.
+- Each build folder makes everything whole once more at its next merge; count what is saved from the day after (the page's last part). The old copies in `target/live/deps` stay until
+  the folder is cleared.
+- **Next, for BT3**: `world/build.rs` and `make` write `places.rs`, `ground.rs`, `tile.rs`; begin with which functions are alike in them.
+
 **BT1 and BT2 first**: half a day, and together perhaps a quarter of all building [M]. Then a day of the record looked at again, and BT3. All in all some 9 to 17 hours of 36.5 in two days, by guess, and the wait for a turn falls with it, as the processor is what jobs share.
 
 **In the meantime, what each session can do**: ask for all in one command (`cargo test -p world -p sim --test a --test b`), not one after the other; and build the game and its tests with the same `-p` list.
