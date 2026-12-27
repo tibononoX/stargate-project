@@ -1,6 +1,8 @@
 //! One sheet of the Tel'tak's hull as triangles: a net of places over it, each with its way out, and what is laid on it (an inlay let into it, a line
-//! engraved, a window) cut out of those very triangles. All that is on a sheet lies on its net, so that nothing of it stands off it, however coarse.
+//! engraved, a window) cut out of those very triangles. All that is on a sheet lies on its net, so that nothing of it stands off it, however coarse. Its own lengths are in the pictures' unit: as big as the ship is made, so is
+//! all that is laid on it.
 use super::line::Over;
+use super::shape::SCALE;
 use crate::jumper::mesh::{Corner, How, Mesh, WALL, add, cross, dot, mat, mul, sub, unit};
 use crate::jumper::relief::{area2, keep_side, least, most, triangles};
 use crate::jumper::{P2, V3};
@@ -11,9 +13,9 @@ use base::sums::{length, sqrt};
 pub enum Laid {
     /// Painted on it: its colour, its material.
     Painted(V3, f64),
-    /// Let into it, so deep, m: its floor's colour and material.
+    /// Let into it, so deep: its floor's colour and material.
     Sunk(V3, f64, f64),
-    /// A window seen through: its pane so deep, its reveal as deep as the second, m.
+    /// A window seen through: its pane so deep, its reveal as deep as the second.
     Pane(f64, f64),
     /// Nothing there: a hole.
     Hole,
@@ -31,7 +33,7 @@ impl Mark {
         Mark { what, pieces: self.pieces.iter().flat_map(both).collect(), outline: Vec::new() }
     }
 }
-/// Which of a sheet's edges are turned in, and how far, m: what is seen of its thickness from beside it.
+/// Which of a sheet's edges are turned in, and how far: what is seen of its thickness from beside it.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Turned {
     pub top: f64,
@@ -40,7 +42,7 @@ pub struct Turned {
     pub aft: f64,
 }
 pub struct Sheet {
-    /// How many squares along it and down it; how long it is along and down, m.
+    /// How many squares along it and down it; how long it is along and down.
     many: [usize; 2],
     long: P2,
     places: Vec<V3>,
@@ -77,14 +79,14 @@ impl Sheet {
         }
         let run = |of: &dyn Fn(f64) -> V3| (0..32).fold(0.0, |s, k| s + length(sub(of(f64::from(k + 1) / 32.0), of(f64::from(k) / 32.0))));
         let long = [[0.2, 0.5, 0.8].iter().fold(0.0, |s, v| s + run(&|t| over(t, *v)) / 3.0), [0.2, 0.5, 0.8].iter().fold(0.0, |s, u| s + run(&|t| over(*u, t)) / 3.0)];
-        Sheet { many, long, places, ways }
+        Sheet { many, long: long.map(|v| v / SCALE), places, ways }
     }
-    /// The same from its other side, so far in from it: as thick as `thick` says, m.
+    /// The same from its other side, so far in from it: as thick as `thick` says.
     pub fn under(&self, thick: impl Fn(f64, f64) -> f64) -> Sheet {
         let across = self.many[0] + 1;
         let places = self.places.iter().zip(&self.ways).enumerate().map(|(k, (p, n))| {
             let (u, v) = ((k % across) as f64 / self.many[0] as f64, (k / across) as f64 / self.many[1] as f64);
-            held(sub(*p, mul(*n, thick(u, v))))
+            held(sub(*p, mul(*n, thick(u, v) * SCALE)))
         });
         Sheet { many: self.many, long: self.long, places: places.collect(), ways: self.ways.iter().map(|n| mul(*n, -1.0)).collect() }
     }
@@ -108,7 +110,7 @@ impl Sheet {
             }
         };
         let n = unit(put(&self.ways));
-        Corner { p: held(add(put(&self.places), mul(n, h))), n, l: Some(q), lit: None }
+        Corner { p: held(add(put(&self.places), mul(n, h * SCALE))), n, l: Some(q), lit: None }
     }
     /// The triangle a place is in.
     fn which(&self, q: P2) -> (usize, usize, bool) {
@@ -127,7 +129,7 @@ impl Sheet {
         let outline: Vec<P2> = outline.iter().map(|q| self.spot(*q)).collect();
         Mark { what, pieces: triangles(&outline).iter().map(|t| turned(t.map(|k| outline[k]).to_vec())).collect(), outline }
     }
-    /// A line on it (in shares), so wide, m, wherever it goes: measured on the sheet itself, not by its two lengths.
+    /// A line on it (in shares), so wide, wherever it goes: measured on the sheet itself, not by its two lengths.
     pub fn ruled(&self, line: &[P2], wide: f64, what: Laid) -> Mark {
         let line: Vec<P2> = line.iter().map(|q| self.spot(*q)).collect();
         let n = line.len();
@@ -137,7 +139,7 @@ impl Sheet {
                 let (a, b, q) = (line[i.saturating_sub(1)], line[(i + 1).min(n - 1)], line[i]);
                 let held = [q[0].clamp(e, self.long[0] - e), q[1].clamp(e, self.long[1] - e)];
                 let at = self.which(held);
-                let slope = |d: P2| mul(sub(self.on(at, [held[0] + d[0], held[1] + d[1]], 0.0).p, self.on(at, held, 0.0).p), 1.0 / e);
+                let slope = |d: P2| mul(sub(self.on(at, [held[0] + d[0], held[1] + d[1]], 0.0).p, self.on(at, held, 0.0).p), 1.0 / (e * SCALE));
                 let (pa, pb) = (slope([e, 0.0]), slope([0.0, e]));
                 let (ee, f, g) = (dot(pa, pa), dot(pa, pb), dot(pb, pb));
                 let (ta, tb) = (b[0] - a[0], b[1] - a[1]);
@@ -171,7 +173,7 @@ impl Sheet {
         let at = |t: f64| [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
         cuts.windows(2).filter(|w| w[1] - w[0] > 1e-7).map(|w| (at(w[0]), at(w[1]))).collect()
     }
-    /// A wall under a line of it, from one height off it to another, facing away from `from` (a place of the sheet's, m).
+    /// A wall under a line of it, from one height off it to another, facing away from `away` (a place of the sheet's).
     fn wall(&self, to: &Mesh, a: P2, b: P2, (lo, hi): (f64, f64), away: P2, col: V3) {
         for (p, q) in self.along_net(a, b) {
             let mid = [(p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0];

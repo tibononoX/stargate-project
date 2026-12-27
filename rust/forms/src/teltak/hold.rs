@@ -1,90 +1,87 @@
-//! The Tel'tak's hold: the rings' plate in its floor, a lit band with marks round it; lit niches over the ledge; blocks over those; chests; leaning beams; by the door a
-//! console and two wall lamps. Measured on S03E13, 40:07 and S04E12, 24:37 (docs/TELTAK_PLAN.md). Its aft wall is not known from the show: made as its sides.
-use super::bulkhead::{AT, DOOR, HALF};
+//! The Tel'tak's hold: the rings' plate in its floor; lit gold barrels on the ledge of its dark side walls; blocks over its door's wall, more hanging over the ledge of its
+//! aft one; thick leaning beams; chests; wall lamps; by the door a console. Measured on S03E13, 40:07, S04E12, 24:37 and S04E14, 12:27 (docs/TELTAK_PLAN.md).
+use super::bulkhead::{AT, DOOR, HALF, OVER};
 use super::fit::{Fit, on};
 use super::paint;
-use super::pod_room::beam;
 use super::room::{AFT, FLOOR, HOLD_LEDGE, ledge, middle, section};
 use super::shape::{SCALE, placed};
 use crate::jumper::mesh::{add, cross, mat, mul, sub, unit};
+use crate::jumper::relief::keep_side;
 use crate::jumper::trig::{cos, sin};
 use crate::jumper::{P2, V3};
 use std::f64::consts::PI;
 
-/// The middle of the rings' plate along the ship, in the unit; how far out the plate, its rim, the lit band and what holds that go, m.
-const RINGS: f64 = -3.2;
-const PLATE: [f64; 4] = [0.92, 0.98, 1.24, 1.32];
+/// The middle of the rings' plate along the ship, in the unit; how far out from it the ring goes, from and to, m.
+const RINGS: f64 = -2.62;
+const RING: P2 = [0.94, 1.28];
+/// Its lamps, in the unit: across, how far fore; which way each looks. Their light is in the shaders' `roomLit_`.
+const LAMPS: [(P2, f64); 4] = [([DOOR[1] + 0.265, AT - HALF], -1.0), ([DOOR[0] - 0.31, AT - HALF], -1.0), ([0.735, AFT], 1.0), ([-0.735, AFT], 1.0)];
 
 pub fn hold(f: &Fit) {
     rings(f);
     let fore = AT - HALF;
     for side in [1.0, -1.0] {
         ledge(f, side, [AFT, fore]);
-        beam(f, side, -1.72);
-        beam(f, side, -4.68);
-        for z in [-2.4, -3.2, -4.0] {
-            niche(f, side, z);
+        for (foot, head) in [(-2.19, fore - 0.18), (-3.07, AFT + 0.34)] {
+            f.beam([on(side, [1.21, FLOOR, foot]), on(side, [0.80, 0.26, head])], [0.32, 0.44], true);
         }
-        blocks(f, side, [AFT, fore]);
-        for z in [-2.55, -3.85] {
-            chest(f, on(side, [1.62, FLOOR, z]));
+        for z in [-1.97, -2.62, -3.26] {
+            barrel(f, side, z);
         }
-        // A lamp either side of the door, against the wall.
-        let x = if side > 0.0 { DOOR[1] + 0.36 } else { DOOR[0] - 0.42 };
-        let lamp = on(1.0, [x, -0.38, fore - 0.03]);
-        f.block((add(lamp, [0.0, -0.2, 0.0]), [0.05, 0.03]), (add(lamp, [0.0, 0.2, 0.0]), [0.05, 0.03]), (paint::LIT, mat::LIT));
-        for y in [-0.24, 0.2] {
-            f.block((add(lamp, [0.0, y, 0.0]), [0.075, 0.05]), (add(lamp, [0.0, y + 0.05, 0.0]), [0.075, 0.05]), (paint::GILT, mat::GILT));
-        }
+        chest(f, on(1.0, [0.38 * side, FLOOR, AFT + 0.22]));
     }
-    // The ledge across its aft wall and by the door.
+    chest(f, on(1.0, [-1.0, FLOOR, fore - 0.22]));
+    for ([x, z], way) in LAMPS {
+        lamp(f, on(1.0, [x, -1.09, z + 0.022 * way]), way);
+    }
+    // The blocks over the door's wall; those that hang over the aft one's ledge, each row's foot out of the next one's head.
+    blocks(f, (fore, -1.0), &[[OVER + 0.16, 0.13], [0.15, 0.40]], [0.0, 0.0]);
+    blocks(f, (AFT, 1.0), &[[-0.52, -0.23], [-0.21, 0.08], [0.10, 0.40]], [0.118, 0.074]);
     let y = HOLD_LEDGE;
-    let up = [0.0, 0.14 * SCALE, 0.0];
-    f.leafed([on(1.0, [-1.98, y - 0.14, AFT + 0.06]), on(1.0, [1.98, y - 0.14, AFT + 0.06])], up, middle(0.0));
-    for [a, b] in [[-1.98, DOOR[0] - 0.2], [DOOR[1] + 0.2, 1.98]] {
-        f.leafed([on(1.0, [a, y - 0.14, fore - 0.05]), on(1.0, [b, y - 0.14, fore - 0.05])], up, middle(AFT));
+    f.leafed([on(1.0, [-1.48, y - 0.103, AFT + 0.044]), on(1.0, [1.48, y - 0.103, AFT + 0.044])], [0.0, 0.103 * SCALE, 0.0], middle(0.0));
+    f.piece(&[[-1.48, AFT], [1.48, AFT], [1.48, AFT + 0.044], [-1.48, AFT + 0.044]].map(|[x, z]| on(1.0, [x, y, z])), middle(0.0).map(|v| v + 9.0), (paint::GILT, mat::GILT));
+    console(f, on(1.0, [-0.33, FLOOR, fore - 0.265]));
+}
+/// A wall lamp: an upright lit tube between two gold clasps.
+fn lamp(f: &Fit, at: V3, way: f64) {
+    let out = [0.0, 0.0, 0.03 * way];
+    let up = |y: f64| add(at, add(out, [0.0, y, 0.0]));
+    f.block((up(-0.17), [0.045, 0.03]), (up(0.17), [0.045, 0.03]), (paint::LIT, mat::LIT));
+    for y in [-0.23, 0.17] {
+        f.block((up(y), [0.07, 0.05]), (up(y + 0.06), [0.07, 0.05]), (paint::GILT, mat::GILT));
     }
-    console(f, on(1.0, [-0.45, FLOOR, fore - 0.36]));
 }
 
 fn round(at: V3, r: f64, up: f64, k: usize, n: usize) -> V3 {
     let a = 2.0 * PI * k as f64 / n as f64;
     add(at, [r * cos(a), up, r * sin(a)])
 }
-/// The plate its rings come up round: dark and polished, a gold rim, a band lit from under round it with marks across, a gold lip.
+/// The ring its rings come up by: flat, of a pale grey blue, let into the floor; dark at its edges, marks across it, every fourth from edge to edge.
 fn rings(f: &Fit) {
     let at = placed([0.0, FLOOR, RINGS]);
     let n = [48, 32, 20, 12][f.level];
     let sky = add(at, [0.0, 50.0, 0.0]);
-    let [plate, rim, band, lip] = PLATE;
-    let steps: [(f64, f64, f64, f64, (V3, f64)); 6] = [
-        (0.0, 0.05, plate, 0.05, (mul(paint::POD, 0.3), mat::DECKED)),
-        (plate, 0.05, rim, 0.05, (paint::GILT, mat::GILT)),
-        (rim, 0.05, rim, 0.006, (mul(paint::GILT, 0.6), mat::GILT)),
-        (rim, 0.006, band, 0.006, (mul(paint::GLOW, 0.30), mat::LIT)),
-        (band, 0.006, band, 0.03, (mul(paint::GILT, 0.5), mat::GILT)),
-        (band, 0.03, lip, 0.004, (mul(paint::GILT, 0.7), mat::GILT)),
-    ];
-    for (ra, ya, rb, yb, paint) in steps {
+    let [from, to] = RING;
+    let dark = (paint::BLACK, mat::ROOM);
+    for (ra, rb, lift, paint) in
+        [(from - 0.02, to + 0.02, 0.004, dark), (from, to, 0.008, (paint::RINGED, mat::ROOM)), (from + 0.05, from + 0.062, 0.011, dark), (to - 0.062, to - 0.05, 0.011, dark)]
+    {
+        if f.level > 1 && lift > 0.01 {
+            continue;
+        }
         for k in 0..n {
-            let mut c = vec![round(at, ra, ya, k, n), round(at, ra, ya, k + 1, n), round(at, rb, yb, k + 1, n), round(at, rb, yb, k, n)];
-            if ra == 0.0 {
-                c.remove(1);
-            }
-            // (What stands upright is seen from outside, but the lip's own, from the band.)
-            let way = if ra == rb { round(at, if ra == rim { 9.0 } else { 0.0 }, 0.02, k, n) } else { sky };
-            f.piece(&c, way, paint);
+            f.piece(&[round(at, ra, lift, k, n), round(at, ra, lift, k + 1, n), round(at, rb, lift, k + 1, n), round(at, rb, lift, k, n)], sky, paint);
         }
     }
     if f.level > 1 {
         return;
     }
-    for k in 0..36 {
-        let a = 2.0 * PI * f64::from(k) / 36.0;
+    for k in 0..72 {
+        let a = 2.0 * PI * f64::from(k) / 72.0;
         let (out, side) = ([cos(a), 0.0, sin(a)], [-sin(a), 0.0, cos(a)]);
-        let long = if k % 4 == 0 { [rim + 0.02, band - 0.02] } else { [rim + 0.12, band - 0.05] };
-        let c = [[long[0], -1.0], [long[1], -1.0], [long[1], 1.0], [long[0], 1.0]].map(|[r, s]| add(at, add(mul(out, r), add(mul(side, 0.008 * s), [0.0, 0.011, 0.0]))));
-        f.piece(&c, sky, (paint::BLACK, mat::ROOM));
+        let long = if k % 4 == 0 { [from, to] } else { [from + 0.10, to - 0.10] };
+        let c = [[long[0], -1.0], [long[1], -1.0], [long[1], 1.0], [long[0], 1.0]].map(|[r, s]| add(at, add(mul(out, r), add(mul(side, 0.006 * s), [0.0, 0.011, 0.0]))));
+        f.piece(&c, sky, dark);
     }
 }
 /// How its leaning wall goes at a place along it: from its ledge up, its way out into the room.
@@ -94,68 +91,91 @@ fn lean(side: f64, z: f64) -> [V3; 3] {
     let n = unit(cross(sub(b, a), [0.0, 0.0, 1.0]));
     [a, sub(b, a), if n[0] * side > 0.0 { mul(n, -1.0) } else { n }]
 }
-/// A gold niche over the ledge: two rows of lit plates in a dark box, bars across it.
-fn niche(f: &Fit, side: f64, z: f64) {
+/// A gold barrel lying on the ledge against its dark wall: hoops over it, lit between them, a gold band along its middle.
+fn barrel(f: &Fit, side: f64, z: f64) {
     let [a, up, n] = lean(side, z);
-    let at = |s: f64, t: f64, out: f64| add(add(a, mul(up, t)), add(mul(n, out), [0.0, 0.0, s]));
-    let seen = add(a, mul(n, 4.0));
-    let (w, lo, hi) = (0.32, 0.10, 0.36);
-    f.piece(&[at(-w, lo, 0.03), at(w, lo, 0.03), at(w, hi, 0.03), at(-w, hi, 0.03)], seen, (paint::BLACK, mat::ROOM));
-    for (t0, t1) in [(lo + 0.03, lo + 0.115), (lo + 0.145, hi - 0.03)] {
-        for k in 0..4 {
-            let s = -w + 0.05 + (2.0 * w - 0.1) * f64::from(k) / 4.0;
-            let e = s + (2.0 * w - 0.1) / 4.0 - 0.03;
-            f.piece(&[at(s, t0, 0.036), at(e, t0, 0.036), at(e, t1, 0.036), at(s, t1, 0.036)], seen, (mul(paint::LIT, 0.55), mat::LIT));
+    let up = unit(up);
+    let (half, r) = (0.33, 0.14);
+    let many = [7, 5, 3, 3][f.level];
+    let at = |k: usize, s: f64, more: f64| {
+        let t = PI * (k as f64 / many as f64 - 0.5);
+        add(add(a, mul(up, 0.03 + r + (r + more) * sin(t))), add(mul(n, 0.005 + (r + more) * cos(t)), [0.0, 0.0, s]))
+    };
+    let heart = add(a, mul(up, 0.03 + r));
+    let out = |c: &[V3]| add(heart, mul(sub(mul(add(c[0], c[2]), 0.5), heart), 9.0));
+    let gold = (paint::GILT, mat::GILT);
+    for k in 0..many {
+        let c = [at(k, -half, 0.0), at(k, half, 0.0), at(k + 1, half, 0.0), at(k + 1, -half, 0.0)];
+        let lit = k > 0 && k + 1 < many && 2 * k + 1 != many;
+        f.piece(&c, out(&c), if lit { (mul(paint::LIT, 0.5), mat::LIT) } else { gold });
+        for h in 0..5 {
+            let s = half * (f64::from(h) / 2.0 - 1.0);
+            let [p, q] = [s - 0.028, s + 0.028];
+            let c = [at(k, p, 0.022), at(k, q, 0.022), at(k + 1, q, 0.022), at(k + 1, p, 0.022)];
+            f.piece(&c, out(&c), gold);
+            if f.level > 0 {
+                continue;
+            }
+            for (s, way) in [(p, -1.0), (q, 1.0)] {
+                let c = [at(k, s, 0.0), at(k + 1, s, 0.0), at(k + 1, s, 0.022), at(k, s, 0.022)];
+                f.piece(&c, add(c[0], [0.0, 0.0, way]), (mul(paint::GILT, 0.6), mat::GILT));
+            }
         }
     }
-    for t in [lo, (lo + hi) / 2.0, hi] {
-        f.bar([at(-w, t, 0.03), at(w, t, 0.03)], [0.045, 0.06], n, (paint::GILT, mat::GILT));
-    }
-    for s in [-w, 0.0, w] {
-        f.bar([at(s, lo, 0.03), at(s, hi, 0.03)], [0.045, 0.06], n, (paint::GILT, mat::GILT));
+    for s in [-1.0, 1.0] {
+        let ring: Vec<V3> = (0..=many).map(|k| at(k, half * s, 0.02)).collect();
+        f.piece(&ring, add(heart, [0.0, 0.0, 9.0 * s]), (mul(paint::GILT, 0.5), mat::GILT));
     }
 }
-/// Blocks standing out of its leaning wall over the niches, one with a smaller one on it, in two rows.
-fn blocks(f: &Fit, side: f64, [from, to]: P2) {
+/// Dark blocks standing out of one of its two end walls, each with a smaller one on it: that wall, and the way it looks; from where to where up it each row goes; how
+/// far out a row hangs, and how much further its foot does. As far across as the side walls lean in.
+fn blocks(f: &Fit, (z, way): (f64, f64), rows: &[P2], [hang, more]: P2) {
     if f.level > 1 {
         return;
     }
-    let many = 11;
-    for k in 0..many {
-        let z = from + (to - from) * (f64::from(k) + 0.5) / f64::from(many);
-        let [a, up, n] = lean(side, z);
-        let seen = add(a, mul(n, 4.0));
-        for (lo, hi) in [(0.45, 0.69), (0.73, 0.97)] {
-            for (inset, out, paint) in [(0.0, 0.035, paint::BLOCK), (0.055, 0.06, mul(paint::BLOCK, 1.35))] {
-                let half = (to - from) / f64::from(many) / 2.0 * SCALE - 0.03 - inset;
-                let at = |s: f64, t: f64, out: f64| add(add(a, mul(up, t)), add(mul(n, out), [0.0, 0.0, s * half]));
-                let (lo, hi) = (lo + inset * 0.6, hi - inset * 0.6);
-                let top = [at(-1.0, lo, out), at(1.0, lo, out), at(1.0, hi, out), at(-1.0, hi, out)];
-                let foot = [at(-1.0, lo, 0.0), at(1.0, lo, 0.0), at(1.0, hi, 0.0), at(-1.0, hi, 0.0)];
-                f.piece(&top, seen, (paint, mat::ROOM));
-                let mid = mul(add(top[0], top[2]), 0.5);
-                for i in 0..4 {
-                    let j = (i + 1) % 4;
-                    let side = mul(add(top[i], top[j]), 0.5);
-                    f.piece(&[foot[i], foot[j], top[j], top[i]], add(side, sub(side, mid)), (mul(paint, 0.7), mat::ROOM));
+    let [_, knee, top, _] = section(AFT);
+    // (How far inside of a side wall a place of the wall is.)
+    let room = |[x, y]: P2| knee[0] - 0.015 + (top[0] - knee[0]) * (y - knee[1]) / (top[1] - knee[1]) - x.abs();
+    let many = 8;
+    let wide = 2.0 * knee[0] / f64::from(many);
+    for &[lo, hi] in rows {
+        for k in 0..many {
+            let (a, b) = (-knee[0] + wide * f64::from(k) + 0.015, -knee[0] + wide * f64::from(k + 1) - 0.015);
+            for (inset, out, tone) in [(0.0, 0.033, 1.0), (0.044, 0.052, 1.4)] {
+                let square = [[a + inset, lo + inset], [b - inset, lo + inset], [b - inset, hi - inset * 0.6], [a + inset, hi - inset * 0.6]];
+                // (Its two edges by a side wall cut to it, one at a time: a place is on one side of the ship or the other.)
+                let c = keep_side(&square, |q| room(q) - inset);
+                if c.len() < 3 {
+                    continue;
+                }
+                let at = |[x, y]: P2, out: f64| on(1.0, [x, y, z + way * (hang + more * (hi - y) / (hi - lo) + out)]);
+                let seen = on(1.0, [0.0, lo - 0.4, z + 9.0 * way]);
+                let paint = (mul(paint::BLOCK, tone), mat::ROOM);
+                f.piece(&c.iter().map(|q| at(*q, out)).collect::<Vec<_>>(), seen, paint);
+                let heart = c.iter().fold([0.0; 2], |s, q| [0, 1].map(|n| s[n] + q[n] / c.len() as f64));
+                for i in 0..c.len() {
+                    let (p, q) = (c[i], c[(i + 1) % c.len()]);
+                    let away = [0, 1].map(|n| 3.0 * (p[n] + q[n]) / 2.0 - 2.0 * heart[n]);
+                    let back = if inset > 0.0 { 0.0 } else { -hang.min(0.074) };
+                    f.piece(&[at(p, back), at(q, back), at(q, out), at(p, out)], at(away, out / 2.0), (mul(paint.0, 0.7), mat::ROOM));
                 }
             }
         }
     }
 }
-/// A chest by the wall: dark, eight-sided from its end, ribs over its lid.
+/// A chest along an end wall: dark, eight-sided from its end, ribs over its lid.
 fn chest(f: &Fit, at: V3) {
     let dark = (mul(paint::STEEL, 0.32), mat::ROOM);
     let profile = [[-0.2, 0.03], [-0.24, 0.12], [-0.24, 0.26], [-0.14, 0.38], [0.14, 0.38], [0.24, 0.26], [0.24, 0.12], [0.2, 0.03]];
     let body = |half: f64, grow: f64, paint: (V3, f64), from: f64| {
-        let p = |[x, y]: P2, s: f64| add(at, [x * grow, 0.03 + (y - 0.03) * grow, from + s * half]);
-        let heart = add(at, [0.0, 0.2, from]);
+        let p = |[x, y]: P2, s: f64| add(at, [from + s * half, 0.03 + (y - 0.03) * grow, x * grow]);
+        let heart = add(at, [from, 0.2, 0.0]);
         for w in profile.windows(2) {
             let c = [p(w[0], -1.0), p(w[1], -1.0), p(w[1], 1.0), p(w[0], 1.0)];
             f.piece(&c, add(heart, mul(sub(mul(add(c[0], c[2]), 0.5), heart), 4.0)), paint);
         }
         for s in [-1.0, 1.0] {
-            f.piece(&profile.map(|q| p(q, s)), add(heart, [0.0, 0.0, 9.0 * s]), paint);
+            f.piece(&profile.map(|q| p(q, s)), add(heart, [9.0 * s, 0.0, 0.0]), paint);
         }
     };
     body(0.42, 1.0, dark, 0.0);

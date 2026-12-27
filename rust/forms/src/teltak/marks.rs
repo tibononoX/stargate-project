@@ -2,14 +2,13 @@
 //! cast on the sheets through the cameras worked out for them; their curves are drawn clean, and the inlays' pattern is the game's own (teltak.wgsl).
 use super::line::{Line, Over, mix};
 use super::low::PANES;
-use super::paint::{DARK, EDGE, FRAME, GOLD, NOSE, PALE, SIGNS};
-use super::shape::{CUT, OPEN, OPEN_LOW, SHIELD_PANE, SIDE_PANE, SIDE_PANE_AFT, TO_TIP, found, placed};
+use super::paint::{BELLY, DARK, EDGE, FRAME, GOLD, NOSE, PALE, SIGNS};
+use super::shape::{CUT, NOSE_BLUE, NOSE_FOOT, NOSE_GOLD, NOSE_SEAM, OPEN, OPEN_LOW, SIDE_PANE, SIDE_PANE_AFT, found, placed};
 use super::sheet::{Laid, Mark, Sheet};
 use crate::jumper::mesh::{Level, mat};
 use crate::jumper::{P2, V3};
-use base::sums::power;
 
-/// How deep an inlay is let in, m, at each level (0: laid flush); how wide an engraved line is, the dark round an inlay, a seam.
+/// How deep an inlay is let in at each level (0: laid flush); how wide an engraved line is, the dark round an inlay, a seam.
 const DEEP: [f64; 4] = [0.05, 0.05, 0.0, 0.0];
 const LINE: f64 = 0.07;
 const RIM: f64 = 0.035;
@@ -183,6 +182,10 @@ pub fn brow(m: &mut Marks, over: &Over) {
         &[[0.735, 0.0], [0.773, 0.127], [0.86, 0.298], [0.95, 0.499]],
     ]);
 }
+/// The side before the wing: the bright edge it stands over the nose by.
+pub fn side(m: &mut Marks) {
+    m.line(&[[0.008, 0.0], [0.008, 0.5], [0.008, 1.0]], SEAM, PALE);
+}
 pub fn back(m: &mut Marks) {
     // (The eye in its middle, the gable at its top, the lens in its corner.)
     m.plates(&[&[[0.0, 0.537], [0.2, 0.545], [0.4, 0.565], [0.575, 0.592]], &[[0.575, 0.592], [0.50, 0.618], [0.36, 0.647], [0.19, 0.668], [0.0, 0.679]]]);
@@ -225,43 +228,35 @@ pub fn nose(m: &mut Marks, over: &Over) {
     for w in OPEN_LOW.windows(2) {
         open.extend((0..3).map(|k| f64::from(k) / 3.0).map(|t| found(over, mix(w[0], w[1], t))));
     }
-    let last = found(over, OPEN_LOW[5]);
+    let last = found(over, OPEN_LOW[OPEN_LOW.len() - 1]);
     open[0][1] = 0.0;
     open.extend([[last[0], 1.0], [1.0, 1.0], [1.0, 0.0]]);
     m.all.push(m.sheet.filled(&open, Laid::Hole));
-    // (Told evenly along it; its net is closer towards its tip.)
-    let along = |of: &[P2]| -> Vec<P2> { of.iter().map(|p| [power(p[0], 1.0 / TO_TIP), p[1]]).collect() };
-    m.plates(&[
-        &along(&[[0.25, 0.486], [0.384, 0.458], [0.517, 0.443], [0.654, 0.428], [0.80, 0.43], [0.95, 0.447]]),
-        &along(&[[0.95, 0.66], [0.80, 0.66], [0.55, 0.645], [0.36, 0.60], [0.25, 0.486]]),
-    ]);
-    m.filled(
-        &[
-            &along(&[[0.0, 0.0], [0.115, 0.0]]),
-            &along(&[[0.115, 0.0], [0.125, 0.06], [0.152, 0.164], [0.184, 0.309], [0.215, 0.41], [0.24, 0.50], [0.255, 0.65], [0.26, 0.82], [0.26, 1.0]]),
-            &along(&[[0.26, 1.0], [0.0, 1.0]]),
-        ],
-        NOSE,
-    );
+    let of = |line: &[V3]| line.iter().map(|p| found(over, *p)).collect::<Vec<P2>>();
+    let [gold, mut seam, mut foot, mut blue] = [&NOSE_GOLD[..], &NOSE_SEAM, &NOSE_FOOT, &NOSE_BLUE].map(of);
+    // (Its rim itself; a bright line along that, over its gold's foot.)
+    foot.iter_mut().for_each(|q| q[1] = 0.498);
+    seam[NOSE_SEAM.len() - 1] = foot[0];
+    m.line(&foot, SEAM, EDGE);
+    let fore = [foot[foot.len() - 1], gold[0]];
+    m.plates(&[&gold, &seam, &foot, &fore]);
+    let last = blue.len() - 1;
+    (blue[0][1], blue[last][1]) = (0.0, 1.0);
+    let end = [blue[last], [0.0, 1.0]];
+    m.filled(&[&[[0.0, 0.0], blue[0]], &blue, &end], NOSE);
+    // (Under its rim, aft of its blue tip, as dark as the belly it goes on into.)
+    m.filled(&[&[[0.0, 0.505], [1.0, 0.505]], &[[1.0, 0.505], [1.0, 1.0]], &[[1.0, 1.0], [0.0, 1.0]], &[[0.0, 1.0], [0.0, 0.505]]], BELLY);
 }
-/// How deep the windshield is set in its frame, m: as thick as that is.
-pub const REVEAL: f64 = 0.12;
-/// The hole it is seen through, on the frame's inner side.
-pub fn shield_within(m: &mut Marks, over: &Over) {
-    m.window(over, &SHIELD_PANE, Laid::Hole);
-}
-/// The keel's two barred panes.
-pub fn keel(m: &mut Marks, over: &Over) {
-    for pane in PANES {
-        m.window(over, pane, Laid::Sunk(SIGNS, mat::SIGNS, DEEP[m.level]));
-        let mut round: Vec<P2> = pane.iter().map(|p| found(over, *p)).collect();
-        round.push(round[0]);
-        if m.level < 2 {
-            m.all.push(m.sheet.ruled(&round, 0.09, Laid::Painted(FRAME, mat::STONE)));
-        }
+/// One of the underside's two barred panes: the one in the pan's side, the one in the keel's.
+pub fn barred(m: &mut Marks, over: &Over, which: usize) {
+    let pane = PANES[which];
+    m.window(over, pane, Laid::Sunk(SIGNS, mat::SIGNS, DEEP[m.level]));
+    let mut round: Vec<P2> = pane.iter().map(|p| found(over, *p)).collect();
+    round.push(round[0]);
+    if m.level < 2 {
+        m.all.push(m.sheet.ruled(&round, 0.09, Laid::Painted(FRAME, mat::STONE)));
     }
 }
-/// The ribs of the walls its wings hang from: what is dark between them.
 /// A skid's teeth: pale panes let in between its posts, round at their tops, a rail across them.
 pub fn teeth(m: &mut Marks) {
     let many = [30, 24, 12, 0][m.level];
@@ -276,8 +271,8 @@ pub fn teeth(m: &mut Marks) {
     }
 }
 /// The windshield's pane, see-through; the signs in the side's two windows.
-pub fn shield(m: &mut Marks, over: &Over) {
-    m.window(over, &SHIELD_PANE, Laid::Pane(0.05, REVEAL));
+pub fn shield(m: &mut Marks, _: &Over) {
+    m.all.push(m.sheet.filled(&[[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], Laid::Pane(0.0, 0.0)));
 }
 pub fn side_fore(m: &mut Marks, over: &Over) {
     m.window(over, &SIDE_PANE, Laid::Sunk(SIGNS, mat::SIGNS, 0.05));

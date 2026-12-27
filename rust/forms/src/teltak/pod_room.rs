@@ -3,15 +3,15 @@
 use super::bulkhead::{AT, HALF};
 use super::fit::{Fit, on};
 use super::paint;
-use super::room::{FLOOR, STEP, ledge, middle, section};
+use super::room::{FLOOR, STAIR, STEP, ledge, middle, section};
 use crate::jumper::V3;
-use crate::jumper::mesh::{Corner, How, add, cross, dot, mat, mul, sub, unit};
+use crate::jumper::mesh::{Corner, How, add, dot, mat, mul, sub, unit};
 use crate::jumper::trig::{cos, sin};
 use std::f64::consts::PI;
 
 /// Where its pods stand across it, in the unit; how far fore of the wall their middle is.
-const PODS: [f64; 4] = [-1.62, -1.12, -0.38, 0.06];
-const OUT: f64 = 0.50;
+const PODS: [f64; 4] = [-1.19, -0.82, -0.28, 0.045];
+const OUT: f64 = 0.37;
 
 pub fn pod_room(f: &Fit) {
     let from = AT + HALF;
@@ -20,39 +20,20 @@ pub fn pod_room(f: &Fit) {
     }
     for side in [1.0, -1.0] {
         // (The hatch's doorway parts the starboard one: over its shoulders it goes on.)
-        ledge(f, side, [from, if side > 0.0 { STEP } else { 0.50 }]);
+        ledge(f, side, [from, if side > 0.0 { STAIR } else { 0.56 }]);
         if side < 0.0 {
-            ledge(f, side, [1.90, STEP]);
+            ledge(f, side, [1.84, STAIR]);
         }
-        beam(f, side, 2.62);
+        f.beam([on(side, [1.13, FLOOR + 0.045, 2.20]), on(side, [0.66, 0.24, 1.16])], [0.30, 0.34], false);
         ceiling(f, side);
     }
     // A post between the two pairs, an arch over it to the ceiling.
-    let post = |y: f64| on(1.0, [-0.75, y, from]);
-    f.plated([post(FLOOR), post(1.1)], [0.24, 0.12], [0.0, 0.0, 1.0]);
-    for w in [[[-0.75, 1.08, from], [-0.75, 1.5, from + 0.55]], [[-1.98, 0.1, from], [-1.98, FLOOR, from]]] {
+    let post = |y: f64| on(1.0, [-0.55, y, from]);
+    f.plated([post(FLOOR), post(0.03)], [0.24, 0.12], [0.0, 0.0, 1.0]);
+    for w in [[[-0.55, 0.01, from], [-0.55, 0.32, from + 0.40]], [[-1.46, -0.63, from], [-1.46, FLOOR, from]]] {
         f.plated(w.map(|p| on(1.0, p)), [0.24, 0.12], [0.0, -0.4, 1.0]);
     }
     by_the_hatch(f);
-}
-/// A beam leaning in from the floor by the wall to the ceiling, plated either side, clasps along it.
-pub fn beam(f: &Fit, side: f64, z: f64) {
-    let [foot, _, top, _] = section(z);
-    let ends = [on(side, [foot[0] - 0.12, FLOOR, z]), on(side, [top[0] * 0.35, top[1], z])];
-    for way in [1.0, -1.0] {
-        f.plated(ends, [0.34, 0.12], [0.0, 0.0, way]);
-    }
-    let along = sub(ends[1], ends[0]);
-    let across = unit(cross(along, [0.0, 0.0, side]));
-    if f.level == 0 {
-        for k in 0..7 {
-            let at = add(ends[0], mul(along, (f64::from(k) + 0.6) / 7.2));
-            for s in [1.0, -1.0] {
-                let p = add(at, mul(across, 0.17 * s));
-                f.block((add(p, [0.0, -0.055, 0.0]), [0.05, 0.145]), (add(p, [0.0, 0.055, 0.0]), [0.05, 0.145]), (paint::GILT, mat::GILT));
-            }
-        }
-    }
 }
 /// Coffers of dark plates between gold ribs, a small lamp in some.
 fn ceiling(f: &Fit, side: f64) {
@@ -77,16 +58,16 @@ fn ceiling(f: &Fit, side: f64) {
     for k in 0..many {
         let (k, seen) = (f64::from(k), middle(z(f64::from(k))));
         for [a, b] in [[0.12, 0.48], [0.52, 0.88]] {
-            let c = [[a, 0.12], [b, 0.12], [b, 0.88], [a, 0.88]].map(|[t, s]| at(t, z(k + s), 0.035));
+            let c = [[a, 0.12], [b, 0.12], [b, 0.88], [a, 0.88]].map(|[t, s]| at(t, z(k + s), 0.026));
             f.piece(&c, seen, (mul(paint::ROOM, 0.7), mat::ROOM));
         }
-        let lamp = [[0.46, 0.44], [0.54, 0.44], [0.54, 0.56], [0.46, 0.56]].map(|[t, s]| at(t, z(k + s), 0.05));
+        let lamp = [[0.46, 0.44], [0.54, 0.44], [0.54, 0.56], [0.46, 0.56]].map(|[t, s]| at(t, z(k + s), 0.037));
         f.piece(&lamp, seen, (paint::LIT, mat::LIT));
     }
 }
 /// On the wall aft of the hatch: what opens it.
 fn by_the_hatch(f: &Fit) {
-    let wall = on(-1.0, [2.0, -0.45, 0.12]);
+    let wall = on(-1.0, [1.48, -1.10, 0.36]);
     let at = |x: f64, y: f64, z: f64| add(wall, [x, y, z]);
     f.piece(&[at(0.03, -0.2, -0.12), at(0.03, -0.2, 0.12), at(0.03, 0.14, 0.12), at(0.03, 0.14, -0.12)], middle(1.0), (paint::GILT, mat::GILT));
     for k in 0..6 {

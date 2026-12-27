@@ -1,40 +1,45 @@
-//! The Tel'tak's inside (docs/TELTAK_PLAN.md, T4): its cockpit, up a step from its pod room, where the hatch is; a wall with a door in it; its hold. Gold walls in two
+//! The Tel'tak's inside (docs/TELTAK_PLAN.md, T4): its cockpit, up two steps from its pod room, where the hatch is; a wall with a door in it; its hold. Gold walls in two
 //! tiers of signs, a ledge between them, a dark coffered ceiling, a dark polished floor. In the pictures' unit as the hull is, but for what is told in m.
 use super::cockpit::cockpit;
 use super::cut::holed;
 use super::fit::{Fit, on};
 use super::hatch;
 use super::hold::hold;
-use super::marks::REVEAL;
 use super::pod_room::pod_room;
-use super::shape::{placed, shield_in, told};
+use super::shape::{pane_in, placed, told};
 use super::{bulkhead, paint};
 use crate::jumper::mesh::{Level, Mesh, mat, mul};
 use crate::jumper::{P2, V3};
 
-/// Its floor, the cockpit's, where the step between them is, where the hold ends aft, in the unit.
-pub const FLOOR: f64 = -1.30;
-pub const UP: f64 = -1.04;
-pub const STEP: f64 = 2.9;
-pub const AFT: f64 = -5.2;
+/// Its floor, one from its hatch's sill to the hold's end; the cockpit's, over it as the nose is over the belly; where that begins, and the stair of two steps up to it;
+/// where the hold ends aft; in the unit.
+pub const FLOOR: f64 = -1.74;
+pub const UP: f64 = -1.40;
+pub const STEP: f64 = 2.6;
+pub const STAIR: f64 = 2.34;
+pub const AFT: f64 = -4.09;
+/// How high the pod room's ledge is, where its walls begin to lean: the hatch's shoulders are at that height.
+pub const LEDGE: f64 = -0.65;
 /// Its section at a few places along it: how far along, its floor's edge (across, up), where its wall begins to lean, where it meets the ceiling, the ceiling's
-/// middle. Each a hand's breadth or more within the hull.
+/// middle. Each a hand's breadth or more within the hull, as big as the show's sets are by the people in them.
 const SECTIONS: [(f64, [P2; 4]); 9] = [
     (AFT, HOLD),
     (bulkhead::AT - bulkhead::HALF, HOLD),
-    (bulkhead::AT + bulkhead::HALF, [[2.0, FLOOR], [2.0, 0.05], [1.1, 1.6], [0.0, 1.72]]),
-    (1.4, [[2.0, FLOOR], [2.0, 0.0], [1.0, 1.5], [0.0, 1.68]]),
-    (STEP, [[1.85, FLOOR], [1.5, 0.0], [0.78, 1.15], [0.0, 1.45]]),
-    (STEP + 0.001, [[1.85, UNDER], [1.5, 0.0], [0.78, 1.15], [0.0, 1.45]]),
-    (4.4, [[1.45, UNDER], [1.12, -0.05], [0.66, 0.84], [0.0, 1.1]]),
-    (5.15, [[1.25, UNDER], [0.88, -0.08], [0.6, 0.66], [0.0, 0.92]]),
-    (9.0, [[1.25, UNDER], [0.88, -0.08], [0.6, 0.66], [0.0, 0.92]]),
+    (bulkhead::AT + bulkhead::HALF, [[SIDE, FLOOR], [SIDE, LEDGE], [0.82, 0.40], [0.0, 0.49]]),
+    (1.9, [[SIDE, FLOOR], [SIDE, LEDGE], [0.76, 0.38], [0.0, 0.50]]),
+    (STEP, [[1.44, FLOOR], [1.38, LEDGE], [0.72, 0.38], [0.0, 0.54]]),
+    (STEP + 0.001, [[1.44, UNDER], [1.38, LEDGE], [0.72, 0.38], [0.0, 0.54]]),
+    (4.4, [[1.10, UNDER], [1.12, -0.56], [0.66, 0.50], [0.0, 0.78]]),
+    (5.15, [[0.96, UNDER], [0.92, -0.44], [0.6, 0.54], [0.0, 0.82]]),
+    (9.0, [[0.96, UNDER], [0.92, -0.44], [0.6, 0.54], [0.0, 0.82]]),
 ];
 /// Where the cockpit's walls end, a hair under its floor.
 const UNDER: f64 = UP - 0.02;
 /// How high the hold's ledge is, where its walls begin to lean.
-pub const HOLD_LEDGE: f64 = 0.14;
-const HOLD: [P2; 4] = [[2.0, FLOOR], [2.0, HOLD_LEDGE], [1.2, 1.65], [0.0, 1.95]];
+pub const HOLD_LEDGE: f64 = -0.66;
+const HOLD: [P2; 4] = [[1.5, FLOOR], [1.5, HOLD_LEDGE], [0.90, 0.46], [0.0, 0.68]];
+/// How far from the ship's middle the pod room's walls are, under its ledge.
+const SIDE: f64 = 1.48;
 /// How many of them the room goes through; the first of the cockpit's; the wall's own thickness, not a room.
 const THROUGH: usize = 8;
 const COCKPIT: usize = 4;
@@ -53,15 +58,15 @@ pub fn wall(z: f64, y: f64) -> f64 {
     let [a, b] = [s[k], s[k + 1]];
     a[0] + (b[0] - a[0]) * ((y - a[1]) / (b[1] - a[1])).clamp(0.0, 1.0)
 }
-/// The front of it, behind the windshield: the ceiling's end, the windshield's lower corner and its foot's middle, the floor's corner.
-const FRONT_TOP: V3 = [0.0, 0.75, 6.02];
-const FRONT_LOW: V3 = [0.45, -0.06, 6.68];
-const FRONT_MID: V3 = [0.0, 0.2, 6.6];
-const FRONT_FLOOR: V3 = [0.9, UNDER, 6.2];
+/// Where the front of it is, behind the windshield: how far behind that; where its floor ends and what goes up from there under the panel, as the nose does, the corner that
+/// ends at.
+pub const BEHIND: f64 = 0.04;
+const TOE: V3 = [0.93, UP, 5.35];
+const FRONT_FLOOR: V3 = [0.45, -0.97, 6.2];
 
 /// The middle of it, for what faces in.
 pub fn middle(z: f64) -> V3 {
-    placed([0.0, 0.1, z])
+    placed([0.0, -0.6, z])
 }
 
 /// All of it, both sides.
@@ -80,15 +85,15 @@ pub fn room(to: &Mesh, level: Level) -> Vec<f32> {
 /// Its walls, its ceilings and its floor, the hatch's doorway cut in them.
 fn walls(level: Level) -> Vec<f32> {
     let [sides, floors] = [Mesh::new(level), Mesh::new(level)];
-    let (dark, script) = ((paint::ROOM, mat::ROOM), (paint::GILT, mat::SCRIPT));
+    let (dark, script, panes) = ((paint::ROOM, mat::ROOM), (paint::GILT, mat::SCRIPT), (paint::SMOKED, mat::ROOM));
     for side in [1.0, -1.0] {
         for (k, w) in SECTIONS[..THROUGH].windows(2).enumerate().filter(|(k, _)| *k != WALL) {
             let ((za, a), (zb, b)) = (w[0], w[1]);
             let within = middle((za + zb) / 2.0);
             let at = |s: &[P2; 4], i: usize, z: f64| on(side, [s[i][0], s[i][1], z]);
             let f = Fit { to: &sides, level };
-            let (low, high) = if k >= COCKPIT { (dark, dark) } else { (script, if k == 0 { (paint::BLOCK, mat::ROOM) } else { script }) };
-            for (i, paint) in [(0, low), (1, high), (2, dark)] {
+            let (low, high) = if k >= COCKPIT { (panes, panes) } else { (script, if k == 0 { (paint::SMOKE, mat::ROOM) } else { script }) };
+            for (i, paint) in [(0, low), (1, high), (2, if k >= COCKPIT { panes } else { dark })] {
                 f.bent([at(&a, i, za), at(&b, i, zb), at(&b, i + 1, zb), at(&a, i + 1, za)], within, paint);
             }
             if k < COCKPIT {
@@ -104,33 +109,56 @@ fn walls(level: Level) -> Vec<f32> {
     all.extend(floors.data());
     all
 }
-/// The front of it, the cockpit's floor and its step; its aft wall.
+/// The front of it, the cockpit's floor and the stair to it; its aft wall.
 fn front(f: &Fit) {
-    let (dark, floor) = ((paint::ROOM, mat::ROOM), (paint::DECK, mat::DECKED));
+    let (dark, floor) = ((paint::SMOKED, mat::ROOM), (paint::DECK, mat::DECKED));
     for side in [1.0, -1.0] {
-        let edge = [on(side, [1.85, UP, STEP]), on(side, [1.45, UP, 4.4]), on(side, [1.25, UP, 5.15]), on(side, [0.9, UP, 6.2])];
-        f.piece(&[on(0.0, [0.0, UP, STEP]), edge[0], edge[1], edge[2], edge[3], on(0.0, [0.0, UP, 6.2])], middle(4.5), floor);
+        let edge = [[1.44, UP, STEP], [1.10, UP, 4.4], [0.96, UP, 5.15], TOE].map(|p| on(side, p));
+        let [toe, end] = [TOE, FRONT_FLOOR].map(|p| on(0.0, [0.0, p[1], p[2]]));
+        f.piece(&[on(0.0, [0.0, UP, STEP]), edge[0], edge[1], edge[2], edge[3], toe], middle(4.5), floor);
+        f.piece(&[toe, edge[3], on(side, FRONT_FLOOR), end], middle(4.5), floor);
         let last = section(5.15);
         let of = |k: usize| on(side, [last[k][0], last[k][1], 5.15]);
-        let [top, low, mid, foot] = [FRONT_TOP, FRONT_LOW, FRONT_MID, FRONT_FLOOR].map(|p| on(side, p));
-        for c in [&[of(2), of(3), top][..], &[of(1), of(2), low], &[of(0), of(1), low, foot]] {
-            f.piece(c, middle(5.4), dark);
-        }
-        // (And from there to the frame's own edges.)
-        let [high, out, down] = shield_in(REVEAL).map(|p| on(side, p));
-        for c in [[of(2), top, high], [of(2), high, out], [of(2), out, down], [of(2), down, low]] {
+        let [head, sill, low, out] = pane_in(BEHIND).map(|p| on(side, p));
+        let [over, under] = [head, sill].map(|p| [0.0, p[1], p[2]]);
+        let foot = on(side, FRONT_FLOOR);
+        for c in [
+            [of(3), of(2), out],
+            [of(3), out, head],
+            [of(3), head, over],
+            [of(2), of(1), low],
+            [of(2), low, out],
+            [of(1), low, foot],
+            [of(0), of(1), foot],
+            [of(0), edge[3], foot],
+            [foot, low, end],
+            [low, under, end],
+            [low, sill, under],
+        ] {
             f.piece(&c, middle(5.4), dark);
         }
-        f.piece(&[foot, low, mid, on(0.0, [0.0, UNDER, 6.2])], middle(5.0), dark);
-        let riser = |x: f64, y: f64| on(side, [x, y, STEP]);
-        f.piece(&[riser(0.0, FLOOR), riser(1.85, FLOOR), riser(1.85, UP), riser(0.0, UP)], middle(0.0), dark);
-        // (Plated along its edge, as the drawing has it.)
-        f.plated([riser(0.02, FLOOR + 0.13), riser(1.8, FLOOR + 0.13)], [0.23, 0.05], [0.0, 0.0, -1.0]);
-        // Its aft wall: signs under the ledge, blocks over it.
+        // (The post between its two panes.)
+        f.piece(&[over, head, sill, under], middle(5.4), (mul(paint::GILT, 0.45), mat::GILT));
+        stair(f, side);
+        // Its aft wall: signs under the ledge, dark over it.
         let end = |x: f64, y: f64| on(side, [x, y, AFT]);
         let [foot, knee, top, mid] = HOLD;
         f.piece(&[end(0.0, FLOOR), end(foot[0], FLOOR), end(knee[0], knee[1]), end(0.0, knee[1])], middle(0.0), (paint::GILT, mat::SCRIPT));
-        f.piece(&[end(0.0, knee[1]), end(knee[0], knee[1]), end(top[0], top[1]), end(0.0, mid[1])], middle(0.0), (paint::BLOCK, mat::ROOM));
+        f.piece(&[end(0.0, knee[1]), end(knee[0], knee[1]), end(top[0], top[1]), end(0.0, mid[1])], middle(0.0), (paint::SMOKE, mat::ROOM));
+    }
+}
+/// The stair to the cockpit, two steps as high as each other: of plain stone, their edges cut off.
+fn stair(f: &Fit, side: f64) {
+    let (stone, bright) = ((paint::KERB, mat::ROOM), (mul(paint::KERB, 1.2), mat::ROOM));
+    let (cut, sky) = (0.026, on(0.0, [0.0, 9.0, STEP]));
+    for (z, foot, top, to) in [(STAIR, FLOOR, (FLOOR + UP) / 2.0, STEP), (STEP, (FLOOR + UP) / 2.0, UP, STEP + 0.02)] {
+        let across = |y: f64, z: f64| [0.0, wall(STEP, FLOOR)].map(|x| on(side, [x, y, z]));
+        let ([a, b], [c, d]) = (across(foot, z - cut), across(top - cut, z - cut));
+        f.piece(&[a, b, d, c], middle(0.0), stone);
+        let [e, g] = across(top + 0.002, z);
+        f.piece(&[c, d, g, e], sky, bright);
+        let [h, i] = across(top + 0.002, to);
+        f.piece(&[e, g, i, h], sky, stone);
     }
 }
 /// The ledge between a wall's two tiers, from one place along the ship to another: a border of leaves over a rounded rail.
@@ -140,8 +168,8 @@ pub fn ledge(f: &Fit, side: f64, [a, b]: P2) {
         on(side, [x - out, y + up, z])
     };
     let seen = middle((a + b) / 2.0);
-    f.piece(&[at(a, 0.02, 0.03), at(b, 0.02, 0.03), at(b, 0.1, 0.0), at(a, 0.1, 0.0)], [seen[0], seen[1] + 9.0, seen[2]], (paint::GILT, mat::GILT));
-    f.piece(&[at(a, 0.02, -0.17), at(b, 0.02, -0.17), at(b, 0.1, -0.14), at(a, 0.1, -0.14)], [seen[0], seen[1] - 9.0, seen[2]], (mul(paint::GILT, 0.5), mat::GILT));
-    let up = [0.0, 0.14 * super::shape::SCALE, 0.0];
-    f.leafed([at(a, 0.1, -0.14), at(b, 0.1, -0.14)], up, seen);
+    f.piece(&[at(a, 0.015, 0.022), at(b, 0.015, 0.022), at(b, 0.074, 0.0), at(a, 0.074, 0.0)], [seen[0], seen[1] + 9.0, seen[2]], (paint::GILT, mat::GILT));
+    f.piece(&[at(a, 0.015, -0.125), at(b, 0.015, -0.125), at(b, 0.074, -0.103), at(a, 0.074, -0.103)], [seen[0], seen[1] - 9.0, seen[2]], (mul(paint::GILT, 0.5), mat::GILT));
+    let up = [0.0, 0.103 * super::shape::SCALE, 0.0];
+    f.leafed([at(a, 0.074, -0.103), at(b, 0.074, -0.103)], up, seen);
 }

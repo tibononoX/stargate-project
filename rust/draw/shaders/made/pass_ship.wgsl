@@ -8,7 +8,7 @@ fn teltakIn_(mat: i32, col_in: vec3f, n_in: vec3f, slope: vec3f, px: f32) -> vec
   var col: vec3f = col_in;
   if (mat == 28) {
     // (Lit by itself: out, as what is by it.)
-    let power: f32 = select(shp.u_power.y, shp.u_power.x, v_hull.z > 3.93);
+    let power: f32 = select(shp.u_power.y, shp.u_power.x, v_hull.z > 4.95);
     return seen__ship(reflects(col) * (0.15 * open__ship(n_in) + vec3f(3000.0 * min(power, 2.0) * shp.u_cd)), 1.0);
   }
   var gloss: f32 = 0.05;
@@ -31,7 +31,7 @@ fn teltakIn_(mat: i32, col_in: vec3f, n_in: vec3f, slope: vec3f, px: f32) -> vec
     col *= mix(0.50, 1.05, high);
   }
   let v: vec3f = normalize(shp.u_shipEye - v_world);
-  let day: f32 = min(dayIn_(v_hull, n, vec3f(0.0, 3.59, 7.2), 1.2) + shp.u_door * select(dayIn_(v_hull, n, vec3f(-2.1, 2.45, 2.28), 1.9), 0.0, v_hull.z < 0.145), 1.0);
+  let day: f32 = min(dayIn_(v_hull, n, vec3f(0.0, 4.88, 9.79), 2.2) + shp.u_door * select(dayIn_(v_hull, n, vec3f(-2.86, 3.06, 3.10), 2.4), 0.0, v_hull.z < 0.198), 1.0);
   let nl: f32 = dot(n, fallsShip_().to);
   var sun: f32 = 0.0;
   if (nl > 0.0) {
@@ -73,15 +73,17 @@ fn teltak_(mat: i32, col_in: vec3f, n_in: vec3f) -> vec3f {
     }
     return paint_ship(col * stone.tone, n, 1.0);
   }
+  // (What is laid on its hull is told in the pictures' unit.)
   let l: vec2f = v_local_ship.xy;
+  let fine: f32 = px / 1.32;
   if (mat == 23) {
-    return paint_ship(mix(vec3f(0.05, 0.055, 0.07), col, signs_(l, px)), n, 1.0);
+    return paint_ship(mix(vec3f(0.05, 0.055, 0.07), col, signs_(l, fine)), n, 1.0);
   }
   var g: Inlay_;
   if (mat == 29) {
-    g = leaded_(l, px);
+    g = leaded_(l, fine);
   } else {
-    g = inlay_(l, px);
+    g = inlay_(l, fine);
   }
   let leans: vec3f = normalize(n + leans_(l, g.lean));
   col = mix(col * g.tone * mix(vec3f(1.0), stone.tone, 0.6), vec3f(0.10, 0.085, 0.06), 0.88 * g.groove);

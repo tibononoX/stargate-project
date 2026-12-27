@@ -1,7 +1,8 @@
 //! uses: metal, noised
 
 // The Tel'tak's paints (forms::teltak, docs/TELTAK_PLAN.md): its stone of a hull, the gold of its inlays, the signs in its side windows, its inside and the light there. The gold's pattern and the
-// signs are the game's own, of straight strokes only. `l`: where on its sheet, m; `px`: how wide a pixel is there, m.
+// signs are the game's own, of straight strokes only. `l`: where on its sheet, `px`: how wide a pixel is there: the hull's in the pictures' unit, 1.32 m
+// (forms::teltak::shape::SCALE), its inside's in metres.
 
 // What a pixel of an inlay is: its colour's share, how far it is a groove, which way its face leans on its sheet.
 struct Inlay_ {
@@ -177,20 +178,21 @@ struct RoomLit_ {
 fn roomLit_(p: vec3f, n: vec3f, v: vec3f, power: vec2f) -> RoomLit_ {
   let warm: vec3f = vec3f(1.0, 0.89, 0.74);
   let blue: vec3f = vec3f(0.50, 0.62, 1.0);
-  // (The hold's two and its rings' band; the pod room's two and the one on its pods; the cockpit's two.)
-  var at: array<vec4f, 8> = array<vec4f, 8>(vec4f(1.25, 4.35, -1.99, 2.8), vec4f(-1.25, 4.35, -1.99, 2.8), vec4f(0.0, 2.62, -1.99, 1.5), vec4f(0.0, 4.60, 1.35, 3.6), vec4f(0.0, 4.45, 3.05, 3.4), vec4f(-0.75, 4.15, 1.75, 1.9), vec4f(0.0, 4.02, 5.45, 4.2), vec4f(0.0, 3.05, 6.7, 0.8));
+  // (The hold's two and the four on its end walls; the pod room's two and the one on its pods; the cockpit's two; the passage's to its hatch.)
+  var at: array<vec4f, 12> = array<vec4f, 12>(vec4f(1.25, 4.47, -1.94, 3.4), vec4f(-1.25, 4.47, -1.94, 3.4), vec4f(1.71, 2.92, -0.05, 0.12), vec4f(0.03, 2.92, -0.05, 0.12), vec4f(0.97, 2.92, -3.69, 0.12), vec4f(-0.97, 2.92, -3.69, 0.12), vec4f(0.0, 4.72, 1.40, 3.6), vec4f(0.0, 4.57, 3.50, 3.6), vec4f(-0.75, 4.27, 1.80, 1.9), vec4f(0.0, 4.55, 7.20, 5.0), vec4f(0.0, 3.37, 8.75, 0.8), vec4f(-2.44, 3.90, 3.10, 0.8));
   var falls: vec3f = vec3f(0.0);
   var shines: vec3f = vec3f(0.0);
   let r: vec3f = reflect(-v, n);
-  let hold: bool = p.z < 0.145;
-  for (var k: i32 = 0; k < 8; k++) {
+  let hold: bool = p.z < 0.198;
+  for (var k: i32 = 0; k < 12; k++) {
     // (A wall stands between the hold and the rest.)
-    if ((k < 3) != hold) { continue; }
+    if ((k < 6) != hold) { continue; }
     let d: vec3f = at[k].xyz - p;
     let far: f32 = dot(d, d);
     let way: vec3f = d / sqrt(max(far, 1e-4));
-    let tint: vec3f = select(select(warm, vec3f(1.0, 0.5, 0.4), k == 7), blue, k == 2 || k == 5);
-    let lit: vec3f = tint * select(power.x, power.y, k > 5) * at[k].w / (0.5 + far);
+    let tint: vec3f = select(select(warm, vec3f(1.0, 0.5, 0.4), k == 10), blue, k == 8);
+    let small: bool = k > 1 && k < 6;
+    let lit: vec3f = tint * select(power.x, power.y, k == 9 || k == 10) * at[k].w / (select(0.5, 0.05, small) + far);
     // (Part of it comes off the walls: nothing in there is black.)
     falls += lit * (0.42 + 0.58 * max(dot(n, way), 0.0));
     let glint: f32 = max(dot(r, way), 0.0);
@@ -204,7 +206,7 @@ fn hatchBack_(p: vec3f, r: vec3f) -> f32 {
     return 0.0;
   }
   let q: vec3f = p + r * ((-1.95 - p.x) / r.x);
-  let d: vec2f = abs(q.zy - vec2f(2.28, 2.55)) / vec2f(0.58, 0.62);
+  let d: vec2f = abs(q.zy - vec2f(3.10, 3.06)) / vec2f(0.74, 0.98);
   return smoothstep(1.12, 0.86, max(max(d.x, d.y), (d.x + d.y) / 1.56));
 }
 // How much of the day a place inside sees through an opening of so many m², its middle there.

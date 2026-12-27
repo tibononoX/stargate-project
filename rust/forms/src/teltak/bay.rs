@@ -4,7 +4,7 @@ use super::fit::Fit;
 use super::hatch;
 use super::line::{ruled, straight};
 use super::marks::Marks;
-use super::shape::{self, CUT, SIDE_SEAM, metres, placed, told};
+use super::shape::{self, CUT, LAPS, SIDE_SEAM, metres, placed, told};
 use super::sheet::{Laid, Sheet, Turned};
 use super::{low, paint};
 use crate::jumper::mesh::{Level, Mesh, mat, mul};
@@ -16,19 +16,22 @@ pub const AFT: f64 = -2.4;
 /// A little more than it reaches, for the wall's own sheet: fore, up, down.
 const FORE: f64 = 3.8;
 const TOP: f64 = 0.36;
-const FOOT: f64 = -1.75;
+const FOOT: f64 = -1.9;
 /// The two hollows: through these places, the upper one then the lower one, from their aft end over the top and back.
 const HOLLOWS: [[&[P2]; 2]; 2] = [
     [&[[AFT, 0.12], [0.03, 0.10], [1.2, 0.07], [1.72, 0.02], [2.02, -0.08], [2.12, -0.17]], &[[2.12, -0.17], [1.9, -0.22], [1.2, -0.23], [0.34, -0.22], [AFT, -0.22]]],
-    [&[[AFT, -0.72], [0.8, -0.73], [1.9, -0.75], [2.5, -0.80], [2.78, -0.92]], &[[2.78, -0.92], [2.55, -1.02], [1.9, -1.04], [1.1, -1.04], [AFT, -1.03]]],
+    [
+        &[[AFT, -0.72], [0.8, -0.73], [1.9, -0.75], [2.5, -0.80], [2.72, -0.87], [2.77, -0.94]],
+        &[[2.77, -0.94], [2.70, -0.99], [2.5, -1.03], [1.9, -1.04], [1.1, -1.04], [AFT, -1.03]],
+    ],
 ];
 /// The band of works between them, anticlockwise as its sheet lies.
 const WORKS: [P2; 5] = [[AFT, -0.30], [AFT, -0.64], [2.15, -0.64], [2.5, -0.52], [2.2, -0.30]];
 /// Where they stop by the hatch, to either side of its middle: the upper one, the lower one.
-const BY_HATCH: P2 = [0.46, 0.82];
+const BY_HATCH: P2 = [0.53, 1.06];
 /// How much higher than the hull's cut its rim is by its foot, and its wall: over the belly, that goes up from there.
-const OVER: P2 = [0.012, 0.035];
-/// How deep they are, m.
+const OVER: P2 = [0.01, 0.02];
+/// How deep they are.
 const DEEP: f64 = 0.1;
 
 /// Where a sheet crosses the plane the hull is cut in, `v` along it from one number to another: along the ship and up.
@@ -46,7 +49,8 @@ fn outline() -> [Vec<P2>; 2] {
     let (brow, fore, along) = (shape::brow(), low::fore(), low::along());
     let mut top = vec![[AFT, TOP - 0.04]];
     top.extend((0..=8).map(|k| crossing(|u| brow(u, f64::from(k) / 8.0), [0.2, 0.9])));
-    top.extend(SIDE_SEAM[1..].iter().map(|p| [p[2], p[1]]));
+    // (Down the nose's own end, that goes on under the side as far; but at its foot.)
+    top.extend(SIDE_SEAM[1..].iter().zip([LAPS, LAPS, LAPS, 0.0]).map(|(p, by)| [p[2] - by, p[1]]));
     let mut foot: Vec<P2> = (1..=6).map(|k| crossing(|v| fore(0.1 + 0.15 * f64::from(k), v), [0.0, 1.0])).collect();
     foot.extend((0..=20).map(|k| crossing(|v| along(f64::from(k) / 20.0, v), [0.0, 1.0])).take_while(|q| q[0] > AFT));
     foot.push([AFT, foot[foot.len() - 1][1]]);
@@ -69,14 +73,10 @@ pub fn bay(to: &Mesh, level: Level) {
     if level > 1 {
         return;
     }
-    // Two pipes along the works between the hollows; a rail either side of where the hatch comes out.
+    // Two pipes along the works between the hollows, in under the hatch's side.
     let steel = (mul(paint::STEEL, 0.5), mat::STONE);
-    for (y, wide) in [(-0.40, 0.09), (-0.55, 0.05)] {
-        f.bar([placed([BACK, y, AFT]), placed([BACK, y, 0.56])], [wide, 0.05], [1.0, 0.0, 0.0], steel);
-    }
-    for s in [-1.0, 1.0] {
-        let rail = [[BACK + 0.05, -0.14, 1.2 + 0.46 * s], [BACK + 0.05, -0.95, 1.2 + 0.86 * s]].map(placed);
-        f.bar(rail, [0.13, 0.08], [1.0, 0.0, 0.0], (paint::FRAME, mat::STONE));
+    for (y, wide, to) in [(-0.40, 0.12, 0.48), (-0.55, 0.07, 0.31)] {
+        f.bar([placed([BACK, y, AFT]), placed([BACK, y, to])], [wide, 0.05], [1.0, 0.0, 0.0], steel);
     }
 }
 /// What of a line is from one place along the ship to another.
@@ -104,9 +104,10 @@ fn wall(to: &Mesh, level: Level, [top, foot]: [&[P2]; 2]) {
     for off in [over, under] {
         m.all.push(sheet.filled(&off, Laid::Hole));
     }
-    for (hollow, by) in HOLLOWS.into_iter().zip(BY_HATCH) {
-        for way in [[AFT, hatch::MIDDLE - by], [hatch::MIDDLE + by, FORE]] {
-            m.hollow(&hollow.map(|line| within(line, way).into_iter().map(share).collect::<Vec<P2>>()), DEEP);
+    // (Of the upper one nothing is fore of the hatch: the brow is there.)
+    for (k, (hollow, by)) in HOLLOWS.into_iter().zip(BY_HATCH).enumerate() {
+        for way in &[[AFT, hatch::MIDDLE - by], [hatch::MIDDLE + by, FORE]][..=k] {
+            m.hollow(&hollow.map(|line| within(line, *way).into_iter().map(share).collect::<Vec<P2>>()), DEEP);
         }
     }
     m.all.push(sheet.filled(&WORKS.map(share), Laid::Painted(mul(paint::SIGNS, 0.7), mat::SIGNS)));

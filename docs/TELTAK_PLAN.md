@@ -19,7 +19,8 @@ Twenty pictures, in the owner's folder of the show, never in this repository (`n
 | `teltak-plan`, `-set-drawing`, `-cockpit`, `-hold` | its inside, for later |
 | `teltak-hyperspace` (two), `-forest`, `-barn` | its colours in the show's light |
 
-And 2,137 frames of thirteen shots, from the owner's own copies (2026-12-27; tagged Landed, Hatch, Unfolding Wings, Pod Room, Hold, Cockpit...; the best of each has a note):
+And 3,458 frames of its shots, from the owner's own copies (2026-12-27; tagged Landed, Hatch, Unfolding Wings, Pod Room, Hold, Cockpit...; the best of each has a note). 1,059 of them, all of
+S04E14, came with their words: "There's a long traveling showing a lot of the inside, I hope this helps"; the last 262, all of S05E17, with "I just added new entry hatch of the Teltak refs":
 
 | Shot | What it gives |
 |---|---|
@@ -30,6 +31,11 @@ And 2,137 frames of thirteen shots, from the owner's own copies (2026-12-27; tag
 | S03E13, 40:07; S04E12, 24:37 and 24:52 | the hold: the rings' plate, the door in its three leaves, the chests, the lit niches |
 | S03E13, 39:01; S04E12, 28:18 | the cockpit from in front, through the windshield |
 | S03E12, 11:06; S04E12, 28:12 | it in hyperspace, from every side |
+| S04E14, 12:21 to 12:26 | it on a runway, its hatch out, men by it |
+| S04E14, 12:26 to 12:55 | one move through all its inside: the hold and its aft wall, the pod room, the step up, the console from behind, the cockpit's panes |
+| S04E14, 37:01 to 37:04 | it in space, its underside from behind; the pilot's side of the cockpit |
+| S05E17, 30:08 to 30:11 | the cockpit: the red ball in its cup, the seats' backs, the desk's gold, the panel under the windshield |
+| S05E17, 30:11 to 30:18 | the hatch from in front, shut, then opening leaf by leaf; the bay round it; the passage behind it |
 
 ## Measured
 
@@ -38,47 +44,78 @@ the ship the same either side. Eight starts from anywhere came to the same answe
 traced and cast on the shape through those cameras. They are the places of `forms/src/teltak/shape.rs`. Nobody's 3D model was opened or traced: its curves are
 drawn clean, and the gold's pattern is our own.
 
-**How big**: the pictures give its shape, not its size. By the people at its hatch and the runway's horizon in the show's stills it is some 18 m from nose to back; the card
-says 14.7 m, which would make its hatch some 1.8 m high. 18 m is taken, and is one number (`shape::SCALE`): **the owner's to choose**.
+**How big**: the pictures give its shape, not its size. **Its hatch gives it** (the owner, 2026-12-27: "You can make the ship size to be bigger if needed to fit the actual human size (the show isn't super
+consistent with that, so the inside needs to fit in the outside, and the hatch being human sized should be the "reference" for size and the rest)"): its way in, from the brow down to a floor low
+over the ground, is 2 m clear, which makes it 23.4 m long, 15.5 wide and 11.8 high. It is one number (`shape::SCALE`), with the rooms told so that they stay as big, in metres, as the show's sets are by the people in them.
+(By the men at its hatch and the runway's horizon it was some 18 m; the card says 14.7 m.) What is laid on its hull (its engraved lines, its inlays) grows with it.
+
+**Its nose and its canopy** (the owner, 2026-12-27: "Its nose and cockpit shape needs rework as well"): measured again on four of the five views, enlarged, 27 corners and the lines drawn on it, a pixel or two off, its
+outline against the sky under a pixel. It is no tube: its sides go down in one slope from the canopy's foot to a rim low on it, the gold over that rim, flat underneath; its tip a rounded wedge, blue as far as a line from
+the canopy's point down to the rim. The windshield is set back under the roof's edge, a post between its two panes; the frame runs out under it in a long point to the nose's blue. The cockpit's front, within, follows it.
 
 **Its underside** (2026-12-27), from the two stills over the ice: their cameras fitted on the hull as it is, 5 px off, and the places seen in both told by them, the two agreeing to
-some 5 cm (`teltak/low.rs`). A keel, its flanks with two barred panes each; ribbed walls behind the wings, that these hang from.
+some 5 cm (`teltak/low.rs`). A keel, its flanks with two barred panes each; ribbed walls behind the wings, that these hang from. Fuller than that since its floor is one and low (below): a flat pan
+under the cockpit, a flat belly under the rooms, wide and low as the picture from in front has them; one of the barred panes is in the pan's side.
 
 **It on the ground** (2026-12-27, the cameras of 37:02, 37:22 and 37:24 fitted on the hull as it is, 3 to 15 px off): all that is outboard of the hull's own cut, 2.28 either side, and before
 the rear shell is one panel: the brow's foot, the side before the wing, the belly under it. It slides aft under the shell by some 2 of the pictures' unit and leaves **a bay** open: a wall with two long
-dark hollows, round at their fore end, a band of works between them, a dark rim. The ribbed skirt hangs to 0.45 under the lip. By the men, some 1.75 m high, the ground is 3 under the measures' zero at 18 m long, which agrees
-with the size taken: 0.25 lower than its keel, on nothing one sees, before the owner's words on its skids.
+dark hollows, round at their fore end, a band of works between them, a dark rim. The ribbed skirt hangs to 0.45 under the lip. By the men it then stood higher, 3 under the measures' zero: lower
+than its keel, on nothing one sees. The owner's words on its skids and its floor have it lower.
 
 **To starboard alone** (the owner, 2026-12-27: "The part hiding the hatch/door shouldn't be symmetrical, it should slide only on the right side of the tel'tak as there's no door on the left, so no sliding part on the left
 side besides the normal wings + landing skids"). The hull to port is whole; the brow's seam is drawn there still, as the pictures have it.
 
 **Its landing skids** (the owner, 2026-12-27: "Those vertical "teeth" parts on the rims of the tel'tak are basically its landing skids, they need to come back in when the wings are deployed"). One either side
 under the lip, from the panel's end to the back corner: dark, a row of pale panes let in it, round at their tops, a rail across (S03E07, 37:01, 37:17). As it flies they are up in the hull behind the lip.
-Down, they reach 2.02 under the zero, what it stands on; its keel draws up into its flat belly for it to stand so low (`low::GROUND`, `moves::KEEL`: ours, the show does not show it).
+Down, they reach 1.97 under the zero, what it stands on; its keel draws up into its flat belly for it to stand so low (`low::GROUND`, `moves::KEEL`: ours, the show does not show it).
 
 **Its wings slide** (the owner, 2026-12-27: "Tel'Tak wings don't fold, they slide inside, the front part slides in the back/longer part all while the back/longer part slides inside/up the hull"; S03E07,
-37:26 to 37:29 shows it, coming out). The aft half goes up along its own slope, between the lip and the ribbed wall, into the shell: 1.9 in and 1.8 up. The fore half goes 4 aft into it at the same time, so the
-aft one is the thicker, its sheath. Both ways were searched for on the measured shapes (`teltak/moves.rs`: `UP_IN`, `INTO`): once in, all of a wing is within the hull and clear of its rooms.
+37:26 to 37:29 shows it, coming out). Then: "have a little look at the retracting wings, the front one clips through the hull and wings overall needs a bit more attention". It did, by up to 0.5 of the unit
+halfway: both halves went at one time, straight. Now the fore half goes first and the aft one, its sheath, sets off a quarter of the way later; both ways bow and sway, found by a search that keeps both within the
+skin at every moment and out of the rooms at the end (`teltak/moves.rs`: `UP_IN`, `INTO`; the search: `wingfind.mjs`, beside the others named below). Both halves are thinner; the fore one's front edge is a smooth rounded roll, as
+the show has it, that goes on from the round side before it by a dark ring at the hinge.
 
-**Its hatch** (the owner, 2026-12-27: "that hatch is way too big and it should only have one or two steps, the inside's floor should be fairly close the ground, quite low on the ship"): a frame like a coffin,
-six-sided, its shoulders a third of the way down; 0.66 wide at its top, 1.46 at its shoulders, 1.9 high, its middle 1.2 before the zero. It comes straight out of the bay by some 0.9, down to the ground. Four slatted
-leaves shut it, meeting in an X: they draw back into its shoulders, the top and the bottom first, in 1.2 s. The floor is 0.7 m over the ground: over the frame's own foot two steps up, 30 cm each, drawn in while it is shut.
+**Its hatch** (the owner, 2026-12-27: "that hatch is way too big and it should only have one or two steps, the inside's floor should be fairly close the ground, quite low on the ship"; "I just added new entry
+hatch of the Teltak refs", S05E17, 30:11 to 30:18, by which it is shaped; last: "The hatch shouldn't shrink, it should stay the same size when open or closed. / Also, there shouldn't be any steps, the
+hatch/airlock floor is at the same height as the rest of the ship inside floor"): a six-sided housing, narrow at its face and half as wide again by the hull, its sides raked between the two: plain panels of a brown gold
+let in between trims of pale steel, steel by the ground, on the fore one, under its shoulder, a small gold plate with two signs, that opens it. Its face leans back over its shoulders. It never changes size: it slides
+straight in and out by 0.85 m, over a passage that stays, as the last of the landing, once the panels are gone aft, and stays out, shut or open. Its floor is the passage's, the pod room's and the hold's: one, 30 cm over the ground, no step.
+
+*Its leaves* are gold and meet in an X at its shoulders' height: one either side of level slats, one over and one under of upright slats, set behind them. In the show (30:12.6 to 30:14.8) the top one and the bottom one
+part down their middle and each half goes behind the side leaf by it; then those two draw aside into the housing. So do ours, in 1.2 s each: the bottom one's halves in four strips that slide one behind another, as no
+wall there is as thick as a half is wide. The show has a second door at the end of the passage, as an airlock's: ours has none yet.
 
 **Where the show's sets do not fit its ship**: its rooms are taller than the hull is there. Ours are within the hull, their floor as low as its belly lets it, that made 0.1 to 0.3 fuller under them.
 
 **Its inside**, by the shots: from the front, the cockpit; the pod room, where the hatch is; a wall with a door in three leaves, one up, two down; the hold, with the rings' plate in its floor. Gold walls in two tiers
 of signs parted by a ledge, slanting beams of stepped plates, a coffered ceiling, a dark polished floor; pods as tall ribbed cylinders, a thick pipe from the top of each into the wall. Signs and patterns are our own.
 
-**Not known yet**: the hold's aft wall; the belly from straight under.
+**What the move through it shows** (S04E14, 12:26 to 12:55, with the older shots beside it), and what it changes in the model:
+
+- *The beams* lean along the ship, not across it: in the pod room one either side, its foot by the cockpit's step, its head aft. In the hold two either side, wide apart at their heads: by the door
+  wall and by the aft one. Those are thick: plated on the two faces that look up and down, a dark panel between two rows of plates on the other two.
+- *The hold's aft wall*: signs with a warm lamp either side, a ledge; over it rows of dark blocks hang, leaning into the room. The door's wall: signs up to a smooth gold beam over the door, dark blocks over that. Its
+  side walls are plain and dark over their ledge, where three lit gold barrels lie, hooped.
+- *The rings' plate*: a flat ring of a pale grey blue let into the floor, marks across it. (S04E12, 24:37 has it raised, lit blue from under: as the rings come, for later.)
+- *The step* up to the cockpit is of plain grey stone. Fore of it two plated ribs a pace apart go up either wall and over, a dark panel between them.
+- *The console* behind the seats: one wide desk of gold boards, its upper corners cut, a border of leaves along its top; a pointed prow in its middle over a smooth flaring foot, and on that the hood, a
+  pointed shell, open aft on a green light.
+- *The cockpit* is of dark panes, over and beside the windshield, parted by thin beams of a brown gold; one with a border of leaves slopes along either wall, from the ribs to the front.
+- *The hatch's passage* is slatted in steel over its shoulders, in gold under them; S05E17 has the housing itself of gold slats within, lit warm from over them.
+
+By the men on the runway its hatch would be 2.3 m high and reach 1.7 m out: ours is 2.1 m high, and reaches 1.0 m out. The camera of that shot could not be fitted on the hull to better than 14 px (its
+canopy there is another model's), so nothing of the hull was moved by it.
+
+**Not known yet**: the belly from straight under.
 
 ## The phases
 
 | Phase | What | Done when | How it stands |
 |---|---|---|---|
 | T1 | Its outside, whole, its underside too, its wings out as in flight; stone, gold, engraved lines, windows; four levels of detail; in the Model Viewer | it lies on the five pictures, and is looked at from every side | A first model, 2026-12-27; the gold's pattern to be put right, panel by panel |
-| T2 | What the owner's next pictures and words correct | the owner says so | In hand, 2026-12-27: their words on the wings, the skids, the hatch and the port side are in; the gold made again in its two patterns |
-| T3 | How it stands on the ground: its wings slid in, its panel drawn back, its hatch open | all go their way through nothing | In hand: its skids, its low floor and its small hatch by the owner's words, 2026-12-27 |
-| T4 | Its inside: the cockpit, the pod room, the hold, their doors, the rings' plate, their light | the plan's rooms, seen | In hand: made again by the shots |
+| T2 | What the owner's next pictures and words correct | the owner says so | In hand, 2026-12-27: their words on the wings, the skids, the hatch, the port side, the nose and the canopy are in; the gold made again in its two patterns |
+| T3 | How it stands on the ground: its wings slid in, its panel drawn back, its hatch open | all go their way through nothing | In hand: its skids, its one low floor, its hatch of one size, its wings' new way in, by the owner's words, 2026-12-27 |
+| T4 | Its inside: the cockpit, the pod room, the hold, their doors, the rings' plate, their light | the plan's rooms, seen | In hand: made again by the shots, S04E14's move through it the last |
 | T5 | In a world: what is solid of it, where one stands, boarded, walked in and flown as the jumper is | flown from its seat | |
 
 T5, flying it, is not the model: not to be begun before they say so.
@@ -91,7 +128,7 @@ T5, flying it, is not the model: not to be begun before they say so.
 - The model: `forms/src/teltak.rs` (what it is put together of), `teltak/shape.rs` (every measure, in the pictures' unit), `teltak/marks.rs` (what is laid on its sheets, in shares of
   each), `teltak/sheet.rs` (a sheet cut to triangles with its marks in it), `teltak/paint.rs` (its colours). Its paints: `rust/draw/shaders/teltak.wgsl`.
 - In the Model Viewer: its views, `TELTAK` in `rust/ascended/src/models/mod.rs`; its times and its look, `models/teltak.rs`.
-- Its underside: `teltak/low.rs`. What moves, how far and how fast: `teltak/moves.rs`; the hatch's cut: `teltak/hatch.rs`. Its inside: `teltak/room.rs`, `teltak/cockpit.rs`; its light:
+- Its underside: `teltak/low.rs`. What moves, how far and how fast: `teltak/moves.rs`; the hatch: `teltak/hatch.rs`, its outlines `FACE`, `WITHIN`, `REAR`. Its inside: `teltak/room.rs`, `teltak/cockpit.rs`, `teltak/console.rs`; its light:
   `teltakIn_` in the shaders' `pass_ship.wgsl`, `roomLit_` in `teltak.wgsl`.
 - It is told as a `Jumper`: its inside its `fore`, its wings and hatch its `moved`, so that the jumper's passes draw it (`desk::shipped::Craft`).
 - For T5: nothing of it is solid (`jumper/solid.rs` is the jumper's own), it has no seat one takes, and its rings are a platform alone.

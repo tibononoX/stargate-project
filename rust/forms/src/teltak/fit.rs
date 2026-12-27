@@ -110,13 +110,35 @@ impl Fit<'_> {
         }
         let along = sub(b, a);
         let n = facing(&[a, b, far], within);
-        let many = (length(along) / (length(up) * 0.55)).round().max(1.0);
-        let at = |x: f64, y: f64| add(add(a, mul(along, x / many)), add(mul(up, y), mul(n, 0.005)));
+        let many = (length(along) / (length(up) * 0.5)).round().max(1.0);
         for k in 0..many as usize {
-            let x = k as f64;
-            for (l, r, dark) in [(0.12, 0.5, 0.34), (0.5, 0.88, 0.55)] {
-                let c = if l < 0.3 { [at(x + l, 0.34), at(x + r, 0.1), at(x + r, 0.92)] } else { [at(x + l, 0.1), at(x + r, 0.34), at(x + l, 0.92)] };
-                self.piece(&c, within, (mul(paint::GILT, dark), mat::GILT));
+            self.leaf(&|x, y| add(add(a, mul(along, (k as f64 + x) / many)), mul(up, y)), n, within);
+        }
+    }
+    /// One leaf of a border: a pointed one in low relief, dark round it; where it is by its shares across and up, the way out of the face it lies on.
+    pub fn leaf(&self, at: &dyn Fn(f64, f64) -> V3, out: V3, within: V3) {
+        for (half, lo, hi, lift, tone) in [(0.40, 0.07, 0.94, 0.004, 0.36), (0.26, 0.13, 0.80, 0.008, 1.05)] {
+            let c = [[-half, lo], [half, lo], [half, 0.55 * hi], [0.0, hi], [-half, 0.55 * hi]].map(|[x, y]| add(at(0.5 + x, y), mul(out, lift)));
+            self.piece(&c, within, (mul(paint::GILT, tone), mat::GILT));
+        }
+    }
+    /// A leaning beam from its foot's middle to its head's, m, so wide across the ship and so deep: plated on the two faces that look up and down; on the two that
+    /// look inboard and outboard plated as well, or a dark panel there between two rows of plates.
+    pub fn beam(&self, [foot, head]: [V3; 2], [wide, deep]: P2, panelled: bool) {
+        let along = unit(sub(head, foot));
+        let side = unit(sub([1.0, 0.0, 0.0], mul(along, along[0])));
+        let up = cross(along, side);
+        let ends = |off: V3| [add(foot, off), add(head, off)];
+        for s in [1.0, -1.0] {
+            self.bar([foot, head], [wide, deep / 2.0], mul(up, s), (paint::SMOKE, mat::ROOM));
+            self.plated(ends(mul(up, s * (deep / 2.0 - 0.01))), [wide, 0.06], mul(up, s));
+            let face = mul(side, s * (wide / 2.0 - 0.01));
+            if panelled {
+                for e in [1.0, -1.0] {
+                    self.plated(ends(add(face, mul(up, e * (deep / 2.0 - 0.06)))), [0.13, 0.045], mul(side, s));
+                }
+            } else {
+                self.plated(ends(face), [deep, 0.05], mul(side, s));
             }
         }
     }

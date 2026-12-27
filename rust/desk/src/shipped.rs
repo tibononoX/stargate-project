@@ -33,11 +33,11 @@ impl Craft {
             Craft::Teltak => make_teltak(level),
         }
     }
-    /// How far from its foot any of it reaches, m, ramp, pods and weapons out: the jumper some 11 m long, 4.6 m high; the Tel'tak 18 m, 8.6 m.
+    /// How far from its foot any of it reaches, m, ramp, pods and weapons out: the jumper some 11 m long, 4.6 m high; the Tel'tak 24 m, 11.7 m.
     pub fn reach(self) -> f64 {
         match self {
             Craft::Jumper => 12.0,
-            Craft::Teltak => 14.0,
+            Craft::Teltak => 19.0,
         }
     }
 }
@@ -67,9 +67,9 @@ impl Default for Shipped {
         Shipped { craft: Craft::Jumper, made: Default::default(), given: [false; 4], level: 3, pinned: None, room: Room::new(), asked: Default::default(), brought: Default::default(), cast: None, before: None, still: 0.0, alone: false }
     }
 }
-/// A mesh's own number among the scene's: its level's hundred, then its part.
+/// A mesh's own number among the scene's: its level's two hundred, then its part.
 fn number(level: usize, part: Part) -> usize {
-    100 * level
+    200 * level
         + match part {
             Part::Outside => 0,
             Part::Fore => 1,

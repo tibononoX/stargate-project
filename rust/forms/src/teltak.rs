@@ -4,6 +4,7 @@
 mod bay;
 pub mod bulkhead;
 mod cockpit;
+mod console;
 mod cut;
 mod fit;
 pub mod hatch;
@@ -31,24 +32,24 @@ use moves::{Moved, Moves};
 use shape::placed;
 use sheet::{Sheet, Turned};
 
-/// A square's side on its sheets at each level, m.
+/// A square's side on its sheets at each level, in the pictures' unit, as all their lengths here.
 const STEPS: [f64; 4] = [0.24, 0.42, 0.75, 1.3];
 /// How much wider they are where a sheet is flat, or hardly bends.
 const FLAT: f64 = 3.0;
-/// How thick its hull is where its edge shows, m.
+/// How thick its hull is where its edge shows.
 const THICK: f64 = 0.08;
 
-/// What one half of it is made into: its hull, its panes, its inside; its wing's two halves; what is cut where its panel is: the whole of a sheet outboard, its
-/// lining, what goes only as far aft as the panel does; what the panel before that is of; its skid; its keel.
+/// What one half of it is made into: its hull, its panes; its wing's two halves; what is cut where its panel is: the whole of a sheet outboard, its
+/// lining, what goes only as far aft as the panel does; what the panel before that is of, its belly cut as the first is, its side whole; its skid; its keel.
 struct Making<'a> {
     solid: &'a Mesh,
     glass: &'a Mesh,
-    room: &'a Mesh,
     wing: [&'a Mesh; 2],
     panel: &'a Mesh,
     lining: &'a Mesh,
     long: &'a Mesh,
     tongue: &'a Mesh,
+    before: &'a Mesh,
     skid: &'a Mesh,
     keel: &'a Mesh,
     level: Level,
@@ -59,9 +60,9 @@ const PANEL_AFT: f64 = -2.0;
 const EAVES: [f64; 3] = [4.5, 0.9, 0.6];
 /// The plate that shuts what one would see over its nose, in under its brow, into its rooms' walls: how far along the ship; its corners.
 const BEHIND_AT: f64 = 1.92;
-const BEHIND: [P2; 5] = [[1.84, -0.3], [2.15, -0.3], [2.15, -0.1], [2.0, 0.08], [1.84, 0.28]];
+const BEHIND: [P2; 6] = [[1.6, -0.5], [2.15, -0.5], [2.15, -0.17], [2.0, 0.0], [1.84, 0.2], [1.6, 0.35]];
 impl Making<'_> {
-    /// A sheet some so many metres along and down, facing the side `out` is on.
+    /// A sheet some so long along and down, facing the side `out` is on.
     fn sheet(&self, over: &Over, [along, down]: [f64; 2], out: V3, middle: bool) -> Sheet {
         let many = |long: f64| most([1.0, (long / STEPS[self.level]).ceil()]) as usize;
         Sheet::new(over, [many(along), many(down)], out, middle)
@@ -118,14 +119,24 @@ impl Making<'_> {
                 marks::wing_fore(&mut m)
             }
             let to = (self.wing[usize::from(!aft)], self.glass);
-            // (The aft half is the other's sheath: as thick at its edges as holds it.)
-            let (edge, more) = if aft { (0.18, 1.2) } else { (0.07, 0.6) };
-            wing.put(to, hull, &m.all, Turned { top: edge, foot: edge, fore: edge, aft: edge });
-            let thick = move |u: f64, v: f64| edge + more * u * (1.0 - u) * v * (1.0 - v) * (1.6 - v);
-            wing.under(thick).put(to, (paint::BELLY, mat::STONE), &[], Turned::default());
+            // (The aft half is the other's sheath: as thick at its edges as holds it. The fore one's own edges are made apart.)
+            let edge = shape::EDGE_AFT;
+            let turned = if aft { Turned { top: edge, foot: edge, fore: edge, aft: edge } } else { Turned { aft: shape::thick_fore(1.0, 0.0), ..Turned::default() } };
+            wing.put(to, hull, &m.all, turned);
+            wing.under(if aft { shape::thick_aft } else { shape::thick_fore }).put(to, (paint::BELLY, mat::STONE), &[], Turned::default());
         }
+        self.on(self.wing[1], &self.sheet(&shape::wing_roll(), [3.6, 0.35], [0.4, 0.2, 1.0], false), hull, Turned::default());
+        for (end, way) in [(0.0, [-1.0, 0.5, 0.0]), (1.0, [1.0, -0.8, 0.0])] {
+            self.on(self.wing[1], &self.sheet(&shape::wing_edge(end), [2.7, 0.1], way, false), (mul(paint::HULL, 0.55), mat::STONE), Turned::default());
+            self.on(self.wing[1], &self.sheet(&shape::wing_roll_end(end), [0.35, 0.1], way, false), (paint::DARK, mat::STONE), Turned::default());
+        }
+        self.on(self.wing[1], &self.sheet(&shape::ring(), [1.9, 0.72], [0.0, 1.0, 0.0], false), (mul(paint::FRAME, 0.6), mat::STONE), Turned::default());
         self.on(self.panel, &self.sheet(&shape::hinge(), [3.7, 0.3], [1.0, 0.2, 0.0], false), (paint::FRAME, mat::STONE), Turned::default());
-        self.on(self.tongue, &self.sheet(&shape::side(), [2.6, 1.3], [1.0, 0.3, 0.6], false), hull, Turned { fore: THICK, foot: THICK, ..Turned::default() });
+        // (Its fore edge as deep as the nose goes on under it.)
+        let side = self.sheet(&shape::side(), [2.6, 1.3], [1.0, 0.3, 0.6], false);
+        let mut m = Marks::of(&side, self.level);
+        marks::side(&mut m);
+        side.put((self.before, self.glass), hull, &m.all, Turned { fore: 2.0 * THICK, foot: THICK, ..Turned::default() });
     }
     fn nose(&self) {
         let over = shape::nose();
@@ -135,10 +146,14 @@ impl Making<'_> {
         self.put(&nose, (paint::HULL, mat::STONE), &m, Turned::default());
         let frame = (paint::FRAME, mat::STONE);
         self.plain(&self.flat(&shape::roof(), [2.4, 0.9], [0.3, 1.0, 0.1]), (paint::HULL, mat::STONE), Turned::default());
-        self.plain(&self.flat(&shape::facet(), [0.6, 0.9], [0.2, 1.0, 0.8]), (paint::HULL, mat::STONE), Turned::default());
+        // (Its windshield's frame, the slope down to the canopy's point.)
+        let fit = Fit { to: self.solid, level: self.level };
+        for ((c, to), tone) in shape::framing().into_iter().zip([mul(paint::FRAME, 0.8), paint::FRAME, paint::FRAME, paint::HULL, paint::FRAME]) {
+            fit.piece(&c, to, (tone, mat::STONE));
+        }
         // (What closes the way in between its nose and its brow, aft of the canopy.)
-        Fit { to: self.solid, level: self.level }.piece(&BEHIND.map(|[x, y]| placed([x, y, BEHIND_AT])), placed([1.9, 0.0, 9.0]), (paint::DARK, mat::GAP));
-        self.plain(&self.sheet(&shape::apron(), [4.8, 0.4], [1.0, 0.2, 0.3], false), (paint::HULL, mat::STONE), Turned::default());
+        fit.piece(&BEHIND.map(|[x, y]| placed([x, y, BEHIND_AT])), placed([1.9, 0.0, 9.0]), (paint::DARK, mat::GAP));
+        self.plain(&self.sheet(&shape::apron(), [4.8, 0.4], [1.0, 0.2, 0.3], false), frame, Turned::default());
         type Of = fn(&mut Marks, &Over);
         let faces: [(Over, [f64; 2], V3, Of); 3] = [
             (shape::shield(), [1.0, 0.9], [0.2, 0.7, 1.0], marks::shield),
@@ -157,18 +172,29 @@ impl Making<'_> {
         let (over, out) = (low::keel(), [1.0, -0.8, 0.0]);
         let keel = self.sheet(&over, [11.0, 1.0], out, false);
         let mut m = Marks::of(&keel, self.level);
-        marks::keel(&mut m, &over);
+        marks::barred(&mut m, &over, 1);
         keel.put((self.keel, self.glass), belly, &m.all, Turned::default());
         self.on(self.keel, &self.sheet(&low::keel_foot(), [11.0, 0.15], down, false), belly, Turned::default());
         self.on(self.keel, &self.flat(&low::keel_end(), [1.5, 0.9], [0.0, -0.5, -1.0]), belly, Turned::default());
         self.on(self.keel, &self.flat(&low::keel_tail(), [0.15, 0.9], [0.0, -0.5, -1.0]), belly, Turned::default());
         self.plain(&self.sheet(&low::keel_guide(), [11.0, 0.3], out, false), belly, Turned::default());
-        self.on(self.tongue, &self.sheet(&low::fore(), [3.2, 2.2], down, false), belly, Turned::default());
+        self.plain(&self.sheet(&low::keel_lip(), [11.0, 0.1], down, false), belly, Turned::default());
+        // The pan under its cockpit, a pane in its side; the flat of its belly.
+        let over = low::pan_side();
+        let side = self.sheet(&over, [3.2, 0.5], [1.0, -0.3, 0.2], false);
+        let mut m = Marks::of(&side, self.level);
+        marks::barred(&mut m, &over, 0);
+        self.put(&side, belly, &m, Turned::default());
+        self.plain(&self.sheet(&low::pan(), [5.0, 1.2], down, true), belly, Turned::default());
+        self.plain(&self.flat(&low::flat(), [6.6, 1.2], down), belly, Turned::default());
+        self.on(self.tongue, &self.sheet(&low::fore(), [2.8, 1.8], down, false), belly, Turned::default());
         self.plain(&self.flat(&low::chin(), [1.6, 1.0], down), belly, Turned::default());
         self.plain(&self.sheet(&low::cheek(), [1.0, 0.4], [1.0, 0.0, 0.3], false), belly, Turned::default());
         self.on(self.long, &self.flat(&low::step(), [2.6, 0.6], [0.0, -0.4, -1.0]), belly, Turned::default());
-        self.on(self.long, &self.sheet(&low::along(), [6.3, 2.6], down, false), belly, Turned::default());
-        self.plain(&self.sheet(&low::aft(), [4.4, 2.8], down, false), belly, Turned::default());
+        self.on(self.long, &self.sheet(&low::along(), [6.6, 1.5], down, false), belly, Turned::default());
+        for (over, along) in low::aft().iter().zip([1.6, 2.9]) {
+            self.plain(&self.sheet(over, [along, 2.8], down, false), belly, Turned::default());
+        }
         // The wall its skid slides along, down to the ledge; the skid, seen from both its sides.
         let wall = self.sheet(&low::wall(), [8.9, 0.3], [1.0, 0.0, 0.0], false);
         self.on(self.long, &wall.under(|_, _| 0.02), belly, Turned::default());
@@ -183,14 +209,6 @@ impl Making<'_> {
         self.on(self.long, &self.sheet(&low::ledge(), [8.9, 0.5], down, false), dark, Turned::default());
         self.plain(&self.sheet(&low::ledge_back(), [5.0, 0.6], down, false), belly, Turned::default());
     }
-    /// The windshield's frame from within, its hole in it.
-    fn frame_within(&self) {
-        let over = shape::shield();
-        let face = self.flat(&over, [1.0, 0.9], [0.2, 0.7, 1.0]).under(|_, _| marks::REVEAL);
-        let mut m = Marks::of(&face, self.level);
-        marks::shield_within(&mut m, &over);
-        face.put((self.room, self.glass), (paint::GILT, mat::GILT), &m.all, Turned::default());
-    }
 }
 
 fn corners(data: &[f32]) -> impl Iterator<Item = V3> + '_ {
@@ -204,26 +222,39 @@ fn window(glass: &[f32]) -> Window {
     let n = unit(if n[2] < 0.0 { [0.0, -n[1], -n[2]] } else { [0.0, n[1], n[2]] });
     Window { n, d: corners(glass).fold(f64::INFINITY, |m, p| m.min(dot(p, n))) - 0.01 }
 }
-/// One side of it (1 port, -1 starboard) made on into the hull's, the panes' and the inside's meshes: what of its hull is cut off what moves, then what moves.
-fn half(side: f64, [solid, glass, inside]: [&Mesh; 3], level: Level) -> (Vec<f32>, Vec<Moved>) {
-    let own = [0; 8].map(|_| Mesh::new(level));
+/// One side of it (1 port, -1 starboard) made on into the hull's and the panes' meshes: what of its hull is cut off what moves, then what moves.
+fn half(side: f64, [solid, glass]: [&Mesh; 2], level: Level) -> (Vec<f32>, Vec<Moved>) {
+    let own = [0; 9].map(|_| Mesh::new(level));
     let on = |to: &Mesh| if side > 0.0 { to.elsewhere(|p| p, |n| n) } else { mirrored(to) };
-    let [solid, glass, room] = [solid, glass, inside].map(on);
-    let [aft, fore, panel, lining, long, tongue, skid, keel] = own.each_ref().map(on);
-    let making =
-        Making { solid: &solid, glass: &glass, room: &room, wing: [&aft, &fore], panel: &panel, lining: &lining, long: &long, tongue: &tongue, skid: &skid, keel: &keel, level };
+    let [solid, glass] = [solid, glass].map(on);
+    let [aft, fore, panel, lining, long, tongue, fore_side, skid, keel] = own.each_ref().map(on);
+    let making = Making {
+        solid: &solid,
+        glass: &glass,
+        wing: [&aft, &fore],
+        panel: &panel,
+        lining: &lining,
+        long: &long,
+        tongue: &tongue,
+        before: &fore_side,
+        skid: &skid,
+        keel: &keel,
+        level,
+    };
     making.shell();
     making.wings();
     making.nose();
     making.under();
-    making.frame_within();
     if side < 0.0 {
         bay::bay(&solid, level);
     }
-    let [aft, fore, panel, lining, long, tongue, skid, keel] = own.map(|m| m.data());
+    let [aft, fore, panel, lining, long, tongue, fore_side, skid, keel] = own.map(|m| m.data());
     let [cut, end] = [placed([shape::CUT, 0.0, 0.0])[0], placed([0.0, 0.0, PANEL_AFT])[2]];
     let out = |p: V3| side * p[0] - cut;
     let [lining, within] = cut::parted(&lining, out);
+    // (To starboard as far out as the bay's wall alone: before that it would hang in the open bay.)
+    let wall = placed([bay::BACK, 0.0, 0.0])[0];
+    let within = if side < 0.0 { cut::parted(&within, |p: V3| -p[0] - wall)[1].clone() } else { within };
     let eaves = |p: V3| {
         let [x, _, z] = shape::told(p);
         z - (EAVES[0] - EAVES[1] * x.abs() - EAVES[2])
@@ -233,14 +264,14 @@ fn half(side: f64, [solid, glass, inside]: [&Mesh; 3], level: Level) -> (Vec<f32
     let mut moves = vec![of(Moves::Wing(side), aft), of(Moves::WingFore(side), fore), of(Moves::Skid(side), skid), of(Moves::Keel, keel)];
     // (No door to port: all of its hull there stays; the owner, 2026-12-27.)
     if side > 0.0 {
-        return ([panel, lining, long, tongue, eaves].concat(), moves);
+        return ([panel, lining, long, tongue, fore_side, eaves].concat(), moves);
     }
     // Cut along the plane the brow has its seam in: what is inboard of it stays.
     let [panel, stays] = cut::parted(&panel, out);
     let [before, behind] = cut::parted(&long, |p| p[2] - end);
     let [more, inboard] = cut::parted(&before, out);
     let [tongue, chin] = cut::parted(&tongue, out);
-    moves.extend([of(Moves::Panel, [panel, more, lining].concat()), of(Moves::Tongue, tongue)]);
+    moves.extend([of(Moves::Panel, [panel, more, lining].concat()), of(Moves::Tongue, [tongue, fore_side].concat())]);
     ([stays, behind, inboard, chin, eaves].concat(), moves)
 }
 /// The Tel'tak at a level of detail, 0 its finest.
@@ -249,7 +280,7 @@ pub fn make_teltak(level: Level) -> Jumper {
     let mut moved = Vec::new();
     let mut hull = Vec::new();
     for side in [1.0, -1.0] {
-        let (stays, moves) = half(side, [&solid, &glass, &inside], level);
+        let (stays, moves) = half(side, [&solid, &glass], level);
         hull.extend(stays);
         moved.extend(moves);
     }
@@ -259,7 +290,7 @@ pub fn make_teltak(level: Level) -> Jumper {
     let walls = room::room(&inside, level);
     let [outside, fore] = [[solid.data(), hull].concat(), [inside.data(), walls].concat()];
     let glass = glass.data();
-    moved.extend([Moved { what: Moves::Frame, data: hatch::frame(level) }, Moved { what: Moves::Steps, data: hatch::steps(level) }]);
+    moved.push(Moved { what: Moves::Frame, data: hatch::frame(level) });
     moved.extend(hatch::leaves(level).into_iter().enumerate().map(|(k, data)| Moved { what: Moves::Leaf(k), data }));
     moved.extend(bulkhead::leaves(level).into_iter().enumerate().map(|(k, data)| Moved { what: Moves::Door(k), data }));
     // (All it reaches, its wings out or on their way in, its hatch shut or open.)
