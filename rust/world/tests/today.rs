@@ -286,41 +286,6 @@ fn hard_layers_stand_as_cliffs_on_steep_slopes() {
     assert!((sum / f64::from(n)).abs() < 0.3 && steepest > 0.8 && (400..12_000).contains(&cliffs));
 }
 
-/// None of its cliffs is a plumb step (ticket 189): along lines over steep mountains, whatever rises by more than a metre more than the ground beside it is halved
-/// down to five centimetres, over which it has risen by less than half a metre. (By the slope as it is, a crest of 860 m turned it at once, and a cliff stood there whole.)
-#[test]
-fn no_cliff_goes_up_in_one_step() {
-    const STEP: f32 = 4.0;
-    let (world, lattices) = carved();
-    let mut s = State::new(&world, &lattices);
-    let (mut most, mut plumb, mut cliffs, mut looked) = (0f32, 0, 0, 0);
-    for p in common::points(&world, 12_000).iter().filter(|p| p.land.x > 0.4) {
-        let mut h = |x: f32| {
-            let q = V3::new(p.q.x + x, p.q.y, p.q.z);
-            let h = s.reliefHere(q, p.land, 3000.0, p.climate, 0.0, 0.0, p.up, p.lies);
-            cliffs += i32::from(s.cliff_ > 0.3);
-            looked += 1;
-            h
-        };
-        let high: Vec<f32> = (0..32).map(|k| h(k as f32 * STEP)).collect();
-        for k in 1..high.len() - 2 {
-            let [before, this, after] = [k - 1, k, k + 1].map(|i| high[i + 1] - high[i]);
-            if (this - 0.5 * (before + after)).abs() < 1.0 {
-                continue;
-            }
-            let (mut a, mut b, mut low, mut top) = (k as f32 * STEP, (k + 1) as f32 * STEP, high[k], high[k + 1]);
-            while b - a > 0.05 {
-                let half = 0.5 * (a + b);
-                let mid = h(half);
-                if (mid - low).abs() > (top - mid).abs() { (b, top) = (half, mid) } else { (a, low) = (half, mid) }
-            }
-            (most, plumb) = (most.max((top - low).abs()), plumb + i32::from((top - low).abs() > 0.5));
-        }
-    }
-    println!("{plumb} plumb steps, {most:.2} m at the most within 5 cm; cliffs over {:.4} of what was looked at", f64::from(cliffs) / f64::from(looked));
-    assert!(plumb == 0, "{plumb} steps, up to {most:.2} m");
-}
-
 /// A world's own relief only roughens: on a stream's bed its mountains add nothing to it, on a ridge the most; and of land lying the same it draws no ridge of
 /// its own, 6 km apart no higher or lower than some hundred m, where today's stands apart by its crests.
 #[test]

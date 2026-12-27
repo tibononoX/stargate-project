@@ -65,7 +65,8 @@ how much of it a river covers, its salt, its gravel, then the same room again fo
    - A square's lists go on past it as far as those lakes' middles lie (`margin`). The levels' heights kept for those under them have no lake.
 7. The finest squares trees and things read (`near.rs`, `Mapped::square`): each made once and shared by whichever threads read it, 32 kept a world. One is some 24 km wide on a planet, a tile of trees 358 m; until 2026-12-23 each tile made its own, twice, 17 ms of its 50.
    Until the first of them are in, a planet's far colour is read from the map alone, whose cells are some 100 km wide: by curves through sixteen of them (`smoothMap_` of `globe.wgsl`,
-   2026-12-27, ticket 142), no more straight from one to the next, which drew its coasts as a staircase. The land's heights are never read so.
+   2026-12-27, ticket 142), no more straight from one to the next, which drew its coasts as a staircase. The land's heights are never read so. Nor is
+   the globe baked for the star map (`straight_`), whose coasts are softened by a way of their own.
 8. How many levels (`finest`): all four for any world of 300 km and more; a small moon's map holds its shape, which finer levels would only tell again, so it has those whose squares are wider than what a tile of what lies reads round it (3.3 km), four of them read at most: none for one of 12 km, two for one of 125 km.
 
 ## What is modular
