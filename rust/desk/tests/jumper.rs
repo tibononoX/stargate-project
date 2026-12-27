@@ -337,6 +337,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
     f.settled(card, pool, &mut scene).expect("settled");
     let sat = seated(&mut f);
     let (began, mut landed, mut said) = (std::time::Instant::now(), false, Vec::new());
+    let mut turned = began;
     let (mut seen, mut sky, mut after, mut lit) = (Watch::default(), desk::skyward::Skyward::default(), 0, false);
     for k in 0..90_000usize {
         let s = f.ship.as_ref().unwrap();
@@ -369,9 +370,16 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
             }
         } else if !down {
             // (After it, round to the planet left, which is drawn beside whenever it is in view, from the first frame.)
+            // (The jobs that make its ball ready take their time whatever the frames take: past those that are enough on a computer left alone, by the clock.)
             after += 1;
-            if after > 4800 || (after > 960 && seen.to_ball.is_some()) {
+            let late = std::time::Duration::from_secs(120);
+            if (after > 4800 && turned.elapsed() > late) || (after > 960 && seen.to_ball.is_some()) {
                 break;
+            }
+            if after <= 960 {
+                turned = std::time::Instant::now();
+            } else if after > 4800 {
+                std::thread::sleep(std::time::Duration::from_millis(5));
             }
             // (Then away from it: out of the view, its ball stands for it.)
             a.fly = round_to_the_planet_left(&f, at, after > 960).map_or(a.fly, |[yaw, pitch, roll]| [0.0, 0.0, 0.0, yaw, pitch, roll]);
