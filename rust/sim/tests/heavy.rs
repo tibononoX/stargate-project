@@ -33,7 +33,8 @@ fn it_stands_rises_and_lands() {
         let ground = |_: f64, z: f64| lean * z;
         let world = World::plain(9.81, &ground);
         let by = Body::by_gate(Craft::Teltak, &mut |x, z| ground(x, z));
-        assert!(by.height_over(&ground).abs() < 0.02, "its foot by the gate: {}", by.height_over(&ground));
+        // (On a slope, on the highest ground under it: that is up to 0.6 m past its last foot.)
+        assert!(by.height_over(&ground).abs() < 0.01 + 0.6 * lean, "its foot by the gate: {}", by.height_over(&ground));
         let b = beats(Body { asleep: false, ..by }, Ask::default(), &world, 1200);
         println!("on {lean}: leaning {:.2} degrees, gone {:.3} m", leans(&b), (b.at[0] - by.at[0]).hypot(b.at[2] - by.at[2]));
         assert!(leans(&b) < 1.0 + 60.0 * lean && b.touching && (b.at[0] - by.at[0]).hypot(b.at[2] - by.at[2]) < 0.5);
