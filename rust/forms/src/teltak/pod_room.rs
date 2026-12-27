@@ -66,7 +66,7 @@ fn ceiling(f: &Fit, side: f64) {
             f.piece(&c, seen, (mul(paint::ROOM, 0.7), mat::ROOM));
         }
         let lamp = [[0.46, 0.44], [0.54, 0.44], [0.54, 0.56], [0.46, 0.56]].map(|[t, s]| at(t, z(k + s), 0.037));
-        f.piece(&lamp, seen, (paint::LIT, mat::LIT));
+        f.board(&lamp, seen, (paint::LIT, mat::LIT));
     }
 }
 /// On the wall aft of the hatch: what opens it.
@@ -77,7 +77,7 @@ fn by_the_hatch(f: &Fit) {
     for k in 0..6 {
         let (y, z) = (-0.13 + 0.09 * f64::from(k / 2), -0.045 + 0.09 * f64::from(k % 2));
         let c = [[-0.028, -0.026], [0.028, -0.026], [0.028, 0.026], [-0.028, 0.026]].map(|[a, b]| at(0.036, y + b, z + a));
-        f.piece(&c, middle(1.0), if k == 5 { (paint::RED, mat::LIT) } else { (paint::ROOM, mat::ROOM) });
+        f.board(&c, middle(1.0), if k == 5 { (paint::RED, mat::LIT) } else { (paint::ROOM, mat::ROOM) });
     }
 }
 
@@ -91,9 +91,9 @@ fn strip(f: &Fit, a: &Ring, b: &Ring, paint: (V3, f64)) {
 }
 /// An escape pod, m, its foot's middle given: a tall ribbed cylinder on a flared foot, a slab behind it on another; a thick ribbed pipe from its head back to that.
 fn pod(f: &Fit, foot: V3) {
-    let steel = (paint::POD, mat::ROOM);
-    let groove = (mul(paint::POD, 0.3), mat::ROOM);
-    let base = (mul(paint::POD, 0.85), mat::ROOM);
+    let steel = (paint::POD, mat::STEEL);
+    let groove = (mul(paint::POD, 0.3), mat::STEEL);
+    let base = (mul(paint::POD, 0.85), mat::STEEL);
     f.block((foot, [0.23, 0.25]), (add(foot, [0.0, 0.3, 0.0]), [0.165, 0.18]), base);
     let slab = add(foot, [0.0, 0.0, -0.33]);
     f.block((slab, [0.2, 0.13]), (add(slab, [0.0, 0.34, 0.0]), [0.15, 0.075]), base);
@@ -134,7 +134,7 @@ fn pod(f: &Fit, foot: V3) {
     // What is lit at its head, a warm band in its front.
     let lit = add(foot, [0.0, 0.28 + long * 0.93, wide(0.93) + 0.004]);
     let c = [[-0.05, -0.05], [0.05, -0.05], [0.035, 0.05], [-0.035, 0.05]].map(|[x, y]| add(lit, [x, y, 0.0]));
-    f.piece(&c, add(lit, [0.0, 0.0, 1.0]), (paint::LIT, mat::LIT));
+    f.board(&c, add(lit, [0.0, 0.0, 1.0]), (paint::LIT, mat::LIT));
 }
 /// How high over its head its pipe begins; how thick that is, and in its grooves.
 const PIPE: [f64; 3] = [0.02, 0.135, 0.118];

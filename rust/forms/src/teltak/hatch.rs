@@ -110,7 +110,7 @@ fn grown(ring: [P2; 6], by: f64) -> [P2; 6] {
 }
 /// Slats of a wall within, one and the next: of steel, of gold.
 fn steel() -> Ribbed {
-    [0.40, 0.17].map(|tone| (mul(paint::STEEL, tone), mat::ROOM))
+    [0.40, 0.17].map(|tone| (mul(paint::STEEL, tone), mat::STEEL))
 }
 fn gilt() -> Ribbed {
     [1.0, 0.35].map(|tone| (mul(paint::GILT, tone), mat::GILT))
@@ -126,7 +126,7 @@ pub fn passage(f: &Fit) {
     tube(f, [&inner, &outer], RIBS[f.level].min(6), cols);
     let lamp =
         [[0.22, 0.34], [0.78, 0.34], [0.78, 0.50], [0.22, 0.50]].map(|[s, t]| add(between(between(inner[2], inner[3], s), between(outer[2], outer[3], s), t), [0.0, -0.012, 0.0]));
-    f.piece(&lamp, at(BACK, [MIDDLE, -1.0]), (paint::LIT, mat::LIT));
+    f.board(&lamp, at(BACK, [MIDDLE, -1.0]), (paint::LIT, mat::LIT));
     let near = [hole[0][0], hole[5][0]].map(|z| at(wall(z, FLOOR) - 0.03, [z, FLOOR - UNDER]));
     let far = [hole[0][0], hole[5][0]].map(|z| at(end, [z, FLOOR - UNDER]));
     f.piece(&[near[0], near[1], far[1], far[0]], at(BACK, [MIDDLE, 4.0]), (paint::DECK, mat::DECKED));
@@ -134,7 +134,7 @@ pub fn passage(f: &Fit) {
     let rim = grown(hole, 0.035);
     for k in 0..5 {
         let c = [inner[k], inner[k + 1], on_wall(rim[k + 1], 0.004), on_wall(rim[k], 0.004)];
-        f.bent(c, at(0.0, [MIDDLE, -0.8]), (mul(paint::STEEL, 0.6), mat::ROOM));
+        f.bent(c, at(0.0, [MIDDLE, -0.8]), (mul(paint::STEEL, 0.6), mat::STEEL));
     }
 }
 /// The dark pocket round the passage that the housing slides back into: of its outside, seen round it while that is in.
@@ -166,9 +166,9 @@ pub fn alcove(f: &Fit) {
     f.piece(&[5, 0, 1, 2, 3, 4].map(|k| outer[k]), seen, (paint::GILT, mat::SCRIPT));
     let lamp =
         [[0.22, 0.34], [0.78, 0.34], [0.78, 0.60], [0.22, 0.60]].map(|[s, t]| add(between(between(inner[2], inner[3], s), between(outer[2], outer[3], s), t), [0.0, -0.012, 0.0]));
-    f.piece(&lamp, seen, (paint::LIT, mat::LIT));
+    f.board(&lamp, seen, (paint::LIT, mat::LIT));
     for k in 0..5 {
-        f.bent([inner[k], inner[k + 1], rim[k + 1], rim[k]], seen, (mul(paint::STEEL, 0.6), mat::ROOM));
+        f.bent([inner[k], inner[k + 1], rim[k + 1], rim[k]], seen, (mul(paint::STEEL, 0.6), mat::STEEL));
     }
 }
 /// How far from the ship's middle its back is.
@@ -186,7 +186,7 @@ pub fn frame(level: Level) -> Vec<f32> {
     for k in 0..6 {
         let j = (k + 1) % 6;
         f.piece(&[face[k], face[j], inner[j], inner[k]], far, (paint::PALE, mat::STONE));
-        f.piece(&[post[k], post[j], edge[j], edge[k]], far, (paint::LEAF, mat::STONE));
+        f.piece(&[post[k], post[j], edge[j], edge[k]], far, (paint::LEAF, mat::BRASS));
         f.piece(&[ends[0][k], ends[0][j], ends[2][j], ends[2][k]], near, (paint::FRAME, mat::STONE));
     }
     // (Under it: it stands a hand off the ground.)
@@ -211,9 +211,9 @@ fn raked(f: &Fit, back: f64) {
     let heart = at(2.5, [MIDDLE, -1.0]);
     let square = |deep: usize, k: usize, [a, b]: P2, [c, d]: P2, paint: (V3, f64)| {
         let all = [[a, c], [b, c], [b, d], [a, d]].map(|q| place(deep, k, q));
-        f.bent(all, between(heart, between(all[0], all[2], 0.5), 3.0), paint);
+        f.plate(all, between(heart, between(all[0], all[2], 0.5), 3.0), paint);
     };
-    let (steel, panel) = ((paint::PALE, mat::STONE), (paint::BRASS, mat::STONE));
+    let (steel, panel) = ((paint::PALE, mat::STONE), (paint::BRASS, mat::BRASS));
     for k in 0..5 {
         if f.level > 1 {
             square(0, k, [0.0, 1.0], [0.0, 1.0], panel);
@@ -246,7 +246,7 @@ fn opener(f: &Fit, on: impl Fn(P2) -> V3, heart: V3) {
     let n = if dot(n, sub(on([0.5; 2]), heart)) < 0.0 { mul(n, -1.0) } else { n };
     let laid = |[a, b]: P2, [c, d]: P2, over: f64, tone: f64| {
         let all = [[a, c], [b, c], [b, d], [a, d]].map(|q| add(on(q), mul(n, over)));
-        f.bent(all, add(all[0], n), (mul(paint::LEAF, tone), mat::STONE));
+        f.plate(all, add(all[0], n), (mul(paint::LEAF, tone), mat::BRASS));
     };
     laid([0.755, 0.925], [0.24, 0.62], 0.010, 0.85);
     laid([0.770, 0.910], [0.27, 0.59], 0.014, 0.40);
@@ -342,7 +342,7 @@ fn part(f: &Fit, all: &[P2], ([deep, half], upright, many): (P2, bool, usize), e
     let thin = 0.5 * half.min(0.024);
     for out in [1.0, -1.0] {
         let seen = at(OUT + 5.0 * out, [MIDDLE, -1.0]);
-        let gold = if out > 0.0 { (paint::LEAF, mat::STONE) } else { (paint::GILT, mat::GILT) };
+        let gold = if out > 0.0 { (paint::LEAF, mat::BRASS) } else { (paint::GILT, mat::GILT) };
         // (The bottom one is darker: under the shoulders, its slats close together.)
         let tone = if upright && all.iter().any(|q| q[1] < MEET[1] - 0.01) { 0.6 } else { 1.0 };
         let plate = mul(gold.0, tone * if many > 0 { 0.22 } else { 0.8 });
@@ -353,7 +353,7 @@ fn part(f: &Fit, all: &[P2], ([deep, half], upright, many): (P2, bool, usize), e
             let c = keep_side(&keep_side(all, |q| q[axis] - a), |q| b - q[axis]);
             if c.len() > 2 {
                 let lean = |q: P2| out * (half - 0.7 * thin + thin * (b - q[axis]) / (b - a));
-                f.piece(&c.iter().map(|q| put(lean(*q), *q)).collect::<Vec<_>>(), seen, (mul(gold.0, tone), gold.1));
+                f.board(&c.iter().map(|q| put(lean(*q), *q)).collect::<Vec<_>>(), seen, (mul(gold.0, tone), gold.1));
             }
         }
         // The plain strip along the X, on a side leaf.
@@ -364,6 +364,6 @@ fn part(f: &Fit, all: &[P2], ([deep, half], upright, many): (P2, bool, usize), e
     if f.level < 3 {
         let (a, b, c) = (all[edge], all[(edge + 1) % all.len()], all[(edge + 2) % all.len()]);
         let mid = between(put(0.0, a), put(0.0, b), 0.5);
-        f.bent([put(half, a), put(half, b), put(-half, b), put(-half, a)], add(mid, sub(mid, put(0.0, c))), (mul(paint::LEAF, 0.16), mat::STONE));
+        f.bent([put(half, a), put(half, b), put(-half, b), put(-half, a)], add(mid, sub(mid, put(0.0, c))), (mul(paint::LEAF, 0.16), mat::BRASS));
     }
 }
