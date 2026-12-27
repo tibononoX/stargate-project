@@ -37,9 +37,10 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool) -> Cloud_ {
   let wind: vec2f = (textureSampleLevel(u_weather, weatherHolds_, d, 5 * half + 3, max(lod, 2.0)).xy - 0.5) * 320.0;
   let aloft: vec3f = wind.x * east + wind.y * cross(d, east);
   let at: vec3f = normalize(d - aloft * hours / km);
-  let low: f32 = textureSampleLevel(u_weather, weatherHolds_, at, 5 * half, lod).x;
-  let over: vec4f = textureSampleLevel(u_weather, weatherHolds_, at, 5 * half + 1, lod);
-  let tower: f32 = textureSampleLevel(u_weather, weatherHolds_, at, 5 * half + 2, lod).x;
+  let wet: f32 = clouded_.begins.w;
+  let low: f32 = wet * textureSampleLevel(u_weather, weatherHolds_, at, 5 * half, lod).x;
+  let over: vec4f = wet * textureSampleLevel(u_weather, weatherHolds_, at, 5 * half + 1, lod);
+  let tower: f32 = wet * textureSampleLevel(u_weather, weatherHolds_, at, 5 * half + 2, lod).x;
   var out: Cloud_;
   if (low + over.x + over.z + tower < 0.004) { return out; }
   let p: vec3f = at * km;
@@ -59,7 +60,7 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool) -> Cloud_ {
     let down: vec3f = aloft / max(length(aloft), 1.0);
     var streaks: f32 = 0.0;
     for (var k: i32 = -2; k <= 2; k++) { streaks += 0.2 * shape_(p + down * f32(k) * 9.0, 1.9 * HEAPS_, px).z; }
-    out.covers.z = cut_(over.z, evened_(0.45 * masses.z + 0.55 * streaks, 0.56), 0.4, blur) ;
+    out.covers.z = cut_(over.z, evened_(0.45 * masses.z + 0.55 * streaks, 0.56), 0.4, blur);
   }
   // (How high it stands: more in the middle of a heap than at its edge, a tower most.)
   let deep: vec3f = vec3f(0.5 + fair, 0.7 + 0.6 * sheet, 0.45 + 1.1 * grown);

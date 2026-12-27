@@ -89,7 +89,7 @@ fn sized(device: &wgpu::Device, label: &str, format: wgpu::TextureFormat, [w, h]
 }
 
 /// A block of four bytes a point, `side` each way, followed by its smaller sizes down to one point: each point the mean of the eight over it.
-fn with_smaller(block: &[u8], side: usize) -> Vec<u8> {
+pub(crate) fn with_smaller(block: &[u8], side: usize) -> Vec<u8> {
     let (mut all, mut from, mut side) = (block.to_vec(), 0, side);
     while side > 1 {
         let half = side / 2;

@@ -69,6 +69,8 @@ pub enum When {
     Climbing,
     /// Only where there is a screen.
     Shown,
+    /// Only where the world's clouds are drawn (`clouds.rs`).
+    Clouded,
 }
 
 pub struct Pass {
@@ -108,6 +110,8 @@ pub const FRAME: &[Pass] = &[
     drawn("colour", &["colour", "under", "gateLines"], &[Res::Packed, Res::Normal, Res::Burning, Res::FarAir, Res::Depth], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
     // (Another world's land first, where its own scene drew it nearer than all this one's: the sky then only where neither drew anything.)
     drawn("sky", &["others", "sky", "over"], &[], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),
+    // (A world's clouds from high up, over its land and round its edge, behind what stands nearer: by the depth.)
+    Pass { when: When::Clouded, ..drawn("clouds", &["clouds"], &[Res::Depth, Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))) },
     // (What is seen through, last, over all that is behind it: the event horizon, its depth first, and the kawoosh laid on the view; the place behind the
     // water in the world's stead once the eye is past it, and the outline left in the water (`through.rs`); then the jumper's
     // glass and its glows, over all that is seen through them or round them, the sky too.)

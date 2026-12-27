@@ -420,7 +420,7 @@ impl Order {
             // (A line engraved, over the stone it is in: as much of it as it covers, what was told of how far that lies kept.)
             "gateLines" | "under" => mixed(ENGRAVED),
             // (Its panes and its glows over what is there, as much as they cover: today's ONE, ONE_MINUS_SRC_ALPHA.)
-            "shipGlass" | "shipGlow" | "onland" | "sped" | "hud" | "beyond" | "beyondHim" | "imprint" => mixed(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
+            "clouds" | "shipGlass" | "shipGlow" | "onland" | "sped" | "hud" | "beyond" | "beyondHim" | "imprint" => mixed(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
             base if crate::horizon::targets(base, &[]).is_some() => crate::horizon::targets(base, &targets(colours, of)).unwrap_or_default(),
             _ => targets(colours, of),
         };
@@ -431,7 +431,7 @@ impl Order {
         let (of_corners, a) = self.module(&corners, Stage::Corners, "corners", next)?;
         let of_pixels = next.map(|t| self.module(t, Stage::Pixels, "pixels", None)).transpose()?;
         let options = |constants| wgpu::PipelineCompilationOptions { constants, zero_initialize_workgroup_memory: true };
-        let strip = matches!(self.base, "mark" | "sky" | "others" | "aurora" | "over" | "dots" | "sownFar" | "stoneFar" | "cards" | "under" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "sped" | "hud" | "solidWorld" | "imprint") || crate::horizon::strip(self.base);
+        let strip = matches!(self.base, "mark" | "sky" | "others" | "clouds" | "aurora" | "over" | "dots" | "sownFar" | "stoneFar" | "cards" | "under" | "gateLines" | "horizon" | "horizonPhase" | "foam" | "lay" | "sped" | "hud" | "solidWorld" | "imprint") || crate::horizon::strip(self.base);
         Ok(Made::Draws(self.device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(self.name),
             layout: Some(&self.layout),
