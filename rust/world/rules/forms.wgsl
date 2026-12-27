@@ -248,6 +248,31 @@ fn hags_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
   return vec3f(-deep - 0.3 * near, sidesTold_(floor_, 0.0, max(side * (1.0 - floor_), floor_ * bare)));
 }
 
+// What badlands make of it, so high by the rest: how high it is then, m; how low and how high it lies by them (`formLow_`, `formHigh_`).
+fn badsOver_(high: f32, q: vec3f, d: vec3f, p: vec2f, edge_: f32, px: f32) -> f32 {
+  // (Badlands are told from as far as their fields can be: past where a point can hold a rib, by their shares; past that by the mean of those.)
+  let fields: f32 = badBy_ * edge_;
+  let blurs_: f32 = lost(px, 1400.0);
+  let inside: f32 = select(-1.0, badIn_(p, px), fields > 0.0);
+  if (inside > -0.2 || (blurs_ > 0.0 && fields > 0.0)) {
+    let ribs: f32 = 1.0 - lost(px, 60.0);
+    let much: f32 = mix(smoothstep(-0.2, 0.1, inside), BAD_SHARE_, blurs_);
+    var its: vec3f = much * vec3f(-14.0, BAD_FLOOR_, BAD_SIDES_);
+    if (ribs > 0.0) {
+      its = mix(its, badlands_(q, d, p, inside, px), ribs);
+    }
+    // (Bare sides told as both, their sum over one by as much: `sidesTold_`.)
+    let left_: f32 = 1.0 - fields * clamp(its.y + its.z, 0.0, 1.0);
+    let bare: f32 = fields * its.z * (1.0 - its.y);
+    let told: vec2f = vec2f(formLow_, formHigh_) * left_ + vec2f(fields * its.y, 0.0);
+    let both: vec2f = mix(told, vec2f(0.5 + 0.5 * bare), smoothstep(0.0, 0.1, bare));
+    formLow_ = both.x;
+    formHigh_ = both.y;
+    return high * left_ + fields * its.x;
+  }
+  return high;
+}
+
 // How much higher they make the land there, m, as `formsTold_` has them. q: its step from its frame's middle; d: its way out; px: how far apart what draws it has its points, m.
 fn formsOf_(q: vec3f, d: vec3f, px: f32) -> f32 {
   formLow_ = 0.0;
@@ -301,26 +326,7 @@ fn formsOf_(q: vec3f, d: vec3f, px: f32) -> f32 {
         high += there * savannaBy_ * (its.x - SAVANNA_LIES_);
       }
     }
-    // (Badlands are told from as far as their fields can be: past where a point can hold a rib, by their shares; past that by the mean of those.)
-    let fields: f32 = badBy_ * edge_;
-    let blurs_: f32 = lost(px, 1400.0);
-    let inside: f32 = select(-1.0, badIn_(p, px), fields > 0.0);
-    if (inside > -0.2 || (blurs_ > 0.0 && fields > 0.0)) {
-      let ribs: f32 = 1.0 - lost(px, 60.0);
-      let much: f32 = mix(smoothstep(-0.2, 0.1, inside), BAD_SHARE_, blurs_);
-      var its: vec3f = much * vec3f(-14.0, BAD_FLOOR_, BAD_SIDES_);
-      if (ribs > 0.0) {
-        its = mix(its, badlands_(q, d, p, inside, px), ribs);
-      }
-      // (Bare sides told as both, their sum over one by as much: `sidesTold_`.)
-      let left_: f32 = 1.0 - fields * clamp(its.y + its.z, 0.0, 1.0);
-      let bare: f32 = fields * its.z * (1.0 - its.y);
-      let told: vec2f = vec2f(formLow_, formHigh_) * left_ + vec2f(fields * its.y, 0.0);
-      let both: vec2f = mix(told, vec2f(0.5 + 0.5 * bare), smoothstep(0.0, 0.1, bare));
-      formLow_ = both.x;
-      formHigh_ = both.y;
-      high = high * left_ + fields * its.x;
-    }
+    high = badsOver_(high, q, d, p, edge_, px);
     formLow_ = clamp(formLow_, 0.0, 1.0);
     formHigh_ = clamp(formHigh_, 0.0, 1.0);
     return high;
