@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, iceWalls, made/blocks, made/crowns, made/inputs, made/pieces, made/rivers, world
+//! uses: bound, flow, iceWalls, made/blocks, made/crowns, made/inputs, made/pieces, made/rivers, world
 
 var<private> v_at: vec3f;
 
@@ -13,6 +13,8 @@ fn main_() {
   // (Its patch's slopes, kept at twice its mesh's resolution, as far as it has turned into its parent its parent's: docs/PLANET_TERRAIN_PLAN.md
   // phase 7, terrain.ts patchSlopes and slopeOf.)
   // (How far along its piece a pixel goes: its rivers' width in it. Taken before any branch.)
+  flowOn_ = vec2f(0.0);
+  flow_ = vec2f(0.0);
   let ab_: vec4f = vec4f(dpdx(v_abk.xy), dpdy(v_abk.xy));
   let high_: vec2f = vec2f(dpdx(v_at.y), dpdy(v_at.y));
   if (v_slots.x >= 0) {
@@ -44,6 +46,7 @@ fn main_() {
     }
     s = vec4f(iceFaced_(s.xy, ab_, high_, world_.spacing_ / exp2(v_depth)), s.zw);
     let back_: mat3x3f = transpose(fr.u_origin);
+    flow_ = (back_ * carried(flowOn_.x * e1 + flowOn_.y * e2, d, fr.u_origin[1])).xz;
     n = normalize(back_ * carried(s.x * e1 + s.y * e2 + sqrt(max(0.0, 1.0 - dot(s.xy, s.xy))) * d, d, fr.u_origin[1]));
     mesh = normalize(back_ * carried(s.z * e1 + s.w * e2 + sqrt(max(0.0, 1.0 - dot(s.zw, s.zw))) * d, d, fr.u_origin[1]));
   }
@@ -62,7 +65,13 @@ fn main_() {
   } else {
     t1_ = 0u;
   }
-  g1 = vec4u(bitcast<u32>(v_at.y), t1_, formedClimate_(v_climate));
+  var climate_: vec2u = formedClimate_(v_climate);
+  if (flows_(t1_)) {
+    let told_: vec3u = flowInto_(g0.w, climate_);
+    g0.w = told_.x;
+    climate_ = told_.yz;
+  }
+  g1 = vec4u(bitcast<u32>(v_at.y), t1_, climate_);
   g2 = vec4u(pack2x16float(v_k.xy), pack2x16float(vec2f(v_k.z, v_lie.z)), pack2x16float(v_lie.xy), octOf(mesh));
   g3 = vec4u(octOf(n), pack2x16float(v_north.xy), pack2x16float(vec2f(v_north.z, v_shape.z)), pack2x16float(vec2f(v_shape.x - v_shape.y, v_depth)));
 }
