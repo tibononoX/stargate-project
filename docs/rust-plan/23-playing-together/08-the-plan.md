@@ -42,7 +42,7 @@ What [06](../06-the-phases.md) promised on 2026-12-17 and the code does not hold
 |---|---|---|
 | **The clock at real time** (C1, in the game) | `desk/src/clocked.rs` `now_ms()` reads the computer's clock; together it must read the server's. Another pace, a moment picked or `later()` cannot be shared | TG10 adds the server's time. Nothing to wait for |
 | **The weather** (nothing of it in the game) | Worked out from seed, moment and place: nothing sent. One rule for who makes it: nothing drawn by chance on one machine alone, a lightning's time from the shared moment | Either first |
-| **Flying better** (UI - Jumper HUD) | `desk/src/piloting.rs`, `chased.rs`, `sped.rs`, `displays.rs`, `hud*.rs` | The first four phases touch none of these. **The jumper together waits** until its steps on those files are merged, then TG14 cuts `Piloting` in one go |
+| **Flying better** (Game - Spaceships) | `desk/src/piloting.rs`, `chased.rs`, `sped.rs`, `displays.rs`, `hud*.rs` | The first four phases touch none of these. **The jumper together waits** until its steps on those files are merged, then TG14 cuts `Piloting` in one go |
 | **In the browser** (Game - Browser version) | `desk/src/web.rs`, `site/src/lib.rs`; which thread runs what in a page is being changed | TG9 after those steps are merged. A page's first visit to a world, over a minute, is what players will meet most |
 | **The sound** (Game - Sound) | `desk/src/heard.rs` `steps`, `ship_heard`: one's own steps and one's own jumper | TG24 after the sound's steps that give each sound its thing |
 | **The new light** | A second lamp on the land is its "many lamps" (L3c) | Another's torch lights the land only after L3c. Before it, his lamp is seen lit, and lights nothing |
