@@ -112,6 +112,15 @@ pub struct MarkFacts<'a> {
     pub history: &'a History,
     pub winds: Winds,
     pub canyon_bed: Option<&'a [f32]>,
+    /// Its canyons, where they are chosen already.
+    pub canyons: Option<&'a CanyonRuns>,
+}
+/// Where its canyons run (1 a cell), their beds' steps there, how many they are.
+#[derive(Clone, Debug, Default)]
+pub struct CanyonRuns {
+    pub canyon: Vec<u8>,
+    pub step: Vec<f32>,
+    pub many: u32,
 }
 
 /// A cell's own number 0 to 1.
@@ -124,10 +133,12 @@ pub fn mark_hash(c: usize, n: u32) -> f64 {
 pub fn marks_of(f: &MarkFacts<'_>) -> Marks {
     let n = f.grid.len();
     let zero = || vec![0.0f32; n];
+    let runs = f.canyons.cloned().unwrap_or_else(|| f.canyon_runs());
     let mut m = Marks {
         kind: vec![0; n],
-        step: zero(),
-        canyon: vec![0; n],
+        step: runs.step,
+        canyon: runs.canyon,
+        canyons: runs.many,
         dried: zero(),
         bench: zero(),
         bench_base: zero(),
@@ -138,7 +149,6 @@ pub fn marks_of(f: &MarkFacts<'_>) -> Marks {
         scab: zero(),
         ..Marks::default()
     };
-    f.canyons(&mut m);
     f.terraces(&mut m);
     if f.iced() {
         f.beaches(&mut m);
@@ -202,8 +212,9 @@ impl MarkFacts<'_> {
     }
 
     /// A river fed from wetter land across a dry raised plateau.
-    fn canyons(&self, m: &mut Marks) {
+    pub fn canyon_runs(&self) -> CanyonRuns {
         let w = self.water;
+        let mut m = CanyonRuns { canyon: vec![0; self.grid.len()], step: vec![0.0; self.grid.len()], many: 0 };
         for c in self.all() {
             let (ground, flow) = (f64::from(self.ground[c]), f64::from(w.flow[c]));
             if !self.land(c) || self.wet(c) || self.glacial[c] != 0 || w.down[c] < 0 || flow < CANYONS.flow || ground < CANYONS.over {
@@ -227,11 +238,12 @@ impl MarkFacts<'_> {
             }
             let on = |c: usize| w.next(c).filter(|d| m.canyon[*d] != 0);
             let run = 1 + core::iter::successors(on(c), |d| on(*d)).count();
-            if run < CANYONS.run { lone.push(c) } else { m.canyons += 1 }
+            if run < CANYONS.run { lone.push(c) } else { m.many += 1 }
         }
         for c in lone {
             (m.canyon[c], m.step[c]) = (0, 0.0);
         }
+        m
     }
     /// Every fall of its sea left a step on its valleys' sides; none in a glacier's U nor in a canyon.
     fn terraces(&self, m: &mut Marks) {
