@@ -2,7 +2,7 @@
 
 Part of [the water made anew](../28-water.md). In building order; each is finished, checked and merged alone. The rules are [part 4](04-the-design.md)'s. Paths from `rust/`. **Not agreed by the owner.** Hours are of work for one session.
 
-**Costs** are ms a frame at 2560 by 1440 on the owner's card, in the view where the step costs the most. They are my guesses [M], from what the game's own pages measured: a frame of sea is 2.4 to 3.0 ms of land's colour today; its waves worked out at each pixel were 1.5 ms of it before their table; the walk over the screen was guessed at 0.2 to 0.5 ms for wet ground. **Each step ends with a timing turn in the same views; a step over its budget is not merged.** All of them at once, at the worst shore, should stay under 2 ms more than today.
+**Costs** are ms a frame at 2560 by 1440 on the owner's card, in the view where the step costs the most. They are my guesses [M], from what the game's own pages measured: a frame of sea is 2.4 to 3.0 ms of land's colour today; its waves worked out at each pixel were 1.5 ms of it before their table; the walk over the screen was guessed at 0.2 to 0.5 ms for wet ground. **Each step ends with a timing turn in the same views; a step over its budget is not merged.** Added up at a windy shore they come to 1 to 2.4 ms more than today, at a calm lake to 0.8 to 1.9 [sum]; the land's colour has 10 ms (the owner's budget of 2026-12-23).
 
 | | Step, and what the player sees | Hours | Budget | Waits on |
 |---|---|---|---|---|

@@ -31,7 +31,7 @@ Nothing in it needs a kept picture that feeds on itself, a pass of sums, an arti
 
 ## 2. Near the eye: the bed, the top, the pass
 
-- **Where**: wherever a pixel of water is under 0.2 m wide, fading out to 0.3 m (some 270 to 410 m off at the game's view [sum]). Past it, today's sheet. In the band between, the water's pass gives more and more of today's colour by depth and less of what is behind, so no line shows.
+- **Where**: wherever a pixel of water is under 0.2 m wide, fading out to 0.3 m (some 250 to 375 m off in the game's view, 60 degrees tall on 1,440 lines [sum]). Past it, today's sheet. In the band between, the water's pass gives more and more of today's colour by depth and less of what is behind, so no line shows.
 - **The bed** is the land drawn lowered by the depth it keeps (`drowned`, `bedUnder`: what `Under::wet` turns on for the whole view today), with its own ground and things on it.
 - **The top** is drawn into a picture of its own, the size of the screen: how far off it is, and its kind (sea, lake, river, with the river's run). The land's pieces that hold water are drawn there a second time at their water's height: their points know it. Nothing of it is drawn where no water is in view near.
 - **The pass** (in the frame's list after the scene's light, before `smooth`): for each pixel whose top lies before what is behind it:
