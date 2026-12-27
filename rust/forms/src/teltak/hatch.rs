@@ -20,11 +20,11 @@ use base::sums::atan2;
 pub const MIDDLE: f64 = 1.08;
 const FACE: [P2; 3] = [[0.35, -0.15], [0.80, -0.635], [0.58, -1.825]];
 const INNER: [P2; 3] = [[0.32, -0.183], [0.74, -0.645], [0.53, -1.812]];
-const WITHIN: [P2; 3] = [[0.29, -0.205], [0.69, LEDGE], [0.47, FLOOR]];
+pub(super) const WITHIN: [P2; 3] = [[0.29, -0.205], [0.69, LEDGE], [0.47, FLOOR]];
 const REAR: [P2; 3] = [[0.40, -0.15], [0.95, -0.65], [0.74, -1.825]];
 /// How far out its face stands, up to its shoulders; how far back that leans over them, by its top; where its back is, a hair within the bay's wall; how far in it slides,
 /// its face then even with the bay's wall, its back by the rooms'.
-const OUT: f64 = 2.80;
+pub(super) const OUT: f64 = 2.80;
 const LEAN: f64 = 0.20;
 const HIND: f64 = BACK - 0.02;
 pub const SLIDES: f64 = 0.64;
@@ -172,7 +172,7 @@ pub fn alcove(f: &Fit) {
     }
 }
 /// How far from the ship's middle its back is.
-const DEEP: f64 = 1.86;
+pub(super) const DEEP: f64 = 1.86;
 /// Its housing: its raked sides, a steel frame round its face, a gold post within that, the dark slot its leaves go into, its walls of gold slats.
 pub fn frame(level: Level) -> Vec<f32> {
     let to = Mesh::new(level);

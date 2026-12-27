@@ -94,7 +94,7 @@ The mockup is what the game is held to: its places, its sizes, its words, its co
 | 4 | One list | **Built**, 2026-12-23; one's own marks kept in `rust/marks.txt`, by world, 32 each, the oldest making room; a world's fact ran under its distance (the owner, 2026-12-24, by a picture): it is cut by its parts to the room there is, and stands alone under the name where no time is told; the key that picks one, held on it 0.7 s, takes it off |
 | 5 | Keys alone | **Built**, 2026-12-23, with their bindings on the Controls page |
 | 6 | The ring | **Built**, 2026-12-23 |
-| 7 | What is under it | **Built**, 2026-12-23: in flight, hovering and in space |
+| 7 | What is under it | **Built**, 2026-12-23: in flight, hovering and in space; "Reference Body" since 2026-12-27, round whatever holds the jumper, a star too |
 | 8 | The four gestures | **Built**, 2026-12-23 |
 
 All of it was flown three times in an open copy the same evening, held side by side with the mockup's pictures: hovering, in flight, in space, pointing at the land, from both seats; every display comes and answers as the mockup has it.

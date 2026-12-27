@@ -135,6 +135,8 @@ pub struct Read {
     pub brings: Option<bool>,
     /// Nothing keeps it off the ground: its mode in amber.
     pub free: bool,
+    /// Precision mode: that in the place of space mode's name.
+    pub fine: bool,
     /// How much less of its height's figures there is, 0 to 1: just told over another world (`hud::Heights`).
     pub less: f32,
 }
@@ -143,7 +145,7 @@ const CLIMBS: f64 = 0.25;
 pub const CLIMB: f64 = 1.25;
 impl Read {
     pub fn of(p: &Piloting, (throttle, radius): (f64, f64), places: &Places, arriving: &Arriving) -> Read {
-        let mut read = Read { left: arriving.left(), brings: arriving.bringing.says(), ..Read::default() };
+        let mut read = Read { fine: p.flying.fine, left: arriving.left(), brings: arriving.bringing.says(), ..Read::default() };
         if let Some(here) = p.here().filter(|_| p.mode() != Mode::Hover) {
             let top = sim::flying::tops(here, &FLIGHT).0.top.max(1.0);
             read.climb = Some([(p.flying.ship.at[1] - here.sea) / top, top]).filter(|c| (CLIMBS..CLIMB).contains(&c[0]));

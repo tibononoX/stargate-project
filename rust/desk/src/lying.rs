@@ -61,12 +61,14 @@ pub struct ShownThing {
     pub turn: f64,
     pub model: Option<usize>,
     pub south: bool,
+    /// How light it is among its kind (0.82 to 1.16; 1 its own colour): which of its flowers' sorts it is goes by it.
+    pub light: f64,
 }
 impl ShownThing {
     /// As the world's own are told the card: as if in a meadow, never cold, no snow on it.
     fn lain(&self) -> Lain {
         let south = if self.south { 32.0 } else { 0.0 };
-        Lain { place: [self.at[0] as f32, self.foot as f32, self.at[1] as f32, self.size as f32], how: [self.turn as f32, 1.0, 0.0, 0.0], own: [self.kind as f32, 5.0 + south, 20.0, 5.0] }
+        Lain { place: [self.at[0] as f32, self.foot as f32, self.at[1] as f32, self.size as f32], how: [self.turn as f32, self.light as f32, 0.0, 0.0], own: [self.kind as f32, 5.0 + south, 20.0, 5.0] }
     }
 }
 
@@ -278,7 +280,7 @@ impl Lying {
         self.meadow.beat((card, scene, pool), p, (grass, eye, high), sight, ((phase, painted), haste));
         lap(&mut self.parts, &"what lies: the meadow");
         self.quarry.windowed(card, scene, window);
-        self.quarry.sown.looks(&card.queue, scene, (phase, later));
+        self.quarry.sown.looks(&card.queue, scene, || p.numbers.fielded(), (phase, later));
         self.quarry.sown.blows(&card.queue, scene, world::bend::lee_on(p, chart, at.up));
         self.quarry.paint(card, scene, pool, if all { crate::quarry::LAYERS } else { 2 });
         lap(&mut self.parts, &"what lies: stones, plants");
@@ -506,6 +508,10 @@ impl Lying {
     pub fn ball(&self, kind: usize) -> Option<&Ball> {
         self.balls.get(kind)
     }
+    /// Its fields of flowers' colours now, from afar (`Sown::fields`).
+    pub fn fields(&self) -> &[[f32; 4]; 32] {
+        &self.quarry.sown.fields
+    }
     /// Its big things near and its bigger small stones (`stones::FELT`), each where it lies on the chart, and what they are made of: what whoever walks
     /// may meet (`underfoot.rs`).
     pub fn big<'a>(&'a self, p: &'a Placed, chart: &'a Chart) -> (impl Iterator<Item = (&'a world::strewn::Lying, ([f64; 2], [f64; 2]))>, &'a crate::quarry::Quarry) {
@@ -555,7 +561,7 @@ mod tests {
     /// One shown where it is asked keeps the seasons of the half of the planet it is said to stand in, as a world's own.
     #[test]
     fn one_shown_keeps_its_half_s_seasons() {
-        let shown = |south: bool| ShownThing { kind: 38, at: [3.0, 4.0], foot: 1.0, size: 2.0, turn: 0.5, model: None, south }.lain();
+        let shown = |south: bool| ShownThing { kind: 38, at: [3.0, 4.0], foot: 1.0, size: 2.0, turn: 0.5, model: None, south, light: 1.0 }.lain();
         assert_eq!([false, true].map(|s| (shown(s).own[1] as u32 >> 5) & 1), [0, 1]);
         assert!([false, true].iter().all(|s| shown(*s).own[1] as u32 & 31 == 5 && shown(*s).place == [3.0, 1.0, 4.0, 2.0]), "its cover, its place");
     }

@@ -17,12 +17,12 @@ the window there ([the HUD](the-jumpers-hud.md), "From outside").
 **Door**: `sim::outside`: `WHEEL`, `FAR`, `WIDER`, `wheeled`, `orbited`, `STEEPEST`, `held_over`, `UNDER`, `kept_on`, `back_behind`, `Going`, `Seen`, `Outside` (`step`), `Slides` (`with`, `step`). `sim::trail`: `Trail` (`with`, `step`, `lag`), `way_of_turn`, `held_to`, `swelled`, `RIGID`, `STILL` (the seat's view turns by its `Trail` too). `sim::clear`: `BALL`, `LEAST`, `Solid`, `goes`, `Clear` (`step`). `desk::chased`: `Asks`, `Far`, `Chased` (`there`, `begun`, `is_in`, `hud`, `eye`, `orbit`, `left`, `keeps`, `wider`, `back`,
 `motion`); `Flown::outside_wheel`, `seen_from`, `outside_far`. `desk::kept_clear`: `LOW`, `Keeps` (`told`, `kept`), `About`; `Flown::outside_told`.
 
-Door sum: `ad1379df`
+Door sum: `ea0d8a9e`
 
 ## In and out
 
 In: the jumper flown (`Piloting`: its body, its way, its mode, its height, what is felt of its speed), what the wheel set, how far round it is turned by hand (`Asks::orbit`), the comfort asked for; the land's height on the chart; the trees, the rocks and what is built near
-(`hud_stands::around`), the gate's ring and its DHD. Out: the eye (`At`) each beat; how much wider each half of the view is (`Flown::wide`); whose HUD is seen on the way (`Chased::hud`).
+(`hud_stands::around`), the gate's ring and its DHD. Out: the eye (`At`) each beat; how much wider each half of the view is (`Flown::wide`); whose HUD is seen on the way (`Chased::hud`). The Tel'tak's hull by the gate too, as posts (`stops::posts`).
 
 ## How it is built
 

@@ -40,6 +40,26 @@ fn a_merge_is_told_by_its_own_names_its_sentence_and_its_area() {
     assert_eq!(says("Merge claude/a (def), into rust-conversion: `near` told.; the docs alone."), "Near told.");
 }
 
+/// The owner, 2026-12-27, of the DHD's cards that said Spaceships, their session's one plan being the Tel'tak: "Fix those cards".
+#[test]
+fn a_merge_that_names_another_part_s_things_is_of_that_part() {
+    let mut all = All::made();
+    all.trunk.features = [(5, "The gate"), (6, "Spaceships"), (7, "The sound")].map(|(n, name)| Area { n, name: name.into(), ..Area::default() }).to_vec();
+    all.trunk.plans.clone_from(&all.told.plans);
+    all.trunk.commits[0].kind = Kind::Game;
+    let mut of = |plan: i64, name: &str, text: &str| {
+        all.trunk.plans[0].under = Under::Category(plan);
+        all.trunk.commits[0].features = vec![name.into()];
+        all.trunk.commits[0].text = format!("Merge claude/a (def), into rust-conversion: {text}");
+        all.view(NOW).tree.knots[0].area
+    };
+    assert_eq!(of(6, "DHD without false shades", "the DHD asks for none of the jumper's numbers"), Some(0), "a word of its plan's in passing");
+    assert_eq!(of(6, "Finer metal", "its plates and its rivets"), Some(1), "of nothing else: its plan's");
+    assert_eq!(of(6, "Gate in the ship's cabin", "carried along"), Some(1), "its names have a thing of its plan's");
+    assert_eq!(of(7, "Jumper's wind outside", "louder the faster"), Some(2), "a sound is of anything");
+    assert_eq!(of(7, "Gate hushed", "behind a wall"), Some(2));
+}
+
 /// The first view has what changes the game and names it; one that names nothing is upkeep, and only among all the work: but those of before any named what it brought.
 #[test]
 fn what_names_nothing_is_among_all_the_work_alone() {

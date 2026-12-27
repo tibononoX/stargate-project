@@ -147,11 +147,30 @@ jumper's windshield rim"): the walls stay flat, the signs and the borders' leave
 | T3 | How it stands on the ground: its wings slid in, its panel drawn back, its hatch open | all go their way through nothing | Done, 2026-12-27: its skids, its one low floor, its hatch of one size, its wings' new way in, by the owner's words |
 | T4 | Its inside: the cockpit, the pod room, the hold, their doors, the rings' plate, their light | the plan's rooms, seen | Done, 2026-12-27, made again by the owner's words ("Its inside again", "Its lines", above), looked at room by room in the Model Viewer. Not in it: the second door at the end of the hatch's passage, the rings' plate raised and lit |
 | T4b | Its surfaces ("Its surfaces", above): the signs with real depth, gold, steel and floor as real metals, the hull, its lines and its inlays in more detail | each room and the outside looked at from close and from far | Done, 2026-12-27, looked at in the Model Viewer room by room and from outside, near and far. Its cost a frame is not known: the timing was left out by the owner's word ("Skip the texture timings") |
-| T5 | It stands by the gate, on its left side, as the jumper does on its right: solid, walked round and in, its doors opening and shutting as they do in the Model Viewer. Not flown, no sound yet | one walks in by its hatch and through to its cockpit | Asked on 2026-12-27, for Game - Spaceships; not begun |
+| T5 | It stands by the gate, on its left side, as the jumper does on its right: solid, walked round and in, its doors opening and shutting as they do in the Model Viewer. Not flown, no sound yet | one walks in by its hatch and through to its cockpit | Asked on 2026-12-27; in hand, by Game - Spaceships: it stands there solid and lit, walked in, its hatch and its hold's door worked by the use key, seen in the game by day and at night. Its new rooms, its door's new rule and T4b's surfaces are fitted, its tests pass: up its stair to its cockpit, into its hold and out, its hatch that waits for one in its way (2026-12-27; T4b merged (the owner: "Wait for the new tel tak texture work to be merge to test it again")); left: its cost timed (`desk --views --time`), then its hand-over. Its cockpit is being made again to its right size, by Game - 3D design (the owner's ask, 2026-12-27), its seats nearer the windshield and one red ball a seat, out of the console (their ask over the HUD's mockup, the same day: the places in teltak-plan/hud.md): its floor, stair and seats are fitted again after it, then climbed in the game and timed |
 | T6 | Flown as the jumper is, from its seat; heard | flown from its seat | Waits for the owner's word |
+| T7 | Its own HUD. Mockups first, nothing of it in the game before the owner has chosen ("Its HUD", below) | the owner has tried the mockups and chosen; then built with T6 | Asked on 2026-12-27; its mockup made the same day, in two layouts, by Game - Spaceships: the owner, the same day: "I really like what you just did", both layouts kept as an option of its menu; being improved in the new cockpit's view |
 
 T5, the owner, 2026-12-27: "When you're done, have Game - Spaceships place the Tel'Tak on the left side of the Gate, as the jumper is on the right / Tell it to not make it fly yet, but doors animations should
 work, no sound just yet either"; then: "Make sure it has collisions too ofc". T6, flying it: not to be begun before they say so.
+
+## Its HUD
+
+**In the ship, not on the screen** (the owner, 2026-12-27: "Can you make it physsically IN the ship, like in the show? Not just an overlay fixed on the screen no matter where you look?"): it is a thing that stands in
+the cockpit: a sheet of light thrown from the slit in the console's shelf. It keeps its place when one looks aside or gets up, is hidden by what stands before it, and lights what is near. In the mockup, then in the game (T6).
+
+**Both layouts, by an option** (the owner, 2026-12-27: "what if the tablet and wings versions becomes an option in its menu for the tel'tak? Or would that be annoying to maintain?", "Keep working on it, improve it a bit"): "Screens",
+*centre* or *sides*, first in its list of options, remembered as the others are. Little to keep up: the same screens, drawn once; only where they stand differs (`place` and `shown` in the mockup's `tablet.js`).
+
+The owner, 2026-12-27: "I want you to start doing mockups of the TelTak's hud / It needs to look different than the Jumper's hud, maybe different layout too, but overall same functionalities (same bindings when applicable
+etc) / Check for some refs in the frames tiles tool, I think I tagged a shot of the tel tak hud in the show / Only mock ups for now, like you did for the jumper earlier".
+
+**The show's** (S05E17, 12:44 to 12:51, 168 frames tagged `HUD`, in the owner's folder: `sg1-s05e17_12-44.640_cockpit-hud` and on): not lines on the glass's rim but one thing that floats low in the middle of the windshield, just over
+the desk, for both seats: a tablet of light. Outermost two brown brackets, see-through, their corners cut, edged by double cream lines, joined under it by bars with a point in their middle; within, dark red plates with thick cream gold
+corners, stacks of chevrons either side, a pyramid at the top between two small boxes of figures, a cartouche of signs at the foot; in its middle a black screen of two pictures side by side, over a white grid in perspective: wire shapes in
+coral with a gold cone, layers in cyan, red and violet; scales from 10 to 90 down both sides. Ours is drawn anew from that idea, none of it copied.
+
+**The mockup**: [`teltak-plan/hud/mockup.html`](teltak-plan/hud/mockup.html), tried with the jumper's own keys; how it is laid out and what of the jumper's HUD is where: [its page](teltak-plan/hud.md).
 
 ## For who goes on with it
 

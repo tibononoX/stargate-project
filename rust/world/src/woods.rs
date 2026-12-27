@@ -27,6 +27,8 @@ const GATE_ROOM: f64 = 3.6;
 const DHD: ([f64; 2], f64) = ([-4.1, 4.6], 1.5);
 const KAWOOSH: [f64; 3] = [3.6, 7.760_165_960_620_447, 2.0];
 const SHIP: ([f64; 2], [f64; 3], [f64; 2]) = ([11.0, 2.0], [1.81, 4.56, 6.98], [1.0, 2.0]);
+/// The Tel'tak landed on its left (`sim::teltak::SPOT`): its place, half its width, its nose's length and its tail's, its margins all round and before its hatch.
+pub const TELTAK: ([f64; 2], [f64; 3], [f64; 2]) = ([-18.0, 2.0], [7.8, 12.1, 11.4], [1.0, 3.5]);
 /// How wide a crown stands for at each age, against the grown's; how far it reaches as trees stand, of how far it does; the widest it may stand for, m.
 const CROWN_AT: [f64; AGES] = [0.36, 0.64, 1.0, 1.32, 1.7, 0.3, 1.0];
 const CROWN_OF: f64 = 0.87;
@@ -56,13 +58,15 @@ fn before(x: f64, z: f64, room: f64) -> bool {
 fn clear_of_gate(x: f64, z: f64, reach: f64) -> bool {
     clear_by(x, z, 0.5 * reach) && !before(x, z, reach)
 }
-/// Whether something so wide (its room, m) x and z m from the gate keeps clear of it, of the DHD, of where the kawoosh comes out and of the jumper
-/// parked by it: what lies among the trees.
+/// Whether something so wide (its room, m) x and z m from the gate keeps clear of it, of the DHD, of where the kawoosh comes out, of the jumper
+/// parked by it and of the Tel'tak landed there: what lies among the trees.
 pub(crate) fn clear_by(x: f64, z: f64, room: f64) -> bool {
     let (ship, [half, nose, ramp], [side, behind]) = SHIP;
     let on_ship = (x - ship[0]).abs() < half + side + room && z > ship[1] - nose - side - room && z < ship[1] + ramp + behind + room;
+    let (teltak, [wing, bow, tail], [round, hatch]) = TELTAK;
+    let on_teltak = x > teltak[0] - wing - round - room && x < teltak[0] + wing + hatch + room && z > teltak[1] - bow - round - room && z < teltak[1] + tail + round + room;
     let off = |a: f64, b: f64| (a * a + b * b).sqrt();
-    off(x, z) > GATE_ROOM + room && off(x - DHD.0[0], z - DHD.0[1]) > DHD.1 + room && !before(x, z, room) && !on_ship
+    off(x, z) > GATE_ROOM + room && off(x - DHD.0[0], z - DHD.0[1]) > DHD.1 + room && !before(x, z, room) && !on_ship && !on_teltak
 }
 
 /// A tree standing: its first number (its place in its block, what its chances are drawn from); where it is among its face's cells; its foot over the gate's

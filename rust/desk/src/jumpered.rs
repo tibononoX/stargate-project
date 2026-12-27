@@ -40,7 +40,7 @@ impl crate::flown::Flown {
     }
     /// The light outside where the eye is, lux on level ground (out of the air, on a face turned to the sun), as the frame before was told it; high up
     /// no less than what is in view there closes the eye for.
-    fn outside(&self) -> f64 {
+    pub(crate) fn outside(&self) -> f64 {
         let f = &self.moment.frame;
         let three = |v: base::num::V3<f32>| [f64::from(v.x), f64::from(v.y), f64::from(v.z)];
         let cd = if f.u_adapted.y > 0.0 { 1.0 / f64::from(f.u_adapted.y) } else { 0.0 };
@@ -89,6 +89,17 @@ impl crate::flown::Flown {
         }
         Ok((&"the jumper", from, from.elapsed()))
     }
+    /// The light on the land where the eye is, as a ship there is told it.
+    pub(crate) fn land_lit(&self) -> WorldLight {
+        let f = &self.moment.frame;
+        let three = |v: base::num::V3<f32>| [f64::from(v.x), f64::from(v.y), f64::from(v.z)];
+        WorldLight { direct: three(f.u_direct), ambient: three(f.u_ambient), ground: Some(three(f.u_groundLight)), wide: [0.0; 4], adapt: f64::from(f.u_adapted.x), cd: if f.u_adapted.y > 0.0 { 1.0 / f64::from(f.u_adapted.y) } else { 0.0 } }
+    }
+    /// The eye as a ship is seen from it.
+    pub(crate) fn eye_seen(&self, scene: &Scene, focal: f64) -> Seen {
+        let size = scene.size();
+        Seen { eye: self.eye_there(), axes: crate::dhd_hand::view_axes(&self.at), px: focal, size: (f64::from(size[0]), f64::from(size[1])) }
+    }
     /// The jumper this frame, where there is one on this world's chart.
     pub(crate) fn jumper_beat(&self, shipped: &mut crate::shipped::Shipped, (card, pool): (&Card, &base::jobs::Pool), scene: &mut Scene, _: &world::pieces::Seen, focal: f64) -> Result<(), String> {
         scene.smoothing().ridden = self.ridden();
@@ -104,21 +115,16 @@ impl crate::flown::Flown {
         // white at night: the owner, 2026-12-22, "jumper light is overly bright".)
         let (power, panels) = lamps_dimmed(look.power, look.panels, look.dials, self.outside(), self.ship_flown(b));
         (look.power, look.panels, look.head) = (power, Some(panels), if self.head_lit() { 1.0 } else { 0.0 });
-        let f = &self.moment.frame;
-        let three = |v: base::num::V3<f32>| [f64::from(v.x), f64::from(v.y), f64::from(v.z)];
-        let lit = WorldLight { direct: three(f.u_direct), ambient: three(f.u_ambient), ground: Some(three(f.u_groundLight)), wide: [0.0; 4], adapt: f64::from(f.u_adapted.x), cd: if f.u_adapted.y > 0.0 { 1.0 / f64::from(f.u_adapted.y) } else { 0.0 } };
-        let space = self.in_space();
+        let (lit, space) = (self.land_lit(), self.in_space());
         let lit = space.map_or(lit, |(s, _)| {
             // (As wide as it is in the view: its light comes from all of that, the less of it a beam.)
             let wide = self.over.light.hour.sun.radius.sin();
             let [r, g, b] = s.direct;
             WorldLight { direct: s.direct.map(|c| c * (1.0 - wide.powi(12))), ambient: [0.0; 3], ground: Some(s.ground), wide: [r, g, b, wide], ..lit }
         });
-        let sun = space.map_or(three(f.u_sunTo), |s| s.1);
-        let (chart, at) = (&self.over.under.chart, &self.at);
-        let [ex, ez] = chart.flat(at.up, self.over.radius());
-        let size = scene.size();
-        let eye = Seen { eye: [ex, at.y, ez], axes: crate::dhd_hand::view_axes(at), px: focal, size: (f64::from(size[0]), f64::from(size[1])) };
+        let to = self.moment.frame.u_sunTo;
+        let sun = space.map_or([to.x, to.y, to.z].map(f64::from), |s| s.1);
+        let eye = self.eye_seen(scene, focal);
         let map = self.over.suns.cast();
         // (Drawn into the view only where the eye sees it: its ball, whichever way it is turned, out of the view or behind hills and thick woods, and it
         // only casts. From inside it, always.)

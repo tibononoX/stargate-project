@@ -18,7 +18,7 @@ pub fn name(k: Icon) -> &'static str {
     match k {
         Icon::Go => "Where to go",
         Icon::Ship => "The jumper",
-        Icon::Under => "What is under it",
+        Icon::Under => "Reference Body",
     }
 }
 fn way(k: Icon) -> P2 {

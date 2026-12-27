@@ -1,4 +1,4 @@
-//! WHAT IS UNDER IT, hovering: the clear places near where the jumper may set down, one of them in hand; the way over to the one it is set down on (rust/docs/systems/
+//! REFERENCE BODY, hovering: the clear places near where the jumper may set down, one of them in hand; the way over to the one it is set down on (rust/docs/systems/
 //! the-jumpers-hud-displays.md; docs/rust-plan/16-flying-better/06-the-displays.md, step 6; the mockup's `spots`, `hoverLand` and `landing`). Which are clear is looked for a few
 //! places a frame, over and over, by the rule the landing itself is told by (`hud_relief.rs`), for the jumper as it faces; they are laid on the hologram of its ground
 //! (`hud_holo.rs`). No frame asks for memory.
