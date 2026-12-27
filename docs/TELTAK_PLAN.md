@@ -1,0 +1,140 @@
+# The Tel'tak
+
+**Asked**, the owner, 2026-12-27: "Here are references you can save for a new ship called "Tel'Tak" / I want you to start the 3D model of it based on those, I'll
+give you more refs later on". The same day: "Don't hand it over for merging until the model's done, so keep working on it with what you have for noww": all of the
+model (T1 to T4) is made on its own branch (`claude/forest-trees`), and merged once it is done. The Goa'uld cargo ship, for the Rust game. More pictures will come: what they change goes here first, then in the model.
+
+**Paused, then on again**, the owner, 2026-12-27: "Needs more work, pause it for now I'll give you more refs"; then "I've tagged a little bit more refs for the tel'tak, not fully what you
+requested but it should help". It stayed on its branch until the model was done, the same day.
+
+## Its references
+
+Twenty pictures, in the owner's folder of the show, never in this repository (`node scripts/showRef.mjs --find="Tel'tak"`; their files begin with `teltak-`):
+
+| Which | What it gives |
+|---|---|
+| `teltak-front`, `-side` (three), `-back`: five views of one model | the outside, measured (below); its inlays, its engraved lines |
+| `teltak-card` | the plan from above and behind, what is under it, its size as the card says it: 14.7 m |
+| `teltak-ice` (two), `-desert`, `-runway`, `-hangar` | the show's: its underside, its hatch in the side with people by it, it as it stands, its wings in |
+| `teltak-plan`, `-set-drawing`, `-cockpit`, `-hold` | its inside, for later |
+| `teltak-hyperspace` (two), `-forest`, `-barn` | its colours in the show's light |
+
+And 3,458 frames of its shots, from the owner's own copies (2026-12-27; tagged Landed, Hatch, Unfolding Wings, Pod Room, Hold, Cockpit...; the best of each has a note). 1,059 of them, all of
+S04E14, came with their words: "There's a long traveling showing a lot of the inside, I hope this helps"; the last 262, all of S05E17, with "I just added new entry hatch of the Teltak refs":
+
+| Shot | What it gives |
+|---|---|
+| S03E07, 37:01 and 37:17 | it on the ground, from its back and its side, men by it: how high it stands, the open bay, the ribbed skirt, the gold of each panel |
+| S03E07, 37:24 | taking off: the panel that shuts the bay, then the wings sliding out from under the lip, its underside from behind |
+| S03E07, 5:01 | the hatch opening |
+| S03E07, 5:16; S03E12, 6:53 | the pod room, a pod from close, the cockpit whole, the hatch from within |
+| S03E13, 40:07; S04E12, 24:37 and 24:52 | the hold: the rings' plate, the door in its three leaves, the chests, the lit niches |
+| S03E13, 39:01; S04E12, 28:18 | the cockpit from in front, through the windshield |
+| S03E12, 11:06; S04E12, 28:12 | it in hyperspace, from every side |
+| S04E14, 12:21 to 12:26 | it on a runway, its hatch out, men by it |
+| S04E14, 12:26 to 12:55 | one move through all its inside: the hold and its aft wall, the pod room, the step up, the console from behind, the cockpit's panes |
+| S04E14, 37:01 to 37:04 | it in space, its underside from behind; the pilot's side of the cockpit |
+| S05E17, 30:08 to 30:11 | the cockpit: the red ball in its cup, the seats' backs, the desk's gold, the panel under the windshield |
+| S05E17, 30:11 to 30:18 | the hatch from in front, shut, then opening leaf by leaf; the bay round it; the passage behind it |
+
+## Measured
+
+The five views are of one model, each by a camera of its own: 43 points of the ship seen in two or more were picked, and the cameras and the points worked out together,
+the ship the same either side. Eight starts from anywhere came to the same answer, 2 px off in the mean on pictures 1,920 wide, 10 at the worst. The edges were then
+traced and cast on the shape through those cameras. They are the places of `forms/src/teltak/shape.rs`. Nobody's 3D model was opened or traced: its curves are
+drawn clean, and the gold's pattern is our own.
+
+**How big**: the pictures give its shape, not its size. **Its hatch gives it** (the owner, 2026-12-27: "You can make the ship size to be bigger if needed to fit the actual human size (the show isn't super
+consistent with that, so the inside needs to fit in the outside, and the hatch being human sized should be the "reference" for size and the rest)"): its way in, from the brow down to a floor low
+over the ground, is 2 m clear, which makes it 23.4 m long, 15.5 wide and 11.8 high. It is one number (`shape::SCALE`), with the rooms told so that they stay as big, in metres, as the show's sets are by the people in them.
+(By the men at its hatch and the runway's horizon it was some 18 m; the card says 14.7 m.) What is laid on its hull (its engraved lines, its inlays) grows with it.
+
+**Its nose and its canopy** (the owner, 2026-12-27: "Its nose and cockpit shape needs rework as well"): measured again on four of the five views, enlarged, 27 corners and the lines drawn on it, a pixel or two off, its
+outline against the sky under a pixel. It is no tube: its sides go down in one slope from the canopy's foot to a rim low on it, the gold over that rim, flat underneath; its tip a rounded wedge, blue as far as a line from
+the canopy's point down to the rim. The windshield is set back under the roof's edge, a post between its two panes; the frame runs out under it in a long point to the nose's blue. The cockpit's front, within, follows it.
+
+**Its underside** (2026-12-27), from the two stills over the ice: their cameras fitted on the hull as it is, 5 px off, and the places seen in both told by them, the two agreeing to
+some 5 cm (`teltak/low.rs`). A keel, its flanks with two barred panes each; ribbed walls behind the wings, that these hang from. Fuller than that since its floor is one and low (below): a flat pan
+under the cockpit, a flat belly under the rooms, wide and low as the picture from in front has them; one of the barred panes is in the pan's side.
+
+**It on the ground** (2026-12-27, the cameras of 37:02, 37:22 and 37:24 fitted on the hull as it is, 3 to 15 px off): all that is outboard of the hull's own cut, 2.28 either side, and before
+the rear shell is one panel: the brow's foot, the side before the wing, the belly under it. It slides aft under the shell by some 2 of the pictures' unit and leaves **a bay** open: a wall with two long
+dark hollows, round at their fore end, a band of works between them, a dark rim. The ribbed skirt hangs to 0.45 under the lip. By the men it then stood higher, 3 under the measures' zero: lower
+than its keel, on nothing one sees. The owner's words on its skids and its floor have it lower.
+
+**To starboard alone** (the owner, 2026-12-27: "The part hiding the hatch/door shouldn't be symmetrical, it should slide only on the right side of the tel'tak as there's no door on the left, so no sliding part on the left
+side besides the normal wings + landing skids"). The hull to port is whole; the brow's seam is drawn there still, as the pictures have it.
+
+**Its landing skids** (the owner, 2026-12-27: "Those vertical "teeth" parts on the rims of the tel'tak are basically its landing skids, they need to come back in when the wings are deployed"). One either side
+under the lip, from the panel's end to the back corner: dark, a row of pale panes let in it, round at their tops, a rail across (S03E07, 37:01, 37:17). As it flies they are up in the hull behind the lip.
+Down, they reach 1.97 under the zero, what it stands on; its keel draws up into its flat belly for it to stand so low (`low::GROUND`, `moves::KEEL`: ours, the show does not show it).
+
+**Its wings slide** (the owner, 2026-12-27: "Tel'Tak wings don't fold, they slide inside, the front part slides in the back/longer part all while the back/longer part slides inside/up the hull"; S03E07,
+37:26 to 37:29 shows it, coming out). Then: "have a little look at the retracting wings, the front one clips through the hull and wings overall needs a bit more attention". It did, by up to 0.5 of the unit
+halfway: both halves went at one time, straight. Now the fore half goes first and the aft one, its sheath, sets off a quarter of the way later; both ways bow and sway, found by a search that keeps both within the
+skin at every moment and out of the rooms at the end (`teltak/moves.rs`: `UP_IN`, `INTO`; the search: `wingfind.mjs`, beside the others named below). Both halves are thinner; the fore one's front edge is a smooth rounded roll, as
+the show has it, that goes on from the round side before it by a dark ring at the hinge.
+
+**Its hatch** (the owner, 2026-12-27: "that hatch is way too big and it should only have one or two steps, the inside's floor should be fairly close the ground, quite low on the ship"; "I just added new entry
+hatch of the Teltak refs", S05E17, 30:11 to 30:18, by which it is shaped; last: "The hatch shouldn't shrink, it should stay the same size when open or closed. / Also, there shouldn't be any steps, the
+hatch/airlock floor is at the same height as the rest of the ship inside floor"): a six-sided housing, narrow at its face and half as wide again by the hull, its sides raked between the two: plain panels of a brown gold
+let in between trims of pale steel, steel by the ground, on the fore one, under its shoulder, a small gold plate with two signs, that opens it. Its face leans back over its shoulders. It never changes size: it slides
+straight in and out by 0.85 m, over a passage that stays, as the last of the landing, once the panels are gone aft, and stays out, shut or open. Its floor is the passage's, the pod room's and the hold's: one, 30 cm over the ground, no step.
+
+*Its leaves* are gold and meet in an X at its shoulders' height: one either side of level slats, one over and one under of upright slats, set behind them. In the show (30:12.6 to 30:14.8) the top one and the bottom one
+part down their middle and each half goes behind the side leaf by it; then those two draw aside into the housing. So do ours, in 1.2 s each: the bottom one's halves in four strips that slide one behind another, as no
+wall there is as thick as a half is wide. The show has a second door at the end of the passage, as an airlock's: ours has none yet.
+
+**Where the show's sets do not fit its ship**: its rooms are taller than the hull is there. Ours are within the hull, their floor as low as its belly lets it, that made 0.1 to 0.3 fuller under them.
+
+**Its inside**, by the shots: from the front, the cockpit; the pod room, where the hatch is; a wall with a door in three leaves, one up, two down; the hold, with the rings' plate in its floor. Gold walls in two tiers
+of signs parted by a ledge, slanting beams of stepped plates, a coffered ceiling, a dark polished floor; pods as tall ribbed cylinders, a thick pipe from the top of each into the wall. Signs and patterns are our own.
+
+**What the move through it shows** (S04E14, 12:26 to 12:55, with the older shots beside it), and what it changes in the model:
+
+- *The beams* lean along the ship, not across it: in the pod room one either side, its foot by the cockpit's step, its head aft. In the hold two either side, wide apart at their heads: by the door
+  wall and by the aft one. Those are thick: plated on the two faces that look up and down, a dark panel between two rows of plates on the other two.
+- *The hold's aft wall*: signs with a warm lamp either side, a ledge; over it rows of dark blocks hang, leaning into the room. The door's wall: signs up to a smooth gold beam over the door, dark blocks over that. Its
+  side walls are plain and dark over their ledge, where three lit gold barrels lie, hooped.
+- *The rings' plate*: a flat ring of a pale grey blue let into the floor, marks across it. (S04E12, 24:37 has it raised, lit blue from under: as the rings come, for later.)
+- *The step* up to the cockpit is of plain grey stone. Fore of it two plated ribs a pace apart go up either wall and over, a dark panel between them.
+- *The console* behind the seats: one wide desk of gold boards, its upper corners cut, a border of leaves along its top; a pointed prow in its middle over a smooth flaring foot, and on that the hood, a
+  pointed shell, open aft on a green light.
+- *The cockpit* is of dark panes, over and beside the windshield, parted by thin beams of a brown gold; one with a border of leaves slopes along either wall, from the ribs to the front.
+- *The hatch's passage* is slatted in steel over its shoulders, in gold under them; S05E17 has the housing itself of gold slats within, lit warm from over them.
+
+By the men on the runway its hatch would be 2.3 m high and reach 1.7 m out: ours is 2.1 m high, and reaches 1.0 m out. The camera of that shot could not be fitted on the hull to better than 14 px (its
+canopy there is another model's), so nothing of the hull was moved by it.
+
+**Not known yet**: the belly from straight under.
+
+## The phases
+
+| Phase | What | Done when | How it stands |
+|---|---|---|---|
+| T1 | Its outside, whole, its underside too, its wings out as in flight; stone, gold, engraved lines, windows; four levels of detail; in the Model Viewer | it lies on the five pictures, and is looked at from every side | Done, 2026-12-27: laid on the pictures, looked at from every side |
+| T2 | What the owner's next pictures and words correct | the owner says so | Done, 2026-12-27, but for what they say next: their words on the wings, the skids, the hatch, the port side, the nose and the canopy are in; the gold made again in its two patterns |
+| T3 | How it stands on the ground: its wings slid in, its panel drawn back, its hatch open | all go their way through nothing | Done, 2026-12-27: its skids, its one low floor, its hatch of one size, its wings' new way in, by the owner's words |
+| T4 | Its inside: the cockpit, the pod room, the hold, their doors, the rings' plate, their light | the plan's rooms, seen | Done, 2026-12-27, by the shots, S04E14's move through it the last. Not in it: the second door at the end of the hatch's passage, the rings' plate raised and lit |
+| T5 | It stands by the gate, on its left side, as the jumper does on its right: solid, walked round and in, its doors opening and shutting as they do in the Model Viewer. Not flown, no sound yet | one walks in by its hatch and through to its cockpit | Asked on 2026-12-27, for Game - Spaceships; not begun |
+| T6 | Flown as the jumper is, from its seat; heard | flown from its seat | Waits for the owner's word |
+
+T5, the owner, 2026-12-27: "When you're done, have Game - Spaceships place the Tel'Tak on the left side of the Gate, as the jumper is on the right / Tell it to not make it fly yet, but doors animations should
+work, no sound just yet either"; then: "Make sure it has collisions too ofc". T6, flying it: not to be begun before they say so.
+
+## For who goes on with it
+
+- New pictures: kept by `scripts/showRef.mjs`, their cameras fitted on the model as it is, then `shape.rs` and `low.rs` put right by them. The scripts that did it for the first twenty, on
+  the owner's computer: `F:/devWeb/stargate-build/3d-design/teltak-measure` (`sfm.mjs` cameras and points together, `cam.mjs` one camera, `cast.mjs` a traced line cast on the shape,
+  `see.mjs` the triangles of `dump.rs` drawn alone).
+- The model: `forms/src/teltak.rs` (what it is put together of), `teltak/shape.rs` (every measure, in the pictures' unit), `teltak/marks.rs` (what is laid on its sheets, in shares of
+  each), `teltak/sheet.rs` (a sheet cut to triangles with its marks in it), `teltak/paint.rs` (its colours). Its paints: `rust/draw/shaders/teltak.wgsl`.
+- In the Model Viewer: its views, `TELTAK` in `rust/ascended/src/models/mod.rs`; its times and its look, `models/teltak.rs`.
+- Its underside: `teltak/low.rs`. What moves, how far and how fast: `teltak/moves.rs`; the hatch: `teltak/hatch.rs`, its outlines `FACE`, `WITHIN`, `REAR`. Its inside: `teltak/room.rs`, `teltak/cockpit.rs`, `teltak/console.rs`; its light:
+  `teltakIn_` in the shaders' `pass_ship.wgsl`, `roomLit_` in `teltak.wgsl`.
+- It is told as a `Jumper`: its inside its `fore`, its wings and hatch its `moved`, so that the jumper's passes draw it (`desk::shipped::Craft`).
+- For T5: nothing of it is solid (`jumper/solid.rs` is the jumper's own), it has no seat one takes, and its rings are a platform alone. `desk::shipped::Shipped` holds one ship, its `Craft`: play needs a second beside
+  the jumper's. The jumper's place is `sim::aboard::SPOT`, 11 m to the gate's right, its nose along -z: turned the same, the Tel'tak on the left has its hatch, to starboard, on the gate's side. It is 23.4 m long, wings in
+  some 12 wide. It stands on its skids `moves::stands_lower` under its frame's zero. What opens, by which number from 0 to 1, and in how long: `moves::{WINGS, HATCH, DOOR}`, `place_of`; how the Model Viewer tells them:
+  `rust/ascended/src/models/teltak.rs`. Its floor is one, from the hatch's sill to the hold; two low steps up to the cockpit.
+- It throws its shade on the land, and none on itself: the jumper's passes give that to its cabin alone.
