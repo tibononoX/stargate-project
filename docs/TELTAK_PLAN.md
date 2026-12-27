@@ -1,7 +1,8 @@
 # The Tel'tak
 
 **Asked**, the owner, 2026-12-27: "Here are references you can save for a new ship called "Tel'Tak" / I want you to start the 3D model of it based on those, I'll
-give you more refs later on". The Goa'uld cargo ship, for the Rust game. More pictures will come: what they change goes here first, then in the model.
+give you more refs later on". The same day: "Don't hand it over for merging until the model's done, so keep working on it with what you have for noww": all of the
+model (T1 to T4) is made on its own branch (`claude/forest-trees`), and merged once it is done. The Goa'uld cargo ship, for the Rust game. More pictures will come: what they change goes here first, then in the model.
 
 ## Its references
 
@@ -37,7 +38,7 @@ says 14.7 m, which would make its hatch some 1.8 m high. 18 m is taken, and is o
 | T4 | Its inside: the cockpit, the hold, the escape pods, the rings; walked in | the plan's rooms, seen and walked | |
 | T5 | In a world: where one stands, boarded and flown as the jumper is | flown from its seat | |
 
-T3 on are not to be begun before the owner says so.
+T1 to T4 are in hand, by the owner's word; T5, flying it, is not the model: not to be begun before they say so.
 
 ## For who goes on with it
 
