@@ -10,7 +10,7 @@ fn fieldSharesNow_() -> vec4f {
 }
 // A colour c of the ground, `left` of it open and no wood; px: how wide a pixel is, m; north: whether its half of the planet is the north.
 fn fieldSeen_(c: vec3f, q: vec3f, shares: vec4f, left: f32, px: f32, north: bool) -> vec3f {
-  let much: f32 = left * (1.0 - smoothstep(60.0, 200.0, px)) * smoothstep(20.0, 42.0, select(max(length(q), 800.0 * px), length(q), fieldTuft_));
+  let much: f32 = left * (1.0 - smoothstep(60.0, 200.0, px)) * smoothstep(14.0, 60.0, select(max(length(q), 800.0 * px), length(q), fieldTuft_));
   if (world_.fields_.x <= 0.0 || much <= 0.0 || shares.x + shares.y + shares.z + shares.w <= 0.0) {
     return c;
   }
@@ -21,7 +21,11 @@ fn fieldSeen_(c: vec3f, q: vec3f, shares: vec4f, left: f32, px: f32, north: bool
   if (field <= 0.0) {
     return c;
   }
-  let hue: vec4f = fr.u_fields[select(16, 0, north) + 4 * ground + fieldNth_(q)];
+  // (Two bands mixed where they meet, as their plants are.)
+  let band: f32 = fieldBand_(q) + 3.5;
+  let first: i32 = i32(floor(band));
+  let of_: i32 = select(16, 0, north) + 4 * ground;
+  let hue: vec4f = mix(fr.u_fields[of_ + (first & 3)], fr.u_fields[of_ + ((first + 1) & 3)], smoothstep(0.2, 0.8, band - floor(band)));
   // (Thicker and thinner by the clump, as long as it can be told. None on snow.)
   let clumps: f32 = mix(1.0, 0.55 + 0.9 * lookAt_(7, LOOK7_, q, 6135), 1.0 - smoothstep(4.0, 14.0, px));
   let snow: f32 = smoothstep(0.55, 0.75, min(c.x, min(c.y, c.z)));

@@ -8,7 +8,8 @@
 fn fieldGround_(cover: i32) -> i32 {
   return select(select(select(select(-1, 3, cover == 9 || cover == 18), 2, cover == 2 || cover == 19), 1, cover == 6 || cover == 7), 0, cover == 5);
 }
-// How far a place is in one, 0 to 1 (q the planet's point there as a step from the eye's): its edge ragged. Rarer in a desert.
+// How far a place is in one, 0 to 1 (q the planet's point there as a step from the eye's): its flowers thin out over tens of metres, with no edge to see (a soft noise cut at one
+// value reads as camouflage from the air). Rarer in a desert.
 fn fieldAt_(q: vec3f, ground: i32) -> f32 {
   let from_: f32 = world_.fields_.x + select(0.0, world_.fields_.y, ground == 3);
   if (world_.fields_.x <= 0.0 || ground < 0) {
@@ -19,9 +20,9 @@ fn fieldAt_(q: vec3f, ground: i32) -> f32 {
   if (broad + 0.38 <= from_) {
     return 0.0;
   }
-  return smoothstep(from_, from_ + 0.03, broad + 0.26 * lookAt_(13, LOOK13_, q, 6131) + 0.12 * lookAt_(7, LOOK7_, q, 6132));
+  return smoothstep(from_, from_ + 0.11, broad + 0.26 * lookAt_(13, LOOK13_, q, 6131) + 0.12 * lookAt_(7, LOOK7_, q, 6132));
 }
-// Which of the four parts of a cover's flowers its band there is of.
-fn fieldNth_(q: vec3f) -> i32 {
-  return i32(floor(8.0 * (0.8 * lookAt_(15, LOOK15_, q, 6133) + 0.2 * lookAt_(13, LOOK13_, q, 6134)))) & 3;
+// Its bands there: from one whole number to the next, one of the four parts of a cover's flowers; near one the two are mixed.
+fn fieldBand_(q: vec3f) -> f32 {
+  return 8.0 * (0.8 * lookAt_(15, LOOK15_, q, 6133) + 0.2 * lookAt_(13, LOOK13_, q, 6134));
 }

@@ -58,7 +58,7 @@ fn fieldHere_(kind: i32, cover: i32, q: vec3f, own: f32) -> i32 {
   if (!fieldMay_ || ground < 0 || isStone_(kind) || own >= 0.94 * fieldAt_(q, ground)) {
     return kind;
   }
-  let nth: i32 = fieldNth_(q);
+  let nth: i32 = i32(floor(fieldBand_(q) + 0.6 * (fract(own * 61.7) - 0.5) + 4.0)) & 3;
   for (var k: i32 = 0; k < 4; k++) {
     let n: i32 = (nth + k) & 3;
     let part: i32 = select(14 + n, 21, n == 3);

@@ -26,7 +26,8 @@ fn badlands_(q: vec3f, d: vec3f, p: vec2f, inside: f32, px: f32) -> vec3f {
   if (inside <= -0.2) {
     return vec3f(0.0);
   }
-  let rises: vec3f = along_(slopeWay_);
+  // (By its map's slope and its broad hills': by all its slope the ways turned within a metre at every crest and gully, and the land jumped there, up to 14 m, 2026-12-27.)
+  let rises: vec3f = along_(uphill_ + 0.4 * hillsWay_);
   let steep: f32 = length(rises);
   let swell: vec3f = vec3f(sheetSoft_(p, 3, 7215).x, sheetSoft_(p + vec2f(12.0, 0.0), 3, 7215).x, sheetSoft_(p + vec2f(0.0, 12.0), 3, 7215).x);
   let up: vec2f = (sheetAt_(q + 8.0 * rises / max(steep, 1e-4), d) - p) * (steep / 8.0) + (9.0 / 12.0) * (swell.yz - swell.x);
