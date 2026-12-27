@@ -80,7 +80,7 @@ into the game?": "Put it in"). That yes is for this step alone, not for what is 
 - **Since, as it went into the game (2026-12-24)**: each of the four sides has its own voice, so that a wood walked into comes ahead, then at both sides, then
   behind, one voice becoming the next over 1.6 s; one wind for all of them, whose gusts go by from where it blows, up and down by a fifth of its speed; grass,
   reeds and sand from round one's feet, trees from over one. The wind is the crowns', so a wood is louder than it was: the ear gets used to it.
-- **Not done**: trees near as points one can walk up to; the gusts one hears are not yet the ones one sees go over the grass.
+- **Since**: the gusts heard are those seen (S20, the 25th); trees near that one can walk up to (the 27th, [what it does](10-what-was-built-since.md#s3s-trees-near)).
 
 ## What S4 proposes
 
