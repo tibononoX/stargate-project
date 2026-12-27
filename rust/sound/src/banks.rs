@@ -3,12 +3,12 @@
 //! a water has a voice of its own (`own`), as all have in the game.
 use base::glam::Vec3;
 
-use crate::beds::{DIRS, DISTS, Of, Patch, Ring, Water, asked, breaks, dir_of};
+use crate::beds::{DIRS, DISTS, Of, Patch, Ring, Run, Water, asked, breaks, dir_of};
 use crate::covers::COVERS;
 use crate::dsp::smooth;
 use crate::flowing::Voice;
 use crate::foley::Ground;
-use crate::rapids::{BROOK, Run};
+use crate::rapids::BROOK;
 
 /// A water's bank: some places along it, m east and north of the ear, the nearest first; how far that is, how far from one to the next.
 #[derive(Clone, Copy, Debug, PartialEq)]

@@ -2,10 +2,9 @@
 //! distances, and underfoot), its cover, its water with what a river carries, its ice and its lying snow, the ground the boots meet, all asked of the world's
 //! own map by the rule the land is drawn by. A few places a frame, those the ear has moved the most from first; none while it stands still.
 use rules::light::V3;
-use sound::beds::{BARE, DIRS, DISTS, Of, Patch, REACH, Ring, UNDERFOOT, Water, asked, dir_of};
+use sound::beds::{BARE, DIRS, DISTS, Of, Patch, REACH, Ring, Run, UNDERFOOT, Water, asked, dir_of};
 use sound::covers::COVERS as HEARD;
 use sound::foley;
-use sound::rapids::Run;
 use world::moment::Chart;
 use world::numbers::covers::{COVERS, Cover};
 use world::other_world::Which;

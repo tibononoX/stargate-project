@@ -7,7 +7,7 @@ use rules::environment::Biome;
 use rules::system::Life;
 use sound::RATE;
 use sound::banks::{Near, near, reach, shore, waves};
-use sound::beds::{BARE, Land, Of, Patch, Ring, Water, ring, within};
+use sound::beds::{BARE, Land, Of, Patch, Ring, Run, Water, ring, within};
 use sound::clips::Clips;
 use sound::covers::COVERS;
 use sound::ears::{Ears, HEADS};
@@ -20,7 +20,7 @@ use sound::made::{Gen, River, Surf};
 use sound::mixer::Order;
 use sound::own::{Own, WATER};
 use sound::place::{EARTH, Nothing};
-use sound::rapids::{BROOK, CARRIES, Run, WHITES};
+use sound::rapids::{BROOK, CARRIES, WHITES};
 use sound::render::{band, level, longest_gap, worst_click};
 use sound::score::{Hearing, Listener, World};
 use sound::wind::{BREEZE, Spot};
@@ -213,6 +213,8 @@ fn a_fall_thunders_where_a_brook_babbles() {
             assert!(x.iter().all(|v| v.is_finite()) && longest_gap(&x, RATE) < 0.5 && worst_click(&x) < 40.0);
             off.push(level(&x) - own);
         }
+    }
+    for much in CARRIES {
         let [brook, falls] = [BROOK, 1.0].map(|w| of(w, much));
         assert!(much > 0.6 || uneven(&falls) < 0.7 * uneven(&brook), "{:.2}, {:.2}", uneven(&falls), uneven(&brook));
         assert!(band(&falls, 60.0, 500.0, RATE) - level(&falls) > band(&brook, 60.0, 500.0, RATE) - level(&brook) + 1.5, "{much}");

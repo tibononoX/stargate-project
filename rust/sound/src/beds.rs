@@ -6,7 +6,6 @@ use base::glam::Vec3;
 use crate::covers::COVERS;
 use crate::foley::Ground;
 use crate::mixer::STREAMS;
-use crate::rapids::Run;
 
 /// What lies at a place.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -16,6 +15,14 @@ pub enum Water {
     Lake,
     /// How much it carries, 0 to 1.
     River(f32),
+}
+/// How a river runs at a place, as its land tells it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Run {
+    /// How fast for its own waves (its speed over theirs, Froude's number): near 1 its top breaks.
+    pub froude: f32,
+    /// How steep, m down a m along.
+    pub fall: f32,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Patch {

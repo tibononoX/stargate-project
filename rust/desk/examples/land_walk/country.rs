@@ -169,34 +169,31 @@ pub fn legs(c: &mut Country) -> Result<Vec<Leg>, Fails> {
     }
     Ok([border, river].into_iter().flatten().collect())
 }
-/// Its rivers round the gate, to `far` m: how many run how white, then the whitest and the stillest one may stand by, each with its place, as the orders to an open copy take it.
+/// Its rivers round the gate, to `far` m: how many run how white, then where one stands by the whitest and the stillest, as the orders to an open copy take it.
 pub fn whites(c: &mut Country, far: f64) -> Result<(), Fails> {
-    let mut all: Vec<(f32, f32, String)> = Vec::new();
-    for j in 1..=(far / 150.0) as usize {
-        for k in 0..48 {
-            let at = on([0.0; 2], round(k, 48), 150.0 * j as f64);
-            let here = c.at(at)?;
-            let Some(river) = here.river.filter(|r| r.away() < 25.0 && here.water <= 0.0) else { continue };
-            let Some(r) = c.runs(at)? else { continue };
-            let run = desk::lay::run(&r, c.under.place.mapped.facts.body.gravity as f32);
-            let carries = desk::lay::carried(&river);
-            let place = c.place(c.under.chart.way(at, c.under.radius()));
-            let told = format!(
-                "{:.2} white, {:+.0} dB, {:.1} m wide, {:.1} m³/s, falling {:.2} %, {:.1} m/s, {:.0} m off: --at={place}",
-                run.white(),
-                run.loud(carries),
-                2.0 * r.half,
-                river.flow(),
-                100.0 * r.fall,
-                r.speed,
-                river.away()
-            );
-            all.push((run.white(), run.loud(carries), told));
+    let pull = c.under.place.mapped.facts.body.gravity as f32;
+    let mut all: Vec<(f32, [f64; 2])> = Vec::new();
+    for j in 1..=(far / APART) as usize {
+        for k in 0..2 * WAYS {
+            let at = on([0.0; 2], round(k, 2 * WAYS), APART * j as f64);
+            if c.at(at)?.river.is_some() {
+                all.extend(c.runs(at)?.map(|r| (desk::lay::run(&r, pull).white(), at)));
+            }
         }
     }
-    all.sort_by(|a, b| b.1.total_cmp(&a.1));
+    all.sort_by(|a, b| b.0.total_cmp(&a.0));
     let of = |lo: f32| all.iter().filter(|a| (lo..lo + 0.2).contains(&a.0)).count();
-    println!("{} places by a river; so white from 0, each fifth: {:?}", all.len(), [0.0, 0.2, 0.4, 0.6, 0.8].map(of));
-    all.iter().take(6).chain(all.iter().rev().take(3)).for_each(|a| println!("  {}", a.2));
+    println!("{} places know how a river near runs; so white from 0, each fifth: {:?}", all.len(), [0.0, 0.2, 0.4, 0.6, 0.8].map(of));
+    let few: Vec<[f64; 2]> = all.iter().take(8).chain(all.iter().rev().take(2)).map(|a| a.1).collect();
+    for from in few {
+        // (Down to its bank, then how it runs there.)
+        let Some(l) = bank(c, from)? else { continue };
+        let long = base::sums::length([l.to[0] - l.from[0], l.to[1] - l.from[1]]);
+        let by = on(l.from, [(l.to[0] - l.from[0]) / long, (l.to[1] - l.from[1]) / long], DOWN - 6.0);
+        let (Some(river), Some(r)) = (c.at(by)?.river, c.runs(by)?) else { continue };
+        let (run, place) = (desk::lay::run(&r, pull), c.place(c.under.chart.way(by, c.under.radius())));
+        let (white, loud, falls) = (run.white(), run.loud(desk::lay::carried(&river)), 100.0 * r.fall);
+        println!("  {white:.2} white, {loud:+.0} dB, {}, falling {falls:.2} %, {:.1} m/s, {:.0} m off: --at={place}", l.told, r.speed, river.away());
+    }
     Ok(())
 }

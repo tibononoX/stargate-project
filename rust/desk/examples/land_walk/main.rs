@@ -190,7 +190,7 @@ fn main() -> Result<(), Fails> {
     let celsius = place.gate.place.warmth as f32;
     println!("world {seed}: {:?}, {:?}, {celsius:.0} °C; at its gate {}", w.biome, w.lives, name(&c.at([0.0, 0.0])?));
     if rest.first().is_some_and(|a| a == "rivers") {
-        return country::whites(&mut c, 9000.0);
+        return country::whites(&mut c, 24_000.0);
     }
     let from = Instant::now();
     let walks = legs(&mut c)?;

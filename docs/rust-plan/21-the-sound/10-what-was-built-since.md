@@ -167,3 +167,17 @@ measured from what comes out, and there to be made better as they hear it.
 - **The gate heard shutting behind one** (2026-12-25, the owner: "the gate's closing sound didn't play"): it never was, on any world; what one's way through made the gate do was told a frame
   late to the ear, which took it for heard already. So was the cry of one who goes in by the wrong side.
 - **To judge**: is the wind right from outside, and little enough inside; is the gate right now, one by one; is the jumper dry enough; is the place behind the water too quiet or too loud.
+
+## What S14 does with rivers
+
+2026-12-27. How: [the land's voices](../../../rust/docs/systems/the-lands-voices.md), "A river by how it runs".
+
+- **A river is heard by how it runs**, now that the land tells it (World - Rivers and lakes): a reach that glides hardly speaks, a brook babbles, a rapid roars low and steady, a fall thunders;
+  how loud, by the water that comes down and how steeply; and a rapid is heard from down the river, over the still water at one's feet.
+- **Tried** in an open copy, world 28: at a rapid (7 m wide, falling 3 %, `--at=-39.47060,-145.79251`) the water is 67 dB, the loudest there; from some 400 m, 47; by a wide river that glides
+  (31 m, `--at=-39.36169,-145.29044`) 52, under the insects. A fall is held by its tests alone: none was found within 24 km of the gates of worlds 28, 66, 500, 1200, 3000.
+- **Taken without asking, easily undone**: a gliding river is never less than 10 dB under a brook (`STILL`, `rapids.rs`), or most lowland rivers would have been all but silent.
+- **To find such places**: `land_walk <threads> <world> rivers` tells where a world's rivers run the whitest and the stillest.
+- **To judge**: is a rapid loud enough, and does its roar sound as water or as wind.
+- **What the next piece needs** (S3, a tree one can walk up to): room first, a full scene takes 2.89 of its 3.0 s a minute (`sound/tests/mixer.rs` `a_full_scene`); the trees near are known through
+  desk's perches; the wind's sides are begun in `score/near.rs`, their voices in `blown.rs`; the gusts are already those one sees.
