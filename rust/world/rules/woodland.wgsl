@@ -57,6 +57,7 @@ fn dells_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec2f {
     into[me - 8] += runs.back.w;
   }
   var bed: f32 = 0.0;
+  var trough: f32 = 0.0;
   var floor_: f32 = 0.0;
   var deep: f32 = 0.0;
   for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
@@ -80,9 +81,13 @@ fn dells_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec2f {
       let wants_: f32 = mix(0.9, 3.1, met) * mix(0.7, 1.35, some.y);
       let half_: f32 = max(wants_, 1.3 * px);
       bed = max(bed, cut * wants_ / half_ * (1.0 - smoothstep(half_, 1.4 * half_ + 0.7, off)));
+      // (The land's own points are 2.4 m apart: a bank shorter than they can follow, and what grows there stood off it. What lies there keeps the bed's own edge.)
+      let off_: f32 = off / (1.4 * half_ + 4.6);
+      let in_: f32 = max(0.0, 1.0 - off_ * off_);
+      trough = max(trough, cut * wants_ / half_ * in_ * in_ * in_);
       let dell: f32 = runs * (1.0 - smoothstep(0.15, 1.0, off / (mix(12.0, 27.0, met) * mix(0.75, 1.25, some.x))));
       floor_ = max(floor_, dell);
-      deep = max(deep, dell * mix(0.8, 2.5, met) * mix(0.7, 1.3, some.y) + 0.9 * bed * mix(0.45, 1.1, met));
+      deep = max(deep, dell * mix(0.8, 2.5, met) * mix(0.7, 1.3, some.y) + 0.85 * trough * mix(0.45, 1.1, met));
     }
   }
   return vec2f(-deep, max(bed, 0.5 * floor_ * floor_));
@@ -98,7 +103,7 @@ fn fells_(p: vec2f, old: f32, px: f32) -> vec3f {
   // (The great storms' way, the same over a few kilometres.)
   let storm: f32 = 6.2831853 * sheetBroad_(p, 2, 7259);
   // (What frays them: whole ovals side by side were beans, 2026-12-27.)
-  let frays: vec2f = 1.1 * (sheetSoft_(p, 330, 7262) - 0.5) + 0.7 * (sheetSoft_(p, 160, 7263) - 0.5);
+  let frays: vec2f = 0.35 * (sheetSoft_(p, 330, 7262) - 0.5) + 1.1 * (sheetSoft_(p, 160, 7263) - 0.5);
   var its: vec3f = vec3f(0.0);
   // (One reaches 8 m, less than half a cell: the four cells nearest hold all there are.)
   for (var i: i32 = 0; i < 4 + lattices.zero; i++) {
@@ -109,7 +114,7 @@ fn fells_(p: vec2f, old: f32, px: f32) -> vec3f {
       continue;
     }
     let at: vec2f = (f - vec2f(k) - vec2f(0.04 + 0.5 * f32((c.y + k.y) & 1), 0.04) - vec2f(0.42, 0.92) * r.xy) * apart;
-    if (dot(at, at) > 64.0) {
+    if (dot(at, at) > 72.0) {
       continue;
     }
     let own: f32 = fract(13.0 * r.w);
@@ -121,12 +126,13 @@ fn fells_(p: vec2f, old: f32, px: f32) -> vec3f {
     let u: f32 = dot(at, way);
     let v: f32 = dot(at, vec2f(-way.y, way.x));
     // (No narrower than what draws it can hold. The mound a little aside of its pit, rounder than it.)
-    let half_: f32 = max(size * mix(1.5, 2.3, worn), 1.5 * px);
+    let half_: f32 = max(max(size * mix(1.5, 2.3, worn), 2.6), 1.5 * px);
     let in_: vec2f = vec2f((u + 0.8 * half_ + 0.09 * v * v / size) / half_, v / (mix(2.9, 2.4, worn) * size + 0.5 * px));
     let on: vec2f = vec2f((u - 0.7 * half_) / (1.15 * half_), (v - 1.8 * size * (r.x - 0.5)) / (2.5 * size + 0.5 * px));
-    let pit: f32 = there * smoothstep(0.0, 1.0, 1.0 - dot(in_, in_) + frays.x);
-    let hump: f32 = there * smoothstep(0.0, 1.0, 1.0 - dot(on, on) + frays.y);
-    its += vec3f(size * (mix(0.62, 0.38, worn) * hump - mix(0.62, 0.22, worn) * pit), pit * mix(1.0, 0.6, worn), hump);
+    // (Bowls, with no rim: a flat floor within a sharp edge fell a metre between two of the land's points, 2.4 m apart, 2026-12-27.)
+    let pit: f32 = max(0.0, 1.0 - 0.45 * dot(in_, in_) * (1.0 - 0.7 * frays.x));
+    let hump: f32 = max(0.0, 1.0 - 0.45 * dot(on, on) * (1.0 - 0.7 * frays.y));
+    its += there * vec3f(size * (mix(0.60, 0.38, worn) * hump * hump * hump - mix(0.60, 0.22, worn) * pit * pit * pit), pit * pit * mix(1.0, 0.6, worn), hump * hump);
   }
   return its;
 }
