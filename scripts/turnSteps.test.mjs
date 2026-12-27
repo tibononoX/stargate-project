@@ -29,6 +29,23 @@ test('what a turn went through goes with it, and nothing is left lying', () => {
   }
 });
 
+test('how long each start of the game loaded is kept in the step it was in', () => {
+  const at = mkdtempSync(path.join(os.tmpdir(), 'loads-'));
+  try {
+    const step = (kind, from) => ({ kind, from, marks: [] });
+    writeFileSync(path.join(at, 'a.steps'), JSON.stringify({ steps: [step('build', 0), step('game', 60_000), step('build', 90_000), step('game', 120_000)] }));
+    const lines = [{ at: 1_058_000, took: 5000, shaders: 900 }, { at: 1_080_000, took: 7000 }, { at: 1_125_000, took: 4000, shaders: 0 }];
+    writeFileSync(path.join(at, 'a.loaded'), `${lines.map((l) => JSON.stringify(l)).join('\n')}\nhalf`);
+    // (The first was over before the script had seen the game at all.)
+    expect(gone(at, 'a', 1_000_000).map((s) => s.loads)).toEqual([undefined, [[58_000, 5000, 900], [80_000, 7000]], undefined, [[125_000, 4000, 0]]]);
+    writeFileSync(path.join(at, 'b.loaded'), '{"at":3000,"took":2000}\n');
+    expect(gone(at, 'b', 1000)).toEqual([{ kind: 'game', from: 0, marks: [], loads: [[2000, 2000]] }]);
+    expect(readdirSync(at)).toEqual([]);
+  } finally {
+    rmSync(at, { recursive: true, force: true });
+  }
+});
+
 test.runIf(process.platform === 'win32')('for real: what runs says what a turn is at, and what was over in it', { timeout: 60_000 }, async () => {
   const at = mkdtempSync(path.join(os.tmpdir(), 'seen-'));
   const pause = (ms) => new Promise((r) => setTimeout(r, ms)); // Not an animation: a test's own wait.

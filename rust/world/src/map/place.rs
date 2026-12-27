@@ -15,6 +15,9 @@ use super::own::{Carved, FLAT, Over, Own, Rings};
 use super::rolling::{Drawn, grows};
 use super::ways::{Grid, RAD, V3, around, aside, cross, dot, face_way, long};
 
+/// Which rule places the gates and turns them: one more each time any gate may stand or face otherwise by it, so that what was kept from before is told apart
+/// (`desk`'s `resume.rs`).
+pub const RULE: u32 = 2;
 /// The steepest its region may be for its platform to sit on it, degrees.
 pub const STEEPEST: f64 = 10.0;
 /// How much likelier a place is where people could live unprotected, one by water, one in the light of a sun that never moves.

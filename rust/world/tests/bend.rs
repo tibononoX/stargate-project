@@ -1,6 +1,10 @@
 //! Each standing tree's bend (docs/seeded-trees-plan/10, "The rules"): toward the light, to the lee of its wind, a palm out over the sea.
-use world::bend::{Habit, MOST, NEAR, Tree, bend, lee_of, sun_side};
-use world::map::climate::Winds;
+#![allow(clippy::unwrap_used)]
+use std::time::{Duration, Instant};
+
+use base::jobs::{Need, Pool};
+use world::bend::{Habit, Here, MOST, NEAR, Tree, bend, lasting, sun_side};
+use world::worlds::{Which, Worlds};
 
 const RAD: f64 = std::f64::consts::PI / 180.0;
 
@@ -140,19 +144,42 @@ fn the_same_tree_bends_the_same_and_never_over_the_most() {
     assert!(one.tan > 0.0 && one.way[0] < -0.999);
 }
 
+/// The wind that bends a world's trees is the one wind's mean over its year: never more than it blows, that way where it blows one way all
+/// year; and most of a world's trees feel so little of it that they stand nearly upright.
 #[test]
-fn the_wind_blows_to_its_lee_by_its_belts() {
-    let winds = Winds { tropics: 30.0, jets: 1, retrograde: false, sunward: None };
-    let at = |lat: f64| [0.0, (lat * RAD).sin(), (lat * RAD).cos()];
-    // (The trades from the north east at 15° north: to the south west; the westerlies at 45° to the east. East here is x, at longitude 0.)
-    let trades = lee_of(&winds, at(15.0));
-    assert!(trades[0] < -0.5 && trades[1] < 0.0, "{trades:?}");
-    let westerlies = lee_of(&winds, at(45.0));
-    assert!(westerlies[0] > 0.5, "{westerlies:?}");
-    // (Weaker where one gives way to the next.)
+fn trees_bend_by_the_one_wind() {
+    let pool = Pool::for_this_computer();
+    let mut worlds = Worlds::new(1, 64, pool.threads());
+    let id = worlds.ask(Which::gate(3000), Need::Ahead, &pool).unwrap();
+    let from = Instant::now();
+    while !worlds.get(id).unwrap().ready() {
+        assert!(from.elapsed() < Duration::from_secs(60), "it never came");
+        worlds.beat(&[], &pool);
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let p = worlds.get(id).unwrap().placed().unwrap().clone();
     let len = |v: [f64; 3]| (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
-    assert!(len(lee_of(&winds, at(30.0))) < 0.5 * len(westerlies), "{:?}", lee_of(&winds, at(30.0)));
-    assert!(len(westerlies) <= 1.0 + 1e-9);
+    let felt = Here::of(&p).felt;
+    let mut all = Vec::new();
+    for k in 0..4000 {
+        let y = 1.0 - (2.0 * f64::from(k) + 1.0) / 4000.0;
+        let (r, a) = ((1.0f64 - y * y).sqrt(), f64::from(k) * 2.399_963);
+        let d = [r * a.cos(), y, r * a.sin()];
+        let (w, year) = (lasting(&p, d), [0.0, 1.0, 0.0, -1.0].map(|lean| p.wind(d, lean)));
+        assert!((w[0] * d[0] + w[1] * d[1] + w[2] * d[2]).abs() < 1e-3, "along the ground");
+        assert!(len(w) <= year.iter().map(|w| w.speed).sum::<f64>() / 4.0 + 1e-6);
+        // (Where it blows one way all year, that way.)
+        if year.iter().all(|y| (0..3).map(|k| y.to[k] * year[0].to[k]).sum::<f64>() > 0.95) {
+            assert!((0..3).map(|k| w[k] * year[0].to[k]).sum::<f64>() > 0.9 * len(w), "{w:?} for {year:?}");
+        }
+        if p.mapped.plan.weather.land_at(d) > 0.9 {
+            all.push(len(w) * felt);
+        }
+    }
+    all.sort_by(f64::total_cmp);
+    let at = |share: f64| all[((all.len() - 1) as f64 * share) as usize];
+    println!("over {} places on land, what an open tree feels: {:.1}, {:.1}, {:.1}, {:.1}, {:.1} m/s", all.len(), at(0.0), at(0.25), at(0.5), at(0.75), at(1.0));
+    assert!(at(0.0) < 2.0 && at(0.5) < 4.5 && at(1.0) > 3.5 && at(1.0) < 9.0, "no land's every tree is thrown");
 }
 
 #[test]

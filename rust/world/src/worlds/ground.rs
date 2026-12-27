@@ -227,6 +227,12 @@ impl Ground {
         let (e, level) = self.on(p, d);
         f64::from(self.state(p).bedAt(e)) + level
     }
+    /// The same and how deep its water is there, m (0 or less: none).
+    pub fn wet(&self, p: &Placed, d: V3) -> (f64, f64) {
+        let (e, level) = self.on(p, d);
+        let mut s = self.state(p);
+        (f64::from(s.bedAt(e)) + level, f64::from(s.lastWater.x))
+    }
     /// Whether the water that stands there is ice in the north's `season` (`Year::season`), as it is drawn; its squares held.
     pub fn iced(&self, p: &Placed, d: V3, season: f32) -> bool {
         self.state(p).icedAt(self.on(p, d).0, season) > 0.5
