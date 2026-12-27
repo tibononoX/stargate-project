@@ -71,16 +71,16 @@ fn seen_from(s: &Sight) -> (f64, [f64; 2]) {
         Kind::Caldera | Kind::Crater => (1.0, [rim, rim + 1_500.0f64.max(0.15 * rim)]),
         // (Hundreds of km wide: one stands in it, or by it, and sees nothing of it.)
         Kind::Basin => (0.0, [rim, 1.1 * rim]),
-        Kind::Canyon => (3.0, [300.0, 6_000.0]),
+        Kind::Canyon => (3.0, [300.0, 3_000.0]),
         Kind::Fjord => (3.0, [500.0, 12_000.0]),
         // (Its mountains, from the lower land before them.)
         Kind::Glacier => (2.0, [2_000.0, 35_000.0]),
-        Kind::Delta => (0.3, [0.0, rim]),
+        Kind::Delta => (0.0, [0.0, rim]),
         Kind::Lake => (1.5, [0.6 * shore, 1.8 * shore]),
         Kind::SaltLake | Kind::FrozenLake => (0.5, [0.6 * shore, 1.8 * shore]),
-        // (A plain as any other, to the eye.)
+        // (Plains as any other, to the eye, as a delta and springs are: what they are shows from over them.)
         Kind::SaltFlat => (0.0, [0.4 * shore, 1.2 * shore]),
-        Kind::Springs => (1.0, [200.0, 2_000.0]),
+        Kind::Springs => (0.0, [200.0, 2_000.0]),
     }
 }
 /// Whether a cover is one to stand deep in: its beauty near.

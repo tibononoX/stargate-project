@@ -210,23 +210,23 @@ fn a_gate_is_turned_to_what_lies_round_it() {
     }
     assert!(better >= 2, "{better} of 5 see better");
 }
-/// Most gates stand before something worth seeing (docs/rust-plan/29, GP3): of seven whose seeds ask for a sight, five at least have a view as fine as the best tenth of
-/// them had when a gate was put on level ground and no more was asked, told by all the land as one stands there; and all on ground as level.
+/// Most gates stand before something worth seeing (docs/rust-plan/29, GP3): of the first eight whose seeds ask for a sight, half at least have a view one stops for (3.5, by
+/// arrivals looked at in the game; one in 138 had it when a gate was put on level ground and no more was asked), and all stand on ground as level.
 #[test]
 fn most_gates_stand_before_a_sight() {
     use world::tiles::sights::sights;
     use world::worlds::view::{AHEAD, Land, Panorama, score};
     let (pool, mut fine) = (Pool::for_this_computer(), 0);
-    for seed in [1, 7, 11, 18, 19, 22, 27] {
+    for seed in [1, 2, 3, 7, 11, 12, 14, 15] {
         let mapped = Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool))));
         let p = world::worlds::Placed::new(mapped.clone(), Stand::Drawn, Crew(Some(&pool)));
         let there = sights(&mapped.plan, &mapped.map, &mapped.planes, &|at| Some(p.high(p.globe.from_map(at))));
         let v = Panorama::new(&p, &mut Land::new(mapped.map.size, None, Crew(Some(&pool))), &there, AHEAD).unwrap().view(0.0);
         println!("{seed}: {:.2}, {:?}, its ground {:.2}", score(&v.parts), v.sight, p.gate.place.flat);
         assert!(p.gate.place.flat <= 1.0, "seed {seed}: its ground slopes by {}", p.gate.place.flat);
-        fine += usize::from(score(&v.parts) >= 2.75);
+        fine += usize::from(score(&v.parts) >= 3.5);
     }
-    assert!(fine >= 5, "{fine} of 7 have a fine view");
+    assert!(fine >= 4, "{fine} of 8 have a fine view");
 }
 /// How steep the ground may be drawn within 20 m of a gate, degrees: what it is judged by (`own::FLAT`), a hair with it (its sea is told once it is placed).
 const DRAWN: f64 = 1.02;

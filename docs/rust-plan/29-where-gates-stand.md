@@ -116,6 +116,8 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 - **What it costs** (timed alone, 40 worlds, on one thread): 0.96 s to place a gate, for 0.33 as its seed alone draws it and some 0.75 turned (GP2). So 0.2 s more a world than GP2, once. Timed before the last two mends (the third place tried, the twelve spots), not since.
 - Learnt: a square costs some 50 ms, so the far land is read by squares of 400 km, and only towards the sight; the small land round a gate turns with it, so it must be open **before** the gate, not anywhere round it.
 
+**Once the lakes' shores (RW6) are in**: look at a few gates by lakes. Their shores go in and out of the circle `scenes.rs` `seen_from` takes from a lake's area, and level 2 and the finest can disagree on what is dry within a cell or two of one, farther by the river out of it: the finest must be asked again before a gate is put there, as `level_near` does. Whoever is merged second, that work or this, makes `tests/given/map/ours.jsonl` again.
+
 **For GP4**: `woods.rs` `Woods::made` and `strewn.rs` `tile_into` leave out what stands in the gate's room (`clear_of_gate`, `clear_by`): a glade is one more shape there, told by the gate (`worlds/mapped.rs` `Gate`). `view.rs` `ray` counts a wood's trees 50, 120, 300 and 1,200 m off; `scenes.rs` `seen` passes woods over (`WOODS`).
 
 Scripts and tables: `F:/devWeb/stargate-build/wormhole/gates` (`gp3e.sh` builds and tells, `time.sh` times).
