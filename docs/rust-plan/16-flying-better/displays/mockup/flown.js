@@ -2,7 +2,7 @@
 // HUD. The land and the world are land.js's; hovering keeps its picture of the game. A stand-in for the game's own view, drawn only so that the displays can be tried on the move.
 (() => {
   'use strict';
-  const L = window.LAND, { V } = SOLIDS, { clamp, mix, soft } = L, PX = 771, MID = [792, 430], SEAT = 0.167; // points a radian; the eye looks so much lower than the nose
+  const L = window.LAND, { V } = SOLIDS, { clamp, mix, soft } = L, MID = [792, 430]; let PX = 771, SEAT = 0.167; // points a radian; the eye looks so much lower than the nose (`view`: another ship's)
   const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), along = (list) => list.reduce((s, [v, k]) => add(s, v, k), [0, 0, 0]);
   const spun = (v, axis, a) => { const [c, s] = [Math.cos(a), Math.sin(a)], x = V.cross(axis, v), d = V.dot(axis, v) * (1 - c); return v.map((q, i) => q * c + x[i] * s + axis[i] * d); };
   const MU = 398600, R = 6371;
@@ -122,5 +122,5 @@
   // Whether the land stands between the eye and a place.
   const hidden = (w) => { const l = Math.hypot(...w); for (let i = 1; i < 26; i++) { const t = i / 26 * 0.97; if (F.alt + w[1] * t + (l * t) ** 2 / (2 * R) < L.at(F.p[0] + w[0] * t, F.p[1] + w[2] * t, 4)[0] - 0.03) return true; } return false; };
   start();
-  window.FLOWN = { F, R, start, step, draw, body, eye, project, from, ahead, under, path, meets, hidden, spun, along, SEAT, SUN, tall: (h) => { TALL = h; } };
+  window.FLOWN = { F, R, start, step, draw, body, eye, project, from, ahead, under, path, meets, hidden, spun, along, SEAT, SUN, view: (px, seat, tall) => { PX = px; SEAT = seat; TALL = tall; } };
 })();

@@ -3,9 +3,9 @@
 // console's shelf; it keeps its place wherever one looks, is hidden by what stands before it and lights what is near. What marks the way ahead lies on the glass, far out.
 (() => {
   'use strict';
-  const { W, H } = HAND, { V } = SOLIDS, PX = 771, LOW = 0.167, M = 1 / 1.32, UP = -0.60;
+  const { W, H } = HAND, { V } = SOLIDS, PX = 863, LOW = -0.01, M = 1 / 1.32, UP = -0.60;
   // Its places (across to port, up, fore): each eye's; where the sheet of light is, and how it bends in to one at its ends.
-  const SEAT = [0.47, 5.84], PLACES = { pilot: [0.34, 0.46, 5.56], other: [-0.34, 0.46, 5.56], behind: [0.16, 0.66, 3.72] }, E0 = PLACES.pilot, AWAY = 0.45;
+  const SEAT = [0.47, 5.84], PLACES = { pilot: [0.34, 0.46, 5.76], other: [-0.34, 0.46, 5.76], behind: [0.16, 0.66, 3.72] }, E0 = PLACES.pilot, AWAY = 0.41;
   // (Seen: right, up, fore, for one who looks fore: port is on the left.)
   const to = ([x, y, z]) => [-x, y, z], add = V.add, mul = V.mul, sub = V.sub, unit = V.unit, cross = V.cross, dot = V.dot, mix = (a, b, t) => add(a, mul(sub(b, a), t));
   const PANE = [[0.074, 0.70, 5.847], [0.078, 0.29, 6.683], [0.533, 0.166, 6.576], [0.82, 0.77, 5.114]], SEATS = 4.95, TOE = [1.0, UP, 5.9], FLOOR = [0.80, UP, 6.50], DECK = 2.16;
@@ -55,7 +55,7 @@
 
   const canvas = document.createElement('canvas'), gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true });
   const program = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const q = gl.createShader(t); gl.shaderSource(q, '#version 300 es\nprecision highp float;\n' + s); gl.compileShader(q); if (!gl.getShaderParameter(q, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(q)); gl.attachShader(p, q); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return { p, u: (n) => gl.getUniformLocation(p, n) }; };
-  const SEE = 'uniform vec3 E, R, U, F; vec4 seen(vec3 q) { vec3 d = q - E; float z = dot(d, F); return vec4(dot(d, R) * 771.0 / 792.0, dot(d, U) * 771.0 / 430.5 + z * 0.00116, z * 1.0001 - 0.04, z); }\n';
+  const SEE = 'uniform vec3 E, R, U, F; vec4 seen(vec3 q) { vec3 d = q - E; float z = dot(d, F); return vec4(dot(d, R) * 863.0 / 792.0, dot(d, U) * 863.0 / 430.5 + z * 0.00116, z * 1.0001 - 0.04, z); }\n';
   const solid = program(SEE + 'layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec3 c; layout(location=3) in float m; out vec3 q, N, C; flat out float K; void main() { q = p; N = n; C = c; K = m; gl_Position = seen(p); }', `
     in vec3 q, N, C; flat in float K; out vec4 o; uniform vec3 E, lamp; uniform float day, glow, bent;
     float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); } float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
@@ -86,7 +86,7 @@
     if (bent !== bentWas) { bentWas = bent; tablet.fresh(cells((q) => near(q, bent))); } gl.uniform1f(light.u('beam'), 0); put(TB, front); gl.bindVertexArray(tablet.v); gl.drawArrays(gl.TRIANGLES, 0, tablet.n); g.drawImage(canvas, 0, 0, W, H);
   };
   window.COCKPIT = {
-    draw, at, PLACES, go: (n) => { at.place = n; at.e = [...PLACES[n]]; },
+    draw, at, PLACES, PX, LOW, WAY: 430 - PX * Math.tan(LOW), go: (n) => { at.place = n; at.e = [...PLACES[n]]; },
     // Whether a spot of the view is on the glass; where it is on the sheet of light, in the straight view's points.
     on: (x, y) => { const e = eyeAt(), a = axes(); return [1, -1].some((s) => { let odd = false; const c = PANE.map(([u, v, w]) => { const d = sub([-s * u, v, w], e); return [dot(d, a.r), dot(d, a.u), dot(d, a.f)]; }), p = []; c.forEach((q, i) => { const r = c[(i + 1) % 4], put = (t) => p.push({ x: 792 + PX * t[0] / t[2], y: 430 - PX * t[1] / t[2] }); if (q[2] > 0.03) put(q); if (q[2] > 0.03 !== r[2] > 0.03) put(mix(q, r, (0.03 - q[2]) / (r[2] - q[2]))); }); for (let i = 0, j = p.length - 1; i < p.length; j = i++) { if ((p[i].y > y) !== (p[j].y > y) && x < (p[j].x - p[i].x) * (y - p[i].y) / (p[j].y - p[i].y) + p[i].x) odd = !odd; } return odd; }); },
     sheet: (x, y) => { const e = eyeAt(), a = axes(), d = add(a.f, add(mul(a.r, (x - 792) / PX), mul(a.u, (430 - y) / PX))), b = to(E0), t = (AWAY - dot(sub(e, b), X0.f)) / dot(d, X0.f); if (!(t > 0)) return null; const q = sub(add(e, mul(d, t)), b); return [792 + PX * dot(q, X0.r) / AWAY, 430 - PX * dot(q, X0.u) / AWAY]; },

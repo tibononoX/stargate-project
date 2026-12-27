@@ -4,7 +4,7 @@
   'use strict';
   const { V } = SOLIDS, { mix, clamp } = LAND, { soft } = HAND, { F, R } = FLOWN, { num, far, high, time, STAR, SKY, OPTIONS } = PLACES;
   const { W, H, GOLD, CREAM, IVORY, CORAL, RED, GREEN, VIOLET, DARK, rgba, alpha, path, line, fill, ring, wide, word, cut, within, wine, gold, brown, screen, chevron, mark, pyramid, lens, solid, drawn, clipped } = HAND;
-  const canvas = document.getElementById('view'), main = canvas.getContext('2d'), [layer, front, small, far_] = [0, 0, 0, 0].map(() => document.createElement('canvas')); FLOWN.tall(H); let g = main, SCALE = 1;
+  const canvas = document.getElementById('view'), main = canvas.getContext('2d'), [layer, front, small, far_] = [0, 0, 0, 0].map(() => document.createElement('canvas')); FLOWN.view(COCKPIT.PX, COCKPIT.LOW, H); let g = main, SCALE = 1;
 
   // ---------- What is so ----------
   const S = {
@@ -14,7 +14,7 @@
   };
   const DISPLAYS = ['go', 'ship', 'under'], isOut = (k) => S.out[k].to > 0, inSpace = () => S.scene === 'space' || S.scene === 'orbit';
   let kept = {}; const once = (k, f) => (k in kept ? kept[k] : (kept[k] = f()));
-  const BAND = { x: 792, y: 726, foot: 806, half: 330 }, PANEL = { w: 404, h: 286 }, NAMES = { go: 'WHERE TO GO', ship: 'THE TEL\'TAK', under: 'REFERENCE BODY', about: 'DETAILS' };
+  const BAND = { x: 792, y: 768, foot: 848, half: 330 }, PANEL = { w: 404, h: 252 }, NAMES = { go: 'WHERE TO GO', ship: 'THE TEL\'TAK', under: 'REFERENCE BODY', about: 'DETAILS' };
   const option = (n) => { const i = OPTIONS.findIndex((o) => o[0] === n); return OPTIONS[i][1][S.options[i]]; };
 
   // ---------- Where to go ----------
@@ -40,7 +40,7 @@
   // ---------- Called, put away: two screens at most, a third puts the oldest away ----------
   const call = (k, show = true) => { S.out[k].to = show ? 1 : 0; if (show) { if (S.out[k].v === 0 && k === 'under') { S.zoom = inSpace() && round().down ? 1 : 1; S.look.v = S.look.to = 0; } S.order = [k, ...S.order.filter((o) => o !== k)]; S.hand = k; const out = S.order.filter(isOut); if (out[2]) S.out[out[2]].to = 0; } else if (S.hand === k) S.hand = S.order.find(isOut) || k; kept = {}; };
   const tapped = () => { const wrong = ['under', 'ship'].find((k) => alerts()[k] && !isOut(k)); if (wrong) return call(wrong); if (DISPLAYS.some(isOut)) { S.back = S.order.filter(isOut); for (const k of DISPLAYS) S.out[k].to = 0; return; } for (const k of [...S.back].reverse()) call(k); };
-  const SHOWN = 8, ROW = 29, inSight = () => { const n = rows().length; if (S.sel < S.top + 1) S.top = S.sel - 1; if (S.sel > S.top + SHOWN - 2) S.top = S.sel - SHOWN + 2; S.top = clamp(S.top, 0, Math.max(0, n - SHOWN)); };
+  const SHOWN = 7, ROW = 29, inSight = () => { const n = rows().length; if (S.sel < S.top + 1) S.top = S.sel - 1; if (S.sel > S.top + SHOWN - 2) S.top = S.sel - SHOWN + 2; S.top = clamp(S.top, 0, Math.max(0, n - SHOWN)); };
   const keepOnly = (k) => { S.keep = k; kept = {}; S.sel = k === 'all' ? Math.max(0, rows().findIndex((r) => r.here)) : 0; S.top = 0; kept = {}; inSight(); S.lit = S.sel; S.topAt = S.top; };
   const flip = (i = S.shipSel) => { const k = ['engine', 'lights', 'hatch'][i]; if (k === 'hatch' && !S.ship.hatch && S.scene !== 'hover' && S.now > S.sure) { S.sure = S.now + 4; call('ship'); S.shipSel = 2; return; } S.sure = 0; S.ship[k] = 1 - S.ship[k]; kept = {}; };
   const enter = () => { if (!isOut(S.hand)) return; if (S.hand === 'ship') return flip(); if (S.hand === 'under') { if (S.scene === 'hover') S.guide = S.guide ? null : spots()[S.spot] ?? null; return; } const r = rows()[S.sel]; if (!r) return; if (r.option !== undefined) { const o = OPTIONS[r.option][1]; S.options[r.option] = (S.options[r.option] + 1) % o.length; kept = {}; return; } if (r.here) return; S.picked = S.picked === r.n ? null : r.n; S.since = S.now; };
@@ -50,10 +50,10 @@
 
   // ---------- On the glass: the horizon between two brackets, where it goes, names ----------
   const ahead = (d) => FLOWN.project(d, once('straight', () => FLOWN.eye([0, 0])));
-  const AIM = () => { if (S.scene === 'hover') return [792, 330]; const q = ahead(inSpace() ? V.unit(F.v) : FLOWN.body().f); return q.ahead ? [q.x, q.y] : [792, 330]; };
+  const AIM = () => { if (S.scene === 'hover') return [792, COCKPIT.WAY]; const q = ahead(inSpace() ? V.unit(F.v) : FLOWN.body().f); return q.ahead ? [q.x, q.y] : [792, COCKPIT.WAY]; };
   const NOSE = () => { const q = ahead(FLOWN.body().f); return [q.x, q.y]; };
   const brackets = () => {
-    const [x, y] = [792, mix(304, 270, soft(Math.max(...Object.values(S.out).map((o) => o.v)) * (1 - S.apart)))], half = 144, tall = 118, deg = (v) => `${Math.round(v) || 0}`;
+    const up = soft(Math.max(...Object.values(S.out).map((o) => o.v)) * (1 - S.apart)), [x, y] = [792, COCKPIT.WAY - 68 * up], half = 144, tall = mix(118, 90, up), deg = (v) => `${Math.round(v) || 0}`;
     for (const s of [-1, 1]) { const a = x + s * half, b = x + s * (half + 26), p = [[a, y - tall + 26], [a + s * 12, y - tall], [b - s * 6, y - tall], [b, y - tall + 10], [b, y - 34], [b - s * 7, y - 22], [b - s * 7, y + 22], [b, y + 34], [b, y + tall - 10], [b - s * 6, y + tall], [a + s * 12, y + tall], [a, y + tall - 26]]; brown(p, { op: 0.55 });
       const box = cut(Math.min(a, b) - 12, y - tall - 26, Math.max(a, b) + 12, y - tall - 4, 6); wine(box, { lines: 0 }); line(box, CREAM, 1.1, { close: true, op: 0.8 }); word((a + b) / 2, y - tall - 10, s < 0 ? `${deg(((F.head * 180 / Math.PI + 130) % 360 + 360) % 360)}°` : `${F.pitch > 0.009 ? '+' : ''}${deg(F.pitch * 180 / Math.PI)}°`, { size: 13, to: 'center', c: IVORY });
       // (Each rung where its angle truly is, along the bracket's inner edge.)
@@ -62,8 +62,8 @@
     // The horizon, broken round where it goes.
     const c = ahead([Math.sin(F.head), 0, -Math.cos(F.head)]), d = ahead([Math.sin(F.head + 0.1), 0, -Math.cos(F.head + 0.1)]); if (c.ahead && d.ahead) { const slope = (d.y - c.y) / (d.x - c.x), at = (u) => [x + u, c.y + (x + u - c.x) * slope]; for (const s of [-1, 1]) { const p = [44, 106].map((u) => at(s * u)); if (p.every((q) => Math.abs(q[1] - y) < tall)) line(p, GOLD, 1.3, { op: 0.6 }); } }
   };
-  const aim = () => { const [x, y] = AIM(); if (S.scene === 'hover' || y > 560 || y < 40) return; line([[x - 11, y + 7], [x, y - 11], [x + 11, y + 7]], GOLD, 2); line([[x - 5, y + 7], [x + 5, y + 7]], GOLD, 2); ring(x, y, 1.5, IVORY, 0, { full: 1 });
-    if (inSpace()) { const [a, b] = NOSE(); if (Math.hypot(a - x, b - y) > 26 && b > 40 && b < 560) line([[a - 8, b], [a - 3, b], [a, b - 4], [a + 3, b], [a + 8, b]], CREAM, 1.4, { op: 0.8 }); } };
+  const aim = () => { const [x, y] = AIM(); if (S.scene === 'hover' || y > 640 || y < 40) return; line([[x - 11, y + 7], [x, y - 11], [x + 11, y + 7]], GOLD, 2); line([[x - 5, y + 7], [x + 5, y + 7]], GOLD, 2); ring(x, y, 1.5, IVORY, 0, { full: 1 });
+    if (inSpace()) { const [a, b] = NOSE(); if (Math.hypot(a - x, b - y) > 26 && b > 40 && b < 640) line([[a - 8, b], [a - 3, b], [a, b - 4], [a + 3, b], [a + 8, b]], CREAM, 1.4, { op: 0.8 }); } };
   // Bodies' own ways round, thin: a moon's round this world.
   const orbits = () => { if (!inSpace() || option('Orbit lines') !== 'on') return; for (const r of skies()) if (r.deep === 2 && r.kind === 'moon' && r.n.startsWith(`${STAR} 3`) && r.way) { const u = V.add(V.mul(V.unit(r.way), r.km), F.r), l = Math.hypot(...u), a = V.unit(u), n = V.unit(V.cross(a, V.unit([0.25, 0.9, 0.35]))); let run = [];
     for (let i = 0; i <= 120; i++) { const t = i / 120 * Math.PI * 2, w = V.sub(V.mul(V.add(V.mul(a, Math.cos(t)), V.mul(n, Math.sin(t))), l), F.r), d = V.unit(w), b = V.dot(F.r, d), hid = b < 0 && V.dot(F.r, F.r) - b * b < R * R && Math.hypot(...w) > -b, q = FLOWN.project(d); if (q.ahead && !hid && Math.abs(q.x - 792) < 1400 && Math.abs(q.y - 430) < 1100) run.push([q.x, q.y]); else { line(run, CREAM, 1, { op: 0.3, glow: 0 }); run = []; } } line(run, CREAM, 1, { op: 0.3, glow: 0 }); } };
@@ -72,7 +72,7 @@
   const over = (a, b) => { const q = COCKPIT.sheet(a, b); if (!q) return false; const [x, y] = q; const v = Math.max(...Object.values(S.out).map((o) => o.v)); return v > 0.4 && y > BAND.y - PANEL.h - 50 && (S.plan === 'tablet' ? Math.abs(x - 792) < 440 : Math.abs(x - 792) > 320); };
   // On the glass, the way ahead: the brackets, the aim, the speed's bars, one way to a place picked that is not ahead: chevrons that run to it.
   const onGlass = () => { floor(); if (S.scene === 'flight') brackets(); aim();
-    const p = picked(), q = p?.way && ahead(p.way); if (p && p.way && !(q.ahead && q.x > 60 && q.x < W - 60 && q.y > 30 && q.y < 560)) { const e = q.ahead ? [q.x - 792, q.y - 304] : q.side, l = Math.hypot(...e) || 1, [dx, dy] = e.map((v) => v / l), beat = S.now * 1.6 % 1; for (let i = 0; i < 3; i++) { const d = 62 + (i + beat) * 17, x = 792 + dx * d, y = 304 + dy * d * 0.9; line([[x - dx * 8 - dy * 12, y - dy * 8 + dx * 12], [x, y], [x - dx * 8 + dy * 12, y - dy * 8 - dx * 12]], GOLD, 3, { op: Math.sin(Math.PI * clamp((i + beat) / 3)), glow: 6 }); } } };
+    const p = picked(), q = p?.way && ahead(p.way); if (p && p.way && !(q.ahead && q.x > 60 && q.x < W - 60 && q.y > 30 && q.y < 640)) { const e = q.ahead ? [q.x - 792, q.y - COCKPIT.WAY] : q.side, l = Math.hypot(...e) || 1, [dx, dy] = e.map((v) => v / l), beat = S.now * 1.6 % 1; for (let i = 0; i < 3; i++) { const d = 62 + (i + beat) * 17, x = 792 + dx * d, y = COCKPIT.WAY + dy * d * 0.9; line([[x - dx * 8 - dy * 12, y - dy * 8 + dx * 12], [x, y], [x - dx * 8 + dy * 12, y - dy * 8 - dx * 12]], GOLD, 3, { op: Math.sin(Math.PI * clamp((i + beat) / 3)), glow: 6 }); } } };
   // Out there: names, bodies' ways round, where they are.
   const world = () => {
     orbits(); const hand = isOut('go') && S.hand === 'go' ? rows()[S.sel]?.n : null, mode = option('World names');
@@ -158,7 +158,7 @@
     const arc = (f, n) => { let run = [], was = 0; for (let i = 0; i <= n; i++) { const w = f(i / n), v = turned(w), a = v[2] > 0 ? (V.dot(v, sun) > 0 ? 0.85 : 0.28) : 0; if (a !== was) { if (was) line(run, c, 1, { op: was, glow: 0 }); run = run.slice(-1); was = a; } run.push([cx + v[0] * r, cy - v[1] * r]); } if (was) line(run, c, 1, { op: was, glow: 0 }); };
     for (let a = -60; a <= 60; a += 20) { const u = a / 57.2958; arc((t) => [Math.cos(u) * Math.cos(t * 6.2832), Math.sin(u), Math.cos(u) * Math.sin(t * 6.2832)], 48); } for (let a = 0; a < 180; a += 20) { const o = a / 57.2958; arc((t) => [Math.cos(t * 6.2832) * Math.cos(o), Math.sin(t * 6.2832), Math.cos(t * 6.2832) * Math.sin(o)], 48); } ring(cx, cy, r, c, 1.6); };
   const spaceShown = ([x, y, w, h], full) => {
-    const p = round(), r1 = reach() * (full ? 0.94 : 0.47), cx = x + w * (full ? 0.63 : 0.5), cy = y + (r1 > 125 ? h * 0.42 + r1 : (h + 26) / 2), P = V.unit([-0.42, 0.80, 0.43]), Q0 = [0.93, 0.30, 0.02], Q = V.unit(V.sub(Q0, V.mul(P, V.dot(Q0, P)))), N = V.cross(P, Q), side = V.cross(p.up, p.way), inView = (v) => V.add(V.add(V.mul(P, V.dot(p.up, v)), V.mul(Q, V.dot(p.way, v))), V.mul(N, V.dot(side, v))), sun = inView(F.sun);
+    const p = round(), r1 = reach() * (full ? 0.82 : 0.47), cx = x + w * (full ? 0.63 : 0.5), cy = y + (r1 > 125 ? h * 0.42 + r1 : (h + 26) / 2), P = V.unit([-0.42, 0.80, 0.43]), Q0 = [0.93, 0.30, 0.02], Q = V.unit(V.sub(Q0, V.mul(P, V.dot(Q0, P)))), N = V.cross(P, Q), side = V.cross(p.up, p.way), inView = (v) => V.add(V.add(V.mul(P, V.dot(p.up, v)), V.mul(Q, V.dot(p.way, v))), V.mul(N, V.dot(side, v))), sun = inView(F.sun);
     clipped([[x, y + 26], [x + w, y + 26], [x + w, y + h], [x, y + h]], () => {
       ball(cx, cy, r1, inView, sun); const put = (a, u) => { const q = V.mul(V.add(V.mul(P, Math.cos(a)), V.mul(Q, Math.sin(a))), r1 * (1 + u / R)); return [cx + q[0], cy - q[1], q[2] < 0 && Math.hypot(q[0], q[1]) < r1]; }, l = p.points.map((q) => ({ p: put(q.a, q.h), ...q })), runs = (hid, c, o) => { let run = []; for (const q of l) if (q.p[2] === hid) run.push(q.p); else { line(run, c, o.w, o); run = []; } line(run, c, o.w, o); };
       runs(true, GOLD, { w: 1, op: 0.35, dash: [3, 4], glow: 0 }); runs(false, p.down ? RED : GOLD, { w: 2.2 });
@@ -177,17 +177,17 @@
     word(x + 14, y + h - 18, S.now < S.sure ? 'Open it out here? Once more: K' : S.scene === 'hover' ? 'wings in' : 'wings out', { size: 12.5, c: S.now < S.sure ? '#ff8a72' : CREAM });
   };
   const aboutShown = (box) => {
-    const [x, y, w, h] = box, r = rows()[S.sel]; if (!r) return; const cx = x + w * 0.66, cy = y + 142, t = S.now * 0.3; grid([x, y + 30, w, h - 30]);
+    const [x, y, w, h] = box, r = rows()[S.sel]; if (!r) return; const cx = x + w * 0.66, cy = y + 26 + (h - 26) / 2, t = S.now * 0.3; grid([x, y + 30, w, h - 30]);
     if (r.option !== undefined) { if (r.option) mark(cx, cy - 4, r.kind, GOLD, 4.2); else { const v = soft(S.apart), at = (a, b, c, d, e, col, o) => { const p = cut(cx + a, cy + b, cx + c, cy + d, e); fill(p, rgba(col, o)); line(p, col, 1.5, { close: true }); }; at(-34, 26, 34, 40, 4, CREAM, 0.12); for (const s of [-1, 1]) { const m = s * mix(26, 62, v); at(m - 24, mix(-12, 6, v), m + 24, mix(21, 40, v), 4, GOLD, 0.28); } line([[cx - 88, cy - 40], [cx - 70, cy - 52], [cx + 70, cy - 52], [cx + 88, cy - 40]], CREAM, 1.2, { op: 0.4 }); } word(x + 16, y + 58, r.n, { size: 17, c: IVORY }); word(x + 16, y + 80, r.says, { size: 14, c: GOLD }); r.f.forEach((s, i) => word(x + 16, y + h - 42 + i * 17, s, { size: 12.5, c: CREAM })); return; }
-    if (r.kind === 'gate') { const see = lens([cx - 130, y + 30, 260, 220], { eye: [Math.sin(t) * 14, 2, Math.cos(t) * 14], at: [0, 0, 0], up: 0.62 }), o = (d, z = 0) => Array.from({ length: 40 }, (_, i) => see([Math.cos(i * 0.15708) * d, Math.sin(i * 0.15708) * d, z])); for (const [d, z, ww] of [[3.4, 0.2, 2], [2.8, 0.2, 1.4], [3.4, -0.2, 1], [2.8, -0.2, 1]]) line(o(d, z), CORAL, ww, { close: true }); for (let i = 0; i < 9; i++) { const e = Math.PI / 2 + i * 0.69813, v = (d, k) => see([Math.cos(e + k) * d, Math.sin(e + k) * d, 0.3]); fill([v(3.7, -0.09), v(3.7, 0.09), v(2.75, 0)], GOLD, { op: 0.9 }); } }
-    else if (r.p) { const see = lens([cx - 140, y + 26, 280, 230], { eye: [2.6 * Math.sin(t * 0.6), 1.7, 2.6 * Math.cos(t * 0.6)], at: [0, 0.12, 0], up: 0.68 }), s = r.wide || 1.6; let low = 9; for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) low = Math.min(low, LAND.at(r.p[0] + i / 6 * s, r.p[1] + j / 6 * s, 4)[0]); landWire(see, 26, 26, (a, d) => { const [u, wet] = LAND.at(r.p[0] + a * s, r.p[1] + (1 - 2 * d) * s, 4); return { p: [a, Math.max(0, u - low) * 0.95 / Math.max(1, s * 0.34), 1 - 2 * d], wet }; }, (q) => (q.some((v) => v.wet) ? { fill: 'rgba(34,24,66,0.95)', c: VIOLET, w: 0.8 } : { fill: 'rgba(22,6,6,0.96)', c: CORAL, w: 0.8 })); }
+    if (r.kind === 'gate') { const see = lens([cx - 130, y + 28, 260, h - 36], { eye: [Math.sin(t) * 14, 2, Math.cos(t) * 14], at: [0, 0, 0], up: 0.62 }), o = (d, z = 0) => Array.from({ length: 40 }, (_, i) => see([Math.cos(i * 0.15708) * d, Math.sin(i * 0.15708) * d, z])); for (const [d, z, ww] of [[3.4, 0.2, 2], [2.8, 0.2, 1.4], [3.4, -0.2, 1], [2.8, -0.2, 1]]) line(o(d, z), CORAL, ww, { close: true }); for (let i = 0; i < 9; i++) { const e = Math.PI / 2 + i * 0.69813, v = (d, k) => see([Math.cos(e + k) * d, Math.sin(e + k) * d, 0.3]); fill([v(3.7, -0.09), v(3.7, 0.09), v(2.75, 0)], GOLD, { op: 0.9 }); } }
+    else if (r.p) { const see = lens([cx - 140, y + 20, 280, h - 42], { eye: [2.6 * Math.sin(t * 0.6), 1.7, 2.6 * Math.cos(t * 0.6)], at: [0, 0.12, 0], up: 0.68 }), s = r.wide || 1.6; let low = 9; for (let i = -6; i <= 6; i++) for (let j = -6; j <= 6; j++) low = Math.min(low, LAND.at(r.p[0] + i / 6 * s, r.p[1] + j / 6 * s, 4)[0]); landWire(see, 26, 26, (a, d) => { const [u, wet] = LAND.at(r.p[0] + a * s, r.p[1] + (1 - 2 * d) * s, 4); return { p: [a, Math.max(0, u - low) * 0.95 / Math.max(1, s * 0.34), 1 - 2 * d], wet }; }, (q) => (q.some((v) => v.wet) ? { fill: 'rgba(34,24,66,0.95)', c: VIOLET, w: 0.8 } : { fill: 'rgba(22,6,6,0.96)', c: CORAL, w: 0.8 })); }
     else { const [cs, sn] = [Math.cos(t), Math.sin(t)], c = r.kind === 'star' ? GOLD : r.look === 'gas' ? '#ffb27a' : r.kind === 'moon' ? CREAM : CORAL, k = r.kind === 'moon' ? 58 : r.kind === 'star' ? 74 : 82; ball(cx, cy, k, ([a, b, d]) => { const u = a * cs + d * sn, z = d * cs - a * sn; return [u, b * 0.94 + z * 0.34, z * 0.94 - b * 0.34]; }, r.kind === 'star' ? [0, 0, 1] : V.unit([-0.6, 0.4, 0.6]), c); if (r.kind === 'star') for (let i = 0; i < 24; i++) { const e = i * 0.2618; line([[cx + Math.cos(e) * (k + 5), cy + Math.sin(e) * (k + 5)], [cx + Math.cos(e) * (k + (i % 2 ? 9 : 14)), cy + Math.sin(e) * (k + (i % 2 ? 9 : 14))]], GOLD, 1.4); } }
     word(x + 16, y + 58, r.n, { size: 17, c: IVORY }); (r.here ? [] : [far(r.km), time(takes(r.km))]).forEach((s, i) => word(x + 16, y + 80 + i * 18, s, { size: 13.5, c: GOLD })); r.f.forEach((s, i) => word(x + 16, y + h - 36 + i * 17, s, { size: 12.5, c: CREAM }));
   };
   const at_ = {}, o_ = (k) => soft(at_[k].v); // where each screen is, eased
   const shown = () => {
     const l = slots(); let [x0, x1, open] = [1e9, -1e9, 0]; const boxes = [];
-    for (const k of ['go', 'under', 'ship', 'about']) { const o = at_[k]; if (!o || o.v < 0.01) continue; const full = k !== 'under' || isOut('under') || o.full > 0.5, h = mix(150, PANEL.h, soft(o.full)), v = soft(o.v), y1 = BAND.y - 14 + 18 * soft(S.apart), box = [o.x, y1 - h, PANEL.w, h]; boxes.push([k, box, v, full]); x0 = Math.min(x0, o.x); x1 = Math.max(x1, o.x + PANEL.w); open = Math.max(open, v * h); }
+    for (const k of ['go', 'under', 'ship', 'about']) { const o = at_[k]; if (!o || o.v < 0.01) continue; const full = k !== 'under' || isOut('under') || o.full > 0.5, h = mix(150, PANEL.h, soft(o.full)), v = soft(o.v), y1 = BAND.y - 14 - 26 * soft(S.apart), box = [o.x, y1 - h, PANEL.w, h]; boxes.push([k, box, v, full]); x0 = Math.min(x0, o.x); x1 = Math.max(x1, o.x + PANEL.w); open = Math.max(open, v * h); }
     if (!boxes.length) { crown(BAND.y + 1); return; }
     const one = 1 - soft(clamp(S.apart * 3)); if (one > 0.01) alpha(one, () => { const y = BAND.y - 14 - open, xs = [x0 - 14, x1 + 14]; // its dark red body, its two brown brackets, joined to the band
       wine(cut(xs[0], y - 12, xs[1], BAND.y - 3, [14, 14, 0, 0]), { thick: 0.7 });
@@ -200,7 +200,7 @@
   };
 
   // ---------- H held: the ring, as its hatch's four leaves; pushed towards one, that leaf goes out and its screen comes ----------
-  const ringOut = () => { const v = soft(S.ring.v); if (v < 0.01) return; const [x, y] = [792, 262], r = mix(40, 74, v), wrong = alerts(); alpha(v, () => {
+  const ringOut = () => { const v = soft(S.ring.v); if (v < 0.01) return; const [x, y] = [792, 330], r = mix(40, 74, v), wrong = alerts(); alpha(v, () => {
     for (const [k, a, b] of [['go', -1, 0], ['ship', 1, 0], ['under', 0, 1], [null, 0, -1]]) { const on = S.ring.way === k && k, d = 6 + (on ? 13 : 0), c = [x + a * d, y + b * d], leaf = [c, [c[0] + a * r - b * r, c[1] + b * r - a * r], [c[0] + a * (r + 14) - b * r * 0.55, c[1] + b * (r + 14) - a * r * 0.55], [c[0] + a * (r + 14) + b * r * 0.55, c[1] + b * (r + 14) + a * r * 0.55], [c[0] + a * r + b * r, c[1] + b * r + a * r]], p = a > 0 || b < 0 ? leaf : [leaf[0], ...leaf.slice(1)]; if (on) { fill(p, rgba('#c98a2c', 0.72)); line(p, IVORY, 2, { close: true, glow: 10 }); } else { fill(p, rgba('#4d0c18', 0.72)); line(p, CREAM, 1.4, { close: true, op: k ? 0.95 : 0.35 }); }
       if (k) { mark(c[0] + a * r * 0.68, c[1] + b * r * 0.68, k, wrong[k] ? RED : on ? IVORY : S.ring.was?.[k] ? GOLD : CREAM, 1.25); if (on) word(x + a * (r + 46), y + b * (r + 52) + 5, { go: 'Where to go', ship: 'The Tel\'tak', under: 'Reference body' }[k], { size: 15, to: a < 0 ? 'right' : a > 0 ? 'left' : 'center' }); } }
     const m = Math.hypot(...S.ring.at) || 1, e = Math.min(m, 40); ring(x + S.ring.at[0] / m * e, y + S.ring.at[1] / m * e, 4, IVORY, 0, { full: 1, glow: 8 }); }); };
