@@ -1,4 +1,4 @@
-//! uses: bound, flow, made/blocks, made/inputs, made/pieces, made/riverBends, made/rivers, sums, treePlaces, world
+//! uses: bound, flow, made/blocks, made/inputs, made/pieces, made/riverBends, made/rivers, steps, sums, treePlaces, world
 
 // How a river runs by a place (docs/rust-plan/24, RW3): what its map's squares keep of it (tileRivers.wgsl runsKept), read as its water is (waterThere). Asked by the processor alone.
 
