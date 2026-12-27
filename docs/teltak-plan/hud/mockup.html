@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Tel'tak's HUD, mockup</title>
+<!-- The Tel'tak's HUD (docs/teltak-plan/hud.md), a mockup to try with the jumper's keys. Its hand: mockup/hand.js; the ship as wire: ship.js; what it tells of: places.js; the HUD: tablet.js;
+     the cockpit behind it, a stand-in: cockpit.js. The land and the way it flies are the jumper's mockup's (docs/rust-plan/16-flying-better/displays/mockup). -->
+<style>
+  @font-face { font-family: 'Chakra Petch'; font-weight: 600; src: url('../../../rust/ui/src/fonts/ChakraPetch-SemiBold.ttf'); }
+  @font-face { font-family: 'Michroma'; font-weight: 400; src: url('../../../rust/ui/src/fonts/Michroma-Regular.ttf'); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a0504; color: #ffe7b4; font: 600 14px/1.45 'Chakra Petch', 'Segoe UI', system-ui, sans-serif; }
+  main { max-width: 1640px; margin: 0 auto; padding: 14px 20px 28px; }
+  .bar { display: flex; gap: 18px; align-items: center; margin: 0 0 10px; flex-wrap: wrap; }
+  h1 { font: 400 15px/1.2 Michroma, sans-serif; color: #f6bd4a; margin: 0 auto 0 0; }
+  label { display: flex; gap: 8px; align-items: center; }
+  select { background: #1c0a08; color: #fff; border: 1px solid #9a6a30; font: inherit; padding: 4px 8px; }
+  canvas { display: block; width: 100%; aspect-ratio: 1584 / 861; outline: none; }
+  canvas:focus-visible { outline: 1px solid #9a6a30; outline-offset: 3px; }
+  .keys { position: relative; } .keys > button { width: 26px; height: 26px; border-radius: 50%; border: 1px solid #9a6a30; background: #1c0a08; color: #ffe7b4; font: inherit; cursor: help; }
+  .keys > div { display: none; position: absolute; right: 0; top: 32px; z-index: 2; width: 350px; padding: 12px 16px; background: #1c0a08f5; border: 1px solid #9a6a30; grid-template-columns: 92px 1fr; gap: 4px 10px; } .keys:hover > div, .keys:focus-within > div { display: grid; } .keys b { color: #f6bd4a; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><h1>The Tel'tak's HUD</h1>
+    <label>Layout <select id="plan"><option value="tablet">the tablet</option><option value="wings">the wings</option></select></label>
+    <label>Seen in <select id="scene"><option value="flight">flight</option><option value="hover">hover</option><option value="space">space</option><option value="orbit">orbit</option></select></label>
+    <label>And <select id="trouble"><option value="0">all is well</option><option value="1">something is wrong</option></select></label>
+    <span class="keys"><button type="button" aria-label="The keys">?</button><div><b>W S</b><span>throttle</span><b>A D</b><span>turn; hovering, slide aside</span><b>Space C</b><span>climb, dive; hovering, up and down</span><b>X</b><span>the next mode</span><b>H</b><span>tapped: the last screens, or put away; held: the ring</span>
+      <b>↑ ↓ ← →</b><span>in the screen in hand; → in Where to go: its details</span><b>, .</b><span>another list</span><b>PgUp PgDn</b><span>nearer, farther</span><b>Enter</b><span>do it</span><b>U T K</b><span>engine, lights, hatch</span><b>B</b><span>precision, in space</span></div></span>
+  </div>
+  <canvas id="view" tabindex="0" aria-label="The view from the Tel'tak's pilot's seat, its HUD worked with the keys"></canvas>
+</main>
+<script src="../../rust-plan/16-flying-better/displays/mockup/jumper.js"></script>
+<script src="../../rust-plan/16-flying-better/displays/mockup/samples.js"></script>
+<script src="../../rust-plan/16-flying-better/displays/mockup/land.js"></script>
+<script src="../../rust-plan/16-flying-better/displays/mockup/solids.js"></script>
+<script src="../../rust-plan/16-flying-better/displays/mockup/flown.js"></script>
+<script src="mockup/hand.js"></script>
+<script src="mockup/ship.js"></script>
+<script src="mockup/places.js"></script>
+<script src="mockup/cockpit.js"></script>
+<script src="mockup/tablet.js"></script>
+<script>
+const { S, F, W, H, canvas } = HUD, byId = (n) => document.getElementById(n);
+let heldAt = 0, timer = 0, from = null;
+const go = (scene, trouble) => { HUD.go(scene, trouble); byId('scene').value = scene; byId('trouble').value = String(S.trouble); };
+
+// ---------- The keys, the jumper's: H tapped or held, the arrows, Enter; the flight's; U, T, K, B, X ----------
+const ringOn = () => { S.ring.was = Object.fromEntries(HUD.DISPLAYS.map((k) => [k, HUD.isOut(k)])); S.ring.order = [...S.order]; S.ring.hand = S.hand; S.ring.to = 1; S.ring.way = null; S.ring.push = [0, 0]; from = null; };
+const push = (x, y) => { S.ring.push = [x, y]; const way = Math.hypot(x, y) < 20 ? null : Math.abs(x) > Math.abs(y) ? (x < 0 ? 'go' : 'ship') : y > 0 ? 'under' : null; if (way === S.ring.way) return; S.ring.way = way; S.order = [...S.ring.order]; S.hand = S.ring.hand; for (const k of HUD.DISPLAYS) S.out[k].to = S.ring.was[k] ? 1 : 0; if (way && !S.ring.was[way]) HUD.call(way); };
+const letGo = () => { clearTimeout(timer); if (S.ring.to) { const k = S.ring.way; S.ring.to = 0; if (k && S.ring.was[k]) HUD.call(k, false); } else if (heldAt) HUD.tapped(); heldAt = 0; };
+const FLY = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'KeyC'], WAY = { ArrowLeft: [-40, 0], ArrowRight: [40, 0], ArrowDown: [0, 40], ArrowUp: [0, 0] };
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'SELECT' || e.ctrlKey || e.metaKey) return; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (k === 'h') { e.preventDefault(); if (e.repeat || heldAt) return; heldAt = performance.now(); timer = setTimeout(ringOn, 200); return; }
+  if (FLY.includes(e.code)) { e.preventDefault(); F.keys[e.code] = true; return; } if (S.ring.to) { if (WAY[k]) { e.preventDefault(); push(...WAY[k]); } return; }
+  const does = { x: () => go({ flight: 'space', space: 'orbit', orbit: 'hover', hover: 'flight' }[S.scene]), u: () => HUD.flip(0), t: () => HUD.flip(1), k: () => HUD.flip(2), b: () => { S.precision = !S.precision; }, ',': () => HUD.tab(-1), '.': () => HUD.tab(1), PageUp: () => HUD.zoom(1), PageDown: () => HUD.zoom(-1), ArrowUp: () => HUD.move(-1), ArrowDown: () => HUD.move(1), ArrowLeft: () => HUD.aside(-1), ArrowRight: () => HUD.aside(1), Enter: HUD.enter }[k];
+  if (!does) return; e.preventDefault(); if (!e.repeat || k.startsWith('Arrow')) { does(); HUD.fresh(); }
+});
+addEventListener('keyup', (e) => { delete F.keys[e.code]; if (e.key === 'h' || e.key === 'H') letGo(); });
+addEventListener('blur', () => { F.keys = {}; clearTimeout(timer); if (S.ring.to) { push(0, 0); S.ring.to = 0; } heldAt = 0; });
+canvas.addEventListener('pointermove', (e) => { if (!S.ring.to) return; const b = canvas.getBoundingClientRect(), p = [e.clientX - b.left, e.clientY - b.top]; from ??= p; push(p[0] - from[0], p[1] - from[1]); });
+for (const [n, f] of [['plan', (v) => { S.plan = v; }], ['scene', (v) => go(v)], ['trouble', (v) => go(S.scene, Number(v))]]) byId(n).addEventListener('change', (e) => { f(e.target.value); canvas.focus(); });
+
+const fit = () => { const w = Math.round(canvas.clientWidth * Math.min(2, devicePixelRatio || 1)); if (w && canvas.width !== w) { canvas.width = w; canvas.height = Math.round(w * H / W); HUD.scaled(w / W); } };
+let was = 0; const beat = (t) => { const dt = Math.min(0.05, (t - was) / 1000); was = t; if (!window.still) { fit(); HUD.step(dt); HUD.draw(); } requestAnimationFrame(beat); };
+
+// ---------- Its pictures: each a scene, what is out, then so long let go ----------
+const out = (...k) => { for (const d of HUD.DISPLAYS) HUD.call(d, false); for (const d of k) HUD.call(d); HUD.fresh(); }, pick = (n) => { S.keep = 'all'; HUD.fresh(); S.sel = HUD.rows().findIndex((r) => r.n === n); HUD.inSight(); S.lit = S.sel; S.topAt = S.top; HUD.fresh(); };
+const STILLS = {
+  rest: () => { go('flight', 0); out(); }, go: () => { go('flight', 0); pick('Ridge'); out('go'); S.details = false; }, details: () => { go('flight', 0); pick('Volcano'); out('go'); S.details = true; S.picked = 'Volcano'; S.since = S.now; }, two: () => { go('flight', 0); pick('Lake'); S.details = false; S.picked = 'Lake'; out('under', 'go'); F.roll = 0.3; F.head = -0.15; },
+  ship: () => { go('flight', 0); S.ship.lights = 1; S.shipSel = 1; out('ship'); }, wrong: () => { go('flight', 1); out('under'); }, warned: () => { go('flight', 1); out(); }, hover: () => { go('hover', 0); out(); }, land: () => { go('hover', 1); out('under'); }, space: () => { go('space', 0); pick('Sco 214306 3a'); S.picked = 'Sco 214306 3a'; out(); }, around: () => { go('space', 0); pick('Sco 214306 3b'); S.picked = 'Sco 214306 3b'; S.details = false; out('under', 'go'); }, falls: () => { go('space', 1); out('under'); },
+  orbit: () => { go('orbit', 0); out(); }, options: () => { go('flight', 0); HUD.keepOnly('options'); S.sel = 2; S.lit = 2; S.details = true; out('go'); }, ring: () => { go('flight', 0); out(); ringOn(); push(-40, 0); }, off: () => { go('hover', 0); S.ship.engine = 0; out(); },
+};
+window.takeStill = (name, k = 1, plan = 'tablet') => { window.still = true; Object.assign(S, { plan, picked: null, details: false, keep: 'all', precision: false }); S.ring.to = 0; S.ship.lights = 0; S.ship.engine = 1; F.keys = {}; STILLS[name](); byId('plan').value = plan; canvas.width = W * k; canvas.height = H * k; HUD.scaled(k); const roll = F.roll, speed = F.speed; for (let i = 0; i < 40; i++) { HUD.step(0.03); if (S.scene === 'flight') { F.roll = roll; } } void speed; HUD.draw(); window.still = name !== 'live'; return canvas.toDataURL('image/jpeg', 0.88); };
+window.STILLS = STILLS;
+Promise.all(['600 12px "Chakra Petch"', '400 12px Michroma'].map((f) => document.fonts.load(f))).then(() => { go('flight', 0); canvas.focus(); window.ready = true; requestAnimationFrame(beat); });
+</script>
+</body>
+</html>
