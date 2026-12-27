@@ -1,10 +1,9 @@
 // What the owner's overview (rust/overview, docs/WORKFLOW.md "The owner's overview") cannot read anywhere is told it by this, in one short line a
-// thing: a question to the owner, a thing to try, what is new for a player, a figure measured. What the sessions do, their turns, their task lists, the
+// thing: a question to the owner, a thing to try, a figure measured. What the sessions do, their turns, their task lists, the
 // commits, the bugs and the plans (docs/RUST_PLANS.md) it reads by itself: never tell those.
 //
 //   node scripts/tell.mjs --who=<short name> --ask="<the question>" | --try="<what to try, and where>"        prints its id
 //   node scripts/tell.mjs --who=<short name> --settled=<id>
-//   node scripts/tell.mjs --who=<short name> --new="<what a player now sees>"
 //   node scripts/tell.mjs --who=<short name> --figure="<what>" --is=7.8 --unit=ms [--was=11.9] [--note="<how it was measured>"]
 //   node scripts/tell.mjs --who=<short name> --plan=<percent used> --resets=<when, as get_usage says it> [--of=<one model's own limit>]   (asked for by workflowHook.mjs)
 //   node scripts/tell.mjs --who=<short name> --alert="<a few words>" [--text="<one line>"] [--open=<https link, or a folder>] [--until=<45m, 2h, 18:30 or a date>]
@@ -18,7 +17,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { folder } from './turn.mjs';
 
-const KNOWN = ['who', 'note', 'ask', 'try', 'settled', 'new', 'figure', 'is', 'was', 'unit', 'plan', 'resets', 'of', 'alert', 'text', 'open', 'until'];
+const KNOWN = ['who', 'note', 'ask', 'try', 'settled', 'figure', 'is', 'was', 'unit', 'plan', 'resets', 'of', 'alert', 'text', 'open', 'until'];
 /** What told a plan's steps until 2026-12-23: "Finishing the game" is the sum of the plans' own pages since. */
 const PLANS = /^(steps|--(step|phase|add|result|hours|now|done|todo)(=[\s\S]*)?)$/;
 
@@ -67,7 +66,6 @@ export function said(args, at) {
   if (o.ask) out.push({ ...base, ask: o.ask, id });
   if (o.try) out.push({ ...base, try: o.try, id: o.ask ? `${id}b` : id });
   if (o.settled) out.push({ ...base, settled: o.settled });
-  if (o.new) out.push({ ...base, new: o.new });
   if (o.figure) {
     if (!o.is || !o.unit) throw new Error('--figure: with --is and --unit');
     out.push({ ...base, figure: o.figure, is: number('is'), ...(o.was && { was: number('was') }), unit: o.unit, note: o.note ?? '' });
