@@ -22,7 +22,7 @@ fn inlaySide_(p: vec2f, a: vec2f, b: vec2f) -> vec3f {
   return vec3f(dot(p - a, n), n);
 }
 // The three-cornered plate a place is on: its three sides, two numbers of its own.
-struct Plate_ {
+struct InlayPlate_ {
   a: vec3f,
   b: vec3f,
   c: vec3f,
@@ -33,7 +33,7 @@ fn inlayCorner_(i: vec2f) -> vec2f {
   return (i + 0.24 * (2.0 * inlayHash_(i) - 1.0)) * vec2f(0.66, 0.40);
 }
 // Each square is cut from corner to corner, one way or the other.
-fn inlayPlate_(p: vec2f) -> Plate_ {
+fn inlayPlate_(p: vec2f) -> InlayPlate_ {
   let i: vec2f = floor(p / vec2f(0.66, 0.40));
   for (var k: i32 = 0; k < 9; k++) {
     let g: vec2f = i + vec2f(f32(k % 3 - 1), f32(k / 3 - 1));
@@ -45,16 +45,16 @@ fn inlayPlate_(p: vec2f) -> Plate_ {
     let rising: bool = own.x < 0.5;
     let q: vec2f = select(d, c, rising);
     let r: vec2f = select(b, a, rising);
-    let one: Plate_ = Plate_(inlaySide_(p, a, b), inlaySide_(p, b, q), inlaySide_(p, q, a), fract(own * 7.31));
+    let one: InlayPlate_ = InlayPlate_(inlaySide_(p, a, b), inlaySide_(p, b, q), inlaySide_(p, q, a), fract(own * 7.31));
     if (min(one.a.x, min(one.b.x, one.c.x)) >= 0.0) {
       return one;
     }
-    let other: Plate_ = Plate_(inlaySide_(p, r, c), inlaySide_(p, c, d), inlaySide_(p, d, r), fract(own * 13.7));
+    let other: InlayPlate_ = InlayPlate_(inlaySide_(p, r, c), inlaySide_(p, c, d), inlaySide_(p, d, r), fract(own * 13.7));
     if (min(other.a.x, min(other.b.x, other.c.x)) >= 0.0) {
       return other;
     }
   }
-  return Plate_(vec3f(0.0, 1.0, 0.0), vec3f(0.0, 1.0, 0.0), vec3f(0.0, 1.0, 0.0), vec2f(0.5));
+  return InlayPlate_(vec3f(0.0, 1.0, 0.0), vec3f(0.0, 1.0, 0.0), vec3f(0.0, 1.0, 0.0), vec2f(0.5));
 }
 // A groove so wide, m, its border so far off; no thinner than a pixel, but then as much fainter.
 fn grooved_(far: f32, wide: f32, px: f32) -> f32 {
@@ -64,7 +64,7 @@ fn grooved_(far: f32, wide: f32, px: f32) -> f32 {
 // Three-cornered plates parted by grooves; most are cut again by finer strokes, straight along one of their sides or one plate within another.
 fn inlay_(l: vec2f, px: f32) -> Inlay_ {
   let p: vec2f = vec2f(0.94 * l.x + 0.34 * l.y, 0.94 * l.y - 0.34 * l.x);
-  let a: Plate_ = inlayPlate_(p);
+  let a: InlayPlate_ = inlayPlate_(p);
   var side: vec3f = a.a;
   if (a.b.x < side.x) {
     side = a.b;
