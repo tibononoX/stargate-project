@@ -118,7 +118,7 @@ need no second writing.
 A map takes 160 ms where it took 2,200: room for passes over the whole planet. Water that carries soil down and lays it in valleys, fans and deltas; slopes that slide past their angle; ice that widens valleys. **Aim: a map under 500 ms.**
 Before 8, for the gullies follow its valleys. It moves every world: free while the game is in development.
 
-**Researched on 2026-12-26, step by step: [25](25-erosion.md)**, which goes before the lines above where they differ: most of what they name is in the game since; what is lacking is the land graded to its great rivers. Six steps (ER0 to ER5), what each touches, the figures with their sources; agreed by the owner on 2026-12-27, but for a finer map, which they asked about.
+**Researched on 2026-12-26, step by step: [25](25-erosion.md)**, which goes before the lines above where they differ: most of what they name is in the game since; what is lacking is the land graded to its great rivers. Six steps (ER0 to ER5), what each touches, the figures with their sources; agreed by the owner on 2026-12-27, on the map as fine as it is.
 
 ### 10. New kinds of ground
 
