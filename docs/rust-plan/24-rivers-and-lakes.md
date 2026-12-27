@@ -1,6 +1,6 @@
 # Rivers and lakes
 
-**Researched on 2026-12-26, asked for by the owner that day ("how we make them right now, what's wrong with them, and what to do to improve them by a lot (for ex, I saw rivers going uphill and downhill then uphill again, not good)"). Agreed by the owner the same day ("Yes, plan approved"), its four choices as advised. Begun the same day on the owner's word ("Have a session start the river and lakes plan"), by World - Rivers and lakes: RW1, RW2 and RW3 are built. RW4 to RW9 go on in their order on the owner's word that evening ("any sessions can continue their work and the next step of their plans until I come back in the morning", passed on by Stargate Galaxy): RW4 is next. A choice of the owner's that is easily undone is taken as advised and written here; any other waits.**
+**Researched on 2026-12-26, asked for by the owner that day ("how we make them right now, what's wrong with them, and what to do to improve them by a lot (for ex, I saw rivers going uphill and downhill then uphill again, not good)"). Agreed by the owner the same day ("Yes, plan approved"), its four choices as advised. Begun the same day on the owner's word ("Have a session start the river and lakes plan"), by World - Rivers and lakes: RW1 to RW4 are built. RW5 to RW9 go on in their order on the owner's word that evening ("any sessions can continue their work and the next step of their plans until I come back in the morning", passed on by Stargate Galaxy): RW4 is next. A choice of the owner's that is easily undone is taken as advised and written here; any other waits.**
 
 By Doc - High Intensity. Read in the Rust code, measured once with no window, the rest looked up. Three parts, and what was built:
 
@@ -21,10 +21,10 @@ By Doc - High Intensity. Read in the Rust code, measured once with no window, th
 
 | | Step | Hours |
 |---|---|---|
-| RW1 | **The water on its own line**: no river climbs. **Built** on 2026-12-26 ([how](24-rivers-and-lakes/04-what-was-built.md)) | 10 to 16 |
+| RW1 | **The water on its own line**: no river climbs. **Built** on 2026-12-26 and 27 ([how](24-rivers-and-lakes/04-what-was-built.md)) | 10 to 16 |
 | RW2 | **No river up a dry hollow**: a closed lake's rivers run down to it. **Built** on 2026-12-26 ([how](24-rivers-and-lakes/04-what-was-built.md)) | 3 to 5 |
 | RW3 | **A river tells how it runs**: fall, speed, distance along, the inside of a bend. **Built** on 2026-12-26 ([how](24-rivers-and-lakes/04-what-was-built.md)) | 5 to 8 |
-| RW4 | **The water runs**: ripples downstream, white where steep | 10 to 16 |
+| RW4 | **The water runs**: ripples downstream, white where steep. **Built** on 2026-12-26 and 27 ([how](24-rivers-and-lakes/04-what-was-built.md)) | 10 to 16 |
 | RW5 | **Rapids and falls** | 12 to 20 |
 | RW6 | **A lake's shore is the land's**, its way out at its rim's lowest | 8 to 14 |
 | RW7 | **Small lakes of every kind** | 8 to 12 |
@@ -36,7 +36,7 @@ What each shows, touches and how it is checked: [part 3](24-rivers-and-lakes/03-
 ## The owner's choices, settled on 2026-12-26
 
 1. **Way A, RW1 first**, then RW2. The word to build was given on 2026-12-26.
-2. **The water runs (RW4) as part of the water's remaking**, from the numbers RW3 gives. That remaking has no page of its own yet: until it has, RW4 is counted here.
+2. **The water runs (RW4) as part of the water's remaking**, from the numbers RW3 gives. That remaking has no page of its own yet: until it has, RW4 is counted here, and so it was built here on 2026-12-26.
 3. **White water and its sound first (RW5)**, true falls after, only at the few places they belong.
 4. **The year (RW8) and wider bends (RW9): yes, last.** So the order is RW1, RW2, RW3, RW4, RW5, RW6, RW7, RW8, RW9.
 
