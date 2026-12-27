@@ -3,8 +3,8 @@
 use super::{Cut, End, Flowers, Form, Head, Herbs, Law, Ranges};
 use crate::flora::V3;
 
-/// The thirty-six, by name, as a viewer asks for them.
-pub const FORMS: [(&str, Form); 36] = [
+/// The forty-four, by name, as a viewer asks for them.
+pub const FORMS: [(&str, Form); 44] = [
     ("vase", Form::Vase),
     ("shuttlecock", Form::Shuttlecock),
     ("tongue", Form::Tongue),
@@ -41,6 +41,14 @@ pub const FORMS: [(&str, Form); 36] = [
     ("cotton", Form::Cotton),
     ("feather", Form::Feather),
     ("hummock", Form::Hummock),
+    ("lily", Form::Lily),
+    ("tulip", Form::Tulip),
+    ("coneflower", Form::Coneflower),
+    ("marigold", Form::Marigold),
+    ("orchid", Form::Orchid),
+    ("wand", Form::Wand),
+    ("froth", Form::Froth),
+    ("torch", Form::Torch),
 ];
 
 const YELLOW: V3 = [0.92, 0.72, 0.16];
@@ -49,12 +57,20 @@ const STRAW_SEED: V3 = [0.58, 0.5, 0.34];
 const RUSSET: V3 = [0.46, 0.26, 0.13];
 const PALE: V3 = [0.56, 0.48, 0.3];
 const REEDS: V3 = [0.64, 0.56, 0.38];
-const WHITES: &[V3] = &[[0.92, 0.92, 0.87], [0.93, 0.91, 0.82], [0.93, 0.84, 0.86], [0.86, 0.82, 0.4]];
-const DAISIES: &[V3] = &[[0.94, 0.93, 0.9], [0.94, 0.93, 0.9], [0.94, 0.78, 0.18], [0.66, 0.5, 0.82], [0.9, 0.6, 0.72]];
+const WHITES: &[V3] = &[[0.92, 0.92, 0.87], [0.93, 0.91, 0.82], [0.93, 0.84, 0.86], [0.86, 0.82, 0.4], [0.82, 0.62, 0.72]];
+const DAISIES: &[V3] = &[[0.94, 0.93, 0.9], [0.94, 0.93, 0.9], [0.94, 0.78, 0.18], [0.66, 0.5, 0.82], [0.9, 0.6, 0.72], [0.9, 0.42, 0.16], [0.6, 0.62, 0.9]];
 const ROSES: &[V3] = &[[0.88, 0.5, 0.68], [0.76, 0.42, 0.66], [0.92, 0.9, 0.84], [0.56, 0.5, 0.84], [0.93, 0.8, 0.3]];
 const PURPLES: &[V3] = &[[0.66, 0.28, 0.6], [0.56, 0.32, 0.72], [0.8, 0.4, 0.62], [0.9, 0.82, 0.4]];
 const SPIRES: &[V3] = &[[0.78, 0.36, 0.62], [0.48, 0.4, 0.82], [0.93, 0.87, 0.6], [0.93, 0.9, 0.86], [0.88, 0.46, 0.4]];
 const BLUES: &[V3] = &[[0.46, 0.46, 0.86], [0.56, 0.4, 0.8], [0.38, 0.5, 0.88], [0.9, 0.9, 0.92]];
+const LILIES: &[V3] = &[[0.95, 0.52, 0.14], [0.95, 0.93, 0.86], [0.9, 0.42, 0.56], [0.94, 0.82, 0.3], [0.78, 0.16, 0.12], [0.86, 0.6, 0.78]];
+const TULIPS: &[V3] = &[[0.84, 0.14, 0.12], [0.95, 0.8, 0.2], [0.94, 0.92, 0.86], [0.62, 0.36, 0.76], [0.92, 0.5, 0.62], [0.44, 0.08, 0.2]];
+const CONES: &[V3] = &[[0.82, 0.4, 0.62], [0.95, 0.76, 0.14], [0.9, 0.44, 0.2], [0.93, 0.91, 0.85], [0.62, 0.16, 0.14]];
+const MARIGOLDS: &[V3] = &[[0.95, 0.6, 0.1], [0.95, 0.82, 0.2], [0.92, 0.55, 0.7], [0.8, 0.18, 0.2], [0.94, 0.92, 0.87], [0.7, 0.4, 0.72]];
+const ORCHIDS: &[V3] = &[[0.8, 0.36, 0.7], [0.93, 0.91, 0.88], [0.92, 0.82, 0.32], [0.62, 0.7, 0.3], [0.56, 0.3, 0.66], [0.9, 0.5, 0.3]];
+const WANDS: &[V3] = &[[0.3, 0.3, 0.82], [0.52, 0.34, 0.8], [0.84, 0.42, 0.62], [0.93, 0.91, 0.86], [0.42, 0.56, 0.9], [0.9, 0.46, 0.4]];
+const FROTHS: &[V3] = &[[0.93, 0.9, 0.78], [0.92, 0.76, 0.16], [0.88, 0.5, 0.64], [0.72, 0.18, 0.3], [0.74, 0.56, 0.8]];
+const TORCHES: &[V3] = &[[0.9, 0.28, 0.1], [0.88, 0.14, 0.14], [0.94, 0.5, 0.12], [0.9, 0.3, 0.42]];
 /// A lance, uncut.
 const LANCE: Cut = Cut { pairs: [0.0; 2], widest: [0.35, 0.6], foot: [0.3, 0.6], deep: [0.0; 2], stalk: [0.0, 0.2], again: [0.0; 2] };
 const NO_FLOWER: Flowers = Flowers { head: Head::None, size: [0.0; 2], many: [1.0; 2], rays: [0.0; 2], heart: 0.0, yolk: YELLOW, hues: &[], at: 0.25, share: 0.0, seeds: 0.0, seed: STRAW_SEED };
@@ -571,6 +587,134 @@ pub static RANGES: Herbs = [
         many: [1.0, 1.0],
         leaf: [2.6, 3.4],
         end: End::Keeps,
+        ..PLAIN
+    },
+    // (Lily: after the Turk's cap, the tiger lily and the daylily: 0.4 to 1.4 m, funnels of six petals, 6 to 14 cm across.)
+    Ranges {
+        tall: [0.4, 1.3],
+        wide: [0.6, 1.0],
+        many: [2.0, 4.0],
+        leaves: [6.0, 9.0],
+        leaf: [0.3, 0.45],
+        slim: [0.05, 0.09],
+        lift: [1.2, 0.5],
+        droop: 0.7,
+        stems: [1.0, 3.0],
+        flowers: Flowers { head: Head::Petals, size: [0.07, 0.14], many: [1.0, 3.0], rays: [6.0, 6.0], heart: 0.0, yolk: [0.72, 0.3, 0.08], hues: LILIES, at: 0.25, share: 0.9, seeds: 0.3, seed: STRAW_SEED },
+        law: Law::Floor,
+        reach: 16.0,
+        ..PLAIN
+    },
+    // (Tulip: after the tulip and the crocus: 8 to 50 cm, one closed cup of 3 to 8 cm a stem, early in the year.)
+    Ranges {
+        tall: [0.08, 0.5],
+        wide: [1.0, 1.8],
+        many: [5.0, 7.0],
+        leaves: [3.0, 5.0],
+        leaf: [0.6, 0.85],
+        slim: [0.05, 0.1],
+        lift: [1.35, 0.8],
+        droop: 0.4,
+        stems: [2.0, 3.0],
+        flowers: Flowers { head: Head::Petals, size: [0.035, 0.08], many: [1.0, 1.0], rays: [6.0, 6.0], heart: 0.0, yolk: YELLOW, hues: TULIPS, at: 0.1, share: 0.9, seeds: 0.2, seed: STRAW_SEED },
+        reach: 16.0,
+        ..PLAIN
+    },
+    // (Coneflower: after the purple coneflower and the rudbeckia: 0.4 to 1.2 m, 8 to 14 hanging petals, heads of 5 to 11 cm.)
+    Ranges {
+        tall: [0.35, 1.2],
+        wide: [0.7, 1.2],
+        many: [3.0, 4.0],
+        leaves: [6.0, 9.0],
+        leaf: [0.22, 0.36],
+        slim: [0.14, 0.24],
+        lift: [0.9, 0.25],
+        droop: 0.6,
+        stems: [2.0, 3.0],
+        flowers: Flowers { head: Head::Petals, size: [0.05, 0.11], many: [1.0, 1.5], rays: [8.0, 13.0], heart: 0.4, yolk: [0.36, 0.17, 0.08], hues: CONES, at: 0.32, share: 0.9, seeds: 0.6, seed: [0.3, 0.2, 0.12] },
+        reach: 16.0,
+        ..PLAIN
+    },
+    // (Marigold: after the marigold, the peony and the hawkweeds: 0.15 to 0.9 m, full heads of 3 to 12 cm.)
+    Ranges {
+        tall: [0.15, 0.85],
+        wide: [0.9, 1.6],
+        many: [3.0, 5.0],
+        leaves: [6.0, 9.0],
+        leaf: [0.24, 0.42],
+        slim: [0.14, 0.28],
+        lift: [0.9, 0.25],
+        droop: 0.6,
+        stems: [3.0, 4.0],
+        cut: Cut { pairs: [3.0, 8.0], widest: [0.4, 0.7], foot: [0.3, 0.7], deep: [0.4, 0.95], stalk: [0.05, 0.3], again: [0.0, 0.5] },
+        flowers: Flowers { head: Head::Double, size: [0.035, 0.11], many: [1.0, 1.5], rays: [9.0, 22.0], heart: 0.14, yolk: YELLOW, hues: MARIGOLDS, at: 0.29, share: 0.9, seeds: 0.4, seed: STRAW_SEED },
+        reach: 16.0,
+        ..PLAIN
+    },
+    // (Orchid: after the wild orchids and the moth orchid: 0.15 to 0.8 m, 5 to 12 faces of 2 to 7 cm on an arch.)
+    Ranges {
+        tall: [0.18, 0.8],
+        wide: [0.6, 1.0],
+        many: [2.0, 4.0],
+        leaves: [4.0, 6.0],
+        leaf: [0.4, 0.6],
+        slim: [0.1, 0.18],
+        lift: [1.0, 0.2],
+        droop: 0.8,
+        stems: [1.0, 3.0],
+        flowers: Flowers { head: Head::Face, size: [0.025, 0.07], many: [1.0, 1.0], rays: [5.0, 11.0], heart: 0.0, yolk: YELLOW, hues: ORCHIDS, at: 0.18, share: 0.9, seeds: 0.2, seed: STRAW_SEED },
+        law: Law::Floor,
+        reach: 16.0,
+        ..PLAIN
+    },
+    // (Wand: after the larkspur, the gladiolus and the willowherb: 0.5 to 2 m, 10 to 20 flowers of 2 to 6 cm round its upper half.)
+    Ranges {
+        tall: [0.5, 1.9],
+        wide: [0.4, 0.8],
+        many: [2.0, 4.0],
+        leaves: [6.0, 9.0],
+        leaf: [0.2, 0.34],
+        slim: [0.14, 0.32],
+        lift: [1.0, 0.3],
+        droop: 0.6,
+        stems: [2.0, 3.0],
+        cut: Cut { pairs: [0.0, 5.0], widest: [0.3, 0.6], foot: [0.4, 0.8], deep: [0.3, 0.9], stalk: [0.1, 0.3], again: [0.0, 0.4] },
+        flowers: Flowers { head: Head::Face, size: [0.03, 0.065], many: [1.0, 1.0], rays: [11.0, 20.0], heart: 0.0, yolk: YELLOW, hues: WANDS, at: 0.27, share: 0.9, seeds: 0.4, seed: STRAW_SEED },
+        reach: 16.0,
+        ..PLAIN
+    },
+    // (Froth: after the meadowsweet, the astilbe and the goldenrod: 0.4 to 1.5 m, plumes of 10 to 30 cm.)
+    Ranges {
+        tall: [0.4, 1.5],
+        wide: [0.6, 1.0],
+        many: [3.0, 4.0],
+        leaves: [5.0, 8.0],
+        leaf: [0.24, 0.36],
+        slim: [0.2, 0.32],
+        lift: [1.0, 0.3],
+        droop: 0.7,
+        stems: [3.0, 4.0],
+        cut: Cut { pairs: [4.0, 8.0], widest: [0.2, 0.45], foot: [0.6, 0.9], deep: [0.8, 1.0], stalk: [0.15, 0.35], again: [0.3, 1.0] },
+        flowers: Flowers { head: Head::Froth, size: [0.12, 0.32], many: [1.0, 2.5], rays: [0.0, 0.0], heart: 0.0, yolk: YELLOW, hues: FROTHS, at: 0.3, share: 0.9, seeds: 0.7, seed: [0.6, 0.46, 0.3] },
+        reach: 16.0,
+        ..PLAIN
+    },
+    // (Torch: after the torch lily and the torch ginger: 0.5 to 1.8 m, one great spike of 10 to 30 cm a stem, over straps.)
+    Ranges {
+        tall: [0.5, 1.7],
+        wide: [0.5, 0.8],
+        many: [2.0, 3.0],
+        leaves: [9.0, 13.0],
+        leaf: [0.55, 0.75],
+        slim: [0.03, 0.06],
+        lift: [1.4, 0.8],
+        droop: 0.9,
+        stems: [2.0, 3.0],
+        cut: Cut { pairs: [0.0; 2], widest: [0.2, 0.4], foot: [0.8, 1.0], deep: [0.0; 2], stalk: [0.0; 2], again: [0.0; 2] },
+        flowers: Flowers { head: Head::Torch, size: [0.1, 0.28], many: [1.0, 1.0], rays: [0.0, 0.0], heart: 0.0, yolk: YELLOW, hues: TORCHES, at: 0.28, share: 0.9, seeds: 0.3, seed: STRAW_SEED },
+        end: End::Keeps,
+        law: Law::Floor,
+        reach: 16.0,
         ..PLAIN
     },
 ];

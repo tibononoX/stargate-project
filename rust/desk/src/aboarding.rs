@@ -1,6 +1,7 @@
 //! Play at the parked jumper (`boarding.rs`): each beat its ramp, door and lamps on; the use key on what one looks at in it (any of its seats sat
 //! down in, the ramp or the door sent the other way); sitting down over `SIT` seconds, then seated in it, its pilot only in the cockpit's front
 //! two (`flies_from`); up from the seat, standing where one sat.
+use forms::jumper::told::Parked;
 use sim::beat::{Asked, LEAVE, RAMP, USE};
 use sim::seated::{SIT, Stood, flies_from, pilot, places, seat_of, stood_up};
 use sim::ship::STANDS;
@@ -23,6 +24,13 @@ impl crate::flown::Flown {
         // (Seated, the view is told on the chart already: `Piloting::eye_from`.)
         (eye, if self.seated { way } else { self.walking.way(way) })
     }
+    /// Where the jumper stands, one's eyes and the way they look, for what of it one uses: aboard on foot in its own frame, whatever the chart does under it as it
+    /// flies; else on the chart.
+    pub(crate) fn looks_in(&self) -> Option<(Parked, [f64; 3], [f64; 3])> {
+        let ship = self.ship.as_ref()?;
+        let own = if self.seated { None } else { self.walking.own_looks(looks(&self.at, &self.over.under.chart, self.over.radius()).1) };
+        own.or_else(|| Some(self.looks()).map(|(eye, way)| (parked_of(&ship.flying.ship), eye, way)))
+    }
     /// Which way round one looks on the chart, as `At::yaw`.
     pub(crate) fn yaw(&self) -> f64 {
         let way = self.looks().1;
@@ -35,9 +43,9 @@ impl crate::flown::Flown {
     /// What the use key would do to what one on foot looks at in the jumper, for the key hints: none away from it, or as one sits down.
     pub fn use_says(&self) -> Option<&'static str> {
         let (ship, boarding) = (self.ship.as_ref()?, self.boarding.as_ref()?);
-        let (eye, way) = self.looks();
+        let eye = self.looks().0;
         let near = self.walks && !self.seated && boarding.sitting.is_none() && ship.off([eye[0], eye[2]]) < NEAR;
-        near.then(|| boarding.says(&ship.flying.ship, eye, way)).flatten()
+        near.then(|| boarding.says(self.looks_in()?)).flatten()
     }
     /// Whether its ramp waits to be asked for again before it goes down, off the ground; and what to warn of where its HUD does not (on foot, from
     /// outside).
@@ -66,7 +74,7 @@ impl crate::flown::Flown {
             self.boarding = Some(Boarding::with(solid));
         }
         let (Some(ship), chart, r) = (&self.ship, self.over.under.chart, self.over.radius()) else { return true };
-        let (eye, way) = self.looks();
+        let (way, looked) = (self.looks().1, self.looks_in());
         let b = ship.flying.ship;
         let Some(boarding) = self.boarding.as_mut() else { return true };
         if boarding.lowers() {
@@ -130,7 +138,7 @@ impl crate::flown::Flown {
             return true;
         }
         // (Any of its places, as today's.)
-        if let Some(k) = boarding.used(&b, eye, way, eye) {
+        if let Some(k) = looked.and_then(|l| boarding.used(&b, l)) {
             let own = self.walking.aboard(&parked_of(&b)).own;
             let seat = seat_of(&places()[k], &own, STANDS, 1.0, [0.0; 2]);
             let from = self.walking.stood_at().unwrap_or(Stood { at: seat.at, hold: seat.hold, feet: seat.feet });

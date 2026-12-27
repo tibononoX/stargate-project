@@ -7,7 +7,7 @@ use crate::environment::{day_phase, west_is_right};
 use crate::light::V3;
 use crate::moons::{EARTH_SUNS, MoonSurface};
 use crate::sky::SUN_RADIUS_AU;
-use crate::vec3::{Vec3, add3, cross3, dot3, length3, scale3, sub3, unit3};
+use crate::vec3::{Vec3, add3, cross3, dot3, length3, orbit_at, scale3, sub3, unit3};
 use crate::{MINUTE, RAD, TURN};
 
 /// What a moon goes round: the seat, one of `Heavens::planets`, the seat's giant.
@@ -119,7 +119,38 @@ impl There<'_> {
     }
 }
 
+/// A body's way round what it goes round, in the ways of the land it is seen from, m: its middle, from that world's; to its nearest point and a quarter of a round
+/// on; half its length; how oval.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WayRound {
+    pub mid: V3,
+    pub p: V3,
+    pub q: V3,
+    pub long: f64,
+    pub e: f64,
+}
+impl WayRound {
+    /// So far round from its nearest point.
+    pub fn at(&self, angle: f64) -> V3 {
+        add3(self.mid, orbit_at(self.long, self.e, self.p, self.q, angle))
+    }
+}
 impl SkySystem {
+    /// The way a body goes, which is `at` there at `time` (`h`: the sky then): laid through where it is, by what moves it, the gate's world's moons by its sky. None of
+    /// one that goes round nothing.
+    pub fn way_round(&self, body: usize, at: V3, h: &Heavens, time: f64) -> Option<WayRound> {
+        let land = |v: Vec3| h.axes.map(|a| dot3(v, a));
+        // (Its sky's own from the gate and from any other body; from its world sat on as a planet, the map's, as `own_moons` has them.)
+        if let Some(m) = self.moons.iter().find(|m| m.body == body && (self.from_gate || self.me != self.gate)) {
+            let days = time / (self.map.env.day.minutes * MINUTE) + self.map.env.day.offset;
+            let sun = unit3(sub3(*h.places.get(self.star)?, *h.places.get(self.gate)?));
+            let way = self.sky_moon_at(m, days, sun).1;
+            let p = land(way);
+            return Some(WayRound { mid: sub3(at, scale3(p, m.distance)), p, q: land(cross3(m.axis, way)), long: m.distance, e: 0.0 });
+        }
+        let o = self.map.bodies.get(body)?.orbit.as_ref()?;
+        Some(WayRound { mid: sub3(at, scale3(land(o.place(time)), AU_M)), p: land(o.p), q: land(o.q), long: o.distance * AU_M, e: o.e })
+    }
     /// As far round from the sun, in its own plane, as the gate's sky has it: that, and the way there.
     fn sky_moon_at(&self, m: &SkyMoon, days: f64, sun: Vec3) -> (f64, Vec3) {
         let turned = days / m.period + m.offset;

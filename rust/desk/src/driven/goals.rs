@@ -223,10 +223,10 @@ impl Going {
                         Some(then) => Ok(then),
                         None => self.toward(f, thing, now),
                     },
-                    Thing::Part(part) => {
-                        let is = goes(f, part)?;
+                    Thing::Part(_) | Thing::Hull(_) => {
+                        let is = goes(f, thing)?;
                         let want = *self.want.get_or_insert(1.0 - is[1]);
-                        Ok(self.opened(f, part, want, now)?.unwrap_or(Then::Done(String::new())))
+                        Ok(self.opened(f, thing, want, now)?.unwrap_or(Then::Done(String::new())))
                     }
                 }
             }
@@ -301,14 +301,14 @@ impl Going {
         }
         let inside = super::round::room(f);
         if inside.is_none()
-            && let Some(then) = self.opened(f, ShipPart::Ramp, 1.0, now)?
+            && let Some(then) = self.opened(f, Thing::Part(ShipPart::Ramp), 1.0, now)?
         {
             return Ok(then);
         }
         // (The door between its rooms, where the seat is in the other.)
         let cockpit = k < 4;
         if (inside == Some("in its cockpit")) != cockpit
-            && let Some(then) = self.opened(f, ShipPart::Door, 1.0, now)?
+            && let Some(then) = self.opened(f, Thing::Part(ShipPart::Door), 1.0, now)?
         {
             return Ok(then);
         }
@@ -316,16 +316,16 @@ impl Going {
     }
 
     /// The ramp or the door made to be so (1: down, open), and waited for till it is still; none: it is.
-    fn opened(&mut self, f: &mut Flown, part: ShipPart, want: f64, now: f64) -> Result<Option<Then>, String> {
-        let [at, to] = goes(f, part)?;
+    fn opened(&mut self, f: &mut Flown, thing: Thing, want: f64, now: f64) -> Result<Option<Then>, String> {
+        let [at, to] = goes(f, thing)?;
         if (to - want).abs() > 0.5 {
             if let Some(then) = self.on_foot(f, now)? {
                 return Ok(Some(then));
             }
-            return self.toward(f, Thing::Part(part), now).map(Some);
+            return self.toward(f, thing, now).map(Some);
         }
         // (To the last hair: till it is at rest its ramp is a plate on its way, which one walks onto nowhere.)
-        Ok((at != to).then_some(Then::Wait(if part == ShipPart::Ramp { "waiting for the ramp" } else { "waiting for the door" }, MOVES)))
+        Ok((at != to).then_some(Then::Wait(if thing == Thing::Part(ShipPart::Ramp) { "waiting for the ramp" } else { "waiting for the door" }, MOVES)))
     }
 
     /// To where the use key acts on it, then turned to it.
@@ -340,7 +340,7 @@ impl Going {
         }
         // (Aboard, with its ramp up: said so, not what hull is in the way.)
         let from_out = matches!(thing, Thing::Part(ShipPart::Door | ShipPart::Place(_))) && super::round::room(f).is_none();
-        let up = goes(f, ShipPart::Ramp).is_ok_and(|r| r[0] < 0.99);
+        let up = goes(f, Thing::Part(ShipPart::Ramp)).is_ok_and(|r| r[0] < 0.99);
         match Walk::to(f, thing) {
             Ok(walk) => Ok(Then::Do(Step::Walk(Box::new(walk)))),
             Err(e) if from_out && up => Err(format!("{e}: the ramp is up (sit lowers it by itself, or use \"the ramp\")")),
@@ -409,16 +409,20 @@ pub(super) fn code(k: &binds::Key) -> Result<KeyCode, String> {
 pub fn name(t: Thing) -> String {
     match t {
         Thing::Part(p) => named(p),
+        Thing::Hull(p) => super::things::named_hull(p).into(),
         Thing::Dhd => "its DHD".into(),
         Thing::Dial(Spot::Dome) => "the DHD's dome".into(),
         Thing::Dial(Spot::Key(_)) => "a symbol of the DHD".into(),
         Thing::Gate => "the gate".into(),
     }
 }
-/// How far the ramp or the door is on its way, and where it goes.
-fn goes(f: &Flown, part: ShipPart) -> Result<[f64; 2], String> {
+/// How far the ramp or a door is on its way, and where it goes.
+fn goes(f: &Flown, thing: Thing) -> Result<[f64; 2], String> {
+    if let Thing::Hull(part) = thing {
+        return Ok(f.landed_here().ok_or("no Tel'tak here, or it is not there yet")?.1.goes(part));
+    }
     let [ramp, door] = f.boarding.as_ref().ok_or("no jumper here, or it is not there yet")?.goes();
-    Ok(if part == ShipPart::Ramp { ramp } else { door })
+    Ok(if thing == Thing::Part(ShipPart::Ramp) { ramp } else { door })
 }
 
 /// The view turned a frame's worth to what is looked at: whether the use key acts on it now. (`k`: which of its places is tried; another once this one
@@ -461,6 +465,7 @@ pub(super) fn eased(to: [f64; 2], each: [f64; 2], dt: f64) -> [f64; 2] {
 fn acts_now(f: &Flown, thing: Thing) -> bool {
     match thing {
         Thing::Part(part) => super::round::looked(f).is_some_and(|(p, off)| p == part && off <= REACH),
+        Thing::Hull(part) => f.landed_used() == Some(part),
         Thing::Dhd => super::round::use_key(f).is_some_and(|(_, does, _)| ["open the address book", "press the DHD's dome", "use the DHD"].contains(&does.as_str())),
         Thing::Dial(part) => super::round::aimed(f) == Some(Some(part)),
         Thing::Gate => true,

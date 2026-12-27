@@ -142,4 +142,4 @@ pub fn room(block: &World_, kind: usize) -> Option<f64> {
     Some(f64::from(block.herbKinds_[2 * row(block, kind)?].z))
 }
 /// (The laws' numbers, as the rules read them: herbPlaces.wgsl `herbKept_`.)
-const _: () = assert!(Law::Creeps as u8 == 1 && Law::Dry as u8 == 2 && Law::Deep as u8 == 3 && Law::Bracken as u8 == 4);
+const _: () = assert!(Law::Creeps as u8 == 1 && Law::Dry as u8 == 2 && Law::Deep as u8 == 3 && Law::Bracken as u8 == 4 && Law::Floor as u8 == 5);

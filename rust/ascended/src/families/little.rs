@@ -26,6 +26,10 @@ pub trait Little: Clone + Send + 'static {
     fn itself(&self) -> Option<usize> {
         None
     }
+    /// How light the nth of twelve is among its kind (`ShownThing::light`).
+    fn light(&self, _nth: usize) -> f64 {
+        1.0
+    }
     /// These on the card past the world's own.
     fn show(kinds: Vec<Self>, flown: &mut Flown);
 }
@@ -145,7 +149,7 @@ impl<K: Little> Stand<K> {
             // (The land's height where it stands; none till its squares are there: asked again next frame.)
             let Some(foot) = crate::stood::land_at(&view.flown, reader, place) else { return };
             let model = if matches!(shown, Show::One | Show::Side | Show::Looks) { self.kinds[k].itself() } else { None };
-            things.push(ShownThing { kind: at + k, at: place, foot, size, turn, model, south });
+            things.push(ShownThing { kind: at + k, at: place, foot, size, turn, model, south, light: self.kinds[k].light(things.len()) });
             (reach, tallest) = (reach.max(x.hypot(z) + 0.5 * self.kinds[k].across(size)), tallest.max(self.kinds[k].high(size)));
         }
         view.flown.show_things(&things);

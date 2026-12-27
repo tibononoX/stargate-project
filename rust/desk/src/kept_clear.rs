@@ -59,7 +59,7 @@ fn solids(s: &Stands, out: &mut Vec<Solid>) {
 impl Keeps {
     /// A frame on: a share of what stands about them told anew; all of it let go past `LOW`. `gate`: how high its ring's middle and its DHD's foot are, on
     /// its own chart.
-    pub fn told(&mut self, p: &world::worlds::Placed, chart: &Chart, forest: &crate::forest::Forest, a: &About, gate: Option<(f64, Option<f64>)>) {
+    pub fn told(&mut self, p: &world::worlds::Placed, chart: &Chart, forest: &crate::forest::Forest, a: &About, (gate, hull): (Option<(f64, Option<f64>)>, crate::stops::Hull<'_>)) {
         if self.chart.as_ref() != Some(chart) || a.high > LOW {
             self.near.iter_mut().for_each(Vec::clear);
             self.chart = Some(*chart);
@@ -81,8 +81,9 @@ impl Keeps {
                 solids(&s, list);
             }
         });
-        if self.all.capacity() < SHARES * MOST + 2 {
-            self.all.reserve(SHARES * MOST + 2);
+        let most = SHARES * MOST + 2 + hull.map_or(0, |h| h.0.posts.len());
+        if self.all.capacity() < most {
+            self.all.reserve(most);
         }
         self.near.iter().for_each(|l| self.all.extend_from_slice(l));
         if let Some((middle, dhd)) = gate {
@@ -90,6 +91,7 @@ impl Keeps {
             self.all.push(Solid::Ring { middle: [0.0, middle, 0.0], way: [0.0, 0.0, 1.0], radii: [BAND.opening * RADIUS, RADIUS], thick: THICK });
             self.all.extend(dhd.map(|y| Solid::Stem { foot: [x, y, z], high: DHD[1], wide: DHD[0] }));
         }
+        self.all.extend(crate::stops::posts(hull).map(|(foot, high, wide)| Solid::Stem { foot, high, wide }));
     }
     /// The eye kept clear of them, a beat on (`Clear::step`).
     pub fn kept(&mut self, from: V3, to: V3, v: V3, dt: f64) -> V3 {
@@ -103,7 +105,8 @@ impl crate::flown::Flown {
         let (chart, r) = (&self.over.under.chart, self.over.radius());
         let at = p.flying.ship.at;
         let gate = self.gated.as_ref().filter(|_| chart.at_gate).map(|g| (g.horizon.centre(), g.dhd_high));
-        c.keeps.told(self.over.place(), chart, &self.forest, &About { at, v: p.goes(r), far: self.outside_far.0, high: p.high.unwrap_or(at[1]) }, gate);
+        let hull = self.landed.here(self.over.place().mapped.facts.which).filter(|_| chart.at_gate).map(|h| (&**h.0, h.2));
+        c.keeps.told(self.over.place(), chart, &self.forest, &About { at, v: p.goes(r), far: self.outside_far.0, high: p.high.unwrap_or(at[1]) }, (gate, hull));
     }
 }
 

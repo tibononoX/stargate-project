@@ -53,6 +53,8 @@ pub struct Game {
     /// How bright its HUD is, of 1; which worlds it names.
     pub hud_light: f32,
     pub world_names: WorldNames,
+    /// Whether the bodies' own orbits are drawn on it, in space.
+    pub orbit_lines: bool,
     pub units: Units,
 }
 /// The view's width at first, degrees: the game's own (`desk`'s `WIDE`, half of it).
@@ -60,7 +62,7 @@ pub const WIDE: f32 = 91.5;
 pub const WIDES: [f32; 2] = [60.0, 110.0];
 impl Default for Game {
     fn default() -> Game {
-        Game { wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, hud_outside: true, on_land: OnLand::All, hud_light: 1.0, world_names: WorldNames::Looked, units: Units::Metres }
+        Game { wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, hud_outside: true, on_land: OnLand::All, hud_light: 1.0, world_names: WorldNames::Looked, orbit_lines: false, units: Units::Metres }
     }
 }
 

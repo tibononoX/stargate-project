@@ -2,7 +2,7 @@
 
 ## Job
 
-The three displays [the jumper's HUD](the-jumpers-hud.md) is asked for: **where to go**, **the jumper**, **what is under it**; how they are called, the cursor
+The three displays [the jumper's HUD](the-jumpers-hud.md) is asked for: **where to go**, **the jumper**, **Reference Body** (what is under it, or what holds it); how they are called, the cursor
 in them, what one picks and marks, what is wrong told before it is asked. As the third round of their mockups has them ([its page and pictures](../../../docs/rust-plan/16-flying-better/06-the-displays.md),
 `displays/mockup.html`), closely (the owner, 2026-12-23: "Build them in the game, and respect closely the mockups"). **Not its job**: the edge and what is always on the glass ([the HUD](the-jumpers-hud.md));
 their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and changed ([screens](screens.md), the Controls page); dialling: the DHD aboard does it by hand
@@ -26,7 +26,7 @@ their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and
 `go::State` (`aim`: where the place kept is, for [the arrival](the-arrival.md)), `go::Near`, `go::Dial`, `marks::Kept`, `heights::Heights`, `heights::Reads`, `ahead::Ahead`, `ship::engine_does`, `under::State` (`holo`: how much of the hover's hologram there is, none over 200 m), `under::Below`, `clear::State`, `clear::reach`, `globe::falls`,
 `point::Point`. `desk::hud_land`: `cover_name`. `desk::hud_signs`, for the whole HUD: `Sign` (`EVERY`, `bits`), `Bit`, `laid`, `why`, `way`. `forms::jumper::lit`: `lit` (the jumper as they draw it: `Lit`), `posed`, `HULL`, `GLASS`, `RAMP`, `PODS`, `PARTS`; `forms::gate::lit`: `lit` (the gate as they draw it), `FRAME`, `RING`, `STONES`, `LAMPS`, `PARTS`.
 
-Door sum: `5780877a`
+Door sum: `c844ef91`
 
 ## In and out
 
@@ -55,13 +55,13 @@ keep a part of them: this world and its moons, the sky's bodies, one's marks. A 
 it is marked gold on the glass and the list goes. One's own marks are kept by world (`marks.rs`), 32 a world, the oldest making room; the key that picks one, held on it, takes it off, the row's foot lit as far as it is held.
 Of marks seen one over another the nearest is named. A mark or a place picked is let go once it is come to (`comes`), its brackets opening from it.
 
-**The jumper's options** (`go/options.rs`, `hud_options.rs`; the owner, 2026-12-27: "Have a new gear icon in the tab menu, it'll list jumper options"): the list's last tab, the gear: ground avoidance, auto-approach, brightness, the names over worlds, the marks on the ground, the HUD from outside. Each row a light, its name, what it is now; the key that picks, or a click, goes to the next. What the one in hand does is told on the screen at the right, called and put away as a place's is (`about::option`). They are here alone, on no page of the menu; kept with the player's settings (`Hud::keep`, `Hud::kept`), whose Game page put back to its defaults leaves them. Over 100 % the light alone grows (`lit_`, `pass/hud.wgsl`).
+**The jumper's options** (`go/options.rs`, `hud_options.rs`; the owner, 2026-12-27: "Have a new gear icon in the tab menu, it'll list jumper options"): the list's last tab, the gear: ground avoidance, auto-approach, brightness, the names over worlds, the bodies' own orbits ([in space](the-jumpers-hud-space.md)), the marks on the ground, the HUD from outside. Each row a light, its name, what it is now; the key that picks, or a click, goes to the next. What the one in hand does is told on the screen at the right, called and put away as a place's is (`about::option`). They are here alone, on no page of the menu; kept with the player's settings (`Hud::keep`, `Hud::kept`), whose Game page put back to its defaults leaves them. Over 100 % the light alone grows (`lit_`, `pass/hud.wgsl`).
 
 **The jumper** (`ship.rs`): its engine, its lights, its ramp, worked from there (each a sign, its ring lit when it is on; the name, the key and what goes with it of the one in hand alone; off the ground the ramp asks to be pressed again: its row has a "?", the warning over the glass, the key hints; on foot and from outside, a toast, `Flown::ramp_warned`); the model from right behind, its nose always ahead, leaning as one steers (`Piloting::steers`; the owner, 2026-12-26; `it_leans_as_one_steers`), its pods, its ramp, its lamps as they are; how hard the throttle pushes, the air outside.
 
-**What is under it** (`under.rs`; the pane behind its words is as wide as they are): seen from nearer or farther by keys of its own (`ZOOM_IN`, `ZOOM_OUT`: Page Up and Down, the pad's + and −; a controller's cross and the mouse's wheel while it is in hand; the owner, 2026-12-26); in flight the land ahead, 5, 20 or 60 km of it (`ahead.rs`: 256 by 256 heights round it, read on the jobs' threads, a square that goes round as it moves), seen along the jumper's nose, its lines lying on the ground and going by with it (`LINES`), the little jumper turned as the true one (`lying.rs`), its scale held still till the land outgrows it; the way it goes across it,
+**Reference Body** (`under.rs`; "What is under it" till the owner, 2026-12-27: "should be renamed "Reference Body" and should display your status around the body you are "captured" by"; the pane behind its words is as wide as they are): seen from nearer or farther by keys of its own (`ZOOM_IN`, `ZOOM_OUT`: Page Up and Down, the pad's + and −; a controller's cross and the mouse's wheel while it is in hand; the owner, 2026-12-26); in flight the land ahead, 5, 20 or 60 km of it (`ahead.rs`: 256 by 256 heights round it, read on the jobs' threads, a square that goes round as it moves), seen along the jumper's nose, its lines lying on the ground and going by with it (`LINES`), the little jumper turned as the true one (`lying.rs`), its scale held still till the land outgrows it; the way it goes across it,
 what it clears or when it meets the ground; looked ahead along it with left and right, that place marked with Enter. It is read with the display away too, so that the ground within 60 s is warned of (where it is met found between two places read, not by the hundred metres), but not what it goes over by itself, [flying low](flying-low.md): within 80 m of the height it keeps over the land, till it is 120 over it, nor is the land near its way red then (`State::kept`). In space the
-world as a ball, its own land and seas, the path over it to scale (`globe.rs`). Hovering, the hologram of the ground is the HUD's own, wider or nearer, with the clear places within 20 m on it, what stands seen through while it is out (`hud_holo::THROUGH`) (`clear.rs`:
+body whose pull holds the jumper, a world, a moon or a star, by the sums that fly it (`hud_in_orbit::By`), its name over what is told: the world it is by as a ball, its own land and seas, another as the list draws it, a star lit from the eye; the path round it to scale (`globe.rs`): one whole line, strongest at the jumper, seen faintly through the ball where that is before it, fading at the display's side with an arrow where it goes on; its lowest a dot, its highest a ring (the owner, 2026-12-27: "more clear to read"). The ball is as small as all of the way needs, but from nearest, the view then from over that way, the jumper on the left; how high, and whether it stays up, comes down or leaves (`told_by`; when, only with no drive on: that slows by itself). Hovering, the hologram of the ground is the HUD's own, wider or nearer, with the clear places within 20 m on it, what stands seen through while it is out (`hud_holo::THROUGH`) (`clear.rs`:
 40 of 361 tried a frame, by the landing's own rule), one taken and guided to. Hovering over 200 m, or its engine off, it shows the land ahead as in flight (`State::mode`), warning of nothing.
 
 **Pointed at** (`point.rs`): flying, the cursor on the land: how far, how high, what covers it; a click marks it. The way is followed to the ground by a job, on the land's true heights.
@@ -99,7 +99,7 @@ points are too many to lay by hand each frame, and hide what is behind them. The
 ## Cost
 
 Room made once: the solids' picture (three corners, 4 samples), 131,072 heights (1 MB), the jobs' own readers of the land (some 6 MB each). A frame of the HUD whole: 0.26 ms with the list out in flight, 0.28 with the jumper too, against 0.20 with none;
-0.43 with the list out in space, against 0.37 (the middle one of twelve, 2026-12-23, timed alone). Not timed: their solids' pass on the card; hovering or flying with what is under it out.
+0.43 with the list out in space, against 0.37 (the middle one of twelve, 2026-12-23, timed alone). Not timed: their solids' pass on the card; hovering or flying with Reference Body out.
 
 ## State
 

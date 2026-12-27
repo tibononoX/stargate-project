@@ -159,7 +159,7 @@ Two rivers ran into another out of nothing, by 21.536 N 23.825 E on world 4, one
 
 **River 295** (world 3000, 37.9052 N 34.9722 W; 33 m up) came down between two great rivers, 545 and 899, that run side by side for some 60 km to one mouth, one 90 m over the other 100 m off it: each had its bed by its own land. Now of two that come into one cell of the map the one stands over the other by no more than a twentieth of what lies between them (`tiles/beds.rs` `side_by_side`, `BESIDE`).
 
-- **Checked**: `no_river_climbs_where_one_did`, that place among them: 0.12 m up at the most in 15.7 km; the meadow's 0.00. Seven river tests, `lakes`, `place`; before the last change (how soon the hidden end is none) `edges`, `shores`, `map`, `numbers`, `rules`, `sky_hours`, `steps` too. No kept answer moved. Looked at in an open copy, before and after, before that last change.
+- **Checked**: `no_river_climbs_where_one_did`, that place among them: 0.12 m up at the most in 15.7 km; the meadow's 0.00. Seven river tests, `lakes`, `place`; before the last change (how soon the hidden end is none) `edges`, `shores`, `map`, `numbers`, `rules`, `sky_hours`, `steps` too. Again on the land come down to its great rivers (rust-plan/25, ER1): 0.03 m and 0.01, none over 0.04; three of the gates' kept places moved, made again. Looked at in an open copy, before and after, and on that land.
 - **Moved with it**: a small lake some 300 m from the meadow is no more; why was not looked into.
 
 **Left**: a brook's first 20 m at its source, 1.2 m up (48.84579 S 35.03757 W, world 3000).

@@ -50,7 +50,9 @@ fn seen((family, k): (&str, usize), seed: u32, s: &Saved) -> (Vec<f32>, String) 
             let has = |m: f64| model.full.chunks_exact(STRIDE).any(|c| (f64::from(c[9]) - m).abs() < 0.5);
             let numbers = h.painted().0;
             let cut = (has(FROND).then(|| numbers[..6].to_vec()), has(WHORL).then(|| numbers[6]), has(HEAD).then(|| numbers[8..].to_vec()));
-            let blooms = looks.map(|l| (h.far(&l) != h.far(&LookNow { bloom: [0.0; 4], fruit: [0.0; 4], ..l })).then_some((l.bloom, l.fruit)));
+            // (Where its pictures hold its heads, what they are told by, not its leaves' colour.)
+            let shows = |l: &LookNow| h.far(l) != h.far(&LookNow { bloom: [0.0; 4], fruit: [0.0; 4], ..*l }) || has(HEAD) && h.bloomed(l).0 < -1.0;
+            let blooms = looks.map(|l| shows(&l).then_some((l.bloom, l.fruit)));
             let leaves = looks.map(|l| (l.tone_a, l.tone_b, l.leaves));
             (model.full, format!("{:?} {cut:?} {blooms:?} {leaves:?} {}", model.bark, h.ranges.stands))
         }

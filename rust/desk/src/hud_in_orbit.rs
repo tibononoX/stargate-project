@@ -5,6 +5,7 @@ use core::f64::consts::{PI, TAU};
 use core::fmt::Write;
 
 use sim::ship::FLIGHT;
+use sim::space::Which;
 
 use crate::hud_edge::{Edged, Laid};
 use crate::hud_painter::{AMBER, Align, BLUE, CYAN, GOLD, GREEN, Ink, PALE, Painter, Pen, WHITE, Words};
@@ -48,6 +49,56 @@ fn cross(a: V3, b: V3) -> V3 {
     [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 }
 
+/// What holds the jumper: the moon that carries it, the body whose pull holds it far out, its sun too, or its world. Where its middle is from its world's; the
+/// jumper from that one, and how it goes as the stars see it (m, m/s; all in the land's ways); its pull; its ground, and where space begins over it, from its middle;
+/// how far it holds, m; how its ground turns, where that is told, and whether it has air.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct By {
+    pub key: Which,
+    pub at: V3,
+    pub p: V3,
+    pub v: V3,
+    pub mu: f64,
+    pub near: [f64; 2],
+    reach: f64,
+    spin: V3,
+    airs: bool,
+}
+impl By {
+    pub fn now(p: &Piloting, radius: f64, sea: Option<f64>) -> Option<By> {
+        let (f, home) = (&p.flying, sim::flying::tops(p.here()?, &FLIGHT).0);
+        let a = f.aloft.as_ref()?;
+        let body = |key| p.bodies().iter().find(|b| b.key == key);
+        // (All of it in the land's ways, as the jumper is kept in them; its speed as the stars have it: by a moon near its world, it has it so already.)
+        let turning = if f.carry.is_some_and(|c| c.share >= 0.5) && f.far.is_none() { [0.0; 3] } else { cross(p.spin(), a.p) };
+        let v = [0, 1, 2].map(|k| a.v[k] + turning[k]);
+        let round = |key, reach: Option<f64>| {
+            let b = body(key)?;
+            let near = [b.radius, b.radius + sim::flying::meets(b, home, &FLIGHT).top];
+            Some(By {
+                key,
+                at: b.at,
+                p: [0, 1, 2].map(|k| a.p[k] - b.at[k]),
+                v,
+                mu: sim::drive::GM_EARTH * b.mass,
+                near,
+                reach: reach.unwrap_or(b.sphere),
+                spin: [0.0; 3],
+                airs: false,
+            })
+        };
+        if let Some(c) = f.carry.as_ref().filter(|c| c.share >= 0.5) {
+            return round(c.key, Some(c.reach));
+        }
+        if let Some(far) = f.far.as_ref().filter(|far| far.of != Which::Home) {
+            return round(far.of, None);
+        }
+        let ground = radius + sea.unwrap_or(0.0);
+        let reach = body(Which::Home).map_or(f64::INFINITY, |b| b.sphere);
+        Some(By { key: Which::Home, at: [0.0; 3], p: a.p, v, mu: p.gravity() * radius * radius, near: [ground, ground + home.top], reach, spin: p.spin(), airs: p.air().is_some() })
+    }
+}
+
 impl Orbit {
     /// From its place and its speed about the middle of what holds it (as the stars see it), that one's pull, its ground and where space begins over it.
     pub fn of(p: V3, v: V3, mu: f64, [ground, air]: [f64; 2]) -> Option<Orbit> {
@@ -64,29 +115,10 @@ impl Orbit {
         let lies = [[0, 1, 2].map(|k| c * up[k] - s * ahead[k]), [0, 1, 2].map(|k| s * up[k] + c * ahead[k])];
         Some(Orbit { ground, air, e: on.hypot(off), l, angle, turns, mu, goes: dot(v, v).sqrt(), mid: [0.0; 3], lies, spin: [0.0; 3], reach: f64::INFINITY, airs: true })
     }
-    /// The jumper's now: round the moon that carries it, the body whose pull holds it far out, or its world.
+    /// The jumper's now, round what holds it.
     pub fn now(p: &Piloting, radius: f64, sea: Option<f64>) -> Option<Orbit> {
-        let (f, home) = (&p.flying, sim::flying::tops(p.here()?, &FLIGHT).0);
-        let a = f.aloft.as_ref()?;
-        let body = |key| p.bodies().iter().find(|b| b.key == key);
-        // (All of it in the land's ways, as the jumper is kept in them; its speed as the stars have it: by a moon near its world, it has it so already.)
-        let turning = if f.carry.is_some_and(|c| c.share >= 0.5) && f.far.is_none() { [0.0; 3] } else { cross(p.spin(), a.p) };
-        let v = [0, 1, 2].map(|k| a.v[k] + turning[k]);
-        let round = |key, reach: Option<f64>| {
-            let b = body(key)?;
-            let near = [b.radius, b.radius + sim::flying::meets(b, home, &FLIGHT).top];
-            let o = Orbit::of([0, 1, 2].map(|k| a.p[k] - b.at[k]), v, sim::drive::GM_EARTH * b.mass, near)?;
-            Some(Orbit { mid: b.at, reach: reach.unwrap_or(b.sphere), airs: false, ..o })
-        };
-        if let Some(c) = f.carry.as_ref().filter(|c| c.share >= 0.5) {
-            return round(c.key, Some(c.reach));
-        }
-        if let Some(far) = f.far.as_ref().filter(|far| far.of != sim::space::Which::Home) {
-            return round(far.of, None);
-        }
-        let ground = radius + sea.unwrap_or(0.0);
-        let reach = body(sim::space::Which::Home).map_or(f64::INFINITY, |b| b.sphere);
-        Orbit::of(a.p, v, p.gravity() * radius * radius, [ground, ground + home.top]).map(|o| Orbit { spin: p.spin(), reach, airs: p.air().is_some(), ..o })
+        let by = By::now(p, radius, sea)?;
+        Orbit::of(by.p, by.v, by.mu, by.near).map(|o| Orbit { mid: by.at, spin: by.spin, reach: by.reach, airs: by.airs, ..o })
     }
     /// The way from its middle so far round from its lowest.
     pub(crate) fn way(&self, angle: f64) -> V3 {
