@@ -18,6 +18,10 @@ var<private> toldRough_: vec3f = vec3f(0.0);
 // How far down a wood's dell or an old tree's pit a place lies, 0 to 1, all of it in an old stream's bed; how much of a fallen tree's mound it is (woodland.wgsl): told with its covers.
 var<private> dell_: f32 = 0.0;
 var<private> knoll_: f32 = 0.0;
+// How much of an old stream's wet bed or of a deep pit; how much of a low damp place, ferns' own; how much of a mound's back.
+fn bedOfWoods_() -> f32 { return smoothstep(0.40, 0.72, dell_); }
+fn dampOfWoods_() -> f32 { return smoothstep(0.17, 0.5, dell_); }
+fn backOfWoods_() -> f32 { return smoothstep(0.2, 0.6, knoll_); }
 
 fn raggedAt(q: vec3f, px: f32) -> f32 {
   ragged_ = 0.0;

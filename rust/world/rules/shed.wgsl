@@ -1,4 +1,4 @@
-//! uses: made/blocks, made/inputs
+//! uses: made/blocks, made/inputs, soils
 
 // What its woods shed (docs/rust-plan/20, part 12), by the covers a place has (`cw0_` to `cw31_`) and the time of year in its half of the planet (`fr.u_shed`, the
 // north's and the south's: world/src/sky/shed.rs): one rule for the leaves laid near and for the floor's colour far off.
@@ -21,7 +21,10 @@ fn shedBy_(firs: f32, north: f32) -> Shed_ {
   let firs_: f32 = now.z * (0.9 * cw3_ + cw4_ * f + 0.4 * cw21_ + 0.3 * cw22_ + 0.9 * cw23_);
   let all: f32 = fall + green + firs_;
   let by: f32 = 1.0 / max(all, 1e-4);
-  return Shed_(min(all, 1.0), by * (fall * now.y + 0.15 * green + firs_ * now.w), by * firs_);
+  // (Few in an old stream's bed and those dark and wet, half as many on a mound's back, where moss is: the same leaves over all of it, a wood's floor had no shape one could see, 2026-12-27.)
+  let bed: f32 = bedOfWoods_();
+  let lies: f32 = (1.0 - 0.72 * bed) * (1.0 - 0.55 * backOfWoods_());
+  return Shed_(min(all, 1.0) * lies, (1.0 - 0.75 * bed) * by * (fall * now.y + 0.15 * green + firs_ * now.w), by * firs_);
 }
 // How much of a cell one covers, the mean: what it comes to where they are smaller than a pixel; four grids of them lie over one another (ground/fallen.wgsl).
 // (Measured on the painted sheet, near against far, 2026-12-24.)
