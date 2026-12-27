@@ -80,19 +80,31 @@ fn stepAt_(k: f32, size: i32) -> f32 {
   return k + 0.55 * one3(vec3i(i32(k), size, 0), 71);
 }
 
-// Its water so high over its sea (at, in steps of that size), its lip so much further up in its middle (bow): how far under that it stands, over 0; how much steeper, of its fall; how much
-// deeper, of its depth. `tall`: how high such a step is, m.
+// How much of its bow a step's lip has: a true fall's all of it, a chute's hardly any. (The water of a chute with a bowed lip climbed its banks, as in half a pipe: the owner, 2026-12-27, "water
+// rising on the side".)
+fn stepBowed_(face: f32) -> f32 {
+  return mix(0.06, 1.0, smoothstep(0.9, 3.0, face));
+}
+
+// Its water so high over its sea (at, in steps of that size), the lips of its true falls so much further up there (bow, in the same, under 0.4): how far under that it stands, over 0; how much
+// steeper, of its fall; how much deeper, of its depth. `tall`: how high such a step is, m.
 fn stepDown_(at: f32, bow: f32, fall: f32, tall: f32, size: i32) -> vec3f {
-  let to: f32 = at - bow;
-  let k: f32 = floor(to);
-  let up: bool = to >= stepAt_(k, size);
-  let foot: f32 = select(stepAt_(k - 1.0, size), stepAt_(k, size), up);
-  let lip: f32 = select(stepAt_(k, size), stepAt_(k + 1.0, size), up);
-  let high: f32 = lip - foot;
-  let face: f32 = high * min(fall / stepFace_(select(k, k + 1.0, up), size, fall, tall), 0.6);
+  // (The step whose lip is over it, or the next; each pool level from bank to bank, wherever its lips are.)
+  var k: f32 = floor(at);
+  var steep: f32 = stepFace_(k, size, fall, tall);
+  var goes: f32 = bow * stepBowed_(steep);
+  if (at >= stepAt_(k, size) + goes) {
+    k += 1.0;
+    steep = stepFace_(k, size, fall, tall);
+    goes = bow * stepBowed_(steep);
+  }
+  let foot: f32 = stepAt_(k - 1.0, size);
+  let high: f32 = stepAt_(k, size) - foot;
+  let lip: f32 = foot + high + goes;
+  let face: f32 = high * min(fall / steep, 0.6);
   // (Over its lip at once, and out level into its pool at its foot.)
-  let t: f32 = clamp((to - lip + face) / face, 0.0, 1.0);
-  let after: f32 = exp_(-4.0 * max(0.0, lip - face - to) / high) * (1.0 - t);
+  let t: f32 = clamp((at - lip + face) / face, 0.0, 1.0);
+  let after: f32 = exp_(-4.0 * max(0.0, lip - face - at) / high) * (1.0 - t);
   return vec3f(at - foot - high * t * t, select(1.6 * after - 1.0, 2.0 * t * high / face - 1.0 + 1.6 * after, t > 0.0), after - 0.4 * t);
 }
 
@@ -154,14 +166,16 @@ fn stepped_(w: Water_, px: f32) -> Water_ {
     let blocks: f32 = r.x / (0.3 * half_ + 0.4);
     let block: f32 = floor(blocks);
     let in_: f32 = smoothstep(0.2, 0.8, blocks - block);
-    let ragged: f32 = 0.16 * mix(one3(vec3i(i32(block), 0, 0), 73), one3(vec3i(i32(block) + 1, 0, 0), 73), in_);
+    let ragged: f32 = mix(one3(vec3i(i32(block), 0, 0), 73), one3(vec3i(i32(block) + 1, 0, 0), 73), in_);
     var got: vec3f = vec3f(0.0);
     for (var k: i32 = 0; k < 2 + fr.u_zero; k++) {
       let high: f32 = STEP_LEAST_ * exp_((first + f32(k)) * log_(STEP_TIMES_));
       // (None the piece cannot hold; and its gorge's walls come up beside it, the further off the deeper.)
       let much: f32 = select(1.0 - next, next, k == 1) * smoothstep(2.0, 5.0, high / (fall * px)) * (1.0 - smoothstep(1.0, min(STEP_REACH_, 7.0 + 2.5 * high), off));
       if (much > 0.0) {
-        got += much * vec3f(high, 1.0, 1.0) * stepDown_(r.z / high, 0.18 * (1.0 - across) + ragged, fall, high, i32(first) + k);
+        // (Neither its bow nor its breaks go further up it than some part of its own width: a brook's water leant from its banks to its middle, as in half a pipe.)
+        let goes: f32 = half_ * fall / high;
+        got += much * vec3f(high, 1.0, 1.0) * stepDown_(r.z / high, min(0.18, 0.5 * goes) * (1.0 - across) + min(0.16, 0.4 * goes) * ragged, fall, high, i32(first) + k);
       }
     }
     // (A braided one's water goes over its gravel by many ways at once.)

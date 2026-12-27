@@ -3,6 +3,7 @@
 //! before the near land is laid on it. No game, no card. `rivers <threads> <seed> <places to begin at>`, 1 GB, a minute.
 //! `rivers <threads> <seed> at <lat,lon> <lat,lon>`: the same from one place to another alone, each step told. `… square <lat,lon>`: a finest square's land and rivers.
 //! `… steep <places>`: how much of its mountains' rivers is as steep as each kind of bed asks, and the widest of each kind.
+//! `… across <lat,lon> …`: the land across the river nearest each place, and along it.
 //! `… lakes`: the forty lakes most water runs to, and where the greatest river of each comes to it.
 mod steep;
 mod walk;
@@ -279,6 +280,15 @@ fn main() -> Told<()> {
     {
         let (lat, lon) = place.split_once(',').ok_or("lat,lon")?;
         square_told(p, seed, aside(way_on_planet(seed, lat.parse()?, lon.parse()?), p.mapped.map.radius_km));
+        return Ok(());
+    }
+    if let [across, places @ ..] = rest
+        && across == "across"
+    {
+        for place in places {
+            let (lat, lon) = place.split_once(',').ok_or("lat,lon")?;
+            steep::across(p, seed, way_on_planet(seed, lat.parse()?, lon.parse()?)).ok_or("no river there")?;
+        }
         return Ok(());
     }
     if let [steep, many] = rest

@@ -109,6 +109,8 @@ fn flowRead_(wide: u32, water: u32, climate: vec2u) {
 // and mixed would be flatter); which turn it is in. Worked out once a pixel.
 const CARRIED_: f32 = 2.5;
 var<private> carriedOn_: array<vec3f, 2>;
+// (Down a rapid for less: there it gathers speed within a few metres, and what rode long on it was wrung into curls.)
+const RUSHED_: f32 = 0.7;
 fn carriedBy_(p: vec2f) {
   // (Not all of it at once, or the whole river was seen to breathe: by two swells some 50 m long, whole in the square.)
   let t: f32 = fr.u_seaWaves.z / CARRIED_ + 0.25 * (sin(p.x * (41.0 * 6.2831853 / SEA_SIDE_)) + sin(p.y * (37.0 * 6.2831853 / SEA_SIDE_))) + 1.0;
@@ -118,6 +120,13 @@ fn carriedBy_(p: vec2f) {
   let both: f32 = 1.0 / length(shown);
   carriedOn_[0] = vec3f(CARRIED_ * (one - 0.5), both * shown.x, floor(t));
   carriedOn_[1] = vec3f(CARRIED_ * (two - 0.5), both * shown.y, floor(t + 0.5) + 0.5);
+}
+// The same down a rapid, the first or the second of the two.
+fn rushedBy_(p: vec2f, second: bool) -> vec3f {
+  let t: f32 = fr.u_seaWaves.z / RUSHED_ + 0.25 * (sin(p.x * (149.0 * 6.2831853 / SEA_SIDE_)) + sin(p.y * (163.0 * 6.2831853 / SEA_SIDE_))) + select(1.0, 1.5, second);
+  let one: f32 = fract(t);
+  let shown: f32 = 1.0 - abs(2.0 * one - 1.0);
+  return vec3f(RUSHED_ * (one - 0.5), shown / length(vec2f(shown, 1.0 - shown)), floor(t) + select(0.0, 0.5, second));
 }
 // How swift it is: how fast by how fast its own waves could run at the most, so deep. Near 1 it breaks.
 fn flowSwift_(fast: f32, deep: f32) -> f32 {
@@ -183,20 +192,32 @@ fn flowSeen_(deep: f32, px: f32) {
     return;
   }
   var streaks: f32 = 0.0;
+  let rush: f32 = smoothstep(0.95, 1.5, swift);
   for (var k: i32 = 0; k < 2 + fr.u_zero; k++) {
+    // (Down a rapid long threads, each read at four places along its way.)
+    if (rush > 0.0) {
+      let by: vec3f = rushedBy_(p, k == 1);
+      let at: vec2f = p - by.x * flow_ + vec2f(23.0, 47.0) * by.z;
+      streaks += 0.7 * rush * by.y * (flowField_(at - 0.35 * way, 4096, 4) + flowField_(at + 0.35 * way, 4096, 4) + flowField_(at - 1.05 * way, 4096, 4) + flowField_(at + 1.05 * way, 4096, 4));
+    }
+    if (rush >= 1.0) {
+      continue;
+    }
     let by: vec3f = carriedOn_[k];
     let at: vec2f = p - by.x * flow_ + vec2f(37.0, 61.0) * by.z;
-    streaks += by.y * (flowField_(at - 0.35 * way, 4096, 2) + flowField_(at + 0.35 * way, 4096, 2));
+    streaks += (1.0 - rush) * by.y * (flowField_(at - 0.35 * way, 4096, 2) + flowField_(at + 0.35 * way, 4096, 2));
     // (By the stronger of the two alone, gone as they are equal.)
     let most: f32 = 1.0 - 4.0 * abs(by.x) / CARRIED_;
     if (fine > 0.0 && most > 0.0) {
       // (Bent by the streaks it lies in, or its cells showed as little squares.)
-      streaks += 0.55 * fine * most * flowField_(at + 0.16 * vec2f(streaks, -streaks) + 0.3 * way.yx * streaks, 16384, 3);
+      streaks += 0.55 * (1.0 - rush) * fine * most * flowField_(at + 0.16 * vec2f(streaks, -streaks) + 0.3 * way.yx * streaks, 16384, 3);
     }
   }
   // (Thin at its edges and thick within: with a hard edge it was paper cut out and laid on it.)
   white += 1.4 * slim * streaks;
-  white_ = mix(cover, smoothstep(edge - 0.8, edge + 1.1, white), broad);
+  // (White all over, it is thick and thin by its threads yet.)
+  let thin: f32 = 1.0 - 0.4 * rush * slim * (1.0 - smoothstep(-1.2, 0.8, streaks));
+  white_ = mix(cover, thin * smoothstep(edge - 0.8, edge + 1.1, white), broad);
 }
 
 // How a river's surface leans at p, m of the sea's square, along its two ways, and the spread of the slopes left to its roughness, as `wavesAt` has the sea's: ripples from some 3 m long
