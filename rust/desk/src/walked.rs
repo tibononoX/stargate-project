@@ -156,6 +156,28 @@ mod tests {
         drop(w);
         fs::remove_dir_all(&at).expect("its own folder");
     }
+    /// What a world full of them costs, told: in a frame (copied for the file), beside it (written), as one comes back (read).
+    #[test]
+    #[ignore = "a timing: in a --timing turn"]
+    fn what_a_full_world_costs() {
+        let at = folder("walked-full");
+        let mut all = Tracks::default();
+        (0..sim::tracks::MOST as u32).for_each(|k| assert!(all.leave(print(k), 6e6)));
+        let file = at.join("full.tracks");
+        let ms = |t: std::time::Instant| t.elapsed().as_secs_f64() * 1000.0;
+        for _ in 0..3 {
+            let t = std::time::Instant::now();
+            let copy = all.clone();
+            let copied = ms(t);
+            put(&file, &copy);
+            let written = ms(t) - copied;
+            let t = std::time::Instant::now();
+            let bytes = fs::read(&file).expect("a file");
+            assert_eq!(Tracks::read(&bytes).map(|t| t.len()), Some(all.len()));
+            println!("{} prints, {} bytes: copied in {copied:.3} ms, written in {written:.2}, read in {:.2}", all.len(), bytes.len(), ms(t));
+        }
+        fs::remove_dir_all(&at).expect("its own folder");
+    }
     /// So many worlds' files are kept, no more; with no folder, nothing is written.
     #[test]
     fn so_many_worlds_and_no_more() {
