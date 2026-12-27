@@ -98,7 +98,7 @@ impl<'a> Land<'a> {
         self.by_it = if so { 0.0 } else { BY_IT };
         self.moved();
     }
-    /// From now on is told what it is asked for (`into_asked`).
+    /// From now on is told what it is asked for (`asked`).
     pub(super) fn afresh(&mut self) {
         self.asked.clear();
     }
@@ -109,9 +109,12 @@ impl<'a> Land<'a> {
     pub(super) fn keep(&mut self, key: TileKey, tile: &TileNumbers) {
         self.kept.entry(key).or_insert_with(|| Arc::new(tile.clone()));
     }
-    /// All that was asked for since `afresh`.
-    pub(super) fn into_asked(self) -> impl Iterator<Item = (TileKey, Arc<TileNumbers>)> {
-        let asked = self.asked;
+    /// Which were asked for since `afresh`.
+    pub(super) fn asked(&mut self) -> HashSet<TileKey> {
+        std::mem::take(&mut self.asked)
+    }
+    /// These of its squares.
+    pub(super) fn into_these(self, asked: HashSet<TileKey>) -> impl Iterator<Item = (TileKey, Arc<TileNumbers>)> {
         self.kept.into_iter().filter(move |t| asked.contains(&t.0))
     }
     /// The gate stands elsewhere, or faces another way: the squares are kept, the land is read again.

@@ -1,4 +1,5 @@
 //! The ground a gate would stand on, judged as it is drawn; the way it is turned there, to the best of what lies round it.
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use base::sums;
@@ -29,7 +30,7 @@ const FAR_BY: u32 = 2;
 /// So many ways out are tried round it, by the land read once as it would lie facing one of them; the best few, so many of them apart, are then read as they would each lie,
 /// by so many rays.
 const TURNS: usize = 72;
-const FEW: usize = 3;
+const FEW: usize = 6;
 const FEWER: Rays = Rays { over: WIDE, many: 24 };
 /// Before a sight chosen already: no more than so many of those ways aside of it, and what is seen from them.
 const ASIDE_BY: usize = 6;
@@ -48,6 +49,13 @@ pub(super) struct Trodden<'a> {
     ground: Ground,
     around: Vec<TileKey>,
 }
+/// A gate turned its best way: its place, what it is worth so, the glade before it, m, and which squares of the land its view was read by.
+struct Turned {
+    place: Place,
+    worth: f64,
+    glade: f64,
+    asked: HashSet<TileKey>,
+}
 impl<'a> Trodden<'a> {
     /// Its world, its gate where its seed draws it, its finest squares made meanwhile with it.
     /// `turns`: it is turned to the best of what lies round it there (`turned`).
@@ -60,9 +68,15 @@ impl<'a> Trodden<'a> {
         let (place, glade) = if turns {
             // (One land for all that is looked at: its squares made once.)
             let mut land = Land::new(m.map.size, Some(FAR_BY), crew);
-            let put = t.chosen(&mut land, places, seed, &cold);
-            let (facing, flat, glade) = t.turned(land, &put);
-            (Place { facing, flat, ..put.place }, glade)
+            let puts = t.chosen(&mut land, places, seed, &cold);
+            // (The first of equals; there is one at the least.)
+            let all: Vec<Turned> = puts.iter().map(|put| t.turned(&mut land, put)).collect();
+            let Some(best) = all.into_iter().reduce(|a, b| if b.worth > a.worth { b } else { a }) else { return t.world };
+            // (Its world has them drawn: made once.)
+            for (key, tile) in land.into_these(best.asked) {
+                t.under.keep(key, &tile);
+            }
+            (best.place, best.glade)
         } else {
             (places.draw(seed, cold, Some(&mut t)), 0.0)
         };
@@ -102,17 +116,20 @@ impl<'a> Trodden<'a> {
     /// Which way a gate that stands there is turned, radians, and how steep its own ground is then, degrees: the way out of it that shows the most (`view`), its ground
     /// level there still; else as it was drawn. The small land round a gate turns with it, so that each way is looked at as it would lie: all of them by the land as
     /// it lies for one, then the best few each by its own. Then how long the glade before it is, m, if a wood stands there: a long one where it shows something, else the least it has.
-    fn turned(&mut self, mut land: Land<'a>, put: &Put) -> (f64, f64, f64) {
+    fn turned(&mut self, land: &mut Land<'a>, put: &Put) -> Turned {
         let (up, facing, flat, before, [long, least]) = (put.place.up, put.place.facing, put.place.flat, put.before, put.glade);
-        self.finest_near(&mut land);
+        self.finest_near(land);
         land.afresh();
-        let there = self.sights();
+        let mut there = self.sights();
+        there.extend(put.peak);
         self.faces(up, facing);
         let p = &self.world;
         // (Looking away from its equator, what is seen has the sun on it: more so the farther from it.)
-        let worth = |facing: f64, s: f64| s + SUNLIT * sums::sin_cos(facing).1 * up[1].abs();
+        let worth = |facing: f64, s: f64| put.kind + s + SUNLIT * sums::sin_cos(facing).1 * up[1].abs();
         let step = 2.0 * core::f64::consts::PI / TURNS as f64;
-        let Some(round) = Panorama::new(p, &mut land, &there, if before { ASIDE } else { ROUND }) else { return (facing, flat, 0.0) };
+        let Some(round) = Panorama::new(p, land, &there, if before { ASIDE } else { ROUND }) else {
+            return Turned { place: put.place.clone(), worth: f64::MIN, glade: 0.0, asked: land.asked() };
+        };
         let mut ways: Vec<(usize, f64)> = (0..TURNS)
             .filter(|k| !before || *k <= ASIDE_BY || *k >= TURNS - ASIDE_BY)
             .map(|k| (k, worth(facing - k as f64 * step, score(&round.view(k as f64 * step, long).parts))))
@@ -134,7 +151,7 @@ impl<'a> Trodden<'a> {
             let facing = facing - k as f64 * step;
             self.faces(up, facing);
             land.moved();
-            if let Some(ahead) = Panorama::new(&self.world, &mut land, &there, FEWER) {
+            if let Some(ahead) = Panorama::new(&self.world, land, &there, FEWER) {
                 let shows = score(&ahead.view(0.0, long).parts);
                 let glade = if !ahead.opens(0.0, long) {
                     0.0
@@ -146,18 +163,16 @@ impl<'a> Trodden<'a> {
                 told.push((worth(facing, shows), facing, glade));
             }
         }
-        // (Its world has them drawn: made once.)
-        for (key, tile) in land.into_asked() {
-            self.under.keep(key, &tile);
-        }
         told.sort_by(|a, b| b.0.total_cmp(&a.0));
-        for (_, way, glade) in &told {
+        let asked = land.asked();
+        for (worth, way, glade) in &told {
             match self.drawn_at(up, *way) {
-                Some(steep) if steep <= FLAT || steep <= flat => return (*way, steep, *glade),
+                Some(steep) if steep <= FLAT || steep <= flat => return Turned { place: Place { facing: *way, flat: steep, ..put.place.clone() }, worth: *worth, glade: *glade, asked },
                 _ => {}
             }
         }
-        (facing, flat, told.iter().find(|t| t.1 == facing).map_or(0.0, |t| t.2))
+        let own = told.iter().find(|t| t.1 == facing);
+        Turned { place: Place { facing, flat, ..put.place.clone() }, worth: own.map_or(f64::MIN, |t| t.0), glade: own.map_or(0.0, |t| t.2), asked }
     }
 }
 impl Finest for Trodden<'_> {
