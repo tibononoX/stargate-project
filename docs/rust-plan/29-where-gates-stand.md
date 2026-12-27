@@ -1,7 +1,7 @@
 # 29. Where gates stand: a sight as one arrives
 
 Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "how to reseed the stargates, so they appear in interesting places in their worlds. It can be an impressive view, some exotic stuff on the planet, mountains etc, anything that can give a "wow" effect because of the incredible
-landscape. Not all gates should tho, some of them still need to spawn in forests, jungles etc, but I'd really like most of them to offer a really pretty sight once you arrive". Researched the same day by Doc - Research and plans. **Its way and its two choices wait for the owner.** Nothing was built,
+landscape. Not all gates should tho, some of them still need to spawn in forests, jungles etc, but I'd really like most of them to offer a really pretty sight once you arrive". Researched the same day by Doc - Research and plans. **Agreed by the owner the same day**, 7 gates in 10 with a sight, to begin now. Nothing was built,
 tried or timed.
 
 Marks: **[C]** read in the code or counted from its kept answers (paths from `rust/`); **[S]** told by a search's answer, the page not opened; **[sum]** worked out here; **[M]** from memory or a guess.
@@ -110,6 +110,8 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 - **A picture judged by a trained program**: a download and a dependency; the owner's eye on 48 pictures is better.
 
 ## The owner's choices, with our advice
+
+Answered on 2026-12-27: yes, as advised.
 
 1. **How many gates have a sight?** 7 in 10, 2 in 10 in forests, jungles and the like, 1 in 10 anywhere (**advised**); or more, or fewer.
 2. **When?** Now for the measure and the turning (GP1, GP2), the rest straight after, the last look once the erosion, cliffs and falls are in (**advised**); or all of it after them.
