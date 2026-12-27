@@ -33,6 +33,14 @@ pub const GILT: f64 = 26.0;
 pub const SCRIPT: f64 = 27.0;
 pub const LIT: f64 = 28.0;
 pub const PLATES: f64 = 29.0;
+/// Inside as well: satin steel, its pods' and its fittings'; plain matt stone, its stair's; a pane of dark glass; a gold border of leaves, that its paint cuts in it. Outside: a line
+/// that stands out of its hull, round over; plain gold, its hatch's.
+pub const STEEL: f64 = 30.0;
+pub const HEWN: f64 = 31.0;
+pub const SMOKED: f64 = 32.0;
+pub const LEAFED: f64 = 33.0;
+pub const RIDGE: f64 = 34.0;
+pub const BRASS: f64 = 35.0;
 /// A material's colour (today's `COLOURS`: those that have one).
 pub fn colour(of: f64) -> V3 {
     const ALL: [(f64, V3); 16] = [
