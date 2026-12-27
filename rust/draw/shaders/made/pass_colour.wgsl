@@ -5,6 +5,10 @@ var<private> v_at: vec3f;
 
 fn main_() {
   fromG();
+  if (farAlone_()) {
+    o = farAloneSeen_();
+    return;
+  }
   var n: vec3f = normalize(v_out);
   var c: vec3f = v_color;
   let off: f32 = length(v_rel);

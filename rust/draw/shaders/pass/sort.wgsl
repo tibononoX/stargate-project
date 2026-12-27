@@ -1,4 +1,4 @@
-//! uses: bound, farPages, kit, made/blocks, made/pieces, world
+//! uses: bound, farPages, kit, made/blocks, made/pieces, open_here, world
 
 // The land's window sorted by tiles of eight pixels, each told what its colour needs: whether any of it is as the planet is from afar or is its sea, and
 // which volcanoes reach it; and whether any of it is near, where the ground has its textures.
@@ -88,15 +88,11 @@ fn tiles_(@builtin(global_invocation_id) square: vec3u, @builtin(workgroup_id) t
     // out as notches of sky.)
     if (distance(q + high * way, fr.u_lift) < fr.u_nearTo + min(2.0 * wide, fr.u_nearTo)) { mine |= NEAR; }
     if (distance(q + high * way, fr.u_lift) < 1.3 * fr.u_nearGround.y + min(2.0 * wide, fr.u_nearGround.y)) { mine |= FEET; }
-    // (Open sea: so far under it that no shore, bank or reef comes out within the pixel; the map read for it, not its pages from afar, which hold coasts and all
-    // (`bakedGround`: none for a pixel under a point of the finest, narrowest at the cube's corners). None where a lamp falls on it, nor with the eye under it.)
+    // (Open sea: the map read for it, not its pages from afar, which hold coasts and all (`bakedGround`: none for a pixel under a point of the finest, narrowest at the
+    // cube's corners).)
     let deep = waterFrom(textureLoad(u_g, p, 1, 0).y);
-    // (On the chart: x, z, then how high.)
-    let at_ = vec3f(fr.u_eyeAt.xz + (q * fr.u_eyeFrame).xz, high);
-    let lamps = (torch_.torchAt_.w > 0.0 && distance(q + high * way, fr.u_lift) < torch_.torchTo_.w + wide) || (gate_.gateOn_.x >= 0.5 && length(at_) < 110.0 + wide) ||
-      (gate_.lampsBy_.w > 0.5 && all(abs((at_.xy - gate_.lampsBy_.xy) * gate_.lampsBy_.z - 12.0) < vec2f(12.0 + wide * gate_.lampsBy_.z)));
-    let plain = fr.u_globe.w >= 1.5 && fr.u_globe.w < 8.0 && fr.u_albedo == 0.0 && fr.u_tintLevels <= 0.0;
-    let sea = waterKept() && !drowned() && !lamps && deep.w >= -0.5 && deep.x > 3.0 + 0.2 * wide && high < fr.u_land.x + 0.4;
+    let plain = plainHere();
+    let sea = openSeaHere_(deep, wide, q, way, high);
     // (Or held whole by its pages baked for afar, at this pixel and at the tile's corner on its side, so that no edge of a page crosses it unseen.)
     if (!(plain && (sea || (held >= 0.9995 && pagesHold(wayAt(at.xy + select(vec2u(1u), vec2u(0u), local < vec2u(2u)))))))) { mine |= OTHER; }
     // (An ice's water is told more than 60 m under it, the more the barer: world/rules/glaciers.wgsl iceTold_.)
