@@ -54,6 +54,8 @@ struct Tracked_ {
   near: f32,
   // How much of its colour it takes: all where a boot pressed; a belly, wide and light on it, some.
   tint: f32,
+  // How much of it lay under the belly: its bumps pressed level, their hollows filled.
+  level: f32,
 }
 struct Takes_ {
   deep: f32,
@@ -78,6 +80,7 @@ fn oneHull_(u: vec2f, left: f32, own: f32, g: Takes_, px: f32, all: ptr<function
   (*all).up = max((*all).up, 0.4 * g.hull * g.rim * left * exp(-high * high));
   (*all).on = max((*all).on, left * in_);
   (*all).tint = max((*all).tint, 0.30 * left * in_);
+  (*all).level = max((*all).level, left * in_);
   (*all).near = max((*all).near, 1.0 - smoothstep(0.4, 1.0, d / 0.27));
   if (g.loose <= 0.0 || d <= 0.0 || d > 3.0) { return; }
   // (Each streak straight out from the belly: its number by where it began, hardly by how far it has gone.)
@@ -128,7 +131,7 @@ fn oneTrack_(k: u32, p: vec2f, g: Takes_, px: f32, all: ptr<function, Tracked_>)
 // Whether a look is of fine stuff where there is no air: all but rock, coarse scree, ice and snow. (Its gravel lies in dust.)
 fn dusty_(k: i32) -> f32 { return select(1.0, 0.0, k == 3 || k == 4 || k == 5 || k == 24 || k == 18 || k == 19 || (k >= 11 && k <= 13)); }
 fn trackedAt_(p: vec2f, g: Takes_, px: f32) -> Tracked_ {
-  var all: Tracked_ = Tracked_(0.0, 0.0, 0.0, 0.0, 0.0);
+  var all: Tracked_ = Tracked_(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
   let square: vec2u = vec2u(vec2i(floor(p / 2.0))) & vec2u(127u);
   let from_: u32 = SQUARES_AT_ + 4u * (square.y * 128u + square.x);
   for (var i: u32 = 0u; i < 16u; i++) {
@@ -178,10 +181,12 @@ fn tracksLaid_(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, a:
   let x: Tracked_ = trackedAt_(p + vec2f(step_, 0.0), g, px);
   let z: Tracked_ = trackedAt_(p + vec2f(0.0, step_), g, px);
   let lean: vec2f = (vec2f(x.up * (1.0 - x.on) - x.down, z.up * (1.0 - z.on) - z.down) - high) / step_;
-  *tilt = vec4f((*tilt).x, (*tilt).yzw * (1.0 - s.z * here.on) + vec3f(lean.x, 0.0, lean.y));
+  *tilt = vec4f((*tilt).x, (*tilt).yzw * (1.0 - max(s.z * here.on, 0.95 * here.level)) + vec3f(lean.x, 0.0, lean.y));
+  // (Its bumps' own light and dark is in its colour already (`groundOf`: 1 on the mean): a belly evens that too, or ripples ran on through where it lay.)
+  *c /= mix(1.0, clamp((*tilt).x, 0.5, 2.0), 0.85 * here.level);
   // (So much more depth for it there, its bumps pressed down to its middle: what the view reads as a share is told anew.)
   let lay_: f32 = (1.0 - over) * deep;
-  let own: f32 = mix(lay_, max(lay_, 0.5 * deep), s.z * here.on);
+  let own: f32 = mix(mix(lay_, max(lay_, 0.5 * deep), s.z * here.on), 0.6 * deep, 0.9 * here.level);
   trackedDeep_ = min(deep + here.near * 1.35 * g.deep, 0.25);
   trackedOver_ = clamp(1.0 - (own - high) / max(trackedDeep_, 1e-5), 0.0, 1.0);
   // (The view darkens a hollow by its share of the depth (near_kept `gHollow`): the ground round a print is no lighter for lying in a deeper one.)
