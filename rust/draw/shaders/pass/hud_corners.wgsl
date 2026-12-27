@@ -36,8 +36,8 @@ fn behind_(b: vec4f) -> f32 {
   return max(land, mix(1.0, OVER_STAR_, star));
 }
 
-// How bright the view is behind a letter laid on the land (px: its middle, its corners from there), its light before the eye's curve as `evened` keeps it: 0 the
-// dark, a meadow by day 0.2, pale sand 0.4, snow 0.6. Asked at 16 places as far again round it, one answer a letter.
+// How bright the view is behind a letter laid on the land (px: its middle, so far each way along it and down it), its light before the eye's curve as `evened` keeps it: 0 the
+// dark, a meadow by day 0.2, pale sand 0.4, snow 0.6. Asked at 16 places, one answer a letter, a comma's as its neighbours'.
 @group(3) @binding(1) var u_smoothed: texture_2d<f32>;
 fn brightBehind_(mid: vec2f, a: vec2f, b: vec2f) -> f32 {
   let size = vec2f(textureDimensions(u_smoothed));
@@ -89,7 +89,8 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
     // (Whether it lies on something bright: 1 on snow and pale sand. Narrow, so that few are ever as bright as what is behind them.)
     let a = m0.zw - m0.xy;
     let b = m1.xy - m0.xy;
-    darker = smoothstep(0.28, 0.36, brightBehind_(m0.xy + 0.5 * (a + b), a, b));
+    let far = 0.03 * hud.window.y;
+    darker = smoothstep(0.28, 0.36, brightBehind_(m0.xy + 0.5 * (a + b), far * normalize(a), far * normalize(b)));
   } else if (m3.x > 10.5) {
     // (The light a display throws: as far across and up as it goes about its middle.)
     local = s * 2.0 - 1.0;

@@ -58,8 +58,8 @@ By the depth, not by the land's own meshes: one pass whatever is drawn there, ex
 
 ## Cost
 
-To be timed.
+On the card, 2560 x 1440, an RTX 4060 Ti, timed alone (2026-12-27; world 3000's gate, a night without a moon, on and off twice): the ridges over a dark wood from 90 m 0.047 ms a frame, the landing's outline alone from 15 m 0.035. The sweep not timed.
 
 ## State
 
-Flown by orders on 2026-12-25: the outline from the seat and from above, over woods by the gate of world 3000; the ridges there and on a black plain with calderas on its edge, none by a night that rings light (world 114); the sweep by day and night, over woods and from 0.9 km. River names seen along their rivers from some 370 km up; a range's on its crest from 300 and 500 km over world 114 (2026-12-27, 22.3545,63.5997, looking straight down), hard to read there: pale letters on snow. By a count on worlds 3000, 114 and 7, straight over them, 64 of 73 ranges have room for theirs from 300 km, 56 from 500. Not tried: over water, on a steep slope, on a screen wider than 16:9.
+Flown by orders on 2026-12-25: the outline from the seat and from above, over woods by the gate of world 3000; the ridges there and on a black plain with calderas on its edge, none by a night that rings light (world 114); the sweep by day and night, over woods and from 0.9 km. River names seen along their rivers from some 370 km up; a range's on its crest from 300 and 500 km over world 114 (2026-12-27, 22.3545,63.5997, looking straight down), its letters deep blue over snow and pale where the ground is dark, by day and by night (five views). By a count on worlds 3000, 114 and 7, straight over them, 64 of 73 ranges have room for theirs from 300 km, 56 from 500. Not tried: over water, on a steep slope, on a screen wider than 16:9.

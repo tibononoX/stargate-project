@@ -152,7 +152,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | keep | 9 | pass/{keep, window} |
 | onland | 152 | bound, onland, pass/{onland, window} |
 | sped | 77 | pass/{sped, sped_corners}, sped |
-| hud | 325 | bound, hud, pass/{hud, hud_corners} |
+| hud | 343 | bound, hud, pass/{hud, hud_corners} |
 | holoflat | 52 | holo, pass/{holo_flat, holo_flat_corners} |
 | holocards | 156 | afar, bound, holo, made/blocks, pass/{holo_cards, holo_cards_corners} |
 | solid, solidEdges | 103 | pass/{solid, solid_corners}, solids |
