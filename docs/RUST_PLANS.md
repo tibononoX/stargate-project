@@ -65,6 +65,7 @@ The gate, its DHD, the wormhole; who goes through it, how they move, playing tog
 | Plan | In plain words | Its phases | How it stands |
 |---|---|---|---|
 | Through the gate | A ride as long as the loading, a world ready as you step out, the wormhole's look and sound | [steps](rust-plan/14-finishing-the-game.md#through-the-gate) | |
+| The person made anew | A new body with real hands and a face, dressed in parts; one sees oneself through one's own eyes; climbing, sitting, one way of using things; a bar of things carried; a creator to make one's own person | [steps](rust-plan/30-the-person.md#the-steps), [each step](rust-plan/30-the-person/07-the-steps.md#each-step) | Researched on 2026-12-27, agreed and registered on 2026-12-28. Waits: nothing starts, no download and no session, before the owner says. Being hurt and surviving left out, for a plan of its own later |
 
 ## 6. Spaceships
 
@@ -74,7 +75,7 @@ The jumper and the other ships, the Tel'tak first: flying them, reading them, lo
 |---|---|---|---|
 | The jumper's HUD | Flight, hover, space and places shown on the jumper's own glass | [phases](rust-plan/12-the-jumpers-hud.md#the-phases) | |
 | Flying better | The jumper: a better outside camera, speed that is felt and read, quicker displays, marks laid on the land | [phases](rust-plan/16-flying-better.md#the-phases), each phase's steps in its parts 3 to 7 | Agreed on 2026-12-23. Four of its five phases done on 2026-12-24: the displays, with the owner's OK, the feel of speed, the arrival, the outside camera, whose figures are theirs to judge from the seat. The marks on the land (5) begun on 2026-12-25, on their word. |
-| The Tel'tak | The Goa'uld cargo ship as a 3D model: its outside from the owner's pictures, then its wings that slide in, its inside, flying it | [phases](TELTAK_PLAN.md#the-phases) | Asked on 2026-12-27; **the model done the same day** (T1 to T4), by the owner's shots and words; then its inside again, by their words: larger rooms, the hold's door in the middle, the cockpit up at its windshield, a larger hatch that comes out only as it opens, hieroglyphs, straight lines. Its surfaces again as well, real metals and signs with depth (T4b). Next: standing by the gate (T5, Game - Spaceships); flying it waits for their word |
+| The Tel'tak | The Goa'uld cargo ship as a 3D model: its outside from the owner's pictures, then its wings that slide in, its inside, flying it | [phases](TELTAK_PLAN.md#the-phases) | Asked on 2026-12-27; **the model done the same day** (T1 to T4), by the owner's shots and words; then its inside again, by their words: larger rooms, the hold's door in the middle, the cockpit up at its windshield, a larger hatch that comes out only as it opens, hieroglyphs, straight lines. Its surfaces again as well, real metals and signs with depth (T4b); then a windshield as large as the show's from inside, the console and the seats up to it (T4c). Next: standing by the gate (T5, Game - Spaceships); flying it waits for their word |
 
 ## 7. The sound
 

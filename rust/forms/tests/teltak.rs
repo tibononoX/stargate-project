@@ -1,12 +1,12 @@
 //! The Tel'tak's meshes (docs/TELTAK_PLAN.md): as big as it was measured, the same either side, every corner sound, coarser the further off it is seen.
 use forms::jumper::hull::Jumper;
-use forms::jumper::mesh::{STRIDE, mat};
+use forms::jumper::mesh::{Mesh, STRIDE, mat};
 use forms::jumper::pods::put;
 use forms::teltak::bulkhead::{DOOR, DOOR_HIGH};
 use forms::teltak::hatch::{MIDDLE, PARTS, doorway};
 use forms::teltak::line::Over;
 use forms::teltak::moves::{COME, Moves, goes, parted, place_of, stands_lower};
-use forms::teltak::room::{AFT, BEHIND, DECK, FLOOR, UP, floors, section, wall};
+use forms::teltak::room::{AFT, BEHIND, DECK, FLOOR, SEATS, UP, floors, section, wall};
 use forms::teltak::shape::{self, SCALE, pane_in, placed, sides, told};
 use forms::teltak::{low, make_teltak, size};
 
@@ -90,7 +90,8 @@ fn its_straight_edges_are_straight_and_its_long_ones_clean() {
         let n = unit(bends.iter().fold([0.0; 3], |s, b| [0, 1, 2].map(|k| if dot(s, *b) < 0.0 { s[k] - b[k] } else { s[k] + b[k] })));
         let mut turns = vec![0.0_f64];
         for b in bends.iter().map(|b| dot(*b, n).asin().to_degrees()) {
-            if b * turns[turns.len() - 1] < 0.0 { turns.push(b) } else { *turns.last_mut().unwrap() += b }
+            let last = turns.len() - 1;
+            if b * turns[last] < 0.0 { turns.push(b) } else { turns[last] += b }
         }
         let turns: Vec<f64> = turns.into_iter().filter(|t| t.abs() > 3.0).collect();
         println!("{name}: {turns:.0?}");
@@ -184,29 +185,65 @@ fn its_rooms_are_within_its_hull() {
         .filter(|p| p[0] > -1.955 || (p[2] - 2.94).abs() > 1.4)
         .map(|[x, y, z]| [if x.abs() < 1e-3 { 2e-3 } else { x }, y, z])
         .collect();
+    for way in [1.0, -1.0] {
+        let out = bare(&hull, &all, &[(1, way)]);
+        println!("none {}: {:.3?}", if way > 0.0 { "over" } else { "under" }, out.iter().step_by(1 + out.len() / 8).collect::<Vec<_>>());
+    }
     let out = bare(&hull, &all, &[(1, 1.0), (1, -1.0)]);
     let [lo, hi] = out.iter().fold([[f64::MAX; 3], [f64::MIN; 3]], |[lo, hi], p| [[0, 1, 2].map(|k| lo[k].min(p[k])), [0, 1, 2].map(|k| hi[k].max(p[k]))]);
     assert!(out.is_empty(), "{} of {}, {lo:.2?} {hi:.2?}, {:.2?}", out.len(), all.len(), out.iter().step_by(1 + out.len() / 12).collect::<Vec<_>>());
 }
-/// And its hull stays out of them: no corner of it, no middle of a side, is within a wall or a ceiling of its rooms.
+/// And its hull stays out of them: no place of it, a triangle's corners, its sides or its face, is within a wall or a ceiling of its rooms.
 #[test]
 fn its_hull_stays_out_of_its_rooms() {
     let j = make_teltak(0);
     let mut found: Vec<[f64; 3]> = Vec::new();
     for t in whole(&j, &[Moves::Panel, Moves::Tongue, Moves::Keel], ALOFT).chunks_exact(3) {
         let c = [0, 1, 2].map(|k| told(t[k]));
-        for k in 0..3 {
-            let half = [0, 1, 2].map(|n| (c[k][n] + c[(k + 1) % 3][n]) / 2.0);
-            found.extend([c[k], half].into_iter().filter(|&[x, y, z]| {
-                let [_, _, top, mid] = section(z);
-                let floor = if z > DECK { UP } else { FLOOR };
-                let over = mid[1] + (top[1] - mid[1]) * x.abs() / top[0];
-                // (Not the hatch's own way in; a centimetre.)
-                (AFT..5.15).contains(&z) && y > floor && y < over - 0.01 && x.abs() < wall(z, y) - 0.01
-            }));
-        }
+        // (A large one is asked at places within it too: it would come through a wall between its corners.)
+        let shares = (0..=6).flat_map(|i| (0..=6 - i).map(move |j| [f64::from(i) / 6.0, f64::from(j) / 6.0]));
+        found.extend(shares.map(|[a, b]| [0, 1, 2].map(|n| c[0][n] + (c[1][n] - c[0][n]) * a + (c[2][n] - c[0][n]) * b)).filter(|&[x, y, z]| {
+            let [_, _, top, mid] = section(z);
+            let floor = if z > DECK { UP } else { FLOOR };
+            let over = mid[1] + (top[1] - mid[1]) * x.abs() / top[0];
+            // (Not the hatch's own way in; a centimetre.)
+            (AFT..SEATS).contains(&z) && y > floor && y < over - 0.01 && x.abs() < wall(z, y) - 0.01
+        }));
     }
     assert!(found.is_empty(), "{}: {:.2?}", found.len(), found.iter().step_by(1 + found.len() / 12).collect::<Vec<_>>());
+}
+/// Whether something of these triangles is between two places, or at the second.
+fn between(all: &[[f64; 3]], a: [f64; 3], b: [f64; 3]) -> bool {
+    let sub = |p: [f64; 3], q: [f64; 3]| [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+    let dot = |p: [f64; 3], q: [f64; 3]| p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+    let cross = |p: [f64; 3], q: [f64; 3]| [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+    let way = sub(b, a);
+    all.chunks_exact(3).any(|t| {
+        let [e, f, from] = [sub(t[1], t[0]), sub(t[2], t[0]), sub(a, t[0])];
+        let (h, q) = (cross(way, f), cross(from, e));
+        let by = dot(e, h);
+        let [u, v, at] = [dot(from, h) / by, dot(way, q) / by, dot(f, q) / by];
+        by.abs() > 1e-12 && u >= -1e-4 && v >= -1e-4 && u + v <= 1.0 + 1e-4 && at > 0.0 && at < 1.001
+    })
+}
+/// From its seats and between them nothing of its hull is seen but through its windshield: none comes through its cockpit's walls.
+#[test]
+fn from_its_seats_its_hull_is_seen_through_its_windshield_alone() {
+    let j = make_teltak(2);
+    let near = |t: &[[f64; 3]]| t.iter().any(|p| told(*p)[2] > 4.0);
+    let mut within: Vec<[f64; 3]> = j.fore.chunks_exact(STRIDE).chain(j.glass.chunks_exact(STRIDE)).map(|c| [0, 1, 2].map(|k| f64::from(c[k]))).collect();
+    within = within.chunks_exact(3).filter(|t| near(t)).flatten().copied().collect();
+    let mut seen: Vec<[f64; 3]> = Vec::new();
+    for t in whole(&j, &[Moves::Panel, Moves::Tongue, Moves::Keel], ALOFT).chunks_exact(3) {
+        for [a, b] in [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [0.5, 0.5], [0.5, 0.0], [0.0, 0.5], [0.33, 0.33]] {
+            let p = [0, 1, 2].map(|n| t[0][n] + (t[1][n] - t[0][n]) * a + (t[2][n] - t[0][n]) * b);
+            let [x, y, z] = told(p);
+            if z > SEATS && y > UP && x > -1.6 && [[0.34, 0.46, 5.76], [-0.34, 0.46, 5.76], [0.0, 0.52, 5.0]].into_iter().any(|eye| !between(&within, placed(eye), p)) {
+                seen.push([x, y, z]);
+            }
+        }
+    }
+    assert!(seen.is_empty(), "{}: {:.2?}", seen.len(), seen.iter().step_by(1 + seen.len() / 12).collect::<Vec<_>>());
 }
 /// Its rooms as the owner has them (2026-12-27): their door in the middle, one side the other's mirror; one stands in its cockpit with the windshield's foot at the waist and room over
 /// one's head; its hold and its pod room as wide as the hull leaves them.
@@ -214,9 +251,17 @@ fn its_hull_stays_out_of_its_rooms() {
 fn its_rooms_are_large_and_mirrored_and_its_cockpit_looks_out() {
     let up = |y: f64| placed([0.0, y, 0.0])[1];
     assert!((DOOR[0] + DOOR[1]).abs() < 1e-9 && up(DOOR_HIGH) - up(FLOOR) > 2.1, "{DOOR:?}");
+    let across = |p: [f64; 3]| 2.0 * placed(p)[0];
+    let [_, _, foot, top] = pane_in(BEHIND);
+    assert!(
+        (2.0..2.4).contains(&across(top)) && (1.3..1.6).contains(&across(foot)),
+        "as the show's from inside: {:.2} m across at its top, {:.2} at its foot",
+        across(top),
+        across(foot)
+    );
     let [head, sill, low, _] = pane_in(BEHIND).map(|p| up(p[1]) - up(UP));
-    assert!((1.0..1.3).contains(&low) && (1.0..1.3).contains(&sill) && head > 1.45, "its windshield from {low:.2} and {sill:.2} m over the floor to {head:.2}");
-    for z in [4.4, 5.15] {
+    assert!((0.9..1.3).contains(&low) && (1.0..1.3).contains(&sill) && head > 1.45, "its windshield from {low:.2} and {sill:.2} m over the floor to {head:.2}");
+    for z in [4.4, SEATS] {
         let over = section(z).map(|p| up(p[1]) - up(UP));
         assert!(over[3] > 2.0 && over[2] > 1.7, "room to stand at {z}: {over:.2?}");
     }
@@ -361,4 +406,40 @@ fn its_holds_door_opens() {
     assert!((0..2).all(|k| (least[k] - lo[k]).abs() < 0.02 && (most[k] - hi[k]).abs() < 0.02), "{least:?} {most:?}");
     let open = [0, 1, 2].map(|k| there(&j, Moves::Door(k), OPEN).1);
     assert!(open[0][0][1] > hi[1] - 0.05 && open[1][0][0] > hi[0] - 0.05 && open[2][1][0] < lo[0] + 0.05, "{open:?}");
+}
+/// Flat faces in a ring are lit as the round thing they stand for, its end flat still, and no polygon is added.
+#[test]
+fn what_is_round_is_lit_round() {
+    let (many, m) = (12, Mesh::new(0));
+    let place = |k: usize, y: f64| {
+        let (x, z) = (std::f64::consts::TAU * k as f64 / many as f64).sin_cos();
+        [x, y, z]
+    };
+    m.rounded(45.0, || {
+        for k in 0..many {
+            let (a, b) = (place(k, 0.0), place(k + 1, 0.0));
+            m.flat(&[a, b, place(k + 1, 1.0), place(k, 1.0)], [a[0] + b[0], 0.0, a[2] + b[2]], [1.0; 3], mat::GILT);
+        }
+        m.flat(&(0..many).map(|k| place(k, 1.0)).collect::<Vec<_>>(), [0.0, 1.0, 0.0], [1.0; 3], mat::GILT);
+    });
+    let data = m.data();
+    assert_eq!(data.len() / STRIDE / 3, 2 * many + many - 2);
+    for (i, c) in data.chunks_exact(STRIDE).enumerate() {
+        let out = if i < 6 * many { [c[0], 0.0, c[2]] } else { [0.0, 1.0, 0.0] };
+        assert!((0..3).all(|k| (c[3 + k] - out[k]).abs() < 1e-5), "corner {i}, at {:?}, is lit from {:?}", &c[..3], &c[3..6]);
+    }
+}
+/// What is cut in the console's face stands upright: so far across the ship is so far across it, however its sides lean.
+#[test]
+fn the_console_s_works_stand_upright() {
+    for level in 0..3 {
+        let fore = make_teltak(level).fore;
+        let works: Vec<&[f32]> = fore.chunks_exact(STRIDE).filter(|c| f64::from(c[13]) == mat::WORKS).collect();
+        assert!(!works.is_empty(), "none at level {level}");
+        let way = (works[1][9] - works[0][9]) / (works[1][0] - works[0][0]);
+        assert!((way.abs() - 1.0).abs() < 1e-3, "{way}");
+        for c in &works {
+            assert!((c[9] - works[0][9] - way * (c[0] - works[0][0])).abs() < 1e-3, "{:?} is told {:?}", &c[..3], &c[9..11]);
+        }
+    }
 }

@@ -29,7 +29,7 @@ pub fn hold(f: &Fit) {
             f.beam([on(side, [1.68, FLOOR + 0.045, foot]), on(side, [1.00, 0.52, head])], [0.34, 0.46], true);
         }
         for z in [-1.62, -2.46, -3.30, -4.14] {
-            barrel(f, side, z);
+            f.to.rounded(45.0, || barrel(f, side, z));
         }
         chest(f, on(1.0, [0.56 * side, FLOOR, AFT + 0.22]));
     }
@@ -96,7 +96,7 @@ fn lean(side: f64, z: f64) -> [V3; 3] {
     let n = unit(cross(sub(b, a), [0.0, 0.0, 1.0]));
     [a, sub(b, a), if n[0] * side > 0.0 { mul(n, -1.0) } else { n }]
 }
-/// A gold barrel lying on the ledge against its dark wall: hoops over it, lit between them, a gold band along its middle.
+/// A gold barrel lying on the ledge against its dark wall: hoops over it, lit between them, a gold band along its middle. (Lit round where it is made.)
 fn barrel(f: &Fit, side: f64, z: f64) {
     let [a, up, n] = lean(side, z);
     let up = unit(up);
