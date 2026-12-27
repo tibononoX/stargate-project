@@ -73,6 +73,10 @@ The owner, flying it. Six, then five more:
 - **The jumper's own display** ("always keep it facing forward, but make it react to roll yaw pitch input"): seen from right behind, its nose ahead, level whatever the land does; it leans with what is asked of it, and its left and right keys turn it about no more. Built, the same day.
 - **The stars' names** ("Come up with better star names, there is a doc regarding galactic region so you could start with that, and then have some seed generated names for the main system star, than it'd be xxxxx A or B is it2s a second star / Then xxxxx 1 for 1st planet, then xxxxx1a for 1st planet moon"; "The planet name page is solely for planets with stargates on them"; of a first try at invented names, "Names need to sound and look more scientific from Earth, only lore worlds should have Names like you seem to generate (don't touch lore worlds for now tho)"): [STAR_NAMES](../STAR_NAMES.md). "Sgr 142083": the constellation it is seen in from Earth, its sector of the galaxy, a number; its bodies after it; a world with a gate keeps its own. Built and looked at the same day, on the HUD's list and the star map.
 
+## Asked for on the way, 2026-12-27
+
+- **Over a star** (found flying down to one, [the suns](19-the-suns/07-down-to-the-surface.md), step 4): its height is the height over the star while the star holds it back; the marks and names of bodies behind a star, or behind any other body, are left out. What is picked keeps its mark.
+
 ## For the owner to say
 
 1. Which phase first. **Settled, 2026-12-23: "The outside camera"; changed 2026-12-24: "starting with speed, then camera".**

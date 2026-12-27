@@ -15,7 +15,7 @@ use crate::hud_dock::{Glass, Marked, pointed};
 use crate::hud_names::Names;
 use crate::hud_painter::{Align, CYAN, GOLD, Ink, PALE, Painter, Pen, WHITE, Words};
 use crate::hud_sights::{Place, Truing, found};
-use crate::hud_space::{From, Soon, time};
+use crate::hud_space::{From, Soon, beyond, time};
 
 /// Within this, m, every place is shown; past it, those as big as so many times their size (km) away.
 const NEAR: f64 = 400_000.0;
@@ -170,9 +170,10 @@ impl Places {
         self.marked.clear();
         self.marked.extend(self.aimed.take());
         let (marked, was) = (&mut self.marked, &self.was);
+        let eye = scale(h.from.at.up, h.from.radius + h.from.at.y);
         let mut mark = |p: &mut Painter, of: Option<u32>, at: [f64; 3], (name, radius): (&str, f64)| {
-            // (What is behind the planet is not in view.)
-            if h.picked == Some(at) || h.from.seen(at).is_none() {
+            // (What is behind the planet is not in view, nor what a star, or any other, hides.)
+            if h.picked == Some(at) || h.from.seen(at).is_none() || hidden(h.bodies, eye, at) {
                 return;
             }
             let m = Marking { of, ..destined(h, at, radius) };
@@ -343,6 +344,11 @@ fn over_it(p: &mut Painter, h: &Here<'_>, m: &Marking, name: &str) {
     p.word([tip[0], foot], m.said.as_str(), &second, Align::Middle);
     g.keep(b);
 }
+/// Whether one of the sky's bodies hides a place from the eye (both from the planet's middle, m), but the planet itself (`From::seen`) and the one whose place it is.
+fn hidden(bodies: &[Body], eye: [f64; 3], at: [f64; 3]) -> bool {
+    let from = |v: [f64; 3], b: &Body| core::array::from_fn(|i| v[i] - b.at[i]);
+    bodies.iter().any(|b| b.key != Key::Home && b.at != at && beyond(from(eye, b), from(at, b), b.radius))
+}
 /// Four corners about a place, so far (points), gold, so strong.
 fn brackets(p: &mut Painter, w: [f64; 2], r: f64, strong: f32) {
     let u = p.unit;
@@ -408,6 +414,15 @@ fn length(a: [f64; 3]) -> f64 {
 mod tests {
     use super::*;
 
+    /// A star hides what is behind it, not what is beside it or before it; nor itself.
+    #[test]
+    fn what_is_behind_a_star_is_not_marked() {
+        let body = |key, at, radius| Body { key, id: None, at, radius, mass: 1.0, sphere: 0.0 };
+        let star = [0.0, 0.0, -2e9];
+        let bodies = [body(Key::Home, [0.0; 3], 6e6), body(Key::Sun, star, 7e8)];
+        let hid = |at| hidden(&bodies, [0.0, 7e6, 0.0], at);
+        assert_eq!([[0.0, 1e8, -9e10], [6e10, 0.0, -9e10], [0.0, 0.0, -1e9], [0.0, 0.0, 9e10], star].map(hid), [true, false, false, false, false]);
+    }
     #[test]
     fn a_number_is_parted_by_thousands() {
         let said = |v: f64| {
