@@ -17,6 +17,7 @@ light in space, and how it lights the ground; there realism may give way a littl
 | [05-flares-and-ovals.md](19-the-suns/05-flares-and-ovals.md) | The two rules the owner said yes to on 2026-12-24, ready to build: red dwarfs' daily flares, hot stars' oval; what a player will meet of each; a great flare's figure to put right |
 | [06-from-close.md](19-the-suns/06-from-close.md) | Steps 5 to 5e: the suns from close, P3W-451 as in its episode, the gas a storm throws, the loops that rain after it, neutron stars, pulsars and magnetars from close, all built |
 | [07-down-to-the-surface.md](19-the-suns/07-down-to-the-surface.md) | A flight down to eleven stars' surfaces (2026-12-26): what is broken there, what is poor, its six steps, all done |
+| [08-a-suns-life.md](19-the-suns/08-a-suns-life.md) | The real Sun measured from a picture and a film of the owner's: restless regions, fans, small eruptions, filaments, in real time; in hand |
 
 ## In short
 

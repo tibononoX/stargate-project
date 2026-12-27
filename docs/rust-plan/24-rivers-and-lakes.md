@@ -36,7 +36,7 @@ What each shows, touches and how it is checked: [part 3](24-rivers-and-lakes/03-
 ## The owner's choices, settled on 2026-12-26
 
 1. **Way A, RW1 first**, then RW2. The word to build was given on 2026-12-26.
-2. **The water runs (RW4) as part of the water's remaking**, from the numbers RW3 gives. That remaking has no page of its own yet: until it has, RW4 is counted here, and so it was built here on 2026-12-26.
+2. **The water runs (RW4) as part of the water's remaking**, from the numbers RW3 gives. That remaking has its page since 2026-12-27, [the water made anew](28-water.md), not agreed yet: until it is, RW4 is counted here, and so it was built here on 2026-12-26.
 3. **White water and its sound first (RW5)**, true falls after, only at the few places they belong.
 4. **The year (RW8) and wider bends (RW9): yes, last.** So the order is RW1, RW2, RW3, RW4, RW5, RW6, RW7, RW8, RW9.
 
