@@ -27,7 +27,7 @@ const GOING_ON: usize = 2;
 /// How many boxes a frame are painted again (`Rings::again`), in one that paints fewer than two tiles.
 const BOXES: usize = 2;
 /// How wide a point the last ring has that shows what lies on the ground, m: past it a print is no more than two or three of them.
-const SHOWN: f64 = 0.06;
+const SHOWN: f64 = 0.07;
 /// How far past a box its tile is laid, points: what paints it reads its neighbours.
 const ROUND: u32 = 4;
 /// How far the first ring reaches each way, m: 3.9 mm a point; on foot the last kept, 32 times as far; the widest there is, 2,048 m, 2 m a point.

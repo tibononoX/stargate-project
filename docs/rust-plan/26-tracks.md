@@ -1,8 +1,8 @@
 # 26. Tracks: what crosses the ground leaves its mark
 
 Part of [RUST_PLAN](../RUST_PLAN.md); it is item 12 of [better land](08-better-land.md), step by step. Asked by the owner on 2026-12-26 ("do a detailed, step by step research on your plans first, so you know what you have to
-do"). Researched the same day by Doc - Research and plans, for World - Better land, who builds it. **Agreed: item 12 itself. The four choices at the end are the owner's, not answered yet**; no step but T6's times and T7's room hangs
-on them. Nothing was built, tried or timed for this page.
+do"). Researched the same day by Doc - Research and plans, for World - Better land, who builds it. **Agreed: item 12 itself. The four choices at the end are the owner's, not answered yet**: the advised
+answers are built meanwhile (2026-12-27), each a number or two to change. Nothing was built, tried or timed for this page.
 
 Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page read; **[S]** told by a search's answer, the page itself not opened (three refused programs or were gone); **[sum]** worked out here; **[M]** from memory or a guess.
 
@@ -97,7 +97,12 @@ clay, a cobble); the wide rings hold no height, nothing of it there.
 - Not taken: heights kept in metres in the 8 bits there are. Steps of 1 mm, an eighth of the sun's shade on sand: it would show in bands.
 - **Checked**: pictures of four grounds before and after (snow, sand, stones on earth, a meadow), at 2 m and lying low: the same but where two kinds meet. A timing: no change.
 
+**Built, 2026-12-27** (`rings.wgsl` `ringDown`, `near_kept.wgsl`): `near_packed.wgsl` reads no kept height, nothing to mend there.
+
 ### T3. Prints painted with the ground
+
+**Built, 2026-12-27**: `draw/shaders/ground/tracked.wgsl` (`TAKES_`, a card a look; `tracksLaid_`), called once before `ring0` in `ring_paint.wgsl`; `draw/src/tracked.rs`, the list on the card; `desk/src/tracked.rs`, which tells it. Other than below: the ground's
+colour there is kept level (the view darkens a hollow by its share of the depth: round a print it would have been a lighter ring); damp sand and dust with no air over it have cards of their own by the wet and the air. Not on lava: no ring holds it.
 
 - **Where**: in `ring_paint.wgsl`, after `stonesLaid_` and `leavesLaid_`, before `ring0` to `ring2` are written: a print presses the base, and stones stay ([the ground, 14](20-the-ground/14-what-layers-change.md)).
 - **How a point finds its prints**: the draft's list, by squares of 2 m, sixteen a square, read only while painting. One read tells an empty square, so bare ground pays next to nothing. Leave out the "broad" list till T8.
@@ -109,6 +114,8 @@ clay, a cobble); the wide rings hold no height, nothing of it there.
   and a meadow, at noon and with a low sun, from the eye's height and from 6 m.
 
 ### T4. A new print paints its own small box
+
+**Built, 2026-12-27** (`rings.rs` `again`, `parts_within`, `painted_part`): boxes of 0.9 m, two a frame, in the five rings down to 6 cm a point. Prints left together are not painted together: each its own box.
 
 - Now a tile is painted whole or not at all: 2.5 ms for a 30 cm print, in each ring. **Instead**: a box of 0.8 m round the print, cut out by a scissor in both passes (`lay` and `paint` of `rings.rs`), the tile's own view kept. In the first ring that is 205 points
   a side, a sixth of a tile, 0.4 ms; a quarter of that in the next; 0.55 ms in all four rings [sum].
@@ -127,6 +134,9 @@ clay, a cobble); the wide rings hold no height, nothing of it there.
 
 ### T6. They fade, by the climate
 
+**Built, 2026-12-27** (`sim/src/tracks.rs` `lasts`, `Track::left`; `desk/src/tracked.rs` `lasts_there`; `draw/src/tracked.rs` `faded`): how long one lasts is worked out once, as it is left, and kept with it, in hours of the world's own time (its day is as many of them as it
+has, however fast the game's clock turns it). Mud 10 days, crust 20, earth 4, damp sand a day and a half, grass and litter 18 hours; dry sand and snow by the wind.
+
 - **Worked out for each mark, not for each point**: as the marks are told to the card, each is told how much of it is left, 0 to 1. The draft works it out in the shader, by hours fixed for each ground: that can know neither the place's wind nor, later, a shower.
 - The rule: `left = e^(−age ÷ life)`; `life` from the table, and for dry sand and snow from the wind's line above. No air: for ever. First the sole's pattern goes (at a fifth of the life in mud), then the edge softens, last the depth.
 - A mark's box is painted again when it has lost a quarter, one box a second at the most, only within 16 m.
@@ -134,6 +144,9 @@ clay, a cobble); the wide rings hold no height, nothing of it there.
 - **Checked**: tests of the rule at four winds, and that a clock set back makes none older than it is; two pictures a day apart on one beach, the clock moved.
 
 ### T7. There again on coming back
+
+**Begun, 2026-12-27**: how a world's prints are written is built and tested (`Tracks::written`, `read`: 19 bytes each, how long it lasts with it; 8,192 a world). **Still to do**: the file itself, read as one comes to a world (`desk/src/tracked.rs` `tracks_beat`, where `Shown` changes
+world), written as one leaves it and as the game closes, beside `marks.txt` as `desk/src/displays/marks.rs` `Kept` does it (a driven copy's in its own folder: `hud_keeps`); sixteen files at the most.
 
 - A file a world, beside `settings.json`, written on leaving it and as the game closes, through the way files are kept safely there (`desk/src/files.rs` `keep`). Never each step.
 - **Smaller than the draft's 47 bytes**: a place in two numbers of six bytes, its way in one, what and how hard in one, when in four: 18 bytes. 8,192 marks, six km of walking, are 150 KB; sixteen worlds 2.4 MB, the world left longest ago let go.

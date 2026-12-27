@@ -105,7 +105,7 @@ fn tracksLaid_(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, a:
   trackedDeep_ = deep;
   trackedWet_ = wet;
   // (None in the wide rings, which keep no height, nor where it is steep: past 35 degrees.)
-  if (px > 0.06 || flat_ < 0.80) { return; }
+  if (px > 0.09 || flat_ < 0.80) { return; }
   let square: vec2u = vec2u(vec2i(floor(p / 2.0))) & vec2u(127u);
   if (tracks_[SQUARES_AT_ + 4u * (square.y * 128u + square.x)].x == 0u) { return; }
   var t: vec4f = mix(TAKES_[b], TAKES_[a], by);
