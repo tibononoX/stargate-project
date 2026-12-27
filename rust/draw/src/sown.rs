@@ -73,7 +73,7 @@ mod tests {
         assert!(MIDDLE as usize == MANY && BLOWN as usize == 2 * MANY);
         assert!(text.contains(&format!("var<uniform> {BLOCK}: SownKinds;")));
         assert!(text.contains(&format!("clamp(kind, 0, {})", MANY - 1)));
-        assert_eq!(size_of::<Kinds>(), 16 * (8 * MANY + 1));
+        assert_eq!(size_of::<Kinds>(), 16 * (9 * MANY + 1));
     }
 
     /// Their programs read the same corners and lists, each drawing only its own (`Drawn`); each binds their block, and the far one their pictures.
