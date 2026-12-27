@@ -102,6 +102,47 @@ impl Lying {
     }
 }
 
+/// How near the bushes of a thicket stand, m: one with two of its kind so near is in one (world/rules/bushPlaces.wgsl: a cell of 5.6 m each).
+const BESIDE: f64 = 8.5;
+/// How far from its foot the young ones round it stand, m; how big they are, of its size.
+const ROUND_IT: [f64; 2] = [1.5, 2.9];
+const YOUNG: [f64; 2] = [0.55, 0.95];
+
+/// The thickets closed: a big cell has one bush, too few for them to meet, so round each of a thicket's two or three young ones, on its slope, by its own number.
+/// `gathers`: the least size of a kind that stands so, m; `metre`: how long a cell is where a thing lies, along its face's two ways.
+fn filled(lying: &mut Vec<Lying>, gathers: impl Fn(usize) -> Option<f64>, metre: impl Fn(&Lying) -> [f64; 2]) {
+    let of: Vec<(Lying, f64)> = lying.iter().filter_map(|l| Some((*l, gathers(l.kind)?))).collect();
+    // (Found by their cells, one bush a cell: those within two of one's own are all that may be so near.)
+    let cell = |l: &Lying| l.cell.map(|v| v.floor() as i64);
+    let by: std::collections::HashMap<[i64; 2], usize> = of.iter().enumerate().map(|(n, o)| (cell(&o.0), n)).collect();
+    for (l, least) in &of {
+        let (wide, [i, j]) = (metre(l), cell(l));
+        let near = |o: &Lying| o.kind == l.kind && ((o.cell[0] - l.cell[0]) * wide[0]).hypot((o.cell[1] - l.cell[1]) * wide[1]) < BESIDE;
+        // (Itself among them.)
+        if (0..25).filter_map(|k| by.get(&[i + k % 5 - 2, j + k / 5 - 2])).filter(|n| near(&of[**n].0)).count() < 3 {
+            continue;
+        }
+        let many = 2 + draw_of(l.place, 21) % 2;
+        for k in 0..many {
+            let h = draw_of(l.place, 22 + k);
+            let share = |bits: u32| f64::from((h >> bits) & 1023) / 1023.0;
+            let way = l.turn + 2.0 * PI * (f64::from(k) + 0.6 * share(0)) / f64::from(many);
+            let off = ROUND_IT[0] + (ROUND_IT[1] - ROUND_IT[0]) * share(10);
+            let by = [off * way.cos(), off * way.sin()];
+            let turned = draw_of(l.place, 25 + k);
+            lying.push(Lying {
+                cell: [l.cell[0] + by[0] / wide[0], l.cell[1] + by[1] / wide[1]],
+                foot: l.foot + l.climb[0] * by[0] + l.climb[1] * by[1],
+                size: (l.size * (YOUNG[0] + (YOUNG[1] - YOUNG[0]) * share(20))).max(*least),
+                turn: f64::from(turned & 1023) / 1024.0 * 2.0 * PI,
+                light: 0.82 + 0.34 * f64::from((turned >> 10) & 1023) / 1023.0,
+                chance: f64::from(turned >> 20) / 4096.0,
+                ..*l
+            });
+        }
+    }
+}
+
 /// The things of the tiles round an eye, big or small, kept as the eye goes.
 pub struct Strewn {
     what: What,
@@ -204,6 +245,13 @@ impl Strewn {
             !gated || d[1] <= 0.0 || clear_by(d[0] * r, d[2] * r, room)
         };
         lying.extend(self.cells.iter().map(|c| Lying::of(c, t, &p.numbers)).filter(keeps));
+        if !small {
+            let metre = |l: &Lying| {
+                let [a, b, c] = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]].map(|[i, j]| p.lattice.way(l.face, l.cell[0] + i, l.cell[1] + j));
+                [b, c].map(|o| (0..3).map(|k| (o[k] - a[k]).powi(2)).sum::<f64>().sqrt() * r)
+            };
+            filled(lying, |kind| crate::numbers::bushes::gathers(&p.numbers, kind), metre);
+        }
     }
     /// What lies in each of a tile's cells, by the rules. False: its squares are not there.
     fn make(&mut self, p: &Placed, t: Tile, cells: &mut Vec<Cell>) -> bool {
@@ -233,5 +281,36 @@ impl Strewn {
     /// The same by the tile.
     pub fn tiles(&self) -> impl Iterator<Item = (Tile, &[Lying])> {
         self.held.iter().filter(|h| self.near.contains(&h.0)).map(|h| (h.0, &h.1[..]))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{BESIDE, Lying, ROUND_IT, filled};
+
+    fn at(place: u32, kind: usize, cell: [f64; 2]) -> Lying {
+        Lying { place, face: 0, cell, foot: 0.0, kind, size: 2.0, cover: 0, south: false, warm: [9.0, 9.0], snow: 0, climb: [0.5, 0.0], wooded: 0.0, turn: 1.0, light: 1.0, chance: 0.5 }
+    }
+
+    /// Round each of a thicket's two or three more, near its foot and on its slope; none round one that stands alone, nor round what gathers nowhere; the same each time.
+    #[test]
+    fn a_thicket_is_filled_and_nothing_else_is() {
+        let (gathers, metre) = (|kind| (kind == 18).then_some(1.5), |_: &Lying| [5.6, 5.6]);
+        let row = |kind, from: f64| (0..4).map(move |i| at(7 + 13 * i, kind, [from + f64::from(i), 3.0]));
+        let first: Vec<Lying> = row(18, 0.0).chain(row(0, 0.0)).chain([at(99, 18, [40.0, 40.0])]).collect();
+        let (mut one, mut other) = (first.clone(), first.clone());
+        filled(&mut one, gathers, metre);
+        filled(&mut other, gathers, metre);
+        assert!(one == other && one[..9] == first[..]);
+        let more = &one[9..];
+        // (Of a row of four, the two at its ends have one neighbour each: under `BESIDE`.)
+        assert!(BESIDE < 11.2 && (4..=6).contains(&more.len()), "{}", more.len());
+        for l in more {
+            let (from, off) = first[..4].iter().map(|o| (o, 5.6 * (l.cell[0] - o.cell[0]).hypot(l.cell[1] - o.cell[1]))).min_by(|a, b| a.1.total_cmp(&b.1)).expect("four");
+            assert!(l.kind == 18 && l.size >= 1.5 && l.size < 2.0 && off <= ROUND_IT[1] + 1e-9);
+            if l.place == from.place {
+                assert!((l.foot - 0.5 * 5.6 * (l.cell[0] - from.cell[0])).abs() < 1e-9, "on its slope");
+            }
+        }
     }
 }

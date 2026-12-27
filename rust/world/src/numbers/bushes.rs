@@ -107,6 +107,11 @@ pub fn sized(block: &World_, kind: usize) -> Option<[f64; 2]> {
     let r = block.bushKinds_[2 * row(block, kind)?];
     Some([f64::from(r.x), f64::from(r.y)])
 }
+/// The least size of one that stands in thickets, m (world/rules/bushPlaces.wgsl `bushGathers_`); none where the kind is none of its, or stands alone.
+pub fn gathers(block: &World_, kind: usize) -> Option<f64> {
+    let i = 2 * row(block, kind)?;
+    (block.bushKinds_[i + 1].w > 0.0).then(|| f64::from(block.bushKinds_[i].x))
+}
 /// The room it takes round it, times its size (0: a low one); none where the kind is none of its.
 pub fn room(block: &World_, kind: usize) -> Option<f64> {
     Some(f64::from(block.bushKinds_[2 * row(block, kind)? + 1].z))
