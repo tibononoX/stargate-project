@@ -146,6 +146,11 @@ fn bushKept_(kind: i32, q: vec3f, wooded: f32, grows: f32, cover: i32, own_: vec
   if (cover == 9) {
     kept *= 0.3 + 0.7 * smoothstep(0.02, 0.3, wets);
   }
+  // (A stony desert's life draws its washes: thickest just beside a bed, few in it, hardly one on the old dark flats. washes.wgsl)
+  if ((cover == 9 || cover == 18) && formTold_.x + formTold_.y > 0.0) {
+    let beside: f32 = smoothstep(0.02, 0.2, formTold_.x) * (1.0 - smoothstep(0.6, 0.9, formTold_.x));
+    kept *= mix(0.6 + 3.0 * beside, 0.06, formTold_.y);
+  }
   kept = min(1.0, kept) * smoothstep(0.5, 1.0, bushTop_(own_.z) / max(bushSized_(kind).x, 0.01));
   return select(kept, thicketKept_(kept, r.w, q), tall);
 }
