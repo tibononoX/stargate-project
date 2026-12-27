@@ -174,8 +174,13 @@ fn about(l: &Lying, many: u32, wide: [f64; 2]) -> impl Iterator<Item = Lying> + 
         }
     })
 }
-/// How many more stand round each flower of a field (world/rules/fields.wgsl), which has one a small cell; whether a cell's thing is a field's, no wood over it (pass_grown's `lies`).
-const FIELDED: u32 = 4;
+/// How many more stand round each flower of a field (world/rules/fields.wgsl), which has one a small cell: the fewest, of those so big, m, and the most, of those so small.
+const FIELDED: [(f64, f64); 2] = [(4.0, 0.6), (11.0, 0.2)];
+fn fielded(size: f64) -> u32 {
+    let [(few, big), (many, small)] = FIELDED;
+    (few + (many - few) * ((big - size) / (big - small)).clamp(0.0, 1.0)).round() as u32
+}
+/// Whether a cell's thing is a field's, no wood over it (pass_grown's `lies`).
 fn in_field(c: &Cell) -> bool {
     (c.w >> 6) & 3 == 3 && c.w >> 24 < 77
 }
@@ -320,7 +325,7 @@ impl Strewn {
             let first = lying.len();
             clumped(lying, soft, metre, [t.i, t.j].map(|v| i64::from(v) * i64::from(TILE)));
             for l in self.cells.iter().filter(|c| in_field(c)).map(|c| Lying::of(c, t, &p.numbers)).filter(keeps) {
-                lying.extend(about(&l, FIELDED, metre(&l)));
+                lying.extend(about(&l, fielded(l.size), metre(&l)));
             }
             let mut n = 0;
             lying.retain(|l| {
@@ -364,10 +369,23 @@ impl Strewn {
 
 #[cfg(test)]
 mod tests {
-    use super::{ABOUT_IT, BESIDE, Lying, MORE, ROUND_IT, clumped, filled};
+    use super::{ABOUT_IT, BESIDE, Lying, MORE, ROUND_IT, about, clumped, fielded, filled};
 
     fn at(place: u32, kind: usize, cell: [f64; 2]) -> Lying {
         Lying { place, face: 0, cell, foot: 0.0, kind, size: 2.0, cover: 0, south: false, warm: [9.0, 9.0], snow: 0, climb: [0.5, 0.0], wooded: 0.0, turn: 1.0, light: 1.0, chance: 0.5 }
+    }
+
+    /// Round each of a field's flowers more of its kind, the smaller the more, near its foot and on its slope, the same each time.
+    #[test]
+    fn a_field_s_flowers_meet() {
+        assert_eq!([0.1, 0.2, 0.4, 0.6, 1.5].map(fielded), [11, 11, 8, 4, 4]);
+        let one = at(77, 10, [0.5, 0.5]);
+        let all: Vec<Lying> = about(&one, 11, [5.6, 5.6]).collect();
+        assert!(all.len() == 11 && all == about(&one, 11, [5.6, 5.6]).collect::<Vec<_>>());
+        for l in &all {
+            let by = [0, 1].map(|k| 5.6 * (l.cell[k] - one.cell[k]));
+            assert!((ABOUT_IT[0] - 1e-9..ABOUT_IT[1] + 1e-9).contains(&by[0].hypot(by[1])) && (l.foot - one.foot - 0.5 * by[0]).abs() < 1e-9 && l.kind == 10);
+        }
     }
 
     /// Round each small plant of a full clump twelve more and up, near its foot and on its slope, at the tile's edge as in its middle; none round one alone, nor round

@@ -34,7 +34,7 @@ All by the world's seed. Outside the fields the number of flowers on the ground 
 The owner, 2026-12-27: "I want some places to have flower fields".
 
 - **Where**: on open ground with soil (meadows, steppes, savannas, tundra, high meadows; a desert's after its rains), in stretches some 100 to 500 m across with ragged edges, never on rock nor under trees.
-- **How many, by seed**: from hardly any to a tenth and more of a world's open ground.
+- **How many, by seed**: 2 % of a world's open ground where there are fewest, 5 % on most, 14 % where there are most; fewer in deserts.
 - **What in them**: one or two of the kinds that place already grows, in bands, each in its sorts; plants so close that they meet; the grass low among them.
 - **From afar**: past the reach of the plants themselves, the grass and the ground take the colour of the flowers that stand there and are open that day, so that a field shows across a valley.
 - **In their season alone**: before and after it is leaves, then seed heads.
@@ -47,7 +47,10 @@ The owner, 2026-12-27: "I want some places to have flower fields".
 | The new forms' ranges, where they grow | `table.rs`, `Home::needs` (`mod.rs`), the same folder |
 | Told the card | Numbers of a kind that were free (`u_barkA` w, `u_barkB`, `u_barkC`, `u_leafB` w, `u_leafC` w): a sort is three numbers |
 | Cut and painted near | `rust/draw/shaders/herbs.wgsl` |
-| Far | A kind's far colour moved by its sort's (`SownKinds::sorts`, `sown/far.wgsl`), so that none changes colour as one walks to it |
+| Far | A plant's pictures hold its flowers' heads apart from its leaves (`Herb::headed`, `made/pass_sprigged`): coloured where they are seen by its own sort, as many as are open that day (`sownHeads_`, `made/pass_specks`), so that none changes colour or loses its flowers as one walks away. Before, a far picture was stalks without flowers under one tint |
+| Where the fields are | `rust/world/rules/fields.wgsl`, how many by the seed `rust/world/src/numbers/fields.rs`; laid by `herbPlaces.wgsl` `fieldHere_`; closed by `strewn.rs` `about`, shared with the woods' floor: four more round each plant, up to eleven where they are small |
+| Seen from afar | `rust/world/rules/fieldsSeen.wgsl`, in the ground's and the far grass's colour, by `u_fields` (`desk/src/sown.rs`) |
+| Found, to look at | `rust/world/examples/fields.rs`: a world's fields and how open they are on a day. The plants' year is 0.12 of a year behind the sun's (`calendar::LAG`): a day picked by the sun's year alone shows bare stalks |
 
 No more kinds, models or draws a world than before: a sort costs its few numbers.
 
@@ -55,10 +58,10 @@ No more kinds, models or draws a world than before: a sort costs its few numbers
 
 | Step | What | Done when | State |
 |---|---|---|---|
-| B1 | The sorts and their colours | Looked at near and far | In hand |
-| B2 | The eight forms | Each looked at alone | In hand |
-| B3 | Flower fields | Walked into on three worlds, seen across a valley, in flower and out of it | In hand |
+| B1 | The sorts and their colours | Looked at near and far | Done 2026-12-27 |
+| B2 | The eight forms | Each looked at alone | Done 2026-12-27 |
+| B3 | Flower fields | Walked into on three worlds, seen across a valley, in flower and out of it | Built 2026-12-27, looked at on worlds 242 and 3000 (the owner, that day: "Those flower fields looks absolutely amazing") |
 | B4 | In worlds | A meadow, a wood, a jungle, a steppe looked at; timed alone against the game before | |
 | B5 | The owner's look | Pictures shown before it goes in | |
 
-After it, if wanted: the bushes' flowers and the blossoming trees' made with the same petals.
+After it, if wanted: petals that open from their bud, and close by night (now a head is there or not, one after another through its season); the bushes' flowers and the blossoming trees' made with the same petals.
