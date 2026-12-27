@@ -134,9 +134,13 @@ impl Shown {
         let s = self.ship;
         let theirs = [[ramp::SECONDS, ramp::EASE], [pods::SECONDS, pods::EASE], [weapons::SECONDS, weapons::EASE]];
         let [first, wings, last] = if self.model == Model::Teltak { teltak::times() } else { theirs };
-        let timed = [(s.ramp, first), (s.door, bulkhead::DOORS), (s.pods, wings), (s.weapons, last)];
-        for (way, (out, time)) in self.ways.iter_mut().zip(timed) {
-            *way = way_on(*way, if out { 1.0 } else { 0.0 }, dt, time);
+        let one = |on: bool| if on { 1.0 } else { 0.0 };
+        // (The Tel'tak's hatch and its wings wait for each other.)
+        let theirs = [one(s.pods), one(s.ramp)];
+        let [pods, ramp] = if self.model == Model::Teltak { teltak::goes([s.pods, s.ramp], [self.ways[2].at, self.ways[0].at]) } else { theirs };
+        let timed = [(ramp, first), (one(s.door), bulkhead::DOORS), (pods, wings), (one(s.weapons), last)];
+        for (way, (to, time)) in self.ways.iter_mut().zip(timed) {
+            *way = way_on(*way, to, dt, time);
         }
     }
     /// All its parts where they are asked at once (a shot, a test).

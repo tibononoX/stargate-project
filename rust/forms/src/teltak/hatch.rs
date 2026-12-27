@@ -1,11 +1,11 @@
 //! The Tel'tak's hatch, to starboard: a housing that slides straight out of the bay the panels leave, as big out as in (the owner, 2026-12-27), six-sided, narrow at its face
 //! and wide by the hull, its raked sides gold-brown in steel trims; gold leaves shut it, that meet in an X at its shoulders' height and go into its walls; the passage from
-//! the room's wall to the bay's, that it slides over; one floor all along, the rooms' own, with no step. As it is shut, and out.
+//! the room's wall to the bay's, that it slides over; one floor all along, the rooms' own, with no step. It is out only as it is open (`moves.rs`); told as it is out, shut.
 //! Its shape and its leaves by S05E17, 30:11 to 30:18 (docs/TELTAK_PLAN.md). In the unit: along the ship, then up.
 use super::bay::BACK;
 use super::fit::{Fit, on};
 use super::paint;
-use super::room::{FLOOR, LEDGE, wall};
+use super::room::{BY, FLOOR, LEDGE, wall};
 use super::shape::{SCALE, placed};
 use crate::jumper::mesh::{Level, Mesh, add, cross, dot, mat, mul, sub, unit};
 use crate::jumper::pods::Place;
@@ -16,15 +16,15 @@ use crate::jumper::{P2, V3};
 use base::sums::atan2;
 
 /// How far along the ship its middle is; its outlines, each its half widths there and its heights: its top, its shoulders, its foot. Its face's, and what is within the steel
-/// round that; what one goes in by, 2 m high, its sill the rooms' floor; its own by the hull.
-pub const MIDDLE: f64 = 1.2;
-const FACE: [P2; 3] = [[0.30, -0.15], [0.68, -0.635], [0.46, -1.765]];
-const INNER: [P2; 3] = [[0.265, -0.187], [0.62, -0.645], [0.418, -1.752]];
-const WITHIN: [P2; 3] = [[0.235, -0.215], [0.57, LEDGE], [0.375, FLOOR]];
-const REAR: [P2; 3] = [[0.36, -0.15], [0.94, -0.65], [0.65, -1.765]];
+/// round that; what one goes in by, 2.1 m high and 1.8 wide at its shoulders (the owner, 2026-12-27: "a bit bigger"), its sill the rooms' floor; its own by the hull.
+pub const MIDDLE: f64 = 1.08;
+const FACE: [P2; 3] = [[0.35, -0.15], [0.80, -0.635], [0.58, -1.825]];
+const INNER: [P2; 3] = [[0.32, -0.183], [0.74, -0.645], [0.53, -1.812]];
+const WITHIN: [P2; 3] = [[0.29, -0.205], [0.69, LEDGE], [0.47, FLOOR]];
+const REAR: [P2; 3] = [[0.40, -0.15], [0.95, -0.65], [0.74, -1.825]];
 /// How far out its face stands, up to its shoulders; how far back that leans over them, by its top; where its back is, a hair within the bay's wall; how far in it slides,
-/// its face then behind the panels, its back by the rooms' wall.
-const OUT: f64 = 2.90;
+/// its face then even with the bay's wall, its back by the rooms'.
+const OUT: f64 = 2.80;
 const LEAN: f64 = 0.20;
 const HIND: f64 = BACK - 0.02;
 pub const SLIDES: f64 = 0.64;
@@ -48,11 +48,11 @@ const CLEAR: f64 = 0.012;
 /// Where the pocket it slides back into ends, just out of the rooms' wall.
 const POCKET: f64 = 1.49;
 /// How many strips a half of its bottom leaf is of; how thick each is, by half.
-const STRIPS: usize = 4;
+const STRIPS: usize = 5;
 const STRIP: f64 = 0.0045;
 /// How many ribs its walls have within; how many slats its leaves: a side one over its shoulders and under them, a half of the top one, of the bottom one (as many a strip of it). At each level.
 const RIBS: [usize; 4] = [12, 8, 3, 1];
-const SLATS: [[usize; 4]; 4] = [[7, 13, 6, 8], [5, 8, 4, 4], [0; 4], [0; 4]];
+const SLATS: [[usize; 4]; 4] = [[7, 13, 6, 10], [5, 8, 4, 5], [0; 4], [0; 4]];
 
 /// Six corners from three half widths and heights: anticlockwise as seen with the ship's nose to the right, from the foot's fore one.
 fn six([top, mid, foot]: [P2; 3]) -> [P2; 6] {
@@ -115,8 +115,7 @@ fn steel() -> Ribbed {
 fn gilt() -> Ribbed {
     [1.0, 0.35].map(|tone| (mul(paint::GILT, tone), mat::GILT))
 }
-/// The passage from the room's wall into the hatch's housing, slatted in steel over its shoulders, in gold under them, a lamp in its top, the floor going on through it; the
-/// dark pocket round it that the housing slides back into.
+/// The passage from the room's wall into the hatch's housing, slatted in steel over its shoulders, in gold under them, a lamp in its top, the floor going on through it.
 pub fn passage(f: &Fit) {
     let hole = doorway();
     let end = HIND + 0.05;
@@ -137,7 +136,10 @@ pub fn passage(f: &Fit) {
         let c = [inner[k], inner[k + 1], on_wall(rim[k + 1], 0.004), on_wall(rim[k], 0.004)];
         f.bent(c, at(0.0, [MIDDLE, -0.8]), (mul(paint::STEEL, 0.6), mat::ROOM));
     }
-    let (round, dark) = (opening(), (paint::DARK, mat::GAP));
+}
+/// The dark pocket round the passage that the housing slides back into: of its outside, seen round it while that is in.
+pub fn pocket(f: &Fit) {
+    let (hole, round, dark) = (doorway(), opening(), (paint::DARK, mat::GAP));
     let [mouth, back] = [BACK, POCKET].map(|x| round.map(|q| at(x, q)));
     tube(f, [&back, &mouth], 1, |_| Some([dark; 2]));
     for k in 0..6 {
@@ -145,6 +147,32 @@ pub fn passage(f: &Fit) {
         f.piece(&[back[k], back[j], at(POCKET, hole[j]), at(POCKET, hole[k])], at(9.0, [MIDDLE, -1.0]), dark);
     }
 }
+/// To port the same way in, across from it, and nothing behind it but a wall of signs a pace in: the room's two sides are each other's mirror.
+pub fn alcove(f: &Fit) {
+    let hole = doorway();
+    let of = |ring: [P2; 6], x: f64| ring.map(|[z, y]| on(1.0, [x, y, z]));
+    let [inner, outer, rim] = [of(hole, BY - PROUD), of(hole, DEEP), of(grown(hole, 0.035), BY - 0.004)];
+    let cols = |k: usize| {
+        Some(if k == 5 {
+            [(paint::DECK, mat::DECKED); 2]
+        } else if (1..4).contains(&k) {
+            steel()
+        } else {
+            gilt()
+        })
+    };
+    tube(f, [&inner, &outer], RIBS[f.level].min(4), cols);
+    let seen = on(1.0, [0.0, -0.8, MIDDLE]);
+    f.piece(&[5, 0, 1, 2, 3, 4].map(|k| outer[k]), seen, (paint::GILT, mat::SCRIPT));
+    let lamp =
+        [[0.22, 0.34], [0.78, 0.34], [0.78, 0.60], [0.22, 0.60]].map(|[s, t]| add(between(between(inner[2], inner[3], s), between(outer[2], outer[3], s), t), [0.0, -0.012, 0.0]));
+    f.piece(&lamp, seen, (paint::LIT, mat::LIT));
+    for k in 0..5 {
+        f.bent([inner[k], inner[k + 1], rim[k + 1], rim[k]], seen, (mul(paint::STEEL, 0.6), mat::ROOM));
+    }
+}
+/// How far from the ship's middle its back is.
+const DEEP: f64 = 1.86;
 /// Its housing: its raked sides, a steel frame round its face, a gold post within that, the dark slot its leaves go into, its walls of gold slats.
 pub fn frame(level: Level) -> Vec<f32> {
     let to = Mesh::new(level);
@@ -253,7 +281,7 @@ fn sloped(kept: f64, by: f64, more: f64) -> Place {
 /// Where a part of its leaves is, once those of the top and the bottom have parted so far and the side ones are drawn in so far. A half of the top one turns about where they all
 /// meet onto the side one by it, then goes with that; each strip of a bottom one goes aside until it is in the wall, where it leans as that does, the outer ones the first there.
 pub fn leaf_at(k: usize, [parted, aside]: P2) -> Place {
-    let side = if k % 2 == 0 { -1.0 } else { 1.0 };
+    let side = if k.is_multiple_of(2) { -1.0 } else { 1.0 };
     let turned = |turn: f64| {
         let ([_, y, z], (s, c)) = (placed([0.0, MEET[1], MEET[0]]), (sin(turn), cos(turn)));
         // (In the plane it leans in: further in as it is higher.)

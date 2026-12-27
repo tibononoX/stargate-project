@@ -31,7 +31,7 @@ fn teltakIn_(mat: i32, col_in: vec3f, n_in: vec3f, slope: vec3f, px: f32) -> vec
     col *= mix(0.50, 1.05, high);
   }
   let v: vec3f = normalize(shp.u_shipEye - v_world);
-  let day: f32 = min(dayIn_(v_hull, n, vec3f(0.0, 4.88, 9.79), 2.2) + shp.u_door * select(dayIn_(v_hull, n, vec3f(-2.86, 3.06, 3.10), 2.4), 0.0, v_hull.z < 0.198), 1.0);
+  let day: f32 = min(dayIn_(v_hull, n, vec3f(0.0, 4.88, 9.79), 2.2) + shp.u_door * select(dayIn_(v_hull, n, vec3f(-2.86, 3.03, 2.94), 2.9), 0.0, v_hull.z < 0.198), 1.0);
   let nl: f32 = dot(n, fallsShip_().to);
   var sun: f32 = 0.0;
   if (nl > 0.0) {

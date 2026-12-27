@@ -3,35 +3,40 @@
 use super::bulkhead::{AT, HALF};
 use super::fit::{Fit, on};
 use super::paint;
-use super::room::{FLOOR, STAIR, STEP, ledge, middle, section};
-use crate::jumper::V3;
+use super::room::{BESIDE, BY, DECK, FLOOR, UP, ledge, middle, section};
 use crate::jumper::mesh::{Corner, How, add, dot, mat, mul, sub, unit};
 use crate::jumper::trig::{cos, sin};
+use crate::jumper::{P2, V3};
 use std::f64::consts::PI;
 
-/// Where its pods stand across it, in the unit; how far fore of the wall their middle is.
-const PODS: [f64; 4] = [-1.19, -0.82, -0.28, 0.045];
-const OUT: f64 = 0.37;
+/// Where its pods stand either side of the door, from the ship's middle, in the unit; how far fore of the wall their middle is; how much larger than told they are: some 2.2 m high.
+const PODS: P2 = [0.86, 1.34];
+const OUT: f64 = 0.45;
+const LARGE: f64 = 1.25;
+/// Where the post beside them is.
+const POST: f64 = 1.70;
 
 pub fn pod_room(f: &Fit) {
     let from = AT + HALF;
-    for x in PODS {
-        pod(f, on(1.0, [x, FLOOR, from + OUT]));
-    }
     for side in [1.0, -1.0] {
-        // (The hatch's doorway parts the starboard one: over its shoulders it goes on.)
-        ledge(f, side, [from, if side > 0.0 { STAIR } else { 0.56 }]);
-        if side < 0.0 {
-            ledge(f, side, [1.84, STAIR]);
+        for x in PODS {
+            let foot = on(side, [x, FLOOR, from + OUT]);
+            let large = f.to.elsewhere(move |p| add(foot, mul(sub(p, foot), LARGE)), |n| n);
+            pod(&Fit { to: &large, level: f.level }, foot);
         }
-        f.beam([on(side, [1.13, FLOOR + 0.045, 2.20]), on(side, [0.66, 0.24, 1.16])], [0.30, 0.34], false);
+        // (The hatch's doorway parts it, and the alcove's across from it.)
+        for w in [[from, BESIDE - 0.01], [BESIDE + 0.01, 0.31], [1.85, DECK - 0.01]] {
+            ledge(f, side, w);
+        }
+        // From the deck by the stair, leaning aft up to the ceiling.
+        let at = on(side, [1.25, UP, 2.44]);
+        f.block((at, [0.19, 0.27]), (add(at, [0.0, 0.17, 0.0]), [0.17, 0.25]), (paint::GILT, mat::GILT));
+        f.beam([on(side, [1.25, UP + 0.045, 2.44]), on(side, [0.80, 0.84, 1.42])], [0.30, 0.34], false);
         ceiling(f, side);
-    }
-    // A post between the two pairs, an arch over it to the ceiling.
-    let post = |y: f64| on(1.0, [-0.55, y, from]);
-    f.plated([post(FLOOR), post(0.03)], [0.24, 0.12], [0.0, 0.0, 1.0]);
-    for w in [[[-0.55, 0.01, from], [-0.55, 0.32, from + 0.40]], [[-1.46, -0.63, from], [-1.46, FLOOR, from]]] {
-        f.plated(w.map(|p| on(1.0, p)), [0.24, 0.12], [0.0, -0.4, 1.0]);
+        // A post beside the pods, an arch over it along the wall as that leans in.
+        let post = |y: f64| on(side, [POST, y, from]);
+        f.plated([post(FLOOR), post(-0.10)], [0.24, 0.12], [0.0, 0.0, 1.0]);
+        f.plated([on(side, [POST, -0.12, from]), on(side, [1.40, 0.42, from + 0.40])], [0.24, 0.12], [-0.4 * side, -0.4, 1.0]);
     }
     by_the_hatch(f);
 }
@@ -44,11 +49,10 @@ fn ceiling(f: &Fit, side: f64) {
     };
     let down = [0.0, -1.0, 0.0];
     for t in [0.04, 0.96] {
-        f.plated([at(t, from, 0.0), at(t, 1.4, 0.0)], [0.16, 0.09], down);
-        f.plated([at(t, 1.4, 0.0), at(t, STEP, 0.0)], [0.16, 0.09], down);
+        f.plated([at(t, from, 0.0), at(t, DECK, 0.0)], [0.16, 0.09], down);
     }
     let many = 4;
-    let z = |k: f64| from + (STEP - from) * k / f64::from(many);
+    let z = |k: f64| from + (DECK - from) * k / f64::from(many);
     for k in 1..many {
         f.plated([at(0.08, z(f64::from(k)), 0.0), at(0.92, z(f64::from(k)), 0.0)], [0.16, 0.09], down);
     }
@@ -67,7 +71,7 @@ fn ceiling(f: &Fit, side: f64) {
 }
 /// On the wall aft of the hatch: what opens it.
 fn by_the_hatch(f: &Fit) {
-    let wall = on(-1.0, [1.48, -1.10, 0.36]);
+    let wall = on(-1.0, [BY, -1.10, 0.23]);
     let at = |x: f64, y: f64, z: f64| add(wall, [x, y, z]);
     f.piece(&[at(0.03, -0.2, -0.12), at(0.03, -0.2, 0.12), at(0.03, 0.14, 0.12), at(0.03, 0.14, -0.12)], middle(1.0), (paint::GILT, mat::GILT));
     for k in 0..6 {

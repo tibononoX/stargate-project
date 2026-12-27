@@ -96,8 +96,9 @@ fn meshes(level: usize, j: &Jumper) -> Vec<(usize, Vec<f32>, Vec<u32>)> {
     all.push((Part::HeadGlow, &head));
     all.into_iter().map(|(part, data)| { let (c, t) = indexed(data); (number(level, part), c, t) }).collect()
 }
-/// The windshield's signs' picture (`told::GLYPH_BOX`), a byte a pixel, its rows as the outlines' places give them: each sign filled by the
+/// The windshield's signs' picture (`told::GLYPH_BOX`), its rows as the outlines' places give them: each sign filled by the
 /// even-odd rule, its edges as much as they cover (four rows of samples a pixel, its ends where they fall), as a browser's canvas fills them.
+/// After each such byte, one of the Tel'tak's writing (`forms::teltak::writing`), as large: one picture does for both.
 fn glyph_picture() -> Vec<u8> {
     use forms::jumper::told::{GLYPH_BOX, glyph_px, glyphs};
     let [w, h] = GLYPH_BOX.px;
@@ -124,7 +125,7 @@ fn glyph_picture() -> Vec<u8> {
             }
         }
     }
-    cover.iter().map(|c| (c.min(1.0) * 255.0).round() as u8).collect()
+    cover.iter().zip(forms::teltak::writing::picture()).flat_map(|(c, written)| [(c.min(1.0) * 255.0).round() as u8, written]).collect()
 }
 /// Whether it stands as it did, within so much, m, and a third of that by its turn.
 fn as_it_stood(was: &Parked, now: &Parked, by: f64) -> bool {
