@@ -1,13 +1,13 @@
 //! What one sees as one comes out of a gate, and how fine a sight it is (docs/rust-plan/29-where-gates-stand.md): the land read along rays round it, what of it shows over
 //! what stands before it, and eight things that please in a view, each 0 to 1. The same sums on every machine, its score told to a thousandth.
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use base::sums;
 
 use super::{Ground, Placed};
 use crate::map::crew::Crew;
-use crate::map::ways::{V3, dot, unit};
+use crate::map::ways::{V3, aside, dot, unit};
 use crate::numbers::covers::Cover;
 use crate::patch::trees::tile_at;
 use crate::tiles::finest::Afar;
@@ -110,7 +110,7 @@ impl<'a> Land<'a> {
     }
     /// The squares these places are read by made, those that are not.
     fn make(&mut self, p: &Placed, ways: impl Iterator<Item = V3>) {
-        let (mut keys, mut all) = (Vec::with_capacity(8), Vec::new());
+        let (mut keys, mut all) = (Vec::with_capacity(8), Vec::<TileKey>::new());
         for d in ways {
             match self.afar(p, d) {
                 Some(a) => {
@@ -119,14 +119,23 @@ impl<'a> Land<'a> {
                 }
                 None => p.lattice.reads(tile_at(p.lattice, p.globe.to_map(d)).0, &mut keys),
             }
-            for key in &keys {
-                if !self.kept.contains_key(key) && !all.contains(key) {
-                    all.push(*key);
-                }
-            }
+            all.extend(keys.iter().filter(|key| !self.kept.contains_key(*key)));
         }
+        self.made(p, all);
+    }
+    fn made(&mut self, p: &Placed, mut all: Vec<TileKey>) {
+        let mut seen = HashSet::with_capacity(all.len());
+        all.retain(|key| !self.kept.contains_key(key) && seen.insert(*key));
         let made = self.crew.few(all.len(), |k| Some(p.mapped.square(all[k], &mut Lists::default())));
         self.kept.extend(all.iter().copied().zip(made).filter_map(|(k, t)| Some((k, t?))));
+    }
+    /// How steep the land is at each of these ways of the map by its coarser level, rise over run; none where water lies.
+    pub(super) fn leans(&mut self, p: &Placed, ways: &[V3]) -> Vec<Option<f64>> {
+        let Some(level) = self.far_by.map(|l| l.min(p.lattice.finest)).filter(|l| *l > 0) else { return vec![Some(0.0); ways.len()] };
+        let radius = p.mapped.map.radius_km;
+        let there: Vec<Afar> = ways.iter().map(|d| Afar::new(*d, radius, level)).collect();
+        self.made(p, there.iter().map(|a| a.tile).collect());
+        there.iter().zip(ways).map(|(a, d)| a.leans(self.kept.get(&a.tile)?, aside(*d, radius))).collect()
     }
     /// So many things of its land worked out, each by a reader of its own share.
     fn each<T: Clone + Send>(&self, n: usize, f: impl Fn(&mut Reads<'_, 'a>, usize) -> Option<T> + Sync) -> Option<Vec<T>> {

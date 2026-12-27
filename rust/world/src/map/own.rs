@@ -17,18 +17,14 @@ use crate::numbers::{CUT, RANGES, SPURS, gullies_of};
 
 /// Where in its relief's pattern a gate stands, m: one of these by its world's seed, where its parts are gentlest at once within 20 m, the jumper's place in it. In the
 /// game's own land, with its ranges, its spurs and its gullies (found by `examples/flat_spot.rs`); in today's, without them (found by today's web/scripts/ownSearch.ts).
-const CARVED_AT: [V3; 12] = [
+const CARVED_AT: [V3; 8] = [
     // (An open flat, as every gate had till 2026-12-27; the rest as unlike it and one another as could be found, open one way at least.)
     [21_177.88, -23_939.99, 28_976.81],
-    [24_148.61, -16_596.16, -39_950.31],
-    [22_574.34, -32_791.25, 35_174.01],
     [22_668.67, -12_606.81, -37_695.22],
     [31_203.85, -38_191.16, 19_115.44],
     [-34_262.81, -18_052.35, -21_897.57],
     [-14_670.83, 31_684.86, -39_449.67],
-    [5181.31, 28_207.46, 33_391.25],
     [-35_595.27, 26_333.80, -24_859.69],
-    [-6919.66, -36_790.19, 30_618.68],
     [-13_108.28, -660.32, -25_326.85],
     [35_603.91, 30_140.86, 30_588.92],
 ];

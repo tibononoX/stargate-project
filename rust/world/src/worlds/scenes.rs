@@ -10,7 +10,7 @@ use super::trodden::Trodden;
 use super::view::{Land, Panorama, WOODED, score, summit};
 use crate::map::covers::QuickBiome;
 use crate::map::fire::across_at;
-use crate::map::place::{Placed as Place, Places, Spot};
+use crate::map::place::{Finest, Placed as Place, Places, Spot};
 use crate::map::ways::{V3, unit};
 use crate::numbers::covers::Cover;
 use crate::tiles::sights::{Kind, Sight};
@@ -20,18 +20,21 @@ const SIGHT: f64 = 0.7;
 const COVER: f64 = 0.9;
 /// Its own stream, apart from the one its place anywhere is drawn on.
 const STREAM: u32 = 2931;
-/// So many sights are tried, so many places round each, so many tries each at how far off it; then the best of them again on the finest squares.
-const TRIED: usize = 3;
+/// So many sights are tried at most, so many places round each, the first good one of so many ways looked at on its own side of it.
+const SIGHTS: usize = 4;
 const PLACES: usize = 12;
-const TRIES: usize = 10;
-/// (No more than so many of them, so many on level ground.)
-const AGAIN: usize = 7;
+const WAYS: usize = 32;
+/// Then so many of the best of them at most again on the finest squares, till so many are on level ground.
+const AGAIN: usize = 5;
 const LEVEL: usize = 2;
-/// How far round a place level ground is looked for, m: its view stays much the same.
-const ROUND: f64 = 1_500.0;
-/// A view as fine as this stands at once; none under the other: today's draw then.
-const FINE: f64 = 6.0;
-const ENOUGH: f64 = 4.0;
+/// How steep a place's own ground may be told by the coarser squares, degrees: level ground may be near it still.
+const NEARLY: f64 = 1.3;
+/// Where no sight shows: so many regions with something high by them, so many places in each.
+const REGIONS: usize = 4;
+const IN_EACH: usize = 3;
+/// A view as fine as this stands at once; one under the other, the next sight is tried (`score`).
+const FINE: f64 = 5.0;
+const ENOUGH: f64 = 2.75;
 /// What it is worth, by a view's measure, that people can live there, where they can anywhere; that a sun that never moves lights it.
 const LIVABLE: f64 = 1.0;
 const LIT: f64 = 2.0;
@@ -72,13 +75,26 @@ fn off(at: V3, round: f64, far: f64, radius: f64) -> V3 {
     unit(core::array::from_fn(|k| at[k] * c + (east[k] * b + north[k] * a) * s))
 }
 
-/// A place tried: where, what its view is worth there, its spot.
+/// A place tried: where, facing which way, radians, what its view is by its measure, and what it is worth with all else there, its spot, how steep its own ground is.
 #[derive(Clone, Copy)]
 struct Tried {
     up: V3,
+    facing: f64,
+    shows: f64,
     worth: f64,
     here: Spot,
     flat: f64,
+}
+/// Where a gate is let stand: off what burns, and in its cover alone where it is kept to one.
+struct Let<'a> {
+    places: &'a Places<'a>,
+    cold: &'a dyn Fn(V3) -> bool,
+    only: Option<QuickBiome>,
+}
+impl Let<'_> {
+    fn good(&self, d: V3, s: &Spot) -> bool {
+        s.able() && self.only.is_none_or(|q| self.places.quick(s) == q) && (self.cold)(d)
+    }
 }
 
 fn why(f: impl Fn() -> String) {
@@ -94,10 +110,10 @@ impl Trodden<'_> {
         // (A world of the show keeps the cover it is known by: a sight is looked for within it.)
         if canon_of(seed).is_some() {
             let known = places.draw(seed, cold, Some(self));
-            return self.before_a_sight(places, &mut random, cold, Some(known.quick)).unwrap_or(known);
+            return self.before_a_sight(&mut random, &Let { places, cold, only: Some(known.quick) }).unwrap_or(known);
         }
         let found = if how < SIGHT {
-            self.before_a_sight(places, &mut random, cold, None)
+            self.before_a_sight(&mut random, &Let { places, cold, only: None })
         } else if how < COVER {
             places.draw_in(seed, &deep, cold, Some(self))
         } else {
@@ -105,8 +121,8 @@ impl Trodden<'_> {
         };
         found.unwrap_or_else(|| places.draw(seed, cold, Some(self)))
     }
-    fn before_a_sight(&mut self, places: &Places<'_>, random: &mut Stream, cold: &dyn Fn(V3) -> bool, only: Option<QuickBiome>) -> Option<Place> {
-        if places.make_do() {
+    fn before_a_sight(&mut self, random: &mut Stream, by: &Let<'_>) -> Option<Place> {
+        if by.places.make_do() {
             return None;
         }
         let there = self.sights();
@@ -118,74 +134,93 @@ impl Trodden<'_> {
             likely.push(seen_from(s).0 / f64::from(1 + nth));
         }
         let mut best: Option<Tried> = None;
-        for _ in 0..TRIED.min(there.len()) {
+        for k in 0..=SIGHTS {
             let mut pick = random.share() * likely.iter().fold(0.0, |s, w| s + w);
             let of = likely.iter().position(|w| {
                 pick -= w;
                 *w > 0.0 && pick < 0.0
             });
-            let Some(of) = of.or_else(|| likely.iter().rposition(|w| *w > 0.0)) else { break };
-            likely[of] = 0.0;
-            if let Some(found) = self.round(places, random, cold, (&there, of), only)
+            let of = of.or_else(|| likely.iter().rposition(|w| *w > 0.0)).filter(|_| k < SIGHTS);
+            if let Some(of) = of {
+                likely[of] = 0.0;
+            }
+            // (No sight left that shows: by the highest land there is.)
+            let sides = match of {
+                Some(of) => self.sides(random, &there[of]),
+                None => by_the_high(random, by.places),
+            };
+            why(|| format!("  {}", of.map_or("High".into(), |of| format!("{:?} great {:.0} wide {:.0}", there[of].kind, there[of].great, there[of].wide))));
+            if let Some(found) = self.best_of(&sides, by, &there)
                 && best.is_none_or(|b| found.worth > b.worth)
             {
                 best = Some(found);
             }
-            if best.is_some_and(|b| b.worth >= FINE) {
+            if of.is_none() || best.is_some_and(|b| b.shows >= if k + 1 < SIGHTS { FINE } else { ENOUGH }) {
                 break;
             }
         }
-        best.filter(|b| b.worth >= ENOUGH).map(|b| places.stands_at(b.up, &b.here, b.flat, random.share() * 2.0 * PI))
+        best.map(|b| by.places.stands_at(b.up, &b.here, b.flat, b.facing))
     }
-    /// The best place round a sight, its own ground level there.
-    fn round(&mut self, places: &Places<'_>, random: &mut Stream, cold: &dyn Fn(V3) -> bool, (there, of): (&[Sight], usize), only: Option<QuickBiome>) -> Option<Tried> {
-        let (mut land, radius) = (self.coarsely(), self.world().globe.radius);
+    /// Ways to look at round a sight, side after side of it, as far as one sees it best from.
+    fn sides(&mut self, random: &mut Stream, sight: &Sight) -> Vec<Vec<V3>> {
+        let radius = self.world().globe.radius;
         // (Its summit looked for from over it.)
-        self.faces(there[of].at, 0.0);
-        let sight = summit(self.world(), &mut land, &there[of]);
+        self.faces(sight.at, 0.0);
+        let sight = summit(self.world(), &mut self.coarsely(), sight);
         let (_, [near, far]) = seen_from(&sight);
-        let good = |d: V3, s: &Spot| s.able() && only.is_none_or(|q| places.quick(s) == q) && cold(d);
-        let from = random.share();
-        let mut tried: Vec<Tried> = Vec::with_capacity(PLACES);
-        for k in 0..PLACES {
-            let round = 2.0 * PI * (k as f64 + from) / PLACES as f64;
-            // (Every place draws as often, found or not: the next ones stay where they are.)
-            let ways: [f64; TRIES] = core::array::from_fn(|_| near + (far - near) * random.share());
-            let Some((up, here)) = ways.into_iter().map(|w| off(sight.at, round, w, radius)).map(|d| (d, places.spot(d))).find(|(d, s)| good(*d, s)) else { continue };
-            tried.push(Tried { up, worth: self.worth(places, &mut land, there, up, &here), here, flat: here.flat });
+        let mut way = |k: usize| off(sight.at, 2.0 * PI * (k as f64 + random.share()) / PLACES as f64, near + (far - near) * random.share(), radius);
+        (0..PLACES).map(|k| (0..WAYS).map(|_| way(k)).collect()).collect()
+    }
+    /// The best place of these, one a side, its own ground level there.
+    fn best_of(&mut self, sides: &[Vec<V3>], by: &Let<'_>, there: &[Sight]) -> Option<Tried> {
+        let good = |d: V3, s: &Spot| by.good(d, s);
+        let mut land = self.coarsely();
+        let mut tried: Vec<Tried> = Vec::with_capacity(sides.len());
+        for side in sides {
+            let leans = land.leans(self.world(), side);
+            let found = by.places.gentle(side, &leans, &good).into_iter().zip(side).find_map(|(f, d)| f.filter(|f| f.1 <= NEARLY).map(|(s, flat)| (*d, s, flat)));
+            tried.extend(found.map(|(up, here, flat)| self.seen(by, &mut land, there, Tried { up, facing: 0.0, shows: 0.0, worth: 0.0, here, flat })));
         }
-        why(|| format!("  {:?} great {:.0} wide {:.0}: {} tried, worth {:.2?}", sight.kind, sight.great, sight.wide, tried.len(), tried.iter().map(|t| t.worth).collect::<Vec<_>>()));
         tried.sort_by(|a, b| b.worth.total_cmp(&a.worth));
+        why(|| format!("    {} tried: {:.1?}", tried.len(), tried.iter().map(|t| t.shows).collect::<Vec<_>>()));
         tried.truncate(AGAIN);
         let mut land = self.finest_near();
-        let (mut best, mut level): (Option<Tried>, usize) = (None, 0);
+        let mut best: Option<Tried> = None;
+        let mut level = 0;
         for t in tried {
             if level == LEVEL {
                 break;
             }
-            let Some((up, here, flat)) = places.level_near(random, t.up, ROUND, &good, self) else {
+            let Some((up, here, flat)) = by.places.level_near(t.up, t.facing, &good, self) else {
                 why(|| "    no level ground".into());
                 continue;
             };
-            let worth = self.worth(places, &mut land, there, up, &here);
             level += 1;
-            why(|| format!("    level {flat:.2}: worth {worth:.2}, was {:.2}", t.worth));
-            if best.is_none_or(|b| worth > b.worth) {
-                best = Some(Tried { up, worth, here, flat });
+            // (Facing as its ground was judged: `turned` looks for better.)
+            let found = Tried { facing: t.facing, ..self.seen(by, &mut land, there, Tried { up, here, flat, ..t }) };
+            why(|| format!("    level {flat:.2}: shows {:.2}, was {:.2}; {} squares", found.shows, t.shows, self.made()));
+            if best.is_none_or(|b| found.worth > b.worth) {
+                best = Some(found);
             }
         }
         best
     }
-    /// What a gate there would have before it, turned the best way.
-    fn worth(&mut self, places: &Places<'_>, land: &mut Land<'_>, there: &[Sight], up: V3, here: &Spot) -> f64 {
-        let kind = if places.any_livable() && here.livable { LIVABLE } else { 0.0 } - if here.lit { 0.0 } else { LIT };
-        self.faces(up, 0.0);
+    /// The same with what a gate there would have before it, turned the best way.
+    fn seen(&mut self, by: &Let<'_>, land: &mut Land<'_>, there: &[Sight], t: Tried) -> Tried {
+        let kind = if by.places.any_livable() && t.here.livable { LIVABLE } else { 0.0 } - if t.here.lit { 0.0 } else { LIT };
+        self.faces(t.up, 0.0);
         land.moved();
-        let Some(round) = Panorama::new(self.world(), land, there, None) else { return f64::MIN };
+        let Some(round) = Panorama::new(self.world(), land, there, None) else { return Tried { shows: f64::MIN, worth: f64::MIN, ..t } };
         // (Its cover is not read there: a wood would shut it in.)
-        let woods = if land.is_coarse() && Cover::Map(places.quick(here)).wooded() >= WOODED { WOODS } else { 0.0 };
-        kind - woods + round.ways().map(|out| score(&round.view(out).parts)).fold(f64::MIN, f64::max)
+        let woods = if land.is_coarse() && Cover::Map(by.places.quick(&t.here)).wooded() >= WOODED { WOODS } else { 0.0 };
+        let (out, best) = round.ways().map(|out| (out, score(&round.view(out).parts))).fold((0.0, f64::MIN), |b, w| if w.1 > b.1 { w } else { b });
+        Tried { facing: -out, shows: best - woods, worth: best - woods + kind, ..t }
     }
+}
+/// Ways to look at in regions with something high by them.
+fn by_the_high(random: &mut Stream, places: &Places<'_>) -> Vec<Vec<V3>> {
+    let weights = places.by_heights();
+    (0..REGIONS).flat_map(|_| places.some_in(random, &weights, WAYS * IN_EACH).chunks(WAYS).map(<[V3]>::to_vec).collect::<Vec<_>>()).collect()
 }
 
 #[cfg(test)]

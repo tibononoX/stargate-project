@@ -40,6 +40,14 @@ pub struct Fine {
     pub tries: i32,
     pub within: f64,
 }
+/// Level ground near a place worth standing at: looked for so far round it, m, at so many places a side, so many of the gentlest tried, so far apart at least, m.
+struct Near {
+    within: f64,
+    across: usize,
+    tries: usize,
+    apart: f64,
+}
+const NEAR: Near = Near { within: 5_000.0, across: 32, tries: 8, apart: 500.0 };
 pub const FINE: Fine = Fine { tiles: 12, per_cell: 3, tries: 160, within: 8000.0 };
 
 /// What a place is to the gate: its map there, its climate, its water (`GlobeMap`'s lists), whether it can stand there, how steep its own ground and its region
@@ -272,11 +280,67 @@ impl<'a> Places<'a> {
             }
         }
     }
-    /// Ground level enough for a gate so near a place, m; none: none found.
-    pub(crate) fn level_near(&self, random: &mut Stream, base: V3, within: f64, good: &dyn Fn(V3, &Spot) -> bool, finest: &mut dyn Finest) -> Option<(V3, Spot, f64)> {
-        let mut best = None;
-        self.level_round(random, (base, within), good, finest, &mut best);
-        best.filter(|b| b.2 <= FLAT)
+    /// Of these ways, those a gate may stand at, its land leaning so at each (rise over run; none: water): its spot, how steep its own ground is judged, degrees.
+    pub(crate) fn gentle(&self, ways: &[V3], leans: &[Option<f64>], good: &dyn Fn(V3, &Spot) -> bool) -> Vec<Option<(Spot, f64)>> {
+        let mut out = Vec::with_capacity(ways.len());
+        for (ways, leans) in ways.chunks(8).zip(leans.chunks(8)) {
+            if leans.iter().all(Option::is_none) {
+                out.extend(ways.iter().map(|_| None));
+                continue;
+            }
+            let spots = self.spots_of(&core::array::from_fn(|k| ways[k.min(ways.len() - 1)]));
+            let judged = |s: &Spot, lean: f64| self.rings.steep(s.belts, s.rugged, self.drawn.tilt + lean)[0];
+            out.extend(ways.iter().zip(leans).zip(spots).map(|((d, lean), s)| lean.filter(|_| good(*d, &s)).map(|lean| (s, judged(&s, lean)))));
+        }
+        out
+    }
+    /// Ground level enough for a gate that faces so (radians) near a place, the gentlest its finest square tells round it first; none: none found.
+    pub(crate) fn level_near(&self, base: V3, facing: f64, good: &dyn Fn(V3, &Spot) -> bool, finest: &mut dyn Finest) -> Option<(V3, Spot, f64)> {
+        finest.tilt_at(base);
+        let ([e, north], by) = (level(base), NEAR.within / (self.map.radius_km * 1000.0));
+        let of = |k: usize| (2.0 * (k as f64 + 0.5) / NEAR.across as f64 - 1.0) * by;
+        let ways: Vec<V3> = (0..NEAR.across * NEAR.across)
+            .map(|k| (of(k % NEAR.across), of(k / NEAR.across)))
+            .map(|(a, b)| norm(core::array::from_fn(|k| base[k] + e[k] * a + north[k] * b)))
+            .collect();
+        let leans: Vec<Option<f64>> = ways.iter().map(|d| finest.leans(*d)).collect();
+        let found = self.gentle(&ways, &leans, good);
+        let mut gentle: Vec<(usize, Spot, f64)> = found.into_iter().enumerate().filter_map(|(k, f)| f.map(|(s, judged)| (k, s, judged))).filter(|g| g.2 <= FLAT).collect();
+        gentle.sort_by(|a, b| a.2.total_cmp(&b.2).then(a.0.cmp(&b.0)));
+        let (mut tried, apart): (Vec<V3>, f64) = (Vec::with_capacity(NEAR.tries), sums::sin_cos(NEAR.apart / (self.map.radius_km * 1000.0)).1);
+        for (k, s, _) in gentle {
+            let d = ways[k];
+            if tried.len() == NEAR.tries {
+                break;
+            }
+            if tried.iter().any(|t| dot(*t, d) > apart) {
+                continue;
+            }
+            tried.push(d);
+            let Some(fine) = finest.tilt_at(d) else { continue };
+            let judged = self.rings.steep(s.belts, s.rugged, self.drawn.tilt + fine)[0];
+            let steep = if judged > FLAT { judged } else { finest.drawn_at(d, facing).map_or(judged, |drawn| drawn.max(judged)) };
+            if steep <= FLAT {
+                return Some((d, s, steep));
+            }
+        }
+        None
+    }
+    /// How likely each cell a gate can stand in is to be drawn (`able`) when it is to have something high by it: the higher the highest cell next to it stands over it.
+    pub(crate) fn by_heights(&self) -> Vec<f64> {
+        let size = self.map.size;
+        let high = |c: usize| f64::from(self.spots[c].at[0]);
+        let rise = |c: usize| {
+            let (face, i, j) = (c / size / size, c % size, c / size % size);
+            let round = (j.saturating_sub(1)..=(j + 1).min(size - 1)).flat_map(|j| (i.saturating_sub(1)..=(i + 1).min(size - 1)).map(move |i| (face * size + j) * size + i));
+            round.map(high).fold(high(c), f64::max) - high(c).max(0.0)
+        };
+        self.able.iter().zip(&self.weights).map(|(c, w)| w * rise(*c) * rise(*c)).collect()
+    }
+    /// So many ways within a cell drawn by these likelinesses.
+    pub(crate) fn some_in(&self, random: &mut Stream, weights: &[f64], many: usize) -> Vec<V3> {
+        let c = self.cell(random, (weights, weights.iter().fold(0.0, |s, w| s + w)));
+        (0..many).map(|_| self.within(c, random)).collect()
     }
     /// A gate that stands there, its own ground so flat, facing so.
     pub(crate) fn stands_at(&self, up: V3, here: &Spot, flat: f64, facing: f64) -> Placed {
@@ -346,6 +410,10 @@ pub trait Finest {
     fn made(&self) -> usize;
     /// Whether the tile a way is in is made.
     fn has(&self, d: V3) -> bool;
+    /// How steep the land it is in lies there, rise over run, its tile made already; none where it is not, or water lies.
+    fn leans(&self, _: V3) -> Option<f64> {
+        None
+    }
     /// How steep it is round the way d (rise over run), its tile made if it is not; none where water lies.
     fn tilt_at(&mut self, d: V3) -> Option<f64>;
     /// How steep the gate's own ground is drawn there, facing so (radians), degrees; none where that is not asked: it is judged by its rings alone.

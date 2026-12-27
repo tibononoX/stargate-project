@@ -141,6 +141,9 @@ impl Finest for Trodden<'_> {
     fn tilt_at(&mut self, d: V3) -> Option<f64> {
         self.under.tilt_at(d)
     }
+    fn leans(&self, d: V3) -> Option<f64> {
+        self.under.leans(d)
+    }
     fn drawn_at(&mut self, d: V3, facing: f64) -> Option<f64> {
         let (p, under) = (&mut self.world, &mut self.under);
         if !p.mapped.facts.ranges {
