@@ -38,7 +38,7 @@ fn rockBlock_(at: vec3f, high: f32, wide_: f32, lean: f32, n: i32) -> RockBlock_
   let up: f32 = min(f - ends.x, ends.y - f) * 3.0 * high;
   // (A thick bed breaks in wide blocks, a thin one in narrow.)
   let thick: f32 = (ends.y - ends.x) * 3.0 * high;
-  let wide: f32 = wide_ * clamp(0.45 + 0.4 * thick / high, 0.5, 1.7);
+  let wide: f32 = wide_ * clamp(0.45 + 0.4 * thick / high, 0.5, 1.7) * mix(0.65, 1.9, own.z * own.z);
   // (Its joints, each bed's its own.)
   let p: vec2f = at.xz / wide + 17.0 * own.yz;
   let o: vec2f = floor(p - 0.5);
@@ -50,7 +50,7 @@ fn rockBlock_(at: vec3f, high: f32, wide_: f32, lean: f32, n: i32) -> RockBlock_
   for (var k: i32 = 0; k < 4; k++) {
     let c: vec2f = o + vec2f(f32(k & 1), f32(k >> 1u));
     let one: vec3f = iceThree_((u32(i32(c.x)) * 374761393u) ^ (u32(i32(c.y)) * 2246822519u) ^ (u32(i32(row)) * 668265263u), n);
-    let q: vec2f = p - c - 0.5 - 0.6 * (one.xy - 0.5);
+    let q: vec2f = p - c - 0.5 - 0.8 * (one.xy - 0.5);
     let t: f32 = 0.9 * (one.z - 0.5);
     let d: vec2f = vec2f(q.x + t * q.y, q.y - t * q.x);
     let far: f32 = max(abs(d.x), abs(d.y)) + 0.18 * one.x;
@@ -72,7 +72,7 @@ fn rockBlock_(at: vec3f, high: f32, wide_: f32, lean: f32, n: i32) -> RockBlock_
     side = select(vec3f(0.0, 0.0, sign(by.y)), vec3f(sign(by.x), 0.0, 0.0), abs(by.x) > abs(by.y));
     side = normalize(vec3f(side.x - t * side.z, 0.0, side.z + t * side.x));
   }
-  let mid: vec2f = (who + 0.5 + 0.6 * (a.xy - 0.5) - 17.0 * own.yz) * wide;
+  let mid: vec2f = (who + 0.5 + 0.8 * (a.xy - 0.5) - 17.0 * own.yz) * wide;
   return RockBlock_(vec3i(vec2i(who), i32(row)).xzy, 0.72 * b.x * b.x + 0.28 * own.y, (b.yzx - 0.5) * vec3f(lean, 0.5 * lean, lean), vec3f(mid.x, at.y + (0.5 * (ends.x + ends.y) - f) * 3.0 * high, mid.y), min(across, up), side);
 }
 fn rockBack_(b: RockBlock_, at: vec3f, most: f32) -> f32 {
@@ -99,10 +99,23 @@ fn rockWallMet_(at: vec3f, way: vec3f, out_: vec3f, much: f32, px: f32) -> Broke
       if (past >= 0.0) {
         n = normalize(out_ + b.leans);
         if (i > 0 && any(b.id != was)) {
-          // (In by its side: as far back as its edge.)
-          t = max(t - 0.5 * step_, 0.0);
+          // (In by its side: where that is, by halves; by whole steps the side was hatched in lines.)
+          var lo: f32 = t - step_;
+          var hi: f32 = t;
+          for (var j: i32 = 0; j < 4; j++) {
+            let half_: f32 = 0.5 * (lo + hi);
+            let c: RockBlock_ = rockBlock_(at + way * half_, cut.x, cut.y, cut.w, 7401);
+            if (any(c.id != b.id)) {
+              lo = half_;
+            } else {
+              hi = half_;
+              b = c;
+            }
+          }
+          t = hi;
+          let deep: f32 = t * into - rockBack_(b, at + way * t, most);
           // (A ledge's top is rock too, too narrow for grass: never told as level ground.)
-          n = normalize(mix(n, b.side + select(0.0, 1.1, b.side.y > 0.5) * out_, smoothstep(0.03, 0.2, past) * smoothstep(0.1, -0.1, dot(b.side, way))));
+          n = normalize(mix(n, b.side + select(0.0, 1.1, b.side.y > 0.5) * out_, smoothstep(0.03, 0.2, deep) * smoothstep(0.1, -0.1, dot(b.side, way))));
         } else {
           t = max(t - past / into, 0.0);
         }
@@ -129,11 +142,11 @@ fn rockWallMet_(at: vec3f, way: vec3f, out_: vec3f, much: f32, px: f32) -> Broke
 // How much of the pixel is a wall of rock, by how steep the face is that is drawn, not its land's big forms, by which its covers are told: a wall narrower than those was painted as
 // the meadow over it. Ragged, and from the slope at its foot on: by the steepness of each triangle alone it ended in a row of teeth.
 fn rockWall_(p: vec2f, px: f32) -> f32 {
-  if (iceFalls_ < 0.5) {
+  if (iceFalls_ < 0.7) {
     return 0.0;
   }
-  let ragged: f32 = 0.9 * (mix(same(p / 5.5, 7416), 0.5, lost(px, 5.5)) - 0.5) + 0.5 * (mix(same(p / 1.3, 7417), 0.5, lost(px, 1.3)) - 0.5);
-  return smoothstep(0.92, 1.12, iceFalls_ + ragged * (1.0 - smoothstep(1.3, 2.0, iceFalls_)));
+  let ragged: f32 = 0.55 * (mix(same(p / 5.5, 7416), 0.5, lost(px, 5.5)) - 0.5) + 0.3 * (mix(same(p / 1.3, 7417), 0.5, lost(px, 1.3)) - 0.5);
+  return smoothstep(1.12, 1.34, iceFalls_ + ragged * (1.0 - smoothstep(1.4, 2.1, iceFalls_)));
 }
 // Its tone there, of its stone's colour: by its beds and its blocks, streaked down where water runs over it.
 var<private> rockTone_: vec3f = vec3f(1.0);
@@ -148,8 +161,8 @@ fn rockTold_(p: vec2f, px: f32) -> f32 {
   let seen: f32 = 1.0 - lost(px, cut.x);
   let bed: vec3f = iceThree_(u32(b.id.y) * 668265263u, 7405);
   let runs: f32 = smoothstep(0.50, 0.78, same(p / 2.7, 7413)) * smoothstep(0.3, 0.65, same(p / 21.0, 7414)) * (1.0 - lost(px, 2.7));
-  let light: f32 = 1.0 + seen * (0.30 * (bed.x - 0.5) + 0.20 * (fract(b.back * 37.0) - 0.5)) - 0.36 * runs - 0.35 * seen * (1.0 - smoothstep(0.02, 0.10, b.gap));
-  let warm: f32 = 0.16 * seen * (bed.y - 0.5);
+  let light: f32 = 1.0 + seen * (0.17 * (bed.x - 0.5) + 0.07 * (fract(b.back * 37.0) - 0.5)) - 0.30 * runs - 0.14 * seen * (1.0 - smoothstep(0.02, 0.10, b.gap));
+  let warm: f32 = 0.07 * seen * (bed.y - 0.5);
   rockTone_ = mix(vec3f(1.0), light * vec3f(1.0 + warm, 1.0, 1.0 - warm), wall);
   return wall;
 }

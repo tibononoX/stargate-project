@@ -56,7 +56,7 @@ fn canyonWalls_(q: vec3f, d: vec3f, high: f32, over: f32, px: f32) -> f32 {
   // (Buttresses and bays, a house's to a tower's size; none where one pair gives way to the next.)
   // (Flat faces that meet in a groove, not round fingers: a soft noise folded at its middle.)
   let folds: f32 = abs(2.0 * sheetSoft_(p, 37, 7303).x - 1.0);
-  let turns: f32 = 0.24 * (sheetSoft_(p, 17, 7302).x - 0.5) + 0.13 * (min(folds, 0.55) - 0.35) * (1.0 - lost(px, 15.0));
+  let turns: f32 = 0.24 * (sheetSoft_(p, 17, 7302).x - 0.5) + 0.06 * (min(folds, 0.55) - 0.35) * (1.0 - lost(px, 15.0));
   let at: f32 = u + 4.0 * u * (1.0 - u) * turns;
   let face: f32 = max(CANYON_FACE_, 0.7 * px * max(steep, 0.3) / CANYON_BED_);
   // (Its lip in pieces, some sunk, some gone: a wall a little lower here and there, never one height for long.)
