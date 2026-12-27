@@ -31,7 +31,7 @@ pub struct Clouded {
 fn wet(p: &Placed) -> f64 {
     let (rain, n) = (&p.mapped.plan.weather.rain, p.mapped.plan.weather.rain.len().max(1));
     let mean = rain.iter().map(|r| r.iter().map(|v| f64::from(*v)).sum::<f64>() / 4.0).sum::<f64>() / n as f64;
-    if p.gate.env.atmosphere.pressure < 0.02 { 0.0 } else { base::sums::smoothstep(0.0, 0.25, mean) }
+    if p.gate.env.atmosphere.pressure < 0.02 { 0.0 } else { base::sums::smooth(0.0, 0.25, mean) }
 }
 /// What the pass is told of this world, its gas thinning out to a third in so many m: the Earth's tops, by how deep its air is.
 fn block(p: &Placed, gas: f64, much: f64) -> Block {
@@ -94,7 +94,7 @@ impl crate::flown::Flown {
             self.clouded.came = 0.0;
         }
         let gas = f64::from(self.moment.frame.u_airs.x) * self.over.radius();
-        let much = self.clouded.came * base::sums::smoothstep(FROM[0], FROM[1], high);
+        let much = self.clouded.came * base::sums::smooth(FROM[0], FROM[1], high);
         let hours = Hours::of(self.over.light.hour.time).told();
         let Some((p, weather)) = &self.clouded.weather else { return Ok(()) };
         let whole = scene.clouds_told(&card.queue, encoder, (weather, p), (hours, p.globe.to_map(self.at.up)), &block(p, gas, much));

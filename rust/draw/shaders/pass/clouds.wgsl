@@ -54,7 +54,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
     let rise: f32 = clamp((ahead.stands - c.stands) / step_, -1.3, 1.3);
     lit = mix(lit, max(0.0, mu - rise * along) / sqrt(1.0 + rise * rise), 0.7);
   }
-  let thick: f32 = within_(c.covers);
+  let thick: f32 = thickHere_(c.covers);
   let back: f32 = sentBack_(thick, clamp(mu, 0.05, 1.0));
   let cloud: vec3f = 0.97 * (back * lit * direct + sentBack_(thick, 0.5) * ambient);
 

@@ -16,6 +16,7 @@ pub mod booked;
 pub mod caught;
 pub mod chased;
 pub mod clocked;
+pub mod clouded;
 pub mod cold;
 pub mod controls;
 pub mod crossing;

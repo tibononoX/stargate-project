@@ -95,6 +95,10 @@ impl Over {
                 }
                 None => wrong("no hour here"),
             },
+            Order::Weather(on) => {
+                f.clouded.on = *on;
+                done()
+            }
             Order::Flare(adds, soon) => {
                 f.over.light.sky.ordered = (*adds > 0.0).then_some(world::sky::faces::Ordered { adds: *adds, at: f.over.light.hour.time + soon * 1000.0 });
                 done()

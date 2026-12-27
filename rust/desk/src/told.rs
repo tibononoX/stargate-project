@@ -68,6 +68,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
                     with --time=200 what each pass takes in each, in the place of its picture
   --alike           with --views and --now, each begun as if alone, its world opened anew: the same picture each time, within 1 of 255, whatever was seen
                     before it, for twice the time; and the frame after each, no time gone by
+  --weather         its weather as far as it is built: its clouds seen from high up
   --before-air      its land drawn without its air, its colour as it is lit (with --shot)
   --crowns=1km      its woods' colours from afar as a view has them, not as its own trees' pictures do
   --bare            its land alone, no tree on it
@@ -313,6 +314,7 @@ impl Told {
                 "--alike" => t.alike = true,
                 "--again" => t.again = true,
                 "--before-air" => t.before_air = true,
+                "--weather" => t.from.weather = true,
                 "--pops-see" => t.pops_see = value.split(',').map(str::parse).collect::<Result<_, _>>().map_err(|_| wrong())?,
                 "--pops" => {
                     let (s, high) = value.split_once(',').map_or((value, None), |(s, h)| (s, Some(h)));

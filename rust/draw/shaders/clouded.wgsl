@@ -93,7 +93,7 @@ fn opens_(c: vec4f, slant: f32) -> f32 {
   return left.x * left.y * left.z * left.w;
 }
 // How thick it is where there is any.
-fn within_(c: vec4f) -> f32 {
+fn thickHere_(c: vec4f) -> f32 {
   let free: vec4f = 1.0 - c;
   return dot(c, thickness_()) / max(1.0 - free.x * free.y * free.z * free.w, 0.02);
 }
@@ -106,5 +106,5 @@ fn sentBack_(thick: f32, mu: f32) -> f32 {
 fn letThrough_(c: vec4f, mu: f32) -> f32 {
   let free: vec4f = 1.0 - c;
   let any: f32 = 1.0 - free.x * free.y * free.z * free.w;
-  return 1.0 - any * sentBack_(within_(c), mu);
+  return 1.0 - any * sentBack_(thickHere_(c), mu);
 }

@@ -46,6 +46,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   be \"the pilot's seat\"   put there at once, not walked: seated, the engine on, its HUD up; any seat; \"the gate\": on foot before it, from
                     wherever one is (to begin one's own work there; the walk, the ramp, the seats, the DHD are tried by the orders by goal)
   hour 14.5         the hour where one is
+  weather on        its clouds seen from high up, as far as the weather is built; off: none
   flare 2 [1]       a flare on the sun, that adds so many times its light at its height, so many minutes of life from now (one is a second); 0: none
   state page.json   the editor's: its tabs, its pages and its windows as that file keeps them
   ground \"Sand\" [\"Low sun\" \"10 m\" \"A slope\" B]   the editor's Texture Viewer, that kind, all else as those words of its tab's say (a light, a
@@ -143,6 +144,8 @@ pub enum Order {
     Hour(f64),
     /// How much a flare made on the sun adds at its height, its light = 1; how many minutes of life till then.
     Flare(f64, f64),
+    /// The weather's switch.
+    Weather(bool),
     State(PathBuf),
     /// The Ascended Editor's Texture Viewer shown, as its dropdowns' words say; its pictures of a kind, in one.
     Ground(Vec<String>),
@@ -353,6 +356,11 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         "near" => Order::Near(w.needed("how many of the sun's radii")?.max(1e-6)),
         "hour" => Order::Hour(w.needed("which hour")?),
         "flare" => Order::Flare(w.needed("how many times the sun's light")?, w.number().unwrap_or(1.0)),
+        "weather" => Order::Weather(match w.text("on or off")? {
+            t if t == "on" => true,
+            t if t == "off" => false,
+            t => return Err(format!("weather {t}? on or off")),
+        }),
         "state" => Order::State(w.text("which file")?.into()),
         "ground" => Order::Ground(w.rest()),
         "grounds" => {
@@ -555,6 +563,7 @@ mod tests {
             ),
             ("hour 14.5", Order::Hour(14.5)),
             ("flare 2 0.5", Order::Flare(2.0, 0.5)),
+            ("weather on", Order::Weather(true)),
             ("state page.json", Order::State("page.json".into())),
             ("ground Sand \"Low sun\" b", Order::Ground(["Sand", "Low sun", "b"].map(String::from).into())),
             ("grounds Sand sand.png b", Order::Grounds(["Sand", "b"].map(String::from).into(), "sand.png".into())),

@@ -37,6 +37,8 @@ pub struct From {
     /// How many times as fast as life its clock goes; none: as life does.
     pub pace: Option<f64>,
     pub clear: bool,
+    /// Its weather as far as it is built, the clouds seen from high up (`--weather`, `clouded.rs`): off by itself.
+    pub weather: bool,
     /// The eye itself, where a report says a run was: the way to it from its world's middle, how high, m, round and down, radians. In the place of `place`.
     pub at: Option<[f64; 6]>,
     /// Where on its world, its latitude and its longitude, degrees, as the developer's panel tells them (`--at`): in the place of `place`'s x and z.
@@ -54,7 +56,7 @@ pub struct From {
 }
 impl Default for From {
     fn default() -> From {
-        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, kept: None, pace: None, clear: false, at: None, on: None, gate: Stand::Drawn, dialled: None, today_s_land: false, cache: None, by: None }
+        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, kept: None, pace: None, clear: false, weather: false, at: None, on: None, gate: Stand::Drawn, dialled: None, today_s_land: false, cache: None, by: None }
     }
 }
 impl From {
