@@ -7,6 +7,7 @@ use super::ground::Ground;
 use super::mapped::{Gate, Mapped};
 use super::placed::Placed;
 use super::view::{Land, Panorama, score};
+use crate::map::crew::Crew;
 use crate::map::lava::off_fires;
 use crate::map::own::{FLAT, OWN};
 use crate::map::place::{Finest, Places, placed_environment};
@@ -35,16 +36,17 @@ const SUNLIT: f64 = 0.3;
 pub(super) struct Trodden<'a> {
     under: Underfoot<'a>,
     world: Placed,
+    crew: Crew<'a>,
     ground: Ground,
     around: Vec<TileKey>,
 }
-impl Trodden<'_> {
+impl<'a> Trodden<'a> {
     /// Its world, its gate where its seed draws it, its finest squares made meanwhile with it.
     /// `turns`: it is turned to the best of what lies round it there (`turned`).
-    pub fn drawn(mapped: &Arc<Mapped>, places: &Places<'_>, turns: bool) -> Placed {
+    pub fn drawn(mapped: &'a Arc<Mapped>, places: &Places<'_>, turns: bool, crew: Crew<'a>) -> Placed {
         let (m, under) = (&**mapped, Underfoot::new(&mapped.plan, &mapped.map, &mapped.planes, mapped.facts.ranges));
         let world = Placed::standing(mapped.clone(), m.stated(places, UP, 0.0));
-        let mut t = Trodden { under, world, ground: Ground::new(m.map.size), around: Vec::new() };
+        let mut t = Trodden { under, world, crew, ground: Ground::new(m.map.size), around: Vec::new() };
         let (cold, seed) = (|d: V3| off_fires(&m.map.fires, d, m.map.radius_km * 1000.0), m.facts.seed);
         let turns = turns && m.facts.ranges && m.facts.which.body == Body::Gate;
         let mut place = if turns { t.chosen(places, seed, &cold) } else { places.draw(seed, cold, Some(&mut t)) };
@@ -63,12 +65,16 @@ impl Trodden<'_> {
         self.ground.moved();
     }
     /// Its world's land, the finest squares made already with it near a gate, by coarser ones past that.
-    pub(super) fn finest_near(&self) -> Land {
-        let mut land = Land::new(self.world.mapped.map.size, Some(FAR_BY));
+    pub(super) fn finest_near(&self) -> Land<'a> {
+        let mut land = Land::new(self.world.mapped.map.size, Some(FAR_BY), self.crew);
         for (key, tile) in self.under.tiles() {
             land.keep(*key, tile);
         }
         land
+    }
+    /// The same by a level coarser all over: what is told quickly of many places round one.
+    pub(super) fn coarsely(&self) -> Land<'a> {
+        Land::coarse(self.world.mapped.map.size, FAR_BY, self.crew)
     }
     /// What stands out on its world.
     pub(super) fn sights(&self) -> Vec<Sight> {

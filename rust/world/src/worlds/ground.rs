@@ -24,7 +24,7 @@ pub struct Ground {
     /// Of which world, which tile.
     at: Option<(Which, Tile)>,
     of: Option<Which>,
-    /// The finest of its map's levels it is read by, where that is told (`coarse`).
+    /// The finest of its map's levels it is read by, where that is told (`by`).
     level: Option<u32>,
 }
 /// The squares a reader on a job's thread asks for itself (`Ground::hold_own`): those of the tile it read last.
@@ -160,9 +160,11 @@ impl Ground {
     pub fn new(size: usize) -> Ground {
         Ground { reader: Reader::new(size), keys: Vec::with_capacity(8), frame: Box::new(bytemuck::Zeroable::zeroed()), lattices: bytemuck::Zeroable::zeroed(), at: None, of: None, level: None }
     }
-    /// The same, its land read by no finer a level of its map than this: a hill or a river as that level has them, for who looks far over it.
-    pub fn coarse(size: usize, level: u32) -> Ground {
-        Ground { level: Some(level), ..Ground::new(size) }
+    /// Its land read from now on by no finer a level of its map than this (none: by its finest): a hill or a river as that level has them, for who looks far over it.
+    pub fn by(&mut self, level: Option<u32>) {
+        if self.level != level {
+            (self.level, self.at) = (level, None);
+        }
     }
     /// The squares round the way d (the gate's frame) held, from where they are kept; another world's forgotten. False: one is not there yet, and nothing is to be
     /// read there till it is.

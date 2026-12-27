@@ -47,7 +47,7 @@ impl Mapped {
     }
     /// Its gate's place drawn among them, its finest squares made meanwhile with it.
     pub fn gate(self: &Arc<Self>, places: &Places<'_>) -> (Gate, Vec<(TileKey, TileNumbers)>) {
-        let drawn = Trodden::drawn(self, places, true);
+        let drawn = Trodden::drawn(self, places, true, Crew(None));
         (drawn.gate, drawn.first)
     }
     /// Its gate where it is said to stand (the way to it, how it faces, radians), whatever its ground.

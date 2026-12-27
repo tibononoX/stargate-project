@@ -1,12 +1,13 @@
 //! What one sees as one comes out of a gate, and how fine a sight it is (docs/rust-plan/29-where-gates-stand.md): the land read along rays round it, what of it shows over
 //! what stands before it, and eight things that please in a view, each 0 to 1. The same sums on every machine, its score told to a thousandth.
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use base::sums;
 
 use super::{Ground, Placed};
-use crate::map::ways::{V3, dot};
+use crate::map::crew::Crew;
+use crate::map::ways::{V3, dot, unit};
 use crate::numbers::covers::Cover;
 use crate::patch::trees::tile_at;
 use crate::tiles::sights::{Kind, Sight};
@@ -17,9 +18,8 @@ const EYES: f64 = 1.7;
 /// How wide what is before one is, degrees, and how far aside the sight itself may stand to be before one.
 pub const WIDE: f64 = 100.0;
 const BESIDE: f64 = 25.0;
-/// Rays over what is before one, and over the rest; all round where no way out is chosen yet.
+/// Rays over what is before one; all round where no way out is chosen yet.
 const AHEAD: usize = 48;
-const REST: usize = 16;
 const ROUND: usize = 72;
 /// Where along a ray the land is read, m from the gate.
 const STEPS: [f64; 36] = [
@@ -51,18 +51,19 @@ pub struct View {
     pub highest: f64,
 }
 
-/// The land as a view reads it: by its map's finest squares; or by them near the gate alone, by a level coarser past that, far fewer to make. Each made once.
-pub struct Land {
-    near: Ground,
-    far: Option<(Ground, u32)>,
+/// The land as a view reads it: by its map's finest squares; or by them near the gate alone, by a level coarser past that, far fewer to make. Each made once, all that a view
+/// asks for made and read by the crew at once.
+pub struct Land<'a> {
+    crew: Crew<'a>,
+    far_by: Option<u32>,
     /// Up to where from the gate its finest are read, where others are past it, m.
     by_it: f64,
+    /// Who reads it: one a share of the rays.
+    readers: Vec<Mutex<Ground>>,
     kept: HashMap<TileKey, Arc<TileNumbers>>,
-    keys: Vec<TileKey>,
-    lists: Lists,
 }
-/// The level read where it is read coarsely (`tiles`: 1 to 4).
-const COARSE: u32 = 3;
+/// So many shares its rays are read in.
+const SHARES: usize = 8;
 /// How far from the gate its finest squares are read, where others are past it, m.
 const BY_IT: f64 = 4_500.0;
 /// What is seen at a place: its height, its water's top where it has some, m over the gate's; whether it is wet.
@@ -71,45 +72,66 @@ struct Seen {
     top: f64,
     wet: bool,
 }
-impl Land {
+impl<'a> Land<'a> {
     /// `far_by`: the level it is read by past `BY_IT` (none: by its finest).
-    pub fn new(size: usize, far_by: Option<u32>) -> Land {
-        Land { near: Ground::new(size), far: far_by.map(|l| (Ground::coarse(size, l), l)), by_it: BY_IT, kept: HashMap::new(), keys: Vec::new(), lists: Lists::default() }
+    pub fn new(size: usize, far_by: Option<u32>, crew: Crew<'a>) -> Land<'a> {
+        Land { crew, far_by, by_it: BY_IT, readers: (0..SHARES).map(|_| Mutex::new(Ground::new(size))).collect(), kept: HashMap::new() }
     }
-    /// By a level coarser all over: what is told quickly of many places round one.
-    pub(super) fn coarse(size: usize) -> Land {
-        Land { by_it: 0.0, ..Land::new(size, Some(COARSE)) }
+    /// By that level all over: what is told quickly of many places round one.
+    pub(super) fn coarse(size: usize, by: u32, crew: Crew<'a>) -> Land<'a> {
+        Land { by_it: 0.0, ..Land::new(size, Some(by), crew) }
     }
     /// A square made already.
     pub(super) fn keep(&mut self, key: TileKey, tile: &TileNumbers) {
         self.kept.insert(key, Arc::new(tile.clone()));
     }
-    /// How many squares it has had made.
-    pub fn made(&self) -> usize {
-        self.kept.len()
-    }
     /// The gate stands elsewhere, or faces another way: the squares are kept, the land is read again.
     pub(super) fn moved(&mut self) {
-        self.near.moved();
-        if let Some((far, _)) = &mut self.far {
-            far.moved();
+        for r in &mut self.readers {
+            r.get_mut().unwrap_or_else(PoisonError::into_inner).moved();
         }
     }
-    /// The ground there held by whoever reads it, near the gate or far; none: it cannot be.
-    fn hold(&mut self, p: &Placed, d: V3) -> Option<&Ground> {
-        let q = p.globe.to_map(d);
-        let far = self.far.as_mut().filter(|_| (d[0] * d[0] + d[2] * d[2]) * p.globe.radius * p.globe.radius > self.by_it * self.by_it);
-        let (ground, lattice) = match far {
-            Some((far, level)) => (far, p.lattice.no_finer(*level)),
-            None => (&mut self.near, p.lattice),
-        };
-        lattice.reads(tile_at(lattice, q).0, &mut self.keys);
-        for key in &self.keys {
-            if !self.kept.contains_key(key) {
-                self.kept.insert(*key, p.mapped.square(*key, &mut self.lists));
+    /// The level a place is read by; none: the finest.
+    fn level(&self, p: &Placed, d: V3) -> Option<u32> {
+        self.far_by.filter(|_| (d[0] * d[0] + d[2] * d[2]) * p.globe.radius * p.globe.radius > self.by_it * self.by_it)
+    }
+    /// The squares these places are read by made, those that are not.
+    fn make(&mut self, p: &Placed, ways: impl Iterator<Item = V3>) {
+        let (mut keys, mut all) = (Vec::with_capacity(8), Vec::new());
+        for d in ways {
+            let lattice = self.level(p, d).map_or(p.lattice, |l| p.lattice.no_finer(l));
+            lattice.reads(tile_at(lattice, p.globe.to_map(d)).0, &mut keys);
+            for key in &keys {
+                if !self.kept.contains_key(key) && !all.contains(key) {
+                    all.push(*key);
+                }
             }
         }
-        ground.hold(p, d, |k| self.kept.get(&k).map(|t| &**t)).then_some(&*ground)
+        let made = self.crew.few(all.len(), |k| Some(p.mapped.square(all[k], &mut Lists::default())));
+        self.kept.extend(all.iter().copied().zip(made).filter_map(|(k, t)| Some((k, t?))));
+    }
+    /// So many things of its land worked out, each by a reader of its own share.
+    fn each<T: Clone + Send>(&self, n: usize, f: impl Fn(&mut Reads<'_, 'a>, usize) -> Option<T> + Sync) -> Option<Vec<T>> {
+        let share = n.div_ceil(SHARES).max(1);
+        let shares = self.crew.few(n.div_ceil(share), |s| {
+            let mut ground = self.readers[s].lock().unwrap_or_else(PoisonError::into_inner);
+            let mut reads = Reads { ground: &mut ground, land: self };
+            (s * share..((s + 1) * share).min(n)).map(|k| f(&mut reads, k)).collect::<Option<Vec<T>>>()
+        });
+        Some(shares.into_iter().collect::<Option<Vec<Vec<T>>>>()?.concat())
+    }
+}
+/// One of a land's readers at work.
+struct Reads<'r, 'a> {
+    ground: &'r mut Ground,
+    land: &'r Land<'a>,
+}
+impl Reads<'_, '_> {
+    /// The ground there held; none: it cannot be.
+    fn hold(&mut self, p: &Placed, d: V3) -> Option<&Ground> {
+        let kept = &self.land.kept;
+        self.ground.by(self.land.level(p, d));
+        self.ground.hold(p, d, |k| kept.get(&k).map(|t| &**t)).then_some(&*self.ground)
     }
     fn at(&mut self, p: &Placed, d: V3) -> Option<Seen> {
         let (bed, deep) = self.hold(p, d)?.wet(p, d);
@@ -120,6 +142,7 @@ impl Land {
     }
 }
 
+const UP: V3 = [0.0, 1.0, 0.0];
 /// The way of the gate's chart so far from it, m, so far round from the way out of it, radians.
 fn way(p: &Placed, round: f64, off: f64) -> V3 {
     let ((s, c), (a, b)) = (sums::sin_cos(off / p.globe.radius), sums::sin_cos(round));
@@ -132,6 +155,7 @@ fn stands(radius: f64, high: f64, off: f64) -> f64 {
 }
 
 /// A ray: the way it goes, radians from the way out; at each step how high what stands before it hides, degrees; what shows of each step, degrees; what lies there.
+#[derive(Clone)]
 struct Ray {
     round: f64,
     hidden: [f64; STEPS.len()],
@@ -143,8 +167,10 @@ struct Ray {
     top: f64,
 }
 /// One of a world's sights near enough to be seen, about the gate: which way, how far, its middle; for what stands up its top there, m; else places in it.
+#[derive(Clone, Copy)]
 struct Near {
     kind: Kind,
+    at: V3,
     round: f64,
     off: f64,
     wide: f64,
@@ -177,14 +203,20 @@ fn apart(a: f64, b: f64) -> f64 {
 }
 
 impl Panorama {
-    /// Rays closer together before the gate, for it as it faces (`ahead`); or as close all round, to look for the way it might. None: its land cannot be read.
-    pub fn new(p: &Placed, land: &mut Land, sights: &[Sight], ahead: bool) -> Option<Panorama> {
+    /// Rays before the gate alone, for it as it faces (`ahead`); or all round, farther apart, to look for the way it might. None: its land cannot be read.
+    pub fn new(p: &Placed, land: &mut Land<'_>, sights: &[Sight], ahead: bool) -> Option<Panorama> {
         let one = |from: f64, wide: f64, many: usize| (0..many).map(move |k| (from + wide * (k as f64 + 0.5) / many as f64).to_radians());
         let rounds: Vec<f64> =
-            if ahead { one(-WIDE / 2.0, WIDE, AHEAD).chain(one(WIDE / 2.0, 360.0 - WIDE, REST)).collect() } else { one(0.0, 360.0, ROUND).collect() };
-        let ground = land.at(p, [0.0, 1.0, 0.0])?.top;
-        let rays = rounds.into_iter().map(|round| ray(p, land, round, ground)).collect::<Option<Vec<Ray>>>()?;
-        let near = sights.iter().filter_map(|s| near(p, land, s, ground)).collect();
+            if ahead { one(-WIDE / 2.0, WIDE, AHEAD).collect() } else { one(0.0, 360.0, ROUND).collect() };
+        let near: Vec<Near> = sights.iter().filter_map(|s| near(p, s)).collect();
+        let on_rays = rounds.iter().flat_map(|r| STEPS.iter().map(move |s| way(p, *r, *s)));
+        land.make(p, on_rays.chain(near.iter().flat_map(|n| tops(p, n))).chain([UP]));
+        let ground = land.each(1, |of, _| of.at(p, UP))?[0].top;
+        let rays = land.each(rounds.len(), |of, k| ray(p, of, rounds[k], ground))?;
+        let near = land.each(near.len(), |of, k| {
+            let high = tops(p, &near[k]).map(|d| Some(of.at(p, d)?.top - ground)).collect::<Option<Vec<f64>>>()?;
+            Some(Near { top: high.into_iter().reduce(f64::max), ..near[k] })
+        })?;
         Some(Panorama { rays, near, radius: p.globe.radius })
     }
     /// Its ways out, one a ray, radians from the gate's own.
@@ -285,7 +317,7 @@ fn rises(high: f64) -> f64 {
 fn fall(r: &Ray) -> f64 {
     STEPS.iter().enumerate().filter(|(k, s)| **s <= 2_000.0 && r.shows[*k] > 0.0).fold(0.0, |m, (k, _)| f64::max(m, -r.high[k]))
 }
-fn ray(p: &Placed, land: &mut Land, round: f64, ground: f64) -> Option<Ray> {
+fn ray(p: &Placed, land: &mut Reads<'_, '_>, round: f64, ground: f64) -> Option<Ray> {
     let none = [0.0; STEPS.len()];
     let mut r = Ray { round, hidden: none, shows: none, high: none, wet: [false; STEPS.len()], covers: [None; COVERS_AT.len()], top: LOWEST };
     for (k, off) in STEPS.iter().enumerate() {
@@ -301,28 +333,19 @@ fn ray(p: &Placed, land: &mut Land, round: f64, ground: f64) -> Option<Ray> {
     }
     Some(r)
 }
-fn near(p: &Placed, land: &mut Land, s: &Sight, ground: f64) -> Option<Near> {
+/// A sight as it is about the gate, its top not told yet; none: too far.
+fn near(p: &Placed, s: &Sight) -> Option<Near> {
     let at = p.globe.from_map(s.at);
-    if dot(at, [0.0, 1.0, 0.0]) < 0.5 {
+    if dot(at, UP) < 0.5 {
         return None;
     }
     let ((round, off), wide) = (round_of(p, at), (s.wide * 1000.0).max(1_000.0));
-    if off - wide / 2.0 > SIGHT_FAR {
-        return None;
-    }
-    let mut top = None;
-    if stands_up(s.kind) {
-        // (Its highest of 25 places about its middle: its map's top is not where the finer land has it.)
-        let by = wide.min(TOP_WIDE) / 4.0 / p.globe.radius;
-        let mut most = f64::MIN;
-        for k in 0..25 {
-            let (a, b) = (f64::from(k % 5 - 2) * by, f64::from(k / 5 - 2) * by);
-            let to = crate::map::ways::unit([at[0] + a, at[1], at[2] + b]);
-            most = most.max(land.at(p, to)?.top - ground);
-        }
-        top = Some(most);
-    }
-    Some(Near { kind: s.kind, round, off, wide, top })
+    (off - wide / 2.0 <= SIGHT_FAR).then_some(Near { kind: s.kind, at, round, off, wide, top: None })
+}
+/// Where the top of one that stands up is looked for: 25 places about its middle, its highest its top (its map's is not where the finer land has it). None of one that lies.
+fn tops(p: &Placed, n: &Near) -> impl Iterator<Item = V3> + use<> {
+    let (at, by) = (n.at, n.wide.min(TOP_WIDE) / 4.0 / p.globe.radius);
+    (0..if stands_up(n.kind) { 25 } else { 0 }).map(move |k| unit([at[0] + f64::from(k % 5 - 2) * by, at[1], at[2] + f64::from(k / 5 - 2) * by]))
 }
 
 #[cfg(test)]

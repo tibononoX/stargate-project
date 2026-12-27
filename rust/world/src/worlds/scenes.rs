@@ -132,7 +132,7 @@ impl Trodden<'_> {
         let good = |d: V3, s: &Spot| s.able() && only.is_none_or(|q| places.quick(s) == q) && cold(d);
         let from = random.share();
         let mut tried: Vec<Tried> = Vec::with_capacity(PLACES);
-        let mut land = Land::coarse(self.world().mapped.map.size);
+        let mut land = self.coarsely();
         for k in 0..PLACES {
             let round = 2.0 * PI * (k as f64 + from) / PLACES as f64;
             // (Every place draws as often, found or not: the next ones stay where they are.)
@@ -154,7 +154,7 @@ impl Trodden<'_> {
         best
     }
     /// What a gate there would have before it, turned the best way.
-    fn worth(&mut self, places: &Places<'_>, land: &mut Land, there: &[Sight], up: V3, here: &Spot) -> f64 {
+    fn worth(&mut self, places: &Places<'_>, land: &mut Land<'_>, there: &[Sight], up: V3, here: &Spot) -> f64 {
         let kind = if places.any_livable() && here.livable { LIVABLE } else { 0.0 } - if here.lit { 0.0 } else { LIT };
         self.faces(up, 0.0);
         land.moved();
