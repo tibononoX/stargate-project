@@ -14,9 +14,9 @@ A tool of the Ascended Editor (the owner, 2026-12-22: "Port the 3D viewer model 
 - `ascended/src/tools/models.rs`
 - `ascended/tests/models.rs`
 
-**Door**: in the editor, Windows › Tools › Model Viewer: its tab, and "Models" over the View. In the crates: `desk::posed::Posed` in `Flown::posed` (none in the game), `Flown::ship_level`, `Flown::dhd_foot`; `ascended::models` (`Model`, `Seen`, `Asks`, `kinds`), `ascended::models::shown` (`Shown`, `Ship`, `Gate`, `Stands`, `BEFORE`, `LIGHTS`, `wide_for`), `ascended::models::facts` (`Counted`, `Things`, `of`, `thousands`), `ascended::tools::models` (`kept_of`, `shown_as`), `ascended::orbit::Alone`, `View::lit`, `View::backdrop`, `Views::want_models`.
+**Door**: in the editor, Windows › Tools › Model Viewer: its tab, and "Models" over the View. In the crates: `desk::posed::Posed` in `Flown::posed` (none in the game), `Flown::ship_level`, `Flown::dhd_foot`; `ascended::models` (`Model`, `Seen`: a view, with its own height in degrees where `high` says one, `Asks`, `kinds`), `ascended::models::shown` (`Shown`, `Ship`, `Gate`, `Stands`, `BEFORE`, `LIGHTS`, `wide_for`), `ascended::models::facts` (`Counted`, `Things`, `of`, `thousands`), `ascended::tools::models` (`kept_of`, `shown_as`), `ascended::orbit::Alone`, `View::lit`, `View::backdrop`, `Views::want_models`.
 
-Door sum: `3fce86f9`
+Door sum: `78cbcf03`
 
 ## In and out
 
@@ -34,7 +34,7 @@ In: the gate's world of the system the editor's view is on; the models the game 
 
 ## What is modular
 
-- **A view**: a line of its model's list in `models/mod.rs`, with what it asks out.
+- **A view**: a line of its model's list in `models/mod.rs`, with what it asks out; `high`, if it is seen from where somebody's eye is in the game: how high that view is, degrees, in place of the longer lens.
 - **A model**: its line in `Model`, its views, its reach, its layers; where it stands (`Shown::stands`); its facts.
 - **A state**: its field in `Posed`, told where the game reads its own.
 
