@@ -14,6 +14,7 @@ pub mod placed;
 pub mod said;
 
 use super::controls::DIMMERS;
+use crate::teltak::moves::{parted, place_of};
 use super::hull::{ALL, Jumper, NONE, Seen, leaf_at, pod_at, seen};
 use super::pods::{PodPart, Ways, across};
 use super::ramp::{REAR_SUNK, door, hinge, ramp_at, rear_surface};
@@ -152,6 +153,10 @@ impl Room {
             self.tell("u_place", &moved(weapon_moved(w.part, w.side, look.weapons)));
             self.pass(pass, Part::Weapon(k), sink);
         }
+        for (k, m) in ship.moved.iter().enumerate() {
+            self.tell("u_place", &matrix(&place_of(m.what, look.pods, look.door, look.weapons)));
+            self.pass(pass, Part::Moved(k), sink);
+        }
         self.tell("u_place", &here);
     }
 
@@ -238,6 +243,10 @@ impl Room {
         let Some(w) = self.world else { return };
         let look = w.look;
         let at = self.lit(&w, see, eye, lit, away);
+        // (The Tel'tak's lets the day in only once its housing is out.)
+        if !ship.moved.is_empty() {
+            self.f64s("u_door", &[parted(look.door)]);
+        }
         sink(Step::Pictures);
         self.whole(Pass::Solid, ship, &look, seen(ship, [at[0], at[1] - look.lift, at[2]], look.turn, look.door), sink);
         self.pass(Pass::Glass, Part::Glass, sink);

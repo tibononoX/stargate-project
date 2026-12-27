@@ -2,20 +2,21 @@
 
 ## Job
 
-A tool of the Ascended Editor (the owner, 2026-12-22: "Port the 3D viewer model into the new AE"; its plan [06](../../../docs/ascended-editor-plan/06-the-model-viewer.md)): the game's own models one at a time (the gate, its DHD, the jumper, the man, a rock or a small plant), in a view of its own, turned round by hand, seen from named sides, each in the states asked, before nothing or by the gate, lit by a lamp or its world.
-**Not its job**: making or drawing a model (the game's own: [the gate](the-gate-drawn.md), [the DHD](the-dhd-drawn.md), [the jumper](the-jumper.md), [the person](the-person.md), [things](things-drawn.md)); trees, grass and cacti (the Nature Viewer, [the editor](the-ascended-editor.md)); saving or changing anything of the game.
+A tool of the Ascended Editor (the owner, 2026-12-22: "Port the 3D viewer model into the new AE"; its plan [06](../../../docs/ascended-editor-plan/06-the-model-viewer.md)): the game's own models one at a time (the gate, its DHD, the jumper, the Tel'tak, the man, a rock or a small plant), in a view of its own, turned round by hand, seen from named sides, each in the states asked, before nothing or by the gate, lit by a lamp or its world.
+**Not its job**: making or drawing a model (the game's own: [the gate](the-gate-drawn.md), [the DHD](the-dhd-drawn.md), [the jumper](the-jumper.md), [the Tel'tak](the-teltak.md), [the person](the-person.md), [things](things-drawn.md)); trees, grass and cacti (the Nature Viewer, [the editor](the-ascended-editor.md)); saving or changing anything of the game.
 
 ## Owns
 
 - `ascended/src/models/mod.rs`
 - `ascended/src/models/shown.rs`
+- `ascended/src/models/teltak.rs`
 - `ascended/src/models/facts.rs`
 - `ascended/src/tools/models.rs`
 - `ascended/tests/models.rs`
 
 **Door**: in the editor, Windows › Tools › Model Viewer: its tab, and "Models" over the View. In the crates: `desk::posed::Posed` in `Flown::posed` (none in the game), `Flown::ship_level`, `Flown::dhd_foot`; `ascended::models` (`Model`, `Seen`, `Asks`, `kinds`), `ascended::models::shown` (`Shown`, `Ship`, `Gate`, `Stands`, `BEFORE`, `LIGHTS`, `wide_for`), `ascended::models::facts` (`Counted`, `Things`, `of`, `thousands`), `ascended::tools::models` (`kept_of`, `shown_as`), `ascended::orbit::Alone`, `View::lit`, `View::backdrop`, `Views::want_models`.
 
-Door sum: `1ccf3f86`
+Door sum: `3fce86f9`
 
 ## In and out
 
@@ -26,6 +27,8 @@ In: the gate's world of the system the editor's view is on; the models the game 
 **Its view**: a third `View` of the editor's, made beside the window as the Nature Viewer's is ([its loading](ae-loading.md)), of the gate's world whatever body the editor is on, since what it shows stands by the gate. The game's passes draw it: nothing here draws a model again. Alone, every layer but the model's own is hidden (`Shown::lit`, laid over the Light and layers tab's by `View::lit`), none of the world's plants or things are kept, and wherever nothing was drawn `bounded.rs` lays the backdrop.
 
 **Its states** (`desk/src/posed.rs`; the game asks none, `Flown::posed`, and each reader then falls back on play's own): the jumper's whole `Look` in place of what its boarding has, its headlight, its level of detail; the gate's ring, chevrons, lock and footing (alone, the whole ring on a floor; by its world, buried as in the game); the DHD's lights; the man stood at a spot. While posed, the eye is not kept over the ground. `Shown::beat` tells them each frame, the jumper's four parts on their way by `sim::ship::way_on` in the game's own times.
+
+**The Tel'tak** (`Posed::craft`, `desk::shipped::Craft`; the game asks the jumper alone) stands where the jumper does, drawn by its passes; its pods' share is its wings out, its ramp's its hatch open, its weapons' its hold's door open, in its own times, its hatch and its wings waiting for each other (`models/teltak.rs`, `goes`; its lamps told stronger there, for an eye used to the day); another ship asked, all of the last one's levels go.
 
 **The eye** (`orbit::Alone`): round the model's own middle, within its reach, from under it too where there is no ground; what slides it over the ground slides it up and down. `Stands` says where each model's frame is and how it is turned, so that its views are told in its own frame, its front to +z, as the web's are. The lens is the web's (`wide_for`), which its views were set by. Inside the jumper it opens to the cabin's own lamps, as the game's does, the editor's lamp lit or not (`world/src/moment/light.rs`).
 
@@ -51,4 +54,4 @@ Another copy of the world on the card while its tab is open, as the Nature Viewe
 
 ## State
 
-Built (2026-12-22). Of the web's page, not here: the SGC's keyboard and the woman (the Rust game has neither yet), the gate's iris (made by `forms::gate`, not drawn yet), the gate's textures panel.
+Built (2026-12-22). Of the web's page, not here: the SGC's keyboard and the woman (the Rust game has neither yet), the gate's iris (made by `forms::gate`, not drawn yet), the gate's textures panel. A rock's foot is cut off by the picture's edge since stones lie deeper (ticket 197): `every_model_is_drawn_alone_before_its_backdrop` stops there.

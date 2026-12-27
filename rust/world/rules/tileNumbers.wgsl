@@ -59,7 +59,7 @@ struct Tile_ {
   olds: i32,
 }
 @group(1) @binding(0) var<uniform> tile_: Tile_;
-// The first level, six planes of its cells: CELLS_...
+// The first level, seven planes of its cells: CELLS_...
 @group(1) @binding(1) var<storage, read> planes: array<vec4f>;
 @group(1) @binding(2) var<storage, read> lists: array<vec4f>;
 // Its warmest season at its sea, by latitude, every tenth of a degree from the south pole.
@@ -77,5 +77,7 @@ const BENCHES_: i32 = 3;
 const MANTLE_: i32 = 4;
 // How far its crust's edge is filled, its shelf's brink, how much steeper its front, its floor's depth for its age.
 const SHELVES_: i32 = 5;
+// How far its land came down to its great rivers, m.
+const LOWERED_: i32 = 6;
 
 fn listed(at: i32) -> vec4f { return lists[at]; }

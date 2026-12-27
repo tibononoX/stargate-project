@@ -15,7 +15,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 - **A whole planet behind every gate**: its own rock, air, warmth, seas and long history, all from one number
 - **From orbit to the ground, no loading**: one land all the way down, with no cover and no loading screen
-- **Mountains, volcanoes and craters**: ranges each with its age, height and width, side valleys, plains at their feet; volcanoes and craters where the world's past left them
+- **Mountains, volcanoes and craters**: ranges each with its age, height and width, side valleys, plains at their feet; quiet land worn down over the ages to the great rivers that drain it; volcanoes and craters where the world's past left them
 - **Rivers, lakes and seas to walk into**: the rain finds its way down and carves its valleys, no river ever climbing; its water runs downstream, ripples and foam with it, and comes down steep ground by pools, white rapids and falls; waves, reefs and tidal flats; one walks down into the water, onto its bed; in the cold, lakes frozen under blown snow, some smooth, some cracked deep into their clear ice
 - **Climates, seasons and glaciers**: warmth and rain worked out all over the planet, 32 kinds of cover that follow, glaciers in the mountains, ending in cliffs of broken ice, with open cracks and towers of ice on them; floes on cold seas
 - **Soil, stones and moss underfoot**: every ground in several looks by its place, fallen leaves in their season, small sticks and moss under the woods; each world's own rocks, fallen or carried by a river, by ice, by wind; boots leave prints in snow, sand, mud and moon dust, and the jumper the shape of its belly where it lands: the wind wears them away, without air they stay, and they are there the next time one plays
@@ -51,7 +51,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 5. The gate and its travellers
 
-- **Gates worn by their world**: the gate and its DHD green and mossy under their creepers, dusty in deserts, frosted and under snow in the cold; the signs stay clear; each faces the best view from where it stands
+- **Gates before a sight, worn by the world**: most look on mountains, a volcano or a lake as one steps out, some stand in forests and jungles; the gate and its DHD green and mossy under their creepers, dusty in deserts, frosted and under snow in the cold; the signs stay clear
 - **Dial the gate by hand on its DHD**: key by key, with the gate's own symbols; the ring turns, the nine chevrons lock
 - **Step through the wormhole**: it bursts out, settles and closes in time with its sounds; the tunnel lasts as long as the world ahead takes to be ready
 - **A place behind the water**: bright and pale, where one may look round and step back out as long as one's body is not all through; a little further in, the wormhole draws one out into lines. One walks out of the water on the other side, one's outline closing in it
@@ -60,7 +60,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **A star map, from ground to galaxy**: the ground, the planet, its system and the galaxy; every star has its designation, by the constellation it is seen in from Earth, its planets numbered after it, their moons lettered
 - To come: the jumper through the gate (Through the gate); other players (Playing together)
 
-## 6. The jumper
+## 6. Spaceships
 
 - **Fly from the ground to other worlds**: hover, flight and space, with no cut
 - **Get up and walk about in flight**: walk in, sit, get up; its floor holds as it flies
@@ -71,7 +71,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Screens to choose where to go**: the jumper itself, what lies under it, and marks of your own that are kept; under a gear, the jumper's options: ground avoidance, brightness, names over worlds
 - **It lands itself at the place you pick**: it brings itself in; any touch gives it back
 - **Seen from outside, pods that open**: the camera trails it and leans with it; drive pods and weapon bays open and close as on the show
-- To come: the last polish of the glass (The jumper's HUD); landing spots shown on the land (Flying better)
+- To come: the last polish of the glass (The jumper's HUD); a cargo ship beside the gate (The Tel'tak); landing spots shown on the land (Flying better)
 
 ## 7. The sound
 

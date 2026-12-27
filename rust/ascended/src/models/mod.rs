@@ -3,6 +3,7 @@
 //! told in the model's own frame, its front to +z; those of the jumper that show a part ask it out.
 pub mod facts;
 pub mod shown;
+mod teltak;
 
 use draw::layers::Layer;
 
@@ -11,6 +12,7 @@ pub enum Model {
     Gate,
     Dhd,
     Jumper,
+    Teltak,
     Man,
     Thing,
 }
@@ -91,6 +93,45 @@ const JUMPER: &[Seen] = &[
     seen("From under", [150.0, -9.0, 16.0], [0.0, 1.5, 0.0], FLYING),
     seen("Its belly", [-40.0, -28.0, 4.6], [0.0, -0.1, 1.6], FLYING),
 ];
+/// The Tel'tak's, from its wings' foot under its middle, its nose to +z, its port side to +x: in flight, its wings out, unless it says otherwise.
+const TELTAK: &[Seen] = &[
+    aloft("Aslant", [42.0, 16.0, 42.2], [0.0, 4.9, 0.0]),
+    aloft("In front", [0.0, 6.0, 32.7], [0.0, 4.9, 1.4]),
+    aloft("Its side", [90.0, 3.0, 38.1], [0.0, 5.2, 0.0]),
+    aloft("Behind", [180.0, 10.0, 34.0], [0.0, 5.2, -2.7]),
+    aloft("Behind, aslant", [142.0, 26.0, 39.5], [0.0, 4.6, -1.4]),
+    aloft("From above", [0.0, 78.0, 43.6], [0.0, 4.1, 0.0]),
+    aloft("From under", [36.0, -24.0, 35.4], [0.0, 3.3, 0.0]),
+    landed("Landed, its hatch open", [-52.0, 9.0, 31.3], [0.0, 4.1, 0.7], true),
+    landed("Its hatch", [-68.0, 6.0, 8.2], [-3.5, 3.1, 3.0], true),
+    landed("Its hatch, shut", [-68.0, 6.0, 8.2], [-3.5, 3.1, 3.0], false),
+    landed("Landed, its port side", [66.0, 6.0, 19.1], [2.7, 3.5, 0.8], false),
+    landed("Landed, from behind", [-142.0, 5.0, 23.1], [-1.4, 3.5, -2.7], false),
+    aloft("Its windshield", [28.0, 20.0, 9.5], [0.4, 5.0, 9.0]),
+    aloft("Its nose", [62.0, 7.0, 13.4], [0.9, 3.8, 7.4]),
+    aloft("Its brow", [58.0, 26.0, 12.9], [2.2, 5.4, 4.6]),
+    aloft("Its gold, close up", [82.0, 22.0, 6.8], [3.7, 5.9, -1.6]),
+    aloft("Its back, close up", [180.0, 14.0, 10.2], [0.0, 6.8, -8.2]),
+    aloft("A wing", [62.0, 30.0, 12.2], [6.8, 1.2, -0.8]),
+    landed("Its cockpit", [177.0, 7.0, 3.0], [0.0, 4.85, 8.9], false),
+    landed("Its cockpit, from in front", [0.0, 21.0, 2.4], [0.0, 4.0, 6.4], false),
+    landed("Its console", [190.0, 18.0, 2.1], [0.0, 4.35, 7.1], false),
+    landed("Its pod room, from its cockpit", [0.0, 20.0, 5.6], [0.0, 3.2, 0.3], true),
+    landed("Its pod room, to its cockpit", [180.0, -3.0, 4.2], [0.0, 3.9, 4.6], true),
+    landed("Its pod room, from the hatch", [-60.0, 10.0, 3.1], [1.0, 3.1, 1.4], true),
+    landed("Its pods", [25.0, 9.0, 3.8], [-1.4, 3.1, 0.5], true),
+    landed("Its hatch, from within", [96.0, 7.5, 4.5], [-2.2, 3.0, 2.94], true),
+    landed("Across from its hatch", [-84.0, 6.0, 3.6], [2.2, 3.0, 2.94], false),
+    landed("Its hold", [2.0, 21.0, 3.3], [-0.1, 2.7, -3.0], true),
+    landed("Its hold, its door shut", [-164.0, 9.7, 4.15], [-0.1, 3.0, 0.05], false),
+    landed("Its writing", [77.0, 6.0, 1.8], [-2.65, 2.9, -2.3], false),
+];
+const fn aloft(name: &'static str, [round, lift, far]: [f64; 3], at: [f64; 3]) -> Seen {
+    Seen { name, round, lift, far, at, asks: Asks { flying: Some(true), pods: Some(true), ramp: Some(false), weapons: Some(false) } }
+}
+const fn landed(name: &'static str, [round, lift, far]: [f64; 3], at: [f64; 3], hatch: bool) -> Seen {
+    Seen { name, round, lift, far, at, asks: Asks { flying: Some(false), pods: Some(false), ramp: Some(hatch), weapons: Some(hatch) } }
+}
 /// A thing's, from its ball's middle, in its ball's radii (`shown::Shown::aim`).
 const THING: &[Seen] = &[
     view("Aslant", [30.0, 14.0, 3.4], [0.0; 3]),
@@ -100,12 +141,13 @@ const THING: &[Seen] = &[
 ];
 
 impl Model {
-    pub const ALL: [Model; 5] = [Model::Gate, Model::Dhd, Model::Jumper, Model::Man, Model::Thing];
+    pub const ALL: [Model; 6] = [Model::Gate, Model::Dhd, Model::Jumper, Model::Teltak, Model::Man, Model::Thing];
     pub fn name(self) -> &'static str {
         match self {
             Model::Gate => "The gate",
             Model::Dhd => "The DHD",
             Model::Jumper => "The puddle jumper",
+            Model::Teltak => "The Tel'tak",
             Model::Man => "The man",
             Model::Thing => "A rock or a small plant",
         }
@@ -115,6 +157,7 @@ impl Model {
             Model::Gate => GATE,
             Model::Dhd => DHD,
             Model::Jumper => JUMPER,
+            Model::Teltak => TELTAK,
             Model::Man => MAN,
             Model::Thing => THING,
         }
@@ -125,6 +168,7 @@ impl Model {
             Model::Gate => [0.4, 40.0],
             Model::Dhd | Model::Man => [0.4, 12.0],
             Model::Jumper => [0.4, 60.0],
+            Model::Teltak => [0.4, 120.0],
             Model::Thing => [0.1, 30.0],
         }
     }
@@ -133,7 +177,7 @@ impl Model {
         match self {
             Model::Gate => &[Layer::Gate],
             Model::Dhd => &[Layer::Dhd],
-            Model::Jumper => &[Layer::Jumper],
+            Model::Jumper | Model::Teltak => &[Layer::Jumper],
             Model::Man => &[Layer::Person],
             Model::Thing => &[Layer::Rocks, Layer::Plants],
         }
