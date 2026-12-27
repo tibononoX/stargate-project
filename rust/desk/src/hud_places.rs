@@ -324,6 +324,12 @@ fn bracketed(p: &mut Painter, h: &Here<'_>, m: &Marking, w: [f64; 2], name: &str
         h.glass.keep([x0, y - 16.0 * u, x0 + wide, y + 18.0 * u]);
     }
 }
+/// Whether what is seen at `at`, so big round it, its mark at `tip`, is looked at: the middle of the view on it, or within `near` of its mark, px.
+fn looked_at(middle: [f64; 2], (at, seen): ([f64; 2], f64), tip: [f64; 2], near: f64) -> bool {
+    let off = |p: [f64; 2]| (p[0] - middle[0]).hypot(p[1] - middle[1]);
+    off(tip) < near || off(at) < seen
+}
+
 /// What is in view and not picked: a small mark over it, its name over that, how far as one looks at it. Its words left out where they would lie on others.
 fn over_it(p: &mut Painter, h: &Here<'_>, m: &Marking, name: &str, worlds: WorldNames) {
     let (g, u) = (h.glass, p.unit);
@@ -335,8 +341,8 @@ fn over_it(p: &mut Painter, h: &Here<'_>, m: &Marking, name: &str, worlds: World
         return;
     }
     p.path(&[[tip[0] - 4.5 * u, tip[1] - 4.5 * u], tip, [tip[0] + 4.5 * u, tip[1] - 4.5 * u]], &Pen::of(PALE, 0.7, 1.3), false);
-    let off = (tip[0] - 0.5 * g.lens.size[0]).hypot(tip[1] - 0.5 * g.lens.size[1]) / g.lens.focal;
-    let looked = off < OPENS.tan() || (worlds == WorldNames::All && m.of.is_some());
+    let middle = [0.5 * g.lens.size[0], 0.5 * g.lens.size[1]];
+    let looked = looked_at(middle, (w, seen), tip, OPENS.tan() * g.lens.focal) || (worlds == WorldNames::All && m.of.is_some());
     g.take(tip);
     // (Its name and how far, only as one looks at it: the chevron alone says that something is there.)
     if !looked {
@@ -437,6 +443,12 @@ mod tests {
     fn a_mark_is_over_the_edge_one_sees() {
         assert!((edge_seen(771.0, 1.0, 2.0) - 771.0 * 30f64.to_radians().tan()).abs() < 1e-9);
         assert!((edge_seen(771.0, 1.0, 1000.0) - 0.771).abs() < 1e-5 && [1.0, 0.5].iter().all(|far| (edge_seen(771.0, 1.0, *far) - 771_000.0).abs() < 1.0));
+    }
+    /// One that fills much of the view is looked at though its mark, over its top, is far from where one looks; one beside is not.
+    #[test]
+    fn what_one_faces_is_looked_at() {
+        let at = |x: f64, seen: f64| looked_at([800.0, 430.0], ([x, 430.0], seen), [x, 430.0 - seen], 160.0);
+        assert_eq!([at(800.0, 270.0), at(1_000.0, 270.0), at(1_200.0, 270.0), at(900.0, 3.0), at(1_000.0, 3.0)], [true, true, false, true, false]);
     }
     #[test]
     fn a_number_is_parted_by_thousands() {
