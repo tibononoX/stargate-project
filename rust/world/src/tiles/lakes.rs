@@ -183,9 +183,12 @@ impl Lakes {
         }
     }
 }
-/// The lowest line of the rivers that run through the land it holds, m, each as the eight places asked last know it, so far from its middle (m): where it runs nearest to them.
+/// So many cells off the land it holds a river still counts as by it: the near land reads a river's bed over nine cells, and what a lake had raised of it there (`Lake::on`) lifted a river that ran by
+/// one 113 m over it, by 12 m and down again.
+const BY_IT: f64 = 2.2;
+/// The lowest line of the rivers that run through the land it holds or by it, m, each as the eight places asked last know it, so far from its middle (m): where it runs nearest to them.
 fn lines_by(s: &mut State<'_>, l: &Lake, far: impl Fn(usize) -> f64) -> f64 {
-    let reach = SHORE * l.r + holds_of(l.r, l.fine);
+    let reach = SHORE * l.r + holds_of(l.r, l.fine) + BY_IT * l.fine;
     let mut least = f64::INFINITY;
     for (at, whose) in s.nearest_.map(|n| (n.x, n.y.array())) {
         if whose == [0; 8] {

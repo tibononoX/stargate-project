@@ -12,9 +12,9 @@ mod steep;
 mod walk;
 
 use base::jobs::Pool;
-use walk::{Lies, MAY, On, Walker, beside, stretches};
-use world::map::ways::{V3, face_way};
-use world::other_world::lat_lon_on_planet;
+use walk::{Lies, MAY, On, Step, Walker, beside, stretches};
+use world::map::ways::{V3, face_way, unit};
+use world::other_world::{lat_lon_on_planet, way_on_planet};
 use world::tiles::Cutter;
 use world::worlds::Which;
 
@@ -89,6 +89,33 @@ fn no_river_climbs() {
     println!("{} stretches, {:.0} km: they fall {fall:.0} m and climb {climb:.1}, the worst {most:.1}", all.len(), long / 1000.0);
     assert!(all.len() >= 5 && long > 100_000.0, "{} stretches, {long} m", all.len());
     assert!(most <= MAY && climb < 0.001 * fall, "it climbs {climb} m for {fall} down, {most} m at once");
+}
+
+/// Where rivers climbed on other worlds, by 1.6 to 12.9 m, till 2026-12-27, each with a place a little further along: by one it ran into, steep and beside it on its way; with low land beside; by a
+/// small lake that stood over it.
+const CLIMBED: [(u32, [[f64; 2]; 2]); 4] = [
+    (4, [[21.53764, 23.82365], [21.53742, 23.82365]]),
+    (4, [[-5.68465, 24.33161], [-5.68619, 24.33066]]),
+    (14, [[-17.50662, -57.44771], [-17.51837, -57.43678]]),
+    (66, [[-41.42440, 80.22273], [-41.42465, 80.22306]]),
+];
+#[test]
+fn no_river_climbs_where_one_did() {
+    let pool = Pool::for_this_computer();
+    for places in CLIMBED.chunk_by(|a, b| a.0 == b.0) {
+        let p = frame::world(Which::gate(places[0].0), &pool).0;
+        for (seed, [a, b]) in places {
+            let [a, b] = [a, b].map(|q| way_on_planet(*seed, q[0], q[1]));
+            let (mut w, u) = (Walker::of(&p), unit(core::array::from_fn(|i| b[i] - a[i])));
+            let Step::On(first) = w.across(a, u, 60.0) else { panic!("no river on world {seed} at {:.5?}", told_at(a)) };
+            let [ahead, behind] = [u, u.map(|v| -v)].map(|u| w.walk(first, u).0);
+            let line: Vec<On> = behind.into_iter().rev().map(|o| On { along: -o.along, ..o }).chain([first]).chain(ahead).collect();
+            let all = stretches(&line);
+            let (long, most) = (all.iter().map(|s| s.long).sum::<f64>(), all.iter().map(|s| s.back).fold(0.0, f64::max));
+            println!("world {seed}: {:.1} km walked, {most:.2} m up at the most", long / 1000.0);
+            assert!(long > 1000.0 && most <= MAY, "world {seed}: {long:.0} m walked, {most:.1} m up at once");
+        }
+    }
 }
 
 /// Of the streams of its mountains hardly one stands on a wall, the land by it well under its water: one on the side of a deeper river's valley holds its hillside (RW5; the owner, 2026-12-27:
