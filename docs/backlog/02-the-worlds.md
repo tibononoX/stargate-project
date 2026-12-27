@@ -100,3 +100,10 @@ Its eight families stand since 2026-12-23. Left out of them:
   stands on no world (O4).
 - **Colours past the pictures**: a meadow in flower or a heath seen from the air is its grass (its part 17).
 - **Timed**, 2026-12-23: [plant-maker-plan/22](../plant-maker-plan/22-what-it-costs.md). Not the cacti nor the mushrooms by themselves ("Skip the timings for these").
+
+### Snow with a real depth (the owner, 2026-12-27)
+"We'll have a high intensity research to make a dedicated snow plan later on, so we can have actual volumetric snow that can cover and accumulate." To be researched when they say so,
+by Doc - High Intensity, then planned: snow that lies on the ground and on things, gathers as it falls and drifts, and that a boot and a jumper go into (the tracks' step T5, put off to it:
+[26](../rust-plan/26-tracks.md)). What is known already: [terrain/3.13](../terrain/3.13-snow.md), [render tricks 2](../render-tricks/02-snow.md), the snowfall of [the weather's plan](../rust-weather-plan/08-wind-rain-snow-and-what-lies.md).
+One thing to settle there: the owner refused moving the land's mesh, and snow drawn as deeper relief holds 25 cm at the most.
+Waits on: the owner.

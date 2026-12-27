@@ -14,7 +14,7 @@ upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 
 | 8 | Built: [13](13-one-flow-from-space.md), step 6, on all land with air |
 | 9 | Next: once closed lakes keep their rivers ([rivers and lakes](24-rivers-and-lakes.md), RW2), for both change the same map. The valleys inside mountains are done by [18](18-where-mountains-stand.md), steps 5 to 7 |
 | 10 | In part: moss, small stones, litter and wet hollows |
-| 12 | **Begun on 2026-12-26**: boots leave prints, painted and fading, since 2026-12-27 ([T1 to T4 and T6](26-tracks.md#the-steps)); then the boot goes into soft ground (T5), the file (T7), the jumper's marks (T8), heard underfoot (T9) |
+| 12 | **Begun on 2026-12-26**: boots leave prints, painted and fading, since 2026-12-27 ([T1 to T4 and T6](26-tracks.md#the-steps)); then their file (T7), the jumper's marks (T8), the step heard (T9). The boot in soft ground (T5) waits for the snow's own plan |
 | 13 | After 9 and 12, a plan of its own first |
 
 **Research first** (the owner, 2026-12-26, in the evening: "Have Doc - Research and plans do a detailed, step by step research on your plans first, so you know what you have to do"): 9, 12 and 13 are researched by Doc - Research and plans before anything more is built. What was written of 12 before that word, not built nor tried, waits on World - Better land's branch.
@@ -118,7 +118,7 @@ need no second writing.
 A map takes 160 ms where it took 2,200: room for passes over the whole planet. Water that carries soil down and lays it in valleys, fans and deltas; slopes that slide past their angle; ice that widens valleys. **Aim: a map under 500 ms.**
 Before 8, for the gullies follow its valleys. It moves every world: free while the game is in development.
 
-**Researched on 2026-12-26, step by step: [25](25-erosion.md)**, which goes before the lines above where they differ: most of what they name is in the game since; what is lacking is the land graded to its great rivers. Six steps (ER0 to ER5), what each touches, the figures with their sources, four choices of the owner's, none answered yet.
+**Researched on 2026-12-26, step by step: [25](25-erosion.md)**, which goes before the lines above where they differ: most of what they name is in the game since; what is lacking is the land graded to its great rivers. Six steps (ER0 to ER5), what each touches, the figures with their sources; agreed by the owner on 2026-12-27, on the map as fine as it is.
 
 ### 10. New kinds of ground
 
@@ -139,7 +139,7 @@ After 2, a module and a row each: cracked mud, salt crust, moss, scree, black sa
 
 It is step G11 of [the ground's plan](20-the-ground/06-the-steps.md).
 
-**Researched on 2026-12-26, step by step: [26](26-tracks.md)**, which goes before the four lines above where they differ: nine steps, what each touches, the figures with their sources, four choices of the owner's.
+**Researched on 2026-12-26, step by step: [26](26-tracks.md)**, which goes before the four lines above where they differ: nine steps, what each touches, the figures with their sources; its choices answered on 2026-12-27.
 
 ### 13. Caves and overhangs
 
