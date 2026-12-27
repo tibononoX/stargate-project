@@ -60,7 +60,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **A star map, from ground to galaxy**: the ground, the planet, its system and the galaxy; every star has its designation, by the constellation it is seen in from Earth, its planets numbered after it, their moons lettered
 - To come: the jumper through the gate (Through the gate); other players (Playing together)
 
-## 6. The jumper
+## 6. Spaceships
 
 - **Fly from the ground to other worlds**: hover, flight and space, with no cut
 - **Get up and walk about in flight**: walk in, sit, get up; its floor holds as it flies

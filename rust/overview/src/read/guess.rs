@@ -4,6 +4,8 @@
 //! Tried again on the 1571 of 2026-12-23 to 25, with no lean either way and seven in ten within twice: other weights, the words alike, the kind, the same command
 //! before, what ran beside, a merge just before: none did better by more than a hundredth. The line's own times (`how_far_off_the_line_was`) are off by two
 //! minutes, the middle one; by one with every length known, the rest being those that come later and pass before. So: what a session tells is what counts.
+//! Tried on the 1423 of 2026-12-25 to 27 whose steps are kept, fitted on the first half, told on the other: 73 in 100 within twice as it is; with the steps its
+//! scripts are to go through, 73 too; with the very crates and tests it then went through, which nobody knows before, 77. Not worth guessing by.
 use super::turns::{Done, OPENS, Ticket, plain};
 
 /// The time told in some words, ms, the last one told: "half a minute", "some two minutes", "a minute and a half", "two or three minutes".
