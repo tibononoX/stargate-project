@@ -9,7 +9,6 @@ use world::map::covers::QuickBiome as Q;
 use world::map::crew::Crew;
 use world::map::{gate_orbit_as_today, globe_plan};
 use world::numbers::covers::{COVERS, Cover, covers_of};
-
 use world::numbers::{Whose, herbs, sown};
 use world::patch::trees::What;
 use world::strewn::Strewn;
@@ -61,7 +60,7 @@ fn a_world_s_small_plants_are_its_places_and_its_block_tells_them() {
 
 /// Where a world has each of its covers, counted as the game lists its things round three places of it: only kinds that take a part
 /// on that cover stand there, each on its own cells, as big as it is made; a believable number a hectare: in woods, ferns in full clumps, a few a square metre
-/// (the owner, 2026-12-27: "much denser").
+/// (the owner, 2026-12-27: "much denser"); in fields of flowers as many, and on open ground out of them no more than there were.
 #[test]
 fn small_plants_stand_in_their_own_covers() {
     let pool = Pool::for_this_computer();
@@ -79,6 +78,7 @@ fn small_plants_stand_in_their_own_covers() {
                 let Cover::Map(q) = cover else { continue };
                 let cells: Vec<usize> = (0..on.len()).filter(|i| on[*i] == Some(*q)).collect();
                 let mut by = [0usize; MOST];
+                let mut fielded = 0;
                 let looked = 3.min(cells.len());
                 for i in 0..looked {
                     let (cell, middle) = (cells[(2 * i + 1) * cells.len() / 6], |v: usize| (v as f64 + 0.5) / n as f64);
@@ -95,7 +95,9 @@ fn small_plants_stand_in_their_own_covers() {
                         assert!(t.size <= kinds[k].1.tall + 1e-6 && t.size >= kinds[k].1.sized[0] - 1e-6, "{seed}: {} m", t.size);
                         let way = t.way(&p);
                         let near = (0..3).map(|a| (way[a] - up[a]).powi(2)).sum::<f64>().sqrt() * p.globe.radius < reach;
-                        by[k] += usize::from(near && usize::from(t.cover) == c);
+                        let here = near && usize::from(t.cover) == c;
+                        by[k] += usize::from(here);
+                        fielded += usize::from(here && t.field);
                     }
                 }
                 let there: usize = by.iter().sum();
@@ -105,7 +107,8 @@ fn small_plants_stand_in_their_own_covers() {
                 }
                 let wood = matches!(q, Q::Taiga | Q::Woods | Q::Jungle | Q::EvergreenForest | Q::TemperateRainforest);
                 let most = if what == What::Big { 150.0 } else if wood { 50_000.0 } else { 4000.0 };
-                assert!(there as f64 / looked.max(1) as f64 / hectares <= most, "{seed}: {there} on {q:?}");
+                let each = |many: usize| many as f64 / looked.max(1) as f64 / hectares;
+                assert!(each(there - fielded) <= most && each(fielded) <= 50_000.0, "{seed}: {there} on {q:?}, {fielded} of them in fields");
             }
         }
     }

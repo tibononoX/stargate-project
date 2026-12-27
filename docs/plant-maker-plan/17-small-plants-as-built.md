@@ -6,7 +6,7 @@ rust/docs/systems/plants-made.md, a-worlds-numbers.md, where-things-stand.md, th
 
 ## What there is now
 
-- **Thirty-six forms** (`forms::flora::herbs`, one table, `RANGES`), each to be asked by name (`Herb::of`):
+- **Thirty-six forms** (forty-four since 2026-12-27: [part 27](27-many-more-flowers.md)) (`forms::flora::herbs`, one table, `RANGES`), each to be asked by name (`Herb::of`):
   - ferns and their like: vase, shuttlecock, tongue, oak fern, bracken, horsetail;
   - flowers: cup, daisy, globe, thistle, umbel, spire, bell, swords, tall herb;
   - low: creeper, rosette, moss, lichen, cushion, hummock;

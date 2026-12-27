@@ -13,7 +13,8 @@ pub const BLOCK: &str = "sownKinds";
 /// Each kind's numbers (draw/shaders/sown/kinds.wgsl): its ball for a model a metre high (its middle over its foot, how far round), none for a kind
 /// its world has not; what its model is drawn times, how it is turned (`TURNED`), by how much it strays from that (radians, one standard
 /// deviation); how many of it
-/// stand all year where there is no winter (none: every one, always); how many pixels wide its model is still drawn, as which of today's kinds the snow and the cold hide it; its look far off now, the north's then the south's (its colour, how many stand
+/// stand all year where there is no winter (none: every one, always); how many pixels wide its model is still drawn, as which of today's kinds the snow and the cold hide it, whether its
+/// model has levels, how many times nearer than a bush's its whole one gives way; its look far off now, the north's then the south's (its colour, how many stand
 /// now where there is one). By its kind. Then the way the wind always blows to where the eye is, on the chart (x and z, a unit long; nothing: none).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
@@ -24,7 +25,10 @@ pub struct Kinds {
     pub ways: [[f32; 4]; MANY],
     pub looks: [[f32; 4]; 2 * MANY],
     /// What each glows by night in each half of the planet, on the whole, cd/m2 by colour (draw/shaders/glowed.wgsl).
+    /// Then how much of its look now is its flowers', where they are of several sorts; under 0, one less than less its share of heads open, held apart in its pictures.
     pub glows: [[f32; 4]; 2 * MANY],
+    /// Its flowers' sorts' colours now in each half of the planet, eight bits a colour (draw/shaders/blooms.wgsl).
+    pub sorts: [[f32; 4]; 2 * MANY],
     pub lee: [f32; 4],
 }
 /// What one's middle level adds to the kind it is told by, and one the wind has shaped, turned to its lee.
@@ -65,12 +69,12 @@ mod tests {
     fn the_block_is_the_shaders() {
         const { assert!(MANY == 64 && crate::trees::PLANTS_AT + MANY <= crate::trees::MOST) };
         let text = include_str!("../shaders/sown/kinds.wgsl");
-        assert!(text.contains(&format!("struct SownKinds {{ balls: array<vec4f, {MANY}>, own: array<vec4f, {MANY}>, ways: array<vec4f, {MANY}>, looks: array<vec4f, {}>, glows: array<vec4f, {}>, lee: vec4f }}", 2 * MANY, 2 * MANY)));
-        assert!(text.contains(&format!("clamp(({:.1} - px) / {:.1}, 0.0, 1.0)", LEVELS[1], LEVELS[1] - LEVELS[0])));
+        assert!(text.contains(&format!("struct SownKinds {{ balls: array<vec4f, {MANY}>, own: array<vec4f, {MANY}>, ways: array<vec4f, {MANY}>, looks: array<vec4f, {}>, glows: array<vec4f, {}>, sorts: array<vec4f, {}>, lee: vec4f }}", 2 * MANY, 2 * MANY, 2 * MANY)));
+        assert!(text.contains(&format!("clamp(({:.1} - px * sownKinds.ways[i].w) / {:.1}, 0.0, 1.0)", LEVELS[1], LEVELS[1] - LEVELS[0])));
         assert!(MIDDLE as usize == MANY && BLOWN as usize == 2 * MANY);
         assert!(text.contains(&format!("var<uniform> {BLOCK}: SownKinds;")));
         assert!(text.contains(&format!("clamp(kind, 0, {})", MANY - 1)));
-        assert_eq!(size_of::<Kinds>(), 16 * (7 * MANY + 1));
+        assert_eq!(size_of::<Kinds>(), 16 * (9 * MANY + 1));
     }
 
     /// Their programs read the same corners and lists, each drawing only its own (`Drawn`); each binds their block, and the far one their pictures.

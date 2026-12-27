@@ -1,14 +1,15 @@
-//! uses: made/blocks
+//! uses: blooms, made/blocks
 
 // The things of a world's own kinds, made from its seed (the plant maker's, docs/plant-maker-plan/08: its low cacti, its mushrooms, its bushes, its small plants): kinds 43 to 63
 // of a thing's word, after today's 43, and today's a maker has taken over, each its numbers as its world made them (draw/src/sown.rs, told by desk/src/sown.rs): its ball for a model a
 // metre high (its middle over its foot, how far round); what its model is drawn times, how it is turned (0 any way; 1 its tip to the sun's side, a
 // barrel's; 2 its faces east and west, a prickly pear's; -1 any way, lying as its ground slopes), by how much it strays from that (radians, one standard deviation), how many of it
 // stand all year where there is no winter (0: every one, always); how many pixels wide its model still is drawn, its picture from there on, and as which of today's kinds the snow
-// and the cold hide it; its look far off now in each half of the planet, as today's plants'
-// (`u_plantLooks`), and how many stand now where there is a winter; what it glows by night there on the whole, cd/m2 by colour (glowed). A kind its world has not: its ball 0, drawn nowhere. Then the way the wind always
+// and the cold hide it, whether its model has levels and how many times nearer than a bush's its whole one gives way (`sownShown`); its look far off now in each half of the planet, as today's plants'
+// (`u_plantLooks`), and how many stand now where there is a winter; what it glows by night there on the whole, cd/m2 by colour (glowed), and how much of its look is its flowers', where
+// they are of several sorts, or under 0 how many of its heads are open (`sownHeads_`); those sorts' colours there now, eight bits each (blooms). A kind its world has not: its ball 0, drawn nowhere. Then the way the wind always
 // blows to there.
-struct SownKinds { balls: array<vec4f, 64>, own: array<vec4f, 64>, ways: array<vec4f, 64>, looks: array<vec4f, 128>, glows: array<vec4f, 128>, lee: vec4f }
+struct SownKinds { balls: array<vec4f, 64>, own: array<vec4f, 64>, ways: array<vec4f, 64>, looks: array<vec4f, 128>, glows: array<vec4f, 128>, sorts: array<vec4f, 128>, lee: vec4f }
 @group(3) @binding(116) var<uniform> sownKinds: SownKinds;
 
 // Which of them a kind is.
@@ -34,6 +35,18 @@ fn sownHue_(chance: f32) -> vec3f {
   return vec3f(1.0 + 0.055 * t, 1.0 - 0.006 * t, 1.0 - 0.11 * t);
 }
 
+// What its flowers' sort changes of its look far off, by how light it is among its kind.
+fn sownSort_(i: i32, south: i32, light: f32) -> vec3f {
+  let much: f32 = sownKinds.glows[2 * i + south].w;
+  if (much <= 0.0) {
+    return vec3f(0.0);
+  }
+  return much * (sortHue_(sownKinds.sorts[2 * i + south][sortOf_(light)]) - sortHue_(sownKinds.sorts[2 * i + south].x));
+}
+// Its flowers' heads, where its pictures hold them apart (made/pass_sprigged): how many are open now, under 0 where they do not; and this plant's colour of them.
+fn sownHeads_(i: i32, south: i32) -> f32 { return -1.0 - sownKinds.glows[2 * i + south].w; }
+fn sownHead_(i: i32, south: i32, light: f32) -> vec3f { return sortHue_(sownKinds.sorts[2 * i + south][sortOf_(light)]); }
+
 // As which of today's kinds it goes under the snow and waits for the warmth (`thereNow`): what carpets the ground as the berries (18), what stands over it
 // as the thorns (22), a mushroom by its own (17), a small plant by its part.
 fn sownAs(i: i32) -> i32 { return i32(sownKinds.ways[i].y + 0.5); }
@@ -47,7 +60,7 @@ fn sownGiven(i: i32, px: f32) -> f32 {
 // Of a pixel's chances, those one's model is drawn at, so many pixels across: from where it has given way to what is drawn farther (its picture, or of a
 // kind that has levels, its whole model to its middle one) to where what is drawn nearer has to it.
 fn sownShown(i: i32, own: f32, px: f32) -> vec2f {
-  let less: f32 = clamp((150.0 - px) / 30.0, 0.0, 1.0);
+  let less: f32 = clamp((150.0 - px * sownKinds.ways[i].w) / 30.0, 0.0, 1.0);
   if (sownKinds.ways[i].z < 0.5) {
     return vec2f(sownGiven(i, px), 1.0);
   }
