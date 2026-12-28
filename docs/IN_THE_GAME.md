@@ -56,7 +56,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Step through the wormhole**: it bursts out, settles and closes in time with its sounds; the tunnel lasts as long as the world ahead takes to be ready
 - **A place behind the water**: bright and pale, where one may look round and step back out as long as one's body is not all through; a little further in, the wormhole draws one out into lines. One walks out of the water on the other side, one's outline closing in it
 - **P3W-451, the world one is stranded on**: its gate shuts at once behind whoever comes; dialled again, it opens for a fifth of a second and leads nowhere. On the star map, its sun's gas streams into the black hole beside it
-- **Walk, run and jump, in both views**: through one's own eyes or from behind; one tires and breathes, feet on the ground as it is
+- **Walk, run and jump, in both views**: through one's own eyes or from behind; one tires and breathes, feet on the ground as it is; one plays a man or a woman
 - **A star map, from ground to galaxy**: the ground, the planet, its system and the galaxy; every star has its designation, by the constellation it is seen in from Earth, its planets numbered after it, their moons lettered
 - To come: other players (Playing together)
 

@@ -11,6 +11,14 @@ pub enum Units {
     Feet,
 }
 
+/// Whom one plays.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Person {
+    #[default]
+    Man,
+    Woman,
+}
+
 /// What the jumper's HUD lays on the land itself: all of it; its outline alone, where it may set down; nothing.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum OnLand {
@@ -34,6 +42,7 @@ pub const HUD_LIGHTS: [f32; 5] = [0.5, 0.75, 1.0, 1.25, 1.5];
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Game {
+    pub person: Person,
     /// How wide the view is, from its left edge to its right, degrees.
     pub wide: f32,
     /// How much the view moves with what one does (the jumper's inertia, one's head with one's steps), 0 to 1; 1 as the game has it, 0 still.
@@ -67,7 +76,7 @@ pub const WIDE: f32 = 91.5;
 pub const WIDES: [f32; 2] = [60.0, 110.0];
 impl Default for Game {
     fn default() -> Game {
-        Game { wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, avoids_teltak: false, hud_outside: true, on_land: OnLand::All, night_vision: true, hud_light: 1.0, world_names: WorldNames::Looked, orbit_lines: false, hud_sides: false, units: Units::Metres }
+        Game { person: Person::Man, wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, avoids_teltak: false, hud_outside: true, on_land: OnLand::All, night_vision: true, hud_light: 1.0, world_names: WorldNames::Looked, orbit_lines: false, hud_sides: false, units: Units::Metres }
     }
 }
 

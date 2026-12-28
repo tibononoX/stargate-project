@@ -15,7 +15,7 @@ Part of [the person made anew](../30-the-person.md). **The six choices were answ
 
 | What | For | Size | Licence |
 |---|---|---|---|
-| MakeHuman's data: the body, its shapes, a skeleton and its weights (from its add-on's repository) | PE1 | **Some 45 MB**: the body 1.75, its shapes 38.7 (1,477 files), the default skeleton's weights 5.0; all its skeletons' weights would be 29.5 (the repository's list of files, read by Doc - Research and plans on 2026-12-27; nothing downloaded) | CC0 [W] |
+| MakeHuman's data: the body, its shapes, a skeleton and its weights (from its add-on's repository, `makehumancommunity/mpfb2` at `30c159e4`) | PE1 | **Downloaded on 2026-12-28, on the owner's yes: some 28 MB.** The body (`3dobjs/base.obj`), its points' groups, the default skeleton and its weights, 704 shapes and 102 expressions (for the eyelids). Left out: babies' and children's shapes, breast, genitals, the lopsided (`asym`), the pictures. In `F:/devWeb/stargate-build/person/makehuman/repo`, never in ours | CC0, read in its `LICENSE.md`, C: the base mesh, targets, rigs, expressions, the mesh's JSON. Its add-on's code is GPL: none of it is taken, nor copied from |
 | MakeHuman's packs Shoes 01, Gloves 01, Hats 01 and 02 | PE2, PE8: boots, gloves, a helmet to start from | Not on the list read | CC0 [W] |
 | 100STYLE: its plain walk, sidesteps, steps back, "Crouched" | PE3, PE5 | Not said; files on Google Drive | CC BY 4.0: Ian Mason named on /legal and in the game's credits [W] |
 | Carnegie Mellon's jumps, climbs, sitting, getting up | PE5, PE9 | A few MB a subject [M] | Free for all uses, as today [D] |
@@ -54,7 +54,7 @@ Raised above, since they change the plan: his body through his eyes (2); harm (3
 ## What I could not settle
 
 - **How he looks with our skin**: nobody has seen it. PL is there for that.
-- **MakeHuman's files**: their exact layouts, whether its weights carry to our 28 bones as they are. Their pages describe them; the files were not opened (nothing was downloaded).
+- **MakeHuman's files**: whether its weights carry to our 28 bones as they are; read in PE1 (downloaded on 2026-12-28).
 - **Carnegie Mellon's list of moves**: its site did not answer. Which subjects hold the climbs, jumps and getting up is from memory and our own page.
 - **Mixamo's and MetaHuman's licences in their own words**: both pages refused the reader. Both are left out on what was found, which is enough to leave them out.
 - **Star Citizen's way of using things**, the owner's reference: its pages were not found; told from memory and the owner's own words.

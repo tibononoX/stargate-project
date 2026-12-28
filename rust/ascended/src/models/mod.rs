@@ -71,7 +71,14 @@ const DHD: &[Seen] = &[
 ];
 /// The man's, from his feet.
 const MAN: &[Seen] =
-    &[view("Aslant", [24.0, 4.0, 3.4], [0.0, 0.95, 0.0]), view("Behind", [180.0, 4.0, 3.4], [0.0, 0.95, 0.0]), view("His face", [14.0, 0.0, 0.8], [0.0, 1.68, 0.0])];
+    &[
+        view("Aslant", [24.0, 4.0, 3.4], [0.0, 0.95, 0.0]),
+        view("Behind", [180.0, 4.0, 3.4], [0.0, 0.95, 0.0]),
+        view("His face", [14.0, 0.0, 0.8], [0.0, 1.68, 0.0]),
+        view("In front", [0.0, 2.0, 3.4], [0.0, 0.95, 0.0]),
+        view("His side", [90.0, 2.0, 3.4], [0.0, 0.95, 0.0]),
+        view("A hand", [62.0, 4.0, 0.7], [0.26, 0.84, 0.04]),
+    ];
 /// The jumper's, from its floor's middle, its nose to +z, its port side to +x.
 const JUMPER: &[Seen] = &[
     view("Aslant", [38.0, 16.0, 15.0], [0.0, 1.4, 0.0]),
