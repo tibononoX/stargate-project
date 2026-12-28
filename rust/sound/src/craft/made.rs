@@ -2,12 +2,17 @@
 //! for its two sides, their noise and their notes' phases never the same in both.
 use std::f32::consts::TAU;
 
+use super::Ship;
 use crate::RATE;
 use crate::dsp::{Noise, gain, smooth};
 
 const TOLD: &str = include_str!("made.txt");
+/// The Tel'tak's, written the same way: the first line says from what.
+const TELTAK: &str = include_str!("teltak.txt");
 /// How many there are to be made, each by itself (`recording`): some give two, one a side.
-pub const MADE: usize = 12;
+pub const MADE: usize = 12 + 13;
+/// So many of them are the jumper's.
+const JUMPER: usize = 12;
 /// A lasting sound goes round in so many samples, some 5.5 s: its noise made whole at once, so that it has no seam.
 const ROUND: usize = 1 << 18;
 /// A letter's time, s.
@@ -15,15 +20,12 @@ const STEP: f32 = 0.025;
 
 /// The k-th made: each of its sides under its name.
 pub fn recording(k: usize) -> Vec<(String, Vec<f32>)> {
-    let sides = |name: &str, [l, r]: [Vec<f32>; 2]| vec![(format!("jumper/{name} 0"), l), (format!("jumper/{name} 1"), r)];
-    let lines: Vec<&str> = TOLD.lines().collect();
+    if k >= JUMPER {
+        return written(Ship::Teltak, TELTAK, 0, k - JUMPER, k as u32).unwrap_or_default();
+    }
     // (Its first two say how the others are written.)
-    let heads: Vec<usize> = (0..lines.len()).filter(|k| lines[*k].starts_with(['=', '~'])).skip(2).collect();
-    if let Some(from) = heads.get(k) {
-        let page = &lines[from + 1..heads.get(k + 1).copied().unwrap_or(lines.len())];
-        let head = lines[*from][1..].trim();
-        let name = head.split('|').next().unwrap_or(head);
-        return sides(name, if lines[*from].starts_with('~') { lasting(page, k as u32) } else { once(head, page, k as u32) });
+    if let Some(own) = written(Ship::Jumper, TOLD, 2, k, k as u32) {
+        return own;
     }
     let (name, notes) = match k {
         8 => ("lamps aft", roof(1.0, 59.0, 1.0)),
@@ -32,6 +34,17 @@ pub fn recording(k: usize) -> Vec<(String, Vec<f32>)> {
         _ => ("lamps dash", dash()),
     };
     vec![(format!("jumper/{name}"), rung(&notes, k as u32))]
+}
+/// The k-th written on a page, so many of its heads left out.
+fn written(ship: Ship, page: &str, but: usize, k: usize, seed: u32) -> Option<Vec<(String, Vec<f32>)>> {
+    let lines: Vec<&str> = page.lines().collect();
+    let heads: Vec<usize> = (0..lines.len()).filter(|k| lines[*k].starts_with(['=', '~'])).skip(but).collect();
+    let from = *heads.get(k)?;
+    let page = &lines[from + 1..heads.get(k + 1).copied().unwrap_or(lines.len())];
+    let head = lines[from][1..].trim();
+    let name = ship.recording(head.split('|').next().unwrap_or(head));
+    let [l, r] = if lines[from].starts_with('~') { lasting(page, seed) } else { once(head, page, seed) };
+    Some(vec![(format!("{name} 0"), l), (format!("{name} 1"), r)])
 }
 /// The middles of its bands of noise, Hz: a sixth of an octave apart from 50.
 fn band(hz: f32) -> f32 {

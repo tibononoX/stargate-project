@@ -46,6 +46,10 @@ pub trait Inside: Send {
     fn sounds(&self) -> (Way, [bool; 4]) {
         Default::default()
     }
+    /// More of it: what slides aside before its hatch comes out, its other door.
+    fn others_heard(&self) -> [Way; 2] {
+        Default::default()
+    }
     /// What of it one looks at, within `reach` m of one's eyes, and how far from them.
     fn looked(&self, looks: Looks, reach: f64) -> Option<(ShipPart, f64)>;
     /// Where a part of it is looked at, in its own frame; whether he stands where it would close on him.

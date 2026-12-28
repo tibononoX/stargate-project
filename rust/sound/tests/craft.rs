@@ -6,7 +6,7 @@ use base::glam::Vec3;
 use sound::RATE;
 use sound::beds::{BARE, Land, Patch};
 use sound::clips::Clips;
-use sound::craft::{Does, Engine, Shot};
+use sound::craft::{Does, Engine, Ship, Shot};
 use sound::ears::{Ears, HEADS, Layout};
 use sound::events::{Jumper, JumperNow, More};
 use sound::frame::Frame;
@@ -30,7 +30,7 @@ fn made() -> Arc<Clips> {
     static MADE: std::sync::OnceLock<Arc<Clips>> = std::sync::OnceLock::new();
     MADE.get_or_init(|| Arc::new(Clips::default().made())).clone()
 }
-const PARKED: Does = Does { on: false, pods: 0.0, ramp: 0.0, lamps: [false; 4] };
+const PARKED: Does = Does { on: false, pods: 0.0, ramp: 0.0, lamps: [false; 4], slide: 0.0, door: 0.0 };
 /// How the jumper is at a time.
 struct Is {
     now: JumperNow,
@@ -93,8 +93,10 @@ fn each_of_its_sounds_is_made_whole_and_unlike_from_its_two_sides() {
         println!("{name:>22}: {:5.2} s, {:6.1} dB, peak {most:.2}, octaves from 45 Hz {:.0?}", clips.seconds(k), level(x), octaves(x));
         assert!(x.iter().all(|v| v.is_finite()) && most > 0.05 && most < 1.6, "{name}");
     }
-    for name in ["hum", "drive", "powers up", "powers down", "pods out", "pods in", "ramp", "ramp stops"] {
-        let (l, r) = (of(&format!("jumper/{name} 0")), of(&format!("jumper/{name} 1")));
+    let jumper = ["hum", "drive", "powers up", "powers down", "pods out", "pods in", "ramp", "ramp stops"].map(|n| Ship::Jumper.recording(n));
+    let teltak = ["hum", "drive", "powers up", "powers down", "pods out", "pods in", "ramp", "ramp stops", "slide", "door"].map(|n| Ship::Teltak.recording(n));
+    for name in jumper.iter().chain(&teltak) {
+        let (l, r) = (of(&format!("{name} 0")), of(&format!("{name} 1")));
         let both: Vec<f32> = l.iter().zip(&r).flat_map(|(a, b)| [*a, *b]).collect();
         let same = alike(&both);
         println!("{name}: its two sides alike {same:.2}");
@@ -106,7 +108,7 @@ fn each_of_its_sounds_is_made_whole_and_unlike_from_its_two_sides() {
 /// What lasts goes round with no step in it, and nothing in it comes back before the end (the web's was one stretch of 2.25 s, over and over).
 #[test]
 fn what_lasts_has_no_seam_and_does_not_come_back() {
-    for name in ["jumper/hum 0", "jumper/hum 1", "jumper/drive 0", "jumper/drive 1"] {
+    for name in ["jumper/hum 0", "jumper/hum 1", "jumper/drive 0", "jumper/drive 1", "teltak/hum 0", "teltak/hum 1", "teltak/drive 0", "teltak/drive 1"] {
         let x = of(name);
         let step = x.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0f32, f32::max);
         // (Over its seam: no larger a step, nor a sharper bend, than anywhere else.)

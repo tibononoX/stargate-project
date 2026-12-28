@@ -1,0 +1,126 @@
+//! The Tel'tak heard (docs/teltak-plan/sounds.md): a deep round hum in its cabin, a roar from outside it that goes by, its keys, its screens and its doors, none of them the jumper's.
+use std::sync::Arc;
+
+use base::glam::Vec3;
+use sound::RATE;
+use sound::beds::{BARE, Land, Patch};
+use sound::clips::Clips;
+use sound::craft::{Does, Ship};
+use sound::ears::{Ears, HEADS};
+use sound::events::{Jumper, JumperNow, More};
+use sound::frame::Frame;
+use sound::life::Moment;
+use sound::loudness::Range;
+use sound::place::{Air, EARTH, NO_AIR, Nothing};
+use sound::render::{Between, band, channel, level};
+use sound::score::Listener;
+use sound::wind::{BREEZE, Spot};
+
+const AT: [f64; 3] = [6.4e6, 0.0, 0.0];
+const NOON: Moment = Moment { sun: 40.0, rising: Some(false), season: None, celsius: 18.0, wind: 0.0 };
+const STILL: Spot = Spot { breeze: BREEZE, high: 1.7, rough: 0.0002, rise: 0.0, from: Vec3::ZERO };
+const PARKED: Does = Does { on: false, pods: 0.0, ramp: 0.0, lamps: [false; 4], slide: 0.0, door: 0.0 };
+struct Flat;
+impl Land for Flat {
+    fn at(&self, _: f32, _: f32) -> Patch {
+        BARE
+    }
+}
+/// How a ship is at a time: where, how far up its engine is, how hard it is pushed, what it does.
+struct Is {
+    at: Vec3,
+    up: f32,
+    strain: f32,
+    does: Does,
+}
+/// One ear, in it or by it.
+fn heard(ship: Ship, aboard: bool, air: Air, seconds: f32, each: impl Fn(f32) -> Is) -> Vec<f32> {
+    static MADE: std::sync::OnceLock<Arc<Clips>> = std::sync::OnceLock::new();
+    let clips = MADE.get_or_init(|| Arc::new(Clips::default().made())).clone();
+    let mut b = Between::new(Ears::Headphones(HEADS[1]), Range::Normal, clips, RATE);
+    let f = Frame::at(AT, [1.0, 0.0, 0.0]);
+    let l = Listener { at: AT, ahead: f.planet_way(Vec3::Z), top: f.planet_way(Vec3::Y), up: [1.0, 0.0, 0.0], air };
+    let mut j = Jumper::default();
+    let pcm = b.render(seconds, |h, t| {
+        h.beat(t, &l, &Nothing, &Flat, &NOON, &STILL);
+        let is = each(t as f32);
+        let now = JumperNow { up: is.up, aboard, at: f.planet(is.at), strain: is.strain, press: 0.0 };
+        j.more(More { left: f.planet_way(-Vec3::X), nose: f.planet_way(Vec3::Z), pods: Some(0.0), ship, ..More::default() });
+        j.set(h, &now, 77);
+        j.does(h, &now, is.does);
+    });
+    channel(&pcm, 2, 0)
+}
+fn running(at: Vec3, strain: f32) -> Is {
+    Is { at, up: 1.0, strain, does: Does { on: true, ..PARKED } }
+}
+/// The owner, of the show's: "mostly bass, round hum".
+#[test]
+fn its_cabin_hums_deep_and_round() {
+    let of = |ship| {
+        let x = heard(ship, true, NO_AIR, 5.0, |_| running(Vec3::ZERO, 0.0));
+        let x = x[(1.5 * RATE) as usize..].to_vec();
+        [band(&x, 30.0, 60.0, RATE), band(&x, 60.0, 250.0, RATE), band(&x, 400.0, 3000.0, RATE)]
+    };
+    let ([low, mid, high], jumper) = (of(Ship::Teltak), of(Ship::Jumper));
+    println!("30 to 60 Hz, to 250, 400 to 3000: {low:.1} {mid:.1} {high:.1}; the jumper's {jumper:.1?}");
+    assert!(low > mid && low > high + 15.0, "deep: {low} {mid} {high}");
+    assert!(low - high > jumper[0] - jumper[2] + 5.0, "deeper than the jumper's: {jumper:?}");
+    // (Still there for who cannot hear so low: a ring over it, faint.)
+    assert!(high > low - 45.0, "{high}");
+}
+/// Past one at 60 m/s, 20 m off: it swells and goes, as in the show within some three seconds.
+#[test]
+fn it_is_heard_to_fly_by() {
+    let x = heard(Ship::Teltak, false, EARTH, 12.0, |t| running(Vec3::new(20.0, 8.0, 60.0 * (6.0 - t)), 0.7));
+    let each: Vec<f32> = x.chunks((0.5 * RATE) as usize).map(level).collect();
+    let (k, most) = each.iter().copied().enumerate().fold((0, -200.0f32), |a, (k, v)| if v > a.1 { (k, v) } else { a });
+    println!("each half second {each:.0?}");
+    assert!((11..=13).contains(&k), "at its nearest, 6 s: {k}");
+    assert!(most > each[4] + 6.0 && most > each[21] + 6.0, "it comes and goes");
+}
+/// From its cabin, its engine off: its keys as its power is asked for, its hatch, what slides before it, its door; and its screens. The jumper has no keys and no screens there.
+#[test]
+fn its_moments_are_heard() {
+    for (name, did) in [
+        ("its power", Does { on: true, ..PARKED }),
+        ("its hatch", Does { ramp: 0.2, ..PARKED }),
+        ("what slides aside", Does { slide: 0.5, ..PARKED }),
+        ("its door", Does { door: 0.5, ..PARKED }),
+        ("its wings", Does { pods: 0.2, ..PARKED }),
+    ] {
+        let x = heard(Ship::Teltak, true, NO_AIR, 3.0, |t| Is { at: Vec3::ZERO, up: 0.0, strain: 0.0, does: if t > 0.5 { did } else { PARKED } });
+        let each: Vec<f32> = x.chunks((0.25 * RATE) as usize).map(level).collect();
+        println!("{name}: each quarter of a second {each:.0?}");
+        assert!(each[0] < -90.0 && each[2..8].iter().fold(-200.0f32, |a, v| a.max(*v)) > -48.0, "{name}: {each:.0?}");
+    }
+    let keys = |ship| {
+        let x = heard(ship, true, NO_AIR, 1.0, |t| Is { at: Vec3::ZERO, up: 0.0, strain: 0.0, does: if t > 0.3 { Does { on: true, ..PARKED } } else { PARKED } });
+        band(&x[(0.28 * RATE) as usize..(0.55 * RATE) as usize], 4000.0, 10_000.0, RATE)
+    };
+    let (teltak, jumper) = (keys(Ship::Teltak), keys(Ship::Jumper));
+    println!("4 to 10 kHz as the power is asked for: {teltak:.1}, the jumper's {jumper:.1}");
+    assert!(teltak > jumper + 10.0, "its keys");
+}
+/// Out of one and into the other: nothing of the first is left, and nothing sounds as if just done.
+#[test]
+fn another_ship_is_heard_as_it_is() {
+    let clips = Arc::new(Clips::default().made());
+    let mut b = Between::new(Ears::Headphones(HEADS[1]), Range::Normal, clips, RATE);
+    let f = Frame::at(AT, [1.0, 0.0, 0.0]);
+    let l = Listener { at: AT, ahead: f.planet_way(Vec3::Z), top: f.planet_way(Vec3::Y), up: [1.0, 0.0, 0.0], air: EARTH };
+    let mut j = Jumper::default();
+    let mut most = 0;
+    b.render(4.0, |h, t| {
+        h.beat(t, &l, &Nothing, &Flat, &NOON, &STILL);
+        let second = t > 1.5;
+        let now = JumperNow { up: 1.0, aboard: false, at: f.planet(Vec3::new(0.0, 0.0, 12.0)), strain: 0.0, press: 0.0 };
+        j.more(More { ship: if second { Ship::Teltak } else { Ship::Jumper }, ..More::default() });
+        j.set(h, &now, 7);
+        j.does(h, &now, Does { on: !second, ..PARKED });
+        if t > 2.5 {
+            most = most.max(h.told().iter().filter(|s| s.row.name == "engine" || s.row.name == "jumper's power").count());
+        }
+    });
+    assert_eq!((j.ship(), most), (Ship::Teltak, 2), "its two sides, and no power going down");
+}
