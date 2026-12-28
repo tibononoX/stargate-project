@@ -6,7 +6,8 @@ use forms::jumper::solid::Floor;
 use forms::jumper::told::{Look, Parked};
 use forms::teltak::solid::HullSolid;
 use sim::aboard::groups::{GROUPS, Lit};
-use sim::aboard::lamps::InCabin;
+use sim::aboard::in_view::Gaze;
+use sim::aboard::lamps::{InCabin, OUT_OF_IT};
 use sim::aboard::power::Power;
 use sim::aboard::used::{ShipPart, Twice};
 use sim::aboard::{PARKED_LOOK, Spot};
@@ -150,8 +151,8 @@ impl Inside for Roomed {
         let up = self.lit * self.lit * (3.0 - 2.0 * self.lit);
         [up, if self.power.on { 1.0 } else { 0.0 }].map(|l| [self.rooms.lamps * l; GROUPS])
     }
-    fn seen(&self, p: &Parked, lit: &Lit, eye: V3, _: f64) -> InCabin {
-        room_seen(&self.doors, &self.stands(p), lit, eye).unwrap_or(InCabin { share: 0.0, opens: 0.0, lux: 0.0, day: 0.0 })
+    fn seen(&self, p: &Parked, lit: &Lit, eye: &Gaze, _: f64) -> InCabin {
+        room_seen(&self.doors, &self.stands(p), lit, eye).unwrap_or(OUT_OF_IT)
     }
     fn floors(&self) -> &[Floor] {
         &self.floors

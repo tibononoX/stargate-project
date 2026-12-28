@@ -10,6 +10,7 @@ use forms::jumper::solid::plate::Now;
 use forms::jumper::solid::{Floor, ShipSolid, solid_now, solid_of};
 use forms::jumper::told::{Look, Parked, into_ship, out_of_ship};
 use sim::aboard::groups::{Held, Lit};
+use sim::aboard::in_view::Gaze;
 use sim::aboard::lamps::{InCabin, LAMPS_ALL, LAMPS_DARK, LampsKept, LampsWay, cabin_for, lamps_asked, lamps_kept, lamps_on, lamps_shown, lamps_soon};
 use sim::aboard::used::{ShipPart, Twice, does_to, looked_within, used_by};
 use sim::aboard::{PARKED_LOOK, Spot, blocks_near_in, down, floor_at, floors_near_in, in_its_way, ship_room};
@@ -162,8 +163,8 @@ impl Inside for Cabin {
     fn lamps(&self) -> [Lit; 2] {
         [lamps_shown(self.lamps), lamps_soon(self.kept.lamps)].map(|w| [w.cockpit, w.aft, w.sides, w.dash, 0.0, 0.0])
     }
-    fn seen(&self, p: &Parked, lit: &Lit, eye: V3, flown: f64) -> InCabin {
-        cabin_for(p, [lit[0], lit[1]], eye, Some(lit[2].max(lit[3])), flown)
+    fn seen(&self, p: &Parked, lit: &Lit, eye: &Gaze, flown: f64) -> InCabin {
+        cabin_for(p, [lit[0], lit[1]], eye, Some(lit[2].max(lit[3])), flown, [self.ramp.0.at, self.door.0.at])
     }
     fn floors(&self) -> &[Floor] {
         walked(&self.now, &self.solid)

@@ -10,6 +10,7 @@ use forms::jumper::solid::Floor;
 use forms::teltak::solid::HullSolid;
 
 use crate::aboard::groups;
+use crate::aboard::in_view::Gaze;
 use crate::aboard::lamps::InCabin;
 use crate::seated::Place;
 use crate::ship::{Body, Flight, V3};
@@ -129,7 +130,7 @@ pub struct Rooms {
     pub used: fn([f64; 2]) -> [[V3; 2]; 2],
     /// Where the panel by each of the two is looked at: the use key does to it what it does to them.
     pub panels: fn() -> [[V3; 2]; 2],
-    pub seen: fn([f64; 2], &groups::Lit, V3) -> Option<InCabin>,
+    pub seen: fn([f64; 2], &groups::Lit, &Gaze) -> Option<InCabin>,
     pub doors: [Door; 2],
     /// Its landing gear, and what slides aside with it, that its hatch comes out past: how long that takes, as a door's; where it and the hatch are to go, asked out and open or not, from where they are.
     pub gear: ([f64; 2], fn([bool; 2], [f64; 2]) -> [f64; 2]),

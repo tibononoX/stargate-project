@@ -6,6 +6,7 @@ mod roomed;
 use forms::jumper::solid::Floor;
 use forms::jumper::told::{Look, Parked};
 use sim::aboard::groups::{Lit, Set};
+use sim::aboard::in_view::Gaze;
 use sim::aboard::lamps::{InCabin, flown_on};
 use sim::aboard::used::ShipPart;
 use sim::aboard::{REACH, Spot};
@@ -94,7 +95,7 @@ pub trait Inside: Send {
     /// How lit each group of its lights is (`craft::Plan::groups`), whatever its player has them at: now, and those asked for lit.
     fn lamps(&self) -> [Lit; 2];
     /// What an eye there takes in it, its lights as they are dimmed, so far flown.
-    fn seen(&self, p: &Parked, lit: &Lit, eye: V3, flown: f64) -> InCabin;
+    fn seen(&self, p: &Parked, lit: &Lit, eye: &Gaze, flown: f64) -> InCabin;
     /// What of its floors one walks on, in its own frame.
     fn floors(&self) -> &[Floor];
     /// What of it one stands on and bumps into round his feet (`reach` m; none: as far as he may go in a beat), added to those lists: its floors only where it is square to the chart, ...
