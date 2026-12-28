@@ -14,6 +14,7 @@ pub enum Model {
     Jumper,
     Teltak,
     Man,
+    Woman,
     Thing,
 }
 /// What of the jumper a view asks for: flying, its pods out, its ramp down, its weapon bays out; of the Tel'tak, its sliding part aft; none, left as it is.
@@ -79,6 +80,14 @@ const MAN: &[Seen] =
         view("His side", [90.0, 2.0, 3.4], [0.0, 0.95, 0.0]),
         view("A hand", [62.0, 4.0, 0.7], [0.26, 0.84, 0.04]),
     ];
+const WOMAN: &[Seen] = &[
+    view("Aslant", [24.0, 4.0, 3.2], [0.0, 0.88, 0.0]),
+    view("Behind", [180.0, 4.0, 3.2], [0.0, 0.88, 0.0]),
+    view("Her face", [14.0, 0.0, 0.8], [0.0, 1.57, 0.0]),
+    view("In front", [0.0, 2.0, 3.2], [0.0, 0.88, 0.0]),
+    view("Her side", [90.0, 2.0, 3.2], [0.0, 0.88, 0.0]),
+    view("A hand", [62.0, 4.0, 0.7], [0.25, 0.78, 0.04]),
+];
 /// The jumper's, from its floor's middle, its nose to +z, its port side to +x.
 const JUMPER: &[Seen] = &[
     view("Aslant", [38.0, 16.0, 15.0], [0.0, 1.4, 0.0]),
@@ -156,7 +165,7 @@ const THING: &[Seen] = &[
 ];
 
 impl Model {
-    pub const ALL: [Model; 6] = [Model::Gate, Model::Dhd, Model::Jumper, Model::Teltak, Model::Man, Model::Thing];
+    pub const ALL: [Model; 7] = [Model::Gate, Model::Dhd, Model::Jumper, Model::Teltak, Model::Man, Model::Woman, Model::Thing];
     pub fn name(self) -> &'static str {
         match self {
             Model::Gate => "The gate",
@@ -164,6 +173,7 @@ impl Model {
             Model::Jumper => "The puddle jumper",
             Model::Teltak => "The Tel'tak",
             Model::Man => "The man",
+            Model::Woman => "The woman",
             Model::Thing => "A rock or a small plant",
         }
     }
@@ -174,6 +184,7 @@ impl Model {
             Model::Jumper => JUMPER,
             Model::Teltak => TELTAK,
             Model::Man => MAN,
+            Model::Woman => WOMAN,
             Model::Thing => THING,
         }
     }
@@ -181,7 +192,7 @@ impl Model {
     pub fn reach(self) -> [f64; 2] {
         match self {
             Model::Gate => [0.4, 40.0],
-            Model::Dhd | Model::Man => [0.4, 12.0],
+            Model::Dhd | Model::Man | Model::Woman => [0.4, 12.0],
             Model::Jumper => [0.4, 60.0],
             Model::Teltak => [0.4, 120.0],
             Model::Thing => [0.1, 30.0],
@@ -193,7 +204,7 @@ impl Model {
             Model::Gate => &[Layer::Gate],
             Model::Dhd => &[Layer::Dhd],
             Model::Jumper | Model::Teltak => &[Layer::Jumper],
-            Model::Man => &[Layer::Person],
+            Model::Man | Model::Woman => &[Layer::Person],
             Model::Thing => &[Layer::Rocks, Layer::Plants],
         }
     }

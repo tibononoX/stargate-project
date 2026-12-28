@@ -42,7 +42,7 @@ pub(super) struct Joint {
     pub extra: Option<Extra>,
 }
 /// A corner of what is drawn: the two points it lies between and how far from the first; how far out of them, m; what it is of, what is past its edge, and how far inside that edge it is (0 to 1,
-/// the edge at a half) or, of a shoe, how much of it is the sole; of the shirt, how much of it hangs.
+/// the edge at a half) or, of a shoe, how much of it is the sole; of the shirt, how much of it hangs; how red he is there, how much beard grows, how shut in it is (0 to 1).
 pub(super) struct Drawing {
     pub a: usize,
     pub b: usize,
@@ -51,6 +51,9 @@ pub(super) struct Drawing {
     pub of: Kind,
     pub past: Kind,
     pub edge: f64,
+    pub red: f64,
+    pub beard: f64,
+    pub dark: f64,
 }
 pub(super) struct Body {
     pub joints: Vec<Joint>,
@@ -88,7 +91,7 @@ impl Body {
         let (held, shares) = (points + 6 * n, points + 10 * n);
         let between = shares + 4 * n;
         let drawn = between + 4 * m;
-        let triangles = drawn + 5 * m;
+        let triangles = drawn + 8 * m;
         let shapes = triangles + 2 * count;
         if file.len() != shapes + head.shapes.len() * 6 * n {
             return Err(SHORT.into());
@@ -97,9 +100,9 @@ impl Body {
         let kind = |k: u8| KINDS.get(usize::from(k)).copied().ok_or("the body's pack: no such kind");
         let corners = (0..m)
             .map(|i| {
-                let d = &file[drawn + 5 * i..][..5];
+                let d = &file[drawn + 8 * i..][..8];
                 let part = |v: u8| f64::from(v) / 255.0;
-                Ok(Drawing { a: u16_at(between + 4 * i).into(), b: u16_at(between + 4 * i + 2).into(), share: part(d[0]), out: f64::from(d[1]) * 1e-4, of: kind(d[2])?, past: kind(d[3])?, edge: part(d[4]) })
+                Ok(Drawing { a: u16_at(between + 4 * i).into(), b: u16_at(between + 4 * i + 2).into(), share: part(d[0]), out: f64::from(d[1]) * 1e-4, of: kind(d[2])?, past: kind(d[3])?, edge: part(d[4]), red: part(d[5]), beard: part(d[6]), dark: part(d[7]) })
             })
             .collect::<Result<Vec<_>, &str>>()?;
         let triangles = (0..count).map(|i| u16_at(triangles + 2 * i)).collect::<Vec<_>>();

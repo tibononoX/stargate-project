@@ -2,13 +2,15 @@
 //! shoes of ours, on our skeleton, as the model every figure is (`Model`). The same numbers make the same person, anywhere: the game makes whoever it needs, in a few hundredths of a second.
 //! **Never without a garment, and grown up**: the pack holds no body under the shirt, the shorts and the shoes, `made` always lays them, and it knows no shape younger than a young adult's.
 mod body;
+mod worn;
 
-use super::math::{V3, add, add_k, clamp, cross, mix3, scale, sub, unit};
+use super::math::{V3, about, add, add_k, clamp, cross, ease, mix3, scale, sub, turn, unit};
 use super::model::corners::{Corner, packed, rounds_of};
 use super::model::skeleton_of::stands;
 use super::model::{Model, ModelNode, Part, Triangles};
 use super::skeleton::{bone, bone_of};
 use body::Body;
+pub use worn::dressed;
 
 /// What a place of him is of, as the pack numbers them (`tools/body.mjs`, `KINDS`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,10 +24,16 @@ pub enum Kind {
     Shirt,
     Shorts,
     Shoes,
+    /// A fingerless glove, on the hand itself: his skin's colour where he wears none.
+    Glove,
+    /// The line of his lashes, along the upper lid.
+    Lash,
 }
-pub const KINDS: [Kind; 9] = [Kind::Skin, Kind::Lips, Kind::Brows, Kind::Hair, Kind::White, Kind::Iris, Kind::Shirt, Kind::Shorts, Kind::Shoes];
-/// How each shines (0 to 1), in the order of `KINDS`.
-const SHINES: [f64; 9] = [0.1, 0.22, 0.05, 0.12, 0.6, 0.6, 0.0, 0.0, 0.1];
+pub const KINDS: [Kind; 11] = [Kind::Skin, Kind::Lips, Kind::Brows, Kind::Hair, Kind::White, Kind::Iris, Kind::Shirt, Kind::Shorts, Kind::Shoes, Kind::Glove, Kind::Lash];
+/// How each shines (0 to 1), in the order of `KINDS`; two of them say what the light does there as well (`person_person`, the shader): living skin, and an eye.
+const SKIN: f64 = 0.22;
+const EYE: f64 = 0.4;
+const SHINES: [f64; 11] = [SKIN, SKIN, SKIN, 0.3, EYE, EYE, 0.0, 0.0, 0.1, 0.5, SKIN];
 
 /// Whom one makes. Each from 0 to 1.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -44,14 +52,19 @@ pub struct Looks {
     /// How much of each ancestry: African, Asian, European; together 1.
     pub from: [f64; 3],
     /// The colour of each of `KINDS`, as the screen shows it, 0 to 1.
-    pub colours: [V3; 9],
+    pub colours: [V3; 11],
+    /// How much of a beard shows, shaven; 0: none grows.
+    pub beard: f64,
 }
 const fn c(r: u8, g: u8, b: u8) -> V3 {
     [r as f64 / 255.0, g as f64 / 255.0, b as f64 / 255.0]
 }
-const PLAIN: [V3; 9] = [c(196, 150, 122), c(168, 104, 92), c(76, 56, 42), c(66, 48, 36), c(226, 222, 214), c(70, 88, 98), c(98, 104, 84), c(62, 66, 72), c(52, 45, 40)];
-pub const HIM: Looks = Looks { name: "man", man: 1.0, old: 0.22, muscle: 0.66, weight: 0.5, height: 0.5, proportions: 0.75, from: [0.0, 0.0, 1.0], colours: PLAIN };
-pub const HER: Looks = Looks { name: "woman", man: 0.0, old: 0.18, muscle: 0.58, weight: 0.48, height: 0.52, proportions: 0.75, from: [0.0, 0.0, 1.0], colours: PLAIN };
+const PLAIN: [V3; 11] =
+    [c(207, 157, 126), c(170, 106, 92), c(66, 47, 35), c(61, 44, 33), c(206, 198, 188), c(84, 72, 48), c(98, 104, 84), c(62, 66, 72), c(52, 45, 40), c(52, 54, 47), c(44, 30, 24)];
+const HERS: [V3; 11] =
+    [c(220, 171, 141), c(190, 116, 106), c(92, 60, 42), c(122, 75, 46), c(212, 205, 196), c(78, 88, 72), c(98, 104, 84), c(62, 66, 72), c(52, 45, 40), c(52, 54, 47), c(40, 27, 22)];
+pub const HIM: Looks = Looks { name: "man", man: 1.0, old: 0.34, muscle: 0.7, weight: 0.48, height: 0.5, proportions: 0.75, from: [0.0, 0.0, 1.0], colours: PLAIN, beard: 0.4 };
+pub const HER: Looks = Looks { name: "woman", man: 0.0, old: 0.18, muscle: 0.58, weight: 0.48, height: 0.52, proportions: 0.75, from: [0.0, 0.0, 1.0], colours: HERS, beard: 0.0 };
 
 /// How much of the least, the middle and the most a number asks.
 fn thirds(v: f64) -> [f64; 3] {
@@ -109,8 +122,34 @@ fn ways(at: &[V3], triangles: &[u16]) -> Vec<V3> {
     out.iter().map(|w| unit(*w)).collect()
 }
 
-/// Whoever these looks are.
+/// How far each upper lid is let down over its eye from where MakeHuman has it, radians: at rest, not staring.
+const LID: f64 = 0.035;
+/// The colour of a corner: its own, redder by how red he is there, and a shaven beard's shadow; brows, lips and lashes let into the skin round them.
+fn coloured(c: &body::Drawing, looks: &Looks) -> [V3; 2] {
+    let of = |k: Kind| looks.colours[k as usize];
+    let soft = matches!(c.past, Kind::Lips | Kind::Brows | Kind::Lash);
+    let mut own = of(c.of);
+    if c.of == Kind::Skin {
+        let by = |v: V3, m: V3, t: f64| mix3(v, [v[0] * m[0], v[1] * m[1], v[2] * m[2]], t);
+        own = by(own, [1.0, 0.8, 0.77], c.red);
+        own = by(own, [0.72, 0.74, 0.8], c.beard * looks.beard);
+        if soft {
+            own = mix3(own, of(c.past), 1.0 - ease((c.edge - 0.35) / 0.4));
+        }
+    }
+    [own, if soft { own } else { of(c.past) }]
+}
+/// Whoever these looks are, in a plain shirt, shorts and shoes.
 pub fn made(looks: &Looks) -> Result<Model, String> {
+    of(looks, false)
+}
+fn of(looks: &Looks, gloved: bool) -> Result<Model, String> {
+    // (No glove on a bare hand: its colour is the skin's.)
+    let mut looks = *looks;
+    if !gloved {
+        looks.colours[Kind::Glove as usize] = looks.colours[Kind::Skin as usize];
+    }
+    let looks = &looks;
     let body = Body::read()?;
     let points = body.shaped(&shapes(looks))?;
     // His joints, each in the middle of its cubes.
@@ -129,6 +168,7 @@ pub fn made(looks: &Looks) -> Result<Model, String> {
     let (offsets, turned, size) = stands(&nodes)?;
 
     let mut at: Vec<V3> = body.corners.iter().map(|c| sub(mix3(points[c.a], points[c.b], c.share), from)).collect();
+    lids(&body, &nodes, &mut at);
     let hangs = |c: &body::Drawing| match c.of {
         Kind::Shirt => Some(c.edge),
         Kind::Shorts | Kind::Shoes => Some(1.0),
@@ -151,9 +191,11 @@ pub fn made(looks: &Looks) -> Result<Model, String> {
             let mut to: Corner = [0.0; 23];
             to[..3].copy_from_slice(&at[i]);
             to[3..6].copy_from_slice(&out[i]);
-            to[6..9].copy_from_slice(&looks.colours[c.of as usize]);
-            to[9..12].copy_from_slice(&looks.colours[c.past as usize]);
-            to[12] = c.edge;
+            let [own, past] = coloured(c, looks);
+            to[6..9].copy_from_slice(&own);
+            to[9..12].copy_from_slice(&past);
+            to[12] = if own == past { 1.0 } else { c.edge };
+            to[13] = c.dark;
             to[14] = SHINES[c.of as usize];
             for (k, (joint, share)) in body.held(c).into_iter().enumerate() {
                 (to[15 + k], to[19 + k]) = (joint as f64, share);
@@ -164,6 +206,17 @@ pub fn made(looks: &Looks) -> Result<Model, String> {
     let tall = at.iter().fold(0.0, |y: f64, p| y.max(p[1]));
     let parts = body.parts.iter().map(|p| Part { name: p.name.clone(), from: p.from, count: p.count }).collect();
     Ok(Model { name: looks.name.into(), offsets, made: turned, size, tall, rounds: rounds_of(&corners, nodes.len()), nodes, corners: packed(&corners), triangles: Triangles::Short(body.triangles), parts })
+}
+/// His upper lids let down.
+fn lids(body: &Body, nodes: &[ModelNode], at: &mut [V3]) {
+    for (lid, node) in nodes.iter().enumerate().filter(|(_, n)| n.name.ends_with("Lid")) {
+        for (p, c) in at.iter_mut().zip(&body.corners) {
+            let share = body.held(c).iter().filter(|h| h.0 == lid).map(|h| h.1).sum::<f64>();
+            if share > 0.0 {
+                *p = add(node.at, turn(about([1.0, 0.0, 0.0], LID * share), sub(*p, node.at)));
+            }
+        }
+    }
 }
 /// How far under his ankles his soles are, m, on the average man (`sim::person::feet::BODY`).
 const SOLE: f64 = 0.095;
@@ -234,7 +287,7 @@ mod tests {
             let hem = of_part(&m, "shorts").fold(f64::INFINITY, |y, p| y.min(p[1]));
             assert!(hem < hip[1] + 0.45 * (knee[1] - hip[1]) && of_part(&m, "shirt").any(|p| p[1] > neck[1]) && of_part(&m, "shoes").count() > 1000);
             assert!(of_part(&m, "shirt").fold(f64::INFINITY, |y, p| y.min(p[1])) < of_part(&m, "shorts").fold(0.0, |y: f64, p| y.max(p[1])), "no gap at the waist");
-            for p in of_part(&m, "body") {
+            for p in ["head", "hands", "arms", "legs"].iter().flat_map(|n| of_part(&m, n)) {
                 let trunk = p[1] < neck[1] && p[1] > hip[1] && p[0].abs() < arm[0];
                 let thigh = p[1] <= hip[1] && p[1] > hem + 0.12 && p[0].abs() < 2.0 * arm[0];
                 assert!(!trunk && !thigh, "{}, {} of weight: skin at {p:?}, the hem at {hem:.3}", looks.name, looks.weight);

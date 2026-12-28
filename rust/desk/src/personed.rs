@@ -15,8 +15,6 @@ use sim::person::motion::{Motion, motion_of};
 
 use crate::card::Card;
 
-/// The new body (`forms::person::made`) in the place of the game's own two: only when asked (`--new-body`), until the owner likes it (2026-12-28: "behind a switch off by default for now").
-pub static NEW_BODY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 /// What makes a figure: its model and its recorded motion (`web/src/assets/characters`, packed), its manner, and how high its eyes are over its feet as it
 /// stands, m (hers as `her_eyes_are_where_her_head_is` finds them).
 struct Made {
@@ -28,8 +26,8 @@ struct Made {
     looks: Looks,
     new_eyes: f64,
 }
-const HIM: Made = Made { model: include_bytes!("../../../web/src/assets/characters/man.pack"), motion: include_bytes!("../../../web/src/assets/characters/motion-man.pack"), manner: MAN, eyes: crate::walking::EYES, looks: forms::person::made::HIM, new_eyes: 1.70 };
-const HER: Made = Made { model: include_bytes!("../../../web/src/assets/characters/woman.pack"), motion: include_bytes!("../../../web/src/assets/characters/motion.pack"), manner: WOMAN, eyes: 1.57, looks: forms::person::made::HER, new_eyes: 1.585 };
+const HIM: Made = Made { model: include_bytes!("../../../web/src/assets/characters/man.pack"), motion: include_bytes!("../../../web/src/assets/characters/motion-man.pack"), manner: MAN, eyes: crate::walking::EYES, looks: forms::person::made::HIM, new_eyes: 1.712 };
+const HER: Made = Made { model: include_bytes!("../../../web/src/assets/characters/woman.pack"), motion: include_bytes!("../../../web/src/assets/characters/motion.pack"), manner: WOMAN, eyes: 1.57, looks: forms::person::made::HER, new_eyes: 1.598 };
 fn made_of(who: Figure) -> &'static Made {
     match who {
         Figure::Man => &HIM,
@@ -45,11 +43,11 @@ pub struct Reading {
     from: Receiver<Result<Personed, String>>,
 }
 impl Reading {
-    pub fn new(who: Figure) -> Reading {
+    pub fn new(who: Figure, new_body: bool) -> Reading {
         let (to, from) = channel();
         let read = move || {
             // (Nobody may wait for it any more: another was asked for since.)
-            let _ = to.send(Personed::new(who));
+            let _ = to.send(Personed::bodied(who, new_body));
         };
         // (A page has no thread for it: read at once.)
         #[cfg(target_arch = "wasm32")]
@@ -84,8 +82,8 @@ const FLAT: f64 = 0.002;
 
 pub struct Personed {
     pub who: Figure,
-    /// In the new body (`NEW_BODY`).
-    new_body: bool,
+    /// In the new body (`bodied`).
+    pub(crate) new_body: bool,
     model: Model,
     motion: Option<Motion>,
     walker: Option<Walker>,
@@ -108,11 +106,12 @@ impl Personed {
         }
     }
     pub fn new(who: Figure) -> Result<Personed, String> {
-        Personed::bodied(who, NEW_BODY.load(std::sync::atomic::Ordering::Relaxed))
+        Personed::bodied(who, false)
     }
-    fn bodied(who: Figure, new_body: bool) -> Result<Personed, String> {
+    /// In the new body (`forms::person::made`) in the place of the game's own, if asked (`--new-body`, `start::From`): off until the owner likes it (2026-12-28).
+    pub fn bodied(who: Figure, new_body: bool) -> Result<Personed, String> {
         let made = made_of(who);
-        let model = if new_body { forms::person::made::made(&made.looks)? } else { read_model(made.model)? };
+        let model = if new_body { forms::person::made::dressed(&made.looks, &read_model(made.model)?)? } else { read_model(made.model)? };
         let motion = forms::person::pack::unpacked(made.motion).and_then(|m| motion_of(&m));
         Ok(Personed { who, new_body, model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()), held: None, skin: Vec::new(), stood: [None; 2], left: [None; 2] })
     }
@@ -329,8 +328,10 @@ mod tests {
     #[test]
     fn the_new_body_is_off_by_default() {
         for who in [Figure::Man, Figure::Woman] {
-            let [p, ours, new] = [Personed::new(who), Personed::bodied(who, false), Personed::bodied(who, true)].map(|p| p.expect("the person"));
-            assert!(!p.new_body && p.model == ours.model && p.model != new.model);
+            let told = crate::told::Told::of(std::iter::empty()).expect("told nothing").from;
+            let w = crate::walking::Walking::of(who, told.new_body);
+            let [ours, new] = [Personed::new(who), Personed::bodied(who, true)].map(|p| p.expect("the person"));
+            assert!(!told.new_body && w.person.is_some_and(|p| p.model == ours.model && p.model != new.model));
         }
     }
     /// Another asked for while one plays: they come once read, stand where the other stood, their eyes as high as theirs are; asked for again, nobody new.

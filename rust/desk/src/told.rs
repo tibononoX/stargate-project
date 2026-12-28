@@ -261,7 +261,7 @@ impl Told {
             let wrong = || format!("{a}?\n{HELP}");
             match name {
                 "--help" => t.help = true,
-                name if t.by.takes(name) => {}
+                name if t.by.takes(name) || t.from.takes(name) => {}
                 "--full" => t.full = true,
                 "--free" => t.free = true,
                 "--lose" => t.lose = true,
@@ -325,13 +325,10 @@ impl Told {
                     t.pops = Some((s.parse().map_err(|_| wrong())?, high.map(str::parse).transpose().map_err(|_| wrong())?));
                 }
                 "--sunmap" => t.sunmap = Some(value.parse().map_err(|_| wrong())?),
-                // (For the whole program, whoever makes a person.)
-                "--new-body" => crate::personed::NEW_BODY.store(true, std::sync::atomic::Ordering::Relaxed),
                 "--suns-timed" => t.suns_timed = true,
                 "--keep" => t.keep = Some(value.into()),
                 "--play" => t.play = Some(value.into()),
                 "--lights" => t.lights = Some(numbers(value).ok_or_else(wrong)?),
-                "--clear" => t.from.clear = true,
                 "--levels" => t.levels = true,
                 "--bare" => t.bare = true,
                 "--torch" => t.torch = true,

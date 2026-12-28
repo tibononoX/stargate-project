@@ -168,8 +168,30 @@ pub(in crate::person) fn packed(corners: &[Corner]) -> Vec<u8> {
         for k in 0..2 {
             to[24 + k] = byte(c[13 + k]);
         }
+        // (Its shares make a whole one, the first taking what the rounding leaves: a 255th short, a corner far from the middle is drawn millimetres off.)
+        let rest = to[33..36].iter().map(|b| i32::from(*b)).sum::<i32>();
+        to[32] = (255 - rest).clamp(0, 255) as u8;
     }
     out
+}
+/// Such corners read back.
+pub(in crate::person) fn read_back(bytes: &[u8]) -> Vec<Corner> {
+    let corner = |b: &[u8; STRIDE]| {
+        let mut c: Corner = [0.0; 23];
+        for k in 0..3 {
+            c[k] = f64::from(f32::from_le_bytes([b[k * 4], b[k * 4 + 1], b[k * 4 + 2], b[k * 4 + 3]]));
+            c[3 + k] = f64::from(b[12 + k] as i8) / 127.0;
+            c[6 + k] = f64::from(b[16 + k]) / 255.0;
+        }
+        for k in 0..4 {
+            c[9 + k] = f64::from(b[20 + k]) / 255.0;
+            c[15 + k] = f64::from(b[28 + k]);
+            c[19 + k] = f64::from(b[32 + k]) / 255.0;
+        }
+        (c[13], c[14]) = (f64::from(b[24]) / 255.0, f64::from(b[25]) / 255.0);
+        c
+    };
+    bytes.as_chunks::<STRIDE>().0.iter().map(corner).collect()
 }
 /// A ball round what each joint carries (more than a quarter of).
 pub(in crate::person) fn rounds_of(corners: &[Corner], nodes: usize) -> Vec<Round> {
