@@ -36,12 +36,12 @@ The Tel'tak's model, the Goa'uld cargo ship (the owner, 2026-12-27; its plan: [t
 - `sim/src/craft.rs`, `sim/src/craft/jumper.rs`, `sim/src/craft/teltak.rs`: what is a ship's own, each ship's in one file ([another ship](../recipes/a-ship.md))
 - `sim/src/rooms.rs`: rooms walked in, their hatch and their door, any ship's that has them
 - `sim/tests/teltak.rs`, `sim/tests/heavy.rs`
-- `sim/src/craft/known.rs`: a ship's ID; `desk/src/berths.rs`: the ships on the world one is on, the one at hand; `desk/src/fleet.rs`: where every other was left, kept in `rust/ships.txt`; `desk/tests/ships.rs`
+- `sim/src/craft/known.rs`: a ship's ID; `desk/src/berths.rs`: the ships on the world one is on, the one at hand; `desk/src/fleet.rs`: where every other was left, kept in a file of its own beside the game's settings; `desk/tests/ships.rs`
 - `desk/src/boarding/cabin.rs`, `desk/src/boarding/roomed.rs`
 
 **Door**: `forms::teltak`: `make_teltak` (a level of detail in, a `forms::jumper::hull::Jumper` out: its inside is its `fore`, all that moves its `moved`), `size`; `moves::{Moves, Moved, place_of, goes, parted, stands_lower, WINGS, SLIDE, HATCH, DOOR}`; `shape::SCALE`; where one walks in it, `room::{FLOOR, UP, STEP, floors, section}`, `bulkhead::{DOOR, DOOR_HIGH}`, `hatch::doorway`; `writing::picture`; in the shaders `teltak_` alone, by a material's number (`mesh::mat`, 21 to 37).
 
-Door sum: `9200daf5`
+Door sum: `eef723da`
 
 ## In and out
 
@@ -72,7 +72,7 @@ the side ones are drawn onto the edge of the way in, each height by as much as i
 **What is solid of it** (`forms::teltak::solid`, made once by the jobs): its own triangles, landed, in columns of 4 cm as the jumper's, told as boxes one bumps into and tops one stands on, kept by the metre they are in: a beat asks for those round one alone (`near_in`). In its rooms the floors are their own (`floors`, `floor_in`, by `room::floors`), and what hangs lower than a man over them is a wall down to them. Its hatch, housing and leaves, and its hold's door at twenty-five steps of their way, its sliding part at nine, the floor of the way in as far out as the housing is (`sill`): it comes out against whoever stands there and puts him gently aside. For what flies, its hull as posts (`desk::stops`, `desk::kept_clear`).
 **Its doors** (`Doors`): the use key on what one looks at within reach, as the jumper's ramp; the key hints say which. Landed with its side whole, its hatch asked open sends its sliding part aft first, and asked shut it goes in before that slides back. Its hatch does not shut on one in its way in (`in_hatch`): it waits till he is out.
 **How it flies** (`craft/teltak.rs`, `flight`): by the jumper's rules, four fifths as fast near the ground (400 m/s in flight mode low down, 10 hovering) and in space, its drive half as long again coming to a speed (`Flight::nears`, `grows`). From rest it speeds up as gently as it hovers, harder the faster it goes, to 21 m/s² (`builds`; some 25 s to 400 m/s), and slows no harder, but as it brings itself in. In flight mode it has no least speed: its throttle at nothing, it stands still; going into it, its throttle is set to the speed it hovers at (`Piloting::goes_on`); it keeps off the ground only if asked to.
-**Drawn** by the jumper's passes as a second ship of the scene (`Scene::ship_turn`; two of one craft have one set of meshes on the card, `Scene::ship_shares`), with its own picture from the sun, handed to another world's scene and got ready there as the jumper is (`Scene::hands`, `ship_ahead`). Its lamps are dimmed by the light outside, as the jumper's; the eye in its rooms is metered by them (`room_seen`), and who stands there is lit by them (`fallsTeltak_`).
+**Drawn** by the jumper's passes as a second ship of the scene (`Scene::ship_in_turn`; two of one craft have one set of meshes on the card, `Scene::ship_shares`), with its own picture from the sun, handed to another world's scene and got ready there as the jumper is (`Scene::hands`, `ship_ahead`). Its lamps are dimmed by the light outside, as the jumper's; the eye in its rooms is metered by them (`room_seen`), and who stands there is lit by them (`fallsTeltak_`).
 
 ## What is modular
 

@@ -16,7 +16,7 @@ What the Tel'tak's pilot sees of its flight: a sheet of light that stands in its
 
 **Door**: `sim::craft::Hud` (`Rim`, `Tablet`), a ship's own (`Spec::hud`); `Displays::{tablet_begun, tablet_plates, tablet_floor, tablet_land, tablet_laid}`, `ByMode::lay_on_sheet`; `Light::{of, on, point, plane}`; `Hand::{plate, wine, gilt, roof, arrow}`; `tablet::ahead::{ahead, Way, FAR}`; `teltak::lit::{lit, posed}`.
 
-Door sum: `1c3f47ae`
+Door sum: `ec142a28`
 
 ## In and out
 
@@ -39,7 +39,6 @@ In: what the jumper's HUD is told ([displays](the-jumpers-hud-displays.md), "In 
 
 - It stands still in the ship as the eye turns: `it_stands_in_the_ship`; the level is where it truly is: `the_level_is_where_it_truly_is`.
 - Its screens each at their place, coming and parting: `its_screens_have_their_places`, `they_come_and_part`; what the cursor is on is what is drawn there: `its_rows_are_under_the_cursor_where_they_are`, `its_buttons_are_under_the_cursor`.
-- A frame of it asks for no memory.
 
 ## Why so
 

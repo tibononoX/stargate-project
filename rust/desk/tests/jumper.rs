@@ -326,6 +326,16 @@ fn made_yet(f: &Flown, from: std::time::Instant) -> bool {
     makes
 }
 
+/// Whether the ball of the planet left has had its time: the jobs that make it ready take theirs whatever the frames take, so that past the frames that are enough on a computer left alone, it is
+/// by the clock, from when it was turned away from.
+fn is_late(after: usize, turned: &mut std::time::Instant) -> bool {
+    if after <= 960 {
+        *turned = std::time::Instant::now();
+    } else if after > 4800 {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    after > 4800 && turned.elapsed() > std::time::Duration::from_secs(120)
+}
 /// From the gate's world up into space, to its biggest moon or its smallest (`smallest`); its frame takes the jumper, which comes down and lands
 /// on it (`down`; else so many beats after the switch it ends).
 fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, down: bool) -> Flight {
@@ -337,8 +347,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
     f.settled(card, pool, &mut scene).expect("settled");
     let sat = seated(&mut f);
     let (began, mut landed, mut said) = (std::time::Instant::now(), false, Vec::new());
-    let mut turned = began;
-    let (mut seen, mut sky, mut after, mut lit) = (Watch::default(), desk::skyward::Skyward::default(), 0, false);
+    let (mut seen, mut sky, mut after, mut lit, mut turned) = (Watch::default(), desk::skyward::Skyward::default(), 0, false, began);
     for k in 0..90_000usize {
         let s = f.ship.as_ref().unwrap();
         let (b, fl, r) = (s.flying.ship, &s.flying, f.over.radius());
@@ -370,16 +379,9 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
             }
         } else if !down {
             // (After it, round to the planet left, which is drawn beside whenever it is in view, from the first frame.)
-            // (The jobs that make its ball ready take their time whatever the frames take: past those that are enough on a computer left alone, by the clock.)
             after += 1;
-            let late = std::time::Duration::from_secs(120);
-            if (after > 4800 && turned.elapsed() > late) || (after > 960 && seen.to_ball.is_some()) {
+            if is_late(after, &mut turned) || (after > 960 && seen.to_ball.is_some()) {
                 break;
-            }
-            if after <= 960 {
-                turned = std::time::Instant::now();
-            } else if after > 4800 {
-                std::thread::sleep(std::time::Duration::from_millis(5));
             }
             // (Then away from it: out of the view, its ball stands for it.)
             a.fly = round_to_the_planet_left(&f, at, after > 960).map_or(a.fly, |[yaw, pitch, roll]| [0.0, 0.0, 0.0, yaw, pitch, roll]);
