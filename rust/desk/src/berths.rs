@@ -169,7 +169,7 @@ impl Flown {
             b.pilot.rechart(&chart, r);
             let ship = b.pilot.flying.ship;
             if let Some(inside) = &mut b.boarding {
-                inside.beat(&ship, &Who::NOBODY, &mut |_, _| f64::NEG_INFINITY, s);
+                inside.beats(&ship, &Who::NOBODY, &mut |_, _| f64::NEG_INFINITY, s);
             }
             // (One left in hover keeps itself there.)
             if let Some(squares) = self.made.squares().filter(|_| (!ship.asleep || b.pilot.lies) && b.pilot.high.is_none_or(|h| h < AWAY)) {

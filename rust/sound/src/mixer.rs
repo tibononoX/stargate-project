@@ -30,10 +30,16 @@ const ROUND_OVER: f32 = 5.3;
 const RIDE_DEEP: f32 = 0.35;
 /// s a point may be late by its way (longer ones start late instead).
 pub const LATEST: f32 = 1.0;
+/// s a ship's may be, going by (`passes_by`): what its line holds.
+pub const LONGEST: f32 = 2.6;
 /// A side of a wide sound with a lesser share of it is not heard.
 const SHARE: f32 = 1e-6;
 /// s: a sound that lasts comes over so long, and any that is stopped goes over it.
 const COMES: f32 = 0.04;
+/// s: how late a point is, the highs it keeps, a ship's loudness and its glide follow what they are told over so long, on through the time from one telling to the next (in steps, its
+/// pitch would jump at each); a point so much later or sooner at once is elsewhere.
+const FOLLOWS: [f32; 4] = [0.05, 0.1, 0.02, 0.03];
+const ELSEWHERE: f32 = 0.1;
 /// A wide sound's sides follow the land in so long, s; one becomes another sound over so long.
 const SIDES_EASE: f32 = 0.35;
 pub(crate) const OTHER_OVER: f32 = 1.6;
@@ -48,6 +54,8 @@ pub struct Placing {
     pub body: f32,
     pub cut: f32,
     pub late: f32,
+    /// How much later it comes each second, s: a ship's, going by.
+    pub glides: f32,
     pub wide: f32,
     pub send: f32,
     pub bloom: f32,
@@ -56,7 +64,8 @@ pub struct Placing {
     /// A recording: heard as it was made, no ear's colour put on it but to a side.
     pub as_is: bool,
 }
-pub const HERE: Placing = Placing { dir: Vec3::Z, gain: 0.0, body: 0.0, cut: 20_000.0, late: 0.0, wide: 0.0, send: 0.0, bloom: 0.0, lfe: 0.0, own: false, as_is: false };
+pub const HERE: Placing =
+    Placing { dir: Vec3::Z, gain: 0.0, body: 0.0, cut: 20_000.0, late: 0.0, glides: 0.0, wide: 0.0, send: 0.0, bloom: 0.0, lfe: 0.0, own: false, as_is: false };
 /// How unlike the two sides of a thing so wide are (the half of its angle, radians), 0 to 1: so much of it, turned about (`Turned`), is put over its middle on the one
 /// and taken off on the other. The two together are what it is, and nothing of it is late.
 pub fn flanks(wide: f32) -> f32 {
@@ -116,6 +125,23 @@ struct Point {
     turned: Turned,
     /// Its two sides', where it is wide.
     flanks: [[f32; 8]; 2],
+}
+impl Point {
+    /// Where it is `dt` s on, on its way to what it was told.
+    fn followed(&mut self, dt: f32) -> Placing {
+        let [late, cut, gain, glide] = FOLLOWS.map(|s| 1.0 - (-dt / s).exp());
+        self.to.late = (self.to.late + self.to.glides * dt).clamp(0.0, LONGEST);
+        let (was, to) = (self.now, self.to);
+        let glides = was.glides + (to.glides - was.glides) * glide;
+        let on = was.late + glides * dt;
+        Placing {
+            late: if (to.late - on).abs() > ELSEWHERE { to.late } else { on + (to.late - on) * late },
+            cut: was.cut * (to.cut / was.cut).powf(cut),
+            gain: if to.glides == 0.0 { to.gain } else { was.gain + (to.gain - was.gain) * gain },
+            glides,
+            ..to
+        }
+    }
 }
 /// A point's ways to the ears, among all of them (`Mixer::near`): its middle, its two sides.
 const WAYS: usize = 3;
@@ -181,7 +207,7 @@ impl Mixer {
             to: HERE,
             now: HERE,
             lp: Biquad::default(),
-            line: Delay::new((LATEST * rate) as usize + 4),
+            line: Delay::new((LONGEST * rate) as usize + 4),
             pans: [0.0; 8],
             turned: Turned::new(rate),
             flanks: [[0.0; 8]; 2],
@@ -386,14 +412,15 @@ impl Mixer {
             }
             return;
         }
-        p.lp.set(Kind::Low, p.to.cut, 0.7, rate);
         let n = BLOCK as f32;
+        let now = p.followed(n / rate);
+        p.lp.set(Kind::Low, now.cut, 0.7, rate);
         let by = n / (COMES * rate);
         let (s0, s1) = (p.shown, (p.shown + if p.ending { -by } else { by }).clamp(0.0, 1.0));
         p.shown = s1;
-        let (g0, g1) = (p.now.gain * s0, p.to.gain * s1);
+        let (g0, g1) = (p.now.gain * s0, now.gain * s1);
         let (b0, b1) = (p.now.body * s0, p.to.body * s1);
-        let (l0, l1) = (p.now.late * rate, p.to.late.min(LATEST) * rate);
+        let (l0, l1) = (p.now.late * rate, now.late * rate);
         let dir = head * p.now.dir.lerp(p.to.dir, 0.5).normalize_or(Vec3::Z);
         // (A wide thing: all of it from its middle, and from its flanks what makes the one unlike the other.)
         let share = flanks(p.to.wide);
@@ -447,10 +474,10 @@ impl Mixer {
                 Ears::Headphones(_) => self.near.feed(WAYS * i + (w + 1) % WAYS).iter_mut().zip(from).for_each(|(o, x)| *o = x * by),
             }
         }
-        p.now = Placing { dir: p.now.dir.lerp(p.to.dir, 0.5).normalize_or(Vec3::Z), late: l1 / rate, ..p.to };
+        p.now = Placing { dir: p.now.dir.lerp(p.to.dir, 0.5).normalize_or(Vec3::Z), ..now };
         // (Its source over, what of it is still on its way is let come.)
         p.over = if sounding { 0.0 } else { p.over + n / rate };
-        if (p.ending && s1 <= 0.0 && loud < 1e-5) || (loud < 1e-5 && p.over > p.now.late + 0.05) || p.over > LATEST + 1.0 {
+        if (p.ending && s1 <= 0.0 && loud < 1e-5) || (loud < 1e-5 && p.over > p.now.late + 0.05) || p.over > LONGEST + 1.0 {
             p.live = false;
             p.source = Gen::Silent;
         }
