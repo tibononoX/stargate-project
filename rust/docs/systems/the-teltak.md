@@ -40,7 +40,7 @@ The Tel'tak's model, the Goa'uld cargo ship (the owner, 2026-12-27; its plan: [t
 
 **Door**: `forms::teltak`: `make_teltak` (a level of detail in, a `forms::jumper::hull::Jumper` out: its inside is its `fore`, all that moves its `moved`), `size`; `moves::{Moves, Moved, place_of, goes, parted, stands_lower, WINGS, HATCH, DOOR}`; `shape::SCALE`; where one walks in it, `room::{FLOOR, UP, floors, section}`, `bulkhead::{DOOR, DOOR_HIGH}`, `hatch::doorway`; `writing::picture`; in the shaders `teltak_` alone, by a material's number (`mesh::mat`, 21 to 37).
 
-Door sum: `c66ca1a1`
+Door sum: `9200daf5`
 
 ## In and out
 

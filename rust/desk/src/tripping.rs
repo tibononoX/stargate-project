@@ -1,7 +1,7 @@
 //! From world to world through the gate: the world its open wormhole leads to is made ahead, unseen, as a ship's is (`switching.rs`); one on
 //! foot who goes far enough into the place behind its event horizon (`crossing.rs`, `sim::passing`) is, once that world is ready, in that place behind the
 //! gate there, as far aside as one went in, walking out of it by oneself. The gates' machine goes with one: the gate there is the same wormhole's other end.
-//! A ship flown into it is taken as its nose goes through (`sim::flown_through`), by the same ride, whoever is aboard with it, and comes out whole before the gate there, flying on.
+//! A ship flown into it is taken once its tail is through (`sim::flown_through`, `watered.rs`), by the same ride, whoever is aboard with it, and comes out of the water there nose first, flying on.
 use std::time::Duration;
 
 use base::jobs::{Asked, Need, Pool, State};

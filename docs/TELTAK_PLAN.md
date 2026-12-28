@@ -182,8 +182,12 @@ its own (`rust/sim/src/craft/`: its size, its weight, how it flies, its seats, i
 
 T8, the owner, 2026-12-28: "Make each ship unique in the game: if I fly a jumper on planet A, cross the gate to planet B, I should find another one, unique next to the gate / Same for the tel'tak, make the ships unique entities with an ID". T9, the same day:
 "Ships don't cross worlds yet, however you could make a quick patch to let the jumper cross the stargate". How: a ship's ID is the gate it was first by, its craft, a number (`3000-jumper-1`: `sim::craft::ShipId`); `desk/src/fleet.rs` knows where each was left, `rust/ships.txt` keeps
-where each last stood; `desk/src/berths.rs` has those of the world one is on, any number of them. A ship left in the air as the game is shut is where it stood before it flew. Through the gate, one flies in hover mode, its pods in, at the ring's middle: the water takes the ship as its nose goes
-through it (`sim/src/flown_through.rs`), the ride is the one on foot, and it comes out whole before the gate there, as fast as it went in but 6 m/s at the least and 40 at the most. Not in it yet: the gate dialled from inside the jumper (the owner, for later), a ship half in the water.
+where each last stood; `desk/src/berths.rs` has those of the world one is on, any number of them. A ship left in the air as the game is shut is where it stood before it flew. Through the gate, one flies in hover mode, its pods in, at the ring's middle: the owner flew it through that night ("Yes, it went
+through!") and asked: "the actual wormhole trip should start once the jumper is fully passed through the event horizon / Same as it comes out on the arrival gate, it should go out nose first": so the water takes it once its tail is through (`sim/src/flown_through.rs`,
+`desk/src/watered.rs`), the ride is the one on foot, and it is carried out of the water there nose first, 6 to 14 m/s, then its pilot's again. Not in it yet: the gate dialled from inside the jumper (the owner, for later).
+
+The Tel'tak, the same night: "Orbit mode in the tel'tak should keep its wings out" (`Spec::orbits_open`; the jumper's pods still go in); "external HUD is too big and not discreet enough"; "the default external view should point a bit more up so we can distinguish its underside" (a picture of it
+from right behind, its keel and its lip seen under its back: `Spec::outside`). The owner tries these by their own hand ("let me do the testing for these"): coded, theirs to look at.
 
 ## Its HUD
 
