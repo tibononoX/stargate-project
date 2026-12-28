@@ -103,11 +103,8 @@ impl crate::flown::Flown {
             match self.vessels().find(|v| s.who == Some(v.0.id)).filter(|_| yet && done.is_ok()) {
                 Some(ship) => {
                     let craft = s.craft();
-                    let others = before.iter().enumerate().chain(after.iter().enumerate().map(|(i, o)| (k + 1 + i, o)));
-                    for (n, o) in others.filter(|(_, o)| o.craft() == craft && self.posed.is_none()) {
-                        if s.shares(o) {
-                            scene.ship_shares((&by.0.device, &by.0.queue), n)?;
-                        }
+                    for o in before.iter().chain(&*after).filter(|o| o.craft() == craft && self.posed.is_none()) {
+                        s.shares(o);
                     }
                     done = self.ship_beat(ship, s, by, scene, focal);
                 }
