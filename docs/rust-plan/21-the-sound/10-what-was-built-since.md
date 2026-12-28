@@ -202,4 +202,12 @@ measured from what comes out, and there to be made better as they hear it.
 - **Tried** in an open copy at world 28's gate: six kinds of bird sang by it, and a far beast; none once the jumper had risen 7 m, none 20 s after it was down. Their coming back is held by a test
   (`a_jumper_that_comes_down_empties_the_wood_which_fills_again_beside_it`), not waited for there.
 - **To judge**: whether they stay away too long after a landing (`TAKES`), whether it scares from too far (`OVERHEAD`, both in `score/calm.rs`).
+
+## The ships
+
+2026-12-28. How: [the ships heard](../../../rust/docs/systems/the-jumper-heard.md); what was measured: [the Tel'tak's sounds](../../teltak-plan/sounds.md).
+
+- **The Tel'tak has its own sounds**, made after the owner's samples: its hum, its engines, its hatch, its keys, its power up and down.
+- **From outside, the wind is 9 dB less and each ship's engine 3 dB more** (the owner: "make the wind in external camera quieter, and the engine sounds (for the jumper too) a bit more loud").
+- **To judge**: the Tel'tak's wings and its hold's door, of which there is no sample; whether its power is near enough the show's.
 - **What the next piece needs**: every step of this plan is in the game. What is left waits: for the owner's ear on all of it, for the recordings' yes (S5), for the weather (rain's wet steps, S7).

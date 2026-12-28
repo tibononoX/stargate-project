@@ -10,7 +10,7 @@ use sim::aboard::{PARKED_LOOK, Spot};
 use sim::craft::{Craft, Rooms};
 use sim::foot::Solid;
 use sim::rooms::{Doors, Stands, floor, floors_in, in_hatch, looked, near_in, room, room_seen, within};
-use sim::ship::{Body, V3};
+use sim::ship::{Body, V3, Way};
 
 use super::{Inside, Looks, Post, Who};
 
@@ -63,6 +63,13 @@ impl Inside for Roomed {
     }
     fn goes(&self) -> [[f64; 2]; 2] {
         [ShipPart::Ramp, ShipPart::Door].map(|p| self.doors.goes(p))
+    }
+    fn sounds(&self) -> (Way, [bool; 4]) {
+        (self.doors.ways()[1], [false; 4])
+    }
+    fn others_heard(&self) -> [Way; 2] {
+        let [slides, _, door] = self.doors.ways();
+        [slides, door]
     }
     fn looked(&self, (p, eye, way): Looks, reach: f64) -> Option<(ShipPart, f64)> {
         looked(&self.solid, &self.doors, &self.stands(&p), (eye, way), reach)
