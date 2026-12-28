@@ -3,7 +3,7 @@ use forms::jumper::hull::Jumper;
 use forms::jumper::mesh::{Mesh, STRIDE, mat};
 use forms::jumper::pods::put;
 use forms::teltak::bulkhead::{AT, DOOR, DOOR_HIGH, HALF, LEAVES};
-use forms::teltak::hatch::{MIDDLE, OUT, PARTS, doorway};
+use forms::teltak::hatch::{MIDDLE, OUT, PARTS, doorway, opening};
 use forms::teltak::hood;
 use forms::teltak::line::Over;
 use forms::teltak::moves::{COME, Moves, goes, parted, place_of, stands_lower};
@@ -145,6 +145,10 @@ fn meets(hull: &[[f64; 3]], p: [f64; 3], (axis, sign): (usize, f64)) -> bool {
 fn bare(hull: &[[f64; 3]], all: &[[f64; 3]], ways: &[(usize, f64)]) -> Vec<[f64; 3]> {
     all.iter().filter(|p| !ways.iter().all(|w| meets(hull, **p, *w))).copied().collect()
 }
+/// Places all over a triangle.
+fn over_it(t: &[[f64; 3]]) -> impl Iterator<Item = [f64; 3]> + '_ {
+    (0..=6).flat_map(|i| (0..=6 - i).map(move |j| [f64::from(i) / 6.0, f64::from(j) / 6.0])).map(|[u, v]| [0, 1, 2].map(|k| t[0][k] * (1.0 - u - v) + t[1][k] * u + t[2][k] * v))
+}
 /// Landed, it stands on its skids, all else clear of the ground, its wings in under its hull; its panels, either side, are aft of where the hatch comes out, both still showing there.
 #[test]
 fn it_stands_on_its_skids_its_wings_in_and_its_panels_out_of_the_hatchs_way() {
@@ -156,15 +160,14 @@ fn it_stands_on_its_skids_its_wings_in_and_its_panels_out_of_the_hatchs_way() {
     assert!(low[1] > foot + 0.01, "its hull, {low:.3?}, is off the ground, {foot}");
     let (_, [keel, _]) = there(&j, Moves::Keel, LANDED);
     assert!(keel[1] > foot + 0.02 && there(&j, Moves::Keel, ALOFT).1[0][1] < foot - 0.5, "its keel, down as it flies, is up");
-    let (_, [frame, _]) = there(&j, Moves::Frame, OPEN);
-    // (Aft, some of either is seen from beside it, the lower one's fore end past the upper one's.)
+    // (Aft, some of either is seen from beside it, their fore ends within a foot or so of each other.)
     for side in [1.0, -1.0] {
         let ways = [(0, side)];
         let parts = [Moves::Panel(side), Moves::Tongue(side)];
         let seen = [0, 1].map(|k| bare(&whole(&j, &[parts[1 - k]], SLID), &there(&j, parts[k], SLID).0, &ways));
         let [upper, lower] = seen.map(|s| s.iter().map(|p| told(*p)[2]).fold(f64::MIN, f64::max));
         println!("aft, its panels are seen as far fore as {upper:.2}, {lower:.2}");
-        assert!((-0.6..0.3).contains(&upper) && (upper - 0.1..0.4).contains(&lower), "{upper} {lower}");
+        assert!((-0.6..0.3).contains(&upper) && (lower - upper).abs() < 0.3, "{upper} {lower}");
     }
     // (Shut, and all its way, it is off the ground too.)
     for (what, k) in PANELS.into_iter().flat_map(|w| (0..=8).map(move |k| (w, f64::from(k) / 8.0))) {
@@ -178,7 +181,9 @@ fn it_stands_on_its_skids_its_wings_in_and_its_panels_out_of_the_hatchs_way() {
             let (all, [lo, hi]) = there(&j, what, SLID);
             println!("{what:?} landed {lo:.2?} {hi:.2?}");
             assert!(all.iter().all(|p| p[1] > foot + 0.05 && p[0] * side > 0.0 && p[0] * side < 7.8), "{what:?}: {lo:?} {hi:?}");
-            assert!(side > 0.0 || hi[2] < frame[2] + 0.02, "{what:?}: clear of the hatch's frame, {} {}", hi[2], frame[2]);
+            // (By where the hatch comes out, narrower at its head: none of their faces is in its way.)
+            let met: Vec<_> = all.chunks_exact(3).flat_map(over_it).filter(|p| in_way(&opening(), *p)).map(told).collect();
+            assert!(met.is_empty(), "{what:?}: in the hatch's way, {:.2?}", &met[..met.len().min(4)]);
         }
         let (out, _) = there(&j, Moves::Wing(side), ALOFT);
         assert!(out.iter().any(|p| p[1] < 0.1) && out.iter().all(|p| p[0] * side > 4.5));

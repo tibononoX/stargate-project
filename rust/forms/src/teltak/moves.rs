@@ -77,21 +77,21 @@ const HANGS: V3 = [-0.02, 0.012, 0.0];
 /// round fore end (the owner's still of 2026-12-28, `teltak-port-open`). The shares of the time they have for it: the lower one, that is within, goes first.
 const PANEL: Slides = Slides {
     about: [3.0, -0.6, 0.0],
-    goes: [-0.566, 0.803, -2.6],
-    turns: [0.099, 0.072, -0.056],
-    bows: [0.072, -0.187, 0.112],
-    sways: [0.042, 0.236, 0.083],
+    goes: [0.163, 0.3, -2.376],
+    turns: [0.304, 0.054, -0.181],
+    bows: [-1.392, 0.91, 0.767],
+    sways: [0.102, 0.262, 0.262],
     bends: [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]],
 };
 const TONGUE: Slides = Slides {
     about: [3.0, -1.2, 2.5],
-    goes: [-0.119, 0.378, -3.56],
-    turns: [-0.056, 0.081, 0.068],
-    bows: [0.04, 0.109, -0.32],
-    sways: [0.065, 0.092, 0.068],
+    goes: [0.027, 0.207, -3.476],
+    turns: [0.173, 0.051, -0.19],
+    bows: [0.363, -0.456, 0.456],
+    sways: [-0.043, 0.144, -0.338],
     bends: [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]],
 };
-const PANELS: [[f64; 2]; 2] = [[0.257, 1.0], [0.0, 0.918]];
+const PANELS: [[f64; 2]; 2] = [[0.069, 1.0], [0.0, 0.623]];
 /// How far its skids go up into the hull, and out, clear of the wall they slide along.
 const SKID: V3 = [0.0524, 0.326, 0.0];
 /// How long its wings and its skids take, s, and how much of that to get under way and to come to rest; its sliding part; its hatch, its housing then its leaves; the hold's

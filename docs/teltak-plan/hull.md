@@ -34,7 +34,7 @@ are 1.5; most under 1.3, the wing's outline some 2. (The model's pictures show i
 Where it departs, knowingly: both shells' fore edges are round, and the rear one's middle an arch some 0.4 of the unit aft of the model's point, as the owner drew them; the panel's seam on the brow leans in more over the hatch, whose head slides out under it (the model's own would let it through the brow); the front of the shell is a hair smoother than read, as the pictures' edge wavers
 by a pixel or two.
 Two more, found with the moves and the open bay: the wing's two moves overlap by 1.5 s, not 0.7, its fore half lying flatter as it goes in, or one of them would come out through the inlay or the
-belly; and the brow's outer corner lies some 0.4 of the unit higher over the nose than on the owner's green outline, what the 4 degrees nose down cost there: the outline's shape is kept, not that height.
+belly; the lower panel, open, is some 0.2 of the unit higher at its aft end than on the show's frame, where it hangs under the lip: lower, it would come out through our underside.
 
 ## How the parts lie in one another (`laps.rs`)
 
@@ -53,6 +53,6 @@ belly; and the brow's outer corner lies some 0.4 of the unit higher over the nos
 Two of them, kept with the references (`clips/tel-tak-fly-by-and-landi_tel-tak.mkv`, `clips/teltak-moves-2_tel-tak-wings-landing.mkv`), read frame by frame:
 
 - *The wings*, 4.7 s in all: the fore half slides into the aft one, 2.3 s; then both rise into the hull, 3 s, the two overlapping by 0.7 s.
-- *The panels*, near the ground: both of a side go aft next to each other, 2.7 s; as it takes off they close first, 1.7 s, and only then do the wings come out. The lower one's fore end, round, is 0.5 to 0.8 m ahead of the upper one's.
+- *The panels*, near the ground: both of a side go aft next to each other, 2.7 s; as it takes off they close first, 1.7 s, and only then do the wings come out. The lower one's fore end, round, is 0.5 to 0.8 m ahead of the upper one's. (Ours by the still of the bay, the owner's outline over it: from beside, their ends within a foot of each other, the lower one's ahead as one sees it from before the bay.)
 - *The open bay*: near black. Two long hollows, round at their fore end, a pale rail round each, that a panel runs on; between them a band of works, a rod right along it with a coupling and two sleeves; under the lower one short uprights in pairs; two pipes
   with a cylinder each go into its fore end. A pale rim all round, as thick as the hull there. Ours: `HOLLOWS`, `RAIL`, `ROD`, `PIPES`, `UPRIGHTS`, by its proportions, our own shapes; to starboard they stop at the hatch.
