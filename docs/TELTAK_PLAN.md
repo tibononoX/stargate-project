@@ -183,7 +183,7 @@ as big as it was, shut or open. Out, it stands 0.77 m out of the bay (0.87 befor
 
 **Nose down, and smaller** (the owner, 2026-12-28, by the runway's still and a side view of ours they drew over: "it seems the tel'tak rests on the ground with some pitch dowwn (ground being green dashed line on my drawing), which would
 put the cockpit at the right height and avoid needing the stairs to the flight deck, leaving only a step to go there / The door should also be bigger in comparison with the show and the rest of the ship, meaning the ship woudl actually need to
-be smaller than now"). Checked on that still, not built yet: its horizon level, the men 1.8 m, the ship upright from side to side, stood where its hatch meets the ground and no part of it under the ground, four choices of its
+be smaller than now"). Checked on that still (`pictures/teltak-runway-large_tel-tak-side.webp` of the owner's folder of references), not built yet: its horizon level, the men 1.8 m, the ship upright from side to side, stood where its hatch meets the ground and no part of it under the ground, four choices of its
 points give its nose 3.2 to 5.0 degrees down and 1.16 to 1.19 m to the unit; the drawing alone says 4.3 degrees and some 1.2 m. They lie 25 to 28 px off the still, so it is sure to about a degree and a twentieth, no better; level, they lie farther off (28 to 37 px).
 - *Its stance*: 4.25 degrees down is where its nose's foot and its lip's fore end touch the ground at once. Its floor is then level with the ground, not with its hull: turn the hull by that in `shape::placed`, and all of its inside, its flight and
   its place on the ground stay level.
