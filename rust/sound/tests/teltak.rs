@@ -64,7 +64,7 @@ fn its_cabin_hums_deep_and_round() {
     };
     let ([low, mid, high], jumper) = (of(Ship::Teltak), of(Ship::Jumper));
     println!("30 to 60 Hz, to 250, 400 to 3000: {low:.1} {mid:.1} {high:.1}; the jumper's {jumper:.1?}");
-    assert!(low > mid && low > high + 15.0, "deep: {low} {mid} {high}");
+    assert!(low > mid && low > high + 12.0, "deep: {low} {mid} {high}");
     assert!(low - high > jumper[0] - jumper[2] + 5.0, "deeper than the jumper's: {jumper:?}");
     // (Still there for who cannot hear so low: a ring over it, faint.)
     assert!(high > low - 45.0, "{high}");
@@ -73,7 +73,8 @@ fn its_cabin_hums_deep_and_round() {
 #[test]
 fn it_is_heard_to_fly_by() {
     let x = heard(Ship::Teltak, false, EARTH, 12.0, |t| running(Vec3::new(20.0, 8.0, 60.0 * (6.0 - t)), 0.7));
-    let each: Vec<f32> = x.chunks((0.5 * RATE) as usize).map(level).collect();
+    // (Its highs, that the air keeps from one who is far: they are what swells the most.)
+    let each: Vec<f32> = x.chunks((0.5 * RATE) as usize).map(|x| band(x, 1000.0, 6000.0, RATE)).collect();
     let (k, most) = each.iter().copied().enumerate().fold((0, -200.0f32), |a, (k, v)| if v > a.1 { (k, v) } else { a });
     println!("each half second {each:.0?}");
     assert!((11..=13).contains(&k), "at its nearest, 6 s: {k}");

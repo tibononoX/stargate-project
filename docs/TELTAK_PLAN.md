@@ -39,7 +39,7 @@ S04E14, came with their words: "There's a long traveling showing a lot of the in
 
 ## Measured
 
-Its shape, its hatch, its inside, its surfaces, how it lies on the ground, each with the owner's words: [measured](teltak-plan/measured.md).
+Its shape, its hatch, its inside, its surfaces, how it lies on the ground, each with the owner's words: [measured](teltak-plan/measured.md). What it sounds of, after the owner's cut of the show: [its sounds](teltak-plan/sounds.md).
 
 ## The phases
 

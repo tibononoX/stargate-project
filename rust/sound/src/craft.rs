@@ -120,7 +120,7 @@ impl Engine {
             let over = press.sqrt();
             let up2 = up * up.sqrt();
             [
-                up2 * (1.0 - (1.0 - own.hum_out) * pods) * (1.0 + own.hovering[1] * moves) * (1.0 + own.pushed * strain) * 0.62,
+                up2 * (1.0 - (1.0 - own.hum_out) * pods) * (1.0 + own.hovering[1] * moves) * (1.0 + own.pushed * strain) * 0.62 * if self.aboard { 1.0 } else { own.hums_without },
                 up2 * (own.coasts + (1.0 - own.coasts) * strain.powf(0.8)) * (0.5 + 0.5 * pods),
                 (0.24 * up * (1.0 - up) + 0.025 * up * strain) * own.whine,
                 if self.aboard { TRACE * over * over.sqrt() } else { 0.0 },
