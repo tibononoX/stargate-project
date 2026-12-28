@@ -189,7 +189,7 @@ through!") and asked: "the actual wormhole trip should start once the jumper is 
 The Tel'tak, the same night: "Orbit mode in the tel'tak should keep its wings out" (`Spec::orbits_open`; the jumper's pods still go in); "external HUD is too big and not discreet enough"; "the default external view should point a bit more up so we can distinguish its underside" (a picture of it
 from right behind, its keel and its lip seen under its back: `Spec::outside`). The owner tried them by their own hand: "Tel'tak works fine too, I think everything is ready for merge".
 
-**To do as the bigger model is merged** (Game - 3D design, on the branch `claude/forest-trees`: `shape::SCALE` 1.32 to 1.45, `room::UP` -0.60 to -0.50, its rooms no longer the same either side), before the ships are handed over: `rust/sim/src/craft/teltak.rs` told anew
+**To do as its new sizes are merged** (Game - 3D design, on the branch `claude/forest-trees`: not settled, the owner asked whether it is to be bigger, `SCALE` 1.45, or to rest nose down and be smaller, which also moves the console, so the HUD's sheet, against the eye; `Moves::Sleeve` is new; its numbers in metres come with the merge's note), before the ships are handed over: `rust/sim/src/craft/teltak.rs` told anew
 (`size`, `room`, `feet`, `balls`, `hull`, `stands`, `tall`, `reach`, `headlight`, `little`; in `eyes`, 1.32 becomes `SCALE`), its old file `sim/src/teltak.rs` and `desk/src/landed.rs` left deleted; then its flight, the walk in it and its HUD tried again. To look at in the same run: one frame of 0.24 s in the owner's copy of 2026-12-28, 0.22 of it "the ships" (a ship's scene put on the card, it seems): whether it falls behind the loading screen, or is felt.
 
 ## Its HUD
