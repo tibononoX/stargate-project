@@ -8,11 +8,13 @@ Each room of a ship as one body of air: how much of each gas, how warm; what goe
 ## Owns
 
 - `sim/src/airs.rs`, `sim/src/airs/tests.rs`: the rule: rooms, openings, the flow between them
-- `desk/src/airs.rs`: the air outside each ship; its rooms' carried on; what the ear is told of the one it is in
+- `sound/tests/rooms.rs`: the ear in a room with its own air
+
+The air outside each ship, its rooms' carried on, what the ear is told: `desk/src/airs.rs`, of [a world flown over](a-world-flown-over.md).
 
 **Door**: `sim::airs::{Airs, Room, Hole, Gas, Held, KEPT, VOID}`; a ship's own, `Plan::{airs, aft, room_of}`; `Boarding::airs`, `Who::out`; `Hearing::in_air`, `Jumper::leaks`, `More::behind`.
 
-Door sum: `00000000`
+Door sum: `d087c409`
 
 ## In and out
 

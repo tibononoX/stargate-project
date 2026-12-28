@@ -210,7 +210,7 @@ impl There<'_> {
         let ground = land.high(0.0, 0.0);
         let drowned = land.sea.is_some_and(|w| ear[1] < w);
         // (Thinner the higher one is.)
-        let thins = sim::air::air_over(crate::airs::worlds(f).0.as_ref(), ear[1] - land.sea.unwrap_or(0.0));
+        let thins = crate::airs::thins(f, ear[1] - land.sea.unwrap_or(0.0));
         let air = air_of(f.over.light.sky.airless(), env.atmosphere.pressure * if drowned { 1.0 } else { thins }, celsius, drowned);
         let wind = under.wind();
         There {

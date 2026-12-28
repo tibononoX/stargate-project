@@ -10,11 +10,15 @@ use crate::boarding::{Boarding, Who, parked_of};
 use crate::flown::Flown;
 
 /// The world's air as it thins with height; its ground's warmth, °C.
-pub(crate) fn worlds(f: &Flown) -> (Option<Air>, f64) {
+fn worlds(f: &Flown) -> (Option<Air>, f64) {
     let place = f.over.place();
     let env = &place.gate.env;
     let warm = rules::environment::surface_temperature(env);
     (air_of(&env.atmosphere, warm, place.mapped.facts.body.scale_height), warm)
+}
+/// How much of the air at its sea there is so high over that, m, 0 to 1.
+pub(crate) fn thins(f: &Flown, over: f64) -> f64 {
+    air_over(worlds(f).0.as_ref(), over)
 }
 /// What a ship's ear is told: the air of its room; how open the way out of there is; what rushes by an opening.
 pub(crate) struct Aboard {
