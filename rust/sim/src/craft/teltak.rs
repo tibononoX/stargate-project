@@ -14,6 +14,7 @@ use super::plan::{Group, Lamp, Mark, Tint, Way};
 use super::{Door, FromOutside, Hud, Little, Plan, Rooms, Shape, Spec, Start, eight};
 use crate::aboard::Spot;
 use crate::aboard::groups::{Lit, Night};
+use crate::airs::{Airs, Hole, Room};
 use crate::aboard::lamps::{CABIN, InCabin};
 use crate::seated::{Arms, Place};
 use crate::ship::{FLIGHT, Flight, Limits, STANDS};
@@ -214,6 +215,12 @@ const PLAN: Plan = Plan {
     head: ([0.0, 0.06, 11.72], 0.22),
     head_says: "Under the nose.",
     spans: [[-3.7, -5.6], [2.9, 13.2]],
+    airs: Airs {
+        rooms: &[Room { name: "Pod room", holds: 100.0 }, Room { name: "Hold", holds: 66.0 }],
+        // (Its hatch's housing comes out before its leaves open.)
+        holes: &[Hole { of: 0, to: None, wide: 3.7, by: [forms::teltak::moves::COME, 1.0] }, Hole { of: 0, to: Some(1), wide: 1.9, by: [0.0, 1.0] }],
+    },
+    aft: f64::NEG_INFINITY,
     // (Its rooms' lamps go by the groups themselves: `u_groups`.)
     named: [0, 5, 1, 1],
 };

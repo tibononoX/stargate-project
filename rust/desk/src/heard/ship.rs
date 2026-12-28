@@ -33,6 +33,7 @@ impl super::Heard {
     pub(super) fn ship_heard(&mut self, f: &Flown, s: f64) {
         let Some(p) = &f.ship else {
             self.aloud.hearing.shut_in(0.0);
+            self.aloud.hearing.in_air(None);
             return self.no_ship();
         };
         let b = p.flying.ship;
@@ -59,6 +60,9 @@ impl super::Heard {
         let along = |v: [f64; 3]| forms::jumper::told::out_of_ship(&Parked { at: [0.0; 3], turn }, v);
         let (ramp, lamps) = f.boarding.as_ref().map_or((sim::ship::Way::default(), [false; 4]), |b| b.sounds());
         let [gear, door] = f.boarding.as_ref().map_or([sim::ship::Way::default(); 2], |b| b.others_heard());
+        // (The air of the room one is in, what rushes out of it, what is shut between one and the hatch.)
+        let within = f.ear_aboard();
+        self.aloud.hearing.in_air(within.as_ref().map(|w| crate::airs::told(&w.air)));
         // (In orbit mode what it goes by is no work of its engines'.)
         let works = if p.flying.orbits { 0.0 } else { (base::sums::length(b.v) / HOVERS).min(1.0) };
         let moves = if b.on && !b.flies && !b.touching { ALOFT + (1.0 - ALOFT) * works } else { 0.0 };
@@ -71,11 +75,14 @@ impl super::Heard {
             followed,
             goes: b.v,
             ship,
+            behind: within.as_ref().map_or(0.0, |w| w.behind as f32),
         });
         // (Its strain as its power has come up.)
         let j = JumperNow { up: up as f32, aboard, at: b.at, strain: (feels.strain * b.drive.clamp(0.0, 1.0)) as f32, press: feels.now.pressed as f32 };
         self.jumper.set(&mut self.aloud.hearing, &j, 77);
-        self.aloud.hearing.shut_in(if aboard { 1.0 - 0.75 * ramp.at as f32 } else { 0.0 });
+        // (What is outside comes in by its hatch, as far as the way there is open.)
+        self.aloud.hearing.shut_in(if aboard { 1.0 - 0.75 * within.as_ref().map_or(ramp.at, |w| w.open) as f32 } else { 0.0 });
+        self.jumper.leaks(&mut self.aloud.hearing, within.and_then(|w| w.leaks), self.beats);
         self.jumper.does(
             &mut self.aloud.hearing,
             &j,

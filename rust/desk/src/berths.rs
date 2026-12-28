@@ -165,12 +165,14 @@ impl Flown {
         self.at_hand();
         self.berths_kept(s);
         let (chart, r) = (self.over.under.chart, self.over.radius());
-        for b in &mut self.berths.all {
+        for k in 0..self.berths.all.len() {
+            let out = self.air_there(self.berths.all[k].pilot.flying.ship.at[1]);
+            let b = &mut self.berths.all[k];
             b.pilot.rechart(&chart, r);
             b.pilot.switches.beat(s);
             let (ship, set) = (b.pilot.flying.ship, b.pilot.switches.set);
             if let Some(inside) = &mut b.boarding {
-                inside.beats(&ship, &Who { set, ..Who::NOBODY }, &mut |_, _| f64::NEG_INFINITY, s);
+                inside.beats(&ship, &Who { set, out, ..Who::NOBODY }, &mut |_, _| f64::NEG_INFINITY, s);
             }
             // (One left in hover keeps itself there.)
             if let Some(squares) = self.made.squares().filter(|_| (!ship.asleep || b.pilot.lies) && b.pilot.high.is_none_or(|h| h < AWAY)) {

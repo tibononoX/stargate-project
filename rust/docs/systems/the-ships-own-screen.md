@@ -16,7 +16,7 @@ SHIP, a page of a ship's displays: what its player sets of the ship itself (its 
 
 **Door**: `sim::craft::plan::{Plan, Group, Way, Lamp}`, a ship's own (`Spec::plan`); `Displays::{on_deck, deck_there}`, `deck::{Deck, Now, Ask, Row}` (`Now::gear`: how far out its landing gear is, where it goes in; not shown yet); `Scene::{cutaway_sized, cutaway_told}`, `cutaway::{Block, Drawn, What}`.
 
-Door sum: `09b17ea6`
+Door sum: `b59c74b1`
 
 ## In and out
 

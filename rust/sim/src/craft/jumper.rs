@@ -10,6 +10,7 @@ use forms::jumper::shape::SHAPE;
 use super::plan::{Glow, Group, Lamp, Mark, Tint, Way, both};
 use super::{FromOutside, Little, Plan, Shape, Spec, eight};
 use crate::aboard::groups::Night;
+use crate::airs::{Airs, Hole, Room};
 use crate::ship::{FLIGHT, HANG, LONG, STANDS, WIDE};
 
 pub static SPEC: Spec = Spec {
@@ -134,6 +135,12 @@ const PLAN: Plan = Plan {
     head: ([0.0, 0.1, 3.84], 0.62),
     head_says: "Under the nose.",
     spans: [[-1.95, -5.15], [1.95, 6.1]],
+    airs: Airs {
+        rooms: &[Room { name: "Cockpit", holds: 10.9 }, Room { name: "Aft cabin", holds: 9.9 }],
+        // (Its ramp lets all through its doorway once its end is some 0.8 m from it.)
+        holes: &[Hole { of: 1, to: None, wide: 3.5, by: [0.0, 0.25] }, Hole { of: 0, to: Some(1), wide: 1.37, by: [0.0, 1.0] }],
+    },
+    aft: HINGE,
     named: [0, 1, 2, 3],
 };
 
