@@ -79,17 +79,14 @@ impl Flown {
         let held = self.clock_held();
         self.timed(&"play: the ships that stand by", |f| f.berths_beat(held, BEAT));
         self.hull_lies();
-        let moves = self.board(a, BEAT);
-        self.doors_first();
+        let moves = self.boards(a);
         self.power = self.power.beat((self.pilots(), self.ship.as_ref().is_some_and(|s| s.flying.ship.on)), BEAT);
         self.seats(a);
         let sitting = self.boarding.as_ref().and_then(|b| b.sitting.as_ref());
         let (pilots, place, eye) = (self.pilots(), sitting.map_or_else(|| sim::seated::pilot_of(self.craft()), |s| s.place), sitting.and_then(|s| s.eye));
         // (Its world turns under it by real lengths, at any pace; none while its clock is held.)
         let opens = self.loading().is_some();
-        // (Precision mode: in space alone, off again once out of it; not while it brings itself in.)
-        self.hud.precise &= self.ship.as_ref().is_some_and(|s| s.flying.space.is_some());
-        let fine = self.hud.precise && !self.hud.modes.arriving.bringing.has();
+        let fine = self.precise();
         if let (Some(ship), Some(squares)) = (&mut self.ship, self.made.squares()) {
             let ask = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { a.fly[0] }, strafe: a.fly[1], lift: a.fly[2], yaw: a.fly[3], pitch: a.fly[4], roll: a.fly[5] };
             // (Left in flight mode, it holds the throttle it was set.)
@@ -104,8 +101,7 @@ impl Flown {
                 ship.flying.ship.asleep = opens;
             }
             let from = web_time::Instant::now();
-            // (Between two gates it stands where it was taken, then where it comes out.)
-            // (Nor while the tunnel's white is over it: one sees it come out.)
+            // (Between two gates it stands where it was taken, then where it comes out, till the tunnel's white is gone: one sees it come out.)
             if !self.trip.going() && !(ship.carried.is_some() && self.trip.covers()) {
                 ship.beat(&mut self.over, (squares, self.forest.crests()), (if pilots { ask } else { alone }, a.throttle), held, BEAT);
             }
@@ -168,6 +164,17 @@ impl Flown {
         let done = part(self);
         self.parts.push((name, from, from.elapsed()));
         done
+    }
+    /// Precision mode: in space alone, off again once out of it; not while it brings itself in.
+    fn precise(&mut self) -> bool {
+        self.hud.precise &= self.ship.as_ref().is_some_and(|s| s.flying.space.is_some());
+        self.hud.precise && !self.hud.modes.arriving.bringing.has()
+    }
+    /// One's way aboard and off, then what its doors ask of its pods; whether one is moved by it.
+    fn boards(&mut self, a: &Asked) -> bool {
+        let moves = self.board(a, BEAT);
+        self.doors_first();
+        moves
     }
     /// Asked into flight with a door open that its pods, or its wings, would strike: that shuts first, and they wait for it.
     fn doors_first(&mut self) {

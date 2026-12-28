@@ -557,6 +557,16 @@ impl Beat<'_> {
     }
 }
 
+/// What it may do now, its pods so far out: kept out in orbit mode, it goes and turns as with them in; going to hover, its speeds are hover's at once, its pods still on their
+/// way in, and its turning goes with them.
+fn limits_with(b: &Body, f: &Flight, pods: f64, limits: &dyn Fn(f64) -> Now) -> Now {
+    let lim = limits(if f.wings_out && !b.flies { 0.0 } else { pods.max(0.0).min(1.0) });
+    if b.flies || f.shifts == f64::INFINITY || pods <= 0.0 {
+        return lim;
+    }
+    let (now, Limits { yaw, pitch, roll, .. }) = (limits(0.0), lim.l);
+    Now { l: Limits { yaw, pitch, roll, ..now.l }, ..now }
+}
 /// It, `dt` s on, asked so much of each way and turn, where it is in the world (today's `flown`).
 pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
     let shape = b.shape();
@@ -571,13 +581,7 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
     let high = clear.max(0.0);
     let altitude = world.sea.map_or(high, |sea| (b.at[1] - shape.stands - sea).max(0.0));
     let limits = |open: f64| limits_at(f, high, high.min(world.top.unwrap_or(INF)), open, world.fastest.unwrap_or(INF), world.air.map_or(INF, |a| a(altitude)));
-    // (Kept out as it is in orbit mode, it goes and turns as with them in.)
-    let mut lim = limits(if f.wings_out && !b.flies { 0.0 } else { pods.at.max(0.0).min(1.0) });
-    // (Going to hover, its speeds are hover's at once, its pods still on their way in; its turning goes with them.)
-    if !b.flies && f.shifts < INF && pods.at > 0.0 {
-        let (now, Limits { yaw, pitch, roll, .. }) = (limits(0.0), lim.l);
-        lim = Now { l: Limits { yaw, pitch, roll, ..now.l }, ..now };
-    }
+    let mut lim = limits_with(b, f, pods.at, &limits);
     // (The faster it goes, its drive's part with it, the less it turns and the longer its path trails.)
     let goes = add(add(b.v, world.still.unwrap_or([0.0; 3]), -1.0), world.drift.unwrap_or([0.0; 3]), 1.0);
     let turns = turns_at(length(goes), f);

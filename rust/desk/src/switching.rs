@@ -312,11 +312,10 @@ impl Flown {
             self.over.light.galaxy = Some(g.clone());
         }
         // (Aboard the jumper that is taken, one stands or sits in it as one did.)
-        let aboard = (to.is_some() || self.trip.flown()) && self.walking.is_aboard();
-        let looked = self.at;
-        let (left, there) = (left_on, self.over.place().mapped.facts.which);
-        if left.0 != there {
-            self.ships_left(left.0, left.1, to.is_some() || self.trip.flown());
+        let goes = to.is_some() || self.trip.flown();
+        let (aboard, looked) = (goes && self.walking.is_aboard(), self.at);
+        if left_on.0 != self.over.place().mapped.facts.which {
+            self.ships_left(left_on.0, left_on.1, goes);
         }
         if !aboard {
             self.walking.anew();

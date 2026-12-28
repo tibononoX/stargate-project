@@ -64,7 +64,7 @@ pub fn shown(h: &mut Hand<'_>, small: &mut Small, (s, marks): (&mut State, &go::
 }
 /// What is told: its name, then its two lines side by side under it; whose, at the right; half as high, its name and its first line alone.
 fn facts(h: &mut Hand<'_>, f: &Facts, of: Option<&str>, ([x0, _, x1, y1], whole): ([f64; 4], bool)) {
-    let mut said = |h: &mut Hand<'_>, sign: Option<Sign>, [x, y]: P2, w: &str, say: &Say| {
+    let said = |h: &mut Hand<'_>, sign: Option<Sign>, [x, y]: P2, w: &str, say: &Say| {
         let k = say.size / 13.0;
         let past = if sign.is_some() { 18.0 * k } else { 0.0 };
         if let Some(sign) = sign {
