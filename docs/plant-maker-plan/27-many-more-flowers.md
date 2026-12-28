@@ -50,6 +50,7 @@ The owner, 2026-12-27: "I want some places to have flower fields".
 | Far | A plant's pictures hold its flowers' heads apart from its leaves (`Herb::headed`, `made/pass_sprigged`): coloured where they are seen by its own sort, as many as are open that day (`sownHeads_`, `made/pass_specks`), so that none changes colour or loses its flowers as one walks away. Before, a far picture was stalks without flowers under one tint. Not a reed's, a rush's, a plume grass's, a feather grass's nor a water lily's, whose flowers are painted otherwise |
 | Where the fields are | `rust/world/rules/fields.wgsl`, how many by the seed `rust/world/src/numbers/fields.rs`; laid by `herbPlaces.wgsl` `fieldHere_`; closed by `strewn.rs` `about`, shared with the woods' floor: four more round each plant, up to eleven where they are small |
 | Kept light | A plant of flowers on stems has a middle model (`Herb::stemmed`, `Own::stands`), its whole one from 75 pixels across, the middle one under 60 (`Own::nearer`): fewer leaves and straighter stems, every head kept. The plants that close a field are drawn no farther than 120 to 400 times their height, each at its own chance (`strewn.rs` `thinned`): past there the ground has the field's colour |
+| Opened and closed | `rust/draw/shaders/sown/opens.wgsl`: a head's own number against the share open now (`u_blooms`, `u_fruits`) tells how far it is from its bud; the sun's height, whether it is shut. A tulip's and a lily's petals fold by their corners, told in their unread colour (`blooms.rs` `folded`); a flat head's draw in to its heart (`herbs.wgsl` `drawnIn_`). Three in four of the kinds that can close by night do (`Herb::closes`). No model, no draw and no list more |
 | Grass in a field | No taller than 12 cm, whatever grass it is, or a savanna's hid the flowers (`draw/shaders/grass/tuft.wgsl` `lowIn_`) |
 | Seen from afar | `rust/world/rules/fieldsSeen.wgsl`, in the ground's and the far grass's colour, by `u_fields` (`desk/src/sown.rs`) |
 | Found, to look at | `rust/world/examples/fields.rs`: a world's fields and how open they are on a day. The plants' year is 0.12 of a year behind the sun's (`calendar::LAG`): a day picked by the sun's year alone shows bare stalks |
@@ -64,6 +65,7 @@ No more kinds, models or draws a world than before: a sort costs its few numbers
 | B2 | The eight forms | Each looked at alone | Done 2026-12-27 |
 | B3 | Flower fields | Walked into on three worlds, seen across a valley, in flower and out of it | Done 2026-12-27: worlds 242 and 3000, in flower and out of it: leaves and seed heads, then nothing where it freezes (the owner, that day: "Those flower fields looks absolutely amazing") |
 | B4 | In worlds | A meadow, a wood, a jungle, a steppe looked at; timed alone against the game before | Done 2026-12-27: fields in a savanna, two deserts and a tundra, a meadow and a wood looked at; no jungle. Timed as below |
+| B6 | Buds that open, flowers that close by night (the owner, 2026-12-27: "If you can make that fast and without taking 3000000 slots then yes") | One build; a field looked at by day, at dusk and by night | Done 2026-12-28: daisies on world 3000 from day to night, folded lilies on world 66 by night; not timed. There a glowing field lit its ground as day: each of its plants gives a tenth now (`glowing.rs` `FIELDED`) |
 | B5 | The owner's look | Pictures shown before it goes in | Shown 2026-12-27 (B3); the savanna's low grass came after |
 
 What a field costs, stood in at 2560 x 1440 on world 3000 (Direct3D 12, alone, two runs within 0.12 ms), the land's drawing in ms and frames a second:
@@ -75,4 +77,4 @@ What a field costs, stood in at 2560 x 1440 on world 3000 (Direct3D 12, alone, t
 | Cold desert | 6.5, 143 | 7.6, 123 | 7.4, 126 |
 | Tundra | 8.1, 114 | 11.1, 86 | 9.8, 96 |
 
-After it, if wanted: petals that open from their bud, and close by night (now a head is there or not, one after another through its season); the bushes' flowers and the blossoming trees' made with the same petals.
+After it, if wanted: the bushes' flowers and the blossoming trees' made with the same petals.

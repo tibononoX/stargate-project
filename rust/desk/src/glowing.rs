@@ -19,6 +19,8 @@ const FAR: [f64; 2] = [16.0, 7.0];
 const AT_FOOT: f64 = 0.35;
 /// How much more of it falls on what is near than so little light would (~: as it is, a wood of them lit its ground less than the stars do; the eye expects to see it lit).
 const FALLS: f64 = 5.0;
+/// How much of its light a plant in a field of flowers gives the ground: some ten stand there where one does elsewhere, and all of it lit their ground as day.
+pub const FIELDED: f64 = 0.1;
 /// How many lamps are left for what else burns: the gate's chevrons.
 const KEPT: usize = 10;
 
@@ -152,6 +154,17 @@ mod tests {
         let told = FALLS / (core::f64::consts::PI * SUN_LUX);
         assert!((out[0].light[1] - told).abs() < 1e-12 && (out[1].light[1] - 0.8 * told).abs() < 1e-12 && (out[1].at[0] - 1.5).abs() < 1e-9);
         assert!(out[3].light[1] < 1e-3 * told, "at its reach's end, next to none");
+    }
+    /// A field of flowers that glow, some thirty to a patch, lights its ground as a few of them scattered over it do.
+    #[test]
+    fn a_field_lights_its_ground_little_more_than_a_few_do() {
+        let lit = |many: usize, share: f64| {
+            let (mut g, mut out) = (Glowing::default(), Vec::new());
+            (0..many).for_each(|_| g.small([1.0, 0.0, 1.0], [0.1, 0.4, 0.2].map(|c| c * share), (5.0, 0.5)));
+            g.lamps(1.0, 0, &mut out);
+            out[0].light[1]
+        };
+        assert!((0.5..1.5).contains(&(lit(30, FIELDED) / lit(4, 1.0))), "{}", lit(30, FIELDED) / lit(4, 1.0));
     }
     #[test]
     fn there_are_never_more_than_the_card_takes() {
