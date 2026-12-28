@@ -30,8 +30,8 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
 
 | | What | Hours | What it should save, of the 36.5 | Risk |
 |---|---|---|---|---|
-| **BT1** (built, 2026-12-27; its saving still to be told from the record) | **Each shader's text once**: `static` in place of `const` in what `make` writes (`PROGRAMS`, `TABLES`) | 0.5 to 1 | 2 to 4 h [M]; the game's program from 177 MB to some 40 [sum]; some 5 GB less in each build folder [M] | None seen: the same texts |
-| **BT2** (built, 2026-12-27; its saving still to be told from the record) | **One set of options for all**: the few libraries' options named once, in a small crate `base` rests on; a check that fails when two ways of asking differ (`cargo tree`, 2 s) | 2 to 4 | 4 to 7 h [sum, from 270 needless `world`]; tests run on what the game runs on | `libm`'s options: the kept answers must stay the same to the bit |
+| **BT1** (done, 2026-12-27; its saving with BT2's, below) | **Each shader's text once**: `static` in place of `const` in what `make` writes (`PROGRAMS`, `TABLES`) | 0.5 to 1 | 2 to 4 h [M]; the game's program from 177 MB to some 40 [sum]; some 5 GB less in each build folder [M] | None seen: the same texts |
+| **BT2** (done, 2026-12-27; with BT1, a build from `world` to the game 75 s, from 115 to 123) | **One set of options for all**: the few libraries' options named once, in a small crate `base` rests on; a check that fails when two ways of asking differ (`cargo tree`, 2 s) | 2 to 4 | 4 to 7 h [sum, from 270 needless `world`]; tests run on what the game runs on | `libm`'s options: the kept answers must stay the same to the bit |
 | **BT3** | **The land's rules apart**: three or four crates made side by side, each function once; `world` keeps what is written by hand | 4 to 8 | 3 to 6 h [M]: some 20 to 30 s off a build of `world` from nothing, more for the 78 commits with no rule in them | The rules must stay as fast: small functions called across crates marked to be written in place |
 | **BT4** | **Three settings tried, each timed**: no last pass over each crate (`lto = "off"` in `live`), the other linker that comes with Rust (`rust-lld`), 16 parts a crate in place of 256 | 2 to 3 | Unknown: kept only if a build is a tenth shorter | The first may slow the game: its frame timed before and after |
 | **BT5** | **Fewer test programs**: `world`'s 54 into some 8, `desk`'s 31 into some 6 | 3 to 5 | Only if linking still counts after BT1 | Those that count memory, or have the card to themselves, stay alone |
@@ -44,6 +44,15 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
   compiles `desk` alone. The kept answers are the same to the bit. A page's own options are as they were. `make` and `overview` are left out: a second's work, and nothing rests on it.
 - Each build folder makes everything whole once more at its next merge; count what is saved from the day after (the page's last part). The old copies in `target/live/deps` stay until
   the folder is cleared.
+- **What they saved** (the record, 2026-12-28: the day from an hour after they were merged, against the day before) [C]: a build with `world` and the game in it 75 s
+  (the middle one; one in ten over 188), from 115 (over 409; 123 over two days); a turn that builds 114 s of building on the whole, from 147; 12.8 hours of building, from 20.6, of which some
+  3.7 are by the shorter builds [sum], the rest by fewer of them (404 turns, from 502). The two days' work was not the same: a measure, not a proof.
+- **Tests now run longer than builds**: 22.5 hours that day, from 8.2 (merging 5.8, the rivers' session 4.9, the HUD's 3.9). So **BT6 comes before BT3**.
+- **For BT6, where a slow test's time goes** (six programs run alone, 2026-12-28) [C]: **each test opens a whole world of its own, some 23 s of it**: `desk` sea, eight tests one by one 194 s;
+  person, four, 92 s; hud 48 s and person_aboard 59 s, one world each; `world` pieces 32 s, 18 of them one test (`walls_hang_from_its_edges_till_all_has_come`). To do: one world opened once
+  for a program's tests and gone through from place to place (`Flown::new` and `settled` in `desk/tests/sea.rs` and `person.rs`), each test leaving its clock and its eye as it found them.
+- Two things to know: the record's hours by test program are not to be trusted (`world` numbers has 52 s a run there, and takes 0.8); and a `--timing` turn lifts the limit on how many
+  tests run at once, so eight worlds fill the card and tests fail in the graphics library: give `-- --test-threads=1`.
 - **Next, for BT3**: `world/build.rs` and `make` write `places.rs`, `ground.rs`, `tile.rs`; begin with which functions are alike in them.
 
 **BT1 and BT2 first**: half a day, and together perhaps a quarter of all building [M]. Then a day of the record looked at again, and BT3. All in all some 9 to 17 hours of 36.5 in two days, by guess, and the wait for a turn falls with it, as the processor is what jobs share.
