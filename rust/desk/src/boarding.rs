@@ -29,9 +29,11 @@ pub struct Who {
     pub feet: V3,
     pub flies: bool,
     pub set: Set,
+    /// The air outside it; none: under water.
+    pub out: Option<sim::airs::Gas>,
 }
 impl Who {
-    pub const NOBODY: Who = Who { feet: [f64::NAN; 3], flies: false, set: Set::FIRST };
+    pub const NOBODY: Who = Who { feet: [f64::NAN; 3], flies: false, set: Set::FIRST, out: None };
 }
 /// Where a ship stands, one's eyes and the way they look.
 pub type Looks = (Parked, V3, V3);
@@ -127,6 +129,8 @@ pub struct Boarding {
     pub sitting: Option<Sitting>,
     /// How far its cockpit's lamps are down for the view out: all the way once it is off the ground, whatever its mode (the owner, 2026-12-28: "Dim them"), unless its player has them stay.
     pub flown: f64,
+    /// Its rooms' air.
+    pub airs: sim::airs::Held,
     ground: ShipGround,
 }
 /// Where it stands, as what one walks on in it reckons: the foot of its own frame, turned as it is.
@@ -188,11 +192,12 @@ impl Boarding {
     /// As it is parked, what one walks on in it made already.
     pub fn with(inside: Box<dyn Inside>) -> Boarding {
         let ground = ShipGround { solids: Vec::new(), blocks: Vec::new(), parked: Parked { at: [0.0; 3], turn: [0.0; 9] }, feet: [0.0; 3] };
-        Boarding { inside, sitting: None, flown: 0.0, ground }
+        Boarding { inside, sitting: None, flown: 0.0, airs: Default::default(), ground }
     }
     /// What is in it, and its cockpit's lamps, `dt` s on.
     pub fn beats(&mut self, b: &Body, who: &Who, ground: &mut dyn FnMut(f64, f64) -> f64, dt: f64) {
         self.inside.beat(b, who, ground, dt);
+        self.airs_on(who, dt);
         self.flown = flown_on(self.flown, who.set.dims && (!b.touching || b.on && b.flies), dt);
     }
     /// What one walks on near his feet, it standing so (`parked`: as it is; for who is aboard, as he is reckoned), its floors only where that is square

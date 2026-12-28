@@ -221,6 +221,21 @@ pub struct Jumper {
     power: [Option<Ticket>; 2],
     /// What of it is heard once from within it, or by who follows it: turned with it as it goes.
     once: [Option<Once>; 8],
+    /// The air that rushes by an opening of it.
+    leaks: Option<Ticket>,
+}
+/// What goes by an opening of a ship, for who is aboard: how much, kg/s, how big the opening is, m²; where it is, to its left, over one, to its nose; how much of a shut door is before it, 0 to 1.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Leaks {
+    pub kg: f32,
+    pub wide: f32,
+    pub off: [f64; 3],
+    pub behind: f32,
+}
+/// Behind a shut door aboard a sound is so much quieter, dB, and keeps its highs to so many Hz.
+const DOOR_SHUT: (f32, f32) = (14.0, 450.0);
+fn behind(by: f32, cut: f32) -> (f32, f32) {
+    (-DOOR_SHUT.0 * by, if by > 0.0 { cut.min(20_000.0 * (DOOR_SHUT.1 / 20_000.0).powf(by)) } else { cut })
 }
 /// One of those: from where it is heard; to its left, over it, to its nose.
 #[derive(Clone, Copy, Debug)]
@@ -253,10 +268,12 @@ pub struct More {
     pub goes: [f64; 3],
     /// Which ship it is.
     pub ship: Ship,
+    /// How much of a shut door is between who is aboard and its ramp or its hatch, 0 to 1.
+    pub behind: f32,
 }
 impl Default for More {
     fn default() -> More {
-        More { left: [1.0, 0.0, 0.0], nose: [0.0, 0.0, 1.0], pods: None, moves: 0.0, open: 0.0, followed: false, goes: [0.0; 3], ship: Ship::Jumper }
+        More { left: [1.0, 0.0, 0.0], nose: [0.0, 0.0, 1.0], pods: None, moves: 0.0, open: 0.0, followed: false, goes: [0.0; 3], ship: Ship::Jumper, behind: 0.0 }
     }
 }
 /// From where it is heard: outside, through the air; in its cabin; outside, by who flies it.
@@ -426,6 +443,24 @@ impl Jumper {
             }
         });
     }
+    /// The air that rushes by an opening of it now, for who is aboard; none does, or he is out of it: none.
+    pub fn leaks(&mut self, h: &mut Hearing, now: Option<Leaks>, seed: u32) {
+        let told = now.and_then(|l| Some((l, crate::craft::leak::heard(l.kg, l.wide)?)));
+        let Some((l, [db, hz])) = told else {
+            return self.leaks.take().into_iter().for_each(|t| h.stop(t));
+        };
+        let way = {
+            let ([lx, ly, lz], [nx, ny, nz]) = (self.more.left, self.more.nose);
+            let up = [ny * lz - nz * ly, nz * lx - nx * lz, nx * ly - ny * lx];
+            std::array::from_fn(|k| self.more.left[k] * l.off[0] + up[k] * l.off[1] + self.more.nose[k] * l.off[2])
+        };
+        let (less, cut) = behind(l.behind, 20_000.0);
+        let new = || crate::craft::leak::Leak::new(hz, seed);
+        let t = *self.leaks.get_or_insert_with(|| h.with_one("rushing air", way, (db + less, cut), Gen::Leak(new()), true));
+        h.turned(t, way);
+        h.louder(t, db + less);
+        h.drive(t, Drive { a: hz, ..Drive::default() });
+    }
     /// Its screens change, for who is in its cabin (a ship with no sound for it: nothing).
     pub fn screens(&mut self, h: &mut Hearing, j: &JumperNow) {
         if self.from(j) == Whence::Within {
@@ -462,7 +497,10 @@ impl Jumper {
             let way = self.way(h, j, from, off);
             let ticket = match from {
                 Whence::Outside => return Some(h.play(row, Some(way), half, source, false)),
-                Whence::Within => h.with_one(row, way, (half + aboard, if clear { 20_000.0 } else { THROUGH_WALLS }), source, false),
+                Whence::Within => {
+                    let (less, cut) = behind(if hatch { self.more.behind } else { 0.0 }, if clear { 20_000.0 } else { THROUGH_WALLS });
+                    h.with_one(row, way, (half + aboard + less, cut), source, false)
+                }
                 Whence::Followed => h.with_one(row, way, (half + FOLLOWED, 20_000.0), source, false),
             };
             if let Some(free) = self.once.iter_mut().find(|o| o.is_none()) {
@@ -476,6 +514,7 @@ impl Jumper {
         self.silent(h);
         self.path.clear();
         self.did = None;
+        self.leaks.take().into_iter().for_each(|t| h.stop(t));
     }
     /// Its mode changed, felt through its hull from its cabin: a low note, Hz, of its own for each.
     pub fn mode(&self, h: &mut Hearing, hz: f32, seed: u32) -> Ticket {

@@ -84,6 +84,7 @@ impl crate::flown::Flown {
         let presses = a.does & USE != 0 && self.walks && !self.seated;
         let ships = presses.then(|| self.to_use()).flatten().and_then(|e| if let Event::Ship(part) = e.event { Some(part) } else { None });
         self.uses |= presses && ships.is_none();
+        let out = self.ship.as_ref().and_then(|p| self.air_there(p.flying.ship.at[1]));
         let (Some(ship), chart, r) = (&self.ship, self.over.under.chart, self.over.radius()) else { return true };
         let way = self.looks().1;
         let b = ship.flying.ship;
@@ -96,7 +97,7 @@ impl crate::flown::Flown {
         let feet = self.walking.feet().unwrap_or([f64::NAN; 3]);
         // (Its desks lit for who is in a seat it is flown from, from as he sits down in it.)
         let pilot_seat = boarding.sitting.as_ref().map_or(self.seated, |s| flies_from(craft, s.place));
-        boarding.beats(&b, &Who { feet, flies: pilot_seat, set: ship.switches.set }, &mut ground, dt);
+        boarding.beats(&b, &Who { feet, flies: pilot_seat, set: ship.switches.set, out }, &mut ground, dt);
         // (Who sits in it: set down so far, in the seat where it is now.)
         // (Once set down, posed again only as the seat moves: a beat of sitting still asks for no memory.)
         if let Some(s) = &mut boarding.sitting
