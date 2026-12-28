@@ -4,7 +4,7 @@ A height, a slope, a share: what both the card and the processor must answer ali
 
 1. Write it in a module of `world/rules/`, in WGSL: plain functions, all they need in their arguments or in `world_` and `lattices`. No `sin`, `exp`, `pow`, `log` of the card's: `sin_`, `cos_`, `exp_`, `pow_`, `log_`, `atan2_`, `acos_`, `asin_` of `sums`. No `fma`, no derivative.
    Its first line names the modules it uses: `//! uses: hash, sums`.
-2. If the processor is to ask for it: a function in `world/rules/land.wgsl` that takes everything told, and a line for it in `world/build.rs` (`Entry`: its name, and its arguments that are the same for the eight points at once).
+2. If the processor is to ask for it: a function in `world/rules/land.wgsl` that takes everything told, and a line for it in `land_given/build.rs` (`Entry`: its name, and its arguments that are the same for the eight points at once).
 3. Build: `cargo build -p world`. What the generator does not know, it says, with the place.
 4. Hold it:
    - in `world/tests/common/mod.rs`, add it to `Answers`, `one` and `eights`; in `world/tests/card.rs`, to `ENTRY` and, with how far apart the two may be, to `APART`;

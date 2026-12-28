@@ -32,10 +32,10 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
 |---|---|---|---|---|
 | **BT1** (done, 2026-12-27; its saving with BT2's, below) | **Each shader's text once**: `static` in place of `const` in what `make` writes (`PROGRAMS`, `TABLES`) | 0.5 to 1 | 2 to 4 h [M]; the game's program from 177 MB to some 40 [sum]; some 5 GB less in each build folder [M] | None seen: the same texts |
 | **BT2** (done, 2026-12-27; with BT1, a build from `world` to the game 75 s, from 115 to 123) | **One set of options for all**: the few libraries' options named once, in a small crate `base` rests on; a check that fails when two ways of asking differ (`cargo tree`, 2 s) | 2 to 4 | 4 to 7 h [sum, from 270 needless `world`]; tests run on what the game runs on | `libm`'s options: the kept answers must stay the same to the bit |
-| **BT3** | **The land's rules apart**: three or four crates made side by side, each function once; `world` keeps what is written by hand | 4 to 8 | 3 to 6 h [M]: some 20 to 30 s off a build of `world` from nothing, more for the 78 commits with no rule in them | The rules must stay as fast: small functions called across crates marked to be written in place |
+| **BT3** (done, 2026-12-28: below) | **The land's rules apart**: three or four crates made side by side, each function once; `world` keeps what is written by hand | 4 to 8 | 3 to 6 h [M]: some 20 to 30 s off a build of `world` from nothing, more for the 78 commits with no rule in them | The rules must stay as fast: small functions called across crates marked to be written in place |
 | **BT4** | **Three settings tried, each timed**: no last pass over each crate (`lto = "off"` in `live`), the other linker that comes with Rust (`rust-lld`), 16 parts a crate in place of 256 | 2 to 3 | Unknown: kept only if a build is a tenth shorter | The first may slow the game: its frame timed before and after |
 | **BT5** | **Fewer test programs**: `world`'s 54 into some 8, `desk`'s 31 into some 6 | 3 to 5 | Only if linking still counts after BT1 | Those that count memory, or have the card to themselves, stay alone |
-| **BT6** | **The slowest tests looked at**: `desk` rings (5 min), memory (3), hud (2), `world` woods and saved (2 each) | 2 to 4 | 1 to 2 h of the 7.9 | They must still hold what they hold |
+| **BT6** (begun, 2026-12-28: the sea's and the person's tests, below) | **The slowest tests looked at**: `desk` rings (5 min), memory (3), hud (2), `world` woods and saved (2 each) | 2 to 4 | 1 to 2 h of the 7.9 | They must still hold what they hold |
 
 **What BT1 and BT2 did** (2026-12-27; sizes and counts, no build timed):
 
@@ -53,7 +53,13 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
   for a program's tests and gone through from place to place (`Flown::new` and `settled` in `desk/tests/sea.rs` and `person.rs`), each test leaving its clock and its eye as it found them.
 - Two things to know: the record's hours by test program are not to be trusted (`world` numbers has 52 s a run there, and takes 0.8); and a `--timing` turn lifts the limit on how many
   tests run at once, so eight worlds fill the card and tests fail in the graphics library: give `-- --test-threads=1`.
-- **Next, for BT3**: `world/build.rs` and `make` write `places.rs`, `ground.rs`, `tile.rs`; begin with which functions are alike in them.
+- **BT6, the first two programs** (2026-12-28, timed alone) [C]: `desk` sea 40 s, from 194; person, the walk aboard with it, 49 s, from 151. One world opened once by a thread of its own
+  (`desk/tests/common/shared.rs` `on_3000`), each test begun there as a run begins (`Flown::begun_as`), one after another. The same way next: `hud` (48 s, one world), then what else opens world 3000 (`rings`,
+  `memory`: looked at first, as those that count memory stay alone). `Flown::bare` leaves out the gate, the ships and the person with the trees: for water and land alone. A program run for the first time after the shaders changed is
+  two to three times as long.
+- **BT3, done** (2026-12-28, timed alone, twice each) [C]: the 129,000 made lines are in crates of their own (`land_given`, `land_ground`, `land_places`, `land_rest`): `world` from nothing 30 s, from 48;
+  after a line of its own changed, 2.8 s, from 6.0. The functions alike in two files were left twice: each file's are of its own state, and side by side they cost no time. The rules run as fast
+  (a tile of plants, a height, all of the ground), but heights by eights, 4 % dearer. **Next: BT4.**
 
 **BT1 and BT2 first**: half a day, and together perhaps a quarter of all building [M]. Then a day of the record looked at again, and BT3. All in all some 9 to 17 hours of 36.5 in two days, by guess, and the wait for a turn falls with it, as the processor is what jobs share.
 

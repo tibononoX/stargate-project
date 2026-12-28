@@ -1,15 +1,11 @@
-//! He walks in the jumper as it lies on a slope and as it flies (tickets 131 to 133): in a world opened, on the card.
-#![allow(clippy::unwrap_used)]
-mod common;
-
-use std::path::PathBuf;
-
-use base::jobs::Pool;
+//! He walks in the jumper as it lies on a slope and as it flies (tickets 131 to 133): on the world the person's tests share, on the card.
 use desk::boarding::parked_of;
 use desk::flown::Flown;
 use forms::jumper::told::{into_ship, out_of_ship};
 use sim::beat::Asked;
 use sim::ship::{STANDS, matrix_of, round_up, times};
+
+use crate::common::shared::on_3000;
 
 /// What the world is seen by: its pictures (each by its name, where PERSON_SHOTS says), and all of it waited for.
 type Shot<'a> = &'a mut dyn FnMut(&mut Flown, &str);
@@ -42,35 +38,34 @@ fn sits(f: &mut Flown, throttle: f64, fly: [f64; 6]) {
 /// in it banked and pitched 45 degrees he is as he sits in it level (ticket 132). Pictures for whoever asks: PERSON_SHOTS.
 #[test]
 fn he_walks_in_it_on_a_slope_and_as_it_flies() {
-    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let from = desk::start::From { hour: Some(14.0), now: Some(1_765_000_000_000.0), place: [11.0, 12.0, 1.7, 0.0, 0.0], ..Default::default() };
-    let trust = desk::open::trust(&card, Default::default(), &PathBuf::from("../cache"));
-    let (mut f, mut scene) = Flown::new(&card, &pool, world::worlds::Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
-    // (A picture by its name; with none, all of it waited for.)
-    let mut shot = |f: &mut Flown, name: &str| {
-        if name.is_empty() {
-            return f.settled(&card, &pool, &mut scene).expect("settled");
+    on_3000(from, [640, 360], |card, pool, f, scene| {
+        // (A picture by its name; with none, all of it waited for.)
+        let mut shot = |f: &mut Flown, name: &str| {
+            if name.is_empty() {
+                return f.settled(card, pool, scene).expect("settled");
+            }
+            let Ok(to) = std::env::var("PERSON_SHOTS") else { return };
+            for _ in 0..4 {
+                f.frame(card, pool, scene, 1.0 / 60.0).expect("a frame");
+            }
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            scene.draw(&card.queue, &mut encoder, None, None);
+            card.queue.submit([encoder.finish()]);
+            std::fs::write(format!("{to}/{name}.rgba"), draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read")).expect("written");
+        };
+        shot(f, "");
+        f.step(&Asked { walks: true, ..Asked::default() });
+        for wanted in [5.0, 15.0] {
+            laid_on(f, wanted, &mut shot);
+            through_it(f, wanted, &mut shot);
         }
-        let Ok(to) = std::env::var("PERSON_SHOTS") else { return };
-        for _ in 0..4 {
-            f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
-        }
-        let mut encoder = card.device.create_command_encoder(&Default::default());
-        scene.draw(&card.queue, &mut encoder, None, None);
-        card.queue.submit([encoder.finish()]);
-        std::fs::write(format!("{to}/{name}.rgba"), draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read")).expect("written");
-    };
-    shot(&mut f, "");
-    f.step(&Asked { walks: true, ..Asked::default() });
-    for wanted in [5.0, 15.0] {
-        laid_on(&mut f, wanted, &mut shot);
-        through_it(&mut f, wanted, &mut shot);
-    }
-    drawn_evenly(&mut f);
-    walked_in_flight(&mut f, &mut shot);
-    sat_in_flight(&mut f, &mut shot);
-    used_out_in_space(&mut f);
-    left_falling(&mut f, &mut |f: &mut Flown| f.frame(&card, &pool, &mut scene, 1.0 / 60.0).map(|_| ()).expect("a frame"));
+        drawn_evenly(f);
+        walked_in_flight(f, &mut shot);
+        sat_in_flight(f, &mut shot);
+        used_out_in_space(f);
+        left_falling(f, &mut |f: &mut Flown| f.frame(card, pool, scene, 1.0 / 60.0).map(|_| ()).expect("a frame"));
+    });
 }
 /// How far off the slope asked a place's is, uneven ground counted against it, and its slope each way.
 fn slope(f: &mut Flown, wanted: f64, x: f64, z: f64) -> (f64, f64, f64) {

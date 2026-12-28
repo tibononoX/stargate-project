@@ -311,7 +311,7 @@ impl Lying {
         self.meadow.beat((card, scene, pool), p, (grass, eye, high), sight, ((phase, painted), haste));
         lap(&mut self.parts, &"what lies: the meadow");
         self.quarry.windowed(card, scene, window);
-        self.quarry.sown.looks(&card.queue, scene, || p.numbers.fielded(), (phase, later));
+        self.quarry.sown.looks(&card.queue, scene, || p.fielded(), (phase, later));
         self.quarry.sown.blows(&card.queue, scene, world::bend::lee_on(p, chart, at.up));
         self.quarry.paint(card, scene, pool, if all { crate::quarry::LAYERS } else { 2 });
         lap(&mut self.parts, &"what lies: stones, plants");

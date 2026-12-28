@@ -6,6 +6,7 @@ use base::jobs::Pool;
 use draw::scene::Scene;
 use world::worlds::Which;
 
+use crate::card::Card;
 use crate::flown::Flown;
 use crate::start::From;
 use crate::told::Told;
@@ -61,6 +62,19 @@ impl Flown {
         self.forgets(scene);
         self.stands_at_start();
         self.settle_anew(pool);
+    }
+    /// Begun again at once on the world it is over, as `Flown::new` begins there told `from`; that world's trees and its land are kept, some 20 s to make: for the tests,
+    /// which go from place to place on one world (`desk/tests/common/shared.rs`).
+    pub fn begun_as(&mut self, from: &From, card: &Card, scene: &mut Scene) {
+        self.home = Home::new(self.which(), from);
+        self.forgets(scene);
+        self.walking.anew();
+        // (By its gate first, its chart the gate's, as a run finds it.)
+        self.stands_at_start();
+        self.over.follow(&mut self.at);
+        (self.start, self.walks, self.before_air, self.bare) = ((from.place, None), false, false, false);
+        (self.at, self.landing) = crate::flown::first_eye(&mut self.over, from);
+        self.look_from_high(true, card, scene);
     }
     /// All that one did, forgotten.
     fn forgets(&mut self, scene: &mut Scene) {

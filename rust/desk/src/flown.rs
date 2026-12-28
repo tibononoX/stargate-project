@@ -199,6 +199,16 @@ fn started((place, at): ([f64; 5], Option<[f64; 6]>), radius: f64) -> At {
     }
 }
 
+/// The same as a run is told it (`From`), on its world's map if it names a place there; how high over its ground it is then to be put, once that is read.
+pub(crate) fn first_eye(over: &mut Over, from: &From) -> (At, Option<f64>) {
+    let place = over.place().clone();
+    let Some((way, [y, yaw, pitch])) = from.on_map(place.mapped.facts.seed) else { return (started((from.place, from.at), over.radius()), None) };
+    let mut at = At { up: place.globe.from_map(way), y, yaw, pitch, roll: 0.0 };
+    // (Its chart laid under the eye there, as a flight there lays it: else a shot keeps it at the gate, and draws only the far look.)
+    over.follow(&mut at);
+    (at, Some(y))
+}
+
 impl Flown {
     /// Where a run begins, by the gate of the world one is on: on foot there, through one's own eyes (as a run begins, the owner, 2026-12-21).
     pub(crate) fn stands_at_start(&mut self) {
@@ -241,12 +251,7 @@ impl Flown {
         // (Its trees grown and its rocks made by whichever threads its shaders leave: the shaders were asked for first.)
         let forest = crate::forest::Forest::new(&place, pool);
         let start = (from.place, None);
-        let (mut at, mut landing) = (started((from.place, from.at), over.radius()), None);
-        if let Some((way, [y, yaw, pitch])) = from.on_map(place.mapped.facts.seed) {
-            (at, landing) = (At { up: place.globe.from_map(way), y, yaw, pitch, roll: 0.0 }, Some(y));
-            // (Its chart laid under the eye there, as a flight there lays it: else a shot keeps it at the gate, and draws only the far look.)
-            over.follow(&mut at);
-        }
+        let (at, landing) = first_eye(&mut over, from);
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
         let (mut when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         crate::clocked::at_hour(&mut over, &mut when, from.hour);

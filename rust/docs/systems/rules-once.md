@@ -10,7 +10,14 @@ A rule of the world written once, in the card's language: the card runs it as it
 - `make/src/rules/*`
 - `make/src/structs.rs`
 - `make/src/wgsl.rs`
-- `world/build.rs`
+- `land_given/build.rs`
+- `land_given/src/lib.rs`
+- `land_ground/build.rs`
+- `land_ground/src/lib.rs`
+- `land_places/build.rs`
+- `land_places/src/lib.rs`
+- `land_rest/build.rs`
+- `land_rest/src/lib.rs`
 - `world/src/lib.rs`
 - `world/rules/hash.wgsl`
 - `world/rules/lattice.wgsl`
@@ -22,9 +29,9 @@ A rule of the world written once, in the card's language: the card runs it as it
 - `world/tests/rules.rs`
 - `world/tests/card.rs`
 
-**Door**: `rules::written` and `Entry` (the generator); `world::saved`, what the Ascended Editor saved ([a world's numbers](a-worlds-numbers.md)); `world::land`: `one::State`, `eight::State`; the same of each rule asked in `world/build.rs` (`ASKED`: the weather's `weatherOf` and the wind's `windOver`; the ground's `groundHere`, `groundCovers`, `heightAt`, `bedAt` among them); what they are given, once for all: `world::given` (each struct with its `PARTS`, so that text can fill it by name).
+**Door**: `rules::written` and `Entry` (the generator); `world::saved`, what the Ascended Editor saved ([a world's numbers](a-worlds-numbers.md)); `world::land`: `one::State`, `eight::State`; the same of each rule asked in `land_given/build.rs` (`ASKED`: the weather's `weatherOf` and the wind's `windOver`; the ground's `groundHere`, `groundCovers`, `heightAt`, `bedAt` among them); what they are given, once for all: `world::given` (each struct with its `PARTS`, so that text can fill it by name).
 
-Door sum: `3f59e56b`
+Door sum: `08649272`
 
 ## In and out
 
@@ -32,6 +39,7 @@ In: the world's numbers (`World_`) and where its lattices begin near the eye (`L
 
 ## How it is built
 
+- The Rust made is compiled in crates of its own (2026-12-28): `land_given` makes it all and holds what the rules are given; `land_places`, `land_ground` and `land_rest` each include some of it, side by side; `world` has them by its own names (`world::places`). `world` from nothing 30 s, from 48; after a line of its own, 3 s, from 6. What is asked for from outside is not `#[inline]`, or whoever asks would compile it again. As fast as before in what the game asks (a tile of plants 41 ms, a height 4 µs, all of the ground 20), but heights by eights, 1.09 µs a place from 1.05.
 - naga reads the text; the generator writes Rust from what naga understood, twice. For the eight it first finds which values differ from one to another: the others are worked out once, and an `if` on them stays an `if`.
 - Where the eight part ways, each side runs under a mask; a loop goes on while any is in it.
 - The test holds the rules' answers on both sides to each other, whichever sums the card takes: that is what the land under the feet hangs on.
