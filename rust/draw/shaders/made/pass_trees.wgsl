@@ -12,10 +12,11 @@ fn main_() {
   } else {
     t1_ = cutFlora(v_mat, v_uv, is_);
   }
-  if (t1_) {
+  // (Asked by the first of its two passes alone: the second is where that one left its depth, 0.5 to 0.7 ms of a jungle.)
+  if (isEarly_() && t1_) {
     discard;
   }
-  if (!shownNow(v_how.zw)) {
+  if (isEarly_() && !shownNow(v_how.zw)) {
     discard;
   }
   // (The first of its two passes in the view: its depth alone, so that the second lights each pixel once, the nearest leaf's: Forest.draw.)

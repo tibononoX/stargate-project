@@ -283,7 +283,7 @@ impl Scene {
                 }
             }
             "gate" | "gate_early" if self.with(p, base, None).is_some() => {
-                p.set_stencil_reference(if base == "gate" { OF_THE_GATE } else { 0 });
+                p.set_stencil_reference(OF_THE_GATE);
                 self.gate.draw(p);
             }
             "dhd" | "dhd_early" | "person" | "ship" | "ship_early" | "shipGlass" | "shipGlow" => match self.with(p, base, None) {
