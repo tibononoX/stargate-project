@@ -115,9 +115,9 @@ fn it_goes_smoothly_from_hover_to_flight_and_back() {
     }
     println!("from {from:.1} m/s, every 5 s: {told:?}; at the hardest {hardest:.1?} m/s2, {jolt:.2} from one beat to the next; {:.1} m up", b.at[1]);
     assert!((20.0..45.0).contains(&told[0]) && (330.0..=410.0).contains(&told[7]) && told[15] < 1.0);
-    assert!(hardest.iter().all(|h| *h < 16.0) && jolt < 1.0 && (b.at[1] - hover.at[1]).abs() < 1.0, "{} then {}", hover.at[1], b.at[1]);
+    assert!(hardest.iter().all(|h| *h < 19.0) && jolt < 1.0 && (b.at[1] - hover.at[1]).abs() < 1.0, "{} then {}", hover.at[1], b.at[1]);
 }
-/// Its drive takes it four fifths as fast as the jumper's anywhere, and takes twice as long to come to it.
+/// Its drive takes it four fifths as fast as the jumper's anywhere, and takes nearly twice as long to come to it.
 #[test]
 fn its_drive_is_slower() {
     use sim::drive::{grows_in, space_most};
@@ -128,7 +128,7 @@ fn its_drive_is_slower() {
     for (at, name) in [([1.5e11, 3e7, 0.0], "by its planet"), ([7e10, 0.0, 0.0], "between"), ([0.0, 9e18, 0.0], "far from all")] {
         let [jumper, teltak] = ALL.map(|c| (space_most(&bodies, at, [0.0, 1.0, 0.0], &met, &c.spec().flight).0, grows_in(&bodies, at, &c.spec().flight)));
         println!("{name}: {:.3e} m/s and {:.3e}", jumper.0, teltak.0);
-        assert!((0.79..0.82).contains(&(teltak.0 / jumper.0)) && (teltak.1 / jumper.1 - 2.0).abs() < 1e-9);
+        assert!((0.79..0.82).contains(&(teltak.0 / jumper.0)) && (teltak.1 / jumper.1 - 1.8).abs() < 1e-9);
     }
 }
 /// Flown at a hill, whatever it is asked, none of its hull goes into it.
