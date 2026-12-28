@@ -46,7 +46,7 @@ Part of [the person made anew](../30-the-person.md). The owner: "Should be modul
 
 ## What he costs, and the goals
 
-Today no figure a frame is known (part 1). Goals, to be set against what PE0 measures:
+**Measured by PE0** (2026-12-28, 2560x1440, by world 3000's gate, a frame of some 11.5 ms of the card; [the person's page](../../../rust/docs/systems/the-person.md), "Cost"): the body of before PE1, of 28,000 triangles (the new one, of 38,000, some 10 % more: [part 7](07-the-steps.md), PE1), takes 0.08 ms of the card seen from near, 0.035 from the middle distance, nothing through his own eyes (not drawn), 0.005 for his shadow when the map is drawn again; the processor 0.01 ms a beat standing, 0.027 running. Eight take 0.5 ms and 0.2; twenty-four 1.9 and 0.6. So the goals below hold already for today's body, and are what the new one may take more. The goals:
 
 | | Oneself | Each other in view | Eight others |
 |---|---|---|---|
@@ -57,7 +57,7 @@ Today no figure a frame is known (part 1). Goals, to be set against what PE0 mea
 
 How they are kept: fingers and face only within 15 m; the search for his motion ten times a second near, four past 30 m, each person's on a beat of its own so that they never fall together; springs and reaching only for those in view.
 
-**The card's 72 joints a model**: 68 are used by the new body ([part 2](02-the-model.md)), four left. The number is ours: a joint is three rows of the 256 every card has [C: `model.rs`], so 85 at the most. Each joint more is 48 bytes told to the card a frame and its share of the pose worked out, for every person in view: eight more joints on eight people, 3 KB a frame, little; but past 85 a model must be cut in two.
+**The card's 72 joints a model**: 70 are used by the new body, its two eyelids counted ([part 2](02-the-model.md)), two left. The number is ours: a joint is three rows of the 256 every card has [C: `model.rs`], so 85 at the most. Each joint more is 48 bytes told to the card a frame and its share of the pose worked out, for every person in view: eight more joints on eight people, 3 KB a frame, little; but past 85 a model must be cut in two.
 
 ## What is sent for others, piece by piece
 
@@ -76,7 +76,7 @@ His fingers, his reach, his springs, his shiver: worked out on each machine.
 
 | | |
 |---|---|
-| **The steps PE0 to PE10, PC1 to PC3** | A session of its own (the owner, 2026-12-28), started when they say so: [the person](../../../rust/docs/systems/the-person.md)'s files have no session of their own today |
+| **All the steps** | A session of its own (the owner, 2026-12-28), started when they say so: [the person](../../../rust/docs/systems/the-person.md)'s files have no session of their own today |
 | **[Playing together](../23-playing-together.md)** | The list of people and the line. This plan gives it the bytes above; its TG steps draw several |
 | **[Caves](../27-caves.md)** | Wait on PE5's getting up on things; ladders come with them |
 | **[The sound](../21-the-sound.md)** | A cue for each new move and thing used; her own breath |

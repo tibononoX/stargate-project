@@ -1,4 +1,4 @@
-//! uses: bound, carries, falls/lamps, glowed, made/blocks, made/crowns, made/flora, made/sky, made/specked, made/strewn, sown/kinds, specks, stones/seated
+//! uses: bound, carries, falls/lamps, glowed, made/blocks, made/crowns, made/flora, made/sky, made/specked, made/strewn, sown/kinds, sown/opens, specks, stones/seated
 
 // Upright turned to stand on a slope, `by` how much its ground rises along x and z.
 fn onSlope_(by: vec2f) -> mat3x3f {
@@ -20,7 +20,8 @@ fn headsFar_(i: i32, south: i32, light: f32) {
   let heads_: f32 = sownHeads_(i, south);
   if (heads_ >= 0.0) {
     v_tintB = sownHead_(i, south, light) * light;
-    v_much = vec2f(heads_, -9.0);
+    // (Less of them by night, where they close: `Own::steady`.)
+    v_much = vec2f(heads_ * select(1.0, mix(0.5, 1.0, wakes_(light)), sownKinds.own[i].w < -0.5), -9.0);
   }
 }
 

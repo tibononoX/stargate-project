@@ -71,8 +71,9 @@ pub struct Scene {
     pub gate: crate::gate::Gate,
     /// The puddle jumper.
     pub ship: crate::ship::Ship,
-    /// The Tel'tak that stands by its gate, drawn as the jumper is (`Scene::ship_turn`).
-    pub(crate) stands: crate::ship::Ship,
+    /// The other ships there are, drawn as the jumper is, each in its turn (`Scene::ship_in_turn`); whose turn it is: 0 the jumper's.
+    pub(crate) moored: Vec<crate::ship::Ship>,
+    pub(crate) in_turn: usize,
     /// The person one plays.
     pub person: crate::person::Person,
     /// What the jumper's HUD lays on the land; what is seen of its speed, and its HUD.
@@ -85,6 +86,8 @@ pub struct Scene {
     pub(crate) holo: crate::holo::Holo,
     /// Its displays' solids, in light, and the picture they go in.
     pub(crate) solids: crate::solids::Solids,
+    /// A ship's inside seen from above, and the pictures it is drawn in.
+    pub(crate) cutaway: crate::cutaway::Cutaway,
     pub dhd: crate::dhd::Dhd,
     pub horizon: crate::horizon::Horizon,
     pub kawoosh: crate::kawoosh::Kawoosh,
@@ -214,8 +217,10 @@ impl Scene {
             hud: Default::default(),
             holo: Default::default(),
             solids: Default::default(),
+            cutaway: Default::default(),
             ship: Default::default(),
-            stands: Default::default(),
+            moored: Vec::new(),
+            in_turn: 0,
             dhd: Default::default(),
             horizon: Default::default(),
             kawoosh: Default::default(),
@@ -492,7 +497,7 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
 pub(crate) type Through = crate::through::Block;
 
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
-const WAITED: [&str; 50] = [
+const WAITED: [&str; 56] = [
     // (A world's clouds, its weather's map: `Scene::clouds_put`.)
     "clouded_", "u_cloudShapes", "weatherHeld_", "u_weather", "u_weatherColumns", "u_weatherNear", "u_weatherNearColumns",
     "wrn",
@@ -504,6 +509,8 @@ const WAITED: [&str; 50] = [
     "onland",
     "sped",
     "spedMarks",
+    // (Its near ground's rings': `Rings::new`.)
+    crate::rings::MEANT,
     // (Its hologram's block and picture, made as the HUD is first put: `Scene::holo_sized`.)
     "holo",
     "u_holo",
@@ -512,6 +519,8 @@ const WAITED: [&str; 50] = [
     "solidParts",
     "solidHigh",
     "u_solids",
+    // (A ship's inside from above, made as the HUD is first put: `Scene::cutaway_made`.)
+    "cut", "cutParts", "u_cut", "u_cutRooms", "u_cutHull",
 ];
 /// The most other worlds' lands laid in beside this one's at once: as many as are drawn beside (`sim::near::SCENES_MOST`).
 pub const BESIDE: usize = 3;

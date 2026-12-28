@@ -87,6 +87,9 @@ impl Flown {
             };
             return Some(Loading { which, step, within });
         }
+        if let Some(which) = self.home.waits() {
+            return Some(Loading { which, step: 0, within: 0.0 });
+        }
         let s = self.opening.settling.as_ref()?;
         if let Some(within) = s.shaders {
             return Some(Loading { which: s.which, step: ROUND - 1, within });
@@ -138,7 +141,7 @@ impl Flown {
             (!self.drawn, "its frame, not drawn", ROUND),
             (self.over.land.waiting() > 0, "its land's pieces", ROUND),
             (self.over.land.afar.waits(), "its land baked for afar", ROUND),
-            ((self.over.shade.owes || self.over.air_shade.owes) && self.over.land.shade_comes(), "its land's shadow", ROUND),
+            (self.over.shade.owes || self.over.air_shade.owes, "its land's shadow", ROUND),
             (!self.bare && self.forest.waits(), "its trees, growing", ROUND + 1),
             (!self.bare && self.creepers_wait(), "what creeps up its gate", ROUND + 1),
             (!self.bare && self.forest.waits_near(), "its near trees' and things' tiles", ROUND + 1),
@@ -208,6 +211,7 @@ impl Flown {
     /// A beat of it: the world asked for got ready, then gone over to; the eye at its start, flying.
     pub(crate) fn opened(&mut self, card: &Card, pool: &Pool, scene: &mut Scene) -> Result<(), String> {
         self.settling(pool, scene);
+        self.begins_again(pool, scene);
         let Some((which, mut world)) = self.opening.asked else { return Ok(()) };
         // (Asked again each beat: a world of this system the sky holds beside is the same one, which it may let go of meanwhile.)
         if !self.opening.ahead.has(ID) {
@@ -225,13 +229,15 @@ impl Flown {
         ahead.world = self.made.ahead(which, pool).ok_or("no room for the world opened")?;
         self.opening.asked = None;
         self.gated = None;
+        // (One left in the air by nobody's flying is back by its gate; those that stand stay where they are.)
+        self.ship = self.ship.take().filter(|p| p.flying.aloft.is_none() && p.flying.ship.touching);
+        self.boarding = self.boarding.take().filter(|_| self.ship.is_some());
+        self.boarding.iter_mut().for_each(|b| b.sitting = None);
         // (As through a gate: none of the worlds near the one left are kept.)
         self.over_to(card, pool, scene, ahead, None)?;
         self.gated = if which == Which::gate(which.seed) { Gated::of_seed(which.seed) } else { None };
         (self.seated, self.chased, self.walks) = (false, None, false);
-        self.unboard();
-        (self.ship, self.shipped) = (None, None);
-        self.start = (START, None);
+        self.shipped = Vec::new();
         self.stand(START);
         // (At a latitude and longitude, as `--at` puts the eye: the chart laid under it there.)
         let asked = crate::start::From { on: self.opening.on.take(), ..Default::default() };
@@ -241,7 +247,11 @@ impl Flown {
         }
         self.walking.anew();
         self.opening.opened += 1;
-        self.settle_anew(pool);
+        if self.home.waits() == Some(which) {
+            self.begun(pool, scene);
+        } else {
+            self.settle_anew(pool);
+        }
         Ok(())
     }
     /// A world let go of, unless the sky holds it beside one's own (the same entry).

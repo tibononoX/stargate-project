@@ -1,0 +1,35 @@
+# 15. Tests are not run twice
+
+Part of [sessions side by side](../WORKFLOW.md). The owner, 2026-12-28, of the long tests, an hour each time: "How can we make the long tests shorter?", then, to the two answers: "Yes to both, and make
+sure it's a baseline from now on, to save as much time as we can". The first is here, by Tool - Merging; the second, the slowest tests made shorter, is BT6 of
+[build and test times](14-build-and-test-times.md), with Debug - Optimization.
+
+## The rule, for every session
+
+**The Rust game's tests are run by `scripts/rustTests.mjs`**, from your own folder, in a turn, not by `cargo test`:
+
+```
+node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --kind=tests --for="<what; how long>" -- node F:/devWeb/stargate-react/scripts/rustTests.mjs desk:rings,sea world forms:cacti desk:lib
+```
+
+A crate whole (`world`), or its test programs named (`desk:rings,sea`; `lib` for the tests in its source). `long`: the long ones of a merge.
+
+- **A program nothing has changed for since it last passed is left out**, whichever session ran it and in whatever folder: so what you ran before handing a piece over is not run again by `merging`, if
+  `rust-conversion` was merged in first.
+- **`--list` says what would run and how long it took the last time**, in a second or two, with no turn: tell that in `--for`.
+- **One test alone, by its name, or one that prints what you want to read**: `cargo test`, as before, in a turn. Its passing is not kept.
+- **`--all` runs everything asked for**: before a push, once (`long --all`), and when you doubt.
+
+## How it knows
+
+- What a program rests on: all its crate holds, the crates that one is built from, `Cargo.lock`, the compiler; of the tests' own files, its own and the folders beside it (`common/`, `given/`). And every
+  file or folder those name in quotes and that is there (`"../draw/shaders"`): too much rather than too little. Pages (`.md`) and examples not named are left out of it.
+- Each file counts by what it holds, as git knows it, changed or new ones too. The pass is kept under the sum of them all, in `stargate-build/tests-passed/`, for 7 days: the driver and the system
+  change too. What failed, or was changed while it ran, is never kept. Each is kept as its program ends: a run stopped half way loses only the one it was at.
+- **What it cannot see**: a file read by a name put together piece by piece, or one git leaves out (`rust/cache`). Name such a file in quotes in the test, or use `--all`.
+- A test that fails now and then passes when it passes: its ticket stays open.
+
+## What it saves
+
+The long tests took 60 minutes on 2026-12-28, beside other jobs: `world` 30, `desk` 22, `forms` 4, the editor's ground 2. A change of the drawing, the ships or the interface alone leaves out `world` and
+`forms`, 34 of them; one of the land leaves out `forms` alone; one of a single test runs that one. `desk` rests on nearly all, so any change of the game runs it again.

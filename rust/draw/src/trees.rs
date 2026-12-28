@@ -65,8 +65,9 @@ pub struct Trees {
     tiles: std::collections::HashMap<u64, (wgpu::Buffer, u32, u32)>,
     /// Where each tile stands on the chart now: its place among these is the last of its three.
     moves: Moves,
-    /// (Each with how many of its first trees may be drawn as dots: its trees listed by their chance, those past their reach left out.)
-    shown: Vec<(u64, u32)>,
+    /// (Each with how many of its first trees may be drawn as dots: its trees listed by their chance, those past their reach left out;
+    /// and whether some may be drawn at two levels of groups.)
+    pub(crate) shown: Vec<(u64, u32, bool)>,
     /// Those near enough to be drawn by their pictures that the eye sees this frame, by the patch (`desk/src/afield.rs`), and how many.
     afar: (Option<wgpu::Buffer>, u32),
 }
@@ -172,10 +173,10 @@ impl Trees {
             self.moves.gone(at);
         }
     }
-    pub fn tiles_show(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, keys: &[(u64, u32)]) {
+    pub fn tiles_show(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, keys: &[(u64, u32, bool)]) {
         self.moves.tell(device, queue);
         self.shown.clear();
-        self.shown.extend(keys.iter().filter_map(|(k, upto)| self.tiles.get(k).map(|t| (*k, t.1.min(*upto)))));
+        self.shown.extend(keys.iter().filter_map(|(k, upto, turns)| self.tiles.get(k).map(|t| (*k, t.1.min(*upto), *turns))));
     }
     /// The trees drawn by their pictures this frame: those of the patches near that the eye sees.
     pub fn afar_stand(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, all: &[Stood]) {
@@ -195,23 +196,10 @@ impl Trees {
     }
     /// How many trees are told to the card as dots, in how many tiles.
     pub fn dots(&self) -> (u32, usize) {
-        (self.shown.iter().filter_map(|(k, _)| self.tiles.get(k)).map(|t| t.1).sum(), self.shown.len())
-    }
-    pub(crate) fn draw_tiles(&self, p: &mut wgpu::RenderPass<'_>) {
-        for (k, upto) in &self.shown {
-            if self.tiled(p, *k).is_some() {
-                p.draw(0..4, 0..*upto);
-            }
-        }
-        // (Then the upper level of those on their way from one level of groups to the next, by corners of their own: shaders/pass/dots_corners.wgsl.)
-        for (k, upto) in &self.shown {
-            if self.tiled(p, *k).is_some() {
-                p.draw(4..8, 0..*upto);
-            }
-        }
+        (self.shown.iter().filter_map(|(k, ..)| self.tiles.get(k)).map(|t| t.1).sum(), self.shown.len())
     }
     /// A tile's trees, then its move, as a draw reads them: how many there are; none, the tile is not there.
-    fn tiled(&self, p: &mut wgpu::RenderPass<'_>, key: u64) -> Option<u32> {
+    pub(crate) fn tiled(&self, p: &mut wgpu::RenderPass<'_>, key: u64) -> Option<u32> {
         let (b, count, at) = self.tiles.get(&key)?;
         p.set_vertex_buffer(0, b.slice(..));
         p.set_vertex_buffer(1, self.moves.of(*at)?);

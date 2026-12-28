@@ -36,10 +36,10 @@ pub fn kinds(w: &World_) -> [[Option<usize>; 4]; 4] {
     };
     GROUNDS.map(|covers| core::array::from_fn(|n| covers.iter().find_map(|c| (0..4).find_map(|k| at(*c, PARTS[(n + k) % 4])))))
 }
-impl World_ {
-    /// `kinds`, for who holds a world's block alone.
+impl crate::worlds::Placed {
+    /// `kinds`, for who holds a world alone.
     pub fn fielded(&self) -> [[Option<usize>; 4]; 4] {
-        kinds(self)
+        kinds(&self.numbers)
     }
 }
 

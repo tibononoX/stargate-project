@@ -6,7 +6,7 @@ use crate::controls::Controls;
 use crate::look::{self, CYAN, LINE, TEXT, UNIT};
 
 use crate::pick::Pick;
-use crate::settings::{Api, Edges, Game, Graphics, Interface, LIMITS, Level, Range, SOUNDS, Settings, Sound, Through, Units, WIDES};
+use crate::settings::{Api, Edges, Game, Graphics, Interface, LIMITS, Level, Person, Range, SOUNDS, Settings, Sound, Through, Units, WIDES};
 use crate::stored::Stored;
 use crate::Page;
 
@@ -78,8 +78,8 @@ pub fn reset(page: Page, s: &mut Settings) {
     match page {
         // (The jumper's own are set in the jumper, under the gear of its list: not this page's.)
         Page::Game => {
-            let Game { brings, avoids, hud_outside, on_land, hud_light, world_names, orbit_lines, .. } = s.game;
-            s.game = Game { brings, avoids, hud_outside, on_land, hud_light, world_names, orbit_lines, ..Game::default() };
+            let Game { brings, avoids, avoids_teltak, hud_outside, on_land, night_vision, hud_light, world_names, orbit_lines, hud_sides, .. } = s.game;
+            s.game = Game { brings, avoids, avoids_teltak, hud_outside, on_land, night_vision, hud_light, world_names, orbit_lines, hud_sides, ..Game::default() };
         }
         Page::Graphics => s.graphics = Graphics::default(),
         Page::Sound => s.sound = Sound::default(),
@@ -114,6 +114,10 @@ fn interface(ui: &mut Ui, i: &mut Interface) -> bool {
 
 fn game(ui: &mut Ui, g: &mut Game) -> bool {
     let mut changed = false;
+    look::heading(ui, "Your person");
+    changed |= row(ui, "You play", "Whom you play: a man or a woman, each with their own way of walking and their own eyes' height. Changed at once, wherever you are.", |ui| {
+        choices(ui, &mut g.person, &[(Person::Man, "Man"), (Person::Woman, "Woman")])
+    });
     look::heading(ui, "The view");
     changed |= row(ui, "Width of the view", "How wide the view is, from its left edge to its right: on foot, through one's eyes and flying alike.", |ui| {
         bar(ui, &mut g.wide, [WIDES[0], WIDES[1], 0.5], |v| format!("{v:.0}°"))

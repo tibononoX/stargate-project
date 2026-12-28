@@ -7,7 +7,7 @@ use forms::rocks::laws::FLOOR;
 use rules::environment::seeded_planet;
 use rules::system::star_system;
 use world::map::crew::Crew;
-use world::map::{gate_orbit_as_today, globe_plan};
+use world::map::{gate_orbit, globe_plan};
 use world::numbers::covers::{COVERS, covers_of};
 use world::numbers::{Whose, sown, stones};
 use world::patch::trees::What;
@@ -22,7 +22,7 @@ fn a_world_s_stones_are_its_grounds_and_its_block_tells_them() {
     for seed in 1..=16 {
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
-        let map = globe_plan(&env, seed, &system.planet, system.star.age, 24, &gate_orbit_as_today(&env, seed), None).0;
+        let map = globe_plan(&env, seed, &system.planet, system.star.age, 24, &gate_orbit(&env, seed), None).0;
         let whose = Whose { seed, env: &env, system: &system, body: &system.planet, saved: &world::numbers::UNSAVED };
         let block = world::numbers::of(&whose, &map);
         let all = stones::of_map(&map, &whose);

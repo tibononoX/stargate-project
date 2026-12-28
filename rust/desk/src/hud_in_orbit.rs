@@ -4,7 +4,6 @@
 use core::f64::consts::{PI, TAU};
 use core::fmt::Write;
 
-use sim::ship::FLIGHT;
 use sim::space::Which;
 
 use crate::hud_edge::{Edged, Laid};
@@ -66,7 +65,8 @@ pub struct By {
 }
 impl By {
     pub fn now(p: &Piloting, radius: f64, sea: Option<f64>) -> Option<By> {
-        let (f, home) = (&p.flying, sim::flying::tops(p.here()?, &FLIGHT).0);
+        let (f, flight) = (&p.flying, p.flying.ship.flight());
+        let home = sim::flying::tops(p.here()?, flight).0;
         let a = f.aloft.as_ref()?;
         let body = |key| p.bodies().iter().find(|b| b.key == key);
         // (All of it in the land's ways, as the jumper is kept in them; its speed as the stars have it: by a moon near its world, it has it so already.)
@@ -74,7 +74,7 @@ impl By {
         let v = [0, 1, 2].map(|k| a.v[k] + turning[k]);
         let round = |key, reach: Option<f64>| {
             let b = body(key)?;
-            let near = [b.radius, b.radius + sim::flying::meets(b, home, &FLIGHT).top];
+            let near = [b.radius, b.radius + sim::flying::meets(b, home, flight).top];
             Some(By {
                 key,
                 at: b.at,

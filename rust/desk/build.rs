@@ -15,7 +15,7 @@ fn main() {
 fn rules_sum() -> u64 {
     let root = std::path::PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default()).join("..");
     let mut files = vec![root.join("Cargo.lock"), root.join("Cargo.toml")];
-    for of in ["base", "forms", "make", "packet", "rules", "world"] {
+    for of in ["base", "forms", "land_given", "land_ground", "land_places", "land_rest", "make", "packet", "rules", "world"] {
         files.extend(["Cargo.toml", "build.rs"].map(|f| root.join(of).join(f)).into_iter().filter(|f| f.exists()));
         listed(&root.join(of).join("src"), &mut files);
     }

@@ -1,6 +1,8 @@
 //! The jumper's own power (the owner, 2026-12-24: "keep a power on/off state for the jumper tho but it's automatically controlled by the jumper itself"):
 //! up by itself while anyone is in a seat it is flown from or its engine runs, kept a few seconds after, then down. Its HUD, its headlight and its
-//! dashboard go by it. The engine is the player's (`ship::Body::on`); how long ago it came on or went off is kept here, for what shows it.
+//! dashboard go by it. Its player may hold it on, or off (`groups::Held`; docs/rust-plan/16-flying-better/08-engineering.md). The engine is the player's (`ship::Body::on`); how long ago it came on or went off is kept here, for what shows it.
+
+use super::groups::Held;
 
 /// Kept up so long after nobody needs it; how long it takes to come up, to go down, s.
 const KEPT: f64 = 4.0;
@@ -22,9 +24,13 @@ impl Default for Power {
     }
 }
 impl Power {
-    /// `dt` s on: whether anyone is at its controls, whether its engine runs.
-    pub fn beat(self, (held, engine): (bool, bool), dt: f64) -> Power {
-        let left = if held || engine { KEPT } else { (self.left - dt).max(0.0) };
+    /// `dt` s on: whether anyone is at its controls, whether its engine runs; as its player has it.
+    pub fn beat(self, (needed, engine): (bool, bool), as_set: Held, dt: f64) -> Power {
+        let left = match as_set {
+            Held::Off => 0.0,
+            Held::Auto if !needed && !engine => (self.left - dt).max(0.0),
+            _ => KEPT,
+        };
         let on = left > 0.0;
         let up = if on { (self.up + dt / COMES).min(1.0) } else { (self.up - dt / GOES).max(0.0) };
         Power { on, up, left, engine, since: if engine == self.engine { self.since + dt } else { 0.0 } }
@@ -35,15 +41,23 @@ impl Power {
 mod tests {
     use super::*;
 
+    fn held(mut p: Power, needs: (bool, bool), as_set: Held, s: f64) -> Power {
+        (0..(s * 120.0) as usize).for_each(|_| p = p.beat(needs, as_set, 1.0 / 120.0));
+        p
+    }
+    /// Held on with nobody in it; off with one at its controls.
+    #[test]
+    fn its_player_holds_it() {
+        let p = held(Power::default(), (false, false), Held::On, 60.0);
+        assert!(p.on && p.up == 1.0);
+        let p = held(p, (true, false), Held::Off, 1.0);
+        assert!(!p.on && p.up == 0.0);
+        assert!(held(p, (true, false), Held::Auto, 1.0).up == 1.0);
+    }
     /// Up as one sits down, its engine off; kept while the engine runs with nobody there; down a few seconds after both.
     #[test]
     fn it_holds_itself_up_while_it_is_needed() {
-        let on = |mut p: Power, needs: (bool, bool), s: f64| {
-            for _ in 0..(s * 120.0) as usize {
-                p = p.beat(needs, 1.0 / 120.0);
-            }
-            p
-        };
+        let on = |p, needs, s| held(p, needs, Held::Auto, s);
         let p = on(Power::default(), (false, false), 1.0);
         assert!(!p.on && p.up == 0.0 && p.since > 1e3);
         let p = on(p, (true, false), 1.0);

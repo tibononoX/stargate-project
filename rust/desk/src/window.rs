@@ -251,7 +251,10 @@ impl Running {
         screened.full = o.told.full.then_some(screened.ui.settings.graphics.full_screen);
         println!("{}\n{KEYS}", screen.card.name);
         let mut flown = flown;
-        flown.iter_mut().for_each(|f| f.hud_keeps(&o.told, &o.root));
+        flown.iter_mut().for_each(|f| {
+            f.home_as(&o.told);
+            f.hud_keeps(&o.told, &o.root);
+        });
         screened.apply(flown.as_mut(), Some(&mut scene), &window);
         match (&o.told.resumed, &mut flown) {
             (Some(r), Some(f)) => r.put(f, &mut screened),
@@ -571,7 +574,7 @@ impl Running {
                 if let Some(ms) = self.flown.as_ref().and_then(Flown::beside_took) {
                     each += &format!("{ms:>8.3} ms Card, the world beside\n");
                 }
-                for (map, ms) in ["near", "far"].iter().zip(self.scene.as_ref().map_or([None; 2], Scene::suns_took)) {
+                for (map, ms) in ["near", "far", "wide"].iter().zip(self.scene.as_ref().map_or([None; 3], Scene::suns_took)) {
                     each += &ms.map(|ms| format!("{ms:>8.3} ms Card, the sun's {map} map (its last drawing)\n")).unwrap_or_default();
                 }
                 telling::says(&format!("{each}{}", self.profiler.told(self.profiler.now().saturating_sub(20_000_000))));

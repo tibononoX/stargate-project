@@ -419,8 +419,9 @@ fn main_() {
       rH = rA * rH + rB * groundHeight(gB, rOn, px);
     }
     let rSole: f32 = rA * G_DEPTH[gA] + rB * G_DEPTH[gB];
-    // (What crossed it, pressed into it: ground/tracked.wgsl.)
-    tracksLaid_(&c, &gT, v_at.xz, gA, gB, gBy, soilC_, laidOver_(rH, rSole), rSole + laidTop_, gWet, min(mesh.y, n.y), px);
+    c = ringBurnt_(c, px);
+    // (What crossed it, pressed into it: ground/tracked.wgsl. No sheen of rain on a young flow: near_kept.wgsl.)
+    tracksLaid_(&c, &gT, v_at.xz, gA, gB, gBy, soilC_, laidOver_(rH, rSole), rSole + laidTop_, gWet * (1.0 - max(0.0, cw30_ - burntAsh_)), min(mesh.y, n.y), px);
     ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), 0.5 + 0.25 * gT.z);
     ring1 = vec4f(0.5 + 0.25 * gT.y, 0.5 + 0.25 * gT.w, trackedOver_, 4.0 * trackedDeep_);
     ring2 = vec4f(iceGloss_(trackedWet_, 0.0), ringWood_, 0.0, 0.0);
@@ -457,6 +458,15 @@ var<private> ringWood_: f32 = 0.0;
 // Whether it is painted as from afar; what its grass makes of it there.
 var<private> gFar_: bool = false;
 var<private> gGrass_: vec3f = vec3f(1.0);
+
+// What fire laid there and lies still (firePaint.wgsl): its ash, its rock, on the ground and on what the grass from afar makes of it, one loop so that its text is in the program once.
+fn ringBurnt_(c: vec3f, px: f32) -> vec3f {
+  if (!burns() || !(fireYears_ < 1e8 || fireAsh_ > 0.0)) { return c; }
+  var out_: array<vec3f, 2> = array<vec3f, 2>(c, c * gGrass_);
+  for (var i: i32 = 0; i < select(1, 2, gFar_); i++) { out_[i] = fireOver(out_[i], px); }
+  if (gFar_) { gGrass_ = out_[1] / max(out_[0], vec3f(1e-4)); }
+  return out_[0];
+}
 
 
 fn fromG() {

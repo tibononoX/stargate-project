@@ -30,11 +30,15 @@ pub fn kept(p: &Painter, g: &Glass<'_>, tab: [f64; 4]) {
     let end = end(tab, p.unit);
     g.keep([end[0] - WIDE * p.unit, end[1] - p.cap(SMALL), end[0], end[1]]);
 }
-/// Over that place, up from it that way, laid over that tab: after the displays, whose pane dimmed them to nothing.
-pub fn coordinates(p: &mut Painter, tab: [f64; 4], (place, up): (&Placed, [f64; 3])) {
+/// Those of the place up from its middle that way.
+pub fn at((place, up): (&Placed, [f64; 3])) -> Words {
     let mut w = Words::default();
     said(lat_lon_on_planet(place.mapped.facts.seed, place.globe.to_map(up)).map(f64::to_degrees), &mut w);
-    p.word(end(tab, p.unit), w.as_str(), &Ink { size: SMALL, colour: PALE, alpha: STRONG, spacing: 0.4 }, Align::End);
+    w
+}
+/// Over that place, up from it that way, laid over that tab: after the displays, whose pane dimmed them to nothing.
+pub fn coordinates(p: &mut Painter, tab: [f64; 4], of: (&Placed, [f64; 3])) {
+    p.word(end(tab, p.unit), at(of).as_str(), &Ink { size: SMALL, colour: PALE, alpha: STRONG, spacing: 0.4 }, Align::End);
 }
 
 #[cfg(test)]

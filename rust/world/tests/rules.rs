@@ -37,6 +37,7 @@ fn eight_points_answer_as_one_to_the_bit() {
 }
 
 #[test]
+#[ignore = "a timing"]
 fn how_long_a_point_takes() {
     // (A living world with its mountains' ranges too, 9b, i: today's blocks have none.)
     for (kind, ranged) in [("living", false), ("living", true), ("airless", false)] {

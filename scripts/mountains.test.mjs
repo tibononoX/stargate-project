@@ -1,8 +1,12 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
+import { foot } from './mountains/foot.mjs';
 import { wayFace } from './mountains/grids.mjs';
 import { among, ROWS } from './mountains/measure.mjs';
 import { belts, fromSea, ground, hollows, latLon, oneWay, peaks, planet, RAD, relief } from './mountains/measures.mjs';
 import { figures, squareOf } from './mountains/ranges.mjs';
+
+// (A second or two alone; past vitest's five while the processor builds.)
+vi.setConfig({ testTimeout: 60_000 });
 
 const R = 6371;
 /** A planet's heights every so many degrees, told by latitude and longitude. */
@@ -21,6 +25,18 @@ test('a belt is as long and as wide as it is, round the date line too', () => {
   expect(length / (40 * RAD * R)).toBeCloseTo(1, 1);
   expect(width / (10 * RAD * R)).toBeCloseTo(1, 1);
   expect(long).toBe(1);
+});
+
+test('a plain is told by how far off its range is', () => {
+  // (A rough range down the middle of a wide land, its plain falling a metre a km from it on both sides.)
+  const g = globe(0.25, (lat, lon) => {
+    const off = (Math.abs(lon) - 2) * RAD * R;
+    return Math.abs(lat) > 20 || Math.abs(lon) > 20 ? -4000 : off < 0 ? (Math.round(lon * 4) % 2 ? 3000 : 1500) : 1000 - off;
+  });
+  const [near, , middle, , , far] = foot(g, R).slice(1).map(([h]) => h);
+  expect(near).toBeGreaterThan(middle);
+  expect(middle - far).toBeGreaterThan(150);
+  expect(middle - far).toBeLessThan(300);
 });
 
 test('the sea is as far as it is, and none is counted as land', () => {

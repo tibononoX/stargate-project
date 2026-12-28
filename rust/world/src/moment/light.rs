@@ -15,7 +15,7 @@ use crate::sky::given::{Seen, give_first_crowns, give_galaxy, give_light};
 use crate::sky::light::{LandLight, land_around, north_of};
 use crate::sky::northern::Northern;
 use crate::sky::seasons::{Now, Year, snow_on};
-use crate::sky::{Eye, Hour, Sky};
+use crate::sky::{Eye, Hour, SUN_SIZE, Sky};
 use crate::worlds::{Here, Placed};
 
 /// How much the lamps one carries close the eye (his flashlight, the jumper's headlight; `carried`): a share of the way they would (in its log), and
@@ -114,7 +114,7 @@ impl Lamp {
     pub fn over(&self, world: &LandLight, star: V3, open: f64) -> LandLight {
         let light = self.light(star).map(|c| c * open / core::f64::consts::PI);
         let ambient = if self.sky { light.map(|c| c * LAMP_SKY) } else { world.ambient };
-        LandLight { from: self.from(), direct: light, ambient, ..Default::default() }
+        LandLight { from: self.from(), direct: light, ambient, wide: SUN_SIZE, ..Default::default() }
     }
     /// What the eye meters of it, on the land round it.
     fn round(&self, star: V3) -> V3 {

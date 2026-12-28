@@ -17,7 +17,11 @@ In `rust/`. Each may use only those named in its last column: checked. How large
 | `forms` | what grows on a world: its species, all the numbers their trees are made by | `base`, `today`, `rules` |
 | `packet` | an eye, and how the window sees by it | |
 | `sim` | play at a fixed beat: the worlds' clock, walking | `base`, `today`, `rules`, `forms` |
-| `world` | the rules of land: `rules/*.wgsl`, and Rust made from them; a planet's map; its weather; its sky; a moment over it | `base`, `today`, `rules`, `make`, `forms`, `packet` |
+| `land_given` | the Rust made from the rules of land (`world/rules`), by its build; what they are all given | `base`, `make` |
+| `land_ground` | of it, the ground at a point, compiled beside the others | `base`, `land_given` |
+| `land_places` | of it, what stands where | `base`, `land_given` |
+| `land_rest` | of it, all the rest; `world` has the three by its own names | `base`, `land_given` |
+| `world` | the rules of land: `rules/*.wgsl`, a planet's map; its weather; its sky; a moment over it | `base`, `today`, `rules`, `make`, `forms`, `packet`, `land_given`, `land_ground`, `land_places`, `land_rest` |
 | `draw` | the passes, the programs, `shaders/`, memory on the card | `base`, `make`, `rules`, `world`, `packet` |
 | `ui` | the menus, the settings, the hints, the star map: laid out into lists of shapes and letters | `base`, `packet`, `rules` (the star map's systems and galaxy), `sim` |
 | `sound` | the mixer, the ways to the ear, the sounds made, what is heard | `base`, `rules` |
@@ -72,8 +76,7 @@ In brackets, what holds it; "read" means nobody but the one who reads the change
 | a planet's map, the order it is made in | [a planet's map](systems/a-planets-map.md) |
 | a tile of its finer levels, its streams | [the map's tiles](systems/tiles-of-the-map.md) |
 | its plates, its sea, its coasts, its volcanoes, its big craters; the sea's waves and the light off them | [its plates and its sea](systems/plates-and-sea.md); [the sea as it is seen](systems/the-sea-seen.md) |
-| its warmth, its rain, its winds | [climate](systems/climate.md) |
-| its rivers, its lakes, its valleys, its old shores | [water and rivers](systems/water-and-rivers.md) |
+| its warmth, its rain, its winds; its rivers, its lakes, its valleys, its old shores | [climate](systems/climate.md); [water and rivers](systems/water-and-rivers.md) |
 | where the gate stands, what biome it is there | [the gate's place](systems/the-gates-place.md) |
 | which pieces are drawn, how fine | [the land's pieces](systems/the-lands-pieces.md) |
 | how a piece is made, its finer relief kept; the land seen from afar, baked once a square and read at a pixel's size | [the land on the card](systems/the-land-on-the-card.md); [the land baked for afar](systems/the-land-baked-for-afar.md) |
@@ -82,18 +85,16 @@ In brackets, what holds it; "read" means nobody but the one who reads the change
 | where one is over a world, what the shaders are told | [a moment](systems/a-moment.md) |
 | the northern lights, the ground's textures, an air's tables | [a world on the card](systems/a-world-on-the-card.md) |
 | flying over a world, walking on it, `--world`; how long a world takes to load, what of it is kept on disk | [a world flown over](systems/a-world-flown-over.md); [a world's load](systems/a-worlds-load.md) |
-| the sky, the air | [sky and air](systems/sky-and-air.md) |
+| the sky, the air; how light goes through an air, an aurora | [sky and air](systems/sky-and-air.md); [the air's light](systems/the-airs-light.md) |
 | a number, a table of tones | [a number](recipes/a-number.md) |
 | a shader, a program, what compiles slowly | [programs and shaders](systems/programs-and-shaders.md), [a shader module](recipes/a-shader-module.md) |
 | numbers or a list that change each frame; something made by place and kept | [their recipe](recipes/a-list-each-frame.md); [its](recipes/something-kept-by-place.md), [caches](systems/caches.md) |
 | something away from how today's game has it | [leaving today's game](recipes/leaving-todays-game.md) |
 | the order of passes, what they share | [the frame list](systems/frame-list.md) |
-| what is on the card, a lost card | [memory on the card](systems/memory-on-the-card.md) |
-| what the renderer is told | [the packet](systems/packet.md) |
-| a place, a frame, the planet's cube | [positions and frames](systems/positions-and-frames.md) |
+| what is on the card, a lost card; what the renderer is told | [memory on the card](systems/memory-on-the-card.md); [the packet](systems/packet.md) |
+| a place, a frame, the planet's cube; what a seed draws, a sum | [positions and frames](systems/positions-and-frames.md); [streams and sums](systems/streams-and-sums.md), [numbers](systems/numbers.md) |
 | what a seed is: its biome, air, year, rock, history | [a seed's world](systems/a-seeds-world.md) |
 | the sky's, the light's and the seasons' numbers, how the eye opens | [a sky at an hour](systems/a-sky-at-an-hour.md) |
-| how light goes through an air, an aurora | [the air's light](systems/the-airs-light.md) |
 | the night's stars, the Milky Way | [the galaxy's sky](systems/the-galaxys-sky.md) |
 | another planet of a system, a moon, as a world | [other worlds](systems/other-worlds.md) |
 | what a star looks like, its colour, its flares; how a sky's suns are drawn and light it, a corona, the eye's white; stars, planets, moons, where they are, an eclipse; where a sky's bodies are, from any world | [a sun's face](systems/a-suns-face.md); [the suns in a sky](systems/the-suns-in-a-sky.md); [star systems](systems/star-systems.md); [the bodies of a sky](systems/the-bodies-of-a-sky.md) |
@@ -101,14 +102,13 @@ In brackets, what holds it; "read" means nobody but the one who reads the change
 | what a gate does, a glyph, an address | [the gates' engine](systems/the-gates-engine.md) |
 | the colour of a world's plants, rock and soil | [the land's colours](systems/the-lands-colours.md) |
 | a number every rule of land reads; a world's trees' species; one tree's wood; a world's rocks, the plants among them; what glows by night | [a world's numbers](systems/a-worlds-numbers.md); [a world's species](systems/a-worlds-species.md); [a tree grown](systems/a-tree-grown.md), [meshed](systems/a-tree-meshed.md), [drawn](systems/trees-drawn.md); [rocks made](systems/rocks-made.md), [plants made](systems/plants-made.md), [drawn](systems/things-drawn.md); [what glows by night](systems/what-glows-by-night.md) |
-| what a seed draws, a sum | [streams and sums](systems/streams-and-sums.md), [numbers](systems/numbers.md) |
 | work beside the frame; a list, an id | [jobs](systems/jobs.md), [caches](systems/caches.md); [tables and the arena](systems/tables-and-arena.md) |
 | what a late frame did; what a run leaves when it fails | [profiler](systems/profiler.md); [crash reports](systems/crash-reports.md) |
 | the window, a key, an option, a file; the game rebuilt live, opened in given conditions; used by a session while open, by orders; a ticket from a recorded video; each session's build played (the launcher); a menu, a setting, a bind, the hints, the star map, a pad; the game in a browser | [the window and the devices](systems/window-and-devices.md); [screens](systems/screens.md); [a change seen live](recipes/a-change-seen-live.md); [driving an open copy](recipes/driving-an-open-copy.md), [a ticket from a video](recipes/a-ticket-from-a-video.md), [a copy driven](systems/a-copy-driven.md); [every build tried](recipes/every-build-tried.md); [the page](systems/the-page.md) |
 | a comparison with today's game, a time | [benches and pictures](systems/benches-and-pictures.md), [a view](recipes/a-view-of-today.md) |
 | a rule of today's, to be moved; what today's rules answer; the shaders taken from today's game | [moving a rule](recipes/moving-a-rule-of-todays.md); [today's answers](systems/todays-answers.md), [one more](recipes/an-answer-of-today.md); [today's shaders](systems/todays-shaders.md) |
 | the gate's shape, the DHD's, a ring's signs; the plants that creep up them; the gate and the DHD drawn; how the wormhole opens and closes | [the gate and its DHD made](systems/the-gate-made.md); [the gate drawn](systems/the-gate-drawn.md); [the DHD drawn](systems/the-dhd-drawn.md); [the wormhole opening and closing](systems/the-wormhole-opening.md); [the gate dialled](systems/the-gate-dialled.md); [the event horizon drawn](systems/the-horizon-drawn.md); [the kawoosh drawn](systems/the-kawoosh-drawn.md); [the trip through the gate](systems/the-trip-through.md); [through the gate's water](systems/through-the-water.md); [what creeps at a gate](systems/what-creeps-at-a-gate.md); [the tunnel between two gates](systems/the-tunnel.md); [the person](systems/the-person.md); [the jumper](systems/the-jumper.md) |
-| the person one plays and the cameras on foot; the Tel'tak's model; the jumper drawn, walked aboard, its seats, its lamps; its HUD | [the person](systems/the-person.md); [the jumper](systems/the-jumper.md); [the Tel'tak's model](systems/the-teltak.md); [play](systems/play.md) (`rig`, `bob`, `aboard`, `seated`); [flying low](systems/flying-low.md); [the jumper's HUD](systems/the-jumpers-hud.md), [in space](systems/the-jumpers-hud-space.md), [places](systems/the-jumpers-hud-places.md), [its displays](systems/the-jumpers-hud-displays.md); [its marks on the land](systems/marks-on-the-land.md); [the view from outside](systems/the-outside-view.md); [the feel of its speed](systems/the-feel-of-speed.md); [its arrival](systems/the-arrival.md) |
+| the person one plays and the cameras on foot; the Tel'tak's model; the jumper drawn, walked aboard, its seats, its lamps; its HUD, the Tel'tak's; a ship's own screen, its lights by groups; the air in its rooms; another ship | [another ship](recipes/a-ship.md); [the air in a ship](systems/the-air-in-a-ship.md); [the person](systems/the-person.md); [the jumper](systems/the-jumper.md); [the Tel'tak's model](systems/the-teltak.md); [play](systems/play.md) (`rig`, `bob`, `aboard`, `seated`); [flying low](systems/flying-low.md); [the jumper's HUD](systems/the-jumpers-hud.md), [in space](systems/the-jumpers-hud-space.md), [places](systems/the-jumpers-hud-places.md), [its displays](systems/the-jumpers-hud-displays.md); [the Tel'tak's HUD](systems/the-teltaks-hud.md); [a ship's own screen](systems/the-ships-own-screen.md); [its marks on the land](systems/marks-on-the-land.md); [the view from outside](systems/the-outside-view.md); [the feel of its speed](systems/the-feel-of-speed.md); [its arrival](systems/the-arrival.md) |
 | these docs, a limit, a new system or library; a test of the card | [the docs' check](systems/docs-check.md), [a system](recipes/a-system.md); [a test against the card](recipes/a-test-against-the-card.md) |
 | the owner's overview of the project; the frame tiles: a video's frames as tiles, to find a shot of the show; the Ascended Editor, the owner's editor running the game inside; its Planet Viewer, a planet step by step as its map is made; its Model Viewer, the game's models one at a time; its Texture Viewer, a kind of ground alone, a texture proposed; its Audio Tuner, a place's sound alone; its Wormhole Viewer, the way through on a bar; its families, tried and Saved a thing at a time; its worlds loading, its window answering | [the overview](systems/the-overview.md); [the frame tiles](systems/frame-tiles.md); [the Ascended Editor](systems/the-ascended-editor.md); [the Planet Viewer](systems/the-planet-viewer.md); [the Model Viewer](systems/the-model-viewer.md); [the Texture Viewer](systems/the-texture-viewer.md), [a texture proposed](recipes/a-ground-texture-proposed.md); [the Audio Tuner](systems/the-audio-tuner.md); [the Wormhole Viewer](systems/the-wormhole-viewer.md); [its families](systems/ae-families.md); [its loading](systems/ae-loading.md) |
 

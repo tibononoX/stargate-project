@@ -125,6 +125,28 @@ fn beside(c: V3, which: f64, how: f64) -> V3 {
     }
 }
 
+/// Whether a form's flowers can close: those of petals round a heart or a throat.
+pub(super) fn folds(form: Form) -> bool {
+    matches!(form, Form::Cup | Form::Daisy | Form::Marigold | Form::Lily | Form::Tulip)
+}
+/// The most a petal's corner is told to move as its flower closes, m (draw/shaders/sown/opens.wgsl).
+pub const FOLD: f64 = 0.3;
+/// The corners from `from` on told where they go as their flower closes, in their colours' place, which a flower's are not read for: up along its `axis` over `at`, as far from there as they were.
+fn folded(m: &mut Mesh, from: usize, at: V3, axis: V3) {
+    for c in m.out[from..].chunks_exact_mut(STRIDE) {
+        let rel: V3 = core::array::from_fn(|k| c[k] - at[k]);
+        let up = rel[0] * axis[0] + rel[1] * axis[1] + rel[2] * axis[2];
+        let aside = add(rel, mul(axis, -up));
+        let far = |v: V3| v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+        let to = add(mul(aside, SHUT), mul(axis, (far(rel) - SHUT * SHUT * far(aside)).max(0.0).sqrt()));
+        for k in 0..3 {
+            c[6 + k] = round(((to[k] - rel[k]) / FOLD).clamp(-1.0, 1.0) * 127.0 + 127.0) / 255.0;
+        }
+    }
+}
+/// How much of how far out its petals were they are still when it is closed.
+const SHUT: f64 = 0.3;
+
 /// What part of its flower a card of a head is: added to how far along it a point is, two a part (draw/shaders/herbs.wgsl).
 const HEART: f64 = 2.0;
 
@@ -141,6 +163,7 @@ pub(super) fn petals(k: &Herb, (m, l): (&mut Mesh, &mut Level), at: V3, (az, siz
     };
     let side = unit(cross(axis, [sin(az), 0.0, -cos(az)]));
     let over = cross(axis, side);
+    let first = m.out.len();
     for i in 0..n {
         let a = TAU * (f64::from(i) + 0.12 * (h[0] - 0.5)) / f64::from(n);
         let out = add(mul(side, cos(a)), mul(over, sin(a)));
@@ -152,6 +175,7 @@ pub(super) fn petals(k: &Herb, (m, l): (&mut Mesh, &mut Level), at: V3, (az, siz
         let face = unit(add(mul(out, -0.4), mul(axis, 0.9)));
         card(m, pts, |_| half * long, face, [1.0; 3], own, |_| unit(add(face, [0.0, 0.5, 0.0])));
     }
+    folded(m, first, at, axis);
     if k.form == Form::Coneflower {
         // (Its heart, raised.)
         let from = m.out.len();
@@ -198,6 +222,27 @@ pub(super) fn along(k: &Herb) -> bool {
 mod tests {
     use super::*;
     use crate::flora::herbs::FORMS;
+
+    /// A tulip's and a lily's petals closed: each corner within the span a corner can be told, over the flower's foot, less far out than it was. The shaders count them in the same measure.
+    #[test]
+    fn petals_fold_up_over_their_flower() {
+        for form in [Form::Lily, Form::Tulip, Form::Coneflower] {
+            let mut m = Mesh::default();
+            let (axis, at) = ([0.0, 1.0, 0.0], [0.1, 0.5, 0.0]);
+            for (out, up) in [(0.12, 0.02), (0.05, 0.1), (0.1, -0.04)] {
+                m.tri([at, add(at, [out, up, 0.02]), add(at, [out, up, -0.02])], [[0.0, 0.0], [1.0, 1.0], [1.0, -1.0]], [1.0; 3], HEAD, None, None);
+            }
+            folded(&mut m, 0, at, axis);
+            for c in m.out.chunks_exact(STRIDE) {
+                let to: V3 = core::array::from_fn(|k| c[k] - at[k] + (c[6 + k] * 255.0 - 127.0) / 127.0 * FOLD);
+                let was = (c[0] - at[0]).hypot(c[2]);
+                assert!(to[1] > -0.004 && to[0].hypot(to[2]) < 0.35 * was + 0.006, "{form:?}: {to:?} from {was}");
+                assert!(c[6..9].iter().any(|v| *v < 0.998), "{form:?}: told as no fold");
+            }
+        }
+        let text = include_str!("../../../../draw/shaders/sown/opens.wgsl");
+        assert!(text.contains(&format!("FOLD_: f32 = {FOLD:?};")) && text.contains("(fold * 255.0 - 127.0) / 127.0"));
+    }
 
     /// Over many kinds of each form: one sort at the least, four at the most, their colours apart, each told in whole numbers a card keeps to the bit.
     #[test]

@@ -1,4 +1,6 @@
 #![allow(dead_code)]
+pub mod shared;
+
 use std::path::PathBuf;
 
 use base::bytemuck::Zeroable;

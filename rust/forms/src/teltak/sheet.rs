@@ -149,7 +149,15 @@ impl Sheet {
                 let (ta, tb) = (b[0] - a[0], b[1] - a[1]);
                 let s = [-(f * ta + g * tb), ee * ta + f * tb];
                 let l = sqrt((ee * s[0] * s[0] + 2.0 * f * s[0] * s[1] + g * s[1] * s[1]).max(1e-12));
-                [s[0] / l * wide / 2.0, s[1] / l * wide / 2.0]
+                let side = [s[0] / l * wide / 2.0, s[1] / l * wide / 2.0];
+                // (Where its squares there are far shorter than beside, as by the nose's rim: no wider than told, all the same.)
+                let there = |k: f64| {
+                    let r = [(q[0] + k * side[0]).clamp(0.0, self.long[0]), (q[1] + k * side[1]).clamp(0.0, self.long[1])];
+                    self.on(self.which(r), r, 0.0).p
+                };
+                let less = (0.6 * wide * SCALE / length(sub(there(1.0), there(-1.0))).max(1e-9)).min(1.0);
+                let less = if less < 0.5 { less / 0.6 } else { 1.0 };
+                side.map(|v| v * less)
             })
             .collect();
         let off = |i: usize, k: f64| [line[i][0] + k * sides[i][0], line[i][1] + k * sides[i][1]];

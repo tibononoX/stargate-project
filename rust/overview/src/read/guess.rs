@@ -16,10 +16,11 @@ pub fn said(words: &str) -> Option<i64> {
     let mut out = None;
     for (k, unit) in of.iter().enumerate() {
         let unit = match *unit {
-            // ("45 s", "1 min 55 s", as the turn says it; not what an apostrophe leaves.)
+            // ("45 s", "1 min 55 s", "1 h 5 min", as the turn says it; not what an apostrophe leaves.)
             "s" if word(k.checked_sub(1)).starts_with(|c: char| c.is_ascii_digit()) => 1e3,
             "seconds" => 1e3,
             "minute" | "minutes" | "min" => 6e4,
+            "h" if word(k.checked_sub(1)).starts_with(|c: char| c.is_ascii_digit()) => 36e5,
             "hour" | "hours" => 36e5,
             _ => continue,
         };
@@ -39,7 +40,11 @@ pub fn said(words: &str) -> Option<i64> {
             _ => 0.0,
         };
         let one = much.map(|n| ((n + more) * unit) as i64).filter(|ms| *ms > 0);
-        let on = of[k] == "s" && matches!(back(2), "min" | "minute" | "minutes");
+        let on = match of[k] {
+            "s" => matches!(back(2), "min" | "minute" | "minutes"),
+            "min" | "minute" | "minutes" => matches!(back(2), "h" | "hour" | "hours"),
+            _ => false,
+        };
         out = one.map(|ms| if on { out.unwrap_or(0) + ms } else { ms }).or(out);
     }
     out

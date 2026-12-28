@@ -3,7 +3,7 @@ use super::steps::{Frame, Spare};
 use super::{Cue, Did, Last, Part, Walker};
 use crate::person::feet::{BODY, Foot, Spot, come_down, even_at, foot_at_home, gait_of, lifted};
 use crate::person::recorded::{Feet, ease_from, eased_on, footed, going_from, legs_of, played, recorded_body, settles};
-use crate::person::springs::dressed;
+use crate::person::over::springs::dressed;
 use base::sums::{asin, atan2, cos, sin};
 use forms::person::math::{between, clamp, eased, hypot2, mix, most, scale, sub, turn};
 use forms::person::pose::FootAt;

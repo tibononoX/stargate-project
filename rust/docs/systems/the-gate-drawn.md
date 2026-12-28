@@ -15,6 +15,7 @@ The gate where it stands on its world, drawn as today's Play in 3D draws it (`tu
 - `draw/shaders/worn.wgsl`
 - `draw/src/worn.rs`
 - `draw/shaders/pass/gate_corners.wgsl`
+- `draw/shaders/pass/gate_early.wgsl`
 - `draw/shaders/pass/gate.wgsl`
 - `draw/shaders/pass/gateLines_corners.wgsl`
 - `draw/shaders/pass/gateLines.wgsl`
@@ -31,13 +32,15 @@ The gate where it stands on its world, drawn as today's Play in 3D draws it (`tu
 
 **Door**: `draw::gate`: `Gate` (`put`, `tell`, `count`), `Told` (`put`: a uniform laid by today's name), `Piece`, `Cuts`, `BLOCK`, `DRAWN`; `Scene::gate_cast` (its shadow into the sun's near map, or another sun's), `gate_light` (its light's block written), `small_lamps` (the list of [the small lamps](the-light-that-falls.md), in the same block), `torch_light` (the block `Torch_` written: his flashlight or the jumper's headlight, `desk/src/torch.rs`), `gate_put` (its pieces, room for its block, the waves its water throws, `gate_waves`: a scene has none till then, and its programs draw nothing), `gate_has`, `gate_told`, `lips_told` (the lips of soil round the rocks near the eye, `Mounds_`: [a world flown over](a-world-flown-over.md)). `desk::gated`: `Gated` (`new`, `of_seed`, `beat`, `doing`, `dial`: how many of its chevrons are locked and how long it stays open, for [the jumper's displays](the-jumpers-hud-displays.md), `foot`, `hand`: its DHD used by hand; `triangles`), `Doing`, `Seen`, `BALL`; `world::moment::gate_foot`: `GateFoot` (`high_at`, `high_under`: how high the land is drawn at a place, by the chart or by its way). `desk::stands`: `Flown::gate_beat` (whether it is here and in the view, how it is seen; its DHD with it). `forms::gate::told`: `draws` and `told` (the same, each draw given to a `Sink` as it comes, in a `Room` kept; `Table`) (`Now`, `Light`, `Foot`, `Counts`, `Count`, `Draw`, `Program`, `Piece`), `Lamps`, `lit_sectors`, `CHEVRON_SECTORS`, `slid_of`, `swung_of`, `light_on`, `centre_of`, `centre_for`, `Footing`, `reflects`, `seen_grey`, `LINES`, `GLASS`, `stone` (`STONES`, `PATCHES`, `WORN`, `NUMBERS`, `palette`, `shades`). `world::moment::gate_foot`: `GateFoot` (`new`, `foot`, `high_at`: the land's height at a place of the gate's chart), `foot_of`, `tones_of`, `north_of`, `GROWS`, `LEGS`.
 
-Door sum: `f54c342c`
+Door sum: `0e373ba3`
 
 ## In and out
 
 In: the gate's four pieces ([made](the-gate-made.md)); what it does now (`Doing`: its ring's turn, its locking chevron, how many are lit); the eye in its land's frame, the window, the land's light, its ground at its foot. Out: two draws of the things' pass, `gate` and `gateLines`.
 
 ## How it is built
+
+**Its depth first, then its light** (`gate_early`, `dhd_early`, `ship_early`, in the `early` pass, first of the frame's things; 2026-12-28), as the trees': the gate, the DHD and the ships are lit where theirs is the nearest depth, once a pixel. Their hidden sides, their inside and what a leaf stands before were lit too: 0.8 ms of a frame at world 3000's gate, 2 from a ship's seat. The first pass writes the depth's mark too (the gate's lines and the land go by it): a second one that marked and might leave a pixel out was run for every hidden pixel, a third dearer. What the first leaves out (`discard`) the second need not ask: the trees' and the plants' second pass no longer asks what is cut out of a leaf. A new kind of draw of theirs that writes depth goes the same way (`programs.rs` `lit_after`).
 
 **What it is told is today's, by today's names.** `forms::gate::told::draws` gives every draw call `GateWorld.draw` makes, in its order, each with every uniform its program has been told by then: nine ninths of the frame (the top one's chevron slid as it locks), their nine sides, the ring turned, nine ninths of the back; then the lines of each, those of the front left out from behind, those of the back from before, all of them past 90 m. The stone's 44 colours, its patches and its worn edges' are the owner's saved ones (`told/stone.rs`); the chevrons' lamps come on and go out by the clock (`told/lamps.rs`).
 

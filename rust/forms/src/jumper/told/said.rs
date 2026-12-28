@@ -3,20 +3,24 @@ use super::super::V3;
 use super::Table;
 
 /// How it is shown: so far over the ground, m; its cockpit's lamps lit and its aft cabin's (0 to 1); its side lamps and its dashboard apart from
-/// those (none: as the cockpit's); its dimmers, each 0 all down to 1 all up (none: all up); its engines lit; its ramp turned down so far
-/// (radians; 0 shut); its pods so much of the way out; the door between its rooms so far open; its headlight lit; its weapon bays so far out.
+/// those (none: as the cockpit's), and each group of its lamps by its place among them, where they are told apart (`sim::aboard::groups`; none: by those); its dimmers, each 0 all down to 1 all up (none: all up); its engines lit; its ramp turned down so far
+/// (radians; 0 shut); its pods so much of the way out; the door between its rooms so far open; its headlight lit; its weapon bays so far out; the
+/// Tel'tak's landing gear so far out, with the panels that go with it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Look {
     pub lift: f64,
     pub power: [f64; 2],
     pub panels: Option<[f64; 2]>,
     pub dials: Option<[f64; 3]>,
+    pub groups: Option<[f64; 6]>,
     pub drive: f64,
     pub turn: f64,
     pub pods: f64,
     pub door: f64,
     pub head: f64,
     pub weapons: f64,
+    pub gear: f64,
+    pub hood: f64,
 }
 /// The eye, on the chart: where, its right and its up.
 #[derive(Clone, Copy, Debug, PartialEq)]

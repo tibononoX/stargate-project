@@ -83,10 +83,10 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 | **GP1** | **Done** (2026-12-27). **The measure**: 200 gates as they are, each one's score by part, its cover, its sight; kept to compare | `world/src/worlds/view.rs`, `world/examples/gates/` (new) | 3 to 5 |
 | **GP2** | **Done** (2026-12-27). **Each gate turned** to the best view from where it stands | `map/place.rs` `draw`, `worlds/trodden.rs` | 3 to 4 |
 | **GP3** | **Done** (2026-12-27). **The sights drawn, the places tried** round them | `map/place.rs`, `worlds/scenes.rs` (new) | 8 to 12 |
-| **GP4** | **The near view**: woods and rises before it counted; a glade that opens towards the sight in a wood | `view.rs`, `world/src/woods.rs`, `strewn.rs` | 5 to 8 |
+| **GP4** | **Done** (2026-12-27). **The near view**: woods and rises before it counted; a glade that opens towards the sight in a wood | `view.rs`, `world/src/woods.rs`, `strewn.rs` | 5 to 8 |
 | **GP5** | **Done** (2026-12-27). **Not the same ground at each gate**: 12 level spots of the relief's pattern in place of one, by its world's seed | `map/own.rs`, `examples/flat_spot.rs` | 4 to 6 |
 | **GP6** | **The sky's sights** | `scenes.rs`, `rules/src/heavens` | 3 to 5 |
-| **GP8** | **Canyons and valleys** (the owner, 2026-12-27: "Don't forget about canyons, valleys between mountains etc, it can also be really nice spots"): on a valley's floor between its mountains, looking along it; in a canyon or on its rim | `scenes.rs`, `view.rs`, `map/place.rs`, `tiles/finest.rs` | Told once its first measure is in |
+| **GP8** | **Done** (2026-12-27). **Canyons and valleys** (the owner, 2026-12-27: "Don't forget about canyons, valleys between mountains etc, it can also be really nice spots"): on a valley's floor between its mountains, looking along it; in a canyon or on its rim | `scenes.rs`, `view.rs`, `map/place.rs`, `tiles/finest.rs` | 8 |
 | **GP7** | **Shown**: 48 arrivals before and after on one sheet, by day, straight out of the gate; the owner strikes out the dull ones, the weights set by it | A driven copy | 4 to 6 |
 
 **What GP1 and GP2 told** (2026-12-27; seeds 1 to 200, `examples/gates`; as they were: `examples/gates/as_they_were.tsv`):
@@ -115,7 +115,9 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 - **How it looks for one**: by how mountainous the map has a cell and those round it (of the map's figures the one that foretells high land best, told over 1,008 regions; how much higher the next cell stands foretells plateaus), then by the heights of the region, every 6 km, for the level places with the highest land before them.
 - Named sights are few: 3 glaciers, 2 volcanoes, one of them burning, a lake, a salt lake. 34 of the 138 stand on ice, for mountains are cold: for the owner's eye in GP7.
 - The steepest ground is 1 degree.
-- **What it costs**: 1.71 s to place a gate (timed alone, 40 worlds, one thread), for 0.28 as its seed alone draws it and some 0.75 turned (GP2): a second more, once a world. The owner, 2026-12-27: "If the placement means you have to wait 1 second more during the wormhole trip or during first loading, it's okay [...] as long as it doesn't make you wait when you're already in game". It does not: a world is placed by a job of its own (`worlds/mod.rs` `World::step`), no frame waits for it. Passing over places that look poor from afar was tried: 36 fine views in place of 70 that day, and no quicker.
+- **What it may cost** (the owner, 2026-12-27): "Placing the gate can take as much as 5 seconds it's okay", then "Yes we'll optimize later, focus on great views". So nothing is cut from the search for speed; the time is spent on more tries, for finer views.
+- **What it costs now** (GP4, GP8; timed alone, 30 worlds, one by one): half take 3.3 s or less, the mean 3.5, one in ten over 7.4, the longest 8.4. The owner, 2026-12-28: "8 seconds is okay for now, we'll optimize later". To try then, first telling where the time goes (not told yet): `trodden.rs` `drawn_at` makes the squares under a gate one after another where the crew could make them at once, and `hollows` has its squares made again by `under`.
+- **What it cost with GP3**: 1.71 s to place a gate (timed alone, 40 worlds, one thread), for 0.28 as its seed alone draws it and some 0.75 turned (GP2): a second more, once a world. The owner, 2026-12-27: "If the placement means you have to wait 1 second more during the wormhole trip or during first loading, it's okay [...] as long as it doesn't make you wait when you're already in game". It does not: a world is placed by a job of its own (`worlds/mod.rs` `World::step`), no frame waits for it. Passing over places that look poor from afar was tried: 36 fine views in place of 70 that day, and no quicker.
 - Learnt: a square costs some 50 ms, so the far land is read by squares of 400 km; the small land round a gate turns with it, so it must be open **before** the gate, not anywhere round it; a score is looked at in the game before it is worked for.
 
 **The last look** (2026-12-27, in an open copy, on the lakes' new shores, RW6): nine arrivals, five of them by water (worlds 46, 149, 56, 33, 180): every gate stands dry, on level ground. Worlds 14, 120, 36 and 12 come out before great slopes, 180 before a lake under hills; 46, 149 and 33 are wide flat country with a line of water far off, 56 an ice field with a low rise: among the plain ones still, for GP8 and GP7.
@@ -129,7 +131,31 @@ Marks: **[C]** read in the code or counted from its kept answers (paths from `ru
 
 And a canyon is no sight by its name (`view.rs` `is_it`), rightly from the plain, where one sees nothing of it: from its floor its walls are high land like any other, from its rim the ground falls away. There are few: 18 on seven of the worlds counted by [plan 25](25-erosion/03-the-steps.md); their walls are being given [their stone](20-the-ground/41-cliffs.md) (C3).
 
-First the measure: on so many worlds, how many valleys and canyons have ground under 1 degree on their floors, and what is seen from there. A wall that stands too near closes the view: along the valley is the way to look.
+**What the measure told** (2026-12-27, 40 worlds): on a valley's floor, as on its rim, 2 to 4 places in 100 are level by the ground as it is drawn, in four valleys of ten at least one of 40 tried; what refused them all was the guess by the small land's worst. The rivers' own lines were no help: kilometres off, for a map's own places had not been put back
+where its land is drawn. **That was a fault of the sights too**: lakes, peaks, glaciers, canyons, deltas, and the names of rivers and ranges on the jumper's glass, all told up to some 30 km from where they are. Mended at its root (`map/ways.rs` `laid`), held by a test: 11 lakes of 11 in water, half of the rivers' points on the river itself.
+
+**Asked next** (the owner, 2026-12-27, to Tool - Merging): "Maybe jungles and forests have lost too many gates yes, and also jungle or dense forest spawn can also be considered as a great sight / For world 3000 keep it in jungle like was (and lock world 3000 as a dev world anyway)". So:
+
+- World 3000's gate is held in its jungle, on the nearest level ground to where it stood (`worlds/held.rs`), whatever the rules or the land become. We read the lock as its gate's alone.
+- A jungle or a dense forest is a sight of its own (`scenes.rs` `WOODED_ONES`): some of the gates that ask for a sight have one, where their world has any, a glade always open before them.
+
+**Built** (`worlds/hollows.rs`, `scenes.rs` `among_the_high`): the finest squares of the mountains read for their valleys and their drops. The 200 gates told again, GP4 with them:
+
+| The 138 gates whose seeds ask for a sight | A quarter under | Half under | A quarter over | 3.5 and more | Nothing over 3 degrees |
+|---|---|---|---|---|---|
+| GP3, GP5 | 2.22 | 3.49 | 4.89 | 68 | 42 |
+| With valleys, drops, glades and the sights where they are (GP4, GP8) | 2.66 | 4.30 | 5.62 | **81** | 27 |
+
+| Then more tried, the best five places turned before one is taken, woods as sights; on the land worn to its rivers | 2.59 | 4.71 | 5.89 | **89** | 31 |
+
+- 76 of the 200 stand in a jungle, a forest or a taiga (58 before the land was worn, 44 before this plan). A wood's glade is marked low for being shut in, though it is one of the sights asked for.
+- **Learnt**: a place was chosen by its finest way out, then turned to one whose ground is level: worlds 17, 76 and 84 lost half their mark so. The best five are now turned each, and the one that shows the most so stands.
+- **Learnt**: more tries at random made as many gates worse as better; reading 16 squares of mountains for their valleys and drops (cheap), and going to the best ten alone, is what paid.
+- A third of the gates drawn for a sight still have under 3.5: woods, and worlds with little high land.
+- **Looked at** in the game (2026-12-27): world 75 comes out in a meadow between two great cliffs, 164 before red cliffs under snow, 124 in a valley of ice, 134 before a volcano, 133 in a red forest before a lake; 37, 47 and 56 in glades, 3000 deep in its jungle; plain still: 153 (dunes), 155 (tundra), 38.
+- Not tried: the browser's version, how long it takes there.
+
+**For GP6** (the sky's sights): `scenes.rs` `chosen` draws what a gate is before, `trodden.rs` `turned` weighs a way by what the land shows (`score`) and the sun on it (`SUNLIT`): a planet, a ring or a sun that stands still in the sky is one more part there, told by its way and its height over the skyline (`view.rs` `Panorama::view`), only on worlds where it does not move.
 
 Scripts and tables: `F:/devWeb/stargate-build/wormhole/gates` (`gp3e.sh` builds and tells, `time.sh` times).
 

@@ -338,7 +338,7 @@ fn banksAt(w: Water_, base_in: f32, from_: f32) -> vec4f {
     }
     let bank: f32 = bankOf(W) / 0.35;
     let off: f32 = abs(r.x) - bedOf(W, w.threads[i]) - bank;
-    base = min(base, high + held * (1.0 - smoothstep(0.0, max(max(450.0, 2.0 * W), min(1900.0, 1.3 * (high + from_ - r.z))), off)) * min(0.0, r.z - from_ - high));
+    base = min(base, high + held * (1.0 - smoothstep(0.0, max(max(450.0, 2.0 * W), min(min(1900.0, reaches_()), 1.3 * (high + from_ - r.z))), off)) * min(0.0, r.z - from_ - high));
     rises = min(rises, 1.0 - held * (1.0 - smoothstep(vec2f(0.0), vec2f(800.0, 120.0) + vec2f(2.0, 1.0) * W, vec2f(off))));
   }
   base = laidUp_(w, base, from_);

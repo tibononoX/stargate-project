@@ -16,7 +16,7 @@ const OUT: f64 = 0.6;
 /// What a program draws: the points over the sun's disc (sunseen.rs) as points; triangles, in a strip or not.
 pub fn topology(base: &str, strip: bool) -> wgpu::PrimitiveTopology {
     match (base, strip) {
-        ("sunseen", _) => wgpu::PrimitiveTopology::PointList,
+        ("sunseen" | "dotted", _) => wgpu::PrimitiveTopology::PointList,
         ("solidEdges", _) => wgpu::PrimitiveTopology::LineList,
         (_, true) => wgpu::PrimitiveTopology::TriangleStrip,
         _ => wgpu::PrimitiveTopology::TriangleList,

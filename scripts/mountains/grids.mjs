@@ -1,4 +1,4 @@
-// The planets' heights as grids to measure (measures.mjs): the game's worlds, from what rust/world/examples/heights.rs wrote of them, and the real
+// The planets' heights as grids to measure (measures.mjs): the game's worlds, from what rust/world/examples/heights/main.rs wrote of them, and the real
 // Earth, from what scripts/earth/fetch.mjs brought.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

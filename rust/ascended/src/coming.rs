@@ -33,7 +33,7 @@ impl With<'_> {
     fn begun(&self, which: world::worlds::Which, size: [u32; 2], hour: Option<f64>) -> Result<Maker, String> {
         let mut told = self.told.clone();
         told.from.hour = hour.or(told.from.hour);
-        Maker::new(self.pool.clone(), self.card, (&told, self.root), which, (size, self.format))
+        Maker::new(self.pool.clone(), self.card, (&told, self.root), (which, told.from.who), (size, self.format))
     }
     /// The view of a world made: its land, its trees and its light waited for behind the loading screen, as a world opened in place's.
     pub fn view(&self, made: Maker, orbit: Option<crate::orbit::Aim>) -> Result<View, String> {

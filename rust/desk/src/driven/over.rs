@@ -46,6 +46,12 @@ impl Over {
             Order::World(which) if first && !f.open(*which, None, pool) => wrong("no such world, or no room for it now"),
             Order::World(_) if f.loading().is_some() => Poll::Pending,
             Order::World(_) => done(),
+            Order::Respawn => {
+                if first {
+                    f.respawn();
+                }
+                if first || f.loading().is_some() { Poll::Pending } else { done() }
+            }
             Order::Go(on, high) if f.seated => {
                 let place = f.over.place();
                 let up = place.globe.from_map(world::other_world::way_on_planet(place.mapped.facts.seed, on[0], on[1]));
@@ -130,6 +136,10 @@ impl Over {
             out += &format!(", at {lat:.4},{lon:.4}, {high:.1} m over the ground");
         }
         out += &super::round::told(f, caught);
+        if all {
+            let room = f.over.light.room.filter(|r| r.share > 0.0).map_or(String::new(), |r| format!("; in a cabin, {:.0} % of what it sees", 100.0 * r.share));
+            out += &format!("\nthe eye: open {:.2} times as by day{room}", f.over.light.open()[0]);
+        }
         // (Seen nowhere else till the ground is painted with them: rust-plan/26, T3.)
         if let Some(t) = f.tracks.on(&f.over.place().mapped.facts.which).filter(|_| all) {
             let r = f.over.radius();

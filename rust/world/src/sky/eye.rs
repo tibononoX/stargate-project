@@ -82,10 +82,12 @@ pub struct Read {
     pub sky: f64,
     pub below: f64,
 }
-/// A room the eye is in: how much of what it sees is the room; its lamps, lux; the share of the day its openings let in; whether its lamps are on their way up.
+/// A room the eye is in: how much of what it sees is the room, to close for it where it is brighter than outside, and to open for it where it is darker
+/// (`opens`: less by a window one looks out of); its lamps, lux; the share of the day its openings let in; whether its lamps are on their way up.
 #[derive(Clone, Copy, Debug)]
 pub struct Room {
     pub share: f64,
+    pub opens: f64,
     pub lux: f64,
     pub day: f64,
     pub lighting: bool,
@@ -138,7 +140,7 @@ impl Sky {
             let day = if space { m.star * h.sun.light * h.left_there() } else { m.land_lit };
             let walls = (self.exposure * 0.25 * (room.lux / SUN_CD + room.day * day)) / PI;
             let inside = eye_for(&Metered { sky: walls, land: walls, ..Metered::default() }, 0.0, cd);
-            open = exp(log(open) + (log(inside) - log(open)) * room.share);
+            open = exp(log(open) + (log(inside) - log(open)) * if inside > open { room.opens } else { room.share });
         }
         let dark = eye_for(&Metered::default(), eye.high, cd);
         let stars = pow(((STARS_IN_SPACE * dark) / open).max(1.0), smooth(STARS_RISE[0], STARS_RISE[1], eye.high));

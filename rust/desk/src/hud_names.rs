@@ -166,9 +166,9 @@ impl Names {
     fn found(&self, p: &Painter, h: &Here<'_>, line: usize, (taken, opened): (&Taken, &[[f64; 4]])) -> Option<Laid> {
         let (seen, half) = (self.seen(h, line, 0..POINTS), self.half(p, line));
         // (Nearest first, so that what costs is asked of few: one is taken as soon as it does.)
-        let mut near = [(f64::INFINITY, 0); POINTS / EVERY + 1];
+        let (mut near, middle) = ([(f64::INFINITY, 0); POINTS / EVERY + 1], h.glass.lens.looked());
         for (n, at) in near.iter_mut().zip((0..self.lines[line].along.len()).step_by(EVERY)) {
-            let from_middle = |w: P2| (w[0] - 0.5 * h.glass.lens.size[0]).hypot(w[1] - 0.5 * h.glass.lens.size[1]);
+            let from_middle = |w: P2| (w[0] - middle[0]).hypot(w[1] - middle[1]);
             *n = (seen[at].map_or(f64::INFINITY, from_middle), at);
         }
         near.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
@@ -293,7 +293,8 @@ fn free(p: &Painter, h: &Here<'_>, c: &Curve, (taken, by): (&Taken, f64), opened
 fn word(p: &mut Painter, h: &Here<'_>, (l, c): (&Line, &Curve), much: f64) {
     let lens = h.glass.lens;
     let faint = |w: P2| {
-        let off = ((w[0] - 0.5 * lens.size[0]).hypot(w[1] - 0.5 * lens.size[1]) / lens.focal).atan();
+        let e = lens.at(w);
+        let off = e[0].hypot(e[1]).atan2(e[2]);
         (MIDDLE + (1.0 - MIDDLE) * smooth(0.3 * OFF, OFF, off)) as f32
     };
     let raised = p.cap(LARGE) * if l.of == Of::River { 0.7 } else { -0.5 };

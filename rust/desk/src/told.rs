@@ -171,6 +171,8 @@ pub struct Told {
     pub open: Option<ui::Shown>,
     /// What it started from, put to work once its world is open.
     pub resumed: Option<crate::resume::Resume>,
+    /// The world and the moment told before that was read, which Respawn begins again from (`anew.rs`).
+    pub home: Option<(Which, crate::start::From)>,
     /// A spot read off a picture (`--spot`), and a run's second (`--from-run`).
     pub spot: Option<crate::spot::Spot>,
     pub run: Option<String>,
@@ -225,8 +227,8 @@ impl By {
             "--fxc" => &mut self.fxc,
             "--by-text" => &mut self.text,
             "--unchecked" => &mut self.unchecked,
-            // (The game's own since 2026-12-25: it says nothing any more.)
-            "--new-light" | "--new-suns" => return true,
+            // (The game's own since 2026-12-25, the last since 2026-12-28: they say nothing any more.)
+            "--new-light" | "--new-suns" | "--new-body" => return true,
             _ => return false,
         } = true;
         true

@@ -62,14 +62,14 @@ pub fn lit(j: &Jumper) -> Lit {
     });
     let pods = j.pods.iter().map(|p| (PODS + if p.side > 0.0 { 0 } else { POD_KINDS } + p.part as usize, &p.data[..]));
     for (part, data) in [(HULL, &hull[..]), (GLASS, &j.glass[..]), (RAMP, &j.ramp[..])].into_iter().chain(pods) {
-        laid(&mut l, part, data);
+        laid(&mut l, part, data, least(part));
     }
     l
 }
 
-/// A part's triangles and its edges, after the others'.
-fn laid(l: &mut Lit, part: usize, data: &[f32]) {
-    let ([least_face, least_edge], mut seen, mut edges) = (least(part), HashMap::<Bits, u32>::new(), Vec::<Edge>::new());
+/// A part's triangles and its edges, after the others', none of the least ones (m², m).
+pub(crate) fn laid(l: &mut Lit, part: usize, data: &[f32], [least_face, least_edge]: [f64; 2]) {
+    let (mut seen, mut edges) = (HashMap::<Bits, u32>::new(), Vec::<Edge>::new());
     let mut by = HashMap::<[Cube; 2], usize>::new();
     for t in data.chunks_exact(3 * STRIDE) {
         let p = [0, 1, 2].map(|k| at(&t[k * STRIDE..]));

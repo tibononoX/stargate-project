@@ -2,6 +2,7 @@
 //! uses: falls, falls/lamps, falls/shade, falls/suns, made/blocks, made/flora, made/globe, relief, worn
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   // Engraved: the stone under it darker; a worn edge: paler.
   let cover: f32 = v_how_gateLines.y * clamp(v_half + 0.5 - abs(v_off), 0.0, 1.0);
   let pale: bool = v_how_gateLines.x > 1.0;
