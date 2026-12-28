@@ -85,7 +85,7 @@ impl Driving {
             all.push((which, Screen::default()));
             all.len() - 1
         });
-        all[k].1.read(ctx, full);
+        all[k].1.read_of(Out::viewport_of(which), ctx, full);
     }
     /// A frame about to be shown, the view at `view` in it: its picture kept, if an order asked for it.
     pub fn shown(&mut self, card: &desk::card::Card, picture: &wgpu::Texture, view: Option<[u32; 4]>, out: &[Out]) {

@@ -135,6 +135,10 @@ impl Screen {
     }
     /// What the pass just run showed, `full` its output, before its shapes are taken from it.
     pub fn read(&mut self, ctx: &Context, full: &FullOutput) {
+        self.read_of(ViewportId::ROOT, ctx, full);
+    }
+    /// The same of a window of its own under it.
+    pub fn read_of(&mut self, window: ViewportId, ctx: &Context, full: &FullOutput) {
         self.clear();
         let ppp = full.pixels_per_point;
         for s in &full.shapes {
@@ -142,7 +146,7 @@ impl Screen {
         }
         let Some(tree) = &full.platform_output.accesskit_update else { return };
         // (Where each can be reached: its own rectangle cut by its lists', and the layer over that place its own.)
-        let reached: HashMap<NodeId, (Rect, egui::LayerId)> = ctx.viewport_for(ViewportId::ROOT, |v| {
+        let reached: HashMap<NodeId, (Rect, egui::LayerId)> = ctx.viewport_for(window, |v| {
             let all = v.prev_pass.widgets.layers().flat_map(|(_, w)| w);
             all.map(|w| (w.id.accesskit_id(), (w.interact_rect, w.layer_id))).collect()
         });
@@ -159,7 +163,9 @@ impl Screen {
                 _ => String::new(),
             };
             let at = reached.get(id).filter(|(r, _)| r.is_positive()).and_then(|(r, layer)| {
-                let over = ctx.layer_id_at(r.center());
+                // (egui says it of the main window alone, out of a pass: in another, the highest of its layers with something there.)
+                let there = || reached.values().filter(|(o, _)| o.contains(r.center())).map(|(_, l)| *l).max_by_key(|l| (l.order, l == layer));
+                let over = if window == ViewportId::ROOT { ctx.layer_id_at(r.center()) } else { there() };
                 (over.is_none() || over == Some(*layer)).then(|| px(*r, ppp))
             });
             // (Out of sight, nothing of its row is drawn: its labels say it all the same.)
@@ -358,6 +364,7 @@ mod tests {
     use egui::{Event, PointerButton, Pos2, RawInput, pos2, vec2};
 
     struct Page {
+        window: ViewportId,
         ctx: Context,
         ticked: bool,
         far: f32,
@@ -368,16 +375,19 @@ mod tests {
     }
     impl Page {
         fn new() -> Page {
+            Page::of(ViewportId::ROOT)
+        }
+        fn of(window: ViewportId) -> Page {
             let ctx = Context::default();
             crate::look::set(&ctx);
             asked(&ctx);
-            let mut p = Page { ctx, ticked: false, far: 2.0, wide: 5.0, chosen: 0, pressed: 0, screen: Screen::default() };
+            let mut p = Page { ctx, window, ticked: false, far: 2.0, wide: 5.0, chosen: 0, pressed: 0, screen: Screen::default() };
             p.pass(vec![]);
             p.pass(vec![]);
             p
         }
         fn pass(&mut self, events: Vec<Event>) {
-            let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(700.0, 400.0))), events, focused: true, ..Default::default() };
+            let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(700.0, 400.0))), events, focused: true, viewport_id: self.window, ..Default::default() };
             let ctx = self.ctx.clone();
             let full = ctx.run_ui(raw, |ui| {
                 ui.checkbox(&mut self.ticked, "Its grass");
@@ -411,7 +421,7 @@ mod tests {
                     }
                 });
             });
-            self.screen.read(&ctx, &full);
+            self.screen.read_of(self.window, &ctx, &full);
         }
         fn click(&mut self, name: &str, nth: Option<usize>) {
             let [x, y] = self.screen.named(name, nth).unwrap_or_else(|e| panic!("{e}\n{}", self.screen.told(false))).middle().expect("reached");
@@ -431,6 +441,15 @@ mod tests {
         p.click("its GRASS", None);
         assert!(p.ticked && p.screen.told(false).contains("checkbox \"Its grass\" = on"), "{}", p.screen.told(false));
         assert!(p.screen.says("height") && !p.screen.says("depth") && p.screen.named("No such", None).is_err());
+    }
+
+    #[test]
+    fn what_a_window_of_its_own_holds_is_reached() {
+        let mut p = Page::of(ViewportId::from_hash_of("out"));
+        p.click("Its grass", None);
+        p.click("Page", None);
+        p.click("Cacti", None);
+        assert!(p.ticked && p.chosen == 1, "{}", p.screen.told(false));
     }
 
     #[test]
