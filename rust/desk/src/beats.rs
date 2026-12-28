@@ -219,9 +219,9 @@ impl Flown {
             self.controls.throttle_set(ship.goes_on());
         }
     }
-    /// Sat in the nearest jumper's pilot's seat, wherever one is, or in the ship one sits in already: for what is tried without walking to it.
+    /// Sat in the nearest jumper's pilot's seat, wherever one is: for what is tried without walking to it.
     pub fn sit(&mut self) {
-        if let Some(id) = self.vessel(sim::craft::ALL[0]).map(|v| v.0.id).filter(|_| !self.seated) {
+        if let Some(id) = self.vessel(sim::craft::ALL[0]).map(|v| v.0.id) {
             self.takes(id);
         }
         self.seated = self.ship.is_some();

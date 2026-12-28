@@ -34,4 +34,6 @@ So the cabin door shut is what keeps the cockpit's air: the first thing a player
 4. **Felt**: drawn towards the opening while it empties; the mist that forms in air so suddenly thin.
 5. **Later, the owner's to decide**: what one breathes. Too little oxygen, too much of another gas, too little pressure: the sight narrows, then one falls. How long one stays awake by the pressure, from a source named then; what dying does in the game (taken up again at the gate, in the ship) is a choice to be made first.
 
+What step 3 needs: each room's air is `Boarding::airs` (`Held::rooms`, `Gas::hpa`; what goes through each opening, `goes`), its rooms' names and which openings it has `Plan::airs`; the map is `rust/desk/src/displays/deck.rs`, the "again" before a door is in the same list.
+
 Steps 1 and 2 are the groundwork and stand by themselves. Nothing changes for one who keeps the doors shut.

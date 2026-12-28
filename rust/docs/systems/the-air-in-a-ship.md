@@ -49,4 +49,4 @@ Some tens of sums a beat a ship; no memory asked for. Not timed.
 
 ## State
 
-Written on 2026-12-28: the rule and what is heard. Nothing of it is seen or felt yet, and no one breathes it.
+Written on 2026-12-28: the rule and what is heard, tried in space in both ships (the hatch open: that room empty in a second or two, the one behind a shut door as it was; shut again, half its air back in ten seconds). Nothing of it is seen or felt yet, and no one breathes it.
