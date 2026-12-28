@@ -28,7 +28,10 @@ fn a_land_that_nobody_sees_comes_whole_at_once() {
 /// 12 km up until 2026-12-24).
 #[test]
 fn the_ground_seen_from_high_up_has_all_its_pages() {
-    assert!(comes_whole(12_000.0, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 40) > 0, "none of it drawn");
+    // (And from 40 and 60 km, where over half of the land read a coarser page than its own: ticket 109.)
+    for high in [12_000.0, 40_000.0, 60_000.0] {
+        assert!(comes_whole(high, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 40) > 0, "none of it drawn");
+    }
 }
 /// While some of what is seen has not come, or still turns into its own shape, walls hang from its edges; once all has, none
 /// (ticket 162: black cracks across a moon just turned to).
