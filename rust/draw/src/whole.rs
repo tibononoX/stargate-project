@@ -86,6 +86,12 @@ impl Scene {
     pub fn rings_kept(&self) -> std::ops::Range<usize> {
         self.whole.as_ref().and_then(|w| w.rings.as_ref()).map_or(0..0, rings::Rings::kept)
     }
+    /// How open to the sky the ground of each of those kept is on the mean, as the card measured it last, waited for: for tests.
+    pub fn rings_meant(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<Vec<f32>, String> {
+        let b = self.data.buffers.get(rings::MEANT).ok_or("its rings are not made")?;
+        let by_layer = rings::means_read(device, queue, b)?;
+        Ok(self.rings_kept().map(|k| by_layer[k % rings::RINGS]).collect())
+    }
     /// How many tiles of the near ground's rings were painted so far: for timings.
     pub fn tiles_painted(&self) -> usize {
         self.whole.as_ref().and_then(|w| w.rings.as_ref()).map_or(0, |r| r.painted)
@@ -204,7 +210,8 @@ impl Scene {
             && let Some(rings) = &mut w.rings
         {
             let (data, triangles) = (&self.data, (self.given.index.len() / 2) as u32);
-            let by = rings::By { queue, programs: &self.programs, shared: &self.groups.shared, data };
+            let mean = self.groups.own.get("ring_mean").map(|g| &g.0);
+            let by = rings::By { queue, programs: &self.programs, shared: &self.groups.shared, mean, data };
             self.land_under.seen(m.frame.u_eyeFrame.map(|a| [a.v.x, a.v.y, a.v.z]), rings.reaches());
             let over = rings::Over { high: w.over.0, pixel: w.over.1 };
             rings.beat(&by, encoder, ([f64::from(m.frame.u_eyeAt.x), f64::from(m.frame.u_eyeAt.z)], self.land_whole, self.land_clear), over, &self.land_under, |p, runs| {

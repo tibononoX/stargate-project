@@ -9,12 +9,14 @@ use forms::jumper::solid::plate::Now;
 use forms::jumper::solid::{ShipSolid, clear_for, swept_by};
 use forms::jumper::told::{Parked, into_ship};
 
-/// What is used: its ramp, its door, a place to sit (its number in `seated::places`).
+/// What is used: its ramp, its door, a place to sit (its number in `seated::places`); where a ship has them (`craft::Rooms::start`), the hood over what it is started by, and that.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ShipPart {
     Ramp,
     Door,
     Place(usize),
+    Hood,
+    Starter,
 }
 /// A box of its own frame: across, up, along, from its lowest corner to its highest.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -69,7 +71,7 @@ pub fn looked_within(solid: &ShipSolid, now: &Now, p: &Parked, (eye, way, head):
         let others = match part {
             ShipPart::Door => &now.ramp,
             ShipPart::Ramp => &now.door,
-            ShipPart::Place(_) => &now.moving,
+            ShipPart::Place(_) | ShipPart::Hood | ShipPart::Starter => &now.moving,
         };
         if clear_for(solid, others, from, to, at + 0.05, 0.0) < at - 0.05 {
             continue;
@@ -85,6 +87,7 @@ pub fn looked_within(solid: &ShipSolid, now: &Now, p: &Parked, (eye, way, head):
 pub fn does_to(part: ShipPart, [ramp, door]: [f64; 2]) -> &'static str {
     match part {
         ShipPart::Place(k) => places().get(k).map_or("", |p| p.name),
+        ShipPart::Hood | ShipPart::Starter => "",
         ShipPart::Ramp => {
             if ramp > 0.0 {
                 "Raise the ramp"
@@ -125,7 +128,7 @@ pub fn in_its_way(part: ShipPart, solid: &ShipSolid, p: &Parked, him: [f64; 2]) 
     let [x, _, z] = into_ship(p, [him[0], 0.0, him[1]], false);
     let r = 0.3;
     match part {
-        ShipPart::Place(_) => false,
+        ShipPart::Place(_) | ShipPart::Hood | ShipPart::Starter => false,
         ShipPart::Ramp => {
             let s = swept_by(solid);
             x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < hinge()[1] + r

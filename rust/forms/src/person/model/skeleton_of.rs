@@ -46,6 +46,11 @@ pub(super) fn skeleton_of(glb: &Glb, joints: &[usize], places: &[Place]) -> Resu
         let by = if extra.is_some() { None } else { bone_of(&name) };
         nodes.push(ModelNode { name, parent: parent_of(*j), at: places[*j].at, by, extra });
     }
+    let (offsets, made, size) = stands(&nodes)?;
+    Ok((offsets, made, size, nodes))
+}
+/// What the skeleton is of these joints: each bone's place from its parent's, standing straight, arms down; its turn from that to the pose they are in; how long his legs are, in the average man's.
+pub(in crate::person) fn stands(nodes: &[ModelNode]) -> Result<([V3; BONES], [Quat; BONES], f64), String> {
     let found: Vec<Option<V3>> = (0..BONES).map(|b| nodes.iter().find(|n| n.by == Some(b)).map(|n| n.at)).collect();
     let need = [bone::HIPS, bone::HEAD].into_iter().chain((0..2).flat_map(|s| NEED.map(|b| sided(b, s))));
     let missing: Vec<String> = need.filter(|b| found[*b].is_none()).map(bone_name).collect();
@@ -71,5 +76,5 @@ pub(super) fn skeleton_of(glb: &Glb, joints: &[usize], places: &[Place]) -> Resu
         };
     }
     let offsets = std::array::from_fn(|b| parent(b).map_or(at[b], |up| turn(undo(made[up]), sub(at[b], at[up]))));
-    Ok((offsets, made, size, nodes))
+    Ok((offsets, made, size))
 }

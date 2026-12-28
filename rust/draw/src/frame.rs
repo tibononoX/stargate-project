@@ -103,9 +103,14 @@ impl Scene {
         let now = match FRAME[k].when {
             When::Climbing => self.climbed && self.given.kind != "airless",
             When::Clouded => self.clouds.drawn(),
+            When::Dotted => self.dots_told() > 0,
             When::Always | When::Shown => true,
         };
         self.runs[lane][k] && now && (!self.covered || FRAME[k].when == When::Shown)
+    }
+    /// How many far trees it sees as dots: none till they have their pictures, and with them room for what each is told (`dotted.rs`).
+    fn dots_told(&self) -> u32 {
+        if self.pictured.is_some() { self.trees.told() } else { 0 }
     }
     /// Whether it lacks a program its next frame is drawn with: `draw` would draw nothing of it.
     pub fn lacks(&self, screen: bool) -> bool {
@@ -120,6 +125,7 @@ impl Scene {
         // (The jumper's hologram's own picture first, if it was told: the HUD's pass lays it.)
         self.holo_drawn(encoder, times.as_deref_mut());
         self.solids_drawn(encoder, times.as_deref_mut());
+        self.cutaway_drawn(encoder, times.as_deref_mut());
         for (k, pass) in FRAME.iter().enumerate() {
             if !self.passes(screen.is_some(), k) {
                 continue;
@@ -198,6 +204,7 @@ impl Scene {
             let layers: &[wgpu::TextureView] = match r {
                 Res::Packed => &self.pictures.layers,
                 Res::FarAir => &self.data.airs,
+                Res::Dotted => &self.data.dotted,
                 _ => &[],
             };
             if !layers.is_empty() {
@@ -227,8 +234,8 @@ impl Scene {
             p.set_bind_group(0, sky, &[]);
         }
         // (One drawn beside another's: only where it shows. The view is kept upside down till it is shown, `show.wgsl`: its rows from the window's
-        // foot. The air's picture is no part of the window.)
-        if let Some([left, top, wide, tall]) = self.part.filter(|_| self.beside_only && pass.when != When::Climbing) {
+        // foot. The air's picture is no part of the window, nor is what the far trees are told.)
+        if let Some([left, top, wide, tall]) = self.part.filter(|_| self.beside_only && !matches!(pass.when, When::Climbing | When::Dotted)) {
             p.set_scissor_rect(left, self.pictures.size[1] - top - tall, wide, tall);
         }
         // (A layer hidden draws nothing: its pass is begun and ended all the same.)
@@ -237,6 +244,13 @@ impl Scene {
         }
     }
 
+    /// The ships there are. (In the gate's water, the one he is in is marked as he is; past it, none of the others is seen.)
+    fn ships_drawn(&self, p: &mut wgpu::RenderPass<'_>, base: &'static str) {
+        for s in core::iter::once(&self.ship).chain(&self.moored).filter(|s| s.goes_with_him() || !self.through.alone) {
+            p.set_stencil_reference(if self.through.aboard && s.goes_with_him() { OF_HIM } else { 0 });
+            s.draw(p, base);
+        }
+    }
     fn drawn(&self, p: &mut wgpu::RenderPass<'_>, base: &'static str) {
         match base {
             "pack" => {
@@ -275,14 +289,14 @@ impl Scene {
                     self.trees.draw_far(p);
                 }
             }
-            "gate" if self.with(p, base, None).is_some() => {
+            "gate" | "gate_early" if self.with(p, base, None).is_some() => {
                 p.set_stencil_reference(OF_THE_GATE);
                 self.gate.draw(p);
             }
-            "dhd" | "person" | "ship" | "shipGlass" | "shipGlow" => match self.with(p, base, None) {
-                Some(_) if base == "dhd" => self.dhd.draw(p),
+            "dhd" | "dhd_early" | "person" | "ship" | "ship_early" | "shipGlass" | "shipGlow" => match self.with(p, base, None) {
+                Some(_) if matches!(base, "dhd" | "dhd_early") => self.dhd.draw(p),
                 Some(_) if base == "person" => self.person.draw(p),
-                Some(_) => [&self.ship, &self.stands].into_iter().for_each(|s| s.draw(p, base)),
+                Some(_) => self.ships_drawn(p, base),
                 None => {}
             },
             "sheet" | "sheetdeep" => {
@@ -299,7 +313,7 @@ impl Scene {
                 p.set_stencil_reference(0);
                 self.gate.cut(p);
             }
-            "gate" | "gateLines" | "under" => {}
+            "gate" | "gate_early" | "gateLines" | "under" => {}
             "cards" | "blades" => match self.with(p, base, None) {
                 Some(_) if base == "cards" => self.meadow.draw(p, &self.data),
                 Some(_) => self.grass.draw(p, &self.data),
@@ -310,11 +324,11 @@ impl Scene {
                     self.far_by(base).draw(p);
                 }
             }
-            "dots" => {
-                if self.with(p, base, None).is_some() {
-                    self.trees.draw_tiles(p);
-                }
-            }
+            "dots" | "dotted" => match self.with(p, base, None) {
+                Some(_) if base == "dotted" => self.trees.tell_dots(p),
+                Some(_) => p.draw(0..4, 0..self.dots_told()),
+                None => {}
+            },
             "sunseen" if self.sun_seen.counting().is_some() && self.with(p, base, None).is_some() => self.sun_seen.draw(p),
             "sunseen" => {}
             "over" if !self.northern => {}

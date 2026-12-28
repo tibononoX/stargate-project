@@ -18,7 +18,7 @@ scripts/earth/        the real Earth and Mars for the climate map's check (docs/
                       read.mjs reads netCDF, GeoTIFF and netCDF-4 with Node alone.
 scripts/mountains/    where the worlds' mountains stand, measured beside the Earth's (docs/terrain/2.15, 2.16): measure.mjs, the one command, prints the tables and
                       draws each planet lit; measures.mjs the measures; ranges.mjs six real ranges beside six of ours, on one grid; grids.mjs reads what
-                      rust/world/examples/heights.rs wrote; steep.mjs how much of a window is steep; its test beside it
+                      rust/world/examples/heights/main.rs wrote; steep.mjs how much of a window is steep; its test beside it
 scripts/turn.mjs      turns at the computer for the sessions at work, two heavy jobs at once, a third with room, a timing alone, and their notes (docs/WORKFLOW.md); its test beside it
 scripts/issue.mjs     the owner's tickets, for the sessions: lists, opens, answers, gives to review and closes them, with pictures, videos and logs; its test beside it
 scripts/tell.mjs      tells the owner's overview (rust/overview) what it can read nowhere: a question, a thing to try, a figure, a notice to act on soon; its test beside it
@@ -34,6 +34,7 @@ scripts/turnTold.mjs  what a session is told of the times it tells: by how much 
 scripts/turnCap.ps1   holds all that a turn runs to the mode's share of the processor's threads; one beside each turn, started by turn.mjs
 scripts/turnBoard.mjs stopped since 2026-12-23, the owner's overview has taken its place: a page that showed them live (turnBoard.html); its test beside it
 scripts/mergeDocs.mjs a finished piece that is docs alone, merged into rust-conversion by its own session (docs/WORKFLOW.md, 3); its test beside it
+scripts/rustTests.mjs the Rust game's tests, but the programs nothing has changed for since they passed, in any session (docs/workflow/15-tests-not-run-twice.md); its test beside it
 scripts/showRef.mjs   references (what the owner sends, pictures and clips of the show) kept in their folder, tagged, found again (docs/WORKFLOW.md, 10); its test beside it
 scripts/workflowHook.mjs run by Claude Code itself in every session here: the rules given at its start, heavy work outside a turn refused, untold commits told, a feature list too long told, what was in hand given back after a summing up (docs/WORKFLOW.md, 7); its test beside it
 scripts/piece.mjs     a file of code or a page in short (its pieces, each with its line), or one piece whole and where it is used (docs/workflow/12-reading-less.md); its test beside it

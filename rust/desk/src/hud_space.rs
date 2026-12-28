@@ -31,15 +31,17 @@ impl From<'_> {
     }
 }
 
-/// So many seconds, as the HUD says a time: "42 s", "4 min 10 s", "2 h 05 min".
+/// So many seconds, as the HUD says a time: "42 s", "4 min 10 s", "33 min", "2 h 05 min": from ten minutes on, no seconds.
 pub fn time(t: f64, w: &mut Words) {
     let s = t.max(0.0).round() as u64;
     let _ = if s < 60 {
         write!(w, "{s} s")
-    } else if s < 3600 {
+    } else if s < 600 {
         write!(w, "{} min {:02} s", s / 60, s % 60)
+    } else if s < 3570 {
+        write!(w, "{} min", (s + 30) / 60)
     } else {
-        write!(w, "{} h {:02} min", s / 3600, (s % 3600) / 60)
+        write!(w, "{} h {:02} min", (s + 30) / 3600, (s + 30) % 3600 / 60)
     };
 }
 
@@ -100,6 +102,6 @@ mod tests {
             time(t, &mut w);
             w.as_str().to_string()
         };
-        assert_eq!([said(42.2), said(250.0), said(7_500.0)], ["42 s", "4 min 10 s", "2 h 05 min"]);
+        assert_eq!([said(42.2), said(250.0), said(1_969.0), said(3_580.0), said(7_500.0)], ["42 s", "4 min 10 s", "33 min", "1 h 00 min", "2 h 05 min"]);
     }
 }

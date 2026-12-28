@@ -1,6 +1,7 @@
 //! Where one is, for the screens: the world, its hour, the coordinates or in space; for the star map, its planet's chart, its system's seed and
 //! the body whose pull holds one, the scene's moment, the level that fits.
 use sim::clock::day_hours;
+use world::moment::{At, Chart};
 use world::other_world::{Body, Which, lat_lon_on_planet};
 
 use crate::flown::Flown;
@@ -93,11 +94,16 @@ pub fn compass_of(f: &Flown) -> Option<ui::ground::Compass> {
     Some(ui::ground::Compass { heading, gate: Some((bearing_of(way, along, axis), distance)) })
 }
 /// The compass's way an eye there looks along the ground, degrees from the north, 90 the east.
-pub fn heading(f: &Flown, at: &world::moment::At) -> f64 {
+pub fn heading(f: &Flown, at: &At) -> f64 {
     let place = f.over.place();
-    let frame = world::sky::frame_at(at.up);
+    heading_on(&f.over.under.chart, |v| place.globe.to_map(v), at)
+}
+/// So on a chart: an eye's yaw is told by the axes of the chart the land lies on now, not the gate's (ticket 200: laid anew a few times on the way, they
+/// are turned from the gate's, and the compass was as far out).
+fn heading_on(chart: &Chart, to_map: impl Fn([f64; 3]) -> [f64; 3], at: &At) -> f64 {
+    let frame = chart.frame(at.up);
     let looks: [f64; 3] = core::array::from_fn(|i| -at.yaw.sin() * frame[0][i] - at.yaw.cos() * frame[2][i]);
-    bearing_of(unit(place.globe.to_map(at.up)), place.globe.to_map(looks), [0.0, 1.0, 0.0])
+    bearing_of(unit(to_map(at.up)), to_map(looks), [0.0, 1.0, 0.0])
 }
 fn dot3(a: [f64; 3], b: [f64; 3]) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
@@ -134,5 +140,24 @@ mod tests {
         assert!((bearing_of(way, [0.0, 1.0, 0.0], axis) - 0.0).abs() < 1e-9);
         assert!((bearing_of(way, cross3([0.0, 1.0, 0.0], way), axis) - 90.0).abs() < 1e-9);
         assert!((bearing_of(way, [0.0, -1.0, 0.0], axis) - 180.0).abs() < 1e-9);
+    }
+
+    /// An eye goes round the world by far places, its chart laid anew at each: the compass tells the same way just before and just after.
+    #[test]
+    fn the_compass_holds_as_the_land_s_chart_is_laid_anew() {
+        const R: f64 = 6.0e6;
+        // (Its poles a quarter round from the gate.)
+        let to_map = |v: [f64; 3]| [v[0], v[2], -v[1]];
+        let (mut chart, mut laid) = (Chart::default(), 0);
+        let mut at = At { up: [0.0, 1.0, 0.0], y: 100.0, yaw: 0.7, pitch: 0.0, roll: 0.0 };
+        for (x, z) in [(0.6, 0.1), (0.5, 0.9), (-0.7, 0.8), (-0.4, -0.6), (0.3, -0.2), (0.6, 0.1)] {
+            at.up = unit([x, 1.0, z]);
+            let before = heading_on(&chart, to_map, &at);
+            laid += usize::from(chart.follow(&mut at, R));
+            let after = heading_on(&chart, to_map, &at);
+            assert!((before - after + 540.0).rem_euclid(360.0) - 180.0 < 1e-6, "at {x}, {z}: {before} before, {after} after");
+            assert!((after - before + 540.0).rem_euclid(360.0) - 180.0 < 1e-6, "at {x}, {z}: {before} before, {after} after");
+        }
+        assert_eq!(laid, 6);
     }
 }

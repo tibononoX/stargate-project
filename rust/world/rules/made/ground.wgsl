@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: badlands, fires, grassSeen, ice, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/plants, made/turf, made/wetGround, rockWalls, stains, sums, world
+//! uses: badlands, fires, glade, grassSeen, ice, kit, made/blocks, made/cover, made/crowns, made/fire, made/globe, made/inputs, made/look, made/nearWaterPaint, made/pieces, made/plants, made/turf, made/wetGround, rockWalls, stains, sums, world
 
 // Which of its volcanoes lie on its piece (fire.ts), a bit each.
 var<private> v_fires: i32;
@@ -363,7 +363,7 @@ fn basesAt(q: vec3f, n: vec3f, off: f32, px: f32) {
   }
   // (How its woods stand there, read once for its grass and its crowns.)
   if (woodedC_ > 0.0) {
-    standsC_ = woodsBy(q, px, 0.03, standC_);
+    standsC_ = woodsBy(q, px, 0.03, standC_) * outOfGlade_(v_at.xz - fr.u_gateAt);
   } else {
     standsC_ = 0.0;
   }

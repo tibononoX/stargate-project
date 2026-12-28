@@ -50,9 +50,10 @@ impl Default for Relief {
     }
 }
 impl Relief {
-    /// The radius's place in `RADII` for a height over the ground (m).
-    pub fn radius_for(high: f64) -> usize {
-        RADII.iter().position(|r| *r >= PER_HEIGHT * high).unwrap_or(RADII.len() - 1)
+    /// The radius's place in `RADII` for a height over the ground (m), and for a ship so long: none so near that it fills it.
+    pub fn radius_for(high: f64, craft: sim::craft::Craft) -> usize {
+        let least = 2.0 * crate::hud_stands::outline(craft)[2];
+        RADII.iter().position(|r| *r >= least.max(PER_HEIGHT * high)).unwrap_or(RADII.len() - 1)
     }
     /// The size of its cells, m.
     fn size(&self) -> Option<f64> {
@@ -266,7 +267,7 @@ mod tests {
             let mut r = Relief::default();
             while r.beat(of(from), [0.0, 0.0], &mut |c| Some((0.1 * c[0], false))) > 0 {}
             for _ in 0..SHARES {
-                r.stood(&Room { at: [0.0, 0.0], ahead: [0.0, -1.0] }, &mut |out| out(tree([12.0, 1.0], 6.0)));
+                r.stood(&Room { at: [0.0, 0.0], ahead: [0.0, -1.0], ..Room::default() }, &mut |out| out(tree([12.0, 1.0], 6.0)));
             }
             let mut frames = 0;
             while r.beat(of(to), [0.0, 0.0], &mut |c| Some((0.1 * c[0], false))) > 0 {
@@ -300,7 +301,7 @@ mod tests {
     /// What stands is kept in room made once, as it is first told: however many more come near, a frame asks for no memory.
     #[test]
     fn what_stands_is_kept_in_room_made_once() {
-        let room = Room { at: [0.0, 0.0], ahead: [0.0, -1.0] };
+        let room = Room { at: [0.0, 0.0], ahead: [0.0, -1.0], ..Room::default() };
         let mut r = Relief::default();
         let mut told = |many: usize| {
             for _ in 0..SHARES {
@@ -318,7 +319,7 @@ mod tests {
     /// by what stands in the room, by the sea, by a slope; clear else.
     #[test]
     fn it_may_set_down_only_where_nothing_stands_and_the_ground_is_fit() {
-        let room = Room { at: [0.0, 0.0], ahead: [0.0, -1.0] };
+        let room = Room { at: [0.0, 0.0], ahead: [0.0, -1.0], ..Room::default() };
         let read = |r: &mut Relief, ground: &dyn Fn([f64; 2]) -> (f64, bool)| while r.beat(of(0), [0.0, 0.0], &mut |c| Some(ground(c))) > 0 {};
         let mut r = Relief::default();
         read(&mut r, &|_| (0.0, false));

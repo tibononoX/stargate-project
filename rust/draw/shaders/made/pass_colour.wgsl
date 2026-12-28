@@ -134,7 +134,7 @@ fn main_() {
     c = fireOver(c, px);
   }
   // What stands in the way of the light.
-  var open_: f32 = 1.0;
+  var open_: f32 = wideOpen_(v_at, max(floor_, canopy_));
   // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
   var hills_: f32 = 1.0;
   if (waterKept() && !drowned() && sealess_ <= 0.0 && v_at.y < fr.u_land.x + 0.5) {

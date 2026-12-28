@@ -37,6 +37,10 @@ const WIDEST: usize = 9;
 const PAINTED_TO: f64 = 3000.0;
 /// How near its land the eye first comes before the rings are made, m: far above where any of them is painted.
 pub const MADE_FROM: f64 = 50_000.0;
+/// How open to the sky each ring's ground is on the mean, as the card measures it (`pass/ring_mean.wgsl`): by layer, then the block's `points` with it; for how
+/// many beats after a tile is painted it goes on, till it has settled.
+pub(crate) const MEANT: &str = "ringsMeant";
+const SETTLES: u32 = 60;
 pub const NAMES: [&str; 3] = ["u_ringColour", "u_ringShape", "u_ringMore"];
 
 /// Which of the land's quarters drawn this beat lie round the eye, for what a tile is laid from. Every tile drew all of them, some two thousand; a few lie
@@ -119,6 +123,9 @@ pub struct Block {
     first: [f32; 4],
 }
 
+/// How many bytes its rings' `points` are.
+const POINTS_SIZE: u64 = (RINGS * size_of::<[f32; 4]>()) as u64;
+
 /// A ring: sixteen tiles of the chart, each kept at its own place whatever the ring's (a tile's number along each way, by four): as one walks, only
 /// the tiles that come in at its edge are painted. None: nothing painted there yet.
 #[derive(Clone, Copy, Default)]
@@ -177,6 +184,9 @@ pub struct Rings {
     again: VecDeque<Part>,
     /// How many tiles were painted since they were made: for timings.
     pub painted: usize,
+    /// For how many beats more their means are measured, and of which of them it was last.
+    settling: u32,
+    meant: [[f32; 4]; RINGS],
     /// The pieces a tile is laid from, in runs: one list for them all, with room for the most there can be.
     runs: Vec<Range<u32>>,
 }
@@ -249,6 +259,8 @@ impl Rings {
         for (name, t) in NAMES.iter().zip(&kept) {
             data.pictures.insert((*name).into(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(D::D2Array), ..Default::default() }));
         }
+        let usage = wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC;
+        data.buffers.insert(MEANT.into(), device.create_buffer(&wgpu::BufferDescriptor { label: Some(MEANT), size: 2 * POINTS_SIZE, usage, mapped_at_creation: false }));
         let none = made("no coarse piece", TILE, 1, F::Rg32Uint, U::TEXTURE_BINDING).create_view(&Default::default());
         let (mut laid, mut pack) = (Vec::new(), Vec::new());
         for _ in 0..A_FRAME {
@@ -273,7 +285,7 @@ impl Rings {
                 see,
             });
         }
-        Ok(Rings { kept, laid, pack, each: [Ring::default(); RINGS], finest: 0, last: [0.0; 2], went: 0.0, again: VecDeque::with_capacity(64), painted: 0, runs: Vec::with_capacity(2 * ROOM) })
+        Ok(Rings { kept, laid, pack, each: [Ring::default(); RINGS], finest: 0, last: [0.0; 2], went: 0.0, again: VecDeque::with_capacity(64), painted: 0, settling: 0, meant: Zeroable::zeroed(), runs: Vec::with_capacity(2 * ROOM) })
     }
 
     /// Which are kept.
@@ -371,7 +383,26 @@ impl Rings {
         let block = if painting { self.told(eye) } else { Block::zeroed() };
         if let Some(b) = by.data.buffers.get("rings") {
             by.queue.write_buffer(b, 0, bytemuck::bytes_of(&block));
+            if painting {
+                self.settling = if slot > 0 { SETTLES } else { self.settling.saturating_sub(1) };
+                self.mean(by, encoder, &block, b);
+            }
         }
+    }
+    /// How open each ring's ground is on the mean, measured while it changes, and laid into their block.
+    fn mean(&mut self, by: &By<'_>, encoder: &mut wgpu::CommandEncoder, block: &Block, into: &wgpu::Buffer) {
+        let (Some(Made::Runs(run)), Some(own), Some(meant)) = (by.programs.get("ring_mean", None), by.mean, by.data.buffers.get(MEANT)) else { return };
+        if self.settling > 0 || self.meant != block.points {
+            self.meant = block.points;
+            let mut p = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("the rings' means"), timestamp_writes: None });
+            for (g, group) in by.shared.iter().enumerate() {
+                p.set_bind_group(g as u32, group, &[]);
+            }
+            p.set_pipeline(run);
+            p.set_bind_group(3, own, &[]);
+            p.dispatch_workgroups(RINGS as u32, 1, 1);
+        }
+        encoder.copy_buffer_to_buffer(meant, POINTS_SIZE, into, std::mem::offset_of!(Block, points) as u64, POINTS_SIZE);
     }
     /// A tile laid from its pieces and painted, or a part of it, by the numbers of the whole: the same to the byte.
     fn painted_part(
@@ -483,11 +514,26 @@ impl Rings {
     }
 }
 
+/// Each layer's mean (`MEANT`) read back, waited for: for tests.
+pub(crate) fn means_read(device: &wgpu::Device, queue: &wgpu::Queue, meant: &wgpu::Buffer) -> Result<[f32; RINGS], String> {
+    let usage = wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ;
+    let back = device.create_buffer(&wgpu::BufferDescriptor { label: Some("the rings' means read"), size: POINTS_SIZE, usage, mapped_at_creation: false });
+    let mut encoder = device.create_command_encoder(&Default::default());
+    encoder.copy_buffer_to_buffer(meant, 0, &back, 0, POINTS_SIZE);
+    queue.submit([encoder.finish()]);
+    back.slice(..).map_async(wgpu::MapMode::Read, |_| {});
+    device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| e.to_string())?;
+    let told = back.slice(..).get_mapped_range().map_err(|e| e.to_string())?;
+    Ok(core::array::from_fn(|k| bytemuck::pod_read_unaligned(&told[16 * k..16 * k + 4])))
+}
+
 /// What a beat of the rings draws with.
 pub struct By<'a> {
     pub queue: &'a wgpu::Queue,
     pub programs: &'a Programs,
     pub shared: &'a [wgpu::BindGroup; 3],
+    /// `ring_mean`'s own.
+    pub mean: Option<&'a wgpu::BindGroup>,
     pub data: &'a Data,
 }
 

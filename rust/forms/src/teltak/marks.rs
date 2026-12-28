@@ -3,7 +3,7 @@
 use super::line::{Line, Over, mix};
 use super::low::PANES;
 use super::paint::{BELLY, DARK, EDGE, FRAME, GOLD, NOSE, PALE, SIGNS};
-use super::shape::{CUT, NOSE_BLUE, NOSE_FOOT, NOSE_GOLD, NOSE_SEAM, OPEN, OPEN_LOW, found, placed};
+use super::shape::{NOSE_BLUE, NOSE_FOOT, NOSE_GOLD, NOSE_SEAM, OPEN, OPEN_LOW, cut_at, found, told};
 use super::sheet::{Laid, Mark, Sheet};
 use crate::jumper::mesh::{Level, mat};
 use crate::jumper::{P2, V3};
@@ -13,20 +13,31 @@ const DEEP: [f64; 4] = [0.05, 0.05, 0.0, 0.0];
 const LINE: f64 = 0.07;
 const RIM: f64 = 0.035;
 const SEAM: f64 = 0.05;
-/// How many places a curve is drawn by at each level.
+/// How many places a curve is drawn by at each level; one round its gold, whose bends are seen from by it (the owner, 2026-12-28: "less rugged").
 const ALONG: [usize; 4] = [20, 12, 8, 5];
+const ROUND: [usize; 4] = [24, 12, 8, 5];
 
-/// A smooth curve through some places of a sheet.
-fn curve(through: &[P2], level: Level) -> Vec<P2> {
+/// A smooth curve through some places of a sheet, by so many pieces: shorter ones where it bends more.
+fn curve(through: &[P2], n: usize) -> Vec<P2> {
+    const FINE: usize = 240;
     let line = Line::through(&through.iter().map(|p| [p[0], p[1], 0.0]).collect::<Vec<V3>>());
-    let n = ALONG[level];
-    (0..=n).map(|k| line.at(k as f64 / n as f64)).map(|p| [p[0], p[1]]).collect()
+    let all: Vec<P2> = (0..=FINE).map(|k| line.at(k as f64 / FINE as f64)).map(|p| [p[0], p[1]]).collect();
+    // (How long it is, and how far it turns, up to each: a piece's worth is half the one, half the other.)
+    let way = |k: usize| (all[k + 1][1] - all[k][1]).atan2(all[k + 1][0] - all[k][0]);
+    let mut far = vec![[0.0; 2]; FINE + 1];
+    for k in 1..=FINE {
+        let turns = if k < FINE { (way(k) - way(k - 1)).sin().abs() } else { 0.0 };
+        far[k] = [far[k - 1][0] + (all[k][0] - all[k - 1][0]).hypot(all[k][1] - all[k - 1][1]), far[k - 1][1] + turns];
+    }
+    let [long, turned] = far[FINE].map(|v| v.max(1e-9));
+    let worth = |k: usize| 0.5 * far[k][0] / long + 0.5 * if turned > 0.05 { far[k][1] / turned } else { far[k][0] / long };
+    (0..=n).map(|i| (0..FINE).find(|k| worth(*k) >= i as f64 / n as f64 - 1e-9).unwrap_or(FINE)).map(|k| all[k]).collect()
 }
 /// An outline of several curves, each from where the last ended.
-fn outline(of: &[&[P2]], level: Level) -> Vec<P2> {
+fn outline(of: &[&[P2]], n: usize) -> Vec<P2> {
     let mut all: Vec<P2> = Vec::new();
     for part in of {
-        let next = if part.len() > 2 { curve(part, level) } else { part.to_vec() };
+        let next = if part.len() > 2 { curve(part, n) } else { part.to_vec() };
         all.extend(next.into_iter().filter(|q| q.iter().all(|v| v.is_finite())));
     }
     all.dedup_by(|a, b| (a[0] - b[0]).abs() + (a[1] - b[1]).abs() < 1e-6);
@@ -45,27 +56,51 @@ impl<'a> Marks<'a> {
     pub fn of(sheet: &'a Sheet, level: Level) -> Marks<'a> {
         Marks { sheet, level, all: Vec::new() }
     }
-    /// A gold inlay, dark round it: of bent strokes and bars, or of plates.
+    /// A gold inlay, dark round it: of strokes that run in bundles, or of plates.
     fn inlay(&mut self, of: &[&[P2]]) {
         self.gold(of, mat::GOLD);
     }
     fn plates(&mut self, of: &[&[P2]]) {
         self.gold(of, mat::PLATES);
     }
+    /// One of both, as most of the model's are (the owner, 2026-12-28: "There's actually two different patterns of gold outside"): of strokes, but of plates in all that `past` goes round; a dark line
+    /// between, along the first of its sides.
+    fn parted(&mut self, of: &[&[P2]], past: &[P2]) {
+        let (from, deep) = (self.all.len(), DEEP[self.level]);
+        self.inlay(of);
+        let whole = &self.all[from];
+        let plates = Laid::Sunk(GOLD, mat::PLATES, deep);
+        let plates = self.sheet.filled(past, plates).within(whole, plates);
+        let seam = Laid::Sunk(DARK, mat::GAP, deep);
+        let seam = self.sheet.ruled(&past[..2], SEAM, seam).within(whole, seam);
+        self.all.splice(from..from, [seam, plates]);
+    }
     fn gold(&mut self, of: &[&[P2]], what: f64) {
-        let o = outline(of, self.level);
+        let mut round = self.floor(of, what);
+        round.push(round[0]);
+        self.rim(&round);
+    }
+    /// One of plates that goes on past its sheet's own edges, from its first curve's start to that one's end: no rim but along that.
+    fn through(&mut self, of: &[&[P2]]) {
+        let round = self.floor(of, mat::PLATES);
+        let first = curve(of[0], ROUND[self.level]).len();
+        self.rim(&round[..first.min(round.len())]);
+    }
+    fn floor(&mut self, of: &[&[P2]], what: f64) -> Vec<P2> {
+        let o = outline(of, ROUND[self.level]);
         self.all.push(self.sheet.filled(&o, Laid::Sunk(GOLD, what, DEEP[self.level])));
+        o
+    }
+    fn rim(&mut self, round: &[P2]) {
         if self.level < 2 {
-            let mut round = o.clone();
-            round.push(o[0]);
-            self.all.push(self.sheet.ruled(&round, 2.0 * RIM, Laid::Painted(EDGE, mat::RIDGE)));
+            self.all.push(self.sheet.ruled(round, 2.0 * RIM, Laid::Painted(EDGE, mat::RIDGE)));
         }
     }
     fn line(&mut self, through: &[P2], wide: f64, col: V3) {
         // (Thinner than a pixel from as far as the coarsest serves.)
         if self.level < 3 {
             let line = if through.len() > 2 {
-                curve(through, self.level)
+                curve(through, ALONG[self.level])
             } else {
                 (0..=8).map(|k| f64::from(k) / 8.0).map(|t| [0, 1].map(|n| through[0][n] + (through[1][n] - through[0][n]) * t)).collect()
             };
@@ -78,112 +113,143 @@ impl<'a> Marks<'a> {
         }
     }
     fn filled(&mut self, of: &[&[P2]], col: V3) {
-        let o = outline(of, self.level);
+        let o = outline(of, ALONG[self.level]);
         self.all.push(self.sheet.filled(&o, Laid::Painted(col, mat::STONE)));
     }
-    /// A long dark hollow, a rim round it.
+    /// A long dark hollow.
     pub fn hollow(&mut self, of: &[Vec<P2>; 2], deep: f64) {
-        let o = outline(&[&of[0], &of[1]], self.level);
+        let o = outline(&[&of[0], &of[1]], ALONG[self.level]);
         self.all.push(self.sheet.filled(&o, Laid::Sunk(DARK, mat::GAP, if self.level < 2 { deep } else { 0.0 })));
-        if self.level < 2 {
-            let round: Vec<P2> = o.iter().chain([&o[0]]).copied().collect();
-            self.all.push(self.sheet.ruled(&round, 0.11, Laid::Painted(FRAME, mat::RIDGE)));
-        }
     }
 }
 
 pub fn flank(m: &mut Marks) {
     // (The crescent; the one along the ridge from the top; the lens in the back corner.)
-    m.inlay(&[
+    m.parted(
         &[
-            [0.22, 0.292],
-            [0.30, 0.333],
-            [0.36, 0.386],
-            [0.411, 0.446],
-            [0.455, 0.51],
-            [0.486, 0.575],
-            [0.495, 0.645],
-            [0.485, 0.70],
-            [0.452, 0.735],
-            [0.39, 0.77],
-            [0.28, 0.807],
-            [0.15, 0.835],
-            [0.0, 0.852],
+            &[
+                [0.218, 0.293],
+                [0.303, 0.329],
+                [0.365, 0.381],
+                [0.415, 0.441],
+                [0.458, 0.505],
+                [0.494, 0.569],
+                [0.504, 0.638],
+                [0.494, 0.695],
+                [0.46, 0.731],
+                [0.394, 0.769],
+                [0.278, 0.807],
+                [0.146, 0.835],
+                [0.0, 0.85],
+            ],
+            &[
+                [0.0, 0.804],
+                [0.111, 0.781],
+                [0.217, 0.743],
+                [0.307, 0.703],
+                [0.379, 0.653],
+                [0.424, 0.593],
+                [0.422, 0.531],
+                [0.396, 0.466],
+                [0.349, 0.403],
+                [0.285, 0.337],
+                [0.224, 0.288],
+            ],
         ],
-        &[[0.0, 0.812], [0.11, 0.786], [0.21, 0.75], [0.30, 0.708], [0.367, 0.657], [0.402, 0.60], [0.402, 0.54], [0.382, 0.475], [0.34, 0.41], [0.28, 0.341], [0.22, 0.292]],
-    ]);
-    m.plates(&[
-        &[[0.80, 0.0], [0.784, 0.05], [0.777, 0.104], [0.784, 0.16], [0.805, 0.217], [0.842, 0.27], [0.887, 0.32], [0.935, 0.37], [0.985, 0.42]],
-        &[[0.985, 0.42], [0.9701, 0.3702], [0.9582, 0.3196], [0.9495, 0.2681], [0.9441, 0.2159], [0.9423, 0.1629], [0.9441, 0.1092], [0.9492, 0.0548], [0.957, 0.0]],
-    ]);
+        &[[0.332, 0.665], [0.53, 0.693], [0.527, 0.886], [0.0, 0.888], [0.0, 0.757], [0.246, 0.697]],
+    );
+    m.parted(
+        &[
+            &[[0.802, 0.0], [0.792, 0.049], [0.788, 0.102], [0.792, 0.157], [0.81, 0.214], [0.848, 0.266], [0.897, 0.314], [0.948, 0.362], [0.999, 0.413]],
+            &[[0.993, 0.417], [0.966, 0.37], [0.94, 0.323], [0.923, 0.272], [0.917, 0.219], [0.917, 0.165], [0.92, 0.111], [0.93, 0.055], [0.946, 0.0]],
+        ],
+        &[[0.745, 0.166], [0.998, 0.201], [0.996, 0.467], [0.734, 0.474]],
+    );
     m.inlay(&[
-        &[[0.965, 0.872], [0.9386, 0.8823], [0.9123, 0.8931], [0.8859, 0.9045], [0.8594, 0.9165], [0.8328, 0.9292], [0.806, 0.9428], [0.7791, 0.957], [0.752, 0.972]],
-        &[[0.752, 0.972], [0.965, 0.972]],
+        &[[0.966, 0.875], [0.94, 0.883], [0.913, 0.891], [0.887, 0.901], [0.86, 0.912], [0.834, 0.924], [0.807, 0.937], [0.781, 0.95], [0.755, 0.964]],
+        &[[0.754, 0.963], [0.965, 0.97]],
     ]);
     m.filled(&[&[[0.972, 0.0], [1.0, 0.0]], &[[1.0, 1.0], [0.972, 1.0]]], PALE);
     m.lines(&[
-        &[[0.8, 0.173], [0.64, 0.1801], [0.4802, 0.189], [0.3205, 0.1998], [0.1605, 0.2127], [0.0, 0.228]],
-        &[[0.8, 0.191], [0.6399, 0.1987], [0.4798, 0.2083], [0.3198, 0.2199], [0.1601, 0.2336], [0.0, 0.25]],
-        &[[0.076, 0.26], [0.0569, 0.3667], [0.0542, 0.454], [0.0629, 0.5243], [0.0852, 0.5788], [0.1248, 0.6188], [0.186, 0.6453], [0.272, 0.6604], [0.385, 0.667]],
-        &[[0.046, 0.26], [0.0192, 0.3756], [0.0147, 0.4692], [0.0248, 0.5438], [0.0507, 0.6009], [0.0957, 0.6418], [0.1629, 0.6682], [0.2541, 0.683], [0.37, 0.69]],
-        &[[0.503, 0.0], [0.5177, 0.1273], [0.5481, 0.2431], [0.5816, 0.3561], [0.6063, 0.471], [0.6164, 0.59], [0.6084, 0.7159], [0.58, 0.8519], [0.533, 1.0]],
-        &[[0.935, 0.375], [0.8555, 0.4335], [0.7819, 0.4968], [0.7135, 0.5649], [0.649, 0.6381], [0.5866, 0.7174], [0.5244, 0.8037], [0.4615, 0.8981], [0.4, 1.0]],
-        &[[0.49, 0.691], [0.5876, 0.6995], [0.6848, 0.7089], [0.7821, 0.7194], [0.878, 0.7312], [0.972, 0.744]],
-        &[[0.485, 0.715], [0.5846, 0.7228], [0.6836, 0.7315], [0.782, 0.7415], [0.878, 0.7527], [0.972, 0.765]],
+        &[[0.8, 0.173], [0.64, 0.181], [0.479, 0.192], [0.319, 0.206], [0.158, 0.224], [0.0, 0.245]],
+        &[[0.8, 0.193], [0.64, 0.2], [0.479, 0.211], [0.32, 0.219], [0.161, 0.221], [0.0, 0.217]],
+        &[[0.085, 0.258], [0.062, 0.365], [0.053, 0.454], [0.059, 0.526], [0.088, 0.58], [0.133, 0.615], [0.197, 0.637], [0.282, 0.651], [0.393, 0.659]],
+        &[[0.032, 0.261], [0.004, 0.377], [0.003, 0.471], [0.024, 0.544], [0.06, 0.598], [0.106, 0.636], [0.175, 0.658], [0.267, 0.671], [0.38, 0.679]],
+        &[[0.504, 0.0], [0.52, 0.126], [0.554, 0.239], [0.589, 0.351], [0.614, 0.465], [0.628, 0.582], [0.619, 0.707], [0.584, 0.845], [0.527, 1.0]],
+        &[[0.932, 0.372], [0.849, 0.427], [0.771, 0.488], [0.705, 0.556], [0.645, 0.63], [0.588, 0.71], [0.525, 0.798], [0.461, 0.894], [0.4, 1.0]],
+        &[[0.493, 0.689], [0.588, 0.7], [0.682, 0.712], [0.777, 0.726], [0.873, 0.738], [0.967, 0.751]],
+        &[[0.488, 0.714], [0.589, 0.717], [0.69, 0.722], [0.788, 0.731], [0.881, 0.747], [0.971, 0.765]],
     ]);
 }
+/// Where the panel's seam crosses the brow, or what of that goes on under the rear shell.
+fn seam(over: &Over) -> Vec<P2> {
+    let across = |v: f64| {
+        let (mut lo, mut hi) = (0.2, 0.9);
+        for _ in 0..30 {
+            let mid = (lo + hi) / 2.0;
+            let p = told(over(mid, v));
+            if p[0] < cut_at([p[2], p[1]]) { lo = mid } else { hi = mid }
+        }
+        lo
+    };
+    (0..=24).map(|k| f64::from(k) / 24.0).map(|v| [across(v), v]).collect()
+}
+pub fn tail(m: &mut Marks, over: &Over) {
+    m.line(&seam(over), SEAM, DARK);
+}
 pub fn brow(m: &mut Marks, over: &Over) {
-    m.inlay(&[&[[0.0, 0.525], [0.04, 0.52], [0.075, 0.507], [0.108, 0.475], [0.141, 0.411], [0.172, 0.27], [0.195, 0.09], [0.20, 0.0]], &[[0.0, 0.0], [0.0, 0.525]]]);
-    m.inlay(&[
-        &[
-            [0.145, 0.955],
-            [0.165, 0.895],
-            [0.20, 0.825],
-            [0.25, 0.745],
-            [0.31, 0.667],
-            [0.374, 0.603],
-            [0.44, 0.556],
-            [0.505, 0.536],
-            [0.565, 0.552],
-            [0.624, 0.612],
-            [0.692, 0.706],
-            [0.755, 0.80],
-            [0.812, 0.955],
-        ],
-        &[[0.812, 0.955], [0.145, 0.955]],
+    let seam = seam(over);
+    m.through(&[
+        &[[0.0, 0.612], [0.035, 0.597], [0.064, 0.562], [0.089, 0.512], [0.119, 0.441], [0.145, 0.3], [0.156, 0.121], [0.147, 0.045], [0.145, 0.0]],
+        &[[0.0, 0.0], [0.0, 0.612]],
     ]);
-    // (The seam it is cut in, straight along the ship; the groove its foot ends at, over the hinge.)
-    let seam: Vec<P2> = (0..=10)
-        .map(|k| {
-            let v = f64::from(k) / 10.0;
-            let (mut lo, mut hi) = (0.2, 0.9);
-            for _ in 0..30 {
-                let mid = (lo + hi) / 2.0;
-                if over(mid, v)[0] < placed([CUT, 0.0, 0.0])[0] { lo = mid } else { hi = mid }
-            }
-            [lo, v]
-        })
-        .collect();
+    // (Strokes over the seam, plates under it.)
+    let past: Vec<P2> = [[0.995, 1.0], [0.995, 0.5]].into_iter().chain(seam.iter().copied().filter(|q| q[1] >= 0.5)).collect();
+    m.parted(
+        &[
+            &[
+                [0.15, 0.994],
+                [0.17, 0.939],
+                [0.205, 0.871],
+                [0.256, 0.793],
+                [0.313, 0.711],
+                [0.373, 0.634],
+                [0.438, 0.572],
+                [0.505, 0.534],
+                [0.571, 0.541],
+                [0.638, 0.6],
+                [0.711, 0.702],
+                [0.773, 0.807],
+                [0.817, 0.958],
+            ],
+            &[[0.822, 0.957], [0.146, 0.988]],
+        ],
+        &past,
+    );
     // (Over the inlays too, on their floor there: laid before them.)
+    // (Wider there: that floor is seen aslant past the edge over it.)
     let from = m.all.len();
-    m.line(&seam, SEAM, DARK);
+    m.line(&seam, 2.2 * SEAM, DARK);
     if m.all.len() > from {
         let floor = Laid::Sunk(DARK, mat::GAP, DEEP[m.level]);
         let crossed: Vec<Mark> = m.all[..from].iter().filter(|i| matches!(i.what, Laid::Sunk(..))).map(|i| m.all[from].within(i, floor)).collect();
+        m.all.truncate(from);
+        m.line(&seam, SEAM, DARK);
         m.all[..].rotate_right(1);
         m.all.splice(0..0, crossed);
     }
-    m.line(
-        &[[0.962, 0.0], [0.9576, 0.1172], [0.955, 0.2362], [0.9543, 0.3572], [0.9557, 0.4803], [0.9594, 0.6057], [0.9657, 0.7339], [0.9751, 0.8652], [0.988, 1.0]],
-        SEAM * 0.6,
-        DARK,
-    );
+    m.line(&[[1.0, 0.0], [1.0, 0.5], [1.0, 1.0]], SEAM, DARK);
     m.lines(&[
-        &[[0.0, 0.59], [0.0662, 0.6521], [0.1222, 0.6799], [0.1745, 0.6892], [0.2254, 0.6886], [0.2754, 0.6801], [0.3245, 0.665], [0.3727, 0.6447], [0.42, 0.62]],
-        &[[0.08, 0.535], [0.1555, 0.5655], [0.2191, 0.5514], [0.2737, 0.5083], [0.3197, 0.4415], [0.3575, 0.3551], [0.3873, 0.2516], [0.4095, 0.1326], [0.425, 0.0]],
-        &[[0.165, 0.437], [0.2117, 0.4384], [0.2536, 0.4204], [0.2909, 0.3859], [0.3232, 0.3363], [0.3504, 0.2726], [0.3724, 0.1951], [0.3888, 0.1042], [0.4, 0.0]],
-        &[[0.735, 0.0], [0.7596, 0.0665], [0.7849, 0.1323], [0.8107, 0.1965], [0.8373, 0.2602], [0.8646, 0.3226], [0.8924, 0.383], [0.9206, 0.4411], [0.95, 0.499]],
+        &[[0.0, 0.66], [0.056, 0.667], [0.11, 0.672], [0.165, 0.675], [0.218, 0.684], [0.271, 0.685], [0.32, 0.665], [0.365, 0.628], [0.411, 0.592]],
+        &[[0.072, 0.597], [0.15, 0.617], [0.217, 0.599], [0.272, 0.55], [0.317, 0.476], [0.351, 0.383], [0.375, 0.272], [0.387, 0.145], [0.395, 0.03], [0.398, 0.0]],
+        &[[0.149, 0.468], [0.197, 0.465], [0.239, 0.443], [0.276, 0.404], [0.307, 0.353], [0.333, 0.288], [0.354, 0.21], [0.366, 0.117], [0.377, 0.031], [0.381, 0.0]],
+        &[[0.735, 0.0], [0.764, 0.068], [0.794, 0.135], [0.824, 0.2], [0.852, 0.258], [0.880, 0.317], [0.911, 0.383], [0.951, 0.468], [0.992, 0.557]],
     ]);
+}
+/// Round its fore edge, that seam goes on.
+pub fn brow_edge(m: &mut Marks, over: &Over) {
+    let at = seam(over)[24][0];
+    m.line(&[[at, 0.0], [at, 0.5], [at, 1.0]], SEAM, DARK);
 }
 /// The side before the wing: the bright edge it stands over the nose by.
 pub fn side(m: &mut Marks) {
@@ -210,23 +276,32 @@ pub fn back(m: &mut Marks) {
     ]);
 }
 pub fn wing_fore(m: &mut Marks) {
-    m.inlay(&[
-        &[[0.486, 0.95], [0.52, 0.86], [0.575, 0.765], [0.655, 0.68], [0.76, 0.605], [0.895, 0.555]],
-        &[[0.895, 0.555], [0.91, 0.70], [0.915, 0.83], [0.92, 0.95]],
-        &[[0.92, 0.95], [0.486, 0.95]],
-    ]);
+    m.parted(
+        &[
+            &[[0.455, 0.985], [0.487, 0.9], [0.54, 0.805], [0.62, 0.725], [0.735, 0.65], [0.895, 0.585]],
+            &[[0.895, 0.585], [0.905, 0.72], [0.905, 0.86], [0.905, 0.985]],
+            &[[0.905, 0.985], [0.455, 0.985]],
+        ],
+        &[[0.38, 0.78], [0.95, 0.752], [0.95, 1.0], [0.38, 1.0]],
+    );
+    // (The pale rim it ends in by its other half, a thin crease before that.)
+    m.line(&[[0.918, 0.03], [0.918, 0.35], [0.918, 0.70], [0.918, 0.985]], 0.028, DARK);
+    m.line(&[[0.962, 0.0], [0.962, 0.35], [0.962, 0.70], [0.962, 1.0]], 0.13, PALE);
     m.lines(&[
-        &[[0.48, 0.0], [0.3806, 0.0841], [0.2839, 0.1664], [0.1912, 0.2465], [0.0963, 0.3306], [0.0, 0.42]],
-        &[[0.575, 0.0], [0.5894, 0.1284], [0.6062, 0.2557], [0.6262, 0.3817], [0.6542, 0.5036], [0.69, 0.62]],
-        &[[0.14, 1.0], [0.2066, 0.8895], [0.2879, 0.7963], [0.3873, 0.7202], [0.4989, 0.6564], [0.6183, 0.6044], [0.7428, 0.5619], [0.8708, 0.526], [1.0, 0.5]],
+        &[[0.37, 0.0], [0.322, 0.051], [0.235, 0.15], [0.13, 0.265], [0.036, 0.362], [0.0, 0.395]],
+        &[[0.455, 0.0], [0.472, 0.05], [0.505, 0.172], [0.537, 0.297], [0.562, 0.423], [0.588, 0.547], [0.614, 0.66]],
+        &[[0.1, 1.0], [0.125, 0.965], [0.165, 0.905], [0.235, 0.825], [0.335, 0.75], [0.45, 0.686], [0.575, 0.622], [0.7, 0.605], [0.84, 0.585], [1.0, 0.572]],
     ]);
 }
 pub fn wing_aft(m: &mut Marks) {
-    m.inlay(&[
-        &[[0.03, 0.565], [0.0751, 0.5909], [0.1202, 0.6198], [0.1652, 0.6538], [0.2104, 0.6941], [0.2559, 0.7414], [0.3019, 0.7975], [0.3495, 0.8663], [0.4, 0.95]],
-        &[[0.40, 0.95], [0.03, 0.95]],
-    ]);
-    m.lines(&[&[[0.0, 0.355], [0.197, 0.44], [0.44, 0.56], [0.74, 0.88], [0.80, 1.0]]]);
+    m.parted(
+        &[
+            &[[0.015, 0.59], [0.057, 0.61], [0.098, 0.634], [0.142, 0.662], [0.184, 0.697], [0.231, 0.74], [0.277, 0.795], [0.331, 0.862], [0.392, 0.955]],
+            &[[0.392, 0.955], [0.015, 0.955]],
+        ],
+        &[[0.0, 0.757], [0.43, 0.737], [0.44, 0.98], [0.0, 0.98]],
+    );
+    m.lines(&[&[[0.0, 0.366], [0.18, 0.455], [0.42, 0.555], [0.735, 0.82], [0.81, 1.0]]]);
 }
 pub fn nose(m: &mut Marks, over: &Over) {
     // (Open under the canopy: the cockpit is there.)
@@ -243,10 +318,19 @@ pub fn nose(m: &mut Marks, over: &Over) {
     m.all.push(m.sheet.filled(&open, Laid::Hole));
     let of = |line: &[V3]| line.iter().map(|p| found(over, *p)).collect::<Vec<P2>>();
     let [gold, mut seam, mut foot, mut blue] = [&NOSE_GOLD[..], &NOSE_SEAM, &NOSE_FOOT, &NOSE_BLUE].map(of);
-    // (Its rim itself; a bright line along that, over its gold's foot.)
+    // (Its rim itself: a bright line along that; its gold's foot over it, higher than that is let in, or its floor would come out under the belly.)
     foot.iter_mut().for_each(|q| q[1] = 0.498);
-    seam[NOSE_SEAM.len() - 1] = foot[0];
     m.line(&foot, SEAM, EDGE);
+    for q in &mut foot {
+        let high = |v: f64| told(over(q[0], v))[1];
+        let (mut a, mut b, rim) = (0.3, 0.498, high(0.498));
+        for _ in 0..20 {
+            let mid = (a + b) / 2.0;
+            if high(mid) > rim + 0.06 { a = mid } else { b = mid }
+        }
+        q[1] = a;
+    }
+    seam[NOSE_SEAM.len() - 1] = foot[0];
     let fore = [foot[foot.len() - 1], gold[0]];
     m.plates(&[&gold, &seam, &foot, &fore]);
     let last = blue.len() - 1;

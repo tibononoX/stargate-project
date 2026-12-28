@@ -1,0 +1,276 @@
+// The Rust game's tests, but those that would only say again what they said (the owner, 2026-12-28; docs/workflow/15-tests-not-run-twice.md). A test program is left out
+// when nothing it is built from or reads has changed since it last passed, whichever session ran it, in whatever folder. From the folder of the branch, in a turn:
+//   node scripts/rustTests.mjs desk:rings,sea world forms:cacti desk:lib     (a crate whole, or its programs named)
+//   node scripts/rustTests.mjs long                                          (the long ones of a merge)
+//   ... --all: every one, passed or not; --list: what would run and how long, no turn needed
+import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { folder } from './turn.mjs';
+
+/** The long tests of a merge (docs/workflow/3-one-session-merges.md). */
+export const LONG = ['forms', 'world', 'ascended:textures', 'desk:lib,light,hud,screens,person,sea,suns,opening,rings,ball,whole,memory'];
+/** Those that draw or open whole worlds: one test at a time, or eight worlds fill the card. */
+const ALONE = new Set(['desk', 'ascended', 'draw', 'frames']);
+/** A pass is trusted so long, days: the driver, the system and what is in no file of ours change too. */
+const DAYS = 7;
+
+/** Every file as it is in the folder now, changed or new ones too: path to the hash of what it holds. */
+export function treeOf(root) {
+  const git = (args, env) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'ignore'] });
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'rust-tests-'));
+  try {
+    // (An index of its own: the folder's is never touched.)
+    const index = path.join(dir, 'index');
+    copyFileSync(git(['rev-parse', '--path-format=absolute', '--git-path', 'index']).trim(), index);
+    git(['add', '-A'], { GIT_INDEX_FILE: index });
+    const files = new Map();
+    for (const line of git(['ls-files', '-s', '-z'], { GIT_INDEX_FILE: index }).split('\0')) {
+      const m = /^\d+ (\w+) \d\t(.*)$/s.exec(line);
+      if (m) files.set(m[2], m[1]);
+    }
+    return files;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Our crates from cargo's own word: `{ name: { dir, on, dev, units } }`, `dir` from the repository's root. */
+export function cratesOf(meta, root) {
+  const at = (p) => path.relative(root, p).replaceAll('\\', '/');
+  const ours = new Set(meta.packages.map((p) => p.name));
+  return Object.fromEntries(meta.packages.map((p) => {
+    const on = (dev) => [...new Set(p.dependencies.filter((d) => ours.has(d.name) && d.path && (d.kind === 'dev') === dev).map((d) => d.name))];
+    const units = p.targets.flatMap((t) => (t.test === false ? [] : t.kind.includes('test') ? [t.name] : t.kind.some((k) => /lib$/.test(k)) ? ['lib'] : t.kind.includes('bin') ? [`bin-${t.name}`] : []));
+    return [p.name, { dir: at(path.dirname(p.manifest_path)), on: on(false), dev: on(true), units }];
+  }));
+}
+
+/** A crate and all it rests on, its tests' own needs too. */
+function closure(crates, name) {
+  const seen = new Set([name]);
+  const ahead = [...crates[name].on, ...crates[name].dev];
+  while (ahead.length) {
+    const n = ahead.pop();
+    if (seen.has(n)) continue;
+    seen.add(n);
+    ahead.push(...crates[n].on);
+  }
+  return seen;
+}
+
+const isDoc = (f) => /\.md$/i.test(f);
+
+/** The tree looked up by folder, and what each file of Rust names, each worked out once for all the programs asked about. */
+export function shelf(crates, tree, read) {
+  const dirs = new Map();
+  for (const f of tree.keys()) for (let at = f.lastIndexOf('/'); at > 0; at = f.lastIndexOf('/', at - 1)) {
+    const d = f.slice(0, at);
+    if (dirs.has(d)) dirs.get(d).push(f); else dirs.set(d, [f]);
+  }
+  const under = (d) => dirs.get(d) ?? [];
+  const homes = new Set(Object.values(crates).map((c) => c.dir));
+  const rust = path.posix.dirname([...homes][0]);
+  const all = under(rust).filter((g) => !isDoc(g) && !g.startsWith(`${rust}/docs/`) && !/\/(tests|examples)\//.test(g));
+  const told = new Map();
+  /** What a file reads by its own words: what it names in quotes and is there, a folder as all it holds. Too much rather than too little. */
+  const named = (f) => {
+    if (told.has(f)) return told.get(f);
+    const got = new Set();
+    const text = read(f);
+    const own = [...homes].find((d) => f.startsWith(`${d}/`));
+    // (One that goes through the crates' folders by itself reads any of them; a build.rs lists the crates its own rests on, all there already.)
+    if (!f.endsWith('/build.rs') && /CARGO_MANIFEST_DIR[^;]*join\("\.\."\);/.test(text) && text.includes('read_dir(&root)')) for (const g of all) got.add(g);
+    for (const [, said] of text.matchAll(/"([^"\n\\]*\/[^"\n\\]*)"/g)) {
+      const to = said.split('{')[0].replace(/^\//, '');
+      if (!to || /^[a-z]+:\/\//.test(to)) continue;
+      for (const base of [own, path.posix.dirname(f), rust]) {
+        if (!base) continue;
+        const p = path.posix.normalize(`${base}/${to}`).replace(/\/$/, '');
+        if (p === rust || p === '.' || p.startsWith('..')) continue;
+        if (tree.has(p)) got.add(p);
+        else if (!homes.has(p)) for (const g of under(p)) if (!isDoc(g)) got.add(g);
+      }
+    }
+    told.set(f, [...got]);
+    return told.get(f);
+  };
+  return { crates, tree, rust, under, named };
+}
+
+/** Every file a test program is built from or reads. */
+export function inputs({ crates, tree, rust, under, named }, name, unit) {
+  const got = new Set();
+  const ahead = [];
+  const add = (f) => {
+    if (got.has(f) || !tree.has(f)) return;
+    got.add(f);
+    if (f.endsWith('.rs')) ahead.push(f);
+  };
+  for (const f of ['Cargo.toml', 'Cargo.lock', '.cargo/config.toml', 'rust-toolchain.toml']) add(`${rust}/${f}`);
+  for (const c of closure(crates, name)) {
+    const { dir } = crates[c];
+    for (const f of under(dir)) {
+      const own = f.slice(dir.length + 1);
+      if (isDoc(f) || /^(examples|benches)\//.test(own)) continue;
+      // (Of the tests: the program's own file, and what lies in folders beside it, which all may share.)
+      if (own.startsWith('tests/') && (c !== name || (!own.slice(6).includes('/') && own !== `tests/${unit}.rs`))) continue;
+      add(f);
+    }
+  }
+  while (ahead.length) for (const g of named(ahead.pop())) add(g);
+  return [...got].sort();
+}
+
+/** What it all comes to: the same for the same files, wherever they are. */
+export function print(files, tree, tool) {
+  const h = createHash('sha256').update(tool);
+  for (const f of files) h.update(`\0${f} ${tree.get(f)}`);
+  return h.digest('hex').slice(0, 24);
+}
+
+/** What was asked for: `[crate, unit]` each. */
+export function asked(words, crates) {
+  const out = [];
+  for (const w of words.flatMap((x) => (x === 'long' ? LONG : [x]))) {
+    const [name, some] = w.split(':');
+    if (!crates[name]) throw new Error(`no crate ${name}: ${Object.keys(crates).join(', ')}`);
+    for (const u of some ? some.split(',') : crates[name].units) {
+      if (!crates[name].units.includes(u)) throw new Error(`${name} has no test program ${u}: ${crates[name].units.join(', ')}`);
+      if (!out.some(([a, b]) => a === name && b === u)) out.push([name, u]);
+    }
+  }
+  return out;
+}
+
+/** What cargo wrote, by test program: `{ unit: { done, ok, seconds, passed, said } }`; `done`, it came to its end. */
+export function results(text) {
+  const out = {};
+  let at;
+  for (const line of text.split(/\r?\n/)) {
+    const run = /^\s*Running (?:unittests )?(\S+) \((?:.*[\\/])?([^\\/]+?)-[0-9a-f]{16}(?:\.exe)?\)/.exec(line);
+    if (run) {
+      const file = run[1].replaceAll('\\', '/');
+      const unit = file.startsWith('tests/') ? run[2] : /(^|\/)lib\.rs$/.test(file) ? 'lib' : `bin-${run[2]}`;
+      at = out[unit] = { done: false, ok: false, seconds: 0, passed: 0, said: [] };
+      continue;
+    }
+    if (!at) continue;
+    const end = /^test result: (\w+)\. (\d+) passed;.* finished in ([\d.]+)s/.exec(line);
+    if (end) Object.assign(at, { done: true, ok: end[1] === 'ok', passed: Number(end[2]), seconds: Number(end[3]) });
+    else at.said.push(line);
+  }
+  return out;
+}
+
+/** Of a failed one: which test, and the lines from where it stopped. */
+function why(said) {
+  const out = [];
+  let left = 0;
+  for (const l of said) {
+    if (/ --- FAILED|\.\.\. FAILED|panicked at/.test(l)) left = /panicked/.test(l) ? 4 : 1;
+    if (left-- > 0 && l.trim()) out.push(`    ${l.slice(0, 300)}`);
+  }
+  return out.slice(0, 30);
+}
+
+const long = (s) => (s < 90 ? `${Math.round(s)} s` : `${Math.round(s / 60)} min`);
+
+/** The passes kept: a folder a program, a file a pass, named by its print. */
+function kept(dir, name, unit) {
+  const at = path.join(dir, `${name}-${unit}`);
+  const of = existsSync(at) ? readdirSync(at).filter((f) => f.endsWith('.json')) : [];
+  const all = of.flatMap((f) => { try { return [{ ...JSON.parse(readFileSync(path.join(at, f), 'utf8')), print: f.slice(0, -5) }]; } catch { return []; } }).sort((a, b) => b.at - a.at);
+  return { at, all };
+}
+export function passed(dir, name, unit, mark, now = Date.now()) {
+  return kept(dir, name, unit).all.find((p) => p.print === mark && now - p.at < DAYS * 86_400_000);
+}
+export function keep(dir, name, unit, mark, told) {
+  const { at, all } = kept(dir, name, unit);
+  mkdirSync(at, { recursive: true });
+  const next = path.join(at, `${mark}.${process.pid}.next`);
+  writeFileSync(next, JSON.stringify(told));
+  renameSync(next, path.join(at, `${mark}.json`));
+  for (const old of all.filter((p) => p.print !== mark).slice(29)) rmSync(path.join(at, `${old.print}.json`), { force: true });
+}
+
+async function main(args) {
+  const words = args.filter((a) => !a.startsWith('--'));
+  const odd = args.find((a) => a.startsWith('--') && !['--all', '--list'].includes(a));
+  if (!words.length || odd) throw new Error(`${odd ? `${odd}? ` : ''}what to test: long, or crates and their programs (desk:rings,sea world); --all, --list`);
+  const list = args.includes('--list');
+  if (!list && !process.env.STARGATE_TURN) throw new Error('tests take a turn: node F:/devWeb/stargate-react/scripts/turn.mjs --who=<you> --kind=tests --for="..." -- node scripts/rustTests.mjs ... (--list needs none)');
+  const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+  const rust = path.join(root, 'rust');
+  const crates = cratesOf(JSON.parse(execFileSync('cargo', ['metadata', '--format-version', '1', '--no-deps', '--offline'], { cwd: rust, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] })), root);
+  const tool = execFileSync('rustc', ['-V'], { cwd: rust, encoding: 'utf8' }).trim();
+  const dir = path.join(path.dirname(folder()), 'tests-passed');
+  const texts = new Map();
+  const read = (f) => { if (!texts.has(f)) texts.set(f, readFileSync(path.join(root, f), 'utf8')); return texts.get(f); };
+  const marks = () => { const s = shelf(crates, treeOf(root), read); return (name, unit) => print(inputs(s, name, unit), s.tree, tool); };
+
+  const mark = marks();
+  const todo = [];
+  let saved = 0;
+  let left = 0;
+  for (const [name, unit] of asked(words, crates)) {
+    const m = mark(name, unit);
+    const was = args.includes('--all') ? undefined : passed(dir, name, unit, m);
+    const last = kept(dir, name, unit).all[0]?.seconds;
+    if (was) { left++; saved += was.seconds; if (list) console.log(`  as it was  ${name}:${unit}, passed ${new Date(was.at).toLocaleString('sv').slice(0, 16)} by ${was.who}`); }
+    else { todo.push({ name, unit, mark: m, last }); if (list) console.log(`  to run     ${name}:${unit}${last === undefined ? '' : `, ${long(last)} the last time`}`); }
+  }
+  const known = todo.reduce((s, t) => s + (t.last ?? 0), 0);
+  console.log(`${left} left out, unchanged since they passed (${long(saved)}); ${todo.length} to run${known ? `, some ${long(known)} by their last times` : ''}`);
+  if (list || !todo.length) return 0;
+
+  const logs = mkdtempSync(path.join(os.tmpdir(), 'rust-tests-log-'));
+  let wrong = 0;
+  for (const name of new Set(todo.map((t) => t.name))) {
+    const some = todo.filter((t) => t.name === name);
+    const flags = some.flatMap(({ unit }) => (unit === 'lib' ? ['--lib'] : unit.startsWith('bin-') ? ['--bin', unit.slice(4)] : ['--test', unit]));
+    const log = path.join(logs, `${name}.txt`);
+    // (Both of cargo's voices to one file, so that each result stays under its program's name.)
+    const fd = openSync(log, 'a');
+    const run = spawn('cargo', ['test', '--profile', 'live', '--no-fail-fast', '-p', name, ...flags, ...(ALONE.has(name) ? ['--', '--test-threads=1'] : [])], { cwd: rust, stdio: ['ignore', fd, fd], env: { RUST_TEST_THREADS: '8', ...process.env } });
+    closeSync(fd);
+    const over = new Promise((ok) => { run.on('error', ok); run.on('close', ok); });
+    const told = new Set();
+    /** Those that ended since the last time, told and kept as they come: a run stopped half way loses only the one it was at. */
+    const tell = (all) => {
+      const got = results(readFileSync(log, 'utf8'));
+      const next = some.filter(({ unit }) => !told.has(unit) && (all || got[unit]?.done));
+      if (!next.length) return got;
+      // (Read again: what was changed while they ran has not been tested.)
+      texts.clear();
+      const now = marks();
+      for (const { unit, mark: m } of next) {
+        told.add(unit);
+        const r = got[unit];
+        if (!r) { wrong++; console.log(`  NOT RUN  ${name}:${unit}`); continue; }
+        const same = now(name, unit) === m;
+        console.log(`  ${r.ok ? 'passed' : 'FAILED'}  ${name}:${unit}, ${r.passed} tests, ${long(r.seconds)}${same ? '' : ' (changed since: not kept)'}`);
+        if (!r.ok) { wrong++; console.log(why(r.said).join('\n')); }
+        else if (same) keep(dir, name, unit, m, { at: Date.now(), who: process.env.STARGATE_TURN ?? 'a session', seconds: r.seconds, tests: r.passed });
+      }
+      return got;
+    };
+    // (What cannot be read just now is read the next time.)
+    const often = setInterval(() => { try { tell(false); } catch { /* the next time */ } }, 30_000);
+    await over;
+    clearInterval(often);
+    const got = tell(true);
+    if (some.some(({ unit }) => !got[unit])) console.log(readFileSync(log, 'utf8').split(/\r?\n/).filter((l) => /^error/.test(l)).slice(0, 8).join('\n'));
+  }
+  console.log(wrong ? `${wrong} wrong; all they said: ${logs}` : 'all passed');
+  if (!wrong) rmSync(logs, { recursive: true, force: true });
+  return wrong ? 1 : 0;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try { process.exitCode = await main(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exitCode = 2; }
+}

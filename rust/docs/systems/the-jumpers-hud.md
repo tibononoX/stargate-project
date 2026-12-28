@@ -5,7 +5,7 @@
 What the jumper's glass shows the one at its controls, collimated: lit on the glass where the view through it ends, laid over the world as far as the eye
 sees, as the second round of its mockups shows it ([its research and mockups](../../../docs/jumper-plan/14-hud.md), `edge.html`). Its phases:
 [part 12 of the plan](../../../docs/rust-plan/12-the-jumpers-hud.md), 1 to 7 built, the polish begun: its edge, figures and marks; in flight, the horizon; in hover, the relief under it, what stands there and whether it may set down; [in space](the-jumpers-hud-space.md), where it goes; [places and destinations](the-jumpers-hud-places.md); [the displays](the-jumpers-hud-displays.md) it is asked for. **Not its job**: the flight it tells of ([play](play.md)); the
-windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over the view ([screens](screens.md)).
+windshield's own signs ([the jumper](the-jumper.md)); the Tel'tak's own HUD ([its page](the-teltaks-hud.md)); the screens and menus over the view ([screens](screens.md)).
 
 ## Owns
 
@@ -18,9 +18,9 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 - `desk/src/hud_relief.rs`, `desk/src/hud_stands.rs`, `desk/src/hud_holo.rs`, `desk/src/hud_pictured.rs`, `desk/src/hud_solids.rs`, `desk/src/hud_words.rs`, `desk/src/hud_outside.rs`
 - `ui/src/letters.rs`, `desk/tests/hud.rs`
 
-**Door**: `draw::hud`: `Block`, `Mark` (a line, a letter, one turned along a curve (`Painter::along`), a triangle or the hologram's picture), `Hud`, `BLOCK`, `MARKS`, `GLASS`, `LETTERS`, `MOST`, `CORNERS`; `Scene::hud_put`, `hud_has`, `hud_told`. `draw::holo`: `Holo`, `Block`, `Flat`, `BLOCK`, `PICTURE`, `FORMAT`, `DEEP`, `FLATS`, `depth`;
+**Door**: `draw::hud`: `Block`, `Mark` (a line, a letter, one turned along a curve (`Painter::along`), a triangle, a box with rounded corners (`Painter::boxed`), the hologram's picture or a ship's map (`Painter::cutaway`)), `Hud`, `pictured`, `pictured_depth` (what its small pictures are drawn into), `BLOCK`, `MARKS`, `GLASS`, `LETTERS`, `MOST`, `CORNERS`; `Scene::hud_put`, `hud_has`, `hud_told`. `draw::holo`: `Holo`, `Block`, `Flat`, `BLOCK`, `PICTURE`, `FORMAT`, `DEEP`, `FLATS`, `depth`;
 `Scene::holo_sized`, `holo_size`, `holo_told`. `draw::solids` (the displays' solids in their picture): `Solid`, `Part`, `Corner`, `Spot`, `Form`, `Mesh`, `Drawn`, `Solids`, `SAMPLES`, `MOST`, `PARTS_MOST`, `HIGHS_MOST`;
-`Scene::solids_put`, `solids_has`, `solids_sized`, `solids_size`, `solids_high`, `solids_told`. `desk::hud_lens`: `Lens` (`of`, `turned`, `on_window`, `way`; the frame's own: `Flown::lens`), `Pane` (`at`), by `desk::hud` too; `desk::hud`: `Hud` (`hid`: F5), `POINTS`, `SIZES`;
+`Scene::solids_put`, `solids_has`, `solids_sized`, `solids_size`, `solids_high`, `solids_told`. `desk::hud_lens`: `Lens` (`of`, `turned`, `on_window`, `way`; `stilled`, `at`, `from_window`, `to_window`, `ahead`, `bounds`, `in_view`, `px_a_radian`; the frame's own: `Flown::lens`), `Pane` (`at`), by `desk::hud` too; `desk::hud`: `Hud` (`hid`: F5), `POINTS`, `SIZES`;
 `Flown::hud_marks`, `hud_took`, `hud_relief`, `hud_landing`, `hud_picture`, `hud_path`, `hud_places`, [the displays'](the-jumpers-hud-displays.md); `hud::seated`, `seated_at`, the seats for tests. `desk::hud_outside`: `Outside` (`on`, `turned`, `unit`), `moved`. `desk::hud_edge`: `Rail` (`of`, `foot`, `at_across`, `at_up`), `Mode`, `Flight`, `Engine` (`RUNS`, `of`), `runs`,
 `Laid`, `Edged`, `edge`. `desk::hud_where`: `kept`, `coordinates`. `desk::hud_flight`: `Seen`, `compass`, `Horizon` (`place`, `along_to`, `under`), `horizon`, `oriented`, `flight`, `degrees`. `desk::hud_ladder`: `ladder`, `rung`, `Rung`.
 `desk::hud_modes`: `ByMode` (`lay`, `pictured`, `path`: its path in space, [in space](the-jumpers-hud-space.md); `places`), `Land` (what the land is read by, a frame).
@@ -31,7 +31,7 @@ windshield's own signs ([the jumper](the-jumper.md)); the screens and menus over
 `desk::hud_painter`: `Painter` (`begin`, `own` and `wider`: its width against the player's; `line`, `path`, `path_faded`, `path_by`, `triangle`, `picture`, `ring`, `diamond`, `word`, `cap`, `wide`; the displays': `solid`, `fade`, `round`, `grown`, `pane_piece`, `pane_quad`, `thrown`, `dimmed`, `dimmed_by`), `Pen`
 (`of`, `glowing`, `faded`), `Ink`, `Align` (`turned`), `Words` (`grouped`), `speed`, `height`, `light`, `C`, its colours (`GOLD`, `PALE`, `CYAN`, `BLUE`, `LIGHT`, `AMBER`, `GREEN`, `WHITE`). `desk::hud_words` (the words on the glass read back from its marks, for a copy driven, `here all`, and the tests): `words` (`Said`), `told`, `over_each_other`; `Flown::hud_said`, `hud_crossed`. `ui::letters`: `Letters` (`of`, `wide`, `advance`), `Letter`, `made`, `MORE`, `COUNT`.
 
-Door sum: `80f6ce79`
+Door sum: `a8164526`
 
 ## In and out
 
@@ -50,6 +50,10 @@ brackets; the nose unmarked) is a way at infinity (level part grown by `(R + h)/
 
 **Its engine off** (`hud_edge::Engine`; the owner, 2026-12-24): the mode's tab reads ENGINE OFF in amber, beating as it falls, no bar; the rail is faint (`FAINT`); no hologram; speed, height, places and
 displays stay. As it comes on, light runs from that tab along the rail (`runs`), whole behind it (`Run::strong`).
+
+**Fixed to the glass** (`hud_lens::Still`; the owner, 2026-12-28: "make the jumper HUD fixed to the jumper as well, right now when panning view, elements tends to move/morph depending on how you look"): its points were on the glass, its words, boxes and lines upright on the window and always as large, so they slid against each other as one's head turned. Now all of it is laid once, on the window of the eye at rest in the seat (`Hud::stilled`: its head straight, no lean, the width the player set), and the card draws that picture where the glass is seen from where the eye truly is (`Block::laid`). So "px" wherever a HUD is laid is of that eye's window. What is out there (names, brackets, horizon, ladder) is laid where its way from the true eye goes through the glass (`Lens::on_window`), so it stays on what it marks; the cursor is brought the other way (`from_window`). Never write `size` and `focal` sums of your own to find a way: `Lens::at`. The Tel'tak's and the one seen from outside have no such glass: their window is the eye's.
+
+**Its seat left** ("when engines are on and you leave the seat, it'd be nice to have the hud still displayed at its place"): with the engine on, it stays lit at its place while one walks in the ship, either ship's, laid for the seat last flown from (`Hud::from_seat`): `Hud::lit`, drawn; `Hud::up`, at hand too, its keys, its cursor and its hints. Its displays then throw no light on the cabin, and the Tel'tak's lines are as much finer as it is smaller. What is laid on the land itself is for the seat alone.
 
 **From outside** (`hud_outside.rs`; the owner, 2026-12-24: "a version of the HUD for external view as well, toggleable one"): seen from [outside](the-outside-view.md), the same laid on the window itself, a pane a metre before the eye with no outline: its rail a level line along the window's foot, fading at both ends (`Rail::foot`), the same two tabs on it, the heading told between them and no horizon, the marks and docks up to the window's edges but the keys' hints; the displays' sheet flat on the window (`Sheet::flat`), where to go and the jumper moved to its sides, what is under it down to its foot. Hovering, no hologram till its display is called: whether it may set down is said alone. As large however wide the view. The key O (`binds::HUD_OUTSIDE`) or the option "Outside HUD" (the gear) turns it on or off, one choice, kept with the settings.
 **In flight** (`hud_flight.rs`): the horizon, where level ways fall on the window, from the near rail into the glass, broken round the heading and
@@ -85,20 +89,14 @@ drawn by `hud_solids::stands` as a solid of its form.
 
 ## What must hold
 
-- What marks the world is where the frame's own matrix puts its way, `a_way_at_infinity_falls_where_the_frame_puts_it`; from either seat, looking
-  anywhere, the edge lies on the glass, `the_edge_lies_on_the_glass`, and no line of it goes through a word of its tabs, `the_tabs_hold_their_words`.
-- Speed and height are said as the second round shows them, `figures_are_said_as_the_second_round_shows_them`; its pass reads no land,
-  `every_renderer_asks_the_sight`; a path's pieces meet, `a_line_s_corners_are_mitred_so_its_pieces_meet`; each letter is drawn, `every_letter_asked_is_drawn`.
+- What marks the world is where the frame's own matrix puts its way, `a_way_at_infinity_falls_where_the_frame_puts_it`; from either seat, looking anywhere, the edge lies on the glass, `the_edge_lies_on_the_glass`, and no line of it goes through a word of its tabs, `the_tabs_hold_their_words`.
+- It stands still on the glass however one looks, standing far back too, and what is out there is drawn where it is, `it_stands_still_on_the_glass`; its seat left with the engine on, it is lit and its keys nobody's, `desk/tests/hud.rs`.
+- Speed and height are said as the second round shows them, `figures_are_said_as_the_second_round_shows_them`; its pass reads no land, `every_renderer_asks_the_sight`; a path's pieces meet, `a_line_s_corners_are_mitred_so_its_pieces_meet`; each letter is drawn, `every_letter_asked_is_drawn`.
 - Sat in, it is laid in hover, flight and space, there still with its engine off, none up from the seat: `it_shows_from_the_pilot_s_seat_in_each_mode`; its hologram goes over 200 m, `hovering_high_its_hologram_goes`.
-- Each rung of the ladder is where its angle is, `each_rung_is_where_its_angle_is`, on the glass and off what is told, `it_is_on_the_glass_and_off_what_is_told`. The horizon is the level, `the_horizon_is_the_level`, run into the glass, `the_horizon_runs_into_the_glass_at_any_bank`, never off it, `the_horizon_keeps_to_the_glass`, nothing of it over the sill's figures, `nothing_of_the_compass_is_over_the_sill_s_figures`; a heading from north toward
-  east, `a_heading_is_from_north_toward_east`, `north_leans_to_the_pole_and_east_is_to_its_right`.
+- Each rung of the ladder is where its angle is, `each_rung_is_where_its_angle_is`, on the glass and off what is told, `it_is_on_the_glass_and_off_what_is_told`. The horizon is the level, `the_horizon_is_the_level`, run into the glass, `the_horizon_runs_into_the_glass_at_any_bank`, never off it, `the_horizon_keeps_to_the_glass`, nothing of it over the sill's figures, `nothing_of_the_compass_is_over_the_sill_s_figures`; a heading from north toward east, `a_heading_is_from_north_toward_east`, `north_leans_to_the_pole_and_east_is_to_its_right`.
 - A pane is darker over bright land alone, `a_pane_is_darker_over_bright_land_alone`.
-- The relief's points are read once, nearest first, `a_point_is_read_once_nearest_first`; over 15° is too steep, `a_slope_over_fifteen_degrees_is_too_steep`;
-  what stands in its room refuses it, `what_stands_in_its_room_refuses_it`, as do the sea and a slope, said once all is told,
-  `it_may_set_down_only_where_nothing_stands_and_the_ground_is_fit`; the jumper is as big as it is, `the_jumper_is_as_big_as_it_is_against_what_stands`; green where it fits, `landable_ground_is_where_nothing_stands_in_the_jumper_s_room`.
-- The block lies as the jumper heads, `the_block_lies_as_the_jumper_heads`, its zoom eased, `its_zoom_eases_to_the_new_radius`; a face turned away is not drawn and the far come first,
-  `faces_turned_away_are_not_drawn_and_the_far_come_first`; what stands is a solid of its form, `what_stands_is_a_solid_of_its_form`; its picture sees as
-  the block does, `the_picture_sees_as_the_block_does`; a tree where it stands, its shape kept, `a_tree_is_told_where_it_stands`.
+- The relief's points are read once, nearest first, `a_point_is_read_once_nearest_first`; over 15° is too steep, `a_slope_over_fifteen_degrees_is_too_steep`; what stands in its room refuses it, `what_stands_in_its_room_refuses_it`, as do the sea and a slope, said once all is told, `it_may_set_down_only_where_nothing_stands_and_the_ground_is_fit`; the jumper is as big as it is, `the_jumper_is_as_big_as_it_is_against_what_stands`; green where it fits, `landable_ground_is_where_nothing_stands_in_the_jumper_s_room`.
+- The block lies as the jumper heads, `the_block_lies_as_the_jumper_heads`, its zoom eased, `its_zoom_eases_to_the_new_radius`; its picture 2,048 px at the most however large it is seen, `its_picture_has_a_most`; a face turned away is not drawn and the far come first, `faces_turned_away_are_not_drawn_and_the_far_come_first`; what stands is a solid of its form, `what_stands_is_a_solid_of_its_form`; its picture sees as the block does, `the_picture_sees_as_the_block_does`; a tree where it stands, its shape kept, `a_tree_is_told_where_it_stands`.
 - A frame at the controls, hovering then flying, the land read, asks for no memory: `a_frame_at_the_jumper_s_controls_asks_for_no_memory`; what stands is kept in room made once, `what_stands_is_kept_in_room_made_once`.
 
 ## Why so

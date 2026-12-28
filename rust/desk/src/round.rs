@@ -209,7 +209,9 @@ impl There<'_> {
         let land = Round { stands: Some(f), ..Round::new(under, &f.lay, ear) };
         let ground = land.high(0.0, 0.0);
         let drowned = land.sea.is_some_and(|w| ear[1] < w);
-        let air = air_of(f.over.light.sky.airless(), env.atmosphere.pressure, celsius, drowned);
+        // (Thinner the higher one is.)
+        let thins = crate::airs::thins(f, ear[1] - land.sea.unwrap_or(0.0));
+        let air = air_of(f.over.light.sky.airless(), env.atmosphere.pressure * if drowned { 1.0 } else { thins }, celsius, drowned);
         let wind = under.wind();
         There {
             fronts: Fronts { at: wind.fronts([ex, ez], f.when.played / 1000.0, under.grass_by), from: from_of(&wind) },

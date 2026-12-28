@@ -3,7 +3,7 @@ use super::{Frame, Stands};
 use crate::person::body::follows as fl;
 use crate::person::feet::{Foot, Manner, Spot, even_at, heel_for, home, lifted, put_down, stance_slope, stays, swings, ways};
 use crate::person::feet::swing::Round;
-use crate::person::gestures::{GESTURES, IDLE, into_gesture};
+use crate::person::over::gestures::{GESTURES, IDLE, into_gesture};
 use crate::person::holds::Figure;
 use base::sums::{cos, sin};
 use forms::person::math::{RAD, clamp, hypot2, least, mix, most, sign, toward, turn_to};

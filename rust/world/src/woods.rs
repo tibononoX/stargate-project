@@ -27,8 +27,8 @@ const GATE_ROOM: f64 = 3.6;
 const DHD: ([f64; 2], f64) = ([-4.1, 4.6], 1.5);
 const KAWOOSH: [f64; 3] = [3.6, 7.760_165_960_620_447, 2.0];
 const SHIP: ([f64; 2], [f64; 3], [f64; 2]) = ([11.0, 2.0], [1.81, 4.56, 6.98], [1.0, 2.0]);
-/// The Tel'tak landed on its left (`sim::teltak::SPOT`): its place, half its width, its nose's length and its tail's, its margins all round and before its hatch.
-pub const TELTAK: ([f64; 2], [f64; 3], [f64; 2]) = ([-18.0, 2.0], [7.8, 12.1, 11.4], [1.0, 3.5]);
+/// The Tel'tak landed on its left (`sim::craft::teltak`, its `spot`): its place, half its width, its nose's length and its tail's, its margins all round and before its hatch.
+pub const TELTAK: ([f64; 2], [f64; 3], [f64; 2]) = ([-18.0, 2.0], [7.7, 11.9, 11.2], [1.0, 3.5]);
 /// How wide a crown stands for at each age, against the grown's; how far it reaches as trees stand, of how far it does; the widest it may stand for, m.
 const CROWN_AT: [f64; AGES] = [0.36, 0.64, 1.0, 1.32, 1.7, 0.3, 1.0];
 const CROWN_OF: f64 = 0.87;
@@ -336,11 +336,11 @@ impl Woods {
             crate::numbers::kinds::CROWN.iter().enumerate().map(|(k, by_hand)| WIDEST.min(own.map_or(*by_hand, |r| if r[k] > 0.0 { CROWN_OF * f64::from(r[k]) } else { *by_hand }))).collect()
         });
         let gated = p.mapped.facts.which.body == crate::other_world::Body::Gate;
-        let r = p.globe.radius;
+        let (r, glade) = (p.globe.radius, p.gate.glade);
         let keeps = |s: &Standing| {
             let d = s.way(p);
             let reach = crowns.get(s.tree / AGES).map_or(0.0, |c| c * CROWN_AT[s.tree % AGES].max(1.0)) * s.shape()[2] * s.size;
-            !gated || d[1] <= 0.0 || clear_of_gate(d[0] * r, d[2] * r, reach)
+            !gated || d[1] <= 0.0 || clear_of_gate(d[0] * r, d[2] * r, reach) && !crate::glade::clears(glade, [d[0] * r, d[2] * r], s.chance)
         };
         // (Its room had once: nearly all are kept.)
         let mut all = Vec::with_capacity(self.cells.len());

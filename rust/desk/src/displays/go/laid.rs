@@ -8,12 +8,13 @@ use super::super::hand::{Hand, Kind, Look, P2, Say, mix, soft};
 use super::super::heights::{HALF, Heights, Round, SIDE};
 use super::super::sheet::{go_spine, pillar_x};
 use super::super::small::{self, Ball, Gate, Laid, ROUND, Room, Small, V3, View, World, spun};
-use super::super::{Told, come, said};
+use super::super::{Told, come, deck::rows, said};
 use super::{about, options};
 use super::{IN, KEEPS, MARKS, Near, Of, PITCH, Row, SHOWN, State, TOP, WIDE, far_side, icon, length};
 use crate::displays::Icon;
 use crate::hud_painter::{AMBER, Align, BLUE, CYAN, GOLD, PALE, WHITE, Words};
 use crate::hud_places::distance;
+use crate::hud_signs::Sign;
 use crate::hud_space::time;
 
 /// How long it takes to get there is said for no slower than this, m/s, and no longer than this, s.
@@ -122,7 +123,7 @@ fn icons(h: &mut Hand<'_>, s: &State) {
     }
 }
 /// How far to it and how long at the speed it goes, where that says something.
-fn far_to(r: &Row, n: &Near<'_>) -> (Words, Option<Words>) {
+pub(super) fn far_to(r: &Row, n: &Near<'_>) -> (Words, Option<Words>) {
     let at = match r.of {
         Of::Body(id) => n.here.bodies.iter().find(|b| b.id == Some(id)).map_or(r.at, |b| b.at),
         _ => r.at,
@@ -176,6 +177,7 @@ fn row(h: &mut Hand<'_>, s: &State, i: usize, out: f64, n: &Near<'_>) {
             let ink = gold(if by > 0.5 { WHITE } else { CYAN });
             match set {
                 // (An option: a light; off, a wide faint ring, open however bright the HUD is.)
+                Some((options::SHIP, _)) => h.sign([x, y], Sign::Ship, &Look::of(ink, 1.6).glow(3.0), mix(1.2, 1.45, by)),
                 Some((k, 0)) if k != options::LIGHT => h.ring([x, y], 4.4 * mix(0.95, 1.2, by), &Look::of(ink, 1.1).op(0.6).glow(1.0), 0.0),
                 Some(_) => h.ring([x, y], 3.4 * mix(0.95, 1.3, by), &Look::of(ink, 1.5).glow(4.0), 1.0),
                 None => h.mark([x, y], r.kind, ink, mix(0.95, 1.3, by), (1.0, 4.0)),
@@ -184,7 +186,9 @@ fn row(h: &mut Hand<'_>, s: &State, i: usize, out: f64, n: &Near<'_>) {
             let told = if r.fact.as_str().is_empty() { 0.0 } else { 1.0 - s.screen };
             let up = 5.5 * by * told;
             // (One is on it: the jumper's own icon, in the place of how far.)
-            if far.as_str().is_empty() {
+            if matches!(set, Some((options::SHIP, _))) {
+                rows::leads(h, [end - 5.0, y], ink);
+            } else if far.as_str().is_empty() {
                 h.icon([end - 9.0, y + 0.5], Icon::Ship, if by > 0.5 { WHITE } else { CYAN }, 0.55);
             }
             h.word([x + 24.0, y + 4.5 - up], r.name.as_str(), &Say::of(mix(12.5, 16.0, by), gold(WHITE)));
@@ -263,7 +267,7 @@ fn gate(h: &mut Hand<'_>, small: &mut Small, s: &State, ([x, y], form): (P2, f64
     }
 }
 /// What the row in hand is, seen in small: the gate as it is, a world with its own light on it, the land itself there.
-fn sight(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mut State, r: &Row, ([x, y], form): (P2, f64), t: &Told<'_>, n: &Near<'_>) {
+pub(super) fn sight(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Heights), s: &mut State, r: &Row, ([x, y], form): (P2, f64), t: &Told<'_>, n: &Near<'_>) {
     let form = (form * 1.3 - 0.3).clamp(0.0, 1.0);
     let ([hx, hy], corner) = (t.head, [x - 90.0, y - 90.0]);
     match r.of {

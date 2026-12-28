@@ -29,6 +29,8 @@ const COMES: [f64; 2] = [1_000.0, 6_000.0];
 /// Half as thick by the windshield's foot, m, thinner the farther as a stripe on a floor is, and more the faster; their light (its last: how much of what is behind it hides, or they were lost over a bright world).
 const FINE: f64 = 0.03;
 const LIGHT: [f32; 4] = [0.36, 0.78, 1.0, 0.55];
+/// The same in a ship whose HUD is of gold.
+const GILT: [f32; 4] = [1.0, 0.80, 0.48, 0.55];
 const STRONG: f64 = 0.6;
 
 /// What of it is kept from frame to frame: its marks' room, how far the lines have come of the way from one to the next, its clock as it was.
@@ -55,6 +57,8 @@ pub struct Told<'a> {
     pub feels: &'a Feeling,
     /// The eye in the jumper's own frame (port, up, nose; m).
     pub eye: V,
+    /// The eye is within so far of its middle: in it, m.
+    pub inside: f64,
     /// A place of its own frame in the eye's (right, up, ahead; m).
     pub seen: &'a dyn Fn(V) -> V,
 }
@@ -75,7 +79,7 @@ impl Sped {
         let by = passes(t.feels.speed);
         self.come = (self.come + by * dt).fract();
         // (From a seat, before that seat; from outside, under the jumper.)
-        let middle = if t.eye[0].hypot(t.eye[1]).hypot(t.eye[2]) < 6.0 { t.eye[0] } else { 0.0 };
+        let middle = if t.eye[0].hypot(t.eye[1]).hypot(t.eye[2]) < t.inside { t.eye[0] } else { 0.0 };
         let many = ((ALONG[1] - ALONG[0]) / APART) as usize;
         for k in 0..many {
             let along = ALONG[1] - APART * (k as f64 + self.come);
@@ -113,8 +117,8 @@ impl crate::flown::Flown {
             let c = out_of(&turn, own);
             c[0] * off[0] + c[1] * off[1] + c[2] * off[2]
         });
-        let marks = self.hud.sped.lay(&Told { feels: &p.feeling, eye, seen: &seen });
-        let block = Block { window: size.map(|s| s as f32), per_px: (1.0 / lens.focal) as f32, pad: 0.0, light: LIGHT };
+        let marks = self.hud.sped.lay(&Told { feels: &p.feeling, eye, inside: b.shape().hull + 0.8, seen: &seen });
+        let block = Block { window: size.map(|s| s as f32), per_px: (1.0 / lens.focal) as f32, pad: 0.0, light: if b.craft.spec().hud == sim::craft::Hud::Tablet { GILT } else { LIGHT } };
         scene.sped_told(&card.queue, &block, marks);
         Ok(())
     }
@@ -134,7 +138,7 @@ mod tests {
         Feeling { mode, speed, time, ..Feeling::default() }
     }
     fn laid(s: &mut Sped, f: &Feeling) -> Vec<Mark> {
-        s.lay(&Told { feels: f, eye: EYE, seen: &seen }).to_vec()
+        s.lay(&Told { feels: f, eye: EYE, inside: 6.0, seen: &seen }).to_vec()
     }
 
     /// Nothing while it hovers, flies, comes down fast into an air, goes round a world in orbit mode, or stands in space: no mark told.

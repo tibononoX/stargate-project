@@ -313,18 +313,10 @@ fn midAt(d: vec3f, px: f32, over: f32) -> f32 {
   return sum;
 }
 
-fn shadowAt_sunMap2(q: vec3f, texel: f32, bias: f32) -> f32 {
+fn shadowAt_sunMap2(q: vec3f, which: i32, texel: f32, bias: f32) -> f32 {
   var sum: f32 = 0.0;
   for (var i: i32 = 0; i < 4; i++) {
-    sum += 0.25 * shade_u_sunMap2(vec3f(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) * texel, q.z - bias));
-  }
-  return sum;
-}
-
-fn shadowAt_sunMap(q: vec3f, texel: f32, bias: f32) -> f32 {
-  var sum: f32 = 0.0;
-  for (var i: i32 = 0; i < 4; i++) {
-    sum += 0.25 * shade_u_sunMap(vec3f(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) * texel, q.z - bias));
+    sum += 0.25 * shade_u_sunMap2(vec3f(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) * texel, q.z - bias), which);
   }
   return sum;
 }

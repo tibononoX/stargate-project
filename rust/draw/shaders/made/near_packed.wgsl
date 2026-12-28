@@ -6,6 +6,7 @@
 var<private> v_at: vec3f;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   fromG();
   var n: vec3f = normalize(v_out);
   var c: vec3f = v_color;

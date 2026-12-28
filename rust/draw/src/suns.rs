@@ -16,6 +16,9 @@ use crate::trees::{Run, Stood, Trees};
 pub const NAMES: [&str; 3] = ["u_sunMap", "u_sunMap2", "u_sunMap3"];
 pub const NEAR: usize = 0;
 pub const BESIDE: usize = 2;
+/// `Scene::trees_shade_far`'s two: the far one, and the wide one round it, the second layer of the same picture.
+pub const FAR: usize = 0;
+pub const WIDE: usize = 1;
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 /// The programs what lies among the trees is drawn into a map by: those of a world's own kinds (`sown.rs`), its stones' (`stones.rs`).
 const STREWN: [&str; 2] = ["sownShade", "stoneShade"];
@@ -25,6 +28,7 @@ const ROOM: [u64; 2] = [1 << 22, 1 << 20];
 
 pub struct Suns {
     pub(crate) maps: [wgpu::TextureView; 3],
+    wide: wgpu::TextureView,
     /// Whether the other sun's is a map, no more a point.
     beside: bool,
     /// How the light sees the first two, as a draw's own block (the other sun's drawn as the near one is, by its things).
@@ -43,10 +47,10 @@ pub struct Suns {
     begun: Option<(wgpu::CommandEncoder, bool)>,
 }
 
-/// What of them is no world's own: the first two maps, the lists of what stands and lies in them, their clock. Handed to the scene gone over to
+/// What of them is no world's own: the first two maps and the wide one, the lists of what stands and lies in them, their clock. Handed to the scene gone over to
 /// (`Scene::suns_from`): made anew in the first frame over it, they took 14 ms of it (2026-12-26).
 pub(crate) struct Left {
-    maps: [wgpu::TextureView; 2],
+    maps: [wgpu::TextureView; 3],
     places: Option<wgpu::Buffer>,
     lain: [Option<wgpu::Buffer>; 2],
     clock: Option<Option<Clock>>,
@@ -56,12 +60,12 @@ struct Clock {
     set: wgpu::QuerySet,
     /// Where the marks are written out: each map's at 256 bytes (as resolving asks), then copied to be read.
     resolved: wgpu::Buffer,
-    read: [wgpu::Buffer; 2],
-    there: [Arc<AtomicBool>; 2],
-    busy: [bool; 2],
+    read: [wgpu::Buffer; 3],
+    there: [Arc<AtomicBool>; 3],
+    busy: [bool; 3],
     period: f64,
     /// The last time read of each map, ms.
-    last: [Option<f64>; 2],
+    last: [Option<f64>; 3],
 }
 
 impl Clock {
@@ -71,13 +75,13 @@ impl Clock {
         }
         let buffer = |size, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some("a sun's map's time"), size, usage, mapped_at_creation: false });
         Some(Clock {
-            set: device.create_query_set(&wgpu::QuerySetDescriptor { label: Some("the sun's maps' times"), ty: wgpu::QueryType::Timestamp, count: 4 }),
-            resolved: buffer(512, wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC),
-            read: [0, 1].map(|_| buffer(16, wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST)),
+            set: device.create_query_set(&wgpu::QuerySetDescriptor { label: Some("the sun's maps' times"), ty: wgpu::QueryType::Timestamp, count: 6 }),
+            resolved: buffer(768, wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC),
+            read: [0, 1, 2].map(|_| buffer(16, wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST)),
             there: Default::default(),
-            busy: [false; 2],
+            busy: [false; 3],
             period: f64::from(queue.get_timestamp_period()),
-            last: [None; 2],
+            last: [None; 3],
         })
     }
     /// Map `k`'s last time read, if it came; then whether it may be timed now.
@@ -109,12 +113,11 @@ impl Clock {
         self.read[k].slice(..).map_async(wgpu::MapMode::Read, move |ok| there.store(ok.is_ok(), Ordering::Release));
     }
 }
-fn picture(device: &wgpu::Device, side: u32) -> wgpu::TextureView {
+fn picture(device: &wgpu::Device, side: u32, layers: u32) -> wgpu::Texture {
     use wgpu::TextureUsages as T;
-    device
-        .create_texture(&wgpu::TextureDescriptor {
+    device.create_texture(&wgpu::TextureDescriptor {
             label: Some("a sun's map"),
-            size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 1 },
+            size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: layers },
             mip_level_count: 1,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
@@ -123,10 +126,14 @@ fn picture(device: &wgpu::Device, side: u32) -> wgpu::TextureView {
             view_formats: &[],
             texture_binding_view_dimension: None,
         })
-        .create_view(&Default::default())
+}
+/// One layer of it, to draw into; or all of them (`None`), as the shaders read them.
+fn layer(of: &wgpu::Texture, which: Option<u32>) -> wgpu::TextureView {
+    let dimension = Some(if which.is_some() { wgpu::TextureViewDimension::D2 } else { wgpu::TextureViewDimension::D2Array });
+    of.create_view(&wgpu::TextureViewDescriptor { dimension, base_array_layer: which.unwrap_or(0), array_layer_count: which.map(|_| 1), ..Default::default() })
 }
 /// Maps another world's shadows were in, as new ones are: nought all over.
-fn emptied(device: &wgpu::Device, queue: &wgpu::Queue, maps: &[wgpu::TextureView; 2]) {
+fn emptied(device: &wgpu::Device, queue: &wgpu::Queue, maps: &[wgpu::TextureView; 3]) {
     let mut encoder = device.create_command_encoder(&Default::default());
     for view in maps {
         let depth = wgpu::RenderPassDepthStencilAttachment { view, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0.0), store: wgpu::StoreOp::Store }), stencil_ops: None };
@@ -141,32 +148,36 @@ impl Suns {
     /// Its maps put in `data`, of so many points a side, or those another scene had (`left`), emptied: the groups are to be made again after.
     pub(crate) fn new((device, queue): (&wgpu::Device, &wgpu::Queue), programs: &Programs, data: &mut Data, points: [u32; 2], left: Option<Left>) -> Result<Suns, String> {
         use wgpu::BufferUsages as U;
-        let none = picture(device, 1);
+        let none = layer(&picture(device, 1, 1), Some(0));
+        let nones = layer(&picture(device, 1, 1), None);
         let left = left.filter(|l| [0, 1].iter().all(|k| l.maps[*k].texture().width() == points[*k]));
-        let ([near, far], places, lain, clock) = match left {
+        let ([near, far, wide], places, lain, clock) = match left {
             Some(l) => {
                 emptied(device, queue, &l.maps);
                 (l.maps, l.places, l.lain, l.clock)
             }
-            None => (points.map(|n| picture(device, n)), None, [None, None], None),
+            None => {
+                let (near, far) = (picture(device, points[0], 1), picture(device, points[1], 2));
+                ([layer(&near, Some(0)), layer(&far, Some(0)), layer(&far, Some(1))], None, [None, None], None)
+            }
         };
         let maps = [near, far, none.clone()];
         let see = |_| device.create_buffer(&wgpu::BufferDescriptor { label: Some("how the light sees"), size: size_of::<made::Draw>() as u64, usage: U::UNIFORM | U::COPY_DST, mapped_at_creation: false });
         let sees = [0, 1].map(see);
-        let but = NAMES.map(|n| (n, &none));
+        let but = [(NAMES[0], &none), (NAMES[1], &nones), (NAMES[2], &none)];
         let own = |name: &str| made::PROGRAMS.iter().find(|p| p.name == name).map(|p| p.own).ok_or(format!("no {name}"));
         let group = |k: usize, name: &'static str| Source { data, pictures: None, draws: Some(&sees[k]), own: None, numbers: &[], but: &but }.group(device, name, &programs.own[name], own(name)?);
         let groups = [group(0, "shady")?, group(1, "shadow")?];
         let strewn = [[group(0, STREWN[0])?, group(0, STREWN[1])?], [group(1, STREWN[0])?, group(1, STREWN[1])?]];
-        for (name, map) in NAMES.iter().zip(&maps) {
-            data.pictures.insert((*name).to_string(), map.clone());
+        for (name, map) in NAMES.iter().zip([maps[0].clone(), layer(maps[1].texture(), None), maps[2].clone()]) {
+            data.pictures.insert((*name).to_string(), map);
         }
-        Ok(Suns { maps, beside: false, sees, groups, places, strewn, lain, clock, begun: None })
+        Ok(Suns { maps, wide, beside: false, sees, groups, places, strewn, lain, clock, begun: None })
     }
     /// What the scene gone over to may have of it.
     fn left(self) -> Left {
         let [near, far, _] = self.maps;
-        Left { maps: [near, far], places: self.places, lain: self.lain, clock: self.clock }
+        Left { maps: [near, far, self.wide], places: self.places, lain: self.lain, clock: self.clock }
     }
 
     /// Those lying in a map told to the card.
@@ -200,8 +211,9 @@ impl Suns {
 
     /// Map `k`'s pass, timed when its clock is free (`timed`).
     fn pass<'a>(&self, encoder: &'a mut wgpu::CommandEncoder, k: usize, timed: bool) -> wgpu::RenderPass<'a> {
-        let depth = wgpu::RenderPassDepthStencilAttachment { view: &self.maps[k], depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }), stencil_ops: None };
-        let timestamp_writes = self.clock.as_ref().and_then(Option::as_ref).filter(|_| timed).map(|c| c.writes(k));
+        let view = if k == BESIDE + 1 { &self.wide } else { &self.maps[k] };
+        let depth = wgpu::RenderPassDepthStencilAttachment { view, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Store }), stencil_ops: None };
+        let timestamp_writes = self.clock.as_ref().and_then(Option::as_ref).filter(|_| timed).map(|c| c.writes(k.min(2)));
         encoder.begin_render_pass(&wgpu::RenderPassDescriptor { label: Some("a sun's map"), depth_stencil_attachment: Some(depth), timestamp_writes, ..Default::default() })
     }
     /// Before map `k` is drawn: its clock made once, its last time read; whether this drawing is timed.
@@ -219,9 +231,9 @@ impl Suns {
             c.sent(k);
         }
     }
-    /// Each map's last time on the card, ms: the near one, the far one; none till one is read.
-    pub fn took(&self) -> [Option<f64>; 2] {
-        self.clock.as_ref().and_then(Option::as_ref).map_or([None; 2], |c| c.last)
+    /// Each map's last time on the card, ms: the near one, the far one, the wide one; none till one is read.
+    pub fn took(&self) -> [Option<f64>; 3] {
+        self.clock.as_ref().and_then(Option::as_ref).map_or([None; 3], |c| c.last)
     }
 
     /// The near map drawn again (`onto` `NEAR`; `BESIDE`: the other sun's, of the same things): as the light sees (`see`), the trees standing in it (`stood`,
@@ -263,16 +275,16 @@ impl Suns {
             self.timed(queue, encoder, 0, timed);
         }
     }
-    /// The far map drawn again: the tiles of trees within it, each tree by its pictures turned to the sun.
-    pub fn far(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), by: (&Programs, &[wgpu::BindGroup; 3], &Trees, &Things), see: &[f32; 16], tiles: &[u64], lying: Strewn<'_>) -> bool {
+    /// The far map drawn again, or the wide one (`which`: `FAR`, `WIDE`): the tiles of trees within it, each tree by its pictures turned to the sun.
+    pub fn far(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), which: usize, by: (&Programs, &[wgpu::BindGroup; 3], &Trees, &Things), see: &[f32; 16], tiles: &[u64], lying: Strewn<'_>) -> bool {
         let (programs, shared, trees, things) = by;
         self.lie(device, queue, 1, lying.0);
-        let timed = self.timing((device, queue), 1);
+        let timed = self.timing((device, queue), 1 + which);
         let Some(Made::Draws(program)) = programs.get("shadow", None) else { return false };
         queue.write_buffer(&self.sees[1], 0, bytemuck::bytes_of(see));
         let mut encoder = device.create_command_encoder(&Default::default());
         {
-            let mut p = self.pass(&mut encoder, 1, timed);
+            let mut p = self.pass(&mut encoder, if which == WIDE { BESIDE + 1 } else { 1 }, timed);
             p.set_pipeline(program);
             for (g, shared) in shared.iter().enumerate() {
                 p.set_bind_group(g as u32, shared, &[]);
@@ -281,7 +293,7 @@ impl Suns {
             trees.draw_tiles_of(&mut p, tiles);
             self.strew(&mut p, (programs, shared, things), 1, lying.1);
         }
-        self.timed(queue, encoder, 1, timed);
+        self.timed(queue, encoder, 1 + which, timed);
         true
     }
 }
@@ -296,7 +308,7 @@ impl crate::scene::Scene {
     pub fn trees_shade_beside(&mut self, card: (&wgpu::Device, &wgpu::Queue), points: u32, see: &[f32; 16], trees: (&[Stood], &[Run]), lying: Strewn<'_>) -> bool {
         let Some(s) = self.suns.as_mut() else { return false };
         if !s.beside {
-            (s.beside, s.maps[BESIDE]) = (true, picture(card.0, points));
+            (s.beside, s.maps[BESIDE]) = (true, layer(&picture(card.0, points, 1), Some(0)));
             self.data.pictures.insert(NAMES[BESIDE].to_string(), s.maps[BESIDE].clone());
             if self.regroup(card.0).is_err() {
                 return false;
@@ -304,9 +316,9 @@ impl crate::scene::Scene {
         }
         self.suns.as_mut().is_some_and(|s| s.near(card, BESIDE, (&self.programs, &self.groups.shared, &self.trees, &self.things), see, trees, lying))
     }
-    /// The far one, with the tiles of trees within it.
-    pub fn trees_shade_far(&mut self, card: (&wgpu::Device, &wgpu::Queue), points: ([u32; 2], bool), see: &[f32; 16], tiles: &[u64], lying: Strewn<'_>) -> bool {
-        self.sunned(card, points) && self.suns.as_mut().is_some_and(|s| s.far(card, (&self.programs, &self.groups.shared, &self.trees, &self.things), see, tiles, lying))
+    /// The far one, or the wide one (`which`), with the tiles of trees within it.
+    pub fn trees_shade_far(&mut self, card: (&wgpu::Device, &wgpu::Queue), which: usize, points: ([u32; 2], bool), see: &[f32; 16], tiles: &[u64], lying: Strewn<'_>) -> bool {
+        self.sunned(card, points) && self.suns.as_mut().is_some_and(|s| s.far(card, which, (&self.programs, &self.groups.shared, &self.trees, &self.things), see, tiles, lying))
     }
     /// What casts its shadow of its own added to the sun's near map (or the other sun's, `onto`), just begun again as the light sees by `see`: the gate, its
     /// DHD, him on foot, the jumper.
@@ -315,10 +327,11 @@ impl crate::scene::Scene {
         self.gate_cast(card, &mut encoder, onto, see);
         self.dhd_cast(card, &mut encoder, onto, see);
         self.person_cast(card, &mut encoder, onto, see);
-        for _ in 0..2 {
+        for k in 0..=self.moored.len() {
+            self.ship_in_turn(k);
             self.ship_laid(&mut encoder, crate::ship::Onto::Cast(onto), false);
-            self.ship_turn();
         }
+        self.ship_in_turn(0);
         if let Some(s) = &mut self.suns {
             s.begun = Some((encoder, timed));
         }
@@ -333,9 +346,9 @@ impl crate::scene::Scene {
     pub fn suns_there(&self) -> bool {
         self.suns.is_some()
     }
-    /// The sun's maps' last times on the card, ms: the near one, the far one (none till drawn and read, or where the card tells no time).
-    pub fn suns_took(&self) -> [Option<f64>; 2] {
-        self.suns.as_ref().map_or([None; 2], Suns::took)
+    /// The sun's maps' last times on the card, ms: the near one, the far one, the wide one (none till drawn and read, or where the card tells no time).
+    pub fn suns_took(&self) -> [Option<f64>; 3] {
+        self.suns.as_ref().map_or([None; 3], Suns::took)
     }
     /// The maps made, once all that draws into them is there: from then on they are what the shaders read.
     fn sunned(&mut self, card: (&wgpu::Device, &wgpu::Queue), (points, treeless): ([u32; 2], bool)) -> bool {

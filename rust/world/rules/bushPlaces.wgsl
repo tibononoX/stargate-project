@@ -46,7 +46,7 @@ fn bushWet_(kind: i32, cover: i32) -> i32 {
 }
 
 // Its big cells that may have one, of all of them: today's bush's were 0.03, some 10 a hectare at the most, too few for a scrub. What takes a bush's
-// place on a cover and is none keeps to the first three tenths of these, as many as they were.
+// place on a cover and is none keeps to the first three tenths of these: a third of what they had, for nearly every cell was offered at 0.03 already (`takes` counts by the m²).
 const BUSHY_: f32 = 0.1;
 const NOT_BUSHES_: f32 = 0.3;
 fn bushy_() -> f32 {

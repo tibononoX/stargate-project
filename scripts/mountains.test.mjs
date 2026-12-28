@@ -1,9 +1,12 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { foot } from './mountains/foot.mjs';
 import { wayFace } from './mountains/grids.mjs';
 import { among, ROWS } from './mountains/measure.mjs';
 import { belts, fromSea, ground, hollows, latLon, oneWay, peaks, planet, RAD, relief } from './mountains/measures.mjs';
 import { figures, squareOf } from './mountains/ranges.mjs';
+
+// (A second or two alone; past vitest's five while the processor builds.)
+vi.setConfig({ testTimeout: 60_000 });
 
 const R = 6371;
 /** A planet's heights every so many degrees, told by latitude and longitude. */

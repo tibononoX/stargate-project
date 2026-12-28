@@ -92,6 +92,7 @@ draw trees_early pass/trees_corners pass/trees_early world
 draw trees pass/trees_corners pass/trees world
 # The trees drawn by their pictures: draw/src/pictured.rs.
 draw afar pass/afar_corners pass/afar
+draw dotted pass/dotted_corners pass/dotted
 draw dots pass/dots_corners pass/dots
 # How much of the sun's disc all that stands leaves seen: draw/src/sunseen.rs.
 draw sunseen pass/sunseen_corners pass/sunseen
@@ -110,15 +111,18 @@ draw stoneFar pass/stoneFar_corners pass/specks world
 draw stoneShade pass/stoneShade_corners pass/rockshade
 draw stonePainter pass/painter_corners pass/stonePainter
 # The gate by its model's corners, then the lines engraved in it: draw/src/gate.rs.
+draw gate_early pass/gate_corners pass/gate_early world
 draw gate pass/gate_corners pass/gate world
 # The shade of what grows near on its ground.
 draw under pass/under_corners pass/under world
 draw gateLines pass/gateLines_corners pass/gateLines world
 draw gateshade pass/gateshade_corners pass/rockshade
 # Its DHD, and its shadow: draw/src/dhd.rs.
+draw dhd_early pass/dhd_corners pass/dhd_early world
 draw dhd pass/dhd_corners pass/dhd world
 draw dhdshade pass/dhdshade_corners pass/rockshade
 # The jumper: solid, glass, glows; its own sun picture; its shadow: draw/src/ship.rs.
+draw ship_early pass/ship_corners pass/ship_early world
 draw ship pass/ship_corners pass/ship world
 draw shipGlass pass/ship_corners pass/ship world
 draw shipGlow pass/ship_corners pass/ship world
@@ -171,8 +175,14 @@ draw solid pass/solid_corners pass/solid
 draw solidEdges pass/solid_corners pass/solid
 draw solidLand pass/solid_land_corners pass/solid_land
 draw solidWorld pass/solid_world_corners pass/solid_world
+# A ship's inside seen from above, for its own screen, into pictures of its own: its hull's shade, its rooms cut open, then both as light, which the HUD lays: draw/src/cutaway.rs.
+draw cutHull pass/cut_corners pass/cut_hull
+draw cutRoom pass/cut_corners pass/cut_room
+draw cutShow pass/window pass/cut_show
 draw show pass/window pass/show
 run sort pass/sort.tiles_
+# How much of the sky the near ground's bumps shut out on the mean: draw/src/rings.rs.
+run ring_mean pass/ring_mean.means
 # The weather's map: none of a frame's, made only once it is asked for (draw/src/weather_map.rs).
 run weather_worked pass/weather_map.worked
 run weather_halved pass/weather_map.halved

@@ -30,7 +30,7 @@ impl With<'_> {
         self.begun(self.told.world.ok_or("no world to open (--world=3000)")?, size)
     }
     fn begun(&self, which: world::worlds::Which, size: [u32; 2]) -> Result<Maker, String> {
-        Maker::new(self.pool.clone(), self.card, (self.told, self.root), which, (size, self.format))
+        Maker::new(self.pool.clone(), self.card, (self.told, self.root), (which, self.told.from.who), (size, self.format))
     }
     /// The view of a world made: its land, its trees and its light waited for behind the loading screen, as a world opened in place's.
     pub fn view(&self, made: Maker, orbit: Option<crate::orbit::Aim>) -> Result<View, String> {

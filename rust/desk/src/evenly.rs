@@ -18,6 +18,7 @@ pub struct Stands {
     /// On foot: the eye the view is drawn from, where his feet are reckoned, whether aboard the jumper.
     drawn: Option<At>,
     feet: Option<(V3, bool)>,
+    craft: sim::craft::Craft,
     ship: Option<(V3, Q)>,
     aloft: Option<(V3, Q)>,
 }
@@ -81,6 +82,7 @@ impl Flown {
             at: self.at,
             drawn: self.walking.drawn.filter(|_| self.walks && !self.seated),
             feet: self.walking.reckoned(),
+            craft: self.craft(),
             ship: flying.map(|f| (f.ship.at, f.ship.q)),
             aloft: flying.and_then(|f| f.aloft.as_ref()).map(|a| (a.p, a.q)),
         }
@@ -89,7 +91,7 @@ impl Flown {
     /// played by the clock, or one was put elsewhere since).
     pub fn evened(&mut self) -> Option<Stands> {
         let Between { last, share: k } = self.paced.between;
-        let (was, now) = last.filter(|(was, now)| was != now && was.gone == now.gone && *now == self.stands())?;
+        let (was, now) = last.filter(|(was, now)| was != now && was.gone == now.gone && was.craft == now.craft && *now == self.stands())?;
         let was = was.on(&now.chart, self.over.radius());
         let or = |a: Option<(V3, Q)>, b: Option<(V3, Q)>| b.map(|b| a.map_or(b, |a| (place(a.0, b.0, k), turn(a.1, b.1, k))));
         // (Where his feet are reckoned moves by his own steps alone aboard; come aboard or ashore between the two, they are left.)
@@ -179,7 +181,7 @@ mod tests {
     fn a_chart_laid_anew_changes_nothing_seen() {
         let r = 6.0e6;
         let (gate, mut at) = (Chart::default(), At { up: Chart::default().way([3500.0, 900.0], 6.0e6), y: 40.0, yaw: 0.6, pitch: 0.1, roll: 0.0 });
-        let s = Stands { chart: gate, gone: 0, at, drawn: None, feet: None, ship: Some(([3500.0, 38.0, 900.0], sim::ship::round_up(0.6))), aloft: None };
+        let s = Stands { chart: gate, gone: 0, at, drawn: None, feet: None, ship: Some(([3500.0, 38.0, 900.0], sim::ship::round_up(0.6))), craft: sim::craft::Craft::Jumper, aloft: None };
         let mut chart = gate;
         assert!(chart.follow(&mut at, r), "laid anew there");
         let t = s.on(&chart, r);

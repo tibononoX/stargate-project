@@ -1,5 +1,5 @@
-//! The views from the puddle jumper (today's `camera/jumperFly.ts` `followed`, `orbitBack`, `eyeTurn`, and `lookRound.ts`): one that follows it
-//! as it turns and is pushed, a little behind, eased; the one from outside back behind it by itself as it goes ahead; free view from its seats,
+//! The views from the puddle jumper (today's `camera/jumperFly.ts` `followed`, `eyeTurn`, and `lookRound.ts`): one that follows it
+//! as it turns and is pushed, a little behind, eased; free view from its seats,
 //! the mouse turning one's head while a key is held or tapped. An eye from the state, nothing changed in it. Pure.
 use core::f64::consts::PI;
 
@@ -67,19 +67,6 @@ pub fn followed(was: Option<&Follow>, b: &Body, by: Q, gravity: f64, dt: f64, ho
     }
     Follow { q: times(times(b.q, turn_of_way(lag)), by), lag, lag_v, push, push_v, shove: out_of(&r, push) }
 }
-/// The view from outside back behind it by itself as it goes ahead: once it has not been moved round for so long, s, its turn round the jumper
-/// eased back to none and its pitch to this, the faster it goes the sooner.
-pub const ORBIT_PITCH: f64 = 0.06;
-const ORBIT_BACK: [f64; 4] = [1.0, 0.6, 10.0, 2.0];
-pub fn orbit_back([yaw, pitch]: [f64; 2], ahead: f64, idle: f64, dt: f64) -> [f64; 2] {
-    let [after, ease, fast, pace] = ORBIT_BACK;
-    if ahead <= 0.5 || idle < after {
-        return [yaw, pitch];
-    }
-    let u = ((idle - after) / ease).min(1.0);
-    let k = 1.0 - exp(-dt * pace * (ahead / fast).min(1.0) * u * u * (3.0 - 2.0 * u));
-    [atan2(sin(yaw), cos(yaw)) * (1.0 - k), pitch + (ORBIT_PITCH - pitch) * k]
-}
 /// Turned so far round its own up, then its nose down so far: where a view round the jumper looks, in its frame.
 pub fn round_and_down(yaw: f64, pitch: f64) -> Q {
     times(round_up(yaw), [cos(pitch / 2.0), sin(pitch / 2.0), 0.0, 0.0])
@@ -109,10 +96,10 @@ pub fn eye_between(a: V3, b: V3, k: f64) -> V3 {
     let [port, _, nose] = ways_in(unit([0, 1, 2, 3].map(|i| same * p[i] * (1.0 - k) + q[i] * k)));
     eye_turn(nose, port.map(|c| -c))
 }
-/// Where the jumper stands, as it is met and seen from: its frame's foot so far under its middle along its own up; its turn's ways.
+/// Where a ship stands, as it is met and seen from: the foot its own frame is `STANDS` over, along its own up.
 pub fn foot_of(b: &Body) -> V3 {
     let m = matrix_of(b.q);
-    add(b.at, [m[3], m[4], m[5]], -STANDS)
+    add(b.at, [m[3], m[4], m[5]], -(b.shape().over + STANDS))
 }
 
 /// Free view. Let go within so long, s: a tap; how fast one's head eases back ahead, a share a second; how far round one turns, and how far
@@ -179,4 +166,27 @@ pub fn homed(at: [f64; 2], home: [f64; 2], dt: f64) -> ([f64; 2], bool) {
     let (yaw, pitch) = (atan2(sin(at[0] - home[0]), cos(at[0] - home[0])) * k, (at[1] - home[1]) * k);
     let there = yaw.abs() < 1e-3 && pitch.abs() < 1e-3;
     if there { (home, true) } else { ([home[0] + yaw, home[1] + pitch], false) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{LOOK_AHEAD, LOOK_TAP, Look};
+
+    /// Free view's key (the owner, 2026-12-28): held, one looks round till it is let go, and one's head comes back ahead; tapped, it stays on, turned as one
+    /// left it, till the next tap, or till it is held and let go.
+    #[test]
+    fn held_it_recentres_as_it_is_let_go_and_tapped_it_stays() {
+        const DT: f64 = 1.0 / 60.0;
+        let on = |l: Look, down: bool, time: f64| (0..(time / DT).ceil() as u32).fold(l, |l, _| l.step(down, DT, false));
+        let held = on(LOOK_AHEAD, true, 0.4).moved([300.0, 100.0], 0.003);
+        let let_go = held.step(false, DT, false);
+        assert!(held.free() && held.yaw > 0.8 && !let_go.free() && let_go.yaw < held.yaw, "{let_go:?}");
+        assert_eq!(on(let_go, false, 1.5), LOOK_AHEAD);
+        let tapped = on(on(LOOK_AHEAD, true, LOOK_TAP * 0.5), false, 0.1).moved([300.0, 100.0], 0.003);
+        let left = on(tapped, false, 3.0);
+        assert!(left.free() && left.yaw == tapped.yaw, "tapped, it stays: {left:?}");
+        for time in [LOOK_TAP * 0.5, 0.6] {
+            assert_eq!(on(on(left, true, time), false, 1.5), LOOK_AHEAD, "after {time} s");
+        }
+    }
 }

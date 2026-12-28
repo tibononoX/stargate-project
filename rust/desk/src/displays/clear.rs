@@ -84,7 +84,7 @@ impl Default for State {
             hand: None,
             guide: None,
             reached: false,
-            room: Room { at: [0.0; 2], ahead: [0.0, -1.0] },
+            room: Room { at: [0.0; 2], ahead: [0.0, -1.0], ..Room::default() },
             high: 0.0,
             landing: None,
             prints: [None; 2],
@@ -142,7 +142,7 @@ impl State {
         for _ in 0..TRIED {
             let k = key(self.next);
             self.next = (self.next + 1) % (SIDE * SIDE);
-            self.slots[slot(k)] = fits(r, &self.near, &Room { at: at(k), ahead: room.ahead }).map(|f| (k, f));
+            self.slots[slot(k)] = fits(r, &self.near, &Room { at: at(k), ..*room }).map(|f| (k, f));
         }
         let mut all = [(f64::INFINITY, [0; 2]); SIDE * SIDE];
         let mut n = 0;
@@ -316,6 +316,10 @@ impl State {
         }
         f
     }
+    /// Whether it may set down where it is; none: not known yet.
+    pub fn landing(&self) -> Option<Landing> {
+        self.landing
+    }
     /// The nearest clear place, where it may not set down where it is: how far and which way.
     pub fn nearest(&self) -> Option<(f64, Sign)> {
         let s = self.list().first().filter(|_| matches!(self.landing, Some(Landing::Refused(_))))?;
@@ -368,7 +372,7 @@ mod tests {
         let of = (Which::gate(3000), Chart::default());
         let (mut r, mut s) = (Relief::default(), State::default());
         while r.beat((of.0, of.1, 0), spot, &mut |_| Some((0.0, false))) > 0 {}
-        let room = Room { at: spot, ahead: [0.0, -1.0] };
+        let room = Room { at: spot, ahead: [0.0, -1.0], ..Room::default() };
         for _ in 0..SHARES {
             r.stood(&room, &mut |out| trees.iter().for_each(|t| out(tree(*t))));
         }
@@ -417,7 +421,7 @@ mod tests {
         let (d, _) = s.nearest().expect("one near");
         assert!(d > 1.0 && d < 12.0, "{d}");
         for k in s.list() {
-            assert!(trees.iter().all(|t| !Room { at: at(k.1), ahead: [0.0, -1.0] }.holds(&tree(*t))));
+            assert!(trees.iter().all(|t| !Room { at: at(k.1), ahead: [0.0, -1.0], ..Room::default() }.holds(&tree(*t))));
         }
     }
     /// The next is taken in hand and kept as it moves; guided to it, it is the same until it is let go.
@@ -442,7 +446,7 @@ mod tests {
         let mut s = over(&[], [0.0; 2]);
         s.done();
         let to = at(s.guide.expect("one near"));
-        let beat = |s: &mut State, beside: f64, high: f64| s.beat(&r, &Room { at: [to[0] + beside, to[1]], ahead: [0.0, -1.0] }, (of, high, Some(Landing::Clear)));
+        let beat = |s: &mut State, beside: f64, high: f64| s.beat(&r, &Room { at: [to[0] + beside, to[1]], ahead: [0.0, -1.0], ..Room::default() }, (of, high, Some(Landing::Clear)));
         beat(&mut s, 9.0, -0.02);
         beat(&mut s, 9.0, 5.0);
         assert!(s.guide.is_some() && !s.down(), "it was not there");
@@ -458,7 +462,7 @@ mod tests {
     /// Which way a place is: ahead is the way its nose goes.
     #[test]
     fn a_place_is_told_by_its_side() {
-        let s = State { room: Room { at: [10.0, 20.0], ahead: [0.0, -1.0] }, ..State::default() };
+        let s = State { room: Room { at: [10.0, 20.0], ahead: [0.0, -1.0], ..Room::default() }, ..State::default() };
         assert_eq!(s.own([10.0, 12.0]), [0.0, 8.0]);
         assert_eq!([s.own([10.0, 12.0]), s.own([15.0, 20.0]), s.own([10.0, 25.0]), s.own([5.0, 19.0])].map(way), [Sign::Up, Sign::Right, Sign::Down, Sign::Left]);
     }

@@ -310,6 +310,9 @@ fn offPlume(uv: vec2f) -> bool {
 
 // Needles: whether a point is among those of a shoot: s along it (0 to 1), d off it, both as the card's length is 1; long_ the shoot's length, w how far they stand out.
 // fine: how far past telling needles apart the eye is (0 to 1), dens: how many to the card's length, by how near it is: from further each stands for two, then four.
+// edgeAt_: on a card seen nearly edge-on, where along it the point is, as the card's length is 1 (else under 0): its needles then stand straight off it, told apart along it alone,
+// where a pixel is still fine. Swept forwards, a pixel so wide across them held several, they closed, and a bough a metre off was a flat dark blade (ticket 195).
+var<private> edgeAt_: f32 = -1.0;
 fn amongNeedles(s: f32, d: f32, long_: f32, w: f32, fine: f32, dens: f32) -> bool {
   if (s < 0.0 || s > 1.02) {
     return false;
@@ -323,7 +326,7 @@ fn amongNeedles(s: f32, d: f32, long_: f32, w: f32, fine: f32, dens: f32) -> boo
     return false;
   }
   // (Each needle its own, pointing forwards, near by; from further the comb closes into one soft edge.)
-  let comb: f32 = abs(fract((s * long_ - 0.75 * d) * dens) - 0.5) * 2.0;
+  let comb: f32 = abs(fract(select((s * long_ - 0.75 * d) * dens, edgeAt_ * dens + 7.3 * long_, edgeAt_ >= 0.0)) - 0.5) * 2.0;
   let gap: f32 = 0.75 * (d / max(env, 1e-4)) * (1.25 - 0.6 * tr.u_leafB.y);
   return d < 0.16 * w || comb > gap * (1.0 - fine) || (fine > 0.5 && d < env * 0.86);
 }
@@ -333,7 +336,10 @@ fn needlesOf(uv: vec2f, q: ptr<function, vec2f>) -> i32 {
   let px: vec2f = fwidth(uv);
   let side: f32 = select(1.0, 0.0, uv.y < 0.0);
   let w: f32 = tr.u_leafA.z;
-  let fit: f32 = max(px.x, px.y * tr.u_leafA.w) * tr.u_leafB.z * select(1.0, 1.5, tr.u_leafC.w > 1.5 && tr.u_leafC.w < 2.5);
+  let brushes_: bool = tr.u_leafC.w > 1.5 && tr.u_leafC.w < 2.5;
+  let edge_: bool = !brushes_ && px.y * tr.u_leafA.w > 3.0 * px.x;
+  edgeAt_ = select(-1.0, p.x, edge_);
+  let fit: f32 = select(max(px.x, px.y * tr.u_leafA.w), px.x, edge_) * tr.u_leafB.z * select(1.0, 1.5, brushes_);
   let lod: f32 = clamp(ceil(log2(max(fit * 3.0, 1e-3))), 0.0, 2.0);
   let dens: f32 = tr.u_leafB.z * exp2(-lod);
   let fine: f32 = smoothstep(0.3, 0.6, fit * exp2(-lod));
@@ -4689,7 +4695,50 @@ fn skinned(p: vec4f) -> vec3f {
 }
 
 // Whoever walks, as the game lights the characters (lib/character/glPerson.ts): four even tones, creases, the sky's edge of light, glints.
+// The light on living skin: it goes round him softly, a little of it through him where it ends, and what is shut in is darker and warmer.
+fn skinLight_person(l: Falls_, n: vec3f, eye: vec3f, open_: f32) -> vec3f {
+  let all_: vec3f = l.ambient + l.direct;
+  let strong: f32 = clamp(dot(l.direct, vec3f(1.0)) / max(dot(all_, vec3f(1.0)), 1e-4) / 0.44, 0.0, 1.0);
+  let from_: vec3f = normalize(mix(vec3f(0.0, 1.0, 0.0) + 0.25 * vec3f(eye.x, 0.0, eye.z), l.to * 1.6, strong));
+  let dark: f32 = v_look_person.x;
+  let facing: f32 = dot(n, from_);
+  let lit: f32 = smoothstep(-0.3, 0.75, facing - 0.35 * dark) * mix(1.0, open_, strong);
+  let low: f32 = 0.76 - 0.14 * strong;
+  let dim: vec3f = mix(all_ * vec3f(low, low + 0.015, low + 0.06), l.ambient + l.ground * (0.5 - 0.5 * n.y), strong) * vec3f(1.1, 0.98, 0.92);
+  let through: f32 = strong * mix(1.0, open_, strong) * exp(-pow((facing + 0.02) / 0.3, 2.0));
+  let light: vec3f = mix(dim, all_ * 1.03, lit) + (all_ - dim) * vec3f(0.12, 0.03, 0.0) * through;
+  return light * pow(vec3f(1.0 - 0.72 * dark), vec3f(0.85, 1.1, 1.2));
+}
+fn skin_person(l: Falls_, n: vec3f, eye: vec3f, open_: f32) -> vec3f {
+  let own: vec3f = reflects(v_color);
+  let light: vec3f = skinLight_person(l, n, eye, open_);
+  let dark: f32 = v_look_person.x;
+  let edge: f32 = pow(1.0 - clamp(dot(n, eye), 0.0, 1.0), 3.0);
+  let sheen: f32 = pow(clamp(dot(n, normalize(l.to + eye)), 0.0, 1.0), 18.0) * open_ * (1.0 - dark);
+  return own * light * (1.0 + 0.22 * edge * (1.0 - dark)) + l.direct * 0.035 * sheen;
+}
+// An eye: its white, a ring round the iris, the iris lighter low down as light comes through it, the pupil; the lid's shade over it (`v_look_person.x`), one small light on it.
+fn eye_person(l: Falls_, n: vec3f, eye: vec3f, open_: f32, wide: f32) -> vec3f {
+  // (How far from its middle, 0.5 where the iris ends: tools/body.mjs, `eye`.)
+  let off: f32 = v_paint_person.w;
+  let soft: f32 = max(wide, 0.006);
+  let iris: f32 = 1.0 - smoothstep(0.5 - soft, 0.5 + soft, off);
+  let pupil: f32 = 1.0 - smoothstep(0.347 - soft, 0.347 + soft, off);
+  let ring: f32 = smoothstep(0.42, 0.5, off);
+  let coloured: vec3f = reflects(v_paint_person.xyz) * mix(1.25, 0.4, ring) * (1.0 - 0.94 * pupil);
+  let light: vec3f = skinLight_person(l, n, eye, open_);
+  let glint: f32 = smoothstep(0.985, 0.992, dot(n, normalize(normalize(vec3f(0.0, 0.8, 0.0) + eye * 0.9) + eye)));
+  return mix(reflects(v_color), coloured, iris) * light + (l.ambient + l.direct) * 0.5 * glint;
+}
 fn person_person(l: Falls_, n: vec3f, eye: vec3f, open_: f32) -> vec3f {
+  // (Two shines that say what is lit: living skin, and an eye; none of the game's own two figures has them: forms::person::made. What asks its neighbours comes first, for all.)
+  let cloth: vec3f = cloth_person(l, n, eye, open_);
+  let wide: f32 = fwidth(v_paint_person.w);
+  if (v_paint_person.w >= 0.5 && abs(v_look_person.y - 0.22) < 0.04) { return skin_person(l, n, eye, open_); }
+  if (abs(v_look_person.y - 0.4) < 0.04) { return eye_person(l, n, eye, open_, wide); }
+  return cloth;
+}
+fn cloth_person(l: Falls_, n: vec3f, eye: vec3f, open_: f32) -> vec3f {
   let all_: vec3f = l.ambient + l.direct;
   let own: vec3f = reflects(mix(v_paint_person.xyz, v_color, tone(v_paint_person.w - 0.5, 0.002)));
   let strong: f32 = clamp(dot(l.direct, vec3f(1.0)) / max(dot(all_, vec3f(1.0)), 1e-4) / 0.44, 0.0, 1.0);

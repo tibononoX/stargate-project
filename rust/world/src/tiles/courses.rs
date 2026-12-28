@@ -4,7 +4,7 @@
 use super::Planes;
 use super::chords::{Cutter, mid, sub};
 use crate::map::valleys::Valleys;
-use crate::map::ways::{Grid, V3, angle, beside, dot, unit};
+use crate::map::ways::{Grid, V3, angle, beside, dot, laid, unit};
 use crate::map::{GlobeMap, MapPlan};
 
 /// A river has a line where so much flows at its mouth, m³/s, as far up as a share of it still flows; at most so many of its cells.
@@ -41,10 +41,10 @@ pub struct Course {
 pub fn courses(plan: &MapPlan, map: &GlobeMap, planes: &Planes) -> Vec<Course> {
     let (w, grid) = (&plan.water, &planes.grid);
     let mut all: Vec<Course> = Vec::new();
-    // (The finest squares' own way aside: what they ask of the river's curve at a place is read a little off it.)
+    // (The finest squares' own way aside: what they ask of the river's curve at a place is read a little off it. Then where that land is laid: a map is read aside.)
     let radius_km = plan.ground.radius_km;
     let cut = Cutter::of(plan, map, planes, 500.0, true);
-    let drawn = |p: V3| (0..2).fold(p, |d, _| back(p, d, cut.warp(d)));
+    let drawn = |p: V3| laid((0..8).fold(p, |d, _| back(p, d, cut.warp(d))), radius_km);
     for c in 0..w.down.len() {
         if w.down[c] == -1 && !w.is_ocean(c) && w.closed[c] == 0 && w.flow[c] >= GREAT_RIVER && plan.valleys.runs(c) {
             let cells = up_river(&plan.valleys, &w.flow, c);
@@ -57,6 +57,7 @@ pub fn courses(plan: &MapPlan, map: &GlobeMap, planes: &Planes) -> Vec<Course> {
     all.extend(crests(grid, &of(0), &of(3)).into_iter().map(|cells| {
         let along: Vec<V3> = smoothed(&cells.iter().map(|c| grid.ways[*c]).collect::<Vec<_>>());
         let long = along.windows(2).map(|p| angle(p[0], p[1])).sum::<f64>() * radius_km;
+        let along = along.into_iter().map(|d| laid(d, radius_km)).collect();
         Course { of: Of::Range, along, long, great: cells.iter().map(|c| f64::from(map.cells[4 * c])).fold(0.0, f64::max) }
     }));
     all

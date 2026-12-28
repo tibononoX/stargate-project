@@ -13,7 +13,7 @@ What each part is, why it is so, what was tried. Where its files are: [LAYOUT](.
 | **Travelling to the world dialled**, in Play in 3D: the tunnel, its way from the address, how a world loads behind it, what it sounds like; how the stars move in the 1994 movie's and season 1's trip, measured | [WORMHOLE_PLAN](../WORMHOLE_PLAN.md) |
 | **Going into the wormhole and coming out of it**, in the Rust game: two clips measured (2026-12-25), the place behind the water, its steps | [wormhole-plan/in-and-out](../wormhole-plan/in-and-out.md) |
 | The DHD and the SGC's keyboard | [DHD_PLAN](../DHD_PLAN.md) |
-| **The character** | [CHARACTER_PLAN](../CHARACTER_PLAN.md): the web game's. The Rust game's person made anew, agreed on 2026-12-28 and waiting: [rust-plan/30](../rust-plan/30-the-person.md) |
+| **The character** | [CHARACTER_PLAN](../CHARACTER_PLAN.md): the web game's. The Rust game's person made anew, agreed on 2026-12-28, begun that day: [rust-plan/30](../rust-plan/30-the-person.md) |
 | **Sound**: all of it; Play in 3D's | [SOUND_PLAN](../SOUND_PLAN.md); [sound-plan/06](../sound-plan/06-the-spatial-sound-engine.md) |
 | **A planet from its seed**: star system, body, who may edit what | [PLANET_PLAN](../PLANET_PLAN.md), [rebuild-plan/05](../rebuild-plan/05-admins-the-super-admin-and-unique-seeds.md) (seeds, admins) |
 | Biomes, looks, day and night, light, puddles in the 2D game | [rebuild-plan/03](../rebuild-plan/03-planet-environments-the-owner-s-request.md) (long: search the word) |

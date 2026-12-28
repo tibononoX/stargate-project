@@ -8,16 +8,17 @@ use sim::met::{RockHere, gate_built, rocks_top};
 use sim::ship::LONG;
 use world::moment::Chart;
 
-use super::way::Lie;
-use sim::teltak::near_in;
-
+use super::things::Thing;
+use super::way::{FINE, Lie, SQUARE};
+use crate::berths::all_of;
 use crate::boarding::parked_of;
 use crate::flown::Flown;
+use crate::piloting::Piloting;
 
-/// What is met is gathered so far round him, m: past the squares a way is laid on. He is kept so much farther off it than he needs. He drops no
+/// What is met is gathered so far round him, m: past the squares a way is laid on. He is kept so much farther off it than he needs, in a ship's rooms less, whose ways are narrow. He drops no
 /// more than this: off a ramp's foot he jumped onto, and a little more.
 const ROUND: f64 = 30.0;
-const CLEAR: f64 = 0.04;
+const CLEAR: [f64; 2] = [0.04, 0.02];
 const DOWN: f64 = 1.3;
 
 pub struct Meets {
@@ -27,6 +28,8 @@ pub struct Meets {
     blocks: Vec<Solid>,
     names: Vec<(usize, &'static str)>,
     floors: Vec<Solid>,
+    feet: [f64; 3],
+    clear: f64,
 }
 impl Meets {
     /// Round where one is.
@@ -38,22 +41,17 @@ impl Meets {
             met.gather(f.forest.things(), place, &chart, here, ROUND);
             f.forest.trunks(place, &chart, here, ROUND, |x, z, r, foot| met.post(x, z, r, foot));
         }
-        let mut m = Meets { chart, rocks: met.rocks, names: vec![(met.blocks.len(), "a rock, a stump or a trunk")], blocks: met.blocks, floors: Vec::new() };
+        let mut m = Meets { chart, rocks: met.rocks, names: vec![(met.blocks.len(), "a rock, a stump or a trunk")], blocks: met.blocks, floors: Vec::new(), feet: [0.0; 3], clear: CLEAR[usize::from(roomed(f).is_some())] };
         if f.by_gate().is_some() {
             let shut = f.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.moves).and_then(|m| m.wormhole).is_some_and(|w| !w.ready);
             gate_built(shut, &mut m.blocks);
             m.names.push((m.blocks.len(), "the gate or its DHD"));
         }
-        if let (Some(boarding), Some(ship)) = (&f.boarding, &f.ship) {
-            let (floors, blocks) = boarding.whole(&ship.flying.ship);
-            m.floors = floors;
-            m.blocks.extend(blocks);
-            m.names.push((m.blocks.len(), "the jumper"));
-        }
         // (Of the Tel'tak, what his body meets at his height, as he is: some thousands of boxes, all of it tens of thousands.)
-        if let Some((solid, doors, stands)) = f.landed_here() {
-            near_in((&mut m.floors, &mut m.blocks), solid, doors, stands, f.feet_by(), ROUND);
-            m.names.push((m.blocks.len(), super::things::TELTAK));
+        m.feet = f.feet_by();
+        for (b, inside) in all_of(f.ship.as_ref(), f.boarding.as_ref(), &f.berths) {
+            inside.near(&parked_of(b), m.feet, Some(ROUND), &mut m.floors, &mut m.blocks);
+            m.names.push((m.blocks.len(), b.craft.spec().name));
         }
         m
     }
@@ -64,11 +62,11 @@ impl Meets {
     /// The ground he meets, given to `with`.
     fn on<T>(&self, f: &mut Flown, with: impl FnOnce(&Ground<'_>) -> T) -> Option<T> {
         let r = f.over.radius();
-        let parked = f.boarding.as_ref().zip(f.ship.as_ref()).map(|(b, s)| (b, s.flying.ship));
+        let ships: Vec<_> = all_of(f.ship.as_ref(), f.boarding.as_ref(), &f.berths).map(|(b, inside)| (parked_of(b), inside)).collect();
         let (squares, under) = (f.made.squares()?, std::cell::RefCell::new(&mut f.over.under));
         let earth = |x: f64, z: f64| {
             let land = under.borrow_mut().bottom(self.chart.way([x, z], r), squares, f64::INFINITY).unwrap_or(f64::NEG_INFINITY);
-            land.max(rocks_top(&self.rocks, x, z)).max(parked.as_ref().map_or(f64::NEG_INFINITY, |(b, s)| b.floor_at(s, x, z)))
+            land.max(rocks_top(&self.rocks, x, z)).max(ships.iter().map(|(p, inside)| inside.floor_at(p, [x, self.feet[1], z])).fold(f64::NEG_INFINITY, f64::max))
         };
         Some(with(&Ground { earth: &earth, solids: &self.floors, blocks: &self.blocks }))
     }
@@ -77,10 +75,10 @@ impl Meets {
         self.on(f, |g| {
             with(&mut |[x, z], y, air| {
                 if air {
-                    return g.fits(x, z, y, RADIUS + CLEAR).then_some(y);
+                    return g.fits(x, z, y, RADIUS + self.clear).then_some(y);
                 }
                 let to = g.surface_at(x, z, y + BUMP);
-                (to.is_finite() && to > y - DOWN && g.fits(x, z, to, RADIUS + CLEAR)).then_some(to)
+                (to.is_finite() && to > y - DOWN && g.fits(x, z, to, RADIUS + self.clear)).then_some(to)
             })
         })
     }
@@ -105,14 +103,22 @@ impl Meets {
     }
 }
 
-/// How the squares of a way lie: along the jumper where there is one, down its middle; else as the chart does, from where one stands.
-pub fn lie(f: &Flown) -> Lie {
-    match (&f.ship, f.over.under.chart.at_gate) {
+/// The ship in whose rooms he stands.
+fn roomed(f: &Flown) -> Option<&Piloting> {
+    let feet = f.walking.feet()?;
+    f.vessels().find(|(p, inside)| inside.is_some_and(|i| i.which_room(&parked_of(&p.flying.ship), feet).is_some())).map(|v| v.0)
+}
+
+/// How the squares of a way lie: along the ship in whose rooms he stands, down its middle; else along the one he goes to, or the one at hand; else as the chart does, from where one stands.
+pub fn lie(f: &Flown, thing: Thing) -> Lie {
+    let round = roomed(f);
+    let to = if let Thing::Part(craft, _) = thing { f.vessel(craft) } else { None };
+    match (round.or(to.map(|v| v.0)).or(f.ship.as_ref()), f.over.under.chart.at_gate) {
         (Some(s), true) => {
             let p = parked_of(&s.flying.ship);
             let long = p.turn[6].hypot(p.turn[8]).max(1e-9);
-            Lie { at: [p.at[0], p.at[2]], along: [p.turn[6] / long, p.turn[8] / long] }
+            Lie { at: [p.at[0], p.at[2]], along: [p.turn[6] / long, p.turn[8] / long], square: if round.is_some() { FINE } else { SQUARE } }
         }
-        _ => Lie { at: f.over.under.chart.flat(f.at.up, f.over.radius()), along: [0.0, 1.0] },
+        _ => Lie { at: f.over.under.chart.flat(f.at.up, f.over.radius()), along: [0.0, 1.0], square: SQUARE },
     }
 }

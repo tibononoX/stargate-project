@@ -1,9 +1,11 @@
-//! uses: bound, ship, swift, made/pass_ship
+//! uses: bound, ship, swift, through, made/pass_ship
 
 var<private> gl_FragCoord: vec4f;
 
 @fragment
 fn pixels(in: ShipSeen) -> @location(0) vec4f {
+  // (The ship one is in, by its half on the eye's side of the gate's water: `flown_through.rs`.)
+  if (shp.u_holds[1].w > 0.5 && cutAway_(in.v_chart, thr.ring.w)) { discard; }
   gl_FragCoord = in.at;
   v_normal = in.v_normal;
   v_colour = in.v_colour;

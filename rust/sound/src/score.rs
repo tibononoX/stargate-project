@@ -5,6 +5,7 @@ mod calm;
 mod crowds;
 mod near;
 mod nights;
+pub mod passes_by;
 mod rare;
 mod sent;
 mod shut;
@@ -31,7 +32,7 @@ use crate::life::{self, Moment, Singer};
 use crate::living::Living;
 use crate::loudness::{Ear, NOMINAL, Range, sum};
 use crate::made::{Drive, Gen, Wind as WindGen};
-use crate::mixer::{BEDS, LATEST, Order, POINTS, Placing, STREAMS, Sides};
+use crate::mixer::{BEDS, HERE, LATEST, Order, POINTS, Placing, STREAMS, Sides};
 use crate::own::{Own, place_of};
 use crate::place::{Air, Around, EARTH, UNHEARD, Way, room, way};
 use crate::ride::{self, Riding};
@@ -74,6 +75,9 @@ struct Slot {
     k: usize,
     /// In the frame; none: at the ear (one's own, or in the body).
     at: Option<Vec3>,
+    /// m/s, in the frame.
+    goes: Vec3,
+    pitch: f32,
     /// dB over the row's level (a softer step, a quieter call).
     db: f32,
     way: Way,
@@ -385,6 +389,7 @@ impl Hearing {
             Gen::Sung(s) => f64::from(s.length()),
             Gen::Rare(r) => f64::from(r.length()),
             Gen::Beast(b) => f64::from(b.length()),
+            Gen::Breaks(b) => f64::from(b.length()),
             Gen::Hit(_) => 2.0,
             Gen::Take(t) => f64::from(t.length()),
             Gen::Breath(b) => f64::from(b.length()),
@@ -402,6 +407,8 @@ impl Hearing {
             row,
             k: place_of(row),
             at,
+            goes: Vec3::ZERO,
+            pitch: 1.0,
             db,
             way: Way { spl: UNHEARD, dir: Vec3::Z, cut: 20_000.0, late: 0.0, hidden: 0.0 },
             heard: UNHEARD,
@@ -561,8 +568,8 @@ impl Hearing {
         }
         self.wide(moment, spot.high, dt);
         self.life_calls(moment, dt);
-        // (The ear gets used to what lasts, its loops and the wide sounds: not to a bang, nor to the interface.)
-        let lasting = self.slots.iter().filter(|s| s.how.looped && !s.how.screen).map(|s| match s.row.family {
+        // (The ear gets used to what lasts, its loops and the wide sounds: not to a bang, nor to the interface, nor to a ship as it goes by.)
+        let lasting = self.slots.iter().filter(|s| s.how.looped && !s.how.screen && !s.goes_by()).map(|s| match s.row.family {
             Family::Jumper => s.heard - if s.how.with.is_some() { ONE_S_SHIP } else { A_SHIP },
             _ => s.heard,
         });
@@ -593,17 +600,18 @@ impl Hearing {
         let f = self.own.row(s.k);
         let spl = f.spl + s.db;
         if let Some(cut) = s.how.with {
-            s.way = Way { spl, dir: s.at.unwrap_or(Vec3::Z).normalize_or(Vec3::Z), cut, late: 0.0, hidden: 0.0 };
-            s.heard = spl;
+            let through = self.shut.carried().map_or(UNHEARD, |db| spl + db);
+            s.way = Way { spl: through, dir: s.at.unwrap_or(Vec3::Z).normalize_or(Vec3::Z), cut, late: 0.0, hidden: 0.0 };
+            s.heard = through.max(if f.body.max(self.shut.floor()) > 0.0 { spl - 12.0 } else { UNHEARD });
             return;
         }
         s.way = match s.at {
             Some(at) => {
                 let (less, cut) = self.kept_from(s);
-                let w = self.veiled(at - self.here, way(at - self.here, spl, f.width, &self.air, around));
+                let w = self.veiled(at - self.here, way(at - self.here, spl, f.width, self.air_of(s), around));
                 Way { spl: w.spl - less, cut: w.cut.min(cut), ..w }
             }
-            None => Way { spl: if self.air.carries() { spl - 6.0 } else { UNHEARD }, dir: Vec3::Z, cut: 20_000.0, late: 0.0, hidden: 0.0 },
+            None => Way { spl: if self.air_of(s).carries() { spl - 6.0 } else { UNHEARD }, dir: Vec3::Z, cut: 20_000.0, late: 0.0, hidden: 0.0 },
         };
         s.heard = s.way.spl.max(if f.body > 0.0 { spl - 12.0 } else { UNHEARD });
     }
@@ -616,39 +624,44 @@ impl Hearing {
         }
         let to = at - self.here;
         let d = to.length().max(0.05);
-        let old = s.way.late * self.air.speed();
+        let goes = self.air_of(s).speed();
+        let old = s.way.late * goes;
         if s.way.hidden < 1.0 {
             s.way.dir = to / d;
         }
         s.way.spl += 20.0 * (old.max(0.3) / d.max(0.3)).log10();
-        s.way.late = d / self.air.speed();
+        s.way.late = d / goes;
         let f = self.own.row(s.k);
         s.heard = s.way.spl.max(if f.body > 0.0 { f.spl + s.db - 12.0 } else { UNHEARD });
     }
     fn placing(&self, s: &Slot) -> Placing {
-        let p = self.placed(s);
+        let p = self.passing(s, self.placed(s));
         let l = self.levels.of(s.row.family) * self.let_out(s.how.layer);
         Placing { gain: p.gain * l, body: p.body * l, send: p.send * l, bloom: p.bloom * l, lfe: p.lfe * l, ..p }
     }
     fn placed(&self, s: &Slot) -> Placing {
         if s.how.screen {
-            return Placing { dir: Vec3::Z, gain: crate::dsp::gain(SCREEN_DBFS - NOMINAL), own: true, ..crate::mixer::HERE };
+            return Placing { dir: Vec3::Z, gain: crate::dsp::gain(SCREEN_DBFS - NOMINAL), own: true, ..HERE };
         }
         let f = self.own.row(s.k);
-        let ear = if s.row.family == Family::Gate && !s.how.looped { self.ear.minding() } else { self.ear };
+        let ear = if s.row.family == Family::Gate && !s.how.looped { self.ear.minding() } else { self.ear_for(s) };
         if s.how.with.is_some() {
             let gain = ear.gain(s.way.spl);
-            let body = if f.body > 0.0 { ear.gain(s.way.spl - 12.0) * f.body } else { 0.0 };
+            // (With little air round one, what its ship does comes through its floor.)
+            let body = ear.gain(f.spl + s.db - 12.0) * f.body.max(self.shut.floor());
             let wide = (0.5 * f.width / WITHIN).atan();
-            return Placing { dir: s.way.dir, gain, body, cut: s.way.cut, late: 0.0, wide, send: 0.0, bloom: gain * f.bloom, lfe: gain * f.low, own: true, as_is: s.row.as_is() };
+            let lfe = gain * f.low;
+            return Placing { dir: s.way.dir, gain, body, cut: s.way.cut, wide, bloom: gain * f.bloom, lfe, own: true, as_is: s.row.as_is(), ..HERE };
         }
+        let air = self.air_of(s);
         let gain = if f.air > 0.0 { ear.gain(s.way.spl) * f.air } else { 0.0 };
         let body = if f.body > 0.0 { ear.gain(f.spl + s.db - 12.0) * f.body } else { 0.0 };
-        let echo = if f.air > 0.0 && self.air.carries() { ear.gain(s.way.spl + 6.0 * s.way.hidden) * f.echo * 0.5 } else { 0.0 };
+        let echo = if f.air > 0.0 && air.carries() { ear.gain(s.way.spl + 6.0 * s.way.hidden) * f.echo * 0.5 } else { 0.0 };
         // (How wide it looks from here, by where it is: at one's hand a thing of a metre is as wide as a gate from ten.)
-        let wide = if f.width > 0.0 { (0.5 * f.width / (s.way.late * self.air.speed()).max(0.3)).atan().min(1.2) } else { 0.0 };
-        let bloom = if f.bloom > 0.0 && f.air > 0.0 && self.air.carries() { ear.gain(s.way.spl) * f.bloom } else { 0.0 };
-        Placing { dir: s.way.dir, gain, body, cut: s.way.cut, late: s.way.late.min(LATEST), wide, send: echo, bloom, lfe: gain * f.low, own: f.air <= 0.0, as_is: s.row.as_is() }
+        let wide = if f.width > 0.0 { (0.5 * f.width / (s.way.late * air.speed()).max(0.3)).atan().min(1.2) } else { 0.0 };
+        let bloom = if f.bloom > 0.0 && f.air > 0.0 && air.carries() { ear.gain(s.way.spl) * f.bloom } else { 0.0 };
+        let (late, lfe, own) = (s.way.late.min(LATEST), gain * f.low, f.air <= 0.0);
+        Placing { dir: s.way.dir, gain, body, cut: s.way.cut, late, wide, send: echo, bloom, lfe, own, as_is: s.row.as_is(), ..HERE }
     }
     /// What a sound of a layer is multiplied by: whether it is heard at all.
     fn let_out(&self, l: Layer) -> f32 {

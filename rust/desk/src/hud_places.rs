@@ -67,6 +67,8 @@ pub struct Places {
     side: f64,
     /// The body picked as it was marked this frame: it goes by and by too as another world takes the jumper.
     aimed: Option<Marking>,
+    /// How far what is picked is and how soon it is there, as it was marked this frame.
+    pub far: Words,
 }
 /// So long the marks of one world take to give way to another's, s: at once, they told the frame in which its own took the jumper (the owner, 2026-12-25:
 /// "user shouldn't be able to tell when it happens").
@@ -148,6 +150,7 @@ impl Places {
         let mut m = destined(h, at, radius);
         m.of = h.bodies.iter().find(|b| b.at == at).and_then(|b| b.id);
         self.aimed = m.of.map(|_| m);
+        self.far = m.said;
         match g.point(m.way) {
             Some(Marked::Away(at, dir)) => pointed(p, g, (at, dir), GOLD, (name, m.said.as_str())),
             Some(Marked::Seen(w)) => {
@@ -286,7 +289,7 @@ fn edge_seen(focal: f64, radius: f64, far: f64) -> f64 {
 }
 /// How far from its middle a destination's brackets are, points: as wide as it is seen, at least so wide.
 fn seen_wide(h: &Here<'_>, m: &Marking) -> f64 {
-    let seen = if m.way[2] > 0.0 && m.radius > 0.0 { edge_seen(h.glass.lens.focal, m.radius, length(m.way)) } else { 0.0 };
+    let seen = if m.way[2] > 0.0 && m.radius > 0.0 { edge_seen(h.glass.lens.px_a_radian(m.way), m.radius, length(m.way)) } else { 0.0 };
     (seen / h.glass.unit + 6.0).max(13.0)
 }
 /// A destination (its place from the planet's middle; its radius, m) as it is to be marked: how far to it (to its ground) and how soon one is there, where that is known.
@@ -335,13 +338,13 @@ fn over_it(p: &mut Painter, h: &Here<'_>, m: &Marking, name: &str, worlds: World
     let (g, u) = (h.glass, p.unit);
     let Some(w) = g.lens.on_window(m.way) else { return };
     // (Over its top as it is seen; one so near that its top is off the glass needs none.)
-    let seen = if m.radius > 0.0 { edge_seen(g.lens.focal, m.radius, length(m.way)) } else { 0.0 };
+    let seen = if m.radius > 0.0 { edge_seen(g.lens.px_a_radian(m.way), m.radius, length(m.way)) } else { 0.0 };
     let tip = [w[0], w[1] - seen.max(3.0 * u) - 5.0 * u];
     if !g.clear_at(tip) || g.kept([tip[0], tip[1], tip[0], tip[1]], 2.0 * u) {
         return;
     }
     p.path(&[[tip[0] - 4.5 * u, tip[1] - 4.5 * u], tip, [tip[0] + 4.5 * u, tip[1] - 4.5 * u]], &Pen::of(PALE, 0.7, 1.3), false);
-    let middle = [0.5 * g.lens.size[0], 0.5 * g.lens.size[1]];
+    let middle = g.lens.looked();
     let looked = looked_at(middle, (w, seen), tip, OPENS.tan() * g.lens.focal) || (worlds == WorldNames::All && m.of.is_some());
     g.take(tip);
     // (Its name and how far, only as one looks at it: the chevron alone says that something is there.)
