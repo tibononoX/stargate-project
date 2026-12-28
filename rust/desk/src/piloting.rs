@@ -52,6 +52,9 @@ pub struct Piloting {
     pub steers: [f64; 3],
     /// Where it last left its mark on the ground, the way there; none since it rose from it (`tracked.rs`).
     pub(crate) lain: Option<[f64; 3]>,
+    /// In the water of the open gate, partly at least (`watered.rs`): what lies behind the gate is not met there. Coming out of it: carried so, m/s, whatever is asked of it.
+    pub(crate) in_water: bool,
+    pub(crate) carried: Option<[f64; 3]>,
 }
 /// Whether it keeps itself off the ground in flight mode, as the player has it; its key pressed since the screens last looked, which keep the choice.
 pub struct Avoids {
@@ -68,7 +71,7 @@ impl Piloting {
     pub fn parked(id: ShipId, chart: &Chart, radius: f64, ground: &mut dyn FnMut(f64, f64) -> f64) -> Piloting {
         let ([x, z], _) = id.craft.spec().spot;
         let flying = Flying::new(Body::by_gate(id.craft, ground));
-        Piloting { id, lies: false, flying, up: chart.way([x, z], radius), chart: *chart, seat: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0, feeling: Feeling::default(), stops: Default::default(), avoids: true, steers: [0.0; 3], lain: None }
+        Piloting { id, lies: false, flying, up: chart.way([x, z], radius), chart: *chart, seat: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0, feeling: Feeling::default(), stops: Default::default(), avoids: true, steers: [0.0; 3], lain: None, in_water: false, carried: None }
     }
     /// How its world turns, as the stars see it (radians a second about its axis, in its land's frame): none while its clock is held.
     pub(crate) fn spin(&self) -> [f64; 3] {
@@ -118,8 +121,9 @@ impl Piloting {
         self.here = Some(here);
         // (Where its squares are not at hand, from high up or not there yet, the land as its whole map has it.)
         let under = RefCell::new(&mut over.under);
-        let from = self.flying.ship.at[1];
+        let (from, wet) = (self.flying.ship.at[1], self.in_water);
         let ground = |x: f64, z: f64| {
+            let z = if wet { z.max(0.0) } else { z };
             let (way, mut under) = (chart.way([x, z], r), under.borrow_mut());
             under.bed(way, squares, from).unwrap_or_else(|| under.coarse(way))
         };
@@ -128,13 +132,16 @@ impl Piloting {
         let stands = |from: [f64; 2], to: [f64; 2]| crests.along(place.lattice, |at| place.globe.to_map(chart.way(at, r)), from, to);
         let land = Land { ground: &ground, radio: &radio, stands: Some(&stands), way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
         let sky = Sky { bodies: &self.bodies, axes: over.light.hour.heavens.axes, grounds: &self.grounds };
-        let was = self.flying.ship.at;
-        let flight = Flight { avoids: self.avoids, ..*self.flying.ship.flight() };
+        let was = self.flying.ship;
+        let flight = Flight { avoids: self.avoids, open: self.flying.orbits && !self.flying.ship.flies && self.flying.ship.craft.spec().orbits_open, ..*self.flying.ship.flight() };
         beat(&mut self.flying, &Beat { ask, throttle, here: &here, land: &land, sky: &sky, step, flight: &flight });
         // (What is hard near it stops it: trunks, rocks, the gate's ring and its DHD.)
-        if self.flying.aloft.is_none() {
+        if let Some(v) = self.carried {
+            let at = core::array::from_fn(|k| was.at[k] + v[k] * step);
+            self.flying.ship = sim::ship::Body { at, v, q: was.q, w: [0.0; 3], touching: false, asleep: false, ..self.flying.ship };
+        } else if self.flying.aloft.is_none() {
             let hit;
-            (self.flying.ship, hit) = sim::struck::struck(was, &self.flying.ship, self.stops.on(&chart));
+            (self.flying.ship, hit) = sim::struck::struck(was.at, &self.flying.ship, self.stops.on(&chart, wet));
             if hit > 0.0 {
                 self.stops.struck = hit;
             }
@@ -142,7 +149,7 @@ impl Piloting {
         let was = self.high;
         self.high = self.flying.aloft.is_none().then(|| self.flying.ship.height_over(&radio));
         // (Gone into the ground: a sea too, for one that flies and was over it.)
-        if self.high.is_some_and(|h| h < 0.0) {
+        if self.high.is_some_and(|h| h < 0.0) && self.carried.is_none() {
             let sea = self.flying.ship.on && was.is_some_and(|w| w > -0.1);
             let (ship, hit) = sim::struck::grounded(&self.flying.ship, if sea { &radio } else { &ground });
             if hit > 0.0 {

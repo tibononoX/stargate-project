@@ -29,8 +29,8 @@ pub struct Seen<'a> {
     pub outside: bool,
 }
 /// The hologram's front's foot over its screen's foot, and how large it is: of a screen half as high, and more as it grows.
-const FOOT: f64 = 12.0;
-const LARGE: f64 = 0.62;
+const FOOT: f64 = 6.0;
+const LARGE: f64 = 0.86;
 const HALF: f64 = 125.0;
 
 impl ByMode {
@@ -70,7 +70,7 @@ impl ByMode {
             crate::hud_orbits::orbits(painter, glass, &from, pilot.bodies(), (&over.light.sky.system, &over.light.hour.heavens, over.light.hour.time));
         }
         if let Some(o) = (flight.mode == Mode::Orbit).then(|| Orbit::now(pilot, land.radius, land.sea)).flatten() {
-            crate::hud_round::round(painter, glass, &from, &o, 1.0 - b.pods.at.clamp(0.0, 1.0));
+            crate::hud_round::round(painter, glass, &from, &o, super::folds(b));
         }
         let mut here = super::here((&from, glass, None), land, (pilot, flight));
         self.destinations(painter, &mut here, shows, (land, over, at), (pilot, flight));

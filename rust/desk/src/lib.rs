@@ -167,6 +167,7 @@ mod walked;
 pub mod walking;
 pub mod whereabouts;
 pub mod watched;
+mod watered;
 pub mod spot;
 pub mod built;
 pub mod tour;

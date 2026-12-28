@@ -7,7 +7,6 @@ use std::time::Duration;
 use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
 use rules::gate::{GateEvent, Outcome};
-use forms::gate::layout::{BAND, RADIUS};
 use sim::flown_through::{self, comes_out};
 use sim::passing::{STEPS_OUT, aside, close_by, steps_out, takes};
 use sim::ship::Body;
@@ -93,7 +92,7 @@ pub struct Trip {
     gate: Option<Asked<Option<Gated>>>,
     /// How far before the gate one was at the last frame, m.
     pub(crate) before: Option<f64>,
-    /// How far before it the ship one is in was (`flown_through::fore`), m.
+    /// How far before it the first end of the ship one is in was (`flown_through::ends`), m.
     flew: Option<f64>,
     going: Option<Going>,
     /// Coming out of the gate there: stepping out by oneself, since so long, s.
@@ -206,7 +205,7 @@ impl Flown {
             return;
         }
         // (In the place behind its water too, further in than that.)
-        let close = self.crossing.within || self.by_gate().is_some_and(|[x, z]| close_by(x, z, self.at.y));
+        let close = self.crossing.within || self.crossing.aboard || self.by_gate().is_some_and(|[x, z]| close_by(x, z, self.at.y));
         let now = self.when.played;
         if let Some(d) = self.gated.as_mut().and_then(|g| g.dialled.as_mut()) {
             d.shuts_behind(close, now);
@@ -236,7 +235,8 @@ impl Flown {
         let before = std::mem::replace(&mut self.trip.before, at.map(|a| a[1]));
         self.crosses(at, before, leads.is_some_and(|l| l.ready));
         let ship = self.ship_by_gate();
-        let flew = std::mem::replace(&mut self.trip.flew, ship.map(|(b, _)| flown_through::fore(&b)[2]));
+        let flew = std::mem::replace(&mut self.trip.flew, ship.map(|(b, _)| flown_through::ends(&b)[0]));
+        let through = self.wets(ship, flew, leads.is_some_and(|l| l.ready));
         self.shuts_behind();
         let Some((_, world)) = self.trip.aimed else { return self.ends(at, before) };
         if let Some(place) = self.made.placed(world) {
@@ -271,11 +271,9 @@ impl Flown {
                 self.trip.before = None;
             }
         }
-        // A ship's nose through the water.
-        if let (None, Some((b, centre)), Some(from), Some(l)) = (&self.trip.going, ship, flew, leads.filter(|l| l.ready))
-            && flown_through::takes(from, &b, (centre, BAND.opening * RADIUS))
-        {
-            self.goes_in((card, &mut *scene), (here, l), 0.0, Some((b, centre)))?;
+        // All of the ship through the water.
+        if let (None, Some(ship), true, Some(l)) = (&self.trip.going, ship, through, leads.filter(|l| l.ready)) {
+            self.goes_in((card, &mut *scene), (here, l), 0.0, Some(ship))?;
         }
         self.ends(at, before)?;
         self.rides(card, pool, scene)
@@ -388,7 +386,7 @@ impl Flown {
         }
         Ok(())
     }
-    /// The ship one went in with, as it was before the gate left (`b`, its ring's middle so high), before the gate here, flying out of it; whoever is aboard as he was (`looked`).
+    /// The ship one went in with, as it was before the gate left (`b`, its ring's middle so high), in the water of the gate here, to be carried out of it (`watered.rs`); whoever is aboard as he was (`looked`).
     fn flown_out(&mut self, b: &Body, centre: f64, looked: &world::moment::At) {
         let (Some(was), Some(there)) = (self.ship.take(), self.gated.as_ref().map(|g| g.horizon.centre())) else { return };
         let (chart, r) = (Chart::default(), self.over.radius());
@@ -399,6 +397,7 @@ impl Flown {
         self.at = p.eye(&chart, r, [0.0; 2]);
         self.ship = Some(p);
         self.kept_aboard(looked);
+        self.comes_out_wet();
     }
 }
 

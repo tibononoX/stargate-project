@@ -22,6 +22,10 @@ use crate::hud_places::Here;
 use crate::hud_relief::{KEPT, RADII, Relief};
 use crate::hud_stands::{Near, Room, around};
 
+/// How much of its orbit is told, 0 to 1: as its pods go in; for a ship whose wings stay out there, all of it.
+fn folds(b: &sim::ship::Body) -> f64 {
+    if b.craft.spec().orbits_open && !b.flies { 1.0 } else { 1.0 - b.pods.at.clamp(0.0, 1.0) }
+}
 /// How high the gate's middle stands over its ground, m: where it is marked.
 const GATE_HIGH: f64 = 3.3;
 
@@ -105,7 +109,7 @@ impl ByMode {
         }
         // (In orbit mode, its orbit; as its pods fold; its picture not under the display that tells the same.)
         let orbit = (flight.mode == Mode::Orbit).then(|| Orbit::now(pilot, land.radius, land.sea)).flatten();
-        let folds = 1.0 - b.pods.at.clamp(0.0, 1.0);
+        let folds = folds(b);
         let pictured = folds * (1.0 - shows.called.out[Icon::Under as usize].v);
         if let Some(b) = orbit.filter(|_| pictured > 0.01).and_then(|_| crate::hud_in_orbit::taken(laid, edged, painter.unit)) {
             glass.keep(b);
@@ -256,7 +260,7 @@ impl ByMode {
                 sea.map_or((bed, false), |s| (bed.max(s), bed < s))
             })
         };
-        let (auto, out) = (Relief::radius_for(high.unwrap_or(0.0)), shows.called.out[Icon::Under as usize].v);
+        let (auto, out) = (Relief::radius_for(high.unwrap_or(0.0), b.craft), shows.called.out[Icon::Under as usize].v);
         // (As wide as its height asks for; its display out, as wide as is chosen there.)
         let (wide, k) = if out > 0.01 { clear::reach(auto, shows.under.reach()) } else { (RADII[auto], auto) };
         let spot = [b.at[0], b.at[2]];
@@ -267,11 +271,11 @@ impl ByMode {
         let (gate, gated) = (chart.flat(place.globe.from_map(place.gate.place.up), radius), has_gate(place));
         // (What stands round, a share of it this frame: as far as the block's corners, and a crown's width past them; no farther than the relief
         // keeps it.)
-        let room = Room { at: spot, ahead };
+        let room = Room { at: spot, ahead, craft: b.craft };
         self.room = room;
         let near = Near::of(place, chart, spot, ((RADII[k] * core::f64::consts::SQRT_2).min(KEPT) + 8.0, self.relief.share()));
         self.relief.stood(&room, &mut |out| around(forest, ((gate, chart.at_gate && gated), Some(land.moored)), &near, out));
-        let shown = Shown { at: spot, ahead, high: high.unwrap_or(0.0), gate: gated.then_some(gate), landing: self.relief.landing(&room) };
+        let shown = Shown { at: spot, ahead, high: high.unwrap_or(0.0), gate: gated.then_some(gate), landing: self.relief.landing(&room), craft: b.craft };
         let clear = &mut shows.under.clear;
         clear.beat(&self.relief, &room, ((place.mapped.facts.which, *chart), shown.high, shown.landing));
         clear.prints = clear.on_land(&self.relief, [b.v[0], b.v[2]], out);

@@ -89,6 +89,8 @@ impl Hand<'_> {
     }
     /// Dark red, its edge a line of cream and one of gold within it.
     pub fn wine(&mut self, at: [f64; 4], corners: [f64; 4], op: f64) {
+        // (None quite square: two of its points at one place, and its line's end stood out there.)
+        let corners = corners.map(|c| c.max(3.5));
         self.plate(&cut(at, corners), &WINE, op);
         self.round(&cut(at, corners), &Look::of(CREAM, 1.5).op(0.95 * op).glow(5.0));
         self.round(&cut(inset(at, 4.0), corners.map(|c| (c - 2.0).max(0.0))), &Look::of(GOLD, 0.8).op(0.55 * op).glow(0.0));

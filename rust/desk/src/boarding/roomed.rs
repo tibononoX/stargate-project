@@ -89,7 +89,7 @@ impl Inside for Roomed {
         self.doors.waits()
     }
     fn warns(&self) -> Option<&'static str> {
-        self.wings.waits().then_some("Wings out. Go to hover to open the hatch")
+        self.wings.waits().then_some("Wings out: the hatch stays shut")
     }
     fn clears_pods(&self) -> bool {
         self.doors.is_shut()

@@ -77,8 +77,11 @@ impl Stops {
         self.all.extend(moored.posts(at).map(|(foot, high, wide)| Hard::Post { foot, high, wide }));
     }
     /// What is hard near it on this chart: none till told on it.
-    pub fn on(&self, chart: &Chart) -> &[Hard] {
-        if self.chart.as_ref() == Some(chart) { &self.all } else { &[] }
+    /// (`in_water`: in the open gate's, its ring alone: what stands behind it is not met there.)
+    pub fn on(&self, chart: &Chart, in_water: bool) -> &[Hard] {
+        let all: &[Hard] = if self.chart.as_ref() == Some(chart) { &self.all } else { &[] };
+        let ring = || all.iter().find(|h| matches!(h, Hard::Ring { .. })).map_or(&[] as &[Hard], core::slice::from_ref);
+        if in_water { ring() } else { all }
     }
 }
 impl crate::flown::Flown {

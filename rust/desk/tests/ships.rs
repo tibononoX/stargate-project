@@ -12,7 +12,8 @@ use desk::start::From;
 use desk::told::By;
 use sim::beat::{Asked, ENGINE, LEAVE};
 use sim::craft::{Craft, ShipId};
-use sim::ship::round_up;
+use sim::flown_through::{ends, is_out, is_through};
+use sim::ship::{Body, matrix_of, round_up};
 use world::worlds::Which;
 
 fn ids(f: &Flown) -> Vec<String> {
@@ -40,13 +41,19 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
     // (Its engine up already: it would fall before it holds it.)
     (b.asleep, b.touching, b.drive) = (false, false, 1.0);
     b.at[1] = centre - sim::flown_through::middle(b)[1];
-    let (mut beats, mut went) = (0, None);
+    let (mut beats, mut went, mut wet) = (0, None, None::<u32>);
     while f.trip.gone == 0 && (f.trip.going() || beats < 3000) && beats < 40_000 {
         f.step(&Asked { fly: [0.4, 0.0, 0.0, 0.0, 0.0, 0.0], ..sat });
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+        if wet.is_none() && ends(&f.ship.as_ref().unwrap().flying.ship)[0] <= 0.0 {
+            wet = Some(beats);
+        }
         if f.trip.going() && went.is_none() {
+            // (Not as its pilot goes through: once its tail has.)
+            let b = f.ship.as_ref().unwrap().flying.ship;
+            println!("taken after {beats} beats, {:?}, in the water since {wet:?}", b.at);
+            assert!(is_through(&b) && wet.is_some_and(|w| beats > w + 30), "taken with its tail out: {:?}", ends(&b));
             went = Some(beats);
-            println!("taken after {beats} beats, {:?}", f.ship.as_ref().unwrap().flying.ship.at);
         }
         if f.trip.going() {
             std::thread::sleep(std::time::Duration::from_millis(5));
@@ -57,7 +64,19 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
     let b = f.ship.as_ref().unwrap().flying.ship;
     println!("on the world of seed {there} after {beats} beats: at {:?}, going {:?}", b.at, b.v);
     assert!(f.trip.gone == 1 && there != 3000 && f.seated, "aboard still, on the world there");
-    assert!(b.on && b.at[2] > 3.0 && b.at[2] < 60.0 && b.at[0].abs() < 3.0 && b.v[2] > 0.0, "before its gate, going out of it");
+    // (All of it in that gate's water, out of it nose first by itself, whatever is asked of it, its pilot's again once its tail is clear.)
+    let nose = |b: &Body| matrix_of(b.q)[8];
+    assert!(b.on && ends(&b)[1] < 0.0 && b.at[0].abs() < 3.0 && b.v[2] > 0.0 && nose(&b) > 0.99, "in the water, its nose to come out: {:?}", ends(&b));
+    let (mut n, mut far) = (0, ends(&b)[1]);
+    while !is_out(&f.ship.as_ref().unwrap().flying.ship) && n < 2000 {
+        f.step(&Asked { fly: [-1.0, 1.0, 0.0, 0.0, 0.0, 0.5], ..sat });
+        f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
+        let b = f.ship.as_ref().unwrap().flying.ship;
+        assert!(ends(&b)[1] >= far && nose(&b) > 0.99 && b.at[0].abs() < 3.0, "carried out");
+        (n, far) = (n + 1, ends(&b)[1]);
+    }
+    println!("out of it in {n} beats");
+    assert!(n > 60 && n < 1000, "out in {n} beats");
     // (It comes to rest by itself; that gate's own two are parked by it.)
     for _ in 0..900 {
         f.step(&sat);
@@ -102,7 +121,7 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
     let mut beats = 0;
     while beats == 0 || f.loading().is_some() {
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
-        f.step(&Asked::default());
+        f.step(&Asked { walks: f.walks, ..Asked::default() });
         beats += 1;
         assert!(beats < 20_000, "begun again within 20,000 beats");
     }
@@ -122,7 +141,7 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
     f.respawn();
     for _ in 0..600 {
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
-        f.step(&Asked::default());
+        f.step(&Asked { walks: f.walks, ..Asked::default() });
     }
     let ([x, z], _) = Craft::Jumper.spec().spot;
     let at = f.vessel(Craft::Jumper).unwrap().0.flying.ship.at;

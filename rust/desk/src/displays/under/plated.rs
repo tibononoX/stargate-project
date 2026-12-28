@@ -15,6 +15,8 @@ use crate::hud_signs::{Sign, why};
 /// How much of the size it was drawn for its picture has, all of the screen or half of it; that size.
 const WHOLE: f64 = 0.84;
 const PEEKS: f64 = 0.5;
+/// The land ahead, larger: about the middle of its screen, its picture's own middle there.
+const AHEAD: f64 = 1.32;
 const PICTURE: P2 = [480.0, 250.0];
 /// How dark its foot is behind words, how high that goes: whole, and half as high.
 const DARK: [f32; 3] = [0.02, 0.008, 0.01];
@@ -31,10 +33,11 @@ pub fn shown(h: &mut Hand<'_>, small: &mut Small, (s, marks): (&mut State, &go::
     let told = if mode == Mode::Hover {
         whole.then(|| s.clear.facts(b, t))
     } else {
-        let k = if whole { WHOLE } else { PEEKS };
+        let ahead = whole && s.found.is_some();
+        let k = if ahead { AHEAD } else if whole { WHOLE } else { PEEKS };
         let ball = b.by.and(b.body).and_then(|id| marks.ball(id)).unwrap_or(Ball::This);
         let along = s.found.take();
-        let to = [0.5 * (x0 + x1) - k * (AT[0] + 0.5 * PICTURE[0]), y0 + TITLE + 1.0 - k * AT[1]];
+        let to = [0.5 * (x0 + x1) - k * (AT[0] + 0.5 * PICTURE[0]), if ahead { 0.5 * (y0 + TITLE + y1) - k * (AT[1] + 0.5 * PICTURE[1]) } else { y0 + TITLE + 1.0 - k * AT[1] }];
         let mut told = None;
         h.scaled(k, to, |h| {
             told = match (&along, mode) {

@@ -43,6 +43,8 @@ pub struct Little {
     pub size: f64,
     pub lower: f64,
     pub corners: fn(f64) -> [V3; 7],
+    /// It as a solid of three sections, as the ground right under it is shown: each so far along it from its middle, over its length, so wide and so tall, over its own.
+    pub sections: [V3; 3],
 }
 /// So many parts at the most.
 pub const LITTLE: usize = forms::jumper::lit::PARTS;
@@ -57,6 +59,10 @@ pub struct Spec {
     pub tall: f64,
     pub flight: Flight,
     pub shape: Shape,
+    /// The room it takes on the ground as it lands, its wings or its pods in, m: across, up, along.
+    pub room: V3,
+    /// Its wings kept out in orbit mode (the owner, 2026-12-28: "Orbit mode in the tel'tak should keep its wings out"); the jumper's pods go in.
+    pub orbits_open: bool,
     /// Where it is parked by a gate: on the gate's chart, m, and how it is turned, radians about the upright.
     pub spot: ([f64; 2], f64),
     /// Its places to sit; those it is flown from have a pilot in their name (`seated::flies`).

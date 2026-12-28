@@ -3,6 +3,7 @@
 //! told there the same way, and the relief shows it and counts it.
 use core::f64::consts::PI;
 use forms::things::stone_of;
+use sim::craft::Craft;
 use world::map::ways::{V3, dot};
 use world::moment::Chart;
 use world::patch::trees::{CELL, TILE, Tile};
@@ -12,12 +13,16 @@ use world::worlds::Placed;
 pub const SHARES: usize = 4;
 /// What stands lower than this over its foot (m) is no matter to set down on.
 pub const LOW: f64 = 0.4;
-/// The jumper's own outline on the ground (m, long, wide and tall: `forms::jumper::shape`), the room it keeps round it to set down and over its roof.
+/// The jumper's own outline on the ground (m, long, wide and tall: `forms::jumper::shape`), the room a ship keeps round it to set down and over its roof.
 pub const LONG: f64 = 9.11;
 pub const WIDE: f64 = 3.61;
 pub const TALL: f64 = 2.75;
 pub const ROOM: f64 = 1.0;
 pub const HEADROOM: f64 = 0.5;
+/// A ship's outline on the ground, m: how wide, how tall, how long.
+pub fn outline(craft: Craft) -> [f64; 3] {
+    craft.spec().room
+}
 
 /// A thing's form, m over its foot: a crown on a stem (a tree: its crown's foot and top, how far it reaches round, its trunk's radius at its foot);
 /// round (a rock, a bush:
@@ -185,30 +190,33 @@ pub fn around(forest: &crate::forest::Forest, ((gate, at_gate), moored): (([f64;
 const GATE: (f64, f64, f64) = (7.7, 3.6, 6.7);
 const DHD: (f64, f64) = (1.5, 1.2);
 
-/// The jumper's room on the ground: where its middle is on the chart and its heading there (a level unit way).
+/// The ship's room on the ground: where its middle is on the chart, its heading there (a level unit way), which ship.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Room {
     pub at: [f64; 2],
     pub ahead: [f64; 2],
+    pub craft: Craft,
 }
 impl Room {
     /// Whether a thing stands in it: higher than `LOW`, what of it is lower than its roof and headroom coming within it, what is hard within its room
     /// round it, leaves within its own outline.
     pub fn holds(&self, s: &Stands) -> bool {
-        let (hard, leaves) = s.form.reaches(TALL + HEADROOM);
+        let [wide, tall, long] = outline(self.craft);
+        let (hard, leaves) = s.form.reaches(tall + HEADROOM);
         if s.form.top() <= LOW {
             return false;
         }
         let d = [s.at[0] - self.at[0], s.at[1] - self.at[1]];
         let [fx, fz] = self.ahead;
         let (along, across) = (d[0] * fx + d[1] * fz, -d[0] * fz + d[1] * fx);
-        let off = |room: f64| (along.abs() - (0.5 * LONG + room)).max(0.0).hypot((across.abs() - (0.5 * WIDE + room)).max(0.0));
+        let off = |room: f64| (along.abs() - (0.5 * long + room)).max(0.0).hypot((across.abs() - (0.5 * wide + room)).max(0.0));
         off(ROOM) < hard || off(0.0) < leaves
     }
     /// Its corners, middles of its sides and middle on the chart: where its ground is read for how it slopes and whether it is the sea.
     pub fn points(&self) -> [[f64; 2]; 9] {
         let [fx, fz] = self.ahead;
-        let (l, w) = (0.5 * LONG + ROOM, 0.5 * WIDE + ROOM);
+        let [wide, _, long] = outline(self.craft);
+        let (l, w) = (0.5 * long + ROOM, 0.5 * wide + ROOM);
         core::array::from_fn(|k| {
             let (a, b) = ((k % 3) as f64 - 1.0, (k / 3) as f64 - 1.0);
             [self.at[0] + a * l * fx - b * w * fz, self.at[1] + a * l * fz + b * w * fx]
@@ -223,7 +231,7 @@ mod tests {
     /// A tree, a rock or a block in the jumper's room refuses it, one beside it or low does not; its room is along its heading.
     #[test]
     fn what_stands_in_its_room_refuses_it() {
-        let room = Room { at: [10.0, 20.0], ahead: [0.0, -1.0] };
+        let room = Room { at: [10.0, 20.0], ahead: [0.0, -1.0], ..Room::default() };
         let crown = |at: [f64; 2], middle: f64| Stands {
             at,
             foot: 0.0,

@@ -15,6 +15,8 @@ const BUTTON: [f64; 4] = [12.0, 38.0, 128.0, 86.0];
 const EACH: f64 = 56.0;
 const SEEN: P2 = [264.0, 140.0];
 const LARGE: f64 = 0.92;
+/// How far off it is seen from.
+const NEAR: f64 = 13.5;
 
 fn button([x0, y0, ..]: [f64; 4], i: usize) -> [f64; 4] {
     let [a, b, c, d] = BUTTON;
@@ -42,7 +44,7 @@ pub fn shown(h: &mut Hand<'_>, small: &mut Small, s: &State, (at, form, hand): (
     title(h, at, craft.spec().sign, hand);
     let (wrong, fly) = (t.wrong.said[Icon::Ship as usize].is_some(), !t.mode.folded());
     let (model, a) = (model(s.lean, t.now, fly), t.head[0] * 0.25);
-    let view = seen([21.4 * a.sin(), 7.6 - t.head[1] * 2.0, -21.4 * a.cos()], &model, (craft, t.parts.ramp[0]));
+    let view = seen([NEAR * a.sin(), 0.4 * NEAR - t.head[1] * 2.0, -NEAR * a.cos()], &model, (craft, t.parts.ramp[0]));
     picture(small, &view, &model, s, (form, hand, wrong, fly), t);
     let [_, _, wide, high] = Room::Ship.at();
     h.scaled(LARGE, [x0 + SEEN[0] - 0.5 * LARGE * wide, y0 + SEEN[1] - 0.5 * LARGE * high], |h| small.lay(h, Room::Ship, [0.0; 2]));

@@ -44,6 +44,8 @@ pub struct Flight {
     pub shifts: f64,
     pub gently: [f64; 2],
     pub avoids: bool,
+    /// Its wings kept out though it does not fly by them: in orbit mode, for a ship that keeps them so (`Spec::orbits_open`).
+    pub open: bool,
 }
 impl Flight {
     /// The same without its inertia nor its gentle change of mode: as the web game's flies.
@@ -84,6 +86,7 @@ pub const FLIGHT: Flight = Flight {
     shifts: 40.0,
     gently: [f64::INFINITY; 2],
     avoids: true,
+    open: false,
 };
 /// How big it is, its pods in: long, wide; how far its belly hangs under its floor, m (today's `ships/shape.ts` `JUMPER`).
 pub const LONG: f64 = 9.11;
@@ -562,13 +565,14 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
     if b.asleep && !(b.on && ask.lift > 0.02) {
         return Body { drive, ..*b };
     }
-    let pods = if drive > 0.0 { way_on(b.pods, if b.flies && !b.held { 1.0 } else { 0.0 }, dt, shape.pods) } else { b.pods };
+    let pods = if drive > 0.0 { way_on(b.pods, if (b.flies || f.open) && !b.held { 1.0 } else { 0.0 }, dt, shape.pods) } else { b.pods };
     let radio = world.radio.unwrap_or(world.ground);
     let clear = b.height_over(radio);
     let high = clear.max(0.0);
     let altitude = world.sea.map_or(high, |sea| (b.at[1] - shape.stands - sea).max(0.0));
     let limits = |open: f64| limits_at(f, high, high.min(world.top.unwrap_or(INF)), open, world.fastest.unwrap_or(INF), world.air.map_or(INF, |a| a(altitude)));
-    let mut lim = limits(pods.at.max(0.0).min(1.0));
+    // (Kept out as it is in orbit mode, it goes and turns as with them in.)
+    let mut lim = limits(if f.open && !b.flies { 0.0 } else { pods.at.max(0.0).min(1.0) });
     // (Going to hover, its speeds are hover's at once, its pods still on their way in; its turning goes with them.)
     if !b.flies && f.shifts < INF && pods.at > 0.0 {
         let (now, Limits { yaw, pitch, roll, .. }) = (limits(0.0), lim.l);
@@ -579,7 +583,7 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
     let turns = turns_at(length(goes), f);
     (lim.l.yaw, lim.l.pitch) = (lim.l.yaw * turns, lim.l.pitch * turns);
     // (Its pods still moving, or its push not yet all it would be.)
-    let moves = f.shifts < INF && drive > 0.0 && (pods.at - if b.flies { 1.0 } else { 0.0 }).abs() > 0.0;
+    let moves = f.shifts < INF && drive > 0.0 && (pods.at - if b.flies || f.open { 1.0 } else { 0.0 }).abs() > 0.0;
     let mut eases = moves || b.eases && drive > 0.0;
     // (The height flight keeps comes with its pods: no jump from the ground.)
     let keeps = if f.shifts < INF { f.high[0] * pods.at } else { f.high[0] };

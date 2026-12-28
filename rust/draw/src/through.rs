@@ -21,7 +21,7 @@ pub enum Cut {
 pub struct Block {
     /// 1 where the eye is past the water; how much the place is all it sees; how far its streaks have drifted; 1 where the water is open.
     pub eye: [f32; 4],
-    /// How high the water's middle is, its radius; how the person is cut.
+    /// How high the water's middle is, its radius; how the person is cut; how the ship one is in is.
     pub ring: [f32; 4],
     /// The outline left: how much of its time is gone (1: none left).
     pub left: [f32; 4],
@@ -75,16 +75,19 @@ pub struct Shown {
     pub alone: bool,
     /// The eye is past the water: no sun in it.
     pub within: bool,
+    /// One is in a ship that is in the water: it and its HUD are seen all the same.
+    pub aboard: bool,
 }
 impl Shown {
     /// Whether a program of the frame has anything to draw.
     pub(crate) fn draws(&self, base: &str) -> bool {
         match base {
             "beyond" => self.place,
-            "beyondHim" => self.place && self.within,
+            "beyondHim" => self.place && self.within && !self.aboard,
             "imprint" => self.outline,
             "rays" => !self.within,
             "person" | "smooth" | "tone" | "keep" | "show" => true,
+            "ship" | "shipGlass" | "shipGlow" | "hud" => !self.alone || self.aboard,
             _ => !self.alone,
         }
     }

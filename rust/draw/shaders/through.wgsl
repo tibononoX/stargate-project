@@ -5,7 +5,7 @@
 struct Through {
   // 1 where the eye is past the water; how much the place behind it is all the eye sees; how far its streaks have drifted, m; 1 where the water is open.
   eye: vec4f,
-  // How high the water's middle is; its radius, m; how the person is cut (`cutAway_`).
+  // How high the water's middle is; its radius, m; how the person is cut, and the ship one is in (`cutAway_`).
   ring: vec4f,
   // The outline: how much of its time is gone, 0 to 1.
   left: vec4f,

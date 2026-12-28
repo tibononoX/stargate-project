@@ -32,6 +32,8 @@ pub static SPEC: Spec = Spec {
         hull: 5.2,
         pods: [2.4, 0.5],
     },
+    room: [WIDE, 2.75, LONG],
+    orbits_open: false,
     spot: (crate::aboard::SPOT, crate::aboard::SPOT_YAW),
     seats: LazyLock::new(|| crate::seated::places().to_vec()),
     // (His hips on the seat as today's has them, and so far over and ahead of them as his posed eyes are.)
@@ -48,6 +50,7 @@ pub static SPEC: Spec = Spec {
         of: |k| k.min(3),
         size: 1.0,
         lower: 0.0,
+        sections: [[-0.5, 1.0, 1.0], [0.2, 1.0, 1.0], [0.5, 0.86, 0.72]],
         corners: |ramp| {
             let mix = |a: f64, b: f64| a + (b - a) * ramp;
             // (Its hull's, its pods', its ramp's end.)

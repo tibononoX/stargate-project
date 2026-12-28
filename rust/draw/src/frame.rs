@@ -282,7 +282,13 @@ impl Scene {
             "dhd" | "person" | "ship" | "shipGlass" | "shipGlow" => match self.with(p, base, None) {
                 Some(_) if base == "dhd" => self.dhd.draw(p),
                 Some(_) if base == "person" => self.person.draw(p),
-                Some(_) => core::iter::once(&self.ship).chain(&self.moored).for_each(|s| s.draw(p, base)),
+                Some(_) => {
+                    // (In the gate's water, the one he is in is marked as he is; past it, none of the others is seen.)
+                    for s in core::iter::once(&self.ship).chain(&self.moored).filter(|s| s.goes_with_him() || !self.through.alone) {
+                        p.set_stencil_reference(if self.through.aboard && s.goes_with_him() { OF_HIM } else { 0 });
+                        s.draw(p, base);
+                    }
+                }
                 None => {}
             },
             "sheet" | "sheetdeep" => {

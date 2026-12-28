@@ -65,6 +65,9 @@ pub static SPEC: Spec = Spec {
         pods: WINGS,
     },
     // (On the gate's left, its nose along -z as the jumper's, so that its hatch, to starboard, opens on the gate's side.)
+    // (Its wings' whole reach with it, so that they have room to come out.)
+    room: [15.5, 9.8, 23.4],
+    orbits_open: true,
     spot: ([-18.0, 2.0], core::f64::consts::PI),
     // (Its pilot to starboard, its copilot to port: the owner, 2026-12-27.)
     seats: LazyLock::new(|| vec![seat("Sit in the pilot\u{2019}s seat", -1.0), seat("Sit in the co-pilot\u{2019}s seat", 1.0)]),
@@ -89,6 +92,7 @@ pub static SPEC: Spec = Spec {
         },
         size: 0.36,
         lower: 0.7,
+        sections: [[-0.5, 1.0, 0.55], [-0.2, 0.86, 1.0], [0.5, 0.16, 0.22]],
         corners: |_| [[1.4, 3.6, -1.0], [0.7, 2.6, 2.6], [0.6, 0.4, 4.4], [1.6, 0.1, -3.4], [2.9, 0.1, -3.6], [2.9, 0.6, 0.6], [1.0, 3.0, -3.8]],
     },
     outside: 2.3,

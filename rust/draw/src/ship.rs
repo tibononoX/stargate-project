@@ -80,6 +80,9 @@ impl Ship {
         p.set_index_buffer(m.triangles.slice(..), wgpu::IndexFormat::Uint32);
         p.draw_indexed(0..m.count, 0, 0..1);
     }
+    pub(crate) fn goes_with_him(&self) -> bool {
+        self.with
+    }
     /// Its draws into the view by this program, in today's order.
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>, program: &str) {
         for d in self.view.iter().filter(|d| d.program == program) {

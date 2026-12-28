@@ -6,7 +6,7 @@ use core::f64::consts::TAU;
 use crate::hud_holo::{P3, Sink};
 use crate::hud_painter::{AMBER, GOLD};
 use crate::hud_relief::Relief;
-use crate::hud_stands::{Form, LONG, Stands, TALL, WIDE};
+use crate::hud_stands::{Form, Stands, outline};
 
 /// How many sides a round solid has.
 const SIDES: usize = 6;
@@ -67,29 +67,28 @@ pub fn gate(s: &mut Sink<'_>, r: &Relief) {
     }
 }
 
-/// The jumper over its room, as big as it is and as high: a cylinder along its heading, its section a rounded box as wide and tall as it is, its floor
-/// flat, lower and narrower at its nose; its tail and its nose closed.
-pub fn jumper(s: &mut Sink<'_>) {
+/// The ship over its room, as big as it is and as high: a cylinder along its heading, its section a rounded box as wide and tall as it is there (`Little::sections`: the jumper's lower
+/// and narrower at its nose), its floor flat; its tail and its nose closed.
+pub fn ship(s: &mut Sink<'_>) {
     const ROUND: usize = 10;
-    // (Its sections: how far along it from its middle, over its length; how wide and how tall, over its own.)
-    const ALONG: [(f64, f64, f64); 3] = [(-0.5, 1.0, 1.0), (0.2, 1.0, 1.0), (0.5, 0.86, 0.72)];
     let v = s.view;
+    let (along, [wide, tall, long]) = (v.shown.craft.spec().little.sections, outline(v.shown.craft));
     let belly = v.shown.high.max(0.0);
-    let point = |(b, w, t): (f64, f64, f64), k: usize| {
+    let point = |[b, w, t]: [f64; 3], k: usize| {
         let a = TAU * k as f64 / ROUND as f64;
         let (c, sn) = (a.cos(), a.sin());
         let x = c.signum() * c.abs().powf(2.0 / 3.0);
         let y = if sn >= 0.0 { sn.powf(2.0 / 3.0) } else { -(-sn).powf(1.0 / 3.0) };
-        v.at([0.5 * WIDE * w * x, b * LONG], belly + 0.5 * TALL * t * (1.0 + y))
+        v.at([0.5 * wide * w * x, b * long], belly + 0.5 * tall * t * (1.0 + y))
     };
-    let inside = v.at([0.0, 0.0], belly + 0.5 * TALL);
-    for pair in ALONG.windows(2) {
+    let inside = v.at([0.0, 0.0], belly + 0.4 * tall);
+    for pair in along.windows(2) {
         for k in 0..ROUND {
             s.face(&[point(pair[0], k), point(pair[0], k + 1), point(pair[1], k + 1), point(pair[1], k)], GILT, Some(inside));
         }
     }
-    for end in [ALONG[0], ALONG[2]] {
-        let middle = v.at([0.0, end.0 * LONG], belly + 0.5 * TALL * end.2);
+    for end in [along[0], along[2]] {
+        let middle = v.at([0.0, end[0] * long], belly + 0.5 * tall * end[2]);
         for k in 0..ROUND {
             s.face(&[middle, point(end, k), point(end, k + 1)], GILT, Some(inside));
         }
@@ -145,7 +144,7 @@ mod tests {
     use crate::hud_painter::Painter;
 
     fn view(radius: f64) -> View {
-        let shown = Shown { at: [0.0, 0.0], ahead: [0.0, -1.0], high: 2.0, gate: None, landing: None };
+        let shown = Shown { at: [0.0, 0.0], ahead: [0.0, -1.0], high: 2.0, gate: None, landing: None, craft: Default::default() };
         View::of(radius, ([792.0, 700.0], [1.0, 0.0], [0.0, -1.0], 1.0), shown, 0.0)
     }
     /// How wide on the window the triangles laid are, px.
@@ -163,7 +162,7 @@ mod tests {
             let v = view(radius);
             let (mut p, mut kept) = (Painter::default(), Kept::default());
             p.begin(1.0);
-            jumper(&mut Sink::new(&mut p, &mut kept, &v));
+            ship(&mut Sink::new(&mut p, &mut kept, &v));
             let jumper = across(&p);
             p.begin(1.0);
             let dome = Stands { at: [0.0, 0.0], foot: 0.0, form: Form::Round { wide: 0.5 * WIDE, high: 2.0 }, what: "ROCKS", drawn: true, tree: None };

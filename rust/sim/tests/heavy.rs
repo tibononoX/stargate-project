@@ -60,7 +60,14 @@ fn it_is_heavier_than_the_jumper() {
         let (one, top) = (beats(b, full, &world, 240), beats(b, full, &world, 14_400));
         let turns = beats(aloft(c, 60.0), Ask { yaw: 1.0, throttle: 0.1, ..Ask::default() }, &world, 600);
         let rolls = beats(aloft(c, 60.0), Ask { roll: 1.0, throttle: 0.1, ..Ask::default() }, &world, 30);
-        println!("{}: {:.0} m/s after 2 s, {:.0} at last; turns {:.1} degrees/s, rolls {:.1} after a quarter second", c.spec().name, along(one.v), along(top.v), along(turns.w).to_degrees(), along(rolls.w).to_degrees());
+        println!(
+            "{}: {:.0} m/s after 2 s, {:.0} at last; turns {:.1} degrees/s, rolls {:.1} after a quarter second",
+            c.spec().name,
+            along(one.v),
+            along(top.v),
+            along(turns.w).to_degrees(),
+            along(rolls.w).to_degrees()
+        );
         [along(one.v), along(top.v), along(turns.w), along(rolls.w)]
     });
     assert!(teltak[0] < 0.8 * jumper[0] && (teltak[1] / jumper[1] - 1.0).abs() < 0.03, "{jumper:?} {teltak:?}");
@@ -101,4 +108,25 @@ fn what_is_hard_stops_it_and_its_wings_wait() {
     let still = Body { pods: sim::ship::Way::default(), ..still };
     assert_eq!(beats(still, Ask::default(), &high, 600).pods.at, 0.0);
     assert!(beats(Body { held: false, ..still }, Ask::default(), &high, 900).pods.at > 0.99);
+}
+
+/// In orbit mode its wings stay out, where the jumper's pods go in; it still turns there as it does with them in.
+#[test]
+fn its_wings_stay_out_in_orbit() {
+    for craft in [Craft::Jumper, Craft::Teltak] {
+        let open = craft.spec().orbits_open;
+        assert_eq!(open, craft == Craft::Teltak);
+        let goes = |open: bool, ask: Ask| {
+            let mut b = Body { flies: false, ..aloft(craft, 0.0) };
+            let f = sim::ship::Flight { open, ..*b.flight() };
+            for _ in 0..900 {
+                b = flown(&b, &ask, &World::plain(0.0, &|_, _| -5000.0), DT, &f);
+            }
+            b
+        };
+        let (kept, folded) = (goes(open, Ask::default()), goes(false, Ask::default()));
+        assert_eq!((kept.pods.at, folded.pods.at), (if open { 1.0 } else { 0.0 }, 0.0));
+        let turned = |open: bool| goes(open, Ask { yaw: 1.0, ..Ask::default() }).w[1];
+        assert!((turned(open) - turned(false)).abs() < 1e-6 && turned(open).abs() > 0.05, "{} against {}", turned(open), turned(false));
+    }
 }

@@ -105,7 +105,8 @@ impl Flown {
             }
             let from = web_time::Instant::now();
             // (Between two gates it stands where it was taken, then where it comes out.)
-            if !self.trip.going() {
+            // (Nor while the tunnel's white is over it: one sees it come out.)
+            if !self.trip.going() && !(ship.carried.is_some() && self.trip.covers()) {
                 ship.beat(&mut self.over, (squares, self.forest.crests()), (if pilots { ask } else { alone }, a.throttle), held, BEAT);
             }
             self.parts.push((&"play: the jumper's flight", from, from.elapsed()));
