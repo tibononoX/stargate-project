@@ -35,14 +35,6 @@ pub fn sky_of(seed: u32) -> Sky {
     Sky::new(&p).unwrap()
 }
 
-/// A world of these facts with its gate placed as drawn, and its sky.
-#[allow(dead_code)]
-pub fn drawn_with(facts: Facts, pool: &Pool) -> (Placed, Sky) {
-    let p = Placed::new(Arc::new(Mapped::new(Arc::new(facts), Crew(Some(pool)))), Stand::Drawn, Crew(Some(pool)));
-    let sky = Sky::new(&p).unwrap();
-    (p, sky)
-}
-
 /// Where each name of a block is in it, by the rules of WGSL. Its place, how many, its columns, its rows, whether whole.
 #[allow(dead_code)]
 pub type Place = (usize, usize, usize, usize, bool);

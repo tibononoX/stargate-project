@@ -99,7 +99,7 @@ What a tile's cells read more: a plane in `Planes::new` and its number in `tileN
 
 ## Cost
 
-2026-12-17, seed 3000 at 96 cells a face, one core, a tile, lists and rule, by `how_long_a_tile_takes` (with `--nocapture`): level 1 0.3 and 4.7 ms, level 2 1.0 and 3.2, level 3 1.4 and 2.9, level 4 0.7 and 3.0. Its `Planes` 26 ms with the pool.
+2026-12-17, seed 3000 at 96 cells a face, one core, a tile, lists and rule, by `how_long_a_tile_takes` (a timing: `--ignored --nocapture`): level 1 0.3 and 4.7 ms, level 2 1.0 and 3.2, level 3 1.4 and 2.9, level 4 0.7 and 3.0. Its `Planes` 26 ms with the pool.
 Its levels as one land (2026-12-22, `how_far_a_level_is_moved`, worlds 3000 and 66): a tile whose parents are kept, 4 to 9 ms at the third and the finest level (3 to 5 by its rule alone), 28 to 44 at the second; one of the first, its second level's worked out for it, 56 to 170, once a world. World 3000 opened in 22.0 s for 21.2 before, and as many pops on the way down.
 Its rivers' beds asked of its land (2026-12-26, rust-plan/24): a tile as before (lists 0.4 to 1.6 ms, rule 3.1 to 5.2), its `Planes` some half a second more on five threads.
 No memory asked from the second time round over 300 tiles of all levels: counted by hand, held by no test (this crate may hold no `unsafe`).

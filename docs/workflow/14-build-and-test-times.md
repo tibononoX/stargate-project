@@ -35,7 +35,7 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
 | **BT3** (done, 2026-12-28: below) | **The land's rules apart**: three or four crates made side by side, each function once; `world` keeps what is written by hand | 4 to 8 | 3 to 6 h [M]: some 20 to 30 s off a build of `world` from nothing, more for the 78 commits with no rule in them | The rules must stay as fast: small functions called across crates marked to be written in place |
 | **BT4** (tried, 2026-12-28: none kept, below) | **Three settings tried, each timed**: no last pass over each crate (`lto = "off"` in `live`), the other linker that comes with Rust (`rust-lld`), 16 parts a crate in place of 256 | 2 to 3 | Unknown: kept only if a build is a tenth shorter | The first may slow the game: its frame timed before and after |
 | **BT5** | **Fewer test programs**: `world`'s 54 into some 8, `desk`'s 31 into some 6 | 3 to 5 | Only if linking still counts after BT1 | Those that count memory, or have the card to themselves, stay alone |
-| **BT6** (begun, 2026-12-28: the sea's, the person's and the rings' tests, below) | **The slowest tests looked at**: `desk` rings (5 min), memory (3), hud (2), `world` woods and saved (2 each) | 2 to 4 | 1 to 2 h of the 7.9 | They must still hold what they hold |
+| **BT6** (begun, 2026-12-28: the sea's, the person's, the rings' and the outdated tests, below) | **The slowest tests looked at**: `desk` rings (5 min), memory (3), hud (2), `world` woods and saved (2 each) | 2 to 4 | 1 to 2 h of the 7.9 | They must still hold what they hold |
 
 **What BT1 and BT2 did** (2026-12-27; sizes and counts, no build timed):
 
@@ -67,17 +67,20 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
 - **The owner, 2026-12-28, on the long tests of a merge** (an hour): "Yes to both, and make sure it's a baseline from now on". A test nothing has changed for is no longer run
   ([15](15-tests-not-run-twice.md)); and the slowest come next in BT6. In that hour, beside other jobs, seconds: `world` worlds 312, place 170, suns 149, bodies 135, strewn 107, saved_families 94,
   shores 76, lakes 71, herbs 65, places 64; `desk` suns 203, memory 195, whole 153, hud 135, opening 117, ball 98; `forms` cacti 143; `ascended` textures 124.
-- **BT6, what is out of date** (to do, 2026-12-28; the owner, asked "Do we have outdated tests that we run but aren't necessary anymore?", then "Yes, clean them up"), in the Rust tests alone [C]:
-  1. **Out**: `world` place `a_place_is_drawn_as_it_was`, with `given/ours/map/draws.jsonl`: places on land as the old game had it (`ranges: false`), which no player sees. Looked at first: what it alone
-     holds (`draw` with squares made up), if anything, goes to a world of today's.
-  2. **On the worlds the game has**: 14 files of `world/tests` name the old game's round orbits (`gate_orbit_as_today`, `with_today_s_orbits`): bamboo, bodies, bushes, cacti, climbers, closed_lakes, fungi,
-     herbs, map, numbers, place, sky, stones, stones_under. Each on the game's own orbits, its kept answers made again (`STARGATE_KEEP`); what then still holds is as before.
-  3. **Fewer**: `a_gate_s_place_is_drawn_by_its_seed_alone` on some 8 gates in place of 48, unlike ones; their kept places were written again in 26 commits in 8 days, as the land changed.
-  4. **Measures, not tests**: `world` tile_lists `how_long_a_tile_takes`, rules `how_long_a_point_takes`, `desk` jumper `what_a_scene_beside_takes`: they hold no figure. Marked `#[ignore = "a timing"]`, as the
-     others are, and run in a `--timing` turn; the pages that name them say so.
-  - Left: `rules` and `base` against the old game's answers (seconds, and they hold); the web's tests of its own 3D game, which go with its code when the owner says ([17](../rust-plan/17-in-the-browser/03-replacing-play-in-3d.md)).
-  - **What it saves** (`place` before, 2026-12-28, timed alone, once, one test after another) [C]: 257 s, of which **161 the 48 gates (3)**: on 8, some 27 [sum], so some two minutes a run. The test taken out (1)
-    is 0.6 s: tidier, no quicker. The others: `what_a_map_tells` 32, `most_gates` 25, `stands_on_level_ground` 20, `keeps_its_cover` 10, `is_turned` 9, the last two under 1. The old look itself (`--old-look`, `Facts::ranges`) is the game's code: not in this.
+- **BT6, what was out of date** (done, 2026-12-28, by Debug - Optimization; the owner, asked "Do we have outdated tests that we run but aren't necessary anymore?", then "Yes, clean them up"), in the Rust
+  tests alone [C]. The kept answers passed as they were before any was made again:
+  1. **Out**: `world` place `a_place_is_drawn_as_it_was` and its answers. What it alone held: a place drawn with no finest squares, which the game never asks for (all its calls give them), on made-up
+     ones and on the old game's land. The drawing itself is held by the gates' test, on today's.
+  2. **On the worlds the game has**: 14 files of `world/tests` were on the old game's round orbits; all go by the game's own now, and `gate_orbit_as_today` is gone. Kept answers made again: maps' sums
+     and world 107's lists, world 3000's numbers, plants, landings on bodies. What the others say of a world still holds, not a line of it changed; but `sky` no longer asks that the old look's year goes evenly.
+  3. **Fewer**: `a_gate_s_place_is_drawn_by_its_seed_alone` on 8 gates in place of 48, unlike in their ground, and put there each of the four ways a gate is.
+  4. **Measures, not tests**: `world` tile_lists `how_long_a_tile_takes`, rules `how_long_a_point_takes`, `desk` jumper `what_a_scene_beside_takes`: `#[ignore = "a timing"]`, run in a `--timing` turn with
+     `--ignored`; the pages that name them say so.
+  - Left: `rules` and `base` against the old game's answers (seconds, and they hold); the web's tests of its own 3D game, which go with its code when the owner says ([17](../rust-plan/17-in-the-browser/03-replacing-play-in-3d.md)); the old look
+    itself (`--old-look`, `Facts::ranges`, `with_today_s_orbits`), the game's code.
+  - **What it saved** (`place`, 2026-12-28, timed alone, once each, one test after another) [C]: **112 s, from 257**; the 48 gates were 161 of them. The next longest there: `what_a_map_tells` 32, `most_gates` 25,
+    `stands_on_level_ground` 20.
+  - **Next in BT6**: the slowest of the merge's list above, `world` worlds first (312 s), then `desk` suns and memory: does each test open worlds another has open already?
 
 **BT1 and BT2 first**: half a day, and together perhaps a quarter of all building [M]. Then a day of the record looked at again, and BT3. All in all some 9 to 17 hours of 36.5 in two days, by guess, and the wait for a turn falls with it, as the processor is what jobs share.
 

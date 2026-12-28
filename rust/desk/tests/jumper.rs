@@ -764,6 +764,7 @@ fn beside_cost(card: &desk::card::Card, pool: &Pool, size: [u32; 2], (home, targ
 /// What a scene beside takes, seed 107's small moon from 1,500 km, its middle moon from 3,000 km and world 3000, with air, from 9,000 km over it in its
 /// moon's sky, at 1600 x 900 and 2560 x 1440 (phase 9a a, the owner, 2026-12-22: "make it cheap"): told, not held to a figure; only that its clock and the allocator were read.
 #[test]
+#[ignore = "a timing"]
 fn what_a_scene_beside_takes() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     for size in [[1600, 900], [2560, 1440]] {
