@@ -91,8 +91,8 @@ Then, the same evening, flying it by a star:
 
 Then, on 2026-12-28, having flown both ships:
 
-- **The HUD fixed to the jumper** (the owner: "make the jumper HUD fixed to the jumper as well, right now when panning view, elements tends to move/morph depending on how you look"): it is part of the glass now, as the Tel'tak's is part of its cockpit; straight ahead it looks as it did. **Built, 2026-12-28**, seen with the head turned both ways; for the owner to try.
-- **Lit when the seat is left** ("if possible, when engines are on and you leave the seat, it'd be nice to have the hud still displayed at its place and not hidden"): in both ships, its keys back only in the seat. **Built, 2026-12-28**, seen standing behind the seat and from the cabin; for the owner to try.
+- **The HUD fixed to the jumper** (the owner: "make the jumper HUD fixed to the jumper as well, right now when panning view, elements tends to move/morph depending on how you look"): it is part of the glass now, as the Tel'tak's is part of its cockpit; straight ahead it looks as it did. **Built, 2026-12-28**, tried by the owner that night: "All good with the huds!"
+- **Lit when the seat is left** ("if possible, when engines are on and you leave the seat, it'd be nice to have the hud still displayed at its place and not hidden"): in both ships, its keys back only in the seat. **Built, 2026-12-28**, tried by the owner with it.
 
 ## For the owner to say
 
