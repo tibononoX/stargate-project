@@ -161,9 +161,16 @@ pub fn tail() -> Over {
 fn shown() -> f64 {
     Line::through(&BROW_LOW[..6]).long() / Line::through(&BROW_LOW).long()
 }
+/// How much fuller the brow is between that shell and its fore edge, over the hatch: how much at the most, how far out that is, how far either way it goes.
+const FULL: V3 = [0.11, 2.1, 1.6];
 fn brow_told() -> Over {
     let (low, cut) = (Line::through(&BROW_LOW), shown());
-    between(smooth(&brow_seat()), smooth(&BROW), smooth(&BROW_MIDDLE), Box::new(move |t| low.at(cut * (1.0 - t))))
+    let over = between(smooth(&brow_seat()), smooth(&BROW), smooth(&BROW_MIDDLE), Box::new(move |t| low.at(cut * (1.0 - t))));
+    Box::new(move |u, v| {
+        let p = over(u, v);
+        let off = (p[0] - FULL[1]) / FULL[2];
+        add(p, [0.0, FULL[0] * 4.0 * v * (1.0 - v) * (1.0 - off * off).max(0.0).powi(2), 0.0])
+    })
 }
 /// How far down its own way its face goes, so far out: from there it is round.
 pub fn face_to(u: f64) -> f64 {
@@ -215,7 +222,7 @@ pub fn side_edge(thick: f64) -> Over {
     })
 }
 /// How far under the brow's face what shuts it ends: under what is let into that too.
-const HIDES: f64 = 0.075;
+const HIDES: f64 = 0.11;
 /// How far back the hollow under its fore edge goes, by the ship's middle, from the arch that one is there.
 const BACK: f64 = 1.0;
 /// Its face right over a place, by how far out and how far along that is.

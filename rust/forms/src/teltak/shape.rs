@@ -67,6 +67,8 @@ pub(super) const fn tips<const N: usize>(mut of: [V3; N], (by, [from, to]): (usi
 }
 /// Its brow and the shell over it, by how far out: level again just past the hatch, whose head goes out under them.
 const BROWS: P2 = [0.0, 3.0];
+/// But the brow's fore edge goes down with the nose nearly to its foot, that its corner by the hull's cut lies on that (the owner, 2026-12-28, the open bay drawn round on the show's frame).
+const BROW_FORE: P2 = [0.6, 3.8];
 /// How much higher they are over the hatch than so: how much at the most, how far out that is, how far either way it goes.
 const RISES: V3 = [0.11, 2.1, 2.05];
 const fn raised<const N: usize>(mut of: [V3; N]) -> [V3; N] {
@@ -156,7 +158,7 @@ pub(super) const BROW: [V3; 13] = raised(tips(
         [3.492, -1.288, 1.639],
         [3.823, -1.509, 1.384],
     ],
-    (0, BROWS),
+    (0, BROW_FORE),
 ));
 pub(super) const BROW_MIDDLE: [V3; 6] = tips([[0.0, 2.645, 1.36], [0.0, 2.544, 2.481], [0.0, 2.386, 3.158], [0.0, 2.173, 3.714], [0.0, 1.950, 4.06], [0.0, 1.774, 4.341]], WHOLE);
 /// Its outer end's line, from its fore edge's end aft and on in under the lip; the lower edge of the strip along that, over the wing's top.
@@ -211,7 +213,7 @@ pub(super) const LAPS: f64 = 0.10;
 pub(super) const SIDE_FOOT: [V3; 4] = tips([[2.280, -1.210, 3.440], [2.620, -1.330, 2.930], [3.000, -1.525, 2.420], [3.420, -1.720, 1.920]], (0, [2.28, 3.7]));
 /// How far out that side goes, by the ground.
 pub(super) const SIDE_OUT: f64 = 3.79;
-pub(super) const SIDE_IN: [V3; 3] = raised(tips([[2.280, -0.300, 1.900], [2.750, -0.735, 1.700], [3.250, -1.160, 1.530]], (0, BROWS)));
+pub(super) const SIDE_IN: [V3; 3] = raised(tips([[2.280, -0.300, 1.900], [2.750, -0.735, 1.700], [3.250, -1.160, 1.530]], (0, BROW_FORE)));
 /// The nose, a section every so far from its tip aft: how far along, its half width at its rim, how high that is, its top, its foot, how square it is over its rim and
 /// under it (1: straight from one to the other, 2: an ellipse). Its sides go straight down from its canopy to a rim low on it, flat underneath; under its canopy its top is not there.
 const NOSE: [[f64; 7]; 13] = [
