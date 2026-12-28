@@ -1,10 +1,10 @@
 # The person, 7: the steps
 
-Part of [the person made anew](../30-the-person.md). In building order; each is finished, checked, merged and worth playing alone. Paths from `rust/`. **Agreed by the owner on 2026-12-28, and only registered: nothing starts before they say so.** Hours are of work for one session; costs are goals ([part 6](06-the-parts.md)) until PE0 has measured.
+Part of [the person made anew](../30-the-person.md). In building order; each is finished, checked, merged and worth playing alone. Paths from `rust/`. **Agreed by the owner on 2026-12-28, begun the same day on their word.** Hours are of work for one session; costs are goals ([part 6](06-the-parts.md)) until PE0 has measured.
 
 | | Step, and what the player gets | For | Hours | Waits on |
 |---|---|---|---|---|
-| PE0 | **Measured; the woman chosen.** One picks the man or the woman | Play | 4 to 6 | Nothing |
+| PE0 | **Measured; the woman chosen.** One picks the man or the woman. **Begun**, 2026-12-28 | Play | 4 to 6 | Nothing |
 | PF | **The frame.** The parts of [part 6](06-the-parts.md) set up, each with what the game has today moved into it; nothing changes to the eye | Play | 10 to 15 | PE0 |
 | PE1 | **The new body.** A man and a woman with hands and faces, walking as today, in plain tones, a plain shirt and shorts: for the owner to judge by its shape and how it moves | Play | 16 to 24 | Its download, when the owner says to begin |
 | PE2 | **Dressed in parts.** Today's uniform on any build, as plain as it is | Play | 14 to 22 | PE1 liked |
