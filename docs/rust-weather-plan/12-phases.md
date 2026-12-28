@@ -20,6 +20,16 @@ their clouds laid into their ground's picture on a job's thread.
 **Seen by daylight** from 9,000 to 60 km on worlds 3000 and 24, its test passed. It shows fewer clouds than a real globe has, being those of the systems alone: each climate's own share comes with 2c. Its numbers: `clouded.wgsl` (`cut_`,
 `thickness_`), `desk/src/clouded.rs` (`FROM`, `block`, `wet`). It costs 2.05 ms a frame at 2560 × 1440, twice what part 07 guessed from 400 km (0.7 to 1.0): a pixel reads its clouds three times (itself, its shade, its side to the sun: `pass/clouds.wgsl`), each over the map's two hours. To be brought down with weather 5, which traces a part of the pixels a frame. **What is left of it**: the owner's look; an overcast world from 100 km, which needs 2c's covers. Put off to weather 5: the sun's glare dimmed by clouds, seen mostly from under them.
 
+**Weather 2c is begun** (2026-12-28, the owner: "You may continue onto the plan, full steam"), in four slices, each handed over on its own:
+
+1. **The cut**: each layer's field, made even by a table of the world's own, cut by its climate's shares; rain in two parts with its rate; `between_` gone. With it the clouds from orbit get softer edges and
+   some thickness: `merging` found them like broken ice from 3,000 and 40 km (2026-12-28).
+2. **What kind they are**: kinds, bases, tops, anvils and what veils the air, into the map; the clouds from orbit drawn by them.
+3. **The cells and the flashes**: showers and storms born in a fixed grid, into the map's windows; flashes thinned by regions; the place's own (the day's convection, lift, fog, breezes).
+4. **The weather at the eye** in place of the 2D game's in the sky, that one gone; a forced weather in place of `--clear` and `When.forced`.
+
+Till weather 1b the shares by layer come from the map's rain, warmth, dryness, seas and coasts by a rule of the weather's own (`world/src/weather/shares.rs`): 1b makes them in the map, in its place.
+
 **Hours** are Claude's own, **a guess: some 50 to 85 h in all**, whole hours a phase since the owner's overview reads them so. They are the first guesses read at the pace measured since, each phase's figure its share of it, rounded: the Rust plan's phases with a look
 or a feel took 92 % of the middle of their guess, those of rules, sound and screens 21 % ([part 18](18-the-check-of-2026-12-23.md), 5); the time between sessions is not in them.
 **Each phase is judged by its tests and by Claude's own few aimed pictures**, held to numbers;
