@@ -198,7 +198,7 @@ mod tests {
             let first = all.iter().find(|h| h.1.is_some()).map_or(0.0, |h| h.0);
             println!("{speed} m/s, {near} m off: heard from {first:.2} s, its cone there at {comes:.2}; it rips at {:.2?}", rips(&all));
             assert!((first - comes).abs() < 0.06 && rips(&all) == [first]);
-            assert!(all.iter().filter_map(|h| h.1).last().is_some_and(|h| h.1 < 0.5), "lower as it goes");
+            assert!(all.iter().filter_map(|h| h.1).next_back().is_some_and(|h| h.1 < 0.5), "lower as it goes");
         }
     }
     /// Going away as it breaks through at 5 s, 1000 m off: heard some 3 s after. Breaking through as it comes: one rip, as it goes by.
