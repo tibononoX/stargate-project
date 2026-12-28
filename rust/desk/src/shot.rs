@@ -58,8 +58,7 @@ fn drawn(card: &Card, t: &Told, root: &Path, format: wgpu::TextureFormat, (repor
         flown.over.light.crowns = Some(Crowns(Box::new(f)));
         flown.crowns_told = true;
     }
-    (flown.bare, flown.before_air, flown.creepers) = (t.bare, t.before_air, t.creepers);
-    flown.kit.put(sim::kit::Thing::Flashlight, t.torch);
+    (flown.bare, flown.kit, flown.before_air, flown.creepers) = (t.bare, crate::torch::in_hand(t.torch), t.before_air, t.creepers);
     flown.look_from_high(!t.old_look, card, &scene);
     flown.tint_levels(t.levels);
     (flown.over.suns.reach, flown.over.light.still) = (t.sunmap, t.lights);

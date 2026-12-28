@@ -3,10 +3,16 @@
 //! (`Light::carried`). The headlight's in its stead while it is lit: one lamp at a time, as today's.
 use forms::jumper::told::{Parked, out_of_ship};
 use sim::aboard::lamps::HEADLAMP;
-use sim::kit::Thing;
+use sim::kit::{Kit, Thing};
 use sim::ship::{STANDS, matrix_of};
 use sim::torch::{AIM, BRIGHTER, BeamMeter, Lit, NEAR, TORCH, as_sun, beam_of, eased_beam, head_lands, in_its_beam, meets, nearer, numbers, settled, torch_pool};
 
+/// What he carries at the start, his flashlight on or off.
+pub fn in_hand(on: bool) -> Kit {
+    let mut kit = Kit::default();
+    kit.put(Thing::Flashlight, on);
+    kit
+}
 /// His flashlight's beam as it eases (on or off: `Flown::kit`; its key: the player's fifth own, T); the jumper's headlight switched on (lit while its power
 /// is, its engine on or off: its lights key at its controls, T), its pool as the eye's meter reads it, ray by ray.
 #[derive(Default)]
