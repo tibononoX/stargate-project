@@ -198,6 +198,17 @@ impl Model {
             Model::Thing => [0.1, 30.0],
         }
     }
+    /// Whether it is a person; the one it is comes in the place of the other.
+    pub fn walks(self, view: &mut crate::view::View) -> bool {
+        use sim::person::holds::Figure;
+        let who = match self {
+            Model::Man => Figure::Man,
+            Model::Woman => Figure::Woman,
+            _ => return false,
+        };
+        view.flown.walking.plays(who);
+        true
+    }
     /// The frame's layers it is drawn by.
     pub fn layers(self) -> &'static [Layer] {
         match self {

@@ -4,7 +4,6 @@ use std::time::Instant;
 
 use desk::posed::Posed;
 use sim::craft::Craft;
-use sim::person::holds::Figure;
 use draw::layers::{LAYERS, Layers};
 use forms::dhd::told::SPOT;
 use forms::jumper::{bulkhead, pods, ramp, weapons};
@@ -243,11 +242,7 @@ impl Shown {
         let g = self.gate;
         let [top, bottom] = if g.locked { LOCK } else { [0.0; 2] };
         let gate = desk::gated::Doing { ring: g.ring, lock_top: top, lock_bottom: bottom, lit: g.lit.min(8) as i32, lock_lit: g.lit > 8 };
-        let who = [(Model::Man, Figure::Man), (Model::Woman, Figure::Woman)].iter().find(|w| w.0 == self.model).map(|w| w.1);
-        if let Some(who) = who {
-            v.flown.walking.plays(who);
-        }
-        let man = stands.filter(|_| who.is_some()).map(|s| ([s.at[0], s.foot, s.at[1]], s.turn));
+        let man = stands.filter(|_| self.model.walks(v)).map(|s| ([s.at[0], s.foot, s.at[1]], s.turn));
         let craft = if self.model == Model::Teltak { Craft::Teltak } else { Craft::Jumper };
         v.flown.posed = Some(Posed { ship: Some(self.look_of_ship()), craft, level: self.ship.level, gate: Some(gate), whole: self.before < 2, dhd: Some(self.dhd_lit), man });
         let thing = stands.filter(|_| self.model == Model::Thing).zip(Thing::of(v, self.kind));
