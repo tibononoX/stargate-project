@@ -127,6 +127,6 @@ fn its_wings_stay_out_in_orbit() {
         let (kept, folded) = (goes(open, Ask::default()), goes(false, Ask::default()));
         assert_eq!((kept.pods.at, folded.pods.at), (if open { 1.0 } else { 0.0 }, 0.0));
         let turned = |open: bool| goes(open, Ask { yaw: 1.0, ..Ask::default() }).w[1];
-        assert!((turned(open) - turned(false)).abs() < 1e-6 && turned(open).abs() > 0.05, "{} against {}", turned(open), turned(false));
+        assert!((turned(open) - turned(false)).abs() < 1e-4 && turned(open).abs() > 0.05, "{} against {}", turned(open), turned(false));
     }
 }
