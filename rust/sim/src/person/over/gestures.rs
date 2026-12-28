@@ -3,8 +3,9 @@
 //! Not here: today's `cold` and `shield`, his answers to the cold and to sand, hail or the gate's burst in his face: Play in 3D tells his body
 //! nothing of the weather (`walked` without its `scene`).
 use base::sums::sin;
-use forms::person::math::{PI, RAD, V3, ease, scale, sub, unit};
-use forms::person::pose::{Arm, Bend, Grip, Hold, Posed, on_bone, way_on};
+use crate::person::body::steps::Frame;
+use forms::person::math::{PI, RAD, V3, ease, most, scale, sub, unit};
+use forms::person::pose::{Arm, Bend, Grip, Hold, Posed, Spot, on_bone, posed, way_on};
 use forms::person::skeleton::{Sided, bone, reference, sided};
 
 /// A hand on himself: what carries the place it holds, the place, the way its fingers go, the way its palm faces, where the elbow points; how
@@ -85,6 +86,14 @@ pub const IDLE: [usize; 8] = [0, 1, 2, 3, 4, 5, 0, 1];
 /// How far into a gesture he is, 0 to 1, `t` s from its start.
 pub fn into_gesture(g: &Gesture, t: f64) -> f64 {
     ease(t / g.into) * ease((g.long - t) / g.into)
+}
+/// What his hands are at now, over his hold.
+pub(super) fn does(f: &mut Frame<'_>, hold: Hold) -> Hold {
+    let Some((name, t)) = f.st.gesture else { return hold };
+    let (of, model, t) = (&GESTURES[name], f.who.model, most(0.0, t));
+    let spot = Spot { x: f.at.x, y: f.a.level * f.size, z: f.at.z, facing: f.s.hips_face };
+    let legs = [f.s.feet[0].at, f.s.feet[1].at];
+    gestured(&hold, &|h| posed(model, spot, h, &legs, None, None), of, into_gesture(of, t) * (1.0 - f.going), t, f.size)
 }
 /// A hold with a gesture over it, `share` of it, `t` s into it; `pose`: him, held so.
 pub fn gestured(hold: &Hold, pose: &dyn Fn(&Hold) -> Posed, g: &Gesture, share: f64, t: f64, size: f64) -> Hold {

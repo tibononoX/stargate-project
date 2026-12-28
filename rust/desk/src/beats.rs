@@ -2,7 +2,7 @@
 //! from the window's keys through the binds, from a test's hands, or from a file kept before: on foot, flying a free eye, or sat in the
 //! jumper. The same asks from the same place end at the same place.
 use sim::aboard::groups;
-use sim::beat::{Asked, Beats, LIGHTS, MODE, ENGINE, TORCH, USE, VIEW};
+use sim::beat::{Asked, Beats, LIGHTS, MODE, ENGINE, VIEW};
 use sim::foot::{Input, Pace};
 use sim::ship::Ask;
 use sim::tracks::Track;
@@ -194,20 +194,15 @@ impl Flown {
             b.shuts();
         }
     }
-    /// What is done at its seat: its engine, its mode, its headlight (sitting down and standing up: `aboarding.rs`); on foot, the view key and the
-    /// use key kept for the gate; his flashlight anywhere (`torch.rs`).
+    /// What is done at its seat: its engine, its mode, its headlight (sitting down and standing up: `aboarding.rs`); on foot, the view key;
+    /// what he carries, anywhere (`sim::kit`).
     fn seats(&mut self, a: &Asked) {
-        self.torch.lit ^= a.does & TORCH != 0;
-        let uses = a.does & USE != 0 && self.walks && !self.seated;
+        self.kit.asked(a.does);
         if a.does & VIEW != 0 && self.walks && !self.seated {
             self.walking.next_view();
         }
         let pilots = self.pilots();
-        let Some(ship) = &mut self.ship else { return self.uses |= uses };
-        if !pilots {
-            self.uses |= uses;
-            return;
-        }
+        let Some(ship) = self.ship.as_mut().filter(|_| pilots) else { return };
         let b = &mut ship.flying.ship;
         if a.does & ENGINE != 0 {
             *b = b.running(!b.on);

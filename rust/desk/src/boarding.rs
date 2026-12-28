@@ -13,6 +13,7 @@ use sim::craft::Craft;
 use sim::foot::Solid;
 use sim::seated::{Seat, Stood};
 use sim::ship::{Body, V3, Way, matrix_of};
+use sim::used::{Entry, Event};
 
 /// Sitting down: so far set into it (0 to 1), how he stood, where, which place; his eyes in its own frame once he is set down (today's
 /// `sitting.eye`): the view from the seat is from them.
@@ -204,13 +205,13 @@ impl Boarding {
         (g.parked, g.feet) = (parked, feet);
         ShipMet { ground: &self.ground, inside: &*self.inside }
     }
-    /// What the use key would do to what one looks at, as the key hints say it. None: nothing there.
-    pub fn use_says(&self, looks: Looks) -> Option<&'static str> {
-        self.looked(looks, REACH).map(|(part, _)| self.says(part))
+    /// What of it is there to be used, one looking so: its part looked at, within reach.
+    pub fn to_use(&self, looks: Looks) -> Option<Entry> {
+        self.looked(looks, REACH).map(|(part, off)| Entry { event: Event::Ship(part), says: Some(self.says(part)), off: Some(off) })
     }
-    /// What the use key does to what one looks at: a place sat in (its number), else the hatch or the door sent the other way; none: nothing there.
-    pub fn used(&mut self, b: &Body, looks: Looks) -> Option<usize> {
-        match self.looked(looks, REACH)?.0 {
+    /// A part of it used: a place is sat in (its number); the hatch or the door is sent the other way.
+    pub fn uses(&mut self, part: ShipPart, b: &Body) -> Option<usize> {
+        match part {
             ShipPart::Place(k) => return Some(k),
             ShipPart::Ramp => self.ramp(b),
             ShipPart::Door => self.door(),
