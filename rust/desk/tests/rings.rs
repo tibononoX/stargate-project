@@ -2,17 +2,15 @@
 //! (N4), which leaves it as light on the whole.
 mod common;
 
-use std::path::PathBuf;
 use std::sync::LazyLock;
+use std::sync::mpsc::channel;
 
 use base::jobs::Pool;
+use common::shared::on_3000;
 use desk::card::Card;
 use desk::flown::Flown;
-use desk::open;
 use desk::start::From;
-use desk::told::By;
 use draw::scene::Scene;
-use world::worlds::Which;
 
 const SIDE: usize = 2048;
 /// So wide and high a picture that the finest ring is not too fine to be seen in it (`rings::Over`): then it is painted.
@@ -36,31 +34,33 @@ static KEPT: LazyLock<Vec<Kept>> = LazyLock::new(|| read(2.0));
 static FROM_THE_AIR: LazyLock<Vec<Kept>> = LazyLock::new(|| read(300.0));
 const PLACES: [(&str, [f64; 2]); 3] = [("savanna", [5.09, 29.93]), ("mountains", [22.9442, 40.3801]), ("lakes", [52.75602, -37.74626])];
 fn read(high: f64) -> Vec<Kept> {
-    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return Vec::new() };
-    PLACES.map(|at| opened(&card, &pool, at, high, &mut |_, _| {})).into()
+    PLACES.into_iter().filter_map(|at| read_at(at, high)).collect()
 }
-/// The world opened at a place, its rings read; `more` with it still open.
-fn opened(card: &Card, pool: &Pool, (name, on): (&'static str, [f64; 2]), high: f64, more: &mut dyn FnMut(&mut Flown, &mut Scene)) -> Kept {
-    let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
-    let from = From { place: [0.0, 0.0, high, 0.0, 20.0], on: Some(on), hour: Some(12.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
-    let (mut flown, mut scene) = Flown::new(card, pool, Which::gate(3000), &from, (SEEN, common::PLAIN), trust).expect("a world");
-    flown.look_from_high(true, card, &scene);
-    flown.settled(card, pool, &mut scene).expect("settled");
-    // (The means the card measures of them settle within a second of the last tile.)
-    for _ in 0..80 {
-        flown.frame(card, pool, &mut scene, 0.0).expect("a frame");
-    }
-    let first = {
-        let eye = [f64::from(flown.moment.frame.u_eyeAt.x), f64::from(flown.moment.frame.u_eyeAt.z)];
+fn read_at((name, on): (&'static str, [f64; 2]), high: f64) -> Option<Kept> {
+    let (to, got) = channel();
+    at(on, high, move |card, _, _, scene, eye| {
         let kept = scene.rings_kept();
         let read = |rings: usize, which: usize| {
             kept.clone().take(rings).map(|k| scene.kept_ground(&card.device, &card.queue, (k % draw::rings::RINGS) as u32, which).expect("a ring")).collect()
         };
         let means = scene.rings_meant(&card.device, &card.queue).expect("their means");
-        Kept { name, eye, colours: read(kept.len(), 0), shapes: read(if high > 100.0 { kept.len() } else { 2 }, 1), which: kept.clone(), means }
-    };
-    more(&mut flown, &mut scene);
-    first
+        let _ = to.send(Kept { name, eye, colours: read(kept.len(), 0), shapes: read(if high > 100.0 { kept.len() } else { 2 }, 1), which: kept.clone(), means });
+    });
+    got.recv().ok()
+}
+/// At a place of the world, its rings painted whole, where the eye is on the chart with it.
+fn at(on: [f64; 2], high: f64, does: impl FnOnce(&Card, &Pool, &mut Flown, &mut Scene, [f64; 2]) + Send + 'static) {
+    let from = From { place: [0.0, 0.0, high, 0.0, 20.0], on: Some(on), hour: Some(12.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
+    on_3000(from, SEEN, move |card, pool, flown, scene| {
+        flown.look_from_high(true, card, scene);
+        flown.settled(card, pool, scene).expect("settled");
+        // (The means the card measures of them settle within a second of the last tile.)
+        for _ in 0..80 {
+            flown.frame(card, pool, scene, 0.0).expect("a frame");
+        }
+        let eye = [f64::from(flown.moment.frame.u_eyeAt.x), f64::from(flown.moment.frame.u_eyeAt.z)];
+        does(card, pool, flown, scene, eye);
+    });
 }
 
 /// What parts one ring from the next: the first place's rings, or `STARGATE_PLACE`'s, with each version of the shaders laid out in `STARGATE_TRIES` by
@@ -69,12 +69,11 @@ fn opened(card: &Card, pool: &Pool, (name, on): (&'static str, [f64; 2]), high: 
 #[test]
 #[ignore = "a tool: STARGATE_TRIES=<folder>"]
 fn each_ring_with_each_try() {
-    let (Some(card), Ok(folder)) = (common::card(false), std::env::var("STARGATE_TRIES")) else { return };
+    let Ok(folder) = std::env::var("STARGATE_TRIES") else { return };
     let place = std::env::var("STARGATE_PLACE").unwrap_or_else(|_| PLACES[0].0.into());
-    let (pool, at) = (Pool::for_this_computer(), *PLACES.iter().find(|p| p.0 == place).expect("a place"));
-    opened(&card, &pool, at, 2.0, &mut |flown, scene| {
-        // (The world's own rings, by the shaders as they are, come first and last.)
-        let eye = [f64::from(flown.moment.frame.u_eyeAt.x), f64::from(flown.moment.frame.u_eyeAt.z)];
+    let on = PLACES.iter().find(|p| p.0 == place).expect("a place").1;
+    // (The world's own rings, by the shaders as they are, come first and last.)
+    at(on, 2.0, move |card, pool, flown, scene, eye| {
         let told = &mut |scene: &mut Scene, name: &str| {
             let range = scene.rings_kept();
             let read = |k: usize| scene.kept_ground(&card.device, &card.queue, (k % draw::rings::RINGS) as u32, 0).expect("a ring");
@@ -82,7 +81,7 @@ fn each_ring_with_each_try() {
             println!("{name}{}", apart(&one).1);
             Ok(())
         };
-        desk::tries::each(&card, &pool, (flown, scene), &PathBuf::from(&folder), told).expect("the tries");
+        desk::tries::each(card, pool, (flown, scene), &std::path::PathBuf::from(&folder), told).expect("the tries");
     });
 }
 
@@ -192,7 +191,7 @@ fn open_of(shape: &[u8], mean: f64, point: f64, x: i64, z: i64) -> f64 {
 #[test]
 fn the_shade_in_its_crevices_leaves_the_ground_as_light() {
     let mut means = Vec::new();
-    let jungle = common::card(false).map(|card| opened(&card, &Pool::for_this_computer(), ("jungle", [0.41877, -79.42997]), 2.0, &mut |_, _| {}));
+    let jungle = read_at(("jungle", [0.41877, -79.42997]), 2.0);
     for kept in KEPT.iter().chain(&jungle) {
         for (ring, shape) in kept.shapes.iter().enumerate() {
             let (meant, places) = (kept.means[ring], (0..SIDE as i64).step_by(5));

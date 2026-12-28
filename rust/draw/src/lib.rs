@@ -5,6 +5,7 @@ pub mod bound;
 mod carried;
 pub mod data;
 pub mod dhd;
+mod dotted;
 pub mod dxil;
 pub use packet::eye;
 mod frame;
