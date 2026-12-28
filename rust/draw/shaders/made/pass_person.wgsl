@@ -4,6 +4,7 @@
 var<private> v_at: vec3f;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   if (prs.u_there < 1.0) {
     let at_: vec2i = vec2i(gl_FragCoord.xy);
     let mixed: i32 = at_.x ^ at_.y;

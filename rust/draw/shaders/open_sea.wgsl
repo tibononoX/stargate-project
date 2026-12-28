@@ -10,6 +10,7 @@ var<private> o: vec4f;
 
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   let p: vec2i = vec2i(gl_FragCoord.xy);
   let a: vec4u = fetch_u_g(vec3i(p, 0), 0);
   let h: f32 = bitcast<f32>(fetch_u_g(vec3i(p, 1), 0).x);
