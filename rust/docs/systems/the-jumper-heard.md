@@ -11,6 +11,7 @@ What the ships one flies sound of, each its own: the Tel'tak's below; the puddle
 - `sound/src/craft/ships.rs`: what is each ship's own: how its engine follows it, where on it each thing is
 - `sound/src/craft/made.rs`: their recordings, made as the game starts
 - `sound/src/craft/rush.rs`: the rush of one that goes by near and fast
+- `sound/src/craft/tears.rs`: what tears as the Tel'tak passes right by
 - `sound/src/craft/air.rs`: the air torn past it, from outside
 - `sound/src/score/passes_by.rs`: one going by: how its pitch glides, how it swells and sinks
 - `sound/examples/flies_by.rs`: each going by one who stands there, slow to as fast as it goes, written as recordings and measured
@@ -20,9 +21,9 @@ What the ships one flies sound of, each its own: the Tel'tak's below; the puddle
 - `sound/tests/teltak.rs`: the Tel'tak
 - `desk/src/heard/ship.rs`: the ship flown read into it, each frame
 
-**Door**: `craft`: `Ship` (`recording`), `Engine` (`new`, `of`, `as_it_is`, `fill`; its fields `strain`, `press`, `up`, `pods`, `moves`, `open`), `Shot` (`told`, `from_within`), `Does` (`heard`), `THROUGH_WALLS`, `MADE`, `recording`; `passes_by` (`comes_after`, `held`); `rush` (`Rush`, `rushes`, `is_fast`). What tells it: `events::Jumper` (`set`, `more`, `ship`, `does`, `mode`, `screens`, `gone`), `JumperNow`, `More`, in [what is heard](what-is-heard.md).
+**Door**: `craft`: `Ship` (`recording`), `Engine` (`new`, `of`, `as_it_is`, `fill`; its fields `strain`, `press`, `up`, `pods`, `moves`, `open`), `Shot` (`told`, `from_within`), `Does` (`heard`), `THROUGH_WALLS`, `MADE`, `recording`; `passes_by` (`comes_after`, `held`); `rush` (`Rush`, `rushes`, `is_fast`, `pace`); `tears` (`Tears`: `new`, `block`; `COMES_OUT`). What tells it: `events::Jumper` (`set`, `more`, `ship`, `does`, `mode`, `screens`, `gone`), `JumperNow`, `More`, in [what is heard](what-is-heard.md).
 
-Door sum: `1d636858`
+Door sum: `64543d9a`
 
 ## In and out
 
@@ -40,7 +41,13 @@ Each frame desk says where it is, how far its engine is wound up, how hard it st
 
 **Going by** (`passes_by.rs`, 2026-12-28; heard from outside by who is not flying it): it comes as late as it was far off when it made that sound (`comes_after`), so its pitch is higher as it comes, glides down as it passes and stays lower. As in a film, not as a jet: the sound is taken to go faster by as much as the ship does, or one faster than sound would be silent till it had gone. At 80 m/s, 1.23 times its pitch then 0.84; at 510, some 2.5 then 0.6. A voice holds 2.6 s of it (`LONGEST`): farther than some 500 m the glide is less and less, with no jump. It swells by its way half as much again as other sounds do (`SWELLS`), some 15 dB from 500 m to 40, and the ear does not get used to it as it does (`goes_by`). No shock wave.
 
-**Its rush** (`rush.rs`, a third voice; the owner, 2026-12-28: "Tel'tak fly by lacks its punch, and the jumper's one isn't good enough"): six bands of noise that open as it comes, the highest the most (25 dB in 1.7 s), and shut in half that time, the lows some 0.3 s after the highs: that is the hit. By how many seconds off it is at its pace (`rushes`), so near and fast is what rushes; none under 12 m/s, none for who follows it. Each ship's own bands, measured in the show: both the most round 90 to 180 Hz and each octave less than the one under it (some 15 dB less at 4 kHz: made even, it hissed and had no weight), the jumper's middle fuller. On the jumper's rides one pure note, 632 Hz as it is at its nearest, some 5 dB under all that is heard of it: in five passes of the show it glides from 650 to 605 Hz, where the music's notes stay.
+**Its rush** (`rush.rs`, a third voice; the owner, 2026-12-28: "Tel'tak fly by lacks its punch, and the jumper's one isn't good enough"; then: "lacking a "rumble" right when it passes at you", "Jumper fly by is too far from jumper's sound too"), told by how many seconds off its nearest it is at its pace (`rushes`): near and fast is what rushes, none under 10 m/s, whole at 40, none for who follows it. Four things, each ship's own (`passes`), measured in the show:
+- the air: six bands of noise that open as it comes, the highest the most, and shut in half that time, the lows some 0.3 s after the highs; each octave less than the one under it (made even, it hissed and had no weight);
+- its rumble, the Tel'tak's most: right as it passes, a low roar whose pitch sinks from 130 Hz to 45 in 1.2 s, whole for a quarter of a second and gone in one or two, rolling unevenly, all of its lows at once, driven hard so that small speakers have it too;
+- what tears, the Tel'tak's alone (`tears.rs`; the owner of 1:06 in their clip: "a "ripping"/"tearing" rumble that sounds like a spaceship, it happens only as it passes right by, on TOP of the normal hum"): bursts of all pitches at once, never evenly, from 75 a second as it comes to 28 as it goes, each some 10 ms, fluttering, for half a second (`RIPS`); most of the rumble is torn with them (`TORN`). In the show its levels say nothing of it: it is that all from 1 to 10 kHz bursts at the same instants then, and at no other moment;
+- its song, the jumper's alone, and what makes it a jumper: 632 Hz with fainter notes over it (1.28, 1.83, 2.33, 2.77 and 3.28 times it), each sung by two voices 1.2 % apart and a faint third, so that it beats some eight times a second; heard seconds before the rest. Found in five passes of the show, where it glides and the music's notes stay. One pure note there was no jumper.
+
+An ear used to the wind, or to the cabin it has just left, hears it whole all the same (`CUTS`): without that a pass was 6 dB softer in the game than by itself.
 
 **What is heard once** (`Shot`): its power and its pods from both its sides at once, its ramp from aft and never muffled aboard, its lamps from over one, aft then fore, then its sides, then its dashboard, each a row of small clicks and hums as they light.
 
@@ -60,7 +67,7 @@ Another ship: its line in `Ship`, its `Own` and its page of notes and noise; a s
 - No start again at a change of view: `it_goes_on_from_one_view_to_the_other`.
 - The air past it is louder and higher the faster it goes, in gusts, from outside; a trace in its cabin: `the_air_is_torn_past_it_outside_and_a_trace_in_its_cabin`.
 - Its engine pushing is told by ear in its cabin, the air from space from outside it: `the_jumper_s_speed_is_told_by_ear` ([what is heard](what-is-heard.md)).
-- The Tel'tak hums deep and round, and deeper than the jumper: `its_cabin_hums_deep_and_round`; it is heard to fly by: `it_is_heard_to_fly_by`; either's pitch glides down as it passes, with no jump, however fast: `its_pitch_glides_down_as_it_passes`, `a_note_going_by_bends_and_stays_clean`; it swells and sinks: `it_swells_and_sinks`; it rushes by: `it_rushes_by`, the jumper's note on it: `the_jumpers_note_rides_on_it`; its keys, its doors, its wings: `its_moments_are_heard`; from one ship to another nothing is left of the first: `another_ship_is_heard_as_it_is`; its whistle, and its landing: `it_whistles_as_it_is_pushed_and_as_it_lands`; as long as it moves: `the_teltak_is_heard_as_long_as_it_moves` (`heard/ship.rs`).
+- The Tel'tak hums deep and round, and deeper than the jumper: `its_cabin_hums_deep_and_round`; it is heard to fly by: `it_is_heard_to_fly_by`; either's pitch glides down as it passes, with no jump, however fast: `its_pitch_glides_down_as_it_passes`, `a_note_going_by_bends_and_stays_clean`; it swells and sinks: `it_swells_and_sinks`; it rushes by: `it_rushes_by`; the jumper's song comes first: `the_jumper_sings_from_afar`; the Tel'tak rumbles, and tears, then alone: `the_teltak_rumbles_as_it_passes`, `the_teltak_tears_as_it_passes`; its keys, its doors, its wings: `its_moments_are_heard`; from one ship to another nothing is left of the first: `another_ship_is_heard_as_it_is`; its whistle, and its landing: `it_whistles_as_it_is_pushed_and_as_it_lands`; as long as it moves: `the_teltak_is_heard_as_long_as_it_moves` (`heard/ship.rs`).
 - The Tel'tak is as loud as the jumper from outside: `it_is_as_loud_from_outside_as_the_jumper`.
 - What is over is let go: `what_is_over_is_let_go`.
 
@@ -74,4 +81,4 @@ The owner, 2026-12-24: "Jumper sounds will need improvement too"; and of the web
 
 ## State
 
-Works; tried in an open copy (2026-12-24, world 3000: sat in it, powered, hovering, its pods out, at 1490 km/h from inside and from behind), measured from what it sends out: -33 dB hovering, -25 at that speed. Heard by the owner on 2026-12-25: "nice, but a bit too "reverby""; mended since, not heard again. Its wind made anew the same day, flown at 286 m/s over world 500: from its seat its cabin alone over the surf below, from outside, with its engine, 82 dB a side where the wind of the place is 59; not heard by the owner yet. On 2026-12-28: "make the wind in external camera quieter, and the engine sounds (for the jumper too) a bit more loud": 9 dB less, 3 more. The door between its two rooms makes no sound.
+Works; tried in an open copy (2026-12-24, world 3000: sat in it, powered, hovering, its pods out, at 1490 km/h from inside and from behind), measured from what it sends out: -33 dB hovering, -25 at that speed. Heard by the owner on 2026-12-25: "nice, but a bit too "reverby""; mended since, not heard again. Its wind made anew the same day, flown at 286 m/s over world 500: from its seat its cabin alone over the surf below, from outside, with its engine, 82 dB a side where the wind of the place is 59; not heard by the owner yet. On 2026-12-28: "make the wind in external camera quieter, and the engine sounds (for the jumper too) a bit more loud": 9 dB less, 3 more. Each going by, flown in an open copy (2026-12-28, world 28) over one who stands at the gate: from -39 dB to -25 for the jumper; the Tel'tak at -15 at its nearest, 9 dB louder than before its rumble, its tearing and `CUTS`; not judged by the owner's ear yet. The door between its two rooms makes no sound.

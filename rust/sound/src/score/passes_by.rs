@@ -3,6 +3,7 @@ use base::glam::Vec3;
 
 use super::{Hearing, Slot, Ticket};
 use crate::dsp::gain;
+use crate::loudness::Ear;
 use crate::mixer::{LONGEST, Placing};
 use crate::table::Family;
 
@@ -10,6 +11,8 @@ use crate::table::Family;
 const AT_ITS_OWN: f32 = 30.0;
 const SWELLS: f32 = 0.8;
 const AT_MOST: f32 = 4.0;
+/// dB SPL: one going by fast is heard as if the ear were used to this at the most: it cuts through the wind, and through what the cabin one has just left was.
+const CUTS: f32 = 42.0;
 /// s: its glide is taken from so long before to so long after.
 const SOON: f32 = 0.01;
 
@@ -42,6 +45,11 @@ impl Hearing {
         if let Some(s) = self.slots.iter_mut().find(|s| s.ticket == t.0) {
             s.goes = v;
         }
+    }
+    /// The ear that hears it: a ship going by, the faster the more, is not let down by what else lasts.
+    pub(super) fn ear_for(&self, s: &Slot) -> Ear {
+        let much = if s.passes() { crate::craft::rush::pace(s.goes) } else { 0.0 };
+        Ear { used: self.ear.used - much * (self.ear.used - CUTS).max(0.0), ..self.ear }
     }
     /// A ship heard through the air: how late it comes and how that goes on, how it swells and sinks. (All else is brought closer together, `Ear`: a ship would hardly swell.)
     pub(super) fn passing(&self, s: &Slot, p: Placing) -> Placing {

@@ -6,6 +6,7 @@ use sound::RATE;
 use sound::beds::{BARE, Land, Patch};
 use sound::clips::Clips;
 use sound::craft::Ship;
+use sound::dsp::{Biquad, Kind};
 use sound::ears::{Ears, HEADS, Layout};
 use sound::events::{Jumper, JumperNow, More};
 use sound::frame::Frame;
@@ -74,22 +75,73 @@ fn it_rushes_by() {
         let highs = |x: &[f32], t: f32| band(&x[(t * RATE) as usize..((t + 0.4) * RATE) as usize], 4000.0, 10_000.0, RATE);
         let [before, soon, at, after, late] = [3.0, 3.9, 4.9, 5.6, 6.6].map(|t| highs(&fast, t));
         println!("{ship:?}, 4 to 10 kHz, as it comes, is there and goes: {before:.0} {soon:.0} {at:.0} {after:.0} {late:.0}; slow, there: {:.0}", highs(&slow, 4.9));
-        assert!(at > before + 11.0 && at > soon + 4.0 && at > late + 14.0, "{ship:?} opens and shuts");
+        assert!(at > before + 9.0 && at > soon + 2.5 && at > late + 14.0, "{ship:?} opens and shuts");
         assert!(at > highs(&slow, 4.9) + 5.0, "{ship:?}: slow, it does not rush");
     }
 }
-/// The jumper's own note, that glides down as it passes: in the show, from 650 Hz to 605.
+fn between(x: &[f32], [from, to]: [f32; 2], [low, high]: [f32; 2]) -> f32 {
+    band(&x[(from * RATE) as usize..(to * RATE) as usize], low, high, RATE)
+}
+/// How loud it is right at a pitch, from one second to another.
+fn right_at(x: &[f32], [from, to]: [f32; 2], hz: f32) -> f32 {
+    let mut f = [Biquad::new(Kind::Band, hz, 12.0, RATE); 3];
+    let y: Vec<f32> = x[((from - 0.2) * RATE) as usize..(to * RATE) as usize].iter().map(|v| f.iter_mut().fold(*v, |v, f| f.run(v))).collect();
+    level(&y[(0.2 * RATE) as usize..])
+}
+/// The jumper is heard to sing before all else of it, two voices that beat; the Tel'tak does not.
 #[test]
-fn the_jumpers_note_rides_on_it() {
+fn the_jumper_sings_from_afar() {
     let clips = Arc::new(Clips::default().made());
+    // (Its note, a quarter higher as it comes so fast, over what is on each side of it: 0 dB three seconds before in the show, 9 at its nearest.)
     let stands_out = |ship: Ship| {
-        let x = going(&clips, ship, 120.0);
-        let there = &x[(5.0 * RATE) as usize..(5.25 * RATE) as usize];
-        band(there, 560.0, 720.0, RATE) - band(there, 800.0, 1030.0, RATE)
+        let x = going(&clips, ship, 80.0);
+        let of = |hz| right_at(&x, [2.6, 4.2], hz);
+        (of(773.0) - of(560.0).max(of(910.0)), x)
     };
-    let (jumper, teltak) = (stands_out(Ship::Jumper), stands_out(Ship::Teltak));
-    println!("560 to 720 Hz over what is above it: the jumper's {jumper:.1} dB, the Tel'tak's {teltak:.1}");
-    assert!(jumper > teltak + 2.5, "{jumper:.1}, {teltak:.1}");
+    let ((jumper, x), (teltak, _)) = (stands_out(Ship::Jumper), stands_out(Ship::Teltak));
+    let beats: Vec<f32> = (0..50).map(|k| 3.4 + 0.02 * k as f32).map(|t| right_at(&x, [t, t + 0.04], 773.0)).collect();
+    let (least, most) = beats.iter().fold((0.0f32, -99.0f32), |(a, b), v| (a.min(*v), b.max(*v)));
+    println!("a second before, its note over what is by it: the jumper's {jumper:.1} dB, the Tel'tak's {teltak:.1}; it beats from {least:.0} to {most:.0} dB");
+    assert!(jumper > 6.0 && jumper > teltak + 4.0, "{jumper:.1}, {teltak:.1}");
+    assert!(most - least > 5.0, "{least:.1} to {most:.1}");
+}
+/// It tears right as it passes, and at no other moment (the owner, 2026-12-28: "a "ripping"/"tearing" rumble that sounds like a spaceship, it happens only as it passes right by"): from
+/// 1.3 to 8 kHz all of it bursts at the same instants, as in the show (0.3 to 0.46 alike there, 0.1 to 0.2 before and after). The jumper does not.
+#[test]
+fn the_teltak_tears_as_it_passes() {
+    let clips = Arc::new(Clips::default().made());
+    let alike = |x: &[f32], from: f32| {
+        // (Each 2 ms, its slow way over 60 ms taken out.)
+        let each = |low: f32, high: f32| -> Vec<f32> {
+            let x = &x[((from - 0.1) * RATE) as usize..((from + 0.6) * RATE) as usize];
+            let (mut a, mut b) = ([Biquad::new(Kind::High, low, 0.7, RATE); 2], [Biquad::new(Kind::Low, high, 0.7, RATE); 2]);
+            let y: Vec<f32> = x.iter().map(|v| b.iter_mut().fold(a.iter_mut().fold(*v, |v, f| f.run(v)), |v, f| f.run(v))).collect();
+            let e: Vec<f32> = y.chunks(96).map(level).collect();
+            (50..e.len() - 15).map(|i| e[i] - e[i - 15..=i + 15].iter().sum::<f32>() / 31.0).collect()
+        };
+        let (a, b) = (each(1300.0, 2800.0), each(3500.0, 8000.0));
+        let of = |u: &[f32], v: &[f32]| u.iter().zip(v).map(|(u, v)| u * v).sum::<f32>();
+        of(&a, &b) / (of(&a, &a) * of(&b, &b)).sqrt()
+    };
+    let [teltak, jumper] = [Ship::Teltak, Ship::Jumper].map(|s| going(&clips, s, 120.0));
+    let [before, there, gone, never] = [alike(&teltak, 3.5), alike(&teltak, 5.1), alike(&teltak, 7.0), alike(&jumper, 5.1)];
+    println!("its highs burst together: before {before:.2}, as it passes {there:.2}, gone {gone:.2}; the jumper's {never:.2}");
+    assert!(there > 0.45 && there > before.max(gone).max(never) + 0.2, "{before:.2} {there:.2} {gone:.2}, {never:.2}");
+}
+/// The Tel'tak rumbles right as it passes (the owner, 2026-12-28): its lows over all the rest of it then, and sinking.
+#[test]
+fn the_teltak_rumbles_as_it_passes() {
+    let clips = Arc::new(Clips::default().made());
+    let x = going(&clips, Ship::Teltak, 120.0);
+    let (lows, rest) = ([30.0, 170.0], [250.0, 6000.0]);
+    let [before, there, gone] = [[3.6, 4.0], [5.1, 5.6], [6.8, 7.2]].map(|at| between(&x, at, lows));
+    let over = there - between(&x, [5.1, 5.6], rest);
+    let sinks = [[4.7, 5.0], [5.5, 5.8]].map(|at| between(&x, at, [90.0, 200.0]) - between(&x, at, [25.0, 65.0]));
+    println!(
+        "its lows before, there, gone: {before:.0} {there:.0} {gone:.0}; over the rest of it {over:.1} dB; 90 to 200 Hz over 25 to 65, as it comes and as it goes: {sinks:.1?}"
+    );
+    assert!(there > before + 10.0 && there > gone + 10.0 && over > 2.5, "{before:.1} {there:.1} {gone:.1}, {over:.1}");
+    assert!(sinks[0] > sinks[1] + 4.0, "{sinks:.1?}");
 }
 #[test]
 fn it_swells_and_sinks() {

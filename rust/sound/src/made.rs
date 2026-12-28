@@ -149,7 +149,7 @@ impl Gen {
             Gen::Flock(g) => g.busy = d.a,
             Gen::Beyond(g) => g.to = [d.a, d.b],
             Gen::Engine(g) => [g.strain, g.press, g.up, g.pods, g.moves, g.open] = [d.a, d.b, d.c, d.d, d.e, d.f],
-            Gen::Rush(g) => (g.near, g.pace) = (d.a, d.b),
+            Gen::Rush(g) => g.told = d,
             _ => {}
         }
     }

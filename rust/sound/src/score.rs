@@ -639,7 +639,7 @@ impl Hearing {
             return Placing { dir: Vec3::Z, gain: crate::dsp::gain(SCREEN_DBFS - NOMINAL), own: true, ..HERE };
         }
         let f = self.own.row(s.k);
-        let ear = if s.row.family == Family::Gate && !s.how.looped { self.ear.minding() } else { self.ear };
+        let ear = if s.row.family == Family::Gate && !s.how.looped { self.ear.minding() } else { self.ear_for(s) };
         if s.how.with.is_some() {
             let gain = ear.gain(s.way.spl);
             let body = if f.body > 0.0 { ear.gain(s.way.spl - 12.0) * f.body } else { 0.0 };

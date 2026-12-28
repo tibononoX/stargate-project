@@ -11,6 +11,7 @@ mod air;
 mod made;
 pub mod rush;
 mod ships;
+mod tears;
 pub use made::{MADE, recording};
 pub(crate) use ships::Own;
 pub use ships::Ship;
