@@ -64,6 +64,10 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
   and `desk` from nothing 58.5. No last pass over each crate: 8.0, 5.0 and 47.7, but the processor's part of a frame goes from 5.1 ms to 7.2 to 8 by world 3000's gate, from 4.4 to 6.2 to 7 at 60 m up: the
   game would pay for it. The other linker: 8.0, 8.4, 58. Sixteen parts a crate: 18.8, 15.4, 53.5. **Next: BT5**, if linking still counts: all of a changed line's 9 s, by then.
 
+- **The owner, 2026-12-28, on the long tests of a merge** (an hour): "Yes to both, and make sure it's a baseline from now on". A test nothing has changed for is no longer run
+  ([15](15-tests-not-run-twice.md)); and the slowest come next in BT6. In that hour, beside other jobs, seconds: `world` worlds 312, place 170, suns 149, bodies 135, strewn 107, saved_families 94,
+  shores 76, lakes 71, herbs 65, places 64; `desk` suns 203, memory 195, whole 153, hud 135, opening 117, ball 98; `forms` cacti 143; `ascended` textures 124.
+
 **BT1 and BT2 first**: half a day, and together perhaps a quarter of all building [M]. Then a day of the record looked at again, and BT3. All in all some 9 to 17 hours of 36.5 in two days, by guess, and the wait for a turn falls with it, as the processor is what jobs share.
 
 **In the meantime, what each session can do**: ask for all in one command (`cargo test -p world -p sim --test a --test b`), not one after the other; and build the game and its tests with the same `-p` list.
