@@ -30,6 +30,38 @@ struct Laid {
     triangles: wgpu::Buffer,
     count: u32,
 }
+/// A ship at one level on the card: its meshes, each by its own number, and the glyphs' picture, one for all ships. Made on any thread; kept, any scene is given it in no time.
+#[derive(Clone)]
+pub struct Given {
+    meshes: Vec<(usize, Laid)>,
+    glyphs: wgpu::TextureView,
+}
+impl Given {
+    /// `had`: the glyphs' picture where a scene has it (`Scene::ship_glyphs`), else its bytes as `with_smaller` leaves them.
+    pub fn made((device, queue): (&wgpu::Device, &wgpu::Queue), meshes: &[(usize, Vec<f32>, Vec<u32>)], had: Result<wgpu::TextureView, &[u8]>) -> Given {
+        let buffer = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
+        let meshes = meshes.iter().map(|(k, corners, triangles)| {
+            // (A mesh of no triangles has a corner of nothing, never drawn.)
+            let (c, t): (&[f32], &[u32]) = if triangles.is_empty() { (&[0.0; 16], &[0, 0, 0]) } else { (corners, triangles) };
+            (*k, Laid { corners: buffer("a jumper's corners", bytemuck::cast_slice(c), wgpu::BufferUsages::VERTEX), triangles: buffer("a jumper's triangles", bytemuck::cast_slice(t), wgpu::BufferUsages::INDEX), count: triangles.len() as u32 })
+        });
+        let glyphs = had.unwrap_or_else(|bytes| {
+            let d = picture("the jumper's glyphs", GLYPHS_PX, wgpu::TextureFormat::Rg8Unorm, glyph_levels(), wgpu::TextureUsages::TEXTURE_BINDING);
+            device.create_texture_with_data(queue, &d, wgpu::util::TextureDataOrder::LayerMajor, bytes).create_view(&Default::default())
+        });
+        Given { meshes: meshes.collect(), glyphs }
+    }
+}
+fn picture(label: &str, [width, height]: [u32; 2], format: wgpu::TextureFormat, mip_level_count: u32, usage: wgpu::TextureUsages) -> wgpu::TextureDescriptor<'_> {
+    wgpu::TextureDescriptor { label: Some(label), size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 }, mip_level_count, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage, view_formats: &[], texture_binding_view_dimension: None }
+}
+fn glyph_levels() -> u32 {
+    32 - GLYPHS_PX[0].max(GLYPHS_PX[1]).leading_zeros()
+}
+/// The glyphs' picture, two bytes a pixel, with its smaller sizes after it.
+pub fn with_smaller(first: &[u8]) -> Vec<u8> {
+    halved(first, GLYPHS_PX, glyph_levels())
+}
 #[derive(Clone, Copy)]
 struct Drawn {
     program: &'static str,
@@ -92,47 +124,28 @@ impl Ship {
 }
 
 impl crate::scene::Scene {
-    /// Its meshes given (each by its own number), and its pictures made (the glyphs' as given, two bytes a pixel, the jumper's and the Tel'tak's, its smaller sizes after it): from then on
-    /// its programs have their block.
-    pub fn ship_put(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), meshes: &[(usize, &[f32], &[u32])], glyphs: &[u8]) -> Result<(), String> {
-        let buffer = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
-        for (k, corners, triangles) in meshes {
-            // (A mesh of no triangles has a corner of nothing, never drawn.)
-            let (c, t): (&[f32], &[u32]) = if triangles.is_empty() { (&[0.0; 16], &[0, 0, 0]) } else { (corners, triangles) };
-            let laid = Laid { corners: buffer("a jumper's corners", bytemuck::cast_slice(c), wgpu::BufferUsages::VERTEX), triangles: buffer("a jumper's triangles", bytemuck::cast_slice(t), wgpu::BufferUsages::INDEX), count: triangles.len() as u32 };
-            self.ship.meshes.insert(*k, laid);
+    /// A level of it given, and its own picture from the sun made: from then on its programs have their block. The glyphs' picture is the first one's given.
+    pub fn ship_put(&mut self, device: &wgpu::Device, given: &Given) -> Result<(), String> {
+        self.ship.meshes.extend(given.meshes.iter().map(|(k, laid)| (*k, laid.clone())));
+        if self.ship.sun.is_some() {
+            return Ok(());
         }
-        if self.ship.sun.is_none() {
-            let parked = self.ship.parked;
-            self.ship_block(device);
-            let d = |label, size: [u32; 2], format, levels, usage| wgpu::TextureDescriptor { label: Some(label), size: wgpu::Extent3d { width: size[0], height: size[1], depth_or_array_layers: 1 }, mip_level_count: levels, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage, view_formats: &[], texture_binding_view_dimension: None };
-            let sun = device.create_texture(&d("the jumper's sun", [SUN_PX; 2], crate::shade::FORMAT, 1, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING));
-            if (parked || glyphs.is_empty()) && self.data.pictures.contains_key(GLYPHS) {
-                if !parked {
-                    self.data.pictures.insert(SUN.into(), sun.create_view(&Default::default()));
-                }
-                self.ship.sun = Some(sun);
-                return if parked { Ok(()) } else { self.regroup(device) };
-            }
-            let levels = 32 - GLYPHS_PX[0].max(GLYPHS_PX[1]).leading_zeros();
-            let glyphed = device.create_texture_with_data(queue, &d("the jumper's glyphs", GLYPHS_PX, wgpu::TextureFormat::Rg8Unorm, levels, wgpu::TextureUsages::TEXTURE_BINDING), wgpu::util::TextureDataOrder::MipMajor, &halved(glyphs, GLYPHS_PX, levels));
-            if !parked || !self.data.pictures.contains_key(SUN) {
-                self.data.pictures.insert(SUN.into(), sun.create_view(&Default::default()));
-            }
-            self.data.pictures.insert(GLYPHS.into(), glyphed.create_view(&Default::default()));
-            self.ship.sun = Some(sun);
-            self.regroup(device)?;
+        let parked = self.ship.parked;
+        self.ship_block(device);
+        let sun = device.create_texture(&picture("the jumper's sun", [SUN_PX; 2], crate::shade::FORMAT, 1, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING));
+        let first = !self.data.pictures.contains_key(GLYPHS);
+        if first {
+            self.data.pictures.insert(GLYPHS.into(), given.glyphs.clone());
         }
-        Ok(())
+        if !parked || !self.data.pictures.contains_key(SUN) {
+            self.data.pictures.insert(SUN.into(), sun.create_view(&Default::default()));
+        }
+        self.ship.sun = Some(sun);
+        if first || !parked { self.regroup(device) } else { Ok(()) }
     }
-    /// The meshes of another in turn, of its own craft, had by the one in turn too: on the card once, however many of a craft there are. Its picture from the sun its own.
-    pub fn ship_shares(&mut self, by: (&wgpu::Device, &wgpu::Queue), of: usize) -> Result<(), String> {
-        let k = self.in_turn;
-        self.ship_in_turn(of);
-        let meshes: Vec<(usize, Laid)> = self.ship.meshes.iter().map(|(n, l)| (*n, l.clone())).collect();
-        self.ship_in_turn(k);
-        self.ship.meshes.extend(meshes);
-        if self.ship.sun.is_none() { self.ship_put(by, &[], &[]) } else { Ok(()) }
+    /// The glyphs' picture, where a ship has been given.
+    pub fn ship_glyphs(&self) -> Option<wgpu::TextureView> {
+        self.data.pictures.get(GLYPHS).cloned()
     }
     /// Whether its meshes are.
     pub fn ship_has(&self) -> bool {

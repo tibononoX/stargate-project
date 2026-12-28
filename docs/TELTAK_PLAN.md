@@ -75,7 +75,7 @@ from right behind, its keel and its lip seen under its back: `Spec::outside`). T
 
 **Its new sizes fitted** (2026-12-28, merged at 23 m, nose down): what it stands on, takes up and strikes with, its seats, its pilot's eye (as far from its windshield as the owner settled it), its lamps, its little one on the HUD (`sim/src/craft/teltak.rs`);
 its sliding part moves before its hatch, solid too (`Rooms::slide`); its seats are taken only from in its rooms, its windshield being as high as one's eyes outside. It flies with its frame level, so its nose hangs by 4 degrees in flight as on the ground: its wings, its keel and its
-floor are level so, and its pilot looks straight ahead; to have its nose level instead, its whole frame would lean back by as much. For the owner to look at. To look at too: one frame of 0.24 s in their copy of 2026-12-28, 0.22 of it "the ships"; and its cost, not timed yet.
+floor are level so, and its pilot looks straight ahead; to have its nose level instead, its whole frame would lean back by as much. For the owner to look at. To look at too: one frame of 0.24 s in their copy of 2026-12-28, 0.22 of it "the ships": mended the same day (its meshes were given to the card in one frame; now by the jobs). Its cost: 0.2 to 0.4 ms of the card, its HUD 0.4.
 
 ## Its HUD
 

@@ -213,6 +213,10 @@ pub struct Land {
     pub hurried: bool,
     /// No room left for the pieces its shadow lacks: they are not asked for.
     crowded: bool,
+    /// How many pieces the eye goes through, and its shadow past those or lacks, the last beat.
+    asked_for: [usize; 2],
+    /// To what share of the distances it has near the ground its shadow asks for pieces out of sight, for want of room.
+    shade_share: f64,
     /// Its last beat's time, s: when its pieces were made is told by the same clock, and by no other.
     now: f64,
     /// The map's squares the pieces that wait are made from.
@@ -297,6 +301,8 @@ impl Land {
             lacks: false,
             hurried: false,
             crowded: false,
+            asked_for: [0; 2],
+            shade_share: 1.0,
             now: 0.0,
             broad: 0,
             wide: 0,
@@ -349,11 +355,6 @@ impl Land {
         let made = pieces + pages.ready;
         (made, (self.missing.len() + pages.waiting).max(USUAL.saturating_sub(made)))
     }
-    /// Whether its shadow, drawn again, may have more than it has: not once all in sight is made and there is no room for what it lacks (world 114's lacked
-    /// 38 pieces for ever, and a load waited two minutes for them).
-    pub fn shade_comes(&self) -> bool {
-        !(self.crowded && !self.shading.is_empty())
-    }
     /// Whether all the pieces its own shadow is drawn from are made: those in sight drawn, or none in sight and none asked for (an eye turned to the sky was
     /// owed its shadow for ever).
     pub(super) fn broad_whole(&self) -> bool {
@@ -370,16 +371,17 @@ impl Land {
         let bounds = &self.bounds;
         let hiding = Hiding { heights: &|n| bounds.of(n), lowest: bounds.lowest + LIFT[0], sides: &sides };
         let (held, shading, through, making, hurried) = (&mut self.held, &mut self.shading, &mut self.through, &self.making, self.hurried);
+        self.shade_share = super::shade::asks(self.shade_share, self.asked_for, (self.crowded && !shading.is_empty(), self.missing.is_empty()));
         shading.clear();
         through.clear();
-        let near_ground = Ranges::new(g.radius + sea, self.detail.nearer(self.share));
+        let near_ground = Ranges::new(g.radius + sea, self.detail.nearer(self.share * self.shade_share));
         let mut coming = false;
         let mut there = |n: Node, near: f64| {
             // (One made this very beat is on the card from the next: its parent stands in, as in sight.)
             let made = if let Found::Own(piece) = held.get(n) { Some(piece.since < now && !(hurried && making.iter().any(|m| m.node == n))) } else { None };
             if let Some(there) = made {
-                held.want(n, SHADES);
                 if through.len() < through.capacity() {
+                    held.want(n, SHADES);
                     through.push(n);
                 }
                 coming |= !there;
@@ -495,6 +497,7 @@ impl Land {
                 self.held.want(*n, SHADES);
             }
         }
+        self.asked_for = [used, aside];
         self.crowded = self.missing.is_empty() && used + aside >= ROOM;
         if self.missing.is_empty() && !self.crowded {
             self.missing.extend(self.shading.iter().filter(|(n, _)| !matches!(self.held.get(*n), Found::Own(_))));
