@@ -52,7 +52,7 @@ impl Hud {
     /// Each option as it is now.
     pub(crate) fn set(&self) -> Set {
         let mut set = [0; MANY];
-        set[AVOIDS] = u8::from(self.avoids.on);
+        set[AVOIDS] = u8::from(self.avoids.on());
         set[BRINGS] = u8::from(!self.modes.arriving.bringing.off);
         set[LIGHT] = lit(self.options.light);
         set[NAMES] = nth(&WORLDS, &self.modes.places.worlds);
@@ -66,7 +66,7 @@ impl Hud {
     pub(crate) fn put(&mut self, (k, to): (usize, u8)) {
         let (on, n) = (to > 0, usize::from(to));
         match k {
-            AVOIDS => self.avoids.on = on,
+            AVOIDS => *self.avoids.one() = on,
             BRINGS => self.modes.arriving.bringing.off = !on,
             LIGHT => self.options.light = HUD_LIGHTS[n],
             NAMES => self.modes.places.worlds = WORLDS[n],
@@ -80,7 +80,7 @@ impl Hud {
     /// What the player's settings have of them, put to work.
     pub(crate) fn kept(&mut self, g: &Game) {
         self.modes.arriving.bringing.off = !g.brings;
-        (self.outside.on, self.onland.much, self.avoids.on) = (g.hud_outside, g.on_land, g.avoids);
+        (self.outside.on, self.onland.much, self.avoids.each) = (g.hud_outside, g.on_land, [g.avoids, g.avoids_teltak]);
         (self.options.light, self.modes.places.worlds, self.modes.orbits) = (g.hud_light, g.world_names, g.orbit_lines);
         self.displays.tablet.parted = g.hud_sides;
     }
@@ -89,7 +89,7 @@ impl Hud {
         let any = [&self.outside.turned, &self.onland.turned, &self.avoids.turned, &self.options.turned].map(Cell::take).contains(&true);
         if any {
             (g.brings, g.hud_outside) = (!self.modes.arriving.bringing.off, self.outside.on);
-            (g.on_land, g.avoids) = (self.onland.much, self.avoids.on);
+            (g.on_land, [g.avoids, g.avoids_teltak]) = (self.onland.much, self.avoids.each);
             (g.hud_light, g.world_names, g.orbit_lines) = (self.options.light, self.modes.places.worlds, self.modes.orbits);
             g.hud_sides = self.displays.tablet.parted;
         }
@@ -117,6 +117,22 @@ mod tests {
         let mut again = Hud::default();
         again.kept(&s.game);
         assert_eq!(again.set(), set);
+    }
+
+    /// Whether it keeps off the ground is each ship's own: on at first for the jumper, off for the Tel'tak; one turned leaves the other, and both are kept.
+    #[test]
+    fn each_ship_has_its_own_ground_avoidance() {
+        let (mut h, mut s) = (Hud::default(), Settings::default());
+        assert_eq!(h.avoids.each, [s.game.avoids, s.game.avoids_teltak], "the ships' own numbers and the settings at first");
+        assert_eq!(h.avoids.each, [true, false]);
+        h.avoids.of = sim::craft::Craft::Teltak;
+        assert!(!h.avoids.on() && !h.avoids.loose());
+        h.put((AVOIDS, 1));
+        assert!(h.keep(&mut s.game) && s.game.avoids && s.game.avoids_teltak);
+        h.put((AVOIDS, 0));
+        h.avoids.of = sim::craft::Craft::Jumper;
+        h.put((AVOIDS, 0));
+        assert!(h.avoids.loose() && h.keep(&mut s.game) && !s.game.avoids && !s.game.avoids_teltak);
     }
 
     /// Each option turned through all it may be in the list is so in the game, and is kept in the player's file, which puts it back at the next start.

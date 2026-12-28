@@ -1,5 +1,5 @@
 //! The Tel'tak's own (`craft::Spec`). It goes as the jumper does, heavier (the owner, 2026-12-27: "you can just copy the behavior of the jumper, just make it "heavier" both in feel and actual
-//! weight"), and slower (2026-12-28: "a bit slower than the jumper, it needs to accellerate slower as well"): four fifths of its speeds, about a third of its push; half its turning, come to and left later; its path trails its nose twice as long; a drift undone later; twelve times as much of it.
+//! weight"), and slower (2026-12-28: "a bit slower than the jumper, it needs to accellerate slower as well"): four fifths of its speeds, coming to them as gently as it hovers at first and harder as it goes (`Flight::builds`); half its turning, come to and left later; its path trails its nose twice as long; a drift undone later; twelve times as much of it.
 use std::sync::LazyLock;
 
 use forms::jumper::V3;
@@ -53,7 +53,11 @@ pub static SPEC: Spec = Spec {
         power_up: 2.6,
         bear: 8.0,
         nears: 1.25 * WELL_TIME,
-        grows: 1.5,
+        grows: 2.0,
+        // ("The jump in speed is too high between hover and flight mode, it should be much much smoothed out": from rest as hard as it hovers.)
+        builds: [3.0, 10.0, 15.0, 15.0],
+        // ("Turn ground avoidance off by default because it shot it right up as soon as it entered flight mode".)
+        avoids: false,
         trails: 0.3,
         shifts: 22.0,
         ..FLIGHT

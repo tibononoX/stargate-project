@@ -211,6 +211,13 @@ impl Piloting {
         let route = Route::told(at, &to, &rules);
         time_left(&route, v, &rules)
     }
+    /// What its throttle is set to as it goes into flight mode, so that it goes on as fast as it hovered: none for a ship that has a least speed there, nor in space.
+    pub(crate) fn goes_on(&self) -> f64 {
+        let b = &self.flying.ship;
+        let none = b.flight().least > 0.0 || !b.flies || self.flying.aloft.is_some();
+        let ahead = world::map::ways::dot(sim::drive::nose_of(b.q), b.v).max(0.0);
+        self.most().filter(|_| !none).map_or(0.0, |m| (ahead / m.most.max(1.0)).min(1.0))
+    }
     /// The most it may go here.
     fn most(&self) -> Option<Most> {
         // (In orbit mode it goes for no speed: none to tell.)

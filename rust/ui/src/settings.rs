@@ -44,8 +44,9 @@ pub struct Game {
     /// The jumper's own options, set in its list of places, under the gear (`desk`'s `hud_options.rs`), not on a page of the menu: it brings itself in to the
     /// place picked, the stick left alone.
     pub brings: bool,
-    /// In flight mode it keeps itself off the ground.
+    /// In flight mode it keeps itself off the ground: the jumper; the Tel'tak.
     pub avoids: bool,
+    pub avoids_teltak: bool,
     /// Its HUD is shown as one sees it from outside too.
     pub hud_outside: bool,
     /// What of it lies on the land.
@@ -64,7 +65,7 @@ pub const WIDE: f32 = 91.5;
 pub const WIDES: [f32; 2] = [60.0, 110.0];
 impl Default for Game {
     fn default() -> Game {
-        Game { wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, hud_outside: true, on_land: OnLand::All, hud_light: 1.0, world_names: WorldNames::Looked, orbit_lines: false, hud_sides: false, units: Units::Metres }
+        Game { wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, avoids_teltak: false, hud_outside: true, on_land: OnLand::All, hud_light: 1.0, world_names: WorldNames::Looked, orbit_lines: false, hud_sides: false, units: Units::Metres }
     }
 }
 

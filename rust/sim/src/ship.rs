@@ -41,6 +41,9 @@ pub struct Flight {
     pub nears: f64,
     /// How many times as long as the jumper's its drive takes to come to a speed.
     pub grows: f64,
+    /// How hard it speeds up ahead at the most, m/s²: from rest; so much more for each so many m/s it goes, s; never more than so much low down (as its speeds
+    /// grow with its height, so does that); and how hard it slows. What keeps it off a thing is not held to it, nor how it slows as it brings itself in (`brought`).
+    pub builds: [f64; 4],
     pub turns: [f64; 2],
     pub trails: f64,
     pub shifts: f64,
@@ -50,6 +53,11 @@ pub struct Flight {
     pub wings_out: bool,
 }
 impl Flight {
+    /// The same bringing itself in: kept off the ground, slowed as hard as it can.
+    pub const fn brought(self) -> Flight {
+        let [from, over, on, _] = self.builds;
+        Flight { avoids: true, builds: [from, over, on, f64::INFINITY], ..self }
+    }
     /// The same without its inertia nor its gentle change of mode: as the web game's flies.
     pub const fn stiff(self) -> Flight {
         Flight { turns: [1.0, 1.0], trails: 0.0, shifts: f64::INFINITY, settles: FIRM, ..self }
@@ -84,6 +92,7 @@ pub const FLIGHT: Flight = Flight {
     bear: 12.0,
     nears: crate::space::WELL_TIME,
     grows: 1.0,
+    builds: [f64::INFINITY; 4],
     turns: [600.0, 0.5],
     trails: 0.14,
     shifts: 40.0,
@@ -315,6 +324,11 @@ pub fn guard_of(f: &Flight) -> f64 {
 pub fn closing_at(height: f64, brake: f64) -> f64 {
     (2.0 * brake.max(0.0) * height.max(0.0)).sqrt()
 }
+/// How hard it speeds up ahead at such a speed and slows, m/s², so high over the land (`Flight::builds`).
+pub fn builds_at(speed: f64, height: f64, f: &Flight) -> [f64; 2] {
+    let ([from, over, on, back], k) = (f.builds, well_at(height, f));
+    [(from + speed.abs() / over).min(on * k), back * k]
+}
 /// How many times its speeds near the ground it goes so high over the land; and, pods out, far higher.
 pub fn speeds_at(height: f64, f: &Flight) -> f64 {
     f.high[2].max(1.0).min(1.0 + (height - f.high[0]).max(0.0) / f.high[1].max(0.1))
@@ -366,7 +380,7 @@ fn limits_at(f: &Flight, height: f64, high: f64, open: f64, fastest: f64, air: f
 }
 
 /// What a beat's steps share: its numbers, the world, what is asked; its limits there, how fast it must rise to clear the land, its power, its
-/// height over what it closes on, how fast that rises, where it began, whether it keeps to a floor laid ahead of it;
+/// height over what it closes on, how fast that rises, its height over the land (no more than where space begins), where it began, whether it keeps to a floor laid ahead of it;
 /// its mass, its legs' spring and damping; how long its path trails its nose, s; whether its push is eased.
 struct Beat<'a> {
     f: &'a Flight,
@@ -378,6 +392,7 @@ struct Beat<'a> {
     drive: f64,
     over: f64,
     lifts: f64,
+    high: f64,
     from: V3,
     flies: bool,
     laid: bool,
@@ -509,6 +524,10 @@ impl Beat<'_> {
             (if ask.lift >= 0.0 { lim.l.up } else { lim.l.down }).max(own[1].abs()) / grip(1),
             (if ask.throttle >= 0.0 || self.flies { lim.l.forward } else { lim.l.back }).max(own[2].abs()) / lim.reach,
         ];
+        if !guarded {
+            let [on, back] = builds_at(own[2], self.high, f);
+            most[2] = most[2].min(if (want[2] - own[2]) * own[2] < 0.0 && own[2].abs() > 1.0 { back } else { on });
+        }
         let clears = self.rise > f64::NEG_INFINITY && !self.laid;
         if clears {
             let upward = into(r, [0.0, 1.0, 0.0]);
@@ -608,7 +627,7 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
     let (m, g, feet) = (f.mass.max(100.0), world.gravity, shape.feet.len() as f64);
     let k = (m * g.max(GEAR_LEAST)) / feet / SINKS;
     let (c, trails, laid) = (2.0 * 0.7 * (k * (m / feet)).sqrt(), f.trails / turns, floor.is_some());
-    let beat = Beat { f, shape, world, ask, lim, rise, drive, over, lifts, from: b.at, flies: b.flies, laid, m, k, c, trails, shifts: eases };
+    let beat = Beat { f, shape, world, ask, lim, rise, drive, over, lifts, high: high.min(world.top.unwrap_or(INF)), from: b.at, flies: b.flies, laid, m, k, c, trails, shifts: eases };
     let (sq, [wide, tall, long]) = (|x: f64| power(x, 2.0), shape.size);
     let inertia = [(m / 12.0) * (sq(tall) + sq(long)), (m / 12.0) * (sq(wide) + sq(long)), (m / 12.0) * (sq(wide) + sq(tall))];
     let mut now = Moving { at: b.at, v: b.v, q: b.q, w: b.w, lags: b.lags };

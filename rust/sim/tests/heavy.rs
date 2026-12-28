@@ -88,7 +88,36 @@ fn it_stands_still_in_flight_mode() {
     }
     assert!(along(beats(aloft(Craft::Jumper, 400.0), Ask::default(), &world, 14_400).v) > 25.0);
 }
-/// Its drive takes it four fifths as fast as the jumper's anywhere, and comes to it half as long again after.
+/// From hover into flight mode at full throttle, and back: it speeds up from there as gently as it hovered, harder the faster it goes, no jump anywhere, and slows as evenly; it stays
+/// at its height, its ground avoidance left as it is at first.
+#[test]
+fn it_goes_smoothly_from_hover_to_flight_and_back() {
+    let ground = |_: f64, _: f64| 0.0;
+    let world = World::plain(9.81, &ground);
+    let full = Ask { throttle: 1.0, ..Ask::default() };
+    let still = Body { at: [0.0, 8.0, 0.0], asleep: false, touching: false, drive: 1.0, ..Body::parked_as(Craft::Teltak, [0.0; 3], 0.0) }.running(true);
+    let hover = beats(still, full, &world, 1200);
+    let (from, mut b, mut was, mut told) = (hover.v[2], hover.flight_mode(true), 0.0, Vec::new());
+    assert!((9.0..11.0).contains(&from), "{from}");
+    let (mut hardest, mut jolt) = ([0.0_f64; 2], 0.0_f64);
+    for (way, ask) in [(0, full), (1, Ask::default())] {
+        if way == 1 {
+            b = b.flight_mode(false);
+        }
+        for k in 1..=4800 {
+            let next = flown(&b, &ask, &world, DT, b.flight());
+            let a = (next.v[2] - b.v[2]) / DT;
+            (hardest[way], jolt, was, b) = (hardest[way].max(a.abs()), jolt.max((a - was).abs()), a, next);
+            if k % 600 == 0 {
+                told.push(b.v[2].round());
+            }
+        }
+    }
+    println!("from {from:.1} m/s, every 5 s: {told:?}; at the hardest {hardest:.1?} m/s2, {jolt:.2} from one beat to the next; {:.1} m up", b.at[1]);
+    assert!((20.0..45.0).contains(&told[0]) && (330.0..=410.0).contains(&told[7]) && told[15] < 1.0);
+    assert!(hardest.iter().all(|h| *h < 16.0) && jolt < 1.0 && (b.at[1] - hover.at[1]).abs() < 1.0, "{} then {}", hover.at[1], b.at[1]);
+}
+/// Its drive takes it four fifths as fast as the jumper's anywhere, and takes twice as long to come to it.
 #[test]
 fn its_drive_is_slower() {
     use sim::drive::{grows_in, space_most};
@@ -99,7 +128,7 @@ fn its_drive_is_slower() {
     for (at, name) in [([1.5e11, 3e7, 0.0], "by its planet"), ([7e10, 0.0, 0.0], "between"), ([0.0, 9e18, 0.0], "far from all")] {
         let [jumper, teltak] = ALL.map(|c| (space_most(&bodies, at, [0.0, 1.0, 0.0], &met, &c.spec().flight).0, grows_in(&bodies, at, &c.spec().flight)));
         println!("{name}: {:.3e} m/s and {:.3e}", jumper.0, teltak.0);
-        assert!((0.79..0.82).contains(&(teltak.0 / jumper.0)) && (teltak.1 / jumper.1 - 1.5).abs() < 1e-9);
+        assert!((0.79..0.82).contains(&(teltak.0 / jumper.0)) && (teltak.1 / jumper.1 - 2.0).abs() < 1e-9);
     }
 }
 /// Flown at a hill, whatever it is asked, none of its hull goes into it.
@@ -110,7 +139,7 @@ fn it_is_held_off_the_land() {
     let mut b = Body { at: [0.0, 80.0, 0.0], ..aloft(Craft::Teltak, 150.0) };
     let mut least = f64::INFINITY;
     for _ in 0..4800 {
-        b = flown(&b, &Ask { throttle: 0.4, ..Ask::default() }, &world, DT, b.flight());
+        b = flown(&b, &Ask { throttle: 0.4, ..Ask::default() }, &world, DT, &sim::ship::Flight { avoids: true, ..*b.flight() });
         least = least.min(b.height_over(&ground));
     }
     println!("at the least {least:.1} m over it, {:.0} m on", b.at[2]);

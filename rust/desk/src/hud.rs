@@ -168,7 +168,7 @@ impl Hud {
         use crate::controls::Act;
         let (on, turned) = match a {
             Act::Outside if outside => (&mut self.outside.on, &self.outside.turned),
-            Act::Avoids => (&mut self.avoids.on, &self.avoids.turned),
+            Act::Avoids => (&mut self.avoids.each[self.avoids.of as usize], &self.avoids.turned),
             Act::Precision => {
                 self.precise = !self.precise;
                 return;
@@ -322,7 +322,7 @@ impl crate::flown::Flown {
         let lens = Lens::of([ex, self.at.y, ez], &self.at, focal, size.map(f64::from));
         let Some(lens) = (if fixed { h.stilled(lens, b, (eye, rests)) } else { Some(lens) }) else { return h.dark(card, scene, started) };
         let set = (self.controls.throttle(), self.over.radius());
-        let mut flight = Flight { engine: Engine::of(&power, !b.touching), read: h.modes.read(p, set, !h.avoids.on), ..flight_of(p, set.0, set.1, self.over.under.sea()) };
+        let mut flight = Flight { engine: Engine::of(&power, !b.touching), read: h.modes.read(p, set, h.avoids.loose()), ..flight_of(p, set.0, set.1, self.over.under.sea()) };
         let over = height_over(p, (&self.others, self.over.light.hour.heavens.axes), &mut flight).unwrap_or(h.modes.places.me as u32);
         h.heights.told(&mut flight, over, self.when.since);
         h.painter.begin(unit);

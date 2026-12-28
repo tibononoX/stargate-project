@@ -92,9 +92,12 @@ impl Flown {
             // (Left in flight mode, it holds the throttle it was set.)
             let alone = Ask { throttle: if ship.flying.ship.flies { a.throttle } else { 0.0 }, ..Ask::default() };
             ship.motion = self.motion;
-            // (With nobody at its controls, or bringing itself in, it keeps off the ground whatever the player has.)
+            // (With nobody at its controls, or bringing itself in, it keeps off the ground whatever the player has; but left standing still in the air, it stays there.)
             ship.flying.fine = fine;
-            ship.avoids = self.hud.avoids.on || !pilots || self.hud.modes.arriving.bringing.has();
+            let goes = ship.flying.ship.flight().least > 0.0 || a.throttle > 0.0;
+            self.hud.avoids.of = ship.flying.ship.craft;
+            ship.brings = self.hud.modes.arriving.bringing.has();
+            ship.avoids = self.hud.avoids.on() || !pilots && goes || ship.brings;
             // (Put in the air as a run starts again, it stays there till the world round it is: behind the loading screen no key of its is heard, and flown
             // on it, that screen never went, the world never all there.)
             if ship.flying.ship.on && ship.flying.ship.flies {
@@ -207,6 +210,7 @@ impl Flown {
         self.torch.head ^= a.does & LIGHTS != 0 && self.power.on;
         if a.does & MODE != 0 && b.on {
             ship.flying.other_mode(!a.itself);
+            self.controls.throttle_set(ship.goes_on());
         }
     }
     /// Sat in the nearest jumper's pilot's seat, wherever one is: for what is tried without walking to it.

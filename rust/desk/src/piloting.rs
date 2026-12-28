@@ -48,6 +48,8 @@ pub struct Piloting {
     pub stops: crate::stops::Stops,
     /// Whether it keeps itself off the ground in flight mode, this beat.
     pub avoids: bool,
+    /// Whether it brings itself in (`Flight::brought`).
+    pub brings: bool,
     /// What its pilot asked of its turning this beat, its engine on: its nose up, to the right, its roll, each -1 to 1.
     pub steers: [f64; 3],
     /// Where it last left its mark on the ground, the way there; none since it rose from it (`tracked.rs`).
@@ -57,13 +59,28 @@ pub struct Piloting {
     pub(crate) carried: Option<[f64; 3]>,
 }
 /// Whether it keeps itself off the ground in flight mode, as the player has it; its key pressed since the screens last looked, which keep the choice.
+/// Each ship's its own, at first as its numbers have it (`Flight::avoids`); `of`: the ship at hand.
 pub struct Avoids {
-    pub on: bool,
+    pub each: [bool; sim::craft::ALL.len()],
+    pub of: sim::craft::Craft,
     pub turned: core::cell::Cell<bool>,
 }
 impl Default for Avoids {
     fn default() -> Avoids {
-        Avoids { on: true, turned: core::cell::Cell::new(false) }
+        Avoids { each: sim::craft::ALL.map(|c| c.spec().flight.avoids), of: Default::default(), turned: core::cell::Cell::new(false) }
+    }
+}
+impl Avoids {
+    /// Whether the ship at hand does; that choice, to be changed.
+    pub fn on(&self) -> bool {
+        self.each[self.of as usize]
+    }
+    pub fn one(&mut self) -> &mut bool {
+        &mut self.each[self.of as usize]
+    }
+    /// Turned off for one that does at first: what the HUD warns of.
+    pub fn loose(&self) -> bool {
+        !self.on() && self.of.spec().flight.avoids
     }
 }
 impl Piloting {
@@ -71,7 +88,7 @@ impl Piloting {
     pub fn parked(id: ShipId, chart: &Chart, radius: f64, ground: &mut dyn FnMut(f64, f64) -> f64) -> Piloting {
         let ([x, z], _) = id.craft.spec().spot;
         let flying = Flying::new(Body::by_gate(id.craft, ground));
-        Piloting { id, lies: false, flying, up: chart.way([x, z], radius), chart: *chart, seat: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0, feeling: Feeling::default(), stops: Default::default(), avoids: true, steers: [0.0; 3], lain: None, in_water: false, carried: None }
+        Piloting { id, lies: false, flying, up: chart.way([x, z], radius), chart: *chart, seat: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0, feeling: Feeling::default(), stops: Default::default(), avoids: true, brings: false, steers: [0.0; 3], lain: None, in_water: false, carried: None }
     }
     /// How its world turns, as the stars see it (radians a second about its axis, in its land's frame): none while its clock is held.
     pub(crate) fn spin(&self) -> [f64; 3] {
@@ -133,7 +150,7 @@ impl Piloting {
         let land = Land { ground: &ground, radio: &radio, stands: Some(&stands), way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
         let sky = Sky { bodies: &self.bodies, axes: over.light.hour.heavens.axes, grounds: &self.grounds };
         let was = self.flying.ship;
-        let flight = Flight { avoids: self.avoids, wings_out: self.flying.orbits && !self.flying.ship.flies && self.flying.ship.craft.spec().orbits_open, ..*self.flying.ship.flight() };
+        let flight = Flight { avoids: self.avoids, wings_out: self.flying.orbits && !self.flying.ship.flies && self.flying.ship.craft.spec().orbits_open, ..if self.brings { self.flying.ship.flight().brought() } else { *self.flying.ship.flight() } };
         beat(&mut self.flying, &Beat { ask, throttle, here: &here, land: &land, sky: &sky, step, flight: &flight });
         // (What is hard near it stops it: trunks, rocks, the gate's ring and its DHD.)
         if let Some(v) = self.carried {

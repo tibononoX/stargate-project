@@ -73,7 +73,7 @@ impl Hinted {
             flies: ship.is_some_and(|s| s.flies),
             space: f.ship.as_ref().is_some_and(|s| s.mode().out()),
             fine: f.hud.precise,
-            free: !f.hud.avoids.on,
+            free: f.hud.avoids.loose(),
             hand: (f.hud.up && called.any()).then_some(called.hand),
             hud: f.hud_keys(),
             outside: f.chased.is_some().then_some(f.hud.outside.on),
