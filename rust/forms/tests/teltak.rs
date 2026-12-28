@@ -329,6 +329,17 @@ fn shut_it_lets_light_in_by_its_windshield_alone() {
         .filter(|(eye, p)| !between(&all, placed(*eye), placed(past(*eye, *p))))
         .collect();
     assert!(gaps.is_empty(), "{} by the step: {:.3?}", gaps.len(), gaps.iter().step_by(1 + gaps.len() / 8).collect::<Vec<_>>());
+    // (All along its walls' foot, and where they begin to lean: what its rooms are made of is there, by hairs over it and under it.)
+    let rooms: Vec<[f64; 3]> = j.fore.chunks_exact(STRIDE).map(place).collect();
+    let slits: Vec<_> = (0..310)
+        .map(|k| AFT + 0.03 + 0.03 * f64::from(k))
+        .filter(|z| *z < SEATS)
+        .flat_map(|z| [0, 1].into_iter().flat_map(move |n| (-5..=5).map(move |k| [z, section(z)[n][1] + 0.004 * f64::from(k)])))
+        .filter(|[_, y]| *y > FLOOR)
+        .map(|[z, y]| [wall(z, y), y, z])
+        .filter(|p| [-0.5, 0.5].iter().any(|by| !between(&rooms, placed([0.0, -0.6, p[2] + by]), placed(past([0.0, -0.6, p[2] + by], *p)))))
+        .collect();
+    assert!(slits.is_empty(), "{} along its walls: {:.3?}", slits.len(), slits.iter().step_by(1 + slits.len() / 12).collect::<Vec<_>>());
     let mut out: Vec<([f64; 3], [f64; 3])> = Vec::new();
     for [x, y, z] in from.into_iter().flat_map(|[x, y, z]| [[x, y, z], [-x - 0.01, y, z]]) {
         let p = placed([x, y, z]);

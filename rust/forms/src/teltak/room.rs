@@ -201,7 +201,9 @@ fn deck(f: &Fit) {
         f.bar([at(MEETS, UP, STEP), by(STEP)].map(|p| add(p, [0.0, -0.0125, 0.03])), [0.10, 0.014], [0.0, 1.0, 0.0], (paint::GILT, mat::GILT));
         f.piece(&[at(0.0, FLOOR, STEP), at(MEETS, FLOOR, STEP), at(0.0, FLOOR, NOTCHED)], sky, (paint::DECK, mat::DECKED));
         f.piece(&[at(0.0, FLOOR, DECK), at(0.0, FLOOR, STEP), at(skirt(STEP), FLOOR, STEP), at(skirt(DECK), FLOOR, DECK)], sky, (paint::DECK, mat::DECKED));
-        for [a, b] in [[DECK, 2.7], [2.7, 3.3], [3.3, STEP]] {
+        // (From each place its walls' foot turns at to the next: straight over one, daylight came in between the two.)
+        let turns: Vec<f64> = [DECK].into_iter().chain(COCKPIT.map(|c| c.0).into_iter().filter(|z| *z < STEP)).chain([STEP]).collect();
+        for [a, b] in turns.windows(2).map(|w| [w[0], w[1]]) {
             let wall = |z: f64| at(section(z + 1e-6)[0][0], UNDER, z);
             f.piece(&[at(skirt(a), FLOOR, a), at(skirt(b), FLOOR, b), wall(b), wall(a)], middle(3.0), (paint::SMOKED, mat::SMOKED));
         }
