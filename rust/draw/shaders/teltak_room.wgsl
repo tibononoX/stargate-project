@@ -245,7 +245,7 @@ fn relief_(cut_: i32, l: vec2f, size: vec2f, px: f32, w: SkinWays_, n: vec3f, v:
 // each is. (Held to the ship's own: `its_lamps_are_told_where_it_has_them`.)
 const UNIT_: f32 = 1.296;
 const HOLD_: f32 = 0.005 * UNIT_;
-const STEP_: f32 = (4.38 + 1.15) * UNIT_;
+const STEP_: f32 = (4.56 + 1.15) * UNIT_;
 const WINDOW_: vec4f = vec4f(0.0, 2.78 * UNIT_, 7.46 * UNIT_, 3.3);
 const HATCH_: vec4f = vec4f(-2.35 * UNIT_, 2.3 * UNIT_, 2.23 * UNIT_, 3.2);
 // Its lamps: where each is, how strong. The hold's two and the four on its end walls; the pod room's two and the one on its pods; the cockpit's two; the passage's to its hatch; the strip

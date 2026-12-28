@@ -47,7 +47,7 @@ let in between trims of pale steel, steel by the ground, on the fore one, under 
 straight in and out, in two halves ("The hatch's wall", below). It is out only while it is open (the owner, 2026-12-27: "The door should actually extend out only when you open it, not alongside the wings retracting"): landed, it
 stays in its bay, shut, the bay open; opened, it slides out in 1.2 s, then its leaves part; shut, the other way about (`moves::goes`; "Three movements", below). Its floor is the passage's, the pod room's and the hold's: one, a step over the ground.
 
-*Its leaves* are gold and meet in an X at its shoulders' height: one either side of level slats, one over and one under of upright slats, set behind them. In the show (30:12.6 to 30:14.8) the top one and the bottom one
+*Its leaves* (every edge of each shut, or daylight comes in through one; a side one has a flange within, behind the bottom one's strips) are gold and meet in an X at its shoulders' height: one either side of level slats, one over and one under of upright slats, set behind them. In the show (30:12.6 to 30:14.8) the top one and the bottom one
 part down their middle and each half goes behind the side leaf by it; then those two draw aside into the housing. So do ours, in 1.2 s each: the bottom one's halves in four strips that slide one behind another, as no
 wall there is as thick as a half is wide. The show has a second door at the end of the passage, as an airlock's: ours has none yet.
 

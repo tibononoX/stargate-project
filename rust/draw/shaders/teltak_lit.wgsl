@@ -3,6 +3,14 @@
 // The light on the Tel'tak's surfaces (teltak.wgsl, teltak_room.wgsl), in and out: each as rough as it is and as much of a metal: what falls on it, and what it gives back of the lamps, of
 // the star, of the sky and of the room round it.
 
+// How much of the day falls on it: all, but for its hatch's outside seen from its rooms, past an edge of its leaves: as much as those have parted. (Shut, each edge stood in the
+// dark room as bright as the wood outside.)
+fn dayPast_() -> f32 {
+  let e: vec3f = shp.u_shipEye;
+  let within: bool = abs(e.x) < 2.75 && e.y > 1.9 && e.y < 5.0 && e.z > -4.4 && e.z < 9.0;
+  let d: vec3f = abs(v_hull - vec3f(-2.95, 3.1, HATCH_.z));
+  return select(1.0, smoothstep(0.35, 0.75, shp.u_door), within && d.x < 0.65 && d.y < 1.5 && d.z < 1.3);
+}
 // Its hull as the world lights it.
 fn hullLit_(s: Skin_) -> vec3f {
   let v: vec3f = normalize(shp.u_shipEye - v_world);
@@ -13,7 +21,7 @@ fn hullLit_(s: Skin_) -> vec3f {
   let give: vec3f = mirrors_(f0, rough, clamp(dot(s.n, v), 0.03, 1.0));
   let falls: vec3f = (open__ship(s.n) + wideShip_(s.n) + besideShip_(s.n)) * s.open + f.direct * max(dot(s.n, f.to), 0.0) * sunShip_ * s.lit + lamps_(s.n);
   let shines: vec3f = f.direct * lobe_(s.n, v, f.to, max(rough, 0.24)) * sunShip_ * s.lit * f0 + sky_ship(reflect(-v, s.n), 1.0) * s.open * give;
-  return seen__ship(c * (1.0 - 0.6 * s.metal) * falls + shines, 1.0);
+  return seen__ship((c * (1.0 - 0.6 * s.metal) * falls + shines) * dayPast_(), 1.0);
 }
 // The same inside: its lamps' light, the day's through its windshield and its open hatch, the star's where it falls in.
 fn roomed_(s: Skin_, n_in: vec3f, floor_: bool) -> vec3f {

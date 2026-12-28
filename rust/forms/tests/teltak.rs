@@ -355,6 +355,46 @@ fn shut_it_lets_light_in_by_its_windshield_alone() {
     }
     assert!(out.is_empty(), "{}: {:.2?}", out.len(), out.iter().step_by(1 + out.len() / 16).collect::<Vec<_>>());
 }
+/// Its hatch shut, one sees nothing through it from within, wherever one stands: by faces turned to one alone, as the card leaves out the others. A leaf whose edges were open let daylight in.
+#[test]
+fn its_shut_hatch_is_seen_through_nowhere() {
+    let j = make_teltak(1);
+    let parts: Vec<Moves> = (0..PARTS).map(Moves::Leaf).chain([Moves::Frame, Moves::Sleeve]).collect();
+    let mut all = whole(&j, &parts, LANDED);
+    all.extend(j.fore.chunks_exact(STRIDE).map(|c| [0, 1, 2].map(|k| f64::from(c[k]))));
+    let near = |t: &[[f64; 3]]| t.iter().any(|p| told(*p)[0] < -1.0 && (told(*p)[2] - MIDDLE).abs() < 1.4);
+    let all: Vec<[f64; 3]> = all.chunks_exact(3).filter(|t| near(t)).flatten().copied().collect();
+    let sub = |p: [f64; 3], q: [f64; 3]| [0, 1, 2].map(|k| p[k] - q[k]);
+    // (Its hull's own ends under its doorstep.)
+    let over = j.outside.chunks_exact(STRIDE).map(|c| told([0, 1, 2].map(|k| f64::from(c[k]))));
+    let over: Vec<_> = over.filter(|p| (-2.1..-1.85).contains(&p[0]) && (p[2] - MIDDLE).abs() < 0.56 && (-0.0045..0.3).contains(&(p[1] - FLOOR))).collect();
+    assert!(over.is_empty(), "over its doorstep: {over:.3?}");
+    let ring = doorway();
+    for eye in [[0.0, -0.49, 1.3], [0.0, -0.49, 0.7], [-1.1, -0.49, 2.0], [-1.0, -0.6, 0.35], [-1.4, -0.9, 1.1], [0.9, -0.49, 3.3]] {
+        let from = placed(eye);
+        // (Those turned to him.)
+        let faces: Vec<[f64; 3]> = all
+            .chunks_exact(3)
+            .filter(|t| {
+                let ([a, b], to) = ([sub(t[1], t[0]), sub(t[2], t[0])], sub(from, t[0]));
+                (0..3).map(|k| (a[(k + 1) % 3] * b[(k + 2) % 3] - a[(k + 2) % 3] * b[(k + 1) % 3]) * to[k]).sum::<f64>() > 0.0
+            })
+            .flatten()
+            .copied()
+            .collect();
+        let gone: Vec<_> = (0..160 * 34)
+            .map(|k| [-OUT, FLOOR + 0.02 + 0.052 * f64::from(k / 160), MIDDLE - 0.8 + 0.01 * f64::from(k % 160)])
+            .filter(|p| in_way(&ring, placed(*p)) && !between(&faces, from, placed([0, 1, 2].map(|k| p[k] + (p[k] - eye[k]) * 0.6))))
+            .collect();
+        assert!(gone.is_empty(), "from {eye:?}: {} ways out, {:.2?}", gone.len(), gone.iter().step_by(1 + gone.len() / 10).collect::<Vec<_>>());
+        // (Over its doorstep too, all along it.)
+        let step: Vec<_> = (0..260 * 9)
+            .map(|k| [-1.90 - 0.003 * f64::from(k % 260), FLOOR, MIDDLE - 0.48 + 0.12 * f64::from(k / 260)])
+            .filter(|p| !between(&faces, from, placed([0, 1, 2].map(|k| p[k] + (p[k] - eye[k]) * 0.6))))
+            .collect();
+        assert!(step.is_empty(), "from {eye:?}: {} ways out over its doorstep, {:.3?}", step.len(), step.iter().step_by(1 + step.len() / 14).collect::<Vec<_>>());
+    }
+}
 /// Its rooms as the owner has them (2026-12-27): their door in the middle, one side the other's mirror; one stands in its cockpit with the windshield's foot at the waist and room over
 /// one's head; its hold and its pod room as wide as the hull leaves them.
 #[test]
@@ -714,6 +754,7 @@ fn its_lamps_are_told_where_it_has_them() {
         },
         0.25,
     );
+    assert!(told.contains(&format!("STEP_: f32 = ({STEP:.2} + 1.15) * UNIT_;")), "its floors' step");
     near(&numbers("HATCH_: vec4f = vec4f("), placed([-(WIDE + OUT) / 2.0, -1.0, MIDDLE]), 0.02);
     // (Of each of its red balls, lit as such: the middle of all its corners.)
     let j = make_teltak(0);
