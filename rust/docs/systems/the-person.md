@@ -31,14 +31,21 @@ The person one plays, as Play in 3D has him (or her: `?who=woman`): the model re
 - `sim/src/person/feet.rs`
 - `sim/src/person/feet/swing.rs`
 - `sim/src/person/footing.rs`
-- `sim/src/person/gestures.rs`
 - `sim/src/person/holds.rs`
+- `sim/src/person/over/mod.rs`
+- `sim/src/person/over/leans.rs`
+- `sim/src/person/over/gazes.rs`
+- `sim/src/person/over/sinks.rs`
+- `sim/src/person/over/gestures.rs`
+- `sim/src/person/over/springs.rs`
+- `sim/src/foot/acts/mod.rs`, `sim/src/foot/acts/jump.rs`: what he does over walking, running and crouching
+- `sim/src/used.rs`, `desk/src/using.rs`: what there is to use round him
+- `sim/src/kit.rs`: what he carries
 - `sim/src/person/motion.rs`
 - `sim/src/person/motion/read.rs`
 - `sim/src/person/recorded.rs`
 - `sim/src/person/recorded/body.rs`
 - `sim/src/person/recorded/eases.rs`
-- `sim/src/person/springs.rs`
 - `sim/src/person/style.rs`
 - `sim/src/person/told.rs`
 - `sim/tests/person_moves.rs`
@@ -53,9 +60,9 @@ The person one plays, as Play in 3D has him (or her: `?who=woman`): the model re
 - `desk/tests/person/aboard.rs`
 - `desk/tests/person/cost.rs`
 
-**Door**: `forms::person`: `FIGURES`, `pack::unpacked`, `model::{read_model, model_of, Model, BUFFER, STRIDE, MOST_JOINTS}`, `skin::{skin_of, skin_into, Skinning, carried}`, `pose::{posed, Posed, Hold, Arm, Grip, FootAt}`, `skeleton::{BONES, bone, parent, bone_of}`, `math`; `sim::person`: `motion::{motion_of, Motion}`, `style`, `holds::{MAN, WOMAN, manner_of}`, `recorded::JOGS`, `body::{walker_at, walker_again, walked, shifted, driven, point_of, Walker, Who}`, `told::{Room, By, Use, Seen, shown, person, Step}`; `draw::person`: `put`, `BLOCK`, `JOINTS`, `Scene::person_put`, `person_has`, `person_told`, `person_cast` (onto one of the suns' maps); `desk::personed`: `Reading` (another, read beside the frames: `new`, `there`), `Personed` (`new` (of a `Figure`), `who`, `eyes` (how high over the feet, standing), `takes_over` (put where another stood), `drive`, `walk`, `head` (on the chart), `own_head` (where he is reckoned, aboard the jumper: [play](play.md)), `footing`, `outline` (his limbs in the plane of a gate's water: [through the gate's water](through-the-water.md)), `left` (where a foot that has just left the ground had stood, its boot at its flattest as drawn: its print, [play](play.md)' `tracks`), `stood`, `sat`, `beat`, `triangles`).
+**Door**: `forms::person`: `FIGURES`, `pack::unpacked`, `model::{read_model, model_of, Model, BUFFER, STRIDE, MOST_JOINTS}`, `skin::{skin_of, skin_into, Skinning, carried}`, `pose::{posed, Posed, Hold, Arm, Grip, FootAt}`, `skeleton::{BONES, bone, parent, bone_of}`, `math`; `sim::person`: `motion::{motion_of, Motion}`, `style`, `holds::{MAN, WOMAN, manner_of}`, `recorded::JOGS`, `body::{walker_at, walker_again, walked, shifted, driven, point_of, Walker, Who}`, `told::{Room, By, Use, Seen, shown, person, Step}`; `sim::used` (`Event`, `Entry`, `chosen`), `Flown::to_use`, `Flown::use_says` (the hint's words): what there is to use; `sim::kit` (`Kit` (`on`, `put`, `asked`), `Thing` (`worn`), `Carried`, `THINGS`): what he carries; `draw::person`: `put`, `BLOCK`, `JOINTS`, `Scene::person_put`, `person_has`, `person_told`, `person_cast` (onto one of the suns' maps); `desk::personed`: `Reading` (another, read beside the frames: `new`, `there`), `Personed` (`new` (of a `Figure`), `who`, `eyes` (how high over the feet, standing), `takes_over` (put where another stood), `drive`, `walk`, `head` (on the chart), `own_head` (where he is reckoned, aboard the jumper: [play](play.md)), `footing`, `outline` (his limbs in the plane of a gate's water: [through the gate's water](through-the-water.md)), `left` (where a foot that has just left the ground had stood, its boot at its flattest as drawn: its print, [play](play.md)' `tracks`), `stood`, `sat`, `beat`, `triangles`).
 
-Door sum: `c80eb608`
+Door sum: `0f1c1b47`
 
 ## In and out
 
@@ -66,6 +73,12 @@ In: a figure's two files (its model, its recorded motion: bytes; the program has
 A frame as today's: the mover the rules move is first `driven` by the body (a push, a carry), then the body is `walked` after it: the recording whose legs are most like his now and whose way ahead is most like what is asked goes on from there, a little faster or slower; a foot on the ground stays; from one way of moving to another what differs is eased out. The skin is made from the pose, from a far origin if he is drawn from one. His draws today: his own shadow's picture, the depths that hide the kawoosh and the gate's lights, and the view (not through his own eyes). Here his program (translated, block `prs`) is drawn among the things, so what is nearer hides him and he hides the kawoosh behind him as the rest does; his shadow goes into the sun's near map as the gate's; his own shadow picture and the gate lights' depth are not used. The program walks him with the rules (`desk::walking`): the rules' mover first driven by his legs, then moved, then his body walked after it. His light within a ship is that ship's: `Aboard` (none, the jumper, [the Tel'tak](the-teltak.md)), told as `u_there` 1, 2, 3.
 
 ## What is modular
+
+**Four lists hold what he does, uses, carries and shows** (the frame of [the person made anew](../../../docs/rust-plan/30-the-person/06-the-parts.md), 2026-12-28); to add to each:
+- **A move** (`sim::foot::acts`): a file with its rule, `fn(&Now, Acting) -> Acting` (when it begins, what it makes of him, when it is over), and its line in `ACTS`. Tried in that order each step, after he is moved over the ground, before the ground takes him. The jump is the only one today.
+- **A thing to use** (`sim::used`): its `Event`, its `Entry` (what the hint says, how far from his eyes) where `Flown::to_use` gathers them (`desk/src/using.rs`), and what the event does, done by who made the entry. A press is for one thing, the nearest looked at; what is only within reach comes after. Today the parts of the ship at hand, any craft's (`Boarding::to_use`, `uses`), and the DHD, whose press is worked out by `dhd_hand.rs` and which shows no hint.
+- **A thing carried** (`sim::kit`): its `Thing` and its line in `THINGS` (what asks for it, where it is worn); what it does reads `Flown.kit`. The flashlight is the only one today.
+- **Something his body shows** (`sim::person::over`): a function `fn(&mut Frame, Hold) -> Hold` in a file, and its line in `OVER`, in the order they are laid: leaning, looking, sinking as he lands, then his hands' gestures, which reach for places on him. The springs come last of all, on his bones. Walking and running as recorded, he has the springs alone.
 
 Another figure: its two files and its line in `FIGURES`, a manner in `holds`. **Whom one plays** (Esc, Options, Game, "You play"; `ui::settings::Person`, the man at first): `desk/src/personed.rs` has a line for each, `HIM` and `HER` (`Made`: the model's file, the recorded motion's, the manner, the eyes' height, his 1.68 m, hers 1.57); picked while one plays, the other is read beside the frames (`Reading`, 0.03 s) and stands where the first stood, or sits in the same seat (`Walking::plays`, `Flown::person_comes`). Whatever needs the eyes' height asks `Walking::eyes()`. **The cameras on foot** are `sim::rig` ([play](play.md)): the first view is `View::Eyes` in `Walking::default` (`desk/src/walking.rs`; `View::Far` there starts it far back); V goes through `View::ALL` (near, middle, far, eyes: `desk/src/controls.rs`, `beats.rs`); set on foot anew (`Flown::walk`), the view is the first again.
 
