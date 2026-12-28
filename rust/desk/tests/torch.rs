@@ -31,23 +31,23 @@ fn the_headlight_and_the_flashlight() {
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
         *f.torch.told()
     };
-    assert!(!f.head_lit() && !f.ship.as_ref().unwrap().flying.ship.on);
+    assert!(!f.head_lit(f.craft()) && !f.ship.as_ref().unwrap().flying.ship.on);
     let n = frame(&mut f, Asked { does: LIGHTS, ..sat });
     let b = f.ship.as_ref().unwrap().flying.ship;
     let ahead = forms::jumper::told::out_of_ship(&forms::jumper::told::Parked { at: [0.0; 3], turn: sim::ship::matrix_of(b.q) }, [0.0, 0.0, 1.0]);
     let (to, off) = ([n[4], n[5], n[6]].map(f64::from), f64::from(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt());
-    assert!(f.head_lit() && n[7] == 600.0 && n[8] > 0.0, "its headlight: {n:?}");
+    assert!(f.head_lit(f.craft()) && n[7] == 600.0 && n[8] > 0.0, "its headlight: {n:?}");
     assert!(off < 4.0 && (0..3).map(|k| to[k] * ahead[k]).sum::<f64>() > 0.95 && to[1] < 0.0, "its lens {off:.2} m from the eye, its beam {to:?}, ahead {ahead:?}");
     for on in [true, false] {
         frame(&mut f, Asked { does: ENGINE, ..sat });
-        assert!(f.head_lit() && f.ship.as_ref().unwrap().flying.ship.on == on, "its engine on or off, its headlight as it was");
+        assert!(f.head_lit(f.craft()) && f.ship.as_ref().unwrap().flying.ship.on == on, "its engine on or off, its headlight as it was");
     }
     f.seated = false;
     for _ in 0..600 {
         f.step(&sat);
     }
     let n = frame(&mut f, sat);
-    assert!(!f.power.on && !f.head_lit() && n == [0.0; 20], "out with its power: {n:?}");
+    assert!(!f.power.on && !f.head_lit(f.craft()) && n == [0.0; 20], "out with its power: {n:?}");
     let n = frame(&mut f, Asked { does: TORCH, ..sat });
     assert!(n[7] == 200.0 && n[8] > 0.0, "his flashlight: {n:?}");
     let n = frame(&mut f, Asked { does: TORCH, ..sat });

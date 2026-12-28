@@ -5,7 +5,10 @@ use std::time::{Duration, Instant};
 use base::jobs::{Need, Pool};
 use base::table::Id;
 use world::map::crew::Crew;
-use world::worlds::{Eye, Ground, Here, Placed, Stand, Which, World, Worlds};
+use world::map::ways::{aside, way_face};
+use world::other_world::way_on_planet;
+use world::tiles::{LEVELS, level_size};
+use world::worlds::{Eye, Facts, Ground, Here, Placed, Stand, Which, World, Worlds};
 
 /// Beats, till it is so; a minute at most.
 fn until(worlds: &mut Worlds, eyes: &[(Id<World>, Eye)], pool: &Pool, mut so: impl FnMut(&Worlds) -> bool) {
@@ -148,19 +151,83 @@ fn a_smallest_lake_s_bank_is_no_row_of_teeth() {
 /// one, and a slope's stones ended there in an edge drawn with a ruler (ticket 170). On the mean along that line, so that its bumps are none of it.
 #[test]
 fn no_fold_runs_along_its_map_s_cells() {
+    // (That line there: 22 m west of the middle, leaning by one to the west for 7.9 south.)
+    let along = slopes_across([1.3365, 48.826], 2.5, (-22.5, 0.127), 10.0);
+    assert!(along.windows(3).all(|s| (s[0] - s[2]).abs() < 0.1), "a fold: {along:?}");
+}
+/// Nor along any line of its cells on steep land, a tile's edge or not: its slope turned there more than half way between two lines, as its tiles' edges were read straight
+/// and its spurs' height over their streams everywhere, and a bog and a slope's bare rock ended there as by a ruler (34.0162 S, 120.0636 E, by such an edge: ticket 186).
+#[test]
+fn no_crease_runs_along_any_line_of_its_cells() {
+    const SIDE: usize = 251;
+    const STEP: f64 = 8.0;
+    let (at, pool) = ([-34.0162, 120.0636], Pool::for_this_computer());
+    let all = far_from_its_gate(at, SIDE as i32, STEP, &pool);
+    let radius = Facts::new(Which::gate(3000)).expect("a world").body.radius_km;
+    let per = radius * 1000.0 * std::f64::consts::PI / 180.0;
+    // (Where in the finest level's cells a point of the grid is, the middle of one a whole number.)
+    let cell = |i: usize, j: usize| {
+        let [x, y] = [i, j].map(|v| (v as f64 - (SIDE / 2) as f64) * STEP / per);
+        let (_, s, t) = way_face(aside(way_on_planet(3000, at[0] - y, at[1] + x / at[0].to_radians().cos()), radius));
+        [s, t].map(|v| v * f64::from(level_size(LEVELS)) - 0.5)
+    };
+    // (How much its slope square to such lines turns over a quarter of a cell, on the mean along each cell of each line: those `off` cells from its cells' middles.)
+    let turns = |off: f64| {
+        let mut sums = std::collections::HashMap::<(usize, i64, i64), [[f64; 2]; 2]>::new();
+        for (i, j) in (1..SIDE - 1).flat_map(|i| (1..SIDE - 1).map(move |j| (i, j))) {
+            let (c, k) = (cell(i, j), j * SIDE + i);
+            let (e, s) = (cell(i + 1, j), cell(i, j + 1));
+            for a in 0..2 {
+                let way = [e[a] - c[a], s[a] - c[a]];
+                let past = c[a] - off - (c[a] - off).round();
+                if past.abs() < 0.125 {
+                    let rise = (all[k + 1].bed - all[k - 1].bed) * way[0] + (all[k + SIDE].bed - all[k - SIDE].bed) * way[1];
+                    let sum = &mut sums.entry((a, (c[a] - off).round() as i64, c[1 - a].floor() as i64)).or_default()[usize::from(past > 0.0)];
+                    *sum = [sum[0] + rise / (2.0 * STEP * way[0].hypot(way[1])), sum[1] + 1.0];
+                }
+            }
+        }
+        let whole: Vec<f64> = sums.values().filter(|s| s[0][1] > 150.0 && s[1][1] > 150.0).map(|s| (s[1][0] / s[1][1] - s[0][0] / s[0][1]).abs()).collect();
+        (whole.iter().sum::<f64>() / whole.len() as f64, whole.len())
+    };
+    let ((on, many), (between, _)) = (turns(0.0), turns(0.5));
+    println!("its slope turns by {on:.4} over {many} cells of its lines, by {between:.4} half way between them");
+    assert!(many > 20 && on < 1.2 * between, "creased: {on:.4} against {between:.4}, {many} cells");
+}
+/// The slope across a line through a place, on the mean along 100 steps of `step` m of it, every `apart` m from 6 before it to 2 past it (`line`: how far east of the
+/// place it runs, m, and how far it leans west, m a m south).
+fn slopes_across(at: [f64; 2], step: f64, (east, leans): (f64, f64), apart: f64) -> Vec<f64> {
     const SIDE: usize = 160;
-    const STEP: f64 = 2.5;
-    let all = far_from_its_gate([1.3365, 48.826], SIDE as i32, STEP, &Pool::for_this_computer());
-    // (That line there, points from the grid's middle: it leans by one to the west for 7.9 south.)
+    let all = far_from_its_gate(at, SIDE as i32, step, &Pool::for_this_computer());
     let slope = |from: f64| {
         let rows = (30..130).map(|j| {
-            let line = SIDE as f64 / 2.0 - 9.0 - (j as f64 - SIDE as f64 / 2.0) * 0.127;
-            let i = (line + from / STEP).round() as usize;
-            (all[j * SIDE + i + 4].bed - all[j * SIDE + i - 4].bed) / (8.0 * STEP)
+            let line = SIDE as f64 / 2.0 + east / step - (j as f64 - SIDE as f64 / 2.0) * leans;
+            let i = (line + from / step).round() as usize;
+            (all[j * SIDE + i + 4].bed - all[j * SIDE + i - 4].bed) / (8.0 * step)
         });
         rows.sum::<f64>() / 100.0
     };
-    let along: Vec<f64> = (-6..=2).map(|k| (slope(f64::from(k) * 10.0) * 1000.0).round() / 1000.0).collect();
-    println!("its slope across it, every 10 m: {along:?}");
-    assert!(along.windows(3).all(|s| (s[0] - s[2]).abs() < 0.1), "a fold: {along:?}");
+    let along: Vec<f64> = (-6..=2).map(|k| (slope(f64::from(k) * apart) * 1000.0).round() / 1000.0).collect();
+    println!("its slope across it, every {apart} m: {along:?}");
+    along
+}
+
+/// Nor round a lake, past its bank: the smooth snow of a valley by one showed its map's cells as a quilt from 1 km up (world 3000, ticket 199). How much its slope turns within
+/// 24 m, wherever all of that stands 20 m over the lake: 0.0626 at one place in two hundred by straight lines from cell to cell.
+#[test]
+fn no_quilt_lies_on_the_snow_by_a_lake() {
+    const SIDE: usize = 250;
+    const STEP: f64 = 12.0;
+    let all = far_from_its_gate([-49.79236, -56.23714], SIDE as i32, STEP, &Pool::for_this_computer());
+    let stands = |k: usize| all[k].water < -20.0;
+    let mut turns: Vec<f64> = (0..SIDE * SIDE)
+        .flat_map(|k| [(k, 1), (k, SIDE)])
+        .filter(|(k, by)| (by * 2 + k % SIDE < SIDE || *by > 1) && k + 2 * by < SIDE * SIDE && [0, 1, 2].iter().all(|n| stands(k + n * by)))
+        .map(|(k, by)| (all[k].bed + all[k + 2 * by].bed - 2.0 * all[k + by].bed).abs() / STEP)
+        .collect();
+    turns.sort_by(f64::total_cmp);
+    let at = |q: f64| turns.get((q * turns.len() as f64) as usize).copied().unwrap_or(f64::NAN);
+    println!("over {} of it: its slope turns by {:.4} at the half, {:.4} at one place in a hundred, {:.4} in two hundred", turns.len(), at(0.5), at(0.99), at(0.995));
+    assert!(turns.len() > 20_000, "no land by a lake there: {}", turns.len());
+    assert!(at(0.99) < 0.02, "a quilt: {:.4}", at(0.99));
 }

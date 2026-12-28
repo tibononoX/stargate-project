@@ -2,7 +2,9 @@
 //! owner, 2026-12-23: "Build them in the game, and respect closely the mockups"): the mockup's own picture, 1,584 by 861 points, pinned to the glass as
 //! the rail is. A point of it is where the mockup has it as the pilot sits still; as the seat's view leans, or one's head turns, it goes with the glass's
 //! edge. From the co-pilot's seat the picture is turned about, right for left.
+use super::light::Light;
 use crate::hud::{Lens, POINTS, Pane};
+use crate::hud_lens::inverse;
 use crate::hud_edge::Rail;
 
 /// The mockup's picture, points; where the rail's corner is on it.
@@ -167,13 +169,31 @@ pub struct Sheet<'a> {
     pub sill: f64,
     /// On the window itself, the jumper seen from outside.
     pub flat: bool,
+    /// It is no glass, but a sheet of light that stands in the cockpit.
+    light: Option<Light>,
 }
+/// Where a ship's nose is on the sheet laid about it (`Sheet::ahead`).
+pub const AHEAD: [f64; 2] = [792.0, 430.0];
 impl<'a> Sheet<'a> {
     /// On the window itself, a point so many of its pixels: over the middle of its foot.
     pub fn flat(lens: &'a Lens, unit: f64) -> Sheet<'a> {
         let k = unit * POINTS / lens.focal;
         let off = [0.0, 0.5 * (lens.size[1] / unit - PICTURE[1])];
-        Sheet { lens, to: [[k, 0.0, 0.0], [0.0, k, 0.0], [0.0, 0.0, 1.0]], off, side: 1.0, bend: [0.0; 19], sill: 0.0, flat: true }
+        Sheet { lens, to: [[k, 0.0, 0.0], [0.0, k, 0.0], [0.0, 0.0, 1.0]], off, side: 1.0, bend: [0.0; 19], sill: 0.0, flat: true, light: None }
+    }
+    /// A sheet of light in the cockpit.
+    pub fn standing(lens: &'a Lens, light: Light) -> Sheet<'a> {
+        Sheet { light: Some(light), flat: false, ..Sheet::flat(lens, 1.0) }
+    }
+    /// All about a ship's nose, as far off as the sky: its ways to its right, up and to its nose as the eye has them; as many points a radian as a sheet of light has.
+    pub fn ahead(lens: &'a Lens, [right, up, nose]: [[f64; 3]; 3]) -> Sheet<'a> {
+        let k = POINTS / super::light::POINTS;
+        let off = [0.5 * PICTURE[0] - AHEAD[0], 0.5 * PICTURE[1] - AHEAD[1]];
+        Sheet { to: [right.map(|c| c * k), up.map(|c| c * k), nose], off, flat: false, ..Sheet::flat(lens, 1.0) }
+    }
+    /// Whether it stands in the cockpit: what is laid on it leans with it, its words too.
+    pub fn stands(&self) -> bool {
+        self.light.is_some()
     }
     /// How far a display is moved there, points.
     pub fn moves(&self, k: super::hand::Icon) -> [f64; 2] {
@@ -182,23 +202,41 @@ impl<'a> Sheet<'a> {
     pub fn of(rest: &Rest, lens: &'a Lens, rim: &Pane) -> Sheet<'a> {
         let now = [rim.origin, rim.across, rim.up];
         let to = [0, 1, 2].map(|c| [0, 1, 2].map(|r| (0..3).map(|k| now[k][r] * rest.back[c][k]).sum()));
-        Sheet { lens, to, off: rest.off, side: rest.side, bend: rest.bend, sill: rest.sill, flat: false }
+        Sheet { lens, to, off: rest.off, side: rest.side, bend: rest.bend, sill: rest.sill, flat: false, light: None }
     }
     /// The window, px.
     pub fn size(&self) -> [f64; 2] {
         self.lens.size
     }
+    /// Which point of the picture the cursor is on, at that place of the window as it is seen (px).
+    pub fn under(&self, w: [f64; 2]) -> Option<[f64; 2]> {
+        self.lens.from_window(w).and_then(|w| self.point(w))
+    }
     /// Where a point of the mockup's picture is on the window, px; none, behind the eye.
     pub fn on(&self, [x, y]: [f64; 2]) -> Option<[f64; 2]> {
+        if let Some(l) = &self.light {
+            return l.on(self.lens, [x, y]);
+        }
         let x = x + bent(&self.bend, [x, y]);
         let x = if self.side > 0.0 { x } else { PICTURE[0] - x };
         let d = [(x + self.off[0] - 0.5 * PICTURE[0]) / POINTS, (0.5 * PICTURE[1] - y - self.off[1]) / POINTS, 1.0];
         self.lens.on_window([0, 1, 2].map(|r| (0..3).map(|c| self.to[c][r] * d[c]).sum()))
     }
+    /// Whether any of a box of the picture (left, top, right, bottom) is in the window: none, one's head turned from it.
+    pub fn sees(&self, [x0, y0, x1, y1]: [f64; 4]) -> bool {
+        let mut all = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+        for p in [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] {
+            let Some([x, y]) = self.on(p) else { return false };
+            all = [all[0].min(x), all[1].min(y), all[2].max(x), all[3].max(y)];
+        }
+        all[2] > 0.0 && all[3] > 0.0 && all[0] < self.lens.size[0] && all[1] < self.lens.size[1]
+    }
     /// And back: which point of the picture is at a place of the window (px); none, not on it.
     pub fn point(&self, w: [f64; 2]) -> Option<[f64; 2]> {
-        let l = self.lens;
-        let d = [(w[0] - 0.5 * l.size[0]) / l.focal, (0.5 * l.size[1] - w[1]) / l.focal, 1.0];
+        if let Some(l) = &self.light {
+            return l.point(self.lens, w);
+        }
+        let d = self.lens.at(w);
         let back = inverse(self.to);
         let e: [f64; 3] = [0, 1, 2].map(|r| (0..3).map(|c| back[c][r] * d[c]).sum());
         (e[2] > 1e-6).then(|| {
@@ -209,15 +247,6 @@ impl<'a> Sheet<'a> {
             [x, y]
         })
     }
-}
-
-/// The inverse of three columns, by columns.
-fn inverse([a, b, c]: [[f64; 3]; 3]) -> [[f64; 3]; 3] {
-    let cross = |u: [f64; 3], v: [f64; 3]| [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-    let [bc, ca, ab] = [cross(b, c), cross(c, a), cross(a, b)];
-    let det = a[0] * bc[0] + a[1] * bc[1] + a[2] * bc[2];
-    let det = if det.abs() < 1e-12 { 1e-12 } else { det };
-    [0, 1, 2].map(|k| [bc[k] / det, ca[k] / det, ab[k] / det])
 }
 
 #[cfg(test)]

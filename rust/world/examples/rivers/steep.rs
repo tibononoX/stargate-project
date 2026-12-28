@@ -133,6 +133,38 @@ pub fn counted(p: &Placed, seed: u32, threads: usize, many: usize) -> Counted {
     all.into_inner().unwrap_or_default()
 }
 
+/// Brooks and rivers of its warm open land (some rain, no wood), to stand a test or a picture by: their middles, which way each runs, so many of each.
+pub fn open_told(p: &Placed, seed: u32, name: fn(u32, V3) -> String) {
+    /// Told so many of each; what each is: half as wide, m, how steep, m a m.
+    const TOLD: usize = 8;
+    const ASKED: [(&str, [f32; 2], [f32; 2]); 2] = [("brooks", [2.0, 3.2], [0.018, 0.035]), ("rivers", [12.0, 25.0], [0.0, 0.008])];
+    let (map, size) = (&p.mapped.map, p.mapped.map.size);
+    let at = |k: usize| (k as f64 + 0.5) / size as f64;
+    let open = |c: usize| (20.0..2500.0).contains(&map.cells[4 * c]) && map.cells[4 * c + 1] > 20.0 && (0.45..0.9).contains(&map.cells[4 * c + 2]) && map.water[4 * c + 2] > 0.3;
+    let mut w = Walker::of(p);
+    let mut found = [0; ASKED.len()];
+    for c in (0..6 * size * size).filter(|c| open(*c)) {
+        let start = face_way(c / size / size, at(c % size), at(c / size % size));
+        let ([u, _], mut here) = (ways_at(start), [false; ASKED.len()]);
+        for (i, j) in (-30..=30).flat_map(|i| (-30..=30).map(move |j| (i, j))) {
+            let to = moved(start, u, [f64::from(i) * APART, f64::from(j) * APART], w.radius);
+            let Some(r) = w.runs(to).filter(|r| r.off.abs() - r.half < NEAR) else { continue };
+            for (k, (what, half, fall)) in ASKED.iter().enumerate() {
+                // (One of each a cell of the map.)
+                if here[k] || found[k] >= TOLD || !(half[0]..half[1]).contains(&r.half) || !(fall[0]..fall[1]).contains(&r.fall) {
+                    continue;
+                }
+                let Some(f) = middle_of(&mut w, seed, to).filter(|f| (half[0]..half[1]).contains(&f.runs.half) && (fall[0]..fall[1]).contains(&f.runs.fall)) else { continue };
+                (here[k], found[k]) = (true, found[k] + 1);
+                println!("{what}: {}, half as wide {:.1} m, {:.0} m a km, {:.1} m a second, down it {:.0}", name(seed, f.at), f.runs.half, 1000.0 * f.runs.fall, f.runs.speed, f.down);
+            }
+        }
+        if found.iter().all(|n| *n >= TOLD) {
+            break;
+        }
+    }
+}
+
 pub fn told(p: &Placed, seed: u32, threads: usize, many: usize, name: fn(u32, V3) -> String) {
     let Counted { places, counts, mut found, lower, mut leans } = counted(p, seed, threads, many);
     for (k, off) in OFF.iter().enumerate() {

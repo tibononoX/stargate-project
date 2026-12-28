@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls, falls/leaves, made/blocks, made/cover, made/ground, made/inputs
+//! uses: falls, falls/leaves, made/blocks, made/cover, made/ground, made/inputs, wood_ends
 
 var<private> v_k: vec3f;
 
@@ -42,7 +42,10 @@ fn steepOn(n: vec3f, to: vec3f) -> f32 {
 // A wood's crowns together, seen that way (to the eye), the sun that way: how much of what is seen of them it reaches.
 fn crownsLit(n: vec3f, thick: f32, eye: vec3f, sun: vec3f) -> f32 {
   let k: f32 = 1.0 / max(thick, 0.02);
-  return 1.0 - exp(-k * steepOn(n, sun) * length(vec2f(2.1, 1.15 / max(0.02, k * steepOn(n, eye)))));
+  let up: f32 = steepOn(n, eye);
+  let above: f32 = 1.0 - exp(-k * steepOn(n, sun) * length(vec2f(2.1, 1.15 / max(0.02, k * up))));
+  // (Seen along the woods, as its trees drawn by groups are lit, which it goes on from: at a low sun it was twice as light as they are, 2026-12-28.)
+  return mix(woodLit_(steepOn(n, sun), thick), above, smoothstep(0.1, 0.6, up));
 }
 
 fn crownTone(g: i32) -> vec4f {
@@ -154,7 +157,7 @@ fn woodGaps(full: f32, up: f32, hides: f32) -> f32 {
 }
 
 fn crownsShown(full: f32, up: f32, off: f32) -> f32 {
-  let gone: f32 = select(1.0, smoothstep(0.84, 1.0, off / fr.u_treesTo), fr.u_treesTo > 0.0);
+  let gone: f32 = select(1.0, woodEnds_(off, fr.u_treesTo), fr.u_treesTo > 0.0);
   let all_: f32 = woodGaps(full, up, 0.95);
   var t1_: f32;
   if (gone >= 1.0) {

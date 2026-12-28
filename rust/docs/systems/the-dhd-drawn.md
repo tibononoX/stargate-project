@@ -10,6 +10,7 @@ The DHD where it stands beside its gate, drawn as today's Play in 3D draws it (`
 - `draw/src/dhd.rs`
 - `draw/shaders/dhd.wgsl`
 - `draw/shaders/pass/dhd_corners.wgsl`
+- `draw/shaders/pass/dhd_early.wgsl`
 - `draw/shaders/pass/dhd.wgsl`
 - `draw/shaders/pass/dhdshade_corners.wgsl`
 - `desk/src/dhded.rs`

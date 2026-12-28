@@ -1,6 +1,6 @@
 //! A character's body in motion (today's `lib/character/anim/body.ts`): from where the rules put him (`foot`) to where every bone of his model
-//! is. His feet step (`feet`), his hips go with them, his trunk and arms too (`holds`), his hands find something to do (`gestures`), his pack
-//! and her hair swing (`springs`); landings, leans, breath and tiredness over it all; what he does that is heard or leaves a trace comes out as
+//! is. His feet step (`feet`), his hips go with them, his trunk and arms too (`holds`); over it all what `over` has
+//! (landings, leans, breath, where he looks, what his hands find to do, his pack and her hair that swing); what he does that is heard or leaves a trace comes out as
 //! cues (`Did`). Pure: the same moves give the same poses.
 //! As Play in 3D asks for him: never climbing (its rules give him no act: today's `acts.ts` is not here), nothing told of the weather, of what
 //! he looks at or of reduced motion (today's `scene`, `still`), nothing built to step on but in the ground's height (today's `solids`). His
@@ -8,14 +8,14 @@
 mod finish;
 mod holds;
 mod played;
-mod steps;
+pub(super) mod steps;
 
 use super::feet::{Foot, Him, Land, even_at, foot_at_home};
 use super::footing::Footing;
 use super::holds::{Manner, easy_hold};
 use super::motion::Motion;
 use super::recorded::{Ease, Going, Jogs, Recorded};
-use super::springs::{Room, Swings, swing_on};
+use super::over::springs::{Room, Swings, swing_on};
 use crate::foot::{Ground, Mover};
 use forms::person::math::{Eased, V3, add, eased, scale, sub};
 use forms::person::model::Model;

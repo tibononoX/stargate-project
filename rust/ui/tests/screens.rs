@@ -1,6 +1,6 @@
 use sim::binds::{Key, Press};
 use ui::controls::{self, Bound, Controls, Slot};
-use ui::settings::{Level, Settings, Units};
+use ui::settings::{Level, Person, Settings, Units};
 use ui::stored::Stored;
 use ui::{Here, Input, Page, Screens, Shown};
 
@@ -17,7 +17,7 @@ fn idle(s: &mut Screens, t: f64) -> (usize, ui::Asked) {
 #[test]
 fn settings_are_written_and_read_again() {
     let mut s = Settings::default();
-    s.game.units = Units::Feet;
+    (s.game.units, s.game.person) = (Units::Feet, Person::Woman);
     s.graphics.at(Level::Low);
     s.sound.kinds[2] = 0.25;
     let mut c = s.controls.controls();
@@ -32,7 +32,7 @@ fn settings_are_written_and_read_again() {
     assert_eq!(Settings::read(r#"{"game":{"wide":400}}"#).game.wide, ui::settings::WIDES[1]);
     // (A file from when a player could hold the worlds' clock: that forgotten, the rest kept.)
     let old = Settings::read(r#"{"game":{"clock":"Held","wide":70,"units":"Feet"},"sound":{"whole":0.5}}"#);
-    assert_eq!((old.game.wide, old.game.units, old.sound.whole), (70.0, Units::Feet, 0.5));
+    assert_eq!((old.game.wide, old.game.units, old.sound.whole, old.game.person), (70.0, Units::Feet, 0.5, Person::Man));
     assert!(!old.written().contains("clock"));
 }
 

@@ -243,7 +243,7 @@ impl Flown {
     }
     /// Over to the world made ahead (`to`, among the bodies of the sky left; none: one of another system, through a gate): its sky, its land and its scene this one's from now on.
     pub(crate) fn over_to(&mut self, card: &Card, pool: &Pool, scene: &mut Scene, ahead: Ahead, to: Option<&space::Body>) -> Result<(), String> {
-        let began = Instant::now();
+        let (began, left_on) = (Instant::now(), (self.over.place().mapped.facts.which, self.over.radius()));
         let Ahead { id, world, mut over, scene: mut next, forest, season, clouded, .. } = ahead;
         // (Drawn beside till now, its colour and its depth alone: whole from now on, smoothed on from what was seen.)
         next.take_over(&card.device, &card.queue, scene)?;
@@ -312,11 +312,8 @@ impl Flown {
             self.over.light.galaxy = Some(g.clone());
         }
         // (Aboard the jumper that is taken, one stands or sits in it as one did.)
-        let aboard = to.is_some() && self.walking.is_aboard();
-        let looked = self.at;
-        if !aboard {
-            self.walking.anew();
-        }
+        let goes = to.is_some() || self.trip.flown();
+        let (aboard, looked) = (self.left_it(left_on, goes), self.at);
         // (Its hour told as it is now, for where its sky's bodies are; then the jumper where it is from its middle.)
         let size = scene.size();
         let view = View { walks: false, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
@@ -341,5 +338,16 @@ impl Flown {
         self.others.gone += 1;
         println!("over to {:?}, in {:.1} ms", self.over.place().mapped.facts.which.body, began.elapsed().as_secs_f64() * 1000.0);
         Ok(())
+    }
+    /// That world left (which, its radius): its ships stay there, but the one one is taken in (`goes`): whether one stands or sits in it still.
+    fn left_it(&mut self, (which, radius): (Which, f64), goes: bool) -> bool {
+        let aboard = goes && self.walking.is_aboard();
+        if which != self.over.place().mapped.facts.which {
+            self.ships_left(which, radius, goes);
+        }
+        if !aboard {
+            self.walking.anew();
+        }
+        aboard
     }
 }

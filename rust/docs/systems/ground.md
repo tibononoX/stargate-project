@@ -14,6 +14,7 @@ The land at a place: how high it stands, the water on it, its climate there, wha
 - `world/rules/mossed.wgsl`
 - `world/rules/stains.wgsl`
 - `world/rules/shed.wgsl`
+- `world/rules/wood_ends.wgsl`
 - `world/rules/ice.wgsl`
 - `world/tests/soils.rs`
 - `world/src/patch/mod.rs`

@@ -26,11 +26,17 @@ pub struct Block {
     pub marks: u32,
     pub outline: u32,
     pub over_land: f32,
-    pub pad: f32,
+    /// The first of the marks that stand on the second plane (`stands`): those of a HUD that is a sheet of light in the cockpit; past them all: none.
+    pub split: u32,
     pub origin: [f32; 4],
     pub across: [f32; 4],
     pub up: [f32; 4],
     pub star: [f32; 4],
+    /// That plane: where it begins, its ways across and up.
+    pub stands: [[f32; 4]; 3],
+    /// The eye's way to a place of the window its marks are laid on, so many px to the right of its middle and over it: columns. That window is the eye's own; or, for a HUD fixed to a
+    /// glass, that of an eye at rest before it, each place of it put where the glass is truly seen (desk/src/hud_lens.rs, `Still`).
+    pub laid: [[f32; 4]; 3],
 }
 
 /// A mark, four times four numbers (`hud.wgsl`). A line: its ends (px from the window's top left), then its half width, its dark edge's width, its glow's,
@@ -46,7 +52,9 @@ pub struct Block {
 /// other. A ring (kind 8): its middle, its radius and half its line's width (px), its soft edge and its glow, from which angle to which it goes (round
 /// from the right, down first), its colour, how strong its light is and how filled it is. A letter made at another size (kind 9): its box on the window,
 /// its box in the letters' picture. A leaning pane's piece (kind 10): its four corners, the whole pane's left and right and how dark it is, then as a
-/// pane's. The light a display throws on the cabin (kind 11), never on the view: its middle, how far across and up (px), its colour.
+/// pane's. The light a display throws on the cabin (kind 11), never on the view: its middle, how far across and up (px), its colour. A piece of a ship's picture
+/// from above (kind 15: `cutaway.rs`): its four corners, its colour's fourth number, how strong; which piece, sixteen a row, and how much of it each is. A box with rounded corners
+/// (kind 16): its middle and the way from there to the middle of one side, half its other way, its corners' radius, half its line's width, its glow (px), how strong its light is, how filled it is.
 pub type Mark = [[f32; 4]; 4];
 
 #[derive(Default)]
@@ -61,6 +69,18 @@ impl Hud {
     }
     pub(crate) fn drawn(&self) -> bool {
         self.count > 0
+    }
+}
+
+/// What the small pictures it lays are drawn into, each by its program: a ship's from above; how each of them, the hologram's and the displays' solids' too, meets its depth.
+pub fn pictured(base: &str) -> Option<wgpu::TextureFormat> {
+    crate::cutaway::target(base)
+}
+pub fn pictured_depth(base: &str) -> Option<wgpu::DepthStencilState> {
+    match base {
+        "holoflat" | "holocards" => Some(crate::holo::depth()),
+        "cutRoom" => crate::cutaway::depth(base),
+        _ => crate::solids::is(base).then(|| crate::solids::depth(base)),
     }
 }
 
@@ -105,6 +125,8 @@ impl crate::scene::Scene {
         self.holo_made(device, if size == [0, 0] { [64, 64] } else { size });
         let size = self.solids_size();
         self.solids_made(device, if size == [0, 0] { [64, 64] } else { size });
+        let size = self.cutaway_size();
+        self.cutaway_made(device, size.unwrap_or(crate::cutaway::NONE));
         self.regroup(device)
     }
     /// Whether its lists and its letters are, on this card and in this view.

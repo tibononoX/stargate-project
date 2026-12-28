@@ -30,19 +30,21 @@ pub struct Between {
     pub hearing: Hearing,
     pub mixer: Mixer,
     pub orders: rtrb::Consumer<Order>,
+    /// s from one beat to the next.
+    pub every: f64,
 }
 impl Between {
     pub fn new(ears: Ears, range: Range, clips: Arc<Clips>, rate: f32) -> Between {
         let (tx, orders) = rtrb::RingBuffer::new(4096);
-        Between { hearing: Hearing::new(tx, ears, range, clips.clone()), mixer: Mixer::new(ears, rate, clips), orders }
+        Between { hearing: Hearing::new(tx, ears, range, clips.clone()), mixer: Mixer::new(ears, rate, clips), orders, every: 0.1 }
     }
-    /// So many seconds of it, `beat` told the time each tenth of a second before what it orders is taken.
+    /// So many seconds of it, `beat` told the time each tenth of a second (`every`) before what it orders is taken.
     pub fn render(&mut self, seconds: f32, mut beat: impl FnMut(&mut Hearing, f64)) -> Vec<f32> {
-        let Between { hearing, mixer, orders } = self;
+        let Between { hearing, mixer, orders, every } = self;
         let mut next = 0.0;
         render(mixer, seconds, |m, t| {
             if t >= next {
-                next += 0.1;
+                next += *every as f32;
                 beat(hearing, f64::from(t));
                 while let Ok(o) = orders.pop() {
                     m.order(o);

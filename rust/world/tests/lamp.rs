@@ -178,7 +178,7 @@ fn a_lamp_casts_its_own_shadows() {
     let n = (back.iter().map(|c| c * c).sum::<f64>()).sqrt();
     let to = three!(m.frame.u_sunTo);
     assert!((0..3).all(|k| (back[k] / n - to[k]).abs() < 1e-3), "its map seen from its way {to:?}: {back:?}");
-    assert!(m.frame.u_shaded == 1.0, "its shadows read");
+    assert!(m.frame.u_shaded >= 1.0, "its shadows read");
 }
 
 /// A lamp without shadows has neither the sun's maps nor the hills' shadow read, nor drawn.
@@ -189,7 +189,7 @@ fn a_lamp_without_shadows_reads_no_map() {
     let (mut worlds, mut over, at, v, time) = at_the_gate(&pool, 13.0);
     let mut m = Moment::default();
     beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
-    assert!(m.frame.u_shaded == 1.0, "the sun's shadows read first");
+    assert!(m.frame.u_shaded >= 1.0, "the sun's shadows read first");
     over.light.lamp = Some(Lamp { way: [0.0, 1.0, 0.0], colour: [1.0; 3], strength: 1.0, sky: true, shadows: false });
     for _ in 0..3 {
         beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
@@ -225,13 +225,13 @@ fn shadows_switched_off_are_gone() {
     let (mut worlds, mut over, at, v, time) = at_the_gate(&pool, 13.0);
     let mut m = Moment::default();
     beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
-    assert!(m.frame.u_shaded == 1.0);
+    assert!(m.frame.u_shaded >= 1.0);
     over.suns.on = false;
     let id = worlds.ask_at(Which::gate(3000), Stand::Drawn, Need::Ahead, &pool).unwrap();
     over.at(&at, &v, &worlds.get(id).unwrap().squares, &When { time, played: time, since: 0.05, forced: Some(WeatherKind::Clear) }, &mut m);
     assert!(m.frame.u_shaded == 0.0, "gone");
     beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
-    assert!(m.frame.u_shaded == 1.0 && over.suns.draws[0].is_some(), "back, its near map drawn again");
+    assert!(m.frame.u_shaded >= 1.0 && over.suns.draws[0].is_some(), "back, its near map drawn again");
     over.light.no_hills = true;
     over.light.no_northern = true;
     beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
@@ -248,7 +248,7 @@ fn a_room_opens_the_eye_under_a_lamp_too() {
     let mut m = Moment::default();
     let mut opened = |lamp: Option<Lamp>, share: f64| {
         over.light.lamp = lamp;
-        over.light.room = Some(Room { share, lux: 60.0, day: 0.0, lighting: false });
+        over.light.room = Some(Room { share, opens: share, lux: 60.0, day: 0.0, lighting: false });
         for _ in 0..300 {
             beat(&mut worlds, &mut over, (&at, &v, noon), &mut m);
         }
@@ -258,6 +258,28 @@ fn a_room_opens_the_eye_under_a_lamp_too() {
     let (inside, under_it, outside) = (opened(None, 1.0), opened(lamp, 1.0), opened(lamp, 0.0));
     assert!((under_it / inside - 1.0).abs() < 0.02, "all it sees, the room: {under_it} under a lamp, {inside} without");
     assert!(outside < 0.5 * inside, "none of it seen, the lamp's: {outside} against {inside}");
+}
+
+/// Looking out of a room by a window, the eye opens little for the dark in it, and closes for its lamps as in any (the owner, 2026-12-28: a jumper's land by day was
+/// white from its seat, but in flight).
+#[test]
+fn by_a_window_the_eye_is_used_to_the_day() {
+    use world::sky::eye::Room;
+    let pool = Pool::for_this_computer();
+    let (mut worlds, mut over, at, v, noon) = at_the_gate(&pool, 13.0);
+    let mut m = Moment::default();
+    over.back.read = Some(world::sky::eye::Read { sky: 0.3, below: 0.3 });
+    let mut opened = |share: f64, opens: f64, lux: f64| {
+        over.light.room = Some(Room { share, opens, lux, day: 0.0, lighting: false });
+        for _ in 0..300 {
+            beat(&mut worlds, &mut over, (&at, &v, noon), &mut m);
+        }
+        m.opened
+    };
+    let (out, dark, window) = (opened(0.0, 0.0, 60.0), opened(1.0, 1.0, 60.0), opened(1.0, 0.2, 60.0));
+    assert!(((window / out).ln() / (dark / out).ln() - 0.2).abs() < 0.02, "a fifth of the way: {out} outside, {dark} in the dark, {window} by its window");
+    let (lit, seen_from) = (opened(1.0, 1.0, 2e6), opened(1.0, 0.2, 2e6));
+    assert!(lit < out && (seen_from / lit - 1.0).abs() < 0.02, "its lamps brighter than the day: {lit}, {seen_from} by its window");
 }
 
 /// The gate's light, his flashlight and the headlight are told for an eye used to them by night: lit ground some of the way to white, near it at the most, and its

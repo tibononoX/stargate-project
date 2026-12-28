@@ -111,6 +111,14 @@ pub fn aside(d: V3, radius_km: f64) -> V3 {
         d[2] + WARP.by * (noise3(x + 15.0, y + 15.0, z + 15.0, 74) - 0.5),
     ])
 }
+/// And back: the place of the planet whose land is read at the way q of its map, to a few metres. What its map alone tells (a cell's middle, a river's way through
+/// it, a lake) is so far from where it is drawn: up to some 30 km on the Earth.
+pub fn laid(q: V3, radius_km: f64) -> V3 {
+    (0..12).fold(q, |d, _| {
+        let read = aside(d, radius_km);
+        unit(core::array::from_fn(|k| q[k] + d[k] - read[k]))
+    })
+}
 
 /// The four cells round a way, and how far between them it is.
 pub struct Around {

@@ -27,7 +27,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Trees of each world's own species**: grown from the world's seed, with ages, old giants and dead wood; stumps, uprooted trees, driftwood and termite mounds on the ground
 - **Forests seen from the ground to orbit**: they hold all the way up
 - **Grass that bends as you walk**: each world's own kinds, bent by the wind and by who walks there
-- **Bushes, flowers, cacti and mushrooms**: forty forms of bush, some in thickets, lilies, tulips, orchids and other flowers in each world's own colours, whole fields of them in their season, climbers, bamboo, each only where its winters and summers let it live; waxed leaves shine near
+- **Bushes, flowers, cacti and mushrooms**: forty forms of bush, some in thickets, lilies, tulips, orchids and other flowers in each world's own colours, whole fields of them in their season, opening from buds, many closing by night, climbers, bamboo, each only where its winters and summers let it live; waxed leaves shine near
 - **Creeping plants over woods and gates**: up the gate and its DHD too, each world's own amount, leaves and colours; the gate's first opening cuts what is in its way
 - **Plants that follow the seasons**: by the world's own year: leaves turn and fall, meadows go to straw, some creepers go crimson; in winter snow lies on trees and bushes
 - **Plants that glow at night**: on some worlds, trees, creepers, ferns, bushes or mushrooms give a faint light of their own, all in one hue, and light what is near them; on most, none do
@@ -51,26 +51,26 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 5. The gate and its travellers
 
-- **Gates before a sight, worn by the world**: most look on mountains, a volcano or a lake as one steps out, some stand in forests and jungles; the gate and its DHD green and mossy under their creepers, dusty in deserts, frosted and under snow in the cold; the signs stay clear
+- **Gates before a sight, worn by the world**: most look on mountains, a volcano, a lake or a great drop as one steps out, or stand in a valley, a jungle or a glade; the gate and its DHD green and mossy under their creepers, dusty in deserts, frosted and under snow in the cold; the signs stay clear
 - **Dial the gate by hand on its DHD**: key by key, with the gate's own symbols; the ring turns, the nine chevrons lock
 - **Step through the wormhole**: it bursts out, settles and closes in time with its sounds; the tunnel lasts as long as the world ahead takes to be ready
 - **A place behind the water**: bright and pale, where one may look round and step back out as long as one's body is not all through; a little further in, the wormhole draws one out into lines. One walks out of the water on the other side, one's outline closing in it
 - **P3W-451, the world one is stranded on**: its gate shuts at once behind whoever comes; dialled again, it opens for a fifth of a second and leads nowhere. On the star map, its sun's gas streams into the black hole beside it
-- **Walk, run and jump, in both views**: through one's own eyes or from behind; one tires and breathes, feet on the ground as it is
+- **Walk, run and jump, in both views**: through one's own eyes or from behind; one tires and breathes, feet on the ground as it is; one plays a man or a woman
 - **A star map, from ground to galaxy**: the ground, the planet, its system and the galaxy; every star has its designation, by the constellation it is seen in from Earth, its planets numbered after it, their moons lettered
-- To come: the jumper through the gate (Through the gate); other players (Playing together)
+- To come: other players (Playing together)
 
 ## 6. Spaceships
 
-- **Fly from the ground to other worlds**: hover, flight and space, with no cut; in space the mode key keeps its speed, and its orbit is shown on the glass and on the planet itself
+- **Fly from the ground to other worlds**: hover, flight and space, with no cut; in space the mode key keeps its speed, and its orbit is shown on the glass and on the planet itself; flown into an open gate, the jumper comes out on the world dialled
 - **Get up and walk about in flight**: walk in, sit, get up; its floor holds as it flies
 - **Fly to a star or another planet quickly and smoothly**, over lines that rush by beneath the ship; every star, planet and moon is in the list of places, nested, with a screen of details
 - **Any lever, pedal or stick can be bound as a button**
 - **Speed, height and places on the glass**: heading and a ladder of angles too, shown on the windshield; the greatest canyons, peaks and volcanoes named; near a star, how high one is over it
-- **Screens to choose where to go**: the jumper itself, the body that holds it (its star too), and marks of your own that are kept; under a gear, the jumper's options: ground avoidance, brightness, names over worlds, the bodies' orbits
+- **Screens to choose where to go**: the jumper itself, the body that holds it (its star too), and marks of your own that are kept; under a gear, the jumper's options: ground avoidance, brightness, names over worlds, the bodies' orbits; and each ship's own screen: its power, headlight, groups of lights and doors, on a map of its real inside
 - **It lands itself at the place you pick**: it brings itself in; any touch gives it back
 - **Seen from outside, pods that open**: the camera trails it and leans with it; drive pods and weapon bays open and close as on the show
-- **A Goa'uld cargo ship by the gate**: the Tel'tak stands on its left; its hatch and its hold's door open, and one walks through it to its cockpit. It is not flown yet
+- **A Goa'uld cargo ship by the gate**: the Tel'tak stands on its left; its hatch and its hold's door open, and one walks through it to its cockpit, sits down and flies it: slower and heavier than the jumper, its wings out as it flies, its landing gear in or out by a key of its own (J), with a display of its own that stands over its console; every ship is one of its own, found again where you left it
 - To come: the last polish of the glass (The jumper's HUD); landing spots shown on the land (Flying better)
 
 ## 7. The sound
@@ -79,8 +79,8 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Rivers, lakes and surf where they lie**: and the sea, each heard from its place; a still river laps, a brook babbles, a rapid roars; the wind too, its gusts those one sees cross the grass and sway the trees; a tree near rustles from its own crown
 - **Footsteps that follow the ground**: twenty-two grounds, real boots on grass, gravel, rock, sand, mud, snow and leaves; one's clothes and one's breath
 - **Echoes, and hills that hide a sound**: woods too; the place round you sends its echo back
-- **Muffled under water, silent in space**: thinner in thin air; in space nothing but through the hull; behind the gate's water the world is all but gone, one's own steps close, then a rush as the wormhole takes one
-- **The gate and the jumper**: the show's own sounds for dialling, the kawoosh, the open wormhole and going through; the jumper's engines, ramp and cabin
+- **Muffled under water, silent in space**: thinner in thin air; in space nothing but through the hull, and each room of a ship has its own air, which rushes out as its ramp opens there; behind the gate's water the world is all but gone, one's own steps close, then a rush as the wormhole takes one
+- **The gate and the jumper**: the show's own sounds for dialling, the kawoosh, the open wormhole and going through; the jumper's engines, ramp and cabin; the Tel'tak's own deep hum, hatch, keys and engines; a ship is heard later the farther it is, and one faster than sound rips the sky
 - **Headphones or speakers, found by itself**: stereo, 2.1, 5.1 or 7.1 as your computer has them; or as one chooses; the menus are heard too, a soft press, a tick along a bar, a quiet note as a screen opens or shuts
 - To come: wet steps in the rain (The sound)
 
@@ -88,7 +88,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 - **Edit a world while standing in it**: the Ascended Editor: the game's world open beside every number it is made of
 - **See how a planet is made (Planet Viewer)**: step by step, flat or as a globe
-- **Look at each model (Model Viewer)**: the gate, the DHD, the jumper, the man, rocks and plants, one at a time
+- **Look at each model (Model Viewer)**: the gate, the DHD, the jumper, the man and the woman, rocks and plants, one at a time
 - **Compare grounds (Texture Viewer)**: each kind alone in a good light, beside propositions
 - **Hear the game's sounds (Audio Tuner)**: any kind of land heard at any hour, one layer alone, a sound's figures tried and saved; its map beside the world as one flies, or in a window
 - **Go through the wormhole on a bar**: the Wormhole Viewer; played, held, slower or over and over, between any two worlds, its numbers tried

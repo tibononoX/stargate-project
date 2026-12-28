@@ -96,7 +96,7 @@ mod tests {
         for (name, pace, seconds, near) in [("a walk", Pace::Walk, 14.0, 0.01), ("a run", Pace::Run, 6.0, 0.015)] {
             let earth = |x: f64, _: f64| 0.1 * x;
             let ground = Ground { earth: &earth, solids: &[], blocks: &[] };
-            let mut p = Personed::new().expect("the person");
+            let mut p = Personed::new(sim::person::holds::Figure::Man).expect("the person");
             let mut m = Mover::standing([0.0; 3], 0.0);
             let mut heard = Footfalls::default();
             let (mut steps, mut prints, mut far, mut worst) = (0_usize, 0_usize, 0.0, 0.0_f64);
@@ -147,7 +147,7 @@ mod tests {
         ] {
             let earth = |_: f64, z: f64| up * z;
             let ground = Ground { earth: &earth, solids: &[], blocks: &[] };
-            let mut p = Personed::new().expect("the person");
+            let mut p = Personed::new(sim::person::holds::Figure::Man).expect("the person");
             let mut m = Mover::standing([0.0; 3], 0.0);
             let mut heard = Footfalls::default();
             // Each foot's falls: when it came down, when its sole was heard after it, ms.
@@ -177,7 +177,9 @@ mod tests {
             println!("{name}: {made} steps in 5 s, {strays} heard as no foot came down, soles heard after their heels by {soles:.0?} ms");
             assert!(strays == 0 && made > 5, "{name}: {strays} of {made}");
             assert!(pace != Pace::Walk || soles.len().abs_diff(made) <= 1, "{name}: {} soles of {made} steps", soles.len());
-            assert!(soles.iter().all(|ms| (0.0..160.0).contains(ms)), "{name}: {soles:.0?}");
+            // (The slowest recorded steps lower their toes for as long as this, whoever walks them.)
+            let most = if much < 0.5 { 260.0 } else { 160.0 };
+            assert!(soles.iter().all(|ms| (0.0..most).contains(ms)), "{name}: {soles:.0?}");
         }
     }
 }

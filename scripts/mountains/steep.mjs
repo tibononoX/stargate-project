@@ -1,4 +1,4 @@
-// How much of a window of ground is steep, from what rust/world/examples/heights.rs `ground` wrote of it (docs/rust-plan/25-erosion/03-the-steps.md, ER0, e).
+// How much of a window of ground is steep, from what rust/world/examples/heights/main.rs `ground` wrote of it (docs/rust-plan/25-erosion/03-the-steps.md, ER0, e).
 //   node scripts/mountains/steep.mjs <folder> <name>...
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -287,7 +287,8 @@ fn keptToday_(kind: i32, q: vec3f, wooded: f32, trees: f32, grows: f32, steep: f
   }
   let med_: bool = cover == 21;
   if (kind == 24) {
-    return select(select(select(0.0, 0.6, med_), 0.8, cover == 18), 0.4 * (0.3 + 0.7 * smoothstep(0.02, 0.3, wets)), desert_) * (1.0 - rock);
+    // (A desert's: more of them kept where bushes have seven tenths of the cells, `NOT_BUSHES_`; each had been offered nearly every cell before, and two in three were lost, ticket 206.)
+    return select(select(select(0.0, 0.6, med_), 0.8, cover == 18), select(0.4, 1.0, world_.bushMany_ > 0.0) * (0.3 + 0.7 * smoothstep(0.02, 0.3, wets)), desert_) * (1.0 - rock);
   }
   let heath_: bool = cover == 22;
   if (kind == 34) {

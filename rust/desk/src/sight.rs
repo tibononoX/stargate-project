@@ -157,16 +157,16 @@ mod tests {
 
     /// Every program the frame draws into the view of what stands on the land, and who lists what it draws: the line by which it asks the sight.
     const ASKS: &[(&[&str], &str, &str)] = &[
-        (&["gate", "gateLines", "dhd", "sheetdeep", "sheet", "lay"], include_str!("stands.rs"), "let in_view = self.sight.shows(BALL.0, BALL.1);"),
+        (&["gate_early", "gate", "gateLines", "dhd_early", "dhd", "sheetdeep", "sheet", "lay"], include_str!("stands.rs"), "let in_view = self.sight.shows(BALL.0, BALL.1);"),
         (&["imprint"], include_str!("crossing.rs"), "in_view: self.sight.shows(BALL.0, BALL.1),"),
         (&["person"], include_str!("flown.rs"), "self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3)"),
-        (&["ship", "shipGlass", "shipGlow"], include_str!("jumpered.rs"), "self.sight.shows(parked.at, craft.reach()).then_some(&eye)"),
-        (&["stones", "sown_early", "sown", "under"], include_str!("lying.rs"), "|| !sight.shows(middle, ball.radius * t.size) {"),
+        (&["ship_early", "ship", "shipGlass", "shipGlow"], include_str!("jumpered.rs"), "self.sight.shows(parked.at, craft.spec().reach).then_some(&eye)"),
+        (&["stones", "sown_early", "sown", "under"], include_str!("lying.rs"), "if off > far * far || !sight.shows(middle, now.radius * size) "),
         (&["sownFar", "stoneFar"], include_str!("specked.rs"), "h.near && sight.shows_under(h.now(h.middle), h.radius, h.top)"),
         (&["blades"], include_str!("turfed.rs"), "if !grows(patch) || !sight.shows([middle[0] + by[0], f64::from(patch[3]), middle[1] + by[1]], 4.2) {"),
         (&["cards"], include_str!("meadowed.rs"), "sight.shows([round[0] + by[0], round[1], round[2] + by[1]], round[3])"),
         (&["trees_early", "trees"], include_str!("forest.rs"), "if off > most || !sight.shows(middle, m.radius * SHAPED * t.size) {"),
-        (&["afar", "dots"], include_str!("afield.rs"), "h.spot.near && sight.shows_under(h.spot.now(h.spot.middle), h.spot.radius, h.spot.top)"),
+        (&["afar", "dotted", "dots"], include_str!("afield.rs"), "h.spot.near && sight.shows_under(h.spot.now(h.spot.middle), h.spot.radius, h.spot.top)"),
     ];
     /// The land, which leaves out its own pieces out of the view and past the planet's horizon (`world::pieces`), the sky and how much of its sun's
     /// disc is seen (`sunseen`, one small square where the sun is), another world's land laid in from its own scene, whose land leaves out its own
@@ -206,7 +206,7 @@ mod tests {
         // (And only in the part of the window it takes.)
         assert!(include_str!("beside.rs").contains("else { part_of(&b.at, (r + b.at.y, reach), half, size) });"));
         // (The trees' and the world's own plants' depth alone first, then lit where theirs is the nearest.)
-        let (early, lit) = (frame.find("drawn(\"early\", &[\"trees_early\", \"sown_early\"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On)))"), frame.find("drawn(\"trees\", &[\"trees\", \"sown\"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read)))"));
+        let (early, lit) = (frame.find("drawn(\"early\", &[\"gate_early\", \"dhd_early\", \"ship_early\", \"trees_early\", \"sown_early\"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On)))"), frame.find("drawn(\"trees\", &[\"trees\", \"sown\"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read)))"));
         assert!(early.zip(lit).is_some_and(|(e, l)| e < l), "the trees' depth first, then their light");
     }
 }

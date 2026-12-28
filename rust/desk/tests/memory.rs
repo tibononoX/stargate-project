@@ -148,7 +148,7 @@ fn a_beat_at_the_jumper_asks_for_no_memory() {
         assert!(k < 80 && up > 0.3, "walked aboard");
         // (Set down on the port bench's middle place, as the use key on it does.)
         let place = 5;
-        let seat = sim::seated::seat_of(&sim::seated::places()[place], &desk::boarding::parked_of(&ship), sim::ship::STANDS, 1.0, [0.0; 2]);
+        let seat = sim::seated::seat_of(&ship.craft.seats()[place], &desk::boarding::parked_of(&ship), sim::ship::STANDS, 1.0, [0.0; 2]);
         let from = f.walking.stood_at().expect("standing");
         f.boarding.as_mut().expect("aboard").sitting = Some(desk::boarding::Sitting { t: 0.0, from, seat, place, eye: None });
         for k in 0..15 {
@@ -243,5 +243,22 @@ fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
     println!("{:.0} m up, {} marks laid at the most; asked {} times, wgpu's included", b.at[1], laid, ASKED.replace(0));
     assert!(b.on && b.flies && laid > 100, "flown, its HUD laid: on {}, flies {}, {laid} marks", b.on, b.flies);
     assert!(f.hud_out().iter().filter(|v| **v > 0.9).count() == 2, "two displays out at its end: {:?}", f.hud_out());
+    // (Its own screen opened from its options; its map drawn, its lights gone through and set, its door opened, in the frames told.)
+    for k in 0..300 {
+        f.step(&Asked { throttle: 0.5, ..sat });
+        match k {
+            // (Called, or called again if it was out: the one in hand from there.)
+            0 => f.hud_act(Act::One(0)),
+            20 if f.hud_out()[0] < 0.5 => f.hud_act(Act::One(0)),
+            30..=60 if k % 5 == 0 && f.hud_list().1 != Some("Ship") => f.hud_act(Act::Tab(1)),
+            70 => f.hud_act(Act::Do),
+            160..=260 if k % 10 == 0 => f.hud_act([Act::Down, Act::Left, Act::Down, Act::Do][k / 10 % 4]),
+            _ => {}
+        }
+        framed(&mut f, &mut s, k > 150 && k % 7 == 0);
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    println!("its own screen {:?}; asked {} times, wgpu's included", f.hud_deck(), ASKED.replace(0));
+    assert!(f.hud_deck().0 > 0.99 && f.hud_deck().1, "its own screen open, its map drawn: {:?}", f.hud_deck());
     assert_eq!(OURS.replace(0), 0, "a frame at the jumper's controls asks for memory");
 }

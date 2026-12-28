@@ -2,17 +2,15 @@
 //! (N4), which leaves it as light on the whole.
 mod common;
 
-use std::path::PathBuf;
 use std::sync::LazyLock;
+use std::sync::mpsc::channel;
 
 use base::jobs::Pool;
+use common::shared::on_3000;
 use desk::card::Card;
 use desk::flown::Flown;
-use desk::open;
 use desk::start::From;
-use desk::told::By;
 use draw::scene::Scene;
-use world::worlds::Which;
 
 const SIDE: usize = 2048;
 /// So wide and high a picture that the finest ring is not too fine to be seen in it (`rings::Over`): then it is painted.
@@ -28,32 +26,41 @@ struct Kept {
     which: std::ops::Range<usize>,
     colours: Vec<Vec<u8>>,
     shapes: Vec<Vec<u8>>,
+    /// How open to the sky each one's ground is on the mean, as the card measured it.
+    means: Vec<f32>,
 }
 /// Read once for the tests here: a savanna, a mountain's side, a cold plain among lakes; and from 300 m up. None with no card.
 static KEPT: LazyLock<Vec<Kept>> = LazyLock::new(|| read(2.0));
 static FROM_THE_AIR: LazyLock<Vec<Kept>> = LazyLock::new(|| read(300.0));
 const PLACES: [(&str, [f64; 2]); 3] = [("savanna", [5.09, 29.93]), ("mountains", [22.9442, 40.3801]), ("lakes", [52.75602, -37.74626])];
 fn read(high: f64) -> Vec<Kept> {
-    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return Vec::new() };
-    PLACES.map(|at| opened(&card, &pool, at, high, &mut |_, _| {})).into()
+    PLACES.into_iter().filter_map(|at| read_at(at, high)).collect()
 }
-/// The world opened at a place, its rings read; `more` with it still open.
-fn opened(card: &Card, pool: &Pool, (name, on): (&'static str, [f64; 2]), high: f64, more: &mut dyn FnMut(&mut Flown, &mut Scene)) -> Kept {
-    let trust = open::trust(card, By::default(), &PathBuf::from("../cache"));
-    let from = From { place: [0.0, 0.0, high, 0.0, 20.0], on: Some(on), hour: Some(12.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
-    let (mut flown, mut scene) = Flown::new(card, pool, Which::gate(3000), &from, (SEEN, common::PLAIN), trust).expect("a world");
-    flown.look_from_high(true, card, &scene);
-    flown.settled(card, pool, &mut scene).expect("settled");
-    let first = {
-        let eye = [f64::from(flown.moment.frame.u_eyeAt.x), f64::from(flown.moment.frame.u_eyeAt.z)];
+fn read_at((name, on): (&'static str, [f64; 2]), high: f64) -> Option<Kept> {
+    let (to, got) = channel();
+    at(on, high, move |card, _, _, scene, eye| {
         let kept = scene.rings_kept();
         let read = |rings: usize, which: usize| {
             kept.clone().take(rings).map(|k| scene.kept_ground(&card.device, &card.queue, (k % draw::rings::RINGS) as u32, which).expect("a ring")).collect()
         };
-        Kept { name, eye, colours: read(kept.len(), 0), shapes: read(if high > 100.0 { kept.len() } else { 2 }, 1), which: kept.clone() }
-    };
-    more(&mut flown, &mut scene);
-    first
+        let means = scene.rings_meant(&card.device, &card.queue).expect("their means");
+        let _ = to.send(Kept { name, eye, colours: read(kept.len(), 0), shapes: read(if high > 100.0 { kept.len() } else { 2 }, 1), which: kept.clone(), means });
+    });
+    got.recv().ok()
+}
+/// At a place of the world, its rings painted whole, where the eye is on the chart with it.
+fn at(on: [f64; 2], high: f64, does: impl FnOnce(&Card, &Pool, &mut Flown, &mut Scene, [f64; 2]) + Send + 'static) {
+    let from = From { place: [0.0, 0.0, high, 0.0, 20.0], on: Some(on), hour: Some(12.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
+    on_3000(from, SEEN, move |card, pool, flown, scene| {
+        flown.look_from_high(true, card, scene);
+        flown.settled(card, pool, scene).expect("settled");
+        // (The means the card measures of them settle within a second of the last tile.)
+        for _ in 0..80 {
+            flown.frame(card, pool, scene, 0.0).expect("a frame");
+        }
+        let eye = [f64::from(flown.moment.frame.u_eyeAt.x), f64::from(flown.moment.frame.u_eyeAt.z)];
+        does(card, pool, flown, scene, eye);
+    });
 }
 
 /// What parts one ring from the next: the first place's rings, or `STARGATE_PLACE`'s, with each version of the shaders laid out in `STARGATE_TRIES` by
@@ -62,20 +69,19 @@ fn opened(card: &Card, pool: &Pool, (name, on): (&'static str, [f64; 2]), high: 
 #[test]
 #[ignore = "a tool: STARGATE_TRIES=<folder>"]
 fn each_ring_with_each_try() {
-    let (Some(card), Ok(folder)) = (common::card(false), std::env::var("STARGATE_TRIES")) else { return };
+    let Ok(folder) = std::env::var("STARGATE_TRIES") else { return };
     let place = std::env::var("STARGATE_PLACE").unwrap_or_else(|_| PLACES[0].0.into());
-    let (pool, at) = (Pool::for_this_computer(), *PLACES.iter().find(|p| p.0 == place).expect("a place"));
-    opened(&card, &pool, at, 2.0, &mut |flown, scene| {
-        // (The world's own rings, by the shaders as they are, come first and last.)
-        let eye = [f64::from(flown.moment.frame.u_eyeAt.x), f64::from(flown.moment.frame.u_eyeAt.z)];
+    let on = PLACES.iter().find(|p| p.0 == place).expect("a place").1;
+    // (The world's own rings, by the shaders as they are, come first and last.)
+    at(on, 2.0, move |card, pool, flown, scene, eye| {
         let told = &mut |scene: &mut Scene, name: &str| {
             let range = scene.rings_kept();
             let read = |k: usize| scene.kept_ground(&card.device, &card.queue, (k % draw::rings::RINGS) as u32, 0).expect("a ring");
-            let one = Kept { name: "", eye, colours: range.clone().map(read).collect(), shapes: Vec::new(), which: range };
+            let one = Kept { name: "", eye, colours: range.clone().map(read).collect(), shapes: Vec::new(), means: Vec::new(), which: range };
             println!("{name}{}", apart(&one).1);
             Ok(())
         };
-        desk::tries::each(&card, &pool, (flown, scene), &PathBuf::from(&folder), told).expect("the tries");
+        desk::tries::each(card, pool, (flown, scene), &std::path::PathBuf::from(&folder), told).expect("the tries");
     });
 }
 
@@ -101,7 +107,7 @@ fn a_ring_is_the_mean_of_the_finer_one() {
 fn a_wide_ring_is_the_mean_of_the_finer_one_near_and_far() {
     let near = |k: &Kept| {
         let seen = k.which.clone().take_while(|k| point(*k) < 0.3).count();
-        Kept { name: k.name, eye: k.eye, which: k.which.start..k.which.start + seen, colours: k.colours[..seen].into(), shapes: Vec::new() }
+        Kept { name: k.name, eye: k.eye, which: k.which.start..k.which.start + seen, colours: k.colours[..seen].into(), shapes: Vec::new(), means: Vec::new() }
     };
     each_the_mean_of_the_finer(&FROM_THE_AIR.iter().map(near).collect::<Vec<_>>());
     // (Their far paint, its red with the colour and its green and blue with the shape, laid out as the near one is.)
@@ -109,7 +115,7 @@ fn a_wide_ring_is_the_mean_of_the_finer_one_near_and_far() {
         let laid = |(c, s): (&Vec<u8>, &Vec<u8>)| c.chunks(4).zip(s.chunks(4)).flat_map(|(c, s)| [c[3], s[2], s[3], 0]).collect();
         let wide = k.which.clone().take_while(|k| point(*k) <= 0.1).count();
         let colours = k.colours.iter().zip(&k.shapes).skip(wide).map(laid).collect();
-        Kept { name: k.name, eye: k.eye, which: k.which.start + wide..k.which.end, colours, shapes: Vec::new() }
+        Kept { name: k.name, eye: k.eye, which: k.which.start + wide..k.which.end, colours, shapes: Vec::new(), means: Vec::new() }
     };
     each_the_mean_of_the_finer(&FROM_THE_AIR.iter().map(far).collect::<Vec<_>>());
 }
@@ -161,7 +167,7 @@ fn apart(kept: &Kept) -> (f64, String) {
 
 /// How much of the sky a point of a ring sees between its bumps, over its mean: `ringOpen` of draw/shaders/rings.wgsl, a pixel there as wide as the
 /// ring's points.
-fn open_of(shape: &[u8], point: f64, x: i64, z: i64) -> f64 {
+fn open_of(shape: &[u8], mean: f64, point: f64, x: i64, z: i64) -> f64 {
     let at = |x: i64, z: i64, c: usize| f64::from(shape[byte_at(x, z) + c]) / 255.0;
     let depth = 0.25 * at(x, z, 3);
     // (How far its bumps lie under its surface, by the depth kept at that very point: `ringDown`.)
@@ -176,21 +182,26 @@ fn open_of(shape: &[u8], point: f64, x: i64, z: i64) -> f64 {
             up * up / (1.0 + up * up)
         })
         .sum();
-    (1.0 - 0.25 * shut) / (1.0 - 2.5 * depth * depth)
+    let shaded = ((depth - 0.004) / 0.016).clamp(0.0, 1.0);
+    1.0 + ((1.0 - 0.25 * shut) / mean - 1.0) * shaded * shaded * (3.0 - 2.0 * shaded)
 }
 
-/// The crevices' shade is over its mean (`ringOpenMean`): on the ground of each place, smooth soil or gravel, the mean of what `ringOpen` gives is 1.
+/// The crevices' shade is over its mean, measured by the card (`pass/ring_mean.wgsl`): on the ground of each place, smooth soil, gravel or a jungle's litter, the
+/// mean of what `ringOpen` gives is 1. (By how deep its bumps go it was 0.976 on mountains, 0.92 in a jungle: tickets 119 and 193.)
 #[test]
 fn the_shade_in_its_crevices_leaves_the_ground_as_light() {
     let mut means = Vec::new();
-    for kept in KEPT.iter() {
+    let jungle = read_at(("jungle", [0.41877, -79.42997]), 2.0);
+    for kept in KEPT.iter().chain(&jungle) {
         for (ring, shape) in kept.shapes.iter().enumerate() {
+            let (meant, places) = (kept.means[ring], (0..SIDE as i64).step_by(5));
             let all: Vec<f64> =
-                (0..SIDE as i64).step_by(5).flat_map(|z| (0..SIDE as i64).step_by(5).map(move |x| (x, z))).map(|(x, z)| open_of(shape, point(ring), x, z)).collect();
+                places.clone().flat_map(|z| places.clone().map(move |x| (x, z))).map(|(x, z)| open_of(shape, f64::from(meant), point(ring), x, z)).collect();
             let (mean, least) = (all.iter().sum::<f64>() / all.len() as f64, all.iter().copied().fold(1.0, f64::min));
             let deep = (3..shape.len()).step_by(4 * 97).map(|k| 0.25 * f64::from(shape[k]) / 255.0).collect::<Vec<_>>();
             let depth = deep.iter().sum::<f64>() / deep.len() as f64;
-            println!("{}, {:.1} mm a point, {:.0} mm deep: open {mean:.3} on the whole, {least:.3} at the least", kept.name, 1000.0 * point(ring), 1000.0 * depth);
+            let name = kept.name;
+            println!("{name}, {:.1} mm a point, {:.0} mm deep: open {mean:.3} of its mean, {meant:.3}; {least:.3} at the least", 1000.0 * point(ring), 1000.0 * depth);
             means.push(mean);
         }
     }

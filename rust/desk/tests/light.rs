@@ -129,7 +129,7 @@ fn the_light_is_given_to_the_screen_at_the_end() {
     scene.glow_as(0.0);
     for (name, later, lit) in [("dusk", 0.0, false), ("night", 5.0 - LOW, true)] {
         f.later(later);
-        f.torch.lit = lit;
+        f.kit = desk::torch::in_hand(lit);
         f.settled(&card, &pool, &mut scene).expect("settled");
         let new = desk::bench::picture(&card, &mut scene).expect("its picture");
         let [colour, _] = scene.as_drawn().expect("its colour");

@@ -19,7 +19,7 @@ fn every_recording_of_the_game_is_sound_and_as_it_was() {
     let mut least = 1.0f32;
     let mut long = 0.0;
     // (Those we make are among them: nothing of them to make good.)
-    for name in names.names.iter().filter(|n| !n.starts_with("jumper/")) {
+    for name in names.names.iter().filter(|n| !n.starts_with("jumper/") && !n.starts_with("teltak/")) {
         let (channels, rate) = channels(&std::fs::read(dir.join(format!("{name}.mp3"))).unwrap_or_default()).unwrap_or_else(|e| panic!("{name}: {e}"));
         let began = std::time::Instant::now();
         let many = channels.len() as f32;

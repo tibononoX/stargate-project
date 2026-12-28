@@ -7,8 +7,10 @@ use base::stream::Stream;
 use base::sums;
 use rules::canon::canon_of;
 
+use super::hollows::Hollow;
 use super::trodden::Trodden;
 use super::view::{Land, Panorama, ROUND, Rays, WIDE, WOODED, facing_to, score, summit};
+use crate::glade::{long, short};
 use crate::map::covers::QuickBiome;
 use crate::map::fire::across_at;
 use crate::map::own::FLAT;
@@ -20,10 +22,13 @@ use crate::tiles::sights::{Kind, Sight};
 /// How many gates in all have a sight, and how many that or their own cover: the rest stand anywhere.
 const SIGHT: f64 = 0.7;
 const COVER: f64 = 0.9;
+/// Of those with a sight, how many have a jungle or a forest for it, where their world has one (the owner, 2026-12-27: "jungle or dense forest spawn can also be considered as a
+/// great sight"): a glade is always open before those.
+const WOODED_ONES: f64 = 0.15;
 /// Its own stream, apart from the one its place anywhere is drawn on.
 const STREAM: u32 = 2931;
 /// So many sights at most are looked at for ground a gate may stand on, by the map alone; so many of those that have some are tried, on so many sides of them at least; so many places round each, the first good one of so many ways looked at on its own side of it.
-const SIGHTS: usize = 3;
+const SIGHTS: usize = 4;
 const LOOKED: usize = 24;
 const FIT: usize = 3;
 const PLACES: usize = 12;
@@ -50,14 +55,31 @@ const BEFORE: i32 = 5;
 const WALL: f64 = 0.3;
 const SPREAD: i32 = 2;
 const RANGE: f64 = 5.0;
-/// A view as fine as this stands at once; one under the other, the next sight is tried (`score`).
-const FINE: f64 = 4.5;
-const ENOUGH: f64 = 3.5;
+/// Within the mountains themselves (the owner, 2026-12-27: "Don't forget about canyons, valleys between mountains etc"): how much rather that is drawn; so many of their squares are
+/// looked through, one with a canyon in it so much rather.
+const AMONG: f64 = 5.0;
+const SQUARES: usize = 16;
+const CANYON: f64 = 8.0;
+/// So many of their valleys and drops at most are gone to, those that show the most by their squares first, till so many have level ground.
+const VISITED: usize = 10;
+const LOOKED_FROM: usize = 5;
+/// A view as fine as this stands at once; one under the other, the highest land and the valleys are tried too, so many times in all (`score`): a gate may take 5 s to place
+/// (the owner, 2026-12-27: "focus on great views").
+const FINE: f64 = 5.5;
+const ENOUGH: f64 = 4.5;
+const LAST: usize = 3;
+/// So many of the best places found are turned each its best way, the one that shows the most then taken: level ground does not lie every way.
+const TURNED: usize = 5;
 /// What it is worth, by a view's measure, that people can live there, where they can anywhere; that a sun that never moves lights it.
 const LIVABLE: f64 = 1.0;
 const LIT: f64 = 2.0;
-/// What a view is worth in a wood, looked at coarsely: it closes every way.
+/// What a view is worth that a wood closes every way; how much less one is worth in a wood, looked at coarsely, where its trees are not told: they hide what is low past its
+/// glade.
 const WOODS: f64 = -2.0;
+const IN_WOODS: f64 = 1.0;
+/// The stream a gate's glade is drawn on; how many of those that stand deep in their cover have one.
+const GLADES: u32 = 2932;
+const OPEN: f64 = 0.5;
 
 /// How much rather a sight of a kind is drawn: the rarer and the more striking, the likelier; and from how near to how far of it one sees it best, m, by its half width.
 fn seen_from(s: &Sight) -> (f64, [f64; 2]) {
@@ -88,8 +110,13 @@ fn deep(q: QuickBiome) -> bool {
     use QuickBiome as Q;
     matches!(q, Q::Taiga | Q::Woods | Q::Jungle | Q::EvergreenForest | Q::TemperateRainforest | Q::HeathAndMoor | Q::TussockMoor)
 }
+/// Whether it is a wood, dense, a sight of its own.
+fn wood(q: QuickBiome) -> bool {
+    use QuickBiome as Q;
+    matches!(q, Q::Taiga | Q::Woods | Q::Jungle | Q::EvergreenForest | Q::TemperateRainforest)
+}
 /// The place so far from another, m, so far round it, radians.
-fn off(at: V3, round: f64, far: f64, radius: f64) -> V3 {
+pub(super) fn off(at: V3, round: f64, far: f64, radius: f64) -> V3 {
     let ((s, c), (a, b), (east, north)) = (sums::sin_cos(far / radius), sums::sin_cos(round), across_at(at));
     unit(core::array::from_fn(|k| at[k] * c + (east[k] * b + north[k] * a) * s))
 }
@@ -100,6 +127,8 @@ struct Tried {
     up: V3,
     /// The sight it is before; none: whatever shows from it.
     to: Option<V3>,
+    /// That sight, if it is a peak: where its summit stands.
+    peak: Option<Sight>,
     facing: f64,
     shows: f64,
     worth: f64,
@@ -111,6 +140,17 @@ struct Let<'a> {
     places: &'a Places<'a>,
     cold: &'a dyn Fn(V3) -> bool,
     only: Option<QuickBiome>,
+    /// How long a glade opens the wood before it, if it stands in one, m.
+    glade: f64,
+}
+/// Where a gate is put: its place; whether it is before a sight already; how long a glade may open the wood before it, m (0: none), and how long one it has in any case.
+pub(super) struct Put {
+    pub place: Place,
+    pub before: bool,
+    pub glade: [f64; 2],
+    /// What it is worth but for its view; the peak it is before.
+    pub kind: f64,
+    pub peak: Option<Sight>,
 }
 impl Let<'_> {
     fn good(&self, d: V3, s: &Spot) -> bool {
@@ -119,27 +159,39 @@ impl Let<'_> {
 }
 
 impl<'a> Trodden<'a> {
-    /// A gate's place, by its seed: before a sight, in its cover, or anywhere. Its facing is `turned`'s.
-    pub(super) fn chosen(&mut self, land: &mut Land<'a>, places: &Places<'_>, seed: u32, cold: &dyn Fn(V3) -> bool) -> (Place, bool) {
+    /// A gate's place, by its seed: before a sight, in its cover, or anywhere; the best few of those before one. Their facing is `turned`'s. Never none.
+    pub(super) fn chosen(&mut self, land: &mut Land<'a>, places: &Places<'_>, seed: u32, cold: &dyn Fn(V3) -> bool) -> Vec<Put> {
         let mut random = Stream::new(seed, STREAM);
         let how = random.share();
+        let mut glades = Stream::new(seed, GLADES);
+        let (share, open, wooded) = (glades.share(), glades.share() < OPEN, glades.share() < WOODED_ONES);
+        let (glade, closed) = ([long(share), short(share)], [0.0; 2]);
+        let deep_in = if open { glade } else { closed };
+        let put = |place: Place, glade: [f64; 2]| vec![Put { place, before: false, glade, kind: 0.0, peak: None }];
+        let all = |found: Vec<Tried>| -> Option<Vec<Put>> {
+            let one = |b: &Tried| Put { place: places.stands_at(b.up, &b.here, b.flat, b.facing), before: b.to.is_some(), glade, kind: b.worth - b.shows, peak: b.peak };
+            Some(found.iter().map(one).collect()).filter(|f: &Vec<Put>| !f.is_empty())
+        };
         // (A world of the show keeps the cover it is known by: a sight is looked for within it.)
         if canon_of(seed).is_some() {
             let known = places.draw(seed, cold, Some(self));
-            return self.before_a_sight(land, &mut random, &Let { places, cold, only: Some(known.quick) }).unwrap_or((known, false));
+            return all(self.before_a_sight(land, &mut random, &Let { places, cold, only: Some(known.quick), glade: glade[0] })).unwrap_or_else(|| put(known, deep_in));
         }
-        let found = if how < SIGHT {
-            self.before_a_sight(land, &mut random, &Let { places, cold, only: None })
+        let in_wood = if how < SIGHT && wooded { places.draw_in(seed, &wood, cold, Some(self)).filter(|p| p.flat <= FLAT) } else { None };
+        let found = if let Some(place) = in_wood {
+            Some(put(place, glade))
+        } else if how < SIGHT {
+            all(self.before_a_sight(land, &mut random, &Let { places, cold, only: None, glade: glade[0] }))
         } else if how < COVER {
-            places.draw_in(seed, &deep, cold, Some(self)).filter(|p| p.flat <= FLAT).map(|p| (p, false))
+            places.draw_in(seed, &deep, cold, Some(self)).filter(|p| p.flat <= FLAT).map(|p| put(p, deep_in))
         } else {
             None
         };
-        found.unwrap_or_else(|| (places.draw(seed, cold, Some(self)), false))
+        found.unwrap_or_else(|| put(places.draw(seed, cold, Some(self)), closed))
     }
-    fn before_a_sight(&mut self, land: &mut Land<'a>, random: &mut Stream, by: &Let<'_>) -> Option<(Place, bool)> {
+    fn before_a_sight(&mut self, land: &mut Land<'a>, random: &mut Stream, by: &Let<'_>) -> Vec<Tried> {
         if by.places.make_do() {
-            return None;
+            return Vec::new();
         }
         let there = self.sights();
         // (Each likelier by its kind, the greatest of it the likeliest.)
@@ -151,39 +203,51 @@ impl<'a> Trodden<'a> {
         }
         // (The last: by the highest land there is.)
         likely.push(RANGE);
-        let (mut best, mut tried): (Option<Tried>, usize) = (None, 0);
-        for k in 0..=LOOKED {
+        // (And in the valleys and over the drops of its mountains.)
+        likely.push(AMONG);
+        let (mut all, mut tried): (Vec<Tried>, usize) = (Vec::new(), 0);
+        let enough = |all: &[Tried], tried: usize| all.iter().any(|b| b.shows >= if tried < SIGHTS { FINE } else { ENOUGH });
+        for k in 0..LOOKED + LAST {
             let mut pick = random.share() * likely.iter().fold(0.0, |s, w| s + w);
             let of = likely.iter().position(|w| {
                 pick -= w;
                 *w > 0.0 && pick < 0.0
             });
             let of = of.or_else(|| likely.iter().rposition(|w| *w > 0.0)).filter(|_| k < LOOKED && tried < SIGHTS);
-            let Some(of) = of.or_else(|| (likely[there.len()] > 0.0).then_some(there.len())) else { break };
+            let Some(of) = of.or_else(|| (there.len()..likely.len()).rev().find(|w| likely[*w] > 0.0)) else { break };
+            if of > there.len() {
+                likely[of] = 0.0;
+                tried += 1;
+                all.extend(self.among_the_high(land, random, by, &there));
+                if enough(&all, tried) {
+                    break;
+                }
+                continue;
+            }
             // (The highest land is looked for twice.)
             likely[of] = if of == there.len() && likely[of] >= RANGE { RANGE / 2.0 } else { 0.0 };
             // (Of the peaks, the one drawn alone, where its summit is: each is long to look for.)
             let mut shown: Vec<Sight> = there.iter().filter(|s| s.kind != Kind::Peak).copied().collect();
+            let mut peak = None;
             let (sides, to) = match there.get(of) {
                 Some(s) if !self.fit(random, by, s) => continue,
                 Some(s) => {
                     let sight = self.summit_of(land, s);
-                    shown.extend((sight.kind == Kind::Peak).then_some(sight));
+                    peak = (sight.kind == Kind::Peak).then_some(sight);
+                    shown.extend(peak);
                     (round(random, &sight, WAYS, self.world().globe.radius), Some(sight.at))
                 }
                 None => (self.under_the_high(land, random, by), None),
             };
             tried += 1;
-            if let Some(found) = self.best_of(land, (&sides, to), by, &shown)
-                && best.is_none_or(|b| found.worth > b.worth)
-            {
-                best = Some(found);
-            }
-            if best.is_some_and(|b| b.shows >= if tried < SIGHTS { FINE } else { ENOUGH }) {
+            all.extend(self.best_of(land, (&sides, to), by, &shown).into_iter().map(|t| Tried { peak, ..t }));
+            if enough(&all, tried) {
                 break;
             }
         }
-        best.map(|b| (by.places.stands_at(b.up, &b.here, b.flat, b.facing), b.to.is_some()))
+        all.sort_by(|a, b| b.worth.total_cmp(&a.worth));
+        all.truncate(TURNED);
+        all
     }
     /// A sight where its summit stands, looked for from over it.
     fn summit_of(&mut self, land: &mut Land<'a>, sight: &Sight) -> Sight {
@@ -230,8 +294,33 @@ impl<'a> Trodden<'a> {
         }
         sides
     }
-    /// The best place of these, one a side, its own ground level there.
-    fn best_of(&mut self, land: &mut Land<'a>, (sides, to): (&[Vec<V3>], Option<V3>), by: &Let<'_>, there: &[Sight]) -> Option<Tried> {
+    /// The places on the floors of its mountains' valleys and over their drops, as their finest squares have them.
+    fn among_the_high(&mut self, land: &mut Land<'a>, random: &mut Stream, by: &Let<'_>, there: &[Sight]) -> Vec<Tried> {
+        let shown: Vec<Sight> = there.iter().filter(|s| s.kind != Kind::Peak).copied().collect();
+        let mapped = self.world().mapped.clone();
+        let canyon = |c: usize| if mapped.plan.marks.canyon.get(c) == Some(&1) { CANYON } else { 1.0 };
+        let mut all: Vec<Tried> = Vec::new();
+        let squares: Vec<V3> = (0..SQUARES).map_while(|_| by.places.in_mountains(random, &canyon)).collect();
+        for Hollow { at, to, .. } in self.hollows(land, &squares).into_iter().take(VISITED) {
+            if all.len() == LOOKED_FROM {
+                break;
+            }
+            let good = |d: V3, s: &Spot| s.stands && by.only.is_none_or(|q| by.places.quick(s) == q) && (by.cold)(d);
+            // (Looking the way it is drawn towards, wherever it stands near it.)
+            let way: V3 = core::array::from_fn(|k| to[k] - at[k]);
+            let facing = |up: V3| facing_to(up, unit(core::array::from_fn(|k| up[k] + way[k])));
+            let Some((up, here, flat)) = by.places.level_within(at, &facing, &good, self) else { continue };
+            self.finest_near(land);
+            let found = self.seen(by, land, &shown, Tried { up, to: None, peak: None, facing: 0.0, shows: 0.0, worth: 0.0, here, flat });
+            all.push(Tried { facing: facing(up), ..found });
+            if found.shows >= FINE {
+                return all;
+            }
+        }
+        all
+    }
+    /// The best places of these, one a side, their own ground level there.
+    fn best_of(&mut self, land: &mut Land<'a>, (sides, to): (&[Vec<V3>], Option<V3>), by: &Let<'_>, there: &[Sight]) -> Vec<Tried> {
         let good = |d: V3, s: &Spot| by.good(d, s);
         land.coarsely(true);
         let mut tried: Vec<Tried> = Vec::with_capacity(sides.len());
@@ -243,48 +332,42 @@ impl<'a> Trodden<'a> {
             let side: Vec<V3> = fit(by.places.gentle(side, &vec![Some(0.0); side.len()], &good), side).into_iter().map(|f| f.0).collect();
             let leans = land.leans(self.world(), &side);
             let found = fit(by.places.gentle(&side, &leans, &good), &side).into_iter().next();
-            tried.extend(found.map(|(up, here, flat)| self.seen(by, land, there, Tried { up, to, facing: 0.0, shows: 0.0, worth: 0.0, here, flat })));
+            tried.extend(found.map(|(up, here, flat)| self.seen(by, land, there, Tried { up, to, peak: None, facing: 0.0, shows: 0.0, worth: 0.0, here, flat })));
         }
         // (In a wood nothing is seen.)
         tried.retain(|t| t.shows > WOODS);
         tried.sort_by(|a, b| b.worth.total_cmp(&a.worth));
         tried.truncate(AGAIN);
-        let mut best: Option<Tried> = None;
-        let mut level = 0;
+        let mut all: Vec<Tried> = Vec::with_capacity(LEVEL);
         for t in tried {
-            if level == LEVEL {
+            if all.len() == LEVEL {
                 break;
             }
             let facing = |up: V3| t.to.map_or(t.facing, |to| beside(up, to));
             let Some((up, here, flat)) = by.places.level_near(t.up, &facing, &good, self) else {
                 continue;
             };
-            level += 1;
             self.finest_near(land);
             // (Facing as its ground was judged: `turned` looks for better.)
             let found = Tried { facing: facing(up), ..self.seen(by, land, there, Tried { up, here, flat, ..t }) };
-            if best.is_none_or(|b| found.worth > b.worth) {
-                best = Some(found);
-            }
+            all.push(found);
             if found.shows >= FINE {
                 break;
             }
         }
-        best
+        all
     }
     /// The same with what a gate there would have before it, turned the best way.
     fn seen(&mut self, by: &Let<'_>, land: &mut Land<'_>, there: &[Sight], t: Tried) -> Tried {
         let kind = if by.places.any_livable() && t.here.livable { LIVABLE } else { 0.0 } - if t.here.lit { 0.0 } else { LIT };
-        // (Its cover is not read there.)
-        if land.is_coarse() && Cover::Map(by.places.quick(&t.here)).wooded() >= WOODED {
-            return Tried { shows: WOODS, worth: WOODS + kind, ..t };
-        }
+        // (Its cover is not read there: a glade opens it, its trees stand past that.)
+        let kind = kind - if land.is_coarse() && Cover::Map(by.places.quick(&t.here)).wooded() >= WOODED { IN_WOODS } else { 0.0 };
         // (Towards its sight, or all round.)
         let facing = t.to.map_or(0.0, |to| beside(t.up, to));
         self.faces(t.up, facing);
         land.moved();
         let Some(round) = Panorama::new(self.world(), land, there, if t.to.is_some() { TOWARDS } else { ROUND }) else { return Tried { shows: f64::MIN, worth: f64::MIN, ..t } };
-        let one = |out: f64| (out, score(&round.view(out).parts));
+        let one = |out: f64| (out, score(&round.view(out, by.glade).parts));
         let (out, best) = if t.to.is_some() { one(0.0) } else { round.ways().map(one).fold((0.0, f64::MIN), |b, w| if w.1 > b.1 { w } else { b }) };
         Tried { facing: facing - out, shows: best, worth: best + kind, ..t }
     }

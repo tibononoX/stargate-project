@@ -71,7 +71,7 @@ struct Draw { u_see: mat4x4f }
 @group(3) @binding(4) var u_onceColor: texture_2d<f32>;
 @group(3) @binding(5) var u_onceDepth: texture_depth_2d;
 @group(3) @binding(6) var u_sunMap: texture_depth_2d;
-@group(3) @binding(7) var u_sunMap2: texture_depth_2d;
+@group(3) @binding(7) var u_sunMap2: texture_depth_2d_array;
 @group(3) @binding(8) var u_sunMap3: texture_depth_2d;
 @group(3) @binding(9) var u_ground: texture_2d_array<f32>;
 // (The air before the far land: its light, and what it lets through, a layer each.)
@@ -124,7 +124,10 @@ fn fetch_u_onceN(p: vec2i, lod: i32) -> vec4u { return textureLoad(u_onceN, p, l
 fn fetch_u_onceDepth(p: vec2i, lod: i32) -> vec4f { return vec4f(textureLoad(u_onceDepth, p, lod)); }
 fn size_u_onceDepth() -> vec2i { return vec2i(textureDimensions(u_onceDepth)); }
 fn shade_u_sunMap(p: vec3f) -> f32 { return textureSampleCompareLevel(u_sunMap, shaded, p.xy, p.z); }
-fn shade_u_sunMap2(p: vec3f) -> f32 { return textureSampleCompareLevel(u_sunMap2, shaded, p.xy, p.z); }
+// Its depths as they are kept, a point each: what stands nearest the light there.
+fn fetch_u_sunMap(p: vec2i) -> f32 { return textureLoad(u_sunMap, p, 0); }
+// The far picture (`which` 0) and the wide one (1).
+fn shade_u_sunMap2(p: vec3f, which: i32) -> f32 { return textureSampleCompareLevel(u_sunMap2, shaded, p.xy, which, p.z); }
 fn shade_u_sunMap3(p: vec3f) -> f32 { return textureSampleCompareLevel(u_sunMap3, shaded, p.xy, p.z); }
 fn look_u_ground(p: vec3f, lod: f32) -> vec4f { return textureSampleLevel(u_ground, paint, p.xy, i32(round(p.z)), lod); }
 fn lookBy_u_ground(p: vec3f, dx: vec2f, dy: vec2f) -> vec4f { return textureSampleGrad(u_ground, paint, p.xy, i32(round(p.z)), dx, dy); }

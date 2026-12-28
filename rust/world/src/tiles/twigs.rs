@@ -96,6 +96,14 @@ impl Spot {
         }
         [(s, self.i), (t, self.j)].iter().all(|(v, at)| (v * g - f64::from(*at) - 0.5).abs() < TOLD)
     }
+    /// Whether a place is in it, or no further off its edge than so much of its side.
+    pub fn by(self, size: usize, d: V3, much: f64) -> bool {
+        let (g, (face, s, t)) = (f64::from(Spot::side(size, self.level)), way_face(d));
+        if face as u32 != self.face {
+            return self.round(size).contains(&Spot::of(size, self.level, d));
+        }
+        [(s, self.i), (t, self.j)].iter().all(|(v, at)| (v * g - f64::from(*at) - 0.5).abs() < 0.5 + much)
+    }
     /// The cells round it, its own in their middle, across its face's edges too; some twice at a cube's corner.
     pub fn round(self, size: usize) -> [Spot; 9] {
         let g = f64::from(Spot::side(size, self.level));

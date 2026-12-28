@@ -74,7 +74,7 @@ pub struct Under {
     /// The gate's own climate, which the grass reads.
     meadow: super::meadow::Meadow,
     /// Where the Tel'tak stands on this chart, x and z, m: no grass in its rooms. None: not here.
-    pub landed: Option<[f64; 2]>,
+    pub landed: Option<[[f64; 2]; 2]>,
     /// What is played, s (`When::played`): what the wind in its grass goes by, so that a moment drawn again is the same.
     pub time: f64,
     /// How far north its sun leans for its winds (`weather::Clock::lean`).
@@ -198,7 +198,7 @@ impl Under {
         self.meadow.give(&self.place, self.time, (self.grass_by, self.landed.filter(|_| self.chart.at_gate)), f);
         let [x, z] = self.chart.flat([0.0, 1.0, 0.0], r).map(|v| v as f32);
         f.u_gateAt = V2::new(x, z);
-        f.u_shut = self.shut.unwrap_or_default();
+        (f.u_shut, f.u_glade) = (self.shut.unwrap_or_default(), self.place.gate.glade as f32);
         let o = self.reach;
         (f.u_finer, f.u_grassReach, f.u_nearGround, f.u_parallax) = (1.0, o.grass, V2::new(o.near[0], o.near[1]), o.parallax);
         let low = high < LOW[usize::from(self.dry())];

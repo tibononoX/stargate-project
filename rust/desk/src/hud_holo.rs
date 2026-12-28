@@ -12,7 +12,7 @@ use crate::hud_painter::{GREEN, AMBER, Align, CYAN, Ink, PALE, Painter, Pen};
 use crate::hud_signs::Sign;
 use crate::hud_pictured::Pictured;
 use crate::hud_relief::{KEPT, Landing, RADII, Relief, STEEP};
-use crate::hud_stands::{LONG, LOW, ROOM, Room, WIDE};
+use crate::hud_stands::{LOW, ROOM, Room, outline};
 
 /// A place in the block's own frame, points: right, up, ahead.
 pub type P3 = [f64; 3];
@@ -62,6 +62,8 @@ pub struct Shown {
     pub high: f64,
     pub gate: Option<[f64; 2]>,
     pub landing: Option<Landing>,
+    /// Which ship hovers there.
+    pub craft: sim::craft::Craft,
 }
 
 /// How much less of what stands is seen while the clear places among it are shown (the mockup's trees are clear bubbles).
@@ -273,21 +275,29 @@ pub(crate) fn foot(l: &Laid<'_>, sign: f64) -> Option<([f64; 2], [f64; 2], [f64;
     let up = [n[0] / ln, n[1] / ln];
     Some((foot, if up[1] <= 0.0 { [-up[1], up[0]] } else { [up[1], -up[0]] }, up))
 }
+/// Where it stands on the window, its ways right and up there.
+type On = ([f64; 2], [f64; 2], [f64; 2]);
 /// The hologram this frame, out of the sill's middle before the eye (the edge laid first: `sign`, the side of its rail the glass is on).
 pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, &Shown), kept: &mut Kept) {
-    let Some(of) = r.of else { return };
-    let Some((foot, right, up)) = foot(l, sign) else { return };
-    if kept.bare {
-        return said(p, (foot, right, up), shown.landing, (kept.word, kept.nearest));
+    let Some(on) = foot(l, sign).filter(|_| r.of.is_some()) else { return };
+    if !kept.bare {
+        standing(p, (on, p.unit, true), (r, shown), kept);
     }
+    said(p, on, shown.landing, (kept.word, kept.nearest));
+}
+/// Itself alone, its front's foot at a place of the window (px), its ways right and up there (units), so many px a point; on a beam of light or not.
+pub fn standing(p: &mut Painter, ((foot, right, up), unit, beams): (On, f64, bool), (r, shown): (&Relief, &Shown), kept: &mut Kept) {
+    let Some(of) = r.of else { return };
     let now = web_time::Instant::now();
     let part = kept.part(now);
     let radius = kept.zoomed(kept.wide.unwrap_or(RADII[of.2]), now);
-    let mut view = View::of(radius, (foot, right, up, p.unit), *shown, r.height(shown.at).unwrap_or(0.0));
+    let mut view = View::of(radius, (foot, right, up, unit), *shown, r.height(shown.at).unwrap_or(0.0));
     let ground = Ground::of(r, &view);
     kept.low += (ground.low - kept.low) * part;
     view.stood(foot, kept.low);
-    beam(p, (foot, right, up));
+    if beams {
+        beam(p, (foot, right, up));
+    }
     if kept.depths.capacity() < MOST {
         kept.depths.reserve(MOST);
         kept.order.reserve(MOST);
@@ -297,7 +307,7 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
     let seen = trees_seen(shown.high);
     let ([thing, room_look], dim) = ([crate::hud_solids::THING, crate::hud_solids::IN_ROOM], seen as f32);
     kept.picture.begin(&view, (light(), SHADE), ((thing.0, thing.1 * dim * (1.0 - THROUGH * kept.through as f32)), (room_look.0, room_look.1 * dim)));
-    let room = Room { at: shown.at, ahead: shown.ahead };
+    let room = Room { at: shown.at, ahead: shown.ahead, craft: shown.craft };
     let from = p.marks.len();
     {
         let mut sink = Sink::new(p, kept, &view);
@@ -322,12 +332,11 @@ pub fn holo(p: &mut Painter, (l, sign): (&Laid<'_>, f64), (r, shown): (&Relief, 
         crate::hud_solids::gate(&mut sink, r);
         // (The jumper in the picture too, so that a tree before it is before it, the jumper seen a little through it (the owner, 2026-12-22: "Don't
         // always draw the jumper above the cards, if a tree is in front, show it in front").)
-        crate::hud_solids::jumper(&mut sink);
+        crate::hud_solids::ship(&mut sink);
     }
     far_first(p, from, kept);
     kept.picture.told();
     kept.picture.mark(p);
-    said(p, (foot, right, up), shown.landing, (kept.word, kept.nearest));
     kept.view = Some(view);
 }
 
@@ -457,7 +466,8 @@ fn trees_seen(high: f64) -> f64 {
 fn held(r: &Relief, v: &View) -> [[bool; GRID]; GRID] {
     let cell = 2.0 * v.radius / GRID as f64;
     let middle = |i: usize| -v.radius + (i as f64 + 0.5) * cell;
-    let room = 0.5 * LONG.hypot(WIDE) + ROOM;
+    let [wide, _, long] = outline(v.shown.craft);
+    let room = 0.5 * long.hypot(wide) + ROOM;
     let mut held: [[bool; GRID]; GRID] = core::array::from_fn(|i| core::array::from_fn(|j| middle(i).hypot(middle(j)) + room > KEPT));
     for s in r.stands_round(v.shown.at, KEPT).filter(|s| s.form.top() > LOW) {
         let o = v.own(s.at);
@@ -471,7 +481,7 @@ fn held(r: &Relief, v: &View) -> [[bool; GRID]; GRID] {
         for i in span(o[0]) {
             for j in span(o[1]) {
                 let (di, dj) = (middle(i) - o[0], middle(j) - o[1]);
-                if !held[i][j] && di * di + dj * dj <= reach * reach && (Room { at: v.chart([middle(i), middle(j)]), ahead: v.shown.ahead }).holds(s) {
+                if !held[i][j] && di * di + dj * dj <= reach * reach && (Room { at: v.chart([middle(i), middle(j)]), ahead: v.shown.ahead, craft: v.shown.craft }).holds(s) {
                     held[i][j] = true;
                 }
             }
@@ -609,7 +619,7 @@ pub(crate) mod tests {
     use super::*;
 
     pub(crate) fn view(radius: f64) -> View {
-        let shown = Shown { at: [100.0, 50.0], ahead: [0.0, -1.0], high: 2.0, gate: Some([88.0, 52.0]), landing: None };
+        let shown = Shown { at: [100.0, 50.0], ahead: [0.0, -1.0], high: 2.0, gate: Some([88.0, 52.0]), landing: None, craft: Default::default() };
         View::of(radius, ([792.0, 700.0], [1.0, 0.0], [0.0, -1.0], 1.0), shown, 0.0)
     }
 
@@ -653,7 +663,7 @@ pub(crate) mod tests {
         use crate::hud_stands::{Form, SHARES, Stands};
         let tree = Stands { at: [100.0, 40.0], foot: 0.0, form: Form::Crown { low: 2.0, high: 10.0, wide: 2.0, trunk: 0.3 }, what: "TREES", drawn: true, tree: None };
         let mut r = Relief::default();
-        let room = Room { at: [100.0, 50.0], ahead: [0.0, -1.0] };
+        let room = Room { at: [100.0, 50.0], ahead: [0.0, -1.0], ..Room::default() };
         for _ in 0..SHARES {
             r.stood(&room, &mut |out| out(tree));
         }

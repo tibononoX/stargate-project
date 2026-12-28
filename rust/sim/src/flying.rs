@@ -313,7 +313,7 @@ fn helped(f: &mut Flying, b: &Beat, t: &Tops) {
     // (Hovering, it lets go of all it carries as soon as it can.)
     let may = if flies { may_go(most, rests, stops) } else { 0.0 };
     let to = if flies { drive_to(b.throttle, most, own, 0.0).min((may - own).max(0.0)) } else { 0.0 };
-    f.drive = driven_on(f.drive, to, own, [may, grows_in(b.sky.bodies, at)], by, b.step);
+    f.drive = driven_on(f.drive, to, own, [may, grows_in(b.sky.bodies, at, b.flight)], by, b.step);
     // (Its last few cm/s let go of.)
     if to <= 0.0 && f.drive < 0.05 {
         f.drive = 0.0;
@@ -511,7 +511,7 @@ fn after(f: &mut Flying, b: &Beat, t: &Tops) {
     let may = if ship.flies { may_go(most, met.own.min(closing_at(high, guard_of(b.flight))), stops) } else { 0.0 };
     let to = if ship.flies { drive_to(b.throttle, most, own + given, share).min((may - own - given).max(0.0)) } else { 0.0 };
     let was = f.drive - given;
-    f.drive = if ship.on { driven_on(was, to, own + given, [may, grows_in(sky.bodies, aloft.p)], by, b.step) } else { 0.0 };
+    f.drive = if ship.on { driven_on(was, to, own + given, [may, grows_in(sky.bodies, aloft.p, b.flight)], by, b.step) } else { 0.0 };
     if f.fine && ship.on && ship.flies && share > 0.0 {
         f.drive = finely(was, f.drive, [own + given, may, (mu / length(over)).sqrt()], b.flight.gently, b.step);
     }

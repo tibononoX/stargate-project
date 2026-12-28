@@ -2,14 +2,9 @@
 //! what it went into and loses the way it went into it, a little given back; along it, it slides on. Its turn is left to it. Pure.
 use base::sums::length;
 
-use crate::ship::{Body, FEET, V3, add, dot, matrix_of, out_of};
+use crate::craft::Shape;
+use crate::ship::{Body, V3, add, dot, matrix_of, out_of};
 
-/// Its hull as balls: their middles in its own frame (to its left, up, along to its nose), and how far each reaches, m: some 9.1 m long, 3.6 wide and
-/// 2.75 high, its corners cut.
-pub const BALL: f64 = 1.25;
-const ACROSS: f64 = 0.55;
-const UP: f64 = 1.0;
-const ALONG: [f64; 4] = [-3.3, -1.1, 1.1, 3.3];
 /// It is looked at every so far on its way in a beat, m, at the most: less than a ball reaches, so that nothing is gone through between two looks.
 const LOOKS: f64 = 0.5;
 /// How much of what it went in by it is given back, and at the most, m/s; how far it is put back in a look, m, at the most.
@@ -18,9 +13,8 @@ const BACK_MOST: f64 = 3.0;
 const OUT: f64 = 0.55;
 /// Deeper in something than this as a beat begins, m, it was put there (come back, a world made round it): that holds it no more till it is out.
 const PUT: f64 = 0.7;
-/// So many things at the most may touch it in a beat; its hull is all within so far of its middle, m.
+/// So many things at the most may touch it in a beat.
 const NEAR: usize = 16;
-const HULL: f64 = 5.2;
 
 /// Something hard, on the chart, m: a post from its foot up (a trunk, a DHD); a rock (a ball stretched up: its middle, how far it reaches round and up);
 /// a ring stood up (its middle, the way through it, its inner and outer radii, how thick it is).
@@ -91,15 +85,13 @@ impl Hard {
     }
 }
 /// The deepest any of its balls is in anything there: the way out, how far.
-fn deepest(at: V3, turn: &[f64; 9], hard: &[Hard]) -> Option<(V3, f64)> {
+fn deepest(at: V3, (shape, turn): (&Shape, &[f64; 9]), hard: &[Hard]) -> Option<(V3, f64)> {
     let mut worst: Option<(V3, f64)> = None;
-    for z in ALONG {
-        for x in [-ACROSS, ACROSS] {
-            let ball = add(at, out_of(turn, [x, UP, z]), 1.0);
-            for (way, deep) in hard.iter().filter_map(|h| h.holds(ball, BALL)) {
-                if worst.is_none_or(|w| deep > w.1) {
-                    worst = Some((way, deep));
-                }
+    for middle in shape.balls {
+        let ball = add(at, out_of(turn, middle), 1.0);
+        for (way, deep) in hard.iter().filter_map(|h| h.holds(ball, shape.ball)) {
+            if worst.is_none_or(|w| deep > w.1) {
+                worst = Some((way, deep));
             }
         }
     }
@@ -118,7 +110,7 @@ pub fn grounded(now: &Body, ground: &dyn Fn(f64, f64) -> f64) -> (Body, f64) {
         let p = add(now.at, out_of(&turn, *foot), 1.0);
         (ground(p[0], p[2]) - p[1], p)
     };
-    let Some((sunk, [x, _, z])) = FEET.iter().map(deep).max_by(|a, b| a.0.total_cmp(&b.0)).filter(|d| d.0 > DEEP && !now.asleep) else { return (b, 0.0) };
+    let Some((sunk, [x, _, z])) = now.shape().feet.iter().map(deep).max_by(|a, b| a.0.total_cmp(&b.0)).filter(|d| d.0 > DEEP && !now.asleep) else { return (b, 0.0) };
     let rises = [ground(x + SLOPE, z) - ground(x - SLOPE, z), ground(x, z + SLOPE) - ground(x, z - SLOPE)].map(|r| r / (2.0 * SLOPE));
     let way = told([-rises[0], 1.0, -rises[1]]).map_or([0.0, 1.0, 0.0], |t| t.0);
     b.at[1] += sunk;
@@ -138,11 +130,11 @@ pub fn struck(was: V3, now: &Body, hard: &[Hard]) -> (Body, f64) {
     if hard.is_empty() || now.asleep {
         return (b, 0.0);
     }
-    let turn = matrix_of(now.q);
+    let (shape, turn) = (now.shape(), matrix_of(now.q));
     let whole = add(now.at, was, -1.0);
     let (mut near, mut n) = ([hard[0]; NEAR], 0);
-    for h in hard.iter().filter(|h| h.within(was, HULL + length(whole))) {
-        if n < NEAR && deepest(was, &turn, core::slice::from_ref(h)).is_none_or(|d| d.1 < PUT) {
+    for h in hard.iter().filter(|h| h.within(was, shape.hull + length(whole))) {
+        if n < NEAR && deepest(was, (shape, &turn), core::slice::from_ref(h)).is_none_or(|d| d.1 < PUT) {
             near[n] = *h;
             n += 1;
         }
@@ -157,7 +149,7 @@ pub fn struck(was: V3, now: &Body, hard: &[Hard]) -> (Body, f64) {
     for _ in 0..looks as u32 {
         at = add(at, step, 1.0);
         for _ in 0..3 {
-            let Some((way, deep)) = deepest(at, &turn, hard) else { break };
+            let Some((way, deep)) = deepest(at, (shape, &turn), hard) else { break };
             met = true;
             at = add(at, way, deep.min(OUT));
             let (into, on) = (-dot(b.v, way), -dot(step, way));
@@ -197,7 +189,7 @@ mod tests {
             b.at = add(b.at, b.v, BEAT);
             let (next, struck) = struck(was, &b, hard);
             (b, hit) = (next, hit.max(struck));
-            assert!(deepest(b.at, &matrix_of(b.q), hard).is_none_or(|d| d.1 < 0.02), "in it at {:?}", b.at);
+            assert!(deepest(b.at, (b.shape(), &matrix_of(b.q)), hard).is_none_or(|d| d.1 < 0.02), "in it at {:?}", b.at);
         }
         (b, hit)
     }
@@ -259,6 +251,6 @@ mod tests {
             b.at = add(b.at, b.v, BEAT);
             b = struck(was, &b, &[TRUNK]).0;
         }
-        assert!(deepest(b.at, &matrix_of(b.q), &[TRUNK]).is_none_or(|d| d.1 < 0.02), "out of it: {:?}, {:?}", b.at, b.v);
+        assert!(deepest(b.at, (b.shape(), &matrix_of(b.q)), &[TRUNK]).is_none_or(|d| d.1 < 0.02), "out of it: {:?}, {:?}", b.at, b.v);
     }
 }

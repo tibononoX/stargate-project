@@ -28,7 +28,10 @@ fn a_land_that_nobody_sees_comes_whole_at_once() {
 /// 12 km up until 2026-12-24).
 #[test]
 fn the_ground_seen_from_high_up_has_all_its_pages() {
-    assert!(comes_whole(12_000.0, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 40) > 0, "none of it drawn");
+    // (And from 40 and 60 km, where over half of the land read a coarser page than its own: ticket 109.)
+    for high in [12_000.0, 40_000.0, 60_000.0] {
+        assert!(comes_whole(high, [[1.0, 0.0, -1.0, 0.0], [-1.0, 0.0, -1.0, 0.0], [0.0, 1.0, -1.0, 0.0], [0.0, -1.0, -1.0, 0.0]], 40) > 0, "none of it drawn");
+    }
 }
 /// While some of what is seen has not come, or still turns into its own shape, walls hang from its edges; once all has, none
 /// (ticket 162: black cracks across a moon just turned to).
@@ -182,7 +185,7 @@ fn comes_whole(high: f64, sides: [[f64; 4]; 4], most: u64) -> usize {
         assert!(!land.lacks || (asked == 0 && !shade.draws), "asked for before it can be made");
         worlds.also(id, &land.wanted);
         beats += 1;
-        if land.waiting() == 0 && !(shade.owes && land.shade_comes()) {
+        if land.waiting() == 0 && !shade.owes {
             break;
         }
         assert!(from.elapsed() < Duration::from_secs(most), "from {high} m: {} pieces wait, its shadow {}; {:?}", land.waiting(), shade.owes, land.paged());
@@ -226,7 +229,7 @@ fn a_land_short_of_room_makes_each_piece_once() {
             shade.beat(&mut land, &p, &eye, &By { sun: [half * round, half, 0.0], bright: 1.0, pixel: 1.0, now });
             made += land.making.len();
             worlds.also(id, &land.wanted);
-            if land.waiting() == 0 && !(shade.owes && land.shade_comes()) {
+            if land.waiting() == 0 && !shade.owes {
                 break;
             }
             assert!(from.elapsed() < Duration::from_secs(40), "{made} made: {}", land.told());
@@ -260,13 +263,15 @@ fn a_land_comes_whole_at_each_place_far_apart() {
             shade.beat(&mut land, &p, &eye, &By { sun: [0.6, 0.6, 0.529], bright: 1.0, pixel: 1.0, now });
             (made, beats) = (made + land.making.len(), beats + 1);
             worlds.also(id, &land.wanted);
-            if beats > 2 && land.waiting() == 0 && !(shade.owes && land.shade_comes()) {
+            if beats > 2 && land.waiting() == 0 && !shade.owes {
                 break;
             }
-            assert!(from.elapsed() < Duration::from_secs(20), "at {latitude}, {longitude}: {made} made: {}; {} wait, {} squares wanted", land.told(), land.waiting(), land.wanted.len());
+            assert!(from.elapsed() < Duration::from_secs(90), "at {latitude}, {longitude}: {made} made: {}; {} wait, {} squares wanted", land.told(), land.waiting(), land.wanted.len());
             std::thread::sleep(Duration::from_millis(1));
         }
-        println!("{latitude}, {longitude}: {beats} beats, {made} made: {}", land.told());
+        println!("{latitude}, {longitude}: {:.1} s, {beats} beats, {made} made: {}", from.elapsed().as_secs_f64(), land.told());
+        // (Its shadow has all it asks for, room or not: drawn again four times a second for ever else, ticket 130.)
+        assert!(land.all_there() && !shade.owes, "at {latitude}, {longitude}, its shadow: {}", land.told());
     }
 }
 

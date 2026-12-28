@@ -17,7 +17,7 @@ the sky's bodies ([play](play.md), `Piloting::bodies`); [the displays](the-jumpe
 **Door**: `desk::hud_places`: `Places` (`of`, `lay`, `list`, `told`: how many times the list has changed, `target`: what is picked in [the displays](the-jumpers-hud-displays.md) marked, `name_of`, `name`, `named`), `Here` (`picked`:
 where what is picked is, which nothing else marks), `distance`; `desk::hud_sights`: `Place` (`there`: whether it is told of), `found`, `Truing`; `world::tiles::sights` ([the map's tiles](tiles-of-the-map.md)): `sights`, `Sight`, `Kind`.
 
-Door sum: `a960447f`
+Door sum: `96b1a4c0`
 
 ## In and out
 
@@ -60,6 +60,7 @@ A line of another kind to name (a coast, a rift): one more list in `world::tiles
 
 - A name is as long as its word along its line, `a_name_is_as_long_as_its_word_along_its_line`, bends with it, `a_name_bends_with_its_line`, is turned to be read and never flickers, `a_name_is_turned_to_be_read_and_never_flickers`; a range
   has one crest along it, `a_range_has_one_crest_along_it` (`world/src/tiles/courses.rs`).
+- A place and a name stand where their land is drawn, not where its map is read, up to 30 km aside (`ways::laid`, since 2026-12-27): `what_a_map_tells_is_told_where_its_land_is` (`world/tests/place.rs`).
 
 ## Why so
 

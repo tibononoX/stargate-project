@@ -1,6 +1,7 @@
 //! What stands by the gate of a world driven by orders: the gate, its DHD and its keys, the jumper: how to turn to each, where a key is pressed on the
 //! view (in what state each is: `round.rs`).
 use sim::dhd_use::{Eye, Size, Spot, Using, part_at};
+use sim::craft::ALL;
 use ui::told::Control;
 
 use super::over::way;
@@ -9,16 +10,16 @@ use crate::flown::Flown;
 /// The view searched for the DHD's keys at so many places across and down.
 const ACROSS: [u32; 2] = [160, 90];
 
-/// What one may go to by the gate, by its name, each its middle on the chart: the gate, its DHD (its dome), the jumper one is not in.
+/// What one may go to by the gate, by its name, each its middle on the chart: the gate, its DHD (its dome), the ships one is not in.
 pub(super) fn stands(f: &Flown) -> Vec<(&'static str, [f64; 3])> {
     if !f.over.under.chart.at_gate || f.over.place().mapped.facts.which.body != world::other_world::Body::Gate {
         return Vec::new();
     }
     let dhd = forms::dhd::told::place_at(f.gated.as_ref().and_then(|g| g.dhd_high).unwrap_or(0.0));
-    let ship = f.ship.as_ref().filter(|_| !f.seated).map(|s| ("the jumper", s.flying.ship.at));
+    let ships = ALL.into_iter().filter(|c| !(f.seated && f.craft() == *c)).filter_map(|c| Some((c.spec().name, f.vessel(c)?.0.flying.ship.at)));
     [("the gate", [0.0, forms::gate::told::centre_for(forms::gate::told::Footing::Buried), 0.0]), ("its DHD", forms::dhd::place::to_world(&dhd, [0.0; 3]))]
         .into_iter()
-        .chain(ship)
+        .chain(ships)
         .collect()
 }
 /// How far right and up, degrees, one turns to look at one of them.

@@ -21,6 +21,8 @@ pub enum With {
     Held,
     LetGo,
     Push,
+    /// Out of a page, to where it was opened.
+    Back,
 }
 /// What the cursor, freed by the use key held, is for now: nothing; to point at the land, flying with none of them out; what is shown by those out.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -60,6 +62,16 @@ impl Displays {
                 None => "Leave it so",
             };
             put(With::LetGo, way);
+            return l;
+        }
+        if self.on_deck() {
+            let (aside, does) = self.deck.hints();
+            put(With::Aside, aside);
+            put(With::Do, does);
+            put(With::Back, "Back");
+            if let Some(k) = c.first_wrong() {
+                put(With::Key, ring::name(k));
+            }
             return l;
         }
         if c.takes_keys() && c.hand == Icon::Go {

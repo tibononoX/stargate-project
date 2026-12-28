@@ -15,7 +15,7 @@ Most first-person games draw no body, only hands or a weapon; without one, "timi
 | **His body faces where one looks** | So he sidesteps and steps back ([part 3](03-moving.md)). Looking down one sees one's chest, hands and boots | |
 | **Nothing of him cuts the view** | His arms are held a little lower and wider than seen from outside; the near edge of the view is 5 cm off [G] | |
 | **Looking straight down** is where sickness is worst [W: Wikipedia, on virtual reality] | The view stops 80 degrees down | |
-| **It can be turned off** | A setting: hands and held things only, or nothing | |
+| **Always there** | No setting takes it away (the owner, 2026-12-28) | |
 
 **From behind him** nothing changes but what [part 3](03-moving.md) adds. **Between the two**, V as today; the eye travels from behind him into his head in 0.3 s, his head's parts gone once it is within 0.4 m.
 
@@ -34,7 +34,7 @@ What the pages give: a desktop's view 90 to 100 degrees wide, a console's 60, a 
 | Every key and button bound as one likes | All of them [C] | The new ones too [basic] |
 | **Held or pressed** | Sprint and crouch held, walk pressed [C] | Each of sprint, crouch and walk: held, or pressed once [intermediate: "avoid holding buttons down"]. Nothing asks for two keys at once |
 | "Weight" | | [Part 3](03-moving.md) |
-| No harm | | [Part 5](05-carried-and-surroundings.md) [intermediate: practice without failing] |
+| No harm | | With harm itself, later ([part 5](05-carried-and-surroundings.md)) |
 
 Phones do not count. The size of letters and their contrast are the interface's own page.
 

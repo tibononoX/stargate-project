@@ -330,6 +330,7 @@ impl Sown {
             for (h, at) in [phase, phase + later].into_iter().enumerate() {
                 let look = k.look(at, &self.blooms);
                 year_told(n, h, &look, k.waxed());
+                n.u_budsOf[h].y = f32::from(u8::from(k.steady() < 0.0));
                 self.block.looks[2 * kind + h] = speck(k.far(&look), k.standing(at));
                 let (flowers, sorts) = k.bloomed(&look);
                 self.block.glows[2 * kind + h] = speck(glow.map_or([0.0; 3], |g| g.mean(look.bloom[3] + look.fruit[3])), flowers);
@@ -379,7 +380,7 @@ fn block_of<'a>(kinds: impl Iterator<Item = &'a (usize, Own)>, (left, asked, soo
         let (c, t) = (k.ball().centre, k.tint());
         let out = *kind < SHOWN && left[k.lies() as usize] && asked != Some(*kind);
         b.balls[*kind] = [c[0], c[1], c[2], if out { 0.0 } else { k.ball().radius }].map(|v| v as f32);
-        b.own[*kind] = [k.scale() as f32, f32::from(turned as i8), spread as f32, if *kind < SHOWN { k.steady() as f32 } else { 0.0 }];
+        b.own[*kind] = [k.scale() as f32, f32::from(turned as i8), spread as f32, if *kind < SHOWN { k.steady() as f32 } else { k.steady().min(0.0) as f32 }];
         b.ways[*kind] = [k.reach(soon) as f32, f32::from(k.follows()), f32::from(u8::from(k.stands() > 0)), k.nearer() as f32];
         b.looks[2 * kind] = [t[0] as f32, t[1] as f32, t[2] as f32, 1.0];
         b.looks[2 * kind + 1] = b.looks[2 * kind];

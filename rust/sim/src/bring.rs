@@ -27,7 +27,7 @@ const AHEAD: [f64; 2] = [10.0, 1500.0];
 const OFTEN: f64 = 0.1;
 const OVER: f64 = 200.0;
 const STEEPEST: f64 = 6.0;
-/// Not so much nearer than it has been, m, in so long, s: it does not know the way.
+/// Not so much nearer than it has been, m, in so long, s: it does not know the way. (A heavier ship is given as much longer: over a body each goes by its place once and comes back.)
 const NEARER: f64 = 1.0;
 const LOST: f64 = 20.0;
 
@@ -123,7 +123,7 @@ impl Bring {
         if left < self.nearest - NEARER {
             (self.nearest, self.stuck) = (left, 0.0);
         }
-        self.stuck += dt;
+        self.stuck += dt / s.rules.flight().grows;
         if !s.flying.ship.flies {
             let (gives, there) = if s.to.ground { over_place(s) } else { (level(s), length(s.v) < STILL) };
             return (

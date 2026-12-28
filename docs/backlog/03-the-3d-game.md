@@ -54,6 +54,12 @@ often"), each true, from the generator's own numbers ([seeded trees, 02 and 03](
 world, who found one first, perhaps naming it. To settle: the key and the look (a panel on its own key, the camera left alone: the owner's rule on 3D interactions); what the server keeps
 (/legal, if it shows who found what); names players give (a filter). What it needs of the generator, to hold from its first day: a species is told by its world's seed, its number and
 the generator's version, so that what was found stays what it was. Waits on: the plan's phase 4 (its species standing in Play in 3D).
+The owner, 2026-12-28, of the person's camera: "could be used to scan plants etc, or used as a full blown scanner actually, we'll have to dig into that". To be researched by Doc - Research and plans before the kit is built
+([the person made anew](../rust-plan/30-the-person.md), PE7): one thing or two, what it can scan (plants, stones, stars, ruins), what it tells, what is kept.
+
+### Being hurt, and surviving (the owner, 2026-12-28: "full player damage/survival will be a thing for later")
+Falls, cold, no air, clothes against them, dying and coming back, going limp and getting up: left out of [the person made anew](../rust-plan/30-the-person.md), which keeps the room for them. What was worked out is there:
+[part 5](../rust-plan/30-the-person/05-carried-and-surroundings.md) and steps PE8 and PE9 of [part 7](../rust-plan/30-the-person/07-the-steps.md). A plan of its own first. Waits on: the owner.
 
 ### From space to the ground, the owner's video (P3W-451, 2026-12-14)
 The owner flew from 1,000 km down to the ground on an airless world ("atmosphere issues, LOD transitions quircks, terrain shadow square bug, bad

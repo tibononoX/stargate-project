@@ -2,36 +2,46 @@
 //! barred panes a side; the hull going up from there to the walls its landing skids slide along: down along its foot once its wings are in, drawn up into the hull as it
 //! flies (the owner, 2026-12-27). Measured in the two stills over the ice, their cameras worked out from the hull's own places; but fuller than there under its rooms, as
 //! the picture from in front has it, for their floor to lie low and to be one with its hatch's (docs/TELTAK_PLAN.md, "Measured").
+use super::laps;
 use super::line::{Along, Line, Over, mix, ruled, smooth, straight};
-use super::shape::{CUT, LIP, metres, round_back};
+use super::shape::{CUT, GROUND, LIP, WHOLE, metres, round_back, tipped, tips, told};
+use base::sums::sin;
+use std::f64::consts::PI;
+
 use crate::jumper::V3;
 use crate::jumper::mesh::add;
 
 /// How low its belly is under its rooms.
 const LOW: f64 = -1.88;
 /// The pan under its cockpit: where it comes out of the nose, inside that; its lower edge, down to the belly under the pod room and on along that.
-const ROOT: [V3; 5] = [[0.42, -0.93, 6.45], [0.95, -0.98, 5.95], [1.22, -1.02, 5.45], [1.40, -1.14, 4.4], [1.64, -1.20, 3.3]];
-const PAN: [V3; 8] =
-    [[0.30, -0.95, 6.45], [0.74, -1.25, 5.97], [0.98, -1.465, 5.52], [1.12, -1.48, 4.4], [1.32, -1.47, 3.3], [1.50, -1.70, 2.72], [1.60, LOW + 0.005, 2.52], [1.62, LOW, FROM]];
+const ROOT: [V3; 5] = tips([[0.42, -0.90, 6.45], [0.95, -0.95, 5.95], [1.22, -0.98, 5.45], [1.40, -1.02, 4.4], [1.64, -1.05, 3.3]], WHOLE);
+const PAN: [V3; 8] = tips(
+    [[0.30, -0.95, 6.45], [0.74, -1.25, 5.97], [0.98, -1.465, 5.52], [1.12, -1.48, 4.4], [1.32, -1.47, 3.3], [1.50, -1.70, 2.72], [1.60, LOW + 0.005, 2.52], [1.62, LOW, FROM]],
+    (2, [2.72, FROM]),
+);
 /// Where the pan ends aft and the belly begins that goes on to the back.
 const FROM: f64 = 1.6;
 /// The keel's lowest line, aft along it; the line its flank comes down from.
 const KEEL: [V3; 5] = [[0.10, LOW - 0.02, 1.85], [0.15, -2.044, 0.813], [0.15, -2.272, -0.901], [0.15, -2.462, -2.406], [0.15, KEEL_LOW, -4.4]];
 const EDGE: [V3; 5] = [[0.55, LOW, 1.85], [0.865, LOW, 0.793], [1.102, LOW, -0.892], [1.197, LOW - 0.01, -2.405], [1.5, -1.9, -4.9]];
-/// How low its keel hangs as it flies; the ground once it is down, that its skids stand on.
+/// How low its keel hangs as it flies.
 const KEEL_LOW: f64 = -2.7;
-pub const GROUND: f64 = -1.97;
 /// The line its keel draws up to, along the ship: how high at the middle, how much higher each step fore; how much is left of it.
 pub const DRAWN: [f64; 3] = [-1.90, 0.0, 0.03];
 /// The top of the slope its keel ends in, on its middle.
 const END: V3 = [0.0, -1.9, -5.2];
-/// Where the side before the wing ends, a hair under it (`shape::SIDE_FOOT`): its thickness is not seen from under.
-const SIDE: [V3; 6] = [[2.27, -1.22, 3.62], [2.549, -1.344, 2.972], [2.93, -1.506, 2.498], [3.317, -1.676, 2.118], [3.613, -1.788, 1.834], [3.86, -1.87, 1.57]];
+/// Where the side before the wing ends aft, by its socket.
+const SIDE_END: V3 = [3.660, -1.905, 1.42];
+/// Where that side ends all along, a hair under it: its thickness is not seen from under.
+fn side_foot() -> [V3; 6] {
+    let side = laps::side();
+    std::array::from_fn(|k| add(told(side(k as f64 / 5.0, 1.0)), [-0.004, -0.003, 0.0]))
+}
 /// The wall its skids slide along: its line from fore to aft, how high its top is; the ledge outside it, that it goes down to.
-const WALL: [V3; 6] = [[3.45, -1.82, 1.3], [3.589, -1.603, -0.602], [3.773, -1.515, -2.296], [4.077, -1.406, -4.104], [4.362, -1.297, -5.798], [4.42, -1.3, -7.5]];
+const WALL: [V3; 6] = [[3.45, -1.75, 1.3], [3.589, -1.603, -0.602], [3.773, -1.515, -2.296], [4.077, -1.406, -4.104], [4.362, -1.297, -5.798], [4.42, -1.3, -7.5]];
 const LEDGE: f64 = -1.7;
-/// What the ledge goes out to: the brow's foot, then the lip.
-const LEDGE_FORE: [V3; 2] = [[3.86, -1.87, 1.57], [4.0, -1.74, -0.6]];
+/// What the ledge goes out to: the side's end, under the little wing, then the lip.
+const LEDGE_FORE: [V3; 2] = [SIDE_END, [3.98, -1.76, -0.6]];
 
 /// How far along a line that goes aft it is so far along the ship.
 fn reached(line: &Line, z: f64) -> f64 {
@@ -97,7 +107,10 @@ fn end_out() -> V3 {
 }
 /// The pan's side, from the nose down; then what is flat of it, from the ship's middle out, and its slope down to the belly.
 pub fn pan_side() -> Over {
-    metres(ruled(smooth(&ROOT), smooth(&PAN[..5])))
+    let line = Line::through(&PAN);
+    let to = reached(&line, PAN[4][2]);
+    // (Along the pan's own line, a hair within: nothing is open between the two, whatever their nets.)
+    metres(ruled(smooth(&ROOT), Box::new(move |u| add(line.at(to * u), [-0.008, 0.002, 0.0]))))
 }
 pub fn pan() -> Over {
     let line = Line::through(&PAN);
@@ -106,31 +119,55 @@ pub fn pan() -> Over {
         mix([0.0, p[1] - 0.015, p[2]], p, v)
     }))
 }
+/// On fore from it within the nose: or its rooms would be seen between the two.
+pub fn pan_fore() -> Over {
+    let [a, b] = [tipped([0.30, -0.93, 6.85]), PAN[0]];
+    let mid = |p: V3| [0.0, p[1] - 0.015, p[2]];
+    metres(ruled(straight(mid(a), mid(b)), straight(a, b)))
+}
 /// The belly under its rooms: from the keel's edge out to the plane its hull is cut in.
 pub fn flat() -> Over {
     let edge = Line::through(&EDGE);
     let from = reached(&edge, FROM);
-    metres(ruled(Box::new(move |u| edge.at(from + (1.0 - from) * u)), flat_out()))
+    let over = ruled(Box::new(move |u| edge.at(from + (1.0 - from) * u)), flat_out());
+    // (From a little fore of it: under where the one before ends.)
+    metres(Box::new(move |u, v| add(over(u, v), [0.0, 0.0, 0.06 * (1.0 - 20.0 * u).max(0.0)])))
 }
 /// Before the wing, from the pan out to the side's foot; the step from there in to the wall; along the wall; then aft to the back.
 pub fn fore() -> Over {
     let line = Line::through(&PAN);
     let from = reached(&line, PAN[4][2]);
-    metres(ruled(Box::new(move |u| line.at(from + (1.0 - from) * u)), smooth(&SIDE)))
+    // (From a little within the pan: no gap between the two, whatever their nets.)
+    let over = ruled(Box::new(move |u| add(line.at(from + (1.0 - from) * u), [-0.04, 0.005, 0.0])), smooth(&side_foot()));
+    // (A little fuller where its two lines part: its foot goes up aft evenly, as the bay's does in the show.)
+    metres(Box::new(move |u, v| add(over(u, v), [0.0, -FULLER * sin(PI * u.powf(2.5)) * 4.0 * v * (1.0 - v), 0.0])))
 }
+const FULLER: f64 = 0.02;
 /// How far fore, up and in from there it goes on, into the nose: no gap under its round side.
-pub fn chin() -> Over {
+fn chin_told() -> Over {
     let up = |p: V3| [p[0] * 0.78, p[1] + 0.1, p[2] + 0.95];
-    metres(ruled(straight(PAN[4], SIDE[0]), straight([1.50, -1.0, 4.3], up(SIDE[0]))))
+    let side = side_foot()[0];
+    // (From within the pan's side.)
+    let over = ruled(straight(add(PAN[4], [-0.04, 0.005, 0.0]), side), straight(tipped([1.44, -1.0, 4.3]), up(side)));
+    // (Sooner up by its outer side, or it would hang out under the nose's rim.)
+    Box::new(move |u, v| add(over(u, v), [0.0, 0.045 * u * sin(PI * v), 0.0]))
+}
+pub fn chin() -> Over {
+    metres(chin_told())
 }
 /// What closes its outer side, up into the nose's.
 pub fn cheek() -> Over {
-    let foot = [[2.12, -0.76, 2.85], [2.14, -0.93, 3.34], [2.2, -1.2, 3.62], [2.03, -1.14, 4.1], [SIDE[0][0] * 0.78, SIDE[0][1] + 0.1, SIDE[0][2] + 0.95]];
-    metres(ruled(smooth(&foot), smooth(&foot.map(|p| add(p, [-0.2, 0.35, 0.0])))))
+    let ([a, b], chin) = (tips([[2.12, -0.76, 2.85], [2.14, -1.0, 3.50]], WHOLE), chin_told());
+    let [c, d, e, f] = [0.03, 0.3, 0.65, 1.0].map(|v| chin(1.0, v));
+    let foot = [a, b, c, d, e, f];
+    // (Lower where the nose is: over that is the cockpit's floor.)
+    let up = [0.35, 0.35, 0.30, 0.25, 0.12, 0.12];
+    let head: [V3; 6] = std::array::from_fn(|k| add(foot[k], [if k == 2 { -0.3 } else { -0.2 }, up[k], 0.0]));
+    metres(ruled(smooth(&foot), smooth(&head)))
 }
 pub fn step() -> Over {
     let from = [CUT, LOW, FROM];
-    metres(ruled(straight(from, SIDE[5]), straight(from, WALL[0])))
+    metres(ruled(straight(from, SIDE_END), straight(from, WALL[0])))
 }
 pub fn along() -> Over {
     let wall = Line::through(&WALL);
@@ -153,7 +190,7 @@ pub fn wall() -> Over {
 /// The skid, down: from over the ledge to the ground, from the panel's end to the back corner, upright, a hand out from the wall.
 pub fn skid() -> Over {
     let wall = Line::through(&WALL);
-    let (from, to) = (reached(&wall, -2.2), 1.0);
+    let (from, to) = (reached(&wall, -2.5), 1.0);
     let at = move |u: f64, y: f64| {
         let p = wall.at(from + (to - from) * u);
         [p[0] + 0.14, y, p[2]]

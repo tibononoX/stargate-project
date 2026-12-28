@@ -202,4 +202,17 @@ measured from what comes out, and there to be made better as they hear it.
 - **Tried** in an open copy at world 28's gate: six kinds of bird sang by it, and a far beast; none once the jumper had risen 7 m, none 20 s after it was down. Their coming back is held by a test
   (`a_jumper_that_comes_down_empties_the_wood_which_fills_again_beside_it`), not waited for there.
 - **To judge**: whether they stay away too long after a landing (`TAKES`), whether it scares from too far (`OVERHEAD`, both in `score/calm.rs`).
+
+## The ships
+
+2026-12-28. How: [the ships heard](../../../rust/docs/systems/the-jumper-heard.md); what was measured: [the Tel'tak's sounds](../../teltak-plan/sounds.md).
+
+- **The Tel'tak has its own sounds**, made after the owner's samples: its hum, its engines, its hatch, its keys, its power up and down; after their two later cuts the same day, its deep note, its whistle as it is pushed or eased, and its landing.
+- **From outside, the wind is 9 dB less and each ship's engine 3 dB more** (the owner: "make the wind in external camera quieter, and the engine sounds (for the jumper too) a bit more loud").
+- **Going by, either ship's pitch glides down and it swells** (the owner: "Can you also test the fly-by sounds for both jumper and tel'tak? See if they sound right?"). They did not: the pitch moved in steps, and only within 340 m; faster than sound, what was heard after it had gone stood still or ran backwards; the Tel'tak was 10 dB over the jumper. The owner, then: "Ship can break the speed of sound too, but produces no shockwaves".
+- **And it rushes by** (the owner, once they passed so: "Tel'tak fly by lacks its punch, and the jumper's one isn't good enough"): what lacked was the rush at every pitch that the show's have. Measured for the jumper in the owner's clip of its passes (`clips/jumper-fly-bys_jumper-sound-flight.mkv`, at 0:07, 0:15 and 0:30), for the Tel'tak in the owner's clips.
+- **Its rumble, and the jumper's song** (the owner, of what was told of that: "tel'tak flybys are lacking a "rumble" right when it passes at you", "Jumper fly by is too far from jumper's sound too"): levels alone had been matched. The Tel'tak's low roar sinks from 130 Hz to 45 right as it passes (their first clip, 1:08 and 1:24); the jumper is heard to sing from afar, two voices 1 % apart that beat, and little else is as loud.
+- **It tears** (the owner, of 1:06 in their clip: "a "ripping"/"tearing" rumble that sounds like a spaceship, it happens only as it passes right by, on TOP of the normal hum"): all pitches from 1 to 10 kHz burst at the same instants there, for half a second; the Tel'tak's now do, and its rumble with them.
+- **Faster than sound, the sky rips, and all of a ship's sound takes its time to come** (the owner, 2026-12-28: "closer to thunder but different for each ships", "sound needs time to travel, ships fly-by should respect that as well"): silence, a rip of the ship's own, then the ship going away. Heard by those outside alone, not by who flies it (the owner: "it's only for external people not in the ship").
+- **To judge**: the Tel'tak's wings and its hold's door, of which there is no sample; whether its power is near enough the show's.
 - **What the next piece needs**: every step of this plan is in the game. What is left waits: for the owner's ear on all of it, for the recordings' yes (S5), for the weather (rain's wet steps, S7).

@@ -168,6 +168,25 @@ impl Painter {
         let f = |v: f64| v as f32;
         self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), 0.0, 0.0], Self::colour(colour, alpha), [2.0, 0.0, 0.0, 0.0]]);
     }
+    /// A plate's triangle (its corners, px): its colour, how bright at each corner, how much of what is behind it hides.
+    pub fn plate(&mut self, [a, b, c]: [[f64; 2]; 3], colour: [f32; 3], lit: [f64; 3], cover: f64) {
+        let f = |v: f64| v as f32;
+        self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), 0.0, 0.0], Self::colour(colour, f(cover)), [13.0, f(lit[0]), f(lit[1]), f(lit[2])]]);
+    }
+    /// What was laid since the mark `from`, each colour as `map` has it; the pictures laid as warm as they were cool (`hud.wgsl`, `warmed_`); a ship's map and its lamps as they are told.
+    pub fn toned(&mut self, from: usize, map: &dyn Fn([f32; 3]) -> [f32; 3]) {
+        for m in self.marks.iter_mut().skip(from) {
+            match m[3][0] as u32 {
+                0..=2 | 7..=9 | 12 | 14 if m[2][3] > 0.0 => {
+                    let [r, g, b, a] = m[2];
+                    let c = map([r / a, g / a, b / a]);
+                    m[2] = [c[0] * a, c[1] * a, c[2] * a, a];
+                }
+                3 | 6 => m[3][1] = 1.0,
+                _ => {}
+            }
+        }
+    }
     /// The hologram's picture laid on the window (`draw::holo`): its top left, its top right and its bottom left (px), how far into the picture its
     /// far corner is (0 to 1 across and down), so much of it.
     pub fn picture(&mut self, [a, b, c]: [[f64; 2]; 3], far: [f32; 2], alpha: f32) {
@@ -190,6 +209,12 @@ impl Painter {
         let f = |v: f64| v as f32;
         self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), far[0], far[1]], [alpha.clamp(0.0, 1.0); 4], [6.0, 0.0, near[0], near[1]]]);
     }
+    /// A piece of the picture of a ship's inside seen from above (`draw::cutaway`): its top left, its top right and those under them (px); which of its pieces it is, across and down, of
+    /// how many; so much of it.
+    pub fn cutaway(&mut self, [a, b, c, d]: [[f64; 2]; 4], [i, j]: [usize; 2], [across, down]: [usize; 2], alpha: f32) {
+        let f = |v: f64| v as f32;
+        self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), f(d[0]), f(d[1])], [alpha.clamp(0.0, 1.0); 4], [15.0, (i + 16 * j) as f32, 1.0 / across as f32, 1.0 / down as f32]]);
+    }
     /// A piece filled that fades across: its first corner, the one across from it, those under them (px), of a colour, so strong at its first side and at
     /// the other.
     pub fn fade(&mut self, [a, b, c, d]: [[f64; 2]; 4], colour: [f32; 3], [from, to]: [f32; 2]) {
@@ -201,6 +226,11 @@ impl Painter {
         let (f, u) = (|v: f64| v as f32, self.unit);
         let how = [f(pen.edge * u), f(pen.glow * u), f(from), f(to)];
         self.push([[f(at[0]), f(at[1]), f(r * u), f(0.5 * pen.width * u)], how, Self::colour(pen.colour, pen.alpha), [8.0, HALO, fill, 0.0]]);
+    }
+    /// A box with rounded corners about a place (px): the way from its middle to the middle of one side of it (px), half its other way and its corners' radius (points); so filled (0 to 1).
+    pub fn boxed(&mut self, at: [f64; 2], to: [f64; 2], [half, r]: [f64; 2], pen: &Pen, fill: f32) {
+        let (f, u) = (|v: f64| v as f32, self.unit);
+        self.push([[f(at[0]), f(at[1]), f(to[0]), f(to[1])], [f(half * u), f(r * u), f(0.5 * pen.width * u), f(pen.glow * u)], Self::colour(pen.colour, pen.alpha), [16.0, HALO, fill, 0.0]]);
     }
     /// A diamond about a place, so far to each corner (points), filled.
     pub fn diamond(&mut self, at: [f64; 2], r: f64, pen: &Pen) {
@@ -274,6 +304,46 @@ impl Painter {
             self.push(*m);
         }
         wide
+    }
+    /// A word laid on a sheet that stands aslant, so large (its points): `on`, where so far along it and down from its place is on the window (px). How wide it is, points.
+    pub fn stood(&mut self, word: &str, points: f64, ink: &Ink, align: Align, on: &dyn Fn(f64, f64) -> Option<[f64; 2]>) -> f64 {
+        let Some(l) = self.letters.as_ref() else { return 0.0 };
+        let (k, by) = self.nearest(points);
+        let wide = by * f64::from(l.wide(k, word)) + ink.spacing * word.chars().count().saturating_sub(1) as f64;
+        let mut x = -align.share() * wide;
+        let colour = Self::colour(ink.colour, ink.alpha);
+        let mut laid = [[[0f32; 4]; 4]; 48];
+        let mut n = 0;
+        for c in word.chars() {
+            let advance = by * f64::from(l.advance(k, c));
+            if let Some(g) = l.of(k, c).filter(|g| g.size[0] > 2 * 3 && n < laid.len()) {
+                let (a, d) = (x + 0.5 * (advance - by * f64::from(g.advance)) + by * f64::from(g.from[0]), by * f64::from(g.from[1]));
+                let [w, h] = g.size.map(f64::from);
+                if let [Some(p), Some(q), Some(r)] = [on(a, d), on(a + by * w, d), on(a, d + by * h)] {
+                    let f = |v: f64| v as f32;
+                    laid[n] = [[f(p[0]), f(p[1]), f(q[0]), f(q[1])], [f(r[0]), f(r[1]), f32::from(g.at[0]), f32::from(g.at[1])], colour, [14.0, HALO, f(w), f(h)]];
+                    n += 1;
+                }
+            }
+            x += advance + ink.spacing;
+        }
+        for m in &laid[..n] {
+            self.push(*m);
+        }
+        wide
+    }
+    /// Which of the letters' sizes a word so large (points) is drawn from, and how many of its points a pixel of them is.
+    fn nearest(&self, points: f64) -> (usize, f64) {
+        let sizes = &crate::hud::SIZES;
+        let most = (0..sizes.len()).max_by(|a, b| sizes[*a].total_cmp(&sizes[*b])).unwrap_or(0);
+        let k = (0..sizes.len()).filter(|k| sizes[*k] >= points - 0.01).min_by(|a, b| sizes[*a].total_cmp(&sizes[*b])).unwrap_or(most);
+        let unit = if self.own > 0.0 { self.own } else { self.unit };
+        (k, points / (sizes[k] * unit.max(1e-9)))
+    }
+    /// How wide a word so laid would be, points.
+    pub fn stood_wide(&self, word: &str, points: f64, spacing: f64) -> f64 {
+        let (k, by) = self.nearest(points);
+        self.letters.as_ref().map_or(0.0, |l| by * f64::from(l.wide(k, word)) + spacing * word.chars().count().saturating_sub(1) as f64)
     }
     /// A word laid along a curve, each letter turned as the curve goes: `at`, where the pen is so far from the word's middle (px) and which way it goes there (a
     /// unit); raised so far over the curve (px); each letter as much of it as `by` says of where it is.
@@ -374,7 +444,7 @@ fn normal(a: [f64; 2], b: [f64; 2]) -> f64 {
 }
 /// Whether a mark's light goes as the square of how much of it there is (`hud.wgsl`'s last lines: the edge's lines are made to that): a line, a letter, a triangle, a ring.
 fn squared(m: &Mark) -> bool {
-    matches!(m[3][0] as u32, 0..=2 | 8 | 9 | 12)
+    matches!(m[3][0] as u32, 0..=2 | 8 | 9 | 12 | 14)
 }
 
 /// The way between two ways square to two lines that meet (their corner's mitre).

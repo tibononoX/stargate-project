@@ -7,12 +7,13 @@ publish.workspace = true
 [dependencies]
 base = { path = "../base" }
 forms = { path = "../forms" }
+land_given = { path = "../land_given" }
+land_ground = { path = "../land_ground" }
+land_places = { path = "../land_places" }
+land_rest = { path = "../land_rest" }
 packet = { path = "../packet" }
 rules = { path = "../rules" }
 serde.workspace = true
-
-[build-dependencies]
-make = { path = "../make" }
 
 [dev-dependencies]
 packet = { path = "../packet" }

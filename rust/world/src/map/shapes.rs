@@ -4,7 +4,7 @@ use base::sums::{self, smooth};
 use serde::Serialize;
 
 use super::marks::mark_hash;
-use super::valleys::{Valleys, width_of};
+use super::valleys::{SEA_ROSE, Valleys, width_of};
 use super::water::Water;
 use super::ways::Grid;
 
@@ -32,23 +32,29 @@ pub const BARE_BANKS: f64 = 0.3;
 const ANASTOMOSED: (f64, f64, f64) = (6e-5, 1.2, 200.0);
 /// A river cut into its range's rock runs straight: so mountainous, its valley's floor no wider than so many of its widths.
 const BEDROCK: (f64, f64) = (0.45, 6.0);
-/// Rivers that make a delta or an estuary the map shows, m³/s; a delta's reach, km for each root of those, and the biggest, m.
+/// Rivers that make a delta or an estuary the map shows, m³/s; how far a funnel or an estuary goes in, km for each root of those; the least and the most a
+/// mouth reaches, m.
 pub const MOUTH_FLOW: f64 = 300.0;
-const DELTA_SIZE: f64 = 1.1;
-const DELTA_MOST: f64 = 200_000.0;
+const FUNNEL: f64 = 1.1;
+const REACHES: [f64; 2] = [5000.0, 200_000.0];
+/// A delta is its river's rock since the sea stood still, laid in water so deep, km; of its reach squared, what a wave's covers (half an oval, 0.55 as far
+/// out as along its coast) and what a river's does (its fingers and the land between), as `rules/tileShapes.wgsl` draws them.
+pub const LAID: f64 = 0.03;
+pub const COVERS: [f64; 2] = [0.86, 0.55];
 /// Tides that make a funnel of its mouth, against Earth's; how much its coast raises them; floods so big that the river wins.
 pub const TIDAL: f64 = 1.2;
 pub const COAST_TIDES: [f64; 2] = [0.3, 1.7];
 const RIVER_WINS: f64 = 8000.0;
-/// A fan: where a valley this mountainous opens on land this flat; its area from its basin's; its radius, m.
+/// A fan: where a valley this mountainous opens on land this flat; its area from its basin's, wearing so fast, mm a year; its radius, m.
 struct FanRule {
     from: f64,
     onto: f64,
     area: f64,
+    wears: f64,
     least: f64,
     most: f64,
 }
-const FAN: FanRule = FanRule { from: 0.4, onto: 0.2, area: 0.5, least: 1000.0, most: 20_000.0 };
+const FAN: FanRule = FanRule { from: 0.4, onto: 0.2, area: 0.5, wears: 0.05, least: 1000.0, most: 20_000.0 };
 /// How much of a lake district is lake: the ice's, the frozen ground's.
 const GLACIAL_SHARE: f64 = 0.12;
 const THAW_SHARE: f64 = 0.07;
@@ -136,7 +142,7 @@ pub fn shapes_of(w: &Water, v: &Valleys, f: &ShapeFacts<'_>) -> Shapes {
         s.pattern[c] = f.pattern(w, v, c, (d, to), iced[c]);
         if d.is_none() && w.is_ocean(to) && f64::from(w.flow[c]) >= MOUTH_FLOW {
             s.mouth_of[c] = s.mouths.len() as i32;
-            s.mouths.push(f.mouth(f64::from(w.flow[c]), f64::from(v.mouth[c]) < -5.0, c, drains[c]));
+            s.mouths.push(f.mouth(f64::from(w.flow[c]), f64::from(v.mouth[c]) < -5.0, c, (drains[c], f64::from(w.silt[c]))));
         }
         if let Some(d) = d
             && f64::from(f.mountains[c]) >= FAN.from
@@ -146,7 +152,7 @@ pub fn shapes_of(w: &Water, v: &Valleys, f: &ShapeFacts<'_>) -> Shapes {
             && f.ground[d] > 0.0
         {
             s.fan_of[c] = s.fans.len() as i32;
-            s.fans.push(f.fan(c, drains[c], f64::from(f.rain[d]) < 0.4));
+            s.fans.push(f.fan(c, (drains[c], f64::from(w.silt[c])), f64::from(f.rain[d]) < 0.4));
         }
     }
     let districts: Vec<(u8, f32)> = (0..n).map(|c| if w.is_ocean(c) || w.lake[c] >= 0 { (0, 0.0) } else { f.district(c) }).collect();
@@ -174,9 +180,10 @@ impl ShapeFacts<'_> {
             () => MEANDERING,
         }
     }
-    /// A delta where its rock is laid faster than the sea takes it, else (drowned at its last ice age, not yet filled) an estuary.
-    fn mouth(&self, flow: f64, drowned: bool, c: usize, drains: f64) -> Mouth {
-        // (What it carries: more from its mountains.)
+    /// A delta where its rock is laid faster than the sea takes it, else (drowned at its last ice age, not yet filled) an estuary. What it drains, m², and
+    /// the rock it brings, km³ a year.
+    fn mouth(&self, flow: f64, drowned: bool, c: usize, (drains, load): (f64, f64)) -> Mouth {
+        // (How far the tide keeps its funnel open: farther below mountains.)
         let carries = 0.35 + 0.65 * smooth(0.0, 0.5, f64::from(self.mountains[c]) + 0.5 * smooth(0.0, 1.0, sums::log10(drains / 1e9 + 1.0)));
         let tides = self.tides * (COAST_TIDES[0] + (COAST_TIDES[1] - COAST_TIDES[0]) * hash_of(c, 0));
         let kind = match () {
@@ -185,17 +192,25 @@ impl ShapeFacts<'_> {
             () if flow >= RIVER_WINS && tides < 1.0 => MouthKind::River,
             () => MouthKind::Wave,
         };
-        let radius = DELTA_MOST.min(DELTA_SIZE * 1000.0 * sums::sqrt(flow) * carries * (if drowned { 0.5 } else { 1.0 }));
+        let built = |covers: f64| sums::sqrt(load * SEA_ROSE / LAID / covers) * 1000.0;
+        let radius = match kind {
+            MouthKind::Wave => built(COVERS[0]),
+            MouthKind::River => built(COVERS[1]),
+            _ => FUNNEL * 1000.0 * sums::sqrt(flow) * carries * (if drowned { 0.5 } else { 1.0 }),
+        };
+        let radius = radius.clamp(REACHES[0], REACHES[1]);
         let count = 3 + (hash_of(c, 1) * 3.0) as u32;
         let finger = |k: u32| ((f64::from(k) + 0.5) / f64::from(count) - 0.5) * 1.7 + (hash_of(c, 2 + k) - 0.5) * 0.35;
         let fingers = if kind == MouthKind::River { (0..count).map(finger).collect() } else { Vec::new() };
         Mouth { cell: c as u32, kind, flow, radius, fingers }
     }
     /// Where its valley opens from its range on a flat basin (in dry lands, joined along the front: bajadas).
-    fn fan(&self, c: usize, drains: f64, dry: bool) -> Fan {
+    fn fan(&self, c: usize, (drains, load): (f64, f64), dry: bool) -> Fan {
+        // (As much rock as its basin gives; each its own by a little, its storms not the next one's.)
+        let wears = load * 1e6 / (drains / 1e6);
+        let gives = sums::sqrt(wears / FAN.wears).clamp(0.6, 1.25);
         let area = FAN.area * sums::pow(drains / 1e6, 0.9);
-        // (Each its own: its basin's rock and its storms make some smaller.)
-        let radius = ((sums::sqrt((2.0 * area) / PI) * 1000.0).min(FAN.most) * (0.45 + 0.55 * hash_of(c, 9))).max(FAN.least);
+        let radius = ((sums::sqrt((2.0 * area) / PI) * 1000.0).min(FAN.most) * gives * (0.63 + 0.19 * hash_of(c, 9))).max(FAN.least);
         // (The smaller, the steeper: some 10° at 1 km, 2° at 20.)
         let slope = sums::tan(((10.0 - 8.0 * smooth(FAN.least, FAN.most, radius)) * PI) / 180.0);
         Fan { cell: c as u32, radius, slope, dry }

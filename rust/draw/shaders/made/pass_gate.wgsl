@@ -4,6 +4,7 @@
 var<private> v_at: vec3f;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   let part: i32 = v_part.x;
   if (part == 9 && length(v_at.xy) < gt.u_hole) {
     discard;

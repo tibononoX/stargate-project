@@ -74,7 +74,7 @@ impl Looks {
             l.met = Met::default();
         } else if l.when.is_none_or(|w| secs(w) >= 0.25) {
             let r = f.over.radius();
-            let frame = world::sky::frame_at(f.at.up);
+            let frame = f.over.under.chart.frame(f.at.up);
             let l3 = [-f.at.yaw.sin() * f.at.pitch.cos(), -f.at.pitch.sin(), -f.at.yaw.cos() * f.at.pitch.cos()];
             let way = core::array::from_fn(|i| (0..3).map(|k| frame[k][i] * l3[k]).sum());
             let ray = (f.at.up.map(|v| v * (r + f.at.y)), way);

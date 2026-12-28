@@ -4,7 +4,7 @@
 // of a thing's word, after today's 43, and today's a maker has taken over, each its numbers as its world made them (draw/src/sown.rs, told by desk/src/sown.rs): its ball for a model a
 // metre high (its middle over its foot, how far round); what its model is drawn times, how it is turned (0 any way; 1 its tip to the sun's side, a
 // barrel's; 2 its faces east and west, a prickly pear's; -1 any way, lying as its ground slopes), by how much it strays from that (radians, one standard deviation), how many of it
-// stand all year where there is no winter (0: every one, always); how many pixels wide its model still is drawn, its picture from there on, and as which of today's kinds the snow
+// stand all year where there is no winter (0: every one, always; -1 as well, its flowers closing by night: opens); how many pixels wide its model still is drawn, its picture from there on, and as which of today's kinds the snow
 // and the cold hide it, whether its model has levels and how many times nearer than a bush's its whole one gives way (`sownShown`); its look far off now in each half of the planet, as today's plants'
 // (`u_plantLooks`), and how many stand now where there is a winter; what it glows by night there on the whole, cd/m2 by colour (glowed), and how much of its look is its flowers', where
 // they are of several sorts, or under 0 how many of its heads are open (`sownHeads_`); those sorts' colours there now, eight bits each (blooms). A kind its world has not: its ball 0, drawn nowhere. Then the way the wind always

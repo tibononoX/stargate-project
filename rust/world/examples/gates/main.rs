@@ -19,7 +19,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let crew = Crew((said[0] != "0").then_some(&pool));
     let names: Vec<&str> = PARTS.iter().map(|p| p.0).collect();
     let stand = if how.iter().any(|h| h == "as-drawn") { Stand::Unturned } else { Stand::Drawn };
-    let mut out = format!("seed\tbiome\tscore\t{}\tshows\thighest\tsteep\n", names.join("\t"));
+    let mut out = format!("seed\tbiome\tscore\t{}\tshows\thighest\tsteep\tglade\n", names.join("\t"));
     let mut all: Vec<(f64, [f64; PARTS.len()])> = Vec::new();
     let mut took = [0.0; 3];
     for seed in first..first + many {
@@ -38,11 +38,11 @@ fn main() -> Result<(), Box<dyn Error>> {
         let there = sights(&m.plan, &m.map, &m.planes, &over);
         let mut land = Land::new(m.map.size, None, Crew(Some(&pool)));
         let round = Panorama::new(&p, &mut land, &there, AHEAD).ok_or_else(|| format!("seed {seed}: its land cannot be read"))?;
-        let v = round.view(0.0);
+        let v = round.view(0.0, p.gate.glade);
         lap(2);
         let (place, told) = (&p.gate.place, v.parts.map(|v| format!("{v:.2}")).join("\t"));
         let shows = v.sight.map_or("-".into(), |k| format!("{k:?}"));
-        out += &format!("{seed}\t{:?}\t{:.3}\t{told}\t{shows}\t{:.1}\t{:.2}\n", place.biome, score(&v.parts), v.highest, place.flat);
+        out += &format!("{seed}\t{:?}\t{:.3}\t{told}\t{shows}\t{:.1}\t{:.2}\t{:.0}\n", place.biome, score(&v.parts), v.highest, place.flat, p.gate.glade);
         all.push((score(&v.parts), v.parts));
     }
     std::fs::write(file, out)?;

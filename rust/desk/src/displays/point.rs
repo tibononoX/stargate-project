@@ -78,7 +78,8 @@ impl Point {
         let g = n.glass;
         self.wanted = w.filter(|w| g.seen(*w)).map(|w| {
             let l = g.lens;
-            let e = [(w[0] - 0.5 * l.size[0]) / l.focal, (0.5 * l.size[1] - w[1]) / l.focal, -1.0];
+            let [x, y, z] = l.at(w);
+            let e = [x, y, -z];
             let chart: V3 = core::array::from_fn(|c| (0..3).map(|k| l.axes[k][c] * e[k]).sum());
             let f = n.from.chart.frame(n.from.at.up);
             let way: V3 = core::array::from_fn(|c| (0..3).map(|k| f[k][c] * chart[k]).sum());

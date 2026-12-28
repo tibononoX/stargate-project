@@ -14,6 +14,8 @@ use crate::programs::Made;
 pub const BLOCK: &str = "shp";
 pub const SUN: &str = "u_sunDeep";
 pub const GLYPHS: &str = "u_glyphs";
+/// What lays its depth, before `ship` lights it.
+const EARLY: &str = "ship_early";
 pub const SUN_PX: u32 = 2048;
 pub const GLYPHS_PX: [u32; 2] = [2048, 1756];
 
@@ -29,6 +31,38 @@ struct Laid {
     corners: wgpu::Buffer,
     triangles: wgpu::Buffer,
     count: u32,
+}
+/// A ship at one level on the card: its meshes, each by its own number, and the glyphs' picture, one for all ships. Made on any thread; kept, any scene is given it in no time.
+#[derive(Clone)]
+pub struct Given {
+    meshes: Vec<(usize, Laid)>,
+    glyphs: wgpu::TextureView,
+}
+impl Given {
+    /// `had`: the glyphs' picture where a scene has it (`Scene::ship_glyphs`), else its bytes as `with_smaller` leaves them.
+    pub fn made((device, queue): (&wgpu::Device, &wgpu::Queue), meshes: &[(usize, Vec<f32>, Vec<u32>)], had: Result<wgpu::TextureView, &[u8]>) -> Given {
+        let buffer = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
+        let meshes = meshes.iter().map(|(k, corners, triangles)| {
+            // (A mesh of no triangles has a corner of nothing, never drawn.)
+            let (c, t): (&[f32], &[u32]) = if triangles.is_empty() { (&[0.0; 16], &[0, 0, 0]) } else { (corners, triangles) };
+            (*k, Laid { corners: buffer("a jumper's corners", bytemuck::cast_slice(c), wgpu::BufferUsages::VERTEX), triangles: buffer("a jumper's triangles", bytemuck::cast_slice(t), wgpu::BufferUsages::INDEX), count: triangles.len() as u32 })
+        });
+        let glyphs = had.unwrap_or_else(|bytes| {
+            let d = picture("the jumper's glyphs", GLYPHS_PX, wgpu::TextureFormat::Rg8Unorm, glyph_levels(), wgpu::TextureUsages::TEXTURE_BINDING);
+            device.create_texture_with_data(queue, &d, wgpu::util::TextureDataOrder::LayerMajor, bytes).create_view(&Default::default())
+        });
+        Given { meshes: meshes.collect(), glyphs }
+    }
+}
+fn picture(label: &str, [width, height]: [u32; 2], format: wgpu::TextureFormat, mip_level_count: u32, usage: wgpu::TextureUsages) -> wgpu::TextureDescriptor<'_> {
+    wgpu::TextureDescriptor { label: Some(label), size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 }, mip_level_count, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage, view_formats: &[], texture_binding_view_dimension: None }
+}
+fn glyph_levels() -> u32 {
+    32 - GLYPHS_PX[0].max(GLYPHS_PX[1]).leading_zeros()
+}
+/// The glyphs' picture, two bytes a pixel, with its smaller sizes after it.
+pub fn with_smaller(first: &[u8]) -> Vec<u8> {
+    halved(first, GLYPHS_PX, glyph_levels())
 }
 #[derive(Clone, Copy)]
 struct Drawn {
@@ -57,10 +91,11 @@ pub struct Ship {
     aboard: Option<wgpu::Buffer>,
     /// What holds it all, its least corner and its greatest in its own frame, m; and how surely it stands as the sun's near map has it, 0 to 1.
     stands: ([[f32; 3]; 2], f32),
-    /// The one that stands by the gate, not the jumper: its picture from the sun is its own draws' alone, and it goes with nobody.
+    /// Another than the jumper: its picture from the sun is its own draws' alone.
     parked: bool,
-    /// Whether the person is in the one that stands, lit as it is within.
+    /// Whether the person is in it, lit as it is within; whether it goes with the one who plays.
     his: bool,
+    with: bool,
 }
 impl Ship {
     /// As another scene has it on the card: its meshes, its picture from the sun, its block and its draws' own (`carried.rs`).
@@ -72,62 +107,74 @@ impl Ship {
             self.owed.extend(from.groups.keys().filter(|k| !self.groups.contains_key(*k)));
         }
     }
-    fn laid(&self, p: &mut wgpu::RenderPass<'_>, d: &Drawn) {
-        let (Some(m), Some((group, draw))) = (self.meshes.get(&d.mesh), self.groups.get(&(d.program, d.slot))) else { return };
+    fn laid(&self, p: &mut wgpu::RenderPass<'_>, d: &Drawn, program: &'static str) {
+        let (Some(m), Some((group, draw))) = (self.meshes.get(&d.mesh), self.groups.get(&(program, d.slot))) else { return };
         p.set_bind_group(3, group, if *draw { &[0] } else { &[] });
         p.set_vertex_buffer(0, m.corners.slice(..));
         p.set_index_buffer(m.triangles.slice(..), wgpu::IndexFormat::Uint32);
         p.draw_indexed(0..m.count, 0, 0..1);
     }
+    /// One of its meshes on the card: its corners, its triangles, how many numbers those are.
+    pub(crate) fn mesh(&self, k: usize) -> Option<(&wgpu::Buffer, &wgpu::Buffer, u32)> {
+        self.meshes.get(&k).map(|m| (&m.corners, &m.triangles, m.count))
+    }
+    pub(crate) fn goes_with_him(&self) -> bool {
+        self.with
+    }
     /// Its draws into the view by this program, in today's order.
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>, program: &str) {
-        for d in self.view.iter().filter(|d| d.program == program) {
-            self.laid(p, d);
+        // (Its depth first, then its light: the same draws, each program's own group.)
+        let early = program == EARLY;
+        for d in self.view.iter().filter(|d| d.program == if early { "ship" } else { program }) {
+            self.laid(p, d, if early { EARLY } else { d.program });
         }
     }
 }
 
 impl crate::scene::Scene {
-    /// Its meshes given (each by its own number), and its pictures made (the glyphs' as given, two bytes a pixel, the jumper's and the Tel'tak's, its smaller sizes after it): from then on
-    /// its programs have their block.
-    pub fn ship_put(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), meshes: &[(usize, &[f32], &[u32])], glyphs: &[u8]) -> Result<(), String> {
-        let buffer = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
-        for (k, corners, triangles) in meshes {
-            // (A mesh of no triangles has a corner of nothing, never drawn.)
-            let (c, t): (&[f32], &[u32]) = if triangles.is_empty() { (&[0.0; 16], &[0, 0, 0]) } else { (corners, triangles) };
-            let laid = Laid { corners: buffer("a jumper's corners", bytemuck::cast_slice(c), wgpu::BufferUsages::VERTEX), triangles: buffer("a jumper's triangles", bytemuck::cast_slice(t), wgpu::BufferUsages::INDEX), count: triangles.len() as u32 };
-            self.ship.meshes.insert(*k, laid);
+    /// A level of it given, and its own picture from the sun made: from then on its programs have their block. The glyphs' picture is the first one's given.
+    pub fn ship_put(&mut self, device: &wgpu::Device, given: &Given) -> Result<(), String> {
+        self.ship.meshes.extend(given.meshes.iter().map(|(k, laid)| (*k, laid.clone())));
+        if self.ship.sun.is_some() {
+            return Ok(());
         }
-        if self.ship.sun.is_none() {
-            let parked = self.ship.parked;
-            self.ship_block(device);
-            let d = |label, size: [u32; 2], format, levels, usage| wgpu::TextureDescriptor { label: Some(label), size: wgpu::Extent3d { width: size[0], height: size[1], depth_or_array_layers: 1 }, mip_level_count: levels, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage, view_formats: &[], texture_binding_view_dimension: None };
-            let sun = device.create_texture(&d("the jumper's sun", [SUN_PX; 2], crate::shade::FORMAT, 1, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING));
-            if parked && self.data.pictures.contains_key(GLYPHS) {
-                self.ship.sun = Some(sun);
-                return Ok(());
-            }
-            let levels = 32 - GLYPHS_PX[0].max(GLYPHS_PX[1]).leading_zeros();
-            let glyphed = device.create_texture_with_data(queue, &d("the jumper's glyphs", GLYPHS_PX, wgpu::TextureFormat::Rg8Unorm, levels, wgpu::TextureUsages::TEXTURE_BINDING), wgpu::util::TextureDataOrder::MipMajor, &halved(glyphs, GLYPHS_PX, levels));
-            if !parked || !self.data.pictures.contains_key(SUN) {
-                self.data.pictures.insert(SUN.into(), sun.create_view(&Default::default()));
-            }
-            self.data.pictures.insert(GLYPHS.into(), glyphed.create_view(&Default::default()));
-            self.ship.sun = Some(sun);
-            self.regroup(device)?;
+        let parked = self.ship.parked;
+        self.ship_block(device);
+        let sun = device.create_texture(&picture("the jumper's sun", [SUN_PX; 2], crate::shade::FORMAT, 1, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING));
+        let first = self.ship_glyphs().is_none();
+        if first {
+            self.data.pictures.insert(GLYPHS.into(), given.glyphs.clone());
         }
-        Ok(())
+        if !parked || !self.data.pictures.contains_key(SUN) {
+            self.data.pictures.insert(SUN.into(), sun.create_view(&Default::default()));
+        }
+        self.ship.sun = Some(sun);
+        if first || !parked { self.regroup(device) } else { Ok(()) }
+    }
+    /// The glyphs' picture, where a ship has been given. (Not the blank one a scene begins with, `Given::empty`: taken for it, no ship had its signs.)
+    pub fn ship_glyphs(&self) -> Option<wgpu::TextureView> {
+        self.data.pictures.get(GLYPHS).filter(|v| [v.texture().width(), v.texture().height()] == GLYPHS_PX).cloned()
     }
     /// Whether its meshes are.
     pub fn ship_has(&self) -> bool {
         !self.ship.meshes.is_empty() && self.ship.sun.is_some()
     }
-    /// The other of the two ships in turn, for all that is asked of it here till it is asked again: the jumper, and the one that stands by the gate
-    /// (`desk::shipped`). Between frames the jumper.
-    pub fn ship_turn(&mut self) {
-        // (The jumper is the scene's own before the first turn: the other is the one that stands.)
-        self.stands.parked |= !self.ship.parked;
-        core::mem::swap(&mut self.ship, &mut self.stands);
+    /// One of the ships in turn, for all that is asked of it here till another is: the jumper is 0, any other its own number (`desk::shipped`). Between frames the jumper.
+    pub fn ship_in_turn(&mut self, k: usize) {
+        if self.in_turn > 0 {
+            core::mem::swap(&mut self.ship, &mut self.moored[self.in_turn - 1]);
+        }
+        while self.moored.len() < k {
+            self.moored.push(Ship { parked: true, ..Ship::default() });
+        }
+        if k > 0 {
+            core::mem::swap(&mut self.ship, &mut self.moored[k - 1]);
+        }
+        self.in_turn = k;
+    }
+    /// How many there have been.
+    pub fn ships(&self) -> usize {
+        self.moored.len() + 1
     }
     /// Its own picture from the sun by its name, while a group of a draw of the one that stands is made: what the name had.
     fn sun_named(&mut self) -> Option<wgpu::TextureView> {
@@ -154,10 +201,11 @@ impl crate::scene::Scene {
     /// Its block and its own picture from the sun, there by their names whether there is a jumper or not: the person's program reads both, for who is in it.
     pub(crate) fn ship_block(&mut self, device: &wgpu::Device) {
         // (By those names is the jumper's, whichever is in turn.)
-        if self.ship.parked {
-            self.ship_turn();
+        if self.in_turn > 0 {
+            let k = self.in_turn;
+            self.ship_in_turn(0);
             self.ship_block(device);
-            return self.ship_turn();
+            return self.ship_in_turn(k);
         }
         if self.ship.aboard.is_none() {
             self.ship.aboard = Some(self.ship_buffer(device));
@@ -185,9 +233,9 @@ impl crate::scene::Scene {
     pub fn ship_stands(&mut self, holds: [[f64; 3]; 2], still: f32) {
         self.ship.stands = (holds.map(|c| c.map(|v| v as f32)), still);
     }
-    /// Whether who one plays is in the one that stands by the gate: he is lit by its block, not the jumper's.
-    pub fn ship_has_him(&mut self, his: bool) {
-        self.ship.his = his;
+    /// Whether who one plays is in it: he is lit by its block (by the jumper's, in none); whether it is the one that goes with him. Told of each before any is drawn.
+    pub fn ship_has_him(&mut self, his: bool, with: bool) {
+        (self.ship.his, self.ship.with) = (his, with);
     }
     /// A frame begun: none of its draws are there yet (but none: it is not here).
     pub fn ship_begun(&mut self) {
@@ -210,17 +258,19 @@ impl crate::scene::Scene {
         }
         let (holds, still) = self.ship.stands;
         // (Beside its corners: how surely it stands; whether it goes with the one who plays.)
-        for (to, (c, w)) in block.u_holds.iter_mut().zip(holds.into_iter().zip([still, if self.ship.parked { 0.0 } else { 1.0 }])) {
+        for (to, (c, w)) in block.u_holds.iter_mut().zip(holds.into_iter().zip([still, if self.ship.with { 1.0 } else { 0.0 }])) {
             *to = [c[0], c[1], c[2], w].into();
         }
         queue.write_buffer(&self.ship.slots[slot], 0, bytemuck::bytes_of(&block));
-        // (Told after the jumper's, the one that stands is what he reads where he is in it.)
-        let his = if self.ship.parked { self.data.buffers.get(BLOCK).filter(|_| self.ship.his) } else { self.ship.aboard.as_ref() };
+        // (The jumper's is what he reads where he is in none.)
+        let his = if self.in_turn > 0 { self.data.buffers.get(BLOCK).filter(|_| self.ship.his) } else { self.ship.aboard.as_ref().filter(|_| self.moored.iter().all(|s| !s.his)) };
         if let Some(b) = his.filter(|_| onto == Onto::View && self.ship.view.is_empty()) {
             queue.write_buffer(b, 0, bytemuck::bytes_of(&block));
         }
-        if !self.ship.groups.contains_key(&(program, slot)) {
-            self.ship_grouped(device, (program, slot))?;
+        for program in [program, EARLY].into_iter().take(if program == "ship" { 2 } else { 1 }) {
+            if !self.ship.groups.contains_key(&(program, slot)) {
+                self.ship_grouped(device, (program, slot))?;
+            }
         }
         let drawn = Drawn { program, slot, mesh };
         if onto == Onto::View { self.ship.view.push(drawn) } else { self.ship.pending.push((onto, drawn)) }
@@ -246,13 +296,15 @@ impl crate::scene::Scene {
         self.ship.groups.insert((program, slot), made?);
         Ok(())
     }
-    /// Those made again that hold what is another now (the sun's picture, made after its first draws are listed), of the two ships.
+    /// Those made again that hold what is another now (the sun's picture, made after its first draws are listed), of all the ships.
     pub(crate) fn ship_regrouped(&mut self, device: &wgpu::Device) -> Result<(), String> {
-        let first = self.one_regrouped(device);
-        self.ship_turn();
-        let other = self.one_regrouped(device);
-        self.ship_turn();
-        first.and(other)
+        let mut done = Ok(());
+        for k in 0..self.ships() {
+            self.ship_in_turn(k);
+            done = done.and(self.one_regrouped(device));
+        }
+        self.ship_in_turn(0);
+        done
     }
     fn one_regrouped(&mut self, device: &wgpu::Device) -> Result<(), String> {
         let named = self.sun_named();
@@ -275,16 +327,13 @@ impl crate::scene::Scene {
         all.into_iter().try_for_each(|of| self.ship_grouped(device, of))
     }
     /// Some of the draws it had in the scene that hands it over got ready here, `most` a frame: made in the first frame over another world, they took 17 ms
-    /// of it (2026-12-26); the one that stands by the gate after it. True: none is left.
+    /// of it (2026-12-26); the others after it. True: none is left.
     pub fn ship_ahead(&mut self, device: &wgpu::Device, most: usize) -> Result<bool, String> {
-        if self.ship.owed.is_empty() {
-            self.ship_turn();
-            let made = self.one_ahead(device, most);
-            self.ship_turn();
-            made?;
-        } else {
-            self.one_ahead(device, most)?;
-        }
+        let owes = if self.ship.owed.is_empty() { self.moored.iter().position(|s| !s.owed.is_empty()).map_or(0, |k| k + 1) } else { 0 };
+        self.ship_in_turn(owes);
+        let made = self.one_ahead(device, most);
+        self.ship_in_turn(0);
+        made?;
         Ok(!self.ship_owes())
     }
     fn one_ahead(&mut self, device: &wgpu::Device, most: usize) -> Result<(), String> {
@@ -298,7 +347,7 @@ impl crate::scene::Scene {
     }
     /// Whether some are left to be got ready so.
     pub fn ship_owes(&self) -> bool {
-        !(self.ship.owed.is_empty() && self.stands.owed.is_empty())
+        !(self.ship.owed.is_empty() && self.moored.iter().all(|s| s.owed.is_empty()))
     }
     /// What was drawn into its own picture from the sun (`clear`: that picture emptied first), or into the sun's near map, sent to the card.
     pub fn ship_sent(&mut self, (device, queue): (&wgpu::Device, &wgpu::Queue), onto: Onto, clear: bool) {
@@ -331,7 +380,7 @@ impl crate::scene::Scene {
                 p.set_bind_group(g as u32, shared, &[]);
             }
             for d in &pending {
-                self.ship.laid(&mut p, &Drawn { program, ..*d });
+                self.ship.laid(&mut p, d, program);
             }
         }
         self.ship.sent = pending;
