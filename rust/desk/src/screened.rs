@@ -4,7 +4,8 @@ use std::path::PathBuf;
 use web_time::Instant;
 
 use draw::scene::Scene;
-use ui::settings::{Api, Edges, Graphics, Settings};
+use sim::person::holds::Figure;
+use ui::settings::{Api, Edges, Graphics, Person, Settings};
 use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::keyboard::KeyCode;
 use world::moment::Reach;
@@ -278,12 +279,20 @@ impl Screened {
         self.full = self.full.filter(|then| *then == own);
         own || self.full.is_some()
     }
+    /// Whom one plays, as the settings have it.
+    pub fn whom(&self) -> Figure {
+        match self.ui.settings.game.person {
+            Person::Man => Figure::Man,
+            Person::Woman => Figure::Woman,
+        }
+    }
     /// The settings put to work in the world and its scene alone, not the window (the Ascended Editor's, whose window is its own).
     pub fn applied(&self, flown: Option<&mut Flown>, scene: Option<&mut Scene>) {
         let s = &self.ui.settings;
         let g = &s.graphics;
         if let Some(f) = flown {
             f.widen(s.game.wide);
+            f.walking.plays(self.whom());
             (f.motion, f.rays) = (f64::from(s.game.motion), f64::from(s.game.rays));
             f.hud.kept(&s.game);
             let c = s.controls.controls();

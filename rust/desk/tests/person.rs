@@ -3,12 +3,15 @@
 #![allow(clippy::unwrap_used)]
 #[path = "person/aboard.rs"]
 mod aboard;
+#[path = "person/cost.rs"]
+mod cost;
 mod common;
 
 use common::shared::on_3000;
 use desk::flown::Flown;
 use desk::start::From;
 use sim::beat::{Asked, VIEW};
+use sim::person::holds::Figure;
 
 #[test]
 fn he_is_seen_from_behind() {
@@ -82,7 +85,15 @@ fn the_jumper_is_drawn_by_the_gate() {
 /// "Sitting on pilot seat puts your view way too low"; the picture of it for whoever asks: PERSON_SHOTS).
 #[test]
 fn he_walks_aboard_and_sits_down() {
-    let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), place: [11.0, 12.0, 1.7, 0.0, 0.0], ..From::default() };
+    aboard_and_sat(Figure::Man);
+}
+/// So does she, the view from her own eyes.
+#[test]
+fn she_walks_aboard_and_sits_down() {
+    aboard_and_sat(Figure::Woman);
+}
+fn aboard_and_sat(who: Figure) {
+    let from = From { who, hour: Some(14.0), now: Some(1_765_000_000_000.0), place: [11.0, 12.0, 1.7, 0.0, 0.0], ..From::default() };
     on_3000(from, [320, 180], |card, pool, f, scene| {
         f.settled(card, pool, scene).expect("settled");
         let turned = |f: &mut Flown, scene: &mut draw::scene::Scene, foot: [f64; 2], (yaw, pitch): (f64, f64), does: u8| {

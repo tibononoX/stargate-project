@@ -17,6 +17,8 @@ use world::worlds::Which;
 use crate::card::Card;
 use crate::flown::Flown;
 use crate::loading::Loading;
+use sim::person::holds::Figure;
+
 use crate::open;
 use crate::screened::Screened;
 use crate::told::Told;
@@ -63,17 +65,17 @@ pub struct Maker {
     thread: Hand,
 }
 impl Maker {
-    /// A world begun for a picture so large, of that format; `pool` by whoever holds it, for as long as the world is made.
+    /// A world begun for a picture so large, of that format, `who` played there; `pool` by whoever holds it, for as long as the world is made.
     pub fn new<P: Borrow<Pool> + Send + Sync + 'static>(
         pool: Arc<P>,
         card: &Card,
         (told, root): (&Told, &Path),
-        which: Which,
+        (which, who): (Which, Figure),
         window: ([u32; 2], wgpu::TextureFormat),
     ) -> Result<Maker, String> {
         let at = Arc::<Mutex<(usize, f64)>>::default();
         let (card, step, by, cache) = (card.clone(), at.clone(), told.by, root.join("cache"));
-        let from = crate::start::From { cache: Some(cache.clone()), ..told.from.clone() };
+        let from = crate::start::From { cache: Some(cache.clone()), who, ..told.from.clone() };
         let made = move || {
             let trust = open::trust(&card, by, &cache);
             Flown::new_told(&card, (*pool).borrow(), which, &from, window, trust, &mut |k, within| *step.lock().unwrap_or_else(PoisonError::into_inner) = (k, within))
@@ -110,7 +112,7 @@ impl Coming {
     /// A world begun, for this window as large as it is.
     pub fn new((window, screen, screened): (Arc<Window>, Screen, Screened), o: &Arc<Opened>, which: Which) -> Result<Coming, String> {
         let size = [screen.config.width, screen.config.height];
-        let maker = Maker::new(o.clone(), &screen.card, (&o.told, &o.root), which, (size, screen.config.format))?;
+        let maker = Maker::new(o.clone(), &screen.card, (&o.told, &o.root), (which, screened.whom()), (size, screen.config.format))?;
         Ok(Coming { window, screen, screened, maker, next: Instant::now() })
     }
     /// Whether it is made, or could not be.
