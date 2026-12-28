@@ -154,8 +154,8 @@ const layout = (l) => (typeof l === 'string' ? l : at.get(l));
 keep('createBindGroupLayout', 'layouts', plain);
 keep('createPipelineLayout', 'sets', (d) => Array.from(d.bindGroupLayouts, (l) => (l ? at.get(l) : null)));
 keep('createShaderModule', 'modules', (d) => text(d.code));
-keep('createRenderPipeline', 'render', (d) => ({ ...plain({ ...d, layout: undefined, vertex: undefined, fragment: undefined }), layout: layout(d.layout), vertex: stage(d.vertex), fragment: stage(d.fragment) }));
-keep('createComputePipeline', 'compute', (d) => ({ label: d.label, layout: layout(d.layout), compute: stage(d.compute) })); })();`;
+for (const how of ['', 'Async']) { keep('createRenderPipeline' + how, 'render', (d) => ({ ...plain({ ...d, layout: undefined, vertex: undefined, fragment: undefined }), layout: layout(d.layout), vertex: stage(d.vertex), fragment: stage(d.fragment) }));
+keep('createComputePipeline' + how, 'compute', (d) => ({ label: d.label, layout: layout(d.layout), compute: stage(d.compute) })); } })();`;
 
 // (What it has the card make, by kind: how many made, let go of by the browser since, destroyed by the game: --counted, in window.counted.
 // Its shaders in window.compiled: the name, asked for and there at, ms. Those made at once, all else of the card's waiting: in window.atOnce, the same.)
