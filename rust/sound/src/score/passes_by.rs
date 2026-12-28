@@ -15,8 +15,6 @@ const AT_MOST: f32 = 4.0;
 const CUTS: f32 = 42.0;
 /// dB: it is so much over all else as loud till so many m off, and so many less each time it is ten times as far.
 const POWER: (f32, f32, f32) = (7.5, 100.0, 4.5);
-/// The same for who flies it.
-const FLOWN: f32 = 4.0;
 
 impl Slot {
     /// A ship heard through the air as it lasts.
@@ -61,9 +59,6 @@ impl Hearing {
     pub(super) fn passing(&self, s: &Slot, p: Placing) -> Placing {
         if s.broke() {
             let (most, near, less) = POWER;
-            if s.how.with.is_some() {
-                return Placing { gain: p.gain * gain(FLOWN), lfe: p.lfe * gain(FLOWN), ..p };
-            }
             let more = gain((most - less * (s.way.late * self.air.speed() / near).max(1.0).log10()).max(0.0));
             return Placing { late: 0.0, gain: p.gain * more, send: p.send * more, lfe: p.lfe * more, ..p };
         }

@@ -268,9 +268,6 @@ enum Whence {
 }
 /// Followed, it is heard so much under what it is at a metre, dB: as some fifteen metres off, wherever the camera is.
 const FOLLOWED: f32 = -19.0;
-/// The same as it breaks through the speed of sound; and in its cabin, through its walls.
-const BROKE_FOLLOWED: f32 = -34.0;
-const BROKE_WITHIN: f32 = -62.0;
 /// Its left side and its right as it lasts: from within, the ways to them; else its pods.
 fn sides_off(ship: Ship, from: Whence, k: usize) -> [f64; 3] {
     let side = if k == 0 { 1.0 } else { -1.0 };
@@ -303,9 +300,6 @@ impl Jumper {
         let sound = h.sound_goes().filter(|_| from == Whence::Outside);
         let Some(sound) = sound else {
             self.path.forget();
-            if through && from != Whence::Outside {
-                self.rips(h, j, seed);
-            }
             return self.set_as(h, j, seed);
         };
         // (Through the air it is heard as it was when that left it.)
@@ -388,19 +382,13 @@ impl Jumper {
         h.goes(t, self.more.goes, self.pitch);
         h.drive(t, d);
     }
-    /// Faster than sound: the sky ripped open, as it breaks through or its sound comes all at once.
+    /// Faster than sound: the sky ripped open, as it breaks through or its sound comes all at once; for those outside it alone (the owner, 2026-12-28), never who flies it.
     fn rips(&mut self, h: &mut Hearing, j: &JumperNow, seed: u32) {
         let ear = h.ear_at();
         let off = Vec3::from(std::array::from_fn::<f32, 3, _>(|k| (j.at[k] - ear[k]) as f32)).length();
-        let (from, ship) = (self.from(j), self.more.ship);
         self.broke = self.broke.wrapping_add(1);
-        let of = |off: f32| Gen::Breaks(Breaks::new(ship, off, seed ^ self.broke.wrapping_mul(0x9e37_79b9), crate::RATE));
-        let way = self.way(h, j, from, [0.0; 3]);
-        match from {
-            Whence::Outside => h.play("breaks", Some(j.at), 0.0, of(off), false),
-            Whence::Within => h.with_one("breaks", [0.0, 0.0, 1.0], (BROKE_WITHIN, THROUGH_WALLS), of(0.0), false),
-            Whence::Followed => h.with_one("breaks", way, (BROKE_FOLLOWED, 20_000.0), of(0.0), false),
-        };
+        let sky = Breaks::new(self.more.ship, off, seed ^ self.broke.wrapping_mul(0x9e37_79b9), crate::RATE);
+        h.play("breaks", Some(j.at), 0.0, Gen::Breaks(sky), false);
     }
     /// Where something of it is, so far to its left, over it and to its nose (m); or the way to it, for who is in it or follows it.
     fn way(&self, h: &Hearing, j: &JumperNow, from: Whence, [left, over, nose]: [f64; 3]) -> [f64; 3] {

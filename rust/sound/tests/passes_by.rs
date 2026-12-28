@@ -118,9 +118,9 @@ fn faster_than_sound_it_rips_the_sky_each_ship_its_own() {
     let [[bright, short], [dull, rolls]] = each;
     assert!(bright > dull + 6.0 && rolls > short + 3.0, "{each:?}");
 }
-/// Who flies it hears it too as it breaks through, once: from behind it, and dull through its cabin's walls.
+/// Who flies it hears nothing of it, seen from outside or from its cabin (the owner, 2026-12-28: "it's only for external people not in the ship").
 #[test]
-fn who_flies_it_hears_it_break_through() {
+fn who_flies_it_does_not_hear_it_break_through() {
     let clips = Arc::new(Clips::default().made());
     for (ship, followed) in [(Ship::Jumper, true), (Ship::Jumper, false), (Ship::Teltak, true), (Ship::Teltak, false)] {
         let mut b = Between::new(Ears::Headphones(HEADS[1]), Range::Normal, clips.clone(), RATE);
@@ -148,8 +148,9 @@ fn who_flies_it_hears_it_break_through() {
         let each: Vec<f32> = x.chunks((0.5 * RATE) as usize).map(level).collect();
         let highs = |a: f32| between(&x, [a, a + 0.7], [2500.0, 9000.0]);
         println!("{ship:?}, {}: each half second {each:.0?}; its highs {:.0}, then {:.0}", if followed { "followed" } else { "aboard" }, highs(4.2), highs(5.05));
-        let more = each[10] - each[9];
-        assert!(if followed { more > 5.0 } else { (1.5..6.0).contains(&more) }, "{ship:?} {followed}: {more:.1}");
+        // (Under -55 dB there is nothing to hear.)
+        let more = (each[10] - each[9]).max(highs(5.05).max(-55.0) - highs(4.2).max(-55.0));
+        assert!(more < 1.5, "{ship:?} {followed}: {more:.1}");
     }
 }
 /// The jumper is heard to sing before all else of it, two voices that beat; the Tel'tak does not.
