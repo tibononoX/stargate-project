@@ -1,8 +1,10 @@
 use core::f64::consts::PI;
+use std::sync::Arc;
 
 use base::sums;
 
 use super::{CELLS, LEVELS, Lists, Planes, RIVERS_KEPT, SIDE, TILE, TileKey, TileNumbers, level_size, make};
+use crate::map::crew::Crew;
 use crate::map::own::{self, Carved, Own};
 use crate::map::place::Finest;
 use crate::map::ways::{V3, aside, cross, long, way_face};
@@ -30,8 +32,8 @@ pub struct Underfoot<'a> {
     planes: &'a Planes,
     /// Whether its levels are one land (`make`).
     held: bool,
-    lists: Lists,
-    kept: Vec<(TileKey, TileNumbers)>,
+    crew: Crew<'a>,
+    kept: Vec<(TileKey, Arc<TileNumbers>)>,
     /// How far aside its rivers are read by the gate, m along its map's face's two ways.
     bends: [f64; 2],
 }
@@ -81,40 +83,43 @@ struct Where {
     y: f64,
 }
 impl<'a> Underfoot<'a> {
-    pub fn new(plan: &'a MapPlan, map: &'a GlobeMap, planes: &'a Planes, held: bool) -> Underfoot<'a> {
+    pub fn new(plan: &'a MapPlan, map: &'a GlobeMap, planes: &'a Planes, held: bool, crew: Crew<'a>) -> Underfoot<'a> {
         let own = Own::new(map.radius_km, Carved::of(map, held, plan.seed));
         let bend = |n: i32| BENDS.iter().enumerate().fold(0.0, |s, (k, (i, by))| s + 2.0 * by * Own::SIZES[*i] * (own.lattice(*i, BENDS_SALT + 2 * k as i32 + n) - 0.5));
-        Underfoot { plan, map, planes, held, lists: Lists::default(), kept: Vec::new(), bends: [bend(0), bend(1)] }
+        Underfoot { plan, map, planes, held, crew, kept: Vec::new(), bends: [bend(0), bend(1)] }
     }
-    /// The tiles made meanwhile.
+    /// The tiles made meanwhile, as one's own.
     pub fn into_tiles(self) -> Vec<(TileKey, TileNumbers)> {
-        self.kept
+        self.kept.into_iter().map(|(key, t)| (key, Arc::unwrap_or_clone(t))).collect()
     }
     /// The same, as they are kept.
-    pub(crate) fn tiles(&self) -> &[(TileKey, TileNumbers)] {
+    pub(crate) fn tiles(&self) -> &[(TileKey, Arc<TileNumbers>)] {
         &self.kept
     }
     /// One made elsewhere, kept with them.
-    pub(crate) fn keep(&mut self, key: TileKey, tile: &TileNumbers) {
+    pub(crate) fn keep(&mut self, key: TileKey, tile: &Arc<TileNumbers>) {
         if self.kept(key).is_none() {
             self.kept.push((key, tile.clone()));
         }
     }
+    /// These tiles, those made that are not: once for all who read them (`near`), side by side.
+    pub fn all(&mut self, keys: &[TileKey]) {
+        let not: Vec<TileKey> = keys.iter().copied().filter(|k| self.kept(*k).is_none()).collect();
+        let (plan, map, planes, held) = (self.plan, self.map, self.planes, self.held);
+        let made = self.crew.few(not.len(), |k| planes.near.square(not[k], |out| make(plan, map, planes, not[k], &mut Lists::default(), out, held)));
+        self.kept.extend(not.iter().copied().zip(made));
+    }
     /// A tile, made if it is not: where it is kept.
-    pub fn tile(&mut self, key: TileKey) -> usize {
-        self.kept.iter().position(|k| k.0 == key).unwrap_or_else(|| {
-            let mut made = TileNumbers::default();
-            make(self.plan, self.map, self.planes, key, &mut self.lists, &mut made, self.held);
-            self.kept.push((key, made));
-            self.kept.len() - 1
-        })
+    fn tile(&mut self, key: TileKey) -> usize {
+        self.all(&[key]);
+        self.kept.iter().position(|k| k.0 == key).unwrap_or_else(|| unreachable!("just made"))
     }
     /// The square a place is in.
     pub(crate) fn square(&self, d: V3) -> TileKey {
         self.at(d).tile
     }
     pub fn kept(&self, key: TileKey) -> Option<&TileNumbers> {
-        self.kept.iter().find(|k| k.0 == key).map(|k| &k.1)
+        self.kept.iter().find(|k| k.0 == key).map(|k| &*k.1)
     }
     fn at(&self, d: V3) -> Where {
         let (face, s, t) = way_face(aside(d, self.map.radius_km));
@@ -178,7 +183,7 @@ impl Finest for Underfoot<'_> {
     fn tilt_at(&mut self, d: V3) -> Option<f64> {
         let w = self.at(d);
         let k = self.tile(w.tile);
-        let made = &self.kept[k].1;
+        let made = &*self.kept[k].1;
         let middle = self.ground(&w, made, d).filter(|_| self.off_rivers(&w, made))?;
         let norm = |v: V3| v.map(|c| c / long(v));
         let e = norm(cross(d, if d[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }));
