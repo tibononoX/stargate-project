@@ -246,7 +246,7 @@ impl Flown {
             let (now, chart, r) = (crate::boarding::parked_of(&s.flying.ship), self.over.under.chart, self.over.radius());
             self.walking.boards(b.floors(), &now, &mut self.at, (&chart, r));
             let [x, z] = chart.flat(self.at.up, r);
-            let (stands, by) = self.walking.meets(&now, [x, self.at.y - crate::walking::EYES, z]);
+            let (stands, by) = self.walking.meets(&now, [x, self.at.y - self.walking.eyes(), z]);
             b.ground(stands, by)
         });
         let moored = self.berths.met(feet);

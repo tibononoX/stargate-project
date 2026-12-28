@@ -19,7 +19,7 @@ use sound::wind::{BREEZE, Spot};
 const AT: [f64; 3] = [6.4e6, 0.0, 0.0];
 const NOON: Moment = Moment { sun: 40.0, rising: Some(false), season: None, celsius: 18.0, wind: 0.0 };
 const STILL: Spot = Spot { breeze: BREEZE, high: 1.7, rough: 0.0002, rise: 0.0, from: Vec3::ZERO };
-const PARKED: Does = Does { on: false, pods: 0.0, ramp: 0.0, lamps: [false; 4], slide: 0.0, door: 0.0 };
+const PARKED: Does = Does { on: false, pods: 0.0, ramp: 0.0, lamps: [false; 4], slide: 0.0, door: 0.0, down: false };
 struct Flat;
 impl Land for Flat {
     fn at(&self, _: f32, _: f32) -> Patch {
@@ -134,6 +134,38 @@ fn its_power_comes_up_and_goes_down_as_in_the_show() {
     let (lows, highs) = (falls(60.0, 400.0), falls(1000.0, 4000.0));
     println!("going down, so many dB less after 4.5 s: its lows {lows:.0}, its highs {highs:.0}");
     assert!(highs > lows && lows > 3.0, "{lows} {highs}");
+}
+/// How loud it is close round so many Hz.
+fn round(x: &[f32], hz: f32) -> f32 {
+    let mut twice = [sound::dsp::Biquad::new(sound::dsp::Kind::Band, hz, 5.0, RATE); 2];
+    level(&x.iter().map(|v| twice.iter_mut().fold(*v, |v, f| f.run(v))).collect::<Vec<_>>())
+}
+/// Where a breath of it stands out the most over what is round it, between 500 and 4000 Hz.
+fn whistle(x: &[f32]) -> f32 {
+    let over = |hz: f32| round(x, hz) - (round(x, hz * 0.67) + round(x, hz * 1.5)) / 2.0;
+    (0..19).map(|k| 500.0 * (k as f32 / 6.0).exp2()).max_by(|a, b| over(*a).total_cmp(&over(*b))).unwrap_or(0.0)
+}
+/// As in the show: a whistle in its roar that climbs as it is pushed and sinks as it is eased; as it comes down on the ground, one that falls from some 3 kHz to 600 Hz.
+#[test]
+fn it_whistles_as_it_is_pushed_and_as_it_lands() {
+    // (Against the same ship pushed for long: where most is added to it, and how much.)
+    let stands = |from: f32, to: f32| {
+        let of = |long: bool| heard(Ship::Teltak, false, EARTH, 5.0, |t| running(Vec3::new(0.0, 0.0, 12.0), if t < 2.5 && !long { from } else { to }));
+        let (moved, still) = (of(false), of(true));
+        [2.75, 3.0, 3.4].map(|t: f32| {
+            let part = |x: &[f32], hz: f32| round(&x[(t * RATE) as usize..((t + 0.25) * RATE) as usize], hz);
+            (0..15).map(|k| 500.0 * (k as f32 / 6.0).exp2()).map(|hz| (hz, part(&moved, hz) - part(&still, hz))).fold((0.0, -99.0f32), |a, b| if b.1 > a.1 { b } else { a })
+        })
+    };
+    let (up, down) = (stands(0.0, 1.0), stands(1.0, 0.0));
+    println!("its whistle, Hz and dB, as it is pushed {up:.0?}, as it is eased {down:.0?}");
+    assert!(up[2].0 > 1.25 * up[0].0 && up[1].1 > 3.0, "it climbs: {up:?}");
+    assert!(down[2].0 < down[0].0 / 1.25 && down[1].1 > 3.0, "it sinks: {down:?}");
+    let clips = Clips::default().made();
+    let down = &clips.pcm[clips.find("teltak/settles 0").expect("made")];
+    let falls = [0.85, 1.05, 1.25, 1.4, 1.55].map(|t: f32| whistle(&down[(t * RATE) as usize..((t + 0.1) * RATE) as usize]));
+    println!("coming down, its whistle at {falls:.0?} Hz");
+    assert!(falls[0] > 2200.0 && falls[4] < 1300.0 && falls.windows(2).all(|w| w[1] <= w[0] * 1.13), "{falls:?}");
 }
 /// Out of one and into the other: nothing of the first is left, and nothing sounds as if just done.
 #[test]

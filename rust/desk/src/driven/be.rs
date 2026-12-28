@@ -9,7 +9,6 @@ use sim::seated::flies_from;
 use super::round::seat;
 use super::things::{BEFORE, Thing, pick};
 use crate::flown::Flown;
-use crate::walking::EYES;
 
 /// The land by the gate, the jumper, its HUD waited for so many frames at the most.
 const COMES: u32 = 3600;
@@ -83,7 +82,8 @@ fn by_the_gate(f: &mut Flown) -> Result<(), String> {
         f.walk();
     }
     f.put_by_gate(BEFORE, 0.0);
-    (f.at.y, f.at.pitch, f.landing) = (EYES, 0.0, Some(EYES));
+    let eyes = f.walking.eyes();
+    (f.at.y, f.at.pitch, f.landing) = (eyes, 0.0, Some(eyes));
     f.over.follow(&mut f.at);
     Ok(())
 }

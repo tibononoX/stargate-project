@@ -13,6 +13,9 @@ const WINDS_DOWN: f64 = 2.2;
 /// Moving about in hover, its hum is up all it goes at so many m/s; so much of that for being aloft at all (the web's `craft.ts`).
 const HOVERS: f64 = 12.0;
 const ALOFT: f64 = 0.4;
+/// Heard to come down if it was off the ground so long, s, and touches it no faster than so many m/s: not at each bump.
+const OFF: f64 = 1.5;
+const GENTLY: f64 = 8.0;
 /// Whose sounds a craft has.
 fn heard_as(craft: Craft) -> Ship {
     match craft {
@@ -24,6 +27,7 @@ impl super::Heard {
     /// None there, or another: nothing of the last one winds down in it.
     pub(super) fn no_ship(&mut self) {
         self.wound = (0.0, f64::INFINITY);
+        self.down = (true, f64::INFINITY);
         self.jumper.gone(&mut self.aloud.hearing);
     }
     pub(super) fn ship_heard(&mut self, f: &Flown, s: f64) {
@@ -36,11 +40,17 @@ impl super::Heard {
         // (Another ship: as it is, nothing of the last one winds down in it.)
         if ship != self.jumper.ship() {
             self.wound = (if b.on { 1.0 } else { 0.0 }, s);
+            self.down = (true, s);
         }
         // (Up as its power comes up, from where it still was; down by its own time.)
         let dt = (s - self.wound.1).clamp(0.0, 0.25);
         let up = if b.on { (self.wound.0 + dt / b.flight().power_up).min(1.0).max(b.drive) } else { (self.wound.0 - dt / WINDS_DOWN).max(0.0) };
         self.wound = (up, s);
+        if b.touching {
+            self.down = (self.down.0 || !b.flies && base::sums::length(b.v) < GENTLY, s);
+        } else if s - self.down.1 > OFF {
+            self.down.0 = false;
+        }
         let feels = &p.feeling;
         // (Heard from inside with one's eyes in it, sat or on foot; seen from outside by who flies it, whole.)
         let followed = f.seated && f.chased.is_some();
@@ -52,12 +62,25 @@ impl super::Heard {
         // (In orbit mode what it goes by is no work of its engines'.)
         let works = if p.flying.orbits { 0.0 } else { (base::sums::length(b.v) / HOVERS).min(1.0) };
         let moves = if b.on && !b.flies && !b.touching { ALOFT + (1.0 - ALOFT) * works } else { 0.0 };
-        self.jumper.more(More { left: along([1.0, 0.0, 0.0]), nose: along([0.0, 0.0, 1.0]), pods: Some(b.pods.at as f32), moves: moves as f32, open: ramp.at as f32, followed, ship });
+        self.jumper.more(More {
+            left: along([1.0, 0.0, 0.0]),
+            nose: along([0.0, 0.0, 1.0]),
+            pods: Some(b.pods.at as f32),
+            moves: moves as f32,
+            open: ramp.at as f32,
+            followed,
+            goes: b.v,
+            ship,
+        });
         // (Its strain as its power has come up.)
         let j = JumperNow { up: up as f32, aboard, at: b.at, strain: (feels.strain * b.drive.clamp(0.0, 1.0)) as f32, press: feels.now.pressed as f32 };
         self.jumper.set(&mut self.aloud.hearing, &j, 77);
         self.aloud.hearing.shut_in(if aboard { 1.0 - 0.75 * ramp.at as f32 } else { 0.0 });
-        self.jumper.does(&mut self.aloud.hearing, &j, Does { on: b.on, pods: b.pods.speed as f32, ramp: ramp.speed as f32, lamps, slide: slides.speed as f32, door: door.speed as f32 });
+        self.jumper.does(
+            &mut self.aloud.hearing,
+            &j,
+            Does { on: b.on, pods: b.pods.speed as f32, ramp: ramp.speed as f32, lamps, slide: slides.speed as f32, door: door.speed as f32, down: self.down.0 },
+        );
         if core::mem::replace(&mut self.changes, feels.changes) != feels.changes && b.on && f.seated {
             let hz = match feels.mode {
                 Mode::Hover => 58.0,

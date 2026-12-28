@@ -14,7 +14,7 @@ use world::worlds::Which;
 use crate::beats::BEAT;
 use crate::crossing::{CLOSES, Crossing};
 use crate::flown::Flown;
-use crate::walking::{EYES, Stands};
+use crate::walking::Stands;
 
 /// So far before the water one sets out to go in, m: the camera behind one is seen to come after.
 const FROM: f64 = 4.0;
@@ -200,7 +200,7 @@ impl Flown {
         let z = if a.way == Way::In { FROM } else { STEPS_OUT.from };
         self.charted(Chart::default());
         self.put_by_gate([0.0, z], straight(a.way));
-        self.at.y = self.over.under.floor(self.at.up, self.made.squares()?)? + EYES;
+        self.at.y = self.over.under.floor(self.at.up, self.made.squares()?)? + self.walking.eyes();
         self.walking.view = a.view;
         self.crossing = Crossing::default();
         if a.way == Way::Out {

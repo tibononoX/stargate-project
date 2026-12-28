@@ -18,6 +18,16 @@ pub(crate) fn looks(at: &At, chart: &world::moment::Chart, r: f64) -> ([f64; 3],
 }
 
 impl crate::flown::Flown {
+    /// Whom one plays from now on, once read: where the other stood, or sat; one's eyes as high as theirs are.
+    pub(crate) fn person_comes(&mut self) {
+        let Some(higher) = self.walking.comes() else { return };
+        if let Some(s) = self.boarding.as_mut().and_then(|b| b.sitting.as_mut()) {
+            // (Posed in it again, and the view from their eyes there.)
+            (s.t, s.eye) = (s.t.min(1.0), None);
+        } else if self.walks && !self.seated {
+            self.at.y += higher;
+        }
+    }
     /// One's eyes on the chart and the way they look: aboard, by the jumper as it is, tilted or turned since.
     pub(crate) fn looks(&self) -> ([f64; 3], [f64; 3]) {
         let (eye, way) = looks(&self.at, &self.over.under.chart, self.over.radius());
@@ -91,7 +101,7 @@ impl crate::flown::Flown {
             // (Posed in it as it would stand level, then turned with it: he sat upright in it as it banked, ticket 132.)
             let own = self.walking.aboard(&parked_of(&b)).own;
             let Some(p) = &mut self.walking.person else { return true };
-            let seat = seat_of(&craft.seats()[s.place], &own, STANDS, 1.0, [0.0; 2]);
+            let seat = seat_of(&craft.seats()[s.place], &own, STANDS, p.size(), [0.0; 2]);
             if seat != s.seat || s.t < 2.0 {
                 s.seat = seat;
                 p.sat(&s.from, &s.seat, s.t.min(1.0));
