@@ -22,8 +22,8 @@ Part of [RUST_PLAN](../RUST_PLAN.md); it is item 9 of [better land](08-better-la
 |---|---|---|---|
 | ER0 | **Measured on 2026-12-26** ([what it told](25-erosion/03-the-steps.md)). The measure, kept: how deep rivers lie, the land by its distance from the sea, the rock's accounts, its canyons, the map timed again | 4 to 6 | Nothing: beside Rivers and lakes |
 | ER1 | **Built on 2026-12-27** ([as built, with its figures](25-erosion/03-the-steps.md#er1-the-land-graded-to-its-great-rivers)). **The land graded to its great rivers**: quiet land comes down to them, mountains keep their height | 10 to 16 | RW2, merged |
-| ER2 | **A range's foot**: plains that rise to their mountains | 3 to 5 | ER1 |
-| ER3 | **One load**: deltas and fans by what their rivers bring | 4 to 7 | Nothing: `map/shapes.rs` is free (Rivers and lakes, 2026-12-27; tell it when it is in) |
+| ER2 | **Not built: [ours rise already](25-erosion/03-the-steps.md#er2-a-ranges-foot), measured beside the Earth's.** A range's foot: plains that rise to their mountains | 3 to 5 | ER1 |
+| ER3 | **Built on 2026-12-28** ([its figures](25-erosion/03-the-steps.md#er3-one-load)). **One load**: deltas and fans by what their rivers bring | 4 to 7 | Nothing: `map/shapes.rs` is free (Rivers and lakes, 2026-12-27; tell it when it is in) |
 | ER4 | **Ice by height**: troughs where the ice was, as wide as it was, side valleys too | 10 to 16 | Rivers and lakes: RW5, and its word on its files |
 | ER5 | **Shown**, for the owner's yes | 3 to 5 | The others |
 

@@ -23,7 +23,7 @@ One line of a table: its name and icon; its place on him put away; how it is hel
 |---|---|---|
 | **Flashlight** | There already: light, at night and in [caves](../27-caves.md) | Becomes the first line of the table; stays on his chest, and can be taken in hand to aim it |
 | **Binoculars** | Worlds are wide: finding the gate again, the jumper, a sight far off; birds. The view 8 times nearer [G], steadied | **In the first kit** |
-| **Camera** | A picture kept of where one stands, with nothing of the interface on it, in a folder of the player's | **In the first kit** |
+| **Camera, or a scanner** | A picture kept of where one stands, with nothing of the interface on it, in a folder of the player's. The owner, 2026-12-28: "the camera could be used to scan plants etc, or used as a full blown scanner actually, we'll have to dig into that" | **In the first kit**; looked into before PE7, with [Scanning what lives](../../backlog/03-the-3d-game.md) |
 | **A device on the forearm** | Where the gate and the jumper are from here: a way and a distance, read by lifting the arm. His sleeve already bears the iris code there [D] | **In the first kit**, if the owner wants one (choice 4): on foot nothing I read points back to the gate |
 | **GDO** | Sends the code that opens Earth's iris | When the iris's rule is played in the Rust game: the gate's rules know an iris [C: `sim/src/gating.rs`], nothing kills at one |
 | **Radio** | Speaking to others | With [playing together](../23-playing-together.md) |
@@ -49,7 +49,7 @@ What he wears and has, what is in his hand, and anything dropped, by its world a
 | **What shows them** | His body first: shivering, breath seen, a limp, a hand at his throat; then an icon | [Part 3](03-moving.md)'s list |
 | **Dying and coming back** | He falls; the view goes; he stands again by the gate he came through, or in his jumper, his kit kept. And a setting, "no harm", for those who only want to walk | The 2D game's rule [D]; the guidelines' practice without failing [W] |
 
-Whether any of this is wanted is the owner's (choice 3): the Rust game harms nobody today.
+**Not now** (the owner, 2026-12-28: "not a concern for now, full player damage/survival will be a thing for later"): a plan of its own, later. This plan keeps the room for it alone, and builds none of the rules above. His body still shows the cold and the wind (PE6), which harm nobody.
 
 ## Choosing one's person
 

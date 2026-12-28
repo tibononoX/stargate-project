@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use base::jobs::Pool;
 use world::map::crew::Crew;
-use world::map::shapes::MouthKind;
+use world::map::shapes::{COVERS, LAID, MouthKind};
 use world::map::stands::ice_cap;
 use world::map::valleys::{SEA_ROSE, fall_of, relief_of};
 use world::map::ways::Grid;
@@ -25,8 +25,6 @@ const FAR: [f64; 5] = [100.0, 200.0, 300.0, 500.0, 1000.0];
 const QUIET: f32 = 0.15;
 /// How mountainous hills, low ranges and high ones are at the least.
 const RANGES: [f64; 3] = [0.15, 0.4, 0.7];
-/// How deep the water is that a delta is laid in, km (a guess, the plan's).
-const LAID: f64 = 0.03;
 
 fn class(of: f64, ends: &[f64]) -> usize {
     ends.iter().position(|e| of < *e).unwrap_or(ends.len())
@@ -163,8 +161,8 @@ impl World {
             .iter()
             .filter_map(|m| {
                 let round = match m.kind {
-                    MouthKind::Wave => 0.86,
-                    MouthKind::River => 0.55,
+                    MouthKind::Wave => COVERS[0],
+                    MouthKind::River => COVERS[1],
                     _ => return None,
                 };
                 let built = (silt(m.cell as usize) * SEA_ROSE / LAID / round).sqrt() * 1000.0;
@@ -174,6 +172,20 @@ impl World {
         told.push(("(c) deltas".into(), beside.len() as f64));
         for (share, name) in [(0.1, "one in ten under"), (0.5, "the middle one"), (0.9, "one in ten over")] {
             told.push((format!("(c) a delta's reach against what its load would build, {name}"), at(&mut beside, share)));
+        }
+    }
+    /// (c) How far its deltas reach, km, its fans too, and how fast their basins wear, mm a year.
+    fn laid(&self, told: &mut Told) {
+        let (w, s) = (&self.m.plan.water, &self.m.plan.shapes);
+        let mut deltas: Vec<f64> = s.mouths.iter().filter(|m| matches!(m.kind, MouthKind::Wave | MouthKind::River)).map(|m| m.radius / 1000.0).collect();
+        let mut fans: Vec<f64> = s.fans.iter().map(|f| f.radius / 1000.0).collect();
+        let mut wears: Vec<f64> = s.fans.iter().map(|f| 1e6 * f64::from(w.silt[f.cell as usize]) / f64::from(w.drains[f.cell as usize]).max(1.0)).collect();
+        told.push(("(c) mouths of every kind".into(), s.mouths.len() as f64));
+        told.push(("(c) fans".into(), s.fans.len() as f64));
+        for (of, name) in [(&mut deltas, "a delta's reach, km"), (&mut fans, "a fan's reach, km"), (&mut wears, "a fan's basin wears, mm a year")] {
+            for (share, which) in [(0.1, "one in ten under"), (0.5, "the middle one"), (0.9, "one in ten over")] {
+                told.push((format!("(c) {name}, {which}"), at(of, share)));
+            }
         }
     }
     /// (d) Its glaciers' valleys, km, and how many of those lie under its ice age's snow line.
@@ -218,6 +230,10 @@ impl World {
         let long = sum.iter().map(|v| v * v).sum::<f64>().sqrt();
         let [lat, lon] = at(sum.map(|v| v / long));
         eprintln!("{seed} most {lat:.4} {lon:.4}");
+        for m in &p.shapes.mouths {
+            let ([lat, lon], load) = (at(self.grid.ways[m.cell as usize]), w.silt[m.cell as usize]);
+            eprintln!("{seed} mouth {:?} {lat:.4} {lon:.4} reaches {:.0} km, flow {:.0}, brings {load:.4} km³ a year", m.kind, m.radius / 1000.0, m.flow);
+        }
     }
     fn told(&self) -> Told {
         let mut told = Told::new();
@@ -225,6 +241,7 @@ impl World {
         self.heights(&mut told);
         self.ranges(&mut told);
         self.rock(&mut told);
+        self.laid(&mut told);
         self.ice(&mut told);
         self.canyons(&mut told);
         told

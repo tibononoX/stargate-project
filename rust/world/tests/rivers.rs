@@ -13,9 +13,9 @@ mod walk;
 
 use base::jobs::Pool;
 use walk::{Lies, MAY, On, Step, Walker, apart, beside, stretches};
-use world::map::ways::{V3, face_way, unit};
+use world::map::ways::{V3, dot, face_way, unit, way_face};
 use world::other_world::{lat_lon_on_planet, way_on_planet};
-use world::tiles::Cutter;
+use world::tiles::{CELLS, Cutter, Lists, SIDE, TILE, TileKey, finest, level_size};
 use world::worlds::Which;
 
 fn told_at(w: V3) -> [f64; 2] {
@@ -102,13 +102,14 @@ fn no_river_climbs() {
     assert!(most <= MAY && climb < 0.001 * fall, "it climbs {climb} m for {fall} down, {most} m at once");
 }
 
-/// Where rivers climbed on other worlds, by 1.6 to 12.9 m, till 2026-12-27, each with a place a little further along: by one it ran into, steep and beside it on its way; with low land beside; by a
-/// small lake that stood over it. (World 4's second is where that river runs since its land came down to its great rivers.)
-const CLIMBED: [(u32, [[f64; 2]; 2]); 4] = [
+/// Where rivers climbed, by 1.6 to 33 m, till 2026-12-27, each with a place a little further along: by one it ran into, steep and beside it on its way; with low land beside; by a small lake that stood
+/// over it; between two that ran side by side, one 90 m over the other. (World 4's second is where that river runs since its land came down to its great rivers.)
+const CLIMBED: [(u32, [[f64; 2]; 2]); 5] = [
     (4, [[21.53764, 23.82365], [21.53742, 23.82365]]),
     (4, [[-5.68871, 24.33152], [-5.68808, 24.33285]]),
     (14, [[-17.50662, -57.44771], [-17.51837, -57.43678]]),
     (66, [[-41.42440, 80.22273], [-41.42465, 80.22306]]),
+    (3000, [[37.9052, -34.97297], [37.90565, -34.97319]]),
 ];
 #[test]
 fn no_river_climbs_where_one_did() {
@@ -128,6 +129,87 @@ fn no_river_climbs_where_one_did() {
             assert!(long > 1000.0 && most <= MAY, "world {seed}: {long:.0} m walked, {most:.1} m up at once");
         }
     }
+}
+
+/// Cells side by side that have a river on either hand have it between them: past a corner sharper than a right angle they told it on other sides, hundreds of metres off, and it was drawn there, run
+/// into another out of nothing. (Over six tenths of a cell from any piece of it: 48 squares by its rivers, those by such a one first. Those that wander are left out, their bends told apart.)
+#[test]
+fn a_river_told_on_either_hand_lies_between() {
+    let p = frame::world(Which::gate(4), &Pool::for_this_computer()).0;
+    let m = &p.mapped;
+    let (map, size) = (&m.map, m.map.size);
+    let at = |k: usize| (k as f64 + 0.5) / size as f64;
+    let runs: Vec<usize> = (0..6 * size * size).filter(|c| (100.0..2500.0).contains(&map.cells[4 * c]) && map.water[4 * c + 2] > 0.7).collect();
+    let ways = runs.iter().step_by(runs.len() / 47).map(|c| face_way(c / size / size, at(c % size), at(c / size % size)));
+    let ways = std::iter::once(world::map::ways::aside(way_on_planet(4, 21.5355, 23.8245), map.radius_km)).chain(ways);
+    let level = finest(map.radius_km);
+    let keys: std::collections::BTreeSet<[u32; 3]> = ways
+        .map(|d| {
+            let ((face, s, t), g) = (way_face(d), f64::from(level_size(level) / TILE));
+            [face as u32, (s * g) as u32, (t * g) as u32]
+        })
+        .collect();
+    let keys: Vec<TileKey> = keys.into_iter().map(|[face, i, j]| TileKey { face, level, i, j }).collect();
+    let told: Vec<(usize, Vec<Told>)> = std::thread::scope(|s| {
+        let each: Vec<_> = keys.chunks(keys.len().div_ceil(8)).map(|some| s.spawn(move || some.iter().map(|k| either_hand(m, *k)).collect::<Vec<_>>())).collect();
+        each.into_iter().flat_map(|t| t.join().unwrap()).collect()
+    });
+    let (asked, wrong) = (told.iter().map(|t| t.0).sum::<usize>(), told.into_iter().flat_map(|t| t.1).collect::<Vec<_>>());
+    println!("{asked} pairs of cells with a river on either hand; {} with none between them: {:?}", wrong.len(), &wrong[..wrong.len().min(6)]);
+    assert!(asked > 1000 && wrong.len() * 200 < asked, "{} of {asked}", wrong.len());
+}
+/// A river's number, how far off it two cells side by side say it is, m.
+type Told = (i32, f32, f32);
+/// A square's cells side by side that have a river on either hand, and those of them it does not run between.
+fn either_hand(m: &world::worlds::Mapped, key: TileKey) -> (usize, Vec<Told>) {
+    let mut lists = Lists::default();
+    let (t, radius, g) = (m.square(key, &mut lists), m.map.radius_km * 1000.0, f64::from(level_size(key.level)));
+    let cell = radius * std::f64::consts::FRAC_PI_2 / g;
+    let cut = Cutter::of(&m.plan, &m.map, &m.planes, cell, true);
+    let on = |tile: u32, k: usize| (f64::from(tile * TILE) + k as f64 - 0.5) / g;
+    let way = |c: usize| cut.warp(face_way(key.face as usize, on(key.i, c % SIDE), on(key.j, c / SIDE)));
+    // (Those with more than a sixth of a river there: its number, how far off it is.)
+    let whole = |v: usize| t.water[v + 1] % 128.0 >= 20.0;
+    let told = |c: usize| (1..4).map(move |k| 4 * (k * CELLS + c)).filter(|v| whole(*v)).map(|v| (t.water[v + 3] as i32 & 2047, t.water[v])).filter(|r| r.0 != 0);
+    let (pieces, mut asked, mut wrong) = (pieces_of(&lists), 0, Vec::new());
+    for c in (0..CELLS).filter(|c| (1..SIDE - 2).contains(&(c % SIDE)) && (1..SIDE - 2).contains(&(c / SIDE))) {
+        for (n, (stem, off)) in [c + 1, c + SIDE].into_iter().flat_map(|n| told(c).map(move |r| (n, r))) {
+            let Some((_, its)) = told(n).find(|r| r.0 == stem && r.1 * off < 0.0) else { continue };
+            let Some(all) = pieces.get(&stem).filter(|all| all.iter().all(|k| !k.2)) else { continue };
+            let (a, b, k) = (way(c), way(n), f64::from(off / (off - its)));
+            let here = unit(std::array::from_fn(|i| a[i] + k * (b[i] - a[i])));
+            asked += 1;
+            if all.iter().all(|k| off_piece(here, k) * radius > 0.6 * cell) {
+                wrong.push((stem, off, its));
+            }
+        }
+    }
+    (asked, wrong)
+}
+/// A piece of a river: its ends, whether it wanders between them.
+type Piece = (V3, V3, bool);
+/// The pieces of rivers a square's lists hold (`tiles/lists.rs` `piece`: five texels each), by their river's number.
+fn pieces_of(lists: &Lists) -> std::collections::BTreeMap<i32, Vec<Piece>> {
+    let mut all: std::collections::BTreeMap<i32, Vec<Piece>> = std::collections::BTreeMap::new();
+    let way = |k: usize| -> V3 { [lists.texels[k].x.into(), lists.texels[k].y.into(), lists.texels[k].z.into()] };
+    let on = |k: usize| (way(k).iter().map(|v| v * v).sum::<f64>() - 1.0).abs() < 1e-5;
+    for k in (0..lists.texels.len().saturating_sub(4)).filter(|k| on(*k) && on(k + 1)) {
+        let told = lists.texels[k + 3].x;
+        if told < 128.0 || told.fract() != 0.0 {
+            continue;
+        }
+        let (of, piece) = (all.entry(told as i32 >> 7 & 2047).or_default(), (way(k), way(k + 1), told as i32 >> 6 & 1 == 1));
+        if !of.contains(&piece) {
+            of.push(piece);
+        }
+    }
+    all
+}
+/// How far a way lies off a piece, as a share of the planet's radius.
+fn off_piece(d: V3, (a, b, _): &Piece) -> f64 {
+    let (ab, ad): (V3, V3) = (std::array::from_fn(|k| b[k] - a[k]), std::array::from_fn(|k| d[k] - a[k]));
+    let t = (dot(ad, ab) / dot(ab, ab).max(1e-30)).clamp(0.0, 1.0);
+    std::array::from_fn::<f64, 3, _>(|k| ad[k] - t * ab[k]).iter().map(|v| v * v).sum::<f64>().sqrt()
 }
 
 /// Of the streams of its mountains hardly one stands on a wall, the land by it well under its water: one on the side of a deeper river's valley holds its hillside (RW5; the owner, 2026-12-27:

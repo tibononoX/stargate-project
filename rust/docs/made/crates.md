@@ -6,9 +6,9 @@ Made from the code by `tools docs`, never by hand.
 |---|---|---|---|---|
 | `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 178 | 25748 |
 | `base` |  |  | 21 | 3727 |
-| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 258 | 57028 |
-| `draw` | `base`, `packet`, `rules`, `world` | `make` | 414 | 32874 |
-| `forms` | `base`, `rules` |  | 237 | 47434 |
+| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 258 | 57044 |
+| `draw` | `base`, `packet`, `rules`, `world` | `make` | 415 | 32930 |
+| `forms` | `base`, `rules` |  | 237 | 47485 |
 | `frames` | `draw`, `packet`, `ui` |  | 32 | 8051 |
 | `make` |  |  | 13 | 2182 |
 | `overview` | `ui` |  | 103 | 22882 |
@@ -20,4 +20,4 @@ Made from the code by `tools docs`, never by hand.
 | `today` | `base` |  | 2 | 294 |
 | `tools` | `draw`, `make` |  | 100 | 11622 |
 | `ui` | `base`, `packet`, `rules`, `sim` |  | 33 | 10207 |
-| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 307 | 53942 |
+| `world` | `base`, `forms`, `packet`, `rules` | `make`, `packet`, `today` | 307 | 54161 |
