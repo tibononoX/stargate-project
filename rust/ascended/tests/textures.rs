@@ -184,7 +184,12 @@ impl Games {
             (b.program(&t.text, &l, targets), own, l)
         };
         let files = || Files::read(&b.root).unwrap();
-        Games { written: made("written", files().written().unwrap(), &[F::Rgba32Uint; 4]), drawn: made("the game's", files().games().unwrap(), &[F::Rgba8Unorm]) }
+        // (The game's scene is light, seen through the eye's curve by a pass after it: here at once, as the viewer has it.)
+        let mut games = files().games().unwrap();
+        let (light, seen) = ("  o = vec4f(dithered(c), 1.0);\n", "  o = vec4f(encoded(curved(dithered(c))), 1.0);\n");
+        assert_eq!(games.text.matches(light).count(), 1, "where the game's ground gives its light");
+        games.text = games.text.replace(light, seen);
+        Games { written: made("written", files().written().unwrap(), &[F::Rgba32Uint; 4]), drawn: made("the game's", games, &[F::Rgba8Unorm]) }
     }
     fn picture(&self, b: &Bench, look: &Look) -> Vec<u8> {
         let (d, scene) = (&b.card.device, &b.view.scene);
