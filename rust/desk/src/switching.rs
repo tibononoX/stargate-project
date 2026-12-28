@@ -313,13 +313,7 @@ impl Flown {
         }
         // (Aboard the jumper that is taken, one stands or sits in it as one did.)
         let goes = to.is_some() || self.trip.flown();
-        let (aboard, looked) = (goes && self.walking.is_aboard(), self.at);
-        if left_on.0 != self.over.place().mapped.facts.which {
-            self.ships_left(left_on.0, left_on.1, goes);
-        }
-        if !aboard {
-            self.walking.anew();
-        }
+        let (aboard, looked) = (self.left_it(left_on, goes), self.at);
         // (Its hour told as it is now, for where its sky's bodies are; then the jumper where it is from its middle.)
         let size = scene.size();
         let view = View { walks: false, wide: self.wide(), tall: size[1] as f32 / size[0] as f32, across: size[0] };
@@ -344,5 +338,16 @@ impl Flown {
         self.others.gone += 1;
         println!("over to {:?}, in {:.1} ms", self.over.place().mapped.facts.which.body, began.elapsed().as_secs_f64() * 1000.0);
         Ok(())
+    }
+    /// That world left (which, its radius): its ships stay there, but the one one is taken in (`goes`): whether one stands or sits in it still.
+    fn left_it(&mut self, (which, radius): (Which, f64), goes: bool) -> bool {
+        let aboard = goes && self.walking.is_aboard();
+        if which != self.over.place().mapped.facts.which {
+            self.ships_left(which, radius, goes);
+        }
+        if !aboard {
+            self.walking.anew();
+        }
+        aboard
     }
 }

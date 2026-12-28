@@ -38,13 +38,15 @@ pub fn rung(lens: &Lens, ahead: [f64; 3], degrees: f64) -> Option<Rung> {
         let (s, c) = deg.to_radians().sin_cos();
         [c * x, s, c * z]
     };
-    let e = lens.turned(way(degrees));
+    let at = lens.on_window(lens.turned(way(degrees)))?;
+    let e = lens.laid(lens.turned(way(degrees)));
+    let long = e[0].hypot(e[1]).hypot(e[2]).max(1e-12);
+    let e = e.map(|v| v / long);
     if e[2] < 0.2 {
         return None;
     }
-    let at = lens.on_window(e)?;
     // (Its way: as the window has the way square to where it is and to the up.)
-    let side = lens.turned([-z, 0.0, x]);
+    let side = lens.laid(lens.turned([-z, 0.0, x]));
     let on = [side[0] * e[2] - e[0] * side[2], -(side[1] * e[2] - e[1] * side[2])];
     let n = on[0].hypot(on[1]);
     if n < 1e-9 {
@@ -60,15 +62,14 @@ pub fn rung(lens: &Lens, ahead: [f64; 3], degrees: f64) -> Option<Rung> {
 
 /// The ladder this frame, over the way it goes (`going`; not known, over the middle of the view): on the glass alone, off what is told there already.
 pub fn ladder(p: &mut Painter, g: &Glass<'_>, going: Option<[f64; 3]>) {
-    let (lens, u) = (g.lens, p.unit);
-    let [_, _, back] = lens.axes;
+    let (lens, u, [x0, y0, x1, y1]) = (g.lens, p.unit, g.lens.bounds());
     let flat = |v: [f64; 3]| (v[0].hypot(v[2]) > 1e-3).then_some([v[0], 0.0, v[2]]);
-    let Some(ahead) = going.and_then(flat).or_else(|| flat(back.map(|v| -v))) else { return };
+    let Some(ahead) = going.and_then(flat).or_else(|| flat(lens.ahead())) else { return };
     let goes = going.and_then(|w| lens.way(w));
     for k in (-RUNGS..=RUNGS).filter(|k| *k != 0) {
         let degrees = 5.0 * f64::from(k);
         let Some(r) = rung(lens, ahead, degrees) else { continue };
-        if r.at[0] < -LONG * u || r.at[1] < -LONG * u || r.at[0] > lens.size[0] + LONG * u || r.at[1] > lens.size[1] + LONG * u {
+        if r.at[0] < x0 - LONG * u || r.at[1] < y0 - LONG * u || r.at[0] > x1 + LONG * u || r.at[1] > y1 + LONG * u {
             continue;
         }
         let long = k % 2 == 0;
@@ -131,7 +132,7 @@ mod tests {
         let mut seen = 0;
         for (yaw, pitch, roll) in [(0.0, 0.0, 0.0), (0.7, -0.3, 0.5), (-2.0, -1.2, -0.6), (3.0, 0.9, 1.4), (1.0, -1.5, 3.0)] {
             let at = At { up: [0.0, 1.0, 0.0], y: 0.0, yaw, pitch, roll };
-            let lens = Lens { eye: [0.0; 3], axes: crate::dhd_hand::view_axes(&at), focal: 771.0, size: [1584.0, 861.0] };
+            let lens = Lens { eye: [0.0; 3], axes: crate::dhd_hand::view_axes(&at), focal: 771.0, size: [1584.0, 861.0], still: None };
             let back = |w: [f64; 2]| {
                 let e = [(w[0] - 792.0) / 771.0, (430.5 - w[1]) / 771.0, 1.0];
                 let l = (e[0] * e[0] + e[1] * e[1] + 1.0f64).sqrt();

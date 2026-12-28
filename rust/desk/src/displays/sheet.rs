@@ -4,6 +4,7 @@
 //! edge. From the co-pilot's seat the picture is turned about, right for left.
 use super::light::Light;
 use crate::hud::{Lens, POINTS, Pane};
+use crate::hud_lens::inverse;
 use crate::hud_edge::Rail;
 
 /// The mockup's picture, points; where the rail's corner is on it.
@@ -207,6 +208,10 @@ impl<'a> Sheet<'a> {
     pub fn size(&self) -> [f64; 2] {
         self.lens.size
     }
+    /// Which point of the picture the cursor is on, at that place of the window as it is seen (px).
+    pub fn under(&self, w: [f64; 2]) -> Option<[f64; 2]> {
+        self.lens.from_window(w).and_then(|w| self.point(w))
+    }
     /// Where a point of the mockup's picture is on the window, px; none, behind the eye.
     pub fn on(&self, [x, y]: [f64; 2]) -> Option<[f64; 2]> {
         if let Some(l) = &self.light {
@@ -222,8 +227,7 @@ impl<'a> Sheet<'a> {
         if let Some(l) = &self.light {
             return l.point(self.lens, w);
         }
-        let l = self.lens;
-        let d = [(w[0] - 0.5 * l.size[0]) / l.focal, (0.5 * l.size[1] - w[1]) / l.focal, 1.0];
+        let d = self.lens.at(w);
         let back = inverse(self.to);
         let e: [f64; 3] = [0, 1, 2].map(|r| (0..3).map(|c| back[c][r] * d[c]).sum());
         (e[2] > 1e-6).then(|| {
@@ -234,15 +238,6 @@ impl<'a> Sheet<'a> {
             [x, y]
         })
     }
-}
-
-/// The inverse of three columns, by columns.
-fn inverse([a, b, c]: [[f64; 3]; 3]) -> [[f64; 3]; 3] {
-    let cross = |u: [f64; 3], v: [f64; 3]| [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-    let [bc, ca, ab] = [cross(b, c), cross(c, a), cross(a, b)];
-    let det = a[0] * bc[0] + a[1] * bc[1] + a[2] * bc[2];
-    let det = if det.abs() < 1e-12 { 1e-12 } else { det };
-    [0, 1, 2].map(|k| [bc[k] / det, ca[k] / det, ab[k] / det])
 }
 
 #[cfg(test)]

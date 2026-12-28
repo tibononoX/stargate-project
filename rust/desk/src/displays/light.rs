@@ -67,6 +67,11 @@ impl Light {
         }
         Some(p)
     }
+    /// How large its middle is seen against how large it is from the seat.
+    pub fn nearer(&self) -> f64 {
+        let (q, long) = (self.there([MIDDLE[0], LOW]), |v: V3| v[0].hypot(v[1]).hypot(v[2]));
+        (long([0, 1, 2].map(|k| q[k] - self.at[k])) / long(q).max(1e-3)).min(1.0)
+    }
     /// The plane it stands on.
     pub fn plane(&self) -> Pane {
         Pane { origin: self.there([MIDDLE[0], LOW]), across: self.to[0], up: self.to[1] }

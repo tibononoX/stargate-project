@@ -7,10 +7,7 @@ The program's own use of all this: a world made from its seed, flown over from i
 
 ## Owns
 
-- `desk/src/made.rs`
-- `desk/src/flown.rs`
-- `desk/src/anew.rs`
-- `desk/src/clocked.rs`
+- `desk/src/made.rs`, `desk/src/flown.rs`, `desk/src/anew.rs`, `desk/src/clocked.rs`
 - `desk/src/loading.rs`
 - `desk/src/played.rs`
 - `desk/src/start.rs`

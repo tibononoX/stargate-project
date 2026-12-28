@@ -204,7 +204,7 @@ mod tests {
     fn an_outline_lies_on_the_slope_under_it() {
         // (Looking down and aside: right, up, back.)
         let axes = [[0.6, 0.0, 0.8], [0.48, 0.8, -0.36], [-0.64, 0.6, 0.48]];
-        let lens = Lens { eye: [3.0, 22.0, -8.0], axes, focal: 771.0, size: [1584.0, 861.0] };
+        let lens = Lens { eye: [3.0, 22.0, -8.0], axes, focal: 771.0, size: [1584.0, 861.0], still: None };
         let ground = |c: [f64; 2]| 4.0 + 0.2 * c[0] - 0.1 * c[1];
         let print = Print { at: [12.0, -30.0], ahead: [0.6, -0.8], colour: [0.3, 0.9, 0.6], refused: true, strong: 0.5 };
         let told = print.told(&lens, 0.8, &mut |c| Some(ground(c))).expect("its ground is read");

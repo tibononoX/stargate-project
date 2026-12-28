@@ -34,6 +34,9 @@ pub struct Block {
     pub star: [f32; 4],
     /// That plane: where it begins, its ways across and up.
     pub stands: [[f32; 4]; 3],
+    /// The eye's way to a place of the window its marks are laid on, so many px to the right of its middle and over it: columns. That window is the eye's own; or, for a HUD fixed to a
+    /// glass, that of an eye at rest before it, each place of it put where the glass is truly seen (desk/src/hud_lens.rs, `Still`).
+    pub laid: [[f32; 4]; 3],
 }
 
 /// A mark, four times four numbers (`hud.wgsl`). A line: its ends (px from the window's top left), then its half width, its dark edge's width, its glow's,

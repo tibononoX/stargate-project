@@ -162,6 +162,8 @@ pub struct Displays {
     pointed: Option<P2>,
     moved: bool,
     clicked: bool,
+    /// Its seat left, one walks in the ship: they throw no light on what is by them as the seat sees it.
+    pub(crate) left: bool,
     /// The jumper's own buttons pressed from here (`sim::beat`'s bits), for the controls' next beat.
     pub presses: u8,
 }
@@ -194,6 +196,7 @@ impl Default for Displays {
             pointed: None,
             moved: false,
             clicked: false,
+            left: false,
             presses: 0,
         }
         .with_keys()
@@ -433,7 +436,7 @@ impl Displays {
         self.behind(painter, &sheet);
     }
     fn pointing(&mut self, sheet: &Sheet<'_>) {
-        self.pointed = self.pointer.and_then(|w| sheet.point(w));
+        self.pointed = self.pointer.and_then(|w| sheet.under(w));
         let over = self.pointed.and_then(|p| self.over(p));
         self.go.tip = if let Some(Over::Go(go::Spot::Keep(k))) = over { Some(k) } else { None };
         if self.moved || self.clicked {
@@ -565,7 +568,7 @@ impl Displays {
             [(Icon::Go, [170.0, 330.0], 270.0, 1.2, 0.20), (Icon::Ship, [1330.0, 690.0], 250.0, 0.42, 0.20), (Icon::Under, [792.0, 700.0], 260.0, 0.42, 0.26)]
         {
             // (From outside, neither is by it.)
-            let (v, form, _) = if sheet.flat { continue } else { out(k) };
+            let (v, form, _) = if sheet.flat || self.left { continue } else { out(k) };
             h.thrown(at, across, high, strong * v * form);
         }
         for k in DISPLAYS {
@@ -576,7 +579,7 @@ impl Displays {
         }
         self.radius = n.here.from.radius;
         let cursor = (f.mode == Mode::Flight && ring == 0.0).then_some(self.pointed).flatten().filter(|p| self.over(*p).is_none());
-        self.land.at(self.pointer.filter(|_| cursor.is_some()), n.here);
+        self.land.at(self.pointer.filter(|_| cursor.is_some()).and_then(|w| g.lens.from_window(w)), n.here);
         if let Some(p) = cursor.filter(|_| out(Icon::Ship).0 <= 0.3 && out(Icon::Under).0 <= 0.3) {
             self.land.lay(h, p, b.sea.unwrap_or(0.0));
         }

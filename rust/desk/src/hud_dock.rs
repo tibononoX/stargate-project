@@ -47,8 +47,7 @@ impl<'a> Glass<'a> {
     }
     /// Whether a place of the window (px) is seen through the glass: its way from the eye meets the face's plane inside the glass's outline.
     pub fn through(&self, w: [f64; 2]) -> bool {
-        let l = self.lens;
-        let way = [(w[0] - 0.5 * l.size[0]) / l.focal, (0.5 * l.size[1] - w[1]) / l.focal, 1.0];
+        let way = self.lens.at(w);
         let (o, a, u) = (self.rim.origin, self.rim.across, self.rim.up);
         let n = cross(a, u);
         let d = dot(n, way);
@@ -72,8 +71,7 @@ impl<'a> Glass<'a> {
     }
     /// Whether a place (px) is on the window so far in from its edge (points), and seen through the glass.
     fn on(&self, w: [f64; 2], inset: f64) -> bool {
-        let (i, size) = (inset * self.unit, self.lens.size);
-        w[0] > i && w[1] > i && w[0] < size[0] - i && w[1] < size[1] - i && self.through(w)
+        self.lens.in_view(w, inset * self.unit) && self.through(w)
     }
     /// Whether what is at a place of the window is marked where it is: seen through the glass, not at the window's very edge.
     pub fn seen(&self, w: [f64; 2]) -> bool {
@@ -96,6 +94,7 @@ impl<'a> Glass<'a> {
     /// horizon, for what is far off the view: the shortest turn to what is behind goes over one's head or under one's feet, and flips. Near the view, and with no
     /// level to tell it by, the shortest turn.
     fn turn(&self, e: [f64; 3]) -> [f64; 2] {
+        let e = self.lens.at_rest(e);
         let l = dot(e, e).sqrt().max(1e-9);
         let e = e.map(|v| v / l);
         let unit = |d: [f64; 2]| {
@@ -103,7 +102,7 @@ impl<'a> Glass<'a> {
             if n < 1e-6 { None } else { Some([d[0] / n, d[1] / n]) }
         };
         let short = unit([e[0], -e[1]]).unwrap_or([self.side.get(), 0.0]);
-        let Some(up) = self.level.get() else { return short };
+        let Some(up) = self.level.get().map(|u| self.lens.at_rest(u)) else { return short };
         // (Ahead and right along the ground, as the eye has them; how level it looks.)
         let ahead = [-up[0] * up[2], -up[1] * up[2], 1.0 - up[2] * up[2]];
         let flat = dot(ahead, ahead).sqrt();
@@ -145,10 +144,13 @@ impl<'a> Glass<'a> {
         let dir = self.turn(e);
         let far = 1.0 / (dir[0] / (POINTS[0] * l.size[0])).hypot(dir[1] / (POINTS[1] * l.size[1]));
         let at = |k: f64| [c[0] + dir[0] * k, c[1] + dir[1] * k];
+        // (On what the eye at rest sees of the glass, whichever way one looks.)
+        let i = INSET * u;
+        let stands = |[x, y]: [f64; 2]| x > i && y > i && x < l.size[0] - i && y < l.size[1] - i && self.through([x, y]);
         let mut k = far;
         while k > POINTS_LEAST * u {
             let [x, y] = at(k);
-            if self.seen([x, y]) && !self.kept([x, y, x, y], POINT_ROUND * u) {
+            if stands([x, y]) && !self.kept([x, y, x, y], POINT_ROUND * u) {
                 break;
             }
             k -= 2.0 * STEP * u;
