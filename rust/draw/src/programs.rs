@@ -562,13 +562,14 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
         "coarse" => marks(C::Equal, S::Keep, 0x80, 0),
         "colour" => marks(C::Equal, S::Keep, 0xff, 0),
         // (Its own mark, so that its lines go no farther than it and the land beside it: over the trees behind, not.)
-        "gate" => marks(C::Always, S::Replace, 0, 0xff),
+        // (By the one that lays its depth: a program that marks and may leave a pixel out is run where it is hidden too, and its light was a third dearer.)
+        "gate_early" => marks(C::Always, S::Replace, 0, 0xff),
         // (On the land alone, whatever its tiles' kinds: 1 in its two lowest bits.)
         "under" => marks(C::Equal, S::Keep, 3, 0),
         "gateLines" => marks(C::NotEqual, S::Keep, 3, 0),
         // (Himself: the place behind the gate's water is laid round him, not over him.)
         // (And the ship he is in, while it is in there: `frame.rs`.)
-        "person" | "ship" => marks(C::Always, S::Replace, 0, 0xff),
+        "person" | "ship_early" => marks(C::Always, S::Replace, 0, 0xff),
         "beyond" => marks(C::NotEqual, S::Keep, crate::frame::OF_HIM, 0),
         "beyondHim" => marks(C::Equal, S::Keep, crate::frame::OF_HIM, 0),
         // (Where it is the nearest, no land to work out under it.)
@@ -635,9 +636,9 @@ mod tests {
             let Into::Colours { depth: Some((r, d)), .. } = p.into else { panic!("{base}: no depth") };
             assert!(!matches!(base, "gateLines" | "shipGlass" | "shipGlow" | "onland" | "sped" | "hud" | "over") && crate::horizon::targets(base, &[]).is_none(), "{base} is laid over what is there");
             let of = deep(base, r, d);
-            let clears = of.stencil.front.pass_op == (if matches!(base, "gate" | "person" | "ship") { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Zero }) && of.stencil.write_mask == 0xff;
+            let clears = of.stencil.front.pass_op == (if matches!(base, "gate_early" | "person" | "ship_early") { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Zero }) && of.stencil.write_mask == 0xff;
             // (Lit where their depth, drawn first, is the nearest: that one cleared it.)
-            assert_eq!(clears, !matches!(base, "trees" | "sown" | "dhd"), "{base}");
+            assert_eq!(clears, !lit_after(base), "{base}");
         }
         assert_eq!(deep("sunseen", Res::Depth, Deep::On).stencil, wgpu::StencilState::default(), "the sun's points stand before nothing");
     }
