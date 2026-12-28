@@ -39,4 +39,4 @@ Times as the owner gave them, mine beside them where the sound is a little off. 
 
 ## Where it stands
 
-Measured on 2026-12-28. Being made: a ship's sounds told in one place each (`sound/src/craft.rs`), the jumper's staying as they are.
+Measured and made on 2026-12-28 ([the ships heard](../../rust/docs/systems/the-jumper-heard.md)): each ship's own in one place (`rust/sound/src/craft/ships.rs`), its notes and noise in `teltak.txt`; the jumper's as they were, but its engine louder and its wind quieter from outside, asked for the same day. Heard in an open copy by its figures; not by the owner yet. Judge first the wings and the hold's door, that have no sample.

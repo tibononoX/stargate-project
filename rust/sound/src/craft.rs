@@ -19,6 +19,10 @@ const APART: f32 = 0.0011;
 /// What of the air outside is felt in its cabin at its most speed: dull, under so many Hz, and well under its engine at rest.
 const HULL: f32 = 220.0;
 const TRACE: f32 = 0.09;
+/// So much louder its engine, from within and from outside, and so much of the air torn past it is heard from outside (the owner, 2026-12-28: that wind quieter, the engines a bit louder):
+/// 3 dB more, 7 dB less. Said here and not in the table: the ear gets used to an engine as loud as that, and evens out what is told it there.
+const LOUDER: f32 = 1.41;
+const WIND: f32 = 0.45;
 
 /// One of its sides (0 its left, 1 its right): its hum, its drive, the air over its hull; `aboard`, through its walls, its cabin's own air with it.
 #[derive(Clone, Copy, Debug)]
@@ -116,12 +120,13 @@ impl Engine {
         let own = self.own;
         let breath: [f32; 2] = std::array::from_fn(|k| self.swells[k].on(dt, &mut self.noise));
         // How loud each is, for what it does then: its hum, its drive, its turbines winding, the air over it, its cabin's.
+        let without = usize::from(!self.aboard);
         let levels = |[strain, press, up, pods, moves, _]: [f32; 6]| {
             let over = press.sqrt();
             let up2 = up * up.sqrt();
             [
-                up2 * (1.0 - (1.0 - own.hum_out) * pods) * (1.0 + own.hovering[1] * moves) * (1.0 + own.pushed * strain) * 0.62 * if self.aboard { 1.0 } else { own.hums_without },
-                up2 * (own.coasts + (1.0 - own.coasts) * strain.powf(0.8)) * (0.5 + 0.5 * pods),
+                up2 * (1.0 - (1.0 - own.hum_out) * pods) * (1.0 + own.hovering[1] * moves) * (1.0 + own.pushed * strain) * 0.62 * own.hums[without],
+                up2 * (own.coasts + (1.0 - own.coasts) * strain.powf(0.8)) * (0.5 + 0.5 * pods) * own.drives[without],
                 (0.24 * up * (1.0 - up) + 0.025 * up * strain) * own.whine,
                 if self.aboard { TRACE * over * over.sqrt() } else { 0.0 },
                 if self.aboard { 0.14 } else { 0.0 },
@@ -157,14 +162,14 @@ impl Engine {
             let labours = 1.0 + much * strain * turn(&mut self.phase[0], beats + more * strain, rate) + 0.06 * turn(&mut self.phase[1], 0.7 + 0.5 * strain, rate);
             let (white, pink) = (self.noise.white(), self.noise.pink());
             // (A hum that is in its cabin itself is not behind its walls.)
-            let hum = both[0][k] * l(0) * breath[0];
+            let hum = both[0][k] * l(0) * breath[0] * LOUDER;
             let (behind, within) = if self.aboard && own.hums_within { (0.0, hum) } else { (hum, 0.0) };
-            let engine = behind + both[1][k] * l(1) * breath[1] * labours + self.whine.run(white) * l(2);
+            let engine = behind + (both[1][k] * l(1) * breath[1] * labours + self.whine.run(white) * l(2)) * LOUDER;
             *o = if self.aboard {
                 let x = self.walls[0].run(engine);
                 self.walls[1].run(x) * 1.25 + within + self.walls[2].run(pink) * l(3) + self.vented(pink) * l(4)
             } else {
-                engine + torn[k]
+                engine + torn[k] * WIND
             };
             *o = (0.9 * *o).tanh();
         }

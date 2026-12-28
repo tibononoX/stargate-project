@@ -69,16 +69,26 @@ fn its_cabin_hums_deep_and_round() {
     // (Still there for who cannot hear so low: a ring over it, faint.)
     assert!(high > low - 45.0, "{high}");
 }
-/// Past one at 60 m/s, 20 m off: it swells and goes, as in the show within some three seconds.
+/// Past one at 150 m/s, 20 m off: it swells and goes, as in the show within some three seconds.
 #[test]
 fn it_is_heard_to_fly_by() {
-    let x = heard(Ship::Teltak, false, EARTH, 12.0, |t| running(Vec3::new(20.0, 8.0, 60.0 * (6.0 - t)), 0.7));
+    let x = heard(Ship::Teltak, false, EARTH, 12.0, |t| running(Vec3::new(20.0, 8.0, 150.0 * (6.0 - t)), 0.7));
     // (Its highs, that the air keeps from one who is far: they are what swells the most.)
     let each: Vec<f32> = x.chunks((0.5 * RATE) as usize).map(|x| band(x, 1000.0, 6000.0, RATE)).collect();
     let (k, most) = each.iter().copied().enumerate().fold((0, -200.0f32), |a, (k, v)| if v > a.1 { (k, v) } else { a });
     println!("each half second {each:.0?}");
     assert!((11..=13).contains(&k), "at its nearest, 6 s: {k}");
     assert!(most > each[4] + 6.0 && most > each[21] + 6.0, "it comes and goes");
+}
+/// From outside it is as loud as the jumper, as it hovers and as it is pushed: it is the bigger of the two.
+#[test]
+fn it_is_as_loud_from_outside_as_the_jumper() {
+    for strain in [0.0, 1.0] {
+        let of = |ship| level(&heard(ship, false, EARTH, 4.0, |_| running(Vec3::new(0.0, 0.0, 20.0), strain))[(2.0 * RATE) as usize..]);
+        let (teltak, jumper) = (of(Ship::Teltak), of(Ship::Jumper));
+        println!("from outside, pushed {strain}: {teltak:.1} dB, the jumper {jumper:.1}");
+        assert!((teltak - jumper).abs() < 3.5, "{teltak} {jumper}");
+    }
 }
 /// From its cabin, its engine off: its keys as its power is asked for, its hatch, what slides before it, its door; and its screens. The jumper has no keys and no screens there.
 #[test]

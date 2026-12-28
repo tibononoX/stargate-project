@@ -230,7 +230,7 @@ fn the_jumper_s_speed_is_told_by_ear() {
     );
     assert!(pushes.0 > coasts.0 + 4.0, "pushed {pushes:?}, coasting {coasts:?}");
     assert!(dives.0 < coasts.0 + 1.5 && dives.1 < coasts.1 + 1.5, "a trace at the most: in the air {dives:?}, in space {coasts:?}");
-    assert!(through.0 > by.0 + 8.0 && through.1 > by.1 + 5.0, "from outside: in the air {through:?}, in space {by:?}");
+    assert!(through.0 > by.0 + 1.0 && through.1 > by.1 + 1.0, "from outside: in the air {through:?}, in space {by:?}");
     let j = Jumper::default();
     let with = |notes: bool| {
         let pcm = heard(&clips, EARTH, 3.0, |h, _, t| {

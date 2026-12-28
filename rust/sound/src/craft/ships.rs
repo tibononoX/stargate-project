@@ -26,8 +26,9 @@ pub(crate) struct Own {
     /// Inside, over so many Hz its walls keep it out, its way in shut and open; whether its hum is in its cabin itself, not behind them.
     pub walls: [f32; 2],
     pub hums_within: bool,
-    /// How much of its hum is heard from outside.
-    pub hums_without: f32,
+    /// How much of its hum is heard in it and from outside; of its drive.
+    pub hums: [f32; 2],
+    pub drives: [f32; 2],
     /// How loud its turbines wind.
     pub whine: f32,
     /// It labours so many times a second, so many more pushed hardest, so much then.
@@ -50,7 +51,8 @@ const JUMPER: Own = Own {
     coasts: 0.18,
     walls: [1000.0, 6000.0],
     hums_within: false,
-    hums_without: 1.0,
+    hums: [1.0; 2],
+    drives: [1.0; 2],
     whine: 1.0,
     labours: [17.0, 7.0, 0.16],
     sides: 1.9,
@@ -66,10 +68,11 @@ const TELTAK: Own = Own {
     hum_out: 0.85,
     hovering: [0.03, 0.25],
     pushed: 0.35,
-    coasts: 0.3,
+    coasts: 0.45,
     walls: [420.0, 5000.0],
     hums_within: true,
-    hums_without: 0.35,
+    hums: [1.0, 0.5],
+    drives: [0.7, 1.5],
     whine: 0.0,
     labours: [5.0, 3.0, 0.2],
     sides: 4.0,

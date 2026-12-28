@@ -80,7 +80,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Footsteps that follow the ground**: twenty-two grounds, real boots on grass, gravel, rock, sand, mud, snow and leaves; one's clothes and one's breath
 - **Echoes, and hills that hide a sound**: woods too; the place round you sends its echo back
 - **Muffled under water, silent in space**: thinner in thin air; in space nothing but through the hull; behind the gate's water the world is all but gone, one's own steps close, then a rush as the wormhole takes one
-- **The gate and the jumper**: the show's own sounds for dialling, the kawoosh, the open wormhole and going through; the jumper's engines, ramp and cabin
+- **The gate and the jumper**: the show's own sounds for dialling, the kawoosh, the open wormhole and going through; the jumper's engines, ramp and cabin; the Tel'tak's own deep hum, hatch, keys and engines
 - **Headphones or speakers, found by itself**: stereo, 2.1, 5.1 or 7.1 as your computer has them; or as one chooses; the menus are heard too, a soft press, a tick along a bar, a quiet note as a screen opens or shuts
 - To come: wet steps in the rain (The sound)
 

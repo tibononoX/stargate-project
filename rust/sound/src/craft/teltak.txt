@@ -1,7 +1,7 @@
 The Tel'tak's sounds, written as made.txt is (its first two lines), after what was measured in the show under the music (docs/teltak-plan/sounds.md): written, not by hand.
 ~ hum
 n 10.9 10.4 9.9 9.4 8.9 8.4 7.9 6.9 5.9 4.9 3.9 2.9 1.9 0.9 -0.1 -1.6 -3.1 -5.1 -7.1 -9.1 -11.1 -13.6 -16.1 -18.6 -21.1 -24.1 -27.1 -29.1 -31.1 -33.1 -35.1 -37.0 -38.8 -40.6 -42.5 -44.3 -46.2 -48.2 -50.2 -52.2 -54.2 -56.2 -58.2 -60.3 -62.4 -65.9 -69.4
-t 40.1 -12.0 0.12
+t 40.1 -8.0 0.12
 t 47.6 -23.0 0.3
 t 58.6 -23.0 0.4
 t 102.2 -30.0 0.2

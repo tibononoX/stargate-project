@@ -276,6 +276,10 @@ fn the_air_is_torn_past_it_outside_and_a_trace_in_its_cabin() {
         was = (loud, high);
     }
     assert!(level(&of(false, 0.0, 0.0).0) < -150.0, "none as it stands");
+    // (The owner, 2026-12-28: from outside, the wind quieter, its engine over it.)
+    let (engine, wind) = (level(&of(false, 1.0, 0.0).0), level(&of(false, 0.0, 0.75).0));
+    println!("from outside: its engine coasting {engine:.1} dB, the air at three quarters of its speed {wind:.1}");
+    assert!(engine > wind + 1.0, "its engine over the wind: {engine} {wind}");
     let (rest, most) = (level(&of(true, 1.0, 0.0).0), level(&of(true, 1.0, 1.0).0));
     println!("in its cabin, coasting: {rest:.1} dB in space, {most:.1} at its most in the air");
     assert!(most < rest + 1.0, "a trace: {most} over {rest}");
