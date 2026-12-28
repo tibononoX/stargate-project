@@ -22,8 +22,8 @@ Times as the owner gave them, mine beside them where the sound is a little off. 
 | 1:37 | Out of hyperspace and fly by | A burst at 1:38 level from 60 Hz to 3 kHz, notes at 81 and 161; the ship by at 1:39.7 |
 | 1:58 | Manoeuvres | Surges of 0.5 to 1 s between 90 and 350 Hz, 10 to 15 dB up, next to nothing over 2 kHz (some may be the mines) |
 | 2:29, 2:46 | Key presses | Three blips of 30 to 40 ms end to end: a pair (7.9 and 8.7 kHz), a comb (4.37 to 5.46 kHz, 272 Hz apart), a comb (6.17 to 7.72, 386 apart); the second time all of it at three quarters of that |
-| 2:29, 2:48 | Power up | 0.35 s after the keys a knock (1.4 to 2.8 kHz, 0.25 s); then notes that climb together, from 223 to 295 Hz, 390 to 458, 1030 to 1230, over a roar that swells |
-| 2:36 | Power up fails | At 2:36.4 a crackle from 2 to 8 kHz; then notes that fall, 650 to 300 Hz in 2 s, and the roar dies from its highs down |
+| 2:29, 2:48 | Power up | 0.43 s after the keys a rattle, the same both times: small ticks 0.07 and 0.04 s before a hard one (0.9 to 4.5 kHz, 12 dB less in 40 ms), two more 0.09 and 0.11 s after it; at once a roar over all of it, for over 7 s. In it some ten notes glide up, each at its own pace, rough and half in the roar: 213 to 294 Hz, 340 to 463, 432 to 469, 994 to 1263; the first time a whistle over them, 3.5 to 5 kHz. At its end the hum's own ring (51.1 Hz's multiples) |
+| 2:36 | Power up fails | At 2:36.3 a crackle over 1 kHz, 10 dB up in 0.03 s, gone in 0.6; the roar goes on for some 5 s, dying from its highs down; in it a rough note from 250 to 170 Hz, and whistles that fall: 5.2 to 4.0 kHz, 5.3 to 4.5, 2.8 to 2.3 |
 | 3:01 | UI sound | At 3:02.9, four blips 45 to 90 ms apart: 2.46, 3.27, 5.25, 5.74, 7.37 kHz at once; 11.9; 2.42, 3.67, 9.77, 11.0; 5.32, 10.6. The same at 2:33.1 and 2:51.3. At 3:00.7 it is somebody who speaks |
 | 3:07 | Slow fly by | Lost in the music |
 | 3:21, 3:37 | Fly by, slowing, hover on the ground | A roar level from 60 Hz to 1.6 kHz, 5 dB less at 4 kHz, 20 at 8; the same as taking off |
@@ -31,7 +31,7 @@ Times as the owner gave them, mine beside them where the sound is a little off. 
 ## What it is to be in the game
 
 - **Its hum in its cabin**, the 40 Hz and its two neighbours, the soft noise, the faint ring; **its roar** from outside, that swells as it is pushed. A fly by is that roar going by, by the way every sound travels there.
-- **Its power**: the keys in the cockpit, the knock, the notes that climb; going down, the notes that fall.
+- **Its power**: the keys in the cockpit, then up and down as measured, note by note (the owner, the same day, of a first try with a few clean notes: "need some work still to get closer to the refs").
 - **Its hatch**, as long as it moves in the game (what slides aside, 1.6 s, then the hatch, 3.6); the hold's door, of which there is no sample, a shorter one of the same kind.
 - **Its wings and its skids** (4.4 s): no sample either; made of the hatch's grit, lower, under a surge of the manoeuvres'.
 - **Its screens**: the four blips as its mode changes.

@@ -4,13 +4,14 @@ use std::f32::consts::TAU;
 
 use super::Ship;
 use crate::RATE;
-use crate::dsp::{Noise, gain, smooth};
+use crate::dsp::{Biquad, Kind, Noise, gain, smooth};
 
 const TOLD: &str = include_str!("made.txt");
-/// The Tel'tak's, written the same way: the first line says from what.
+/// The Tel'tak's, written the same way, the first line says from what; with two lines more: `g`, a note that glides at its own pace (from which fortieth of a second, then a letter
+/// and its Hz each tenth), and `c`, a tick (when, s; how loud, dB; round how many Hz; how long it takes to die by 60 dB, s).
 const TELTAK: &str = include_str!("teltak.txt");
 /// How many there are to be made, each by itself (`recording`): some give two, one a side.
-pub const MADE: usize = 12 + 13;
+pub const MADE: usize = 12 + 12;
 /// So many of them are the jumper's.
 const JUMPER: usize = 12;
 /// A lasting sound goes round in so many samples, some 5.5 s: its noise made whole at once, so that it has no seam.
@@ -222,6 +223,13 @@ fn once(head: &str, lines: &[&str], seed: u32) -> [Vec<f32>; 2] {
             }
         }
     }
+    for l in lines {
+        match l.as_bytes().first() {
+            Some(b'g') => glides(&mut sides, l, &mut noise),
+            Some(b'c') => ticks(&mut sides, l, &mut noise),
+            _ => {}
+        }
+    }
     for out in &mut sides {
         let f = ((0.02 * RATE) as usize).min(n);
         for k in 0..f {
@@ -229,6 +237,43 @@ fn once(head: &str, lines: &[&str], seed: u32) -> [Vec<f32>; 2] {
         }
     }
     sides
+}
+/// A note that glides, a tenth of a second at a time, added to both sides: its other side a hair higher, in its own time.
+fn glides(sides: &mut [Vec<f32>; 2], line: &str, noise: &mut Noise) {
+    const BY: usize = 48;
+    let mut words = line.split_whitespace().skip(1);
+    let from: f32 = words.next().and_then(|v| v.parse().ok()).unwrap_or(0.0);
+    let levels: Vec<f32> = words.next().unwrap_or("").bytes().map(letter).collect();
+    let hz: Vec<f32> = words.filter_map(|v| v.parse().ok()).collect();
+    let (start, tenth) = ((from * STEP * RATE) as usize, 0.1 * RATE);
+    for (side, out) in sides.iter_mut().enumerate() {
+        let (mut at, over) = (noise.share(), 1.0 + 0.0012 * side as f32);
+        let end = (start + (levels.len() as f32 * tenth) as usize).min(out.len());
+        for (b, part) in out.get_mut(start..end).unwrap_or_default().chunks_mut(BY).enumerate() {
+            let u = (b * BY) as f32 / tenth;
+            let (f, a, b) = (at_step(&hz, u) * over, at_step(&levels, u), at_step(&levels, u + BY as f32 / tenth));
+            let (ds, dc) = (TAU * f / RATE).sin_cos();
+            let (mut s, mut c) = (TAU * at).sin_cos();
+            for (k, o) in part.iter_mut().enumerate() {
+                *o += (a + (b - a) * k as f32 / BY as f32) * s;
+                (s, c) = (s * dc + c * ds, c * dc - s * ds);
+            }
+            at = (at + f * part.len() as f32 / RATE).fract();
+        }
+    }
+}
+/// A tick: noise round its Hz, at its loudest at once, dying.
+fn ticks(sides: &mut [Vec<f32>; 2], line: &str, noise: &mut Noise) {
+    let of: Vec<f32> = line.split_whitespace().skip(1).filter_map(|v| v.parse().ok()).collect();
+    let [when, db, hz, dies] = of[..] else { return };
+    for out in sides {
+        let mut round = Biquad::new(Kind::Band, hz, 0.7, RATE);
+        let one: Vec<f32> = (0..(dies * RATE) as usize).map(|_| round.run(noise.white())).collect();
+        let loud = (one.iter().map(|v| v * v).sum::<f32>() / one.len().max(1) as f32).sqrt().max(1e-6);
+        for (k, (o, v)) in out.iter_mut().skip((when * RATE) as usize).zip(&one).enumerate() {
+            *o += v / loud * gain(db - 60.0 * k as f32 / RATE / dies);
+        }
+    }
 }
 fn smooth_line(t: f32) -> f32 {
     t.clamp(0.0, 1.0)

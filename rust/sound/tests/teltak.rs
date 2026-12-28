@@ -113,6 +113,28 @@ fn its_moments_are_heard() {
     println!("4 to 10 kHz as the power is asked for: {teltak:.1}, the jumper's {jumper:.1}");
     assert!(teltak > jumper + 10.0, "its keys");
 }
+/// Its power, as in the show: ticks before the one that starts it, a roar at once after it and for some seconds, notes that climb in it; going down, its highs gone before its lows.
+#[test]
+fn its_power_comes_up_and_goes_down_as_in_the_show() {
+    let clips = Clips::default().made();
+    let of = |name: &str| clips.pcm[clips.find(&Ship::Teltak.recording(name)).unwrap_or_else(|| panic!("{name}"))].clone();
+    let at = |x: &[f32], from: f32, to: f32| x[(from * RATE) as usize..(to * RATE) as usize].to_vec();
+    let (up, down) = (of("powers up 0"), of("powers down 0"));
+    let ticks = [0.0, 0.40, 0.45, 0.49, 0.54].map(|t| level(&at(&up, t, t + 0.02)));
+    println!("before its ticks, a small one, the one that starts it, after it, the next: {ticks:.0?}");
+    assert!(ticks[2] > ticks[1] + 5.0 && ticks[1] > ticks[0] + 15.0 && ticks[4] > ticks[3] + 2.0, "{ticks:.0?}");
+    let roar = [1.0, 2.5, 4.0, 6.0].map(|t| level(&at(&up, t, t + 0.5)));
+    println!("its roar at 1, 2.5, 4 and 6 s: {roar:.0?}");
+    assert!(roar.iter().all(|r| *r > ticks[2] - 18.0), "it lasts: {roar:.0?}");
+    // (A note from 213 Hz to 290.)
+    let climbs = [(4.4, 205.0, 222.0), (4.4, 280.0, 300.0), (7.0, 205.0, 222.0), (7.0, 280.0, 300.0)].map(|(t, lo, hi)| band(&at(&up, t, t + 0.3), lo, hi, RATE));
+    println!("round 213 and 290 Hz at 4.4 s, then at 7: {climbs:.0?}");
+    assert!(climbs[0] > climbs[1] && climbs[3] > climbs[2], "it climbs: {climbs:.0?}");
+    let falls = |lo: f32, hi: f32| band(&at(&down, 0.3, 1.3), lo, hi, RATE) - band(&at(&down, 4.8, 5.8), lo, hi, RATE);
+    let (lows, highs) = (falls(60.0, 400.0), falls(1000.0, 4000.0));
+    println!("going down, so many dB less after 4.5 s: its lows {lows:.0}, its highs {highs:.0}");
+    assert!(highs > lows && lows > 3.0, "{lows} {highs}");
+}
 /// Out of one and into the other: nothing of the first is left, and nothing sounds as if just done.
 #[test]
 fn another_ship_is_heard_as_it_is() {

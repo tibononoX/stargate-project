@@ -207,6 +207,8 @@ pub struct Jumper {
     /// What it did as it was last told, its ramp's sound on its way.
     did: Option<Does>,
     ramp: [Option<Ticket>; 2],
+    /// Its power's, up or down.
+    power: [Option<Ticket>; 2],
     /// What of it is heard once from within it, or by who follows it: turned with it as it goes.
     once: [Option<Once>; 8],
 }
@@ -346,12 +348,19 @@ impl Jumper {
             if matches!(shot, Shot::Ramp | Shot::RampStops) {
                 self.ramp.iter_mut().filter_map(Option::take).for_each(|t| h.stop(t));
             }
-            if matches!(shot, Shot::PowersUp | Shot::PowersDown) && from == Whence::Within {
-                self.shot_heard(h, j, from, Shot::Keys);
+            let power = matches!(shot, Shot::PowersUp | Shot::PowersDown);
+            if power {
+                // (Turned off as it came up, or on as it went down: what was heard of that is over.)
+                self.power.iter_mut().filter_map(Option::take).for_each(|t| h.stop(t));
+                if from == Whence::Within {
+                    self.shot_heard(h, j, from, Shot::Keys);
+                }
             }
             let sounds = self.shot_heard(h, j, from, shot);
             if shot == Shot::Ramp {
                 self.ramp = sounds;
+            } else if power {
+                self.power = sounds;
             }
         });
     }
