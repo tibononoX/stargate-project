@@ -231,3 +231,29 @@ fn a_camera_keeps_within_it() {
     assert!((0.5..2.9).contains(&far), "{far}");
     assert_eq!(room(solid(), &d, &s, [30.0, 1.6, 0.0], [1.0, 0.0, 0.0], 5.0), 5.0);
 }
+/// From outside nothing of its rooms is used through its hull, nor its windshield, as high as one's eyes: neither seat, nor its hold's door, wherever round it one stands and whichever way one looks at them.
+#[test]
+fn nothing_inside_is_used_from_outside() {
+    let (doors, stands) = (Doors::default(), stands_on(&mut |_, _| 0.0));
+    let of = Craft::Teltak.seats().iter().map(|p| p.spot).chain((Craft::Teltak.rooms().unwrap().used)([0.0; 2]).into_iter().skip(1).map(|[lo, hi]| sim::aboard::Spot { lo, hi }));
+    let mut through = 0;
+    for s in of {
+        for k in 0..360 {
+            let (a, far) = (f64::from(k % 72) / 72.0 * std::f64::consts::TAU, 1.0 + 0.5 * f64::from(k / 72));
+            let mid = [0, 1, 2].map(|k| 0.5 * (s.lo[k] + s.hi[k]));
+            let at = [mid[0] + far * a.sin(), mid[2] + far * a.cos()];
+            if solid().floors.iter().any(|f| at[0] > f.x0 - 0.3 && at[0] < f.x1 + 0.3 && at[1] > f.z0 - 0.3 && at[1] < f.z1 + 0.3) {
+                continue;
+            }
+            let eye = stands.out([at[0], 0.0, at[1]]);
+            let eye = [eye[0], 1.7, eye[2]];
+            for high in [s.lo[1] + 0.1, mid[1], s.hi[1] - 0.1] {
+                let to = stands.out([mid[0], high, mid[2]]);
+                let d = [0, 1, 2].map(|k| to[k] - eye[k]);
+                let n = d[0].hypot(d[1]).hypot(d[2]);
+                through += usize::from(in_reach(solid(), &doors, &stands, (eye, d.map(|v| v / n))).is_some_and(|p| p != ShipPart::Ramp));
+            }
+        }
+    }
+    assert_eq!(through, 0, "ways");
+}

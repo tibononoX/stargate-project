@@ -196,10 +196,12 @@ pub fn room_seen(doors: &Doors, stands: &Stands, power: f64, eye: V3) -> Option<
 pub fn looked(s: &HullSolid, doors: &Doors, stands: &Stands, (eye, way): (V3, V3), reach: f64) -> Option<(ShipPart, f64)> {
     let (from, to, boxes) = (stands.own(eye), stands.own_way(way), doors.boxes(s));
     let mut best: Option<(ShipPart, f64)> = None;
+    let inside = within(doors, stands, eye);
     let used = (stands.rooms()?.used)(doors.way_in()).map(|[lo, hi]| Spot { lo, hi });
     let doors = [ShipPart::Ramp, ShipPart::Door].into_iter().zip(used).enumerate().map(|(k, (part, spot))| (part, spot, k));
     let seats = stands.craft.seats().iter().enumerate().map(|(k, p)| (ShipPart::Place(k), p.spot, 2));
-    for (part, spot, k) in doors.chain(seats) {
+    // (What is in its rooms, only from in them: landed, its windshield is as high as one's eyes.)
+    for (part, spot, k) in doors.chain(seats).filter(|l| inside || l.0 == ShipPart::Ramp) {
         // (Not from within it: in the way in, what is looked at is elsewhere. A door's own leaves are not in its way, nor a seat's own back in its.)
         let Some([at, _]) = through(from, to, &spot).filter(|h| h[0] > 0.0 && h[0] * length(to) <= reach) else { continue };
         let clear = |b: &[Box]| clear_in(&s.cells, b, from, to, at + 0.05, 0.0) >= at - 0.05;
