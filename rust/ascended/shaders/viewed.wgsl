@@ -1,4 +1,4 @@
-//! uses: bound, made/blocks, made/groundPaint, made/pass_colour, textures/told
+//! uses: bound, made/blocks, made/globe, made/groundPaint, made/pass_colour, textures/told
 
 var<private> gl_FragCoord: vec4f;
 
@@ -7,6 +7,8 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   gl_FragCoord = at;
   main_();
   var c = o.xyz;
+  // (Light, as the game's scene holds it: through the eye's curve here, for no pass comes after this one as in the game, `tone`. Without it earth was near black and snow burnt out: ticket 207.)
+  if (fr.u_albedo <= 0.5) { c = encoded(curved(c)); }
   let px = max(g_L * 0.7, 0.0005);
   // (What is under it: its height, or its brightness against its mean, each told grey.)
   if (pieceTold_.kinds.w >= 2) {
