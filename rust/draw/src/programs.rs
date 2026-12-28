@@ -664,6 +664,35 @@ mod tests {
         assert_eq!([1, 3, 5, 7, 10, 11].map(far), [true; 6]);
     }
 
+    /// A browser refuses `a && b || c` with no brackets, and the page stops at its first refused shader; naga, by which the desktop reads them, takes it.
+    #[test]
+    fn and_beside_or_is_in_brackets() {
+        fn mixed(line: &str) -> bool {
+            let mut within = vec![(false, false)];
+            for (i, c) in line.char_indices() {
+                match c {
+                    '(' | '[' | '{' => within.push((false, false)),
+                    ')' | ']' | '}' if within.len() > 1 => drop(within.pop()),
+                    ',' | ';' => *within.last_mut().unwrap() = (false, false),
+                    '&' if line[i..].starts_with("&&") => within.last_mut().unwrap().0 = true,
+                    '|' if line[i..].starts_with("||") => within.last_mut().unwrap().1 = true,
+                    _ => {}
+                }
+                if within.last() == Some(&(true, true)) {
+                    return true;
+                }
+            }
+            false
+        }
+        assert!(mixed("let a = f(x > 1 && x < 2 || x > 3, 4);") && !mixed("let a = (b && c) || (d && e), f = g && h;"));
+        for p in made::PROGRAMS {
+            for text in [p.corners, p.pixels, p.run].into_iter().flatten() {
+                let wrong: Vec<&str> = text.lines().map(|l| l.split("//").next().unwrap_or("")).filter(|l| mixed(l)).collect();
+                assert!(wrong.is_empty(), "{}: {wrong:?}", p.name);
+            }
+        }
+    }
+
     #[test]
     fn a_salted_shader_is_another() {
         for p in made::PROGRAMS.iter().filter(|p| ["colour", "sky"].contains(&p.name.split('.').next().unwrap_or(""))) {
