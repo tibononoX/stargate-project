@@ -48,8 +48,8 @@ The owner refused lines alone ("Wireframe isn't good, too unreadable") and asked
 
 ## Cost
 
-Not timed yet.
+Timed alone on 2026-12-28, stood by world 3000's gate by day, 1584 by 861: 60 frames a second, the limit, in both ships, the page shut, open, and its lights turned up and down (its map drawn again each frame); the longest frame 17.5 ms. What its map alone takes on the card is not told apart.
 
 ## State
 
-Written on 2026-12-28, as the owner said of its mockup "Build it".
+Written on 2026-12-28, as the owner said of its mockup "Build it"; tried by orders in both ships, by day and by night: its lists, its lights, its power, its doors.
