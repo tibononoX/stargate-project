@@ -39,7 +39,7 @@ fn dells_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec2f {
   let g: vec2f = bent / wide;
   let o: vec2f = floor(g);
   let f: vec2f = g - o;
-  hagsRound_(sheetCell_.xy * n + vec2i(o), up, 7256);
+  hagsRound_(sheetCell_.xy * n + vec2i(o), up, 7256, 7);
   for (var i: i32 = 0; i < 48 + lattices.zero; i++) {
     dellFall_[i] = vec4f(dellFallTo_(i, i + 1), dellFallTo_(i, i + 6), dellFallTo_(i, i + 7), dellFallTo_(i, i + 8));
   }
