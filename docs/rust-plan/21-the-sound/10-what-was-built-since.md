@@ -207,7 +207,9 @@ measured from what comes out, and there to be made better as they hear it.
 
 2026-12-28. How: [the ships heard](../../../rust/docs/systems/the-jumper-heard.md); what was measured: [the Tel'tak's sounds](../../teltak-plan/sounds.md).
 
-- **The Tel'tak has its own sounds**, made after the owner's samples: its hum, its engines, its hatch, its keys, its power up and down.
+- **The Tel'tak has its own sounds**, made after the owner's samples: its hum, its engines, its hatch, its keys, its power up and down; after their two later cuts the same day, its deep note, its whistle as it is pushed or eased, and its landing.
 - **From outside, the wind is 9 dB less and each ship's engine 3 dB more** (the owner: "make the wind in external camera quieter, and the engine sounds (for the jumper too) a bit more loud").
+- **Going by, either ship's pitch glides down and it swells** (the owner: "Can you also test the fly-by sounds for both jumper and tel'tak? See if they sound right?"). They did not: the pitch moved in steps, and only within 340 m; faster than sound, what was heard after it had gone stood still or ran backwards; the Tel'tak was 10 dB over the jumper. The owner, then: "Ship can break the speed of sound too, but produces no shockwaves": none is made; whether one is wanted is asked.
+- **And it rushes by** (the owner, once they passed so: "Tel'tak fly by lacks its punch, and the jumper's one isn't good enough"): what lacked was the rush at every pitch that the show's have. Measured for the jumper in the owner's clip of its passes (`clips/jumper-fly-bys_jumper-sound-flight.mkv`, at 0:07, 0:15 and 0:30), for the Tel'tak in the owner's clips.
 - **To judge**: the Tel'tak's wings and its hold's door, of which there is no sample; whether its power is near enough the show's.
 - **What the next piece needs**: every step of this plan is in the game. What is left waits: for the owner's ear on all of it, for the recordings' yes (S5), for the weather (rain's wet steps, S7).

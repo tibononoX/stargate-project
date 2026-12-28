@@ -28,10 +28,27 @@ Times as the owner gave them, mine beside them where the sound is a little off. 
 | 3:07 | Slow fly by | Lost in the music |
 | 3:21, 3:37 | Fly by, slowing, hover on the ground | A roar level from 60 Hz to 1.6 kHz, 5 dB less at 4 kHz, 20 at 8; the same as taking off |
 
+## The two later cuts
+
+The owner, the same day: "Here's a bit more sound refs for you", then "More sound ref for you!". With them in the owner's references: `clips/tel-tak-fly-by-and-landi_tel-tak.mkv` (30 s, a camp it comes
+down by) and `clips/teltak-moves-2_tel-tak-wings-landing.mkv` (18 s, it takes off from a wood). Far less music than the first; what is the ship's is told by its being the same on both sides (0.8 to 0.99 alike), as the music never is.
+
+| Which, at | What | Measured |
+|---|---|---|
+| Second, 0:07 to 0:09 | Over the camp | All of it 10 to 15 dB up for some 0.7 s, its highs the most. In the roar a breathy whistle half an octave wide, some 6 to 9 dB over its sides: from 2.1 kHz down to 0.7 in 1.2 s, then up to 2 kHz in 0.8. In the first cut too, at 3:25, under the music |
+| Second, 0:18 to 0:21 | Coming down | The roar swells for a second (4 to 8 kHz 8 to 10 dB up), then the whistle alone falls: 3.0 kHz, 2.5 after 0.25 s, 1.75 after 0.55, 0.9 after 0.9, 0.6 at a second. The shimmer round 0:20 stands on fixed notes (3155, 3932, 4934, 6255, 8596 Hz): a cymbal, by its look, not the ship |
+| Second, from 0:23 | Stood on the ground | A note at 75 to 79 Hz, 15 dB under what it is aloft; the rest is music |
+| Third, 0:06 | Five presses | The first cut's keys, each press at a pitch of its own: 0.745, 0.84, 1, 1, 0.84 times it, 0.24 to 0.4 s apart |
+| Third, 0:08.6 | Power on, from the cockpit | A deep note there within 0.3 s, at its most at once |
+| Third, 0:09 to 0:17 | Its engine, inside, then outside, then going off | That note, 60 to 86 Hz, drifting some 10 % in 2 or 3 s and climbing as it goes; half to nine tenths of all there is under 110 Hz, 7 dB over the octave above it. Over it the roar by octaves from 125 Hz: -34, -38, -40, -44, -47, -53, -58 dB; as it goes over, 0.5 to 4 kHz some 5 dB up |
+| Third, 0:10.7 to 0:11.6 | Uncloaking | A breath from 0.7 to 8 kHz, 6 to 12 dB up at 0:11.2, coming in 0.4 s and going as long; its lows no louder |
+
 ## What it is to be in the game
 
-- **Its hum in its cabin**, the 40 Hz and its two neighbours, the soft noise, the faint ring; **its roar** from outside, that swells as it is pushed. A fly by is that roar going by, by the way every sound travels there.
-- **Its power**: the keys in the cockpit, then up and down as measured, note by note (the owner, the same day, of a first try with a few clean notes: "need some work still to get closer to the refs").
+- **Its hum in its cabin**, the 40 Hz and its two neighbours, the soft noise, the faint ring; **its roar** from outside, that swells as it is pushed. A fly by is that roar going by: it swells and its pitch glides down as it passes, as the show's do (10 to 15 dB from its first second to its nearest, in the clips). Its rush (1:06, 1:22, 2:25): noise at every pitch, 4 to 10 kHz up 20 dB in 1.6 s and down 15 in 1.2, 60 to 160 Hz the loudest and some 0.4 s after the rest.
+- **Its engine is that deep note first, the roar darker over it**, and the whistle in the roar: up as it is pushed, down as it is eased, most heard while it moves.
+- **It lands**: the swell, then the whistle falling, once each time it comes down on the ground with its engine on.
+- **Its power**: the keys in the cockpit, three presses each at its pitch, then up and down as measured, note by note (the owner, the same day, of a first try with a few clean notes: "need some work still to get closer to the refs").
 - **Its hatch**, as long as it moves in the game (what slides aside, 1.6 s, then the hatch, 3.6); the hold's door, of which there is no sample, a shorter one of the same kind.
 - **Its wings and its skids** (4.4 s): no sample either; made of the hatch's grit, lower, under a surge of the manoeuvres'.
 - **Its screens**: the four blips as its mode changes.

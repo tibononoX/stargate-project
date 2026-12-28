@@ -28,6 +28,8 @@ pub struct Heard {
     /// How many times its mode had changed as it was last heard; how far up its engine is wound, 0 to 1, as last told at such a time, s.
     changes: u32,
     wound: (f64, f64),
+    /// Whether the ship flown is down on the ground, and when it last stood there, s.
+    down: (bool, f64),
     /// Which of the gate's cues were heard.
     cued: cued::Cued,
     world: Option<u32>,
@@ -92,6 +94,7 @@ impl Heard {
             jumper: Jumper::default(),
             changes: 0,
             wound: (0.0, f64::INFINITY),
+            down: (true, f64::INFINITY),
             cued: cued::Cued::default(),
             world: None,
             way: water::Way::default(),

@@ -39,6 +39,8 @@ pub enum Gen {
     Chorus(Chorus),
     Phrase(Phrase),
     Engine(Engine),
+    /// A ship going by near and fast (`craft/rush.rs`).
+    Rush(crate::craft::rush::Rush),
     Hit(Hit),
     /// A boot on its ground, cloth, gear, a leg through grass (`treads.rs`, `worn.rs`); a breath.
     Take(Take),
@@ -108,6 +110,7 @@ impl Gen {
             Gen::Chorus(g) => g.fill(out, rate),
             Gen::Phrase(g) => g.fill(out, rate),
             Gen::Engine(g) => g.fill(out, clips, rate),
+            Gen::Rush(g) => g.fill(out, rate),
             Gen::Hit(g) => g.fill(out, rate),
             Gen::Take(g) => g.fill(out, rate),
             Gen::Breath(g) => g.fill(out, rate),
@@ -146,6 +149,7 @@ impl Gen {
             Gen::Flock(g) => g.busy = d.a,
             Gen::Beyond(g) => g.to = [d.a, d.b],
             Gen::Engine(g) => [g.strain, g.press, g.up, g.pods, g.moves, g.open] = [d.a, d.b, d.c, d.d, d.e, d.f],
+            Gen::Rush(g) => (g.near, g.pace) = (d.a, d.b),
             _ => {}
         }
     }

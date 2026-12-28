@@ -25,6 +25,10 @@ pub(crate) struct Own {
     pub coasts: f32,
     /// From outside, held against the air at its most speed, its drive works as if pushed so much: it never sinks as it goes faster.
     pub held: f32,
+    /// How far its two sides are apart in their pitch and in their time: at none they are one but for their noise.
+    pub apart: f32,
+    /// How much its drive's pitch drifts as it goes, 0 to 1.
+    pub drifts: f32,
     /// Inside, over so many Hz its walls keep it out, its way in shut and open; whether its hum is in its cabin itself, not behind them.
     pub walls: [f32; 2],
     pub hums_within: bool,
@@ -33,6 +37,8 @@ pub(crate) struct Own {
     pub drives: [f32; 2],
     /// How loud its turbines wind.
     pub whine: f32,
+    /// The whistle in its drive, dB over the rest of it: as it goes steadily, and as it is pushed or eased.
+    pub whistles: [f32; 2],
     /// It labours so many times a second, so many more pushed hardest, so much then.
     pub labours: [f32; 3],
     /// m from its middle to each of its sides, where it is heard; what of it opens to let one in: to its left, over it, to its nose, and how far each way from there.
@@ -52,11 +58,14 @@ const JUMPER: Own = Own {
     pushed: 0.55,
     coasts: 0.18,
     held: 0.4,
+    apart: 1.0,
+    drifts: 0.0,
     walls: [1000.0, 6000.0],
     hums_within: false,
     hums: [1.0; 2],
     drives: [1.0; 2],
     whine: 1.0,
+    whistles: [0.0; 2],
     labours: [17.0, 7.0, 0.16],
     sides: 1.9,
     way_in: ([0.0, 0.0, -3.5], 0.8),
@@ -67,18 +76,21 @@ const TELTAK: Own = Own {
     name: "teltak",
     spool: 0.8,
     pods_in: 1.0,
-    throttle: 0.05,
+    throttle: 0.14,
     hum_out: 0.85,
     hovering: [0.03, 0.25],
     pushed: 0.35,
     coasts: 0.45,
     held: 0.0,
+    apart: 0.0,
+    drifts: 1.0,
     walls: [420.0, 5000.0],
     hums_within: true,
     hums: [1.0, 0.5],
-    drives: [0.7, 1.8],
+    drives: [0.7, 1.9],
     whine: 0.0,
-    labours: [5.0, 3.0, 0.2],
+    whistles: [2.0, 9.0],
+    labours: [5.0, 3.0, 0.07],
     sides: 4.0,
     way_in: ([-3.0, 0.0, HATCH], 0.7),
     way_in_within: ([-0.6, -0.1, -0.8], 0.3),

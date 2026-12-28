@@ -10,19 +10,23 @@ What the ships one flies sound of, each its own: the Tel'tak's below; the puddle
 - `sound/src/craft.rs`: what lasts, as it is heard; what is heard once, and when
 - `sound/src/craft/ships.rs`: what is each ship's own: how its engine follows it, where on it each thing is
 - `sound/src/craft/made.rs`: their recordings, made as the game starts
+- `sound/src/craft/rush.rs`: the rush of one that goes by near and fast
 - `sound/src/craft/air.rs`: the air torn past it, from outside
+- `sound/src/score/passes_by.rs`: one going by: how its pitch glides, how it swells and sinks
+- `sound/examples/flies_by.rs`: each going by one who stands there, slow to as fast as it goes, written as recordings and measured
+- `sound/tests/passes_by.rs`: a ship going by
 - `sound/examples/jumper_heard.rs`: it, faster and faster, from outside and from its cabin, written as recordings and measured
 - `sound/tests/craft.rs`: the jumper
 - `sound/tests/teltak.rs`: the Tel'tak
 - `desk/src/heard/ship.rs`: the ship flown read into it, each frame
 
-**Door**: `craft`: `Ship` (`recording`), `Engine` (`new`, `of`, `as_it_is`, `fill`; its fields `strain`, `press`, `up`, `pods`, `moves`, `open`), `Shot` (`told`, `from_within`), `Does` (`heard`), `THROUGH_WALLS`, `MADE`, `recording`. What tells it: `events::Jumper` (`set`, `more`, `ship`, `does`, `mode`, `screens`, `gone`), `JumperNow`, `More`, in [what is heard](what-is-heard.md).
+**Door**: `craft`: `Ship` (`recording`), `Engine` (`new`, `of`, `as_it_is`, `fill`; its fields `strain`, `press`, `up`, `pods`, `moves`, `open`), `Shot` (`told`, `from_within`), `Does` (`heard`), `THROUGH_WALLS`, `MADE`, `recording`; `passes_by` (`comes_after`, `held`); `rush` (`Rush`, `rushes`, `is_fast`). What tells it: `events::Jumper` (`set`, `more`, `ship`, `does`, `mode`, `screens`, `gone`), `JumperNow`, `More`, in [what is heard](what-is-heard.md).
 
-Door sum: `771d87c7`
+Door sum: `1d636858`
 
 ## In and out
 
-Each frame desk says where it is, how far its engine is wound up, how hard it strains and is pressed on (`JumperNow`), which way its left and its nose are, how far its pods and its ramp are out and how much it moves about in hover (`More`), and what of it is on or on its way (`Does`). Out: two lasting voices, one a side, each a point in the mixer, and one or two voices for what is heard once.
+Each frame desk says where it is, how far its engine is wound up, how hard it strains and is pressed on (`JumperNow`), which way its left and its nose are, how far its pods and its ramp are out and how much it moves about in hover (`More`), and what of it is on or on its way (`Does`). Out: two lasting voices, one a side (and its rush, going by), each a point in the mixer, and one or two voices for what is heard once.
 
 ## How it is built
 
@@ -34,11 +38,15 @@ Each frame desk says where it is, how far its engine is wound up, how hard it st
 
 **From inside**: its walls keep most over 1 kHz out (to 6 kHz with its ramp down), one is between its two sides, its cabin's air is round one; of the air torn past, a trace under 220 Hz (`TRACE`), well under its engine at rest; the world outside is kept out, 20 dB and its highs, 5 with its ramp down. In space its engine is heard through its body. **From outside**: all of it, from where it is, its two sides apart by its own width; followed by who flies it, by a level of its own (`FOLLOWED` in `events.rs`). At a change of view it goes on as it was.
 
+**Going by** (`passes_by.rs`, 2026-12-28; heard from outside by who is not flying it): it comes as late as it was far off when it made that sound (`comes_after`), so its pitch is higher as it comes, glides down as it passes and stays lower. As in a film, not as a jet: the sound is taken to go faster by as much as the ship does, or one faster than sound would be silent till it had gone. At 80 m/s, 1.23 times its pitch then 0.84; at 510, some 2.5 then 0.6. A voice holds 2.6 s of it (`LONGEST`): farther than some 500 m the glide is less and less, with no jump. It swells by its way half as much again as other sounds do (`SWELLS`), some 15 dB from 500 m to 40, and the ear does not get used to it as it does (`goes_by`). No shock wave.
+
+**Its rush** (`rush.rs`, a third voice; the owner, 2026-12-28: "Tel'tak fly by lacks its punch, and the jumper's one isn't good enough"): six bands of noise that open as it comes, the highest the most (25 dB in 1.7 s), and shut in half that time, the lows some 0.3 s after the highs: that is the hit. By how many seconds off it is at its pace (`rushes`), so near and fast is what rushes; none under 12 m/s, none for who follows it. Each ship's own bands, measured in the show: both the most round 90 to 180 Hz and each octave less than the one under it (some 15 dB less at 4 kHz: made even, it hissed and had no weight), the jumper's middle fuller. On the jumper's rides one pure note, 632 Hz as it is at its nearest, some 5 dB under all that is heard of it: in five passes of the show it glides from 650 to 605 Hz, where the music's notes stay.
+
 **What is heard once** (`Shot`): its power and its pods from both its sides at once, its ramp from aft and never muffled aboard, its lamps from over one, aft then fore, then its sides, then its dashboard, each a row of small clicks and hums as they light.
 
 **No room of its own put on it**: each of its two sides is heard from where it is, as it is, and nothing widens it; outside, the place it is in sends it back as it does the rest. On 2026-12-25 the owner found it "a bit too "reverby", sound tincanny": its width and its air had been made by short delays, which ring; its cabin's own air was all in the middle pitches, as in a tin, and is now low (90 to 700 Hz); its whine, a near note, is a breath now, and half as loud.
 
-**The Tel'tak** (`ships.rs` `TELTAK`, `teltak.txt`; 2026-12-28): the same engine, told otherwise. Made after what the owner's cut of the show has under its music ([what was measured](../../../docs/teltak-plan/sounds.md)). Its hum is a note at 40 Hz with two by it, soft noise and a faint ring, in its cabin itself and not behind its walls (`hums_within`), half of it outside; its drive is a roar with hardly a note in it, louder outside, there as it hovers, louder as it is pushed, beating slowly. Its power begins with its keys, for who is aboard, and goes as in the show (the owner, 2026-12-28: "need some work still to get closer to the refs"): three small ticks, the one that starts it and two after, a roar at once, some thirty rough notes gliding up in it at their own pace, 7.4 s; going down, a crackle, the notes and the whistles falling, the highs gone first, 7 s. Each is told band by band and note by note from what was measured (`g`, `c` in `made.rs`), the music and the screens' blips left out; turned off as it comes up, what was heard of that stops; what slides aside before its hatch, its hatch and its hold's door are heard as long as they go; its screens at a change of mode. Its wings and its hold's door have no sample: made of its hatch's grit.
+**The Tel'tak** (`ships.rs` `TELTAK`, `teltak.txt`; 2026-12-28): the same engine, told otherwise. Made after what the owner's cut of the show has under its music ([what was measured](../../../docs/teltak-plan/sounds.md)). Its hum is a note at 40 Hz with two by it, soft noise and a faint ring, in its cabin itself and not behind its walls (`hums_within`), half of it outside; its drive is a deep note that drifts round 70 Hz (`drifts`) under a roar, louder outside; a breath of the roar stands out, half an octave wide, up to 2 kHz as it is pushed and down to 0.7 as it is eased, most while it moves (`whistles`); it is there as it hovers, louder as it is pushed, beating slowly. Its power begins with its keys, for who is aboard, and goes as in the show (the owner, 2026-12-28: "need some work still to get closer to the refs"): three small ticks, the one that starts it and two after, a roar at once, some thirty rough notes gliding up in it at their own pace, 7.4 s; down on the ground with its engine on, the roar swells and the whistle falls from 3 kHz to 0.6 (`Shot::Settles`; not at a bump: `heard/ship.rs` `OFF`, `GENTLY`); going down, a crackle, the notes and the whistles falling, the highs gone first, 7 s. Each is told band by band and note by note from what was measured (`g`, `c` in `made.rs`), the music and the screens' blips left out; turned off as it comes up, what was heard of that stops; what slides aside before its hatch, its hatch and its hold's door are heard as long as they go; its screens at a change of mode. Its wings and its hold's door have no sample: made of its hatch's grit.
 
 ## What is modular
 
@@ -52,7 +60,7 @@ Another ship: its line in `Ship`, its `Own` and its page of notes and noise; a s
 - No start again at a change of view: `it_goes_on_from_one_view_to_the_other`.
 - The air past it is louder and higher the faster it goes, in gusts, from outside; a trace in its cabin: `the_air_is_torn_past_it_outside_and_a_trace_in_its_cabin`.
 - Its engine pushing is told by ear in its cabin, the air from space from outside it: `the_jumper_s_speed_is_told_by_ear` ([what is heard](what-is-heard.md)).
-- The Tel'tak hums deep and round, and deeper than the jumper: `its_cabin_hums_deep_and_round`; it is heard to fly by: `it_is_heard_to_fly_by`; its keys, its doors, its wings: `its_moments_are_heard`; from one ship to another nothing is left of the first: `another_ship_is_heard_as_it_is`; as long as it moves: `the_teltak_is_heard_as_long_as_it_moves` (`heard/ship.rs`).
+- The Tel'tak hums deep and round, and deeper than the jumper: `its_cabin_hums_deep_and_round`; it is heard to fly by: `it_is_heard_to_fly_by`; either's pitch glides down as it passes, with no jump, however fast: `its_pitch_glides_down_as_it_passes`, `a_note_going_by_bends_and_stays_clean`; it swells and sinks: `it_swells_and_sinks`; it rushes by: `it_rushes_by`, the jumper's note on it: `the_jumpers_note_rides_on_it`; its keys, its doors, its wings: `its_moments_are_heard`; from one ship to another nothing is left of the first: `another_ship_is_heard_as_it_is`; its whistle, and its landing: `it_whistles_as_it_is_pushed_and_as_it_lands`; as long as it moves: `the_teltak_is_heard_as_long_as_it_moves` (`heard/ship.rs`).
 - The Tel'tak is as loud as the jumper from outside: `it_is_as_loud_from_outside_as_the_jumper`.
 - What is over is let go: `what_is_over_is_let_go`.
 
