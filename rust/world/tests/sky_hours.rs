@@ -227,7 +227,7 @@ fn a_near_planet_s_relief_is_told() {
 /// The eye through the three beats the answers were told in.
 fn opening(sky: &Sky, hour: &Hour, eye: &Eye, table: &SkyLight, line: &Value, note: &mut Note<'_>) -> (Opened, Seen) {
     let r = &line["round"];
-    let room = Room { share: num(&r["room"]["share"]), lux: num(&r["room"]["lux"]), day: num(&r["room"]["day"]), lighting: false };
+    let room = Room { share: num(&r["room"]["share"]), opens: num(&r["room"]["share"]), lux: num(&r["room"]["lux"]), day: num(&r["room"]["day"]), lighting: false };
     let mut round = Round { reflects: num(&r["reflects"]), lamps: way(&r["lamps"]), sun_seen: 1.0, look: None, room: Some(room) };
     let (mut opened, mut drawn_at, mut at, mut stars, mut in_space) = (Opened::default(), 1.0, 0.0, 1.0, false);
     let look = way(&line["look"]);

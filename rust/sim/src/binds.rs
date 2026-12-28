@@ -133,8 +133,10 @@ pub struct FootKeys {
     pub jump: Key,
     pub crouch: Key,
 }
-/// In flight: the ways it goes (forward, to its right, up) and turns (its nose to the right, up, its right wing down), in this order everywhere.
-pub const AXES: [&str; 6] = ["throttle", "strafe", "lift", "yaw", "pitch", "roll"];
+/// In flight: the ways it goes (forward, to its right, up) and turns (its nose to the right, up, its right wing down), in this order everywhere; then, from
+/// `VIEW` on, the view's own turns (to the right, up), anywhere (the owner, 2026-12-28: "add axis bindings to pan/turn the view").
+pub const AXES: [&str; 8] = ["throttle", "strafe", "lift", "yaw", "pitch", "roll", "view-across", "view-up"];
+pub const VIEW: usize = 6;
 /// The jumper's buttons, in this order; then, from `DISPLAYS` on, its displays' at the controls (the owner, 2026-12-23: "Dont forget to add proper
 /// bindings for the new functions"): their key (tapped, or held for their ring), the ways in the one in hand, what is done there; each one by itself.
 pub const BUTTONS: [&str; 26] =
@@ -180,7 +182,7 @@ pub const PRECISION: usize = 25;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Binds {
     pub foot: FootKeys,
-    pub axes: [Vec<AxisBind>; 6],
+    pub axes: [Vec<AxisBind>; AXES.len()],
     pub buttons: [Vec<Press>; BUTTONS.len()],
     pub ramp: f64,
     pub mouse: f64,
@@ -205,6 +207,8 @@ impl Default for Binds {
                 vec![mouse(Source::MouseX, false), axis(2, false)],
                 vec![mouse(Source::MouseY, true), axis(1, false)],
                 vec![keys(key("KeyQ"), key("KeyE")), axis(0, false)],
+                vec![],
+                vec![],
             ],
             buttons: [
                 vec![key("KeyU"), button(15)],
@@ -328,9 +332,16 @@ pub fn held_of(presses: &[Press], now: &Now) -> bool {
 pub fn held_past(presses: &[Press], taken: &[&[Vec<Press>]], now: &Now) -> bool {
     presses.iter().any(|p| press_of(Some(p), now) > 0.5 && !taken.iter().copied().flatten().any(|t| t.contains(p)))
 }
+/// Whether a key or a button is one of a pair on any of these axes; whether an axis is bound to any of them.
+fn pressed_in(axes: &[Vec<AxisBind>], p: &Press) -> bool {
+    axes.iter().flatten().any(|a| matches!(a, AxisBind::Keys(minus, plus) if minus.as_ref() == Some(p) || plus.as_ref() == Some(p)))
+}
+fn moved_in(axes: &[Vec<AxisBind>], s: &Source) -> bool {
+    axes.iter().flatten().any(|a| matches!(a, AxisBind::Axis(from, _) if from == s))
+}
 /// Whether a key or a button flies it: one of a pair on any of its ways.
 pub fn flies(b: &Binds, p: &Press) -> bool {
-    b.axes.iter().flatten().any(|a| matches!(a, AxisBind::Keys(minus, plus) if minus.as_ref() == Some(p) || plus.as_ref() == Some(p)))
+    pressed_in(&b.axes[..VIEW], p)
 }
 /// `now` on its way to `to`, `dt` s on, all of the way in `time` s.
 pub fn ramped(now: f64, to: f64, dt: f64, time: f64) -> f64 {
@@ -339,18 +350,19 @@ pub fn ramped(now: f64, to: f64, dt: f64, time: f64) -> f64 {
 /// What each axis of flight asks this beat (-1 to 1): the strongest of its axes, tuned, and of its keys and buttons together, ramped (`ramps`:
 /// the keys' share of each axis, on its way; moved on). `reversed`: a throttle's whole way turned to back.
 pub fn flight_of(b: &Binds, now: &Now, ramps: &mut [f64; 6], dt: f64, reversed: bool) -> [f64; 6] {
-    flight_past(b, &[], now, ramps, dt, reversed)
+    flight_past(b, (&[], false), now, ramps, dt, reversed)
 }
-/// The same, but for the keys and the buttons that are something else's now (a display's tabs).
-pub fn flight_past(b: &Binds, taken: &[Vec<Press>], now: &Now, ramps: &mut [f64; 6], dt: f64, reversed: bool) -> [f64; 6] {
-    let of = |p: &Option<Press>| p.as_ref().filter(|p| !taken.iter().any(|t| t.contains(p))).map_or(0.0, |p| press_of(Some(p), now));
+/// The same, but for the keys and the buttons that are something else's now (a display's tabs) and, `looking` round, for what is bound to turn the view too.
+pub fn flight_past(b: &Binds, (taken, looking): (&[Vec<Press>], bool), now: &Now, ramps: &mut [f64; 6], dt: f64, reversed: bool) -> [f64; 6] {
+    let views = if looking { &b.axes[VIEW..] } else { &[] };
+    let of = |p: &Option<Press>| p.as_ref().filter(|p| !taken.iter().any(|t| t.contains(p)) && !pressed_in(views, p)).map_or(0.0, |p| press_of(Some(p), now));
     let mut asks = [0.0; 6];
     for a in 0..6 {
         let (mut pressed, mut strongest) = (0.0, 0.0f64);
         for bind in &b.axes[a] {
             match bind {
                 AxisBind::Keys(minus, plus) => pressed += of(plus) - of(minus),
-                AxisBind::Axis(from, tune) if heard(from, now) => {
+                AxisBind::Axis(from, tune) if heard(from, now) && !moved_in(views, from) => {
                     let v = tuned(raw_of(from, now), tune) * if tune.full && reversed { -1.0 } else { 1.0 };
                     if v.abs() > strongest.abs() {
                         strongest = v;
@@ -574,6 +586,38 @@ pub fn look_of(now: &Now, l: &Looks) -> [f64; 2] {
     };
     let or = |keys: f64, stick: f64| if keys != 0.0 { keys } else { stick };
     [or(key("ArrowLeft") - key("ArrowRight"), stick(0, l.curve_x)), or(key("ArrowUp") - key("ArrowDown"), stick(1, l.curve_y))]
+}
+/// How far the axes bound to it (`VIEW`) ask the view round, to the right and up, -1 to 1 each: the strongest of them, tuned, or its keys and buttons together.
+/// Not what is a display's now (`taken`); `flying`, not looking round, not what flies the ship too: that turns the view in free view alone; looking round, not
+/// what does by itself (`look_of`: the arrows, a controller's right stick), or it would twice; nor the mouse, which always does.
+pub fn view_of(b: &Binds, taken: &[&[Vec<Press>]], now: &Now, flying: bool) -> [f64; 2] {
+    let theirs = || taken.iter().copied().flatten().flatten();
+    let of = |p: &Option<Press>| {
+        let does = |p: &&Press| if flying { !flies(b, p) } else { !matches!(p, Press::Key(k) if k.code().starts_with("Arrow")) };
+        p.as_ref().filter(does).filter(|p| !theirs().any(|t| t == *p)).map_or(0.0, |p| press_of(Some(p), now))
+    };
+    let asks = |s: &Source| match s {
+        Source::Axis(d, i) => {
+            let other = if flying { moved_in(&b.axes[..VIEW], s) } else { d.is_none() && RIGHT.contains(i) };
+            !other && heard(s, now) && !theirs().any(|t| matches!(t, Press::Axis(e, j, _) if e == d && j == i))
+        }
+        Source::MouseX | Source::MouseY => false,
+    };
+    [VIEW, VIEW + 1].map(|a| {
+        let (mut pressed, mut strongest) = (0.0, 0.0f64);
+        for bind in &b.axes[a] {
+            match bind {
+                AxisBind::Keys(minus, plus) => pressed += of(plus) - of(minus),
+                AxisBind::Axis(from, tune) if asks(from) => {
+                    let v = tuned(raw_of(from, now), tune);
+                    strongest = if v.abs() > strongest.abs() { v } else { strongest };
+                }
+                AxisBind::Axis(..) => {}
+            }
+        }
+        let pressed = pressed.min(1.0).max(-1.0);
+        if pressed.abs() > strongest.abs() { pressed } else { strongest }
+    })
 }
 /// The way asked on foot with a stick's tilt (under 1 long) taken along `curve` to one's speed (today's `speedFor`); the keys' (1 long) as they are.
 pub fn walk_curved([x, z]: [f64; 2], curve: f64) -> [f64; 2] {

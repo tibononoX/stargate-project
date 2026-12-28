@@ -99,6 +99,8 @@ impl Pick {
             return (false, any || !pressed.is_empty());
         }
         let Some(slot) = self.slot else { return (false, false) };
+        // (The mouse turns the view by itself: no axis of it.)
+        let mouse = mouse.filter(|_| !matches!(slot, Slot::Axis { axis, .. } if axis >= sim::binds::VIEW));
         let got = if controls::takes_axis(slot) {
             stick.or(mouse).map(Bound::Source)
         } else if key.is_some_and(|k| k.code() == "Delete") {
