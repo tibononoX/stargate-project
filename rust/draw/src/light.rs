@@ -117,7 +117,7 @@ mod tests {
             (&["fr.u_direct", "fr.u_ambient", "fr.u_groundLight", "fr.u_around"], &["fallsHere_", "overGround_"]),
             (&["suns_.beside.xyz"], &["besideFalls_", "besideMetal_", "besideShip_"]),
             (&["shp.u_direct", "shp.u_ambient", "shp.u_groundLight"], &["fallsShip_"]),
-            (&["fr.u_sunsee", "fr.u_sunsee2", "fr.u_sunsee3", "fr.u_shaded", "fr.u_landSee", "fr.u_landShaded"], &["openAt", "hillOpen_", "hillOff_", "landOpen", "seaOpen", "standsOpen_", "besideOpen_"]),
+            (&["fr.u_sunsee", "fr.u_sunsee2", "fr.u_sunsee3", "fr.u_shaded", "fr.u_landSee", "fr.u_landShaded"], &["openAt", "hillOpen_", "hillOff_", "fallsBy_", "landOpen", "seaOpen", "standsOpen_", "besideOpen_"]),
             (
                 &["torch_.torchLight_", "torch_.torchMore_", "gate_.gateDisc_", "gate_.gatePlumeLight_", "gate_.lavaAt_", "gate_.lampsAre_", "gate_.lampsIn_"],
                 &["gateOn", "gateFoot_", "torchOn", "lampsSeen", "lavaLit", "lampsNear_"],

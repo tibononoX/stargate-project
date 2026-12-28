@@ -310,6 +310,9 @@ fn offPlume(uv: vec2f) -> bool {
 
 // Needles: whether a point is among those of a shoot: s along it (0 to 1), d off it, both as the card's length is 1; long_ the shoot's length, w how far they stand out.
 // fine: how far past telling needles apart the eye is (0 to 1), dens: how many to the card's length, by how near it is: from further each stands for two, then four.
+// edgeAt_: on a card seen nearly edge-on, where along it the point is, as the card's length is 1 (else under 0): its needles then stand straight off it, told apart along it alone,
+// where a pixel is still fine. Swept forwards, a pixel so wide across them held several, they closed, and a bough a metre off was a flat dark blade (ticket 195).
+var<private> edgeAt_: f32 = -1.0;
 fn amongNeedles(s: f32, d: f32, long_: f32, w: f32, fine: f32, dens: f32) -> bool {
   if (s < 0.0 || s > 1.02) {
     return false;
@@ -323,7 +326,7 @@ fn amongNeedles(s: f32, d: f32, long_: f32, w: f32, fine: f32, dens: f32) -> boo
     return false;
   }
   // (Each needle its own, pointing forwards, near by; from further the comb closes into one soft edge.)
-  let comb: f32 = abs(fract((s * long_ - 0.75 * d) * dens) - 0.5) * 2.0;
+  let comb: f32 = abs(fract(select((s * long_ - 0.75 * d) * dens, edgeAt_ * dens + 7.3 * long_, edgeAt_ >= 0.0)) - 0.5) * 2.0;
   let gap: f32 = 0.75 * (d / max(env, 1e-4)) * (1.25 - 0.6 * tr.u_leafB.y);
   return d < 0.16 * w || comb > gap * (1.0 - fine) || (fine > 0.5 && d < env * 0.86);
 }
@@ -333,7 +336,10 @@ fn needlesOf(uv: vec2f, q: ptr<function, vec2f>) -> i32 {
   let px: vec2f = fwidth(uv);
   let side: f32 = select(1.0, 0.0, uv.y < 0.0);
   let w: f32 = tr.u_leafA.z;
-  let fit: f32 = max(px.x, px.y * tr.u_leafA.w) * tr.u_leafB.z * select(1.0, 1.5, tr.u_leafC.w > 1.5 && tr.u_leafC.w < 2.5);
+  let brushes_: bool = tr.u_leafC.w > 1.5 && tr.u_leafC.w < 2.5;
+  let edge_: bool = !brushes_ && px.y * tr.u_leafA.w > 3.0 * px.x;
+  edgeAt_ = select(-1.0, p.x, edge_);
+  let fit: f32 = select(max(px.x, px.y * tr.u_leafA.w), px.x, edge_) * tr.u_leafB.z * select(1.0, 1.5, brushes_);
   let lod: f32 = clamp(ceil(log2(max(fit * 3.0, 1e-3))), 0.0, 2.0);
   let dens: f32 = tr.u_leafB.z * exp2(-lod);
   let fine: f32 = smoothstep(0.3, 0.6, fit * exp2(-lod));
