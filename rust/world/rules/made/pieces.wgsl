@@ -344,7 +344,8 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   // (Its own place on the map, read aside as the map is: its climate's, for its frost.)
   var mapWay: vec3f = vec3f(0.0);
   for (var i: i32 = 0; i < 8 + fr.u_zero; i++) {
-    // (Last, its rivers read a little aside, their bends, where one is near: riverBends.ts; globe.ts waterBent, the same.)
+    // (Last, its rivers read a little aside, their bends: riverBends.ts; globe.ts waterBent, the same. Wherever there may be one: read only where the straight reading met one, a river still told
+    // aside was let go of on that reading's last cell, and its valley ended there in a wall along the map's cells, up to 240 m high: ticket 203.)
     if (i == 7 && !bends_) {
       break;
     }
@@ -384,7 +385,7 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
         curve = curved_(max(read.calm, smoothstep(1.0, 8.0, stands)));
         curve.x = max(curve.x, -0.5 * max(stands, 0.0) - 1000.0 * read.calm);
         lieThere(own, r.x + curve.x + fr.u_high);
-        bends_ = met_;
+        bends_ = read_ >= 0 && isDry() <= 0.5;
       } else if (read_ >= 0) {
         water.r = read.r;
         water.threads = read.threads;

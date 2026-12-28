@@ -19,7 +19,7 @@ Each is finished, checked and merged alone. The first moves nothing; each of the
 
 ### ER0. The measure, kept
 
-- **Touches**: `rust/world/examples/heights.rs` and `scripts/mountains/` ([18](../18-where-mountains-stand/03-what-was-built.md#the-measure)'s own measure), which read and write nothing of the game's.
+- **Touches**: `rust/world/examples/heights/main.rs` and `scripts/mountains/` ([18](../18-where-mountains-stand/03-what-was-built.md#the-measure)'s own measure), which read and write nothing of the game's.
 - **Prints, a world**: (a) by the land a river drains (under 1,000 km², to 10,000, to 100,000, over), how far its bed lies under its cell's ground, and how often that is the most allowed (`cut`'s `deep`); (b) the land's middle height by its distance from the sea and from the nearest river draining over 100,000 km², beside the Earth's row; (c) the rock: worn, kept by lakes, brought to the sea, km³ a year, and each delta's radius beside what its load would build; (d) of the valleys told as glaciers', how many km lie under the ice age's snow line; (e) on four windows of ground, the share of land steeper than 35 and than 45 degrees; (f) its canyons: how many, and how far each cell's bed lies under its ground. Row (e) is for Game - Rust conversion, whose finer forms it measures.
 - **On**: the seventeen worlds of [2.16](../../terrain/2.16-our-mountains-measured.md) for (a) to (d); for (e) worlds 3000 and 114 and one dry, one cold of them.
 - **The map timed again** here, by World - Better land, in a timing turn (`a_map_is_the_same_whoever_makes_it` prints it): the 155 and 360 ms are of 2026-12-17, before plans 18 and 24.

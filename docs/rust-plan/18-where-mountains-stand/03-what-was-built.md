@@ -5,7 +5,7 @@ after by the same script, on the same seventeen worlds.
 
 ## The measure
 
-**A1, done on 2026-12-23.** `rust/world/examples/heights.rs` asks the game's own code for its worlds' maps, the first level's tiles and windows of the
+**A1, done on 2026-12-23.** `rust/world/examples/heights/main.rs` asks the game's own code for its worlds' maps, the first level's tiles and windows of the
 ground, and writes them down, no game opened; `scripts/mountains/` measures them beside the Earth's (its heights brought by `scripts/earth/fetch.mjs`) and
 prints the tables of [2.16](../../terrain/2.16-our-mountains-measured.md). From `rust/`, in a turn (docs/WORKFLOW.md):
 

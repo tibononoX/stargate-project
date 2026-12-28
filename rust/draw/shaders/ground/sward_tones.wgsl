@@ -27,7 +27,10 @@ fn sward_(c: vec3f, soil: vec3f, straw: vec3f, t: f32, p: vec2f, px: f32) -> vec
   let blade: vec3f = mix(mix(asLight_(c), green, near), mix(rot, dry, 0.35 + 0.6 * g), 0.88 * dead);
   let to: vec3f = asLight_(mix(mix(blade, mix(asLight_(soil), rot, 0.6), inSoil), dry, inStraw));
   let lit: f32 = mix(mix(0.8 + 1.05 * g, 0.48 + 0.5 * clamp((t - 0.66) / 0.2, 0.0, 1.0), inSoil), 1.5 + 0.4 * clamp((t - 1.75) / 0.25, 0.0, 1.0), inStraw);
-  return to * dot(c, LIGHT_) * wash * mix(t, lit, near);
+  // (Its bands' light over a sheet is the same at each doubling of the pixel, or a ring of the ground kept shows beside the next: they came out 2 % too light at one's feet
+  // and as much too dark a doubling or two off, by a savanna's rings: ticket 204.)
+  let even: f32 = 1.0 + near * (0.090 - 0.110 * near);
+  return to * dot(c, LIGHT_) * wash * even * mix(t, lit, near);
 }
 // The soil under the grass there, and its straw: told once a place, before its colour is asked for.
 var<private> swardSoil_: vec3f = vec3f(0.3);

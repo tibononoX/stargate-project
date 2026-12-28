@@ -5,9 +5,12 @@
 //!   heights ground <folder> <threads> <seed> <lat,lon | most> <half km> <step m> <name>
 //!                                                                    the ground over its sea on a square grid round a place, each point as a pixel `step` wide
 //!                                                                    sees it, `ground_<name>.f32`; `most`: where its map has most mountains
+//!                                                                    `planet:lat,lon`: a place as the game tells it, its world's gate where it is
 //!   heights bare <folder> <threads> <seed> <lat,lon | most> <half km> <step m> <name>
 //!                                                                    the same grid of its tiles' land alone, no relief laid on it: of the level whose
 //!                                                                    cells are nearest so wide, read straight between them, `ground_<name>.f32`
+mod told;
+
 use std::collections::HashMap;
 use std::error::Error;
 use std::fs;
@@ -82,6 +85,7 @@ struct Window<'a> {
 impl Window<'_> {
     fn stand(&self, m: &Mapped) -> Result<Stand, Box<dyn Error>> {
         Ok(match self.at.split_once(',') {
+            Some(_) if told::by_planet(self.at) => Stand::Drawn,
             Some((lat, lon)) => Stand::Landing([lat.parse()?, lon.parse()?]),
             None => Stand::At(most_mountainous(m), 0.0),
         })
@@ -90,20 +94,28 @@ impl Window<'_> {
     fn side(&self) -> usize {
         (2.0 * self.half_km * 1000.0 / self.step).round() as usize + 1
     }
-    /// The way to a point from the middle of a world so wide, m, its own place up.
-    fn way(&self, k: usize, radius: f64) -> V3 {
+    /// The way to a point from the middle of a world so wide, m, `up` the way to its own middle.
+    fn way(&self, k: usize, radius: f64, up: V3) -> V3 {
         let n = self.side();
         let [x, z] = [k % n, k / n].map(|v| (v as f64 * self.step - self.half_km * 1000.0) / radius);
-        let long = (1.0 + x * x + z * z).sqrt();
-        [x / long, 1.0 / long, z / long]
+        // (Its two sides: x and z, laid down on the ground there.)
+        let level = |a: V3| {
+            let off = dot(a, up);
+            let v: V3 = std::array::from_fn(|i| a[i] - off * up[i]);
+            v.map(|c| c / dot(v, v).sqrt())
+        };
+        let e = level(if up[0].abs() < 0.9 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] });
+        let s = [e[1] * up[2] - e[2] * up[1], e[2] * up[0] - e[0] * up[2], e[0] * up[1] - e[1] * up[0]];
+        let way: V3 = std::array::from_fn(|i| up[i] + x * e[i] + z * s[i]);
+        way.map(|c| c / dot(way, way).sqrt())
     }
-    fn written(&self, folder: &Path, p: &Placed, high: &[f32]) -> Done {
+    fn written(&self, folder: &Path, p: &Placed, up: V3, high: &[f32]) -> Done {
         let (n, seed, radius, map) = (self.side(), p.mapped.facts.seed, f64::from(p.numbers.R_), &p.mapped.map);
         // (Its middle's way on its map, and how much of mountains that has there.)
-        let way = p.globe.to_map([0.0, 1.0, 0.0]);
+        let way = p.globe.to_map(up);
         let mountains = map.cells[4 * cell_of(aside(way, radius / 1000.0), map.size) + 3];
         written(folder, &format!("ground_{}.f32", self.name), high)?;
-        let far = dot(self.way(0, radius), self.way(n * n - 1, radius)).acos() * radius / 1000.0;
+        let far = dot(self.way(0, radius, up), self.way(n * n - 1, radius, up)).acos() * radius / 1000.0;
         fs::write(
             folder.join(format!("ground_{}.txt", self.name)),
             format!("seed={seed} at={} n={n} step_m={} across_km={far:.0} middle={way:.5?} mountains={mountains:.2}\n", self.at, self.step),
@@ -147,7 +159,8 @@ fn ground(folder: &Path, seed: u32, w: &Window, pool: &Pool) -> Done {
     let radius = f64::from(p.numbers.R_);
     let n = w.side();
     let (cells, climate): (Vec<V4<f32>>, Vec<V4<f32>>) = (bytemuck::cast_slice(&m.map.cells).to_vec(), bytemuck::cast_slice(&m.map.climate).to_vec());
-    let way = |k: usize| w.way(k, radius);
+    let up = told::middle(w.at, seed, &p)?;
+    let way = |k: usize| w.way(k, radius, up);
     // (Place after place by the tile it is in: its squares held once.)
     let mut order: Vec<usize> = (0..n * n).collect();
     order.sort_by_cached_key(|k| {
@@ -172,21 +185,21 @@ fn ground(folder: &Path, seed: u32, w: &Window, pool: &Pool) -> Done {
         let mut s = State::new(&frame, &p.numbers, &lattices, &reader.map, &cells, &climate, &reader.tiles, &reader.places);
         high[k] = s.heightAt(V2::new(e[0] as f32, e[1] as f32), w.step as f32) + frame.u_high;
     }
-    w.written(folder, &p, &high)
+    w.written(folder, &p, up, &high)
 }
 
 /// The land its tiles tell and nothing on it.
 fn bare(folder: &Path, seed: u32, w: &Window, pool: &Pool) -> Done {
     let m = mapped(seed, pool)?;
     let p = Placed::new(m.clone(), w.stand(&m)?, Crew(Some(pool)));
-    let (radius, n) = (f64::from(p.numbers.R_), w.side());
+    let (radius, n, up) = (f64::from(p.numbers.R_), w.side(), told::middle(w.at, seed, &p)?);
     let off = |l: &u32| (cell_km(*l, radius / 1000.0) * 1000.0 / w.step).ln().abs();
     let level = (1..=LEVELS).min_by(|a, b| off(a).total_cmp(&off(b))).unwrap_or(LEVELS);
     let g = f64::from(level_size(level));
     // (Each point's tile, and where in it.)
     let of: Vec<(TileKey, [f64; 2])> = (0..n * n)
         .map(|k| {
-            let (face, s, t) = way_face(aside(p.globe.to_map(w.way(k, radius)), radius / 1000.0));
+            let (face, s, t) = way_face(aside(p.globe.to_map(w.way(k, radius, up)), radius / 1000.0));
             let [x, y] = [s, t].map(|v| v * g - 0.5);
             let tile = |v: f64| ((v.max(0.0) as u32) / TILE).min(level_size(level) / TILE - 1);
             let key = TileKey { level, face: face as u32, i: tile(x), j: tile(y) };
@@ -214,7 +227,7 @@ fn bare(folder: &Path, seed: u32, w: &Window, pool: &Pool) -> Done {
             ((at(0, 0) * (1.0 - u) + at(1, 0) * u) * (1.0 - v) + (at(0, 1) * (1.0 - u) + at(1, 1) * u) * v) as f32
         })
         .collect();
-    w.written(folder, &p, &high)
+    w.written(folder, &p, up, &high)
 }
 
 fn main() -> Done {
