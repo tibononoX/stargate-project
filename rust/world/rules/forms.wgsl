@@ -163,7 +163,9 @@ fn sided_(off: f32, top: f32, floor_: f32, px: f32) -> f32 {
 // (a moor lies all but level); where two are as steep, both, each less, so that nothing jumps as the slope turns. Flat floors, most of them grown over; black sides. .x how high, m;
 // .y how much of a floor; .z how much of a bare side: told as both low and high (made/cover.wgsl `formed_`).
 const HAGS_: i32 = 32;
-var<private> hagAt_: array<vec4f, 49>;
+// Seven by seven of its points round a place, or nine by nine for ways whose sides reach over a whole cell (badlands.wgsl, washes.wgsl): told each function as its `net`, never kept in
+// a variable of the module, which the processor holds eight of, one a place, and then looks up each point of the net eight times.
+var<private> hagAt_: array<vec4f, 81>;
 // How much the point i runs to its neighbour n, the steepest of its falls told.
 fn hagRuns_(i: i32, n: i32, most: f32) -> f32 {
   let fall: f32 = hagFall_(i, n);
@@ -172,19 +174,42 @@ fn hagRuns_(i: i32, n: i32, most: f32) -> f32 {
 fn hagFall_(i: i32, n: i32) -> f32 {
   return (hagAt_[i].z - hagAt_[n].z) / max(length(hagAt_[i].xy - hagAt_[n].xy), 0.05);
 }
-fn hagSteepest_(i: i32) -> f32 {
+fn hagSteepest_(i: i32, net: i32) -> f32 {
   var most: f32 = 0.0;
   for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
     if (j != 4) {
-      most = max(most, hagFall_(i, i + (j / 3 - 1) * 7 + j % 3 - 1));
+      most = max(most, hagFall_(i, i + (j / 3 - 1) * net + j % 3 - 1));
     }
   }
   return most;
 }
+// The steepest fall of each point of the net but its border's, worked out once; and how many run into one of them, of those that begin (their number over `least`): asked for the few ways
+// near enough alone, as the land's pieces are made by the processor, and all of them were five times as long to make by a wash's wider net.
+var<private> hagSteep_: array<f32, 81>;
+fn hagSteeps_(net: i32) {
+  for (var i: i32 = 0; i < net * net + lattices.zero; i++) {
+    let x: i32 = i % net;
+    let y: i32 = i / net;
+    hagSteep_[i] = 1e9;
+    if (x > 0 && y > 0 && x < net - 1 && y < net - 1) {
+      hagSteep_[i] = hagSteepest_(i, net);
+    }
+  }
+}
+fn hagInto_(i: i32, least: f32, net: i32) -> f32 {
+  var into: f32 = 0.0;
+  for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
+    if (j != 4) {
+      let from_: i32 = i + (j / 3 - 1) * net + j % 3 - 1;
+      into += step(least, hagAt_[from_].w) * hagRuns_(from_, i, hagSteep_[from_]);
+    }
+  }
+  return into;
+}
 // The points round a place on the sheet's net, each its place in cells from the place's own cell, how high it lies (cells) and its number. up: how the land rises there, on the sheet.
-fn hagsRound_(c0: vec2i, up: vec2f, salt: i32) {
-  for (var i: i32 = 0; i < 49 + lattices.zero; i++) {
-    let k: vec2i = vec2i(i % 7 - 3, i / 7 - 3);
+fn hagsRound_(c0: vec2i, up: vec2f, salt: i32, net: i32) {
+  for (var i: i32 = 0; i < net * net + lattices.zero; i++) {
+    let k: vec2i = vec2i(i % net, i / net) - net / 2;
     let r: vec4f = sheetFour_(c0 + k, salt);
     let at: vec2f = vec2f(k) + 0.5 + 0.62 * (r.xy - 0.5);
     hagAt_[i] = vec4f(at, dot(up, at) + 0.035 * r.z, r.w);
@@ -205,12 +230,12 @@ fn hags_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
   let g: vec2f = bent / wide;
   let o: vec2f = floor(g);
   let f: vec2f = g - o;
-  hagsRound_(sheetCell_.xy * HAGS_ + vec2i(o), up, 7113);
+  hagsRound_(sheetCell_.xy * HAGS_ + vec2i(o), up, 7113, 7);
   // (How many run into each: one in four begins none of its own, but goes on with what comes to it, whoever sent it, so that none stops short.)
   var into: array<f32, 49>;
   for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
     let me: i32 = (i / 5 + 1) * 7 + i % 5 + 1;
-    let most: f32 = hagSteepest_(me);
+    let most: f32 = hagSteepest_(me, 7);
     for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
       let n: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
       if (j != 4) {
@@ -224,7 +249,7 @@ fn hags_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
   var near: f32 = 0.0;
   for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
     let me: i32 = (i / 3 + 2) * 7 + i % 3 + 2;
-    let most: f32 = hagSteepest_(me);
+    let most: f32 = hagSteepest_(me, 7);
     let own: f32 = max(step(0.25, hagAt_[me].w), min(1.0, into[me]));
     for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
       let n: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;

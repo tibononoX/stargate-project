@@ -53,6 +53,10 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
   for a program's tests and gone through from place to place (`Flown::new` and `settled` in `desk/tests/sea.rs` and `person.rs`), each test leaving its clock and its eye as it found them.
 - Two things to know: the record's hours by test program are not to be trusted (`world` numbers has 52 s a run there, and takes 0.8); and a `--timing` turn lifts the limit on how many
   tests run at once, so eight worlds fill the card and tests fail in the graphics library: give `-- --test-threads=1`.
+- **BT6, the first two programs** (2026-12-28, timed alone) [C]: `desk` sea 40 s, from 194; person, the walk aboard with it, 49 s, from 151. One world opened once by a thread of its own
+  (`desk/tests/common/shared.rs` `on_3000`), each test begun there as a run begins (`Flown::begun_as`), one after another. The same way next: `hud` (48 s, one world), then what else opens world 3000 (`rings`,
+  `memory`: looked at first, as those that count memory stay alone). `Flown::bare` leaves out the gate, the ships and the person with the trees: for water and land alone. A program run for the first time after the shaders changed is
+  two to three times as long.
 - **BT3, done** (2026-12-28, timed alone, twice each) [C]: the 129,000 made lines are in crates of their own (`land_given`, `land_ground`, `land_places`, `land_rest`): `world` from nothing 30 s, from 48;
   after a line of its own changed, 2.8 s, from 6.0. The functions alike in two files were left twice: each file's are of its own state, and side by side they cost no time. The rules run as fast
   (a tile of plants, a height, all of the ground), but heights by eights, 4 % dearer. **Next: BT4.**

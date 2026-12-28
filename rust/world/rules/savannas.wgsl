@@ -33,13 +33,13 @@ fn savannas_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
   let g: vec2f = bent / wide;
   let o: vec2f = floor(g);
   let f: vec2f = g - o;
-  hagsRound_(sheetCell_.xy * n + vec2i(o), up, 7236);
+  hagsRound_(sheetCell_.xy * n + vec2i(o), up, 7236, 7);
   // (How many run into each. One in three begins none, but goes on with what comes to it, whoever sent it: counted from those that begin one alone, a hollow stopped short
   // wherever two that begin none lay one after the other, 2026-12-27.)
   var into: array<f32, 49>;
   for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
     let me: i32 = (i / 5 + 1) * 7 + i % 5 + 1;
-    let most: f32 = hagSteepest_(me);
+    let most: f32 = hagSteepest_(me, 7);
     for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
       if (j != 4) {
         let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
@@ -53,7 +53,7 @@ fn savannas_(q: vec3f, d: vec3f, p: vec2f, px: f32) -> vec3f {
   var deep: f32 = 0.0;
   for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
     let me: i32 = (i / 3 + 2) * 7 + i % 3 + 2;
-    let most: f32 = hagSteepest_(me);
+    let most: f32 = hagSteepest_(me, 7);
     let own: f32 = max(step(0.35, hagAt_[me].w), min(1.0, into[me]));
     for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
       let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;

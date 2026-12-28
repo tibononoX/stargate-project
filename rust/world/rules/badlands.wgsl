@@ -38,39 +38,34 @@ fn badlands_(q: vec3f, d: vec3f, p: vec2f, inside: f32, px: f32) -> vec3f {
   let o: vec2f = floor(g);
   let f: vec2f = g - o;
   let c0: vec2i = sheetCell_.xy * n + vec2i(o);
-  hagsRound_(c0, up, 7218);
-  var into: array<f32, 49>;
-  for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
-    let me: i32 = (i / 5 + 1) * 7 + i % 5 + 1;
-    let most: f32 = hagSteepest_(me);
-    for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
-      if (j != 4) {
-        let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
-        into[to_] += hagRuns_(me, to_, most);
-      }
-    }
-  }
+  // (Its ways two cells off too: a way's sides reach some 60 m, and by those that begin in the nine cells round a place alone, one from farther off was left out from a cell's edge on, and
+  // its side ended there in a wall as by a ruler, up to 12 m high: ticket 189. So the points of nine by nine, for how many run into each of them.)
+  hagsRound_(c0, up, 7218, 9);
+  hagSteeps_(9);
   // (How deep they are cut: at once at the rim, no deeper farther in; and how wide their floors have grown.)
   let deep: f32 = 27.0 * smoothstep(-0.2, 0.22, inside);
   let worn: f32 = smoothstep(0.35, 1.0, inside);
   var h: f32 = 1e3;
-  for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
-    let me: i32 = (i / 3 + 2) * 7 + i % 3 + 2;
-    let most: f32 = hagSteepest_(me);
+  for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
+    let me: i32 = (i / 5 + 2) * 9 + i % 5 + 2;
     for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
-      let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
+      let to_: i32 = me + (j / 3 - 1) * 9 + j % 3 - 1;
       if (j == 4) {
-        continue;
-      }
-      let runs: f32 = hagRuns_(me, to_, most);
-      if (runs <= 0.0) {
         continue;
       }
       let a: vec2f = hagAt_[me].xy;
       let way: vec2f = hagAt_[to_].xy - a;
       let t: f32 = clamp(dot(f - a, way) / dot(way, way), 0.0, 1.0);
       let off: f32 = length(f - a - t * way) * wide;
-      let met: f32 = smoothstep(0.0, 3.0, mix(into[me], max(into[to_], 1.0), t));
+      // (Past the reach of the widest floor and the highest side.)
+      if (off > 84.0) {
+        continue;
+      }
+      let runs: f32 = hagRuns_(me, to_, hagSteep_[me]);
+      if (runs <= 0.0) {
+        continue;
+      }
+      let met: f32 = smoothstep(0.0, 3.0, mix(hagInto_(me, 0.0, 9), max(hagInto_(to_, 0.0, 9), 1.0), t));
       // (Its ribs: down its sides, some 19 and 7 m apart, each way's by its own length; none at its foot.)
       let side_: f32 = max(off - 1.2 - 3.0 * met - 22.0 * worn * (0.4 + 0.6 * met), 0.0);
       let along: f32 = t * length(way) * wide + 31.0 * hagAt_[me].w;

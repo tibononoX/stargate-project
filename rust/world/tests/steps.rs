@@ -1,7 +1,7 @@
 //! Rapids and falls (world/rules/steps.wgsl; docs/rust-plan/24, RW5), and where the frozen lands' own shapes are (world/rules/forms.wgsl), asked of the rules alone: no world is made.
 #![allow(clippy::unwrap_used)]
 use base::bytemuck::Zeroable;
-use base::num::{F8, I8, M8, V4};
+use base::num::{F8, I8, M8, V3, V4};
 use world::given::{Frame, Lattices, Map_, World_};
 use world::ground::{eight, one};
 
@@ -108,4 +108,31 @@ fn a_frozen_land_ends_by_degrees() {
         }
     }
     assert!(most.x > 0.9 && most.y > 0.9 && most.z > 0.7 && most.w > 0.7, "each is somewhere: {most:?}");
+}
+
+/// A badland's ways and a stony desert's washes have no side cut off by a ruler: each was told by the ways that begin in the nine cells round a place alone, and one from farther off, whose side
+/// reached over it, was let go of at a cell's edge, in a wall up to 12 m high and a bank 2 m high (ticket 189). Walked a quarter of a metre at a time.
+#[test]
+fn no_way_s_side_is_cut_off() {
+    let mut of = Nothing::new();
+    (of.1.ownForms_, of.1.R_) = (1.0, 6.4e6);
+    let mut s = of.one();
+    let up = V3::new(0.0, 1.0, 0.0);
+    s.uphill_ = V3::new(0.02, 0.0, 0.013);
+    let (mut bads, mut washes) = (0.0f32, 0.0f32);
+    for line in 0..16 {
+        let mut last: Option<[f32; 2]> = None;
+        for k in 0..4000 {
+            let (along, aside) = (0.25 * k as f32 - 500.0, 61.0 * line as f32 - 480.0);
+            let q = if line % 2 == 0 { V3::new(along, 0.0, aside) } else { V3::new(aside, 0.0, along) };
+            let p = s.sheetAt_(q, up);
+            let now = [s.badlands_(q, up, p, 0.05 * line as f32, 0.25).x, s.washes_(q, up, p, 0.25).x];
+            if let Some(was) = last {
+                (bads, washes) = (bads.max((now[0] - was[0]).abs()), washes.max((now[1] - was[1]).abs()));
+            }
+            last = Some(now);
+        }
+    }
+    println!("in a quarter of a metre a badland rises by {bads:.2} m at the most, a stony desert by {washes:.2}");
+    assert!(bads < 1.2 && washes < 1.2, "a side cut off: {bads:.2} m in a badland, {washes:.2} in a stony desert");
 }
