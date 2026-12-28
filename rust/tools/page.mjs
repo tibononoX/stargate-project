@@ -158,13 +158,13 @@ keep('createRenderPipeline', 'render', (d) => ({ ...plain({ ...d, layout: undefi
 keep('createComputePipeline', 'compute', (d) => ({ label: d.label, layout: layout(d.layout), compute: stage(d.compute) })); })();`;
 
 // (What it has the card make, by kind: how many made, let go of by the browser since, destroyed by the game: --counted, in window.counted.
-// Its shaders in window.compiled: the name, asked for and there at, ms.)
-const COUNT = `window.counted = {}; window.compiled = []; (() => { const gone = new FinalizationRegistry((k) => { window.counted[k][1]++; });
-const kinds = ['Buffer', 'Texture', 'BindGroup', 'BindGroupLayout', 'PipelineLayout', 'ShaderModule', 'RenderPipelineAsync', 'ComputePipelineAsync', 'CommandEncoder', 'QuerySet', 'Sampler'];
+// Its shaders in window.compiled: the name, asked for and there at, ms. Those made at once, all else of the card's waiting: in window.atOnce, the same.)
+const COUNT = `window.counted = {}; window.compiled = []; window.atOnce = []; (() => { const gone = new FinalizationRegistry((k) => { window.counted[k][1]++; });
+const kinds = ['Buffer', 'Texture', 'BindGroup', 'BindGroupLayout', 'PipelineLayout', 'ShaderModule', 'RenderPipelineAsync', 'ComputePipelineAsync', 'RenderPipeline', 'ComputePipeline', 'CommandEncoder', 'QuerySet', 'Sampler'];
 for (const [of, names] of [[GPUDevice.prototype, kinds.map((k) => 'create' + k)], [GPUTexture.prototype, ['createView']]]) for (const n of names) {
   const [was, c] = [of[n], window.counted[n.slice(6)] = [0, 0, 0]];
   of[n] = function (...a) { const made = was.apply(this, a); c[0]++; const see = (m) => gone.register(m, n.slice(6));
-    if (made instanceof Promise) { const one = [a[0].label, Math.round(performance.now()), 0]; window.compiled.push(one); made.then((m) => { one[2] = Math.round(performance.now()); see(m); }, () => {}); } else see(made); return made; };
+    if (made instanceof Promise) { const one = [a[0].label, Math.round(performance.now()), 0]; window.compiled.push(one); made.then((m) => { one[2] = Math.round(performance.now()); see(m); }, () => {}); } else { see(made); if (/Pipeline$/.test(n)) { const one = [a[0].label, Math.round(performance.now()), 0]; window.atOnce.push(one); this.queue.onSubmittedWorkDone().then(() => { one[2] = Math.round(performance.now()); }, () => {}); } } return made; };
 }
 for (const [of, k] of [[GPUBuffer.prototype, 'Buffer'], [GPUTexture.prototype, 'Texture']]) { const was = of.destroy; of.destroy = function () { window.counted[k][2]++; return was.call(this); }; } })();`;
 
