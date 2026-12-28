@@ -563,6 +563,8 @@ struct Ship {
   u_up: vec3f,
   u_view: mat4x4f,
   u_wide: vec4f,
+  // (How lit each group of its lamps is: `sim::aboard::groups`. At its end: nothing before it moves.)
+  u_groups: array<vec4f, 2>,
 }
 
 struct Bake {

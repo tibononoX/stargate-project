@@ -1,6 +1,7 @@
 //! The beats of a world flown over: carried on by whole beats of 1/120 s however long a frame was, each told what is asked in it (`sim::beat`),
 //! from the window's keys through the binds, from a test's hands, or from a file kept before: on foot, flying a free eye, or sat in the
 //! jumper. The same asks from the same place end at the same place.
+use sim::aboard::groups;
 use sim::beat::{Asked, Beats, LIGHTS, MODE, ENGINE, TORCH, USE, VIEW};
 use sim::foot::{Input, Pace};
 use sim::ship::Ask;
@@ -80,7 +81,11 @@ impl Flown {
         self.timed(&"play: the ships that stand by", |f| f.berths_beat(held, BEAT));
         self.hull_lies();
         let moves = self.boards(a);
-        self.power = self.power.beat((self.pilots(), self.ship.as_ref().is_some_and(|s| s.flying.ship.on)), BEAT);
+        let (engine, set) = self.ship.as_mut().map_or((false, groups::Held::Auto), |s| {
+            s.switches.beat(BEAT);
+            (s.flying.ship.on, s.switches.set.power)
+        });
+        self.power = self.power.beat((self.pilots(), engine), set, BEAT);
         self.seats(a);
         let sitting = self.boarding.as_ref().and_then(|b| b.sitting.as_ref());
         let (pilots, place, eye) = (self.pilots(), sitting.map_or_else(|| sim::seated::pilot_of(self.craft()), |s| s.place), sitting.and_then(|s| s.eye));
@@ -202,6 +207,11 @@ impl Flown {
         let b = &mut ship.flying.ship;
         if a.does & ENGINE != 0 {
             *b = b.running(!b.on);
+            // (Its power held off: the ship has it again, as its engine is asked for.)
+            if b.on && ship.switches.set.power == groups::Held::Off {
+                ship.switches.set.power = groups::Held::Auto;
+                self.fleet.sets(ship.id, ship.switches.set);
+            }
         }
         // (Its headlight switched while it is powered, its engine on or off; out with its power, on again with it if it was.)
         self.torch.head ^= a.does & LIGHTS != 0 && self.power.on;

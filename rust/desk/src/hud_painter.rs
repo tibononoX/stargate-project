@@ -209,6 +209,12 @@ impl Painter {
         let f = |v: f64| v as f32;
         self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), far[0], far[1]], [alpha.clamp(0.0, 1.0); 4], [6.0, 0.0, near[0], near[1]]]);
     }
+    /// A piece of the picture of a ship's inside seen from above (`draw::cutaway`): its top left, its top right and those under them (px); which of its pieces it is, across and down, of
+    /// how many; so much of it.
+    pub fn cutaway(&mut self, [a, b, c, d]: [[f64; 2]; 4], [i, j]: [usize; 2], [across, down]: [usize; 2], alpha: f32) {
+        let f = |v: f64| v as f32;
+        self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), f(d[0]), f(d[1])], [alpha.clamp(0.0, 1.0); 4], [15.0, (i + 16 * j) as f32, 1.0 / across as f32, 1.0 / down as f32]]);
+    }
     /// A piece filled that fades across: its first corner, the one across from it, those under them (px), of a colour, so strong at its first side and at
     /// the other.
     pub fn fade(&mut self, [a, b, c, d]: [[f64; 2]; 4], colour: [f32; 3], [from, to]: [f32; 2]) {

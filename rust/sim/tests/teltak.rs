@@ -129,7 +129,7 @@ fn one_walks_in_by_its_hatch() {
     assert!(up, "to its cockpit, stopped at {:?}", w.own());
     println!("in its cockpit at {:?}", w.own());
     assert!((w.own()[1] - FLOOR - DECK).abs() < 0.03, "a step up: {:?}", w.own());
-    let seen = room_seen(&w.doors, &w.stands, 1.0, [w.m.x, w.m.y + 1.7, w.m.z]);
+    let seen = room_seen(&w.doors, &w.stands, &[1.0; 6], [w.m.x, w.m.y + 1.7, w.m.z]);
     assert!(seen.is_some_and(|r| r.share > 0.99), "its lamps' light in its cockpit: {seen:?}");
     // (The console behind the seats stops him; over it, and from either end of it, he may take the pilot's, on the right, and the other's. Each stood up from, he is by that end, free to go.)
     assert!(w.to([1.0, 6.4], 3.0) && w.to([0.0, 6.4], 3.0) && !w.to([0.0, 8.2], 3.0) && w.own()[2] < 7.8, "at the console, stopped at {:?}", w.own());

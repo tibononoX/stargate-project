@@ -52,7 +52,8 @@ pub struct Block {
 /// other. A ring (kind 8): its middle, its radius and half its line's width (px), its soft edge and its glow, from which angle to which it goes (round
 /// from the right, down first), its colour, how strong its light is and how filled it is. A letter made at another size (kind 9): its box on the window,
 /// its box in the letters' picture. A leaning pane's piece (kind 10): its four corners, the whole pane's left and right and how dark it is, then as a
-/// pane's. The light a display throws on the cabin (kind 11), never on the view: its middle, how far across and up (px), its colour.
+/// pane's. The light a display throws on the cabin (kind 11), never on the view: its middle, how far across and up (px), its colour. A piece of a ship's picture
+/// from above (kind 15: `cutaway.rs`): its four corners, its colour's fourth number, how strong; which piece, sixteen a row, and how much of it each is.
 pub type Mark = [[f32; 4]; 4];
 
 #[derive(Default)]
@@ -111,6 +112,8 @@ impl crate::scene::Scene {
         self.holo_made(device, if size == [0, 0] { [64, 64] } else { size });
         let size = self.solids_size();
         self.solids_made(device, if size == [0, 0] { [64, 64] } else { size });
+        let size = self.cutaway_size();
+        self.cutaway_made(device, size.unwrap_or(crate::cutaway::NONE));
         self.regroup(device)
     }
     /// Whether its lists and its letters are, on this card and in this view.

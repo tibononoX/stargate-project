@@ -243,5 +243,20 @@ fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
     println!("{:.0} m up, {} marks laid at the most; asked {} times, wgpu's included", b.at[1], laid, ASKED.replace(0));
     assert!(b.on && b.flies && laid > 100, "flown, its HUD laid: on {}, flies {}, {laid} marks", b.on, b.flies);
     assert!(f.hud_out().iter().filter(|v| **v > 0.9).count() == 2, "two displays out at its end: {:?}", f.hud_out());
+    // (Its own screen opened from its options; its map drawn, its lights gone through and set, its door opened, in the frames told.)
+    for k in 0..300 {
+        f.step(&Asked { throttle: 0.5, ..sat });
+        match k {
+            0 if f.hud_out()[0] < 0.5 => f.hud_act(Act::One(0)),
+            30..=33 => f.hud_act(Act::Tab(1)),
+            60 => f.hud_act(Act::Do),
+            160..=260 if k % 10 == 0 => f.hud_act([Act::Down, Act::Left, Act::Down, Act::Do][k / 10 % 4]),
+            _ => {}
+        }
+        framed(&mut f, &mut s, k > 150 && k % 7 == 0);
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    println!("its own screen {:?}; asked {} times, wgpu's included", f.hud_deck(), ASKED.replace(0));
+    assert!(f.hud_deck().0 > 0.99 && f.hud_deck().1, "its own screen open, its map drawn: {:?}", f.hud_deck());
     assert_eq!(OURS.replace(0), 0, "a frame at the jumper's controls asks for memory");
 }

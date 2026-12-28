@@ -1,6 +1,6 @@
 # 16, part 8: Ship, a ship's lights and doors on a map of its inside
 
-Part of [16. Flying better](../16-flying-better.md). **Mocked up on 2026-12-28, for the owner to look at: [the mockup](engineering.html)** (open it in a browser: the arrows, Enter, Esc, Page Up and Down; drag to move the map). Nothing of it is in the game yet.
+Part of [16. Flying better](../16-flying-better.md). **Agreed by the owner on 2026-12-28 ("Build it"), by its [mockup](engineering.html)** (open it in a browser: the arrows, Enter, Esc, Page Up and Down; drag to move the map). **Being built, begun that evening**; how it is made: [the ship's own screen](../../../rust/docs/systems/the-ships-own-screen.md).
 
 Asked for that day: "I'd like a dedicated screen to control individual groups of light in the jumper AND the tel'tak / Maybe a screen you can open through the options, as a submenu / Which shows a "wireframe" map of the inside of the ships and its doors and lights"; "Kinda like an "engineering menu" I'd say"; "Well you can make mockups first for me to see".
 
@@ -22,7 +22,7 @@ Asked for that day: "I'd like a dedicated screen to control individual groups of
 
 Its rooms are `make_jumper`'s and `make_teltak`'s (`rust/forms`), written out in `engineering/mockup/rooms.js`; its lamps where the shaders have them: `inside.js`; the map: `map.js`; the rest: `screen.js`, with each ship's own hand ([the jumper's](displays/mockup/glass.js), [the Tel'tak's](../../teltak-plan/hud/mockup/hand.js)).
 
-## Once the owner has said yes
+## The steps
 
 1. **The groups in the rules** (`sim/src/craft.rs`, `Rooms.lamps`): each ship's own list, a name, its icon, whether the night dims it and how far; how far each is up, kept with the ship and in the settings. A third ship brings its list and nothing else.
 2. **The light of each group told to the rooms' shaders.** The jumper's has the cockpit, the aft cabin, the sides and the dashboard apart already (`u_power`, `u_panels`; `forms/src/jumper/cabin.rs`); the Tel'tak's has two powers for its thirteen lamps (`teltak_room.wgsl`, `LAMPS_`): one a group. The eye's own reading of a cabin (`InCabin`) goes by the same numbers.

@@ -28,6 +28,20 @@ fn solidAt_(uv: vec2f) -> vec4f {
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
+// A ship's inside from above, at a place of its picture, the same.
+fn cutAt_(uv: vec2f) -> vec4f {
+  let size = vec2f(textureDimensions(u_cut));
+  let p = uv * size - 0.5;
+  let f = fract(p);
+  let at = vec2i(floor(p));
+  let most = vec2i(size) - 1;
+  let a = textureLoad(u_cut, clamp(at, vec2i(0), most), 0);
+  let b = textureLoad(u_cut, clamp(at + vec2i(1, 0), vec2i(0), most), 0);
+  let c = textureLoad(u_cut, clamp(at + vec2i(0, 1), vec2i(0), most), 0);
+  let d = textureLoad(u_cut, clamp(at + vec2i(1, 1), vec2i(0), most), 0);
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
 // A picture as a HUD of gold and red has it: what is blue in it as warm as it was cool, its greens and its golds as they are.
 fn warmed_(c: vec4f, much: f32) -> vec4f {
   let m = max(max(c.r, c.g), max(c.b, 1e-4));
@@ -130,6 +144,8 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
     cover = 1.0;
   } else if (m3.x < 3.5) {
     return warmed_(holoAt_(in.local), m3.y) * c.a * lit_();
+  } else if (m3.x > 14.5) {
+    return cutAt_(in.local) * c.a * lit_();
   } else if (m3.x > 13.5) {
     let t = letterAt_(in.local, dx, dy);
     cover = t.x;

@@ -145,6 +145,42 @@ fn called(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
     assert_eq!(out(f), [false; 3], "a place picked, the list gone by itself");
 }
 
+/// The ship's own screen, the first row of its options (`out/hud-flight-deck.rgba`): its list over them, its map drawn of its model; its cockpit put out and lit again, its door opened, its engine
+/// asked for twice; out of a list and then of the screen by the back key.
+fn own_screen(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
+    use desk::displays::deck::Row;
+    f.hud_act(Act::One(0));
+    (0..4).for_each(|_| f.hud_act(Act::Tab(1)));
+    f.hud_act(Act::Do);
+    for _ in 0..2 {
+        f.hud_hurry(1.0);
+        pictured(card, pool, (f, s), "flight-deck");
+    }
+    println!("its own screen: {:?}, laid in {:?}", f.hud_deck(), f.hud_took());
+    let (out, drawn, row) = f.hud_deck();
+    assert!(out > 0.99 && drawn && row == Row::Lights, "opened, its map drawn: {out} {drawn} {row:?}");
+    let set = |f: &Flown| f.ship.as_ref().unwrap().switches.set;
+    let mut does = |f: &mut Flown, acts: &[Act]| {
+        acts.iter().for_each(|a| f.hud_act(*a));
+        f.hud_hurry(0.2);
+        pictured(card, pool, (f, s), "flight-deck-set");
+    };
+    does(f, &[Act::Down, Act::Down, Act::Do]);
+    assert!(f.hud_deck().2 == Row::Group(0) && set(f).levels[0] == 0.0, "its cockpit put out: {:?}", set(f));
+    does(f, &[Act::Do]);
+    does(f, &[Act::Left]);
+    assert!((set(f).levels[0] - 0.9).abs() < 1e-9 && f.hud_deck().1, "lit again, then a tenth less: {:?}", set(f));
+    does(f, &[Act::Back]);
+    assert_eq!(f.hud_deck().2, Row::Lights, "back to the list's own row");
+    does(f, &[Act::Up, Act::Up, Act::Do]);
+    assert!(f.hud_deck().2 == Row::Engine && f.ship.as_ref().unwrap().flying.ship.on, "off the ground, its engine is asked for twice");
+    does(f, &[Act::Down, Act::Down, Act::Right, Act::Back]);
+    does(f, &[Act::One(0)]);
+    f.hud_hurry(2.0);
+    pictured(card, pool, (f, s), "flight");
+    assert!(f.hud_deck().0 == 0.0 && !f.hud_deck().1 && f.hud_out() == [0.0; 3], "put away: {:?} {:?}", f.hud_deck(), f.hud_out());
+}
+
 /// Seen from outside in flight (`out/hud-outside.rgba`, `-outside-go` with the places to go to): the window's HUD, no words of it over others; none by its
 /// key, and back by it; then from one's eyes again, the windshield's.
 fn outside(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene), sat: &Asked) {
@@ -245,6 +281,7 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
     let flight = pictured(&card, &pool, (&mut f, &mut s), "flight");
     let fast = f.hud_took();
     called(&card, &pool, (&mut f, &mut s));
+    own_screen(&card, &pool, (&mut f, &mut s));
     let level = |f: &Flown| (-4.0 * sim::views::ways_in(f.ship.as_ref().unwrap().flying.ship.q)[2][1]).clamp(-1.0, 1.0);
     for _ in 0..1800 {
         let pitch = level(&f);

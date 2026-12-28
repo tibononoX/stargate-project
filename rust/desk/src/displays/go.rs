@@ -157,6 +157,8 @@ pub struct State {
     /// The HUD has screens to part (`tablet.rs`): that option is there, the first.
     parts: bool,
     pub turned: Option<(usize, u8)>,
+    /// The ship's own screen was asked for (`deck.rs`).
+    pub opens: bool,
 }
 impl Default for State {
     fn default() -> State {
@@ -196,6 +198,7 @@ impl Default for State {
             set: [0; options::MANY],
             parts: false,
             turned: None,
+            opens: false,
         }
     }
 }
@@ -281,6 +284,7 @@ impl State {
     /// What is in hand picked: marked on the glass from now on; or let go, if it was. An option: the next of what it may be.
     pub fn pick(&mut self) {
         if let Some(Of::Option(k)) = self.rows.get(self.sel).map(|r| r.of) {
+            self.opens = k == options::SHIP;
             let to = options::next(k, self.set[k]);
             (self.set[k], self.turned) = (to, Some((k, to)));
             return;
@@ -415,7 +419,7 @@ impl State {
     /// What Enter does there, as the hints say it.
     pub fn does(&self) -> Option<&'static str> {
         if self.options() {
-            return Some("Change it");
+            return Some(if self.rows.get(self.sel).is_some_and(|r| r.of == Of::Option(options::SHIP)) { "Open it" } else { "Change it" });
         }
         let r = self.rows.get(self.sel).filter(|r| self.goes(r))?;
         Some(if self.picked == Some(r.of) { "No more going there" } else { "Go there" })
@@ -482,8 +486,8 @@ impl State {
         }
         if self.options() {
             let row = |(k, o): (usize, &options::Choice)| Row { of: Of::Option(k), deep: 0, kind: Kind::Gear, name: words(o.name), fact: words(o.fact), at: [0.0; 3], radius: 0.0, wide: 0.0 };
-            let first = self.parts.then_some(options::SCREENS);
-            self.rows.extend(first.into_iter().chain(0..options::SCREENS).map(|k| row((k, &options::ALL[k]))));
+            let first = [Some(options::SHIP), self.parts.then_some(options::SCREENS)];
+            self.rows.extend(first.into_iter().flatten().chain(0..options::SCREENS).map(|k| row((k, &options::ALL[k]))));
         }
         // (This world's alone: itself, what is on it, its moons.)
         let of = self.order.iter().position(|o| Some(o.0) == own).filter(|_| self.keep == LAND_ONLY);

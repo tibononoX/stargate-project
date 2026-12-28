@@ -82,6 +82,10 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
   } else if (m3.x < 2.5) {
     px = select(select(m0.xy, m0.zw, v == 1u), m1.xy, v >= 2u);
     local = vec2f(0.0);
+  } else if (m3.x > 14.5) {
+    // (A piece of a ship's picture from above: its first corner, the one across from it, those under them; which of its pieces, across then down, sixteen a row, each so much of it.)
+    px = mix(mix(m0.xy, m0.zw, s.x), mix(m1.xy, m1.zw, s.x), s.y);
+    local = (vec2f(m3.y - 16.0 * floor(m3.y / 16.0), floor(m3.y / 16.0)) + s) * m3.zw;
   } else if (m3.x > 13.5) {
     // (A letter on a sheet that stands aslant: as one turned along a curve, over no land.)
     px = m0.xy + s.x * (m0.zw - m0.xy) + s.y * (m1.xy - m0.xy);

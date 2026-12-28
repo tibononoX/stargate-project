@@ -4,7 +4,7 @@ use core::cell::Cell;
 
 use ui::settings::{Game, HUD_LIGHTS, OnLand, WorldNames};
 
-use crate::displays::go::options::{AVOIDS, BRINGS, LIGHT, MANY, NAMES, NIGHT, ON_LAND, ORBITS, OUTSIDE, SCREENS, Set};
+use crate::displays::go::options::{AVOIDS, BRINGS, LIGHT, MANY, NAMES, NIGHT, ON_LAND, ORBITS, OUTSIDE, SCREENS, SHIP, Set};
 use crate::hud::Hud;
 
 /// How bright the HUD is, of 1; whether an option was turned from the list since the screens last looked, which keep it.
@@ -75,6 +75,8 @@ impl Hud {
             ORBITS => self.modes.orbits = on,
             ON_LAND => self.onland.much = LANDS[n],
             SCREENS => self.displays.tablet.parted = on,
+            // (A page, not a choice: `displays/deck.rs`.)
+            SHIP => return,
             _ => self.outside.on = on,
         }
         self.options.turned.set(true);

@@ -126,6 +126,7 @@ pub mod stood;
 pub(crate) mod coming;
 pub mod kept_clear;
 pub mod sown;
+mod switched;
 pub mod switching;
 pub mod telemetry;
 pub mod reports;

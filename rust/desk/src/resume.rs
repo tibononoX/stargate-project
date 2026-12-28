@@ -248,6 +248,7 @@ pub(crate) fn jumper_at(f: &mut Flown, j: Jumper, seated: bool) {
     let mut p = crate::piloting::Piloting::parked(j.id, &j.chart, f.over.radius(), &mut |_, _| 0.0);
     (p.up, p.chart) = (j.up, j.chart);
     p.flying.ship = as_it_was(p.flying.ship, &j);
+    p.switches = f.fleet.set_of(j.id).into();
     f.fleet.is_here(j.id);
     f.berths.all.retain(|b| b.pilot.id != j.id);
     (f.ship, f.seated) = (Some(p), false);

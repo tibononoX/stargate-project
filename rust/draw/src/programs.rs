@@ -413,6 +413,7 @@ impl Order {
             // (The hologram's trees over what is behind them, as much as they cover: the jumper seen a little through one before it.)
             "holocards" => vec![Some(wgpu::ColorTargetState { format: crate::holo::FORMAT, blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING), write_mask: wgpu::ColorWrites::ALL })],
             base if crate::solids::is(base) => vec![Some(crate::solids::target(base))],
+            base if crate::cutaway::target(base).is_some() => vec![crate::cutaway::target(base).map(wgpu::ColorTargetState::from)],
             // (A tree's pictures: its colour and its surface; its twigs where nothing stands.)
             "bake" | "bake_twigs" | "mean4" | "mean2" | "grouper" | "stonePainter" | "sprigged" => vec![Some(crate::pictured::FORMAT.into()); 2],
             "ringed" => vec![Some(crate::rings::FORMAT.into()), Some(crate::rings::FORMAT.into()), Some(crate::rings::MORE.into())],
@@ -488,6 +489,7 @@ impl Order {
 fn pictured_depth(base: &str) -> Option<wgpu::DepthStencilState> {
     match base {
         "holoflat" | "holocards" => Some(crate::holo::depth()),
+        "cutRoom" => crate::cutaway::depth(base),
         _ => crate::solids::is(base).then(|| crate::solids::depth(base)),
     }
 }
@@ -687,7 +689,7 @@ mod tests {
     #[test]
     fn a_thing_s_numbers_are_asked_by_its_own_programs() {
         // (The jumper's, who sits in it too: he is lit as its cabin is.)
-        let own = [("shp", "ship"), ("prs", "person"), ("dh", "dhd"), ("gatesOf", "gate"), ("trp", "trip"), ("hzn", "horizon"), ("fom", "foam"), ("hud", "hud"), ("sped", "sped"), ("onland", "onland"), ("solidOf", "solid")];
+        let own = [("shp", "ship"), ("prs", "person"), ("dh", "dhd"), ("gatesOf", "gate"), ("trp", "trip"), ("hzn", "horizon"), ("fom", "foam"), ("hud", "hud"), ("sped", "sped"), ("onland", "onland"), ("solidOf", "solid"), ("cut", "cut")];
         for p in made::PROGRAMS {
             for (block, of) in own.iter().filter(|(block, _)| p.own.iter().any(|b| b.name == *block)) {
                 assert!(p.name.starts_with(of) || (*block == "shp" && p.name.starts_with("person")), "{} asks for {block}", p.name);

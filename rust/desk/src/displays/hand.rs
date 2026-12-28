@@ -358,6 +358,12 @@ impl<'a> Hand<'a> {
             crate::hud_signs::laid(self.p, on, sign, &pen, k * self.k.max(0.8));
         }
     }
+    /// So much of what is laid there; nothing laid where there is none.
+    pub fn there(&mut self, v: f64, lay: impl FnOnce(&mut Self)) {
+        if v > 0.01 {
+            self.alpha(v, lay);
+        }
+    }
     /// A display's title: a small tab with its icon, underlined in gold; `to`, which way across it runs. (Its name is said in the ring.)
     pub fn title(&mut self, [x, y]: P2, icon: Icon, to: f64) {
         let w = TAB;

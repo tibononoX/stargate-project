@@ -43,12 +43,13 @@ impl crate::flown::Flown {
     /// What the controls are told: the HUD up; a display out, which takes its keys; its ring out.
     pub fn hud_takes(&self) -> [bool; 3] {
         let [keys, ring] = self.hud.displays.takes();
-        [self.hud.up, self.hud.up && keys, self.hud.up && ring]
+        // (Its power held off, their key is heard: it brings that back.)
+        [self.hud.up || self.powered_off(), self.hud.up && keys, self.hud.up && ring]
     }
     /// Whether the display that has the keys has tabs: which places are listed.
     pub fn hud_tabs(&self) -> bool {
         let called = &self.hud.displays.called;
-        self.hud.up && called.takes_keys() && !called.ringing() && called.hand == super::Icon::Go
+        self.hud.up && called.takes_keys() && !called.ringing() && called.hand == super::Icon::Go && !self.hud.displays.on_deck()
     }
     /// Whether what is under the jumper is out, whichever has the keys.
     pub fn hud_under(&self) -> bool {
@@ -103,6 +104,11 @@ impl crate::flown::Flown {
     /// How many rows its list of where to go has, and the name of the one in hand; whether its picture in small is there.
     pub fn hud_list(&self) -> (usize, Option<&str>, bool) {
         self.hud.displays.go.told()
+    }
+    /// The ship's own screen: how far open it is, whether its map is drawn, which row is in hand.
+    pub fn hud_deck(&self) -> (f64, bool, super::deck::Row) {
+        let d = &self.hud.displays.deck;
+        (d.out(), d.drawn, d.row())
     }
     /// How far each display is out (where to go, the jumper, what is under it), 0 to 1.
     pub fn hud_out(&self) -> [f64; 3] {

@@ -4,7 +4,7 @@ use super::hand::{Hand, Icon, Kind, Look, P2, mix};
 use crate::hud_edge::Mode;
 use crate::hud_painter as blue;
 
-const fn rgb(v: u32) -> [f32; 3] {
+pub const fn rgb(v: u32) -> [f32; 3] {
     [(v >> 16) as f32 / 255.0, (v >> 8 & 255) as f32 / 255.0, (v & 255) as f32 / 255.0]
 }
 pub const GOLD: [f32; 3] = rgb(0xf6bd4a);
