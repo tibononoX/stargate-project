@@ -217,6 +217,29 @@ fn the_frozen_sea_shows_no_floor_through_its_ice() {
     assert!(high - low < 1.0, "{low:.2} to {high:.2}");
 }
 
+/// Smooth snow in a low sun, no hill near: as light with the land's own shadow told as without. It shaded itself, point by point of that shadow's picture, in small
+/// squares all over (0.23 of 255 darker on the mean, and seen: ticket 202).
+#[test]
+fn smooth_snow_in_a_low_sun_does_not_shade_itself() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let trust = open::trust(&card, By::default(), &PathBuf::from("../cache"));
+    let from = From { place: [0.0, 0.0, 1200.0, -26.0, 18.0], on: Some([-49.792_36, -56.237_14]), hour: Some(7.0), now: Some(1_765_000_000_000.0), clear: true, ..From::default() };
+    let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
+    flown.look_from_high(true, &card, &scene);
+    starlit(&mut flown, [0.3, 0.45], &mut |f| f.frame(&card, &pool, &mut scene, 0.0).map(drop).expect("a frame"));
+    flown.settled(&card, &pool, &mut scene).expect("settled");
+    let shaded = lightness(&bench::picture(&card, &mut scene).expect("a picture"));
+    assert!(flown.moment.frame.u_landShaded > 0.9, "the land casts no shadow there");
+    flown.moment.frame.u_landShaded = 0.0;
+    let mut encoder = card.device.create_command_encoder(&Default::default());
+    scene.told(&card.queue, &mut encoder, &flown.moment, &flown.over);
+    card.queue.submit([encoder.finish()]);
+    let open = lightness(&bench::picture(&card, &mut scene).expect("a picture"));
+    let darker = shaded.iter().zip(&open).map(|(s, o)| o - s).sum::<f64>() / open.len() as f64;
+    println!("its star {:.2} high: {darker:.3} of 255 darker for the land's shadow", flown.over.light.hour.sun.at[1]);
+    assert!(darker < 0.05, "{darker:.3} of 255 darker");
+}
+
 /// Into the same river on foot (the owner, 2026-12-23: "have the player walk through the water for now, no collision with it"): its water holds nobody up,
 /// so that one walks down its bank, over its bed and up the other bank without a jump; and an eye just over the bed at its deepest sees it, lit,
 /// neither black nor one flat colour.
