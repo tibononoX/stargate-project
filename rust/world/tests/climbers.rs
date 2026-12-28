@@ -2,7 +2,7 @@
 use forms::climbers::{FORMS, Form};
 use rules::environment::seeded_planet;
 use rules::system::star_system;
-use world::map::{gate_orbit_as_today, globe_plan};
+use world::map::{gate_orbit, globe_plan};
 use world::numbers::kinds::Kind;
 use world::numbers::trees::trees_of;
 
@@ -15,7 +15,7 @@ fn a_world_s_trees_carry_what_their_place_lets_climb() {
     for seed in 1..=40 {
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
-        let map = globe_plan(&env, seed, &system.planet, system.star.age, 24, &gate_orbit_as_today(&env, seed), None).0;
+        let map = globe_plan(&env, seed, &system.planet, system.star.age, 24, &gate_orbit(&env, seed), None).0;
         let own = || trees_of(&map, 0, seed, &env, &system, &system.planet);
         let Some(t) = own() else { continue };
         worlds += 1;

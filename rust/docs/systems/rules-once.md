@@ -72,4 +72,4 @@ craters 0.04 mm, but for one point in 100,000 at the edge of a cell, 34 cm.
 
 ## State
 
-Works for the relief and its craters. Speed told by `how_long_a_point_takes` (with `--nocapture`). A picture a shader reads is a list for the processor ([where things stand](where-things-stand.md), `boundLists`).
+Works for the relief and its craters. Speed told by `how_long_a_point_takes` (a timing: `--ignored --nocapture`). A picture a shader reads is a list for the processor ([where things stand](where-things-stand.md), `boundLists`).

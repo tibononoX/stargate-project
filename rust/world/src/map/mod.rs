@@ -41,7 +41,7 @@ use craters::CraterWorld;
 use fire::LiveFire;
 use kit::KitNumbers;
 use lattices::{PlaceFacts, Places, SmallFacts};
-pub use making::{MapOrbit, Stages, gate_orbit, gate_orbit_as_today, globe_plan, globe_steps};
+pub use making::{MapOrbit, Stages, gate_orbit, globe_plan, globe_steps};
 use marks::Marks;
 use plates::{Finer, Ground};
 use shapes::Shapes;

@@ -81,7 +81,7 @@ fn what_a_body_is_is_today_s() {
 }
 
 fn mapped(which: Which, size: usize, pool: &Pool) -> Arc<Mapped> {
-    Arc::new(Mapped::sized(Arc::new(Facts::new(which).unwrap().with_today_s_orbits()), size, Crew(Some(pool))))
+    Arc::new(Mapped::sized(Arc::new(Facts::new(which).unwrap()), size, Crew(Some(pool))))
 }
 
 /// A place told, but its cells (they are its map's).

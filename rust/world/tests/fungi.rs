@@ -6,7 +6,7 @@ use forms::flora::fungi::{Home, MOST, Mushroom};
 use rules::environment::seeded_planet;
 use rules::system::star_system;
 use world::map::crew::Crew;
-use world::map::{gate_orbit_as_today, globe_plan};
+use world::map::{gate_orbit, globe_plan};
 use world::numbers::covers::{COVERS, Cover, covers_of};
 use world::numbers::{Whose, fungi, sown};
 use world::patch::trees::What;
@@ -22,7 +22,7 @@ fn a_world_s_mushrooms_are_its_woods_and_meadows_and_its_block_tells_them() {
     for seed in 1..=16 {
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
-        let map = globe_plan(&env, seed, &system.planet, system.star.age, 24, &gate_orbit_as_today(&env, seed), None).0;
+        let map = globe_plan(&env, seed, &system.planet, system.star.age, 24, &gate_orbit(&env, seed), None).0;
         let whose = Whose { seed, env: &env, system: &system, body: &system.planet, saved: &world::numbers::UNSAVED };
         let (on, block) = (covers_of(&map), world::numbers::of(&whose, &map));
         let (grounds, all) = (fungi::grounds_of(&map, &on), fungi::of_map(&map, &whose));
