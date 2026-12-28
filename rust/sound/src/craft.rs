@@ -8,10 +8,12 @@ use crate::dsp::{Biquad, Kind, Noise, OnePole, Swell, turn};
 use crate::made::{ClipPlay, Drive};
 
 mod air;
+pub mod breaks;
 mod made;
 pub mod rush;
 mod ships;
 mod tears;
+pub mod travels;
 pub use made::{MADE, recording};
 pub(crate) use ships::Own;
 pub use ships::Ship;

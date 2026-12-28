@@ -28,15 +28,13 @@ const EVEN: [f32; 3] = [-1.8, 2.3, 700.0];
 const ROUND_OVER: f32 = 5.3;
 /// How much of the ride's lows goes by the deep way.
 const RIDE_DEEP: f32 = 0.35;
-/// s a point may be late by its way (longer ones start late instead).
-pub const LATEST: f32 = 1.0;
-/// s a ship's may be, going by (`passes_by`): what its line holds.
-pub const LONGEST: f32 = 2.6;
+/// s a point may be late by its way: what its line holds.
+pub const LATEST: f32 = 2.6;
 /// A side of a wide sound with a lesser share of it is not heard.
 const SHARE: f32 = 1e-6;
 /// s: a sound that lasts comes over so long, and any that is stopped goes over it.
 const COMES: f32 = 0.04;
-/// s: how late a point is, the highs it keeps, a ship's loudness and its glide follow what they are told over so long, on through the time from one telling to the next (in steps, its
+/// s: how late a point is, the highs it keeps, a ship's loudness and its pitch follow what they are told over so long, on through the time from one telling to the next (in steps, its
 /// pitch would jump at each); a point so much later or sooner at once is elsewhere.
 const FOLLOWS: [f32; 4] = [0.05, 0.1, 0.02, 0.03];
 const ELSEWHERE: f32 = 0.1;
@@ -54,8 +52,8 @@ pub struct Placing {
     pub body: f32,
     pub cut: f32,
     pub late: f32,
-    /// How much later it comes each second, s: a ship's, going by.
-    pub glides: f32,
+    /// How many times its own pitch it is heard at: a ship's, going by.
+    pub pitch: f32,
     pub wide: f32,
     pub send: f32,
     pub bloom: f32,
@@ -65,7 +63,7 @@ pub struct Placing {
     pub as_is: bool,
 }
 pub const HERE: Placing =
-    Placing { dir: Vec3::Z, gain: 0.0, body: 0.0, cut: 20_000.0, late: 0.0, glides: 0.0, wide: 0.0, send: 0.0, bloom: 0.0, lfe: 0.0, own: false, as_is: false };
+    Placing { dir: Vec3::Z, gain: 0.0, body: 0.0, cut: 20_000.0, late: 0.0, pitch: 1.0, wide: 0.0, send: 0.0, bloom: 0.0, lfe: 0.0, own: false, as_is: false };
 /// How unlike the two sides of a thing so wide are (the half of its angle, radians), 0 to 1: so much of it, turned about (`Turned`), is put over its middle on the one
 /// and taken off on the other. The two together are what it is, and nothing of it is late.
 pub fn flanks(wide: f32) -> f32 {
@@ -109,6 +107,20 @@ pub enum Order {
     Ride(Told),
 }
 
+/// A source heard at another pitch than its own (its ship comes or goes): so much of it made ahead, how far through that one is, between which two samples.
+#[derive(Clone, Copy)]
+struct Bent {
+    on: bool,
+    ahead: [f32; BLOCK],
+    at: usize,
+    between: f32,
+    two: [f32; 2],
+}
+impl Default for Bent {
+    fn default() -> Bent {
+        Bent { on: false, ahead: [0.0; BLOCK], at: BLOCK, between: 0.0, two: [0.0; 2] }
+    }
+}
 struct Point {
     source: Gen,
     live: bool,
@@ -121,24 +133,44 @@ struct Point {
     now: Placing,
     lp: Biquad,
     line: Delay,
+    bent: Bent,
     pans: [f32; 8],
     turned: Turned,
     /// Its two sides', where it is wide.
     flanks: [[f32; 8]; 2],
 }
 impl Point {
+    /// A block of its source, as fast as its pitch asks. False once it is over.
+    fn made(&mut self, out: &mut [f32; BLOCK], clips: &Clips, rate: f32) -> bool {
+        self.bent.on |= self.to.pitch != 1.0 || self.now.pitch != 1.0;
+        if !self.bent.on {
+            return self.source.fill(out, clips, rate);
+        }
+        let (b, mut sounding) = (&mut self.bent, true);
+        let to = self.now.pitch + (self.to.pitch - self.now.pitch) * (1.0 - (-(BLOCK as f32) / rate / FOLLOWS[3]).exp());
+        for (k, o) in out.iter_mut().enumerate() {
+            b.between += self.now.pitch + (to - self.now.pitch) * k as f32 / BLOCK as f32;
+            while b.between >= 1.0 {
+                if b.at == BLOCK {
+                    sounding &= self.source.fill(&mut b.ahead, clips, rate);
+                    b.at = 0;
+                }
+                b.two = [b.two[1], b.ahead[b.at]];
+                (b.at, b.between) = (b.at + 1, b.between - 1.0);
+            }
+            *o = b.two[0] + (b.two[1] - b.two[0]) * b.between;
+        }
+        sounding
+    }
     /// Where it is `dt` s on, on its way to what it was told.
     fn followed(&mut self, dt: f32) -> Placing {
-        let [late, cut, gain, glide] = FOLLOWS.map(|s| 1.0 - (-dt / s).exp());
-        self.to.late = (self.to.late + self.to.glides * dt).clamp(0.0, LONGEST);
+        let [late, cut, gain, pitch] = FOLLOWS.map(|s| 1.0 - (-dt / s).exp());
         let (was, to) = (self.now, self.to);
-        let glides = was.glides + (to.glides - was.glides) * glide;
-        let on = was.late + glides * dt;
         Placing {
-            late: if (to.late - on).abs() > ELSEWHERE { to.late } else { on + (to.late - on) * late },
+            late: if (to.late - was.late).abs() > ELSEWHERE { to.late } else { was.late + (to.late - was.late) * late },
             cut: was.cut * (to.cut / was.cut).powf(cut),
-            gain: if to.glides == 0.0 { to.gain } else { was.gain + (to.gain - was.gain) * gain },
-            glides,
+            gain: if to.pitch == 1.0 { to.gain } else { was.gain + (to.gain - was.gain) * gain },
+            pitch: was.pitch + (to.pitch - was.pitch) * pitch,
             ..to
         }
     }
@@ -207,7 +239,8 @@ impl Mixer {
             to: HERE,
             now: HERE,
             lp: Biquad::default(),
-            line: Delay::new((LONGEST * rate) as usize + 4),
+            line: Delay::new((LATEST * rate) as usize + 4),
+            bent: Bent::default(),
             pans: [0.0; 8],
             turned: Turned::new(rate),
             flanks: [[0.0; 8]; 2],
@@ -290,6 +323,7 @@ impl Mixer {
                     p.to = at;
                     p.now = Placing { gain: 0.0, body: 0.0, ..at };
                     p.line.clear();
+                    p.bent = Bent::default();
                     p.lp.clear();
                     p.turned.clear();
                 }
@@ -401,7 +435,7 @@ impl Mixer {
     fn point(&mut self, i: usize) {
         let (rate, head, ears) = (self.rate, self.head, self.ears);
         let p = &mut self.points[i];
-        let sounding = p.source.fill(&mut self.buf, &self.clips, rate);
+        let sounding = p.made(&mut self.buf, &self.clips, rate);
         let [h0, h1] = if p.to.own { [1.0; 2] } else { self.world };
         // (Not heard in the wormhole, it goes on all the same: a recording begun before is over after.)
         if h0 == 0.0 && h1 == 0.0 {
@@ -477,7 +511,7 @@ impl Mixer {
         p.now = Placing { dir: p.now.dir.lerp(p.to.dir, 0.5).normalize_or(Vec3::Z), ..now };
         // (Its source over, what of it is still on its way is let come.)
         p.over = if sounding { 0.0 } else { p.over + n / rate };
-        if (p.ending && s1 <= 0.0 && loud < 1e-5) || (loud < 1e-5 && p.over > p.now.late + 0.05) || p.over > LONGEST + 1.0 {
+        if (p.ending && s1 <= 0.0 && loud < 1e-5) || (loud < 1e-5 && p.over > p.now.late + 0.05) || p.over > LATEST + 1.0 {
             p.live = false;
             p.source = Gen::Silent;
         }

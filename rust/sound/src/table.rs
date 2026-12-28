@@ -105,6 +105,8 @@ pub const TABLE: &[Row] = &[
     made("jumper's power", Jumper, 101.0, 0.0, AIR, 0.7, 1.0),
     made("jumper's pods", Jumper, 100.0, 0.0, AIR, 0.6, 1.0),
     made("jumper's lamps", Jumper, 66.0, 3.0, AIR, 0.3, 0.6),
+    // (Faster than sound: the sky torn along some of its way; over a gate's opening.)
+    made("breaks", Jumper, 136.0, 20.0, AIR, 1.0, 1.0),
     made("mode", Jumper, 52.0, 1.5, Ways { air: 0.0, body: 1.0 }, 0.8, 0.0),
     made("ramp", Jumper, 88.0, 0.0, AIR, 0.5, 1.0),
     made("wind", Wind, 0.0, 1e9, AIR, 0.2, 0.0),
