@@ -13,7 +13,8 @@ current HUD, should information be directly overlayed on land for example?"; the
 | [05-speed-read-and-the-arrival.md](16-flying-better/05-speed-read-and-the-arrival.md) | Phase 3 step by step: a true time left, the quicker way in, one bar, the jumper that brings itself in |
 | [06-the-displays.md](16-flying-better/06-the-displays.md) | Phase 4 step by step: quick displays, a place each, one list, keys alone, the ring; how they are organised, drawn three times ([mockup](16-flying-better/displays/mockup.html)); its third round agreed and being built, 2026-12-23 |
 | [07-on-the-land.md](16-flying-better/07-on-the-land.md) | Phase 5 step by step: where to set down, seeing in the dark, names, the sweep; no ribbon to the target |
-| [08-engineering.md](16-flying-better/08-engineering.md) | Ship, under a ship's options: its power, engine and headlight, its groups of lights and its doors, on a map of its real inside from above; [mocked up](16-flying-better/engineering.html) for both ships, agreed on 2026-12-28, being built |
+| [08-engineering.md](16-flying-better/08-engineering.md) | Ship, under a ship's options: its power, engine and headlight, its groups of lights and its doors, on a map of its real inside from above; [mocked up](16-flying-better/engineering.html) for both ships, agreed on 2026-12-28, built that evening; its cost to be timed |
+| [09-the-air-in-a-ship.md](16-flying-better/09-the-air-in-a-ship.md) | Each room of a ship with its own air: its pressure, its gases, what goes through an open door; how sound travels in it, later what one breathes; proposed on 2026-12-28, waits for the owner's word |
 
 ## In short
 

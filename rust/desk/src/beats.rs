@@ -81,11 +81,7 @@ impl Flown {
         self.timed(&"play: the ships that stand by", |f| f.berths_beat(held, BEAT));
         self.hull_lies();
         let moves = self.boards(a);
-        let (engine, set) = self.ship.as_mut().map_or((false, groups::Held::Auto), |s| {
-            s.switches.beat(BEAT);
-            (s.flying.ship.on, s.switches.set.power)
-        });
-        self.power = self.power.beat((self.pilots(), engine), set, BEAT);
+        self.powered();
         self.seats(a);
         let sitting = self.boarding.as_ref().and_then(|b| b.sitting.as_ref());
         let (pilots, place, eye) = (self.pilots(), sitting.map_or_else(|| sim::seated::pilot_of(self.craft()), |s| s.place), sitting.and_then(|s| s.eye));
@@ -180,6 +176,14 @@ impl Flown {
         let moves = self.board(a, BEAT);
         self.doors_first();
         moves
+    }
+    /// Its power as its player has it, or by itself; its lights on their way to where they are set.
+    fn powered(&mut self) {
+        let (engine, set) = self.ship.as_mut().map_or((false, groups::Held::Auto), |s| {
+            s.switches.beat(BEAT);
+            (s.flying.ship.on, s.switches.set.power)
+        });
+        self.power = self.power.beat((self.pilots(), engine), set, BEAT);
     }
     /// Asked into flight with a door open that its pods, or its wings, would strike: that shuts first, and they wait for it.
     fn doors_first(&mut self) {

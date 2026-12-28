@@ -14,7 +14,7 @@ What the Tel'tak's pilot sees of its flight: a sheet of light that stands in its
 - `desk/src/hud_modes/tablet.rs`: all of it laid, mode by mode
 - `forms/src/teltak/lit.rs`: the ship in small, in light
 
-**Door**: `sim::craft::Hud` (`Rim`, `Tablet`), a ship's own (`Spec::hud`); `Displays::{tablet_begun, tablet_plates, tablet_floor, tablet_land, tablet_laid}`, `ByMode::lay_on_sheet`; `Light::{of, on, point, plane}`; `Hand::{plate, wine, gilt, roof, arrow}`; `tablet::ahead::{ahead, Way, FAR}`; `teltak::lit::{lit, posed}`.
+**Door**: `sim::craft::Hud` (`Rim`, `Tablet`), a ship's own (`Spec::hud`); `Displays::{tablet_begun, tablet_plates, tablet_floor, tablet_land, tablet_laid}`, `ByMode::lay_on_sheet`; `Light::{of, on, point, plane}`; `Hand::{plate, wine, gilt, roof, arrow}`; `tablet::ahead::{ahead, Way, FAR}`; [the ship's own screen](the-ships-own-screen.md) in place of its two (`deck::plated`); `teltak::lit::{lit, posed}`.
 
 Door sum: `ec142a28`
 

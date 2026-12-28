@@ -238,6 +238,12 @@ impl<'a> Hand<'a> {
         let pen = self.pen(l);
         self.p.round(on, r * self.k, &pen, fill as f32, part);
     }
+    /// A box with rounded corners about a place, half so wide and so high, its corners' radius, so filled.
+    pub fn boxed(&mut self, at: P2, [a, b]: P2, r: f64, l: &Look, fill: f64) {
+        let Some([on, side]) = self.all([at, [at[0] + a, at[1]]]) else { return };
+        let pen = self.pen(l);
+        self.p.boxed(on, [side[0] - on[0], side[1] - on[1]], [b * self.k, r.min(a).min(b) * self.k], &pen, fill as f32);
+    }
     /// How wide a word is, points.
     pub fn wide(&self, word: &str, say: &Say) -> f64 {
         let k = self.k.max(1.0);

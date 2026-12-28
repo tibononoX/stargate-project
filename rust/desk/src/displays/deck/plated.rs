@@ -59,7 +59,6 @@ pub fn list(h: &mut Hand<'_>, d: &Deck, b: Box, hand: bool) {
 /// Its map, what is told of the row in hand under it; the ship by its name over it.
 pub fn whole(h: &mut Hand<'_>, d: &Deck, b: Box, ship: &str) {
     let mut name = Words::default();
-    let _ = name.write_str("THE ");
     ship.chars().for_each(|c| _ = name.write_char(c.to_ascii_uppercase()));
     title(h, b, name.as_str(), false);
     let Some(n) = d.now else { return };

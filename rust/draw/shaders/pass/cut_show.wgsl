@@ -72,8 +72,11 @@ fn lit_(p: vec2i, uv: vec2f) -> vec4f {
     edge = max(edge, smoothstep(0.05, 0.22, gap));
     bend = max(bend, smoothstep(0.12, 0.7, turn));
   }
-  var col = mix(line, cut.pick.rgb, cut.line.w) * rim * mix(0.22, 0.75, cut.line.w) + line * 0.04 * hin;
-  var cover = 0.35 * hin + 0.2 * rim;
+  // (Wider than the map in places, it goes out before the map's sides: no side of a box is seen.)
+  let to_side = min(uv, 1.0 - uv) * vec2f(textureDimensions(u_cutRooms));
+  let whole = smoothstep(0.0, 0.12 * f32(textureDimensions(u_cutRooms).y), min(to_side.x, to_side.y));
+  var col = whole * (mix(line, cut.pick.rgb, cut.line.w) * rim * mix(0.22, 0.75, cut.line.w) + line * 0.04 * hin);
+  var cover = whole * (0.35 * hin + 0.2 * rim);
   let flat_ = cut.see.xy + vec2f(2.0 * uv.x - 1.0, 1.0 - 2.0 * uv.y) / cut.see.zw;
   if (a.what > 0.5) {
     // (Where it is, from its height: the eye over the middle.)

@@ -7,15 +7,14 @@ SHIP, a page of a ship's displays: what its player sets of the ship itself (its 
 
 ## Owns
 
-- `sim/src/aboard/groups.rs`: what is set of a ship, and how it goes there
 - `sim/src/craft/plan.rs`: what a ship has to be set, and where on the map
 - `desk/src/switched.rs`: what is asked on the page done; what it shows, told
 - `desk/src/displays/deck.rs`, `desk/src/displays/deck/held.rs`: its rows, its keys, how it opens; the page among the displays
 - `desk/src/displays/deck/rows.rs`, `desk/src/displays/deck/glass.rs`, `desk/src/displays/deck/plated.rs`: a row; the page on the jumper's glass; on the Tel'tak's screens
 - `desk/src/displays/deck/map.rs`, `desk/src/displays/deck/parts.rs`: the map, its marks; what of the ship's model it is drawn of
-- `draw/src/cutaway.rs`: the ship drawn from above, by its own meshes on the card
+- `draw/src/cutaway.rs`, `draw/shaders/cutaway.wgsl`, `draw/shaders/pass/cut_corners.wgsl`, `draw/shaders/pass/cut_hull.wgsl`, `draw/shaders/pass/cut_room.wgsl`, `draw/shaders/pass/cut_show.wgsl`: the ship drawn from above, by its own meshes on the card
 
-**Door**: `sim::aboard::groups::{Set, Switches, Held, Night, Lit, times}`; `sim::craft::plan::{Plan, Group, Way, Lamp}`, a ship's own (`Spec::plan`); `Displays::{on_deck, deck_there}`, `deck::{Deck, Now, Ask, Row}`; `Scene::{cutaway_sized, cutaway_told}`, `cutaway::{Block, Drawn, What}`.
+**Door**: `sim::craft::plan::{Plan, Group, Way, Lamp}`, a ship's own (`Spec::plan`); `Displays::{on_deck, deck_there}`, `deck::{Deck, Now, Ask, Row}`; `Scene::{cutaway_sized, cutaway_told}`, `cutaway::{Block, Drawn, What}`.
 
 Door sum: `00000000`
 
@@ -39,9 +38,9 @@ Its pictures are as large as the page while it is there, and let go with it.
 ## What must hold
 
 - Its levels go where they are set, one put out is lit again as it was: `its_levels_go_to_where_they_are_set`, `one_kept_out_is_lit_again`; the night dims what it should: `the_night_dims_each_as_it_should`; nobody having set anything, a ship is lit as it was before there was a page: `the_jumpers_are_dimmed_as_they_were`.
-- Its lists open under their rows, what is in hand is in sight, what would drop the ship is asked twice: `deck.rs`'s tests.
+- Its lists open under their rows: `its_lists_open_under_their_rows`; what is in hand is in sight: `the_row_in_hand_is_seen`; its lights go where they are asked: `its_lights_are_set`; what would drop the ship is asked twice: `what_would_drop_it_is_asked_for_twice`.
 - What is drawn on the map is where the card has it: `the_marks_are_where_the_card_draws`.
-- No frame of it asks for memory but as it opens: `memory`.
+- No frame of it asks for memory but as it opens: `a_frame_at_the_jumper_s_controls_asks_for_no_memory`.
 
 ## Why so
 

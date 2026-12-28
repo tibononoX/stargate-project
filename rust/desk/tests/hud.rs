@@ -149,8 +149,16 @@ fn called(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
 /// asked for twice; out of a list and then of the screen by the back key.
 fn own_screen(card: &Card, pool: &Pool, (f, s): (&mut Flown, &mut Scene)) {
     use desk::displays::deck::Row;
+    // (Along its lists, as many as there are now, till its options are laid, their first row in hand.)
     f.hud_act(Act::One(0));
-    (0..4).for_each(|_| f.hud_act(Act::Tab(1)));
+    for _ in 0..8 {
+        f.hud_hurry(1.0);
+        pictured(card, pool, (f, s), "flight-deck");
+        if f.hud_list().1 == Some("Ship") {
+            break;
+        }
+        f.hud_act(Act::Tab(1));
+    }
     f.hud_act(Act::Do);
     for _ in 0..2 {
         f.hud_hurry(1.0);

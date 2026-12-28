@@ -247,9 +247,11 @@ fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
     for k in 0..300 {
         f.step(&Asked { throttle: 0.5, ..sat });
         match k {
-            0 if f.hud_out()[0] < 0.5 => f.hud_act(Act::One(0)),
-            30..=33 => f.hud_act(Act::Tab(1)),
-            60 => f.hud_act(Act::Do),
+            // (Called, or called again if it was out: the one in hand from there.)
+            0 => f.hud_act(Act::One(0)),
+            20 if f.hud_out()[0] < 0.5 => f.hud_act(Act::One(0)),
+            30..=60 if k % 5 == 0 && f.hud_list().1 != Some("Ship") => f.hud_act(Act::Tab(1)),
+            70 => f.hud_act(Act::Do),
             160..=260 if k % 10 == 0 => f.hud_act([Act::Down, Act::Left, Act::Down, Act::Do][k / 10 % 4]),
             _ => {}
         }

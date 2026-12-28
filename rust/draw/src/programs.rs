@@ -413,7 +413,7 @@ impl Order {
             // (The hologram's trees over what is behind them, as much as they cover: the jumper seen a little through one before it.)
             "holocards" => vec![Some(wgpu::ColorTargetState { format: crate::holo::FORMAT, blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING), write_mask: wgpu::ColorWrites::ALL })],
             base if crate::solids::is(base) => vec![Some(crate::solids::target(base))],
-            base if crate::cutaway::target(base).is_some() => vec![crate::cutaway::target(base).map(wgpu::ColorTargetState::from)],
+            base if crate::hud::pictured(base).is_some() => vec![crate::hud::pictured(base).map(wgpu::ColorTargetState::from)],
             // (A tree's pictures: its colour and its surface; its twigs where nothing stands.)
             "bake" | "bake_twigs" | "mean4" | "mean2" | "grouper" | "stonePainter" | "sprigged" => vec![Some(crate::pictured::FORMAT.into()); 2],
             "ringed" => vec![Some(crate::rings::FORMAT.into()), Some(crate::rings::FORMAT.into()), Some(crate::rings::MORE.into())],
@@ -453,7 +453,7 @@ impl Order {
                     stencil: wgpu::StencilState::default(),
                     bias: Default::default(),
                 })
-            } else if let Some(own) = pictured_depth(self.base) {
+            } else if let Some(own) = crate::hud::pictured_depth(self.base) {
                 Some(own)
             } else if matches!(self.base, "puffs0" | "puffs1") {
                 // (Its nearest first, then its colour where that is.)
@@ -482,15 +482,6 @@ impl Order {
             multiview_mask: None,
             cache: None,
         })))
-    }
-}
-
-/// The depth of what is drawn in a picture of its own for the HUD: the hologram's, the displays' solids.
-fn pictured_depth(base: &str) -> Option<wgpu::DepthStencilState> {
-    match base {
-        "holoflat" | "holocards" => Some(crate::holo::depth()),
-        "cutRoom" => crate::cutaway::depth(base),
-        _ => crate::solids::is(base).then(|| crate::solids::depth(base)),
     }
 }
 fn salted(text: &str, salt: u32) -> String {

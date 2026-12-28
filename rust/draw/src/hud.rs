@@ -53,7 +53,8 @@ pub struct Block {
 /// from the right, down first), its colour, how strong its light is and how filled it is. A letter made at another size (kind 9): its box on the window,
 /// its box in the letters' picture. A leaning pane's piece (kind 10): its four corners, the whole pane's left and right and how dark it is, then as a
 /// pane's. The light a display throws on the cabin (kind 11), never on the view: its middle, how far across and up (px), its colour. A piece of a ship's picture
-/// from above (kind 15: `cutaway.rs`): its four corners, its colour's fourth number, how strong; which piece, sixteen a row, and how much of it each is.
+/// from above (kind 15: `cutaway.rs`): its four corners, its colour's fourth number, how strong; which piece, sixteen a row, and how much of it each is. A box with rounded corners
+/// (kind 16): its middle and the way from there to the middle of one side, half its other way, its corners' radius, half its line's width, its glow (px), how strong its light is, how filled it is.
 pub type Mark = [[f32; 4]; 4];
 
 #[derive(Default)]
@@ -68,6 +69,18 @@ impl Hud {
     }
     pub(crate) fn drawn(&self) -> bool {
         self.count > 0
+    }
+}
+
+/// What the small pictures it lays are drawn into, each by its program: a ship's from above; how each of them, the hologram's and the displays' solids' too, meets its depth.
+pub fn pictured(base: &str) -> Option<wgpu::TextureFormat> {
+    crate::cutaway::target(base)
+}
+pub fn pictured_depth(base: &str) -> Option<wgpu::DepthStencilState> {
+    match base {
+        "holoflat" | "holocards" => Some(crate::holo::depth()),
+        "cutRoom" => crate::cutaway::depth(base),
+        _ => crate::solids::is(base).then(|| crate::solids::depth(base)),
     }
 }
 

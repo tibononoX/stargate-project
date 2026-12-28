@@ -92,12 +92,13 @@ impl View {
                 for &[x, z, a, b] in g.glows {
                     let (q, metre) = self.on([x, LAID, z]);
                     let (a, b) = (a * metre, b * metre);
-                    let shape = rounded(q, b.max(3.0), a.max(3.0), a.min(b).clamp(3.0, 4.0));
+                    let (half, r) = ([b.max(3.0), a.max(3.0)], a.min(b).clamp(3.0, 4.0));
                     if v > 0.01 {
-                        h.shape(&shape, c, ((if a.min(b) > 0.15 * metre { 0.20 } else { 0.7 }) * v, 14.0 * v));
+                        let much = if a.min(b) > 0.15 * metre { 0.20 } else { 0.7 };
+                        h.boxed(q, half, r, &Look::of(c, 0.0).op(much * v).glow(14.0 * v), 1.0);
                     }
                     let look = if mine { Look::of(d.style.pick, 2.0).op(d.beats()).glow(8.0) } else { Look::of(if v > 0.02 { c } else { d.style.line }, 1.0).op(0.45 + 0.4 * v).glow(2.0) };
-                    h.round(&shape, &look);
+                    h.boxed(q, half, r, &look, 0.0);
                 }
             }
             for k in (0..2).filter(|k| d.holds(Row::Door(*k)) || d.holds(Row::Doors)) {
@@ -114,10 +115,10 @@ impl View {
         let (a, mine) = (d.head(), d.holds(Row::Head));
         let (q, metre) = self.on(plan.head.0);
         let half = (plan.head.1 * metre).max(4.0);
-        let shape = rounded(q, 2.6, half, 2.6);
+        let bar = [2.6, half];
         const LIT: [f32; 3] = [1.0, 0.965, 0.886];
         if a > 0.01 {
-            h.shape(&shape, LIT, (0.95 * a, 18.0 * a));
+            h.boxed(q, bar, 2.6, &Look::of(LIT, 0.0).op(0.95 * a).glow(18.0 * a), 1.0);
         }
         let c = if mine {
             d.style.pick
@@ -126,7 +127,7 @@ impl View {
         } else {
             d.style.line
         };
-        h.round(&shape, &Look::of(c, if mine { 1.8 } else { 1.1 }).op(0.65 + 0.35 * a).glow(3.0));
+        h.boxed(q, bar, 2.6, &Look::of(c, if mine { 1.8 } else { 1.1 }).op(0.65 + 0.35 * a).glow(3.0), 0.0);
         if mine {
             corners(h, d, q, [11.0, half + 8.0]);
         }
@@ -135,14 +136,6 @@ impl View {
 /// How much of it has formed.
 fn forms(d: &Deck) -> f64 {
     ((d.out() - 0.25) / 0.75).clamp(0.0, 1.0)
-}
-/// A box about a place, half so wide and so high, its corners rounded.
-fn rounded([x, y]: P2, a: f64, b: f64, r: f64) -> [P2; 12] {
-    const SIDES: [P2; 4] = [[1.0, 1.0], [-1.0, 1.0], [-1.0, -1.0], [1.0, -1.0]];
-    core::array::from_fn(|k| {
-        let ([sx, sy], (s, c)) = (SIDES[k / 3], ((k / 3) as f64 + (k % 3) as f64 * 0.5).mul_add(core::f64::consts::FRAC_PI_2, 0.0).sin_cos());
-        [x + sx * (a - r) + r * c, y + sy * (b - r) + r * s]
-    })
 }
 /// The four corners round what is in hand, so far from it each way.
 fn corners(h: &mut Hand<'_>, d: &Deck, [x, y]: P2, [a, b]: P2) {

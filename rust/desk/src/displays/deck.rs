@@ -434,7 +434,11 @@ impl Deck {
     pub fn says(&self) -> &'static str {
         let Some(n) = self.now else { return "" };
         match self.row() {
-            Row::Power => "Auto: up with someone in a seat, down once all have left.",
+            Row::Power => match n.set.power {
+                Held::Auto => "Auto: up with someone in a seat, down once all have left.",
+                Held::On => "Up, whoever is aboard.",
+                Held::Off => "All of it down, till its displays are called.",
+            },
             Row::Engine => "Off, the ship drifts, or falls.",
             Row::Head => n.plan.head_says,
             Row::Lights => "All of them at once.",
