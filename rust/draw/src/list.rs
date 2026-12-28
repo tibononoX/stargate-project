@@ -95,12 +95,13 @@ pub const FRAME: &[Pass] = &[
     drawn("mark", &["mark"], &[Res::Packed, Res::Tiles, Res::Drawn], &[], Some((Res::Depth, Deep::Marks))),
     // (What stands on the land first, the land's colour after, only where none of it is nearer: each clears the land's mark where it is drawn, so ground
     // under trees, grass or the jumper is never worked out. None of it is laid over what is there: the same picture in either order.)
+    // (Their depth alone first, then lit where theirs is the nearest: each pixel once, however many leaves lie behind it. The gate, the DHD and the ships
+    // too: every wall and side of them behind another was lit, 2026-12-28.)
+    // (A world's own things the same, its bushes' leaves as thick.)
+    drawn("early", &["gate_early", "dhd_early", "ship_early", "trees_early", "sown_early"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On))),
     // (What lies among the trees, by its model's corners.)
     drawn("things", &["gate", "dhd", "person", "ship", "stones", "sownFar", "stoneFar", "blades", "cards"], &[Res::FarAir], &[(Res::Colour, true)], Some((Res::Depth, Deep::On))),
     // (The trees by their corners: where they are the nearest.)
-    // (Their depth alone first, then lit where theirs is the nearest: each pixel once, however many leaves lie behind it.)
-    // (A world's own things the same, its bushes' leaves as thick.)
-    drawn("early", &["trees_early", "sown_early"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On))),
     drawn("trees", &["trees", "sown"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
     // (Those farther, by their pictures from all sides: each pixel at the depth its picture has there.)
     drawn("afar", &["afar"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::On))),

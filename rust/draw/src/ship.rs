@@ -14,6 +14,8 @@ use crate::programs::Made;
 pub const BLOCK: &str = "shp";
 pub const SUN: &str = "u_sunDeep";
 pub const GLYPHS: &str = "u_glyphs";
+/// What lays its depth, before `ship` lights it.
+const EARLY: &str = "ship_early";
 pub const SUN_PX: u32 = 2048;
 pub const GLYPHS_PX: [u32; 2] = [2048, 1756];
 
@@ -105,8 +107,8 @@ impl Ship {
             self.owed.extend(from.groups.keys().filter(|k| !self.groups.contains_key(*k)));
         }
     }
-    fn laid(&self, p: &mut wgpu::RenderPass<'_>, d: &Drawn) {
-        let (Some(m), Some((group, draw))) = (self.meshes.get(&d.mesh), self.groups.get(&(d.program, d.slot))) else { return };
+    fn laid(&self, p: &mut wgpu::RenderPass<'_>, d: &Drawn, program: &'static str) {
+        let (Some(m), Some((group, draw))) = (self.meshes.get(&d.mesh), self.groups.get(&(program, d.slot))) else { return };
         p.set_bind_group(3, group, if *draw { &[0] } else { &[] });
         p.set_vertex_buffer(0, m.corners.slice(..));
         p.set_index_buffer(m.triangles.slice(..), wgpu::IndexFormat::Uint32);
@@ -117,8 +119,10 @@ impl Ship {
     }
     /// Its draws into the view by this program, in today's order.
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>, program: &str) {
-        for d in self.view.iter().filter(|d| d.program == program) {
-            self.laid(p, d);
+        // (Its depth first, then its light: the same draws, each program's own group.)
+        let early = program == EARLY;
+        for d in self.view.iter().filter(|d| d.program == if early { "ship" } else { program }) {
+            self.laid(p, d, if early { EARLY } else { d.program });
         }
     }
 }
@@ -259,8 +263,10 @@ impl crate::scene::Scene {
         if let Some(b) = his.filter(|_| onto == Onto::View && self.ship.view.is_empty()) {
             queue.write_buffer(b, 0, bytemuck::bytes_of(&block));
         }
-        if !self.ship.groups.contains_key(&(program, slot)) {
-            self.ship_grouped(device, (program, slot))?;
+        for program in [program, EARLY].into_iter().take(if program == "ship" { 2 } else { 1 }) {
+            if !self.ship.groups.contains_key(&(program, slot)) {
+                self.ship_grouped(device, (program, slot))?;
+            }
         }
         let drawn = Drawn { program, slot, mesh };
         if onto == Onto::View { self.ship.view.push(drawn) } else { self.ship.pending.push((onto, drawn)) }
@@ -370,7 +376,7 @@ impl crate::scene::Scene {
                 p.set_bind_group(g as u32, shared, &[]);
             }
             for d in &pending {
-                self.ship.laid(&mut p, &Drawn { program, ..*d });
+                self.ship.laid(&mut p, d, program);
             }
         }
         self.ship.sent = pending;

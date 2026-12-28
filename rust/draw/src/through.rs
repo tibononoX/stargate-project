@@ -87,7 +87,7 @@ impl Shown {
             "imprint" => self.outline,
             "rays" => !self.within,
             "person" | "smooth" | "tone" | "keep" | "show" => true,
-            "ship" | "shipGlass" | "shipGlow" | "hud" => !self.alone || self.aboard,
+            "ship" | "ship_early" | "shipGlass" | "shipGlow" | "hud" => !self.alone || self.aboard,
             _ => !self.alone,
         }
     }
