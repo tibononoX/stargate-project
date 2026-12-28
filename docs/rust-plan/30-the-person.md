@@ -31,7 +31,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a 
 | | Step | For | Hours | Waits on |
 |---|---|---|---|---|
 | PE0 | **Measured; the woman chosen**: **Done**, 2026-12-28 | Play | 4 to 6 | Nothing |
-| PF | **The frame**: moves, things to use, things carried, what lies over the walk, each a list with its door | Play | 10 to 15 | PE0 |
+| PF | **The frame**: moves, things to use, things carried, what lies over the walk, each a list with its door: **Done**, 2026-12-28 | Play | 10 to 15 | PE0 |
 | PE1 | **The new body**, in plain tones | Play | 16 to 24 | PF |
 | PE2 | **Dressed in parts**, today's uniform | Play | 14 to 22 | PE1 |
 | PE3 | **His body through his eyes**; sidesteps | Play | 12 to 18 | PE1 |

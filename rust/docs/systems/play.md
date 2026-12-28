@@ -13,7 +13,7 @@ Play at a fixed beat: what is asked, the state it moves, the clock its worlds go
 - `sim/src/binds.rs`
 - `sim/tests/binds.rs`
 - `sim/src/clock.rs`
-- `sim/src/foot.rs`
+- `sim/src/foot.rs` (what he does over walking, `foot/acts/`: [the person](the-person.md))
 - `sim/src/foot/steps.rs`
 - `sim/src/foot/walls.rs`
 - `sim/tests/walk.rs`

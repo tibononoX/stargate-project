@@ -39,5 +39,6 @@ pub mod struck;
 pub mod torch;
 pub mod tracks;
 pub mod trip;
+pub mod used;
 pub mod views;
 pub mod vortex;
