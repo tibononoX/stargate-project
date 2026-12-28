@@ -600,17 +600,18 @@ impl Hearing {
         let f = self.own.row(s.k);
         let spl = f.spl + s.db;
         if let Some(cut) = s.how.with {
-            s.way = Way { spl, dir: s.at.unwrap_or(Vec3::Z).normalize_or(Vec3::Z), cut, late: 0.0, hidden: 0.0 };
-            s.heard = spl;
+            let through = self.shut.carried().map_or(UNHEARD, |db| spl + db);
+            s.way = Way { spl: through, dir: s.at.unwrap_or(Vec3::Z).normalize_or(Vec3::Z), cut, late: 0.0, hidden: 0.0 };
+            s.heard = through.max(if f.body.max(self.shut.floor()) > 0.0 { spl - 12.0 } else { UNHEARD });
             return;
         }
         s.way = match s.at {
             Some(at) => {
                 let (less, cut) = self.kept_from(s);
-                let w = self.veiled(at - self.here, way(at - self.here, spl, f.width, &self.air, around));
+                let w = self.veiled(at - self.here, way(at - self.here, spl, f.width, self.air_of(s), around));
                 Way { spl: w.spl - less, cut: w.cut.min(cut), ..w }
             }
-            None => Way { spl: if self.air.carries() { spl - 6.0 } else { UNHEARD }, dir: Vec3::Z, cut: 20_000.0, late: 0.0, hidden: 0.0 },
+            None => Way { spl: if self.air_of(s).carries() { spl - 6.0 } else { UNHEARD }, dir: Vec3::Z, cut: 20_000.0, late: 0.0, hidden: 0.0 },
         };
         s.heard = s.way.spl.max(if f.body > 0.0 { spl - 12.0 } else { UNHEARD });
     }
@@ -623,12 +624,13 @@ impl Hearing {
         }
         let to = at - self.here;
         let d = to.length().max(0.05);
-        let old = s.way.late * self.air.speed();
+        let goes = self.air_of(s).speed();
+        let old = s.way.late * goes;
         if s.way.hidden < 1.0 {
             s.way.dir = to / d;
         }
         s.way.spl += 20.0 * (old.max(0.3) / d.max(0.3)).log10();
-        s.way.late = d / self.air.speed();
+        s.way.late = d / goes;
         let f = self.own.row(s.k);
         s.heard = s.way.spl.max(if f.body > 0.0 { f.spl + s.db - 12.0 } else { UNHEARD });
     }
@@ -645,17 +647,19 @@ impl Hearing {
         let ear = if s.row.family == Family::Gate && !s.how.looped { self.ear.minding() } else { self.ear_for(s) };
         if s.how.with.is_some() {
             let gain = ear.gain(s.way.spl);
-            let body = if f.body > 0.0 { ear.gain(s.way.spl - 12.0) * f.body } else { 0.0 };
+            // (With little air round one, what its ship does comes through its floor.)
+            let body = ear.gain(f.spl + s.db - 12.0) * f.body.max(self.shut.floor());
             let wide = (0.5 * f.width / WITHIN).atan();
             let lfe = gain * f.low;
             return Placing { dir: s.way.dir, gain, body, cut: s.way.cut, wide, bloom: gain * f.bloom, lfe, own: true, as_is: s.row.as_is(), ..HERE };
         }
+        let air = self.air_of(s);
         let gain = if f.air > 0.0 { ear.gain(s.way.spl) * f.air } else { 0.0 };
         let body = if f.body > 0.0 { ear.gain(f.spl + s.db - 12.0) * f.body } else { 0.0 };
-        let echo = if f.air > 0.0 && self.air.carries() { ear.gain(s.way.spl + 6.0 * s.way.hidden) * f.echo * 0.5 } else { 0.0 };
+        let echo = if f.air > 0.0 && air.carries() { ear.gain(s.way.spl + 6.0 * s.way.hidden) * f.echo * 0.5 } else { 0.0 };
         // (How wide it looks from here, by where it is: at one's hand a thing of a metre is as wide as a gate from ten.)
-        let wide = if f.width > 0.0 { (0.5 * f.width / (s.way.late * self.air.speed()).max(0.3)).atan().min(1.2) } else { 0.0 };
-        let bloom = if f.bloom > 0.0 && f.air > 0.0 && self.air.carries() { ear.gain(s.way.spl) * f.bloom } else { 0.0 };
+        let wide = if f.width > 0.0 { (0.5 * f.width / (s.way.late * air.speed()).max(0.3)).atan().min(1.2) } else { 0.0 };
+        let bloom = if f.bloom > 0.0 && f.air > 0.0 && air.carries() { ear.gain(s.way.spl) * f.bloom } else { 0.0 };
         let (late, lfe, own) = (s.way.late.min(LATEST), gain * f.low, f.air <= 0.0);
         Placing { dir: s.way.dir, gain, body, cut: s.way.cut, late, wide, send: echo, bloom, lfe, own, as_is: s.row.as_is(), ..HERE }
     }

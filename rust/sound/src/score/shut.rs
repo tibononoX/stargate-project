@@ -2,6 +2,7 @@
 use super::{Hearing, Slot};
 use crate::beyond::THROUGH_WATER;
 use crate::echoes::{OPEN, Room};
+use crate::place::Air;
 use crate::table::Family;
 
 /// Shut in a cabin, what is outside is so much quieter, dB, and keeps its highs to so many Hz.
@@ -10,6 +11,11 @@ const THROUGH: f32 = 700.0;
 /// The same through a gate's water: the world gone but for what is loud. The gate's own hum is the water's: heard from behind it, by so much of that.
 const WATER_OUT: f32 = 34.0;
 const ITS_OWN: f32 = 0.4;
+/// In a room with less than so much of the Earth's air (by how it carries sound), what its ship does comes more and more through its floor: so much of it with none at all.
+const FLOOR_FROM: f32 = 0.5;
+const FLOOR: f32 = 0.35;
+/// What a room with no air keeps of what is outside, dB: all of it.
+const NOTHING: f32 = 120.0;
 /// The ear goes from one side of the water to the other in about so long, s.
 const CROSSES: f32 = 0.05;
 /// Behind the water nothing stands that would send a sound back: a soft dull breath of one, on every side.
@@ -22,8 +28,23 @@ pub(super) struct Shut {
     told: f32,
     water: f32,
     body: bool,
+    /// The air of the room the ear is in, if it has one of its own.
+    within: Option<Air>,
 }
 impl Shut {
+    /// How much louder its room's air carries a sound than the Earth's, dB; none: it carries none.
+    pub(super) fn carried(&self) -> Option<f32> {
+        self.within.map_or(Some(0.0), |a| a.carries().then(|| a.impedance_db()))
+    }
+    /// How much of what its ship does comes through the floor, for want of air.
+    pub(super) fn floor(&self) -> f32 {
+        let left = self.carried().map_or(0.0, |db| 10f32.powf(db / 10.0));
+        FLOOR * (1.0 - left / FLOOR_FROM).max(0.0)
+    }
+    /// What the room's own air keeps from it of what comes from outside, dB.
+    fn thinned(&self) -> f32 {
+        self.carried().map_or(NOTHING, |db| -db)
+    }
     pub(super) fn on(&mut self, dt: f32) {
         self.water += (self.told - self.water) * (dt / CROSSES).min(1.0);
         if (self.told - self.water).abs() < 1e-3 {
@@ -36,7 +57,8 @@ impl Shut {
     }
     /// How much quieter what is outside is by it, dB; the highs it lets in, Hz.
     pub(super) fn out(&self) -> (f32, f32) {
-        Shut::by(self.hull, self.water)
+        let (less, cut) = Shut::by(self.hull, self.water);
+        (less + self.thinned(), cut)
     }
     /// The place the ear is in that is not the world's own, if it is.
     pub(super) fn room(&self) -> Option<Room> {
@@ -47,6 +69,14 @@ impl Hearing {
     /// Shut in a cabin, 0 (in the open) to 1: what is outside is kept out, but what is one's own or with one (`with_one`).
     pub fn shut_in(&mut self, by: f32) {
         self.shut.hull = by.clamp(0.0, 1.0);
+    }
+    /// The ear is in a room whose air is its own, a ship's (none: in the world's): what is in it, one's steps and what the ship does, goes by that; what is outside by the world's, then by it.
+    pub fn in_air(&mut self, within: Option<Air>) {
+        self.shut.within = within;
+    }
+    /// The air a sound goes through: one's own body's, that round it; else the world's.
+    pub(super) fn air_of(&self, s: &Slot) -> &Air {
+        self.shut.within.as_ref().filter(|_| s.row.family == Family::Steps).unwrap_or(&self.air)
     }
     /// The ear is so far in the place behind a gate's water, 0 to 1; one's body is or not: what is on the other side of the water is all but gone.
     pub fn beyond(&mut self, ear: f32, body: bool) {
@@ -61,7 +91,10 @@ impl Hearing {
         let c = &self.shut;
         match s.row.family {
             Family::Steps => Shut::by(0.0, if c.body { 1.0 - c.water } else { c.water }),
-            Family::Gate => Shut::by(c.hull, ITS_OWN * c.water),
+            Family::Gate => {
+                let (less, cut) = Shut::by(c.hull, ITS_OWN * c.water);
+                (less + c.thinned(), cut)
+            }
             _ => c.out(),
         }
     }

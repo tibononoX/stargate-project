@@ -1,6 +1,7 @@
 //! What its player may set in a ship, and where it is on the map of its inside, seen from above (docs/rust-plan/16-flying-better/08-engineering.md): its lights by groups (
 //! `aboard::groups`), its hatch and its door, its headlight. Each ship's own file tells its own: the list, the map and what is kept read nothing else of it. In metres of the ship's own frame
 //! (port, up, nose), heights over its floor.
+use crate::airs::Airs;
 use crate::aboard::groups::{GROUPS, Lit, Night};
 use crate::ship::V3;
 
@@ -72,10 +73,17 @@ pub struct Plan {
     pub head_says: &'static str,
     /// What of it the map shows: from port to starboard and from its tail on, its least corner (across, along) and its greatest.
     pub spans: [[f64; 2]; 2],
+    /// Its rooms' air: its rooms as the wall between them parts them, the one fore of it first; its openings, its hatch, then its door, as `doors`; aft of so far along it one is out of it.
+    pub airs: Airs,
+    pub aft: f64,
     /// The groups its shaders have by names of their own: its cockpit's overhead and those aft of it, its side lamps' and its dashboard's.
     pub named: [usize; 4],
 }
 impl Plan {
+    /// Which of its rooms a place so far along it is in, for one who is aboard; none: out of it, on its ramp.
+    pub fn room_of(&self, along: f64) -> Option<usize> {
+        (along >= self.aft).then_some(if along > self.wall[0] { 0 } else { 1 })
+    }
     /// Those overhead ([cockpit, aft]) and its panels ([sides, dash]), of all its groups.
     pub fn told(&self, lit: &Lit) -> ([f64; 2], [f64; 2]) {
         let [a, b, c, d] = self.named.map(|k| lit[k]);
