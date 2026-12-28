@@ -5,6 +5,7 @@ use std::sync::mpsc::{Receiver, channel};
 
 use draw::bound::made;
 use draw::scene::Scene;
+use forms::person::made::Looks;
 use forms::person::model::{Model, Triangles, read_model};
 use sim::aboard::within::Held;
 use sim::foot::{Ground, Mover};
@@ -21,9 +22,12 @@ struct Made {
     motion: &'static [u8],
     manner: Manner,
     eyes: f64,
+    /// In the new body: whose looks, and how high its eyes are.
+    looks: Looks,
+    new_eyes: f64,
 }
-const HIM: Made = Made { model: include_bytes!("../../../web/src/assets/characters/man.pack"), motion: include_bytes!("../../../web/src/assets/characters/motion-man.pack"), manner: MAN, eyes: crate::walking::EYES };
-const HER: Made = Made { model: include_bytes!("../../../web/src/assets/characters/woman.pack"), motion: include_bytes!("../../../web/src/assets/characters/motion.pack"), manner: WOMAN, eyes: 1.57 };
+const HIM: Made = Made { model: include_bytes!("../../../web/src/assets/characters/man.pack"), motion: include_bytes!("../../../web/src/assets/characters/motion-man.pack"), manner: MAN, eyes: crate::walking::EYES, looks: forms::person::made::HIM, new_eyes: 1.712 };
+const HER: Made = Made { model: include_bytes!("../../../web/src/assets/characters/woman.pack"), motion: include_bytes!("../../../web/src/assets/characters/motion.pack"), manner: WOMAN, eyes: 1.57, looks: forms::person::made::HER, new_eyes: 1.598 };
 fn made_of(who: Figure) -> &'static Made {
     match who {
         Figure::Man => &HIM,
@@ -39,11 +43,11 @@ pub struct Reading {
     from: Receiver<Result<Personed, String>>,
 }
 impl Reading {
-    pub fn new(who: Figure) -> Reading {
+    pub fn new(who: Figure, new_body: bool) -> Reading {
         let (to, from) = channel();
         let read = move || {
             // (Nobody may wait for it any more: another was asked for since.)
-            let _ = to.send(Personed::new(who));
+            let _ = to.send(Personed::bodied(who, new_body));
         };
         // (A page has no thread for it: read at once.)
         #[cfg(target_arch = "wasm32")]
@@ -78,6 +82,8 @@ const FLAT: f64 = 0.002;
 
 pub struct Personed {
     pub who: Figure,
+    /// In the new body (`bodied`).
+    pub(crate) new_body: bool,
     model: Model,
     motion: Option<Motion>,
     walker: Option<Walker>,
@@ -100,14 +106,19 @@ impl Personed {
         }
     }
     pub fn new(who: Figure) -> Result<Personed, String> {
+        Personed::bodied(who, false)
+    }
+    /// In the new body (`forms::person::made`) in the place of the game's own, if asked (`--new-body`, `start::From`): off until the owner likes it (2026-12-28).
+    pub fn bodied(who: Figure, new_body: bool) -> Result<Personed, String> {
         let made = made_of(who);
-        let model = read_model(made.model)?;
+        let model = if new_body { forms::person::made::dressed(&made.looks, &read_model(made.model)?)? } else { read_model(made.model)? };
         let motion = forms::person::pack::unpacked(made.motion).and_then(|m| motion_of(&m));
-        Ok(Personed { who, model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()), held: None, skin: Vec::new(), stood: [None; 2], left: [None; 2] })
+        Ok(Personed { who, new_body, model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()), held: None, skin: Vec::new(), stood: [None; 2], left: [None; 2] })
     }
     /// How high its eyes are over its feet as it stands, m.
     pub fn eyes(&self) -> f64 {
-        made_of(self.who).eyes
+        let made = made_of(self.who);
+        if self.new_body { made.new_eyes } else { made.eyes }
     }
     /// How large it is, in the average man's size.
     pub fn size(&self) -> f64 {
@@ -301,18 +312,28 @@ mod tests {
     /// Whoever one plays, standing at ease: their eyes are as high over their feet as `Made` says, so the view on foot is from their own head.
     #[test]
     fn her_eyes_are_where_her_head_is() {
-        for who in [Figure::Man, Figure::Woman] {
-            let mut p = Personed::new(who).expect("the person");
+        for (who, new_body) in [(Figure::Man, false), (Figure::Woman, false), (Figure::Man, true), (Figure::Woman, true)] {
+            let mut p = Personed::bodied(who, new_body).expect("the person");
             let (m, level) = (Mover::standing([0.0; 3], 0.0), |_: f64, _: f64| 0.0);
             for _ in 0..90 {
                 p.walk(&m, &Ground { earth: &level, solids: &[], blocks: &[] }, 1.0 / 60.0);
             }
             let eyes = p.own_head(sim::bob::EYES).expect("a head")[1];
-            println!("{who:?}: {:.2} m tall, legs {:.3} of the average man's, eyes at {eyes:.3} m, told {:.3}", p.model.tall, p.size(), p.eyes());
+            println!("{who:?}, the new body {new_body}: {:.2} m tall, legs {:.3} of the average man's, eyes at {eyes:.3} m, told {:.3}", p.model.tall, p.size(), p.eyes());
             assert!((eyes - p.eyes()).abs() < 0.03, "{who:?}: {eyes}");
         }
     }
 
+    /// The new body is worn only when it is asked for.
+    #[test]
+    fn the_new_body_is_off_by_default() {
+        for who in [Figure::Man, Figure::Woman] {
+            let told = crate::told::Told::of(std::iter::empty()).expect("told nothing").from;
+            let w = crate::walking::Walking::of(who, told.new_body);
+            let [ours, new] = [Personed::new(who), Personed::bodied(who, true)].map(|p| p.expect("the person"));
+            assert!(!told.new_body && w.person.is_some_and(|p| p.model == ours.model && p.model != new.model));
+        }
+    }
     /// Another asked for while one plays: they come once read, stand where the other stood, their eyes as high as theirs are; asked for again, nobody new.
     #[test]
     fn another_person_comes_where_the_first_stood() {

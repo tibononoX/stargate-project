@@ -140,7 +140,7 @@ impl Tab for Models {
                 ticks(ui, "Its lights", &mut [("Lit", Some(&mut s.dhd_lit))], "Its dome, and a key in six.");
             }
             Model::Teltak => teltak(ui, s),
-            Model::Man | Model::Thing => {}
+            Model::Man | Model::Woman | Model::Thing => {}
         }
         if let Some(craft) = [(Model::Jumper, Craft::Jumper), (Model::Teltak, Craft::Teltak)].iter().find(|c| c.0 == s.model).map(|c| c.1) {
             self.counted.beat(craft, host.pool);

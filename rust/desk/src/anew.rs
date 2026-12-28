@@ -68,7 +68,7 @@ impl Flown {
     pub fn begun_as(&mut self, from: &From, card: &Card, scene: &mut Scene) {
         self.home = Home::new(self.which(), from);
         self.forgets(scene);
-        self.walking.anew_as(from.who);
+        self.walking.anew_as(from.who, from.new_body);
         // (By its gate first, its chart the gate's, as a run finds it.)
         self.stands_at_start();
         self.over.follow(&mut self.at);

@@ -4695,7 +4695,50 @@ fn skinned(p: vec4f) -> vec3f {
 }
 
 // Whoever walks, as the game lights the characters (lib/character/glPerson.ts): four even tones, creases, the sky's edge of light, glints.
+// The light on living skin: it goes round him softly, a little of it through him where it ends, and what is shut in is darker and warmer.
+fn skinLight_person(l: Falls_, n: vec3f, eye: vec3f, open_: f32) -> vec3f {
+  let all_: vec3f = l.ambient + l.direct;
+  let strong: f32 = clamp(dot(l.direct, vec3f(1.0)) / max(dot(all_, vec3f(1.0)), 1e-4) / 0.44, 0.0, 1.0);
+  let from_: vec3f = normalize(mix(vec3f(0.0, 1.0, 0.0) + 0.25 * vec3f(eye.x, 0.0, eye.z), l.to * 1.6, strong));
+  let dark: f32 = v_look_person.x;
+  let facing: f32 = dot(n, from_);
+  let lit: f32 = smoothstep(-0.3, 0.75, facing - 0.35 * dark) * mix(1.0, open_, strong);
+  let low: f32 = 0.76 - 0.14 * strong;
+  let dim: vec3f = mix(all_ * vec3f(low, low + 0.015, low + 0.06), l.ambient + l.ground * (0.5 - 0.5 * n.y), strong) * vec3f(1.1, 0.98, 0.92);
+  let through: f32 = strong * mix(1.0, open_, strong) * exp(-pow((facing + 0.02) / 0.3, 2.0));
+  let light: vec3f = mix(dim, all_ * 1.03, lit) + (all_ - dim) * vec3f(0.12, 0.03, 0.0) * through;
+  return light * pow(vec3f(1.0 - 0.72 * dark), vec3f(0.85, 1.1, 1.2));
+}
+fn skin_person(l: Falls_, n: vec3f, eye: vec3f, open_: f32) -> vec3f {
+  let own: vec3f = reflects(v_color);
+  let light: vec3f = skinLight_person(l, n, eye, open_);
+  let dark: f32 = v_look_person.x;
+  let edge: f32 = pow(1.0 - clamp(dot(n, eye), 0.0, 1.0), 3.0);
+  let sheen: f32 = pow(clamp(dot(n, normalize(l.to + eye)), 0.0, 1.0), 18.0) * open_ * (1.0 - dark);
+  return own * light * (1.0 + 0.22 * edge * (1.0 - dark)) + l.direct * 0.035 * sheen;
+}
+// An eye: its white, a ring round the iris, the iris lighter low down as light comes through it, the pupil; the lid's shade over it (`v_look_person.x`), one small light on it.
+fn eye_person(l: Falls_, n: vec3f, eye: vec3f, open_: f32, wide: f32) -> vec3f {
+  // (How far from its middle, 0.5 where the iris ends: tools/body.mjs, `eye`.)
+  let off: f32 = v_paint_person.w;
+  let soft: f32 = max(wide, 0.006);
+  let iris: f32 = 1.0 - smoothstep(0.5 - soft, 0.5 + soft, off);
+  let pupil: f32 = 1.0 - smoothstep(0.347 - soft, 0.347 + soft, off);
+  let ring: f32 = smoothstep(0.42, 0.5, off);
+  let coloured: vec3f = reflects(v_paint_person.xyz) * mix(1.25, 0.4, ring) * (1.0 - 0.94 * pupil);
+  let light: vec3f = skinLight_person(l, n, eye, open_);
+  let glint: f32 = smoothstep(0.985, 0.992, dot(n, normalize(normalize(vec3f(0.0, 0.8, 0.0) + eye * 0.9) + eye)));
+  return mix(reflects(v_color), coloured, iris) * light + (l.ambient + l.direct) * 0.5 * glint;
+}
 fn person_person(l: Falls_, n: vec3f, eye: vec3f, open_: f32) -> vec3f {
+  // (Two shines that say what is lit: living skin, and an eye; none of the game's own two figures has them: forms::person::made. What asks its neighbours comes first, for all.)
+  let cloth: vec3f = cloth_person(l, n, eye, open_);
+  let wide: f32 = fwidth(v_paint_person.w);
+  if (v_paint_person.w >= 0.5 && abs(v_look_person.y - 0.22) < 0.04) { return skin_person(l, n, eye, open_); }
+  if (abs(v_look_person.y - 0.4) < 0.04) { return eye_person(l, n, eye, open_, wide); }
+  return cloth;
+}
+fn cloth_person(l: Falls_, n: vec3f, eye: vec3f, open_: f32) -> vec3f {
   let all_: vec3f = l.ambient + l.direct;
   let own: vec3f = reflects(mix(v_paint_person.xyz, v_color, tone(v_paint_person.w - 0.5, 0.002)));
   let strong: f32 = clamp(dot(l.direct, vec3f(1.0)) / max(dot(all_, vec3f(1.0)), 1e-4) / 0.44, 0.0, 1.0);
