@@ -1,5 +1,5 @@
 //! Every ship there is, by its own ID (`sim::craft::ShipId`; the owner, 2026-12-28: "make the ships unique entities with an ID"): where each of them that is not on the world one is on was
-//! left, and where each last stood, kept from one run of the game to the next in a file beside the settings. Those on the world one is on are `berths.rs`'; one nothing is told of here
+//! left, and where each last stood, kept from one run of the game to the next in a file beside the settings (in a page, in the browser as they are). Those on the world one is on are `berths.rs`'; one nothing is told of here
 //! stands by its own gate, as it did at first.
 use std::path::{Path, PathBuf};
 
@@ -69,7 +69,7 @@ impl Fleet {
     /// Where they are kept from now on, and what is there.
     pub fn keeps(&mut self, root: &Path) {
         let file = root.join(FILE);
-        self.written = std::fs::read_to_string(&file).unwrap_or_default();
+        self.written = crate::files::text(&file).unwrap_or_default();
         self.all = read(&self.written).into_iter().map(|(w, l)| Known { id: l.id, away: Some((w, l)), stood: Some((w, l)) }).collect();
         self.file = Some(file);
     }
@@ -134,9 +134,14 @@ impl Fleet {
         if text == self.written {
             return;
         }
-        let new = file.with_extension("txt.new");
-        if let Err(e) = std::fs::write(&new, &text).and_then(|()| std::fs::rename(&new, file)) {
-            eprintln!("{}: {e}", file.display());
+        #[cfg(target_arch = "wasm32")]
+        crate::files::keep(file, &text);
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let new = file.with_extension("txt.new");
+            if let Err(e) = std::fs::write(&new, &text).and_then(|()| std::fs::rename(&new, file)) {
+                eprintln!("{}: {e}", file.display());
+            }
         }
         self.written = text;
     }
