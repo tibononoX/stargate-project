@@ -239,7 +239,7 @@ pub enum Shot {
     LampsFore,
     LampsSide,
     LampsDash,
-    /// What slides aside before its hatch comes out; its other door; the keys its pilot presses for its power; its screens, as they change.
+    /// Its landing gear, with what slides aside with it; its other door; the keys its pilot presses for its power; its screens, as they change.
     Slide,
     Door,
     Keys,
@@ -294,7 +294,7 @@ pub struct Does {
     pub pods: f32,
     pub ramp: f32,
     pub lamps: [bool; 4],
-    /// How fast what slides aside before its hatch goes, and its other door.
+    /// How fast its landing gear goes, with what slides aside with it, and its other door.
     pub slide: f32,
     pub door: f32,
     /// Down on the ground, its engine holding it no more.

@@ -44,7 +44,7 @@ pub static SPEC: Spec = Spec {
         lit: || lit::lit(&make_jumper(&SHAPE, 3)),
         posed: || {
             let ways = Ways::new();
-            Box::new(move |ramp, pods, to| {
+            Box::new(move |[ramp, pods, _], to| {
                 *to = lit::posed(&ways, ramp * ramp_down(STANDS), pods);
                 lit::PARTS
             })

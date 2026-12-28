@@ -58,12 +58,15 @@ impl crate::flown::Flown {
         near.then(|| boarding.to_use(self.looks_in()?)).flatten()
     }
     /// Whether its ramp waits to be asked for again before it goes down, off the ground; and what to warn of where its HUD does not (on foot, from
-    /// outside).
+    /// outside; from its seat too, of its hatch or its landing gear that stays where it is, but while its own screen says so).
     pub fn ramp_waits(&self) -> bool {
         self.boarding.as_ref().is_some_and(|b| b.waits())
     }
     pub fn ramp_warned(&self) -> Option<&'static str> {
-        let (p, b) = self.ship.as_ref().zip(self.boarding.as_ref()).filter(|_| self.chased.is_some() || !self.hud.up)?;
+        let (p, b) = self.ship.as_ref().zip(self.boarding.as_ref())?;
+        if self.hud.up && self.chased.is_none() {
+            return b.warns().filter(|_| self.hud.displays.deck_there() == 0.0);
+        }
         let [flying, airless, _] = b.confirms();
         b.warns().or_else(|| b.waits().then(|| if p.air_outside(self.over.under.sea()).is_some() { flying } else { airless }))
     }

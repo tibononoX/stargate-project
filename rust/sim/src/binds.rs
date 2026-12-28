@@ -139,8 +139,8 @@ pub const AXES: [&str; 8] = ["throttle", "strafe", "lift", "yaw", "pitch", "roll
 pub const VIEW: usize = 6;
 /// The jumper's buttons, in this order; then, from `DISPLAYS` on, its displays' at the controls (the owner, 2026-12-23: "Dont forget to add proper
 /// bindings for the new functions"): their key (tapped, or held for their ring), the ways in the one in hand, what is done there; each one by itself.
-pub const BUTTONS: [&str; 27] =
-    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside", "orbit", "on-land", "display-back", "tab-left", "tab-right", "avoids", "zoom-in", "zoom-out", "precision", "night-vision"];
+pub const BUTTONS: [&str; 28] =
+    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside", "orbit", "on-land", "display-back", "tab-left", "tab-right", "avoids", "zoom-in", "zoom-out", "precision", "night-vision", "landing-gear"];
 pub const ENGINE: usize = 0;
 pub const MODE: usize = 1;
 pub const REVERSE: usize = 2;
@@ -179,6 +179,8 @@ pub const ZOOM_OUT: usize = 24;
 pub const PRECISION: usize = 25;
 /// What the land's shape is drawn by in the dark, on or off (the owner, 2026-12-28: "should be a toggle option "night vision" for both ships, with its own bindable key").
 pub const NIGHT_VISION: usize = 26;
+/// Its landing gear in or out, in a ship whose gear goes in (the owner, 2026-12-28: "I would add a new binding: landing gear / Separate from wings fold").
+pub const GEAR: usize = 27;
 /// The binds: `ramp`, how long a key held takes to give all of its axis, s; `mouse`, how far the mouse as a stick goes, px, from the middle to all
 /// of its way; `recenter`, how soon it comes back to the middle by itself as it rests, s (0: never).
 #[derive(Clone, Debug, PartialEq)]
@@ -192,7 +194,7 @@ pub struct Binds {
 }
 impl Default for Binds {
     /// As they are until the player changes them: the owner's (W/S, A/D, Space/C, Q/E to roll, the mouse to yaw and pitch, U the power, X the
-    /// mode, T the lights, K the ramp, Y to leave a seat, Left Alt to look round, from the seat or round the jumper from outside; H the displays, the arrows and Enter in them, Page Up and Page Down what is under it nearer and farther, O the HUD from outside, L its marks on the land, B its throttle gentler in space); an Xbox controller's
+    /// mode, T the lights, K the ramp, Y to leave a seat, Left Alt to look round, from the seat or round the jumper from outside; H the displays, the arrows and Enter in them, Page Up and Page Down what is under it nearer and farther, O the HUD from outside, L its marks on the land, B its throttle gentler in space, N night vision, J its landing gear); an Xbox controller's
     /// left stick for its nose (pulled back, it goes up, as a plane's: the owner, 2026-12-26) and to roll, its right stick to yaw and to go up and down, its triggers back and forward, its bumpers aside (the owner, 2026-12-25), Y to leave a seat (and, on foot, to use things), X the displays, its cross, A and B in them, its right stick clicked for free view; with no display out its cross up the lights, down the ramp, right the engine.
     fn default() -> Binds {
         let key = |code: &str| Press::Key(Key::of(code));
@@ -240,6 +242,7 @@ impl Default for Binds {
                 vec![key("PageDown"), key("NumpadSubtract"), button(13)],
                 vec![key("KeyB")],
                 vec![key("KeyN")],
+                vec![key("KeyJ")],
             ],
             ramp: 0.3,
             mouse: 250.0,

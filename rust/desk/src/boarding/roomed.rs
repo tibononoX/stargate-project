@@ -1,4 +1,5 @@
 //! A ship whose rooms are told by its `craft::Rooms`, as one walks to it and aboard it: all of it read from there and from its model's solid (`sim::rooms`), nothing of any one ship here.
+use std::cell::RefCell;
 use std::sync::Arc;
 
 use forms::jumper::solid::Floor;
@@ -11,7 +12,7 @@ use sim::aboard::used::{ShipPart, Twice};
 use sim::aboard::{PARKED_LOOK, Spot};
 use sim::craft::{Craft, Rooms};
 use sim::foot::Solid;
-use sim::rooms::{Doors, Stands, floor, floors_in, in_hatch, looked, near_in, room, room_seen, within};
+use sim::rooms::{Doors, Stands, floor, floors_in, gear_must, in_hatch, looked, near_in, room, room_seen, within};
 use sim::ship::{Body, V3, Way};
 
 use super::{Inside, Looks, Post, Who};
@@ -32,8 +33,8 @@ pub struct Roomed {
     /// Its floors, its hatch's way in as far out as it was when they were laid.
     floors: Vec<Floor>,
     at: f64,
-    /// Its hatch asked for with its wings in its way: said a moment.
-    wings: Twice,
+    /// What of it was asked and cannot be, and why: said a moment.
+    kept: (Twice, &'static str),
     /// Its power, by the rule every ship's goes by, and how far its lamps have come up with it: without it none of them is lit (the owner, 2026-12-28).
     power: Power,
     lit: f64,
@@ -46,7 +47,10 @@ impl Roomed {
     fn with(craft: Craft, rooms: &'static Rooms, solid: Arc<HullSolid>) -> Roomed {
         let (doors, mut floors) = (Doors::default(), Vec::new());
         floors_in(&mut floors, craft, &solid, &doors);
-        Roomed { craft, rooms, solid, doors, floors, at: 0.0, wings: Twice::default(), power: Power::default(), lit: 0.0 }
+        Roomed { craft, rooms, solid, doors, floors, at: 0.0, kept: (Twice::default(), ""), power: Power::default(), lit: 0.0 }
+    }
+    fn keeps(&mut self, why: &'static str) {
+        self.kept = (Twice::default().asked(true, true).0, why);
     }
     fn stands(&self, parked: &Parked) -> Stands {
         Stands { craft: self.craft, parked: *parked }
@@ -59,10 +63,12 @@ impl Inside for Roomed {
     fn confirms(&self) -> [&'static str; 3] {
         ["In flight. Press again to open the hatch", "No air outside. Press again to open the hatch", "Confirm: open the hatch"]
     }
-    fn beat(&mut self, b: &Body, who: &Who, _: &mut dyn FnMut(f64, f64) -> f64, dt: f64) {
+    fn beat(&mut self, b: &Body, who: &Who, ground: &mut dyn FnMut(f64, f64) -> f64, dt: f64) {
         let met = in_hatch(&self.doors, &Stands::of(b), who.feet);
-        self.doors.beat(self.rooms, dt, (met, !b.touching));
-        self.wings = self.wings.beat(true, dt);
+        let ground = RefCell::new(ground);
+        let must = gear_must(b, || b.height_over(&|x, z| ground.borrow_mut()(x, z)), self.rooms.gear.0[0]);
+        self.doors.beat(self.rooms, dt, (met, !b.touching), must);
+        self.kept.0 = self.kept.0.beat(true, dt);
         self.power = self.power.beat((who.flies, b.on), who.set.power, dt);
         self.lit = if self.power.on { (self.lit + dt / COMES).min(1.0) } else { (self.lit - dt / GOES).max(0.0) };
         let at = self.doors.open()[0];
@@ -81,8 +87,8 @@ impl Inside for Roomed {
         (self.doors.ways()[1], [false; 4])
     }
     fn others_heard(&self) -> [Way; 2] {
-        let [slides, _, door] = self.doors.ways();
-        [slides, door]
+        let [gear, _, door] = self.doors.ways();
+        [gear, door]
     }
     fn looked(&self, (p, eye, way): Looks, reach: f64) -> Option<(ShipPart, f64)> {
         looked(&self.solid, &self.doors, &self.stands(&p), (eye, way), reach)
@@ -102,12 +108,20 @@ impl Inside for Roomed {
     fn ramp(&mut self, b: &Body) {
         let wings = b.pods.at.max(if b.flies { 1.0 } else { 0.0 });
         if self.doors.open()[0] == 0.0 && wings > 0.0 {
-            self.wings = Twice::default().asked(true, true).0;
+            self.keeps("Wings out: the hatch stays shut");
         }
         self.doors.hatch(!b.touching, wings);
     }
     fn door(&mut self) {
         self.doors.door();
+    }
+    fn gear(&mut self) {
+        if let Some(why) = self.doors.gear() {
+            self.keeps(why);
+        }
+    }
+    fn gear_goes(&self) -> Option<[f64; 2]> {
+        Some(self.doors.gear_goes())
     }
     fn hood(&mut self) {
         self.doors.hood();
@@ -116,7 +130,7 @@ impl Inside for Roomed {
         self.doors.waits()
     }
     fn warns(&self) -> Option<&'static str> {
-        self.wings.waits().then_some("Wings out: the hatch stays shut")
+        self.kept.0.waits().then_some(self.kept.1)
     }
     fn clears_pods(&self) -> bool {
         self.doors.is_shut()
@@ -129,7 +143,7 @@ impl Inside for Roomed {
     }
     fn look(&self, b: &Body) -> Look {
         let ([hatch, door], hood) = (self.doors.open(), self.doors.goes(ShipPart::Hood)[0]);
-        Look { drive: b.drive, turn: hatch, pods: b.pods.at, door: hatch, weapons: door, slid: self.doors.way_in()[0], hood, ..PARKED_LOOK }
+        Look { drive: b.drive, turn: hatch, pods: b.pods.at, door: hatch, weapons: door, gear: self.doors.way_in()[0], hood, ..PARKED_LOOK }
     }
     fn lamps(&self) -> [Lit; 2] {
         // (Up with its power, gently; asked for lit as soon as that is on.)

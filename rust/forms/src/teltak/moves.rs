@@ -1,6 +1,6 @@
 //! What of the Tel'tak moves, and where it is once it has. To land: its wings slide in, each one's fore half straight aft into its aft one, then both up into the hull together (the
-//! owner, 2026-12-27: they do not fold; how, and how long: their recording of the show of 2026-12-28); then its skids come down and its keel draws up, that it may stand low on them. By itself
-//! (the owner, 2026-12-28: "wings, sliding part and hatch separate"), on both its sides ("actually, both sides do slide back"): its sliding part, two panels before the wing that go aft, one
+//! owner, 2026-12-27: they do not fold; how, and how long: their recording of the show of 2026-12-28). By itself (the owner, 2026-12-28: "landing gear / Separate from wings fold"), its landing
+//! gear: its skids come down and its keel draws up, that it may stand low on them; then, on both its sides ("actually, both sides do slide back"), two panels before the wing go aft, one
 //! in behind the other, under the rear shell on their rails, the little wing on the upper one's outer corner with it ("actually fixed"). By itself too, to starboard, once those are out of its way: the hatch's
 //! housing slides out of the bay they left, whole, as big out as in, then its leaves go into its walls. Inside: the hold's door; the hood of the cockpit's console, on its pins (`hood`).
 use super::hatch::{DRAWS, SLIDES, leaf_at};
@@ -93,18 +93,19 @@ const TONGUE: Slides = Slides {
 };
 const PANELS: [[f64; 2]; 2] = [[0.069, 1.0], [0.0, 0.623]];
 /// How far its skids go up into the hull, and out, clear of the wall they slide along.
-const SKID: V3 = [0.0524, 0.326, 0.0];
-/// How long its wings and its skids take, s, and how much of that to get under way and to come to rest; its sliding part; its hatch, its housing then its leaves; the hold's
-/// door; its console's hood.
+const SKID: V3 = [0.0524, 0.336, 0.0];
+/// How long its wings take, s, and how much of that to get under way and to come to rest; its landing gear, its skids, then the panels of both its sides; its hatch, its housing then its leaves; the
+/// hold's door; its console's hood.
 pub const WINGS: [f64; 2] = [4.7, 0.6];
-pub const SLIDE: [f64; 2] = [1.6, 0.4];
+pub const GEAR: [f64; 2] = [2.6, 0.4];
 pub const HATCH: [f64; 2] = [3.6, 0.3];
 pub const DOOR: [f64; 2] = [1.1, 0.25];
 pub const HOOD: [f64; 2] = [0.9, 0.3];
-/// The shares of that its wings slide in (the aft half, the fore one, that is the first to go), its skids come down; the share of its hatch's its housing comes out in; of
-/// what is left of it, those its leaves go in (those of the top and the bottom, the sides).
+/// The shares of that its wings slide in (the aft half, the fore one, that is the first to go); of its gear's, those its skids come down in, and its panels go aft (these pass over them: they are
+/// down by then); the share of its hatch's its housing comes out in; of what is left of it, those its leaves go in (those of the top and the bottom, the sides).
 const WING: [[f64; 2]; 2] = [[0.422, 1.0], [0.0, 0.736]];
-const STAND: [f64; 2] = [0.678, 1.0];
+const STAND: [f64; 2] = [0.0, 0.5];
+pub const ASIDE: [f64; 2] = [0.36, 1.0];
 pub const COME: f64 = 1.0 / 3.0;
 const DRAWN: [[f64; 2]; 2] = [[0.0, 0.48], [0.50, 1.0]];
 /// How far its hold's door's leaves go: the upper one up, the lower ones aside, in the unit.
@@ -157,20 +158,21 @@ fn part([a, b]: [f64; 2], at: f64) -> f64 {
 pub fn parted(hatch: f64) -> f64 {
     ((hatch - COME) / (1.0 - COME)).clamp(0.0, 1.0)
 }
-/// Where its sliding part and its hatch are to go, asked aft and open or not, from where they are: its hatch comes out once that is all the way aft, and is in, its housing
-/// too, before it slides back. (Its wings wait for neither.)
-pub fn goes([aft, open]: [bool; 2], [slid, hatch]: [f64; 2]) -> [f64; 2] {
+/// Where its landing gear and its hatch are to go, asked out and open or not, from where they are: its hatch comes out once its panels are all the way aft, and is in, its housing
+/// too, before they slide back. (Its wings wait for neither.)
+pub fn goes([out, open]: [bool; 2], [gear, hatch]: [f64; 2]) -> [f64; 2] {
     let one = |on: bool| if on { 1.0 } else { 0.0 };
-    [one(aft || hatch > 0.0), one(aft && open && slid >= 1.0)]
+    [one(out || hatch > 0.0), one(out && open && gear >= 1.0)]
 }
-/// Where a part is: its wings so much of the way out (0 landed, 1 as it flies), its sliding part so far aft (0 it shuts the bay), its hatch so far open, its hold's door so far, its
-/// console's hood so far.
-pub fn place_of(what: Moves, [wings, aft, hatch, door, hood]: [f64; 5]) -> Place {
+/// Where a part is: its wings so much of the way out (0 landed, 1 as it flies), its landing gear so far out (0 its skids are up and its panels shut its bays), its hatch so far open, its hold's door
+/// so far, its console's hood so far.
+pub fn place_of(what: Moves, [wings, gear, hatch, door, hood]: [f64; 5]) -> Place {
     let landed = 1.0 - wings;
-    let ([wing, fore], down) = (WING.map(|w| part(w, landed)), part(STAND, landed));
+    let ([wing, fore], down) = (WING.map(|w| part(w, landed)), part(STAND, gear));
+    let aft = ((gear - ASIDE[0]) / (ASIDE[1] - ASIDE[0])).clamp(0.0, 1.0);
     let on = |side: f64, port: Place| if side > 0.0 { port } else { across(&port) };
     // (In, until they are out of its way.)
-    let hatch = if aft < 1.0 { 0.0 } else { hatch };
+    let hatch = if gear < 1.0 { 0.0 } else { hatch };
     let left = SLIDES * (1.0 - part([0.0, COME], hatch));
     let frame = along([left, 0.0, 0.0]);
     match what {

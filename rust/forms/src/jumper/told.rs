@@ -154,7 +154,7 @@ impl Room {
             self.pass(pass, Part::Weapon(k), sink);
         }
         for (k, m) in ship.moved.iter().enumerate() {
-            self.tell("u_place", &matrix(&place_of(m.what, [look.pods, look.slid, look.door, look.weapons, look.hood])));
+            self.tell("u_place", &matrix(&place_of(m.what, [look.pods, look.gear, look.door, look.weapons, look.hood])));
             self.pass(pass, Part::Moved(k), sink);
         }
         self.tell("u_place", &here);
@@ -169,7 +169,7 @@ impl Room {
         let way = [own[0] / l, own[1] / l, own[2] / l];
         // (Its picture from the sun by its way rounded, the same till that moves.)
         let steady = steady_way(way);
-        let key = [made as f64, steady[0], steady[1], steady[2], look.turn, look.pods, look.door, look.weapons, look.slid, look.hood];
+        let key = [made as f64, steady[0], steady[1], steady[2], look.turn, look.pods, look.door, look.weapons, look.gear, look.hood];
         // (The same as the last time while its picture from the sun is: `sun_view` makes a surface, which asks for memory.)
         let light = match self.world {
             Some(w) if self.sun.map(|k| k.map(f64::to_bits)) == Some(key.map(f64::to_bits)) => w.light,

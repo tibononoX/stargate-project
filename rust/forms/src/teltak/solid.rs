@@ -1,6 +1,6 @@
 //! The Tel'tak as one who walks meets it, landed (docs/TELTAK_PLAN.md, T5): worked out from its own triangles as the jumper is (`jumper::solid`), in its own frame, m. What
 //! never moves, in columns (a camera's way through it) and in boxes one bumps into; what one stands on, its rooms' floors at their own height, the top of whatever has room
-//! over it; its sliding part, its hatch, housing and leaves, and its hold's door's at so many steps of their way. All of it kept by the metre it
+//! over it; the panels its landing gear slides aft, its hatch, housing and leaves, and its hold's door's at so many steps of their way. All of it kept by the metre it
 //! is in: a hull this big is tens of thousands of boxes, one by it meets some hundreds. And its hull as posts, coarsely, for what flies by. Pure.
 use super::bulkhead;
 use super::hatch::{MIDDLE, OUT, WITHIN};
@@ -21,15 +21,19 @@ const TALL: f64 = 1.84;
 const CLEARS: f64 = 0.1;
 /// How much narrower he is than his round from so high over his feet up, either side, m: his head; his arms, that give way over a ledge. As much nearer he goes to a wall that leans in, as its cockpit's
 /// do by its console (his whole round all the way up left him 6 cm to spare there).
-const NARROWER: [[f64; 2]; 2] = [[1.5, 0.13], [0.95, 0.08]];
+const NARROWER: [[f64; 2]; 2] = [[1.5, 0.16], [0.95, 0.10]];
+/// And his hips and his legs, by what stands on the floor no higher than this, m.
+const HIPS: [f64; 2] = [0.95, 0.05];
+/// Who stands so near a step, m, is over the floor beside it too: what hangs there clears his head as he stands on the higher one.
+const BESIDE: f64 = 0.28;
 /// What lies within so much over its floor is the floor's, m.
 const ON_FLOOR: f64 = 0.12;
 /// A floor is told in pieces no longer than this along the ship, each as wide as the room is there, in the unit.
 const PIECE: f64 = 0.3;
 /// How many steps its hatch and its hold's door are told at, from shut to open: its housing comes out no more than 17 cm between two.
 pub const STAGES: usize = 24;
-/// And its sliding part, that goes along the hull it is of: some 40 cm between two.
-pub const SLIDES: usize = 8;
+/// And its landing gear's panels, that go along the hull they are of: some 40 cm between two.
+pub const SLIDES: usize = 12;
 /// How far apart its posts stand, and how wide each is, m.
 const APART: f64 = 1.6;
 const POST: f64 = 1.0;
@@ -127,7 +131,7 @@ pub struct HullSolid {
     /// Its hatch, housing and leaves, and its hold's door's leaves, shut first, open last.
     pub hatch: Vec<Vec<Solid>>,
     pub door: Vec<Vec<Solid>>,
-    /// Its sliding part, shut first, aft last.
+    /// The panels of its landing gear, that in first, out last.
     pub slides: Vec<Spread<Solid>>,
     /// Its hull as posts: where each stands, x and z, how high its top is, how wide it is.
     pub posts: Vec<([f64; 2], f64, f64)>,
@@ -193,7 +197,10 @@ fn hangs(at: [f64; 2], [from, to]: [f64; 2]) -> [f64; 2] {
     match floor_in(at) {
         Some(fl) if from > fl + STEPS && from < fl + TALL => [fl, to],
         // (Rounded out after, it still does.)
-        Some(fl) if from >= fl + TALL => [from.max(fl + TALL + CLEARS + ROUND), to.max(fl + TALL + CLEARS + ROUND)],
+        Some(fl) if from >= fl + TALL => {
+            let clear = [-BESIDE, BESIDE].iter().filter_map(|d| floor_in([at[0], at[1] + d])).fold(fl, f64::max) + TALL + CLEARS + ROUND;
+            [from.max(clear), to.max(clear)]
+        }
         _ => [from, to],
     }
 }
@@ -202,6 +209,12 @@ fn gives_way(c: &Cells, at: [f64; 2], from: f64) -> bool {
     let Some(fl) = floor_in(at) else { return false };
     let Some([_, less]) = NARROWER.into_iter().find(|[high, _]| from >= fl + high && from < fl + TALL) else { return false };
     !c.runs_at(at[0] - less.copysign(at[0]), at[1]).chunks_exact(2).any(|r| (fl + STEPS..fl + TALL).contains(&f64::from(r[0])))
+}
+/// Whether what stands there, low, ends so near to a side that his hips, narrower than his round, pass over its edge: nothing stands as much farther out, and it goes on inward (a thin one stops him).
+fn by_its_side(c: &Cells, [x, z]: [f64; 2]) -> bool {
+    let stands = |x: f64| floor_in([x, z]).is_none_or(|fl| c.runs_at(x, z).chunks_exact(2).any(|r| f64::from(r[1]) > fl + STEPS && f64::from(r[0]) < fl + TALL));
+    let by = HIPS[1].copysign(x);
+    !stands(x + by) && stands(x - by)
 }
 /// The boxes of some of its parts, each so far on its way (`place_of`).
 fn leaves(j: &Jumper, of: impl Fn(Moves) -> bool, ways: [f64; 5]) -> Vec<Solid> {
@@ -230,12 +243,19 @@ fn posts(c: &Cells) -> Vec<([f64; 2], f64, f64)> {
 pub fn solid_of(j: &Jumper) -> HullSolid {
     let hatch = |m: Moves| matches!(m, Moves::Frame | Moves::Sleeve | Moves::Leaf(_));
     let slides = |m: Moves| matches!(m, Moves::Panel(_) | Moves::Tongue(_));
-    // (Its console's hood is over that, where nobody stands: it is in no one's way, shut or open.)
+    // (On its landing gear, as it is met on foot. Its console's hood is over that, where nobody stands: it is in no one's way, shut or open.)
     let still = |m: Moves| !hatch(m) && !slides(m) && !matches!(m, Moves::Door(_) | Moves::Hood);
     let mut data: Vec<f32> = [&j.outside, &j.fore, &j.glass].into_iter().flatten().copied().collect();
-    data.extend(j.moved.iter().filter(|m| still(m.what)).flat_map(|m| moved(&m.data, &place_of(m.what, [0.0; 5]))));
+    data.extend(j.moved.iter().filter(|m| still(m.what)).flat_map(|m| moved(&m.data, &place_of(m.what, [0.0, 1.0, 0.0, 0.0, 0.0]))));
     let cells = cells_of(&data, [f64::NEG_INFINITY, f64::INFINITY]);
     let fixed = Spread::of(boxes_told(&cells, ROUND, |at, run| {
+        // (A thing no higher over its floor than a step is stepped onto, by its top, wherever the columns cut it: its deck's edge stopped who came up to it.)
+        if let Some(fl) = floor_in(at).filter(|fl| run[1] <= fl + STEPS) {
+            return (run[0] < fl).then(|| [run[0], run[1].min(fl)]);
+        }
+        if floor_in(at).is_some_and(|fl| run[1] <= fl + HIPS[0]) && by_its_side(&cells, at) {
+            return None;
+        }
         let over = floor_in(at).filter(|_| gives_way(&cells, at, run[0])).map(|fl| fl + TALL);
         Some(hangs(at, over.map_or(run, |low| [low, run[1].max(low)])))
     }));
@@ -250,7 +270,7 @@ pub fn solid_of(j: &Jumper) -> HullSolid {
 pub fn stage(open: f64, steps: usize) -> usize {
     (open.clamp(0.0, 1.0) * steps as f64).floor() as usize
 }
-/// Where its hatch is looked at, its sliding part so far aft and it so far open: its leaves, or the side they are behind; and its hold's door, the panel by it too: a box of its own frame each,
+/// Where its hatch is looked at, its landing gear so far out and it so far open: its leaves, or the side they are behind; and its hold's door, the panel by it too: a box of its own frame each,
 /// least corner and greatest.
 pub fn used([aft, open]: [f64; 2]) -> [[[f64; 3]; 2]; 2] {
     let (hatch, door) = ([WITHIN[1][0], WITHIN[0][1]], bulkhead::DOOR);

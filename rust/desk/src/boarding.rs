@@ -52,7 +52,7 @@ pub trait Inside: Send {
     fn sounds(&self) -> (Way, [bool; 4]) {
         Default::default()
     }
-    /// More of it: what slides aside before its hatch comes out, its other door.
+    /// More of it: its landing gear, with what slides aside with it; its other door.
     fn others_heard(&self) -> [Way; 2] {
         Default::default()
     }
@@ -68,10 +68,15 @@ pub trait Inside: Send {
     fn door(&mut self);
     /// The hood over what it is started by, where it has one, sent the other way.
     fn hood(&mut self) {}
+    /// Its landing gear, where it has one that goes in: sent the other way, or `warns` of why not; how far out it is and where it goes.
+    fn gear(&mut self) {}
+    fn gear_goes(&self) -> Option<[f64; 2]> {
+        None
+    }
     fn waits(&self) -> bool;
     /// What it says meanwhile: in the air, where there is none, and what asking again does.
     fn confirms(&self) -> [&'static str; 3];
-    /// What keeps its hatch from opening, just asked for it.
+    /// What keeps its hatch from opening, or its landing gear where it is, just asked for it.
     fn warns(&self) -> Option<&'static str> {
         None
     }
@@ -334,5 +339,55 @@ mod tests {
         assert!(!g.clears_pods());
         on(&mut g, &b, 6.0);
         assert!(g.clears_pods());
+    }
+    /// The Tel'tak's landing gear: out as it stands, whatever is asked; hovering, where its player has it, its hatch opening once it is out and shut before it goes in; in as it flies, out again by
+    /// itself as it hovers after; out by itself near the ground, or coming down on it. The jumper has none.
+    #[test]
+    fn its_landing_gear_is_out_where_it_has_to_be() {
+        let stood = Body::parked_as(Craft::Teltak, [0.0, 10.0, 0.0], 0.0);
+        let (mut g, mut b) = (Boarding::from(Craft::Teltak), stood);
+        // (The ground 40 m under it, or so high.)
+        let on = |g: &mut Boarding, b: &Body, ground: f64, s: f64| (0..(s * 120.0) as usize).for_each(|_| g.beat(b, &Who::NOBODY, &mut |_, _| ground, 1.0 / 120.0));
+        let lowest = stood.height_over(&|_, _| 0.0);
+        let at = |g: &Boarding| g.gear_goes().expect("it has one");
+        assert_eq!(at(&g), [1.0, 1.0]);
+        g.gear();
+        on(&mut g, &b, lowest, 1.0);
+        assert!(at(&g) == [1.0, 1.0] && g.warns().is_some(), "it stands on it");
+        b.touching = false;
+        on(&mut g, &b, lowest - 40.0, 5.0);
+        assert!(at(&g) == [1.0, 1.0] && g.warns().is_none(), "taken off");
+        g.gear();
+        on(&mut g, &b, lowest - 40.0, 3.0);
+        assert_eq!((at(&g), g.look(&b).gear), ([0.0, 0.0], 0.0), "asked in");
+        (0..2).for_each(|_| g.ramp(&b));
+        on(&mut g, &b, lowest - 40.0, 1.0);
+        assert!(at(&g)[1] == 1.0 && g.goes()[0] == [0.0, 1.0], "its hatch asked for: that first");
+        on(&mut g, &b, lowest - 40.0, 6.0);
+        assert_eq!(g.goes()[0], [1.0, 1.0]);
+        g.gear();
+        on(&mut g, &b, lowest - 40.0, 1.0);
+        assert!(at(&g)[0] == 1.0 && g.goes()[0][0] < 1.0, "asked in: its hatch first");
+        on(&mut g, &b, lowest - 40.0, 6.0);
+        assert_eq!((at(&g)[0], g.goes()[0][0]), (0.0, 0.0));
+        on(&mut g, &b, lowest - 0.5, 0.1);
+        assert_eq!(at(&g)[1], 1.0, "near the ground");
+        on(&mut g, &b, lowest - 40.0, 4.0);
+        assert_eq!(at(&g), [1.0, 1.0], "and it stays out");
+        g.gear();
+        on(&mut g, &b, lowest - 40.0, 3.0);
+        b.v[1] = -5.0;
+        on(&mut g, &b, lowest - 40.0, 0.1);
+        assert_eq!(at(&g)[1], 0.0, "coming down from high");
+        on(&mut g, &b, lowest - 15.0, 0.1);
+        assert_eq!(at(&g)[1], 1.0, "coming down on it");
+        (b.v[1], b.flies) = (0.0, true);
+        on(&mut g, &b, lowest - 40.0, 3.0);
+        g.gear();
+        assert!(at(&g) == [0.0, 0.0] && g.warns().is_some(), "in flight");
+        b.flies = false;
+        on(&mut g, &b, lowest - 40.0, 3.0);
+        assert_eq!(at(&g), [1.0, 1.0], "hovering again");
+        assert!(Boarding::from(Craft::Jumper).gear_goes().is_none());
     }
 }

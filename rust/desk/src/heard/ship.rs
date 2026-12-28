@@ -58,7 +58,7 @@ impl super::Heard {
         let turn = sim::ship::matrix_of(b.q);
         let along = |v: [f64; 3]| forms::jumper::told::out_of_ship(&Parked { at: [0.0; 3], turn }, v);
         let (ramp, lamps) = f.boarding.as_ref().map_or((sim::ship::Way::default(), [false; 4]), |b| b.sounds());
-        let [slides, door] = f.boarding.as_ref().map_or([sim::ship::Way::default(); 2], |b| b.others_heard());
+        let [gear, door] = f.boarding.as_ref().map_or([sim::ship::Way::default(); 2], |b| b.others_heard());
         // (In orbit mode what it goes by is no work of its engines'.)
         let works = if p.flying.orbits { 0.0 } else { (base::sums::length(b.v) / HOVERS).min(1.0) };
         let moves = if b.on && !b.flies && !b.touching { ALOFT + (1.0 - ALOFT) * works } else { 0.0 };
@@ -79,7 +79,7 @@ impl super::Heard {
         self.jumper.does(
             &mut self.aloud.hearing,
             &j,
-            Does { on: b.on, pods: b.pods.speed as f32, ramp: ramp.speed as f32, lamps, slide: slides.speed as f32, door: door.speed as f32, down: self.down.0 },
+            Does { on: b.on, pods: b.pods.speed as f32, ramp: ramp.speed as f32, lamps, slide: gear.speed as f32, door: door.speed as f32, down: self.down.0 },
         );
         if core::mem::replace(&mut self.changes, feels.changes) != feels.changes && b.on && f.seated {
             let hz = match feels.mode {
@@ -97,12 +97,12 @@ impl super::Heard {
 mod tests {
     use super::*;
 
-    /// Its hatch, what slides aside before it, its wings: each is heard as long as it goes.
+    /// Its hatch, its landing gear, its wings: each is heard as long as it goes.
     #[test]
     fn the_teltak_is_heard_as_long_as_it_moves() {
-        use forms::teltak::moves::{HATCH, SLIDE, WINGS};
+        use forms::teltak::moves::{GEAR, HATCH, WINGS};
         let clips = sound::clips::Clips::default().made();
-        for (name, [long, _]) in [("ramp", HATCH), ("slide", SLIDE), ("pods out", WINGS), ("pods in", WINGS)] {
+        for (name, [long, _]) in [("ramp", HATCH), ("slide", GEAR), ("pods out", WINGS), ("pods in", WINGS)] {
             let k = clips.find(&format!("{} 0", heard_as(Craft::Teltak).recording(name))).expect(name);
             assert!((f64::from(clips.seconds(k)) - long).abs() < 0.05, "{name}: {} s, {long} to go", clips.seconds(k));
         }

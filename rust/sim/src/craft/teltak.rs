@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 use forms::jumper::V3;
 use forms::teltak::bulkhead::{AT, LEAVES};
 use forms::teltak::{hood, lit, panel};
-use forms::teltak::moves::{DOOR, HATCH, HOOD, SLIDE, WINGS, goes};
+use forms::teltak::moves::{DOOR, GEAR, HATCH, HOOD, WINGS, goes};
 use forms::teltak::room::{AFT, FLOOR, UP};
 use forms::teltak::shape::{GROUND, SCALE, placed};
 use forms::teltak::solid::{floor_in, room_at, sill, solid_of, used};
@@ -94,8 +94,8 @@ pub static SPEC: Spec = Spec {
     little: Little {
         lit: lit::lit,
         posed: || {
-            Box::new(|hatch, wings, to| {
-                to[..lit::PARTS].copy_from_slice(&lit::posed(hatch, wings));
+            Box::new(|ways, to| {
+                to[..lit::PARTS].copy_from_slice(&lit::posed(ways));
                 lit::PARTS
             })
         },
@@ -124,7 +124,7 @@ pub static SPEC: Spec = Spec {
         panels: panel::spots,
         seen,
         doors: [Door { name: "hatch", time: HATCH, says: ["Open the hatch", "Shut the hatch"] }, Door { name: "hold door", time: DOOR, says: ["Open the door", "Shut the door"] }],
-        slide: (SLIDE, goes),
+        gear: (GEAR, goes),
         lamps: 1.0,
         // (The owner, 2026-12-28: "power up will be possible by opening it and clicking it".)
         start: Some(Start { hood: Door { name: "hood", time: HOOD, says: ["Open the hood", "Shut the hood"] }, name: "green ball", says: ["Power up", "Power down"], used: hood::used }),

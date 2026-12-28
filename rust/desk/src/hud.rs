@@ -274,6 +274,7 @@ impl crate::flown::Flown {
         }
         self.hud.options_told();
         self.switched(asked.acts().any(|a| a == Act::Key(true)));
+        self.geared(asked.acts().filter(|a| *a == Act::Gear).count());
         // (Left for a walk in it, its engine on, it stays lit at its place: the owner, 2026-12-28. Nobody's keys are its own then.)
         let (pilots, aboard) = (self.pilots(), self.seated || self.walking.is_aboard());
         let shown = !self.bare && aboard && self.walking.map.is_none() && if outside { pilots && self.hud.outside.on } else { true };

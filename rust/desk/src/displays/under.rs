@@ -546,7 +546,7 @@ fn flight(
     let ship = |small: &mut Small, d: f64, c: V3, big: f64| {
         let [x, z] = a.on(d);
         let m = turns::all([turns::moved(put(x, way(d), z)), lying, turns::scaled(big)]);
-        small.ship(&view, &m, &Ship { ramp: 0.0, pods: 1.0, colours: [c, light(WHITE), c, c], lines: 0.0, formed: form });
+        small.ship(&view, &m, &Ship { ramp: 0.0, pods: 1.0, gear: 0.0, colours: [c, light(WHITE), c, c], lines: 0.0, formed: form });
     };
     ship(small, 0.0, light(GOLD), 0.028);
     // (No farther along its way than the land shown goes.)

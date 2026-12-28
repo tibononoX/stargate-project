@@ -203,7 +203,7 @@ mod tests {
                 body: &body,
                 high: None,
                 throttle: 0.0,
-                parts: super::super::ship::Parts { engine: true, lights: false, ramp: [ramp, ramp], waits: false },
+                parts: super::super::ship::Parts { engine: true, lights: false, ramp: [ramp, ramp], waits: false, gear: 0.0 },
                 air: None,
                 day: true,
                 meets,

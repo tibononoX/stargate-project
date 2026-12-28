@@ -65,10 +65,10 @@ impl Tab for Models {
             },
             Part {
                 name: "The Tel'tak",
-                does: "Its wings out, it flies; set down, they slide up into it, the fore half into the aft one, and it stands on its skids, which draw up into it as it flies. To starboard, the part of its side before its hatch slides aft by itself; the hatch comes out once that is out of its way, then its leaves part, and it is in again before that slides back. Inside, its hold has a door. In the game it stands by the gate, on its skids.",
+                does: "Its wings out, it flies; set down, they slide up into it, the fore half into the aft one. Its landing gear out, its skids come down, then the panels of both its sides slide aft; its hatch comes out to starboard once they are out of its way, then its leaves part, and it is in again before they slide back. Inside, its hold has a door. In the game it stands by the gate, on its skids.",
             },
             Part { name: "Level", does: "The ship's level of detail: by its size on the screen, as in the game, or one of its four, whatever its size." },
-            Part { name: "The gate", does: "Its chevrons lit, the ninth its top one; its ring turned; its top chevron's parts slid as it locks. The Rust game has no iris yet." },
+            Part { name: "The gate", does: "Its chevrons lit, the ninth its top one; its ring turned; its top chevron's parts gear as it locks. The Rust game has no iris yet." },
         ],
         keys: &[
             Key { key: "Left mouse", verb: Verb::Hold, does: "In its view: turns round it" },
@@ -211,20 +211,20 @@ fn jumper(ui: &mut egui::Ui, s: &mut Shown) {
 fn teltak(ui: &mut egui::Ui, s: &mut Shown) {
     look::heading(ui, "The Tel'tak");
     let j = &mut s.ship;
-    let was = (j.pods, j.flying, j.slid, j.ramp);
+    let was = (j.pods, j.flying, j.gear, j.ramp);
     let mut parts = [
         ("Wings out", Some(&mut j.pods)),
-        ("Sliding part aft", Some(&mut j.slid)),
+        ("Landing gear out", Some(&mut j.gear)),
         ("Hatch open", Some(&mut j.ramp)),
         ("Hold's door open", Some(&mut j.weapons)),
         ("Hood open", Some(&mut j.hood)),
         ("Flying", Some(&mut j.flying)),
     ];
     ticks(ui, "Its parts", &mut parts, Models::HELP.part("The Tel'tak"));
-    // (Its hatch comes out where its sliding part was.)
+    // (Its hatch comes out where a panel of its gear was.)
     if j.ramp && !was.3 {
-        j.slid = true;
-    } else if was.2 && !j.slid {
+        j.gear = true;
+    } else if was.2 && !j.gear {
         j.ramp = false;
     }
     // (Its wings out, it flies; set down, they slide in.)

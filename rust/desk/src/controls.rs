@@ -74,6 +74,8 @@ pub enum Act {
     Precision,
     /// The land's edges in the dark, on or off.
     NightVision,
+    /// Its landing gear in or out.
+    Gear,
     /// The one in hand put away.
     Back,
     /// The tab before (-1), or after (1).
@@ -144,6 +146,7 @@ impl Shown {
                 binds::AVOIDS if held && !was && pilots => self.act(Act::Avoids),
                 binds::PRECISION if held && !was && pilots => self.act(Act::Precision),
                 binds::NIGHT_VISION if held && !was && up => self.act(Act::NightVision),
+                binds::GEAR if held && !was && pilots => self.act(Act::Gear),
                 binds::DISPLAY_BACK if held && !was && takes => self.act(Act::Back),
                 binds::TAB_LEFT if held && !was && tabs => self.act(Act::Tab(-1)),
                 binds::TAB_RIGHT if held && !was && tabs => self.act(Act::Tab(1)),
@@ -538,6 +541,12 @@ mod tests {
         asked(&mut c, &[], &[12], UP, 0.01);
         assert_eq!(c.was.0 & LIGHTS, LIGHTS);
         asked(&mut c, &[], &[], UP, 0.01);
+        // (Its landing gear's, its HUD up or not.)
+        for shows in [UP, [false; 3]] {
+            assert_eq!(asked(&mut c, &["KeyJ"], &[], shows, 0.01), [Act::Gear]);
+            assert_eq!(asked(&mut c, &[], &[], shows, 0.01), []);
+        }
+        c.binds.buttons[binds::GEAR] = Vec::new();
         c.binds.buttons[binds::DISPLAYS] = vec![Press::Key(Key::of("KeyJ"))];
         c.binds.buttons[binds::DISPLAY_ONE + 2] = vec![Press::Key(Key::of("KeyI"))];
         assert_eq!(asked(&mut c, &["KeyH"], &[], UP, 0.01), []);

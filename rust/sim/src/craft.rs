@@ -36,8 +36,8 @@ pub enum Hud {
     Rim,
     Tablet,
 }
-/// Where each part of a ship in small is, its way in so far open, its pods or its wings so far out (each 0 to 1): how many there are. Made once, with what it needs worked out.
-pub type Posed = Box<dyn Fn(f64, f64, &mut [forms::jumper::pods::Place; LITTLE]) -> usize + Send + Sync>;
+/// Where each part of a ship in small is, its way in so far open, its pods or its wings so far out, its landing gear so far out (each 0 to 1): how many there are. Made once, with what it needs worked out.
+pub type Posed = Box<dyn Fn([f64; 3], &mut [forms::jumper::pods::Place; LITTLE]) -> usize + Send + Sync>;
 /// It in small, in light, as its HUD shows it: what it is made of, its parts told apart; where each of those is, its way in so far open, its pods or its wings so far out (each 0 to 1), and
 /// how many there are; which of its four colours each has (its hull's, its glass', its way in's, its pods' or its wings'); how much of its size it is drawn at, so as to look as large as the
 /// jumper, and how much lower, m; the corners it then reaches to, its way in so far open (port's: its starboard is the same).
@@ -131,8 +131,8 @@ pub struct Rooms {
     pub panels: fn() -> [[V3; 2]; 2],
     pub seen: fn([f64; 2], &groups::Lit, V3) -> Option<InCabin>,
     pub doors: [Door; 2],
-    /// What slides aside before its hatch comes out: how long that takes, as a door's; where it and the hatch are to go, asked aside and open or not, from where they are.
-    pub slide: ([f64; 2], fn([bool; 2], [f64; 2]) -> [f64; 2]),
+    /// Its landing gear, and what slides aside with it, that its hatch comes out past: how long that takes, as a door's; where it and the hatch are to go, asked out and open or not, from where they are.
+    pub gear: ([f64; 2], fn([bool; 2], [f64; 2]) -> [f64; 2]),
     /// How bright its lamps are, 1 the jumper's.
     pub lamps: f64,
     pub start: Option<Start>,

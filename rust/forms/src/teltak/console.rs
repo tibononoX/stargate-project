@@ -3,7 +3,7 @@
 //! the seats, a low desk by each. Measured on eight stills of S05E17, S04E14 and S03E12 ("The console again", docs/teltak-plan/cockpit.md). In m.
 use super::fit::{Fit, on};
 use super::paint;
-use super::room::{FLOOR, UP, wall};
+use super::room::{FLOOR, STEP, UP, wall};
 use super::shape::SCALE;
 use crate::jumper::mesh::{add, mat, mul, sub, unit};
 use crate::jumper::relief::keep_side;
@@ -243,7 +243,7 @@ pub fn desk(f: &Fit) {
 /// the unit; how deep its top is there; how far out the wall is at its fore end.
 pub fn counter(f: &Fit, s: f64) {
     const TALL: P2 = [0.62, 0.17];
-    const LONG: P2 = [4.44, 5.72];
+    const LONG: P2 = [STEP + 0.06, 5.72];
     const DEEP: P2 = [0.22, 0.15];
     const FAR: f64 = 1.25;
     let [aft, fore] = LONG.map(|z| (z - AT) * SCALE);

@@ -6,7 +6,7 @@ use forms::teltak::bulkhead::{AT, DOOR, DOOR_HIGH, HALF, LEAVES};
 use forms::teltak::hatch::{MIDDLE, OUT, PARTS, doorway, opening};
 use forms::teltak::hood;
 use forms::teltak::line::Over;
-use forms::teltak::moves::{COME, Moves, goes, parted, place_of, stands_lower};
+use forms::teltak::moves::{ASIDE, COME, Moves, goes, parted, place_of, stands_lower};
 use forms::teltak::room::{AFT, BEHIND, DECK, FLOOR, LEDGE, LOW, SEATS, STEP, UP, WIDE, floors, section, wall};
 use forms::teltak::shape::{self, SCALE, pane_in, placed, sides, told};
 use forms::teltak::{laps, low, make_teltak, size};
@@ -105,7 +105,7 @@ fn its_straight_edges_are_straight_and_its_long_ones_clean() {
         assert!(turns.len() < 3, "{name} bends to and fro: {turns:?}");
     }
 }
-/// Its sliding part, either side: its upper panels, its lower ones.
+/// The panels its landing gear slides aft, either side: its upper panels, its lower ones.
 const PANELS: [Moves; 4] = [Moves::Panel(1.0), Moves::Panel(-1.0), Moves::Tongue(1.0), Moves::Tongue(-1.0)];
 type Box3 = [[f64; 3]; 2];
 /// Its corners of one part once it is there, and the box round them.
@@ -116,10 +116,10 @@ fn there(j: &Jumper, what: Moves, ways: [f64; 5]) -> (Vec<[f64; 3]>, Box3) {
     let bounds = all.iter().fold([[f64::MAX; 3], [f64::MIN; 3]], |[lo, hi], p| [[0, 1, 2].map(|k| lo[k].min(p[k])), [0, 1, 2].map(|k| hi[k].max(p[k]))]);
     (all, bounds)
 }
-/// How far out of the ship its wings are, its sliding part aft, its hatch and its hold's door open: landed; its sliding part aft; its hatch's housing out too, its leaves shut
-/// yet; all open; as it flies.
-const LANDED: [f64; 5] = [0.0; 5];
-const SLID: [f64; 5] = [0.0, 1.0, 0.0, 0.0, 0.0];
+/// How far out of the ship its wings are, its landing gear, its hatch and its hold's door open: all of it in, as it hovers; landed, on its gear, its bays open; its hatch's housing out too, its leaves
+/// shut yet; all open; as it flies.
+const SHUT: [f64; 5] = [0.0; 5];
+const LANDED: [f64; 5] = [0.0, 1.0, 0.0, 0.0, 0.0];
 const COMING: [f64; 5] = [0.0, 1.0, COME, 0.0, 0.0];
 const OPEN: [f64; 5] = [0.0, 1.0, 1.0, 1.0, 1.0];
 const ALOFT: [f64; 5] = [1.0, 0.0, 0.0, 0.0, 0.0];
@@ -164,21 +164,21 @@ fn it_stands_on_its_skids_its_wings_in_and_its_panels_out_of_the_hatchs_way() {
     for side in [1.0, -1.0] {
         let ways = [(0, side)];
         let parts = [Moves::Panel(side), Moves::Tongue(side)];
-        let seen = [0, 1].map(|k| bare(&whole(&j, &[parts[1 - k]], SLID), &there(&j, parts[k], SLID).0, &ways));
+        let seen = [0, 1].map(|k| bare(&whole(&j, &[parts[1 - k]], LANDED), &there(&j, parts[k], LANDED).0, &ways));
         let [upper, lower] = seen.map(|s| s.iter().map(|p| told(*p)[2]).fold(f64::MIN, f64::max));
         println!("aft, its panels are seen as far fore as {upper:.2}, {lower:.2}");
         assert!((-0.6..0.3).contains(&upper) && (lower - upper).abs() < 0.3, "{upper} {lower}");
     }
     // (Shut, and all its way, it is off the ground too.)
-    for (what, k) in PANELS.into_iter().flat_map(|w| (0..=8).map(move |k| (w, f64::from(k) / 8.0))) {
+    for (what, k) in PANELS.into_iter().flat_map(|w| (0..=12).map(move |k| (w, f64::from(k) / 12.0))) {
         let (_, [lo, _]) = there(&j, what, [0.0, k, 0.0, 0.0, 0.0]);
-        assert!(lo[1] > foot + 0.01, "{what:?}, {k} aft: {lo:.3?} is off the ground, {foot}");
+        assert!(lo[1] > foot, "{what:?}, its gear {k} out: {lo:.3?} is off the ground, {foot}");
     }
     for side in [1.0, -1.0] {
         let (_, [skid, _]) = there(&j, Moves::Skid(side), LANDED);
         assert!((skid[1] - foot).abs() < 0.01, "{skid:?} {foot}");
         for what in [Moves::Wing(side), Moves::WingFore(side), Moves::Panel(side), Moves::Tongue(side)] {
-            let (all, [lo, hi]) = there(&j, what, SLID);
+            let (all, [lo, hi]) = there(&j, what, LANDED);
             println!("{what:?} landed {lo:.2?} {hi:.2?}");
             assert!(all.iter().all(|p| p[1] > foot + 0.05 && p[0] * side > 0.0 && p[0] * side < 7.8), "{what:?}: {lo:?} {hi:?}");
             // (By where the hatch comes out, narrower at its head: none of their faces is in its way.)
@@ -193,9 +193,10 @@ fn it_stands_on_its_skids_its_wings_in_and_its_panels_out_of_the_hatchs_way() {
 #[test]
 fn its_skids_draw_up_into_it_as_it_flies() {
     let j = make_teltak(2);
-    let hull = whole(&j, &[&PANELS[..], &[Moves::Wing(1.0), Moves::WingFore(1.0), Moves::Wing(-1.0), Moves::WingFore(-1.0), Moves::Keel]].concat(), ALOFT);
-    for side in [1.0, -1.0] {
-        let (all, bounds) = there(&j, Moves::Skid(side), ALOFT);
+    let of = [&PANELS[..], &[Moves::Wing(1.0), Moves::WingFore(1.0), Moves::Wing(-1.0), Moves::WingFore(-1.0), Moves::Keel]].concat();
+    // (Its wings out, or in.)
+    for (hull, when, side) in [ALOFT, SHUT].into_iter().flat_map(|when| [1.0, -1.0].map(|side| (whole(&j, &of, when), when, side))) {
+        let (all, bounds) = there(&j, Moves::Skid(side), when);
         let seen = bare(&hull, &all, &[(0, side), (1, 1.0), (1, -1.0), (2, -1.0)]);
         println!("its skid drawn up {bounds:.2?}: {} of {} seen, {:.2?}", seen.len(), all.len(), &seen[..seen.len().min(6)]);
         assert!(seen.is_empty());
@@ -258,7 +259,7 @@ fn its_hull_stays_out_of_its_rooms() {
 #[test]
 fn its_wings_go_by_its_rooms() {
     let j = make_teltak(1);
-    for when in [LANDED, SLID, OPEN, ALOFT] {
+    for when in [SHUT, LANDED, OPEN, ALOFT] {
         for what in [Moves::Keel, Moves::Frame, Moves::Sleeve] {
             let found = in_its_rooms(&there(&j, what, when).0);
             assert!(found.is_empty(), "{what:?} at {when:?}: {}, {:.2?}", found.len(), found.iter().step_by(1 + found.len() / 12).collect::<Vec<_>>());
@@ -306,7 +307,7 @@ fn from_its_seats_its_hull_is_seen_through_its_windshield_alone() {
     }
     assert!(seen.is_empty(), "{}: {:.2?}", seen.len(), seen.iter().step_by(1 + seen.len() / 12).collect::<Vec<_>>());
 }
-/// Shut, no light gets into its rooms but through its windshield: from places all over them, by the pods' feet and the hatch too, every way out but that one meets something.
+/// Landed, its hatch shut, no light gets into its rooms but through its windshield: from places all over them, by the pods' feet and the hatch too, every way out but that one meets something.
 #[test]
 fn shut_it_lets_light_in_by_its_windshield_alone() {
     let j = make_teltak(1);
@@ -432,10 +433,10 @@ fn its_pods_stand_open_in_bays_alike_for_a_person_each() {
 #[test]
 fn its_wings_slide_up_into_its_hull() {
     let j = make_teltak(2);
-    // (Its sliding part shut, or aft.)
-    let hulls = [LANDED, SLID].map(|when| whole(&j, &[&PANELS[..], &[Moves::Skid(1.0), Moves::Skid(-1.0), Moves::Keel]].concat(), when));
+    // (Its landing gear in, or out.)
+    let hulls = [SHUT, LANDED].map(|when| whole(&j, &[&PANELS[..], &[Moves::Skid(1.0), Moves::Skid(-1.0), Moves::Keel]].concat(), when));
     for (hull, what, side) in hulls.iter().flat_map(|h| [1.0, -1.0].into_iter().flat_map(move |s| [(h, Moves::Wing(s), s), (h, Moves::WingFore(s), s)])) {
-        let (all, bounds) = there(&j, what, LANDED);
+        let (all, bounds) = there(&j, what, SHUT);
         let seen = bare(hull, &all, &[(0, side), (1, 1.0), (1, -1.0), (2, -1.0)]);
         println!("{what:?} in {bounds:.2?}: {} of {} seen, {:.2?}", seen.len(), all.len(), &seen[..seen.len().min(6)]);
         assert!(seen.is_empty(), "{what:?}");
@@ -513,7 +514,7 @@ fn nothing_that_slides_goes_through_another() {
     let mut worst = Vec::new();
     for k in 0..=12 {
         let far = f64::from(k) / 12.0;
-        let of = |what: Moves| there(&j, what, [far, far, 0.0, 0.0, 0.0]).0;
+        let of = |what: Moves| there(&j, what, [far, ASIDE[0] + far * (ASIDE[1] - ASIDE[0]), 0.0, 0.0, 0.0]).0;
         let mut tell = |name: &str, out: Vec<[f64; 3]>| {
             if !out.is_empty() {
                 println!("{name} at {far:.2}: {} places, {:.2?}", out.len(), out.iter().step_by(1 + out.len() / 4).map(|p| told(*p)).collect::<Vec<_>>());
@@ -566,7 +567,7 @@ fn its_hatch_slides_out_whole_and_opens() {
     }
     for what in parts() {
         let ([lo, hi], [low, high]) = (there(&j, what, ALOFT).1, there(&j, what, COMING).1);
-        assert_eq!([lo, hi], there(&j, what, SLID).1, "{what:?}: in until it is opened");
+        assert_eq!([lo, hi], there(&j, what, LANDED).1, "{what:?}: in until it is opened");
         assert_eq!([lo, hi], there(&j, what, [0.0, 0.99, 1.0, 0.0, 0.0]).1, "{what:?}: in until its panels are out of its way");
         assert!(lo[0] > placed([-2.40, 0.0, 0.0])[0], "{what:?}: within its hull, {lo:?} {hi:?}");
         assert!(
@@ -611,23 +612,28 @@ fn its_hatch_slides_out_whole_and_opens() {
     };
     assert!(![&j.outside, &j.fore].iter().any(|d| d.chunks_exact(3 * STRIDE).any(across)), "a hole through its bay and its wall");
 }
-/// Its wings, its sliding part and its hatch go each by itself (the owner, 2026-12-28), but that the hatch comes out once the sliding part is out of its way, which slides back
-/// once the hatch is in, its housing too.
+/// Its wings, its landing gear and its hatch go each by itself (the owner, 2026-12-28), but that the hatch comes out once the panels are out of its way, which slide back once the hatch is in, its
+/// housing too. Its gear's skids are down before its panels pass over them.
 #[test]
-fn its_wings_its_sliding_part_and_its_hatch_go_apart() {
-    assert_eq!(goes([true, false], [0.0, 0.0]), [1.0, 0.0], "its sliding part alone");
+fn its_wings_its_landing_gear_and_its_hatch_go_apart() {
+    assert_eq!(goes([true, false], [0.0, 0.0]), [1.0, 0.0], "its landing gear alone");
     assert_eq!(goes([true, true], [0.6, 0.0]), [1.0, 0.0], "on its way: the hatch waits");
-    assert_eq!(goes([true, true], [1.0, 0.0]), [1.0, 1.0], "aft: it opens");
-    assert_eq!(goes([false, true], [1.0, 0.7]), [1.0, 0.0], "to shut: the hatch first");
-    assert_eq!(goes([false, false], [1.0, 0.0]), [0.0, 0.0], "in: it slides back");
+    assert_eq!(goes([true, true], [1.0, 0.0]), [1.0, 1.0], "out: it opens");
+    assert_eq!(goes([false, true], [1.0, 0.7]), [1.0, 0.0], "to go in: the hatch first");
+    assert_eq!(goes([false, false], [1.0, 0.0]), [0.0, 0.0], "in: it goes in");
     let j = make_teltak(3);
     let at = |what: Moves, ways: [f64; 5]| there(&j, what, ways).1;
-    for what in PANELS.into_iter().chain([Moves::Frame]) {
-        assert_eq!(at(what, [0.0, 1.0, 1.0, 0.0, 0.0]), at(what, [1.0, 1.0, 1.0, 0.0, 0.0]), "{what:?}: whatever its wings do");
+    for what in PANELS.into_iter().chain([Moves::Frame, Moves::Skid(-1.0), Moves::Keel]) {
+        for gear in [0.0, 0.5, 1.0] {
+            assert_eq!(at(what, [0.0, gear, 1.0, 0.0, 0.0]), at(what, [1.0, gear, 1.0, 0.0, 0.0]), "{what:?}: whatever its wings do");
+        }
     }
-    for what in [Moves::Wing(-1.0), Moves::WingFore(-1.0), Moves::Skid(-1.0), Moves::Keel] {
-        assert_eq!(at(what, LANDED), at(what, OPEN), "{what:?}: whatever its sliding part and its hatch do");
+    for what in [Moves::Wing(-1.0), Moves::WingFore(-1.0)] {
+        assert_eq!(at(what, SHUT), at(what, OPEN), "{what:?}: whatever its landing gear and its hatch do");
     }
+    let (low, high) = (at(Moves::Skid(-1.0), LANDED)[0][1], at(Moves::Skid(-1.0), SHUT)[0][1]);
+    let passes = at(Moves::Skid(-1.0), [0.0, ASIDE[0] + 0.1 * (ASIDE[1] - ASIDE[0]), 0.0, 0.0, 0.0])[0][1];
+    assert!((passes - low) / (high - low) < 0.1, "{low} {passes} {high}");
     assert_eq!([0.0, COME, 1.0].map(parted), [0.0, 0.0, 1.0], "its housing first, then its leaves");
 }
 /// Its hold's door, shut, fills its doorway; open, its leaves are out of it.
@@ -635,7 +641,7 @@ fn its_wings_its_sliding_part_and_its_hatch_go_apart() {
 fn its_holds_door_opens() {
     let j = make_teltak(1);
     let (lo, hi) = (placed([DOOR[0], FLOOR, 0.0]), placed([DOOR[1], DOOR_HIGH, 0.0]));
-    let shut = [0, 1, 2].map(|k| there(&j, Moves::Door(k), LANDED).1);
+    let shut = [0, 1, 2].map(|k| there(&j, Moves::Door(k), SHUT).1);
     let [least, most] = shut.iter().fold([[f64::MAX; 2], [f64::MIN; 2]], |[a, b], [l, h]| [[0, 1].map(|k| a[k].min(l[k])), [0, 1].map(|k| b[k].max(h[k]))]);
     assert!((0..2).all(|k| (least[k] - lo[k]).abs() < 0.02 && (most[k] - hi[k]).abs() < 0.02), "{least:?} {most:?}");
     let open = [0, 1, 2].map(|k| there(&j, Moves::Door(k), OPEN).1);

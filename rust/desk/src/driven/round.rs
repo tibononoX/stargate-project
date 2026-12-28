@@ -151,6 +151,9 @@ fn ship(f: &Flown, craft: Craft) -> Vec<State> {
     if craft.rooms().is_some_and(|r| r.start.is_some()) {
         all.push((named(craft, ShipPart::Hood), going(boarding.hood_goes(), ["shut", "shutting", "opening", "open"])));
     }
+    if let Some(gear) = boarding.gear_goes() {
+        all.push((format!("{own}landing gear"), going(gear, ["in", "going in", "coming out", "out"])));
+    }
     if b.on {
         let its = if craft == ALL[0] { "its ".into() } else { own };
         all.push((format!("{its}mode"), if b.flies { "flight" } else if p.flying.orbits { "orbit" } else { "hover" }.into()));

@@ -19,7 +19,7 @@ use base::sums::length;
 pub const FLOOR: f64 = -1.80;
 pub const UP: f64 = -1.632;
 pub const DECK: f64 = 2.16;
-pub const STEP: f64 = 4.38;
+pub const STEP: f64 = 4.56;
 pub const AFT: f64 = -4.5;
 /// How high the pod room's ledge is, where its walls begin to lean: the hatch's shoulders are at that height.
 pub const LEDGE: f64 = -0.51;
@@ -58,7 +58,7 @@ const COCKPIT: [Section; 4] = [
     (SEATS, [[1.64, UNDER], [1.13, -0.911], [0.85, -0.101], [0.0, 0.124]]),
 ];
 /// How far out its floor goes before the step, from where its walls begin to there: the hull is nearer so low, and its walls' foot goes in to it.
-const SKIRT: P2 = [1.74, 1.24];
+const SKIRT: P2 = [1.74, 1.20];
 fn skirt(z: f64) -> f64 {
     SKIRT[0] + (SKIRT[1] - SKIRT[0]) * (z - DECK) / (STEP - DECK)
 }
@@ -197,7 +197,8 @@ fn deck(f: &Fit) {
         let stone = (paint::KERB, mat::HEWN);
         // (By its wall it goes down as the wall's foot does.)
         f.piece(&[at(MEETS, FLOOR, STEP), at(skirt(STEP), FLOOR, STEP), at(section(STEP)[0][0], UNDER, STEP), by(STEP), at(MEETS, UP, STEP)], on(side, [0.3, -1.7, 0.0]), stone);
-        f.bar([at(MEETS, UP, STEP), by(STEP)].map(|p| add(p, [0.0, 0.0, 0.03])), [0.10, 0.014], [0.0, 1.0, 0.0], (paint::GILT, mat::GILT));
+        // (Let in to a hair of its top: over it by all it is thick, one tripped on it.)
+        f.bar([at(MEETS, UP, STEP), by(STEP)].map(|p| add(p, [0.0, -0.0125, 0.03])), [0.10, 0.014], [0.0, 1.0, 0.0], (paint::GILT, mat::GILT));
         f.piece(&[at(0.0, FLOOR, STEP), at(MEETS, FLOOR, STEP), at(0.0, FLOOR, NOTCHED)], sky, (paint::DECK, mat::DECKED));
         f.piece(&[at(0.0, FLOOR, DECK), at(0.0, FLOOR, STEP), at(skirt(STEP), FLOOR, STEP), at(skirt(DECK), FLOOR, DECK)], sky, (paint::DECK, mat::DECKED));
         for [a, b] in [[DECK, 2.7], [2.7, 3.3], [3.3, STEP]] {
