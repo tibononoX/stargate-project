@@ -8,6 +8,7 @@ var<private> v_at: vec3f;
 var<private> v_slots: vec4i;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   var n: vec3f = normalize(v_out);
   var c: vec3f = v_color;
   let off: f32 = length(v_rel);

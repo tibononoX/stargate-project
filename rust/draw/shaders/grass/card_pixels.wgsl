@@ -5,6 +5,7 @@
 var<private> v_at: vec3f;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   let pic_: vec4f = lookHere_u_cards(v_card, -0.5);
   if (pic_.w * v_fade < crd.u_cut) {
     discard;

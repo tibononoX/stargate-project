@@ -5,6 +5,7 @@
 var<private> v_at: vec3f;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   let n: vec3f = normalize(v_out);
   var c: vec3f = v_color;
   let off: f32 = length(fr.u_eyeAt - v_at);
