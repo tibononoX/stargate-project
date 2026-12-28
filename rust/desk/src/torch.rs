@@ -3,14 +3,14 @@
 //! (`Light::carried`). The headlight's in its stead while it is lit: one lamp at a time, as today's.
 use forms::jumper::told::{Parked, out_of_ship};
 use sim::aboard::lamps::HEADLAMP;
+use sim::kit::Thing;
 use sim::ship::{STANDS, matrix_of};
-use sim::torch::{AIM, BRIGHTER, BeamMeter, Lit, NEAR, ON_BODY, TORCH, as_sun, beam_of, eased_beam, head_lands, in_its_beam, meets, nearer, numbers, settled, torch_pool};
+use sim::torch::{AIM, BRIGHTER, BeamMeter, Lit, NEAR, TORCH, as_sun, beam_of, eased_beam, head_lands, in_its_beam, meets, nearer, numbers, settled, torch_pool};
 
-/// His flashlight on or off (its key: the player's fifth own, T), its beam as it eases; the jumper's headlight switched on (lit while its power
+/// His flashlight's beam as it eases (on or off: `Flown::kit`; its key: the player's fifth own, T); the jumper's headlight switched on (lit while its power
 /// is, its engine on or off: its lights key at its controls, T), its pool as the eye's meter reads it, ray by ray.
 #[derive(Default)]
 pub struct Torch {
-    pub lit: bool,
     pub head: bool,
     beam: Option<[f64; 3]>,
     meter: BeamMeter,
@@ -42,9 +42,9 @@ impl crate::flown::Flown {
             let [[x, y, z], way] = (b.craft.spec().headlight)();
             Lit { at: out_of_ship(&parked, [x, y + STANDS, z]), to: out_of_ship(&Parked { at: [0.0; 3], ..parked }, way), seen: 1.0, lamp: HEADLAMP }
         });
-        let his = (self.torch.lit && head.is_none()).then(|| {
+        let his = (self.kit.on(Thing::Flashlight) && head.is_none()).then(|| {
             // (On his vest where he is; flying free, at the eye, its beam where it looks.)
-            let body = (self.walks || self.seated).then(|| self.walking.person.as_ref().and_then(|p| p.chest(ON_BODY))).flatten();
+            let body = (self.walks || self.seated).then(|| self.walking.person.as_ref().and_then(|p| p.chest(Thing::Flashlight.worn()))).flatten();
             let at = body.unwrap_or(eye);
             let eyes = body.is_none() || self.seated || !self.walking.behind();
             let to = beam_of(at, (eye, self.at.yaw, self.at.pitch), self.walking.facing().unwrap_or(0.0), eyes);

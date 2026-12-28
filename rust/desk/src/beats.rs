@@ -1,7 +1,7 @@
 //! The beats of a world flown over: carried on by whole beats of 1/120 s however long a frame was, each told what is asked in it (`sim::beat`),
 //! from the window's keys through the binds, from a test's hands, or from a file kept before: on foot, flying a free eye, or sat in the
 //! jumper. The same asks from the same place end at the same place.
-use sim::beat::{Asked, Beats, LIGHTS, MODE, ENGINE, TORCH, USE, VIEW};
+use sim::beat::{Asked, Beats, LIGHTS, MODE, ENGINE, USE, VIEW};
 use sim::foot::{Input, Pace};
 use sim::ship::Ask;
 use sim::tracks::Track;
@@ -188,7 +188,7 @@ impl Flown {
     /// What is done at its seat: its engine, its mode, its headlight (sitting down and standing up: `aboarding.rs`); on foot, the view key and the
     /// use key kept for the gate; his flashlight anywhere (`torch.rs`).
     fn seats(&mut self, a: &Asked) {
-        self.torch.lit ^= a.does & TORCH != 0;
+        self.kit.asked(a.does);
         let uses = a.does & USE != 0 && self.walks && !self.seated;
         if a.does & VIEW != 0 && self.walks && !self.seated {
             self.walking.next_view();

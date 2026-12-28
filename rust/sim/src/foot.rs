@@ -2,6 +2,7 @@
 //! kept out of what stands in the way, bumped up onto what is near the ground, jumping, falling, crouching. As Play in 3D calls it: the ground
 //! itself to stand on (its rocks' tops in it), and what is built on it (`Ground::solids`: a parked ship's floors and ramp, `steps`), no screen's
 //! sides, no gate's ring in the way, no getting up onto an edge with one's hands (today's acts). Steps of 1/90 s at the most. Pure.
+mod acts;
 mod steps;
 mod walls;
 
@@ -38,9 +39,6 @@ pub const MOVES: Moves = Moves { walk: 1.5, run: 3.8, sprint: 6.2, crouch: 0.95,
 /// How fast he rises onto what is higher than `EASED` over his feet, m/s.
 const RISE: f64 = 2.5;
 const EASED: f64 = 0.05;
-/// A jump pressed this long before he lands, or this long after he left an edge, still counts, s.
-const EARLY: f64 = 0.12;
-const LATE: f64 = 0.09;
 /// How soon he turns as fast as he does, a second; how much of his push he has with both feet off the ground in a stride; how fast what he drops
 /// beside pushes him clear of it, m/s; the longest step of time worked out at once, s; how much faster or slower than his legs he may go, m/s.
 const TURN_EASE: f64 = 13.0;
@@ -271,27 +269,8 @@ fn tick(m: &Mover, input: &Input, g: &Ground<'_>, dt: f64, gravity: f64) -> Move
     if g.inside(at.0, at.1, m.y, tall) && !g.inside(m.x, m.z, m.y, tall) {
         at = (m.x, m.z);
     }
-    let (mut y, mut vy, mut grounded, mut leap) = (m.y, m.vy, m.grounded, m.leap);
-    let mut landed = (m.landed - 12.0 * dt).max(0.0);
-    let mut wish = if input.jump && !m.held { EARLY } else { (m.wish - dt).max(0.0) };
-    let mut off = if grounded { 0.0 } else { m.off + dt };
-    let mut wind = (m.wind - dt).max(0.0);
-    let mut up = m.wind > 0.0 && wind == 0.0;
-    if wish > 0.0 && off < LATE && m.wind == 0.0 && !low {
-        // His knees bend; just after an edge, they don't.
-        wish = 0.0;
-        if grounded && MOVES.wind > 0.0 {
-            wind = MOVES.wind;
-        } else {
-            up = true;
-        }
-    }
-    if up {
-        (vy, grounded, leap, wish, off) = (MOVES.jump, false, true, 0.0, LATE);
-    }
-    if !input.jump {
-        leap = false;
-    }
+    let (mut y, mut landed) = (m.y, (m.landed - 12.0 * dt).max(0.0));
+    let acts::Acting { mut vy, mut grounded, mut leap, wish, off, wind } = acts::acted(&acts::Now { m, input, low, dt });
     let under = g.surface_at(at.0, at.1, y + BUMP);
     if grounded {
         // (Risen onto what is higher than `EASED`, not at once.)

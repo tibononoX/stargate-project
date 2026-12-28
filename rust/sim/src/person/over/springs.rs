@@ -54,13 +54,7 @@ fn placed(model: &Model, pose: &Posed, own: &mut [Option<(Quat, V3)>], i: usize)
     own[i] = Some(made);
     made
 }
-/// Every spring of a model `dt` s later, its bones `pose` (today's `swung`).
-pub fn swung(model: &Model, pose: &Posed, was: Option<&Swings>, dt: f64) -> Swings {
-    let mut out = was.cloned().unwrap_or_default();
-    swing_on(model, pose, (&mut out, was.is_some()), dt, &mut Vec::new());
-    out
-}
-/// `swung` in place: `swings` (`had`: as they were, else none yet) `dt` s later; `own`, room for each joint's turn and place, kept from one
+/// Every spring of a model `dt` s later, its bones `pose` (today's `swung`), in place: `swings` (`had`: as they were, else none yet); `own`, room for each joint's turn and place, kept from one
 /// time to the next so that no memory is asked once it is as long as the model.
 pub fn swing_on(model: &Model, pose: &Posed, (out, had): (&mut Swings, bool), dt: f64, own: &mut Vec<Option<(Quat, V3)>>) {
     own.clear();
