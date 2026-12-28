@@ -62,8 +62,11 @@ const PANEL_AFT: f64 = -2.0;
 /// Inboard its lining is kept only by its fore edge, where one sees in under it: aft of that are its rooms. How far aft of a line along that edge, in the unit.
 const EAVES: [f64; 3] = [4.5, 0.9, 0.6];
 /// The plate that shuts what one would see over its nose, in under its brow, from its rooms' wall out: how far along the ship; its corners, either side alike.
-const BEHIND_AT: f64 = 1.92;
-const BEHIND: [P2; 7] = [[1.965, -0.5], [2.15, -0.5], [2.15, -0.17], [2.0, 0.0], [1.84, 0.2], [1.6, 0.35], [1.53, 0.35]];
+const BEHIND_AT: f64 = 2.20;
+const BEHIND: [&[P2]; 2] = [
+    &[[1.77, -1.25], [2.15, -1.25], [2.15, -0.65], [1.635, -0.65]],
+    &[[1.635, -0.65], [2.15, -0.65], [2.15, -0.51], [2.08, -0.13], [1.90, 0.05], [1.72, 0.24], [1.52, 0.44], [1.24, 0.44]],
+];
 impl Making<'_> {
     /// A sheet some so long along and down, facing the side `out` is on.
     fn sheet(&self, over: &Over, [along, down]: [f64; 2], out: V3, middle: bool) -> Sheet {
@@ -274,8 +277,11 @@ fn half(side: f64, [solid, glass]: [&Mesh; 2], level: Level) -> (Vec<f32>, Vec<M
     let out = |p: V3| side * p[0] - cut;
     let [lining, within] = cut::parted(&lining, out);
     // (To starboard as far out as the bay's wall alone: before that it would hang in the open bay.)
-    let wall = placed([bay::BACK, 0.0, 0.0])[0];
-    let within = if side < 0.0 { cut::parted(&within, |p: V3| -p[0] - wall)[1].clone() } else { within };
+    let beyond = |p: V3| {
+        let [x, y, _] = shape::told(p);
+        -x - bay::back_at(y)
+    };
+    let within = if side < 0.0 { cut::parted(&within, beyond)[1].clone() } else { within };
     let eaves = |p: V3| {
         let [x, _, z] = shape::told(p);
         z - (EAVES[0] - EAVES[1] * x.abs() - EAVES[2])
@@ -287,8 +293,12 @@ fn half(side: f64, [solid, glass]: [&Mesh; 2], level: Level) -> (Vec<f32>, Vec<M
     if side > 0.0 {
         return ([panel, lining, long, tongue, fore_side, eaves].concat(), moves);
     }
-    // Cut along the plane the brow has its seam in: what is inboard of it stays.
-    let [panel, stays] = cut::parted(&panel, out);
+    // Cut along the brow's seam, and the plane that is in but for its arch: what is inboard of it stays.
+    let seam = |p: V3| {
+        let [x, y, z] = shape::told(p);
+        side * x - shape::cut_at([z, y])
+    };
+    let [panel, stays] = cut::parted(&panel, seam);
     let [before, behind] = cut::parted(&long, |p| p[2] - end);
     let [more, inboard] = cut::parted(&before, out);
     let [tongue, chin] = cut::parted(&tongue, out);
@@ -308,7 +318,10 @@ pub fn make_teltak(level: Level) -> Jumper {
     hatch::pocket(&Fit { to: &solid, level });
     // (What closes the way in between its nose and its brow, aft of the canopy.)
     for side in [1.0, -1.0] {
-        Fit { to: &solid, level }.piece(&BEHIND.map(|[x, y]| fit::on(side, [x, y, BEHIND_AT])), fit::on(side, [1.9, 0.0, 9.0]), (paint::DARK, mat::GAP));
+        for plate in BEHIND {
+            let c: Vec<V3> = plate.iter().map(|[x, y]| fit::on(side, [*x, *y, BEHIND_AT])).collect();
+            Fit { to: &solid, level }.piece(&c, fit::on(side, [1.9, 0.0, 9.0]), (paint::DARK, mat::GAP));
+        }
     }
     // (Its keel's two halves go as one.)
     let (halves, mut moved): (Vec<Moved>, Vec<Moved>) = moved.into_iter().partition(|m| m.what == Moves::Keel);
@@ -325,7 +338,7 @@ pub fn make_teltak(level: Level) -> Jumper {
         [0.0, 0.25, 0.5, 0.75, 1.0]
             .iter()
             .flat_map(|k| {
-                let at = moves::place_of(m.what, *k, 1.0 - *k, 0.0);
+                let at = moves::place_of(m.what, [*k, 1.0 - *k, 1.0 - *k, 0.0]);
                 corners(&m.data).map(move |p| put(&at, p)).collect::<Vec<_>>()
             })
             .collect()

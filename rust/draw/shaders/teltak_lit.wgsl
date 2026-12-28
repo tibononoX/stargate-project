@@ -60,7 +60,7 @@ fn embers_(col: vec3f) -> vec3f {
 fn teltakIn_(mat: i32, col: vec3f, n: vec3f, m: Metal_, w: SkinWays_, px: f32) -> vec3f {
   if (mat == 28) {
     // (Lit by itself: out, as what is by it.)
-    let power: f32 = select(shp.u_power.y, shp.u_power.x, v_hull.z > 5.44);
+    let power: f32 = select(shp.u_power.y, shp.u_power.x, v_hull.z > 4.29);
     // (Brightest in its middle, where it is told how large it is.)
     let size: vec2f = v_local_ship.zw;
     let off: vec2f = 2.0 * v_local_ship.xy / size - 1.0;

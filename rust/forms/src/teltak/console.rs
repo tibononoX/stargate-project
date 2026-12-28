@@ -10,7 +10,7 @@ use crate::jumper::{P2, V3};
 use std::f64::consts::PI;
 
 /// Where its middle is along the ship, in the unit.
-const AT: f64 = 4.52;
+pub const AT: f64 = 4.52;
 /// Half its outline seen from behind: how wide so high, its foot, its corner, its top. Where its border begins.
 const FOOT: P2 = [0.64, 0.0];
 const CORNER: P2 = [0.60, 0.50];

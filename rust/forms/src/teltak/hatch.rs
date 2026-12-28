@@ -3,10 +3,10 @@
 //! of the sleeve behind it as a wing's does: shut, both are between the bay's wall and the room's, that goes straight on by it, the doorway cut in it (the owner, 2026-12-28: "The door
 //! shouldn't be that much displaced INSIDE"; "the inside shape should match the wall"). One floor all along, the rooms' own, with no step. It is out only as it is open (`moves.rs`); told as
 //! it is out, shut. Its shape and its leaves by S05E17, 30:11 to 30:18 (docs/TELTAK_PLAN.md). In the unit: along the ship, then up.
-use super::bay::BACK;
+use super::bay::{BACK, back_at};
 use super::fit::{Fit, on};
 use super::paint;
-use super::room::{FLOOR, LEDGE, wall};
+use super::room::{DECK, FLOOR, LEDGE, wall};
 use super::shape::{SCALE, placed};
 use crate::jumper::mesh::{Level, Mesh, add, cross, mat, mul, sub, unit};
 use crate::jumper::pods::Place;
@@ -17,28 +17,28 @@ use crate::jumper::{P2, V3};
 use base::sums::atan2;
 
 /// How far along the ship its middle is; its outlines, each its half widths there and its heights: its top, its shoulders, its foot. Its face's, and what is within the steel
-/// round that; what one goes in by, 2.3 m high and 2 wide at its shoulders (the owner, 2026-12-27: "a bit bigger"), its sill the rooms' floor; its own by the hull.
+/// round that; what one goes in by, 2 m high and as wide at its shoulders (the owner, 2026-12-27: "a bit bigger"; its head as high over the ground as the show's), its sill the rooms' floor; its own by the hull.
 pub const MIDDLE: f64 = 1.08;
-const FACE: [P2; 3] = [[0.35, -0.165], [0.80, -0.635], [0.58, -1.825]];
-const INNER: [P2; 3] = [[0.32, -0.192], [0.74, -0.645], [0.53, -1.812]];
-pub(super) const WITHIN: [P2; 3] = [[0.29, -0.212], [0.69, LEDGE], [0.47, FLOOR]];
-const REAR: [P2; 3] = [[0.40, -0.165], [0.95, -0.65], [0.74, -1.825]];
-/// How far out its face stands, up to its shoulders; how far back that leans over them, by its top, as the room's wall does.
-pub const OUT: f64 = 2.733;
-const LEAN: f64 = 0.20;
+const FACE: [P2; 3] = [[0.392, 0.032], [0.895, -0.496], [0.649, -1.825]];
+const INNER: [P2; 3] = [[0.358, 0.002], [0.828, -0.505], [0.593, -1.812]];
+pub(super) const WITHIN: [P2; 3] = [[0.325, -0.020], [0.772, LEDGE], [0.526, FLOOR]];
+const REAR: [P2; 3] = [[0.448, 0.032], [1.063, -0.51], [0.828, -1.825]];
+/// How far out its face stands, up to its shoulders; how far back that leans over them, by its top, as the room's wall does and the hull it is shut under.
+pub const OUT: f64 = 2.62;
+const LEAN: f64 = 0.27;
 /// How long its fore half is, and the sleeve that slides out of; how much of the one is in the other when it is out; all of it then: its back is a hair within the bay's wall.
-const LONG: f64 = 0.285;
-const SLEEVE: f64 = 0.265;
+const LONG: f64 = 0.25;
+const SLEEVE: f64 = 0.247;
 const LAPS: f64 = 0.012;
 const FULL: f64 = LONG + SLEEVE - LAPS;
 /// How far in its fore half slides, and the sleeve, that it draws out by its last share: its face is then under the panels as they shut, both their backs clear of the room's wall.
-pub const SLIDES: f64 = 0.343;
-pub const DRAWS: f64 = 0.095;
+pub const SLIDES: f64 = 0.35;
+pub const DRAWS: f64 = 0.10;
 /// How far out of the fore half's sides the sleeve's are, within and without; how far out of them the lip round its back is, that draws the sleeve.
 const ROUND_IT: P2 = [0.003, 0.014];
 const LIP: f64 = 0.008;
 /// How wide the plate is that its floor goes on by behind it, by half, from its fore half over the sleeve's; how much lower than its floor that is, and how thick.
-const PLATE: f64 = 0.64;
+const PLATE: f64 = 0.716;
 const PLATE_LOW: P2 = [0.0075, 0.008];
 /// How deep behind its face its gold post is, and the slot its leaves go into ends; the middle of its side leaves and half their thickness, then those of the others.
 const POST: f64 = 0.07;
@@ -54,12 +54,12 @@ const MEET: P2 = [MIDDLE, WITHIN[1][1]];
 /// How much wider than its way in the passage is, and the sleeve's own round that, and the slot in the fore half's back that both go into; how far out both end, the hatch in; how much
 /// lower the passage's floor is, under the hatch's; how far into the room its end stands out of the wall; how much wider than the sleeve the hole in the bay's wall is.
 const ROUND: [f64; 3] = [0.012, 0.022, 0.032];
-const ENDS: f64 = 2.195;
+const ENDS: f64 = 2.135;
 const UNDER: f64 = 0.004;
 const PROUD: f64 = 0.012;
 const CLEAR: f64 = 0.005;
 /// How far out of the rooms' wall the pocket it slides back into ends.
-const POCKET: f64 = 0.006;
+const POCKET: P2 = [0.03, 0.05];
 /// How many strips a half of its bottom leaf is of; how thick each is, by half.
 const STRIPS: usize = 5;
 const STRIP: f64 = 0.0045;
@@ -170,8 +170,9 @@ fn slats(k: usize) -> Option<Ribbed> {
 /// The dark pocket round the passage that the housing slides back into: of its outside, seen round it while that is in.
 pub fn pocket(f: &Fit) {
     let (hole, round, dark) = (doorway(), opening(), (paint::DARK, mat::GAP));
-    let mouth = round.map(|q| at(BACK, q));
-    let [back, inner] = [round, hole].map(|ring| ring.map(|q| at(wall(q[0], q[1]) + POCKET, q)));
+    let mouth = round.map(|q| at(back_at(q[1]), q));
+    // (Its fore corners go a hair past the deck's edge, the pod room's wall yet.)
+    let [back, inner] = [round, hole].map(|ring| ring.map(|q| at(wall(q[0].min(DECK - 1e-3), q[1]) + POCKET[usize::from(q[1] > LEDGE + 0.1)], q)));
     tube(f, [&back, &mouth], 1, |_| Some([dark; 2]));
     for k in 0..6 {
         let j = (k + 1) % 6;

@@ -9,8 +9,8 @@ use crate::jumper::{P2, V3};
 use std::f64::consts::PI;
 
 /// Its halves: how far from its middle each one's flat side is, how thick each is; how deep, by half, about so far fore of the wall; how high their feet are, how long they are over those.
-const WITHIN: f64 = 0.265;
-const THICK: f64 = 0.205;
+const WITHIN: f64 = 0.245;
+const THICK: f64 = 0.185;
 const DEEP: f64 = 0.24;
 const FORE: f64 = 0.49;
 const FOOT: f64 = 0.42;

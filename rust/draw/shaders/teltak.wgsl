@@ -2,7 +2,7 @@
 
 // The Tel'tak's paints (forms::teltak, docs/TELTAK_PLAN.md): its stone of a hull, the gold of its inlays, the signs in its side windows, and how any metal of it is worn; its inside's own
 // are in teltak_room.wgsl, the light on them all in teltak_lit.wgsl. The gold's pattern and the signs are the game's own, of straight strokes only. `l`: where on its sheet, `px`: how
-// wide a pixel is there: the hull's in the pictures' unit, 1.45 m (forms::teltak::shape::SCALE), its inside's in metres.
+// wide a pixel is there: the hull's in the pictures' unit, 1.296 m (forms::teltak::shape::SCALE), its inside's in metres.
 
 // What a place of a surface is, its detail worked out: its colour, the way out of it, how rough it is, how much of it is bare metal, how much of the light all round comes to it (less in
 // a hollow), how much of a lamp's or of the star's (less behind what stands out).

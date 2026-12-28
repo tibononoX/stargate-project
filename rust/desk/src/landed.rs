@@ -171,8 +171,8 @@ impl Flown {
             Some((_, stands)) => {
                 let low = stands_lower();
                 let parked = Parked { at: [stands.at[0], stands.at[1] + low, stands.at[2]], turn: [-1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, -1.0] };
-                let ([hatch, door], power) = (self.landed.doors.open(), LAMPS * lamps_dim(self.outside(), false));
-                let look = Look { lift: -low, power: [power; 2], panels: None, dials: None, drive: 0.0, turn: hatch, pods: 0.0, door: hatch, head: 0.0, weapons: door };
+                let (([hatch, door], slid), power) = ((self.landed.doors.open(), self.landed.doors.slid()), LAMPS * lamps_dim(self.outside(), false));
+                let look = Look { lift: -low, power: [power; 2], panels: None, dials: None, drive: 0.0, turn: hatch, pods: 0.0, door: hatch, head: 0.0, weapons: door, slid };
                 let shipped = shipped.get_or_insert_with(Shipped::default);
                 shipped.shows(Craft::Teltak);
                 scene.ship_has_him(self.within_landed());

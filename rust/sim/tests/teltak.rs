@@ -17,13 +17,14 @@ fn solid() -> &'static HullSolid {
         let s = solid_of(&j);
         println!("it reaches from {:?} to {:?}; posts to {:?}", j.lo, j.hi, s.posts.iter().map(|p| p.1).fold(0.0, f64::max));
         println!(
-            "made in {made:?}, solid in {:?}: {} boxes, {} tops, {} posts, leaves {:?} and {:?}",
+            "made in {made:?}, solid in {:?}: {} boxes, {} tops, {} posts, leaves {:?} and {:?}, slides {:?}",
             from.elapsed() - made,
             s.fixed.all().len(),
             s.tops.all().len(),
             s.posts.len(),
             s.hatch.iter().map(Vec::len).collect::<Vec<_>>(),
-            s.door.iter().map(Vec::len).collect::<Vec<_>>()
+            s.door.iter().map(Vec::len).collect::<Vec<_>>(),
+            s.slides.iter().map(|b| b.all().len()).collect::<Vec<_>>()
         );
         s
     })
@@ -81,7 +82,7 @@ impl Walk {
 const IN: f64 = 2.23 * SCALE;
 const FLOOR: f64 = 1.5 * SCALE;
 /// How much higher its cockpit's floor is.
-const DECK: f64 = 1.3 * SCALE;
+const DECK: f64 = 0.168 * SCALE;
 
 /// From before its hatch: shut, it stops him; opened by hand, he walks in, never stooping, up to the cockpit, back and through the hold's door once that is open.
 #[test]
@@ -91,15 +92,18 @@ fn one_walks_in_by_its_hatch() {
     println!("stopped at {:?}, met at the most {:?}", w.own(), w.most);
     // (Close before it, he opens it: its housing comes out and puts him gently out of its way.)
     let before = w.own()[0];
-    assert_eq!(w.uses([-3.1, FLOOR + 1.0, IN]), Some(Part::Hatch));
-    w.waits(4.2);
+    assert_eq!(w.uses([-2.8, FLOOR + 1.0, IN]), Some(Part::Hatch));
+    // (Its sliding part first, out of the hatch's way.)
+    w.waits(1.5);
+    assert!((0.5..1.0).contains(&w.doors.slid()) && w.doors.open()[0] == 0.0, "{} aft, its hatch {} open", w.doors.slid(), w.doors.open()[0]);
+    w.waits(4.5);
     println!("put from {before:.2} to {:.2}", w.own()[0]);
-    assert!(w.own()[0] < -4.0 && w.m.y < 0.05 && !within(&w.doors, &w.stands, [w.m.x, w.m.y, w.m.z]), "out of its housing's way: {:?}", w.own());
+    assert!(w.own()[0] < -3.45 && w.m.y < 0.05 && !within(&w.doors, &w.stands, [w.m.x, w.m.y, w.m.z]), "out of its housing's way: {:?}", w.own());
     w.low = false;
     assert!(w.to([-0.6, IN], 8.0), "open, he is stopped at {:?}", w.own());
     println!("in, at {:?}", w.own());
     assert!((w.own()[1] - FLOOR).abs() < 0.03, "on its floor: {:?}", w.own());
-    let up = w.to([0.0, IN], 3.0) && w.to([0.0, 7.2], 8.0);
+    let up = w.to([0.0, IN], 3.0) && w.to([0.9, 6.2], 8.0) && (w.own()[1] - FLOOR).abs() < 0.03 && w.to([1.0, 7.6], 5.0);
     if !up {
         for k in 0..30 {
             let z = w.own()[2] - 0.2 + 0.04 * f64::from(k);
@@ -108,17 +112,16 @@ fn one_walks_in_by_its_hatch() {
     }
     assert!(up, "to its cockpit, stopped at {:?}", w.own());
     println!("in its cockpit at {:?}", w.own());
-    assert!((w.own()[1] - FLOOR - DECK).abs() < 0.03, "up its stair: {:?}", w.own());
+    assert!((w.own()[1] - FLOOR - DECK).abs() < 0.03, "a step up: {:?}", w.own());
     let seen = room_seen(&w.doors, &w.stands, 1.0, [w.m.x, w.m.y + 1.7, w.m.z]);
     assert!(seen.is_some_and(|r| r.share > 0.99), "its lamps' light in its cockpit: {seen:?}");
-    // (Beside the stair the deck's front stops him; from its edge he does not fall through it.)
-    assert!(w.to([0.0, IN], 8.0) && w.to([1.55, 3.6], 3.0) && !w.to([1.55, 5.4], 2.0), "under the deck: {:?}", w.own());
+    assert!(w.to([1.0, 6.3], 3.0) && w.to([0.9, 3.4], 4.0), "down it again: {:?}", w.own());
     assert!((w.own()[1] - FLOOR).abs() < 0.03, "on the pod room's floor: {:?}", w.own());
     assert!(w.to([0.0, IN], 3.0));
-    let door = [0.0, 1.75];
+    let door = [0.0, 1.6];
     assert!(w.to(door, 8.0), "back, stopped at {:?}", w.own());
     assert!(!w.to([0.0, -1.0], 3.0), "its hold's door shut, it lets him by");
-    assert!(w.to([0.0, 1.4], 3.0));
+    assert!(w.to([0.0, 1.3], 3.0));
     assert_eq!(w.uses([0.0, FLOOR + 1.0, 0.2]), Some(Part::Door));
     w.waits(1.5);
     assert!(w.to([0.0, -1.0], 5.0), "through the hold's door, stopped at {:?}", w.own());
@@ -126,7 +129,7 @@ fn one_walks_in_by_its_hatch() {
     assert!(!w.low, "he stooped");
     println!("met at the most {:?}", w.most);
     // (Out again the way he came.)
-    for to in [[0.0, -1.0], [0.0, 1.5], [0.0, IN], [-3.5, IN]] {
+    for to in [[0.0, -1.0], [0.0, 1.5], [0.0, IN], [-2.9, IN]] {
         assert!(w.to(to, 8.0), "on his way out to {to:?}, stopped at {:?}", w.own());
     }
     // (Sent to shut with him in its way in, it waits till he is out of it.)
@@ -134,23 +137,28 @@ fn one_walks_in_by_its_hatch() {
     w.waits(2.0);
     assert!(w.doors.goes(Part::Hatch)[0] > 0.99 && (w.own()[1] - FLOOR).abs() < 0.03, "it shuts on him: {:?} at {:?}", w.doors.goes(Part::Hatch), w.own());
     assert!(w.to([-6.6, IN], 5.0), "out, stopped at {:?}", w.own());
-    w.waits(5.0);
-    assert_eq!(w.doors.open()[0], 0.0, "shut behind him");
+    while w.doors.open()[0] > 0.0 {
+        assert_eq!(w.doors.slid(), 1.0, "its sliding part back before its hatch is in");
+        w.waits(0.05);
+    }
+    w.waits(2.0);
+    assert_eq!((w.doors.goes(Part::Hatch), w.doors.slid()), ([0.0; 2], 0.0), "shut behind him");
+    assert!(!w.to([0.0, IN], 5.0), "shut again, it lets him in: {:?}", w.own());
     assert!(w.m.y.abs() < 1e-6, "on the ground again");
 }
-/// Both its seats are reached (the owner, 2026-12-28: "an issue to reach the pilot seats"): from the stair by either end of the console behind them to right behind each, upright, and back.
+/// Both its seats are reached (the owner, 2026-12-28: "an issue to reach the pilot seats"): from before the step by either end of the console behind them to right behind each, upright, and back.
 #[test]
 fn one_walks_by_the_console_to_either_seat() {
     for side in [1.0, -1.0] {
         let mut w = Walk::at(SPOT);
-        let up = [0.0, FLOOR + DECK, 7.2];
-        [w.m.x, w.m.y, w.m.z] = w.stands.out(up);
+        [w.m.x, w.m.y, w.m.z] = w.stands.out([0.0, FLOOR, 6.4]);
         // (By the console's end; before it; behind his seat.)
-        let way = [[side * 0.99, 7.0], [side * 0.99, 8.65], [side * 0.70, 8.95]];
-        for to in way.into_iter().chain(way.into_iter().rev().skip(1)).chain([[0.0, 7.2]]) {
+        let way = [[side * 1.0, 6.4], [side * 1.0, 7.9], [side * 0.66, 8.15]];
+        for to in way.into_iter().chain(way.into_iter().rev().skip(1)).chain([[0.0, 6.4]]) {
             assert!(w.to(to, 5.0), "to {to:.2?}, stopped at {:.2?}", w.own());
+            let high = if to[1] > 7.2 { FLOOR + DECK } else { FLOOR };
+            assert!(!w.low && (w.own()[1] - high).abs() < 0.03, "{:?}", w.own());
         }
-        assert!(!w.low && (w.own()[1] - FLOOR - DECK).abs() < 0.03, "{:?}", w.own());
     }
 }
 /// On ground that leans any way as much as it does by a gate, 20 cm along it, its sill is a step from the ground before it, and its floor over all the ground under its rooms.
@@ -160,9 +168,9 @@ fn it_stands_on_ground_that_leans() {
         let (a, lean) = (f64::from(k) / 16.0 * std::f64::consts::TAU, 0.008);
         let mut ground = |x: f64, z: f64| lean * (x * a.sin() + z * a.cos());
         let s = Stands::on(&mut ground);
-        let (sill, before) = (s.out([-4.05, FLOOR, IN]), s.out([-4.5, 0.0, IN]));
+        let (sill, before) = (s.out([-3.4, FLOOR, IN]), s.out([-3.9, 0.0, IN]));
         let step = sill[1] - ground(before[0], before[2]);
-        let least = [[-2.8, -4.4], [2.8, -4.4], [-1.65, 9.9], [1.65, 9.9]]
+        let least = [[-2.6, -4.1], [2.6, -4.1], [-1.4, 9.0], [1.4, 9.0]]
             .map(|[x, z]| {
                 let at = s.out([x, FLOOR, z]);
                 at[1] - ground(at[0], at[2])

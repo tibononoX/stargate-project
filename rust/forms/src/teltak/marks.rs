@@ -3,7 +3,7 @@
 use super::line::{Line, Over, mix};
 use super::low::PANES;
 use super::paint::{BELLY, DARK, EDGE, FRAME, GOLD, NOSE, PALE, SIGNS};
-use super::shape::{CUT, NOSE_BLUE, NOSE_FOOT, NOSE_GOLD, NOSE_SEAM, OPEN, OPEN_LOW, found, placed};
+use super::shape::{NOSE_BLUE, NOSE_FOOT, NOSE_GOLD, NOSE_SEAM, OPEN, OPEN_LOW, cut_at, found, told};
 use super::sheet::{Laid, Mark, Sheet};
 use crate::jumper::mesh::{Level, mat};
 use crate::jumper::{P2, V3};
@@ -152,14 +152,15 @@ pub fn brow(m: &mut Marks, over: &Over) {
         ],
         &[[0.812, 0.955], [0.145, 0.955]],
     ]);
-    // (The seam it is cut in, straight along the ship; the groove its foot ends at, over the hinge.)
-    let seam: Vec<P2> = (0..=10)
+    // (The seam it is cut in, straight along the ship but for its arch over the hatch; the groove its foot ends at, over the hinge.)
+    let seam: Vec<P2> = (0..=24)
         .map(|k| {
-            let v = f64::from(k) / 10.0;
+            let v = f64::from(k) / 24.0;
             let (mut lo, mut hi) = (0.2, 0.9);
             for _ in 0..30 {
                 let mid = (lo + hi) / 2.0;
-                if over(mid, v)[0] < placed([CUT, 0.0, 0.0])[0] { lo = mid } else { hi = mid }
+                let p = told(over(mid, v));
+                if p[0] < cut_at([p[2], p[1]]) { lo = mid } else { hi = mid }
             }
             [lo, v]
         })

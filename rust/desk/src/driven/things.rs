@@ -7,7 +7,7 @@ use forms::dhd::place::{DhdPlace, at_dhd, to_world};
 use forms::jumper::solid::ShipSolid;
 use forms::jumper::solid::plate::Now;
 use forms::jumper::told::{Parked, into_ship, out_of_ship};
-use forms::teltak::solid::{HullSolid, used};
+use forms::teltak::solid::HullSolid;
 use sim::aboard::used::looked_within;
 use sim::aboard::{REACH, ShipPart, Spot, in_its_way, used_by};
 use sim::dhd_use::{Spot as Dial, part_on};
@@ -113,7 +113,7 @@ impl Acts {
         }
     }
     fn hull(part: Part, ship: (Arc<HullSolid>, Doors, Stands)) -> Acts {
-        let [lo, hi] = used(ship.1.open()[0])[usize::from(part == Part::Door)];
+        let [lo, hi] = ship.1.spots()[usize::from(part == Part::Door)];
         Acts::Hull { part, spot: Spot { lo, hi }, ship: Box::new(ship), by: from_its_middle() }
     }
     fn dial(place: DhdPlace, keys: &[DhdKey], part: Dial) -> Acts {

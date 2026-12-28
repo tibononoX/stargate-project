@@ -5,10 +5,10 @@ use forms::jumper::V3;
 use forms::jumper::solid::{Solid as Box, clear_in};
 use forms::teltak::bulkhead::AT;
 use forms::teltak::hatch::{MIDDLE, OUT};
-use forms::teltak::moves::{DOOR, HATCH, stands_lower};
+use forms::teltak::moves::{DOOR, HATCH, SLIDE, goes, stands_lower};
 use forms::teltak::room::{AFT, FLOOR};
 use forms::teltak::shape::placed;
-use forms::teltak::solid::{HullSolid, floor_in, room_at, sill, stage, used};
+use forms::teltak::solid::{HullSolid, SLIDES, STAGES, Spread, floor_in, room_at, sill, stage, used};
 
 use crate::aboard::lamps::{CABIN, InCabin};
 use crate::aboard::{REACH, Spot, through};
@@ -18,9 +18,9 @@ use base::sums::length;
 
 /// Where it stands on the gate's chart, m: to its left, its nose along -z as the jumper's, so that its hatch, to starboard, opens on the gate's side.
 pub const SPOT: [f64; 2] = [-18.0, 2.0];
-/// So much of its skids is in the ground, m: heavy, and its sill, 24 cm over what it stands on, a step from the ground by it, that climbs some 10 cm along it; where that is too high
+/// So much of its skids is in the ground, m: heavy, and its sill, 22 cm over what it stands on, a step from the ground by it, that climbs some 10 cm along it; where that is too high
 /// a step all the same, up to so much more, till it is one.
-pub const SINKS: f64 = 0.145;
+pub const SINKS: f64 = 0.117;
 const MORE: f64 = 0.03;
 /// How bright its lamps are, 1 the jumper's.
 pub const LAMPS: f64 = 1.0;
@@ -40,7 +40,7 @@ impl Stands {
         let mut high = f64::NEG_INFINITY;
         for i in -2..=2 {
             for k in 0..=4 {
-                high = high.max(ground(SPOT[0] + 3.19 * f64::from(i), SPOT[1] - 0.55 + 2.61 * f64::from(k)));
+                high = high.max(ground(SPOT[0] + 2.85 * f64::from(i), SPOT[1] - 0.49 + 2.33 * f64::from(k)));
             }
         }
         let mut stands = Stands { at: [SPOT[0], high - SINKS - stands_lower(), SPOT[1]] };
@@ -79,18 +79,21 @@ pub enum Part {
     Hatch,
     Door,
 }
-/// Its hatch and its hold's door: how far open each is, on its way to where it was last sent. (Whoever makes it fly asks `moves::goes` where hatch and wings are to go: landed for
-/// good, its wings are in, and its hatch goes where it is sent.)
+/// Its hatch and its hold's door: how far open each is, on its way to where it was last sent; its sliding part, aft, out of the hatch's way, for as long as that is open or on
+/// its way (`moves::goes`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Doors {
     hatch: (Way, f64),
     door: (Way, f64),
+    slid: Way,
 }
 impl Doors {
     /// So long on; its hatch, shutting, waits for one who stands in its way (`met`), as its housing would leave him over nothing.
     pub fn beat(&mut self, dt: f64, met: bool) {
         if !(met && self.hatch.1 < 0.5) {
-            self.hatch.0 = way_on(self.hatch.0, self.hatch.1, dt, HATCH);
+            let open = self.hatch.1 > 0.5;
+            let [aft, out] = goes([open; 2], [self.slid.at, self.hatch.0.at]);
+            (self.slid, self.hatch.0) = (way_on(self.slid, aft, dt, SLIDE), way_on(self.hatch.0, out, dt, HATCH));
         }
         self.door.0 = way_on(self.door.0, self.door.1, dt, DOOR);
     }
@@ -102,10 +105,16 @@ impl Doors {
         };
         *to = 1.0 - *to;
     }
-    /// How far open one of them is, and where it goes.
+    /// How far open one of them is, its hatch with what slides before it, and where it goes.
     pub fn goes(&self, part: Part) -> [f64; 2] {
-        let (way, to) = if part == Part::Hatch { self.hatch } else { self.door };
-        [way.at, to]
+        match part {
+            Part::Hatch => [0.5 * (self.slid.at + self.hatch.0.at), self.hatch.1],
+            Part::Door => [self.door.0.at, self.door.1],
+        }
+    }
+    /// How far aft its sliding part is.
+    pub fn slid(&self) -> f64 {
+        self.slid.at
     }
     /// How far open its hatch is, and its hold's door.
     pub fn open(&self) -> [f64; 2] {
@@ -122,7 +131,15 @@ impl Doors {
     }
     /// The boxes of its hatch and of its door's leaves as they are now.
     pub fn boxes<'a>(&self, s: &'a HullSolid) -> [&'a [Box]; 2] {
-        [&s.hatch[stage(self.hatch.0.at)], &s.door[stage(self.door.0.at)]]
+        [&s.hatch[stage(self.hatch.0.at, STAGES)], &s.door[stage(self.door.0.at, STAGES)]]
+    }
+    /// Where each is looked at to be used, a box of its own frame.
+    pub fn spots(&self) -> [[V3; 2]; 2] {
+        used([self.slid.at, self.hatch.0.at])
+    }
+    /// The boxes of its sliding part.
+    pub fn slides<'a>(&self, s: &'a HullSolid) -> &'a Spread<Box> {
+        &s.slides[stage(self.slid.at, SLIDES)]
     }
 }
 /// What of it one bumps into and what one stands on, within `reach` m of a place on the chart where one's feet are, added to those lists.
@@ -130,7 +147,7 @@ pub fn near_in((solids, blocks): (&mut Vec<Solid>, &mut Vec<Solid>), s: &HullSol
     let [x, y, z] = stands.own(feet);
     let met = |b: &&Box| b.low < y + OVER && b.top > y;
     let by = |b: &&Box| b.x1 > x - reach && b.x0 < x + reach && b.z1 > z - reach && b.z0 < z + reach;
-    blocks.extend(s.fixed.near([x, z], reach).filter(met).map(|b| stands.block(b)));
+    blocks.extend(s.fixed.near([x, z], reach).chain(doors.slides(s).near([x, z], reach)).filter(met).map(|b| stands.block(b)));
     blocks.extend(doors.boxes(s).into_iter().flatten().filter(met).filter(by).map(|b| stands.block(b)));
     let way = sill(doors.open()[0]);
     let floors = s.floors.iter().chain([&way]).filter(|f| f.x1 > x - reach && f.x0 < x + reach && f.z1 > z - reach && f.z0 < z + reach);
@@ -145,7 +162,7 @@ pub fn room(s: &HullSolid, doors: &Doors, stands: &Stands, from: V3, way: V3, fa
     if at[0].max(end[0]) < c.x0 || at[0].min(end[0]) > x1 || at[2].max(end[1]) < c.z0 || at[2].min(end[1]) > z1 {
         return far;
     }
-    doors.boxes(s).into_iter().map(|b| clear_in(c, b, at, to, far, 0.25)).fold(far, f64::min)
+    doors.boxes(s).into_iter().chain([doors.slides(s).all()]).map(|b| clear_in(c, b, at, to, far, 0.25)).fold(far, f64::min)
 }
 /// Its floor there, of its rooms or of its hatch's way in as far out as that is now.
 fn floor_now(doors: &Doors, [x, z]: [f64; 2]) -> Option<f64> {
@@ -168,19 +185,19 @@ pub fn room_seen(doors: &Doors, stands: &Stands, power: f64, eye: V3) -> Option<
     let s = |a: f64, b: f64, v: f64| ((v - a) / (b - a)).clamp(0.0, 1.0);
     // (As high and as wide as they are there; out by the hatch's way in as far as that goes.)
     let ([top, wide], by) = (room_at(z), x < 0.0 && x.abs() > room_at(z)[1] && floor_now(doors, [x, z]).is_some());
-    let across = if by { s(4.06, 2.64, -x) } else { s(wide + 0.3, wide, x.abs()) };
-    let share = across * s(fl - 0.3, fl + 0.2, y) * s(top + 0.3, top, y) * s(aft, aft + 0.4, z) * s(11.1, 10.5, z);
+    let across = if by { s(3.5, 2.36, -x) } else { s(wide + 0.3, wide, x.abs()) };
+    let share = across * s(fl - 0.3, fl + 0.2, y) * s(top + 0.3, top, y) * s(aft, aft + 0.4, z) * s(10.0, 9.5, z);
     let [hatch, door] = doors.open();
     // (Its openings are small: with the jumper's shares its rooms were seen near black by day.)
     let out = 0.02 + 0.04 * hatch;
-    let day = if z < placed([0.0, 0.0, AT])[2] { 0.012 + 0.3 * door * out } else { out.max(0.08 * s(3.3, 6.6, z)) };
+    let day = if z < placed([0.0, 0.0, AT])[2] { 0.012 + 0.3 * door * out } else { out.max(0.08 * s(2.95, 5.9, z)) };
     (share > 0.0).then_some(InCabin { share, lux: CABIN.lux * power, day })
 }
 /// What of it is in the middle of the view: an eye on the chart looking along a way (a unit long), within `reach` m, nothing of it before that; and how far off.
 pub fn looked(s: &HullSolid, doors: &Doors, stands: &Stands, (eye, way): (V3, V3), reach: f64) -> Option<(Part, f64)> {
     let (from, to, boxes) = (stands.own(eye), [-way[0], way[1], -way[2]], doors.boxes(s));
     let mut best: Option<(Part, f64)> = None;
-    for (k, (part, [lo, hi])) in [Part::Hatch, Part::Door].into_iter().zip(used(doors.open()[0])).enumerate() {
+    for (k, (part, [lo, hi])) in [Part::Hatch, Part::Door].into_iter().zip(doors.spots()).enumerate() {
         // (Not from within it: in the way in, what is looked at is elsewhere.)
         let Some([at, _]) = through(from, to, &Spot { lo, hi }).filter(|h| h[0] > 0.0 && h[0] * length(to) <= reach) else { continue };
         if best.is_none_or(|b| at < b.1) && clear_in(&s.cells, boxes[1 - k], from, to, at + 0.05, 0.0) >= at - 0.05 {

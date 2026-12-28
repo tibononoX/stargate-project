@@ -4,19 +4,19 @@ use super::bulkhead::{AT, HALF};
 use super::fit::{Fit, on};
 use super::paint;
 use super::pod::pod;
-use super::room::{CEILING, DECK, FLOOR, LEDGE, LOW, SOFFIT, UP, ledge, middle, wall};
+use super::room::{CEILING, DECK, FLOOR, LEDGE, LOW, SOFFIT, ledge, middle, wall};
 use super::shape::SCALE;
 use crate::jumper::mesh::{add, mat, mul};
 use crate::jumper::{P2, V3};
 
 /// From one arch's middle to the next one's, m, the door's bay as wide as a pod's (the owner: "the width of between each arches is the same"); how wide an arch is; how far fore of the wall it
 /// stands, and where it reaches the low ceiling, leaning from the ledge's height.
-pub const BAY: f64 = 1.24;
-pub const ARCH: f64 = 0.20;
+pub const BAY: f64 = 1.10;
+pub const ARCH: f64 = 0.17;
 const STANDS: f64 = 0.25;
 const LEANS: f64 = 0.87;
 /// The middle of the bay between the last arch and the side wall.
-const LAST: f64 = 2.50;
+const LAST: f64 = 2.217;
 
 pub fn pod_room(f: &Fit) {
     let from = AT + HALF;
@@ -32,10 +32,10 @@ pub fn pod_room(f: &Fit) {
         for w in along {
             ledge(f, side, *w);
         }
-        // From the deck by the stair, leaning aft up to the ceiling.
-        let at = on(side, [1.25, UP, 2.44]);
+        // From the floor, where the cockpit's walls begin, leaning aft up to the ceiling.
+        let at = on(side, [1.43, FLOOR, 2.44]);
         f.block((at, [0.19, 0.27]), (add(at, [0.0, 0.17, 0.0]), [0.17, 0.25]), (paint::GILT, mat::GILT));
-        f.beam([on(side, [1.25, UP + 0.045, 2.44]), on(side, [0.80, 0.625, 1.42])], [0.30, 0.34], false);
+        f.beam([on(side, [1.43, FLOOR + 0.045, 2.44]), on(side, [1.02, 0.59, 1.42])], [0.30, 0.34], false);
         low(f, side);
         ceiling(f, side);
     }
@@ -68,7 +68,7 @@ fn arch(f: &Fit, x: f64) {
 fn low(f: &Fit, side: f64) {
     let (down, wall_at) = ([0.0, -1.0, 0.0], wall(LOW[0], SOFFIT));
     f.plated([on(side, [0.0, SOFFIT, LOW[0]]), on(side, [wall_at, SOFFIT, LOW[0]])], [0.17, 0.115], [0.0, -1.0, 0.45]);
-    f.plated([on(side, [0.0, over(0.0), LOW[1]]), on(side, [1.40, over(1.40), LOW[1]])], [0.16, 0.09], down);
+    f.plated([on(side, [0.0, over(0.0), LOW[1]]), on(side, [1.18, over(1.18), LOW[1]])], [0.16, 0.09], down);
     if f.level > 1 {
         return;
     }
@@ -97,7 +97,7 @@ fn ceiling(f: &Fit, side: f64) {
     let from = LOW[1];
     let at = |t: f64, z: f64, down: f64| {
         // (To where what the hatch slides back into comes up to it, on either side.)
-        let x = 1.40 * t;
+        let x = 1.18 * t;
         on(side, [x, over(x) - down, z])
     };
     let down = [0.0, -1.0, 0.0];
@@ -124,7 +124,7 @@ fn ceiling(f: &Fit, side: f64) {
 }
 /// On the wall aft of the hatch: what opens it.
 fn by_the_hatch(f: &Fit) {
-    let wall = on(-1.0, [wall(0.31, -1.10), -1.10, 0.31]);
+    let wall = on(-1.0, [wall(0.14, -1.10), -1.10, 0.14]);
     let at = |x: f64, y: f64, z: f64| add(wall, [x, y, z]);
     f.piece(&[at(0.03, -0.2, -0.12), at(0.03, -0.2, 0.12), at(0.03, 0.14, 0.12), at(0.03, 0.14, -0.12)], middle(1.0), (paint::GILT, mat::GILT));
     for k in 0..6 {
