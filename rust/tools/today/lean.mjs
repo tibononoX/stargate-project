@@ -449,6 +449,11 @@ const HIGH = [
   ['ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), gWet);', 'ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), 0.5 + 0.25 * gT.z);'],
   ['ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), 0.0);', 'ring0 = vec4f(sqrt(clamp(0.5 * c, vec3f(0.0), vec3f(1.0))), 0.5);'],
   ['its colour (the root of half of it) and how wet; how its bumps tilt it (x and z, by four, about a half)', 'its colour (the root of half of it) and how its bumps tilt it up; how they tilt it along (x and z), by four, about a half'],
+  // (The glade before a gate in a wood is painted as any gap in one: world/rules/glade.wgsl; docs/rust-plan/29, GP4.)
+  ['//! uses: made/blocks, made/inputs, made/look\n\n// The woods, one pattern', '//! uses: glade, made/blocks, made/inputs, made/look\n\n// The woods, one pattern'],
+  ['vec2f(0.0, 4.0))) * woodsBy(q, 0.0, 0.11, m);', 'vec2f(0.0, 4.0))) * outOfGlade_(p - fr.u_gateAt) * woodsBy(q, 0.0, 0.11, m);'],
+  ['standsC_ = woodsBy(q, px, 0.03, standC_);', 'standsC_ = woodsBy(q, px, 0.03, standC_) * outOfGlade_(v_at.xz - fr.u_gateAt);'],
+  ['//! uses: badlands, fires, grassSeen,', '//! uses: badlands, fires, glade, grassSeen,'],
   // (Past the near ground a tile's program has none of it: feet.wgsl, no_feet.wgsl. What it holds of its rings, its colours and its depth was carried unused by all
   // the land beyond, 0.75 ms of 8.2 from 200 m up and 1.4 of 11.1 from 400 m at 2560x1440.)
   ['//! uses: rings, bound, craters,', '//! uses: rings, bound, feet, craters,'],

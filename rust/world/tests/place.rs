@@ -199,7 +199,7 @@ fn a_gate_is_turned_to_what_lies_round_it() {
         let seen = |stand: Stand| {
             let p = world::worlds::Placed::new(mapped.clone(), stand, Crew(Some(&pool)));
             let there = sights(&mapped.plan, &mapped.map, &mapped.planes, &|at| Some(p.high(p.globe.from_map(at))));
-            let v = Panorama::new(&p, &mut Land::new(mapped.map.size, None, Crew(Some(&pool))), &there, AHEAD).unwrap().view(0.0);
+            let v = Panorama::new(&p, &mut Land::new(mapped.map.size, None, Crew(Some(&pool))), &there, AHEAD).unwrap().view(0.0, p.gate.glade);
             (score(&v.parts), p.gate.place.up, p.gate.place.facing)
         };
         let [was, now] = [Stand::Unturned, Stand::Drawn].map(seen);
@@ -221,12 +221,59 @@ fn most_gates_stand_before_a_sight() {
         let mapped = Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool))));
         let p = world::worlds::Placed::new(mapped.clone(), Stand::Drawn, Crew(Some(&pool)));
         let there = sights(&mapped.plan, &mapped.map, &mapped.planes, &|at| Some(p.high(p.globe.from_map(at))));
-        let v = Panorama::new(&p, &mut Land::new(mapped.map.size, None, Crew(Some(&pool))), &there, AHEAD).unwrap().view(0.0);
+        let v = Panorama::new(&p, &mut Land::new(mapped.map.size, None, Crew(Some(&pool))), &there, AHEAD).unwrap().view(0.0, p.gate.glade);
         println!("{seed}: {:.2}, {:?}, its ground {:.2}", score(&v.parts), v.sight, p.gate.place.flat);
         assert!(p.gate.place.flat <= 1.0, "seed {seed}: its ground slopes by {}", p.gate.place.flat);
         fine += usize::from(score(&v.parts) >= 3.5);
     }
     assert!(fine >= 4, "{fine} of 8 have a fine view");
+}
+/// What a world's map alone tells is told where its land is drawn, for its map is read aside, up to 30 km (`ways::laid`): its peaks on their cells' own height, its lakes in water,
+/// its great rivers' lines by their water. Till 2026-12-27 each was told where its map is read.
+#[test]
+fn what_a_map_tells_is_told_where_its_land_is() {
+    use world::tiles::{courses, sights::Kind, sights::sights};
+    let (pool, mut lakes, mut off) = (Pool::for_this_computer(), Vec::new(), Vec::new());
+    for seed in [1, 3, 7, 11] {
+        let mapped = Arc::new(Mapped::new(Arc::new(Facts::new(Which::gate(seed)).unwrap()), Crew(Some(&pool))));
+        let p = world::worlds::Placed::new(mapped.clone(), Stand::Unturned, Crew(Some(&pool)));
+        let (m, mut ground, mut own) = (&*mapped, Ground::new(mapped.map.size), world::worlds::Own::default());
+        for s in sights(&m.plan, &m.map, &m.planes, &|at| Some(p.high(p.globe.from_map(at)))) {
+            let d = p.globe.from_map(s.at);
+            if s.kind == Kind::Peak {
+                assert!((p.high(d) - s.great).abs() < 0.02 * s.great, "seed {seed}: a peak of {} m on {} m", s.great, p.high(d));
+            } else if s.kind == Kind::Lake {
+                assert!(ground.hold_own(&p, d, &mut own));
+                lakes.push(ground.wet(&p, d).1 > 0.0);
+            }
+        }
+        let rivers = courses::courses(&m.plan, &m.map, &m.planes);
+        for c in rivers.iter().filter(|c| c.of == courses::Of::River).take(3) {
+            for at in c.along.iter().skip(2).step_by(5) {
+                let d = p.globe.from_map(*at);
+                assert!(ground.hold_own(&p, d, &mut own));
+                off.push(ground.river(&p, d).map_or(f32::INFINITY, |r| r.0.away()));
+            }
+        }
+    }
+    off.sort_by(f32::total_cmp);
+    let (wet, half) = (lakes.iter().filter(|w| **w).count(), off[off.len() / 2]);
+    println!("{wet} of {} lakes in water; {} places of rivers, a quarter within {:.0} m, half within {half:.0}, three quarters {:.0}", lakes.len(), off.len(), off[off.len() / 4], off[3 * off.len() / 4]);
+    assert!(4 * wet >= 3 * lakes.len(), "{wet} of {} lakes are in water", lakes.len());
+    assert!(half < 1_000.0, "half of the rivers' places are {half} m off");
+}
+/// World 3000's gate is held in its jungle, where it stood (`worlds/held.rs`), whatever the rules or the land become.
+#[test]
+fn world_3000_has_its_gate_in_its_jungle() {
+    let pool = Pool::for_this_computer();
+    let mapped = Mapped::new(Arc::new(Facts::new(Which::gate(3000)).unwrap()), Crew(Some(&pool)));
+    let radius_km = mapped.map.radius_km;
+    let p = world::worlds::Placed::new(Arc::new(mapped), Stand::Drawn, Crew(Some(&pool)));
+    let (place, stood) = (&p.gate.place, [-0.229_613_438, -0.083_377_380, -0.969_704_017]);
+    let far = place.up.iter().zip(stood).map(|(a, b)| (a - b) * (a - b)).sum::<f64>().sqrt() * radius_km;
+    println!("{:.1} km from where it stood, {:.0} m high, {:.2} degrees, by water: {}", far, place.above, place.flat, place.by_water);
+    assert_eq!((place.quick, place.facing), (world::map::covers::QuickBiome::Jungle, 0.256_230_850_597_699_34));
+    assert!(far < 100.0 && place.flat <= 1.0, "{far} km off, {} degrees", place.flat);
 }
 /// How steep the ground may be drawn within 20 m of a gate, degrees: what it is judged by (`own::FLAT`), a hair with it (its sea is told once it is placed).
 const DRAWN: f64 = 1.02;

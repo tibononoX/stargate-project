@@ -336,11 +336,11 @@ impl Woods {
             crate::numbers::kinds::CROWN.iter().enumerate().map(|(k, by_hand)| WIDEST.min(own.map_or(*by_hand, |r| if r[k] > 0.0 { CROWN_OF * f64::from(r[k]) } else { *by_hand }))).collect()
         });
         let gated = p.mapped.facts.which.body == crate::other_world::Body::Gate;
-        let r = p.globe.radius;
+        let (r, glade) = (p.globe.radius, p.gate.glade);
         let keeps = |s: &Standing| {
             let d = s.way(p);
             let reach = crowns.get(s.tree / AGES).map_or(0.0, |c| c * CROWN_AT[s.tree % AGES].max(1.0)) * s.shape()[2] * s.size;
-            !gated || d[1] <= 0.0 || clear_of_gate(d[0] * r, d[2] * r, reach)
+            !gated || d[1] <= 0.0 || clear_of_gate(d[0] * r, d[2] * r, reach) && !crate::glade::clears(glade, [d[0] * r, d[2] * r], s.chance)
         };
         // (Its room had once: nearly all are kept.)
         let mut all = Vec::with_capacity(self.cells.len());

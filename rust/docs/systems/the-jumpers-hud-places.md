@@ -60,6 +60,7 @@ A line of another kind to name (a coast, a rift): one more list in `world::tiles
 
 - A name is as long as its word along its line, `a_name_is_as_long_as_its_word_along_its_line`, bends with it, `a_name_bends_with_its_line`, is turned to be read and never flickers, `a_name_is_turned_to_be_read_and_never_flickers`; a range
   has one crest along it, `a_range_has_one_crest_along_it` (`world/src/tiles/courses.rs`).
+- A place and a name stand where their land is drawn, not where its map is read, up to 30 km aside (`ways::laid`, since 2026-12-27): `what_a_map_tells_is_told_where_its_land_is` (`world/tests/place.rs`).
 
 ## Why so
 
