@@ -20,7 +20,7 @@ Where a gate can stand on its planet, where its seed draws it, and what it is th
 
 **Door**: `place`: `RULE` (counts the rules that placed the gates), `Places` (`new`, `draw`, `draw_in`: among some covers alone, `place_at`, `spot`), `Placed`, `dangers_of`, `placed_environment`, the trait `Finest`; `covers`: `MapCovers` (`cover_at`, `biome_at`), `There`, `QuickBiome`; `own`: `Carved` (`of`, `at`), `Own` (`new`, `standing`, `drawn`, `bare`, `fine`, `lattice`); `rolling`: `mid_of`, `mid_shift`, `grows`.
 
-Door sum: `1b2af83f`
+Door sum: `514821a1`
 
 ## In and out
 
@@ -64,7 +64,7 @@ What makes a place likelier: `Places::new`. A biome: `QuickBiome`, its line in `
 - A valley is looked along, a drop looked over, a plain and a sea floor told as neither: `a_valley_is_looked_along`, `a_drop_is_looked_over`.
 - World 3000's gate stands in its jungle, within 100 km of where it was held, facing as it did: `world_3000_has_its_gate_in_its_jungle`.
 - A glade opens before its gate alone, whatever its length, and its ground is painted by the shape its trees are left out by: `a_glade_opens_before_its_gate_alone`, `its_ground_is_painted_by_the_same_shape`.
-- A gate's place from its seed alone, tiles, fires and all, on eight seeds with unlike gates (no air, bare rock on a locked world, heath, a shore's jungle, badlands, ice, a desert by water, woods), put there each way there is: the Rust's own answers, kept (`tests/given/map/ours.jsonl`; again: `STARGATE_KEEP=1`): `a_gate_s_place_is_drawn_by_its_seed_alone`.
+- A gate's place from its seed alone, tiles, fires and all, on eight seeds with unlike gates (no air, bare rock on a locked world, a shore's jungle, badlands, ice, a desert, woods, woods by a shore), put there each way there is: the Rust's own answers, kept (`tests/given/map/ours.jsonl`; again: `STARGATE_KEEP=1`): `a_gate_s_place_is_drawn_by_its_seed_alone`.
 - A gate's own ground, as it is drawn and not only as it is judged, slopes by no more than 1° within 20 m, the parked jumper's place in it, on twelve worlds:
   `a_gate_stands_on_level_ground_as_it_is_drawn` (ticket 115: from 2026-12-21 to 23 the rule was told no size and no ranges, every world was a small moon to it
   without a hill, and world 3000's gate stood on 11°).

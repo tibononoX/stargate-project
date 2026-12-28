@@ -41,8 +41,8 @@ fn told(today: &Value, ours: &Placed) -> Vec<String> {
 const HAIR: f64 = 0.001;
 
 /// The gate's place from a seed alone: its map, its fires, its finest level's tiles made as its ground is tried, at the game's 96 cells a face. Eight gates (forty-eight till
-/// 2026-12-28), unlike in their ground (no air, bare rock on a locked world, heath, a shore's jungle, badlands, ice, a desert by water, woods) and put there each way there is
-/// (`Trodden::chosen`: before a sight 1003, 1005, 1020, 1037; in a wood's glade 1007; in its cover 1039; anywhere 107, 1021), held to their own kept answers.
+/// 2026-12-28), unlike in their ground (no air, bare rock on a locked world, a shore's jungle, badlands, ice, a desert, woods, woods by a shore) and put there each way there is
+/// (`Trodden::chosen`: before a sight 86, 1003, 1020; in a wood's glade 1007; in its cover 6, 1039; anywhere 107, 1021), held to their own kept answers.
 #[test]
 fn a_gate_s_place_is_drawn_by_its_seed_alone() {
     let read = |name: &str| -> Vec<(u32, Value)> {
