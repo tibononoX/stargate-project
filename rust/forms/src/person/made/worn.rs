@@ -1,6 +1,6 @@
 //! Today's uniform on a person made of numbers: the parts of a figure of the game's own files (`man.pack`, `woman.pack`: jacket, trousers, boots, vest, belt, holster, pack, cap, hair) taken from
 //! where its joints are to where this one's are, on the same skeleton, in the same pose, so that they bend and swing as they do on that figure. Under them only his head and his hands are drawn.
-use super::super::math::{V3, add, add_k, dot, length, mix, scale, sub, unit};
+use super::super::math::{V3, add, add_k, dot, ease, length, mix, scale, sub, unit};
 use super::super::model::corners::{Corner, packed, read_back, rounds_of};
 use super::super::model::skeleton_of::stands;
 use super::super::model::{Extra, Model, ModelNode, Part, Triangles};
@@ -25,10 +25,10 @@ struct Skull {
 }
 const SCULPTED: Skull = Skull { crown: 1.8, eyes: 1.6875, half: 0.0765, back: -0.1155, front: 0.078 };
 
-/// Where a place of the uniform goes: with the trunk, with the skull, or with a bone of a limb (from where it was, to where it is; which way it goes; how much longer it is).
+/// Where a place of the uniform goes: with the trunk, with the skull (`loose`: her tied hair), or with a bone of a limb (from where it was, to where it is; which way it goes; how much longer it is).
 enum Way {
     Trunk,
-    Skull,
+    Skull { loose: bool },
     Limb { from: V3, to: V3, along: V3, longer: f64 },
 }
 /// The two figures' measures: the uniform's own, then the person's.
@@ -63,11 +63,17 @@ impl Fit {
                 let up = part(h[1], s[1], p[1]);
                 [p[0] * shoulder[0] / s[0], mix(hip[1], shoulder[1], up), mix(hip[2], shoulder[2], up) + (p[2] - mix(h[2], s[2], up)) * self.size]
             }
-            Way::Skull => {
+            Way::Skull { loose } => {
                 let [a, b] = &self.skulls;
                 // (A cap keeps its height, from the crown down to its edge; under it, as the two skulls have it down to the eyes.)
                 let (down, edge) = (self.size * (a.crown - p[1]), 0.6 * self.size * (a.crown - a.eyes));
                 let high = b.crown - if down <= edge { down } else { edge + (down - edge) * (b.crown - b.eyes - edge) / (self.size * (a.crown - a.eyes) - edge) };
+                // (Behind his ears the hair ends higher than on the sculpted head, whose ears were shorter.)
+                let nape = ease((-0.02 * self.size - p[2]) / (0.03 * self.size)) * f64::from(u8::from(!loose));
+                let high = if high < b.eyes { mix(high, b.eyes + 0.72 * (high - b.eyes), nape) } else { high };
+                // (Nor does any of it hang under his ears.)
+                let lobe = b.eyes - 0.028 * self.size;
+                let high = if !loose && high < lobe { lobe + 0.25 * (high - lobe) } else { high };
                 [p[0] * b.half / a.half, high, mix(b.back, b.front, part(a.back, a.front, p[2]))]
             }
             Way::Limb { from, to, along, longer } => {
@@ -81,7 +87,7 @@ impl Fit {
     fn ways(&self, uniform: &Model, node: usize, there: &dyn Fn(&str) -> Option<V3>) -> Result<Vec<Way>, String> {
         let n = &uniform.nodes[node];
         if n.name.starts_with("hair") {
-            return Ok(vec![Way::Skull]);
+            return Ok(vec![Way::Skull { loose: true }]);
         }
         let up = || n.parent.map_or(Ok(vec![Way::Trunk]), |p| self.ways(uniform, p, there));
         let b = match (n.by, n.extra) {
@@ -94,7 +100,7 @@ impl Fit {
             _ => return up(),
         };
         if b == bone::HEAD {
-            return Ok(vec![Way::Skull]);
+            return Ok(vec![Way::Skull { loose: false }]);
         }
         use Sided::{Foot, Hand, LowerArm, LowerLeg, Toes, UpperArm, UpperLeg};
         let limb = (0..2).find_map(|s| [(UpperArm, Hand), (LowerArm, Hand), (UpperLeg, Foot), (LowerLeg, Foot), (Foot, Foot), (Toes, Foot)].iter().find(|(a, _)| sided(*a, s) == b).map(|(a, _)| (*a, s)));
@@ -125,6 +131,7 @@ pub fn dressed(looks: &Looks, uniform: &Model) -> Result<Model, String> {
     // He stands as that figure was made: his arms and legs as far out, straight.
     let skin = skin_of(&him, &uniform.made, him.offsets[bone::HIPS], &[]);
     let mut nodes: Vec<ModelNode> = him.nodes.iter().enumerate().map(|(i, n)| ModelNode { at: carried(&skin, i, n.at), ..n.clone() }).collect();
+    stepping(&mut nodes, uniform, him.size)?;
     let Triangles::Short(own) = &him.triangles else { return Err("too many corners".into()) };
     let (mut corners, mut triangles, mut parts): (Vec<Corner>, Vec<u16>, Vec<Part>) = Default::default();
     // What is still seen of him, each corner of it once.
@@ -201,6 +208,21 @@ pub fn dressed(looks: &Looks, uniform: &Model) -> Result<Model, String> {
     let tall = triangles.iter().fold(0.0, |y: f64, t| y.max(corners[usize::from(*t)][1]));
     Ok(Model { name: him.name.clone(), offsets, made, size, tall, rounds: rounds_of(&corners, nodes.len()), nodes, corners: packed(&corners), triangles: Triangles::Short(triangles), parts })
 }
+/// His hips, knees, ankles and toes put as far from each other as the uniform's figure has them, at his size: his steps were recorded on those legs (on MakeHuman's, a shorter
+/// thigh over a longer shin, he takes more and smaller ones), and none of his own is seen in the trousers.
+fn stepping(nodes: &mut [ModelNode], uniform: &Model, size: f64) -> Result<(), String> {
+    use Sided::{Foot, LowerLeg, Toes, UpperLeg};
+    let legs = (0..2).flat_map(|s| [UpperLeg, LowerLeg, Foot, Toes].map(|b| sided(b, s)));
+    let mut moved = None;
+    for b in std::iter::once(bone::HIPS).chain(legs) {
+        let to = scale(uniform.node_of(b).map(|n| uniform.nodes[n].at).ok_or_else(|| format!("no {}", bone_name(b)))?, size / uniform.size);
+        let n = nodes.iter_mut().find(|n| n.by == Some(b)).ok_or_else(|| format!("no {}", bone_name(b)))?;
+        // (As far ahead as his own hips are.)
+        let ahead = *moved.get_or_insert(n.at[2] - to[2]);
+        n.at = [to[0], to[1], to[2] + ahead];
+    }
+    Ok(())
+}
 fn place(c: &Corner) -> V3 {
     [c[0], c[1], c[2]]
 }
@@ -267,6 +289,11 @@ mod tests {
             assert!(m.parts.iter().all(|p| !["arms", "legs"].contains(&p.name.as_str())));
             let least = |l: &[V3], k: usize| l.iter().fold(f64::INFINITY, |a, p| a.min(p[k]));
             let most = |l: &[V3], k: usize| l.iter().fold(f64::NEG_INFINITY, |a, p| a.max(p[k]));
+            // (As long a thigh, a shin and a foot as the recorded steps were put on.)
+            for b in [Sided::UpperLeg, Sided::LowerLeg, Sided::Foot].map(|b| sided(b, 0)) {
+                let long = |m: &Model| length(m.offsets[b + 1]) / m.size;
+                assert!((long(&m) - long(&theirs)).abs() < 0.001, "a leg's bone {b}: {} for {}", long(&m), long(&theirs));
+            }
             assert!(least(&of("boots"), 1).abs() < 0.012, "on the ground: {}", least(&of("boots"), 1));
             let (cap, head) = (of("cap"), of("head"));
             assert!(most(&cap, 1) > most(&head, 1) && least(&cap, 2) < least(&head, 2) && least(&head, 1) < least(&of("vest"), 1) + 0.6);

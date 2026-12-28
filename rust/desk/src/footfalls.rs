@@ -177,7 +177,9 @@ mod tests {
             println!("{name}: {made} steps in 5 s, {strays} heard as no foot came down, soles heard after their heels by {soles:.0?} ms");
             assert!(strays == 0 && made > 5, "{name}: {strays} of {made}");
             assert!(pace != Pace::Walk || soles.len().abs_diff(made) <= 1, "{name}: {} soles of {made} steps", soles.len());
-            assert!(soles.iter().all(|ms| (0.0..160.0).contains(ms)), "{name}: {soles:.0?}");
+            // (The slowest recorded steps lower their toes for as long as this, whoever walks them.)
+            let most = if much < 0.5 { 260.0 } else { 160.0 };
+            assert!(soles.iter().all(|ms| (0.0..most).contains(ms)), "{name}: {soles:.0?}");
         }
     }
 }

@@ -19,7 +19,7 @@ use crate::berths::Moored;
 use crate::boarding::ShipMet;
 
 /// An eye on foot is so high over its feet, m (today's `bob.ts`), the man's (whoever one plays: `Walking::eyes`); crouched, so much lower.
-pub const EYES: f64 = 1.68;
+pub const EYES: f64 = 1.712;
 const CROUCHED: f64 = 0.5;
 /// How far round him the rocks and stumps he may meet are gathered, m; how far over the ground his feet are kept (today's `NEAR_ROCKS`,
 /// `OVER_GROUND`).
@@ -84,8 +84,6 @@ pub struct Walking {
     pub within: bool,
     /// His body, once his figure is read.
     pub person: Option<crate::personed::Personed>,
-    /// Whoever comes is in the new body (`start::From::new_body`).
-    new_body: bool,
     /// Another's, asked for and being read.
     reading: Option<crate::personed::Reading>,
     /// The camera on foot (today's `rig.ts`), the way of seeing asked, and where the view is drawn from now (none: his own eyes).
@@ -129,16 +127,15 @@ impl Walking {
 }
 impl Default for Walking {
     fn default() -> Walking {
-        Walking::of(Figure::Man, false)
+        Walking::of(Figure::Man)
     }
 }
 impl Walking {
     /// As new, `who` played: read here, if they were another.
-    pub fn anew_as(&mut self, who: Figure, new_body: bool) {
-        if self.person.as_ref().is_none_or(|p| (p.who, p.new_body) != (who, new_body)) {
-            self.person = Walking::of(who, new_body).person;
+    pub fn anew_as(&mut self, who: Figure) {
+        if self.person.as_ref().is_none_or(|p| p.who != who) {
+            self.person = Walking::of(who).person;
         }
-        self.new_body = new_body;
         self.reading = None;
         self.anew();
     }
@@ -147,10 +144,10 @@ impl Walking {
         let (person, reading) = (self.person.take().map(crate::personed::Personed::anew), self.reading.take());
         // (What he did is counted on: whoever heard it so far would else miss the next.)
         let done = self.done.anew();
-        *self = Walking { done, reading, new_body: self.new_body, ..Walking::with(person) };
+        *self = Walking { done, reading, ..Walking::with(person) };
     }
-    pub fn of(who: Figure, new_body: bool) -> Walking {
-        Walking { new_body, ..Walking::with(crate::personed::Personed::bodied(who, new_body).map_err(|e| println!("the person: {e}")).ok()) }
+    pub fn of(who: Figure) -> Walking {
+        Walking::with(crate::personed::Personed::new(who).map_err(|e| println!("the person: {e}")).ok())
     }
     /// How high one's eyes are over one's feet as one stands, m.
     pub fn eyes(&self) -> f64 {
@@ -165,7 +162,7 @@ impl Walking {
         if self.person.as_ref().is_some_and(|p| p.who == who) {
             self.reading = None;
         } else if self.reading.as_ref().is_none_or(|r| r.who != who) {
-            self.reading = Some(crate::personed::Reading::new(who, self.new_body));
+            self.reading = Some(crate::personed::Reading::new(who));
         }
     }
     /// The one asked for put in the other's place, once read: how much higher their eyes are, m. None: nobody new.
@@ -183,7 +180,7 @@ impl Walking {
     fn with(person: Option<crate::personed::Personed>) -> Walking {
         /// Room from the start for so many things met round one: a list that grows as one walks asks for memory in the midst of a frame.
         const MET: usize = 3072;
-        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::with_capacity(MET), floors: Vec::with_capacity(MET), within: false, person, new_body: false, reading: None, rig: None, view: View::Eyes, drawn: None, done: Default::default(), prints: [None; 2], bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
+        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::with_capacity(MET), floors: Vec::with_capacity(MET), within: false, person, reading: None, rig: None, view: View::Eyes, drawn: None, done: Default::default(), prints: [None; 2], bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
     }
 }
 impl Walking {
