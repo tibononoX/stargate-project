@@ -46,7 +46,7 @@ Part of [the person made anew](../30-the-person.md). The owner: "Should be modul
 
 ## What he costs, and the goals
 
-Today no figure a frame is known (part 1). Goals, to be set against what PE0 measures:
+**Measured by PE0** (2026-12-28, 2560x1440, by world 3000's gate, a frame of some 11.5 ms of the card; [the person's page](../../../rust/docs/systems/the-person.md), "Cost"): today's body, of 28,000 triangles, takes 0.08 ms of the card seen from near, 0.035 from the middle distance, nothing through his own eyes (not drawn), 0.005 for his shadow when the map is drawn again; the processor 0.01 ms a beat standing, 0.027 running. Eight take 0.5 ms and 0.2; twenty-four 1.9 and 0.6. So the goals below hold already for today's body, and are what the new one may take more. The goals:
 
 | | Oneself | Each other in view | Eight others |
 |---|---|---|---|

@@ -140,7 +140,7 @@ impl Flown {
     }
     /// One's own eyes in the gate's frame, m.
     fn own_eyes(&self) -> Option<[f64; 3]> {
-        self.walking.feet().map(|[x, y, z]| [x, y + crate::walking::EYES, z])
+        self.walking.feet().map(|[x, y, z]| [x, y + self.walking.eyes(), z])
     }
     /// Where the water is cut by one now, for one who is not behind the gate (`round`).
     pub(crate) fn cuts(&self, round: bool) -> Cuts {

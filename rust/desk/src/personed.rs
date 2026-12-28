@@ -1,20 +1,68 @@
 //! The person one plays (`forms::person`, `sim::person`): today's figure read from the game's own files, his body walked after the rules' mover
 //! each beat (and the rules' mover driven by his legs, as today's), and each frame his bones' places told to the scene, which draws him where
 //! the view sees him (not through his own eyes) and casts his shadow.
+use std::sync::mpsc::{Receiver, channel};
+
 use draw::bound::made;
 use draw::scene::Scene;
 use forms::person::model::{Model, Triangles, read_model};
 use sim::aboard::within::Held;
 use sim::foot::{Ground, Mover};
 use sim::person::body::{Did, Walker, Who, driven, walked, walker_again, walker_at};
+use sim::person::holds::{Figure, MAN, Manner, WOMAN};
 use sim::person::motion::{Motion, motion_of};
 
 use crate::card::Card;
 
-/// Today's man: his model and his recorded motion (`web/src/assets/characters`, packed); Play in 3D's seed for him.
-const MODEL: &[u8] = include_bytes!("../../../web/src/assets/characters/man.pack");
-const MOTION: &[u8] = include_bytes!("../../../web/src/assets/characters/motion-man.pack");
+/// What makes a figure: its model and its recorded motion (`web/src/assets/characters`, packed), its manner, and how high its eyes are over its feet as it
+/// stands, m (hers as `her_eyes_are_where_her_head_is` finds them).
+struct Made {
+    model: &'static [u8],
+    motion: &'static [u8],
+    manner: Manner,
+    eyes: f64,
+}
+const HIM: Made = Made { model: include_bytes!("../../../web/src/assets/characters/man.pack"), motion: include_bytes!("../../../web/src/assets/characters/motion-man.pack"), manner: MAN, eyes: crate::walking::EYES };
+const HER: Made = Made { model: include_bytes!("../../../web/src/assets/characters/woman.pack"), motion: include_bytes!("../../../web/src/assets/characters/motion.pack"), manner: WOMAN, eyes: 1.57 };
+fn made_of(who: Figure) -> &'static Made {
+    match who {
+        Figure::Man => &HIM,
+        Figure::Woman => &HER,
+    }
+}
+/// Play in 3D's seed for whoever one plays.
 const SEED: u32 = 1;
+
+/// Another figure, being read beside the frames (0.03 s, on a computer with nothing else to do): who, and where it comes.
+pub struct Reading {
+    pub who: Figure,
+    from: Receiver<Result<Personed, String>>,
+}
+impl Reading {
+    pub fn new(who: Figure) -> Reading {
+        let (to, from) = channel();
+        let read = move || {
+            // (Nobody may wait for it any more: another was asked for since.)
+            let _ = to.send(Personed::new(who));
+        };
+        // (A page has no thread for it: read at once.)
+        #[cfg(target_arch = "wasm32")]
+        read();
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Err(e) = std::thread::Builder::new().name("another person".into()).spawn(read) {
+            println!("the person: {e}");
+        }
+        Reading { who, from }
+    }
+    /// It, once it is read; none: not yet. Or why it never will be.
+    pub fn there(&self) -> Option<Result<Personed, String>> {
+        match self.from.try_recv() {
+            Ok(p) => Some(p),
+            Err(std::sync::mpsc::TryRecvError::Empty) => None,
+            Err(e) => Some(Err(e.to_string())),
+        }
+    }
+}
 
 /// A boot's sole on the ground: its middle, which way it points, how much higher over the ground one end of it is than the other, m.
 #[derive(Clone, Copy)]
@@ -29,6 +77,7 @@ const BY_HIM: f64 = 1.5;
 const FLAT: f64 = 0.002;
 
 pub struct Personed {
+    pub who: Figure,
     model: Model,
     motion: Option<Motion>,
     walker: Option<Walker>,
@@ -50,12 +99,29 @@ impl Personed {
             Triangles::Wide(t) => t.len() / 3,
         }
     }
-    pub fn new() -> Result<Personed, String> {
-        let model = read_model(MODEL)?;
-        let motion = forms::person::pack::unpacked(MOTION).and_then(|m| motion_of(&m));
-        Ok(Personed { model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()), held: None, skin: Vec::new(), stood: [None; 2], left: [None; 2] })
+    pub fn new(who: Figure) -> Result<Personed, String> {
+        let made = made_of(who);
+        let model = read_model(made.model)?;
+        let motion = forms::person::pack::unpacked(made.motion).and_then(|m| motion_of(&m));
+        Ok(Personed { who, model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()), held: None, skin: Vec::new(), stood: [None; 2], left: [None; 2] })
     }
-    /// The same man, standing nowhere yet.
+    /// How high its eyes are over its feet as it stands, m.
+    pub fn eyes(&self) -> f64 {
+        made_of(self.who).eyes
+    }
+    /// How large it is, in the average man's size.
+    pub fn size(&self) -> f64 {
+        self.model.size
+    }
+    /// In the place of another (`was`), who moved as `m`: standing there from now on, held as they were.
+    pub(crate) fn takes_over(&mut self, was: &Personed, m: Option<&Mover>) {
+        self.held = was.held;
+        if let (Some(_), Some(m)) = (&was.walker, m) {
+            let level = |_: f64, _: f64| m.y;
+            self.walker = Some(walker_at(m, &Ground { earth: &level, solids: &[], blocks: &[] }, &self.model, made_of(self.who).manner, SEED));
+        }
+    }
+    /// The same one, standing nowhere yet.
     pub fn anew(mut self) -> Personed {
         (self.walker, self.was, self.held) = (None, None, None);
         (self.stood, self.left) = ([None; 2], [None; 2]);
@@ -67,12 +133,12 @@ impl Personed {
     }
     /// His body `dt` s on, after the mover the rules moved.
     pub fn walk(&mut self, m: &Mover, ground: &Ground, dt: f64) {
-        let who = Who { model: &self.model, motion: self.motion.as_ref(), jogs: sim::person::recorded::JOGS };
+        let (who, manner) = (Who { model: &self.model, motion: self.motion.as_ref(), jogs: sim::person::recorded::JOGS }, made_of(self.who).manner);
         let w = match self.walker.take() {
             Some(w) => walked(w, m, ground, dt, &who),
             None => match self.was.take() {
-                Some(was) => walker_again(was, m, ground, &self.model, sim::person::holds::MAN, SEED),
-                None => walker_at(m, ground, &self.model, sim::person::holds::MAN, SEED),
+                Some(was) => walker_again(was, m, ground, &self.model, manner, SEED),
+                None => walker_at(m, ground, &self.model, manner, SEED),
             },
         };
         self.walker = Some(w);
@@ -184,9 +250,9 @@ impl Personed {
             });
         }
     }
-    /// How high the ground is that each of his feet was put on, his left first.
+    /// How high the ground is that each of his feet was put on, his left first (his steps are kept in the average man's metres).
     pub fn footing(&self) -> Option<[f64; 2]> {
-        self.walker.as_ref().map(|w| w.feet.map(|f| f.on.y))
+        self.walker.as_ref().map(|w| w.feet.map(|f| f.on.y * self.model.size))
     }
     /// How he stands now, for sitting down from it.
     pub fn standing(&self, at: forms::person::pose::Spot) -> Option<sim::seated::Stood> {
@@ -211,12 +277,13 @@ impl Personed {
             scene.person_told(&card.queue, None, false);
             return Ok(());
         };
-        if !scene.person_has() {
+        let whose = self.who as u8;
+        if !scene.person_is(whose) {
             let triangles: Vec<u16> = match &self.model.triangles {
                 Triangles::Short(t) => t.clone(),
                 Triangles::Wide(t) => t.iter().map(|i| *i as u16).collect(),
             };
-            scene.person_put(&card.device, &self.model.corners, &triangles)?;
+            scene.person_put(&card.device, whose, &self.model.corners, &triangles)?;
         }
         self.held.unwrap_or(Held::NONE).skin(&w.skin, eye, &mut self.skin);
         draw::person::put(&mut self.told, "u_bones", &self.skin);
@@ -224,5 +291,51 @@ impl Personed {
         draw::person::put(&mut self.told, "u_there", &[if aboard { 2.0 } else { 1.0 }]);
         scene.person_told(&card.queue, Some((&self.told, eye)), seen);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Whoever one plays, standing at ease: their eyes are as high over their feet as `Made` says, so the view on foot is from their own head.
+    #[test]
+    fn her_eyes_are_where_her_head_is() {
+        for who in [Figure::Man, Figure::Woman] {
+            let mut p = Personed::new(who).expect("the person");
+            let (m, level) = (Mover::standing([0.0; 3], 0.0), |_: f64, _: f64| 0.0);
+            for _ in 0..90 {
+                p.walk(&m, &Ground { earth: &level, solids: &[], blocks: &[] }, 1.0 / 60.0);
+            }
+            let eyes = p.own_head(sim::bob::EYES).expect("a head")[1];
+            println!("{who:?}: {:.2} m tall, legs {:.3} of the average man's, eyes at {eyes:.3} m, told {:.3}", p.model.tall, p.size(), p.eyes());
+            assert!((eyes - p.eyes()).abs() < 0.03, "{who:?}: {eyes}");
+        }
+    }
+
+    /// Another asked for while one plays: they come once read, stand where the other stood, their eyes as high as theirs are; asked for again, nobody new.
+    #[test]
+    fn another_person_comes_where_the_first_stood() {
+        let mut w = crate::walking::Walking::default();
+        w.stands_at([3.0, 2.0, -4.0], 0.7);
+        let level = |_: f64, _: f64| 2.0;
+        let (m, ground) = (Mover::standing([3.0, 2.0, -4.0], 0.7), Ground { earth: &level, solids: &[], blocks: &[] });
+        w.person.as_mut().expect("him").walk(&m, &ground, 1.0 / 60.0);
+        w.plays(Figure::Man);
+        assert!(w.comes().is_none(), "him already");
+        w.plays(Figure::Woman);
+        let from = std::time::Instant::now();
+        let higher = loop {
+            if let Some(h) = w.comes() {
+                break h;
+            }
+            assert!(from.elapsed().as_secs() < 30, "read by now");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        };
+        let her = w.person.as_ref().expect("her");
+        let head = her.own_head(sim::bob::EYES).expect("she stands there");
+        assert!(her.who == Figure::Woman && (higher - (HER.eyes - HIM.eyes)).abs() < 1e-12 && w.eyes() == HER.eyes);
+        assert!((head[0] - 3.0).hypot(head[2] + 4.0) < 0.3 && (head[1] - 2.0 - HER.eyes).abs() < 0.05, "{head:?}");
+        assert!(w.comes().is_none());
     }
 }

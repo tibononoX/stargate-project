@@ -16,7 +16,7 @@ impl Flown {
     }
     /// A ripple on the event horizon where one touches it, so far aside.
     pub(crate) fn touch(&mut self, x: f64) {
-        let (y, now) = (self.at.y - crate::walking::EYES + 1.1, self.when.played);
+        let (y, now) = (self.at.y - self.walking.eyes() + 1.1, self.when.played);
         if let Some(g) = &mut self.gated {
             let centre = g.horizon.centre();
             g.horizon.touch(x / sim::horizon::told::HORIZON_RADIUS, (y - centre) / sim::horizon::told::HORIZON_RADIUS, now);
@@ -28,7 +28,7 @@ impl Flown {
     pub(crate) fn ends(&mut self, at: Option<[f64; 2]>, before: Option<f64>) -> Result<(), String> {
         // (Gone in by its front, one may come back out of it: that is no way in by its back.)
         let (Some([x, z]), Some(before), false) = (at, before, self.trip.going() || self.crossing.through) else { return Ok(()) };
-        let (now, feet) = (self.when.played, self.at.y - crate::walking::EYES);
+        let (now, feet) = (self.when.played, self.at.y - self.walking.eyes());
         let Some((d, centre)) = self.gated.as_mut().and_then(|g| Some((g.dialled.as_mut()?, g.horizon.centre()))) else { return Ok(()) };
         let wormhole = d.moves.and_then(|m| m.wormhole);
         let ready = wormhole.is_some_and(|w| w.ready);
