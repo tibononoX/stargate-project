@@ -27,6 +27,7 @@ fn world(seed: u32, size: usize, pool: &Pool) -> World {
 
 /// How long a tile takes on one core, its lists apart from its rule, on the game's own map: tiles spread over each level.
 #[test]
+#[ignore = "a timing"]
 fn how_long_a_tile_takes() {
     let (pool, mut lists, mut made) = (Pool::for_this_computer(), Lists::default(), TileNumbers::default());
     let w = world(3000, 96, &pool);

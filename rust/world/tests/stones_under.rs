@@ -8,7 +8,7 @@ use rules::system::star_system;
 use world::clusters;
 use world::given::{Frame, World_};
 use world::map::covers::QuickBiome as Q;
-use world::map::{gate_orbit_as_today, globe_plan};
+use world::map::{gate_orbit, globe_plan};
 use world::numbers::covers::{COVERS, Cover, covers_of};
 use world::numbers::{Whose, stones};
 use world::stonesUnder::one::State;
@@ -21,7 +21,7 @@ fn a_ground_is_painted_with_the_stones_too_small_to_be_things() {
     for seed in [1, 3, 66, 374, 3000] {
         let env = seeded_planet(seed);
         let system = star_system(&env, seed);
-        let map = globe_plan(&env, seed, &system.planet, system.star.age, 24, &gate_orbit_as_today(&env, seed), None).0;
+        let map = globe_plan(&env, seed, &system.planet, system.star.age, 24, &gate_orbit(&env, seed), None).0;
         let whose = Whose { seed, env: &env, system: &system, body: &system.planet, saved: &world::numbers::UNSAVED };
         let (block, all, on) = (world::numbers::of(&whose, &map), stones::of_map(&map, &whose), covers_of(&map));
         let by = |cover: usize, steep: f32, gravel: f32, by: V4<f32>| {
