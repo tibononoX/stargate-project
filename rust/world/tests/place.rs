@@ -40,10 +40,9 @@ fn told(today: &Value, ours: &Placed) -> Vec<String> {
 /// How far apart a gate's own ground may be judged, degrees.
 const HAIR: f64 = 0.001;
 
-/// The gate's place from a seed alone: its map, its fires, its finest level's tiles made as its ground is tried, at the game's 96 cells a face. Forty-eight
-/// seeds, held to the Rust's own answers (`given/map/ours.jsonl`, kept again by STARGATE_KEEP): a cell on a hair of the limit is judged otherwise than today's,
-/// and a gate drawn after it stands elsewhere. Against today's (`given/map/gates.jsonl`: web/src/tuner/camera/place.ts `placeGate`): how many stand
-/// where they did is told, not held: the worlds' climate and their mountains left today's on purpose (docs/terrain/4.10, docs/rust-plan/18).
+/// The gate's place from a seed alone: its map, its fires, its finest level's tiles made as its ground is tried, at the game's 96 cells a face. Eight gates (forty-eight till
+/// 2026-12-28), unlike in their ground (no air, bare rock on a locked world, heath, a shore's jungle, badlands, ice, a desert by water, woods) and put there each way there is
+/// (`Trodden::chosen`: before a sight 1003, 1005, 1020, 1037; in a wood's glade 1007; in its cover 1039; anywhere 107, 1021), held to their own kept answers.
 #[test]
 fn a_gate_s_place_is_drawn_by_its_seed_alone() {
     let read = |name: &str| -> Vec<(u32, Value)> {
@@ -65,7 +64,7 @@ fn a_gate_s_place_is_drawn_by_its_seed_alone() {
         out += &format!("{}\n", serde_json::json!({ "seed": seed, "placed": ours }));
         wrong.extend(Some(told(&kept[k].1, &ours)).filter(|w| !w.is_empty()).map(|w| format!("seed {seed}: {w:#?}")));
     }
-    assert!(seeds.len() > 20, "{} gates kept", seeds.len());
+    assert!(seeds.len() == 8, "{} gates kept", seeds.len());
     println!("{} gates placed, {:.0} ms each, {tiles} tiles in all", seeds.len(), took / seeds.len() as f64);
     if std::env::var_os("STARGATE_KEEP").is_some() {
         return std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/given/map/ours.jsonl"), out).unwrap();

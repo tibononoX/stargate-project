@@ -56,7 +56,7 @@ A body more that gives light: a name in `LightOf`, its line in `Sky::lights`. A 
 - Ten hours of five worlds (a giant's moon, another planet, one by a black hole), on foot, high, far out, in several weathers, the eye through three beats: the sky's, the light's and the seasons' numbers, the land's light and the eye's opening are what they were (`given/ours/hours`, kept again with `STARGATE_KEEP=1` by what moves them on purpose): `a_sky_at_any_hour_is_as_it_was`.
 - Bodies wholly under the horizon are left out (the owner's rule: nothing drawn that cannot be seen): the world's own ball between the eye and them (`horizon_dip`: the horizon sinks as the eye rises), their top edge too; the moons kept are then the widest of those over it, and no ground is baked for those left out (the game asks only for what the sky lists). `bodies_under_the_horizon_are_left_out` (33 left out in the 10 hours kept here). Hills are not yet counted, only the ball; nor the giant, drawn apart.
 - Once filled, it asks for no memory: `a_sky_asks_for_no_memory`.
-- Its calendar goes at its orbit's pace, its system's bodies', and evenly held to today's: `its_seasons_go_at_its_orbit_s_pace`.
+- Its calendar goes at its orbit's pace, its system's bodies': `its_seasons_go_at_its_orbit_s_pace`.
 - Over its clouds, from 12 to 30 km up, none of them hides the sky (`OVER_CLOUDS`): the stars and a sun's glare went dim out in space over a world whose weather was dark, today's do (2026-12-25): `its_clouds_are_left_below`.
 - From high up, for now, no haze over the land: the near air's haze and dust none, the weather's fog and dust none, its gas kept; today's look keeps them (`HAZE_ON_LAND`, [sky and air](sky-and-air.md)): `the_land_is_seen_through_its_gas_alone`.
 
