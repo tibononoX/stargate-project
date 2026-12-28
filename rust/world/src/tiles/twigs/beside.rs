@@ -15,6 +15,10 @@ const LOOKED: (f64, [f64; 2]) = (300.0, [8.0, 48.0]);
 const GULLY: f64 = 700.0;
 const FLOORED: [f64; 3] = [30.0, 0.002, 1.5];
 
+/// Down into a glacier's trough it falls by its own gully, cut under a U that is hollow: a way along the U's own slopes, turning so far out of its floor, of the trough's half or of as far as it
+/// came; no trough so narrow, m.
+const DOWN: ([f64; 2], f64) = ([0.75, 0.25], 60.0);
+
 /// How high these rivers' valleys leave the land at a place, m over its sea: up from each one's floor as steep as it is told, as far as the rule cuts them whole (`rules/tileRivers.wgsl`
 /// `valleys`).
 pub(super) fn left_by<'a>(p: V3, radius_m: f64, rivers: impl Iterator<Item = &'a Chord>) -> f64 {
@@ -23,7 +27,7 @@ pub(super) fn left_by<'a>(p: V3, radius_m: f64, rivers: impl Iterator<Item = &'a
         let len2 = dot(ab, ab);
         let t = if len2 > 0.0 { (dot(ad, ab) / len2).clamp(0.0, 1.0) } else { 0.0 };
         let off = radius_m * long(core::array::from_fn::<f64, 3, _>(|i| ad[i] - t * ab[i]));
-        if off < 0.8 * r.reach { least.min(r.bed_a + (r.bed_b - r.bed_a) * t + r.side * (off - r.floor).max(0.0)) } else { least }
+        if off < 0.8 * r.reach { least.min(r.bed_a + (r.bed_b - r.bed_a) * t + r.over(off)) } else { least }
     })
 }
 /// Where a stream runs into another it crosses, or down into one whose valley it hangs over.
@@ -33,9 +37,9 @@ pub struct Cut {
     t: f64,
     at: V3,
     again: f64,
-    /// Where it hangs over that one's valley: how high it leaves its own line there, m; and where it comes to that valley's floor, how high, if it is a wide one.
+    /// Where it hangs over that one's valley: how high it leaves its own line there, m; and the way down that side to its floor, how high, if it is a wide one or a trough.
     hangs: Option<f64>,
-    foot: Option<(V3, f64)>,
+    down: [Option<(V3, f64)>; 2],
     /// The other's cell, how far along that one, its bed there, m, its number as it was laid; whether it comes to it from its left.
     on: Spot,
     u: f64,
@@ -86,6 +90,18 @@ fn hung_over(own: &Chord, o: &Chord, radius_m: f64) -> Option<[f64; 2]> {
     }
     Some([from, if last < 1.0 { end(last, (last + 1.0 / n).min(1.0)) } else { 1.0 }])
 }
+/// The way down another's valley's side to that one's floor, from so far off it (`from`), to it (`at`, its bed there): straight to its floor's edge; into a trough by two turns, each where two of
+/// the U's own slopes meet, so that no water stands over its ground.
+fn way_down(o: &Chord, (at, low): (V3, f64), (from, off): (V3, f64)) -> [Option<(V3, f64)>; 2] {
+    let on = |out: f64, high: f64| Some((unit(core::array::from_fn(|i| at[i] + (out / off) * (from[i] - at[i]))), low + high));
+    let level = |out: f64| (FLOORED[1] * out).min(FLOORED[2]);
+    let came = (off - o.floor).min(o.trough);
+    if came > DOWN.1 {
+        let [upper, lower] = DOWN.0.map(|share| o.floor + share * came);
+        return [on(upper, (o.side * came * came / (4.0 * o.trough)).max(2.0 * FLOORED[2])), on(lower, level(lower))];
+    }
+    [if o.floor > FLOORED[0] && off > o.floor + 5.0 { on(o.floor, level(o.floor)) } else { None }, None]
+}
 /// Where others cross a stream, those of its own level lower down than it runs, the `greater` ones (the first so many) however they run; and where it hangs over the valley of one, crossed or
 /// not. None by one that is not told there (`told`: a square's cell knows those of the cells round it), nor by its own ends or the other's, where they only touch.
 fn cuts_of(own: &Chord, (greater, others): (usize, &[(Spot, Chord)]), radius_m: f64, told: impl Fn(Spot, V3) -> bool, out: &mut Vec<Cut>) {
@@ -98,16 +114,13 @@ fn cuts_of(own: &Chord, (greater, others): (usize, &[(Spot, Chord)]), radius_m: 
             let u = nearest(o, from);
             let (at, high) = (on(o, u), bed(own, t).min(left_by(from, radius_m, core::iter::once(o))));
             let off = radius_m * long(sub(from, at));
-            let foot = (o.floor > FLOORED[0] && off > o.floor + 5.0).then(|| {
-                let way = o.floor / off;
-                (unit(core::array::from_fn(|i| at[i] + way * (from[i] - at[i]))), bed(o, u) + (FLOORED[1] * o.floor).min(FLOORED[2]))
-            });
-            let cut = || Cut { t, at, again: last + BEGINS / length(own), hangs: Some(high), foot, on: *p, u, bed: bed(o, u), stem: o.stem, left: left(at, from) };
+            let down = way_down(o, (at, bed(o, u)), (from, off));
+            let cut = || Cut { t, at, again: last + BEGINS / length(own), hangs: Some(high), down, on: *p, u, bed: bed(o, u), stem: o.stem, left: left(at, from) };
             return told(*p, at).then(cut);
         }
         let (t, u) = crossing(own.a, own.b, o.a, o.b).filter(|x| within(x.0, near) && within(x.1, 1e-4))?;
         let (at, low) = (on(own, t), bed(o, u));
-        let cut = || Cut { t, at, again: t + (BEGINS / length(own)).min(0.5 * (1.0 - t)), hangs: None, foot: None, on: *p, u, bed: low, stem: o.stem, left: left(at, own.a) };
+        let cut = || Cut { t, at, again: t + (BEGINS / length(own)).min(0.5 * (1.0 - t)), hangs: None, down: [None; 2], on: *p, u, bed: low, stem: o.stem, left: left(at, own.a) };
         ((n < greater || low < bed(own, t)) && told(*p, at)).then(cut)
     });
     let mut met: Vec<Cut> = met.collect();
@@ -216,7 +229,8 @@ impl Twigs {
                     upper.head = true;
                 }
                 (upper.a, upper.bed_a, upper.reach) = (brink, high, left.reach.min(GULLY));
-                if let Some((foot, low)) = x.foot {
+                upper.trough = 0.0;
+                for (foot, low) in x.down.into_iter().flatten() {
                     let far = goes(upper.a, foot);
                     self.told.push((Chord { b: foot, bed_b: low, far, into: 0, left: true, last: false, ..upper }, None));
                     (upper.a, upper.bed_a, upper.head, upper.fed) = (foot, low, false, 0.0);

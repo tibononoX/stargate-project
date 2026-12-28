@@ -10,6 +10,7 @@ use base::sums::{self, smooth};
 use super::beds::{Bare, UNDER};
 use super::chords::*;
 use crate::map::grain::Across;
+use crate::map::ice::{fed_of, trough_of};
 use crate::map::valleys::{bed_under, relief_of, ridge_over, river_number, side_of, sides_for, summit_over, wall_of, width_of};
 use crate::map::ways::{V3, cross, dot, face_way, long, unit, way_face};
 
@@ -201,6 +202,10 @@ impl Children {
             let high = bare.high(&core::array::from_fn(|i| by[i / 4][i % 4]));
             (0..2).for_each(|j| self.land[two + j].copy_from_slice(&high[4 * j..][..4]));
         }
+    }
+    /// Half the trough of a child's stream, m, 0 where its glaciers never came down to it: its bed half way along it, m, what it drains, m².
+    fn trough(&self, k: usize, ice: [f32; 2], (bed, area): (f64, f64)) -> f64 {
+        trough_of(ice, bed, self.mount[k], 1e-6 * area * fed_of(ice, self.ground[k], self.mount[k]))
     }
     /// Where a child's stream ends.
     fn end(&self, k: usize) -> V3 {
@@ -471,8 +476,9 @@ impl Twigs {
                 None => base.max(ridge.min((base + steep * down).max(ridge - relief_of(c.mount[k]) / f64::from(1 << level)))),
             }
             .min(most);
+            let trough = c.trough(k, cut.plan.valleys.ice[cell], (0.5 * (bed[k] + base), area[k]));
             let side = match ours {
-                Some(_) if level < self.most => side_of(c.mount[k], false),
+                Some(_) if level < self.most => side_of(c.mount[k], trough > 0.0),
                 Some(summit) => wall_of(summit, c.mount[k], bed[k].min(base), cell_m),
                 None => sides_for(side_of(c.mount[k], false), ridge, bed[k].min(base), cell_m),
             };
@@ -485,6 +491,7 @@ impl Twigs {
                 bed_a: bed[k],
                 bed_b: base,
                 side,
+                trough,
                 reach: if cut.ours { NEXT } else { REACH } * cell_m,
                 wide: if hung { 0.0 } else { width_of((runoff * area[k]) / YEAR) / 2.0 },
                 pattern,
