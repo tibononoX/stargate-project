@@ -283,16 +283,19 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
   let kept: vec4f = vec4f(way_, readCell_);
   let keptAt: vec4i = vec4i(axis_, read_, readAt_);
   let keptIn: vec4f = vec4f(local_, readIn_);
+  let keptTile: vec3i = readTile_;
   placeBy(x);
   let there: vec4f = mapThere(level);
   let water: vec2f = mereMiddle();
   let thereAt: vec2i = readAt_;
   let thereIn: vec2f = readIn_;
   let thereRead: i32 = read_;
+  let thereTile: vec3i = readTile_;
   way_ = kept.xyz;
   readCell_ = kept.w;
   axis_ = keptAt.x;
   read_ = keptAt.y;
+  readTile_ = keptTile;
   readAt_ = keptAt.zw;
   local_ = keptIn.xy;
   readIn_ = keptIn.zw;
@@ -313,12 +316,14 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
   readAt_ = thereAt;
   readIn_ = thereIn;
   read_ = thereRead;
-  lieThere(x, there.x + fr.u_high);
+  readTile_ = thereTile;
   // (As high as the land round it is told, by the curve.)
   let high_: f32 = there.x + curved_(water.y).x;
+  lieThere(x, high_ + fr.u_high);
   let over: f32 = overWater(high_ + fr.u_high, water.x, water.y);
   let rolls: f32 = streamed(midHere(x, 0.44 * px), over, bedUnder_);
   read_ = keptAt.y;
+  readTile_ = keptTile;
   readAt_ = keptAt.zw;
   readIn_ = keptIn.zw;
   let steep: f32 = length(uphill_);

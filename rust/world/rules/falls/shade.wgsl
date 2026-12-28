@@ -37,7 +37,15 @@ fn hillOff_() -> f32 {
   return 0.00075 / length(vec3f(fr.u_landSee[0].x, fr.u_landSee[1].x, fr.u_landSee[2].x));
 }
 
-// The same at a pixel of the land, softened from one of its points to the next.
+// How far a plane falls away from the light over its picture, across and along it (up: the way out of the plane, in the eye's axes): so much at the most, by `least`.
+fn fallsBy_(up: vec3f, least: f32) -> vec2f {
+  let sees: vec3f = (fr.u_landSee * vec4f(up, 0.0)).xyz / length(vec3f(fr.u_landSee[0].x, fr.u_landSee[1].x, fr.u_landSee[2].x));
+  return sees.xy / max(-sees.z, least);
+}
+
+// The same at a pixel of the land, softened from one of its points to the next: each reading held to the ground's own plane there (n), and let off some of what that plane
+// falls away in a point. Three quarters of one off it were not enough under a sun lower than some 35 degrees: level land shaded itself a little, point by point, in small
+// squares all over smooth snow (ticket 202).
 fn landOpen(rel: vec3f, n: vec3f) -> f32 {
   if (fr.u_landShaded <= 0.0) {
     return 1.0;
@@ -47,9 +55,12 @@ fn landOpen(rel: vec3f, n: vec3f) -> f32 {
   if (inside <= 0.0 || q.z >= 1.0) {
     return 1.0;
   }
+  let falls: vec2f = fallsBy_(n, 0.1);
+  let lets: f32 = 0.0002 + 0.3 * (abs(falls.x) + abs(falls.y)) / 2048.0;
   var sum: f32 = 0.0;
   for (var i: i32 = 0; i < 4; i++) {
-    sum += 0.25 * shade_u_landMap(vec3f(q.xy + (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) / 2048.0, q.z - 0.0002));
+    let by: vec2f = (vec2f(f32(i & 1), f32(i >> 1u)) - 0.5) / 2048.0;
+    sum += 0.25 * shade_u_landMap(vec3f(q.xy + by, q.z + dot(falls, by) - lets));
   }
   return mix(1.0, sum, inside * fr.u_landShaded);
 }
@@ -66,8 +77,7 @@ fn seaOpen(rel: vec3f, up: vec3f) -> f32 {
   if (inside <= 0.0 || q.z >= 1.0) {
     return 1.0;
   }
-  let sees: vec3f = (fr.u_landSee * vec4f(up, 0.0)).xyz / length(vec3f(fr.u_landSee[0].x, fr.u_landSee[1].x, fr.u_landSee[2].x));
-  let falls: vec2f = sees.xy / max(-sees.z, 0.02);
+  let falls: vec2f = fallsBy_(up, 0.02);
   let lets: f32 = 0.0002 + (abs(falls.x) + abs(falls.y)) / 2048.0;
   var sum: f32 = 0.0;
   for (var i: i32 = 0; i < 4; i++) {

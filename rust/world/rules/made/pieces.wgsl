@@ -139,6 +139,9 @@ var<private> readAt_: vec2i;
 
 var<private> readIn_: vec2f;
 
+// Which of its level's tiles that is, and the row of u_where its level and face have there.
+var<private> readTile_: vec3i;
+
 // How wide its cells are, m.
 var<private> readCell_: f32;
 
@@ -241,6 +244,7 @@ fn mapThere(level: i32) -> vec4f {
   let w: vec2f = vec2f(at - i) + fx;
   let z: i32 = i32(slot) - 1;
   read_ = z;
+  readTile_ = vec3i(tile, (found - 1) * 6 + base.x);
   readAt_ = i;
   readIn_ = w;
   readCell_ = 1.5707963267948966 * world_.R_ / f32(96 << u32((2 * found)));
@@ -251,35 +255,55 @@ fn mapThere(level: i32) -> vec4f {
 
 // What the map's numbers are more there read by a curve over its nine cells round it, in place of straight lines between four (mapThere's last read): by those
 // its land's slope jumped along each line through its cells' middles, a third of a km apart, and where stones, soil and plants go by the slope that line was an
-// edge drawn with a ruler (ticket 170). None by a lake (calm: how far its land is let be), whose bank is laid by the straight ones; towards a tile's edge,
-// whose next cell but one it does not hold, less and less, as the tile beside has it too. Today's land: none.
+// edge drawn with a ruler (ticket 170). None by a lake (calm: how far its land is let be), whose bank is laid by the straight ones,
+// till it stands some metres over that water, and never down to it: smooth snow showed the cells of a whole valley as a quilt (ticket 199). A tile holds one cell past
+// its own: its last half cell is read from the tile beside, held wherever a place so near it is read (held.rs `under_at`); it was let go of there, and a bog ended on
+// that edge as by a ruler (ticket 186). How its land lies there the same (`lieMore_`, for `lieThere`): its spurs rise by how high it stands over its stream. Towards an edge of the cube alone, less and less, as the face beside has it too. Today's land: none.
+var<private> lieMore_: vec4f;
 fn curved_(calm: f32) -> vec4f {
+  lieMore_ = vec4f(0.0);
   if (world_.ranges_ <= 0.0 || read_ < 0 || calm <= 0.0) {
     return vec4f(0.0);
   }
-  let from_edge: vec2f = min(vec2f(readAt_ - 1) + readIn_, vec2f(64 - readAt_) + 1.0 - readIn_ - 0.5);
-  let k: f32 = calm * smoothstep(0.0, 2.0, min(from_edge.x, from_edge.y));
+  let last: vec2i = vec2i((96 << u32(2 * (readTile_.z / 6 + 1))) / 64 - 1);
+  let before: vec2f = select(vec2f(2.0), vec2f(readAt_ - 1) + readIn_, readTile_.xy == vec2i(0));
+  let after: vec2f = select(vec2f(2.0), vec2f(64 - readAt_) + 0.5 - readIn_, readTile_.xy == last);
+  let k: f32 = calm * smoothstep(0.0, 2.0, min(min(before.x, before.y), min(after.x, after.y)));
   if (k <= 0.0) {
     return vec4f(0.0);
   }
-  let mid: vec2i = clamp(readAt_ + vec2i(step(vec2f(0.5), readIn_)), vec2i(1), vec2i(64));
+  var mid: vec2i = max(readAt_ + vec2i(step(vec2f(0.5), readIn_)), vec2i(1));
   let t: vec2f = vec2f(readAt_ - mid) + readIn_;
   let wx: vec3f = vec3f(0.5 * (0.5 - t.x) * (0.5 - t.x), 0.75 - t.x * t.x, 0.5 * (0.5 + t.x) * (0.5 + t.x));
   let wy: vec3f = vec3f(0.5 * (0.5 - t.y) * (0.5 - t.y), 0.75 - t.y * t.y, 0.5 * (0.5 + t.y) * (0.5 + t.y));
   // (The straight ones' shares of the same nine: what is left is the difference alone.)
   let on: vec2i = readAt_ - mid + 1;
-  let own: vec4f = fetch_u_tiles(vec3i(mid, read_), 0);
+  var z: i32 = read_;
+  let beside: vec2i = vec2i(vec2f(mid) / 65.0);
+  if (beside.x + beside.y > 0) {
+    let slot: u32 = fetch_u_where(vec3i(readTile_.xy + beside, readTile_.z), 0).x;
+    if (slot == 0u) {
+      return vec4f(0.0);
+    }
+    z = i32(slot) - 1;
+    mid -= 64 * beside;
+  }
+  let own: vec4f = fetch_u_tiles(vec3i(mid, z), 0);
+  let lies: vec4f = fetch_u_tiles(vec3i(mid, z + LIES_), 0);
   var sum: vec4f = vec4f(0.0);
   for (var i: i32 = 0; i < 9 + fr.u_zero; i++) {
     let o: vec2i = vec2i(i % 3, i / 3);
     let lx: f32 = select(select(0.0, readIn_.x, o.x == on.x + 1), 1.0 - readIn_.x, o.x == on.x);
     let ly: f32 = select(select(0.0, readIn_.y, o.y == on.y + 1), 1.0 - readIn_.y, o.y == on.y);
-    sum += (wx[o.x] * wy[o.y] - lx * ly) * (fetch_u_tiles(vec3i(mid + o - 1, read_), 0) - own);
+    let by: f32 = wx[o.x] * wy[o.y] - lx * ly;
+    sum += by * (fetch_u_tiles(vec3i(mid + o - 1, z), 0) - own);
+    lieMore_ += k * by * (fetch_u_tiles(vec3i(mid + o - 1, z + LIES_), 0) - lies);
   }
   return k * sum;
 }
 
-// How its land lies at a point x from the middle (m, on the sphere), by the square its map was read from last, its map so high there (overBeds.wgsl).
+// How its land lies at a point x from the middle (m, on the sphere), by the square its map was read from last, its map so high there (overBeds.wgsl), with what
+// the curve adds to it (`curved_`, asked there first).
 fn lieThere(x: vec3f, high: f32) {
   if (world_.ranges_ <= 0.0) {
     return;
@@ -291,7 +315,7 @@ fn lieThere(x: vec3f, high: f32) {
     let z: i32 = read_ + LIES_;
     let c: vec4f = mix(fetch_u_tiles(vec3i(readAt_, z), 0), fetch_u_tiles(vec3i(readAt_ + vec2i(1, 0), z), 0), readIn_.x);
     let e: vec4f = mix(fetch_u_tiles(vec3i(readAt_ + vec2i(0, 1), z), 0), fetch_u_tiles(vec3i(readAt_ + vec2i(1, 1), z), 0), readIn_.x);
-    lie = mix(c, e, readIn_.y);
+    lie = mix(c, e, readIn_.y) + lieMore_;
   }
   let by: vec3f = step_ * world_.warpK_;
   lieBy_(lie, high, q, same3Of(fr.u_warpCell[0], fr.u_warpIn[0] + by, 72), same3Of(fr.u_warpCell[1], fr.u_warpIn[1] + by, 73), same3Of(fr.u_warpCell[2], fr.u_warpIn[2] + by, 74));
@@ -355,9 +379,11 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
       if (i == 0) {
         m = r;
         mapWay = way_;
-        lieThere(own, r.x + fr.u_high);
         water = read;
-        curve = curved_(read.calm);
+        let stands: f32 = r.x + fr.u_high - read.a.x;
+        curve = curved_(max(read.calm, smoothstep(1.0, 8.0, stands)));
+        curve.x = max(curve.x, -0.5 * max(stands, 0.0) - 1000.0 * read.calm);
+        lieThere(own, r.x + curve.x + fr.u_high);
         bends_ = met_;
       } else if (read_ >= 0) {
         water.r = read.r;

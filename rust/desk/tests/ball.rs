@@ -76,11 +76,14 @@ fn a_planet_s_ball_is_lit_as_its_own_scene() {
         }
         (laid, draw::pictures::read(&card.device, &card.queue, scene.picture()).expect("read"))
     };
-    for _ in 0..200 {
-        if seen(&mut f, 32, 2.4, 30.0).0 == 32 {
-            break;
-        }
+    // (Its programs are made meanwhile, another kind of world's than its moon's: some minutes the first time after a shader has changed, seconds from then on. By a count of
+    // beats, 200 times 32, it gave up on them: ticket 196.)
+    let since = std::time::Instant::now();
+    while seen(&mut f, 32, 2.4, 30.0).0 < 32 {
+        assert!(since.elapsed().as_secs() < 420, "the land of the planet before one was never laid beside its moon's");
+        std::thread::sleep(std::time::Duration::from_millis(200));
     }
+    println!("its land laid beside after {:.0} s", since.elapsed().as_secs_f64());
     // (Its ground baked once by the program that bakes, itself still being made at first: long looked at as a ball.)
     f.others.balls_only = true;
     let since = std::time::Instant::now();
