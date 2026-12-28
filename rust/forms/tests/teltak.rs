@@ -382,16 +382,15 @@ fn its_shut_hatch_is_seen_through_nowhere() {
             .flatten()
             .copied()
             .collect();
+        let out = |p: &[f64; 3]| !between(&faces, from, placed([0, 1, 2].map(|k| p[k] + (p[k] - eye[k]) * 0.6)));
         let gone: Vec<_> = (0..160 * 34)
             .map(|k| [-OUT, FLOOR + 0.02 + 0.052 * f64::from(k / 160), MIDDLE - 0.8 + 0.01 * f64::from(k % 160)])
-            .filter(|p| in_way(&ring, placed(*p)) && !between(&faces, from, placed([0, 1, 2].map(|k| p[k] + (p[k] - eye[k]) * 0.6))))
+            .filter(|p| in_way(&ring, placed(*p)) && out(p))
             .collect();
         assert!(gone.is_empty(), "from {eye:?}: {} ways out, {:.2?}", gone.len(), gone.iter().step_by(1 + gone.len() / 10).collect::<Vec<_>>());
         // (Over its doorstep too, all along it.)
-        let step: Vec<_> = (0..260 * 9)
-            .map(|k| [-1.90 - 0.003 * f64::from(k % 260), FLOOR, MIDDLE - 0.48 + 0.12 * f64::from(k / 260)])
-            .filter(|p| !between(&faces, from, placed([0, 1, 2].map(|k| p[k] + (p[k] - eye[k]) * 0.6))))
-            .collect();
+        let step = (0..260 * 9).map(|k| [-1.90 - 0.003 * f64::from(k % 260), FLOOR, MIDDLE - 0.48 + 0.12 * f64::from(k / 260)]);
+        let step: Vec<_> = step.filter(out).collect();
         assert!(step.is_empty(), "from {eye:?}: {} ways out over its doorstep, {:.3?}", step.len(), step.iter().step_by(1 + step.len() / 14).collect::<Vec<_>>());
     }
 }
