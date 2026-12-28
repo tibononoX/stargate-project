@@ -5,7 +5,7 @@ use base::sums::{acos, cos, length, sin};
 use crate::drive::{Meets, counted, from_rest, grows_in, level_at, space_most_of};
 use crate::flying::{BODIES, Here, meets, tops};
 use crate::ship::{Flight, V3, add, closing_at, dot, guard_of};
-use crate::space::{Body, FALL, WELL_TIME, Which, held_for};
+use crate::space::{Body, FALL, Which, held_for};
 
 /// A place gone to: where it is from its world's middle in the land's frame, m; the body it is, or that it is on; how far from that body's middle it is
 /// come to, m (a place on it: its ground and so much over it).
@@ -301,7 +301,7 @@ impl<'a> Rules<'a> {
             return May { most: own, drives: None, falls: self.flight.open_reach, hard };
         }
         let (most, by) = space_most_of(self.met(), at, ahead, self.flight);
-        let drives = Some([grows_in(self.bodies, at), from_rest(most)]);
+        let drives = Some([grows_in(self.bodies, at, self.flight), from_rest(most)]);
         May { most: own.max(throttle * most), drives, falls: FALL * by.map_or(1.0, held_for).min(1.0), hard }
     }
     /// The fastest it nears a place of the ground it is to stop at, so far from it, so high over the land, m/s.
@@ -310,7 +310,7 @@ impl<'a> Rules<'a> {
             return COMES.min(((left - BESIDE) / SETTLES).max(CREEPS));
         }
         let slows = (SLOWS * self.level(height)[1] / self.flight.open_reach).min(guard_of(self.flight));
-        (COMES * COMES + 2.0 * slows * (left - HOVERS)).sqrt() + counted(left, DRIVEN) / WELL_TIME
+        (COMES * COMES + 2.0 * slows * (left - HOVERS)).sqrt() + counted(left, DRIVEN) / self.flight.nears
     }
     /// Its speed after `ds` m from `v`, going for `to`.
     fn on(&self, v: f64, to: f64, m: &May, ds: f64) -> f64 {

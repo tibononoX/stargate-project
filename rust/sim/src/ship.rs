@@ -39,6 +39,8 @@ pub struct Flight {
     pub power_up: f64,
     pub bear: f64,
     pub nears: f64,
+    /// How many times as long as the jumper's its drive takes to come to a speed.
+    pub grows: f64,
     pub turns: [f64; 2],
     pub trails: f64,
     pub shifts: f64,
@@ -81,6 +83,7 @@ pub const FLIGHT: Flight = Flight {
     power_up: 1.5,
     bear: 12.0,
     nears: crate::space::WELL_TIME,
+    grows: 1.0,
     turns: [600.0, 0.5],
     trails: 0.14,
     shifts: 40.0,

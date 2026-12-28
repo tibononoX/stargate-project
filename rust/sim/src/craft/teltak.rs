@@ -1,5 +1,5 @@
 //! The Tel'tak's own (`craft::Spec`). It goes as the jumper does, heavier (the owner, 2026-12-27: "you can just copy the behavior of the jumper, just make it "heavier" both in feel and actual
-//! weight"): the same speeds, reached later; half its turning, come to and left later; its path trails its nose twice as long; a drift undone later; twelve times as much of it.
+//! weight"), and slower (2026-12-28: "a bit slower than the jumper, it needs to accellerate slower as well"): four fifths of its speeds, about a third of its push; half its turning, come to and left later; its path trails its nose twice as long; a drift undone later; twelve times as much of it.
 use std::sync::LazyLock;
 
 use forms::jumper::V3;
@@ -15,6 +15,7 @@ use crate::aboard::Spot;
 use crate::aboard::lamps::{CABIN, InCabin};
 use crate::seated::{Arms, Place};
 use crate::ship::{FLIGHT, Flight, Limits, STANDS};
+use crate::space::WELL_TIME;
 
 /// So much of its skids is in the ground, m: heavy, and its sill, 22 cm over what it stands on, a step from the ground by it, that climbs some 10 cm along it.
 pub const SINKS: f64 = 0.13;
@@ -36,18 +37,23 @@ pub static SPEC: Spec = Spec {
     tall: 9.8,
     flight: Flight {
         mass: 120_000.0,
-        closed: Limits { yaw: 17.0, pitch: 11.0, roll: 18.0, ..FLIGHT.closed },
+        closed: Limits { up: 2.5, down: 1.8, forward: 10.0, back: 3.2, side: 2.5, yaw: 17.0, pitch: 11.0, roll: 18.0 },
         high: [12.0, 20.0, 6.0],
-        open: Limits { up: 10.0, down: 10.0, side: 10.0, yaw: 30.0, pitch: 24.0, roll: 42.0, ..FLIGHT.open },
-        open_reach: 8.0,
+        open: Limits { up: 10.0, down: 10.0, forward: 400.0, back: 0.0, side: 10.0, yaw: 30.0, pitch: 24.0, roll: 42.0 },
+        // (The owner, 2026-12-28: "flight mode also shouldn't have a minimum speed": its throttle at nothing, it stands still.)
+        least: 0.0,
+        open_reach: 11.0,
         open_ease: 1.3,
         settles: 3.0,
+        well: [10.0, 2_000.0],
         grip: 0.9,
-        reach: 2.8,
+        reach: 3.6,
         ease: 0.9,
         turn_reach: 1.7,
         power_up: 2.6,
         bear: 8.0,
+        nears: 1.25 * WELL_TIME,
+        grows: 1.5,
         trails: 0.3,
         shifts: 22.0,
         ..FLIGHT

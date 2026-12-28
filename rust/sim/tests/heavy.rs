@@ -1,4 +1,4 @@
-//! The Tel'tak flown by the jumper's rules, heavier: it stands by the gate and rises, comes to the same speeds later, turns less, stops farther, is held off the land and by what is hard.
+//! The Tel'tak flown by the jumper's rules, heavier and slower: it stands by the gate and rises, comes to its speeds later, stands still in flight mode, turns less, stops farther, is held off the land and by what is hard.
 #![allow(clippy::unwrap_used)]
 use sim::craft::{ALL, Craft};
 use sim::ship::{Ask, Body, V3, World, flown, matrix_of};
@@ -49,7 +49,7 @@ fn it_stands_rises_and_lands() {
         assert!(off.touching && along(off.v) < 0.05 && leans(&off) < most, "{lean}: {} up, {} m/s, {} degrees", off.height_over(&ground), along(off.v), leans(&off));
     }
 }
-/// The same speeds as the jumper's in the end, come to later; half its turning; its path trails longer; its drift undone later.
+/// Four fifths of the jumper's speed in the end, come to far later; half its turning; its path trails longer; its drift undone later.
 #[test]
 fn it_is_heavier_than_the_jumper() {
     let ground = |_: f64, _: f64| 0.0;
@@ -70,8 +70,37 @@ fn it_is_heavier_than_the_jumper() {
         );
         [along(one.v), along(top.v), along(turns.w), along(rolls.w)]
     });
-    assert!(teltak[0] < 0.8 * jumper[0] && (teltak[1] / jumper[1] - 1.0).abs() < 0.03, "{jumper:?} {teltak:?}");
+    assert!(teltak[0] < 0.5 * jumper[0] && (0.75..0.85).contains(&(teltak[1] / jumper[1])), "{jumper:?} {teltak:?}");
     assert!((0.3..0.75).contains(&(teltak[2] / jumper[2])) && teltak[3] < 0.6 * jumper[3], "{jumper:?} {teltak:?}");
+}
+/// Its flight mode has no least speed: its throttle at nothing, it comes to a stand from its fastest and stays there at its height, its wings out, whichever way its nose points; the
+/// jumper's goes on.
+#[test]
+fn it_stands_still_in_flight_mode() {
+    let ground = |_: f64, _: f64| 0.0;
+    let world = World::plain(9.81, &ground);
+    for pitch in [0.0, 1.0] {
+        let b = beats(aloft(Craft::Teltak, 400.0), Ask { pitch, ..Ask::default() }, &world, 240);
+        let b = beats(b, Ask::default(), &world, 14_400);
+        let on = beats(b, Ask::default(), &world, 1200);
+        println!("nose up for {pitch} x 2 s: {:.3} m/s after 2 min, {:.2} m on in 10 s more", along(b.v), along([0, 1, 2].map(|i| on.at[i] - b.at[i])));
+        assert!(b.flies && b.pods.at == 1.0 && along(b.v) < 0.05 && along([0, 1, 2].map(|i| on.at[i] - b.at[i])) < 0.5);
+    }
+    assert!(along(beats(aloft(Craft::Jumper, 400.0), Ask::default(), &world, 14_400).v) > 25.0);
+}
+/// Its drive takes it four fifths as fast as the jumper's anywhere, and comes to it half as long again after.
+#[test]
+fn its_drive_is_slower() {
+    use sim::drive::{grows_in, space_most};
+    let sun = sim::space::Body { key: sim::space::Which::Sun, id: None, at: [0.0; 3], radius: 7e8, mass: 333_000.0, sphere: f64::INFINITY };
+    let home = sim::space::Body { key: sim::space::Which::Home, id: None, at: [1.5e11, 0.0, 0.0], radius: 6.4e6, mass: 1.0, sphere: 9e8 };
+    let met = |b: &sim::space::Body| sim::drive::Meets { top: 1e5, helps: sim::drive::helps_from(0.0, b.radius), ground: 0.0, own: 1000.0, held: 1.0 };
+    let bodies = [sun, home];
+    for (at, name) in [([1.5e11, 3e7, 0.0], "by its planet"), ([7e10, 0.0, 0.0], "between"), ([0.0, 9e18, 0.0], "far from all")] {
+        let [jumper, teltak] = ALL.map(|c| (space_most(&bodies, at, [0.0, 1.0, 0.0], &met, &c.spec().flight).0, grows_in(&bodies, at, &c.spec().flight)));
+        println!("{name}: {:.3e} m/s and {:.3e}", jumper.0, teltak.0);
+        assert!((0.79..0.82).contains(&(teltak.0 / jumper.0)) && (teltak.1 / jumper.1 - 1.5).abs() < 1e-9);
+    }
 }
 /// Flown at a hill, whatever it is asked, none of its hull goes into it.
 #[test]
