@@ -79,15 +79,18 @@ fn main_() {
       }
     }
   }
-  // (The rings hold the ash and the rock fire laid (ring_paint.wgsl), not what glows nor its springs: worked out there, by a live volcano alone. While they held none of
-  // it, every pixel under a fall of ash was worked out anew each frame: 27 frames a second there for 90, 2026-12-28.)
+  // (The rings hold the ash and the rock fire laid (ring_paint.wgsl), not what glows, laid over it below (`meltOver_`), nor its springs: worked out there, by a live
+  // volcano alone. While they held none of it, every pixel under a fall of ash was worked out anew each frame, 27 frames a second there for 90; then every one of a river of lava, 19 for 69: 2026-12-28.)
+  // (Rock still bare in any climate (fireShares).)
+  var kRock_: bool = false;
   if (ring_ >= 0 && burns()) {
     fireAt(v_q, px);
-    if (fireField_ > -20.0 || fireMolten_ > -2.0 - px) {
+    if (fireField_ > -20.0) {
       ring_ = -1;
       kWide_ = -1;
     } else if (fireYears_ < 27.0 && fireEdge_ > 0.0) {
-      // (Bare rock still in any climate (fireShares): no film of water on it.)
+      // (No film of water on it.)
+      kRock_ = true;
       cw30_ = 1.0;
     }
   }
@@ -107,9 +110,11 @@ fn main_() {
     let warm_: f32 = climate_.x - own_.w;
     seasonC_ = warm_ + own_.w * mix(-fr.u_season, fr.u_season, north_);
     let reach_: f32 = select(0.37 + 0.6 * dDeep_, 1.95, pieceWater_.y < 0.0118 || warm_ < 15.5);
-    asks_ = pieceWater_.x < reach_ && (pieceWater_.x > -0.5 * dDeep_ - 1e-3 || pieceWater_.y > 0.0237);
+    // (No pool nor bog on such rock: only what water stands over it is asked, 3 ms of a frame beside a river of lava.)
+    let kNone_: bool = kRock_ && pieceWater_.x < -0.5 * dDeep_ - 1e-3;
+    asks_ = !kNone_ && pieceWater_.x < reach_ && (pieceWater_.x > -0.5 * dDeep_ - 1e-3 || pieceWater_.y > 0.0237);
     // (Within its pools' outlines alone (`groundByWater`); none under its snow, that lies from a degree or so under nothing, its edge 3 either way.)
-    if (!asks_ && seasonC_ > -4.5 && (pieceForm_.x > 0.01 || bogMay_(climate_.x, climate_.y, own_.w, own_.z, v_shape.x, mesh.y, select(1000.0, -pieceWater_.x, pieceWater_.y < 0.0118)))) {
+    if (!asks_ && !kNone_ && seasonC_ > -4.5 && (pieceForm_.x > 0.01 || bogMay_(climate_.x, climate_.y, own_.w, own_.z, v_shape.x, mesh.y, select(1000.0, -pieceWater_.x, pieceWater_.y < 0.0118)))) {
       asks_ = poolOf(lookAt_(13, LOOK13_, q_, 43), lookAt_(11, LOOK11_, q_, 41), 0.0) > 0.0;
     }
   }
@@ -628,6 +633,7 @@ fn main_() {
     c = fireOver(c, px);
   }
   if (ring_ >= 0 && burns()) {
+    meltOver_(px);
     moltenLights_(c);
   }
   // What stands in the way of the light.

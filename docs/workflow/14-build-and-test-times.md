@@ -33,7 +33,7 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
 | **BT1** (done, 2026-12-27; its saving with BT2's, below) | **Each shader's text once**: `static` in place of `const` in what `make` writes (`PROGRAMS`, `TABLES`) | 0.5 to 1 | 2 to 4 h [M]; the game's program from 177 MB to some 40 [sum]; some 5 GB less in each build folder [M] | None seen: the same texts |
 | **BT2** (done, 2026-12-27; with BT1, a build from `world` to the game 75 s, from 115 to 123) | **One set of options for all**: the few libraries' options named once, in a small crate `base` rests on; a check that fails when two ways of asking differ (`cargo tree`, 2 s) | 2 to 4 | 4 to 7 h [sum, from 270 needless `world`]; tests run on what the game runs on | `libm`'s options: the kept answers must stay the same to the bit |
 | **BT3** (done, 2026-12-28: below) | **The land's rules apart**: three or four crates made side by side, each function once; `world` keeps what is written by hand | 4 to 8 | 3 to 6 h [M]: some 20 to 30 s off a build of `world` from nothing, more for the 78 commits with no rule in them | The rules must stay as fast: small functions called across crates marked to be written in place |
-| **BT4** | **Three settings tried, each timed**: no last pass over each crate (`lto = "off"` in `live`), the other linker that comes with Rust (`rust-lld`), 16 parts a crate in place of 256 | 2 to 3 | Unknown: kept only if a build is a tenth shorter | The first may slow the game: its frame timed before and after |
+| **BT4** (tried, 2026-12-28: none kept, below) | **Three settings tried, each timed**: no last pass over each crate (`lto = "off"` in `live`), the other linker that comes with Rust (`rust-lld`), 16 parts a crate in place of 256 | 2 to 3 | Unknown: kept only if a build is a tenth shorter | The first may slow the game: its frame timed before and after |
 | **BT5** | **Fewer test programs**: `world`'s 54 into some 8, `desk`'s 31 into some 6 | 3 to 5 | Only if linking still counts after BT1 | Those that count memory, or have the card to themselves, stay alone |
 | **BT6** (begun, 2026-12-28: the sea's and the person's tests, below) | **The slowest tests looked at**: `desk` rings (5 min), memory (3), hud (2), `world` woods and saved (2 each) | 2 to 4 | 1 to 2 h of the 7.9 | They must still hold what they hold |
 
@@ -59,7 +59,10 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
   two to three times as long.
 - **BT3, done** (2026-12-28, timed alone, twice each) [C]: the 129,000 made lines are in crates of their own (`land_given`, `land_ground`, `land_places`, `land_rest`): `world` from nothing 30 s, from 48;
   after a line of its own changed, 2.8 s, from 6.0. The functions alike in two files were left twice: each file's are of its own state, and side by side they cost no time. The rules run as fast
-  (a tile of plants, a height, all of the ground), but heights by eights, 4 % dearer. **Next: BT4.**
+  (a tile of plants, a height, all of the ground), but heights by eights, 4 % dearer.
+- **BT4, tried, none kept** (2026-12-28, each in a folder of its own, timed alone, twice) [C]. As it is: a line of `world` changed and the game built 8.4 s, a line of `desk` 9.0, `world`, `sim`, `ui`, `draw`
+  and `desk` from nothing 58.5. No last pass over each crate: 8.0, 5.0 and 47.7, but the processor's part of a frame goes from 5.1 ms to 7.2 to 8 by world 3000's gate, from 4.4 to 6.2 to 7 at 60 m up: the
+  game would pay for it. The other linker: 8.0, 8.4, 58. Sixteen parts a crate: 18.8, 15.4, 53.5. **Next: BT5**, if linking still counts: all of a changed line's 9 s, by then.
 
 **BT1 and BT2 first**: half a day, and together perhaps a quarter of all building [M]. Then a day of the record looked at again, and BT3. All in all some 9 to 17 hours of 36.5 in two days, by guess, and the wait for a turn falls with it, as the processor is what jobs share.
 
