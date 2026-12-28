@@ -282,12 +282,12 @@ impl Scene {
                     self.trees.draw_far(p);
                 }
             }
-            "gate" if self.with(p, base, None).is_some() => {
-                p.set_stencil_reference(OF_THE_GATE);
+            "gate" | "gate_early" if self.with(p, base, None).is_some() => {
+                p.set_stencil_reference(if base == "gate" { OF_THE_GATE } else { 0 });
                 self.gate.draw(p);
             }
-            "dhd" | "person" | "ship" | "shipGlass" | "shipGlow" => match self.with(p, base, None) {
-                Some(_) if base == "dhd" => self.dhd.draw(p),
+            "dhd" | "dhd_early" | "person" | "ship" | "ship_early" | "shipGlass" | "shipGlow" => match self.with(p, base, None) {
+                Some(_) if matches!(base, "dhd" | "dhd_early") => self.dhd.draw(p),
                 Some(_) if base == "person" => self.person.draw(p),
                 Some(_) => self.ships_drawn(p, base),
                 None => {}
@@ -306,7 +306,7 @@ impl Scene {
                 p.set_stencil_reference(0);
                 self.gate.cut(p);
             }
-            "gate" | "gateLines" | "under" => {}
+            "gate" | "gate_early" | "gateLines" | "under" => {}
             "cards" | "blades" => match self.with(p, base, None) {
                 Some(_) if base == "cards" => self.meadow.draw(p, &self.data),
                 Some(_) => self.grass.draw(p, &self.data),
