@@ -1,4 +1,4 @@
-//! Rapids and falls (world/rules/steps.wgsl; docs/rust-plan/24, RW5), asked of the rule alone: no world is made.
+//! Rapids and falls (world/rules/steps.wgsl; docs/rust-plan/24, RW5), and where the frozen lands' own shapes are (world/rules/forms.wgsl), asked of the rules alone: no world is made.
 #![allow(clippy::unwrap_used)]
 use base::bytemuck::Zeroable;
 use base::num::{F8, I8, M8, V4};
@@ -82,4 +82,30 @@ fn eight_places_answer_as_one() {
             assert_eq!([got.x, got.y, got.z].map(|v| v.array()[k].to_bits()), [one.x, one.y, one.z].map(f32::to_bits), "{i}, {k}");
         }
     }
+}
+
+/// How much of a frozen plain, a moor, a mire of mounds and a creeping hillside a place is comes and goes by degrees, whatever its year: a plain with summers over 18 °C ended there at once,
+/// in a wall up to 11 m high (world 27, 67.67 S 66.91 E: ticket 203).
+#[test]
+fn a_frozen_land_ends_by_degrees() {
+    let mut of = Nothing::new();
+    of.1.ownForms_ = 1.0;
+    let mut s = of.one();
+    const BY: f32 = 0.05;
+    let mut most = V4::all(0.0f32);
+    for (mean, wets, steep) in (-80..=60).flat_map(|m| [(0.8, 0.0), (1.6, 0.0), (3.0, 0.03)].map(|(w, s)| (0.25 * m as f32, w, s))) {
+        let mut last: Option<[f32; 4]> = None;
+        for k in 0..800 {
+            let summer = mean + BY * k as f32;
+            s.formsTold_(mean, summer, wets, 0.25 * steep, steep);
+            let now = [s.formsBy_.x, s.formsBy_.y, s.formsBy_.z, s.formsBy_.w];
+            most = V4::new(most.x.max(now[0]), most.y.max(now[1]), most.z.max(now[2]), most.w.max(now[3]));
+            if let Some(was) = last {
+                let jump = (0..4).map(|n| (now[n] - was[n]).abs()).fold(0.0, f32::max);
+                assert!(jump < 0.1, "a jump of {jump} at a mean of {mean}, a summer of {summer}, {wets} times its rain");
+            }
+            last = Some(now);
+        }
+    }
+    assert!(most.x > 0.9 && most.y > 0.9 && most.z > 0.9 && most.w > 0.5, "each is somewhere: {most:?}");
 }

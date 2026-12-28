@@ -9,6 +9,8 @@
 //!   heights bare <folder> <threads> <seed> <lat,lon | most> <half km> <step m> <name>
 //!                                                                    the same grid of its tiles' land alone, no relief laid on it: of the level whose
 //!                                                                    cells are nearest so wide, read straight between them, `ground_<name>.f32`
+mod told;
+
 use std::collections::HashMap;
 use std::error::Error;
 use std::fs;
@@ -21,7 +23,6 @@ use base::num::{V2, V4};
 use world::given::{Frame, Lattices};
 use world::ground::one::State;
 use world::map::crew::Crew;
-use world::other_world::way_on_planet;
 use world::map::ways::{V3, aside, cell_of, dot, face_way, way_face};
 use world::patch::held::Reader;
 use world::patch::trees::{give, tile_at};
@@ -29,8 +30,6 @@ use world::tiles::{CELLS, LEVELS, Lists, SIDE, TILE, TileKey, TileNumbers, cell_
 use world::worlds::{Facts, Mapped, Placed, Stand, Which};
 
 type Done = Result<(), Box<dyn Error>>;
-/// Before a place told by its planet, as the game and `examples/walls.rs` tell them, not by its map; its world's gate is then where it stands.
-const PLANET: &str = "planet:";
 
 fn mapped(seed: u32, pool: &Pool) -> Result<Arc<Mapped>, String> {
     let facts = Facts::new(Which::gate(seed)).ok_or_else(|| format!("no world {seed}"))?;
@@ -86,16 +85,9 @@ struct Window<'a> {
 impl Window<'_> {
     fn stand(&self, m: &Mapped) -> Result<Stand, Box<dyn Error>> {
         Ok(match self.at.split_once(',') {
-            Some(_) if self.at.starts_with(PLANET) => Stand::Drawn,
+            Some(_) if told::by_planet(self.at) => Stand::Drawn,
             Some((lat, lon)) => Stand::Landing([lat.parse()?, lon.parse()?]),
             None => Stand::At(most_mountainous(m), 0.0),
-        })
-    }
-    /// The way to its middle from the world's: its own place up, or the one told by the planet, whose gate stands where it does.
-    fn middle(&self, seed: u32, p: &Placed) -> Result<V3, Box<dyn Error>> {
-        Ok(match self.at.strip_prefix(PLANET).and_then(|at| at.split_once(',')) {
-            Some((lat, lon)) => p.globe.from_map(way_on_planet(seed, lat.parse()?, lon.parse()?)),
-            None => [0.0, 1.0, 0.0],
         })
     }
     /// Points along a side.
@@ -167,7 +159,7 @@ fn ground(folder: &Path, seed: u32, w: &Window, pool: &Pool) -> Done {
     let radius = f64::from(p.numbers.R_);
     let n = w.side();
     let (cells, climate): (Vec<V4<f32>>, Vec<V4<f32>>) = (bytemuck::cast_slice(&m.map.cells).to_vec(), bytemuck::cast_slice(&m.map.climate).to_vec());
-    let up = w.middle(seed, &p)?;
+    let up = told::middle(w.at, seed, &p)?;
     let way = |k: usize| w.way(k, radius, up);
     // (Place after place by the tile it is in: its squares held once.)
     let mut order: Vec<usize> = (0..n * n).collect();
@@ -200,7 +192,7 @@ fn ground(folder: &Path, seed: u32, w: &Window, pool: &Pool) -> Done {
 fn bare(folder: &Path, seed: u32, w: &Window, pool: &Pool) -> Done {
     let m = mapped(seed, pool)?;
     let p = Placed::new(m.clone(), w.stand(&m)?, Crew(Some(pool)));
-    let (radius, n, up) = (f64::from(p.numbers.R_), w.side(), w.middle(seed, &p)?);
+    let (radius, n, up) = (f64::from(p.numbers.R_), w.side(), told::middle(w.at, seed, &p)?);
     let off = |l: &u32| (cell_km(*l, radius / 1000.0) * 1000.0 / w.step).ln().abs();
     let level = (1..=LEVELS).min_by(|a, b| off(a).total_cmp(&off(b))).unwrap_or(LEVELS);
     let g = f64::from(level_size(level));
