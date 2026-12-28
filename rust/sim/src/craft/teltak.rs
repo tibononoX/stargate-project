@@ -53,9 +53,9 @@ pub static SPEC: Spec = Spec {
         power_up: 2.6,
         bear: 8.0,
         nears: 1.25 * WELL_TIME,
-        grows: 1.8,
-        // ("The jump in speed is too high between hover and flight mode, it should be much much smoothed out": from rest nearly as gently as it hovers. Then: "a tiny bit too slow now, just bring it up a little bit".)
-        builds: [4.0, 9.0, 18.0, 16.0],
+        grows: 1.55,
+        // ("The jump in speed is too high between hover and flight mode, it should be much much smoothed out": from rest nearly as gently as it hovers. Then: "a tiny bit too slow now, just bring it up a little bit", "Bring it up a sixth again and that'll be it".)
+        builds: [4.7, 7.7, 21.0, 16.0],
         // ("Turn ground avoidance off by default because it shot it right up as soon as it entered flight mode".)
         avoids: false,
         trails: 0.3,
