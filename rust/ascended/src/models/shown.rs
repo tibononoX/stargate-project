@@ -189,7 +189,7 @@ impl Shown {
                 let ([x, y, z], up) = (sim::views::foot_of(b), self.look_of_ship().lift);
                 Stands { at: [x, z], foot: y, up, turn: Craft::Jumper.spec().spot.1 }
             }
-            Model::Man => Stands { at: FRONT, foot: land(FRONT)?, up: 0.0, turn: 0.0 },
+            Model::Man | Model::Woman => Stands { at: FRONT, foot: land(FRONT)?, up: 0.0, turn: 0.0 },
             Model::Thing => {
                 let (foot, Thing { middle: [x, y, z], .. }) = (land(FRONT)?, Thing::of(v, self.kind)?);
                 Stands { at: [FRONT[0] + x, FRONT[1] + z], foot, up: y, turn: 0.0 }
@@ -243,7 +243,7 @@ impl Shown {
         let g = self.gate;
         let [top, bottom] = if g.locked { LOCK } else { [0.0; 2] };
         let gate = desk::gated::Doing { ring: g.ring, lock_top: top, lock_bottom: bottom, lit: g.lit.min(8) as i32, lock_lit: g.lit > 8 };
-        let man = stands.filter(|_| self.model == Model::Man).map(|s| ([s.at[0], s.foot, s.at[1]], s.turn));
+        let man = stands.filter(|_| self.model.walks(v)).map(|s| ([s.at[0], s.foot, s.at[1]], s.turn));
         let craft = if self.model == Model::Teltak { Craft::Teltak } else { Craft::Jumper };
         v.flown.posed = Some(Posed { ship: Some(self.look_of_ship()), craft, level: self.ship.level, gate: Some(gate), whole: self.before < 2, dhd: Some(self.dhd_lit), man });
         let thing = stands.filter(|_| self.model == Model::Thing).zip(Thing::of(v, self.kind));

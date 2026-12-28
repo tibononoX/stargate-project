@@ -81,7 +81,7 @@ pub fn of(model: Model, view: &View, (counted, kind): (&Counted, usize)) -> Vec<
     match model {
         Model::Gate => vec![("Size", "6.7 m across".into()), ("Made of", count(view.flown.gated.as_ref().map(desk::gated::Gated::triangles)))],
         Model::Dhd => vec![("Made of", count(view.flown.gated.as_ref().and_then(|g| g.dhd.as_ref()).map(desk::dhded::Dhded::triangles)))],
-        Model::Man => vec![("Made of", count(view.flown.walking.person.as_ref().map(desk::personed::Personed::triangles)))],
+        Model::Man | Model::Woman => vec![("Made of", count(view.flown.walking.person.as_ref().map(desk::personed::Personed::triangles)))],
         Model::Jumper | Model::Teltak => {
             let mut all = Vec::new();
             if model == Model::Jumper {
