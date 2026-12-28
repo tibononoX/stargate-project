@@ -1,7 +1,11 @@
+//! Makes Rust of the rules of land that the processor asks for too (`world/rules`), each to a file of its own; the crates beside this one (`land_places`,
+//! `land_ground`, `land_rest`) are compiled of them at once, side by side, and none of it again when `world` alone changes.
 use std::path::Path;
 
 use make::join::Library;
 use make::rules::{Entry, written};
+
+const RULES: &str = "../world/rules";
 
 const ENTRIES: &[Entry] = &[
     Entry { name: "reliefHere", same: &["px", "px2"] },
@@ -45,11 +49,11 @@ const ASKED: &[(&str, &[Entry])] = &[
 const SWAPS: [(&str, &str); 1] = [("bound", "boundLists")];
 
 fn main() {
-    println!("cargo::rerun-if-changed=rules");
+    println!("cargo::rerun-if-changed={RULES}");
     let out = std::env::var("OUT_DIR").expect("cargo tells where");
     let mut given = std::collections::BTreeMap::new();
     for (root, entries) in ASKED {
-        let made = Library::read(&[Path::new("rules")]).and_then(|l| {
+        let made = Library::read(&[Path::new(RULES)]).and_then(|l| {
             let names: Vec<&str> = entries.iter().map(|e| e.name).collect();
             let text = l.joined_with(root, &names, false, &SWAPS.map(|(a, b)| (a.to_string(), b.to_string())))?.text;
             written(root, &text, entries)
@@ -62,5 +66,7 @@ fn main() {
             Err(e) => panic!("{e}"),
         }
     }
+    // (Where the crates that stand on this one find theirs: `DEP_LAND_RULES_OUT`, in their build.rs.)
+    println!("cargo::metadata=out={out}");
     std::fs::write(Path::new(&out).join("given.rs"), given.into_values().collect::<String>()).expect("written");
 }

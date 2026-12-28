@@ -87,7 +87,7 @@ same truth.
 1. **The land is one truth, to the metre.** Stored levels where a rule needs its neighbours (the map's planes; later erosion and rivers, which no rule at
    one point alone can make: [part 08](08-better-land.md), 9), each its parent made finer plus a residual whose mean over each parent cell is nought, its
    seed by level and place; below the finest stored level, a rule of the place alone (today's octaves of `reliefAt` and `overAt`). The same rules on the
-   card and the processor (`world/build.rs` already makes the card's rules into Rust), so the feet, the collisions and the pages read one land. Finer
+   card and the processor (`land_given/build.rs` already makes the card's rules into Rust), so the feet, the collisions and the pages read one land. Finer
    stored levels (some 110 m) when the near ground wants them. Coasts as rich as the rules make them: nothing is held small by the sea.
 2. **What a page's point keeps**, each the mean of the finer under it down to the finest truth:
    - **its heights' spread**: the mean, and four heights that cut its area into five equal shares (8 bytes). From them the shader finds, for any sea

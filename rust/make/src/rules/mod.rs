@@ -23,6 +23,8 @@ pub(crate) struct Writer<'a> {
     p: &'a Parsed,
     d: Differs,
     eight: bool,
+    /// What is asked for from outside.
+    asked: Vec<Fun>,
     out: String,
 }
 
@@ -46,7 +48,7 @@ pub fn written(name: &str, text: &str, entries: &[Entry]) -> Result<(Vec<(String
     let used = parts::used(&p, &all);
     out += &parts::written(&p, &given, |t| used.contains(&t))?;
     for eight in [false, true] {
-        let mut w = Writer { p: &p, d: if eight { Differs::of(&p.module, &funs) } else { Differs::default() }, eight, out: String::new() };
+        let mut w = Writer { asked: funs.iter().map(|(h, _)| *h).collect(), p: &p, d: if eight { Differs::of(&p.module, &funs) } else { Differs::default() }, eight, out: String::new() };
         w.module(&reached(&p, &funs)).map_err(|e| format!("{name}: {e}"))?;
         out += &w.out;
     }
@@ -179,7 +181,9 @@ impl Writer<'_> {
         }
         let result = f.result.as_ref().map(|r| type_text(self.p, r.ty, self.d.results.contains(&h))).transpose()?;
         let back = result.as_deref().map(|r| format!(" -> {r}")).unwrap_or_default();
-        writeln!(self.out, "#[inline] pub fn {name}(&mut self{}{args}){back} {{", if self.eight { ", mut on: M8" } else { "" }).ok();
+        // (What is asked for from outside is compiled here, once: `#[inline]`, whoever asks would compile it again with all it calls.)
+        let inline = if self.asked.contains(&h) { "" } else { "#[inline] " };
+        writeln!(self.out, "{inline}pub fn {name}(&mut self{}{args}){back} {{", if self.eight { ", mut on: M8" } else { "" }).ok();
         for (v, l) in f.local_variables.iter() {
             let differs = self.d.locals.contains(&(h, v));
             let value = match l.init {
