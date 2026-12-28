@@ -133,7 +133,10 @@ const evaluated = async (js) => (await ask('Runtime.evaluate', { expression: js,
 // (Its frames as the page has them, and its titles, each with its time: kept from before the game's own code runs.)
 const WATCH = `window.watched = { frames: [], titles: [] };
 (() => { let was = performance.now(); const on = (t) => { window.watched.frames.push([t, t - was]); if (window.watched.frames.length > 40000) window.watched.frames.shift(); was = t; requestAnimationFrame(on); }; requestAnimationFrame(on);
-addEventListener('DOMContentLoaded', () => new MutationObserver(() => window.watched.titles.push([performance.now(), document.title])).observe(document.querySelector('title'), { childList: true })); })();`;
+addEventListener('DOMContentLoaded', () => new MutationObserver(() => window.watched.titles.push([performance.now(), document.title])).observe(document.querySelector('title'), { childList: true }));
+// (Why the browser refuses a shader, and the line: its own error says neither.)
+const was_ = GPUDevice.prototype.createShaderModule; GPUDevice.prototype.createShaderModule = function (d) { const made = was_.call(this, d);
+  made.getCompilationInfo().then((i) => i.messages.filter((m) => m.type === 'error').forEach((m) => console.error(d.label + ', line ' + m.lineNum + ': ' + m.message + ': ' + d.code.split('\\n')[m.lineNum - 1]?.trim().slice(0, 300)))); return made; }; })();`;
 
 // (The computer's own controllers reach a page with no window too, and turned its view: left out, unless --pads. And such a page is never given the mouse:
 // --lock has it answered as a browser does, held once asked for and let go of by 'eval document.exitPointerLock()', as Esc does in a window.)
