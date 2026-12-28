@@ -165,7 +165,7 @@ mod tests {
             ship(&mut Sink::new(&mut p, &mut kept, &v));
             let jumper = across(&p);
             p.begin(1.0);
-            let dome = Stands { at: [0.0, 0.0], foot: 0.0, form: Form::Round { wide: 0.5 * WIDE, high: 2.0 }, what: "ROCKS", drawn: true, tree: None };
+            let dome = Stands { at: [0.0, 0.0], foot: 0.0, form: Form::Round { wide: 0.5 * outline(sim::craft::Craft::Jumper)[0], high: 2.0 }, what: "ROCKS", drawn: true, tree: None };
             stands(&mut Sink::new(&mut p, &mut kept, &v), &Relief::default(), (&dome, false));
             let rock = across(&p);
             assert!(jumper > 0.0 && (jumper / rock - 1.0).abs() < 0.12, "the jumper {jumper} px across, a dome as wide {rock} px at a radius of {radius}");
