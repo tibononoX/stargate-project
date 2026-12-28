@@ -56,11 +56,13 @@ too easily".
 | 7 | **Level by default** | the view 3.4° down always, and up to 26° more wherever it hovered or stood under 15 m, parked too | level; down at the feet only as it really comes down to land | **done** |
 | 8 | **All round it, by a binding of its own** | Left Alt turned the view round it, but only 150° each way and 74° up or down, and nothing said so on the window | "Look round the jumper from outside", held or tapped, Left Alt at first, changed on the Controls page; its hint at the bottom right; the right stick pressed and pushed, on a controller. Round it with no end; up and down it stops straight over and straight under it (the owner, the same day: "Orbit view shouldn't be fully free on pitch, to avoid having it upside down, so stop it when it reaches the top of bottom"), and at the ground by it | **done** |
 
+| 9 | **Back behind as free view is let go** (the owner, 2026-12-28: "If you tap LAlt (free view binding) once it toggles the freeview, but if you HOLD it, it lets you use the freeview, and the views should recenter when letting go of it, in external and internal views") | From the seat it did so. From outside, let go, the view stayed turned a second and came back only going ahead: hovering, never | let go, or tapped off, it comes back behind and level at once, standing or going, in under a second; tapped on, it stays as turned, and the hint says "Back to flying" for a key too; in both ships | **done** |
+
 The seat's view: [part 4](04-the-feel-of-speed.md), step 6.
 
 ## What must hold
 
-- **Kept as the owner asked them**: the lag behind its turns and rolls, its push; back behind by itself 1 s after the hand; the jumper a little low on the window; free view (Left Alt) turning it round; the hand always wins.
+- **Kept as the owner asked them**: the lag behind its turns and rolls, its push; back behind as free view is let go (since 2026-12-28; before, by itself 1 s after the hand); the jumper a little low on the window; free view (Left Alt) turning it round; the hand always wins.
 - **Nothing sickens**: never a shake; every ease on a spring damped just enough. At 0 % comfort: no lag, no widening, no slide, no leaning into turns; nearing for a tree stays, since going through one is worse.
 - **In space the same**: far from any ground, nothing is felt for; the planet kept in view when it is what one goes to.
 - **Its cost**: under 0.1 ms a beat, no memory asked (`desk --test memory`). A camera that nears a tree draws more leaves: the frame's time at step 3's worst place is measured before and after, alone.

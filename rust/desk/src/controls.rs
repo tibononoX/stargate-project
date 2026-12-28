@@ -174,7 +174,7 @@ pub struct Controls {
     /// The jumper's buttons and the use key as they were a beat ago.
     was: (u8, bool),
     leave: f64,
-    look: Look,
+    pub(crate) look: Look,
     /// Whether the jumper was seen from outside a beat ago.
     outside: bool,
     /// The controllers' sticks are the ring's, from when it comes till they are let back to their middle; a controller was the last thing touched.
@@ -233,7 +233,7 @@ impl Controls {
         }
         let looking = aside || seen.seated && self.look.free();
         if !looking && seen.outside.is_some() {
-            // (Let go, the view stays there, and comes back behind the jumper by itself: `chased.rs`.)
+            // (Let go, nothing is asked: the view comes back behind the ship, `chased.rs`.)
             self.look = LOOK_AHEAD;
         }
         looking
@@ -599,7 +599,7 @@ mod tests {
         assert_eq!(count(RINGS), 1);
     }
     /// Seen from outside, its binding held, the mouse and the right stick turn the view round the jumper with no end, from where that is, and the jumper not at all;
-    /// let go, nothing is asked of the view; tapped, it stays on. Back in the seat, one's head is ahead.
+    /// let go, nothing is asked of the view, which comes back behind it; tapped, it stays on. Back in the seat, one's head is ahead.
     #[test]
     fn from_outside_its_binding_turns_the_view_all_round() {
         let (hands, at) = (Hands::default(), At { up: [0.0, 1.0, 0.0], y: 0.0, yaw: 0.0, pitch: 0.0, roll: 0.0 });
@@ -617,7 +617,7 @@ mod tests {
         }
         assert!((round - 80.0 * 40.0 * HEAD).abs() < 1e-6 && round > core::f64::consts::TAU, "{round}");
         let a = read(&mut c, &Held::default(), [0.0; 2], seen);
-        assert_eq!(a.head, [0.0; 2], "let go: left where it is");
+        assert_eq!(a.head, [0.0; 2], "let go: nothing asked");
         let pad = crate::pads::Held { id: "Pad".into(), standard: true, axes: vec![0.0, 0.0, 1.0, 0.0], buttons: (0..crate::pads::BUTTONS).map(|k| (k == 11, f64::from(u8::from(k == 11)))).collect(), ..Default::default() };
         // (A controller's right stick clicked, however long it is held: free view on, its left stick flying on, till it is clicked again.)
         let still = crate::pads::Held { axes: vec![0.5, 0.0, 1.0, 0.0], buttons: vec![(false, 0.0); crate::pads::BUTTONS], ..pad.clone() };

@@ -6,7 +6,7 @@ use base::sums::{atan2, cos, length, sin, tan};
 use crate::felt::Mode;
 use crate::ship::{Q, V3, dot};
 use crate::trail::{RIGID, STILL, Trail, held_to, swelled, way_of_turn};
-use crate::views::{ORBIT_PITCH, orbit_back, sprung, turn_of_way};
+use crate::views::{sprung, turn_of_way};
 
 /// How far off the wheel sets it, m: the nearest, the farthest; how many times farther a notch; at first.
 pub const WHEEL: [f64; 2] = [12.0, 90.0];
@@ -85,11 +85,18 @@ pub fn kept_on(ways: [V3; 2], was: V3, is: V3) -> [V3; 2] {
         [0, 1, 2].map(|k| v[k] + once[k] + twice[k] / w)
     })
 }
-/// Back behind it by itself, level, as it goes ahead (`views::orbit_back`, whose own way ends looking a little down).
-pub fn back_behind([yaw, pitch]: [f64; 2], ahead: f64, idle: f64, dt: f64) -> [f64; 2] {
-    let [yaw, pitch] = orbit_back([yaw, pitch + ORBIT_PITCH], ahead, idle, dt);
-    [yaw, pitch - ORBIT_PITCH]
+/// Free view let go: back behind it and level (the owner, 2026-12-28: "the views should recenter when letting go of it, in external and internal views"), standing
+/// or going, `dt` s on: how far round and down it is turned and how fast that goes, on a spring damped just enough, from still, the short way, in under a second.
+pub fn back_behind(at: [f64; 2], v: [f64; 2], dt: f64) -> ([f64; 2], [f64; 2]) {
+    let steps = (dt * 120.0).ceil().clamp(1.0, 12.0);
+    let (mut x, mut w) = ([at[0], at[1], 0.0], [v[0], v[1], 0.0]);
+    for _ in 0..steps as u32 {
+        (x, w) = sprung(x, w, [0.0; 3], HOMES, dt / steps);
+    }
+    if x.iter().chain(&w).all(|a| a.abs() < 1e-3) { ([0.0; 2], [0.0; 2]) } else { ([x[0], x[1]], [w[0], w[1]]) }
 }
+/// Its spring's pace, a second.
+const HOMES: f64 = 6.0;
 
 /// How the view turns after the jumper and the place it looks from does: the jumper goes over to the side it turns to, and its own turn is seen later.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -263,7 +270,7 @@ mod tests {
             assert_eq!(still.step([0.0, full, 0.0], 0.0, DT), [STILL; 2]);
         }
     }
-    /// Turned by hand all round it with no end; up over it and down under it to straight over and under, no farther; back behind it, level, by itself.
+    /// Turned by hand all round it with no end; up over it and down under it to straight over and under, no farther; let go, back behind it and level from still, never past.
     #[test]
     fn it_is_turned_all_round_it_and_stops_over_and_under_it() {
         let mut at = [0.0; 2];
@@ -276,9 +283,15 @@ mod tests {
             assert_eq!(there, [0.4, STEEPEST * f64::signum(by)], "it stops there");
             assert!(orbited(there, [0.0, -by])[1].abs() < STEEPEST, "and comes back at once");
         }
-        let back = (0..1200).fold([3.0, -STEEPEST], |at, k| back_behind(at, 50.0, f64::from(k) / 120.0, 1.0 / 120.0));
-        assert!(back.iter().all(|a| a.abs() < 1e-3), "{back:?}");
-        assert_eq!(back_behind([3.0, 0.5], 50.0, 0.9, 0.1), [3.0, 0.5 + ORBIT_PITCH - ORBIT_PITCH], "it stays there a moment");
+        let (mut at, mut v) = ([3.0, -STEEPEST], [0.0; 2]);
+        for k in 1..=300 {
+            let was = at;
+            (at, v) = back_behind(at, v, 1.0 / 120.0);
+            assert!(at[0] <= was[0] && at[0] >= 0.0 && at[1] >= was[1] && at[1] <= 0.0, "{k}: {at:?}");
+            assert!(k > 1 || was[0] - at[0] < 0.01, "from still");
+            assert!(k < 120 || at[0] < 0.06, "there within a second: {at:?}");
+        }
+        assert_eq!((at, v), ([0.0; 2], [0.0; 2]));
     }
     /// The hand to the right turns the view to its right, from behind it and from over it. Its eye right under the jumper 10 m over the ground and up on
     /// its other side, its eye kept off that ground: the jumper stays in the window's middle, and the view never snaps round.

@@ -80,7 +80,7 @@ impl Hinted {
             uses: f.use_says(),
             waits: f.boarding.as_ref().filter(|b| b.waits()).map(|b| b.confirms()[2]),
             pad: f.controls.by_pad,
-            cam: f.controls.cam,
+            cam: f.controls.cam || f.controls.look.on,
             new: true,
         }
     }
@@ -140,13 +140,13 @@ impl Hinted {
             if let Some(says) = waits.filter(|_| pilots) {
                 return key(&b[RAMP]).map(|k| (Verb::Press, k, says)).into_iter().collect();
             }
-            // (A controller's button for it, a click on, a click off, from the seat too; a key, held.)
+            // (A controller's button for it, a click on, a click off, from the seat too; a key, held, or tapped on: then how to go back.)
             let free = &b[if outside.is_some() { ORBIT } else { LOOK }];
             let clicks = cam || pad && free.iter().any(|p| matches!(p, Press::Button(None, _)));
             let round = if clicks {
                 Some((Verb::Press, key(free), if cam { "Back to flying" } else { "Look round" }))
             } else {
-                outside.map(|_| (Verb::Hold, key(free), "Look round the jumper"))
+                outside.map(|_| (Verb::Hold, key(free), "Look round"))
             };
             // (Something is wrong: their key tells of it, and is not held for the ring then.)
             let held = all.iter().find(|(w, _)| matches!(w, With::Held));
