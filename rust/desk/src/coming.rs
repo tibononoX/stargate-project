@@ -112,7 +112,7 @@ impl Coming {
     /// A world begun, for this window as large as it is.
     pub fn new((window, screen, screened): (Arc<Window>, Screen, Screened), o: &Arc<Opened>, which: Which) -> Result<Coming, String> {
         let size = [screen.config.width, screen.config.height];
-        let maker = Maker::new(o.clone(), &screen.card, (&o.told, &o.root), (which, screened.whom()), (size, screen.config.format))?;
+        let maker = Maker::new(o.clone(), &screen.card, (&o.told, &o.root), (which, screened.ui.settings.game.person.figure()), (size, screen.config.format))?;
         Ok(Coming { window, screen, screened, maker, next: Instant::now() })
     }
     /// Whether it is made, or could not be.

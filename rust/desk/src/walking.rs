@@ -545,8 +545,7 @@ impl Walking {
         let over = |x: f64, z: f64| if mapped { earth(x, z).max(top(x, z)) } else { earth(x, z) };
         // (The camera after him: the mouse turned the eye's way, which is the rig's, and the way he goes is the rig's, as today's.)
         Self::homes(self.map, (&mut self.high, &mut self.pan, &mut self.homing), s);
-        let rigs = sim::rig::RigSettings { map_far: self.high, soft: self.soft, ..RIG };
-        let eyes = self.eyes_of(&m);
+        let (rigs, eyes) = (sim::rig::RigSettings { map_far: self.high, soft: self.soft, ..RIG }, self.eyes_of(&m));
         let rig = self.rig.get_or_insert_with(|| Rig::at([m.x, m.y, m.z], at.yaw, &RIG));
         let drag = [(rig.yaw_to - at.yaw) / (0.0026 * RIG.mouse), (at.pitch - rig.pitch_to) / (0.0026 * RIG.mouse)];
         let ask = Ask { turn: 0.0, way: 0.0, drag, view: self.view, map: self.map.is_some() };

@@ -18,6 +18,15 @@ pub enum Person {
     Man,
     Woman,
 }
+impl Person {
+    /// Their figure, as the rules have it.
+    pub fn figure(self) -> sim::person::holds::Figure {
+        match self {
+            Person::Man => sim::person::holds::Figure::Man,
+            Person::Woman => sim::person::holds::Figure::Woman,
+        }
+    }
+}
 
 /// What the jumper's HUD lays on the land itself: all of it; its outline alone, where it may set down; nothing.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
