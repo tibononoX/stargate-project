@@ -32,6 +32,8 @@ struct Hud {
 @group(3) @binding(115) var u_holo: texture_2d<f32>;
 // Its displays' solids, each in its corner (draw/src/solids.rs), premultiplied.
 @group(3) @binding(120) var u_solids: texture_2d<f32>;
+// A ship's inside seen from above (draw/src/cutaway.rs), premultiplied.
+@group(3) @binding(150) var u_cut: texture_2d<f32>;
 
 struct HudSeen {
   @builtin(position) at: vec4f,

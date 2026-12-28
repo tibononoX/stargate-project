@@ -3,6 +3,7 @@ pub mod alone;
 pub mod aurora;
 pub mod bound;
 mod carried;
+pub mod cutaway;
 pub mod data;
 pub mod dhd;
 mod dotted;

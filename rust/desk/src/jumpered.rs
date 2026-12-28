@@ -59,14 +59,11 @@ impl crate::flown::Flown {
     }
     fn cabin_of(&self, (p, boarding): (&Piloting, Option<&Boarding>)) -> Option<(InCabin, bool)> {
         let (b, boarding) = (&p.flying.ship, boarding?);
-        let (outside, flown, look) = (self.outside(), self.ship_flown(Some(boarding)), self.ship_look(b, Some(boarding))?);
-        let now = lamps_dimmed(look.power, look.panels, look.dials, outside, flown);
-        let (power, panels) = self.ship_soon(boarding);
-        let soon = lamps_dimmed(power, Some(panels), look.dials, outside, flown);
+        let [now, soon] = self.ship_lit(p, boarding);
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
-        let c = boarding.seen(&parked_of(b), soon.0, [x, self.at.y, z], soon.1[0].max(soon.1[1]), flown);
+        let c = boarding.seen(&parked_of(b), &soon, [x, self.at.y, z], self.ship_flown(Some(boarding)));
         // (Its lamps on their way up: the eye closes with them, not after, as today's.)
-        Some((c, soon.0[1] > now.0[1] || soon.0[0] > now.0[0]))
+        Some((c, b.craft.spec().plan.brightens(&now, &soon)))
     }
     /// Where the eye this frame is drawn from is, on its chart.
     pub(crate) fn eye_there(&self) -> [f64; 3] {
@@ -146,16 +143,20 @@ impl crate::flown::Flown {
         let parked = Parked { at: sim::views::foot_of(b), turn: matrix_of(b.q) };
         // (Parked, its ramp down and its door open, as today's has it; flown, its ramp up.)
         let door = if b.craft.rooms().is_some() { 0.0 } else { 1.0 };
-        let mut look = self.ship_look(b, boarding).unwrap_or(Look { lift: STANDS, power: [0.0; 2], panels: None, dials: None, drive: b.drive, turn: 0.0, pods: b.pods.at, door, head: 0.0, weapons: 0.0, slid: 0.0 });
+        let mut look = self.ship_look(b, boarding).unwrap_or(Look { lift: STANDS, power: [0.0; 2], panels: None, dials: None, groups: None, drive: b.drive, turn: 0.0, pods: b.pods.at, door, head: 0.0, weapons: 0.0, slid: 0.0 });
         let craft = self.posed.map_or(b.craft, |p| p.craft);
         shipped.shows(craft);
         shipped.pinned = self.posed.and_then(|p| p.level);
         // (Its lamps dimmed by the light outside, as today's: at night a few hundredths of what they give by day. Drawn full, its cabin was
         // white at night: the owner, 2026-12-22, "jumper light is overly bright".)
-        let (power, panels) = lamps_dimmed(look.power, look.panels, look.dials, self.outside(), self.ship_flown(boarding));
+        // (What stands for one in a viewer has its look's alone.)
+        let lit = boarding.filter(|g| g.craft() == craft).map(|g| self.ship_lit(p, g)[0]);
+        let plan = &craft.spec().plan;
+        let lit = lit.unwrap_or_else(|| plan.of(lamps_dimmed(look.power, look.panels, look.dials, self.outside(), self.ship_flown(boarding))));
+        let (power, panels) = plan.told(&lit);
         // (Its glow is a part of the jumper's model alone.)
         let head = self.head_lit(b.craft) && b.craft.rooms().is_none();
-        (look.power, look.panels, look.head) = (power, Some(panels), if head { 1.0 } else { 0.0 });
+        (look.power, look.panels, look.groups, look.head) = (power, Some(panels), Some(lit), if head { 1.0 } else { 0.0 });
         let (lit, space) = (self.land_lit(), self.in_space().filter(|_| p.flying.aloft.is_some()));
         let lit = space.map_or(lit, |(s, _)| {
             // (As wide as it is in the view: its light comes from all of that, the less of it a beam.)

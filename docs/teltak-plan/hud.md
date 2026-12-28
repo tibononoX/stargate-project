@@ -25,7 +25,7 @@ One thing in place of the jumper's lines along the rim: **a tablet of light**, l
 
 **It stands in the ship.** One looks round, or gets up, and it stays where it is: hidden by a seat's back, seen from the other seat or from behind, its light on the console, the grips and the frames ([looking aside](hud/pictures/looking-aside.jpg), [from behind the seats](hud/pictures/from-behind.jpg)). Three things, each at its own depth:
 
-- *The sheet of light*: the band, its screens, H's leaves, 0.54 m before the pilot's eye, over the console's near edge, square to where they look when they look ahead; its ends bend in towards them, more with the screens at the sides. Thrown from the slit in the console's shelf.
+- *The sheet of light*: the band, its screens, H's leaves, 0.45 m before the pilot's eye (0.54 until 2026-12-28, the owner: "the tel'tak hud clips into the hull": a frame of the windshield cut its outer end), square to where they look when they look ahead; its ends bend in towards them, more with the screens at the sides. Thrown from the slit in the console's shelf.
 - *On the glass*: the brackets, the horizon, the aim, the speed's bars, the chevrons: at the ship's way ahead, so behind the post and the frames.
 - *Out there*: names, bodies' ways round: where they are, through the panes alone.
 

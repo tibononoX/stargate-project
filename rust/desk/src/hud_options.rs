@@ -4,7 +4,7 @@ use core::cell::Cell;
 
 use ui::settings::{Game, HUD_LIGHTS, OnLand, WorldNames};
 
-use crate::displays::go::options::{AVOIDS, BRINGS, LIGHT, MANY, NAMES, NIGHT, ON_LAND, ORBITS, OUTSIDE, SCREENS, Set};
+use crate::displays::go::options::{AVOIDS, BRINGS, LIGHT, MANY, NAMES, NIGHT, ON_LAND, ORBITS, OUTSIDE, SCREENS, SHIP, Set};
 use crate::hud::Hud;
 
 /// How bright the HUD is, of 1; whether an option was turned from the list since the screens last looked, which keep it.
@@ -75,6 +75,8 @@ impl Hud {
             ORBITS => self.modes.orbits = on,
             ON_LAND => self.onland.much = LANDS[n],
             SCREENS => self.displays.tablet.parted = on,
+            // (A page, not a choice: `displays/deck.rs`.)
+            SHIP => return,
             _ => self.outside.on = on,
         }
         self.options.turned.set(true);
@@ -144,7 +146,8 @@ mod tests {
         let mut s = Settings::default();
         h.kept(&s.game);
         assert!(!h.keep(&mut s.game), "nothing turned");
-        for k in 0..MANY {
+        // (The first opens the ship's own screen: nothing of it is kept here.)
+        for k in (0..MANY).filter(|k| *k != SHIP) {
             for _ in ALL[k].of {
                 let to = next(k, h.set()[k]);
                 h.put((k, to));

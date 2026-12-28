@@ -9,7 +9,8 @@ use forms::jumper::shape::SHAPE;
 use forms::jumper::solid::plate::Now;
 use forms::jumper::solid::{Floor, ShipSolid, solid_now, solid_of};
 use forms::jumper::told::{Look, Parked, into_ship, out_of_ship};
-use sim::aboard::lamps::{InCabin, LAMPS_ALL, LAMPS_DARK, LampsKept, LampsWay, cabin_for, lamps_asked, lamps_kept, lamps_look, lamps_on, lamps_shown, lamps_soon};
+use sim::aboard::groups::{Held, Lit};
+use sim::aboard::lamps::{InCabin, LAMPS_ALL, LAMPS_DARK, LampsKept, LampsWay, cabin_for, lamps_asked, lamps_kept, lamps_on, lamps_shown, lamps_soon};
 use sim::aboard::used::{ShipPart, Twice, does_to, looked_within, used_by};
 use sim::aboard::{PARKED_LOOK, Spot, blocks_near_in, down, floor_at, floors_near_in, in_its_way, ship_room};
 use sim::craft::Craft;
@@ -111,7 +112,7 @@ impl Inside for Cabin {
         self.door.0 = way_on(self.door.0, self.door.1, dt, forms::jumper::bulkhead::DOORS);
         // (Its engine on, all lit wherever one's feet are, its dashboard too with nobody at it (the owner, 2026-12-27: "leaving the seat should leave the
         // consoles/dashboard lit up"): they went out a moment after it took off, one's feet still where one had stood, ticket 97.)
-        self.kept = if b.on {
+        self.kept = if b.on || who.set.power == Held::On {
             LampsKept { lamps: LAMPS_ALL, away: 0.0 }
         } else {
             lamps_kept(self.kept, lamps_asked(self.kept.lamps, &parked_of(b), who.feet, who.flies), dt)
@@ -156,14 +157,13 @@ impl Inside for Cabin {
         if part == ShipPart::Ramp && self.waits() { SURE_SAYS } else { does_to(part, [self.ramp.1, self.door.1]) }
     }
     fn look(&self, b: &Body) -> Look {
-        let (power, panels) = lamps_look(lamps_shown(self.lamps));
-        Look { power, panels: Some(panels), drive: b.drive, pods: b.pods.at, turn: self.solid.down * self.ramp.0.at, door: self.door.0.at, ..PARKED_LOOK }
+        Look { drive: b.drive, pods: b.pods.at, turn: self.solid.down * self.ramp.0.at, door: self.door.0.at, ..PARKED_LOOK }
     }
-    fn soon(&self) -> ([f64; 2], [f64; 2]) {
-        lamps_look(lamps_soon(self.kept.lamps))
+    fn lamps(&self) -> [Lit; 2] {
+        [lamps_shown(self.lamps), lamps_soon(self.kept.lamps)].map(|w| [w.cockpit, w.aft, w.sides, w.dash, 0.0, 0.0])
     }
-    fn seen(&self, p: &Parked, power: [f64; 2], eye: V3, panels: f64, flown: f64) -> InCabin {
-        cabin_for(p, power, eye, Some(panels), flown)
+    fn seen(&self, p: &Parked, lit: &Lit, eye: V3, flown: f64) -> InCabin {
+        cabin_for(p, [lit[0], lit[1]], eye, Some(lit[2].max(lit[3])), flown)
     }
     fn floors(&self) -> &[Floor] {
         walked(&self.now, &self.solid)

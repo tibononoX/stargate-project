@@ -3,6 +3,7 @@
 //! stands by its own gate, as it did at first.
 use std::path::{Path, PathBuf};
 
+use sim::aboard::groups::{GROUPS, Held, Set};
 use sim::craft::ShipId;
 use sim::ship::Body;
 use world::moment::Chart;
@@ -51,11 +52,12 @@ impl Left {
         p
     }
 }
-/// What is known of one: the world it was left on and how, none while it is on the world one is on; where it last stood on the ground.
+/// What is known of one: the world it was left on and how, none while it is on the world one is on; where it last stood on the ground; what its player has set of its lights and its power.
 struct Known {
     id: ShipId,
     away: Option<(Which, Left)>,
     stood: Option<(Which, Left)>,
+    set: Set,
 }
 #[derive(Default)]
 pub struct Fleet {
@@ -64,18 +66,24 @@ pub struct Fleet {
     /// What the file has; since when it was last looked at, s.
     written: String,
     since: f64,
+    /// Something set of one since it was written.
+    sets: bool,
 }
 impl Fleet {
     /// Where they are kept from now on, and what is there.
     pub fn keeps(&mut self, root: &Path) {
         let file = root.join(FILE);
         self.written = crate::files::text(&file).unwrap_or_default();
-        self.all = read(&self.written).into_iter().map(|(w, l)| Known { id: l.id, away: Some((w, l)), stood: Some((w, l)) }).collect();
+        let (ships, sets) = read(&self.written);
+        self.all = ships.into_iter().map(|(w, l)| Known { id: l.id, away: Some((w, l)), stood: Some((w, l)), set: Set::FIRST }).collect();
+        for (id, set) in sets {
+            self.known(id).set = set;
+        }
         self.file = Some(file);
     }
     fn known(&mut self, id: ShipId) -> &mut Known {
         let k = self.all.iter().position(|k| k.id == id).unwrap_or_else(|| {
-            self.all.push(Known { id, away: None, stood: None });
+            self.all.push(Known { id, away: None, stood: None, set: Set::FIRST });
             self.all.len() - 1
         });
         &mut self.all[k]
@@ -93,6 +101,23 @@ impl Fleet {
         let k = self.known(left.id);
         k.away = Some((world, left));
         k.stood = if left.stands { k.away } else { k.stood };
+    }
+    /// What is set of one by its player, kept from now on; what was, as it is made here again.
+    pub(crate) fn sets(&mut self, id: ShipId, set: Set) {
+        if !id.is_lent() && self.set_of(id) != set {
+            self.known(id).set = set;
+            self.sets = true;
+        }
+    }
+    pub fn set_of(&self, id: ShipId) -> Set {
+        self.all.iter().find(|k| k.id == id).map_or(Set::FIRST, |k| k.set)
+    }
+    /// What was set, written once it is time, one in the air or not.
+    pub(crate) fn settles(&mut self) {
+        if self.sets && self.file.is_some() && self.since >= OFTEN {
+            self.since = 0.0;
+            self.writes();
+        }
     }
     /// Whether it is on another world than the one one is on.
     pub fn is_away(&self, id: ShipId) -> bool {
@@ -121,8 +146,10 @@ impl Fleet {
     /// One stands here: kept if it was ever moved from its place by its gate.
     pub(crate) fn stands(&mut self, world: Which, left: Left) {
         let ([x, z], _) = left.id.craft.spec().spot;
+        // (One whose lights alone were set is still nobody's move.)
+        let moved = |k: &Known| k.id == left.id && (k.stood.is_some() || k.away.is_some());
         let home = world == Which::gate(left.id.home) && left.chart.at_gate && (left.at[0] - x).hypot(left.at[2] - z) < MOVED;
-        if !left.stands || left.id.is_lent() || home && !self.all.iter().any(|k| k.id == left.id) {
+        if !left.stands || left.id.is_lent() || home && !self.all.iter().any(moved) {
             return;
         }
         self.known(left.id).stood = Some((world, left));
@@ -130,7 +157,8 @@ impl Fleet {
     /// Written, if anything of it is new: where each last stood, so that one left in the air as the game shut is where it was before it flew.
     pub(crate) fn writes(&mut self) {
         let Some(file) = &self.file else { return };
-        let text = written(self.all.iter().filter_map(|k| k.stood.as_ref()));
+        self.sets = false;
+        let text = written(self.all.iter().filter_map(|k| k.stood.as_ref())) + &written_sets(self.all.iter().map(|k| (k.id, k.set)));
         if text == self.written {
             return;
         }
@@ -157,11 +185,27 @@ fn written<'a>(all: impl Iterator<Item = &'a (Which, Left)>) -> String {
     }
     text
 }
+/// A line each for what is set of one, where it is not as it is made.
+const SET: &str = "set ";
+fn written_sets(all: impl Iterator<Item = (ShipId, Set)>) -> String {
+    let one = |(id, s): (ShipId, Set)| {
+        let levels = s.levels.map(|l| l.to_string()).join(" ");
+        format!("{SET}{id} {} {} {levels}\n", s.power.number(), u8::from(s.dims))
+    };
+    all.filter(|(_, s)| *s != Set::FIRST).map(one).collect()
+}
+fn read_set(line: &str) -> Option<(ShipId, Set)> {
+    let mut parts = line.strip_prefix(SET)?.split(' ');
+    let id = ShipId::named(parts.next()?)?;
+    let v: Vec<f64> = parts.map(|p| p.parse().ok().filter(|v| (0.0..=2.0).contains(v))).collect::<Option<_>>()?;
+    let [power, dims, levels @ ..]: [f64; 2 + GROUPS] = v.try_into().ok()?;
+    Some((id, Set { power: *Held::ALL.get(power as usize)?, dims: dims > 0.0, levels: levels.map(|l: f64| l.min(1.0)) }))
+}
 /// A line that cannot be read is left out; a file of another making, all of it.
-fn read(text: &str) -> Vec<(Which, Left)> {
+fn read(text: &str) -> (Vec<(Which, Left)>, Vec<(ShipId, Set)>) {
     let mut lines = text.lines();
     if lines.next() != Some(&first_line()) {
-        return Vec::new();
+        return Default::default();
     }
     let one = |line: &str| {
         let mut parts = line.split(' ');
@@ -173,7 +217,7 @@ fn read(text: &str) -> Vec<(Which, Left)> {
         let left = Left { id, up: three(0), chart, at: three(13), q: [v[16], v[17], v[18], v[19]], v: [0.0; 3], on: v[20] == 1.0, flies: false, stands: true, head: v[21] == 1.0 };
         Some((world, left))
     };
-    lines.filter_map(one).collect()
+    (lines.clone().filter_map(one).collect(), lines.filter_map(read_set).collect())
 }
 
 #[cfg(test)]
@@ -213,6 +257,9 @@ mod tests {
         fleet.stands(A, Left { at: [x, 0.0, z], ..left(b, x, true) });
         fleet.stands(A, left(a, 70.0, true));
         fleet.leaves(B, left(a, 9000.0, false));
+        // (What is set of one goes with it, one nobody moved too.)
+        let set = Set { power: Held::On, dims: false, levels: [1.0, 0.5, 0.0, 1.0, 1.0, 0.3] };
+        fleet.sets(b, set);
         fleet.writes();
         let mut again = Fleet::default();
         again.keeps(&root);
@@ -223,6 +270,7 @@ mod tests {
         assert!(!fleet.is_away(a) && anew.all.is_empty());
         std::fs::remove_dir_all(&root).expect("cleared");
         assert_eq!((again.comes(A), again.comes(A), again.comes(B)), (Some(left(a, 70.0, true)), None, None));
-        assert!(read("else\n").is_empty() && read(&format!("{}\n3000-jumper-1 3000 1 2\n", first_line())).is_empty());
+        assert_eq!((again.set_of(a), again.set_of(b), anew.set_of(b)), (Set::FIRST, set, Set::FIRST));
+        assert!(read("else\n").0.is_empty() && read(&format!("{}\n3000-jumper-1 3000 1 2\nset 3000-jumper-1 3 1\n", first_line())) == Default::default());
     }
 }

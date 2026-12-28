@@ -10,8 +10,10 @@ use forms::teltak::room::{AFT, FLOOR, UP};
 use forms::teltak::shape::{GROUND, SCALE, placed};
 use forms::teltak::solid::{floor_in, room_at, sill, solid_of, used};
 
-use super::{Door, FromOutside, Hud, Little, Rooms, Shape, Spec, eight};
+use super::plan::{Group, Lamp, Mark, Tint, Way};
+use super::{Door, FromOutside, Hud, Little, Plan, Rooms, Shape, Spec, eight};
 use crate::aboard::Spot;
+use crate::aboard::groups::{Lit, Night};
 use crate::aboard::lamps::{CABIN, InCabin};
 use crate::seated::{Arms, Place};
 use crate::ship::{FLIGHT, Flight, Limits, STANDS};
@@ -112,6 +114,7 @@ pub static SPEC: Spec = Spec {
     outside: FromOutside { far: 2.3, low: -0.15, down: -0.12 },
     // (Under its nose, a little down.)
     headlight: || [[0.0, 2.0, 12.0], [0.0, -0.0996, 0.995]],
+    plan: PLAN,
     rooms: Some(Rooms {
         solid: solid_of,
         floor: floor_in,
@@ -123,6 +126,93 @@ pub static SPEC: Spec = Spec {
         slide: (SLIDE, goes),
         lamps: 1.0,
     }),
+};
+/// Its floor's height; a place along its model, in m (`forms::teltak::shape::placed`).
+const DECK: f64 = SCALE * (FLOOR + 3.3);
+const fn along(z: f64) -> f64 {
+    SCALE * (z + 1.15)
+}
+/// A lamp of its rooms, as `draw/shaders/teltak_room.wgsl` has them (`LAMPS_`), for the map: where it is, as bright, so wide.
+const fn lamp(x: f64, y: f64, z: f64, bright: f64, soft: f64) -> Lamp {
+    Lamp { at: [x, y - DECK, z], bright: 0.42 * bright, soft, falls: 1.0 }
+}
+const PODS: [f64; 4] = [-2.217, -1.1, 1.1, 2.217];
+const PLAN: Plan = Plan {
+    groups: &[
+        Group {
+            name: "Cockpit",
+            says: "Overhead, behind the seats.",
+            mark: Mark::Overhead,
+            night: Night::Goes,
+            tint: Tint::Plain,
+            lamps: &[lamp(0.0, 4.39, 7.13, 8.7, 0.5)],
+            glows: &[[0.0, 7.13, 0.42, 0.22]],
+        },
+        Group {
+            name: "Console",
+            says: "The red balls and the strip under the glass.",
+            mark: Mark::Desk,
+            night: Night::Lowers,
+            tint: Tint::Red,
+            lamps: &[lamp(0.0, 2.63, 8.9, 1.6, 0.5), lamp(0.4, 3.149, 9.5, 0.6, 0.2), lamp(-0.4, 3.149, 9.5, 0.6, 0.2)],
+            glows: &[[0.0, 9.72, 0.85, 0.05], [0.61, along(6.32), 0.1, 0.1], [-0.61, along(6.32), 0.1, 0.1]],
+        },
+        Group {
+            name: "Pod room",
+            says: "Overhead, from the pods to the hatch.",
+            mark: Mark::Overhead,
+            night: Night::Stays,
+            tint: Tint::Plain,
+            lamps: &[lamp(0.0, 4.2, 1.207, 3.44, 0.5), lamp(0.0, 4.95, 3.236, 5.67, 0.5)],
+            glows: &[[0.55, 1.207, 0.25, 0.1], [-0.55, 1.207, 0.25, 0.1], [0.55, 3.24, 0.2, 0.2], [-0.55, 3.24, 0.2, 0.2]],
+        },
+        Group {
+            name: "Pods",
+            says: "The blue light on the four pods.",
+            mark: Mark::Pod,
+            night: Night::Stays,
+            tint: Tint::Blue,
+            lamps: &[lamp(PODS[0], 3.9, 0.95, 0.9, 0.3), lamp(PODS[1], 3.9, 0.95, 0.9, 0.3), lamp(PODS[2], 3.9, 0.95, 0.9, 0.3), lamp(PODS[3], 3.9, 0.95, 0.9, 0.3)],
+            glows: &[[PODS[0], 0.75, 0.16, 0.16], [PODS[1], 0.75, 0.16, 0.16], [PODS[2], 0.75, 0.16, 0.16], [PODS[3], 0.75, 0.16, 0.16]],
+        },
+        Group {
+            name: "Hatchway",
+            says: "In the passage to the hatch.",
+            mark: Mark::Overhead,
+            night: Night::Stays,
+            tint: Tint::Plain,
+            lamps: &[lamp(-2.566, 3.836, 2.89, 0.96, 0.3)],
+            glows: &[[-2.7, 2.89, 0.12, 0.26]],
+        },
+        Group {
+            name: "Hold",
+            says: "The barrels on its walls, the lamps at its ends.",
+            mark: Mark::Side,
+            night: Night::Stays,
+            tint: Tint::Plain,
+            lamps: &[lamp(1.475, 4.424, -2.261, 6.95, 0.5), lamp(-1.475, 4.424, -2.261, 6.95, 0.5)],
+            glows: &[[2.3, -2.3, 0.14, 1.2], [-2.3, -2.3, 0.14, 1.2], [0.912, -0.05, 0.07, 0.07], [-0.912, -0.05, 0.07, 0.07], [1.359, -4.2, 0.07, 0.07], [-1.359, -4.2, 0.07, 0.07]],
+        },
+    ],
+    doors: [
+        Way {
+            name: "Hatch",
+            says: "To starboard. In flight its wings keep it shut.",
+            mark: Mark::Hatch,
+            shut: ([-3.0, 1.0, along(1.08)], [0.4, 1.05]),
+            open: ([-3.0, 1.0, along(1.08)], [0.4, 1.05]),
+        },
+        Way { name: "Hold door", says: "Between the pod room and the hold.", mark: Mark::Door, shut: ([0.0, 1.0, along(AT)], [0.6, 0.18]), open: ([0.0, 1.0, along(AT)], [0.6, 0.18]) },
+    ],
+    floor: DECK,
+    cut: 1.72,
+    wide: 9.0,
+    wall: [along(AT), 0.46],
+    head: ([0.0, 0.06, 11.72], 0.22),
+    head_says: "Under the nose.",
+    spans: [[-3.7, -5.6], [2.9, 13.2]],
+    // (Its rooms' lamps go by the groups themselves: `u_groups`.)
+    named: [0, 5, 1, 1],
 };
 /// Its balls, the two foremost so much higher.
 const fn hung(mut balls: [V3; 8], by: f64) -> [V3; 8] {
@@ -144,8 +234,8 @@ fn seat(name: &'static str, side: f64) -> Place {
         floor: fl,
     }
 }
-/// How bright its rooms are to an eye there (its own frame): the most of the day in its cockpit, by its windshield; by its hatch as that is open; in its hold least.
-fn seen([hatch, door]: [f64; 2], power: f64, [x, y, z]: V3) -> Option<InCabin> {
+/// How bright its rooms are to an eye there (its own frame), by the lamps of the one it is in: the most of the day in its cockpit, by its windshield; by its hatch as that is open; in its hold least.
+fn seen([hatch, door]: [f64; 2], lit: &Lit, [x, y, z]: V3) -> Option<InCabin> {
     let (fl, aft) = (placed([0.0, FLOOR, 0.0])[1], placed([0.0, 0.0, AFT])[2]);
     let s = |a: f64, b: f64, v: f64| ((v - a) / (b - a)).clamp(0.0, 1.0);
     // (As high and as wide as they are there; out by the hatch's way in as far as that goes.)
@@ -154,10 +244,14 @@ fn seen([hatch, door]: [f64; 2], power: f64, [x, y, z]: V3) -> Option<InCabin> {
     let share = across * s(fl - 0.3, fl + 0.2, y) * s(top + 0.3, top, y) * s(aft, aft + 0.4, z) * s(10.0, 9.5, z);
     // (Its openings are small: with the jumper's shares its rooms were seen near black by day.)
     let out = 0.02 + 0.04 * hatch;
-    let day = if z < placed([0.0, 0.0, AT])[2] { 0.012 + 0.3 * door * out } else { out.max(0.08 * s(2.95, 5.9, z)) };
+    let hold = z < along(AT);
+    let day = if hold { 0.012 + 0.3 * door * out } else { out.max(0.08 * s(2.95, 5.9, z)) };
     // (By its windshield, as the jumper's: the eye is used to the day outside.)
     let opens = share * (1.0 + (CABIN.flown - 1.0) * s(2.95, 5.9, z));
-    (share > 0.0).then_some(InCabin { share, opens, lux: CABIN.lux * power, day })
+    // (Its console's light, where its cockpit's lamps are out: a third of theirs.)
+    let fore = lit[0].max(0.3 * lit[1]);
+    let lamps = if hold { lit[5] } else if by { lit[4] } else { lit[2] + (fore - lit[2]) * s(4.1, 4.5, z) };
+    (share > 0.0).then_some(InCabin { share, opens, lux: CABIN.lux * lamps, day })
 }
 
 #[cfg(test)]
@@ -170,7 +264,7 @@ mod tests {
         assert!((forms::teltak::moves::stands_lower() + SINKS - FOOT).abs() < 1e-9 && (SPEC.shape.stands + FOOT - MIDDLE).abs() < 1e-9);
         let [x, y, z] = placed([-EYE[0], EYE[1], EYE[2]]);
         // (All of its lamps' light where its pilot's eye is, close to its windshield.)
-        assert!(seen([0.0; 2], 1.0, [x, y, z]).is_some_and(|c| c.share > 0.99 && c.opens < 0.25), "its pilot is in its light, and used to the day outside");
+        assert!(seen([0.0; 2], &[1.0; 6], [x, y, z]).is_some_and(|c| c.share > 0.99 && c.opens < 0.25), "its pilot is in its light, and used to the day outside");
         assert!(base::sums::length([x - SPEC.eyes[0], y + STANDS - SPEC.eyes[1], z - SPEC.eyes[2]]) < 1e-9);
     }
 }

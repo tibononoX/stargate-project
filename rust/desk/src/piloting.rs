@@ -28,6 +28,8 @@ pub struct Piloting {
     /// Put where it stood, the ground under it not read yet: set on it once it is.
     pub(crate) lies: bool,
     pub flying: Flying,
+    /// What its player has set of its lights and its power (`switched.rs`): it stays with it.
+    pub switches: sim::aboard::groups::Switches,
     /// The way from the planet's middle to where it is, and the chart it was last told on: laid anew, its turn and its speed are told on the
     /// new one.
     pub(crate) up: [f64; 3],
@@ -88,7 +90,11 @@ impl Piloting {
     pub fn parked(id: ShipId, chart: &Chart, radius: f64, ground: &mut dyn FnMut(f64, f64) -> f64) -> Piloting {
         let ([x, z], _) = id.craft.spec().spot;
         let flying = Flying::new(Body::by_gate(id.craft, ground));
-        Piloting { id, lies: false, flying, up: chart.way([x, z], radius), chart: *chart, seat: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0, feeling: Feeling::default(), stops: Default::default(), avoids: true, brings: false, steers: [0.0; 3], lain: None, in_water: false, carried: None }
+        Piloting { id, lies: false, flying, switches: Default::default(), up: chart.way([x, z], radius), chart: *chart, seat: None, here: None, high: Some(0.0), bodies: Vec::with_capacity(sim::flying::BODIES), grounds: Vec::with_capacity(sim::flying::BODIES), motion: 1.0, feeling: Feeling::default(), stops: Default::default(), avoids: true, brings: false, steers: [0.0; 3], lain: None, in_water: false, carried: None }
+    }
+    /// The same, all that is set of it as it was kept.
+    pub(crate) fn set(self, set: sim::aboard::groups::Set) -> Piloting {
+        Piloting { switches: set.into(), ..self }
     }
     /// How its world turns, as the stars see it (radians a second about its axis, in its land's frame): none while its clock is held.
     pub(crate) fn spin(&self) -> [f64; 3] {

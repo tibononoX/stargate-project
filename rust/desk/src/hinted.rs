@@ -39,6 +39,8 @@ pub struct Hinted {
     pad: bool,
     /// Free view turned on by its button.
     cam: bool,
+    /// Its ship's power is held off: nothing of its HUD is lit.
+    dark: bool,
     /// One has just come to where one is (`Fresh`).
     new: bool,
 }
@@ -81,6 +83,7 @@ impl Hinted {
             waits: f.boarding.as_ref().filter(|b| b.waits()).map(|b| b.confirms()[2]),
             pad: f.controls.by_pad,
             cam: f.controls.cam || f.controls.look.on,
+            dark: f.powered_off() && !f.hud.up,
             new: true,
         }
     }
@@ -88,7 +91,7 @@ impl Hinted {
     /// in the air; its ramp asking again, that alone; what is wrong, the key that tells of it; as one comes there, its mode, the displays, the view. A display out,
     /// what does the thing in hand and puts it away; as it comes, its other keys too.
     pub fn said(self, c: &ui::controls::Controls) -> Vec<(Verb, String, &'static str)> {
-        let Hinted { seated, pilots, engine, air, flies, space, fine, free: loose, hud, outside, uses, waits, pad, cam, new, .. } = self;
+        let Hinted { seated, pilots, engine, air, flies, space, fine, free: loose, hud, outside, uses, waits, pad, cam, dark, new, .. } = self;
         // (A key before a controller's button, or its X would be taken for the key X; on a controller the button first, the key where it has none.)
         let first = |p: &Press| if pad { matches!(p, Press::Button(None, _) | Press::Axis(None, ..)) } else { matches!(p, Press::Key(_)) };
         let key = |p: &[Press]| p.iter().find(|p| first(p)).or(p.first()).map(name);
@@ -113,6 +116,7 @@ impl Hinted {
                     With::DoHeld => (Verb::Hold, key(&b[DISPLAY_DO])),
                     // (On a controller, the button that goes back.)
                     With::Key if pad && does == "Put away" => (Verb::Press, key(&b[DISPLAY_BACK])),
+                    With::Back => (Verb::Press, key(&b[DISPLAY_BACK])),
                     With::Key => (Verb::Press, key(&b[DISPLAYS])),
                     With::Held => (Verb::Hold, key(&b[DISPLAYS])),
                     With::LetGo => (Verb::LetGo, key(&b[DISPLAYS])),
@@ -152,6 +156,7 @@ impl Hinted {
             let held = all.iter().find(|(w, _)| matches!(w, With::Held));
             let wrong = all.iter().find(|(w, _)| held.is_none() && matches!(w, With::Key));
             let stays = [
+                (pilots && dark).then(|| (Verb::Press, key(&b[DISPLAYS]), "Power on")),
                 (!air || !pilots).then(|| (Verb::Hold, key(&b[LEAVE]), "Leave the seat")),
                 (pilots && !(air && engine)).then(|| (Verb::Press, key(&b[ENGINE]), engine_does(engine))),
                 wrong.filter(|_| pilots).map(|h| shown(*h)),
