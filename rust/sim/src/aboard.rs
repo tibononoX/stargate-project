@@ -1,7 +1,8 @@
 //! Walking aboard the puddle jumper (today's `camera/jumperHere.ts`): where it is parked by the gate and where one starts by it; what of it one
 //! stands on and bumps into, near a place, as the walker meets it (`foot::Solid`, on the chart moved by `shift`, as Play in 3D's walker has it);
 //! whether one is aboard, carried along as it moves; how far a camera can go back before it meets it; what of it is looked at and what the use key
-//! does to it (`used`); its lamps' rules (`lamps`). Its own frame's y is over its foot raised by `ship::STANDS`, as today's. Pure.
+//! does to it (`used`); its lamps' rules (`lamps`), what its player sets of any ship's (`groups`). Its own frame's y is over its foot raised by `ship::STANDS`, as today's. Pure.
+pub mod groups;
 pub mod lamps;
 pub mod power;
 pub mod used;
@@ -27,7 +28,7 @@ pub fn down() -> f64 {
     ramp_down(STANDS)
 }
 /// How it is shown parked: its lamps out, its ramp shut, its door open, its pods, weapon bays and headlight in or off (today's `PARKED_LOOK`).
-pub const PARKED_LOOK: Look = Look { lift: STANDS, power: [0.0, 0.0], panels: None, dials: None, drive: 0.0, turn: 0.0, pods: 0.0, door: 1.0, head: 0.0, weapons: 0.0, slid: 0.0, hood: 0.0 };
+pub const PARKED_LOOK: Look = Look { lift: STANDS, power: [0.0, 0.0], panels: None, dials: None, groups: None, drive: 0.0, turn: 0.0, pods: 0.0, door: 1.0, head: 0.0, weapons: 0.0, slid: 0.0, hood: 0.0 };
 
 /// Whether it stands square to the chart, level, its nose along +z or -z: its boxes are the walker's boxes; else outlines (today's `isSquare`,
 /// read from its turn: its yaw's cosine, its up's own up).

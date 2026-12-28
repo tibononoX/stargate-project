@@ -28,6 +28,20 @@ fn solidAt_(uv: vec2f) -> vec4f {
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
+// A ship's inside from above, at a place of its picture, the same.
+fn cutAt_(uv: vec2f) -> vec4f {
+  let size = vec2f(textureDimensions(u_cut));
+  let p = uv * size - 0.5;
+  let f = fract(p);
+  let at = vec2i(floor(p));
+  let most = vec2i(size) - 1;
+  let a = textureLoad(u_cut, clamp(at, vec2i(0), most), 0);
+  let b = textureLoad(u_cut, clamp(at + vec2i(1, 0), vec2i(0), most), 0);
+  let c = textureLoad(u_cut, clamp(at + vec2i(0, 1), vec2i(0), most), 0);
+  let d = textureLoad(u_cut, clamp(at + vec2i(1, 1), vec2i(0), most), 0);
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
 // A picture as a HUD of gold and red has it: what is blue in it as warm as it was cool, its greens and its golds as they are.
 fn warmed_(c: vec4f, much: f32) -> vec4f {
   let m = max(max(c.r, c.g), max(c.b, 1e-4));
@@ -76,6 +90,15 @@ fn ringAt_(at: vec2f, of_: vec2f, how: vec4f, fill: f32, wide: f32) -> vec2f {
   return vec2f(cover, select(0.12, 0.4, how.y > 0.0) * out) * here;
 }
 
+// A box with rounded corners, the same: `half_`, half how wide and how high it is; `how`: that, its corners' radius, half its line's width, its glow.
+fn boxAt_(at: vec2f, half_: vec2f, how: vec4f, fill: f32, wide: f32) -> vec2f {
+  let q = abs(at) - half_ + how.y;
+  let off = length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0) - how.y;
+  let cover = max(clamp(0.5 - (abs(off) - how.z) / wide, 0.0, 1.0) * step(1e-3, how.z), fill * clamp(0.5 - (off - how.z) / wide, 0.0, 1.0));
+  let out = pow(clamp(1.0 - (select(abs(off), off, fill > 0.0) - how.z) / max(how.w, 1.0), 0.0, 1.0), 2.0);
+  return vec2f(cover, select(0.12, 0.4, how.w > 0.0) * out);
+}
+
 // A name's letters on snow and pale sand, where pale ones are lost: a deep blue, more of it.
 const ON_BRIGHT_ = vec3f(0.04, 0.22, 0.62);
 // How bright it all is, as the player has it: over 1, its light alone, what it hides no more than all.
@@ -122,7 +145,7 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
     let strong = select(0.12, 0.4, m1.z > 0.0);
     cover = core * select(1.0, clamp(0.5 - past / wide, 0.0, 1.0), soft);
     halo = strong * out * select(1.0, clamp(m1.y + 0.5 - past, 0.0, 1.0), soft);
-  } else if (m3.x < 1.5) {
+  } else if (m3.x < 1.5 || (m3.x > 8.5 && m3.x < 9.5) || (m3.x > 13.5 && m3.x < 14.5)) {
     let t = letterAt_(in.local, dx, dy);
     cover = t.x;
     halo = 0.06 * t.y;
@@ -130,10 +153,12 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
     cover = 1.0;
   } else if (m3.x < 3.5) {
     return warmed_(holoAt_(in.local), m3.y) * c.a * lit_();
-  } else if (m3.x > 13.5) {
-    let t = letterAt_(in.local, dx, dy);
-    cover = t.x;
-    halo = 0.06 * t.y;
+  } else if (m3.x > 15.5) {
+    // (A light on a ship's map: added to it, hiding none of it.)
+    let t = boxAt_(in.local, vec2f(length(hudMarks[4u * in.mark].zw), m1.x), m1, m3.z, clamp(max(length(dx), length(dy)), 0.25, 8.0));
+    return vec4f(c.rgb * (t.x + t.y * (1.0 - t.x) * m3.y), 0.0) * lit_();
+  } else if (m3.x > 14.5) {
+    return cutAt_(in.local) * c.a * lit_();
   } else if (m3.x > 12.5) {
     return vec4f(c.rgb * in.local.x, c.a) * lit_();
   } else if (m3.x > 11.5) {
@@ -151,10 +176,6 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
     let fade = smoothstep(0.0, m3.y, across) * smoothstep(0.0, m3.y, m3.z + high) * smoothstep(0.0, m3.y, m3.w - high);
     let a = clamp(c.z * fade * in.darker, 0.0, 1.0);
     return vec4f(INK_ * a, a) * lit_();
-  } else if (m3.x > 8.5) {
-    let t = letterAt_(in.local, dx, dy);
-    cover = t.x;
-    halo = 0.06 * t.y;
   } else if (m3.x > 7.5) {
     let t = ringAt_(in.local, hudMarks[4u * in.mark].zw, m1, m3.z, clamp(max(length(dx), length(dy)), 0.25, 8.0));
     cover = t.x;

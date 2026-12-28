@@ -12,7 +12,8 @@ use super::called::{eased, gone};
 use super::hand::{Hand, Icon, Look, P2, mix, soft};
 use super::plates::{CREAM, GOLD};
 use super::sheet::{PICTURE, Sheet};
-use super::{Displays, FAINTER, Flown, LONGEST, Over, Told, go, ship, under, wrong};
+use super::ring::wrong;
+use super::{Displays, FAINTER, Flown, LONGEST, Over, Told, deck, go, ship, under};
 use crate::controls::Shown;
 use crate::hud_edge::Mode;
 use crate::hud_painter::Painter;
@@ -63,6 +64,8 @@ pub struct Tablet {
     pub parted: bool,
     apart: f64,
     at: [At; 4],
+    /// How far the two of where to go have grown into those of the ship itself (`deck/plated.rs`).
+    grown: f64,
 }
 /// Which are out, from the left: where to go with what tells of its row, alone; else those called; none, what is under it where that shows by itself.
 fn slots(out: [bool; 3], details: bool, peeks: bool) -> ([Screen; 3], usize) {
@@ -120,9 +123,16 @@ impl Tablet {
         soft(self.at[s as usize].v)
     }
     fn at(&self, s: Screen) -> [f64; 4] {
-        let a = &self.at[s as usize];
-        let foot = BAND.y - 14.0 - 26.0 * soft(self.apart);
-        [a.x, foot - mix(PEEK, HIGH, soft(a.full)), a.x + WIDE, foot]
+        let (a, apart) = (&self.at[s as usize], soft(self.apart));
+        let foot = BAND.y - 14.0 - 26.0 * apart;
+        let own = [a.x, foot - mix(PEEK, HIGH, soft(a.full)), a.x + WIDE, foot];
+        let k = match s {
+            Screen::Go => 0,
+            Screen::About => 1,
+            _ => return own,
+        };
+        let to = |i: usize| mix(deck::plated::TOGETHER[k][i], deck::plated::APART[k][i], apart);
+        [mix(own[0], to(0), self.grown), mix(own[1], foot - deck::plated::HIGH, self.grown), mix(own[2], to(1), self.grown), foot]
     }
     /// How high its screens stand over the band while they are together.
     fn open(&self) -> f64 {
@@ -162,6 +172,10 @@ impl Displays {
     pub(super) fn over_tablet(&self, p: P2) -> Option<Over> {
         let within = |[x0, y0, x1, y1]: [f64; 4]| p[0] > x0 && p[0] < x1 && p[1] > y0 && p[1] < y1;
         let (s, at, _) = self.tablet.there().find(|(_, at, v)| *v > 0.5 && within(*at))?;
+        if self.deck.open {
+            let on = if s == Screen::Go { deck::plated::spot(&self.deck, at, p) } else { deck::plated::on_map(&self.deck, at, p) };
+            return Some(on.map_or(Over::Details, Over::Deck));
+        }
         match s {
             Screen::Go => go::plated::spot(&self.go, at, p).map(Over::Go),
             Screen::Under => self.called.is_out(Icon::Under).then_some(Over::Under),
@@ -187,7 +201,9 @@ impl Displays {
             // (From outside, those alone that are asked for.)
             let peeks = !sheet.flat && (f.mode == Mode::Orbit || (f.mode == Mode::Hover && self.under.holo > 0.01));
             let out = [Icon::Go, Icon::Ship, Icon::Under].map(|k| self.called.is_out(k));
-            self.tablet.step(dt, (out, self.go.details_on()), peeks);
+            // (The ship's own page has both, as large as it is open.)
+            self.tablet.grown = soft(self.deck.out());
+            self.tablet.step(dt, (out, self.go.details_on() || self.deck.out() > 0.02), peeks);
         }
     }
     /// Its plates, under all else of it.
@@ -228,6 +244,7 @@ impl Displays {
         let forms = [Icon::Go, Icon::Under, Icon::Ship].map(|k| self.called.out[k as usize].form);
         let held = self.called.takes_keys().then_some(self.called.hand).filter(|k| self.called.is_out(*k));
         let (in_hand, pointed, called) = (|k: Icon| held == Some(k), self.pointed, self.called.is_out(Icon::Under));
+        let [was, comes] = self.deck_fades();
         for s in SCREENS {
             let (at, v) = (self.tablet.at(s), self.tablet.out(s));
             // (What it shows comes as its plates have opened.)
@@ -240,8 +257,14 @@ impl Displays {
                 continue;
             }
             h.alpha(v, |h| match s {
-                Screen::Go => go::plated::list(h, &mut self.go, at, in_hand(Icon::Go), n),
-                Screen::About => go::plated::about(h, (&mut self.small, &mut self.heights), &mut self.go, (at, forms[0]), (&told, pointed), n),
+                Screen::Go => {
+                    h.there(was, |h| go::plated::list(h, &mut self.go, at, in_hand(Icon::Go), n));
+                    h.there(comes, |h| deck::plated::list(h, &self.deck, at, in_hand(Icon::Go)));
+                }
+                Screen::About => {
+                    h.there(was, |h| go::plated::about(h, (&mut self.small, &mut self.heights), &mut self.go, (at, forms[0]), (&told, pointed), n));
+                    h.there(comes, |h| deck::plated::whole(h, &self.deck, at, f.body.craft.spec().name));
+                }
                 Screen::Ship => ship::plated::shown(h, &mut self.small, &self.ship, (at, forms[2], in_hand(Icon::Ship)), &told),
                 Screen::Under => {
                     let whole = self.tablet.at[Screen::Under as usize].full > 0.5;

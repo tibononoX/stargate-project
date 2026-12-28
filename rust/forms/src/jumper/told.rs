@@ -218,6 +218,11 @@ impl Room {
         self.f64s("u_lift", &[look.lift]);
         self.f64s("u_power", &look.power);
         self.f64s("u_panels", &look.panels.unwrap_or([look.power[0]; 2]));
+        // (Its cockpit's, its console's, then all the others', as `draw/shaders/teltak_room.wgsl` has them.)
+        let [fore, aft] = look.power;
+        let [a, b, c, d, e, f] = look.groups.unwrap_or([fore, look.panels.map_or(fore, |p| p[1]), aft, aft, aft, aft]);
+        // (And how far its console's hood is open.)
+        self.f64s("u_groups", &[a, b, c, d, e, f, look.hood, 0.0]);
         self.f64s("u_dials", &look.dials.unwrap_or([1.0; 3]).map(dial_turn));
         self.f64s("u_door", &[look.door]);
         self.f64s("u_head", &[look.head]);

@@ -170,6 +170,7 @@ impl Shown {
             power: [cockpit, aft],
             panels: Some([sides, dash]),
             dials: None,
+            groups: None,
             drive: one(self.flies()),
             turn: ramp::ramp_down(STANDS) * ramp,
             pods,

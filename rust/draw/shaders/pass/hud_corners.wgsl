@@ -51,6 +51,26 @@ fn brightBehind_(mid: vec2f, a: vec2f, b: vec2f) -> f32 {
   return sum;
 }
 
+// A corner so placed on the window as it is drawn: put back where its way from the eye meets the plane of the pane, or of the sheet that stands in the cabin; `thrown`, a light over it all.
+fn seen_(px: vec2f, local: vec2f, i: u32, darker: f32, thrown: bool) -> HudSeen {
+  let way = wayTo_(px);
+  let stands = i >= hud.split;
+  let origin = select(hud.origin.xyz, hud.stands[0].xyz, stands);
+  let across = select(hud.across.xyz, hud.stands[1].xyz, stands);
+  let up = select(hud.up.xyz, hud.stands[2].xyz, stands);
+  let n = cross(across, up);
+  // (One over how many of this way the plane is off: this way, and all told by it, go evenly over the window the mark is laid on, so that each is parted right between its corners; what
+  // of it is behind the eye or never meets the plane is cut off by the card.)
+  let near_ = dot(n, way) / dot(n, origin);
+  let off = way - origin * near_;
+  let plate = vec3f(dot(off, across), dot(off, up), near_);
+  // (The pictures' first row is their lowest: `placed` in piece.wgsl.)
+  let at = vec2f(way.x, -way.y) * 2.0 / (hud.per_px * hud.window);
+  // (The light thrown on the cabin is over it: nothing is nearer than 6 cm. Its place on the glass's reckoning spreads as the glass's own does all the same.)
+  let near = select(0.05 * near_, way.z * 0.05 / 0.06, thrown);
+  return HudSeen(vec4f(at, near, way.z), local, plate, i, darker);
+}
+
 // A mark's four corners on the window (a triangle's third twice; the hologram's picture's three, the fourth across from its first), then put back
 // where their way from the eye meets the pane's plane: their depth that of the glass there, their place on the glass's reckoning (the even-odd test of
 // `hud.wgsl`, each pixel). A way that never meets it is drawn nowhere.
@@ -82,6 +102,15 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
   } else if (m3.x < 2.5) {
     px = select(select(m0.xy, m0.zw, v == 1u), m1.xy, v >= 2u);
     local = vec2f(0.0);
+  } else if (m3.x > 15.5) {
+    // (A box, its corners rounded: its middle, the way to the middle of a side of it; as far round it as its light goes.)
+    let t = m0.zw / max(length(m0.zw), 1e-3);
+    local = (s * 2.0 - 1.0) * (vec2f(length(m0.zw), m1.x) + m1.z + max(m1.w, 2.0) + 2.0);
+    px = m0.xy + local.x * t + local.y * vec2f(-t.y, t.x);
+  } else if (m3.x > 14.5) {
+    // (A piece of a ship's picture from above: its first corner, the one across from it, those under them; which of its pieces, across then down, sixteen a row, each so much of it.)
+    px = mix(mix(m0.xy, m0.zw, s.x), mix(m1.xy, m1.zw, s.x), s.y);
+    local = (vec2f(m3.y - 16.0 * floor(m3.y / 16.0), floor(m3.y / 16.0)) + s) * m3.zw;
   } else if (m3.x > 13.5) {
     // (A letter on a sheet that stands aslant: as one turned along a curve, over no land.)
     px = m0.xy + s.x * (m0.zw - m0.xy) + s.y * (m1.xy - m0.xy);
@@ -134,20 +163,5 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
       darker = behind_(vec4f(m1.z, m0.y - m3.z, m1.w, m0.y + m3.w));
     }
   }
-  let way = wayTo_(px);
-  let stands = i >= hud.split;
-  let origin = select(hud.origin.xyz, hud.stands[0].xyz, stands);
-  let across = select(hud.across.xyz, hud.stands[1].xyz, stands);
-  let up = select(hud.up.xyz, hud.stands[2].xyz, stands);
-  let n = cross(across, up);
-  // (One over how many of this way the plane is off: this way, and all told by it, go evenly over the window the mark is laid on, so that each is parted right between its corners; what
-  // of it is behind the eye or never meets the plane is cut off by the card.)
-  let near_ = dot(n, way) / dot(n, origin);
-  let off = way - origin * near_;
-  let plate = vec3f(dot(off, across), dot(off, up), near_);
-  // (The pictures' first row is their lowest: `placed` in piece.wgsl.)
-  let at = vec2f(way.x, -way.y) * 2.0 / (hud.per_px * hud.window);
-  // (The light thrown on the cabin is over it: nothing is nearer than 6 cm. Its place on the glass's reckoning spreads as the glass's own does all the same.)
-  let near = select(0.05 * near_, way.z * 0.05 / 0.06, m3.x > 10.5 && m3.x < 11.5);
-  return HudSeen(vec4f(at, near, way.z), local, plate, i, darker);
+  return seen_(px, local, i, darker, m3.x > 10.5 && m3.x < 11.5);
 }

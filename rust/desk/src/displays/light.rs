@@ -9,9 +9,10 @@ type V3 = [f64; 3];
 pub const POINTS: f64 = 863.0;
 pub const MIDDLE: P2 = [792.0, 430.0];
 const RISES: f64 = 0.01;
-/// How far before the eye it stands, m; how much nearer its ends are, of that, flat and parted; from so far off its middle, over so much, points.
-const AWAY: f64 = 0.541;
-const NEARER: P2 = [0.05, 0.36];
+/// How far before the eye it stands, m, on this side of all its cockpit is made of (0.541 until 2026-12-28: a frame of its windshield, 0.48 m off by its outer end, cut into it); how much nearer
+/// its ends are, of that, flat and parted; from so far off its middle, over so much, points.
+const AWAY: f64 = 0.45;
+const NEARER: P2 = [0.05, 0.28];
 const ENDS: P2 = [300.0, 492.0];
 /// Its own plane's middle, where what stands before it hides it: on its screens, down the picture.
 const LOW: f64 = 660.0;
@@ -35,8 +36,11 @@ impl Light {
         let to = [right, core::array::from_fn(|k| c * up[k] - s * nose[k]), core::array::from_fn(|k| c * nose[k] + s * up[k])];
         Light { at, to, bent }
     }
-    fn there(&self, [x, y]: P2) -> V3 {
-        let far = away(x, self.bent);
+    fn there(&self, p: P2) -> V3 {
+        self.so_far(p, away(p[0], self.bent))
+    }
+    /// The place seen at a point of it from the seat, so far ahead.
+    fn so_far(&self, [x, y]: P2, far: f64) -> V3 {
         let [a, b] = [(x - MIDDLE[0]) / POINTS * far, (MIDDLE[1] - y) / POINTS * far];
         core::array::from_fn(|k| self.at[k] + a * self.to[0][k] + b * self.to[1][k] + far * self.to[2][k])
     }
@@ -72,16 +76,63 @@ impl Light {
         let (q, long) = (self.there([MIDDLE[0], LOW]), |v: V3| v[0].hypot(v[1]).hypot(v[2]));
         (long([0, 1, 2].map(|k| q[k] - self.at[k])) / long(q).max(1e-3)).min(1.0)
     }
-    /// The plane it stands on.
+    /// The plane that what stands before it hides it by, as near as its ends are: they come in to one.
     pub fn plane(&self) -> Pane {
-        Pane { origin: self.there([MIDDLE[0], LOW]), across: self.to[0], up: self.to[1] }
+        Pane { origin: self.so_far([MIDDLE[0], LOW], away(MIDDLE[0] + ENDS[0] + ENDS[1], self.bent)), across: self.to[0], up: self.to[1] }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::sheet::PICTURE;
     use super::*;
     use world::moment::At;
+
+    /// How far along the way from one place to another the first face of a hull is, of that way; more than 1, beyond it.
+    fn met(faces: &[[V3; 3]], from: V3, to: V3) -> f64 {
+        let sub = |a: V3, b: V3| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+        let dot = |a: V3, b: V3| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        let cross = |a: V3, b: V3| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+        let d = sub(to, from);
+        faces.iter().fold(9.0, |least: f64, [a, b, c]| {
+            let (e, f) = (sub(*b, *a), sub(*c, *a));
+            let p = cross(d, f);
+            let det = dot(e, p);
+            if det.abs() < 1e-12 {
+                return least;
+            }
+            let s = sub(from, *a);
+            let (u, q) = (dot(s, p) / det, cross(s, e));
+            let (v, t) = (dot(d, q) / det, dot(f, q) / det);
+            if u >= 0.0 && v >= 0.0 && u + v <= 1.0 && t > 1e-6 { least.min(t) } else { least }
+        })
+    }
+    /// From either seat nothing of its cockpit stands before it nor within 2 cm behind it, its screens together or at the sides (the owner, 2026-12-28: "the tel'tak hud clips into the
+    /// hull"): neither before the sheet, nor before the plane it is hidden by.
+    #[test]
+    fn nothing_of_the_ship_stands_before_it() {
+        let ship = forms::teltak::make_teltak(0);
+        // (The model's foot is at its own nothing; the ship's own frame has it where its skids stand.)
+        let [x, y, z] = sim::craft::Craft::Teltak.spec().eyes;
+        for side in [1.0, -1.0] {
+            let eye = [side * x, y - sim::ship::STANDS, z];
+            let near = |f: &[V3; 3]| (0..3).all(|k| f.iter().any(|c| c[k] < eye[k] + 1.0) && f.iter().any(|c| c[k] > eye[k] - 1.0));
+            let at = |c: &[f32]| [0, 1, 2].map(|k| f64::from(c[k]));
+            let corners = [&ship.outside, &ship.fore].into_iter().flat_map(|m| m.chunks_exact(forms::jumper::mesh::STRIDE * 3));
+            let faces: Vec<[V3; 3]> = corners.map(|f| [0, 1, 2].map(|k| at(&f[k * forms::jumper::mesh::STRIDE..]))).filter(near).collect();
+            assert!(faces.len() > 500, "its cockpit round the eye: {} faces", faces.len());
+            for (bent, [x0, x1]) in [(0.0, [233.0, 1351.0]), (1.0, [0.0, PICTURE[0]])] {
+                let light = Light::of(eye, [[-1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], bent);
+                let plane = away(MIDDLE[0] + ENDS[0] + ENDS[1], bent);
+                for (i, j) in (0..=20).flat_map(|i| (0..=8).map(move |j| (i, j))) {
+                    let p = [mix(x0, x1, f64::from(i) / 20.0), mix(400.0, 800.0, f64::from(j) / 8.0)];
+                    let sheet = away(p[0], bent);
+                    let hull = sheet * met(&faces, eye, light.there(p));
+                    assert!(hull > sheet.max(plane) + 0.02, "seat {side}, {bent} parted, at {p:?}: the hull {hull:.3} m off, the sheet {sheet:.3}, its plane {plane:.3}");
+                }
+            }
+        }
+    }
 
     fn lens(yaw: f64, pitch: f64) -> Lens {
         Lens::of([0.0; 3], &At { up: [0.0, 1.0, 0.0], y: 0.0, yaw, pitch, roll: 0.0 }, POINTS, [1584.0, 861.0])
@@ -98,6 +149,12 @@ mod tests {
             let [x, y] = seen(&rest, [0.0; 3], 1.0).on(&rest, p).expect("ahead");
             assert!((x - p[0]).abs() < 8.0 && (y - p[1]).abs() < 12.0, "{p:?}: {x} {y}");
         }
+        // (A screen in its middle: in the window straight ahead and a little aside, not with one's head turned from it.)
+        let sees = |yaw: f64| {
+            let l = lens(yaw, 0.0);
+            super::super::sheet::Sheet::standing(&l, seen(&l, [0.0; 3], 0.0)).sees([590.0, 520.0, 994.0, 700.0])
+        };
+        assert!(sees(0.0) && sees(0.8) && sees(-0.8) && !sees(1.2) && !sees(-1.2) && !sees(2.6));
         let turned = lens(0.4, 0.0);
         let [x, _] = seen(&turned, [0.0; 3], 0.0).on(&turned, [792.0, 700.0]).expect("ahead");
         assert!((x - 792.0).abs() > 300.0, "{x}");

@@ -3,7 +3,7 @@ use super::super::V3;
 use super::Table;
 
 /// How it is shown: so far over the ground, m; its cockpit's lamps lit and its aft cabin's (0 to 1); its side lamps and its dashboard apart from
-/// those (none: as the cockpit's); its dimmers, each 0 all down to 1 all up (none: all up); its engines lit; its ramp turned down so far
+/// those (none: as the cockpit's), and each group of its lamps by its place among them, where they are told apart (`sim::aboard::groups`; none: by those); its dimmers, each 0 all down to 1 all up (none: all up); its engines lit; its ramp turned down so far
 /// (radians; 0 shut); its pods so much of the way out; the door between its rooms so far open; its headlight lit; its weapon bays so far out; the
 /// Tel'tak's sliding part so far aft.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -12,6 +12,7 @@ pub struct Look {
     pub power: [f64; 2],
     pub panels: Option<[f64; 2]>,
     pub dials: Option<[f64; 3]>,
+    pub groups: Option<[f64; 6]>,
     pub drive: f64,
     pub turn: f64,
     pub pods: f64,

@@ -173,7 +173,7 @@ impl Painter {
         let f = |v: f64| v as f32;
         self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), 0.0, 0.0], Self::colour(colour, f(cover)), [13.0, f(lit[0]), f(lit[1]), f(lit[2])]]);
     }
-    /// What was laid since the mark `from`, each colour as `map` has it; the pictures laid as warm as they were cool (`hud.wgsl`, `warmed_`).
+    /// What was laid since the mark `from`, each colour as `map` has it; the pictures laid as warm as they were cool (`hud.wgsl`, `warmed_`); a ship's map and its lamps as they are told.
     pub fn toned(&mut self, from: usize, map: &dyn Fn([f32; 3]) -> [f32; 3]) {
         for m in self.marks.iter_mut().skip(from) {
             match m[3][0] as u32 {
@@ -209,6 +209,12 @@ impl Painter {
         let f = |v: f64| v as f32;
         self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), far[0], far[1]], [alpha.clamp(0.0, 1.0); 4], [6.0, 0.0, near[0], near[1]]]);
     }
+    /// A piece of the picture of a ship's inside seen from above (`draw::cutaway`): its top left, its top right and those under them (px); which of its pieces it is, across and down, of
+    /// how many; so much of it.
+    pub fn cutaway(&mut self, [a, b, c, d]: [[f64; 2]; 4], [i, j]: [usize; 2], [across, down]: [usize; 2], alpha: f32) {
+        let f = |v: f64| v as f32;
+        self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), f(d[0]), f(d[1])], [alpha.clamp(0.0, 1.0); 4], [15.0, (i + 16 * j) as f32, 1.0 / across as f32, 1.0 / down as f32]]);
+    }
     /// A piece filled that fades across: its first corner, the one across from it, those under them (px), of a colour, so strong at its first side and at
     /// the other.
     pub fn fade(&mut self, [a, b, c, d]: [[f64; 2]; 4], colour: [f32; 3], [from, to]: [f32; 2]) {
@@ -220,6 +226,11 @@ impl Painter {
         let (f, u) = (|v: f64| v as f32, self.unit);
         let how = [f(pen.edge * u), f(pen.glow * u), f(from), f(to)];
         self.push([[f(at[0]), f(at[1]), f(r * u), f(0.5 * pen.width * u)], how, Self::colour(pen.colour, pen.alpha), [8.0, HALO, fill, 0.0]]);
+    }
+    /// A box with rounded corners about a place (px): the way from its middle to the middle of one side of it (px), half its other way and its corners' radius (points); so filled (0 to 1).
+    pub fn boxed(&mut self, at: [f64; 2], to: [f64; 2], [half, r]: [f64; 2], pen: &Pen, fill: f32) {
+        let (f, u) = (|v: f64| v as f32, self.unit);
+        self.push([[f(at[0]), f(at[1]), f(to[0]), f(to[1])], [f(half * u), f(r * u), f(0.5 * pen.width * u), f(pen.glow * u)], Self::colour(pen.colour, pen.alpha), [16.0, HALO, fill, 0.0]]);
     }
     /// A diamond about a place, so far to each corner (points), filled.
     pub fn diamond(&mut self, at: [f64; 2], r: f64, pen: &Pen) {

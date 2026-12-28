@@ -57,6 +57,7 @@ pub enum Act {
     Left,
     Right,
     /// Still held, asked again.
+    LeftOn,
     RightOn,
     /// What is in hand done: its key down, then let go.
     Do,
@@ -79,6 +80,14 @@ pub enum Act {
     Tab(i8),
     /// What is under it seen from nearer (1), or from farther (-1).
     Zoom(i8),
+}
+/// A way still held.
+fn still(way: Act) -> Act {
+    match way {
+        Act::Left => Act::LeftOn,
+        Act::Right => Act::RightOn,
+        way => way,
+    }
 }
 /// A way held goes on by itself after so long, then so often, s.
 const AGAIN: [f64; 2] = [0.4, 0.07];
@@ -146,7 +155,7 @@ impl Shown {
                     *t = if held { before + dt } else { 0.0 };
                     let again = |t: f64| ((t - AGAIN[0]) / AGAIN[1]).floor().max(-1.0);
                     if held && (takes || rings || rung) && (!was || !rings && again(*t) > again(before)) {
-                        self.act(if was && way == Act::Right { Act::RightOn } else { way });
+                        self.act(if was { still(way) } else { way });
                     }
                 }
                 _ => {}

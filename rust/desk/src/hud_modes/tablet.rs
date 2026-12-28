@@ -128,6 +128,10 @@ impl ByMode {
     fn floor(&mut self, painter: &mut Painter, sheet: &Sheet<'_>, land: (&Land<'_>, &Forest), (b, high): (&sim::ship::Body, Option<f64>), shows: &mut Displays) {
         let Some((shown, out)) = self.ground_under(land, (b, high), shows) else { return };
         let Some(([x0, y0, x1, y1], much)) = shows.tablet_floor() else { return };
+        // (What stands on it with it, half as high again; one's head turned from it, none of it is drawn.)
+        if !sheet.sees([x0, y0 - 0.5 * (y1 - y0), x1, y1]) {
+            return;
+        }
         let k = LARGE * ((y1 - y0) / HALF).sqrt();
         let foot = [0.5 * (x0 + x1), y1 - FOOT * k];
         let Some((on, unit)) = stands(sheet, foot) else { return };

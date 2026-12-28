@@ -4,6 +4,7 @@ use std::sync::Arc;
 use forms::jumper::solid::Floor;
 use forms::jumper::told::{Look, Parked};
 use forms::teltak::solid::HullSolid;
+use sim::aboard::groups::{GROUPS, Lit};
 use sim::aboard::lamps::InCabin;
 use sim::aboard::power::Power;
 use sim::aboard::used::{ShipPart, Twice};
@@ -47,10 +48,6 @@ impl Roomed {
         floors_in(&mut floors, craft, &solid, &doors);
         Roomed { craft, rooms, solid, doors, floors, at: 0.0, wings: Twice::default(), power: Power::default(), lit: 0.0 }
     }
-    /// How bright its lamps are, so far up.
-    fn lamps(&self) -> f64 {
-        self.rooms.lamps * self.lit * self.lit * (3.0 - 2.0 * self.lit)
-    }
     fn stands(&self, parked: &Parked) -> Stands {
         Stands { craft: self.craft, parked: *parked }
     }
@@ -66,7 +63,7 @@ impl Inside for Roomed {
         let met = in_hatch(&self.doors, &Stands::of(b), who.feet);
         self.doors.beat(self.rooms, dt, (met, !b.touching));
         self.wings = self.wings.beat(true, dt);
-        self.power = self.power.beat((who.flies, b.on), dt);
+        self.power = self.power.beat((who.flies, b.on), who.set.power, dt);
         self.lit = if self.power.on { (self.lit + dt / COMES).min(1.0) } else { (self.lit - dt / GOES).max(0.0) };
         let at = self.doors.open()[0];
         if at != self.at {
@@ -131,15 +128,16 @@ impl Inside for Roomed {
         self.doors.says(self.craft, part, self.power.engine)
     }
     fn look(&self, b: &Body) -> Look {
-        let ([hatch, door], lamps, hood) = (self.doors.open(), self.lamps(), self.doors.goes(ShipPart::Hood)[0]);
-        // (Of its panels, the first is what of the green ball's light its hood lets out.)
-        Look { power: [lamps; 2], panels: Some([lamps * hood, lamps]), hood, drive: b.drive, turn: hatch, pods: b.pods.at, door: hatch, weapons: door, slid: self.doors.way_in()[0], ..PARKED_LOOK }
+        let ([hatch, door], hood) = (self.doors.open(), self.doors.goes(ShipPart::Hood)[0]);
+        Look { drive: b.drive, turn: hatch, pods: b.pods.at, door: hatch, weapons: door, slid: self.doors.way_in()[0], hood, ..PARKED_LOOK }
     }
-    fn soon(&self) -> ([f64; 2], [f64; 2]) {
-        ([if self.power.on { self.rooms.lamps } else { 0.0 }; 2], [0.0; 2])
+    fn lamps(&self) -> [Lit; 2] {
+        // (Up with its power, gently; asked for lit as soon as that is on.)
+        let up = self.lit * self.lit * (3.0 - 2.0 * self.lit);
+        [up, if self.power.on { 1.0 } else { 0.0 }].map(|l| [self.rooms.lamps * l; GROUPS])
     }
-    fn seen(&self, p: &Parked, power: [f64; 2], eye: V3, _: f64, _: f64) -> InCabin {
-        room_seen(&self.doors, &self.stands(p), power[0], eye).unwrap_or(InCabin { share: 0.0, opens: 0.0, lux: 0.0, day: 0.0 })
+    fn seen(&self, p: &Parked, lit: &Lit, eye: V3, _: f64) -> InCabin {
+        room_seen(&self.doors, &self.stands(p), lit, eye).unwrap_or(InCabin { share: 0.0, opens: 0.0, lux: 0.0, day: 0.0 })
     }
     fn floors(&self) -> &[Floor] {
         &self.floors

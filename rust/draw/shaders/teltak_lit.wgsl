@@ -40,9 +40,9 @@ fn roomed_(s: Skin_, n_in: vec3f, floor_: bool) -> vec3f {
   let power: vec2f = shp.u_power.yx;
   let own: RoomLit_ = roomLit_(v_hull, s.n, v, rough, power);
   let lamp: f32 = 318.3098861837907 * shp.u_cd;
-  let golden: vec3f = golden_(v_hull) * power.y;
+  let golden: vec3f = golden_(v_hull) * grouped_(0);
   let down: vec3f = normalize(GOLDEN_ - v_hull);
-  let near: vec3f = (emberFalls_(v_hull, s.n) + rose_(v_hull, s.n)) * power.y + podFalls_(v_hull, s.n) * power.x + golden * max(dot(s.n, down), 0.0) + orbFalls_(v_hull, s.n) * shp.u_panels.x;
+  let near: vec3f = (emberFalls_(v_hull, s.n) + rose_(v_hull, s.n) + orbFalls_(v_hull, s.n) * hoodOpen_()) * grouped_(1) + podFalls_(v_hull, s.n) * grouped_(3) + golden * max(dot(s.n, down), 0.0);
   let falls: vec3f = dayOf_(open__ship(s.n)) * min(day.x, 1.0) * open + fallsShip_().direct * sun * max(nl, 0.0) + (own.round_ * open + (own.falls + near) * s.lit) * lamp + lamps_(s.n);
   let shines: vec3f = ((own.shines + 0.5 * golden * lobe_(s.n, v, down, sqrt(rough * rough + 0.03))) * s.lit * lamp + fallsShip_().direct * sun * lobe_(s.n, v, fallsShip_().to, max(rough, 0.24))) * f0;
   return seen__ship(c * (1.0 - 0.5 * s.metal) * falls + shines + give * open * (roomSeen_(v_hull, r, rough, power) * lamp + dayOf_(open__ship(r)) * back), 1.0);
@@ -55,7 +55,7 @@ fn embers_(col: vec3f) -> vec3f {
   let into: f32 = clamp(dot(n, v), 0.0, 1.0);
   let cloud: f32 = smoothstep(0.32, 0.70, 0.65 * metalNoise_(p * 42.0 + 3.0).w + 0.35 * metalNoise_(p * 105.0 + 9.0).w);
   let c: vec3f = reflects(col) * mix(vec3f(1.0), vec3f(1.15, 3.2, 2.0), cloud * into);
-  let glow: f32 = (0.22 + 1.05 * into * into) * mix(0.50, 1.35, cloud) * min(shp.u_power.x, 2.0);
+  let glow: f32 = (0.22 + 1.05 * into * into) * mix(0.50, 1.35, cloud) * min(grouped_(1), 2.0);
   let own: RoomLit_ = roomLit_(v_hull, n, v, 0.20, shp.u_power.yx);
   return seen__ship(c * (0.15 * open__ship(n) + vec3f(6500.0 * glow * shp.u_cd)) + own.shines * 0.045 * 318.3098861837907 * shp.u_cd, 1.0);
 }
@@ -64,10 +64,10 @@ fn orb_(col: vec3f, n: vec3f) -> vec3f {
   let v: vec3f = normalize(shp.u_shipEye - v_world);
   let into: f32 = clamp(dot(n, v), 0.0, 1.0);
   let cloud: f32 = smoothstep(0.30, 0.72, metalNoise_(v_hull * 31.0 + 5.0).w);
-  let glow: f32 = (0.24 + 1.10 * into * into) * mix(0.75, 1.20, cloud) * min(shp.u_power.x, 2.0);
+  let glow: f32 = (0.24 + 1.10 * into * into) * mix(0.75, 1.20, cloud) * min(grouped_(1), 2.0);
   let own: RoomLit_ = roomLit_(v_hull, n, v, 0.13, shp.u_power.yx);
   let down: vec3f = normalize(GOLDEN_ - v_hull);
-  let golden: vec3f = golden_(v_hull) * shp.u_power.x;
+  let golden: vec3f = golden_(v_hull) * grouped_(0);
   let lamp: f32 = 318.3098861837907 * shp.u_cd;
   let c: vec3f = reflects(col);
   let falls: vec3f = 0.22 * (0.4 * open__ship(n) + (own.falls + own.round_ + golden * max(dot(n, down), 0.0)) * lamp);
@@ -86,7 +86,7 @@ fn pane_(col: vec3f, n: vec3f, px: f32) -> vec3f {
   let soft: f32 = 0.12 + 120.0 * px;
   let sign_: f32 = mix(0.30, smoothstep(0.55 - soft, 0.55 + soft, look_u_glyphs(at, log2(max(px * 4129.0, 1.0))).y), smoothstep(0.006, 0.002, px));
   let glass: Skin_ = Skin_(col * 0.62, n, 0.34, 0.0, 1.0, 1.0);
-  let power: f32 = min(select(shp.u_power.y, shp.u_power.x, v_hull.z > 4.29), 2.0);
+  let power: f32 = min(powered_(), 2.0);
   let none: vec3f = seen__ship(vec3f(0.0), 1.0);
   let lit: vec3f = roomed_(glass, n, false) + seen__ship(reflects(col) * vec3f(select(900.0, 330.0, key) * power * shp.u_cd), 1.0) - none;
   if (v_local_ship.w > 2.5) {
@@ -103,7 +103,7 @@ fn pane_(col: vec3f, n: vec3f, px: f32) -> vec3f {
 fn teltakIn_(mat: i32, col: vec3f, n: vec3f, m: Metal_, w: SkinWays_, px: f32) -> vec3f {
   if (mat == 28) {
     // (Lit by itself: out, as what is by it.)
-    let power: f32 = select(shp.u_power.y, shp.u_power.x, v_hull.z > 4.29);
+    let power: f32 = grouped_(litBy_(v_hull));
     // (Brightest in its middle, where it is told how large it is.)
     let size: vec2f = v_local_ship.zw;
     let off: vec2f = 2.0 * v_local_ship.xy / size - 1.0;
@@ -154,7 +154,7 @@ fn teltakIn_(mat: i32, col: vec3f, n: vec3f, m: Metal_, w: SkinWays_, px: f32) -
     s.col *= mix(vec3f(0.36, 0.29, 0.21), vec3f(1.0), smoothstep(0.84, 1.0, g.high));
     let by: vec3f = GOLDEN_ - v_hull;
     let shine: f32 = 0.9 * lobe_(s.n, toward, normalize(by), 0.56);
-    let glow: vec3f = golden_(v_hull) * shp.u_power.x * shine * min(1.6 * reflects(s.col), vec3f(1.0));
+    let glow: vec3f = golden_(v_hull) * grouped_(0) * shine * min(1.6 * reflects(s.col), vec3f(1.0));
     return roomed_(Skin_(s.col * 0.62, s.n, s.rough, 1.0, 0.7 * s.open, 1.0), n, false) + seen__ship(glow * 318.3098861837907 * shp.u_cd, 1.0) - seen__ship(vec3f(0.0), 1.0);
   }
   if (mat == 30) {

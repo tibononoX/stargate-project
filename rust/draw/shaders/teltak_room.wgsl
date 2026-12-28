@@ -258,12 +258,38 @@ fn lampFrom_(k: i32, p: vec3f) -> vec3f {
 fn lampsBy_(p: vec3f) -> vec2i {
   return select(vec2i(6, 13), vec2i(0, 6), p.z < HOLD_);
 }
+// How lit each group of its lights is, as its player has them (sim::craft::teltak's plan): its cockpit's, its console's, its pod room's, its pods', its hatchway's, its hold's. Which a lamp
+// is of; which a panel lit by itself is of, by where it is.
+fn grouped_(g: i32) -> f32 {
+  return shp.u_groups[g / 4][g % 4];
+}
+// The panels by its doors: lit while any of it is.
+fn powered_() -> f32 {
+  let a: vec4f = shp.u_groups[0];
+  let b: vec4f = shp.u_groups[1];
+  return max(max(max(a.x, a.y), max(a.z, a.w)), max(b.x, b.y));
+}
+// How far the hood over the green ball is open.
+fn hoodOpen_() -> f32 {
+  return shp.u_groups[1].z;
+}
+fn groupOf_(k: i32) -> i32 {
+  if (k < 6) { return 5; }
+  if (k < 9) { return select(2, 3, k == 8); }
+  return select(select(1, 4, k == 11), 0, k == 9);
+}
+fn litBy_(p: vec3f) -> i32 {
+  if (p.z < HOLD_) { return 5; }
+  if (p.z > 4.29) { return select(0, 1, p.y < 3.4); }
+  if (p.x < -2.1 && p.z > 2.0) { return 4; }
+  return select(2, 3, p.z < 0.95);
+}
 // What of one falls square on a face at a place. `power`: the hold's, the cockpit's.
 fn lampAt_(k: i32, far: f32, power: vec2f) -> vec3f {
   // (Amber all, but the pods' own, a pale one: the owner, 2026-12-28, "dimmer, ambient and warm".)
   // (And the strip over its console's works, cold: the owner's recording of that day.)
   let tint: vec3f = select(select(select(vec3f(1.0, 0.70, 0.43), vec3f(1.0, 0.57, 0.30), k == 10), vec3f(0.74, 0.82, 1.0), k == 8), vec3f(0.66, 0.86, 1.08), k == 12);
-  return tint * select(power.x, power.y, k == 9 || k == 10 || k == 12) * LAMPS_[k].w / (select(select(0.5, 0.012, k == 12), 0.05, k > 1 && k < 6) + far);
+  return tint * grouped_(groupOf_(k)) * LAMPS_[k].w / (select(select(0.5, 0.012, k == 12), 0.05, k > 1 && k < 6) + far);
 }
 // The way most of their light comes from at a place.
 fn lampMost_(p: vec3f) -> vec3f {

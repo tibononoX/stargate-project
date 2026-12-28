@@ -9,14 +9,17 @@ use forms::jumper::lit::Lit;
 use forms::jumper::solid::Floor;
 use forms::teltak::solid::HullSolid;
 
+use crate::aboard::groups;
 use crate::aboard::lamps::InCabin;
 use crate::seated::Place;
 use crate::ship::{Body, Flight, V3};
 
 pub mod jumper;
 pub mod known;
+pub mod plan;
 pub mod teltak;
 pub use known::ShipId;
+pub use plan::Plan;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Craft {
@@ -88,6 +91,8 @@ pub struct Spec {
     pub outside: FromOutside,
     /// Its headlight: where it is in the frame it is made in, the way it points.
     pub headlight: fn() -> [V3; 2],
+    /// What its player sets of it, its lights by groups and its doors, and where all that is, seen from above.
+    pub plan: Plan,
     /// Its rooms, where they are walked in by `rooms`; none: they have rules of their own (the jumper's: `aboard`).
     pub rooms: Option<Rooms>,
 }
@@ -113,7 +118,7 @@ const fn eight([x, y]: [f64; 2], along: [f64; 4]) -> [V3; 8] {
     [[-x, y, a], [x, y, a], [-x, y, b], [x, y, b], [-x, y, c], [x, y, c], [-x, y, d], [x, y, d]]
 }
 /// Rooms one walks in: what of them is solid, from its model; the floor under a place of its own frame, none where it is in no room; how high its ceiling is there along it, and how far out
-/// its walls are; the floor of its hatch's way in, that so far open; how bright they are to an eye there and how much of the day comes in, their lamps so bright; its hatch and its door
+/// its walls are; the floor of its hatch's way in, that so far open; how bright they are to an eye there and how much of the day comes in, its lights so bright by groups (`plan`); its hatch and its door
 /// (`DOORS` of them, the hatch first).
 #[derive(Clone, Copy)]
 pub struct Rooms {
@@ -124,7 +129,7 @@ pub struct Rooms {
     pub used: fn([f64; 2]) -> [[V3; 2]; 2],
     /// Where the panel by each of the two is looked at: the use key does to it what it does to them.
     pub panels: fn() -> [[V3; 2]; 2],
-    pub seen: fn([f64; 2], f64, V3) -> Option<InCabin>,
+    pub seen: fn([f64; 2], &groups::Lit, V3) -> Option<InCabin>,
     pub doors: [Door; 2],
     /// What slides aside before its hatch comes out: how long that takes, as a door's; where it and the hatch are to go, asked aside and open or not, from where they are.
     pub slide: ([f64; 2], fn([bool; 2], [f64; 2]) -> [f64; 2]),

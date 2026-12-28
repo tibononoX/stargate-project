@@ -6,6 +6,7 @@ use forms::jumper::solid::{Floor, Solid as Box, clear_in};
 use forms::jumper::told::{Parked, into_ship, out_of_ship};
 use forms::teltak::solid::{HullSolid, SLIDES, STAGES, Spread, stage};
 
+use crate::aboard::groups::Lit;
 use crate::aboard::lamps::InCabin;
 use crate::aboard::used::{ShipPart, Twice};
 use crate::aboard::{REACH, Spot, block_by, floor_over, is_square, through};
@@ -203,10 +204,10 @@ pub fn in_hatch(doors: &Doors, stands: &Stands, feet: V3) -> bool {
     let [x, _, z] = stands.own(feet);
     stands.rooms().is_some_and(|r| x < -(r.room)(z)[1]) && within(doors, stands, feet)
 }
-/// Its rooms as the eye is in them, its lamps so bright (as they are dimmed): how much of what it sees is in there, so bright, and how much of the day comes in there. None: it is in none of
+/// Its rooms as the eye is in them, its lights so bright by groups (as they are dimmed): how much of what it sees is in there, so bright, and how much of the day comes in there. None: it is in none of
 /// them.
-pub fn room_seen(doors: &Doors, stands: &Stands, power: f64, eye: V3) -> Option<InCabin> {
-    (stands.rooms()?.seen)(doors.open(), power, stands.own(eye))
+pub fn room_seen(doors: &Doors, stands: &Stands, lit: &Lit, eye: V3) -> Option<InCabin> {
+    (stands.rooms()?.seen)(doors.open(), lit, stands.own(eye))
 }
 /// What of it is in the middle of the view: an eye on the chart looking along a way (a unit long), within `reach` m, nothing of it before that; and how far off.
 pub fn looked(s: &HullSolid, doors: &Doors, stands: &Stands, (eye, way): (V3, V3), reach: f64) -> Option<(ShipPart, f64)> {
