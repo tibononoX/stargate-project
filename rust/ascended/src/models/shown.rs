@@ -32,7 +32,7 @@ const OVER: f64 = 0.15;
 const LOCK: [f64; 2] = [-3.2, 12.0];
 
 /// The jumper as asked: its ramp down, its door open, its pods out, its weapon bays out, flying; its headlight, its lamps (its aft cabin's, its
-/// cockpit's, its sides', its dashboard's); its level of detail (none: by its size on the screen).
+/// cockpit's, its sides', its dashboard's); its level of detail (none: by its size on the screen); the Tel'tak's sliding part aft.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Ship {
     pub ramp: bool,
@@ -43,10 +43,11 @@ pub struct Ship {
     pub head: bool,
     pub lamps: [bool; 4],
     pub level: Option<usize>,
+    pub slid: bool,
 }
 impl Default for Ship {
     fn default() -> Ship {
-        Ship { ramp: false, door: true, pods: false, weapons: false, flying: false, head: false, lamps: [true; 4], level: None }
+        Ship { ramp: false, door: true, pods: false, weapons: false, flying: false, head: false, lamps: [true; 4], level: None, slid: false }
     }
 }
 /// The gate as asked: its chevrons lit (the ninth the top one), its ring's turn, degrees, its top chevron locked.
@@ -72,8 +73,8 @@ pub struct Shown {
     pub dhd_lit: bool,
     /// The eye is to go to its view, once where it stands is known.
     pub framing: bool,
-    /// Its ramp, its door, its pods, its weapon bays on their way.
-    ways: [Way; 4],
+    /// Its ramp, its door, its pods, its weapon bays, the Tel'tak's sliding part on their way.
+    ways: [Way; 5],
     /// How high its frame's middle was over its foot the frame before, m.
     up: f64,
     last: Instant,
@@ -94,7 +95,7 @@ impl Default for Shown {
             gate: Gate::default(),
             dhd_lit: false,
             framing: true,
-            ways: [still(0.0), still(1.0), still(0.0), still(0.0)],
+            ways: [still(0.0), still(1.0), still(0.0), still(0.0), still(0.0)],
             up: 0.0,
             last: Instant::now(),
             reader: None,
@@ -124,10 +125,10 @@ impl Shown {
     /// Another model, or another view of it: the eye sent there, what the view shows of the jumper asked out.
     pub fn look(&mut self, model: Model, view: usize) {
         (self.model, self.view, self.framing) = (model, view.min(model.views().len() - 1), true);
-        let Asks { flying, pods, ramp, weapons } = self.model.views()[self.view].asks;
+        let Asks { flying, pods, ramp, weapons, slid } = self.model.views()[self.view].asks;
         let s = &mut self.ship;
         (s.flying, s.pods) = (flying.unwrap_or(s.flying), pods.unwrap_or(s.pods));
-        (s.ramp, s.weapons) = (ramp.unwrap_or(s.ramp), weapons.unwrap_or(s.weapons));
+        (s.ramp, s.weapons, s.slid) = (ramp.unwrap_or(s.ramp), weapons.unwrap_or(s.weapons), slid.unwrap_or(s.slid));
     }
     /// The jumper's parts `dt` s nearer to what is asked, in the times the game gives them.
     fn moved(&mut self, dt: f64) {
@@ -135,10 +136,9 @@ impl Shown {
         let theirs = [[ramp::SECONDS, ramp::EASE], [pods::SECONDS, pods::EASE], [weapons::SECONDS, weapons::EASE]];
         let [first, wings, last] = if self.model == Model::Teltak { teltak::times() } else { theirs };
         let one = |on: bool| if on { 1.0 } else { 0.0 };
-        // (The Tel'tak's hatch and its wings wait for each other.)
-        let theirs = [one(s.pods), one(s.ramp)];
-        let [pods, ramp] = if self.model == Model::Teltak { teltak::goes([s.pods, s.ramp], [self.ways[2].at, self.ways[0].at]) } else { theirs };
-        let timed = [(ramp, first), (one(s.door), bulkhead::DOORS), (pods, wings), (one(s.weapons), last)];
+        // (The Tel'tak's sliding part and its hatch wait for each other.)
+        let [slid, ramp] = if self.model == Model::Teltak { teltak::goes([s.slid, s.ramp], [self.ways[4].at, self.ways[0].at]) } else { [0.0, one(s.ramp)] };
+        let timed = [(ramp, first), (one(s.door), bulkhead::DOORS), (one(s.pods), wings), (one(s.weapons), last), (slid, teltak::SLIDE)];
         for (way, (to, time)) in self.ways.iter_mut().zip(timed) {
             *way = way_on(*way, to, dt, time);
         }
@@ -146,7 +146,7 @@ impl Shown {
     /// All its parts where they are asked at once (a shot, a test).
     pub fn arrived(&mut self) {
         let s = self.ship;
-        for (way, out) in self.ways.iter_mut().zip([s.ramp, s.door, s.pods, s.weapons]) {
+        for (way, out) in self.ways.iter_mut().zip([s.ramp, s.door, s.pods, s.weapons, s.slid]) {
             *way = Way { at: if out { 1.0 } else { 0.0 }, speed: 0.0 };
         }
     }
@@ -158,9 +158,9 @@ impl Shown {
     pub fn look_of_ship(&self) -> forms::jumper::told::Look {
         let one = |on: bool| if on { 1.0 } else { 0.0 };
         let [aft, cockpit, sides, dash] = self.ship.lamps.map(one);
-        let [ramp, door, pods, weapons] = self.ways.map(|w| w.at);
+        let [ramp, door, pods, weapons, slid] = self.ways.map(|w| w.at);
         if self.model == Model::Teltak {
-            return teltak::look([aft, cockpit], [pods, ramp, weapons], self.flies().then_some(FLIES));
+            return teltak::look([aft, cockpit], [pods, slid, ramp, weapons], self.flies().then_some(FLIES));
         }
         forms::jumper::told::Look {
             lift: if self.flies() { FLIES } else { STANDS },
@@ -173,6 +173,7 @@ impl Shown {
             door,
             head: one(self.ship.head),
             weapons,
+            slid: 0.0,
         }
     }
     /// Where the model stands in this view's world, once its ground is there.

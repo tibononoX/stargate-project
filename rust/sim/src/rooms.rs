@@ -4,7 +4,7 @@
 use forms::jumper::V3;
 use forms::jumper::solid::{Floor, Solid as Box, clear_in};
 use forms::jumper::told::{Parked, into_ship, out_of_ship};
-use forms::teltak::solid::{HullSolid, stage};
+use forms::teltak::solid::{HullSolid, SLIDES, STAGES, Spread, stage};
 
 use crate::aboard::lamps::InCabin;
 use crate::aboard::used::{ShipPart, Twice};
@@ -50,18 +50,21 @@ impl Stands {
         self.craft.rooms()
     }
 }
-/// Its hatch and its door: how far open each is, on its way to where it was last sent; its hatch asked for off the ground, waiting to be asked again.
+/// Its hatch and its door: how far open each is, on its way to where it was last sent; what slides out of the hatch's way, aside for as long as that is open or on its way; its hatch asked for off the ground, waiting to be asked again.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Doors {
     hatch: (Way, f64),
     door: (Way, f64),
+    slid: Way,
     twice: Twice,
 }
 impl Doors {
     /// So long on; its hatch, shutting, waits for one who stands in its way (`met`), as its housing would leave him over nothing; `aloft`: off the ground.
     pub fn beat(&mut self, rooms: &Rooms, dt: f64, (met, aloft): (bool, bool)) {
         if !(met && self.hatch.1 < 0.5) {
-            self.hatch.0 = way_on(self.hatch.0, self.hatch.1, dt, rooms.doors[0].time);
+            let (open, (time, goes)) = (self.hatch.1 > 0.5, rooms.slide);
+            let [aside, out] = goes([open; 2], self.way_in());
+            (self.slid, self.hatch.0) = (way_on(self.slid, aside, dt, time), way_on(self.hatch.0, out, dt, rooms.doors[0].time));
         }
         self.door.0 = way_on(self.door.0, self.door.1, dt, rooms.doors[1].time);
         self.twice = self.twice.beat(aloft, dt);
@@ -84,6 +87,7 @@ impl Doors {
     pub fn shuts(&mut self) {
         self.hatch.1 = 0.0;
     }
+    /// Its hatch in, for good: what slides before it may be on its way back still, that is in no wing's way.
     pub fn is_shut(&self) -> bool {
         self.hatch == Default::default()
     }
@@ -91,10 +95,16 @@ impl Doors {
     pub fn waits(&self) -> bool {
         self.twice.waits()
     }
-    /// How far open one of them is, and where it goes.
+    /// How far open one of them is, its hatch with what slides before it, and where it goes.
     pub fn goes(&self, part: ShipPart) -> [f64; 2] {
-        let (way, to) = if part == ShipPart::Ramp { self.hatch } else { self.door };
-        [way.at, to]
+        match part {
+            ShipPart::Ramp => [0.5 * (self.slid.at + self.hatch.0.at), self.hatch.1],
+            _ => [self.door.0.at, self.door.1],
+        }
+    }
+    /// How far aside what slides before its hatch is, and how far open that is.
+    pub fn way_in(&self) -> [f64; 2] {
+        [self.slid.at, self.hatch.0.at]
     }
     /// How far open its hatch is, and its door.
     pub fn open(&self) -> [f64; 2] {
@@ -112,7 +122,11 @@ impl Doors {
     }
     /// The boxes of its hatch and of its door's leaves as they are now.
     pub fn boxes<'a>(&self, s: &'a HullSolid) -> [&'a [Box]; 2] {
-        [&s.hatch[stage(self.hatch.0.at)], &s.door[stage(self.door.0.at)]]
+        [&s.hatch[stage(self.hatch.0.at, STAGES)], &s.door[stage(self.door.0.at, STAGES)]]
+    }
+    /// The boxes of what slides before its hatch.
+    pub fn slides<'a>(&self, s: &'a HullSolid) -> &'a Spread<Box> {
+        &s.slides[stage(self.slid.at, SLIDES)]
     }
 }
 /// The floors one walks on in it, its hatch's way in as far out as it is, the last of them, into `out`.
@@ -127,7 +141,7 @@ pub fn near_in((solids, blocks): (&mut Vec<Solid>, &mut Vec<Solid>), s: &HullSol
     let met = |b: &&Box| b.low < y + OVER && b.top > y;
     let by = |b: &&Box| b.x1 > x - reach && b.x0 < x + reach && b.z1 > z - reach && b.z0 < z + reach;
     let block = |b: &Box| block_by(b, b.low, p, [0.0; 2]);
-    blocks.extend(s.fixed.near([x, z], reach).filter(met).map(block));
+    blocks.extend(s.fixed.near([x, z], reach).chain(doors.slides(s).near([x, z], reach)).filter(met).map(block));
     blocks.extend(doors.boxes(s).into_iter().flatten().filter(met).filter(by).map(block));
     if !is_square(p) {
         return;
@@ -157,7 +171,7 @@ pub fn room(s: &HullSolid, doors: &Doors, stands: &Stands, from: V3, way: V3, fa
     if at[0].max(end[0]) < c.x0 || at[0].min(end[0]) > x1 || at[2].max(end[1]) < c.z0 || at[2].min(end[1]) > z1 {
         return far;
     }
-    doors.boxes(s).into_iter().map(|b| clear_in(c, b, at, to, far, 0.25)).fold(far, f64::min)
+    doors.boxes(s).into_iter().chain([doors.slides(s).all()]).map(|b| clear_in(c, b, at, to, far, 0.25)).fold(far, f64::min)
 }
 /// Its floor there, of its rooms or of its hatch's way in as far out as that is now.
 fn floor_now(rooms: &Rooms, doors: &Doors, [x, z]: [f64; 2]) -> Option<f64> {
@@ -182,7 +196,7 @@ pub fn room_seen(doors: &Doors, stands: &Stands, power: f64, eye: V3) -> Option<
 pub fn looked(s: &HullSolid, doors: &Doors, stands: &Stands, (eye, way): (V3, V3), reach: f64) -> Option<(ShipPart, f64)> {
     let (from, to, boxes) = (stands.own(eye), stands.own_way(way), doors.boxes(s));
     let mut best: Option<(ShipPart, f64)> = None;
-    let used = (stands.rooms()?.used)(doors.open()[0]).map(|[lo, hi]| Spot { lo, hi });
+    let used = (stands.rooms()?.used)(doors.way_in()).map(|[lo, hi]| Spot { lo, hi });
     let doors = [ShipPart::Ramp, ShipPart::Door].into_iter().zip(used).enumerate().map(|(k, (part, spot))| (part, spot, k));
     let seats = stands.craft.seats().iter().enumerate().map(|(k, p)| (ShipPart::Place(k), p.spot, 2));
     for (part, spot, k) in doors.chain(seats) {

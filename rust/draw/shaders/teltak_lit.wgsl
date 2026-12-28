@@ -24,8 +24,8 @@ fn roomed_(s: Skin_, n_in: vec3f, floor_: bool) -> vec3f {
   let give: vec3f = mirrors_(f0, rough, clamp(dot(s.n, v), 0.03, 1.0));
   let open: f32 = s.open * roomOpen_(v_hull, n_in);
   let r: vec3f = reflect(-v, s.n);
-  let hatch: f32 = select(shp.u_door, 0.0, v_hull.z < 0.198);
-  let day: vec2f = vec2f(dayIn_(v_hull, s.n, vec3f(0.0, 4.97, 9.61), 3.4) + hatch * dayIn_(v_hull, s.n, vec3f(-2.86, 3.03, 2.94), 2.9), dayIn_(v_hull, r, vec3f(0.0, 4.97, 9.61), 3.4) + hatch * dayIn_(v_hull, r, vec3f(-2.86, 3.03, 2.94), 2.9));
+  let hatch: f32 = select(shp.u_door, 0.0, v_hull.z < HOLD_);
+  let day: vec2f = vec2f(dayIn_(v_hull, s.n, WINDOW_) + hatch * dayIn_(v_hull, s.n, HATCH_), dayIn_(v_hull, r, WINDOW_) + hatch * dayIn_(v_hull, r, HATCH_));
   var back: f32 = min(day.y, 1.0);
   if (floor_) {
     // (Polished: the open hatch lies in it.)
@@ -39,8 +39,8 @@ fn roomed_(s: Skin_, n_in: vec3f, floor_: bool) -> vec3f {
   let power: vec2f = shp.u_power.yx;
   let own: RoomLit_ = roomLit_(v_hull, s.n, v, rough, power);
   let lamp: f32 = 318.3098861837907 * shp.u_cd;
-  let red: vec3f = emberFalls_(v_hull, s.n) * power.y;
-  let falls: vec3f = open__ship(s.n) * min(day.x, 1.0) * open + fallsShip_().direct * sun * max(nl, 0.0) + (own.round_ * open + (own.falls + red) * s.lit) * lamp + lamps_(s.n);
+  let near: vec3f = emberFalls_(v_hull, s.n) * power.y + podFalls_(v_hull, s.n) * power.x;
+  let falls: vec3f = open__ship(s.n) * min(day.x, 1.0) * open + fallsShip_().direct * sun * max(nl, 0.0) + (own.round_ * open + (own.falls + near) * s.lit) * lamp + lamps_(s.n);
   let shines: vec3f = (own.shines * s.lit * lamp + fallsShip_().direct * sun * lobe_(s.n, v, fallsShip_().to, max(rough, 0.24))) * f0;
   return seen__ship(c * (1.0 - 0.5 * s.metal) * falls + shines + give * open * (roomSeen_(v_hull, r, rough, power) * lamp + open__ship(r) * back), 1.0);
 }
@@ -60,7 +60,7 @@ fn embers_(col: vec3f) -> vec3f {
 fn teltakIn_(mat: i32, col: vec3f, n: vec3f, m: Metal_, w: SkinWays_, px: f32) -> vec3f {
   if (mat == 28) {
     // (Lit by itself: out, as what is by it.)
-    let power: f32 = select(shp.u_power.y, shp.u_power.x, v_hull.z > 4.95);
+    let power: f32 = select(shp.u_power.y, shp.u_power.x, v_hull.z > 4.29);
     // (Brightest in its middle, where it is told how large it is.)
     let size: vec2f = v_local_ship.zw;
     let off: vec2f = 2.0 * v_local_ship.xy / size - 1.0;
@@ -130,7 +130,7 @@ fn teltak_(mat: i32, col: vec3f, n: vec3f) -> vec3f {
     return hullLit_(s);
   }
   // (What is laid on its hull is told in the pictures' unit.)
-  let fine: f32 = px / 1.32;
+  let fine: f32 = px / UNIT_;
   let dull: vec3f = vec3f(0.70, 0.70, 0.66);
   if (mat == 35) {
     return hullLit_(worked_(col, n, v_at, m, rim_(l, v_local_ship.zw, v_at, px), w, px, dull, vec2f(0.34, 0.54)));

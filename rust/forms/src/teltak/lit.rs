@@ -5,7 +5,7 @@ use super::moves::{Moves, place_of};
 use crate::jumper::lit::{GLASS, HULL, Lit, laid};
 use crate::jumper::pods::Place;
 
-/// Its parts after its hull and its glass. (Its hatch is its housing alone: its leaves are too small to be seen.)
+/// Its parts after its hull and its glass. (Its hatch is its housing's fore half alone: its leaves, and the sleeve that comes after it, are too small to be seen.)
 const MOVES: [Moves; 10] =
     [Moves::Wing(1.0), Moves::Wing(-1.0), Moves::WingFore(1.0), Moves::WingFore(-1.0), Moves::Panel, Moves::Tongue, Moves::Skid(1.0), Moves::Skid(-1.0), Moves::Keel, Moves::Frame];
 pub const PARTS: usize = 2 + MOVES.len();
@@ -24,10 +24,10 @@ pub fn lit() -> Lit {
     }
     l
 }
-/// Where each of its parts is, its hatch so far open, its wings so far out (each 0 to 1).
-pub fn posed(hatch: f64, wings: f64) -> [Place; PARTS] {
+/// Where each of its parts is, its way in so far open (its sliding part aft in the first half of that, its hatch out in the other), its wings so far out (each 0 to 1).
+pub fn posed(way_in: f64, wings: f64) -> [Place; PARTS] {
     const HERE: Place = Place { x: [1.0, 0.0, 0.0], y: [0.0, 1.0, 0.0], z: [0.0, 0.0, 1.0], at: [0.0; 3] };
-    std::array::from_fn(|k| if k < 2 { HERE } else { place_of(MOVES[k - 2], wings, hatch, 0.0) })
+    std::array::from_fn(|k| if k < 2 { HERE } else { place_of(MOVES[k - 2], [wings, (2.0 * way_in).min(1.0), (2.0 * way_in - 1.0).max(0.0), 0.0]) })
 }
 
 #[cfg(test)]

@@ -14,7 +14,7 @@ use sim::ship::{Body, V3};
 
 use super::{Inside, Looks, Post, Who};
 
-/// So far round him what of it he may meet is gathered, m; room from the start for so many of its boxes (2,755 at the most, walked all round the Tel'tak and through it, on its stair).
+/// So far round him what of it he may meet is gathered, m; room from the start for so many of its boxes (2,755 at the most, walked all round the Tel'tak and through it).
 const NEAR: f64 = 1.2;
 const MET: usize = 4096;
 
@@ -68,7 +68,7 @@ impl Inside for Roomed {
         looked(&self.solid, &self.doors, &self.stands(&p), (eye, way), reach)
     }
     fn spot(&self, part: ShipPart) -> Option<Spot> {
-        let used = (self.rooms.used)(self.doors.open()[0]).map(|[lo, hi]| Spot { lo, hi });
+        let used = (self.rooms.used)(self.doors.way_in()).map(|[lo, hi]| Spot { lo, hi });
         match part {
             ShipPart::Ramp => Some(used[0]),
             ShipPart::Door => Some(used[1]),
@@ -102,7 +102,7 @@ impl Inside for Roomed {
     }
     fn look(&self, b: &Body) -> Look {
         let [hatch, door] = self.doors.open();
-        Look { power: [self.rooms.lamps; 2], panels: None, drive: b.drive, turn: hatch, pods: b.pods.at, door: hatch, weapons: door, ..PARKED_LOOK }
+        Look { power: [self.rooms.lamps; 2], panels: None, drive: b.drive, turn: hatch, pods: b.pods.at, door: hatch, weapons: door, slid: self.doors.way_in()[0], ..PARKED_LOOK }
     }
     fn soon(&self) -> ([f64; 2], [f64; 2]) {
         ([self.rooms.lamps; 2], [self.rooms.lamps; 2])

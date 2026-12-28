@@ -10,6 +10,23 @@ pub type At = [f32; STRIDE];
 fn place(c: &At) -> V3 {
     [f64::from(c[0]), f64::from(c[1]), f64::from(c[2])]
 }
+fn between(a: &At, b: &At, t: f32) -> At {
+    std::array::from_fn(|i| a[i] + (b[i] - a[i]) * t)
+}
+/// How far from one corner to the other `side` is 0: where a straight line has it, or, of a cut that bends, closed in on: a long triangle's would stand off it.
+fn crossed([a, b]: [&At; 2], [da, db]: P2, side: &dyn Fn(V3) -> f64) -> f64 {
+    let at = |t: f64| side(place(&between(a, b, t as f32)));
+    let first = da / (da - db);
+    if at(first).abs() < 1e-5 {
+        return first;
+    }
+    let (mut lo, mut hi) = (0.0, 1.0);
+    for _ in 0..24 {
+        let mid = 0.5 * (lo + hi);
+        if (at(mid) > 0.0) == (da > 0.0) { lo = mid } else { hi = mid }
+    }
+    0.5 * (lo + hi)
+}
 /// The part of a convex piece on the side of a plane where `side` is over 0.
 fn kept(piece: &[At], side: &dyn Fn(V3) -> f64) -> Vec<At> {
     let mut out = Vec::new();
@@ -20,8 +37,7 @@ fn kept(piece: &[At], side: &dyn Fn(V3) -> f64) -> Vec<At> {
             out.push(*a);
         }
         if (da > 0.0 && db < 0.0) || (da < 0.0 && db > 0.0) {
-            let t = (da / (da - db)) as f32;
-            let mut c: At = std::array::from_fn(|i| a[i] + (b[i] - a[i]) * t);
+            let mut c = between(a, b, crossed([a, b], [da, db], side) as f32);
             let n = unit([f64::from(c[3]), f64::from(c[4]), f64::from(c[5])]);
             (c[3], c[4], c[5]) = (n[0] as f32, n[1] as f32, n[2] as f32);
             // (What it is made of is told by number: of one piece, never between two.)

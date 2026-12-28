@@ -119,9 +119,11 @@ pub struct Rooms {
     pub floor: fn([f64; 2]) -> Option<f64>,
     pub room: fn(f64) -> [f64; 2],
     pub sill: fn(f64) -> Floor,
-    pub used: fn(f64) -> [[V3; 2]; 2],
+    pub used: fn([f64; 2]) -> [[V3; 2]; 2],
     pub seen: fn([f64; 2], f64, V3) -> Option<InCabin>,
     pub doors: [Door; 2],
+    /// What slides aside before its hatch comes out: how long that takes, as a door's; where it and the hatch are to go, asked aside and open or not, from where they are.
+    pub slide: ([f64; 2], fn([bool; 2], [f64; 2]) -> [f64; 2]),
     /// How bright its lamps are, 1 the jumper's.
     pub lamps: f64,
 }

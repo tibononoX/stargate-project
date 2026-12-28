@@ -27,8 +27,8 @@ const GATE_ROOM: f64 = 3.6;
 const DHD: ([f64; 2], f64) = ([-4.1, 4.6], 1.5);
 const KAWOOSH: [f64; 3] = [3.6, 7.760_165_960_620_447, 2.0];
 const SHIP: ([f64; 2], [f64; 3], [f64; 2]) = ([11.0, 2.0], [1.81, 4.56, 6.98], [1.0, 2.0]);
-/// The Tel'tak landed on its left (`sim::teltak::SPOT`): its place, half its width, its nose's length and its tail's, its margins all round and before its hatch.
-pub const TELTAK: ([f64; 2], [f64; 3], [f64; 2]) = ([-18.0, 2.0], [7.8, 12.1, 11.4], [1.0, 3.5]);
+/// The Tel'tak landed on its left (`sim::craft::teltak`, its `spot`): its place, half its width, its nose's length and its tail's, its margins all round and before its hatch.
+pub const TELTAK: ([f64; 2], [f64; 3], [f64; 2]) = ([-18.0, 2.0], [7.7, 11.9, 11.2], [1.0, 3.5]);
 /// How wide a crown stands for at each age, against the grown's; how far it reaches as trees stand, of how far it does; the widest it may stand for, m.
 const CROWN_AT: [f64; AGES] = [0.36, 0.64, 1.0, 1.32, 1.7, 0.3, 1.0];
 const CROWN_OF: f64 = 0.87;
