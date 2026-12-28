@@ -92,6 +92,7 @@ draw trees_early pass/trees_corners pass/trees_early world
 draw trees pass/trees_corners pass/trees world
 # The trees drawn by their pictures: draw/src/pictured.rs.
 draw afar pass/afar_corners pass/afar
+draw dotted pass/dotted_corners pass/dotted
 draw dots pass/dots_corners pass/dots
 # How much of the sun's disc all that stands leaves seen: draw/src/sunseen.rs.
 draw sunseen pass/sunseen_corners pass/sunseen

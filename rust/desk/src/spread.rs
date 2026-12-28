@@ -50,6 +50,11 @@ impl Spot {
         let middle = self.now(self.middle);
         ((0..3).map(|k| (middle[k] - eye[k]).powi(2)).sum::<f64>().sqrt() - self.radius).max(0.0)
     }
+    /// And how far the farthest of it is, m.
+    pub fn far(&self, eye: [f64; 3]) -> f64 {
+        let middle = self.now(self.middle);
+        base::sums::length([0, 1, 2].map(|k| middle[k] - eye[k])) + self.radius
+    }
 }
 
 pub struct Spread {

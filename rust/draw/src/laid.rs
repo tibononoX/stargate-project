@@ -95,7 +95,7 @@ pub(crate) fn of(base: &str) -> &'static [Laid] {
         "trees" | "trees_early" | "shady" => &TREES,
         "bake" | "bake_twigs" => &TREES[..1],
         "afar" | "holocards" => &TREES[1..],
-        "dots" | "shadow" => &TILED,
+        "dotted" | "shadow" => &TILED,
         "stones" | "stoneShade" => &THINGS,
         "sown" | "sown_early" | "sownShade" => &PLANTS,
         "sownFar" | "stoneFar" => &SPECKS,

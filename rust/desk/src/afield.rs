@@ -29,6 +29,8 @@ fn kept(reach: f64) -> usize {
 
 /// How far a far tree fades out past its own chance's reach, in octaves of how many it stands for: as the dots' `FADES_` (tools/today/modules.mjs).
 pub const FADES: f64 = 0.5;
+/// From how many trees one stands for on it is a group of the last level, a little over (the dots' `standsNow` over 64).
+const LAST_FROM: f64 = 78.0;
 /// A tile's trees are listed by their chance, and counted under so many bounds of it, each √2 below the one before: those whose chance is past
 /// their reach at the tile's nearest are not drawn as dots.
 const CHANCES: usize = 32;
@@ -86,16 +88,18 @@ const THICK: (u32, f64) = (70, 8.0);
 const TALLEST: f64 = 60.0;
 /// Where its ground is not known, a patch where trees stand all over hides by their lowest foot: so many of them (`SOLID.some`).
 const SOME: u32 = 6;
-/// How many of a tile's trees have a chance under each bound (1, then each √2 below), and the largest of them.
+/// How many of a tile's trees have a chance under each bound (1, then each √2 below), and the largest and the smallest of them.
 #[derive(Clone, Copy, Default)]
 struct Chances {
     under: [u32; CHANCES],
     largest: f64,
+    least: f64,
 }
 impl Chances {
     fn of(stood: &[Stood]) -> Chances {
         let under = core::array::from_fn(|j| stood.partition_point(|s| f64::from(s.how[2]) < (-0.5 * j as f64).exp2()) as u32);
-        Chances { under, largest: stood.iter().map(|s| f64::from(s.place[3])).fold(0.0, f64::max) }
+        let sizes = || stood.iter().map(|s| f64::from(s.place[3]));
+        Chances { under, largest: sizes().fold(0.0, f64::max), least: sizes().fold(f64::INFINITY, f64::min) }
     }
     /// How many of its first trees may be left at all as dots seen from `off` m at the nearest (the dots' `standsFor`, `leftNow`): the rest's
     /// chance is past their reach, faded out.
@@ -108,6 +112,11 @@ impl Chances {
         // (The lowest of the bounds still over it: none of those past it left.)
         self.under[((-2.0 * bound.log2()).floor() as usize).min(CHANCES - 1)]
     }
+    /// Whether one of its trees, from `near` to `far` m off, may be on its way from one level of groups to the next, drawn at both (the dots' `upperOf`): none while
+    /// each stands for itself alone, none once all are at the last.
+    fn turns(&self, near: f64, far: f64, zoom: f64) -> bool {
+        far * zoom > 1000.0 * self.least && near * zoom < 1000.0 * LAST_FROM.sqrt() * self.largest
+    }
 }
 pub struct Afield {
     /// The world its tiles are of: another, and all are made again. Which are within reach, and where (another chart, and they are moved onto it).
@@ -118,7 +127,7 @@ pub struct Afield {
     there: Vec<There>,
     /// How high the trees of its tiles stand, for the jumper.
     pub crests: Crests,
-    shown: Vec<(u64, u32)>,
+    shown: Vec<(u64, u32, bool)>,
     /// The trees drawn by their pictures this beat: those of the patches the eye sees in the tiles near enough.
     afar: Vec<Stood>,
     /// A clearing among them, on the gate's chart (`Forest::show`): its middle and its reach, m; none drawn there by their pictures.
@@ -374,7 +383,7 @@ impl Afield {
             let Some(across) = across(bound, h.spot.now(h.spot.middle), h.spot.radius) else { continue };
             let off = h.spot.off(eye);
             let (k, chances) = if across { trimmed(&mut self.trimmed, h, bound, (&card.device, scene)) } else { (key(h.spot.tile), h.chances) };
-            self.shown.push((k, chances.upto(off, zoom)));
+            self.shown.push((k, chances.upto(off, zoom), chances.turns(off, h.spot.far(eye), zoom)));
             if off > pictured {
                 continue;
             }
@@ -516,6 +525,28 @@ mod tests {
             // (And far off, most are.)
             assert!(off < 5000.0 || upto < stood.len() / 8, "{off} m: {upto} drawn");
         }
+    }
+
+    /// A tile none of whose trees turns has none the dots would draw at two levels (`standsNow`, `upperOf` of made/dots.wgsl).
+    #[test]
+    fn none_turns_unsaid() {
+        let stood: Vec<Stood> = (0..70).map(|k| Stood { place: [0.0, 0.0, 0.0, 0.5 + 0.02 * k as f32], how: [0.0; 4], how2: [0.0; 4], which: 0, bend: [0.0; 4] }).collect();
+        let chances = Chances::of(&stood);
+        let mut said = [0, 0];
+        for k in 0..500 {
+            let (near, zoom) = (20.0 * 1.015_f64.powi(k), 1.3);
+            let far = near + 100.0;
+            let turning = stood.iter().any(|s| (0..=20).any(|j| {
+                let n = ((near + 5.0 * f64::from(j)) * zoom / f64::from(s.place[3]) / 1000.0).powi(2).max(1.0);
+                let a = n.min(FADES.exp2());
+                let m = n / (a - (a * a.log2() - (a - 1.0) / 2.0_f64.ln()) / FADES);
+                m > 1.0 + 1e-9 && m < 64.0
+            }));
+            let told = chances.turns(near, far, zoom);
+            assert!(told || !turning, "{near} m: one turns, unsaid");
+            said[usize::from(told)] += 1;
+        }
+        assert!(said[0] > 50 && said[1] > 50, "{said:?}");
     }
 
     /// The dots fade a tree out over as many octaves as the tiles count on.
