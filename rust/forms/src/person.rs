@@ -4,6 +4,7 @@
 //! `web/src/assets/characters/` (`FIGURES`).
 pub mod glb;
 mod inflate;
+pub mod made;
 pub mod math;
 pub mod model;
 pub mod pack;

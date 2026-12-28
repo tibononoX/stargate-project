@@ -77,6 +77,7 @@ pub const HELP: &str = "cargo run --release -p desk -- [a view, a folder of worl
   --keep=out/walk.asks  what is asked, beat by beat, written there as the window closes
   --play=out/walk.asks  such a file played from where one starts, before the picture is taken (with --shot)
   --sunmap=185      how far round the eye the sun's near map of its trees reaches, m: as a view of today's had it
+  --new-body        the new body in the place of the man's and the woman's, to look at it: off without this (the person made anew, PE1)
   --suns-timed      both sun's maps drawn at every beat, as at their worst in play, their card times with F8's
   --lights=12.5,14  the northern lights held there: their time and their flow, s
   --quality=ultra   with --shot, --time or --views: drawn by that Graphics setting, low, medium, high (as it is without this) or ultra
@@ -324,6 +325,8 @@ impl Told {
                     t.pops = Some((s.parse().map_err(|_| wrong())?, high.map(str::parse).transpose().map_err(|_| wrong())?));
                 }
                 "--sunmap" => t.sunmap = Some(value.parse().map_err(|_| wrong())?),
+                // (For the whole program, whoever makes a person.)
+                "--new-body" => crate::personed::NEW_BODY.store(true, std::sync::atomic::Ordering::Relaxed),
                 "--suns-timed" => t.suns_timed = true,
                 "--keep" => t.keep = Some(value.into()),
                 "--play" => t.play = Some(value.into()),

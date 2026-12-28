@@ -38,7 +38,7 @@ pub const BUFFER: [Buffer; 7] = [
 ];
 
 /// A corner's numbers: place, way out, colour, second colour and its edge, crease and shine, joints, their shares.
-pub(super) type Corner = [f64; 23];
+pub(in crate::person) type Corner = [f64; 23];
 
 /// What binds a mesh's corners to its joints, to undo.
 pub(super) struct Bound<'a> {
@@ -151,7 +151,7 @@ pub(super) fn gathered(glb: &Glb, skin: Option<usize>, bound: &Bound) -> Result<
 }
 
 /// The corners as the card holds them, `STRIDE` bytes each.
-pub(super) fn packed(corners: &[Corner]) -> Vec<u8> {
+pub(in crate::person) fn packed(corners: &[Corner]) -> Vec<u8> {
     let byte = |x: f64| round(least(1.0, most(0.0, x)) * 255.0) as u8;
     let mut out = vec![0u8; corners.len() * STRIDE];
     for (c, to) in corners.iter().zip(out.chunks_exact_mut(STRIDE)) {
@@ -172,7 +172,7 @@ pub(super) fn packed(corners: &[Corner]) -> Vec<u8> {
     out
 }
 /// A ball round what each joint carries (more than a quarter of).
-pub(super) fn rounds_of(corners: &[Corner], nodes: usize) -> Vec<Round> {
+pub(in crate::person) fn rounds_of(corners: &[Corner], nodes: usize) -> Vec<Round> {
     (0..nodes)
         .filter_map(|node| {
             let held: Vec<&Corner> = corners.iter().filter(|c| (0..4).any(|k| c[15 + k] == node as f64 && c[19 + k] > 0.25)).collect();
