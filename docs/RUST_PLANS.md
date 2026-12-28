@@ -65,7 +65,7 @@ The gate, its DHD, the wormhole; who goes through it, how they move, playing tog
 | Plan | In plain words | Its phases | How it stands |
 |---|---|---|---|
 | Through the gate | A ride as long as the loading, a world ready as you step out, the wormhole's look and sound | [steps](rust-plan/14-finishing-the-game.md#through-the-gate) | |
-| The person made anew | A new body with real hands and a face, dressed in parts; one sees oneself through one's own eyes; climbing, sitting, one way of using things; a bar of things carried; a creator to make one's own person | [steps](rust-plan/30-the-person.md#the-steps), [each step](rust-plan/30-the-person/07-the-steps.md#each-step) | Researched on 2026-12-27, agreed and registered on 2026-12-28. Waits: nothing starts, no download and no session, before the owner says. Play first (the frame, the body, the moves, the features), looks and the creator last. Being hurt and surviving left out, for a plan of its own later |
+| The person made anew | A new body with real hands and a face, dressed in parts; one sees oneself through one's own eyes; climbing, sitting, one way of using things; a bar of things carried; a creator to make one's own person | [steps](rust-plan/30-the-person.md#the-steps), [each step](rust-plan/30-the-person/07-the-steps.md#each-step) | Researched on 2026-12-27, agreed on 2026-12-28 and begun that day, on the owner's word: PE0 in hand (the woman as a choice, what a person costs), then the frame (PF). Play first (the frame, the body, the moves, the features), looks and the creator last. Being hurt and surviving left out, for a plan of its own later |
 
 ## 6. Spaceships
 
@@ -129,6 +129,7 @@ Only those given to a session, and not finished.
 | How plants look | World - Plant generator |
 | The plant maker | World - Plant generator |
 | Through the gate | Game - Wormhole look |
+| The person made anew | Game - Person |
 | The jumper's HUD | Game - Spaceships |
 | Flying better | Game - Spaceships |
 | The Tel'tak | Game - 3D design, Game - Spaceships |
