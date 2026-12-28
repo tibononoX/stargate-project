@@ -2,6 +2,7 @@
 //! the bit. Begun: the clock (plan, part 06, phase 5).
 pub mod aboard;
 pub mod air;
+pub mod airs;
 pub mod aloft;
 pub mod arrive;
 pub mod bring;
@@ -19,6 +20,7 @@ pub mod foot;
 pub mod gate_light;
 pub mod gating;
 pub mod horizon;
+pub mod kit;
 pub mod lamps;
 pub mod low;
 pub mod trail;
@@ -38,5 +40,6 @@ pub mod struck;
 pub mod torch;
 pub mod tracks;
 pub mod trip;
+pub mod used;
 pub mod views;
 pub mod vortex;

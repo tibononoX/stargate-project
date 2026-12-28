@@ -119,6 +119,12 @@ export function LegalPage() {
             runs were put on the characters&apos; own skeleton. The characters themselves are the website&apos;s own.
           </p>
           <p>
+            In Stargate Galaxy, the 3D game, their heads and hands are cut from the body made by{' '}
+            <External href="https://static.makehumancommunity.org">MakeHuman</External>, given to all under{' '}
+            <External href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</External>, then shaped, coloured and
+            dressed by the game&apos;s own code. They are nobody&apos;s likeness.
+          </p>
+          <p>
             The man&apos;s walks and runs are from the{' '}
             <External href="https://accad.osu.edu/research/motion-lab/mocap-system-and-data">Open Motion Project</External>{' '}
             by ACCAD, The Ohio State University (Male 2), used under the{' '}

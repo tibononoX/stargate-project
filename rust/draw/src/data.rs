@@ -12,6 +12,8 @@ pub struct Data {
     pub pictures: HashMap<String, wgpu::TextureView>,
     /// The air's picture's two layers, as its pass draws into them.
     pub(crate) airs: [wgpu::TextureView; 2],
+    /// What the far trees seen as dots are told, its layers as their pass draws into them (`dotted.rs`).
+    pub(crate) dotted: [wgpu::TextureView; 4],
     pub samplers: HashMap<&'static str, wgpu::Sampler>,
     pub pieces: wgpu::Buffer,
     pub grid: wgpu::Buffer,
@@ -37,6 +39,8 @@ pub(crate) fn grass_list(device: &wgpu::Device, name: &str, bytes: usize, usage:
 const DRAWN: &str = "u_farAirs";
 /// Its size: so many ways round; so many heights of so many distances; its light and what it lets through (`pass/air.wgsl`).
 pub(crate) const AIR: [u32; 3] = [96, 1280, 2];
+/// How a layer of what the far trees' dots are told is kept, and how many they are (`dotted.rs`).
+pub(crate) const DOTTED: (wgpu::TextureFormat, u32) = (crate::dotted::FORMAT, crate::dotted::LAYERS);
 
 impl Data {
     /// Its grass's lists, near and far, if it has none: not in a scene drawn only beside another's (`Scene::new_beside`), whose eye is never near
@@ -115,7 +119,9 @@ impl Data {
         // (Always of its own size: a pass draws it, whatever a view recorded holds of today's.)
         let (whole, airs) = air(device);
         pictures.insert(DRAWN.to_string(), whole);
-        for p in g.pictures.iter().filter(|p| p.name != DRAWN) {
+        let dotted = crate::dotted::Dotted::new(device, false);
+        pictures.insert(crate::dotted::NAME.to_string(), dotted.whole);
+        for p in g.pictures.iter().filter(|p| p.name != DRAWN && p.name != crate::dotted::NAME) {
             let (view, size) = match p.format {
                 Format::Depth => depths.get_or_insert_with(|| Depths::new(device)).made(device, queue, p)?,
                 Format::Colour(format, each) => picture(device, queue, p, format, each)?,
@@ -138,7 +144,7 @@ impl Data {
             let t = point(device, name, crate::rings::RINGS as u32, if k == 2 { crate::rings::MORE } else { crate::rings::FORMAT });
             pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
         }
-        Ok(Data { buffers, pictures, airs, samplers: samplers(device), pieces, grid, index, walls, bytes })
+        Ok(Data { buffers, pictures, airs, dotted: dotted.layers, samplers: samplers(device), pieces, grid, index, walls, bytes })
     }
 }
 

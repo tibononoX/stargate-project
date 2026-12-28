@@ -3,10 +3,9 @@
 pub mod body;
 pub mod feet;
 pub mod footing;
-pub mod gestures;
 pub mod holds;
 pub mod motion;
+pub(crate) mod over;
 pub mod recorded;
-pub mod springs;
 pub mod style;
 pub mod told;

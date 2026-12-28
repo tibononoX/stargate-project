@@ -5,7 +5,7 @@ mod ground;
 use super::{Cue, Did, Follows, Last, Walker, Who, follows as fl, land};
 use crate::foot::{Ground, MOVES, Mover};
 use crate::person::feet::{Foot, Gait, Him, Land, Stance, come_down, gait_of, lifted};
-use crate::person::springs::{Room, Swings};
+use crate::person::over::springs::{Room, Swings};
 use base::sums::{cos, exp, sin};
 use forms::person::math::{RAD, V3, between, chase, clamp, ease, hypot2, least, mix, most, toward, turn_to};
 use forms::person::skeleton::bone;
@@ -24,7 +24,7 @@ const RUNS_ON: f64 = 1.3;
 const FLAT: f64 = 2.0 * RAD;
 
 /// A moment of him being worked out: what the rules say, what he was, and what is known so far.
-pub(super) struct Frame<'a> {
+pub(in crate::person) struct Frame<'a> {
     pub w: &'a Walker,
     pub who: &'a Who<'a>,
     pub at: &'a Mover,
@@ -42,6 +42,8 @@ pub(super) struct Frame<'a> {
     pub tired: f64,
     pub breath: f64,
     pub filled: f64,
+    /// Whether he goes (1) or stands (0), as his hold has it.
+    pub going: f64,
     pub head: V3,
     pub s: Stride,
     pub a: Airs,
@@ -50,7 +52,7 @@ pub(super) struct Frame<'a> {
 }
 /// What a beat of him refills rather than makes anew, taken out of the last one: so that what else of him is copied asks for no memory.
 #[derive(Default)]
-pub(super) struct Spare {
+pub(in crate::person) struct Spare {
     pub swings: Swings,
     pub skin: Vec<f32>,
     pub room: Room,
@@ -66,7 +68,7 @@ impl Spare {
 /// His stride: his speed's change, the speed his steps are made for, the way he goes, his gait, the ways his hips and shoulders face, where in
 /// his stride his feet and his arms are, his feet, whether he has just landed, how much he hurries.
 #[derive(Clone, Copy)]
-pub(super) struct Stride {
+pub(in crate::person) struct Stride {
     pub ax: f64,
     pub az: f64,
     pub pace: f64,
@@ -84,7 +86,7 @@ pub(super) struct Stride {
 }
 /// Off the ground and back, leaning, carried.
 #[derive(Clone, Copy, Default)]
-pub(super) struct Airs {
+pub(in crate::person) struct Airs {
     pub air: f64,
     pub rising: f64,
     pub fell: f64,
@@ -103,7 +105,7 @@ pub(super) struct Airs {
 }
 /// Standing: his weight, his hands' business.
 #[derive(Clone, Copy)]
-pub(super) struct Stands {
+pub(in crate::person) struct Stands {
     pub standing: bool,
     pub random: u32,
     pub onto: f64,
@@ -114,7 +116,7 @@ pub(super) struct Stands {
 }
 
 impl<'a> Frame<'a> {
-    pub(super) fn follow(&mut self, what: usize, to: f64, rate: f64) -> f64 {
+    pub(in crate::person) fn follow(&mut self, what: usize, to: f64, rate: f64) -> f64 {
         self.follows[what] = chase(self.follows[what], to, rate, self.dt);
         self.follows[what].v
     }
@@ -272,7 +274,7 @@ pub fn walked(mut w: Walker, at: &Mover, ground: &Ground, dt: f64, who: &Who) ->
     let m = Him::of(at, size);
     let blank = Stride { ax: 0.0, az: 0.0, pace: 0.0, travel: [0.0; 2], gait: gait_of(0.0), moving: false, hips_face: 0.0, shoulders: 0.0, phase: 0.0, beat: 0.0, feet: w.feet, landing: false, hurry: 0.0, quick: 1.0 };
     let st = Stands { standing: false, random: w.random, onto: w.onto, shift: w.shift, gesture: w.gesture, on: 0.0, stance: [[0.0; 3]; 2] };
-    let mut f = Frame { w, who, at, earth: ground.earth, blocks: ground.blocks, m, g: land(ground, size), dt, size, follows: w.follows, did, time: w.time + dt, speed: if m.grounded { hypot2(m.vx, m.vz) } else { 0.0 }, tired: 0.0, breath: 0.0, filled: 0.0, head: w.pose.at[bone::HEAD], s: blank, a: Airs::default(), st, spare };
+    let mut f = Frame { w, who, at, earth: ground.earth, blocks: ground.blocks, m, g: land(ground, size), dt, size, follows: w.follows, did, time: w.time + dt, speed: if m.grounded { hypot2(m.vx, m.vz) } else { 0.0 }, tired: 0.0, breath: 0.0, filled: 0.0, going: 0.0, head: w.pose.at[bone::HEAD], s: blank, a: Airs::default(), st, spare };
     f.breathes();
     let last = Last { x: m.x, y: m.y, z: m.z, vx: m.vx, vz: m.vz, carried: m.y, facing: m.facing };
     if let Some(done) = f.recorded(last) {

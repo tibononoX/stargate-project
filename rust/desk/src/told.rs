@@ -227,8 +227,8 @@ impl By {
             "--fxc" => &mut self.fxc,
             "--by-text" => &mut self.text,
             "--unchecked" => &mut self.unchecked,
-            // (The game's own since 2026-12-25: it says nothing any more.)
-            "--new-light" | "--new-suns" => return true,
+            // (The game's own since 2026-12-25, the last since 2026-12-28: they say nothing any more.)
+            "--new-light" | "--new-suns" | "--new-body" => return true,
             _ => return false,
         } = true;
         true

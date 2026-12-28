@@ -47,8 +47,17 @@ impl Spot {
     }
     /// How far the nearest of its ball is from an eye on the chart now, m.
     pub fn off(&self, eye: [f64; 3]) -> f64 {
+        self.off_ball(eye, self.middle, self.radius)
+    }
+    /// The same of a ball within it, told on the chart it was laid on.
+    pub fn off_ball(&self, eye: [f64; 3], middle: [f64; 3], radius: f64) -> f64 {
+        let middle = self.now(middle);
+        ((0..3).map(|k| (middle[k] - eye[k]).powi(2)).sum::<f64>().sqrt() - radius).max(0.0)
+    }
+    /// And how far the farthest of it is, m.
+    pub fn far(&self, eye: [f64; 3]) -> f64 {
         let middle = self.now(self.middle);
-        ((0..3).map(|k| (middle[k] - eye[k]).powi(2)).sum::<f64>().sqrt() - self.radius).max(0.0)
+        base::sums::length([0, 1, 2].map(|k| middle[k] - eye[k])) + self.radius
     }
 }
 

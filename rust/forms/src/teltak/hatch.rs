@@ -60,9 +60,12 @@ const PROUD: f64 = 0.012;
 const CLEAR: f64 = 0.005;
 /// How far out of the rooms' wall the pocket it slides back into ends.
 const POCKET: P2 = [0.03, 0.05];
-/// How many strips a half of its bottom leaf is of; how thick each is, by half.
+/// How many strips a half of its bottom leaf is of; how thick each is, by half; how far each goes on behind the next.
 const STRIPS: usize = 5;
 const STRIP: f64 = 0.0045;
+const LAPPED: f64 = 0.008;
+/// How far down the middle of the bottom one a side leaf goes on behind it, within, from where they all meet.
+const FLANGE: f64 = 0.24;
 /// How many ribs its walls have within; how many slats its leaves: a side one over its shoulders and under them, a half of the top one, of the bottom one (as many a strip of it). At each level.
 const RIBS: [usize; 4] = [12, 8, 3, 1];
 const SLATS: [[usize; 4]; 4] = [[7, 13, 6, 10], [5, 8, 4, 5], [0; 4], [0; 4]];
@@ -171,7 +174,8 @@ fn slats(k: usize) -> Option<Ribbed> {
 pub fn pocket(f: &Fit) {
     let (hole, round, dark) = (doorway(), opening(), (paint::DARK, mat::GAP));
     let mouth = round.map(|q| at(back_at(q[1]), q));
-    // (Its fore corners go a hair past the deck's edge, the pod room's wall yet.)
+    // (Its fore corners go a hair past the deck's edge, the pod room's wall yet. By the doorstep it ends under the passage's floor: level with the room's, it stood over that as a bright line.)
+    let hole = hole.map(|q| if q[1] > FLOOR { q } else { [q[0], q[1] - 3.0 * UNDER] });
     let [back, inner] = [round, hole].map(|ring| ring.map(|q| at(wall(q[0].min(DECK - 1e-3), q[1]) + POCKET[usize::from(q[1] > LEDGE + 0.1)], q)));
     tube(f, [&back, &mouth], 1, |_| Some([dark; 2]));
     for k in 0..6 {
@@ -353,36 +357,36 @@ pub fn leaves(level: Level) -> [Vec<f32>; PARTS] {
         let s = k % 2;
         let half = [MEET, feet[s], [MIDDLE, feet[s][1]]];
         match k {
-            0 | 1 => part(&f, &[MEET, tops[s], [MIDDLE, tops[s][1]]], (WEDGES, true, many[2]), 2),
-            2 | 3 => part(&f, &[sides[s], tops[s], MEET], (SIDES, false, many[0]), 1),
-            4 | 5 => part(&f, &[sides[s], feet[s], MEET], (SIDES, false, many[1]), 1),
+            0 | 1 => part(&f, &[MEET, tops[s], [MIDDLE, tops[s][1]]], (WEDGES, true, many[2])),
+            2 | 3 => part(&f, &[sides[s], tops[s], MEET], (SIDES, false, many[0])),
+            4 | 5 => part(&f, &[sides[s], feet[s], MEET], (SIDES, false, many[1])),
             _ => {
-                // (Each a little behind the one outboard of it, that it slides in behind.)
+                // (Each a little behind the one outboard of it, that it slides in behind, and laps over by a hair as they are shut.)
                 let (n, wide) = ((k - 6) / 2, WITHIN[2][0] / STRIPS as f64);
                 let out = |q: P2| (q[0] - MIDDLE).abs();
                 let [a, b] = [n, n + 1].map(|n| wide * n as f64);
-                let strip = keep_side(&keep_side(&half, |q| out(q) - a), |q| b - out(q));
+                let strip = keep_side(&keep_side(&half, |q| out(q) - a), |q| b + LAPPED - out(q));
                 let deep = WEDGES[0] + 0.011 * (1.5 - n as f64);
-                let edge = (0..strip.len()).find(|i| [strip[*i], strip[(i + 1) % strip.len()]].iter().all(|q| (out(*q) - a).abs() < 1e-6));
-                part(&f, &strip, ([deep, STRIP], true, many[3] / STRIPS), edge.unwrap_or(0));
+                part(&f, &strip, ([deep, STRIP], true, many[3] / STRIPS));
             }
         }
         to.data()
     })
 }
-/// One flat part of a leaf: how deep its middle is, half how thick it is, whether its slats stand upright, how many; which of its edges is seen as it moves, by the corner
-/// that begins there.
-fn part(f: &Fit, all: &[P2], ([deep, half], upright, many): (P2, bool, usize), edge: usize) {
+/// One flat part of a leaf: how deep its middle is, half how thick it is, whether its slats stand upright, how many. Its edges are all
+/// shut: by an open one, one saw into it and out through its other side, whose back is not drawn.
+fn part(f: &Fit, all: &[P2], ([deep, half], upright, many): (P2, bool, usize)) {
     let put = |out: f64, q: P2| at(out_at(q[1]) - deep + out, q);
     let axis = usize::from(!upright);
     let (lo, hi) = all.iter().fold((f64::MAX, f64::MIN), |(a, b), q| (a.min(q[axis]), b.max(q[axis])));
     // (How far its plate lies behind its slats' feet.)
     let thin = 0.5 * half.min(0.024);
+    let low = all.iter().any(|q| q[1] < MEET[1] - 0.01);
     for out in [1.0, -1.0] {
         let seen = at(OUT + 5.0 * out, [MIDDLE, -1.0]);
         let gold = if out > 0.0 { (paint::LEAF, mat::BRASS) } else { (paint::GILT, mat::GILT) };
         // (The bottom one is darker: under the shoulders, its slats close together.)
-        let tone = if upright && all.iter().any(|q| q[1] < MEET[1] - 0.01) { 0.6 } else { 1.0 };
+        let tone = if upright && low { 0.6 } else { 1.0 };
         let plate = mul(gold.0, tone * if many > 0 { 0.22 } else { 0.8 });
         f.piece(&all.iter().map(|q| put(out * (half - thin), *q)).collect::<Vec<_>>(), seen, (plate, gold.1));
         // Each slat leans out to its foot.
@@ -399,9 +403,18 @@ fn part(f: &Fit, all: &[P2], ([deep, half], upright, many): (P2, bool, usize), e
             f.bar([all[1], all[2]].map(|q| put(out * (half - 0.01), q)), [0.075, 0.018], [-out, 0.0, 0.0], gold);
         }
     }
+    // (A flange along it too under the shoulders, within, behind what it lies along, down from where they all meet: the bottom one's inmost strips are farther in than that strip hides
+    // aslant.)
+    if !upright && low {
+        let on = |q: P2| put(0.004 - half, q);
+        f.piece(&[on(all[1]), on(all[2]), on([MEET[0], MEET[1] - FLANGE])], at(0.0, all[1]), (mul(paint::GILT, 0.16), mat::GILT));
+    }
     if f.level < 3 {
-        let (a, b, c) = (all[edge], all[(edge + 1) % all.len()], all[(edge + 2) % all.len()]);
-        let mid = between(put(0.0, a), put(0.0, b), 0.5);
-        f.bent([put(half, a), put(half, b), put(-half, b), put(-half, a)], add(mid, sub(mid, put(0.0, c))), (mul(paint::LEAF, 0.16), mat::BRASS));
+        let middle = mul(all.iter().fold([0.0; 3], |s, q| add(s, put(0.0, *q))), 1.0 / all.len() as f64);
+        for (k, a) in all.iter().enumerate() {
+            let b = &all[(k + 1) % all.len()];
+            let mid = between(put(0.0, *a), put(0.0, *b), 0.5);
+            f.bent([put(half, *a), put(half, *b), put(-half, *b), put(-half, *a)], add(mid, sub(mid, middle)), (mul(paint::LEAF, 0.16), mat::BRASS));
+        }
     }
 }

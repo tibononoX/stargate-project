@@ -4,7 +4,7 @@ use core::cell::Cell;
 
 use ui::settings::{Game, HUD_LIGHTS, OnLand, WorldNames};
 
-use crate::displays::go::options::{AVOIDS, BRINGS, LIGHT, MANY, NAMES, ON_LAND, ORBITS, OUTSIDE, SCREENS, Set};
+use crate::displays::go::options::{AVOIDS, BRINGS, LIGHT, MANY, NAMES, NIGHT, ON_LAND, ORBITS, OUTSIDE, SCREENS, SHIP, Set};
 use crate::hud::Hud;
 
 /// How bright the HUD is, of 1; whether an option was turned from the list since the screens last looked, which keep it.
@@ -54,6 +54,7 @@ impl Hud {
         let mut set = [0; MANY];
         set[AVOIDS] = u8::from(self.avoids.on());
         set[BRINGS] = u8::from(!self.modes.arriving.bringing.off);
+        set[NIGHT] = u8::from(self.onland.night);
         set[LIGHT] = lit(self.options.light);
         set[NAMES] = nth(&WORLDS, &self.modes.places.worlds);
         set[ORBITS] = u8::from(self.modes.orbits);
@@ -68,11 +69,14 @@ impl Hud {
         match k {
             AVOIDS => *self.avoids.one() = on,
             BRINGS => self.modes.arriving.bringing.off = !on,
+            NIGHT => self.onland.night = on,
             LIGHT => self.options.light = HUD_LIGHTS[n],
             NAMES => self.modes.places.worlds = WORLDS[n],
             ORBITS => self.modes.orbits = on,
             ON_LAND => self.onland.much = LANDS[n],
             SCREENS => self.displays.tablet.parted = on,
+            // (A page, not a choice: `displays/deck.rs`.)
+            SHIP => return,
             _ => self.outside.on = on,
         }
         self.options.turned.set(true);
@@ -82,7 +86,7 @@ impl Hud {
         self.modes.arriving.bringing.off = !g.brings;
         (self.outside.on, self.onland.much, self.avoids.each) = (g.hud_outside, g.on_land, [g.avoids, g.avoids_teltak]);
         (self.options.light, self.modes.places.worlds, self.modes.orbits) = (g.hud_light, g.world_names, g.orbit_lines);
-        self.displays.tablet.parted = g.hud_sides;
+        (self.displays.tablet.parted, self.onland.night) = (g.hud_sides, g.night_vision);
     }
     /// What was turned, by its key or in the list, since this was last asked: put in the player's settings. Whether there was any.
     pub(crate) fn keep(&self, g: &mut Game) -> bool {
@@ -91,7 +95,7 @@ impl Hud {
             (g.brings, g.hud_outside) = (!self.modes.arriving.bringing.off, self.outside.on);
             (g.on_land, [g.avoids, g.avoids_teltak]) = (self.onland.much, self.avoids.each);
             (g.hud_light, g.world_names, g.orbit_lines) = (self.options.light, self.modes.places.worlds, self.modes.orbits);
-            g.hud_sides = self.displays.tablet.parted;
+            (g.hud_sides, g.night_vision) = (self.displays.tablet.parted, self.onland.night);
         }
         any
     }
@@ -142,7 +146,8 @@ mod tests {
         let mut s = Settings::default();
         h.kept(&s.game);
         assert!(!h.keep(&mut s.game), "nothing turned");
-        for k in 0..MANY {
+        // (The first opens the ship's own screen: nothing of it is kept here.)
+        for k in (0..MANY).filter(|k| *k != SHIP) {
             for _ in ALL[k].of {
                 let to = next(k, h.set()[k]);
                 h.put((k, to));

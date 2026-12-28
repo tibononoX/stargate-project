@@ -233,6 +233,8 @@ struct Frame {
   u_auroraLand: vec4f,
   // (How closed the wood is he stands in, 0 to 1, in the open 0; how high its ground is there, m on the chart: `woodsAbout_`.)
   u_wooded: vec2f,
+  // (How the light sees its wide picture of what stands: world/src/moment/suns.rs.)
+  u_sunseeWide: mat4x4f,
 }
 
 struct Tree {
@@ -561,6 +563,8 @@ struct Ship {
   u_up: vec3f,
   u_view: mat4x4f,
   u_wide: vec4f,
+  // (How lit each group of its lamps is: `sim::aboard::groups`. At its end: nothing before it moves.)
+  u_groups: array<vec4f, 2>,
 }
 
 struct Bake {

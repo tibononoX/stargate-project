@@ -1,7 +1,8 @@
 //! The beats of a world flown over: carried on by whole beats of 1/120 s however long a frame was, each told what is asked in it (`sim::beat`),
 //! from the window's keys through the binds, from a test's hands, or from a file kept before: on foot, flying a free eye, or sat in the
 //! jumper. The same asks from the same place end at the same place.
-use sim::beat::{Asked, Beats, LIGHTS, MODE, ENGINE, TORCH, USE, VIEW};
+use sim::aboard::groups;
+use sim::beat::{Asked, Beats, LIGHTS, MODE, ENGINE, VIEW};
 use sim::foot::{Input, Pace};
 use sim::ship::Ask;
 use sim::tracks::Track;
@@ -80,7 +81,7 @@ impl Flown {
         self.timed(&"play: the ships that stand by", |f| f.berths_beat(held, BEAT));
         self.hull_lies();
         let moves = self.boards(a);
-        self.power = self.power.beat((self.pilots(), self.ship.as_ref().is_some_and(|s| s.flying.ship.on)), BEAT);
+        self.powered();
         self.seats(a);
         let sitting = self.boarding.as_ref().and_then(|b| b.sitting.as_ref());
         let (pilots, place, eye) = (self.pilots(), sitting.map_or_else(|| sim::seated::pilot_of(self.craft()), |s| s.place), sitting.and_then(|s| s.eye));
@@ -176,6 +177,14 @@ impl Flown {
         self.doors_first();
         moves
     }
+    /// Its power as its player has it, or by itself; its lights on their way to where they are set.
+    fn powered(&mut self) {
+        let (engine, set) = self.ship.as_mut().map_or((false, groups::Held::Auto), |s| {
+            s.switches.beat(BEAT);
+            (s.flying.ship.on, s.switches.set.power)
+        });
+        self.power = self.power.beat((self.pilots(), engine), set, BEAT);
+    }
     /// Asked into flight with a door open that its pods, or its wings, would strike: that shuts first, and they wait for it.
     fn doors_first(&mut self) {
         let (Some(p), Some(b)) = (&mut self.ship, &mut self.boarding) else { return };
@@ -185,23 +194,23 @@ impl Flown {
             b.shuts();
         }
     }
-    /// What is done at its seat: its engine, its mode, its headlight (sitting down and standing up: `aboarding.rs`); on foot, the view key and the
-    /// use key kept for the gate; his flashlight anywhere (`torch.rs`).
+    /// What is done at its seat: its engine, its mode, its headlight (sitting down and standing up: `aboarding.rs`); on foot, the view key;
+    /// what he carries, anywhere (`sim::kit`).
     fn seats(&mut self, a: &Asked) {
-        self.torch.lit ^= a.does & TORCH != 0;
-        let uses = a.does & USE != 0 && self.walks && !self.seated;
+        self.kit.asked(a.does);
         if a.does & VIEW != 0 && self.walks && !self.seated {
             self.walking.next_view();
         }
         let pilots = self.pilots();
-        let Some(ship) = &mut self.ship else { return self.uses |= uses };
-        if !pilots {
-            self.uses |= uses;
-            return;
-        }
+        let Some(ship) = self.ship.as_mut().filter(|_| pilots) else { return };
         let b = &mut ship.flying.ship;
         if a.does & ENGINE != 0 {
             *b = b.running(!b.on);
+            // (Its power held off: the ship has it again, as its engine is asked for.)
+            if b.on && ship.switches.set.power == groups::Held::Off {
+                ship.switches.set.power = groups::Held::Auto;
+                self.fleet.sets(ship.id, ship.switches.set);
+            }
         }
         // (Its headlight switched while it is powered, its engine on or off; out with its power, on again with it if it was.)
         self.torch.head ^= a.does & LIGHTS != 0 && self.power.on;
@@ -236,7 +245,7 @@ impl Flown {
             let (now, chart, r) = (crate::boarding::parked_of(&s.flying.ship), self.over.under.chart, self.over.radius());
             self.walking.boards(b.floors(), &now, &mut self.at, (&chart, r));
             let [x, z] = chart.flat(self.at.up, r);
-            let (stands, by) = self.walking.meets(&now, [x, self.at.y - crate::walking::EYES, z]);
+            let (stands, by) = self.walking.meets(&now, [x, self.at.y - self.walking.eyes(), z]);
             b.ground(stands, by)
         });
         let moored = self.berths.met(feet);

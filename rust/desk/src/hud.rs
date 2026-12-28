@@ -14,6 +14,7 @@ use sim::craft::Hud as Kind;
 use sim::views::{foot_of, ways_in};
 
 use crate::card::Card;
+use crate::controls::Act;
 use crate::hud_edge::{Engine, Flight, Laid, Mode, Rail, edge, runs};
 pub use crate::hud_lens::{Lens, Pane};
 use crate::hud_modes::{ByMode, Land};
@@ -160,12 +161,13 @@ impl Hud {
     }
 }
 impl Hud {
-    /// What the player has of it turned by its key, on or off: itself, seen from outside; whether the jumper keeps itself off the ground.
+    /// What the player has of it turned by its key, on or off: itself, seen from outside; whether the jumper keeps itself off the ground; the land's edges in the dark.
     fn turned(&mut self, a: crate::controls::Act, outside: bool) {
         use crate::controls::Act;
         let (on, turned) = match a {
             Act::Outside if outside => (&mut self.outside.on, &self.outside.turned),
             Act::Avoids => (&mut self.avoids.each[self.avoids.of as usize], &self.avoids.turned),
+            Act::NightVision => (&mut self.onland.night, &self.onland.turned),
             Act::Precision => {
                 self.precise = !self.precise;
                 return;
@@ -242,6 +244,8 @@ impl Hud {
         self.painter.marks.clear();
         (self.up, self.lit) = (false, false);
         self.displays.let_go();
+        self.displays.deck.drawn = false;
+        scene.cutaway_sized(&card.device, None)?;
         self.took = started.elapsed();
         scene.hud_told(&card.queue, &Block::default(), &[]);
         Ok(())
@@ -269,11 +273,15 @@ impl crate::flown::Flown {
             self.hud.turned(a, self.chased.is_some());
         }
         self.hud.options_told();
+        self.switched(asked.acts().any(|a| a == Act::Key(true)));
+        self.geared(asked.acts().filter(|a| *a == Act::Gear).count());
         // (Left for a walk in it, its engine on, it stays lit at its place: the owner, 2026-12-28. Nobody's keys are its own then.)
         let (pilots, aboard) = (self.pilots(), self.seated || self.walking.is_aboard());
         let shown = !self.bare && aboard && self.walking.map.is_none() && if outside { pilots && self.hud.outside.on } else { true };
         let power = self.power;
-        let lit = shown && power.up * much > 0.002;
+        // (Its power held off from its own screen, that stays lit till it is left.)
+        let powered = power.up.max(self.hud.displays.deck_there());
+        let lit = shown && powered * much > 0.002;
         (self.hud.up, self.hud.lit, self.hud.displays.left) = (lit && pilots, lit, !pilots);
         if !self.hud.up {
             self.hud.displays.let_go();
@@ -293,6 +301,7 @@ impl crate::flown::Flown {
         let (unit, own) = if outside { (on_window, on_window) } else { (if fixed { own } else { focal / points }, own) };
         let sat = self.boarding.as_ref().and_then(|b| b.sitting.as_ref());
         let eye = self.hud.from_seat(b.craft, pilots.then(|| (sat.map(|s| s.place), sat.and_then(|s| s.eye))));
+        let ship = self.deck_now(p);
         let h = &mut self.hud;
         // (Its letters at their sizes on this window for the width the player set, as sharp and as large while the view widens with the speed; made
         // anew where the window or that width changes; given again to a new card.)
@@ -312,7 +321,7 @@ impl crate::flown::Flown {
         // (Not warned of the ground it is brought down to: the hand that has it slows for it.)
         let own = !h.modes.arriving.bringing.has_it();
         let meets = [h.displays.under.meets(), h.modes.path.filter(|_| h.modes.by.is_none()).and_then(|p| p.meets).map(|m| m.after)].map(|m| m.filter(|_| own));
-        let told = crate::displays::Flown::of(p, (flight.mode, flight.throttle), (self.torch.head, ramp, waits), (self.over.under.sea(), day), meets, dial);
+        let told = crate::displays::Flown::of(p, (flight.mode, flight.throttle), (self.torch.head, ramp, waits), (self.over.under.sea(), day), meets, (dial, ship));
         let under = &self.over.under;
         let land = Land { place: &under.place, chart: &under.chart, squares: self.made.squares(), radius: self.over.radius(), sea: under.sea(), moored: &self.berths };
         h.modes.places.named = h.onland.names();
@@ -325,21 +334,14 @@ impl crate::flown::Flown {
             Kind::Tablet => h.in_cockpit(&by, eye),
         };
         self.controls.presses |= core::mem::take(&mut h.displays.presses);
-        if h.displays.ready && h.displays.small.any() {
-            scene.solids_sized(&card.device, h.displays.small.size())?;
-            h.displays.small.told(&card.queue, scene);
-        }
-        // (The hologram's own picture, drawn first in the frame: its pass's.)
-        if let Some(pic) = h.modes.pictured() {
-            scene.holo_sized(&card.device, pic.size)?;
-            scene.holo_told((&card.device, &card.queue), &pic.block, pic.used, &pic.flat, &pic.stood);
-        }
+        self.hud_pictured(card, scene)?;
+        let h = &mut self.hud;
         let f = |v: [f64; 3]| [v[0] as f32, v[1] as f32, v[2] as f32, 0.0];
         let ground = self.moment.frame.u_groundLight;
         let block = Block {
             window: [size[0] as f32, size[1] as f32],
             per_px: (1.0 / focal) as f32,
-            bright: (power.up * much) as f32 * h.options.light,
+            bright: (powered * much) as f32 * h.options.light,
             marks: 0,
             outline,
             over_land: over_land([ground.x, ground.y, ground.z]),
@@ -357,6 +359,19 @@ impl crate::flown::Flown {
     }
 }
 impl crate::flown::Flown {
+    /// The pictures of its own that this frame's marks are laid from, told the scene, that draws them first: its displays' solids, its hologram, its ship's inside from above.
+    fn hud_pictured(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
+        let h = &mut self.hud;
+        if h.displays.ready && h.displays.small.any() {
+            scene.solids_sized(&card.device, h.displays.small.size())?;
+            h.displays.small.told(&card.queue, scene);
+        }
+        if let Some(pic) = h.modes.pictured() {
+            scene.holo_sized(&card.device, pic.size)?;
+            scene.holo_told((&card.device, &card.queue), &pic.block, pic.used, &pic.flat, &pic.stood);
+        }
+        self.deck_drawn(card, scene)
+    }
     /// How many marks its HUD laid this frame.
     pub fn hud_marks(&self) -> usize {
         self.hud.painter.marks.len()

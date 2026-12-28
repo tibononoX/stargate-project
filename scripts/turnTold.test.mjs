@@ -26,8 +26,10 @@ test('the time a session tells is read from its words', () => {
     ['an hour and a quarter', 4500],
     ['its tests, 45 s', 45],
     ['built, 1 min 55 s', 115],
+    ['the long tests; last, 1 h 5 min', 3900],
+    ['all of it, 2 h', 7200],
   ]) expect(timeTold(words), words).toBe(1000 * seconds);
-  for (const words of [undefined, '', 'A first and a second look', 'Pictures at the hour of the shot', 'some minutes', 'The levels hour by hour', '0 minutes', 'the sea\'s, one\'s own']) expect(timeTold(words), words).toBeUndefined();
+  for (const words of [undefined, '', 'A first and a second look', 'Pictures at the hour of the shot', 'some minutes', 'The levels hour by hour', '0 minutes', 'the key h alone', 'the sea\'s, one\'s own']) expect(timeTold(words), words).toBeUndefined();
 });
 
 test("what a turn is for is said without its time, in the title of the game's window", () => {

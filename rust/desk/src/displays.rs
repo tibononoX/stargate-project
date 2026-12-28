@@ -6,6 +6,7 @@ pub mod ahead;
 pub mod asked;
 pub mod called;
 pub mod clear;
+pub mod deck;
 pub mod globe;
 pub mod go;
 pub mod hand;
@@ -34,7 +35,7 @@ use crate::hud_painter::{BLUE, Painter, Words};
 use called::{Called, DISPLAYS, eased};
 use hand::{Hand, Icon, P2, soft};
 pub use hints::{Free, HINTS, Hints, With};
-use ring::Wrong;
+use ring::{Wrong, wrong};
 use sheet::{PICTURE, Rest, Sheet};
 use small::Small;
 
@@ -45,8 +46,6 @@ pub(crate) const HIDDEN: f64 = 0.92;
 const CHOSEN: f64 = 0.75;
 /// A frame of the displays is no longer than this, s: after a wait they go on from where they were.
 const LONGEST: f64 = 0.1;
-/// The ground met, or the path come down, within so long is told as wrong, s.
-pub const SOON: [f64; 2] = [60.0, 180.0];
 
 /// How much of a display's words there is as it comes.
 pub fn said(out: f64) -> f64 {
@@ -92,6 +91,8 @@ pub struct Flown<'a> {
     pub dial: go::Dial,
     /// What its pilot asks of its turning: its nose up, to the right, its roll (`Piloting::steers`).
     pub steers: [f64; 3],
+    /// It as its own screen shows it.
+    pub ship: Option<deck::Now>,
 }
 impl<'a> Flown<'a> {
     /// Of the jumper flown: its mode and its throttle, its headlight asked for, its ramp and whether that waits to be asked for again, its sea's height, whether it is day under it, in how long it meets
@@ -102,11 +103,11 @@ impl<'a> Flown<'a> {
         (lights, ramp, waits): (bool, [f64; 2], bool),
         (sea, day): (Option<f64>, bool),
         meets: [Option<f64>; 2],
-        dial: go::Dial,
+        (dial, ship): (go::Dial, deck::Now),
     ) -> Flown<'a> {
         let body = &p.flying.ship;
         let air = p.air_outside(sea);
-        Flown { mode, body, high: p.high.filter(|_| body.on), throttle, parts: ship::Parts { engine: body.on, lights, ramp, waits }, air, day, meets, dial, steers: p.steers }
+        Flown { mode, body, high: p.high.filter(|_| body.on), throttle, parts: ship::Parts { engine: body.on, lights, ramp, waits, gear: ship.gear.map_or(1.0, |g| g[0]) }, air, day, meets, dial, steers: p.steers, ship: Some(ship) }
     }
 }
 
@@ -143,6 +144,7 @@ pub struct Displays {
     pub go: go::State,
     pub heights: heights::Heights,
     pub under: under::State,
+    pub deck: deck::Deck,
     pub land: point::Point,
     /// The HUD that stands in a cockpit as a sheet of light, where the ship has that one.
     pub tablet: tablet::Tablet,
@@ -183,6 +185,7 @@ impl Default for Displays {
             go: go::State::default(),
             heights: heights::Heights::default(),
             under: under::State::default(),
+            deck: deck::Deck::default(),
             land: point::Point::default(),
             tablet: tablet::Tablet::default(),
             ready: false,
@@ -208,6 +211,7 @@ enum Over {
     Go(go::Spot),
     Ship(usize),
     Under,
+    Deck(deck::Spot),
     Details,
 }
 
@@ -273,7 +277,9 @@ impl Displays {
             return;
         }
         let by = if by > 0.0 { -1 } else { 1 };
-        if matches!(self.pointed.and_then(|p| self.over(p)), Some(Over::Go(_))) {
+        if self.on_deck() {
+            self.deck_wheel(by);
+        } else if matches!(self.pointed.and_then(|p| self.over(p)), Some(Over::Go(_))) {
             self.go.scrolled(by);
         } else if self.called.takes_keys() && self.called.hand == Icon::Under {
             // (Rolled up, nearer, as a map is.)
@@ -309,9 +315,12 @@ impl Displays {
                 Act::Right => self.called.chosen([40.0 * self.side, 0.0]),
                 Act::Down => self.called.chosen([0.0, 40.0]),
                 Act::Up => self.called.pushed([0.0; 2]),
-                Act::RightOn | Act::Do | Act::Done | Act::One(_) | Act::Outside | Act::Avoids | Act::Precision | Act::Back | Act::Tab(_) | Act::Zoom(_) => {}
+                Act::LeftOn | Act::RightOn | Act::Do | Act::Done | Act::One(_) | Act::Outside | Act::Avoids | Act::Precision | Act::NightVision | Act::Gear | Act::Back | Act::Tab(_) | Act::Zoom(_) => {}
                 Act::OnLand => self.fewer = true,
             }
+            return;
+        }
+        if self.deck_act(a) {
             return;
         }
         match a {
@@ -323,7 +332,7 @@ impl Displays {
             }
             Act::Up => self.on(-1),
             Act::Down => self.on(1),
-            Act::Left => self.aside(-1.0),
+            Act::Left | Act::LeftOn => self.aside(-1.0),
             Act::Right => self.aside(1.0),
             // (The screen of what is in hand comes or goes once a press.)
             Act::RightOn if self.called.hand == Icon::Go => {}
@@ -339,8 +348,8 @@ impl Displays {
             Act::Done => self.go.ends(),
             Act::Back if self.called.takes_keys() => self.called.away(self.called.hand),
             Act::Back => {}
-            // (The HUD's own: `hud.rs`.)
-            Act::Outside | Act::Avoids | Act::Precision => {}
+            // (The HUD's own: `hud.rs`; the ship's: `switched.rs`.)
+            Act::Outside | Act::Avoids | Act::Precision | Act::NightVision | Act::Gear => {}
             // (Its marks on the land: `onland.rs`.)
             Act::OnLand => self.fewer = true,
         }
@@ -397,6 +406,9 @@ impl Displays {
             return self.over_tablet(p);
         }
         let on = |k: Icon| [p[0] - self.moves[k as usize][0], p[1] - self.moves[k as usize][1]];
+        if self.deck.open {
+            return self.over_deck(on(Icon::Go), on(Icon::Ship));
+        }
         if self.called.is_out(Icon::Go)
             && let Some(s) = self.go.at(on(Icon::Go))
         {
@@ -447,12 +459,17 @@ impl Displays {
                 }
                 Some(Over::Ship(i)) => (self.called.hand, self.ship.hand) = (Icon::Ship, i),
                 Some(Over::Under) => self.called.hand = Icon::Under,
+                Some(Over::Deck(s)) => {
+                    self.called.hand = Icon::Go;
+                    self.deck.pointed(s);
+                }
                 Some(Over::Details) | None => {}
             }
         }
         if core::mem::take(&mut self.clicked) {
             match over {
                 Some(Over::Go(go::Spot::Keep(k))) => self.go.kept(k),
+                Some(Over::Deck(s)) => self.deck.clicked(s),
                 Some(Over::Details) => {}
                 Some(_) => self.done(),
                 // (On the land: marked as one's own.)
@@ -483,7 +500,8 @@ impl Displays {
         if self.go.step(dt, &f.dial) {
             self.called.away(Icon::Go);
         }
-        self.go.screen = self.go.detailed() * (1.0 - self.called.out[Icon::Ship as usize].v);
+        self.deck_later(dt, f.ship);
+        self.go.screen = self.go.detailed() * (1.0 - self.called.out[Icon::Ship as usize].v.max(self.deck.out()));
         self.head = [0, 1].map(|k| eased(self.head[k], head[k], dt, 0.18));
         if self.called.came(Icon::Under) {
             self.swept = true;
@@ -497,7 +515,8 @@ impl Displays {
     /// What is darkened behind them, before all else is laid.
     fn behind(&self, painter: &mut Painter, sheet: &Sheet<'_>) {
         let h = &mut Hand::new(painter, sheet);
-        let go = self.called.out[Icon::Go as usize].v;
+        let go = self.called.out[Icon::Go as usize].v * self.deck_fades()[0];
+        self.deck_behind(h, sheet);
         if go > 0.01 {
             h.moved(sheet.moves(Icon::Go), |h| go::behind(h, &self.go, go, self.called.hand == Icon::Go));
         }
@@ -525,13 +544,15 @@ impl Displays {
         };
         let its = |k: Icon| {
             let b = match k {
-                Icon::Go => [sheet::go_spine(160.0) - 20.0, 150.0, sheet::go_spine(460.0) + 290.0, 470.0],
+                Icon::Go => [sheet::go_spine(160.0) - 20.0, 150.0, sheet::go_spine(460.0) + 290.0, 470.0 + 24.0 * self.deck.out()],
                 Icon::Ship => [1150.0, 316.0, sheet::ship_spine(330.0) + 20.0, 610.0],
                 Icon::Under => [552.0, 470.0, 1170.0, 652.0],
             };
             on(k, b, self.called.out[k as usize].v)
         };
-        [its(Icon::Go), its(Icon::Ship), its(Icon::Under), on(Icon::Ship, go::about::round(), self.detailed())]
+        let map = self.deck_there();
+        let aside = if map > 0.0 { on(Icon::Ship, deck::glass::MAP, map) } else { on(Icon::Ship, go::about::round(), self.detailed()) };
+        [its(Icon::Go), its(Icon::Ship), its(Icon::Under), aside]
     }
 
     /// The displays, over the rail and the marks of the world (laid since the mark `from`, fainter while the ring is out).
@@ -546,15 +567,16 @@ impl Displays {
         let covers: [f64; 3] = core::array::from_fn(|k| if k == Icon::Under as usize && self.under.mode() == Mode::Hover { 0.0 } else { self.called.out[k].v });
         // (From outside, none over the keys' hints.)
         let hints = g.flat.map(|unit| crate::hud_outside::Outside::hints(g.lens.size, unit));
-        let detailed = self.detailed();
+        let (detailed, decked) = (self.detailed(), self.deck_there());
         if hints.is_some() || covers.iter().any(|v| *v > 0.0) {
             painter.dimmed_by(world, &|w| {
                 if hints.is_some_and(|h| w[0] > h[0] && w[1] > h[1]) {
                     return 0.0;
                 }
                 let v = sheet.point(w).map_or(0.0, |p| DISPLAYS.iter().filter(|k| covering(**k, sheet.moves(**k), p)).map(|k| covers[*k as usize]).fold(0.0, f64::max));
-                let [x, y] = sheet.moves(Icon::Ship);
+                let ([x, y], go) = (sheet.moves(Icon::Ship), sheet.moves(Icon::Go));
                 let v = if detailed > v && sheet.point(w).is_some_and(|p| go::about::covers([p[0] - x, p[1] - y])) { detailed } else { v };
+                let v = if decked > v && sheet.point(w).is_some_and(|p| deck::glass::covers([p[0] - go[0], p[1] - go[1]], [p[0] - x, p[1] - y])) { decked } else { v };
                 1.0 - HIDDEN * v
             });
         }
@@ -584,7 +606,7 @@ impl Displays {
             self.land.lay(h, p, b.sea.unwrap_or(0.0));
         }
         h.alpha(1.0 - FAINTER * ring, |h| go::on_the_land(h, &self.go, n));
-        let its = out(Icon::Go);
+        let its = (out(Icon::Go).0 * self.deck_fades()[0], out(Icon::Go).1, out(Icon::Go).2);
         let at = |k: Icon| sheet.moves(k);
         let mut row = None;
         h.moved(at(Icon::Go), |h| row = go::go(h, (&mut self.small, &mut self.heights), &mut self.go, its, &told, n));
@@ -593,6 +615,7 @@ impl Displays {
             let on = self.pointed.map(|p| [p[0] - x, p[1] - y]);
             h.moved(at(Icon::Ship), |h| go::details(h, (&mut self.small, &mut self.heights), &mut self.go, &r, (detailed, its.1, on), &told, n));
         }
+        self.deck_laid(h, [at(Icon::Go), at(Icon::Ship)]);
         h.moved(at(Icon::Ship), |h| ship::ship(h, &mut self.small, &self.ship, out(Icon::Ship), &told));
         h.moved(at(Icon::Under), |h| under::under(h, &mut self.small, &mut self.under, out(Icon::Under), &told, (n, &mut self.go), b));
         ring::warned(h, &self.called, &self.wrong, self.now);
@@ -608,31 +631,6 @@ fn covering(k: Icon, by: P2, p: P2) -> bool {
         Icon::Ship => x > 1150.0 && x < sheet::ship_spine(y) + 20.0 && y > 316.0 && y < 610.0,
         Icon::Under => x > 640.0 && x < 1170.0 && y > 470.0 && y < 652.0,
     }
-}
-/// What is wrong, by the display that tells of it.
-fn wrong(f: &Flown<'_>) -> Wrong {
-    use core::fmt::Write;
-    let mut w = Wrong::default();
-    if f.parts.waits || (f.parts.ramp[1] > 0.0 && f.mode != Mode::Hover) {
-        let mut said = Words::default();
-        let words = match (f.body.craft, f.parts.waits) {
-            (sim::craft::Craft::Jumper, true) => "Lower the ramp? Press again",
-            (sim::craft::Craft::Jumper, false) => "Ramp open",
-            (_, true) => "Open the hatch? Press again",
-            (_, false) => "Hatch open",
-        };
-        let _ = said.write_str(words);
-        w.said[Icon::Ship as usize] = Some(said);
-    }
-    for (k, words) in [(0, "The ground in "), (1, "Comes down in ")] {
-        if let Some(t) = f.meets[k].filter(|t| *t < SOON[k]) {
-            let mut said = Words::default();
-            let _ = write!(said, "{words}");
-            crate::hud_space::time(t, &mut said);
-            w.said[Icon::Under as usize] = Some(said);
-        }
-    }
-    w
 }
 
 #[cfg(test)]
@@ -749,30 +747,5 @@ mod tests {
         (told.stick, told.pushed) = (Some([-0.9, 0.1]), [0.0; 2]);
         d.asked(&told);
         assert!(!d.called.ringing() && d.called.is_out(Icon::Ship));
-    }
-    /// The ramp open in flight, the ground met soon, the path come down: told as wrong by the display that shows it; not hovering, nor late enough to wait.
-    #[test]
-    fn what_is_wrong_is_told_by_its_display() {
-        let body = Body::parked([0.0; 3], 0.0);
-        let of = |mode, ramp: f64, meets| {
-            wrong(&Flown {
-                mode,
-                body: &body,
-                high: None,
-                throttle: 0.0,
-                parts: ship::Parts { engine: true, lights: false, ramp: [ramp, ramp], waits: false },
-                air: None,
-                day: true,
-                meets,
-                dial: go::Dial::default(),
-                steers: [0.0; 3],
-            })
-        };
-        assert_eq!(of(Mode::Hover, 1.0, [None; 2]).is(), [false; 3]);
-        assert_eq!(of(Mode::Flight, 1.0, [None; 2]).is(), [false, true, false]);
-        assert_eq!(of(Mode::Flight, 0.0, [Some(59.0), None]).is(), [false, false, true]);
-        assert_eq!(of(Mode::Flight, 0.0, [Some(61.0), Some(181.0)]).is(), [false; 3]);
-        let w = of(Mode::Space, 0.0, [None, Some(120.0)]);
-        assert_eq!(w.said[Icon::Under as usize].map(|w| w.as_str().starts_with("Comes down in ")), Some(true));
     }
 }

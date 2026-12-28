@@ -49,7 +49,7 @@ fn stands_(p: vec2i, by: vec2i, d: f32) -> f32 {
   let gap = 0.05 / max(min(a, b), 1e-7) - 0.05 / d;
   return (2.0 * d - a - b) / d * smoothstep(NEXT_.x, NEXT_.y, gap);
 }
-// The ridges in the dark: a line on the edge of land before land farther off, or before the sky.
+// Night vision: a line on the edge of land before land farther off, or before the sky.
 fn ridge_(p: vec2i, d: f32) -> f32 {
   var most = 0.0;
   for (var k = 1; k <= 2; k++) {
@@ -75,7 +75,6 @@ fn even_(p: vec2i, d: f32) -> f32 {
 
 // What stands behind a ridge is so much farther than it, m: none of a line under the first, all of it past the second.
 const NEXT_ = vec2f(40.0, 140.0);
-const DARK_ = vec3f(0.26, 0.66, 1.0);
 const SWEPT_ = vec3f(0.30, 0.86, 1.0);
 const WATER_ = vec3f(0.16, 0.42, 1.0);
 const GATE_ = vec3f(1.0, 0.745, 0.18);
@@ -140,7 +139,7 @@ fn pixels(@builtin(position) px: vec4f) -> @location(0) vec4f {
       let steep = smoothstep(0.96, 0.45, dot(out, onland.up.xyz)) * (1.0 - line);
       // (None of it on what is right before the eye; the shade gone far off, where the land is drawn by pictures of itself.)
       let there = smoothstep(25.0, 120.0, far);
-      lit += vec4f(DARK_ * (0.62 * line + 0.055 * steep * (1.0 - smoothstep(6000.0, 20000.0, far))), 0.0) * dark * there;
+      lit += vec4f(onland.edge.rgb * (0.62 * line + 0.055 * steep * (1.0 - smoothstep(6000.0, 20000.0, far))), 0.0) * dark * there;
     }
     if (onland.sweep.w >= 0.0) {
       lit += vec4f(swept_(at, out, fine, even_(p, d)), 0.0);

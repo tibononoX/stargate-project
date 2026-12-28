@@ -16,7 +16,7 @@ use super::faces::{Cast, SunFace};
 use super::{Eye, ORBIT_FROM, Sky, SkyPlanet, UP};
 
 /// The Sun's radius from Earth, radians: what moons' sizes are told in.
-pub(super) const SUN_SIZE: f64 = 0.00465;
+pub const SUN_SIZE: f64 = 0.00465;
 /// So many moons light a world, so many bodies in all.
 const MOONS_LIT: usize = 3;
 pub const BODIES_LIT: usize = 6;

@@ -1,6 +1,7 @@
 //! The model in a pose (today's `rig/model.ts` `skinOf`, `carried`): every joint of it for the card, three rows of four each.
 use super::math::{NO_TURN, Quat, V3, add, blend, dot, least, most, scale, sub, times, turn, undo, unit};
 use super::model::{Extra, Model};
+use super::skeleton;
 use base::sums::{atan2, cos, sin, sqrt};
 
 /// Where a bent joint is widened, as a bent tube is across the bend.
@@ -60,6 +61,12 @@ pub fn skin_into(model: &Model, (turns, hips, swings): (&[Quat], V3, &[(usize, Q
                     let angle = 2.0 * atan2(d, own[3]);
                     let a = (atan2(sin(angle), cos(angle)) * share) / 2.0;
                     q = times(t[up], [axis[0] * sin(a), axis[1] * sin(a), axis[2] * sin(a), cos(a)]);
+                }
+                Extra::Bends { bone, share } => {
+                    let own = times(undo(skeleton::parent(bone).map_or(NO_TURN, there)), there(bone));
+                    // (Half of it and half again: more than the whole of a turn is asked of some.)
+                    let half = blend(NO_TURN, own, share / 2.0);
+                    q = times(t[up], times(half, half));
                 }
                 Extra::Spring(_) => {
                     if let Some((_, s)) = swings.iter().find(|(node, _)| *node == i) {

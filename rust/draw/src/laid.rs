@@ -88,6 +88,10 @@ static SMALLS: [Laid; 2] = [laid(12, Vertex, &SMALL), laid(4, Instance, &SMALL_W
 const BALL_WHICH: [Attribute; 1] = attributes![0 => Uint32];
 static BALLS: [Laid; 1] = [laid(4, Instance, &BALL_WHICH)];
 
+// (A corner of a ship, then which of its parts: cutaway.rs.)
+const OPENED: [Attribute; 1] = attributes![5 => Uint32];
+static OPEN: [Laid; 2] = [laid(64, Vertex, &HULL), laid(4, Instance, &OPENED)];
+
 /// What a program's corners are read from, by its name.
 pub(crate) fn of(base: &str) -> &'static [Laid] {
     match base {
@@ -95,7 +99,7 @@ pub(crate) fn of(base: &str) -> &'static [Laid] {
         "trees" | "trees_early" | "shady" => &TREES,
         "bake" | "bake_twigs" => &TREES[..1],
         "afar" | "holocards" => &TREES[1..],
-        "dots" | "shadow" => &TILED,
+        "dotted" | "shadow" => &TILED,
         "stones" | "stoneShade" => &THINGS,
         "sown" | "sown_early" | "sownShade" => &PLANTS,
         "sownFar" | "stoneFar" => &SPECKS,
@@ -104,6 +108,7 @@ pub(crate) fn of(base: &str) -> &'static [Laid] {
         "solid" | "solidEdges" => &LITS,
         "solidLand" => &SMALLS,
         "solidWorld" => &BALLS,
+        "cutHull" | "cutRoom" => &OPEN,
         "blades" => &BLADES,
         "cards" => &CARDS,
         "stonePainter" => &THINGS[..1],

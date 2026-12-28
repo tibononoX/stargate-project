@@ -13,17 +13,18 @@ Made from the code by `tools docs`, never by hand.
 | 7 | things | gate, dhd, person, ship, stones, sownFar, stoneFar, blades, cards | FarAir | Colour | Depth, gone on with | Always |
 | 8 | trees | trees, sown | FarAir | Colour, as it was left | Depth, read | Always |
 | 9 | afar | afar | FarAir | Colour, as it was left | Depth, gone on with | Always |
-| 10 | dots | dots | FarAir | Colour, as it was left | Depth, gone on with | Always |
-| 11 | colour | colour, under, gateLines | Packed, Normal, Burning, FarAir, Depth | Colour, as it was left | Depth, read | Always |
-| 12 | sky | others, sky, over |  | Colour, as it was left | Depth, gone on with | Always |
-| 13 | clouds | clouds | Depth, FarAir | Colour, as it was left | Depth, read | Clouded |
-| 14 | through | sheetdeep, sunseen, sheet, lay, beyond, beyondHim, imprint, shipGlass, shipGlow | FarAir | Colour, as it was left | Depth, gone on with | Always |
-| 15 | smooth | smooth | Colour, Depth, History | Smoothed |  | Always |
-| 16 | rays | rays | Smoothed, Depth | Shafts |  | Always |
-| 17 | tone | tone | Smoothed, Shafts, Depth | View |  | Always |
-| 18 | hud | onland, sped, hud | Depth, Smoothed | View, as it was left | Depth, read | Always |
-| 19 | keep | keep | Smoothed | History |  | Always |
-| 20 | show | show | View | Screen |  | Shown |
+| 10 | dotted | dotted | FarAir | Dotted |  | Dotted |
+| 11 | dots | dots | Dotted | Colour, as it was left | Depth, gone on with | Always |
+| 12 | colour | colour, under, gateLines | Packed, Normal, Burning, FarAir, Depth | Colour, as it was left | Depth, read | Always |
+| 13 | sky | others, sky, over |  | Colour, as it was left | Depth, gone on with | Always |
+| 14 | clouds | clouds | Depth, FarAir | Colour, as it was left | Depth, read | Clouded |
+| 15 | through | sheetdeep, sunseen, sheet, lay, beyond, beyondHim, imprint, shipGlass, shipGlow | FarAir | Colour, as it was left | Depth, gone on with | Always |
+| 16 | smooth | smooth | Colour, Depth, History | Smoothed |  | Always |
+| 17 | rays | rays | Smoothed, Depth | Shafts |  | Always |
+| 18 | tone | tone | Smoothed, Shafts, Depth | View |  | Always |
+| 19 | hud | onland, sped, hud | Depth, Smoothed | View, as it was left | Depth, read | Always |
+| 20 | keep | keep | Smoothed | History |  | Always |
+| 21 | show | show | View | Screen |  | Shown |
 
 ## What they make
 

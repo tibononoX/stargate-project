@@ -57,8 +57,8 @@ pub fn lamps_kept(was: LampsKept, asked: Lamps, dt: f64) -> LampsKept {
     LampsKept { lamps: if away < LAMPS_AFTER { was.lamps } else { LAMPS_OUT }, away }
 }
 
-/// Its lamps' light in it at full, lux; its lit panels' glow at full; the share of the day its openings let in, aft and in the cockpit; flown, the
-/// cockpit's share of what the eye takes.
+/// Its lamps' light in it at full, lux; its lit panels' glow at full; the share of the day its openings let in, aft and in the cockpit; the
+/// cockpit's share of what the eye takes, flown, and always for how far it opens.
 pub struct Cabin {
     pub lux: f64,
     pub glow: f64,
@@ -82,10 +82,13 @@ pub fn dimmer_share(set: Option<f64>, least: f64) -> f64 {
 pub fn dimmer_turned(set: f64, notches: f64) -> f64 {
     round((set - notches * 0.1).max(0.0).min(1.0) * 100.0) / 100.0
 }
-/// What the eye takes in it: how much of what it sees is its cabin, the light of the room's lamps there (lux), the share of the day let in.
+/// What the eye takes in it: how much of what it sees is its cabin, where that is brighter than outside (it closes for its lamps) and where it is darker
+/// (`opens`: by the windshield it is used to the day it looks out at, little opened by the dark round it); the light of the room's lamps there (lux), the
+/// share of the day let in.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct InCabin {
     pub share: f64,
+    pub opens: f64,
     pub lux: f64,
     pub day: f64,
 }
@@ -98,7 +101,10 @@ pub fn cabin_for(p: &Parked, power: [f64; 2], eye: V3, panels: Option<f64>, flow
     let fore = z > bulkhead_at();
     let seen = if fore { 1.0 + (CABIN.flown - 1.0) * flown } else { 1.0 };
     let glow = if fore { panels.unwrap_or(power[0]) - power[0] } else { 0.0 };
-    InCabin { share: share * seen, lux: CABIN.lux * if fore { power[0] } else { power[1] } + CABIN.glow * glow.max(0.0), day: if fore { CABIN.day[1] } else { CABIN.day[0] } }
+    // (At the windshield the same whatever its engine, its mode and its HUD do: parked or hovering by day, the land outside went white, and came back as it flew; the
+    // owner, 2026-12-28.)
+    let opens = share * if fore { CABIN.flown } else { 1.0 };
+    InCabin { share: share * seen, opens, lux: CABIN.lux * if fore { power[0] } else { power[1] } + CABIN.glow * glow.max(0.0), day: if fore { CABIN.day[1] } else { CABIN.day[0] } }
 }
 
 /// How far each of its lamps is on its way, 0 out, 1 lit.

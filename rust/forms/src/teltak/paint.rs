@@ -26,14 +26,32 @@ pub const GILT: V3 = [0.62, 0.475, 0.25];
 pub const STEEL: V3 = [0.46, 0.48, 0.50];
 pub const POD: V3 = [0.33, 0.39, 0.48];
 pub const BLOCK: V3 = [0.12, 0.155, 0.215];
+/// The pointed shield of its console's prow, a brown gold.
+pub const SHIELD: V3 = [0.62, 0.39, 0.185];
+/// The seats, a dark brown grey.
+pub const SEAT: V3 = [0.094, 0.088, 0.073];
+/// The panel by a door: its copper back, that's paler ridge, the bronze in its corners, its silver, its keys' green glass; the lines let into the hold's door.
+pub const COPPER: V3 = [0.50, 0.245, 0.12];
+pub const ROSY: V3 = [0.68, 0.45, 0.33];
+pub const BRONZE: V3 = [0.25, 0.145, 0.095];
+pub const SILVER: V3 = [0.58, 0.58, 0.59];
+pub const KEY: V3 = [0.035, 0.33, 0.095];
+pub const LINED: V3 = [0.72, 0.68, 0.47];
 /// The dark panels between its beams, over its hold's ledges; the cockpit's panes; the rings' plate; the step to the cockpit.
 pub const SMOKE: V3 = [0.085, 0.105, 0.108];
 pub const SMOKED: V3 = [0.092, 0.098, 0.118];
 pub const RINGED: V3 = [0.36, 0.42, 0.48];
 pub const KERB: V3 = [0.27, 0.27, 0.26];
-/// What is lit: a warm white, a rose, a red, a blue white, the console's green.
-pub const LIT: V3 = [1.0, 0.86, 0.66];
+/// What is lit: a warm white, the front console's amber, a rose, a red, a blue white, the console's green.
+pub const LIT: V3 = [1.0, 0.80, 0.54];
+pub const AMBER: V3 = [0.95, 0.56, 0.24];
+/// The strip over the works under its windshield, cold (the owner's recording of 2026-12-28).
+pub const COLD: V3 = [0.86, 0.95, 1.0];
 pub const ROSE: V3 = [1.0, 0.55, 0.45];
 pub const RED: V3 = [0.85, 0.10, 0.06];
 pub const GLOW: V3 = [0.55, 0.62, 1.0];
-pub const GREEN: V3 = [0.35, 1.0, 0.42];
+pub const GREEN: V3 = [0.34, 0.76, 0.09];
+/// The ring round that ball, a dark bronze.
+pub const RING: V3 = [0.075, 0.066, 0.05];
+/// The lamp over the console, golden.
+pub const GOLDEN: V3 = [1.0, 0.72, 0.36];

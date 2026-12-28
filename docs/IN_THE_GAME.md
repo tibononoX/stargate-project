@@ -56,7 +56,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Step through the wormhole**: it bursts out, settles and closes in time with its sounds; the tunnel lasts as long as the world ahead takes to be ready
 - **A place behind the water**: bright and pale, where one may look round and step back out as long as one's body is not all through; a little further in, the wormhole draws one out into lines. One walks out of the water on the other side, one's outline closing in it
 - **P3W-451, the world one is stranded on**: its gate shuts at once behind whoever comes; dialled again, it opens for a fifth of a second and leads nowhere. On the star map, its sun's gas streams into the black hole beside it
-- **Walk, run and jump, in both views**: through one's own eyes or from behind; one tires and breathes, feet on the ground as it is
+- **Walk, run and jump, in both views**: through one's own eyes or from behind; one tires and breathes, feet on the ground as it is; one plays a man or a woman
 - **A star map, from ground to galaxy**: the ground, the planet, its system and the galaxy; every star has its designation, by the constellation it is seen in from Earth, its planets numbered after it, their moons lettered
 - To come: other players (Playing together)
 
@@ -67,10 +67,10 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Fly to a star or another planet quickly and smoothly**, over lines that rush by beneath the ship; every star, planet and moon is in the list of places, nested, with a screen of details
 - **Any lever, pedal or stick can be bound as a button**
 - **Speed, height and places on the glass**: heading and a ladder of angles too, shown on the windshield; the greatest canyons, peaks and volcanoes named; near a star, how high one is over it
-- **Screens to choose where to go**: the jumper itself, the body that holds it (its star too), and marks of your own that are kept; under a gear, the jumper's options: ground avoidance, brightness, names over worlds, the bodies' orbits
+- **Screens to choose where to go**: the jumper itself, the body that holds it (its star too), and marks of your own that are kept; under a gear, the jumper's options: ground avoidance, brightness, names over worlds, the bodies' orbits; and each ship's own screen: its power, headlight, groups of lights and doors, on a map of its real inside
 - **It lands itself at the place you pick**: it brings itself in; any touch gives it back
 - **Seen from outside, pods that open**: the camera trails it and leans with it; drive pods and weapon bays open and close as on the show
-- **A Goa'uld cargo ship by the gate**: the Tel'tak stands on its left; its hatch and its hold's door open, and one walks through it to its cockpit, sits down and flies it: slower and heavier than the jumper, its wings out as it flies, with a display of its own that stands over its console; every ship is one of its own, found again where you left it
+- **A Goa'uld cargo ship by the gate**: the Tel'tak stands on its left; its hatch and its hold's door open, and one walks through it to its cockpit, sits down and flies it: slower and heavier than the jumper, its wings out as it flies, its landing gear in or out by a key of its own (J), with a display of its own that stands over its console; every ship is one of its own, found again where you left it
 - To come: the last polish of the glass (The jumper's HUD); landing spots shown on the land (Flying better)
 
 ## 7. The sound
@@ -79,8 +79,8 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Rivers, lakes and surf where they lie**: and the sea, each heard from its place; a still river laps, a brook babbles, a rapid roars; the wind too, its gusts those one sees cross the grass and sway the trees; a tree near rustles from its own crown
 - **Footsteps that follow the ground**: twenty-two grounds, real boots on grass, gravel, rock, sand, mud, snow and leaves; one's clothes and one's breath
 - **Echoes, and hills that hide a sound**: woods too; the place round you sends its echo back
-- **Muffled under water, silent in space**: thinner in thin air; in space nothing but through the hull; behind the gate's water the world is all but gone, one's own steps close, then a rush as the wormhole takes one
-- **The gate and the jumper**: the show's own sounds for dialling, the kawoosh, the open wormhole and going through; the jumper's engines, ramp and cabin
+- **Muffled under water, silent in space**: thinner in thin air; in space nothing but through the hull, and each room of a ship has its own air, which rushes out as its ramp opens there; behind the gate's water the world is all but gone, one's own steps close, then a rush as the wormhole takes one
+- **The gate and the jumper**: the show's own sounds for dialling, the kawoosh, the open wormhole and going through; the jumper's engines, ramp and cabin; the Tel'tak's own deep hum, hatch, keys and engines; a ship is heard later the farther it is, and one faster than sound rips the sky
 - **Headphones or speakers, found by itself**: stereo, 2.1, 5.1 or 7.1 as your computer has them; or as one chooses; the menus are heard too, a soft press, a tick along a bar, a quiet note as a screen opens or shuts
 - To come: wet steps in the rain (The sound)
 
@@ -88,7 +88,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 - **Edit a world while standing in it**: the Ascended Editor: the game's world open beside every number it is made of
 - **See how a planet is made (Planet Viewer)**: step by step, flat or as a globe
-- **Look at each model (Model Viewer)**: the gate, the DHD, the jumper, the man, rocks and plants, one at a time
+- **Look at each model (Model Viewer)**: the gate, the DHD, the jumper, the man and the woman, rocks and plants, one at a time
 - **Compare grounds (Texture Viewer)**: each kind alone in a good light, beside propositions
 - **Hear the game's sounds (Audio Tuner)**: any kind of land heard at any hour, one layer alone, a sound's figures tried and saved; its map beside the world as one flies, or in a window
 - **Go through the wormhole on a bar**: the Wormhole Viewer; played, held, slower or over and over, between any two worlds, its numbers tried

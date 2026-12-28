@@ -6,6 +6,7 @@ var<private> v_at: vec3f;
 var<private> v_itsSide: f32;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   if (!shownNow(v_shown)) {
     discard;
   }

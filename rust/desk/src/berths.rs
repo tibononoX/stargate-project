@@ -12,7 +12,6 @@ use crate::boarding::{Boarding, Readied, Who, parked_of};
 use crate::fleet::Left;
 use crate::flown::Flown;
 use crate::piloting::Piloting;
-use crate::walking::EYES;
 
 /// Another ship is at hand once it is so much nearer than the one that was, m.
 const NEARER: f64 = 1.5;
@@ -152,7 +151,7 @@ impl Flown {
     fn berths_kept(&mut self, s: f64) {
         let flown = self.pilots() || self.ship.as_ref().is_some_and(|p| !p.flying.ship.asleep && !p.flying.ship.touching);
         if !self.fleet.looks(flown, s) {
-            return;
+            return self.fleet.settles();
         }
         let (which, r) = (self.which(), self.over.radius());
         for (p, head) in self.ship.iter().map(|p| (p, self.torch.head)).chain(self.berths.all.iter().map(|b| (&b.pilot, b.head))).filter(|(p, _)| !p.lies) {
@@ -166,11 +165,14 @@ impl Flown {
         self.at_hand();
         self.berths_kept(s);
         let (chart, r) = (self.over.under.chart, self.over.radius());
-        for b in &mut self.berths.all {
+        for k in 0..self.berths.all.len() {
+            let out = self.air_there(self.berths.all[k].pilot.flying.ship.at[1]);
+            let b = &mut self.berths.all[k];
             b.pilot.rechart(&chart, r);
-            let ship = b.pilot.flying.ship;
+            b.pilot.switches.beat(s);
+            let (ship, set) = (b.pilot.flying.ship, b.pilot.switches.set);
             if let Some(inside) = &mut b.boarding {
-                inside.beat(&ship, &Who::NOBODY, &mut |_, _| f64::NEG_INFINITY, s);
+                inside.beats(&ship, &Who { set, out, ..Who::NOBODY }, &mut |_, _| f64::NEG_INFINITY, s);
             }
             // (One left in hover keeps itself there.)
             if let Some(squares) = self.made.squares().filter(|_| (!ship.asleep || b.pilot.lies) && b.pilot.high.is_none_or(|h| h < AWAY)) {
@@ -195,7 +197,8 @@ impl Flown {
         if self.berths.on != Some(which) && self.posed.is_none() {
             while let Some(left) = self.fleet.comes(which) {
                 if !self.is_here(left.id) {
-                    self.berths.all.push(Berth { head: left.head, ..Berth::of(left.again(r), None) });
+                    let pilot = left.again(r).set(self.fleet.set_of(left.id));
+                    self.berths.all.push(Berth { head: left.head, ..Berth::of(pilot, None) });
                 }
             }
             self.berths.on = Some(which);
@@ -216,6 +219,7 @@ impl Flown {
             if !whole {
                 continue;
             }
+            let pilot = pilot.set(self.fleet.set_of(id));
             if self.ship.is_none() && craft == ALL[0] {
                 self.ship = Some(pilot);
             } else {
@@ -261,7 +265,7 @@ impl Flown {
     /// What of it he meets, his eye where it is.
     pub(crate) fn feet_by(&self) -> [f64; 3] {
         let [x, y, z] = self.eye_there();
-        self.walking.feet().unwrap_or([x, y - EYES, z])
+        self.walking.feet().unwrap_or([x, y - self.walking.eyes(), z])
     }
     /// The one he is in, on foot or sat; for his light.
     pub(crate) fn aboard_what(&self) -> Option<ShipId> {

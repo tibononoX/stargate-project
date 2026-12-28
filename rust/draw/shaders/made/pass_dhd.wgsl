@@ -4,6 +4,7 @@
 var<private> v_at: vec3f;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   if (dh.u_cast > 0.5) {
     var k: f32 = dh.u_shadow.w * (1.0 - smoothstep(1.6, 3.4, length(v_at + UP * 0.820)));
     k *= 1.0 - dh.u_ring.z * ring_dhd(v_at * dh.u_world + fr.u_stands, vec4f(dh.u_sun * dh.u_world, 0.005), dh.u_ring.xy);

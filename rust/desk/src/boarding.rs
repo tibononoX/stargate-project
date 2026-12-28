@@ -5,13 +5,15 @@ mod roomed;
 
 use forms::jumper::solid::Floor;
 use forms::jumper::told::{Look, Parked};
-use sim::aboard::lamps::InCabin;
+use sim::aboard::groups::{Lit, Set};
+use sim::aboard::lamps::{InCabin, flown_on};
 use sim::aboard::used::ShipPart;
 use sim::aboard::{REACH, Spot};
 use sim::craft::Craft;
 use sim::foot::Solid;
 use sim::seated::{Seat, Stood};
 use sim::ship::{Body, V3, Way, matrix_of};
+use sim::used::{Entry, Event};
 
 /// Sitting down: so far set into it (0 to 1), how he stood, where, which place; his eyes in its own frame once he is set down (today's
 /// `sitting.eye`): the view from the seat is from them.
@@ -22,13 +24,16 @@ pub struct Sitting {
     pub place: usize,
     pub eye: Option<[f64; 3]>,
 }
-/// Who is by it or in it: where one's feet are on the chart (none: no number), whether one sits where it is flown from.
+/// Who is by it or in it: where one's feet are on the chart (none: no number), whether one sits where it is flown from; what its player has set of it.
 pub struct Who {
     pub feet: V3,
     pub flies: bool,
+    pub set: Set,
+    /// The air outside it; none: under water.
+    pub out: Option<sim::airs::Gas>,
 }
 impl Who {
-    pub const NOBODY: Who = Who { feet: [f64::NAN; 3], flies: false };
+    pub const NOBODY: Who = Who { feet: [f64::NAN; 3], flies: false, set: Set::FIRST, out: None };
 }
 /// Where a ship stands, one's eyes and the way they look.
 pub type Looks = (Parked, V3, V3);
@@ -42,8 +47,15 @@ pub trait Inside: Send {
     fn beat(&mut self, b: &Body, who: &Who, ground: &mut dyn FnMut(f64, f64) -> f64, dt: f64);
     /// How far its hatch and its door are on their way, 0 to 1, each with where it goes.
     fn goes(&self) -> [[f64; 2]; 2];
+    fn hood_goes(&self) -> [f64; 2] {
+        [0.0; 2]
+    }
     /// What of it is heard: how fast its ramp goes, how far down it is; its lamps asked for lit, overhead aft and fore, at its sides, its dashboard's.
     fn sounds(&self) -> (Way, [bool; 4]) {
+        Default::default()
+    }
+    /// More of it: its landing gear, with what slides aside with it; its other door.
+    fn others_heard(&self) -> [Way; 2] {
         Default::default()
     }
     /// What of it one looks at, within `reach` m of one's eyes, and how far from them.
@@ -56,10 +68,17 @@ pub trait Inside: Send {
     /// Its hatch asked the other way: open off the ground, only the second time (`waits` after the first); its door.
     fn ramp(&mut self, b: &Body);
     fn door(&mut self);
+    /// The hood over what it is started by, where it has one, sent the other way.
+    fn hood(&mut self) {}
+    /// Its landing gear, where it has one that goes in: sent the other way, or `warns` of why not; how far out it is and where it goes.
+    fn gear(&mut self) {}
+    fn gear_goes(&self) -> Option<[f64; 2]> {
+        None
+    }
     fn waits(&self) -> bool;
     /// What it says meanwhile: in the air, where there is none, and what asking again does.
     fn confirms(&self) -> [&'static str; 3];
-    /// What keeps its hatch from opening, just asked for it.
+    /// What keeps its hatch from opening, or its landing gear where it is, just asked for it.
     fn warns(&self) -> Option<&'static str> {
         None
     }
@@ -70,12 +89,12 @@ pub trait Inside: Send {
     fn shuts(&mut self) {}
     /// What the use key would do to a part of it, by where it was last sent (ticket 94).
     fn says(&self, part: ShipPart) -> &'static str;
-    /// How it is shown now.
+    /// How it is shown now, but for its lamps.
     fn look(&self, b: &Body) -> Look;
-    /// Its lamps as they are about to be, those asked for lit: those overhead ([cockpit, aft]), its panels ([sides, dash]).
-    fn soon(&self) -> ([f64; 2], [f64; 2]);
-    /// What an eye there takes in it, its lamps' `power` and its panels as they are dimmed, so far flown.
-    fn seen(&self, p: &Parked, power: [f64; 2], eye: V3, panels: f64, flown: f64) -> InCabin;
+    /// How lit each group of its lights is (`craft::Plan::groups`), whatever its player has them at: now, and those asked for lit.
+    fn lamps(&self) -> [Lit; 2];
+    /// What an eye there takes in it, its lights as they are dimmed, so far flown.
+    fn seen(&self, p: &Parked, lit: &Lit, eye: V3, flown: f64) -> InCabin;
     /// What of its floors one walks on, in its own frame.
     fn floors(&self) -> &[Floor];
     /// What of it one stands on and bumps into round his feet (`reach` m; none: as far as he may go in a beat), added to those lists: its floors only where it is square to the chart, ...
@@ -115,9 +134,19 @@ impl ShipMet<'_> {
         self.inside.room(&self.ground.parked, from, way, far)
     }
 }
+/// What the use key asks that is not the ship's inside's own to do: to sit in one of its places (its number); its engine started, or stopped.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Asks {
+    Sits(usize),
+    Starts,
+}
 pub struct Boarding {
     pub inside: Box<dyn Inside>,
     pub sitting: Option<Sitting>,
+    /// How far its cockpit's lamps are down for the view out: all the way once it is off the ground, whatever its mode (the owner, 2026-12-28: "Dim them"), unless its player has them stay.
+    pub flown: f64,
+    /// Its rooms' air.
+    pub airs: sim::airs::Held,
     ground: ShipGround,
 }
 /// Where it stands, as what one walks on in it reckons: the foot of its own frame, turned as it is.
@@ -179,7 +208,13 @@ impl Boarding {
     /// As it is parked, what one walks on in it made already.
     pub fn with(inside: Box<dyn Inside>) -> Boarding {
         let ground = ShipGround { solids: Vec::new(), blocks: Vec::new(), parked: Parked { at: [0.0; 3], turn: [0.0; 9] }, feet: [0.0; 3] };
-        Boarding { inside, sitting: None, ground }
+        Boarding { inside, sitting: None, flown: 0.0, airs: Default::default(), ground }
+    }
+    /// What is in it, and its cockpit's lamps, `dt` s on.
+    pub fn beats(&mut self, b: &Body, who: &Who, ground: &mut dyn FnMut(f64, f64) -> f64, dt: f64) {
+        self.inside.beat(b, who, ground, dt);
+        self.airs_on(who, dt);
+        self.flown = flown_on(self.flown, who.set.dims && (!b.touching || b.on && b.flies), dt);
     }
     /// What one walks on near his feet, it standing so (`parked`: as it is; for who is aboard, as he is reckoned), its floors only where that is square
     /// to the chart.
@@ -191,14 +226,16 @@ impl Boarding {
         (g.parked, g.feet) = (parked, feet);
         ShipMet { ground: &self.ground, inside: &*self.inside }
     }
-    /// What the use key would do to what one looks at, as the key hints say it. None: nothing there.
-    pub fn use_says(&self, looks: Looks) -> Option<&'static str> {
-        self.looked(looks, REACH).map(|(part, _)| self.says(part))
+    /// What of it is there to be used, one looking so: its part looked at, within reach.
+    pub fn to_use(&self, looks: Looks) -> Option<Entry> {
+        self.looked(looks, REACH).map(|(part, off)| Entry { event: Event::Ship(part), says: Some(self.says(part)), off: Some(off) })
     }
-    /// What the use key does to what one looks at: a place sat in (its number), else the hatch or the door sent the other way; none: nothing there.
-    pub fn used(&mut self, b: &Body, looks: Looks) -> Option<usize> {
-        match self.looked(looks, REACH)?.0 {
-            ShipPart::Place(k) => return Some(k),
+    /// A part of it used: what is left to do of it (`Asks`), else the hatch, the door or the hood sent the other way.
+    pub fn uses(&mut self, part: ShipPart, b: &Body) -> Option<Asks> {
+        match part {
+            ShipPart::Place(k) => return Some(Asks::Sits(k)),
+            ShipPart::Starter => return Some(Asks::Starts),
+            ShipPart::Hood => self.hood(),
             ShipPart::Ramp => self.ramp(b),
             ShipPart::Door => self.door(),
         }
@@ -209,8 +246,37 @@ impl Boarding {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sim::aboard::groups::{GROUPS, Held};
     use sim::craft::ALL;
 
+    /// A ship with rooms of its own is dark until it is powered, from its pilot's seat or by its engine started; its lamps come up with that and go out some seconds after it (the owner,
+    /// 2026-12-28); its hood lets the green ball's light out.
+    #[test]
+    fn rooms_are_lit_by_their_ship_s_power_alone() {
+        for craft in ALL.into_iter().filter(|c| c.rooms().is_some()) {
+            let (mut g, mut b) = (Boarding::from(craft), Body::parked_as(craft, [0.0, 10.0, 0.0], 0.0));
+            let on = |g: &mut Boarding, b: &Body, flies: bool, s: f64| (0..(s * 120.0) as usize).for_each(|_| g.beat(b, &Who { flies, ..Who::NOBODY }, &mut |_, _| 0.0, 1.0 / 120.0));
+            let all = |l: f64| [l; GROUPS];
+            on(&mut g, &b, false, 1.0);
+            assert_eq!(g.lamps(), [all(0.0); 2], "nobody in it");
+            on(&mut g, &b, true, 0.5);
+            let [now, soon] = g.lamps();
+            assert!(now[0] > 0.0 && now[0] < soon[0], "on their way up");
+            on(&mut g, &b, true, 2.0);
+            assert_eq!(g.lamps(), [soon; 2], "its pilot sat");
+            on(&mut g, &b, false, 7.0);
+            assert_eq!(g.lamps(), [all(0.0); 2], "left");
+            b.on = true;
+            on(&mut g, &b, false, 9.0);
+            assert_eq!((g.lamps(), g.look(&b).hood), ([soon; 2], 0.0), "its engine on, its hood shut");
+            let off = Who { flies: true, set: Set { power: Held::Off, ..Set::FIRST }, ..Who::NOBODY };
+            (0..240).for_each(|_| g.beat(&b, &off, &mut |_, _| 0.0, 1.0 / 120.0));
+            assert_eq!(g.lamps(), [all(0.0); 2], "held off by its player");
+            g.hood();
+            on(&mut g, &b, false, 2.0);
+            assert_eq!(g.look(&b).hood, 1.0, "its hood open");
+        }
+    }
     /// Every ship's hatch, off the ground, opens only as it is asked for twice within four seconds, warned of meanwhile; it shuts at once, and on the ground opens at once (the owner,
     /// 2026-12-25).
     #[test]
@@ -239,6 +305,28 @@ mod tests {
             assert!(!g.waits(), "landed, it waits for nothing");
         }
     }
+    /// In every ship its cockpit's lamps go down as it leaves the ground, hovering as in flight, not at once, and come up again once it is set down, its engine on or off.
+    #[test]
+    fn a_cockpit_s_lamps_go_down_off_the_ground() {
+        for craft in ALL {
+            let (mut g, mut b) = (Boarding::from(craft), Body::parked_as(craft, [0.0, 10.0, 0.0], 0.0));
+            let on = |g: &mut Boarding, b: &Body, s: f64| (0..(s * 120.0) as usize).for_each(|_| g.beats(b, &Who { flies: true, ..Who::NOBODY }, &mut |_, _| 0.0, 1.0 / 120.0));
+            b.on = true;
+            on(&mut g, &b, 3.0);
+            assert_eq!(g.flown, 0.0, "parked, its engine on");
+            b.touching = false;
+            on(&mut g, &b, 0.5);
+            assert!(g.flown > 0.2 && g.flown < 0.5, "on their way: {}", g.flown);
+            on(&mut g, &b, 1.5);
+            assert_eq!(g.flown, 1.0, "hovering");
+            (b.flies, b.touching) = (true, true);
+            on(&mut g, &b, 1.0);
+            assert_eq!(g.flown, 1.0, "in flight mode");
+            b.flies = false;
+            on(&mut g, &b, 2.0);
+            assert_eq!(g.flown, 0.0, "set down");
+        }
+    }
     /// The Tel'tak's hatch and its wings share a place: with these out it stays shut, and says why; with it open these wait, and it shuts for them.
     #[test]
     fn a_hatch_and_wings_wait_for_each_other() {
@@ -256,5 +344,55 @@ mod tests {
         assert!(!g.clears_pods());
         on(&mut g, &b, 6.0);
         assert!(g.clears_pods());
+    }
+    /// The Tel'tak's landing gear: out as it stands, whatever is asked; hovering, where its player has it, its hatch opening once it is out and shut before it goes in; in as it flies, out again by
+    /// itself as it hovers after; out by itself near the ground, or coming down on it. The jumper has none.
+    #[test]
+    fn its_landing_gear_is_out_where_it_has_to_be() {
+        let stood = Body::parked_as(Craft::Teltak, [0.0, 10.0, 0.0], 0.0);
+        let (mut g, mut b) = (Boarding::from(Craft::Teltak), stood);
+        // (The ground 40 m under it, or so high.)
+        let on = |g: &mut Boarding, b: &Body, ground: f64, s: f64| (0..(s * 120.0) as usize).for_each(|_| g.beat(b, &Who::NOBODY, &mut |_, _| ground, 1.0 / 120.0));
+        let lowest = stood.height_over(&|_, _| 0.0);
+        let at = |g: &Boarding| g.gear_goes().expect("it has one");
+        assert_eq!(at(&g), [1.0, 1.0]);
+        g.gear();
+        on(&mut g, &b, lowest, 1.0);
+        assert!(at(&g) == [1.0, 1.0] && g.warns().is_some(), "it stands on it");
+        b.touching = false;
+        on(&mut g, &b, lowest - 40.0, 5.0);
+        assert!(at(&g) == [1.0, 1.0] && g.warns().is_none(), "taken off");
+        g.gear();
+        on(&mut g, &b, lowest - 40.0, 3.0);
+        assert_eq!((at(&g), g.look(&b).gear), ([0.0, 0.0], 0.0), "asked in");
+        (0..2).for_each(|_| g.ramp(&b));
+        on(&mut g, &b, lowest - 40.0, 1.0);
+        assert!(at(&g)[1] == 1.0 && g.goes()[0] == [0.0, 1.0], "its hatch asked for: that first");
+        on(&mut g, &b, lowest - 40.0, 6.0);
+        assert_eq!(g.goes()[0], [1.0, 1.0]);
+        g.gear();
+        on(&mut g, &b, lowest - 40.0, 1.0);
+        assert!(at(&g)[0] == 1.0 && g.goes()[0][0] < 1.0, "asked in: its hatch first");
+        on(&mut g, &b, lowest - 40.0, 6.0);
+        assert_eq!((at(&g)[0], g.goes()[0][0]), (0.0, 0.0));
+        on(&mut g, &b, lowest - 0.5, 0.1);
+        assert_eq!(at(&g)[1], 1.0, "near the ground");
+        on(&mut g, &b, lowest - 40.0, 4.0);
+        assert_eq!(at(&g), [1.0, 1.0], "and it stays out");
+        g.gear();
+        on(&mut g, &b, lowest - 40.0, 3.0);
+        b.v[1] = -5.0;
+        on(&mut g, &b, lowest - 40.0, 0.1);
+        assert_eq!(at(&g)[1], 0.0, "coming down from high");
+        on(&mut g, &b, lowest - 15.0, 0.1);
+        assert_eq!(at(&g)[1], 1.0, "coming down on it");
+        (b.v[1], b.flies) = (0.0, true);
+        on(&mut g, &b, lowest - 40.0, 3.0);
+        g.gear();
+        assert!(at(&g) == [0.0, 0.0] && g.warns().is_some(), "in flight");
+        b.flies = false;
+        on(&mut g, &b, lowest - 40.0, 3.0);
+        assert_eq!(at(&g), [1.0, 1.0], "hovering again");
+        assert!(Boarding::from(Craft::Jumper).gear_goes().is_none());
     }
 }

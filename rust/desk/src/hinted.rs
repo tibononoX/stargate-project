@@ -2,7 +2,7 @@
 //! Few, and of the moment (the owner, 2026-12-25: "declutter the hints at the bottom right and make them more contextual"): what the moment calls for stays;
 //! what works at any time is told for a few seconds as one comes to where it does, then goes.
 use sim::binds::{
-    AVOIDS, DISPLAY_BACK, DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, HUD_OUTSIDE, LEAVE, LOOK, MODE, ORBIT, PRECISION, Press, RAMP,
+    AVOIDS, DISPLAY_BACK, DISPLAY_DO, DISPLAY_DOWN, DISPLAY_LEFT, DISPLAY_RIGHT, DISPLAY_UP, DISPLAYS, ENGINE, GEAR, HUD_OUTSIDE, LEAVE, LOOK, MODE, ORBIT, PRECISION, Press, RAMP,
     TAB_LEFT, TAB_RIGHT, ZOOM_IN, ZOOM_OUT,
 };
 use ui::help::Verb;
@@ -21,6 +21,8 @@ pub struct Hinted {
     /// Off the ground; in flight mode.
     air: bool,
     flies: bool,
+    /// Its landing gear, where it has one that goes in: whether it is out.
+    gear: Option<bool>,
     /// In space: out of flight mode it goes to orbit mode.
     space: bool,
     /// Its throttle gentler there.
@@ -39,6 +41,8 @@ pub struct Hinted {
     pad: bool,
     /// Free view turned on by its button.
     cam: bool,
+    /// Its ship's power is held off: nothing of its HUD is lit.
+    dark: bool,
     /// One has just come to where one is (`Fresh`).
     new: bool,
 }
@@ -71,6 +75,7 @@ impl Hinted {
             engine: ship.is_some_and(|s| s.on),
             air: ship.is_some_and(|s| !s.touching),
             flies: ship.is_some_and(|s| s.flies),
+            gear: f.boarding.as_ref().and_then(|b| b.gear_goes()).map(|g| g[1] > 0.5),
             space: f.ship.as_ref().is_some_and(|s| s.mode().out()),
             fine: f.hud.precise,
             free: f.hud.avoids.loose(),
@@ -80,7 +85,8 @@ impl Hinted {
             uses: f.use_says(),
             waits: f.boarding.as_ref().filter(|b| b.waits()).map(|b| b.confirms()[2]),
             pad: f.controls.by_pad,
-            cam: f.controls.cam,
+            cam: f.controls.cam || f.controls.look.on,
+            dark: f.powered_off() && !f.hud.up,
             new: true,
         }
     }
@@ -88,7 +94,7 @@ impl Hinted {
     /// in the air; its ramp asking again, that alone; what is wrong, the key that tells of it; as one comes there, its mode, the displays, the view. A display out,
     /// what does the thing in hand and puts it away; as it comes, its other keys too.
     pub fn said(self, c: &ui::controls::Controls) -> Vec<(Verb, String, &'static str)> {
-        let Hinted { seated, pilots, engine, air, flies, space, fine, free: loose, hud, outside, uses, waits, pad, cam, new, .. } = self;
+        let Hinted { seated, pilots, engine, air, flies, gear, space, fine, free: loose, hud, outside, uses, waits, pad, cam, dark, new, .. } = self;
         // (A key before a controller's button, or its X would be taken for the key X; on a controller the button first, the key where it has none.)
         let first = |p: &Press| if pad { matches!(p, Press::Button(None, _) | Press::Axis(None, ..)) } else { matches!(p, Press::Key(_)) };
         let key = |p: &[Press]| p.iter().find(|p| first(p)).or(p.first()).map(name);
@@ -113,6 +119,7 @@ impl Hinted {
                     With::DoHeld => (Verb::Hold, key(&b[DISPLAY_DO])),
                     // (On a controller, the button that goes back.)
                     With::Key if pad && does == "Put away" => (Verb::Press, key(&b[DISPLAY_BACK])),
+                    With::Back => (Verb::Press, key(&b[DISPLAY_BACK])),
                     With::Key => (Verb::Press, key(&b[DISPLAYS])),
                     With::Held => (Verb::Hold, key(&b[DISPLAYS])),
                     With::LetGo => (Verb::LetGo, key(&b[DISPLAYS])),
@@ -140,18 +147,16 @@ impl Hinted {
             if let Some(says) = waits.filter(|_| pilots) {
                 return key(&b[RAMP]).map(|k| (Verb::Press, k, says)).into_iter().collect();
             }
-            // (A controller's button for it, a click on, a click off, from the seat too; a key, held.)
+            // (A controller's button for it, a click on, a click off, from the seat too; a key, held, or tapped on: then how to go back.)
             let free = &b[if outside.is_some() { ORBIT } else { LOOK }];
             let clicks = cam || pad && free.iter().any(|p| matches!(p, Press::Button(None, _)));
-            let round = if clicks {
-                Some((Verb::Press, key(free), if cam { "Back to flying" } else { "Look round" }))
-            } else {
-                outside.map(|_| (Verb::Hold, key(free), "Look round the jumper"))
-            };
+            let round =
+                if clicks { Some((Verb::Press, key(free), if cam { "Back to flying" } else { "Look round" })) } else { outside.map(|_| (Verb::Hold, key(free), "Look round")) };
             // (Something is wrong: their key tells of it, and is not held for the ring then.)
             let held = all.iter().find(|(w, _)| matches!(w, With::Held));
             let wrong = all.iter().find(|(w, _)| held.is_none() && matches!(w, With::Key));
             let stays = [
+                (pilots && dark).then(|| (Verb::Press, key(&b[DISPLAYS]), "Power on")),
                 (!air || !pilots).then(|| (Verb::Hold, key(&b[LEAVE]), "Leave the seat")),
                 (pilots && !(air && engine)).then(|| (Verb::Press, key(&b[ENGINE]), engine_does(engine))),
                 wrong.filter(|_| pilots).map(|h| shown(*h)),
@@ -170,11 +175,13 @@ impl Hinted {
                 )
             });
             let view = Some((Verb::Press, own(1), "Change the view"));
+            let gear = gear.filter(|_| air).map(|out| (Verb::Press, key(&b[GEAR]), if out { "Landing gear in" } else { "Landing gear out" }));
             let comes = match outside {
                 Some(on) => [round.filter(|_| !cam), Some((Verb::Press, key(&b[HUD_OUTSIDE]), if on { "HUD off" } else { "HUD on" })), view, None],
                 None if flies && space => [mode, Some((Verb::Press, key(&b[PRECISION]), if fine { "Precision off" } else { "Precision" })), held.map(|h| shown(*h)), view],
                 None if flies => [view, mode, held.map(|h| shown(*h)), None],
-                None => [mode, held.map(|h| shown(*h)), cursor, view],
+                // (Where its landing gear goes in, its key in place of the cursor's, that the displays tell too.)
+                None => [mode, held.map(|h| shown(*h)), gear.or(cursor), view],
             };
             let comes = comes.into_iter().filter(|_| pilots && new);
             stays.into_iter().chain(comes).flatten().filter_map(|(v, k, d)| Some((v, k?, d))).take(MOST[0]).collect()

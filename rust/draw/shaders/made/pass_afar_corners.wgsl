@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: afar, bound, carries, made/afar, made/blocks, made/flora, relief, shaped
+//! uses: afar, bound, carries, made/afar, made/blocks, made/flora, relief, shaped, wood_ends
 
 fn main_() {
   let kind: i32 = i32(a_which + 0.5);
@@ -19,9 +19,9 @@ fn main_() {
   let up: vec3f = cross(toward, right);
   let off: f32 = length(fr.u_eyeAt - centre);
   let big_: f32 = size * seenBig(sphere.w);
-  // Its share of the dither: as its middle level gives way, by its size on the screen; as its block came; gone where trees end, each a little its own.
+  // Its share of the dither: as its middle level gives way, by its size on the screen; as its block came; gone by degrees as the ground is painted in its stead.
   var k: f32 = pictured_(off * fa.u_zoom / big_, fa.u_models);
-  k *= 1.0 - clamp((off / fa.u_reach - 0.84 - 0.12 * own.z) / 0.04, 0.0, 1.0);
+  k *= 1.0 - treeEnds_(off, fa.u_reach, own.yz);
   // (And how far it has given way to a dot: from there on, the other pixels.)
   var gone: f32 = clamp((off * fa.u_zoom / big_ - 400.0) / 80.0, 0.0, 1.0);
   if (fa.u_toSun > 0.5) {

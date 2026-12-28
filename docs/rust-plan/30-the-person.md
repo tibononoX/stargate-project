@@ -1,6 +1,6 @@
 # 30. The person made anew
 
-Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a high-intensity research to have a plan to overhaul our character / Researches on best practices for movements, animations, 3d model, ergonomy and UX as well as some basic interactions, inventory, item bar etc / Should be modular to expand on it later on / Should we make our 3d human ourselves or should we find some online for free, and dress them up as we need?" Researched the same day by Doc - High Intensity. **Agreed by the owner on 2026-12-28, its six choices answered, and only registered: "Only register it for now". Nothing starts, no download and no session, before they say so.** Nothing was built, timed, downloaded or looked at in the game for it.
+Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a high-intensity research to have a plan to overhaul our character / Researches on best practices for movements, animations, 3d model, ergonomy and UX as well as some basic interactions, inventory, item bar etc / Should be modular to expand on it later on / Should we make our 3d human ourselves or should we find some online for free, and dress them up as we need?" Researched the same day by Doc - High Intensity. **Agreed by the owner on 2026-12-28, its six choices answered; begun the same day, on their word** ("Have a session start working on the persson made anew plan"; "A dedicated session"), by Game - Person. No download before their yes to it; PE1 ends with them looking. The research itself built, timed, downloaded and looked at nothing.
 
 | Part | What it holds |
 |---|---|
@@ -30,9 +30,9 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a 
 
 | | Step | For | Hours | Waits on |
 |---|---|---|---|---|
-| PE0 | **Measured; the woman chosen** | Play | 4 to 6 | Nothing |
-| PF | **The frame**: moves, things to use, things carried, what lies over the walk, each a list with its door | Play | 10 to 15 | PE0 |
-| PE1 | **The new body**, in plain tones | Play | 16 to 24 | Its download |
+| PE0 | **Measured; the woman chosen**: **Done**, 2026-12-28 | Play | 4 to 6 | Nothing |
+| PF | **The frame**: moves, things to use, things carried, what lies over the walk, each a list with its door: **Done**, 2026-12-28 | Play | 10 to 15 | PE0 |
+| PE1 | **The new body**, in today's uniform: **Done**, the ones played since 2026-12-28 ("Yes, use them") | Play | 16 to 24 | PF |
 | PE2 | **Dressed in parts**, today's uniform | Play | 14 to 22 | PE1 |
 | PE3 | **His body through his eyes**; sidesteps | Play | 12 to 18 | PE1 |
 | PE5 | **The moves that lack** | Play | 18 to 27 | PF; the recordings' download |
@@ -53,5 +53,5 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a 
 2. His own body seen through his eyes. **Yes, with no setting to turn it off.**
 3. May a world hurt him. **Not now**: "full player damage/survival will be a thing for later". PE8 and PE9 leave this plan.
 4. A kit and a bar of six, no bag; binoculars, a camera, the way back to the gate. **Yes**; and the camera may scan plants and the like, or be a scanner outright: "we'll have to dig into that", before PE7.
-5. A session for the person. **Yes, one of its own**, once the owner says to begin.
+5. A session for the person. **Yes, one of its own**: Game - Person, since 2026-12-28.
 6. A creator for players: the first one (PC1), then the face by its parts and the way of walking decided after playing it; not Starfield's depth. **Agreed.**

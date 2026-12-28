@@ -22,6 +22,10 @@ pub struct Person {
     corners: Option<wgpu::Buffer>,
     triangles: Option<wgpu::Buffer>,
     count: u32,
+    /// Whose they are, by a number of the giver's own.
+    whose: u8,
+    /// So many more of him drawn where he is, in the view and in his shadow: what several people would cost the card, for a measure alone.
+    pub more: u32,
     /// Whether he is here this frame, and in the view.
     here: bool,
     /// The eye his bones are told from, on the chart.
@@ -34,7 +38,7 @@ impl Person {
     /// As another scene has him on the card (`carried.rs`).
     pub(crate) fn hands(&mut self, from: &Person) {
         if from.corners.is_some() {
-            (self.corners, self.triangles, self.count, self.cast) = (from.corners.clone(), from.triangles.clone(), from.count, None);
+            (self.corners, self.triangles, self.count, self.whose, self.cast) = (from.corners.clone(), from.triangles.clone(), from.count, from.whose, None);
         }
     }
     pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>) {
@@ -47,22 +51,24 @@ impl Person {
         let (Some(corners), Some(triangles)) = (&self.corners, &self.triangles) else { return };
         p.set_vertex_buffer(0, corners.slice(..));
         p.set_index_buffer(triangles.slice(..), wgpu::IndexFormat::Uint16);
-        p.draw_indexed(0..self.count, 0, 0..1);
+        p.draw_indexed(0..self.count, 0, 0..1 + self.more);
     }
 }
 
 impl crate::scene::Scene {
-    /// His model given: its corners (36 bytes each: forms::person::model `BUFFER`) and its triangles; from then on his programs have their block.
-    pub fn person_put(&mut self, device: &wgpu::Device, corners: &[u8], triangles: &[u16]) -> Result<(), String> {
+    /// His model given: whose it is, its corners (36 bytes each: forms::person::model `BUFFER`) and its triangles; from then on his programs have their block.
+    pub fn person_put(&mut self, device: &wgpu::Device, whose: u8, corners: &[u8], triangles: &[u16]) -> Result<(), String> {
         let buffer = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
         let mut even = triangles.to_vec();
         even.resize(triangles.len().next_multiple_of(2), 0);
         self.person.corners = Some(buffer("his corners", corners, wgpu::BufferUsages::VERTEX));
         self.person.triangles = Some(buffer("his triangles", bytemuck::cast_slice(&even), wgpu::BufferUsages::INDEX));
-        self.person.count = triangles.len() as u32;
+        (self.person.count, self.person.whose) = (triangles.len() as u32, whose);
         let d = wgpu::BufferDescriptor { label: Some(BLOCK), size: size_of::<made::Person>() as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false };
-        self.data.buffers.insert(BLOCK.into(), device.create_buffer(&d));
-        self.data.bytes += d.size;
+        // (Another's in its place: the block is as large.)
+        if self.data.buffers.insert(BLOCK.into(), device.create_buffer(&d)).is_none() {
+            self.data.bytes += d.size;
+        }
         // (In the jumper he is lit as it is within: its block, there before there is one.)
         self.ship_block(device);
         self.person.cast = None;
@@ -71,6 +77,10 @@ impl crate::scene::Scene {
     /// Whether his model is, in the numbers the scene has now.
     pub fn person_has(&self) -> bool {
         self.person.corners.is_some() && self.data.buffers.contains_key(BLOCK)
+    }
+    /// Whether it is that one's.
+    pub fn person_is(&self, whose: u8) -> bool {
+        self.person_has() && self.person.whose == whose
     }
     /// This frame: what he is told (none: he is not here), the eye his bones are told from, and whether the view sees him (else he still casts his shadow).
     pub fn person_told(&mut self, queue: &wgpu::Queue, now: Option<(&made::Person, [f64; 3])>, seen: bool) {

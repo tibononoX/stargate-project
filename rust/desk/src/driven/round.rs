@@ -3,7 +3,7 @@
 use forms::jumper::told::into_ship;
 use sim::aboard::{REACH, ShipPart};
 use sim::craft::{ALL, Craft};
-use sim::dhd_use::{Book, Eye, Near, Size, Spot, What, dhd_hint, idle, part_on, way_at};
+use sim::dhd_use::{Book, Spot, What, dhd_hint, idle};
 use sim::seated::{flies_from, pilot_of};
 
 use super::by_gate::aside;
@@ -148,6 +148,13 @@ fn ship(f: &Flown, craft: Craft) -> Vec<State> {
     let ways = if craft.rooms().is_some() { ["shut", "shutting", "opening", "open"] } else { ["up", "going up", "going down", "down"] };
     let engine = if b.on { "on" } else { "off" };
     let mut all = vec![(named(craft, ShipPart::Ramp), going(ramp, ways)), (named(craft, ShipPart::Door), going(door, ["shut", "shutting", "opening", "open"])), (format!("{own}engine"), engine.into())];
+    if craft.rooms().is_some_and(|r| r.start.is_some()) {
+        all.push((named(craft, ShipPart::Hood), going(boarding.hood_goes(), ["shut", "shutting", "opening", "open"])));
+    }
+    if let Some(gear) = boarding.gear_goes() {
+        all.push((format!("{own}landing gear"), going(gear, ["in", "going in", "coming out", "out"])));
+    }
+    all.push((format!("{own}air"), boarding.airs_said()));
     if b.on {
         let its = if craft == ALL[0] { "its ".into() } else { own };
         all.push((format!("{its}mode"), if b.flies { "flight" } else if p.flying.orbits { "orbit" } else { "hover" }.into()));
@@ -201,6 +208,9 @@ pub fn named(craft: Craft, part: ShipPart) -> String {
         ShipPart::Ramp => door(0),
         ShipPart::Door => door(1),
         ShipPart::Place(k) => seat(craft, k),
+        ShipPart::Hood | ShipPart::Starter => {
+            whose(craft) + craft.rooms().and_then(|r| r.start).map_or("hood", |s| if part == ShipPart::Hood { s.hood.name } else { s.name })
+        }
     }
 }
 /// What the key does to a part of the ship at hand within reach.
@@ -210,21 +220,9 @@ fn acts(f: &Flown, part: ShipPart) -> String {
         part => f.boarding.as_ref().map_or("", |b| b.says(part)).to_lowercase(),
     }
 }
-/// What of the DHD is in the middle of his view, one within its reach (none of it: none); none: he is not.
-pub(super) fn aimed(f: &Flown) -> Option<Option<Spot>> {
-    let g = f.gated.as_ref().filter(|_| f.over.under.chart.at_gate)?;
-    let (dhd, high, [x, y, z]) = (g.dhd.as_ref()?, g.dhd_high?, f.walking.feet()?);
-    let place = forms::dhd::told::place_at(high);
-    let _reached = forms::dhd::place::at_dhd(&place, [x, y - high, z]).then_some(Near::Reach)?;
-    // (As it is read: the middle of the view it is drawn from.)
-    let at = f.eye_on_foot().unwrap_or(f.at);
-    let [ex, ez] = f.over.under.chart.flat(at.up, f.over.radius());
-    let eye = Eye { x: ex, y: at.y, z: ez, pitch: at.pitch, yaw: at.yaw, level: 0.5, roll: at.roll };
-    Some(part_on([eye.x, eye.y, eye.z], way_at(&eye, 1.0, Size { w: 2.0, h: 2.0 }, 1.0, 1.0), &place, &dhd.keys))
-}
 /// What it does at the DHD, one within its reach.
 fn dhd(f: &Flown) -> Option<String> {
-    let aimed = aimed(f)?;
+    let aimed = f.dhd_aimed()?;
     let g = f.gated.as_ref()?;
     let dhd = g.dhd.as_ref()?;
     let free = g.dialled.as_ref().is_none_or(|d| idle(d.machine.gate(d.here).as_ref()));

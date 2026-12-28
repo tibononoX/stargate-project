@@ -161,12 +161,12 @@ mod tests {
         (&["imprint"], include_str!("crossing.rs"), "in_view: self.sight.shows(BALL.0, BALL.1),"),
         (&["person"], include_str!("flown.rs"), "self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3)"),
         (&["ship_early", "ship", "shipGlass", "shipGlow"], include_str!("jumpered.rs"), "self.sight.shows(parked.at, craft.spec().reach).then_some(&eye)"),
-        (&["stones", "sown_early", "sown", "under"], include_str!("lying.rs"), "|| !sight.shows(middle, ball.radius * t.size) {"),
+        (&["stones", "sown_early", "sown", "under"], include_str!("lying.rs"), "if off > far * far || !sight.shows(middle, now.radius * size) "),
         (&["sownFar", "stoneFar"], include_str!("specked.rs"), "h.near && sight.shows_under(h.now(h.middle), h.radius, h.top)"),
         (&["blades"], include_str!("turfed.rs"), "if !grows(patch) || !sight.shows([middle[0] + by[0], f64::from(patch[3]), middle[1] + by[1]], 4.2) {"),
         (&["cards"], include_str!("meadowed.rs"), "sight.shows([round[0] + by[0], round[1], round[2] + by[1]], round[3])"),
         (&["trees_early", "trees"], include_str!("forest.rs"), "if off > most || !sight.shows(middle, m.radius * SHAPED * t.size) {"),
-        (&["afar", "dots"], include_str!("afield.rs"), "h.spot.near && sight.shows_under(h.spot.now(h.spot.middle), h.spot.radius, h.spot.top)"),
+        (&["afar", "dotted", "dots"], include_str!("afield.rs"), "h.spot.near && sight.shows_under(h.spot.now(h.spot.middle), h.spot.radius, h.spot.top)"),
     ];
     /// The land, which leaves out its own pieces out of the view and past the planet's horizon (`world::pieces`), the sky and how much of its sun's
     /// disc is seen (`sunseen`, one small square where the sun is), another world's land laid in from its own scene, whose land leaves out its own

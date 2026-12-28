@@ -2,7 +2,6 @@
 //! one's. Its two sides are each other's mirror (the owner, 2026-12-27), its walls straight on by the hatch, that is cut in the one to starboard
 //! (the owner, 2026-12-28). Gold walls in two tiers of signs, a ledge between them, a dark coffered ceiling, a dark polished floor. In the pictures' unit as the hull is, but for what is told in m.
 use super::cockpit::cockpit;
-use super::console::AT as CONSOLE;
 use super::cut::holed;
 use super::fit::{Fit, on};
 use super::hatch;
@@ -20,7 +19,7 @@ use base::sums::length;
 pub const FLOOR: f64 = -1.80;
 pub const UP: f64 = -1.632;
 pub const DECK: f64 = 2.16;
-pub const STEP: f64 = 4.38;
+pub const STEP: f64 = 4.56;
 pub const AFT: f64 = -4.5;
 /// How high the pod room's ledge is, where its walls begin to lean: the hatch's shoulders are at that height.
 pub const LEDGE: f64 = -0.51;
@@ -39,7 +38,7 @@ const NARROWS: [f64; 3] = [2.006, 1.977, 1.88];
 type Section = (f64, [P2; 4]);
 const SECTIONS: [Section; 12] = [
     (AFT, HOLD),
-    (bulkhead::AT - bulkhead::HALF, HOLD),
+    (bulkhead::AT - bulkhead::BACK, HOLD),
     (bulkhead::AT + bulkhead::HALF, [[WIDE, FLOOR], [WIDE, LEDGE], [1.80, SOFFIT], [0.0, SOFFIT]]),
     (LOW[0], [[NARROWS[0], FLOOR], [NARROWS[0], LEDGE], [1.72, SOFFIT], [0.0, SOFFIT]]),
     (LOW[1], [[NARROWS[1], FLOOR], [NARROWS[1], LEDGE], [1.28, 0.558], [0.0, CEILING[0]]]),
@@ -53,13 +52,13 @@ const SECTIONS: [Section; 12] = [
 ];
 /// The cockpit's, fore of where its deck begins.
 const COCKPIT: [Section; 4] = [
-    (2.7, [[1.84, UNDER], [1.58, -0.723], [1.08, 0.197], [0.0, 0.657]]),
-    (3.3, [[1.84, UNDER], [1.48, -0.765], [1.00, 0.155], [0.0, 0.715]]),
-    (4.4, [[1.80, UNDER], [1.34, -0.862], [1.0, -0.032], [0.0, 0.298]]),
-    (SEATS, [[1.64, UNDER], [1.13, -0.911], [0.93, -0.101], [0.0, 0.124]]),
+    (2.7, [[1.84, UNDER], [1.58, -0.723], [0.92, 0.197], [0.0, 0.657]]),
+    (3.3, [[1.84, UNDER], [1.48, -0.765], [0.86, 0.155], [0.0, 0.715]]),
+    (4.4, [[1.80, UNDER], [1.34, -0.862], [0.845, -0.032], [0.0, 0.298]]),
+    (SEATS, [[1.64, UNDER], [1.13, -0.911], [0.85, -0.101], [0.0, 0.124]]),
 ];
 /// How far out its floor goes before the step, from where its walls begin to there: the hull is nearer so low, and its walls' foot goes in to it.
-const SKIRT: P2 = [1.74, 1.24];
+const SKIRT: P2 = [1.74, 1.20];
 fn skirt(z: f64) -> f64 {
     SKIRT[0] + (SKIRT[1] - SKIRT[0]) * (z - DECK) / (STEP - DECK)
 }
@@ -70,7 +69,7 @@ pub const SEATS: f64 = 4.95;
 pub const HOLD_LEDGE: f64 = -0.65;
 const HOLD: [P2; 4] = [[HOLD_WIDE, FLOOR], [HOLD_WIDE, HOLD_LEDGE], [1.20, 0.385], [0.0, 0.795]];
 /// No room is shorter than this along the ship, in the unit: what is, between two of those places, is one place's two sections, or the wall's own thickness.
-const SHORT: f64 = 0.12;
+const SHORT: f64 = 0.30;
 /// Its section anywhere along it.
 pub fn section(z: f64) -> [P2; 4] {
     let all = &SECTIONS;
@@ -185,39 +184,36 @@ fn front(f: &Fit) {
         f.piece(&[end(0.0, knee[1]), end(knee[0], knee[1]), end(top[0], top[1]), end(0.0, mid[1])], middle(0.0), (paint::SMOKE, mat::ROOM));
     }
 }
-/// The deck's edge from its middle out, m, by the console's middle: under the console it comes aft as far as that stands. The first of it is on the ship's middle, the last by its wall.
-fn brink() -> [P2; 5] {
-    let straight = (STEP - CONSOLE) * SCALE;
-    [[0.0, -0.58], [0.235, -0.56], [0.26, -0.37], [0.71, straight], [section(STEP)[0][0] * SCALE, straight]]
-}
-/// The cockpit's floor: the pod room's goes on to the console's end, then a step up from wall to wall, of plain stone, a gold edge along its top.
+/// How far out the deck's edge ends, within the console's side: it meets that, and goes nowhere round it (the owner, 2026-12-28: "the console should go down to the floor from the back", "the steps only
+/// meet the console to its side"); how far fore the lower floor goes on between that one's aft faces, on the ship's middle, under it.
+const MEETS: f64 = 0.48;
+const NOTCHED: f64 = 4.80;
+/// The cockpit's floor: the pod room's goes on to the console's aft faces; to either side of that a step up, to the wall, of plain stone, a gold edge along its top.
 fn deck(f: &Fit) {
     let sky = on(0.0, [0.0, 9.0, 4.0]);
     for side in [1.0, -1.0] {
         let at = |x: f64, y: f64, z: f64| on(side, [x, y, z]);
         let by = |z: f64| at(section(z)[0][0], UP, z);
         let stone = (paint::KERB, mat::HEWN);
-        let edge = brink().map(|[x, z]| on(side, [x / SCALE, UP, CONSOLE + z / SCALE]));
-        let [mid, end] = [edge[2][2], edge[3][2]].map(|z| [0.0, edge[0][1], z]);
-        for c in [[mid, edge[0], edge[1], edge[2]], [end, mid, edge[2], edge[3]]] {
-            f.piece(&c, sky, (paint::DECK, mat::DECKED));
-        }
-        let down = |p: V3| [p[0], placed([0.0, FLOOR, 0.0])[1], p[2]];
-        for (k, w) in edge.windows(2).enumerate() {
-            // (By its wall it goes down as the wall's foot does.)
-            let last = k == 3;
-            let low = if last { at(skirt(STEP), FLOOR, STEP) } else { down(w[1]) };
-            f.piece(&[down(w[0]), low, w[1], w[0]], on(side, [if k == 1 { 9.0 } else { 0.3 }, -1.7, 0.0]), stone);
-            f.bar([w[0], w[1]].map(|p| add(p, [0.0, 0.0, 0.03])), [0.10, 0.014], [0.0, 1.0, 0.0], (paint::GILT, mat::GILT));
-        }
+        // (By its wall it goes down as the wall's foot does.)
+        f.piece(&[at(MEETS, FLOOR, STEP), at(skirt(STEP), FLOOR, STEP), at(section(STEP)[0][0], UNDER, STEP), by(STEP), at(MEETS, UP, STEP)], on(side, [0.3, -1.7, 0.0]), stone);
+        // (Let in to a hair of its top: over it by all it is thick, one tripped on it.)
+        f.bar([at(MEETS, UP, STEP), by(STEP)].map(|p| add(p, [0.0, -0.0125, 0.03])), [0.10, 0.014], [0.0, 1.0, 0.0], (paint::GILT, mat::GILT));
+        f.piece(&[at(0.0, FLOOR, STEP), at(MEETS, FLOOR, STEP), at(0.0, FLOOR, NOTCHED)], sky, (paint::DECK, mat::DECKED));
         f.piece(&[at(0.0, FLOOR, DECK), at(0.0, FLOOR, STEP), at(skirt(STEP), FLOOR, STEP), at(skirt(DECK), FLOOR, DECK)], sky, (paint::DECK, mat::DECKED));
-        for [a, b] in [[DECK, 2.7], [2.7, 3.3], [3.3, STEP]] {
+        // (From each place its walls' foot turns at to the next: straight over one, daylight came in between the two.)
+        let turns: Vec<f64> = [DECK].into_iter().chain(COCKPIT.map(|c| c.0).into_iter().filter(|z| *z < STEP)).chain([STEP]).collect();
+        for [a, b] in turns.windows(2).map(|w| [w[0], w[1]]) {
             let wall = |z: f64| at(section(z + 1e-6)[0][0], UNDER, z);
             f.piece(&[at(skirt(a), FLOOR, a), at(skirt(b), FLOOR, b), wall(b), wall(a)], middle(3.0), (paint::SMOKED, mat::SMOKED));
         }
         let [foot, knee, top, _] = section(DECK + 1e-6);
         let out = NARROWS[2];
-        f.piece(&[at(0.0, UP, STEP), by(STEP), by(SEATS), on(side, TOE), on(side, FRONT_FLOOR), at(0.0, UP, FRONT_FLOOR[2])], sky, (paint::DECK, mat::DECKED));
+        f.piece(
+            &[at(0.0, UP, NOTCHED), at(MEETS, UP, STEP), by(STEP), by(SEATS), on(side, TOE), on(side, FRONT_FLOOR), at(0.0, UP, FRONT_FLOOR[2])],
+            sky,
+            (paint::DECK, mat::DECKED),
+        );
         // (From the pod room's wall in to the cockpit's, that is nearer: the canopy's side is behind it.)
         for c in [
             [at(skirt(DECK), FLOOR, DECK), at(out, FLOOR, DECK), at(out, UNDER, DECK), at(foot[0], UNDER, DECK)],
@@ -237,15 +233,39 @@ pub struct Storey {
 pub fn floors() -> [Storey; 2] {
     [Storey { along: [AFT, STEP], high: FLOOR }, Storey { along: [STEP, FRONT_FLOOR[2]], high: UP }]
 }
+/// Where a wall leans in, so far along the ship: across, up; fore of its last section on to the windshield's low corner.
+fn knee(z: f64) -> P2 {
+    let [x, y] = section(z.min(SEATS))[1];
+    let low = pane_in(BEHIND)[2];
+    let t = ((z - SEATS) / (low[2] - SEATS)).max(0.0);
+    [x + (low[0].abs() - x) * t, y + (low[1] - y) * t]
+}
 /// The ledge between a wall's two tiers, from one place along the ship to another: a border of leaves over a rounded rail.
 pub fn ledge(f: &Fit, side: f64, [a, b]: P2) {
     let at = |z: f64, out: f64, up: f64| {
-        let [x, y] = section(z)[1];
+        let [x, y] = knee(z);
         on(side, [x - out, y + up, z])
     };
     let seen = middle((a + b) / 2.0);
     f.piece(&[at(a, 0.015, 0.022), at(b, 0.015, 0.022), at(b, 0.074, 0.0), at(a, 0.074, 0.0)], [seen[0], seen[1] + 9.0, seen[2]], (paint::GILT, mat::GILT));
     f.piece(&[at(a, 0.015, -0.125), at(b, 0.015, -0.125), at(b, 0.074, -0.103), at(a, 0.074, -0.103)], [seen[0], seen[1] - 9.0, seen[2]], (mul(paint::GILT, 0.5), mat::GILT));
+    if b > SEATS {
+        // (Closed where it ends, by the windshield's corner.)
+        f.piece(
+            &[at(b, 0.0, 0.022), at(b, 0.015, 0.022), at(b, 0.074, 0.0), at(b, 0.074, -0.103), at(b, 0.015, -0.125), at(b, 0.0, -0.125)],
+            add(at(b, 0.04, 0.0), [0.0, 0.0, 9.0]),
+            (mul(paint::GILT, 0.8), mat::GILT),
+        );
+    }
     let up = [0.0, 0.103 * SCALE, 0.0];
     f.leafed([at(a, 0.074, -0.103), at(b, 0.074, -0.103)], up, seen);
+}
+/// What glows behind a ledge's lip: a thin strip of rose along it, whose light goes up the wall (the owner, 2026-12-28: "the red gentle light on the walls").
+pub fn glows(f: &Fit, side: f64, [a, b]: P2) {
+    let at = |z: f64, out: f64, up: f64| {
+        let [x, y] = knee(z);
+        on(side, [x - out, y + up, z])
+    };
+    let seen = add(middle((a + b) / 2.0), [0.0, 9.0, 0.0]);
+    f.piece(&[at(a, 0.026, 0.021), at(b, 0.026, 0.021), at(b, 0.046, 0.0135), at(a, 0.046, 0.0135)], seen, (mul(paint::ROSE, 0.55), mat::LIT));
 }

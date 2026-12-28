@@ -50,7 +50,7 @@ pub fn pod(f: &Fit, at: V3) {
         half(f, at, s);
         foot(f, at, s);
         // (What holds it to the trunk.)
-        wedge(f, at, [1.94, 2.20].map(|y| (y, [[s * 0.30 - 0.05, s * 0.30 + 0.05], [FORE - 0.07, FORE + 0.07]])), steel(0.7));
+        wedge(f, at, [1.94, 2.20].map(|y| (y, [[s * 0.28 - 0.045, s * 0.28 + 0.045], [FORE - 0.07, FORE + 0.07]])), steel(0.7));
     }
     back(f, at);
     trunk(f, at);
@@ -106,45 +106,62 @@ fn half(f: &Fit, at: V3, s: f64) {
 /// What a half stands on: upright at its back, flaring out before it; down that slope a ribbed tongue.
 fn foot(f: &Fit, at: V3, s: f64) {
     let across = |out: f64| if s > 0.0 { [WITHIN - 0.01, WITHIN + out] } else { [-WITHIN - out, 0.01 - WITHIN] };
-    wedge(f, at, [(0.0, [across(0.215), [FORE - 0.24, FORE + 0.44]]), (FOOT + 0.02, [across(0.185), [FORE - 0.21, FORE + 0.20]])], steel(0.9));
+    wedge(f, at, [(0.0, [across(0.250), [FORE - 0.24, FORE + 0.44]]), (FOOT + 0.02, [across(0.185), [FORE - 0.21, FORE + 0.20]])], steel(0.9));
     let on = |t: f64| add(at, [s * (WITHIN + 0.10), FOOT * (1.0 - t), FORE + 0.20 + 0.24 * t]);
-    let many = [3, 3, 1, 0][f.level];
+    let many = [4, 4, 1, 0][f.level];
     for k in 0..many {
-        let [a, b] = [0.06, 0.94].map(|t| on(0.04 + 0.82 * (f64::from(k) + t) / f64::from(many)));
-        f.closed([a, b], [0.12 - 0.012 * f64::from(k), 0.045], [0.0, 0.5, 1.0], steel(1.1));
+        let t = f64::from(k) / f64::from(many);
+        let [a, b] = [0.03, 0.97].map(|n| on(0.90 * (t + n / f64::from(many))));
+        f.closed([a, b], [0.165 - 0.095 * t * t, 0.055 - 0.015 * t], [0.0, 0.5, 1.0], steel(1.0));
     }
 }
-/// Where its neck begins and ends on either side: a petal comes out of that edge.
-const NECK: [P2; 2] = [[0.10, 1.52], [0.035, 1.605]];
-/// Its back, that one stands against: two pale faces to a ridge down its middle, in to a neck; three petals out of that, spread under the lamp; gold badges down the ridge.
+/// Its back, that one stands against (the owner's still, 2026-12-28: "Good view of the escape pods too"): how wide it is by half, how high its rounded foot is and where that ends; where its petals begin
+/// to spread, how high their tips are; the ridge down its middle: half how wide, the groove's far side.
+const PALE: [f64; 3] = [0.26, 0.44, 0.57];
+const SPREAD: P2 = [1.50, 2.02];
+const RIDGE: P2 = [0.060, 0.073];
+/// Two pale swelling sides whose heads curl out as petals, a broad flat ridge between them, a groove to either side of it, that spreads to a third; gold badges down it, a long lozenge under those.
 fn back(f: &Fit, at: V3) {
     let seen = add(at, [0.0, 1.2, 9.0]);
-    let pale = |k: f64| (mul(paint::STEEL, k), mat::STEEL);
-    let p = |[x, y]: P2, z: f64| add(at, [x, y, z]);
-    wedge(f, at, [(0.0, [[-0.27, 0.27], [0.02, 0.32]]), (FOOT, [[-0.27, 0.27], [0.02, 0.30]])], steel(0.6));
-    // (Its face falls back from its ridge by one slope, all of it one piece: no seam across it.)
-    let on = |s: f64, [x, y]: P2, out: f64| p([s * x, y], 0.30 - 0.2 * x + out);
-    let outline = [[0.0, FOOT], [0.25, FOOT], [0.26, 1.05], [0.21, 1.33], NECK[0], NECK[1], [0.0, NECK[1][1]]];
+    let pale = |k: f64| (mul(paint::STEEL, k), mat::SATIN);
+    wedge(f, at, [(0.0, [[-0.27, 0.27], [0.02, 0.32]]), (FOOT, [[-0.27, 0.27], [0.02, 0.25]])], steel(0.6));
+    let (rows, across) = ([11, 8, 5, 3][f.level], [4, 3, 2, 1][f.level]);
+    let spread = |y: f64| ((y - SPREAD[0]) / (SPREAD[1] - SPREAD[0])).max(0.0);
+    let deep = |x: f64, y: f64| 0.30 - 0.85 * x * x + 0.085 * spread(y).powi(2);
     for s in [1.0, -1.0] {
-        f.piece(&outline.map(|q| on(s, q, 0.0)), seen, pale(1.15));
-        // (The middle petal, a fold down it, to a tip; one out to the side from the neck's edge, that curls over.)
-        f.piece(&[on(s, [0.0, 1.55], 0.004), on(s, [0.03, 1.575], 0.004), p([s * 0.088, 1.90], 0.335), p([0.0, 1.985], 0.372)], seen, pale(1.55));
-        let many = [6, 4, 2, 1][f.level];
-        let edge = |u: f64| {
-            let ([[wide, low], [thin, high]], curl) = (NECK, 0.095 * u * u);
-            [p([s * (thin + 0.205 * u.powf(1.7)), high + 0.35 * u], 0.302 - 0.2 * thin + curl), p([s * (wide + 0.163 * u.powf(1.3)), low + 0.45 * u], 0.302 - 0.2 * wide + curl)]
+        let p = |x: f64, y: f64, out: f64| add(at, [s * x, y, deep(x, y) + out]);
+        // (From the groove out to its edge, in at its foot; over its neck both go out, its tip slants.)
+        let side = |u: f64, y: f64| {
+            let (t, low) = (spread(y), ((PALE[2] - y) / (PALE[2] - PALE[1])).clamp(0.0, 1.0));
+            let [near, far] = [RIDGE[1] + 0.085 * t.powf(1.7), PALE[0] - 0.13 * low.powf(2.5) + 0.012 * t];
+            p(near + (far - near) * u, y - 0.05 * t * t * u, 0.0)
         };
-        for k in 0..many {
-            let [[a, b], [c, d]] = [k, k + 1].map(|k| edge(f64::from(k) / f64::from(many)));
-            f.piece(&[a, b, d, c], seen, pale(1.4));
+        let up = |k: usize| PALE[1] + (SPREAD[1] - PALE[1]) * (k as f64 / rows as f64).powf(0.9);
+        f.to.rounded(40.0, || {
+            for k in 0..rows {
+                for n in 0..across {
+                    let [a, b] = [n, n + 1].map(|n| n as f64 / across as f64);
+                    f.piece(&[side(a, up(k)), side(b, up(k)), side(b, up(k + 1)), side(a, up(k + 1))], seen, pale(1.15));
+                }
+            }
+        });
+        // (The ridge, a little proud; its head goes in and out again to the middle petal, folded down its middle.)
+        let ridge = [[RIDGE[0], PALE[1] + 0.02], [RIDGE[0], SPREAD[0]], [0.043, 1.62], [0.062, 1.80], [0.088, 1.95]];
+        let on = |[x, y]: P2| p(x, y, 0.012 + 0.03 * spread(y) - 0.25 * x * spread(y));
+        for w in ridge.windows(2) {
+            let [a, b] = [w[0], w[1]];
+            f.piece(&[on([0.0, a[1]]), on(a), on(b), on([0.0, b[1] + if b[1] > 1.9 { 0.035 } else { 0.0 }])], seen, pale(1.35));
+            let out = |[x, y]: P2| p(x + RIDGE[1] - RIDGE[0], y, 0.002);
+            f.piece(&[on(a), out(a), out(b), on(b)], seen, (paint::BLACK, mat::ROOM));
         }
         if f.level > 1 {
             continue;
         }
-        for y in [1.47, 1.22, 0.97] {
-            let badge = [[0.0, 0.085], [0.024, 0.085], [0.044, 0.0], [0.020, 0.0], [0.0, 0.034]];
-            f.piece(&badge.map(|[x, h]| on(s, [x, y + h], 0.012)), seen, (paint::GILT, mat::GILT));
+        let gold = (paint::GILT, mat::SATIN);
+        for y in [1.47, 1.21, 0.95] {
+            f.piece(&[[0.0, 0.102], [0.029, 0.102], [0.053, 0.0], [0.024, 0.0], [0.0, 0.041]].map(|[x, h]| p(x, y + h, 0.020)), seen, gold);
         }
+        f.piece(&[[0.0, 0.875], [0.026, 0.855], [0.053, 0.735], [0.0, 0.49]].map(|[x, y]| p(x, y, 0.020)), seen, gold);
     }
     let lamp = [[-0.055, 0.33], [0.055, 0.33], [0.055, 0.42], [-0.055, 0.42]].map(|[x, z]| add(at, [x, LAMP - 0.02, z]));
     f.board(&lamp, add(at, [0.0, 0.0, 0.4]), (paint::LIT, mat::LIT));

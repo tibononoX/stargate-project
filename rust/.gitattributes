@@ -8,4 +8,5 @@
 *.u16 binary
 *.mp3 binary
 *.bin binary
+*.pack binary
 *.ttf binary

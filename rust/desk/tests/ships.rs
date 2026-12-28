@@ -121,7 +121,8 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
 fn begun_again((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown, &mut draw::scene::Scene), from: &From) {
     // Respawn: the game begun again, on the world it began on, at its hour, on foot, every ship back by its gate, that one too.
     f.later(5.0);
-    (f.torch.lit, f.seated) = (true, true);
+    f.kit.put(sim::kit::Thing::Flashlight, true);
+    f.seated = true;
     f.respawn();
     let mut beats = 0;
     while beats == 0 || f.loading().is_some() {
@@ -131,7 +132,7 @@ fn begun_again((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown
         assert!(beats < 20_000, "begun again within 20,000 beats");
     }
     println!("begun again in {beats} beats");
-    assert!(f.which() == Which::gate(3000) && f.walks && !f.seated && !f.torch.lit && f.ship.is_some());
+    assert!(f.which() == Which::gate(3000) && f.walks && !f.seated && !f.kit.on(sim::kit::Thing::Flashlight) && f.ship.is_some());
     let day = &f.over.place().gate.env.day;
     assert!((f.now() - from.time(day)).abs() < 60_000.0, "its clock where it began: {} for {}", f.now(), from.time(day));
     assert_eq!(ids(f), ["3000-jumper-1", "3000-teltak-1"]);

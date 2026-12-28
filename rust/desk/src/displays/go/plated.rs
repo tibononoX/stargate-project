@@ -3,6 +3,7 @@
 use core::fmt::Write;
 
 use super::super::Told;
+use super::super::deck::rows;
 use super::super::hand::{Hand, Look, P2, Say, mix, soft};
 use super::super::heights::Heights;
 use super::super::plates::{BAR, BLACK, CORAL, CREAM, GOLD, GREEN, IVORY, Plate, RED, WARM, WINE, cut};
@@ -99,11 +100,20 @@ fn one(h: &mut Hand<'_>, s: &State, i: usize, [x0, y0, x1, _]: Box, n: &Near<'_>
             h.line(&[[x - 14.0, y - 13.0], [x - 14.0, y], [x - 9.0, y]], &Look::of(CREAM, 1.0).op(0.35).glow(0.0));
         }
         let ink = |c: [f32; 3]| if chosen { GOLD } else { c };
-        h.sigil([x, y], r.kind, ink(if by > 0.5 { IVORY } else { CORAL }), 0.82, 1.0);
+        let inked = ink(if by > 0.5 { IVORY } else { CORAL });
+        let opens = r.of == Of::Option(options::SHIP);
+        if opens {
+            h.sign([x, y], Sign::Ship, &Look::of(inked, 1.6).glow(3.0), 1.2);
+        } else {
+            h.sigil([x, y], r.kind, inked, 0.82, 1.0);
+        }
         let end = x1 - 22.0;
         let mut said = Words::default();
         let told = |c: [f32; 3], w: &Words, h: &mut Hand<'_>| h.word([end, y + 4.5], w.as_str(), &Say::of(12.0, ink(c)).op(mix(0.8, 1.0, by)).to(Align::End));
-        let wide = if let Of::Option(k) = r.of {
+        let wide = if opens {
+            rows::leads(h, [end - 5.0, y], ink(GOLD));
+            12.0
+        } else if let Of::Option(k) = r.of {
             let _ = said.write_str(options::ALL[k].of[usize::from(s.set[k])]);
             told(GOLD, &said, h)
         } else {

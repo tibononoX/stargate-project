@@ -83,7 +83,7 @@ Moved as it is, not bettered: a difference would hide a fault. Since 2026-12-21,
 
 ## Cost
 
-Processor: [rules once](rules-once.md); the ranges add some 10 % to a point (327 to 360 ns alone, 72 to 77 in eights: `how_long_a_point_takes`). Card: 1 ms at 1 km up, 4.9 at 37 km, 8.1 over a moon, at 2560 x 1440; the ranges, over all mountains, 0.08 to 0.2 ms of the land's 10 to 14 ms (2026-12-21). A lake district's smallest lakes (2026-12-22, world 3000 at 53 N, 38 W, 1920 x 1080): the land 5.14 to 5.22 ms from 3 km, 7.36 to 7.53 from 30 km, its colour pass 0.12 and 0.16 ms more (their water painted, their share where a piece is too coarse); the processor's ground there 14.9 to 16.7 µs a point, a third of its points by a lake (each such point reads its lake's middle on the map once more, and its hills of 2 km and more there); none outside a district.
+Processor: [rules once](rules-once.md); the ranges add some 10 % to a point (327 to 360 ns alone, 72 to 77 in eights: `how_long_a_point_takes`, a timing: `--ignored`). Card: 1 ms at 1 km up, 4.9 at 37 km, 8.1 over a moon, at 2560 x 1440; the ranges, over all mountains, 0.08 to 0.2 ms of the land's 10 to 14 ms (2026-12-21). A lake district's smallest lakes (2026-12-22, world 3000 at 53 N, 38 W, 1920 x 1080): the land 5.14 to 5.22 ms from 3 km, 7.36 to 7.53 from 30 km, its colour pass 0.12 and 0.16 ms more (their water painted, their share where a piece is too coarse); the processor's ground there 14.9 to 16.7 µs a point, a third of its points by a lake (each such point reads its lake's middle on the map once more, and its hills of 2 km and more there); none outside a district.
 
 ## State
 

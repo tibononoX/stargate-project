@@ -9,7 +9,7 @@ use rules::geology::{EARTH_HEAT, GlobeLand, globe_land, inner_heat};
 use rules::history::{IceAges, TideRaiser, raisers_in, tides_of};
 use rules::system::{PlanetBody, star_system};
 
-use super::climate::{Winds, real_orbit, today_s_round, tropics_of};
+use super::climate::{Winds, real_orbit, tropics_of};
 use super::craters::{CraterFacts, crater_world};
 use super::crew::Crew;
 use super::fire::{LiveFire, live_fire, may_live};
@@ -47,10 +47,6 @@ pub fn gate_orbit(env: &Environment, seed: u32) -> MapOrbit {
     let real = if env.world == Some(Made::Earth) { real_orbit("earth") } else { None };
     let round = real.unwrap_or_else(|| bodies.round_of(bodies.gate()));
     MapOrbit { year_days: bodies.system.orbit.period_days, raisers: r.raisers, steadied: r.steadied, round }
-}
-/// The same, its year as today's climate drew it (`climate::today_s_round`): for what is held to today's game alone.
-pub fn gate_orbit_as_today(env: &Environment, seed: u32) -> MapOrbit {
-    MapOrbit { round: today_s_round(seed), ..gate_orbit(env, seed) }
 }
 
 pub(super) struct World<'a> {

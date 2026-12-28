@@ -9,7 +9,7 @@ use base::jobs::{At as Hold, Hand, Need, Pool, Wanted};
 use draw::scene::Scene;
 use draw::suns;
 use draw::trees::{LEVELS, RUNS, Run, Stood};
-use world::moment::suns::{BESIDE_POINTS, Draws, FAR_POINTS, NEAR_POINTS};
+use world::moment::suns::{BESIDE_POINTS, Draws, FAR_POINTS, NEAR_POINTS, WIDE as WIDE_ONE};
 use world::moment::{At, Chart};
 use world::woods::{SHAPED, Woods};
 use world::worlds::{Placed, Squares};
@@ -240,7 +240,7 @@ impl Forest {
 
     /// The sun's maps to be drawn again this beat (`world::moment::suns`): the near one with the trees standing in it, each at its middle level;
     /// the far one with the tiles of trees in it.
-    fn shade(&mut self, (card, scene): (&Card, &mut Scene), p: &Placed, chart: &Chart, draws: &[Option<Draws>; 3]) {
+    fn shade(&mut self, (card, scene): (&Card, &mut Scene), p: &Placed, chart: &Chart, draws: &[Option<Draws>; 4]) {
         let (card, points) = ((&card.device, &card.queue), ([NEAR_POINTS, FAR_POINTS], self.grown.treeless()));
         let (lists, stood, runs, tiles) = &mut self.shaded;
         let mut from = Instant::now();
@@ -312,11 +312,11 @@ impl Forest {
             scene.shade_sent(card.1);
             lap(&mut self.parts, &"the shade: casts");
         }
-        if let Some(d) = &draws[1] {
+        for (which, d) in [(suns::FAR, &draws[1]), (suns::WIDE, &draws[WIDE_ONE])].into_iter().filter_map(|(k, d)| Some((k, d.as_ref()?))) {
             self.afield.within(d.at, if d.shines { d.reach } else { -1e9 }, tiles);
             let lying = if d.shines { self.things.cast(scene, p, chart, (d.at, d.reach), true) } else { (&[][..], &[][..]) };
             lap(&mut self.parts, &"the shade: far listed");
-            scene.trees_shade_far(card, points, &d.see, tiles, lying);
+            scene.trees_shade_far(card, which, points, &d.see, tiles, lying);
             lap(&mut self.parts, &"the shade: far told the card");
         }
     }
@@ -465,7 +465,7 @@ impl Forest {
     /// `detail.trees`, by the Graphics setting: `Reach::trees`, Low 3 km, Medium 5, High 6.5, Ultra 8; it was 6.5 at every quality till 2026-12-22); `phase`, its north's year from its spring's
     /// equinox, the south's `later` more; `haste`: a little more of it made a beat, as much as is ready, or every tile near now; `grass`: the grass's own chart and its step onto the
     /// chart now (world::moment `Under::grass`).
-    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, (chart, grass), sight): (&At, (&Chart, (&Chart, [f64; 2])), &Sight), (focal, (high, above), (trees, models)): (f64, (f64, f64), (f64, f64)), (phase, later): (f64, f64), (haste, suns, painted): (Haste, &[Option<Draws>; 3], bool)) {
+    pub fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), (p, squares): (&Arc<Placed>, &Squares), (at, (chart, grass), sight): (&At, (&Chart, (&Chart, [f64; 2])), &Sight), (focal, (high, above), (trees, models)): (f64, (f64, f64), (f64, f64)), (phase, later): (f64, f64), (haste, suns, painted): (Haste, &[Option<Draws>; 4], bool)) {
         self.parts.clear();
         self.from = Instant::now();
         let (all, zoom) = (haste != Haste::Played, SEEN_AT / focal.max(1.0));
