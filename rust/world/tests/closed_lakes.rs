@@ -4,12 +4,12 @@
 use base::jobs::Pool;
 use rules::environment::seeded_planet;
 use rules::system::star_system;
-use world::map::{MapPlan, gate_orbit_as_today, globe_plan};
+use world::map::{MapPlan, gate_orbit, globe_plan};
 
 fn plan(seed: u32, pool: &Pool) -> MapPlan {
     let env = seeded_planet(seed);
     let s = star_system(&env, seed);
-    globe_plan(&env, seed, &s.planet, s.star.age, 96, &gate_orbit_as_today(&env, seed), Some(pool)).1
+    globe_plan(&env, seed, &s.planet, s.star.age, 96, &gate_orbit(&env, seed), Some(pool)).1
 }
 
 #[test]

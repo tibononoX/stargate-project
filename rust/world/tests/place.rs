@@ -1,8 +1,7 @@
-//! Where the gate stands on its planet: places drawn from the map alone, or with a finest level made up, as they were (`given/map/ours.jsonl`,
-//! `given/ours/map/draws.jsonl`, made again with `STARGATE_KEEP`); on level ground as it is drawn.
+//! Where the gate stands on its planet: as it was (`given/map/ours.jsonl`, made again with `STARGATE_KEEP`); on level ground as it is drawn.
 #![allow(clippy::unwrap_used)]
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use base::jobs::Pool;
@@ -10,17 +9,13 @@ use today::{LAST_PLACES, Value, apart};
 use world::map::covers::{MapCovers, There, game_biome, summer_dry};
 use world::map::crew::Crew;
 use world::map::kit::{EARTHLIKE, KitNumbers};
-use world::map::place::{Finest, Placed};
+use world::map::place::Placed;
 use world::patch::trees::tile_at;
 use world::tiles::{Lists, TileKey, TileNumbers};
 use world::worlds::{Facts, Ground, Mapped, Stand, Which};
 
 fn world(seed: u32, size: usize, pool: &Pool) -> Arc<Mapped> {
-    Arc::new(Mapped::sized(Arc::new(Facts::new(Which::gate(seed)).unwrap().with_today_s_orbits()), size, Crew(Some(pool))))
-}
-/// The same, its land today's: none of its ranges, its spurs nor its gullies.
-fn today_s(seed: u32, size: usize, pool: &Pool) -> Mapped {
-    Mapped::sized(Arc::new(Facts { ranges: false, ..Facts::new(Which::gate(seed)).unwrap().with_today_s_orbits() }), size, Crew(Some(pool)))
+    Arc::new(Mapped::sized(Arc::new(Facts::new(Which::gate(seed)).unwrap()), size, Crew(Some(pool))))
 }
 /// What differs of a place but its cells, and but what else is named.
 fn other(today: &Value, ours: &Placed, but: &str) -> Vec<String> {
@@ -76,54 +71,6 @@ fn a_gate_s_place_is_drawn_by_its_seed_alone() {
         return std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/given/map/ours.jsonl"), out).unwrap();
     }
     assert!(wrong.is_empty(), "{} of them elsewhere than kept:\n{}", wrong.len(), wrong.join("\n"));
-}
-
-/// Tiles made up: each 400th of the way a side, its slope a sine of its place.
-#[derive(Default)]
-struct MadeUp(HashSet<[i64; 3]>);
-fn tile(d: [f64; 3]) -> [i64; 3] {
-    d.map(|v| (v * 400.0).floor() as i64)
-}
-impl Finest for MadeUp {
-    fn made(&self) -> usize {
-        self.0.len()
-    }
-    fn has(&self, d: [f64; 3]) -> bool {
-        self.0.contains(&tile(d))
-    }
-    fn tilt_at(&mut self, d: [f64; 3]) -> Option<f64> {
-        use base::sums::sin;
-        self.0.insert(tile(d));
-        if sin(9000.0 * d[2]) > 0.9 { None } else { Some(0.004 + 0.03 * sin(5000.0 * d[0] + 7000.0 * d[1]).abs()) }
-    }
-}
-
-/// Places drawn from the map alone, and with squares made up: the Rust's own answers (`given/ours/map/draws.jsonl`), as the maps left today's on purpose.
-#[test]
-fn a_place_is_drawn_as_it_was() {
-    let given = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/given");
-    let all = today::Kept::read(&given, "map/draws.jsonl");
-    let (pool, mut elsewhere) = (Pool::for_this_computer(), Vec::new());
-    for draws in all.lines().chunk_by(|a, b| a["world"] == b["world"]) {
-        let w = today_s(draws[0]["world"].as_u64().unwrap() as u32, 32, &pool);
-        let places = w.places(Crew(Some(&pool)));
-        for d in draws {
-            let mut finest = MadeUp::default();
-            let fine = d["fine"].as_bool().unwrap();
-            let mut ours = places.draw(d["draw"].as_u64().unwrap() as u32, |_| true, if fine { Some(&mut finest) } else { None });
-            let wrong = told(&d["placed"], &ours);
-            if !wrong.is_empty() || d["made"] != finest.made() {
-                ours.cells.clear();
-                all.found(&d["placed"], &serde_json::to_value(&ours).unwrap());
-                all.found(&d["made"], &finest.made().into());
-                elsewhere.push(format!("{} {}: {wrong:?}", d["world"], d["draw"]));
-            }
-        }
-    }
-    if all.keep() {
-        return;
-    }
-    assert!(elsewhere.is_empty(), "{} places of {} are drawn elsewhere:\n{}", elsewhere.len(), all.lines().len(), elsewhere.join("\n"));
 }
 
 /// What 6,000 places drawn anyhow are, on worlds with all, without plants, without water (`given/map/biomes.json`: web/src/tuner/camera/biomes.ts, place.ts).
