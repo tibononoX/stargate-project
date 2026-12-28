@@ -76,7 +76,8 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
   4. **Measures, not tests**: `world` tile_lists `how_long_a_tile_takes`, rules `how_long_a_point_takes`, `desk` jumper `what_a_scene_beside_takes`: they hold no figure. Marked `#[ignore = "a timing"]`, as the
      others are, and run in a `--timing` turn; the pages that name them say so.
   - Left: `rules` and `base` against the old game's answers (seconds, and they hold); the web's tests of its own 3D game, which go with its code when the owner says ([17](../rust-plan/17-in-the-browser/03-replacing-play-in-3d.md)).
-  - What it saves is a few minutes of some 70 [M]: `place` timed before and after says. The old look itself (`--old-look`, `Facts::ranges`) is the game's code: not in this.
+  - **What it saves** (`place` before, 2026-12-28, timed alone, once, one test after another) [C]: 257 s, of which **161 the 48 gates (3)**: on 8, some 27 [sum], so some two minutes a run. The test taken out (1)
+    is 0.6 s: tidier, no quicker. The others: `what_a_map_tells` 32, `most_gates` 25, `stands_on_level_ground` 20, `keeps_its_cover` 10, `is_turned` 9, the last two under 1. The old look itself (`--old-look`, `Facts::ranges`) is the game's code: not in this.
 
 **BT1 and BT2 first**: half a day, and together perhaps a quarter of all building [M]. Then a day of the record looked at again, and BT3. All in all some 9 to 17 hours of 36.5 in two days, by guess, and the wait for a turn falls with it, as the processor is what jobs share.
 
