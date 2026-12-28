@@ -3,7 +3,7 @@
 //! does, and how it is kept: `hud_options.rs`.
 
 /// How many there are.
-pub const MANY: usize = 9;
+pub const MANY: usize = 10;
 pub const AVOIDS: usize = 0;
 pub const BRINGS: usize = 1;
 pub const NIGHT: usize = 2;
@@ -14,6 +14,8 @@ pub const ON_LAND: usize = 6;
 pub const OUTSIDE: usize = 7;
 /// Of the HUD that stands in the cockpit alone (`displays/tablet.rs`).
 pub const SCREENS: usize = 8;
+/// It opens the ship's own screen (`displays/deck.rs`): the first of them.
+pub const SHIP: usize = 9;
 
 /// An option: its name; what is said of it as it is in hand, its screen away; what its screen tells, line by line (the owner, the same day: "a short description of each
 /// options, providing that screen is open (like for nav and planet info)"); what it may be, from the least to the most.
@@ -74,6 +76,7 @@ pub const ALL: [Choice; MANY] = [
         told: &["Where its screens open: over the", "middle of the console, or at the two", "sides, the way ahead left clear."],
         of: &["Centre", "Sides"],
     },
+    Choice { name: "Ship", fact: "Its power, lights and doors", told: &["Its power and its engine, each group", "of its lights, its doors: all of it", "seen from above."], of: &[""] },
 ];
 
 /// What each is now, by its place among what it may be.

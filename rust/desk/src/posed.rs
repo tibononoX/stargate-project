@@ -4,6 +4,8 @@
 use forms::dhd::look::{DhdButton, DomeLight};
 use forms::gate::told::{Footing, centre_for};
 use forms::jumper::told::Look;
+use sim::aboard::groups::{Lit, times};
+use sim::aboard::lamps::lamps_dimmed;
 use sim::foot::{Ground, Mover};
 use sim::ship::Body;
 
@@ -13,6 +15,7 @@ use crate::dialled::Dialled;
 use crate::flown::Flown;
 use crate::gated::Doing;
 use crate::personed::Personed;
+use crate::piloting::Piloting;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Posed {
@@ -46,12 +49,14 @@ impl Flown {
     pub(crate) fn ship_look(&self, b: &Body, boarding: Option<&Boarding>) -> Option<Look> {
         self.posed.and_then(|p| p.ship).or_else(|| boarding.map(|g| g.look(b)))
     }
-    /// Its lamps as they are about to be: those overhead, its panels.
-    pub(crate) fn ship_soon(&self, boarding: &Boarding) -> ([f64; 2], [f64; 2]) {
-        match self.posed.and_then(|p| p.ship) {
-            Some(l) => (l.power, l.panels.unwrap_or([l.power[0]; 2])),
-            None => boarding.soon(),
+    /// How lit each group of its lights is as its player has them and as the light outside has them dimmed: now, and as they are about to be. (Asked for lit by a look: that.)
+    pub(crate) fn ship_lit(&self, p: &Piloting, boarding: &Boarding) -> [Lit; 2] {
+        let (outside, flown, plan) = (self.outside(), self.ship_flown(Some(boarding)), &boarding.craft().spec().plan);
+        if let Some(l) = self.posed.and_then(|p| p.ship) {
+            return [plan.of(lamps_dimmed(l.power, l.panels, l.dials, outside, flown)); 2];
         }
+        let ([now, soon], set) = (boarding.lamps(), &p.switches);
+        [times(now, set.lit()), times(soon, set.soon())].map(|l| plan.dimmed(l, outside, flown))
     }
     /// How far it is flown, for its lamps: 1 off the ground.
     pub(crate) fn ship_flown(&self, boarding: Option<&Boarding>) -> f64 {

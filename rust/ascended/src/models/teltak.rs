@@ -14,5 +14,5 @@ pub fn times() -> [[f64; 2]; 3] {
 /// its floor so high as it flies (none: down, on its keel).
 pub fn look([hold, cockpit]: [f64; 2], [wings, slid, hatch, inner]: [f64; 4], flies: Option<f64>) -> Look {
     let lift = flies.unwrap_or_else(|| -moves::stands_lower());
-    Look { lift, power: [ROOM_LIT * cockpit, ROOM_LIT * hold], panels: None, dials: None, drive: 0.0, turn: hatch, pods: wings, door: hatch, head: 0.0, weapons: inner, slid }
+    Look { lift, power: [ROOM_LIT * cockpit, ROOM_LIT * hold], panels: None, dials: None, groups: None, drive: 0.0, turn: hatch, pods: wings, door: hatch, head: 0.0, weapons: inner, slid }
 }

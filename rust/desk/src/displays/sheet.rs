@@ -222,6 +222,15 @@ impl<'a> Sheet<'a> {
         let d = [(x + self.off[0] - 0.5 * PICTURE[0]) / POINTS, (0.5 * PICTURE[1] - y - self.off[1]) / POINTS, 1.0];
         self.lens.on_window([0, 1, 2].map(|r| (0..3).map(|c| self.to[c][r] * d[c]).sum()))
     }
+    /// Whether any of a box of the picture (left, top, right, bottom) is in the window: none, one's head turned from it.
+    pub fn sees(&self, [x0, y0, x1, y1]: [f64; 4]) -> bool {
+        let mut all = [f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY];
+        for p in [[x0, y0], [x1, y0], [x1, y1], [x0, y1]] {
+            let Some([x, y]) = self.on(p) else { return false };
+            all = [all[0].min(x), all[1].min(y), all[2].max(x), all[3].max(y)];
+        }
+        all[2] > 0.0 && all[3] > 0.0 && all[0] < self.lens.size[0] && all[1] < self.lens.size[1]
+    }
     /// And back: which point of the picture is at a place of the window (px); none, not on it.
     pub fn point(&self, w: [f64; 2]) -> Option<[f64; 2]> {
         if let Some(l) = &self.light {

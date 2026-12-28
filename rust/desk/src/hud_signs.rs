@@ -35,7 +35,7 @@ pub enum Sign {
     /// The highest its orbit takes it; the lowest.
     Peak,
     Low,
-    /// Its engine.
+    /// Its engine, as its display has it; its power.
     Power,
     /// Its ramp.
     Ramp,
@@ -59,6 +59,17 @@ pub enum Sign {
     Slower,
     /// Night there.
     Night,
+    /// The ship itself; what is set of it on its own screen: its engine, its headlight, its lights, those overhead, at its sides, of its desk, of its pods; a door, a hatch.
+    Ship,
+    Engine,
+    Headlight,
+    Lights,
+    Overhead,
+    Sides,
+    Desk,
+    Pod,
+    Door,
+    Hatch,
 }
 /// A piece of a sign.
 pub enum Bit {
@@ -71,7 +82,7 @@ use core::f64::consts::{PI, TAU};
 const ALL: [f64; 2] = [0.0, TAU];
 
 impl Sign {
-    pub const EVERY: [Sign; 36] = [
+    pub const EVERY: [Sign; 46] = [
         Sign::Far,
         Sign::Round,
         Sign::Day,
@@ -108,6 +119,16 @@ impl Sign {
         Sign::Faster,
         Sign::Slower,
         Sign::Night,
+        Sign::Ship,
+        Sign::Engine,
+        Sign::Headlight,
+        Sign::Lights,
+        Sign::Overhead,
+        Sign::Sides,
+        Sign::Desk,
+        Sign::Pod,
+        Sign::Door,
+        Sign::Hatch,
     ];
     pub const fn bits(self) -> &'static [Bit] {
         match self {
@@ -166,6 +187,41 @@ impl Sign {
             Sign::Faster => &[Line(&[[-4.6, -4.2], [-0.4, 0.0], [-4.6, 4.2]]), Line(&[[0.8, -4.2], [5.0, 0.0], [0.8, 4.2]])],
             Sign::Slower => &[Line(&[[4.6, -4.2], [0.4, 0.0], [4.6, 4.2]]), Line(&[[-0.8, -4.2], [-5.0, 0.0], [-0.8, 4.2]])],
             Sign::Night => &[Arc([0.0, 0.0], 5.2, [0.9, TAU - 0.9], 0.0), Arc([3.9, 0.0], 4.1, [0.5 * PI + 0.45, 1.5 * PI - 0.45], 0.0)],
+            Sign::Ship => &[Line(&[[-5.2, -3.0], [2.2, -3.0], [5.2, -1.2], [5.2, 1.2], [2.2, 3.0], [-5.2, 3.0], [-5.2, -3.0]]), Line(&[[-0.8, -3.0], [-0.8, 3.0]])],
+            Sign::Engine => &[
+                Line(&[[-5.2, -3.0], [-0.8, -3.0], [2.2, -1.5], [2.2, 1.5], [-0.8, 3.0], [-5.2, 3.0], [-5.2, -3.0]]),
+                Line(&[[3.8, -1.5], [6.0, -2.3]]),
+                Line(&[[3.8, 0.0], [6.0, 0.0]]),
+                Line(&[[3.8, 1.5], [6.0, 2.3]]),
+            ],
+            Sign::Headlight => &[
+                Line(&[[-5.2, -3.0], [-2.2, -3.0], [-2.2, 3.0], [-5.2, 3.0], [-5.2, -3.0]]),
+                Line(&[[0.0, -2.2], [5.2, -4.5]]),
+                Line(&[[0.0, 0.0], [6.0, 0.0]]),
+                Line(&[[0.0, 2.2], [5.2, 4.5]]),
+            ],
+            Sign::Lights => &[
+                Arc([0.0, 0.0], 2.2, ALL, 0.0),
+                Line(&[[3.9, 0.0], [5.7, 0.0]]),
+                Line(&[[-3.9, 0.0], [-5.7, 0.0]]),
+                Line(&[[0.0, 3.9], [0.0, 5.7]]),
+                Line(&[[0.0, -3.9], [0.0, -5.7]]),
+                Line(&[[2.8, 2.8], [4.0, 4.0]]),
+                Line(&[[-2.8, 2.8], [-4.0, 4.0]]),
+                Line(&[[2.8, -2.8], [4.0, -4.0]]),
+                Line(&[[-2.8, -2.8], [-4.0, -4.0]]),
+            ],
+            Sign::Overhead => &[Line(&[[-5.2, -3.8], [5.2, -3.8]]), Line(&[[-3.0, -0.8], [-4.5, 4.5]]), Line(&[[0.0, -0.8], [0.0, 4.5]]), Line(&[[3.0, -0.8], [4.5, 4.5]])],
+            Sign::Sides => &[Line(&[[-3.8, -5.2], [-3.8, 5.2]]), Line(&[[-0.8, -3.0], [4.5, -4.5]]), Line(&[[-0.8, 0.0], [5.2, 0.0]]), Line(&[[-0.8, 3.0], [4.5, 4.5]])],
+            Sign::Desk => &[
+                Line(&[[-5.2, 4.5], [5.2, 4.5], [3.8, 0.8], [-3.8, 0.8], [-5.2, 4.5]]),
+                Line(&[[-3.0, -1.5], [-3.8, -4.5]]),
+                Line(&[[0.0, -1.5], [0.0, -5.2]]),
+                Line(&[[3.0, -1.5], [3.8, -4.5]]),
+            ],
+            Sign::Pod => &[Line(&[[-2.6, 5.2], [-2.6, -3.0], [0.0, -5.2], [2.6, -3.0], [2.6, 5.2], [-2.6, 5.2]]), Line(&[[0.0, -2.2], [0.0, 3.0]])],
+            Sign::Door => &[Line(&[[-4.5, -5.2], [-0.8, -5.2], [-0.8, 5.2], [-4.5, 5.2], [-4.5, -5.2]]), Line(&[[0.8, -5.2], [4.5, -5.2], [4.5, 5.2], [0.8, 5.2], [0.8, -5.2]])],
+            Sign::Hatch => &[Line(&[[-2.2, -5.2], [2.2, -5.2], [4.5, -1.5], [3.0, 5.2], [-3.0, 5.2], [-4.5, -1.5], [-2.2, -5.2]]), Line(&[[0.0, -5.2], [0.0, 5.2]])],
         }
     }
 }

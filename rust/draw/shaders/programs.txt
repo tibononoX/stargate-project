@@ -175,6 +175,10 @@ draw solid pass/solid_corners pass/solid
 draw solidEdges pass/solid_corners pass/solid
 draw solidLand pass/solid_land_corners pass/solid_land
 draw solidWorld pass/solid_world_corners pass/solid_world
+# A ship's inside seen from above, for its own screen, into pictures of its own: its hull's shade, its rooms cut open, then both as light, which the HUD lays: draw/src/cutaway.rs.
+draw cutHull pass/cut_corners pass/cut_hull
+draw cutRoom pass/cut_corners pass/cut_room
+draw cutShow pass/window pass/cut_show
 draw show pass/window pass/show
 run sort pass/sort.tiles_
 # How much of the sky the near ground's bumps shut out on the mean: draw/src/rings.rs.

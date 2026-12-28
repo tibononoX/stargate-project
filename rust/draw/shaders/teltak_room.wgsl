@@ -138,10 +138,26 @@ fn lampFrom_(k: i32, p: vec3f) -> vec3f {
 fn lampsBy_(p: vec3f) -> vec2i {
   return select(vec2i(6, 13), vec2i(0, 6), p.z < HOLD_);
 }
+// How lit each group of its lights is, as its player has them (sim::craft::teltak's plan): its cockpit's, its console's, its pod room's, its pods', its hatchway's, its hold's. Which a lamp
+// is of; which a panel lit by itself is of, by where it is.
+fn grouped_(g: i32) -> f32 {
+  return shp.u_groups[g / 4][g % 4];
+}
+fn groupOf_(k: i32) -> i32 {
+  if (k < 6) { return 5; }
+  if (k < 9) { return select(2, 3, k == 8); }
+  return select(select(1, 4, k == 11), 0, k == 9);
+}
+fn litBy_(p: vec3f) -> i32 {
+  if (p.z < HOLD_) { return 5; }
+  if (p.z > 4.29) { return select(0, 1, p.y < 3.4); }
+  if (p.x < -2.1 && p.z > 2.0) { return 4; }
+  return select(2, 3, p.z < 0.95);
+}
 // What of one falls square on a face at a place. `power`: the hold's, the cockpit's.
 fn lampAt_(k: i32, far: f32, power: vec2f) -> vec3f {
   let tint: vec3f = select(select(vec3f(1.0, 0.89, 0.74), vec3f(1.0, 0.62, 0.48), k == 10 || k == 12), vec3f(0.50, 0.62, 1.0), k == 8);
-  return tint * select(power.x, power.y, k == 9 || k == 10 || k == 12) * LAMPS_[k].w / (select(0.5, 0.05, (k > 1 && k < 6) || k == 12) + far);
+  return tint * grouped_(groupOf_(k)) * LAMPS_[k].w / (select(0.5, 0.05, (k > 1 && k < 6) || k == 12) + far);
 }
 // The way most of their light comes from at a place.
 fn lampMost_(p: vec3f) -> vec3f {

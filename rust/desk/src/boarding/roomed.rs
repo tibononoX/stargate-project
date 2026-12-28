@@ -4,6 +4,7 @@ use std::sync::Arc;
 use forms::jumper::solid::Floor;
 use forms::jumper::told::{Look, Parked};
 use forms::teltak::solid::HullSolid;
+use sim::aboard::groups::{GROUPS, Lit};
 use sim::aboard::lamps::InCabin;
 use sim::aboard::used::{ShipPart, Twice};
 use sim::aboard::{PARKED_LOOK, Spot};
@@ -109,13 +110,13 @@ impl Inside for Roomed {
     }
     fn look(&self, b: &Body) -> Look {
         let [hatch, door] = self.doors.open();
-        Look { power: [self.rooms.lamps; 2], panels: None, drive: b.drive, turn: hatch, pods: b.pods.at, door: hatch, weapons: door, slid: self.doors.way_in()[0], ..PARKED_LOOK }
+        Look { drive: b.drive, turn: hatch, pods: b.pods.at, door: hatch, weapons: door, slid: self.doors.way_in()[0], ..PARKED_LOOK }
     }
-    fn soon(&self) -> ([f64; 2], [f64; 2]) {
-        ([self.rooms.lamps; 2], [self.rooms.lamps; 2])
+    fn lamps(&self) -> [Lit; 2] {
+        [[self.rooms.lamps; GROUPS]; 2]
     }
-    fn seen(&self, p: &Parked, power: [f64; 2], eye: V3, _: f64, _: f64) -> InCabin {
-        room_seen(&self.doors, &self.stands(p), power[0], eye).unwrap_or(InCabin { share: 0.0, opens: 0.0, lux: 0.0, day: 0.0 })
+    fn seen(&self, p: &Parked, lit: &Lit, eye: V3, _: f64) -> InCabin {
+        room_seen(&self.doors, &self.stands(p), lit, eye).unwrap_or(InCabin { share: 0.0, opens: 0.0, lux: 0.0, day: 0.0 })
     }
     fn floors(&self) -> &[Floor] {
         &self.floors
