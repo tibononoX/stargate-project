@@ -124,9 +124,10 @@ impl Engine {
         let levels = |[strain, press, up, pods, moves, _]: [f32; 6]| {
             let over = press.sqrt();
             let up2 = up * up.sqrt();
+            let works = if self.aboard { strain } else { strain.max(own.held * over) };
             [
                 up2 * (1.0 - (1.0 - own.hum_out) * pods) * (1.0 + own.hovering[1] * moves) * (1.0 + own.pushed * strain) * 0.62 * own.hums[without],
-                up2 * (own.coasts + (1.0 - own.coasts) * strain.powf(0.8)) * (0.5 + 0.5 * pods) * own.drives[without],
+                up2 * (own.coasts + (1.0 - own.coasts) * works.powf(0.8)) * (0.5 + 0.5 * pods) * own.drives[without],
                 (0.24 * up * (1.0 - up) + 0.025 * up * strain) * own.whine,
                 if self.aboard { TRACE * over * over.sqrt() } else { 0.0 },
                 if self.aboard { 0.14 } else { 0.0 },

@@ -280,6 +280,10 @@ fn the_air_is_torn_past_it_outside_and_a_trace_in_its_cabin() {
     let (engine, wind) = (level(&of(false, 1.0, 0.0).0), level(&of(false, 0.0, 0.75).0));
     println!("from outside: its engine coasting {engine:.1} dB, the air at three quarters of its speed {wind:.1}");
     assert!(engine > wind + 1.0, "its engine over the wind: {engine} {wind}");
+    // (Nor does it sink as it goes faster, its drive held against the air.)
+    let (fast, torn) = (level(&of(false, 1.0, 1.0).0), level(&of(false, 0.0, 1.0).0));
+    println!("at its most speed {fast:.1} dB, the air alone {torn:.1}");
+    assert!(fast > engine + 1.0 && fast > torn + 3.0, "as loud as it goes faster: {fast} after {engine}, the air {torn}");
     let (rest, most) = (level(&of(true, 1.0, 0.0).0), level(&of(true, 1.0, 1.0).0));
     println!("in its cabin, coasting: {rest:.1} dB in space, {most:.1} at its most in the air");
     assert!(most < rest + 1.0, "a trace: {most} over {rest}");

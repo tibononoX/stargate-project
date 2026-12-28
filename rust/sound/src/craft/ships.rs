@@ -23,6 +23,8 @@ pub(crate) struct Own {
     pub pushed: f32,
     /// Its drive coasting, of what it is pushed hardest.
     pub coasts: f32,
+    /// From outside, held against the air at its most speed, its drive works as if pushed so much: it never sinks as it goes faster.
+    pub held: f32,
     /// Inside, over so many Hz its walls keep it out, its way in shut and open; whether its hum is in its cabin itself, not behind them.
     pub walls: [f32; 2],
     pub hums_within: bool,
@@ -49,6 +51,7 @@ const JUMPER: Own = Own {
     hovering: [0.1, 0.4],
     pushed: 0.55,
     coasts: 0.18,
+    held: 0.4,
     walls: [1000.0, 6000.0],
     hums_within: false,
     hums: [1.0; 2],
@@ -69,6 +72,7 @@ const TELTAK: Own = Own {
     hovering: [0.03, 0.25],
     pushed: 0.35,
     coasts: 0.45,
+    held: 0.0,
     walls: [420.0, 5000.0],
     hums_within: true,
     hums: [1.0, 0.5],
