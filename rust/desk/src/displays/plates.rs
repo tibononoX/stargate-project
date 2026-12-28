@@ -82,18 +82,23 @@ impl Hand<'_> {
         }
     }
     fn piece(&mut self, at: [P2; 3], [top, foot]: P2, p: &Plate, op: f64) {
+        let op = op * self.fainter()[0];
         let lit = at.map(|q| mix(p.lit[0], p.lit[1], ((q[1] - top) / (foot - top).max(1e-6)).clamp(0.0, 1.0)));
         if let [Some(a), Some(b), Some(c)] = at.map(|q| self.on(q)) {
             self.p.plate([a, b, c], p.colour, lit, self.a * op * p.thick);
         }
     }
+    /// How much there is of a plate and of its lines: from outside, less.
+    pub fn fainter(&self) -> P2 {
+        if self.s.flat { crate::hud_outside::FAINTER } else { [1.0; 2] }
+    }
     /// Dark red, its edge a line of cream and one of gold within it.
     pub fn wine(&mut self, at: [f64; 4], corners: [f64; 4], op: f64) {
         // (None quite square: two of its points at one place, and its line's end stood out there.)
-        let corners = corners.map(|c| c.max(3.5));
+        let (corners, line) = (corners.map(|c| c.max(3.5)), op * self.fainter()[1]);
         self.plate(&cut(at, corners), &WINE, op);
-        self.round(&cut(at, corners), &Look::of(CREAM, 1.5).op(0.95 * op).glow(5.0));
-        self.round(&cut(inset(at, 4.0), corners.map(|c| (c - 2.0).max(0.0))), &Look::of(GOLD, 0.8).op(0.55 * op).glow(0.0));
+        self.round(&cut(at, corners), &Look::of(CREAM, 1.5).op(0.95 * line).glow(5.0));
+        self.round(&cut(inset(at, 4.0), corners.map(|c| (c - 2.0).max(0.0))), &Look::of(GOLD, 0.8).op(0.55 * line).glow(0.0));
     }
     /// A small one, its edge a line.
     pub fn tag(&mut self, points: &[P2], plate: &Plate, line: [f32; 3], op: f64) {
@@ -102,7 +107,7 @@ impl Hand<'_> {
     }
     pub fn gilt(&mut self, points: &[P2], op: f64) {
         self.plate(points, &GILT, op);
-        self.round(points, &Look::of(rgb(0xfff0c4), 0.9).op(0.8 * op).glow(3.0));
+        self.round(points, &Look::of(rgb(0xfff0c4), 0.9).op(0.8 * op * self.fainter()[1]).glow(3.0));
     }
     /// A chevron as a roof, its point up (down: `h` under 0): half as wide as `w` is twice, so thick.
     pub fn roof(&mut self, [x, y]: P2, [w, h, t]: [f64; 3], colour: [f32; 3], op: f64) {

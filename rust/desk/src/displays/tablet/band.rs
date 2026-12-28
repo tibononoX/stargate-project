@@ -49,7 +49,8 @@ pub fn band(h: &mut Hand<'_>, f: &Figures<'_>, (engine, now): (f64, f64)) {
         (round[k], round[14 - k]) = (right[k], left[k]);
     }
     round[7] = [x, foot + 11.0];
-    h.round(&round, &Look::of(CREAM, 1.5).op(0.95 * lit).glow(5.0));
+    let line = lit * h.fainter()[1];
+    h.round(&round, &Look::of(CREAM, 1.5).op(0.95 * line).glow(5.0));
     for s in [-1.0, 1.0] {
         let a = x + s * half;
         h.gilt(&[[a, y + 14.0], [a - s * 9.0, y + 18.0], [a - s * 9.0, foot - 30.0], [a, foot - 26.0]], lit);

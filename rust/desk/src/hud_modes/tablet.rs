@@ -53,7 +53,7 @@ impl ByMode {
             glass.keep(b);
         }
         if s.outside {
-            glass.keep(crate::hud_outside::Outside::hints(s.lens.size, painter.unit));
+            glass.keep(crate::hud_outside::Outside::hints(s.lens.size, painter.unit / crate::hud_outside::SMALLER));
         }
         let ahead = Sheet::ahead(s.lens, s.ship);
         let (north, east) = compass(land.place.globe.from_map([0.0, 1.0, 0.0]), land.chart.frame(at.up), at.up);

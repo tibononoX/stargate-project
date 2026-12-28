@@ -10,7 +10,7 @@ use forms::teltak::room::{FLOOR, UP};
 use forms::teltak::shape::placed;
 use forms::teltak::solid::{floor_in, room_at, sill, solid_of, used};
 
-use super::{Door, Hud, Little, Rooms, Shape, Spec, eight};
+use super::{Door, FromOutside, Hud, Little, Rooms, Shape, Spec, eight};
 use crate::aboard::Spot;
 use crate::aboard::lamps::{CABIN, InCabin};
 use crate::seated::{Arms, Place};
@@ -95,7 +95,8 @@ pub static SPEC: Spec = Spec {
         sections: [[-0.5, 1.0, 0.55], [-0.2, 0.86, 1.0], [0.5, 0.16, 0.22]],
         corners: |_| [[1.4, 3.6, -1.0], [0.7, 2.6, 2.6], [0.6, 0.4, 4.4], [1.6, 0.1, -3.4], [2.9, 0.1, -3.6], [2.9, 0.6, 0.6], [1.0, 3.0, -3.8]],
     },
-    outside: 2.3,
+    // (From a little under it, in the window's middle: its keel, its lip and its wings' ends seen under its back; the owner's picture of 2026-12-28.)
+    outside: FromOutside { far: 2.3, low: -0.15, down: -0.12 },
     // (Under its nose, a little down.)
     headlight: || [[0.0, 3.0, 12.2], [0.0, -0.0996, 0.995]],
     rooms: Some(Rooms {

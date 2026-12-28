@@ -106,13 +106,15 @@ impl Chased {
     }
     /// The eye `dt` s on, round the jumper; `seat`: where it is from its seat, slid out from and back to; `ground`: the land's height on the chart.
     pub fn eye(&mut self, p: &Piloting, (chart, r): (&Chart, f64), ground: impl Fn(f64, f64) -> f64, asks: &Asks, seat: At, dt: f64) -> At {
-        let (b, big) = (&p.flying.ship, p.flying.ship.craft.spec().outside);
+        let (b, own) = (&p.flying.ship, &p.flying.ship.craft.spec().outside);
+        let big = own.far;
         let m = matrix_of(b.q);
         let goes = p.goes(r);
         let going = Going { mode: p.mode(), v: goes, sinks: -goes[1], high: p.high };
         // (Its speed widens it as it does from the seat, only more.)
         let widens = p.feeling.half_wider(self.motion);
         let Seen { far, over: high, down } = self.outside.step(&going, asks.far * big, [asks.half, WIDER * widens], dt);
+        let (high, down) = (high * own.low, down + own.down);
         let lags = self.trail.get_or_insert(Slides::with(b.w)).step(b.w, self.motion, dt);
         let foot = foot_of(b);
         let over = out_of(&m, [0.0, OVER * big, 0.0]);
@@ -120,14 +122,14 @@ impl Chased {
         let low = p.high.is_some_and(|h| h < LOW + far);
         // (How high its eye would be over the least it may, turned so; far from the ground, anywhere.)
         let over = |orbit: [f64; 2]| {
-            let nose = ways_in(times(times(b.q, lags[1]), round_and_down(orbit[0], (orbit[1] + down).min(STEEPEST))))[2];
+            let nose = ways_in(times(times(b.q, lags[1]), round_and_down(orbit[0], (orbit[1] + down).clamp(-STEEPEST, STEEPEST))))[2];
             let [x, y, z] = [0, 1, 2].map(|k| middle[k] - nose[k] * far);
             if low { y - ground(x, z) - OVER_LAND } else { f64::INFINITY }
         };
         self.idle = if asks.orbit.is_some() { 0.0 } else { self.idle + dt };
         let to = asks.orbit.unwrap_or_else(|| back_behind(self.orbit, into(&m, goes)[2], self.idle, dt));
         self.orbit = if asks.orbit.is_some() || to[1].sin() < -UNDER { held_over(self.orbit, to, over, dt) } else { to };
-        let round = round_and_down(self.orbit[0], (self.orbit[1] + down).min(STEEPEST));
+        let round = round_and_down(self.orbit[0], (self.orbit[1] + down).clamp(-STEEPEST, STEEPEST));
         let c = followed(self.chase.as_ref(), b, round, p.gravity(), dt, &CHASE, self.motion);
         let [view, place] = lags.map(|lag| ways_in(times(times(b.q, lag), round)));
         let [port, up, nose] = view;

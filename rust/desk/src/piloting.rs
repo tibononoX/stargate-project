@@ -133,7 +133,7 @@ impl Piloting {
         let land = Land { ground: &ground, radio: &radio, stands: Some(&stands), way_to: &way_to, flat_at: &flat_at, frame_at: &frame_at };
         let sky = Sky { bodies: &self.bodies, axes: over.light.hour.heavens.axes, grounds: &self.grounds };
         let was = self.flying.ship;
-        let flight = Flight { avoids: self.avoids, open: self.flying.orbits && !self.flying.ship.flies && self.flying.ship.craft.spec().orbits_open, ..*self.flying.ship.flight() };
+        let flight = Flight { avoids: self.avoids, wings_out: self.flying.orbits && !self.flying.ship.flies && self.flying.ship.craft.spec().orbits_open, ..*self.flying.ship.flight() };
         beat(&mut self.flying, &Beat { ask, throttle, here: &here, land: &land, sky: &sky, step, flight: &flight });
         // (What is hard near it stops it: trunks, rocks, the gate's ring and its DHD.)
         if let Some(v) = self.carried {

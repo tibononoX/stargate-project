@@ -261,7 +261,7 @@ impl crate::flown::Flown {
         let points = if kind == Kind::Tablet { light::POINTS } else { POINTS };
         let (focal, own) = (focal_of(self.wide()), focal_of(self.own_wide()) / points);
         // (Laid on the window itself, as large however wide its speed makes the view.)
-        let on_window = crate::hud_outside::Outside::unit(size.map(f64::from), own);
+        let on_window = crate::hud_outside::Outside::unit(size.map(f64::from), own) * if kind == Kind::Tablet { crate::hud_outside::SMALLER } else { 1.0 };
         let (unit, own) = if outside { (on_window, on_window) } else { (focal / points, own) };
         let h = &mut self.hud;
         h.up = true;

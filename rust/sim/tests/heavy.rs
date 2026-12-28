@@ -118,7 +118,7 @@ fn its_wings_stay_out_in_orbit() {
         assert_eq!(open, craft == Craft::Teltak);
         let goes = |open: bool, ask: Ask| {
             let mut b = Body { flies: false, ..aloft(craft, 0.0) };
-            let f = sim::ship::Flight { open, ..*b.flight() };
+            let f = sim::ship::Flight { wings_out: open, ..*b.flight() };
             for _ in 0..900 {
                 b = flown(&b, &ask, &World::plain(0.0, &|_, _| -5000.0), DT, &f);
             }

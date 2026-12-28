@@ -7,7 +7,7 @@ use forms::jumper::pods::places::Ways;
 use forms::jumper::ramp::ramp_down;
 use forms::jumper::shape::SHAPE;
 
-use super::{Little, Shape, Spec, eight};
+use super::{FromOutside, Little, Shape, Spec, eight};
 use crate::ship::{FLIGHT, HANG, LONG, STANDS, WIDE};
 
 /// Its pods' ways out, worked out once.
@@ -57,7 +57,7 @@ pub static SPEC: Spec = Spec {
             [[1.9, 2.75, -4.1], [1.6, 2.75, 1.0], [1.6, 0.0, 4.5], [1.9, 0.0, -2.6], [3.1, 0.1, -2.9], [3.1, 0.1, 1.5], [1.1, mix(2.4, -0.4), mix(-4.1, -5.9)]]
         },
     },
-    outside: 1.0,
+    outside: FromOutside { far: 1.0, low: 1.0, down: 0.0 },
     headlight: || {
         let h = forms::jumper::hull::measures::headlight();
         [h.at, h.way]

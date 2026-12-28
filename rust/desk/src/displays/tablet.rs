@@ -184,7 +184,8 @@ impl Displays {
         for k in 0..=(core::mem::take(&mut self.hurry) * 60.0).round() as usize {
             let dt = if k == 0 { dt } else { 1.0 / 60.0 };
             self.later(dt, f, head);
-            let peeks = f.mode == Mode::Orbit || (f.mode == Mode::Hover && self.under.holo > 0.01);
+            // (From outside, those alone that are asked for.)
+            let peeks = !sheet.flat && (f.mode == Mode::Orbit || (f.mode == Mode::Hover && self.under.holo > 0.01));
             let out = [Icon::Go, Icon::Ship, Icon::Under].map(|k| self.called.is_out(k));
             self.tablet.step(dt, (out, self.go.details_on()), peeks);
         }

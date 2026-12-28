@@ -48,6 +48,13 @@ pub struct Little {
 }
 /// So many parts at the most.
 pub const LITTLE: usize = forms::jumper::lit::PARTS;
+/// How a ship is seen from outside: how much farther off it is than the jumper, and all of that view's own lengths with it; how far under the window's middle, over
+/// how far the jumper is (under 0, over it); how much farther down on it the eye looks, radians (under 0: up at it, from lower).
+pub struct FromOutside {
+    pub far: f64,
+    pub low: f64,
+    pub down: f64,
+}
 /// What a ship is.
 pub struct Spec {
     /// Its name as it is said ("the Tel'tak"), and as it is kept in a file.
@@ -75,8 +82,8 @@ pub struct Spec {
     pub model: fn(usize) -> Model,
     pub reach: f64,
     pub little: Little,
-    /// Seen from outside, how much farther off it is than the jumper, and all of that view's own lengths with it.
-    pub outside: f64,
+    /// How it is seen from outside.
+    pub outside: FromOutside,
     /// Its headlight: where it is in the frame it is made in, the way it points.
     pub headlight: fn() -> [V3; 2],
     /// Its rooms, where they are walked in by `rooms`; none: they have rules of their own (the jumper's: `aboard`).
