@@ -18,5 +18,7 @@ struct OnLand {
   // The sweep: the ground it goes out from, for how long it has gone, s (none: under 0); the gate's middle, how far round it reaches (none: 0).
   sweep: vec4f,
   gate: vec4f,
+  // The colour of the land's edges in the dark: the ship's own.
+  edge: vec4f,
 }
 @group(3) @binding(128) var<uniform> onland: OnLand;

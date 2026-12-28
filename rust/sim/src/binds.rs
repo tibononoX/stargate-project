@@ -139,8 +139,8 @@ pub const AXES: [&str; 8] = ["throttle", "strafe", "lift", "yaw", "pitch", "roll
 pub const VIEW: usize = 6;
 /// The jumper's buttons, in this order; then, from `DISPLAYS` on, its displays' at the controls (the owner, 2026-12-23: "Dont forget to add proper
 /// bindings for the new functions"): their key (tapped, or held for their ring), the ways in the one in hand, what is done there; each one by itself.
-pub const BUTTONS: [&str; 26] =
-    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside", "orbit", "on-land", "display-back", "tab-left", "tab-right", "avoids", "zoom-in", "zoom-out", "precision"];
+pub const BUTTONS: [&str; 27] =
+    ["power", "mode", "reverse", "lights", "ramp", "leave", "look", "displays", "display-up", "display-down", "display-left", "display-right", "display-do", "where-to-go", "the-jumper", "under-it", "hud-outside", "orbit", "on-land", "display-back", "tab-left", "tab-right", "avoids", "zoom-in", "zoom-out", "precision", "night-vision"];
 pub const ENGINE: usize = 0;
 pub const MODE: usize = 1;
 pub const REVERSE: usize = 2;
@@ -177,6 +177,8 @@ pub const ZOOM_IN: usize = 23;
 pub const ZOOM_OUT: usize = 24;
 /// Its throttle gentler in space, on or off (the owner, 2026-12-27: "make it a toggle binding for a new "precision mode"").
 pub const PRECISION: usize = 25;
+/// What the land's shape is drawn by in the dark, on or off (the owner, 2026-12-28: "should be a toggle option "night vision" for both ships, with its own bindable key").
+pub const NIGHT_VISION: usize = 26;
 /// The binds: `ramp`, how long a key held takes to give all of its axis, s; `mouse`, how far the mouse as a stick goes, px, from the middle to all
 /// of its way; `recenter`, how soon it comes back to the middle by itself as it rests, s (0: never).
 #[derive(Clone, Debug, PartialEq)]
@@ -237,6 +239,7 @@ impl Default for Binds {
                 vec![key("PageUp"), key("NumpadAdd"), button(12)],
                 vec![key("PageDown"), key("NumpadSubtract"), button(13)],
                 vec![key("KeyB")],
+                vec![key("KeyN")],
             ],
             ramp: 0.3,
             mouse: 250.0,

@@ -1,7 +1,7 @@
 //! What the jumper's HUD lays on the land itself (rust/docs/systems/marks-on-the-land.md; docs/rust-plan/16-flying-better/07-on-the-land.md): hovering low, its
-//! own outline on the ground, where it will be in a second, and the clear place its display shows (`displays/clear.rs`); as the eye lacks light, the ridges;
-//! as what is under it is called, a sweep. Told the scene in the frame's own eye, from its seats and from outside it alike; the card lays it by the depth
-//! the view was drawn with (`draw::onland`). All of it, the outline alone, or none, as the player has it.
+//! own outline on the ground, where it will be in a second, and the clear place its display shows (`displays/clear.rs`); as the eye lacks light, night vision:
+//! the edges of hills and woods, in the ship's own colours; as what is under it is called, a sweep. Told the scene in the frame's own eye, from its seats and from outside it alike; the card lays it by the depth
+//! the view was drawn with (`draw::onland`). All of it, the outline alone, or none, as the player has it, night vision on or off by itself.
 use base::sums::smooth;
 use draw::onland::{Block, Print as Told};
 use draw::scene::Scene;
@@ -19,9 +19,11 @@ const OUTLINED: [f64; 2] = [50.0, 60.0];
 const STANDS: [f64; 2] = [0.05, 0.5];
 /// How bright a white sheet on the land is to the eye as it is open now (1: by day): under the first it lacks light wholly, over the second it has enough.
 const DARK: [f64; 2] = [0.04, 0.25];
-/// The dark's ridges: whole from so high over the ground, m, gone at the first; gone again so high.
-const LOW: [f64; 2] = [20.0, 60.0];
+/// The edges in the dark: whole under so high over the ground, m, gone at the second.
 const HIGH: [f64; 2] = [12_000.0, 25_000.0];
+/// Their colour, by the ship's HUD: the blue of the jumper's rim, the coral of the Tel'tak's screens.
+const BLUE: [f32; 3] = [0.26, 0.66, 1.0];
+const EMBER: [f32; 3] = [1.3, 0.60, 0.32];
 /// The sweep's light goes out in so long, s (`pass/onland.wgsl`); none sent from higher over the ground, m.
 const SWEEPS: f64 = 3.6;
 const SENT_UNDER: f64 = 3_000.0;
@@ -49,8 +51,10 @@ pub struct Print {
 #[derive(Default)]
 pub struct OnLand {
     pub much: Much,
+    /// Night vision, on or off.
+    pub night: bool,
     pub(crate) turned: core::cell::Cell<bool>,
-    /// How many of the dark's ridges and the sweep were laid last.
+    /// How many of the dark's edges and the sweep were laid last.
     laid: u8,
     sent: Option<(f64, Which, (V, f64))>,
 }
@@ -79,9 +83,9 @@ fn lacks(light: [f32; 3]) -> f64 {
     let [r, g, b] = light.map(f64::from);
     1.0 - smooth(DARK[0], DARK[1], 0.2126 * r + 0.7152 * g + 0.0722 * b)
 }
-/// How much of the dark's ridges is laid, so high over the ground: it fades as the jumper comes down (NASA's cure against staring at the marks), and far up.
-fn ridges(high: f64) -> f64 {
-    smooth(LOW[0], LOW[1], high) * (1.0 - smooth(HIGH[0], HIGH[1], high))
+/// How much of the dark's edges is laid, so high over the ground: it fades far up.
+fn edges(high: f64) -> f64 {
+    1.0 - smooth(HIGH[0], HIGH[1], high)
 }
 /// How much of its outline is laid, so high over the ground.
 fn outlined(high: f64) -> f64 {
@@ -133,8 +137,8 @@ impl crate::flown::Flown {
         let strong = if mode == Mode::Hover { outlined(high) } else { 0.0 };
         // (A white sheet's: what fog gives back is all that falls.)
         let g = self.moment.frame.u_mistFog;
-        let dark = if mode.out() { 0.0 } else { lacks([g.x, g.y, g.z]) * ridges(high) };
-        if much == Much::Off {
+        let dark = if mode.out() || !self.hud.onland.night { 0.0 } else { lacks([g.x, g.y, g.z]) * edges(high) };
+        if much == Much::Off && dark == 0.0 {
             return none;
         }
         let (outside, seen) = self.chased.as_ref().map_or((false, 1.0), |c| c.hud());
@@ -149,7 +153,8 @@ impl crate::flown::Flown {
             window: size.map(|s| s as f32),
             per_px: (1.0 / lens.focal) as f32,
             bright: (self.power.up * seen) as f32 * self.hud.options.light.min(1.0),
-            up: four(lens.turned([0.0, 1.0, 0.0]), 0.0),
+            up: four(lens.turned([0.0, 1.0, 0.0]), dark),
+            edge: if b.craft.spec().hud == sim::craft::Hud::Tablet { [EMBER[0], EMBER[1], EMBER[2], 0.0] } else { [BLUE[0], BLUE[1], BLUE[2], 0.0] },
             middle: four([0, 1, 2].map(|k| feet[k] + under[k]), f64::from(u8::from(!outside))),
             port: four(own([1.0, 0.0, 0.0]), half),
             top: four(own([0.0, 1.0, 0.0]), HALF[1]),
@@ -160,16 +165,15 @@ impl crate::flown::Flown {
         let land = &mut self.over.under;
         let mut floor = |c: [f64; 2]| land.floor(chart.way(c, r), squares);
         // (Its outline, where it may set down.)
-        for (t, print) in told.prints.iter_mut().zip(self.hud.displays.under.clear.prints).filter(|_| strong > 0.0) {
+        for (t, print) in told.prints.iter_mut().zip(self.hud.displays.under.clear.prints).filter(|_| strong > 0.0 && much != Much::Off) {
             if let Some(rows) = print.and_then(|q| q.told(&lens, strong, &mut floor)) {
                 *t = rows;
             }
         }
-        if much == Much::Outline || mode.out() {
+        self.hud.onland.laid = u8::from(dark > 0.0);
+        if much != Much::All || mode.out() {
             return told;
         }
-        // (The ridges, as the eye lacks light.)
-        told.up[3] = dark as f32;
         // (The sweep, from the ground under it as it was called.)
         if called && high < SENT_UNDER {
             self.hud.onland.sent = Some((now, which, (chart.way([b.at[0], b.at[2]], r), b.at[1] - high)));
@@ -181,7 +185,7 @@ impl crate::flown::Flown {
             let gate = chart.flat(place.globe.from_map(place.gate.place.up), r);
             told.gate = four(from_eye([gate[0], GATE[0], gate[1]]), GATE[1]);
         }
-        self.hud.onland.laid = u8::from(told.up[3] > 0.0) + u8::from(told.sweep[3] >= 0.0);
+        self.hud.onland.laid += u8::from(told.sweep[3] >= 0.0);
         told
     }
 }
@@ -190,12 +194,12 @@ impl crate::flown::Flown {
 mod tests {
     use super::*;
 
-    /// By day none of the ridges; under a dark sky all; they fade in the last 60 m and far up, where the outline is whole low and gone at 60 m.
+    /// By day none of the dark's edges; under a dark sky all, however low; they fade far up, where the outline is whole low and gone at 60 m.
     #[test]
     fn it_is_laid_only_where_the_eye_lacks_light_and_low() {
         assert_eq!([lacks([0.8; 3]), lacks([0.3; 3]), lacks([0.01; 3])], [0.0, 0.0, 1.0]);
         assert!(lacks([0.12; 3]) > 0.2 && lacks([0.12; 3]) < 0.8, "dusk: some");
-        assert_eq!([ridges(10.0), ridges(200.0), ridges(30_000.0)], [0.0, 1.0, 0.0]);
+        assert_eq!([edges(0.0), edges(200.0), edges(30_000.0)], [1.0, 1.0, 0.0]);
         assert_eq!([outlined(0.0), outlined(30.0), outlined(61.0), outlined(f64::INFINITY)], [0.0, 1.0, 0.0, 0.0]);
     }
 

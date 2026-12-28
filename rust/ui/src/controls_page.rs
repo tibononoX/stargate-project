@@ -4,7 +4,7 @@
 //! taken off by its cross), then what adds one; the jumper's displays the same. Each part folds, shut at first. What a setting does is told in the box at the top right
 //! (`look::tell`); the devices are in the box under it (`menu`). Each says if it changed anything.
 use egui::{Sense, Stroke, Ui, pos2, vec2};
-use sim::binds::{AVOIDS, AxisBind, DISPLAY_BACK, DISPLAYS, ON_LAND, ORBIT, PRECISION, Source, TAB_LEFT, TAB_RIGHT, VIEW, ZOOM_IN, ZOOM_OUT, stick_ask};
+use sim::binds::{AVOIDS, AxisBind, DISPLAY_BACK, DISPLAYS, NIGHT_VISION, ON_LAND, ORBIT, PRECISION, Source, TAB_LEFT, TAB_RIGHT, VIEW, ZOOM_IN, ZOOM_OUT, stick_ask};
 
 use crate::controls::{self, AXES, BUTTONS, Bound, Controls, FOOT, OWN, Slot, WAYS};
 use crate::look::{self, AMBER, CYAN, LINE, SECOND, TEXT, UNIT};
@@ -377,7 +377,7 @@ fn flight(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
 
 /// The jumper's displays, at its controls: their key, the ways in the one in hand, each by itself; all back to the game's.
 fn displays(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
-    let all = || (DISPLAYS..ORBIT).chain([ZOOM_IN, ZOOM_OUT, DISPLAY_BACK, TAB_LEFT, TAB_RIGHT, ON_LAND]);
+    let all = || (DISPLAYS..ORBIT).chain([ZOOM_IN, ZOOM_OUT, DISPLAY_BACK, TAB_LEFT, TAB_RIGHT, ON_LAND, NIGHT_VISION]);
     let any = all().any(|b| seek.hit(BUTTONS[b], &button_bound(c, b)));
     if !part(ui, pick, seek, 4, "The jumper's displays", any) {
         return false;
@@ -397,7 +397,7 @@ fn displays(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool
 }
 
 /// What each of the jumper's buttons does (today's), then its displays'.
-const BUTTON_HELP: [&str; 26] = [
+const BUTTON_HELP: [&str; 27] = [
     "In either pilot's seat: its engine on, or off; the rest of it stays powered. Off in the air, it falls as it was going until it is on again; off in space, it keeps the speed it had and drifts on, round the planet, the moon or the sun that holds it. On again, it is in the mode it had, hover or flight; in hover if it came to rest on the ground.",
     "In either pilot's seat, its engine on: hover, its pods in, its speeds low near the ground; or flight, its pods out, on ahead at its least speed by itself, faster with its throttle: up to 500 m/s low over the land, more the higher it climbs. In space, out of flight it goes to orbit: its pods in, it keeps the speed it had, and its ways push it gently, to fine-tune its path.",
     "A throttle with its full range one way (tune it, Full range): ahead, or back, each press, in hover. Bind a key, a button or an axis (pressed from half its way on): none by default.",
@@ -416,7 +416,7 @@ const BUTTON_HELP: [&str; 26] = [
     "Called or put away by itself. Near the ground: the land ahead, or the ground to land on. In space: the body whose pull holds you, a world, a moon or its star, how high you are over it and whether you stay up, come down or leave. Bind a key, a button or an axis: none by default.",
     "In either pilot's seat, seeing the jumper from outside (V): its HUD there, on or off. It stays as you leave it; Where to go has it too, under the gear.",
     "In either pilot's seat, from outside (V), held: the mouse, the right stick or the arrows turn the view round the ship, which flies on as it was. Let go, it comes back behind; tapped, it stays till the next tap. The mouse's wheel brings it nearer or farther. A controller's button for it is clicked, on till the next click.",
-    "In either pilot's seat, its HUD on: what it lays on the ground itself. Each press: all of it (where the jumper may set down, the ridges in the dark, the ring sent out as Reference Body is called, what is written along rivers and ranges from high up); its landing outline alone; none. It stays as you leave it; Where to go has it too, under the gear.",
+    "In either pilot's seat, its HUD on: what it lays on the ground itself. Each press: all of it (where the jumper may set down, the ring sent out as Reference Body is called, what is written along rivers and ranges from high up); its landing outline alone; none. It stays as you leave it; Where to go has it too, under the gear.",
     "In a display: the one the keys are for put away.",
     "Which places are listed in Where to go, the options' pages, the map's levels: the one to the left. While that display is out, a key or a button that also flies the jumper is this one's.",
     "The same, the one to the right.",
@@ -424,6 +424,7 @@ const BUTTON_HELP: [&str; 26] = [
     "In either pilot's seat, Reference Body out: the land ahead, the ground to land on or the body you go round, seen from nearer, a step each press. The mouse's wheel does it too while the keys are for that display.",
     "The same, seen from farther, a step each press.",
     "In either pilot's seat, in space mode: the throttle gentler, or as it was. On, the jumper gains and loses speed a little at a time, the less the throttle is open the finer, to come to an orbit as you mean it; the HUD then says PRECISION in place of SPACE. It is off again once you leave space.",
+    "In either pilot's seat, its HUD on: in the dark, the edges of hills and woods drawn over the land, in the ship's own colours. Nothing of it shows by day or in space. It stays as you leave it; Where to go has it too, under the gear.",
 ];
 
 fn named(p: &Option<sim::binds::Press>) -> String {
