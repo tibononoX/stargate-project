@@ -32,10 +32,11 @@ fn first_line() -> String {
 const AGAIN: Duration = Duration::from_secs(2);
 const LOOK: Duration = Duration::from_millis(500);
 
-/// The jumper, where it was: the way to it from its planet's middle and the chart it was told on; its foot on that chart, its turn; powered,
+/// The ship at hand, where it was: which it is, by its ID; the way to it from its planet's middle and the chart it was told on; its foot on that chart, its turn; powered,
 /// in flight mode.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Jumper {
+    pub id: sim::craft::ShipId,
     pub up: [f64; 3],
     pub chart: Chart,
     pub at: [f64; 3],
@@ -111,7 +112,7 @@ impl Resume {
         };
         let jumper = f.ship.as_ref().map(|p| {
             let b = &p.flying.ship;
-            Jumper { up: p.up, chart: p.chart, at: b.at, q: b.q, on: b.on, flies: b.flies }
+            Jumper { id: p.id, up: p.up, chart: p.chart, at: b.at, q: b.q, on: b.on, flies: b.flies }
         });
         Resume {
             world: named(which),
@@ -170,7 +171,7 @@ impl Resume {
         if let Some(j) = self.jumper {
             let [r, u, a] = j.chart.turn;
             let all = [&j.up[..], &r, &u, &a, &[f64::from(u8::from(j.chart.at_gate))], &j.at, &j.q, &[f64::from(u8::from(j.on)), f64::from(u8::from(j.flies))]].concat();
-            text += &format!("jumper: {}\n", numbers(&all));
+            text += &format!("jumper: {}\nship: {}\n", numbers(&all), j.id);
         }
         if let Some(s) = self.shown {
             text += &format!("shown: {}\n", shown_named(s));
@@ -190,7 +191,8 @@ impl Resume {
             let v: [f64; 22] = v.try_into().ok()?;
             let three = |k: usize| [v[k], v[k + 1], v[k + 2]];
             let chart = Chart { turn: [three(3), three(6), three(9)], at_gate: v[12] == 1.0 };
-            Some(Jumper { up: three(0), chart, at: three(13), q: [v[16], v[17], v[18], v[19]], on: v[20] == 1.0, flies: v[21] == 1.0 })
+            let id = said(text, "ship").and_then(sim::craft::ShipId::named)?;
+            Some(Jumper { id, up: three(0), chart, at: three(13), q: [v[16], v[17], v[18], v[19]], on: v[20] == 1.0, flies: v[21] == 1.0 })
         });
         Some(Resume {
             world: said(text, "world")?.to_string(),
@@ -243,23 +245,26 @@ fn as_it_was(b: sim::ship::Body, j: &Jumper) -> sim::ship::Body {
 }
 /// The jumper put where it was (the ground under it is not waited for); one sat in its pilot's seat, if one was.
 pub(crate) fn jumper_at(f: &mut Flown, j: Jumper, seated: bool) {
-    let mut p = crate::piloting::Piloting::parked(&j.chart, f.over.radius(), |_, _| 0.0);
+    let mut p = crate::piloting::Piloting::parked(j.id, &j.chart, f.over.radius(), &mut |_, _| 0.0);
     (p.up, p.chart) = (j.up, j.chart);
     p.flying.ship = as_it_was(p.flying.ship, &j);
+    f.fleet.is_here(j.id);
+    f.berths.all.retain(|b| b.pilot.id != j.id);
     (f.ship, f.seated) = (Some(p), false);
     if seated {
-        sat_in(f, sim::seated::pilot());
+        sat_in(f, sim::seated::pilot_of(j.id.craft));
     }
 }
 /// One sat at once in that place of the jumper as it is now, set down already.
 pub(crate) fn sat_in(f: &mut Flown, place: usize) {
-    use sim::seated::{Stood, places, seat_of};
+    use sim::seated::{Stood, seat_of};
     let Some(b) = f.ship.as_ref().map(|p| p.flying.ship) else { return };
     let own = f.walking.aboard(&crate::boarding::parked_of(&b)).own;
-    let seat = seat_of(&places()[place], &own, sim::ship::STANDS, 1.0, [0.0; 2]);
+    let seat = seat_of(&b.craft.seats()[place], &own, sim::ship::STANDS, 1.0, [0.0; 2]);
     let from = Stood { at: seat.at, hold: seat.hold, feet: seat.feet };
-    let boarding = f.boarding.get_or_insert_with(Default::default);
+    let mut boarding = f.boarding.take().filter(|g| g.craft() == b.craft).unwrap_or_else(|| f.berths.now(b.craft));
     boarding.sitting = Some(crate::boarding::Sitting { t: 1.0, from, seat, place, eye: None });
+    f.boarding = Some(boarding);
     f.seated = true;
 }
 
@@ -285,6 +290,7 @@ pub const VIEWS: [&str; 4] = ["near", "middle", "far", "eyes"];
 
 /// The run told `--resume`: what it starts from; none, the file is not there or not of this making (the run starts as it was told).
 pub fn started(t: &mut Told, root: &Path) {
+    t.home = t.world.map(|w| (w, t.from.clone()));
     if let Some(run) = t.run.clone() {
         let logs = t.logs.as_ref().map_or_else(|| root.join("logs"), PathBuf::from);
         match Resume::of_run(&run, &logs) {
@@ -350,6 +356,7 @@ impl Keeper {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+    use sim::craft::Craft;
     use world::other_world::MoonId;
 
     fn one() -> Resume {
@@ -362,7 +369,7 @@ mod tests {
             held: None,
             walks: true,
             view: 2,
-            jumper: Some(Jumper { up: [0.0, 1.0, 0.0], chart, at: [11.0, 3.5, 2.0], q: [0.0, 0.7, 0.0, 0.7], on: true, flies: false }),
+            jumper: Some(Jumper { id: sim::craft::ShipId::own(3000, Craft::Teltak), up: [0.0, 1.0, 0.0], chart, at: [11.0, 3.5, 2.0], q: [0.0, 0.7, 0.0, 0.7], on: true, flies: false }),
             seated: true,
             chased: Some(31.5),
             shown: Some(Shown::Options(Page::Sound)),

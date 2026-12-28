@@ -33,7 +33,11 @@ impl Scene {
     /// this one's groups are to be made again (`regroup`). Told as its world is got ready to be gone over to, and again as it is.
     pub fn hands(&mut self, from: &Scene) -> bool {
         self.ship.hands(&from.ship);
-        self.stands.hands(&from.stands);
+        for (k, other) in from.moored.iter().enumerate() {
+            self.ship_in_turn(k + 1);
+            self.ship.hands(other);
+        }
+        self.ship_in_turn(0);
         self.person.hands(&from.person);
         self.holo.hands(&from.holo);
         self.solids.hands(&from.solids);

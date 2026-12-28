@@ -6,7 +6,16 @@ use forms::teltak::make_teltak;
 use forms::teltak::shape::SCALE;
 use forms::teltak::solid::{HullSolid, solid_of};
 use sim::foot::{Ground, Input, Mover, Pace, STILL, Solid, moved};
-use sim::teltak::{Doors, Part, SPOT, Stands, in_hatch, in_reach, near_in, room, room_seen, within};
+use sim::aboard::ShipPart;
+use sim::craft::Craft;
+use sim::rooms::{Doors, Stands, floors_in, in_hatch, in_reach, near_in, room, room_seen, within};
+use sim::ship::Body;
+
+const SPOT: [f64; 2] = [-18.0, 2.0];
+/// It parked by the gate on such ground.
+fn stands_on(ground: &mut dyn FnMut(f64, f64) -> f64) -> Stands {
+    Stands::of(&Body::by_gate(Craft::Teltak, ground))
+}
 
 fn solid() -> &'static HullSolid {
     static MADE: OnceLock<HullSolid> = OnceLock::new();
@@ -38,13 +47,16 @@ struct Walk {
 }
 impl Walk {
     fn at([x, z]: [f64; 2]) -> Walk {
-        Walk { m: Mover::standing([x, 0.0, z], 0.0), doors: Doors::default(), stands: Stands::on(&mut |_, _| 0.0), most: [0; 2], low: false }
+        Walk { m: Mover::standing([x, 0.0, z], 0.0), doors: Doors::default(), stands: stands_on(&mut |_, _| 0.0), most: [0; 2], low: false }
     }
     /// A beat of a hundred and twentieth of a second, asked so.
     fn beat(&mut self, input: &Input) {
         let (mut solids, mut blocks): (Vec<Solid>, Vec<Solid>) = (Vec::new(), Vec::new());
-        self.doors.beat(1.0 / 120.0, in_hatch(&self.doors, &self.stands, [self.m.x, self.m.y, self.m.z]));
-        near_in((&mut solids, &mut blocks), solid(), &self.doors, &self.stands, [self.m.x, self.m.y, self.m.z], 1.0);
+        let met = in_hatch(&self.doors, &self.stands, [self.m.x, self.m.y, self.m.z]);
+        self.doors.beat(Craft::Teltak.rooms().unwrap(), 1.0 / 120.0, (met, false));
+        let mut floors = Vec::new();
+        floors_in(&mut floors, Craft::Teltak, solid(), &self.doors);
+        near_in((&mut solids, &mut blocks), solid(), &floors, &self.doors, &self.stands, [self.m.x, self.m.y, self.m.z], 1.0);
         self.most = [self.most[0].max(solids.len()), self.most[1].max(blocks.len())];
         self.m = moved(&self.m, input, &Ground { earth: &|_, _| 0.0, solids: &solids, blocks: &blocks }, 1.0 / 120.0, 1.0);
         self.low |= self.m.crouched;
@@ -69,12 +81,16 @@ impl Walk {
         (0..(seconds * 120.0) as usize).for_each(|_| self.beat(&STILL));
     }
     /// Uses what he looks at, from his eyes, towards a place of its own frame.
-    fn uses(&mut self, own: [f64; 3]) -> Option<Part> {
+    fn uses(&mut self, own: [f64; 3]) -> Option<ShipPart> {
         let (eye, to) = ([self.m.x, self.m.y + 1.7, self.m.z], self.stands.out(own));
         let d = [0, 1, 2].map(|k| to[k] - eye[k]);
         let n = d[0].hypot(d[1]).hypot(d[2]);
         let part = in_reach(solid(), &self.doors, &self.stands, (eye, d.map(|v| v / n)))?;
-        self.doors.used(part);
+        match part {
+            ShipPart::Ramp => self.doors.hatch(false, 0.0),
+            ShipPart::Door => self.doors.door(),
+            ShipPart::Place(_) => {}
+        }
         Some(part)
     }
 }
@@ -92,10 +108,10 @@ fn one_walks_in_by_its_hatch() {
     println!("stopped at {:?}, met at the most {:?}", w.own(), w.most);
     // (Close before it, he opens it: its housing comes out and puts him gently out of its way.)
     let before = w.own()[0];
-    assert_eq!(w.uses([-2.8, FLOOR + 1.0, IN]), Some(Part::Hatch));
+    assert_eq!(w.uses([-2.8, FLOOR + 1.0, IN]), Some(ShipPart::Ramp));
     // (Its sliding part first, out of the hatch's way.)
     w.waits(1.5);
-    assert!((0.5..1.0).contains(&w.doors.slid()) && w.doors.open()[0] == 0.0, "{} aft, its hatch {} open", w.doors.slid(), w.doors.open()[0]);
+    assert!((0.5..1.0).contains(&w.doors.way_in()[0]) && w.doors.open()[0] == 0.0, "{} aft, its hatch {} open", w.doors.way_in()[0], w.doors.open()[0]);
     w.waits(4.5);
     println!("put from {before:.2} to {:.2}", w.own()[0]);
     assert!(w.own()[0] < -3.45 && w.m.y < 0.05 && !within(&w.doors, &w.stands, [w.m.x, w.m.y, w.m.z]), "out of its housing's way: {:?}", w.own());
@@ -115,6 +131,20 @@ fn one_walks_in_by_its_hatch() {
     assert!((w.own()[1] - FLOOR - DECK).abs() < 0.03, "a step up: {:?}", w.own());
     let seen = room_seen(&w.doors, &w.stands, 1.0, [w.m.x, w.m.y + 1.7, w.m.z]);
     assert!(seen.is_some_and(|r| r.share > 0.99), "its lamps' light in its cockpit: {seen:?}");
+    // (The console behind the seats stops him; over it, and from either end of it, he may take the pilot's, on the right, and the other's. Each stood up from, he is by that end, free to go.)
+    assert!(w.to([1.0, 6.4], 3.0) && w.to([0.0, 6.4], 3.0) && !w.to([0.0, 8.2], 3.0) && w.own()[2] < 7.8, "at the console, stopped at {:?}", w.own());
+    let seats = Craft::Teltak.seats();
+    let back = |k: usize| [seats[k].hips[0], seats[k].hips[1] + 0.3, seats[k].hips[2] - 0.4];
+    assert_eq!((w.uses(back(0)), w.uses(back(1))), (Some(ShipPart::Place(0)), Some(ShipPart::Place(1))));
+    for k in [0, 1] {
+        let [x, y, z] = w.stands.out(seats[k].up);
+        w.m = Mover::standing([x, y, z], 0.0);
+        w.waits(0.5);
+        assert!((w.own()[0] - seats[k].up[0]).hypot(w.own()[2] - seats[k].up[2]) < 0.05, "stood up from seat {k}, pushed to {:?}", w.own());
+        assert_eq!(w.uses(back(k)), Some(ShipPart::Place(k)));
+        assert!(w.to([seats[k].hips[0].signum(), 6.4], 3.0) && w.to([0.0, 6.4], 3.0), "from seat {k}, stopped at {:?}", w.own());
+    }
+    assert!(seats[0].name.contains("the pilot") && seats[0].hips[0] < 0.0, "its pilot to starboard");
     assert!(w.to([1.0, 6.3], 3.0) && w.to([0.9, 3.4], 4.0), "down it again: {:?}", w.own());
     assert!((w.own()[1] - FLOOR).abs() < 0.03, "on the pod room's floor: {:?}", w.own());
     assert!(w.to([0.0, IN], 3.0));
@@ -122,7 +152,7 @@ fn one_walks_in_by_its_hatch() {
     assert!(w.to(door, 8.0), "back, stopped at {:?}", w.own());
     assert!(!w.to([0.0, -1.0], 3.0), "its hold's door shut, it lets him by");
     assert!(w.to([0.0, 1.3], 3.0));
-    assert_eq!(w.uses([0.0, FLOOR + 1.0, 0.2]), Some(Part::Door));
+    assert_eq!(w.uses([0.0, FLOOR + 1.0, 0.2]), Some(ShipPart::Door));
     w.waits(1.5);
     assert!(w.to([0.0, -1.0], 5.0), "through the hold's door, stopped at {:?}", w.own());
     assert!(w.to([0.0, -3.0], 5.0), "across the hold, stopped at {:?}", w.own());
@@ -133,16 +163,16 @@ fn one_walks_in_by_its_hatch() {
         assert!(w.to(to, 8.0), "on his way out to {to:?}, stopped at {:?}", w.own());
     }
     // (Sent to shut with him in its way in, it waits till he is out of it.)
-    w.doors.used(Part::Hatch);
+    w.doors.hatch(false, 0.0);
     w.waits(2.0);
-    assert!(w.doors.goes(Part::Hatch)[0] > 0.99 && (w.own()[1] - FLOOR).abs() < 0.03, "it shuts on him: {:?} at {:?}", w.doors.goes(Part::Hatch), w.own());
+    assert!(w.doors.goes(ShipPart::Ramp)[0] > 0.99 && (w.own()[1] - FLOOR).abs() < 0.03, "it shuts on him: {:?} at {:?}", w.doors.goes(ShipPart::Ramp), w.own());
     assert!(w.to([-6.6, IN], 5.0), "out, stopped at {:?}", w.own());
     while w.doors.open()[0] > 0.0 {
-        assert_eq!(w.doors.slid(), 1.0, "its sliding part back before its hatch is in");
+        assert_eq!(w.doors.way_in()[0], 1.0, "its sliding part back before its hatch is in");
         w.waits(0.05);
     }
     w.waits(2.0);
-    assert_eq!((w.doors.goes(Part::Hatch), w.doors.slid()), ([0.0; 2], 0.0), "shut behind him");
+    assert_eq!((w.doors.goes(ShipPart::Ramp), w.doors.way_in()[0]), ([0.0; 2], 0.0), "shut behind him");
     assert!(!w.to([0.0, IN], 5.0), "shut again, it lets him in: {:?}", w.own());
     assert!(w.m.y.abs() < 1e-6, "on the ground again");
 }
@@ -167,7 +197,7 @@ fn it_stands_on_ground_that_leans() {
     for k in 0..16 {
         let (a, lean) = (f64::from(k) / 16.0 * std::f64::consts::TAU, 0.008);
         let mut ground = |x: f64, z: f64| lean * (x * a.sin() + z * a.cos());
-        let s = Stands::on(&mut ground);
+        let s = stands_on(&mut ground);
         let (sill, before) = (s.out([-3.4, FLOOR, IN]), s.out([-3.9, 0.0, IN]));
         let step = sill[1] - ground(before[0], before[2]);
         let least = [[-2.6, -4.1], [2.6, -4.1], [-1.4, 9.0], [1.4, 9.0]]
@@ -196,8 +226,34 @@ fn nobody_walks_through_its_hull() {
 /// A camera behind one in its pod room stays within; one far from it goes back as far as it likes.
 #[test]
 fn a_camera_keeps_within_it() {
-    let (d, s) = (Doors::default(), Stands::on(&mut |_, _| 0.0));
+    let (d, s) = (Doors::default(), stands_on(&mut |_, _| 0.0));
     let far = room(solid(), &d, &s, s.out([0.0, FLOOR + 1.6, IN]), [-1.0, 0.0, 0.0], 5.0);
     assert!((0.5..2.9).contains(&far), "{far}");
     assert_eq!(room(solid(), &d, &s, [30.0, 1.6, 0.0], [1.0, 0.0, 0.0], 5.0), 5.0);
+}
+/// From outside nothing of its rooms is used through its hull, nor its windshield, as high as one's eyes: neither seat, nor its hold's door, wherever round it one stands and whichever way one looks at them.
+#[test]
+fn nothing_inside_is_used_from_outside() {
+    let (doors, stands) = (Doors::default(), stands_on(&mut |_, _| 0.0));
+    let of = Craft::Teltak.seats().iter().map(|p| p.spot).chain((Craft::Teltak.rooms().unwrap().used)([0.0; 2]).into_iter().skip(1).map(|[lo, hi]| sim::aboard::Spot { lo, hi }));
+    let mut through = 0;
+    for s in of {
+        for k in 0..360 {
+            let (a, far) = (f64::from(k % 72) / 72.0 * std::f64::consts::TAU, 1.0 + 0.5 * f64::from(k / 72));
+            let mid = [0, 1, 2].map(|k| 0.5 * (s.lo[k] + s.hi[k]));
+            let at = [mid[0] + far * a.sin(), mid[2] + far * a.cos()];
+            if solid().floors.iter().any(|f| at[0] > f.x0 - 0.3 && at[0] < f.x1 + 0.3 && at[1] > f.z0 - 0.3 && at[1] < f.z1 + 0.3) {
+                continue;
+            }
+            let eye = stands.out([at[0], 0.0, at[1]]);
+            let eye = [eye[0], 1.7, eye[2]];
+            for high in [s.lo[1] + 0.1, mid[1], s.hi[1] - 0.1] {
+                let to = stands.out([mid[0], high, mid[2]]);
+                let d = [0, 1, 2].map(|k| to[k] - eye[k]);
+                let n = d[0].hypot(d[1]).hypot(d[2]);
+                through += usize::from(in_reach(solid(), &doors, &stands, (eye, d.map(|v| v / n))).is_some_and(|p| p != ShipPart::Ramp));
+            }
+        }
+    }
+    assert_eq!(through, 0, "ways");
 }

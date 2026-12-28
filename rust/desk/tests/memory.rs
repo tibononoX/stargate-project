@@ -148,7 +148,7 @@ fn a_beat_at_the_jumper_asks_for_no_memory() {
         assert!(k < 80 && up > 0.3, "walked aboard");
         // (Set down on the port bench's middle place, as the use key on it does.)
         let place = 5;
-        let seat = sim::seated::seat_of(&sim::seated::places()[place], &desk::boarding::parked_of(&ship), sim::ship::STANDS, 1.0, [0.0; 2]);
+        let seat = sim::seated::seat_of(&ship.craft.seats()[place], &desk::boarding::parked_of(&ship), sim::ship::STANDS, 1.0, [0.0; 2]);
         let from = f.walking.stood_at().expect("standing");
         f.boarding.as_mut().expect("aboard").sitting = Some(desk::boarding::Sitting { t: 0.0, from, seat, place, eye: None });
         for k in 0..15 {

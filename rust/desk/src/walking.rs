@@ -14,7 +14,8 @@ use sim::rig::{Ask, Eye, RIG, Rig, View, Who, eye_for, rigged};
 use world::moment::{At, Chart, Under};
 use world::worlds::{Placed, Squares};
 
-use crate::boarding::{HullMet, ShipMet};
+use crate::berths::Moored;
+use crate::boarding::ShipMet;
 
 /// An eye on foot is so high over its feet, m (today's `bob.ts`); crouched, so much lower.
 pub const EYES: f64 = 1.68;
@@ -76,7 +77,7 @@ pub struct Walking {
     gathered: [f64; 2],
     met: crate::underfoot::Met,
     joined: Vec<Solid>,
-    /// What of the two ships he may stand on, gathered with them.
+    /// What of the ships he may stand on, gathered with them.
     floors: Vec<Solid>,
     /// Whether he is in the place behind a gate's water: its walls stop him.
     pub within: bool,
@@ -300,15 +301,15 @@ impl Walking {
         }
     }
     /// Where the jumper stands for what he meets of it: as he is reckoned aboard it, as it is else; and where he is by that.
-    pub(crate) fn meets(&self, now: &Parked, [x, y, z]: [f64; 3]) -> (Parked, [f64; 2]) {
-        let Some(w) = self.aboard else { return (*now, [x, z]) };
-        let [x, _, z] = self.walker.map_or_else(|| w.held().map_or([x, 0.0, z], |h| h.back([x, y, z])), |m| [m.x, m.y, m.z]);
-        (w.own, [x, z])
+    pub(crate) fn meets(&self, now: &Parked, [x, y, z]: [f64; 3]) -> (Parked, [f64; 3]) {
+        let Some(w) = self.aboard else { return (*now, [x, y, z]) };
+        let own = self.walker.map_or_else(|| w.held().map_or([x, y, z], |h| h.back([x, y, z])), |m| [m.x, m.y, m.z]);
+        (w.own, own)
     }
     /// What he meets round there, gathered again once he has gone a metre, or the chart was laid anew: the rocks, stumps and trunks within reach;
     /// with what of the gate stands there (`gate`: its event horizon a wall), and the jumper's, in the room they had. Aboard, the jumper's alone.
-    /// And the Tel'tak's with them (`hull`).
-    fn gathers(&mut self, (forest, (ship, hull), gate): (Option<&crate::forest::Forest>, (Option<&ShipMet<'_>>, Option<HullMet<'_>>), Option<bool>), (place, chart): (&Placed, &Chart), [x, z]: [f64; 2]) {
+    /// And those of the ships that stand by with them (`hull`).
+    fn gathers(&mut self, (forest, (ship, hull), gate): (Option<&crate::forest::Forest>, (Option<&ShipMet<'_>>, Option<Moored<'_>>), Option<bool>), (place, chart): (&Placed, &Chart), [x, z]: [f64; 2]) {
         let ashore = self.aboard.is_none();
         if let Some(forest) = forest.filter(|_| ashore && !((self.gathered[0] - x).abs() < 1.0 && (self.gathered[1] - z).abs() < 1.0)) {
             self.gathered = [x, z];
@@ -431,7 +432,7 @@ impl Walking {
     /// stands on the chart (its own), and its wormhole not calm yet: what of it stops him (`sim::met::gate_built`); `asked`: the way he is asked
     /// to go as he faces (to his right, back), how fast, a jump, a crouch. Aboard the jumper all of it is reckoned in that, as if it stood level
     /// (`boards`), the land under it too, nothing else of the world met.
-    pub fn step(&mut self, (place, squares, under): (&Placed, &Squares, &mut Under), (forest, (ship, hull), gate): (Option<&crate::forest::Forest>, (Option<ShipMet<'_>>, Option<HullMet<'_>>), Option<bool>), at: &At, asked: &Input, s: f64) -> At {
+    pub fn step(&mut self, (place, squares, under): (&Placed, &Squares, &mut Under), (forest, (ship, hull), gate): (Option<&crate::forest::Forest>, (Option<ShipMet<'_>>, Option<Moored<'_>>), Option<bool>), at: &At, asked: &Input, s: f64) -> At {
         let (r, chart) = (place.globe.radius, under.chart);
         let (ship, held) = (ship.as_ref(), self.aboard.and_then(|w| w.held()));
         let (aboard, hull) = (self.aboard, hull.filter(|_| self.aboard.is_none()));

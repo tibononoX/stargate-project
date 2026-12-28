@@ -39,6 +39,7 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
   sheet a.png       the pictures taken since the last sheet, small, side by side, each with its name
   frames [5]        how many frames a second, and the longest, over so many seconds; in a timing alone
   world 3000        another world, opened in place (3000,planet-3000-3-moon-3: another of its bodies)
+  respawn           the game begun again, as by the pause menu's Respawn: its first world, every ship back by its gate
   go 25.871,41.296 [60]   over that latitude and longitude, so high, m, flying; sat at a jumper's controls, the jumper there with one
   near 3            out in space, so many of its sun's radii from that sun's middle, on the side of the world one is on, in the jumper if one sits in it; then face \"the sun\"
   spot \"3000 5.082912N 29.937443E 1.7m h94.2 d12.0 t29561280 foot c47\"   where the developer's panel says a recorded run was: its world opened,
@@ -133,6 +134,8 @@ pub enum Order {
     /// Counted over so many seconds.
     Frames(f64),
     World(Which),
+    /// The game begun again, as by the pause menu's Respawn.
+    Respawn,
     /// Latitude, longitude, degrees; how high, m.
     Go([f64; 2], f64),
     /// How far from the sun's middle, in its radii.
@@ -348,6 +351,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
             let named = w.text("which world")?;
             Order::World(crate::told::which(&named).ok_or(format!("no world named {named}"))?)
         }
+        "respawn" => Order::Respawn,
         "spot" => Order::Spot(crate::spot::Spot::read(&w.rest().join(" "))?),
         "go" => {
             let named = w.text("where")?;
@@ -551,6 +555,7 @@ mod tests {
             ("shot out/a.png view", Order::Shot("out/a.png".into(), true)),
             ("shot \"out/a b.png\"", Order::Shot("out/a b.png".into(), false)),
             ("world 3000", Order::World(Which::gate(3000))),
+            ("respawn", Order::Respawn),
             ("go 25.871,41.296", Order::Go([25.871, 41.296], 60.0)),
             ("near 3", Order::Near(3.0)),
             (

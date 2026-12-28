@@ -4,7 +4,7 @@
 //! small moon's own shape; then told from the middle again. And between the two: onto the chart and off it, its orbit as Kepler has it. Pure.
 use base::sums::length;
 
-use crate::ship::{Ask, Body, Flight, Near, Q, STANDS, V3, World, add, cross, dot, flown, matrix_of, out_of, round_up, spun, times, unit};
+use crate::ship::{Ask, Body, Flight, Near, Q, V3, World, add, cross, dot, flown, matrix_of, out_of, round_up, spun, times, unit};
 
 /// It from its planet's middle: where (m, the land's frame), its speed in that frame, its turn (its own frame to the land's), its turning about
 /// its own axes.
@@ -128,7 +128,7 @@ pub fn flown_aloft(b: &Body, a: &Aloft, ask: &Ask, world: &Space, frame: &dyn Fn
         let d = length(off);
         let out = [off[0] / d, off[1] / d, off[2] / d];
         let goes = o.v.filter(|_| d - o.radius < MOVING_NEAR * o.radius).map_or(0.0, |v| dot(v, out));
-        *near = Near { way: own_way(&l, out), height: d - o.radius - STANDS, goes };
+        *near = Near { way: own_way(&l, out), height: d - o.radius - b.shape().stands, goes };
     }
     // (Its ground so far aside, as high as it is in its own frame: over its radius, as it stands from its middle there.)
     let shaped = world.shape.map(|shape| {

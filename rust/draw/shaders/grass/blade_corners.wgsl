@@ -109,7 +109,7 @@ fn main_() {
 // How much a tuft at `p` is pressed, how high what is over it stands, m, how far aside of the ship's middle it is.
 fn underShip_(p: vec2f) -> vec3f {
   // (Pressed down under the Tel'tak landed by the gate, out from under its middle: no higher than its belly, on the ground from its nose to its tail but for a
-  // hand, its rooms' floor a hand over that (forms::teltak::low, its skids sim::teltak::SINKS deep). Into its own frame, turned as it stands, u_shipYaw its yaw's cosine and sine.)
+  // hand, its rooms' floor a hand over that (forms::teltak::low, its skids sim::craft::teltak::SINKS deep). Into its own frame, turned as it stands, u_shipYaw its yaw's cosine and sine.)
   let d: vec2f = p - fr.u_shipAt.xy;
   let s: vec2f = vec2f(fr.u_shipYaw.x * d.x - fr.u_shipYaw.y * d.y, fr.u_shipYaw.y * d.x + fr.u_shipYaw.x * d.y);
   let aside: f32 = 1.0 - smoothstep(2.90, 3.20, abs(s.x));

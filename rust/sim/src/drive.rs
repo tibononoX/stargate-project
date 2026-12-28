@@ -8,7 +8,7 @@ use base::sums::{acos, asin, cos, exp, length, power, sin};
 
 use crate::aloft::{Aloft, quat_of};
 use crate::ship::{FIRM, Flight, Q, V3, add, closing_at, cross, dot, guard_of, limits_of, times, unit};
-use crate::space::{Body, COMES, CRUISE_LEAST, CRUISE_TOP, FALL, GROW, GROW_NEAR, SHEDS, Which, allowed_in, held_for};
+use crate::space::{Body, COMES, CRUISE_LEAST, CRUISE_TOP, FALL, GROW, GROW_NEAR, SHEDS, WELL_TIME, Which, allowed_in, held_for};
 
 /// Space mode's most comes in from the top of its world's air out to so many times as high again over it.
 pub const SPACE_BLEND: f64 = 1.0;
@@ -155,7 +155,8 @@ pub fn space_most<'a>(bodies: &'a [Body], at: V3, ahead: V3, meets: &dyn Fn(&Bod
 }
 /// The same, each body told with how it is met.
 pub fn space_most_of<'a>(bodies: impl Iterator<Item = (&'a Body, Meets)>, at: V3, ahead: V3, f: &Flight) -> (f64, Option<&'a Body>) {
-    let (mut most, mut by) = (CRUISE_TOP, None);
+    // (Open space's most is a slower ship's by as much as it is slower at a body.)
+    let (mut most, mut by) = (CRUISE_TOP * (WELL_TIME / f.nears).min(1.0), None);
     for (b, Meets { helps, ground, own, held, .. }) in bodies {
         let height = length([at[0] - b.at[0], at[1] - b.at[1], at[2] - b.at[2]]) - b.radius - ground;
         let stops = own.min(closing_at(height, guard_of(f)));
@@ -170,10 +171,10 @@ pub fn space_most_of<'a>(bodies: impl Iterator<Item = (&'a Body, Meets)>, at: V3
 pub fn drive_to(throttle: f64, most: f64, own: f64, share: f64) -> f64 {
     (throttle.min(1.0).max(0.0) * most - if own > 0.0 { own } else { share * own }).max(0.0)
 }
-/// How soon its speed grows by as much again and more (e times), s: longer near a body, so that it leaves it evenly; from a radius over it, as in open space.
-pub fn grows_in(bodies: &[Body], at: V3) -> f64 {
+/// How soon its speed grows by as much again and more (e times), s, a heavier ship's later (`Flight::grows`): longer near a body, so that it leaves it evenly; from a radius over it, as in open space.
+pub fn grows_in(bodies: &[Body], at: V3, f: &Flight) -> f64 {
     let near = bodies.iter().map(|b| (length([at[0] - b.at[0], at[1] - b.at[1], at[2] - b.at[2]]) - b.radius) / b.radius.max(1.0)).fold(1.0, f64::min).max(0.0);
-    GROW_NEAR + (GROW - GROW_NEAR) * near * near * (3.0 - 2.0 * near)
+    f.grows * (GROW_NEAR + (GROW - GROW_NEAR) * near * near * (3.0 - 2.0 * near))
 }
 /// From rest it grows as if it went already at so much of the most there, never over `CRUISE_LEAST`.
 const FROM_REST: f64 = 0.05;

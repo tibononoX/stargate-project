@@ -1,9 +1,10 @@
-//! One put at once where one's work begins, with no walk: before the gate, or in a seat of the jumper, its engine on. What no player does: its answer says so,
+//! One put at once where one's work begins, with no walk: before the gate, or in a seat of a ship, its engine on. What no player does: its answer says so,
 //! and who changed the walk, the ramp or the seats goes there on foot (docs/ascended-editor-plan/08).
 use std::task::Poll;
 
 use sim::aboard::ShipPart;
-use sim::seated::{flies_from, places};
+use sim::craft::{ALL, Craft};
+use sim::seated::flies_from;
 
 use super::round::seat;
 use super::things::{BEFORE, Thing, pick};
@@ -27,7 +28,7 @@ pub fn be(f: &mut Flown, what: &str, frames: u32) -> Poll<Result<String, String>
     }
     // (By the gate first, where one wants to be; for a seat, only if there is no jumper yet: it is parked as the land there comes.)
     if frames == 0
-        && (to.is_none() || f.ship.is_none())
+        && to.is_none_or(|(craft, _)| f.vessel(craft).is_none())
         && let Err(e) = by_the_gate(f)
     {
         return Poll::Ready(Err(e));
@@ -39,32 +40,31 @@ pub fn be(f: &mut Flown, what: &str, frames: u32) -> Poll<Result<String, String>
     if !f.walks {
         f.walk();
     }
-    let Some(k) = to else { return Poll::Ready(Ok(PUT.into())) };
-    if f.ship.is_none() || f.boarding.is_none() {
-        return late("the jumper");
-    }
+    let Some((craft, k)) = to else { return Poll::Ready(Ok(PUT.into())) };
+    let Some(id) = f.vessel(craft).filter(|v| v.1.is_some()).map(|v| v.0.id) else { return late(craft.spec().name) };
+    f.takes(id);
     if !f.seated || f.boarding.as_ref().and_then(|b| b.sitting.as_ref()).is_none_or(|s| s.place != k) {
         crate::resume::sat_in(f, k);
-        if let Some(p) = f.ship.as_mut().filter(|p| flies_from(k) && !p.flying.ship.on) {
+        if let Some(p) = f.ship.as_mut().filter(|p| flies_from(craft, k) && !p.flying.ship.on) {
             p.flying.ship = p.flying.ship.running(true);
         }
         return Poll::Pending;
     }
     // (Its HUD comes up with its power, as one sits; its engine takes a little more.)
     let lit = f.ship.as_ref().is_some_and(|p| p.flying.ship.drive >= 1.0) && (f.chased.is_some() || f.hud_keys().is_some());
-    if flies_from(k) && !lit {
+    if flies_from(craft, k) && !lit {
         return if frames > UP { Poll::Ready(Err("seated, and its engine never came up".into())) } else { Poll::Pending };
     }
     Poll::Ready(Ok(PUT.into()))
 }
 /// Which seat; none: before the gate.
-fn place(what: &str) -> Result<Option<usize>, String> {
+fn place(what: &str) -> Result<Option<(Craft, usize)>, String> {
     let what = what.trim();
     let what = what.strip_prefix("in ").or(what.strip_prefix("before ")).unwrap_or(what);
-    let seats = (0..places().len()).map(|k| (seat(k), Thing::Part(ShipPart::Place(k))));
+    let seats = ALL.into_iter().flat_map(|c| (0..c.seats().len()).map(move |k| (seat(c, k), Thing::Part(c, ShipPart::Place(k)))));
     let all: Vec<(String, Thing)> = seats.chain([("the gate".into(), Thing::Gate)]).collect();
     Ok(match pick(&all, what)? {
-        Thing::Part(ShipPart::Place(k)) => Some(k),
+        Thing::Part(craft, ShipPart::Place(k)) => Some((craft, k)),
         _ => None,
     })
 }
@@ -94,7 +94,8 @@ mod tests {
 
     #[test]
     fn a_place_to_be_put_is_a_seat_or_the_gate() {
-        let pilot = Ok(Some(sim::seated::pilot()));
+        let pilot = Ok(Some((Craft::Jumper, sim::seated::pilot_of(Craft::Jumper))));
+        assert_eq!(place("in the Tel'tak's pilot's seat"), Ok(Some((Craft::Teltak, 0))));
         assert_eq!((place("in the pilot's seat"), place("the pilot's seat"), place("pilot")), (pilot.clone(), pilot.clone(), pilot));
         assert_eq!((place("the gate"), place("before the gate")), (Ok(None), Ok(None)));
         assert!(place("rear seat").is_err_and(|e| e.contains("several")) && place("the moon").is_err_and(|e| e.contains("the gate")));

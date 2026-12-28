@@ -2,7 +2,7 @@
 
 **Asked**, the owner, 2026-12-27: "I want you to start doing mockups of the TelTak's hud / It needs to look different than the Jumper's hud, maybe different layout too, but overall same functionalities (same bindings when
 applicable etc) [...] Only mock ups for now"; then, having seen it: "I really like what you just did, what if the tablet and wings versions becomes an option in its menu for the tel'tak? [...] Keep working on it, improve it a bit"; then: "Can you make
-it physsically IN the ship, like in the show? Not just an overlay fixed on the screen no matter where you look?". **Nothing of it is in the game**: it waits for the owner's choice, then for the ship to fly ([the plan](../TELTAK_PLAN.md#the-phases), T6 and T7).
+it physsically IN the ship, like in the show? Not just an overlay fixed on the screen no matter where you look?". The game's own is made after it, since 2026-12-28 ([its page](../../rust/docs/systems/the-teltaks-hud.md); [the plan](../TELTAK_PLAN.md#the-phases), T7).
 
 **To try it**: open [`hud/mockup.html`](hud/mockup.html) in Chrome or Edge; its "?" lists the keys, the jumper's own. It flies over the land of [the jumper's mockup](../rust-plan/16-flying-better/06-the-displays.md), round a world, and hovers.
 
@@ -37,7 +37,7 @@ For the game: a picture of the HUD drawn apart (as the consoles' are), laid on a
 
 ## What is not settled
 
-- The cockpit is the new one by its real places (Game - 3D design's, 2026-12-27, not merged yet), in plain faces: not the game's surfaces.
+- The cockpit is the game's own model (Game - 3D design's, 2026-12-27, not merged yet), its shapes and colours written out by numbers (`hud/mockup/shape.js`); its surfaces and its light are the mockup's, plainer than the game's.
 - **The seats and the balls** (the owner, 2026-12-27, over a picture of the mockup: "Seat needs to be closer to the windshields, and there's only one red ball per seat, in the middle, coming out of the dashboard"): in the mockup the seats stand 42 cm further
   fore, at z 5.84 in the ship's pictures' unit; before the middle of each, one ball 19 cm across, on a short arm out of the console's face, held by dark bands as in S05E17, 30:08 ([picture](hud/pictures/seats-and-balls.jpg)). In the game: with Game - 3D design.
 - **The view from the seat** (the owner, 2026-12-27, with a picture of the mockup looked up in: "Default view "pitch" should be closer to this, and also camera even closer to the windshield, and slightly lower FOV"): level with the ship's nose (half a degree over it;
@@ -49,4 +49,4 @@ For the game: a picture of the HUD drawn apart (as the consoles' are), laid on a
 
 ## Its files
 
-`hud/mockup/`: `hand.js` (its plates, chevrons, signs, words, its wire in depth), `ship.js` (the ship as wire), `places.js` (what it tells of), `tablet.js` (the HUD), `cockpit.js` (the cockpit, laid by its real places); the land and the flight are `docs/rust-plan/16-flying-better/displays/mockup`'s.
+`hud/mockup/`: `hand.js` (its plates, chevrons, signs, words, its wire in depth), `ship.js` (the ship as wire), `places.js` (what it tells of), `tablet.js` (the HUD), `shape.js` (the cockpit's model), `cockpit.js` (it drawn, the eye, the sheet of light); the land and the flight are `docs/rust-plan/16-flying-better/displays/mockup`'s.

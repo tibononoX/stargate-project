@@ -26,6 +26,9 @@ const RUSHES: f64 = 9.0;
 pub struct Crossing {
     /// Gone through the water from before it: in the place behind it.
     pub within: bool,
+    /// The ship one is in is in it, partly at least (`watered.rs`), and how much of it is through as it goes in, 0 to 1.
+    pub(crate) aboard: bool,
+    pub(crate) deep: f64,
     /// All of one is through it, and the wormhole about to take one: one goes on by oneself.
     led: bool,
     /// Gone through it this frame, or in there since before: no walk round its back.
@@ -97,10 +100,11 @@ impl Crossing {
             }
         }
         self.much = (self.much + s / TURNS * if within { 1.0 } else { -1.0 }).clamp(0.0, 1.0);
-        self.near = if self.within { smooth(0.7, sim::passing::TAKES, -ez) } else { 0.0 };
+        self.near = if self.aboard { self.takes_it() } else if self.within { smooth(0.7, sim::passing::TAKES, -ez) } else { 0.0 };
         self.drift += s * (DRIFTS + RUSHES * self.near);
         let by_it = own[0].abs() < WIDE + 0.15;
         let cut = match (self.round, self.within || by_it) {
+            (false, _) if self.aboard => Cut::Through,
             (false, true) => Cut::Through,
             (true, true) if own[2] > -1.0 => Cut::Behind,
             _ => Cut::None,
@@ -108,7 +112,7 @@ impl Crossing {
         let look = *self.look.get_or_insert_with(|| crate::saved::way().look);
         let mut told = Block {
             eye: [f64::from(within), self.much, self.drift, f64::from(!self.round)].map(|v| v as f32),
-            ring: [centre as f32, wide as f32, cut as u8 as f32, 0.0],
+            ring: [centre as f32, wide as f32, cut as u8 as f32, if self.aboard { Cut::Through as u8 as f32 } else { 0.0 }],
             look,
             ..Block::default()
         };
@@ -123,7 +127,7 @@ impl Crossing {
         told.stir[2] = (1.0 - (own[0] - ex).hypot(own[1] - ey).hypot(own[2] - ez) / 0.5).max(0.0) as f32;
         let alone = within && self.much >= 1.0 && ez < -NOTHING && !seen.hidden;
         let near = !self.round && ez > 0.0 && ez < 0.6 && ex.hypot(ey - centre) < wide + 0.5;
-        (told, Shown { place: within || self.much > 0.0 || near, outline: self.left.is_some() && seen.in_view, alone, within })
+        (told, Shown { place: within || self.much > 0.0 || near, outline: self.left.is_some() && seen.in_view, alone, within, aboard: self.aboard })
     }
 }
 
@@ -163,7 +167,8 @@ impl Flown {
                 self.put_by_gate([x, STEPS_OUT.stops], yaw);
                 self.trip.before = None;
             } else {
-                c.round = z < 0.0;
+                // (On his feet in a ship that is in the water: it is not round the gate he went.)
+                c.round = z < 0.0 && !c.aboard;
             }
             return;
         }
@@ -202,11 +207,14 @@ impl Flown {
         let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
         c.stir.goes(&self.cuts(c.round), s);
         // (The world drawn on under the white of a trip's end: all of it is on the card as the eye comes to the water.)
+        let eye = [x, self.at.y, z];
+        // (Aboard a ship in there: his eyes are the frame's; seen from outside it, the ship's middle.)
+        let ship = self.ship.as_ref().filter(|_| c.aboard).map(|p| if self.chased.is_some() { sim::flown_through::middle(&p.flying.ship) } else { eye });
         let (mut told, shown) = c.told(&Seen {
-            water: self.water(),
+            water: ship.and(self.gated.as_ref()).map(crate::gated::Gated::middle).or_else(|| self.water()),
             // (None of the place for a camera still on its way round from behind the gate.)
-            own: self.own_eyes().filter(|_| c.within || c.round || c.held >= 1.0),
-            eye: [x, self.at.y, z],
+            own: ship.or_else(|| self.own_eyes().filter(|_| c.within || c.round || c.held >= 1.0)),
+            eye,
             in_view: self.sight.shows(BALL.0, BALL.1),
             map: self.walking.map_eye.is_some(),
             hidden: self.trip.covers(),

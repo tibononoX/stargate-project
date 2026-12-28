@@ -58,11 +58,11 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **P3W-451, the world one is stranded on**: its gate shuts at once behind whoever comes; dialled again, it opens for a fifth of a second and leads nowhere. On the star map, its sun's gas streams into the black hole beside it
 - **Walk, run and jump, in both views**: through one's own eyes or from behind; one tires and breathes, feet on the ground as it is
 - **A star map, from ground to galaxy**: the ground, the planet, its system and the galaxy; every star has its designation, by the constellation it is seen in from Earth, its planets numbered after it, their moons lettered
-- To come: the jumper through the gate (Through the gate); other players (Playing together)
+- To come: other players (Playing together)
 
 ## 6. Spaceships
 
-- **Fly from the ground to other worlds**: hover, flight and space, with no cut; in space the mode key keeps its speed, and its orbit is shown on the glass and on the planet itself
+- **Fly from the ground to other worlds**: hover, flight and space, with no cut; in space the mode key keeps its speed, and its orbit is shown on the glass and on the planet itself; flown into an open gate, the jumper comes out on the world dialled
 - **Get up and walk about in flight**: walk in, sit, get up; its floor holds as it flies
 - **Fly to a star or another planet quickly and smoothly**, over lines that rush by beneath the ship; every star, planet and moon is in the list of places, nested, with a screen of details
 - **Any lever, pedal or stick can be bound as a button**
@@ -70,7 +70,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Screens to choose where to go**: the jumper itself, the body that holds it (its star too), and marks of your own that are kept; under a gear, the jumper's options: ground avoidance, brightness, names over worlds, the bodies' orbits
 - **It lands itself at the place you pick**: it brings itself in; any touch gives it back
 - **Seen from outside, pods that open**: the camera trails it and leans with it; drive pods and weapon bays open and close as on the show
-- **A Goa'uld cargo ship by the gate**: the Tel'tak stands on its left; its hatch and its hold's door open, and one walks through it to its cockpit. It is not flown yet
+- **A Goa'uld cargo ship by the gate**: the Tel'tak stands on its left; its hatch and its hold's door open, and one walks through it to its cockpit, sits down and flies it: slower and heavier than the jumper, its wings out as it flies, with a display of its own that stands over its console; every ship is one of its own, found again where you left it
 - To come: the last polish of the glass (The jumper's HUD); landing spots shown on the land (Flying better)
 
 ## 7. The sound

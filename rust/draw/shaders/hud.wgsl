@@ -9,13 +9,18 @@ struct Hud {
   outline: u32,
   // How many times as dark a display's pane is over land as over sky (desk/src/hud.rs, `over_land`).
   over_land: f32,
-  pad: f32,
+  // The first mark that stands on the second plane, in the cockpit.
+  split: u32,
   // The pane's plane in the eye's frame (right, up, ahead; m): where the glass's reckoning begins, its way across and up it.
   origin: vec4f,
   across: vec4f,
   up: vec4f,
   // The star's way in the eye's frame, and the cosine of how wide it is; over 1: none one flies close to.
   star: vec4f,
+  // That plane: where it begins, its ways across and up.
+  stands: array<vec4f, 3>,
+  // The eye's way to a place of the window the marks are laid on, so many px to the right of its middle and over it: columns.
+  laid: array<vec4f, 3>,
 }
 @group(3) @binding(110) var<uniform> hud: Hud;
 // A mark, four in a row: its place, its shape, its colour (premultiplied), its kind (0 a line, 1 a letter, 2 a triangle, 3 the hologram's picture) and
@@ -30,13 +35,25 @@ struct Hud {
 
 struct HudSeen {
   @builtin(position) at: vec4f,
-  // Across and along a line, px; a letter's pixel in its picture; the hologram's place in its own: spread over the window as it is.
-  @location(0) @interpolate(linear) local: vec2f,
-  // On the glass's own reckoning, m: spread as the glass is seen.
-  @location(1) plate: vec2f,
+  // Across and along a line, px; a letter's pixel in its picture; the hologram's place in its own: spread as the window it is laid on is seen.
+  @location(0) local: vec2f,
+  // On the glass's own reckoning, m, and one over how far off: the first two to be parted by the third.
+  @location(1) plate: vec3f,
   @location(2) @interpolate(flat) mark: u32,
   // How many times as dark a pane is as over sky alone; of a name's letter on the land, how much it lies on something bright.
   @location(3) @interpolate(flat) darker: f32,
+}
+
+// The eye's way to a place of the window the marks are laid on, px; and where that is on the window itself, 0 to 1 (off it, behind the eye).
+fn wayTo_(px: vec2f) -> vec3f {
+  return hud.laid[0].xyz * (px.x - 0.5 * hud.window.x) + hud.laid[1].xyz * (0.5 * hud.window.y - px.y) + hud.laid[2].xyz;
+}
+fn onWindow_(px: vec2f) -> vec2f {
+  let way = wayTo_(px);
+  if (way.z <= 1e-4) {
+    return vec2f(-1.0);
+  }
+  return vec2f(0.5) + vec2f(way.x, -way.y) / (way.z * hud.per_px * hud.window);
 }
 
 // Whether a place of the glass's reckoning is inside its outline (the even-odd rule, as today's nav mark); anywhere, where it has none (from outside).

@@ -17,7 +17,7 @@ the window there ([the HUD](the-jumpers-hud.md), "From outside").
 **Door**: `sim::outside`: `WHEEL`, `FAR`, `WIDER`, `wheeled`, `orbited`, `STEEPEST`, `held_over`, `UNDER`, `kept_on`, `back_behind`, `Going`, `Seen`, `Outside` (`step`), `Slides` (`with`, `step`). `sim::trail`: `Trail` (`with`, `step`, `lag`), `way_of_turn`, `held_to`, `swelled`, `RIGID`, `STILL` (the seat's view turns by its `Trail` too). `sim::clear`: `BALL`, `LEAST`, `Solid`, `goes`, `Clear` (`step`). `desk::chased`: `Asks`, `Far`, `Chased` (`there`, `begun`, `is_in`, `hud`, `eye`, `orbit`, `left`, `keeps`, `wider`, `back`,
 `motion`); `Flown::outside_wheel`, `seen_from`, `outside_far`. `desk::kept_clear`: `LOW`, `Keeps` (`told`, `kept`), `About`; `Flown::outside_told`.
 
-Door sum: `ea0d8a9e`
+Door sum: `b63b144c`
 
 ## In and out
 

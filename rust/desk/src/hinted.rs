@@ -33,8 +33,8 @@ pub struct Hinted {
     /// Seen from outside: whether its HUD is shown there.
     outside: Option<bool>,
     uses: Option<&'static str>,
-    /// Its ramp waits to be asked for again.
-    waits: bool,
+    /// Its hatch waits to be asked for again: what it says.
+    waits: Option<&'static str>,
     /// A controller was the last thing touched: its buttons are named, not the keys.
     pad: bool,
     /// Free view turned on by its button.
@@ -73,12 +73,12 @@ impl Hinted {
             flies: ship.is_some_and(|s| s.flies),
             space: f.ship.as_ref().is_some_and(|s| s.mode().out()),
             fine: f.hud.precise,
-            free: !f.hud.avoids.on,
+            free: f.hud.avoids.loose(),
             hand: (f.hud.up && called.any()).then_some(called.hand),
             hud: f.hud_keys(),
             outside: f.chased.is_some().then_some(f.hud.outside.on),
-            uses: f.use_says().or_else(|| f.landed_says()),
-            waits: f.ramp_waits(),
+            uses: f.use_says(),
+            waits: f.boarding.as_ref().filter(|b| b.waits()).map(|b| b.confirms()[2]),
             pad: f.controls.by_pad,
             cam: f.controls.cam,
             new: true,
@@ -137,8 +137,8 @@ impl Hinted {
                 let told = stays.map(|h| shown(*h)).chain(cursor.filter(|_| new)).chain(all.iter().filter(|(w, _)| new && ways(w)).map(|h| shown(*h)));
                 return told.filter_map(|(v, k, d)| Some((v, k?, d))).take(MOST[1]).collect();
             }
-            if waits && pilots {
-                return key(&b[RAMP]).map(|k| (Verb::Press, k, crate::boarding::SURE_SAYS)).into_iter().collect();
+            if let Some(says) = waits.filter(|_| pilots) {
+                return key(&b[RAMP]).map(|k| (Verb::Press, k, says)).into_iter().collect();
             }
             // (A controller's button for it, a click on, a click off, from the seat too; a key, held.)
             let free = &b[if outside.is_some() { ORBIT } else { LOOK }];
@@ -250,7 +250,7 @@ mod tests {
         let free = says(fresh.told(Hinted { flies: true, free: true, ..up }, 300.0));
         assert_eq!(free[0], "Keep off the ground", "just let go of the ground");
         assert!(!says(fresh.told(Hinted { flies: true, free: true, ..up }, 320.0)).contains(&"Keep off the ground"));
-        assert_eq!(says(Hinted { waits: true, ..up }), [crate::boarding::SURE_SAYS]);
+        assert_eq!(says(Hinted { waits: Some("Confirm: lower the ramp"), ..up }), ["Confirm: lower the ramp"]);
         assert_eq!(says(Hinted { engine: false, new: false, ..up }), ["Engine on"]);
         assert_eq!(says(Hinted { pilots: false, air: true, ..sat }), ["Leave the seat"], "in the other seats");
         let mut d = Displays::default();

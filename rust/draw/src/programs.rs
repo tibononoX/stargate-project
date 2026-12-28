@@ -562,7 +562,8 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
         "under" => marks(C::Equal, S::Keep, 3, 0),
         "gateLines" => marks(C::NotEqual, S::Keep, 3, 0),
         // (Himself: the place behind the gate's water is laid round him, not over him.)
-        "person" => marks(C::Always, S::Replace, 0, 0xff),
+        // (And the ship he is in, while it is in there: `frame.rs`.)
+        "person" | "ship" => marks(C::Always, S::Replace, 0, 0xff),
         "beyond" => marks(C::NotEqual, S::Keep, crate::frame::OF_HIM, 0),
         "beyondHim" => marks(C::Equal, S::Keep, crate::frame::OF_HIM, 0),
         // (Where it is the nearest, no land to work out under it.)
@@ -629,7 +630,7 @@ mod tests {
             let Into::Colours { depth: Some((r, d)), .. } = p.into else { panic!("{base}: no depth") };
             assert!(!matches!(base, "gateLines" | "shipGlass" | "shipGlow" | "onland" | "sped" | "hud" | "over") && crate::horizon::targets(base, &[]).is_none(), "{base} is laid over what is there");
             let of = deep(base, r, d);
-            let clears = of.stencil.front.pass_op == (if matches!(base, "gate" | "person") { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Zero }) && of.stencil.write_mask == 0xff;
+            let clears = of.stencil.front.pass_op == (if matches!(base, "gate" | "person" | "ship") { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Zero }) && of.stencil.write_mask == 0xff;
             // (Lit where their depth, drawn first, is the nearest: that one cleared it.)
             assert_eq!(clears, !matches!(base, "trees" | "sown"), "{base}");
         }

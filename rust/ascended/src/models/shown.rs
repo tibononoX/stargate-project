@@ -3,7 +3,7 @@
 use std::time::Instant;
 
 use desk::posed::Posed;
-use desk::shipped::Craft;
+use sim::craft::Craft;
 use draw::layers::{LAYERS, Layers};
 use forms::dhd::told::SPOT;
 use forms::jumper::{bulkhead, pods, ramp, weapons};
@@ -186,7 +186,7 @@ impl Shown {
             Model::Jumper | Model::Teltak => {
                 let b = &v.flown.ship.as_ref()?.flying.ship;
                 let ([x, y, z], up) = (sim::views::foot_of(b), self.look_of_ship().lift);
-                Stands { at: [x, z], foot: y, up, turn: desk::piloting::SPOT.1 }
+                Stands { at: [x, z], foot: y, up, turn: Craft::Jumper.spec().spot.1 }
             }
             Model::Man => Stands { at: FRONT, foot: land(FRONT)?, up: 0.0, turn: 0.0 },
             Model::Thing => {

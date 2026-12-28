@@ -1,0 +1,174 @@
+//! The Tel'tak's own (`craft::Spec`). It goes as the jumper does, heavier (the owner, 2026-12-27: "you can just copy the behavior of the jumper, just make it "heavier" both in feel and actual
+//! weight"), and slower (2026-12-28: "a bit slower than the jumper, it needs to accellerate slower as well"): four fifths of its speeds, coming to them as gently as it hovers at first and harder as it goes (`Flight::builds`); half its turning, come to and left later; its path trails its nose twice as long; a drift undone later; twelve times as much of it.
+use std::sync::LazyLock;
+
+use forms::jumper::V3;
+use forms::teltak::bulkhead::AT;
+use forms::teltak::lit;
+use forms::teltak::moves::{DOOR, HATCH, SLIDE, WINGS, goes};
+use forms::teltak::room::{AFT, FLOOR, UP};
+use forms::teltak::shape::{GROUND, SCALE, placed};
+use forms::teltak::solid::{floor_in, room_at, sill, solid_of, used};
+
+use super::{Door, FromOutside, Hud, Little, Rooms, Shape, Spec, eight};
+use crate::aboard::Spot;
+use crate::aboard::lamps::{CABIN, InCabin};
+use crate::seated::{Arms, Place};
+use crate::ship::{FLIGHT, Flight, Limits, STANDS};
+use crate::space::WELL_TIME;
+
+/// So much of its skids is in the ground, m: heavy, and its sill, 22 cm over what it stands on, a step from the ground by it, that climbs some 10 cm along it.
+pub const SINKS: f64 = 0.124;
+/// The middle of its hull, over the frame it is made in, m; the ground there once it stands on its skids (`forms::teltak::low`): under its keel as it flies, that it draws up to land.
+const MIDDLE: f64 = 3.83;
+const FOOT: f64 = SCALE * (GROUND + 3.3) + SINKS;
+const LOW: f64 = FOOT - MIDDLE;
+/// Where its two seats are, half of the way between them and how far fore; the eye settled with the owner ("That's the viewpoint we'll have in the game", 2026-12-27); in the model's unit.
+const SEAT: [f64; 2] = [0.47, 5.84];
+const EYE: V3 = [0.34, -0.53, 5.78];
+/// How high its seat is over its floor, m.
+const CUSHION: f64 = 0.46;
+
+pub static SPEC: Spec = Spec {
+    name: "the Tel'tak",
+    key: "teltak",
+    hud: Hud::Tablet,
+    sign: "THE TEL'TAK",
+    tall: 9.6,
+    flight: Flight {
+        mass: 120_000.0,
+        closed: Limits { up: 2.5, down: 1.8, forward: 10.0, back: 3.2, side: 2.5, yaw: 17.0, pitch: 11.0, roll: 18.0 },
+        high: [12.0, 20.0, 6.0],
+        open: Limits { up: 10.0, down: 10.0, forward: 400.0, back: 0.0, side: 10.0, yaw: 30.0, pitch: 24.0, roll: 42.0 },
+        // (The owner, 2026-12-28: "flight mode also shouldn't have a minimum speed": its throttle at nothing, it stands still.)
+        least: 0.0,
+        open_reach: 11.0,
+        open_ease: 1.3,
+        settles: 3.0,
+        well: [10.0, 2_000.0],
+        grip: 0.9,
+        reach: 3.6,
+        ease: 0.9,
+        turn_reach: 1.7,
+        power_up: 2.6,
+        bear: 8.0,
+        nears: 1.25 * WELL_TIME,
+        grows: 1.55,
+        // ("The jump in speed is too high between hover and flight mode, it should be much much smoothed out": from rest nearly as gently as it hovers. Then: "a tiny bit too slow now, just bring it up a little bit", "Bring it up a sixth again and that'll be it".)
+        builds: [4.7, 7.7, 21.0, 16.0],
+        // ("Turn ground avoidance off by default because it shot it right up as soon as it entered flight mode".)
+        avoids: false,
+        trails: 0.3,
+        shifts: 22.0,
+        ..FLIGHT
+    },
+    shape: Shape {
+        stands: -LOW,
+        over: MIDDLE,
+        size: [8.8, 5.7, 23.1],
+        feet: [[-5.05, LOW, -1.36], [5.05, LOW, -1.36], [-5.6, LOW, -4.8], [5.6, LOW, -4.8], [-5.9, LOW, -8.2], [5.9, LOW, -8.2]],
+        heavy: [0.0, 0.0, -4.8],
+        lies: [-5.7, 5.7, -8.8, 0.5],
+        // (Its nose hangs: those the most fore as much lower as its middle is there.)
+        balls: hung(eight([1.9, 0.0], [-7.7, -2.75, 2.15, 7.3]), -0.3),
+        ball: 2.7,
+        hull: 10.7,
+        pods: WINGS,
+    },
+    // (On the gate's left, its nose along -z as the jumper's, so that its hatch, to starboard, opens on the gate's side.)
+    // (Its wings' whole reach with it, so that they have room to come out.)
+    room: [15.2, 9.6, 23.1],
+    orbits_open: true,
+    spot: ([-18.0, 2.0], core::f64::consts::PI),
+    // (Its pilot to starboard, its copilot to port: the owner, 2026-12-27.)
+    seats: LazyLock::new(|| vec![seat("Sit in the pilot\u{2019}s seat", -1.0), seat("Sit in the co-pilot\u{2019}s seat", 1.0)]),
+    eyes: {
+        let [x, y, z] = EYE;
+        [-SCALE * x, SCALE * (y + 3.3) + STANDS, SCALE * (z + 1.15)]
+    },
+    own_eyes: false,
+    model: forms::teltak::make_teltak,
+    reach: 19.0,
+    little: Little {
+        lit: lit::lit,
+        posed: || {
+            Box::new(|hatch, wings, to| {
+                to[..lit::PARTS].copy_from_slice(&lit::posed(hatch, wings));
+                lit::PARTS
+            })
+        },
+        of: |k| match k {
+            0 | 1 => k,
+            lit::HATCH => 2,
+            k if lit::WINGS.contains(&k) => 3,
+            _ => 0,
+        },
+        size: 0.36,
+        lower: 0.7,
+        sections: [[-0.5, 1.0, 0.55], [-0.2, 0.86, 1.0], [0.5, 0.16, 0.22]],
+        corners: |_| [[1.4, 3.3, -0.9], [0.7, 1.6, 2.4], [0.5, 0.15, 4.3], [1.6, 0.1, -3.4], [2.7, 0.0, -3.3], [2.7, 0.1, 1.2], [1.0, 2.7, -1.6]],
+    },
+    // (From a little under it, in the window's middle: its keel, its lip and its wings' ends seen under its back; the owner's picture of 2026-12-28.)
+    outside: FromOutside { far: 2.3, low: -0.15, down: -0.12 },
+    // (Under its nose, a little down.)
+    headlight: || [[0.0, 2.0, 12.0], [0.0, -0.0996, 0.995]],
+    rooms: Some(Rooms {
+        solid: solid_of,
+        floor: floor_in,
+        room: room_at,
+        sill,
+        used,
+        seen,
+        doors: [Door { name: "hatch", time: HATCH, says: ["Open the hatch", "Shut the hatch"] }, Door { name: "hold door", time: DOOR, says: ["Open the door", "Shut the door"] }],
+        slide: (SLIDE, goes),
+        lamps: 1.0,
+    }),
+};
+/// Its balls, the two foremost so much higher.
+const fn hung(mut balls: [V3; 8], by: f64) -> [V3; 8] {
+    (balls[6][1], balls[7][1]) = (by, by);
+    balls
+}
+fn seat(name: &'static str, side: f64) -> Place {
+    let [x, fl, z] = placed([side * SEAT[0], UP, SEAT[1]]);
+    Place {
+        name,
+        hips: [x, fl + CUSHION + 0.11, z],
+        way: [0.0, 1.0],
+        feet: 0.4,
+        arms: Arms::Desk,
+        // (Its back with it: taken from behind the console, which nobody gets round.)
+        spot: Spot { lo: [x - 0.36, fl, z - 0.72], hi: [x + 0.36, fl + 1.35, z + 0.5] },
+        // (Behind it, by the console's end on its side, fore of the step up to its deck.)
+        up: placed([side * 0.617, UP, 4.90]),
+        floor: fl,
+    }
+}
+/// How bright its rooms are to an eye there (its own frame): the most of the day in its cockpit, by its windshield; by its hatch as that is open; in its hold least.
+fn seen([hatch, door]: [f64; 2], power: f64, [x, y, z]: V3) -> Option<InCabin> {
+    let (fl, aft) = (placed([0.0, FLOOR, 0.0])[1], placed([0.0, 0.0, AFT])[2]);
+    let s = |a: f64, b: f64, v: f64| ((v - a) / (b - a)).clamp(0.0, 1.0);
+    // (As high and as wide as they are there; out by the hatch's way in as far as that goes.)
+    let ([top, wide], by) = (room_at(z), x < 0.0 && x.abs() > room_at(z)[1] && floor_in([x, z]).is_some() && x > sill(hatch).x0);
+    let across = if by { s(3.5, 2.36, -x) } else { s(wide + 0.3, wide, x.abs()) };
+    let share = across * s(fl - 0.3, fl + 0.2, y) * s(top + 0.3, top, y) * s(aft, aft + 0.4, z) * s(10.0, 9.5, z);
+    // (Its openings are small: with the jumper's shares its rooms were seen near black by day.)
+    let out = 0.02 + 0.04 * hatch;
+    let day = if z < placed([0.0, 0.0, AT])[2] { 0.012 + 0.3 * door * out } else { out.max(0.08 * s(2.95, 5.9, z)) };
+    (share > 0.0).then_some(InCabin { share, lux: CABIN.lux * power, day })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Its foot is where its skids' ends are, and its eye where it was settled, as it is made.
+    #[test]
+    fn it_is_told_as_it_is_made() {
+        assert!((forms::teltak::moves::stands_lower() + SINKS - FOOT).abs() < 1e-9 && (SPEC.shape.stands + FOOT - MIDDLE).abs() < 1e-9);
+        let [x, y, z] = placed([-EYE[0], EYE[1], EYE[2]]);
+        // (All of its lamps' light where its pilot's eye is, close to its windshield.)
+        assert!(seen([0.0; 2], 1.0, [x, y, z]).is_some_and(|c| c.share > 0.99), "its pilot is in its light");
+        assert!(base::sums::length([x - SPEC.eyes[0], y + STANDS - SPEC.eyes[1], z - SPEC.eyes[2]]) < 1e-9);
+    }
+}

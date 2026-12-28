@@ -8,7 +8,7 @@ fn landBehind_(b: vec4f) -> f32 {
   var land = 0.0;
   var all = 0.0;
   for (var k = 0u; k < 96u; k++) {
-    let p = mix(b.xy, b.zw, (vec2f(f32(k % 12u), f32(k / 12u)) + 0.5) / vec2f(12.0, 8.0)) / hud.window;
+    let p = onWindow_(mix(b.xy, b.zw, (vec2f(f32(k % 12u), f32(k / 12u)) + 0.5) / vec2f(12.0, 8.0)));
     if (any(p < vec2f(0.0)) || any(p >= vec2f(1.0))) {
       continue;
     }
@@ -30,7 +30,7 @@ fn behind_(b: vec4f) -> f32 {
   var star = 0.0;
   for (var k = 0u; k < 9u; k++) {
     let px = mix(b.xy, b.zw, (vec2f(f32(k % 3u), f32(k / 3u)) + 0.5) / 3.0);
-    let way = normalize(vec3f((px.x - 0.5 * hud.window.x) * hud.per_px, (0.5 * hud.window.y - px.y) * hud.per_px, 1.0));
+    let way = normalize(wayTo_(px));
     star += select(0.0, 1.0 / 9.0, dot(way, hud.star.xyz) > hud.star.w);
   }
   return max(land, mix(1.0, OVER_STAR_, star));
@@ -44,7 +44,7 @@ fn brightBehind_(mid: vec2f, a: vec2f, b: vec2f) -> f32 {
   var sum = 0.0;
   for (var k = 0u; k < 16u; k++) {
     let s = (vec2f(f32(k % 4u), f32(k / 4u)) - 1.5) / 1.5;
-    let p = clamp((mid + s.x * a + s.y * b) / hud.window, vec2f(0.0), vec2f(1.0));
+    let p = clamp(onWindow_(mid + s.x * a + s.y * b), vec2f(0.0), vec2f(1.0));
     let v = textureLoad(u_smoothed, vec2i(vec2f(p.x, 1.0 - p.y) * (size - 1.0)), 0).rgb;
     sum += dot(v * v, vec3f(0.2126, 0.7152, 0.0722)) / 16.0;
   }
@@ -82,6 +82,14 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
   } else if (m3.x < 2.5) {
     px = select(select(m0.xy, m0.zw, v == 1u), m1.xy, v >= 2u);
     local = vec2f(0.0);
+  } else if (m3.x > 13.5) {
+    // (A letter on a sheet that stands aslant: as one turned along a curve, over no land.)
+    px = m0.xy + s.x * (m0.zw - m0.xy) + s.y * (m1.xy - m0.xy);
+    local = m1.zw + s * m3.zw;
+  } else if (m3.x > 12.5) {
+    // (A plate's triangle, so bright at each of its corners.)
+    px = select(select(m0.xy, m0.zw, v == 1u), m1.xy, v >= 2u);
+    local = vec2f(select(select(m3.y, m3.z, v == 1u), m3.w, v >= 2u), 0.0);
   } else if (m3.x > 11.5) {
     // (A letter turned along a curve: its top left, its top right, its bottom left on the window; its box in the letters' picture.)
     px = m0.xy + s.x * (m0.zw - m0.xy) + s.y * (m1.xy - m0.xy);
@@ -126,18 +134,20 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
       darker = behind_(vec4f(m1.z, m0.y - m3.z, m1.w, m0.y + m3.w));
     }
   }
-  let way = vec3f((px.x - 0.5 * hud.window.x) * hud.per_px, (0.5 * hud.window.y - px.y) * hud.per_px, 1.0);
-  let n = cross(hud.across.xyz, hud.up.xyz);
-  let meets = dot(n, way);
-  let far = dot(n, hud.origin.xyz) / meets;
-  if (abs(meets) < 1e-6 || far <= 0.0) {
-    return HudSeen(vec4f(0.0, 0.0, -1.0, 1.0), local, vec2f(0.0), i, darker);
-  }
-  let off = way * far - hud.origin.xyz;
-  let plate = vec2f(dot(off, hud.across.xyz), dot(off, hud.up.xyz));
+  let way = wayTo_(px);
+  let stands = i >= hud.split;
+  let origin = select(hud.origin.xyz, hud.stands[0].xyz, stands);
+  let across = select(hud.across.xyz, hud.stands[1].xyz, stands);
+  let up = select(hud.up.xyz, hud.stands[2].xyz, stands);
+  let n = cross(across, up);
+  // (One over how many of this way the plane is off: this way, and all told by it, go evenly over the window the mark is laid on, so that each is parted right between its corners; what
+  // of it is behind the eye or never meets the plane is cut off by the card.)
+  let near_ = dot(n, way) / dot(n, origin);
+  let off = way - origin * near_;
+  let plate = vec3f(dot(off, across), dot(off, up), near_);
   // (The pictures' first row is their lowest: `placed` in piece.wgsl.)
-  let ndc = vec2f(px.x / hud.window.x * 2.0 - 1.0, px.y / hud.window.y * 2.0 - 1.0);
+  let at = vec2f(way.x, -way.y) * 2.0 / (hud.per_px * hud.window);
   // (The light thrown on the cabin is over it: nothing is nearer than 6 cm. Its place on the glass's reckoning spreads as the glass's own does all the same.)
-  let near = select(0.05, far * 0.05 / 0.06, m3.x > 10.5 && m3.x < 11.5);
-  return HudSeen(vec4f(ndc * far, near, far), local, plate, i, darker);
+  let near = select(0.05 * near_, way.z * 0.05 / 0.06, m3.x > 10.5 && m3.x < 11.5);
+  return HudSeen(vec4f(at, near, way.z), local, plate, i, darker);
 }

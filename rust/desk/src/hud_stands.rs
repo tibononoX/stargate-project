@@ -3,6 +3,7 @@
 //! told there the same way, and the relief shows it and counts it.
 use core::f64::consts::PI;
 use forms::things::stone_of;
+use sim::craft::Craft;
 use world::map::ways::{V3, dot};
 use world::moment::Chart;
 use world::patch::trees::{CELL, TILE, Tile};
@@ -12,12 +13,16 @@ use world::worlds::Placed;
 pub const SHARES: usize = 4;
 /// What stands lower than this over its foot (m) is no matter to set down on.
 pub const LOW: f64 = 0.4;
-/// The jumper's own outline on the ground (m, long, wide and tall: `forms::jumper::shape`), the room it keeps round it to set down and over its roof.
+/// The jumper's own outline on the ground (m, long, wide and tall: `forms::jumper::shape`), the room a ship keeps round it to set down and over its roof.
 pub const LONG: f64 = 9.11;
 pub const WIDE: f64 = 3.61;
 pub const TALL: f64 = 2.75;
 pub const ROOM: f64 = 1.0;
 pub const HEADROOM: f64 = 0.5;
+/// A ship's outline on the ground, m: how wide, how tall, how long.
+pub fn outline(craft: Craft) -> [f64; 3] {
+    craft.spec().room
+}
 
 /// A thing's form, m over its foot: a crown on a stem (a tree: its crown's foot and top, how far it reaches round, its trunk's radius at its foot);
 /// round (a rock, a bush:
@@ -137,7 +142,7 @@ impl Near<'_> {
 
 /// Everything standing near, this frame's share of it: the trees near (their pool's models grown), the big things lying among them, and the gate
 /// (its place on the chart; on its own chart, its ring and its DHD where they stand, `sim::met::gate_built`'s). A thing of a new kind is told here.
-pub fn around(forest: &crate::forest::Forest, (gate, at_gate): ([f64; 2], bool), near: &Near<'_>, out: &mut dyn FnMut(Stands)) {
+pub fn around(forest: &crate::forest::Forest, ((gate, at_gate), moored): (([f64; 2], bool), Option<&crate::berths::Berths>), near: &Near<'_>, out: &mut dyn FnMut(Stands)) {
     for t in forest.tiles().filter(|(t, _)| near.holds(*t)).flat_map(|(_, trees)| trees.iter().skip(near.share).step_by(SHARES)) {
         let (Some(at), Some((which, m, trunk))) = (near.on(t.face, t.cell), forest.model(t.tree)) else { continue };
         let (k, [x, y, z], [sx, sy, sz]) = (t.size, m.crown, m.crown_size);
@@ -162,10 +167,12 @@ pub fn around(forest: &crate::forest::Forest, (gate, at_gate): ([f64; 2], bool),
         let form = Form::Round { wide: ball.radius * l.size, high: (ball.centre[1] + ball.radius) * l.size };
         out(Stands { at, foot: l.foot, form, what, drawn: true, tree: None });
     }
-    // (The Tel'tak landed on its left: `sim::teltak`.)
-    let [tx, tz] = [gate[0] + sim::teltak::SPOT[0], gate[1] + sim::teltak::SPOT[1]];
-    if at_gate && near.share == 0 && (tx - near.at[0]).hypot(tz - near.at[1]) < near.reach + TELTAK.0[1] {
-        out(Stands { at: [tx, tz], foot: f64::NAN, form: Form::Block { half: TELTAK.0, turn: 0.0, high: TELTAK.1 }, what: "THE TEL'TAK", drawn: true, tree: None });
+    // (The other ships, where they stand.)
+    for b in moored.iter().flat_map(|m| &m.all).map(|b| &b.pilot.flying.ship).filter(|b| b.touching && near.share == 0) {
+        let (at, half, [cos, sin]) = ([b.at[0], b.at[2]], [b.shape().lies[1], 0.5 * b.shape().size[2]], b.round());
+        if (at[0] - near.at[0]).hypot(at[1] - near.at[1]) < near.reach + half[1] {
+            out(Stands { at, foot: f64::NAN, form: Form::Block { half, turn: sin.atan2(cos), high: b.craft.spec().tall }, what: b.craft.spec().sign, drawn: true, tree: None });
+        }
     }
     if near.share != 0 || (gate[0] - near.at[0]).hypot(gate[1] - near.at[1]) > near.reach + GATE.0 {
         return;
@@ -182,33 +189,34 @@ pub fn around(forest: &crate::forest::Forest, (gate, at_gate): ([f64; 2], bool),
 /// The gate's room (m): round its ring and its DHD, which way it faces not known; round its ring alone; how high it stands. Its DHD's, round it.
 const GATE: (f64, f64, f64) = (7.7, 3.6, 6.7);
 const DHD: (f64, f64) = (1.5, 1.2);
-/// The Tel'tak's, landed: half as wide and as long, how high.
-const TELTAK: ([f64; 2], f64) = ([6.1, 11.7], 9.6);
 
-/// The jumper's room on the ground: where its middle is on the chart and its heading there (a level unit way).
+/// The ship's room on the ground: where its middle is on the chart, its heading there (a level unit way), which ship.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Room {
     pub at: [f64; 2],
     pub ahead: [f64; 2],
+    pub craft: Craft,
 }
 impl Room {
     /// Whether a thing stands in it: higher than `LOW`, what of it is lower than its roof and headroom coming within it, what is hard within its room
     /// round it, leaves within its own outline.
     pub fn holds(&self, s: &Stands) -> bool {
-        let (hard, leaves) = s.form.reaches(TALL + HEADROOM);
+        let [wide, tall, long] = outline(self.craft);
+        let (hard, leaves) = s.form.reaches(tall + HEADROOM);
         if s.form.top() <= LOW {
             return false;
         }
         let d = [s.at[0] - self.at[0], s.at[1] - self.at[1]];
         let [fx, fz] = self.ahead;
         let (along, across) = (d[0] * fx + d[1] * fz, -d[0] * fz + d[1] * fx);
-        let off = |room: f64| (along.abs() - (0.5 * LONG + room)).max(0.0).hypot((across.abs() - (0.5 * WIDE + room)).max(0.0));
+        let off = |room: f64| (along.abs() - (0.5 * long + room)).max(0.0).hypot((across.abs() - (0.5 * wide + room)).max(0.0));
         off(ROOM) < hard || off(0.0) < leaves
     }
     /// Its corners, middles of its sides and middle on the chart: where its ground is read for how it slopes and whether it is the sea.
     pub fn points(&self) -> [[f64; 2]; 9] {
         let [fx, fz] = self.ahead;
-        let (l, w) = (0.5 * LONG + ROOM, 0.5 * WIDE + ROOM);
+        let [wide, _, long] = outline(self.craft);
+        let (l, w) = (0.5 * long + ROOM, 0.5 * wide + ROOM);
         core::array::from_fn(|k| {
             let (a, b) = ((k % 3) as f64 - 1.0, (k / 3) as f64 - 1.0);
             [self.at[0] + a * l * fx - b * w * fz, self.at[1] + a * l * fz + b * w * fx]
@@ -223,7 +231,7 @@ mod tests {
     /// A tree, a rock or a block in the jumper's room refuses it, one beside it or low does not; its room is along its heading.
     #[test]
     fn what_stands_in_its_room_refuses_it() {
-        let room = Room { at: [10.0, 20.0], ahead: [0.0, -1.0] };
+        let room = Room { at: [10.0, 20.0], ahead: [0.0, -1.0], ..Room::default() };
         let crown = |at: [f64; 2], middle: f64| Stands {
             at,
             foot: 0.0,

@@ -4,7 +4,9 @@
 //! nearer and farther; a look ahead along the way, by hand. All of it to one scale and as the world is. Nothing here asks the computer for memory once it is begun.
 use core::fmt::Write;
 
-use sim::ship::{Body, FLIGHT};
+pub mod plated;
+
+use sim::ship::{Body, Flight};
 use sim::views::ways_in;
 use world::moment::Under;
 use world::worlds::Placed;
@@ -69,6 +71,8 @@ pub struct Below<'a> {
     pub going: V3,
     /// How much of that is its drive's, m/s, and from so high over the sea, over so much, that helps it (`sim::drive::counted`): less of it the lower.
     pub drive: [f64; 3],
+    /// How the ship flies.
+    pub flight: &'static Flight,
     pub nose: V3,
     pub high: f64,
     pub warm: Option<f64>,
@@ -173,8 +177,21 @@ pub struct State {
     /// Its path in space comes down near: its end is what is shown first.
     pub falls: bool,
     pub clear: super::clear::State,
+    /// The land ahead as last read, till its picture is laid.
+    found: Option<Along>,
 }
 impl State {
+    /// The land ahead, read in flight whether it is out or not (what it meets is told either way), `seen` whether it is; the place told of marked, where that was asked.
+    pub fn reads(&mut self, b: &Below<'_>, seen: bool, marks: &mut go::State) {
+        self.found = (self.flies || (self.mode() == Mode::Flight && seen)).then(|| self.along(b, seen)).flatten();
+        if core::mem::take(&mut self.ask)
+            && let Some(a) = &self.found
+        {
+            // (The place told of: under it, or where it is looked at ahead.)
+            let d = if self.look[0] > 0.01 { looked(self, &a.strip) } else { 0.0 };
+            mark(self, marks, b, &a.way, d);
+        }
+    }
     /// Called: at its middle reach, or on the path's end where that is near; looking nowhere ahead.
     pub fn called(&mut self) {
         let near = if self.mode == Some(Mode::Space) && self.falls { 2 } else { 1 };
@@ -284,7 +301,7 @@ impl State {
         let mut s = strip(long, v, [b.high, climb], &ground);
         if let Some([d, after]) = &mut s.hits {
             let (high, all) = (b.high - b.sea.unwrap_or(0.0), dot(b.going, b.going).sqrt());
-            *after *= sim::drive::longer([high, high + *d * climb], [all - b.drive[0], b.drive[0]], [b.drive[1], b.drive[2]], &FLIGHT);
+            *after *= sim::drive::longer([high, high + *d * climb], [all - b.drive[0], b.drive[0]], [b.drive[1], b.drive[2]], b.flight);
         }
         self.strip = Some(s);
         Some(Along { seen, way: g, strip: s, climb })
@@ -399,15 +416,8 @@ impl Facts {
 pub fn under(h: &mut Hand<'_>, small: &mut Small, s: &mut State, (out, form, hand): (f64, f64, bool), t: &Told<'_>, (n, marks): (&go::Near<'_>, &mut go::State), b: &Below<'_>) {
     let (v, all) = (soft(out), said(out));
     let mode = s.mode();
-    // (Flying, read whether it is out or not: what it meets is told either way.)
-    let along = (s.flies || (mode == Mode::Flight && out > 0.01)).then(|| s.along(b, out > 0.01)).flatten();
-    if core::mem::take(&mut s.ask)
-        && let Some(a) = &along
-    {
-        // (The place told of: under it, or where it is looked at ahead.)
-        let d = if s.look[0] > 0.01 { looked(s, &a.strip) } else { 0.0 };
-        mark(s, marks, b, &a.way, d);
-    }
+    s.reads(b, out > 0.01, marks);
+    let along = s.found.take();
     if v <= 0.01 {
         return;
     }

@@ -315,10 +315,11 @@ impl crate::scene::Scene {
         self.gate_cast(card, &mut encoder, onto, see);
         self.dhd_cast(card, &mut encoder, onto, see);
         self.person_cast(card, &mut encoder, onto, see);
-        for _ in 0..2 {
+        for k in 0..=self.moored.len() {
+            self.ship_in_turn(k);
             self.ship_laid(&mut encoder, crate::ship::Onto::Cast(onto), false);
-            self.ship_turn();
         }
+        self.ship_in_turn(0);
         if let Some(s) = &mut self.suns {
             s.begun = Some((encoder, timed));
         }

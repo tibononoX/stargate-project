@@ -13,7 +13,7 @@ use desk::open;
 use desk::start::From;
 use desk::told::By;
 use draw::scene::Scene;
-use sim::beat::{Asked, MODE, ENGINE};
+use sim::beat::{Asked, ENGINE, LEAVE, MODE};
 use world::worlds::Which;
 
 const SIZE: [u32; 2] = [1584, 861];
@@ -310,4 +310,25 @@ fn it_shows_from_the_pilot_s_seat_in_each_mode() {
     f.seated = false;
     let gone = pictured(&card, &pool, (&mut f, &mut s), "up");
     assert_eq!(gone, 0, "up from its seat, nothing of it");
+    left((&card, &pool), (&mut f, &mut s), &sat);
+}
+
+/// Sat at its controls, its engine off: its engine on again and its seat left for a walk in it.
+fn left((card, pool): (&Card, &Pool), (f, s): (&mut Flown, &mut Scene), sat: &Asked) {
+    let sat = *sat;
+    // (Lit still, at its place on the glass, its keys nobody's; its engine off then, it goes out.)
+    f.seated = true;
+    f.step(&Asked { does: ENGINE, ..sat });
+    for _ in 0..200 {
+        f.step(&sat);
+    }
+    let walks = Asked { walks: true, ..Asked::default() };
+    f.step(&Asked { does: LEAVE, ..walks });
+    let left = pictured(card, pool, (f, s), "left");
+    assert!(!f.seated && left > 60 && f.hud_takes() == [false; 3], "its seat left, its engine on: {left} marks, {:?}", f.hud_takes());
+    f.ship.as_mut().unwrap().flying.ship.on = false;
+    for _ in 0..600 {
+        f.step(&walks);
+    }
+    assert_eq!(pictured(card, pool, (f, s), "left-off"), 0, "its engine off, nobody at it: nothing of it");
 }

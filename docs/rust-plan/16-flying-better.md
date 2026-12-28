@@ -89,6 +89,11 @@ Then, the same evening, flying it by a star:
 - **Its consoles lit while its engine is on** (the owner, the same evening: "when the engines of the jumper are on, leaving the seat should leave the consoles/dashboard lit up"): they went out with whoever got up. **Built, 2026-12-27.**
 - **The way on Reference Body's ball, clearer** (the owner, with a picture of it: "make the projected orbit lines when lower display is on more clear to read"): it was laid in separate dashes that beaded, cut dead at the display's side, gone where the ball was before it, a wedge of light under it. One whole line, strongest at the jumper, seen faintly through the ball, fading at the display's side with an arrow where it goes on; its lowest a dot, its highest a ring; the ball as small as all of the way needs. **Built, 2026-12-27**; from nearest, the jumper always in the picture.
 
+Then, on 2026-12-28, having flown both ships:
+
+- **The HUD fixed to the jumper** (the owner: "make the jumper HUD fixed to the jumper as well, right now when panning view, elements tends to move/morph depending on how you look"): it is part of the glass now, as the Tel'tak's is part of its cockpit; straight ahead it looks as it did. **Built, 2026-12-28**, tried by the owner that night: "All good with the huds!"
+- **Lit when the seat is left** ("if possible, when engines are on and you leave the seat, it'd be nice to have the hud still displayed at its place and not hidden"): in both ships, its keys back only in the seat. **Built, 2026-12-28**, tried by the owner with it.
+
 ## For the owner to say
 
 1. Which phase first. **Settled, 2026-12-23: "The outside camera"; changed 2026-12-24: "starting with speed, then camera".**

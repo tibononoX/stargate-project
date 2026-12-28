@@ -28,9 +28,9 @@ fn the_jumper_is_sat_in_flown_and_left() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let mut f = begun(&card, &pool);
     let on_foot = Asked { walks: true, pace: 1, ..Asked::default() };
-    let ([x, _], _) = desk::piloting::SPOT;
+    let ([x, _], _) = sim::craft::Craft::Jumper.spec().spot;
     f.step(&on_foot);
-    let ship = f.ship.as_ref().expect("it is parked by the gate").flying.ship;
+    let ship = f.vessel(sim::craft::Craft::Jumper).expect("it is parked by the gate").0.flying.ship;
     assert!(ship.asleep && !ship.on && (ship.at[0] - x).abs() < 1e-9 && ship.at[1].abs() < 30.0, "{ship:?}");
     assert!(f.on_the_land(), "on foot by it");
     // (Sat in its pilot's seat at once: walking aboard to it is `person.rs`'s.)
@@ -326,6 +326,16 @@ fn made_yet(f: &Flown, from: std::time::Instant) -> bool {
     makes
 }
 
+/// Whether the ball of the planet left has had its time: the jobs that make it ready take theirs whatever the frames take, so that past the frames that are enough on a computer left alone, it is
+/// by the clock, from when it was turned away from.
+fn is_late(after: usize, turned: &mut std::time::Instant) -> bool {
+    if after <= 960 {
+        *turned = std::time::Instant::now();
+    } else if after > 4800 {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    after > 4800 && turned.elapsed() > std::time::Duration::from_secs(120)
+}
 /// From the gate's world up into space, to its biggest moon or its smallest (`smallest`); its frame takes the jumper, which comes down and lands
 /// on it (`down`; else so many beats after the switch it ends).
 fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, down: bool) -> Flight {
@@ -337,7 +347,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
     f.settled(card, pool, &mut scene).expect("settled");
     let sat = seated(&mut f);
     let (began, mut landed, mut said) = (std::time::Instant::now(), false, Vec::new());
-    let (mut seen, mut sky, mut after, mut lit) = (Watch::default(), desk::skyward::Skyward::default(), 0, false);
+    let (mut seen, mut sky, mut after, mut lit, mut turned) = (Watch::default(), desk::skyward::Skyward::default(), 0, false, began);
     for k in 0..90_000usize {
         let s = f.ship.as_ref().unwrap();
         let (b, fl, r) = (s.flying.ship, &s.flying, f.over.radius());
@@ -370,7 +380,7 @@ fn to_a_moon(card: &desk::card::Card, pool: &Pool, seed: u32, smallest: bool, do
         } else if !down {
             // (After it, round to the planet left, which is drawn beside whenever it is in view, from the first frame.)
             after += 1;
-            if after > 4800 || (after > 960 && seen.to_ball.is_some()) {
+            if is_late(after, &mut turned) || (after > 960 && seen.to_ball.is_some()) {
                 break;
             }
             // (Then away from it: out of the view, its ball stands for it.)

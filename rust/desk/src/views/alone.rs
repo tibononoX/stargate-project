@@ -89,7 +89,7 @@ pub(super) fn boarded(f: &mut Flown, far: f64) {
     let [x, z] = chart.flat(at.up, f.over.radius());
     f.walk();
     let foot = [x, at.y, z];
-    jumper_at(f, Jumper { up: at.up, chart, at: foot, q: sim::ship::round_up(at.yaw), on: true, flies: true }, true);
+    jumper_at(f, Jumper { id: sim::craft::ShipId::lent(f.which().seed, Default::default()), up: at.up, chart, at: foot, q: sim::ship::round_up(at.yaw), on: true, flies: true }, true);
     if far > 0.0 {
         f.seen_from(far);
     }

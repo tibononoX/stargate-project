@@ -1,5 +1,7 @@
 //! What the HUD's modes lay past its edge (rust/docs/systems/the-jumpers-hud.md): in flight its horizon (`hud_flight.rs`), in hover its
 //! relief under it (`hud_relief.rs`, `hud_holo.rs`) and what stands there (`hud_stands.rs`); what they keep from frame to frame.
+pub mod tablet;
+
 use sim::ship::Body;
 use sim::views::ways_in;
 use world::moment::{At, Chart};
@@ -16,9 +18,14 @@ use crate::hud_holo::Shown;
 use crate::hud_in_orbit::{By, Orbit};
 use crate::hud_orbit::Path;
 use crate::hud_painter::Painter;
+use crate::hud_places::Here;
 use crate::hud_relief::{KEPT, RADII, Relief};
 use crate::hud_stands::{Near, Room, around};
 
+/// How much of its orbit is told, 0 to 1: as its pods go in; for a ship whose wings stay out there, all of it.
+fn folds(b: &sim::ship::Body) -> f64 {
+    if b.craft.spec().orbits_open && !b.flies { 1.0 } else { 1.0 - b.pods.at.clamp(0.0, 1.0) }
+}
 /// How high the gate's middle stands over its ground, m: where it is marked.
 const GATE_HIGH: f64 = 3.3;
 
@@ -28,6 +35,12 @@ fn has_gate(place: &Placed) -> bool {
     which == world::worlds::Which::gate(which.seed)
 }
 
+/// What its places and destinations are laid on.
+fn here<'a>((from, glass, figures): (&'a crate::hud_space::From<'a>, &'a Glass<'a>, Option<[f64; 4]>), land: &Land<'_>, (pilot, flight): (&'a crate::piloting::Piloting, &Flight)) -> Here<'a> {
+    // (Its Stargate, where it has one: the bodies beside a gate's world have none, ticket 118.)
+    let gate = has_gate(land.place).then(|| land.place.globe.from_map(land.place.gate.place.up).map(|v| v * (land.radius + GATE_HIGH)));
+    Here { from, glass, figures, space: flight.mode.out(), gate, bodies: pilot.bodies(), going: flight.going, picked: None, soon: Soon::Closing }
+}
 /// The land under the jumper, this frame: the world's place and its chart, its squares, its radius (m), its sea's top (m over the gate's ground).
 pub struct Land<'a> {
     pub place: &'a Placed,
@@ -35,6 +48,8 @@ pub struct Land<'a> {
     pub squares: Option<&'a Squares>,
     pub radius: f64,
     pub sea: Option<f64>,
+    /// The other ships there are.
+    pub moored: &'a crate::berths::Berths,
 }
 
 /// What the modes keep from frame to frame: the relief under it and its reader of the land (made the first time it reads it, some 6 MB).
@@ -94,7 +109,7 @@ impl ByMode {
         }
         // (In orbit mode, its orbit; as its pods fold; its picture not under the display that tells the same.)
         let orbit = (flight.mode == Mode::Orbit).then(|| Orbit::now(pilot, land.radius, land.sea)).flatten();
-        let folds = 1.0 - b.pods.at.clamp(0.0, 1.0);
+        let folds = folds(b);
         let pictured = folds * (1.0 - shows.called.out[Icon::Under as usize].v);
         if let Some(b) = orbit.filter(|_| pictured > 0.01).and_then(|_| crate::hud_in_orbit::taken(laid, edged, painter.unit)) {
             glass.keep(b);
@@ -114,46 +129,45 @@ impl ByMode {
             crate::hud_where::kept(painter, glass, tab);
         }
         // (Its places and destinations, in every mode.)
-        // (Its Stargate, where it has one: the bodies beside a gate's world have none, ticket 118.)
-        let gate = has_gate(land.place).then(|| land.place.globe.from_map(land.place.gate.place.up));
-        let mut here = crate::hud_places::Here {
-            from: &from,
-            glass,
-            figures: edged.figures,
-            space: flight.mode.out(),
-            gate: gate.map(|g| g.map(|v| v * (land.radius + GATE_HIGH))),
-            bodies: pilot.bodies(),
-            going: flight.going,
-            picked: None,
-            soon: Soon::Closing,
-        };
-        let which = land.place.mapped.facts.which;
-        shows.go.of(which, &over.light.sky.system.map, &self.places);
-        let aim = shows.go.aim(&Target { here: &here, places: &self.places, which });
-        here.soon = self.arriving.step((aim, shows.go.came), &here, pilot, (flight.throttle, land.radius));
-        let picked = shows.go.picked(&Target { here: &here, places: &self.places, which });
-        here.picked = picked.map(|q| q.0);
-        if let Some((at, radius, name)) = &picked {
-            self.places.target(painter, &here, (*at, *radius, name.as_str()));
-        }
-        self.places.lay(painter, &here);
-        self.places.name(painter, &here, at.y - under.coarse(at.up).max(land.sea.unwrap_or(f64::NEG_INFINITY)));
+        let mut here = here((&from, glass, edged.figures), land, (pilot, flight));
+        self.destinations(painter, &mut here, shows, (land, over, at), (pilot, flight));
         self.own(painter, (laid, edged, flight, glass), (land, forest), (at, b, high), shows);
         if let Some(o) = &orbit {
             crate::hud_in_orbit::orbit(painter, laid, edged, o, pictured);
         }
         // (The displays, over all of it.)
-        let near = Target { here: &here, places: &self.places, which };
+        let near = Target { here: &here, places: &self.places, which: land.place.mapped.facts.which };
         shows.go.comes(&near);
-        let below = self.below((land, over), pilot, (b, gate));
+        let below = self.below((land, over), pilot, (b, here.gate));
         shows.under.falls = self.path.as_ref().is_some_and(crate::displays::globe::falls);
         shows.lay(painter, seen, told, marks, (&near, &below));
         if let Some(tab) = told_at {
             crate::hud_where::coordinates(painter, tab, (land.place, at.up));
         }
     }
+    /// Its places and destinations: what is picked first, which all else gives way to.
+    fn destinations(
+        &mut self,
+        painter: &mut Painter,
+        here: &mut Here<'_>,
+        shows: &mut Displays,
+        (land, over, at): (&Land<'_>, &world::moment::Over, &At),
+        (pilot, flight): (&crate::piloting::Piloting, &Flight),
+    ) {
+        let which = land.place.mapped.facts.which;
+        shows.go.of(which, &over.light.sky.system.map, &self.places);
+        let aim = shows.go.aim(&Target { here, places: &self.places, which });
+        here.soon = self.arriving.step((aim, shows.go.came), here, pilot, (flight.throttle, land.radius));
+        let picked = shows.go.picked(&Target { here, places: &self.places, which });
+        here.picked = picked.map(|q| q.0);
+        if let Some((at, radius, name)) = &picked {
+            self.places.target(painter, here, (*at, *radius, name.as_str()));
+        }
+        self.places.lay(painter, here);
+        self.places.name(painter, here, at.y - over.under.coarse(at.up).max(land.sea.unwrap_or(f64::NEG_INFINITY)));
+    }
     /// The world under the jumper and how it goes over it, for the displays: in space as the stars' sums have it, else on the chart.
-    fn below<'a>(&'a self, (land, over): (&Land<'a>, &'a world::moment::Over), p: &crate::piloting::Piloting, (b, gate): (&Body, Option<[f64; 3]>)) -> crate::displays::under::Below<'a> {
+    fn below<'a>(&'a self, (land, over): (&Land<'a>, &'a world::moment::Over), p: &crate::piloting::Piloting, (b, stands): (&Body, Option<[f64; 3]>)) -> crate::displays::under::Below<'a> {
         let unit = |v: [f64; 3]| {
             let l = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt().max(1e-9);
             (v.map(|c| c / l), l)
@@ -186,13 +200,14 @@ impl ByMode {
             up,
             going,
             drive: p.drives(),
+            flight: b.flight(),
             nose,
             high,
             warm: p.air().map(|_| land.place.warmth(up, high - sea)),
             path: self.path.as_ref(),
             need: self.need,
             sun,
-            gate,
+            gate: stands.map(|g| unit(g).0),
         }
     }
     /// What the mode in hand alone lays.
@@ -204,10 +219,9 @@ impl ByMode {
         (at, b, high): (&At, &Body, Option<f64>),
         shows: &mut Displays,
     ) {
-        let place = land.place;
         match flight.mode {
             Mode::Flight => {
-                let (north, east) = compass(place.globe.from_map([0.0, 1.0, 0.0]), land.chart.frame(at.up), at.up);
+                let (north, east) = compass(land.place.globe.from_map([0.0, 1.0, 0.0]), land.chart.frame(at.up), at.up);
                 let seen = Seen { north, east, going: flight.going };
                 crate::hud_flight::flight(painter, (laid, glass), edged, &seen);
                 // (From outside, how it lies is seen.)
@@ -216,45 +230,13 @@ impl ByMode {
                 }
             }
             Mode::Hover => {
-                // (High over the ground it is off, and nothing of it read.)
-                let Some(squares) = land.squares.filter(|_| shows.under.holo > 0.01) else { return };
                 let from = painter.marks.len();
-                let reader = self.ground.get_or_insert_with(|| Ground::new(place.mapped.map.size));
-                let (chart, radius, sea) = (land.chart, land.radius, land.sea);
-                // (Its ground's height there, raised to the sea, and whether it is the sea.)
-                let mut read = |c: [f64; 2]| {
-                    let way = chart.way(c, radius);
-                    reader.hold(place, way, |key| squares.get(key)).then(|| {
-                        let bed = reader.bed(place, way);
-                        sea.map_or((bed, false), |s| (bed.max(s), bed < s))
-                    })
-                };
-                let (auto, out) = (Relief::radius_for(high.unwrap_or(0.0)), shows.called.out[Icon::Under as usize].v);
-                // (As wide as its height asks for; its display out, as wide as is chosen there.)
-                let (wide, k) = if out > 0.01 { clear::reach(auto, shows.under.reach()) } else { (RADII[auto], auto) };
-                let spot = [b.at[0], b.at[2]];
-                self.relief.beat((place.mapped.facts.which, *chart, k), spot, &mut read);
-                let nose = ways_in(b.q)[2];
-                let level = nose[0].hypot(nose[2]);
-                let ahead = if level > 1e-6 { [nose[0] / level, nose[2] / level] } else { [0.0, -1.0] };
-                let (gate, gated) = (chart.flat(place.globe.from_map(place.gate.place.up), radius), has_gate(place));
-                // (What stands round, a share of it this frame: as far as the block's corners, and a crown's width past them; no farther than the relief
-                // keeps it.)
-                let room = Room { at: spot, ahead };
-                self.room = room;
-                let near = Near::of(place, chart, spot, ((RADII[k] * core::f64::consts::SQRT_2).min(KEPT) + 8.0, self.relief.share()));
-                self.relief.stood(&room, &mut |out| around(forest, (gate, chart.at_gate && gated), &near, out));
-                let shown = Shown { at: spot, ahead, high: high.unwrap_or(0.0), gate: gated.then_some(gate), landing: self.relief.landing(&room) };
-                let clear = &mut shows.under.clear;
-                clear.beat(&self.relief, &room, ((place.mapped.facts.which, *chart), shown.high, shown.landing));
-                clear.prints = clear.on_land(&self.relief, [b.v[0], b.v[2]], out);
-                (self.holo.wide, self.holo.word, self.holo.nearest) = (Some(wide), 1.0 - 2.0 * out, clear.nearest());
-                (self.holo.view, self.holo.through) = (None, out);
+                let Some((shown, out)) = self.ground_under((land, forest), (b, high), shows) else { return };
                 // (From outside, the ground itself is seen under it: the hologram as its display is called, else whether it may set down, alone.)
                 self.holo.bare = laid.rail.foot && out <= 0.01;
                 crate::hud_holo::holo(painter, (laid, edged.sign), (&self.relief, &shown), &mut self.holo);
                 if let Some(v) = &self.holo.view {
-                    clear.lay(painter, v, &self.relief, out);
+                    shows.under.clear.lay(painter, v, &self.relief, out);
                 }
                 let shown = shows.under.holo * if laid.rail.foot && !self.holo.bare { out } else { 1.0 };
                 if shown < 1.0 {
@@ -263,6 +245,43 @@ impl ByMode {
             }
             Mode::Space | Mode::Orbit => {}
         }
+    }
+    /// The ground right under it read, what stands there, where it may set down: what its hologram shows, how far out the display of it is. None high over the ground, where it
+    /// is off.
+    fn ground_under(&mut self, (land, forest): (&Land<'_>, &crate::forest::Forest), (b, high): (&Body, Option<f64>), shows: &mut Displays) -> Option<(Shown, f64)> {
+        let (place, squares) = (land.place, land.squares.filter(|_| shows.under.holo > 0.01)?);
+        let reader = self.ground.get_or_insert_with(|| Ground::new(place.mapped.map.size));
+        let (chart, radius, sea) = (land.chart, land.radius, land.sea);
+        // (Its ground's height there, raised to the sea, and whether it is the sea.)
+        let mut read = |c: [f64; 2]| {
+            let way = chart.way(c, radius);
+            reader.hold(place, way, |key| squares.get(key)).then(|| {
+                let bed = reader.bed(place, way);
+                sea.map_or((bed, false), |s| (bed.max(s), bed < s))
+            })
+        };
+        let (auto, out) = (Relief::radius_for(high.unwrap_or(0.0), b.craft), shows.called.out[Icon::Under as usize].v);
+        // (As wide as its height asks for; its display out, as wide as is chosen there.)
+        let (wide, k) = if out > 0.01 { clear::reach(auto, shows.under.reach()) } else { (RADII[auto], auto) };
+        let spot = [b.at[0], b.at[2]];
+        self.relief.beat((place.mapped.facts.which, *chart, k), spot, &mut read);
+        let nose = ways_in(b.q)[2];
+        let level = nose[0].hypot(nose[2]);
+        let ahead = if level > 1e-6 { [nose[0] / level, nose[2] / level] } else { [0.0, -1.0] };
+        let (gate, gated) = (chart.flat(place.globe.from_map(place.gate.place.up), radius), has_gate(place));
+        // (What stands round, a share of it this frame: as far as the block's corners, and a crown's width past them; no farther than the relief
+        // keeps it.)
+        let room = Room { at: spot, ahead, craft: b.craft };
+        self.room = room;
+        let near = Near::of(place, chart, spot, ((RADII[k] * core::f64::consts::SQRT_2).min(KEPT) + 8.0, self.relief.share()));
+        self.relief.stood(&room, &mut |out| around(forest, ((gate, chart.at_gate && gated), Some(land.moored)), &near, out));
+        let shown = Shown { at: spot, ahead, high: high.unwrap_or(0.0), gate: gated.then_some(gate), landing: self.relief.landing(&room), craft: b.craft };
+        let clear = &mut shows.under.clear;
+        clear.beat(&self.relief, &room, ((place.mapped.facts.which, *chart), shown.high, shown.landing));
+        clear.prints = clear.on_land(&self.relief, [b.v[0], b.v[2]], out);
+        (self.holo.wide, self.holo.word, self.holo.nearest) = (Some(wide), 1.0 - 2.0 * out, clear.nearest());
+        (self.holo.view, self.holo.through) = (None, out);
+        Some((shown, out))
     }
     /// In space, its path as Kepler has it: from its place and speed as the stars see it, its drive along its nose counted, round a ground as high as
     /// the land was where it last met it, or the sea; round another body that holds it, a moon, its sun, or far out, round that one's ground (`by`).
@@ -289,7 +308,7 @@ impl ByMode {
         // (Its drive lets go of it as it comes down: as in flight mode after it, or the ground was 9 s off, then 13.)
         if let Some(m) = path.as_mut().and_then(|q| q.meets.as_mut()) {
             let ([drive, from, over], own) = (p.drives(), (a.v[0] * a.v[0] + a.v[1] * a.v[1] + a.v[2] * a.v[2]).sqrt());
-            m.after *= sim::drive::longer([far - r, g], [own, drive], [from, over], &sim::ship::FLIGHT);
+            m.after *= sim::drive::longer([far - r, g], [own, drive], [from, over], p.flying.ship.flight());
         }
         self.meet = path.and_then(|q| q.meets).map(|m| {
             let l = (m.at[0] * m.at[0] + m.at[1] * m.at[1] + m.at[2] * m.at[2]).sqrt();

@@ -204,7 +204,7 @@ fn walked_in_flight(f: &mut Flown, shot: Shot) {
 fn sat_in_flight(f: &mut Flown, shot: Shot) {
     let (r, mut sat) = (f.over.radius(), false);
     // (The use key on the pilot's seat, till he is set down into it.)
-    let spot = sim::seated::places()[sim::seated::pilot()].spot;
+    let spot = sim::craft::Craft::Jumper.seats()[sim::seated::pilot_of(sim::craft::Craft::Jumper)].spot;
     let seat: [f64; 3] = core::array::from_fn(|k| 0.5 * (spot.lo[k] + spot.hi[k]));
     let head_in = |f: &Flown| {
         let b = f.ship.as_ref().unwrap().flying.ship;
@@ -259,7 +259,7 @@ fn used_out_in_space(f: &mut Flown) {
     f.step(&Asked { walks: true, does: sim::beat::LEAVE, ..Asked::default() });
     assert!(!f.seated && f.walking.is_aboard());
     let looks = |f: &mut Flown, [yaw, pitch]: [f64; 2], does: u8| f.step(&Asked { walks: true, yaw, pitch, does, ..Asked::default() });
-    let names: Vec<&str> = sim::seated::places().iter().map(|p| p.name).collect();
+    let names: Vec<&str> = sim::craft::Craft::Jumper.seats().iter().map(|p| p.name).collect();
     let seat = (0..72).find_map(|k| {
         let to = [f64::from(k % 24) * 15f64.to_radians(), 0.2 + 0.25 * f64::from(k / 24)];
         looks(f, to, 0);

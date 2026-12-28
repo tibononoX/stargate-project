@@ -1,30 +1,22 @@
 //! What an order's goal names: each part of the jumper one uses, the DHD, the gate; where each is, from where the use key acts on it, what of it is
 //! looked at then. All of it asked of the game's own rules (`sim::aboard::used`, `dhd::place::at_dhd`), so that a place is right when F acts there.
-use std::sync::Arc;
-
 use forms::dhd::layout::{DhdKey, HEAD, KEY_HEIGHT, around, dial_height};
 use forms::dhd::place::{DhdPlace, at_dhd, to_world};
-use forms::jumper::solid::ShipSolid;
-use forms::jumper::solid::plate::Now;
 use forms::jumper::told::{Parked, into_ship, out_of_ship};
-use forms::teltak::solid::HullSolid;
-use sim::aboard::used::looked_within;
-use sim::aboard::{REACH, ShipPart, Spot, in_its_way, used_by};
+use sim::aboard::{REACH, ShipPart, Spot};
+use sim::craft::{ALL, Craft};
 use sim::dhd_use::{Spot as Dial, part_on};
-use sim::seated::places;
-use sim::teltak::{Doors, Part, Stands, looked};
+use sim::ship::STANDS;
 
 use super::round::named;
-use crate::boarding::parked_of;
+use crate::boarding::{Inside, parked_of};
 use crate::flown::Flown;
 use crate::walking::EYES;
 
 /// What one goes to, uses, sits in.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Thing {
-    Part(ShipPart),
-    /// The Tel'tak's hatch, or its hold's door.
-    Hull(Part),
+    Part(Craft, ShipPart),
     Dhd,
     /// A symbol of the DHD, by its place in the layout, or its dome: what `dial` presses.
     Dial(Dial),
@@ -41,23 +33,17 @@ const FACES: f64 = 0.17;
 /// All there is here, by its name.
 fn all(f: &Flown) -> Vec<(String, Thing)> {
     let mut out = Vec::new();
-    if f.boarding.is_some() && f.ship.is_some() {
-        let parts = [ShipPart::Ramp, ShipPart::Door].into_iter().chain((0..places().len()).map(ShipPart::Place));
-        out.extend(parts.map(|p| (named(p), Thing::Part(p))));
-        out.push(("the jumper".into(), Thing::Part(ShipPart::Ramp)));
-    }
-    if f.landed_here().is_some() {
-        out.extend([Part::Hatch, Part::Door].map(|p| (named_hull(p).into(), Thing::Hull(p))));
-        out.push((TELTAK.into(), Thing::Hull(Part::Hatch)));
+    for craft in ALL.into_iter().filter(|c| f.vessel(*c).is_some_and(|v| v.1.is_some())) {
+        out.extend(parts(craft).map(|p| (named(craft, p), Thing::Part(craft, p))));
+        out.push((craft.spec().name.into(), Thing::Part(craft, ShipPart::Ramp)));
     }
     let here = super::by_gate::stands(f);
     out.extend(here.iter().filter_map(|(name, _)| Some((name.to_string(), if *name == "the gate" { Thing::Gate } else if *name == "its DHD" { Thing::Dhd } else { return None }))));
     out
 }
-/// The Tel'tak's own names.
-pub(super) const TELTAK: &str = "the Tel'tak";
-pub fn named_hull(part: Part) -> &'static str {
-    if part == Part::Hatch { "the Tel'tak's hatch" } else { "the Tel'tak's hold door" }
+/// All one uses of a ship.
+pub(super) fn parts(craft: Craft) -> impl Iterator<Item = ShipPart> {
+    [ShipPart::Ramp, ShipPart::Door].into_iter().chain((0..craft.seats().len()).map(ShipPart::Place))
 }
 /// The one so named: the name whole, else the one that begins with it, else the one that has it.
 pub fn named_thing(f: &Flown, what: &str) -> Result<Thing, String> {
@@ -79,7 +65,7 @@ pub(super) fn pick(all: &[(String, Thing)], what: &str) -> Result<Thing, String>
     let names = |v: &[&(String, Thing)]| v.iter().map(|(n, _)| format!("\"{n}\"")).collect::<Vec<_>>().join(", ");
     match found[..] {
         [(_, thing)] => Ok(*thing),
-        [] if all.is_empty() => Err(format!("no \"{what}\" here: neither the gate nor the jumper is near")),
+        [] if all.is_empty() => Err(format!("no \"{what}\" here: neither the gate nor a ship is near")),
         [] => Err(format!("no \"{what}\" here: {}", names(&all.iter().collect::<Vec<_>>()))),
         _ => Err(format!("\"{what}\" is several: {}", names(&found))),
     }
@@ -87,8 +73,7 @@ pub(super) fn pick(all: &[(String, Thing)], what: &str) -> Result<Thing, String>
 
 /// From where the use key acts on a thing, as all is now: kept apart from the world, whose ground is asked meanwhile.
 pub enum Acts {
-    Part { part: ShipPart, spot: Spot, ship: Box<(ShipSolid, Now, Parked)>, by: Vec<[f64; 3]> },
-    Hull { part: Part, spot: Spot, ship: Box<(Arc<HullSolid>, Doors, Stands)>, by: Vec<[f64; 3]> },
+    Part { part: ShipPart, spot: Spot, ship: (Box<dyn Inside>, Parked), by: Vec<[f64; 3]> },
     /// A symbol of the DHD, or its dome: the part, and where of it is looked at, on the chart, its middle first.
     Dial { place: DhdPlace, keys: Vec<DhdKey>, part: Dial, by: Vec<[f64; 3]> },
     Gate,
@@ -104,17 +89,12 @@ impl Acts {
                 let Some((dhd, high)) = f.gated.as_ref().and_then(|g| Some((g.dhd.as_ref()?, g.dhd_high?))) else { return Acts::None };
                 Acts::dial(forms::dhd::told::place_at(high), &dhd.keys, part)
             }
-            Thing::Hull(part) => f.landed_here().map_or(Acts::None, |(solid, doors, stands)| Acts::hull(part, (solid.clone(), *doors, *stands))),
-            Thing::Part(part) => {
-                let (Some(b), Some(s)) = (&f.boarding, &f.ship) else { return Acts::None };
-                let Some((_, spot)) = used_by(&b.solid).into_iter().find(|u| u.0 == part) else { return Acts::None };
-                Acts::Part { part, spot, ship: Box::new((b.solid.clone(), b.now.clone(), parked_of(&s.flying.ship))), by: from_its_middle() }
+            Thing::Part(craft, part) => {
+                let Some((p, Some(b))) = f.vessel(craft) else { return Acts::None };
+                let Some(spot) = b.spot(part) else { return Acts::None };
+                Acts::Part { part, spot, ship: (b.copied(), parked_of(&p.flying.ship)), by: from_its_middle() }
             }
         }
-    }
-    fn hull(part: Part, ship: (Arc<HullSolid>, Doors, Stands)) -> Acts {
-        let [lo, hi] = ship.1.spots()[usize::from(part == Part::Door)];
-        Acts::Hull { part, spot: Spot { lo, hi }, ship: Box::new(ship), by: from_its_middle() }
     }
     fn dial(place: DhdPlace, keys: &[DhdKey], part: Dial) -> Acts {
         let by = on_dial(keys, part).into_iter().map(|p| to_world(&place, p)).collect();
@@ -122,8 +102,7 @@ impl Acts {
     }
     fn middle(&self) -> Option<[f64; 3]> {
         match self {
-            Acts::Part { spot, ship, .. } => Some(out_of_ship(&ship.2, at(spot, [0.5; 3]))),
-            Acts::Hull { spot, ship, .. } => Some(ship.2.out(at(spot, [0.5; 3]))),
+            Acts::Part { spot, ship, .. } => Some(out(&ship.1, at(spot, [0.5; 3]))),
             Acts::Dial { by, .. } => by.first().copied(),
             Acts::Gate => Some([0.0, forms::gate::told::centre_for(forms::gate::told::Footing::Buried), 0.0]),
             Acts::None => None,
@@ -132,7 +111,7 @@ impl Acts {
     /// Its middle on the chart, and how far from it one may stand to use it, m.
     pub fn place(&self) -> Option<([f64; 2], f64)> {
         match self {
-            Acts::Part { spot, .. } | Acts::Hull { spot, .. } => {
+            Acts::Part { spot, .. } => {
                 let [x, _, z] = self.middle()?;
                 Some(([x, z], REACH + 0.5 * (spot.hi[0] - spot.lo[0]).hypot(spot.hi[2] - spot.lo[2])))
             }
@@ -145,18 +124,10 @@ impl Acts {
     pub fn aims(&self, eye: [f64; 3]) -> impl Iterator<Item = [f64; 3]> + '_ {
         let parts = if let Acts::Part { part, spot, ship, by } = self { Some((*part, spot, ship, by)) } else { None };
         let of_part = parts.into_iter().flat_map(move |(part, spot, ship, by)| {
-            by.iter().map(|k| out_of_ship(&ship.2, at(spot, *k))).filter(move |to| {
+            by.iter().map(|k| out(&ship.1, at(spot, *k))).filter(move |to| {
                 let d: [f64; 3] = std::array::from_fn(|k| to[k] - eye[k]);
                 let n = d[0].hypot(d[1]).hypot(d[2]).max(1e-9);
-                looked_within(&ship.0, &ship.1, &ship.2, (eye, d.map(|v| v / n), eye), REACH - 0.05).is_some_and(|(p, _)| p == part)
-            })
-        });
-        let hull = if let Acts::Hull { part, spot, ship, by } = self { Some((*part, spot, ship, by)) } else { None };
-        let of_hull = hull.into_iter().flat_map(move |(part, spot, ship, by)| {
-            by.iter().map(|k| ship.2.out(at(spot, *k))).filter(move |to| {
-                let d: [f64; 3] = std::array::from_fn(|k| to[k] - eye[k]);
-                let n = d[0].hypot(d[1]).hypot(d[2]).max(1e-9);
-                looked(&ship.0, &ship.1, &ship.2, (eye, d.map(|v| v / n)), REACH - 0.05).is_some_and(|(p, _)| p == part)
+                ship.0.looked((ship.1, eye, d.map(|v| v / n)), REACH - 0.05).is_some_and(|(p, _)| p == part)
             })
         });
         let dial = if let Acts::Dial { place, keys, part, by } = self { Some((place, keys, *part, by)) } else { None };
@@ -164,7 +135,7 @@ impl Acts {
         let of_dial = dial.into_iter().flat_map(move |(place, keys, part, by)| {
             by.iter().copied().filter(move |to| part_on(eye, std::array::from_fn(|k| to[k] - eye[k]), place, keys) == Some(part))
         });
-        of_part.chain(of_hull).chain(of_dial).chain(self.middle().filter(|_| parts.is_none() && hull.is_none() && dial.is_none()))
+        of_part.chain(of_dial).chain(self.middle().filter(|_| parts.is_none() && dial.is_none()))
     }
     /// Whether one whose feet are there may use it: within reach of something of it, and not where it would close on him.
     pub fn from(&self, feet: [f64; 3]) -> bool {
@@ -172,14 +143,10 @@ impl Acts {
         match self {
             Acts::Part { part, spot, ship, .. } => {
                 // (Out of reach of its box, or where it would close on him: no need to look.)
-                let e = into_ship(&ship.2, eye, false);
+                let [x, y, z] = into_ship(&ship.1, eye, false);
+                let e = [x, y - STANDS, z];
                 let off: [f64; 3] = std::array::from_fn(|k| (spot.lo[k] - e[k]).max(e[k] - spot.hi[k]).max(0.0));
-                off[0].hypot(off[1]).hypot(off[2]) < REACH && !in_its_way(*part, &ship.0, &ship.2, [feet[0], feet[2]]) && self.aims(eye).next().is_some()
-            }
-            Acts::Hull { spot, ship, .. } => {
-                let e = ship.2.own(eye);
-                let off: [f64; 3] = std::array::from_fn(|k| (spot.lo[k] - e[k]).max(e[k] - spot.hi[k]).max(0.0));
-                off[0].hypot(off[1]).hypot(off[2]) < REACH && self.aims(eye).next().is_some()
+                off[0].hypot(off[1]).hypot(off[2]) < REACH && !ship.0.in_its_way(*part, &ship.1, feet) && self.aims(eye).next().is_some()
             }
             // (A symbol from before the dial: from behind it the dome hides some ten of them. And seen from there: from ground lower than the DHD's own a
             // symbol may hide another, or the dome.)
@@ -192,6 +159,10 @@ impl Acts {
             Acts::None => false,
         }
     }
+}
+/// A place of a ship's own frame on the chart.
+fn out(p: &Parked, [x, y, z]: [f64; 3]) -> [f64; 3] {
+    out_of_ship(p, [x, y + STANDS, z])
 }
 fn by_dhd(p: &DhdPlace, feet: [f64; 3]) -> bool {
     at_dhd(p, [feet[0], feet[1] - p.y, feet[2]]) && (feet[0] - p.x).hypot(feet[2] - p.z) < 1.2
@@ -230,8 +201,8 @@ mod tests {
     use super::*;
 
     fn here() -> Vec<(String, Thing)> {
-        let parts = [ShipPart::Ramp, ShipPart::Door].into_iter().chain((0..places().len()).map(ShipPart::Place));
-        parts.map(|p| (named(p), Thing::Part(p))).chain([("its DHD".into(), Thing::Dhd), ("the gate".into(), Thing::Gate)]).collect()
+        let of = |c: Craft| parts(c).map(move |p| (named(c, p), Thing::Part(c, p))).chain([(c.spec().name.to_string(), Thing::Part(c, ShipPart::Ramp))]);
+        ALL.into_iter().flat_map(of).chain([("its DHD".into(), Thing::Dhd), ("the gate".into(), Thing::Gate)]).collect()
     }
 
     /// On ground level with the DHD's or higher, every symbol and the dome is pressed from wherever one stands before the dial; from ground lower, as on a
@@ -258,10 +229,12 @@ mod tests {
     #[test]
     fn a_thing_is_found_by_its_name_or_its_beginning_and_several_are_told() {
         let all = here();
-        let pilot = Ok(Thing::Part(ShipPart::Place(sim::seated::pilot())));
+        let pilot = Ok(Thing::Part(Craft::Jumper, ShipPart::Place(sim::seated::pilot_of(Craft::Jumper))));
         assert_eq!(pick(&all, "the pilot's seat"), pilot);
         assert_eq!(pick(&all, "Pilot"), pilot, "never the co-pilot's");
-        assert_eq!((pick(&all, "dhd"), pick(&all, "ramp")), (Ok(Thing::Dhd), Ok(Thing::Part(ShipPart::Ramp))));
+        assert_eq!((pick(&all, "dhd"), pick(&all, "ramp")), (Ok(Thing::Dhd), Ok(Thing::Part(Craft::Jumper, ShipPart::Ramp))));
+        let tel = |p: ShipPart| Ok(Thing::Part(Craft::Teltak, p));
+        assert_eq!((pick(&all, "the Tel'tak"), pick(&all, "hatch"), pick(&all, "the Tel'tak's pilot's seat")), (tel(ShipPart::Ramp), tel(ShipPart::Ramp), tel(ShipPart::Place(0))));
         assert!(pick(&all, "rear seat").is_err_and(|e| e.contains("several") && e.contains("the left rear seat") && e.contains("the right rear seat")));
         assert!(pick(&all, "moon").is_err_and(|e| e.contains("no \"moon\" here") && e.contains("the door")));
         assert!(pick(&[], "ramp").is_err_and(|e| e.contains("neither")));

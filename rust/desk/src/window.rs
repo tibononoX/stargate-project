@@ -251,7 +251,10 @@ impl Running {
         screened.full = o.told.full.then_some(screened.ui.settings.graphics.full_screen);
         println!("{}\n{KEYS}", screen.card.name);
         let mut flown = flown;
-        flown.iter_mut().for_each(|f| f.hud_keeps(&o.told, &o.root));
+        flown.iter_mut().for_each(|f| {
+            f.home_as(&o.told);
+            f.hud_keeps(&o.told, &o.root);
+        });
         screened.apply(flown.as_mut(), Some(&mut scene), &window);
         match (&o.told.resumed, &mut flown) {
             (Some(r), Some(f)) => r.put(f, &mut screened),

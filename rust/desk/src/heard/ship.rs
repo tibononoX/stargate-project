@@ -26,7 +26,7 @@ impl super::Heard {
         let b = p.flying.ship;
         // (Up as its power comes up, from where it still was; down by its own time.)
         let dt = (s - self.wound.1).clamp(0.0, 0.25);
-        let up = if b.on { (self.wound.0 + dt / sim::ship::FLIGHT.power_up).min(1.0).max(b.drive) } else { (self.wound.0 - dt / WINDS_DOWN).max(0.0) };
+        let up = if b.on { (self.wound.0 + dt / b.flight().power_up).min(1.0).max(b.drive) } else { (self.wound.0 - dt / WINDS_DOWN).max(0.0) };
         self.wound = (up, s);
         let feels = &p.feeling;
         // (Heard from inside with one's eyes in it, sat or on foot; seen from outside by who flies it, whole.)

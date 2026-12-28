@@ -4,7 +4,7 @@ use core::cell::Cell;
 
 use ui::settings::{Game, HUD_LIGHTS, OnLand, WorldNames};
 
-use crate::displays::go::options::{AVOIDS, BRINGS, LIGHT, MANY, NAMES, ON_LAND, ORBITS, OUTSIDE, Set};
+use crate::displays::go::options::{AVOIDS, BRINGS, LIGHT, MANY, NAMES, ON_LAND, ORBITS, OUTSIDE, SCREENS, Set};
 use crate::hud::Hud;
 
 /// How bright the HUD is, of 1; whether an option was turned from the list since the screens last looked, which keep it.
@@ -30,6 +30,18 @@ fn lit(light: f32) -> u8 {
 }
 
 impl Hud {
+    /// As it is at first, its displays put away, nowhere picked; kept: the options as they are, the marks the player made, its small pictures on the card.
+    pub(crate) fn anew(&mut self, binds: &sim::binds::Binds) {
+        let was = std::mem::take(self);
+        let mut own = Game::default();
+        was.options.turned.set(true);
+        was.keep(&mut own);
+        self.kept(&own);
+        // (One turned a moment ago is in the settings yet.)
+        self.options.turned.set(true);
+        (self.displays.small, self.displays.go.kept) = (was.displays.small, was.displays.go.kept);
+        self.displays.named(binds);
+    }
     /// Before its list is laid: what was turned in it put to work, and each told it as it is now.
     pub(crate) fn options_told(&mut self) {
         if let Some(one) = self.displays.go.turned.take() {
@@ -40,25 +52,27 @@ impl Hud {
     /// Each option as it is now.
     pub(crate) fn set(&self) -> Set {
         let mut set = [0; MANY];
-        set[AVOIDS] = u8::from(self.avoids.on);
+        set[AVOIDS] = u8::from(self.avoids.on());
         set[BRINGS] = u8::from(!self.modes.arriving.bringing.off);
         set[LIGHT] = lit(self.options.light);
         set[NAMES] = nth(&WORLDS, &self.modes.places.worlds);
         set[ORBITS] = u8::from(self.modes.orbits);
         set[ON_LAND] = nth(&LANDS, &self.onland.much);
         set[OUTSIDE] = u8::from(self.outside.on);
+        set[SCREENS] = u8::from(self.displays.tablet.parted);
         set
     }
     /// One of them as the list has it from now on.
     pub(crate) fn put(&mut self, (k, to): (usize, u8)) {
         let (on, n) = (to > 0, usize::from(to));
         match k {
-            AVOIDS => self.avoids.on = on,
+            AVOIDS => *self.avoids.one() = on,
             BRINGS => self.modes.arriving.bringing.off = !on,
             LIGHT => self.options.light = HUD_LIGHTS[n],
             NAMES => self.modes.places.worlds = WORLDS[n],
             ORBITS => self.modes.orbits = on,
             ON_LAND => self.onland.much = LANDS[n],
+            SCREENS => self.displays.tablet.parted = on,
             _ => self.outside.on = on,
         }
         self.options.turned.set(true);
@@ -66,16 +80,18 @@ impl Hud {
     /// What the player's settings have of them, put to work.
     pub(crate) fn kept(&mut self, g: &Game) {
         self.modes.arriving.bringing.off = !g.brings;
-        (self.outside.on, self.onland.much, self.avoids.on) = (g.hud_outside, g.on_land, g.avoids);
+        (self.outside.on, self.onland.much, self.avoids.each) = (g.hud_outside, g.on_land, [g.avoids, g.avoids_teltak]);
         (self.options.light, self.modes.places.worlds, self.modes.orbits) = (g.hud_light, g.world_names, g.orbit_lines);
+        self.displays.tablet.parted = g.hud_sides;
     }
     /// What was turned, by its key or in the list, since this was last asked: put in the player's settings. Whether there was any.
     pub(crate) fn keep(&self, g: &mut Game) -> bool {
         let any = [&self.outside.turned, &self.onland.turned, &self.avoids.turned, &self.options.turned].map(Cell::take).contains(&true);
         if any {
             (g.brings, g.hud_outside) = (!self.modes.arriving.bringing.off, self.outside.on);
-            (g.on_land, g.avoids) = (self.onland.much, self.avoids.on);
+            (g.on_land, [g.avoids, g.avoids_teltak]) = (self.onland.much, self.avoids.each);
             (g.hud_light, g.world_names, g.orbit_lines) = (self.options.light, self.modes.places.worlds, self.modes.orbits);
+            g.hud_sides = self.displays.tablet.parted;
         }
         any
     }
@@ -86,6 +102,38 @@ mod tests {
     use super::*;
     use crate::displays::go::options::{ALL, next};
     use ui::settings::Settings;
+
+    /// Begun again, it is as at first but for the options, which are as they were, and still to be kept if one was just turned.
+    #[test]
+    fn begun_again_its_options_stay() {
+        let (mut h, mut s) = (Hud::default(), Settings::default());
+        h.kept(&s.game);
+        (0..MANY).for_each(|k| h.put((k, next(k, h.set()[k]))));
+        let set = h.set();
+        (h.precise, h.hid) = (true, true);
+        h.anew(&sim::binds::Binds::default());
+        assert!(h.set() == set && !h.precise && !h.hid);
+        assert!(h.keep(&mut s.game));
+        let mut again = Hud::default();
+        again.kept(&s.game);
+        assert_eq!(again.set(), set);
+    }
+
+    /// Whether it keeps off the ground is each ship's own: on at first for the jumper, off for the Tel'tak; one turned leaves the other, and both are kept.
+    #[test]
+    fn each_ship_has_its_own_ground_avoidance() {
+        let (mut h, mut s) = (Hud::default(), Settings::default());
+        assert_eq!(h.avoids.each, [s.game.avoids, s.game.avoids_teltak], "the ships' own numbers and the settings at first");
+        assert_eq!(h.avoids.each, [true, false]);
+        h.avoids.of = sim::craft::Craft::Teltak;
+        assert!(!h.avoids.on() && !h.avoids.loose());
+        h.put((AVOIDS, 1));
+        assert!(h.keep(&mut s.game) && s.game.avoids && s.game.avoids_teltak);
+        h.put((AVOIDS, 0));
+        h.avoids.of = sim::craft::Craft::Jumper;
+        h.put((AVOIDS, 0));
+        assert!(h.avoids.loose() && h.keep(&mut s.game) && !s.game.avoids && !s.game.avoids_teltak);
+    }
 
     /// Each option turned through all it may be in the list is so in the game, and is kept in the player's file, which puts it back at the next start.
     #[test]

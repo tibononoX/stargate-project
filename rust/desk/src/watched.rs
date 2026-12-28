@@ -307,7 +307,7 @@ mod said {
     }
     pub fn seat(f: &Flown) -> Option<String> {
         let k = f.boarding.as_ref()?.sitting.as_ref()?.place;
-        (k != sim::seated::pilot()).then(|| round::seat(k))
+        (k != sim::seated::pilot_of(f.craft())).then(|| round::seat(f.craft(), k))
     }
 }
 #[cfg(not(feature = "driven"))]

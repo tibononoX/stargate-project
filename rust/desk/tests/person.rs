@@ -111,7 +111,7 @@ fn he_walks_aboard_and_sits_down() {
         let inside = chart_z(&f) < 0.85;
         let aim = if inside {
             let b = f.ship.as_ref().unwrap().flying.ship;
-            let spot = sim::seated::places()[sim::seated::pilot()].spot;
+            let spot = sim::craft::Craft::Jumper.seats()[sim::seated::pilot_of(sim::craft::Craft::Jumper)].spot;
             let seat = forms::jumper::told::out_of_ship(&desk::boarding::parked_of(&b), core::array::from_fn(|k| 0.5 * (spot.lo[k] + spot.hi[k])));
             let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());
             let (dx, dz) = (seat[0] - x, seat[2] - z);

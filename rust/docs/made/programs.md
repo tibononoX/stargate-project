@@ -120,7 +120,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | dhd.living | 2022 | bound, carries, dhd, falls, falls/{lamps, leaves, shade, suns}, foot, fromHigh, glows, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, ground, inputs, pass_dhd, pass_dhd_corners, sky}, metal, mirrored, noised, pass/{dhd, dhd_corners}, piece, relief, rings, suns_told, things, world, worn |
 | dhd.airless | 1801 | bound, carries, dhd, falls, falls/{lamps, leaves, shade, suns}, foot, glows, made/{air, blocks, cover, crowns, flora, globe, ground, inputs, pass_dhd, pass_dhd_corners, sky}, metal, mirrored, no_air, noised, pass/{dhd, dhd_corners}, piece, relief, rings, suns_told, things, worn |
 | dhdshade | 38 | bound, dhd, made/blocks, pass/{dhdshade_corners, rockshade}, shades |
-| ship.living, ship.airless, shipGlass.living, shipGlass.airless, shipGlow.living, shipGlow.airless | 2697 | bound, falls, falls/{lamps, leaves, shade, ship}, lattice, made/{air, blocks, cover, crowns, flora, globe, ground, inputs, pass_ship, pass_ship_corners, sky, turf}, metal, mirrored, noised, pass/{ship, ship_corners}, piece, ship, suns_told, swift, tables, teltak, teltak_lit, teltak_room, world |
+| ship.living, ship.airless, shipGlass.living, shipGlass.airless, shipGlow.living, shipGlow.airless | 2730 | bound, falls, falls/{lamps, leaves, shade, ship}, lattice, made/{air, blocks, cover, crowns, flora, globe, ground, inputs, pass_ship, pass_ship_corners, sky, turf}, metal, mirrored, noised, pass/{ship, ship_corners}, piece, ship, suns_told, swift, tables, teltak, teltak_lit, teltak_room, through, world |
 | shipSun | 553 | bound, falls/shade, made/{air, blocks, flora, pass_ship_corners, sky}, pass/{rockshade, shipSun_corners}, ship, tables, world |
 | shipShade | 554 | bound, falls/shade, made/{air, blocks, flora, pass_ship_corners, sky}, pass/{rockshade, shipShade_corners}, shades, ship, tables, world |
 | person.living | 1642 | bound, carries, falls, falls/{lamps, shade, ship, suns, teltak}, fromHigh, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, ground, inputs, pass_person, pass_person_corners, sky}, pass/{person, person_corners}, person, piece, ship, suns_told, swift, tables, teltak, teltak_room, through, world |
@@ -153,7 +153,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | keep | 9 | pass/{keep, window} |
 | onland | 152 | bound, onland, pass/{onland, window} |
 | sped | 77 | pass/{sped, sped_corners}, sped |
-| hud | 346 | bound, hud, pass/{hud, hud_corners} |
+| hud | 398 | bound, hud, pass/{hud, hud_corners} |
 | holoflat | 52 | holo, pass/{holo_flat, holo_flat_corners} |
 | holocards | 158 | afar, bound, holo, made/blocks, pass/{holo_cards, holo_cards_corners} |
 | solid, solidEdges | 103 | pass/{solid, solid_corners}, solids |
