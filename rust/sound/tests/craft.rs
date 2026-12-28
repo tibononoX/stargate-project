@@ -30,7 +30,7 @@ fn made() -> Arc<Clips> {
     static MADE: std::sync::OnceLock<Arc<Clips>> = std::sync::OnceLock::new();
     MADE.get_or_init(|| Arc::new(Clips::default().made())).clone()
 }
-const PARKED: Does = Does { on: false, pods: 0.0, ramp: 0.0, lamps: [false; 4], slide: 0.0, door: 0.0 };
+const PARKED: Does = Does { on: false, pods: 0.0, ramp: 0.0, lamps: [false; 4], slide: 0.0, door: 0.0, down: false };
 /// How the jumper is at a time.
 struct Is {
     now: JumperNow,
@@ -94,7 +94,7 @@ fn each_of_its_sounds_is_made_whole_and_unlike_from_its_two_sides() {
         assert!(x.iter().all(|v| v.is_finite()) && most > 0.05 && most < 1.6, "{name}");
     }
     let jumper = ["hum", "drive", "powers up", "powers down", "pods out", "pods in", "ramp", "ramp stops"].map(|n| Ship::Jumper.recording(n));
-    let teltak = ["hum", "drive", "powers up", "powers down", "pods out", "pods in", "ramp", "ramp stops", "slide", "door"].map(|n| Ship::Teltak.recording(n));
+    let teltak = ["hum", "drive", "powers up", "powers down", "pods out", "pods in", "ramp", "ramp stops", "slide", "door", "settles"].map(|n| Ship::Teltak.recording(n));
     for name in jumper.iter().chain(&teltak) {
         let (l, r) = (of(&format!("{name} 0")), of(&format!("{name} 1")));
         let both: Vec<f32> = l.iter().zip(&r).flat_map(|(a, b)| [*a, *b]).collect();
@@ -173,6 +173,8 @@ fn it_is_heard_once_as_it_does_each_thing() {
     assert_eq!((heard(on, pods(0.1)), heard(pods(0.1), pods(0.5)), heard(pods(0.5), on)), (vec![Shot::PodsOut], vec![], vec![]));
     assert_eq!((heard(on, pods(-0.1)), heard(pods(0.4), pods(-0.1))), (vec![Shot::PodsIn], vec![Shot::PodsIn]));
     assert_eq!((heard(PARKED, ramp(0.1)), heard(ramp(0.3), ramp(-0.1)), heard(ramp(0.2), PARKED)), (vec![Shot::Ramp], vec![Shot::Ramp], vec![Shot::RampStops]));
+    let down = Does { down: true, ..on };
+    assert_eq!((heard(on, down), heard(down, on), heard(PARKED, Does { on: false, ..down })), (vec![Shot::Settles], vec![], vec![]));
     let lit = Does { lamps: [true, false, false, true], ..PARKED };
     assert_eq!((heard(PARKED, lit), heard(lit, PARKED)), (vec![Shot::LampsAft, Shot::LampsDash], vec![]));
 }

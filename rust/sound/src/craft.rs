@@ -9,7 +9,9 @@ use crate::made::{ClipPlay, Drive};
 
 mod air;
 mod made;
+pub mod rush;
 mod ships;
+mod tears;
 pub use made::{MADE, recording};
 pub(crate) use ships::Own;
 pub use ships::Ship;
@@ -43,16 +45,27 @@ pub struct Engine {
     eased: [OnePole; 6],
     noise: Noise,
     whine: Biquad,
+    whistle: Biquad,
+    /// Where its whistle is, 0 to 1.
+    effort: OnePole,
     air: air::Air,
     walls: [Biquad; 3],
     vent: [Biquad; 2],
     swells: [Swell; 2],
+    drift: (Swell, Noise),
     phase: [f32; 2],
     /// The rate its filters are made for.
     rate: f32,
 }
 /// How fast each of what it is told is followed, Hz.
 const EASES: [f32; 6] = [2.0, 6.0, 6.0, 3.0, 0.7, 3.0];
+/// The whistle in a drive: its Hz at rest, so many octaves up pushed hardest; how fast it follows, Hz, so that it is heard to go there; how sharp it is; how far it wanders, octaves.
+const WHISTLE: (f32, f32) = (700.0, 1.6);
+const FOLLOWS: f32 = 0.3;
+const SHARP: f32 = 2.2;
+const WANDERS: f32 = 1.6;
+/// The drift of its pitch, the same on both its sides (apart, they beat): to another so many times a second, so far at the most.
+const DRIFT: (f32, f32) = (0.5, 0.15);
 impl Engine {
     /// One side of the jumper's.
     pub fn new(clips: &Clips, side: usize, aboard: bool, seed: u32, rate: f32) -> Engine {
@@ -60,15 +73,17 @@ impl Engine {
     }
     /// One side of a ship's, its loops among those read (`made::recording`); silent of them where they are not.
     pub fn of(ship: Ship, clips: &Clips, side: usize, aboard: bool, seed: u32, rate: f32) -> Engine {
-        let side = side % 2;
+        let (side, own) = (side % 2, ship.own());
         let mut noise = Noise::new(seed ^ (0x51 + side as u32));
         let of = |name: &str| {
             let clip = clips.find(&format!("{} {side}", ship.recording(name))).unwrap_or(usize::MAX);
             // (Begun in the middle of it for one of its sides: the two never meet.)
-            ClipPlay { clip, at: clips.pcm.get(clip).map_or(0.0, |p| 0.37 * side as f64 * p.len() as f64), pitch: 1.0, looped: true }
+            ClipPlay { clip, at: clips.pcm.get(clip).map_or(0.0, |p| f64::from(0.37 * own.apart) * side as f64 * p.len() as f64), pitch: 1.0, looped: true }
         };
         let swells = [Swell::new(0.13, 0.12, &mut noise), Swell::new(0.21, 0.14, &mut noise)];
         let air = air::Air::new(&mut noise);
+        let mut same = Noise::new(seed ^ 0xd1);
+        let drift = (Swell::new(DRIFT.0, DRIFT.1, &mut same), same);
         let mut e = Engine {
             strain: 0.0,
             press: 0.0,
@@ -77,16 +92,19 @@ impl Engine {
             moves: 0.0,
             open: 0.0,
             aboard,
-            own: ship.own(),
-            apart: 1.0 + APART * (2.0 * side as f32 - 1.0),
+            own,
+            apart: 1.0 + own.apart * APART * (2.0 * side as f32 - 1.0),
             loops: [of("hum"), of("drive")],
             eased: Default::default(),
             noise,
             whine: Biquad::default(),
+            whistle: Biquad::default(),
+            effort: OnePole::default(),
             air,
             walls: Default::default(),
             vent: Default::default(),
             swells,
+            drift,
             phase: [0.0; 2],
             rate,
         };
@@ -98,6 +116,8 @@ impl Engine {
     fn tune(&mut self, rate: f32) {
         self.rate = rate;
         self.eased.iter_mut().zip(EASES).for_each(|(e, hz)| e.k = OnePole::new(hz, rate / BLOCK as f32).k);
+        // (Slower than `OnePole::new` goes.)
+        self.effort.k = 1.0 - (-std::f32::consts::TAU * FOLLOWS * BLOCK as f32 / rate).exp();
         self.walls[2].set(Kind::Low, HULL, 0.6, rate);
         self.vent[0].set(Kind::High, 90.0, 0.6, rate);
         self.vent[1].set(Kind::Low, 450.0, 0.5, rate);
@@ -107,7 +127,13 @@ impl Engine {
         let d = [d.a, d.b, d.c, d.d, d.e, d.f];
         [self.strain, self.press, self.up, self.pods, self.moves, self.open] = d;
         self.eased.iter_mut().zip(d).for_each(|(e, d)| e.y = d.clamp(0.0, 1.0));
+        self.effort.y = self.works();
         self
+    }
+    /// How hard its drive works, 0 to 1: pushed, or holding it up, or holding its speed in flight mode; none as it stands.
+    fn works(&self) -> f32 {
+        let [strain, _, up, pods, moves, _] = self.eased.each_ref().map(|e| e.y);
+        up * strain.max(0.5 * pods).max(0.4 * moves)
     }
     pub fn fill(&mut self, out: &mut [f32], clips: &Clips, rate: f32) -> bool {
         if rate != self.rate {
@@ -119,6 +145,7 @@ impl Engine {
         let dt = out.len() as f32 / rate;
         let own = self.own;
         let breath: [f32; 2] = std::array::from_fn(|k| self.swells[k].on(dt, &mut self.noise));
+        let drift = self.drift.0.on(dt, &mut self.drift.1);
         // How loud each is, for what it does then: its hum, its drive, its turbines winding, the air over it, its cabin's.
         let without = usize::from(!self.aboard);
         let levels = |[strain, press, up, pods, moves, _]: [f32; 6]| {
@@ -138,12 +165,13 @@ impl Engine {
         let over = press.sqrt();
         let spool = (own.spool + (1.0 - own.spool) * up) * self.apart;
         self.loops[0].pitch = spool * (1.0 + own.hovering[0] * moves);
-        self.loops[1].pitch = spool * (own.pods_in + (1.0 - own.pods_in) * pods) * (1.0 + own.throttle * strain);
+        self.loops[1].pitch = spool * (own.pods_in + (1.0 - own.pods_in) * pods) * (1.0 + own.throttle * strain) * (1.0 + own.drifts * (drift - 1.0));
         let mut both = [[0.0f32; BLOCK]; 2];
         let n = out.len().min(BLOCK);
         for (l, to) in self.loops.iter_mut().zip(&mut both) {
             l.fill(&mut to[..n], clips, rate);
         }
+        self.whistled(&mut both[1][..n], drift, rate);
         if self.aboard {
             let [shut, wide] = own.walls;
             let hz = shut * (wide / shut).powf(open);
@@ -176,6 +204,19 @@ impl Engine {
         }
         true
     }
+    /// The whistle in its drive: a breath of it stands out, climbing as it is pushed and sinking as it is eased, most while it does (docs/teltak-plan/sounds.md).
+    fn whistled(&mut self, drive: &mut [f32], drift: f32, rate: f32) {
+        let [steady, moved] = self.own.whistles;
+        if moved <= 0.0 {
+            return;
+        }
+        let works = self.works();
+        let is = self.effort.low(works);
+        let stands = steady + (moved - steady) * (3.0 * (works - is).abs()).min(1.0);
+        let hz = WHISTLE.0 * (WHISTLE.1 * is + WANDERS * (drift - 1.0)).exp2() * (0.4 + 0.6 * self.eased[2].y);
+        self.whistle.set(Kind::Peak(stands), hz, SHARP, rate);
+        self.whistle.block(drive);
+    }
     fn vented(&mut self, x: f32) -> f32 {
         let x = self.vent[0].run(x);
         self.vent[1].run(x)
@@ -201,6 +242,8 @@ pub enum Shot {
     Door,
     Keys,
     Screen,
+    /// It comes down on the ground.
+    Settles,
 }
 impl Shot {
     /// Its row in the table, its recording's name among its ship's (a ship with none of that name: nothing); how loud it is to who is aboard, dB over what it is a metre from it outside; whether it is heard whole from
@@ -209,6 +252,7 @@ impl Shot {
         match self {
             Shot::PowersUp => ("jumper's power", "powers up", -15.0, false),
             Shot::PowersDown => ("jumper's power", "powers down", -15.0, false),
+            Shot::Settles => ("jumper's power", "settles", -15.0, false),
             Shot::PodsOut => ("jumper's pods", "pods out", -14.0, false),
             Shot::PodsIn => ("jumper's pods", "pods in", -14.0, false),
             Shot::Ramp => ("ramp", "ramp", -6.0, true),
@@ -226,7 +270,7 @@ impl Shot {
     /// Where it is from who is aboard: to its left, over them, along to its nose; whether each of its sides has its own.
     pub fn from_within(self, ship: Ship) -> ([f64; 3], bool) {
         match self {
-            Shot::PowersUp | Shot::PowersDown | Shot::PodsOut | Shot::PodsIn => ([0.94, 0.0, -0.34], true),
+            Shot::PowersUp | Shot::PowersDown | Shot::Settles | Shot::PodsOut | Shot::PodsIn => ([0.94, 0.0, -0.34], true),
             Shot::Ramp | Shot::RampStops | Shot::Slide => {
                 let ([_, over, nose], each) = ship.own().way_in_within;
                 ([each, over, nose], true)
@@ -251,12 +295,17 @@ pub struct Does {
     /// How fast what slides aside before its hatch goes, and its other door.
     pub slide: f32,
     pub door: f32,
+    /// Down on the ground, its engine holding it no more.
+    pub down: bool,
 }
 impl Does {
     /// What is heard as it goes from one to another (the web's `craftShots`).
     pub fn heard(was: &Does, now: &Does, mut each: impl FnMut(Shot)) {
         if was.on != now.on {
             each(if now.on { Shot::PowersUp } else { Shot::PowersDown });
+        }
+        if now.on && now.down && !was.down {
+            each(Shot::Settles);
         }
         // (As it sets off, or turns back on its way.)
         let off = |a: f32, b: f32| b != 0.0 && (a == 0.0 || a.signum() != b.signum());
