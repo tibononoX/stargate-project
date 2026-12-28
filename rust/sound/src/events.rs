@@ -5,7 +5,9 @@ use base::glam::Vec3;
 use rules::gate::CueName;
 
 use crate::boots;
+use crate::craft::breaks::Breaks;
 use crate::craft::rush::{self, Rush};
+use crate::craft::travels::{Path, Watched};
 use crate::craft::{Does, Engine, Ship, Shot, THROUGH_WALLS};
 use crate::foley::{Ground, Hit, HitKind};
 use crate::grains::Take;
@@ -199,11 +201,16 @@ impl GateLoops {
     }
 }
 /// The jumper (`craft`): its two sides from outside, or from its cabin, by how hard it strains and how hard the air presses on it; what it does that is heard once.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Jumper {
     sides: Option<(Whence, [Ticket; 2])>,
     /// The rush of it as it goes by one.
     rush: Option<Ticket>,
+    /// Whether it breaks through the speed of sound; what it did, its sound on its way; how high that is heard; how often it has been heard to rip the sky.
+    watched: Watched,
+    path: Path,
+    pitch: f32,
+    broke: u32,
     more: More,
     /// Another ship than the one heard till now.
     other: bool,
@@ -286,6 +293,30 @@ impl Jumper {
         }
     }
     pub fn set(&mut self, h: &mut Hearing, j: &JumperNow, seed: u32) {
+        let (own, from) = (self.more, self.from(j));
+        let through = self.watched.told(Vec3::from(own.goes.map(|v| v as f32)).length(), h.sound_goes());
+        self.path.told(h.now(), j, &own, through);
+        self.pitch = 1.0;
+        let sound = h.sound_goes().filter(|_| from == Whence::Outside);
+        let Some(sound) = sound else {
+            self.path.forget();
+            return self.set_as(h, j, seed);
+        };
+        // (Through the air it is heard as it was when that left it.)
+        let Some(a) = self.path.arrives(h.ear_at(), sound, h.now()) else { return self.silent(h) };
+        (self.more, self.pitch) = (a.more, a.pitch);
+        if a.rips {
+            self.rips(h, &a.now, seed);
+        }
+        self.set_as(h, &a.now, seed);
+        self.more = own;
+    }
+    /// Nothing of what lasts of it is heard.
+    fn silent(&mut self, h: &mut Hearing) {
+        let sides = self.sides.take().into_iter().flat_map(|s| s.1);
+        sides.chain(self.rush.take()).for_each(|t| h.stop(t));
+    }
+    fn set_as(&mut self, h: &mut Hearing, j: &JumperNow, seed: u32) {
         let m = self.more;
         if std::mem::take(&mut self.other) {
             self.gone(h);
@@ -328,7 +359,7 @@ impl Jumper {
             let way = self.way(h, j, from, sides_off(m.ship, from, k));
             if from == Whence::Outside {
                 h.moved(t, way);
-                h.goes(t, m.goes);
+                h.goes(t, m.goes, self.pitch);
             } else {
                 h.turned(t, way)
             }
@@ -348,8 +379,16 @@ impl Jumper {
         let ship = self.more.ship;
         let t = *self.rush.get_or_insert_with(|| h.play("engine", Some(j.at), 0.0, Gen::Rush(Rush::new(ship, d, seed, crate::RATE)), true));
         h.moved(t, j.at);
-        h.goes(t, self.more.goes);
+        h.goes(t, self.more.goes, self.pitch);
         h.drive(t, d);
+    }
+    /// Faster than sound: the sky ripped open, as it breaks through or its sound comes all at once; for those outside it alone (the owner, 2026-12-28), never who flies it.
+    fn rips(&mut self, h: &mut Hearing, j: &JumperNow, seed: u32) {
+        let ear = h.ear_at();
+        let off = Vec3::from(std::array::from_fn::<f32, 3, _>(|k| (j.at[k] - ear[k]) as f32)).length();
+        self.broke = self.broke.wrapping_add(1);
+        let sky = Breaks::new(self.more.ship, off, seed ^ self.broke.wrapping_mul(0x9e37_79b9), crate::RATE);
+        h.play("breaks", Some(j.at), 0.0, Gen::Breaks(sky), false);
     }
     /// Where something of it is, so far to its left, over it and to its nose (m); or the way to it, for who is in it or follows it.
     fn way(&self, h: &Hearing, j: &JumperNow, from: Whence, [left, over, nose]: [f64; 3]) -> [f64; 3] {
@@ -434,10 +473,8 @@ impl Jumper {
     }
     /// Gone (another world, no jumper there): what it did is told anew.
     pub fn gone(&mut self, h: &mut Hearing) {
-        if let Some((_, sides)) = self.sides.take() {
-            sides.into_iter().for_each(|t| h.stop(t));
-        }
-        self.rush.take().into_iter().for_each(|t| h.stop(t));
+        self.silent(h);
+        self.path.clear();
         self.did = None;
     }
     /// Its mode changed, felt through its hull from its cabin: a low note, Hz, of its own for each.

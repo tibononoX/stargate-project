@@ -27,8 +27,8 @@ impl Land for Flat {
         BARE
     }
 }
-/// So fast, m/s, so far off at its nearest, m; the most it goes there.
-fn goes_by(clips: &Arc<Clips>, ship: Ship, [fast, off, most]: [f32; 3]) -> Vec<f32> {
+/// So fast, m/s, so far off at its nearest, m; the most it goes there; so much faster each second, and as fast as that at its nearest.
+fn goes_by(clips: &Arc<Clips>, ship: Ship, [fast, off, most, pushed]: [f32; 4]) -> Vec<f32> {
     let mut b = Between::new(Ears::Headphones(HEADS[1]), Range::Normal, clips.clone(), RATE);
     b.every = 1.0 / 60.0;
     let f = Frame::at(AT, [1.0, 0.0, 0.0]);
@@ -37,7 +37,9 @@ fn goes_by(clips: &Arc<Clips>, ship: Ship, [fast, off, most]: [f32; 3]) -> Vec<f
     // (From its left to its right before one, some of the way up.)
     b.render(2.0 * HALF, |h, t| {
         h.beat(t, &l, &Nothing, &Flat, &NOON, &STILL);
-        let at = Vec3::new(fast * (t as f32 - HALF), 0.6 * off, 0.8 * off);
+        let t = t as f32 - HALF;
+        let at = Vec3::new(fast * t + pushed / 2.0 * t * t, 0.6 * off, 0.8 * off);
+        let fast = fast + pushed * t;
         let flies = fast > 40.0;
         j.more(More {
             left: f.planet_way(Vec3::Z),
@@ -55,9 +57,16 @@ fn main() {
     let folder = std::path::PathBuf::from(std::env::args().nth(1).unwrap_or_else(|| "out/flies".into()));
     std::fs::create_dir_all(&folder).unwrap_or_else(|e| panic!("{e}"));
     let clips = Arc::new(Clips::default().made());
-    for (name, ship, most) in [("jumper", Ship::Jumper, 510.0), ("teltak", Ship::Teltak, 306.0)] {
-        for (how, fast, off) in [("slow", 20.0, 15.0), ("by", 80.0, 30.0), ("fast", 200.0, 40.0), ("fastest", most, 60.0)] {
-            let pcm = goes_by(&clips, ship, [fast, off, most]);
+    for (name, ship, most) in [("jumper", Ship::Jumper, 510.0), ("teltak", Ship::Teltak, 408.0)] {
+        for (how, fast, off, pushed) in [
+            ("slow", 20.0, 15.0, 0.0),
+            ("by", 80.0, 30.0, 0.0),
+            ("fast", 200.0, 40.0, 0.0),
+            ("fastest", most, 60.0, 0.0),
+            ("fastest, far", most, 900.0, 0.0),
+            ("through", 343.0, 150.0, 20.0),
+        ] {
+            let pcm = goes_by(&clips, ship, [fast, off, most, pushed]);
             write_wav(&folder.join(format!("{name} {how}.wav")), &pcm, 2, RATE).unwrap_or_else(|e| panic!("{e}"));
             let (l, r) = (channel(&pcm, 2, 0), channel(&pcm, 2, 1));
             let both: Vec<f32> = l.iter().zip(&r).map(|(a, b)| (a + b) / 2.0).collect();
