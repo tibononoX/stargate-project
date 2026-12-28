@@ -19,6 +19,7 @@ pub struct Look {
     pub head: f64,
     pub weapons: f64,
     pub slid: f64,
+    pub hood: f64,
 }
 /// The eye, on the chart: where, its right and its up.
 #[derive(Clone, Copy, Debug, PartialEq)]

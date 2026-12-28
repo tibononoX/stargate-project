@@ -1,6 +1,6 @@
 //! A ship whose rooms are told by its `craft::Rooms` (the Tel'tak's; the jumper's have rules of their own, `aboard`): where it stands, however it is turned; what of it one stands on and bumps
-//! into by a place (`forms::teltak::solid`), as the walker meets it (`foot::Solid`); how far a camera goes back before it meets it; its hatch, its door and its seats, looked at; its hatch and
-//! its door asked to open or shut, on their way. Pure.
+//! into by a place (`forms::teltak::solid`), as the walker meets it (`foot::Solid`); how far a camera goes back before it meets it; its hatch, its door, its seats and what it is started by, looked at; its
+//! hatch, its door and that one's hood asked to open or shut, on their way. Pure.
 use forms::jumper::V3;
 use forms::jumper::solid::{Floor, Solid as Box, clear_in};
 use forms::jumper::told::{Parked, into_ship, out_of_ship};
@@ -50,11 +50,12 @@ impl Stands {
         self.craft.rooms()
     }
 }
-/// Its hatch and its door: how far open each is, on its way to where it was last sent; what slides out of the hatch's way, aside for as long as that is open or on its way; its hatch asked for off the ground, waiting to be asked again.
+/// Its hatch, its door and the hood over what it is started by: how far open each is, on its way to where it was last sent; what slides out of the hatch's way, aside for as long as that is open or on its way; its hatch asked for off the ground, waiting to be asked again.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Doors {
     hatch: (Way, f64),
     door: (Way, f64),
+    hood: (Way, f64),
     slid: Way,
     twice: Twice,
 }
@@ -67,6 +68,9 @@ impl Doors {
             (self.slid, self.hatch.0) = (way_on(self.slid, aside, dt, time), way_on(self.hatch.0, out, dt, rooms.doors[0].time));
         }
         self.door.0 = way_on(self.door.0, self.door.1, dt, rooms.doors[1].time);
+        if let Some(start) = &rooms.start {
+            self.hood.0 = way_on(self.hood.0, self.hood.1, dt, start.hood.time);
+        }
         self.twice = self.twice.beat(aloft, dt);
     }
     /// Its hatch sent the other way: off the ground it opens only asked twice, and not at all with its wings out, that it slides out past.
@@ -82,6 +86,10 @@ impl Doors {
     }
     pub fn door(&mut self) {
         self.door.1 = 1.0 - self.door.1;
+    }
+    /// The hood over what it is started by, sent the other way.
+    pub fn hood(&mut self) {
+        self.hood.1 = 1.0 - self.hood.1;
     }
     /// Its hatch shut, whatever it was asked: before its wings come out.
     pub fn shuts(&mut self) {
@@ -99,6 +107,7 @@ impl Doors {
     pub fn goes(&self, part: ShipPart) -> [f64; 2] {
         match part {
             ShipPart::Ramp => [0.5 * (self.slid.at + self.hatch.0.at), self.hatch.1],
+            ShipPart::Hood => [self.hood.0.at, self.hood.1],
             _ => [self.door.0.at, self.door.1],
         }
     }
@@ -110,14 +119,17 @@ impl Doors {
     pub fn open(&self) -> [f64; 2] {
         [self.hatch.0.at, self.door.0.at]
     }
-    /// What the use key would do to a part of it, as the key hints say it.
-    pub fn says(&self, craft: Craft, part: ShipPart) -> &'static str {
+    /// What the use key would do to a part of it, its engine on or off, as the key hints say it.
+    pub fn says(&self, craft: Craft, part: ShipPart, runs: bool) -> &'static str {
         let of = |k: usize, to: f64| craft.rooms().map_or("", |r| r.doors[k].says[usize::from(to > 0.0)]);
+        let start = craft.rooms().and_then(|r| r.start);
         match part {
             ShipPart::Ramp if self.waits() => "Confirm: open the hatch",
             ShipPart::Ramp => of(0, self.hatch.1),
             ShipPart::Door => of(1, self.door.1),
             ShipPart::Place(k) => craft.seats().get(k).map_or("", |p| p.name),
+            ShipPart::Hood => start.map_or("", |s| s.hood.says[usize::from(self.hood.1 > 0.0)]),
+            ShipPart::Starter => start.map_or("", |s| s.says[usize::from(runs)]),
         }
     }
     /// The boxes of its hatch and of its door's leaves as they are now.
@@ -195,13 +207,17 @@ pub fn room_seen(doors: &Doors, stands: &Stands, power: f64, eye: V3) -> Option<
 /// What of it is in the middle of the view: an eye on the chart looking along a way (a unit long), within `reach` m, nothing of it before that; and how far off.
 pub fn looked(s: &HullSolid, doors: &Doors, stands: &Stands, (eye, way): (V3, V3), reach: f64) -> Option<(ShipPart, f64)> {
     let (from, to, boxes) = (stands.own(eye), stands.own_way(way), doors.boxes(s));
+    let hood = doors.goes(ShipPart::Hood)[0];
     let mut best: Option<(ShipPart, f64)> = None;
     let inside = within(doors, stands, eye);
     let used = (stands.rooms()?.used)(doors.way_in()).map(|[lo, hi]| Spot { lo, hi });
     let doors = [ShipPart::Ramp, ShipPart::Door].into_iter().zip(used).enumerate().map(|(k, (part, spot))| (part, spot, k));
+    let panels = [ShipPart::Ramp, ShipPart::Door].into_iter().zip((stands.rooms()?.panels)()).map(|(part, [lo, hi])| (part, Spot { lo, hi }, 2));
     let seats = stands.craft.seats().iter().enumerate().map(|(k, p)| (ShipPart::Place(k), p.spot, 2));
+    let start = stands.rooms()?.start.map(|s| (s.used)(hood)).unwrap_or_default();
+    let start = [ShipPart::Hood, ShipPart::Starter].into_iter().zip(start).filter_map(|(part, b)| b.map(|[lo, hi]| (part, Spot { lo, hi }, 2)));
     // (What is in its rooms, only from in them: landed, its windshield is as high as one's eyes.)
-    for (part, spot, k) in doors.chain(seats).filter(|l| inside || l.0 == ShipPart::Ramp) {
+    for (part, spot, k) in doors.chain(panels).chain(seats).chain(start).filter(|l| inside || l.0 == ShipPart::Ramp) {
         // (Not from within it: in the way in, what is looked at is elsewhere. A door's own leaves are not in its way, nor a seat's own back in its.)
         let Some([at, _]) = through(from, to, &spot).filter(|h| h[0] > 0.0 && h[0] * length(to) <= reach) else { continue };
         let clear = |b: &[Box]| clear_in(&s.cells, b, from, to, at + 0.05, 0.0) >= at - 0.05;

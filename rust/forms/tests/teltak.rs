@@ -2,7 +2,8 @@
 use forms::jumper::hull::Jumper;
 use forms::jumper::mesh::{Mesh, STRIDE, mat};
 use forms::jumper::pods::put;
-use forms::teltak::bulkhead::{AT, DOOR, DOOR_HIGH, HALF};
+use forms::teltak::hood;
+use forms::teltak::bulkhead::{AT, DOOR, DOOR_HIGH, HALF, LEAVES};
 use forms::teltak::hatch::{MIDDLE, OUT, PARTS, doorway};
 use forms::teltak::line::Over;
 use forms::teltak::moves::{COME, Moves, goes, parted, place_of, stands_lower};
@@ -32,7 +33,7 @@ fn it_is_as_big_as_measured_and_the_same_either_side() {
         assert!(of(mat::STONE) && of(mat::GOLD) && of(mat::PLATES) && of(mat::SIGNS) && !j.glass.is_empty(), "level {k}: its hull, its gold, its windows");
     }
     let many = all.each_ref().map(triangles);
-    assert!(many[0] < 156_000 && many.windows(2).all(|w| w[1] * 3 < w[0] * 2), "{many:?}");
+    assert!(many[0] < 161_000 && many.windows(2).all(|w| w[1] * 3 < w[0] * 2), "{many:?}");
 }
 /// Its gold covers as much of it whatever the level: nothing of an inlay is lost or laid twice as its net gets coarser.
 #[test]
@@ -100,7 +101,7 @@ fn its_straight_edges_are_straight_and_its_long_ones_clean() {
 }
 type Box3 = [[f64; 3]; 2];
 /// Its corners of one part once it is there, and the box round them.
-fn there(j: &Jumper, what: Moves, ways: [f64; 4]) -> (Vec<[f64; 3]>, Box3) {
+fn there(j: &Jumper, what: Moves, ways: [f64; 5]) -> (Vec<[f64; 3]>, Box3) {
     let place = place_of(what, ways);
     let all: Vec<[f64; 3]> = j.moved.iter().filter(|m| m.what == what).flat_map(|m| m.data.chunks_exact(STRIDE)).map(|c| put(&place, [0, 1, 2].map(|k| f64::from(c[k])))).collect();
     assert!(!all.is_empty(), "{what:?}");
@@ -109,13 +110,13 @@ fn there(j: &Jumper, what: Moves, ways: [f64; 4]) -> (Vec<[f64; 3]>, Box3) {
 }
 /// How far out of the ship its wings are, its sliding part aft, its hatch and its hold's door open: landed; its sliding part aft; its hatch's housing out too, its leaves shut
 /// yet; all open; as it flies.
-const LANDED: [f64; 4] = [0.0; 4];
-const SLID: [f64; 4] = [0.0, 1.0, 0.0, 0.0];
-const COMING: [f64; 4] = [0.0, 1.0, COME, 0.0];
-const OPEN: [f64; 4] = [0.0, 1.0, 1.0, 1.0];
-const ALOFT: [f64; 4] = [1.0, 0.0, 0.0, 0.0];
+const LANDED: [f64; 5] = [0.0; 5];
+const SLID: [f64; 5] = [0.0, 1.0, 0.0, 0.0, 0.0];
+const COMING: [f64; 5] = [0.0, 1.0, COME, 0.0, 0.0];
+const OPEN: [f64; 5] = [0.0, 1.0, 1.0, 1.0, 1.0];
+const ALOFT: [f64; 5] = [1.0, 0.0, 0.0, 0.0, 0.0];
 /// Its hull with these parts where they then are, as triangles.
-fn whole(j: &Jumper, parts: &[Moves], when: [f64; 4]) -> Vec<[f64; 3]> {
+fn whole(j: &Jumper, parts: &[Moves], when: [f64; 5]) -> Vec<[f64; 3]> {
     j.outside.chunks_exact(STRIDE).map(|c| [0, 1, 2].map(|k| f64::from(c[k]))).chain(parts.iter().flat_map(|w| there(j, *w, when).0)).collect()
 }
 /// Whether a way from a place, along one of the ship's three, meets a triangle: by the two others.
@@ -154,7 +155,7 @@ fn it_stands_on_its_skids_its_wings_in_and_its_panels_out_of_the_hatchs_way() {
     assert!(slid.is_empty(), "{} of it seen, {:.2?}", slid.len(), slid.iter().step_by(1 + slid.len() / 8).map(|p| told(*p)).collect::<Vec<_>>());
     // (Shut, and all its way, it is off the ground too.)
     for (what, k) in [Moves::Panel, Moves::Tongue].into_iter().flat_map(|w| (0..=8).map(move |k| (w, f64::from(k) / 8.0))) {
-        let (_, [lo, _]) = there(&j, what, [0.0, k, 0.0, 0.0]);
+        let (_, [lo, _]) = there(&j, what, [0.0, k, 0.0, 0.0, 0.0]);
         assert!(lo[1] > foot + 0.01, "{what:?}, {k} aft: {lo:.3?} is off the ground, {foot}");
     }
     for side in [1.0, -1.0] {
@@ -250,7 +251,7 @@ fn its_wings_go_by_its_rooms() {
         // (Wings and panels each by themselves: both so far.)
         let far = f64::from(k) / 20.0;
         for what in [1.0, -1.0].into_iter().flat_map(|s| [Moves::Wing(s), Moves::WingFore(s), Moves::Skid(s)]).chain([Moves::Panel, Moves::Tongue]) {
-            let found = in_its_rooms(&there(&j, what, [far, far, 0.0, 0.0]).0);
+            let found = in_its_rooms(&there(&j, what, [far, far, 0.0, 0.0, 0.0]).0);
             assert!(found.is_empty(), "{what:?} at {far}: {}, {:.2?}", found.len(), found.iter().step_by(1 + found.len() / 12).collect::<Vec<_>>());
         }
     }
@@ -287,6 +288,38 @@ fn from_its_seats_its_hull_is_seen_through_its_windshield_alone() {
         }
     }
     assert!(seen.is_empty(), "{}: {:.2?}", seen.len(), seen.iter().step_by(1 + seen.len() / 12).collect::<Vec<_>>());
+}
+/// Shut, no light gets into its rooms but through its windshield: from places all over them, by the pods' feet and the hatch too, every way out but that one meets something.
+#[test]
+fn shut_it_lets_light_in_by_its_windshield_alone() {
+    let j = make_teltak(1);
+    let place = |c: &[f32]| [0, 1, 2].map(|k| f64::from(c[k]));
+    let mut all: Vec<[f64; 3]> = [&j.outside, &j.fore, &j.aft].into_iter().flat_map(|d| d.chunks_exact(STRIDE)).map(place).collect();
+    all.extend(j.moved.iter().flat_map(|m| {
+        let at = place_of(m.what, LANDED);
+        m.data.chunks_exact(STRIDE).map(move |c| put(&at, [0, 1, 2].map(|k| f64::from(c[k]))))
+    }));
+    let panes: Vec<[f64; 3]> = j.glass.chunks_exact(STRIDE).map(place).collect();
+    let from = [[1.45, -1.55, 1.05], [0.6, -1.70, 1.5], [1.6, -1.2, 2.23], [0.0, -0.6, 2.2], [0.9, -0.6, 4.1], [0.0, -0.4, 5.0], [0.0, -0.8, -2.5], [1.7, -1.3, -3.6]];
+    // (Along the foot of the step up to its cockpit, as one who comes in sees it.)
+    let step: Vec<[f64; 3]> = (-70..=70).flat_map(|x| (0..12).map(move |y| [0.026 * f64::from(x), FLOOR - 0.01 + 0.017 * f64::from(y), STEP])).filter(|p| p[0].abs() < wall(STEP, UP)).collect();
+    let past = |eye: [f64; 3], p: [f64; 3]| [0, 1, 2].map(|k| p[k] + (p[k] - eye[k]) * 9.0);
+    let gaps: Vec<_> = [[0.0, -0.4, 1.5], [0.7, -0.4, 2.4]].into_iter().flat_map(|eye| step.iter().map(move |p| (eye, *p))).filter(|(eye, p)| !between(&all, placed(*eye), placed(past(*eye, *p)))).collect();
+    assert!(gaps.is_empty(), "{} by the step: {:.3?}", gaps.len(), gaps.iter().step_by(1 + gaps.len() / 8).collect::<Vec<_>>());
+    let mut out: Vec<([f64; 3], [f64; 3])> = Vec::new();
+    for [x, y, z] in from.into_iter().flat_map(|[x, y, z]| [[x, y, z], [-x - 0.01, y, z]]) {
+        let p = placed([x, y, z]);
+        // (Ways all round, evenly: a sunflower's. The ground is under it.)
+        for k in 0..500 {
+            let up = 1.0 - (f64::from(k) + 0.5) / 500.0 * 1.15;
+            let (round, wide) = (f64::from(k) * 2.399_963, (1.0 - up * up).max(0.0).sqrt());
+            let to = [p[0] + 60.0 * wide * round.cos(), p[1] + 60.0 * up, p[2] + 60.0 * wide * round.sin()];
+            if !between(&all, p, to) && !between(&panes, p, to) {
+                out.push(([x, y, z], [wide * round.cos(), up, wide * round.sin()]));
+            }
+        }
+    }
+    assert!(out.is_empty(), "{}: {:.2?}", out.len(), out.iter().step_by(1 + out.len() / 16).collect::<Vec<_>>());
 }
 /// Its rooms as the owner has them (2026-12-27): their door in the middle, one side the other's mirror; one stands in its cockpit with the windshield's foot at the waist and room over
 /// one's head; its hold and its pod room as wide as the hull leaves them.
@@ -387,7 +420,7 @@ fn its_wings_slide_up_into_its_hull() {
     }
     // (Its length with its fore half in it, against both out.)
     let long = |wings: f64| {
-        let [a, b] = [Moves::Wing(1.0), Moves::WingFore(1.0)].map(|w| there(&j, w, [wings, 0.0, 0.0, 0.0]).1);
+        let [a, b] = [Moves::Wing(1.0), Moves::WingFore(1.0)].map(|w| there(&j, w, [wings, 0.0, 0.0, 0.0, 0.0]).1);
         a[1][2].max(b[1][2]) - a[0][2].min(b[0][2])
     };
     assert!(long(0.0) < 0.7 * long(1.0), "{} {}", long(0.0), long(1.0));
@@ -403,7 +436,7 @@ fn its_wings_go_in_through_nothing() {
     for k in 1..=14 {
         let wings = 1.0 - 0.743 * f64::from(k) / 14.0;
         for what in [Moves::Wing(1.0), Moves::WingFore(1.0)] {
-            let over: Vec<[f64; 3]> = there(&j, what, [wings, 0.0, 0.0, 0.0]).0.into_iter().filter(|p| p[1] / SCALE - 3.3 > rim(p[2] / SCALE - 1.15) + 0.05).collect();
+            let over: Vec<[f64; 3]> = there(&j, what, [wings, 0.0, 0.0, 0.0, 0.0]).0.into_iter().filter(|p| p[1] / SCALE - 3.3 > rim(p[2] / SCALE - 1.15) + 0.05).collect();
             // (Each a little further in than it is.)
             let near = |by: f64| over.iter().map(|p| [p[0] - by, p[1], p[2]]).collect::<Vec<_>>();
             let out = bare(&hull, &near(0.09), &[(0, 1.0)]);
@@ -436,7 +469,7 @@ fn its_hatch_slides_out_whole_and_opens() {
         let shown = bare(&panels, &there(&j, what, ALOFT).0, &[(0, -1.0)]);
         assert!(shown.is_empty(), "{what:?}: under its panels, {:.3?}", shown.first().map(|p| told(*p)));
         for k in 0..=12 {
-            let (all, _) = there(&j, what, [0.0, 1.0, f64::from(k) / 12.0, 0.0]);
+            let (all, _) = there(&j, what, [0.0, 1.0, f64::from(k) / 12.0, 0.0, 0.0]);
             let into = all.iter().map(|p| told(*p)).filter(|p| p[1] > FLOOR && -p[0] < wall(p[2], p[1])).map(|p| p[0]).fold(-9.0, f64::max);
             assert!(into < -8.0, "{what:?}, {k} of 12 open: {into:.3} is in the room");
         }
@@ -444,7 +477,7 @@ fn its_hatch_slides_out_whole_and_opens() {
     for what in parts() {
         let ([lo, hi], [low, high]) = (there(&j, what, ALOFT).1, there(&j, what, COMING).1);
         assert_eq!([lo, hi], there(&j, what, SLID).1, "{what:?}: in until it is opened");
-        assert_eq!([lo, hi], there(&j, what, [0.0, 0.99, 1.0, 0.0]).1, "{what:?}: in until its panels are out of its way");
+        assert_eq!([lo, hi], there(&j, what, [0.0, 0.99, 1.0, 0.0, 0.0]).1, "{what:?}: in until its panels are out of its way");
         assert!(lo[0] > placed([-2.40, 0.0, 0.0])[0], "{what:?}: within its hull, {lo:?} {hi:?}");
         assert!(
             (0..3).all(|k| ((hi[k] - lo[k]) - (high[k] - low[k])).abs() < 1e-6) && (low[1] - lo[1]).abs() < 1e-6 && lo[0] - low[0] > 0.45,
@@ -469,7 +502,7 @@ fn its_hatch_slides_out_whole_and_opens() {
     let ring = doorway();
     let housing = there(&j, Moves::Frame, OPEN).0;
     for k in 0..PARTS {
-        let (all, _) = there(&j, Moves::Leaf(k), [0.0, 1.0, COME + 0.49 * (1.0 - COME), 0.0]);
+        let (all, _) = there(&j, Moves::Leaf(k), [0.0, 1.0, COME + 0.49 * (1.0 - COME), 0.0, 0.0]);
         assert!(k < 6 || !all.iter().any(|p| in_way(&ring, *p)), "leaf {k}: gone aside");
         assert!(!(2..6).contains(&k) || all == there(&j, Moves::Leaf(k), COMING).0, "leaf {k}: still there");
         let (all, bounds) = there(&j, Moves::Leaf(k), OPEN);
@@ -498,9 +531,9 @@ fn its_wings_its_sliding_part_and_its_hatch_go_apart() {
     assert_eq!(goes([false, true], [1.0, 0.7]), [1.0, 0.0], "to shut: the hatch first");
     assert_eq!(goes([false, false], [1.0, 0.0]), [0.0, 0.0], "in: it slides back");
     let j = make_teltak(3);
-    let at = |what: Moves, ways: [f64; 4]| there(&j, what, ways).1;
+    let at = |what: Moves, ways: [f64; 5]| there(&j, what, ways).1;
     for what in [Moves::Panel, Moves::Tongue, Moves::Frame] {
-        assert_eq!(at(what, [0.0, 1.0, 1.0, 0.0]), at(what, [1.0, 1.0, 1.0, 0.0]), "{what:?}: whatever its wings do");
+        assert_eq!(at(what, [0.0, 1.0, 1.0, 0.0, 0.0]), at(what, [1.0, 1.0, 1.0, 0.0, 0.0]), "{what:?}: whatever its wings do");
     }
     for what in [Moves::Wing(-1.0), Moves::WingFore(-1.0), Moves::Skid(-1.0), Moves::Keel] {
         assert_eq!(at(what, LANDED), at(what, OPEN), "{what:?}: whatever its sliding part and its hatch do");
@@ -564,7 +597,7 @@ fn its_lamps_are_told_where_it_has_them() {
         all.filter_map(|w| w.parse().ok()).collect()
     };
     assert_eq!(numbers("const UNIT_: f32 =")[0], SCALE);
-    assert!((numbers("const HOLD_: f32 =")[0] * SCALE - placed([0.0, 0.0, AT])[2]).abs() < 1e-9);
+    assert!((numbers("const HOLD_: f32 =")[0] * SCALE - placed([0.0, 0.0, LEAVES])[2]).abs() < 1e-9);
     let near = |a: &[f64], b: [f64; 3], by: f64| assert!((0..3).all(|k| (a[k] * SCALE - b[k]).abs() < by), "{a:?} for {:?}", b.map(|v| v / SCALE));
     near(
         &numbers("WINDOW_: vec4f = vec4f("),
@@ -581,4 +614,35 @@ fn its_lamps_are_told_where_it_has_them() {
     let middle = [0, 1, 2].map(|k| (ball.iter().map(|p| p[k]).fold(f64::MAX, f64::min) + ball.iter().map(|p| p[k]).fold(f64::MIN, f64::max)) / 2.0);
     let at = numbers("vec3f(select(-0.47,");
     near(&[at[0], at[2], at[3]], middle, 0.03);
+    // (The lamp over its console by its lit face, and the way that looks; the green ball under its hood. Both in m.)
+    let lamp: Vec<Vec<f64>> = j.fore.chunks_exact(STRIDE).filter(|c| f64::from(c[13]) == mat::LIT && (0..3).all(|k| (f64::from(c[k]) - numbers("const GOLDEN_: vec3f = vec3f(")[k]).abs() < 0.1)).map(|c| c[..6].iter().map(|v| f64::from(*v)).collect()).collect();
+    let mean = |k: usize| lamp.iter().map(|c| c[k]).sum::<f64>() / lamp.len() as f64;
+    for (name, from) in [("const GOLDEN_: vec3f = vec3f(", 0), ("const GOLDEN_WAY_: vec3f = vec3f(", 3)] {
+        assert!(numbers(name).iter().enumerate().all(|(k, v)| (v - mean(from + k)).abs() < 0.03), "{name}: {:?}", [0, 1, 2].map(|k| mean(from + k)));
+    }
+    let [x, y, z] = hood::heart();
+    assert!(numbers("const ORB_: vec3f = vec3f(").iter().zip([x, y + 0.046, z]).all(|(a, b)| (a - b).abs() < 0.01), "{y} {z}");
+}
+/// Its deck ends by the console's two sides and goes nowhere round behind it (the owner, 2026-12-28: "the console should go down to the floor from the back", "the steps only meet the console to its side"):
+/// from behind, no deck before its aft faces, no step's edge between its sides; the console's boards go down to the lower floor.
+#[test]
+fn its_step_meets_the_console_s_sides_alone() {
+    let j = make_teltak(1);
+    let [up, low, step] = [placed([0.0, UP, 0.0])[1], placed([0.0, FLOOR, 0.0])[1], placed([0.0, 0.0, STEP])[2]];
+    let of = |stuff: f64| -> Vec<[[f64; 3]; 3]> {
+        let t = |t: &[f32]| [0, 1, 2].map(|k| [0, 1, 2].map(|n| f64::from(t[k * STRIDE + n])));
+        j.fore.chunks_exact(3 * STRIDE).filter(|t| f64::from(t[13]) == stuff).map(t).collect()
+    };
+    // (Its aft faces: from 0.32 m aft of where its block begins, on the middle, out and aft.)
+    let face = placed([0.0, 0.0, 4.95])[2] - 0.315;
+    for t in of(mat::DECKED).into_iter().filter(|t| t.iter().all(|p| (p[1] - up).abs() < 1e-3)) {
+        for [a, b] in [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [0.5, 0.5], [0.5, 0.0], [0.0, 0.5], [0.33, 0.33]] {
+            let p = [0, 1, 2].map(|n| t[0][n] + (t[1][n] - t[0][n]) * a + (t[2][n] - t[0][n]) * b);
+            assert!(p[0].abs() > 0.60 || p[2] > face - 0.888 * p[0].abs(), "deck behind it, at {p:.2?}");
+        }
+    }
+    let stone: Vec<[f64; 3]> = of(mat::HEWN).into_iter().flatten().filter(|p| (p[2] - step).abs() < 1e-3).collect();
+    assert!(!stone.is_empty() && stone.iter().all(|p| p[0].abs() > 0.55), "a step's face between its sides");
+    let foot = of(mat::SATIN).into_iter().flatten().filter(|p| p[0].abs() < 0.9 && p[2] < step && p[2] > step - 0.5).map(|p| p[1]).fold(f64::MAX, f64::min);
+    assert!((foot - low).abs() < 0.03, "its arms' ends stand on the lower floor: {foot:.2} of {low:.2}");
 }

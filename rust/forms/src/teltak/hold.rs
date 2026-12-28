@@ -1,6 +1,6 @@
 //! The Tel'tak's hold: the rings' plate in its floor; lit gold barrels on the ledge of its dark side walls; blocks over its door's wall, more hanging over the ledge of its
 //! aft one; thick leaning beams; chests; wall lamps; by the door a console. Measured on S03E13, 40:07, S04E12, 24:37 and S04E14, 12:27 (docs/TELTAK_PLAN.md).
-use super::bulkhead::{AT, DOOR, HALF, OVER};
+use super::bulkhead::{AT, BACK, DOOR, OVER};
 use super::fit::{Fit, on};
 use super::paint;
 use super::room::{AFT, FLOOR, HOLD_LEDGE, HOLD_WIDE, ledge, middle, section};
@@ -15,11 +15,11 @@ use std::f64::consts::PI;
 const RINGS: f64 = -2.88;
 const RING: P2 = [1.06, 1.45];
 /// Its lamps, in the unit: across, how far fore; which way each looks. Their light is in the shaders' `roomLit_`.
-const LAMPS: [(P2, f64); 4] = [([DOOR[1] + 0.29, AT - HALF], -1.0), ([DOOR[0] - 0.29, AT - HALF], -1.0), ([1.05, AFT], 1.0), ([-1.05, AFT], 1.0)];
+const LAMPS: [(P2, f64); 4] = [([DOOR[1] + 0.29, AT - BACK], -1.0), ([DOOR[0] - 0.29, AT - BACK], -1.0), ([1.05, AFT], 1.0), ([-1.05, AFT], 1.0)];
 
 pub fn hold(f: &Fit) {
     rings(f);
-    let fore = AT - HALF;
+    let fore = AT - BACK;
     for side in [1.0, -1.0] {
         ledge(f, side, [AFT, fore]);
         for (foot, head) in [(-2.08, fore - 0.20), (-3.68, AFT + 0.36)] {

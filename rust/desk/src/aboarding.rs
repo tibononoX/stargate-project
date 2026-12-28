@@ -7,7 +7,7 @@ use sim::seated::{SIT, Stood, flies_from, pilot_of, seat_of, stood_up};
 use sim::ship::STANDS;
 use world::moment::At;
 
-use crate::boarding::{Sitting, Who, parked_of};
+use crate::boarding::{Asks, Sitting, Who, parked_of};
 
 /// Farther from its hull than so, m, nothing of it is within reach: its ramp down, one's reach.
 const NEAR: f64 = 7.0;
@@ -133,7 +133,14 @@ impl crate::flown::Flown {
             return true;
         }
         // (Any of its places, as today's.)
-        if let Some(k) = looked.and_then(|l| boarding.used(&b, l)) {
+        let asks = looked.and_then(|l| boarding.used(&b, l));
+        if asks == Some(Asks::Starts)
+            && let Some(ship) = &mut self.ship
+        {
+            // (By hand as from its pilot's seat: its engine, whose sound that is, and its lamps with it.)
+            ship.flying.ship = b.running(!b.on);
+        }
+        if let Some(Asks::Sits(k)) = asks {
             let own = self.walking.aboard(&parked_of(&b)).own;
             let seat = seat_of(&craft.seats()[k], &own, STANDS, 1.0, [0.0; 2]);
             let from = self.walking.stood_at().unwrap_or(Stood { at: seat.at, hold: seat.hold, feet: seat.feet });

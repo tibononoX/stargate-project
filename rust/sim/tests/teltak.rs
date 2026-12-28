@@ -3,6 +3,7 @@
 use std::sync::OnceLock;
 
 use forms::teltak::make_teltak;
+use forms::teltak::panel;
 use forms::teltak::shape::SCALE;
 use forms::teltak::solid::{HullSolid, solid_of};
 use sim::foot::{Ground, Input, Mover, Pace, STILL, Solid, moved};
@@ -89,7 +90,8 @@ impl Walk {
         match part {
             ShipPart::Ramp => self.doors.hatch(false, 0.0),
             ShipPart::Door => self.doors.door(),
-            ShipPart::Place(_) => {}
+            ShipPart::Hood => self.doors.hood(),
+            ShipPart::Place(_) | ShipPart::Starter => {}
         }
         Some(part)
     }
@@ -119,7 +121,7 @@ fn one_walks_in_by_its_hatch() {
     assert!(w.to([-0.6, IN], 8.0), "open, he is stopped at {:?}", w.own());
     println!("in, at {:?}", w.own());
     assert!((w.own()[1] - FLOOR).abs() < 0.03, "on its floor: {:?}", w.own());
-    let up = w.to([0.0, IN], 3.0) && w.to([0.9, 6.2], 8.0) && (w.own()[1] - FLOOR).abs() < 0.03 && w.to([1.0, 7.6], 5.0);
+    let up = w.to([0.0, IN], 3.0) && w.to([1.0, 6.2], 8.0) && (w.own()[1] - FLOOR).abs() < 0.03 && w.to([0.98, 7.6], 5.0);
     if !up {
         for k in 0..30 {
             let z = w.own()[2] - 0.2 + 0.04 * f64::from(k);
@@ -132,7 +134,7 @@ fn one_walks_in_by_its_hatch() {
     let seen = room_seen(&w.doors, &w.stands, 1.0, [w.m.x, w.m.y + 1.7, w.m.z]);
     assert!(seen.is_some_and(|r| r.share > 0.99), "its lamps' light in its cockpit: {seen:?}");
     // (The console behind the seats stops him; over it, and from either end of it, he may take the pilot's, on the right, and the other's. Each stood up from, he is by that end, free to go.)
-    assert!(w.to([1.0, 6.4], 3.0) && w.to([0.0, 6.4], 3.0) && !w.to([0.0, 8.2], 3.0) && w.own()[2] < 7.8, "at the console, stopped at {:?}", w.own());
+    assert!(w.to([1.0, 6.4], 3.0) && w.to([0.0, 6.4], 3.0) && !w.to([0.0, 8.2], 3.0) && w.own()[2] < 7.2, "at the console, stopped at {:?}", w.own());
     let seats = Craft::Teltak.seats();
     let back = |k: usize| [seats[k].hips[0], seats[k].hips[1] + 0.3, seats[k].hips[2] - 0.4];
     assert_eq!((w.uses(back(0)), w.uses(back(1))), (Some(ShipPart::Place(0)), Some(ShipPart::Place(1))));
@@ -152,6 +154,12 @@ fn one_walks_in_by_its_hatch() {
     assert!(w.to(door, 8.0), "back, stopped at {:?}", w.own());
     assert!(!w.to([0.0, -1.0], 3.0), "its hold's door shut, it lets him by");
     assert!(w.to([0.0, 1.3], 3.0));
+    // (By the panel on its way's side, as by the door itself.)
+    let [lo, hi] = panel::spots()[1];
+    assert_eq!(w.uses([hi[0], 0.5 * (lo[1] + hi[1]), 0.5 * (lo[2] + hi[2])]), Some(ShipPart::Door));
+    w.waits(1.5);
+    assert_eq!(w.uses([0.0, FLOOR + 1.0, 0.2]), Some(ShipPart::Door), "shut again");
+    w.waits(1.5);
     assert_eq!(w.uses([0.0, FLOOR + 1.0, 0.2]), Some(ShipPart::Door));
     w.waits(1.5);
     assert!(w.to([0.0, -1.0], 5.0), "through the hold's door, stopped at {:?}", w.own());
@@ -176,9 +184,44 @@ fn one_walks_in_by_its_hatch() {
     assert!(!w.to([0.0, IN], 5.0), "shut again, it lets him in: {:?}", w.own());
     assert!(w.m.y.abs() < 1e-6, "on the ground again");
 }
+/// Its console's hood opens by hand on the green ball it is started by (the owner, 2026-12-28: "power up will be possible by opening it and clicking it"), from behind the console, on the lower floor
+/// that goes on to its foot; shut, the ball is not to be touched.
+#[test]
+fn its_hood_opens_on_what_starts_it() {
+    let mut w = Walk::at(SPOT);
+    let [x, y, z] = w.stands.out([0.0, FLOOR, 6.2]);
+    w.m = Mover::standing([x, y, z], 0.0);
+    assert!(!w.to([0.0, 7.8], 2.0) && w.own()[2] > 6.8 && (w.own()[1] - FLOOR).abs() < 0.03, "at the console's foot, no step before it: {:?}", w.own());
+    let says = |w: &Walk, part: ShipPart, runs: bool| w.doors.says(Craft::Teltak, part, runs);
+    let (ball, hood) = ([0.0, FLOOR + 1.10, 7.62], [0.0, FLOOR + 1.24, 7.86]);
+    assert_eq!((says(&w, ShipPart::Hood, false), w.uses(ball)), ("Open the hood", Some(ShipPart::Hood)));
+    w.waits(1.0);
+    assert_eq!((w.doors.goes(ShipPart::Hood), w.uses(ball)), ([1.0; 2], Some(ShipPart::Starter)));
+    assert_eq!([false, true].map(|runs| says(&w, ShipPart::Starter, runs)), ["Power up", "Power down"]);
+    assert_eq!((says(&w, ShipPart::Hood, true), w.uses(hood)), ("Shut the hood", Some(ShipPart::Hood)));
+    w.waits(1.0);
+    assert_eq!(w.uses(ball), Some(ShipPart::Hood), "shut over it again");
+}
 /// Both its seats are reached (the owner, 2026-12-28: "an issue to reach the pilot seats"): from before the step by either end of the console behind them to right behind each, upright, and back.
 #[test]
 fn one_walks_by_the_console_to_either_seat() {
+    // (How much room he has across, all along it.)
+    let mut by = Walk::at(SPOT);
+    [by.m.x, by.m.y, by.m.z] = by.stands.out([1.0, FLOOR, 6.4]);
+    let (mut solids, mut blocks, mut floors): (Vec<Solid>, Vec<Solid>, Vec<_>) = (Vec::new(), Vec::new(), Vec::new());
+    floors_in(&mut floors, Craft::Teltak, solid(), &by.doors);
+    near_in((&mut solids, &mut blocks), solid(), &floors, &by.doors, &by.stands, [by.m.x, by.m.y, by.m.z], 4.0);
+    let ground = Ground { earth: &|_, _| 0.0, solids: &solids, blocks: &blocks };
+    for k in 0..12 {
+        let z = 6.2 + 0.17 * f64::from(k);
+        let room = (0..100)
+            .filter(|n| {
+                let [x, y, z] = by.stands.out([0.02 * f64::from(*n), if z > 7.2 { FLOOR + DECK } else { FLOOR }, z]);
+                ground.fits(x, z, y, sim::foot::RADIUS)
+            })
+            .count();
+        println!("at {z:.2}: {:.2} m to spare", 0.02 * room as f64);
+    }
     for side in [1.0, -1.0] {
         let mut w = Walk::at(SPOT);
         [w.m.x, w.m.y, w.m.z] = w.stands.out([0.0, FLOOR, 6.4]);

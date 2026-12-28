@@ -173,3 +173,5 @@ points give its nose 3.2 to 5.0 degrees down and 1.16 to 1.19 m to the unit; the
   its skids and its keel, 4.4 s; its sliding part, 1.6 s, that waits for no wing nor they for it; its hatch, 3.6 s, that alone waits, till the sliding part is aft, which waits in turn till the hatch is
   in before it slides back (`moves::{WINGS, SLIDE, HATCH, goes}`, `place_of`). In the game it stands landed with its side whole; one press of the use key on its side sends both, one after the other,
   and one more both back. The side sheet's inner edge goes up to the brow's lip (`SIDE_IN`, `SIDE_SEAM`): tipped whole it left 84 cm open there, the hatch seen through it shut. In the Model Viewer each has its own box to tick. When it flies (T6): whoever takes off in it shuts its hatch first; nothing here does.
+
+Its console, its light, its seats and the panels by its doors: [its cockpit and its light](cockpit.md).

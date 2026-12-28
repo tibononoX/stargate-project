@@ -5,6 +5,7 @@ use forms::jumper::solid::Floor;
 use forms::jumper::told::{Look, Parked};
 use forms::teltak::solid::HullSolid;
 use sim::aboard::lamps::InCabin;
+use sim::aboard::power::Power;
 use sim::aboard::used::{ShipPart, Twice};
 use sim::aboard::{PARKED_LOOK, Spot};
 use sim::craft::{Craft, Rooms};
@@ -17,6 +18,9 @@ use super::{Inside, Looks, Post, Who};
 /// So far round him what of it he may meet is gathered, m; room from the start for so many of its boxes (2,755 at the most, walked all round the Tel'tak and through it).
 const NEAR: f64 = 1.2;
 const MET: usize = 4096;
+/// How long its lamps take to come up with its power, and to go out, s (S04E14, 12:47 to 12:49).
+const COMES: f64 = 1.6;
+const GOES: f64 = 0.8;
 
 #[derive(Clone)]
 pub struct Roomed {
@@ -29,6 +33,9 @@ pub struct Roomed {
     at: f64,
     /// Its hatch asked for with its wings in its way: said a moment.
     wings: Twice,
+    /// Its power, by the rule every ship's goes by, and how far its lamps have come up with it: without it none of them is lit (the owner, 2026-12-28).
+    power: Power,
+    lit: f64,
 }
 /// It made from its model, by a thread of the jobs as the run begins.
 pub fn made(craft: Craft, rooms: &'static Rooms) -> Box<dyn Inside> {
@@ -38,7 +45,11 @@ impl Roomed {
     fn with(craft: Craft, rooms: &'static Rooms, solid: Arc<HullSolid>) -> Roomed {
         let (doors, mut floors) = (Doors::default(), Vec::new());
         floors_in(&mut floors, craft, &solid, &doors);
-        Roomed { craft, rooms, solid, doors, floors, at: 0.0, wings: Twice::default() }
+        Roomed { craft, rooms, solid, doors, floors, at: 0.0, wings: Twice::default(), power: Power::default(), lit: 0.0 }
+    }
+    /// How bright its lamps are, so far up.
+    fn lamps(&self) -> f64 {
+        self.rooms.lamps * self.lit * self.lit * (3.0 - 2.0 * self.lit)
     }
     fn stands(&self, parked: &Parked) -> Stands {
         Stands { craft: self.craft, parked: *parked }
@@ -55,6 +66,8 @@ impl Inside for Roomed {
         let met = in_hatch(&self.doors, &Stands::of(b), who.feet);
         self.doors.beat(self.rooms, dt, (met, !b.touching));
         self.wings = self.wings.beat(true, dt);
+        self.power = self.power.beat((who.flies, b.on), dt);
+        self.lit = if self.power.on { (self.lit + dt / COMES).min(1.0) } else { (self.lit - dt / GOES).max(0.0) };
         let at = self.doors.open()[0];
         if at != self.at {
             floors_in(&mut self.floors, self.craft, &self.solid, &self.doors);
@@ -63,6 +76,9 @@ impl Inside for Roomed {
     }
     fn goes(&self) -> [[f64; 2]; 2] {
         [ShipPart::Ramp, ShipPart::Door].map(|p| self.doors.goes(p))
+    }
+    fn hood_goes(&self) -> [f64; 2] {
+        self.doors.goes(ShipPart::Hood)
     }
     fn looked(&self, (p, eye, way): Looks, reach: f64) -> Option<(ShipPart, f64)> {
         looked(&self.solid, &self.doors, &self.stands(&p), (eye, way), reach)
@@ -73,6 +89,10 @@ impl Inside for Roomed {
             ShipPart::Ramp => Some(used[0]),
             ShipPart::Door => Some(used[1]),
             ShipPart::Place(k) => self.craft.seats().get(k).map(|p| p.spot),
+            ShipPart::Hood | ShipPart::Starter => {
+                let start = (self.rooms.start?.used)(self.doors.goes(ShipPart::Hood)[0]);
+                start[usize::from(part == ShipPart::Starter)].map(|[lo, hi]| Spot { lo, hi })
+            }
         }
     }
     fn ramp(&mut self, b: &Body) {
@@ -84,6 +104,9 @@ impl Inside for Roomed {
     }
     fn door(&mut self) {
         self.doors.door();
+    }
+    fn hood(&mut self) {
+        self.doors.hood();
     }
     fn waits(&self) -> bool {
         self.doors.waits()
@@ -98,14 +121,15 @@ impl Inside for Roomed {
         self.doors.shuts();
     }
     fn says(&self, part: ShipPart) -> &'static str {
-        self.doors.says(self.craft, part)
+        self.doors.says(self.craft, part, self.power.engine)
     }
     fn look(&self, b: &Body) -> Look {
-        let [hatch, door] = self.doors.open();
-        Look { power: [self.rooms.lamps; 2], panels: None, drive: b.drive, turn: hatch, pods: b.pods.at, door: hatch, weapons: door, slid: self.doors.way_in()[0], ..PARKED_LOOK }
+        let ([hatch, door], lamps, hood) = (self.doors.open(), self.lamps(), self.doors.goes(ShipPart::Hood)[0]);
+        // (Of its panels, the first is what of the green ball's light its hood lets out.)
+        Look { power: [lamps; 2], panels: Some([lamps * hood, lamps]), hood, drive: b.drive, turn: hatch, pods: b.pods.at, door: hatch, weapons: door, slid: self.doors.way_in()[0], ..PARKED_LOOK }
     }
     fn soon(&self) -> ([f64; 2], [f64; 2]) {
-        ([self.rooms.lamps; 2], [self.rooms.lamps; 2])
+        ([if self.power.on { self.rooms.lamps } else { 0.0 }; 2], [0.0; 2])
     }
     fn seen(&self, p: &Parked, power: [f64; 2], eye: V3, _: f64, _: f64) -> InCabin {
         room_seen(&self.doors, &self.stands(p), power[0], eye).unwrap_or(InCabin { share: 0.0, lux: 0.0, day: 0.0 })

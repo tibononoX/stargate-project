@@ -14,20 +14,59 @@ fn script_(l: vec2f, px: f32) -> f32 {
   // (Too fine to tell apart from far: its mean.)
   return mix(0.42, high, smoothstep(0.05, 0.018, px));
 }
-// A border of pointed leaves between two rails, each a rim, a hollow, a blade with a rib down its middle; `l.x` in leaves, `size`: how wide one is, how high the border.
+// A border of tall pointed leaves side by side (the owner's still from behind, 2026-12-28): flat gold, a fine groove round each, a round-headed tongue standing in its foot, an upright groove between two
+// heads; a groove along its top and its foot. `l.x` in leaves, `size`: how wide one is, how high the border.
 fn borderLeaves_(l: vec2f, size: vec2f, px: f32) -> f32 {
   let w: f32 = size.x;
   let x: f32 = abs(fract(l.x) - 0.5) * w;
-  let half_: f32 = 0.43 * w;
-  let tip: f32 = 0.90 * size.y;
-  let from_: f32 = 0.50 * size.y;
-  let r: f32 = (half_ * half_ + (tip - from_) * (tip - from_)) / (2.0 * half_);
-  let d: f32 = max(length(vec2f(x + r - half_, max(l.y - from_, 0.0))) - r, 0.10 * size.y - l.y);
-  let s: f32 = 0.0012 + 0.7 * px;
-  let rim: f32 = smoothstep(0.075 * w + s, 0.075 * w - s, abs(d + 0.075 * w));
-  let blade: f32 = smoothstep(-0.20 * w + s, -0.20 * w - 2.0 * s - 0.05 * w, d) * (0.62 + 0.38 * smoothstep(0.05 * w + s, 0.0, x));
-  let rail: f32 = smoothstep(0.045 * size.y + s, 0.045 * size.y - s, min(l.y, size.y - l.y));
-  return mix(0.5, max(max(rim, blade), rail), smoothstep(0.30 * w, 0.10 * w, px));
+  let s: f32 = 0.0006 + 0.6 * px;
+  let half_: f32 = 0.47 * w;
+  let foot: f32 = 0.075 * size.y;
+  let tip: f32 = 0.90 * size.y - foot;
+  let y: f32 = l.y - foot;
+  let u: f32 = x / half_;
+  // (How far within a leaf, m: its side a parabola's.)
+  let in_: f32 = (tip * (1.0 - u * u) - y) / length(vec2f(1.0, 2.0 * tip * u / half_));
+  let fine: f32 = 0.030 * w;
+  var cut_: f32 = smoothstep(fine + s, fine - s, abs(in_ - fine));
+  // (Its tongue, a moat round it.)
+  let wide: f32 = 0.25 * w;
+  let high: f32 = 0.17 * size.y;
+  let tongue: f32 = select(length(vec2f(x, 1.15 * (y - high))) - wide, x - wide, y < high);
+  cut_ = max(cut_, smoothstep(0.045 * w + s, 0.045 * w - s, abs(tongue - 0.045 * w)) * step(0.0, y));
+  // (Between two heads.)
+  let gap: f32 = 0.5 * w - x;
+  cut_ = max(cut_, smoothstep(fine + s, fine - s, abs(gap - 0.07 * w)) * smoothstep(0.0, -2.0 * s, in_) * step(0.0, y));
+  let rail: f32 = min(abs(l.y - foot), abs(l.y - 0.945 * size.y));
+  cut_ = max(cut_, smoothstep(0.012 * size.y + s, 0.012 * size.y - s, rail));
+  // (The leaf stands a little under its tongue and the ground between two.)
+  let body: f32 = 1.0 - 0.22 * smoothstep(2.0 * fine - s, 2.0 * fine + s, in_) * smoothstep(0.0, s, tongue - 0.09 * w) * step(0.0, y);
+  return mix(0.80, body * (1.0 - cut_), smoothstep(0.30 * w, 0.10 * w, px));
+}
+// The paint of its cockpit's walls (the same still): smoke on the dark, blue greys and olive browns, soft and broad, three times as long along the ship as they are high, for one looks along them
+fn smoky_(a: vec3f) -> vec3f {
+  let cloud: f32 = 0.50 * metalNoise_(a * 1.3 + 12.0).w + 0.32 * metalNoise_(a * 3.1 + 7.0).w + 0.18 * metalNoise_(a * 9.1 + 3.0).w;
+  let hue: f32 = smoothstep(0.36, 0.64, 0.7 * metalNoise_(a * 1.1 + 31.0).w + 0.3 * metalNoise_(a * 3.3 + 17.0).w);
+  return mix(0.40, 2.0, smoothstep(0.34, 0.66, cloud)) * mix(vec3f(0.84, 0.98, 1.16), vec3f(1.20, 1.02, 0.74), hue);
+}
+// The pale lines let into them, long bows that cross, two on each wall, two on each half of the ceiling: how far up a wall, or out along the ceiling, so far along the ship from its middle, m.
+const LINED_: array<vec3f, 4> = array<vec3f, 4>(vec3f(3.90, -0.452, -0.068), vec3f(3.74, 0.252, -0.050), vec3f(0.85, -0.571, -0.180), vec3f(0.36, 0.150, 0.060));
+fn lined_(p: vec3f, n: vec3f, px: f32) -> f32 {
+  let over: bool = n.y < -0.68;
+  // (Over the border of leaves alone.)
+  if (p.z < 5.72 || p.y < 3.31 - 0.09 * (p.z - 5.77) || abs(p.x) < 0.02) {
+    return 0.0;
+  }
+  let z: f32 = p.z - 6.85;
+  let to: f32 = select(p.y, abs(p.x), over);
+  var all: f32 = 0.0;
+  for (var k: i32 = 0; k < 2; k++) {
+    let c: vec3f = LINED_[k + select(0, 2, over)];
+    let lean: f32 = c.y + 2.0 * c.z * z;
+    let d: f32 = abs(to - (c.x + (c.y + c.z * z) * z)) / sqrt(1.0 + lean * lean);
+    all = max(all, smoothstep(0.0031 + 0.6 * px, 0.0031 - 0.6 * px, d) * min(1.0, 0.0062 / px));
+  }
+  return all;
 }
 // The face of the console under its windshield: works of a machine, one side the other's mirror; three rows of plates, a narrow one by a wide one, each as high as it likes, a groove
 // between two; on each upright ribs, level bars between two posts, a chevron in a chevron, a frame in a frame, or a block with a slot in it.
@@ -124,13 +163,13 @@ fn relief_(cut_: i32, l: vec2f, size: vec2f, px: f32, w: SkinWays_, n: vec3f, v:
 // How big its unit is (forms::teltak::shape::SCALE); in m: how far along it the wall between its hold and the rest is; the middle of its windshield, of its hatch's way in, and how many m2
 // each is. (Held to the ship's own: `its_lamps_are_told_where_it_has_them`.)
 const UNIT_: f32 = 1.296;
-const HOLD_: f32 = 0.15 * UNIT_;
+const HOLD_: f32 = 0.005 * UNIT_;
 const STEP_: f32 = (4.38 + 1.15) * UNIT_;
 const WINDOW_: vec4f = vec4f(0.0, 2.78 * UNIT_, 7.46 * UNIT_, 3.3);
 const HATCH_: vec4f = vec4f(-2.35 * UNIT_, 2.3 * UNIT_, 2.23 * UNIT_, 3.2);
 // Its lamps: where each is, how strong. The hold's two and the four on its end walls; the pod room's two and the one on its pods; the cockpit's two; the passage's to its hatch; the strip
 // along its front console, lit from as near along it as one is.
-const LAMPS_: array<vec4f, 13> = array<vec4f, 13>(vec4f(1.475, 4.424, -2.261, 6.95), vec4f(-1.475, 4.424, -2.261, 6.95), vec4f(0.912, 2.869, -0.054, 0.116), vec4f(-0.912, 2.869, -0.054, 0.116), vec4f(1.359, 2.869, -4.281, 0.116), vec4f(-1.359, 2.869, -4.281, 0.116), vec4f(0.0, 4.20, 1.207, 3.44), vec4f(0.0, 4.95, 3.236, 5.67), vec4f(0.0, 4.246, 1.966, 2.08), vec4f(0.0, 4.39, 7.13, 8.7), vec4f(0.0, 2.63, 8.90, 0.87), vec4f(-2.566, 3.836, 2.89, 0.96), vec4f(0.0, 3.149, 9.82, 0.29));
+const LAMPS_: array<vec4f, 13> = array<vec4f, 13>(vec4f(1.475, 4.424, -2.261, 2.3), vec4f(-1.475, 4.424, -2.261, 2.3), vec4f(0.912, 2.869, -0.242, 0.116), vec4f(-0.912, 2.869, -0.242, 0.116), vec4f(1.359, 2.869, -4.281, 0.116), vec4f(-1.359, 2.869, -4.281, 0.116), vec4f(0.0, 4.20, 1.207, 1.3), vec4f(0.0, 4.95, 3.236, 1.5), vec4f(0.0, 4.246, 1.966, 0.9), vec4f(0.0, 4.39, 7.13, 1.3), vec4f(0.0, 2.63, 8.90, 0.30), vec4f(-2.566, 3.836, 2.89, 0.5), vec4f(0.0, 3.149, 9.82, 0.8));
 fn lampFrom_(k: i32, p: vec3f) -> vec3f {
   return vec3f(select(LAMPS_[k].x, clamp(p.x, -0.65, 0.65), k == 12), LAMPS_[k].yz);
 }
@@ -140,8 +179,9 @@ fn lampsBy_(p: vec3f) -> vec2i {
 }
 // What of one falls square on a face at a place. `power`: the hold's, the cockpit's.
 fn lampAt_(k: i32, far: f32, power: vec2f) -> vec3f {
-  let tint: vec3f = select(select(vec3f(1.0, 0.89, 0.74), vec3f(1.0, 0.62, 0.48), k == 10 || k == 12), vec3f(0.50, 0.62, 1.0), k == 8);
-  return tint * select(power.x, power.y, k == 9 || k == 10 || k == 12) * LAMPS_[k].w / (select(0.5, 0.05, (k > 1 && k < 6) || k == 12) + far);
+  // (Amber all, but the pods' own, a pale one: the owner, 2026-12-28, "dimmer, ambient and warm".)
+  let tint: vec3f = select(select(vec3f(1.0, 0.70, 0.43), vec3f(1.0, 0.57, 0.30), k == 10 || k == 12), vec3f(0.74, 0.82, 1.0), k == 8);
+  return tint * select(power.x, power.y, k == 9 || k == 10 || k == 12) * LAMPS_[k].w / (select(select(0.5, 0.12, k == 12), 0.05, k > 1 && k < 6) + far);
 }
 // The way most of their light comes from at a place.
 fn lampMost_(p: vec3f) -> vec3f {
@@ -171,10 +211,14 @@ fn roomLit_(p: vec3f, n: vec3f, v: vec3f, rough: f32, power: vec2f) -> RoomLit_ 
     let far: f32 = dot(d, d);
     let way: vec3f = d / sqrt(max(far, 1e-4));
     let lit: vec3f = lampAt_(k, far, power);
-    all.round_ += 0.34 * lit;
-    all.falls += 0.66 * lit * max(dot(n, way), 0.0);
+    // (The one over the cockpit looks down: its ceiling stays dark; the owner, 2026-12-28, "the ceiling shouldn't be that bright".)
+    // (The strip by its front console is in under a shelf: little of it goes straight up.)
+    let down: f32 = select(select(1.0, 0.6 * smoothstep(-0.75, -0.15, way.y), k == 12), smoothstep(0.02, 0.42, way.y), k == 9);
+    let out: f32 = mix(select(0.22, 0.45, k == 12), 1.0, min(down * select(1.0, 1.667, k == 12), 1.0));
+    all.round_ += 0.34 * lit * out;
+    all.falls += 0.66 * lit * max(dot(n, way), 0.0) * out;
     // (Close by one, it is no point at all: its shine is spread.)
-    all.shines += lit * (0.5 + far) / (1.9 + far) * lobe_(n, v, way, broad);
+    all.shines += down * lit * (0.5 + far) / (1.9 + far) * lobe_(n, v, way, broad);
   }
   return all;
 }
@@ -191,6 +235,48 @@ fn emberFalls_(p: vec3f, n: vec3f) -> vec3f {
   let out: f32 = smoothstep(0.55, 0.05, dot(-way, EMBER_ARM_)) * smoothstep(7.8, 8.66, p.z);
   return vec3f(1.0, 0.13, 0.07) * 0.06 / (0.02 + far) * max(dot(n, way), 0.0) * out;
 }
+// The lamp over its console (forms::teltak::cockpit, `LAMP`), golden (the owner, 2026-12-28): where it is, the way it looks; what of it comes to a place, a narrow
+// cone's on its prow and its foot, soft at its edge, little of it round that; none in the shade of the console's top (`console::HIGH` over the deck) on what is fore of it.
+const GOLDEN_: vec3f = vec3f(0.0, 4.92, 5.19);
+const GOLDEN_WAY_: vec3f = vec3f(0.0, -0.7309, 0.6826);
+fn golden_(p: vec3f) -> vec3f {
+  let d: vec3f = p - GOLDEN_;
+  let far: f32 = max(dot(d, d), 1e-4);
+  let over: vec2f = (GOLDEN_ + d * ((GOLDEN_.y - 2.962) / max(-d.y, 0.01))).xz;
+  let within: f32 = min(over.y - 7.591 + 0.888 * abs(over.x), min(8.186 - over.y, 0.358 + 0.375 * (8.186 - over.y) - abs(over.x)));
+  let shade: f32 = smoothstep(0.0, 0.05, within) * smoothstep(2.94, 2.90, p.y);
+  let off: f32 = dot(d, GOLDEN_WAY_) / sqrt(far);
+  return vec3f(1.0, 0.60, 0.25) * (6.0 * smoothstep(0.930, 0.985, off) + 30.0 * smoothstep(0.980, 0.9955, off)) / (0.3 + far) * (1.0 - shade);
+}
+// The rose light up its cockpit's walls (the owner, 2026-12-28: "the red gentle light on the walls"), on a face at a place: from a strip behind its ledge's lip, and one behind the counter by each
+// seat; strongest at their foot, gone a man's height over that. On the walls and what is let into them alone: the lips keep it from the rest of the room.
+fn rose_(p: vec3f, n: vec3f) -> vec3f {
+  if (p.z < 5.6) {
+    return vec3f(0.0);
+  }
+  let here: vec2f = vec2f(abs(p.x), p.y);
+  let face: vec2f = vec2f(n.x * sign(p.x), n.y);
+  let z: f32 = p.z - 7.193;
+  let ledge: vec2f = vec2f(1.690 - select(0.127, 0.382, z > 0.0) * z, 3.215 - 0.0895 * z);
+  let desk: vec2f = vec2f(1.875 - 0.38 * z, 2.795);
+  var sum: f32 = 0.0;
+  for (var k: i32 = 0; k < 2; k++) {
+    let to: vec2f = select(ledge, desk, k == 1) - here;
+    let far: f32 = length(to);
+    // (Stronger by the seats, where the border's lip hides its foot: the owner, 2026-12-28, "let's keep your stronger pink".)
+    let along: f32 = select(smoothstep(5.6, 6.1, p.z) * smoothstep(9.8, 8.9, p.z) * (1.0 + 1.1 * smoothstep(7.2, 8.1, p.z)), smoothstep(7.2, 7.4, p.z) * smoothstep(8.9, 8.4, p.z), k == 1);
+    sum += along * max(dot(face, to) / max(far, 1e-3), 0.0) / (0.10 + far) * smoothstep(1.5, 0.25, far) * smoothstep(-0.03, 0.02, -to.y);
+  }
+  let by: f32 = smoothstep(-0.24, -0.08, here.x - ledge.x + 0.52 * max(here.y - ledge.y, 0.0));
+  return vec3f(1.0, 0.29, 0.34) * 8.0 * sum * by;
+}
+// The green ball under its console's hood (forms::teltak::hood): its middle; its light on a face at a place, as much as the hood lets out.
+const ORB_: vec3f = vec3f(0.0, 3.062, 7.642);
+fn orbFalls_(p: vec3f, n: vec3f) -> vec3f {
+  let d: vec3f = ORB_ - p;
+  let far: f32 = dot(d, d);
+  return vec3f(0.55, 1.0, 0.10) * 0.030 / (0.012 + far) * max(dot(n, d / sqrt(max(far, 1e-4))), 0.0) * smoothstep(3.005, 3.030, p.y);
+}
 // The lamp in each of its four open pods, over the petals at its back (forms::teltak::pod, pod_room): the nearest one's light on a face at a place, down from it; the arches keep it from the door's
 // bay.
 fn podFalls_(p: vec3f, n: vec3f) -> vec3f {
@@ -202,7 +288,7 @@ fn podFalls_(p: vec3f, n: vec3f) -> vec3f {
   let far: f32 = dot(d, d);
   let way: vec3f = d / sqrt(max(far, 1e-4));
   let out: f32 = smoothstep(-0.05, 0.35, way.y) * smoothstep(0.42, 0.68, aside) * smoothstep(3.3, 2.0, p.z);
-  return vec3f(1.0, 0.94, 0.86) * 0.17 / (0.05 + far) * max(dot(n, way), 0.0) * out;
+  return vec3f(1.0, 0.86, 0.70) * 0.26 / (0.05 + far) * max(dot(n, way), 0.0) * out;
 }
 // What a polished face at a place gives back of the room along `r`, soft by how rough it is: the room as a box, its gold walls as high as they go, the pods, the dark over them, the floor;
 // each as light as the room's two lamps make it there.
@@ -214,7 +300,7 @@ fn roomSeen_(p: vec3f, r: vec3f, rough: f32, power: vec2f) -> vec3f {
   var lamps: vec2i = vec2i(6, 7);
   if (hold) {
     lo = vec3f(-2.75, 1.944, -4.342);
-    hi = vec3f(2.75, 5.14, 0.095);
+    hi = vec3f(2.75, 5.14, -0.065);
     lamps = vec2i(0, 1);
   }
   if (up) {
@@ -255,7 +341,7 @@ fn roomOpen_(p: vec3f, n: vec3f) -> f32 {
   let foot: f32 = exp(-max(over, 0.0) / 0.20) * (1.0 - abs(n.y));
   // (How far its wall is.)
   let side: f32 = select(select(mix(2.70, 2.44, clamp(p.z / 4.29, 0.0, 1.0)), 2.75, p.z < HOLD_), mix(2.46, 2.12, clamp((p.z - 5.0) / 2.9, 0.0, 1.0)), up);
-  let end: f32 = select(abs(p.z - 0.266), min(p.z + 4.342, 0.095 - p.z), p.z < 0.095);
+  let end: f32 = select(abs(p.z - 0.266), min(p.z + 4.342, -0.065 - p.z), p.z < -0.065);
   let by: f32 = max(min(side - abs(p.x), select(end, 9.0, up)), 0.0);
   return (1.0 - 0.45 * foot) * (1.0 - 0.45 * exp(-by / 0.22) * smoothstep(0.7, 0.95, n.y));
 }
@@ -273,6 +359,11 @@ fn dayIn_(p: vec3f, n: vec3f, by: vec4f) -> f32 {
   let d: vec3f = by.xyz - p;
   let far: f32 = max(dot(d, d), 1e-3);
   return min(by.w * (0.15 + 0.85 * max(dot(n, d / sqrt(far)), 0.0)) / (3.14159 * far + by.w), 1.0);
+}
+// The day's light once it is in: from all that its windshield looks on at once, and back and forth between gold and dark walls, so that little of a wood's green is left of it, and it is warmer (the
+// owner, 2026-12-28: "it's really more dimmer, ambient and warm").
+fn dayOf_(day: vec3f) -> vec3f {
+  return mix(vec3f(dot(day, vec3f(0.2126, 0.7152, 0.0722))), day, 0.4) * vec3f(1.12, 1.0, 0.80);
 }
 // Its floor: dark slabs a pace wide, polished, scuffed where one walks; a fine joint between two.
 fn floored_(col: vec3f, n: vec3f, p: vec3f, m: Metal_, px: f32) -> Skin_ {

@@ -34,15 +34,18 @@ fn roomed_(s: Skin_, n_in: vec3f, floor_: bool) -> vec3f {
   let nl: f32 = dot(s.n, fallsShip_().to);
   var sun: f32 = 0.0;
   if (nl > 0.0) {
-    sun = sunny_ship(v_hull, n_in) * sunShip_ * s.lit;
+    // (From a little off the face: a pixel of the sun's picture is wider on this ship than on the jumper, and drew stripes on its window's frame.)
+    sun = sunny_ship(v_hull + 0.014 * n_in, n_in) * sunShip_ * s.lit;
   }
   let power: vec2f = shp.u_power.yx;
   let own: RoomLit_ = roomLit_(v_hull, s.n, v, rough, power);
   let lamp: f32 = 318.3098861837907 * shp.u_cd;
-  let near: vec3f = emberFalls_(v_hull, s.n) * power.y + podFalls_(v_hull, s.n) * power.x;
-  let falls: vec3f = open__ship(s.n) * min(day.x, 1.0) * open + fallsShip_().direct * sun * max(nl, 0.0) + (own.round_ * open + (own.falls + near) * s.lit) * lamp + lamps_(s.n);
-  let shines: vec3f = (own.shines * s.lit * lamp + fallsShip_().direct * sun * lobe_(s.n, v, fallsShip_().to, max(rough, 0.24))) * f0;
-  return seen__ship(c * (1.0 - 0.5 * s.metal) * falls + shines + give * open * (roomSeen_(v_hull, r, rough, power) * lamp + open__ship(r) * back), 1.0);
+  let golden: vec3f = golden_(v_hull) * power.y;
+  let down: vec3f = normalize(GOLDEN_ - v_hull);
+  let near: vec3f = (emberFalls_(v_hull, s.n) + rose_(v_hull, s.n)) * power.y + podFalls_(v_hull, s.n) * power.x + golden * max(dot(s.n, down), 0.0) + orbFalls_(v_hull, s.n) * shp.u_panels.x;
+  let falls: vec3f = dayOf_(open__ship(s.n)) * min(day.x, 1.0) * open + fallsShip_().direct * sun * max(nl, 0.0) + (own.round_ * open + (own.falls + near) * s.lit) * lamp + lamps_(s.n);
+  let shines: vec3f = ((own.shines + 0.5 * golden * lobe_(s.n, v, down, sqrt(rough * rough + 0.03))) * s.lit * lamp + fallsShip_().direct * sun * lobe_(s.n, v, fallsShip_().to, max(rough, 0.24))) * f0;
+  return seen__ship(c * (1.0 - 0.5 * s.metal) * falls + shines + give * open * (roomSeen_(v_hull, r, rough, power) * lamp + dayOf_(open__ship(r)) * back), 1.0);
 }
 // A red ball: cloudy glass lit from within, brightest where one looks straight into it, its lamps' shine on it.
 fn embers_(col: vec3f) -> vec3f {
@@ -55,6 +58,46 @@ fn embers_(col: vec3f) -> vec3f {
   let glow: f32 = (0.22 + 1.05 * into * into) * mix(0.50, 1.35, cloud) * min(shp.u_power.x, 2.0);
   let own: RoomLit_ = roomLit_(v_hull, n, v, 0.20, shp.u_power.yx);
   return seen__ship(c * (0.15 * open__ship(n) + vec3f(6500.0 * glow * shp.u_cd)) + own.shines * 0.045 * 318.3098861837907 * shp.u_cd, 1.0);
+}
+// The green ball: dark glass, polished; lit from within once the ship is powered, deepest where one looks straight into it.
+fn orb_(col: vec3f, n: vec3f) -> vec3f {
+  let v: vec3f = normalize(shp.u_shipEye - v_world);
+  let into: f32 = clamp(dot(n, v), 0.0, 1.0);
+  let cloud: f32 = smoothstep(0.30, 0.72, metalNoise_(v_hull * 31.0 + 5.0).w);
+  let glow: f32 = (0.24 + 1.10 * into * into) * mix(0.75, 1.20, cloud) * min(shp.u_power.x, 2.0);
+  let own: RoomLit_ = roomLit_(v_hull, n, v, 0.13, shp.u_power.yx);
+  let down: vec3f = normalize(GOLDEN_ - v_hull);
+  let golden: vec3f = golden_(v_hull) * shp.u_power.x;
+  let lamp: f32 = 318.3098861837907 * shp.u_cd;
+  let c: vec3f = reflects(col);
+  let falls: vec3f = 0.22 * (0.4 * open__ship(n) + (own.falls + own.round_ + golden * max(dot(n, down), 0.0)) * lamp);
+  return seen__ship(c * (falls + vec3f(6500.0 * glow * shp.u_cd)) + (own.shines + golden * lobe_(n, v, down, 0.22)) * 0.05 * lamp, 1.0);
+}
+// Glass with a sign out of the walls' writing in it, told which it is with where on it a place is, and what (`v_local_ship.w`): 1, a window of the ring round it, red, three pale signs lit in it; 2, a key
+// of the panels by its doors, one pale sign; 3, such a key's side.
+fn pane_(col: vec3f, n: vec3f, px: f32) -> vec3f {
+  let l: vec2f = v_local_ship.xy;
+  let key: bool = v_local_ship.w > 1.5;
+  let third_: f32 = select(floor(clamp(3.0 * l.x, 0.0, 2.99)), 0.0, key);
+  let own: vec2f = floor(vec2f(16.0, 14.0) * inlayHash_(vec2f(3.0 * floor(v_local_ship.z + 0.5) + third_, select(31.0, 47.0, key))));
+  // (A sign's place in the picture is 34 mm of this ring, square.)
+  let cell: vec2f = select((vec2f(3.0 * l.x - third_, l.y) - 0.5) * vec2f(0.0457, 0.038) / 0.034, (l - 0.5) * vec2f(1.76, 1.08), key) + 0.5;
+  let at: vec2f = (own + clamp(cell, vec2f(0.08, 0.02), vec2f(0.92, 0.98))) / vec2f(16.0, 14.0);
+  let soft: f32 = 0.12 + 120.0 * px;
+  let sign_: f32 = mix(0.30, smoothstep(0.55 - soft, 0.55 + soft, look_u_glyphs(at, log2(max(px * 4129.0, 1.0))).y), smoothstep(0.006, 0.002, px));
+  let glass: Skin_ = Skin_(col * 0.62, n, 0.34, 0.0, 1.0, 1.0);
+  let power: f32 = min(select(shp.u_power.y, shp.u_power.x, v_hull.z > 4.29), 2.0);
+  let none: vec3f = seen__ship(vec3f(0.0), 1.0);
+  let lit: vec3f = roomed_(glass, n, false) + seen__ship(reflects(col) * vec3f(select(900.0, 330.0, key) * power * shp.u_cd), 1.0) - none;
+  if (v_local_ship.w > 2.5) {
+    return lit;
+  }
+  if (key) {
+    let pale: Skin_ = Skin_(vec3f(0.34, 0.60, 0.30), n, 0.40, 0.0, 1.0, 1.0);
+    return mix(lit, roomed_(pale, n, false) + seen__ship(vec3f(0.30, 0.72, 0.22) * (420.0 * power * shp.u_cd), 1.0) - none, sign_);
+  }
+  let white: Skin_ = Skin_(vec3f(0.62, 0.50, 0.44), n, 0.40, 0.0, 1.0, 1.0);
+  return mix(lit, roomed_(white, n, false) + seen__ship(vec3f(0.95, 0.72, 0.62) * (1500.0 * power * shp.u_cd), 1.0) - none, sign_);
 }
 // What is told by its material inside (forms::jumper::mesh::mat).
 fn teltakIn_(mat: i32, col: vec3f, n: vec3f, m: Metal_, w: SkinWays_, px: f32) -> vec3f {
@@ -70,6 +113,12 @@ fn teltakIn_(mat: i32, col: vec3f, n: vec3f, m: Metal_, w: SkinWays_, px: f32) -
   if (mat == 37) {
     return embers_(col);
   }
+  if (mat == 39) {
+    return orb_(col, n);
+  }
+  if (mat == 38) {
+    return pane_(col, n, px);
+  }
   if (mat == 25) {
     return roomed_(floored_(col, n, v_hull, m, px), n, true);
   }
@@ -80,6 +129,19 @@ fn teltakIn_(mat: i32, col: vec3f, n: vec3f, m: Metal_, w: SkinWays_, px: f32) -
   }
   if (mat == 31) {
     return roomed_(hewn_(col, n, v_at, m, rim, w, px), n, false);
+  }
+  if (mat == 41) {
+    // (One dark tone, finely grained.)
+    let grain: f32 = 0.5 * mix(0.5, metalNoise_(v_at * 330.0).w, smoothstep(0.0036, 0.0014, px)) + 0.5 * mix(0.5, metalNoise_(v_at * 120.0 + 3.0).w, smoothstep(0.010, 0.004, px));
+    let tone: vec3f = mix(col * (0.62 + 0.76 * grain) * (1.0 - 0.3 * rim.dirt), col * 1.7, 0.6 * rim.bare);
+    return roomed_(Skin_(tone, normalize(metalOut_(n, 0.6 * m.slope) + w.along * rim.lean.x + w.up * rim.lean.y), 0.58, 0.0, 1.0 - 0.3 * rim.dirt, 1.0), n, false);
+  }
+  if (mat == 40 || mat == 26) {
+    // (Rubbed even: a fine grain on it, no patches. Its beams and their like are painted, duller.)
+    let board: bool = mat == 26;
+    let even: Metal_ = Metal_(mix(1.0, m.tones_, 0.35), m.rubs_, m.slope * 0.3);
+    let s: Skin_ = worked_(col, n, v_at, even, SkinRim_(rim.bare, 0.35 * rim.dirt, rim.lean), w, px, vec3f(0.94, 0.92, 0.89), select(vec2f(0.38, 0.45), vec2f(0.46, 0.53), board));
+    return roomed_(Skin_(s.col, s.n, s.rough, select(0.80, 0.62, board), s.open, 1.0), n, false);
   }
   if (mat == 30) {
     return roomed_(worked_(col, n, v_at, m, rim, w, px, vec3f(0.80, 0.77, 0.74), vec2f(0.36, 0.54)), n, false);
@@ -92,20 +154,24 @@ fn teltakIn_(mat: i32, col: vec3f, n: vec3f, m: Metal_, w: SkinWays_, px: f32) -
     if (mat == 24) {
       return roomed_(worked_(tone, n, v_at, m, rim, w, px, vec3f(0.74, 0.80, 0.80), vec2f(0.40, 0.62)), n, false);
     }
-    let s: Skin_ = worked_(tone * vec3f(0.94, 1.02, 1.04), n, v_at, m, rim, w, px, vec3f(1.24, 1.24, 1.18), vec2f(0.42, 0.60));
-    return roomed_(Skin_(s.col, normalize(mix(n, s.n, 0.25)), s.rough, 0.0, 1.0, 1.0), n, false);
+    let s: Skin_ = worked_(col * smoky_(skinSlant_(v_at * vec3f(1.0, 1.0, 0.34))), n, v_at, Metal_(mix(1.0, m.tones_, 0.4), m.rubs_, m.slope), rim, w, px, vec3f(1.06), vec2f(0.44, 0.56));
+    let line: f32 = lined_(v_hull, n, px);
+    return roomed_(Skin_(mix(s.col, vec3f(0.36, 0.33, 0.22), line), normalize(mix(n, s.n, 0.25)), mix(s.rough, 0.6, line), 0.0, 1.0, 1.0), n, false);
   }
-  var s: Skin_ = worked_(col, n, v_at, m, rim, w, px, vec3f(0.72, 0.66, 0.58), vec2f(0.33, 0.52));
+  // (The borders' gold is as even as the boards by them; the writing's walls are old.)
+  let old: bool = mat != 33;
+  var s: Skin_ = worked_(col, n, v_at, m, rim, w, px, select(vec3f(0.94, 0.92, 0.89), vec3f(0.72, 0.66, 0.58), old), select(vec2f(0.44, 0.50), vec2f(0.33, 0.52), old));
   if (carved) {
     let v: vec3f = normalize(shp.u_shipEye - v_world);
     let g: Relief_ = relief_(select(select(0, 1, mat == 33), 2, mat == 36), v_local_ship.xy, v_local_ship.zw, px, w, n, v, lampMost_(v_hull));
     let lean: vec2f = g.slope * smoothstep(0.03, 0.008, px);
     s.n = normalize(s.n - normalize(w.along + 1e-9 * n) * lean.x - normalize(w.up + 1e-9 * n) * lean.y);
-    s.col *= mix(vec3f(0.52, 0.45, 0.36), vec3f(1.12), g.high);
+    // (A border's fine grooves are painted with it, no old dirt in them.)
+    s.col *= mix(select(vec3f(0.72, 0.65, 0.55), vec3f(0.52, 0.45, 0.36), old), vec3f(1.12), g.high);
     s.rough = mix(0.66, s.rough, g.high);
     s.metal *= mix(0.45, 1.0, g.high);
-    s.open *= g.open;
-    s.lit = g.lit;
+    s.open *= select(mix(1.0, g.open, 0.5), g.open, old);
+    s.lit = select(mix(1.0, g.lit, 0.6), g.lit, old);
   }
   return roomed_(s, n, false);
 }

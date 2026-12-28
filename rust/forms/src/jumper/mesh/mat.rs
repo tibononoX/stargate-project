@@ -45,6 +45,13 @@ pub const BRASS: f64 = 35.0;
 pub const WORKS: f64 = 36.0;
 /// The Tel'tak's two red balls, lit from within.
 pub const EMBER: f64 = 37.0;
+/// The ring under its console's hood: its red panes, two signs on each (told how far across and in, which pane); the green ball in it, that lights as it is powered.
+pub const PANES: f64 = 38.0;
+pub const ORB: f64 = 39.0;
+/// A metal rubbed even, a fine grain on it and no patches: its console's gold, its pods' pale backs and their badges.
+pub const SATIN: f64 = 40.0;
+/// One dark tone, finely grained, no patches: its seats.
+pub const GRAINED: f64 = 41.0;
 /// A material's colour (today's `COLOURS`: those that have one).
 pub fn colour(of: f64) -> V3 {
     const ALL: [(f64, V3); 16] = [

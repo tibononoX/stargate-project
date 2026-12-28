@@ -122,12 +122,24 @@ pub struct Rooms {
     pub room: fn(f64) -> [f64; 2],
     pub sill: fn(f64) -> Floor,
     pub used: fn([f64; 2]) -> [[V3; 2]; 2],
+    /// Where the panel by each of the two is looked at: the use key does to it what it does to them.
+    pub panels: fn() -> [[V3; 2]; 2],
     pub seen: fn([f64; 2], f64, V3) -> Option<InCabin>,
     pub doors: [Door; 2],
     /// What slides aside before its hatch comes out: how long that takes, as a door's; where it and the hatch are to go, asked aside and open or not, from where they are.
     pub slide: ([f64; 2], fn([bool; 2], [f64; 2]) -> [f64; 2]),
     /// How bright its lamps are, 1 the jumper's.
     pub lamps: f64,
+    pub start: Option<Start>,
+}
+/// What it is started by with one's hand, as from its pilot's seat: a hood, told as a door is; what is under it, its name, what the use key does to that, its engine off and on; where the two are looked
+/// at, a box each of its own frame, the hood so far open (none: not now).
+#[derive(Clone, Copy)]
+pub struct Start {
+    pub hood: Door,
+    pub name: &'static str,
+    pub says: [&'static str; 2],
+    pub used: fn(f64) -> [Option<[V3; 2]>; 2],
 }
 /// A door: its name; how long it takes, s, and how much of that at either end; what the use key does to it, shut and open.
 #[derive(Clone, Copy, Debug)]

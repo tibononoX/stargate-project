@@ -224,6 +224,7 @@ impl Going {
                         Some(then) => Ok(then),
                         None => self.toward(f, thing, now),
                     },
+                    Thing::Part(craft, ShipPart::Starter) => self.starts(f, craft, now),
                     Thing::Part(..) => {
                         let is = goes(f, thing)?;
                         let want = *self.want.get_or_insert(1.0 - is[1]);
@@ -288,6 +289,20 @@ impl Going {
         self.toward(f, Thing::Gate, now)
     }
 
+    /// Its engine started by hand, or stopped: the hood over what does that opened first; done once it is.
+    fn starts(&mut self, f: &mut Flown, craft: Craft, now: f64) -> Result<Then, String> {
+        let on = f.vessel(craft).is_some_and(|v| v.0.flying.ship.on);
+        if on == (*self.want.get_or_insert(if on { 0.0 } else { 1.0 }) > 0.5) {
+            return Ok(Then::Done(String::new()));
+        }
+        if let Some(then) = self.on_foot(f, now)? {
+            return Ok(then);
+        }
+        if let Some(then) = self.opened(f, Thing::Part(craft, ShipPart::Hood), 1.0, now)? {
+            return Ok(then);
+        }
+        self.toward(f, Thing::Part(craft, ShipPart::Starter), now)
+    }
     /// Sat down in a place: its ramp lowered, its door opened first, if one has to go by them.
     fn sits(&mut self, f: &mut Flown, (craft, k): (Craft, usize), now: f64) -> Result<Then, String> {
         let sitting = f.boarding.as_ref().and_then(|b| b.sitting.as_ref()).map(|s| s.place);
@@ -341,7 +356,7 @@ impl Going {
             return Err(format!("walked {WALKS} times to {}, and F does not act on it from there", name(thing)));
         }
         // (Aboard, with its ramp up: said so, not what hull is in the way.)
-        let of = if let Thing::Part(craft, ShipPart::Door | ShipPart::Place(_)) = thing { Some(craft) } else { None };
+        let of = if let Thing::Part(craft, ShipPart::Door | ShipPart::Place(_) | ShipPart::Hood | ShipPart::Starter) = thing { Some(craft) } else { None };
         let from_out = of.is_some_and(|c| super::round::room(f, c).is_none());
         let up = of.is_some_and(|c| goes(f, Thing::Part(c, ShipPart::Ramp)).is_ok_and(|r| r[0] < 0.99));
         match Walk::to(f, thing) {
@@ -423,7 +438,11 @@ fn goes(f: &Flown, thing: Thing) -> Result<[f64; 2], String> {
     let Thing::Part(craft, part) = thing else { return Err("it neither opens nor shuts".into()) };
     let inside = f.vessel(craft).and_then(|v| v.1).ok_or(format!("{} is not here, or not yet", craft.spec().name))?;
     let [ramp, door] = inside.goes();
-    Ok(if part == ShipPart::Ramp { ramp } else { door })
+    Ok(match part {
+        ShipPart::Ramp => ramp,
+        ShipPart::Hood => inside.hood_goes(),
+        _ => door,
+    })
 }
 
 /// The view turned a frame's worth to what is looked at: whether the use key acts on it now. (`k`: which of its places is tried; another once this one
@@ -511,7 +530,7 @@ pub(super) fn found(f: &mut Flown, thing: Thing) -> Result<(Vec<Stop>, End, Meet
     // (Where F acts from is asked apart from the world, whose ground is asked meanwhile.)
     let acts = Acts::of(f, thing);
     let to = acts.place().ok_or(format!("{} is not here", name(thing)))?;
-    let (meets, lie) = (Meets::of(f), lie(f));
+    let (meets, lie) = (Meets::of(f), lie(f, thing));
     // (From a little all round it too, for one never stops to the hair; only else where it is from that very place.)
     let mut sure = |[x, y, z]: [f64; 3]| [[0.0, 0.0], [SURE, 0.0], [-SURE, 0.0], [0.0, SURE], [0.0, -SURE]].iter().all(|d| acts.from([x + d[0], y, z + d[1]]));
     let laid = meets.stands(f, |stands| match way(&lie, feet, to, stands, &mut sure) {

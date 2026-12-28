@@ -9,12 +9,14 @@ mod cut;
 mod fit;
 pub mod hatch;
 mod hold;
+pub mod hood;
 pub mod line;
 pub mod lit;
 pub mod low;
 pub mod marks;
 pub mod moves;
 pub mod paint;
+pub mod panel;
 mod pod;
 mod pod_room;
 pub mod room;
@@ -334,12 +336,13 @@ pub fn make_teltak(level: Level) -> Jumper {
     moved.push(Moved { what: Moves::Sleeve, data: hatch::sleeve(level) });
     moved.extend(hatch::leaves(level).into_iter().enumerate().map(|(k, data)| Moved { what: Moves::Leaf(k), data }));
     moved.extend(bulkhead::leaves(level).into_iter().enumerate().map(|(k, data)| Moved { what: Moves::Door(k), data }));
+    moved.push(Moved { what: Moves::Hood, data: hood::hood(level) });
     // (All it reaches, its wings out or on their way in, its hatch shut or open.)
     let reached = |m: &Moved| -> Vec<V3> {
         [0.0, 0.25, 0.5, 0.75, 1.0]
             .iter()
             .flat_map(|k| {
-                let at = moves::place_of(m.what, [*k, 1.0 - *k, 1.0 - *k, 0.0]);
+                let at = moves::place_of(m.what, [*k, 1.0 - *k, 1.0 - *k, 0.0, 0.0]);
                 corners(&m.data).map(move |p| put(&at, p)).collect::<Vec<_>>()
             })
             .collect()

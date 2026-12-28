@@ -42,6 +42,9 @@ pub trait Inside: Send {
     fn beat(&mut self, b: &Body, who: &Who, ground: &mut dyn FnMut(f64, f64) -> f64, dt: f64);
     /// How far its hatch and its door are on their way, 0 to 1, each with where it goes.
     fn goes(&self) -> [[f64; 2]; 2];
+    fn hood_goes(&self) -> [f64; 2] {
+        [0.0; 2]
+    }
     /// What of it is heard: how fast its ramp goes, how far down it is; its lamps asked for lit, overhead aft and fore, at its sides, its dashboard's.
     fn sounds(&self) -> (Way, [bool; 4]) {
         Default::default()
@@ -56,6 +59,8 @@ pub trait Inside: Send {
     /// Its hatch asked the other way: open off the ground, only the second time (`waits` after the first); its door.
     fn ramp(&mut self, b: &Body);
     fn door(&mut self);
+    /// The hood over what it is started by, where it has one, sent the other way.
+    fn hood(&mut self) {}
     fn waits(&self) -> bool;
     /// What it says meanwhile: in the air, where there is none, and what asking again does.
     fn confirms(&self) -> [&'static str; 3];
@@ -114,6 +119,12 @@ impl ShipMet<'_> {
     pub fn room(&self, from: [f64; 3], way: [f64; 3], far: f64) -> f64 {
         self.inside.room(&self.ground.parked, from, way, far)
     }
+}
+/// What the use key asks that is not the ship's inside's own to do: to sit in one of its places (its number); its engine started, or stopped.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Asks {
+    Sits(usize),
+    Starts,
 }
 pub struct Boarding {
     pub inside: Box<dyn Inside>,
@@ -195,10 +206,12 @@ impl Boarding {
     pub fn use_says(&self, looks: Looks) -> Option<&'static str> {
         self.looked(looks, REACH).map(|(part, _)| self.says(part))
     }
-    /// What the use key does to what one looks at: a place sat in (its number), else the hatch or the door sent the other way; none: nothing there.
-    pub fn used(&mut self, b: &Body, looks: Looks) -> Option<usize> {
+    /// What the use key does to what one looks at: what is left to do of it (`Asks`), else the hatch, the door or the hood sent the other way; none: nothing there.
+    pub fn used(&mut self, b: &Body, looks: Looks) -> Option<Asks> {
         match self.looked(looks, REACH)?.0 {
-            ShipPart::Place(k) => return Some(k),
+            ShipPart::Place(k) => return Some(Asks::Sits(k)),
+            ShipPart::Starter => return Some(Asks::Starts),
+            ShipPart::Hood => self.hood(),
             ShipPart::Ramp => self.ramp(b),
             ShipPart::Door => self.door(),
         }
@@ -211,6 +224,29 @@ mod tests {
     use super::*;
     use sim::craft::ALL;
 
+    /// A ship with rooms of its own is dark until it is powered, from its pilot's seat or by its engine started; its lamps come up with that and go out some seconds after it (the owner,
+    /// 2026-12-28); its hood lets the green ball's light out.
+    #[test]
+    fn rooms_are_lit_by_their_ship_s_power_alone() {
+        for craft in ALL.into_iter().filter(|c| c.rooms().is_some()) {
+            let (mut g, mut b) = (Boarding::from(craft), Body::parked_as(craft, [0.0, 10.0, 0.0], 0.0));
+            let on = |g: &mut Boarding, b: &Body, flies: bool, s: f64| (0..(s * 120.0) as usize).for_each(|_| g.beat(b, &Who { flies, ..Who::NOBODY }, &mut |_, _| 0.0, 1.0 / 120.0));
+            on(&mut g, &b, false, 1.0);
+            assert_eq!((g.look(&b).power, g.soon().0), ([0.0; 2], [0.0; 2]), "nobody in it");
+            on(&mut g, &b, true, 0.5);
+            assert!(g.look(&b).power[0] > 0.0 && g.look(&b).power[0] < g.soon().0[0], "on their way up");
+            on(&mut g, &b, true, 2.0);
+            assert_eq!(g.look(&b).power, g.soon().0, "its pilot sat");
+            on(&mut g, &b, false, 7.0);
+            assert_eq!(g.look(&b).power, [0.0; 2], "left");
+            b.on = true;
+            on(&mut g, &b, false, 9.0);
+            assert_eq!((g.look(&b).power, g.look(&b).panels), (g.soon().0, Some([0.0, g.soon().0[0]])), "its engine on, its hood shut");
+            g.hood();
+            on(&mut g, &b, false, 2.0);
+            assert_eq!(g.look(&b).panels, Some([g.soon().0[0]; 2]), "its hood open");
+        }
+    }
     /// Every ship's hatch, off the ground, opens only as it is asked for twice within four seconds, warned of meanwhile; it shuts at once, and on the ground opens at once (the owner,
     /// 2026-12-25).
     #[test]

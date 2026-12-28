@@ -178,7 +178,7 @@ fn floors() -> Vec<Floor> {
 }
 /// How far its hatch's housing is from all the way out, so far open, m.
 fn drawn_in(hatch: f64) -> f64 {
-    place_of(Moves::Frame, [0.0, 1.0, hatch, 0.0]).at[0]
+    place_of(Moves::Frame, [0.0, 1.0, hatch, 0.0, 0.0]).at[0]
 }
 /// The floor of its hatch's way in, as far out as its housing is.
 pub fn sill(hatch: f64) -> Floor {
@@ -195,7 +195,7 @@ fn hangs(at: [f64; 2], [from, to]: [f64; 2]) -> [f64; 2] {
     }
 }
 /// The boxes of some of its parts, each so far on its way (`place_of`).
-fn leaves(j: &Jumper, of: impl Fn(Moves) -> bool, ways: [f64; 4]) -> Vec<Solid> {
+fn leaves(j: &Jumper, of: impl Fn(Moves) -> bool, ways: [f64; 5]) -> Vec<Solid> {
     let data: Vec<f32> = j.moved.iter().filter(|m| of(m.what)).flat_map(|m| moved(&m.data, &place_of(m.what, ways))).collect();
     boxes_told(&cells_of(&data, [f64::NEG_INFINITY, f64::INFINITY]), ROUND, |at, run| Some(hangs(at, run)))
 }
@@ -221,15 +221,16 @@ fn posts(c: &Cells) -> Vec<([f64; 2], f64, f64)> {
 pub fn solid_of(j: &Jumper) -> HullSolid {
     let hatch = |m: Moves| matches!(m, Moves::Frame | Moves::Sleeve | Moves::Leaf(_));
     let slides = |m: Moves| matches!(m, Moves::Panel | Moves::Tongue);
-    let still = |m: Moves| !hatch(m) && !slides(m) && !matches!(m, Moves::Door(_));
+    // (Its console's hood is over that, where nobody stands: it is in no one's way, shut or open.)
+    let still = |m: Moves| !hatch(m) && !slides(m) && !matches!(m, Moves::Door(_) | Moves::Hood);
     let mut data: Vec<f32> = [&j.outside, &j.fore, &j.glass].into_iter().flatten().copied().collect();
-    data.extend(j.moved.iter().filter(|m| still(m.what)).flat_map(|m| moved(&m.data, &place_of(m.what, [0.0; 4]))));
+    data.extend(j.moved.iter().filter(|m| still(m.what)).flat_map(|m| moved(&m.data, &place_of(m.what, [0.0; 5]))));
     let cells = cells_of(&data, [f64::NEG_INFINITY, f64::INFINITY]);
     let fixed = Spread::of(boxes_told(&cells, ROUND, |at, run| Some(hangs(at, run))));
     // (Its rooms' floors are their own; what is on them has its top.)
     let tops = Spread::of(tops_told(&cells, ROUND, |at, top| floor_in(at).is_none_or(|fl| top > fl + ON_FLOOR)));
-    let stages = |of: fn(Moves) -> bool| (0..=STAGES).map(|k| k as f64 / STAGES as f64).map(|k| leaves(j, of, [0.0, 1.0, k, k])).collect();
-    let slides = (0..=SLIDES).map(|k| Spread::of(leaves(j, slides, [0.0, k as f64 / SLIDES as f64, 0.0, 0.0]))).collect();
+    let stages = |of: fn(Moves) -> bool| (0..=STAGES).map(|k| k as f64 / STAGES as f64).map(|k| leaves(j, of, [0.0, 1.0, k, k, 0.0])).collect();
+    let slides = (0..=SLIDES).map(|k| Spread::of(leaves(j, slides, [0.0, k as f64 / SLIDES as f64, 0.0, 0.0, 0.0]))).collect();
     let posts = posts(&cells);
     HullSolid { cells, fixed, tops, floors: floors(), hatch: stages(hatch), door: stages(|m| matches!(m, Moves::Door(_))), slides, posts }
 }
@@ -237,7 +238,7 @@ pub fn solid_of(j: &Jumper) -> HullSolid {
 pub fn stage(open: f64, steps: usize) -> usize {
     (open.clamp(0.0, 1.0) * steps as f64).floor() as usize
 }
-/// Where its hatch is looked at, its sliding part so far aft and it so far open: its leaves, or the side they are behind; and its hold's door: a box of its own frame each,
+/// Where its hatch is looked at, its sliding part so far aft and it so far open: its leaves, or the side they are behind; and its hold's door, the panel by it too: a box of its own frame each,
 /// least corner and greatest.
 pub fn used([aft, open]: [f64; 2]) -> [[[f64; 3]; 2]; 2] {
     let (hatch, door) = ([WITHIN[1][0], WITHIN[0][1]], bulkhead::DOOR);
@@ -246,6 +247,6 @@ pub fn used([aft, open]: [f64; 2]) -> [[[f64; 3]; 2]; 2] {
     let of = |a: [f64; 3], b: [f64; 3]| [placed(a), placed(b)];
     [
         of([-face, FLOOR, MIDDLE - hatch[0]], [-out + 0.24, hatch[1], MIDDLE + hatch[0]]),
-        of([door[0], FLOOR, bulkhead::AT - 0.08], [door[1], bulkhead::DOOR_HIGH, bulkhead::AT + 0.08]),
+        of([door[0], FLOOR, bulkhead::LEAVES - 0.05], [door[1], bulkhead::DOOR_HIGH, bulkhead::AT + bulkhead::HALF]),
     ]
 }

@@ -217,6 +217,7 @@ fn teltak(ui: &mut egui::Ui, s: &mut Shown) {
         ("Sliding part aft", Some(&mut j.slid)),
         ("Hatch open", Some(&mut j.ramp)),
         ("Hold's door open", Some(&mut j.weapons)),
+        ("Hood open", Some(&mut j.hood)),
         ("Flying", Some(&mut j.flying)),
     ];
     ticks(ui, "Its parts", &mut parts, Models::HELP.part("The Tel'tak"));

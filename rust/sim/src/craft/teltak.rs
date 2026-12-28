@@ -3,14 +3,14 @@
 use std::sync::LazyLock;
 
 use forms::jumper::V3;
-use forms::teltak::bulkhead::AT;
-use forms::teltak::lit;
-use forms::teltak::moves::{DOOR, HATCH, SLIDE, WINGS, goes};
+use forms::teltak::bulkhead::LEAVES;
+use forms::teltak::{hood, lit, panel};
+use forms::teltak::moves::{DOOR, HATCH, HOOD, SLIDE, WINGS, goes};
 use forms::teltak::room::{AFT, FLOOR, UP};
 use forms::teltak::shape::{GROUND, SCALE, placed};
 use forms::teltak::solid::{floor_in, room_at, sill, solid_of, used};
 
-use super::{Door, FromOutside, Hud, Little, Rooms, Shape, Spec, eight};
+use super::{Door, FromOutside, Hud, Little, Rooms, Shape, Spec, Start, eight};
 use crate::aboard::Spot;
 use crate::aboard::lamps::{CABIN, InCabin};
 use crate::seated::{Arms, Place};
@@ -118,10 +118,13 @@ pub static SPEC: Spec = Spec {
         room: room_at,
         sill,
         used,
+        panels: panel::spots,
         seen,
         doors: [Door { name: "hatch", time: HATCH, says: ["Open the hatch", "Shut the hatch"] }, Door { name: "hold door", time: DOOR, says: ["Open the door", "Shut the door"] }],
         slide: (SLIDE, goes),
         lamps: 1.0,
+        // (The owner, 2026-12-28: "power up will be possible by opening it and clicking it".)
+        start: Some(Start { hood: Door { name: "hood", time: HOOD, says: ["Open the hood", "Shut the hood"] }, name: "green ball", says: ["Power up", "Power down"], used: hood::used }),
     }),
 };
 /// Its balls, the two foremost so much higher.
@@ -154,7 +157,7 @@ fn seen([hatch, door]: [f64; 2], power: f64, [x, y, z]: V3) -> Option<InCabin> {
     let share = across * s(fl - 0.3, fl + 0.2, y) * s(top + 0.3, top, y) * s(aft, aft + 0.4, z) * s(10.0, 9.5, z);
     // (Its openings are small: with the jumper's shares its rooms were seen near black by day.)
     let out = 0.02 + 0.04 * hatch;
-    let day = if z < placed([0.0, 0.0, AT])[2] { 0.012 + 0.3 * door * out } else { out.max(0.08 * s(2.95, 5.9, z)) };
+    let day = if z < placed([0.0, 0.0, LEAVES])[2] { 0.012 + 0.3 * door * out } else { out.max(0.08 * s(2.95, 5.9, z)) };
     (share > 0.0).then_some(InCabin { share, lux: CABIN.lux * power, day })
 }
 

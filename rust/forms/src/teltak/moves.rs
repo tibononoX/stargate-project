@@ -2,8 +2,9 @@
 //! owner, 2026-12-27: they do not fold); then its skids come down and its keel draws up, that it may stand low on them. By itself (the owner, 2026-12-28: "wings, sliding
 //! part and hatch separate"), to starboard alone, where its door is: its sliding part, the panels before the wing, goes aft under the rear shell, one within another. By
 //! itself too, once that is out of its way: the hatch's housing slides out of the bay they left, whole, as big out as in, then its leaves go into its walls. Inside: the
-//! hold's door.
+//! hold's door; the hood of the cockpit's console, on its pins (`hood`).
 use super::hatch::{DRAWS, SLIDES, leaf_at};
+use super::hood::hood_at;
 use super::low::DRAWN as KEEL;
 use super::shape::{GROUND, SCALE, placed};
 use crate::jumper::V3;
@@ -13,7 +14,8 @@ use crate::jumper::pods::places::{across, after, put};
 use crate::jumper::trig::{cos, sin};
 
 /// Which part; a side of it 1 to port, -1 to starboard. A wing's aft half; its fore one; to starboard, the panel the brow's foot is of; the one before that, down to the nose; its
-/// landing skid; its keel; the hatch's housing, the sleeve that slides out of, a part of its leaves (`hatch::leaf_at`); the hold's door's leaves (its upper one, port's, starboard's).
+/// landing skid; its keel; the hatch's housing, the sleeve that slides out of, a part of its leaves (`hatch::leaf_at`); the hold's door's leaves (its upper one, port's, starboard's); its
+/// console's hood.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Moves {
     Wing(f64),
@@ -26,6 +28,7 @@ pub enum Moves {
     Sleeve,
     Leaf(usize),
     Door(usize),
+    Hood,
 }
 /// One of them: its triangles where they are made, all of it as it flies, but its skids down, its hatch and its hold's door as they shut or open it.
 #[derive(Clone, Debug, PartialEq)]
@@ -59,11 +62,12 @@ const BEHIND: f64 = 0.07;
 /// How far its skids go up into the hull, and out, clear of the wall they slide along.
 const SKID: V3 = [0.0524, 0.326, 0.0];
 /// How long its wings and its skids take, s, and how much of that to get under way and to come to rest; its sliding part; its hatch, its housing then its leaves; the hold's
-/// door.
+/// door; its console's hood.
 pub const WINGS: [f64; 2] = [4.4, 0.6];
 pub const SLIDE: [f64; 2] = [1.6, 0.4];
 pub const HATCH: [f64; 2] = [3.6, 0.3];
 pub const DOOR: [f64; 2] = [1.1, 0.25];
+pub const HOOD: [f64; 2] = [0.9, 0.3];
 /// The shares of that its wings slide in (the aft half, the fore one, that is the first to go), its skids come down; the share of its hatch's its housing comes out in; of
 /// what is left of it, those its leaves go in (those of the top and the bottom, the sides).
 const WING: [[f64; 2]; 2] = [[0.186, 0.743], [0.0, 0.520]];
@@ -118,8 +122,9 @@ pub fn goes([aft, open]: [bool; 2], [slid, hatch]: [f64; 2]) -> [f64; 2] {
     let one = |on: bool| if on { 1.0 } else { 0.0 };
     [one(aft || hatch > 0.0), one(aft && open && slid >= 1.0)]
 }
-/// Where a part is: its wings so much of the way out (0 landed, 1 as it flies), its sliding part so far aft (0 it shuts the bay), its hatch so far open, its hold's door so far.
-pub fn place_of(what: Moves, [wings, aft, hatch, door]: [f64; 4]) -> Place {
+/// Where a part is: its wings so much of the way out (0 landed, 1 as it flies), its sliding part so far aft (0 it shuts the bay), its hatch so far open, its hold's door so far, its
+/// console's hood so far.
+pub fn place_of(what: Moves, [wings, aft, hatch, door, hood]: [f64; 5]) -> Place {
     let landed = 1.0 - wings;
     let ([wing, fore], down) = (WING.map(|w| part(w, landed)), part(STAND, landed));
     let by = |v: V3| along(v.map(|k| k * aft));
@@ -143,5 +148,6 @@ pub fn place_of(what: Moves, [wings, aft, hatch, door]: [f64; 4]) -> Place {
         Moves::Sleeve => along([left.min(DRAWS), 0.0, 0.0]),
         Moves::Leaf(k) => after(&frame, &leaf_at(k, DRAWN.map(|d| part(d, parted(hatch))))),
         Moves::Door(k) => along([[0.0, DOOR_WAY[0], 0.0], [DOOR_WAY[1], 0.0, 0.0], [-DOOR_WAY[1], 0.0, 0.0]][k].map(|v| v * door)),
+        Moves::Hood => hood_at(hood),
     }
 }

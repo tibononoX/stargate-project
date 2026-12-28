@@ -27,7 +27,7 @@ pub fn lit() -> Lit {
 /// Where each of its parts is, its way in so far open (its sliding part aft in the first half of that, its hatch out in the other), its wings so far out (each 0 to 1).
 pub fn posed(way_in: f64, wings: f64) -> [Place; PARTS] {
     const HERE: Place = Place { x: [1.0, 0.0, 0.0], y: [0.0, 1.0, 0.0], z: [0.0, 0.0, 1.0], at: [0.0; 3] };
-    std::array::from_fn(|k| if k < 2 { HERE } else { place_of(MOVES[k - 2], [wings, (2.0 * way_in).min(1.0), (2.0 * way_in - 1.0).max(0.0), 0.0]) })
+    std::array::from_fn(|k| if k < 2 { HERE } else { place_of(MOVES[k - 2], [wings, (2.0 * way_in).min(1.0), (2.0 * way_in - 1.0).max(0.0), 0.0, 0.0]) })
 }
 
 #[cfg(test)]

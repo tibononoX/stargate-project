@@ -8,6 +8,7 @@ use sim::met::{RockHere, gate_built, rocks_top};
 use sim::ship::LONG;
 use world::moment::Chart;
 
+use super::things::Thing;
 use super::way::Lie;
 use crate::berths::all_of;
 use crate::boarding::parked_of;
@@ -100,9 +101,12 @@ impl Meets {
     }
 }
 
-/// How the squares of a way lie: along the jumper where there is one, down its middle; else as the chart does, from where one stands.
-pub fn lie(f: &Flown) -> Lie {
-    match (&f.ship, f.over.under.chart.at_gate) {
+/// How the squares of a way lie: along the ship in whose rooms he stands, down its middle; else along the one he goes to, or the one at hand; else as the chart does, from where one stands.
+pub fn lie(f: &Flown, thing: Thing) -> Lie {
+    let feet = f.walking.feet();
+    let round = f.vessels().find(|(p, inside)| feet.is_some_and(|at| inside.is_some_and(|i| i.which_room(&parked_of(&p.flying.ship), at).is_some())));
+    let to = if let Thing::Part(craft, _) = thing { f.vessel(craft) } else { None };
+    match (round.or(to).map(|v| v.0).or(f.ship.as_ref()), f.over.under.chart.at_gate) {
         (Some(s), true) => {
             let p = parked_of(&s.flying.ship);
             let long = p.turn[6].hypot(p.turn[8]).max(1e-9);
