@@ -3,7 +3,7 @@
 //   node scripts/rustTests.mjs desk:rings,sea world forms:cacti desk:lib     (a crate whole, or its programs named)
 //   node scripts/rustTests.mjs long                                          (the long ones of a merge)
 //   ... --all: every one, passed or not; --list: what would run and how long, no turn needed
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -146,7 +146,7 @@ export function asked(words, crates) {
   return out;
 }
 
-/** What cargo wrote, by test program: `{ unit: { ok, seconds, passed, said } }`. */
+/** What cargo wrote, by test program: `{ unit: { done, ok, seconds, passed, said } }`; `done`, it came to its end. */
 export function results(text) {
   const out = {};
   let at;
@@ -155,12 +155,12 @@ export function results(text) {
     if (run) {
       const file = run[1].replaceAll('\\', '/');
       const unit = file.startsWith('tests/') ? run[2] : /(^|\/)lib\.rs$/.test(file) ? 'lib' : `bin-${run[2]}`;
-      at = out[unit] = { ok: false, seconds: 0, passed: 0, said: [] };
+      at = out[unit] = { done: false, ok: false, seconds: 0, passed: 0, said: [] };
       continue;
     }
     if (!at) continue;
     const end = /^test result: (\w+)\. (\d+) passed;.* finished in ([\d.]+)s/.exec(line);
-    if (end) Object.assign(at, { ok: end[1] === 'ok', passed: Number(end[2]), seconds: Number(end[3]) });
+    if (end) Object.assign(at, { done: true, ok: end[1] === 'ok', passed: Number(end[2]), seconds: Number(end[3]) });
     else at.said.push(line);
   }
   return out;
@@ -198,7 +198,7 @@ export function keep(dir, name, unit, mark, told) {
   for (const old of all.filter((p) => p.print !== mark).slice(29)) rmSync(path.join(at, `${old.print}.json`), { force: true });
 }
 
-function main(args) {
+async function main(args) {
   const words = args.filter((a) => !a.startsWith('--'));
   const odd = args.find((a) => a.startsWith('--') && !['--all', '--list'].includes(a));
   if (!words.length || odd) throw new Error(`${odd ? `${odd}? ` : ''}what to test: long, or crates and their programs (desk:rings,sea world); --all, --list`);
@@ -236,22 +236,35 @@ function main(args) {
     const log = path.join(logs, `${name}.txt`);
     // (Both of cargo's voices to one file, so that each result stays under its program's name.)
     const fd = openSync(log, 'a');
-    spawnSync('cargo', ['test', '--profile', 'live', '--no-fail-fast', '-p', name, ...flags, ...(ALONE.has(name) ? ['--', '--test-threads=1'] : [])], { cwd: rust, stdio: ['ignore', fd, fd], env: { RUST_TEST_THREADS: '8', ...process.env } });
+    const run = spawn('cargo', ['test', '--profile', 'live', '--no-fail-fast', '-p', name, ...flags, ...(ALONE.has(name) ? ['--', '--test-threads=1'] : [])], { cwd: rust, stdio: ['ignore', fd, fd], env: { RUST_TEST_THREADS: '8', ...process.env } });
     closeSync(fd);
-    const text = readFileSync(log, 'utf8');
-    const got = results(text);
-    // (Read again: what was changed while they ran has not been tested.)
-    texts.clear();
-    const now = marks();
-    for (const { unit, mark: m } of some) {
-      const r = got[unit];
-      if (!r) { wrong++; console.log(`  NOT RUN  ${name}:${unit}`); continue; }
-      const same = now(name, unit) === m;
-      console.log(`  ${r.ok ? 'passed' : 'FAILED'}  ${name}:${unit}, ${r.passed} tests, ${long(r.seconds)}${same ? '' : ' (changed since: not kept)'}`);
-      if (!r.ok) { wrong++; console.log(why(r.said).join('\n')); }
-      else if (same) keep(dir, name, unit, m, { at: Date.now(), who: process.env.STARGATE_TURN ?? 'a session', seconds: r.seconds, tests: r.passed });
-    }
-    if (some.some(({ unit }) => !got[unit])) console.log(text.split(/\r?\n/).filter((l) => /^error/.test(l)).slice(0, 8).join('\n'));
+    const over = new Promise((ok) => { run.on('error', ok); run.on('close', ok); });
+    const told = new Set();
+    /** Those that ended since the last time, told and kept as they come: a run stopped half way loses only the one it was at. */
+    const tell = (all) => {
+      const got = results(readFileSync(log, 'utf8'));
+      const next = some.filter(({ unit }) => !told.has(unit) && (all || got[unit]?.done));
+      if (!next.length) return got;
+      // (Read again: what was changed while they ran has not been tested.)
+      texts.clear();
+      const now = marks();
+      for (const { unit, mark: m } of next) {
+        told.add(unit);
+        const r = got[unit];
+        if (!r) { wrong++; console.log(`  NOT RUN  ${name}:${unit}`); continue; }
+        const same = now(name, unit) === m;
+        console.log(`  ${r.ok ? 'passed' : 'FAILED'}  ${name}:${unit}, ${r.passed} tests, ${long(r.seconds)}${same ? '' : ' (changed since: not kept)'}`);
+        if (!r.ok) { wrong++; console.log(why(r.said).join('\n')); }
+        else if (same) keep(dir, name, unit, m, { at: Date.now(), who: process.env.STARGATE_TURN ?? 'a session', seconds: r.seconds, tests: r.passed });
+      }
+      return got;
+    };
+    // (What cannot be read just now is read the next time.)
+    const often = setInterval(() => { try { tell(false); } catch { /* the next time */ } }, 30_000);
+    await over;
+    clearInterval(often);
+    const got = tell(true);
+    if (some.some(({ unit }) => !got[unit])) console.log(readFileSync(log, 'utf8').split(/\r?\n/).filter((l) => /^error/.test(l)).slice(0, 8).join('\n'));
   }
   console.log(wrong ? `${wrong} wrong; all they said: ${logs}` : 'all passed');
   if (!wrong) rmSync(logs, { recursive: true, force: true });
@@ -259,5 +272,5 @@ function main(args) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  try { process.exitCode = main(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exitCode = 2; }
+  try { process.exitCode = await main(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exitCode = 2; }
 }

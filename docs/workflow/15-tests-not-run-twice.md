@@ -25,7 +25,7 @@ A crate whole (`world`), or its test programs named (`desk:rings,sea`; `lib` for
 - What a program rests on: all its crate holds, the crates that one is built from, `Cargo.lock`, the compiler; of the tests' own files, its own and the folders beside it (`common/`, `given/`). And every
   file or folder those name in quotes and that is there (`"../draw/shaders"`): too much rather than too little. Pages (`.md`) and examples not named are left out of it.
 - Each file counts by what it holds, as git knows it, changed or new ones too. The pass is kept under the sum of them all, in `stargate-build/tests-passed/`, for 7 days: the driver and the system
-  change too. What failed, or was changed while it ran, is never kept.
+  change too. What failed, or was changed while it ran, is never kept. Each is kept as its program ends: a run stopped half way loses only the one it was at.
 - **What it cannot see**: a file read by a name put together piece by piece, or one git leaves out (`rust/cache`). Name such a file in quotes in the test, or use `--all`.
 - A test that fails now and then passes when it passes: its ticket stays open.
 

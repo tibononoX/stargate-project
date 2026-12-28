@@ -94,7 +94,7 @@ test('cargo s words: each result under its own program, one that fell over befor
     '     Running tests/seas.rs (target/live/deps/seas-0123456789abcdef)',
     'memory allocation failed',
   ].join('\r\n'));
-  expect(Object.entries(got).map(([k, r]) => [k, r.ok, r.passed, r.seconds])).toEqual([['lib', true, 7, 0.5], ['bin-game', true, 0, 0], ['the_hills', false, 1, 12.25], ['seas', false, 0, 0]]);
+  expect(Object.entries(got).map(([k, r]) => [k, r.done, r.ok, r.passed, r.seconds])).toEqual([['lib', true, true, 7, 0.5], ['bin-game', true, true, 0, 0], ['the_hills', true, false, 1, 12.25], ['seas', false, false, 0, 0]]);
 });
 
 test('a pass is found by its print alone, and is not trusted for ever', () => {
