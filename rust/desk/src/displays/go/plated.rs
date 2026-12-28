@@ -97,7 +97,9 @@ fn one(h: &mut Hand<'_>, s: &State, i: usize, [x0, y0, x1, _]: Box, n: &Near<'_>
     let x = x0 + 34.0 + IN * r.deep as f64;
     h.alpha(more.min(less), |h| {
         if r.deep > 0 {
-            h.line(&[[x - 14.0, y - 13.0], [x - 14.0, y], [x - 9.0, y]], &Look::of(CREAM, 1.0).op(0.35).glow(0.0));
+            // (To the one it is under, or to the one before it that is under the same, whatever is listed between: no higher than the list's top.)
+            let up = (0..i).rev().find(|k| s.rows[*k].deep <= r.deep).map_or(y - 13.0, |k| row(s, y0, k as f64) + if s.rows[k].deep < r.deep { 9.0 } else { 0.0 });
+            h.line(&[[x - 14.0, up.max(y0 + FIRST - 13.0).min(y)], [x - 14.0, y], [x - 9.0, y]], &Look::of(CREAM, 1.0).op(0.35).glow(0.0));
         }
         let ink = |c: [f32; 3]| if chosen { GOLD } else { c };
         let inked = ink(if by > 0.5 { IVORY } else { CORAL });
