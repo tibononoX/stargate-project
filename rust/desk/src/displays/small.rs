@@ -138,12 +138,13 @@ pub fn times(a: V3, k: f64) -> V3 {
 }
 
 /// How far its ramp is turned from shut, radians, so much of the way down: as the jumper itself has it on level ground.
-/// How the jumper is drawn: its ramp so much of the way down, its pods so much of the way out, its hull's colour, its glass's, its ramp's, its pods',
+/// How the jumper is drawn: its ramp so much of the way down, its pods so much of the way out, its landing gear, where it has one, its hull's colour, its glass's, its ramp's, its pods',
 /// how strong its lines are, how formed it is.
 #[derive(Clone, Copy, Debug)]
 pub struct Ship {
     pub ramp: f64,
     pub pods: f64,
+    pub gear: f64,
     pub colours: [V3; 4],
     pub lines: f64,
     pub formed: f64,
@@ -369,7 +370,7 @@ impl Small {
         let little = &craft.spec().little;
         const HERE: Place = Place { x: [1.0, 0.0, 0.0], y: [0.0, 1.0, 0.0], z: [0.0, 0.0, 1.0], at: [0.0; 3] };
         let mut places = [HERE; LITTLE];
-        let many = posed(s.ramp, s.pods, &mut places);
+        let many = posed([s.ramp, s.pods, s.gear], &mut places);
         let model = &turns::all([*model, turns::moved([0.0, -little.lower, 0.0]), turns::scaled(little.size)]);
         for lines in [false, true] {
             if lines && s.lines <= 0.0 {
@@ -509,7 +510,7 @@ fn of_place(p: &Place) -> M4 {
 }
 /// The jumper in small: its colours, its lines faint.
 pub fn little(colour: V3, formed: f64) -> Ship {
-    Ship { ramp: 0.0, pods: 1.0, colours: [colour, light(WHITE), colour, colour], lines: 0.5, formed }
+    Ship { ramp: 0.0, pods: 1.0, gear: 0.0, colours: [colour, light(WHITE), colour, colour], lines: 0.5, formed }
 }
 /// Its colours as it is: its power, its ramp (0 shut to 1 down), wrong or not, its pods out and pushing.
 pub fn golden() -> V3 {
@@ -598,7 +599,7 @@ mod tests {
         use forms::jumper::ramp::ramp_end;
         let its = |ramp: f64| {
             let mut to = [Place { x: [0.0; 3], y: [0.0; 3], z: [0.0; 3], at: [0.0; 3] }; LITTLE];
-            (Craft::Jumper.spec().little.posed)()(ramp, 1.0, &mut to);
+            (Craft::Jumper.spec().little.posed)()([ramp, 1.0, 0.0], &mut to);
             to[forms::jumper::lit::RAMP]
         };
         let shut = its(0.0);

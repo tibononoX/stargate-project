@@ -50,6 +50,12 @@ impl Flown {
             self.fleet.sets(p.id, p.switches.set);
         }
     }
+    /// Its landing gear's key pressed so many times since the last frame.
+    pub(crate) fn geared(&mut self, presses: usize) {
+        if let Some(b) = self.boarding.as_mut().filter(|_| self.ship.is_some()) {
+            (0..presses).for_each(|_| b.gear());
+        }
+    }
     /// Whether its power is held off: its HUD is dark, and the key that brings its displays brings it back.
     pub(crate) fn powered_off(&self) -> bool {
         self.pilots() && self.ship.as_ref().is_some_and(|p| p.switches.set.power == Held::Off)
@@ -89,6 +95,7 @@ impl Flown {
             aloft: !b.touching,
             doors: [way(hatch, waits), way(door, false)],
             warns: self.boarding.as_ref().and_then(|g| g.warns()),
+            gear: self.boarding.as_ref().and_then(|g| g.gear_goes()),
             you,
         }
     }

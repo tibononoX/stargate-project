@@ -45,6 +45,8 @@ pub struct Parts {
     pub ramp: [f64; 2],
     /// Its ramp, off the ground, waits to be asked for again before it goes down.
     pub waits: bool,
+    /// How far out its landing gear is, where it goes in.
+    pub gear: f64,
 }
 impl Parts {
     fn is(&self, k: usize) -> bool {
@@ -241,7 +243,7 @@ fn picture(small: &mut Small, view: &View, model: &super::small::M4, s: &State, 
     let gold = times(light(GOLD), out * push);
     let pods = times([0, 1, 2].map(|k| gold[k] + hull[k] * (1.0 - out)), if held(ENGINE) { 0.9 + 0.3 * more } else { 1.0 });
     let glass = times([0.35, 0.95, 1.1], mix(0.3, 1.0, power));
-    small.ship(view, model, &Ship { ramp: t.parts.ramp[0], pods: t.body.pods.at, colours: [hull, glass, ramp, pods], lines: 1.0, formed: form });
+    small.ship(view, model, &Ship { ramp: t.parts.ramp[0], pods: t.body.pods.at, gear: t.parts.gear, colours: [hull, glass, ramp, pods], lines: 1.0, formed: form });
 }
 
 /// The light of its lamps, and what its pods throw behind them.

@@ -8,7 +8,7 @@ use sim::ship::STANDS;
 use sim::used::{Entry, Event};
 use world::moment::At;
 
-use crate::boarding::{Sitting, Who, parked_of};
+use crate::boarding::{Asks, Sitting, Who, parked_of};
 
 /// Farther from its hull than so, m, nothing of it is within reach: its ramp down, one's reach.
 const NEAR: f64 = 7.0;
@@ -58,12 +58,15 @@ impl crate::flown::Flown {
         near.then(|| boarding.to_use(self.looks_in()?)).flatten()
     }
     /// Whether its ramp waits to be asked for again before it goes down, off the ground; and what to warn of where its HUD does not (on foot, from
-    /// outside).
+    /// outside; from its seat too, of its hatch or its landing gear that stays where it is, but while its own screen says so).
     pub fn ramp_waits(&self) -> bool {
         self.boarding.as_ref().is_some_and(|b| b.waits())
     }
     pub fn ramp_warned(&self) -> Option<&'static str> {
-        let (p, b) = self.ship.as_ref().zip(self.boarding.as_ref()).filter(|_| self.chased.is_some() || !self.hud.up)?;
+        let (p, b) = self.ship.as_ref().zip(self.boarding.as_ref())?;
+        if self.hud.up && self.chased.is_none() {
+            return b.warns().filter(|_| self.hud.displays.deck_there() == 0.0);
+        }
         let [flying, airless, _] = b.confirms();
         b.warns().or_else(|| b.waits().then(|| if p.air_outside(self.over.under.sea()).is_some() { flying } else { airless }))
     }
@@ -145,7 +148,14 @@ impl crate::flown::Flown {
             return false;
         }
         // (Any of its places, as today's.)
-        if let Some(k) = ships.and_then(|part| boarding.uses(part, &b)) {
+        let asks = ships.and_then(|part| boarding.uses(part, &b));
+        if asks == Some(Asks::Starts)
+            && let Some(ship) = &mut self.ship
+        {
+            // (By hand as from its pilot's seat: its engine, whose sound that is, and its lamps with it.)
+            ship.flying.ship = b.running(!b.on);
+        }
+        if let Some(Asks::Sits(k)) = asks {
             let own = self.walking.aboard(&parked_of(&b)).own;
             let seat = seat_of(&craft.seats()[k], &own, STANDS, 1.0, [0.0; 2]);
             let from = self.walking.stood_at().unwrap_or(Stood { at: seat.at, hold: seat.hold, feet: seat.feet });

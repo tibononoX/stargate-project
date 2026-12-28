@@ -107,7 +107,7 @@ impl<'a> Flown<'a> {
     ) -> Flown<'a> {
         let body = &p.flying.ship;
         let air = p.air_outside(sea);
-        Flown { mode, body, high: p.high.filter(|_| body.on), throttle, parts: ship::Parts { engine: body.on, lights, ramp, waits }, air, day, meets, dial, steers: p.steers, ship: Some(ship) }
+        Flown { mode, body, high: p.high.filter(|_| body.on), throttle, parts: ship::Parts { engine: body.on, lights, ramp, waits, gear: ship.gear.map_or(1.0, |g| g[0]) }, air, day, meets, dial, steers: p.steers, ship: Some(ship) }
     }
 }
 
@@ -315,7 +315,7 @@ impl Displays {
                 Act::Right => self.called.chosen([40.0 * self.side, 0.0]),
                 Act::Down => self.called.chosen([0.0, 40.0]),
                 Act::Up => self.called.pushed([0.0; 2]),
-                Act::LeftOn | Act::RightOn | Act::Do | Act::Done | Act::One(_) | Act::Outside | Act::Avoids | Act::Precision | Act::NightVision | Act::Back | Act::Tab(_) | Act::Zoom(_) => {}
+                Act::LeftOn | Act::RightOn | Act::Do | Act::Done | Act::One(_) | Act::Outside | Act::Avoids | Act::Precision | Act::NightVision | Act::Gear | Act::Back | Act::Tab(_) | Act::Zoom(_) => {}
                 Act::OnLand => self.fewer = true,
             }
             return;
@@ -348,8 +348,8 @@ impl Displays {
             Act::Done => self.go.ends(),
             Act::Back if self.called.takes_keys() => self.called.away(self.called.hand),
             Act::Back => {}
-            // (The HUD's own: `hud.rs`.)
-            Act::Outside | Act::Avoids | Act::Precision | Act::NightVision => {}
+            // (The HUD's own: `hud.rs`; the ship's: `switched.rs`.)
+            Act::Outside | Act::Avoids | Act::Precision | Act::NightVision | Act::Gear => {}
             // (Its marks on the land: `onland.rs`.)
             Act::OnLand => self.fewer = true,
         }

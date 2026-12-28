@@ -1,6 +1,6 @@
 //! A ship whose rooms are told by its `craft::Rooms` (the Tel'tak's; the jumper's have rules of their own, `aboard`): where it stands, however it is turned; what of it one stands on and bumps
-//! into by a place (`forms::teltak::solid`), as the walker meets it (`foot::Solid`); how far a camera goes back before it meets it; its hatch, its door and its seats, looked at; its hatch and
-//! its door asked to open or shut, on their way. Pure.
+//! into by a place (`forms::teltak::solid`), as the walker meets it (`foot::Solid`); how far a camera goes back before it meets it; its hatch, its door, its seats and what it is started by, looked at; its
+//! hatch, its door and that one's hood asked to open or shut, on their way. Pure.
 use forms::jumper::V3;
 use forms::jumper::solid::{Floor, Solid as Box, clear_in};
 use forms::jumper::told::{Parked, into_ship, out_of_ship};
@@ -51,26 +51,75 @@ impl Stands {
         self.craft.rooms()
     }
 }
-/// Its hatch and its door: how far open each is, on its way to where it was last sent; what slides out of the hatch's way, aside for as long as that is open or on its way; its hatch asked for off the ground, waiting to be asked again.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+/// Its hatch, its door and the hood over what it is started by: how far open each is, on its way to where it was last sent; its landing gear, with what slides out of the hatch's way: how far out,
+/// whether its player has it out, and what it has to do whatever that says (`gear_must`); its hatch asked for once off the ground, where it is asked twice.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Doors {
     hatch: (Way, f64),
     door: (Way, f64),
-    slid: Way,
+    hood: (Way, f64),
+    gear: (Way, bool),
+    must: Option<bool>,
     twice: Twice,
 }
+impl Default for Doors {
+    /// Stood on its gear, all else of it shut.
+    fn default() -> Doors {
+        let shut = Default::default();
+        Doors { hatch: shut, door: shut, hood: shut, gear: (Way { at: 1.0, speed: 0.0 }, true), must: Some(true), twice: Twice::default() }
+    }
+}
+/// Nearer the ground than this, m, its landing gear is out; and by this much sooner, s, than it would have to be, coming down on it.
+const NEAR: f64 = 1.0;
+const SOONER: f64 = 2.0;
+/// What its landing gear has to do whatever its player has it at (`over`: how high its belly is over the ground, m; `seconds`: how long it takes to come out): out while it stands, near the ground or
+/// coming down on it; in as it flies, its wings out; none: as it is had.
+pub fn gear_must(b: &Body, over: impl FnOnce() -> f64, seconds: f64) -> Option<bool> {
+    match (b.touching, b.flies) {
+        (true, _) => Some(true),
+        (_, true) => Some(false),
+        _ => (over() < NEAR.max(-b.v[1] * (seconds + SOONER))).then_some(true),
+    }
+}
 impl Doors {
-    /// So long on; its hatch, shutting, waits for one who stands in its way (`met`), as its housing would leave him over nothing; `aloft`: off the ground.
-    pub fn beat(&mut self, rooms: &Rooms, dt: f64, (met, aloft): (bool, bool)) {
+    /// So long on; its hatch, shutting, waits for one who stands in its way (`met`), as its housing would leave him over nothing; `aloft`: off the ground; what its landing gear has to do.
+    pub fn beat(&mut self, rooms: &Rooms, dt: f64, (met, aloft): (bool, bool), must: Option<bool>) {
+        self.must = must;
+        // (Come out by itself, it stays out till it is asked in.)
+        self.gear.1 |= must == Some(true);
         if !(met && self.hatch.1 < 0.5) {
-            let (open, (time, goes)) = (self.hatch.1 > 0.5, rooms.slide);
-            let [aside, out] = goes([open; 2], self.way_in());
-            (self.slid, self.hatch.0) = (way_on(self.slid, aside, dt, time), way_on(self.hatch.0, out, dt, rooms.doors[0].time));
+            let (time, goes) = rooms.gear;
+            let [down, out] = goes([self.gear_out(), self.hatch.1 > 0.5], self.way_in());
+            (self.gear.0, self.hatch.0) = (way_on(self.gear.0, down, dt, time), way_on(self.hatch.0, out, dt, rooms.doors[0].time));
         }
         self.door.0 = way_on(self.door.0, self.door.1, dt, rooms.doors[1].time);
+        if let Some(start) = &rooms.start {
+            self.hood.0 = way_on(self.hood.0, self.hood.1, dt, start.hood.time);
+        }
         self.twice = self.twice.beat(aloft, dt);
     }
-    /// Its hatch sent the other way: off the ground it opens only asked twice, and not at all with its wings out, that it slides out past.
+    fn gear_out(&self) -> bool {
+        self.must.unwrap_or(self.gear.1)
+    }
+    /// Its landing gear sent the other way, its hatch shut first for it to go in; where it has no choice, why.
+    pub fn gear(&mut self) -> Option<&'static str> {
+        match self.must {
+            Some(true) => Some("Near the ground: the landing gear stays out"),
+            Some(false) => Some("In flight mode: the landing gear stays in"),
+            None => {
+                self.gear.1 = !self.gear.1;
+                if !self.gear.1 {
+                    self.hatch.1 = 0.0;
+                }
+                None
+            }
+        }
+    }
+    /// How far out its landing gear is, and where it goes.
+    pub fn gear_goes(&self) -> [f64; 2] {
+        [self.gear.0.at, if self.gear_out() { 1.0 } else { 0.0 }]
+    }
+    /// Its hatch sent the other way: off the ground it opens only asked twice, its landing gear out first, and not at all with its wings out, that it slides out past.
     pub fn hatch(&mut self, aloft: bool, wings: f64) {
         if self.hatch.1 < 0.5 && wings > 0.0 {
             return;
@@ -79,16 +128,21 @@ impl Doors {
         (self.twice, goes) = self.twice.asked(self.hatch.1 < 0.5, aloft);
         if goes {
             self.hatch.1 = 1.0 - self.hatch.1;
+            self.gear.1 |= self.hatch.1 > 0.5;
         }
     }
     pub fn door(&mut self) {
         self.door.1 = 1.0 - self.door.1;
     }
+    /// The hood over what it is started by, sent the other way.
+    pub fn hood(&mut self) {
+        self.hood.1 = 1.0 - self.hood.1;
+    }
     /// Its hatch shut, whatever it was asked: before its wings come out.
     pub fn shuts(&mut self) {
         self.hatch.1 = 0.0;
     }
-    /// Its hatch in, for good: what slides before it may be on its way back still, that is in no wing's way.
+    /// Its hatch in, for good: its landing gear may be on its way still, that is in no wing's way.
     pub fn is_shut(&self) -> bool {
         self.hatch == Default::default()
     }
@@ -96,33 +150,37 @@ impl Doors {
     pub fn waits(&self) -> bool {
         self.twice.waits()
     }
-    /// How far open one of them is, its hatch with what slides before it, and where it goes.
+    /// How far open one of them is, and where it goes.
     pub fn goes(&self, part: ShipPart) -> [f64; 2] {
         match part {
-            ShipPart::Ramp => [0.5 * (self.slid.at + self.hatch.0.at), self.hatch.1],
+            ShipPart::Ramp => [self.hatch.0.at, self.hatch.1],
+            ShipPart::Hood => [self.hood.0.at, self.hood.1],
             _ => [self.door.0.at, self.door.1],
         }
     }
-    /// How far aside what slides before its hatch is, and how far open that is.
+    /// How far aside what slides before its hatch is, that goes with its landing gear, and how far open that is.
     pub fn way_in(&self) -> [f64; 2] {
-        [self.slid.at, self.hatch.0.at]
+        [self.gear.0.at, self.hatch.0.at]
     }
-    /// Its sliding part, its hatch and its door on their ways: how far, how fast.
+    /// Its landing gear, its hatch and its door on their ways: how far, how fast.
     pub fn ways(&self) -> [Way; 3] {
-        [self.slid, self.hatch.0, self.door.0]
+        [self.gear.0, self.hatch.0, self.door.0]
     }
     /// How far open its hatch is, and its door.
     pub fn open(&self) -> [f64; 2] {
         [self.hatch.0.at, self.door.0.at]
     }
-    /// What the use key would do to a part of it, as the key hints say it.
-    pub fn says(&self, craft: Craft, part: ShipPart) -> &'static str {
+    /// What the use key would do to a part of it, its engine on or off, as the key hints say it.
+    pub fn says(&self, craft: Craft, part: ShipPart, runs: bool) -> &'static str {
         let of = |k: usize, to: f64| craft.rooms().map_or("", |r| r.doors[k].says[usize::from(to > 0.0)]);
+        let start = craft.rooms().and_then(|r| r.start);
         match part {
             ShipPart::Ramp if self.waits() => "Confirm: open the hatch",
             ShipPart::Ramp => of(0, self.hatch.1),
             ShipPart::Door => of(1, self.door.1),
             ShipPart::Place(k) => craft.seats().get(k).map_or("", |p| p.name),
+            ShipPart::Hood => start.map_or("", |s| s.hood.says[usize::from(self.hood.1 > 0.0)]),
+            ShipPart::Starter => start.map_or("", |s| s.says[usize::from(runs)]),
         }
     }
     /// The boxes of its hatch and of its door's leaves as they are now.
@@ -131,7 +189,7 @@ impl Doors {
     }
     /// The boxes of what slides before its hatch.
     pub fn slides<'a>(&self, s: &'a HullSolid) -> &'a Spread<Box> {
-        &s.slides[stage(self.slid.at, SLIDES)]
+        &s.slides[stage(self.gear.0.at, SLIDES)]
     }
 }
 /// The floors one walks on in it, its hatch's way in as far out as it is, the last of them, into `out`.
@@ -200,13 +258,17 @@ pub fn room_seen(doors: &Doors, stands: &Stands, lit: &Lit, eye: V3) -> Option<I
 /// What of it is in the middle of the view: an eye on the chart looking along a way (a unit long), within `reach` m, nothing of it before that; and how far off.
 pub fn looked(s: &HullSolid, doors: &Doors, stands: &Stands, (eye, way): (V3, V3), reach: f64) -> Option<(ShipPart, f64)> {
     let (from, to, boxes) = (stands.own(eye), stands.own_way(way), doors.boxes(s));
+    let hood = doors.goes(ShipPart::Hood)[0];
     let mut best: Option<(ShipPart, f64)> = None;
     let inside = within(doors, stands, eye);
     let used = (stands.rooms()?.used)(doors.way_in()).map(|[lo, hi]| Spot { lo, hi });
     let doors = [ShipPart::Ramp, ShipPart::Door].into_iter().zip(used).enumerate().map(|(k, (part, spot))| (part, spot, k));
+    let panels = [ShipPart::Ramp, ShipPart::Door].into_iter().zip((stands.rooms()?.panels)()).map(|(part, [lo, hi])| (part, Spot { lo, hi }, 2));
     let seats = stands.craft.seats().iter().enumerate().map(|(k, p)| (ShipPart::Place(k), p.spot, 2));
+    let start = stands.rooms()?.start.map(|s| (s.used)(hood)).unwrap_or_default();
+    let start = [ShipPart::Hood, ShipPart::Starter].into_iter().zip(start).filter_map(|(part, b)| b.map(|[lo, hi]| (part, Spot { lo, hi }, 2)));
     // (What is in its rooms, only from in them: landed, its windshield is as high as one's eyes.)
-    for (part, spot, k) in doors.chain(seats).filter(|l| inside || l.0 == ShipPart::Ramp) {
+    for (part, spot, k) in doors.chain(panels).chain(seats).chain(start).filter(|l| inside || l.0 == ShipPart::Ramp) {
         // (Not from within it: in the way in, what is looked at is elsewhere. A door's own leaves are not in its way, nor a seat's own back in its.)
         let Some([at, _]) = through(from, to, &spot).filter(|h| h[0] > 0.0 && h[0] * length(to) <= reach) else { continue };
         let clear = |b: &[Box]| clear_in(&s.cells, b, from, to, at + 0.05, 0.0) >= at - 0.05;

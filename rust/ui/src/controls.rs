@@ -65,7 +65,7 @@ pub const FOOT: [&str; 8] = ["Forward", "Back", "Left", "Right", "Sprint (held)"
 pub const AXES: [&str; 8] = ["Forward / back", "Left / right", "Up / down", "Yaw (nose left / right)", "Pitch (nose down / up)", "Roll (left / right)", "Turn the view left / right", "Turn the view down / up"];
 /// Each pair's two ways, as they are said: the minus, the plus.
 pub const WAYS: [[&str; 2]; 8] = [["Back", "Forward"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"], ["Down", "Up"], ["Left", "Right"], ["Left", "Right"], ["Down", "Up"]];
-pub const BUTTONS: [&str; 27] = [
+pub const BUTTONS: [&str; 28] = [
     "Engine on / off",
     "Hover / flight mode",
     "Throttle reverse",
@@ -93,7 +93,11 @@ pub const BUTTONS: [&str; 27] = [
     "Reference Body: farther",
     "Precision mode, on / off",
     "Night vision, on / off",
+    "Landing gear in / out",
 ];
+
+/// Those of the ship itself, that are told with its first ones.
+pub const IN_FLIGHT: [usize; 4] = [sim::binds::GEAR, sim::binds::ORBIT, sim::binds::AVOIDS, sim::binds::PRECISION];
 
 /// The rows of the list, in the order it shows them.
 pub fn rows(c: &Controls) -> Vec<Row> {
@@ -112,10 +116,10 @@ pub fn rows(c: &Controls) -> Vec<Row> {
     }
     // (Reverse only once a throttle has its full range, as today's.)
     let full = c.binds.axes[0].iter().any(|b| matches!(b, AxisBind::Axis(_, t) if t.full));
-    let order = (0..sim::binds::DISPLAYS).chain([sim::binds::ORBIT, sim::binds::AVOIDS, sim::binds::PRECISION]).chain(sim::binds::DISPLAYS..sim::binds::ORBIT).chain([sim::binds::ZOOM_IN, sim::binds::ZOOM_OUT, sim::binds::DISPLAY_BACK, sim::binds::TAB_LEFT, sim::binds::TAB_RIGHT, sim::binds::ON_LAND, sim::binds::NIGHT_VISION]);
+    let order = (0..sim::binds::DISPLAYS).chain(IN_FLIGHT).chain(sim::binds::DISPLAYS..sim::binds::ORBIT).chain([sim::binds::ZOOM_IN, sim::binds::ZOOM_OUT, sim::binds::DISPLAY_BACK, sim::binds::TAB_LEFT, sim::binds::TAB_RIGHT, sim::binds::ON_LAND, sim::binds::NIGHT_VISION]);
     for (button, name) in order.map(|b| (b, BUTTONS[b])).filter(|(b, _)| *b != sim::binds::REVERSE || full) {
         let n = c.binds.buttons[button].len().max(1);
-        let group = if button < sim::binds::DISPLAYS || [sim::binds::ORBIT, sim::binds::AVOIDS, sim::binds::PRECISION].contains(&button) { "In the jumper" } else { "The jumper's displays" };
+        let group = if button < sim::binds::DISPLAYS || IN_FLIGHT.contains(&button) { "In the jumper" } else { "The jumper's displays" };
         rows.push(Row { group, name, slots: (0..n + 1).map(|index| Slot::Button { button, index }).collect(), axis: None });
     }
     rows

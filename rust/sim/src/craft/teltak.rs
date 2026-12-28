@@ -3,15 +3,15 @@
 use std::sync::LazyLock;
 
 use forms::jumper::V3;
-use forms::teltak::bulkhead::AT;
-use forms::teltak::lit;
-use forms::teltak::moves::{DOOR, HATCH, SLIDE, WINGS, goes};
+use forms::teltak::bulkhead::{AT, LEAVES};
+use forms::teltak::{hood, lit, panel};
+use forms::teltak::moves::{DOOR, GEAR, HATCH, HOOD, WINGS, goes};
 use forms::teltak::room::{AFT, FLOOR, UP};
 use forms::teltak::shape::{GROUND, SCALE, placed};
 use forms::teltak::solid::{floor_in, room_at, sill, solid_of, used};
 
 use super::plan::{Group, Lamp, Mark, Tint, Way};
-use super::{Door, FromOutside, Hud, Little, Plan, Rooms, Shape, Spec, eight};
+use super::{Door, FromOutside, Hud, Little, Plan, Rooms, Shape, Spec, Start, eight};
 use crate::aboard::Spot;
 use crate::aboard::groups::{Lit, Night};
 use crate::airs::{Airs, Hole, Room};
@@ -95,8 +95,8 @@ pub static SPEC: Spec = Spec {
     little: Little {
         lit: lit::lit,
         posed: || {
-            Box::new(|hatch, wings, to| {
-                to[..lit::PARTS].copy_from_slice(&lit::posed(hatch, wings));
+            Box::new(|ways, to| {
+                to[..lit::PARTS].copy_from_slice(&lit::posed(ways));
                 lit::PARTS
             })
         },
@@ -122,10 +122,13 @@ pub static SPEC: Spec = Spec {
         room: room_at,
         sill,
         used,
+        panels: panel::spots,
         seen,
         doors: [Door { name: "hatch", time: HATCH, says: ["Open the hatch", "Shut the hatch"] }, Door { name: "hold door", time: DOOR, says: ["Open the door", "Shut the door"] }],
-        slide: (SLIDE, goes),
+        gear: (GEAR, goes),
         lamps: 1.0,
+        // (The owner, 2026-12-28: "power up will be possible by opening it and clicking it".)
+        start: Some(Start { hood: Door { name: "hood", time: HOOD, says: ["Open the hood", "Shut the hood"] }, name: "green ball", says: ["Power up", "Power down"], used: hood::used }),
     }),
 };
 /// Its floor's height; a place along its model, in m (`forms::teltak::shape::placed`).
@@ -133,7 +136,7 @@ const DECK: f64 = SCALE * (FLOOR + 3.3);
 const fn along(z: f64) -> f64 {
     SCALE * (z + 1.15)
 }
-/// A lamp of its rooms, as `draw/shaders/teltak_room.wgsl` has them (`LAMPS_`), for the map: where it is, as bright, so wide.
+/// A lamp of its rooms, where `draw/shaders/teltak_room.wgsl` has it (`LAMPS_`), for the map: as bright as lets that be read (its rooms are dimmer), so wide.
 const fn lamp(x: f64, y: f64, z: f64, bright: f64, soft: f64) -> Lamp {
     Lamp { at: [x, y - DECK, z], bright: 0.42 * bright, soft, falls: 1.0 }
 }
@@ -142,21 +145,21 @@ const PLAN: Plan = Plan {
     groups: &[
         Group {
             name: "Cockpit",
-            says: "Overhead, behind the seats.",
+            says: "Overhead, behind the seats and over the console.",
             mark: Mark::Overhead,
             night: Night::Goes,
             tint: Tint::Plain,
-            lamps: &[lamp(0.0, 4.39, 7.13, 8.7, 0.5)],
-            glows: &[[0.0, 7.13, 0.42, 0.22]],
+            lamps: &[lamp(0.0, 4.39, 7.13, 8.7, 0.5), lamp(0.0, 4.92, 5.19, 2.0, 0.3)],
+            glows: &[[0.0, 7.13, 0.42, 0.22], [0.0, 5.19, 0.12, 0.12]],
         },
         Group {
             name: "Console",
-            says: "The red balls and the strip under the glass.",
+            says: "The balls, the strip under the glass, the walls\u{2019} glow.",
             mark: Mark::Desk,
             night: Night::Lowers,
             tint: Tint::Red,
-            lamps: &[lamp(0.0, 2.63, 8.9, 1.6, 0.5), lamp(0.4, 3.149, 9.5, 0.6, 0.2), lamp(-0.4, 3.149, 9.5, 0.6, 0.2)],
-            glows: &[[0.0, 9.72, 0.85, 0.05], [0.61, along(6.32), 0.1, 0.1], [-0.61, along(6.32), 0.1, 0.1]],
+            lamps: &[lamp(0.0, 2.63, 8.9, 1.6, 0.5), lamp(0.4, 3.135, 9.885, 0.6, 0.2), lamp(-0.4, 3.135, 9.885, 0.6, 0.2)],
+            glows: &[[0.0, 9.885, 0.85, 0.05], [0.61, along(6.32), 0.1, 0.1], [-0.61, along(6.32), 0.1, 0.1]],
         },
         Group {
             name: "Pod room",
@@ -169,11 +172,11 @@ const PLAN: Plan = Plan {
         },
         Group {
             name: "Pods",
-            says: "The blue light on the four pods.",
+            says: "The light in the four pods.",
             mark: Mark::Pod,
             night: Night::Stays,
-            tint: Tint::Blue,
-            lamps: &[lamp(PODS[0], 3.9, 0.95, 0.9, 0.3), lamp(PODS[1], 3.9, 0.95, 0.9, 0.3), lamp(PODS[2], 3.9, 0.95, 0.9, 0.3), lamp(PODS[3], 3.9, 0.95, 0.9, 0.3)],
+            tint: Tint::Cool,
+            lamps: &[lamp(PODS[0], 3.9, 0.641, 0.9, 0.3), lamp(PODS[1], 3.9, 0.641, 0.9, 0.3), lamp(PODS[2], 3.9, 0.641, 0.9, 0.3), lamp(PODS[3], 3.9, 0.641, 0.9, 0.3)],
             glows: &[[PODS[0], 0.75, 0.16, 0.16], [PODS[1], 0.75, 0.16, 0.16], [PODS[2], 0.75, 0.16, 0.16], [PODS[3], 0.75, 0.16, 0.16]],
         },
         Group {
@@ -203,7 +206,7 @@ const PLAN: Plan = Plan {
             shut: ([-3.0, 1.0, along(1.08)], [0.4, 1.05]),
             open: ([-3.0, 1.0, along(1.08)], [0.4, 1.05]),
         },
-        Way { name: "Hold door", says: "Between the pod room and the hold.", mark: Mark::Door, shut: ([0.0, 1.0, along(AT)], [0.6, 0.18]), open: ([0.0, 1.0, along(AT)], [0.6, 0.18]) },
+        Way { name: "Hold door", says: "Between the pod room and the hold.", mark: Mark::Door, shut: ([0.0, 1.0, along(LEAVES)], [0.6, 0.18]), open: ([0.0, 1.0, along(LEAVES)], [0.6, 0.18]) },
     ],
     floor: DECK,
     cut: 1.72,
@@ -251,7 +254,7 @@ fn seen([hatch, door]: [f64; 2], lit: &Lit, [x, y, z]: V3) -> Option<InCabin> {
     let share = across * s(fl - 0.3, fl + 0.2, y) * s(top + 0.3, top, y) * s(aft, aft + 0.4, z) * s(10.0, 9.5, z);
     // (Its openings are small: with the jumper's shares its rooms were seen near black by day.)
     let out = 0.02 + 0.04 * hatch;
-    let hold = z < along(AT);
+    let hold = z < along(LEAVES);
     let day = if hold { 0.012 + 0.3 * door * out } else { out.max(0.08 * s(2.95, 5.9, z)) };
     // (By its windshield, as the jumper's: the eye is used to the day outside.)
     let opens = share * (1.0 + (CABIN.flown - 1.0) * s(2.95, 5.9, z));

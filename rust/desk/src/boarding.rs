@@ -47,11 +47,14 @@ pub trait Inside: Send {
     fn beat(&mut self, b: &Body, who: &Who, ground: &mut dyn FnMut(f64, f64) -> f64, dt: f64);
     /// How far its hatch and its door are on their way, 0 to 1, each with where it goes.
     fn goes(&self) -> [[f64; 2]; 2];
+    fn hood_goes(&self) -> [f64; 2] {
+        [0.0; 2]
+    }
     /// What of it is heard: how fast its ramp goes, how far down it is; its lamps asked for lit, overhead aft and fore, at its sides, its dashboard's.
     fn sounds(&self) -> (Way, [bool; 4]) {
         Default::default()
     }
-    /// More of it: what slides aside before its hatch comes out, its other door.
+    /// More of it: its landing gear, with what slides aside with it; its other door.
     fn others_heard(&self) -> [Way; 2] {
         Default::default()
     }
@@ -65,10 +68,17 @@ pub trait Inside: Send {
     /// Its hatch asked the other way: open off the ground, only the second time (`waits` after the first); its door.
     fn ramp(&mut self, b: &Body);
     fn door(&mut self);
+    /// The hood over what it is started by, where it has one, sent the other way.
+    fn hood(&mut self) {}
+    /// Its landing gear, where it has one that goes in: sent the other way, or `warns` of why not; how far out it is and where it goes.
+    fn gear(&mut self) {}
+    fn gear_goes(&self) -> Option<[f64; 2]> {
+        None
+    }
     fn waits(&self) -> bool;
     /// What it says meanwhile: in the air, where there is none, and what asking again does.
     fn confirms(&self) -> [&'static str; 3];
-    /// What keeps its hatch from opening, just asked for it.
+    /// What keeps its hatch from opening, or its landing gear where it is, just asked for it.
     fn warns(&self) -> Option<&'static str> {
         None
     }
@@ -123,6 +133,12 @@ impl ShipMet<'_> {
     pub fn room(&self, from: [f64; 3], way: [f64; 3], far: f64) -> f64 {
         self.inside.room(&self.ground.parked, from, way, far)
     }
+}
+/// What the use key asks that is not the ship's inside's own to do: to sit in one of its places (its number); its engine started, or stopped.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Asks {
+    Sits(usize),
+    Starts,
 }
 pub struct Boarding {
     pub inside: Box<dyn Inside>,
@@ -214,10 +230,12 @@ impl Boarding {
     pub fn to_use(&self, looks: Looks) -> Option<Entry> {
         self.looked(looks, REACH).map(|(part, off)| Entry { event: Event::Ship(part), says: Some(self.says(part)), off: Some(off) })
     }
-    /// A part of it used: a place is sat in (its number); the hatch or the door is sent the other way.
-    pub fn uses(&mut self, part: ShipPart, b: &Body) -> Option<usize> {
+    /// A part of it used: what is left to do of it (`Asks`), else the hatch, the door or the hood sent the other way.
+    pub fn uses(&mut self, part: ShipPart, b: &Body) -> Option<Asks> {
         match part {
-            ShipPart::Place(k) => return Some(k),
+            ShipPart::Place(k) => return Some(Asks::Sits(k)),
+            ShipPart::Starter => return Some(Asks::Starts),
+            ShipPart::Hood => self.hood(),
             ShipPart::Ramp => self.ramp(b),
             ShipPart::Door => self.door(),
         }
@@ -228,8 +246,37 @@ impl Boarding {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sim::aboard::groups::{GROUPS, Held};
     use sim::craft::ALL;
 
+    /// A ship with rooms of its own is dark until it is powered, from its pilot's seat or by its engine started; its lamps come up with that and go out some seconds after it (the owner,
+    /// 2026-12-28); its hood lets the green ball's light out.
+    #[test]
+    fn rooms_are_lit_by_their_ship_s_power_alone() {
+        for craft in ALL.into_iter().filter(|c| c.rooms().is_some()) {
+            let (mut g, mut b) = (Boarding::from(craft), Body::parked_as(craft, [0.0, 10.0, 0.0], 0.0));
+            let on = |g: &mut Boarding, b: &Body, flies: bool, s: f64| (0..(s * 120.0) as usize).for_each(|_| g.beat(b, &Who { flies, ..Who::NOBODY }, &mut |_, _| 0.0, 1.0 / 120.0));
+            let all = |l: f64| [l; GROUPS];
+            on(&mut g, &b, false, 1.0);
+            assert_eq!(g.lamps(), [all(0.0); 2], "nobody in it");
+            on(&mut g, &b, true, 0.5);
+            let [now, soon] = g.lamps();
+            assert!(now[0] > 0.0 && now[0] < soon[0], "on their way up");
+            on(&mut g, &b, true, 2.0);
+            assert_eq!(g.lamps(), [soon; 2], "its pilot sat");
+            on(&mut g, &b, false, 7.0);
+            assert_eq!(g.lamps(), [all(0.0); 2], "left");
+            b.on = true;
+            on(&mut g, &b, false, 9.0);
+            assert_eq!((g.lamps(), g.look(&b).hood), ([soon; 2], 0.0), "its engine on, its hood shut");
+            let off = Who { flies: true, set: Set { power: Held::Off, ..Set::FIRST }, ..Who::NOBODY };
+            (0..240).for_each(|_| g.beat(&b, &off, &mut |_, _| 0.0, 1.0 / 120.0));
+            assert_eq!(g.lamps(), [all(0.0); 2], "held off by its player");
+            g.hood();
+            on(&mut g, &b, false, 2.0);
+            assert_eq!(g.look(&b).hood, 1.0, "its hood open");
+        }
+    }
     /// Every ship's hatch, off the ground, opens only as it is asked for twice within four seconds, warned of meanwhile; it shuts at once, and on the ground opens at once (the owner,
     /// 2026-12-25).
     #[test]
@@ -297,5 +344,55 @@ mod tests {
         assert!(!g.clears_pods());
         on(&mut g, &b, 6.0);
         assert!(g.clears_pods());
+    }
+    /// The Tel'tak's landing gear: out as it stands, whatever is asked; hovering, where its player has it, its hatch opening once it is out and shut before it goes in; in as it flies, out again by
+    /// itself as it hovers after; out by itself near the ground, or coming down on it. The jumper has none.
+    #[test]
+    fn its_landing_gear_is_out_where_it_has_to_be() {
+        let stood = Body::parked_as(Craft::Teltak, [0.0, 10.0, 0.0], 0.0);
+        let (mut g, mut b) = (Boarding::from(Craft::Teltak), stood);
+        // (The ground 40 m under it, or so high.)
+        let on = |g: &mut Boarding, b: &Body, ground: f64, s: f64| (0..(s * 120.0) as usize).for_each(|_| g.beat(b, &Who::NOBODY, &mut |_, _| ground, 1.0 / 120.0));
+        let lowest = stood.height_over(&|_, _| 0.0);
+        let at = |g: &Boarding| g.gear_goes().expect("it has one");
+        assert_eq!(at(&g), [1.0, 1.0]);
+        g.gear();
+        on(&mut g, &b, lowest, 1.0);
+        assert!(at(&g) == [1.0, 1.0] && g.warns().is_some(), "it stands on it");
+        b.touching = false;
+        on(&mut g, &b, lowest - 40.0, 5.0);
+        assert!(at(&g) == [1.0, 1.0] && g.warns().is_none(), "taken off");
+        g.gear();
+        on(&mut g, &b, lowest - 40.0, 3.0);
+        assert_eq!((at(&g), g.look(&b).gear), ([0.0, 0.0], 0.0), "asked in");
+        (0..2).for_each(|_| g.ramp(&b));
+        on(&mut g, &b, lowest - 40.0, 1.0);
+        assert!(at(&g)[1] == 1.0 && g.goes()[0] == [0.0, 1.0], "its hatch asked for: that first");
+        on(&mut g, &b, lowest - 40.0, 6.0);
+        assert_eq!(g.goes()[0], [1.0, 1.0]);
+        g.gear();
+        on(&mut g, &b, lowest - 40.0, 1.0);
+        assert!(at(&g)[0] == 1.0 && g.goes()[0][0] < 1.0, "asked in: its hatch first");
+        on(&mut g, &b, lowest - 40.0, 6.0);
+        assert_eq!((at(&g)[0], g.goes()[0][0]), (0.0, 0.0));
+        on(&mut g, &b, lowest - 0.5, 0.1);
+        assert_eq!(at(&g)[1], 1.0, "near the ground");
+        on(&mut g, &b, lowest - 40.0, 4.0);
+        assert_eq!(at(&g), [1.0, 1.0], "and it stays out");
+        g.gear();
+        on(&mut g, &b, lowest - 40.0, 3.0);
+        b.v[1] = -5.0;
+        on(&mut g, &b, lowest - 40.0, 0.1);
+        assert_eq!(at(&g)[1], 0.0, "coming down from high");
+        on(&mut g, &b, lowest - 15.0, 0.1);
+        assert_eq!(at(&g)[1], 1.0, "coming down on it");
+        (b.v[1], b.flies) = (0.0, true);
+        on(&mut g, &b, lowest - 40.0, 3.0);
+        g.gear();
+        assert!(at(&g) == [0.0, 0.0] && g.warns().is_some(), "in flight");
+        b.flies = false;
+        on(&mut g, &b, lowest - 40.0, 3.0);
+        assert_eq!(at(&g), [1.0, 1.0], "hovering again");
+        assert!(Boarding::from(Craft::Jumper).gear_goes().is_none());
     }
 }

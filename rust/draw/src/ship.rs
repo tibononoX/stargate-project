@@ -141,7 +141,7 @@ impl crate::scene::Scene {
         let parked = self.ship.parked;
         self.ship_block(device);
         let sun = device.create_texture(&picture("the jumper's sun", [SUN_PX; 2], crate::shade::FORMAT, 1, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING));
-        let first = !self.data.pictures.contains_key(GLYPHS);
+        let first = self.ship_glyphs().is_none();
         if first {
             self.data.pictures.insert(GLYPHS.into(), given.glyphs.clone());
         }
@@ -151,9 +151,9 @@ impl crate::scene::Scene {
         self.ship.sun = Some(sun);
         if first || !parked { self.regroup(device) } else { Ok(()) }
     }
-    /// The glyphs' picture, where a ship has been given.
+    /// The glyphs' picture, where a ship has been given. (Not the blank one a scene begins with, `Given::empty`: taken for it, no ship had its signs.)
     pub fn ship_glyphs(&self) -> Option<wgpu::TextureView> {
-        self.data.pictures.get(GLYPHS).cloned()
+        self.data.pictures.get(GLYPHS).filter(|v| [v.texture().width(), v.texture().height()] == GLYPHS_PX).cloned()
     }
     /// Whether its meshes are.
     pub fn ship_has(&self) -> bool {

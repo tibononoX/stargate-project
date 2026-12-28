@@ -4,9 +4,9 @@
 //! taken off by its cross), then what adds one; the jumper's displays the same. Each part folds, shut at first. What a setting does is told in the box at the top right
 //! (`look::tell`); the devices are in the box under it (`menu`). Each says if it changed anything.
 use egui::{Sense, Stroke, Ui, pos2, vec2};
-use sim::binds::{AVOIDS, AxisBind, DISPLAY_BACK, DISPLAYS, NIGHT_VISION, ON_LAND, ORBIT, PRECISION, Source, TAB_LEFT, TAB_RIGHT, VIEW, ZOOM_IN, ZOOM_OUT, stick_ask};
+use sim::binds::{AxisBind, DISPLAY_BACK, DISPLAYS, NIGHT_VISION, ON_LAND, ORBIT, Source, TAB_LEFT, TAB_RIGHT, VIEW, ZOOM_IN, ZOOM_OUT, stick_ask};
 
-use crate::controls::{self, AXES, BUTTONS, Bound, Controls, FOOT, OWN, Slot, WAYS};
+use crate::controls::{self, AXES, BUTTONS, Bound, Controls, FOOT, IN_FLIGHT, OWN, Slot, WAYS};
 use crate::look::{self, AMBER, CYAN, LINE, SECOND, TEXT, UNIT};
 use crate::pages::{NAME, bar, choices, row_lit};
 use crate::pick::{Open, Pick};
@@ -346,7 +346,7 @@ fn button_bound(c: &Controls, button: usize) -> Vec<Bound> {
 fn flight(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
     // (Its reverse only once a throttle has its full range one way, as today's.)
     let full = c.binds.axes[0].iter().any(|b| matches!(b, AxisBind::Axis(_, t) if t.full));
-    let buttons: Vec<usize> = (0..DISPLAYS).filter(|b| *b != sim::binds::REVERSE || full).chain([ORBIT, AVOIDS, PRECISION]).collect();
+    let buttons: Vec<usize> = (0..DISPLAYS).filter(|b| *b != sim::binds::REVERSE || full).chain(IN_FLIGHT).collect();
     let any = FLIGHT.iter().any(|(n, _)| seek.hit(n, &[])) || (0..VIEW).any(|a| seek.hit(AXES[a], &axis_bound(c, a))) || buttons.iter().any(|b| seek.hit(BUTTONS[*b], &button_bound(c, *b)));
     if !part(ui, pick, seek, 3, "Flight", any) {
         return false;
@@ -367,7 +367,7 @@ fn flight(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool {
     if !seek.on() && look::button(ui, "Reset flight", true, false).clicked() {
         let d = Controls::default().binds;
         c.binds.buttons[..DISPLAYS].clone_from_slice(&d.buttons[..DISPLAYS]);
-        [ORBIT, AVOIDS, PRECISION].iter().for_each(|b| c.binds.buttons[*b].clone_from(&d.buttons[*b]));
+        IN_FLIGHT.iter().for_each(|b| c.binds.buttons[*b].clone_from(&d.buttons[*b]));
         c.binds.axes[..VIEW].clone_from_slice(&d.axes[..VIEW]);
         (c.binds.ramp, c.binds.mouse, c.binds.recenter) = (d.ramp, d.mouse, d.recenter);
         (pick.open, pick.slot, changed) = (None, None, true);
@@ -397,7 +397,7 @@ fn displays(ui: &mut Ui, c: &mut Controls, pick: &mut Pick, seek: &Seek) -> bool
 }
 
 /// What each of the jumper's buttons does (today's), then its displays'.
-const BUTTON_HELP: [&str; 27] = [
+const BUTTON_HELP: [&str; 28] = [
     "In either pilot's seat: its engine on, or off; the rest of it stays powered. Off in the air, it falls as it was going until it is on again; off in space, it keeps the speed it had and drifts on, round the planet, the moon or the sun that holds it. On again, it is in the mode it had, hover or flight; in hover if it came to rest on the ground.",
     "In either pilot's seat, its engine on: hover, its pods in, its speeds low near the ground; or flight, its pods out, on ahead at its least speed by itself, faster with its throttle: up to 500 m/s low over the land, more the higher it climbs. In space, out of flight it goes to orbit: its pods in, it keeps the speed it had, and its ways push it gently, to fine-tune its path.",
     "A throttle with its full range one way (tune it, Full range): ahead, or back, each press, in hover. Bind a key, a button or an axis (pressed from half its way on): none by default.",
@@ -425,6 +425,7 @@ const BUTTON_HELP: [&str; 27] = [
     "The same, seen from farther, a step each press.",
     "In either pilot's seat, in space mode: the throttle gentler, or as it was. On, the jumper gains and loses speed a little at a time, the less the throttle is open the finer, to come to an orbit as you mean it; the HUD then says PRECISION in place of SPACE. It is off again once you leave space.",
     "In either pilot's seat, its HUD on: in the dark, the edges of hills and woods drawn over the land, in the ship's own colours. Nothing of it shows by day or in space. It stays as you leave it; Where to go has it too, under the gear.",
+    "In either pilot's seat of the Tel'tak, hovering: its landing gear in, or out, its skids and the panels of both its sides together, whatever its wings do. It is in in flight mode, and comes out by itself near the ground. Its hatch opens only once the gear is out, and is shut before the gear goes in.",
 ];
 
 fn named(p: &Option<sim::binds::Press>) -> String {

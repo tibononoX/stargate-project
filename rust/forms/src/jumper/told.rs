@@ -74,7 +74,7 @@ struct World {
 /// its ramp's inner side (`u_lid`, before the ramp is turned), worked out once.
 pub struct Room {
     table: Table,
-    sun: Option<[f64; 9]>,
+    sun: Option<[f64; 10]>,
     world: Option<World>,
     ways: Ways,
     lid: [V3; 6],
@@ -154,7 +154,7 @@ impl Room {
             self.pass(pass, Part::Weapon(k), sink);
         }
         for (k, m) in ship.moved.iter().enumerate() {
-            self.tell("u_place", &matrix(&place_of(m.what, [look.pods, look.slid, look.door, look.weapons])));
+            self.tell("u_place", &matrix(&place_of(m.what, [look.pods, look.gear, look.door, look.weapons, look.hood])));
             self.pass(pass, Part::Moved(k), sink);
         }
         self.tell("u_place", &here);
@@ -169,7 +169,7 @@ impl Room {
         let way = [own[0] / l, own[1] / l, own[2] / l];
         // (Its picture from the sun by its way rounded, the same till that moves.)
         let steady = steady_way(way);
-        let key = [made as f64, steady[0], steady[1], steady[2], look.turn, look.pods, look.door, look.weapons, look.slid];
+        let key = [made as f64, steady[0], steady[1], steady[2], look.turn, look.pods, look.door, look.weapons, look.gear, look.hood];
         // (The same as the last time while its picture from the sun is: `sun_view` makes a surface, which asks for memory.)
         let light = match self.world {
             Some(w) if self.sun.map(|k| k.map(f64::to_bits)) == Some(key.map(f64::to_bits)) => w.light,
@@ -221,7 +221,8 @@ impl Room {
         // (Its cockpit's, its console's, then all the others', as `draw/shaders/teltak_room.wgsl` has them.)
         let [fore, aft] = look.power;
         let [a, b, c, d, e, f] = look.groups.unwrap_or([fore, look.panels.map_or(fore, |p| p[1]), aft, aft, aft, aft]);
-        self.f64s("u_groups", &[a, b, c, d, e, f, 0.0, 0.0]);
+        // (And how far its console's hood is open.)
+        self.f64s("u_groups", &[a, b, c, d, e, f, look.hood, 0.0]);
         self.f64s("u_dials", &look.dials.unwrap_or([1.0; 3]).map(dial_turn));
         self.f64s("u_door", &[look.door]);
         self.f64s("u_head", &[look.head]);

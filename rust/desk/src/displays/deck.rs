@@ -60,8 +60,10 @@ pub struct Now {
     pub head: bool,
     pub aloft: bool,
     pub doors: [Door; 2],
-    /// Why its hatch does not open, if it was asked to and does not.
+    /// Why its hatch does not open, or its landing gear stays where it is, if it was asked to and does not.
     pub warns: Option<&'static str>,
+    /// Its landing gear, where it goes in: how far out it is and where it goes.
+    pub gear: Option<[f64; 2]>,
     /// Where one sits in it: to port, along it.
     pub you: [f64; 2],
 }
@@ -531,6 +533,7 @@ pub(super) fn now_of(craft: sim::craft::Craft) -> Now {
         aloft: false,
         doors: [Door::default(), Door { at: 1.0, to: true, waits: false }],
         warns: None,
+        gear: None,
         you: [-0.6, 1.9],
     }
 }

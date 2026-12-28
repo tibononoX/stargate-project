@@ -148,6 +148,12 @@ fn ship(f: &Flown, craft: Craft) -> Vec<State> {
     let ways = if craft.rooms().is_some() { ["shut", "shutting", "opening", "open"] } else { ["up", "going up", "going down", "down"] };
     let engine = if b.on { "on" } else { "off" };
     let mut all = vec![(named(craft, ShipPart::Ramp), going(ramp, ways)), (named(craft, ShipPart::Door), going(door, ["shut", "shutting", "opening", "open"])), (format!("{own}engine"), engine.into())];
+    if craft.rooms().is_some_and(|r| r.start.is_some()) {
+        all.push((named(craft, ShipPart::Hood), going(boarding.hood_goes(), ["shut", "shutting", "opening", "open"])));
+    }
+    if let Some(gear) = boarding.gear_goes() {
+        all.push((format!("{own}landing gear"), going(gear, ["in", "going in", "coming out", "out"])));
+    }
     all.push((format!("{own}air"), boarding.airs_said()));
     if b.on {
         let its = if craft == ALL[0] { "its ".into() } else { own };
@@ -202,6 +208,9 @@ pub fn named(craft: Craft, part: ShipPart) -> String {
         ShipPart::Ramp => door(0),
         ShipPart::Door => door(1),
         ShipPart::Place(k) => seat(craft, k),
+        ShipPart::Hood | ShipPart::Starter => {
+            whose(craft) + craft.rooms().and_then(|r| r.start).map_or("hood", |s| if part == ShipPart::Hood { s.hood.name } else { s.name })
+        }
     }
 }
 /// What the key does to a part of the ship at hand within reach.

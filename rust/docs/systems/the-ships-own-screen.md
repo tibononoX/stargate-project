@@ -14,9 +14,9 @@ SHIP, a page of a ship's displays: what its player sets of the ship itself (its 
 - `desk/src/displays/deck/map.rs`, `desk/src/displays/deck/parts.rs`: the map, its marks; what of the ship's model it is drawn of
 - `draw/src/cutaway.rs`, `draw/shaders/cutaway.wgsl`, `draw/shaders/pass/cut_corners.wgsl`, `draw/shaders/pass/cut_hull.wgsl`, `draw/shaders/pass/cut_room.wgsl`, `draw/shaders/pass/cut_show.wgsl`: the ship drawn from above, by its own meshes on the card
 
-**Door**: `sim::craft::plan::{Plan, Group, Way, Lamp}`, a ship's own (`Spec::plan`); `Displays::{on_deck, deck_there}`, `deck::{Deck, Now, Ask, Row}`; `Scene::{cutaway_sized, cutaway_told}`, `cutaway::{Block, Drawn, What}`.
+**Door**: `sim::craft::plan::{Plan, Group, Way, Lamp}`, a ship's own (`Spec::plan`); `Displays::{on_deck, deck_there}`, `deck::{Deck, Now, Ask, Row}` (`Now::gear`: how far out its landing gear is, where it goes in; not shown yet); `Scene::{cutaway_sized, cutaway_told}`, `cutaway::{Block, Drawn, What}`.
 
-Door sum: `e3a4fb44`
+Door sum: `b59c74b1`
 
 ## In and out
 

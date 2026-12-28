@@ -43,7 +43,9 @@ fn all(f: &Flown) -> Vec<(String, Thing)> {
 }
 /// All one uses of a ship.
 pub(super) fn parts(craft: Craft) -> impl Iterator<Item = ShipPart> {
-    [ShipPart::Ramp, ShipPart::Door].into_iter().chain((0..craft.seats().len()).map(ShipPart::Place))
+    let start = craft.rooms().is_some_and(|r| r.start.is_some());
+    let start = [ShipPart::Hood, ShipPart::Starter].into_iter().filter(move |_| start);
+    [ShipPart::Ramp, ShipPart::Door].into_iter().chain((0..craft.seats().len()).map(ShipPart::Place)).chain(start)
 }
 /// The one so named: the name whole, else the one that begins with it, else the one that has it.
 pub fn named_thing(f: &Flown, what: &str) -> Result<Thing, String> {

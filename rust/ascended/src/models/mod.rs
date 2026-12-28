@@ -17,14 +17,15 @@ pub enum Model {
     Woman,
     Thing,
 }
-/// What of the jumper a view asks for: flying, its pods out, its ramp down, its weapon bays out; of the Tel'tak, its sliding part aft; none, left as it is.
+/// What of the jumper a view asks for: flying, its pods out, its ramp down, its weapon bays out; of the Tel'tak, its landing gear out, its console's hood open; none, left as it is.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Asks {
     pub flying: Option<bool>,
     pub pods: Option<bool>,
     pub ramp: Option<bool>,
     pub weapons: Option<bool>,
-    pub slid: Option<bool>,
+    pub gear: Option<bool>,
+    pub hood: Option<bool>,
 }
 /// A view: its name, how far round it (0: its front) and how high, degrees, how far off, m, the place looked at in its own frame, m.
 #[derive(Clone, Copy, Debug)]
@@ -38,10 +39,10 @@ pub struct Seen {
     /// So high a view, degrees, as from where somebody's eye is in the game; else through the longer lens.
     pub high: Option<f64>,
 }
-const AS_IT_IS: Asks = Asks { flying: None, pods: None, ramp: None, weapons: None, slid: None };
+const AS_IT_IS: Asks = Asks { flying: None, pods: None, ramp: None, weapons: None, gear: None, hood: None };
 // (What a view shows of it out, the rest that would hide it in.)
-const RAMP: Asks = Asks { flying: Some(false), pods: Some(false), ramp: Some(true), weapons: Some(false), slid: None };
-const PODS: Asks = Asks { flying: Some(true), pods: Some(true), ramp: Some(false), weapons: Some(false), slid: None };
+const RAMP: Asks = Asks { flying: Some(false), pods: Some(false), ramp: Some(true), weapons: Some(false), gear: None, hood: None };
+const PODS: Asks = Asks { flying: Some(true), pods: Some(true), ramp: Some(false), weapons: Some(false), gear: None, hood: None };
 const PODS_IN: Asks = Asks { pods: Some(false), ramp: Some(false), weapons: Some(false), ..AS_IT_IS };
 const FLYING: Asks = Asks { flying: Some(true), ramp: Some(false), ..AS_IT_IS };
 const WEAPONS: Asks = Asks { pods: Some(false), ramp: Some(false), weapons: Some(true), ..AS_IT_IS };
@@ -123,8 +124,8 @@ const TELTAK: &[Seen] = &[
     aloft("From under", [36.0, -24.0, 34.76], [0.0, 3.236, 0.0]),
     landed("Landed, its hatch open", [-52.0, 9.0, 30.729], [0.0, 4.022, 0.688], true),
     landed("Its hatch", [-68.0, 6.0, 8.053], [-3.84, 3.41, 3.3], true),
-    seen("Its hatch, shut", [-68.0, 6.0, 8.053], [-3.84, 3.41, 3.3], Asks { flying: Some(false), slid: Some(true), ..PODS_IN }),
-    landed("Its sliding part, shut", [-68.0, 6.0, 8.053], [-3.84, 3.41, 3.3], false),
+    seen("Its hatch, shut", [-68.0, 6.0, 8.053], [-3.84, 3.41, 3.3], Asks { flying: Some(false), gear: Some(true), ..PODS_IN }),
+    seen("Its landing gear in", [-68.0, 6.0, 8.053], [-3.84, 3.41, 3.3], Asks { flying: Some(true), gear: Some(false), ..PODS_IN }),
     landed("Landed, its port side", [66.0, 6.0, 18.752], [2.655, 3.432, 0.787], false),
     landed("Landed, from behind", [-142.0, 5.0, 22.684], [-1.376, 3.432, -2.655], false),
     aloft("Its windshield", [28.0, 20.0, 9.331], [0.393, 3.724, 9.004]),
@@ -139,7 +140,13 @@ const TELTAK: &[Seen] = &[
     landed("Its cockpit, from in front", [0.0, 15.0, 3.236], [0.0, 2.694, 6.408], false),
     landed("A red ball", [212.0, 34.0, 0.733], [0.572, 2.882, 9.616], false),
     landed("Its console", [190.0, 18.0, 2.065], [0.0, 2.989, 6.998], false),
-    landed("Its pod room, from its cockpit", [0.0, 20.0, 5.497], [0.0, 3.146, 0.295], true),
+    seen("Under its hood", [196.0, 38.0, 0.78], [0.0, 3.06, 7.65], Asks { hood: Some(true), gear: Some(true), ..PODS_IN }),
+    landed("Its green ball", [-22.0, 33.0, 0.86], [0.0, 3.07, 7.62], false),
+    landed("Its hold's door", [8.0, 4.0, 2.6], [-0.1, 3.0, 0.1], false),
+    landed("Its hatch's panel", [84.0, 3.0, 0.62], [-2.66, 3.244, 1.672], false),
+    landed("Its hold door's panel", [70.0, 3.0, 0.56], [-0.44, 3.344, 0.146], false),
+    landed("Its cockpit, from behind its console", [180.0, -3.0, 3.1], [0.0, 3.45, 7.9], false),
+    landed("Its pod room, from its cockpit", [0.0, 11.0, 4.6], [0.0, 3.146, 0.295], true),
     landed("Its pod room, to its cockpit", [180.0, -3.0, 4.12], [0.0, 3.048, 4.54], true),
     landed("Its pod room, from the hatch", [-60.0, 10.0, 3.048], [0.983, 3.048, 1.376], true),
     landed("Its pods", [25.0, 9.0, 3.727], [-1.376, 3.048, 0.492], true),
@@ -151,10 +158,10 @@ const TELTAK: &[Seen] = &[
     landed("Its writing", [77.0, 6.0, 1.77], [-2.601, 2.851, -2.261], false),
 ];
 const fn aloft(name: &'static str, [round, lift, far]: [f64; 3], at: [f64; 3]) -> Seen {
-    seen(name, [round, lift, far], at, Asks { slid: Some(false), ..PODS })
+    seen(name, [round, lift, far], at, Asks { gear: Some(false), ..PODS })
 }
 const fn landed(name: &'static str, [round, lift, far]: [f64; 3], at: [f64; 3], hatch: bool) -> Seen {
-    seen(name, [round, lift, far], at, Asks { flying: Some(false), pods: Some(false), ramp: Some(hatch), weapons: Some(hatch), slid: Some(hatch) })
+    seen(name, [round, lift, far], at, Asks { flying: Some(false), pods: Some(false), ramp: Some(hatch), weapons: Some(hatch), gear: Some(true), hood: Some(false) })
 }
 /// A thing's, from its ball's middle, in its ball's radii (`shown::Shown::aim`).
 const THING: &[Seen] = &[

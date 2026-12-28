@@ -3,6 +3,7 @@
 use super::bulkhead::{AT, HALF};
 use super::fit::{Fit, on};
 use super::paint;
+use super::panel::{hung, panel};
 use super::pod::pod;
 use super::room::{CEILING, DECK, FLOOR, LEDGE, LOW, SOFFIT, ledge, middle, wall};
 use super::shape::SCALE;
@@ -39,7 +40,7 @@ pub fn pod_room(f: &Fit) {
         low(f, side);
         ceiling(f, side);
     }
-    by_the_hatch(f);
+    hung().into_iter().for_each(|h| panel(f, h));
 }
 /// How high the ceiling is there, fore of where it is low, in the unit.
 fn over(x: f64) -> f64 {
@@ -120,16 +121,5 @@ fn ceiling(f: &Fit, side: f64) {
         }
         let lamp = [[0.46, 0.44], [0.54, 0.44], [0.54, 0.56], [0.46, 0.56]].map(|[t, s]| at(t, z(k + s), 0.037));
         f.board(&lamp, seen, (paint::LIT, mat::LIT));
-    }
-}
-/// On the wall aft of the hatch: what opens it.
-fn by_the_hatch(f: &Fit) {
-    let wall = on(-1.0, [wall(0.14, -1.10), -1.10, 0.14]);
-    let at = |x: f64, y: f64, z: f64| add(wall, [x, y, z]);
-    f.piece(&[at(0.03, -0.2, -0.12), at(0.03, -0.2, 0.12), at(0.03, 0.14, 0.12), at(0.03, 0.14, -0.12)], middle(1.0), (paint::GILT, mat::GILT));
-    for k in 0..6 {
-        let (y, z) = (-0.13 + 0.09 * f64::from(k / 2), -0.045 + 0.09 * f64::from(k % 2));
-        let c = [[-0.028, -0.026], [0.028, -0.026], [0.028, 0.026], [-0.028, 0.026]].map(|[a, b]| at(0.036, y + b, z + a));
-        f.board(&c, middle(1.0), if k == 5 { (paint::RED, mat::LIT) } else { (paint::ROOM, mat::ROOM) });
     }
 }
