@@ -11,6 +11,8 @@ use crate::hud_stands::{Stands, Tree};
 /// while the block fits in it, and is under so many steps smaller (the view widens and comes back with the speed).
 const STEP: u32 = 64;
 const LOOSE: u32 = 3;
+/// Its picture's longer side at the most, px: larger on the window than this (seen aslant, on a sheet of light one turns one's head from), it is drawn coarser there. A card holds 8,192.
+const FINEST: f64 = 2048.0;
 /// So many trees on it at the most.
 const TREES: usize = 4096;
 
@@ -46,7 +48,7 @@ impl Pictured {
             }
         }
         let [x0, x1, y0, y1] = box_;
-        let unit = v.unit();
+        let unit = v.unit().min(FINEST / (x1 - x0).max(y1 - y0).max(1.0));
         self.used = [((x1 - x0) * unit).ceil().max(1.0) as u32, ((y1 - y0) * unit).ceil().max(1.0) as u32];
         let was = self.size;
         self.size = [0, 1].map(|k| if self.used[k] <= was[k] && was[k] - self.used[k] < LOOSE * STEP { was[k] } else { self.used[k].div_ceil(STEP) * STEP });
@@ -109,6 +111,22 @@ mod tests {
     use super::*;
 
     /// What the picture's eye sees of a place is where the block's own reckoning puts it: the same place across and up its picture, nearer nearer.
+    /// Seen ever so large (the owner's Tel'tak, one's head turned from its HUD: 10,880 px across, and the game fell, 2026-12-28), its picture is no larger than so much, and lies on the
+    /// window as large as it is seen.
+    #[test]
+    fn its_picture_has_a_most() {
+        let shown = crate::hud_holo::tests::view(25.0).shown;
+        let wide = |unit: f64| {
+            let v = View::of(25.0, ([792.0, 700.0], [1.0, 0.0], [0.0, -1.0], unit), shown, 0.0);
+            let mut p = Pictured::default();
+            p.begin(&v, ([0.0, 1.0, 0.0], 0.35), (([1.0; 3], 1.0), ([1.0; 3], 1.0)));
+            assert!(p.size.iter().all(|s| f64::from(*s) <= FINEST + f64::from(STEP)), "{unit}: {:?}", p.size);
+            (p.corners[1][0] - p.corners[0][0], p.used[0])
+        };
+        let (one, many) = (wide(1.0), wide(40.0));
+        assert!((many.0 / one.0 - 40.0).abs() < 1e-6 && many.1 > one.1, "{one:?} {many:?}");
+        assert!((f64::from(one.1) - one.0).abs() <= 1.0, "a pixel of it for one of the window's");
+    }
     #[test]
     fn the_picture_sees_as_the_block_does() {
         let v = crate::hud_holo::tests::view(25.0);

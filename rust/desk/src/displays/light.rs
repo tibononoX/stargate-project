@@ -149,6 +149,12 @@ mod tests {
             let [x, y] = seen(&rest, [0.0; 3], 1.0).on(&rest, p).expect("ahead");
             assert!((x - p[0]).abs() < 8.0 && (y - p[1]).abs() < 12.0, "{p:?}: {x} {y}");
         }
+        // (A screen in its middle: in the window straight ahead and a little aside, not with one's head turned from it.)
+        let sees = |yaw: f64| {
+            let l = lens(yaw, 0.0);
+            super::super::sheet::Sheet::standing(&l, seen(&l, [0.0; 3], 0.0)).sees([590.0, 520.0, 994.0, 700.0])
+        };
+        assert!(sees(0.0) && sees(0.8) && sees(-0.8) && !sees(1.2) && !sees(-1.2) && !sees(2.6));
         let turned = lens(0.4, 0.0);
         let [x, _] = seen(&turned, [0.0; 3], 0.0).on(&turned, [792.0, 700.0]).expect("ahead");
         assert!((x - 792.0).abs() > 300.0, "{x}");
