@@ -92,7 +92,8 @@ fn relHere_() -> vec3f {
 fn rockMet_(n: ptr<function, vec3f>, rel: vec3f, step_: f32, wide: ptr<function, f32>) {
   let far: f32 = length(rel);
   let way: vec3f = rel / far;
-  // (What fell from it.)
+  // (What fell from it: none up the wall itself, where the land's own triangles drew the heap's top out in spikes.)
+  pieceForm_ *= 1.0 - smoothstep(1.3, 1.9, length((*n).xz) / max((*n).y, 0.05)) * smoothstep(0.05, 0.12, pieceForm_.x - pieceForm_.y);
   let fell: f32 = rubbleHere_(v_at.xz, 0.7 * far * step_);
   let steep: f32 = max(fell, smoothstep(1.3, 2.1, length((*n).xz) / max((*n).y, 0.05)));
   let seen: f32 = 0.7 * far * step_ / max(-dot(*n, way), 0.3);
@@ -106,7 +107,7 @@ fn rockMet_(n: ptr<function, vec3f>, rel: vec3f, step_: f32, wide: ptr<function,
   } else {
     met = rockWallMet_(v_at, way, *n, steep, seen);
     // (A ledge of a wall is rock: grass ran along it in threads.)
-    met.n = normalize(mix(met.n, *n, 0.8 * steep * smoothstep(0.45, 0.65, met.n.y)));
+    met.n = normalize(mix(met.n, *n, steep * smoothstep(0.36, 0.52, met.n.y)));
   }
   *n = met.n;
   v_at += met.by;

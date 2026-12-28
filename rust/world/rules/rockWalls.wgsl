@@ -12,7 +12,7 @@ fn rockCut_() -> vec4f {
     case 3: { return vec4f(3.8, 6.0, 3.2, 0.36); }
     case 4: { return vec4f(7.5, 3.6, 2.0, 0.75); }
     case 5: { return vec4f(4.6, 4.6, 2.4, 0.80); }
-    default: { return vec4f(11.0, 10.0, 4.2, 0.45); }
+    default: { return vec4f(24.0, 9.0, 4.2, 0.36); }
   }
 }
 // A block of it: which; how far it stands back, 0 to 1; how its face leans, a slope each way; its middle, m; how near its nearest edge is, m; the way out of that side.
@@ -245,7 +245,7 @@ fn rockTold_(p: vec2f, px: f32, n: vec3f) -> f32 {
     let on: Rubble_ = rubble_(vec3f(p.x, iceHigh_, p.y), RUBBLE_.x, 0.2, 7431, vec4f(0.0, 0.0, 0.0, 1e6));
     let near: f32 = 1.0 - lost(px, RUBBLE_.x);
     let face: f32 = 0.5 * sin_(dot(n, vec3f(5.1, 3.7, 7.3)));
-    let own: f32 = 0.92 + near * (0.24 * face + 0.12 * n.y - 0.20 * (1.0 - smoothstep(0.0, 0.09, on.next)) - 0.26 * smoothstep(0.02, 0.09, on.off));
+    let own: f32 = 1.14 + near * (0.24 * face + 0.10 * n.y - 0.17 * (1.0 - smoothstep(0.0, 0.09, on.next)) - 0.24 * smoothstep(0.02, 0.09, on.off));
     rockTone_ = mix(vec3f(1.0), own * vec3f(1.0 + 0.05 * face, 1.0, 1.0 - 0.05 * face), wall);
     return wall;
   }
@@ -259,7 +259,7 @@ fn rockTold_(p: vec2f, px: f32, n: vec3f) -> f32 {
   let on: vec2f = vec2f(p.x + 0.7 * iceHigh_, p.y - 0.7 * iceHigh_);
   let broad: f32 = same(on / 12.0, 7418) - 0.5;
   let stain: f32 = smoothstep(0.6, 0.85, same(on / 19.0, 7419));
-  let warm: f32 = 0.07 * seen * (bed.y - 0.5) + 0.10 * broad + 0.14 * stain;
+  let warm: f32 = 0.07 * seen * (bed.y - 0.5) + 0.05 * broad + 0.06 * stain;
   rockTone_ = mix(vec3f(1.0), (light + 0.20 * broad) * vec3f(1.0 + warm, 1.0, 1.0 - warm), wall);
   return wall;
 }
