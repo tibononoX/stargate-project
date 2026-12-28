@@ -14,6 +14,7 @@ What the ships one flies sound of, each its own: the Tel'tak's below; the puddle
 - `sound/src/craft/tears.rs`: what tears as the Tel'tak passes right by
 - `sound/src/craft/travels.rs`: its sound on its way to one
 - `sound/src/craft/breaks.rs`: the sky ripped, by one faster than sound
+- `sound/src/craft/leak.rs`: the air rushing by an opening of it, [its rooms' air](the-air-in-a-ship.md)
 - `sound/src/craft/air.rs`: the air torn past it, from outside
 - `sound/src/score/passes_by.rs`: one going by: how its pitch glides, how it swells and sinks
 - `sound/examples/flies_by.rs`: each going by one who stands there, slow to as fast as it goes, written as recordings and measured

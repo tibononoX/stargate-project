@@ -148,6 +148,7 @@ fn ship(f: &Flown, craft: Craft) -> Vec<State> {
     let ways = if craft.rooms().is_some() { ["shut", "shutting", "opening", "open"] } else { ["up", "going up", "going down", "down"] };
     let engine = if b.on { "on" } else { "off" };
     let mut all = vec![(named(craft, ShipPart::Ramp), going(ramp, ways)), (named(craft, ShipPart::Door), going(door, ["shut", "shutting", "opening", "open"])), (format!("{own}engine"), engine.into())];
+    all.push((format!("{own}air"), boarding.airs_said()));
     if b.on {
         let its = if craft == ALL[0] { "its ".into() } else { own };
         all.push((format!("{its}mode"), if b.flies { "flight" } else if p.flying.orbits { "orbit" } else { "hover" }.into()));

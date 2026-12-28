@@ -34,6 +34,7 @@ pub mod spread;
 pub mod creepers;
 pub mod crests;
 pub mod ahead;
+mod airs;
 pub mod beside;
 pub mod far_land;
 pub mod footfalls;

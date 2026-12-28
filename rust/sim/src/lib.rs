@@ -2,6 +2,7 @@
 //! the bit. Begun: the clock (plan, part 06, phase 5).
 pub mod aboard;
 pub mod air;
+pub mod airs;
 pub mod aloft;
 pub mod arrive;
 pub mod bring;

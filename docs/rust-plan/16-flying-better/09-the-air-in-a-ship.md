@@ -1,6 +1,6 @@
 # 16, part 9: the air in a ship's rooms
 
-Part of [16. Flying better](../16-flying-better.md). **The owner's idea, 2026-12-28; proposed, not begun: it waits for a word to start.** "Do you think you can simulate a per-room atmosphere? Pressure etc, influencing sound travel for example? And death for later features? Could be a good groundwork".
+Part of [16. Flying better](../16-flying-better.md). **The owner's idea, 2026-12-28, begun the same evening on the owner's word ("Start it"): steps 1 and 2, the groundwork; the steps after them wait for another.** "Do you think you can simulate a per-room atmosphere? Pressure etc, influencing sound travel for example? And death for later features? Could be a good groundwork".
 
 Yes: a room's air is one body of it, the same everywhere in the room, and an opening is a hole it goes through. That is some tens of sums a beat for a whole ship, nothing to draw, and it stays true from a calm landing to a ramp opened in orbit.
 
