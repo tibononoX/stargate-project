@@ -20,14 +20,15 @@ pub struct Seen {
     pub px: f64,
     pub size: (f64, f64),
 }
-/// A level worked out: its model, its meshes as the card is given them, the glyphs' picture where the scene had one, else its bytes.
-type Made = (Jumper, Vec<(usize, Vec<f32>, Vec<u32>)>, Result<wgpu::TextureView, Vec<u8>>);
+/// A level worked out: its model, its meshes as the card is given them, the glyphs' picture's bytes where the scene had none.
+type Made = (Jumper, Vec<(usize, Vec<f32>, Vec<u32>)>, Option<Vec<u8>>);
 /// The same on the card.
 type Ready = (Arc<Jumper>, Given);
 /// A level the jobs are at: worked out first, then put on the card (`laying::beside`). A frame does neither, unless all is asked now: a whole Tel'tak given to the card in one
 /// was a quarter of a second (2026-12-28).
 enum Coming {
-    Made(Asked<Made>),
+    /// (The scene's picture of the glyphs, if it had one, waits here: in a page the card's things stay with the thread that made them.)
+    Made(Asked<Made>, Option<wgpu::TextureView>),
     Laid(Asked<Ready>),
 }
 pub struct Shipped {
@@ -84,13 +85,13 @@ fn meshes(level: usize, j: &Jumper) -> Vec<(usize, Vec<f32>, Vec<u32>)> {
     all.push((Part::HeadGlow, &head));
     all.into_iter().map(|(part, data)| { let (c, t) = indexed(data); (number(level, part), c, t) }).collect()
 }
-fn worked_out(craft: Craft, level: usize, had: Option<wgpu::TextureView>) -> Made {
+fn worked_out(craft: Craft, level: usize, had: bool) -> Made {
     let ship = (craft.spec().model)(level);
     let meshes = meshes(level, &ship);
-    (ship, meshes, had.ok_or_else(|| with_smaller(&glyph_picture())))
+    (ship, meshes, (!had).then(|| with_smaller(&glyph_picture())))
 }
-fn laid(card: (&wgpu::Device, &wgpu::Queue), (ship, meshes, glyphs): Made) -> Ready {
-    (Arc::new(ship), Given::made(card, &meshes, glyphs.as_ref().map(Clone::clone).map_err(|b| &b[..])))
+fn laid(card: (&wgpu::Device, &wgpu::Queue), (ship, meshes, bytes): Made, had: Option<wgpu::TextureView>) -> Ready {
+    (Arc::new(ship), Given::made(card, &meshes, had.ok_or(bytes.as_deref().unwrap_or_default())))
 }
 /// The windshield's signs' picture (`told::GLYPH_BOX`), its rows as the outlines' places give them: each sign filled by the
 /// even-odd rule, its edges as much as they cover (four rows of samples a pixel, its ends where they fall), as a browser's canvas fills them.
@@ -175,10 +176,10 @@ impl Shipped {
     fn comes(&mut self, (card, pool, now): (&Card, &Pool, bool), glyphs: impl FnOnce() -> Option<wgpu::TextureView>) {
         for (coming, ready) in self.coming.iter_mut().zip(&mut self.ready) {
             match coming {
-                Some(Coming::Made(asked)) => match asked.take() {
+                Some(Coming::Made(asked, had)) => match asked.take() {
                     State::Done(made) => {
-                        let (device, queue) = (card.device.clone(), card.queue.clone());
-                        *coming = Some(Coming::Laid(crate::laying::beside(pool, Need::Ahead, move || laid((&device, &queue), made))));
+                        let (device, queue, had) = (card.device.clone(), card.queue.clone(), had.take());
+                        *coming = Some(Coming::Laid(crate::laying::beside(pool, Need::Ahead, move || laid((&device, &queue), made, had))));
                     }
                     State::Failed => *coming = None,
                     State::Waiting => {}
@@ -196,10 +197,12 @@ impl Shipped {
             return;
         }
         if now {
-            self.ready[wanted] = Some(laid((&card.device, &card.queue), worked_out(craft, wanted, glyphs())));
+            let had = glyphs();
+            self.ready[wanted] = Some(laid((&card.device, &card.queue), worked_out(craft, wanted, had.is_some()), had));
         } else if self.coming[wanted].is_none() {
             let had = glyphs();
-            self.coming[wanted] = Some(Coming::Made(pool.ask(Need::Ahead, move |_| worked_out(craft, wanted, had))));
+            let there = had.is_some();
+            self.coming[wanted] = Some(Coming::Made(pool.ask(Need::Ahead, move |_| worked_out(craft, wanted, there)), had));
         }
     }
     /// A frame: where it is parked and how it is shown, the sun's way on the chart, the light where it is, the view of the sun's map drawn this frame, the near one or the other
