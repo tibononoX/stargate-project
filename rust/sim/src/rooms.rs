@@ -115,6 +115,10 @@ impl Doors {
     pub fn way_in(&self) -> [f64; 2] {
         [self.slid.at, self.hatch.0.at]
     }
+    /// Its sliding part, its hatch and its door on their ways: how far, how fast.
+    pub fn ways(&self) -> [Way; 3] {
+        [self.slid, self.hatch.0, self.door.0]
+    }
     /// How far open its hatch is, and its door.
     pub fn open(&self) -> [f64; 2] {
         [self.hatch.0.at, self.door.0.at]

@@ -90,15 +90,15 @@ No memory asked in `block`.
 
 ### How loud the game is
 
-`desk --example half_hour`: thirty minutes as the game tells its sound of them, through headphones, the player's volumes at their most: a wood at dawn, a plain, a flight in the jumper, a desert at noon, a shore, a jungle at night, and between them four gates dialled and walked through. On flat land of one biome each. 2026-12-24, set to what the owner chose (−23 LUFS, no peak over −1 dB):
+`desk --example half_hour`: thirty minutes as the game tells its sound of them, through headphones, the player's volumes at their most: a wood at dawn, a plain, a flight in the jumper, a desert at noon, a shore, a jungle at night, and between them four gates dialled and walked through. On flat land of one biome each. Set to what the owner chose on 2026-12-24 (−23 LUFS, no peak over −1 dB); measured again on 2026-12-28, the ships' engines louder:
 
 | | Whole, LUFS | Quiet to loud, LU | Loudest 0.4 s | Loudest 3 s | True peak, dBTP |
 |---|---|---|---|---|---|
-| Night | −24.9 | 10.6 | −9.7 | −13.9 | −1.3 |
-| **Normal** | **−24.3** | 12.8 | −8.9 | −12.0 | −1.3 |
-| Cinema | −22.9 | 16.0 | −8.2 | −10.4 | −1.3 |
+| Night | −24.1 | 11.9 | −16.8 | −18.5 | −5.0 |
+| **Normal** | **−23.8** | 13.7 | −13.3 | −15.0 | −4.6 |
+| Cinema | −22.8 | 16.2 | −10.3 | −12.0 | −1.3 |
 
-In Normal, part by part (whole, then loudest 0.4 s): the wood −22.4, −12.4; the plain −27.3, −21.5; the flight −22.6, −19.9; the desert −30.4, −25.7; the shore −27.8, −20.8; the jungle at night −33.1, −29.1. Its gate, dialled and gone through: −17 to −22, −9 to −10 everywhere.
+In Normal, part by part (whole, then loudest 0.4 s): the wood −24.6, −19.6; the plain −24.1, −19.5; the flight −20.5, −18.1; the desert −30.3, −25.6; the shore −28.0, −20.9; the jungle at night −33.2, −27.9. Its gate, dialled and gone through: −21 to −24, −13 to −17.
 
 - **Some 10 dB louder than it was**: −34.5 that morning, −31.5 on the 23rd, when the land's voices were not in.
 - **A gate is as loud on a windy plain as in a still wood**, within 1.5 dB; it was 12 softer there.
