@@ -47,8 +47,12 @@ A thing to know with it: `sim` and `forms` tested alone run with other options o
 - **What they saved** (the record, 2026-12-28: the day from an hour after they were merged, against the day before) [C]: a build with `world` and the game in it 75 s
   (the middle one; one in ten over 188), from 115 (over 409; 123 over two days); a turn that builds 114 s of building on the whole, from 147; 12.8 hours of building, from 20.6, of which some
   3.7 are by the shorter builds [sum], the rest by fewer of them (404 turns, from 502). The two days' work was not the same: a measure, not a proof.
-- **Tests now run longer than builds**: 22.5 hours that day, from 8.2 (merging 5.8, the rivers' session 4.9, the HUD's 3.9). So **BT6 comes before BT3**. The most hours: `world` numbers (1.3, 58
-  runs of 52 s), `desk` sea (1.1), hud (1.0, 25 of 100 s), `world` rivers (0.9), `desk` person_aboard (0.6, 16 of 160 s), `world` place, pieces, `desk` memory.
+- **Tests now run longer than builds**: 22.5 hours that day, from 8.2 (merging 5.8, the rivers' session 4.9, the HUD's 3.9). So **BT6 comes before BT3**.
+- **For BT6, where a slow test's time goes** (six programs run alone, 2026-12-28) [C]: **each test opens a whole world of its own, some 23 s of it**: `desk` sea, eight tests one by one 194 s;
+  person, four, 92 s; hud 48 s and person_aboard 59 s, one world each; `world` pieces 32 s, 18 of them one test (`walls_hang_from_its_edges_till_all_has_come`). To do: one world opened once
+  for a program's tests and gone through from place to place (`Flown::new` and `settled` in `desk/tests/sea.rs` and `person.rs`), each test leaving its clock and its eye as it found them.
+- Two things to know: the record's hours by test program are not to be trusted (`world` numbers has 52 s a run there, and takes 0.8); and a `--timing` turn lifts the limit on how many
+  tests run at once, so eight worlds fill the card and tests fail in the graphics library: give `-- --test-threads=1`.
 - **Next, for BT3**: `world/build.rs` and `make` write `places.rs`, `ground.rs`, `tile.rs`; begin with which functions are alike in them.
 
 **BT1 and BT2 first**: half a day, and together perhaps a quarter of all building [M]. Then a day of the record looked at again, and BT3. All in all some 9 to 17 hours of 36.5 in two days, by guess, and the wait for a turn falls with it, as the processor is what jobs share.
