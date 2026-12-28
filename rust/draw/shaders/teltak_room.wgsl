@@ -121,20 +121,27 @@ fn relief_(cut_: i32, l: vec2f, size: vec2f, px: f32, w: SkinWays_, n: vec3f, v:
   return Relief_(high, slope, lit, clamp(1.0 - 0.62 * (1.0 - high) * (0.45 + 0.9 * by), 0.25, 1.0));
 }
 
-// Its lamps: where each is, how strong. The hold's two and the four on its end walls; the pod room's two and the one on its pods; the cockpit's two; the passage's to its hatch, the
-// alcove's; the strip along its front console, lit from as near along it as one is.
-const LAMPS_: array<vec4f, 14> = array<vec4f, 14>(vec4f(1.50, 4.75, -2.30, 7.20), vec4f(-1.50, 4.75, -2.30, 7.20), vec4f(0.98, 2.92, -0.05, 0.12), vec4f(-0.98, 2.92, -0.05, 0.12), vec4f(1.39, 2.92, -4.36, 0.12), vec4f(-1.39, 2.92, -4.36, 0.12), vec4f(0.0, 5.35, 1.10, 5.90), vec4f(0.0, 5.35, 3.30, 5.90), vec4f(0.0, 4.90, 1.70, 2.60), vec4f(0.0, 5.60, 7.10, 9.0), vec4f(0.0, 4.05, 8.95, 0.90), vec4f(-2.44, 3.95, 2.94, 1.0), vec4f(2.20, 3.95, 2.94, 0.80), vec4f(0.0, 4.50, 9.88, 0.30));
+// How big its unit is (forms::teltak::shape::SCALE); in m: how far along it the wall between its hold and the rest is; the middle of its windshield, of its hatch's way in, and how many m2
+// each is. (Held to the ship's own: `its_lamps_are_told_where_it_has_them`.)
+const UNIT_: f32 = 1.296;
+const HOLD_: f32 = 0.15 * UNIT_;
+const STEP_: f32 = (4.38 + 1.15) * UNIT_;
+const WINDOW_: vec4f = vec4f(0.0, 2.78 * UNIT_, 7.46 * UNIT_, 3.3);
+const HATCH_: vec4f = vec4f(-2.35 * UNIT_, 2.3 * UNIT_, 2.23 * UNIT_, 3.2);
+// Its lamps: where each is, how strong. The hold's two and the four on its end walls; the pod room's two and the one on its pods; the cockpit's two; the passage's to its hatch; the strip
+// along its front console, lit from as near along it as one is.
+const LAMPS_: array<vec4f, 13> = array<vec4f, 13>(vec4f(1.475, 4.424, -2.261, 6.95), vec4f(-1.475, 4.424, -2.261, 6.95), vec4f(0.912, 2.869, -0.054, 0.116), vec4f(-0.912, 2.869, -0.054, 0.116), vec4f(1.359, 2.869, -4.281, 0.116), vec4f(-1.359, 2.869, -4.281, 0.116), vec4f(0.0, 4.20, 1.207, 3.44), vec4f(0.0, 4.95, 3.236, 5.67), vec4f(0.0, 4.246, 1.966, 2.08), vec4f(0.0, 4.39, 7.13, 8.7), vec4f(0.0, 2.63, 8.90, 0.87), vec4f(-2.566, 3.836, 2.89, 0.96), vec4f(0.0, 3.149, 9.82, 0.29));
 fn lampFrom_(k: i32, p: vec3f) -> vec3f {
-  return vec3f(select(LAMPS_[k].x, clamp(p.x, -0.66, 0.66), k == 13), LAMPS_[k].yz);
+  return vec3f(select(LAMPS_[k].x, clamp(p.x, -0.65, 0.65), k == 12), LAMPS_[k].yz);
 }
 // Those a place gets light from: a wall stands between the hold and the rest.
 fn lampsBy_(p: vec3f) -> vec2i {
-  return select(vec2i(6, 14), vec2i(0, 6), p.z < 0.198);
+  return select(vec2i(6, 13), vec2i(0, 6), p.z < HOLD_);
 }
 // What of one falls square on a face at a place. `power`: the hold's, the cockpit's.
 fn lampAt_(k: i32, far: f32, power: vec2f) -> vec3f {
-  let tint: vec3f = select(select(vec3f(1.0, 0.89, 0.74), vec3f(1.0, 0.62, 0.48), k == 10 || k == 13), vec3f(0.50, 0.62, 1.0), k == 8);
-  return tint * select(power.x, power.y, k == 9 || k == 10 || k == 13) * LAMPS_[k].w / (select(0.5, 0.05, (k > 1 && k < 6) || k == 13) + far);
+  let tint: vec3f = select(select(vec3f(1.0, 0.89, 0.74), vec3f(1.0, 0.62, 0.48), k == 10 || k == 12), vec3f(0.50, 0.62, 1.0), k == 8);
+  return tint * select(power.x, power.y, k == 9 || k == 10 || k == 12) * LAMPS_[k].w / (select(0.5, 0.05, (k > 1 && k < 6) || k == 12) + far);
 }
 // The way most of their light comes from at a place.
 fn lampMost_(p: vec3f) -> vec3f {
@@ -173,33 +180,46 @@ fn roomLit_(p: vec3f, n: vec3f, v: vec3f, rough: f32, power: vec2f) -> RoomLit_ 
 }
 // The red ball before each of its seats (forms::teltak::cockpit), the one on a place's own side: its middle; the way its arm goes from it.
 fn ember_(p: vec3f) -> vec3f {
-  return vec3f(select(-0.6204, 0.6204, p.x > 0.0), 4.224, 9.7548);
+  return vec3f(select(-0.47, 0.47, p.x > 0.0), 2.17, 7.47) * UNIT_;
 }
-const EMBER_ARM_: vec3f = vec3f(0.0, -0.394, 0.919);
+const EMBER_ARM_: vec3f = vec3f(0.0, -0.379, 0.926);
 // Its light on a face at a place: none on what its cup hides from it.
 fn emberFalls_(p: vec3f, n: vec3f) -> vec3f {
   let d: vec3f = ember_(p) - p;
   let far: f32 = dot(d, d);
   let way: vec3f = d / sqrt(max(far, 1e-4));
-  let out: f32 = smoothstep(0.55, 0.05, dot(-way, EMBER_ARM_)) * smoothstep(8.0, 8.8, p.z);
+  let out: f32 = smoothstep(0.55, 0.05, dot(-way, EMBER_ARM_)) * smoothstep(7.8, 8.66, p.z);
   return vec3f(1.0, 0.13, 0.07) * 0.06 / (0.02 + far) * max(dot(n, way), 0.0) * out;
+}
+// The lamp in each of its four open pods, over the petals at its back (forms::teltak::pod, pod_room): the nearest one's light on a face at a place, down from it; the arches keep it from the door's
+// bay.
+fn podFalls_(p: vec3f, n: vec3f) -> vec3f {
+  let aside: f32 = abs(p.x);
+  if (p.z < HOLD_ || p.z > 3.3) {
+    return vec3f(0.0);
+  }
+  let d: vec3f = vec3f(sign(p.x) * select(1.10, 2.217, aside > 1.65), 4.014, 0.641) - p;
+  let far: f32 = dot(d, d);
+  let way: vec3f = d / sqrt(max(far, 1e-4));
+  let out: f32 = smoothstep(-0.05, 0.35, way.y) * smoothstep(0.42, 0.68, aside) * smoothstep(3.3, 2.0, p.z);
+  return vec3f(1.0, 0.94, 0.86) * 0.17 / (0.05 + far) * max(dot(n, way), 0.0) * out;
 }
 // What a polished face at a place gives back of the room along `r`, soft by how rough it is: the room as a box, its gold walls as high as they go, the pods, the dark over them, the floor;
 // each as light as the room's two lamps make it there.
 fn roomSeen_(p: vec3f, r: vec3f, rough: f32, power: vec2f) -> vec3f {
-  let hold: bool = p.z < 0.198;
-  let up: bool = !hold && p.y > 3.5 && p.z > 4.2;
-  var lo: vec3f = vec3f(-2.64, 1.98, 0.30);
-  var hi: vec3f = vec3f(2.64, 5.60, 4.37);
+  let hold: bool = p.z < HOLD_;
+  let up: bool = p.z > 4.28;
+  var lo: vec3f = vec3f(-2.62, 1.944, 0.266);
+  var hi: vec3f = vec3f(2.62, 5.20, 4.29);
   var lamps: vec2i = vec2i(6, 7);
   if (hold) {
-    lo = vec3f(-2.70, 1.98, -4.42);
-    hi = vec3f(2.70, 5.55, 0.10);
+    lo = vec3f(-2.75, 1.944, -4.342);
+    hi = vec3f(2.75, 5.14, 0.095);
     lamps = vec2i(0, 1);
   }
   if (up) {
-    lo = vec3f(-1.95, 3.56, 4.37);
-    hi = vec3f(1.95, 6.00, 9.95);
+    lo = vec3f(-2.2, select(1.944, 2.162, p.z > STEP_), 4.29);
+    hi = vec3f(2.2, 4.86, 9.89);
     lamps = vec2i(9, 9);
   }
   let d: vec3f = select(r, vec3f(1e-3), abs(r) < vec3f(1e-3));
@@ -210,13 +230,13 @@ fn roomSeen_(p: vec3f, r: vec3f, rough: f32, power: vec2f) -> vec3f {
   let gold: vec3f = vec3f(0.235, 0.130, 0.036);
   var wall: vec3f = vec3f(0.024, 0.020, 0.016);
   if (hold) {
-    wall = mix(gold, vec3f(0.014, 0.019, 0.032), smoothstep(3.5 - w, 3.5 + w, q.y));
+    wall = mix(gold, vec3f(0.014, 0.019, 0.032), smoothstep(3.434 - w, 3.434 + w, q.y));
   } else if (!up) {
-    wall = mix(gold, vec3f(0.012), smoothstep(4.95 - w, 4.95 + w, q.y));
+    wall = mix(gold, vec3f(0.012), smoothstep(4.60 - w, 4.60 + w, q.y));
     let x: f32 = abs(q.x);
-    let pods: f32 = smoothstep(0.92 - w, 0.92 + w, x) * smoothstep(2.12 + w, 2.12 - w, x) * smoothstep(4.55 + w, 4.55 - w, q.y);
+    let pods: f32 = smoothstep(0.66 - w, 0.66 + w, x) * smoothstep(2.62 + w, 2.62 - w, x) * smoothstep(4.30 + w, 4.30 - w, q.y);
     wall = mix(wall, mix(vec3f(0.013), vec3f(0.085, 0.115, 0.175), pods), smoothstep(lo.z + 0.05 + w, lo.z + 0.02, q.z));
-    wall = mix(wall, mix(gold, vec3f(0.012), smoothstep(3.56 - w, 3.56 + w, q.y)), smoothstep(hi.z - 0.05 - w, hi.z - 0.02, q.z));
+    wall = mix(wall, vec3f(0.012), smoothstep(hi.z - 0.05 - w, hi.z - 0.02, q.z));
   }
   wall = mix(wall, vec3f(0.009), smoothstep(lo.y + w, lo.y, q.y));
   wall = mix(wall, vec3f(0.016, 0.014, 0.012), smoothstep(hi.y - w, hi.y, q.y));
@@ -230,12 +250,12 @@ fn roomSeen_(p: vec3f, r: vec3f, rough: f32, power: vec2f) -> vec3f {
 }
 // How open a place of its rooms is to the light all round: less by the foot of a wall, and on the floor by it.
 fn roomOpen_(p: vec3f, n: vec3f) -> f32 {
-  let up: bool = p.y > 3.5 && p.z > 4.2;
-  let over: f32 = p.y - select(1.98, 3.564, up);
+  let up: bool = p.z > 4.28;
+  let over: f32 = p.y - select(1.944, 2.162, p.z > STEP_);
   let foot: f32 = exp(-max(over, 0.0) / 0.20) * (1.0 - abs(n.y));
-  // (How far its wall is; the hatch's and the alcove's casings stand out of the pod room's.)
-  let side: f32 = select(select(2.64, 1.93, p.z > 1.6), select(2.70, mix(2.4, 1.85, clamp((p.z - 4.4) / 2.4, 0.0, 1.0)), up), up || p.z < 0.198);
-  let end: f32 = select(abs(p.z - 0.30), min(p.z + 4.42, 0.10 - p.z), p.z < 0.10);
+  // (How far its wall is.)
+  let side: f32 = select(select(mix(2.70, 2.44, clamp(p.z / 4.29, 0.0, 1.0)), 2.75, p.z < HOLD_), mix(2.46, 2.12, clamp((p.z - 5.0) / 2.9, 0.0, 1.0)), up);
+  let end: f32 = select(abs(p.z - 0.266), min(p.z + 4.342, 0.095 - p.z), p.z < 0.095);
   let by: f32 = max(min(side - abs(p.x), select(end, 9.0, up)), 0.0);
   return (1.0 - 0.45 * foot) * (1.0 - 0.45 * exp(-by / 0.22) * smoothstep(0.7, 0.95, n.y));
 }
@@ -244,15 +264,15 @@ fn hatchBack_(p: vec3f, r: vec3f) -> f32 {
   if (r.x > -0.02) {
     return 0.0;
   }
-  let q: vec3f = p + r * ((-1.95 - p.x) / r.x);
-  let d: vec2f = abs(q.zy - vec2f(2.94, 3.03)) / vec2f(0.90, 1.03);
+  let q: vec3f = p + r * ((-2.6 - p.x) / r.x);
+  let d: vec2f = abs(q.zy - HATCH_.zy) / vec2f(1.0, 1.01);
   return smoothstep(1.12, 0.86, max(max(d.x, d.y), (d.x + d.y) / 1.56));
 }
-// How much of the day a place inside sees through an opening of so many m², its middle there.
-fn dayIn_(p: vec3f, n: vec3f, middle: vec3f, wide: f32) -> f32 {
-  let d: vec3f = middle - p;
+// How much of the day a place inside sees through an opening, its middle there, so many m².
+fn dayIn_(p: vec3f, n: vec3f, by: vec4f) -> f32 {
+  let d: vec3f = by.xyz - p;
   let far: f32 = max(dot(d, d), 1e-3);
-  return min(wide * (0.15 + 0.85 * max(dot(n, d / sqrt(far)), 0.0)) / (3.14159 * far + wide), 1.0);
+  return min(by.w * (0.15 + 0.85 * max(dot(n, d / sqrt(far)), 0.0)) / (3.14159 * far + by.w), 1.0);
 }
 // Its floor: dark slabs a pace wide, polished, scuffed where one walks; a fine joint between two.
 fn floored_(col: vec3f, n: vec3f, p: vec3f, m: Metal_, px: f32) -> Skin_ {

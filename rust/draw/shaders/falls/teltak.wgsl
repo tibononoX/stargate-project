@@ -8,9 +8,9 @@ fn fallsTeltak_(at: vec3f, n: vec3f, lamp: ptr<function, vec3f>) -> Falls_ {
   let its: vec3f = n * turn;
   // (Straight from them and off the walls; what a polished face would give back is none of it.)
   let room: RoomLit_ = roomLit_(p, its, its, 1.0, shp.u_power.yx);
-  *lamp = (room.falls + room.round_) * 318.3098861837907 * shp.u_cd;
-  let by: f32 = shp.u_door * select(dayIn_(p, its, vec3f(-2.86, 3.03, 2.94), 2.9), 0.0, p.z < 0.198);
-  let day: f32 = min(dayIn_(p, its, vec3f(0.0, 4.88, 9.79), 2.2) + by, 1.0);
+  *lamp = (room.falls + room.round_ + podFalls_(p, its) * shp.u_power.y) * 318.3098861837907 * shp.u_cd;
+  let by: f32 = shp.u_door * select(dayIn_(p, its, HATCH_), 0.0, p.z < HOLD_);
+  let day: f32 = min(dayIn_(p, its, WINDOW_) + by, 1.0);
   let l: Falls_ = fallsHere_();
   return Falls_(l.to, l.direct, l.ambient * day, l.ground * day);
 }

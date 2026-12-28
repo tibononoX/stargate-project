@@ -183,7 +183,7 @@ pub fn around(forest: &crate::forest::Forest, (gate, at_gate): ([f64; 2], bool),
 const GATE: (f64, f64, f64) = (7.7, 3.6, 6.7);
 const DHD: (f64, f64) = (1.5, 1.2);
 /// The Tel'tak's, landed: half as wide and as long, how high.
-const TELTAK: ([f64; 2], f64) = ([6.2, 11.8], 9.8);
+const TELTAK: ([f64; 2], f64) = ([6.1, 11.7], 9.6);
 
 /// The jumper's room on the ground: where its middle is on the chart and its heading there (a level unit way).
 #[derive(Clone, Copy, Debug, Default)]

@@ -107,7 +107,7 @@ impl crate::flown::Flown {
         let b = &p.flying.ship;
         let parked = Parked { at: sim::views::foot_of(b), turn: matrix_of(b.q) };
         // (Parked, its ramp down and its door open, as today's has it; flown, its ramp up.)
-        let mut look = self.ship_look(b).unwrap_or(Look { lift: STANDS, power: [0.0; 2], panels: None, dials: None, drive: b.drive, turn: 0.0, pods: b.pods.at, door: 1.0, head: 0.0, weapons: 0.0 });
+        let mut look = self.ship_look(b).unwrap_or(Look { lift: STANDS, power: [0.0; 2], panels: None, dials: None, drive: b.drive, turn: 0.0, pods: b.pods.at, door: 1.0, head: 0.0, weapons: 0.0, slid: 0.0 });
         let craft = self.posed.unwrap_or_default().craft;
         shipped.shows(craft);
         shipped.pinned = self.posed.and_then(|p| p.level);
