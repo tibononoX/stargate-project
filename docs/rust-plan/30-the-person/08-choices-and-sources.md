@@ -1,6 +1,6 @@
 # The person, 8: the owner's choices, what was left, the sources
 
-Part of [the person made anew](../30-the-person.md). **The six choices were answered by the owner on 2026-12-28**, each below; nothing starts and nothing is downloaded before they say so ("Only register it for now").
+Part of [the person made anew](../30-the-person.md). **The six choices were answered by the owner on 2026-12-28**, each below; begun the same day on their word; nothing is downloaded before their yes to it.
 
 ## The owner's choices
 
