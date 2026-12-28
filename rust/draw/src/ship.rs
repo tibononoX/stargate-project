@@ -114,6 +114,10 @@ impl Ship {
         p.set_index_buffer(m.triangles.slice(..), wgpu::IndexFormat::Uint32);
         p.draw_indexed(0..m.count, 0, 0..1);
     }
+    /// One of its meshes on the card: its corners, its triangles, how many numbers those are.
+    pub(crate) fn mesh(&self, k: usize) -> Option<(&wgpu::Buffer, &wgpu::Buffer, u32)> {
+        self.meshes.get(&k).map(|m| (&m.corners, &m.triangles, m.count))
+    }
     pub(crate) fn goes_with_him(&self) -> bool {
         self.with
     }

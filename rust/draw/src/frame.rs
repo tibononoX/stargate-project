@@ -125,6 +125,7 @@ impl Scene {
         // (The jumper's hologram's own picture first, if it was told: the HUD's pass lays it.)
         self.holo_drawn(encoder, times.as_deref_mut());
         self.solids_drawn(encoder, times.as_deref_mut());
+        self.cutaway_drawn(encoder, times.as_deref_mut());
         for (k, pass) in FRAME.iter().enumerate() {
             if !self.passes(screen.is_some(), k) {
                 continue;

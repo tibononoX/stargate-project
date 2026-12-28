@@ -147,6 +147,13 @@ fn see_of(s: &Seen) -> [f64; 16] {
 }
 
 impl Shipped {
+    /// What of it as it is drawn now its inside is seen from above by (`draw::cutaway`), its parts where that look has them, put in that list; none, where none of it is on the card yet.
+    pub(crate) fn opened(&self, look: &Look, list: &mut Vec<draw::cutaway::Drawn>) {
+        list.clear();
+        let level = (0..4).filter(|k| self.ready[*k].is_some() && self.given[*k]).min_by_key(|k| k.abs_diff(self.level));
+        let Some((level, (ship, _))) = level.and_then(|k| Some((k, self.ready[k].as_ref()?))) else { return };
+        crate::displays::deck::parts::parts(ship, look, &mut |part, what, at| list.push(draw::cutaway::Drawn { mesh: number(level, part), what, at }));
+    }
     pub fn level(&self) -> usize {
         self.level
     }

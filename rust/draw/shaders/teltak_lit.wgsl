@@ -39,7 +39,7 @@ fn roomed_(s: Skin_, n_in: vec3f, floor_: bool) -> vec3f {
   let power: vec2f = shp.u_power.yx;
   let own: RoomLit_ = roomLit_(v_hull, s.n, v, rough, power);
   let lamp: f32 = 318.3098861837907 * shp.u_cd;
-  let near: vec3f = emberFalls_(v_hull, s.n) * power.y + podFalls_(v_hull, s.n) * power.x;
+  let near: vec3f = emberFalls_(v_hull, s.n) * grouped_(1) + podFalls_(v_hull, s.n) * grouped_(3);
   let falls: vec3f = open__ship(s.n) * min(day.x, 1.0) * open + fallsShip_().direct * sun * max(nl, 0.0) + (own.round_ * open + (own.falls + near) * s.lit) * lamp + lamps_(s.n);
   let shines: vec3f = (own.shines * s.lit * lamp + fallsShip_().direct * sun * lobe_(s.n, v, fallsShip_().to, max(rough, 0.24))) * f0;
   return seen__ship(c * (1.0 - 0.5 * s.metal) * falls + shines + give * open * (roomSeen_(v_hull, r, rough, power) * lamp + open__ship(r) * back), 1.0);
@@ -52,7 +52,7 @@ fn embers_(col: vec3f) -> vec3f {
   let into: f32 = clamp(dot(n, v), 0.0, 1.0);
   let cloud: f32 = smoothstep(0.32, 0.70, 0.65 * metalNoise_(p * 42.0 + 3.0).w + 0.35 * metalNoise_(p * 105.0 + 9.0).w);
   let c: vec3f = reflects(col) * mix(vec3f(1.0), vec3f(1.15, 3.2, 2.0), cloud * into);
-  let glow: f32 = (0.22 + 1.05 * into * into) * mix(0.50, 1.35, cloud) * min(shp.u_power.x, 2.0);
+  let glow: f32 = (0.22 + 1.05 * into * into) * mix(0.50, 1.35, cloud) * min(grouped_(1), 2.0);
   let own: RoomLit_ = roomLit_(v_hull, n, v, 0.20, shp.u_power.yx);
   return seen__ship(c * (0.15 * open__ship(n) + vec3f(6500.0 * glow * shp.u_cd)) + own.shines * 0.045 * 318.3098861837907 * shp.u_cd, 1.0);
 }
@@ -60,7 +60,7 @@ fn embers_(col: vec3f) -> vec3f {
 fn teltakIn_(mat: i32, col: vec3f, n: vec3f, m: Metal_, w: SkinWays_, px: f32) -> vec3f {
   if (mat == 28) {
     // (Lit by itself: out, as what is by it.)
-    let power: f32 = select(shp.u_power.y, shp.u_power.x, v_hull.z > 4.29);
+    let power: f32 = grouped_(litBy_(v_hull));
     // (Brightest in its middle, where it is told how large it is.)
     let size: vec2f = v_local_ship.zw;
     let off: vec2f = 2.0 * v_local_ship.xy / size - 1.0;

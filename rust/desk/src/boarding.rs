@@ -5,6 +5,7 @@ mod roomed;
 
 use forms::jumper::solid::Floor;
 use forms::jumper::told::{Look, Parked};
+use sim::aboard::groups::{Lit, Set};
 use sim::aboard::lamps::{InCabin, flown_on};
 use sim::aboard::used::ShipPart;
 use sim::aboard::{REACH, Spot};
@@ -23,13 +24,14 @@ pub struct Sitting {
     pub place: usize,
     pub eye: Option<[f64; 3]>,
 }
-/// Who is by it or in it: where one's feet are on the chart (none: no number), whether one sits where it is flown from.
+/// Who is by it or in it: where one's feet are on the chart (none: no number), whether one sits where it is flown from; what its player has set of it.
 pub struct Who {
     pub feet: V3,
     pub flies: bool,
+    pub set: Set,
 }
 impl Who {
-    pub const NOBODY: Who = Who { feet: [f64::NAN; 3], flies: false };
+    pub const NOBODY: Who = Who { feet: [f64::NAN; 3], flies: false, set: Set::FIRST };
 }
 /// Where a ship stands, one's eyes and the way they look.
 pub type Looks = (Parked, V3, V3);
@@ -75,12 +77,12 @@ pub trait Inside: Send {
     fn shuts(&mut self) {}
     /// What the use key would do to a part of it, by where it was last sent (ticket 94).
     fn says(&self, part: ShipPart) -> &'static str;
-    /// How it is shown now.
+    /// How it is shown now, but for its lamps.
     fn look(&self, b: &Body) -> Look;
-    /// Its lamps as they are about to be, those asked for lit: those overhead ([cockpit, aft]), its panels ([sides, dash]).
-    fn soon(&self) -> ([f64; 2], [f64; 2]);
-    /// What an eye there takes in it, its lamps' `power` and its panels as they are dimmed, so far flown.
-    fn seen(&self, p: &Parked, power: [f64; 2], eye: V3, panels: f64, flown: f64) -> InCabin;
+    /// How lit each group of its lights is (`craft::Plan::groups`), whatever its player has them at: now, and those asked for lit.
+    fn lamps(&self) -> [Lit; 2];
+    /// What an eye there takes in it, its lights as they are dimmed, so far flown.
+    fn seen(&self, p: &Parked, lit: &Lit, eye: V3, flown: f64) -> InCabin;
     /// What of its floors one walks on, in its own frame.
     fn floors(&self) -> &[Floor];
     /// What of it one stands on and bumps into round his feet (`reach` m; none: as far as he may go in a beat), added to those lists: its floors only where it is square to the chart, ...
@@ -123,7 +125,7 @@ impl ShipMet<'_> {
 pub struct Boarding {
     pub inside: Box<dyn Inside>,
     pub sitting: Option<Sitting>,
-    /// How far its cockpit's lamps are down for the view out: all the way once it is off the ground, whatever its mode (the owner, 2026-12-28: "Dim them").
+    /// How far its cockpit's lamps are down for the view out: all the way once it is off the ground, whatever its mode (the owner, 2026-12-28: "Dim them"), unless its player has them stay.
     pub flown: f64,
     ground: ShipGround,
 }
@@ -191,7 +193,7 @@ impl Boarding {
     /// What is in it, and its cockpit's lamps, `dt` s on.
     pub fn beats(&mut self, b: &Body, who: &Who, ground: &mut dyn FnMut(f64, f64) -> f64, dt: f64) {
         self.inside.beat(b, who, ground, dt);
-        self.flown = flown_on(self.flown, !b.touching || b.on && b.flies, dt);
+        self.flown = flown_on(self.flown, who.set.dims && (!b.touching || b.on && b.flies), dt);
     }
     /// What one walks on near his feet, it standing so (`parked`: as it is; for who is aboard, as he is reckoned), its floors only where that is square
     /// to the chart.
