@@ -248,10 +248,32 @@ impl Lists {
         for n in (0..all.len()).filter(|n| !all[..*n].contains(&all[*n])) {
             self.own(cut, all[n]);
         }
+        if !cut.ours {
+            return;
+        }
+        // (And those of the cells past them that end near enough: a stream may end in the next cell but its own, and told by the cells round its own alone it was let go of as little as a twentieth
+        // of a cell past its end, its valley there in a scarp of 200 m, ticket 203. A tile's cells so far off are worked out in fours with those it asks for already.)
+        let g = f64::from(Spot::side(cut.map.size, here.level));
+        let at = |v: u32, by: i32| (f64::from(v) + 0.5 + f64::from(by)) / g;
+        let far: [Spot; 25] = core::array::from_fn(|k| Spot::of(cut.map.size, here.level, face_way(here.face as usize, at(here.i, k as i32 % 5 - 2), at(here.j, k as i32 / 5 - 2))));
+        for n in (0..far.len()).filter(|n| !all.contains(&far[*n]) && !far[..*n].contains(&far[*n])) {
+            let (from, to) = self.told_of(cut, far[n]);
+            for k in (from as usize..to as usize).step_by(PIECE) {
+                let ends = |t: &Texel| here.by(cut.map.size, [t.x, t.y, t.z].map(f64::from), BY);
+                if self.pieces[k..k + 2].iter().any(ends) {
+                    self.texels.extend_from_slice(&self.pieces[k..k + PIECE]);
+                }
+            }
+        }
     }
     fn own(&mut self, cut: &Cutter<'_>, p: Spot) {
+        let (from, to) = self.told_of(cut, p);
+        self.texels.extend_from_slice(&self.pieces[from as usize..to as usize]);
+    }
+    /// A cell's own pieces, where they are kept.
+    fn told_of(&mut self, cut: &Cutter<'_>, p: Spot) -> (u32, u32) {
         let key = p.key(cut.map.size);
-        let (from, to) = *self.cells.entry(key).or_insert_with(|| {
+        *self.cells.entry(key).or_insert_with(|| {
             let (from, mark) = (self.pieces.len() as u32, self.twigs.mark());
             self.twigs.fed(cut, p);
             if cut.ours {
@@ -260,8 +282,7 @@ impl Lists {
             self.pieces.extend(self.twigs.told(mark).flat_map(|k| k.whole(cut.radius_m)).flatten().flat_map(|k| piece(&k)));
             self.twigs.forget(mark);
             (from, self.pieces.len() as u32)
-        });
-        self.texels.extend_from_slice(&self.pieces[from as usize..to as usize]);
+        })
     }
     fn volcano(&mut self, v: &Volcano) {
         self.texels.push(texel([v.at[0], v.at[1], v.at[2], v.wide]));
@@ -288,6 +309,8 @@ impl Lists {
         ]);
     }
 }
+/// How far off a cell's edge a stream from two cells off may end and be told in it, of its side.
+const BY: f64 = 0.5;
 /// How many texels a piece of a river takes (`world/rules/tileRivers.wgsl` `valleys`).
 const PIECE: usize = 5;
 fn piece(k: &Chord) -> [Texel; PIECE] {
