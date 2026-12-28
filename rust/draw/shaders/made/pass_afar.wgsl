@@ -2,6 +2,7 @@
 //! uses: afar, bound, falls, falls/lamps, falls/leaves, falls/shade, falls/suns, glowed, made/afar, made/blocks, made/crowns, made/flora, made/globe, shaped, snowed
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   // (How wide a pixel is there, m.)
   let seen_: f32 = 0.7 * length(fwidth(v_p));
   // (To its model as to its dot, which it gives way to some ten to fifty pixels wide: other pixels each frame, the same noise as theirs.)

@@ -7,6 +7,7 @@
 var<private> v_at: vec3f;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   fromG();
   var n: vec3f = normalize(v_out);
   var c: vec3f = v_color;
@@ -637,13 +638,14 @@ fn main_() {
     moltenLights_(c);
   }
   // What stands in the way of the light.
-  var t13_: f32;
+  var t13_: f32 = 1.0;
+  var held_: f32 = max(floor_, canopy_);
   if (ground_ > 0.0) {
     t13_ = mix(1.0, openAt(v_at + iceOver_(normalize(v_rel)), n), ground_);
-  } else {
-    t13_ = 1.0;
+    held_ = max(held_, ground_ * sunMapped_);
   }
-  var open_: f32 = t13_;
+  // (Farther, what stands in the open out to where it is small.)
+  var open_: f32 = t13_ * wideOpen_(v_at + iceOver_(normalize(v_rel)), held_);
   // (No clouds in Play in 3D for now, nor their shadows: the owner's request, 2026-12-11.)
   var hills_: f32 = 1.0;
   if (waterKept() && !drowned() && sealess_ <= 0.0 && v_at.y < fr.u_land.x + 0.5) {
