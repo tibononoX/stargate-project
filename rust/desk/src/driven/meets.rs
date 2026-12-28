@@ -13,11 +13,12 @@ use super::way::{FINE, Lie, SQUARE};
 use crate::berths::all_of;
 use crate::boarding::parked_of;
 use crate::flown::Flown;
+use crate::piloting::Piloting;
 
-/// What is met is gathered so far round him, m: past the squares a way is laid on. He is kept so much farther off it than he needs. He drops no
+/// What is met is gathered so far round him, m: past the squares a way is laid on. He is kept so much farther off it than he needs, in a ship's rooms less, whose ways are narrow. He drops no
 /// more than this: off a ramp's foot he jumped onto, and a little more.
 const ROUND: f64 = 30.0;
-const CLEAR: f64 = 0.04;
+const CLEAR: [f64; 2] = [0.04, 0.02];
 const DOWN: f64 = 1.3;
 
 pub struct Meets {
@@ -28,6 +29,7 @@ pub struct Meets {
     names: Vec<(usize, &'static str)>,
     floors: Vec<Solid>,
     feet: [f64; 3],
+    clear: f64,
 }
 impl Meets {
     /// Round where one is.
@@ -39,7 +41,7 @@ impl Meets {
             met.gather(f.forest.things(), place, &chart, here, ROUND);
             f.forest.trunks(place, &chart, here, ROUND, |x, z, r, foot| met.post(x, z, r, foot));
         }
-        let mut m = Meets { chart, rocks: met.rocks, names: vec![(met.blocks.len(), "a rock, a stump or a trunk")], blocks: met.blocks, floors: Vec::new(), feet: [0.0; 3] };
+        let mut m = Meets { chart, rocks: met.rocks, names: vec![(met.blocks.len(), "a rock, a stump or a trunk")], blocks: met.blocks, floors: Vec::new(), feet: [0.0; 3], clear: CLEAR[usize::from(roomed(f).is_some())] };
         if f.by_gate().is_some() {
             let shut = f.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.moves).and_then(|m| m.wormhole).is_some_and(|w| !w.ready);
             gate_built(shut, &mut m.blocks);
@@ -73,10 +75,10 @@ impl Meets {
         self.on(f, |g| {
             with(&mut |[x, z], y, air| {
                 if air {
-                    return g.fits(x, z, y, RADIUS + CLEAR).then_some(y);
+                    return g.fits(x, z, y, RADIUS + self.clear).then_some(y);
                 }
                 let to = g.surface_at(x, z, y + BUMP);
-                (to.is_finite() && to > y - DOWN && g.fits(x, z, to, RADIUS + CLEAR)).then_some(to)
+                (to.is_finite() && to > y - DOWN && g.fits(x, z, to, RADIUS + self.clear)).then_some(to)
             })
         })
     }
@@ -101,12 +103,17 @@ impl Meets {
     }
 }
 
+/// The ship in whose rooms he stands.
+fn roomed(f: &Flown) -> Option<&Piloting> {
+    let feet = f.walking.feet()?;
+    f.vessels().find(|(p, inside)| inside.is_some_and(|i| i.which_room(&parked_of(&p.flying.ship), feet).is_some())).map(|v| v.0)
+}
+
 /// How the squares of a way lie: along the ship in whose rooms he stands, down its middle; else along the one he goes to, or the one at hand; else as the chart does, from where one stands.
 pub fn lie(f: &Flown, thing: Thing) -> Lie {
-    let feet = f.walking.feet();
-    let round = f.vessels().find(|(p, inside)| feet.is_some_and(|at| inside.is_some_and(|i| i.which_room(&parked_of(&p.flying.ship), at).is_some())));
+    let round = roomed(f);
     let to = if let Thing::Part(craft, _) = thing { f.vessel(craft) } else { None };
-    match (round.or(to).map(|v| v.0).or(f.ship.as_ref()), f.over.under.chart.at_gate) {
+    match (round.or(to.map(|v| v.0)).or(f.ship.as_ref()), f.over.under.chart.at_gate) {
         (Some(s), true) => {
             let p = parked_of(&s.flying.ship);
             let long = p.turn[6].hypot(p.turn[8]).max(1e-9);

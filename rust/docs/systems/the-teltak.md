@@ -111,4 +111,4 @@ None in play. Its triangles, by level: some 187,000, 92,000, 33,000, 9,000: its 
 
 ## State
 
-The model is done (T1 to T4f of its plan, 2026-12-28), made again by the owner's shots and words; it stands by the gate, solid, its two doors worked by the use key (T5). It throws shade on the land but none on its own hull. It is flown from its two seats (T6), slower and heavier than the jumper; the jumper's sounds stand in for its own.
+The model is done (T1 to T4g of its plan, 2026-12-28), made again by the owner's shots and words; it stands by the gate, solid, its two doors worked by the use key (T5). It throws shade on the land but none on its own hull. It is flown from its two seats (T6), slower and heavier than the jumper, its landing gear on a key of its own; it has [its own sounds](the-jumper-heard.md).

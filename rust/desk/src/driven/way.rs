@@ -4,7 +4,7 @@ use std::collections::{BinaryHeap, HashMap};
 
 /// A square's side, m: over the land, and in a ship's rooms, where the way past what stands there may be no wider than he is; as many of them each way from him.
 pub const SQUARE: f64 = 0.25;
-pub const FINE: f64 = 0.125;
+pub const FINE: f64 = 0.0625;
 const MANY: i32 = 80;
 /// Beside what is shut a square costs so much more, so that a way keeps clear where there is room; a metre up costs as much as so many along.
 const BESIDE: f64 = 0.6;
@@ -91,7 +91,9 @@ pub fn way(lie: &Lie, feet: [f64; 3], (to, within): ([f64; 2], f64), stands: &mu
     let mut known: HashMap<(Node, bool), Option<f64>> = HashMap::new();
     let mut stood = |s: [i32; 2], y: f64, air: bool| *known.entry(((s, floor(y)), air)).or_insert_with(|| stands(lie.place(s), y, air));
     // (The square he stands on, or the nearest he fits on.)
-    let mut near: Vec<[i32; 2]> = (-4..=4).flat_map(|i| (-4..=4).map(move |j| [from[0] + i, from[1] + j])).collect();
+    let wide = (SQUARE / lie.square).round() as i32;
+    let off_it = (2 * wide).max(4);
+    let mut near: Vec<[i32; 2]> = (-off_it..=off_it).flat_map(|i| (-off_it..=off_it).map(move |j| [from[0] + i, from[1] + j])).collect();
     let his = |s: &[i32; 2]| (lie.place(*s)[0] - feet[0]).hypot(lie.place(*s)[1] - feet[2]);
     near.sort_by(|a, b| his(a).total_cmp(&his(b)));
     let Some((first, y)) = near.iter().find_map(|s| Some((*s, stood(*s, feet[1], false)?))) else {
@@ -102,8 +104,9 @@ pub fn way(lie: &Lie, feet: [f64; 3], (to, within): ([f64; 2], f64), stands: &mu
     let start = (first, floor(y));
     seen.insert(start, Seen { y, cost: his(&first), from: None, done: false, tight: false, leap: None });
     next.push(Next(left(lie.place(first)), start));
-    let wide = (SQUARE / lie.square).round() as i32;
-    let beyond = |s: [i32; 2]| (s[0] - from[0]).abs().max((s[1] - from[1]).abs()) >= MANY;
+    // (On finer squares he looks half as far.)
+    let many = MANY * (wide / 2).max(1);
+    let beyond = |s: [i32; 2]| (s[0] - from[0]).abs().max((s[1] - from[1]).abs()) >= many;
     let mut nearest = (f64::INFINITY, start);
     let mut found = None;
     while let Some(Next(_, node)) = next.pop() {
@@ -247,6 +250,16 @@ mod tests {
         let (_, end) = to([0.0, 6.0], &SHUT);
         let End::Nearest(far, at) = end else { panic!("{end:?}") };
         assert!((4.2..4.6).contains(&far) && at[2] > 1.4, "{far} from {at:?}");
+    }
+
+    #[test]
+    fn a_way_aslant_hardly_wider_than_he_is_is_found_on_a_ships_squares() {
+        // (14 cm to spare, a hand's breadth aside every 40 cm: past the Tel'tak's console.)
+        let mut stands = |[x, z]: [f64; 2], _: f64, _: bool| (!(0.0..3.0).contains(&z) || (x - 0.25 * z).abs() < 0.07).then_some(0.0);
+        for (square, found) in [(FINE, true), (SQUARE, false)] {
+            let (_, end) = way(&Lie { square, ..LIE }, [0.0, 0.0, -0.5], ([0.75, 3.5], 0.3), &mut stands, &mut |_| true);
+            assert_eq!(end == End::There, found, "by squares of {square} m: {end:?}");
+        }
     }
 
     #[test]
