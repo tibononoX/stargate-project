@@ -69,6 +69,15 @@ struct Patches {
     ends: [u32; PATCHES + 1],
     balls: [[f64; 5]; PATCHES],
 }
+impl Patches {
+    /// Its patches, the nearest to the eye first.
+    fn nearest_first(&self, spot: &Spot, eye: [f64; 3]) -> [usize; PATCHES] {
+        let off = self.balls.map(|[x, y, z, round, _]| spot.off_ball(eye, [x, y, z], round));
+        let mut all = core::array::from_fn(|k| k);
+        all.sort_unstable_by(|a: &usize, b| off[*a].total_cmp(&off[*b]).then(a.cmp(b)));
+        all
+    }
+}
 /// How far round its foot a tree's crown may reach, m.
 const CROWN: f64 = 12.0;
 struct There {
@@ -128,6 +137,8 @@ pub struct Afield {
     /// How high the trees of its tiles stand, for the jumper.
     pub crests: Crests,
     shown: Vec<(u64, u32, bool)>,
+    /// Its tiles the eye sees this beat, how far off and which, the nearest first.
+    seen: Vec<(f64, u32)>,
     /// The trees drawn by their pictures this beat: those of the patches the eye sees in the tiles near enough.
     afar: Vec<Stood>,
     /// A clearing among them, on the gate's chart (`Forest::show`): its middle and its reach, m; none drawn there by their pictures.
@@ -144,7 +155,7 @@ const TRIMMED: u64 = 1 << 63;
 impl Default for Afield {
     fn default() -> Afield {
         let hands = (0..AT_ONCE * 6).map(|_| (Hand::new(Room::default(), tiled), None)).collect();
-        Afield { world: None, spread: Spread::with_room(KEPT + AT_ONCE * 6), hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), crests: Crests::with_room(KEPT + AT_ONCE * 6), shown: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15), cleared: None, kept: None, trimmed: Vec::new(), trimmed_to: None }
+        Afield { world: None, spread: Spread::with_room(KEPT + AT_ONCE * 6), hands, there: Vec::with_capacity(KEPT + AT_ONCE * 6), crests: Crests::with_room(KEPT + AT_ONCE * 6), shown: Vec::with_capacity(2 * KEPT), seen: Vec::with_capacity(2 * KEPT), afar: Vec::with_capacity(1 << 15), cleared: None, kept: None, trimmed: Vec::new(), trimmed_to: None }
     }
 }
 
@@ -378,10 +389,11 @@ impl Afield {
         self.afar.clear();
         nearest.clear();
         let bound = self.trimmed_to(chart, planet, scene);
-        for h in self.there.iter().filter(|h| h.spot.near && sight.shows_under(h.spot.now(h.spot.middle), h.spot.radius, h.spot.top)) {
+        self.see(eye, sight);
+        for &(off, h) in &self.seen {
+            let h = &self.there[h as usize];
             // (Kept to a patch: a tile all past it, none of it; one across its rim, as dots by a copy of it, its trees within alone.)
             let Some(across) = across(bound, h.spot.now(h.spot.middle), h.spot.radius) else { continue };
-            let off = h.spot.off(eye);
             let (k, chances) = if across { trimmed(&mut self.trimmed, h, bound, (&card.device, scene)) } else { (key(h.spot.tile), h.chances) };
             self.shown.push((k, chances.upto(off, zoom), chances.turns(off, h.spot.far(eye), zoom)));
             if off > pictured {
@@ -389,7 +401,7 @@ impl Afield {
             }
             // (By their pictures, the patches of it the eye sees.)
             let (p, before) = (&h.patches, self.afar.len());
-            for k in 0..PATCHES {
+            for k in p.nearest_first(&h.spot, eye) {
                 let [x, y, z, round, top] = p.balls[k];
                 if p.ends[k + 1] > p.ends[k] && sight.shows_under(h.spot.now([x, y, z]), round, top) {
                     stand_afar(&mut self.afar, (self.cleared.filter(|_| chart.at_gate), bound), p.trees[p.ends[k] as usize..p.ends[k + 1] as usize].iter().map(|s| h.stood(s)));
@@ -407,6 +419,13 @@ impl Afield {
         }
         scene.trees.tiles_show(&card.device, &card.queue, &self.shown);
         scene.trees.afar_stand(&card.device, &card.queue, &self.afar);
+    }
+    /// Which of its tiles the eye sees, the nearest first: the card then leaves out, before painting them, the trees hidden by nearer ones.
+    fn see(&mut self, eye: [f64; 3], sight: &Sight) {
+        let shows = |h: &There| h.spot.near && sight.shows_under(h.spot.now(h.spot.middle), h.spot.radius, h.spot.top);
+        self.seen.clear();
+        self.seen.extend(self.there.iter().enumerate().filter(|(_, h)| shows(h)).map(|(k, h)| (h.spot.off(eye), k as u32)));
+        self.seen.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
     }
     /// The tiles it lacks asked for, the nearest first: none before its trees are all grown.
     fn ask(&mut self, pool: &Pool, asks: &Asks<'_>) {
