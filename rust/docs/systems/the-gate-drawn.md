@@ -15,6 +15,7 @@ The gate where it stands on its world, drawn as today's Play in 3D draws it (`tu
 - `draw/shaders/worn.wgsl`
 - `draw/src/worn.rs`
 - `draw/shaders/pass/gate_corners.wgsl`
+- `draw/shaders/pass/gate_early.wgsl`
 - `draw/shaders/pass/gate.wgsl`
 - `draw/shaders/pass/gateLines_corners.wgsl`
 - `draw/shaders/pass/gateLines.wgsl`
@@ -38,6 +39,8 @@ Door sum: `0e373ba3`
 In: the gate's four pieces ([made](the-gate-made.md)); what it does now (`Doing`: its ring's turn, its locking chevron, how many are lit); the eye in its land's frame, the window, the land's light, its ground at its foot. Out: two draws of the things' pass, `gate` and `gateLines`.
 
 ## How it is built
+
+**Its depth first, then its light** (`gate_early`, `dhd_early`, `ship_early`, in the `early` pass, first of the frame's things; 2026-12-28), as the trees': the gate, the DHD and the ships are lit where theirs is the nearest depth, once a pixel. Their hidden sides, their inside and what a leaf stands before were lit too: 0.8 ms of a frame at world 3000's gate, 2 from a ship's seat. What one of the first passes leaves out (`discard`), its second must leave out alike. A new kind of draw of theirs that writes depth goes the same way (`programs.rs` `lit_after`).
 
 **What it is told is today's, by today's names.** `forms::gate::told::draws` gives every draw call `GateWorld.draw` makes, in its order, each with every uniform its program has been told by then: nine ninths of the frame (the top one's chevron slid as it locks), their nine sides, the ring turned, nine ninths of the back; then the lines of each, those of the front left out from behind, those of the back from before, all of them past 90 m. The stone's 44 colours, its patches and its worn edges' are the owner's saved ones (`told/stone.rs`); the chevrons' lamps come on and go out by the clock (`told/lamps.rs`).
 

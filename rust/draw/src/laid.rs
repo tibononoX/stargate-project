@@ -110,14 +110,14 @@ pub(crate) fn of(base: &str) -> &'static [Laid] {
         "sprigged" => &PLANTS[..1],
         "under" => &PLANTS[1..],
         "grouper" => &GROUP,
-        "gate" | "gateshade" => &GATE,
+        "gate" | "gate_early" | "gateshade" => &GATE,
         "gateLines" => &CUTS,
-        "dhd" | "dhdshade" => &DHD,
+        "dhd" | "dhd_early" | "dhdshade" => &DHD,
         "sheet" | "sheetdeep" => &SHEET,
         "puffs0" | "puffs1" => &PUFFS,
         "tripTube" => &TRIP_TUBE,
         "person" | "personshade" => &PERSON,
-        "ship" | "shipGlass" | "shipGlow" | "shipSun" | "shipShade" => &SHIP,
+        "ship" | "ship_early" | "shipGlass" | "shipGlow" | "shipSun" | "shipShade" => &SHIP,
         _ => &[],
     }
 }

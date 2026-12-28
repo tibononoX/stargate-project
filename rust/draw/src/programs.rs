@@ -543,13 +543,18 @@ fn before_the_land(base: &str) -> bool {
     FRAME.iter().take_while(|p| p.name != "colour").any(|p| p.programs.contains(&base))
 }
 
+/// Whether a program lights what another (`_early`) laid the depth of first.
+fn lit_after(base: &str) -> bool {
+    matches!(base, "trees" | "sown" | "gate" | "dhd" | "ship")
+}
+
 /// How each program meets the depth and the marks already there.
 fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
     use wgpu::{CompareFunction as C, StencilOperation as S};
     let face = |compare, pass_op| wgpu::StencilFaceState { compare, fail_op: S::Keep, depth_fail_op: S::Keep, pass_op };
     let marks = |compare, pass_op, read_mask, write_mask| wgpu::StencilState { front: face(compare, pass_op), back: face(compare, pass_op), read_mask, write_mask };
     // (What lies over the land is told at no depth: it is drawn where something is nearer.)
-    let writes = matches!(d, Deep::New | Deep::On) && !matches!(base, "over" | "gateLines" | "sheet" | "lay" | "shipGlass" | "shipGlow" | "sunseen" | "beyond" | "beyondHim" | "imprint");
+    let writes = matches!(d, Deep::New | Deep::On) && !lit_after(base) && !matches!(base, "over" | "gateLines" | "sheet" | "lay" | "shipGlass" | "shipGlow" | "sunseen" | "beyond" | "beyondHim" | "imprint");
     let stencil = match base {
         "pack" => marks(C::Always, S::Replace, 0xff, 0xff),
         // (A tile's own pixels, 1 in their two lowest bits, given their kind above them.)
@@ -577,7 +582,7 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
             C::Less
         } else if matches!(base, "beyond" | "beyondHim") {
             C::Always
-        } else if matches!(base, "trees" | "sown") {
+        } else if lit_after(base) {
             // (Lit where its own depth, drawn first, is the nearest.)
             C::Equal
         } else if matches!(d, Deep::New | Deep::On) || matches!(base, "sped" | "hud" | "gateLines") {
@@ -625,14 +630,14 @@ mod tests {
     fn the_land_is_left_out_under_what_stands_on_it() {
         let colour = FRAME.iter().take_while(|p| p.name != "colour").count();
         let standing: Vec<_> = FRAME[..colour].iter().filter(|p| p.writes().any(|r| r == Res::Colour) || p.name == "early").collect();
-        assert_eq!(standing.iter().map(|p| p.name).collect::<Vec<_>>(), ["things", "early", "trees", "afar", "dots"]);
+        assert_eq!(standing.iter().map(|p| p.name).collect::<Vec<_>>(), ["early", "things", "trees", "afar", "dots"]);
         for (base, p) in standing.iter().flat_map(|p| p.programs.iter().map(move |b| (*b, *p))).filter(|(b, _)| *b != "sunseen") {
             let Into::Colours { depth: Some((r, d)), .. } = p.into else { panic!("{base}: no depth") };
             assert!(!matches!(base, "gateLines" | "shipGlass" | "shipGlow" | "onland" | "sped" | "hud" | "over") && crate::horizon::targets(base, &[]).is_none(), "{base} is laid over what is there");
             let of = deep(base, r, d);
             let clears = of.stencil.front.pass_op == (if matches!(base, "gate" | "person" | "ship") { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Zero }) && of.stencil.write_mask == 0xff;
             // (Lit where their depth, drawn first, is the nearest: that one cleared it.)
-            assert_eq!(clears, !matches!(base, "trees" | "sown"), "{base}");
+            assert_eq!(clears, !matches!(base, "trees" | "sown" | "dhd"), "{base}");
         }
         assert_eq!(deep("sunseen", Res::Depth, Deep::On).stencil, wgpu::StencilState::default(), "the sun's points stand before nothing");
     }
