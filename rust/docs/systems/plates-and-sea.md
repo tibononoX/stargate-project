@@ -25,11 +25,11 @@ How a world's land stands before any rain: its plates and continents, what they 
 - `world/tests/rock.rs`
 - `world/tests/mountains.rs`
 - `world/examples/graded.rs`: how well worlds' land fits their rivers, no game opened ([what it told](../../../docs/rust-plan/25-erosion/03-the-steps.md))
-- `world/examples/heights/main.rs`: worlds' heights written out, no game opened, for measuring where their mountains stand ([how it is run](../../../docs/rust-plan/18-where-mountains-stand/03-what-was-built.md#the-measure))
+- `world/examples/heights/main.rs`, `world/examples/heights/told.rs`: worlds' heights written out, no game opened, for measuring where their mountains stand ([how it is run](../../../docs/rust-plan/18-where-mountains-stand/03-what-was-built.md#the-measure))
 
 **Door**: `plates::Ground` (`round`, `shape`, `crust`), `finer_for`; `belts::Belts` (`of`, `met`, `wanting`, `olds`), `Edge`, `Pair`; `stands::Standing`, `stand_at`; `Volcano` (`rise`, `rough`); `lattices::SmallFacts` (`spots`, `at`); `craters::crater_world`, `CraterWorld`; `fire::LiveFire`; `lava::off_fires`; `rock::RockShape` (`height`, `base_of`, `own`), `ROCK_UNDER`.
 
-Door sum: `93adaec9`
+Door sum: `f733011e`
 
 ## In and out
 

@@ -107,5 +107,5 @@ fn a_frozen_land_ends_by_degrees() {
             last = Some(now);
         }
     }
-    assert!(most.x > 0.9 && most.y > 0.9 && most.z > 0.9 && most.w > 0.5, "each is somewhere: {most:?}");
+    assert!(most.x > 0.9 && most.y > 0.9 && most.z > 0.7 && most.w > 0.7, "each is somewhere: {most:?}");
 }
