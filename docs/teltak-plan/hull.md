@@ -19,6 +19,8 @@ A part of [its plan](../TELTAK_PLAN.md), T4g; its sizes and its stance: [measure
 - "Some of the sliding wing/side parts still clip into the hull or each other, mend that": at no moment of their way does a wing, a panel or a skid go through the hull or through another of them, where one could see it.
 - Over a frame of their recording, the open bay's outline drawn in green (`teltak-bay-outline`): "On this one you have a very good transversal cut of the shape at the base of the shells and sliding parts": along the brow's cut edge, down round
   to its fore corner; from that a short jog aft and round, then fore and down along the nose's end to a round foot; flat, then back up along the belly's edge; the keel's line under it. The hull's cut follows that line (done).
+- Of the two panels open, drawn over the show's frame and over ours: "I think the pink side part is too big, and the green one above too thin, compared to the ref": the upper one stays further fore, a broad plate over most of the lower one. With it a line
+  drawn over ours, from the brow's middle out: the brow's lip comes lower the further out it is, down to the nose's own edge, its corner right over the jog there.
 - "both sides do slide back"; "The two folding stacked on themselves, with their sliding "ridge"": two panels a side, an upper and a lower, each on its rail.
 
 ## How it is matched

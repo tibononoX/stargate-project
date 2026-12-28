@@ -7,6 +7,7 @@ use base::num::{V2, V3, V4};
 
 use crate::bound::made;
 use crate::data::Data;
+use crate::dotted::Dotted;
 use crate::groups::Source;
 use crate::programs::{Made, Programs};
 use crate::trees::Trees;
@@ -43,6 +44,7 @@ pub struct Pictured {
     pub near: [wgpu::Texture; 2],
     fine: [wgpu::Texture; 2],
     deep: wgpu::TextureView,
+    dotted: Dotted,
     /// The baking's own group (its lists), and the first mean's (the fine pictures).
     lists: wgpu::BindGroup,
     first: wgpu::BindGroup,
@@ -87,6 +89,7 @@ pub struct Room {
     near: [wgpu::Texture; 2],
     fine: [wgpu::Texture; 2],
     deep: wgpu::TextureView,
+    dotted: Dotted,
 }
 impl Room {
     /// Whether so many trees' pictures have room in it.
@@ -115,7 +118,8 @@ impl Room {
         let near = ["the near trees' colours", "the near trees' surfaces"].map(|n| picture(n, FRAMES * NEAR_PX, NEAR_LAYERS, NEAR_SIZES, FORMAT, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING));
         let fine = ["a tree drawn fine", "its surface drawn fine"].map(|n| picture(n, drawn, 1, 1, FORMAT, U::RENDER_ATTACHMENT | U::TEXTURE_BINDING | U::COPY_SRC));
         let deep = picture("a tree's depth", drawn, 1, 1, DEEP, U::RENDER_ATTACHMENT).create_view(&Default::default());
-        Room { far, near, fine, deep }
+        between();
+        Room { far, near, fine, deep, dotted: Dotted::new(device, true) }
     }
     /// What the shaders read of it blanked, on the thread that made it (`blank.rs`).
     pub fn blank(self, device: &wgpu::Device, queue: &wgpu::Queue, between: fn()) -> Room {
@@ -126,13 +130,13 @@ impl Room {
 }
 impl Pictured {
     /// The trees' pictures, made in that room.
-    fn new(device: &wgpu::Device, data: &Data, programs: &Programs, Room { far, near, fine, deep }: Room) -> Result<Pictured, String> {
+    fn new(device: &wgpu::Device, data: &Data, programs: &Programs, Room { far, near, fine, deep, dotted }: Room) -> Result<Pictured, String> {
         let own = |name: &str| made::PROGRAMS.iter().find(|p| p.name == name).map(|p| p.own).ok_or(format!("no {name}"));
         let lists = Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &[] }.group(device, "a tree's sides", &programs.own["bake"], own("bake")?)?;
         let views = [fine[0].create_view(&Default::default()), fine[1].create_view(&Default::default())];
         let but = [(FINE[0], &views[0]), (FINE[1], &views[1])];
         let first = Source { data, pictures: None, draws: None, own: None, numbers: &[], but: &but }.group(device, "a tree drawn fine", &programs.own["mean4"], own("mean4")?)?;
-        Ok(Pictured { far, near, fine, deep, lists, first })
+        Ok(Pictured { far, near, fine, deep, dotted, lists, first })
     }
 
     /// Each side's own numbers for a tree of the pool: its ball (its middle, how far round), how it is stretched to fill its pictures, how many of its leaves
@@ -262,7 +266,7 @@ impl crate::scene::Scene {
     }
     /// Its room for them, for another world's trees once this scene draws no more (the jumper gone over to that one).
     pub fn trees_room_left(&self) -> Option<Room> {
-        self.pictured.as_ref().map(|p| Room { far: p.far.clone(), near: p.near.clone(), fine: p.fine.clone(), deep: p.deep.clone() })
+        self.pictured.as_ref().map(|p| Room { far: p.far.clone(), near: p.near.clone(), fine: p.fine.clone(), deep: p.deep.clone(), dotted: p.dotted.clone() })
     }
     pub fn trees_room(&mut self, device: &wgpu::Device, room: Room) {
         self.pictured = Pictured::new(device, &self.data, &self.programs, room).ok();
@@ -276,6 +280,8 @@ impl crate::scene::Scene {
         for (name, t) in NAMES.iter().zip(&p.near).chain(FAR_NAMES.iter().zip(&p.far)).chain(SMALL.iter().zip(&p.far)) {
             self.data.pictures.insert((*name).to_string(), t.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() }));
         }
+        self.data.pictures.insert(crate::dotted::NAME.to_string(), p.dotted.whole.clone());
+        self.data.dotted = p.dotted.layers.clone();
         self.regroup(device)
     }
     /// What the trees drawn by their pictures are told: each of the pool's ball, layer and stretch, each kind's year.

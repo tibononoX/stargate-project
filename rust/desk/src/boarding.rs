@@ -5,13 +5,14 @@ mod roomed;
 
 use forms::jumper::solid::Floor;
 use forms::jumper::told::{Look, Parked};
-use sim::aboard::lamps::InCabin;
+use sim::aboard::lamps::{InCabin, flown_on};
 use sim::aboard::used::ShipPart;
 use sim::aboard::{REACH, Spot};
 use sim::craft::Craft;
 use sim::foot::Solid;
 use sim::seated::{Seat, Stood};
 use sim::ship::{Body, V3, Way, matrix_of};
+use sim::used::{Entry, Event};
 
 /// Sitting down: so far set into it (0 to 1), how he stood, where, which place; his eyes in its own frame once he is set down (today's
 /// `sitting.eye`): the view from the seat is from them.
@@ -133,6 +134,8 @@ pub enum Asks {
 pub struct Boarding {
     pub inside: Box<dyn Inside>,
     pub sitting: Option<Sitting>,
+    /// How far its cockpit's lamps are down for the view out: all the way once it is off the ground, whatever its mode (the owner, 2026-12-28: "Dim them").
+    pub flown: f64,
     ground: ShipGround,
 }
 /// Where it stands, as what one walks on in it reckons: the foot of its own frame, turned as it is.
@@ -194,7 +197,12 @@ impl Boarding {
     /// As it is parked, what one walks on in it made already.
     pub fn with(inside: Box<dyn Inside>) -> Boarding {
         let ground = ShipGround { solids: Vec::new(), blocks: Vec::new(), parked: Parked { at: [0.0; 3], turn: [0.0; 9] }, feet: [0.0; 3] };
-        Boarding { inside, sitting: None, ground }
+        Boarding { inside, sitting: None, flown: 0.0, ground }
+    }
+    /// What is in it, and its cockpit's lamps, `dt` s on.
+    pub fn beats(&mut self, b: &Body, who: &Who, ground: &mut dyn FnMut(f64, f64) -> f64, dt: f64) {
+        self.inside.beat(b, who, ground, dt);
+        self.flown = flown_on(self.flown, !b.touching || b.on && b.flies, dt);
     }
     /// What one walks on near his feet, it standing so (`parked`: as it is; for who is aboard, as he is reckoned), its floors only where that is square
     /// to the chart.
@@ -206,13 +214,13 @@ impl Boarding {
         (g.parked, g.feet) = (parked, feet);
         ShipMet { ground: &self.ground, inside: &*self.inside }
     }
-    /// What the use key would do to what one looks at, as the key hints say it. None: nothing there.
-    pub fn use_says(&self, looks: Looks) -> Option<&'static str> {
-        self.looked(looks, REACH).map(|(part, _)| self.says(part))
+    /// What of it is there to be used, one looking so: its part looked at, within reach.
+    pub fn to_use(&self, looks: Looks) -> Option<Entry> {
+        self.looked(looks, REACH).map(|(part, off)| Entry { event: Event::Ship(part), says: Some(self.says(part)), off: Some(off) })
     }
-    /// What the use key does to what one looks at: what is left to do of it (`Asks`), else the hatch, the door or the hood sent the other way; none: nothing there.
-    pub fn used(&mut self, b: &Body, looks: Looks) -> Option<Asks> {
-        match self.looked(looks, REACH)?.0 {
+    /// A part of it used: what is left to do of it (`Asks`), else the hatch, the door or the hood sent the other way.
+    pub fn uses(&mut self, part: ShipPart, b: &Body) -> Option<Asks> {
+        match part {
             ShipPart::Place(k) => return Some(Asks::Sits(k)),
             ShipPart::Starter => return Some(Asks::Starts),
             ShipPart::Hood => self.hood(),
@@ -277,6 +285,28 @@ mod tests {
             b.touching = true;
             on(&mut g, &b, 0.1);
             assert!(!g.waits(), "landed, it waits for nothing");
+        }
+    }
+    /// In every ship its cockpit's lamps go down as it leaves the ground, hovering as in flight, not at once, and come up again once it is set down, its engine on or off.
+    #[test]
+    fn a_cockpit_s_lamps_go_down_off_the_ground() {
+        for craft in ALL {
+            let (mut g, mut b) = (Boarding::from(craft), Body::parked_as(craft, [0.0, 10.0, 0.0], 0.0));
+            let on = |g: &mut Boarding, b: &Body, s: f64| (0..(s * 120.0) as usize).for_each(|_| g.beats(b, &Who { flies: true, ..Who::NOBODY }, &mut |_, _| 0.0, 1.0 / 120.0));
+            b.on = true;
+            on(&mut g, &b, 3.0);
+            assert_eq!(g.flown, 0.0, "parked, its engine on");
+            b.touching = false;
+            on(&mut g, &b, 0.5);
+            assert!(g.flown > 0.2 && g.flown < 0.5, "on their way: {}", g.flown);
+            on(&mut g, &b, 1.5);
+            assert_eq!(g.flown, 1.0, "hovering");
+            (b.flies, b.touching) = (true, true);
+            on(&mut g, &b, 1.0);
+            assert_eq!(g.flown, 1.0, "in flight mode");
+            b.flies = false;
+            on(&mut g, &b, 2.0);
+            assert_eq!(g.flown, 0.0, "set down");
         }
     }
     /// The Tel'tak's hatch and its wings share a place: with these out it stays shut, and says why; with it open these wait, and it shuts for them.

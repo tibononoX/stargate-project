@@ -158,7 +158,9 @@ fn seen([hatch, door]: [f64; 2], power: f64, [x, y, z]: V3) -> Option<InCabin> {
     // (Its openings are small: with the jumper's shares its rooms were seen near black by day.)
     let out = 0.02 + 0.04 * hatch;
     let day = if z < placed([0.0, 0.0, LEAVES])[2] { 0.012 + 0.3 * door * out } else { out.max(0.08 * s(2.95, 5.9, z)) };
-    (share > 0.0).then_some(InCabin { share, lux: CABIN.lux * power, day })
+    // (By its windshield, as the jumper's: the eye is used to the day outside.)
+    let opens = share * (1.0 + (CABIN.flown - 1.0) * s(2.95, 5.9, z));
+    (share > 0.0).then_some(InCabin { share, opens, lux: CABIN.lux * power, day })
 }
 
 #[cfg(test)]
@@ -171,7 +173,7 @@ mod tests {
         assert!((forms::teltak::moves::stands_lower() + SINKS - FOOT).abs() < 1e-9 && (SPEC.shape.stands + FOOT - MIDDLE).abs() < 1e-9);
         let [x, y, z] = placed([-EYE[0], EYE[1], EYE[2]]);
         // (All of its lamps' light where its pilot's eye is, close to its windshield.)
-        assert!(seen([0.0; 2], 1.0, [x, y, z]).is_some_and(|c| c.share > 0.99), "its pilot is in its light");
+        assert!(seen([0.0; 2], 1.0, [x, y, z]).is_some_and(|c| c.share > 0.99 && c.opens < 0.25), "its pilot is in its light, and used to the day outside");
         assert!(base::sums::length([x - SPEC.eyes[0], y + STANDS - SPEC.eyes[1], z - SPEC.eyes[2]]) < 1e-9);
     }
 }

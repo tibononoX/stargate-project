@@ -1,12 +1,12 @@
 # The person, 7: the steps
 
-Part of [the person made anew](../30-the-person.md). In building order; each is finished, checked, merged and worth playing alone. Paths from `rust/`. **Agreed by the owner on 2026-12-28, and only registered: nothing starts before they say so.** Hours are of work for one session; costs are goals ([part 6](06-the-parts.md)) until PE0 has measured.
+Part of [the person made anew](../30-the-person.md). In building order; each is finished, checked, merged and worth playing alone. Paths from `rust/`. **Agreed by the owner on 2026-12-28, begun the same day on their word.** Hours are of work for one session; costs are goals ([part 6](06-the-parts.md)) until PE0 has measured.
 
 | | Step, and what the player gets | For | Hours | Waits on |
 |---|---|---|---|---|
-| PE0 | **Measured; the woman chosen.** One picks the man or the woman | Play | 4 to 6 | Nothing |
+| PE0 | **Measured; the woman chosen.** One picks the man or the woman. **Done**, 2026-12-28 | Play | 4 to 6 | Nothing |
 | PF | **The frame.** The parts of [part 6](06-the-parts.md) set up, each with what the game has today moved into it; nothing changes to the eye | Play | 10 to 15 | PE0 |
-| PE1 | **The new body.** A man and a woman with hands and faces, walking as today, in plain tones, a plain shirt and shorts: for the owner to judge by its shape and how it moves | Play | 16 to 24 | Its download, when the owner says to begin |
+| PE1 | **The new body.** A man and a woman with hands and faces, walking as today, in plain tones, a plain shirt and shorts: for the owner to judge by its shape and how it moves | Play | 16 to 24 | PF (its download is made) |
 | PE2 | **Dressed in parts.** Today's uniform on any build, as plain as it is | Play | 14 to 22 | PE1 liked |
 | PE3 | **His body through his eyes.** One sees one's hands, chest and boots; one sidesteps and steps back | Play | 12 to 18 | PE1; better with PE2 |
 | PE5 | **The moves that lack.** Up and over, a turn back, crouching and jumping as people do, sitting down anywhere | Play | 18 to 27 | PF; the recordings' download |
@@ -25,18 +25,18 @@ Part of [the person made anew](../30-the-person.md). In building order; each is 
 
 ## Each step
 
-**PE0. Measured; the woman chosen.**
+**PE0. Measured; the woman chosen.** Done on 2026-12-28: "You play", a man or a woman, on the options' Game page (`desk/src/personed.rs` `HIM`, `HER`); tried in an open copy (she walks, runs, sits in the jumper, is changed for him there and back, dials). What he costs: [part 6](06-the-parts.md), measured by `desk/tests/person/cost.rs`. His six pictures: `F:/devWeb/stargate-build/person/pe0/` (`editor/`, and `game/his-eyes-down.png`); the Model Viewer has three views more of him for them. **What PF needs to know**: a walker's steps are kept in the average man's metres (`Foot::on`), so what is told outside is times `Model::size`.
 - A setting, "Your person" (`ui/src/settings.rs` `Game`; `desk/src/personed.rs` `MODEL`, `MOTION`, `holds::WOMAN`): her files read in place of his. Her eyes are lower than `walking.rs` `EYES` 1.68 m, which is the man's.
 - A timing turn, alone: a frame with him and without, from behind and through his eyes; then 8 and 24 of him standing and walking (drawn by a loop for the measure only). The card's and the processor's shares go in the person's page and in [part 6](06-the-parts.md).
 - Six pictures of him kept (front, side, back, hands, face, from his eyes looking down), to set the new body against.
 - Checked by: `desk/tests/person.rs` with her; she walks, sits in the jumper, uses the DHD.
 
-**PF. The frame.** `sim/src/foot/acts/` (new: the list of acts, today's jump its first), `sim/src/person/over/` (new: today's `holds.rs`, `gestures.rs`, `springs.rs` put in one order), `sim/src/used.rs` (new: the list; the jumper's parts, the DHD and the Tel'tak's doors put their entries in it), `sim/src/kit.rs` (new: the table, the flashlight its only line). Its hours are taken from PE4 to PE7, which each begin with their part ready.
+**PF. The frame.** Done on 2026-12-28, in fewer hours than told: the four lists below, how one adds to each in [the person's page](../../../rust/docs/systems/the-person.md), "What is modular". Two things found: `holds.rs` keeps his manner and is no part of what lies over the walk (`body/holds.rs` is, which calls it); the gathering of what there is to use is `desk/src/using.rs`. A press now does one thing: a ship's part and the DHD both at hand, the nearer looked at alone answers. **What PE1 needs to know**: nothing of the lists changes with another body, but `over/gestures.rs` reaches for places on him (his belt, vest, holster, cap, neck) told for today's. As planned: `sim/src/foot/acts/` (new: the list of acts, today's jump its first), `sim/src/person/over/` (new: today's `holds.rs`, `gestures.rs`, `springs.rs` put in one order), `sim/src/used.rs` (new: the list; the jumper's parts, the DHD and the Tel'tak's doors put their entries in it), `sim/src/kit.rs` (new: the table, the flashlight its only line). Its hours are taken from PE4 to PE7, which each begin with their part ready.
 - Every part has something of today's in it as it is merged: no empty list for a need nobody has.
 - Checked by: nothing changed for the player: their tests as they are, each thing used by the same key with the same hint, in an open copy; the person's page says how one adds to each.
 
 **PE1. The new body.** `forms/src/person/made/` (new): readers of MakeHuman's body, shapes, joints and weights; `Looks` to `Model`. `tools/`: a command that writes `man.pack` and `woman.pack` in the Rust game's own folder of assets. `forms/src/person/skeleton.rs`: fingers, jaw, eyes, the upper lids. `draw/shaders/person.wgsl`: skin, lips, brows, eyes in plain tones, as today's.
-- Begins by reading the files' layouts in MakeHuman's repository. Its download is some 45 MB ([part 8](08-choices-and-sources.md)), on the owner's yes.
+- Begins by reading the files' layouts in MakeHuman's repository. They are downloaded, some 28 MB, on the owner's yes of 2026-12-28 ([part 8](08-choices-and-sources.md) says where and which).
 - **A plain shirt and shorts of ours**, the first garment bound to the body, a small piece of this step: he is never drawn without them, here, in the Model Viewer, or later. Adults only, held by a test from this step on ([part 6](06-the-parts.md), "What must hold").
 - The maker is the game's own code, called at run time as well as by the tool: numbers in, a mesh out, for the creator to come.
 - Checked by: tests that hold the reader (the body's points counted, a shape applied, a joint in the middle of its cube); `his_bones_hold_however_far_out` and `person_moves` as they are; in an open copy and in the Model Viewer: he and she walk, run, sit, from near and far, in daylight and by the flashlight.

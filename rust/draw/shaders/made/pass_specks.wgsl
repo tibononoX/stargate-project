@@ -4,6 +4,7 @@
 var<private> v_at: vec3f;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   // (Whether it is a rock; how much light is left in its hollows.)
   var rock_: bool = false;
   var left_: f32 = 1.0;

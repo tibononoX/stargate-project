@@ -59,7 +59,7 @@ impl crate::flown::Flown {
     }
     fn cabin_of(&self, (p, boarding): (&Piloting, Option<&Boarding>)) -> Option<(InCabin, bool)> {
         let (b, boarding) = (&p.flying.ship, boarding?);
-        let (outside, flown, look) = (self.outside(), self.ship_flown(b), self.ship_look(b, Some(boarding))?);
+        let (outside, flown, look) = (self.outside(), self.ship_flown(Some(boarding)), self.ship_look(b, Some(boarding))?);
         let now = lamps_dimmed(look.power, look.panels, look.dials, outside, flown);
         let (power, panels) = self.ship_soon(boarding);
         let soon = lamps_dimmed(power, Some(panels), look.dials, outside, flown);
@@ -152,7 +152,7 @@ impl crate::flown::Flown {
         shipped.pinned = self.posed.and_then(|p| p.level);
         // (Its lamps dimmed by the light outside, as today's: at night a few hundredths of what they give by day. Drawn full, its cabin was
         // white at night: the owner, 2026-12-22, "jumper light is overly bright".)
-        let (power, panels) = lamps_dimmed(look.power, look.panels, look.dials, self.outside(), self.ship_flown(b));
+        let (power, panels) = lamps_dimmed(look.power, look.panels, look.dials, self.outside(), self.ship_flown(boarding));
         // (Its glow is a part of the jumper's model alone.)
         let head = self.head_lit(b.craft) && b.craft.rooms().is_none();
         (look.power, look.panels, look.head) = (power, Some(panels), if head { 1.0 } else { 0.0 });

@@ -53,7 +53,7 @@ pub fn led_out(clips: &Arc<Clips>, pick: u32, frames: f32, out: f32) -> Vec<f32>
     let (mut behind, mut told) = (Behind::default(), -1i32);
     let moment = Moment { sun: 40.0, rising: Some(false), season: None, celsius: 18.0, wind: 0.0 };
     let spot = Spot { breeze: 0.0, high: 1.7, rough: 0.03, rise: 0.0, from: Vec3::X };
-    let Between { hearing: h, mixer, orders } = &mut b;
+    let Between { hearing: h, mixer, orders, .. } = &mut b;
     sound::render::render(mixer, out + 1.0, |m, t| {
         // (Told at each picture the game draws, and no sooner.)
         let frame = (t * frames) as i32;

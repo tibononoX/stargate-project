@@ -160,12 +160,13 @@ impl Hud {
     }
 }
 impl Hud {
-    /// What the player has of it turned by its key, on or off: itself, seen from outside; whether the jumper keeps itself off the ground.
+    /// What the player has of it turned by its key, on or off: itself, seen from outside; whether the jumper keeps itself off the ground; the land's edges in the dark.
     fn turned(&mut self, a: crate::controls::Act, outside: bool) {
         use crate::controls::Act;
         let (on, turned) = match a {
             Act::Outside if outside => (&mut self.outside.on, &self.outside.turned),
             Act::Avoids => (&mut self.avoids.each[self.avoids.of as usize], &self.avoids.turned),
+            Act::NightVision => (&mut self.onland.night, &self.onland.turned),
             Act::Precision => {
                 self.precise = !self.precise;
                 return;

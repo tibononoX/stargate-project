@@ -139,7 +139,7 @@ impl Inside for Roomed {
         ([if self.power.on { self.rooms.lamps } else { 0.0 }; 2], [0.0; 2])
     }
     fn seen(&self, p: &Parked, power: [f64; 2], eye: V3, _: f64, _: f64) -> InCabin {
-        room_seen(&self.doors, &self.stands(p), power[0], eye).unwrap_or(InCabin { share: 0.0, lux: 0.0, day: 0.0 })
+        room_seen(&self.doors, &self.stands(p), power[0], eye).unwrap_or(InCabin { share: 0.0, opens: 0.0, lux: 0.0, day: 0.0 })
     }
     fn floors(&self) -> &[Floor] {
         &self.floors

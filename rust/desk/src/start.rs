@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use rules::environment::{Day, time_at};
 use rules::weather::WeatherKind;
 use sim::clock::{Pace, real_moment};
+use sim::person::holds::Figure;
 use world::kept::Keeper;
 use world::worlds::Stand;
 
@@ -51,12 +52,14 @@ pub struct From {
     pub today_s_land: bool,
     /// The folder what takes its worlds' rules long is kept in from one start to the next (`stood.rs`); none: made anew each time.
     pub cache: Option<PathBuf>,
+    /// Whom one plays, from the start.
+    pub who: Figure,
     /// Who keeps it in the folder's place.
     pub by: Option<By>,
 }
 impl Default for From {
     fn default() -> From {
-        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, kept: None, pace: None, clear: false, weather: false, at: None, on: None, gate: Stand::Drawn, dialled: None, today_s_land: false, cache: None, by: None }
+        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, kept: None, pace: None, clear: false, weather: false, at: None, on: None, gate: Stand::Drawn, who: Figure::Man, dialled: None, today_s_land: false, cache: None, by: None }
     }
 }
 impl From {

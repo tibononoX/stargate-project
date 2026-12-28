@@ -39,6 +39,10 @@ pub enum Gen {
     Chorus(Chorus),
     Phrase(Phrase),
     Engine(Engine),
+    /// A ship going by near and fast (`craft/rush.rs`).
+    Rush(crate::craft::rush::Rush),
+    /// One faster than sound, as it breaks through or goes by (`craft/breaks.rs`).
+    Breaks(crate::craft::breaks::Breaks),
     Hit(Hit),
     /// A boot on its ground, cloth, gear, a leg through grass (`treads.rs`, `worn.rs`); a breath.
     Take(Take),
@@ -86,7 +90,7 @@ impl Gen {
     pub fn lasts(&self) -> bool {
         match self {
             Gen::Clip(c) => c.looped,
-            Gen::Silent | Gen::Cut(_) | Gen::Hit(_) | Gen::Take(_) | Gen::Breath(_) | Gen::Phrase(_) | Gen::Bird(_) | Gen::Song(_) | Gen::Sung(_) | Gen::Rare(_) | Gen::Beast(_) => false,
+            Gen::Silent | Gen::Cut(_) | Gen::Breaks(_) | Gen::Hit(_) | Gen::Take(_) | Gen::Breath(_) | Gen::Phrase(_) | Gen::Bird(_) | Gen::Song(_) | Gen::Sung(_) | Gen::Rare(_) | Gen::Beast(_) => false,
             _ => true,
         }
     }
@@ -108,6 +112,8 @@ impl Gen {
             Gen::Chorus(g) => g.fill(out, rate),
             Gen::Phrase(g) => g.fill(out, rate),
             Gen::Engine(g) => g.fill(out, clips, rate),
+            Gen::Rush(g) => g.fill(out, rate),
+            Gen::Breaks(g) => g.fill(out, rate),
             Gen::Hit(g) => g.fill(out, rate),
             Gen::Take(g) => g.fill(out, rate),
             Gen::Breath(g) => g.fill(out, rate),
@@ -146,6 +152,7 @@ impl Gen {
             Gen::Flock(g) => g.busy = d.a,
             Gen::Beyond(g) => g.to = [d.a, d.b],
             Gen::Engine(g) => [g.strain, g.press, g.up, g.pods, g.moves, g.open] = [d.a, d.b, d.c, d.d, d.e, d.f],
+            Gen::Rush(g) => g.told = d,
             _ => {}
         }
     }

@@ -486,7 +486,7 @@ fn acts_now(f: &Flown, thing: Thing) -> bool {
     match thing {
         Thing::Part(craft, part) => f.craft() == craft && super::round::looked(f).is_some_and(|(p, off)| p == part && off <= REACH),
         Thing::Dhd => super::round::use_key(f).is_some_and(|(_, does, _)| ["open the address book", "press the DHD's dome", "use the DHD"].contains(&does.as_str())),
-        Thing::Dial(part) => super::round::aimed(f) == Some(Some(part)),
+        Thing::Dial(part) => f.dhd_aimed() == Some(Some(part)),
         Thing::Gate => true,
     }
 }

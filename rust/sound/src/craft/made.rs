@@ -11,7 +11,7 @@ const TOLD: &str = include_str!("made.txt");
 /// and its Hz each tenth), and `c`, a tick (when, s; how loud, dB; round how many Hz; how long it takes to die by 60 dB, s).
 const TELTAK: &str = include_str!("teltak.txt");
 /// How many there are to be made, each by itself (`recording`): some give two, one a side.
-pub const MADE: usize = 12 + 12;
+pub const MADE: usize = 12 + 13;
 /// So many of them are the jumper's.
 const JUMPER: usize = 12;
 /// A lasting sound goes round in so many samples, some 5.5 s: its noise made whole at once, so that it has no seam.
@@ -95,7 +95,9 @@ fn lasting(lines: &[&str], seed: u32) -> [Vec<f32>; 2] {
         let of: Vec<f32> = l.split_whitespace().skip(1).filter_map(|v| v.parse().ok()).collect();
         match l.as_bytes().first() {
             Some(b'n') => row = of.into_iter().map(gain).collect(),
-            Some(b't') if of.len() == 3 => notes.push([of[0], of[1], of[2]]),
+            Some(b't') if of.len() == 3 => notes.push(([of[0], of[1], of[2]], false)),
+            // (The same from both its sides: so deep a note, apart, goes out where they meet.)
+            Some(b'T') if of.len() == 3 => notes.push(([of[0], of[1], of[2]], true)),
             _ => {}
         }
     }
@@ -120,7 +122,9 @@ fn lasting(lines: &[&str], seed: u32) -> [Vec<f32>; 2] {
     drop(x);
     let long = ROUND as f32 / RATE;
     for out in &mut sides {
-        for [hz, db, wanders] in &notes {
+        for (k, ([hz, db, wanders], same)) in notes.iter().enumerate() {
+            let mut alike = Noise::new(977 + seed + k as u32);
+            let noise = if *same { &mut alike } else { &mut noise };
             // (Its pitch and its loudness go by turns that end where they began.)
             let turns: [[f32; 3]; 6] = std::array::from_fn(|k| [1.0 + (k % 3) as f32 * 4.0 + (4.0 * noise.share()).floor(), noise.share(), 0.6 + 0.4 * noise.share()]);
             let mut whole = (hz * long).round() / long;

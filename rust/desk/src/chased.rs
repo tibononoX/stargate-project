@@ -1,10 +1,10 @@
 //! The view from outside the jumper while one sits in it (docs/rust-plan/16-flying-better/03-the-outside-camera.md): from behind it and over it, turning after
-//! it, its bank as the rest, how far off by how it flies (`sim::outside`); pushed back as it speeds up (`sim::views::followed`, `CHASE`), back behind it by
-//! itself as it goes ahead once not turned round for a moment (`back_behind`); from the seat out to it and back in half a second, a second from right before it; over a hill between, short
+//! it, its bank as the rest, how far off by how it flies (`sim::outside`); pushed back as it speeds up (`sim::views::followed`, `CHASE`), back behind it as free
+//! view is let go (`back_behind`); from the seat out to it and back in half a second, a second from right before it; over a hill between, short
 //! of what stands there (`kept_clear`, `sim::clear`), never under the ground.
 use base::sums::length;
 use sim::outside::{Going, Outside, STEEPEST, Seen, Slides, UNDER, WIDER, back_behind, held_over, kept_on};
-use sim::ship::{V3, into, matrix_of, out_of, times};
+use sim::ship::{V3, matrix_of, out_of, times};
 use sim::views::{CHASE, Follow, eye_between, eye_turn, followed, foot_of, round_and_down, ways_in};
 use world::moment::{At, Chart};
 
@@ -45,9 +45,9 @@ impl Default for Far {
     }
 }
 pub struct Chased {
-    /// Turned so far round it and down (radians), for so long not turned by hand (s).
+    /// Turned so far round it and down (radians); how fast it comes back from there, free view let go.
     orbit: [f64; 2],
-    idle: f64,
+    homes: [f64; 2],
     /// How it turns after the jumper; its push as that speeds up.
     trail: Option<Slides>,
     chase: Option<Follow>,
@@ -69,7 +69,7 @@ impl Default for Chased {
     fn default() -> Chased {
         Chased {
             orbit: [0.0; 2],
-            idle: 9.0,
+            homes: [0.0; 2],
             trail: None,
             chase: None,
             outside: Outside::default(),
@@ -126,8 +126,14 @@ impl Chased {
             let [x, y, z] = [0, 1, 2].map(|k| middle[k] - nose[k] * far);
             if low { y - ground(x, z) - OVER_LAND } else { f64::INFINITY }
         };
-        self.idle = if asks.orbit.is_some() { 0.0 } else { self.idle + dt };
-        let to = asks.orbit.unwrap_or_else(|| back_behind(self.orbit, into(&m, goes)[2], self.idle, dt));
+        let to;
+        (to, self.homes) = match asks.orbit {
+            Some(by) => (by, [0.0; 2]),
+            // (On its way in to the seat it goes from where it is; at no comfort asked for, a cut.)
+            None if self.back => (self.orbit, self.homes),
+            None if self.motion > 0.0 => back_behind(self.orbit, self.homes, dt),
+            None => ([0.0; 2], [0.0; 2]),
+        };
         self.orbit = if asks.orbit.is_some() || to[1].sin() < -UNDER { held_over(self.orbit, to, over, dt) } else { to };
         let round = round_and_down(self.orbit[0], (self.orbit[1] + down).clamp(-STEEPEST, STEEPEST));
         let c = followed(self.chase.as_ref(), b, round, p.gravity(), dt, &CHASE, self.motion);

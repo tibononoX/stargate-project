@@ -12,7 +12,6 @@ use crate::boarding::{Boarding, Readied, Who, parked_of};
 use crate::fleet::Left;
 use crate::flown::Flown;
 use crate::piloting::Piloting;
-use crate::walking::EYES;
 
 /// Another ship is at hand once it is so much nearer than the one that was, m.
 const NEARER: f64 = 1.5;
@@ -170,7 +169,7 @@ impl Flown {
             b.pilot.rechart(&chart, r);
             let ship = b.pilot.flying.ship;
             if let Some(inside) = &mut b.boarding {
-                inside.beat(&ship, &Who::NOBODY, &mut |_, _| f64::NEG_INFINITY, s);
+                inside.beats(&ship, &Who::NOBODY, &mut |_, _| f64::NEG_INFINITY, s);
             }
             // (One left in hover keeps itself there.)
             if let Some(squares) = self.made.squares().filter(|_| (!ship.asleep || b.pilot.lies) && b.pilot.high.is_none_or(|h| h < AWAY)) {
@@ -261,7 +260,7 @@ impl Flown {
     /// What of it he meets, his eye where it is.
     pub(crate) fn feet_by(&self) -> [f64; 3] {
         let [x, y, z] = self.eye_there();
-        self.walking.feet().unwrap_or([x, y - EYES, z])
+        self.walking.feet().unwrap_or([x, y - self.walking.eyes(), z])
     }
     /// The one he is in, on foot or sat; for his light.
     pub(crate) fn aboard_what(&self) -> Option<ShipId> {

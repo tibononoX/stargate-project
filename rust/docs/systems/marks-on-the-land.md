@@ -2,7 +2,7 @@
 
 ## Job
 
-What the jumper's HUD lays on the land itself, in place of a figure on its glass: where it may set down, the land's shape in the dark, what a sweep crosses.
+What the jumper's HUD lays on the land itself, in place of a figure on its glass: where it may set down, the land's shape in the dark (night vision), what a sweep crosses.
 [Plan 16, phase 5](../../../docs/rust-plan/16-flying-better/07-on-the-land.md). **Its rule: what speaks of a place lies on the land; what speaks of the jumper stays on the edge.** **Not its job**: whether it may set
 down ([its displays](the-jumpers-hud-displays.md), `clear.rs`, and `hud_relief.rs`); the places' own marks and the names on rivers and ranges ([places](the-jumpers-hud-places.md)); any way to follow: a path, a ribbon or a line with "until" on it was taken off by the owner (2026-12-23).
 
@@ -12,10 +12,10 @@ down ([its displays](the-jumpers-hud-displays.md), `clear.rs`, and `hud_relief.r
 - `draw/src/onland.rs`
 - `draw/shaders/onland.wgsl`, `draw/shaders/pass/onland.wgsl`
 
-**Door**: `desk::onland`: `OnLand` (`much`, `next`, `names`), `Print`; `Flown::onland_laid`. `draw::onland`: `Block`, `Print`, `BLOCK`; `Scene::onland_put`, `onland_has`, `onland_told`.
+**Door**: `desk::onland`: `OnLand` (`much`, `night`, `next`, `names`), `Print`; `Flown::onland_laid`. `draw::onland`: `Block`, `Print`, `BLOCK`; `Scene::onland_put`, `onland_has`, `onland_told`.
 What others give it: `State::prints` (`displays/clear.rs`); `Displays::swept`, `fewer`.
 
-Door sum: `d4cbcc54`
+Door sum: `66535fbd`
 
 ## In and out
 
@@ -31,8 +31,8 @@ before it. Left out: the sky, the jumper's own room (a box in its frame), from i
 is not all read yet. By the same rule as the hologram's (`judged`), so the two never disagree; why it does not is said there, once. A second one is the clear place: the one it is guided to (white, green once over it), the one in hand as the display is out (white), the nearest
 where it may not set down (green). It leans as the ground does over 3 m each way, and lies on the ground alone: what stands 1.4 m off that plane has none of it. Down on its legs, gone.
 
-**In the dark**: a line on the edge of land that stands before land farther off or before the sky (how much nearer a pixel is than those beside it: nothing along a slope, however it leans), and only where what is behind is much farther, from 40 m to 140 m: counted by its share alone, every crown of a wood had its line, and the hills were lost among them, and a faint shade by how steep it is, out to 20 km. **No lines of equal height**: the
-owner wants none. As strong as the eye lacks light: whole under a sheet of 0.04, none over 0.25, so none by day. It fades from 60 m to 20 m up (what one stares at is not what one lands by), and over 12 km.
+**Night vision** (the owner, 2026-12-28: "a toggle option "night vision" for both ships, with its own bindable key / And the visual of it should match both ship's HUD style"; `OnLand::night`, `binds::NIGHT_VISION`, N at first; an option under the gear, on at first, apart from Ground marks): in the dark, a line on the edge of land that stands before land farther off or before the sky (how much nearer a pixel is than those beside it: nothing along a slope, however it leans), and only where what is behind is much farther, from 40 m to 140 m: counted by its share alone, every crown of a wood had its line, and the hills were lost among them, and a faint shade by how steep it is, out to 20 km. **No lines of equal height**: the
+owner wants none. As strong as the eye lacks light: whole under a sheet of 0.04, none over 0.25, so none by day. In the colour of the ship's HUD, told with the rest (`Block::edge`): the jumper's rim's blue, the coral of the Tel'tak's screens. It fades over 12 km. (Till 2026-12-28 it faded from 60 m to 20 m up too, as nobody had asked for it; a switch that did nothing near the ground would look broken.)
 
 **The sweep**: as what is under it is called (H, then the land), a ring of light goes out over the ground in 1.9 s, slowly at first or the land near by is not seen lit, to 3 km and 3.5 times the jumper's height more (from 1 km up, all one sees is farther than 2 km). What it crossed stays lit 2 s: bare ground that is steep, water, the gate in gold; nothing on leaves (`even_`: the depth goes evenly for 7 px about), which lit one by one were marbled. None from higher than 3 km. Once, then nothing is left.
 
@@ -46,9 +46,10 @@ A mark on the land of a new kind is a few numbers in `Block` and a function in t
 
 ## What must hold
 
-- Nothing of it by day but the outline and the sweep; the ridges fade low and far up: `it_is_laid_only_where_the_eye_lacks_light_and_low`; the pass is not drawn where its block is empty: `nothing_is_drawn_where_there_is_nothing_to_lay`.
+- Nothing of it by day but the outline and the sweep; its edges fade far up: `it_is_laid_only_where_the_eye_lacks_light_and_low`; the pass is not drawn where its block is empty: `nothing_is_drawn_where_there_is_nothing_to_lay`.
 - An outline lies on the slope under it, to the centimetre: `an_outline_lies_on_the_slope_under_it`. The outline and the hologram agree: `the_outline_on_the_land_is_judged_as_the_hologram_s`.
 - A sweep is seen once and gone, and the key goes round the three: `a_sweep_is_seen_once_and_gone`.
+- Night vision is an option and a key by itself, its colour the ship's: `each_option_is_put_to_work_and_kept` (`hud_options.rs`).
 - A frame of it asks for no memory, `a_frame_at_the_jumper_s_controls_asks_for_no_memory`.
 
 ## Why so

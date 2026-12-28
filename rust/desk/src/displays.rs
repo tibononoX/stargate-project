@@ -309,7 +309,7 @@ impl Displays {
                 Act::Right => self.called.chosen([40.0 * self.side, 0.0]),
                 Act::Down => self.called.chosen([0.0, 40.0]),
                 Act::Up => self.called.pushed([0.0; 2]),
-                Act::RightOn | Act::Do | Act::Done | Act::One(_) | Act::Outside | Act::Avoids | Act::Precision | Act::Back | Act::Tab(_) | Act::Zoom(_) => {}
+                Act::RightOn | Act::Do | Act::Done | Act::One(_) | Act::Outside | Act::Avoids | Act::Precision | Act::NightVision | Act::Back | Act::Tab(_) | Act::Zoom(_) => {}
                 Act::OnLand => self.fewer = true,
             }
             return;
@@ -340,7 +340,7 @@ impl Displays {
             Act::Back if self.called.takes_keys() => self.called.away(self.called.hand),
             Act::Back => {}
             // (The HUD's own: `hud.rs`.)
-            Act::Outside | Act::Avoids | Act::Precision => {}
+            Act::Outside | Act::Avoids | Act::Precision | Act::NightVision => {}
             // (Its marks on the land: `onland.rs`.)
             Act::OnLand => self.fewer = true,
         }

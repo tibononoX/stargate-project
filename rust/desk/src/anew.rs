@@ -68,7 +68,7 @@ impl Flown {
     pub fn begun_as(&mut self, from: &From, card: &Card, scene: &mut Scene) {
         self.home = Home::new(self.which(), from);
         self.forgets(scene);
-        self.walking.anew();
+        self.walking.anew_as(from.who);
         // (By its gate first, its chart the gate's, as a run finds it.)
         self.stands_at_start();
         self.over.follow(&mut self.at);
@@ -93,7 +93,7 @@ impl Flown {
         let (was, c) = (std::mem::take(&mut self.controls), &mut self.controls);
         (c.binds, c.own, c.speed, c.looks, c.by_pad) = (was.binds, was.own, was.speed, was.looks, was.by_pad);
         self.hud.anew(&self.controls.binds);
-        (self.torch.lit, self.torch.head, self.uses) = (false, false, false);
+        (self.kit, self.torch.head, self.uses) = (Default::default(), false, false);
         self.outside_far = Default::default();
         // What was left on the ground.
         self.trail = Default::default();

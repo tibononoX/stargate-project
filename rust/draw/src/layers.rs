@@ -38,7 +38,7 @@ pub const LAYERS: [(Layer, &str, &[&str]); 16] = [
     (Layer::GrassFar, "Grass far", &["cards"]),
     // (Their depth first and then lit: hidden together, or the first alone would leave black cut-outs.)
     (Layer::TreesNear, "Trees near", &["trees_early", "trees"]),
-    (Layer::TreesFar, "Trees far", &["afar", "dots"]),
+    (Layer::TreesFar, "Trees far", &["afar", "dotted", "dots"]),
     (Layer::WorldBeside, "World beside", &["others"]),
     (Layer::Sky, "Sky", &["sky"]),
     (Layer::Wormhole, "Wormhole", &["sheetdeep", "sheet", "lay", "beyond", "beyondHim", "imprint"]),
