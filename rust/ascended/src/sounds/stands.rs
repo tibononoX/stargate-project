@@ -2,9 +2,8 @@
 //! its own. So that what hides is judged by walking past a thing with a steady sound behind it, and a night's bird without waiting for one
 //! (docs/ascended-editor-plan/10-the-audio-tuner.md, "With Game - Sound"). The gate and the jumper of "Also" stand there too, and may hide as well.
 use base::glam::Vec3;
-use desk::between::{DHD, hull_of};
+use desk::between::{self, DHD};
 use forms::gate::layout::RADIUS;
-use sim::craft::Craft;
 use sim::horizon::told::HORIZON_RADIUS;
 use sound::calls::SongKind;
 use sound::flowing::{Flowing, Voice, nature};
@@ -50,7 +49,7 @@ fn thing(k: usize) -> Thing {
     let at = |up: f32, north: f32| Vec3::new(0.0, up, north);
     let ways = [Vec3::X, Vec3::Y, Vec3::Z];
     let gate = |hole: f64| Thing::Hoop(at(HIGH as f32, FAR), Vec3::Z, RADIUS as f32, hole as f32);
-    let hull = hull_of(Craft::Jumper);
+    let hull = between::hull();
     match k {
         0 => gate(0.0),
         1 => gate(HORIZON_RADIUS),
@@ -65,7 +64,7 @@ fn thing(k: usize) -> Thing {
 /// tell, as is all else that stands there.
 pub fn all(l: &Look, gated: bool) -> [Option<Thing>; 3] {
     let at = |[east, north]: [f64; 2], up: f32| Vec3::new(east as f32, up, north as f32);
-    let hull = hull_of(Craft::Jumper);
+    let hull = between::hull();
     [
         l.between.filter(|_| l.cover.is_some()).map(thing),
         (l.gate && !gated).then(|| Thing::Hoop(at(GATE, HIGH as f32), Vec3::Z, RADIUS as f32, 0.0)),

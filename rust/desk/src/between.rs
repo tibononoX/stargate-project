@@ -15,6 +15,10 @@ pub const DHD: Vec3 = Vec3::new(0.6, 0.55, 0.5);
 pub fn hull_of(craft: sim::craft::Craft) -> Vec3 {
     Vec3::from(craft.shape().size.map(|v| 0.5 * v as f32))
 }
+/// The jumper's.
+pub fn hull() -> Vec3 {
+    hull_of(sim::craft::Craft::Jumper)
+}
 
 /// Each of them near an ear at a place of the chart, m east, up and north of it.
 pub fn things(f: &Flown, ear: [f64; 3], each: &mut dyn FnMut(Thing)) {

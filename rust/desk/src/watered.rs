@@ -1,16 +1,26 @@
 //! The ship one is in, in the water of the open gate (`sim::flown_through`): gone into it nose first, its pilot's own master and free to back out till all of it is through, when the wormhole
 //! takes it; then out of the gate there, carried out of the water the same way, its pilot's again once its tail is clear. How it is seen meanwhile: `crossing.rs`, `draw::through`.
 use forms::gate::layout::BAND;
-use sim::flown_through::{ends, goes_in, is_out, is_through};
+use sim::flown_through::{comes_out, ends, goes_in, is_out, is_through};
 use sim::ship::Body;
+use world::moment::{At, Chart};
 
 use crate::crossing::Crossing;
-use crate::flown::Flown;
+use crate::piloting::Piloting;
 
-impl Flown {
+/// A ship by the gate, on the gate's own chart, and how high its ring's middle is.
+pub(crate) type ByGate = (Body, f64);
+
+impl crate::flown::Flown {
+    /// The ship one is in as it is by the gate, on the gate's own chart, and how high the ring's middle is.
+    pub(crate) fn ship_by_gate(&self) -> Option<ByGate> {
+        self.by_gate()?;
+        let p = self.ship.as_ref().filter(|p| (self.seated || self.walking.is_aboard()) && p.flying.aloft.is_none() && p.chart.at_gate)?;
+        Some((p.flying.ship, self.gated.as_ref()?.horizon.centre()))
+    }
     /// A frame of it, once it has moved: `ship`, it by the gate and how high the ring's middle is, `before`, how far before the gate its first end was; `leads`: whether the wormhole takes one.
     /// True: all of it is through, and the wormhole is to take it.
-    pub(crate) fn wets(&mut self, ship: Option<(Body, f64)>, before: Option<f64>, leads: bool) -> bool {
+    pub(crate) fn wets(&mut self, ship: Option<ByGate>, before: Option<f64>, leads: bool) -> bool {
         let was = self.crossing.aboard;
         let Some(p) = &mut self.ship else {
             self.crossing.aboard = false;
@@ -39,6 +49,19 @@ impl Flown {
         (p.in_water, p.carried) = (true, Some(p.flying.ship.v));
         self.crossing.arrives();
         (self.crossing.within, self.crossing.aboard) = (false, true);
+    }
+    /// The ship one went in with, as it was before the gate left (`b`, its ring's middle so high), in the water of the gate here, to be carried out of it (`watered.rs`); whoever is aboard as he was (`looked`).
+    pub(crate) fn flown_out(&mut self, b: &Body, centre: f64, looked: &At) {
+        let (Some(was), Some(there)) = (self.ship.take(), self.gated.as_ref().map(|g| g.horizon.centre())) else { return };
+        let (chart, r) = (Chart::default(), self.over.radius());
+        let mut p = Piloting::parked(was.id, &chart, r, &mut |_, _| 0.0);
+        p.flying.ship = comes_out(b, centre, there);
+        let at = p.flying.ship.at;
+        p.up = chart.way([at[0], at[2]], r);
+        self.at = p.eye(&chart, r, [0.0; 2]);
+        self.ship = Some(p);
+        self.kept_aboard(looked);
+        self.comes_out_wet();
     }
 }
 impl Crossing {

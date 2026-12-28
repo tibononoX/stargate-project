@@ -33,12 +33,14 @@ pub enum Hud {
     Rim,
     Tablet,
 }
+/// Where each part of a ship in small is, its way in so far open, its pods or its wings so far out (each 0 to 1): how many there are. Made once, with what it needs worked out.
+pub type Posed = Box<dyn Fn(f64, f64, &mut [forms::jumper::pods::Place; LITTLE]) -> usize + Send + Sync>;
 /// It in small, in light, as its HUD shows it: what it is made of, its parts told apart; where each of those is, its way in so far open, its pods or its wings so far out (each 0 to 1), and
 /// how many there are; which of its four colours each has (its hull's, its glass', its way in's, its pods' or its wings'); how much of its size it is drawn at, so as to look as large as the
 /// jumper, and how much lower, m; the corners it then reaches to, its way in so far open (port's: its starboard is the same).
 pub struct Little {
     pub lit: fn() -> Lit,
-    pub posed: fn(f64, f64, &mut [forms::jumper::pods::Place; LITTLE]) -> usize,
+    pub posed: fn() -> Posed,
     pub of: fn(usize) -> usize,
     pub size: f64,
     pub lower: f64,

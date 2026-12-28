@@ -7,7 +7,7 @@ use draw::solids::{Drawn, Form, Mesh, Of, Part, Solid};
 use forms::gate::lit as gate_lit;
 use forms::jumper::lit::{GLASS, Lit};
 use forms::jumper::pods::places::Place;
-use sim::craft::{Craft, LITTLE};
+use sim::craft::{Craft, LITTLE, Posed};
 
 use super::hand::{Hand, P2, soft};
 use crate::hud_painter::{CYAN, GOLD, WHITE};
@@ -245,8 +245,8 @@ impl Default for Gate {
 pub struct Small {
     made: Option<Lit>,
     asked: Option<Asked<Lit>>,
-    /// The ship it is of.
-    craft: Option<Craft>,
+    /// The ship it is of, and where its parts are.
+    craft: Option<(Craft, Posed)>,
     given: bool,
     /// The picture's pixels a point, this frame.
     fine: f64,
@@ -264,10 +264,14 @@ fn four(v: V3, w: f64) -> [f32; 4] {
 const SURFACE: [f32; 4] = [0.40, 1.0, 0.66, 0.0];
 const PANE: [f32; 4] = [0.8, 0.6, 0.66, 0.0];
 
+fn posing(craft: Craft) -> (Craft, Posed) {
+    (craft, (craft.spec().little.posed)())
+}
 impl Small {
     /// Whether they can be drawn: the ship one is in made (asked of the pool the first time), all given to this card.
     pub fn ready(&mut self, craft: Craft, pool: Option<&Pool>, device: &wgpu::Device, scene: &mut Scene) -> bool {
-        if self.craft.replace(craft) != Some(craft) {
+        if self.craft.as_ref().is_none_or(|c| c.0 != craft) {
+            self.craft = Some(posing(craft));
             (self.made, self.asked, self.given) = (None, None, false);
         }
         let lit = craft.spec().little.lit;
@@ -361,11 +365,11 @@ impl Small {
     }
     /// The jumper, stood by `model` (its own frame: port, up, ahead).
     pub fn ship(&mut self, v: &View, model: &M4, s: &Ship) {
-        let Some(craft) = self.craft.filter(|_| self.has(2 * LITTLE)) else { return };
+        let Some((craft, posed)) = self.craft.as_ref().filter(|_| self.has(2 * LITTLE)) else { return };
         let little = &craft.spec().little;
         const HERE: Place = Place { x: [1.0, 0.0, 0.0], y: [0.0, 1.0, 0.0], z: [0.0, 0.0, 1.0], at: [0.0; 3] };
         let mut places = [HERE; LITTLE];
-        let many = (little.posed)(s.ramp, s.pods, &mut places);
+        let many = posed(s.ramp, s.pods, &mut places);
         let model = &turns::all([*model, turns::moved([0.0, -little.lower, 0.0]), turns::scaled(little.size)]);
         for lines in [false, true] {
             if lines && s.lines <= 0.0 {
@@ -594,7 +598,7 @@ mod tests {
         use forms::jumper::ramp::ramp_end;
         let its = |ramp: f64| {
             let mut to = [Place { x: [0.0; 3], y: [0.0; 3], z: [0.0; 3], at: [0.0; 3] }; LITTLE];
-            (Craft::Jumper.spec().little.posed)(ramp, 1.0, &mut to);
+            (Craft::Jumper.spec().little.posed)()(ramp, 1.0, &mut to);
             to[forms::jumper::lit::RAMP]
         };
         let shut = its(0.0);
@@ -632,7 +636,7 @@ mod tests {
     /// The jumper, the gate and a land told in one frame fit in the lists, each drawn in its own corner.
     #[test]
     fn a_frame_s_solids_fit() {
-        let mut s = Small { craft: Some(Craft::Jumper), ..Small::default() };
+        let mut s = Small { craft: Some(posing(Craft::Jumper)), ..Small::default() };
         s.begin(1.0);
         let v = View::of(Room::Under, [0.0, 2.0, 5.0], [0.0; 3], 0.5, 0.0);
         for _ in 0..3 {

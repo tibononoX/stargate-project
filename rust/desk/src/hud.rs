@@ -16,10 +16,7 @@ use sim::views::{foot_of, ways_in};
 use crate::card::Card;
 use crate::hud_edge::{Engine, Flight, Laid, Mode, Rail, edge, runs};
 pub use crate::hud_lens::{Lens, Pane};
-use crate::displays::light::{self, Light};
-use crate::displays::sheet::Sheet;
-use crate::displays::tablet::ahead::FAR;
-use crate::hud_modes::{ByMode, Land, tablet};
+use crate::hud_modes::{ByMode, Land};
 use crate::hud_painter::Painter;
 use crate::hud_signs::Sign;
 
@@ -181,21 +178,21 @@ impl Hud {
 }
 /// What a HUD is laid by, whichever it is: how it is seen, so many pixels a point; the flight, what its displays are told of it, what is asked of them; the land, what stands on it; where
 /// the eye is; the ship flown; the world.
-struct Seen<'a> {
-    lens: &'a Lens,
-    unit: f64,
-    outside: bool,
-    flight: &'a Flight,
-    told: &'a crate::displays::Flown<'a>,
-    asked: &'a crate::controls::Shown,
-    land: &'a Land<'a>,
-    forest: &'a crate::forest::Forest,
-    at: &'a world::moment::At,
-    pilot: &'a crate::piloting::Piloting,
-    over: &'a world::moment::Over,
+pub(crate) struct Seen<'a> {
+    pub(crate) lens: &'a Lens,
+    pub(crate) unit: f64,
+    pub(crate) outside: bool,
+    pub(crate) flight: &'a Flight,
+    pub(crate) told: &'a crate::displays::Flown<'a>,
+    pub(crate) asked: &'a crate::controls::Shown,
+    pub(crate) land: &'a Land<'a>,
+    pub(crate) forest: &'a crate::forest::Forest,
+    pub(crate) at: &'a world::moment::At,
+    pub(crate) pilot: &'a crate::piloting::Piloting,
+    pub(crate) over: &'a world::moment::Over,
 }
 /// The planes what is laid stands on, so that the cockpit hides what is behind it: the first marks', the others' and which is the first of those; how many corners of the glass's outline end it.
-type Planes = ([Pane; 2], usize, u32);
+pub(crate) type Planes = ([Pane; 2], usize, u32);
 impl Hud {
     /// The jumper's, along its windshield's rim; its lights run along it since so long ago, s.
     fn on_rim(&mut self, by: &Seen<'_>, since: f64) -> Planes {
@@ -237,24 +234,6 @@ impl Hud {
         // (The true eye's three ways as the eye at rest has them.)
         let axes = [lens.axes[0], lens.axes[1], scale(lens.axes[2], -1.0)].map(|x| rests.map(|r| dot(r, x)));
         lens.stilled([now, was], axes, focal, &self.outline)
-    }
-    /// One that stands in the cockpit as a sheet of light, before the eye at rest in the seat, `eye` in the ship's own frame (docs/teltak-plan/hud.md).
-    fn in_cockpit(&mut self, by: &Seen<'_>, eye: [f64; 3]) -> Planes {
-        let (h, lens, b) = (self, by.lens, &by.pilot.flying.ship);
-        let ship = tablet::ways(lens, b.q);
-        let rests = lens.turned(sub(add(foot_of(b), out_of(&matrix_of(b.q), eye)), lens.eye));
-        let light = Light::of(rests, ship, h.displays.tablet.bent());
-        let sheet = if by.outside { Sheet::flat(lens, by.unit) } else { Sheet::standing(lens, light) };
-        let window = h.outside.pane(lens, by.unit);
-        // (Seen from back in the ship, its lines and its lights as much finer as it is smaller.)
-        if h.displays.left {
-            h.painter.unit *= light.nearer();
-        }
-        h.displays.tablet_begun(&sheet, by.told, by.asked);
-        let seen = tablet::Seen { lens, sheet: &sheet, window: &window, edge: &h.outside.edge, ship, outside: by.outside };
-        let split = h.modes.lay_on_sheet(&mut h.painter, &seen, (by.land, by.forest), (by.at, b, by.pilot.high), (by.pilot, by.over), (&mut h.displays, by.told, by.flight));
-        let far = Pane { origin: [0.0, 0.0, FAR], across: [1.0, 0.0, 0.0], up: [0.0, 1.0, 0.0] };
-        if by.outside { ([window, window], usize::MAX, 0) } else { ([far, light.plane()], split, 0) }
     }
 }
 impl Hud {
@@ -305,7 +284,7 @@ impl crate::flown::Flown {
         let size = scene.size();
         let focal_of = |wide: f32| f64::from(size[0]) / (2.0 * f64::from(wide));
         let kind = b.craft.spec().hud;
-        let points = if kind == Kind::Tablet { light::POINTS } else { POINTS };
+        let points = if kind == Kind::Tablet { Hud::STANDING } else { POINTS };
         let (focal, rests) = (focal_of(self.wide()), focal_of(self.own_wide()));
         let own = rests / points;
         // (Laid on the window itself, as large however wide its speed makes the view.)

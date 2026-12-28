@@ -10,9 +10,6 @@ use forms::jumper::shape::SHAPE;
 use super::{FromOutside, Little, Shape, Spec, eight};
 use crate::ship::{FLIGHT, HANG, LONG, STANDS, WIDE};
 
-/// Its pods' ways out, worked out once.
-static WAYS: LazyLock<Ways> = LazyLock::new(Ways::new);
-
 pub static SPEC: Spec = Spec {
     name: "the jumper",
     key: "jumper",
@@ -43,9 +40,12 @@ pub static SPEC: Spec = Spec {
     reach: 12.0,
     little: Little {
         lit: || lit::lit(&make_jumper(&SHAPE, 3)),
-        posed: |ramp, pods, to| {
-            *to = lit::posed(&WAYS, ramp * ramp_down(STANDS), pods);
-            lit::PARTS
+        posed: || {
+            let ways = Ways::new();
+            Box::new(move |ramp, pods, to| {
+                *to = lit::posed(&ways, ramp * ramp_down(STANDS), pods);
+                lit::PARTS
+            })
         },
         of: |k| k.min(3),
         size: 1.0,

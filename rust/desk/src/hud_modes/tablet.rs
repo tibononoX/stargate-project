@@ -1,21 +1,24 @@
 //! What the HUD that stands in a ship's cockpit as a sheet of light is laid of, in every mode (docs/teltak-plan/hud.md): on the glass, as far off as they are, the marks of the
 //! world, its orbits and its way ahead, all of them the jumper's own; then on the sheet its plates, its screens and its band (`displays/tablet.rs`). The two stand on planes of
 //! their own, so that the cockpit hides of each what is before it.
-use sim::views::ways_in;
+use sim::ship::{matrix_of, out_of};
+use sim::views::{foot_of, ways_in};
 
 use super::{ByMode, Land};
 use crate::displays::go::Near as Target;
 use crate::displays::hand::P2;
+use crate::displays::light::{Light, POINTS};
 use crate::displays::plates::toned;
 use crate::displays::sheet::Sheet;
 use crate::displays::tablet::ahead::{self, Way};
 use crate::displays::tablet::band::Figures;
 use crate::displays::{Displays, Flown, HIDDEN};
 use crate::forest::Forest;
-use crate::hud::{Lens, Pane};
+use crate::hud::{Hud, Lens, Pane};
 use crate::hud_dock::Glass;
 use crate::hud_edge::{Flight, Mode};
 use crate::hud_flight::compass;
+use crate::hud_holo::{add, sub};
 use crate::hud_in_orbit::Orbit;
 use crate::hud_painter::Painter;
 
@@ -33,6 +36,28 @@ const FOOT: f64 = 6.0;
 const LARGE: f64 = 0.86;
 const HALF: f64 = 125.0;
 
+impl Hud {
+    /// So many points a radian, where it stands in the cockpit.
+    pub(crate) const STANDING: f64 = POINTS;
+    /// One that stands in the cockpit as a sheet of light, before the eye at rest in the seat, `eye` in the ship's own frame (docs/teltak-plan/hud.md).
+    pub(crate) fn in_cockpit(&mut self, by: &crate::hud::Seen<'_>, eye: [f64; 3]) -> crate::hud::Planes {
+        let (h, lens, b) = (self, by.lens, &by.pilot.flying.ship);
+        let ship = ways(lens, b.q);
+        let rests = lens.turned(sub(add(foot_of(b), out_of(&matrix_of(b.q), eye)), lens.eye));
+        let light = Light::of(rests, ship, h.displays.tablet.bent());
+        let sheet = if by.outside { Sheet::flat(lens, by.unit) } else { Sheet::standing(lens, light) };
+        let window = h.outside.pane(lens, by.unit);
+        // (Seen from back in the ship, its lines and its lights as much finer as it is smaller.)
+        if h.displays.left {
+            h.painter.unit *= light.nearer();
+        }
+        h.displays.tablet_begun(&sheet, by.told, by.asked);
+        let seen = Seen { lens, sheet: &sheet, window: &window, edge: &h.outside.edge, ship, outside: by.outside };
+        let split = h.modes.lay_on_sheet(&mut h.painter, &seen, (by.land, by.forest), (by.at, b, by.pilot.high), (by.pilot, by.over), (&mut h.displays, by.told, by.flight));
+        let far = Pane { origin: [0.0, 0.0, ahead::FAR], across: [1.0, 0.0, 0.0], up: [0.0, 1.0, 0.0] };
+        if by.outside { ([window, window], usize::MAX, 0) } else { ([far, light.plane()], split, 0) }
+    }
+}
 impl ByMode {
     /// All of it. Which of its marks is the first that stands on the sheet.
     pub fn lay_on_sheet(

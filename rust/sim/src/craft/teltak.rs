@@ -91,9 +91,11 @@ pub static SPEC: Spec = Spec {
     reach: 19.0,
     little: Little {
         lit: lit::lit,
-        posed: |hatch, wings, to| {
-            to[..lit::PARTS].copy_from_slice(&lit::posed(hatch, wings));
-            lit::PARTS
+        posed: || {
+            Box::new(|hatch, wings, to| {
+                to[..lit::PARTS].copy_from_slice(&lit::posed(hatch, wings));
+                lit::PARTS
+            })
         },
         of: |k| match k {
             0 | 1 => k,

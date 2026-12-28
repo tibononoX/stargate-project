@@ -33,15 +33,12 @@ The Tel'tak's model, the Goa'uld cargo ship (the owner, 2026-12-27; its plan: [t
 - `draw/shaders/falls/teltak.wgsl`
 - `draw/shaders/teltak_room.wgsl`
 - `draw/shaders/teltak_lit.wgsl`
-- `sim/src/craft.rs`, `sim/src/craft/jumper.rs`, `sim/src/craft/teltak.rs`: what is a ship's own, each ship's in one file ([another ship](../recipes/a-ship.md))
-- `sim/src/rooms.rs`: rooms walked in, their hatch and their door, any ship's that has them
+- `sim/src/craft/teltak.rs`: what is its own as a ship ([another ship](../recipes/a-ship.md))
 - `sim/tests/teltak.rs`, `sim/tests/heavy.rs`
-- `sim/src/craft/known.rs`: a ship's ID; `desk/src/berths.rs`: the ships on the world one is on, the one at hand; `desk/src/fleet.rs`: where every other was left, kept in a file of its own beside the game's settings; `desk/tests/ships.rs`
-- `desk/src/boarding/cabin.rs`, `desk/src/boarding/roomed.rs`
 
-**Door**: `forms::teltak`: `make_teltak` (a level of detail in, a `forms::jumper::hull::Jumper` out: its inside is its `fore`, all that moves its `moved`), `size`; `moves::{Moves, Moved, place_of, goes, parted, stands_lower, WINGS, SLIDE, HATCH, DOOR}`; `shape::SCALE`; where one walks in it, `room::{FLOOR, UP, STEP, floors, section}`, `bulkhead::{DOOR, DOOR_HIGH}`, `hatch::doorway`; `writing::picture`; in the shaders `teltak_` alone, by a material's number (`mesh::mat`, 21 to 37).
+**Door**: `forms::teltak`: `make_teltak` (a level of detail in, a `forms::jumper::hull::Jumper` out: its inside is its `fore`, all that moves its `moved`), `size`; `moves::{Moves, Moved, place_of, goes, parted, stands_lower, WINGS, SLIDE, HATCH, DOOR}`; `shape::SCALE`; where one walks in it, `room::{FLOOR, UP, STEP, floors, section}`, `bulkhead::{DOOR, DOOR_HIGH}`, `hatch::doorway`; `writing::picture`; in the shaders `teltak_` alone, by a material's number (`mesh::mat`, 21 to 37). What every ship has (`sim::craft`, `sim::rooms`): [play](play.md)'s; the ships kept (`desk::berths`, `desk::fleet`): [a world flown over](a-world-flown-over.md)'s.
 
-Door sum: `eef723da`
+Door sum: `b09e9ed9`
 
 ## In and out
 
