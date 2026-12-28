@@ -17,7 +17,7 @@ use world::worlds::Squares;
 use crate::crests::Crests;
 
 /// Less air outside than that is none told, hPa.
-const NO_AIR: f64 = 0.05;
+pub(crate) const NO_AIR: f64 = 0.05;
 
 /// The earth's pull, m/s².
 const G: f64 = 9.806_65;

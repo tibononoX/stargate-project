@@ -2,6 +2,7 @@
 //! dedicated screen to control individual groups of light in the jumper AND the tel'tak"): its power, its engine and its headlight always there; its lights and its doors in two lists that open
 //! under their row ("Nest those into dropdowns like "Lights" "Doors" and keep critical not nested"); beside them its inside seen from above. Here what it holds, what its keys do and how it
 //! moves; what it asks is done by the ship (`switched.rs`). Which groups and doors: the ship's own plan (`sim::craft::Plan`). Nothing here asks the computer for memory once made.
+mod aired;
 pub mod glass;
 mod held;
 pub mod map;
@@ -10,6 +11,7 @@ pub mod plated;
 pub mod rows;
 
 use sim::aboard::groups::{Held, Lit, Set};
+use sim::airs::{HOLES, ROOMS};
 use sim::craft::plan::{Mark, Plan};
 
 use super::called::{eased, gone};
@@ -42,12 +44,13 @@ pub const SHOWN: usize = 9;
 const OPENS: f64 = 0.6;
 const WAITS: f64 = 4.0;
 
-/// A door as it is: how far open, where it goes to; whether it waits to be asked again.
+/// A door as it is: how far open, where it goes to; whether it waits to be asked again; which rooms it would leave without air, opened.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Door {
     pub at: f64,
     pub to: bool,
     pub waits: bool,
+    pub empties: [bool; ROOMS],
 }
 /// The ship as it is this frame: what is set; how far up each group is seen to be, the night's dimming with it; its power, its engine, its headlight; off the ground; its hatch, its door.
 #[derive(Clone, Copy, Debug)]
@@ -66,6 +69,8 @@ pub struct Now {
     pub gear: Option<[f64; 2]>,
     /// Where one sits in it: to port, along it.
     pub you: [f64; 2],
+    /// Its rooms' air.
+    pub airs: sim::airs::Held,
 }
 /// What is asked of it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -125,6 +130,8 @@ pub struct Deck {
     /// Its headlight as the map has it; how much its whole hull is in hand.
     head: f64,
     whole: f64,
+    /// How hard the air goes through each of its openings, as the map has it: -1 to 1, out of the room it is in more than 0.
+    rush: [f64; HOLES],
     asks: ([Option<Ask>; 8], usize),
 }
 impl Default for Deck {
@@ -148,6 +155,7 @@ impl Default for Deck {
             now: None,
             head: 0.0,
             whole: 0.0,
+            rush: [0.0; HOLES],
             asks: ([None; 8], 0),
         };
         d.settled();
@@ -361,6 +369,7 @@ impl Deck {
         self.top_at = eased(self.top_at, self.top as f64, dt, 0.06);
         self.head = gone(self.head, if self.now.is_some_and(|n| n.head) { 1.0 } else { 0.0 }, dt, 0.25);
         self.whole = eased(self.whole, if matches!(self.row(), Row::Power | Row::Engine) { 1.0 } else { 0.0 }, dt, 0.09);
+        self.rushes(dt);
         if self.v == 0.0 {
             self.settled();
         }
@@ -531,10 +540,11 @@ pub(super) fn now_of(craft: sim::craft::Craft) -> Now {
         engine: false,
         head: false,
         aloft: false,
-        doors: [Door::default(), Door { at: 1.0, to: true, waits: false }],
+        doors: [Door::default(), Door { at: 1.0, to: true, ..Door::default() }],
         warns: None,
         gear: None,
         you: [-0.6, 1.9],
+        airs: Default::default(),
     }
 }
 

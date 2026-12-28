@@ -5,7 +5,7 @@ use draw::cutaway::{Block, HIGH};
 use sim::craft::plan::{LAMPS, Plan};
 
 use super::super::hand::{Hand, Look, P2, mix, soft};
-use super::{Deck, DOORS, HEAD, LIGHTS, ROWS, Row};
+use super::{aired, Deck, DOORS, HEAD, LIGHTS, ROWS, Row};
 
 type V3 = [f64; 3];
 /// So near a lamp or a door a click takes it in hand, points.
@@ -13,7 +13,7 @@ const NEAR: f64 = 34.0;
 /// Its picture is laid in so many pieces across and down, each corner of theirs where the sheet has it.
 const PIECES: [usize; 2] = [6, 3];
 /// Its lamps are drawn so high over the floor.
-const LAID: f64 = 1.3;
+pub(super) const LAID: f64 = 1.3;
 /// So much over the sheet's own fineness its picture is, at the most so wide, px.
 const FINEST: f64 = 2048.0;
 
@@ -33,7 +33,7 @@ impl View {
         View { mid: [0.5 * (lo[1] + hi[1]), 0.5 * (lo[0] + hi[0])], half: [0.5 * wide, 0.5 * wide * h / w], at, side }
     }
     /// Where a place of the ship is on the sheet (port, over its floor, nose; m); how many points a metre is there.
-    fn on(&self, [x, y, z]: V3) -> (P2, f64) {
+    pub(super) fn on(&self, [x, y, z]: V3) -> (P2, f64) {
         let ([x0, y0, x1, y1], near) = (self.at, HIGH / (HIGH - y));
         let k = [0.5 * (x1 - x0) / self.half[0] * near, 0.5 * (y1 - y0) / self.half[1] * near];
         ([0.5 * (x0 + x1) + self.side * k[0] * (z - self.mid[0]), 0.5 * (y0 + y1) - k[1] * (x - self.mid[1])], k[0])
@@ -63,7 +63,7 @@ impl View {
         best.1
     }
     /// A door as it is now: its middle, half how wide it is along the ship and across it, points.
-    fn door(&self, d: &Deck, k: usize) -> (P2, P2) {
+    pub(super) fn door(&self, d: &Deck, k: usize) -> (P2, P2) {
         let Some(n) = d.now else { return ([0.0; 2], [0.0; 2]) };
         let (way, v) = (&n.plan.doors[k], soft(n.doors[k].at));
         let at = core::array::from_fn(|i| mix(way.shut.0[i], way.open.0[i], v));
@@ -105,6 +105,7 @@ impl View {
                 let (q, half) = self.door(d, k);
                 corners(h, d, q, [half[0] + 7.0, half[1] + 7.0]);
             }
+            aired::lay(h, d, self);
             let ([x, y], _) = self.on([n.you[0], 1.0, n.you[1]]);
             let s = self.side;
             h.shape(&[[x + 6.0 * s, y], [x - 4.0 * s, y - 4.5], [x - 1.5 * s, y], [x - 4.0 * s, y + 4.5]], [1.0; 3], (0.95, 6.0));
@@ -171,6 +172,7 @@ pub fn told(d: &Deck, unit: f64) -> Option<(Block, [u32; 2])> {
         beam: four(st.tints[0], d.head()),
         wall: f([n.plan.wall[0], n.plan.wall[1], n.doors[1].at, 0.0]),
         head: f([n.plan.head.0[2], n.plan.head.1, 0.0, 0.0]),
+        airs: f(aired::striped(d, 0.5 * d.full[0] / v.half[0])),
         // (As its parts are told: the door between its rooms, then its hatch.)
         doors: [door(1), door(0)],
         lamps,

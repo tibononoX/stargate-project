@@ -83,7 +83,7 @@ impl Hinted {
             hud: f.hud_keys(),
             outside: f.chased.is_some().then_some(f.hud.outside.on),
             uses: f.use_says(),
-            waits: f.boarding.as_ref().filter(|b| b.waits()).map(|b| b.confirms()[2]),
+            waits: f.boarding.as_ref().filter(|b| b.waiting() == Some(0)).map(|b| b.confirms()[3]),
             pad: f.controls.by_pad,
             cam: f.controls.cam || f.controls.look.on,
             dark: f.powered_off() && !f.hud.up,
