@@ -116,8 +116,8 @@ fn gold() -> (V3, f64) {
 fn black() -> (V3, f64) {
     (paint::BLACK, mat::ROOM)
 }
-/// The console right under the windshield: a dark shelf from its edge in under the glass, as wide as that's foot; its face the dark works of a machine (`mat::WORKS`), a warm strip under
-/// the shelf's edge to light it.
+/// The console right under the windshield: a dark shelf from its edge in under the glass, as wide as that's foot; its face the dark works of a machine (`mat::WORKS`), a cold strip under
+/// the shelf's edge to light it once there is power (the owner's recording of 2026-12-28).
 fn works(f: &Fit) {
     let [_, sill, low, _] = pane_in(BEHIND);
     let (top, edge) = (low[1] - 0.012, 6.48);
@@ -141,7 +141,7 @@ fn works(f: &Fit) {
     for s in [-0.945, 0.945] {
         f.bar([face(s, 0.11, 0.006), face(s, 0.98, 0.006)], [0.034, 0.014], [0.0, 0.0, -1.0], steel(0.34));
     }
-    f.piece(&[face(-0.92, 0.958, 0.006), face(0.92, 0.958, 0.006), face(0.92, 0.974, 0.010), face(-0.92, 0.974, 0.010)], middle(4.0), (paint::AMBER, mat::LIT));
+    f.piece(&[face(-0.92, 0.950, 0.006), face(0.92, 0.950, 0.006), face(0.92, 0.976, 0.010), face(-0.92, 0.976, 0.010)], middle(4.0), (paint::COLD, mat::LIT));
 }
 /// A gold counter between two corners, in the unit, on one side: boards on its faces, a border of leaves over them, a dark top let into its rim.
 fn counter(f: &Fit, side: f64, [lo, hi]: [V3; 2]) {

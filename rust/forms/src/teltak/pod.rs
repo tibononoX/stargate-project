@@ -50,7 +50,7 @@ pub fn pod(f: &Fit, at: V3) {
         half(f, at, s);
         foot(f, at, s);
         // (What holds it to the trunk.)
-        wedge(f, at, [1.94, 2.20].map(|y| (y, [[s * 0.30 - 0.05, s * 0.30 + 0.05], [FORE - 0.07, FORE + 0.07]])), steel(0.7));
+        wedge(f, at, [1.94, 2.20].map(|y| (y, [[s * 0.28 - 0.045, s * 0.28 + 0.045], [FORE - 0.07, FORE + 0.07]])), steel(0.7));
     }
     back(f, at);
     trunk(f, at);

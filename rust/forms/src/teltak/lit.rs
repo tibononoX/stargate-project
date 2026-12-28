@@ -6,8 +6,20 @@ use crate::jumper::lit::{GLASS, HULL, Lit, laid};
 use crate::jumper::pods::Place;
 
 /// Its parts after its hull and its glass. (Its hatch is its housing's fore half alone: its leaves, and the sleeve that comes after it, are too small to be seen.)
-const MOVES: [Moves; 10] =
-    [Moves::Wing(1.0), Moves::Wing(-1.0), Moves::WingFore(1.0), Moves::WingFore(-1.0), Moves::Panel, Moves::Tongue, Moves::Skid(1.0), Moves::Skid(-1.0), Moves::Keel, Moves::Frame];
+const MOVES: [Moves; 12] = [
+    Moves::Wing(1.0),
+    Moves::Wing(-1.0),
+    Moves::WingFore(1.0),
+    Moves::WingFore(-1.0),
+    Moves::Panel(1.0),
+    Moves::Panel(-1.0),
+    Moves::Tongue(1.0),
+    Moves::Tongue(-1.0),
+    Moves::Skid(1.0),
+    Moves::Skid(-1.0),
+    Moves::Keel,
+    Moves::Frame,
+];
 pub const PARTS: usize = 2 + MOVES.len();
 /// Which of them its hatch is, which are its wings.
 pub const HATCH: usize = PARTS - 1;

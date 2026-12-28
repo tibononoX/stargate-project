@@ -52,10 +52,10 @@ const SECTIONS: [Section; 12] = [
 ];
 /// The cockpit's, fore of where its deck begins.
 const COCKPIT: [Section; 4] = [
-    (2.7, [[1.84, UNDER], [1.58, -0.723], [1.08, 0.197], [0.0, 0.657]]),
-    (3.3, [[1.84, UNDER], [1.48, -0.765], [1.00, 0.155], [0.0, 0.715]]),
-    (4.4, [[1.80, UNDER], [1.34, -0.862], [1.0, -0.032], [0.0, 0.298]]),
-    (SEATS, [[1.64, UNDER], [1.13, -0.911], [0.93, -0.101], [0.0, 0.124]]),
+    (2.7, [[1.84, UNDER], [1.58, -0.723], [0.92, 0.197], [0.0, 0.657]]),
+    (3.3, [[1.84, UNDER], [1.48, -0.765], [0.86, 0.155], [0.0, 0.715]]),
+    (4.4, [[1.80, UNDER], [1.34, -0.862], [0.845, -0.032], [0.0, 0.298]]),
+    (SEATS, [[1.64, UNDER], [1.13, -0.911], [0.85, -0.101], [0.0, 0.124]]),
 ];
 /// How far out its floor goes before the step, from where its walls begin to there: the hull is nearer so low, and its walls' foot goes in to it.
 const SKIRT: P2 = [1.74, 1.24];
@@ -206,7 +206,11 @@ fn deck(f: &Fit) {
         }
         let [foot, knee, top, _] = section(DECK + 1e-6);
         let out = NARROWS[2];
-        f.piece(&[at(0.0, UP, NOTCHED), at(MEETS, UP, STEP), by(STEP), by(SEATS), on(side, TOE), on(side, FRONT_FLOOR), at(0.0, UP, FRONT_FLOOR[2])], sky, (paint::DECK, mat::DECKED));
+        f.piece(
+            &[at(0.0, UP, NOTCHED), at(MEETS, UP, STEP), by(STEP), by(SEATS), on(side, TOE), on(side, FRONT_FLOOR), at(0.0, UP, FRONT_FLOOR[2])],
+            sky,
+            (paint::DECK, mat::DECKED),
+        );
         // (From the pod room's wall in to the cockpit's, that is nearer: the canopy's side is behind it.)
         for c in [
             [at(skirt(DECK), FLOOR, DECK), at(out, FLOOR, DECK), at(out, UNDER, DECK), at(foot[0], UNDER, DECK)],
@@ -244,7 +248,11 @@ pub fn ledge(f: &Fit, side: f64, [a, b]: P2) {
     f.piece(&[at(a, 0.015, -0.125), at(b, 0.015, -0.125), at(b, 0.074, -0.103), at(a, 0.074, -0.103)], [seen[0], seen[1] - 9.0, seen[2]], (mul(paint::GILT, 0.5), mat::GILT));
     if b > SEATS {
         // (Closed where it ends, by the windshield's corner.)
-        f.piece(&[at(b, 0.0, 0.022), at(b, 0.015, 0.022), at(b, 0.074, 0.0), at(b, 0.074, -0.103), at(b, 0.015, -0.125), at(b, 0.0, -0.125)], add(at(b, 0.04, 0.0), [0.0, 0.0, 9.0]), (mul(paint::GILT, 0.8), mat::GILT));
+        f.piece(
+            &[at(b, 0.0, 0.022), at(b, 0.015, 0.022), at(b, 0.074, 0.0), at(b, 0.074, -0.103), at(b, 0.015, -0.125), at(b, 0.0, -0.125)],
+            add(at(b, 0.04, 0.0), [0.0, 0.0, 9.0]),
+            (mul(paint::GILT, 0.8), mat::GILT),
+        );
     }
     let up = [0.0, 0.103 * SCALE, 0.0];
     f.leafed([at(a, 0.074, -0.103), at(b, 0.074, -0.103)], up, seen);

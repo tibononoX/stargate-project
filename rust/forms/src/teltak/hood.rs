@@ -18,6 +18,8 @@ const TOP: f64 = 0.80 + BLOCK;
 const HALF: f64 = 0.166;
 const REACH: [f64; 3] = [0.254, 0.322, 0.306];
 const SPAN: f64 = 46.0;
+/// How long it is up its middle, from its foot to its lip.
+const LONG: f64 = 0.24;
 const THICK: f64 = 0.011;
 /// How far it turns to open.
 const TURNS: f64 = 134.0;
@@ -51,9 +53,10 @@ pub fn used(open: f64) -> [Option<[V3; 2]>; 2] {
 pub fn hood(level: Level) -> Vec<f32> {
     let to = Mesh::new(level);
     let f = Fit { to: &to, level };
-    let (across, up) = ([24, 14, 8, 6][level.min(3)], [6, 4, 3, 2][level.min(3)]);
-    // (Its section is a pointed arch, of two bows wider than itself, from a pin to the other.)
-    let arch = |u: f64| ((1.6_f64.powi(2) - (u.abs() + 0.6).powi(2)).max(0.0) / (1.6 * 1.6 - 0.36)).sqrt();
+    let (across, up) = ([32, 16, 8, 6][level.min(3)], [6, 4, 3, 2][level.min(3)]);
+    // (Its section is a pointed arch, of two bows wider than itself, from a pin to the other, its point rounded over: the light lies broad down its middle, as in the owner's still of 2026-12-28.)
+    let off = |u: f64| (u.hypot(0.28) - 0.28) / (1.0_f64.hypot(0.28) - 0.28);
+    let arch = |u: f64| ((1.6_f64.powi(2) - (off(u) + 0.6).powi(2)).max(0.0) / (1.6 * 1.6 - 0.36)).sqrt();
     let axis = add(heart(), [0.0, 0.012, 0.0]);
     let shell = |i: usize, j: usize, less: f64| {
         let u = -cos(PI * i as f64 / across as f64);
@@ -68,43 +71,18 @@ pub fn hood(level: Level) -> Vec<f32> {
     let inside = add(axis, [0.0, 0.05, -0.10]);
     to.rounded(38.0, || {
         for (less, out) in [(0.0, 9.0), (THICK, -0.5)] {
-            let paint = if out > 0.0 { (mul(paint::GILT, 1.1), mat::SATIN) } else { (mul(paint::GILT, 0.55), mat::SATIN) };
+            let paint = if out > 0.0 { (mul(paint::GILT, 0.95), mat::POLISHED) } else { (mul(paint::GILT, 0.55), mat::SATIN) };
             for i in 0..across {
                 for j in 0..up {
                     let c = [shell(i, j, less), shell(i + 1, j, less), shell(i + 1, j + 1, less), shell(i, j + 1, less)];
                     let mid = mul(add(c[0], c[2]), 0.5);
-                    // (Not flat, where it bends both ways.)
-                    for t in [[0, 1, 2], [0, 2, 3]] {
-                        f.piece(&t.map(|k| c[k]), add(inside, mul(sub(mid, inside), 1.0 + out)), paint);
-                    }
+                    // (Where on it each corner is: across from its middle, up from its foot.)
+                    let l = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(|[i, j]| [-HALF * cos(PI * i as f64 / across as f64), LONG * (1.0 - j as f64 / up as f64)]);
+                    f.told_as(c, l, [HALF, LONG], add(inside, mul(sub(mid, inside), 1.0 + out)), paint);
                 }
             }
         }
     });
-    if level == 0 {
-        // (Fine bows engraved in it.)
-        let on = |u: f64, t: f64| {
-            let (i, j) = (((u / -1.0).clamp(-1.0, 1.0).acos() / PI * across as f64), t * up as f64);
-            let (a, b) = ((i as usize).min(across - 1), (j as usize).min(up - 1));
-            let (x, y) = (i - a as f64, j - b as f64);
-            let mix = |p: V3, q: V3, t: f64| add(mul(p, 1.0 - t), mul(q, t));
-            let [low, high] = [b, b + 1].map(|j| mix(shell(a, j, -0.0016), shell(a + 1, j, -0.0016), x));
-            mix(low, high, y)
-        };
-        for s in [1.0, -1.0] {
-            for [from, mid, to] in [[[0.86, 0.30], [0.42, 0.42], [0.03, 0.86]], [[0.80, 0.86], [0.50, 0.50], [0.05, 0.26]], [[0.62, 0.95], [0.46, 0.66], [0.40, 0.22]]] {
-                let at = |t: f64, off: f64| {
-                    let w = [(1.0 - t) * (1.0 - 2.0 * t), 4.0 * t * (1.0 - t), t * (2.0 * t - 1.0)];
-                    let [u, v] = [0, 1].map(|i| from[i] * w[0] + mid[i] * w[1] + to[i] * w[2]);
-                    on(s * (u + off), v)
-                };
-                for n in 0..10 {
-                    let [a, b] = [n, n + 1].map(|n| f64::from(n) / 10.0);
-                    f.piece(&[at(a, -0.004), at(b, -0.004), at(b, 0.004), at(a, 0.004)], add(inside, mul(sub(at(a, 0.0), inside), 9.0)), (mul(paint::GILT, 0.55), mat::SATIN));
-                }
-            }
-        }
-    }
     // (Its two edges, as thick as it is.)
     for (j, way) in [(0, [0.0, 6.0, 6.0]), (up, [0.0, -9.0, 0.0])] {
         for i in 0..across {

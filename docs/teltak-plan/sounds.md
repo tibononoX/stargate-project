@@ -33,7 +33,7 @@ Times as the owner gave them, mine beside them where the sound is a little off. 
 - **Its hum in its cabin**, the 40 Hz and its two neighbours, the soft noise, the faint ring; **its roar** from outside, that swells as it is pushed. A fly by is that roar going by, by the way every sound travels there.
 - **Its power**: the keys in the cockpit, then up and down as measured, note by note (the owner, the same day, of a first try with a few clean notes: "need some work still to get closer to the refs").
 - **Its hatch**, as long as it moves in the game (what slides aside, 1.6 s, then the hatch, 3.6); the hold's door, of which there is no sample, a shorter one of the same kind.
-- **Its wings and its skids** (4.4 s): no sample either; made of the hatch's grit, lower, under a surge of the manoeuvres'.
+- **Its wings and its skids** (4.7 s, in two moves: [the recordings](hull.md#what-the-owners-recordings-show-2026-12-28)): no sample either; made of the hatch's grit, lower, under a surge of the manoeuvres'.
 - **Its screens**: the four blips as its mode changes.
 - **Kept here for when the game has them**: the cloak and hyperspace.
 

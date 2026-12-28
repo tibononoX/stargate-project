@@ -79,11 +79,8 @@ pub fn bulkhead(f: &Fit) {
 }
 /// The pale lines let into its leaves, long bows that cross, right over it (the owner, 2026-12-28, drawn over their still from the pod room: the two that go on behind who stands there): each by its two
 /// ends and its middle, across and up; how wide they are, m.
-const LINES: [[P2; 3]; 3] = [
-    [[-0.035, DOOR_HIGH], [0.180, -1.00], [0.222, FLOOR]],
-    [[0.355, -0.695], [0.005, -1.105], [-0.355, -1.645]],
-    [[-0.355, -1.140], [0.0, -1.025], [0.355, -0.965]],
-];
+const LINES: [[P2; 3]; 3] =
+    [[[-0.035, DOOR_HIGH], [0.180, -1.00], [0.222, FLOOR]], [[0.355, -0.695], [0.005, -1.105], [-0.355, -1.645]], [[-0.355, -1.140], [0.0, -1.025], [0.355, -0.965]]];
 const LINE: f64 = 0.010;
 /// Those of a leaf: as much of each as is on it, a hair out of its face.
 fn lines(f: &Fit, k: usize, at: &dyn Fn(P2) -> V3, seen: V3) {
@@ -92,7 +89,15 @@ fn lines(f: &Fit, k: usize, at: &dyn Fn(P2) -> V3, seen: V3) {
     let of = |[x, y]: P2| {
         let t = ((x.abs() - DOOR[1]) / DOOR[1]).clamp(-1.0, 0.0);
         let high = SHOULDERS[0] + (SHOULDERS[1] - SHOULDERS[0]) * (1.0 - t * t).sqrt();
-        if y > high + 0.003 { 0 } else if y > high - 0.003 || x.abs() < 0.003 { 9 } else if x > 0.0 { 1 } else { 2 }
+        if y > high + 0.003 {
+            0
+        } else if y > high - 0.003 || x.abs() < 0.003 {
+            9
+        } else if x > 0.0 {
+            1
+        } else {
+            2
+        }
     };
     const FINE: usize = 160;
     for [a, m, b] in LINES {
@@ -124,7 +129,7 @@ fn lines(f: &Fit, k: usize, at: &dyn Fn(P2) -> V3, seen: V3) {
 /// The door's three leaves, shut: the upper one, port's, starboard's.
 pub fn leaves(level: Level) -> [Vec<f32>; 3] {
     let ([l, r], mid) = (DOOR, (DOOR[0] + DOOR[1]) / 2.0);
-    let n = [10, 6, 4, 2][level];
+    let n = [20, 8, 4, 2][level];
     // (Its shoulder, from its post over to the middle: a quarter of an ellipse.)
     let round = |post: f64| -> Vec<P2> {
         let a = |k: usize| PI / 2.0 * k as f64 / n as f64;

@@ -82,16 +82,40 @@ fn rim_(l: vec2f, size: vec2f, p: vec3f, px: f32) -> SkinRim_ {
   let dirt: f32 = smoothstep(0.034, 0.003, e) * (0.35 + 0.9 * own * fine) * smoothstep(0.020, 0.006, px) * (1.0 - bare) * whole;
   return SkinRim_(bare, dirt, to * 0.55 * smoothstep(0.0050, 0.0, e) * smoothstep(0.0045, 0.0018, px) * whole);
 }
+// What shows of a surface from close by alone (the owner, 2026-12-28: "make them better resolution (some look a blurry from close right now)"): its grain, a few pixels wide however near one comes, down
+// to half a millimetre, each size of it in its own place as the next one comes or goes. How it slopes, how high it is there about its mean. None from farther than one tells it from.
+struct Close_ {
+  slope: vec3f,
+  high: f32,
+}
+fn close_(p: vec3f, px: f32) -> Close_ {
+  let there: f32 = smoothstep(0.0050, 0.0020, px);
+  if (there <= 0.0) {
+    return Close_(vec3f(0.0), 0.0);
+  }
+  let size: f32 = log2(max(2.6 * px, 0.0005) / 0.0005);
+  let k: f32 = floor(size);
+  let t: f32 = size - k;
+  let wide: f32 = 0.0005 * exp2(k);
+  let a: vec3f = skinSlant_(p);
+  let one: vec4f = metalNoise_(a / wide + 17.0 * k);
+  let two: vec4f = metalNoise_(a / (2.0 * wide) + 17.0 * k + 17.0);
+  let four: vec4f = metalNoise_(a / (4.0 * wide) + 17.0 * k + 34.0);
+  let g: vec4f = 0.5 * ((1.0 - t) * one + two + t * four);
+  return Close_(g.xyz * there, (g.w - 0.5) * there);
+}
 // Metal that was worked and has aged: satin where it is clean, duller and of another tone (`dull`) in soft patches, scratched and rubbed as the gate is, its plate's edges bare.
 // `rough`: how rough it is clean, and dull.
 fn worked_(col: vec3f, n: vec3f, p: vec3f, m: Metal_, rim: SkinRim_, w: SkinWays_, px: f32, dull: vec3f, rough: vec2f) -> Skin_ {
   let a: vec3f = skinSlant_(p);
   let small: f32 = mix(0.5, metalNoise_(a * 31.0 + 9.0).w, smoothstep(0.02, 0.008, px));
-  let old: f32 = smoothstep(0.38, 0.72, 0.46 * metalNoise_(a * 2.7 + 2.0).w + 0.34 * metalNoise_(a * 8.3 + 5.0).w + 0.20 * small);
-  var tone: vec3f = col * mix(vec3f(1.05), dull, old) * (1.0 + 0.6 * (m.tones_ - 1.0)) * (1.0 - 0.38 * rim.dirt);
+  let by: Close_ = close_(p, px);
+  // (Its patches' edges worn by its grain, not blurred.)
+  let old: f32 = smoothstep(0.40, 0.68, 0.46 * metalNoise_(a * 2.7 + 2.0).w + 0.34 * metalNoise_(a * 8.3 + 5.0).w + 0.20 * small + 0.12 * by.high);
+  var tone: vec3f = col * mix(vec3f(1.05), dull, old) * (1.0 + 0.6 * (m.tones_ - 1.0)) * (1.0 + 0.24 * by.high) * (1.0 - 0.38 * rim.dirt);
   tone = mix(tone, col * 1.40, 0.7 * rim.bare);
-  let how: f32 = clamp(mix(rough.x, rough.y, old) - 0.14 * (m.rubs_ - RUBBED_) + 0.14 * rim.dirt - 0.05 * rim.bare, 0.16, 0.9);
-  let out: vec3f = normalize(metalOut_(n, 0.9 * m.slope) + w.along * rim.lean.x + w.up * rim.lean.y);
+  let how: f32 = clamp(mix(rough.x, rough.y, old) - 0.14 * (m.rubs_ - RUBBED_) + 0.14 * rim.dirt - 0.05 * rim.bare + 0.12 * by.high, 0.14, 0.9);
+  let out: vec3f = normalize(metalOut_(n, 0.9 * m.slope + 0.05 * by.slope) + w.along * rim.lean.x + w.up * rim.lean.y);
   return Skin_(tone, out, how, mix(0.92, 0.62, old) * (1.0 - 0.3 * rim.dirt), 1.0 - 0.3 * rim.dirt, 1.0);
 }
 
@@ -170,59 +194,76 @@ fn leaded_(l: vec2f, px: f32) -> Inlay_ {
   let g: f32 = grooved_(deep, 0.013, px);
   let near: f32 = smoothstep(0.02, 0.006, px);
   let round_: f32 = smoothstep(0.075, 0.010, deep);
-  let lean: vec2f = -0.55 * side.yz * round_ * round_ * (1.0 - g) * near + 0.09 * (a.own - 0.5) * smoothstep(0.12, 0.03, px);
-  return Inlay_(1.0 + 0.30 * (a.own.y - 0.5), g, vec2f(0.94 * lean.x - 0.34 * lean.y, 0.34 * lean.x + 0.94 * lean.y), 1.0 - round_ * round_, a.own.x);
+  let lean: vec2f = -0.55 * side.yz * round_ * round_ * (1.0 - g) * near + 0.03 * (a.own - 0.5) * smoothstep(0.12, 0.03, px);
+  return Inlay_(1.0 + 0.10 * (a.own.y - 0.5), g, vec2f(0.94 * lean.x - 0.34 * lean.y, 0.34 * lean.x + 0.94 * lean.y), 1.0 - round_ * round_, mix(0.5, a.own.x, 0.35));
 }
-// Rounds of bent strokes one over another, straight bars across them: on its other gold. Each stroke stands out rounded, a groove between two.
+// Strokes four abreast that run on and on, bending round one another, over one bundle and under the next: on its other gold (the owner, 2026-12-28: "rework too, so they're more seamless, and less
+// "rugged""). Squares 0.4 wide, four strokes over each of their sides, wherever they go within: round two of its corners, the one over the other, or straight over it. So each stroke goes on in the next
+// square, and ends nowhere but under another's edge, at a groove. The gold is one smooth sheet, its strokes flat, rounded over by their grooves alone.
 fn inlay_(l: vec2f, px: f32) -> Inlay_ {
-  let i: vec2f = floor(l / 0.56);
-  var first: f32 = -1.0;
-  var far: f32 = 1.0;
+  // (Aslant over the inlay, drawn out a little here and there: no net is seen.)
+  let turned: vec2f = vec2f(0.80 * l.x + 0.60 * l.y, 0.80 * l.y - 0.60 * l.x);
+  let p: vec2f = (turned + 0.040 * sin(vec2f(4.1, 3.3) * turned.yx + 1.7 * sin(vec2f(1.9, 2.3) * turned + vec2f(0.4, 2.1)))) / 0.40;
+  let i: vec2f = floor(p);
+  let f: vec2f = p - i;
+  let own: vec3f = strandsGo_(i);
+  var far: f32 = 0.0;
   var way: vec2f = vec2f(1.0, 0.0);
-  var tone: f32 = 0.5;
-  // (The uppermost round that reaches here: six strokes, one round the other.)
-  for (var k: i32 = 0; k < 9; k++) {
-    let g: vec2f = i + vec2f(f32(k % 3 - 1), f32(k / 3 - 1));
-    let own: vec2f = inlayHash_(g + 3.7);
-    let to: vec2f = l - (g + 0.5 + 0.30 * (own - 0.5)) * 0.56;
-    let r: f32 = length(to);
-    let own1: f32 = fract(own.x * 9.13 + own.y * 5.71);
-    // (One half of each lies over all others, its other half under them: no whole round is seen, only bows.)
-    let faces: f32 = 6.2832 * fract(own1 * 17.3);
-    let over: f32 = own1 + select(0.0, 1.0, dot(to, vec2f(cos(faces), sin(faces))) > 0.03);
-    if (r < 0.60 && over > first) {
-      first = over;
-      let t: f32 = fract(r / 0.09);
-      far = min(t, 1.0 - t) * 0.09;
-      way = to / max(r, 1e-4) * sign(t - 0.5);
-      tone = fract(own1 * 7.7 + 0.31 * floor(r / 0.09));
+  var edge: vec3f = vec3f(9.0, 1.0, 0.0);
+  var to: f32 = 0.0;
+  if (own.x > 0.5) {
+    let up: bool = own.y > 0.5;
+    to = select(f.y, f.x, up);
+    way = select(vec2f(0.0, 1.0), vec2f(1.0, 0.0), up);
+  } else {
+    let over: vec2f = f - own.yz;
+    let under: vec2f = f - 1.0 + own.yz;
+    let r: f32 = length(over);
+    let on_: vec2f = select(under, over, r < 1.0);
+    to = length(on_);
+    way = on_ / max(to, 1e-4);
+    if (r >= 1.0) {
+      edge = vec3f(r - 1.0, -over / r);
     }
   }
-  // (The bars over them, one in most squares of a wider net, leaning one way or the other: two that meet make an arrow's head.)
-  let j: vec2f = floor(l / vec2f(0.62, 0.74));
-  first = -1.0;
-  for (var k: i32 = 0; k < 9; k++) {
-    let g: vec2f = j + vec2f(f32(k % 3 - 1), f32(k / 3 - 1));
-    let own: vec2f = inlayHash_(g + 41.3);
-    let over: f32 = fract(own.x * 5.3 + own.y * 8.9);
-    if (over < 0.30) { continue; }
-    let turn: f32 = select(select(1.5708, 0.72, own.x < 0.66), 2.42, own.x < 0.36) + 0.16 * (own.y - 0.5);
-    let to: vec2f = l - (g + 0.5 + 0.2 * (own.yx - 0.5)) * vec2f(0.62, 0.74);
-    let c: vec2f = vec2f(cos(turn), sin(turn));
-    let q: vec2f = vec2f(dot(to, c), dot(to, vec2f(-c.y, c.x)));
-    let edge: vec2f = vec2f(0.42, 0.052) - abs(q);
-    if (min(edge.x, edge.y) > 0.0 && over > first) {
-      first = over;
-      far = min(edge.x, edge.y);
-      way = select(c * sign(q.x), vec2f(-c.y, c.x) * sign(q.y), edge.y < edge.x);
-      tone = 0.8;
-    }
+  let t: f32 = fract(4.0 * to);
+  far = 0.25 * min(t, 1.0 - t);
+  way *= sign(t - 0.5);
+  // (The edges of what lies over the two next squares, where they come to their sides.)
+  let s: vec2f = select(vec2f(-1.0), vec2f(1.0), f > vec2f(0.5));
+  let beside: vec3f = strandEdge_(f, s.x, strandsGo_(i + vec2f(s.x, 0.0)));
+  let above: vec3f = strandEdge_(f.yx, s.y, strandsGo_(i + vec2f(0.0, s.y)).xzy);
+  edge = select(edge, beside, beside.x < edge.x);
+  edge = select(edge, above.xzy, above.x < edge.x);
+  if (edge.x < far) {
+    far = edge.x;
+    way = edge.yz;
   }
-  let g1: f32 = grooved_(far, 0.009, px);
-  // (Round from its crown to its groove, as a cord is.)
-  let off: f32 = clamp(1.0 - far / 0.046, 0.0, 1.0);
-  let lean: f32 = 0.85 * off * off * (1.0 - g1) * smoothstep(0.02, 0.006, px);
-  return Inlay_(1.0 + 0.20 * (tone - 0.5), g1, lean * way, sqrt(max(1.0 - off * off, 0.0)), tone);
+  far *= 0.40;
+  let g: f32 = grooved_(far, 0.0075, px);
+  let near: f32 = smoothstep(0.02, 0.006, px);
+  let round_: f32 = smoothstep(0.024, 0.006, far);
+  way = vec2f(0.80 * way.x - 0.60 * way.y, 0.80 * way.y + 0.60 * way.x);
+  return Inlay_(1.0, g, 0.50 * way * round_ * round_ * (1.0 - g) * near, 1.0 - round_ * round_, 0.5);
+}
+// How the strokes of a square go: straight over it (x, 1), up it (y, 1) or along it; or round a corner (y, z), over those round the one across.
+fn strandsGo_(i: vec2f) -> vec3f {
+  let own: vec2f = inlayHash_(i + 3.7);
+  if (own.x < 0.36) {
+    return vec3f(1.0, step(0.5, own.y), 1.0 - step(0.5, own.y));
+  }
+  return vec3f(0.0, step(0.68, own.x), step(0.5, own.y));
+}
+// How near a place is to the edge of what lies over the next square, on side `s` of its own, and the way there: `go`, how that one's strokes go, the first of the two the one over that side.
+fn strandEdge_(f: vec2f, s: f32, go: vec3f) -> vec3f {
+  if (go.x > 0.5) {
+    // (Straight, along that side.)
+    return vec3f(select(9.0, select(f.x, 1.0 - f.x, s > 0.0), go.y > 0.5), s, 0.0);
+  }
+  // (Round a corner across from it: it but touches that side.)
+  let to: vec2f = f - vec2f(s + go.y, go.z);
+  let r: f32 = length(to);
+  return vec3f(select(9.0, r - 1.0, (go.y > 0.5) == (s > 0.0)), -to / max(r, 1e-4));
 }
 // The signs in its side windows: strokes along and across, on a net, two in three of them there; how much one is there.
 fn signs_(l: vec2f, px: f32) -> f32 {
@@ -259,21 +300,22 @@ fn hullStone_(col: vec3f, n: vec3f, p: vec3f, m: Metal_, px: f32) -> Skin_ {
   let violet: f32 = smoothstep(0.50, 0.76, 0.6 * metalNoise_(a * 0.29 + 37.0).w + 0.4 * metalNoise_(a * 0.97 + 15.0).w);
   let steep: f32 = 1.0 - abs(n.y);
   let run_: f32 = metalNoise_(vec3f(2.9 * a.x, 0.31 * p.y, 2.9 * a.z) + 7.0).w + 0.5 * metalNoise_(vec3f(9.7 * a.x, 0.7 * p.y, 9.7 * a.z) + 2.0).w - 0.75;
-  // (Pits: some a finger wide, more as wide as a grain of rice.)
+  let by: Close_ = close_(p, px);
+  // (Pits: some a finger wide, more as wide as a grain of rice; their edges as crisp as a pixel lets them be.)
   let there: f32 = smoothstep(0.013, 0.005, px);
   var pit: f32 = 0.0;
-  var slope: vec3f = m.slope;
+  var slope: vec3f = m.slope + 0.05 * by.slope;
   if (there > 0.0) {
     let wide: vec4f = metalNoise_(a * 27.0 + 6.0);
     let fine: vec4f = metalNoise_(a.yzx * 83.0 + 1.0);
     let near: f32 = smoothstep(0.005, 0.002, px);
-    let one: f32 = smoothstep(0.78, 0.97, wide.w) * there;
-    let two: f32 = smoothstep(0.74, 0.96, fine.w) * near;
+    let one: f32 = smoothstep(0.86 - clamp(38.0 * px, 0.03, 0.10), 0.88 + clamp(38.0 * px, 0.03, 0.10), wide.w) * there;
+    let two: f32 = smoothstep(0.84 - clamp(115.0 * px, 0.03, 0.11), 0.86 + clamp(115.0 * px, 0.03, 0.11), fine.w) * near;
     pit = max(one, 0.8 * two);
     slope += (0.035 * there - 0.07 * one) * wide.xyz - 0.06 * two * fine.zxy;
   }
   let tint: vec3f = mix(vec3f(1.0), vec3f(1.13, 1.02, 0.86), 0.62 * ochre) * mix(vec3f(1.0), vec3f(0.88, 0.91, 1.08), 0.55 * violet);
-  let light: f32 = (0.90 + 0.20 * pale) * (1.0 + 0.55 * (m.tones_ - 1.0)) * (1.0 + 0.14 * run_ * steep) * (1.0 - 0.17 * pit);
+  let light: f32 = (0.90 + 0.20 * pale) * (1.0 + 0.55 * (m.tones_ - 1.0)) * (1.0 + 0.14 * run_ * steep) * (1.0 - 0.17 * pit) * (1.0 + 0.24 * by.high);
   let rough: f32 = clamp(0.58 - 0.09 * (m.rubs_ - RUBBED_) - 0.08 * (pale - 0.5) + 0.1 * pit, 0.44, 0.9);
   return Skin_(col * tint * light, metalOut_(n, slope), rough, 0.26, 1.0 - 0.2 * pit, 1.0);
 }
@@ -286,9 +328,9 @@ fn skinRidge_(s: Skin_, across: f32, up: vec3f, px: f32) -> Skin_ {
   let foot: f32 = smoothstep(0.62, 1.0, abs(x)) * near;
   return Skin_(s.col * mix(1.0, 1.12 - 0.42 * foot, near), n, s.rough - 0.08 * near * (1.0 - x * x), s.metal, s.open * (1.0 - 0.55 * foot), 1.0);
 }
-// An inlay's old gold: each plate or stroke of a hue of its own, a little greener or redder, dark in its grooves.
+// An inlay's old gold: each plate hardly of a hue of its own, a little greener or redder; brown in its grooves.
 fn agedGold_(col: vec3f, g: Inlay_, s: Skin_) -> Skin_ {
   let hue: vec3f = mix(vec3f(1.06, 0.98, 0.90), vec3f(0.95, 1.02, 1.04), g.own);
   let low: f32 = 1.0 - g.high;
-  return Skin_(mix(s.col * g.tone * hue * (1.0 - 0.34 * low * low), col * vec3f(0.20, 0.18, 0.16), 0.9 * g.groove), s.n, mix(s.rough, 0.8, g.groove), s.metal * (1.0 - g.groove), (1.0 - 0.75 * g.groove) * (1.0 - 0.35 * low * low), 1.0 - 0.5 * g.groove);
+  return Skin_(mix(s.col * g.tone * hue * (1.0 - 0.20 * low * low), col * vec3f(0.24, 0.19, 0.14), 0.92 * g.groove), s.n, mix(s.rough, 0.8, g.groove), s.metal * (1.0 - g.groove), (1.0 - 0.75 * g.groove) * (1.0 - 0.35 * low * low), 1.0 - 0.5 * g.groove);
 }

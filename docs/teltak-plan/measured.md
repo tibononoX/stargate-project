@@ -25,8 +25,10 @@ the rear shell is one panel: the brow's foot, the side before the wing, the bell
 dark hollows, round at their fore end, a band of works between them, a dark rim. The ribbed skirt hangs to 0.45 under the lip. By the men it then stood higher, 3 under the measures' zero: lower
 than its keel, on nothing one sees. The owner's words on its skids and its floor have it lower.
 
-**To starboard alone** (the owner, 2026-12-27: "The part hiding the hatch/door shouldn't be symmetrical, it should slide only on the right side of the tel'tak as there's no door on the left, so no sliding part on the left
-side besides the normal wings + landing skids"). The hull to port is whole; the brow's seam is drawn there still, as the pictures have it.
+**On both sides** (the owner, 2026-12-28, of a still of its port side as it stands, `teltak-port-open`: "actually, both sides do slide back, not only tied to the right side with the entrance door"; the day before they had it
+to starboard alone). Then, drawn over it: "The two folding stacked on themselves, with their sliding "ridge"": two panels a side, the brow's foot and, under it, the side before the wing. Each goes aft on a rail of its own, a long slot round
+at its fore end, the bay's two hollows; the lower one in behind the upper one. Back, both still show before the shell: the upper by its inlay's corner, the lower by its round fore end, below that. They go with its skids, by a key of their
+own ("Its landing gear", below). To starboard its hatch is in that bay, to port the rails run on through.
 
 **Its landing skids** (the owner, 2026-12-27: "Those vertical "teeth" parts on the rims of the tel'tak are basically its landing skids, they need to come back in when the wings are deployed"). One either side
 under the lip, from the panel's end to the back corner: dark, a row of pale panes let in it, round at their tops, a rail across (S03E07, 37:01, 37:17). As it flies they are up in the hull behind the lip.
@@ -93,6 +95,11 @@ stills show, and ours has not (their lines in the owner's folder: the same as ab
 - *The beams' plates and the desk* are satin gold, paler along their worn edges, a long soft shine on each. *The pods* are a satin blue grey steel, their seams dark. *The dark walls* are a cloudy blue green metal, scratched.
   *The floor* is dark and polished: walls, pods and lamps are seen in it, blurred.
 - *The hull* is a weathered blue grey, with wide soft patches paler or a little ochre, pitted; its engraved lines are rounded and catch the light; its inlays are cut deep, old gold, dark in the grooves.
+- *Its gold outside* (the owner, 2026-12-28, on a picture of ours: "The outside golden parts needs rework too, so they're more seamless, and less "rugged""): ours had each stroke round as a cord and dented all over, of a hue of its own, and cut short with
+  no edge wherever a round of them met another. The model's (`teltak-side`, `teltak-back`, close up) is one smooth sheet, fine dark lines cut in it; its strokes run in bundles that bend round one another, each ends under another's edge. Ours now runs so (`inlay_`): four strokes
+  abreast that go on from one square of a net to the next, whichever way each goes; flat, one gold, smooth. The plates of the other pattern lie flatter and nearly of one tone.
+  Then: "There's actually two different patterns of gold outside", on two crops of the model: most of its inlays are of both, strokes above and plates below, parted by a dark line (`marks::parted`): the flank's crescent and the one down its ridge, the
+  brow's large one along the seam its panel is cut by, the wing's one across both its halves; the band is of strokes alone, the one under the shell, the back's eye, gable and corners of plates.
 
 How: each surface a real one, by how rough it is and whether it is metal, its lamps' shine worked out by that (`teltak_lit.wgsl`); the signs by their height, looked into, so that they shift as one walks by and shade themselves;
 every detail gone once a pixel is wider than it. No picture of the show, none of its patterns. No polygon is made for it (the owner, the same day: "Don't actually cut the hieroglyphs in 3D polygons, use parallax or something like the
@@ -170,8 +177,12 @@ points give its nose 3.2 to 5.0 degrees down and 1.16 to 1.19 m to the unit; the
 - **The step to its deck further fore** (the owner, the same day, on a picture of ours: "the step to get to the flight deck should be much further away"): level with the console's ends, 2.9 m further
   than the pod room's end; the floor goes on low between the two pairs of counters, the walls' foot leaning in to it where the hull is near (`room::STEP`, `SKIRT`, `brink`).
 - **Three movements** (the owner, the same day: "separate the sliding part that's in front of the hatch from the wing animation / We should have wings, sliding part and hatch separate"): its wings, with
-  its skids and its keel, 4.4 s; its sliding part, 1.6 s, that waits for no wing nor they for it; its hatch, 3.6 s, that alone waits, till the sliding part is aft, which waits in turn till the hatch is
+  its skids and its keel, 4.7 s, in two moves ([the recordings](hull.md#what-the-owners-recordings-show-2026-12-28)); its sliding part, 1.6 s, that waits for no wing nor they for it; its hatch, 3.6 s, that alone waits, till the sliding part is aft, which waits in turn till the hatch is
   in before it slides back (`moves::{WINGS, SLIDE, HATCH, goes}`, `place_of`). In the game it stands landed with its side whole; one press of the use key on its side sends both, one after the other,
   and one more both back. The side sheet's inner edge goes up to the brow's lip (`SIDE_IN`, `SIDE_SEAM`): tipped whole it left 84 cm open there, the hatch seen through it shut. In the Model Viewer each has its own box to tick. When it flies (T6): whoever takes off in it shuts its hatch first; nothing here does.
+- **Its landing gear** (the owner, the same day: "I would add a new binding: landing gear / Separate from wings fold / That new binding will deploy/retract the landing skids and the two side sliding parts"): one movement of its own, the skids, the keel
+  they need out of their way and both sides' panels. So as it stands both its bays are open, its hatch in the starboard one, and the use key opens that hatch alone.
+  *How it goes* (ours, but for the owner's words): 2.6 s, the panels first, the skids and the keel after them, back the other way round. Hovering, it is where the key has it (J). In flight mode it is in, and the key does nothing there but say so. Nearer the ground than a metre, or coming
+  down on it sooner than it takes to come out, it comes out by itself, and stays out as long as it stands. The hatch asked open with the gear in sends that out first; the gear asked in with the hatch open shuts that first. Its wings and it wait for neither the other.
 
-Its console, its light, its seats and the panels by its doors: [its cockpit and its light](cockpit.md).
+How its shells, its panels and its wings lie over and in one another: [its hull by the model's lines](hull.md). Its console, its light, its seats and the panels by its doors: [its cockpit and its light](cockpit.md).

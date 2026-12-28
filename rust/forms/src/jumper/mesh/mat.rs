@@ -52,6 +52,8 @@ pub const ORB: f64 = 39.0;
 pub const SATIN: f64 = 40.0;
 /// One dark tone, finely grained, no patches: its seats.
 pub const GRAINED: f64 = 41.0;
+/// Old gold, polished, with lines engraved in it: the hood over its green ball.
+pub const POLISHED: f64 = 42.0;
 /// A material's colour (today's `COLOURS`: those that have one).
 pub fn colour(of: f64) -> V3 {
     const ALL: [(f64, V3); 16] = [

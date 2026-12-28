@@ -107,7 +107,8 @@ fn teltakIn_(mat: i32, col: vec3f, n: vec3f, m: Metal_, w: SkinWays_, px: f32) -
     // (Brightest in its middle, where it is told how large it is.)
     let size: vec2f = v_local_ship.zw;
     let off: vec2f = 2.0 * v_local_ship.xy / size - 1.0;
-    let glow: f32 = select(1.0, 1.35 - 0.55 * dot(off, off), size.x < 900.0);
+    // (But the cold strip over its front console's works: a glare from end to end.)
+    let glow: f32 = select(select(1.0, 1.35 - 0.55 * dot(off, off), size.x < 900.0), 5.0, col.z > col.x);
     return seen__ship(reflects(col) * (0.15 * open__ship(n) + vec3f(6500.0 * glow * min(power, 2.0) * shp.u_cd)), 1.0);
   }
   if (mat == 37) {
@@ -132,16 +133,29 @@ fn teltakIn_(mat: i32, col: vec3f, n: vec3f, m: Metal_, w: SkinWays_, px: f32) -
   }
   if (mat == 41) {
     // (One dark tone, finely grained.)
-    let grain: f32 = 0.5 * mix(0.5, metalNoise_(v_at * 330.0).w, smoothstep(0.0036, 0.0014, px)) + 0.5 * mix(0.5, metalNoise_(v_at * 120.0 + 3.0).w, smoothstep(0.010, 0.004, px));
+    let by: Close_ = close_(v_at, px);
+    let grain: f32 = 0.5 * mix(0.5, metalNoise_(v_at * 120.0 + 3.0).w, smoothstep(0.010, 0.004, px)) + 0.25 + 0.55 * by.high;
     let tone: vec3f = mix(col * (0.62 + 0.76 * grain) * (1.0 - 0.3 * rim.dirt), col * 1.7, 0.6 * rim.bare);
-    return roomed_(Skin_(tone, normalize(metalOut_(n, 0.6 * m.slope) + w.along * rim.lean.x + w.up * rim.lean.y), 0.58, 0.0, 1.0 - 0.3 * rim.dirt, 1.0), n, false);
+    return roomed_(Skin_(tone, normalize(metalOut_(n, 0.6 * m.slope + 0.07 * by.slope) + w.along * rim.lean.x + w.up * rim.lean.y), 0.58, 0.0, 1.0 - 0.3 * rim.dirt, 1.0), n, false);
   }
   if (mat == 40 || mat == 26) {
     // (Rubbed even: a fine grain on it, no patches. Its beams and their like are painted, duller.)
     let board: bool = mat == 26;
-    let even: Metal_ = Metal_(mix(1.0, m.tones_, 0.35), m.rubs_, m.slope * 0.3);
+    let even: Metal_ = Metal_(mix(1.0, m.tones_, 0.30), m.rubs_, m.slope * 0.3);
     let s: Skin_ = worked_(col, n, v_at, even, SkinRim_(rim.bare, 0.35 * rim.dirt, rim.lean), w, px, vec3f(0.94, 0.92, 0.89), select(vec2f(0.38, 0.45), vec2f(0.46, 0.53), board));
     return roomed_(Skin_(s.col, s.n, s.rough, select(0.80, 0.62, board), s.open, 1.0), n, false);
+  }
+  if (mat == 42) {
+    // (The hood over the green ball: old gold, polished, dark but where the light of the lamp over the console lies on it, broad and soft; lines engraved in it that catch that.)
+    let toward: vec3f = normalize(shp.u_shipEye - v_world);
+    let g: Relief_ = relief_(3, v_local_ship.xy, v_local_ship.zw, px, w, n, toward, lampMost_(v_hull));
+    var s: Skin_ = worked_(col, n, v_at, Metal_(mix(1.0, m.tones_, 0.35), m.rubs_, 0.10 * m.slope), SkinRim_(0.0, 0.0, vec2f(0.0)), w, px, vec3f(0.88, 0.82, 0.72), vec2f(0.26, 0.34));
+    s.n = normalize(mix(n, s.n, 0.6) - normalize(w.along + 1e-9 * n) * g.slope.x - normalize(w.up + 1e-9 * n) * g.slope.y);
+    s.col *= mix(vec3f(0.36, 0.29, 0.21), vec3f(1.0), smoothstep(0.84, 1.0, g.high));
+    let by: vec3f = GOLDEN_ - v_hull;
+    let shine: f32 = 0.9 * lobe_(s.n, toward, normalize(by), 0.56);
+    let glow: vec3f = golden_(v_hull) * shp.u_power.x * shine * min(1.6 * reflects(s.col), vec3f(1.0));
+    return roomed_(Skin_(s.col * 0.62, s.n, s.rough, 1.0, 0.7 * s.open, 1.0), n, false) + seen__ship(glow * 318.3098861837907 * shp.u_cd, 1.0) - seen__ship(vec3f(0.0), 1.0);
   }
   if (mat == 30) {
     return roomed_(worked_(col, n, v_at, m, rim, w, px, vec3f(0.80, 0.77, 0.74), vec2f(0.36, 0.54)), n, false);
@@ -154,7 +168,7 @@ fn teltakIn_(mat: i32, col: vec3f, n: vec3f, m: Metal_, w: SkinWays_, px: f32) -
     if (mat == 24) {
       return roomed_(worked_(tone, n, v_at, m, rim, w, px, vec3f(0.74, 0.80, 0.80), vec2f(0.40, 0.62)), n, false);
     }
-    let s: Skin_ = worked_(col * smoky_(skinSlant_(v_at * vec3f(1.0, 1.0, 0.34))), n, v_at, Metal_(mix(1.0, m.tones_, 0.4), m.rubs_, m.slope), rim, w, px, vec3f(1.06), vec2f(0.44, 0.56));
+    let s: Skin_ = worked_(col * smoky_(skinSlant_(v_at * vec3f(1.0, 1.0, 0.34)), skinSlant_(v_at), px), n, v_at, Metal_(mix(1.0, m.tones_, 0.4), m.rubs_, m.slope), rim, w, px, vec3f(1.06), vec2f(0.44, 0.56));
     let line: f32 = lined_(v_hull, n, px);
     return roomed_(Skin_(mix(s.col, vec3f(0.36, 0.33, 0.22), line), normalize(mix(n, s.n, 0.25)), mix(s.rough, 0.6, line), 0.0, 1.0, 1.0), n, false);
   }
@@ -229,6 +243,7 @@ fn teltak_(mat: i32, col: vec3f, n: vec3f) -> vec3f {
     if (k == 1 || fine > 0.005) { break; }
     at = l + look * 0.014 * (1.0 - g.high) * smoothstep(0.005, 0.0025, fine);
   }
-  s.n = normalize(s.n + w.along * g.lean.x + w.up * g.lean.y);
+  // (Smooth: hardly a dent of the metal's own.)
+  s.n = normalize(mix(n, s.n, 0.25) + w.along * g.lean.x + w.up * g.lean.y);
   return hullLit_(agedGold_(col, g, s));
 }

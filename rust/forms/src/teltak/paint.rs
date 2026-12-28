@@ -45,6 +45,8 @@ pub const KERB: V3 = [0.27, 0.27, 0.26];
 /// What is lit: a warm white, the front console's amber, a rose, a red, a blue white, the console's green.
 pub const LIT: V3 = [1.0, 0.80, 0.54];
 pub const AMBER: V3 = [0.95, 0.56, 0.24];
+/// The strip over the works under its windshield, cold (the owner's recording of 2026-12-28).
+pub const COLD: V3 = [0.86, 0.95, 1.0];
 pub const ROSE: V3 = [1.0, 0.55, 0.45];
 pub const RED: V3 = [0.85, 0.10, 0.06];
 pub const GLOW: V3 = [0.55, 0.62, 1.0];

@@ -9,7 +9,8 @@
 fn script_(l: vec2f, px: f32) -> f32 {
   let own: vec2f = inlayHash_(vec2f(floor(l.x / 0.12), 3.0));
   let at: vec2f = vec2f((floor(16.0 * own.x) + fract(l.x / 0.12)) / 16.0, fract(l.y / 1.64625 + floor(14.0 * own.y) / 14.0));
-  let soft: f32 = 0.17 + 40.0 * px;
+  // (Its edge as wide as a pixel, but half a millimetre: a chisel's.)
+  let soft: f32 = 0.05 + 45.0 * px;
   let high: f32 = smoothstep(0.55 - soft, 0.55 + soft, look_u_glyphs(at, log2(max(px * 1066.67, 1.0))).y);
   // (Too fine to tell apart from far: its mean.)
   return mix(0.42, high, smoothstep(0.05, 0.018, px));
@@ -43,11 +44,13 @@ fn borderLeaves_(l: vec2f, size: vec2f, px: f32) -> f32 {
   let body: f32 = 1.0 - 0.22 * smoothstep(2.0 * fine - s, 2.0 * fine + s, in_) * smoothstep(0.0, s, tongue - 0.09 * w) * step(0.0, y);
   return mix(0.80, body * (1.0 - cut_), smoothstep(0.30 * w, 0.10 * w, px));
 }
-// The paint of its cockpit's walls (the same still): smoke on the dark, blue greys and olive browns, soft and broad, three times as long along the ship as they are high, for one looks along them
-fn smoky_(a: vec3f) -> vec3f {
-  let cloud: f32 = 0.50 * metalNoise_(a * 1.3 + 12.0).w + 0.32 * metalNoise_(a * 3.1 + 7.0).w + 0.18 * metalNoise_(a * 9.1 + 3.0).w;
+// The paint of its cockpit's walls (the same still): smoke on the dark, blue greys and olive browns, soft and broad, three times as long along the ship as they are high, for one looks along them;
+// broken up finer and finer, down to what a brush leaves (`p`: the same place, not so drawn out)
+fn smoky_(a: vec3f, p: vec3f, px: f32) -> vec3f {
+  let brush: f32 = mix(0.5, metalNoise_(p * 71.0 + 13.0).w, smoothstep(0.007, 0.003, px));
+  let cloud: f32 = 0.42 * metalNoise_(a * 1.3 + 12.0).w + 0.27 * metalNoise_(a * 3.1 + 7.0).w + 0.15 * metalNoise_(a * 9.1 + 3.0).w + 0.10 * metalNoise_(p * 24.0 + 21.0).w + 0.06 * brush;
   let hue: f32 = smoothstep(0.36, 0.64, 0.7 * metalNoise_(a * 1.1 + 31.0).w + 0.3 * metalNoise_(a * 3.3 + 17.0).w);
-  return mix(0.40, 2.0, smoothstep(0.34, 0.66, cloud)) * mix(vec3f(0.84, 0.98, 1.16), vec3f(1.20, 1.02, 0.74), hue);
+  return mix(0.40, 2.0, smoothstep(0.36, 0.64, cloud)) * mix(vec3f(0.84, 0.98, 1.16), vec3f(1.20, 1.02, 0.74), hue);
 }
 // The pale lines let into them, long bows that cross, two on each wall, two on each half of the ceiling: how far up a wall, or out along the ceiling, so far along the ship from its middle, m.
 const LINED_: array<vec3f, 4> = array<vec3f, 4>(vec3f(3.90, -0.452, -0.068), vec3f(3.74, 0.252, -0.050), vec3f(0.85, -0.571, -0.180), vec3f(0.36, 0.150, 0.060));
@@ -68,48 +71,123 @@ fn lined_(p: vec3f, n: vec3f, px: f32) -> f32 {
   }
   return all;
 }
-// The face of the console under its windshield: works of a machine, one side the other's mirror; three rows of plates, a narrow one by a wide one, each as high as it likes, a groove
-// between two; on each upright ribs, level bars between two posts, a chevron in a chevron, a frame in a frame, or a block with a slot in it.
+// The face of the console under its windshield: works of a machine, one side the other's mirror, as the show's is laid out (the owner's recording of 2026-12-28; its parts drawn anew): two
+// jointed spines down its middle between level plates, louvres under those; then a strip of small bevelled plates, a toothed post, a tall bay with a pointed head over two plates, a post and a
+// strip again, a block that stands out over a wedge; under the bay a wide trough. All told in how high the face is: across from its middle, down from its top.
+// A plate about a middle, so wide and so high each way, its edges cut slanting so far in; `cut_`: how much of its corners is off.
+fn plate_(q: vec2f, half_: vec2f, slant: f32, cut_: f32, e: f32) -> f32 {
+  let d: vec2f = half_ - abs(q);
+  return clamp((min(min(d.x, d.y), (d.x + d.y - cut_) * 0.707) + e) / (slant + 2.0 * e), 0.0, 1.0);
+}
+// Ribs across a way along it, so far apart: round ones.
+fn ribs_(at: f32, pitch: f32, e: f32) -> f32 {
+  let t: f32 = 2.0 * abs(fract(at / pitch) - 0.5);
+  return mix(0.55, sqrt(max(1.0 - t * t, 0.0)), smoothstep(0.40 * pitch, 0.12 * pitch, e));
+}
+// A post with teeth up its middle.
+fn post_(x: f32, y: f32, wide: f32, e: f32) -> f32 {
+  let rail: f32 = plate_(vec2f(x, 0.0), vec2f(wide, 1.0), 0.006, 0.0, e);
+  let slot: f32 = plate_(vec2f(x, 0.0), vec2f(0.45 * wide, 1.0), 0.004, 0.0, e);
+  return mix(0.62 * rail, 0.20 + 0.36 * ribs_(y, 0.026, e), slot);
+}
+// A strip of small plates between two posts: a slanted brace at its head, two plates under it.
+fn strip_(x: f32, y: f32, e: f32) -> f32 {
+  let brace: f32 = plate_(vec2f(x + 0.55 * (y - 0.10), 0.0), vec2f(0.020, 1.0), 0.010, 0.0, e) * step(y, 0.185);
+  let one: f32 = plate_(vec2f(x, y - 0.315), vec2f(0.040, 0.105), 0.022, 0.030, e);
+  let two: f32 = plate_(vec2f(x, y - 0.560), vec2f(0.040, 0.105), 0.022, 0.030, e);
+  return 0.10 + 0.45 * brace + 0.85 * max(one, two);
+}
+// The bay: a raised frame with a pointed head, a plate as pointed in it, one more under that.
+fn bay_(x: f32, y: f32, e: f32) -> f32 {
+  let a: f32 = abs(x);
+  let head: f32 = (y - 0.075 - 0.62 * a) * 0.85;
+  let frame: f32 = clamp((min(0.148 - a, head) + e) / (0.012 + 2.0 * e), 0.0, 1.0);
+  let hollow: f32 = clamp((min(0.116 - a, head - 0.052) + e) / (0.008 + 2.0 * e), 0.0, 1.0);
+  let upper: f32 = clamp((min(min(0.102 - a, head - 0.070), 0.430 - y) + e) / (0.034 + 2.0 * e), 0.0, 1.0);
+  let lower: f32 = clamp((min(min(0.102 - a, y - 0.450), 0.655 - y - 0.45 * max(a - 0.055, 0.0)) + e) / (0.036 + 2.0 * e), 0.0, 1.0);
+  // (A groove down each plate, off its middle.)
+  let line: f32 = 1.0 - 0.14 * smoothstep(0.003 + e, 0.003 - e, abs(a - 0.034)) * smoothstep(0.012, 0.004, e);
+  let over: f32 = 0.34 - 0.16 * smoothstep(0.004 + e, 0.004 - e, abs(a - 0.060)) * step(head, 0.0);
+  return max(mix(mix(over, 0.70, frame), 0.06, hollow), 0.94 * line * max(upper, lower));
+}
 fn machine_(l: vec2f, size: vec2f, px: f32) -> f32 {
-  let x: f32 = abs(l.x - 0.5 * size.x) + 0.055;
-  let two: f32 = fract(x / 0.29) * 0.29;
-  let wide: bool = two > 0.11;
-  let cell: vec2f = vec2f(select(0.11, 0.18, wide), size.y / 3.0);
-  // (The wide ones' rows half a row off the narrow ones'.)
-  let row: f32 = l.y / cell.y + select(0.0, 0.5, wide);
-  let own: vec2f = inlayHash_(vec2f(2.0 * floor(x / 0.29) + select(0.0, 1.0, wide), floor(row)) + vec2f(17.0, 5.0));
-  let up: f32 = fract(row) * cell.y;
-  let q: vec2f = abs(vec2f(select(two, two - 0.11, wide), up) - 0.5 * cell);
-  let e: f32 = 0.0016 + 0.7 * px;
-  let kind: i32 = i32(5.0 * own.x);
-  var pitch: f32 = 0.036;
-  var at: f32 = q.x;
-  var solid: f32 = 0.0;
-  if (kind == 1) {
-    at = up;
-    solid = smoothstep(0.34 * cell.x - e, 0.34 * cell.x + e, q.x);
-  } else if (kind == 2) {
-    at = up + 0.75 * max(q.x - 0.012, 0.0);
-    pitch = 0.056;
-  } else if (kind == 3) {
-    at = max(q.x + 0.5 * (cell.y - cell.x), q.y) + 0.010;
-    pitch = 0.043;
-  } else if (kind == 4) {
-    let b: f32 = max(q.x - 0.32 * cell.x, q.y - 0.26 * cell.y);
-    solid = smoothstep(e, -e, b) * (1.0 - 0.8 * smoothstep(e, -e, max(q.x - 0.20 * cell.x, q.y - 0.05 * cell.y)));
+  let one: f32 = 1.0 / size.y;
+  let x: f32 = abs(l.x - 0.5 * size.x) * one;
+  let y: f32 = (size.y - l.y) * one;
+  let e: f32 = 0.0022 + 0.7 * px * one;
+  var high: f32 = 0.10;
+  if (x < 0.285) {
+    if (y < 0.585) {
+      // (Each spine: a rod, collars round it, wider ones between; a thin pipe down between the two.)
+      let t: f32 = fract(y / 0.145);
+      let wide: f32 = select(select(0.024, 0.040, t > 0.30 && t < 0.42 || t > 0.52 && t < 0.60), 0.052, t > 0.72 && t < 0.94);
+      let d: f32 = (x - 0.083) / wide;
+      let rod: f32 = select(0.0, 0.42 + 0.50 * sqrt(max(1.0 - d * d, 0.0)), abs(d) < 1.0) * select(1.0, 0.90 + 0.10 * ribs_(y, 0.016, e), t > 0.72);
+      let pipe: f32 = select(0.0, 0.30 + 0.25 * sqrt(max(1.0 - x * x / 0.000196, 0.0)), x < 0.014);
+      let row: f32 = floor(y / 0.117);
+      let bar: f32 = plate_(vec2f(x - 0.210, fract(y / 0.117) * 0.117 - 0.0585), vec2f(0.066, 0.050), 0.012, 0.0, e) * select(0.52, 0.74, fract(row * 0.5) > 0.25);
+      high = max(max(rod, pipe), max(high, bar));
+    } else {
+      let louvre: f32 = plate_(vec2f(x - 0.200, y - 0.785), vec2f(0.078, 0.175), 0.008, 0.0, e) * (0.16 + 0.62 * fract((y - 0.610) / 0.035) * smoothstep(0.030, 0.008, e) + 0.30 * smoothstep(0.008, 0.030, e));
+      let steps_: f32 = plate_(vec2f(x, y - 0.785), vec2f(0.060, 0.180), 0.006, 0.0, e) * (0.24 + 0.50 * plate_(vec2f(0.0, fract((y + 0.7 * x) / 0.100) * 0.100 - 0.050), vec2f(1.0, 0.034), 0.010, 0.0, e));
+      let bridge: f32 = 0.86 * plate_(vec2f(x, y - 0.600), vec2f(0.105, 0.030), 0.014, 0.018, e);
+      high = max(max(louvre, steps_), bridge);
+    }
+  } else if (y > 0.690 && x < 0.975) {
+    // (Under the bay: a trough, its ends slanting, a bar over it; a plate by either end.)
+    let trough: f32 = plate_(vec2f(x - 0.630, y - 0.845), vec2f(0.250, 0.092), 0.050, 0.110, e);
+    let deep: f32 = plate_(vec2f(x - 0.630, y - 0.845), vec2f(0.160, 0.030), 0.012, 0.0, e);
+    let bar: f32 = 0.60 * plate_(vec2f(x - 0.630, y - 0.722), vec2f(0.330, 0.014), 0.008, 0.0, e);
+    let by: f32 = 0.48 * plate_(vec2f(abs(x - 0.630) - 0.305, y - 0.855), vec2f(0.028, 0.085), 0.014, 0.020, e);
+    high = max(max(0.88 * trough - 0.62 * deep, bar), max(by, 0.08));
+  } else if (x < 0.400) {
+    high = strip_(x - 0.342, y, e);
+  } else if (x < 0.468) {
+    high = post_(x - 0.434, y, 0.028, e);
+  } else if (x < 0.785) {
+    high = bay_(x - 0.6265, y, e);
+  } else if (x < 0.853) {
+    high = post_(x - 0.819, y, 0.028, e);
+  } else if (x < 0.970) {
+    high = strip_(0.911 - x, y, e);
+  } else {
+    let block: f32 = plate_(vec2f(x - 1.120, y - 0.205), vec2f(0.135, 0.062), 0.020, 0.0, e);
+    let wedge: f32 = 0.58 * plate_(vec2f(x - 1.120, y - 0.350), vec2f(0.130 - 0.62 * max(y - 0.300, 0.0), 0.085), 0.014, 0.0, e);
+    let down: f32 = 0.44 * plate_(vec2f(abs(x - 1.120) - 0.078, y - 0.700), vec2f(0.048, 0.260), 0.016, 0.0, e) * (0.80 + 0.20 * ribs_(y, 0.052, e));
+    high = max(max(block, wedge), max(down, 0.10));
   }
-  let rib: f32 = smoothstep(0.27 * pitch + e, 0.27 * pitch - e, abs(fract(at / pitch) - 0.5) * pitch);
-  let edge: f32 = min(0.5 * cell.x - q.x, 0.5 * cell.y - q.y);
-  let high: f32 = (0.12 + 0.36 * own.y + 0.50 * max(select(rib, 0.0, kind == 4), solid)) * smoothstep(0.0035 - e, 0.0035 + e, edge);
   return mix(0.42, high, smoothstep(0.030, 0.011, px));
 }
-// Which is cut there: the walls' signs, a border of leaves (1), the console's works (2).
+// What is engraved in the hood over the green ball (the owner's stills of 2026-12-28; the lines our own): an arch across it, an oval in another under that, two long bows down from its top, a fan of
+// short strokes by each foot. `l`: across from its middle, up from its foot, m; `size`: half how wide it is, how long it is up its middle.
+fn hooded_(l: vec2f, size: vec2f, px: f32) -> f32 {
+  let x: f32 = abs(l.x);
+  let y: f32 = l.y;
+  let arch: f32 = abs(y - 0.122 + 1.9 * x * x) / sqrt(1.0 + 14.4 * x * x) + step(0.128, x);
+  let a: f32 = 0.228 - y;
+  let long: f32 = abs(x - 0.010 - 4.6 * a * a) / sqrt(1.0 + 84.6 * a * a) + step(0.0, 0.122 - 1.9 * x * x - y) + step(0.0, -a);
+  let b: f32 = 0.206 - y;
+  let side: f32 = abs(x - 0.064 - 3.0 * b * b) / sqrt(1.0 + 36.0 * b * b) + step(y, 0.066) + step(0.0, -b);
+  let oval: f32 = abs(length((vec2f(x, y) - vec2f(0.0, 0.052)) / vec2f(0.046, 0.043)) - 1.0) * 0.044;
+  let over: f32 = abs(length((vec2f(x, y) - vec2f(0.0, 0.048)) / vec2f(0.063, 0.062)) - 1.0) * 0.062 + step(y, 0.020);
+  let q: f32 = x + 0.25 * (y - 0.05);
+  let fan: f32 = abs(fract(q / 0.0105) - 0.5) * 0.0105 + step(q, 0.0777) + step(0.1197, q) + step(y, 0.026) + step(0.070, y);
+  let far: f32 = min(min(min(arch, long), min(side, oval)), min(over, fan));
+  let w: f32 = 0.0008;
+  let s: f32 = 0.0003 + 0.6 * px;
+  let line: f32 = smoothstep(w + s, max(w - s, 0.0), far) * min(1.0, 2.0 * w / px);
+  return 1.0 - 0.18 * line * smoothstep(0.004, 0.0015, px);
+}
+// Which is cut there: the walls' signs, a border of leaves (1), the console's works (2), the hood's lines (3).
 fn high_(cut_: i32, l: vec2f, size: vec2f, px: f32) -> f32 {
   if (cut_ == 1) {
     return borderLeaves_(l, size, px);
   }
   if (cut_ == 2) {
     return machine_(l, size, px);
+  }
+  if (cut_ == 3) {
+    return hooded_(l, size, px);
   }
   return script_(l, px);
 }
@@ -122,11 +200,14 @@ struct Relief_ {
   open: f32,
 }
 const DEEP_: f32 = 0.0075;
+// (The console's works stand out further.)
+const WORKS_DEEP_: f32 = 0.017;
 fn relief_(cut_: i32, l: vec2f, size: vec2f, px: f32, w: SkinWays_, n: vec3f, v: vec3f, lamp: vec3f) -> Relief_ {
   let near: f32 = smoothstep(0.0075, 0.0035, px);
+  let deep: f32 = select(DEEP_, WORKS_DEEP_, cut_ == 2);
   var at: vec2f = l;
   if (near > 0.0) {
-    let way: vec2f = -shifts_(w, v, n) * DEEP_ * near;
+    let way: vec2f = -shifts_(w, v, n) * deep * near;
     var gap: f32 = 1.0 - high_(cut_, l, size, px);
     var gone: f32 = 0.0;
     for (var k: i32 = 1; k <= 9; k++) {
@@ -142,13 +223,13 @@ fn relief_(cut_: i32, l: vec2f, size: vec2f, px: f32, w: SkinWays_, n: vec3f, v:
     at = l + way * gone;
   }
   let high: f32 = high_(cut_, at, size, px);
-  let e: f32 = max(0.0011, 0.75 * px);
+  let e: f32 = max(select(0.0011, 0.0007, cut_ == 0 || cut_ == 3), 0.75 * px);
   let ex: vec2f = vec2f(e / max(length(w.along), 1e-5), 0.0);
   let ey: vec2f = vec2f(0.0, e / max(length(w.up), 1e-5));
-  let slope: vec2f = vec2f(high_(cut_, at + ex, size, px) - high_(cut_, at - ex, size, px), high_(cut_, at + ey, size, px) - high_(cut_, at - ey, size, px)) * DEEP_ / (2.0 * e);
+  let slope: vec2f = vec2f(high_(cut_, at + ex, size, px) - high_(cut_, at - ex, size, px), high_(cut_, at + ey, size, px) - high_(cut_, at - ey, size, px)) * deep / (2.0 * e);
   var lit: f32 = 1.0;
   if (near > 0.0) {
-    let up: vec2f = shifts_(w, lamp, n) * DEEP_ * (1.0 - high);
+    let up: vec2f = shifts_(w, lamp, n) * deep * (1.0 - high);
     for (var k: i32 = 1; k <= 5; k++) {
       let t: f32 = f32(k) / 5.0;
       lit = min(lit, 1.0 - smoothstep(0.02, 0.30, high_(cut_, at + up * t, size, px) - mix(high, 1.0, t)));
@@ -169,7 +250,7 @@ const WINDOW_: vec4f = vec4f(0.0, 2.78 * UNIT_, 7.46 * UNIT_, 3.3);
 const HATCH_: vec4f = vec4f(-2.35 * UNIT_, 2.3 * UNIT_, 2.23 * UNIT_, 3.2);
 // Its lamps: where each is, how strong. The hold's two and the four on its end walls; the pod room's two and the one on its pods; the cockpit's two; the passage's to its hatch; the strip
 // along its front console, lit from as near along it as one is.
-const LAMPS_: array<vec4f, 13> = array<vec4f, 13>(vec4f(1.475, 4.424, -2.261, 2.3), vec4f(-1.475, 4.424, -2.261, 2.3), vec4f(0.912, 2.869, -0.242, 0.116), vec4f(-0.912, 2.869, -0.242, 0.116), vec4f(1.359, 2.869, -4.281, 0.116), vec4f(-1.359, 2.869, -4.281, 0.116), vec4f(0.0, 4.20, 1.207, 1.3), vec4f(0.0, 4.95, 3.236, 1.5), vec4f(0.0, 4.246, 1.966, 0.9), vec4f(0.0, 4.39, 7.13, 1.3), vec4f(0.0, 2.63, 8.90, 0.30), vec4f(-2.566, 3.836, 2.89, 0.5), vec4f(0.0, 3.149, 9.82, 0.8));
+const LAMPS_: array<vec4f, 13> = array<vec4f, 13>(vec4f(1.475, 4.424, -2.261, 2.3), vec4f(-1.475, 4.424, -2.261, 2.3), vec4f(0.912, 2.869, -0.242, 0.116), vec4f(-0.912, 2.869, -0.242, 0.116), vec4f(1.359, 2.869, -4.281, 0.116), vec4f(-1.359, 2.869, -4.281, 0.116), vec4f(0.0, 4.20, 1.207, 1.3), vec4f(0.0, 4.95, 3.236, 1.5), vec4f(0.0, 4.246, 1.966, 0.9), vec4f(0.0, 4.39, 7.13, 1.3), vec4f(0.0, 2.63, 8.90, 0.30), vec4f(-2.566, 3.836, 2.89, 0.5), vec4f(0.0, 3.135, 9.885, 0.70));
 fn lampFrom_(k: i32, p: vec3f) -> vec3f {
   return vec3f(select(LAMPS_[k].x, clamp(p.x, -0.65, 0.65), k == 12), LAMPS_[k].yz);
 }
@@ -180,8 +261,9 @@ fn lampsBy_(p: vec3f) -> vec2i {
 // What of one falls square on a face at a place. `power`: the hold's, the cockpit's.
 fn lampAt_(k: i32, far: f32, power: vec2f) -> vec3f {
   // (Amber all, but the pods' own, a pale one: the owner, 2026-12-28, "dimmer, ambient and warm".)
-  let tint: vec3f = select(select(vec3f(1.0, 0.70, 0.43), vec3f(1.0, 0.57, 0.30), k == 10 || k == 12), vec3f(0.74, 0.82, 1.0), k == 8);
-  return tint * select(power.x, power.y, k == 9 || k == 10 || k == 12) * LAMPS_[k].w / (select(select(0.5, 0.12, k == 12), 0.05, k > 1 && k < 6) + far);
+  // (And the strip over its console's works, cold: the owner's recording of that day.)
+  let tint: vec3f = select(select(select(vec3f(1.0, 0.70, 0.43), vec3f(1.0, 0.57, 0.30), k == 10), vec3f(0.74, 0.82, 1.0), k == 8), vec3f(0.66, 0.86, 1.08), k == 12);
+  return tint * select(power.x, power.y, k == 9 || k == 10 || k == 12) * LAMPS_[k].w / (select(select(0.5, 0.012, k == 12), 0.05, k > 1 && k < 6) + far);
 }
 // The way most of their light comes from at a place.
 fn lampMost_(p: vec3f) -> vec3f {
@@ -215,7 +297,8 @@ fn roomLit_(p: vec3f, n: vec3f, v: vec3f, rough: f32, power: vec2f) -> RoomLit_ 
     // (The strip by its front console is in under a shelf: little of it goes straight up.)
     let down: f32 = select(select(1.0, 0.6 * smoothstep(-0.75, -0.15, way.y), k == 12), smoothstep(0.02, 0.42, way.y), k == 9);
     let out: f32 = mix(select(0.22, 0.45, k == 12), 1.0, min(down * select(1.0, 1.667, k == 12), 1.0));
-    all.round_ += 0.34 * lit * out;
+    // (That strip's rakes the works right under it: hardly any of it comes to them by the walls.)
+    all.round_ += select(0.34, 0.12, k == 12) * lit * out;
     all.falls += 0.66 * lit * max(dot(n, way), 0.0) * out;
     // (Close by one, it is no point at all: its shine is spread.)
     all.shines += down * lit * (0.5 + far) / (1.9 + far) * lobe_(n, v, way, broad);
@@ -376,9 +459,10 @@ fn floored_(col: vec3f, n: vec3f, p: vec3f, m: Metal_, px: f32) -> Skin_ {
   let near: f32 = smoothstep(0.006, 0.002, px);
   let lean: vec2f = select(vec2f(0.0, sign(off.y)), vec2f(sign(off.x), 0.0), e.x < e.y) * 0.35 * smoothstep(0.007, 0.002, far) * near;
   let a: vec3f = skinSlant_(p);
-  let scuffs: f32 = smoothstep(0.42, 0.74, 0.5 * metalNoise_(a * 1.7 + 8.0).w + 0.3 * metalNoise_(a * 6.1 + 3.0).w + 0.2 * m.rubs_ + 0.1);
-  let tone: vec3f = col * (1.0 + 0.16 * (own.x - 0.5)) * (1.0 + 0.4 * (m.tones_ - 1.0)) * (1.0 + 0.25 * scuffs) * (1.0 - 0.75 * joint);
-  return Skin_(tone, normalize(metalOut_(n, 0.12 * m.slope) + vec3f(lean.x, 0.0, lean.y)), clamp(0.17 + 0.05 * (own.y - 0.5) + 0.17 * scuffs + 0.4 * joint, 0.12, 0.8), 0.0, 1.0 - 0.6 * joint, 1.0);
+  let by: Close_ = close_(p, px);
+  let scuffs: f32 = smoothstep(0.42, 0.74, 0.46 * metalNoise_(a * 1.7 + 8.0).w + 0.24 * metalNoise_(a * 6.1 + 3.0).w + 0.10 * metalNoise_(a * 26.0 + 5.0).w + 0.2 * m.rubs_ + 0.20 * by.high + 0.1);
+  let tone: vec3f = col * (1.0 + 0.16 * (own.x - 0.5)) * (1.0 + 0.4 * (m.tones_ - 1.0)) * (1.0 + 0.25 * scuffs) * (1.0 + 0.30 * by.high) * (1.0 - 0.75 * joint);
+  return Skin_(tone, normalize(metalOut_(n, 0.12 * m.slope + 0.012 * by.slope) + vec3f(lean.x, 0.0, lean.y)), clamp(0.17 + 0.05 * (own.y - 0.5) + 0.17 * scuffs + 0.08 * by.high + 0.4 * joint, 0.12, 0.8), 0.0, 1.0 - 0.6 * joint, 1.0);
 }
 // Plain grey stone, its stair's: matt, grained, a little pitted.
 fn hewn_(col: vec3f, n: vec3f, p: vec3f, m: Metal_, rim: SkinRim_, w: SkinWays_, px: f32) -> Skin_ {
@@ -386,8 +470,9 @@ fn hewn_(col: vec3f, n: vec3f, p: vec3f, m: Metal_, rim: SkinRim_, w: SkinWays_,
   let cloud: f32 = 0.6 * metalNoise_(a * 2.3 + 6.0).w + 0.4 * metalNoise_(a * 9.1 + 1.0).w;
   let grit_: vec4f = metalNoise_(a * 71.0 + 5.0);
   let near: f32 = smoothstep(0.008, 0.003, px);
-  let pit: f32 = smoothstep(0.72, 0.90, grit_.w) * near;
-  let tone: vec3f = col * (0.86 + 0.28 * cloud) * (1.0 + 0.5 * (m.tones_ - 1.0)) * (1.0 - 0.14 * pit) * (1.0 - 0.25 * rim.dirt) * (1.0 + 0.22 * rim.bare);
-  let out: vec3f = normalize(metalOut_(n, 1.2 * m.slope + 0.06 * near * grit_.xyz) + w.along * rim.lean.x + w.up * rim.lean.y);
+  let by: Close_ = close_(p, px);
+  let pit: f32 = smoothstep(0.81 - clamp(100.0 * px, 0.03, 0.09), 0.83 + clamp(100.0 * px, 0.03, 0.09), grit_.w) * near;
+  let tone: vec3f = col * (0.86 + 0.28 * cloud) * (1.0 + 0.5 * (m.tones_ - 1.0)) * (1.0 - 0.20 * pit) * (1.0 + 0.36 * by.high) * (1.0 - 0.25 * rim.dirt) * (1.0 + 0.22 * rim.bare);
+  let out: vec3f = normalize(metalOut_(n, 1.2 * m.slope + 0.06 * near * grit_.xyz + 0.08 * by.slope) + w.along * rim.lean.x + w.up * rim.lean.y);
   return Skin_(tone, out, 0.78, 0.0, 1.0 - 0.3 * pit, 1.0);
 }

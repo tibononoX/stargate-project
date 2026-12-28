@@ -1,27 +1,27 @@
-//! What of the Tel'tak moves, and where it is once it has. To land: its wings slide in, each one's fore half into its aft one while that goes up into the hull (the
-//! owner, 2026-12-27: they do not fold); then its skids come down and its keel draws up, that it may stand low on them. By itself (the owner, 2026-12-28: "wings, sliding
-//! part and hatch separate"), to starboard alone, where its door is: its sliding part, the panels before the wing, goes aft under the rear shell, one within another. By
-//! itself too, once that is out of its way: the hatch's housing slides out of the bay they left, whole, as big out as in, then its leaves go into its walls. Inside: the
-//! hold's door; the hood of the cockpit's console, on its pins (`hood`).
+//! What of the Tel'tak moves, and where it is once it has. To land: its wings slide in, each one's fore half straight aft into its aft one, then both up into the hull together (the
+//! owner, 2026-12-27: they do not fold; how, and how long: their recording of the show of 2026-12-28); then its skids come down and its keel draws up, that it may stand low on them. By itself
+//! (the owner, 2026-12-28: "wings, sliding part and hatch separate"), on both its sides ("actually, both sides do slide back"): its sliding part, two panels before the wing that go aft, one
+//! in behind the other, under the rear shell on their rails, the little wing on the upper one's outer corner with it ("actually fixed"). By itself too, to starboard, once those are out of its way: the hatch's
+//! housing slides out of the bay they left, whole, as big out as in, then its leaves go into its walls. Inside: the hold's door; the hood of the cockpit's console, on its pins (`hood`).
 use super::hatch::{DRAWS, SLIDES, leaf_at};
 use super::hood::hood_at;
 use super::low::DRAWN as KEEL;
 use super::shape::{GROUND, SCALE, placed};
 use crate::jumper::V3;
-use crate::jumper::mesh::{add, sub};
+use crate::jumper::mesh::sub;
 use crate::jumper::pods::Place;
 use crate::jumper::pods::places::{across, after, put};
 use crate::jumper::trig::{cos, sin};
 
-/// Which part; a side of it 1 to port, -1 to starboard. A wing's aft half; its fore one; to starboard, the panel the brow's foot is of; the one before that, down to the nose; its
+/// Which part; a side of it 1 to port, -1 to starboard. A wing's aft half; its fore one; the panel the brow's foot is of, the little wing on it; the one under that, down to the nose; its
 /// landing skid; its keel; the hatch's housing, the sleeve that slides out of, a part of its leaves (`hatch::leaf_at`); the hold's door's leaves (its upper one, port's, starboard's); its
 /// console's hood.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Moves {
     Wing(f64),
     WingFore(f64),
-    Panel,
-    Tongue,
+    Panel(f64),
+    Tongue(f64),
     Skid(f64),
     Keel,
     Frame,
@@ -36,41 +36,74 @@ pub struct Moved {
     pub what: Moves,
     pub data: Vec<f32>,
 }
-/// A way in: about which place it turns as it goes, how far it goes and turns about the ship's three ways (radians), the most it is off the straight way there halfway,
-/// four times over. In the unit, port's. Found by a search on the measured shapes: once in, both are within the hull and clear of its rooms; at every moment of their way none
-/// of them comes out through the skin, nor the fore half through the aft one's face.
+/// A way in: about which place it turns as it goes, how far it goes and turns about the ship's three ways (radians); the most it is off the straight way there halfway, four times over; how
+/// much more to the one side in its first half than to the other in its second. In the unit, port's. Found by a search on the measured shapes (docs/teltak-plan/measured.md, "Its moves"; the owner,
+/// 2026-12-28: "Some of the sliding wing/side parts still clip into the hull or each other, mend that"): a wing goes up through the dark slot along the lip, never through the belly or the skid
+/// under it, its fore half never out through the aft one's face; the panels in under the rear shell's lining, within its lip.
 struct Slides {
     about: V3,
     goes: V3,
     turns: V3,
     bows: V3,
     sways: V3,
+    bends: [V3; 2],
 }
-/// The aft half, up into the hull along its own slope; the fore half, into the aft one.
-const UP_IN: Slides =
-    Slides { about: [4.9, -2.2, -5.0], goes: [-1.917, 1.956, 0.869], turns: [-0.037, -0.205, 0.085], bows: [-0.167, -0.116, 0.644], sways: [0.211, 0.001, -0.291] };
-const INTO: Slides = Slides { about: [5.0, -2.4, -0.8], goes: [-0.432, 1.043, -4.445], turns: [0.199, 0.08, -0.152], bows: [-0.351, -0.434, 0.587], sways: [0.104, 0.463, 0.051] };
+/// The aft half, up into the hull; the fore half, into the aft one.
+const UP_IN: Slides = Slides {
+    about: [4.9, -2.2, -5.0],
+    goes: [-1.624, 1.648, 0.375],
+    turns: [-0.163, -0.146, -0.145],
+    bows: [-0.659, 0.593, -0.388],
+    sways: [-0.193, -0.607, -0.465],
+    bends: [[-1.319, -0.062, -0.018], [-0.056, 0.164, -0.633]],
+};
+const INTO: Slides = Slides {
+    about: [5.0, -2.4, -0.8],
+    goes: [-0.271, 0.828, -4.182],
+    turns: [0.295, 0.22, -0.048],
+    bows: [1.041, -1.906, 0.923],
+    sways: [0.639, 0.08, -0.154],
+    bends: [[0.347, -0.858, 0.435], [0.1, 0.175, 0.253]],
+};
+/// The fore half is as round at its tip as the aft one is thin at its foot: as the last of it goes in it lies flatter, about its middle plane: where that is, the way out of it; how much at
+/// the end, from where on its way.
+const FLATTER: [V3; 2] = [[4.894, -2.305, -0.764], [0.5954, 0.8032, 0.0214]];
+const FLAT: [f64; 2] = [0.5, 0.3];
 /// How far under the aft half's face the fore one sinks as it sets out, in the first tenth of its way.
-const SINKS: V3 = [-0.03, -0.03, 0.0];
+const SINKS: V3 = [-0.07, -0.065, 0.0];
 /// How both stand to the lip and the hinge, as they fly: a hair further in, and up behind it, so that no gap is seen along it.
 const HANGS: V3 = [-0.02, 0.012, 0.0];
-/// How far aft and up the panel slides, and the one before it; how much further in that one goes on its way, behind the panel, the most a third of the way there (at its end it is
-/// clear of the rooms, that are as wide as the bay); in the unit.
-const PANEL: V3 = [0.0, 0.3, -2.42];
-const TONGUE: V3 = [-0.02, 0.70, -5.0];
-const BEHIND: f64 = 0.07;
+/// The upper panel's way aft, and the lower one's, that goes a metre further, in behind it: before the rear shell both still show, the upper one by its inlay's corner, the lower one by its
+/// round fore end (the owner's still of 2026-12-28, `teltak-port-open`). The shares of the time they have for it: the lower one, that is within, goes first.
+const PANEL: Slides = Slides {
+    about: [3.0, -0.6, 0.0],
+    goes: [-0.566, 0.803, -2.6],
+    turns: [0.099, 0.072, -0.056],
+    bows: [0.072, -0.187, 0.112],
+    sways: [0.042, 0.236, 0.083],
+    bends: [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]],
+};
+const TONGUE: Slides = Slides {
+    about: [3.0, -1.2, 2.5],
+    goes: [-0.119, 0.378, -3.56],
+    turns: [-0.056, 0.081, 0.068],
+    bows: [0.04, 0.109, -0.32],
+    sways: [0.065, 0.092, 0.068],
+    bends: [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]],
+};
+const PANELS: [[f64; 2]; 2] = [[0.257, 1.0], [0.0, 0.918]];
 /// How far its skids go up into the hull, and out, clear of the wall they slide along.
 const SKID: V3 = [0.0524, 0.326, 0.0];
 /// How long its wings and its skids take, s, and how much of that to get under way and to come to rest; its sliding part; its hatch, its housing then its leaves; the hold's
 /// door; its console's hood.
-pub const WINGS: [f64; 2] = [4.4, 0.6];
+pub const WINGS: [f64; 2] = [4.7, 0.6];
 pub const SLIDE: [f64; 2] = [1.6, 0.4];
 pub const HATCH: [f64; 2] = [3.6, 0.3];
 pub const DOOR: [f64; 2] = [1.1, 0.25];
 pub const HOOD: [f64; 2] = [0.9, 0.3];
 /// The shares of that its wings slide in (the aft half, the fore one, that is the first to go), its skids come down; the share of its hatch's its housing comes out in; of
 /// what is left of it, those its leaves go in (those of the top and the bottom, the sides).
-const WING: [[f64; 2]; 2] = [[0.186, 0.743], [0.0, 0.520]];
+const WING: [[f64; 2]; 2] = [[0.422, 1.0], [0.0, 0.736]];
 const STAND: [f64; 2] = [0.678, 1.0];
 pub const COME: f64 = 1.0 / 3.0;
 const DRAWN: [[f64; 2]; 2] = [[0.0, 0.48], [0.50, 1.0]];
@@ -83,8 +116,8 @@ pub fn stands_lower() -> f64 {
 
 /// So much of a way in: turned about the ship's x, then its y, then its z.
 fn slid(way: &Slides, t: f64) -> Place {
-    let of = |straight: V3, bow: V3| [0, 1, 2].map(|k| straight[k] * t + bow[k] * t * (1.0 - t));
-    let (goes, turns) = (of(way.goes, way.bows), of(way.turns, way.sways));
+    let of = |straight: V3, bow: V3, bend: V3| [0, 1, 2].map(|k| straight[k] * t + (bow[k] + bend[k] * (1.0 - 2.0 * t)) * t * (1.0 - t));
+    let (goes, turns) = (of(way.goes, way.bows, way.bends[0]), of(way.turns, way.sways, way.bends[1]));
     let [(sx, cx), (sy, cy), (sz, cz)] = turns.map(|a| (sin(a), cos(a)));
     let turned = |[x, y, z]: V3| {
         let (y, z) = (y * cx - z * sx, y * sx + z * cx);
@@ -95,6 +128,14 @@ fn slid(way: &Slides, t: f64) -> Place {
     let still = Place { x: turned([1.0, 0.0, 0.0]), y: turned([0.0, 1.0, 0.0]), z: turned([0.0, 0.0, 1.0]), at: [0.0; 3] };
     let off = sub(from, put(&still, from));
     Place { at: [0, 1, 2].map(|k| off[k] + goes[k] * SCALE), ..still }
+}
+/// The fore half so much flatter about its middle plane.
+fn flatter(by: f64) -> Place {
+    let [at, n] = FLATTER;
+    let of = |k: usize| [0, 1, 2].map(|i| if i == k { 1.0 } else { 0.0 } - by * n[k] * n[i]);
+    let still = Place { x: of(0), y: of(1), z: of(2), at: [0.0; 3] };
+    let from = placed(at);
+    Place { at: sub(from, put(&still, from)), ..still }
 }
 /// Moved so far, in the unit.
 fn along(by: V3) -> Place {
@@ -127,7 +168,6 @@ pub fn goes([aft, open]: [bool; 2], [slid, hatch]: [f64; 2]) -> [f64; 2] {
 pub fn place_of(what: Moves, [wings, aft, hatch, door, hood]: [f64; 5]) -> Place {
     let landed = 1.0 - wings;
     let ([wing, fore], down) = (WING.map(|w| part(w, landed)), part(STAND, landed));
-    let by = |v: V3| along(v.map(|k| k * aft));
     let on = |side: f64, port: Place| if side > 0.0 { port } else { across(&port) };
     // (In, until they are out of its way.)
     let hatch = if aft < 1.0 { 0.0 } else { hatch };
@@ -137,10 +177,10 @@ pub fn place_of(what: Moves, [wings, aft, hatch, door, hood]: [f64; 5]) -> Place
         Moves::Wing(side) => on(side, after(&along(HANGS), &slid(&UP_IN, wing))),
         Moves::WingFore(side) => {
             let sunk = along(SINKS.map(|v| v * (fore * 10.0).min(1.0)));
-            on(side, after(&after(&along(HANGS), &slid(&UP_IN, wing)), &after(&sunk, &slid(&INTO, fore))))
+            on(side, after(&after(&along(HANGS), &slid(&UP_IN, wing)), &after(&sunk, &after(&slid(&INTO, fore), &flatter(FLAT[0] * part([FLAT[1], 1.0], fore))))))
         }
-        Moves::Panel => by(PANEL),
-        Moves::Tongue => along(add(TONGUE.map(|k| k * aft), [BEHIND * 6.75 * aft * (1.0 - aft).powi(2), 0.0, 0.0])),
+        Moves::Panel(side) => on(side, slid(&PANEL, part(PANELS[0], aft))),
+        Moves::Tongue(side) => on(side, slid(&TONGUE, part(PANELS[1], aft))),
         Moves::Skid(side) => on(side, along(SKID.map(|v| v * (1.0 - down)))),
         Moves::Keel => keel(1.0 - (1.0 - KEEL[2]) * down),
         Moves::Frame => frame,

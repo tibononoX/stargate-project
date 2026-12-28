@@ -19,6 +19,9 @@ const ROUND: f64 = 0.06;
 const STEPS: f64 = 0.22;
 const TALL: f64 = 1.84;
 const CLEARS: f64 = 0.1;
+/// How much narrower he is than his round from so high over his feet up, either side, m: his head; his arms, that give way over a ledge. As much nearer he goes to a wall that leans in, as its cockpit's
+/// do by its console (his whole round all the way up left him 6 cm to spare there).
+const NARROWER: [[f64; 2]; 2] = [[1.5, 0.13], [0.95, 0.08]];
 /// What lies within so much over its floor is the floor's, m.
 const ON_FLOOR: f64 = 0.12;
 /// A floor is told in pieces no longer than this along the ship, each as wide as the room is there, in the unit.
@@ -194,6 +197,12 @@ fn hangs(at: [f64; 2], [from, to]: [f64; 2]) -> [f64; 2] {
         _ => [from, to],
     }
 }
+/// Whether what hangs there from so high is in no way of his, as narrow as he is there: nothing hangs as low so much nearer to the ship's middle.
+fn gives_way(c: &Cells, at: [f64; 2], from: f64) -> bool {
+    let Some(fl) = floor_in(at) else { return false };
+    let Some([_, less]) = NARROWER.into_iter().find(|[high, _]| from >= fl + high && from < fl + TALL) else { return false };
+    !c.runs_at(at[0] - less.copysign(at[0]), at[1]).chunks_exact(2).any(|r| (fl + STEPS..fl + TALL).contains(&f64::from(r[0])))
+}
 /// The boxes of some of its parts, each so far on its way (`place_of`).
 fn leaves(j: &Jumper, of: impl Fn(Moves) -> bool, ways: [f64; 5]) -> Vec<Solid> {
     let data: Vec<f32> = j.moved.iter().filter(|m| of(m.what)).flat_map(|m| moved(&m.data, &place_of(m.what, ways))).collect();
@@ -220,13 +229,16 @@ fn posts(c: &Cells) -> Vec<([f64; 2], f64, f64)> {
 /// Worked out from its model (one of its two finest levels, that have its rooms).
 pub fn solid_of(j: &Jumper) -> HullSolid {
     let hatch = |m: Moves| matches!(m, Moves::Frame | Moves::Sleeve | Moves::Leaf(_));
-    let slides = |m: Moves| matches!(m, Moves::Panel | Moves::Tongue);
+    let slides = |m: Moves| matches!(m, Moves::Panel(_) | Moves::Tongue(_));
     // (Its console's hood is over that, where nobody stands: it is in no one's way, shut or open.)
     let still = |m: Moves| !hatch(m) && !slides(m) && !matches!(m, Moves::Door(_) | Moves::Hood);
     let mut data: Vec<f32> = [&j.outside, &j.fore, &j.glass].into_iter().flatten().copied().collect();
     data.extend(j.moved.iter().filter(|m| still(m.what)).flat_map(|m| moved(&m.data, &place_of(m.what, [0.0; 5]))));
     let cells = cells_of(&data, [f64::NEG_INFINITY, f64::INFINITY]);
-    let fixed = Spread::of(boxes_told(&cells, ROUND, |at, run| Some(hangs(at, run))));
+    let fixed = Spread::of(boxes_told(&cells, ROUND, |at, run| {
+        let over = floor_in(at).filter(|_| gives_way(&cells, at, run[0])).map(|fl| fl + TALL);
+        Some(hangs(at, over.map_or(run, |low| [low, run[1].max(low)])))
+    }));
     // (Its rooms' floors are their own; what is on them has its top.)
     let tops = Spread::of(tops_told(&cells, ROUND, |at, top| floor_in(at).is_none_or(|fl| top > fl + ON_FLOOR)));
     let stages = |of: fn(Moves) -> bool| (0..=STAGES).map(|k| k as f64 / STAGES as f64).map(|k| leaves(j, of, [0.0, 1.0, k, k, 0.0])).collect();

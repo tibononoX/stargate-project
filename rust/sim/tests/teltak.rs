@@ -6,9 +6,9 @@ use forms::teltak::make_teltak;
 use forms::teltak::panel;
 use forms::teltak::shape::SCALE;
 use forms::teltak::solid::{HullSolid, solid_of};
-use sim::foot::{Ground, Input, Mover, Pace, STILL, Solid, moved};
 use sim::aboard::ShipPart;
 use sim::craft::Craft;
+use sim::foot::{Ground, Input, Mover, Pace, STILL, Solid, moved};
 use sim::rooms::{Doors, Stands, floors_in, in_hatch, in_reach, near_in, room, room_seen, within};
 use sim::ship::Body;
 
@@ -221,6 +221,7 @@ fn one_walks_by_the_console_to_either_seat() {
             })
             .count();
         println!("at {z:.2}: {:.2} m to spare", 0.02 * room as f64);
+        assert!(room >= 9, "at {z:.2} he has {room} times 2 cm");
     }
     for side in [1.0, -1.0] {
         let mut w = Walk::at(SPOT);

@@ -85,11 +85,13 @@ impl Fit<'_> {
         let n = facing(&out, within);
         let along = unit(sub(out[1], out[0]));
         let up = cross(n, along);
+        // (A frame's side may lean from its pane's plane: by its own way out.)
         let face = |c: [V3; 4], (col, stuff): (V3, f64)| {
+            let n = facing(&c, within);
             let l = |p: V3| [dot(sub(p, out[0]), along), dot(sub(p, out[0]), up).abs()].map(|v| v / SCALE);
             self.to.poly(&c.map(|p| Corner { p, n, l: Some(l(p)), lit: None }), col, stuff, How::facing(n));
         };
-        let floor = pane.map(|p| sub(p, mul(n, deep)));
+        let floor = pane.map(|p| sub(p, mul(facing(&pane, within), deep)));
         let mid = mul(pane.iter().fold([0.0; 3], |s, p| add(s, *p)), 0.25);
         for k in 0..4 {
             let j = (k + 1) % 4;

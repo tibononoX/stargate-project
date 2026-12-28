@@ -9,7 +9,7 @@ use sim::ship::LONG;
 use world::moment::Chart;
 
 use super::things::Thing;
-use super::way::Lie;
+use super::way::{FINE, Lie, SQUARE};
 use crate::berths::all_of;
 use crate::boarding::parked_of;
 use crate::flown::Flown;
@@ -110,8 +110,8 @@ pub fn lie(f: &Flown, thing: Thing) -> Lie {
         (Some(s), true) => {
             let p = parked_of(&s.flying.ship);
             let long = p.turn[6].hypot(p.turn[8]).max(1e-9);
-            Lie { at: [p.at[0], p.at[2]], along: [p.turn[6] / long, p.turn[8] / long] }
+            Lie { at: [p.at[0], p.at[2]], along: [p.turn[6] / long, p.turn[8] / long], square: if round.is_some() { FINE } else { SQUARE } }
         }
-        _ => Lie { at: f.over.under.chart.flat(f.at.up, f.over.radius()), along: [0.0, 1.0] },
+        _ => Lie { at: f.over.under.chart.flat(f.at.up, f.over.radius()), along: [0.0, 1.0], square: SQUARE },
     }
 }
