@@ -13,15 +13,16 @@ ship is one file, its `Spec` (`rust/sim/src/craft/<ship>.rs`; how one is added: 
 - **Its view**: the ship alone, turned round by hand, as the Model Viewer shows it, by the same code. Over it, what the page in hand is about: its feet, its weight, the balls
   it meets things by, its seats, the pilot's eye, its headlight.
 - **Its tab**, in Tools, "Spaceship editor": the ship (a dropdown), then one page at a time (a dropdown). A bar a number, its unit, its "?"; a number moved from the
-  ship's own is marked, and goes back to it by a click.
+  ship's own is marked, and goes back to it by a click. One the owner settled in words says so, its default beside it (the Tel'tak's speed ahead, how it speeds up, its
+  standing still, its outside view; the jumper's flight).
 - **Saved**, a thing at a time, as everywhere in the editor: a ship's flight, its outside view and its sound each have their own Saved. Only what differs
   from the ship's file is written; the file stays the default.
 
 | Page | What it offers |
 |---|---|
 | **Flight** | Hovering, then flying: how fast it goes ahead, back, up and aside, how fast it turns. How it feels: how late it answers, how gently it speeds up and slows, how far its path trails its nose, how softly it changes mode, its least speed; whether it keeps off the ground by itself |
-| **Shape** | What it stands on, where its weight is, the balls it meets things by, drawn over it. Looked at only at first: they are tied to its model |
-| **Seats and eye** | Each seat and the pilot's eye, drawn; the view from that eye at a click |
+| **Shape** | What it stands on, where its weight is, the balls it meets things by, drawn over it. Looked at only: its feet, its size and its timing are its model's. Later its weight and its balls may move, never saved where the ship would no longer hold together |
+| **Seats and eye** | Each seat and the pilot's eye, drawn; the view from that eye at a click. Looked at only: the Tel'tak's was settled with the owner |
 | **From outside** | How far the camera stands from it, how high, how much it looks down; the headlight's place and way |
 | **Sound** | Below |
 
@@ -53,7 +54,7 @@ Few controls, each a thing one hears, not a number of the code. Game - Sound's r
 |---|---|---|
 | SE1 | **See, and hear.** The tab, its view, every page read only with what it draws; the sound's page whole: its controls, its buttons, Saved | The owner changes how the Tel'tak sounds and hears it so in the game |
 | SE2 | **Flight and outside.** Their numbers moved and saved; a try-out: the ship flown in the World's view by the numbers in hand | The owner changes how it turns, flies it at once, saves it, and the game has it |
-| SE3 | **Compared and shaped**, if wanted: two ships' numbers side by side; the headlight, the eye and the seats moved by hand | said by the owner |
+| SE3 | **Compared and shaped**, if wanted: two ships' numbers side by side; the headlight, the weight and the balls moved by hand | said by the owner |
 
 A dropdown of ships never holds one that is not in the game: a new one begins with its model and its file.
 
@@ -61,13 +62,14 @@ A dropdown of ships never holds one that is not in the game: a new one begins wi
 
 - **Game - Sound** (agreed 2026-12-28): the sound's side, `rust/sound/`: its figures by ship in `sound::own::Own`, read by the game and the editor one way, the new pitch,
   the four levels by ship, the ranges, their tests; begun once the owner agrees to this page. A change starts the voice again as it is, under a short fade, when the bar is let go.
-- **Game - Spaceships**: `sim/src/craft.rs` and `craft/`: how a ship's saved numbers are laid over its file, and how one is flown by numbers not saved yet.
-  Asked 2026-12-28, not settled.
+- **Game - Spaceships** (its proposal, 2026-12-28, nothing written): `sim/src/craft.rs` and `craft/`, as one small piece once the owner agrees to this page. The plain
+  numbers leave `Spec` for a struct of their own, `Numbers`; `sim` reads no file: `desk`'s `saved.rs` lays the saved ones over each finished ship, never on `FLIGHT`, which the
+  Tel'tak's starts from; a `Body` carries a `&'static Numbers`, so that a ship is tried by others beside the game's own (made as a bar is let go: each try keeps one small struct).
+  Its check that a ship holds together (`each_ship_is_told_whole`) becomes a function Saved calls. Flight alone needs none of it: `flown` and `Beat::flight` take a `&Flight` today.
 - **Tool - Ascended Editor**: the tab, its view, what is drawn over the ship, Saved, the orders to drive it.
 
 ## What it needs of the code
 
-- `Craft::spec`, `flight` and `shape` give `&'static` constants: they are to give the ship's own with the saved laid over it, made once as the game starts; and a ship flown in
-  the editor its numbers in hand. As the wormhole's do (`desk/src/saved/way.rs`: `way_in`, `way_on_disk`, `THINGS`).
+- Each ship's `Numbers`, saved over its own (above), as the wormhole's are (`desk/src/saved/way.rs`: `way_in`, `way_on_disk`, `THINGS`).
 - The Model Viewer's view made to serve two tabs (`ascended/src/models/shown.rs`), never copied.
 - The numbers that are functions (its floor, its lamps' light, its model) stay code: shown where they can be drawn, never moved.
