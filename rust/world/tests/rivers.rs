@@ -224,6 +224,28 @@ fn no_stream_stands_on_a_wall() {
     assert!(lower.len() > 4000 && 50 * under < lower.len(), "{under} of {}", lower.len());
 }
 
+/// No valley ends in a wall where the map's squares let go of its river: the land stood there in square steps up to 224 m high along their cells, and in a scarp of 200 m along a slanting line, as
+/// its bends were read only where one was met without them, and a stream was told by the cells round its own alone (ticket 203). Two places on two worlds, points 12 m apart over 2.4 km.
+#[test]
+fn no_valley_ends_in_a_wall() {
+    const HALF: i32 = 100;
+    for (seed, at) in [(28, [5.250_848, -165.301_93]), (3000, [-25.147_643, -162.215_603])] {
+        let p = frame::world(Which::gate(seed), &Pool::for_this_computer()).0;
+        let mut walker = Walker::of(&p);
+        let c = way_on_planet(seed, at[0], at[1]);
+        let u = unit([-c[2], 0.0, c[0]]);
+        let high: Vec<f64> = (-HALF..=HALF)
+            .flat_map(|j| (-HALF..=HALF).map(move |i| [i, j].map(|v| 12.0 * f64::from(v))))
+            .map(|by| walker.top(walk::moved(c, u, by, walker.radius)))
+            .collect();
+        let side = 2 * HALF as usize + 1;
+        let steps = (0..side * (side - 1)).filter(|k| k % side + 1 < side).flat_map(|k| [(high[k + 1] - high[k]).abs(), (high[k + side] - high[k]).abs()]);
+        let most = steps.fold(0.0, f64::max);
+        println!("world {seed}: its steepest 12 m rise by {most:.1} m");
+        assert!(most < 18.0, "world {seed}: a wall of {most:.1} m");
+    }
+}
+
 /// Round lakes with no way out no stream is left over its ground: old shorelines, floods' channels and the lake's own hollow cut none from under it (RW2). (Before, 8 in 10 were, half
 /// of them by over 20 m.)
 #[test]

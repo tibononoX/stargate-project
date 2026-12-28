@@ -50,7 +50,8 @@ fn formsTold_(mean: f32, summer: f32, wets: f32, flat_: f32, steep: f32) {
     savannaBy_ = savannaLand_(mean, wets, flat_);
     woodBy_ = woodLand_(summer, wets, steep) * (1.0 - savannaBy_) * (1.0 - moor_(mean, summer, wets, steep));
   }
-  if (world_.ownForms_ <= 0.0 || summer > 18.0 || summer < -2.0 || mean > 12.0) {
+  // (Where each of the four is none by its own rule, no sooner: cut off at a summer of 18 °C, a frozen plain with hot summers ended in a wall 11 m high along that line, ticket 203.)
+  if (world_.ownForms_ <= 0.0 || summer < -2.0 || (mean > 0.5 && summer > 12.0)) {
     return;
   }
   let plain: f32 = frozenPlain_(mean, summer, flat_);
