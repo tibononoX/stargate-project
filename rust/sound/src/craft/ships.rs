@@ -72,7 +72,7 @@ const TELTAK: Own = Own {
     walls: [420.0, 5000.0],
     hums_within: true,
     hums: [1.0, 0.5],
-    drives: [0.7, 1.5],
+    drives: [0.7, 1.8],
     whine: 0.0,
     labours: [5.0, 3.0, 0.2],
     sides: 4.0,

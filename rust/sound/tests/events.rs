@@ -221,16 +221,17 @@ fn the_jumper_s_speed_is_told_by_ear() {
         let mut j = Jumper::default();
         let pcm = heard(&clips, EARTH, 3.0, |h, f, _| j.set(h, &JumperNow { up: 1.0, aboard, at: at(f, Vec3::new(0.0, 0.0, 15.0)), strain, press }, 9));
         let one = channel(&pcm[RATE as usize * 2..], 2, 0);
-        (level(&one), band(&one, 250.0, 1200.0, RATE))
+        (level(&one), band(&one, 250.0, 1200.0, RATE), band(&one, 2000.0, 6000.0, RATE))
     };
     let (coasts, pushes, dives) = (of(true, 0.0, 0.0), of(true, 1.0, 0.0), of(true, 0.0, 1.0));
     let (by, through) = (of(false, 0.0, 0.0), of(false, 0.0, 1.0));
     println!(
-        "dB, all of it and its middle: coasting in space {coasts:.1?}, pushed there {pushes:.1?}, coasting through thick air {dives:.1?}; from outside {by:.1?}, through thick air {through:.1?}"
+        "dB, all of it, its middle and its highs: coasting in space {coasts:.1?}, pushed there {pushes:.1?}, coasting through thick air {dives:.1?}; from outside {by:.1?}, through thick air {through:.1?}"
     );
     assert!(pushes.0 > coasts.0 + 4.0, "pushed {pushes:?}, coasting {coasts:?}");
     assert!(dives.0 < coasts.0 + 1.5 && dives.1 < coasts.1 + 1.5, "a trace at the most: in the air {dives:?}, in space {coasts:?}");
-    assert!(through.0 > by.0 + 1.0 && through.1 > by.1 + 1.0, "from outside: in the air {through:?}, in space {by:?}");
+    // (Told by its hiss, and never over the engine: the owner, 2026-12-28, "make the wind in external camera quieter".)
+    assert!(through.2 > by.2 + 3.0 && through.0 < by.0 + 3.0, "from outside: in the air {through:?}, in space {by:?}");
     let j = Jumper::default();
     let with = |notes: bool| {
         let pcm = heard(&clips, EARTH, 3.0, |h, _, t| {

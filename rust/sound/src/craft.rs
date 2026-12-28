@@ -20,9 +20,9 @@ const APART: f32 = 0.0011;
 const HULL: f32 = 220.0;
 const TRACE: f32 = 0.09;
 /// So much louder its engine, from within and from outside, and so much of the air torn past it is heard from outside (the owner, 2026-12-28: that wind quieter, the engines a bit louder):
-/// 3 dB more, 7 dB less. Said here and not in the table: the ear gets used to an engine as loud as that, and evens out what is told it there.
+/// 3 dB more, 9 dB less. Said here and not in the table: the ear gets used to an engine as loud as that, and evens out what is told it there.
 const LOUDER: f32 = 1.41;
-const WIND: f32 = 0.45;
+const WIND: f32 = 0.35;
 
 /// One of its sides (0 its left, 1 its right): its hum, its drive, the air over its hull; `aboard`, through its walls, its cabin's own air with it.
 #[derive(Clone, Copy, Debug)]
