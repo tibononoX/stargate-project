@@ -318,7 +318,7 @@ const FLIGHT: [(&str, &str); 3] = [
 fn axis_help(axis: usize) -> String {
     if axis >= VIEW {
         return format!(
-            "The view turned {} and {} by axes of a controller or a stick, or by pairs of keys or buttons, one each way; the strongest wins. On foot, in any seat of a ship and from outside it. At its controls it turns as you push and comes back once you let go; tap Free view first and it stays where you turn it. The mouse, the arrow keys and, looking round, a controller's right stick do it by themselves. What also flies the ship turns the view in free view alone, and flies nothing then. + Axis, then move one well over; + Keys, then press each way's in turn. Click an axis to tune it.",
+            "The view turned {} and {}, by a stick's or a controller's axes or by pairs of keys; the strongest wins. At a ship's controls it comes back once you let go; with Free view tapped on, it stays. What also flies the ship turns the view in free view alone. + Axis, then move one well over; + Keys, then press each way's in turn. Click an axis to tune it.",
             WAYS[axis][0].to_lowercase(),
             WAYS[axis][1].to_lowercase()
         );
@@ -404,8 +404,8 @@ const BUTTON_HELP: [&str; 26] = [
     "In either pilot's seat: its headlight on, or off.",
     "In either pilot's seat: its ramp raised, or lowered, as looking at it and pressing the use key does. Off the ground, in flight or in space, it asks first: press again within 4 seconds and it goes down.",
     "In any seat of it: held half a second, you stand up; in flight too, it goes on by itself. A controller's Y sits down too, and on foot uses what you look at.",
-    "In either pilot's seat, held while flying: the mouse looks round, through his eyes, its stick left where it is. Let go, the view comes back ahead. Tapped, it goes on looking round till the next tap. In its other seats the mouse always looks round, this key not needed. A controller's button for it is clicked: its right stick looks round, till it is clicked again.",
-    "In either pilot's seat. Tapped: the displays put away, or the last ones back; if something is wrong, the display that tells of it. Held: a ring in the middle; push the mouse left, right or down to look at one, and let go to keep it. Either stick of a controller, or the ways in a display (the arrows, its cross, a flight stick's hat bound to them), brings that one out at once and the ring goes. A flight stick goes on flying the jumper meanwhile.",
+    "In either pilot's seat, held: the mouse looks round, its stick left where it is. Let go, the view comes back ahead; tapped, it goes on looking round till the next tap. In the other seats the mouse always does. A controller's button for it is clicked: its right stick looks round till the next click.",
+    "In either pilot's seat. Tapped: the displays put away, or back; if something is wrong, the one that tells of it. Held: a ring in the middle; push the mouse towards one and let go to keep it. A controller's stick, or the ways in a display (the arrows, a hat), brings it out at once. A flight stick goes on flying meanwhile.",
     "In the display the keys are for: the row above. While a display is out, a key or a button that is also one of the jumper's is the display's; one that flies the jumper stays the flight's.",
     "In the display the keys are for: the row below. The mouse's wheel does both; in Reference Body, it brings it nearer or farther.",
     "In the display the keys are for: what is under the jumper, back along the way ahead, or the clear place before.",
@@ -415,7 +415,7 @@ const BUTTON_HELP: [&str; 26] = [
     "The jumper's own display, called or put away by itself: its power, its lights, its ramp. Bind a key, a button or an axis: none by default.",
     "Called or put away by itself. Near the ground: the land ahead, or the ground to land on. In space: the body whose pull holds you, a world, a moon or its star, how high you are over it and whether you stay up, come down or leave. Bind a key, a button or an axis: none by default.",
     "In either pilot's seat, seeing the jumper from outside (V): its HUD there, on or off. It stays as you leave it; Where to go has it too, under the gear.",
-    "In either pilot's seat, seeing the jumper from outside (V), held: the mouse, the right stick or the arrows turn the view round it, all the way round, up over it and, in the air, down under it; the jumper flies on as it was. Let go, the view comes back behind it. Tapped, it goes on, and stays where you turn it, till the next tap. The mouse's wheel brings it nearer or farther. In its other seats the mouse always does, this key not needed. A controller's button for it is clicked: its right stick turns the view, till it is clicked again.",
+    "In either pilot's seat, from outside (V), held: the mouse, the right stick or the arrows turn the view round the ship, which flies on as it was. Let go, it comes back behind; tapped, it stays till the next tap. The mouse's wheel brings it nearer or farther. A controller's button for it is clicked, on till the next click.",
     "In either pilot's seat, its HUD on: what it lays on the ground itself. Each press: all of it (where the jumper may set down, the ridges in the dark, the ring sent out as Reference Body is called, what is written along rivers and ranges from high up); its landing outline alone; none. It stays as you leave it; Where to go has it too, under the gear.",
     "In a display: the one the keys are for put away.",
     "Which places are listed in Where to go, the options' pages, the map's levels: the one to the left. While that display is out, a key or a button that also flies the jumper is this one's.",
