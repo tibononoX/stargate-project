@@ -25,6 +25,11 @@ describe('the legal page', () => {
     expect(page.match(/shared under the same licence/g)).toHaveLength(2);
   });
 
+  it('credits the body the 3D game\'s characters are cut from (MakeHuman, CC0; rust/forms/src/person/made/LICENCE.txt)', () => {
+    for (const text of ['MakeHuman', 'static.makehumancommunity.org', 'their heads and hands']) expect(page).toContain(text);
+    expect(readFileSync(new URL('../../rust/forms/src/person/made/LICENCE.txt', import.meta.url), 'utf8')).toContain('CC0');
+  });
+
   it('credits the sources of the canon worlds (shared lore.ts): the list and its land, then the addresses', () => {
     for (const text of ['GateWorld', 'Omnipedia', 'stargate.fandom.com', 'RD Anderson', 'rdanderson.com/stargate/glyphs', 'stargate.fandom.com/fr/wiki/Adresse', 'no text']) expect(page).toContain(text);
   });

@@ -54,26 +54,15 @@ pub struct From {
     pub cache: Option<PathBuf>,
     /// Whom one plays, from the start.
     pub who: Figure,
-    /// In the new body, not yet the game's own (`--new-body`: `personed.rs`).
-    pub new_body: bool,
     /// Who keeps it in the folder's place.
     pub by: Option<By>,
 }
 impl Default for From {
     fn default() -> From {
-        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, kept: None, pace: None, clear: false, weather: false, at: None, on: None, gate: Stand::Drawn, who: Figure::Man, new_body: false, dialled: None, today_s_land: false, cache: None, by: None }
+        From { place: [0.0, 12.0, 60.0, 0.0, 5.0], wide: None, hour: None, now: None, kept: None, pace: None, clear: false, weather: false, at: None, on: None, gate: Stand::Drawn, who: Figure::Man, dialled: None, today_s_land: false, cache: None, by: None }
     }
 }
 impl From {
-    /// One of its words that say but yes, taken; or not one of them.
-    pub fn takes(&mut self, word: &str) -> bool {
-        *match word {
-            "--clear" => &mut self.clear,
-            "--new-body" => &mut self.new_body,
-            _ => return false,
-        } = true;
-        true
-    }
     /// Who keeps what takes its worlds' rules long; none: made anew each time.
     pub fn keeper(&self) -> Option<Keeper> {
         self.by.as_ref().map(|b| b.0.clone()).or_else(|| crate::stood::keeper(self.cache.as_deref()?))
