@@ -53,12 +53,12 @@ impl Mapped {
     /// Its gate where it is said to stand (the way to it, how it faces, radians), whatever its ground.
     pub fn stated(&self, places: &Places<'_>, up: [f64; 3], facing: f64) -> Gate {
         let place = places.place_at(up, facing);
-        Gate { env: placed_environment(&self.facts.env, &place), place }
+        Gate { env: placed_environment(&self.facts.env, &place), place, glade: 0.0 }
     }
     /// The place one comes down at: its latitude and its longitude, degrees, whatever its ground.
     pub fn landing(&self, places: &Places<'_>, [latitude, longitude]: [f64; 2]) -> Gate {
         let place = places.place_at(way_on_planet(self.facts.seed, latitude, longitude), 0.0);
-        Gate { env: placed_environment(&self.facts.env, &place), place }
+        Gate { env: placed_environment(&self.facts.env, &place), place, glade: 0.0 }
     }
     /// Its grass's own kinds (none where nothing grows), as its block's grass rows are made from them (some milliseconds): what its far cards'
     /// pictures are painted by.
@@ -150,4 +150,6 @@ impl Stand {
 pub struct Gate {
     pub place: Placed,
     pub env: Environment,
+    /// How long the glade before it is, m (`crate::glade`); 0: none.
+    pub glade: f64,
 }

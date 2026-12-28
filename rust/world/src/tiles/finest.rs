@@ -19,6 +19,9 @@ const TOLD: f64 = 0.5;
 const BENDS: [(usize, f64); 6] = [(11, 0.1), (12, 0.2), (13, 0.22), (0, 0.14), (1, 0.1), (2, 0.06)];
 const BENDS_SALT: i32 = 2130;
 const BENDS_EDGE: f64 = 6.0;
+/// How far off a river's banks it is at the least, m; the same where a valley's hills are not told of.
+const BY_RIVER: f64 = 40.0;
+const VALLEY: f64 = 800.0;
 
 /// The finest level's land round a gate: its tiles made as they are asked for, kept till its place is drawn.
 pub struct Underfoot<'a> {
@@ -106,6 +109,10 @@ impl<'a> Underfoot<'a> {
             self.kept.len() - 1
         })
     }
+    /// The square a place is in.
+    pub(crate) fn square(&self, d: V3) -> TileKey {
+        self.at(d).tile
+    }
     pub fn kept(&self, key: TileKey) -> Option<&TileNumbers> {
         self.kept.iter().find(|k| k.0 == key).map(|k| &k.1)
     }
@@ -132,7 +139,7 @@ impl<'a> Underfoot<'a> {
         let (surface, river) = (self.read(w, x, y, &made.water, 0), self.read(w, x, y, &made.water, 1));
         (surface <= ground - OVER_WATER && river <= 0.02).then_some(ground)
     }
-    /// Whether it is in no river's valley, whose hills rise from it as its own ground does not: its nearest cell's rivers.
+    /// Whether it is off its rivers, its nearest cell's; on a land held to today's out of their valleys too, whose hills rise from them as its own ground does not.
     fn off_rivers(&self, w: &Where, made: &TileNumbers) -> bool {
         let g = f64::from(level_size(LEVELS));
         let cell = ((PI / 2.0) * self.map.radius_km * 1000.0) / g;
@@ -144,15 +151,16 @@ impl<'a> Underfoot<'a> {
             let c = (r * CELLS + b * SIDE + a) * 4;
             let [off, wide, _, river] = core::array::from_fn(|k| f64::from(made.water[c + k]));
             let half = (wide / 128.0).floor() / 10.0 * ((wide % 128.0) / 127.0);
-            clear_of_river(off, half, (river / 4_194_304.0).floor() - 1.0)
+            clear_of_river(off, half, (river / 4_194_304.0).floor() - 1.0, if self.held { BY_RIVER } else { VALLEY })
         })
     }
 }
-/// Whether a place is clear of a river's valley: its off, how wide half of it is there (m), its threads (over 0 braided, under 0 several channels).
-fn clear_of_river(off: f64, half: f64, threads: f64) -> bool {
+/// Whether a place is clear of a river's bed and its banks by so much and as much again as it is wide: its off, how wide half of it is there (m), its threads (over 0 braided,
+/// under 0 several channels).
+fn clear_of_river(off: f64, half: f64, threads: f64, by: f64) -> bool {
     let bed = half * (1.0 + 1.5 * threads.max(0.0) + 1.3 * (-threads).max(0.0));
     let bank = (0.5 * (half / 1.5).min(1.0) + 0.008 * half).min(2.5);
-    half <= 0.0 || off.abs() - bed - bank / 0.35 >= 800.0 + 2.0 * half
+    half <= 0.0 || off.abs() - bed - bank / 0.35 >= by + 2.0 * half
 }
 
 impl Finest for Underfoot<'_> {
