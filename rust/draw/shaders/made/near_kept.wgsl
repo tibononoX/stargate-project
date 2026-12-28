@@ -79,12 +79,16 @@ fn main_() {
       }
     }
   }
-  // (No ring holds what fire laid, nor what glows: worked out there, by a live volcano alone. Asked of the rings, a flow ended some 300 m from the eye and its river with it.)
+  // (The rings hold the ash and the rock fire laid (ring_paint.wgsl), not what glows nor its springs: worked out there, by a live volcano alone. While they held none of
+  // it, every pixel under a fall of ash was worked out anew each frame: 27 frames a second there for 90, 2026-12-28.)
   if (ring_ >= 0 && burns()) {
     fireAt(v_q, px);
-    if (fireYears_ < 1e8 || fireAsh_ > 0.0 || fireField_ > -20.0 || fireMolten_ > -90.0) {
+    if (fireField_ > -20.0 || fireMolten_ > -2.0 - px) {
       ring_ = -1;
       kWide_ = -1;
+    } else if (fireYears_ < 27.0 && fireEdge_ > 0.0) {
+      // (Bare rock still in any climate (fireShares): no film of water on it.)
+      cw30_ = 1.0;
     }
   }
   // (Where a ring holds its ground, its water still asks for its season's warmth, which says whether it and its meres are frozen; and for its covers, where
@@ -620,8 +624,11 @@ fn main_() {
     lit = mix(lit, dryLit_, meresK_);
   }
   // (Its lava, its ash, its springs: firePaint.ts.)
-  if (burns() && (fireYears_ < 1e8 || fireAsh_ > 0.0 || fireField_ > -20.0 || fireMolten_ > -90.0)) {
+  if (ring_ < 0 && burns() && (fireYears_ < 1e8 || fireAsh_ > 0.0 || fireField_ > -20.0 || fireMolten_ > -90.0)) {
     c = fireOver(c, px);
+  }
+  if (ring_ >= 0 && burns()) {
+    moltenLights_(c);
   }
   // What stands in the way of the light.
   var t13_: f32;

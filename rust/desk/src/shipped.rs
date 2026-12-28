@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use base::jobs::{Asked, Need, Pool, State};
 use draw::scene::Scene;
-use draw::ship::Onto;
+use draw::ship::{Given, Onto, with_smaller};
 use forms::jumper::hull::{Jumper, level_for};
 use forms::jumper::mesh::indexed;
 use forms::jumper::told::{Eye, Look, Parked, Part, Pass, Room, Step, WorldLight, glows, head_glow};
@@ -20,22 +20,29 @@ pub struct Seen {
     pub px: f64,
     pub size: (f64, f64),
 }
-/// A level made on a thread of the jobs: its model, its meshes as the card is given them, the windshield's signs' picture.
-type Made = (Jumper, Vec<(usize, Vec<f32>, Vec<u32>)>, Vec<u8>);
+/// A level worked out: its model, its meshes as the card is given them, the glyphs' picture where the scene had one, else its bytes.
+type Made = (Jumper, Vec<(usize, Vec<f32>, Vec<u32>)>, Result<wgpu::TextureView, Vec<u8>>);
+/// The same on the card.
+type Ready = (Arc<Jumper>, Given);
+/// A level the jobs are at: worked out first, then put on the card (`laying::beside`). A frame does neither, unless all is asked now: a whole Tel'tak given to the card in one
+/// was a quarter of a second (2026-12-28).
+enum Coming {
+    Made(Asked<Made>),
+    Laid(Asked<Ready>),
+}
 pub struct Shipped {
     /// Which ship is drawn here; none any more, its craft's meshes kept for the next.
     pub(crate) who: Option<ShipId>,
     craft: Craft,
-    made: [Option<Arc<Jumper>>; 4],
+    /// Its levels on the card, kept for whichever scene is drawn; whether this one has each.
+    ready: [Option<Ready>; 4],
     given: [bool; 4],
+    coming: [Option<Coming>; 4],
     /// The level its size on the screen asks for.
     level: usize,
     /// The level it is asked to be drawn at, whatever its size (`posed.rs`).
     pub(crate) pinned: Option<usize>,
     room: Room,
-    /// Those levels being made by the jobs, and what each brought not given to the card yet: a frame makes none itself, unless all is asked now.
-    asked: [Option<Asked<Made>>; 4],
-    brought: [Option<(Vec<(usize, Vec<f32>, Vec<u32>)>, Vec<u8>)>; 4],
     /// Where it stood when it was last drawn into the sun's near map, and the frame before; how surely it stands there now, 0 to 1.
     cast: Option<Parked>,
     before: Option<Parked>,
@@ -45,7 +52,7 @@ pub struct Shipped {
 }
 impl Default for Shipped {
     fn default() -> Shipped {
-        Shipped { who: None, craft: Craft::Jumper, made: Default::default(), given: [false; 4], level: 3, pinned: None, room: Room::new(), asked: Default::default(), brought: Default::default(), cast: None, before: None, still: 0.0, alone: false }
+        Shipped { who: None, craft: Craft::Jumper, ready: Default::default(), given: [false; 4], coming: Default::default(), level: 3, pinned: None, room: Room::new(), cast: None, before: None, still: 0.0, alone: false }
     }
 }
 /// A mesh's own number among the scene's: its level's two hundred, then its part.
@@ -76,6 +83,14 @@ fn meshes(level: usize, j: &Jumper) -> Vec<(usize, Vec<f32>, Vec<u32>)> {
     all.extend(glows.iter().enumerate().map(|(k, g)| (Part::Glow(k), &g[..])));
     all.push((Part::HeadGlow, &head));
     all.into_iter().map(|(part, data)| { let (c, t) = indexed(data); (number(level, part), c, t) }).collect()
+}
+fn worked_out(craft: Craft, level: usize, had: Option<wgpu::TextureView>) -> Made {
+    let ship = (craft.spec().model)(level);
+    let meshes = meshes(level, &ship);
+    (ship, meshes, had.ok_or_else(|| with_smaller(&glyph_picture())))
+}
+fn laid(card: (&wgpu::Device, &wgpu::Queue), (ship, meshes, glyphs): Made) -> Ready {
+    (Arc::new(ship), Given::made(card, &meshes, glyphs.as_ref().map(Clone::clone).map_err(|b| &b[..])))
 }
 /// The windshield's signs' picture (`told::GLYPH_BOX`), its rows as the outlines' places give them: each sign filled by the
 /// even-odd rule, its edges as much as they cover (four rows of samples a pixel, its ends where they fall), as a browser's canvas fills them.
@@ -148,15 +163,44 @@ impl Shipped {
         (self.who, self.cast, self.before, self.still) = (Some(who), None, None, 0.0);
         self.shows(who.craft);
     }
-    /// The levels another of its craft has on the card, had by this one too (`Scene::ship_shares`): whether there were any it had not.
-    pub(crate) fn shares(&mut self, of: &Shipped) -> bool {
-        let mut any = false;
-        for k in (0..4).filter(|k| of.given[*k] && of.made[*k].is_some()) {
-            if !self.given[k] {
-                (self.made[k], self.given[k], self.asked[k], self.brought[k], any) = (of.made[k].clone(), true, None, None, true);
+    /// The levels another of its craft has on the card, had by this one too: there once, however many of a craft there are.
+    pub(crate) fn shares(&mut self, of: &Shipped) {
+        for (k, theirs) in of.ready.iter().enumerate().filter(|(_, r)| r.is_some()) {
+            if self.ready[k].is_none() {
+                (self.ready[k], self.coming[k]) = (theirs.clone(), None);
             }
         }
-        any
+    }
+    /// The levels the jobs are done with taken, the one asked for made: here if all is asked now, else by them.
+    fn comes(&mut self, (card, pool, now): (&Card, &Pool, bool), glyphs: impl FnOnce() -> Option<wgpu::TextureView>) {
+        for (coming, ready) in self.coming.iter_mut().zip(&mut self.ready) {
+            match coming {
+                Some(Coming::Made(asked)) => match asked.take() {
+                    State::Done(made) => {
+                        let (device, queue) = (card.device.clone(), card.queue.clone());
+                        *coming = Some(Coming::Laid(crate::laying::beside(pool, Need::Ahead, move || laid((&device, &queue), made))));
+                    }
+                    State::Failed => *coming = None,
+                    State::Waiting => {}
+                },
+                Some(Coming::Laid(asked)) => match asked.take() {
+                    State::Done(level) => (*ready, *coming) = (Some(level), None),
+                    State::Failed => *coming = None,
+                    State::Waiting => {}
+                },
+                None => {}
+            }
+        }
+        let (craft, wanted) = (self.craft, self.level);
+        if self.ready[wanted].is_some() {
+            return;
+        }
+        if now {
+            self.ready[wanted] = Some(laid((&card.device, &card.queue), worked_out(craft, wanted, glyphs())));
+        } else if self.coming[wanted].is_none() {
+            let had = glyphs();
+            self.coming[wanted] = Some(Coming::Made(pool.ask(Need::Ahead, move |_| worked_out(craft, wanted, had))));
+        }
     }
     /// A frame: where it is parked and how it is shown, the sun's way on the chart, the light where it is, the view of the sun's map drawn this frame, the near one or the other
     /// sun's (none: it casts nothing there), the eye (none: out of the view).
@@ -171,34 +215,16 @@ impl Shipped {
         if let Some(k) = self.pinned {
             self.level = k.min(3);
         }
-        // (The levels made meanwhile taken; the one asked for made, here if all is asked now, else by the jobs.)
-        for (k, asked) in self.asked.iter_mut().enumerate() {
-            match asked.as_mut().map(Asked::take) {
-                Some(State::Done((ship, meshes, glyphs))) => (self.made[k], self.brought[k], *asked) = (Some(Arc::new(ship)), Some((meshes, glyphs)), None),
-                Some(State::Failed) => *asked = None,
-                Some(State::Waiting) | None => {}
-            }
-        }
-        let wanted = self.level;
-        if self.made[wanted].is_none() {
-            if now {
-                self.made[wanted] = Some(Arc::new((self.craft.spec().model)(wanted)));
-            } else if self.asked[wanted].is_none() {
-                let craft = self.craft;
-                self.asked[wanted] = Some(pool.ask(Need::Ahead, move |_| {
-                    let ship = (craft.spec().model)(wanted);
-                    let meshes = meshes(wanted, &ship);
-                    (ship, meshes, glyph_picture())
-                }));
-            }
-        }
+        self.comes((card, pool, now), || scene.ship_glyphs());
         // (Drawn at the level asked for, or meanwhile at the nearest made; not yet, where none is.)
-        let Some(level) = (0..4).filter(|k| self.made[*k].is_some()).min_by_key(|k| k.abs_diff(wanted)) else { return Ok(()) };
-        let Some(ship) = self.made[level].as_deref() else { return Ok(()) };
-        if !self.given[level] || !scene.ship_has() {
-            let (all, glyphs) = self.brought[level].take().unwrap_or_else(|| (meshes(level, ship), glyph_picture()));
-            let given: Vec<(usize, &[f32], &[u32])> = all.iter().map(|(k, c, t)| (*k, &c[..], &t[..])).collect();
-            scene.ship_put(by, &given, &glyphs)?;
+        let Some(level) = (0..4).filter(|k| self.ready[*k].is_some()).min_by_key(|k| k.abs_diff(self.level)) else { return Ok(()) };
+        let Some((ship, on_card)) = &self.ready[level] else { return Ok(()) };
+        let ship: &Jumper = ship;
+        if !scene.ship_has() {
+            self.given = [false; 4];
+        }
+        if !self.given[level] {
+            scene.ship_put(by.0, on_card)?;
             self.given[level] = true;
         }
         if map.is_some_and(|m| m.0 == draw::suns::NEAR) {
