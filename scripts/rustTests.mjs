@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 import { folder } from './turn.mjs';
 
 /** The long tests of a merge (docs/workflow/3-one-session-merges.md). */
-export const LONG = ['forms', 'world', 'ascended:textures', 'desk:lib,hud,screens,person,sea,suns,opening,rings,ball,whole,memory'];
+export const LONG = ['forms', 'world', 'ascended:textures', 'desk:lib,light,hud,screens,person,sea,suns,opening,rings,ball,whole,memory'];
 /** Those that draw or open whole worlds: one test at a time, or eight worlds fill the card. */
 const ALONE = new Set(['desk', 'ascended', 'draw', 'frames']);
 /** A pass is trusted so long, days: the driver, the system and what is in no file of ours change too. */
