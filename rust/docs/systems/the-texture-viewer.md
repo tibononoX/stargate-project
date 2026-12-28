@@ -49,7 +49,7 @@ Door sum: `a740f653`
 
 ## In and out
 
-In: the numbers of the frame of the world's view as it last was, its ground's painted layers and their means; the game's shaders and the propositions' files, as they are on the disk; the mouse over the View. Out: its picture, lent to the painter; what it keeps in the editor's state (its kind, its light, its eye...).
+In: the numbers of the frame of the world's view as it last was, its ground's painted layers and their means; the game's shaders and the propositions' files, as they are on the disk; the mouse over the View. Out: its picture, lent to the painter, its light through the eye's curve (`viewed.wgsl`, by the game's `curved` and `encoded`: in the game a pass after the scene does it, `tone`, and here none comes after; from 2026-12-24 to 28 it had none, earth near black and snow burnt out, ticket 207); what it keeps in the editor's state (its kind, its light, its eye...).
 
 ## How it is built
 
