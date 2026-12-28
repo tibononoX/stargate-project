@@ -233,6 +233,8 @@ struct Frame {
   u_auroraLand: vec4f,
   // (How closed the wood is he stands in, 0 to 1, in the open 0; how high its ground is there, m on the chart: `woodsAbout_`.)
   u_wooded: vec2f,
+  // (How the light sees its wide picture of what stands: world/src/moment/suns.rs.)
+  u_sunseeWide: mat4x4f,
 }
 
 struct Tree {

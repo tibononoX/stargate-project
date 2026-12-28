@@ -17,6 +17,7 @@ var<private> v_snowed: f32;
 var<private> v_kept: f32;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   herbOne_ = v_how.y;
   if (v_mat == 61) {
     herbOpen_ = opens_(v_k_plant, v_h, v_how.y);

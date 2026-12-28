@@ -4,6 +4,7 @@
 var<private> v_at: vec3f;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   if (shp.u_pass == 1 || shp.u_pass == 3) {
     o = vec4f(f32(0), f32(0), f32(0), f32(1));
     return;

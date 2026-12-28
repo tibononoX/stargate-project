@@ -14,6 +14,7 @@ in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
   calm and at its kawoosh: "Those versions are much better I like it a lot, so stay on that line"; "if you think you can improve it more do it, but it's the right direction". **Done the same day** ([part 07](15-the-new-light/07-the-last-steps.md), "The open gate by day").
 - **2026-12-25, the yes** (L5), with the before and after of 36 views and their costs in hand: "Finish the light plan all of it looks amazing, you have my go". So the new light is the game's own, the sun's glare at its
   true strength, the glow kept; the old way left the game the same day ([part 06](15-the-new-light/06-on-the-yes.md)). L4b (rays between peaks) left out, as proposed with it: the weather's own rays will do that.
+- 2026-12-28: "Have a look at our shadows and improve them" ([part 09](15-the-new-light/09-the-shadows.md)).
 - 2026-12-14, of the web game's light ([the real sky's plan](../real-sky-plan/07-the-light-where-it-began.md)): "I just want REALISTIC light behavior".
 - 2026-12-20, of the gate ([part 06](06-the-phases.md)): its lights "should be much dimmer than the current webgl version"; "Just make its light behave
   realistically, don't make a special rule for the night, just dim it overall".
@@ -33,6 +34,7 @@ in [part 03](15-the-new-light/03-the-steps.md), by the step itself.
 | [06-on-the-yes.md](15-the-new-light/06-on-the-yes.md) | What leaves the game on the owner's yes at L5, by file and function, in two commits |
 | [07-the-last-steps.md](15-the-new-light/07-the-last-steps.md) | What the last steps came to: the air's shade, the open gate by day on the owner's word, what the whole costs |
 | [08-the-nights-light.md](15-the-new-light/08-the-nights-light.md) | The night's lights on the ground in their true amounts, the northern lights' first: done on 2026-12-26, with the owner's yes on six nights |
+| [09-the-shadows.md](15-the-new-light/09-the-shadows.md) | The shadows (the owner, 2026-12-28): what was wrong, edges as soft as the light is wide, shadows out to 800 m |
 | [RENDER_TRICKS, sections 15 and 16](../RENDER_TRICKS.md) | What others do and what it costs, with sources: metering, the curves beside ours, mixing in light, smoothing, bloom, bands, HDR screens; one light with a painter's answer, lamps by squares, shade in the air |
 
 ## What was found, in short

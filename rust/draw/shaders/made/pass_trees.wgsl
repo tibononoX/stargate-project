@@ -4,6 +4,7 @@
 var<private> v_at: vec3f;
 
 fn main_() {
+  grainAt_ = gl_FragCoord.xy;
   let is_: i32 = yearOf(v_mat, v_k_trees);
   // (A bare twig as much of a pixel as it covers: some of its pixels, the same in both passes, others each frame, as `shownNow`'s.)
   var t1_: bool;
