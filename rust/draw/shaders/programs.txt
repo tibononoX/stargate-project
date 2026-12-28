@@ -80,8 +80,8 @@ draw look.bark.e pass/window pass/look stones/look=stones/looks/bark/e
 # every world, by its own numbers: from an airless moon the sky's planets are painted too, and with a program of airless worlds had no woods, no desert
 # nor grass, one pale land (ticket 24).
 draw globed pass/window pass/globed
-# The land baked for afar, a page at a time: draw/src/afar.rs.
-draw baked pass/window pass/baked world
+# The land baked for afar, a page at a time: draw/src/afar.rs. Its points lie some 0.6 km apart: no way of a badland nor of a desert is in it.
+draw baked pass/window pass/baked world badWays=no_bad_ways washNet=no_wash_net
 # The near ground painted from above, kept in rings: draw/src/rings.rs.
 draw ringed pass/window pass/ring world
 draw pages pass/pages_corners pass/pages world

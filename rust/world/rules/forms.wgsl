@@ -1,4 +1,4 @@
-//! uses: badlands, creeps, gullies, dunes, lattice, meres, relief, savannas, sheet, sums, washes, woodland, world
+//! uses: badWays, badlands, creeps, gullies, dunes, lattice, meres, relief, savannas, sheet, sums, washes, woodland, world
 
 // The land's own forms, 5 to 200 m across, by its climate, its slope and its water (rust-plan/20-the-ground, part 18; their figures: parts 19 to 23). They stand in the place of
 // today's one net of frost and one of peat (made/relief.wgsl). Each tells how much higher it makes the land, and how low and wet, how high and dry a place lies by it: what its
@@ -163,7 +163,9 @@ fn sided_(off: f32, top: f32, floor_: f32, px: f32) -> f32 {
 // (a moor lies all but level); where two are as steep, both, each less, so that nothing jumps as the slope turns. Flat floors, most of them grown over; black sides. .x how high, m;
 // .y how much of a floor; .z how much of a bare side: told as both low and high (made/cover.wgsl `formed_`).
 const HAGS_: i32 = 32;
-var<private> hagAt_: array<vec4f, 49>;
+// Seven by seven of its points round a place, or nine by nine for ways whose sides reach over a whole cell (badWays.wgsl, washNet.wgsl, which set it back).
+var<private> hagNet_: i32 = 7;
+var<private> hagAt_: array<vec4f, 81>;
 // How much the point i runs to its neighbour n, the steepest of its falls told.
 fn hagRuns_(i: i32, n: i32, most: f32) -> f32 {
   let fall: f32 = hagFall_(i, n);
@@ -176,15 +178,38 @@ fn hagSteepest_(i: i32) -> f32 {
   var most: f32 = 0.0;
   for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
     if (j != 4) {
-      most = max(most, hagFall_(i, i + (j / 3 - 1) * 7 + j % 3 - 1));
+      most = max(most, hagFall_(i, i + (j / 3 - 1) * hagNet_ + j % 3 - 1));
     }
   }
   return most;
 }
+// The steepest fall of each point of the net but its border's, worked out once; and how many run into one of them, of those that begin (their number over `least`): asked for the few ways
+// near enough alone, as the land's pieces are made by the processor, and all of them were five times as long to make by a wash's wider net.
+var<private> hagSteep_: array<f32, 81>;
+fn hagSteeps_() {
+  for (var i: i32 = 0; i < hagNet_ * hagNet_ + lattices.zero; i++) {
+    let x: i32 = i % hagNet_;
+    let y: i32 = i / hagNet_;
+    hagSteep_[i] = 1e9;
+    if (x > 0 && y > 0 && x < hagNet_ - 1 && y < hagNet_ - 1) {
+      hagSteep_[i] = hagSteepest_(i);
+    }
+  }
+}
+fn hagInto_(i: i32, least: f32) -> f32 {
+  var into: f32 = 0.0;
+  for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
+    if (j != 4) {
+      let from_: i32 = i + (j / 3 - 1) * hagNet_ + j % 3 - 1;
+      into += step(least, hagAt_[from_].w) * hagRuns_(from_, i, hagSteep_[from_]);
+    }
+  }
+  return into;
+}
 // The points round a place on the sheet's net, each its place in cells from the place's own cell, how high it lies (cells) and its number. up: how the land rises there, on the sheet.
 fn hagsRound_(c0: vec2i, up: vec2f, salt: i32) {
-  for (var i: i32 = 0; i < 49 + lattices.zero; i++) {
-    let k: vec2i = vec2i(i % 7 - 3, i / 7 - 3);
+  for (var i: i32 = 0; i < hagNet_ * hagNet_ + lattices.zero; i++) {
+    let k: vec2i = vec2i(i % hagNet_, i / hagNet_) - hagNet_ / 2;
     let r: vec4f = sheetFour_(c0 + k, salt);
     let at: vec2f = vec2f(k) + 0.5 + 0.62 * (r.xy - 0.5);
     hagAt_[i] = vec4f(at, dot(up, at) + 0.035 * r.z, r.w);

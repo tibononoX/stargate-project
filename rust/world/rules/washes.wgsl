@@ -1,4 +1,4 @@
-//! uses: forms, gullies, lattice, relief, sheet, sums, world
+//! uses: gullies, lattice, relief, sheet, washNet, world
 
 // The stony desert (rust-plan/20-the-ground, part 24): a patchwork of ages. The lowest, the washes' beds, pale and fresh, their threads parting and joining round long bars; over
 // them young rough ground; over that the old flats, darkest at their hearts, even and all but bare, their rims eaten by small head washes. A border between two is always a bank or a bed.
@@ -16,86 +16,6 @@ fn oldThere_(p: vec2f) -> f32 {
 }
 fn oldLies_(old: f32) -> f32 {
   return mix(0.21, 0.53, old);
-}
-
-// How far within its nearest bed's edge a place is, m, under 0 out of it; how much of its depth a bed keeps whose width is less than what draws it can hold; how much of a thread of
-// the running water's; how much of a head wash.
-var<private> washIn_: f32 = 0.0;
-var<private> washKeeps_: f32 = 0.0;
-var<private> washThread_: f32 = 0.0;
-var<private> washHead_: f32 = 0.0;
-
-// A soft noise in a bed's own lengths: across it and along it, in cells; id: the bed's.
-fn washNoise_(g: vec2f, id: vec2i, salt: i32) -> f32 {
-  let o: vec2f = floor(g);
-  let c: vec2i = id * 64 + vec2i(o);
-  var f: vec2f = g - o;
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(sheetFour_(c, salt).x, sheetFour_(c + vec2i(1, 0), salt).x, f.x), mix(sheetFour_(c + vec2i(0, 1), salt).x, sheetFour_(c + vec2i(1, 1), salt).x, f.x), f.y);
-}
-
-// The ways water takes there, as a moor's (forms.wgsl `hags_`): points strewn, each running to the neighbour it falls to fastest. The great ones (heads: false), beds 4 to 40 m
-// wide, wider where more have met; the heads, 1.5 to 5 m. up: how the land rises there, on the sheet; n: how many of its cells to the sheet's; swells: how much wider or narrower.
-fn washNet_(bent: vec2f, up: vec2f, n: i32, salt: i32, heads: bool, swells: f32, px: f32) {
-  let wide: f32 = SHEET_ / f32(n);
-  let g: vec2f = bent / wide;
-  let o: vec2f = floor(g);
-  let f: vec2f = g - o;
-  let c0: vec2i = sheetCell_.xy * n + vec2i(o);
-  hagsRound_(c0, up, salt);
-  var into: array<f32, 49>;
-  for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
-    let me: i32 = (i / 5 + 1) * 7 + i % 5 + 1;
-    let most: f32 = hagSteepest_(me);
-    let begins: f32 = step(0.3, hagAt_[me].w);
-    for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
-      if (j != 4) {
-        let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
-        into[to_] += begins * hagRuns_(me, to_, most);
-      }
-    }
-  }
-  for (var i: i32 = 0; i < 9 + lattices.zero; i++) {
-    let me: i32 = (i / 3 + 2) * 7 + i % 3 + 2;
-    let most: f32 = hagSteepest_(me);
-    let own: f32 = max(step(0.3, hagAt_[me].w), min(1.0, into[me]));
-    for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
-      let to_: i32 = me + (j / 3 - 1) * 7 + j % 3 - 1;
-      if (j == 4) {
-        continue;
-      }
-      let runs: f32 = own * hagRuns_(me, to_, most);
-      if (runs <= 0.0) {
-        continue;
-      }
-      let a: vec2f = hagAt_[me].xy;
-      let way: vec2f = hagAt_[to_].xy - a;
-      let t: f32 = clamp(dot(f - a, way) / dot(way, way), 0.0, 1.0);
-      let off: f32 = length(f - a - t * way) * wide;
-      let met: f32 = smoothstep(0.0, 3.0, mix(into[me], max(into[to_], 1.0), t));
-      let wants_: f32 = mix(select(2.4, 0.7, heads), select(19.0, 2.4, heads), met) * swells * (0.3 + 0.7 * runs);
-      let half_: f32 = max(wants_, 1.4 * px);
-      if (heads) {
-        washHead_ = max(washHead_, runs * wants_ / half_ * sided_(off, half_ + 0.6, 0.4 * half_, px));
-        continue;
-      }
-      let within: f32 = half_ - off - 30.0 * (1.0 - runs);
-      if (within > washIn_) {
-        washIn_ = within;
-        washKeeps_ = wants_ / half_;
-      }
-      if (within > 0.0 && px < 5.0) {
-        // (Its threads, round bars some four times as long as wide; none where two beds meet, whose own do not agree.)
-        let long_: f32 = length(way);
-        let at: vec2f = vec2f(((f.x - a.x) * way.y - (f.y - a.y) * way.x) / long_, t * long_) * wide;
-        let id: vec2i = c0 + vec2i(me % 7, me / 7);
-        let one: f32 = abs(washNoise_(at / vec2f(11.0, 47.0) + 20.0, id, salt + 5) - 0.5);
-        let two: f32 = abs(washNoise_(at / vec2f(6.5, 28.0) + 20.0, id, salt + 6) - 0.5);
-        let lines: f32 = max(1.0 - smoothstep(0.04, 0.12, one), 0.8 * (1.0 - smoothstep(0.03, 0.10, two)));
-        washThread_ = max(washThread_, lines * runs * smoothstep(0.0, 3.0, within) * smoothstep(0.0, 0.14, t) * (1.0 - smoothstep(0.86, 1.0, t)));
-      }
-    }
-  }
 }
 
 // Such a desert's shape there: .x how high, m; .y how much of a bed; .z how dark its stones' skin is, 1 at an old flat's heart.
