@@ -77,6 +77,7 @@ struct Slot {
     at: Option<Vec3>,
     /// m/s, in the frame.
     goes: Vec3,
+    pitch: f32,
     /// dB over the row's level (a softer step, a quieter call).
     db: f32,
     way: Way,
@@ -388,6 +389,7 @@ impl Hearing {
             Gen::Sung(s) => f64::from(s.length()),
             Gen::Rare(r) => f64::from(r.length()),
             Gen::Beast(b) => f64::from(b.length()),
+            Gen::Breaks(b) => f64::from(b.length()),
             Gen::Hit(_) => 2.0,
             Gen::Take(t) => f64::from(t.length()),
             Gen::Breath(b) => f64::from(b.length()),
@@ -406,6 +408,7 @@ impl Hearing {
             k: place_of(row),
             at,
             goes: Vec3::ZERO,
+            pitch: 1.0,
             db,
             way: Way { spl: UNHEARD, dir: Vec3::Z, cut: 20_000.0, late: 0.0, hidden: 0.0 },
             heard: UNHEARD,
