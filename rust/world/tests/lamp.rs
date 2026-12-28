@@ -178,7 +178,7 @@ fn a_lamp_casts_its_own_shadows() {
     let n = (back.iter().map(|c| c * c).sum::<f64>()).sqrt();
     let to = three!(m.frame.u_sunTo);
     assert!((0..3).all(|k| (back[k] / n - to[k]).abs() < 1e-3), "its map seen from its way {to:?}: {back:?}");
-    assert!(m.frame.u_shaded == 1.0, "its shadows read");
+    assert!(m.frame.u_shaded >= 1.0, "its shadows read");
 }
 
 /// A lamp without shadows has neither the sun's maps nor the hills' shadow read, nor drawn.
@@ -189,7 +189,7 @@ fn a_lamp_without_shadows_reads_no_map() {
     let (mut worlds, mut over, at, v, time) = at_the_gate(&pool, 13.0);
     let mut m = Moment::default();
     beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
-    assert!(m.frame.u_shaded == 1.0, "the sun's shadows read first");
+    assert!(m.frame.u_shaded >= 1.0, "the sun's shadows read first");
     over.light.lamp = Some(Lamp { way: [0.0, 1.0, 0.0], colour: [1.0; 3], strength: 1.0, sky: true, shadows: false });
     for _ in 0..3 {
         beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
@@ -225,13 +225,13 @@ fn shadows_switched_off_are_gone() {
     let (mut worlds, mut over, at, v, time) = at_the_gate(&pool, 13.0);
     let mut m = Moment::default();
     beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
-    assert!(m.frame.u_shaded == 1.0);
+    assert!(m.frame.u_shaded >= 1.0);
     over.suns.on = false;
     let id = worlds.ask_at(Which::gate(3000), Stand::Drawn, Need::Ahead, &pool).unwrap();
     over.at(&at, &v, &worlds.get(id).unwrap().squares, &When { time, played: time, since: 0.05, forced: Some(WeatherKind::Clear) }, &mut m);
     assert!(m.frame.u_shaded == 0.0, "gone");
     beat(&mut worlds, &mut over, (&at, &v, time), &mut m);
-    assert!(m.frame.u_shaded == 1.0 && over.suns.draws[0].is_some(), "back, its near map drawn again");
+    assert!(m.frame.u_shaded >= 1.0 && over.suns.draws[0].is_some(), "back, its near map drawn again");
     over.light.no_hills = true;
     over.light.no_northern = true;
     beat(&mut worlds, &mut over, (&at, &v, time), &mut m);

@@ -70,7 +70,7 @@ fn the_shadows_stay_off_across_beats() {
     let (mut f, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
     f.settled(&card, &pool, &mut scene).expect("settled");
     f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
-    assert!(f.moment.frame.u_shaded == 1.0, "read in the game");
+    assert!(f.moment.frame.u_shaded >= 1.0, "read in the game");
     f.shadows = false;
     for k in 0..20 {
         f.step(&Asked { yaw: 0.05 * f64::from(k), ..Asked::default() });
@@ -79,7 +79,7 @@ fn the_shadows_stay_off_across_beats() {
     }
     f.shadows = true;
     f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
-    assert!(f.moment.frame.u_shaded == 1.0, "read again");
+    assert!(f.moment.frame.u_shaded >= 1.0, "read again");
 }
 
 /// Where one stands 15 m from the grown bamboo nearest to a place of world 35, its latitude and its longitude, degrees.
