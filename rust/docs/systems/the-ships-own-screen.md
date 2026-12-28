@@ -52,4 +52,4 @@ Timed alone on 2026-12-28, stood by world 3000's gate by day, 1584 by 861: 60 fr
 
 ## State
 
-Written on 2026-12-28, as the owner said of its mockup "Build it"; tried by orders in both ships, by day and by night: its lists, its lights, its power, its doors.
+Written on 2026-12-28, as the owner said of its mockup "Build it"; tried by orders in both ships, by day and by night: its lists, its lights, its power, its doors, a lamp clicked on its map.
