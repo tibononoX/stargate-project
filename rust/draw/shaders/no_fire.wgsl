@@ -20,3 +20,4 @@ fn fireLaid() -> vec3f { return vec3f(0.0); }
 fn fireFar(c: vec3f, laid: vec3f) -> vec3f { return c; }
 fn fireOver(c: vec3f, px: f32) -> vec3f { return c; }
 fn moltenLights_(c: vec3f) {}
+fn meltOver_(px: f32) {}
