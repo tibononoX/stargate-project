@@ -178,3 +178,31 @@ fn an_axis_is_pressed_from_half_its_way() {
     assert!(!on(1.0, true, Way::FromHigh) && on(-0.2, true, Way::FromHigh));
     assert!(!on(0.0, false, Way::FromLow), "not heard from");
 }
+/// The axes bound to turn the view (the owner, 2026-12-28), a stick's and a pair of keys: the strongest wins, tuned as any. What flies the ship too turns it only
+/// in free view, and flies no more then; what a display has now is that one's; what looks round by itself is not counted twice; none is bound at first.
+#[test]
+fn the_view_has_axes_of_its_own() {
+    use sim::binds::{Press, VIEW, flight_past, view_of};
+    let mut b = Binds::default();
+    assert!(b.axes[VIEW..].iter().all(Vec::is_empty));
+    let own = |i: usize| Source::Axis(Some("Stick".into()), i);
+    let exact = Tuning { dead: 0.0, ..TUNING };
+    let key = |c: &str| Some(Press::Key(Key::of(c)));
+    b.axes[VIEW] = vec![AxisBind::Axis(own(3), exact), AxisBind::Keys(key("KeyN"), key("KeyM")), AxisBind::Axis(Source::Axis(None, 2), exact), AxisBind::Keys(key("ArrowLeft"), key("ArrowRight"))];
+    b.axes[VIEW + 1] = vec![AxisBind::Axis(own(1), exact), AxisBind::Axis(Source::MouseY, exact)];
+    b.axes[4].push(AxisBind::Axis(own(1), exact));
+    let (stick, pad) = ([0.0, 0.5, 0.0, 0.001], [0.0, 0.0, 0.9, 0.0]);
+    let pads = [Pad { id: "Stick", standard: false, axes: &stick, seen: &[], pushed: &[], buttons: &[] }, Pad { id: "Pad", standard: true, axes: &pad, seen: &[], pushed: &[], buttons: &[] }];
+    let now = |keys| Now { keys, mouse: [0.0, 1.0], pads: &pads[..1] };
+    assert_eq!(view_of(&b, &[], &now(&[]), true), [0.001, 0.0], "the least push of it, with no dead zone; what flies it flies it");
+    assert_eq!(view_of(&b, &[], &now(&[]), false), [0.001, 0.5], "in free view, the view's too");
+    let flown = |looking| flight_past(&b, (&[], looking), &Now { mouse: [0.0; 2], ..now(&[]) }, &mut [0.0; 6], 0.01, false)[4];
+    assert_eq!([flown(false), flown(true)], [0.5, 0.0]);
+    let keys = [Key::of("KeyN"), Key::of("ArrowRight")];
+    assert_eq!(view_of(&b, &[], &now(&keys[..1]), true)[0], -1.0);
+    assert_eq!(view_of(&b, &[&[vec![Press::Key(keys[0])]]], &now(&keys[..1]), true)[0], 0.001, "a display's key");
+    assert_eq!([true, false].map(|flying| view_of(&b, &[], &now(&keys[1..]), flying)[0]), [1.0, 0.001], "the arrows look round by themselves");
+    b.axes[3].clear();
+    let both = Now { pads: &pads, ..now(&[]) };
+    assert_eq!([true, false].map(|flying| view_of(&b, &[], &both, flying)[0]), [0.9, 0.001], "the right stick, once it flies nothing; looking round, it does by itself");
+}

@@ -37,7 +37,7 @@ The program's own use of all this: a world made from its seed, flown over from i
 - `desk/src/walking.rs`, `desk/src/boarding/cabin.rs`, `desk/src/boarding/roomed.rs`
 - `desk/src/beats.rs`, `desk/src/evenly.rs`
 - `desk/src/posed.rs`
-- `desk/src/controls.rs`
+- `desk/src/controls.rs`, `desk/src/controls/viewed.rs` (looking round: free view, the axes bound to the view)
 - `desk/src/torch.rs`
 - `desk/tests/torch.rs`
 - `desk/src/piloting.rs`, `desk/src/stops.rs`, `desk/src/berths.rs` (the ships on the world one is on, the one at hand), `desk/src/fleet.rs` (where every other was left, kept in a file beside the game's settings)
@@ -65,7 +65,7 @@ The program's own use of all this: a world made from its seed, flown over from i
 
 **Shown as a viewer asks** (`posed.rs`, 2026-12-22): `Flown::posed` (`Posed`: which ship, its look and level, the gate's ring, chevrons and footing (`gate_high`), the DHD lit, the man at a spot; the eye then not kept over the ground), none in the game: [the Model Viewer](the-model-viewer.md); `Flown::ship_level`, `dhd_foot`.
 
-Door sum: `39d3984b`
+Door sum: `ea9b6547`
 
 ## In and out
 

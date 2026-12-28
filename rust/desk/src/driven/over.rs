@@ -136,6 +136,10 @@ impl Over {
             out += &format!(", at {lat:.4},{lon:.4}, {high:.1} m over the ground");
         }
         out += &super::round::told(f, caught);
+        if all {
+            let room = f.over.light.room.filter(|r| r.share > 0.0).map_or(String::new(), |r| format!("; in a cabin, {:.0} % of what it sees", 100.0 * r.share));
+            out += &format!("\nthe eye: open {:.2} times as by day{room}", f.over.light.open()[0]);
+        }
         // (Seen nowhere else till the ground is painted with them: rust-plan/26, T3.)
         if let Some(t) = f.tracks.on(&f.over.place().mapped.facts.which).filter(|_| all) {
             let r = f.over.radius();
