@@ -93,7 +93,7 @@ fn rockMet_(n: ptr<function, vec3f>, rel: vec3f, step_: f32, wide: ptr<function,
   let far: f32 = length(rel);
   let way: vec3f = rel / far;
   // (What fell from it: none up the wall itself, where the land's own triangles drew the heap's top out in spikes.)
-  pieceForm_ *= 1.0 - smoothstep(1.3, 1.9, length((*n).xz) / max((*n).y, 0.05)) * smoothstep(0.05, 0.12, pieceForm_.x - pieceForm_.y);
+  pieceForm_ *= 1.0 - smoothstep(1.9, 2.7, length((*n).xz) / max((*n).y, 0.05)) * smoothstep(0.05, 0.12, pieceForm_.x - pieceForm_.y);
   let fell: f32 = rubbleHere_(v_at.xz, 0.7 * far * step_);
   let steep: f32 = max(fell, smoothstep(1.3, 2.1, length((*n).xz) / max((*n).y, 0.05)));
   let seen: f32 = 0.7 * far * step_ / max(-dot(*n, way), 0.3);
@@ -103,7 +103,7 @@ fn rockMet_(n: ptr<function, vec3f>, rel: vec3f, step_: f32, wide: ptr<function,
   }
   var met: Broke_;
   if (fell > 0.02) {
-    met = rubbleMet_(v_at, way, *n, fell, seen);
+    met = rubbleMet_(v_at, way, *n, smoothstep(0.0, 0.3, fell), seen);
   } else {
     met = rockWallMet_(v_at, way, *n, steep, seen);
     // (A ledge of a wall is rock: grass ran along it in threads.)

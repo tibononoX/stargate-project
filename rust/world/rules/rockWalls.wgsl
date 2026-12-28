@@ -245,7 +245,7 @@ fn rockTold_(p: vec2f, px: f32, n: vec3f) -> f32 {
     let on: Rubble_ = rubble_(vec3f(p.x, iceHigh_, p.y), RUBBLE_.x, 0.2, 7431, vec4f(0.0, 0.0, 0.0, 1e6));
     let near: f32 = 1.0 - lost(px, RUBBLE_.x);
     let face: f32 = 0.5 * sin_(dot(n, vec3f(5.1, 3.7, 7.3)));
-    let own: f32 = 1.14 + near * (0.24 * face + 0.10 * n.y - 0.17 * (1.0 - smoothstep(0.0, 0.09, on.next)) - 0.24 * smoothstep(0.02, 0.09, on.off));
+    let own: f32 = 1.14 - 0.3 * near * (1.0 - smoothstep(0.1, 0.6, ends)) + near * (0.24 * face + 0.10 * n.y - 0.17 * (1.0 - smoothstep(0.0, 0.09, on.next)) - 0.24 * smoothstep(0.02, 0.09, on.off));
     rockTone_ = mix(vec3f(1.0), own * vec3f(1.0 + 0.05 * face, 1.0, 1.0 - 0.05 * face), wall);
     return wall;
   }
