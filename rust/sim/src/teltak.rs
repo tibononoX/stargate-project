@@ -4,21 +4,24 @@
 use forms::jumper::V3;
 use forms::jumper::solid::{Solid as Box, clear_in};
 use forms::teltak::bulkhead::AT;
+use forms::teltak::hatch::{MIDDLE, OUT};
 use forms::teltak::moves::{DOOR, HATCH, stands_lower};
-use forms::teltak::room::FLOOR;
+use forms::teltak::room::{AFT, FLOOR};
 use forms::teltak::shape::placed;
 use forms::teltak::solid::{HullSolid, floor_in, room_at, sill, stage, used};
 
 use crate::aboard::lamps::{CABIN, InCabin};
 use crate::aboard::{REACH, Spot, through};
-use crate::foot::{Solid, TALL};
+use crate::foot::{STEP, Solid, TALL};
 use crate::ship::{Way, way_on};
 use base::sums::length;
 
 /// Where it stands on the gate's chart, m: to its left, its nose along -z as the jumper's, so that its hatch, to starboard, opens on the gate's side.
 pub const SPOT: [f64; 2] = [-18.0, 2.0];
-/// So much of its skids is in the ground, m: heavy, and its sill, 22 cm over what it stands on, a step from the ground by it, that climbs some 10 cm along it.
-pub const SINKS: f64 = 0.13;
+/// So much of its skids is in the ground, m: heavy, and its sill, 24 cm over what it stands on, a step from the ground by it, that climbs some 10 cm along it; where that is too high
+/// a step all the same, up to so much more, till it is one.
+pub const SINKS: f64 = 0.145;
+const MORE: f64 = 0.03;
 /// How bright its lamps are, 1 the jumper's.
 pub const LAMPS: f64 = 1.0;
 /// Of what is over one's feet and under them, so much is gathered, m: no more of it is met in a beat.
@@ -37,10 +40,13 @@ impl Stands {
         let mut high = f64::NEG_INFINITY;
         for i in -2..=2 {
             for k in 0..=4 {
-                high = high.max(ground(SPOT[0] + 2.9 * f64::from(i), SPOT[1] - 0.5 + 2.375 * f64::from(k)));
+                high = high.max(ground(SPOT[0] + 3.19 * f64::from(i), SPOT[1] - 0.55 + 2.61 * f64::from(k)));
             }
         }
-        Stands { at: [SPOT[0], high - SINKS - stands_lower(), SPOT[1]] }
+        let mut stands = Stands { at: [SPOT[0], high - SINKS - stands_lower(), SPOT[1]] };
+        let sill = stands.out(placed([-(OUT + 0.3), FLOOR, MIDDLE]));
+        stands.at[1] -= (sill[1] - ground(sill[0], sill[2]) - (STEP - 0.01)).clamp(0.0, MORE);
+        stands
     }
     /// A place of its own frame on the chart, and back; the same turn takes a way there and back.
     pub fn out(&self, [x, y, z]: V3) -> V3 {
@@ -158,16 +164,16 @@ pub fn in_hatch(doors: &Doors, stands: &Stands, feet: V3) -> bool {
 /// Its rooms as the eye is in them, its lamps so bright (as they are dimmed): how much of what it sees is in there, so bright, and how much of the day comes in there: the
 /// most in its cockpit, by its windshield; by its hatch as that is open; in its hold least. None: it is in none of them.
 pub fn room_seen(doors: &Doors, stands: &Stands, power: f64, eye: V3) -> Option<InCabin> {
-    let ([x, y, z], fl) = (stands.own(eye), placed([0.0, FLOOR, 0.0])[1]);
+    let ([x, y, z], fl, aft) = (stands.own(eye), placed([0.0, FLOOR, 0.0])[1], placed([0.0, 0.0, AFT])[2]);
     let s = |a: f64, b: f64, v: f64| ((v - a) / (b - a)).clamp(0.0, 1.0);
     // (As high and as wide as they are there; out by the hatch's way in as far as that goes.)
     let ([top, wide], by) = (room_at(z), x < 0.0 && x.abs() > room_at(z)[1] && floor_now(doors, [x, z]).is_some());
-    let across = if by { s(3.7, 2.4, -x) } else { s(wide + 0.3, wide, x.abs()) };
-    let share = across * s(fl - 0.3, fl + 0.2, y) * s(top + 0.3, top, y) * s(-4.3, -3.9, z) * s(9.6, 8.9, z);
+    let across = if by { s(4.06, 2.64, -x) } else { s(wide + 0.3, wide, x.abs()) };
+    let share = across * s(fl - 0.3, fl + 0.2, y) * s(top + 0.3, top, y) * s(aft, aft + 0.4, z) * s(11.1, 10.5, z);
     let [hatch, door] = doors.open();
     // (Its openings are small: with the jumper's shares its rooms were seen near black by day.)
     let out = 0.02 + 0.04 * hatch;
-    let day = if z < placed([0.0, 0.0, AT])[2] { 0.012 + 0.3 * door * out } else { out.max(0.08 * s(3.0, 6.0, z)) };
+    let day = if z < placed([0.0, 0.0, AT])[2] { 0.012 + 0.3 * door * out } else { out.max(0.08 * s(3.3, 6.6, z)) };
     (share > 0.0).then_some(InCabin { share, lux: CABIN.lux * power, day })
 }
 /// What of it is in the middle of the view: an eye on the chart looking along a way (a unit long), within `reach` m, nothing of it before that; and how far off.

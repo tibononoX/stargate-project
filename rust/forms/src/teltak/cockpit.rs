@@ -19,8 +19,8 @@ pub fn cockpit(f: &Fit) {
         seat(f, on(side, [SEAT[0], UP, SEAT[1]]));
         f.to.rounded(50.0, || ball(f, side));
         // (One by its wall, one along the deck's edge by the stair.)
-        counter(f, side, [[1.06, UP, 3.5], [1.36, UP + 0.40, 4.0]]);
-        counter(f, side, [[WELL + 0.06, UP, DECK + 0.05], [1.08, UP + 0.36, DECK + 0.38]]);
+        counter(f, side, [[1.10, UP, 3.5], [1.40, UP + 0.36, 4.0]]);
+        counter(f, side, [[WELL + 0.06, UP, DECK + 0.05], [1.08, UP + 0.33, DECK + 0.38]]);
         ribs(f, side);
         beams(f, side);
     }
@@ -75,7 +75,7 @@ fn beams(f: &Fit, side: f64) {
     // (Round each of its two panes, a hand wide, as much on the wall as on the glass, over the beams' ends; brighter: the day falls on them.)
     // (Wide enough on the wall that both panes' meet in one ridge down the middle.)
     let round = pane.map(|p| add(mul(p, 1.02), mul(add(pane[0], pane[2]), -0.01)));
-    f.framed(round, ([0.05, 0.085], [0.03, 0.045], 0.125), on(0.0, [0.0, -0.1, 4.6]), (mul(paint::GILT, 0.85), mat::GILT));
+    f.framed(round, ([0.055, 0.094], [0.033, 0.05], 0.138), on(0.0, [0.0, -0.1, 4.6]), (mul(paint::GILT, 0.85), mat::GILT));
 }
 fn thirds(k: u32, of: u32) -> f64 {
     f64::from(k) / f64::from(of)
@@ -99,7 +99,7 @@ fn panel(f: &Fit) {
     // (A slit in it, pale: what shows the pilots a picture over it comes from there.)
     f.piece(&[at(-0.15, top + 0.002, edge + 0.06), at(0.15, top + 0.002, edge + 0.06), at(0.145, top + 0.002, edge + 0.07), at(-0.145, top + 0.002, edge + 0.07)], sky, steel(1.3));
     // Its body; on its face, so far across and up it, a hair out of that.
-    let (foot, head) = ((at(0.0, UP, 6.46), [0.90, 0.07]), (at(0.0, top - 0.03, 6.50), [0.745, 0.06]));
+    let (foot, head) = ((at(0.0, UP, 6.46), [0.99, 0.07]), (at(0.0, top - 0.03, 6.50), [0.82, 0.06]));
     f.block(foot, head, black());
     let face = |x: f64, t: f64, out: f64| {
         let of = |(p, [w, d]): (V3, P2)| [p[0] + x * w, p[1], p[2] - d - out];
@@ -187,7 +187,7 @@ fn ball(f: &Fit, side: f64) {
     let steps = many as u32 / 2;
     let rings: Vec<P2> = (0..=steps).map(|k| (round(thirds(k, steps)), k == steps)).map(|(a, end)| [ROUND * cos(a), if end { 0.0 } else { ROUND * sin(a) }]).collect();
     turned(f, (at, axis), &rings, many, (paint::RED, mat::EMBER));
-    turned(f, (at, axis), &[[0.34, 0.045], [0.15, 0.032], [0.105, 0.05], [0.06, 0.100], [0.0, 0.110]], many, black());
+    turned(f, (at, axis), &[[0.37, 0.045], [0.15, 0.032], [0.105, 0.05], [0.06, 0.100], [0.0, 0.110]], many, black());
     turned(f, (at, axis), &[[0.0, 0.110], [-0.008, 0.108], [-0.008, 0.0965], [0.004, 0.0965]], many, (mul(paint::STEEL, 0.5), mat::STEEL));
     if f.level < 2 {
         for k in 0..3 {

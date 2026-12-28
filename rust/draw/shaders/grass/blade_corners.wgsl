@@ -112,10 +112,10 @@ fn underShip_(p: vec2f) -> vec3f {
   // hand over that (forms::teltak::low, its skids sim::teltak::SINKS deep). Into its own frame, turned as it stands, u_shipYaw its yaw's cosine and sine.)
   let d: vec2f = p - fr.u_shipAt.xy;
   let s: vec2f = vec2f(fr.u_shipYaw.x * d.x - fr.u_shipYaw.y * d.y, fr.u_shipYaw.y * d.x + fr.u_shipYaw.x * d.y);
-  let aside: f32 = 1.0 - smoothstep(2.6, 2.9, abs(s.x));
+  let aside: f32 = 1.0 - smoothstep(2.86, 3.18, abs(s.x));
   // (And before its hatch, to starboard, the sill's own width.)
-  let sill: f32 = smoothstep(-3.9, -3.7, s.x) * step(s.x, 0.0) * (1.0 - smoothstep(0.8, 1.0, abs(s.y - 2.94)));
-  let hull: f32 = max(aside, sill) * smoothstep(-5.2, -4.9, s.y) * (1.0 - smoothstep(9.8, 10.1, s.y));
+  let sill: f32 = smoothstep(-4.16, -3.96, s.x) * step(s.x, 0.0) * (1.0 - smoothstep(0.88, 1.1, abs(s.y - 3.23)));
+  let hull: f32 = max(aside, sill) * smoothstep(-5.7, -5.4, s.y) * (1.0 - smoothstep(10.75, 11.1, s.y));
   return vec3f(hull, 0.12, s.x);
 }
 

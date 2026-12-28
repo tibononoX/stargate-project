@@ -24,7 +24,7 @@ use crate::walking::EYES;
 
 /// So far round him what of it he may meet is gathered, m; none of it farther than this from its middle.
 const NEAR: f64 = 1.2;
-const FAR: f64 = 24.0;
+const FAR: f64 = 26.0;
 /// Room from the start for so many of its boxes near him (2,755 at the most, walked all round it and through it, on its stair).
 const MET: usize = 4096;
 

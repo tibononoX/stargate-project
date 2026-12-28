@@ -2,17 +2,17 @@
 //! owner, 2026-12-27: they do not fold); then its skids come down and its keel draws up, that it may stand low on them; then, to starboard alone, where its door is (the
 //! owner, 2026-12-27), the panels before the wing slide aft under the rear shell, one within another. To let one in, and only then (the owner, 2026-12-27: "only when you open
 //! it, not alongside the wings"): the hatch's housing slides out of the bay they left, whole, as big out as in, then its leaves go into its walls. Inside: the hold's door.
-use super::hatch::{SLIDES, leaf_at};
+use super::hatch::{DRAWS, SLIDES, leaf_at};
 use super::low::{DRAWN as KEEL, GROUND};
 use super::shape::{SCALE, placed};
 use crate::jumper::V3;
-use crate::jumper::mesh::sub;
+use crate::jumper::mesh::{add, sub};
 use crate::jumper::pods::Place;
 use crate::jumper::pods::places::{across, after, put};
 use crate::jumper::trig::{cos, sin};
 
 /// Which part; a side of it 1 to port, -1 to starboard. A wing's aft half; its fore one; to starboard, the panel the brow's foot is of; the one before that, down to the nose; its
-/// landing skid; its keel; the hatch's housing, a part of its leaves (`hatch::leaf_at`); the hold's door's leaves (its upper one, port's, starboard's).
+/// landing skid; its keel; the hatch's housing, the sleeve that slides out of, a part of its leaves (`hatch::leaf_at`); the hold's door's leaves (its upper one, port's, starboard's).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Moves {
     Wing(f64),
@@ -22,6 +22,7 @@ pub enum Moves {
     Skid(f64),
     Keel,
     Frame,
+    Sleeve,
     Leaf(usize),
     Door(usize),
 }
@@ -49,9 +50,11 @@ const INTO: Slides = Slides { about: [5.0, -2.4, -0.8], goes: [-0.432, 1.043, -4
 const SINKS: V3 = [-0.03, -0.03, 0.0];
 /// How both stand to the lip and the hinge, as they fly: a hair further in, and up behind it, so that no gap is seen along it.
 const HANGS: V3 = [-0.02, 0.012, 0.0];
-/// How far aft and up the panel slides, and the one before it, a little further in, in the unit.
+/// How far aft and up the panel slides, and the one before it; how much further in that one goes on its way, behind the panel, the most a third of the way there (at its end it is
+/// clear of the rooms, that are as wide as the bay); in the unit.
 const PANEL: V3 = [0.0, 0.3, -2.35];
-const TONGUE: V3 = [0.09, 0.42, -3.5];
+const TONGUE: V3 = [-0.02, 0.70, -5.0];
+const BEHIND: f64 = 0.07;
 /// How far its skids go up into the hull, and out, clear of the wall they slide along.
 const SKID: V3 = [0.0524, 0.326, 0.0];
 /// How long its wings, its skids and its panels take, s, and how much of that to get under way and to come to rest; its hatch, its housing then its leaves; the hold's door.
@@ -66,7 +69,7 @@ const SLIDE: [f64; 2] = [0.714, 1.0];
 pub const COME: f64 = 1.0 / 3.0;
 const DRAWN: [[f64; 2]; 2] = [[0.0, 0.48], [0.50, 1.0]];
 /// How far its hold's door's leaves go: the upper one up, the lower ones aside, in the unit.
-const DOOR_WAY: [f64; 2] = [1.14, 0.46];
+const DOOR_WAY: [f64; 2] = [1.03, 0.365];
 /// How much lower than as it flies its frame is once it stands on its skids, m.
 pub fn stands_lower() -> f64 {
     placed([0.0, GROUND, 0.0])[1]
@@ -120,7 +123,8 @@ pub fn place_of(what: Moves, wings: f64, hatch: f64, door: f64) -> Place {
     let on = |side: f64, port: Place| if side > 0.0 { port } else { across(&port) };
     // (In, behind its panels, until it has landed.)
     let hatch = if wings > 0.0 { 0.0 } else { hatch };
-    let frame = along([SLIDES * (1.0 - part([0.0, COME], hatch)), 0.0, 0.0]);
+    let left = SLIDES * (1.0 - part([0.0, COME], hatch));
+    let frame = along([left, 0.0, 0.0]);
     match what {
         Moves::Wing(side) => on(side, after(&along(HANGS), &slid(&UP_IN, wing))),
         Moves::WingFore(side) => {
@@ -128,10 +132,12 @@ pub fn place_of(what: Moves, wings: f64, hatch: f64, door: f64) -> Place {
             on(side, after(&after(&along(HANGS), &slid(&UP_IN, wing)), &after(&sunk, &slid(&INTO, fore))))
         }
         Moves::Panel => by(PANEL),
-        Moves::Tongue => by(TONGUE),
+        Moves::Tongue => along(add(TONGUE.map(|k| k * aft), [BEHIND * 6.75 * aft * (1.0 - aft).powi(2), 0.0, 0.0])),
         Moves::Skid(side) => on(side, along(SKID.map(|v| v * (1.0 - down)))),
         Moves::Keel => keel(1.0 - (1.0 - KEEL[2]) * down),
         Moves::Frame => frame,
+        // (Drawn out by the housing at the end of its way.)
+        Moves::Sleeve => along([left.min(DRAWS), 0.0, 0.0]),
         Moves::Leaf(k) => after(&frame, &leaf_at(k, DRAWN.map(|d| part(d, parted(hatch))))),
         Moves::Door(k) => along([[0.0, DOOR_WAY[0], 0.0], [DOOR_WAY[1], 0.0, 0.0], [-DOOR_WAY[1], 0.0, 0.0]][k].map(|v| v * door)),
     }

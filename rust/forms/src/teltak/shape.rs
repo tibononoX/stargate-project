@@ -10,7 +10,7 @@ use std::f64::consts::PI;
 
 /// Metres in the pictures' unit: its size is this number alone. By its hatch, as the owner has it (2026-12-27: "the hatch being human sized should be the "reference" for size"):
 /// 2 m clear in it between the brow and a floor low over the ground, which makes it 23.4 m long.
-pub const SCALE: f64 = 1.32;
+pub const SCALE: f64 = 1.45;
 /// What is at the middle of its own frame, its foot (its wings' lowest) at 0, in that unit.
 const FOOT: f64 = -3.3;
 const MIDDLE: f64 = -1.15;

@@ -11,12 +11,12 @@ use std::f64::consts::PI;
 /// How far along the ship it is, half its thickness; its doorway: from side to side, how high.
 pub const AT: f64 = -1.0;
 pub const HALF: f64 = 0.055;
-pub const DOOR: P2 = [-0.45, 0.45];
-pub const DOOR_HIGH: f64 = -0.05;
+pub const DOOR: P2 = [-0.355, 0.355];
+pub const DOOR_HIGH: f64 = -0.20;
 /// How high its signs go on the hold's side: a gold beam from wall to wall over that, over the door.
 pub const OVER: f64 = DOOR_HIGH + 0.015;
 /// Where the lower leaves' round shoulders begin, by the door's middle and by its posts.
-const SHOULDERS: P2 = [-1.167, -0.623];
+const SHOULDERS: P2 = [-1.224, -0.728];
 /// Half how thick a leaf is.
 const LEAF: f64 = 0.016;
 
@@ -40,12 +40,14 @@ pub fn bulkhead(f: &Fit) {
             }
             lay(&[[r, split], [far, split], [top[0], top[1]], [r, high(r)]], over);
             lay(&[[0.0, DOOR_HIGH], [r, DOOR_HIGH], [r, high(r)], [0.0, mid[1]]], over);
-            // A plated post either side of the door.
-            f.plated([at([r + 0.075, FLOOR]), at([r + 0.075, DOOR_HIGH + 0.015])], [0.2, 0.07], face);
+            // A plated post either side of the door, on the hold's side: on the other two arches are.
+            if way < 0.0 {
+                f.plated([at([r + 0.07, FLOOR]), at([r + 0.07, DOOR_HIGH + 0.015])], [0.2, 0.07], face);
+            }
         }
         let at = |[x, y]: P2| on(1.0, [x, y, z]);
         if way > 0.0 {
-            f.plated([at([l - 0.15, DOOR_HIGH + 0.075]), at([r + 0.15, DOOR_HIGH + 0.075])], [0.16, 0.07], face);
+            f.plated([at([l, DOOR_HIGH + 0.07]), at([r, DOOR_HIGH + 0.07])], [0.16, 0.07], face);
         } else {
             // (Smooth, from wall to wall, a broader lip along its foot.)
             let (y, x) = (OVER + 0.075, far - 0.06);

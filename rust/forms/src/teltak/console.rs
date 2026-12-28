@@ -12,9 +12,9 @@ use std::f64::consts::PI;
 /// Where its middle is along the ship, in the unit.
 const AT: f64 = 4.52;
 /// Half its outline seen from behind: how wide so high, its foot, its corner, its top. Where its border begins.
-const FOOT: P2 = [0.68, 0.0];
-const CORNER: P2 = [0.64, 0.50];
-const TOP: P2 = [0.46, 0.76];
+const FOOT: P2 = [0.64, 0.0];
+const CORNER: P2 = [0.60, 0.50];
+const TOP: P2 = [0.43, 0.76];
 const BORDER: f64 = 0.60;
 /// How far aft of its middle its aft face is by the prow, and how much less for each metre out; how far fore its fore one.
 const AFT: P2 = [-0.40, 0.353];

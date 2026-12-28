@@ -11,7 +11,7 @@ use crate::jumper::mesh::{Level, Mesh, mat, mul};
 use crate::jumper::{P2, V3};
 
 /// How far from the ship's middle its wall is; how far aft it goes, in under the rear shell.
-pub const BACK: f64 = 2.16;
+pub const BACK: f64 = 2.20;
 pub const AFT: f64 = -2.4;
 /// A little more than it reaches, for the wall's own sheet: fore, up, down.
 const FORE: f64 = 3.8;
@@ -32,7 +32,7 @@ const BY_HATCH: P2 = [0.53, 1.06];
 /// How much higher than the hull's cut its rim is by its foot, and its wall: over the belly, that goes up from there.
 const OVER: P2 = [0.01, 0.02];
 /// How deep they are.
-const DEEP: f64 = 0.1;
+const DEEP: f64 = 0.06;
 
 /// Where a sheet crosses the plane the hull is cut in, `v` along it from one number to another: along the ship and up.
 fn crossing(over: impl Fn(f64) -> V3, [a, b]: [f64; 2]) -> P2 {

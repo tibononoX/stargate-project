@@ -3,9 +3,9 @@
 //! over it; its hatch, housing and leaves, and its hold's door's at so many steps of their way. All of it kept by the metre it is in: a hull this big is tens of thousands of boxes, one
 //! by it meets some hundreds. And its hull as posts, coarsely, for what flies by. Pure.
 use super::bulkhead;
-use super::hatch::{DEEP, MIDDLE, OUT, WITHIN};
+use super::hatch::{MIDDLE, OUT, WITHIN};
 use super::moves::{Moves, place_of};
-use super::room::{BY, FLOOR, STAIR, WELL, floors as storeys, section};
+use super::room::{FLOOR, STAIR, WELL, WIDE, floors as storeys, section};
 use super::shape::{SCALE, placed, told};
 use crate::jumper::hull::Jumper;
 use crate::jumper::mesh::STRIDE;
@@ -134,20 +134,20 @@ fn moved(data: &[f32], place: &Place) -> Vec<f32> {
     }
     to
 }
-/// How wide its rooms are there, half of it, by their floor or the ledge over it, in the unit.
+/// How far out its rooms go there, by their floor or the ledge over it, in the unit.
 fn wide(z: f64) -> f64 {
     let s = section(z);
     s[0][0].max(s[1][0])
 }
-/// How high the floor is there of what one walks in, its rooms, its hatch's way in and the alcove across from that, m; none: it is not in them.
+/// How high the floor is there of what one walks in, its rooms and its hatch's way in, m; none: it is not in them.
 pub fn floor_in([x, z]: [f64; 2]) -> Option<f64> {
     let [u, _, w] = told([x, 0.0, z]);
     let within = |[a, b]: [f64; 2], v: f64| (a..b).contains(&v);
     let room = storeys().into_iter().find(|s| within(s.along, w) && within(s.out, u.abs()) && u.abs() < wide(w)).map(|s| s.high);
-    let high = room.or(((-OUT..DEEP).contains(&u) && (w - MIDDLE).abs() < WITHIN[1][0]).then_some(FLOOR))?;
+    let high = room.or(((-OUT..0.0).contains(&u) && (w - MIDDLE).abs() < WITHIN[1][0]).then_some(FLOOR))?;
     Some(placed([0.0, high, 0.0])[1])
 }
-/// How high the ceiling is over the middle of its rooms there, and how far out they go, m.
+/// How high the ceiling is over the middle of its rooms, so far along the ship, and how far out they go to either side, m.
 pub fn room_at(z: f64) -> [f64; 2] {
     let w = told([0.0, 0.0, z])[2];
     [placed([0.0, section(w)[3][1], 0.0])[1], wide(w) * SCALE]
@@ -157,20 +157,20 @@ fn level([x0, x1]: [f64; 2], [z0, z1]: [f64; 2], y: f64) -> Floor {
     let ([x0, y, z0], [x1, _, z1]) = (placed([x0, y, z0]), placed([x1, y, z1]));
     Floor { x0, x1, z0, z1, top0: y, top1: y }
 }
-/// Its floors that stay: its rooms', each storey in pieces as wide as they are there; the alcove's.
+/// Its floors that stay: its rooms', each storey in pieces as wide as they are there.
 fn floors() -> Vec<Floor> {
-    let sill = [MIDDLE - WITHIN[2][0], MIDDLE + WITHIN[2][0]];
-    let mut all = vec![level([BY - 0.05, DEEP], sill, FLOOR)];
+    let mut all = Vec::new();
     for s in storeys() {
         let [from, to] = s.along;
         let n = ((to - from) / PIECE).ceil().max(1.0) as usize;
         for k in 0..n {
             let at = |k: usize| from + (to - from) * k as f64 / n as f64;
-            let (along, far) = ([at(k), at(k + 1)], s.out[1].min(wide(0.5 * (at(k) + at(k + 1)))));
+            let along = [at(k), at(k + 1)];
+            let out = s.out[1].min(wide(0.5 * (along[0] + along[1])));
             if s.out[0] > 0.0 {
-                all.extend([[-far, -s.out[0]], [s.out[0], far]].map(|x| level(x, along, s.high)));
+                all.extend([[-out, -s.out[0]], [s.out[0], out]].map(|x| level(x, along, s.high)));
             } else {
-                all.push(level([-far, far], along, s.high));
+                all.push(level([-out, out], along, s.high));
             }
         }
     }
@@ -182,7 +182,7 @@ fn drawn_in(hatch: f64) -> f64 {
 }
 /// The floor of its hatch's way in, as far out as its housing is.
 pub fn sill(hatch: f64) -> Floor {
-    let way = level([-OUT, 0.05 - BY], [MIDDLE - WITHIN[2][0], MIDDLE + WITHIN[2][0]], FLOOR);
+    let way = level([-OUT, 0.05 - WIDE], [MIDDLE - WITHIN[2][0], MIDDLE + WITHIN[2][0]], FLOOR);
     Floor { x0: way.x0 + drawn_in(hatch), ..way }
 }
 /// How much lower than its steps a stair is as what one bumps into, m: he who is as wide as a step is long would be stopped by the one after the next.
@@ -228,7 +228,7 @@ fn posts(c: &Cells) -> Vec<([f64; 2], f64, f64)> {
 }
 /// Worked out from its model (one of its two finest levels, that have its rooms).
 pub fn solid_of(j: &Jumper) -> HullSolid {
-    let hatch = |m: Moves| matches!(m, Moves::Frame | Moves::Leaf(_));
+    let hatch = |m: Moves| matches!(m, Moves::Frame | Moves::Sleeve | Moves::Leaf(_));
     let still = |m: Moves| !hatch(m) && !matches!(m, Moves::Door(_));
     let mut data: Vec<f32> = [&j.outside, &j.fore, &j.glass].into_iter().flatten().copied().collect();
     data.extend(j.moved.iter().filter(|m| still(m.what)).flat_map(|m| moved(&m.data, &place_of(m.what, 0.0, 0.0, 0.0))));

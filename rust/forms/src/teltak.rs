@@ -14,6 +14,7 @@ pub mod low;
 pub mod marks;
 pub mod moves;
 pub mod paint;
+mod pod;
 mod pod_room;
 pub mod room;
 pub mod shape;
@@ -60,9 +61,9 @@ struct Making<'a> {
 const PANEL_AFT: f64 = -2.0;
 /// Inboard its lining is kept only by its fore edge, where one sees in under it: aft of that are its rooms. How far aft of a line along that edge, in the unit.
 const EAVES: [f64; 3] = [4.5, 0.9, 0.6];
-/// The plate that shuts what one would see over its nose, in under its brow, into its rooms' walls: how far along the ship; its corners.
+/// The plate that shuts what one would see over its nose, in under its brow, from its rooms' wall out: how far along the ship; its corners, either side alike.
 const BEHIND_AT: f64 = 1.92;
-const BEHIND: [P2; 6] = [[1.6, -0.5], [2.15, -0.5], [2.15, -0.17], [2.0, 0.0], [1.84, 0.2], [1.6, 0.35]];
+const BEHIND: [P2; 7] = [[1.965, -0.5], [2.15, -0.5], [2.15, -0.17], [2.0, 0.0], [1.84, 0.2], [1.6, 0.35], [1.53, 0.35]];
 impl Making<'_> {
     /// A sheet some so long along and down, facing the side `out` is on.
     fn sheet(&self, over: &Over, [along, down]: [f64; 2], out: V3, middle: bool) -> Sheet {
@@ -158,8 +159,6 @@ impl Making<'_> {
         for ((c, to), tone) in shape::framing().into_iter().zip([mul(paint::FRAME, 0.8), paint::FRAME, paint::FRAME, paint::HULL, paint::FRAME]) {
             fit.piece(&c, to, (tone, mat::STONE));
         }
-        // (What closes the way in between its nose and its brow, aft of the canopy.)
-        fit.piece(&BEHIND.map(|[x, y]| placed([x, y, BEHIND_AT])), placed([1.9, 0.0, 9.0]), (paint::DARK, mat::GAP));
         for leg in shape::apron() {
             self.plain(&self.flat(&leg, [1.6, 0.4], [1.0, 0.2, 0.3]), frame, Turned::default());
         }
@@ -307,6 +306,10 @@ pub fn make_teltak(level: Level) -> Jumper {
         moved.extend(moves);
     }
     hatch::pocket(&Fit { to: &solid, level });
+    // (What closes the way in between its nose and its brow, aft of the canopy.)
+    for side in [1.0, -1.0] {
+        Fit { to: &solid, level }.piece(&BEHIND.map(|[x, y]| fit::on(side, [x, y, BEHIND_AT])), fit::on(side, [1.9, 0.0, 9.0]), (paint::DARK, mat::GAP));
+    }
     // (Its keel's two halves go as one.)
     let (halves, mut moved): (Vec<Moved>, Vec<Moved>) = moved.into_iter().partition(|m| m.what == Moves::Keel);
     moved.push(Moved { what: Moves::Keel, data: halves.into_iter().flat_map(|m| m.data).collect() });
@@ -314,6 +317,7 @@ pub fn make_teltak(level: Level) -> Jumper {
     let [outside, fore] = [[solid.data(), hull].concat(), [inside.data(), walls].concat()];
     let glass = glass.data();
     moved.push(Moved { what: Moves::Frame, data: hatch::frame(level) });
+    moved.push(Moved { what: Moves::Sleeve, data: hatch::sleeve(level) });
     moved.extend(hatch::leaves(level).into_iter().enumerate().map(|(k, data)| Moved { what: Moves::Leaf(k), data }));
     moved.extend(bulkhead::leaves(level).into_iter().enumerate().map(|(k, data)| Moved { what: Moves::Door(k), data }));
     // (All it reaches, its wings out or on their way in, its hatch shut or open.)

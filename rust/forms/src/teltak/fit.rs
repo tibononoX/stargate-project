@@ -38,14 +38,18 @@ impl Fit<'_> {
         self.to.poly(&corners, col, stuff, How { size, ..How::facing(n) });
     }
     /// A four-cornered piece that need not be flat: two flat ones, what is drawn on them going on from one to the other, lit as one bent face.
-    pub fn bent(&self, c: [V3; 4], within: V3, (col, stuff): (V3, f64)) {
+    pub fn bent(&self, c: [V3; 4], within: V3, paint: (V3, f64)) {
+        self.going_on(c, within, paint, 0.0);
+    }
+    /// One that goes on from another, so long already, m, by its foot: what is written on them is one writing.
+    pub fn going_on(&self, c: [V3; 4], within: V3, (col, stuff): (V3, f64), from: f64) {
         let along = unit(sub(c[1], c[0]));
         // (How it faces at each of its corners, by its two edges there.)
         let faces = [0, 1, 2, 3].map(|k| facing(&[c[(k + 3) % 4], c[k], c[(k + 1) % 4]], within));
         for t in [[0, 1, 2], [0, 2, 3]] {
             let n = facing(&t.map(|k| c[k]), within);
             let up = cross(n, along);
-            let corners = t.map(|k| Corner { p: c[k], n: faces[k], l: Some([dot(sub(c[k], c[0]), along), dot(sub(c[k], c[0]), up).abs()]), lit: None });
+            let corners = t.map(|k| Corner { p: c[k], n: faces[k], l: Some([from + dot(sub(c[k], c[0]), along), dot(sub(c[k], c[0]), up).abs()]), lit: None });
             self.to.poly(&corners, col, stuff, How::facing(n));
         }
     }

@@ -33,11 +33,11 @@ impl Craft {
             Craft::Teltak => make_teltak(level),
         }
     }
-    /// How far from its foot any of it reaches, m, ramp, pods and weapons out: the jumper some 11 m long, 4.6 m high; the Tel'tak 24 m, 11.7 m.
+    /// How far from its foot any of it reaches, m, ramp, pods and weapons out: the jumper some 11 m long, 4.6 m high; the Tel'tak 26 m, 12.8 m.
     pub fn reach(self) -> f64 {
         match self {
             Craft::Jumper => 12.0,
-            Craft::Teltak => 19.0,
+            Craft::Teltak => 21.0,
         }
     }
 }

@@ -3,7 +3,7 @@
 use super::bulkhead::{AT, DOOR, HALF, OVER};
 use super::fit::{Fit, on};
 use super::paint;
-use super::room::{AFT, FLOOR, HOLD_LEDGE, ledge, middle, section};
+use super::room::{AFT, FLOOR, HOLD_LEDGE, HOLD_WIDE, ledge, middle, section};
 use super::shape::{SCALE, placed};
 use crate::jumper::mesh::{add, cross, mat, mul, sub, unit};
 use crate::jumper::relief::keep_side;
@@ -24,27 +24,27 @@ pub fn hold(f: &Fit) {
         ledge(f, side, [AFT, fore]);
         for (foot, head) in [(-2.08, fore - 0.20), (-3.68, AFT + 0.36)] {
             // (On a block its slanted foot goes into.)
-            let at = on(side, [1.68, FLOOR, foot]);
+            let at = on(side, [1.74, FLOOR, foot]);
             f.block((at, [0.24, 0.32]), (add(at, [0.0, 0.17, 0.0]), [0.22, 0.30]), (paint::GILT, mat::GILT));
-            f.beam([on(side, [1.68, FLOOR + 0.045, foot]), on(side, [1.00, 0.52, head])], [0.34, 0.46], true);
+            f.beam([on(side, [1.74, FLOOR + 0.045, foot]), on(side, [1.00, 0.355, head])], [0.34, 0.46], true);
         }
         for z in [-1.62, -2.46, -3.30, -4.14] {
             f.to.rounded(45.0, || barrel(f, side, z));
         }
         chest(f, on(1.0, [0.56 * side, FLOOR, AFT + 0.22]));
     }
-    for x in [1.62, -1.62] {
+    for x in [1.68, -1.68] {
         chest(f, on(1.0, [x, FLOOR, fore - 0.22]));
     }
     for ([x, z], way) in LAMPS {
         lamp(f, on(1.0, [x, -1.09, z + 0.022 * way]), way);
     }
     // The blocks over the door's wall; those that hang over the aft one's ledge, each row's foot out of the next one's head.
-    blocks(f, (fore, -1.0), &[[OVER + 0.16, 0.34], [0.36, 0.59]], [0.0, 0.0]);
-    blocks(f, (AFT, 1.0), &[[-0.52, -0.17], [-0.15, 0.20], [0.22, 0.58]], [0.118, 0.074]);
-    let y = HOLD_LEDGE;
-    f.leafed([on(1.0, [-2.03, y - 0.103, AFT + 0.044]), on(1.0, [2.03, y - 0.103, AFT + 0.044])], [0.0, 0.103 * SCALE, 0.0], middle(0.0));
-    f.piece(&[[-2.03, AFT], [2.03, AFT], [2.03, AFT + 0.044], [-2.03, AFT + 0.044]].map(|[x, z]| on(1.0, [x, y, z])), middle(0.0).map(|v| v + 9.0), (paint::GILT, mat::GILT));
+    blocks(f, (fore, -1.0), &[[OVER + 0.15, 0.16], [0.18, 0.375]], [0.0, 0.0]);
+    blocks(f, (AFT, 1.0), &[[-0.53, -0.24], [-0.22, 0.07], [0.09, 0.375]], [0.118, 0.074]);
+    let (y, wide) = (HOLD_LEDGE, HOLD_WIDE - 0.02);
+    f.leafed([on(1.0, [-wide, y - 0.103, AFT + 0.044]), on(1.0, [wide, y - 0.103, AFT + 0.044])], [0.0, 0.103 * SCALE, 0.0], middle(0.0));
+    f.piece(&[[-wide, AFT], [wide, AFT], [wide, AFT + 0.044], [-wide, AFT + 0.044]].map(|[x, z]| on(1.0, [x, y, z])), middle(0.0).map(|v| v + 9.0), (paint::GILT, mat::GILT));
     console(f, on(1.0, [-1.02, FLOOR, fore - 0.265]));
 }
 /// A wall lamp: an upright lit tube between two gold clasps.
@@ -141,7 +141,7 @@ fn blocks(f: &Fit, (z, way): (f64, f64), rows: &[P2], [hang, more]: P2) {
     let [_, knee, top, _] = section(AFT);
     // (How far inside of a side wall a place of the wall is.)
     let room = |[x, y]: P2| knee[0] - 0.015 + (top[0] - knee[0]) * (y - knee[1]) / (top[1] - knee[1]) - x.abs();
-    let many = 10;
+    let many = 12;
     let wide = 2.0 * knee[0] / f64::from(many);
     for &[lo, hi] in rows {
         for k in 0..many {
