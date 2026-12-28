@@ -4,6 +4,7 @@
 //! `rivers <threads> <seed> at <lat,lon> <lat,lon>`: the same from one place to another alone, each step told. `… square <lat,lon>`: a finest square's land and rivers.
 //! `… steep <places>`: how much of its mountains' rivers is as steep as each kind of bed asks, and the widest of each kind.
 //! `… across <lat,lon> …`: the land across the river nearest each place, and along it.
+//! `… open`: brooks and rivers of its warm open land, to stand a test or a picture by, and which way each runs.
 //! `… lakes`: the forty lakes most water runs to, and where the greatest river of each comes to it.
 mod steep;
 mod walk;
@@ -282,6 +283,10 @@ fn one_asked(p: &Placed, seed: u32, threads: usize, rest: &[String]) -> Told<boo
         && steep == "steep"
     {
         steep::told(p, seed, threads, many.parse()?, told);
+        return Ok(true);
+    }
+    if rest.first().is_some_and(|r| r == "open") {
+        steep::open_told(p, seed, told);
         return Ok(true);
     }
     if rest.first().is_some_and(|r| r == "lakes") {

@@ -19,6 +19,19 @@ fn lightness(picture: &[u8]) -> Vec<f64> {
     all
 }
 
+/// Its clock put on, a quarter of an hour at a time, till its star stands so high there (the sine, from and to): its hours are its gate's, and gates move.
+/// `frame`: one drawn.
+fn starlit(flown: &mut Flown, high: [f64; 2], frame: &mut dyn FnMut(&mut Flown)) {
+    for _ in 0..100 {
+        frame(flown);
+        if (high[0]..high[1]).contains(&flown.over.light.hour.sun.at[1]) {
+            return;
+        }
+        flown.later(0.25);
+    }
+    panic!("its star never stands from {high:?} high there");
+}
+
 /// From 2 km straight down over a bank on world 3000's warm shelf (1.62 N, 50.77 W, its sea's coldest month some 29 °C), its land before its
 /// air: its floor shows, pale sand a metre or two down, coral and sea grass on it, its edge falling into blue water, where today's sea was one
 /// flat green whatever its depth. Measured on 2026-12-22, from the tenth darkest pixels to the tenth lightest: 36 to 134 of 255 (98 apart);
@@ -57,6 +70,7 @@ fn the_open_sea_gives_back_its_star_and_its_sky() {
     flown.before_air = true;
     flown.look_from_high(true, &card, &scene);
     let level = flown.at.y - 40.0;
+    starlit(&mut flown, [0.45, 0.65], &mut |f| f.frame(&card, &pool, &mut scene, 0.0).map(drop).expect("a frame"));
     flown.settled(&card, &pool, &mut scene).expect("settled");
     let (there, star) = (flown.over.under.here(flown.at.up), flown.over.light.hour.sun.at);
     println!("sea: {}, {:.0} m deep; its star at {star:.2?}", there.sea, there.water);
@@ -84,9 +98,9 @@ fn the_open_sea_gives_back_its_star_and_its_sky() {
 const BANK: [f64; 2] = [-11.74357, -113.87645];
 /// A shelf of world 3000's warm sea, its sand 2.5 m down: found the same way.
 const SHELF: [f64; 2] = [-9.92405, 87.06820];
-/// A warm river of world 3000's, 36 m wide, from its western bank: found anew each time the land moves by `world/examples/waters.rs` (ticket 122: two tests by a river
-/// stood on dry savanna). Eleven in the morning there at 20 by its gate's clock.
-const RIVER: [f64; 2] = [-12.39636, -26.47384];
+/// A warm river of world 3000's, 28 m wide, from some 20 m off its middle: found anew each time the land moves by `world/examples/rivers` (`3 3000 open`; tickets 122
+/// and 201: the tests by a river stood on dry savanna).
+const RIVER: [f64; 2] = [21.737_396, 15.994_215];
 /// Turned to the water: the way the deepest lies, some twenty metres off.
 fn to_the_water(flown: &mut Flown) {
     let r = flown.over.radius();
@@ -96,7 +110,7 @@ fn to_the_water(flown: &mut Flown) {
         flown.over.under.here(way).water
     };
     let yaw = (0..48).map(|k| f64::from(k) * std::f64::consts::TAU / 48.0).max_by(|a, b| deep(*a).total_cmp(&deep(*b))).expect("a way");
-    assert!(deep(yaw) > 0.5, "no river by {RIVER:?}: found anew by world/examples/waters.rs");
+    assert!(deep(yaw) > 0.5, "no river by {RIVER:?}: found anew by world/examples/rivers");
     flown.at.yaw = yaw;
 }
 
@@ -109,6 +123,7 @@ fn a_warm_river_is_no_ice_at_one_s_feet() {
     let from = From { place: [0.0, 0.0, 2.0, -20.0, 20.0], on: Some(RIVER), hour: Some(20.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
     let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
     flown.look_from_high(true, &card, &scene);
+    starlit(&mut flown, [0.6, 1.0], &mut |f| f.frame(&card, &pool, &mut scene, 0.0).map(drop).expect("a frame"));
     flown.settled(&card, &pool, &mut scene).expect("settled");
     to_the_water(&mut flown);
     flown.settled(&card, &pool, &mut scene).expect("settled");
@@ -120,9 +135,9 @@ fn a_warm_river_is_no_ice_at_one_s_feet() {
     assert!((10.0..110.0).contains(&middle), "{middle:.0}");
 }
 
-/// A brook 5 m wide on open savanna, some 2.5 m a second down a slope of 27 m a km, which way it runs there, east and north: `world/examples/rivers` names such (docs/rust-plan/24, RW4).
-const BROOK: [f64; 2] = [-6.565048, -94.256542];
-const RUNS: [f64; 2] = [0.92, -0.39];
+/// A brook 5 m wide on open savanna, some 2.3 m a second down a slope of 22 m a km, which way it runs there, east and north: `world/examples/rivers` names such (`open`) (docs/rust-plan/24, RW4).
+const BROOK: [f64; 2] = [21.82822, 14.77615];
+const RUNS: [f64; 2] = [-0.71, 0.71];
 
 /// What rides on a river's water goes down it (RW4; the owner, 2026-12-26: rivers that run): straight down over it, an eighth of a second apart, the later picture is most like the earlier one moved
 /// some way downstream, and it is partly white. Nothing on its bank moves.
@@ -135,6 +150,7 @@ fn a_brook_s_water_runs_downstream() {
     let from = From { place: [0.0, 0.0, UP, 0.0, 90.0], on: Some(BROOK), hour: Some(19.8), now: Some(1.765e12), clear: true, ..From::default() };
     let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, (SIZE, common::PLAIN), trust).expect("a world");
     flown.look_from_high(true, &card, &scene);
+    starlit(&mut flown, [0.6, 1.0], &mut |f| f.frame(&card, &pool, &mut scene, 0.0).map(drop).expect("a frame"));
     flown.settled(&card, &pool, &mut scene).expect("settled");
     // Which way it runs in the picture, right and up: the view lies by its gate's chart, whose north is not the brook's.
     let (chart, r) = (&flown.over.under.chart, flown.over.radius());
@@ -211,6 +227,7 @@ fn one_walks_into_a_river_and_sees_its_bed() {
     let from = From { place: [0.0, 0.0, 1.7, -20.0, 10.0], on: Some(RIVER), hour: Some(20.0), now: Some(1_797_964_495_000.0), clear: true, ..From::default() };
     let (mut flown, mut scene) = Flown::new(&card, &pool, Which::gate(3000), &from, ([320, 180], common::PLAIN), trust).expect("a world");
     flown.look_from_high(true, &card, &scene);
+    starlit(&mut flown, [0.6, 1.0], &mut |f| f.frame(&card, &pool, &mut scene, 0.0).map(drop).expect("a frame"));
     flown.settled(&card, &pool, &mut scene).expect("settled");
     to_the_water(&mut flown);
     flown.walk();
