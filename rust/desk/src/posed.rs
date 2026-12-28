@@ -53,9 +53,9 @@ impl Flown {
             None => boarding.soon(),
         }
     }
-    /// How far it is flown, for its lamps: 1 in flight mode.
-    pub(crate) fn ship_flown(&self, b: &Body) -> f64 {
-        self.posed.and_then(|p| p.ship).map_or(if b.on && b.flies { 1.0 } else { 0.0 }, |l| l.drive)
+    /// How far it is flown, for its lamps: 1 off the ground.
+    pub(crate) fn ship_flown(&self, boarding: Option<&Boarding>) -> f64 {
+        self.posed.and_then(|p| p.ship).map_or(boarding.map_or(0.0, |g| g.flown), |l| l.drive)
     }
     /// The jumper's level of detail drawn now, once it is drawn.
     pub fn ship_level(&self) -> Option<usize> {
