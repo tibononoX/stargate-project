@@ -18,7 +18,7 @@ use crate::map::ways::V3;
 use crate::other_world::Body;
 use crate::patch::trees::tile_at;
 use crate::patch::{Globe, turned};
-use crate::tiles::{Lists, TileKey};
+use crate::tiles::TileKey;
 use crate::tiles::finest::Underfoot;
 use crate::tiles::sights::{Sight, sights};
 
@@ -44,7 +44,6 @@ const OPENS: f64 = 2.5;
 /// The finest level's land, and its world as if its gate stood where one is tried: the relief every gate has round it, laid on that place's own spurs, gullies and
 /// crests.
 pub(super) struct Trodden<'a> {
-    crew: Crew<'a>,
     under: Underfoot<'a>,
     world: Placed,
     ground: Ground,
@@ -63,7 +62,7 @@ impl<'a> Trodden<'a> {
     pub fn drawn(mapped: &'a Arc<Mapped>, places: &Places<'_>, turns: bool, crew: Crew<'a>) -> Placed {
         let (m, under) = (&**mapped, Underfoot::new(&mapped.plan, &mapped.map, &mapped.planes, mapped.facts.ranges));
         let world = Placed::standing(mapped.clone(), m.stated(places, UP, 0.0));
-        let mut t = Trodden { crew, under, world, ground: Ground::new(m.map.size), around: Vec::new() };
+        let mut t = Trodden { under, world, ground: Ground::new(m.map.size), around: Vec::new() };
         let (cold, seed) = (|d: V3| off_fires(&m.map.fires, d, m.map.radius_km * 1000.0), m.facts.seed);
         let turns = turns && m.facts.ranges && m.facts.which.body == Body::Gate;
         let held = if turns { t.held(places, seed, &cold) } else { None };
@@ -121,7 +120,6 @@ impl<'a> Trodden<'a> {
         let mut all: Vec<Hollow> = Vec::new();
         for (key, tile) in keys.into_iter().zip(&made) {
             all.extend(hollows(key, tile, radius_km));
-            self.under.keep(key, tile);
         }
         all.sort_by(|a, b| b.shows.total_cmp(&a.shows));
         all
@@ -211,11 +209,8 @@ impl Finest for Trodden<'_> {
         }
         p.globe = Globe::new(&p.mapped.map, turned(d, facing), 0.0, p.mapped.carved());
         p.lattice.reads(tile_at(p.lattice, d).0, &mut self.around);
-        // (Those not made yet, all at once.)
-        let left: Vec<TileKey> = self.around.iter().copied().filter(|k| under.kept(*k).is_none()).collect();
-        let made = self.crew.few(left.len(), |k| Some(p.mapped.square(left[k], &mut Lists::default())));
-        for (key, tile) in left.into_iter().zip(made) {
-            tile.into_iter().for_each(|t| under.take(key, t));
+        for key in &self.around {
+            under.tile(*key);
         }
         self.ground.moved();
         // (All its rings are on its own tile's ground: a tile is read some way past its edges.)

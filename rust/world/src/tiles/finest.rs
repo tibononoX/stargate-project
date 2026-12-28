@@ -97,13 +97,7 @@ impl<'a> Underfoot<'a> {
     /// One made elsewhere, kept with them.
     pub(crate) fn keep(&mut self, key: TileKey, tile: &TileNumbers) {
         if self.kept(key).is_none() {
-            self.take(key, tile.clone());
-        }
-    }
-    /// One made elsewhere, given to them.
-    pub(crate) fn take(&mut self, key: TileKey, tile: TileNumbers) {
-        if self.kept(key).is_none() {
-            self.kept.push((key, tile));
+            self.kept.push((key, tile.clone()));
         }
     }
     /// A tile, made if it is not: where it is kept.
