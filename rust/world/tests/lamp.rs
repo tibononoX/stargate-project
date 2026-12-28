@@ -268,6 +268,7 @@ fn by_a_window_the_eye_is_used_to_the_day() {
     let pool = Pool::for_this_computer();
     let (mut worlds, mut over, at, v, noon) = at_the_gate(&pool, 13.0);
     let mut m = Moment::default();
+    over.back.read = Some(world::sky::eye::Read { sky: 0.3, below: 0.3 });
     let mut opened = |share: f64, opens: f64, lux: f64| {
         over.light.room = Some(Room { share, opens, lux, day: 0.0, lighting: false });
         for _ in 0..300 {

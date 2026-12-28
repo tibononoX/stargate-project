@@ -43,7 +43,7 @@ fn its_lamps_are_dimmed_by_the_dark_outside() {
 #[test]
 fn the_eye_is_used_to_the_day_outside_at_its_windshield() {
     use forms::jumper::cabin::{bulkhead_at, floor};
-    use sim::aboard::Parked;
+    use forms::jumper::told::Parked;
     use sim::aboard::lamps::{CABIN, cabin_for};
     let p = Parked { at: [0.0; 3], turn: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] };
     let seat = [-0.5, floor() + 1.2, bulkhead_at() + 0.8];
