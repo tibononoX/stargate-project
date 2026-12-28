@@ -13,6 +13,8 @@ var<private> sunMapped_: f32 = 0.0;
 // smooth out (draw/shaders/pass/smooth.wgsl). Each place is held to the plane it is asked for (`landOpen` the same), or a wide edge on a slope would shade itself.
 // The pixel that asks, told by what draws it before it asks `openAt`.
 var<private> grainAt_: vec2f = vec2f(0.0);
+// How many of the eight places it asks, 8 or 4: a blade of grass, too thin to show an edge's own, asks four (a savanna's field cost a millisecond more with eight).
+var<private> softLooks_: i32 = 8;
 const SOFT_: array<vec2f, 8> = array<vec2f, 8>(vec2f(0.25, 0.0), vec2f(-0.319290, 0.292496), vec2f(0.048872, -0.556877), vec2f(0.402444, 0.524918), vec2f(-0.738535, -0.130636), vec2f(0.699605, -0.445031), vec2f(-0.234004, 0.870484), vec2f(-0.446271, -0.859268));
 // The least a shadow's edge is, half of it, in the picture's points; the most, m, as it truly widens till near that and hardly past it: as wide as a true sun has it, a wood's
 // spots of light, from gaps some decimetres wide 30 m up, melted away.
@@ -33,7 +35,8 @@ fn softShade_(q: vec3f, n: vec3f) -> f32 {
   let its: vec2f = q.xy * points;
   var far: f32 = 0.0;
   var many: f32 = 0.0;
-  for (var i: i32 = 0; i < 8; i++) {
+  let next: i32 = 8 / softLooks_;
+  for (var i: i32 = 0; i < 8; i += next) {
     let o: vec2f = most * vec2f(SOFT_[i].x * by.x - SOFT_[i].y * by.y, SOFT_[i].x * by.y + SOFT_[i].y * by.x);
     let deep: f32 = q.z + dot(falls, o) - fetch_u_sunMap(vec2i(its + o));
     if (deep > 0.00012 + abs(falls.x) + abs(falls.y)) {
@@ -44,14 +47,18 @@ fn softShade_(q: vec3f, n: vec3f) -> f32 {
   if (many < 0.5) {
     return 1.0;
   }
+  // (In the shade all over a round wider than its edge can be: nothing more to ask.)
+  if (many > f32(softLooks_) - 0.5) {
+    return 0.0;
+  }
   let true_: f32 = widens * far / many;
   let wide: f32 = max(true_ / sqrt(1.0 + (true_ / most) * (true_ / most)), SOFT_LEAST_);
   var sum: f32 = 0.0;
-  for (var i: i32 = 0; i < 8; i++) {
+  for (var i: i32 = 0; i < 8; i += next) {
     let o: vec2f = wide * vec2f(SOFT_[i].x * by.x - SOFT_[i].y * by.y, SOFT_[i].x * by.y + SOFT_[i].y * by.x);
-    sum += 0.125 * shade_u_sunMap(vec3f((its + o) / points, q.z + dot(falls, o) - 0.00012));
+    sum += shade_u_sunMap(vec3f((its + o) / points, q.z + dot(falls, o) - 0.00012));
   }
-  return sum;
+  return sum / f32(softLooks_);
 }
 
 // Past them the land alone asks the wide picture, of what stands on it out to 800 m: `gone`, how far what is nearer holds the place (`sunMapped_`) or its trees' shade is painted

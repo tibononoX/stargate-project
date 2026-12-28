@@ -18,9 +18,22 @@ What was right stays: the light's and the shade's colours (the sky's own light),
 
 | Step | What | State |
 |---|---|---|
-| S1 | **Edges as soft as the light is wide and what casts it is far** (`softShade_`, `world/rules/falls/shade.wgsl`): crisp at a foot, two decimetres wide under a crown 20 m up. The light's true width, each world's own sun, moon or giant (`LandLight::wide`) | Built 2026-12-28 |
-| S2 | **A third picture, 800 m round** (`WIDE`, `world/src/moment/suns.rs`), the second layer of the far one's: the same trees and things, drawn again every 50 m or as the sun has turned four times as far as for the near one, at a beat none of the others is | Being built |
-| S3 | Its cost timed, before and after; handed over | To do |
+| S1 | **Edges as soft as the light is wide and what casts it is far** (`softShade_`, `world/rules/falls/shade.wgsl`): crisp at a foot, softer the higher what casts it, up to some 12 cm across, no more: at the sun's true width (two decimetres under a crown 20 m up) the jungle lost its spots of light. The light's true width, each world's own sun, moon or giant (`LandLight::wide`) | Built 2026-12-28 |
+| S2 | **A third picture, 800 m round** (`WIDE`, `world/src/moment/suns.rs`), the second layer of the far one's: the same trees and things, drawn again every 50 m or as the sun has turned four times as far as for the near one, at a beat none of the others is. The land alone reads it (`wideOpen_`), in the open: a wood's floor and its crowns from afar have their shade painted already. At first everything read it, and that painted shade gave way to it: from 120 m over a jungle, a band of the middle distance came out up to 25 % lighter. Now that ground is 0.7 % darker than it was, 1.5 % at the most in any band of it | Built 2026-12-28 |
+| S3 | Walked through in an open copy, its cost timed, before and after; handed over | Done 2026-12-28 |
+
+## What it costs
+
+The card's time for the land and all on it, 1920 x 1080, two rounds each way alone on the machine, 2026-12-28:
+
+| Where | Before | After |
+|---|---|---|
+| Savanna (500), in its grass | 5.8 ms | 6.2 |
+| Snow (98), on foot | 6.45 | 6.6 |
+| Jungle (3000), on foot | 7.9 | 8.2 |
+| Each from the air | | at most 0.1 more |
+
+The grass asks four places, not eight: with eight that savanna was at 6.9. The wide picture takes some 4 ms at the one beat it is drawn, every 50 m of way, at one none of the sun's others is drawn at (after twenty such missed, all the same).
 
 ## What must hold
 
