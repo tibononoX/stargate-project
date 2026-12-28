@@ -105,9 +105,25 @@ impl<'a> Underfoot<'a> {
     /// These tiles, those made that are not: once for all who read them (`near`), side by side.
     pub fn all(&mut self, keys: &[TileKey]) {
         let not: Vec<TileKey> = keys.iter().copied().filter(|k| self.kept(*k).is_none()).collect();
-        let (plan, map, planes, held) = (self.plan, self.map, self.planes, self.held);
-        let made = self.crew.few(not.len(), |k| planes.near.square(not[k], |out| make(plan, map, planes, not[k], &mut Lists::default(), out, held)));
+        let made = self.crew.few(not.len(), |k| self.made(not[k]));
         self.kept.extend(not.iter().copied().zip(made));
+    }
+    /// The tiles these places are in made ready side by side, for whoever may ask for them next one after another; none of them is kept here for it: what is kept
+    /// tells where a gate is looked for (`has`). Nothing with no threads to share it with: some may never be asked for.
+    pub(crate) fn ahead(&self, places: impl Iterator<Item = V3>) {
+        if self.crew.0.is_none() {
+            return;
+        }
+        let mut keys: Vec<TileKey> = Vec::with_capacity(8);
+        for key in places.map(|d| self.square(d)).filter(|key| self.kept(*key).is_none()) {
+            if !keys.contains(&key) {
+                keys.push(key);
+            }
+        }
+        self.crew.few(keys.len(), |k| self.made(keys[k]));
+    }
+    fn made(&self, key: TileKey) -> Arc<TileNumbers> {
+        self.planes.near.square(key, |out| make(self.plan, self.map, self.planes, key, &mut Lists::default(), out, self.held))
     }
     /// A tile, made if it is not: where it is kept.
     fn tile(&mut self, key: TileKey) -> usize {

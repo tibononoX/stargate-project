@@ -124,6 +124,10 @@ impl<'a> Trodden<'a> {
         all.sort_by(|a, b| b.shows.total_cmp(&a.shows));
         all
     }
+    /// The finest squares of these places made ready for when they are gone to.
+    pub(super) fn ahead(&self, places: impl Iterator<Item = V3>) {
+        self.under.ahead(places);
+    }
     pub(super) fn world(&self) -> &Placed {
         &self.world
     }
