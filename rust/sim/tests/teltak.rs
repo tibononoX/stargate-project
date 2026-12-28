@@ -126,11 +126,20 @@ fn one_walks_in_by_its_hatch() {
     assert!((w.own()[1] - FLOOR - DECK).abs() < 0.03, "up its stair: {:?}", w.own());
     let seen = room_seen(&w.doors, &w.stands, 1.0, [w.m.x, w.m.y + 1.7, w.m.z]);
     assert!(seen.is_some_and(|r| r.share > 0.99), "its lamps' light in its cockpit: {seen:?}");
-    // (On between its seats, he may take the pilot's, on the right, and the other.)
-    assert!(w.to([0.0, 7.6], 4.0), "behind its seats, stopped at {:?}", w.own());
+    // (The console behind the seats stops him; over it, and from either end of it, he may take the pilot's, on the right, and the other's. Each stood up from, he is by that end, free to go.)
+    assert!(!w.to([0.0, 7.6], 3.0) && w.own()[2] > 6.5, "at the console, stopped at {:?}", w.own());
     let seats = Craft::Teltak.seats();
+    let back = |k: usize| [seats[k].hips[0], seats[k].hips[1] + 0.3, seats[k].hips[2] - 0.4];
+    assert_eq!((w.uses(back(0)), w.uses(back(1))), (Some(ShipPart::Place(0)), Some(ShipPart::Place(1))));
+    for k in [0, 1] {
+        let [x, y, z] = w.stands.out(seats[k].up);
+        w.m = Mover::standing([x, y, z], 0.0);
+        w.waits(0.5);
+        assert!((w.own()[0] - seats[k].up[0]).hypot(w.own()[2] - seats[k].up[2]) < 0.05, "stood up from seat {k}, pushed to {:?}", w.own());
+        assert_eq!(w.uses(back(k)), Some(ShipPart::Place(k)));
+        assert!(w.to([0.0, 6.4], 3.0), "from seat {k}, stopped at {:?}", w.own());
+    }
     assert!(seats[0].name.contains("the pilot") && seats[0].hips[0] < 0.0, "its pilot to starboard");
-    assert_eq!((w.uses(seats[0].hips), w.uses(seats[1].hips)), (Some(ShipPart::Place(0)), Some(ShipPart::Place(1))));
     // (Beside the stair the deck's front stops him; from its edge he does not fall through it.)
     assert!(w.to([0.0, 3.0], 8.0) && w.to([1.4, 3.3], 3.0) && !w.to([1.4, 4.9], 2.0), "under the deck: {:?}", w.own());
     assert!((w.own()[1] - FLOOR).abs() < 0.03, "on the pod room's floor: {:?}", w.own());

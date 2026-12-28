@@ -102,7 +102,7 @@ fn one(h: &mut Hand<'_>, s: &State, i: usize, [x0, y0, x1, _]: Box, n: &Near<'_>
         h.sigil([x, y], r.kind, ink(if by > 0.5 { IVORY } else { CORAL }), 0.82, 1.0);
         let end = x1 - 22.0;
         let mut said = Words::default();
-        let mut told = |c: [f32; 3], w: &Words, h: &mut Hand<'_>| h.word([end, y + 4.5], w.as_str(), &Say::of(12.0, ink(c)).op(mix(0.8, 1.0, by)).to(Align::End));
+        let told = |c: [f32; 3], w: &Words, h: &mut Hand<'_>| h.word([end, y + 4.5], w.as_str(), &Say::of(12.0, ink(c)).op(mix(0.8, 1.0, by)).to(Align::End));
         let wide = if let Of::Option(k) = r.of {
             let _ = said.write_str(options::ALL[k].of[usize::from(s.set[k])]);
             told(GOLD, &said, h)

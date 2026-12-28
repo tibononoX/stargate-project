@@ -33,18 +33,20 @@ fn it_stands_rises_and_lands() {
         let ground = |_: f64, z: f64| lean * z;
         let world = World::plain(9.81, &ground);
         let by = Body::by_gate(Craft::Teltak, &mut |x, z| ground(x, z));
+        // (Its feet are wider apart one way than the other: it leans up to a third more than the slope does.)
+        let most = 1.0 + 80.0 * lean;
         // (On a slope, on the highest ground under it: that is up to 0.6 m past its last foot.)
         assert!(by.height_over(&ground).abs() < 0.01 + 0.6 * lean, "its foot by the gate: {}", by.height_over(&ground));
         let b = beats(Body { asleep: false, ..by }, Ask::default(), &world, 1200);
         println!("on {lean}: leaning {:.2} degrees, gone {:.3} m", leans(&b), (b.at[0] - by.at[0]).hypot(b.at[2] - by.at[2]));
-        assert!(leans(&b) < 1.0 + 60.0 * lean && b.touching && (b.at[0] - by.at[0]).hypot(b.at[2] - by.at[2]) < 0.5);
+        assert!(leans(&b) < most && b.touching && (b.at[0] - by.at[0]).hypot(b.at[2] - by.at[2]) < 0.5);
         let up = beats(b.running(true), Ask { lift: 1.0, ..Ask::default() }, &world, 960);
         println!("  risen {:.1} m, leaning {:.2}", up.height_over(&ground), leans(&up));
         // (It rises as it stood, leaning as its slope does: what levels it is the pilot's hands off, `drive::level_at`.)
-        assert!(up.height_over(&ground) > 5.0 && leans(&up) < 1.0 + 60.0 * lean);
+        assert!(up.height_over(&ground) > 5.0 && leans(&up) < most);
         let down = beats(up, Ask { lift: -1.0, ..Ask::default() }, &world, 4800);
         let off = beats(down.running(false), Ask::default(), &world, 600);
-        assert!(off.touching && along(off.v) < 0.05 && leans(&off) < 1.0 + 60.0 * lean, "{lean}: {} up, {} m/s, {} degrees", off.height_over(&ground), along(off.v), leans(&off));
+        assert!(off.touching && along(off.v) < 0.05 && leans(&off) < most, "{lean}: {} up, {} m/s, {} degrees", off.height_over(&ground), along(off.v), leans(&off));
     }
 }
 /// The same speeds as the jumper's in the end, come to later; half its turning; its path trails longer; its drift undone later.

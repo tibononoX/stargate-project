@@ -3,7 +3,7 @@
 use core::fmt::Write;
 
 use super::super::hand::{Hand, Icon, Kind, Look, P2, Say, mix};
-use super::super::plates::{ALARM, BLACK, CORAL, CREAM, GOLD, IVORY, PINK, Plate, RED, WINE};
+use super::super::plates::{ALARM, BLACK, CORAL, CREAM, GOLD, IVORY, PINK, RED, WINE};
 use super::super::ring::Wrong;
 use super::Screen;
 use crate::hud_edge::{Flight, Mode, says};

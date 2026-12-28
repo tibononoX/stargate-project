@@ -36,10 +36,12 @@ fn a_jumper_flown_through_the_gate_stands_beside_the_one_there() {
     // (Before the gate, its nose to it, its hull's middle at the ring's, hovering.)
     let centre = f.gated.as_ref().unwrap().middle();
     let b = &mut f.ship.as_mut().unwrap().flying.ship;
-    (b.q, b.at, b.v, b.asleep, b.touching) = (round_up(core::f64::consts::PI), [0.0, 0.0, 25.0], [0.0; 3], false, false);
+    (b.q, b.at, b.v) = (round_up(core::f64::consts::PI), [0.0, 0.0, 25.0], [0.0; 3]);
+    // (Its engine up already: it would fall before it holds it.)
+    (b.asleep, b.touching, b.drive) = (false, false, 1.0);
     b.at[1] = centre - sim::flown_through::middle(b)[1];
     let (mut beats, mut went) = (0, None);
-    while f.trip.gone == 0 && beats < 20_000 {
+    while f.trip.gone == 0 && (f.trip.going() || beats < 3000) && beats < 40_000 {
         f.step(&Asked { fly: [0.4, 0.0, 0.0, 0.0, 0.0, 0.0], ..sat });
         f.frame(&card, &pool, &mut scene, 1.0 / 60.0).expect("a frame");
         if f.trip.going() && went.is_none() {

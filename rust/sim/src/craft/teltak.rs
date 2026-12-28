@@ -113,9 +113,10 @@ fn seat(name: &'static str, side: f64) -> Place {
         way: [0.0, 1.0],
         feet: 0.4,
         arms: Arms::Desk,
-        spot: Spot { lo: [x - 0.36, fl, z - 0.42], hi: [x + 0.36, fl + 1.35, z + 0.5] },
-        // (Behind it, in the middle, where its stair comes up.)
-        up: placed([0.0, UP, SEAT[1] - 1.15]),
+        // (Its back with it: taken from behind the console, which nobody gets round.)
+        spot: Spot { lo: [x - 0.36, fl, z - 0.72], hi: [x + 0.36, fl + 1.35, z + 0.5] },
+        // (Behind it, by the console's end on its side.)
+        up: placed([side * 0.66, UP, 4.12]),
         floor: fl,
     }
 }
