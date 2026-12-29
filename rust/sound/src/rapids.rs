@@ -29,7 +29,7 @@ impl Run {
 /// How white, and carrying how much, it was measured; how much louder than a brook over its stones it comes out by itself there, dB (`tests/flowing.rs` prints it).
 pub const WHITES: [f32; 6] = [0.0, 0.2, BROOK, 0.55, 0.75, 1.0];
 pub const CARRIES: [f32; 3] = [0.15, 0.5, 0.9];
-const OVER: [[f32; 6]; 3] = [[-4.5, -1.7, 0.0, 4.1, 10.1, 12.6], [-5.8, -1.2, 0.0, 5.8, 12.5, 15.9], [-10.2, -2.9, 0.0, 9.2, 16.8, 21.1]];
+const OVER: [[f32; 6]; 3] = [[-4.1, -1.1, 0.0, 3.6, 9.6, 13.6], [-4.7, -1.6, 0.0, 3.6, 9.3, 14.0], [-7.9, -2.5, 0.0, 4.0, 10.3, 15.2]];
 fn over(white: f32, carries: f32) -> f32 {
     // (Which two of a list a number lies between, and how far on from the first.)
     let between = |all: &[f32], x: f32| {
@@ -51,17 +51,20 @@ pub struct Goes {
     pub low: f32,
     pub lasts: f32,
     pub held: f32,
+    /// How much of it is foam, 0 to 1: its drops, great and small, each heard by itself over the rush.
+    pub foam: f32,
 }
 pub fn goes(white: f32, carries: f32) -> Goes {
-    // (Under a brook's it stills; over it, the foam drowns the babble.)
-    let (still, foam) = (1.0 - smooth(0.0, BROOK, white), smooth(BROOK, 1.0, white));
+    // (Under a brook's it stills; over it, the foam drowns the babble; a fall is deeper than any rapid.)
+    let (still, foam, falls) = (1.0 - smooth(0.0, BROOK, white), smooth(BROOK, 1.0, white), smooth(0.9, 1.0, white));
     Goes {
         babble: (1.0 - 0.6 * still) * (1.0 - 0.85 * foam),
         splashes: (1.0 - 0.85 * still) * (1.0 + foam),
-        rush: (1.0 - 0.5 * still) * (1.0 + 20.0 * foam),
-        hiss: 0.08 * foam,
-        low: 1.0 - 0.7 * foam,
-        lasts: 1.0 + 1.5 * foam,
+        rush: (1.0 - 0.5 * still) * (1.0 + (4.0 + 2.0 * falls) * foam),
+        hiss: 0.05 * foam,
+        low: (1.0 - 0.2 * foam) * (1.0 - 0.45 * falls),
+        lasts: 1.0 - 0.3 * foam,
         held: crate::dsp::gain(-over(white, carries)),
+        foam,
     }
 }

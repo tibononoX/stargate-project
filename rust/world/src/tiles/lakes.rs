@@ -202,52 +202,81 @@ impl Lakes {
 /// So many cells off the land it holds a river still counts as by it: the near land reads a river's bed over nine cells, and what a lake had raised of it there (`Lake::on`) lifted a river that ran by
 /// one 113 m over it, by 12 m and down again.
 const BY_IT: f64 = 2.2;
-/// The lowest line of the rivers that run through the land it holds or by it, m, each as the eight places asked last know it, so far from its middle (m): where it runs nearest to them.
-fn lines_by(s: &mut State<'_>, l: &Lake, far: impl Fn(usize) -> f64) -> f64 {
-    let reach = SHORE * l.r + holds_of(l.r, l.fine) + BY_IT * l.fine;
-    let mut least = f64::INFINITY;
+/// Half as wide as so many of the finest cells, a lake is looked over whole for the rivers through it, a place each so many: a place knows its three nearest alone, and a great river ran under a lake
+/// 210 m over it, hidden by streams from the few places asked (ticket 211).
+const WHOLE: f64 = 2.0;
+const LOOKS: f64 = 3.0;
+/// The lowest line of the rivers within so far of its middle, m, but one's, and half as wide as the widest, m.
+fn lowest_in(s: &mut State<'_>, l: &Lake, (reach, but): (f64, u16), radius: f64) -> (f64, f64) {
+    let step = LOOKS * l.fine;
+    let (mut least, mut most) = (f64::INFINITY, 0.0f64);
+    for ring in 1..=(reach / step).ceil() as usize {
+        let far = (ring as f64 * step).min(reach);
+        let n = 8 * (TAU * far / step / 8.0).ceil() as usize;
+        for eight in (0..n).step_by(8) {
+            s.groundAt(M8::all(true), l.places(|k| (far, (eight + k) as f64 * TAU / n as f64), radius));
+            let (line, wide) = lines_by(s, l, (reach, but), |_| far);
+            (least, most) = (least.min(line), most.max(wide));
+        }
+    }
+    (least, most)
+}
+/// The same of those the eight places asked last know, so far from its middle (m): each where it runs nearest to them.
+fn lines_by(s: &mut State<'_>, l: &Lake, (reach, but): (f64, u16), far: impl Fn(usize) -> f64) -> (f64, f64) {
+    let (mut least, mut most) = (f64::INFINITY, 0.0f64);
     for (at, whose) in s.nearest_.map(|n| (n.x, n.y.array())) {
         if whose == [0; 8] {
             continue;
         }
         let way = s.nearWay_;
         let told = s.riverKept(M8::all(true), at, way, l.fine as f32, F8::all(0.0));
-        let (off, line) = (told.x.array(), told.z.array());
-        for k in (0..8).filter(|k| whose[*k] != 0 && f64::from(off[*k].abs()) + far(*k) < reach) {
+        let [off, wide, line] = [told.x, told.y, told.z].map(F8::array);
+        for k in (0..8).filter(|k| whose[*k] != 0 && whose[*k] as u16 != but && f64::from(off[*k].abs()) + far(*k) < reach) {
             least = least.min(f64::from((line[k] / 64.0).floor()) / 8.0 - 12_000.0);
+            most = most.max(f64::from((wide[k] / 128.0).floor()) / 10.0);
         }
     }
-    least
+    (least, most)
 }
 /// The height of its water by the ground its rule tells there: a quarter up of what lies within its shore, never over a river that runs by (rust-plan/24, RW1: it was dammed up to it, by
 /// 195 m in a gorge). None: it lies too steep, or by a sea or a lake.
 fn level_of(s: &mut State<'_>, l: &Lake, radius: f64) -> Option<f64> {
-    let side = unit(cross(l.at, if l.at[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }));
-    let up = cross(l.at, side);
     let (mut high, mut line) = ([0.0f64; 24], f64::INFINITY);
+    let reach = SHORE * l.r + holds_of(l.r, l.fine) + BY_IT * l.fine;
     // (Its middle and seven half way to its shore, eight by its shore, eight where it holds its land no more.)
     for (ring, far) in [0.55, 1.05, SHORE + HOLDS].into_iter().enumerate() {
-        let way = Way::<f32>::lanes(|k| {
-            let far = if ring == 0 && k == 0 { 0.0 } else { far * l.r / radius };
-            let (sin, cos) = sin_cos((k as f64 + 0.5 * ring as f64) * TAU / 8.0);
-            let d = unit(core::array::from_fn(|c| l.at[c] + far * (cos * side[c] + sin * up[c])));
-            Way::new(d[0] as f32, d[1] as f32, d[2] as f32)
-        });
-        s.groundAt(M8::all(true), way);
+        let far = |k: usize| if ring == 0 && k == 0 { 0.0 } else { far * l.r };
+        s.groundAt(M8::all(true), l.places(|k| (far(k), (k as f64 + 0.5 * ring as f64) * TAU / 8.0), radius));
         let (h, still) = (s.g_h.array(), s.g_lake.x.array());
         if s.g_sea.any() || (0..8).any(|k| h[k] <= 2.0 || still[k] > 0.0) {
             return None;
         }
         (0..8).for_each(|k| high[8 * ring + k] = f64::from(h[k]));
-        line = line.min(lines_by(s, l, |k| if ring == 0 && k == 0 { 0.0 } else { far * l.r }));
+        line = line.min(lines_by(s, l, (reach, 0), far).0);
     }
     let (within, round) = high.split_at_mut(16);
     within.sort_unstable_by(f64::total_cmp);
     let level = (within[4] + 0.5).min(line).floor();
     let wide = |of: f64| of * l.r + 10.0;
-    (within[15] - level < wide(STEEP) && round.iter().all(|h| (h - level).abs() < wide(APART))).then_some(level)
+    let lies = |level: f64| within[15] - level < wide(STEEP) && round.iter().all(|h| (h - level).abs() < wide(APART));
+    if !lies(level) {
+        return None;
+    }
+    let level = if l.r > WHOLE * l.fine { level.min(lowest_in(s, l, (reach, 0), radius).0).floor() } else { level };
+    lies(level).then_some(level)
 }
 impl Lake {
+    /// Eight places round its middle: how far off, m, and which way each.
+    fn places(&self, of: impl Fn(usize) -> (f64, f64), radius: f64) -> Way<F8> {
+        let side = unit(cross(self.at, if self.at[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }));
+        let up = cross(self.at, side);
+        Way::<f32>::lanes(|k| {
+            let (far, turn) = of(k);
+            let (sin, cos) = sin_cos(turn);
+            let d = unit(core::array::from_fn(|c| self.at[c] + far / radius * (cos * side[c] + sin * up[c])));
+            Way::new(d[0] as f32, d[1] as f32, d[2] as f32)
+        })
+    }
     /// Laid on a cell: which of the square's heights, its way, how far from its middle, m.
     fn on(&self, k: usize, d: V3, off: f64, radius: f64, last: &mut [f32], out: &mut TileNumbers) {
         let noise = |wide: f64, n: i32| noise3(d[0] * radius / wide, d[1] * radius / wide, d[2] * radius / wide, n + self.scale as i32);

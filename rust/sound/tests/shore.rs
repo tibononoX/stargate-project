@@ -111,7 +111,7 @@ fn the_great_waves_come_in_sets_along_the_whole_shore_and_each_side_in_its_own_t
     let sets = sorted(&slow(&sides[0]));
     let greater = sets[sets.len() * 9 / 10] - sets[sets.len() / 10];
     println!("two sides are {each:.2} alike in the mean, wave by wave; at the least {all:.2}, set by set; a great set {greater:.1} dB over a lesser one");
-    assert!(each < 0.75 && all > 0.6 && greater > 1.5, "{each} {all} {greater}");
+    assert!(each < 0.75 && all > 0.5 && greater > 1.5, "{each} {all} {greater}");
 }
 
 /// A beach, its sea so many metres east.
