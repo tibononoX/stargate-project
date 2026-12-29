@@ -273,11 +273,11 @@ impl WeatherMap {
             let (picture, grounds, was) = &mut self.ground;
             *was = Some(day);
             grounds.turned(table, weather.tracks.clock.season_at(hour as f64));
-            let four = |g: &Ground, k: usize| [g.on(), g.skies, g.falls][k];
-            let cells: Vec<[f32; 4]> = (0..3).flat_map(|k| grounds.of.iter().map(move |g| four(g, k))).collect();
+            let four = |g: &Ground, k: usize| [g.on(), g.skies, g.falls, g.place][k];
+            let cells: Vec<[f32; 4]> = (0..4).flat_map(|k| grounds.of.iter().map(move |g| four(g, k))).collect();
             let side = table.size as u32;
             let layout = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * side), rows_per_image: Some(side) };
-            queue.write_texture(picture.as_image_copy(), bytemuck::cast_slice(&cells), layout, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 18 });
+            queue.write_texture(picture.as_image_copy(), bytemuck::cast_slice(&cells), layout, wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 24 });
         }
     }
     /// Its windows round the eye, moved once it is far from their middles.
@@ -402,7 +402,7 @@ fn smooth(device: &wgpu::Device) -> wgpu::Sampler {
 fn ground_of(device: &wgpu::Device, side: u32) -> wgpu::Texture {
     device.create_texture(&wgpu::TextureDescriptor {
         label: Some("u_weatherLand"),
-        size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 18 },
+        size: wgpu::Extent3d { width: side, height: side, depth_or_array_layers: 24 },
         mip_level_count: 1,
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
