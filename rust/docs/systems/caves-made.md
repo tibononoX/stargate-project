@@ -28,9 +28,9 @@ Then its walls in the land, their paint, the light that comes in by its mouth, a
 - `desk/src/caved.rs`
 - `desk/src/caved/met.rs`
 
-**Door**: `caves::sheets`: `Line` (`place`, `beside`, `long`), `Sheets` (`floor`, `roof`, `room`), `Block`, `STEP`; `caves::tube`: `Tube` (`new`, `high_of`, `at`, `line`, `blocks`), `Mouth` (`Hillside`, `Fallen`, `ramp`); `world::caves`: `Cell` (`of`, `way`), `cells_round`, `lava_ran`, `cave_of`, `Site` (`chart`, `high`, `tube`, `open`), `OVER`, `FROM_GATE`; `caves::mesh::Mesh`; `Site::walled` (`Walled`, `Opening`, `Rubble`); `Placed::cave`, `caves::bare::Bare`; `draw::caves` (`Walls`, `Corner`, `Told`; `Scene::caves_put`, `cave_walls`, `caves_told`)
+**Door**: `caves::sheets`: `Line` (`place`, `beside`, `long`), `Sheets` (`floor`, `roof`, `room`), `Block`, `STEP`; `caves::tube`: `Tube` (`new`, `high_of`, `at`, `line`, `blocks`), `Mouth` (`Hillside`, `Fallen`, `ramp`); `world::caves`: `Cell` (`of`, `way`), `cells_round`, `lava_ran`, `cave_of`, `Site` (`chart`, `high`, `tube`, `open`), `OVER`, `FROM_GATE`; `caves::mesh::Mesh`; `Site::walled` (`Walled`, with how light it is along its floor, `day`; `Opening`, `lets`: the sun through it; `Rubble`); `Placed::cave`, `caves::bare::Bare`; `draw::caves` (`Walls`, `Corner`, `Told`; `Scene::caves_put`, `cave_walls`, `caves_told`)
 
-Door sum: `0be01091`
+Door sum: `a0e8e87d`
 
 ## In and out
 

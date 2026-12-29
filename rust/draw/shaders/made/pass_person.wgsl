@@ -41,6 +41,8 @@ fn main_() {
   }
   var beside_: vec3f = vec3f(0.0);
   if (!aboard_) {
+    // (In a cave, no more of the sky's light and of the sun's than comes in to him.)
+    l = Falls_(l.to, l.direct * (1.0 - prs.u_from.y), l.ambient * (1.0 - prs.u_from.x), l.ground * (1.0 - prs.u_from.x));
     beside_ = besideFalls_(v_at, n);
   }
   c = person_person(l, n, -way, open_);

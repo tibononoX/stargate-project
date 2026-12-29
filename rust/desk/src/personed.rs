@@ -14,6 +14,7 @@ use sim::person::holds::{Figure, MAN, Manner, WOMAN};
 use sim::person::motion::{Motion, motion_of};
 
 use crate::card::Card;
+use crate::flown::Flown;
 
 /// What makes a figure: whose looks (`forms::person::made`); the uniform it wears, off a figure of the game's own files, and its recorded motion (`web/src/assets/characters`, packed);
 /// its manner, and how high its eyes are over its feet as it stands, m (as `her_eyes_are_where_her_head_is` finds them).
@@ -88,11 +89,15 @@ pub struct Personed {
     /// His body before he stood elsewhere: the next one is made in it.
     was: Option<Walker>,
     told: Box<made::Person>,
+    /// How much of the sky's light and of the sun's does not come to him, in a cave.
+    pub dark: [f32; 2],
     /// Where each foot stands, and where one that left the ground this beat had stood.
     stood: [Option<Tread>; 2],
     left: [Option<Tread>; 2],
     /// From where he is reckoned to the chart (`sim::aboard::within`: he is aboard); none: he is on it. His joints there, in the room they had.
     pub(crate) held: Option<Held>,
+    /// Whether he is seen through his own eyes: no hand of his goes before them.
+    pub(crate) own_eyes: bool,
     skin: Vec<f32>,
 }
 impl Personed {
@@ -107,7 +112,7 @@ impl Personed {
         let made = made_of(who);
         let model = forms::person::made::dressed(&made.looks, &read_model(made.uniform)?)?;
         let motion = forms::person::pack::unpacked(made.motion).and_then(|m| motion_of(&m));
-        Ok(Personed { who, model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()), held: None, skin: Vec::new(), stood: [None; 2], left: [None; 2] })
+        Ok(Personed { who, model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()), dark: [0.0; 2], held: None, own_eyes: false, skin: Vec::new(), stood: [None; 2], left: [None; 2] })
     }
     /// Which of its triangles' corners its own eyes see: all but its head's.
     fn own_sees(&self) -> Vec<core::ops::Range<u32>> {
@@ -121,7 +126,22 @@ impl Personed {
         })
     }
     /// Where its collar opens at its throat, where it is reckoned: its head left out, one would look down into it.
-    #[cfg(test)]
+    impl Flown {
+    /// The person one plays, this frame: where he is, how he is shown and how dark it is there told to the scene.
+    pub(crate) fn person_beat(&mut self, (card, scene): (&Card, &mut Scene), s: f64) -> Result<(), String> {
+        let (sits, posed) = (self.boarding.as_ref().is_some_and(|b| b.sitting.is_some()), crate::posed::man_posed(self.posed, self.walking.person.as_mut(), s));
+        let (eye, here, aboard, behind) = (self.eye_there(), (self.walks || sits || posed) && !self.trip.going(), self.aboard_what().map(|s| s.craft), posed || (self.walking.behind() && !self.seated) || self.chased.is_some());
+        let shows = self.walking.shown_to(&self.sight, eye, (behind, !(self.seated || sits || posed || self.chased.is_some()), posed, self.out_of_sight()));
+        let dark = self.walking.feet().filter(|_| aboard.is_none()).and_then(|[x, y, z]| self.cave_lit([x, y + 1.0, z])).map_or([0.0; 2], |l| l.map(|v| 1.0 - v as f32));
+        if let Some(p) = &mut self.walking.person {
+            p.dark = dark;
+            p.beat(card, scene, eye, (here, aboard), shows)?;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
     pub(crate) fn own_throat(&self) -> [f64; 3] {
         let p = &self.walker.as_ref().expect("it stands").pose;
         let b = forms::person::skeleton::bone::NECK;
@@ -140,6 +160,15 @@ impl Personed {
         seen.sort_unstable();
         seen.dedup();
         (at, seen)
+    }
+    /// What his hands are at now, if they are; how far into it he is, 0 to 1.
+    #[cfg(test)]
+    pub(crate) fn does(&self) -> Option<&'static sim::person::over::gestures::Gesture> {
+        self.walker.as_ref()?.gesture.filter(|g| g.1 > 0.0).map(|g| &sim::person::over::gestures::GESTURES[g.0])
+    }
+    #[cfg(test)]
+    pub(crate) fn hands_in(&self) -> f64 {
+        self.walker.as_ref().and_then(|w| w.gesture).map_or(0.0, |(k, t)| sim::person::over::gestures::into_gesture(&sim::person::over::gestures::GESTURES[k], t.max(0.0)))
     }
     /// How high its eyes are over its feet as it stands, m.
     pub fn eyes(&self) -> f64 {
@@ -170,7 +199,7 @@ impl Personed {
     }
     /// His body `dt` s on, after the mover the rules moved.
     pub fn walk(&mut self, m: &Mover, ground: &Ground, dt: f64) {
-        let (who, manner) = (Who { model: &self.model, motion: self.motion.as_ref(), jogs: sim::person::recorded::JOGS }, made_of(self.who).manner);
+        let (who, manner) = (Who { model: &self.model, motion: self.motion.as_ref(), jogs: sim::person::recorded::JOGS, own_eyes: self.own_eyes }, made_of(self.who).manner);
         let w = match self.walker.take() {
             Some(w) => walked(w, m, ground, dt, &who),
             None => match self.was.take() {
@@ -324,7 +353,7 @@ impl Personed {
         }
         self.held.unwrap_or(Held::NONE).skin(&w.skin, eye, &mut self.skin);
         draw::person::put(&mut self.told, "u_bones", &self.skin);
-        draw::person::put(&mut self.told, "u_from", &[0.0, 0.0]);
+        draw::person::put(&mut self.told, "u_from", &self.dark);
         // (Whose light he stands in, as `pass_person` reads it: the world's, the jumper's cabin's, the Tel'tak's rooms'.)
         let lit = match aboard {
             None => 1.0,

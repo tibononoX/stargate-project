@@ -82,6 +82,7 @@ pub struct Scene {
     pub(crate) onland: crate::onland::OnLand,
     /// The caves near.
     pub(crate) caves: crate::caves::Caves,
+    pub(crate) outlined: crate::outlined::Line,
     /// Its world's clouds from high up.
     pub(crate) clouds: crate::clouds::Clouds,
     pub(crate) sped: crate::sped::Sped,
@@ -218,6 +219,7 @@ impl Scene {
             person: Default::default(),
             onland: Default::default(),
             caves: Default::default(),
+            outlined: Default::default(),
             clouds: Default::default(),
             sped: Default::default(),
             hud: Default::default(),
@@ -517,6 +519,8 @@ pub(crate) const WAITED: [&str; 59] = [
     "onland",
     // (Its caves' list, made as the first is given: `Scene::caves_put`.)
     "cavesOf",
+    // (The line round what is used: `Scene::outlined_put`.)
+    "outlined",
     "sped",
     "spedMarks",
     // (Its near ground's rings': `Rings::new`.)

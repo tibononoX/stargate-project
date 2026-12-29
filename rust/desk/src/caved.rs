@@ -24,6 +24,8 @@ const REACH: [f64; 2] = [2000.0, 4000.0];
 const DRAWN: f64 = 1500.0;
 /// So many squares known at the most.
 const KNOWN: usize = 128;
+/// Whoever is so near its floor or its roof, m, is in it.
+const IN: f64 = 0.3;
 /// Old lava's colour, as the eye has it, and how much of its ground's lies on its floor; how glazed its walls are.
 const LAVA: [f32; 3] = [0.235, 0.215, 0.205];
 const DUST: f32 = 0.85;
@@ -35,6 +37,9 @@ pub(crate) struct Cave {
     /// The land at its mouth, for the season's snow.
     here: Here,
     pub opening: Opening,
+    /// How much of its ground lies under ice the year round; how light it is so far along it (`Walled::day`).
+    ice: f32,
+    day: Vec<(f64, f32)>,
     walls: Walls,
     middle: V,
     round: f64,
@@ -73,7 +78,7 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
     }
     let Some((_, ground, own)) = &mut room.ground else { return };
     let Some(site) = p.cave(cell, ground, own) else { return };
-    let Some(Walled { mesh, sky, over, opening, lid, blocks }) = site.walled(&p, ground, own, &mut room.rubble) else { return };
+    let Some(Walled { mesh, sky, over, opening, lid, blocks, day }) = site.walled(&p, ground, own, &mut room.rubble) else { return };
     let mut corners: Vec<Corner> = mesh.corners.iter().zip(sky.iter().zip(&over)).map(|(c, (sky, over))| Corner { at: c.at, out: c.out, sky: *sky, over: *over }).collect();
     // (Its blocks with them: none of a block is left out for standing out of the land.)
     let (first, mut faces) = (corners.len() as u32, mesh.faces);
@@ -83,7 +88,8 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
     let high: V = core::array::from_fn(|k| corners.iter().map(|c| f64::from(c.at[k])).fold(f64::MIN, f64::max));
     let middle = core::array::from_fn(|k| (low[k] + high[k]) / 2.0);
     let round = length(core::array::from_fn::<f64, 3, _>(|k| high[k] - middle[k]));
-    room.made = Some(Cave { walls: Walls::of(&device, (&corners, &faces), (&lid.0, &lid.1)), here: ground.here(&p, site.chart.turn[1]), site, opening, middle, round });
+    let ice = ground.covers(&p, site.chart.turn[1], 0.0).shares[0];
+    room.made = Some(Cave { ice, day, walls: Walls::of(&device, (&corners, &faces), (&lid.0, &lid.1)), here: ground.here(&p, site.chart.turn[1]), site, opening, middle, round });
 }
 
 impl Cave {
@@ -98,6 +104,28 @@ impl Cave {
         };
         let [x, z] = chart.flat(up, radius);
         ([on(right), on(back)], [x, self.site.high, z])
+    }
+    /// How much of the sky's light, and of the sun's (`to`: its way), comes to a place of the chart, if that is in it.
+    fn lit(&self, (chart, radius): (&Chart, f64), p: V, to: V) -> Option<[f64; 2]> {
+        let ([right, back], at) = self.laid(chart, radius);
+        let own = |v: V| [v[0] * right[0] + v[2] * right[2], v[1], v[0] * back[0] + v[2] * back[2]];
+        let q = own([p[0] - at[0], p[1] - at[1], p[2] - at[2]]);
+        let tube = &self.site.tube;
+        if length([q[0], q[2]]) > tube.line.long() + 2.0 * tube.half {
+            return None;
+        }
+        let h = tube.at([q[0], q[2]])?;
+        if q[1] < h.floor - IN || q[1] > h.roof + IN {
+            return None;
+        }
+        let s = tube.line.beside([q[0], q[2]])[0];
+        let n = self.day.partition_point(|d| d.0 < s).min(self.day.len().checked_sub(1)?);
+        let [a, b] = [self.day[n.saturating_sub(1)], self.day[n]];
+        let share = if b.0 > a.0 { ((s - a.0) / (b.0 - a.0)).clamp(0.0, 1.0) } else { 0.0 };
+        let day = f64::from(a.1) + f64::from(b.1 - a.1) * share;
+        // (Before its mouth one stands in the open.)
+        let open = (-s).clamp(0.0, 1.0);
+        Some([day + (1.0 - day) * open, self.opening.lets(q, own(to))])
     }
 }
 
@@ -176,6 +204,23 @@ impl Caved {
 }
 
 impl Flown {
+    /// How much of the sky's light and of the sun's comes to a place of the chart: all of it but in a cave.
+    pub(crate) fn cave_lit(&self, p: V) -> Option<[f64; 2]> {
+        let on = (&self.over.under.chart, self.over.radius());
+        let to = self.moment.frame.u_sunTo;
+        self.caved.near().into_iter().flatten().find_map(|c| c.lit(on, p, [to.x, to.y, to.z].map(f64::from)))
+    }
+    /// From in a cave, under the land, the walls that hang from its pieces' edges would stand before all else: none then.
+    pub(crate) fn land_from_under(&mut self) {
+        if self.cave_lit(self.eye_there()).is_some() {
+            (self.over.land.hung, self.moment.frame.u_range[0].y) = (0.0, 0.0);
+        }
+    }
+    /// The cave the eye is in, as it is metered: the darker it is there, the more of what it sees is that.
+    pub(crate) fn cave_seen(&self) -> Option<world::moment::Room> {
+        let [day, _] = self.cave_lit(self.eye_there())?;
+        Some(world::moment::Room { share: 1.0 - day, opens: 1.0 - day, lux: 0.0, day, lighting: false })
+    }
     /// The caves near: found, given to the card, and told to it as they lie now.
     pub(crate) fn caves_beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), place: &Arc<Placed>) -> Result<(), String> {
         let mut caved = std::mem::take(&mut self.caved);
@@ -198,7 +243,7 @@ impl Flown {
                 right: four(right, 0.0),
                 up: [0.0, 1.0, 0.0, 0.0],
                 back: four(back, 0.0),
-                at: four(at, snow_on(&c.here, year) as f32),
+                at: four(at, (snow_on(&c.here, year) as f32).max(c.ice)),
                 rock: [LAVA[0], LAVA[1], LAVA[2], layers[0].or(layers[1]).unwrap_or(-1.0)],
                 dust: [1.7 * LAVA[0], 1.62 * LAVA[1], 1.5 * LAVA[2], DUST],
                 how: [layers[1].or(layers[0]).unwrap_or(-1.0), GLAZE, c.site.cell.i as f32 * 0.618_034 % 1.0, 0.0],

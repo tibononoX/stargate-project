@@ -133,8 +133,8 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | ship.living, ship.airless, shipGlass.living, shipGlass.airless, shipGlow.living, shipGlow.airless | 3740 | bound, falls, falls/{lamps, leaves, shade, ship}, glass_edge, jumper_lit, jumper_nooks, lattice, made/{air, blocks, cover, crowns, flora, globe, ground, inputs, pass_ship, pass_ship_corners, sky, turf}, metal, mirrored, noised, nooks, pass/{ship, ship_corners}, piece, relief, ship, ship_aged, ship_glass, ship_worn, suns_told, swift, tables, teltak, teltak_lit, teltak_nooks, teltak_room, through, wear, world |
 | shipSun | 572 | bound, falls/shade, made/{air, blocks, flora, pass_ship_corners, sky}, pass/{rockshade, shipSun_corners}, ship, tables, world |
 | shipShade | 573 | bound, falls/shade, made/{air, blocks, flora, pass_ship_corners, sky}, pass/{rockshade, shipShade_corners}, shades, ship, tables, world |
-| person.living | 1825 | bound, carries, falls, falls/{lamps, shade, ship, suns, teltak}, fromHigh, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, ground, inputs, pass_person, pass_person_corners, sky}, pass/{person, person_corners}, person, piece, ship, suns_told, swift, tables, teltak, teltak_room, through, world |
-| person.airless | 1604 | bound, carries, falls, falls/{lamps, shade, ship, suns, teltak}, made/{blocks, cover, crowns, flora, globe, ground, inputs, pass_person, pass_person_corners, sky}, no_air, pass/{person, person_corners}, person, piece, ship, suns_told, swift, tables, teltak, teltak_room, through |
+| person.living | 1827 | bound, carries, falls, falls/{lamps, shade, ship, suns, teltak}, fromHigh, lattice, made/{air, airFar, airNear, blocks, cover, crowns, flora, globe, ground, inputs, pass_person, pass_person_corners, sky}, pass/{person, person_corners}, person, piece, ship, suns_told, swift, tables, teltak, teltak_room, through, world |
+| person.airless | 1606 | bound, carries, falls, falls/{lamps, shade, ship, suns, teltak}, made/{blocks, cover, crowns, flora, globe, ground, inputs, pass_person, pass_person_corners, sky}, no_air, pass/{person, person_corners}, person, piece, ship, suns_told, swift, tables, teltak, teltak_room, through |
 | personshade | 82 | bound, made/{blocks, flora}, pass/{personShade, personShade_corners}, person, shades, through |
 | tufts.living | 1382 | bound, fields, fieldsSeen, fromHigh, glade, grass/{grasses, tuft}, hash, kit, landTone, lattice, made/{blocks, cover, crowns, flora, globe, ground, groundPaint, inputs, look, relief, turf}, pass/tufts, pressing, relief, sheet, soils, tables, tufts, world |
 | tufts.airless | 1382 | bound, fields, fieldsSeen, fromHigh, glade, grass/{grasses, tuft}, hash, kit_airless, landTone, lattice, made/{blocks, cover, crowns, flora, globe, ground, groundPaint, inputs, look, relief, turf}, pass/tufts, pressing, relief, sheet, soils, tables, tufts, world |
@@ -162,6 +162,7 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | glowUp | 17 | bound, glowing, pass/{glowUp, window} |
 | keep | 9 | pass/{keep, window} |
 | onland | 228 | bound, onland, pass/{onland, window} |
+| outlined | 102 | bound, outlined, pass/{outlined, window} |
 | sped | 77 | pass/{sped, sped_corners}, sped |
 | hud | 432 | bound, hud, pass/{hud, hud_corners} |
 | hologround | 234 | holo, holo_land, pass/{holo_ground, holo_ground_corners} |

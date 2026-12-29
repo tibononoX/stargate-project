@@ -121,6 +121,8 @@ pub struct Walking {
     own_eye: Option<(Eye, [f64; 3])>,
     /// How far his eyes are aside of his feet on the chart, m, off the jumper and still leaning from its upright: his feet are found from them.
     aside: [f64; 2],
+    /// Through his own eyes nothing of him is drawn (the player's setting).
+    pub(crate) bodiless: bool,
 }
 impl Walking {
     /// The map open by the beat's asks (today's M, at any of its levels): the view up, at the height last asked, if the ground's view has not set one.
@@ -185,7 +187,7 @@ impl Walking {
     fn with(person: Option<crate::personed::Personed>) -> Walking {
         /// Room from the start for so many things met round one: a list that grows as one walks asks for memory in the midst of a frame.
         const MET: usize = 3072;
-        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::with_capacity(MET), hollows: Default::default(), floors: Vec::with_capacity(MET), within: false, person, reading: None, rig: None, view: View::Eyes, drawn: None, done: Default::default(), prints: [None; 2], bob: None, place: None, into: 1.0, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
+        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::with_capacity(MET), hollows: Default::default(), floors: Vec::with_capacity(MET), within: false, person, reading: None, rig: None, view: View::Eyes, drawn: None, done: Default::default(), prints: [None; 2], bob: None, place: None, into: 1.0, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2], bodiless: false }
     }
 }
 impl Walking {
@@ -274,14 +276,14 @@ impl Walking {
         Some(Held::leaning(None, feet, lean).map_or((w.own, eyes, way), |h| (w.own, h.at(eyes), h.way(way))))
     }
     /// Where his feet are as he is reckoned, and whether that is aboard the jumper.
-    pub(crate) fn reckoned(&self) -> Option<([f64; 3], bool)> {
+    pub fn reckoned(&self) -> Option<([f64; 3], bool)> {
         self.walker.map(|m| ([m.x, m.y, m.z], self.aboard.is_some()))
     }
-    /// His body's joints told where he is reckoned.
+    /// His body's joints told where he is reckoned; himself, whether he is seen through his own eyes.
     fn keeps(&mut self) {
-        let held = self.held();
+        let (held, own_eyes) = (self.held(), !self.behind());
         if let Some(p) = &mut self.person {
-            p.held = held;
+            (p.held, p.own_eyes) = (held, own_eyes);
         }
     }
     /// His eye on the chart where it is now, and the one the view is drawn from, nothing of him moving but what he is aboard: as he is set down into

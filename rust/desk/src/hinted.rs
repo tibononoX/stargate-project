@@ -35,6 +35,8 @@ pub struct Hinted {
     /// Seen from outside: whether its HUD is shown there.
     outside: Option<bool>,
     uses: Option<&'static str>,
+    /// For that its key is held, not pressed.
+    held: bool,
     /// Its hatch waits to be asked for again: what it says.
     waits: Option<&'static str>,
     /// A controller was the last thing touched: its buttons are named, not the keys.
@@ -68,7 +70,7 @@ impl Fresh {
 impl Hinted {
     pub fn of(f: &Flown) -> Hinted {
         let ship = f.ship.as_ref().map(|s| &s.flying.ship);
-        let called = &f.hud.displays.called;
+        let (called, to) = (&f.hud.displays.called, f.to_use());
         Hinted {
             seated: f.seated,
             pilots: f.pilots(),
@@ -82,7 +84,8 @@ impl Hinted {
             hand: (f.hud.up && called.any()).then_some(called.hand),
             hud: f.hud_keys(),
             outside: f.chased.is_some().then_some(f.hud.outside.on),
-            uses: f.use_says(),
+            uses: to.and_then(|e| e.says),
+            held: to.is_some_and(|e| e.held),
             waits: f.boarding.as_ref().filter(|b| b.waiting() == Some(0)).map(|b| b.confirms()[3]),
             pad: f.controls.by_pad,
             cam: f.controls.cam || f.controls.look.on,
@@ -186,7 +189,7 @@ impl Hinted {
             let comes = comes.into_iter().filter(|_| pilots && new);
             stays.into_iter().chain(comes).flatten().filter_map(|(v, k, d)| Some((v, k?, d))).take(MOST[0]).collect()
         } else {
-            uses.and_then(|does| Some((Verb::Press, own(0)?, does))).into_iter().collect()
+            uses.and_then(|does| Some((if self.held { Verb::Hold } else { Verb::Press }, own(0)?, does))).into_iter().collect()
         }
     }
 }
@@ -230,6 +233,9 @@ mod tests {
         assert!(keyed.iter().any(|h| h.1 == "→" && h.2 == "Its details") && keyed.iter().all(|h| h.2 != "The cursor"), "{keyed:?}");
         let said = Hinted { pad: true, uses: Some("Sit down"), ..Hinted::default() }.said(&c);
         assert_eq!(said, [(Verb::Press, "Y".to_string(), "Sit down")]);
+        // (What its key is held for is said so.)
+        let said = Hinted { uses: Some("Free the mouse"), held: true, ..Hinted::default() }.said(&c);
+        assert_eq!(said, [(Verb::Hold, "F".to_string(), "Free the mouse")]);
         for (outside, cam, does) in [(None, true, "Back to flying"), (Some(true), false, "Look round"), (Some(true), true, "Back to flying")] {
             let said = Hinted { pad: true, outside, cam, ..of(&Displays::default()) }.said(&c);
             assert!(said.iter().any(|h| h.1 == "Right stick in" && h.2 == does), "{said:?}");

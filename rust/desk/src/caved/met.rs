@@ -183,7 +183,8 @@ mod tests {
                 let m = moved(m, input, &Ground { earth: &earth, solids: &[], blocks: hollows.walls() }, 1.0 / 30.0, 1.0);
                 if let Some(h) = site.tube.at([m.x, m.z]) {
                     let on_top = m.y > deep - 0.05;
-                    assert!(on_top || m.y > h.floor - 0.1, "{seed}: under its floor at {:?}", [m.x, m.y, m.z]);
+                    // (He rises onto a ledge by and by.)
+                    assert!(on_top || m.y > h.floor - STEP - 0.1, "{seed}: under its floor at {:?} {h:?}", [m.x, m.y, m.z]);
                     assert!(on_top && deep > h.floor || deep < h.roof || m.y + 0.9 < h.roof, "{seed}: in its roof at {:?} {h:?}", [m.x, m.y, m.z]);
                 } else {
                     assert!((m.y - deep).abs() < 0.3 || m.y > deep, "{seed}: in its wall at {:?}", [m.x, m.y, m.z]);
