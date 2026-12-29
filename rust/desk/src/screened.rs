@@ -133,15 +133,15 @@ impl Screened {
         self.ui.tells();
     }
 
-    /// The address book asked: an address picked lights it on the DHD, and shuts it; Esc shuts it.
+    /// The address book asked: an address picked is where one goes, lit on the DHD, and shuts it; Esc shuts it.
     pub fn booked(flown: Option<&mut Flown>, asks: Option<ui::book::Asks>) {
-        let (Some(g), Some(asks)) = (flown.and_then(|f| f.gated.as_mut()), asks) else { return };
-        if let (ui::book::Asks::Pick(i), Some(d)) = (asks, &mut g.dialled)
-            && let Some(planet) = crate::booked::picked(d, i)
-        {
-            d.pick(planet);
+        let (Some(f), Some(asks)) = (flown, asks) else { return };
+        if let ui::book::Asks::Pick(seed) = asks {
+            f.goes_to_system(seed);
         }
-        g.hand.shut_book();
+        if let Some(g) = &mut f.gated {
+            g.hand.shut_book();
+        }
     }
     /// What was asked of the player's own places done; the bookmarks the settings had are moved among them.
     pub fn placed(&mut self, flown: Option<&mut Flown>, asks: Vec<ui::Placing>) {
@@ -223,8 +223,9 @@ impl Screened {
         self.here.aim &= !loading;
         // (The compass at the top of the view on foot, no screen open; none in the place behind a gate's water, which has no north.)
         self.here.compass = flown.filter(|f| self.ui.shown.is_none() && !loading && !f.crossing.within).and_then(crate::whereabouts::compass_of);
-        // (One's own places are lent to the screens for this frame alone.)
-        if let Some(f) = flown.filter(|_| full || self.here.book.is_some()) {
+        // (One's own places are lent to the screens for this frame alone; where one goes, in play too.)
+        self.here.places.going = None;
+        if let Some(f) = flown.filter(|f| full || self.here.book.is_some() || f.placed.marks.to.is_some()) {
             self.here.places = f.places_lent();
         }
         let (shapes, asked) = self.ui.frame(&mut self.input, &self.here);

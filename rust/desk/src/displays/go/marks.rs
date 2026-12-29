@@ -11,17 +11,34 @@ pub struct Mark {
     pub name: Words,
     pub fact: Words,
 }
-/// What is asked of them: one made there, what is there; one taken off.
+/// What is asked of them: one made there, what is there; one taken off. And of where one goes: that, or nothing any more.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Marks {
     Made(V3, Words),
     Off(u64),
+    Go(Option<Of>),
+    /// One has come to it.
+    Came,
+}
+/// Where one goes that no row of the list is: from the planet's middle, its name.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Spotted {
+    pub at: V3,
+    pub name: Words,
 }
 
 impl State {
     /// A place marked as one's own: asked of who keeps them, it is there a frame later.
     pub fn mark(&mut self, at: V3, fact: Words) {
         self.asks.push(Marks::Made(at, fact));
+    }
+    /// Where one goes, as who keeps it has it (`crate::placed::destined`): what is picked here, whether its list is out or not.
+    pub fn goes_to(&mut self, to: Option<(Of, Option<Spotted>)>) {
+        let of = to.map(|t| t.0);
+        self.spot = to.and_then(|t| t.1);
+        if self.picked != of {
+            (self.picked, self.away) = (of, false);
+        }
     }
     /// Whether they have changed since they were told to it.
     pub fn lacks(&self, told: [u32; 2]) -> bool {
@@ -58,6 +75,22 @@ mod tests {
     use super::super::words;
     use super::*;
 
+    /// Where one goes as the store has it is what is picked: a spot that no row of the list is, too; nothing any more, and nothing is.
+    #[test]
+    fn where_one_goes_is_what_is_picked() {
+        let mut s = with(3);
+        let spot = Spotted { at: [0.0, 7.0, 0.0], name: words("Jumper") };
+        s.goes_to(Some((Of::Spot, Some(spot))));
+        assert_eq!((s.picked, s.spot, s.kind()), (Some(Of::Spot), Some(spot), Some(super::super::Kind::Place)));
+        s.goes_to(Some((Of::Place(1), None)));
+        assert_eq!((s.picked, s.spot), (Some(Of::Place(1)), None));
+        s.goes_to(None);
+        assert!(s.picked.is_none() && s.asks.is_empty());
+        // (Picked in the list: asked of who keeps it; picked again, let go.)
+        s.pick();
+        s.pick();
+        assert_eq!(s.asks, [Marks::Go(Some(Of::Place(0))), Marks::Go(None)]);
+    }
     /// The nearest marks change as the jumper goes: the one picked stays, however far, till the store has it no more; one just made is told by its ring, the list made again.
     #[test]
     fn the_mark_picked_stays_as_the_nearest_change() {

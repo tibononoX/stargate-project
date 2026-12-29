@@ -93,14 +93,14 @@ const SIZE: f32 = 13.0;
 /// These on a map, each by its place in the list, where it is, how clear: those over one another shown as one, with how many more are under it; one clicked is picked.
 pub(super) fn on_map(ui: &Ui, mut all: Vec<(usize, &Sight, Pos2, f32)>, marked: &mut Marked) {
     // (The one picked is never the one hidden.)
-    all.sort_by_key(|s| marked.stood.picked != Some(What::Sight(s.0)));
+    all.sort_by_key(|s| ![marked.stood.picked, marked.goes.0].contains(&Some(What::Sight(s.0))));
     for (k, under) in marked::apart(all.iter().map(|s| s.2), SIZE * 1.5) {
         let (nth, s, at, alpha) = all[k];
         let what = What::Sight(nth);
         let draws = |p: &egui::Painter, at: Pos2, size: f32, c: Color32| icon(p, at, size, s.kind, c);
         let name = format!("{}, {}", s.what, s.fact);
         let pin = Pin { id: egui::Id::NULL.with(("sight", nth)), name: &name, size: SIZE, draws: &draws, colours: [look::faded(TEXT, 0.85), WHITE], named: false, alpha };
-        let hit = pin.at(ui, at, marked.stood.picked == Some(what));
+        let hit = pin.at(ui, at, [marked.stood.picked, marked.goes.0].contains(&Some(what)));
         marked::more(ui.painter(), at, under, SIZE);
         marked.over |= hit.hovered();
         if hit.clicked() {

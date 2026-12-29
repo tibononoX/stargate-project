@@ -9,6 +9,8 @@ use rules::bodies::{Role, SystemBodies};
 use rules::moons::AU_KM;
 use rules::sky::SUN_RADIUS_AU;
 use rules::stars::StellarKind;
+use sim::places::Key;
+use sim::way::{To, What};
 
 use super::clock::{self, Clock};
 use super::bodies::{Look, Scene};
@@ -337,6 +339,7 @@ impl Sys {
         out.extend(painted::space(&seen, self.seed, 1.0, Some(&stars), ui.ctx().pixels_per_point()));
         self.bodies(&seen, &shown, (moment, t, ui.ctx().pixels_per_point()), out);
         let p = ui.painter_at(whole);
+        self.bound(&p, &shown, t, own.told);
         let clear = self.names(&p, &seen, &shown, (t, own.told, &marked.stood));
         self.on_balls(ui, (&seen, &shown, moment), t, (&mut *own, &mut *marked), (response.hover_pos(), clear));
         went = self.you(ui, &p, &seen, &shown, moment, t).or(went);
@@ -346,11 +349,21 @@ impl Sys {
             self.listed(ui, r, t);
         }
         if let Some(i) = self.picked {
-            self.card(ui, r, i, t, (&*own, &mut *marked));
+            self.card(ui, r, i, t, (&mut *own, &mut *marked));
         }
         self.pick_card(ui, r, t, (own, marked));
         self.clocked(ui, r, t);
         went
+    }
+
+    /// The way from the world one is on to the one gone to now, in this system: a faint arc.
+    fn bound(&self, p: &egui::Painter, shown: &[Option<(Pos2, f64, f32)>], t: &Told, told: &Places) {
+        let (Some(a), Some(to)) = (t.on.filter(|_| self.own), told.to()) else { return };
+        let there = if to.place.system.key() == Key::Gate(self.seed) { to.place.body.as_deref() } else { told.by_gate().then_some("") };
+        let b = there.and_then(|body| self.called.iter().position(|c| c.as_deref() == Some(body)));
+        if let (Some((a, ..)), Some((b, ..))) = (shown[a], b.filter(|b| *b != a).and_then(|b| shown[b])) {
+            super::going::arc(p, a, b);
+        }
     }
 
     /// A place of its map on a body's ball: its longitude from the meridian the ball is turned by, its gate's on a gate's world (today's onBall, on heavens.ts gateBasis).
@@ -646,7 +659,7 @@ impl Sys {
     }
 
     /// A body's card, at the map's right: its name and kind, a way back, its figures, its moons.
-    fn card(&mut self, ui: &mut Ui, r: Rect, i: usize, t: &Told, (own, marked): (&Own, &mut Marked)) {
+    fn card(&mut self, ui: &mut Ui, r: Rect, i: usize, t: &Told, (own, marked): (&mut Own, &mut Marked)) {
         let x = &self.b.bodies[i];
         let room = Rect::from_min_size(pos2(r.right() - 21.0 * UNIT, r.top() + 8.0 * UNIT), vec2(20.0 * UNIT, r.height() - 15.0 * UNIT));
         let behind = ui.painter().add(Shape::Noop);
@@ -666,10 +679,11 @@ impl Sys {
                 });
             });
             let kind = laid::kind(x);
+            let kind = format!("{} {kind}", if kind.starts_with(['a', 'e', 'i', 'o', 'u', 'A', 'F', 'M', 'O']) { "An" } else { "A" });
             let said = match (x.gate, self.own && t.on == Some(i)) {
-                (_, true) => format!("You are here. A {kind}."),
-                (true, _) => format!("The gate is here. A {kind}."),
-                _ => format!("A {kind}."),
+                (_, true) => format!("You are here. {kind}."),
+                (true, _) => format!("The gate is here. {kind}."),
+                _ => format!("{kind}."),
             };
             ui.label(egui::RichText::new(said).font(look::read(0.9)).color(SECOND));
             for (name, v) in rows {
@@ -689,7 +703,12 @@ impl Sys {
                     }
                 });
             }
-            self.stands_listed(ui, i, t, (own, marked));
+            // (A star is nowhere to stand; the body one is on, one is there.)
+            let here = self.own && t.on == Some(i);
+            if let Some(body) = self.called[i].as_deref().filter(|_| x.role != Role::Star && !here) {
+                super::going::on_card(ui, own, To::new(super::stands::body_of(self.seed, body), What::Spot, &self.name(i, t.world)));
+            }
+            self.stands_listed(ui, i, t, (&*own, marked));
         });
         let around = Rect::from_min_max(room.min, pos2(room.right(), held.response.rect.bottom() + UNIT));
         self.held.push(around);

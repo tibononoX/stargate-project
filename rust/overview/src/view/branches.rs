@@ -215,7 +215,7 @@ fn handed<'a>(notes: &'a [Note], b: &Branch) -> (usize, Option<&'a Note>) {
 fn turn(r: &Read, b: &Branch, s: Option<&Session>) -> Option<(bool, String)> {
     let root = key(&b.tree.to_string_lossy());
     let its = |t: &&Ticket| if t.root.is_empty() { s.is_some_and(|s| named(r, &t.who).is_some_and(|o| o.id == s.id)) } else { key(&t.root) == root };
-    let runs = r.turns.running.iter().find(its).map(|t| (true, format!("Has a turn: {}", plain(t))));
+    let runs = r.turns.at_work().find(its).map(|t| (true, format!("Has a turn: {}", plain(t))));
     runs.or_else(|| {
         let k = r.turns.next.iter().position(|t| its(&t))?;
         Some((false, format!("Waits for a turn, {} in line: {}", ["1st", "2nd", "3rd"].get(k).map_or_else(|| format!("{}th", k + 1), |n| (*n).into()), plain(&r.turns.next[k]))))
