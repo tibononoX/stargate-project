@@ -230,6 +230,12 @@ const BAND: f64 = 120.0;
 pub fn compass_at(screen: Rect) -> Rect {
     Rect::from_min_size(pos2(screen.center().x - WIDE / 2.0 - 12.0, screen.top()), vec2(WIDE + 24.0, 50.0))
 }
+/// The same on a screen so many px across and high, its screens so many times larger: left, top, width, height, as shares of it.
+pub fn compass_in(size: [u32; 2], larger: f32) -> [f32; 4] {
+    let all = vec2(size[0].max(1) as f32, size[1].max(1) as f32) / (look::pixels_per_point(size) * larger.max(1.0));
+    let r = compass_at(Rect::from_min_size(egui::Pos2::ZERO, all));
+    [r.left() / all.x, r.top() / all.y, r.width() / all.x, r.height() / all.y]
+}
 
 /// A bearing from where one looks, -180 to 180 degrees, right positive (mapLevels.ts `offHeading`).
 pub fn off_heading(bearing: f64, heading: f64) -> f64 {

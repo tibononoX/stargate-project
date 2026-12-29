@@ -153,10 +153,11 @@ impl Galaxy {
                 sum + share / (4.0 * height * (c * c))
             })
     }
-    /// A world's: where the show's are, or where its seed's own address is. Light years.
+    /// A world's: where the show's are, or where its address is: the book's (Earth's, whose sun is among none of them), or its seed's own. Light years.
     pub fn place_of_seed(&self, seed: u32) -> Option<V3> {
         let named = self.suns.iter().find(|s| s.seed == seed).map(|s| s.at);
-        named.or_else(|| self.place_of(&crate::address::seeded_address(seed, |_| false)?.0))
+        let book = || crate::canon::canon_of(seed).and_then(|c| self.place_of(c.address));
+        named.or_else(book).or_else(|| self.place_of(&crate::address::seeded_address(seed, |_| false)?.0))
     }
     /// None: not six of the 38 glyphs, each once.
     pub fn place_of(&self, address: &str) -> Option<V3> {
@@ -213,4 +214,25 @@ pub(super) fn way_of(hours: f64, dec: f64) -> V3 {
 /// A magnitude as a share of one of 0.
 pub(super) fn of_magnitude(mag: f64) -> f64 {
     power(10.0, -0.4 * mag)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Earth, whose sun is not among the show's, is where its address puts it, as whoever dials it finds it: on our Sun's own ring (ticket 161).
+    #[test]
+    fn earth_is_where_its_address_is() {
+        let g = Galaxy::new();
+        let at = g.place_of_seed(0).expect("a place");
+        assert_eq!(Some(at), g.place_of("bZEjKc"));
+        let far = length([at[0], at[1]]);
+        assert!((26_000.0..27_500.0).contains(&far), "{far} light years from the middle");
+    }
+    /// Every world of the book has a place in the galaxy, its address one of its own.
+    #[test]
+    fn every_world_of_the_book_has_a_place() {
+        let g = Galaxy::new();
+        assert!(crate::canon::CANON.iter().all(|c| g.place_of_seed(c.seed).is_some()));
+    }
 }
