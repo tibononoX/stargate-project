@@ -31,6 +31,7 @@ progress/page/        what the browser gets of the friends' page, /progress on t
 scripts/turnTimed.mjs an ordinary turn that asks for frame figures is not run: they come from a timing alone (docs/workflow/1); turnTimed.test.mjs
 scripts/turnClear.mjs a build's own old scraps, cleared as its turn starts (docs/workflow/1); turnClear.test.mjs
 scripts/turnTold.mjs  what a session is told of the times it tells: by how much its last turns were off as it asks for one, how long it took as it ends; tested in turnTold.test.mjs
+scripts/turnTests.mjs how long a turn that runs the Rust game's tests should take, by those very tests' last times, told anew as each ends (docs/workflow/1); turnTests.test.mjs
 scripts/turnCap.ps1   holds all that a turn runs to the mode's share of the processor's threads; one beside each turn, started by turn.mjs
 scripts/turnBoard.mjs stopped since 2026-12-23, the owner's overview has taken its place: a page that showed them live (turnBoard.html); its test beside it
 scripts/mergeDocs.mjs a finished piece that is docs alone, merged into rust-conversion by its own session (docs/WORKFLOW.md, 3); its test beside it
