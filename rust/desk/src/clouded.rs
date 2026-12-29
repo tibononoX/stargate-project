@@ -2,29 +2,27 @@
 //! threads, then its map kept up with its moment (`draw::clouds`).
 use std::sync::Arc;
 
-use base::bytemuck::Zeroable;
 use base::jobs::{Asked, Need, Pool, State};
 use draw::clouds::{Block, shapes};
 use draw::scene::Scene;
 use world::moment::{At, Over};
-use world::weather::systems::{Lows, Made, Systems, Systems_, over};
-use world::weather::{Grounds, Hours};
+use world::weather::Hours;
+use world::weather::systems::Made;
 use world::worlds::Placed;
 
 use crate::card::Card;
+use crate::clouded_before::Before;
 
 /// How high the flat sheet they are drawn on stands, m over the sea on an Earth, seen from the first height down: over most mountains; from the second up it lies where
 /// low and middle clouds do. It is a stand-in (weather 5): within so far of it, m, none of it is seen, whole from the second.
 const SHEET: f64 = 6000.0;
 const SINKS: [f64; 2] = [18_000.0, 45_000.0];
 const THROUGH: [f64; 2] = [150.0, 1200.0];
-/// How often what hides the sun is asked again, h of the weather's, and how fast it is taken, s.
-const ASKED_EACH: f64 = 0.02;
-const TAKEN: f64 = 1.0;
 /// How long they take to come, s, once their map is there.
 const COMES: f64 = 1.5;
 
-type Weather = Arc<(Arc<Placed>, Made)>;
+/// A world and its weather's systems.
+pub(crate) type Weather = Arc<(Arc<Placed>, Made)>;
 /// Its shapes on the threads: their parts, those done, then the whole of them.
 #[derive(Default)]
 struct Shaping {
@@ -77,14 +75,6 @@ pub struct Clouded {
     any: Option<(Arc<Placed>, bool)>,
     sun: Before,
 }
-/// How much of the sun they hide from the eye: as it is taken, as it was last worked out, when, and the next on its way.
-#[derive(Default)]
-struct Before {
-    now: f64,
-    to: f64,
-    hour: Option<f64>,
-    asked: Option<Asked<f64>>,
-}
 /// Whether a world has the air for clouds, and any rain to make them of.
 pub(crate) fn any(p: &Placed) -> bool {
     p.gate.env.atmosphere.pressure >= 0.02 && p.mapped.plan.weather.rain.iter().flatten().any(|v| *v > 1e-3)
@@ -92,24 +82,6 @@ pub(crate) fn any(p: &Placed) -> bool {
 /// Where in the clouds' shapes a world's own begin.
 pub(crate) fn begins(seed: u32) -> [f32; 3] {
     [0, 9, 21].map(|k| (seed.wrapping_mul(2_654_435_761).rotate_left(k) >> 8) as f32 / 16_777_216.0)
-}
-/// How much of a place's sky is covered by what hides the sun, at an hour of its weather.
-fn hides(of: &Weather, hours: f64, d: [f64; 3]) -> f64 {
-    let (p, made) = &**of;
-    let table = &p.mapped.plan.weather;
-    let (mut room, mut all, mut told) = (Lows::new(), Systems::new(), Box::new(<Systems_ as Zeroable>::zeroed()));
-    made.at(table, hours, &mut room, &mut all);
-    all.give(made, &mut told);
-    let grounds = Grounds::new(table, made.tracks.clock.season_at(hours));
-    let o = over(&p.numbers, &told, d, &grounds.at(d));
-    let [low, middle, high, tower] = [o.low, o.middle, o.high, o.tower].map(f64::from);
-    1.0 - (1.0 - 0.95 * low) * (1.0 - 0.95 * middle) * (1.0 - 0.4 * high) * (1.0 - tower)
-}
-/// Where the way to the sun goes through their sheet, `rise` radii over the eye.
-fn towards(eye: [f64; 3], sun: [f64; 3], rise: f64) -> [f64; 3] {
-    let mu: f64 = (0..3).map(|k| eye[k] * sun[k]).sum();
-    let v: [f64; 3] = core::array::from_fn(|k| eye[k] + (sun[k] - eye[k] * mu) / mu.max(0.1) * rise);
-    v.map(|c| c / base::sums::length(v))
 }
 /// What the pass is told of this world, its gas thinning out to a third in so many m: the Earth's tops, by how deep its air is; the eye so high, m, as deep in its water.
 fn block(p: &Placed, gas: f64, came: f64, (y, deep): (f64, f64)) -> Block {
@@ -193,31 +165,15 @@ impl Clouded {
         let whole = scene.clouds_told(queue, encoder, (weather, p), (hours, p.globe.to_map(at.up)), &block);
         self.came = if whole { (self.came + s / COMES).min(1.0) } else { 0.0 };
     }
-    /// How much of the sun they hide from the eye this frame, its glare and its rays with it, `s` seconds on (the sky's `Sky::clouds`): none told while they are not drawn.
-    /// (By how much of the sky there is covered, not by the very cloud before it: the sheet's shapes are the card's.)
+    /// How much of the sun they hide from the eye this frame (`Before`), `s` seconds on: none told while they are not drawn.
     pub(crate) fn before(&mut self, pool: &Pool, over: &Over, at: &At, s: f64) -> Option<f64> {
-        let Some(of) = self.weather.clone().filter(|_| self.on && self.came > 0.0) else {
+        let Some(of) = self.weather.as_ref().filter(|_| self.on && self.came > 0.0) else {
             self.sun = Before::default();
             return None;
         };
-        let sun = &mut self.sun;
-        match sun.asked.as_mut().map(Asked::take) {
-            Some(State::Done(v)) => {
-                (sun.to, sun.asked) = (v, None);
-            }
-            Some(State::Failed) => sun.asked = None,
-            _ => {}
-        }
-        let hours = Hours::of(over.light.hour.time).told();
-        if sun.asked.is_none() && sun.hour.is_none_or(|h| (hours - h).abs() >= ASKED_EACH) {
-            sun.hour = Some(hours);
-            let globe = &of.0.globe;
-            let d = towards(globe.to_map(at.up), globe.to_map(over.light.hour.heavens.sun), (SHEET - at.y).max(0.0) / over.radius());
-            let of = of.clone();
-            sun.asked = Some(pool.ask(Need::Ahead, move |_| hides(&of, hours, d)));
-        }
-        sun.now += (sun.to - sun.now) * (s / TAKEN).min(1.0);
-        Some(self.came * sun.now * (1.0 - base::sums::smooth(SHEET - THROUGH[1], SHEET, at.y)))
+        let (light, rise) = (&over.light.hour, (SHEET - at.y).max(0.0) / over.radius());
+        let hidden = self.sun.beat(pool, of, (Hours::of(light.time).told(), at.up, light.heavens.sun, rise), s);
+        Some(self.came * hidden * (1.0 - base::sums::smooth(SHEET - THROUGH[1], SHEET, at.y)))
     }
     /// Switched and given the shapes as another has them: those of a world beside, as its own.
     pub(crate) fn as_of(&mut self, own: &(bool, Option<Arc<Vec<u8>>>)) {

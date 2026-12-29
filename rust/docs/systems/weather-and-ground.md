@@ -20,7 +20,7 @@ The weather of a world, a function of its seed, the shared moment and the place:
 - `rules/src/ground.rs`
 - `rules/src/lightning.rs`
 
-**Door**: `Clock`, `Hours`; `Table` (`land_at`), `Belts` (`give`), `in_season`, `falls_in`; `Ground` (`on`), `Grounds` (`new`, `turned`, `at`); `cells`: `Cells` (`born`, `slot`, `slots`), `Shower`, `under`; `flashes`: `flashes`, `Flash`, `rate`; `wind_at`, `Wind`, `pushes`; `systems`: `Made` (`at`, `find`), `Systems` (`give`), `over`; of the 2D game's: `Skies` (`of`, `at`, `worked_out`, `between`, `shown`, `round`), `weather_at`, `climate`, `storm_power`, `local_temperature`; `wind_at`, `gust_factor`, `squalls_between`; `ground_since`, `ground_wetness`, `ground_after`; `storm_flashes`, `flashes_of`, `lightning_at`.
+**Door**: `Clock`, `Hours`; `Table` (`land_at`), `Belts` (`give`), `in_season`, `falls_in`; `Ground` (`on`), `Grounds` (`new`, `turned`, `at`); `cells`: `Cells` (`born`, `slot`, `slots`), `Shower`, `under`; `flashes`: `flashes`, `Flash`, `rate`; `wind_at`, `Wind`, `pushes`; `systems`: `Made` (`at`, `find`), `Systems` (`give`), `over` (`Over`, its `combed`: the wind its clouds are combed by); of the 2D game's: `Skies` (`of`, `at`, `worked_out`, `between`, `shown`, `round`), `weather_at`, `climate`, `storm_power`, `local_temperature`; `wind_at`, `gust_factor`, `squalls_between`; `ground_since`, `ground_wetness`, `ground_after`; `storm_flashes`, `flashes_of`, `lightning_at`.
 
 Door sum: `49c30d75`
 

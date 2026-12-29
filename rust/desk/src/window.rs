@@ -434,8 +434,7 @@ impl Running {
             let _drawn = self.profiler.span(Lane::Frame, &"the scene told the card");
             scene.draw(&s.card.queue, &mut encoder, Some(&into), s.times.as_mut());
         }
-        let home = self.flown.as_ref().and_then(|f| self.grounds.afar.home_ball(f.over.place()));
-        let cubes: Vec<_> = scene.globe().map(|g| (0, home.unwrap_or(g))).into_iter().chain(self.grounds.afar.cubes()).collect();
+        let cubes: Vec<_> = scene.globe().map(|g| (0, self.grounds.afar.home_or(self.flown.as_ref(), g))).into_iter().chain(self.grounds.afar.cubes()).collect();
         let grounds = (self.grounds.afar.told(), cubes.as_slice());
         let asked = {
             let _screens = self.profiler.span(Lane::Frame, &"the screens");

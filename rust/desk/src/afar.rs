@@ -75,7 +75,7 @@ pub struct Afar {
     /// The weather's switch, the shapes its clouds are cut to once they are there (`Clouded::own`).
     pub clouds: Option<Arc<Vec<u8>>>,
     /// The ball of the world one is on, with its clouds: for the map.
-    pub(crate) home: Option<crate::clouded_balls::Home>,
+    pub(crate) home: Option<crate::clouded_home::Home>,
 }
 impl Default for Afar {
     fn default() -> Afar {

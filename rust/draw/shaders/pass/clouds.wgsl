@@ -34,6 +34,24 @@ fn airBefore_(way: vec3f, to: vec3f, o: vec3f, off: f32, high: f32, through: ptr
   let into: f32 = max(0.0, meetsFrom_(e, fr.u_frame[1], to, fr.u_airs.z).x);
   airLight(o, to, select(0.0, min(into, off), e > fr.u_airs.z), off, 8, select(-1.7, 2.0, clouded_.begins.w < clouded_.rests.x), through, air);
 }
+// Their shade on what stands so far off, in radii (nought: nothing does), where the light that reaches it came through them: beside it as the sun is low.
+fn shadeOn_(o: vec3f, to: vec3f, land: f32, pixel: f32, sun: vec3f) -> f32 {
+  if (land <= 0.0 || clouded_.rests.y <= 0.0) { return 1.0; }
+  let there: vec3f = o + to * land;
+  let far: f32 = length(there);
+  let below: vec3f = fr.u_toMap * (there / far);
+  let mu: f32 = dot(below, sun);
+  let rise: f32 = clouded_.rests.x / world_.R_ - (far - 1.0);
+  if (mu <= -0.05 || rise <= 0.0) { return 1.0; }
+  let aside: vec3f = (sun - below * mu) / max(mu, 0.12) * rise;
+  let wide: f32 = max(pixel * land, 0.06);
+  let c: Cloud_ = cloudAt_(normalize(below + aside), wide, false, true);
+  // (What the sky and the clouds' own sides light of it stays, more of it the lower the sun. From near, a cloud over the sun takes its light whole, however thin it looks from
+  // far off: under a deck the land has some half of its light, and a shadow's edge is seen.)
+  let far_: f32 = 0.6 * (1.0 - letThrough_(c, max(mu, 0.05)));
+  let near_: f32 = SHADED_ * anyOf_(c) * (1.0 - exp(-0.35 * thickHere_(c)));
+  return 1.0 - mix(near_, far_, smoothstep(0.3, 1.5, wide)) * smoothstep(-0.05, 0.12, mu) * clouded_.rests.y;
+}
 
 @fragment
 fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location(0) vec4f {
@@ -60,25 +78,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
     sees = !(ground.x <= ground.y && ground.x > 0.0);
   }
 
-  // Their shade, where the light that reaches what stands there came through them: beside it as the sun is low.
-  var shade: f32 = 1.0;
-  if (deep > 0.0 && clouded_.rests.y > 0.0) {
-    let there: vec3f = o + to * land;
-    let far: f32 = length(there);
-    let below: vec3f = fr.u_toMap * (there / far);
-    let mu: f32 = dot(below, sun);
-    let rise: f32 = high / world_.R_ - (far - 1.0);
-    if (mu > -0.05 && rise > 0.0) {
-      let aside: vec3f = (sun - below * mu) / max(mu, 0.12) * rise;
-      let wide: f32 = max(pixel * land, 0.06);
-      let c: Cloud_ = cloudAt_(normalize(below + aside), wide, false, true);
-      // (What the sky and the clouds' own sides light of it stays, more of it the lower the sun. From near, a cloud over the sun takes its light whole, however thin it looks from
-      // far off: under a deck the land has some half of its light, and a shadow's edge is seen.)
-      let far_: f32 = 0.6 * (1.0 - letThrough_(c, max(mu, 0.05)));
-      let near_: f32 = SHADED_ * anyOf_(c) * (1.0 - exp(-0.35 * thickHere_(c)));
-      shade = 1.0 - mix(near_, far_, smoothstep(0.3, 1.5, wide)) * smoothstep(-0.05, 0.12, mu) * clouded_.rests.y;
-    }
-  }
+  let shade: f32 = shadeOn_(o, to, select(0.0, land, deep > 0.0), pixel, sun);
   if (!sees) {
     if (shade > 0.995) { discard; }
     // (What it stands on is dimmed, never the air before it.)

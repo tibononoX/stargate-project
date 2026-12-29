@@ -9,10 +9,10 @@ A world's clouds as one sees them from orbit, from very high, and, a stand-in ti
 
 - `draw/src/clouds.rs`, `draw/src/clouds/shapes.rs`
 - `draw/shaders/clouded.wgsl`, `draw/shaders/pass/clouds.wgsl`
-- `desk/src/clouded.rs`, `desk/src/clouded_balls.rs`
+- `desk/src/clouded.rs`, `desk/src/clouded_before.rs`, `desk/src/clouded_balls.rs`, `desk/src/clouded_home.rs`
 - `desk/tests/clouds.rs`
 
-**Door**: `draw::clouds`: `Block`, `Clouds`; `shapes`: `SIDE`, `COARSE`, `PARTS`, `part`, `made`, `coarser`; `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`. `desk::clouded`: `Clouded` (`on`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `Picture`, `Home`; `Afar::cloudy_of`, `home_beat`, `home_ball`.
+**Door**: `draw::clouds`: `Block`, `Clouds`; `shapes`: `SIDE`, `COARSE`, `PARTS`, `part`, `made`, `coarser`; `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`. `desk::clouded`: `Clouded` (`on`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `Picture`; `Afar::cloudy_of`. `desk::clouded_home`: `Home`; `Afar::home_beat`, `home_or`.
 
 Door sum: `0e0fd899`
 
@@ -37,7 +37,7 @@ cover there is a faint veil and much of it whole. Fair weather's heaps are a haz
 
 **Their shade from near** (`SHADED_`): a thick cloud over the sun takes up to 0.55 of the light on all that stands there, by its cover and its thickness, for from the ground 0.6 of what the clouds hide from far off darkened the land by a tenth and was not seen. One gives way to the other as a pixel goes from 0.3 to 1.5 km. It is laid on the finished land, so the sky's own light on it is dimmed too.
 
-**The sun behind them**: `Clouded::before` asks the weather how much lies towards the sun, on a thread, each 0.02 h of weather, and gives it to `Sky::clouds`: the glare and the rays go by it, and the old grey sky's share (`overcast`) is nought while clouds are drawn (`Hour::before`).
+**The sun behind them**: `Clouded::before` (`clouded_before.rs`) asks the weather how much lies towards the sun, on a thread, each 0.02 h of weather, and gives it to `Sky::clouds`: the glare and the rays go by it, and the old grey sky's share (`overcast`) is nought while clouds are drawn (`Hour::before`).
 
 **Their light** is the land's own (`starLitAt`, at their height), so their tops are lit past the day's edge. How much they send back goes by how thick they are and how high the sun is, and **what they do not send back goes through** (`letThrough_`), down to the land and up again: a thin cloud greys no ice under it; heaps have a bright side and a dim one, by how their tops rise towards the sun.
 
