@@ -45,7 +45,12 @@ fn badlands_(q: vec3f, d: vec3f, p: vec2f, inside: f32, px: f32) -> vec3f {
   // (How deep they are cut: at once at the rim, no deeper farther in; and how wide their floors have grown.)
   let deep: f32 = 27.0 * smoothstep(-0.2, 0.22, inside);
   let worn: f32 = smoothstep(0.35, 1.0, inside);
-  var h: f32 = 1e3;
+  // (Its crests rounded and its ribs gone before the land's points are too far apart to follow them: lattice.wgsl `WALL_POINTS_`. Sharp, and with ribs three points wide, every ridge
+  // was a saw, near by and from the air: the owner, 2026-12-29.)
+  let apart: f32 = apartBy_(px);
+  let round_: f32 = 0.5 * apart;
+  let ribbed: vec2f = vec2f(lost(apart, 14.0), lost(apart, 6.0));
+  var sum: f32 = 0.0;
   for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
     let me: i32 = (i / 5 + 2) * 9 + i % 5 + 2;
     for (var j: i32 = 0; j < 9 + lattices.zero; j++) {
@@ -66,15 +71,17 @@ fn badlands_(q: vec3f, d: vec3f, p: vec2f, inside: f32, px: f32) -> vec3f {
         continue;
       }
       let met: f32 = smoothstep(0.0, 3.0, mix(hagInto_(me, 0.0, 9), max(hagInto_(to_, 0.0, 9), 1.0), t));
-      // (Its ribs: down its sides, some 19 and 7 m apart, each way's by its own length; none at its foot.)
+      // (Its ribs: down its sides, some 19 and 12 m apart, each way's by its own length; none at its foot.)
       let side_: f32 = max(off - 1.2 - 3.0 * met - 22.0 * worn * (0.4 + 0.6 * met), 0.0);
       let along: f32 = t * length(way) * wide + 31.0 * hagAt_[me].w;
       let great: f32 = abs(fract(along / 19.0) - 0.5) * 2.0;
-      let small: f32 = abs(fract(along / 6.7 + 0.3) - 0.5) * 2.0;
-      let ribs: f32 = 0.7 + 0.3 * mix(smoothstep(0.0, 1.0, great), 0.5, lost(px, 19.0)) + min(1.0, 4.0 / max(side_, 0.1)) * 0.12 * (mix(small, 0.5, lost(px, 6.7)) - 0.5);
-      h = min(h, -deep * (0.55 + 0.45 * met) + 0.86 * side_ * ribs + 0.02 * off + 45.0 * (1.0 - runs));
+      let small: f32 = abs(fract(along / 12.0 + 0.3) - 0.5) * 2.0;
+      let ribs: f32 = 0.7 + 0.3 * mix(smoothstep(0.0, 1.0, great), 0.5, ribbed.x) + min(1.0, 4.0 / max(side_, 0.1)) * 0.12 * (mix(small, 0.5, ribbed.y) - 0.5);
+      sum += exp2_(-(-deep * (0.55 + 0.45 * met) + 0.86 * side_ * ribs + 0.02 * off + 45.0 * (1.0 - runs)) / round_);
     }
   }
+  // (The lowest of them all, rounded where two are as low: a crest. None that reaches it: far over the plain.)
+  let h: f32 = select(1e3, -1.4427 * round_ * log_(max(sum, 1e-37)), sum > 1e-37);
   // (Cut flat by the old plain, its rim hardly rounded.)
   let k: f32 = 1.4;
   let cut: f32 = select(-log_(exp2_(-k * h * 1.4427) + 1.0) / k, h, h < -12.0);

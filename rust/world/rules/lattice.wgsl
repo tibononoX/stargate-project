@@ -66,10 +66,15 @@ fn lost(px: f32, size: f32) -> f32 {
 }
 
 // A wall's least width, in the points it is drawn by (rust-plan/20, part 41, "No teeth"): over fewer its line goes from point to point as a saw's, a quarter of its height at one and
-// a half, a twelfth at this. How far apart those stand, m: the finest land's, told as none (0), stand so far all the same.
-const WALL_POINTS_: f32 = 3.5;
+// a half, a sixteenth at this. How far apart those stand, m: the finest land's, told as none (0), stand so far all the same.
+const WALL_POINTS_: f32 = 4.0;
 fn apart_(px: f32) -> f32 {
   return max(px, world_.spacing_ / 65536.0);
+}
+
+// The same for the land's own shapes, whose rules are given 0.44 of it (made/pieces.wgsl `landAt`).
+fn apartBy_(g: f32) -> f32 {
+  return apart_(g / 0.44);
 }
 
 fn latticeD_(i: i32, m: mat3x3f, q: vec3f, n: i32, slot: i32) -> vec4f {
