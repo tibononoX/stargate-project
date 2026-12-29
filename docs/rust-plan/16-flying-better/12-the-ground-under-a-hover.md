@@ -13,13 +13,13 @@ One block for both ships: 16 by 16 flat cells, each of one colour, lines over al
 - **The jumper: the same place on the sill, the ground alone.** Round, no walls, gone gently toward its rim; the ground smooth, its hills lit and rimmed with light; a thin grid, fainter outward. Where one may land is a soft green, too steep amber, water blue, each running into the next. Trees are soft crowns, amber only when in the ship's way. Under the ship its true outline.
 - **The Tel'tak: a flat map on its own screen**, seen from straight above, the ship in its middle, its nose up. The same colours in its gold and dark red; too steep is hatched as well. It fills the screen and cannot leave it.
 - **Beside its map, the ground from the side**: a cut from behind its tail to ahead of its nose, the ship over it as high as it is, since a flat map does not tell heights.
-- **The ship in both is its own model**, the one drawn outside, as it is at that moment (its ramp, pods, wings, gear): a later ship needs nothing told for it.
+- **The ship in both is its own model**, the one drawn outside, as it is at that moment (its ramp, pods, wings, gear): a later ship needs nothing told for it. The ships that stand by are theirs too, in what stands' colour (amber in its way): the first flight showed the parked Tel'tak as a plain box.
 - The keys, the reaches, the clear places and what is said of them stay as they are.
 
 ## The steps
 
 1. The mockup, looked at by the owner: **done**, 2026-12-29, "Build them".
-2. The ground drawn on the card as one smooth sheet between the heights desk reads (`draw/src/holo.rs`, `pass/holo_ground.wgsl`, `holo_land.wgsl`; `desk/src/hud_pictured.rs` `ground`), its fade and its lines in its shader, in place of the cells the painter laid: **written**, not built yet.
-3. The Tel'tak's map and its side view (`desk/src/hud_modes/flat.rs`), the same picture seen from above: **written**, not built yet.
-4. The ship's own meshes in both (`pass/holo_ship.wgsl`, `desk/src/switched.rs` `holo_drawn`, `shipped.rs` `outer`, `displays/deck/parts.rs` `outer`), the solid of three sections taken out: **written**, not built yet.
-5. Both flown low and high, by trees, a slope and water, by day and by night; the hud and memory tests; timed.
+2. The ground drawn on the card as one smooth sheet between the heights desk reads (`draw/src/holo.rs`, `pass/holo_ground.wgsl`, `holo_land.wgsl`; `desk/src/hud_pictured.rs` `ground`), its fade and its lines in its shader, in place of the cells the painter laid: **built and flown**, 2026-12-29.
+3. The Tel'tak's map and its side view (`desk/src/hud_modes/flat.rs`), the same picture seen from above: **built and flown**, 2026-12-29.
+4. The ship's own meshes in both (`pass/holo_ship.wgsl`, `desk/src/switched.rs` `holo_drawn`, `shipped.rs` `outer`, `displays/deck/parts.rs` `outer`), the solid of three sections taken out: **built and flown**, 2026-12-29.
+5. **Under way**: the first flight (2026-12-29) mended the ship's shape (a flat yellow lump), the trees before it (now let through), the Tel'tak's screen (laid for his own eyes, seen from others: `piloting::eyes_in` for both) and why one may not land (it lay on the coordinates). Both flown low and high, by trees, a slope and water, by day and by night; the hud and memory tests; timed.

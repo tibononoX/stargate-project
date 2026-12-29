@@ -68,7 +68,7 @@ drawn as one smooth round piece of the land, seen in perspective from behind and
 where it fits green, too steep amber, the sea blue, each running into the next; lit by its turn, its hills' edges with light of their own; thin lines that lie on the land itself, so that they go by under
 the ship; the ship's own outline where it would stand, broken where it may not; a tick, or a cross and the sign of why, and which way and how far a clear place is. What stands on it: trees within 200 m by
 their pictures (the owner: "only for near trees anyway, not far ones"; past 35 m the taller the farther, up to 30 m, the small fading), fading from 40 m up to gone at 80, their height eased as a whole; all
-else within 35 m and the gate's ring as lit solids of their form; amber what is in the ship's room. The ship is its own model, as it is now, its ramp, pods, wings and gear with it (`Flown::holo_drawn`,
+else within 35 m and the gate's ring as lit solids of their form; amber what is in the ship's room. The ship, and each that stands by (in what stands' colour), is its own model, as it is now, its ramp, pods, wings and gear with it (`Flown::holo_drawn`,
 `Shipped::outer`; the owner, that day: "native" so it works for later ships too): nothing is told of a ship for it. A HUD of its own colours has its `Looks`; on a screen the same is a flat map with the ship
 from its side ([the Tel'tak's](the-teltaks-hud.md)).
 
