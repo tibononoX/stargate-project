@@ -126,16 +126,17 @@ impl Under {
     }
     /// How high the shapes stand at a way, 0 to 1, combed there by a wind: their mean over five steps along it.
     fn shape(&self, d: [f64; 3], wind: [f32; 3]) -> f32 {
-        let at = |w: f64, noise: usize, off: [f64; 3]| stands(&self.shapes, noise, core::array::from_fn(|c| (d[c] * self.km + off[c]) / w + self.begins[c]), std::f64::consts::FRAC_PI_2 * self.km / self.side as f64 / w);
+        let at = |w: f64, noise: usize, off: [f64; 3], wider: f64| stands(&self.shapes, noise, core::array::from_fn(|c| (d[c] * self.km + off[c]) / w + self.begins[c]), wider * std::f64::consts::FRAC_PI_2 * self.km / self.side as f64 / w);
         let even = |v: f32, spread: f32| 0.5 + 0.5 * (0.8 * (v - 0.5) / (0.2887 * spread)).tanh();
-        let own = even(0.5 * (at(WIDE[0], 0, [0.0; 3]) + at(WIDE[1], 0, [0.0; 3])), 0.707);
+        let own = even(0.5 * (at(WIDE[0], 0, [0.0; 3], 1.0) + at(WIDE[1], 0, [0.0; 3], 1.0)), 0.707);
         let wind = wind.map(f64::from);
         let swift = base::sums::length(wind);
         let comb = base::sums::smooth(3.0, 16.0, swift) as f32;
         if comb <= 0.0 {
             return own;
         }
-        let combed: f32 = (-2i32..=2).map(|k| (3 - k.abs()) as f32 / 9.0 * at(COMBED[0], 2, wind.map(|v| v / swift * COMBED[1] * f64::from(k)))).sum();
+        // (Four times coarser than its points: combed, what is fine is drawn out into lines a point or two apart.)
+        let combed: f32 = (-2i32..=2).map(|k| (3 - k.abs()) as f32 / 9.0 * at(COMBED[0], 2, wind.map(|v| v / swift * COMBED[1] * f64::from(k)), 4.0)).sum();
         0.5 + (1.0 - 0.6 * comb) * (own - 0.5) + 0.6 * comb * (even(combed, 0.62) - 0.5)
     }
 }
