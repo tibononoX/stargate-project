@@ -650,7 +650,7 @@ impl Screens {
                 _ => 1.2,
             };
             let most = if matches!(self.drawn, Some(Shown::Options(_))) { menu::SAID[1] + 1.0 } else { dev::HIGHEST };
-            self.dev_at = Some(dev::panel(ui, (screen.left() + left * look::UNIT, most), here.dev.as_deref().unwrap_or(&[]), (here.pace, here.hour), asked));
+            self.dev_at = Some(dev::panel(ui, (screen.left() + left * look::UNIT, most), here.dev.as_deref().unwrap_or(&[]), (here.pace, here.hour), (asked, &mut self.settings.book.tried)));
         } else {
             self.dev_at = None;
         }
