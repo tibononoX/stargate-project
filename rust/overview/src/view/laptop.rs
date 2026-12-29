@@ -47,6 +47,9 @@ pub enum Empty {
     Free(&'static str),
     Locked(String),
 }
+/// What stands under the mouse at the icon of a job in line that may go there (the owner, 2026-12-29: "Make it clear on the jobs card which ones can run on the laptop").
+pub const MAY: &str = "Can run on the laptop";
+pub const LONE: &str = "Can run on the laptop, with nothing beside it: it needs all its memory";
 /// A job there that takes all its memory.
 pub const ALONE: &str = "the job there needs all its memory";
 /// Whether the laptop gave that job back, to be done here.

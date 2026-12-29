@@ -115,7 +115,7 @@ fn a_job_it_gave_back_is_among_those_done() {
     let mut all = All::made();
     (all.turns.back, all.turns.done) = (t.back, vec![Done { ticket: Ticket::default(), ended: NOW, good: true, load: None }]);
     let v = all.view(NOW);
-    assert_eq!(v.done.iter().map(|d| (d.away, d.end.starts_with("given back"), d.whole.contains("it was cut off"))).collect::<Vec<_>>(), [(false, false, false), (true, true, true)]);
+    assert_eq!(v.done.iter().map(|d| (d.laptop.is_some(), d.end.starts_with("given back"), d.whole.contains("it was cut off"))).collect::<Vec<_>>(), [(false, false, false), (true, true, true)]);
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -232,5 +232,15 @@ fn what_it_did_is_marked_among_those_done() {
     let mut all = All::made();
     let done = |away: bool| Done { ticket: Ticket { who: "plants".into(), away, started: Some(NOW - MINUTE), ..Ticket::default() }, ended: NOW, good: true, load: None };
     all.turns.done = vec![done(true), done(false)];
-    assert_eq!(all.view(NOW).done.iter().map(|d| (d.away, d.whole.contains("laptop"))).collect::<Vec<_>>(), [(false, false), (true, true)]);
+    assert_eq!(all.view(NOW).done.iter().map(|d| (d.laptop.is_some(), d.whole.contains("laptop"))).collect::<Vec<_>>(), [(false, false), (true, true)]);
+}
+
+/// In line, those that may go there have its icon too, and only those; one that goes alone says so.
+#[test]
+fn those_in_line_that_may_go_there_are_marked() {
+    let mut all = All::made();
+    let of = |id: &str, far: bool, big: bool| Ticket { id: id.into(), who: "sea".into(), asked: NOW, far, big, ..Ticket::default() };
+    all.turns.next = vec![of("a", true, false), of("b", false, false), of("c", true, true)];
+    let marks: Vec<_> = all.view(NOW).next.iter().map(|n| n.laptop).collect();
+    assert!(matches!(marks[..], [Some(a), None, Some(c)] if a != c && c.contains("memory")), "{marks:?}");
 }

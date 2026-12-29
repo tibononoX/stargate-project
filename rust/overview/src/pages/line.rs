@@ -283,14 +283,12 @@ fn one(ui: &mut Ui, n: &Row, when: f32, end: f32) -> (Rect, Response) {
         jobs::weight(p, pos2(x, y), 0.5 * UNIT, n.since.is_none());
     }
     x += 1.1 * UNIT;
-    // (The same, of those done: the owner, 2026-12-29, "Add a laptop icon to the jobs that ran on the laptop".)
+    // (The same, for the laptop, brighter on one that waits and may go there than on one done: the owner, 2026-12-29, "Add a laptop icon to the jobs that ran on the laptop".)
     let by = Rect::from_center_size(pos2(x + 0.3 * UNIT, y), Vec2::splat(1.5 * UNIT));
-    if n.away {
-        laptop::icon(p, by.center(), 0.6 * UNIT, look::SECOND);
+    if n.laptop.is_some() {
+        laptop::icon(p, by.center(), 0.6 * UNIT, if n.since.is_some() { look::CYAN } else { look::SECOND });
     }
-    if n.since.is_none() {
-        x += 1.6 * UNIT;
-    }
+    x += 1.6 * UNIT;
     if n.timing {
         x = put(x, if n.play { YOURS } else { ALL }, look::read(0.95), look::AMBER, far - x) + 0.8 * UNIT;
     }
@@ -298,8 +296,8 @@ fn one(ui: &mut Ui, n: &Row, when: f32, end: f32) -> (Rect, Response) {
         put(x, &n.text, look::read(0.95), look::TEXT, far - x);
     }
     p.hline(r.x_range(), r.bottom(), Stroke::new(1.0, look::faded(look::LINE, 0.25)));
-    if n.away {
-        ui.interact(by, seen.id.with("away"), Sense::hover()).on_hover_ui(|ui| tip(ui, "Done on the laptop"));
+    if let Some(what) = n.laptop {
+        ui.interact(by, seen.id.with("laptop"), Sense::hover()).on_hover_ui(|ui| tip(ui, what));
     }
     (r, seen)
 }

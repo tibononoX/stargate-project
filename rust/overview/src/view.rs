@@ -176,8 +176,8 @@ pub struct Row {
     pub heavy: bool,
     /// The owner's own game: the same.
     pub play: bool,
-    /// The laptop did it.
-    pub away: bool,
+    /// It has the laptop's icon: what the laptop has to do with it.
+    pub laptop: Option<&'static str>,
     pub good: bool,
     pub whole: String,
     /// A turn in line that the owner may put first, or has: its number, and whether they have.
@@ -534,6 +534,7 @@ fn in_line(r: &Read, now: i64) -> Vec<Row> {
         // (The one that goes next has nobody to pass; a timing in Slower starts for nobody.)
         put: ((k > 0 || t.put.is_some()) && !t.play && (!t.timing || r.turns.mode.timings())).then(|| (t.id.clone(), t.put.is_some())),
         id: if t.play || (t.timing && !r.turns.mode.timings()) { String::new() } else { t.id.clone() },
+        laptop: t.far.then_some(if t.big { laptop::LONE } else { laptop::MAY }),
         needs: r.turns.next.iter().filter(|o| turns::uses(t, o)).map(|o| o.id.clone()).collect(),
         starts: start.filter(|_| r.turns.paused.is_none()),
         long: usual(&r.turns.done, t),
@@ -679,7 +680,7 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         timing: d.ticket.timing,
         heavy: turns::heavy(&d.ticket),
         play: d.ticket.play,
-        away: d.ticket.away,
+        laptop: d.ticket.away.then_some(if laptop::gave(d) { "The laptop gave it back" } else { "Done on the laptop" }),
         end: format!("{}{}", if d.good { "" } else if laptop::gave(d) { "given back, " } else { "failed, " }, counted(d.ended - d.ticket.started.unwrap_or(d.ended))),
         good: d.good,
         whole: format!("{}{}{}{}{}", about(&d.ticket), laptop::did(d), weighs(turns::heavy(&d.ticket), "It was heavy: it built Rust"), waited(&d.ticket), d.load.as_ref().map_or(String::new(), meanwhile)),
