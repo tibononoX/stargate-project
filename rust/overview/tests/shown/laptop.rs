@@ -147,7 +147,7 @@ fn it_says_that_it_is_open() {
     std::fs::remove_dir_all(&dir).ok();
 }
 
-/// Its header says whether the desktop is there, by its last call; one at work for it, it is.
+/// Its header says whether the desktop is there, by its last call.
 #[test]
 fn it_says_whether_the_desktop_is_there() {
     let home = folder("joined");
@@ -160,8 +160,9 @@ fn it_says_whether_the_desktop_is_there() {
     std::fs::write(turns.join("desktop-called.json"), "{}").expect("written");
     assert!(joined(now + 60_000).0);
     assert!(matches!(joined(now + 5 * MINUTE), (false, w) if w.contains("ago")));
+    // (A power cut, 2026-12-29: it had a job, and said "Connected" all along.)
     std::fs::write(turns.join("a.ticket"), format!(r#"{{"id":"a","who":"sea","asked":{now},"started":{now},"pid":1}}"#)).expect("written");
-    assert!(joined(now + 95_000).0, "it works for it");
+    assert!(!joined(now + 95_000).0, "whatever it does");
     assert!(!Far { link: Link::Away(None), ..Far::default() }.joined(now).0, "its own door is shut");
     std::fs::remove_dir_all(&home).ok();
 }
@@ -245,4 +246,30 @@ fn those_in_line_that_may_go_there_are_marked() {
     all.turns.next = vec![of("a", true, false), of("b", false, false), of("c", true, true)];
     let marks: Vec<_> = all.view(NOW).next.iter().map(|n| n.laptop).collect();
     assert!(matches!(marks[..], [Some(a), None, Some(c)] if a != c && c.contains("memory")), "{marks:?}");
+}
+
+/// A job's card says there what it says here: whose it is by its session's title, and for how long, as the desktop has it by now; those it did too.
+#[test]
+fn a_job_has_the_same_words_there_as_here() {
+    let home = folder("same");
+    let turns = home.join("turns");
+    std::fs::create_dir_all(&turns).expect("made");
+    let now = overview::clock::now();
+    let begun = now - 2 * MINUTE;
+    let purpose = "2 of 2, before the hand-over: places, stones; 10 min";
+    let own = format!(r#"{{"id":"a","who":"plants","whose":"World - Plant generator","kind":"tests","plan":["build","test"],"purpose":"{purpose}","lasts":600000,"tested":600000,"asked":{begun},"started":{begun}}}"#);
+    std::fs::write(turns.join("a.ticket"), &own).expect("written");
+    std::fs::write(turns.join("done.jsonl"), format!("{},\"ended\":{now},\"code\":0}}\n", own.trim_end_matches('}'))).expect("written");
+    std::fs::write(turns.join("desktop-says.json"), format!(r#"{{"a":{{"at":{now},"lasts":780000}}}}"#)).expect("written");
+    let there = Small::default().look(&Place::small(&home), now);
+    let mut all = All::made();
+    let title = all.sessions.iter().find(|s| !s.called.is_empty()).map(|s| (s.called.clone(), s.title.clone()));
+    let (who, title) = title.unwrap_or(("plants".into(), "Plants".into()));
+    let job = Ticket { id: "a".into(), who, kind: "tests".into(), plan: vec!["build".into(), "test".into()], purpose: purpose.into(), lasts: Some(780_000), tested: Some(600_000), away: true, started: Some(begun), ..Ticket::default() };
+    all.turns.laptop = Some(Laptop { link: Link::Here, jobs: vec![job] });
+    let here = all.view(now).far.expect("told").slots.remove(0);
+    let one = &there.slots[0];
+    assert_eq!((&one.doing, one.usual, &one.about, one.heavy, one.job), (&here.doing, here.usual, &here.about, here.heavy, here.job));
+    assert_eq!((one.who.as_str(), there.done[0].who.as_str(), here.who), ("World - Plant generator", "World - Plant generator", title));
+    std::fs::remove_dir_all(&home).ok();
 }

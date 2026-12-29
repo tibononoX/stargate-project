@@ -1,6 +1,7 @@
 //! A ship's sheet (the owner, 2026-12-29: "listing stuff like I sent on the screen (Tel'Tak specs), a summup of its speeds, rotation rate, accelleration etc"): its figures as
 //! the game has them, read off its own file, and what only the show's ship has, said so.
 use sim::craft::Craft;
+use sim::craft::numbers::Numbers;
 use sim::drive::space_most;
 use sim::seated::flies;
 use sim::ship::{Flight, Limits, well_at};
@@ -55,9 +56,9 @@ fn cruise(f: &Flight) -> f64 {
 }
 
 /// How big it is: its length, its width, its height, m, landed and, where it is another size then, flying (`flying`: its model's own, once counted: the figures drawn round it).
-fn size(of: Craft, flying: Option<[f64; 3]>) -> Vec<Row> {
+fn size(of: Craft, n: &Numbers, flying: Option<[f64; 3]>) -> Vec<Row> {
     let s = of.spec();
-    let [wide, _, long] = of.numbers().room;
+    let [wide, _, long] = n.room;
     // (Landed, its file's round figure: another size is one a tenth or two off it.)
     let told = |landed: f64, k: usize| match flying {
         Some(f) if (f[k] - landed).abs() > 0.15 => format!("{landed:.1} m landed, {:.1} m flying", f[k]),
@@ -66,7 +67,7 @@ fn size(of: Craft, flying: Option<[f64; 3]>) -> Vec<Row> {
     };
     // (Without wings it is as high either way: its hull's own height.)
     let tall = if s.rooms.is_some() { s.tall } else { flying.map_or(s.tall, |f| f[2]) };
-    let mass = one("Mass", format!("{} t", plain(of.flight().mass / 1000.0)));
+    let mass = one("Mass", format!("{} t", plain(n.flight.mass / 1000.0)));
     vec![one("Length", told(long, 0)), one("Width", told(wide, 1)).help("Its pods in, if it has any."), one("Height", told(tall, 2)), mass]
 }
 fn fast(f: &Flight) -> Vec<Row> {
@@ -84,7 +85,7 @@ fn fast(f: &Flight) -> Vec<Row> {
         two("Least speed", ["none".into(), or_none(f.least, "m/s")]),
     ]
 }
-fn speeds_up(f: &Flight, goes: Option<&Goes>) -> Vec<Row> {
+pub fn speeds_up(f: &Flight, goes: Option<&Goes>) -> Vec<Row> {
     let Some(g) = goes else { return vec![one("Being flown", "…".into())] };
     let mut all =
         vec![one("At the most", format!("{} m/s²", plain(g.hardest))), one("0 to full speed", format!("{:.1} s", g.full)).help("Flying near the ground, to 95 % of its most.")];
@@ -116,10 +117,10 @@ fn aboard(of: Craft) -> Vec<Row> {
     let rooms: Vec<String> = s.plan.airs.rooms.iter().map(|r| format!("{} {} m³", r.name, plain(r.holds))).collect();
     vec![one("Crew", crew.into()), one("Seats", seats.len().to_string()), one("Rooms", rooms.join(", ")).help("The air each holds.")]
 }
-fn takes(of: Craft) -> Vec<Row> {
+fn takes(of: Craft, n: &Numbers) -> Vec<Row> {
     let s = of.spec();
     let time = |name, t: f64| one(name, format!("{t:.1} s"));
-    let mut all = vec![time(if of == Craft::Jumper { "Pods out" } else { "Wings out" }, of.shape().pods[0])];
+    let mut all = vec![time(if of == Craft::Jumper { "Pods out" } else { "Wings out" }, n.shape.pods[0])];
     match &s.rooms {
         Some(r) => {
             all.push(time("Landing gear", r.gear.0[0]));
@@ -127,7 +128,7 @@ fn takes(of: Craft) -> Vec<Row> {
         }
         None => all.extend([time("Ramp", forms::jumper::ramp::SECONDS), time("Cabin door", forms::jumper::bulkhead::DOORS[0])]),
     }
-    all.push(time("Power up", of.flight().power_up));
+    all.push(time("Power up", n.flight.power_up));
     all
 }
 /// What the ship has: in the game, then in the show alone (`Spec::known`).
@@ -136,42 +137,18 @@ fn has(of: Craft) -> Vec<Row> {
     let shown = of.spec().known.iter().map(|(name, words)| Row { name, told: Told::Show(words), help: "" });
     core::iter::once(engines).chain(shown).collect()
 }
-/// All of it.
-pub fn sheet(of: Craft, flying: Option<[f64; 3]>, goes: Option<&Goes>) -> Sheet {
-    let f = of.flight();
+/// All of it, by these numbers of its own.
+pub fn sheet(of: Craft, n: &Numbers, flying: Option<[f64; 3]>, goes: Option<&Goes>) -> Sheet {
+    let f = &n.flight;
     let light = one("At the most", format!("{} times light", plain((cruise(f) / 100.0).round() * 100.0))).help("Far from every star and world; less near one.");
     vec![
-        ("Its size", size(of, flying)),
+        ("Its size", size(of, n, flying)),
         ("How fast", fast(f)),
         ("In space", vec![light]),
         ("How it speeds up", speeds_up(f, goes)),
         ("How fast it turns", turns(f)),
         ("What it has", has(of)),
         ("Aboard", aboard(of)),
-        ("How long it takes", takes(of)),
-    ]
-}
-/// Its flight as its page tells it, till its numbers can be moved there.
-pub fn feels(of: Craft) -> Vec<Row> {
-    let f = of.flight();
-    let mut all = vec![
-        one("Trails its nose", format!("{} s", f.trails)).help("How late its path follows where its nose points."),
-        one("Comes to a mode", format!("{} m/s³", plain(f.shifts))).help("How sharply it goes from one mode to the other: low is soft."),
-        one("Off the ground", if f.avoids { "keeps itself off it" } else { "goes where it is flown" }.into()),
-    ];
-    if f.builds[0].is_finite() {
-        all.push(one("Speeds up from rest", format!("{} m/s²", plain(f.builds[0]))).help("How hard it speeds up from standing still."));
-    }
-    all
-}
-/// How it is seen from outside, beside the jumper.
-pub fn outside(of: Craft) -> Vec<Row> {
-    let o = &of.numbers().outside;
-    let down = o.down.to_degrees();
-    let looks = if down.abs() < 0.5 { "as the jumper's".into() } else { format!("{:.0}° farther {}", down.abs(), if down < 0.0 { "up" } else { "down" }) };
-    vec![
-        one("How far", format!("{:.0} %", 100.0 * o.far)).help("How far behind it the camera stands, the jumper's way being 100 %."),
-        one("How high it looks", format!("{:.0} %", 100.0 * o.low)).help("Where the ship is in the window: under 0, over its middle. The jumper's way is 100 %."),
-        one("Looks", looks).help("How much farther down or up than the jumper's its camera is turned."),
+        ("How long it takes", takes(of, n)),
     ]
 }

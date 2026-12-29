@@ -37,7 +37,11 @@ pub fn width_of(flow: f64) -> f64 {
 }
 /// Half its valley's floor, m: its floodplain some ten times its width where its bed is gentle, itself alone where steep.
 pub fn floor_of(flow: f64, slope: f64) -> f64 {
-    0.5 * width_of(flow) * (1.0 + 9.0 * smooth(0.004, 0.0005, slope))
+    floor_by(0.5 * width_of(flow), slope)
+}
+/// The same by half the river's width, m.
+pub fn floor_by(half: f64, slope: f64) -> f64 {
+    half * (1.0 + 9.0 * smooth(0.004, 0.0005, slope))
 }
 /// How far its ridges stand over its valleys' floors at most, m, half of it over its land's mean and half under.
 pub fn relief_of(mountains: f64) -> f64 {
