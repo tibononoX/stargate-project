@@ -322,7 +322,8 @@ public static class Turns {
         }
         foreach (uint id in new List<uint>(born.Keys)) if (!of.ContainsKey(id)) { born.Remove(id); back.Remove(id); }
         foreach (KeyValuePair<uint, bool> one in of) {
-            bool over = one.Value ? compilers > may : born[one.Key] > may;
+            // (One more than that is one that ends as the next begins.)
+            bool over = one.Value ? compilers > may + 1 : born[one.Key] > may;
             if (over == back.Contains(one.Key)) continue;
             Class(one.Key, over ? (cap > 0 ? 0x40u : 0x4000u) : (cap > 0 ? 0x4000u : 0x20u));
             if (over) back.Add(one.Key); else back.Remove(one.Key);

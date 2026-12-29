@@ -74,7 +74,7 @@ test.runIf(process.platform === 'win32')('compilers beyond its share go after th
     const held = starts('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(turn.pid), '-Dir', dir, '-Slow', '50', '-Normal', '75', '-Full', '0', '-Ticket', 'a', '-Share', share, '-Jobs', `stargate-try-back-${process.pid}`]);
     expect(await says(held)).toBe('held');
     const { PRIORITY_BELOW_NORMAL: BELOW, PRIORITY_NORMAL: USUAL } = os.constants.priority;
-    writeFileSync(share, '2');
+    writeFileSync(share, '1');
     expect(await until(() => ours.every((p) => has(p) === BELOW))).toBe(true);
     expect(has(other)).toBe(was);
     writeFileSync(share, '7');
