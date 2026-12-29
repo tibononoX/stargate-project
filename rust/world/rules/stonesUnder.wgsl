@@ -26,7 +26,7 @@ fn stoneLies_(pattern: i32, cover: i32, steep: f32, gravel: f32, by: vec4f, seaO
   }
   if (pattern == 3) {
     // (Fallen ones by the ground's own truth, soils.wgsl and ledges.wgsl: where the slope is painted stony, and under its cliffs' feet.)
-    return max(smoothstep(0.28, 0.6, steep), max(stony_, scree_));
+    return max(smoothstep(0.28, 0.6, steep), max(max(stony_, scree_), fell_));
   }
   if (pattern == 5) {
     return select(ring, 1.0, cover == 13);
