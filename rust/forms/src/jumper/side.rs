@@ -1,9 +1,10 @@
 //! The puddle jumper's side as a surface (today's `ships/side.ts`): so far along it from the roof's rear end, so far round it from the floor's
 //! middle, so far off it (m). What stands on it or is cut in it at a slant (`tilted`): a face of its own, with walls between the two where they part
 //! (`standing`, `cut_in`). In the hull's own frame, its port side (+x). Sums in today's order, to the bit.
+use super::cells::cells;
 use super::laid::Worn;
-use super::mesh::{Corner, How, Mesh, WALL, add, colour, cross, dot, mat, mul, sub, unit, with_holes};
-use super::relief::{Surface, along, area2, inset, least, most};
+use super::mesh::{CELLS, Corner, How, Mesh, WALL, add, colour, cross, dot, mat, mul, sub, unit, with_holes};
+use super::relief::{Surface, along, area2, inset, least, most, triangles};
 use super::shape::{Round, SKIRT, Shape, ends, half_at};
 use super::{P2, V3};
 use base::sums::length;
@@ -182,12 +183,32 @@ pub fn standing(mesh: &Mesh, on: &Surface, face: &Surface, poly: &[P2], col: V3,
         }
     }
 }
-/// A face cut in a surface: its floor (holes cut in it), hammered; its walls; the edge it is cut in rubbed (`rub`). (Darker by its walls: `nooks`.)
-pub fn cut_in(mesh: &Mesh, from: &Surface, floor: &Surface, poly: &[P2], col: V3, holes: &[Vec<P2>], rub: bool) {
+/// How far apart the shade on such a floor is painted, m.
+const FLOOR_CELL: f64 = 0.07;
+/// A face cut in a surface: its floor (holes cut in it), hammered, darker the nearer a wall that stands over it (`dark`: how much light is left there: too shallow a cut for `nooks`, it is in its paint);
+/// its walls; the edge it is cut in rubbed (`rub`).
+#[allow(clippy::too_many_arguments)]
+pub fn cut_in(mesh: &Mesh, from: &Surface, floor: &Surface, poly: &[P2], col: V3, dark: f64, holes: &[Vec<P2>], rub: bool) {
     if mesh.level == 3 {
         return;
     }
-    mesh.laid(floor, &with_holes(poly, holes), 0.0, col, mat::ROUGH, false, None);
+    let ways = ways_of(poly, true);
+    let edges = (0..poly.len()).map(|i| (ways[i], [poly[i], poly[(i + 1) % poly.len()]]));
+    let over: Vec<[P2; 2]> = edges.filter(|(way, edge)| !faces(*way) && way[1] < 0.5 && edge.iter().any(|p| apart(floor, from, *p) > 6.0 * PART)).map(|(_, edge)| edge).collect();
+    let light = |[u, r]: P2| {
+        let near = over.iter().fold(1.0, |m, [a, b]| {
+            let (du, dr) = (b[0] - a[0], b[1] - a[1]);
+            let t = most([0.0, least([1.0, ((u - a[0]) * du + (r - a[1]) * dr) / (du * du + dr * dr)])]);
+            least([m, length([u - a[0] - du * t, r - a[1] - dr * t])])
+        });
+        dark + (0.95 - dark) * least([1.0, near / 0.14])
+    };
+    let whole = with_holes(poly, holes);
+    let pieces: Vec<Vec<P2>> = triangles(&whole).iter().map(|t| t.iter().map(|&i| whole[i]).collect()).collect();
+    for piece in cells(&pieces, FLOOR_CELL * CELLS[mesh.level]) {
+        let c: Vec<Corner> = piece.iter().map(|&[a, b]| Corner { p: floor.at(a, b, 0.0), n: floor.out(a, b), l: None, lit: Some(light([a, b])) }).collect();
+        mesh.poly(&c, col, mat::ROUGH, How::facing(c[0].n));
+    }
     if rub {
         mesh.worn(from, poly, 0.0, col, Worn { hole: true, keep: Some(&|i| parted(floor, from, poly, i)), ..Worn::default() });
     }

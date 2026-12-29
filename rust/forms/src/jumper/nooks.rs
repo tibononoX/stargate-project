@@ -18,6 +18,10 @@ pub const FIELDS: [Field; 3] = [
 ];
 /// Of its sides, what is aft of here is by a pod, what is before it by a weapon bay, m.
 pub const PARTS_AT: f64 = 0.75;
+/// How far up a place of its hull is asked how much of the sky it sees (and down, of the ground), its own way out being 1.
+pub const UPWARD: f64 = 0.7;
+/// How much further out of its hull, shut, that is asked, m: over its slots and its seams, that are no deeper than a place or two of the grid and would show it, in smudges.
+pub const OVER_SLOTS: f64 = 0.0675;
 /// At its second level of detail: nothing smaller is felt so far apart.
 const LEVEL: usize = 1;
 

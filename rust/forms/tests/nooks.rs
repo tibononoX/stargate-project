@@ -1,8 +1,9 @@
 //! How open the places by a thing are to the light all round (`forms::nooks`), and the two ships' own (`forms::teltak::nooks`, `forms::jumper::nooks`).
 #![allow(clippy::unwrap_used)]
 use forms::jumper::hull::make_jumper;
+use forms::jumper::hull::measures::{POCKET_DEEP, SUNK, face_surface};
 use forms::jumper::mesh::mat;
-use forms::jumper::shape::SHAPE;
+use forms::jumper::shape::{SHAPE, ends};
 use forms::jumper::{V3, nooks as jumper};
 use forms::nooks::{Field, Tri, open_by, read, room_for, toward};
 use forms::teltak::moves::stands_lower;
@@ -151,6 +152,8 @@ fn the_shaders_have_the_same_grids() {
     }
     let text = std::fs::read_to_string("../draw/shaders/jumper_nooks.wgsl").unwrap();
     assert!(text.contains(&format!("const PARTS_AT_: f32 = {:?};", jumper::PARTS_AT)));
+    assert!(text.contains(&format!("const UPWARD_: vec3f = vec3f(0.0, {:?}, 0.0);", jumper::UPWARD)));
+    assert!(text.contains(&format!("const OVER_SLOTS_: f32 = {:?};", jumper::OVER_SLOTS)));
 }
 /// Where little light gets in, and where it does: on its own hull and in its own rooms.
 #[test]
@@ -243,18 +246,18 @@ fn the_jumper_is_dark_in_its_bays_and_under_it_alone() {
     assert!(mean(1, mat::BELLY, &bays, 0) < 0.55, "its bays' backs");
     assert!(mean(0, mat::HULL, &|p, n| n[1] > 0.7 && p[1] > 2.0 && p[0] > 0.0, 0) > 0.9, "its roof");
     assert!(mean(0, mat::BELLY, &|p, n| n[1] < -0.9 && p[1] < 0.0 && p[0] > 0.0, 1) < 0.4, "its belly, of the ground's light");
-    // (The long recess high on its side: dark to the sky under its upper edge, to the ground at its foot.)
-    let corners = j.outside.chunks_exact(16).filter(|c| f64::from(c[13]) == mat::ROUGH).map(|c| [0, 3].map(|k| [0, 1, 2].map(|i| f64::from(c[k + i]))));
-    let recess: Vec<[V3; 2]> = corners.filter(|[p, _]| p[0] > 0.9 && p[2] > 0.8 && p[2] < 3.4).collect();
-    let [foot, top] = recess.iter().fold([f64::MAX, f64::MIN], |m, [p, _]| [m[0].min(p[1]), m[1].max(p[1])]);
-    let edge = |y: f64, up: f64| {
-        let by = recess.iter().filter(|[p, _]| (p[1] - y).abs() < 0.02);
-        let of: Vec<f64> = by.map(|[p, n]| toward(&jumper::FIELDS[0], &open[0], *p, *n, [n[0], n[1] + up, n[2]])).collect();
-        println!("the recess at {y:.2} of {foot:.2} to {top:.2}, asked {up}: {} corners, {:.2}", of.len(), of.iter().sum::<f64>() / of.len() as f64);
-        of.iter().sum::<f64>() / of.len() as f64
+    // (Its nose, to what comes from above: dark under its brow; its slots leave no smudge on it.)
+    let (face, out) = (face_surface(&SHAPE), ends(&SHAPE).face_out);
+    let nose = |x: f64, v: f64, deep: f64| {
+        let p = face.at(x, v, -SUNK - deep);
+        toward(&jumper::FIELDS[0], &open[0], [0, 1, 2].map(|k| p[k] + out[k] * jumper::OVER_SLOTS), out, [out[0], out[1] + jumper::UPWARD, out[2]])
     };
-    assert!(edge(top, 0.7) < edge(foot, 0.7) - 0.1, "darker under its upper edge, to what comes from above");
-    assert!(edge(foot, -0.7) < edge(top, -0.7) - 0.1, "darker at its foot, to what comes from below");
+    println!("its nose, from its foot up: {:?}", (1..23).map(|k| (nose(0.02, 0.2 * f64::from(k), 0.0) * 100.0).round()).collect::<Vec<_>>());
+    assert!(nose(0.02, 4.3, 0.0) < 0.6, "under its brow: {:.2}", nose(0.02, 4.3, 0.0));
+    let slots: Vec<f64> = (0..200).map(|k| nose(-0.9 + 0.095 * f64::from(k % 20), 0.8 + 0.09 * f64::from(k / 20), POCKET_DEEP)).collect();
+    let [least, most] = slots.iter().fold([1.0, 0.0], |m: [f64; 2], v| [m[0].min(*v), m[1].max(*v)]);
+    println!("over its slots: {least:.2} to {most:.2}");
+    assert!(least > 0.8 && most - least < 0.15, "over its slots: {least:.2} to {most:.2}");
     let room = |z: f64| {
         let y = all[2].iter().filter_map(|t| under(t, 0.0, z)).filter(|y| *y < 1.0).fold(f64::NEG_INFINITY, f64::max);
         read(&jumper::FIELDS[2], &open[2], [0.0, y, z], UP)[0]
