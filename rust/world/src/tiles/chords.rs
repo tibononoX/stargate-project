@@ -4,11 +4,11 @@ use base::num::V4;
 use base::sums;
 
 use super::Planes;
-use super::beds::{Bare, Beds, bent};
+use super::beds::{Bare, Beds, Step, bent};
 use super::cones::Cones;
 use crate::map::crew::Crew;
 use crate::map::ice::over_floor;
-use crate::map::valleys::{MEANDER, Valleys, side_of, width_of};
+use crate::map::valleys::{MEANDER, Valleys, floor_by, side_of, width_of};
 use crate::map::ways::{Grid, V3, angle, cross, dot, long, noise3, unit};
 use crate::map::{GlobeMap, MapPlan};
 
@@ -209,7 +209,7 @@ impl<'a> Cutter<'a> {
     }
 
     /// The bed of a cell's piece from place to place, on a volcano (`Beds::steps`).
-    fn steps(&self, c: usize, piece: usize) -> Option<&'a [f32; 8]> {
+    fn steps(&self, c: usize, piece: usize) -> Option<&'a [Step]> {
         self.beds.steps(c, piece).filter(|_| self.ours)
     }
     /// The chords of the rivers that run through a cell: each from one coming in (or its source) round its wandering middle to where it leaves.
@@ -263,7 +263,7 @@ impl<'a> Cutter<'a> {
                 None => out.push(whole),
                 Some(steps) => {
                     let from = out.len();
-                    stepped(&whole, steps, |t| unit(core::array::from_fn(|i| here[i] + t * (end[i] - here[i]))), out);
+                    stepped(&whole, steps, self.radius_m, out);
                     laid(&mut out[from..], &whole, self.radius_m);
                 }
             }
@@ -301,8 +301,8 @@ impl Bent {
     pub fn long(&self, radius_m: f64) -> f64 {
         (0..4).map(|n| long(sub(self.at((n + 1) as f64 / 4.0), self.at(n as f64 / 4.0))) * radius_m).sum()
     }
-    /// Cut in four, its beds from one to the next, on a volcano each in seven again (`steps`); `k`: what they all are, their phase where they end, how far they have still to go from there.
-    fn cut<'s>(&self, k: Chord, (beds, steps): ([f64; 5], impl Fn(usize) -> Option<&'s [f32; 8]>), (head, last): (bool, bool), radius_m: f64, out: &mut Vec<Chord>) {
+    /// Cut in four, its beds from one to the next, on a volcano each from place to place again (`steps`); `k`: what they all are, their phase where they end, how far they have still to go from there.
+    fn cut<'s>(&self, k: Chord, (beds, steps): ([f64; 5], impl Fn(usize) -> Option<&'s [Step]>), (head, last): (bool, bool), radius_m: f64, out: &mut Vec<Chord>) {
         let from = out.len();
         let mut p = self.start;
         for n in 0..4 {
@@ -311,18 +311,35 @@ impl Bent {
             match steps(n) {
                 None => out.push(whole),
                 // (Along the straight way its land was asked.)
-                Some(steps) => stepped(&whole, steps, |t| unit(core::array::from_fn(|i| p[i] + t * (q[i] - p[i]))), out),
+                Some(steps) => stepped(&whole, steps, radius_m, out),
             }
             p = q;
         }
         laid(&mut out[from..], &k, radius_m);
     }
 }
-/// A piece in seven, its bed from place to place.
-fn stepped(whole: &Chord, steps: &[f32; 8], at: impl Fn(f64) -> V3, out: &mut Vec<Chord>) {
-    out.extend((0..7).map(|n| {
-        let on = |k: usize| if k == 0 { whole.a } else if k == 7 { whole.b } else { at(k as f64 / 7.0) };
-        Chord { a: on(n), b: on(n + 1), bed_a: f64::from(steps[n]), bed_b: f64::from(steps[n + 1]), head: n == 0 && whole.head, last: n == 6 && whole.last, ..*whole }
+/// A piece on a volcano, its bed from place to place: its floor no wider than itself where it is steep, for all its cell's flood plain; its trough as its old ice was there.
+fn stepped(whole: &Chord, steps: &[Step], radius_m: f64, out: &mut Vec<Chord>) {
+    // (Along the straight way its land was asked.)
+    let on = |s: &Step| match s.along {
+        0.0 => whole.a,
+        1.0 => whole.b,
+        t => unit(core::array::from_fn(|i| whole.a[i] + t * (whole.b[i] - whole.a[i]))),
+    };
+    out.extend(steps.windows(2).map(|s| {
+        let (a, b) = (on(&s[0]), on(&s[1]));
+        let fall = (s[0].bed - s[1].bed) / (long(sub(b, a)) * radius_m).max(1.0);
+        Chord {
+            a,
+            b,
+            bed_a: s[0].bed,
+            bed_b: s[1].bed,
+            floor: whole.floor.min(floor_by(whole.wide, fall)),
+            trough: (s[0].trough + s[1].trough) / 2.0,
+            head: s[0].along == 0.0 && whole.head,
+            last: s[1].along == 1.0 && whole.last,
+            ..*whole
+        }
     }));
 }
 /// The pieces of one river, one after another: their outer sides, and back up from where they end (`k`) their meanders' phase and how far each has still to go.

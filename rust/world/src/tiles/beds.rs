@@ -9,6 +9,7 @@ use super::chords::{Bent, mid, sub};
 use super::cones::{Cones, GULLY, MOST};
 use crate::given::Tile_;
 use crate::map::crew::Crew;
+use crate::map::ice::{fed_of, trough_of};
 use crate::map::ways::{Grid, V3, dot, long, unit};
 use crate::map::{GlobeMap, MapPlan};
 use crate::tile::eight::State;
@@ -63,41 +64,87 @@ pub struct Beds {
     pub begins: Vec<f32>,
     pub on: Vec<[f32; 3]>,
     pub far: Vec<f64>,
-    /// On a volcano, a piece's bed at the eight places its land is asked, m, by its cell and which of that cell's it is (`steps`).
-    pub steps: HashMap<(u32, u32), [f32; 8]>,
+    /// On a volcano, a piece's bed from place to place (`Step`), by its cell and which of that cell's it is (`steps`).
+    pub steps: HashMap<(u32, u32), Vec<Step>>,
 }
 impl Beds {
-    /// Its bed at eight places of a cell's piece, where it runs over a volcano: the river that comes in the so manieth, in four (its source's way out, alone: 0); past them all, in four, on into the
+    /// Its bed from place to place along a cell's piece, where it runs over a volcano: the river that comes in the so manieth, in four (its source's way out, alone: 0); past them all, in four, on into the
     /// lake it ends in.
-    pub fn steps(&self, c: usize, piece: usize) -> Option<&[f32; 8]> {
-        self.steps.get(&(c as u32, piece as u32))
+    pub fn steps(&self, c: usize, piece: usize) -> Option<&[Step]> {
+        self.steps.get(&(c as u32, piece as u32)).map(Vec::as_slice)
     }
 }
+/// So far along a piece, 0 to 1, its bed there, m, and half the trough its old ice wore there, m.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Step {
+    pub along: f64,
+    pub bed: f64,
+    pub trough: f64,
+}
+/// On a volcano, so many places of a piece have their land asked, some 800 m apart. (Eight, 4 km apart, missed a shore between two of them: the river stood 200 m over its lake there, and drew the
+/// shore up with it, world 4, 29.287 N 76.820 E.)
+const PLACES: usize = 32;
+/// Of them those are kept that hold its bed so near what they all have, m: no more than so much over it, so much under.
+const NEAR: [f64; 2] = [3.0, 12.0];
+/// So much of a trough's half width a bed lies deeper for the ice that wore it, so much at the most, m: as thick as today's lies (`world/rules/glaciers.wgsl` `glacierThick`) and some.
+/// In a gully alone it stood out of it as a slab with walls of its own.
+const FOR_ICE: f64 = 0.6;
+const ICED: f64 = 180.0;
+/// Half a trough down a volcano's side at the most, m: as wide as today's ice lies there (`glacierWide`).
+const TROUGH: f64 = 450.0;
+/// How deep a gully old ice came down is, m, by half its trough.
+pub fn gully_of(trough: f64) -> f64 {
+    GULLY + (FOR_ICE * trough).min(ICED)
+}
+/// A piece's land from place to place on a volcano, m, and half the trough its old ice wore there.
+#[derive(Clone)]
+struct Fine {
+    land: [f32; PLACES],
+    trough: [f32; PLACES],
+}
 /// A piece of a river: which beds it runs between (`Told`), its land along it from the one to the other.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 struct Piece {
     from: usize,
     to: usize,
     land: [f32; 8],
     /// Whether it runs over a volcano: its bed goes by its land there from place to place, and not straight from the one end to the other. A piece is some 25 km long, and one that came down into the sea
     /// had all of it at the sea's level: up a volcano 13 km high that stands in the sea, a gorge 1,900 m deep (ticket 214).
-    climbs: bool,
+    climbs: Option<Box<Fine>>,
     /// Where it begins no lower than this: the lake it came out of, as it leaves its shore.
     from_least: f64,
 }
-impl Piece {
-    /// The highest its bed may be by its land at one of its eight places, m, on a volcano: in a gully, the less deep the nearer its sea or its lake (`least`).
+impl Fine {
+    /// The highest its bed may be by its land at one of its places, m: in a gully, the less deep the nearer its sea or its lake (`least`).
     fn under(&self, k: usize, least: f64) -> f64 {
-        let land = f64::from(self.land[k]);
-        (land - (0.1 * (land - least)).clamp(UNDER, GULLY)).max(least)
+        let own = |k: usize| {
+            let land = f64::from(self.land[k]);
+            (land - (0.1 * (land - least)).clamp(UNDER, gully_of(f64::from(self.trough[k])))).max(least)
+        };
+        // (Where the next place is in the water it runs to, half way down to it already: the shore lies between them.)
+        let shore = k + 1 < PLACES && f64::from(self.land[k + 1]) - UNDER <= least;
+        if shore { (own(k) + least) / 2.0 } else { own(k) }
     }
-    /// Its bed at each of the eight, down all the way between its two ends.
-    fn steps(&self, [from, to]: [f64; 2], least: f64) -> [f32; 8] {
-        let mut at = from;
-        core::array::from_fn(|k| {
-            at = if k == 7 { to } else { at.min(if k == 0 { from } else { self.under(k, least) }).max(to) };
-            at as f32
-        })
+    /// Its bed from place to place, down all the way between its two ends; those places alone that it takes (`NEAR`).
+    fn steps(&self, [from, to]: [f64; 2], least: f64) -> Vec<Step> {
+        let mut bed = from;
+        let all: [f64; PLACES] = core::array::from_fn(|k| {
+            bed = if k == PLACES - 1 { to } else { bed.min(if k == 0 { from } else { self.under(k, least) }).max(to) };
+            bed
+        });
+        let fits = |i: usize, j: usize| {
+            (i + 1..j).all(|k| {
+                let over = all[i] + (all[j] - all[i]) * (k - i) as f64 / (j - i) as f64 - all[k];
+                (-NEAR[1]..=NEAR[0]).contains(&over)
+            })
+        };
+        let mut kept = vec![0];
+        let mut i = 0;
+        while i < PLACES - 1 {
+            i = (i + 2..PLACES).take_while(|j| fits(i, *j)).last().unwrap_or(i + 1);
+            kept.push(i);
+        }
+        kept.into_iter().map(|k| Step { along: k as f64 / (PLACES - 1) as f64, bed: all[k], trough: f64::from(self.trough[k]) }).collect()
     }
 }
 /// Those of a cell: four of each river that comes in, or one from its source.
@@ -164,6 +211,25 @@ impl Beds {
                     unit(core::array::from_fn(|i| a[i] + t * (b[i] - a[i])))
                 }))
             };
+            // (On a volcano, from place to place; with how wide a trough its old ice wore there.)
+            let fine = |a: V3, b: V3| {
+                cones.on(a, b).then(|| {
+                    let ways: [V3; PLACES] = core::array::from_fn(|k| {
+                        let t = k as f64 / (PLACES - 1) as f64;
+                        unit(core::array::from_fn(|i| a[i] + t * (b[i] - a[i])))
+                    });
+                    let mut land = [0.0; PLACES];
+                    for (land, ways) in land.chunks_exact_mut(8).zip(ways.chunks_exact(8)) {
+                        land.copy_from_slice(&bare.high(&core::array::from_fn(|k| ways[k])));
+                    }
+                    let trough = core::array::from_fn(|k| {
+                        let (high, mountains) = (f64::from(land[k]), f64::from(map.cells[4 * c + 3]).max(cones.rough(ways[k])));
+                        let fed = f64::from(w.drains[c]) * fed_of(v.ice[c], high, mountains);
+                        trough_of(v.ice[c], high - GULLY, mountains, fed).min(TROUGH) as f32
+                    });
+                    Box::new(Fine { land, trough })
+                })
+            };
             let ups = v.into_cell(c);
             let mut out = Pieces::with_capacity(4 * ups.len() + 4);
             let mut lay = |way: Bent, u: usize, to: usize| {
@@ -177,7 +243,12 @@ impl Beds {
                         from: nodes[k],
                         to: nodes[k + 1],
                         land: if k == 0 { crossed.map(|v| v.max(still)) } else { crossed },
-                        climbs: cones.on(a, b),
+                        climbs: fine(a, b).map(|mut f| {
+                            if k == 0 {
+                                f.land.iter_mut().for_each(|v| *v = v.max(still));
+                            }
+                            f
+                        }),
                         from_least: if k == 1 { f64::from(still) - UNDER - 3.0 } else { f64::NEG_INFINITY },
                     }
                 }));
@@ -189,7 +260,7 @@ impl Beds {
                 lay(Bent::straight(end, grid.ways[d]), c, told.begins(d));
             }
             if ups.is_empty() {
-                out.insert(0, Piece { from: told.begins(c), to: c, land: land(here, end), climbs: cones.on(here, end), from_least: f64::NEG_INFINITY });
+                out.insert(0, Piece { from: told.begins(c), to: c, land: land(here, end), climbs: fine(here, end), from_least: f64::NEG_INFINITY });
             }
             out
         });
@@ -213,8 +284,8 @@ impl Beds {
         debug_assert_eq!(map.size * map.size * 6, n);
         let mut steps = HashMap::new();
         for c in &down {
-            for (k, p) in all[*c].iter().enumerate().filter(|(_, p)| p.climbs) {
-                steps.insert((*c as u32, k as u32), p.steps([told.beds[p.from], told.beds[p.to]], least[*c]));
+            for (k, p, fine) in all[*c].iter().enumerate().filter_map(|(k, p)| Some((k, p, p.climbs.as_ref()?))) {
+                steps.insert((*c as u32, k as u32), fine.steps([told.beds[p.from], told.beds[p.to]], least[*c]));
             }
         }
         Beds {
@@ -233,14 +304,18 @@ fn side_by_side(pieces: &mut [Piece], beds: &[f64], ways: &[(Bent, bool)], radiu
     let nodes: Vec<[V3; 5]> = ways.iter().map(|w| core::array::from_fn(|k| w.0.at(k as f64 / 4.0))).collect();
     let lines: Vec<[f64; 2]> = pieces[..4 * ways.len()].iter().map(|p| [beds[p.from], beds[p.to]]).collect();
     let on = |a: V3, b: V3, t: f64| -> V3 { core::array::from_fn(|i| a[i] + t * (b[i] - a[i])) };
-    for (n, k) in (0..4 * ways.len()).flat_map(|n| (0..8).map(move |k| (n, k))).filter(|(n, _)| !(ways[n / 4].1 && n % 4 == 0)) {
-        let p = on(nodes[n / 4][n % 4], nodes[n / 4][n % 4 + 1], k as f64 / 7.0);
+    let places = |n: usize| if pieces[n].climbs.is_some() { PLACES } else { 8 };
+    let asked: Vec<(usize, usize, usize)> = (0..4 * ways.len()).filter(|n| !(ways[n / 4].1 && n % 4 == 0)).flat_map(|n| (0..places(n)).map(move |k| (n, k, places(n)))).collect();
+    for (n, k, many) in asked {
+        let p = on(nodes[n / 4][n % 4], nodes[n / 4][n % 4 + 1], k as f64 / (many - 1) as f64);
         for m in (0..4 * ways.len()).filter(|m| m / 4 != n / 4) {
             let (a, b) = (nodes[m / 4][m % 4], nodes[m / 4][m % 4 + 1]);
             let (ab, ap) = (sub(b, a), sub(p, a));
             let t = (dot(ap, ab) / dot(ab, ab).max(1e-30)).clamp(0.0, 1.0);
             let most = lines[m][0] + t * (lines[m][1] - lines[m][0]) + BESIDE * radius_m * long(sub(p, on(a, b, t))) + UNDER;
-            pieces[n].land[k] = pieces[n].land[k].min(most as f32);
+            let piece = &mut pieces[n];
+            let land = piece.climbs.as_mut().map_or(&mut piece.land[..], |f| &mut f.land[..]);
+            land[k] = land[k].min(most as f32);
         }
     }
 }
@@ -249,13 +324,13 @@ fn settle(beds: &mut [f64], all: &[Pieces], (down, least): (&[usize], &[f64])) {
     for _ in 0..SWEEPS {
         for (c, p) in down.iter().rev().flat_map(|c| all[*c].iter().map(move |p| (*c, p))) {
             let [mut a, mut b] = [beds[p.from], beds[p.to]];
-            if p.climbs {
+            if let Some(fine) = &p.climbs {
                 // (Under its land where it begins; where it ends, under all it has crossed.)
-                a = a.min(p.under(0, least[c]));
-                b = (0..8).fold(b, |b, k| b.min(p.under(k, least[c])));
+                a = a.min(fine.under(0, least[c]));
+                b = (0..PLACES).fold(b, |b, k| b.min(fine.under(k, least[c])));
             }
             // (Its line's ends brought down as little as sets it so far under its land all along.)
-            for (k, land) in p.land.iter().enumerate().filter(|_| !p.climbs) {
+            for (k, land) in p.land.iter().enumerate().filter(|_| p.climbs.is_none()) {
                 let t = k as f64 / 7.0;
                 let over = a + (b - a) * t - (f64::from(*land) - UNDER).max(least[c]);
                 if over > 0.0 {

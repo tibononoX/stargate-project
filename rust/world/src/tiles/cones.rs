@@ -91,6 +91,15 @@ impl Cones {
     pub fn rise(&self, way: V3, cell: f64, on_map: bool) -> f64 {
         self.lifts(way, |v, off| v.rise(off, cell), on_map)
     }
+    /// How rough they make it there, as mountains are, 0 to 1.
+    pub fn rough(&self, way: V3) -> f64 {
+        let near = self.near(way);
+        if near.is_empty() {
+            return 0.0;
+        }
+        let d = self.read(way);
+        near.iter().map(|n| &self.all[*n as usize].of).map(|v| v.rough(angle(v.at, d), 0.0)).fold(0.0, f64::max)
+    }
     /// The same, their craters filled to the brim.
     fn lidded(&self, way: V3) -> f64 {
         self.lifts(way, |v, off| lid(v).rise(off, 0.0), false)

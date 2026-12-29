@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 use base::sums::{self, smooth};
 
-use super::beds::{Bare, UNDER};
+use super::beds::{Bare, UNDER, gully_of};
 use super::chords::*;
 use super::cones::{Cones, GULLY};
 use crate::map::grain::Across;
@@ -141,8 +141,6 @@ const HUNG: f64 = 20.0;
 /// What a metre up a volcano counts to where a stream goes, m of its way: it runs down its sides, round and not over it. How far under one's sides a stream may run, m.
 const CLIMB: f64 = 10.0;
 const THROUGH: f64 = 700.0;
-/// So much deeper at the most where the old ice came down it, m: as thick as today's lies (`world/rules/glaciers.wgsl` `glacierThick`) and some.
-const ICED: f64 = 180.0;
 /// Where along it its land is asked after, from its source down.
 const ASKED: [f64; 4] = [0.0, 0.25, 0.5, 0.75];
 
@@ -522,7 +520,7 @@ impl Twigs {
             if c.rise[k] > 0.0 {
                 // (Down a volcano's side a gully, however steep: it has cut no valley there. Where the old ice came down it, one its ice lies in: in a gully alone it stood out of it as a
                 // slab with walls of its own.)
-                let gully = GULLY + (0.6 * c.trough(k, ice, (most - GULLY, area[k]))).min(ICED);
+                let gully = gully_of(c.trough(k, ice, (most - GULLY, area[k])));
                 bed[k] += smooth(50.0, 400.0, c.rise[k]) * (most - gully - bed[k]).max(0.0);
             }
             let trough = c.trough(k, ice, (0.5 * (bed[k] + base), area[k]));
