@@ -124,9 +124,9 @@ impl Tube {
         let wave = 1.0 + 0.13 * along(s / (5.0 * self.half), self.own) + 0.05 * along(s / 4.0, self.own ^ 1);
         self.half * wave * (1.0 - 0.25 * self.lowers(s))
     }
-    /// How much of its low place is there: 1 in its middle, over some three metres each way.
+    /// How much of its low place is there: 1 in its middle, over some three metres each way, and more the higher its roof has to come down.
     fn lowers(&self, s: f64) -> f64 {
-        self.low.map_or(0.0, |[at, _]| 1.0 - smooth(0.5, 3.0, (s - at).abs()))
+        self.low.map_or(0.0, |[at, _]| 1.0 - smooth(0.5, 3.0 + 0.9 * (self.high - LOWEST), (s - at).abs()))
     }
     /// Where its floor lies in its middle, its heaps apart.
     fn level(&self, s: f64) -> f64 {
