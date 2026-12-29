@@ -41,6 +41,8 @@ In: an environment, its seed, the server's ms. Out: a `Weather` (parts from 0 to
   its dryness, its sea, till weather 1b has the map make them). The systems give each layer a field (`weatherFields`); `evened.rs` samples that very rule as the world is made (0.3 s, on a thread), by 24 bands
   from the rain belt and by season, so the rule knows how rare a field's value is there (`even_`), and a cover is that rarity cut where the climate's share leaves off (`covered_`, `falling_`). A desert keeps its few
   strongest hours, a storm track most of its own.
+- **Its noise is laid three ways round** (`tipped_`): a cover is cut so sharply out of its field that the sides of the noise's cells show. On one lattice they fell together, and banks of cloud ended along straight lines hundreds of
+  km long; for the same reason nothing a system brings may begin at once (a front's cells, a wave's high cloud), and a front's line is pushed about by the noise. Where one shows: `weather <seed> jumps` ([a sheet](../recipes/a-sheet-of-the-weather.md)).
 - **What kind they are** (`Sky_.kinds`, `heights`): heaped or a sheet, streaked, how far anvils spread, how high the low ones' bases (by how dry the air is) and tops stand.
 - **Its showers and storms** (`cells.rs`) are born in a grid of 8 km on the map's cube, slot by slot of half an hour, each decided once by a hash and by its place's towers then: so many that together they
   cover what the climate asks (`1 − e^(−ρA)`). `Cells::born` lists a slot's within reach, on a thread; `Shower` says where it stands, how much it covers and rains at any moment after.

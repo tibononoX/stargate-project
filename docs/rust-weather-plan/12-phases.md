@@ -30,7 +30,7 @@ their clouds laid into their ground's picture on a job's thread.
 
 **Slices 1 and 2 are built** (2026-12-29), with the rain map's own faults mended first ([terrain 4.10, "The rain's lines"](../terrain/4.10-the-earth-check.md#the-rains-lines-2026-12-29); the owner that day: "Can you check our planet generation maps too?"). An Earth-like
 world's sea is 0.70 covered (the Earth's 0.72), its land 0.45 (0.55). **Slice 3 is begun**: `world/src/weather/cells.rs` and `flashes.rs`, by their tests alone. In it, unlike [part 04](04-the-model.md): flashes have eight turns of 1.1 s in cubes
-of space, not four of 0.9 s in squares, so that no seam of the map's cube parts them.
+of space, not four of 0.9 s in squares, so that no seam of the map's cube parts them. Next in it: the showers alive round an eye, kept slot by slot on a thread, then drawn in the map's windows.
 
 Till weather 1b the shares by layer come from the map's rain, warmth, dryness, seas and coasts by a rule of the weather's own (`world/src/weather/shares.rs`): 1b makes them in the map, in its place.
 
