@@ -19,7 +19,7 @@ fn main_() {
   let from_: vec3f = v_world - gt.u_place[3].xyz;
   let ring_: bool = gt.u_sector < -0.5;
   let own_: vec3f = vec3f(select(from_.xy, vec2f(from_.x * gt.u_turn.x - from_.y * gt.u_turn.y, from_.x * gt.u_turn.y + from_.y * gt.u_turn.x), ring_), from_.z);
-  let wears_: Wears_ = wornOn_(vec3f(0.02), own_, 0.0, 0.8, v_world.y - gt.u_foot.w, plantRound_(own_.xy), select(0.8, 0.1, ring_), 0.7 * length(fwidth(v_world)));
+  let wears_: Wears_ = wornOn_(vec3f(0.02), own_, vec3f(0.0, 0.0, gt.u_side), 0.0, 0.8, v_world.y - gt.u_foot.w, plantRound_(own_.xy), select(0.8, 0.1, ring_), 0.7 * length(fwidth(v_world)));
   let engraved_: vec3f = select(0.55 * wears_.over * wears_.colour, mix(gt.u_worn, wears_.colour, wears_.over), pale);
   let seen_: vec3f = reflects(engraved_) * here_ * has_ * v_shine_gateLines.xyz + v_air_gateLines.xyz;
   o = vec4f(asSeen(seen_), cover * min(1.0, abs(v_how_gateLines.x - 1.0)));

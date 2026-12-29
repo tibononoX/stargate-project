@@ -51,8 +51,8 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 5. The gate and its travellers
 
-- **Gates before a sight, worn by the world**: most look on mountains, a volcano, a lake or a great drop as one steps out, or stand in a valley, a jungle or a glade; the gate and its DHD green and mossy under their creepers, dusty in deserts, frosted and under snow in the cold; the signs stay clear. The ships that stand there too, each its own: flown elsewhere, one keeps its sand or its moss up to an hour while the new place lays its own on it
-- **Dial the gate by hand on its DHD**: key by key, with the gate's own symbols; the ring turns, the nine chevrons lock
+- **Gates before a sight, worn by the world**: most look on mountains, a volcano, a lake or a great drop as one steps out, or stand in a valley, a jungle or a glade; the gate and its DHD green and mossy under their creepers, dusty in deserts, frosted and under snow in the cold; the signs stay clear. The ships that stand there too, each its own: flown elsewhere, one keeps its sand or its moss for hours, on its windshield too, while the new place lays its own on it
+- **Dial the gate by hand on its DHD**: key by key, with the gate's own symbols; the ring turns, the nine chevrons lock; an address set, the compass tells where the gate is and how far
 - **Step through the wormhole**: it bursts out, settles and closes in time with its sounds; the tunnel lasts as long as the world ahead takes to be ready
 - **A place behind the water**: bright and pale, where one may look round and step back out as long as one's body is not all through; a little further in, the wormhole draws one out into lines. One walks out of the water on the other side, one's outline closing in it
 - **P3W-451, the world one is stranded on**: its gate shuts at once behind whoever comes; dialled again, it opens for a fifth of a second and leads nowhere. On the star map, its sun's gas streams into the black hole beside it
