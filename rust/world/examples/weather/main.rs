@@ -3,6 +3,9 @@
 //! - `sheet <file> [days from] [hours between] [latitude looked down on] [longitude] [lines]`: six moments of a half of it, side by side;
 //! - `year <file> [longitude]`: its whole map, twelve moments of its year;
 //! - `map <file> <days from> [lines]`: its whole map at one moment, larger;
+//! - `climate <file>`: what its climate gives the weather, twelve maps: its heights, its year's warmth and rain, its class; its warmth in July, its rain in January and July, its
+//!   driest hour's thirst; its low, middle and high clouds and its towers over the year;
+//! - `jumps <hours since the epoch: a spot's t is its minutes>`: where its covers change most in 4 km at a moment, each layer's: a line in the sky is found so;
 //! - `find <low|cyclone|block> <days from> [hPa]`: when next, and where. Days are 24 hours of its time since the epoch; places
 //! are the game's own (its `go`).
 mod png;
@@ -14,6 +17,7 @@ use base::jobs::{Need, Pool};
 use world::given::Systems_;
 use world::map::ways::{V3, cross, map_at};
 use world::other_world::{lat_lon_on_planet, way_on_planet};
+use world::weather::Grounds;
 use world::weather::systems::{Lows, Made, Over, Systems, What, over};
 use world::worlds::{Placed, Which, Worlds};
 
@@ -29,13 +33,15 @@ struct Scene<'a> {
 struct Drawn {
     systems: Systems,
     told: Box<Systems_>,
+    grounds: Grounds,
 }
 impl Scene<'_> {
     fn at(&self, hours: f64) -> Drawn {
         let (mut room, mut systems, mut told) = (Lows::new(), Systems::new(), Box::new(Systems_::zeroed()));
         self.made.at(&self.p.mapped.plan.weather, hours, &mut room, &mut systems);
-        systems.give(&self.made.tracks, &mut told);
-        Drawn { systems, told }
+        systems.give(self.made, &mut told);
+        let grounds = Grounds::new(&self.p.mapped.plan.weather, self.made.tracks.clock.season_at(hours));
+        Drawn { systems, told, grounds }
     }
     fn colour(&self, d: V3, o: &Over, lines: bool) -> [f64; 3] {
         let m = &self.p.mapped.map;
@@ -73,7 +79,7 @@ impl Scene<'_> {
                     while let Some((y, row)) = rows.lock().ok().and_then(|mut r| r.pop()) {
                         for x in 0..wide {
                             let Some((d, lit)) = at(x as f64 + 0.5, y as f64 + 0.5) else { continue };
-                            let o = over(&self.p.numbers, &of.told, d, self.p.mapped.plan.weather.land_at(d));
+                            let o = over(&self.p.numbers, &of.told, d, &of.grounds.at(d));
                             let c = self.colour(d, &o, lines);
                             (0..3).for_each(|k| row[3 * x + k] = (c[k] * lit).clamp(0.0, 255.0) as u8);
                         }
@@ -128,6 +134,92 @@ fn flat(s: &Scene<'_>, days: f64, wide: usize, lines: bool) -> Vec<u8> {
     told(&of, days, s.seed);
     s.draw(&of, (wide, wide / 2), lines, |x, y| Some((way_on_planet(s.seed, (0.5 - 2.0 * y / wide as f64) * 180.0, (x / wide as f64 - 0.5) * 360.0), 1.0)))
 }
+/// Dark blue, blue, green, yellow, red: 0 to 1.
+fn ramp(v: f64) -> [f64; 3] {
+    const OF: [[f64; 3]; 6] = [[20.0, 16.0, 70.0], [40.0, 90.0, 200.0], [60.0, 180.0, 190.0], [90.0, 180.0, 70.0], [240.0, 210.0, 60.0], [200.0, 40.0, 30.0]];
+    let at = v.clamp(0.0, 1.0) * 4.999;
+    let (k, u) = (at as usize, at - at.floor());
+    std::array::from_fn(|c| OF[k][c] + (OF[k + 1][c] - OF[k][c]) * u)
+}
+/// Köppen's classes as Beck draws them, then the sea.
+const CLASSES: [[u8; 3]; 15] = [
+    [0, 0, 255], [0, 120, 255], [70, 170, 250], [255, 0, 0], [255, 150, 150], [245, 165, 0], [255, 220, 100], [255, 255, 0], [150, 255, 150], [200, 255, 80], [100, 255, 80],
+    [55, 200, 255], [0, 125, 125], [178, 178, 178], [102, 102, 102],
+];
+fn climate(s: &Scene<'_>, file: &str) -> Result<(), Box<dyn Error>> {
+    const W: usize = 640;
+    let (m, t) = (&s.p.mapped.map, &s.p.mapped.plan.weather);
+    let grounds: Vec<Grounds> = (0..4).map(|k| Grounds::new(t, world::weather::LATE + 0.25 * f64::from(k))).collect();
+    let mut all = vec![0u8; W * 4 * (W / 2) * 3 * 3];
+    let least = |of: &dyn Fn(usize) -> f64, what: &str| {
+        let mut v: Vec<f64> = (0..t.land.len()).map(of).collect();
+        v.sort_by(f64::total_cmp);
+        println!("{what}: {:.2} least, {:.2} middle, {:.2} most", v[0], v[v.len() / 2], v[v.len() - 1]);
+    };
+    least(&|c| f64::from(m.cells[4 * c + 1]), "the year's warmth");
+    least(&|c| f64::from(m.cells[4 * c + 2]), "the year's rain");
+    for k in 0..4 {
+        least(&|c| f64::from(t.warmth[c][k]), ["warmth in July", "in October", "in January", "in April"][k]);
+        least(&|c| f64::from(t.rain[c][k]), "   its rain");
+    }
+    for panel in 0..12 {
+        let rows: Vec<u8> = (0..W * W / 2)
+            .flat_map(|k| {
+                let d = way_on_planet(s.seed, (0.5 - ((k / W) as f64 + 0.5) / (W / 2) as f64) * 180.0, ((k % W) as f64 / W as f64 - 0.5) * 360.0);
+                let g = map_at(&m.cells, m.size, d).map(f64::from);
+                let c = world::map::ways::cell_of(d, m.size);
+                let sky = |k: usize| grounds.iter().map(|g| f64::from(g.at(d).skies[k])).sum::<f64>() / 4.0;
+                let v = match panel {
+                    0 => if g[0] < 0.0 { [20.0, 40.0, 90.0 + 60.0 * (1.0 + g[0] / 5000.0).max(0.0)] } else { ramp(0.5 + g[0] / 9000.0) },
+                    1 => ramp((g[1] + 40.0) / 75.0),
+                    2 => ramp(g[2] / 3.0),
+                    3 => CLASSES.get(usize::from(t.class[c])).map_or([16.0, 28.0, 52.0], |c| c.map(f64::from)),
+                    4 => ramp((f64::from(t.warmth[c][0]) + 40.0) / 75.0),
+                    5 => ramp(f64::from(t.rain[c][2]) / 3.0),
+                    6 => ramp(f64::from(t.rain[c][0]) / 3.0),
+                    7 => ramp(f64::from(t.dries[c][0]) / 3.0),
+                    k => ramp(sky(k - 8) * if k == 11 { 6.0 } else { 1.4 }),
+                };
+                v.map(|v| v.clamp(0.0, 255.0) as u8)
+            })
+            .collect();
+        put(&mut all, W * 4, &rows, W, [panel % 4 * W, panel / 4 * W / 2]);
+    }
+    png::written(file, W * 4, W / 2 * 3, &all)
+}
+/// Where each layer's cover changes most within 4 km, one place in each ten degrees.
+fn jumps(s: &Scene<'_>, hours: f64) {
+    let drawn = s.at(hours);
+    let see = |d: V3| over(&s.p.numbers, &drawn.told, d, &drawn.grounds.at(d));
+    let mut all: Vec<(f32, usize, [i32; 2], String)> = Vec::new();
+    let step = 4.0 / s.made.tracks.radius;
+    for row in 0..600 {
+        let lat = -84.0 + 168.0 * (f64::from(row) + 0.5) / 600.0;
+        let mut was: Option<Over> = None;
+        let round = (360.0 * RAD * (lat * RAD).cos() / step) as usize;
+        for k in 0..round {
+            let lon = 360.0 * k as f64 / round as f64 - 180.0;
+            let is = see(way_on_planet(s.seed, lat, lon));
+            if let Some(w) = was {
+                for (layer, (a, b)) in [(w.low, is.low), (w.middle, is.middle), (w.high, is.high), (w.tower, is.tower)].into_iter().enumerate() {
+                    if (a - b).abs() > 0.12 {
+                        all.push(((a - b).abs(), layer, [(lat / 10.0) as i32, (lon / 10.0) as i32], format!("{lat:.2} N {lon:.2} E: {w:?} then {is:?}")));
+                    }
+                }
+            }
+            was = Some(is);
+        }
+    }
+    all.sort_by(|a, b| b.0.total_cmp(&a.0));
+    println!("{} places where a layer changes by over 0.12 in 4 km", all.len());
+    let mut told = Vec::new();
+    for (much, layer, cell, what) in all {
+        if told.len() < 14 && !told.contains(&(layer, cell)) {
+            told.push((layer, cell));
+            println!("{much:.2} {} at {what}", ["low", "middle", "high", "towers"][layer]);
+        }
+    }
+}
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let word = |k: usize| args.get(k).map(String::as_str);
@@ -158,6 +250,11 @@ fn main() -> Result<(), Box<dyn Error>> {
                 put(&mut all, 720 * 3, &part, 720, [k % 3 * 720, k / 3 * 360]);
             }
             png::written(file, 720 * 3, 360 * 4, &all)
+        }
+        "climate" => climate(&s, file),
+        "jumps" => {
+            jumps(&s, file.parse::<f64>()?);
+            Ok(())
         }
         "find" => {
             let what = match file {

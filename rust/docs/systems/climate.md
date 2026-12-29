@@ -60,6 +60,7 @@ A pass: between two others in `Seasons::new` or `moments`. A number: a constant 
 
 - A sweep is worked out where it is asked, the four of a coast kept with it (`Coast`): today's kept all of them by their way, in a list a cell.
 - The rings are all made at once, 721 of them: each cell then reads without waiting.
+- An ocean's sides are read along nine latitudes round a place, and where two winds or two halves meet they give way by degrees: along its own latitude alone the rain ended in lines (docs/terrain/4.10, "The rain's lines", 2026-12-29).
 - A land's winter half keeps only 0.55 of its sun's swing where its world has the Earth's sea and air, an ice sheet's summer half 0.35
   (`HELD`, fix 2 of docs/terrain/4.10, 2026-12-22): the swing alike both ways left the Earth's land winters 5.9 °C too cold, its ice sheets'
   summers 18 too warm. A dry world, or one of thin air, keeps its whole winter: `a_land_s_winter_is_held_by_its_sea_s_air`.
