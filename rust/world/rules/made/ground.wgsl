@@ -117,9 +117,10 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
     t1_ = 0.0;
   }
   wetTide_ = t1_;
-  // (Not round a wall of rock, where what tells it fades out over a point or two, canyons.wgsl `canyonTold_`: read as a low place's washed ground it drew an orange rim along every cliff.)
+  // (Not round a wall of rock, where what tells it fades out over a point or two, canyons.wgsl `canyonTold_`: read as a low place's washed ground it drew an orange rim along every cliff. Nor
+  // round a badland's bare sides, told as both: a brown band ran along its whole rim.)
   let part_: f32 = pieceForm_.y / max(pieceForm_.x, 0.01);
-  let rim_: f32 = smoothstep(0.1, 0.17, part_) * (1.0 - smoothstep(0.62, 0.72, part_)) * (1.0 - smoothstep(0.86, 0.98, pieceForm_.x + pieceForm_.y));
+  let rim_: f32 = smoothstep(0.1, 0.17, part_) * (1.0 - smoothstep(3.0, 6.0, part_)) * (1.0 - smoothstep(0.86, 0.98, pieceForm_.x + pieceForm_.y));
   formTold_ = pieceForm_ * (1.0 - rim_);
   plainHere_ = frozenPlain_(warm, summer, wetTan_ * wetTan_) * (1.0 - smoothstep(0.0002, 0.0008, wetTan_ * wetTan_));
   coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, ends_, s, above_);

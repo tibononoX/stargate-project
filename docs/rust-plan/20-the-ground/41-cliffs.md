@@ -77,10 +77,16 @@ Drawn over too few points, its line can only go by whole points, and comes out a
 |---|---|---|---|---|---|---|
 | Teeth | 41 %, 27 | 25 %, 14 | 13 %, 6 | 8 %, 3 | 6 %, 2 | 3 %, 1 |
 
-Two causes, both against a rule from now on:
+The causes found, each against a rule from now on (`lattice.wgsl` `WALL_POINTS_`, `apart_`):
 
-1. **Too thin**: canyons' walls were 1.6 to 2.5 points wide, a glacier's end 1. A wall is at least 3.5 points wide, the finest land's too.
-2. **Bends finer than the points can follow**: its bays and turns (17 and 27 m) went on where the points stood 10 and 20 m apart, each point then in or out by chance: the lone cones. A bend is faded to its mean before its points stand a quarter of its length apart.
+1. **Too thin**: canyons' walls were 1.6 to 2.5 points wide, a glacier's end 1. A wall is 4 points wide at the least, the finest land's too.
+2. **Bends finer than the points can follow**: its bays, turns and slabs (60, 38 and 16 m) went on where the points stood 10 and 20 m apart, each point then in or out by chance: the lone cones. A bend is faded to its mean before its points stand a quarter of its length apart.
+3. **The ground's steepness read off the map alone**: a wall laid by how high the ground stands is as wide as that ground is gentle; by its relief's whole slope (`slopeWay_`) it comes out as wide as meant.
+4. **A top laid by the ground before it is cut**: a glacier beside a deeper valley ended in a plumb step of 77 m, at every distance; its edge goes down to its ground as it is cut (`glaciers.wgsl` `glacierOn`, `glacierHolds_`).
+5. **Sharp crests**: a badland's ridges are rounded over a point, its ribs gone before the points lose them (`badlands.wgsl`).
+
+What it gave, in cells of the land with a tooth, before and after, points 2.4 and 19 m apart: granite 1,780 to 680 and 43 to 20; sandstone 3,097 to 777 and 38 to 10; world 12's worst ravine from afar 205 to 23.
+Looked at in the game on 2026-12-29: granite, sandstone and the glacier clean, near and from the air. **Left**: the ravines close by, ticket 214 (a river's valley let into a volcano, 8 km high in 300 m).
 
 A tool finds them on the game's own rules with no game open (`teeth`, outside the repository): the land's triangles against the rule between their corners, over places all round a world, near and far, and what made each.
 
