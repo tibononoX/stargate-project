@@ -185,7 +185,7 @@ public static class Turns {
         System.Text.RegularExpressions.Match test = In(name, @"^(?:test-([\w-]+)|([\w-]+)-[0-9a-f]{16})\.exe$");
         if (test.Success) return "t" + test.Groups[1].Value + test.Groups[2].Value;
         if (In(name, @"^(desk|ascended|stargate 3d)").Success) return "g";
-        if (!In(name, @"^(rustc|clippy-driver|sccache|cargo|node)\.exe$").Success) return "";
+        if (!In(name, "^(" + Rustc + @"|clippy-driver|sccache|cargo|node)\.exe$").Success) return "";
         string line = Command(id);
         if (line == null) return null;
         if (In(name, "^node").Success) return line.Contains("vitest") ? "tvitest" : "";
@@ -317,7 +317,7 @@ public static class Turns {
         foreach (uint id in ours.Keys) {
             string name;
             if (shared.Contains(id) || !names.TryGetValue(id, out name)) continue;
-            bool compiles = In(name, @"^(rustc|clippy-driver)\.exe$").Success;
+            bool compiles = In(name, "^(" + Rustc + @"|clippy-driver)\.exe$").Success;
             if (!compiles && !In(name, @"^(test-.+|.+-[0-9a-f]{16})\.exe$").Success) continue;
             of[id] = compiles;
             if (compiles) compilers++;
@@ -332,6 +332,8 @@ public static class Turns {
             if (over) back.Add(one.Key); else back.Remove(one.Key);
         }
     }
+    // (Its tests' compilers have a name of their own: the turn they are run in would hold them too.)
+    static readonly string Rustc = Environment.GetEnvironmentVariable("STARGATE_RUSTC") ?? "rustc";
     // (For its tests: whom it moved, as other programs may move them too.)
     static void Told(uint id, uint to) { string file = Environment.GetEnvironmentVariable("STARGATE_CAPLOG"); if (file != null) try { System.IO.File.AppendAllText(file, id + " " + to + "\n"); } catch { } }
     static void Class(uint id, uint to) {
@@ -344,7 +346,7 @@ public static class Turns {
     }
     // A compiler that was killed never gives its place back: with none at work for some looks, the counter is put right. After a look.
     public static void Whole() {
-        foreach (uint id in ours.Keys) { string name; if (!shared.Contains(id) && names.TryGetValue(id, out name) && In(name, @"^(cargo|rustc|clippy-driver)\.exe$").Success) { idle = 0; return; } }
+        foreach (uint id in ours.Keys) { string name; if (!shared.Contains(id) && names.TryGetValue(id, out name) && In(name, "^(cargo|" + Rustc + @"|clippy-driver)\.exe$").Success) { idle = 0; return; } }
         if (++idle < 5) return;
         if (owed > 0) { jobs.Release(); return; }
         while (jobs.WaitOne(0)) { }

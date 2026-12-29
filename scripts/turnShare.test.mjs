@@ -54,7 +54,7 @@ test.runIf(process.platform === 'win32')('compilers beyond its share go after th
   const dir = mkdtempSync(path.join(os.tmpdir(), 'share-'));
   // (Node by the names of the compilers and of their server.)
   const exe = (name) => { const to = path.join(dir, name); copyFileSync(process.execPath, to); return to; };
-  const [rustc, server] = [exe('rustc.exe'), exe('sccache.exe')];
+  const [rustc, server] = [exe('rustc-try.exe'), exe('sccache.exe')];
   const until = async (is) => { const end = Date.now() + 15_000; while (!is() && Date.now() < end) await new Promise((r) => setTimeout(r, 200)); return is(); };
   const has = (pid) => os.getPriority(pid);
   const mine = [];
@@ -70,7 +70,7 @@ test.runIf(process.platform === 'win32')('compilers beyond its share go after th
     const pids = four.split(' ').map(Number);
     mine.push(...pids);
     const [ours, other] = [pids.slice(0, 3), pids[3]];
-    const held = starts('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(turn.pid), '-Dir', dir, '-Slow', '50', '-Normal', '75', '-Full', '0', '-Server', '-Ticket', 'a', '-Share', share, '-Jobs', `stargate-try-back-${process.pid}`], { env: { ...process.env, STARGATE_CAPLOG: log } });
+    const held = starts('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(turn.pid), '-Dir', dir, '-Slow', '50', '-Normal', '75', '-Full', '0', '-Server', '-Ticket', 'a', '-Share', share, '-Jobs', `stargate-try-back-${process.pid}`], { env: { ...process.env, STARGATE_CAPLOG: log, STARGATE_RUSTC: 'rustc-try' } });
     expect(await says(held)).toBe('held');
     const { PRIORITY_BELOW_NORMAL: BELOW, PRIORITY_NORMAL: USUAL } = os.constants.priority;
     writeFileSync(share, '1');
