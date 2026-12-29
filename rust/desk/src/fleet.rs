@@ -151,6 +151,10 @@ impl Fleet {
             self.writes();
         }
     }
+    /// Those on other worlds than the one one is on, each with the world it was left on.
+    pub fn away(&self) -> impl Iterator<Item = &(Which, Left)> {
+        self.all.iter().filter_map(|k| k.away.as_ref())
+    }
     /// Whether it is on another world than the one one is on.
     pub fn is_away(&self, id: ShipId) -> bool {
         self.all.iter().any(|k| k.id == id && k.away.is_some())
@@ -177,10 +181,9 @@ impl Fleet {
     }
     /// One stands here: kept if it was ever moved from its place by its gate.
     pub(crate) fn stands(&mut self, world: Which, left: Left) {
-        let ([x, z], _) = left.id.craft.numbers().spot;
         // (One whose lights alone were set is still nobody's move.)
         let moved = |k: &Known| k.id == left.id && (k.stood.is_some() || k.away.is_some());
-        let home = world == Which::gate(left.id.home) && left.chart.at_gate && (left.at[0] - x).hypot(left.at[2] - z) < MOVED;
+        let home = is_parked(world, left.id, &left.chart, left.at);
         if !left.stands || left.id.is_lent() || home && !self.all.iter().any(moved) {
             return;
         }
@@ -205,6 +208,11 @@ impl Fleet {
         }
         self.written = text;
     }
+}
+/// Whether one stands where it is parked at first, by its own gate.
+pub(crate) fn is_parked(world: Which, id: ShipId, chart: &Chart, at: [f64; 3]) -> bool {
+    let ([x, z], _) = id.craft.numbers().spot;
+    world == Which::gate(id.home) && chart.at_gate && (at[0] - x).hypot(at[2] - z) < MOVED
 }
 /// A line each: its ID, the world as `--world` names it, its numbers.
 fn written<'a>(all: impl Iterator<Item = &'a (Which, Left)>) -> String {
