@@ -50,7 +50,7 @@ impl On {
         let at = v.own([b.at[0], b.at[2]]);
         let room = crate::hud_stands::Room { at: v.shown.at, ahead: v.shown.ahead, craft: v.shown.craft };
         let kind = if room.holds(&crate::hud_stands::parked(b)) { 2.0 } else { 1.0 };
-        v.holds(at, 0.5 * long.hypot(wide)).then(|| On { craft: b.craft, at, feet: b.at[1] - b.shape().stands - v.under, ways: sim::ship::ways_in(b.q), kind })
+        v.holds(at, 0.5 * long.hypot(wide)).then(|| On { craft: b.craft, at, feet: b.at[1] - b.shape().stands - v.under, ways: sim::views::ways_in(b.q), kind })
     }
 }
 /// What its picture is told this frame (none laid: not drawn), kept from frame to frame.
@@ -417,12 +417,12 @@ mod tests {
                 let [x, z] = v.chart([0.0, ahead]);
                 sim::ship::Body::parked_as(other, [x, v.under + 1.0, z], 0.4)
             };
-            let on = On::other(&v, &stood(20.0)).expect("on the block");
+            let on = On::other(&v, &stood(22.0)).expect("on the block");
             let mut p = Pictured::default();
             p.part(&v, &on, ((2, 5), here));
             let shape = other.shape();
             let feet = by(p.parts.1[0].at, [0.0, shape.over - shape.stands, 0.0]);
-            assert!(feet[0].abs() < 1e-3 && (feet[1] - v.lift(1.0)).abs() < 1e-3 && (feet[2] - 20.0 * v.k).abs() < 1e-3, "{other:?}: {feet:?}");
+            assert!(feet[0].abs() < 1e-3 && (feet[1] - v.lift(1.0)).abs() < 1e-3 && (feet[2] - 22.0 * v.k).abs() < 1e-3, "{other:?}: {feet:?}");
             assert_eq!((p.parts.0[0], p.parts.1[0].how[1], On::other(&v, &stood(5.0)).map(|o| o.kind)), ((2, 5), 1.0, Some(2.0)), "{other:?}");
             assert!(On::other(&v, &stood(90.0)).is_none());
         }

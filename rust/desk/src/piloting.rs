@@ -4,7 +4,7 @@
 use std::cell::RefCell;
 
 use rules::heavens::Round;
-use sim::craft::ShipId;
+use sim::craft::{Craft, Numbers, ShipId};
 use sim::drive::{GroundFrame, ground_frame_of};
 use sim::felt::{self, Feeling, Going, Mode, Moves, Seat};
 use sim::flying::{Beat, Flying, Here, Land, Sky, beat};
@@ -316,7 +316,7 @@ impl Piloting {
 }
 /// Where the eyes of who sits in one of a craft's places are, in its own frame, looking so far down: by his body, set down there (none: not yet), or as the view ahead was settled for it.
 /// (Looking down at himself he bends his neck, as on foot; and it is from his own eyes, wherever the view ahead was settled.)
-pub(crate) fn eyes_in(craft: sim::craft::Craft, (place, eye): (usize, Option<[f64; 3]>), pitch: f64) -> [f64; 3] {
+pub(crate) fn eyes_in(craft: Craft, (place, eye): (usize, Option<[f64; 3]>), pitch: f64) -> [f64; 3] {
     let settled = sim::seated::eyes_of(craft, place);
     let his = if craft.spec().own_eyes { 1.0 } else { sim::rig::smooth(DOWN_AT[0], DOWN_AT[1], pitch) };
     eye.map_or(settled, |eye| [0, 1, 2].map(|k| settled[k] + (eye[k] - settled[k]) * his))
