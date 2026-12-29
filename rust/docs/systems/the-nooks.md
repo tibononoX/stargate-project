@@ -42,6 +42,7 @@ Another ship: its own grids, by the pattern of `teltak/nooks.rs`, its `Spec::noo
 - The ground dark under what stands over it: `the_ground_is_dark_under_what_stands_over_it`.
 - Its two sides alike, told once: `its_two_sides_are_one_told_once`.
 - The grids hold the ship, none over another in the picture, that one no larger than any card takes: `the_grids_hold_the_ship`; the shaders have the same: `the_shaders_have_the_same_grids`.
+- It goes with the ship to another world, as every picture its programs read (`draw/src/carried.rs`, `PICTURES`): `all_a_ship_waits_for_goes_with_it`. Left behind, it closed the game as another world was opened (2026-12-29).
 
 ## Why so
 
