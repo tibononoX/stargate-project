@@ -17,7 +17,7 @@ read by the flight); its figures and the edge itself ([the HUD](the-jumpers-hud.
 **Door**: `sim::felt`: `Going`, `Felt`, `felt`, `fast_of`, `Mode` (`folded`, `out`: its pods in, out in space; `Orbit` both), `Feeling` (`step`, one beat; `half_wider`, how much it widens the view), `WIDEST`, `Seat` (`with`, `step`, `turned`, `pushed`), `Moves`, `seat_push`, `trembles`, `own_ways`. `desk::sped`: `Sped` (`lay`), `Told`, `cruises`;
 `Flown::sped_laid`. `draw::sped`: `Block`, `Mark`, `MOST`, `BLOCK`, `MARKS`; `Scene::sped_put`, `sped_has`, `sped_told`.
 
-Door sum: `51413945`
+Door sum: `afb09c16`
 
 ## In and out
 
@@ -33,7 +33,7 @@ engines (its space drive's push counted by the share its speed grows by), swelli
 
 **The view** widens by up to 5°, 55 % of it by how fast it feels and 45 % by how hard it is pushed; there in 0.9 s, back in 1.4. All the frame is drawn with it; what steers, and the size the HUD's letters
 are made at, go by the player's own width (`Flown::own_wide`). **From the seat** (`Seat`) the view turns after the jumper on the outside view's spring (`trail.rs`), 0.25 s
-behind (its roll 0.15), the cabin some 13° aside in the hardest turn: no jolt of its turning comes through. It gives by up to 4.5 cm as it is pushed ahead, 1.4 aside and up, softly (any turn at speed is a hard push that way), a soft push at a change of mode; it **trembles** by how hard the air presses: three slow
+behind (its roll 0.15), the cabin some 13° aside in the hardest turn: no jolt of its turning comes through. It gives by up to 4.5 cm as it is pushed ahead, 1.4 aside and up, softly (any turn at speed is a hard push that way), a soft push at a change of mode; it **trembles** by how hard its world's air presses, never by a star's (the owner, 2026-12-29): three slow
 waves laid together, 0.08° and 2 mm at the most. All of it times the player's comfort: none at 0 %.
 
 **In space mode the view from the seat is still** (the owner, 2026-12-24: "the interior camera shouldn't move anymore, or just subtly following the INPUT not the Gs, just to give feedback"): no turning after the jumper, let go in 1 s as the mode
