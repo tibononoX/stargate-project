@@ -25,7 +25,7 @@ fn his_hands_are_kept_clear_of_what_he_stands_by() {
     use forms::person::skeleton::{Sided, sided};
     use sim::foot::Solid;
     let (models, motions) = (models(), motions());
-    let who = Who { model: &models[0], motion: Some(&motions[0]), jogs: JOGS };
+    let who = Who { model: &models[0], motion: Some(&motions[0]), jogs: JOGS, own_eyes: false };
     let earth = |_: f64, _: f64| 0.0;
     let stood = Mover::standing([0.0; 3], 0.0);
     let hands = |blocks: &[Solid]| {

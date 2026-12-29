@@ -15,20 +15,22 @@ const INTO_HIS_EYES: f64 = 0.3;
 
 impl Walking {
     /// How the view shows him from `eye`; `behind`: from behind him, or from outside what he is in. In his head (his own eyes, or a seat's view that is near them), all but
-    /// that; on its way there, whole until it is nearly in it. `bodiless`: in his head, nothing.
-    pub(crate) fn shows_him(&self, eye: [f64; 3], behind: bool) -> Option<Shows> {
+    /// that; on its way there, whole until it is nearly in it. `bodiless`: in his head, nothing. `afoot`: neither sat nor sitting down; then the view from behind him, pushed up to his
+    /// head by a wall, shows nothing of him (he stood there without a head, 2026-12-29).
+    pub(crate) fn shows_him(&self, eye: [f64; 3], (behind, afoot): (bool, bool)) -> Option<Shows> {
         /// Nearer than this his head would be in the way, m.
         const IN_HIS_HEAD: f64 = 0.4;
         let head = self.person.as_ref()?.head(sim::bob::EYES)?;
         let near = base::sums::length([0, 1, 2].map(|k| eye[k] - head[k])) < IN_HIS_HEAD;
-        let own = if self.bodiless { Shows::Not } else { Shows::OwnEyes };
+        let pushed = near && afoot && self.behind() && self.into == 0.0;
+        let own = if self.bodiless || pushed { Shows::Not } else { Shows::OwnEyes };
         Some(if near || (!behind && self.into >= 1.0 && self.map_eye.is_none()) { own } else { Shows::Whole })
     }
     /// The same, as far as `eye` sees him: his body's ball, 1.3 m round his middle (`posed`, by a tool: always). Through his own eyes wherever he is: the eye is in him,
     /// and his feet are not told as he sits. `out`: he is not there to be seen.
-    pub(crate) fn shown_to(&self, sight: &crate::sight::Sight, eye: [f64; 3], (behind, posed, out): (bool, bool, bool)) -> Shows {
+    pub(crate) fn shown_to(&self, sight: &crate::sight::Sight, eye: [f64; 3], (behind, afoot, posed, out): (bool, bool, bool, bool)) -> Shows {
         let seen = || self.feet().filter(|_| !posed).is_none_or(|f| sight.shows([f[0], f[1] + 0.9, f[2]], 1.3));
-        self.shows_him(eye, behind).filter(|shows| !out && (*shows == Shows::OwnEyes || seen())).unwrap_or_default()
+        self.shows_him(eye, (behind, afoot)).filter(|shows| !out && (*shows == Shows::OwnEyes || seen())).unwrap_or_default()
     }
     /// What is asked of him, by the way the view looks: on the chart; through his eyes he faces that way, whichever way he goes.
     pub(super) fn asked_by(&self, asked: &Input, yaw: f64) -> Input {
@@ -158,6 +160,53 @@ mod tests {
         }
     }
 
+    /// Standing for ten minutes, seen through his own eyes, no hand of his goes up to his face (it was across the view, 2026-12-29), nor does what his hands do else stand in it as he looks
+    /// ahead; from behind him he does all he did, and what he was at goes as the view comes into his eyes.
+    #[test]
+    fn no_hand_of_his_goes_before_his_eyes() {
+        for who in [Figure::Man, Figure::Woman] {
+            let level = |_: f64, _: f64| 0.0;
+            let ground = Ground { earth: &level, solids: &[], blocks: &[] };
+            let (m, behind) = (Mover::standing([0.0; 3], 0.0), Eye { at: [0.0; 3], yaw: core::f64::consts::PI, pitch: 0.0, roll: 0.0 });
+            let mut w = Walking::of(who);
+            let at_face = |w: &Walking| w.person.as_ref().and_then(crate::personed::Personed::does).is_some_and(|g| g.at_face());
+            let (mut did, mut highest) = (0, -9.0_f64);
+            for k in 0..(600.0 / BEAT) as usize {
+                let p = w.person.as_mut().expect("him");
+                p.own_eyes = true;
+                p.walk(&m, &ground, BEAT);
+                let e = w.through_him(&m, (behind.yaw, 0.0), behind, BEAT);
+                assert!(!at_face(&w), "{who:?}: a hand at his face, {:.0} s", k as f64 * BEAT);
+                let p = w.person.as_ref().expect("him");
+                if p.does().is_none() || k % 30 > 0 {
+                    continue;
+                }
+                did += 1;
+                let (at, of) = p.own_corners();
+                for [x, y, z] in of.into_iter().map(|i| before(&e, at[i])).filter(|[x, y, z]| *z > 0.0 && x.abs() < WIDE[0] * z.max(NEAREST) && y.abs() < WIDE[1] * z.max(NEAREST)) {
+                    assert!(z > NEAREST * 1.1, "{who:?}: cut open, {x:.2} {y:.2} {z:.2}");
+                    highest = highest.max(y / z / WIDE[1]);
+                }
+            }
+            println!("{who:?}: his hands at something {did} times looked at, up to {:.0} % of the view's height", 50.0 + 50.0 * highest);
+            assert!(did > 100 && highest < -0.5, "{who:?}: {did}, {highest:.2}");
+            // (From behind him, till a hand is at his face; then into his eyes.)
+            let p = w.person.as_mut().expect("him");
+            p.own_eyes = false;
+            let mut beats = 0;
+            while !p.does().is_some_and(|g| g.at_face()) || p.hands_in() < 0.99 {
+                p.walk(&m, &ground, BEAT);
+                beats += 1;
+                assert!(f64::from(beats) * BEAT < 1200.0, "{who:?}: from behind he does it still");
+            }
+            p.own_eyes = true;
+            for _ in 0..(0.7 / BEAT) as usize {
+                p.walk(&m, &ground, BEAT);
+            }
+            assert!(p.does().is_none(), "{who:?}: his hand gone from his face");
+        }
+    }
+
     /// Hidden by the player's setting, nothing of him is shown through his own eyes; from behind he is there.
     #[test]
     fn a_body_hidden_is_hidden_through_his_own_eyes_alone() {
@@ -169,9 +218,14 @@ mod tests {
             p.drive(&m);
             p.walk(&m, &ground, BEAT);
             (w.walker, w.bodiless, w.into) = (Some(m), bodiless, 1.0);
-            assert_eq!(w.shows_him([0.0, 1.7, 0.1], false), Some(own));
+            assert_eq!(w.shows_him([0.0, 1.7, 0.1], (false, true)), Some(own));
             w.view = sim::rig::View::Near;
-            assert_eq!(w.shows_him([0.0, 2.0, -3.0], true), Some(Shows::Whole));
+            assert_eq!(w.shows_him([0.0, 2.0, -3.0], (true, true)), Some(Shows::Whole));
+            // (On its way out of his head it is in it yet; pushed up to him by a wall, it is not: never him without his head.)
+            assert_eq!(w.shows_him([0.0, 1.7, 0.1], (true, true)), Some(own));
+            w.into = 0.0;
+            assert_eq!(w.shows_him([0.0, 1.7, 0.1], (true, true)), Some(Shows::Not));
+            assert_eq!(w.shows_him([0.0, 1.7, 0.1], (true, false)), Some(own), "back into his seat");
         }
     }
 

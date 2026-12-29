@@ -274,7 +274,7 @@ impl Walking {
         Some(Held::leaning(None, feet, lean).map_or((w.own, eyes, way), |h| (w.own, h.at(eyes), h.way(way))))
     }
     /// Where his feet are as he is reckoned, and whether that is aboard the jumper.
-    pub(crate) fn reckoned(&self) -> Option<([f64; 3], bool)> {
+    pub fn reckoned(&self) -> Option<([f64; 3], bool)> {
         self.walker.map(|m| ([m.x, m.y, m.z], self.aboard.is_some()))
     }
     /// His body's joints told where he is reckoned.
@@ -537,7 +537,9 @@ impl Walking {
         };
         let was = self.person.as_ref().map_or(was, |p| p.drive(&was));
         let m = moved(&Mover { x, z, ..was }, &input, &ground, s, 1.0);
+        let own_eyes = !self.behind();
         if let Some(p) = &mut self.person {
+            p.own_eyes = own_eyes;
             // (His body reads the ground's height alone (`sim::person`): what he stands on that is built on it, the jumper's floors square to the
             // chart, is put in it, up to a step over his feet as today's feet reach for it (`feet.ts` `high`). Without them his feet were set on the
             // land under its floor: the owner's play-through, 2026-12-21, "floor in slippery, player clipping through".)
