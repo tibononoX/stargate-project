@@ -132,7 +132,8 @@ fn its_walls_are_whole_and_seen_from_inside() {
             let [x, y, z] = c.at.map(f64::from);
             let [s, right] = t.line.beside([x, z]);
             let Some(h) = t.here([s, right * 0.98]) else { continue };
-            if right.abs() < 0.6 * t.half && s > open && s < t.line.long() - 2.0 * t.half {
+            // (Its ledges' upright faces apart.)
+            if c.out[1].abs() > 0.6 && right.abs() < 0.6 * t.half && s > open && s < t.line.long() - 2.0 * t.half {
                 assert!((c.out[1] > 0.0) == floor && (y - if floor { h.floor } else { h.roof }).abs() < 0.3, "{seed}: {c:?} by {h:?}");
             }
         }

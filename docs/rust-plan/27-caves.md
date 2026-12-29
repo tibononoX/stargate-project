@@ -113,6 +113,9 @@ C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a
 
 ### C4. The hole in the land
 
+**Written on 2026-12-29, simpler than below**: the land's program is untouched. The sheet of land over the opening (`world/src/caves/walled.rs` `lid`) is drawn over it a little nearer and marks where it is
+the nearest (`caveLid`); there the land's depth and mark are wiped (`caveHole`), first in the pass "early"; the walls are drawn behind (`draw/src/caves.rs`). From 1.5 km, no dark patch farther yet.
+
 - `pack` gets a second program that leaves out the points between the sheets, read from a small picture a cave (two heights, 25 cm a point). **Only the quarters that touch a cave are drawn by it**: leaving points out costs the card its early sorting by depth, so the
   other two thousand keep today's.
 - The rings are painted by `pack` too: they keep the old one; nobody reads the ground where the hole is.
@@ -130,6 +133,12 @@ C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a
 - **Checked**: the light along a tube against the sum above; pictures at the mouth looking in, inside looking out, and at 40 m with the flashlight, at noon and by night.
 
 ### C6. Walking in it
+
+**How, by the code as it is** (read on 2026-12-29): `desk/src/walking.rs` `Walking::step`. Its closure `land` answers `Site`'s floor (`desk/src/caved.rs` `Caved::near`, `Cave::laid`, `Tube::at`)
+where the land is open over it, or his feet are under its roof; `UNDER_LAND` and `earth` read `land`, so they follow. Its walls and its roof are given as what he bumps into already
+(`sim::foot::Solid` in `self.joined`): squares of 0.25 m within some 2 m of him, whole where there is under 0.9 m of room, else hanging (`low`) at the roof: he slides and stoops as under
+the jumper. The outside camera: its closure `room` (how far it may go from him), by the two sheets at steps of its way. The free camera and the pictures' (`spot ... fly`) keep over the land:
+let them down into a cave too.
 
 - `earth` in `walking.rs` answers the floor for whoever is within the sheets (his feet under the roof), else the land, as it does aboard the jumper. `UNDER_LAND` asks the same.
 - The walls: he goes nowhere that has less room over the floor than he is tall, 0.9 m crouched; he slides along. Under 1.9 m he crouches by himself.
