@@ -152,9 +152,10 @@ is the spot and the near one as wide as what is shown (`Suns` given a middle, wi
   View's place till it is shut (part 03 §1). Nothing waits for the docking library (the index's Q1).
 - **Docked** (A3): each window of AE holds its tabs side by side, in rows or a grid, or together under tabs; a tab dragged shows where it will land, a cyan target in
   the gate room's look, and snaps there; the edges between are dragged. The arrangement kept in AE's state file, in our own words.
-- **Taken out**: by a tab's menu, or dragged past the window's edge (the window keeps the mouse while its button is held, so where it was let go is known), a tab
+- **Taken out** (its drags built 2026-12-27): by a tab's menu, or dragged past the window's edge (the window keeps the mouse while its button is held, so where it was let go is known), a tab
   opens in a window of its own there, kept above AE's and shut with it (`with_owner_window`); Windows snaps it to the screen's edges and Win+arrows as its own ~
-  (to try with our frame). Shut, its tabs go back. A tab dropped from one window onto another: later ~, hit-tested by AE.
+  (to try with our frame). Shut, its tabs go back. A window out dropped from
+  its handle onto the editor's lands where that shows, hit-tested by AE; one window out holds one tab, so two are never put together: later ~, if asked.
 - **One egui context for all of AE's windows** ~: each window one of egui's viewports, declared each pass with an empty callback, its pass run by AE itself, one after
   another on one thread (egui 0.38.1 never calls a deferred viewport's callback itself: `context.rs`, read, not tried). **Not embedded**: `ctx.set_embed_viewports(false)`
   at start and on each new context after a lost card; by default (`context.rs:825`) `show_viewport_deferred` draws the callback in an egui Window of the caller and

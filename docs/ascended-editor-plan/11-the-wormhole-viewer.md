@@ -34,7 +34,7 @@ is the list of what to offer; what is drawn is the Rust game's own ([the tunnel]
 - `desk::crossing::Crossing::told(&Seen, s)` gives the `Block` and the `Shown` from plain figures in the gate's frame (the water's height, one's own eyes, the eye); `within` set while the body is past the water, `leaves(limbs)` begins the outline; then `Scene::through_told`.
 - The bar's marks: `sim::passing::TAKES` (1.3 m past the water, the tunnel takes one) and `STEPS_OUT`; `sim::trip::{LINES, ENTRY, ARRIVAL}`; `desk::crossing::CLOSES` (the outline, 0.6 s). A player goes in at 3.5 m/s: the bar's pace there.
 
-**What was found in AW1** (2026-12-25): a trip that leaves Earth begins near the galaxy's middle, in the game as here: Earth alone of the show's 183 worlds has no place of its own by its seed (ticket 161).
+**What was found in AW1** (2026-12-25): a trip that leaves Earth begins near the galaxy's middle, in the game as here: Earth alone of the show's 183 worlds has no place of its own by its seed (ticket 161; mended 2026-12-27: it is where its address is).
 
 **AW3, done** 2026-12-25 (the owner: "Start it"):
 

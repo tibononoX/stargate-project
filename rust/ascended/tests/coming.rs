@@ -178,6 +178,8 @@ fn heard() {
     views.each().for_each(|v| v.focus(false));
     settled(&mut views);
     assert!(views.hears().is_some_and(|v| v.orbits()), "its view hears now");
+    let hour = views.trees.as_ref().and_then(|v| v.here().hour).expect("a day there");
+    assert!((hour - 15.0).abs() < 0.1, "it opens in daylight, whatever the hour there: {hour}");
 
     views.want_models();
     views.shut(Shown::Models);
