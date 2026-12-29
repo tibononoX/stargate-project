@@ -10,6 +10,7 @@ use forms::teltak::solid::{HullSolid, solid_of};
 use sim::aboard::ShipPart;
 use sim::craft::Craft;
 use sim::foot::{Ground, Input, Mover, Pace, STILL, Solid, moved};
+use sim::aboard::in_view::Gaze;
 use sim::rooms::{Doors, Stands, floors_in, in_hatch, in_reach, near_in, room, room_seen, within};
 use sim::ship::Body;
 
@@ -133,7 +134,7 @@ fn one_walks_in_by_its_hatch() {
     w.waits(0.2);
     println!("in its cockpit at {:?}", w.own());
     assert!((w.own()[1] - FLOOR - DECK).abs() < 0.03, "a step up: {:?}", w.own());
-    let seen = room_seen(&w.doors, &w.stands, &[1.0; 6], [w.m.x, w.m.y + 1.7, w.m.z]);
+    let seen = room_seen(&w.doors, &w.stands, &[1.0; 6], &Gaze { at: [w.m.x, w.m.y + 1.7, w.m.z], axes: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], half: [1.0, 0.56] });
     assert!(seen.is_some_and(|r| r.share > 0.99), "its lamps' light in its cockpit: {seen:?}");
     // (The console behind the seats stops him; over it, and from either end of it, he may take the pilot's, on the right, and the other's. Each stood up from, he is by that end, free to go.)
     assert!(w.to([1.0, 6.4], 3.0) && w.to([0.0, 6.4], 3.0) && !w.to([0.0, 8.2], 3.0) && w.own()[2] < 7.2, "at the console, stopped at {:?}", w.own());
