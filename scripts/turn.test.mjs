@@ -692,6 +692,7 @@ test('a job that runs is counted though its file is being written as one looks',
 
 test('a turn goes on for four times what its session told, fifteen minutes at least', () => {
   expect(['two minutes', 'some ten minutes', 'the land'].map((w) => longest(w) / 60_000)).toEqual([15, 40, 30]);
+  expect([longest('two minutes', 25 * 60_000), longest('some ten minutes', 60_000)].map((ms) => ms / 60_000)).toEqual([50, 40]);
 });
 
 test('a third job starts beside two that build, though it builds too', () => {
