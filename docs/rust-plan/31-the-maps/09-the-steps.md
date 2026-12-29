@@ -1,0 +1,73 @@
+# The maps, 9: the steps
+
+Part of [the maps made anew](../31-the-maps.md). Small, each played by itself; what serves play first, looks last. Hours are guesses, as "3 to 5". Paths from `rust/`. **None is begun: the plan is a proposal.**
+
+| | Step, and what the player gets | Hours | Waits on | Best placed |
+|---|---|---|---|---|
+| MP0 | **Looked at and measured.** Nothing new: every feature of today's maps ticked, pictured and timed | 4 to 6 | Nothing | The maps' session |
+| MP1 | **One store of places.** One's marks have names and icons, and are in the map, on the ground and on the world's ball; bookmarked systems are marks too | 10 to 14 | MP0 | The maps' session; Game - Spaceships for its list |
+| MP2 | **One destination, everywhere.** Set anything as where one goes, at any depth; the compass, the ship's glass and the DHD follow it; the corner tells the leg; it lets go on arriving | 12 to 18 | MP1 | The maps' session; Game - Spaceships |
+| MP3 | **By the gate.** The next symbol to press brighter, the address glowing on the ring; in the jumper too; after the trip the next leg by itself | 6 to 10 | MP2 | Game - Wormhole look |
+| MP4 | **Marks on foot.** A mark made by looking; marks one chose seen in the view; the way back to the gate from anywhere | 6 to 10 | MP1; better after the person's PE4 | Game - Person |
+| MP5 | **One wheel.** Five stops, the trail, the wheel towards the pointer and back, down to the ground and up in one movement | 14 to 22 | MP0 | The maps' session |
+| MP6 | **The menus put right.** One list, one card, one corner at every stop; search over everything; a scale bar everywhere | 10 to 16 | MP5 | The maps' session |
+| MP7 | **By a controller.** All of the map without a mouse | 6 to 10 | MP6 | The maps' session |
+| MP8 | **Layers on a world.** Relief, covers, warmth, rain, water over its ball; their keys; the value under the pointer | 14 to 20 | MP0 | The maps' session; Tool - Ascended Editor for its painter |
+| MP9 | **The region.** A world's ball goes finer as one nears, anywhere on it, on any world; unfolded flat | 12 to 18 | MP5, MP8 | The maps' session |
+| MP10 | **More layers.** Plates and fire, the weather now, life, level ground, day and seasons with the clock | 8 to 12 | MP8 | The maps' session; World - Weather for its map |
+| MP11 | **Sights, other worlds, small helps.** The land's sights in the map, by kind; marks on any body, gathered into counts up to the galaxy; the last places; measuring; a place as a line of letters | 10 to 14 | MP1, MP5 | The maps' session |
+| MP12 | **The door of knowing.** Nothing new seen: every fact asks what is known; a developers' switch shows a world unknown | 6 to 8 | MP8, MP11 | The maps' session |
+| MP13 | **For ships too big for the gate.** A system handed over as where to jump | 4 to 8 | MP2; the jump's own plan | Game - Spaceships |
+| MP14 | **With others.** A mark shown to those with one; a ping | 6 to 10 | MP1; [playing together](../23-playing-together.md) | Whoever builds plan 23 |
+| MP15 | **Looks.** The galaxy's sectors drawn and named; every passage smoothed; the icons drawn as one set; shown before and after | 8 to 12 | The others | The maps' session |
+
+136 to 208 hours [sum]; without MP13 and MP14, which wait on other plans, 126 to 190. **Play first**: MP1 to MP4 are what the owner's example asks (a destination that lights the gate near and points to it far) and need no new look. MP5 to MP7 are the zoom and the menus; MP8 to MP12 the worlds' layers.
+
+## Each step
+
+**MP0. Looked at and measured.** An open copy driven through [part 1](01-what-there-is.md)'s fifteen features, each ticked or ticketed; one kept picture a level; the map's cost a level, in a timing turn. The plan's goals of cost are set against those figures.
+
+**MP1. One store of places.** `sim/src/places.rs`, `places/store.rs`; `desk/src/placed.rs`; `displays/marks.rs` and `book::Shown::stars` read once and moved; `displays/go.rs` reads the store; `ui/src/map/ground.rs` and `system.rs` draw marks; a mark's card.
+- Checked by: tests (a place written and read at every depth; `marks.txt` and the stars moved with none lost; a file of a later version read and written back whole; the 2,001st mark refused and said; a mark set on ground that moved); in an open copy: a mark made in the jumper seen in the map and after a restart.
+- In the same change: /legal for the browser's copy.
+
+**MP2. One destination.** `sim/src/way.rs`; `desk/src/dialled.rs` (`lit` set by the way), `displays/go.rs` (`aim` from it), `ui/src/map/ground.rs` (`compass`: any place, higher or lower), `desk/src/hinted.rs` (the leg's line); the card's "go there" at every stop.
+- Checked by: a test a row of [part 4](04-one-destination.md)'s table, the legs it must give; in an open copy: a spot on another world set from the galaxy, dialled, and on the compass as one steps out.
+
+**MP3. By the gate.** Begins by looking at the DHD lit, near and far. `desk/src/dialled.rs`, the gate's and the DHD's lamps ([the gate drawn](../../../rust/docs/systems/the-gate-drawn.md), [the DHD drawn](../../../rust/docs/systems/the-dhd-drawn.md)), the jumper's own DHD.
+- Checked by: looked at by day, by night and in fog, from 5, 50 and 150 m; the glow never mistaken for a chevron locked.
+
+**MP4. Marks on foot.** The mark key on what one looks at ([the person](../30-the-person/04-seeing-and-using.md)'s list of what can be used, or a key of its own until PE4); marks "shown in the view" on the compass and at their place.
+- Checked by: a mark made on a far slope lies on it; ten marks shown do not hide the view's middle.
+
+**MP5. One wheel.** `ui/src/map/ladder.rs`; `Level` grows a stop; the passage between Region and Ground by the backlog's recipe (`desk/src/walking.rs` `aloft`, the game's own camera); the trail.
+- Checked by: tests (wheeling in then out by as many notches ends where it began; Esc from any stop reaches the one opened on); in an open copy: from the galaxy to one's feet and back, no cut, no ground arriving, by day and under cloud.
+- Risk: the two cameras not agreeing on the light at the passage (both must show the same moment [D: `backlog/04`]).
+
+**MP6. The menus put right.** `trail.rs`, `list.rs`, `card.rs`, `search.rs` from the three levels' own; by [UI_STYLE](../../UI_STYLE.md).
+- Checked by: every act of part 1's list still reachable, each in at most two presses; the "?" texts true; pictures against MP0's.
+
+**MP7. By a controller.** `ui/src/map/` reads the pad as `ui/src/padded.rs` does for the menus.
+- Checked by: every act of MP6 done with the mouse unplugged.
+
+**MP8. Layers.** `world/src/map/layers.rs` (taken from `ascended/src/planet/` `coloured`, `Key`), baked by `desk`, read by the ball's program; the layers' dropdown, the key, the value under the pointer.
+- Checked by: tests (`a_layer_is_listed_only_where_it_shows` over a dry moon, a giant, a living world; the editor and the game give a cell the same colour); looked at on four worlds.
+- Begins by looking for a rock's kind per place.
+
+**MP9. The region.** `desk/src/maps_near.rs`; the ball's finer picture; "Unfolded".
+- Checked by: nearing a place one never visited, on another world: no hole, the finer land in under 1 s [G]; the card's memory within its goal.
+
+**MP10. More layers.** Lines in `layers.rs`; the weather's map read; the clock moving ice and cloud.
+- Checked by: a year run on a world with seasons, its ice seen to come and go.
+
+**MP11. Sights, other worlds, small helps.** `world/src/tiles/sights.rs` read for the map as for the ships; gathering by distance on the screen; counts on bodies and systems.
+- Checked by: 300 marks on a world gathered into fewer than 40 icons whole, each found again by nearing.
+
+**MP12. The door of knowing.** `sim/src/known.rs`; the card, the layers' list and the sights ask it.
+- Checked by: the developers' switch: a world unknown shows a dot and nothing else; known again, all is back.
+
+**MP13 to MP15**: as their line says; each planned in its own time.
+
+## What the next one needs
+
+As a step ends, this page says, by file and function, what the next begins from.
