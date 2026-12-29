@@ -173,7 +173,7 @@ impl ShapeFacts<'_> {
         let braids = BRAID * sums::pow(flow, -0.44) * (if self.plants { 1.0 } else { BARE_BANKS });
         let mountains = f64::from(self.mountains[c]);
         match () {
-            () if mountains > BEDROCK.0 && f64::from(v.floor[c]) * 2.0 < BEDROCK.1 * width_of(flow) => STRAIGHT,
+            () if mountains > BEDROCK.0 && f64::from(v.floor[c]) * 2.0 + 0.5 * f64::from(v.trough[c]) < BEDROCK.1 * width_of(flow) => STRAIGHT,
             () if slope / SINUOUS > braids || (iced && mountains < BEDROCK.0) => BRAIDED,
             () if !self.plants => STRAIGHT,
             () if slope < ANASTOMOSED.0 && f64::from(self.rain[c]) > ANASTOMOSED.1 && f64::from(self.ground[c]) < ANASTOMOSED.2 => ANASTOMOSING,

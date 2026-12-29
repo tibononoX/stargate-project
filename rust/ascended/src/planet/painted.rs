@@ -210,7 +210,7 @@ pub fn told(step: Step, mapped: &Mapped, covers: &[Option<QuickBiome>], d: V3, (
                     "its sides a slope of {:.3}, its floor {:.0} m wide{}",
                     plan.valleys.side[c],
                     2.0 * plan.valleys.floor[c],
-                    if plan.valleys.glacial[c] != 0 { ", a glacier's" } else { "" }
+                    if plan.valleys.glacial[c] != 0 { format!(", in a glacier's trough {:.0} m wide", 2.0 * plan.valleys.trough[c]) } else { String::new() }
                 )
             } else {
                 "none".into()

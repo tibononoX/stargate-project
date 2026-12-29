@@ -412,8 +412,11 @@ fn flat(a: V3, b: V3, c: V3, d: V3) -> Over {
 pub fn roof() -> [[V3; 3]; 2] {
     [[ROOF_FORE, ROOF_AFT, ROOF_OUT], [ROOF_AFT, ROOF_OUT_AFT, ROOF_OUT]].map(|c| c.map(placed))
 }
+/// Its pane's outer face: so far in from its frame's edge, in the unit.
+pub const LET_IN: f64 = 0.012;
 pub fn shield() -> Over {
-    flat(PANE[0], PANE[3], PANE[1], PANE[2])
+    let [head, sill, low, out] = pane_in(LET_IN);
+    flat(head, out, sill, low)
 }
 /// The corners of its pane so deep in.
 pub fn pane_in(deep: f64) -> [V3; 4] {

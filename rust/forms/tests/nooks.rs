@@ -1,0 +1,199 @@
+//! How open the places by a thing are to the light all round (`forms::nooks`), and the Tel'tak's own (`forms::teltak::nooks`).
+#![allow(clippy::unwrap_used)]
+use forms::jumper::V3;
+use forms::nooks::{Field, Tri, open_by, read, room_for};
+use forms::teltak::moves::stands_lower;
+use forms::teltak::nooks::{FIELDS, stands};
+
+const UP: V3 = [0.0, 1.0, 0.0];
+/// A room's worth of places, 8 cm apart, about its middle, its foot at 0.
+const ROOM: Field = Field { at: [-2.0, 0.0, -2.0], cell: 0.08, size: [50, 40, 50], over: 0, fades: 1.0, mirrored: false, grounded: false, laid: [0, 0] };
+
+/// A flat piece by its four corners, seen from where they go round against the clock.
+fn flat([a, b, c, d]: [V3; 4]) -> [Tri; 2] {
+    [[a, b, c], [a, c, d]]
+}
+/// A level piece at that height, seen from above, or from below.
+fn level([x0, x1]: [f64; 2], y: f64, [z0, z1]: [f64; 2], above: bool) -> [Tri; 2] {
+    let c = [[x0, y, z0], [x0, y, z1], [x1, y, z1], [x1, y, z0]];
+    flat(if above { c } else { [c[3], c[2], c[1], c[0]] })
+}
+/// An upright one across the ship at that place along it, seen from ahead of it, or from behind.
+fn wall([x0, x1]: [f64; 2], [y0, y1]: [f64; 2], z: f64, ahead: bool) -> [Tri; 2] {
+    let c = [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
+    flat(if ahead { c } else { [c[3], c[2], c[1], c[0]] })
+}
+fn of(f: &Field, all: &[[Tri; 2]]) -> forms::nooks::Open {
+    open_by(f, all.iter().flatten().copied())
+}
+
+#[test]
+fn a_plain_face_is_open_whichever_way_it_is_turned() {
+    let open = of(&ROOM, &[level([-2.0, 2.0], 0.5, [-2.0, 2.0], true)]);
+    let flat_ = read(&ROOM, &open, [0.1, 0.5, 0.2], UP)[0];
+    assert!(flat_ > 0.97, "a floor by itself shades itself: {flat_}");
+    // (One that leans by as much one way as the other: the worst for six ways.)
+    let n = [0.0, 0.5f64.sqrt(), 0.5f64.sqrt()];
+    let c = [[-2.0, 0.2, 1.4], [2.0, 0.2, 1.4], [2.0, 2.6, -1.0], [-2.0, 2.6, -1.0]];
+    let open = of(&ROOM, &[flat(c)]);
+    let leans = read(&ROOM, &open, [0.0, 1.4, 0.2], n)[0];
+    assert!(leans > 0.9, "a slope by itself shades itself: {leans}");
+}
+#[test]
+fn a_corner_is_dark_and_the_middle_of_the_floor_is_not() {
+    let open = of(&ROOM, &[level([-2.0, 2.0], 0.5, [-2.0, 2.0], true), wall([-2.0, 2.0], [0.5, 3.2], -1.5, true)]);
+    let at = |far: f64| read(&ROOM, &open, [0.0, 0.5, -1.5 + far], UP)[0];
+    let all = [0.05, 0.2, 0.5, 1.0, 2.5].map(at);
+    println!("from its foot out: {all:.2?}");
+    assert!(all.windows(2).all(|w| w[1] >= w[0] - 0.01), "darker further from the corner: {all:.2?}");
+    // (What it truly comes to there, summed by 400,000 looks one by one.)
+    let summed = [0.600, 0.739, 0.863, 0.945, 0.995];
+    assert!(all.iter().zip(summed).all(|(a, b)| (a - b).abs() < 0.05), "{all:.3?}, not {summed:?}");
+}
+#[test]
+fn nothing_comes_through_a_thin_wall() {
+    // (A wall two centimetres thick, a shelf against its far side.)
+    let both = [wall([-2.0, 2.0], [0.0, 3.2], 0.0, true), wall([-2.0, 2.0], [0.0, 3.2], -0.02, false)];
+    let shelf = [level([-2.0, 2.0], 1.4, [-1.0, -0.02], true), level([-2.0, 2.0], 1.36, [-1.0, -0.02], false)];
+    let (bare, by) = (of(&ROOM, &both), of(&ROOM, &[both[0], both[1], shelf[0], shelf[1]]));
+    let ahead = |o| read(&ROOM, o, [0.0, 1.45, 0.0], [0.0, 0.0, 1.0])[0];
+    assert!(ahead(&bare) > 0.95 && (ahead(&bare) - ahead(&by)).abs() < 0.02, "{} then {}", ahead(&bare), ahead(&by));
+    let behind = |o| read(&ROOM, o, [0.0, 1.45, -0.02], [0.0, 0.0, -1.0])[0];
+    assert!(behind(&by) < behind(&bare) - 0.2, "the shelf shades its own side: {} then {}", behind(&bare), behind(&by));
+}
+#[test]
+fn the_ground_is_dark_under_what_stands_over_it() {
+    let f = Field { grounded: true, fades: 2.0, ..ROOM };
+    let slab = [level([-2.0, 2.0], 0.5, [-2.0, 0.0], false), level([-2.0, 2.0], 0.7, [-2.0, 0.0], true)];
+    let open = of(&f, &slab);
+    let ground = |z: f64, y: f64| read(&f, &open, [0.0, y, z], [0.0, -1.0, 0.0])[1];
+    let (under, edge, beside) = (ground(-1.2, 0.5), ground(0.0, 0.5), ground(1.5, 0.5));
+    println!("of the ground's light: under it {under:.2}, at its edge {edge:.2}, beside it {beside:.2}");
+    // (The same, each look by 120 more from where it meets the ground.)
+    let summed = [0.476, 0.696, 0.985];
+    assert!([under, edge, beside].iter().zip(summed).all(|(a, b)| (a - b).abs() < 0.05), "{under:.3} {edge:.3} {beside:.3}, not {summed:?}");
+}
+#[test]
+fn its_two_sides_are_one_told_once() {
+    let half = Field { at: [0.0, 0.0, -2.0], size: [25, 40, 50], mirrored: true, ..ROOM };
+    let all = [level([-2.0, 2.0], 0.5, [-2.0, 2.0], true), level([0.4, 1.4], 1.2, [-1.0, 1.0], false), level([-1.4, -0.4], 1.2, [-1.0, 1.0], false)];
+    let (whole, told) = (of(&ROOM, &all), of(&half, &all));
+    assert_eq!(told.ahead.len(), 25 * 40 * 50);
+    for x in [-1.6, -0.9, -0.2, 0.3, 1.1] {
+        let [a, b] = [read(&ROOM, &whole, [x, 0.5, 0.3], UP)[0], read(&half, &told, [x, 0.5, 0.3], UP)[0]];
+        assert!((a - b).abs() < 0.02, "at {x}: {a} and {b}");
+    }
+}
+
+/// How far what stands in a field goes, each way.
+fn span(all: &[Tri]) -> [[f64; 2]; 3] {
+    [0, 1, 2].map(|k| all.iter().flatten().fold([f64::INFINITY, f64::NEG_INFINITY], |[a, b], p| [a.min(p[k]), b.max(p[k])]))
+}
+#[test]
+fn the_grids_hold_the_ship() {
+    for (k, (f, all)) in FIELDS.iter().zip(stands()).enumerate() {
+        for (i, [lo, hi]) in span(&all).into_iter().enumerate() {
+            let (from, to) = (f.at[i], f.at[i] + f.cell * f.size[i] as f64);
+            // (A place or more round it, or a face at its edge would read what is beyond; the ground is its landed one's foot.)
+            let foot = (i == 0 && f.mirrored) || (i == 1 && f.grounded);
+            let to = to + if i == 1 { f.cell * f.over as f64 } else { 0.0 };
+            assert!(foot || from <= lo - f.cell, "field {k}, {i}: from {from:.2}, the ship from {lo:.2}");
+            assert!(to >= hi + f.cell, "field {k}, {i}: to {to:.2}, the ship to {hi:.2}");
+        }
+    }
+    // (Landed, its lowest places are on the ground: its skids 12 cm in that, `sim::craft::teltak::SINKS`.)
+    assert!((FIELDS[1].at[1] - stands_lower() - 0.124).abs() < 0.01, "{}", stands_lower());
+    // (None over another in the picture they share.)
+    for (k, a) in FIELDS.iter().enumerate() {
+        for b in &FIELDS[k + 1..] {
+            let apart = |i: usize, na: usize, nb: usize| a.laid[i] + na <= b.laid[i] || b.laid[i] + nb <= a.laid[i];
+            assert!(apart(0, 2 * a.size[0], 2 * b.size[0]) || apart(1, a.size[1], b.size[1]), "{a:?} over {b:?}");
+        }
+    }
+    // (No picture of three ways is larger than 2,048 each way, on any card.)
+    let size = room_for(&FIELDS);
+    println!("{size:?}, {} MB", size.iter().product::<usize>() * 4 / 1_000_000);
+    assert!(size.iter().all(|n| *n <= 2048) && size.iter().product::<usize>() * 4 < 60_000_000, "{size:?}");
+}
+#[test]
+fn the_shaders_have_the_same_grids() {
+    let text = std::fs::read_to_string("../draw/shaders/teltak_nooks.wgsl").unwrap();
+    let told: Vec<Vec<f64>> = text
+        .lines()
+        .filter(|l| l.contains(": Nook_ = Nook_("))
+        .map(|l| {
+            let l = l.split("= Nook_(").nth(1).unwrap().replace("vec3f", "").replace("vec2f", "");
+            l.split(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-')).filter_map(|n| n.parse().ok()).collect()
+        })
+        .collect();
+    let want: Vec<Vec<f64>> = FIELDS.iter().map(|f| f.at.into_iter().chain([f.cell]).chain(f.size.map(|n| n as f64)).chain(f.laid.map(|n| n as f64)).collect()).collect();
+    assert_eq!(told, want, "teltak_nooks.wgsl has not the grids of forms::teltak::nooks::FIELDS");
+}
+/// Where little light gets in, and where it does: on its own hull and in its own rooms.
+#[test]
+fn the_ship_is_dark_in_its_corners_alone() {
+    let all = stands();
+    let rooms = open_by(&FIELDS[2], all[2].iter().copied());
+    // (The middle of its hold's floor, then where that meets its wall.)
+    let floor = |x: f64, z: f64| {
+        let y = all[2].iter().filter_map(|t| under(t, x, z)).filter(|y| *y < 3.0).fold(f64::NEG_INFINITY, f64::max);
+        read(&FIELDS[2], &rooms, [x, y, z], UP)[0]
+    };
+    let middle = floor(0.0, 0.0);
+    println!("its rooms: the floor's middle {middle:.2}");
+    assert!(middle > 0.8, "{middle}");
+    let landed = open_by(&FIELDS[1], all[1].iter().copied());
+    // (Of the ground under it, a metre in from its sides, most is dark; well out before it, none.)
+    let n = FIELDS[1].size;
+    let off = |x: f64, z: f64| read(&FIELDS[1], &landed, [x, FIELDS[1].at[1] + 0.5 * FIELDS[1].cell, z], [0.0, -1.0, 0.0])[1];
+    let mut covered = Vec::new();
+    for (x, z) in (1..14).flat_map(|x| (0..n[2] / 6).map(move |z| (0.5 * f64::from(x), FIELDS[1].at[2] + 6.0 * z as f64 * FIELDS[1].cell))) {
+        // (Where the first thing over it is a belly within a metre of it, a metre and more in from any edge of that.)
+        let low = |x: f64, z: f64| {
+            let first = all[1].iter().filter_map(|t| crosses(t, x, z)).filter(|(y, _)| *y > FIELDS[1].at[1] + 0.12).min_by(|a, b| a.0.total_cmp(&b.0));
+            first.is_some_and(|(y, down)| down && y < FIELDS[1].at[1] + 1.0)
+        };
+        if [[0.0, 0.0], [1.0, 0.0], [-1.0, 0.0], [0.0, 1.0], [0.0, -1.0]].iter().all(|d| low(x + d[0], z + d[1])) {
+            covered.push(off(x, z));
+        }
+    }
+    let mean = covered.iter().sum::<f64>() / covered.len() as f64;
+    println!("landed, what is left of the ground's light under it: {mean:.2}, at {} places; before it {:.2}", covered.len(), off(6.5, 11.5));
+    assert!(covered.len() > 5 && mean < 0.35 && off(6.5, 11.5) > 0.8, "{covered:.2?}");
+}
+/// How high a triangle is over a place, if it is there, and whether it is seen from below.
+fn crosses(t: &Tri, x: f64, z: f64) -> Option<(f64, bool)> {
+    under(t, x, z).map(|y| (y, false)).or_else(|| under(&[t[0], t[2], t[1]], x, z).map(|y| (y, true)))
+}
+/// The same for one seen from above alone.
+fn under(t: &Tri, x: f64, z: f64) -> Option<f64> {
+    let side = |a: V3, b: V3| (b[2] - a[2]) * (x - a[0]) - (b[0] - a[0]) * (z - a[2]);
+    let s = [side(t[0], t[1]), side(t[1], t[2]), side(t[2], t[0])];
+    let all = s[0] + s[1] + s[2];
+    (all.abs() > 1e-9 && s.iter().all(|v| *v >= 0.0)).then(|| (t[2][1] * s[0] + t[0][1] * s[1] + t[1][1] * s[2]) / all)
+}
+
+#[test]
+#[ignore = "a print, to size the grids by"]
+fn spans() {
+    for (k, all) in stands().iter().enumerate() {
+        println!("{k}: {} triangles, {:.2?}", all.len(), span(all));
+        let t = std::time::Instant::now();
+        let f = FIELDS[k];
+        let open = open_by(&f, all.iter().copied());
+        println!("   {:.2} s, {} places", t.elapsed().as_secs_f64(), open.ahead.len());
+        if k == 1 {
+            // (How far landed and flying part, by height: what the landed one must reach up to.)
+            let flying = open_by(&Field { grounded: false, ..f }, stands()[0].iter().copied());
+            let row = f.size[0];
+            let apart = |y: usize| {
+                (0..open.ahead.len())
+                    .filter(|i| i / row % f.size[1] == y)
+                    .map(|i| (0..3).map(|c| open.ahead[i][c].abs_diff(flying.ahead[i][c]).max(open.back[i][c].abs_diff(flying.back[i][c]))).max().unwrap())
+                    .max()
+                    .unwrap()
+            };
+            println!("   {:?}", (0..f.size[1]).step_by(5).map(|y| (format!("{:.1}", f.at[1] + y as f64 * f.cell), apart(y))).collect::<Vec<_>>());
+        }
+    }
+}

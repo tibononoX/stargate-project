@@ -15,12 +15,13 @@ From a world's own numbers, once: its map, six faces of 96 by 96 cells (some 120
 - `world/src/map/wet.rs`
 - `world/src/map/grain.rs`
 - `world/src/map/graded.rs`
+- `world/src/map/ice.rs`
 - `world/tests/map.rs`
 - `world/tests/graded.rs`
 
-**Door**: `globe_plan`, `globe_steps` and `Stages` (the same map by the same steps, with what three of its steps leave that its end no longer has: its land before its sea wore it, its warmth before its climate, its land as its sea left it; the Ascended Editor's Planet Viewer's, 2026-12-22, agreed with rust-conversion), `gate_orbit`, `MapOrbit` (its `round`: the year its climate reads, its system's, a planet of the Sun's its real one); `GlobeMap`, `MapPlan` (its `weather`: what [the weather](weather-and-ground.md) reads of its climate), `small_facts`; the climate's own, for a land given whole (the Earth's check): `climate_of`, `ClimateFacts`, `Climate`, `years_by_latitude`, `ground_of` (where a dry world's air has its pressure); for who reads it, `ways`: `map_at`, `one_at`, `lake_at`, `aside`, `cell_of`, `face_way`, `way_face`, `neighbours_of`, `noise3`, `fbm`.
+**Door**: `globe_plan`, `globe_steps` and `Stages` (the same map by the same steps, with what three of its steps leave that its end no longer has: its land before its sea wore it, its warmth before its climate, its land as its sea left it; the Ascended Editor's Planet Viewer's, 2026-12-22, agreed with rust-conversion), `gate_orbit`, `MapOrbit` (its `round`: the year its climate reads, its system's, a planet of the Sun's its real one); `GlobeMap`, `MapPlan` (its `weather`: what [the weather](weather-and-ground.md) reads of its climate), `small_facts`; the climate's own, for a land given whole (the Earth's check): `climate_of`, `ClimateFacts`, `Climate`, `years_by_latitude`, `ground_of` (where a dry world's air has its pressure); for who reads it, `ways`: `map_at`, `one_at`, `lake_at`, `aside`, `cell_of`, `face_way`, `way_face`, `neighbours_of`, `noise3`, `fbm`; for the rivers' valleys and the tiles' streams, `ice`: `line_of`, `fed_of`, `trough_of` (where the ice age's glaciers ran and how wide they left a valley), `hangs_by`, `over_floor`.
 
-Door sum: `9e6a3005`
+Door sum: `f5eb90a6`
 
 ## In and out
 
@@ -34,6 +35,7 @@ In this order, each step reading only those before (`globe_plan`). A small moon'
 1. Its cells, their neighbours (`Grid`); its plates and continents (`Crust`); its land as they, its volcanoes and its craters make it (`Raw`); the level that covers its share of sea.
 2. Its warmth by latitude (`Warmths`); its land worn to its sea, its history, its shelves, its glaciers' work (`Sea`).
 3. `Top`: its climate; its runoff, its rivers and lakes; where their rock settled; its canyons chosen; its quiet land brought down to its great rivers (`graded.rs`, rust-plan/25, ER1: `MapPlan::lowered`, m, a plane of its tiles' too), its canyons and mountains left standing; its past climates' marks; its valleys; its rivers' shapes; its loess.
+   Where its glaciers came, and how wide a trough they left (`ice.rs`, rust-plan/25, ER4): over the ice age's snow line less their tongues' reach, by the land over that line that fed them; its rivers' valleys and its streams' both ask it.
 4. `Told`: its water as it is drawn, its kit, its craters' numbers, its live volcanoes; which way its mountains lie (`grain.rs`, rust-plan/18, A6), a cell: the way its heights change the most over some 300 km round it, whatever made them, so that no belt's own lengths have to meet another's. Its tiles' streams go by it ([its tiles](tiles-of-the-map.md)).
 
 What a world can have (`kit`): liquid water, plants, ice caps; on a dry world, over what its old high ground lies and under what its old seas' floors.

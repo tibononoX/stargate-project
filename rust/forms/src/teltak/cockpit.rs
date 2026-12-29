@@ -2,13 +2,14 @@
 //! counters by the walls; its dark panes
 //! parted by thin beams, the ribs it begins by. Measured on S03E12, 6:58, S03E13, 39:03, S04E12, 28:22 and S04E14, 12:37 to 12:55 (docs/TELTAK_PLAN.md).
 use super::console::{self, console, desk};
-use super::fit::{Fit, across, on};
+use super::fit::{Fit, across, mitred, on};
 use super::paint;
 use super::panel;
 use super::room::{BEHIND, DECK, FLOOR, SEATS, UP, glows, ledge, middle, section};
-use super::shape::pane_in;
+use super::shape::{LET_IN, SCALE, pane_in};
 use crate::jumper::mesh::{add, cross, dot, mat, mul, sub, unit};
 use crate::jumper::trig::{cos, sin};
+use crate::jumper::windshield::edge;
 use crate::jumper::{P2, V3};
 use base::sums::length;
 use std::f64::consts::PI;
@@ -103,10 +104,17 @@ fn beams(f: &Fit, side: f64) {
     // (Round each of its two panes, a hand wide, as much on the wall as on the glass, over the beams' ends. Wide enough on the wall that both panes' meet down the middle.)
     let pane = [head, sill, low, out];
     let round = pane.map(|p| add(mul(p, 1.02), mul(add(pane[0], pane[2]), -0.01)));
-    f.framed(round, (FRAME, [0.033, 0.05], 0.138), heart, (mul(paint::GILT, 0.92), mat::GILT));
+    f.framed(round, (FRAME, [0.033, -PROUD], 0.138), heart, (mul(paint::GILT, 0.92), mat::GILT));
+    // (The pane set in it, its edge seen in the glass from there out to its outer face.)
+    let (centre, at) = mitred(round, heart);
+    let outer = (BEHIND - LET_IN) * SCALE;
+    let [inner, face] = [PROUD, -outer].map(|high| [0, 1, 2, 3].map(|k| add(round[k], at(k, -FRAME[0], high))));
+    edge(f.to, [&inner, &face], PROUD + outer, centre);
 }
 /// How far its panes' frames go over the glass, and over the wall, m.
 const FRAME: P2 = [0.055, 0.094];
+/// How far in from the wall's plane its panes' inner face is, within their frame, m: each is 5.5 cm thick.
+const PROUD: f64 = 0.019;
 fn thirds(k: u32, of: u32) -> f64 {
     f64::from(k) / f64::from(of)
 }

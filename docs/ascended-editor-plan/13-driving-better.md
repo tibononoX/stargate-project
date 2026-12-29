@@ -1,0 +1,138 @@
+# The Ascended Editor, part 13: driving by orders, its shortcomings mended
+
+Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). What comes after [part 08](08-driving-by-goals.md), whose orders all stay. Written 2026-12-29 by Doc - Research and
+plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"); none begun yet.**
+Kept true from here on by Tool - Ascended Editor.
+
+## What the owner asked (2026-12-29)
+
+"Make a little plan to improve/fix most of the issues our current Drive by Order system has for sessions to test their stuff / I think there are many shortcomings and we need to
+mend them to make the testing more efficient, more commands or new systems to facilitate the session's testing work"
+
+## What goes wrong today
+
+Counted in the sessions' own records since 2026-12-25 and in the turns' since 2026-12-26 (`done.jsonl`). Sessions cut most answers short before reading them, so what is counted
+in the answers is the least there was.
+
+| What | How much | Mended by |
+|---|---|---|
+| **One wrong order throws the rest of the list away**, pictures that had nothing to do with it too | some 93 lists stopped, of some 550; some 1,300 orders never done, for 133 that went wrong | DG5 |
+| **It refuses what it could do**: the view turned or a thing faced from a ship's seat (23), a place asked for from a seat (7), a name borne by words and by a button (6) | a quarter of what goes wrong | DG5 |
+| **A list begun again is another place in the line** | 6 minutes in the line, half the time (13 on average), then 23 s until the world is in | DG5, DG7 |
+| **Four to six lines for one picture**: the place, the hour, a wait, the place again, a wait, the picture | 313 places and 201 hours typed for 345 pictures, in the lists still kept | DG6 |
+| **"Settled" is not all in**: ships are not waited for, so sessions add `wait 2` or `wait 3` by guess | 278 such waits | DG6 |
+| **Each session writes its own script** to build, copy the game, open it, run its lists and cut the answers | 508 of 691 turns; 627 of 897 commands cut the answer | DG7 |
+| **Before and after is done by hand**: two builds, two runs, pictures under two names | 75 commands | DG7 |
+| **Places kept go stale**: the land moves, and a savanna stands where the badlands were; the tools that find places are programs apart, each to be built | not counted; several sessions say so | DG8 |
+| **A picture does not say what is in it**: which ground, plant or slope that is | not counted | DG8 |
+| **Checks are pictures**, where a word would do, and nothing is kept for the next one: each list is written anew | 668 pictures; 69 lists, in the sessions' own folders | DG9 |
+| **Flying is by dead reckoning**: Space held 2.5 s, a wait, a look (DG4 was never built) | 79 commands | DG10 |
+| **Most of an order's time is waiting for the world to be in** | 85 minutes of 139 | DG11 |
+
+What works and stays: goals (`sit`, `dial`, `through`), answers in words, `--do`, a copy that closes by itself, silent and behind the owner's windows.
+
+## The steps
+
+Hours are of a session's own work, not counting the wait for a turn. Each leaves every order of today working, and changes the recipe
+([driving an open copy](../../rust/docs/recipes/driving-an-open-copy.md)) in the same commit, or nobody will use it.
+
+| Step | In plain words | Hours |
+|---|---|---|
+| DG5 | One wrong order loses only its own picture; fewer refusals; short answers | 2 to 3 |
+| DG6 | One line, one picture: place, hour, weather and all | 2 to 4 |
+| DG7 | One command to build, try, and lay before beside after | 2 to 4 |
+| DG8 | `find` a place by what it is; `what` tells what one looks at | 3 to 5 |
+| DG9 | Checks in words, lists and moments kept for all | 2 to 3 |
+| DG10 | Fly by one order (DG4, both ships) | 2 to 4 |
+| DG11 | Shorter waits, measured first | 3 to 5 |
+
+16 to 28 hours. **DG5, DG6 and DG7 first** (6 to 11): they mend what costs the most, and need nothing of the others. DG8 to DG11 can come in any order.
+Each is handed over as it is finished, so that the sessions have it at once.
+
+### DG5. Nothing lost to one wrong order
+
+- **After a wrong order, on to the next that begins anew**: `world`, `spot`, `go`, `be`, `respawn`, `look`. What lies between is left, as it hung on what failed; the rest is done.
+  The list still ends as wrong, and says so first: "4 of 5 done; the third not: no way to the ramp". A list that is one long walk (`stop at the first`, its first line) stops as today.
+- **`wrong.png` one for each failure** (`wrong-2.png`), or the second would lie over the first.
+- **`turn` and `face` from a seat**: done by the mouse as it acts there, the head turned or the ship by its stick, till the view looks where it was asked.
+- **`spot` from a seat**: up from it first, by itself, and told.
+- **A name that both words and a control bear**: the control. Two controls: refused as today, each with its row.
+- **A control not there yet is waited for** some seconds; not found then, the answer gives the names nearest to it.
+- **Written as sessions write it**: `turn 90`, `hold W 6` (the same as `key W 6`), `point 800 450`, `go 10.4 84.9`, `help`.
+- **`wait settled` out of time goes on**, the picture's line saying what was still missing, but where the list says `wait settled or stop`.
+- **Short answers by themselves**: what failed, what was asked for (`here`, `screen`, `expect`), the pictures, one line of sum; the whole of it in `answer.txt`. `--whole` for today's.
+
+**It ends when** a list of five looks, its second made wrong on purpose, gives the four others and says which failed, in under ten lines.
+
+### DG6. One line, one picture
+
+`look k1.png "20 76.806N 23.375E" 30 m north down 16 at 13 clear`: the place, how high, which way, the hour, the weather; gone to, settled, taken. What is not said stays as it was.
+
+- **From a thing**: `look a.png "the jumper" from 20 m left`, `"the gate" from 8 m behind`, `"the DHD"`; the eye put on open ground there, in sight of it, or it says what hides it.
+- **Several at once**: `hours 6 13 19 22`, `from 5 20 100 m`, `round 4`: a picture each, on one sheet with their names.
+- **In time**: `film a.png 8 every 0.5`: eight pictures half a second apart on one sheet, for what moves (a walk, a wake, a flare, a pop).
+- **The same light each time**: the hour held and the weather clear unless asked, so that no "before" is taken in the rain.
+- **Settled means all**: the ships and their marks waited for too; and one placing enough. *To find out first*: why sessions place the eye twice (one saw a ship at another height the
+  first time); the cause is mended, not worked round.
+
+**It ends when** four looks that take 24 lines today take four, with no `wait` among them, and the same list run twice gives the same pictures but for what moves by itself.
+
+### DG7. One command to build, try and compare
+
+`node tools/drive.mjs <folder> --build --do=<list>`, in a turn: built in one's own folder, the game copied aside (so that the next build may begin), opened, the list done, closed, the
+short answer. A build that fails gives its errors alone, and opens nothing.
+
+- **`--before=<.exe>`**: the same list in both, one after the other, the same clock and options; one sheet, before beside after, and for each pair how much of the picture differs, and
+  where. Pairs that are alike are said in a word and not laid out.
+- **`--keep=before`** puts today's build aside under that name: one a session, as the disk is short.
+- **Several worlds in one list** need no new start (`world`, `look`): the recipe says so, as many still start once a world.
+
+**It ends when** a session's look, from its code to a before-and-after sheet, is one command and no script of its own.
+
+### DG8. Find it, and say what it is
+
+- **`find "a lake"`**, `"badlands"`, `"a volcano"`, `"a river" 5 m wide`, `"snow" steep`, `"a birch"`, `"the nearest cave"`, `2` for the second: where it is, told as a `spot` that can be
+  pasted, and the eye put before it. By what the world itself holds: its covers, its waters, the sights the jumper tells of, where the forest places its kinds.
+- **`look a.png "a lake" ...`** takes the same names: a list that says *what* it looks at is never stale when the land moves.
+- **`what`** (or `what 812,300`, a place of the view): the ground's kind and its neighbours, height, slope, water and its depth, the plant or stone by its name, how far, the ship's part.
+- It joins the search of `world/examples/spots.rs`, `waters.rs`, `plants.rs` and `desk/examples/sights.rs`, which stay for counts. The maps' one store of places
+  ([plan 31](../rust-plan/31-the-maps.md), MP1) reads the same things: whoever comes second uses the first's.
+
+**It ends when** `find` answers in under 5 s for each of 32 covers on a world that has it, and says so where none is.
+
+### DG9. Checks in words, lists kept
+
+- **`expect "the ramp" down`**, `expect "speed" over 50`, `expect "Saved"`: right or wrong, by the names and figures `here` and `screen` use. Wrong, it counts as a failure, with a picture.
+- **`keep "aboard"`, then `back "aboard"`**: the moment put back in the same run: place, look, seat, ships, gate, hour. So ten tries of one thing need its way there once.
+- **`do "aboard"`**: another list's orders, from the shared folder `rust/looks/`: one short list for each main thing of the game (boarded and lifted off, a world dialled and gone through,
+  a landing, a swim, a cave, the menus). A piece that changes one runs its list; its session keeps it true.
+
+**It ends when** six such lists are there, each under a minute and passing by its words alone, no picture looked at. They take the place of no test.
+
+### DG10. Fly
+
+`fly up 200`, `fly to 25.9,41.3 500`, `fly to "the gate"`, `land`, `hover 8`: by the ship's own stick and throttle, its guards on, the jumper and the Tel'tak; done when it is there and still, or
+says what stopped it. It is part 08's DG4, asked for by nobody then; the ships' work has flown by held keys since.
+
+**It ends when** each ship goes from the gate to a place 20 km off and down again by one command, nothing struck.
+
+### DG11. Shorter waits
+
+First measured, in a timing: what `wait settled` waits for at twenty looks, piece by piece. Most often it is the grass, the far trees and the land's pieces that come last. Then, of these, what pays:
+
+- **The next look made ahead**, while this one settles and is taken: the list is known.
+- **Only what the picture sees** waited for: no far trees for a picture of one's boots.
+- **Looks taken in the order that travels least**, where the list does not say otherwise.
+
+How much it saves is a guess until measured; one wait takes some 12 s today, so a third less would be 4 s a picture. Debug - Optimization helps if the cause is in the loading itself.
+
+## Left out
+
+- **A live picture, finer keys, a page in a browser**: dropped before, with reasons ([part 08](08-driving-by-goals.md), [part 07](07-driven-while-open.md)).
+- **One copy shared by several sessions**: each tries its own build.
+- **Frame figures from a driven copy**: a timing's alone, as the owner has it.
+- **A list that writes itself from the owner's play**: a run's `spot` does the needed part already.
+
+## What the owner chose
+
+All seven steps built (2026-12-29: "Build all seven").

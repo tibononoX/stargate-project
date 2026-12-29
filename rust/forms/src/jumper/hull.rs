@@ -84,7 +84,7 @@ pub struct Jumper {
     /// The box round it all, in its own frame: its ramp up or down, its pods and weapons in or out, its least corner and its greatest.
     pub holds: [V3; 2],
 }
-/// A place on the windshield's pane, by its outline's own reckoning (across, and up the face from its lip, m), in the model's frame.
+/// A place on the windshield's pane, its inner face, by its outline's own reckoning (across, and up the face from its lip, m), in the model's frame.
 pub fn on_glass(x: f64, v: f64) -> V3 {
     face_surface(&SHAPE).at(x, v, -SUNK - PANE)
 }
@@ -162,7 +162,7 @@ fn held(j: &mut Jumper) {
     j.centre = mul(add(lo, hi), 0.5);
     j.radius = all.iter().fold(0.0, |r, p| most([r, length(sub(*p, j.centre))]));
     (j.lo, j.hi) = span(corners(&j.outside));
-    j.window.d = corners(&j.glass).fold(f64::INFINITY, |m, p| least([m, dot(p, j.window.n)])) - 0.01;
+    j.window.d = dot(on_glass(0.0, 0.0), j.window.n) - 0.01;
 }
 
 /// Which of its rooms are drawn.
