@@ -404,8 +404,9 @@ mod tests {
         let (mut r, mut s) = (Relief::default(), State::default());
         while r.beat((of.0, of.1, 0), spot, &mut |_| Some((0.0, false))) > 0 {}
         let room = Room { at: spot, ahead: [0.0, -1.0], ..Room::default() };
-        for _ in 0..SHARES {
-            r.stood(&room, &mut |out| trees.iter().for_each(|t| out(tree(*t))));
+        // (Each tree told in one share alone, as the game tells them.)
+        for k in 0..SHARES {
+            r.stood(&room, &mut |out| trees.iter().filter(|_| k == 0).for_each(|t| out(tree(*t))));
         }
         let landing = r.landing(&room);
         for _ in 0..=SIDE * SIDE / TRIED {
