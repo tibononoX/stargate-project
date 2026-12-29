@@ -96,7 +96,7 @@ pub static SPEC: Spec = Spec {
     },
     // (Its belly, then its nose, which narrows; its two skids, which open out aft: each as two.)
     marks: &[
-        [0.0, 1.25, 2.9, 7.15], [0.0, 9.5, 1.8, 1.6],
+        [0.0, 0.96, 2.9, 7.44], [0.0, 9.5, 1.8, 1.6],
         [-5.28, -3.1, 0.26, 1.8], [5.28, -3.1, 0.26, 1.8], [-5.74, -6.5, 0.26, 1.8], [5.74, -6.5, 0.26, 1.8],
     ],
     outline: &[

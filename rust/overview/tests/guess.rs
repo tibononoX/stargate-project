@@ -61,6 +61,8 @@ fn how_long_a_turn_should_take_is_what_it_tells_put_right_by_how_the_last_ones_t
     assert_eq!(usual(&failed, &t), Some(4 * MIN));
     assert_eq!(usual(&half, &Ticket { timing: true, ..t.clone() }), Some(4 * MIN));
     assert_eq!(usual(&half, &Ticket { kept: true, ..t.clone() }), Some(4 * MIN));
+    assert_eq!(usual(&half, &Ticket { tested: Some(7 * MIN), lasts: Some(9 * MIN), ..t.clone() }), Some(9 * MIN), "by the tests it runs, as they stand now");
+    assert_eq!(usual(&half, &Ticket { lasts: Some(9 * MIN), ..t.clone() }), Some(2 * MIN), "the line's own reckoning by words is not better than this one");
     assert_eq!(usual(&half, &Ticket { play: true, ..t }), None, "the owner's own game: until they close it");
 }
 
