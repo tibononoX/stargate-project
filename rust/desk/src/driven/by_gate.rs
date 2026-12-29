@@ -39,9 +39,14 @@ pub fn toward(f: &Flown, name: &str) -> Result<[f64; 2], String> {
         Some((_, to)) => *to,
         None => super::things::middle(f, name)?,
     };
-    let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());
+    // (Seen from outside, from the ship: the eye swings round it as it turns.)
+    let ship = f.ship.as_ref().filter(|_| f.seated && f.chased.is_some()).map(|p| p.flying.ship.at);
+    let [x, y, z] = ship.unwrap_or_else(|| {
+        let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());
+        [x, f.at.y, z]
+    });
     // (As he is reckoned, aboard: the mouse turns him in it, however it is tilted.)
-    let d = f.walking.own_way([to[0] - x, to[1] - f.at.y, to[2] - z]);
+    let d = f.walking.own_way([to[0] - x, to[1] - y, to[2] - z]);
     let (far, right) = aside([0.0; 2], f.at.yaw, [d[0], d[2]]);
     Ok([right, d[1].atan2(far).to_degrees() - way(f)[1]])
 }

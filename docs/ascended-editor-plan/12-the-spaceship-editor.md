@@ -2,8 +2,10 @@
 
 **Asked**, the owner, 2026-12-27, to Game - Spaceships: "Have @[Tool - Ascended Editor] make us a Spaceship editor in the AE". Then, 2026-12-28, to this
 plan's session: "Include a sound editor in the spaceship editor, to edit the sound of each ships too (with simple enough controls)".
-**Agreed** (the owner, 2026-12-29, shown the mockup, [12-spaceship-editor/mockup.html](12-spaceship-editor/mockup.html): "Build it"). SE1 begun the same day: its tab, its view and its pages to look at
-(Specs, Flight, Seats and eye, From outside) are built and tried on both ships; its Sound page is written and waits for Game - Sound's side of it.
+**Agreed** (the owner, 2026-12-29, shown the mockup, [12-spaceship-editor/mockup.html](12-spaceship-editor/mockup.html): "Build it"). SE1 is built, its pages
+(Specs, Sound, Flight, Seats and eye, From outside) tried on both ships that day. Left of it: the pods, the doors and the panel heard alone (Game - Sound has made
+them, 4fe69116d: `State::{from_outside, called}` and `Ship::called` in `tools/ships/sound.rs`, once merged). SE2 begins once the ships' plain numbers are in
+(Game - Spaceships, `sim::craft::numbers`).
 
 It stands on the owner's word of the same evening: "Make the spaceships coding modular, we'll add more ships in the future so make it with scaling in mind". Each
 ship is one file, its `Spec` (`rust/sim/src/craft/<ship>.rs`; how one is added: [a ship](../../rust/docs/recipes/a-ship.md)), and its sounds one block
@@ -53,7 +55,7 @@ Few controls, each a thing one hears, not a number of the code. Game - Sound's r
 
 | Phase | What | Done when |
 |---|---|---|
-| SE1 | **See, and hear.** The tab, its view, every page read only with what it draws; the sound's page whole: its controls, its buttons, Saved | The owner changes how the Tel'tak sounds and hears it so in the game |
+| SE1 (built, 2026-12-29) | **See, and hear.** The tab, its view, every page read only with what it draws; the sound's page whole: its controls, its buttons, Saved | The owner changes how the Tel'tak sounds and hears it so in the game |
 | SE2 | **Flight and outside.** Their numbers moved and saved; a try-out: the ship flown in the World's view by the numbers in hand | The owner changes how it turns, flies it at once, saves it, and the game has it |
 | SE3 | **Compared and shaped**, if wanted: two ships' numbers side by side; the headlight, the weight and the balls moved by hand | said by the owner |
 

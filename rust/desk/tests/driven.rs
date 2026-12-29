@@ -49,7 +49,8 @@ fn what_the_use_key_would_do_is_told_as_it_is() {
     on(&mut f, 0.0, (0.0, 0.5), USE);
     (0..10).for_each(|_| on(&mut f, 0.0, (0.0, 0.5), 0));
     let changed = desk::driven::round::changed(&was, &states(&f));
-    assert_eq!(changed, "F: raise the ramp; the ramp: going down");
+    // (Its rooms' air too, let out.)
+    assert!(changed.starts_with("F: raise the ramp; the ramp: going down"), "{changed}");
     for _ in 0..600 {
         on(&mut f, 0.0, (0.0, 0.5), 0);
     }
