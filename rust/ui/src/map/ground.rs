@@ -5,6 +5,9 @@
 //! right. And the compass at the top of the view on foot, with the place picked on it.
 use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos2, vec2};
 
+use sim::places::{Key, way};
+
+use super::marked::{self, Marked, Own, Placing};
 use super::{Map, along, latitude_longitude, metres};
 use crate::look::{self, SECOND, TEXT, UNIT};
 
@@ -14,6 +17,8 @@ pub const GROUND_HIGH: [f64; 2] = [150.0, 6000.0];
 const NOTCH: f64 = 1.25;
 /// The camera's own setting, "The map": as high as it starts (sim::rig `RIG.map_far`).
 pub const FIRST_HIGH: f64 = 900.0;
+/// So many of one's own marks are listed at the most, the nearest.
+const LISTED: usize = 60;
 /// Today's orange, its marks' (the player's dot, the chevrons, the compass's middle).
 const ORANGE: Color32 = Color32::from_rgb(238, 127, 79);
 
@@ -33,10 +38,13 @@ impl Default for Ground {
 }
 
 /// What the game tells the ground's view: where the gate is on the window (px; none, behind the eye), whether the view was moved off the player,
-/// how high one is over the sea (none: no sea).
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+/// how high one is over the sea (none: no sea); the player's own marks round one, each where it is on the window, px.
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Seen {
+    /// Oneself.
+    pub you: Option<[f32; 2]>,
     pub gate: Option<[f32; 2]>,
+    pub marks: Vec<(u64, [f32; 2])>,
     pub panned: bool,
     pub sea: Option<f64>,
 }
@@ -102,13 +110,13 @@ pub fn kept_on(at: Pos2, r: Rect, margin: f32) -> (Pos2, bool) {
     (pos2(x, y), x != at.x || y != at.y)
 }
 
-/// The ground's level: the wheel, the drag, the gate's mark, the panel, the corner. `scale`: the window's px a point.
-pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground, (dt, still, scale): (f64, bool, f32)) -> Asks {
+/// The ground's level: the wheel, the drag, the gate's mark and one's own, the panel, the corner. `marks`: the key that marks a place was pressed. `scale`: the window's px a point.
+pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground, (own, marked, marks): (&mut Own, &mut Marked, bool), (dt, still, scale): (f64, bool, f32)) -> Asks {
     let mut asks = Asks::default();
     // (The view under it: dragged, it moves, the land held under the mouse; the wheel brings it nearer or takes it farther.)
     let response = ui.interact(screen, egui::Id::NULL.with("ground map"), Sense::drag());
     let wheel = super::wheel(ui);
-    if wheel != 0.0 && response.hovered() {
+    if wheel != 0.0 && (response.hovered() || marked.over) {
         g.to = (g.to * NOTCH.powf(-f64::from(wheel.signum()))).clamp(GROUND_HIGH[0], GROUND_HIGH[1]);
     }
     g.high = if still { g.to } else { g.to + (g.high - g.to) * (-dt * 6.0).exp() };
@@ -117,7 +125,12 @@ pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground
         asks.drag = [by.x, by.y];
     }
     asks.high = g.high;
-    let seen = m.seen.unwrap_or_default();
+    marked.over = false;
+    if let (true, Some(q), Some(_)) = (marks, response.hover_pos(), &own.told.marks) {
+        own.asks.push(Placing::Under([q.x * scale, q.y * scale]));
+    }
+    let none = Seen::default();
+    let seen = m.seen.as_ref().unwrap_or(&none);
     let set = m.book.as_ref().is_some_and(|b| b.lit.is_some());
     let distance = m.chart.as_ref().and_then(|c| Some(along(c.here?, c.gate?, c.radius * 1000.0)));
     // (The gate's mark on the land, kept at the view's edge the way it lies; clicked, on the compass or off it.)
@@ -135,21 +148,38 @@ pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground
             g.picked = !g.picked;
         }
     }
-    panel(ui, inner, m, g, (seen, distance, set));
+    if let (true, Some(all)) = (g.marks, own.told.marks.clone()) {
+        let there = |(id, [x, y]): &(u64, [f32; 2])| {
+            let at = pos2(x / scale, y / scale);
+            // (Off the view, only the one picked is kept at its edge.)
+            let at = if marked.picked == Some(*id) { kept_on(at, screen, 28.0).0 } else { at };
+            Some((all.get(*id)?, at)).filter(|(_, at)| screen.contains(*at))
+        };
+        marked.on_map(ui, seen.marks.iter().filter_map(there).collect());
+    }
+    // (Oneself, over what stands where one is.)
+    if let Some([x, y]) = seen.you.filter(|_| g.marks) {
+        icon(ui.painter(), pos2(x / scale, y / scale), 13.0, true, 1.0);
+    }
+    panel(ui, inner, m, g, (seen, distance, set), (&*own, &mut *marked));
+    if let (Some(all), Some(c)) = (own.told.marks.clone(), &m.chart) {
+        let far = marked.picked.and_then(|id| all.get(id)).filter(|k| k.place.system.key() == Key::Gate(m.seed) && k.place.body.as_deref() == Some(&*m.body)).and_then(|k| marked::far(k, c.here, c.radius * 1000.0));
+        marked.card(ui, pos2(inner.right() - 20.5 * UNIT, inner.top() + 8.0 * UNIT), &all, (far, own.told.land), own.asks);
+    }
     asks.home = corner(ui, inner, g, seen.panned);
     asks
 }
 
 /// "Round you": where one is, how high over the sea, the view from how high up; the places marked or not; each, on the compass or off it.
-fn panel(ui: &mut Ui, r: Rect, m: &Map, g: &mut Ground, (seen, distance, set): (Seen, Option<f64>, bool)) {
-    let room = Rect::from_min_size(pos2(r.right() - 20.0 * UNIT, r.top() + 8.0 * UNIT), vec2(20.0 * UNIT, 14.0 * UNIT));
+fn panel(ui: &mut Ui, r: Rect, m: &Map, g: &mut Ground, (seen, distance, set): (&Seen, Option<f64>, bool), (own, marked): (&Own, &mut Marked)) {
+    let room = Rect::from_min_size(pos2(r.right() - 20.0 * UNIT, r.top() + 8.0 * UNIT), vec2(20.0 * UNIT, 26.0 * UNIT));
     let behind = ui.painter().add(Shape::Noop);
     let held = ui.scope_builder(UiBuilder::new().max_rect(room.shrink(UNIT)), |ui| {
         ui.horizontal(|ui| {
             ui.label(egui::RichText::new("ROUND YOU").font(look::titled(1.0)).color(look::HEADING));
             look::help(
                 ui,
-                "The land round you from above, turned as you look. Drag it to look elsewhere (the button at the bottom right brings it back over you); the wheel brings it nearer or takes it farther. The places worth going to are marked: pick one to see it on the compass at the top of the view. The planet, its star system and the galaxy are the next levels out.",
+                "The land round you from above, turned as you look. Drag it to look elsewhere (the button at the bottom right brings it back over you); the wheel brings it nearer or takes it farther. The places worth going to are marked: the gate is put on the compass at the top of the view by a click. P marks the place under the pointer as your own; click a mark to name it. The planet, its star system and the galaxy are the next levels out.",
             );
         });
         let Some(c) = &m.chart else {
@@ -192,6 +222,18 @@ fn panel(ui: &mut Ui, r: Rect, m: &Map, g: &mut Ground, (seen, distance, set): (
                 ui.label(egui::RichText::new("None on this world.").font(look::read(0.85)).color(SECOND));
             }
         }
+        // (One's own, the nearest first.)
+        if let (Some(all), Some(here)) = (&own.told.marks, c.here) {
+            let near = all.nearest(Key::Gate(m.seed), &m.body, way(here), LISTED);
+            look::list(ui, egui::ScrollArea::vertical().id_salt("marks round you").max_height(12.0 * UNIT).auto_shrink([false, true]), |ui| {
+                for k in near {
+                    let far = marked::far(k, Some(here), c.radius * 1000.0).map_or_else(String::new, metres);
+                    if marked::row(ui, k, &far, marked.picked == Some(k.id)).clicked() {
+                        marked.pick(Some(k.id));
+                    }
+                }
+            });
+        }
     });
     let around = Rect::from_min_max(room.min, pos2(room.right(), held.response.rect.bottom() + UNIT));
     ui.painter().set(behind, Shape::Vec(look::framed(around, 1.0, look::glassed(ui))));
@@ -212,12 +254,15 @@ fn corner(ui: &mut Ui, r: Rect, g: &mut Ground, panned: bool) -> bool {
     }
     icon(ui.painter(), at.center(), 18.0, false, 1.0);
     if g.legend {
-        let list = Rect::from_min_size(pos2(at.right() - 11.0 * UNIT, at.top() - 3.6 * UNIT), vec2(11.0 * UNIT, 3.4 * UNIT));
+        let list = Rect::from_min_size(pos2(at.right() - 11.0 * UNIT, at.top() - 5.1 * UNIT), vec2(11.0 * UNIT, 4.9 * UNIT));
         let p = ui.painter();
         p.extend(look::framed(list, 1.0, look::glassed(ui)));
-        for (k, (you, name)) in [(false, "The Stargate"), (true, "You")].into_iter().enumerate() {
+        for (k, name) in ["The Stargate", "You", "Your marks"].into_iter().enumerate() {
             let y = list.top() + (0.95 + 1.5 * k as f32) * UNIT;
-            icon(p, pos2(list.left() + UNIT, y), 14.0, you, 1.0);
+            match k {
+                2 => marked::icon(p, pos2(list.left() + UNIT, y), 13.0, sim::places::store::Icon::Pin, look::CYAN),
+                _ => icon(p, pos2(list.left() + UNIT, y), 14.0, k == 1, 1.0),
+            }
             p.text(pos2(list.left() + 1.9 * UNIT, y), Align2::LEFT_CENTER, name, look::read(0.85), TEXT);
         }
         at = at.translate(vec2(-11.5 * UNIT, 0.0));

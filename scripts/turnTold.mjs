@@ -57,6 +57,7 @@ export function turnedOut(done, me) {
 
 /** As it asks: where its times are off, by how much, and what this one's should then be. */
 export function asked(done, me) {
+  if (me.tested) return `[turn] it should take some ${long(me.tested)}, by how long the tests it is to run took the last time: the line goes by that`;
   const told = timeTold(me.purpose);
   const out = me.play || me.kind === 'open' || !told ? undefined : turnedOut(done, me);
   if (!out || (out.times < NEAR && out.times > 1 / NEAR)) return undefined;
@@ -74,13 +75,18 @@ const BRIEF_MS = 60_000;
 /** Whether it is a short job, by what it tells put right by how its session's last ones turned out: those told a minute that take four are none. */
 export function brief(done, me) {
   const told = timeTold(me.purpose);
-  if (!told || me.timing || me.play) return undefined;
+  if (me.timing || me.play) return undefined;
+  if (me.tested) return me.tested <= BRIEF_MS || undefined;
+  if (!told) return undefined;
   const out = me.kind === 'open' ? undefined : turnedOut(done, me);
   return told * Math.max(out?.times ?? 1, 1) <= BRIEF_MS || undefined;
 }
 /** How long a job should take, ms, by the same; undefined, it told none. */
 export function lasts(done, me) {
   const told = timeTold(me.purpose);
-  if (!told || me.play) return undefined;
+  if (me.play) return undefined;
+  // (By the tests it is to run, scripts/turnTests.mjs: nearer than any words.)
+  if (me.tested) return me.tested;
+  if (!told) return undefined;
   return Math.round(told * ((me.kind === 'open' ? undefined : turnedOut(done, me)?.times) ?? 1));
 }

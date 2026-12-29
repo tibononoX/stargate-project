@@ -70,6 +70,10 @@ impl Flown {
             self.pace = Pace::Times(1.0);
         }
     }
+    /// So many seconds of play later, whether it is held or not (a copy driven by orders).
+    pub(crate) fn seconds_on(&mut self, s: f64) {
+        self.when.time += s * 1000.0 * sim::clock::REAL;
+    }
     /// Its clock at another pace, or back at the real moment (for who works on the game): no longer held by `--now`.
     pub fn paced(&mut self, pace: Pace) {
         (self.pace, self.still) = (pace, false);
