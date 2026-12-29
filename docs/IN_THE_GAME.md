@@ -47,7 +47,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 - **Wind that moves the plants**: trees, bushes, reeds and grass sway in it, and it is heard; it blows as each place's climate and season have it, the sea's waves too; on windy ridges and shores trees have grown leaning away from it
 - **Clouds, from the ground up to orbit**: a flat sheet high overhead for now, its shade over the land; from high up, great systems and bands combed by the wind, on the world below and on those in its sky, by each world's own weather; orange at a low sun, and the land under them lit so
-- To come: clouds with depth overhead, rain, fog and storms (The weather)
+- To come: deep clouds, rain, fog and storms (The weather)
 
 ## 5. The gate and its travellers
 
