@@ -23,8 +23,8 @@ fn nookIn_(f: Nook_, p: vec3f, n: vec3f) -> vec2f {
   let by: vec3f = n * n;
   // (The six ways are each half of all there is to see: a flat face turned between them would shade itself by so much.)
   let open: f32 = min(dot(by, select(back.xyz, ahead.xyz, n > vec3f(0.0))) / (0.5 + 0.5 * dot(by, abs(n))), 1.0);
-  // (Off its grid nothing is by it.)
-  return mix(vec2f(open, ahead.w), vec2f(1.0), smoothstep(0.7, 6.0, length(q - at)));
+  // (Off its grid nothing is by it; and it comes on softly, where the ship was there before it.)
+  return mix(vec2f(1.0), vec2f(open, ahead.w), shp.u_nooked * (1.0 - smoothstep(0.7, 6.0, length(q - at))));
 }
 // What of the light all round is left there on a face of that colour: it goes back and forth between what stands close, so that more is left between pale things, and it takes their hue: gold's nooks are
 // deep and warm, not black (J. Jimenez and others, 2016, "Practical Realtime Strategies for Accurate Indirect Occlusion", its curve).
