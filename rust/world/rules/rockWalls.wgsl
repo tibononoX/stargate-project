@@ -169,11 +169,17 @@ fn rubble_(at: vec3f, size: f32, least: f32, n: i32, top: vec4f) -> Rubble_ {
     let c: vec3f = o + vec3f(f32(k & 1), f32((k >> 1u) & 1), f32(k >> 2u));
     let id: u32 = ((u32(i32(c.x)) * 374761393u) ^ (u32(i32(c.y)) * 668265263u)) ^ (u32(i32(c.z)) * 2246822519u);
     let a: vec3f = iceThree_(id, n);
-    let b: vec3f = iceThree_(id, n + 1);
     let mid: vec3f = c + 0.5 + 0.5 * (a - 0.5);
-    let r: f32 = min(mix(least, 0.5, b.x * b.x), 0.85 * (top.w / size - dot(top.xyz, mid)));
     let q: vec3f = g - mid;
-    if (r < 0.04 || length(q) - 1.45 * r > met.next) {
+    let far_: f32 = length(q);
+    // (One that cannot be among the two nearest, however large it is, is asked no more.)
+    let most: f32 = min(0.5, 0.85 * (top.w / size - dot(top.xyz, mid)));
+    if (most < 0.04 || far_ - 1.45 * most > met.next) {
+      continue;
+    }
+    let b: vec3f = iceThree_(id, n + 1);
+    let r: f32 = min(mix(least, 0.5, b.x * b.x), most);
+    if (r < 0.04 || far_ - 1.45 * r > met.next) {
       continue;
     }
     let x: vec3f = normalize(b.zxy - vec3f(0.503, 0.497, 0.511));

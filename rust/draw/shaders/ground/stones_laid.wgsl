@@ -104,7 +104,13 @@ fn stonesLaid_(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx
     return;
   }
   let kind: i32 = kindOfLook_(select(b, a, by >= 0.5));
-  let own: f32 = mix(groundHeight(b, p, px), groundHeight(a, p, px), by);
+  var own: f32 = 0.0;
+  if (by < 1.0) {
+    own = (1.0 - by) * groundHeight(b, p, px);
+  }
+  if (by > 0.0) {
+    own += by * groundHeight(a, p, px);
+  }
   let sole: f32 = mix(G_DEPTH[b], G_DEPTH[a], by);
   let o: On_ = onSeen(p, dx, dy, kind, own, sole, laidMuch_, laidDeep_, px);
   laidHigh_ = o.high;
@@ -125,7 +131,10 @@ fn stonesLaid_(c: ptr<function, vec3f>, tilt: ptr<function, vec4f>, p: vec2f, dx
   // (Those too small to be seen: their share there, in their groups.)
   var far: f32 = 0.0;
   if (lost_.z > 0.0 && laidSeen_.x > 0.0) {
-    let many: vec2f = gathered_(onWhere_(p)).many;
+    var many: vec2f = vec2f(0.0);
+    if (dot(lost_, laidMuch_.gathers) > 0.0) {
+      many = gathered_(onWhere_(p)).many;
+    }
     far = dot(lost_ * laidSeen_, min(laidMuch_.even + laidMuch_.gathers * vec3f(0.5 * (many.x + many.y), many.x, many.x), vec3f(1.0)));
   }
   let dust: vec3f = 1.04 * bare / mix(1.0, max((*tilt).x, 0.3), 0.5);

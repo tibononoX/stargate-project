@@ -6,6 +6,7 @@
 mod frame;
 
 use base::jobs::{Need, Pool};
+use world::map::crew::Crew;
 use world::tiles::{CELLS, Lists, SIDE, TILE, TileKey, TileNumbers, level_size, make};
 use world::worlds::{Eye, Ground, Mapped, Stand, Which, Worlds};
 
@@ -29,10 +30,13 @@ fn a_district_s_lakes_are_whole_and_flat() {
     for seed in [3000, 201, 12] {
         let p = frame::world(Which::gate(seed), &pool).0;
         let m = &p.mapped;
-        let (mut lists, mut a, mut b) = (Lists::default(), TileNumbers::default(), TileNumbers::default());
         for level in [3, 4] {
-            let (mut land, mut lakes, mut wrong, mut worst, mut share, mut met) = (0, 0, 0, 0.0f32, 0.0, 0);
-            for (key, of) in districts(m, level, 40) {
+            // (Side by side, as in its other test here: by one thread a square after another was most of this file's time.)
+            let asked: Vec<_> = districts(m, level, 40).collect();
+            let each = Crew(Some(&pool)).few(asked.len(), |n| {
+                let (key, of) = asked[n];
+                let (mut lists, mut a, mut b) = (Lists::default(), TileNumbers::default(), TileNumbers::default());
+                let (mut land, mut lakes, mut wrong, mut worst, mut share, mut met) = (0, 0, 0, 0.0f32, 0.0, 0);
                 make(&m.plan, &m.map, &m.planes, key, &mut lists, &mut a, true);
                 make(&m.plan, &m.map, &m.planes, TileKey { i: key.i + 1, ..key }, &mut lists, &mut b, true);
                 // (The square beside it tells the two columns they share the same, their water and how their land is held too.)
@@ -53,7 +57,10 @@ fn a_district_s_lakes_are_whole_and_flat() {
                         (wrong, worst) = (wrong + usize::from(over > 1.0), worst.max(over));
                     }
                 }
-            }
+                (land, lakes, wrong, worst, share, met)
+            });
+            let (land, lakes, wrong, worst, share, met) =
+                each.into_iter().fold((0, 0, 0, 0.0f32, 0.0, 0), |s, t| (s.0 + t.0, s.1 + t.1, s.2 + t.2, s.3.max(t.3), s.4 + t.4, s.5 + t.5));
             let water = lakes;
             let [lakes, share] = [lakes as f64, share].map(|v| 100.0 * v / land as f64);
             told.push(format!("world {seed}, level {level}: {lakes:.1} % lake, its districts' share {share:.1} %; of {water} cells of water {wrong} over what is beside them, {worst:.1} m at most; {met} told otherwise by the square beside"));
@@ -74,9 +81,11 @@ fn a_district_s_lakes_are_whole_and_flat() {
 fn its_shores_are_smooth_and_no_river_drains_it() {
     let pool = Pool::for_this_computer();
     let p = frame::world(Which::gate(3000), &pool).0;
-    let (m, mut lists, mut t) = (&p.mapped, Lists::default(), TileNumbers::default());
-    let (mut water, mut alone, mut beds, mut under) = (0, 0, 0, 0);
-    for (key, _) in districts(m, 4, 60) {
+    let m = &p.mapped;
+    let asked: Vec<_> = districts(m, 4, 60).collect();
+    let each = Crew(Some(&pool)).few(asked.len(), |n| {
+        let (key, mut lists, mut t) = (asked[n].0, Lists::default(), TileNumbers::default());
+        let (mut water, mut alone, mut beds, mut under) = (0, 0, 0, 0);
         make(&m.plan, &m.map, &m.planes, key, &mut lists, &mut t, true);
         let wet = |x: usize, y: usize| t.water[at(x, y)] > t.land[at(x, y)] && t.water[at(x, y)] > 0.5;
         for (x, y) in (1..=TILE as usize).flat_map(|y| (1..=TILE as usize).map(move |x| (x, y))) {
@@ -93,7 +102,9 @@ fn its_shores_are_smooth_and_no_river_drains_it() {
                 under += usize::from(bed < f64::from(t.water[at(c.0, c.1)]) - 1.0);
             }
         }
-    }
+        [water, alone, beds, under]
+    });
+    let [water, alone, beds, under] = each.into_iter().fold([0; 4], |s, t| core::array::from_fn(|k| s[k] + t[k]));
     println!("of {water} cells of water and their shores' {alone} stand alone; of {beds} beds by a shore {under} lie under its water");
     assert!(water > 5000 && 100 * alone < 3 * water, "{alone} of {water}");
     assert!(beds > 100 && 50 * under < beds, "{under} of {beds}");
