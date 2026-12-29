@@ -33,6 +33,24 @@ Part of [the maps made anew](../31-the-maps.md). Marks: **[C]** our code; **[D]*
 - **Ground exists only where one stands**: it is the game drawing. Elsewhere the wheel stops at Region's finest, and the corner says why with one icon.
 - **"Unfolded"**: the World stop's ball laid flat, twice as wide as high, to see a whole world at once. A switch of two, beside the layers.
 
+## What stands on a world, seen at a glance (the owner, 2026-12-29)
+
+"POIs should be visible on the planet map too, and objects like Gate and ships need to be highlighted so the user can know where those are just by looking." Today the ball has a small mark for the gate, only on the side one sees, and one's own dot; no ship, no sight [C: `system.rs` `paint`, `you`].
+
+| | On the ball and at Region | At the Ground stop |
+|---|---|---|
+| **Oneself** | The orange dot, as today | As today |
+| **The gate** | Its ring and chevrons, bright, with a soft halo, **always the same size on the screen**, its name beside it | The same, kept at the view's edge when out of it, as today |
+| **One's ships** | Each by its own outline (jumper, Tel'tak), as bright as the gate, its name beside it: wherever one was left on that world [C: `desk/src/fleet.rs`, `berths.rs` keep that] | The same |
+| **Sights** (POIs) | An icon a kind, smaller and quieter, on from the start; its name and its one figure when pointed at, all named at Region | Those near |
+| **One's marks** | Their icons ([part 5](05-marks.md)) | Their icons |
+
+- **What matters most is never lost**: when icons crowd, sights and marks are gathered into counts; oneself, the destination, the gate and ships never are. Ships by the gate stand in a row beside it.
+- **On the far side of the ball**: the gate and ships show dimmed at its edge, with an arrow the way they lie; a click turns the world to them. Sights there are not drawn.
+- **At the Star system stop**: a body that has a gate, or a ship of one's own, wears that small icon beside its name; the galaxy shows the system where a ship was left.
+- **Pick any of them** and its card comes: what it is, where, how far; go there. Each kind can be put out by its icon over the list.
+- Told by shape, never by colour alone. They are the map's: nothing is added to the view on foot but what [part 4](04-one-destination.md) says.
+
 ## Passing from one to the next
 
 | Between | How | Stands |

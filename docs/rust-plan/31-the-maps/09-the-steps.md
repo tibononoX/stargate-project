@@ -7,6 +7,7 @@ Part of [the maps made anew](../31-the-maps.md). Small, each played by itself; w
 | MPG | **The gate on the compass, by itself.** An address set in the book or the galaxy puts the gate on the compass on foot at once: its bearing and how far | 1 to 2 | Nothing | Whoever is at hand |
 | MP0 | **Looked at and measured.** Nothing new: every feature of today's maps ticked, pictured and timed | 4 to 6 | Nothing | Game - UI |
 | MP1 | **One store of places.** One's marks have names and icons, and are in the map, on the ground and on the world's ball; bookmarked systems are marks too | 10 to 14 | MP0 | Game - UI; Game - Spaceships for its list |
+| MPS | **What stands on a world.** On the planet's map, at a glance: the gate and one's ships, bright and named, wherever they are; its sights by kind | 6 to 10 | MP1 | Game - UI; Game - Spaceships for its ships' outlines |
 | MP2 | **One destination, everywhere.** Set anything as where one goes, at any depth; the compass, the ship's glass and the DHD follow it; the corner tells the leg; it lets go on arriving | 12 to 18 | MP1 | Game - UI; Game - Spaceships |
 | MP3 | **By the gate.** The address glowing on the gate's ring as one nears, the next glyph brighter, beside the DHD's next key, which is lit today; the corner's address ticked off; in the jumper too | 4 to 8 | MP2 | Game - Wormhole look |
 | MP4 | **Marks on foot.** A mark made by looking; marks one chose seen in the view; the way back to the gate from anywhere | 6 to 10 | MP1; better after the person's PE4 | Game - Person |
@@ -16,14 +17,14 @@ Part of [the maps made anew](../31-the-maps.md). Small, each played by itself; w
 | MP8 | **Layers on a world.** Relief, **geology** (its crust, its age, how it was laid), covers, warmth, rain, water over its ball; their keys; the value under the pointer | 18 to 26 | MP0 | Game - UI; Tool - Ascended Editor for its painter |
 | MP9 | **The region.** A world's ball goes finer as one nears, anywhere on it, on any world; unfolded flat | 12 to 18 | MP5, MP8 | Game - UI |
 | MP10 | **More layers.** The weather now, life, rugged or gentle, day and seasons with the clock | 6 to 10 | MP8 | Game - UI; World - Weather for its map |
-| MP11 | **Sights, other worlds, small helps.** The land's sights in the map, by kind; marks on any body and in space beside one, gathered into counts up to the galaxy; the last places; measuring; a place as a line of letters | 10 to 14 | MP1, MP5 | Game - UI |
+| MP11 | **Other worlds, small helps.** Marks on any body and in space beside one, gathered into counts up to the galaxy; the last places; measuring; a place as a line of letters | 7 to 10 | MP1, MP5 | Game - UI |
 | MP12 | **The door of knowing.** Nothing new seen: every fact asks what is known; a developers' switch shows a world unknown | 6 to 8 | MP8, MP11 | Game - UI |
 | MP13 | **For ships too big for the gate.** A system handed over as where to jump | 4 to 8 | MP2; the jump's own plan | Game - Spaceships |
 | MP14 | **With others.** A mark shown to those with one; a ping | 6 to 10 | MP1; [playing together](../23-playing-together.md) | Whoever builds plan 23 |
 | MP15 | **Looks.** The galaxy's sectors drawn and named; every passage smoothed; the icons drawn as one set; shown before and after | 8 to 12 | The others | Game - UI |
 | MP16 | **The catalogue of finds.** A screen that lists every plant and tree scanned, world by world, each with its page | 8 to 12 | MP1, MP12; the scanning's own plan to fill it | Game - UI |
 
-145 to 224 hours [sum]; without MP13, MP14 and MP16, which wait on other plans, 127 to 194. **Play first**: MPG, in an hour or two, is the owner's own example on foot; MP1 to MP4 are what the owner's example asks (a destination that lights the gate near and points to it far) and need no new look. MP5 to MP7 are the zoom and the menus; MP8 to MP12 the worlds' layers.
+148 to 230 hours [sum]; without MP13, MP14 and MP16, which wait on other plans, 130 to 200. **Play first**: MPG, in an hour or two, is the owner's own example on foot; MP1 to MP4 are what the owner's example asks (a destination that lights the gate near and points to it far) and need no new look. MP5 to MP7 are the zoom and the menus; MP8 to MP12 the worlds' layers.
 
 ## Each step
 
@@ -36,6 +37,9 @@ Part of [the maps made anew](../31-the-maps.md). Small, each played by itself; w
 **MP1. One store of places.** `sim/src/places.rs`, `places/store.rs`; `desk/src/placed.rs`; `displays/marks.rs` and `book::Shown::stars` read once and moved; `displays/go.rs` reads the store; `ui/src/map/ground.rs` and `system.rs` draw marks; a mark's card.
 - Checked by: tests (a place written and read at every depth, to a centimetre, a star with no gate and a spot in space among them; `marks.txt` and the stars moved with none lost; a file of a later version read and written back whole; 100,000 marks held, none dropped, a world's found at once; a mark added writes one line; a mark set on ground that moved); in an open copy: a mark made in the jumper seen in the map and after a restart.
 - In the same change: /legal for the browser's copy.
+
+**MPS. What stands on a world.** By [part 3](03-one-zoom.md), "What stands on a world, seen at a glance". `ui/src/map/system.rs` `paint` and `you` (the gate's mark and the dot of today), `ground.rs` `icon`; ships from `desk/src/fleet.rs` and `berths.rs`; sights from `world/src/tiles/sights.rs` by `desk/src/hud_sights.rs`, as the ships' glass has them (true to the ground, found once a world), told to the map as a list.
+- Checked by: tests (every ship left on a world is told, none twice; the gate and ships never gathered; those on the far side at the edge); in an open copy: a jumper left on another shore, found on the ball at a look, from both sides; twenty sights on world 3000 with the gate and ships still the first thing seen.
 
 **MP2. One destination.** `sim/src/way.rs`; `desk/src/dialled.rs` (`lit` set by the way), `displays/go.rs` (`aim` from it), `ui/src/map/ground.rs` (`compass`: any place, higher or lower), `desk/src/hinted.rs` (the leg's line); the card's "go there" at every stop. The destination is kept through the gate and between two starts, which `lit` is not today.
 - Checked by: a test a row of [part 4](04-one-destination.md)'s table, the legs it must give; in an open copy: a spot on another world set from the galaxy, dialled, and on the compass as one steps out.
@@ -66,7 +70,7 @@ Part of [the maps made anew](../31-the-maps.md). Small, each played by itself; w
 **MP10. More layers.** Lines in `layers.rs`; the weather's map read; the clock moving ice and cloud.
 - Checked by: a year run on a world with seasons, its ice seen to come and go.
 
-**MP11. Sights, other worlds, small helps.** `world/src/tiles/sights.rs` read for the map as for the ships; gathering by distance on the screen; counts on bodies and systems.
+**MP11. Other worlds, small helps.** Gathering by distance on the screen; counts on bodies and systems.
 - Checked by: 300 marks on a world gathered into fewer than 40 icons whole, each found again by nearing.
 
 **MP12. The door of knowing.** `sim/src/known.rs`; the card, the layers' list and the sights ask it.
