@@ -193,7 +193,7 @@ fn a_river_is_heard_by_how_it_runs() {
     assert!((STONES.white() - BROOK).abs() < 0.15 && STILL.white() < 0.05 && FALLS.white() > 0.9, "{}", STONES.white());
 }
 
-/// As loud by itself however white (its level is its place's), no click, never stopping; lower and steadier the whiter.
+/// As loud by itself however white (its level is its place's), no click, never stopping; lower the whiter.
 #[test]
 fn a_fall_thunders_where_a_brook_babbles() {
     let of = |white: f32, much: f32| played(Gen::Flowing(Flowing::new((Voice::Brook, nature(Voice::Brook)), 7, much, 0.0, RATE).white(white)), 20.0);
@@ -216,8 +216,9 @@ fn a_fall_thunders_where_a_brook_babbles() {
     }
     for much in CARRIES {
         let [brook, falls] = [BROOK, 1.0].map(|w| of(w, much));
-        assert!(much > 0.6 || uneven(&falls) < 0.7 * uneven(&brook), "{:.2}, {:.2}", uneven(&falls), uneven(&brook));
-        assert!(band(&falls, 60.0, 500.0, RATE) - level(&falls) > band(&brook, 60.0, 500.0, RATE) - level(&brook) + 1.5, "{much}");
+        // (Two real ones are as uneven as each other, the rapid a little more.)
+        assert!((0.6..1.6).contains(&(uneven(&falls) / uneven(&brook))), "{:.2}, {:.2}", uneven(&falls), uneven(&brook));
+        assert!(band(&falls, 60.0, 300.0, RATE) - level(&falls) > band(&brook, 60.0, 300.0, RATE) - level(&brook) + 1.5, "{much}");
     }
     assert!(off.iter().all(|o| o.abs() < 1.5), "{off:.1?}");
 }

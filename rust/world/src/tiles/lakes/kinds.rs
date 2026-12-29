@@ -1,14 +1,14 @@
 //! The small lakes no district has (rust-plan/24, RW7): one in the bowl of a caldera or a crater, as high as its rim or the river out of it lets it stand; a tarn where a stream begins under the walls
 //! the old ice left; one held up in such a valley by the rock its glacier pushed before it. Each stands or not by its own middle alone, as a district's do, and takes the shape of the land it lies in.
-use base::num::{F8, M8, V3 as Way, Wide};
-use base::sums::{self, sin_cos, smooth};
+use base::num::{F8, M8};
+use base::sums::{self, smooth};
 use core::f64::consts::TAU;
 
-use super::{BANK, HOLDS, Lake, Lakes, SHORE, hashed, lakes_of};
+use super::{BANK, HOLDS, Lake, Lakes, SHORE, hashed, lakes_of, lowest_in};
 use crate::map::fire::erupts;
 use crate::map::lattices::span;
 use crate::map::volcanoes::{Kind as Made, Volcano};
-use crate::map::ways::{V3, cross, dot, unit};
+use crate::map::ways::{V3, dot};
 use crate::tile::eight::State;
 use crate::tiles::chords::Cutter;
 use crate::tiles::courses::back;
@@ -101,18 +101,11 @@ const CREST: f64 = 0.45;
 const GAP: [f64; 2] = [4.0, 12.0];
 /// How high water in a bowl stands before it finds a way out over its rim, m, by the ground there; none by a sea or a great lake.
 fn spills(s: &mut State<'_>, l: &Lake, radius: f64) -> Option<f64> {
-    let side = unit(cross(l.at, if l.at[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }));
-    let up = cross(l.at, side);
     let n = 8 * (TAU * l.r / (APART * l.fine) / 8.0).ceil().max(2.0) as usize;
     let mut high = vec![[0.0f64; RIM.len()]; n];
     for (ring, far) in RIM.into_iter().enumerate() {
         for eight in (0..n).step_by(8) {
-            let way = Way::<f32>::lanes(|k| {
-                let (sin, cos) = sin_cos((eight + k) as f64 * TAU / n as f64);
-                let d = unit(core::array::from_fn(|c| l.at[c] + far * l.r / radius * (cos * side[c] + sin * up[c])));
-                Way::new(d[0] as f32, d[1] as f32, d[2] as f32)
-            });
-            s.groundAt(M8::all(true), way);
+            s.groundAt(M8::all(true), l.places(|k| (far * l.r, (eight + k) as f64 * TAU / n as f64), radius));
             let (h, still) = (s.g_h.array(), s.g_lake.x.array());
             if s.g_sea.any() || (0..8).any(|k| still[k] > 0.0) {
                 return None;
@@ -146,17 +139,10 @@ pub(super) fn stopped(under: f64) -> f64 {
 /// The land at a lake's middle and on rings round it (each eight places, the first's first its middle; two of one width stand between one another's), the rivers there; none by a sea or a
 /// great lake.
 fn seen<const N: usize>(s: &mut State<'_>, l: &Lake, rings: [f64; N], radius: f64) -> Option<(Vec<f64>, Vec<River>)> {
-    let side = unit(cross(l.at, if l.at[1].abs() < 0.9 { [0.0, 1.0, 0.0] } else { [1.0, 0.0, 0.0] }));
-    let up = cross(l.at, side);
     let (mut high, mut rivers) = (vec![0.0; 8 * N], Vec::new());
     for (ring, far) in rings.into_iter().enumerate() {
         let far = |k: usize| if ring == 0 && k == 0 { 0.0 } else { far * l.r };
-        let way = Way::<f32>::lanes(|k| {
-            let (sin, cos) = sin_cos((k as f64 + 0.5 * ring as f64) * TAU / 8.0);
-            let d = unit(core::array::from_fn(|c| l.at[c] + far(k) / radius * (cos * side[c] + sin * up[c])));
-            Way::new(d[0] as f32, d[1] as f32, d[2] as f32)
-        });
-        s.groundAt(M8::all(true), way);
+        s.groundAt(M8::all(true), l.places(|k| (far(k), (k as f64 + 0.5 * ring as f64) * TAU / 8.0), radius));
         let (h, still) = (s.g_h.array(), s.g_lake.x.array());
         if s.g_sea.any() || (0..8).any(|k| h[k] <= 2.0 || still[k] > 0.0) {
             return None;
@@ -197,7 +183,12 @@ pub(super) fn level_of(s: &mut State<'_>, l: &Lake, radius: f64) -> Option<(f64,
         let line = rivers.iter().filter(|r| r.off + r.far < l.r).map(|r| r.line).fold(f64::INFINITY, f64::min);
         let share = FULL[0] + (FULL[1] - FULL[0]) * hashed(l.id, 2411);
         let level = (floor[3] + share * (rim - floor[3])).min(line).floor();
-        return (level > floor[3] + 4.0).then_some((level, 0));
+        if level <= floor[3] + 4.0 {
+            return None;
+        }
+        let (line, wide) = lowest_in(s, l, (l.r, 0), radius);
+        let level = level.min(line).floor();
+        return (level > floor[3] + 4.0 && wide <= GREAT).then_some((level, 0));
     }
     let (high, rivers) = seen(s, l, [0.55, 1.05, 1.05, SHORE + HOLDS, SHORE + HOLDS], radius)?;
     let mid = rivers.iter().filter(|r| r.far == 0.0).min_by(|a, b| a.off.total_cmp(&b.off)).filter(|r| r.off < 0.4 * l.r)?;
@@ -212,12 +203,19 @@ pub(super) fn level_of(s: &mut State<'_>, l: &Lake, radius: f64) -> Option<(f64,
     let reach = SHORE * l.r + l.holds.min(super::holds_of(l.r, l.fine)) + super::BY_IT * l.fine;
     let others = rivers.iter().filter(|r| r.stem != stem && r.off + r.far < reach).map(|r| r.line).fold(f64::INFINITY, f64::min);
     let level = (own + 1.0).min(others).floor();
-    let walls = high[8..24].iter().filter(|h| **h > level + if tarn { 20.0 } else { 12.0 }).count();
     let least = |of: &[f64]| of.iter().copied().fold(f64::INFINITY, f64::min);
-    // (How high its dam would stand, by its shore and where it holds its land no more.)
-    let dam = [level - least(&high[8..24]), level - least(&high[24..])];
-    let holds = if tarn { dam[0] < 0.1 * l.r && dam[1] < 0.25 * l.r + 60.0 } else { top - low < 0.05 * l.r && dam[0] < 0.03 * l.r + 5.0 && dam[1] < 0.08 * l.r + 20.0 };
-    (level > own - 4.0 && walls >= 6 && holds).then_some((level, stem))
+    let lies = |level: f64| {
+        let walls = high[8..24].iter().filter(|h| **h > level + if tarn { 20.0 } else { 12.0 }).count();
+        // (How high its dam would stand, by its shore and where it holds its land no more.)
+        let dam = [level - least(&high[8..24]), level - least(&high[24..])];
+        let holds = if tarn { dam[0] < 0.1 * l.r && dam[1] < 0.25 * l.r + 60.0 } else { top - low < 0.05 * l.r && dam[0] < 0.03 * l.r + 5.0 && dam[1] < 0.08 * l.r + 20.0 };
+        level > own - 4.0 && walls >= 6 && holds
+    };
+    if !lies(level) {
+        return None;
+    }
+    let level = if l.r > super::WHOLE * l.fine { level.min(lowest_in(s, l, (reach, stem), radius).0).floor() } else { level };
+    lies(level).then_some((level, stem))
 }
 /// The bed of a river in a lake's cell, so far past its shore, m, of its land laid so high: down to its water where it lies over it, up to it by its dam; its own again where it holds no land more.
 pub(super) fn bed_by(l: &Lake, line: f64, (out, shore, high): (f64, f64, f64), (off, stem): (f64, u16)) -> f64 {

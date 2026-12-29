@@ -41,4 +41,4 @@ Not by ear alone: each lasting sound was written bare, and a boot on each ground
 - Whether a wood's tail is right or too much: `WOODS` (75 m: how far off the tail is as loud as the call) in `sound/src/score/airs.rs`.
 - Whether what is far wavers too much: `WAVERS` (3.6 dB) there.
 - Whether one's own wind at a run is pleasant for minutes on end: `OWN` there.
-- Nothing free of terms was at hand for wind, leaves, brooks and surf: they were held to how such sounds are known to go, not to a recording. A handful of recordings would settle it (6.4 MB are left of the 10); none fetched.
+- Nothing free of terms was at hand for wind, leaves, brooks and surf: they were held to how such sounds are known to go, not to a recording. Ten were fetched the same day, on the owner's yes, and settled it: [12](12-beside-real-recordings.md).

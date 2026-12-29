@@ -76,6 +76,8 @@ impl Hearing {
         for s in &mut wind_h.sides {
             s.1 *= (1.0 + 0.6 * s.0.dot(from)).powi(2) / 1.18;
         }
+        // (It blows at one's ears: none of the way's dulling, which what comes from all over the land has.)
+        wind_h.far = 1.0;
         wind_h.db = 18.0 + self.spl("wind") + 40.0 * v.max(0.5).log10();
         let drives = std::array::from_fn(|s| Drive { a: v, b: gust_at(self.now, &self.wind, self.fronts, wind_h.sides[s].0 * WIND_FAR), ..Drive::default() });
         self.bed(WIND, wind_h, air, |_, seed| Gen::Wind(WindGen::new(seed, v)), drives);
