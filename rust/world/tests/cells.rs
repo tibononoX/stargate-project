@@ -78,8 +78,8 @@ fn they_cover_what_the_climate_asks() {
     let w = world();
     let (middle, _) = w.stormiest();
     let (mut covered, mut asked, mut rains, mut wants, mut fell, mut falls) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
-    let mut n = 0.0;
-    for k in 0..60 {
+    let (mut n, mut mean) = (0.0, 0.0);
+    for k in 0..120 {
         let hours = FROM + 31.7 * f64::from(k);
         let (_, told) = w.told(hours);
         let near = w.round(hours, middle, 330.0);
@@ -91,11 +91,15 @@ fn they_cover_what_the_climate_asks() {
             fell += rain;
             rains += f64::from(u8::from(rain > 0.0));
             asked += f64::from(over(&w.p.numbers, &told, d, &ground).tower.min(0.7));
+            mean += f64::from(ground.skies[3].min(0.7));
             wants += f64::from(ground.falls[1]);
             falls += f64::from(ground.falls[1] * ground.falls[3]);
             n += 1.0;
         }
     }
+    // (So many moments have not quite the climate's towers: they rain by those there were.)
+    let had = asked / mean;
+    (wants, falls) = (wants * had, falls * had);
     println!("covered {:.4} for {:.4}; raining {:.4} for {:.4}; {:.4} mm/h for {:.4}", covered / n, asked / n, rains / n, wants / n, fell / n, falls / n);
     assert!((covered / asked - 1.0).abs() < 0.15, "their cover");
     assert!((rains / wants - 1.0).abs() < 0.2, "how often they rain");

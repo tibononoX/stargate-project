@@ -14,14 +14,15 @@ The weather of a world, a function of its seed, the shared moment and the place:
 - `world/tests/one_wind.rs`
 - `world/tests/systems.rs`
 - `world/tests/shares.rs`
+- `world/tests/cells.rs`
 - `rules/src/weather.rs`
 - `rules/src/weather/*`
 - `rules/src/ground.rs`
 - `rules/src/lightning.rs`
 
-**Door**: `Clock`, `Hours`; `Table` (`land_at`), `Belts` (`give`), `in_season`, `falls_in`; `Ground` (`on`), `Grounds` (`new`, `turned`, `at`); `wind_at`, `Wind`, `pushes`; `systems`: `Made` (`at`, `find`), `Systems` (`give`), `over`; of the 2D game's: `Skies` (`of`, `at`, `worked_out`, `between`, `shown`, `round`), `weather_at`, `climate`, `storm_power`, `local_temperature`; `wind_at`, `gust_factor`, `squalls_between`; `ground_since`, `ground_wetness`, `ground_after`; `storm_flashes`, `flashes_of`, `lightning_at`.
+**Door**: `Clock`, `Hours`; `Table` (`land_at`), `Belts` (`give`), `in_season`, `falls_in`; `Ground` (`on`), `Grounds` (`new`, `turned`, `at`); `cells`: `Cells` (`born`, `slot`, `slots`), `Shower`, `under`; `flashes`: `flashes`, `Flash`, `rate`; `wind_at`, `Wind`, `pushes`; `systems`: `Made` (`at`, `find`), `Systems` (`give`), `over`; of the 2D game's: `Skies` (`of`, `at`, `worked_out`, `between`, `shown`, `round`), `weather_at`, `climate`, `storm_power`, `local_temperature`; `wind_at`, `gust_factor`, `squalls_between`; `ground_since`, `ground_wetness`, `ground_after`; `storm_flashes`, `flashes_of`, `lightning_at`.
 
-Door sum: `a49d0765`
+Door sum: `49c30d75`
 
 ## In and out
 
@@ -41,6 +42,9 @@ In: an environment, its seed, the server's ms. Out: a `Weather` (parts from 0 to
   from the rain belt and by season, so the rule knows how rare a field's value is there (`even_`), and a cover is that rarity cut where the climate's share leaves off (`covered_`, `falling_`). A desert keeps its few
   strongest hours, a storm track most of its own.
 - **What kind they are** (`Sky_.kinds`, `heights`): heaped or a sheet, streaked, how far anvils spread, how high the low ones' bases (by how dry the air is) and tops stand.
+- **Its showers and storms** (`cells.rs`) are born in a grid of 8 km on the map's cube, slot by slot of half an hour, each decided once by a hash and by its place's towers then: so many that together they
+  cover what the climate asks (`1 − e^(−ρA)`). `Cells::born` lists a slot's within reach, on a thread; `Shower` says where it stands, how much it covers and rains at any moment after.
+- **Its lightning** (`flashes.rs`): the world in cubes of 20 km, eight turns of 1.1 s dealt so that no two that touch share one: never two in a neighbourhood within 0.9 s. **Neither is in the game yet.**
 - **In the game they are [the clouds from high up](clouds-from-high-up.md)**, through [the card's map](the-weathers-map.md); the sky from the ground is still the 2D game's. To look at them: [a sheet](../recipes/a-sheet-of-the-weather.md).
 
 The 2D game's, as moved:
@@ -62,7 +66,8 @@ The 2D game's, a weather: a name in `WeatherKind`, its parts in `parts_of`, how 
 - A low passes every 3 to 4 days under its track, over ten years: `a_low_passes_every_three_to_four_days`; never more systems than the card is told: `the_systems_are_few`.
 - None unwinds, none lies in another: `none_unwinds_nor_lies_in_another`. One moment is the same for all, at one cost: `any_moment_is_the_same_for_all_at_one_cost`.
 - Nothing steps from a minute to the next, nor in 500 m by more than a tower's edge: `nothing_jumps`.
-- Each belt has its climate's clouds and rain, each place near its own, an Earth-like world the Earth's; most cloudy hours under a storm track are a system's: the tests of `world/tests/shares.rs`.
+- Each belt has its climate's clouds and rain, each place near its own: `each_place_has_its_climate_s_share`; an Earth-like world's sky is near the Earth's: `a_world_s_sky_is_near_the_earth_s`; most cloudy hours under a storm track are a system's: `its_systems_decide_its_cloudy_hours`.
+- Showers cover and rain as their climate asks: `they_cover_what_the_climate_asks`; the same from wherever asked: `they_are_the_same_from_wherever_they_are_asked`; flashes never together: `flashes_never_come_together`.
 - Climates, storms and, at three moments, weather, warmth, wind and gusts of a thousand seeds are today's: `its_weather_is_today_s`.
 - Ground, squalls, flashes and weathers asked for, 300 seeds: `its_ground_and_its_storms_are_today_s`.
 - The table that makes the waves even is their own sums: `the_knots_are_the_waves_sums`.

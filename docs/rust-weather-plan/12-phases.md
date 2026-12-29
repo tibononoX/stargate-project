@@ -28,6 +28,10 @@ their clouds laid into their ground's picture on a job's thread.
 3. **The cells and the flashes**: showers and storms born in a fixed grid, into the map's windows; flashes thinned by regions; the place's own (the day's convection, lift, fog, breezes).
 4. **The weather at the eye** in place of the 2D game's in the sky, that one gone; a forced weather in place of `--clear` and `When.forced`.
 
+**Slices 1 and 2 are built** (2026-12-29), with the rain map's own faults mended first ([terrain 4.10, "The rain's lines"](../terrain/4.10-the-earth-check.md#the-rains-lines-2026-12-29); the owner that day: "Can you check our planet generation maps too?"). An Earth-like
+world's sea is 0.70 covered (the Earth's 0.72), its land 0.45 (0.55). **Slice 3 is begun**: `world/src/weather/cells.rs` and `flashes.rs`, by their tests alone. In it, unlike [part 04](04-the-model.md): flashes have eight turns of 1.1 s in cubes
+of space, not four of 0.9 s in squares, so that no seam of the map's cube parts them.
+
 Till weather 1b the shares by layer come from the map's rain, warmth, dryness, seas and coasts by a rule of the weather's own (`world/src/weather/shares.rs`): 1b makes them in the map, in its place.
 
 **Hours** are Claude's own, **a guess: some 50 to 85 h in all**, whole hours a phase since the owner's overview reads them so. They are the first guesses read at the pace measured since, each phase's figure its share of it, rounded: the Rust plan's phases with a look

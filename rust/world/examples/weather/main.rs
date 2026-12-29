@@ -5,6 +5,7 @@
 //! - `map <file> <days from> [lines]`: its whole map at one moment, larger;
 //! - `climate <file>`: what its climate gives the weather, twelve maps: its heights, its year's warmth and rain, its class; its warmth in July, its rain in January and July, its
 //!   driest hour's thirst; its low, middle and high clouds and its towers over the year;
+//! - `jumps <hours since the epoch: a spot's t is its minutes>`: where its covers change most in 4 km at a moment, each layer's: a line in the sky is found so;
 //! - `find <low|cyclone|block> <days from> [hPa]`: when next, and where. Days are 24 hours of its time since the epoch; places
 //! are the game's own (its `go`).
 mod png;
@@ -186,6 +187,39 @@ fn climate(s: &Scene<'_>, file: &str) -> Result<(), Box<dyn Error>> {
     }
     png::written(file, W * 4, W / 2 * 3, &all)
 }
+/// Where each layer's cover changes most within 4 km, one place in each ten degrees.
+fn jumps(s: &Scene<'_>, hours: f64) {
+    let drawn = s.at(hours);
+    let see = |d: V3| over(&s.p.numbers, &drawn.told, d, &drawn.grounds.at(d));
+    let mut all: Vec<(f32, usize, [i32; 2], String)> = Vec::new();
+    let step = 4.0 / s.made.tracks.radius;
+    for row in 0..600 {
+        let lat = -84.0 + 168.0 * (f64::from(row) + 0.5) / 600.0;
+        let mut was: Option<Over> = None;
+        let round = (360.0 * RAD * (lat * RAD).cos() / step) as usize;
+        for k in 0..round {
+            let lon = 360.0 * k as f64 / round as f64 - 180.0;
+            let is = see(way_on_planet(s.seed, lat, lon));
+            if let Some(w) = was {
+                for (layer, (a, b)) in [(w.low, is.low), (w.middle, is.middle), (w.high, is.high), (w.tower, is.tower)].into_iter().enumerate() {
+                    if (a - b).abs() > 0.12 {
+                        all.push(((a - b).abs(), layer, [(lat / 10.0) as i32, (lon / 10.0) as i32], format!("{lat:.2} N {lon:.2} E: {w:?} then {is:?}")));
+                    }
+                }
+            }
+            was = Some(is);
+        }
+    }
+    all.sort_by(|a, b| b.0.total_cmp(&a.0));
+    println!("{} places where a layer changes by over 0.12 in 4 km", all.len());
+    let mut told = Vec::new();
+    for (much, layer, cell, what) in all {
+        if told.len() < 14 && !told.contains(&(layer, cell)) {
+            told.push((layer, cell));
+            println!("{much:.2} {} at {what}", ["low", "middle", "high", "towers"][layer]);
+        }
+    }
+}
 fn main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let word = |k: usize| args.get(k).map(String::as_str);
@@ -218,6 +252,10 @@ fn main() -> Result<(), Box<dyn Error>> {
             png::written(file, 720 * 3, 360 * 4, &all)
         }
         "climate" => climate(&s, file),
+        "jumps" => {
+            jumps(&s, file.parse::<f64>()?);
+            Ok(())
+        }
         "find" => {
             let what = match file {
                 "low" => What::Low(number(4, 40.0)),

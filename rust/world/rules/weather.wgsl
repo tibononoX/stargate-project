@@ -29,8 +29,15 @@ fn ease_(a: f32, b: f32, v: f32) -> f32 {
   let t: f32 = clamp((v - a) / (b - a), 0.0, 1.0);
   return t * t * (3.0 - 2.0 * t);
 }
+// (Each finer one laid another way round: on one lattice their cells' sides fell together, and a cover cut out of them ended along straight lines.)
+fn tipped_(p: vec3f) -> vec3f {
+  return vec3f(0.8 * p.y + 0.6 * p.z, -0.8 * p.x + 0.36 * p.y - 0.48 * p.z, -0.6 * p.x - 0.48 * p.y + 0.64 * p.z);
+}
 fn drifting_(p: vec3f, salt: i32) -> f32 {
-  return (windNoise_(p, salt) + 0.5 * windNoise_(p * 2.0 + vec3f(9.1, 3.7, 5.3), salt + 1) + 0.25 * windNoise_(p * 4.0 + vec3f(1.3, 7.9, 2.1), salt + 2)) / 1.75 - 0.5;
+  let a: vec3f = tipped_(p);
+  let b: vec3f = tipped_(a * 2.03 + vec3f(9.1, 3.7, 5.3));
+  let c: vec3f = tipped_(b * 2.01 + vec3f(1.3, 7.9, 2.1));
+  return (windNoise_(a, salt) + 0.5 * windNoise_(b, salt + 1) + 0.25 * windNoise_(c, salt + 2)) / 1.75 - 0.5;
 }
 // A noise that goes round with its winds as one body and changes as it ages, one age giving way to the next: never drawn out into streaks.
 fn aged_(p: vec3f, salt: i32) -> f32 {
@@ -70,7 +77,7 @@ fn low_(x: f32, y: f32, km: f32, c: vec4f, e: vec4f) {
   let f: vec3f = frontAt_(x, y, e.x, e.y, km);
   let u: f32 = f.z;
   let size: f32 = min(km / 900.0, 1.6);
-  let at: f32 = f.x + size * (230.0 * broad_ + 170.0 * fine_);
+  let at: f32 = f.x + size * (420.0 * broad_ + 400.0 * fine_);
   let warm: f32 = ease_(-0.35, 0.5, f.y);
   let young: f32 = 1.0 - ease_(0.1, 0.5, c.z);
   let grown: f32 = c.x * ease_(0.0, 0.12, c.z) * (0.55 + 0.45 * c.y);
@@ -80,7 +87,7 @@ fn low_(x: f32, y: f32, km: f32, c: vec4f, e: vec4f) {
   let cold: f32 = 330.0 - 190.0 * ease_(0.2, 0.9 * e.z, -f.y);
   let out: f32 = size * mix(mix(cold, 700.0, warm), 330.0, young) * clamp(1.0 + 2.4 * broad_, 0.6, 1.5);
   let in_: f32 = -size * mix(150.0, 90.0, warm);
-  let from_: f32 = ease_(in_ - 70.0, in_ + 70.0, at);
+  let from_: f32 = ease_(in_ - 110.0, in_ + 110.0, at);
   // (Its rear edge sharp, its fore side thinning out: as a front is seen from orbit.)
   let band: f32 = from_ * (1.0 - ease_(0.0, 1.5 * out, at)) * long_;
   let head: f32 = 0.9 * exp_(-2.0 * u * u) * ease_(0.35, 0.8, c.z) * ease_(-60.0, 60.0, at);
@@ -94,9 +101,9 @@ fn low_(x: f32, y: f32, km: f32, c: vec4f, e: vec4f) {
   sky_.high = over_(sky_.high, grown * 0.8 * from_ * (1.0 - ease_(0.3 * wide, wide, at)) * long_ * ease_(-0.25, 0.2, fine_ + broad_));
   // (The cold air behind it: open cells of cumulus over what warms it from under.)
   if (f.x > 0.0 && f.y < 0.6) {
-    let cells: f32 = ease_(120.0, 420.0, at) * (1.0 - ease_(1.6, 3.0, u)) * ease_(0.25, 0.6, c.z) * c.x * (1.0 - ease_(-0.3, 0.6, f.y));
-    sky_.low = over_(sky_.low, 0.6 * cells * ease_(0.02, 0.12, fine_));
-    sky_.rain = max(sky_.rain, 0.2 * cells * ease_(0.12, 0.2, fine_));
+    let cells: f32 = ease_(0.0, 200.0, f.x) * ease_(120.0, 420.0, at) * (1.0 - ease_(1.6, 3.0, u)) * ease_(0.25, 0.6, c.z) * c.x * (1.0 - ease_(-0.3, 0.6, f.y));
+    sky_.low = over_(sky_.low, 0.6 * cells * ease_(-0.06, 0.2, fine_));
+    sky_.rain = max(sky_.rain, 0.2 * cells * ease_(0.08, 0.24, fine_));
   }
   sky_.rain = max(sky_.rain, grown * ease_(0.45, 0.9, deck) * (1.0 - ease_(0.3 * out, 0.7 * out, at)));
   sky_.press -= e.w * exp_(-u * u / 1.6);
@@ -132,9 +139,9 @@ fn easterly_(x: f32, y: f32, c: vec4f) {
   let a: f32 = x - 0.35 + 0.35 * y * y;
   let u: f32 = sqrt(a * a * 1.7 + 0.45 * y * y);
   let much: f32 = c.x * c.y * (1.0 - ease_(0.35, 1.25, u + 0.6 * broad_));
-  let towers: f32 = much * ease_(-0.02, 0.1, fine_ + 0.4 * broad_);
+  let towers: f32 = much * ease_(-0.1, 0.18, fine_ + 0.4 * broad_);
   sky_.tower = over_(sky_.tower, towers);
-  sky_.high = over_(sky_.high, 0.75 * much * (0.75 + broad_));
+  sky_.high = over_(sky_.high, 0.75 * much * ease_(-0.25, 0.25, fine_ + broad_));
   sky_.low = over_(sky_.low, 0.5 * towers);
   sky_.rain = max(sky_.rain, towers);
   sky_.press -= 3.0 * c.x * c.y * exp_(-x * x - 0.5 * y * y);
@@ -192,11 +199,11 @@ fn weatherFields(d: vec3f, land: f32) -> vec4f {
   weatherSum_(d, land);
   let press: f32 = clamp(sky_.press, -30.0, 30.0);
   let f: vec4f = vec4f(
-    1.25 * sky_.low - 0.015 * press + 0.5 * broad_ + 0.5 * fine_,
-    1.5 * sky_.middle - 0.017 * press + 0.4 * broad_ + 0.35 * fine_,
-    1.25 * sky_.high + 0.3 * sky_.middle + 0.35 * sky_.tower - 0.013 * press + 0.6 * broad_ + 0.2 * fine_,
+    1.25 * sky_.low - 0.015 * press + 0.6 * broad_ + 0.55 * fine_,
+    1.5 * sky_.middle - 0.017 * press + 0.5 * broad_ + 0.45 * fine_,
+    1.25 * sky_.high + 0.3 * sky_.middle + 0.35 * sky_.tower - 0.013 * press + 0.65 * broad_ + 0.3 * fine_,
     1.2 * sky_.tower + 0.15 * sky_.rain - 0.012 * press + 0.7 * broad_ + 0.9 * fine_);
-  let from_: vec4f = 1.6 * (f - 0.12);
+  let from_: vec4f = 2.4 * (f - 0.12);
   return 0.5 + 0.5 * from_ / (1.0 + abs(from_));
 }
 // How often a field lies under its value there: as often at any share as at any other, wherever on the world.

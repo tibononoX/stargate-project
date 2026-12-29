@@ -27,7 +27,7 @@ fn evened_(sum: f32, spread: f32) -> f32 { return 0.5 + 0.5 * tanh(0.8 * (sum - 
 fn cut_(much: f32, shape: f32, whole: f32, blur: f32) -> vec2f {
   // (Its edge soft, half within its cut and half out of it, so that as much is covered.)
   let over: f32 = shape - 1.0 + much;
-  return mix(vec2f(smoothstep(-0.08, 0.08, over), clamp((over + 0.08) / whole, 0.0, 1.0)), vec2f(much, 0.45), blur) * smoothstep(0.0, 0.03, much);
+  return mix(vec2f(smoothstep(-0.13, 0.13, over), clamp((over + 0.13) / whole, 0.0, 1.0)), vec2f(much, 0.45), blur) * smoothstep(0.0, 0.03, much);
 }
 
 // One of the map's two hours at a place, carried along its wind aloft to now.
@@ -77,8 +77,10 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool) -> Cloud_ {
     let spread: f32 = evened_(0.5 * masses.z + 0.3 * groups.x + 0.2 * heaps.z, 0.62);
     h = cut_(max(over.z, 0.85 * towers.y), mix(spread, wisps, over.w), 0.9, blur);
   }
+  // (No deck is one white: thinner here and there, by its groups and its heaps.)
+  let body: f32 = 0.6 + 0.5 * groups.z + 0.4 * heaps.x * small;
   out.covers = vec4f(l.x, m.x, h.x, t.x);
-  out.deep = vec4f(l.y, m.y, h.y, t.y);
+  out.deep = vec4f(l.y * body, m.y * body, h.y, t.y);
   let tops: vec4f = clouded_.tops * 0.001;
   out.stands = max(max(l.x * (0.35 + 0.65 * l.y) * under.w * 12.0 * tops.x / 1.9, m.x * (0.55 + 0.45 * m.y) * tops.y), t.x * (0.3 + 0.7 * sqrt(t.y)) * tops.w);
   return out;

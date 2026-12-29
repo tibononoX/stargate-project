@@ -45,7 +45,7 @@ fn turn_of(r: [i64; 3]) -> i64 {
 /// Those of `showers` in the turn that holds the wall clock's `ms`, `hours` the world's moment then. A region has one flash a turn at most: its first storm's to draw one.
 pub fn flashes(showers: &[Shower], radius: f64, salt: u32, (ms, hours): (i64, f64), mut each: impl FnMut(Flash)) {
     let turn = ms.div_euclid(TURN);
-    let mut taken: [Option<[i64; 3]>; 16] = [None; MOST];
+    let mut taken: [Option<[i64; 3]>; MOST] = [None; MOST];
     let mut many = 0;
     for s in showers {
         let often = rate(s, s.age(hours));
