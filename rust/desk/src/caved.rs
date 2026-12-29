@@ -22,6 +22,10 @@ type V = [f64; 3];
 const REACH: [f64; 2] = [2000.0, 4000.0];
 /// A cave is drawn from so near its mouth, m.
 const DRAWN: f64 = 1500.0;
+/// A world is ready once the squares whose middles are so near are known, m: no mouth opens before one's eyes.
+const READY: f64 = 1200.0;
+/// None is looked for from higher over the ground than this, m.
+const LOW: f64 = 3000.0;
 /// So many squares known at the most.
 const KNOWN: usize = 128;
 /// The eye opens to a cave's dark so much of the way (in its log): it stays a dark place, and a lamp is worth having.
@@ -137,9 +141,20 @@ impl Cave {
     }
 }
 
+/// How far a square's middle is, m.
+fn off(p: &Placed, c: &Cell, up: V) -> f64 {
+    let radius = p.globe.radius;
+    length(core::array::from_fn::<f64, 3, _>(|k| p.globe.from_map(c.way([0.5, 0.5], radius))[k] - up[k])) * radius
+}
+
 impl Caved {
+    /// Whether one near is still looked for.
+    pub(crate) fn waits(&self, up: V) -> bool {
+        let Some(p) = &self.world else { return true };
+        self.known.len() < KNOWN && self.round.iter().any(|c| off(p, c, up) < READY && !self.known.iter().any(|k| k.0 == *c))
+    }
     /// A beat's: the squares round the eye asked for, those far let go; the nearest caves' walls given to the scene.
-    fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, up: V) {
+    fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, (up, low): (V, bool)) {
         let radius = p.globe.radius;
         if self.world.as_ref().is_none_or(|w| !Arc::ptr_eq(w, p)) {
             self.hand.stop();
@@ -157,10 +172,13 @@ impl Caved {
             At::Failed => self.known.extend(self.asked.take().map(|c| (c, None))),
             _ => {}
         }
-        let off = |c: &Cell| length(core::array::from_fn::<f64, 3, _>(|k| p.globe.from_map(c.way([0.5, 0.5], radius))[k] - up[k])) * radius;
+        let off = |c: &Cell| off(p, c, up);
         self.known.retain(|(c, _)| off(c) < REACH[1]);
-        if self.asked.is_none() && self.known.len() < KNOWN {
+        self.round.clear();
+        if low {
             cells_round(p, up, REACH[0], &mut self.round);
+        }
+        if self.asked.is_none() && self.known.len() < KNOWN {
             let next = self.round.iter().filter(|c| !self.known.iter().any(|k| k.0 == **c)).min_by(|a, b| off(a).total_cmp(&off(b)));
             if let Some(c) = next.copied()
                 && self.hand.ask(pool, Need::Idle, |r| r.of = Some((p.clone(), c, card.device.clone())))
@@ -236,7 +254,7 @@ impl Flown {
     pub(crate) fn caves_beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), place: &Arc<Placed>) -> Result<(), String> {
         let eye = self.cave_lit(self.eye_there()).map_or(1.0, |l| l[0] as f32);
         let mut caved = std::mem::take(&mut self.caved);
-        caved.beat((card, scene, pool), place, self.at.up);
+        caved.beat((card, scene, pool), place, (self.at.up, self.high() < LOW));
         let near = caved.near();
         if near.iter().any(Option::is_some) && !scene.caves_has() {
             scene.caves_put(&card.device)?;

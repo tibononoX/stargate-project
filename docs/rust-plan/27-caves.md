@@ -1,7 +1,7 @@
 # 27. Caves and overhangs
 
 Part of [RUST_PLAN](../RUST_PLAN.md); it is item 13 of [better land](08-better-land.md), which asked for a plan of its own first: this one. Asked by the owner on 2026-12-26 ("a detailed, step by step research on your plans
-first"). Researched the same day by Doc - Research and plans, for World - Better land. **Agreed by the owner on 2026-12-26: the item, and [the five choices at the end](#the-owners-choices-answered). Begun on 2026-12-29: C1 and C2 built.** Nothing else is built, tried or timed.
+first"). Researched the same day by Doc - Research and plans, for World - Better land. **Agreed by the owner on 2026-12-26: the item, and [the five choices at the end](#the-owners-choices-answered). C1 to C7 built on 2026-12-29: lava tubes one can walk into.** C8 to C11 are left.
 
 Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page read, Wikipedia's of that name; **[S]** told by a search's answer, the page not opened; **[sum]** worked out here; **[M]** from memory or a guess.
 
@@ -59,11 +59,11 @@ Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page re
 |---|---|---|---|
 | **C1** | **Built on 2026-12-29** ([as built](#c1-its-two-sheets)). A cave's two sheets, from its seed | `forms/src/caves/` (new: `sheets.rs`, `tube.rs`) | 5 to 8 |
 | **C2** | **Built on 2026-12-29** ([as built](#c2-where-they-are)). Where they are | `world/src/caves.rs` (new) | 4 to 7 |
-| **C3** | Its walls: a mesh and their paint | `forms/src/caves/mesh.rs`, `draw/src/caves.rs`, `draw/shaders/pass/cave.wgsl` (new) | 6 to 10 |
-| **C4** | The hole in the land | `draw/shaders/pass/pack.wgsl` (a second program of it), `draw/src/ground.rs` | 5 to 8 |
-| **C5** | Its light, and its dark | `cave.wgsl`, `world/src/moment/light.rs` | 5 to 8 |
-| **C6** | Walking in it; the camera | `sim/src/foot.rs`, `desk/src/walking.rs` | 5 to 8 |
-| **C7** | What lies at its mouth, and what no longer grows there | `world/src/patch/stand.rs`, the grass's and stones' placing | 3 to 5 |
+| **C3** | **Built on 2026-12-29** ([as built](#c3-to-c7-its-walls-its-hole-its-light-walking-in-it-its-mouth)). Its walls: a mesh and their paint | `forms/src/caves/mesh.rs`, `draw/src/caves.rs`, `draw/shaders/pass/cave.wgsl` (new) | 6 to 10 |
+| **C4** | **Built.** The hole in the land | `draw/shaders/pass/pack.wgsl` (a second program of it), `draw/src/ground.rs` | 5 to 8 |
+| **C5** | **Built.** Its light, and its dark | `cave.wgsl`, `world/src/moment/light.rs` | 5 to 8 |
+| **C6** | **Built.** Walking in it; the camera | `sim/src/foot.rs`, `desk/src/walking.rs` | 5 to 8 |
+| **C7** | **Built.** What lies at its mouth, and what no longer grows there | `world/src/patch/stand.rs`, the grass's and stones' placing | 3 to 5 |
 | **C8** | How it sounds | `desk/src/round.rs`, `lay.rs` | 2 to 3 |
 | **C9** | The other kinds, one whole at a time: limestone, sea, ice | `forms/src/caves/` | 8 to 14 |
 | **C10** | Arches and rock shelters, as rocks | `forms/src/rocks/ways.rs`, `sim/src/met.rs` | 4 to 7 |
@@ -104,52 +104,21 @@ C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a
 - **Checked**: on six worlds, how many a km², none under water, none near a gate; the time a cell takes, never in a frame.
 - **Risk**: erosion (9) and rivers (24) move the land: caves are then worked out again by themselves, for nothing of them is stored.
 
-### C3. Its walls
+### C3 to C7. Its walls, its hole, its light, walking in it, its mouth
 
-- A mesh of the two sheets joined at the walls, a point each 40 cm, 20 near the mouth: some 50,000 triangles for 120 m of a tube 12 m wide [sum]. Each corner keeps the height of the land over it, for the mouth, and how much sky it sees.
-- Painted as the world's own rock is (the rocks' program and grain), its floor as the ground's kind there: no new texture. A tube's walls dark, smooth, glazed a little; ledges lighter with dust.
-- **Drawn** between the land's depth and its colour, as stones are; only when its box is in view, its mouth in sight or the eye inside, and nearer than 300 m.
-- **Checked**: opened by itself in the Ascended Editor's model viewer, from inside and out.
+**Built on 2026-12-29**, together: [how each works](../../rust/docs/systems/caves-made.md#how-it-is-built). What was planned otherwise, and why it was left:
 
-### C4. The hole in the land
+| | Planned | Built |
+|---|---|---|
+| **C3**, its walls | Drawn from 300 m | From 1.5 km, the four nearest: a mouth is seen from far over bare lava |
+| **C4**, the hole | A second program of the land's, leaving out what lies between the two sheets by a small picture | The land is untouched. The sheet of land over the opening, cut along the very line where the two meet, is laid over it and marks it; there the land is wiped and the walls show. A rim of rock closes that line: seen from low the sky showed through it |
+| **C5**, its light | A mouth an oval; no word of the eye's | So, and: lit by its own floor in the sun; the air in it as dark as it is, or the sun's glow hung in the rock; the eye opens three quarters of the way (in its log), so that a cave stays dark; whoever is in it is lit by what comes in to them |
+| **C6**, walking | The floor for the ground, the walls, stooping, the camera | So. The walls as squares of 0.25 m; a fallen block over 0.55 m wide stops one |
+| **C7**, its mouth | Stones heaped under and beside it; nothing standing over it; ferns where it is wet | Blocks on its floor, loose rocks along its rim, nothing over the opening, the season's snow on its ramp, longer than on the level. No ferns: these lavas are dry or bare |
 
-**Written on 2026-12-29, simpler than below**: the land's program is untouched. The sheet of land over the opening (`world/src/caves/walled.rs` `lid`) is drawn over it a little nearer and marks where it is
-the nearest (`caveLid`); there the land's depth and mark are wiped (`caveHole`), first in the pass "early"; the walls are drawn behind (`draw/src/caves.rs`). From 1.5 km, no dark patch farther yet.
+**Left for later**: the shaft of light under a fallen roof; the free camera let down into a cave (it is kept over the land); rain and wind stopping at the mouth, with C8.
 
-- `pack` gets a second program that leaves out the points between the sheets, read from a small picture a cave (two heights, 25 cm a point). **Only the quarters that touch a cave are drawn by it**: leaving points out costs the card its early sorting by depth, so the
-  other two thousand keep today's.
-- The rings are painted by `pack` too: they keep the old one; nobody reads the ground where the hole is.
-- Past 300 m there is no hole: the mouth is a dark patch in the land's colour, and the hole opens out of that darkness as one comes near: nothing pops.
-- **Checked**: pictures of one mouth at 5, 20, 100, 300 and 400 m, and from above: no crack of sky along its edge, no line of land inside. A timing before and after with a cave in view, and with none: the second the same as today.
-- **Risk**: far off, the land's mesh is coarser than the cave's and its edge strays by decimetres. The blocks of C7 lie over that edge.
-
-### C5. Its light
-
-- **The sky's**: worked out once for each corner as the mesh is made: how much sky it sees through its mouths, and one bounce of it off floor and walls.
-- **The sun's**: a point is in the sun if the line from it to the sun goes out through a mouth. Each mouth is kept as an oval (four at the most): one small sum each, sharp near its edge and softer farther in. No shadow picture.
-- A shaft of light in the air under a hole in the roof: the look rules have it already (it follows the sun, fades as it sinks). Last, and only there.
-- **The eye** is told how much light there is where it stands, or it would stay closed as outdoors: `light.rs` takes the sky's share at the eye.
-- No least light: pitch black is black ([the look rules](../LOOK_RULES.md)). The flashlight is there for it.
-- **Checked**: the light along a tube against the sum above; pictures at the mouth looking in, inside looking out, and at 40 m with the flashlight, at noon and by night.
-
-### C6. Walking in it
-
-**How, by the code as it is** (read on 2026-12-29): `desk/src/walking.rs` `Walking::step`. Its closure `land` answers `Site`'s floor (`desk/src/caved.rs` `Caved::near`, `Cave::laid`, `Tube::at`)
-where the land is open over it, or his feet are under its roof; `UNDER_LAND` and `earth` read `land`, so they follow. Its walls and its roof are given as what he bumps into already
-(`sim::foot::Solid` in `self.joined`): squares of 0.25 m within some 2 m of him, whole where there is under 0.9 m of room, else hanging (`low`) at the roof: he slides and stoops as under
-the jumper. The outside camera: its closure `room` (how far it may go from him), by the two sheets at steps of its way. The free camera and the pictures' (`spot ... fly`) keep over the land:
-let them down into a cave too.
-
-- `earth` in `walking.rs` answers the floor for whoever is within the sheets (his feet under the roof), else the land, as it does aboard the jumper. `UNDER_LAND` asks the same.
-- The walls: he goes nowhere that has less room over the floor than he is tall, 0.9 m crouched; he slides along. Under 1.9 m he crouches by himself.
-- The outside camera keeps inside the sheets: the same two sums at a few steps of its arm, and it comes nearer. On foot one mostly sees through his eyes there.
-- The jumper meets the land as today: it stays out.
-- **Checked**: a driven copy walks in at one mouth and out at the other; a test of a thousand random walks: never through a wall, never under the floor, never thrown out on top.
-
-### C7. Its mouth
-
-- Blocks from the world's own stones heaped under and beside it; no tree, bush or grass whose foot stands over the hole; ferns and moss in the first metres where it is wet (the plants there are, none new).
-- **Checked**: by eye, on four mouths; a count: nothing stands in the air.
+**What C8 needs**: `Flown::cave_lit` (`desk/src/caved.rs`) says whether a place of the chart is in a cave, and how much day comes to it; `Hollows` (`desk/src/caved/met.rs`) has the two sheets on the chart, as the ear's rays want them (`desk/src/round.rs`).
 
 ### C8. How it sounds
 

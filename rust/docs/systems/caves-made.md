@@ -4,7 +4,7 @@
 
 Where a world's caves are, and each one's shape, from its seed: a floor and a roof over one place, along a middle line that bends, and the blocks fallen from its roof. One kind so far, the lava tube. The same to the bit for every player.
 Then its walls in the land, their paint, the light that comes in by its mouth, and the hole in the land there.
-**Not its job**: walking in them, their sound, what lies by their mouth: not built ([the plan](../../../docs/rust-plan/27-caves.md), C6 to C8).
+**Not its job**: their sound: not built ([the plan](../../../docs/rust-plan/27-caves.md), C8).
 
 ## Owns
 
@@ -43,6 +43,9 @@ In: a seed, how much one weighs there (m/s²), how one comes in. Out: at a place
 **Its mouth**: level from a hillside, where it runs out some way over the land; or where its roof fell in, a ramp of what fell, from the open land down to its floor.
 **Where they are** (`world/src/caves.rs`): each square of the ground, a kilometre wide or about, has one at the most, by its number and the world's seed. Tubes are where a shield volcano's runny lava ran (`lava_ran`), none in lava over ten million years old where water runs. Half of those squares try for one, at up to eight places: from 15 degrees on one walks in from the hillside, on flatter ground its roof fell in. It is there only if the land holds it (`Site::fits`): all of it in its own square, so that no two meet.
 **Its walls** (`mesh.rs`): rings across it, 0.2 to 0.4 m apart, each its floor, a wall, its roof back, the other wall; whole but at its mouth. In the land (`walled.rs`) each corner keeps how much land lies over it (what would stand out of the land is not drawn) and how much of the sky it sees: of each piece of the opening, by a sum, then a quarter of what falls on the walls round it. The sun comes in where the line to it goes through the opening, told as one oval.
+**Its rim**: between the lid's edge and the walls a strip of rock some 8 cm high (`walled.rs` `RIMS`), or one saw the sky through it from low.
+**In the dark** (`desk/src/caved.rs`): `cave_lit` tells how much of the sky's light and of the sun's comes to a place. By it the eye opens, as in a ship's cabin (`cave_seen`), three quarters of the way; whoever one plays is lit (`Personed::dark`); the air is as dark as the cave is (`cave.wgsl`); and the walls that hang from the land's pieces are not drawn from under it (`from_under`).
+**Walking in it** (`desk/src/caved/met.rs` `Hollows`): the ground is its floor for one under its roof or where the land is open; its walls, its low roof and its larger blocks are given as what one bumps into, squares of 0.25 m round one; the view behind stops at its rock.
 **Its blocks** are four forms of the world's own way of making fallen lava (`Rubble`), in the same mesh; the season's snow lies on what is flat and sees the open sky.
 **The hole in the land** (`draw/src/caves.rs`): the land is drawn whole. The sheet of it over the opening is drawn over it, a little nearer, marking where it is the nearest (`caveLid`); there the land's depth and mark are taken away (`caveHole`), and the walls drawn behind show. The land's own program is untouched.
 **Its mouth is bare** (`bare.rs`): the trees and what lies in a tile are asked, once made, whether they stand over what is open of a cave near (`patch::stand::Maker::bare`). A world keeps the caves it was asked for (`Placed::cave`).
@@ -72,4 +75,4 @@ Some 40 ms a square of ground on one thread, half a second at the worst, for the
 
 ## State
 
-2026-12-29: C1, drawn flat (`cave_plan`) and looked at; C2, counted on seventeen worlds (`world/examples/caves.rs`). In no game yet.
+2026-12-29: lava tubes, C1 to C7 of the plan: found, drawn, lit, walked in. No sound of their own yet, no other kind, no gate in one.
