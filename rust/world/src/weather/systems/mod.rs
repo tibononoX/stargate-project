@@ -147,6 +147,8 @@ pub struct Over {
     /// How heaped its low clouds and its middle ones are, how streaked its high ones, how much anvils cover; its low ones' bases and tops, km.
     pub kinds: [f32; 4],
     pub heights: [f32; 2],
+    /// The wind that combs them, m/s, in the map's frame.
+    pub combed: [f32; 3],
 }
 /// At the way `d` of its map's frame, over such a ground.
 pub fn over(world: &World_, systems: &Systems_, d: V3, on: &Ground) -> Over {
@@ -158,7 +160,7 @@ pub fn over_and_aloft(world: &World_, systems: &Systems_, d: V3, on: &Ground) ->
     let c = s.weatherOf(base::num::V3::from(d.map(|c| c as f32)), V4::from(on.on()), V4::from(on.skies), V4::from(on.falls));
     let (u, k, h) = (s.weatherUnder(), s.sky_.kinds, s.sky_.heights);
     let aloft = s.weatherAloft(base::num::V3::from(d.map(|c| c as f32)));
-    let over = Over { low: c.x, middle: c.y, high: c.z, tower: c.w, rain: u.x, press: u.y, front: u.z, arm: u.w, kinds: [k.x, k.y, k.z, k.w], heights: [h.x, h.y] };
+    let over = Over { low: c.x, middle: c.y, high: c.z, tower: c.w, rain: u.x, press: u.y, front: u.z, arm: u.w, kinds: [k.x, k.y, k.z, k.w], heights: [h.x, h.y], combed: [s.combed_.x, s.combed_.y, s.combed_.z] };
     (over, [f64::from(aloft.x), f64::from(aloft.y)])
 }
 /// How far apart two ways are on the ground, km.
