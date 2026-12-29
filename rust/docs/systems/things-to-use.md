@@ -50,3 +50,5 @@ Not timed.
 
 ## State
 
+Made on 2026-12-29 (PE4 of [its plan](../../../docs/rust-plan/30-the-person/07-the-steps.md)), seen in an open copy: the jumper's ramp, door, pilot's seat and bench, the Tel'tak's hatch, hold door, green ball and pilot's seat, the DHD's symbols and dome, from before it and over its dial.
+
