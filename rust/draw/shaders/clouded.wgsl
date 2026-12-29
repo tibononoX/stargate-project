@@ -25,8 +25,9 @@ fn shape_(p: vec3f, wide: f32, px: f32) -> vec4f {
 fn evened_(sum: f32, spread: f32) -> f32 { return 0.5 + 0.5 * tanh(0.8 * (sum - 0.5) / (0.2887 * max(spread, 0.05))); }
 // So much covered, where the shape stands high enough; how deep it is there, whole so far over its edge. (x: covered, y: deep)
 fn cut_(much: f32, shape: f32, whole: f32, blur: f32) -> vec2f {
-  let over: f32 = clamp((shape - 1.0 + 1.08 * much) / whole, 0.0, 1.0);
-  return mix(vec2f(smoothstep(0.0, 0.1, over), over), vec2f(much, 0.5), blur) * smoothstep(0.0, 0.03, much);
+  // (Its edge soft, half within its cut and half out of it, so that as much is covered.)
+  let over: f32 = shape - 1.0 + much;
+  return mix(vec2f(smoothstep(-0.13, 0.13, over), clamp((over + 0.13) / whole, 0.0, 1.0)), vec2f(much, 0.45), blur) * smoothstep(0.0, 0.03, much);
 }
 
 // One of the map's two hours at a place, carried along its wind aloft to now.
@@ -39,12 +40,13 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool) -> Cloud_ {
   let wind: vec2f = (textureSampleLevel(u_weather, weatherHolds_, d, 5 * half + 3, max(lod, 2.0)).xy - 0.5) * 320.0;
   let aloft: vec3f = wind.x * east + wind.y * cross(d, east);
   let at: vec3f = normalize(d - aloft * hours / km);
-  let wet: f32 = clouded_.begins.w;
-  let low: f32 = wet * textureSampleLevel(u_weather, weatherHolds_, at, 5 * half, soft).x;
-  let over: vec4f = wet * textureSampleLevel(u_weather, weatherHolds_, at, 5 * half + 1, soft);
-  let tower: f32 = wet * textureSampleLevel(u_weather, weatherHolds_, at, 5 * half + 2, soft).x;
+  let under: vec4f = textureSampleLevel(u_weather, weatherHolds_, at, 5 * half, soft);
+  let low: f32 = under.x;
+  let over: vec4f = textureSampleLevel(u_weather, weatherHolds_, at, 5 * half + 1, soft);
+  let towers: vec4f = textureSampleLevel(u_weather, weatherHolds_, at, 5 * half + 2, soft);
+  let tower: f32 = towers.x;
   var out: Cloud_;
-  if (low + over.x + over.z + tower < 0.004) { return out; }
+  if (low + over.x + over.z + tower + towers.y < 0.004) { return out; }
   let p: vec3f = at * km;
   let masses: vec4f = shape_(p, MASSES_, px);
   let groups: vec4f = shape_(p.yzx, GROUPS_, px);
@@ -55,25 +57,32 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool) -> Cloud_ {
   // (What a pixel is too wide for goes out of the shapes, then the shapes out of the cover.)
   let small: f32 = 1.0 - smoothstep(2.0, 14.0, px);
   let blur: f32 = smoothstep(12.0, 50.0, px);
-  // (Fair weather's heaps stand in cells, in groups; a front's sheets are soft and torn; a tower is a few heaps grown together.)
-  let fair: f32 = evened_(0.15 * masses.x + 0.3 * groups.x + 0.3 * heaps.y + 0.11 * heaps.w + 0.08 * edges.x, sqrt(0.112 + 0.109 * small));
-  let sheet: f32 = evened_(0.35 * masses.z + 0.3 * groups.z + 0.2 * heaps.x + 0.1 * heaps.w + 0.05 * edges.w, sqrt(0.212 + 0.052 * small));
-  let grown: f32 = evened_(0.45 * groups.x + 0.35 * heaps.x + 0.12 * heaps.w + 0.08 * edges.x, sqrt(0.202 + 0.143 * small));
-  let l: vec2f = cut_(low, fair, 0.55, blur);
-  let m: vec2f = cut_(over.x, sheet, 0.75, blur);
-  let t: vec2f = cut_(tower, grown, 0.4, blur);
+  // (Fair weather's heaps stand in cells, in groups; a front's sheets are soft and torn; a tower is a few heaps grown together. A low deck is a sheet broken into cells.)
+  let fray: f32 = near * (edges.w - 0.5);
+  let heaped: f32 = smoothstep(0.25, 0.75, under.y);
+  let deck: f32 = evened_(0.3 * masses.z + 0.25 * groups.z + 0.25 * heaps.y + 0.12 * heaps.z + 0.08 * heaps.w, sqrt(0.153 + 0.083 * small)) + 0.08 * fray;
+  let fair: f32 = 0.2 * fray + evened_(0.15 * masses.x + 0.3 * groups.x + 0.3 * heaps.y + 0.11 * heaps.w + 0.08 * edges.x, sqrt(0.112 + 0.109 * small));
+  let sheet: f32 = 0.08 * fray + evened_(0.35 * masses.z + 0.3 * groups.z + 0.2 * heaps.x + 0.1 * heaps.w + 0.05 * edges.w, sqrt(0.212 + 0.052 * small));
+  let grown: f32 = 0.2 * fray + evened_(0.45 * groups.x + 0.35 * heaps.x + 0.12 * heaps.w + 0.08 * edges.x, sqrt(0.202 + 0.143 * small));
+  let l: vec2f = cut_(low, mix(deck, fair, heaped), mix(0.95, 0.7, heaped), blur);
+  let m: vec2f = cut_(over.x, mix(sheet, fair, 0.6 * over.y), 0.95, blur);
+  let t: vec2f = cut_(tower, grown, 0.5, blur);
   var h: vec2f = vec2f(0.0);
-  if (whole && over.z > 0.004) {
+  if (whole && over.z + towers.y > 0.004) {
     // (Ice falling along the wind: the same soft shape seen on the whole a way down it, so its streaks are straight.)
     let down: vec3f = aloft / max(length(aloft), 1.0);
     var streaks: f32 = 0.0;
     for (var k: i32 = -2; k <= 2; k++) { streaks += 0.2 * shape_(p + down * f32(k) * 9.0, 1.9 * HEAPS_, px).z; }
-    h = cut_(over.z, evened_(0.45 * masses.z + 0.55 * streaks, 0.56), 0.9, blur);
+    let wisps: f32 = evened_(0.45 * masses.z + 0.55 * streaks, 0.56);
+    let spread: f32 = evened_(0.5 * masses.z + 0.3 * groups.x + 0.2 * heaps.z, 0.62);
+    h = cut_(max(over.z, 0.85 * towers.y), mix(spread, wisps, over.w), 0.9, blur);
   }
+  // (No deck is one white: thinner here and there, by its groups and its heaps.)
+  let body: f32 = 0.6 + 0.5 * groups.z + 0.4 * heaps.x * small;
   out.covers = vec4f(l.x, m.x, h.x, t.x);
-  out.deep = vec4f(l.y, m.y, h.y, t.y);
+  out.deep = vec4f(l.y * body, m.y * body, h.y, t.y);
   let tops: vec4f = clouded_.tops * 0.001;
-  out.stands = max(max(l.x * (0.35 + 0.65 * l.y) * tops.x, m.x * (0.55 + 0.45 * m.y) * tops.y), t.x * (0.3 + 0.7 * sqrt(t.y)) * tops.w);
+  out.stands = max(max(l.x * (0.35 + 0.65 * l.y) * under.w * 12.0 * tops.x / 1.9, m.x * (0.55 + 0.45 * m.y) * tops.y), t.x * (0.3 + 0.7 * sqrt(t.y)) * tops.w);
   return out;
 }
 fn cloudAt_(d: vec3f, px: f32, whole: bool) -> Cloud_ {
@@ -96,7 +105,7 @@ fn cloudAt_(d: vec3f, px: f32, whole: bool) -> Cloud_ {
 }
 
 // How thick each kind is there, as light meets it (its optical depth): low, middle, high, towers; the thin edges of it thin.
-fn thickness_(c: Cloud_) -> vec4f { return vec4f(75.0, 95.0, 2.4, 180.0) * clouded_.thick * pow(max(c.deep, vec4f(0.0)), vec4f(1.25)); }
+fn thickness_(c: Cloud_) -> vec4f { return vec4f(48.0, 60.0, 2.6, 170.0) * clouded_.thick * pow(max(c.deep, vec4f(0.0)), vec4f(1.7, 1.7, 1.3, 1.4)); }
 // How much of the place any of them covers.
 fn anyOf_(c: Cloud_) -> f32 {
   let free: vec4f = 1.0 - c.covers;

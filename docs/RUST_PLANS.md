@@ -56,7 +56,7 @@ Clouds, rain, snow, fog and storms, the same for everyone.
 
 | Plan | In plain words | Its phases | How it stands |
 |---|---|---|---|
-| The weather | Weather that is the same for everyone, by planet: clouds, rain, snow, fog, storms, seen from the ground to orbit, and heard | [phases](rust-weather-plan/12-phases.md) | **Weather 1, 2a and 3a built on 2026-12-26** (one wind for all; the lows and their fronts, as sheets; their map on the card), **weather 4 built on 2026-12-27** (clouds from orbit, 2.05 ms a frame, on by themselves since that day, the owner's word; a switch turns them off). On hold until the owner says so: weather 2c, each climate's own share of clouds and rain, and the weather where one stands. What one can see comes after the new light and the suns; its calculations could start earlier (the owner, 2026-12-23). First a planet's weather seen from orbit behind a switch, after some 12 to 20 h; some 50 to 85 h in all, a guess. [Checked on 2026-12-23](rust-weather-plan/18-the-check-of-2026-12-23.md), its advice taken that day. |
+| The weather | Weather that is the same for everyone, by planet: clouds, rain, snow, fog, storms, seen from the ground to orbit, and heard | [phases](rust-weather-plan/12-phases.md) | **Weather 1, 2a and 3a built on 2026-12-26** (one wind for all; the lows and their fronts, as sheets; their map on the card), **weather 4 built on 2026-12-27** (clouds from orbit, 2.05 ms a frame, on by themselves since that day, the owner's word; a switch turns them off). **Weather 2c begun on 2026-12-28**, in four slices: each climate's own share of clouds and rain, and the weather where one stands. What one can see comes after the new light and the suns; its calculations could start earlier (the owner, 2026-12-23). First a planet's weather seen from orbit behind a switch, after some 12 to 20 h; some 50 to 85 h in all, a guess. [Checked on 2026-12-23](rust-weather-plan/18-the-check-of-2026-12-23.md), its advice taken that day. |
 
 ## 5. The gate and its travellers
 
@@ -66,6 +66,7 @@ The gate, its DHD, the wormhole; who goes through it, how they move, playing tog
 |---|---|---|---|
 | Through the gate | A ride as long as the loading, a world ready as you step out, the wormhole's look and sound | [steps](rust-plan/14-finishing-the-game.md#through-the-gate) | |
 | The person made anew | A new body with real hands and a face, dressed in parts; one sees oneself through one's own eyes; climbing, sitting, one way of using things; a bar of things carried; a creator to make one's own person | [steps](rust-plan/30-the-person.md#the-steps), [each step](rust-plan/30-the-person/07-the-steps.md#each-step) | Researched on 2026-12-27, agreed on 2026-12-28 and begun that day, on the owner's word: PE0 done (the woman as a choice, what a person costs) and PF (the frame: moves, things to use, things carried, what lies over the walk, each a list); the new body (PE1) is the one played, in today's uniform ("Yes, use them", the owner, 2026-12-28); one sees one's own body through one's eyes, and steps aside and back (PE3, done 2026-12-29). Play first (the frame, the body, the moves, the features), looks and the creator last. Being hurt and surviving left out, for a plan of its own later |
+| The maps made anew | One smooth zoom from the galaxy to the ground at one's feet; one destination followed on foot, by the gate and by ship; marks at every scale; a planet's geology, climate and life laid over it; a catalogue of what one has found | [steps](rust-plan/31-the-maps.md#the-steps), [each step](rust-plan/31-the-maps/09-the-steps.md#each-step) | Researched and agreed on 2026-12-29, its six choices answered. Its first steps (MPG, MP0, MP1) given to Game - UI the same day, on the owner's word ("Yes, start"). |
 
 ## 6. Spaceships
 
@@ -130,6 +131,7 @@ Only those given to a session, and not finished.
 | The plant maker | World - Plant generator |
 | Through the gate | Game - Wormhole look |
 | The person made anew | Game - Person |
+| The maps made anew | Game - UI |
 | The jumper's HUD | Game - Spaceships |
 | Flying better | Game - Spaceships |
 | The Tel'tak | Game - 3D design, Game - Spaceships |

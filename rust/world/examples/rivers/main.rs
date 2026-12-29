@@ -21,7 +21,7 @@ use world::patch::held;
 use world::tiles::{CELLS, Lists, SIDE};
 use world::worlds::{Placed, Which, Worlds};
 
-use walk::{BESIDE, Lies, MAY, On, Sides, Step, Stretch, Walker, apart, beside, read_from, stretches};
+use walk::{BESIDE, Lies, MAY, On, Sides, Step, Stretch, Walker, apart, beside, read_from, picked, stretches};
 
 type Told<T> = Result<T, Box<dyn Error>>;
 /// Where the land of its finest squares is counted: the cells a river crosses, those within a kilometre of one; of these, those in a hollow whose lake has no way out, apart.
@@ -321,12 +321,13 @@ fn main() -> Told<()> {
     let many: usize = rest.first().ok_or("how many places")?.parse()?;
     let (map, size) = (&p.mapped.map, p.mapped.map.size);
     let at = |k: usize| (k as f64 + 0.5) / size as f64;
-    let mut starts: Vec<V3> = (0..6 * size * size)
-        .filter(|c| (20.0..2500.0).contains(&map.cells[4 * c]) && map.water[4 * c + 2] > 0.7)
-        .map(|c| face_way(c / size / size, at(c % size), at(c / size % size)))
-        .collect();
-    starts.retain(|w| lat_lon_on_planet(seed, *w)[0].to_degrees().abs() < 45.0);
-    let starts: Vec<V3> = starts.iter().step_by((starts.len() / many).max(1)).copied().collect();
+    let way = |c: usize| face_way(c / size / size, at(c % size), at(c / size % size));
+    let mut starts: Vec<usize> = (0..6 * size * size).filter(|c| (20.0..2500.0).contains(&map.cells[4 * c]) && map.water[4 * c + 2] > 0.7).collect();
+    // (Between two latitudes, either side: 0 and 45 unless told. What is found there says nothing of the land nearer the poles.)
+    let from: f64 = rest.get(1).map_or(Ok(0.0), |d| d.parse())?;
+    let to: f64 = rest.get(2).map_or(Ok(45.0), |d| d.parse())?;
+    starts.retain(|c| (from..to).contains(&lat_lon_on_planet(seed, way(*c))[0].to_degrees().abs()));
+    let starts: Vec<V3> = picked(starts, many).into_iter().map(way).collect();
     println!("world {seed}: ready in {:.1} s, {} places to begin at", began.elapsed().as_secs_f64(), starts.len());
     let ends = Mutex::new(std::collections::BTreeMap::<&str, usize>::new());
     let sides = Mutex::new(Sides::default());
