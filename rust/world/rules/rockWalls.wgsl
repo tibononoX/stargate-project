@@ -204,7 +204,8 @@ fn rockForm_(p: vec2f, px: f32) -> vec2f {
     return vec2f(0.0);
   }
   let by: f32 = 1.7 * (same(p / 2.9, 7420) - 0.5) * (1.0 - lost(px, 2.9)) + 0.8 * (same(p / 1.0, 7421) - 0.5) * (1.0 - lost(px, 1.0));
-  let which: f32 = smoothstep(0.44, 0.51, pieceForm_.y / max(pieceForm_.x, 0.01) + 0.06 * by);
+  // (Fallen stones as high as a metre or so over the heap, as its uppermost lie.)
+  let which: f32 = smoothstep(0.578, 0.590, pieceForm_.y / max(pieceForm_.x, 0.01) + 0.004 * by);
   let wall: f32 = smoothstep(0.12, 0.3, pieceForm_.x - pieceForm_.y) * smoothstep(0.02, 0.16, pieceForm_.x + pieceForm_.y - 1.0 + 0.12 * by);
   return vec2f(wall * (1.0 - which), fellBy_(pieceForm_, by) * which);
 }

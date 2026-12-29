@@ -124,6 +124,7 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   let faces_: f32 = wallHere_ * (1.0 - smoothstep(0.42, 0.74, n.y));
   cw1_ += faces_ * cw0_;
   cw0_ *= 1.0 - faces_;
+  lines_.y *= 1.0 - faces_;
   // (Such a moon's ice lies over its rock, as from afar (globe.wgsl groundAt): by how high it stands all its ground was bare rock's (steepOver), and a moon
   // of ice, pale from afar, went dark as one came near.)
   if (world_.R_ < ROCK_UNDER_) {

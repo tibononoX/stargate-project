@@ -113,15 +113,13 @@ fn canyonWalls_(q: vec3f, d: vec3f, high: f32, over: f32, px: f32) -> f32 {
   let e: f32 = clamp(1.0 - 0.36 * max(run, 0.0) / max(most, 0.01), 0.0, 1.0);
   // (On up against the wall: with a level top it was a ledge of grass half-way up.)
   let heap: f32 = most * e * sqrt(sqrt(e)) + smoothstep(1.5, 4.0, most) * 0.5 * clamp(-run, 0.0, 6.0);
-  // (The wall's share goes out over two of the land's points on either side, so that its edge runs between them as a line. Which of the two it is by how far one stands over the
-  // other, as far as a point's step up the wall: both change evenly there, and where they are the same is a line too.)
+  // (The wall's share goes out over some of the land's points on either side, so that its edge lies on the level ground past its lip: on its face it was a row of notches. Which of the
+  // two it is by how high the land stands over the heap, nought all over the heap: so its top keeps one height, where a line on the map ran up and down so steep a face in spikes.)
   let on_: f32 = (at - foot) / face;
   let edge: f32 = 2.0 * px * out_ / face;
-  let stone: f32 = min(1.0, 1.6 * much) * clamp(1.0 + min(on_, 1.0 - on_) / edge, 0.0, 1.0);
+  let stone: f32 = min(1.0, 1.6 * much) * clamp(1.45 + min(on_, 1.0 - on_) / edge, 0.0, 1.0);
   let heaped: f32 = much * smoothstep(0.8, 1.8, most) * smoothstep(0.0, 0.12, e);
-  let step_: f32 = 1.5 * px * out_ * (lip - CANYON_SLOPE_.y) * tall / face;
-  let fell: f32 = heaped * clamp(0.5 + 0.5 * (heap - wall * tall) / max(step_, 0.5), 0.0, 1.0);
-  canyonTold_ = max(stone, fell) * vec2f(1.0, mix(WALL_TOLD_, FELL_TOLD_, fell / max(max(stone, fell), 0.01)));
+  canyonTold_ = max(stone, heaped) * vec2f(1.0, mix(FELL_TOLD_, WALL_TOLD_, clamp((wall * tall - heap) / 40.0, 0.0, 1.0)));
   let to: f32 = CANYON_SLOPE_.y * below * mix(0.55, 1.0, below) + max(wall, heap / tall) + (1.0 - lip) * above;
   return max(much * tall * (to - u), -0.6 * over);
 }
