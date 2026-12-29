@@ -58,6 +58,29 @@ public static class Turns {
         }
         return sum / 1e7;
     }
+    [DllImport("ntdll.dll")] static extern int NtQuerySystemInformation(int what, IntPtr into, int size, out int needs);
+    // Whether any of it is ready for the processor at this moment, and has it or waits its turn for it: that one works, however little it gets. What hangs waits for something else.
+    public static bool Wants(uint first) {
+        int size = 1 << 20, needs;
+        for (int tries = 0; tries < 5; tries++) {
+            IntPtr all = Marshal.AllocHGlobal(size);
+            try {
+                int said = NtQuerySystemInformation(5, all, size, out needs);
+                if (said == unchecked((int)0xC0000004)) { size = Math.Max(2 * size, needs + (1 << 16)); continue; }
+                if (said != 0 || IntPtr.Size != 8) return false;
+                // (A program and its threads after it, as Windows lays them on 64 bits: how far the next is, how many threads; its number at 0x50; the threads from 0x100, 0x50 each, the state at 0x44: ready, running, next, about to be ready.)
+                for (long at = all.ToInt64(); ; ) {
+                    int next = Marshal.ReadInt32(new IntPtr(at)), many = Marshal.ReadInt32(new IntPtr(at + 4));
+                    uint id = (uint)Marshal.ReadInt64(new IntPtr(at + 0x50));
+                    if (id != first && ours.ContainsKey(id) && !shared.Contains(id))
+                        for (int k = 0; k < many; k++) { int state = Marshal.ReadInt32(new IntPtr(at + 0x100 + 0x50 * k + 0x44)); if (state == 1 || state == 2 || state == 3 || state == 7) return true; }
+                    if (next == 0) return false;
+                    at += next;
+                }
+            } finally { Marshal.FreeHGlobal(all); }
+        }
+        return false;
+    }
     // Ends all that the turn runs, not its own program: that one tells the session.
     public static void Stop(uint first) {
         for (int k = 0; k < 3; k++) {
@@ -293,6 +316,7 @@ $worked = 0.0
 $quiet = 0.0
 $last = 0.0
 $sure = 0
+$wants = 0
 $whole = [Diagnostics.Stopwatch]::StartNew()
 for ($k = 0; -not $turn.HasExited; $k++) {
     if (Test-Path -LiteralPath $file) { try { $mode = (Get-Content -Raw -LiteralPath $file | ConvertFrom-Json).mode } catch { } } else { $mode = '' }
@@ -310,7 +334,9 @@ for ($k = 0; -not $turn.HasExited; $k++) {
     if ($worked -gt 0.15 + 0.015 * $quiet) { $worked = $quiet = 0.0; $sure = 0 }
     # (Before it is stopped every program is asked anew whether it is the turn's, and three more looks are had: one missed once, that works, would be stopped with
     # it. 2026-12-25, a test beside three heavy jobs.)
-    if ($Still -and $quiet -ge $Still) { if ($sure -eq 0) { [Turns]::Anew() }; $sure++ }
+    if ($Still -and $quiet -ge $Still) { if ($sure -eq 0) { [Turns]::Anew(); $wants = 0 }; $sure++; if ([Turns]::Wants($Of)) { $wants++ } }
+    # (Twice in those looks it was after the processor: it works, on a computer so full that it gets next to nothing of it. 2026-12-29, a test's program given 4 % of a thread. Once may be a hung one's clock.)
+    if ($sure -and $wants -ge 2) { $worked = $quiet = 0.0; $sure = $wants = 0 }
     $why = if ($sure -gt 3) { 'still' } elseif ($Long -and $whole.Elapsed.TotalSeconds -ge $Long) { 'long' }
     if ($why) {
         [IO.File]::WriteAllText((Join-Path $Dir "$Of.stopped"), $why)
