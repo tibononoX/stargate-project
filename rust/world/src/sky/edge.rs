@@ -7,6 +7,11 @@ use std::f64::consts::PI;
 
 use super::{ORBIT_FROM, Sky};
 
+/// How much `Hour::hides` tells of what the world's edge hides of its suns from so high, m: none under where an eye is aloft, all of it in orbit.
+pub(super) fn told_from(y: f64) -> f64 {
+    smooth(ORBIT_FROM, 2.0 * ORBIT_FROM, y)
+}
+
 impl Sky {
     /// By how much what looks so high, radians, from so high, m, is turned down by the air on its way to the eye: one rule from the ground out to space (`rim.wgsl` `rimWay_`
     /// has it the same; the owner, 2026-12-29: "both should be the same effect that gradually and realistically shifts as you go higher"). None from so far that the air is a thread.
@@ -81,7 +86,7 @@ impl Sky {
     pub(super) fn over_edge(&self, sine: f64, radius: f64, y: f64) -> f64 {
         let shows = self.seen_past_rim(asin(sine.clamp(-1.0, 1.0)), radius.max(1e-5), y);
         // (What `Hour::hides` tells of it already, by degrees, is not told twice.)
-        let told = 1.0 - smooth(ORBIT_FROM, 2.0 * ORBIT_FROM, y) * (1.0 - shows);
+        let told = 1.0 - told_from(y) * (1.0 - shows);
         if told <= 0.0 { 1.0 } else { shows / told }
     }
 }

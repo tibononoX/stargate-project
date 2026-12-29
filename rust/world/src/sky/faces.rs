@@ -18,6 +18,7 @@ use rules::system::StarSystem;
 use rules::vec3::{add3, cross3, dot3, scale3};
 use std::f64::consts::PI;
 
+use super::edge::told_from;
 use super::eye::Room;
 use super::given::{SUNS, Seen};
 use super::hour::{Hour, in_sky};
@@ -38,7 +39,8 @@ const DARK: [f64; 2] = [-5.0, -3.0];
 const LEFT: f64 = 1e-4;
 /// Past so much of it hidden, its corona is told.
 const CORONA_FROM: f64 = 0.9;
-/// How much of a sun is seen over the world's edge where its glare has no hard middle at all, and where it has it whole (`glareFrom_`, shafts.wgsl).
+/// How much of a sun is seen over the world's edge where its glare has no hard middle at all, and where it has it whole (`glareFrom_`, shafts.wgsl). (Sooner,
+/// from orbit the middle stood there before the disc did, a dark notch in the rim.)
 const PART: [f64; 2] = [0.6, 0.98];
 /// The dark glass (the plan's one liberty with a sun's face): a disc from so wide to so wide, its radius in radians, is drawn no brighter than these and its glare
 /// near it is held under those, by day and as it is low: so its face is seen. In the eye's own units (some 9 is white; past 3 no spot is seen).
@@ -681,7 +683,7 @@ impl Sky {
             };
             // (Hidden by a moon, not by the world's own edge, which is no hole in its glare. Never in `close`, whose fourth says it is a black hole: its disc was gone as it rose.)
             // (By how much more is hidden than the edge hides: by the sun's height alone, the hole stood grey under the rim of a world whose air lifts it far.)
-            s.rest[3] = smooth(0.0, 0.02, hidden - (1.0 - shows)) as f32;
+            s.rest[3] = smooth(0.0, 0.02, hidden - told_from(eye.y) * (1.0 - shows)) as f32;
             // (While but a part of it is over the edge.)
             s.askew_rest[3] = (1.0 - smooth(PART[0], PART[1], shows)) as f32;
             s.pace = f.pace(h.time);

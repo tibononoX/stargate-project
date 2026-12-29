@@ -33,6 +33,8 @@ fn main_() {
   var hole_: Bent_ = Bent_(d, vec3f(0.0), 0.0, false);
   var holeIs: i32 = -1;
   var holeWay: vec3f = fr.u_sunway;
+  // (Turned by the air as the suns are, or its disc and its glare came up apart from orbit.)
+  var truly_: vec3f = d;
   if (suns_.sun[0].close.w > 0.0) {
     holeIs = 0;
   }
@@ -43,10 +45,11 @@ fn main_() {
     }
   }
   if (holeIs >= 0) {
-    hole_ = holeNear_(holeIs, d, holeWay, px);
+    truly_ = rimTruly_(d);
+    hole_ = holeNear_(holeIs, truly_, holeWay, px);
   }
   if (fr.u_stars > 0.0 && hole_.hides < 1.0) {
-    let s: vec3f = normalize(amongStars_(hole_.way + still_ - d));
+    let s: vec3f = normalize(amongStars_(hole_.way - truly_ + still_));
     // (The depth of the air before it, by its blue, which its gas takes first.)
     star_ = starsAt(s, amongStars_(across_), amongStars_(down_), -log(clamp(through.z, 1e-4, 1.0)));
     beyond = fr.u_stars * (star_.xyz + milkyAt(s) + galaxiesAt(s));
@@ -337,7 +340,7 @@ fn main_() {
   star_ *= 1.0 - cover;
   // (The gas it draws off the sun: stream.wgsl.)
   if (holeIs > 0) {
-    let gas: vec4f = holeStream_(holeIs, d, fr.u_sunway, holeWay, fr.u_seen.x, px);
+    let gas: vec4f = holeStream_(holeIs, truly_, fr.u_sunway, holeWay, fr.u_seen.x, px);
     if (gas.w > 0.0) {
       let shows: f32 = bodiesLeave_(d, px) * (1.0 - ringed_) * (1.0 - planetOver);
       beyond = beyond * (1.0 - gas.w * shows) + fr.u_sun.xyz * gas.xyz * shows * limb_;

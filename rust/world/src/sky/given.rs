@@ -222,6 +222,7 @@ impl Sky {
         let mist = mist_at_eye(h.mist, eye.y);
         let left = (1.0 - h.before) * h.left() * exp(-(mist[0] * mist[1] + mist[2] * mist[3]) / up.max(0.05));
         // (As much as is seen of its disc, and as its light comes through: from orbit, a hundred thousandth of it, they were a pink cloud over the rim before the sun was there.)
+        // (Out in orbit `left` tells of the edge too, and it is told twice on purpose: once, the first of a sun's beams laid pink over the blue of the rim.)
         let strong = shows * (1.0 - exp(-lum(through) / FAINT_SHAFTS));
         each(|c| lit[c] / most * SHAFTS * strong * left)
     }

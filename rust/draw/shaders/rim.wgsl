@@ -51,6 +51,15 @@ fn rimTurn_(e: f32) -> f32 {
   }
   return rimTurnAll_(way) * (1.0 - smoothstep(4.0, 12.0, fr.u_globe.y));
 }
+// Where a look truly goes once out of the air, turned down by it on its way; the look itself, to the last bit, where nothing turns it.
+fn rimTruly_(d: vec3f) -> vec3f {
+  let e: f32 = asin(clamp(d.y, -1.0, 1.0));
+  let turned: f32 = rimTurn_(degrees(e));
+  if (turned <= 0.0) {
+    return d;
+  }
+  return normalize(vec3f(d.x, 0.0, d.z) * cos(e - turned) / max(1e-6, length(d.xz)) + vec3f(0.0, sin(e - turned), 0.0));
+}
 // What the air leaves of a sun's light there, by colour.
 fn rimLeaves_(e: f32) -> vec3f {
   let way: RimWay_ = rimWay_(e);

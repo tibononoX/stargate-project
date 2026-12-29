@@ -13,6 +13,7 @@ use rules::weather::{Skies, Weather, WeatherKind, decks_of};
 use std::f64::consts::PI;
 
 use super::faces::{Cast, SunFace};
+use super::edge::told_from;
 use super::{Eye, ORBIT_FROM, Sky, SkyPlanet, UP};
 
 /// The Sun's radius from Earth, radians: what moons' sizes are told in.
@@ -220,7 +221,7 @@ impl Sky {
         self.planets(space.then_some(at), (eye.up, eye.y), out);
         out.hides = core::array::from_fn(|k| k.checked_sub(1).map_or(out.eclipsed, |k| out.suns.get(k).map_or(0.0, |s| s.hidden)));
         if space {
-            self.hidden_in_space(at, smooth(ORBIT_FROM, 2.0 * ORBIT_FROM, eye.y), &frame, out);
+            self.hidden_in_space(at, told_from(eye.y), &frame, out);
         }
         out.sun.glare = self.raised(out.sun.glare, eye.y);
         out.under = self.under_clouds(out);
