@@ -27,10 +27,10 @@ impl Page {
                 }
             }
         });
-        // (Flying by, and faster than sound, it is heard by nobody aboard.)
-        let states: Vec<State> = State::ALL.into_iter().filter(|s| self.outside || s.from_within()).collect();
+        // (Flying by, and faster than sound, it is heard by nobody aboard; a screen's keys by nobody outside.)
+        let states: Vec<State> = State::ALL.into_iter().filter(|s| if self.outside { s.from_outside(voiced(of)) } else { s.from_within() }).collect();
         self.state = self.state.min(states.len() - 1);
-        let names: Vec<String> = states.iter().map(|s| s.name().to_string()).collect();
+        let names: Vec<String> = states.iter().map(|s| s.called(voiced(of)).to_string()).collect();
         if let Some(k) = pick(ui, ("ships state", "Doing"), &names, self.state, "What the ship does while you listen.") {
             self.state = k;
         }
@@ -57,7 +57,7 @@ impl Page {
                 let [low, high] = c.ends;
                 let colour = if (now[k] - saved[k]).abs() > 1e-4 { look::AMBER } else { look::TEXT };
                 let note = format!("{}\nsaved {}, its own {}", does(k), told(k, saved[k]), told(k, code[k]));
-                if let Some(to) = lasting(ui, c.name, |ui| number(ui, c.name, (&told(k, now[k]), &note, colour), (now[k] - low) / (high - low))) {
+                if let Some(to) = lasting(ui, ship.called(k), |ui| number(ui, ship.called(k), (&told(k, now[k]), &note, colour), (now[k] - low) / (high - low))) {
                     let to = low + ((to * (high - low)) / c.step).round() * c.step;
                     s.set(ship, k, to as f32);
                     self.note = None;
