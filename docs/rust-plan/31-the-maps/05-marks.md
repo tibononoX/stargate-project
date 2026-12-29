@@ -58,7 +58,14 @@ In the map's list, sorted by how far (as today), by name or by day; filtered by 
 
 ## How many
 
-Today: 32 a world, the oldest dropped without a word. **Proposed: 2,000 in all, none dropped.** At the limit the game says so and makes no new mark until one is taken off. A ship's list goes on showing the nearest 24.
+Today: 32 a world, the oldest dropped without a word. **Now: no limit** (the owner, 2026-12-29: "Why 2000 limit? More if possible, but keep it light on computer"; the 2,000 was a guard of mine, nothing in the game asked for it). A ship's list goes on showing the nearest 24.
+
+It stays light because **only what is in view is worked on**, however many there are:
+
+- The marks are held by where they are nested: a system's, a body's. The galaxy reads counts already made; a world reads its own marks alone; at most some 40 icons are drawn, the rest gathered.
+- 100,000 marks of some 80 bytes are 8 MB [sum], a hundredth of what the game holds at most [M]. MP1 is tried with that many, and its time told by a timing.
+- A mark made or changed **adds one line at the file's end**, in place of writing the whole file again; the file is tidied as the game opens, beside the frame.
+- In the browser the room is what the browser gives: if it is ever full, the game says so and drops nothing.
 
 ## When the land changes
 
@@ -68,7 +75,7 @@ Worlds' land may move while the game is in development, and every gate will be p
 - **It remembers the land's version.** Seen again under another, it is kept, set on the new ground, and wears a small sign, "the land has changed here", until one has looked at it. Under a new sea too: kept, and signed.
 - **The gate is never a mark**: it is asked of the world each time, so a gate placed anew is simply found where it stands.
 - **A body is written by its place in its system**, which a change of the rules of orbits could move. The mark also keeps the body's name as the map says it; if neither is found, the mark is kept under its system with a sign, never thrown away.
-- **The file**: a first line with its version; a line a mark; a line that cannot be read is left as it is and written back, so that an older game does not destroy a newer game's marks. Written whole to a new file, then put in its place, as today [C: `marks.rs` `put`].
+- **The file**: a first line with its version; a line a mark; a line that cannot be read is left as it is and written back, so that an older game does not destroy a newer game's marks. A change adds a line; tidied, it is written whole to a new file, then put in its place, as today [C: `marks.rs` `put`]. Two copies of the game open at once lose nothing of each other's.
 
 ## With other players, later
 
