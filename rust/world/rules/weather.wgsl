@@ -20,6 +20,10 @@ var<private> sky_: Sky_;
 // (The noises there: broad, 700 km, and fine, 200 km, -0.5 to 0.5 in the mean.)
 var<private> broad_: f32;
 var<private> fine_: f32;
+// (Where a sea is broken by clouds and where it lies clear, 2500 km: heaps and storms come in groups, with wide clear seas between.)
+var<private> vast_: f32;
+// (The wind that combs what is there: its drift and its turn round each low, m/s, in the map's own frame.)
+var<private> combed_: vec3f;
 // (How much of what drifts there goes with the westerlies; how far it is from its rain belt, degrees north; how much a cyclone's eye clears it.)
 var<private> west_: f32;
 var<private> band_: f32;
@@ -77,15 +81,15 @@ fn low_(x: f32, y: f32, km: f32, c: vec4f, e: vec4f) {
   let f: vec3f = frontAt_(x, y, e.x, e.y, km);
   let u: f32 = f.z;
   let size: f32 = min(km / 900.0, 1.6);
-  let at: f32 = f.x + size * (420.0 * broad_ + 400.0 * fine_);
+  let at: f32 = f.x + size * (330.0 * broad_ + 420.0 * fine_);
   let warm: f32 = ease_(-0.35, 0.5, f.y);
   let young: f32 = 1.0 - ease_(0.1, 0.5, c.z);
   let grown: f32 = c.x * ease_(0.0, 0.12, c.z) * (0.55 + 0.45 * c.y);
   let along: f32 = abs(f.y) + 0.5 * broad_;
-  let long_: f32 = select(1.0 - ease_(0.59, 1.7, along), 1.0 - ease_(0.45 * e.z, e.z, along), f.y < 0.0);
+  let long_: f32 = select(1.0 - ease_(0.59, 1.7, along), 1.0 - ease_(0.75 * e.z, 1.45 * e.z, along), f.y < 0.0);
   // (Its cold front's band is broad by its middle and thins out along its tail, wider here than there.)
-  let cold: f32 = 330.0 - 190.0 * ease_(0.2, 0.9 * e.z, -f.y);
-  let out: f32 = size * mix(mix(cold, 700.0, warm), 330.0, young) * clamp(1.0 + 2.4 * broad_, 0.6, 1.5);
+  let cold: f32 = 230.0 - 120.0 * ease_(0.2, 0.9 * e.z, -f.y);
+  let out: f32 = size * mix(mix(cold, 420.0, warm), 240.0, young) * clamp(1.0 + 2.4 * broad_, 0.6, 1.5);
   let in_: f32 = -size * mix(150.0, 90.0, warm);
   let from_: f32 = ease_(in_ - 110.0, in_ + 110.0, at);
   // (Its rear edge sharp, its fore side thinning out: as a front is seen from orbit.)
@@ -93,7 +97,7 @@ fn low_(x: f32, y: f32, km: f32, c: vec4f, e: vec4f) {
   let head: f32 = 0.9 * exp_(-2.0 * u * u) * ease_(0.35, 0.8, c.z) * ease_(-60.0, 60.0, at);
   // (Torn at its edges, whole at its heart.)
   let whole: f32 = max(band, head);
-  let deck: f32 = 0.95 * ease_(0.1, 1.05, whole * (1.0 + 3.4 * fine_ + 1.2 * broad_)) * (0.6 + 0.4 * long_);
+  let deck: f32 = 0.95 * ease_(0.1, 1.05, whole * (1.0 + 3.2 * fine_ + 1.0 * broad_)) * (0.6 + 0.4 * long_);
   sky_.middle = over_(sky_.middle, grown * deck);
   sky_.low = over_(sky_.low, grown * max(0.8 * deck, 0.0));
   // (Its high cloud, thrown out ahead of its warm front and over its head.)
@@ -158,6 +162,7 @@ fn weatherSum_(d: vec3f, land: f32) {
   west_ = west;
   eye_ = 0.0;
   broad_ = 0.0;
+  vast_ = 0.0;
   fine_ = 0.0;
   for (var k: i32 = 0; k < 2; k++) {
     let share: f32 = select(west, 1.0 - west, k == 0);
@@ -166,8 +171,11 @@ fn weatherSum_(d: vec3f, land: f32) {
       let salt: i32 = systems_.many.z + 1024 * k;
       broad_ += share * aged_(p * (km / 700.0), salt);
       fine_ += share * aged_(p * (km / 210.0), salt + 4096);
+      vast_ += share * aged_(p * (km / 2500.0), salt + 512);
     }
   }
+  let east_: vec3f = vec3f(d.z, 0.0, -d.x) / max(length(d.xz), 1e-4);
+  combed_ = world_.windBelts_.z * mix(-6.0, 11.0, west) * east_;
   for (var i: i32 = 0; i < systems_.many.x; i++) {
     let at: vec4f = systems_.told[4 * i];
     let from_: vec3f = d - at.xyz;
@@ -182,6 +190,10 @@ fn weatherSum_(d: vec3f, land: f32) {
     var p: vec2f = vec2f(dot(from_, down.xyz), dot(from_, pole));
     p *= sqrt(far2 / max(dot(p, p), 1e-12)) / at.w;
     let e: vec4f = systems_.told[4 * i + 3];
+    // (Round a low as its air goes, a little out of it aloft; round a block the other way.)
+    let u2: f32 = dot(p, p);
+    let turns: f32 = select(select(26.0, -14.0, c.w > 0.5), 34.0, c.w > 1.5) * select(c.x, 0.0, c.w > 2.5) * 2.0 / (1.0 + 1.6 * u2) * exp_(-0.12 * u2);
+    combed_ += turns * ((-p.y + 0.18 * p.x) * down.xyz + (p.x + 0.18 * p.y) * pole);
     if (c.w < 0.5) {
       low_(p.x, p.y, at.w * km, c, e);
     } else if (c.w < 1.5) {
@@ -199,10 +211,10 @@ fn weatherFields(d: vec3f, land: f32) -> vec4f {
   weatherSum_(d, land);
   let press: f32 = clamp(sky_.press, -30.0, 30.0);
   let f: vec4f = vec4f(
-    1.25 * sky_.low - 0.015 * press + 0.6 * broad_ + 0.55 * fine_,
-    1.5 * sky_.middle - 0.017 * press + 0.5 * broad_ + 0.45 * fine_,
-    1.25 * sky_.high + 0.3 * sky_.middle + 0.35 * sky_.tower - 0.013 * press + 0.65 * broad_ + 0.3 * fine_,
-    1.2 * sky_.tower + 0.15 * sky_.rain - 0.012 * press + 0.7 * broad_ + 0.9 * fine_);
+    1.8 * sky_.low - 0.017 * press + 0.42 * vast_ + 0.3 * broad_ + 0.22 * fine_,
+    2.2 * sky_.middle - 0.019 * press + 0.14 * vast_ + 0.16 * broad_ + 0.12 * fine_,
+    1.25 * sky_.high + 0.3 * sky_.middle + 0.35 * sky_.tower - 0.015 * press + 0.3 * vast_ + 0.3 * broad_ + 0.1 * fine_,
+    1.2 * sky_.tower + 0.15 * sky_.rain - 0.012 * press + 0.8 * vast_ + 0.65 * broad_ + 0.35 * fine_);
   let from_: vec4f = 2.4 * (f - 0.12);
   return 0.5 + 0.5 * from_ / (1.0 + abs(from_));
 }

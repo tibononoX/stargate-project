@@ -38,7 +38,9 @@ fn worked(@builtin(global_invocation_id) id: vec3u) {
   weatherPut_(at, side, 1, pack4x8unorm(vec4f(s.middle, s.kinds.y, s.high, s.kinds.z)));
   weatherPut_(at, side, 2, pack4x8unorm(vec4f(s.tower, s.kinds.w, sqrt(s.rain / 100.0), white * 0.333)));
   weatherPut_(at, side, 3, pack4x8unorm(vec4f(aloft, low * 2.0) / 320.0 + 0.5));
-  weatherPut_(at, side, 4, pack4x8unorm(vec4f(0.0, 0.0, (ground.y + 80.0) / 160.0, 0.0)));
+  // (What combs its clouds: its drift and its turn round each low, m/s east and north.)
+  let combed: vec2f = vec2f(dot(combed_, east), dot(combed_, north));
+  weatherPut_(at, side, 4, pack4x8unorm(vec4f(clamp(combed / 100.0 + 0.5, vec2f(0.0), vec2f(1.0)), (ground.y + 80.0) / 160.0, 0.0)));
   weatherPut_(at, side, 5, pack2x16float(vec2f(14.0 * s.low * (s.heights.y - s.heights.x) + 18.0 * s.middle + 90.0 * s.tower, 1.5 * s.high)));
 }
 @compute @workgroup_size(8, 8)

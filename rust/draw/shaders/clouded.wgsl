@@ -24,10 +24,11 @@ fn shape_(p: vec3f, wide: f32, px: f32) -> vec4f {
 // Several shapes made one, as often at any value again: their sum lies closer round its middle.
 fn evened_(sum: f32, spread: f32) -> f32 { return 0.5 + 0.5 * tanh(0.8 * (sum - 0.5) / (0.2887 * max(spread, 0.05))); }
 // So much covered, where the shape stands high enough; how deep it is there, whole so far over its edge. (x: covered, y: deep)
-fn cut_(much: f32, shape: f32, whole: f32, blur: f32) -> vec2f {
-  // (Its edge soft, half within its cut and half out of it, so that as much is covered.)
+fn cut_(much: f32, shape: f32, whole: f32, soft: f32, blur: f32) -> vec2f {
+  // (Its edge soft, half within its cut and half out of it, so that as much is covered: narrower where there is little of it, or of the clear.)
   let over: f32 = shape - 1.0 + much;
-  return mix(vec2f(smoothstep(-0.13, 0.13, over), clamp((over + 0.13) / whole, 0.0, 1.0)), vec2f(much, 0.45), blur) * smoothstep(0.0, 0.03, much);
+  let edge: f32 = max(min(soft, 1.2 * min(much, 1.0 - much)), 0.05);
+  return mix(vec2f(smoothstep(-edge, edge, over), clamp((over + edge) / whole, 0.0, 1.0)), vec2f(much, 0.45), blur) * smoothstep(0.0, 0.03, much);
 }
 
 // One of the map's two hours at a place, carried along its wind aloft to now.
@@ -55,30 +56,49 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool) -> Cloud_ {
   let near: f32 = 1.0 - smoothstep(0.3, 0.9, px);
   if (whole && near > 0.0) { edges = mix(edges, shape_(p, EDGES_, px), near); }
   // (What a pixel is too wide for goes out of the shapes, then the shapes out of the cover.)
-  let small: f32 = 1.0 - smoothstep(2.0, 14.0, px);
+  let small: f32 = 1.0 - smoothstep(1.5, 9.0, px);
   let blur: f32 = smoothstep(12.0, 50.0, px);
   // (Fair weather's heaps stand in cells, in groups; a front's sheets are soft and torn; a tower is a few heaps grown together. A low deck is a sheet broken into cells.)
   let fray: f32 = near * (edges.w - 0.5);
+  // (Combed by their wind: the shapes' mean over a few straight steps along it, there. Feathers that turn with a low, and nothing bent: bending the shapes themselves marbles.)
+  let tells: vec2f = (textureSampleLevel(u_weather, weatherHolds_, at, 5 * half + 4, max(lod, 1.6)).xy - 0.5) * 100.0;
+  let swift: f32 = length(tells);
+  let comb: f32 = smoothstep(3.0, 16.0, swift);
+  let way: vec3f = (tells.x * east + tells.y * cross(d, east)) / max(swift, 0.5);
+  // (Steps shorter than what is combed, those at the ends lighter, or each shape stands there several times, in ribs. Fine fibres and long ones: those a pixel can hold.)
+  let far_: f32 = smoothstep(1.5, 7.0, px);
+  let along: vec3f = way.zxy * mix(13.0, 75.0, far_);
+  let laid: f32 = mix(1.6 * HEAPS_, 2.6 * GROUPS_, far_);
+  var fibres: vec2f = vec2f(0.0);
+  for (var k: i32 = -3; k <= 3; k++) { fibres += (4.0 - abs(f32(k))) / 16.0 * shape_(p.zxy + along * f32(k), laid, px).xz; }
+  let combed: f32 = evened_(0.5 * fibres.x + 0.5 * fibres.y, 0.5);
   let heaped: f32 = smoothstep(0.25, 0.75, under.y);
-  let deck: f32 = evened_(0.3 * masses.z + 0.25 * groups.z + 0.25 * heaps.y + 0.12 * heaps.z + 0.08 * heaps.w, sqrt(0.153 + 0.083 * small)) + 0.08 * fray;
+  let deck: f32 = mix(1.0, mix(0.65, 0.4, far_), comb) * (evened_(0.3 * masses.z + 0.25 * groups.z + 0.25 * heaps.y + 0.12 * heaps.z + 0.08 * heaps.w, sqrt(0.153 + 0.083 * small)) - 0.5) + 0.5 + mix(0.35, 0.6, far_) * comb * (combed - 0.5) + 0.08 * fray;
   let fair: f32 = 0.2 * fray + evened_(0.15 * masses.x + 0.3 * groups.x + 0.3 * heaps.y + 0.11 * heaps.w + 0.08 * edges.x, sqrt(0.112 + 0.109 * small));
-  let sheet: f32 = 0.08 * fray + evened_(0.35 * masses.z + 0.3 * groups.z + 0.2 * heaps.x + 0.1 * heaps.w + 0.05 * edges.w, sqrt(0.212 + 0.052 * small));
-  let grown: f32 = 0.2 * fray + evened_(0.45 * groups.x + 0.35 * heaps.x + 0.12 * heaps.w + 0.08 * edges.x, sqrt(0.202 + 0.143 * small));
-  let l: vec2f = cut_(low, mix(deck, fair, heaped), mix(0.95, 0.7, heaped), blur);
-  let m: vec2f = cut_(over.x, mix(sheet, fair, 0.6 * over.y), 0.95, blur);
-  let t: vec2f = cut_(tower, grown, 0.5, blur);
+  let sheet: f32 = 0.5 + 0.08 * fray + 0.5 * comb * (combed - 0.5) + mix(1.0, 0.5, comb) * (evened_(0.35 * masses.z + 0.3 * groups.z + 0.2 * heaps.x + 0.1 * heaps.w + 0.05 * edges.w, sqrt(0.212 + 0.052 * small)) - 0.5);
+  // (From afar a cluster is a few round heads, whole, their ice drawn off along the wind: its small heaps are for nearer.)
+  let near_: f32 = 1.0 - 0.8 * far_;
+  let grown: f32 = 0.2 * fray + evened_((0.45 * groups.x + 0.2 * masses.x * far_ + near_ * (0.35 * heaps.x + 0.12 * heaps.w + 0.08 * edges.x)) / (0.45 + 0.2 * far_ + 0.55 * near_), mix(sqrt(0.202 + 0.143 * small), 0.75, far_));
+  // (Heaps too small for a pixel are a thin haze from there, not grains.)
+  let hazed: f32 = max(blur, heaped * 0.85 * smoothstep(1.5, 9.0, px));
+  // (From afar a sheet is thinner where there is less of it, never the same sheet in more pieces: the shapes only fray it, and the map's own cover tells how thick.)
+  let calm: f32 = mix(1.0, 0.4, far_);
+  let veil: f32 = 0.3 * far_;
+  let l: vec2f = cut_(low, 0.5 + calm * (mix(deck, fair, heaped) - 0.5), mix(1.1, 0.9, heaped), mix(mix(0.34, 0.2, heaped), 0.42, far_), max(hazed, veil));
+  let m: vec2f = cut_(over.x, 0.5 + calm * (mix(sheet, fair, 0.4 * over.y * (1.0 - comb)) - 0.5), 1.15, 0.36, max(blur, veil));
+  let t: vec2f = cut_(tower, grown, 0.7, mix(0.16, 0.3, far_), blur);
   var h: vec2f = vec2f(0.0);
   if (whole && over.z + towers.y > 0.004) {
     // (Ice falling along the wind: the same soft shape seen on the whole a way down it, so its streaks are straight.)
-    let down: vec3f = aloft / max(length(aloft), 1.0);
+    let down: vec3f = way;
     var streaks: f32 = 0.0;
     for (var k: i32 = -2; k <= 2; k++) { streaks += 0.2 * shape_(p + down * f32(k) * 9.0, 1.9 * HEAPS_, px).z; }
     let wisps: f32 = evened_(0.45 * masses.z + 0.55 * streaks, 0.56);
     let spread: f32 = evened_(0.5 * masses.z + 0.3 * groups.x + 0.2 * heaps.z, 0.62);
-    h = cut_(max(over.z, 0.85 * towers.y), mix(spread, wisps, over.w), 0.9, blur);
+    h = cut_(max(over.z, 0.85 * towers.y), mix(spread, wisps, max(over.w, 0.7 * comb)), 1.1, 0.42, blur);
   }
   // (No deck is one white: thinner here and there, by its groups and its heaps.)
-  let body: f32 = 0.6 + 0.5 * groups.z + 0.4 * heaps.x * small;
+  let body: f32 = mix(0.6 + 0.5 * groups.z + 0.4 * heaps.x * small, 0.35 + 0.35 * groups.z + 0.85 * combed, 0.8 * comb);
   out.covers = vec4f(l.x, m.x, h.x, t.x);
   out.deep = vec4f(l.y * body, m.y * body, h.y, t.y);
   let tops: vec4f = clouded_.tops * 0.001;
@@ -105,7 +125,7 @@ fn cloudAt_(d: vec3f, px: f32, whole: bool) -> Cloud_ {
 }
 
 // How thick each kind is there, as light meets it (its optical depth): low, middle, high, towers; the thin edges of it thin.
-fn thickness_(c: Cloud_) -> vec4f { return vec4f(48.0, 60.0, 2.6, 170.0) * clouded_.thick * pow(max(c.deep, vec4f(0.0)), vec4f(1.7, 1.7, 1.3, 1.4)); }
+fn thickness_(c: Cloud_) -> vec4f { return vec4f(30.0, 52.0, 3.6, 170.0) * clouded_.thick * pow(max(c.deep, vec4f(0.0)), vec4f(1.9, 2.4, 1.4, 1.4)); }
 // How much of the place any of them covers.
 fn anyOf_(c: Cloud_) -> f32 {
   let free: vec4f = 1.0 - c.covers;
