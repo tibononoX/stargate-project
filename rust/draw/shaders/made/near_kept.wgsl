@@ -407,7 +407,14 @@ fn main_() {
     var gWa: f32 = -1.0;
     var gWb: f32 = -1.0;
     var gWc: f32 = 0.0;
-    for (var k: i32 = 0; k < KINDS_; k++) {
+    let gAll: bool = gRock >= 1.0;
+    if (gAll) {
+      gKa = select(4, 3, gSteep >= 0.5);
+      gKb = 7 - gKa;
+      gWa = max(gSteep, 1.0 - gSteep);
+      gWb = 1.0 - gWa;
+    }
+    for (var k: i32 = select(0, KINDS_, gAll); k < KINDS_; k++) {
       // (Snow, and past the eleventh the three ices: ground/ice_tones.wgsl.)
       let w: f32 = select(select(select(select(select(select(select(select(select(select(select(gBareE * gMud, gBareE * gCrust, k == 9), gBareE * gGrav, k == 8), gBareE * gHum * (1.0 - gMud), k == 7), gGround * gBare * gSand, k == 6), 0.0, k == 5), gRock * (1.0 - gSteep), k == 4), gRock * gSteep, k == 3), gGround * gLitter, k == 2), gBareE * gEarth * (1.0 - gMud), k == 1), gGround * gGrass, k == 0), iceShare_(k, gSnow), k == 5 || k > 10);
       if (w > gWa) {
