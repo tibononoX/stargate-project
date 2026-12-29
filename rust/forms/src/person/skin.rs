@@ -92,6 +92,11 @@ pub fn skin_into(model: &Model, (turns, hips, swings): (&[Quat], V3, &[(usize, Q
         }
     }
 }
+/// Where each corner of a model is with its joints so: as the card puts it, for what is reckoned of it here.
+pub fn corners_at(model: &Model, skin: &[f32]) -> Vec<V3> {
+    let place = |c: &[f64; 23]| (0..4).filter(|k| c[19 + k] > 0.0).fold([0.0; 3], |s, k| super::math::add_k(s, carried(skin, c[15 + k] as usize, [c[0], c[1], c[2]]), c[19 + k]));
+    super::model::corners::read_back(&model.corners).iter().map(place).collect()
+}
 /// A point of the model, as it was made, where a joint of it takes it (today's `carried`).
 pub fn carried(skin: &[f32], node: usize, p: V3) -> V3 {
     let o = node * 12;

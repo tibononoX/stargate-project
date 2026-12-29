@@ -82,7 +82,7 @@ pub struct Ship {
     owed: Vec<(&'static str, usize)>,
     used: usize,
     /// Its own picture from the sun; what is drawn now into it, the sun map, the view.
-    sun: Option<wgpu::Texture>,
+    sun: Option<wgpu::TextureView>,
     pending: Vec<(Onto, Drawn)>,
     view: Vec<Drawn>,
     /// Those being sent, kept from one time to the next.
@@ -91,8 +91,8 @@ pub struct Ship {
     aboard: Option<wgpu::Buffer>,
     /// What holds it all, its least corner and its greatest in its own frame, m; and how surely it stands as the sun's near map has it, 0 to 1.
     stands: ([[f32; 3]; 2], f32),
-    /// Another than the jumper: its picture from the sun is its own draws' alone.
-    parked: bool,
+    /// What it bears of the places it stood in (`ship_worn.wgsl`).
+    worn: [[f32; 4]; 4],
     /// Whether the person is in it, lit as it is within; whether it goes with the one who plays.
     his: bool,
     with: bool,
@@ -138,18 +138,14 @@ impl crate::scene::Scene {
         if self.ship.sun.is_some() {
             return Ok(());
         }
-        let parked = self.ship.parked;
         self.ship_block(device);
         let sun = device.create_texture(&picture("the jumper's sun", [SUN_PX; 2], crate::shade::FORMAT, 1, wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING));
         let first = self.ship_glyphs().is_none();
         if first {
             self.data.pictures.insert(GLYPHS.into(), given.glyphs.clone());
         }
-        if !parked || !self.data.pictures.contains_key(SUN) {
-            self.data.pictures.insert(SUN.into(), sun.create_view(&Default::default()));
-        }
-        self.ship.sun = Some(sun);
-        if first || !parked { self.regroup(device) } else { Ok(()) }
+        self.ship.sun = Some(sun.create_view(&Default::default()));
+        if first { self.regroup(device) } else { Ok(()) }
     }
     /// The glyphs' picture, where a ship has been given. (Not the blank one a scene begins with, `Given::empty`: taken for it, no ship had its signs.)
     pub fn ship_glyphs(&self) -> Option<wgpu::TextureView> {
@@ -165,7 +161,7 @@ impl crate::scene::Scene {
             core::mem::swap(&mut self.ship, &mut self.moored[self.in_turn - 1]);
         }
         while self.moored.len() < k {
-            self.moored.push(Ship { parked: true, ..Ship::default() });
+            self.moored.push(Ship::default());
         }
         if k > 0 {
             core::mem::swap(&mut self.ship, &mut self.moored[k - 1]);
@@ -176,9 +172,9 @@ impl crate::scene::Scene {
     pub fn ships(&self) -> usize {
         self.moored.len() + 1
     }
-    /// Its own picture from the sun by its name, while a group of a draw of the one that stands is made: what the name had.
+    /// Its own picture from the sun by its name, while a group of a draw of its own is made: what the name had, that of whom he is in (`ship_lights_him`).
     fn sun_named(&mut self) -> Option<wgpu::TextureView> {
-        let own = self.ship.sun.as_ref().filter(|_| self.ship.parked)?.create_view(&Default::default());
+        let own = self.ship.sun.clone()?;
         self.data.pictures.insert(SUN.into(), own)
     }
     fn sun_back(&mut self, first: Option<wgpu::TextureView>) {
@@ -225,17 +221,38 @@ impl crate::scene::Scene {
                 view_formats: &[],
                 texture_binding_view_dimension: None,
             };
-            let sun = self.ship.sun.clone().unwrap_or_else(|| device.create_texture(&d));
-            self.data.pictures.insert(SUN.into(), sun.create_view(&Default::default()));
+            let sun = self.ship.sun.clone().unwrap_or_else(|| device.create_texture(&d).create_view(&Default::default()));
+            self.data.pictures.insert(SUN.into(), sun);
         }
     }
     /// Told before its draws: what holds it all, and how surely it stands as it was drawn into the sun's near map.
     pub fn ship_stands(&mut self, holds: [[f64; 3]; 2], still: f32) {
         self.ship.stands = (holds.map(|c| c.map(|v| v as f32)), still);
     }
+    /// Told before its draws: what lies on it, its film, its moss, its dust, its cold.
+    pub fn ship_worn(&mut self, worn: [[f32; 4]; 4]) {
+        self.ship.worn = worn;
+    }
     /// Whether who one plays is in it: he is lit by its block (by the jumper's, in none); whether it is the one that goes with him. Told of each before any is drawn.
     pub fn ship_has_him(&mut self, his: bool, with: bool) {
         (self.ship.his, self.ship.with) = (his, with);
+    }
+    /// Whom he is in shades him as it does its own cabin: by its own picture from the sun, whichever of them it is. (The first one's till 2026-12-29: in any other he was
+    /// lit through its walls.) All told `ship_has_him`; his program's group is made again only as he goes from one to another.
+    pub fn ship_lights_him(&mut self, device: &wgpu::Device) -> Result<(), String> {
+        const HIS: &str = "person";
+        let Some(sun) = self.his_ship().and_then(|s| s.sun.clone()).filter(|_| !self.ship_shades_him()) else { return Ok(()) };
+        self.data.pictures.insert(SUN.into(), sun);
+        let (Some(layout), Some(binds), Some(was)) = (self.programs.own.get(HIS), self.programs.binds.get(HIS), self.groups.own.get_mut(HIS)) else { return Ok(()) };
+        was.0 = Source { data: &self.data, pictures: Some(&self.pictures), draws: Some(&self.draws), own: None, numbers: &[], but: &[] }.group(device, HIS, layout, binds)?;
+        Ok(())
+    }
+    fn his_ship(&self) -> Option<&Ship> {
+        core::iter::once(&self.ship).chain(&self.moored).find(|s| s.his)
+    }
+    /// Whether it is so: the picture he is shaded by is that of the one he is in (in none: no matter which).
+    pub fn ship_shades_him(&self) -> bool {
+        self.his_ship().and_then(|s| s.sun.as_ref()).is_none_or(|sun| self.data.pictures.get(SUN) == Some(sun))
     }
     /// A frame begun: none of its draws are there yet (but none: it is not here).
     pub fn ship_begun(&mut self) {
@@ -260,6 +277,9 @@ impl crate::scene::Scene {
         // (Beside its corners: how surely it stands; whether it goes with the one who plays.)
         for (to, (c, w)) in block.u_holds.iter_mut().zip(holds.into_iter().zip([still, if self.ship.with { 1.0 } else { 0.0 }])) {
             *to = [c[0], c[1], c[2], w].into();
+        }
+        for (to, v) in block.u_worn.iter_mut().zip(self.ship.worn) {
+            *to = v.into();
         }
         queue.write_buffer(&self.ship.slots[slot], 0, bytemuck::bytes_of(&block));
         // (The jumper's is what he reads where he is in none.)
@@ -363,7 +383,7 @@ impl crate::scene::Scene {
         self.ship.pending.retain(|(o, _)| *o != onto);
         let program = if onto == Onto::Sun { "shipSun" } else { "shipShade" };
         let target = match onto {
-            Onto::Sun => self.ship.sun.as_ref().map(|t| t.create_view(&Default::default())),
+            Onto::Sun => self.ship.sun.clone(),
             Onto::Cast(k) => self.suns.as_ref().map(|s| s.maps[k].clone()),
             Onto::View => None,
         };

@@ -101,6 +101,10 @@ impl Motion {
     pub fn loop_for(&self, speed: f64) -> f64 {
         self.speeds.iter().fold(0.0, |best, v| if speed > v * LOOP_RATES[0] && speed < v * LOOP_RATES[1] && (best == 0.0 || apart(*v, speed) < apart(best, speed)) { *v } else { best })
     }
+    /// The same, whatever the speed: the nearest there is (0: he has none). Backwards he goes by these alone: a stride that goes round is as good run backwards, a start is not.
+    pub fn nearest_loop(&self, speed: f64) -> f64 {
+        self.speeds.iter().fold(0.0, |best, v| if best == 0.0 || apart(*v, speed) < apart(best, speed) { *v } else { best })
+    }
     /// What he is like now, for `best`: a moment's legs (`like`), going where `way` says (today's `asked`).
     pub fn asked(&self, like: usize, way: &Way) -> [f32; TRAITS] {
         let mut t: [f32; TRAITS] = std::array::from_fn(|k| self.traits[like * TRAITS + k]);
@@ -139,12 +143,12 @@ impl Motion {
         let own = f64::from(self.round[i]);
         near > 0.0 && own > 0.0 && apart(own, speed) < apart(near, speed) + 0.06
     }
-    /// The moment nearest to what is asked, with a little of its recording left, and how far off it is (today's `best`); `walks`: of those who
-    /// walk; `jogs`: of those who run; `steady`: not gathering speed; `round`: of the stride that goes round at that speed, m/s (0: of any).
-    pub fn best(&self, t: &[f32; TRAITS], walks: bool, jogs: bool, steady: bool, round: f64) -> (usize, f64) {
+    /// The moment nearest to what is asked, with a little of its recording left, and how far off it is (today's `best`).
+    pub fn best(&self, t: &[f32; TRAITS], among: &Among) -> (usize, f64) {
+        let Among { walks, jogs, steady, round, back } = *among;
         let (mut i, mut off) = (0, f64::INFINITY);
         for j in 0..self.count {
-            if self.last[j] - (j as i32) < 8 || (walks && self.runs[j] > 0) || (jogs && self.runs[j] < 2) || (steady && self.launches[j] > 0) || (round > 0.0 && f64::from(self.round[j]) != round) {
+            if (if back { j as i32 - self.from[j] } else { self.last[j] - (j as i32) }) < 8 || (walks && self.runs[j] > 0) || (jogs && self.runs[j] < 2) || (steady && self.launches[j] > 0) || (round > 0.0 && f64::from(self.round[j]) != round) {
                 continue;
             }
             let d = self.differs(j, t, off);
@@ -154,6 +158,16 @@ impl Motion {
         }
         (i, off)
     }
+}
+/// Which moments `best` looks among: `walks`, those who walk; `jogs`, those who run; `steady`, not gathering speed; `round`, of the stride that goes round at
+/// that speed, m/s (0: of any); `back`: they are played backwards.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Among {
+    pub walks: bool,
+    pub jogs: bool,
+    pub steady: bool,
+    pub round: f64,
+    pub back: bool,
 }
 /// Played so much slower or faster at most, a stride still looks itself.
 const LOOP_RATES: [f64; 2] = [0.82, 1.35];

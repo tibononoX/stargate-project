@@ -59,11 +59,13 @@ pub struct Him {
     pub grounded: bool,
     pub crouched: bool,
     pub wind: f64,
+    /// He faces where he looks, whichever way he goes.
+    pub looks: bool,
 }
 impl Him {
     pub fn of(m: &crate::foot::Mover, size: f64) -> Him {
         let k = |v: f64| if size == 1.0 { v } else { v / size };
-        Him { x: k(m.x), y: k(m.y), z: k(m.z), vx: k(m.vx), vy: k(m.vy), vz: k(m.vz), go: [k(m.go[0]), k(m.go[1])], landed: k(m.landed), facing: m.facing, grounded: m.grounded, crouched: m.crouched, wind: m.wind }
+        Him { x: k(m.x), y: k(m.y), z: k(m.z), vx: k(m.vx), vy: k(m.vy), vz: k(m.vz), go: [k(m.go[0]), k(m.go[1])], landed: k(m.landed), facing: m.facing, grounded: m.grounded, crouched: m.crouched, wind: m.wind, looks: m.looks }
     }
 }
 
