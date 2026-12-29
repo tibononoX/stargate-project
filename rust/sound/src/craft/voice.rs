@@ -188,6 +188,23 @@ mod tests {
             }
         }
     }
+    /// What is heard of it once goes by its own bar and by no other: its power, its pods, its doors, its panel.
+    #[test]
+    fn what_is_heard_once_goes_by_its_own_bar() {
+        for (key, shots) in [
+            ("power", &[Shot::PowersUp, Shot::PowersDown, Shot::Settles][..]),
+            ("pods", &[Shot::PodsOut, Shot::PodsIn]),
+            ("doors", &[Shot::Ramp, Shot::RampStops, Shot::Slide, Shot::Door]),
+            ("panel", &[Shot::LampsAft, Shot::Keys, Shot::Screen]),
+        ] {
+            for (k, c) in CONTROLS.iter().enumerate() {
+                let mut v = Ship::Jumper.voice();
+                v.set(k, c.ends[0] as f32);
+                let want = if c.key == key { -12.0 } else { 0.0 };
+                assert!(shots.iter().all(|s| v.once(*s) == want), "{key} by {}", c.key);
+            }
+        }
+    }
     /// At the code's own figures nothing is changed, to the last bit.
     #[test]
     fn at_the_codes_figures_a_ship_is_as_it_was() {

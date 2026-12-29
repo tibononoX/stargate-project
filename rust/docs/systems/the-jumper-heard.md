@@ -14,7 +14,7 @@ What the ships one flies sound of, each its own: the Tel'tak's below; the puddle
 - `sound/src/craft/tears.rs`: what tears as the Tel'tak passes right by
 - `sound/src/craft/travels.rs`: its sound on its way to one
 - `sound/src/craft/breaks.rs`: the sky ripped, by one faster than sound
-- `sound/src/craft/voice.rs`: what of each is set by hand, its bars and their ends (`rust/saved/ship-voices/`)
+- `sound/src/craft/voice.rs`: what of each is set by hand, its bars and their ends
 - `sound/src/craft/tried.rs`: one ship heard alone, doing one thing, for the Ascended Editor's Spaceship editor
 - `sound/tests/tried.rs`: each of those, and what each bar does
 - `sound/src/craft/leak.rs`: the air rushing by an opening of it, [its rooms' air](the-air-in-a-ship.md)
@@ -29,7 +29,7 @@ What the ships one flies sound of, each its own: the Tel'tak's below; the puddle
 
 **Door**: `craft`: `Ship` (`recording`), `Engine` (`new`, `of`, `as_it_is`, `fill`; its fields `strain`, `press`, `up`, `pods`, `moves`, `open`), `Shot` (`told`, `from_within`), `Does` (`heard`), `THROUGH_WALLS`, `MADE`, `recording`; `travels` (`Path`: `told`, `arrives`, `forget`, `clear`; `Arrives`; `Watched`: `told`; `left`, `pitch`); `breaks` (`Breaks`: `new`, `fill`, `length`); `rush` (`Rush`, `rushes`, `is_fast`, `pace`); `tears` (`Tears`: `new`, `of`, `block`; `Cloth`; `COMES_OUT`); `voice` (`Voice`: `values`, `set`; `Control`, `CONTROLS`; `Ship::ALL`, `key`, `voice`, `has`); `tried` (`Tried`: `new`, `beat`, `again`, `ends`; `State`: `ALL`, `name`, `from_within`). What tells it: `events::Jumper` (`set`, `more`, `ship`, `does`, `mode`, `screens`, `gone`, `ends`), `JumperNow`, `More`, in [what is heard](what-is-heard.md).
 
-Door sum: `93ca58bd`
+Door sum: `90a51b82`
 
 ## In and out
 
