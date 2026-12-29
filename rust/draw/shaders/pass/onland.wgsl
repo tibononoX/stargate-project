@@ -100,9 +100,9 @@ fn ridge_(p: vec2i, d: f32) -> f32 {
   return most;
 }
 // What night vision makes of a thing itself: a hologram of it, only faintly lit (the owner, 2026-12-29: "should really be only faintly lit, in a "holo" effect, just enough to distinguish the ground
-// and what's on it"): in the ship's own colour, hardly any of its own. How much of the light there is each gives back, its root, so that snow is no more than twice a dark wood; the ground
-// lowest, what stands on it a little over it (but of leaves, which would each be lit one by one); paler far off. Nothing of what the eye sees well by itself: a lamp's light, a fire.
-const FAINT_: f32 = 0.16;
+// and what's on it"): in the ship's own colour, hardly any of its own. How much of the light there is each gives back counts for half, so that a dark tree is
+// still told from the snow it stands on: the ground lowest, what stands on it over it (leaves all alike, or each would be lit one by one); paler far off. Nothing of what the eye sees well by itself: a lamp's light, a fire.
+const FAINT_: f32 = 0.14;
 const OWN_: f32 = 0.12;
 const SEES_ = vec2f(0.03, 0.25);
 @group(3) @binding(1) var u_smoothed: texture_2d<f32>;
@@ -113,10 +113,10 @@ fn thing_(p: vec2i, out: vec3f, far: f32, even: f32) -> vec3f {
   let light = dot(x, vec3f(0.2126, 0.7152, 0.0722));
   let gives = sqrt(1.0 - exp(-4.0 * light * onland.edge.w));
   let stands = 1.0 - abs(dot(out, onland.up.xyz));
-  let form = mix(0.95, 0.70 + 0.65 * stands, even);
+  let form = mix(1.15, 0.60 + 0.70 * stands, even);
   let tint = mix(vec3f(1.0), min(x / max(light, 1e-7), vec3f(2.0)), OWN_);
   let left = (1.0 - 0.5 * smoothstep(400.0, 8000.0, far)) * (1.0 - smoothstep(SEES_.x, SEES_.y, light));
-  return onland.edge.rgb * tint * FAINT_ * (0.12 + 0.88 * gives) * form * left;
+  return onland.edge.rgb * tint * FAINT_ * (0.5 + 0.5 * gives) * form * left;
 }
 // How the ground a pixel shows is turned: its way out of it, toward the eye.
 fn turned_(p: vec2i, ray: vec2f, d: f32) -> vec3f {
