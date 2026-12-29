@@ -66,8 +66,8 @@ pub struct Flown {
     /// The world a run begins on, and when (`anew.rs`).
     pub(crate) home: crate::anew::Home,
     pub walks: bool,
-    /// Who walks, while on foot.
-    pub walking: crate::walking::Walking,
+    /// Who walks, while on foot. (Boxed, as its trees, its land's lay and its HUD are: the largest things here, and a world made is handed on by value several times, each a copy on the stack.)
+    pub walking: Box<crate::walking::Walking>,
     /// From world to world through the gate.
     pub trip: crate::tripping::Trip,
     /// One in the water of the open gate (`crossing.rs`).
@@ -111,11 +111,11 @@ pub struct Flown {
     pub(crate) began: Instant,
     last: Instant,
     /// Its trees, grown as it is flown over.
-    pub(crate) forest: crate::forest::Forest,
+    pub(crate) forest: Box<crate::forest::Forest>,
     /// What the eye sees this beat: asked by all that is drawn into the view (`sight.rs`).
     pub(crate) sight: crate::sight::Sight,
     /// How its land lies round the ear, for what is heard: asked of it a few places a frame (`lay.rs`).
-    pub lay: crate::lay::Lay,
+    pub lay: Box<crate::lay::Lay>,
     /// Its gate, once it is first seen on its own world.
     pub gated: Option<crate::gated::Gated>,
     /// The first world of the book dialled so long ago, ms (`--dialled`).
@@ -251,14 +251,14 @@ impl Flown {
         told(3, 0.0);
         let mut scene = scene_of(card, pool, &over, window, trust.clone())?;
         // (Its trees grown and its rocks made by whichever threads its shaders leave: the shaders were asked for first.)
-        let forest = crate::forest::Forest::new(&place, pool);
+        let forest = Box::new(crate::forest::Forest::new(&place, pool));
         let start = (from.place, None);
         let (at, landing) = first_eye(&mut over, from);
         let wide = from.wide.map_or(WIDE.to_radians().tan(), |w| w as f32);
         let (mut when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         crate::clocked::at_hour(&mut over, &mut when, from.hour);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, shine: Default::default(), fires: Vec::new(), lava: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: crate::walking::Walking::of(from.who), paced: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, shine: Default::default(), fires: Vec::new(), lava: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: Box::new(crate::walking::Walking::of(from.who)), paced: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         flown.clouded.on = from.weather && !from.clear;
         // (Not with today's look, which is told after: `look_from_high`.)
