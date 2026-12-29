@@ -6,6 +6,7 @@ use std::sync::Arc;
 use base::bytemuck::{self, Pod, Zeroable};
 use base::jobs::{Need, Pool, State};
 use world::map::ways::{V3, dot, face_point};
+use world::weather::cells::Shower;
 use world::weather::systems::{Lows, Made as Weather, Systems, Systems_};
 use world::weather::{Ground, Grounds};
 use world::worlds::Placed;
@@ -13,6 +14,9 @@ use world::worlds::Placed;
 use crate::bound::{Bind, made};
 use crate::making::Making;
 use crate::programs::{Made, Order, Texts, Trust};
+
+mod showers;
+pub use showers::WIDE as SHOWERS;
 
 /// Its pictures of four bytes; how wide each of its two windows is from its middle to its edges, km.
 const PICTURES: u32 = 5;
@@ -38,9 +42,10 @@ struct Ask {
 struct Held {
     hour: [f32; 4],
     windows: [[[f32; 4]; 3]; 2],
+    showers: [[f32; 4]; 3],
 }
 /// Its pictures, as its reader's names have them.
-pub const READ: [&str; 6] = ["weatherHeld_", "u_weather", "u_weatherColumns", "u_weatherNear", "u_weatherNearColumns", "weatherHolds_"];
+pub const READ: [&str; 7] = ["weatherHeld_", "u_weather", "u_weatherColumns", "u_weatherNear", "u_weatherNearColumns", "u_weatherShowers", "weatherHolds_"];
 
 /// One of its two moments: which whole hour, and which of its six faces are still to be made.
 struct Half {
@@ -72,7 +77,8 @@ pub struct WeatherMap {
     /// Its second and third groups, which hold nothing.
     none: wgpu::BindGroup,
     pictures: [wgpu::Texture; 4],
-    pub views: [wgpu::TextureView; 4],
+    pub views: [wgpu::TextureView; 5],
+    showers: showers::Showers,
     pub told: wgpu::Buffer,
     pub smooth: wgpu::Sampler,
     /// What its climate has there in its season, and which day it was told.
@@ -106,7 +112,9 @@ impl WeatherMap {
         let list = buffer("weatherMade_", u64::from(long) * 24, U::STORAGE | U::COPY_SRC);
         let numbers = buffer("the weather's world", size_of_val(&p.numbers) as u64, U::UNIFORM);
         queue.write_buffer(&numbers, 0, bytemuck::bytes_of(&p.numbers));
-        let (pictures, views) = pictures_of(device, side, levels);
+        let (pictures, [a, b, c, e]) = pictures_of(device, side, levels);
+        let (showers, near) = showers::Showers::new(device, queue, pool, trust);
+        let views = [a, b, c, e, near];
         let smooth = smooth(device);
         let asks: Vec<_> = (0..FACES + WINDOWS.len() + levels as usize - 1).map(|_| buffer("weatherAsk_", size_of::<Ask>() as u64, U::UNIFORM)).collect();
         let halves = [0, 1].map(|_| Half { hour: None, lacks: FACES, near: [false; 2], systems: buffer("systems_", size_of::<Systems_>() as u64, U::UNIFORM) });
@@ -163,6 +171,7 @@ impl WeatherMap {
             none: none.1,
             pictures,
             views,
+            showers,
             told,
             smooth,
             ground: (ground, Default::default(), None),
@@ -190,7 +199,7 @@ impl WeatherMap {
     }
     /// What was wrong with its programs, if anything.
     pub fn failed(&self) -> Option<&str> {
-        self.failed.as_deref()
+        self.failed.as_deref().or_else(|| self.showers.failed())
     }
     /// Whether both its moments are whole.
     pub fn whole(&self) -> bool {
@@ -336,8 +345,16 @@ impl WeatherMap {
         let later = &self.halves[1 - first];
         let u = if later.lacks == 0 { hours - hours.floor() } else { 0.0 };
         let of = |k: usize| self.windows.map_or([NONE; 3], |w| [four(w[k][0], WINDOWS[k] / self.radius), four(w[k][1], 0.0), four(w[k][2], 0.0)]);
-        let held = Held { hour: [u as f32, first as f32, self.radius as f32, WINDOWS.len() as f32], windows: [of(0), of(1)] };
+        let held = Held { hour: [u as f32, first as f32, self.radius as f32, WINDOWS.len() as f32], windows: [of(0), of(1)], showers: self.showers.held };
         queue.write_buffer(&self.told, 0, bytemuck::bytes_of(&held));
+    }
+    /// The showers alive round the eye at a moment (`world::weather::round`), laid before the `beat` that tells of them; `much`: how far they stand in the place of its towers.
+    pub fn rained(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, all: &[Shower], (hours, eye): (f64, V3), much: f32) {
+        self.showers.lay(queue, encoder, all, (hours, eye, self.radius), much);
+    }
+    /// Whether the showers told are laid: their program came.
+    pub fn showers_come(&self) -> bool {
+        self.showers.held[1][3] > 0.0
     }
     /// What it weighs on the card, bytes.
     pub fn bytes(&self) -> u64 {
@@ -375,7 +392,7 @@ fn pictures_of(device: &wgpu::Device, side: u32, levels: u32) -> ([wgpu::Texture
 }
 fn smooth(device: &wgpu::Device) -> wgpu::Sampler {
     device.create_sampler(&wgpu::SamplerDescriptor {
-        label: Some(READ[5]),
+        label: Some(READ[6]),
         mag_filter: wgpu::FilterMode::Linear,
         min_filter: wgpu::FilterMode::Linear,
         mipmap_filter: wgpu::MipmapFilterMode::Linear,
@@ -422,7 +439,7 @@ pub fn asked(device: &wgpu::Device, queue: &wgpu::Queue, map: &WeatherMap, ways:
             binding: b.at,
             resource: match READ.iter().position(|n| *n == b.name) {
                 Some(0) => map.told.as_entire_binding(),
-                Some(5) => wgpu::BindingResource::Sampler(&map.smooth),
+                Some(6) => wgpu::BindingResource::Sampler(&map.smooth),
                 Some(k) => wgpu::BindingResource::TextureView(&map.views[k - 1]),
                 None if b.name == "weatherWays_" => list.as_entire_binding(),
                 None => out.as_entire_binding(),
