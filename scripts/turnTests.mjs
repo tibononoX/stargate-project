@@ -37,7 +37,8 @@ const middle = (of) => of.sort((a, b) => a - b)[Math.floor(of.length / 2)];
 const spent = (d, kinds) => (d.steps ?? []).reduce((sum, s, k, all) => sum + (kinds.includes(s.kind) ? (all[k + 1]?.from ?? d.ended - d.started) - s.from : 0), 0);
 /** The same in a usual one: the middle one of its session's last, else of everybody's. */
 function usual(done, who, kinds, otherwise) {
-  const all = done.filter((d) => d.code === 0 && !d.play).map((d) => ({ who: d.who, ms: spent(d, kinds) })).filter((d) => d.ms > 0);
+  // (What the laptop did says nothing of this computer.)
+  const all = done.filter((d) => d.code === 0 && !d.play && !d.away).map((d) => ({ who: d.who, ms: spent(d, kinds) })).filter((d) => d.ms > 0);
   const own = all.filter((d) => d.who === who).slice(-LAST);
   return middle((own.length > 2 ? own : all.slice(-6 * LAST)).map((d) => d.ms)) ?? otherwise;
 }

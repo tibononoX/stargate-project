@@ -35,6 +35,7 @@ use map::marked::Own;
 pub use map::{decimals as pull_decimals, kind as body_kind, radius_km as body_radius_km};
 pub use map::{Chart, EARTH, Kept, Level as MapLevel, Map, Stands, Want, framed as map_framed, ground};
 pub use map::marked::{Placing, Places};
+pub use map::going;
 pub use settings::Settings;
 
 /// What the window did since the last frame. Emptied by `Screens::frame`.
@@ -492,7 +493,7 @@ impl Screens {
 
     /// Whether anything is to be drawn: a menu, a loading screen, or what is play's own, none of it over the tunnel between two gates.
     fn anything(&self, here: &Here) -> bool {
-        let plays = self.dev.0 || (!here.hints.is_empty() && !here.hints_apart) || here.toast.is_some() || here.book.is_some() || here.aim || here.compass.is_some();
+        let plays = self.dev.0 || (!here.hints.is_empty() && !here.hints_apart) || here.toast.is_some() || here.book.is_some() || here.aim || here.compass.is_some() || going::speaks(&here.places);
         self.drawn.is_some() || here.loading.is_some() || (plays && !here.tunnel)
     }
 
@@ -624,7 +625,7 @@ impl Screens {
         // (Over a world being opened, and over the tunnel between two gates, none of play's: its compass, its aim, its hints.)
         let playing = here.loading.is_none() && !here.tunnel;
         if let (None, Some(c), true) = (self.drawn, &here.compass, playing) {
-            map::ground::compass(ui.painter(), screen, c, self.mapped.ground.picked);
+            map::ground::compass(ui.painter(), screen, c);
         }
         if self.drawn.is_none() && playing {
             match &here.book {
@@ -676,6 +677,9 @@ impl Screens {
         for (verb, k, does) in self.menu_hints(here).iter().map(|(k, d)| (help::Verb::Press, if self.padded.on && *k == "Esc" && !self.pick.taking() { "B" } else { *k }, *d)).chain(turns.iter().map(|(k, d)| (help::Verb::Press, k.as_str(), *d))).chain(game_hints).filter(|_| !here.hints_apart) {
             look::hinted(p, pos2(right, y), verb.word(), k, does, 1.0);
             y -= 2.0 * look::UNIT;
+        }
+        if self.shown.is_none() && playing && !here.hints_apart {
+            going::in_corner(p, pos2(right, y), &here.places);
         }
         // (While a menu is switched on or off, it is drawn each frame.)
         if self.drawn.is_some() {

@@ -36,6 +36,18 @@ const CUSHION: f64 = 0.46;
 
 pub static SPEC: Spec = Spec {
     name: "the Tel'tak",
+    // (The sheet the owner sent, 2026-12-29: tag `Tel'tak`, "teltak specifications".)
+    known: &[
+        ("Hyperdrive", "Goa'uld, between the stars"),
+        ("Power", "Naquadah generator"),
+        ("Shields", "Goa'uld shields"),
+        ("Sensors", "Goa'uld sensors"),
+        ("Hides by", "Cloaking device"),
+        ("Weapons", "None; staff cannons once added"),
+        ("Passengers", "25 at the most"),
+        ("Cargo", "35 t"),
+        ("Other", "Transport rings, escape pods, self-destruct"),
+    ],
     key: "teltak",
     hud: Hud::Tablet,
     sign: "THE TEL'TAK",

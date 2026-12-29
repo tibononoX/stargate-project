@@ -6,6 +6,7 @@ pub mod shown;
 mod teltak;
 
 use draw::layers::Layer;
+use sim::craft::Craft;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Model {
@@ -173,6 +174,13 @@ const THING: &[Seen] = &[
 
 impl Model {
     pub const ALL: [Model; 7] = [Model::Gate, Model::Dhd, Model::Jumper, Model::Teltak, Model::Man, Model::Woman, Model::Thing];
+    /// A ship's.
+    pub fn of(ship: Craft) -> Model {
+        match ship {
+            Craft::Jumper => Model::Jumper,
+            Craft::Teltak => Model::Teltak,
+        }
+    }
     pub fn name(self) -> &'static str {
         match self {
             Model::Gate => "The gate",

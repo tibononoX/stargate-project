@@ -184,4 +184,12 @@ fn heard() {
     views.want_models();
     views.shut(Shown::Models);
     assert!(!views.models_wanted && views.shown == Shown::World, "its tab shut: asked for no more");
+    // (The Spaceship editor's is the same view: kept while either's tab is open.)
+    views.want_models();
+    views.want_ship();
+    assert!(views.models_wanted && views.shown == Shown::Ship);
+    views.shut(Shown::Models);
+    assert!(views.models_wanted && views.shown == Shown::Ship, "the other tab shut: the ship is still asked for");
+    views.shut(Shown::Ship);
+    assert!(!views.models_wanted && views.shown == Shown::World, "both shut: no more");
 }

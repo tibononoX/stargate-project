@@ -248,7 +248,10 @@ impl Screen {
         let controls = self.controls.iter().map(|c| (2 * of(c) + usize::from(!c.clicks), Found::Control(c)));
         let words = self.words.iter().filter(|w| !w.aside).map(|w| (2 * near(&w.text) + 1, Found::Words(w)));
         let all: Vec<(usize, Found<'_>)> = controls.chain(words).filter(|(k, _)| *k < 18).collect();
-        let Some(best) = all.iter().map(|a| a.0).min() else { return Err(format!("nothing named \"{name}\" on the screen")) };
+        // (Words and a control that bear it whole, their capitals apart: the control.)
+        let pressed = |(k, f): &(usize, Found<'_>)| *k <= 2 && matches!(f, Found::Control(c) if c.clicks);
+        let all: Vec<_> = if all.iter().any(pressed) { all.into_iter().filter(pressed).collect() } else { all };
+        let Some(best) = all.iter().map(|a| a.0).min() else { return Err(format!("nothing named \"{name}\" on the screen{}", self.nearest(name))) };
         // (A control and the words drawn on it are one; of two controls one in the other, the inner: a tab, not the bar it is alone in.)
         let mut of: Vec<Found<'_>> = Vec::new();
         for (_, f) in all.into_iter().filter(|(k, _)| *k == best) {
@@ -260,6 +263,11 @@ impl Screen {
                 Some(_) => {}
             }
         }
+        // (One control among words of its name: it.)
+        let control = |f: &Found<'_>| matches!(f, Found::Control(c) if c.what != "label");
+        if nth.is_none() && of.len() > 1 && of.iter().filter(|f| control(f)).count() == 1 {
+            of.retain(control);
+        }
         // (The one in sight, where the others are not: a dropdown's line, not a box of its name further down.)
         let sighted: Vec<Found<'_>> = of.iter().copied().filter(|f| f.at().is_some()).collect();
         match (nth, &of[..], &sighted[..]) {
@@ -267,6 +275,27 @@ impl Screen {
             (None, [one], _) | (None, _, [one]) => Ok(*one),
             (None, all, _) => Err(format!("{0} named \"{name}\": {1}; say which, 1 to {0}", all.len(), all.iter().map(Found::told).collect::<Vec<_>>().join("; "))),
         }
+    }
+
+    /// The names there the most like one that is not there, to tell with it: by the pairs of letters they share.
+    fn nearest(&self, name: &str) -> String {
+        const LIKE: f64 = 0.35;
+        let pairs = |t: &str| {
+            let all: Vec<char> = t.to_lowercase().chars().collect();
+            all.windows(2).map(|w| [w[0], w[1]]).collect::<Vec<_>>()
+        };
+        let want = pairs(name);
+        let like = |t: &str| {
+            let of = pairs(t);
+            let both = want.iter().filter(|p| of.contains(p)).count();
+            2.0 * both as f64 / (want.len() + of.len()).max(1) as f64
+        };
+        let names = self.controls.iter().map(|c| &*c.name).chain(self.words.iter().filter(|w| !w.aside).map(|w| &*w.text));
+        let mut all: Vec<(f64, &str)> = names.map(|n| (like(n), n)).filter(|(k, _)| *k >= LIKE).collect();
+        all.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(b.1)));
+        all.dedup_by_key(|a| a.1);
+        let all: Vec<String> = all.iter().take(3).map(|(_, n)| format!("\"{n}\"")).collect();
+        if all.is_empty() { String::new() } else { format!("; the nearest: {}", all.join(", ")) }
     }
 
     /// The control of this number (`Found::id`), wherever it has been scrolled to since.
@@ -474,6 +503,11 @@ mod tests {
         assert_eq!(p.pressed, 10, "the one of its row");
         p.click("\u{203a}", Some(1));
         assert_eq!(p.pressed, 11, "the first of the two");
+        // (Words of a button's name, elsewhere: the button. A name not there: those like it.)
+        let elsewhere = Words { text: "page".into(), at: [900.0, 900.0, 30.0, 10.0], through: [0.0, 0.0, 2000.0, 2000.0], aside: false };
+        p.screen.words.push(elsewhere);
+        assert!(p.screen.named("page", None).is_ok_and(|f| matches!(f, Found::Control(_))));
+        assert!(p.screen.named("Its grasz", None).is_err_and(|e| e.contains("the nearest: \"Its grass\"")));
         p.click("DHD D", None);
         assert_eq!(p.pressed, 2011, "letter for letter: a DHD's keys are told apart by their case alone");
     }

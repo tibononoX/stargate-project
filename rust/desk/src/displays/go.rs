@@ -25,7 +25,7 @@ use crate::hud_painter::Words;
 use crate::hud_places::{Here, Places};
 use about::Known;
 pub use laid::{behind, details, go, on_the_land};
-pub use marks::{Mark, Marks};
+pub use marks::{Mark, Marks, Spotted};
 
 /// Where its first row is and how far each is under the last; so many shown; how wide it is.
 const TOP: f64 = 216.0;
@@ -67,6 +67,8 @@ pub enum Of {
     Mark(u64),
     Place(usize),
     Body(u32),
+    /// Where one goes that is no row of the list: a ship, a place set on the star map.
+    Spot,
     Option(usize),
 }
 /// A row of the list.
@@ -124,6 +126,8 @@ pub struct State {
     top: usize,
     top_at: f64,
     pub picked: Option<Of>,
+    /// Where that is, where no row of the list is it.
+    spot: Option<Spotted>,
     /// How long ago it was picked, and whether the list is to go for it, s.
     since: f64,
     shut: bool,
@@ -176,6 +180,7 @@ impl Default for State {
             top: 0,
             top_at: 0.0,
             picked: None,
+            spot: None,
             since: 9.0,
             shut: false,
             away: false,
@@ -293,6 +298,7 @@ impl State {
         } else {
             (self.picked, self.since, self.shut) = (Some(r.of), 0.0, true);
         }
+        self.asks.push(Marks::Go(self.picked));
     }
     /// Whether one may go to it: not to the world whose air one flies in.
     fn goes(&self, r: &Row) -> bool {
@@ -510,7 +516,7 @@ impl State {
         match self.picked? {
             Of::Gate => Some(Kind::Gate),
             Of::Mark(_) => Some(Kind::Mark),
-            Of::Place(_) => Some(Kind::Place),
+            Of::Place(_) | Of::Spot => Some(Kind::Place),
             Of::Body(id) => self.known.get(id as usize).map(|k| k.kind),
             Of::Option(_) => None,
         }
@@ -527,7 +533,7 @@ impl State {
             self.picked = None;
         }
         let within = match self.picked {
-            Some(Of::Mark(_)) => COME[0],
+            Some(Of::Mark(_) | Of::Spot) => COME[0],
             Some(Of::Place(_)) => COME[1],
             _ => return,
         };
@@ -540,6 +546,7 @@ impl State {
         self.away |= far > 2.0 * within;
         if self.away && far < within {
             (self.picked, self.came, self.since, self.away) = (None, Some(at), 0.0, false);
+            self.asks.push(Marks::Came);
         }
     }
     /// What is kept as the target, the gate too: which, where, its radius.
@@ -552,6 +559,7 @@ impl State {
     fn target(&self, n: &Near<'_>) -> Option<(V3, f64, Words)> {
         match self.picked? {
             Of::Gate | Of::Option(_) => None,
+            Of::Spot => self.spot.map(|s| (s.at, 0.0, s.name)),
             Of::Mark(k) => self.marks.iter().find(|m| m.id == k).map(|m| (m.at, 0.0, m.name)),
             Of::Place(k) => n.places.list.get(k).map(|q| (q.way.map(|v| v * (n.here.from.radius + q.high)), 0.0, words(q.what))),
             Of::Body(id) => {
@@ -683,7 +691,7 @@ pub(super) mod tests {
         });
         s.ends();
         assert_eq!((s.picked, s.marks.len(), s.rows.len(), s.marked_in_hand()), (None, 1, 3, Some(2)), "held: taken off, the next in hand");
-        assert_eq!(s.asks, [Marks::Off(1)]);
+        assert_eq!(s.asks, [Marks::Go(Some(Of::Mark(1))), Marks::Off(1)]);
         // (Another row taken in hand meanwhile: nothing is.)
         assert!(s.begins());
         s.on(-1);

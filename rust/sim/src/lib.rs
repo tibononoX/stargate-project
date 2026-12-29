@@ -44,3 +44,4 @@ pub mod trip;
 pub mod used;
 pub mod views;
 pub mod vortex;
+pub mod way;

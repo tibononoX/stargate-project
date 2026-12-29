@@ -5,8 +5,11 @@ use std::sync::Arc;
 
 use egui::{Align2, Color32, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuilder, Vec2, pos2, vec2};
 use sim::craft::{Craft, ShipId};
+use sim::places::{Place, System};
+use sim::way::{self, To};
 
-use super::marked::{self, Marked};
+use super::going;
+use super::marked::{self, Marked, Own};
 use super::sights::{self, Sight};
 use super::{Map, along, ground, latitude_longitude, metres};
 use crate::look::{self, AMBER, CYAN, SECOND, TEXT, UNIT, WHITE};
@@ -138,11 +141,10 @@ pub(super) struct Bright<'a> {
     pub off: Option<Vec2>,
     pub side: f32,
 }
-/// What a map says of them besides: those ringed (the gate, on the compass); what is said of one as it is pointed at; what their names keep clear of.
+/// What a map says of them besides: what is said of one as it is pointed at; what their names keep clear of.
 #[derive(Default)]
 pub(super) struct Said {
     pub clear: Vec<Rect>,
-    pub ringed: Option<What>,
     pub tip: Option<(What, String)>,
 }
 /// Those standing together in a row: each row's, and where each is drawn.
@@ -198,7 +200,7 @@ pub(super) fn brights(ui: &Ui, all: &[Bright], said: &Said, marked: &mut Marked)
                 What::Ship(id) => ship(p, *at, SIZE, id.craft, look::faded(WHITE, alpha)),
                 _ => ground::icon(p, *at, SIZE, false, alpha),
             }
-            let ring = if marked.stood.picked == Some(b.what) || said.ringed == Some(b.what) { Some(AMBER) } else { hit.hovered().then_some(CYAN) };
+            let ring = if [marked.stood.picked, marked.goes.0].contains(&Some(b.what)) { Some(AMBER) } else { hit.hovered().then_some(CYAN) };
             if let Some(c) = ring {
                 p.circle_stroke(*at, SIZE * 0.62, Stroke::new(1.8, c));
             }
@@ -315,11 +317,12 @@ pub(super) fn kinds(ui: &mut Ui, there: [bool; 4], stood: &mut Stood) {
 
 /// What is said of the one picked on its card: its name, and a row each for what is known of it.
 pub(super) struct About {
+    pub to: To,
     pub name: String,
     pub rows: Vec<(&'static str, String)>,
 }
-/// Of one of them: the world it is on, where on it, how far from one, m.
-pub(super) fn about(what: What, stands: &Stands, world: &str, at: Option<[f64; 2]>, far: Option<f64>) -> Option<About> {
+/// Of one of them: the world it is on, by name and as a place has it, where on it, how far from one, m.
+pub(super) fn about(what: What, stands: &Stands, (world, place): (&str, Place), at: Option<[f64; 2]>, far: Option<f64>) -> Option<About> {
     let mut rows = Vec::new();
     let name = match what {
         What::Gate => "The Stargate".to_string(),
@@ -343,10 +346,19 @@ pub(super) fn about(what: What, stands: &Stands, world: &str, at: Option<[f64; 2
     if let Some(far) = far {
         rows.push(("From you", metres(far)));
     }
-    Some(About { name, rows })
+    let what = match what {
+        What::Gate => way::What::Gate,
+        What::Ship(id) => way::What::Ship(id),
+        What::Sight(k) => way::What::Sight(stands.sights.get(k)?.kind as u8),
+    };
+    let place = match at {
+        Some([lat, lon]) => place.on(lat, lon, 0.0),
+        None => place,
+    };
+    Some(About { to: To::new(place, what, &name), name, rows })
 }
 /// Its card, from the top right corner of its place down.
-pub(super) fn card(ui: &mut Ui, top: Pos2, a: &About, marked: &mut Marked) {
+pub(super) fn card(ui: &mut Ui, top: Pos2, a: &About, (own, marked): (&mut Own, &mut Marked)) {
     let room = Rect::from_min_size(pos2(top.x - 20.0 * UNIT, top.y), vec2(20.0 * UNIT, 12.0 * UNIT));
     let behind = ui.painter().add(Shape::Noop);
     let mut shut = false;
@@ -362,12 +374,17 @@ pub(super) fn card(ui: &mut Ui, top: Pos2, a: &About, marked: &mut Marked) {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(egui::RichText::new(v).font(look::read(0.85)).color(TEXT)));
             });
         }
+        going::on_card(ui, own, a.to.clone());
     });
     let around = Rect::from_min_max(room.min, pos2(room.right(), held.response.rect.bottom() + UNIT));
     ui.painter().set(behind, Shape::Vec(look::framed(around, 1.0, look::glassed(ui))));
     if shut {
         marked.pick(None);
     }
+}
+/// A body as a place has it: by its system's gate's seed, and its name there.
+pub(super) fn body_of(seed: u32, body: &str) -> Place {
+    Place { body: Some(body.into()), ..Place::system(System::Gate(seed)) }
 }
 /// The same, of what stands on the world one is on, as the ground's map tells it.
 pub(super) fn about_here(what: What, m: &Map) -> Option<About> {
@@ -378,7 +395,7 @@ pub(super) fn about_here(what: What, m: &Map) -> Option<About> {
         What::Sight(k) => m.stands.sights.get(k).map(|s| s.at),
     };
     let far = c.here.zip(at).map(|(h, at)| along(h, at, c.radius * 1000.0));
-    about(what, &m.stands, &m.called, at, far)
+    about(what, &m.stands, (&m.called, body_of(m.seed, &m.body)), at, far)
 }
 
 #[cfg(test)]

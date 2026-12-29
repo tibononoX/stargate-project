@@ -31,6 +31,10 @@ pub fn goes_in(before: f64, b: &Body, (centre, opening): (f64, f64)) -> bool {
     let off = |p: V3| (p[0]).hypot(p[1] - centre);
     before > 0.0 && ends(b)[0] <= 0.0 && 0.5 * b.shape().size[0] < opening && off(first) < opening && off(hull) < opening
 }
+/// Whether a craft goes through a ring so wide open at all.
+pub fn fits(craft: crate::craft::Craft, opening: f64) -> bool {
+    0.5 * craft.shape().size[0] < opening
+}
 /// Whether all of it is through, for the wormhole to take it.
 pub fn is_through(b: &Body) -> bool {
     ends(b)[1] <= -PAST
