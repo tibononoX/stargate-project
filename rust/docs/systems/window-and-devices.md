@@ -18,6 +18,7 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 - `desk/src/fly.rs`
 - `desk/src/card.rs`
 - `desk/src/files.rs`
+- `desk/src/away.rs`
 - `desk/src/screened.rs`
 - `desk/src/hinted.rs`
 - `desk/src/whereabouts.rs`
@@ -54,6 +55,8 @@ Its main thread, where the window and all it draws run, has 8 MB of stack (`desk
 
 **Frames in step with the screen** (`in_step.rs`, 2026-12-25): a screen shows a frame at its refreshes alone, so a frame ready now just before one, now just after, is seen for one refresh, then for three, though each was made in as long. Windows tells at which refresh each was shown (`InStep::sent`; [the run's log](profiler.md) counts for how many each was seen). Where the player's limit is within 3 % of a whole number of refreshes, the frames are that many apart (59.5 a second for 60 on a screen of 119), begun so that they end halfway between two refreshes, moved there by 3 % of one at a time (`next`). Any other limit is kept as it was told; so it is where Windows does not say. Low and fast over the land at 60 on a screen of 119, 1,540 frames: seen for two refreshes 92.3 % of them, 97.2 % in step, those that were not but 18 in the two seconds the world opened in.
 
+**Away from the repository** (`away.rs`, 2026-12-29), as a player has it: built by `node tools/away.mjs`, without `watch`. Its sounds and the shader compiler lie beside it, what it keeps is in the player's own folder (`%LOCALAPPDATA%/Stargate Galaxy/player`); started with no word, it goes on where the player was, or from the gate after a run that ended badly; no console, no developer's panel, and what stops it is said in a small window.
+
 ## What is modular
 
 An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pressed`, said in `KEYS`, what it prints by `says` (`window/telling.rs`: a page's console, it has no terminal), a developer's one by `DEV`; what the screens ask, `Running::answered`; the binds read each beat, `controls.rs` ([a world flown over](a-world-flown-over.md)); a key the player sets: a slot of the [screens](screens.md). Another device: a file of its own here, as the pads (`pads.rs`) and the sound (`heard.rs`, [what is heard](what-is-heard.md); `--quiet` plays none).
@@ -63,6 +66,7 @@ An option: a field of `Told`, its line in `HELP`. A key: a line in `Running::pre
 - A run started again where one flew flies on by its throttle: `a_jumper_left_in_flight_flies_on`.
 - The key hints are few, and of the moment (`hinted.rs`; the owner, 2026-12-25: "declutter the hints at the bottom right and make them more contextual"): what the moment calls for stays (standing: the seat left, the engine; off in the air: the engine on; the ramp asking again: that alone); what works at any time (its mode, the displays, the view) is told for 8 s as one sits down, lifts off, changes view or brings a display out (`Fresh`), three at the most, four with a display out: `the_hints_are_few_and_of_the_moment`. They name the keys as they are bound, `the_hints_name_the_keys_as_they_are_bound`; a controller touched last (`Controls::by_pad`), its buttons, `on_a_controller_its_buttons_are_named`.
 - `--full` starts it full screen whatever its settings have, till that setting is changed: `full_screen_by_a_word_holds_till_its_setting_is_changed`.
+- Started by a double click it goes on where the player was: `started_by_a_double_click_it_goes_on_where_the_player_was`.
 - What is told and not known is refused: `what_is_not_known_is_refused`.
 - Where a run was is read back as it was written: `a_place_written_is_read_the_same`; no file, or one of another making, starts as told: `no_file_or_an_old_one_starts_as_told`.
 - A card lost on purpose is met: `a_lost_card_is_met`.

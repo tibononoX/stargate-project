@@ -34,8 +34,11 @@ pub fn newest(dir: &Path) -> Option<SystemTime> {
     std::fs::read_dir(dir).ok()?.flatten().filter_map(each).max()
 }
 
-/// rust/, wherever the program is started from.
+/// rust/, wherever the program is started from; the player's own folder, in the game as a player has it (`away.rs`), wherever that is.
 pub fn root() -> Result<PathBuf, String> {
+    if crate::away::AWAY {
+        return crate::away::own();
+    }
     let here = std::env::current_dir().map_err(|e| e.to_string())?;
     let built = std::env::current_exe().map_err(|e| e.to_string())?;
     let mut all = here.ancestors().chain(built.ancestors()).flat_map(|d| [d.to_path_buf(), d.join("rust")]);
@@ -60,10 +63,13 @@ pub fn elsewhere(folder: &Path) -> Vec<PathBuf> {
     of().unwrap_or_default()
 }
 
-/// DirectX's new shader compiler, of the Windows SDK: the newest there is.
+/// DirectX's new shader compiler: the one that came with the game, else the newest of the Windows SDK.
 pub fn dxc() -> Option<String> {
     if let Ok(path) = std::env::var("DXC") {
         return Some(path);
+    }
+    if let Some(ours) = crate::away::beside("compiler/dxcompiler.dll") {
+        return Some(ours.to_string_lossy().into_owned());
     }
     let kits = PathBuf::from(std::env::var("ProgramFiles(x86)").ok()?).join("Windows Kits/10/bin");
     let mut all: Vec<PathBuf> = std::fs::read_dir(kits).ok()?.flatten().map(|d| d.path().join("x64/dxcompiler.dll")).filter(|p| p.exists()).collect();
