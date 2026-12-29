@@ -206,6 +206,12 @@ fn weatherSum_(d: vec3f, land: f32) {
   }
 }
 
+// A field between 0 and 1, by finer steps the nearer it is to what it has most hours: `even_` tells it by few, and most hours in one of them, or the wettest all in the last, have
+// less than their share.
+fn spread_(f: f32, most: f32, fine: f32) -> f32 {
+  let off: f32 = log_(1.0 + fine * abs(f - most)) / log_(1.0 + 3.0 * fine);
+  return clamp(0.5 + select(-0.5, 0.5, f > most) * off, 0.0, 1.0);
+}
 // Each layer's field there, 0 to 1: what the systems bring, how the air presses between them (under a high it sinks and clears), and less of the noise than of either.
 fn weatherFields(d: vec3f, land: f32) -> vec4f {
   weatherSum_(d, land);
@@ -215,8 +221,7 @@ fn weatherFields(d: vec3f, land: f32) -> vec4f {
     2.2 * sky_.middle - 0.019 * press + 0.14 * vast_ + 0.16 * broad_ + 0.12 * fine_,
     1.25 * sky_.high + 0.3 * sky_.middle + 0.35 * sky_.tower - 0.015 * press + 0.3 * vast_ + 0.3 * broad_ + 0.1 * fine_,
     1.2 * sky_.tower + 0.15 * sky_.rain - 0.012 * press + 0.8 * vast_ + 0.65 * broad_ + 0.35 * fine_);
-  let from_: vec4f = 2.4 * (f - 0.12);
-  return 0.5 + 0.5 * from_ / (1.0 + abs(from_));
+  return vec4f(spread_(f.x, 0.02, 30.0), spread_(f.y, 0.01, 50.0), spread_(f.z, 0.02, 30.0), spread_(f.w, 0.03, 10.0));
 }
 // How often a field lies under its value there: as often at any share as at any other, wherever on the world.
 fn even_(field: f32, layer: i32) -> f32 {

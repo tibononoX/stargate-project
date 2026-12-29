@@ -98,7 +98,9 @@ impl Under {
                 let d = way(face, mid(i, side), mid(j, side));
                 let shape = WIDE.map(|w| stands(&self.shapes, core::array::from_fn(|c| d[c] * self.km / w + self.begins[c])));
                 let shape = 0.5 + 0.5 * (0.8 * (0.5 * (shape[0] + shape[1]) - 0.5) / (0.2887 * 0.707)).tanh();
-                much = ((shape - 1.0 + 1.08 * much) / 0.3).clamp(0.0, 1.0);
+                // (As `clouded.wgsl` has them from as far: the shapes fray a sheet, and it is thinner where there is less of it.)
+                let cut = ((0.5 + 0.4 * (shape - 0.5) - 1.0 + 1.08 * much) / 0.6 + 0.5).clamp(0.0, 1.0);
+                much = 0.7 * cut + 0.3 * much;
             }
             let (much, bright) = (f64::from(much), f64::from(bright));
             for c in &mut px[..3] {

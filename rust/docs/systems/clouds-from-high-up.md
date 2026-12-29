@@ -26,13 +26,18 @@ In, each frame: the moment, the eye's way on its world's map and its height; the
 
 **How much of a place they cover is the map's word; where in it they lie, the shapes'** (`clouded.wgsl`): a block of four noises, each evened (`shapes.rs`), so that one cut at a cover leaves that cover. Four sizes: masses (610 km), groups (227), heaps (83), edges (11). **The map is read over some 60 km** (its own patches end within a point of it: cut out of those, the clouds were plates with rims), and a cloud is thin at its edge and thicker inwards (`Cloud_.deep`), its light with it. As a pixel grows too wide for the shapes, the plain cover takes their place. Low clouds lie in cells, middle ones in sheets, towers in heaps; the high ones' streaks are a mean of five places down the wind.
 
+**Combed by their wind** (the owner, 2026-12-29, with a video of a year of the Earth's clouds: `earth-clouds-a-year`, tags Clouds, Space): the map tells the wind that turns round each low (picture 4), and the sheets' shapes are averaged over seven
+short steps along it (`combed_along_`), those at the ends lighter; steps as long as what they average leave ribs. Fibres of two widths, 133 km near and 590 far, one giving way to the other as a pixel grows from 1.5 to 7 km (`far_`): a width that grew with the
+pixel bent them into rings round the eye, like the grain of wood. **From as far, a sheet is thinner where there is less of it**, not the same sheet in more pieces: the shapes are pressed to their middle (`calm`) and some of the plain cover laid in (`veil`), so little
+cover there is a faint veil and much of it whole. Fair weather's heaps are a haze there, towers a few round heads.
+
 **Between the map's two hours** each is carried along its wind aloft to now, the two laid over each other by how near they are.
 
 **Their light** is the land's own (`starLitAt`, at their height), so their tops are lit past the day's edge. How much they send back goes by how thick they are and how high the sun is, and **what they do not send back goes through** (`letThrough_`), down to the land and up again: a thin cloud greys no ice under it; heaps have a bright side and a dim one, by how their tops rise towards the sun.
 
 **Worlds beside this one** have the same pass in their own scenes (`Ahead::clouded`). As the ship goes over to one, its clouds are the frame's at once, and those of the world left go with its map to the scene that draws it beside (`clouds_from`): none made again.
 
-**Worlds that are balls in the sky** (and in the star map) have theirs laid into the picture of their ground, on a job's thread (`clouded_balls.rs`): the ground's faces read back once, their weather asked at 128 points a face, the 512 a face of a big ball cut by the shapes. Again each hour of their weather, a minute of ours. The sky's program knows nothing of it.
+**Worlds that are balls in the sky** (and in the star map) have theirs laid into the picture of their ground, on a job's thread (`clouded_balls.rs`): the ground's faces read back once, their weather asked at 128 points a face, the 512 a face of a big ball cut by the shapes as they are from afar, not combed. Again each hour of their weather, a minute of ours. The sky's program knows nothing of it.
 
 **Its making**: the shapes, in 16 parts, then a world's weather, on threads; the map's six faces, one a frame. They come in over 1.5 s once the map is whole. A driven copy's `wait settled` waits for them. Off, or on a world without air: the map and the shapes leave the card.
 
@@ -43,7 +48,7 @@ A kind of cloud is a share in `Cloud_.covers`, a top in `Block.tops`, a thicknes
 ## What must hold
 
 - With the switch off nothing runs and nothing is kept on the card (`When::Clouded`, `clouds_gone`), `they_come_with_the_switch_and_go_with_it`.
-- A cover cut out of the shapes covers what it says, `a_cover_cut_out_of_it_covers_what_it_says`; no seam where the block is laid again, `it_goes_on_past_its_sides`.
+- Nearer than a pixel of 1.5 km, a cover cut out of the shapes covers what it says, `a_cover_cut_out_of_it_covers_what_it_says`; no seam where the block is laid again, `it_goes_on_past_its_sides`.
 
 ## Why so
 

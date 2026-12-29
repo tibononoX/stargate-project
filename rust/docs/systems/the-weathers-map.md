@@ -27,7 +27,7 @@ In: a `Placed`, its `Made` weather, the hours since the epoch, the way to the ey
 | 1 | middle cover, how heaped; high cover, how streaked |
 | 2 | towers, their anvils, how hard it rains (the root of mm/h / 100), what falls (0 rain, 1/3 snow) |
 | 3 | the wind aloft, east and north (km/h, 0.5 + v / 320); at the ground, east and north (0.5 + 2v / 320) |
-| 4 | -, -, warmth at the ground ((°C + 80) / 160), - |
+| 4 | the wind that combs the clouds: the drift and the turn round each low, east and north (m/s, 0.5 + v / 100); warmth at the ground ((°C + 80) / 160); - |
 | 5 | in 16 bits: how thick its low and middle column is, its high one |
 
 ## How it is built
