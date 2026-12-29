@@ -22,7 +22,6 @@ The puddle jumper as Play in 3D draws it (today's `tuner/ships/*`): its model at
 - `forms/src/jumper/engine.rs`
 - `forms/src/jumper/hull.rs`
 - `forms/src/jumper/hull/belly.rs`
-- `forms/src/jumper/hull/daylight.rs`
 - `forms/src/jumper/hull/drawn.rs`
 - `forms/src/jumper/hull/face.rs`
 - `forms/src/jumper/hull/measures.rs`

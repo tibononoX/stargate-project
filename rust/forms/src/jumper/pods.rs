@@ -71,8 +71,8 @@ fn panel(mesh: &Mesh, s: &Shape, flank: &[Round]) {
     let floor = tilted(&surf, slant([4.731, 1.951, -0.05], [3.056, 1.951, -0.05], [2.13, 2.3, -0.03]));
     standing(mesh, &surf, &up, &UPPER, hull, &[]);
     standing(mesh, &surf, &low, &LOWER, hull, &[]);
-    cut_in(mesh, &surf, &floor, &RECESS, hull, 0.3, &[SLOT.to_vec()], true);
-    cut_in(mesh, &floor, &tilted(&surf, slant([4.723, 1.959, -0.092], [4.723, 2.034, -0.088], [3.075, 1.959, -0.052])), &SLOT, hull, 0.12, &[], false);
+    cut_in(mesh, &surf, &floor, &RECESS, hull, &[SLOT.to_vec()], true);
+    cut_in(mesh, &floor, &tilted(&surf, slant([4.723, 1.959, -0.092], [4.723, 2.034, -0.088], [3.075, 1.959, -0.052])), &SLOT, mul(hull, 0.3), &[], false);
     inside::dressed(mesh, &surf);
     closing::closing(mesh, s, flank);
 }

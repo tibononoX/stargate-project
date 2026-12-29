@@ -83,6 +83,13 @@ fn its_two_sides_are_one_told_once() {
         let [a, b] = [read(&ROOM, &whole, [x, 0.5, 0.3], UP)[0], read(&half, &told, [x, 0.5, 0.3], UP)[0]];
         assert!((a - b).abs() < 0.02, "at {x}: {a} and {b}");
     }
+    // (Told from half a metre out alone, as the jumper's sides are: the same there.)
+    let out = Field { at: [half.cell * 6.0, 0.0, -2.0], size: [19, 40, 50], ..half };
+    let sides = of(&out, &all);
+    for x in [-1.6, -0.9, 0.7, 1.1] {
+        let [a, b] = [read(&half, &told, [x, 0.5, 0.3], UP)[0], read(&out, &sides, [x, 0.5, 0.3], UP)[0]];
+        assert!((a - b).abs() < 0.004, "told from {:.2} out, at {x}: {a} and {b}", out.at[0]);
+    }
 }
 
 /// How far what stands in a field goes, each way.
@@ -196,4 +203,45 @@ fn spans() {
             println!("   {:?}", (0..f.size[1]).step_by(5).map(|y| (format!("{:.1}", f.at[1] + y as f64 * f.cell), apart(y))).collect::<Vec<_>>());
         }
     }
+}
+
+#[test]
+#[ignore = "a print, to size the jumper's grids by"]
+fn jumpers() {
+    use forms::jumper::nooks as its;
+    use forms::jumper::{hull::make_jumper, shape::SHAPE};
+    let all = its::stands();
+    let mut fields = Vec::new();
+    for (k, (f, stands)) in its::FIELDS.iter().zip(&all).enumerate() {
+        println!("{k}: {} triangles, {:.2?}", stands.len(), span(stands));
+        println!("   its grid from {:.2?} to {:.2?}", f.at, [0, 1, 2].map(|i| f.at[i] + f.cell * f.size[i] as f64));
+        fields.push(open_by(f, stands.iter().copied()));
+    }
+    // (What its paint has of the day where that was worked out or set, against how open the grid has it there, by the hull's materials.)
+    let j = make_jumper(&SHAPE, 0);
+    let base = |m: f32| forms::jumper::mesh::mat::colour(f64::from(m))[0] as f32;
+    for (name, of, field) in [("shut", &j.outside, 0usize), ("open", &j.outside, 1)] {
+        let mut by: std::collections::BTreeMap<(i32, i32, i32), Vec<(f64, f64)>> = Default::default();
+        for c in j_corners(of) {
+            if !(c.m == 0.0 || c.m == 15.0 || c.m == 8.0) || c.p[0] < 0.0 || (field == 1 && (c.p[0] < 0.95 || c.p[2] > 2.0)) {
+                continue;
+            }
+            let open = read(&its::FIELDS[field], &fields[field], c.p, c.n)[0];
+            by.entry((c.m as i32, (c.p[2] * 1.0).round() as i32, (4.0 * f64::from(c.col / base(c.m))).round() as i32)).or_default().push((f64::from(c.col / base(c.m)), open));
+        }
+        println!("{name}: material, metres along, in its paint -> how open");
+        for (k, v) in by.iter().filter(|(_, v)| v.len() > 60) {
+            let n = v.len() as f64;
+            println!("  {:?}: {} corners, {:.2} -> {:.2}", (k.0, k.1), v.len(), v.iter().map(|a| a.0).sum::<f64>() / n, v.iter().map(|a| a.1).sum::<f64>() / n);
+        }
+    }
+}
+struct Of {
+    p: V3,
+    n: V3,
+    col: f32,
+    m: f32,
+}
+fn j_corners(data: &[f32]) -> impl Iterator<Item = Of> + '_ {
+    data.chunks_exact(16).map(|c| Of { p: [0, 1, 2].map(|k| f64::from(c[k])), n: [3, 4, 5].map(|k| f64::from(c[k])), col: c[6], m: c[13] })
 }

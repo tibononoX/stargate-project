@@ -112,7 +112,7 @@ fn plate(mesh: &Mesh, hull: &Hull, surf: &Surface, strips: &[Strip], poly: &[P2]
     }
     for (ring, into) in std::iter::once((poly, false)).chain(pl.holes.iter().map(|h| (&h[..], true))) {
         if !pl.seam {
-            mesh.worn(surf, ring, hi, col, Worn { light: None, hole: into, cut: Some(&cut), keep: Some(&|i| !shared(hull, ring, i, hi)) });
+            mesh.worn(surf, ring, hi, col, Worn { hole: into, cut: Some(&cut), keep: Some(&|i| !shared(hull, ring, i, hi)) });
         }
         walls(mesh, surf, strips, ring, into, (lo, hi), col);
     }
@@ -131,7 +131,7 @@ pub fn sides(solid: &Mesh, hull: &Hull, flank: &[Round]) {
             plate(solid, hull, &surf, &strips, &poly, (-SIDE_DEEP, pl.level), col, pl);
         }
         let on = tilted(&surf, |_, _| SHOULDER);
-        cut_in(solid, &on, &tilted(&surf, |_, _| AFT_RECESS_DEEP), &AFT_RECESS, mul(col, 0.8), 0.3, &[], false);
+        cut_in(solid, &on, &tilted(&surf, |_, _| AFT_RECESS_DEEP), &AFT_RECESS, mul(col, 0.8), &[], false);
         standing(solid, &on, &tilted(&surf, |_, _| SHOULDER + STAND), &AFT_FLAG, mul(col, 0.88), &[]);
         standing(solid, &surf, &tilted(&surf, |_, _| STAND), &face_kept(), col, &[]);
     }

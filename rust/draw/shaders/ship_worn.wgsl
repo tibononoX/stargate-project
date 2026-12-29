@@ -1,4 +1,4 @@
-//! uses: made/flora, metal, noised, ship, wear
+//! uses: jumper_lit, made/flora, metal, noised, ship, wear
 
 // What a ship bears of the places it stood in (the owner, 2026-12-29: "sand worn ships, icy ones iced ships, jungle one with moss marks"): a green film, moss, dust or sand, rime, snow, on the
 // outside of its hull alone; told by desk/src/ships_worn.rs. It lies as the ship stood, in the ship's own frame: banked, its snow stays where it fell.

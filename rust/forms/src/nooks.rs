@@ -10,7 +10,7 @@ use base::sums::length;
 pub type Tri = [V3; 3];
 
 /// A grid of places: its least corner, how far apart they are, m, how many each way, and how many more over those it is worked out with, for what stands there; from how far off a thing counts for a third
-/// of what it does by it, m; whether what is on the one side of the ship's middle is on the other too (its places are told for x from 0 up alone, `size` with it); whether its least height is the ground, that
+/// of what it does by it, m; whether what is on the one side of the ship's middle is on the other too (its places are told for x from `at` up alone, `size` with it, that a whole number of cells from the middle); whether its least height is the ground, that
 /// is itself as dark as little light gets to it. Where it is in the picture it shares: the first of its slices across, the first of its rows up.
 #[derive(Clone, Copy, Debug)]
 pub struct Field {
@@ -49,7 +49,10 @@ impl Grid {
         if !f.mirrored {
             return Grid { at: f.at, cell: f.cell, n: [x, y, z], from: 0 };
         }
-        Grid { at: [-(x as f64) * f.cell, f.at[1], f.at[2]], cell: f.cell, n: [2 * x, y, z], from: x }
+        // (All of it from the one side to the other, what is told of it beginning so many places from the middle.)
+        let inner = (f.at[0] / f.cell).round() as usize;
+        let half = inner + x;
+        Grid { at: [-(half as f64) * f.cell, f.at[1], f.at[2]], cell: f.cell, n: [2 * half, y, z], from: half + inner }
     }
     fn many(&self) -> usize {
         self.n.iter().product()
@@ -371,6 +374,7 @@ pub fn open_by(f: &Field, triangles: impl Iterator<Item = Tri>) -> Open {
     let mut seen = Hidden { sums: std::array::from_fn(|_| vec![0f32; many]), whole: [0.0; 7] };
     looked(f, &g, &stands, None, &mut seen);
     if f.grounded {
+        debug_assert!(!f.mirrored || f.at[0] == 0.0, "the ground is told from the middle");
         // (What of the light over it the ground gets, at the lowest places: that much it sends back up.)
         let ([nx, _, nz], [kx, ky, _]) = (g.n, f.size);
         let dark = |x: usize, z: usize| {

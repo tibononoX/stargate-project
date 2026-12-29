@@ -182,34 +182,15 @@ pub fn standing(mesh: &Mesh, on: &Surface, face: &Surface, poly: &[P2], col: V3,
         }
     }
 }
-/// How far apart the day's light on such a floor is worked out, m.
-const FLOOR_CELL: f64 = 0.07;
-/// A face cut in a surface: its floor (holes cut in it), hammered, the less of the day on it the nearer it is to a wall that stands over it
-/// (`dark`: how much is left of it there); its walls; the edge it is cut in rubbed (`rub`).
-#[allow(clippy::too_many_arguments)]
-pub fn cut_in(mesh: &Mesh, from: &Surface, floor: &Surface, poly: &[P2], col: V3, dark: f64, holes: &[Vec<P2>], rub: bool) {
+/// A face cut in a surface: its floor (holes cut in it), hammered; its walls; the edge it is cut in rubbed (`rub`). (Darker by its walls: `nooks`.)
+pub fn cut_in(mesh: &Mesh, from: &Surface, floor: &Surface, poly: &[P2], col: V3, holes: &[Vec<P2>], rub: bool) {
     if mesh.level == 3 {
         return;
     }
-    let ways = ways_of(poly, true);
-    let over: Vec<[P2; 2]> = (0..poly.len())
-        .map(|i| [poly[i], poly[(i + 1) % poly.len()]])
-        .enumerate()
-        .filter(|(i, edge)| !faces(ways[*i]) && ways[*i][1] < 0.5 && edge.iter().any(|p| apart(floor, from, *p) > 6.0 * PART))
-        .map(|(_, edge)| edge)
-        .collect();
-    let light = |u: f64, r: f64| {
-        let near = over.iter().fold(1.0, |m, [a, b]| {
-            let (du, dr) = (b[0] - a[0], b[1] - a[1]);
-            let t = most([0.0, least([1.0, ((u - a[0]) * du + (r - a[1]) * dr) / (du * du + dr * dr)])]);
-            least([m, length([u - a[0] - du * t, r - a[1] - dr * t])])
-        });
-        dark + (0.95 - dark) * least([1.0, near / 0.14])
-    };
-    mesh.shaded(floor, &with_holes(poly, holes), 0.0, col, mat::ROUGH, &light, FLOOR_CELL);
+    mesh.laid(floor, &with_holes(poly, holes), 0.0, col, mat::ROUGH, false, None);
     if rub {
         mesh.worn(from, poly, 0.0, col, Worn { hole: true, keep: Some(&|i| parted(floor, from, poly, i)), ..Worn::default() });
     }
-    // (Their foot a hair under the floor, which is cut in squares, not where the surface bends.)
+    // (Their foot a hair under the floor.)
     walls(mesh, &tilted(floor, |_, _| -0.002), from, poly, col, true);
 }

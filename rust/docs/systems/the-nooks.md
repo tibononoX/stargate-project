@@ -50,7 +50,7 @@ A picture laid over the hull's surfaces, as most games bake it, wants each trian
 
 ## Cost
 
-On the card: one picture of 262 by 120 by 372 places, 46 MB, whatever the number of ships of that kind; two reads of it a pixel of the ship, four where it stands landed or its gear moves. To work out: 96 ways through three grids of one to two and a half million places, once a kind of ship, by a job, before the ship is first drawn. How long that takes is not timed yet: `spans` in `forms/tests/nooks.rs` prints it, in a turn of its own (`--timing`).
+On the card: one picture of 262 by 120 by 372 places, 46 MB, whatever the number of ships of that kind; two reads of it a pixel of the ship, four where it stands landed or its gear moves. To work out: 96 ways through three grids of one to two and a half million places, once a kind of ship, by a job, before the ship is first drawn. The Tel'tak's three took 1.4, 1.2 and 1.4 s, 4 s of one thread, timed alone on 2026-12-29 (`spans` in `forms/tests/nooks.rs` prints it, in a turn of its own, `--timing`).
 
 ## State
 

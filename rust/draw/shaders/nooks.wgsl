@@ -34,3 +34,7 @@ fn nookHue_(open: f32, c: vec3f) -> vec3f {
   let d: vec3f = 2.7552 * c + 0.6903;
   return max(vec3f(open), ((open * a + b) * open + d) * open);
 }
+// How much less of the star's or of a lamp's out there, then of a room's lamps', comes to a place little of the light all round gets to, by how open that is: a ship's sheets' edges and its bays throw no
+// shade of their own on it, but these.
+const NOOK_STAR_: f32 = 0.5;
+const NOOK_LAMPS_: f32 = 0.35;
