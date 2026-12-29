@@ -19,104 +19,129 @@ struct Wears_ {
   slope: vec3f,
 }
 
-// The noise it all lies by, 0 to 1 about 0.5, in six sizes: a metre, a hand and a half, a hand, four centimetres, one, some three millimetres, each its own way;
-// each its mean where a pixel is too wide for it. `lies`: them all; `slope`: how the three finest slope.
+// The noise it all lies by.
+// (The owner, 2026-12-29: "moss is too even spread, we shouldn't see patterns", first of the ships, then "the case for the gate and DHD too": seven sizes of one noise, each pushed out of its place by
+// how the one before slopes, and rough here where it is smooth there, so that no size of blot comes back over and over; and each thing lies where it would, much of the metal left with little.)
 struct WearGrains_ {
+  // The noise at 3 m, 1 m, 35 cm, 10 cm; at 3 cm, 1 cm, 3 mm: each 0 to 1 about a half.
+  big: vec4f,
+  small: vec3f,
+  // All of it, about nought; how its four finest slope.
   lies: f32,
-  bits: f32,
-  grain: f32,
-  grit: f32,
   slope: vec3f,
-  // How much readier than a gate's stone it is for dust.
-  drifts: f32,
+  // What ran down its walls, 0 to 1.
+  runs: f32,
 }
-fn wearGrains_(at: vec3f, px: f32) -> WearGrains_ {
+fn wearSpread_(w: vec4f) -> vec4f {
+  return clamp(0.5 + 1.8 * (w - 0.5), vec4f(0.0), vec4f(1.0));
+}
+// `runs_`: whether water runs down it, in a frame that stands upright.
+fn wearGrains_(at: vec3f, px: f32, runs_: bool) -> WearGrains_ {
   let mean_: vec4f = vec4f(0.0, 0.0, 0.0, 0.5);
-  let p1: vec3f = noiseTurned_(at);
+  let p0: vec3f = noiseTurned_(at);
+  let p1: vec3f = noiseTurned_(p0);
   let p2: vec3f = noiseTurned_(p1);
   let p3: vec3f = noiseTurned_(p2);
-  let p4: vec3f = noiseTurned_(p3);
-  let p5: vec3f = noiseTurned_(p4);
-  let broad: f32 = 0.45 * roundNoise_(p1 * 1.1).w + 0.55 * roundNoise_(p2 * 3.1 + 9.0).w;
-  let hand: f32 = mix(roundNoise_(p3 * 8.7 + 4.0).w, 0.5, smoothstep(0.03, 0.09, px));
-  var bits: vec4f = mean_;
-  if (px < 0.026) {
-    bits = mix(roundNoise_(p4 * 27.0), mean_, smoothstep(0.01, 0.026, px));
+  let a: vec4f = roundNoise_(p0 * 0.31);
+  let b: vec4f = roundNoise_(p1 * 0.93 + 0.7 * a.xyz);
+  let c: vec4f = roundNoise_(p2 * 2.9 + 0.65 * b.xyz);
+  var d: vec4f = mean_;
+  var e: vec4f = mean_;
+  var f: vec4f = mean_;
+  var g: vec4f = mean_;
+  if (px < 0.07) {
+    d = mix(roundNoise_(p3 * 9.7 + 0.65 * c.xyz), mean_, smoothstep(0.03, 0.07, px));
   }
-  var grain: vec4f = mean_;
-  if (px < 0.008) {
-    grain = mix(roundNoise_(p5 * 88.0), mean_, smoothstep(0.003, 0.008, px));
-  }
-  var grit: vec4f = mean_;
-  if (px < 0.0026) {
-    let p6: vec3f = noiseTurned_(p5);
-    grit = roundNoise_(p6 * 310.0);
-    if (px < 0.0009) {
-      grit = mix(grit, 0.45 * grit + 0.55 * roundNoise_(p6.yzx * 870.0 + 5.0).zxyw, smoothstep(0.0009, 0.0004, px));
+  if (px < 0.022) {
+    let p4: vec3f = noiseTurned_(p3);
+    e = mix(roundNoise_(p4 * 31.0 + 0.6 * d.xyz), mean_, smoothstep(0.009, 0.022, px));
+    if (px < 0.007) {
+      let p5: vec3f = noiseTurned_(p4);
+      f = mix(roundNoise_(p5 * 104.0 + 0.55 * e.xyz), mean_, smoothstep(0.003, 0.007, px));
+      if (px < 0.0024) {
+        let p6: vec3f = noiseTurned_(p5);
+        g = roundNoise_(p6 * 340.0 + 0.5 * f.xyz);
+        if (px < 0.0009) {
+          g = mix(g, 0.45 * g + 0.55 * roundNoise_(p6.yzx * 930.0 + 5.0).zxyw, smoothstep(0.0009, 0.0004, px));
+        }
+        g = mix(g, mean_, smoothstep(0.0009, 0.0024, px));
+      }
     }
-    grit = mix(grit, mean_, smoothstep(0.0009, 0.0026, px));
   }
-  let lies: f32 = 0.5 + 1.75 * (0.36 * broad + 0.24 * hand + 0.2 * bits.w + 0.13 * grain.w + 0.07 * grit.w - 0.5);
+  let big: vec4f = wearSpread_(vec4f(a.w, b.w, c.w, d.w));
+  let small: vec3f = wearSpread_(vec4f(e.w, f.w, g.w, 0.5)).xyz;
+  let lies: f32 = 0.36 * (big.x - 0.5) + 0.32 * (big.y - 0.5) + (0.35 + 1.4 * big.y) * (0.2 * (big.z - 0.5) + 0.14 * (big.w - 0.5))
+    + (0.3 + 1.5 * big.z) * (0.11 * (small.x - 0.5) + 0.07 * (small.y - 0.5) + 0.03 * (small.z - 0.5));
   // (Each slope back the way its noise was turned.)
-  let slope: vec3f = noiseBack_(noiseBack_(noiseBack_(noiseBack_(0.4 * bits.xyz + noiseBack_(0.35 * grain.xyz + noiseBack_(0.25 * grit.xyz))))));
-  // (Each spread over its range, or a grain is hardly another tone than the next.)
-  let told: vec3f = clamp(0.5 + 1.7 * (vec3f(bits.w, grain.w, grit.w) - 0.5), vec3f(0.0), vec3f(1.0));
-  return WearGrains_(lies, told.x, told.y, told.z, slope, 0.0);
+  let slope: vec3f = noiseBack_(noiseBack_(noiseBack_(noiseBack_(0.3 * d.xyz + noiseBack_(0.4 * e.xyz + noiseBack_(0.3 * f.xyz + noiseBack_(0.2 * g.xyz)))))));
+  // (Water runs down it here and there alone, a wide run and thin ones in it, wavering as the hull leads it.)
+  var runs: f32 = 0.0;
+  if (runs_) {
+    let q: vec3f = at + 0.06 * c.xyz;
+    let wide: f32 = roundNoise_(vec3f(3.7 * q.x + 1.3 * q.z, 0.29 * q.y, 3.7 * q.z - 1.3 * q.x)).w;
+    let thin: f32 = mix(roundNoise_(vec3f(13.1 * q.x - 4.3 * q.z, 0.71 * q.y + 3.0, 13.1 * q.z + 4.3 * q.x)).w, 0.5, smoothstep(0.02, 0.05, px));
+    runs = smoothstep(0.47, 0.72, wide) * smoothstep(0.42, 0.72, 0.55 * big.y + 0.45 * big.z) * clamp(0.5 + 2.6 * (thin - 0.5), 0.0, 1.0);
+  }
+  return WearGrains_(big, small, lies, slope, runs);
 }
+// What a place of the metal is to what lies on it: how far it faces the sky, and the side of it they come on, each -1 to 1; how shut in it is; how low; how much of it all it takes, 1 bare metal, less
+// what is to be read; how sharp an edge is there: its own grains wide, a pixel from afar.
+struct WearAt_ {
+  up: f32,
+  side: f32,
+  hollow: f32,
+  low: f32,
+  takes: f32,
+  soft: f32,
+}
+fn wearSoft_(px: f32) -> f32 { return 0.035 + min(4.0 * px, 0.14); }
+// The side they come on: each gate's and each ship's own.
+fn wearSide_(own: f32) -> vec3f { return vec3f(cos(2.4 * own), 0.0, sin(2.4 * own)); }
 
-// `g`: that noise there; `up`: how far it faces the sky; `hollow`: how shut in it is; `over`: how high over its ground, m; `plant`: how much of its plant is there;
-// `takes`: how much of it all it takes, 1 bare metal, less what is to be read; `px`: how wide a pixel is there, m.
-fn wearsBy_(l: Lies_, g: WearGrains_, c: vec3f, up: f32, hollow: f32, over: f32, plant: f32, takes: f32, px: f32) -> Wears_ {
+// A green film and moss on it. `keeps`: how ready a place is for them; `green`: how much of the film there is there.
+fn wearGreen_(was: Wears_, l: Lies_, g: WearGrains_, p: WearAt_, keeps: f32, green: f32) -> Wears_ {
   let grey: vec3f = vec3f(0.3, 0.55, 0.15);
-  let low: f32 = 1.0 - smoothstep(0.3, 4.5, over);
-  let faces: f32 = smoothstep(0.15, 0.85, up);
-  // (How sharp an edge is: its own grains wide, a pixel from afar.)
-  let soft: f32 = 0.045 + min(4.0 * px, 0.14);
-  var d: vec3f = c;
-  var whole: f32 = 0.0;
-  var slope: vec3f = vec3f(0.0);
-  // Green: a thin film that keeps the metal's own light and dark, thicker in what is shut in and where its plant is, broken as a film dries, down to its specks.
-  let green: f32 = max(plant, l.film.w * (0.35 + 0.65 * low));
-  if (green > 0.0) {
-    let there: f32 = 0.6 * green + 0.3 * hollow * min(1.0, 2.0 * green) + 0.75 * g.lies;
-    let film: f32 = (0.45 * smoothstep(0.5, 1.1, there) + 0.55 * smoothstep(0.78 - 2.0 * soft, 0.78 + 2.0 * soft, there)) * min(1.0, 3.0 * green);
-    let light: f32 = dot(d, grey) / max(dot(l.film.xyz, grey), 0.02);
-    d = mix(d, l.film.xyz * mix(light * 0.92, 0.9, 0.35) * (0.76 + 0.3 * g.grain + 0.18 * g.grit), 0.68 * film * takes);
-    // Moss: its cushions, on what it can hold to, small and many where there is some, one over the other where there is much: dark between them, paler on their
-    // tops, rough with their shoots.
-    let holds: f32 = 0.42 * hollow + 0.2 * max(up, 0.0) + 0.08 * low + 0.42 * green;
-    let lies: f32 = holds + 0.5 * g.lies + 0.1 * (g.bits - 0.5) - 0.27;
-    let moss: f32 = l.moss.w * smoothstep(0.5 - soft, 0.5 + soft, lies) * takes;
-    let tall: f32 = clamp(0.5 * smoothstep(0.5, 0.75, lies) + 0.9 * (g.bits - 0.5) + 0.6 * (g.grain - 0.5) + 0.25, 0.0, 1.0);
-    d = mix(d, l.moss.xyz * (0.6 + 0.75 * tall + 0.5 * (g.grit - 0.5)), 0.95 * moss);
-    slope += 0.42 * moss * g.slope;
-    whole = max(0.55 * film * takes, moss);
-  }
-  // Dust, sand: a veil of it, never an edge: deep in what holds it, less on what faces the sky, thin on a wall, in drifts at every size, the wind and the hands
-  // having kept some of it bare; what it lies on seen through it but where it is deep. Its own grain is faint: powder.
-  if (l.dust.w > 0.0) {
-    let ready: f32 = 0.05 + g.drifts + 0.3 * faces + 0.5 * hollow + 0.14 * low * low;
-    let deep: f32 = ready + g.lies - 0.86;
-    let laid: f32 = l.dust.w * takes * (0.12 * smoothstep(-0.6, 0.0, deep) + 0.82 * smoothstep(-0.34, 0.62, deep));
-    let grains: f32 = 0.96 + 0.16 * (g.bits - 0.5) + 0.2 * (g.grain - 0.5) + 0.26 * (g.grit - 0.5);
-    d = mix(d, l.dust.xyz * grains, laid);
-    slope = mix(slope, 0.16 * g.slope, laid);
-    whole = max(whole, laid);
-  }
-  // Rime: a pale bloom, and its needles in ragged patches, thickest on what stands out into the wind and up high; then snow, where it can lie and caught in what
-  // is shut in.
-  if (l.cold.x + l.cold.y > 0.0) {
-    let lies: f32 = g.lies + 0.12 * (1.0 - low) + 0.12 * up - 0.08 * hollow;
-    let needles: f32 = 0.55 * (1.0 - abs(2.0 * g.grain - 1.0)) + 0.45 * (1.0 - abs(2.0 * g.grit - 1.0));
-    let patch_: f32 = 0.6 * smoothstep(0.1, 0.72, lies) + 0.4 * smoothstep(0.46 - 3.0 * soft, 0.46 + 3.0 * soft, lies);
-    let rime: f32 = l.cold.y * takes * (0.2 + 0.8 * patch_) * (0.62 + 0.5 * needles);
-    d = mix(d, vec3f(0.7, 0.78, 0.85) * (0.78 + 0.34 * needles), min(0.78 * rime, 0.92));
-    slope += 0.22 * min(rime, 1.0) * g.slope;
-    let held_: f32 = up + 0.55 * hollow + 0.7 * (g.lies - 0.5);
-    let snow: f32 = l.cold.x * smoothstep(0.32 - soft, 0.32 + soft, held_) * mix(takes, 1.0, 0.25 * max(up, 0.0));
-    d = mix(d, fr.u_snow * (0.72 + 0.07 * g.bits + 0.08 * g.grain + 0.06 * g.grit), 0.96 * snow);
-    slope = mix(slope, 0.32 * g.slope, snow);
-    whole = max(whole, max(0.7 * min(rime, 1.0), snow));
-  }
-  return Wears_(d, whole, slope);
+  var d: vec3f = was.colour;
+  // A thin film that keeps the metal's own light and dark, thicker in what is shut in and where water runs.
+  let there: f32 = keeps + 0.9 * g.lies + 0.34 * g.runs * (1.0 - abs(p.up)) - mix(0.5, 0.05, green);
+  let stain: f32 = min(1.0, 4.0 * green) * smoothstep(-0.2, 0.5, there) * p.takes;
+  let light: f32 = dot(d, grey) / max(dot(l.film.xyz, grey), 0.02);
+  d = mix(d, l.film.xyz * mix(light * 0.92, 0.9, 0.3) * (0.72 + 0.24 * g.small.x + 0.3 * g.small.y), 0.7 * stain);
+  // Its moss, in colonies: from what holds it out over the hull the more of it there is; pale and thin at their edge, dark and thick within, here and there a brown one; the metal damp round them.
+  let much: f32 = keeps + 1.15 * g.lies - mix(0.95, 0.3, l.moss.w);
+  let is_: f32 = min(1.0, 8.0 * l.moss.w) * smoothstep(-p.soft, p.soft, much) * p.takes;
+  let thick: f32 = smoothstep(0.0, 0.34, much);
+  let tall: f32 = 0.28 * thick + 0.3 * g.big.w + 0.3 * g.small.x + 0.26 * g.small.y;
+  d *= 1.0 - 0.3 * min(1.0, 8.0 * l.moss.w) * p.takes * smoothstep(-0.16, 0.0, much);
+  var cushion: vec3f = l.moss.xyz * mix(vec3f(1.24, 1.12, 0.74), vec3f(0.74, 0.86, 0.78), thick);
+  cushion = mix(cushion, vec3f(0.31, 0.25, 0.13), 0.6 * smoothstep(0.66, 0.95, g.big.z) * (1.0 - 0.7 * thick));
+  d = mix(d, cushion * (0.42 + 0.86 * tall + 0.4 * (g.small.z - 0.5)), 0.96 * is_);
+  return Wears_(d, max(was.over, max(0.5 * stain, is_)), was.slope + 0.55 * is_ * g.slope);
+}
+// Dust or sand on it: a veil, never an edge: low down, on what is flat, deep in its seams, in runs under what holds it; blown off the side the wind came from.
+// `flat_`: how level it lies there; `over`: how high over its ground, m; `foot_`: how much more of it lies low down.
+fn wearDust_(was: Wears_, l: Lies_, g: WearGrains_, p: WearAt_, flat_: f32, over: f32, foot_: f32) -> Wears_ {
+  let foot: f32 = 1.0 - smoothstep(0.1, 0.9 + 2.2 * g.big.x, over);
+  let deep: f32 = 0.34 * flat_ + 0.5 * p.hollow + foot_ * foot - 0.12 * p.side + 1.1 * g.lies - 0.3;
+  let laid: f32 = l.dust.w * p.takes * min(0.1 + 0.8 * smoothstep(-0.42, 0.5, deep) + 0.3 * g.runs * (1.0 - flat_), 0.94);
+  let grains: f32 = 0.95 + 0.1 * (g.big.z - 0.5) + 0.16 * (g.small.x - 0.5) + 0.2 * (g.small.y - 0.5) + 0.2 * (g.small.z - 0.5);
+  // (A seam full of it is a seam yet.)
+  return Wears_(mix(was.colour, l.dust.xyz * grains * (1.0 - 0.24 * p.hollow), laid), max(was.over, laid), mix(was.slope, 0.14 * g.slope, laid));
+}
+// Rime and snow on it: a pale bloom, its needles in ragged patches, most on the side the wind came from; snow where it can lie and in what is shut in, swept off here and there, a sprinkling of it
+// past its edge.
+fn wearCold_(was: Wears_, l: Lies_, g: WearGrains_, p: WearAt_) -> Wears_ {
+  let needles: f32 = 0.6 + 0.45 * (g.small.y - 0.5) + 0.7 * (g.small.z - 0.5);
+  let lies: f32 = 1.15 * g.lies + 0.22 * p.side + 0.1 * (1.0 - p.low) + 0.12 * p.up - 0.1 * p.hollow;
+  let rime: f32 = l.cold.y * p.takes * (0.12 + 0.55 * smoothstep(-0.4, 0.45, lies) + 0.33 * smoothstep(-2.5 * p.soft, 2.5 * p.soft, lies)) * (0.55 + 0.6 * needles);
+  var d: vec3f = mix(was.colour, vec3f(0.7, 0.78, 0.85) * (0.78 + 0.34 * needles), min(0.8 * rime, 0.92));
+  var slope: vec3f = was.slope + 0.22 * min(rime, 1.0) * g.slope;
+  let held_: f32 = p.up + 0.5 * p.hollow + 0.75 * g.lies - 0.3 * smoothstep(0.6, 0.95, 1.0 - g.big.x) - 0.36;
+  let whole: f32 = smoothstep(-p.soft, p.soft, held_);
+  let sprinkled: f32 = 0.7 * smoothstep(-0.42, 0.0, held_) * smoothstep(0.55, 0.8, 0.4 * g.small.x + 0.6 * g.small.y + 0.4 * held_);
+  let snow: f32 = l.cold.x * max(whole, sprinkled) * mix(p.takes, 1.0, 0.25 * max(p.up, 0.0));
+  // (Thin at its edge, the metal greys it.)
+  d = mix(d, fr.u_snow * (0.7 + 0.08 * smoothstep(0.0, 0.3, held_) + 0.05 * g.big.w + 0.07 * g.small.x + 0.06 * g.small.y), 0.96 * snow);
+  slope = mix(slope, 0.34 * g.slope, snow);
+  return Wears_(d, max(was.over, max(0.7 * min(rime, 1.0), snow)), slope);
 }

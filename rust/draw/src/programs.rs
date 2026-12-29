@@ -526,10 +526,10 @@ fn targets(colours: &[(Res, bool)], screen: wgpu::TextureFormat) -> Vec<Option<w
         .collect()
 }
 
-/// How a program's triangles are laid. The jumper's glass is seen from its outside alone, as today's culls its back: from within, what is out there
-/// as it is outside. Its triangles turn the other way round here than in today's, the chart being a mirror of today's world: its front is culled.
+/// How a program's triangles are laid. The ships' glass from both sides: from within only what lies on it is drawn
+/// (`ship_glass.wgsl`), what is out there as it is outside.
 fn primitive(base: &str, strip: bool) -> wgpu::PrimitiveState {
-    wgpu::PrimitiveState { topology: crate::shafts::topology(base, strip), cull_mode: (base == "shipGlass").then_some(wgpu::Face::Front), ..Default::default() }
+    wgpu::PrimitiveState { topology: crate::shafts::topology(base, strip), ..Default::default() }
 }
 
 /// Whether a program draws before the land's colour, which is then left out where it drew.

@@ -529,7 +529,11 @@ fn fired(warm: f32, wets: f32, field: f32, above: f32) {
   if (all_ <= 0.0) {
     return;
   }
-  let k: f32 = select(1.0 - cw0_, 1.0, min(fireYears_, fireAshYears_) < 80.0);
+  var k: f32 = select(1.0 - cw0_, 1.0, min(fireYears_, fireAshYears_) < 80.0);
+  // (A wall of rock keeps its own face: an old flow went round its foot, and ash lies on none. Black rock stood painted straight up a cliff, ticket 205.)
+  if (fireYears_ > 0.0) {
+    k *= 1.0 - wallHere_;
+  }
   burnt_ = k * all_;
   cw0_ *= 1.0 - burnt_;
   cw1_ *= 1.0 - burnt_;
