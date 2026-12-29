@@ -1,5 +1,7 @@
 //! Who walks over a world flown over: carried on by `sim::foot` on the chart, over the land as it is drawn and the rocks near him, kept out of the
 //! stumps and trees' trunks near him and what of the gate stands there. The way asked is the eye's own, level.
+mod eyes;
+
 use std::cell::{Cell, RefCell};
 
 use forms::jumper::told::Parked;
@@ -9,7 +11,7 @@ use sim::foot::{Ground, Input, Mover, Solid, moved};
 use sim::met::rocks_top;
 use sim::person::body::Did;
 use sim::person::holds::Figure;
-use sim::bob::{Bob, bob_eye, bobbed, head_from};
+use sim::bob::Bob;
 use sim::tracks::{Track, What as Left};
 use sim::rig::{Ask, Eye, RIG, Rig, View, Who, eye_for, rigged};
 use world::moment::{At, Chart, Under};
@@ -34,8 +36,6 @@ const ON_LAND: f64 = 0.04;
 const UNDER_WATER: f64 = 0.03;
 /// So far under the land, m, a walker is not where he could be (more than a step down into it), but was put there before its ground came.
 const UNDER_LAND: f64 = 1.0;
-/// How much the view moves with his head through his eyes (today's setting at its default, its most).
-const HEAD_BOB: f64 = 0.75;
 /// The ground's view goes no farther off him by hand, m (today's CameraTrial `PAN_MOST`).
 const PAN_MOST: f64 = 40_000.0;
 
@@ -96,6 +96,9 @@ pub struct Walking {
     pub(crate) prints: [Option<Track>; 2],
     /// His head through his eyes (today's `bob.ts`).
     bob: Option<Bob>,
+    /// Where the view is from over his feet through his eyes, steadied (`sim::bob::placed`); how far the view is in his eyes (1), not behind him (0).
+    place: Option<sim::bob::Place>,
+    into: f64,
     /// How much his head moves the view, the player's comfort: 1 as the game has it, 0 still.
     pub motion: f64,
     /// How softly the camera follows where it is turned, s (the player's; none through his eyes).
@@ -174,13 +177,13 @@ impl Walking {
         if let Some(old) = &self.person {
             new.takes_over(old, self.walker.as_ref());
         }
-        (self.person, self.bob) = (Some(new), None);
+        (self.person, self.bob, self.place) = (Some(new), None, None);
         Some(self.eyes() - was)
     }
     fn with(person: Option<crate::personed::Personed>) -> Walking {
         /// Room from the start for so many things met round one: a list that grows as one walks asks for memory in the midst of a frame.
         const MET: usize = 3072;
-        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::with_capacity(MET), floors: Vec::with_capacity(MET), within: false, person, reading: None, rig: None, view: View::Eyes, drawn: None, done: Default::default(), prints: [None; 2], bob: None, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
+        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::with_capacity(MET), floors: Vec::with_capacity(MET), within: false, person, reading: None, rig: None, view: View::Eyes, drawn: None, done: Default::default(), prints: [None; 2], bob: None, place: None, into: 1.0, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
     }
 }
 impl Walking {
@@ -260,7 +263,9 @@ impl Walking {
     /// frame"): where it stands as he is reckoned in it, his eyes there and the way he looks (`way`: by `At`'s own angles). None: he is not.
     pub(crate) fn own_looks(&self, way: [f64; 3]) -> Option<(Parked, [f64; 3], [f64; 3])> {
         let (w, m) = (self.aboard?, self.walker?);
-        let (feet, eyes) = ([m.x, m.y, m.z], [m.x, m.y + self.eyes_of(&m), m.z]);
+        // (Through his eyes, from where the view is.)
+        let own = self.own_eye.filter(|_| self.in_his_eyes()).map(|(e, _)| e.at);
+        let (feet, eyes) = ([m.x, m.y, m.z], own.unwrap_or([m.x, m.y + self.eyes_of(&m), m.z]));
         // (Just come aboard a tilted one, he leans yet.)
         let round = quat_of(&w.held().unwrap_or(Held::NONE).turn);
         let lean = if self.lean.0 == UPRIGHT { UPRIGHT } else { times(times(back(round), self.lean.0), round) };
@@ -502,6 +507,7 @@ impl Walking {
             (None, Some(h)) => h.land(&bed, [x, z], y),
             (None, None) => bed(x, z),
         };
+        self.sees_anew();
         self.gathers((forest, (ship, hull), gate), (place, &chart), [x, z]);
         let rocks = if aboard.is_some() { &[][..] } else { &self.met.rocks[..] };
         // (Where the jumper stands turned off square, its floors are the ground there.)
@@ -511,8 +517,7 @@ impl Walking {
             let floor = floor(x, z);
             if aboard.is_some() && floor.is_finite() { floor + OVER_GROUND } else { land(x, z).max(rocks_top(rocks, x, z)).max(floor) + OVER_GROUND }
         };
-        let (sin, cos) = (at.yaw.sin(), at.yaw.cos());
-        let input = Input { x: asked.x * cos + asked.z * sin, z: -asked.x * sin + asked.z * cos, ..*asked };
+        let input = self.asked_by(asked, at.yaw);
         // (The chart may have been laid anew since: he is where the eye is on it. Under the Earth's pull on every world, as today's game has him.)
         let ground = Ground { earth: &earth, solids: &self.floors, blocks: &self.joined };
         // (Stood anew: on what is under his feet there, the jumper's floors too. And never under the land: where its ground came only after he was
@@ -552,11 +557,11 @@ impl Walking {
         let who = Who { at: [m.x, m.y, m.z], v: [m.vx, m.vz], facing: m.facing, sprints: asked.pace == sim::foot::Pace::Sprint && (m.vx, m.vz) != (0.0, 0.0), crouches: m.crouched };
         let room = |from: [f64; 3], way: [f64; 3], far: f64| ship.map_or(far, |g| g.room(from, way, far)).min(hull.map_or(far, |h| h.room(from, way, far)));
         *rig = rigged(rig, &rigs, &who, &ask, &over, s, Some(&room));
+        let rig = &rig.clone();
         let (yaw, pitch, eyes) = (rig.yaw_to, rig.pitch_to, m.y + eyes);
-        let head = self.person.as_ref().and_then(|p| p.own_head(sim::bob::EYES)).filter(|_| self.view == View::Eyes);
-        self.bob = head.map(|h| bobbed(self.bob.as_ref(), head_from(h, [m.x, m.y, m.z], m.facing), base::sums::length([m.vx, m.vz]) > 0.4 || !m.grounded, s));
         let (up, feet) = (rig.map > 0.004, [m.x, m.y, m.z]);
-        let e = if self.view == View::Eyes && !up { bob_eye(Eye { at: [m.x, eyes, m.z], pitch, yaw, roll: 0.0 }, self.bob.as_ref(), m.facing, HEAD_BOB * self.motion) } else { eye_for(rig, &rigs, &over, false, Some(&room)) };
+        let behind = eye_for(rig, &rigs, &over, false, Some(&room));
+        let e = if up { behind } else { self.through_him(&m, (yaw, pitch), behind, s) };
         // (Up at the map one looks down on the world, not on the jumper's floor: its own upright by and by, `held`.)
         let (from_afar, held) = (rig.map, Held::leaning(held, feet, self.lean.0));
         let seen_from = aboard.filter(|_| from_afar > 0.0).map_or(held, |w| Held::leaning(held, feet, share(back(w.turned().1), sim::rig::smooth(0.0, 0.5, from_afar))));
