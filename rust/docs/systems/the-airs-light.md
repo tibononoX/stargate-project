@@ -31,7 +31,7 @@ In: an environment, and its body's scale height and radius, m. Out: numbers by c
 - `sun_path` walks 80 steps to the star and adds up what is in the way. `air_mass_table` is that for every height of the star and of the place, as a card reads it.
 - `Rim::of` (`rim.rs`, since 2026-12-29; [the plan's part 11](../../../docs/rust-plan/15-the-new-light/11-the-sunrise-from-orbit.md)) is the same for the rim of the air seen from outside it, its sun low: by four wavelengths,
   turned into colours at the end, where all other air is by three taken for red, green and blue; the star's way bent by the air (the Earth's bend, by how much gas there is); what is scattered many times, its columns close
-  together round the level; and the air's own numbers at the four. How far what is seen is turned on its way to an eye at each height, from the ground out to space (`Turns`). One table, 64 by 114.
+  together round the level; and the air's own numbers at the four, its ozone the Earth's true 300 Dobson units (`REAL`: the other air's has a third more). How far what is seen is turned on its way to an eye at each height, from the ground out to space (`Turns`). One table, 64 by 114.
 - `sky_light_at` is the processor's own coarse table of the sky's light; a card makes a finer one, which `SkyLight` reads the same way.
 - An aurora is its oval by its field and its stars' wind, its brightness by its strength; its light on the land is summed over the sky above.
 
