@@ -202,14 +202,7 @@ pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, (shown, own): (&mut Shown, 
             let any_starred = others.iter().any(|e| own.told.starred(e.id));
             let mut under = None;
             for e in &others {
-                // (The bookmarked first, under their own heading when there are some; the gates to test on under theirs.)
-                let heading = match e.apart {
-                    _ if shown.favourites => None,
-                    _ if own.told.starred(e.id) => Some("Favourites"),
-                    Some(Apart::Biomes) => Some("Test gates: biomes"),
-                    Some(Apart::Grounds) => Some("Test gates: grounds"),
-                    None => any_starred.then_some("All the others"),
-                };
+                let heading = headed(e, (own.told.starred(e.id), any_starred), shown.favourites);
                 if let Some(h) = heading.filter(|_| heading != under) {
                     look::heading(ui, h);
                 }
@@ -219,12 +212,7 @@ pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, (shown, own): (&mut Shown, 
                 let can = e.route != Route::Unreachable;
                 let row = Rect::from_min_max(r.min, pos2(r.right() - 2.0 * UNIT, r.bottom()));
                 let lit = book.lit == Some(e.id);
-                let tip = match (lit, e.route) {
-                    (true, _) => "Lit on the DHD: click again to clear it",
-                    (_, Route::TwoWay) => "Click to light its sequence on the DHD",
-                    (_, Route::OneWay) => "One-way: you can travel there, but not come back. Click to light its sequence on the DHD.",
-                    (_, Route::Unreachable) => "Unreachable: your point of origin is in its address. Click to light its sequence on the DHD.",
-                };
+                let tip = pressed_does(lit, e.route);
                 // (As today's: its name, what a click does, a gone gate said and why, what the game says of it.)
                 let gone = e.gone.as_ref().map(|why| format!("Its gate is gone: dialling it fails. {tip}\n{why}"));
                 let said: Vec<&str> = [Some(e.name.as_str()), Some(if lit { tip } else { gone.as_deref().unwrap_or(tip) }), e.about.as_deref()].into_iter().flatten().collect();
@@ -257,6 +245,26 @@ pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, (shown, own): (&mut Shown, 
     let r = Rect::from_min_max(room.min, pos2(room.right().max(held.response.rect.right() + 1.2 * UNIT), held.response.rect.bottom() + 1.2 * UNIT));
     ui.painter().set(behind, Shape::Vec(look::framed(r, 1.0, look::glassed(ui))));
     changed
+}
+
+/// What a press on a row does, in words.
+fn pressed_does(lit: bool, route: Route) -> &'static str {
+    match (lit, route) {
+        (true, _) => "Lit on the DHD: click again to clear it",
+        (_, Route::TwoWay) => "Click to light its sequence on the DHD",
+        (_, Route::OneWay) => "One-way: you can travel there, but not come back. Click to light its sequence on the DHD.",
+        (_, Route::Unreachable) => "Unreachable: your point of origin is in its address. Click to light its sequence on the DHD.",
+    }
+}
+/// The heading a row goes under: the bookmarked first, under their own when there are some (`starred`: whether it is, whether any is); the gates to test on under theirs.
+fn headed(e: &Entry, (starred, any): (bool, bool), favourites: bool) -> Option<&'static str> {
+    match e.apart {
+        _ if favourites => None,
+        _ if starred => Some("Favourites"),
+        Some(Apart::Biomes) => Some("Test gates: biomes"),
+        Some(Apart::Grounds) => Some("Test gates: grounds"),
+        None => any.then_some("All the others"),
+    }
 }
 
 /// A row's name, its route's word, and a gone gate's name struck through and said.

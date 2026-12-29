@@ -21,6 +21,8 @@ What the gate one stands at does as its machine says: the worlds one can dial fr
 - `sim/tests/gating.rs`
 - `sim/tests/dhd_use.rs`
 - `sim/tests/gate_light.rs`
+- `world/src/tried/mod.rs`
+- `world/tests/tried.rs`
 
 **Door**: `sim::gate_light::seen` (what the open gate is seen to give at a moment: `seen`, `Seen`, `CALM`; `Block::as_seen`: its light told so; `flicker`, `PATCHES`: how much its calm light flickers; `Block::with_molten`, `molten_told`, `lava_falls`: the molten rock's in the same block); `dhd_hand::Hand::using` (how the DHD is used now: whether its keys can be pressed); `desk::dialling`: `Dialling` (`new`, `gate`, `act`, `tick`, `press`, `activate`, `dial`, `count`, `world`; its last `cues`, heard by [what is heard](what-is-heard.md)), `World` (`of`: a seed's world, canon's or its own; its name, address, point of origin, a gone gate and why, what the game says of it), `HERE`; `desk::dialled`: `Dialled` (`beat`, `press`, `press_part`, `light`, `may_shut`, `shuts_behind`; `lights`, `goes`: the planet one goes to, [told each frame](one-destination.md); `lit_planet`: whether its address is lit on the DHD now), `EVERY`; `desk::booked`: `book_of`, `picked` (the book as the screens show it, each world known by its seed, the route to it); `desk::dhd_hand`: `Hand` (`beat`, `leave`, `frees_mouse`; `book`, `book_key`, `shut_book`: the address book as today's opens and shuts it, `over`: the camera over the dial, `turned`: the view after the mouse; its `pointer`), `Told`, `Pointer`, `view_axes` (the eye's own right, up and back from its yaw, pitch and roll: what the jumper, the kawoosh and the horizon are drawn by, not the moment's `Seen::axes`, the chart's own); `sim::gating`: `Gating` (`step`, `pose`), `Moves`, `gate_now` (`GateNow`), `lock_chevron`, `wormhole_of`, `RingTurn`; `sim::dhd_use`: `part_at`, `part_on`, `pressed`, `used`, the book's places; `sim::gate_light`: `block` (`Lit`, `Block`, `dimmed`, `on_the_ground`, `brighter`, `as_far_as_it_shows`: its chevrons among [the small lamps](the-light-that-falls.md)), `READ_AT`, `DIMMED` (`Dim`), `pool_at`, `shines`, `lamps_now`, `glow`.
 
@@ -36,7 +38,7 @@ In: the clock, ms; keys pressed; the eye. Out: the gate's `Doing` and its DHD's 
 
 ## What is modular
 
-Another book: `Dialling::new`'s seeds. A server's states in the place of the local machine: `Dialled::beat`'s gate.
+Another book: `Dialling::new`'s seeds. The gates to test on (`world::tried`, 2026-12-29): one for each biome and each kind of ground a gate of the game does stand on, by name ("Biome: tundra", "Ground: bog"), always in the machine, so that `dial "Ground: bog"` reaches one, and in the book and on the galaxy's map while "test gates" is lit in F3's panel (`ui::book::Shown::tried`, `book_of`). They are found by `world/examples/gates_to_test.rs` ([benches and pictures](benches-and-pictures.md)), never named by hand; `world/tests/tried.rs` says which no longer stand on what they are listed for once the land has moved. A new cover or biome: its name in `tried/mod.rs`, then found. A server's states in the place of the local machine: `Dialled::beat`'s gate.
 
 ## What must hold
 
