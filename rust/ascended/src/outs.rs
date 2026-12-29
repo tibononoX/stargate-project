@@ -29,6 +29,8 @@ pub struct Win {
     shaped: desk::shaped::Shaped,
     pub focused: bool,
     next: Option<Instant>,
+    /// Given orders, not used by hand: never moved nor sized by its owner's mouse, its fields typed in all the same.
+    driven: bool,
 }
 
 #[derive(Default)]
@@ -57,6 +59,7 @@ impl Outs {
                     shaped: Default::default(),
                     focused: false,
                     next: None,
+                    driven,
                 });
             }
         }
@@ -105,6 +108,12 @@ impl Outs {
 pub fn redraws(asked: ViewportId, outs: &[Out]) -> Vec<ViewportId> {
     let all = outs.iter().map(Out::viewport);
     if asked == ViewportId::ROOT { all.collect() } else { all.filter(|v| *v == asked).collect() }
+}
+
+/// How long after its pass a window out is drawn again, egui asking for it so soon; none: at nothing asked. Never at once: Windows gives a window that asks
+/// from within its own drawing the next turn too, before any other's, and the editor's own window would never be drawn again.
+pub fn again(delay: Duration) -> Option<Duration> {
+    (delay < Duration::from_secs(60)).then_some(delay.max(Duration::from_millis(8)))
 }
 
 fn attributes(o: &Out, owner: &Window, whose: Option<&[String; 2]>) -> winit::window::WindowAttributes {
@@ -170,7 +179,7 @@ impl Win {
             WindowEvent::CursorMoved { position, .. } => {
                 let p = [position.x, position.y];
                 let size = self.window.inner_size();
-                self.edge = if self.window.is_maximized() {
+                self.edge = if self.driven || self.window.is_maximized() {
                     None
                 } else {
                     ui::chrome::edge((p[0], p[1]), (f64::from(size.width), f64::from(size.height)), f64::from(ui::chrome::CUT * ppp))
@@ -220,6 +229,16 @@ impl Win {
         true
     }
 
+    /// To be drawn again as the program next waits (`Outs::due`).
+    pub fn asks(&mut self) {
+        self.next = Some(Instant::now());
+    }
+    /// What an order says of it by no event of Windows' (a key, words, what is asked of a control), with its next pass.
+    pub fn hears(&mut self, e: Event) {
+        self.events.push(e);
+        self.window.request_redraw();
+    }
+
     /// egui's input for its next pass: its viewport, the editor's window as its parent, `ppp` the editor's scale; its surface sized to its
     /// window first.
     pub fn input(&mut self, device: &wgpu::Device, ppp: f32, time: f64) -> RawInput {
@@ -233,8 +252,9 @@ impl Win {
         let id = Out::viewport_of(self.which);
         let mut raw = RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, size)), viewport_id: id, ..Default::default() };
         let info = raw.viewports.entry(id).or_default();
-        (info.native_pixels_per_point, info.parent, info.focused) = (Some(ppp), Some(ViewportId::ROOT), Some(self.focused));
-        (raw.time, raw.focused, raw.events) = (Some(time), self.focused, std::mem::take(&mut self.events));
+        let focused = self.focused || self.driven;
+        (info.native_pixels_per_point, info.parent, info.focused) = (Some(ppp), Some(ViewportId::ROOT), Some(focused));
+        (raw.time, raw.focused, raw.events) = (Some(time), focused, std::mem::take(&mut self.events));
         raw
     }
 
@@ -249,8 +269,7 @@ impl Win {
             T::Success(t) | T::Suboptimal(t) => t,
             T::Outdated | T::Lost => {
                 self.surface.configure(&card.device, &self.config);
-                self.window.request_redraw();
-                return;
+                return self.asks();
             }
             _ => return,
         };
@@ -261,17 +280,14 @@ impl Win {
         card.queue.submit([encoder.finish()]);
         card.queue.present(frame);
         self.window.set_cursor(desk::caught::looks(self.edge.map_or(cursor, ui::chrome::sizing)));
-        if delay.is_zero() {
-            self.window.request_redraw();
-        } else if delay < Duration::from_secs(60) {
-            self.next = Some(Instant::now() + delay);
-        }
+        self.next = again(delay).map(|d| Instant::now() + d);
     }
 
     /// What its frame was asked for done to its window: shut, its tab back in the dock.
     pub fn asked(&mut self, asked: Option<ui::chrome::Asked>, layout: &mut Layout) {
         use ui::chrome::Asked;
         match asked {
+            Some(Asked::Drag) if self.driven => {}
             Some(Asked::Drag) => {
                 self.window.drag_window().ok();
                 // (Windows keeps the button while the window moves: egui is told it was let go.)

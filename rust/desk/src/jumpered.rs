@@ -3,6 +3,7 @@
 use draw::scene::Scene;
 use forms::jumper::told::{Look, Parked, WorldLight};
 use sim::ship::{STANDS, matrix_of};
+use sim::aboard::in_view::Gaze;
 use sim::aboard::lamps::{InCabin, SpaceLit, lamps_dimmed, outside_lux, outside_seen, space_lit};
 
 use crate::boarding::{Boarding, parked_of};
@@ -53,15 +54,16 @@ impl crate::flown::Flown {
         outside_seen(outside, f64::from(f.u_adapted.x), self.high())
     }
     /// The cabin of the ship the eye sees the most of, as a room it is in, its lamps as they are about to be, and whether they are on their way up: the eye metered by
-    /// their light as much as it sees of it (today's glTrial.ts `sky.room`, from jumperHere.ts `cabinFor`). None: no ship here.
-    pub(crate) fn cabin_seen(&self) -> Option<(InCabin, bool)> {
-        self.vessels().filter_map(|v| self.cabin_of(v)).reduce(|a, b| if b.0.share > a.0.share { b } else { a })
+    /// their light as much as it sees of it, its view so high for its width (`tall`). None: no ship here.
+    pub(crate) fn cabin_seen(&self, tall: f64) -> Option<(InCabin, bool)> {
+        let wide = f64::from(self.wide());
+        let eye = Gaze { at: self.eye_there(), axes: crate::dhd_hand::view_axes(&self.at), half: [wide, wide * tall] };
+        self.vessels().filter_map(|v| self.cabin_of(v, &eye)).reduce(|a, b| if b.0.share > a.0.share { b } else { a })
     }
-    fn cabin_of(&self, (p, boarding): (&Piloting, Option<&Boarding>)) -> Option<(InCabin, bool)> {
+    fn cabin_of(&self, (p, boarding): (&Piloting, Option<&Boarding>), eye: &Gaze) -> Option<(InCabin, bool)> {
         let (b, boarding) = (&p.flying.ship, boarding?);
         let [now, soon] = self.ship_lit(p, boarding);
-        let [x, z] = self.over.under.chart.flat(self.at.up, self.over.radius());
-        let c = boarding.seen(&parked_of(b), &soon, [x, self.at.y, z], self.ship_flown(Some(boarding)));
+        let c = boarding.seen(&parked_of(b), &soon, eye, self.ship_flown(Some(boarding)));
         // (Its lamps on their way up: the eye closes with them, not after, as today's.)
         Some((c, b.craft.spec().plan.brightens(&now, &soon)))
     }
