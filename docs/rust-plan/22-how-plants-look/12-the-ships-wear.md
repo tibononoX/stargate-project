@@ -16,6 +16,11 @@ No plant climbs it. Its glass, its lamps, its nozzles and its inside stay clean,
   world's own iced one, and is iced too a while later.
 - **It is each ship's own**, by its ID, kept in the file of the ships from one run to the next. The time the game was shut counts, where it was left.
 
+## How it is painted otherwise than the gate
+
+`draw/shaders/ship_worn.wgsl`: a hull is wide and smooth, so its patches are fainter and drawn down its sides in streaks (as the gate's, a metre wide, they looked like a camouflage); its
+slopes let go of the snow sooner; its moss, with no plant to hold to, comes in patches, more on what faces the sky and low down. The windshield's frame takes it on its outside alone.
+
 ## How fast, in real minutes
 
 From none to all, and from all to none where nothing hastens it: the constants of `world/src/moment/ship_worn.rs`, to be changed there.

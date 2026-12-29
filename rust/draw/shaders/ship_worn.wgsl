@@ -23,8 +23,9 @@ fn wornShip_(c: vec3f, n: vec3f, hollow: f32, takes: f32, px: f32) -> Wears_ {
   // (Smooth, its slopes let go of what falls on them long before a rough stone's would.)
   let up: f32 = n.y - 0.9 * max(n.y, 0.0) * (1.0 - max(n.y, 0.0));
   let over: f32 = max(v_hull.y, 0.0);
-  // (No plant climbs it: its moss holds by itself, on what faces the sky and low down.)
-  let mossy: f32 = shp.u_worn[1].w * (0.4 + 0.25 * max(n.y, 0.0) + 0.3 * (1.0 - smoothstep(0.2, 3.5, over)));
+  // (No plant climbs it: its moss holds by itself, in patches, more on what faces the sky and low down.)
+  let holds: f32 = 0.38 + 0.2 * max(n.y, 0.0) + 0.2 * (1.0 - smoothstep(0.2, 3.5, over));
+  let mossy: f32 = shp.u_worn[1].w * clamp(holds + 1.5 * (shipGrains_.lies - 0.5), 0.0, 1.0);
   return wearsBy_(Lies_(shp.u_worn[0], shp.u_worn[1], shp.u_worn[2], shp.u_worn[3]), shipGrains_, c, up, hollow, over, mossy, takes, px);
 }
 // The jumper's paint with that on it, lit; `was`: its colour before its seams and its walls' feet were darkened, which tells how shut in it is there.
