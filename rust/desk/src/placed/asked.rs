@@ -16,6 +16,16 @@ impl Flown {
     /// Its frame, one's own places round the eye.
     pub(crate) fn placed_beat(&mut self, pool: &Pool) {
         self.placed.beat((!self.whole).then_some(pool), &self.over.under.place, self.at.up);
+        self.sights_beat(pool);
+    }
+    /// A map open with nobody at the controls: the sights of its world asked for, as the ship's HUD asks for them while it is up.
+    fn sights_beat(&mut self, pool: &Pool) {
+        if !self.placed.mapped || self.hud.lit || self.seated {
+            return;
+        }
+        let (places, system) = (&mut self.hud.modes.places, &self.over.light.sky.system);
+        (places.since, places.me) = (self.when.since, system.me);
+        places.of(self.over.place(), (!self.whole).then_some(pool), &system.map);
     }
     /// The jumper's displays: what they asked of the marks done; those there are now told to them.
     pub(crate) fn marks_beat(&mut self) {
