@@ -425,6 +425,7 @@ pub fn climate_of(f: &ClimateFacts<'_>, crew: Crew<'_>) -> Climate {
         belts: skies.told(),
         land: (0..n).map(|c| f32::from(u8::from(f.land(c)))).collect(),
         inland: Vec::new(),
+        rises: Vec::new(),
         warmth: moments.iter().map(|m| m.seasons).collect(),
         rain: moments.iter().map(|m| m.rains).collect(),
         dries: years.iter().map(|y| y.pets).collect(),

@@ -65,6 +65,8 @@ Another kind of cave: a file beside `tube.rs`, telling a `Sheets` a place, its `
 - Every player's the same to the bit, and nothing in it but numbers: `a_tube_is_every_player_s_own_same_one`; so no `f64::sin` or the like but `base::sums`.
 - Two metres of rock over it past its mouth, no water in it, 60 m from the gate, no step at its mouth: `a_world_s_caves_fit_its_land`.
 - No gap in its walls, all seen from inside: `its_walls_are_whole_and_seen_from_inside`. Next to no light far in: `light_comes_in_by_its_mouth_alone`.
+- The grass's outline holds all that is open: `light_comes_in_by_its_mouth_alone`. Nothing stands over it: `its_mouth_is_kept_bare`.
+- One walks in to its end and out, never through its rock: `one_walks_in_it_and_never_through_it` (desk). It rings far in, 1.7 s, and not outside: `a_cave_rings`.
 - The next seed's is nothing like it: `the_next_seed_s_tube_is_nothing_like_it`.
 
 ## Why so
@@ -73,7 +75,8 @@ Two heights a place, not blocks of space: the land stays one height a place, and
 
 ## Cost
 
-Some 40 ms a square of ground on one thread, half a second at the worst, for the land's squares it reads (beside other jobs, not a timing): for a job's thread alone, never in a frame.
+Some 40 ms a square of ground on one thread, half a second at the worst, for the land's squares it reads (beside other jobs, not a timing): for a job's thread alone, never in a frame. Its walls some 120 ms more, there too.
+A frame at 2560 x 1440, timed on 2026-12-30, the same build with its caves and without, twice: before a mouth in a wood 82 a second with, 77 without; in a bog 92 and 88; from 14 m over that one 101 and 95; a mouth behind one 73 and 74. Its walls are cheaper than the ground they stand in for.
 
 ## State
 

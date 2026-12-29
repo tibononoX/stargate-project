@@ -18,6 +18,8 @@ pub struct Ground {
     pub skies: [f32; 4],
     /// The share of its hours with steady rain, and with showers over it; how hard each falls, mm/h, while it does.
     pub falls: [f32; 4],
+    /// How its land rises east and north, m a m; its cold coast's fog, 0 to 1; -.
+    pub place: [f32; 4],
 }
 impl Ground {
     /// Its first four, as the rule and the card have them.
@@ -36,7 +38,7 @@ const RAMPS: [f64; 4] = [0.6, 0.5, 0.8, 0.3];
 
 /// A cell's clouds and rain by its rain (m a year, as it falls in its season), its warmth, what its air could dry up (m a year); `any`: whether its world has rain at all.
 fn shares(cell: Cell, any: f64) -> Ground {
-    let Cell { land, inland, rain, warmth, dries, colder, fog } = cell;
+    let Cell { land, inland, rain, warmth, dries, colder, fog, rises } = cell;
     let wet = 1.0 - exp(-rain / 0.8);
     // (Rain that falls from towers: little in the cold, most of it in the tropics.)
     let towering = 0.08 + 0.52 * smooth(2.0, 27.0, warmth);
@@ -61,7 +63,7 @@ fn shares(cell: Cell, any: f64) -> Ground {
     // (Heaps where the ground or the sea warms the air from under; flat grey under the lid of a cool sea.)
     let heaped = 0.15 + 0.75 * smooth(4.0, 24.0, warmth) - 0.35 * colder * (1.0 - inland);
     let dry = (2.5 + 1.5 * (1.0 - cool)) * (1.0 - inland) + (2.5 + 17.0 * (1.0 - damp)) * inland;
-    Ground { land: land as f32, warmth: warmth as f32, heaped: heaped.clamp(0.0, 1.0) as f32, dry: dry as f32, skies: skies.map(|s| s as f32), falls: [steady[0], showers[0], steady[1], showers[1]].map(|v| v as f32) }
+    Ground { land: land as f32, warmth: warmth as f32, heaped: heaped.clamp(0.0, 1.0) as f32, dry: dry as f32, skies: skies.map(|s| s as f32), falls: [steady[0], showers[0], steady[1], showers[1]].map(|v| v as f32), place: [rises[0], rises[1], (fog * any) as f32, 0.0] }
 }
 /// What a cell's shares are worked out from.
 #[derive(Clone, Copy, Debug)]
@@ -75,6 +77,7 @@ struct Cell {
     /// How much colder its sea runs than its latitude's, 0 to 1; its coast's fog.
     colder: f64,
     fog: f64,
+    rises: [f32; 2],
 }
 /// A world's grounds in one season: by its climate's cells.
 #[derive(Clone, Debug, Default)]
@@ -105,6 +108,7 @@ impl Grounds {
                 dries: falls_in(t.dries[c], phase),
                 colder: smooth(0.5, 5.0, -f64::from(of.gyre)),
                 fog: f64::from(of.fog).clamp(0.0, 1.0),
+                rises: t.rises.get(c).copied().unwrap_or_default(),
             };
             shares(cell, any)
         }));
@@ -113,6 +117,6 @@ impl Grounds {
     pub fn at(&self, d: V3) -> Ground {
         let a = around(self.size, d);
         let of = |f: &dyn Fn(&Ground) -> f32| a.mix(|c| f64::from(f(&self.of[c]))) as f32;
-        Ground { land: of(&|g| g.land), warmth: of(&|g| g.warmth), heaped: of(&|g| g.heaped), dry: of(&|g| g.dry), skies: core::array::from_fn(|k| of(&|g| g.skies[k])), falls: core::array::from_fn(|k| of(&|g| g.falls[k])) }
+        Ground { land: of(&|g| g.land), warmth: of(&|g| g.warmth), heaped: of(&|g| g.heaped), dry: of(&|g| g.dry), skies: core::array::from_fn(|k| of(&|g| g.skies[k])), falls: core::array::from_fn(|k| of(&|g| g.falls[k])), place: core::array::from_fn(|k| of(&|g| g.place[k])) }
     }
 }

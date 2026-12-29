@@ -31,7 +31,7 @@ const ASKED: &[(&str, &[Entry])] = &[
     ("bushPlaces", &[Entry { name: "thicketAt_", same: &[] }, Entry { name: "thicketKept_", same: &["kept", "gathers"] }]),
     ("fields", &[Entry { name: "fieldAt_", same: &["ground"] }, Entry { name: "fieldBand_", same: &[] }]),
     ("winds", &[Entry { name: "windOver", same: &["lean"] }]),
-    ("weather", &[Entry { name: "weatherOf", same: &[] }, Entry { name: "weatherUnder", same: &[] }, Entry { name: "weatherFields", same: &[] }, Entry { name: "weatherAloft", same: &[] }]),
+    ("weather", &[Entry { name: "weatherOf", same: &[] }, Entry { name: "weatherUnder", same: &[] }, Entry { name: "weatherPlace", same: &[] }, Entry { name: "weatherFields", same: &[] }, Entry { name: "weatherAloft", same: &[] }]),
     ("stonesUnder", &[Entry { name: "stonesUnder_", same: &[] }]),
     (
         "gateLand",

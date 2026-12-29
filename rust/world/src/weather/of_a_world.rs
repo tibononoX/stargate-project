@@ -1,6 +1,6 @@
 //! A placed world's weather: its clock, its wind, its systems made.
 use super::systems::{Evened, Made, Tracks, WarmSea};
-use super::{Clock, Wind, wind_at};
+use super::{Clock, Sunned, Wind, wind_at};
 use crate::map::climate::{Winds, jet_count, tropics_of};
 use crate::map::ways::V3;
 use crate::worlds::Placed;
@@ -27,8 +27,9 @@ impl Placed {
         let winds = Winds { tropics, jets, retrograde: plan.retrograde, sunward: plan.sunward };
         let tracks = Tracks::new(self.mapped.facts.seed, &plan.weather, self.clock(), winds, (radius_km, day, air));
         let sea = WarmSea::of(&plan.weather, &tracks);
-        let mut made = Made { tracks, sea, evened: Evened::default() };
+        let mut made = Made { tracks, sea, evened: Evened::default(), sun: None };
         made.evened = Evened::of(&self.numbers, &plan.weather, &made);
+        made.sun = if plan.sunward.is_some() { None } else { Sunned::of(self) };
         made
     }
 }
