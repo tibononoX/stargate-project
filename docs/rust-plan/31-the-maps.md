@@ -42,7 +42,8 @@ Researched on 2026-12-29 from the code, our pages and other games' maps; nothing
 | MP0 | **Looked at and measured**: **Done**, 2026-12-29 | 4 to 6 | Nothing |
 | MP1 | **One store of places**: **Built**, 2026-12-29 | 10 to 14 | MP0 |
 | MPS | **What stands on a world**: gate, ships, sights: **built**, 2026-12-29 ([its page](../../rust/docs/systems/what-stands-on-a-world.md)) | 6 to 10 | MP1 |
-| MP2 | **One destination, everywhere**: **begun**, 2026-12-29 | 12 to 18 | MP1 |
+| MP2 | **One destination, everywhere**: **built**, 2026-12-29 ([its page](../../rust/docs/systems/one-destination.md)) | 12 to 18 | MP1 |
+| MPT | **Gates to test on**, in the address book, by a developers' switch: asked for by the owner, 2026-12-29 | 4 to 7 | MP2 |
 | MP3 | **By the gate** | 4 to 8 | MP2 |
 | MP4 | **Marks on foot** | 6 to 10 | MP1 |
 | MP5 | **One wheel** | 14 to 22 | MP0 |
@@ -58,7 +59,7 @@ Researched on 2026-12-29 from the code, our pages and other games' maps; nothing
 | MP15 | **Looks** | 8 to 12 | The others |
 | MP16 | **The catalogue of finds** | 8 to 12 | MP1, MP12; the scanning's own plan to fill it |
 
-148 to 230 hours; 130 to 200 without the three that wait on other plans (MP13, MP14, MP16). In full: [part 9](31-the-maps/09-the-steps.md).
+152 to 237 hours; 134 to 207 without the three that wait on other plans (MP13, MP14, MP16). In full: [part 9](31-the-maps/09-the-steps.md).
 
 ## The owner's choices
 

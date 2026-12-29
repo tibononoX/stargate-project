@@ -31,6 +31,7 @@ corner's line, a short tone as one comes there.
   It is a line of `places.txt`, so it is there again at the next start.
 - **The way is worked out anew each frame** from where one is (`Destined::step`), not kept: nothing has to be told of boarding a ship or stepping out of one. The route in the book (`destined/routed.rs`) is looked up once for two systems, the
   spot's place on the ground once a world.
+- **How far** is from one's feet, or the ship one flies (`stands_at`), never from the eye: that goes up and about with the ground's map.
 - **On foot** the compass points at where the leg goes: the gate, the ship to take, the place; by its own sign, how far, an arrow if it is higher or lower by some metres and by a twentieth of how far it is.
 - **In a ship** its own list has it picked (`destined/listed.rs`). What no row of the list is (another world's ship, a mark too far to be among the nearest) is `Of::Spot`. A place on another body is that body till one is in its air.
 - **On the DHD** the address is lit while one goes to another system and the gate is not open; a symbol off it puts it out for that dialling alone.
