@@ -20,6 +20,35 @@ their clouds laid into their ground's picture on a job's thread.
 **Seen by daylight** from 9,000 to 60 km on worlds 3000 and 24, its test passed. It shows fewer clouds than a real globe has, being those of the systems alone: each climate's own share comes with 2c. Its numbers: `clouded.wgsl` (`cut_`,
 `thickness_`), `desk/src/clouded.rs` (`FROM`, `block`, `wet`). It costs 2.05 ms a frame at 2560 × 1440, twice what part 07 guessed from 400 km (0.7 to 1.0): a pixel reads its clouds three times (itself, its shade, its side to the sun: `pass/clouds.wgsl`), each over the map's two hours. To be brought down with weather 5, which traces a part of the pixels a frame. **What is left of it**: the owner's look; an overcast world from 100 km, which needs 2c's covers. Put off to weather 5: the sun's glare dimmed by clouds, seen mostly from under them.
 
+**Weather 2c is begun** (2026-12-28, the owner: "You may continue onto the plan, full steam"), in four slices, each handed over on its own:
+
+1. **The cut**: each layer's field, made even by a table of the world's own, cut by its climate's shares; rain in two parts with its rate; `between_` gone. With it the clouds from orbit get softer edges and
+   some thickness: `merging` found them like broken ice from 3,000 and 40 km (2026-12-28).
+2. **What kind they are**: kinds, bases, tops, anvils and what veils the air, into the map; the clouds from orbit drawn by them.
+3. **The cells and the flashes**: showers and storms born in a fixed grid, into the map's windows; flashes thinned by regions; the place's own (the day's convection, lift, fog, breezes).
+4. **The weather at the eye** in place of the 2D game's in the sky, that one gone; a forced weather in place of `--clear` and `When.forced`.
+
+**Slices 1 and 2 are built** (2026-12-29), with the rain map's own faults mended first ([terrain 4.10, "The rain's lines"](../terrain/4.10-the-earth-check.md#the-rains-lines-2026-12-29); the owner that day: "Can you check our planet generation maps too?"). An Earth-like
+world's sea is 0.70 covered (the Earth's 0.72), its land 0.45 (0.55). **Slice 3 is begun**: `world/src/weather/cells.rs` and `flashes.rs`, by their tests alone. In it, unlike [part 04](04-the-model.md): flashes have eight turns of 1.1 s in cubes
+of space, not four of 0.9 s in squares, so that no seam of the map's cube parts them. Next in it: the showers alive round an eye, kept slot by slot on a thread, then drawn in the map's windows.
+
+**The clouds seen from space, once more** (the owner, 2026-12-29: "Clouds from space needs improvements", with a video of a year of the Earth's clouds, kept: `earth-clouds-a-year`, tags Clouds, Space). It comes before the rest
+of slice 3. The video is infrared: high, cold clouds are white in it and low ones hardly told, so it is the measure of shapes, not of how much low cloud there is. Against it (31 March 2022, laid on a ball beside world 3000):
+
+| The Earth's | Ours | Where it comes from |
+|---|---|---|
+| A few great systems, wide clear seas between | Patches of one size strewn everywhere | `weather.wgsl` `weatherFields`: its noises weigh as much as its systems, and the even cut brings them out |
+| Bands and commas, thousands of km long, thin | Round blotches; a front hardly told | the same; `low_`: its band short and broad |
+| Combed along their wind, feathered at their ends | No way to them at all | nothing tells the drawing the wind round a low: only the drift aloft (`weatherAloft_`) |
+| From a faint veil to white, by degrees | White or nothing, hard crumbs | `clouded.wgsl` `cut_` over shapes of 83 km |
+| In its tropics bright round cores, their ice blown off one way | The same crumbs | `easterly_`, `clouded.wgsl`'s towers and anvils |
+| Small grains only in the cold air behind a front | Grains everywhere | `clouded.wgsl` `fair`, `deck` |
+
+In this order: **(a)** the systems over the noise, which only tears their edges; longer, thinner bands; towers in clusters; **(b)** the wind round each system told in the map, beside its drift; **(c)** the shapes averaged along that
+wind over a few short straight steps, as the high ones' streaks are now, never by bending their coordinates (that marbles: the owner's no-go), and thickness by degrees; **(d)** laid on a ball beside the video's frames, then a timing.
+
+Till weather 1b the shares by layer come from the map's rain, warmth, dryness, seas and coasts by a rule of the weather's own (`world/src/weather/shares.rs`): 1b makes them in the map, in its place.
+
 **Hours** are Claude's own, **a guess: some 50 to 85 h in all**, whole hours a phase since the owner's overview reads them so. They are the first guesses read at the pace measured since, each phase's figure its share of it, rounded: the Rust plan's phases with a look
 or a feel took 92 % of the middle of their guess, those of rules, sound and screens 21 % ([part 18](18-the-check-of-2026-12-23.md), 5); the time between sessions is not in them.
 **Each phase is judged by its tests and by Claude's own few aimed pictures**, held to numbers;

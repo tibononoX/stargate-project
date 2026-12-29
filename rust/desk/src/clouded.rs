@@ -66,21 +66,19 @@ pub struct Clouded {
     came: f64,
     /// How long the last frame was, s: for the worlds beside.
     pub(crate) step: f64,
-    /// How wet the world it is over is, worked out once.
-    wet: Option<(Arc<Placed>, f64)>,
+    /// Whether the world it is over has any, worked out once.
+    any: Option<(Arc<Placed>, bool)>,
 }
-/// Whether a world has the air for clouds, and how wet its climate is: how much of what its weather has it has the water for.
-pub(crate) fn wet(p: &Placed) -> f64 {
-    let (rain, n) = (&p.mapped.plan.weather.rain, p.mapped.plan.weather.rain.len().max(1));
-    let mean = rain.iter().map(|r| r.iter().map(|v| f64::from(*v)).sum::<f64>() / 4.0).sum::<f64>() / n as f64;
-    if p.gate.env.atmosphere.pressure < 0.02 { 0.0 } else { base::sums::smooth(0.0, 0.25, mean) }
+/// Whether a world has the air for clouds, and any rain to make them of.
+pub(crate) fn any(p: &Placed) -> bool {
+    p.gate.env.atmosphere.pressure >= 0.02 && p.mapped.plan.weather.rain.iter().flatten().any(|v| *v > 1e-3)
 }
 /// Where in the clouds' shapes a world's own begin.
 pub(crate) fn begins(seed: u32) -> [f32; 3] {
     [0, 9, 21].map(|k| (seed.wrapping_mul(2_654_435_761).rotate_left(k) >> 8) as f32 / 16_777_216.0)
 }
 /// What the pass is told of this world, its gas thinning out to a third in so many m: the Earth's tops, by how deep its air is.
-fn block(p: &Placed, wet: f64, gas: f64, much: f64) -> Block {
+fn block(p: &Placed, gas: f64, much: f64) -> Block {
     let [x, y, z] = begins(p.mapped.facts.seed);
     let by = gas / 8000.0;
     Block {
@@ -88,19 +86,19 @@ fn block(p: &Placed, wet: f64, gas: f64, much: f64) -> Block {
         thick: (p.gate.env.atmosphere.pressure.sqrt()).clamp(0.4, 1.6) as f32,
         rests: [0.0; 2],
         tops: [1900.0, 5000.0, 10_000.0, 12_500.0].map(|h| (h * by) as f32),
-        begins: [x, y, z, wet as f32],
+        begins: [x, y, z, 0.0],
     }
 }
 impl Clouded {
     /// Whether this world has some, not all come yet.
     pub(crate) fn waits(&self) -> bool {
-        self.on && self.wet.as_ref().is_some_and(|w| w.1 > 0.0) && self.came < 1.0
+        self.on && self.any.as_ref().is_some_and(|w| w.1) && self.came < 1.0
     }
-    fn wet(&mut self, place: &Arc<Placed>) -> f64 {
-        if self.wet.as_ref().is_none_or(|(p, _)| !Arc::ptr_eq(p, place)) {
-            self.wet = Some((place.clone(), wet(place)));
+    fn any(&mut self, place: &Arc<Placed>) -> bool {
+        if self.any.as_ref().is_none_or(|(p, _)| !Arc::ptr_eq(p, place)) {
+            self.any = Some((place.clone(), any(place)));
         }
-        self.wet.as_ref().map_or(0.0, |w| w.1)
+        self.any.as_ref().is_some_and(|w| w.1)
     }
     fn shapes(&mut self, pool: &Pool) -> Option<Arc<Vec<u8>>> {
         if self.shapes.is_none() {
@@ -127,11 +125,11 @@ impl Clouded {
 impl Clouded {
     /// What it needs made on threads and put on the card of `scene`, which draws this world; with the switch off, or none to be seen here, all of it let go of.
     pub(crate) fn readied(&mut self, (card, pool): (&Card, &Pool), scene: &mut Scene, place: &Arc<Placed>) -> Result<(), String> {
-        let wet = if self.on { self.wet(place) } else { 0.0 };
+        let any = self.on && self.any(place);
         // (Made on a world with no clouds of its own too: for those of the worlds in its sky.)
         let shapes = if self.on { self.shapes(pool) } else { None };
-        if wet <= 0.0 {
-            *self = Clouded { on: self.on, shapes: self.shapes.take(), shaping: std::mem::take(&mut self.shaping), wet: self.wet.take(), ..Clouded::default() };
+        if !any {
+            *self = Clouded { on: self.on, shapes: self.shapes.take(), shaping: std::mem::take(&mut self.shaping), any: self.any.take(), ..Clouded::default() };
             return if scene.clouds_has() { scene.clouds_gone(&card.device) } else { Ok(()) };
         }
         if let Some(why) = scene.clouds_failed() {
@@ -150,7 +148,7 @@ impl Clouded {
         let Some((p, weather)) = self.weather.as_ref().filter(|_| scene.clouds_has()) else { return };
         let high = at.y - over.under.high;
         let gas = f64::from(gas) * over.radius();
-        let block = block(p, self.wet.as_ref().map_or(0.0, |w| w.1), gas, self.came * base::sums::smooth(FROM[0], FROM[1], high));
+        let block = block(p, gas, self.came * base::sums::smooth(FROM[0], FROM[1], high));
         let hours = Hours::of(over.light.hour.time).told();
         let whole = scene.clouds_told(queue, encoder, (weather, p), (hours, p.globe.to_map(at.up)), &block);
         self.came = if whole { (self.came + s / COMES).min(1.0) } else { 0.0 };

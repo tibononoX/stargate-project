@@ -136,7 +136,6 @@ impl Top {
         let ocean = oceans_of(&above.iter().map(|v| sums::round(f64::from(*v)) as f32).collect::<Vec<_>>(), grid);
         let climate = climate_of(&w.climate(grid, &above, &ocean, warmths, (land.lapse, tropics)), w.crew);
         let mut cells = cells_of(&above, &climate, &raw.mount);
-        soften(&mut cells, grid.size);
         let iced: Vec<u8> = (0..grid.len()).map(|c| u8::from(sea.ice_lay.is_some_and(|lay| warmths.cold(c) >= lay))).collect();
         for (kind, _) in raw.kind.iter_mut().zip(&iced).filter(|(kind, iced)| **iced != 0 && **kind != Hollow::Rift) {
             *kind = Hollow::Ice;
@@ -206,22 +205,6 @@ fn to(v: f64, places: f64) -> f32 {
 fn cells_of(above: &[f32], climate: &Climate, mount: &[f32]) -> Vec<f32> {
     let of = |c: usize| [to(f64::from(above[c]), 1.0), to(f64::from(climate.warmth[c]), 10.0), to(f64::from(climate.rain[c]).max(0.0), 1000.0), to(f64::from(mount[c]), 1000.0)];
     (0..above.len()).flat_map(of).collect()
-}
-/// Its rain a little smoothed over the cells round each of its face: what was worked out along a few ways.
-fn soften(cells: &mut [f32], size: usize) {
-    let fell = channel(cells, 2);
-    for c in 0..fell.len() {
-        let (i, j, f) = (c % size, c / size % size, c / size / size);
-        let (mut sum, mut all) = (0.0, 0.0);
-        for b in j.saturating_sub(1)..=(j + 1).min(size - 1) {
-            for a in i.saturating_sub(1)..=(i + 1).min(size - 1) {
-                let w = if a == i && b == j { 2.0 } else { 1.0 };
-                sum += w * f64::from(fell[(f * size + b) * size + a]);
-                all += w;
-            }
-        }
-        cells[c * CHANNELS + 2] = to(sum / all, 1000.0);
-    }
 }
 /// A cell's ground raised from `was` to `now`, m: a little cooler for it.
 fn cooler(cells: &mut [f32], c: usize, (was, now): (f64, f64), lapse: f64) {
