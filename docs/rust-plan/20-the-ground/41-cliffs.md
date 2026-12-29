@@ -70,7 +70,7 @@ What the first five lacked, by my own look at them; the owner said only "Improve
 
 ## No teeth
 
-**Asked for on 2026-12-29, in hand.** The teeth are in the land's shape, not in its paint alone. The land is drawn by points 2.4 m apart up to some 300 m from the eye, twice that at twice as far, and so on; a wall is a fast change between two heights.
+**Asked for on 2026-12-29, in hand** (causes 3, 7 and 8 mended the same afternoon, not yet seen in the game). The teeth are in the land's shape, not in its paint alone. The land is drawn by points 2.4 m apart up to some 300 m from the eye, twice that at twice as far, and so on; a wall is a fast change between two heights.
 Drawn over too few points, its line can only go by whole points, and comes out as a saw. Measured outside the game, a straight wall at every angle over such triangles, its worst teeth and their mean as a share of its height:
 
 | Its width, in points | 1 | 1.6 | 2.5 | 3.5 | 4 | 6 |
@@ -81,9 +81,13 @@ The causes found, each against a rule from now on (`lattice.wgsl` `WALL_POINTS_`
 
 1. **Too thin**: canyons' walls were 1.6 to 2.5 points wide, a glacier's end 1. A wall is 4 points wide at the least, the finest land's too.
 2. **Bends finer than the points can follow**: its bays, turns and slabs (60, 38 and 16 m) went on where the points stood 10 and 20 m apart, each point then in or out by chance: the lone cones. A bend is faded to its mean before its points stand a quarter of its length apart.
-3. **The ground's steepness read off the map alone**: a wall laid by how high the ground stands is as wide as that ground is gentle; by its relief's whole slope (`slopeWay_`) it comes out as wide as meant.
+3. **A wall laid by ground whose steepness is not known**: a wall laid by how high the ground stands is as wide as that ground is gentle. By the ground with all its relief on it, told by its map's slope, by its relief's, or by both together,
+   walls came out two to three times thinner than asked (basalt from the air: 110 of 300 places toothed by the one, 109 by the last), and their line turned with every bump. Now by its ground without its relief, whose slope is worked out from the map's own cells and its river's banks (`canyons.wgsl` `canyonClimb_`); the relief lies over the wall as it is.
 4. **A top laid by the ground before it is cut**: a glacier beside a deeper valley ended in a plumb step of 77 m, at every distance; its edge goes down to its ground as it is cut (`glaciers.wgsl` `glacierOn`, `glacierHolds_`).
 5. **Sharp crests**: a badland's ridges are rounded over a point, its ribs gone before the points lose them (`badlands.wgsl`).
+6. **A badland over a valley lying lower**: its crests stood at the rim's height again there, a plumb wall of spikes 16 m high in one point. The land is the lower of the two (`forms.wgsl` `badsOver_`): 251 toothed cells to 28 at the snowy ravines of world 3000.
+7. **A part left out at a line**: a badland's gullies were left out past 84 m at one stroke. With its crests rounded (5), they still weighed in the big forms the paint tells steep ground by, which stepped there: jagged brown trails, beads and rings of bare rock over snow and sand where the land itself is smooth (the owner: "These dotted patches in your current job needs to go", "Still looks very jagged"; ticket 221). Whatever is summed is let go of by degrees.
+8. **Slabs side by side, each its own way out**: an edge between two, up to 8 m deep, was a blade of rock one point wide. Each goes over into the next within two points (`canyonSlab_`).
 
 What it gave, in cells of the land with a tooth, before and after, points 2.4 and 19 m apart: granite 1,780 to 680 and 43 to 20; sandstone 3,097 to 777 and 38 to 10; world 12's worst ravine from afar 205 to 23.
 Looked at in the game on 2026-12-29: granite, sandstone and the glacier clean, near and from the air. **Left**: the ravines close by, ticket 214 (a river's valley let into a volcano, 8 km high in 300 m).
