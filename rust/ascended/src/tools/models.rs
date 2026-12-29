@@ -68,7 +68,7 @@ impl Tab for Models {
                 name: "The Tel'tak",
                 does: "Its wings out, it flies; set down, they slide up into it, the fore half into the aft one. Its landing gear out, its skids come down, then the panels of both its sides slide aft; its hatch comes out to starboard once they are out of its way, then its leaves part, and it is in again before they slide back. Inside, its hold has a door. In the game it stands by the gate, on its skids.",
             },
-            Part { name: "Worn by", does: "The marks a ship bears of a place it stood in, and how much of them. In the game they come with time where it stands, and go in an hour at the most." },
+            Part { name: "Worn by", does: "The marks a ship bears of a place it stood in, and how much of them. In the game they come with time where it stands, and go in twelve hours at the most." },
             Part { name: "Level", does: "The ship's level of detail: by its size on the screen, as in the game, or one of its four, whatever its size." },
             Part { name: "The gate", does: "Its chevrons lit, the ninth its top one; its ring turned; its top chevron's parts gear as it locks. The Rust game has no iris yet." },
         ],
