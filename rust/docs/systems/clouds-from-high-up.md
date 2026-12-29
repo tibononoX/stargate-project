@@ -66,7 +66,7 @@ No streak is made by stretching the globe's own coordinates along a wind that tu
 
 ## Cost
 
-2.05 ms a frame at 2560 × 1440 in its test's view, from 2,500 km (the pass 1.95 ms; the land 7.68 ms without, 9.73 with; 117 frames a second, then 94), RTX 4060 Ti, 2026-12-27, `desk/tests/clouds.rs` in a `--timing` turn. Off: nothing. FIGURES Each world drawn beside with its own adds its own pass, not timed. On the card, while on: the weather's map at 256 points a face (143 MB at 512: from high up it is read coarser than either) and the shapes (some 10 MB), for this world and for each drawn beside.
+2.05 ms a frame at 2560 × 1440 in its test's view, from 2,500 km (the pass 1.95 ms; the land 7.68 ms without, 9.73 with; 117 frames a second, then 94), RTX 4060 Ti, 2026-12-27, `desk/tests/clouds.rs` in a `--timing` turn. Off: nothing. By height, the pass alone, then frames a second with and without, the same card and size, world 3000, 2026-12-29: on foot at its gate 2.01 ms (77, 92), in its wood 1.39 (92, 107), 60 m up looking at the sky 0.48 (131, 142), at 2.5 km 0.35 (82, 84), at 12 km 0.65 (78, 83), at 900 km 1.71 (122, 157), at 2,500 km 4.42 (71, 108): dearest where the globe fills the picture. Each world drawn beside with its own adds its own pass, not timed. On the card, while on: the weather's map at 256 points a face (143 MB at 512: from high up it is read coarser than either) and the shapes (some 10 MB), for this world and for each drawn beside.
 
 ## State
 
