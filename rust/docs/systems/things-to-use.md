@@ -14,7 +14,7 @@ What the use key (F) acts on, on foot: which of the things round him a press is 
 **Door**: `sim::used`: `Event`, `Entry` (`of`), `Outlined`, `Met`, `looked` (the nearest box a look comes to), `chosen` (the one a press is for). `Flown::to_use`, `use_says` (the hint's words), `outlined` (a beat of the line), `outline_laid`; `desk::using::Used` (`outlines`: the player's setting). `draw::outlined`: `Seen`, `Block`, `BLOCK`, `Line`; `Scene::outlined_put`, `outlined_has`, `outlined_told`.
 What others give it: `Boarding::to_use`, `lined` (`desk/src/boarding.rs` `Lined`); `sim::dhd_use::{part_on, dhd_hint}`; `Flown::lens`.
 
-Door sum: `4a1bc852`
+Door sum: `99189945`
 
 ## In and out
 

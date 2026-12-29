@@ -92,6 +92,8 @@ fn whereWas(p: vec2i, at: vec2f, size: vec2i) -> vec3f {
   var from_eye = vec3f(g * smoothing.wide * ahead, -ahead);
   // (What sways in the wind says how fast it goes along it, in the picture's fourth channel: where it was a frame ago. swift.wgsl.)
   let says = textureLoad(u_onceColor, clamp(nearest, vec2i(0), last), 0).a;
+  // (A star's point is as fine as a pixel shows already, and shimmers: laid over its past it was dulled. Beside anything nearer it is smoothed with it.)
+  if (far && ridesOf_(says)) { return vec3f(0.0); }
   let swift = select(swiftOf_(says), 0.0, far);
   if (swift != 0.0 && smoothing.later > 0.0) {
     let way = dr.u_see * vec4f(fr.u_wind.x, SLANT_, fr.u_wind.y, 0.0);
@@ -147,6 +149,7 @@ fn smoothed(at: vec4f) -> vec3f {
   let w = here(p + vec2i(-1, 0), last);
   let e = here(p + vec2i(1, 0), last);
   if (smoothing.mode < 1.5) {
+    if (deep(p, last) <= 0.0 && ridesOf_(textureLoad(u_onceColor, p, 0).a)) { return c; }
     // (Where its neighbours differ enough to be an edge: across it, the two on either side; the more, the stronger it is.)
     let l = vec4f(bright(n), bright(s), bright(w), bright(e));
     let m = bright(c);

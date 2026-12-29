@@ -95,6 +95,8 @@ impl Scene {
         if let (Some(w), Some(mut sky)) = (&self.whole, s.sky) {
             packet::eye::shifted(&mut see, &mut sky, by);
             queue.write_buffer(&w.sky, at, bytemuck::bytes_of(&sky));
+            // (By how much, for its stars, which stay: made/pass_sky.wgsl.)
+            queue.write_buffer(&w.sky, core::mem::offset_of!(made::Frame, u_light) as u64, bytemuck::bytes_of(&by));
         }
     }
     /// Whether a pass is drawn in its next frame, onto a screen or not.
