@@ -1,4 +1,4 @@
-//! uses: falls/ship, made/flora, metal, noised, teltak, teltak_room
+//! uses: falls/ship, made/flora, metal, noised, ship_worn, teltak, teltak_room
 
 // The light on the Tel'tak's surfaces (teltak.wgsl, teltak_room.wgsl), in and out: each as rough as it is and as much of a metal: what falls on it, and what it gives back of the lamps, of
 // the star, of the sky and of the room round it.
@@ -10,6 +10,11 @@ fn dayPast_() -> f32 {
   let within: bool = abs(e.x) < 2.75 && e.y > 1.9 && e.y < 5.0 && e.z > -4.4 && e.z < 9.0;
   let d: vec3f = abs(v_hull - vec3f(-2.95, 3.1, HATCH_.z));
   return select(1.0, smoothstep(0.35, 0.75, shp.u_door), within && d.x < 0.65 && d.y < 1.5 && d.z < 1.3);
+}
+// Its hull with what it bears of the places it stood in (ship_worn.wgsl): dull, and no more a metal, where that lies.
+fn skinWorn_(s: Skin_, px: f32) -> Skin_ {
+  let w: Wears_ = wornShip_(s.col, s.n, clamp(1.2 * (1.0 - s.open), 0.0, 1.0), 1.0, px);
+  return Skin_(w.colour, metalOut_(s.n, w.slope), mix(s.rough, 0.88, w.over), s.metal * (1.0 - w.over), s.open, s.lit);
 }
 // Its hull as the world lights it.
 fn hullLit_(s: Skin_) -> vec3f {
@@ -206,6 +211,7 @@ fn teltak_(mat: i32, col: vec3f, n: vec3f) -> vec3f {
   if (mat >= 24 && mat != 29 && (mat < 34 || mat > 35)) {
     return teltakIn_(mat, col, n, m, w, px);
   }
+  wearsShip_(px);
   if (mat == 21 || mat == 34) {
     var s: Skin_ = hullStone_(col, n, v_at, m, px);
     if (mat == 34) {
@@ -215,13 +221,13 @@ fn teltak_(mat: i32, col: vec3f, n: vec3f) -> vec3f {
       s.col *= mix(0.5, 0.95, clamp(l.y / max(v_local_ship.w, 1e-4), 0.0, 1.0));
       s.open *= 0.5;
     }
-    return hullLit_(s);
+    return hullLit_(skinWorn_(s, px));
   }
   // (What is laid on its hull is told in the pictures' unit.)
   let fine: f32 = px / UNIT_;
   let dull: vec3f = vec3f(0.70, 0.70, 0.66);
   if (mat == 35) {
-    return hullLit_(worked_(col, n, v_at, m, rim_(l, v_local_ship.zw, v_at, px), w, px, dull, vec2f(0.34, 0.54)));
+    return hullLit_(skinWorn_(worked_(col, n, v_at, m, rim_(l, v_local_ship.zw, v_at, px), w, px, dull, vec2f(0.34, 0.54)), px));
   }
   let v: vec3f = normalize(shp.u_shipEye - v_world);
   let look: vec2f = -shifts_(w, v, n);
@@ -237,7 +243,7 @@ fn teltak_(mat: i32, col: vec3f, n: vec3f) -> vec3f {
     if (deep < 0.95) {
       under = Skin_(s.col * 0.42 * (1.0 - 0.6 * deep), s.n, 0.6, 0.3, 0.6 * (1.0 - 0.6 * deep), 0.6);
     }
-    return mix(hullLit_(under), hullLit_(s), there);
+    return mix(hullLit_(under), hullLit_(skinWorn_(s, px)), there);
   }
   var g: Inlay_;
   var at: vec2f = l;
@@ -253,5 +259,5 @@ fn teltak_(mat: i32, col: vec3f, n: vec3f) -> vec3f {
   }
   // (Smooth: hardly a dent of the metal's own.)
   s.n = normalize(mix(n, s.n, 0.25) + w.along * g.lean.x + w.up * g.lean.y);
-  return hullLit_(agedGold_(col, g, s));
+  return hullLit_(skinWorn_(agedGold_(col, g, s), px));
 }

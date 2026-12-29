@@ -2,7 +2,7 @@
 use super::steps::{Frame, Spare};
 use super::{Cue, Did, Last, Part, Walker};
 use crate::person::feet::{BODY, Foot, Spot, come_down, even_at, foot_at_home, gait_of, lifted};
-use crate::person::recorded::{Feet, ease_from, eased_on, footed, going_from, legs_of, played, recorded_body, settles};
+use crate::person::recorded::{Feet, ease_from, eased_on, footed, going_from, hips_of, legs_of, played, recorded_body, settles};
 use crate::person::over::springs::dressed;
 use base::sums::{asin, atan2, cos, sin};
 use forms::person::math::{between, clamp, eased, hypot2, mix, most, scale, sub, turn};
@@ -23,7 +23,7 @@ impl Frame<'_> {
         self.dt > 0.0 && m.grounded && m.wind == 0.0 && !m.crouched && w.follows[super::follows::LOW].v < 0.2 && w.recorded.as_ref().map_or(goes > 0.3 && self.speed > 0.02, |r| !settles(r, m, motion))
     }
     /// A foot as the recording's pose has it, and what it is heard to do.
-    fn foot_played(&mut self, side: usize, pose: &forms::person::pose::Posed, footing: &crate::person::footing::Footing, runs: bool, force: f64) -> Foot {
+    fn foot_played(&mut self, side: usize, pose: &forms::person::pose::Posed, footing: &crate::person::footing::Footing, (runs, back): (bool, bool), force: f64) -> Foot {
         let (w, size) = (self.w, self.size);
         let f = &w.feet[side];
         let (foot, ball) = (sided(Sided::Foot, side), sided(Sided::Toes, side));
@@ -33,8 +33,8 @@ impl Frame<'_> {
         let on = if planted && f.planted && w.recorded.is_some() { f.on } else { Spot { x: toes[0] - sin(heading) * BODY.ball, y: self.g.at(toes[0], toes[2]), z: toes[2] - cos(heading) * BODY.ball, grade: f.on.grade } };
         let world = [on.x * size, on.y * size, on.z * size];
         // (Walking, the heel comes down before the sole: `u` says the sole has.)
-        let flat = planted && (runs || (f.planted && (w.recorded.is_none() || part > 0 || f.u > 0.0)));
-        if flat && f.planted && w.recorded.is_some() && f.u == 0.0 && !runs {
+        let flat = planted && (runs || back || (f.planted && (w.recorded.is_none() || part > 0 || f.u > 0.0)));
+        if flat && f.planted && w.recorded.is_some() && f.u == 0.0 && !runs && !back {
             self.did.push(Did::of(Cue::Step, world, force, side).part(Part::Ball));
         }
         if planted && !f.planted {
@@ -58,7 +58,7 @@ impl Frame<'_> {
         let (dx, dz) = if speed > 0.3 { ((m.vx / speed) * 0.4, (m.vz / speed) * 0.4) } else { (0.0, 0.0) };
         let climb = (g.at(m.x + dx, m.z + dz) - g.at(m.x - dx, m.z - dz)) / 0.8;
         let at_y = self.at.y;
-        let (r, cut) = played(w.recorded.as_ref(), &m, motion, dt, &|| legs_of(&w.pose, w.goes.as_ref(), m.facing, at_y, size), [climb, self.tired], &self.who.jogs);
+        let (r, cut) = played(w.recorded.as_ref(), &m, motion, dt, &|heading| legs_of(&w.pose, w.goes.as_ref(), heading, at_y, size), [climb, self.tired], &self.who.jogs);
         let anew = cut || w.recorded.is_none();
         let body = recorded_body(&r, motion, model, &g, dt);
         let eases = if anew { Some(ease_from(&w.pose, w.goes.as_ref(), &body.pose, &body.goes, dt)) } else { eased_on(w.ease.as_ref(), dt) };
@@ -80,10 +80,12 @@ impl Frame<'_> {
         let (pose, footings) = footed(model, &body.pose, eases.as_ref(), &feet);
         let runs = speed > 2.2;
         let force = most(if runs { STRIKE } else { 0.0 }, mix(0.1, 0.88, between(0.4, 6.0, speed)));
-        let feet = [self.foot_played(0, &pose, &footings[0], runs, force), self.foot_played(1, &pose, &footings[1], runs, force)];
+        // (Backwards, his soles come down whole.)
+        let how = (runs, r.turned.back);
+        let feet = [self.foot_played(0, &pose, &footings[0], how, force), self.foot_played(1, &pose, &footings[1], how, force)];
         let Spare { mut swings, mut skin, mut room } = std::mem::take(&mut self.spare);
         dressed(model, &pose, (&mut swings, &mut skin, &mut room), dt);
-        let follows = std::array::from_fn(|f| eased(if f == super::follows::HIPS || f == super::follows::SHOULDERS { r.heading } else if f == super::follows::GOES { speed } else { 0.0 }));
+        let follows = std::array::from_fn(|f| eased(if f == super::follows::HIPS { hips_of(&r) } else if f == super::follows::SHOULDERS { r.heading + r.turned.by } else if f == super::follows::GOES { speed } else { 0.0 }));
         Some(Walker {
             room,
             recorded: Some(body.r),
