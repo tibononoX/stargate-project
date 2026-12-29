@@ -31,7 +31,7 @@ if (!args.includes('--bound')) {
   // (Told so, .cargo/config.toml's own are not read: its processor said again.)
   const hidden = [[join(process.env.CARGO_HOME ?? join(homedir(), '.cargo')), 'cargo'], [homedir(), 'home'], [root, 'rust']];
   const flags = ['-Ctarget-cpu=x86-64-v3', '-Ctarget-feature=+crt-static', ...hidden.reverse().map(([from, to]) => `--remap-path-prefix=${from}=${to}`)];
-  const { status, error } = spawnSync('cargo', ['build', '--locked', '--profile', 'live', '-p', 'desk', '--bin', 'desk', '--no-default-features', ...(args.includes('--driven') ? ['--features', 'driven'] : []), '--target-dir', target], {
+  const { status, error } = spawnSync('cargo', ['build', '--locked', '--profile', 'live', '-p', 'desk', '--bin', 'desk', '--no-default-features', ...(args.includes('--driven') ? ['--features', 'tried'] : []), '--target-dir', target], {
     cwd: root, stdio: 'inherit', env: { ...process.env, CARGO_ENCODED_RUSTFLAGS: flags.join('\x1f') },
   });
   if (error || status !== 0) throw new Error(`cargo failed${error ? `: ${error.message}` : ''}`);
