@@ -168,6 +168,7 @@ On the land without those two, 46 stood so: most of the 24 more by valleys whose
 
 - **Seen**, before and after from the same eyes, on worlds 3000, 7, 8 and 9: a stream leaves its high valley and comes down 400 m of dark wall to a green floor (world 7, 43.466 N 71.288 E), a small glacier comes down steeply onto a great one (world 3000, 4.158 N 47.452 E). **Odd, left as it is**: where a small glacier ends at its brink its front stands as a block of ice over the land beside it (world 3000, 51.131 S 21.126 E): the ice's own thickness does it, as it did.
 - **What it costs**, timed alone, three times, the small lakes, the mended rain and ER4 together: a map 178 to 196 ms with the pool's threads (160 to 179 before the three) and 459 to 485 on one (429 to 442), under the 500 of the bar; a square of land's rule 3.4 to 5.5 ms by its level, its lists 0.5 to 1.7. How much of it each took is not known. Nothing is added to a frame: `rise` is read only as a square is made.
+- **Tests**: all of `world` and `desk:sea`, `desk:opening` pass, but `world:bamboo` (5 worlds of 60 with bamboo in their cloud forests, more than 5 asked): it failed on the shared game before ER4 was in it, and is World - Weather's, for the mended rain.
 - **To find them**: `rivers <threads> <world> falls <valleys>`, the widest falls into its deepest troughs; `… troughs <valleys>`, how much of a U each is.
 - **For Game - Rust conversion**: how wide a trough is, a cell (`Valleys::trough`) and a piece of river (`Chord::trough`); the near troughs under today's glaciers (`rules/glaciers.wgsl` `glacierTrough`) have still to meet it.
 
@@ -181,6 +182,8 @@ On the land without those two, 46 stood so: most of the 24 more by valleys whose
 ### ER5. Shown
 
 As [18](../18-where-mountains-stand/04-shown.md)'s step 7: the same eyes before and after on four unlike worlds, ER0's tables beside the Earth's, the map's and a tile's time.
+
+**What it needs**: the tables, `cargo run --profile live -p world --example graded` (`world/examples/graded.rs`) and `rivers` (`world/examples/rivers/troughs.rs`); a "before" is a build of `rust-conversion` from before ER1, and the lands' rivers have moved since: eyes over ranges and coasts, which stand still, not over a river. The times are in ER1 and ER4. ER3's and ER4's own before and after are looked at already.
 
 ## The owner's choices
 
