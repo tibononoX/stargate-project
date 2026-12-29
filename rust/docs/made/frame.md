@@ -22,7 +22,7 @@ Made from the code by `tools docs`, never by hand.
 | 16 | smooth | smooth | Colour, Depth, History | Smoothed |  | Always |
 | 17 | rays | rays | Smoothed, Depth | Shafts |  | Always |
 | 18 | tone | tone | Smoothed, Shafts, Depth | View |  | Always |
-| 19 | hud | onland, outlined, sped, hud | Depth, Smoothed | View, as it was left | Depth, read | Always |
+| 19 | hud | onland, sped, hud | Depth, Smoothed | View, as it was left | Depth, read | Always |
 | 20 | keep | keep | Smoothed | History |  | Always |
 | 21 | show | show | View | Screen |  | Shown |
 

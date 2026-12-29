@@ -14,7 +14,7 @@ A world's clouds as one sees them from orbit, from very high, and, a stand-in ti
 
 **Door**: `draw::clouds`: `Block`, `Clouds`; `shapes`: `SIDE`, `COARSE`, `PARTS`, `part`, `made`, `coarser`; `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`. `desk::clouded`: `Clouded` (`on`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `Picture`; `Afar::cloudy_of`. `desk::clouded_home`: `Home`; `Afar::home_beat`, `home_or`.
 
-Door sum: `5db07c9f`
+Door sum: `71108a23`
 
 ## In and out
 
@@ -52,6 +52,8 @@ cover there is a faint veil and much of it whole. Fair weather's heaps are a haz
 ## What is modular
 
 A kind of cloud is a share in `Cloud_.covers`, a top in `Block.tops`, a thickness in `thickness_`. A world's own: its tops by how deep its air is, its thickness by its pressure, whether it has any (`any`: an air, and rain somewhere).
+
+- **Near the eye its towers are the showers themselves** (`Clouded::round`, up to 15 km high, gone by 60): each is born, drifts and dies where the weather has it; farther and higher the map's cover cut by the shapes. The sun is hidden by them too (`clouded_before.rs`).
 
 ## What must hold
 

@@ -134,7 +134,7 @@ fn the_showers_stand_where_the_processor_has_them() {
     let (d, q) = (&card.device, &card.queue);
     let p = placed(3000, &pool);
     let of = Arc::new((p.clone(), p.weather()));
-    let (hours, km) = (HOUR + 0.37, p.mapped.map.radius_km);
+    let (hours, km) = (29_561_280.0 + 13.37, p.mapped.map.radius_km);
     // (Where most of it towers then.)
     let ways = all_over(2000);
     let towers = own(&p, &of.1, hours, &ways);
@@ -176,7 +176,12 @@ fn the_showers_stand_where_the_processor_has_them() {
         apart += (is - f64::from(t[3])).abs() / near.len() as f64;
         cover += is / near.len() as f64;
     }
-    println!("{} showers in {took:.0?}, {cover:.3} covered, {apart:.4} apart", round.showers().len());
+    println!(
+        "{} showers in {took:.0?}, {cover:.3} covered, {apart:.4} apart; round {:.2} north, {:.2} (x to z)",
+        round.showers().len(),
+        eye[1].asin() / RAD,
+        eye[0].atan2(eye[2]) / RAD
+    );
     assert!(cover > 0.02 && apart < 0.01, "{apart} apart, {cover} covered");
 }
 

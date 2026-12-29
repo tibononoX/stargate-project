@@ -123,7 +123,7 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool, few: bool) 
   out.covers = vec4f(l.x, m.x, h.x, t.x);
   out.deep = vec4f(l.y * body, m.y * body, h.y, t.y);
   let tops: vec4f = clouded_.tops * 0.001;
-  out.stands = max(max(l.x * (0.35 + 0.65 * l.y) * under.w * 12.0 * tops.x / 1.9, m.x * (0.55 + 0.45 * m.y) * tops.y), t.x * (0.3 + 0.7 * sqrt(t.y)) * tops.w);
+  out.stands = max(max(l.x * (0.35 + 0.65 * l.y) * under.w * 12.0 * tops.x / 1.9, m.x * (0.55 + 0.45 * m.y) * tops.y), t.x * (0.35 + 0.65 * smoothstep(0.0, 1.0, t.y)) * tops.w);
   return out;
 }
 fn cloudAt_(d: vec3f, px: f32, whole: bool, few: bool) -> Cloud_ {
