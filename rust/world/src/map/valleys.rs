@@ -96,7 +96,9 @@ pub struct Valleys {
     pub side: Vec<f32>,
     pub floor: Vec<f32>,
     pub glacial: Vec<u8>,
+    #[serde(skip)]
     pub trough: Vec<f32>,
+    #[serde(skip)]
     pub ice: Vec<[f32; 2]>,
     pub up_from: Vec<i32>,
     pub ups: Vec<i32>,

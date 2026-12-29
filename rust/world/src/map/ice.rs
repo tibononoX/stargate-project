@@ -5,8 +5,8 @@ use super::valleys::{SUMMIT, relief_of};
 
 /// So mountainous at least, a glacier wears a trough; so much ice over its snow line feeds it at least, km².
 const WEARS: (f64, f64) = (0.1, 2.0);
-/// Half a trough, m, from where its floor ends to where its walls are straight: by the ice that fed it, km² (some 500 m for 100, 1.2 km for 1,000), from a side valley's to the greatest's.
-const TROUGH: (f64, f64, [f64; 2]) = (75.0, 0.4, [150.0, 2000.0]);
+/// Half a trough, m, from where its floor ends to where its walls are straight: by the ice that fed it, km² (some 480 m for 100, 950 for 1,000), from a side valley's to the greatest's.
+const TROUGH: (f64, f64, [f64; 2]) = (120.0, 0.3, [150.0, 2000.0]);
 /// Its last stretch, m of its fall, over which it narrows to so much of that.
 const ENDS: (f64, f64) = (400.0, 0.3);
 /// Where no ice ever was, m.
@@ -52,7 +52,7 @@ mod tests {
         assert_eq!(line_of(f64::INFINITY, 1.0, 6.5), [NEVER; 2]);
         let half = |bed, fed| trough_of(line, bed, 0.8, fed);
         assert!(half(700.0, 1000.0) == 0.0 && trough_of(line, 1500.0, 0.05, 1000.0) == 0.0 && half(1500.0, 1.0) == 0.0);
-        assert!(half(1500.0, 20.0) < half(1500.0, 200.0) && half(1500.0, 1e6) == 2000.0);
+        assert!(half(1500.0, 20.0) < half(1500.0, 200.0) && half(1500.0, 1000.0) < half(1500.0, 5000.0) && half(1500.0, 1e6) == 2000.0);
         assert!(half(800.0, 1000.0) < 0.5 * half(1500.0, 1000.0), "its end is no wall");
         assert!(fed_of(line, 4000.0, 0.8) == 1.0 && fed_of(line, 0.0, 0.2) == 0.0);
     }
