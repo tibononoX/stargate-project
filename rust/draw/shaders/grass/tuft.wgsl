@@ -111,8 +111,8 @@ fn overMouth_(p: vec2f, near: f32) -> bool {
     if ((*g).at.w <= 0.0) { continue; }
     let rel: vec2f = p - (*g).at.xy;
     let along: f32 = (dot(rel, (*g).way.zw) - (*g).at.z) / (*g).at.w;
-    if (along < 0.0 || along > 15.0) { continue; }
-    let i: i32 = min(i32(along), 14);
+    if (along < 0.0 || along > 31.0) { continue; }
+    let i: i32 = min(i32(along), 30);
     let sides: vec2f = mix(gapSides_(k, i), gapSides_(k, i + 1), along - f32(i));
     let x: f32 = dot(rel, (*g).way.xy);
     if (x > sides.x - near && x < sides.y + near) { return true; }

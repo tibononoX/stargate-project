@@ -75,6 +75,10 @@ impl Sight {
     pub fn hides_from(&self, c: V3, r: f64) -> bool {
         self.in_view(c, r + ROOM)
     }
+    /// The eye is under the land, in a cave: what stands on it hides nothing seen out of the mouth.
+    pub fn from_under(&mut self) {
+        self.standing.clear();
+    }
     /// All that hides put in, the nearest first: from now on it is asked.
     pub fn rise(&mut self) {
         let ring = |off: f64| ((off / RING).max(0.0) as usize).min(RINGS - 1);
@@ -163,6 +167,7 @@ mod tests {
         (&["ship_early", "ship", "shipGlass", "shipGlow"], include_str!("jumpered.rs"), "self.sight.shows(parked.at, craft.numbers().reach).then_some(&eye)"),
         (&["stones", "sown_early", "sown", "under"], include_str!("lying.rs"), "if off > far * far || !sight.shows(middle, now.radius * size) "),
         (&["sownFar", "stoneFar"], include_str!("specked.rs"), "h.near && sight.shows_under(h.now(h.middle), h.radius, h.top)"),
+        (&["cave", "caveLid", "caveHole"], include_str!("caved.rs"), "let seen = self.sight.shows(middle, c.round);"),
         (&["blades"], include_str!("turfed.rs"), "if !grows(patch) || !sight.shows([middle[0] + by[0], f64::from(patch[3]), middle[1] + by[1]], 4.2) {"),
         (&["cards"], include_str!("meadowed.rs"), "sight.shows([round[0] + by[0], round[1], round[2] + by[1]], round[3])"),
         (&["trees_early", "trees"], include_str!("forest.rs"), "if off > most || !sight.shows(middle, m.radius * SHAPED * t.size) {"),

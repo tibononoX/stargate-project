@@ -113,7 +113,7 @@ fn light_comes_in_by_its_mouth_alone() {
         // (Its outline, as the grass is told it, is the lid's.)
         for f in &w.lid.1 {
             let [x, z] = [0, 2].map(|i| f.iter().map(|k| w.lid.0[*k as usize][i]).sum::<f32>() / 3.0);
-            let on = ((z - w.gap.from) / w.gap.step).clamp(0.0, 14.999);
+            let on = ((z - w.gap.from) / w.gap.step).clamp(0.0, 30.999);
             let [a, b] = [0, 1].map(|s| w.gap.sides[on as usize][s] * (1.0 - on.fract()) + w.gap.sides[on as usize + 1][s] * on.fract());
             assert!(x > a - 0.6 && x < b + 0.6, "{:?}: {x}, {z} out of {a} to {b}", site.cell);
         }

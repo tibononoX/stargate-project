@@ -279,7 +279,7 @@ impl Flown {
             let [x, y, z] = c.middle;
             let middle = [at[0] + right[0] * x + back[0] * z, at[1] + y, at[2] + right[2] * x + back[2] * z];
             let four = |v: V, w: f32| [v[0] as f32, v[1] as f32, v[2] as f32, w];
-            let seen = self.sight.in_view(middle, c.round);
+            let seen = self.sight.shows(middle, c.round);
             seen.then(|| Told {
                 right: four(right, 0.0),
                 up: [0.0, 1.0, 0.0, 0.0],

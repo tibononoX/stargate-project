@@ -1,7 +1,7 @@
 # 27. Caves and overhangs
 
 Part of [RUST_PLAN](../RUST_PLAN.md); it is item 13 of [better land](08-better-land.md), which asked for a plan of its own first: this one. Asked by the owner on 2026-12-26 ("a detailed, step by step research on your plans
-first"). Researched the same day by Doc - Research and plans, for World - Better land. **Agreed by the owner on 2026-12-26: the item, and [the five choices at the end](#the-owners-choices-answered). C1 to C7 built on 2026-12-29: lava tubes one can walk into.** C8 to C11 are left.
+first"). Researched the same day by Doc - Research and plans, for World - Better land. **Agreed by the owner on 2026-12-26: the item, and [the five choices at the end](#the-owners-choices-answered). C1 to C8 built on 2026-12-29: lava tubes one can walk into.** C9 to C11 are left.
 
 Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page read, Wikipedia's of that name; **[S]** told by a search's answer, the page not opened; **[sum]** worked out here; **[M]** from memory or a guess.
 
@@ -64,7 +64,7 @@ Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page re
 | **C5** | **Built.** Its light, and its dark | `cave.wgsl`, `world/src/moment/light.rs` | 5 to 8 |
 | **C6** | **Built.** Walking in it; the camera | `sim/src/foot.rs`, `desk/src/walking.rs` | 5 to 8 |
 | **C7** | **Built.** What lies at its mouth, and what no longer grows there | `world/src/patch/stand.rs`, the grass's and stones' placing | 3 to 5 |
-| **C8** | How it sounds | `desk/src/round.rs`, `lay.rs` | 2 to 3 |
+| **C8** | **Built.** How it sounds | `desk/src/round.rs`, `lay.rs` | 2 to 3 |
 | **C9** | The other kinds, one whole at a time: limestone, sea, ice | `forms/src/caves/` | 8 to 14 |
 | **C10** | Arches and rock shelters, as rocks | `forms/src/rocks/ways.rs`, `sim/src/met.rs` | 4 to 7 |
 | **C11** | Gates in caves | `world/src/map/place.rs`, C1's chamber | 6 to 10 |
@@ -114,16 +114,19 @@ C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a
 | **C4**, the hole | A second program of the land's, leaving out what lies between the two sheets by a small picture | The land is untouched. The sheet of land over the opening, cut along the very line where the two meet, is laid over it and marks it; there the land is wiped and the walls show. A rim of rock closes that line: seen from low the sky showed through it |
 | **C5**, its light | A mouth an oval; no word of the eye's | So, and: lit by its own floor in the sun; the air in it as dark as it is, or the sun's glow hung in the rock; the eye opens three quarters of the way (in its log), so that a cave stays dark; whoever is in it is lit by what comes in to them |
 | **C6**, walking | The floor for the ground, the walls, stooping, the camera | So. The walls as squares of 0.25 m; a fallen block over 0.55 m wide stops one |
-| **C7**, its mouth | Stones heaped under and beside it; nothing standing over it; ferns where it is wet | Blocks on its floor, loose rocks along its rim, nothing over the opening, the season's snow on its ramp, longer than on the level. No ferns: these lavas are dry or bare |
+| **C7**, its mouth | Stones heaped under and beside it; nothing standing over it; ferns where it is wet | Blocks on its floor, loose rocks along its rim, nothing over the opening, the season's snow on its ramp, longer than on the level. No ferns: these lavas are dry or bare; no grass over the opening, which its patches still grew over the land as it was |
 
-**Left for later**: the shaft of light under a fallen roof; the free camera let down into a cave (it is kept over the land); rain and wind stopping at the mouth, with C8.
+**Left for later**: the shaft of light under a fallen roof; the free camera let down into a cave (it is kept over the land); rain seen to stop at the mouth.
 
-**What C8 needs**: `Flown::cave_lit` (`desk/src/caved.rs`) says whether a place of the chart is in a cave, and how much day comes to it; `Hollows` (`desk/src/caved/met.rs`) has the two sheets on the chart, as the ear's rays want them (`desk/src/round.rs`).
+**What C9 needs**: each kind its own `Sheets` beside `caves/tube.rs`, its own rule of where it is (`world/src/caves.rs` `cave_of`), its rock's colour and glaze (`desk/src/caved.rs`); the rest asks only floor and roof.
 
 ### C8. How it sounds
 
-- `round.rs` answers the ear's rays with the two sheets: the echoes and the tail come by themselves. The wind falls off past the mouth, the birds and the rain with it; drops of water in a wet cave, from the recordings there are.
-- **Checked**: the ear in a driven copy: the tail's length at the mouth and at 40 m.
+**Built on 2026-12-29** (`desk/src/round.rs` `InCave`, `desk/src/caved/met.rs` `Hollows::met`).
+
+- The ear's rays are answered by the two sheets: the echoes and the tail come by themselves; one's boots are on rock.
+- The wind falls off with the daylight, and birds, rain and leaves are shut out by as much.
+- **Left for C9**: drops of water, with the first wet cave; the ones there are, lava, are dry.
 
 ### C9. The other kinds, one whole at a time
 

@@ -45,7 +45,7 @@ pub struct Told {
 pub struct Gap {
     pub at: [f32; 4],
     pub way: [f32; 4],
-    pub sides: [[f32; 2]; 16],
+    pub sides: [[f32; 2]; 32],
 }
 pub(crate) const GAPS: usize = MOST * size_of::<Gap>();
 /// A mesh on the card.

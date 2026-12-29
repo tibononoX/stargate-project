@@ -127,6 +127,45 @@ impl Hollows {
             self.walls = walls;
         }
     }
+    /// Whether whoever walks is in one.
+    pub(crate) fn within(&self) -> bool {
+        self.within
+    }
+    /// Where what goes out of one that way meets rock, or the land outside, `far` m at the most: how far, and its way out there. For what is heard.
+    pub(crate) fn met(&self, from: V, way: V, far: f64, land: &dyn Fn(f64, f64) -> f64) -> Option<(f64, V)> {
+        // (How far a place is from any rock, up or down; less than 0 in it.)
+        let clear = |[x, y, z]: V| {
+            let over = land(x, z);
+            match self.sheets([x, z]) {
+                Some([floor, roof]) if over > floor => (y - floor).min(if over < roof { f64::MAX } else { (roof - y).max(y - over) }),
+                _ => y - over,
+            }
+        };
+        let at = |t: f64| -> V { core::array::from_fn(|k| from[k] + way[k] * t) };
+        let (mut t, mut free) = (LOOKS, 0.0);
+        while t < far {
+            if clear(at(t)) < 0.0 {
+                let (mut a, mut b) = (free, t);
+                for _ in 0..5 {
+                    let m = (a + b) / 2.0;
+                    if clear(at(m)) < 0.0 { b = m } else { a = m }
+                }
+                // (Its way out by how the room there is falls off; a steep wall's, back the way it came.)
+                let p = at(a);
+                let by = |k: usize| {
+                    let [mut q, mut r] = [p; 2];
+                    (q[k], r[k]) = (p[k] + 0.2, p[k] - 0.2);
+                    (clear(q) - clear(r)).clamp(-2.0, 2.0)
+                };
+                let n = [by(0), by(1), by(2)];
+                let l = length(n);
+                return Some((a, if l > 1e-6 { n.map(|c| c / l) } else { way.map(|c| -c) }));
+            }
+            free = t;
+            t += (0.1 * t).max(LOOKS);
+        }
+        None
+    }
     /// How far one sees behind them, `far` m at the most, before rock.
     pub(crate) fn room(&self, from: V, way: V, far: f64, land: &dyn Fn(f64, f64) -> f64) -> f64 {
         if !self.within {
@@ -159,6 +198,26 @@ mod tests {
     use sim::foot::{Ground, Input, Mover, Pace, STILL, moved};
     use world::caves::Cell;
     use world::moment::Chart;
+
+    /// To the ear a cave answers: from far in it no way is open, and a clap rings there longer than by its mouth; out of it, on open land, nothing rings.
+    #[test]
+    fn a_cave_rings() {
+        let seed = 5;
+        let tube = Tube::new(seed, 9.81, Mouth::Fallen { deep: 1.3 * Tube::high_of(seed, 9.81) + 2.0 });
+        let place = |s: f64| {
+            let [x, z] = tube.line.place([s, 0.0]);
+            [x, tube.at([x, z]).unwrap().floor + 1.7, z]
+        };
+        let ears = [place(1.0), place(0.7 * tube.line.long()), [0.0, 1.7, -40.0]];
+        let site = Arc::new(Site { cell: Cell { face: 0, i: 0, j: 0 }, chart: Chart::default(), high: 0.0, tube: tube.clone() });
+        let mut hollows = Hollows::default();
+        hollows.lay(std::iter::once((site, [[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3])));
+        let air = crate::round::air_of(false, 1.0, 10.0, false);
+        let [mouth, deep, out] = ears.map(|ear| sound::place::room(&air, &crate::round::InCave { hollows: &hollows, ear, land: &|_, _| 0.0 }));
+        println!("its tail {:.2} s by its mouth, as loud as {:.3}; {:.2} s, {:.3} far in; {:.2} s, {:.3} outside", mouth.tail, mouth.tail_gain, deep.tail, deep.tail_gain, out.tail, out.tail_gain);
+        assert!(deep.tail_gain > 0.3 && deep.tail > 0.6 && deep.tail < 3.0, "{deep:?}");
+        assert!(mouth.tail_gain < 0.8 * deep.tail_gain && out.tail_gain < 0.1, "{mouth:?}, {out:?}");
+    }
 
     /// One who walks about a cave at random, runs and jumps, never goes through its walls or its floor, and never stands on the land over it but by its mouth;
     /// one who follows its middle comes to its end, and out again.

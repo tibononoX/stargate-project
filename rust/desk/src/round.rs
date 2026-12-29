@@ -92,6 +92,23 @@ pub fn met((from, dir, far): (Vec3, Vec3, f32), ear: f64, sea: Option<f64>, high
     }
     None
 }
+/// A cave round the ear, its rock to the rays (docs/rust-plan/27-caves.md, C8): the ear on the chart, and how high the land is there.
+pub(crate) struct InCave<'a> {
+    pub hollows: &'a crate::caved::met::Hollows,
+    pub ear: [f64; 3],
+    pub land: &'a dyn Fn(f64, f64) -> f64,
+}
+impl Around for InCave<'_> {
+    fn ray(&self, from: Vec3, dir: Vec3, far: f32) -> Option<Met> {
+        // (The ear's frame has its north ahead, the chart its south.)
+        let turned = |v: Vec3| [f64::from(v.x), f64::from(v.y), -f64::from(v.z)];
+        let begins = turned(from);
+        let (t, n) = self.hollows.met(core::array::from_fn(|k| self.ear[k] + begins[k]), turned(dir), f64::from(far), self.land)?;
+        Some(Met { far: t as f32, normal: Vec3::new(n[0] as f32, n[1] as f32, -n[2] as f32), stuff: Stuff::Rock })
+    }
+}
+/// How much of the wind and of what is outside a cave keeps out where no daylight comes in.
+const KEPT_OUT: f64 = 0.85;
 /// The land round the ear: as its lay was asked; what a ray meets of its ground, by its map's coarse heights.
 pub struct Round<'a> {
     pub under: &'a Under,
@@ -142,6 +159,9 @@ impl Land for Round<'_> {
 }
 impl Around for Round<'_> {
     fn ray(&self, from: Vec3, dir: Vec3, far: f32) -> Option<Met> {
+        if let Some(f) = self.stands.filter(|f| f.walking.hollows.within()) {
+            return InCave { hollows: &f.walking.hollows, ear: self.ear, land: &|x, z| self.high(x - self.ear[0], self.ear[2] - z) }.ray(from, dir, far);
+        }
         met((from, dir, far), self.ear[1], self.sea, |e, n| self.high(e, n))
     }
     fn ground(&self, east: f32, north: f32) -> Option<f32> {
@@ -176,6 +196,8 @@ pub struct There<'a> {
     pub ground: f64,
     /// The ear is under its sea.
     pub drowned: bool,
+    /// How far in a cave the ear is, 0 to 1 where none of what is outside comes to it.
+    pub deep: f64,
     /// What the boots meet there.
     pub underfoot: Ground,
     /// Its gate's middle, where one stands.
@@ -213,14 +235,17 @@ impl There<'_> {
         let thins = crate::airs::thins(f, ear[1] - land.sea.unwrap_or(0.0));
         let air = air_of(f.over.light.sky.airless(), env.atmosphere.pressure * if drowned { 1.0 } else { thins }, celsius, drowned);
         let wind = under.wind();
+        let caved = f.walking.hollows.within().then(|| f.cave_lit(ear)).flatten().map(|[day, _]| KEPT_OUT * (1.0 - day.clamp(0.0, 1.0)));
+        let (deep, spot) = (caved.unwrap_or(0.0), land.spot((ear[1] - ground).max(0.0) as f32));
         There {
+            deep,
             fronts: Fronts { at: wind.fronts([ex, ez], f.when.played / 1000.0, under.grass_by), from: from_of(&wind) },
             listener: Listener { at: ear, ahead: [look[0], look[1], -look[2]], top: f.at.overhead(), up: [0.0, 1.0, 0.0], air },
-            spot: land.spot((ear[1] - ground).max(0.0) as f32),
+            spot: Spot { breeze: spot.breeze * (1.0 - deep) as f32, ..spot },
             world: World { biome: env.biome, variant: env.variant, lives: facts.body.life, habitability: facts.body.habitability as f32, seed: facts.seed },
             ground,
             drowned,
-            underfoot: f.lay.underfoot().unwrap_or_else(|| ground_of(env.biome)),
+            underfoot: if caved.is_some() { Ground::Rock } else { f.lay.underfoot().unwrap_or_else(|| ground_of(env.biome)) },
             gate: f.gated.as_ref().map(|g| [0.0, g.horizon.centre(), 0.0]),
             sun: f.over.light.hour.sun.at[1].clamp(-1.0, 1.0).asin().to_degrees(),
             turns: place.gate.place.locked.is_none(),

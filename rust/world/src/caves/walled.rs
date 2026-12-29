@@ -67,7 +67,7 @@ pub struct Gap {
     pub step: f32,
     pub sides: [[f32; 2]; GAP],
 }
-pub const GAP: usize = 16;
+pub const GAP: usize = 32;
 impl Gap {
     fn of((corners, faces): &(Vec<[f32; 3]>, Vec<[u32; 3]>)) -> Gap {
         let (low, high) = corners.iter().fold((f32::MAX, f32::MIN), |(a, b), c| (a.min(c[2]), b.max(c[2])));

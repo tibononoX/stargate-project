@@ -17,7 +17,7 @@ struct Bands { first: vec4u, count: vec4u, each: vec4u, from_: vec4u }
 // ago (s; under 0, none), the first where they stand now.
 // Then where the land under it is open, a cave's mouth (draw/src/caves.rs `Gap`).
 struct Trodden { at: array<vec4f, 16>, gaps: array<Gap, 4> }
-struct Gap { at: vec4f, way: vec4f, sides: array<vec4f, 8> }
+struct Gap { at: vec4f, way: vec4f, sides: array<vec4f, 16> }
 @group(3) @binding(114) var<uniform> trodden: Trodden;
 
 // A blade's corner (where its blade stands in its tuft and how it is turned; which side of it, how far up it, which blade, its chance), then its

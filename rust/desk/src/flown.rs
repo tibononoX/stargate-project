@@ -599,6 +599,9 @@ impl Flown {
             let part = (&"what the eye sees", Instant::now());
             self.sight.look(&self.at, &self.over.under.chart, &seen, self.over.land.apart(), r);
             self.forest.occlude(&mut self.sight, &self.over.under.chart, r);
+            if self.walking.hollows.within() {
+                self.sight.from_under();
+            }
             self.sight.rise();
             self.parts.push((part.0, part.1, part.1.elapsed()));
             // (Its gate first: what it casts is in the sun's map its trees are drawn into.)
