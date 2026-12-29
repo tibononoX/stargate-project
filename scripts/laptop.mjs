@@ -19,8 +19,9 @@ export const PLACES = 2;
 /** GB of memory the laptop must have free for a job; for a `big` one. */
 const FREE_GB = 4;
 const BIG_GB = 7;
-/** Whether a job takes so much memory there that nothing goes beside it: `memory` of desk takes six of its sixteen GB at its height. `tests` as for `goes`. */
-export const big = (tests) => tests.words.some((w) => w === 'desk' || /^desk:(?:.*,)?memory(?:,|$)/.test(w));
+/** Whether a job takes so much memory there that nothing goes beside it: `memory` of desk takes six of its sixteen GB at its height; `opening` holds two worlds on its card of four GB, which
+ *  ran out twice on 2026-12-29, both times beside another that draws. `tests` as for `goes`. */
+export const big = (tests) => tests.words.some((w) => w === 'desk' || /^desk:(?:.*,)?(?:memory|opening)(?:,|$)/.test(w));
 const SSH = process.platform === 'win32' ? 'C:/Windows/System32/OpenSSH/ssh.exe' : 'ssh';
 
 export function laptop(dir) {
@@ -72,12 +73,12 @@ export function free(all, me) {
 }
 
 /** Asked first, then every so often by a turn that waits: whether it answers. */
-export async function asks(l, every = 10_000, ask = answers) {
+export async function asks(l, every = 10_000, ask = answers, now = Date.now) {
   let yes = Boolean(l) && (await ask(l));
-  let at = Date.now();
+  let at = now();
   return () => {
-    if (l && Date.now() - at >= every) {
-      at = Date.now();
+    if (l && now() - at >= every) {
+      at = now();
       ask(l).then((y) => (yes = y));
     }
     return yes;
@@ -91,6 +92,15 @@ export const hidden = (me, text, tests) => {
   return !me.far && !me.timing && me.lasts > 5 * 60_000 && Boolean(me.plan?.includes('test')) && me.plan.every((k) => k === 'build' || k === 'test') && crates.length > 0 && crates.every((c) => CRATES.includes(c));
 };
 export const HIDDEN = '[turn] it only runs tests: asked for as one plain call of scripts/rustTests.mjs, with no script of yours round it, such a job may be done on the laptop, beside those here (docs/workflow/16-the-laptop.md)';
+
+/** A session's title, by its short name, as the owner's overview has it (it alone writes that file): the laptop's says the same. */
+export function titled(dir, who) {
+  try {
+    return JSON.parse(readFileSync(path.join(dir, 'names.json'), 'utf8'))[who];
+  } catch {
+    return undefined;
+  }
+}
 
 /** Written down as one that the laptop gave back, for the owner's overview (2026-12-29: "make sure the desktop knows the history of the laptop's jobs"): it is no turn that ended, and no guess goes by it. */
 export function gaveBack(dir, me, why) {
@@ -183,6 +193,13 @@ export async function send(l, root, tree, tool, about, says = () => {}) {
 
 /** cargo there, in the place of cargo here: a program that says the same and ends as it does; ended, so is what runs there, its input being cut. */
 export const cargo = (l, root, id, words) => there(l, ['run', named(root), id, ...words]);
+/** Speaks of the job every so often while it runs there, `lasts` how long it should take now: one that is spoken of no more is stopped there (`nobodys`). What ends that. */
+export function speaks(l, id, lasts, every = 20_000) {
+  const say = () => ask(l, ['open', '-', `${id}=${Math.round(lasts() ?? 0)}`], undefined, 15_000).catch(() => { /* out of reach: the job is lost by another way */ });
+  const often = setInterval(say, every); // Not an animation: a script's own look.
+  often.unref();
+  return () => clearInterval(often);
+}
 /** Said there once the job is done, or cut off: what it had started there ended with the line to it, and could not say so itself. */
 export const over = (l, root, id, code, ms = 20_000) => ask(l, ['over', named(root), id, String(code)], undefined, ms).catch(() => { /* its next job puts this one away */ });
 

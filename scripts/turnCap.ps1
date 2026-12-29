@@ -10,9 +10,10 @@
 # session is told by that. The reason goes in <-Of>.stopped, beside the turns.
 # It says as well what the turn is at, by the programs that run: `<-Ticket>.steps`, beside the turns, {steps: [{kind, from, marks: [[name, at], ...]}], now}, times in ms since it
 # began (the owner, 2026-12-25: "to actually show the progression of the current thing being done"). A mark: a crate compiled, a program of tests over.
+#   -Share   a file with the threads the turn may take now (scripts/turnShare.mjs), and -Jobs the name of the counter it hands them out by, to cargo and its compilers
 #   -Still   so many seconds with next to nothing done by any of it; 0, never      -Long   so many seconds in all; 0, never
 # (Not a group of Windows' own, a job object: Node ties what it starts to itself by one, and with another around it an open game was closed with its turn.)
-param([int]$Of, [string]$Dir, [int]$Slow, [int]$Normal, [int]$Full, [string]$Also, [string]$Ticket, [int]$Still, [int]$Long)
+param([int]$Of, [string]$Dir, [int]$Slow, [int]$Normal, [int]$Full, [string]$Also, [string]$Ticket, [int]$Still, [int]$Long, [string]$Share, [string]$Jobs)
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System;
@@ -135,7 +136,8 @@ public static class Turns {
         long time = DateTime.UtcNow.ToFileTimeUtc();
         foreach (Entry e in all) {
             now.Add(e.Id);
-            long made = ours.ContainsKey(e.Id) ? 0 : Made(e.Id), was;
+            // (Those of the compilers' server too: it hands each what the one who asked has, and so all our compilers come by it.)
+            long made = ours.ContainsKey(e.Id) && (!shared.Contains(e.Id) || e.Name == "sccache.exe") ? 0 : Made(e.Id), was;
             if (made < began || made == 0 || (asked.TryGetValue(e.Id, out was) && was == made)) continue;
             bool? has = Has(e.Id, mark);
             // (One just made may have none yet: looked at again for a few seconds.)
@@ -283,6 +285,64 @@ public static class Turns {
         Carry(all, there);
         foreach (uint id in new List<uint>(ours.Keys)) { long now; if (!there.TryGetValue(id, out now) || (now != 0 && now != ours[id])) { ours.Remove(id); shared.Remove(id); used.Remove(id); } }
     }
+    // The places to compile that the turn's cargo takes and gives back, one for each compiler beside its first (GNU make's "jobserver", a counter of Windows' by its name).
+    static System.Threading.Semaphore jobs;
+    static int given, owed, idle, may = 4;
+    public static void Jobs(string name) { jobs = new System.Threading.Semaphore(0, 256, name); }
+    // So many threads from now on. More are there at once; one taken away is waited for, in line with those who ask for one: a compiler at work goes on to its end.
+    public static void Share(int threads) {
+        int n = Math.Max(threads, 1) - 1;
+        may = Math.Max(threads, 1);
+        for (; given < n; given++) jobs.Release();
+        for (; given > n; given--) {
+            System.Threading.Interlocked.Increment(ref owed);
+            System.Threading.Thread t = new System.Threading.Thread(delegate() { jobs.WaitOne(); System.Threading.Interlocked.Decrement(ref owed); }, 1 << 16);
+            t.IsBackground = true;
+            t.Start();
+        }
+    }
+    // What each of its programs of tests was begun under, and those that step back.
+    static readonly Dictionary<uint, int> born = new Dictionary<uint, int>();
+    static readonly HashSet<uint> back = new HashSet<uint>();
+    static int held = -1;
+    // Those at work beyond what it may take now, others having begun since, let the others go first and have what they leave: cargo gives no place back while it has crates to compile (watched, 2026-12-29:
+    // fourteen compilers still, a minute after the turn was left four), and a program of tests keeps the threads it began with, eight at most. Nothing stands idle for it. After a look.
+    public static void StepBack(int cap) {
+        if (cap != held) { back.Clear(); held = cap; }
+        int compilers = 0;
+        Dictionary<uint, bool> of = new Dictionary<uint, bool>();
+        foreach (uint id in ours.Keys) {
+            string name;
+            if (shared.Contains(id) || !names.TryGetValue(id, out name)) continue;
+            bool compiles = In(name, @"^(rustc|clippy-driver)\.exe$").Success;
+            if (!compiles && !In(name, @"^(test-.+|.+-[0-9a-f]{16})\.exe$").Success) continue;
+            of[id] = compiles;
+            if (compiles) compilers++;
+            if (!born.ContainsKey(id)) born[id] = Math.Min(may, 8);
+        }
+        foreach (uint id in new List<uint>(born.Keys)) if (!of.ContainsKey(id)) { born.Remove(id); back.Remove(id); }
+        foreach (KeyValuePair<uint, bool> one in of) {
+            bool over = one.Value ? compilers > may : born[one.Key] > may;
+            if (over == back.Contains(one.Key)) continue;
+            Class(one.Key, over ? (cap > 0 ? 0x40u : 0x4000u) : (cap > 0 ? 0x4000u : 0x20u));
+            if (over) back.Add(one.Key); else back.Remove(one.Key);
+        }
+    }
+    static void Class(uint id, uint to) {
+        if (Made(id) != ours[id]) return;
+        IntPtr h = OpenProcess(0x1200, false, id);
+        if (h == IntPtr.Zero) return;
+        SetPriorityClass(h, to);
+        CloseHandle(h);
+    }
+    // A compiler that was killed never gives its place back: with none at work for some looks, the counter is put right. After a look.
+    public static void Whole() {
+        foreach (uint id in ours.Keys) { string name; if (!shared.Contains(id) && names.TryGetValue(id, out name) && In(name, @"^(cargo|rustc|clippy-driver)\.exe$").Success) { idle = 0; return; } }
+        if (++idle < 5) return;
+        if (owed > 0) { jobs.Release(); return; }
+        while (jobs.WaitOne(0)) { }
+        if (given > 0) jobs.Release(given);
+    }
     // Holds them to `share` percent of the threads, the last ones; 0, all of them.
     static bool Hold(uint id, long made, int share) {
         if (Made(id) != made) return false;
@@ -304,7 +364,7 @@ public static class Turns {
         foreach (uint id in new List<uint>(ours.Keys)) { bool did = Hold(id, ours[id], share); if (id == first) ok = did; }
         return ok;
     }
-    public static void LetGo(uint[] but) { foreach (uint id in ours.Keys) if (Array.IndexOf(but, id) < 0) Hold(id, ours[id], 0); }
+    public static void LetGo(uint[] but) { foreach (uint id in back) if (ours.ContainsKey(id)) Class(id, 0x20u); foreach (uint id in ours.Keys) if (Array.IndexOf(but, id) < 0) Hold(id, ours[id], 0); }
 }
 '@
 $turn = [Diagnostics.Process]::GetProcessById($Of)
@@ -312,6 +372,8 @@ $turn = [Diagnostics.Process]::GetProcessById($Of)
 if (-not [Turns]::Add($Of)) { throw 'no such turn' }
 if ($Ticket) { [Turns]::Marked($Ticket, $Of) }
 foreach ($id in ($Also -split ',' | Where-Object { $_ })) { [void][Turns]::Add([uint32]$id) }
+if ($Jobs) { [Turns]::Jobs($Jobs) }
+$threads = 0
 $file = Join-Path $Dir 'mode.json'
 $mode = ''
 $worked = 0.0
@@ -322,8 +384,9 @@ $wants = 0
 $whole = [Diagnostics.Stopwatch]::StartNew()
 for ($k = 0; -not $turn.HasExited; $k++) {
     if (Test-Path -LiteralPath $file) { try { $mode = (Get-Content -Raw -LiteralPath $file | ConvertFrom-Json).mode } catch { } } else { $mode = '' }
-    $share = switch ($mode) { 'slow' { $Slow } 'full' { $Full } default { $Normal } }
-    $did = [Turns]::Look($Of, $share)
+    $cap = switch ($mode) { 'slow' { $Slow } 'full' { $Full } default { $Normal } }
+    $did = [Turns]::Look($Of, $cap)
+    if ($Jobs) { try { $threads = [int][IO.File]::ReadAllText($Share) } catch { }; [Turns]::Share($threads); [Turns]::Whole(); [Turns]::StepBack($cap) }
     if ($k -eq 0) { if (-not $did) { throw 'not held' }; [Console]::Out.WriteLine('held'); [Console]::Out.Flush() }
     # (Where another reads it at that moment, it is written at the next look.)
     if ($Ticket) { try { [Turns]::Steps((Join-Path $Dir "$Ticket.steps"), $whole.ElapsedMilliseconds) } catch { } }

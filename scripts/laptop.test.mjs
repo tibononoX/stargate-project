@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
 import { SHUT, answers, asks, beside, big, cut, doubtful, free, gaveBack, goes, hidden, knows, laptop, loses, named, pack, wasLost } from './laptop.mjs';
-import { begins, called, cleared, held, opens, over, take, tells } from './laptopThere.mjs';
+import { begins, called, cleared, held, nobodys, opens, over, says, take, tells } from './laptopThere.mjs';
 import { here, mayStart } from './turn.mjs';
 import { wanted } from './turnTests.mjs';
 
@@ -114,7 +114,7 @@ test('two jobs at a time there, the first of those that may go; they take no pla
   // Its own checkout is at work there: it holds back nobody. Nothing goes beside a big one, nor a big one beside another.
   expect([may(there('0', { root: '4' })), may(there('0', { big: true }))]).toEqual([['5'], []]);
   expect(free([...line, there('0'), t('3.5', { far: true, big: true })], { id: '4' })).toBe(true);
-  expect(['desk', 'desk:lib,memory', 'desk:lib', 'world:memory', 'sim'].map((w) => big({ words: [w] }))).toEqual([true, true, false, false, false]);
+  expect(['desk', 'desk:lib,memory', 'desk:opening', 'desk:lib', 'world:memory', 'sim'].map((w) => big({ words: [w] }))).toEqual([true, true, true, false, false, false]);
   const busy = [t('1', { away: true, far: true, started: 5 }), t('2', { started: 5 }), t('3', {})];
   expect([mayStart(busy, '3', 10), mayStart(here(busy), '3', 10)]).toEqual([false, true]);
   const timing = [t('1', { away: true, far: true, started: 5 }), t('2', { timing: true })];
@@ -123,9 +123,10 @@ test('two jobs at a time there, the first of those that may go; they take no pla
 
 test('whether it answers is asked first, then every so often', async () => {
   let n = 0;
-  const yes = await asks({}, 50, async () => ++n < 2);
+  let now = 0;
+  const yes = await asks({}, 50, async () => ++n < 2, () => now);
   expect([yes(), yes(), n]).toEqual([true, true, 1]);
-  await new Promise((r) => setTimeout(r, 80));
+  now = 80;
   yes();
   await new Promise((r) => setTimeout(r, 10));
   expect([yes(), n]).toEqual([false, 2]);
@@ -180,11 +181,14 @@ test('a job there is stopped once its own overview is closed, and put away as lo
   copyFileSync(process.execPath, path.join(base, 'rust', 'bin', process.platform === 'win32' ? 'cargo.exe' : 'cargo'));
   const open = path.join(turns, 'overview-open.json');
   writeFileSync(open, '{}');
+  // (Kept so, as the overview does: on a full computer the job may take longer to begin than it is waited for.)
+  const beats = setInterval(() => utimesSync(open, new Date(), new Date()), 2000);
   begins(base, { id: 'a', who: 'sea', checkout: 'sea' });
   const run = spawn(process.execPath, [path.join(base, 'there.mjs'), 'run', 'sea', 'a', '-e', 'console.log("began"); setInterval(() => {}, 1000)'], { stdio: ['pipe', 'pipe', 'inherit'] });
   const over = new Promise((done) => run.on('exit', done));
   await new Promise((done) => run.stdout.once('data', done));
   expect(existsSync(path.join(turns, 'a.ticket'))).toBe(true);
+  clearInterval(beats);
   utimesSync(open, new Date(Date.now() - 20_000), new Date(Date.now() - 20_000));
   expect(await over).toBe(SHUT);
   expect(readdirSync(turns).sort()).toEqual(['desktop-called.json', 'done.jsonl', 'overview-open.json']);
@@ -209,6 +213,16 @@ test('a long job of tests alone in a script of its own is told that it could go 
 test('each call of the desktop says that it is there', () => within((base) => {
   called(base, 5);
   expect(readFileSync(path.join(base, 'turns', 'desktop-called.json'), 'utf8')).toBe('{"at":5}');
+}));
+
+test('a job the desktop speaks of no more is nobody\'s after three minutes', () => within((base) => {
+  mkdirSync(path.join(base, 'turns'), { recursive: true });
+  const min = 60_000;
+  expect([nobodys(base, '1-a', 0, 2 * min), nobodys(base, '1-a', 0, 4 * min)]).toEqual([false, true]);
+  says(base, '1-a=5000,2-b=0', 3 * min);
+  says(base, '2-b=700', 5 * min);
+  expect([nobodys(base, '1-a', 0, 5.5 * min), nobodys(base, '1-a', 0, 7 * min), nobodys(base, '2-b', 0, 7 * min)]).toEqual([false, true, false]);
+  expect(JSON.parse(readFileSync(path.join(base, 'turns', 'desktop-says.json'), 'utf8'))).toEqual({ '1-a': { at: 3 * min, lasts: 5000 }, '2-b': { at: 5 * min, lasts: 700 } });
 }));
 
 test('why it was lost is read once', () => within((dir) => {

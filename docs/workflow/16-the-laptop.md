@@ -13,7 +13,8 @@ The owner, 2026-12-29: "I have a laptop I could use, it's less powerful than thi
   Called by the main folder's script, as above: a checkout's own from before 2026-12-29 does not know the laptop, and is run here.
   **So keep your tests a job of their own**, apart from a build or pictures: that is what makes it eligible, and it was asked already ([part 15](15-tests-not-run-twice.md)).
   Of a day's jobs, 59 could go there, and 224 more, sixteen hours, but for a script of their own round the tests: a turn that asks for such a one of over 5 min is told so (`hidden`).
-- **Two at once** (the owner, the same day: "you can give it a 2nd slot, the laptop"): never two of one checkout, which has one folder there, and nothing beside a job with the desk's `memory` (6 of its 16 GB).
+- **Two at once** (the owner, the same day: "you can give it a 2nd slot, the laptop"): never two of one checkout, which has one folder there, and nothing beside a job with the desk's `memory` (6 of its 16 GB) or `opening` (it fills
+  the card's 4 GB: it failed twice on 2026-12-29 beside another that draws, never alone).
   Beside another each asks for half of its threads.
 - **When**: as soon as a place is free there and it answers, the first in line of those that may go: it is looked at before the turns here, so that these are left to the rest; busy, they run here as ever, none waits for it (the
   owner, the same day: "testing jobs should get to the laptop in priority", "they can still run on the desktop, but will prefer the laptop if a slot gets free"). It takes no place here: beside three jobs, a timing or the owner's own game too. Paused, nothing starts there either;
@@ -33,7 +34,8 @@ The laptop has a user of its own for this, `stargate`, with no rights but its fo
 repository: `{ config, host, address, folder }`. Without that file there is no such place; `laptop-off.json` beside it is the owner's switch, in their overview: never write it.
 In the laptop's own `turns`, written by its overview alone: `laptop-off.json`, its pause (the owner, 2026-12-29: "a button to accept or reject jobs from the laptop interface itself"); `mode.json`, how much of its
 processor the jobs may take ("add the same "Slower, Slow, Normal" modes on the laptop too"): half, and one job at a time; three quarters; all. In both overviews a place that can take nothing has its padlock and why. What runs is held to it at once, by the `turnCap.ps1` of the turns here;
-`overview-open.json`, written every four seconds while it is open: older than 15 s, it is closed; `desktop-called.json`, written there at each call from here: older than 90 s with no job, its header says "Not connected". All asked by ssh (`there.mjs open`), every 15 s by the overview here, every 10 s by a turn that waits.
+`overview-open.json`, written every four seconds while it is open: older than 15 s, it is closed; `desktop-called.json`, written there at each call from here: older than 90 s, its header says "Not connected"; `desktop-says.json`, the jobs spoken of in those calls, every 20 s while one runs:
+one not spoken of for three minutes is stopped (a power cut here, 2026-12-29: two went on for nobody, their results lost). `names.json`, here, the sessions' titles, by the overview: its cards there say the same as here. All asked by ssh (`there.mjs open`), every 15 s by the overview here, every 10 s by a turn that waits.
 
 | There, in its folder | |
 |---|---|

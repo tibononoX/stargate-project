@@ -494,6 +494,8 @@ test("what a job takes is told by those before it, its session's own first, meas
   expect(takes(past, { who: 'sea', kind: 'tests' })).toBe(20);
   expect(takes([...past, d('sea', 'tests', 48)], { who: 'sea', kind: 'tests' })).toBe(32);
   expect(takes([], { who: 'sea', kind: 'tests' })).toBe(26);
+  // (Alone it takes the whole computer, beside others no more than it is left there; a copy of the game takes what it takes.)
+  expect(['tests', 'open'].map((kind) => takes([d('sea', kind, 95), d('sea', kind, 95), d('sea', kind, 95)], { who: 'sea', kind }))).toEqual([32, 87]);
 });
 
 test('the processor of late is the mean of the last half minute, unknown before it was watched as long', () => {

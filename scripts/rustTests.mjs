@@ -9,7 +9,7 @@ import { appendFileSync, closeSync, copyFileSync, existsSync, mkdirSync, mkdtemp
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { SHUT, beside, bring, cargo, cut, doubtful, laptop, loses, over as overThere, send } from './laptop.mjs';
+import { SHUT, beside, bring, cargo, cut, doubtful, laptop, loses, over as overThere, send, speaks, titled } from './laptop.mjs';
 import { doing, tells } from './laptopThere.mjs';
 import { folder } from './turn.mjs';
 import { tell as tellTurn } from './turnTests.mjs';
@@ -259,14 +259,16 @@ async function main(args) {
     if (!far) return gone('it was switched off');
     try {
       bring(far);
-      const { who, purpose, asked, started, lasts, tested, big } = JSON.parse(readFileSync(path.join(folder(), `${id}.ticket`), 'utf8'));
-      const { count, mb } = await send(far, root, treeOf(root), tool, { id, who, purpose, lasts, tested, big, waited: started - asked, with: beside(folder(), id) }, (words) => doing(folder(), id, words));
+      const { who, purpose, asked, started, lasts, tested, big, brief } = JSON.parse(readFileSync(path.join(folder(), `${id}.ticket`), 'utf8'));
+      const { count, mb } = await send(far, root, treeOf(root), tool, { id, who, whose: titled(folder(), who), purpose, lasts, tested, big, brief, waited: started - asked, with: beside(folder(), id) }, (words) => doing(folder(), id, words));
       console.log(`[laptop] done there: ${count} files sent, ${mb.toFixed(1)} MB`);
     } catch (e) {
       return gone(e.message);
     }
   }
   const hears = far && tells(folder(), id);
+  // (Ends with this program: nothing waits for it.)
+  if (far) speaks(far, id, () => { try { return JSON.parse(readFileSync(path.join(folder(), `${id}.ticket`), 'utf8')).lasts; } catch { return undefined; } });
 
   let doubt = false;
   const ran = new Set();

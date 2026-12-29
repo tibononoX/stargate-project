@@ -33,19 +33,23 @@ pub(super) fn draw(ui: &mut Ui, r: Rect, v: &View, live: &Live, each: &mut bool)
         let half = columns(lower(place, (k / 2) as f32 * (HIGH + 0.9)), [1.0; 2], 1.0)[k % 2];
         let half = under(half, HIGH).0;
         let switched = k == 0 && !last.threads.is_empty();
-        if switched && *each {
-            threads(ui, half, &d.1, &live.points);
+        let named = if switched && *each {
+            threads(ui, half, &d.1, &live.points)
         } else {
             dial(ui.painter(), half, d, &live.points);
-        }
+            half.left()
+        };
         let mut corner = inside(half);
         if switched {
             ways(ui, corner, each);
             corner.max.x -= WAYS;
         }
-        let more = ui.painter().text(corner.right_top(), Align2::RIGHT_TOP, &d.2, look::read(0.95), look::TEXT);
+        // (Beside the figure of all the threads there may be no room for the watts: under the mouse then.)
+        let whole = laid(ui.painter(), &d.2, look::read(0.95), look::TEXT, f32::INFINITY, 1);
+        let told = if corner.right() - whole.size().x < named + 0.8 * UNIT { d.2.split(',').next().unwrap_or_default() } else { d.2.as_str() };
+        let more = ui.painter().text(corner.right_top(), Align2::RIGHT_TOP, told, look::read(0.95), look::TEXT);
         if k == 0 && live.heat.is_some() {
-            ui.interact(more, Id::unique("the processor's heat"), Sense::hover()).on_hover_ui(|ui| tip(ui, "Its hottest core and its watts, by Core Temp"));
+            ui.interact(more, Id::unique("the processor's heat"), Sense::hover()).on_hover_ui(|ui| tip(ui, &format!("{}: its hottest core and its watts, by Core Temp", d.2)));
         }
     }
     let place = lower(heading(ui, lower(place, (shown / 2) as f32 * (HIGH + 0.9) + 0.6), "What takes the most"), 0.3);
@@ -111,12 +115,13 @@ fn ways(ui: &mut Ui, r: Rect, each: &mut bool) {
     }
 }
 
-/// The processor's threads in the frame of one of the four, no larger: two rows of curves, each over the same two minutes; pointed at, one says its figure.
-fn threads(ui: &mut Ui, r: Rect, figure: &str, points: &[Point]) {
-    let Some(last) = points.last() else { return };
+/// The processor's threads in the frame of one of the four, no larger: two rows of curves, each over the same two minutes; pointed at, one says its figure. Where
+/// the words over them end.
+fn threads(ui: &mut Ui, r: Rect, figure: &str, points: &[Point]) -> f32 {
+    let Some(last) = points.last() else { return r.left() };
     let r = framed(ui.painter(), r);
     let name = ui.painter().text(r.min, Align2::LEFT_TOP, "Processor", look::read(1.0), look::SECOND);
-    ui.painter().text(name.right_center() + vec2(0.8 * UNIT, 0.0), Align2::LEFT_CENTER, figure, look::strong(1.2), toned(last.processor));
+    let figure = ui.painter().text(name.right_center() + vec2(0.8 * UNIT, 0.0), Align2::LEFT_CENTER, figure, look::strong(1.2), toned(last.processor));
     let many = last.threads.len();
     let rows = if many > 4 { 2 } else { 1 };
     let place = Rect::from_min_max(r.min + vec2(0.0, 1.65 * UNIT), r.max + vec2(0.0, 0.1 * UNIT));
@@ -130,6 +135,8 @@ fn threads(ui: &mut Ui, r: Rect, figure: &str, points: &[Point]) {
         curve(ui.painter(), one, &by_steps(points, k), STEP + 3500);
         seen.on_hover_ui(|ui| tip(ui, &format!("Thread {} of {many}: {:.0} %", k + 1, 100.0 * now)));
     }
+    ui.interact(figure, Id::unique("the processor's figure"), Sense::hover());
+    figure.right()
 }
 /// A thread's mean over each step of the clock.
 pub fn by_steps(points: &[Point], thread: usize) -> Vec<(i64, f32)> {

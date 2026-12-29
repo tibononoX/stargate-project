@@ -17,18 +17,17 @@ const WHO: f32 = 11.4;
 const TRACK: f32 = 16.0;
 const SOON: f32 = 7.0;
 const TOOK: f32 = 9.4;
-/// Those done that stand there at least, and what is between the line and the first of them: units.
-const LEAST: usize = 3;
-const BETWEEN: f32 = 1.4 + 1.9 + 0.3;
+/// Rows of the line seen at once in the lowest window, and those done that stand under it at least.
+const SEEN: usize = 3;
+const LEAST: usize = 8;
 
 /// How high the line stands, its `rows` in the `room` there is down to the foot of the window (the owner, 2026-12-29: "should have its height clamped to fit the
-/// screen at all times (scrolling the list if needed is fine)"): those done keep their least under it, and it is never too low to be read.
+/// screen at all times", then "go down to the bottom, it's okay if finished is only visible when you scroll"): clear of where the page fades, never too low to be read.
 fn high(rows: usize, room: f32) -> f32 {
-    let room = room - (BETWEEN + LEAST as f32 * HIGH + FADES) * UNIT;
-    (rows as f32 * HIGH * UNIT).min(room.max(LEAST as f32 * HIGH * UNIT))
+    (rows as f32 * HIGH * UNIT).min((room - FADES * UNIT).max(SEEN as f32 * HIGH * UNIT))
 }
 
-/// Draws them from the top of `r`, those done down to `bottom`, three at least: how many of these stand here, and where it all ends.
+/// Draws them from the top of `r`, those done down to `bottom`, `LEAST` at least: how many of these stand here, and where it all ends.
 pub(super) fn draw(ui: &mut Ui, r: Rect, bottom: f32, v: &View, shown: &mut Shown) -> (usize, f32) {
     at_right(ui, Rect::from_min_max(pos2(r.left() + 20.0 * UNIT, r.top() - 0.25 * UNIT), pos2(r.right(), r.top() + 1.55 * UNIT)), |ui| kinds(ui, v, shown));
     let place = heading(ui, r, &format!("Next in line: {}", v.next.len()));
@@ -66,6 +65,10 @@ pub(super) fn draw(ui: &mut Ui, r: Rect, bottom: f32, v: &View, shown: &mut Show
             carried(ui, &v.next, &rows, from, &seen, shown);
         }
     });
+    // (Over it, one that is scrolled keeps the wheel, at its ends too: "should prevent you from scrolling the main page".)
+    if v.next.len() as f32 * HIGH * UNIT > list.height() + 0.5 && ui.rect_contains_pointer(list) {
+        ui.input_mut(|i| i.smooth_scroll_delta.y = 0.0);
+    }
     let place = lower(heading(ui, Rect::from_min_max(pos2(r.left(), end + 1.4 * UNIT), r.max), &format!("Finished: {}", v.today)), 0.3);
     column(ui, place, |ui| {
         if v.done.is_empty() {
@@ -306,11 +309,11 @@ fn one(ui: &mut Ui, n: &Row, when: f32, end: f32) -> (Rect, Response) {
 mod tests {
     use super::*;
 
-    /// The line stands whole while it has the room; longer, it leaves those done theirs, and in a low window it is still read.
+    /// The line stands whole while it has the room; longer, it goes down to the foot of the window, and in a low one it is still read.
     #[test]
     fn the_line_stands_within_the_window() {
         let units = |rows: usize, room: f32| (high(rows, room * UNIT) / UNIT * 10.0).round() / 10.0;
-        assert_eq!([units(0, 50.0), units(5, 50.0), units(30, 50.0), units(30, 10.0)], [0.0, 12.0, 37.0, 7.2]);
+        assert_eq!([units(0, 50.0), units(5, 50.0), units(30, 50.0), units(30, 10.0)], [0.0, 12.0, 47.8, 7.8]);
     }
 
     /// Dragged, one goes where it is let go, but never before what it waits for, nor after what waits for it.
