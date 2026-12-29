@@ -30,6 +30,7 @@ pub mod outside;
 pub mod flown_through;
 pub mod passing;
 pub mod person;
+pub mod places;
 pub mod rig;
 pub mod rooms;
 pub mod seated;

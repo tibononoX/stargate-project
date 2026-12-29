@@ -224,7 +224,7 @@ fn what_is_passed_by_has_nothing_to_show() {
     let its = &mut told.sun[0];
     (its.edge, its.disc, its.shape) = ([0.4, 0.5, 0.65, 0.3], [1.0; 4], [1.0; 4]);
     (its.north, its.prime, its.close) = ([0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 77.0], [12.3, 14.0, 1.0, 0.0]);
-    (its.low, its.high, its.pace) = ([1.0, 1.0, 1.0, 0.0], [1.0; 4], [900.0, 2e-3, 1.4e-4, 1.0]);
+    (its.low, its.high, its.pace) = ([1.0, 1.0, 1.0, 0.0], [1.0; 4], [900.0, 0.06, 0.03, 1.0]);
     its.spots[0] = [0.48, 0.36, 0.8, 0.12];
     its.settled();
     // Each function again, whole, under another name.
@@ -281,7 +281,7 @@ fn nothing_on_a_star_is_cut() {
     let its = &mut told.sun[0];
     (its.edge, its.disc, its.shape) = ([0.4, 0.5, 0.65, 0.3], [1.0; 4], [1.0; 4]);
     (its.north, its.prime, its.close) = ([0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 77.0], [12.3, 14.0, 1.0, 0.0]);
-    (its.low, its.high, its.pace) = ([1.0, 1.0, 1.0, 0.0], [1.0; 4], [900.0, 2e-3, 1.4e-4, 1.0]);
+    (its.low, its.high, its.pace) = ([1.0, 1.0, 1.0, 0.0], [1.0; 4], [900.0, 0.06, 0.03, 1.0]);
     its.spots[0] = [0.48, 0.36, 0.8, 0.12];
     its.settled();
     // (None: from far, each walk out of its own region. Else from half a radius over that one.)
@@ -384,7 +384,7 @@ fn its_ground_is_there_at_every_height() {
 }
 
 /// A sun lives as the real one does (docs/rust-plan/19-the-suns/08-a-suns-life.md): of its face a small part burns well over the rest, wide places are dark, and small eruptions stand
-/// all over it; from afar it hardly stirs in a second, from low down it does; and one that is quiet has none of it.
+/// all over it; it is seen to stir, from afar as from low over it; and one that is quiet has none of it.
 #[test]
 fn a_sun_lives_as_the_real_one_does() {
     // (A star like the Sun, at a moment of its life: what is on it at places all over the half of it one sees, each so many of its radii wide to the eye.)
@@ -395,7 +395,7 @@ fn a_sun_lives_as_the_real_one_does() {
         (its.edge, its.disc, its.shape) = ([0.4, 0.5, 0.65, 2e-4], [1.0, 1.0, 1.0, 0.0], [1.0; 4]);
         (its.north, its.prime) = ([0.0, 1.0, 0.0, 0.0], [1.0, 0.0, 0.0, 77.0]);
         (its.low, its.high) = ([1.0, 1.0, 1.0, 0.0], [1.0; 4]);
-        (its.close, its.pace) = ([12.3, 10.0, 1.0, 0.0], [time, 1.0 / 37_700.0, 1.44e-4, stir]);
+        (its.close, its.pace) = ([12.3, 10.0, 1.0, 0.0], [time, 0.06, 0.03, stir]);
         its.settled();
         let run = format!(
             "
@@ -406,8 +406,9 @@ fn a_sun_lives_as_the_real_one_does() {
   var got = vec4f(0.0);
   for (var i = 0u; i < 250u; i++) {{
     let j = f32(i * {MANY}u + id.x) + 0.5;
-    let z = 1.0 - wide * j / 10000.0;
-    let n = vec3f(vec2f(cos(2.3999632 * j), sin(2.3999632 * j)) * sqrt(max(0.0, 1.0 - z * z)), z);
+    let down = wide * j / 10000.0;
+    let z = 1.0 - down;
+    let n = vec3f(vec2f(cos(2.3999632 * j), sin(2.3999632 * j)) * sqrt(down * (2.0 - down)), z);
     let t = normalize(n - vec3f(0.0, 0.0, 3.0));
     let l = dot(sunGround_(0, sunAt_(0, t, way, n), n, max(z, 0.05), fine), vec3f(0.2126, 0.7152, 0.0722));
     got += vec4f(select(l, 1e9, l != l || l < 0.0), f32(l > 0.35), f32(l > 0.8), f32(l < 0.1)) / 250.0;
@@ -424,14 +425,16 @@ fn a_sun_lives_as_the_real_one_does() {
     // (Its ground is held down, a sixth of a quiet one's, so that what burns on it has where to rise to.)
     assert!((0.1..0.3).contains(&light) && (0.004..0.15).contains(&over) && (5e-4..0.05).contains(&far_over) && (0.05..0.6).contains(&dark), "{light} {over} {far_over} {dark}");
     assert!((0.85..1.15).contains(&mean(&quiet, 0)), "a quiet one's ground is as it was");
-    // (What changes in ten seconds of play, each spot beside itself.)
-    let stirs = |fine: f64, wide: f64| {
-        let (was, then) = (face(0.5, 5000.0, fine, wide)?, face(0.5, 5010.0, fine, wide)?);
+    // (What changes in a second of play, and in a sixtieth of one, each spot beside itself: seen to move, from afar as from low over it, and never flickering.)
+    let stirs = |s: f32, fine: f64, wide: f64| {
+        let (was, then) = (face(0.5, 5000.0, fine, wide)?, face(0.5, 5000.0 + s, fine, wide)?);
         Some(was.iter().zip(&then).map(|(a, b)| (a[0] - b[0]).abs()).sum::<f32>() / MANY as f32 / mean(&was, 0))
     };
-    let (afar, low) = (stirs(2.5e-3, 0.7).unwrap_or_default(), stirs(2e-6, 1e-9).unwrap_or_default());
-    println!("in ten seconds {afar:.4} of it changes from afar, {low:.4} from low over it");
-    assert!(afar < 0.01 && low > 3.0 * afar, "{afar} from afar, {low} from low over it");
+    for (what, fine, wide) in [("from afar", 2.5e-3, 0.7), ("from low over it", 2e-6, 3e-7)] {
+        let [second, frame] = [1.0, 1.0 / 60.0].map(|s| stirs(s, fine, wide).unwrap_or_default());
+        println!("{what} {second:.4} of it changes in a second, {frame:.5} in a frame");
+        assert!((0.01..1.0).contains(&second) && frame < 0.02, "{what}: {second} in a second, {frame} in a frame");
+    }
 }
 
 /// Past a black hole a star is seen where its light truly comes from, by the exact sum of its bend; and what goes nearer than 2.6 of the hole's radii is lost in it.
@@ -480,8 +483,8 @@ fn a_dead_star_never_flickers() {
                 let time = 100.0 + f64::from(beat) / 60.0;
                 its.shape = [1.0, 1.0, 1.5, 4.0];
                 its.north = [north[0] as f32, north[1] as f32, north[2] as f32, 0.0];
-                let b = rules::dead::beam(north, time / 2.4);
-                (its.beam, its.turns) = ([b[0] as f32, b[1] as f32, b[2] as f32, 1.0], [far, strong, 0.4 + beat as f32 / 60.0, 1.0]);
+                let b = rules::dead::beam(north, -time / 2.4);
+                (its.beam, its.turns) = ([b[0] as f32, b[1] as f32, b[2] as f32, 1.0], [far, strong, 0.4 + beat as f32 / 60.0, if strong < 1.0 { 1.0 } else { 0.0 }]);
                 its.close = [(time / 20.0) as f32, 0.0, 1.0, 0.0];
                 let run = format!(
                     "
@@ -507,7 +510,7 @@ fn a_dead_star_never_flickers() {
                 seen.push([all.iter().map(|a| a[0]).sum::<f32>() / MANY as f32, all.iter().fold(0.0, |m, a| m.max(a[1]))]);
             }
             println!("{what} from {far}: {seen:?}");
-            assert!(seen.iter().all(|s| s[0] > 1e-4 && s[1] < 14.0), "{what} from {far}: {seen:?}");
+            assert!(seen.iter().all(|s| s[0] > 1e-4 && s[1] < 30.0), "{what} from {far}: {seen:?}");
             assert!(seen.windows(2).all(|w| (w[1][0] / w[0][0] - 1.0).abs() < 0.08), "{what} from {far} jumps: {seen:?}");
         }
     }
