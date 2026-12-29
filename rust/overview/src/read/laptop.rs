@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-use super::turns::{Mode, Ticket};
+use super::turns::{Done, Mode, Ticket, ticket};
 
 /// As scripts/laptop.mjs has them.
 const TOLD: &str = "laptop.json";
@@ -23,6 +23,8 @@ pub const PLACES: usize = 2;
 const EVERY: i64 = 15_000;
 const WAITS: u64 = 1500;
 const MISSED: u32 = 2;
+/// The desktop has not called for so long, ms: it is not there.
+const SILENT: i64 = 90_000;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Link {
@@ -144,6 +146,14 @@ fn answers(door: &Door) -> Said {
     }
 }
 
+/// The last jobs it gave back, from the oldest, each with why in place of what it is at (`gaveBack` of scripts/laptop.mjs).
+pub(super) fn back(dir: &Path) -> Vec<Done> {
+    let all = std::fs::read_to_string(dir.join("laptop-back.jsonl")).unwrap_or_default();
+    let lines: Vec<Value> = all.lines().rev().take(40).filter_map(|l| serde_json::from_str(l).ok()).collect();
+    let why = |v: &Value| v.get("why").and_then(Value::as_str).unwrap_or_default().to_string();
+    let of = |v: &Value| Done { ticket: Ticket { now: why(v), ..ticket(v) }, ended: v.get("ended").and_then(Value::as_i64).unwrap_or(0), ..Done::default() };
+    lines.iter().rev().map(of).collect()
+}
 /// Says that the laptop's own overview is open, every so often, `last` when it last did: for scripts/laptopThere.mjs, which has another user's rights and sees no program of
 /// this one's. Never taken away: one renewed is closed after the new one began. The first time, the jobs may take all of it, till its owner picks another mode.
 pub fn open(dir: &Path, last: &mut i64, now: i64) {
@@ -153,6 +163,12 @@ pub fn open(dir: &Path, last: &mut i64, now: i64) {
     if (now - *last).abs() >= BEATS && std::fs::write(dir.join(OPEN), format!(r#"{{"at":{now}}}"#)).is_ok() {
         *last = now;
     }
+}
+/// Since when the desktop has not called this laptop; `Some(None)`, it never did; none, it is there. It calls every 15 s while its overview is seen, every minute while it is not, and as
+/// a turn waits or runs there (`called` of scripts/laptopThere.mjs).
+pub fn silent(dir: &Path, now: i64) -> Option<Option<i64>> {
+    let last = super::mark(&dir.join("desktop-called.json")).map(|m| m.0);
+    (last.is_none_or(|at| (now - at).abs() >= SILENT)).then_some(last)
 }
 /// Switched on or off, on this side for the desktop's overview, on its own for the laptop's (the owner, 2026-12-29: "a button to accept or reject jobs from the laptop
 /// interface itself, kinda like a pause button"): what runs there goes on to its end.
