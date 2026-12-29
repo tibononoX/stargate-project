@@ -75,6 +75,8 @@ pub struct Plan {
     pub spans: [[f64; 2]; 2],
     /// Its rooms' air: its rooms as the wall between them parts them, the one fore of it first; its openings, its hatch, then its door, as `doors`; aft of so far along it one is out of it.
     pub airs: Airs,
+    /// Where on the map each room's pressure is told: across, along.
+    pub air_at: &'static [[f64; 2]],
     pub aft: f64,
     /// The groups its shaders have by names of their own: its cockpit's overhead and those aft of it, its side lamps' and its dashboard's.
     pub named: [usize; 4],
@@ -134,6 +136,8 @@ mod tests {
             assert!(p.doors.iter().all(|d| on(d.shut.0[0], d.shut.0[2]) && on(d.open.0[0], d.open.0[2])) && on(p.head.0[0], p.head.0[2]), "{name}: its doors, its headlight");
             assert!(c.seats().iter().all(|s| on(s.hips[0], s.hips[2])), "{name}: its seats");
             assert_eq!(p.told(&p.of(([0.4, 0.3], [0.2, 0.2]))), ([0.4, 0.3], [0.2, 0.2]), "{name}: those told by name");
+            // (Each room's air told in that room.)
+            assert!(p.air_at.iter().enumerate().all(|(k, q)| on(q[0], q[1]) && p.room_of(q[1]) == Some(k)), "{name}: its rooms' air");
             // (By day, on the ground, each group gives what it is set to.)
             assert_eq!(p.dimmed([1.0; GROUPS], 50_000.0, 1.0), [1.0; GROUPS], "{name}");
         }

@@ -165,9 +165,9 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | solid, solidEdges | 103 | pass/{solid, solid_corners}, solids |
 | solidLand | 147 | pass/{solid_land, solid_land_corners}, solids |
 | solidWorld | 380 | bound, made/blocks, pass/{solid_world, solid_world_corners}, solids |
-| cutHull | 57 | cutaway, pass/{cut_corners, cut_hull} |
-| cutRoom | 89 | cutaway, pass/{cut_corners, cut_room} |
-| cutShow | 153 | cutaway, pass/{cut_show, window} |
+| cutHull | 59 | cutaway, pass/{cut_corners, cut_hull} |
+| cutRoom | 93 | cutaway, pass/{cut_corners, cut_room} |
+| cutShow | 162 | cutaway, pass/{cut_show, window} |
 | show | 13 | pass/{show, window} |
 | sort | 597 | bound, farPages, kit, made/{blocks, pieces}, pass/sort, tables, world |
 | ring_mean | 66 | bound, pass/ring_mean, rings |

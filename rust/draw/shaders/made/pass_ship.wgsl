@@ -97,7 +97,7 @@ fn main_() {
     let open: f32 = smoothstep(0.02, 0.3, shp.u_turn.w);
     var t1_: vec3f;
     if (open < 1.0) {
-      t1_ = paintWorn_(worn_ship(col), worn_ship(edged(col)), n, 1.0);
+      t1_ = paintWorn_(worn_ship(col), worn_ship(edged(col)), n, 1.0, 1.0);
     } else {
       t1_ = vec3f(0.0);
     }
@@ -168,7 +168,7 @@ fn main_() {
     if (side_ship > 0.5) {
       t3_ = paint_ship(mix(gold, worn_ship(gold), 0.5) * 0.5, select(n, wall, length(g) > 1e-3), 1.0);
     } else {
-      t3_ = paintWorn_(worn_ship(col), worn_ship(col), n, 1.0);
+      t3_ = paintWorn_(worn_ship(col), worn_ship(col), n, 1.0, smoothstep(0.5, 0.8, dot(n, face)));
     }
     let under: vec3f = t3_;
     o = vec4f(mix(under, paint_ship(mix(gold, worn_ship(gold), 0.5), n, 1.0), top), 1.0);
@@ -201,7 +201,7 @@ fn main_() {
   } else if (coated) {
     n = hammered(n, 3.0, 0.3);
   }
-  o = vec4f(paintWorn_(col / max(shut_, 0.05), col, n, select(0.3, 1.0, coated)), 1.0);
+  o = vec4f(paintWorn_(col / max(shut_, 0.05), col, n, select(0.3, 1.0, coated), select(1.0, smoothstep(0.5, 0.8, dot(n, vec3f(0.0, 0.79467, 0.60704))), mat == 2)), 1.0);
 }
 
 var<private> o: vec4f;

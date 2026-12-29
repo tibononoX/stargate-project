@@ -44,6 +44,12 @@ pub struct Airs {
     pub rooms: &'static [Room],
     pub holes: &'static [Hole],
 }
+/// Under the first of these, hPa, an air is too thin to do much in (some 5,000 m up, where the highest towns are); under the second one faints in it in a minute or two (some 9,000 m up).
+const THIN: [f64; 2] = [540.0, 300.0];
+/// How much too thin an air of such a pressure is, hPa: 0, one lives in it; 1, one faints in it.
+pub fn thin(hpa: f64) -> f64 {
+    ((THIN[0] - hpa) / (THIN[0] - THIN[1])).clamp(0.0, 1.0)
+}
 /// An air: so much of each gas, mol/m³, in the order of `GASES`; how warm, K.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Gas {
@@ -162,6 +168,27 @@ impl Held {
             self.moves(place, both / a.kelvin, (ends[0], ends[1]), &a);
             self.moves(place, both / b.kelvin, (ends[1], ends[0]), &b);
         }
+    }
+    /// What each room's pressure comes to, hPa, what shuts its openings left so far on its way: that outside where there is a way there, else one for all the rooms it is open to.
+    pub fn settles(&self, place: &Airs, open: &[f64], outside: Option<&Gas>) -> [f64; ROOMS] {
+        let out = if outside.is_some() { place.ways(open, None) } else { [0.0; ROOMS] };
+        core::array::from_fn(|r| {
+            if out[r] > 0.0 {
+                return outside.map_or(0.0, Gas::hpa);
+            }
+            let ways = place.ways(open, Some(r));
+            let of = |k: usize| if ways[k] > 0.0 { place.rooms[k].holds } else { 0.0 };
+            let (had, holds) = (0..place.rooms.len()).fold((0.0, 0.0), |(had, holds), k| (had + of(k) * self.rooms[k].hpa(), holds + of(k)));
+            if holds > 0.0 { had / holds } else { 0.0 }
+        })
+    }
+    /// Which rooms, one lives in now, one would faint in were that opening open whole.
+    pub fn empties(&self, place: &Airs, open: &[f64], hole: usize, outside: Option<&Gas>) -> [bool; ROOMS] {
+        let mut then = [0.0; HOLES];
+        then.iter_mut().zip(open).for_each(|(t, o)| *t = *o);
+        then[hole] = 1.0;
+        let to = self.settles(place, &then[..open.len()], outside);
+        core::array::from_fn(|r| r < place.rooms.len() && thin(self.rooms[r].hpa()) < 1.0 && thin(to[r]) >= 1.0)
     }
     /// So many moles of an air gone from one room to another.
     fn moves(&mut self, place: &Airs, went: f64, (from, to): (Option<usize>, Option<usize>), air: &Gas) {

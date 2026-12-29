@@ -87,6 +87,24 @@ fn under_water_it_keeps_its_air() {
     goes(&mut h, [1.0, 0.0], None, true, 10.0);
     assert!((h.rooms[1].hpa() - KEPT.hpa()).abs() < 1e-6 && h.goes == [0.0; HOLES]);
 }
+/// Before a door is opened it is known which rooms would be left without air: none behind a shut door, all that are open to the void; a room emptied and shut takes half of the next one's, no more; none
+/// where there is air outside, nor under water. And it is what then comes.
+#[test]
+fn it_is_known_which_rooms_a_door_would_empty() {
+    let mut h = Held::default();
+    let of = |h: &Held, open: [f64; 2], k: usize, out: Option<&Gas>| h.empties(&TWO, &open, k, out)[..2].to_vec();
+    assert_eq!(of(&h, [0.0, 0.0], 0, Some(&VOID)), [false, true]);
+    assert_eq!(of(&h, [0.0, 1.0], 0, Some(&VOID)), [true, true]);
+    assert_eq!((of(&h, [0.0, 1.0], 0, Some(&KEPT)), of(&h, [0.0, 1.0], 0, None)), (vec![false; 2], vec![false; 2]));
+    assert_eq!(of(&h, [0.0, 0.0], 1, Some(&VOID)), [false, false]);
+    goes(&mut h, [1.0, 0.0], Some(&VOID), false, 20.0);
+    assert_eq!(of(&h, [1.0, 0.0], 1, Some(&VOID)), [true, false], "the one with nothing left has nothing to lose");
+    let to = h.settles(&TWO, &[0.0, 1.0], Some(&VOID));
+    assert!((to[0] - 0.4 * KEPT.hpa()).abs() < 1.0 && to[0] == to[1] && of(&h, [0.0, 0.0], 1, Some(&VOID)) == [false, false], "{to:?}");
+    goes(&mut h, [0.0, 1.0], Some(&VOID), false, 5.0);
+    assert!((0..2).all(|r| (h.rooms[r].hpa() - to[r]).abs() < 2.0), "{:?} {to:?}", h.rooms);
+    assert!(thin(700.0) == 0.0 && thin(300.0) == 1.0 && thin(420.0) == 0.5);
+}
 #[test]
 fn a_way_is_as_open_as_its_least_open_door() {
     assert_eq!(TWO.ways(&[0.4, 0.9], None)[..2], [0.4, 0.4]);
@@ -100,7 +118,7 @@ fn each_ships_are_as_its_model_has_them() {
     for c in ALL {
         let (p, name) = (&c.spec().plan, c.spec().name);
         let (rooms, holes) = (p.airs.rooms, p.airs.holes);
-        assert!(rooms.len() == 2 && holes.len() == p.doors.len() && holes[0].to.is_none() && holes[1].to.is_some(), "{name}");
+        assert!(rooms.len() == 2 && p.air_at.len() == 2 && holes.len() == p.doors.len() && holes[0].to.is_none() && holes[1].to.is_some(), "{name}");
         let (holds, wide) = measured(c);
         for (r, m) in rooms.iter().zip(holds) {
             if (r.holds / m - 1.0).abs() > 0.1 {
