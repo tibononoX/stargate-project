@@ -50,7 +50,7 @@ drones on each sides", "Drastically lower the number of bars holding the drones,
 - The bay with its panel, drones and arm costs some 2,900 triangles both sides. To stay under 95,000: the windshield's glyphs are a picture now
   (windshield.ts `glyphOutlines`, glShip.ts `glyphPicture`, 2048 by 1756 pixels, some 1.2 mm each), their depth told by the way one looks at the frame (a
   ray marched through their 6 mm height: the top of one, its side, or the frame between them; the frame's face carries its place on the face's plane, its
-  walls are left alone); the day's light on the nose's face and its pockets is worked out every 13 cm instead of 10 (jumper.ts `FACE_CELL`), on the floors of
+  walls are left alone); the day's light (in the paint till 2026-12-29, its nooks' since: [the shade](../../rust/docs/systems/the-nooks.md)) on the nose's face and its pockets is worked out every 13 cm instead of 10 (jumper.ts `FACE_CELL`), on the floors of
   what is cut in the sides every 7 cm instead of 5 (side.ts `FLOOR_CELL`). The ship, shut, is 94,788 triangles.
 
 ## What is not done

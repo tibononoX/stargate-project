@@ -226,7 +226,7 @@ impl Room {
         // (And how far its console's hood is open.)
         self.f64s("u_groups", &[a, b, c, d, e, f, look.hood, 0.0]);
         self.f64s("u_dials", &look.dials.unwrap_or([1.0; 3]).map(dial_turn));
-        self.f64s("u_stood", &[look.gear, look.low]);
+        self.f64s("u_stood", &[look.gear, look.low, look.pods, look.weapons]);
         self.f64s("u_nooked", &[self.nooked]);
         self.f64s("u_door", &[look.door]);
         self.f64s("u_head", &[look.head]);

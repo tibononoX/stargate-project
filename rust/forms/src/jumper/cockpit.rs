@@ -103,7 +103,7 @@ pub fn zigzag(mesh: &Mesh, s: &Side, z0: f64, z1: f64, last: bool) {
     band.push([0.256, 1.494]);
     let plate = on(&[[0.066, 1.415], [0.165, 1.495], [0.063, 1.495]]);
     for p in [on(&band), plate] {
-        mesh.slab(&wall_of(s), &p, 0.001, 0.013, mul(colour(mat::CABIN), 1.02), mat::CABIN, None);
+        mesh.slab(&wall_of(s), &p, 0.001, 0.013, mul(colour(mat::CABIN), 1.02), mat::CABIN);
         outlined(mesh, &wall_of(s), &p, 0.001, 0.013, &every);
     }
 }
