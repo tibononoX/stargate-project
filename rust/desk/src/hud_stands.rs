@@ -21,7 +21,7 @@ pub const ROOM: f64 = 1.0;
 pub const HEADROOM: f64 = 0.5;
 /// A ship's outline on the ground, m: how wide, how tall, how long.
 pub fn outline(craft: Craft) -> [f64; 3] {
-    craft.spec().room
+    craft.numbers().room
 }
 
 /// A thing's form, m over its foot: a crown on a stem (a tree: its crown's foot and top, how far it reaches round, its trunk's radius at its foot);
@@ -57,7 +57,7 @@ impl Form {
     }
 }
 /// Something standing: where its middle is on the chart (m), its foot (m over the gate's ground), its form, the word a landing is refused by,
-/// whether the relief draws its form (the gate has its own mark), and a tree's model (the hologram draws a tree near by it: `hud_pictured.rs`).
+/// whether the relief draws its form (the gate has its own mark, a ship its own model), and a tree's model (the hologram draws a tree near by it: `hud_pictured.rs`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Stands {
     pub at: [f64; 2],
@@ -140,6 +140,11 @@ impl Near<'_> {
     }
 }
 
+/// A ship standing there, as its room holds it: the relief shows it by its own model (`switched.rs`, `holo_drawn`).
+pub fn parked(b: &sim::ship::Body) -> Stands {
+    let ([cos, sin], half) = (b.round(), [b.shape().lies[1], 0.5 * b.shape().size[2]]);
+    Stands { at: [b.at[0], b.at[2]], foot: f64::NAN, form: Form::Block { half, turn: sin.atan2(cos), high: b.craft.spec().tall }, what: b.craft.spec().sign, drawn: false, tree: None }
+}
 /// Everything standing near, this frame's share of it: the trees near (their pool's models grown), the big things lying among them, and the gate
 /// (its place on the chart; on its own chart, its ring and its DHD where they stand, `sim::met::gate_built`'s). A thing of a new kind is told here.
 pub fn around(forest: &crate::forest::Forest, ((gate, at_gate), moored): (([f64; 2], bool), Option<&crate::berths::Berths>), near: &Near<'_>, out: &mut dyn FnMut(Stands)) {
@@ -168,10 +173,9 @@ pub fn around(forest: &crate::forest::Forest, ((gate, at_gate), moored): (([f64;
         out(Stands { at, foot: l.foot, form, what, drawn: true, tree: None });
     }
     // (The other ships, where they stand.)
-    for b in moored.iter().flat_map(|m| &m.all).map(|b| &b.pilot.flying.ship).filter(|b| b.touching && near.share == 0) {
-        let (at, half, [cos, sin]) = ([b.at[0], b.at[2]], [b.shape().lies[1], 0.5 * b.shape().size[2]], b.round());
-        if (at[0] - near.at[0]).hypot(at[1] - near.at[1]) < near.reach + half[1] {
-            out(Stands { at, foot: f64::NAN, form: Form::Block { half, turn: sin.atan2(cos), high: b.craft.spec().tall }, what: b.craft.spec().sign, drawn: true, tree: None });
+    for s in moored.iter().flat_map(|m| &m.all).map(|b| &b.pilot.flying.ship).filter(|b| b.touching && near.share == 0).map(parked) {
+        if (s.at[0] - near.at[0]).hypot(s.at[1] - near.at[1]) < near.reach + s.form.reach() {
+            out(s);
         }
     }
     if near.share != 0 || (gate[0] - near.at[0]).hypot(gate[1] - near.at[1]) > near.reach + GATE.0 {
@@ -212,11 +216,21 @@ impl Room {
         let off = |room: f64| (along.abs() - (0.5 * long + room)).max(0.0).hypot((across.abs() - (0.5 * wide + room)).max(0.0));
         off(ROOM) < hard || off(0.0) < leaves
     }
-    /// Its corners, middles of its sides and middle on the chart: where its ground is read for how it slopes and whether it is the sea.
+    /// What stands in it as its mark on the land shows it: right of its middle and ahead of it, how far round it is in the way, m.
+    pub fn shows(&self, s: &Stands) -> [f64; 3] {
+        let (hard, leaves) = s.form.reaches(outline(self.craft)[1] + HEADROOM);
+        let (d, [fx, fz]) = ([s.at[0] - self.at[0], s.at[1] - self.at[1]], self.ahead);
+        [-d[0] * fz + d[1] * fx, d[0] * fx + d[1] * fz, hard.max(leaves).max(0.4)]
+    }
+    /// Half of its length and of its breadth on the ground, with the room it keeps, m.
+    pub fn half(&self) -> [f64; 2] {
+        let [wide, _, long] = outline(self.craft);
+        [0.5 * long + ROOM, 0.5 * wide + ROOM]
+    }
+    /// Its corners, middles of its sides and middle on the chart, three rows across, each from its back to its nose: where its ground is read for how it slopes and whether it is the sea.
     pub fn points(&self) -> [[f64; 2]; 9] {
         let [fx, fz] = self.ahead;
-        let [wide, _, long] = outline(self.craft);
-        let (l, w) = (0.5 * long + ROOM, 0.5 * wide + ROOM);
+        let [l, w] = self.half();
         core::array::from_fn(|k| {
             let (a, b) = ((k % 3) as f64 - 1.0, (k / 3) as f64 - 1.0);
             [self.at[0] + a * l * fx - b * w * fz, self.at[1] + a * l * fz + b * w * fx]

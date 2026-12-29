@@ -167,7 +167,7 @@ impl Relief {
     pub fn stands_near(&self, at: [f64; 2], reach: f64) -> impl Iterator<Item = &Stands> {
         self.stands_round(at, reach).filter(|s| s.drawn)
     }
-    /// The same, those it does not draw too (the gate, with its own mark).
+    /// The same, those it does not draw too (the gate, with its own mark; a ship, by its model).
     pub fn stands_round(&self, at: [f64; 2], reach: f64) -> impl Iterator<Item = &Stands> {
         self.stands.iter().flatten().filter(move |s| (s.at[0] - at[0]).hypot(s.at[1] - at[1]) <= reach)
     }

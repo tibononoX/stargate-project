@@ -160,7 +160,7 @@ mod tests {
         (&["gate_early", "gate", "gateLines", "dhd_early", "dhd", "sheetdeep", "sheet", "lay"], include_str!("stands.rs"), "let in_view = self.sight.shows(BALL.0, BALL.1);"),
         (&["imprint"], include_str!("crossing.rs"), "in_view: self.sight.shows(BALL.0, BALL.1),"),
         (&["person"], include_str!("walking/eyes.rs"), "sight.shows([f[0], f[1] + 0.9, f[2]], 1.3)"),
-        (&["ship_early", "ship", "shipGlass", "shipGlow"], include_str!("jumpered.rs"), "self.sight.shows(parked.at, craft.spec().reach).then_some(&eye)"),
+        (&["ship_early", "ship", "shipGlass", "shipGlow"], include_str!("jumpered.rs"), "self.sight.shows(parked.at, craft.numbers().reach).then_some(&eye)"),
         (&["stones", "sown_early", "sown", "under"], include_str!("lying.rs"), "if off > far * far || !sight.shows(middle, now.radius * size) "),
         (&["sownFar", "stoneFar"], include_str!("specked.rs"), "h.near && sight.shows_under(h.now(h.middle), h.radius, h.top)"),
         (&["blades"], include_str!("turfed.rs"), "if !grows(patch) || !sight.shows([middle[0] + by[0], f64::from(patch[3]), middle[1] + by[1]], 4.2) {"),

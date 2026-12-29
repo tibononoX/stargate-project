@@ -126,7 +126,7 @@ fn its_drive_is_slower() {
     let met = |b: &sim::space::Body| sim::drive::Meets { top: 1e5, helps: sim::drive::helps_from(0.0, b.radius), ground: 0.0, own: 1000.0, held: 1.0 };
     let bodies = [sun, home];
     for (at, name) in [([1.5e11, 3e7, 0.0], "by its planet"), ([7e10, 0.0, 0.0], "between"), ([0.0, 9e18, 0.0], "far from all")] {
-        let [jumper, teltak] = ALL.map(|c| (space_most(&bodies, at, [0.0, 1.0, 0.0], &met, &c.spec().flight).0, grows_in(&bodies, at, &c.spec().flight)));
+        let [jumper, teltak] = ALL.map(|c| (space_most(&bodies, at, [0.0, 1.0, 0.0], &met, c.flight()).0, grows_in(&bodies, at, c.flight())));
         println!("{name}: {:.3e} m/s and {:.3e}", jumper.0, teltak.0);
         assert!((0.79..0.82).contains(&(teltak.0 / jumper.0)) && (teltak.1 / jumper.1 - 1.55).abs() < 1e-9);
     }

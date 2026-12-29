@@ -54,9 +54,10 @@ pub fn shown(h: &mut Hand<'_>, small: &mut Small, (s, marks): (&mut State, &go::
     if told.is_none() && mode != Mode::Hover {
         return;
     }
-    let high = FOOT[usize::from(!whole)];
+    // (Under its map its words have the screen's foot to themselves; over it, half as high, what is told is on the map alone.)
+    let (high, dark, to) = if mode == Mode::Hover { (FOOT[1], if whole { 0.0 } else { 0.6 }, x0 + 0.68 * (x1 - x0)) } else { (FOOT[usize::from(!whole)], 0.86, x1 - 1.0) };
     // (The words' ground: dark at the screen's foot, gone up it.)
-    h.fade([[x0 + 1.0, y1 - 1.0], [x0 + 1.0, y1 - high], [x1 - 1.0, y1 - 1.0], [x1 - 1.0, y1 - high]], DARK, [0.86, 0.0]);
+    h.fade([[x0 + 1.0, y1 - 1.0], [x0 + 1.0, y1 - high], [to, y1 - 1.0], [to, y1 - high]], DARK, [dark, 0.0]);
     match &told {
         Some(f) => facts(h, f, (mode == Mode::Space).then_some(b.name).filter(|n| !n.is_empty()), (at, whole)),
         None => landing(h, s, [x0, y1]),

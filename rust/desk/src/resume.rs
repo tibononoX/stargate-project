@@ -245,7 +245,7 @@ fn as_it_was(b: sim::ship::Body, j: &Jumper) -> sim::ship::Body {
 }
 /// The jumper put where it was (the ground under it is not waited for); one sat in its pilot's seat, if one was.
 pub(crate) fn jumper_at(f: &mut Flown, j: Jumper, seated: bool) {
-    let mut p = crate::piloting::Piloting::parked(j.id, &j.chart, f.over.radius(), &mut |_, _| 0.0);
+    let mut p = crate::piloting::Piloting::parked((j.id, f.fleet.by(j.id.craft)), &j.chart, f.over.radius(), &mut |_, _| 0.0);
     (p.up, p.chart) = (j.up, j.chart);
     p.flying.ship = as_it_was(p.flying.ship, &j);
     p.switches = f.fleet.set_of(j.id).into();

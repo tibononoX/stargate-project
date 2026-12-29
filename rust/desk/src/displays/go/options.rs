@@ -3,19 +3,21 @@
 //! does, and how it is kept: `hud_options.rs`.
 
 /// How many there are.
-pub const MANY: usize = 10;
+pub const MANY: usize = 11;
 pub const AVOIDS: usize = 0;
 pub const BRINGS: usize = 1;
 pub const NIGHT: usize = 2;
-pub const LIGHT: usize = 3;
-pub const NAMES: usize = 4;
-pub const ORBITS: usize = 5;
-pub const ON_LAND: usize = 6;
-pub const OUTSIDE: usize = 7;
+/// Under night vision in the list.
+pub const DIMS: usize = 3;
+pub const LIGHT: usize = 4;
+pub const NAMES: usize = 5;
+pub const ORBITS: usize = 6;
+pub const ON_LAND: usize = 7;
+pub const OUTSIDE: usize = 8;
 /// Of the HUD that stands in the cockpit alone (`displays/tablet.rs`).
-pub const SCREENS: usize = 8;
+pub const SCREENS: usize = 9;
 /// It opens the ship's own screen (`displays/deck.rs`): the first of them.
-pub const SHIP: usize = 9;
+pub const SHIP: usize = 10;
 
 /// An option: its name; what is said of it as it is in hand, its screen away; what its screen tells, line by line (the owner, the same day: "a short description of each
 /// options, providing that screen is open (like for nav and planet info)"); what it may be, from the least to the most.
@@ -41,8 +43,14 @@ pub const ALL: [Choice; MANY] = [
     },
     Choice {
         name: "Night vision",
-        fact: "Hills and woods outlined by night",
-        told: &["In the dark, the edges of hills and", "woods drawn over the land. Nothing", "of it shows by day or in space."],
+        fact: "The land seen in the dark",
+        told: &["In the dark, the land in a faint", "colour, the edges of hills and woods", "in lines. None by day or in space."],
+        of: SWITCH,
+    },
+    Choice {
+        name: "Dim white lights",
+        fact: "While night vision is on",
+        told: &["While night vision is on, by night,", "the ship’s bright white lights go", "low, to see out better. The coloured", "ones stay as they are."],
         of: SWITCH,
     },
     Choice {

@@ -4,6 +4,7 @@
 //! (`hud_holo.rs`). No frame asks for memory.
 use core::fmt::Write;
 
+use sim::craft::Craft;
 use world::moment::Chart;
 use world::worlds::Which;
 
@@ -17,15 +18,14 @@ use crate::hud_painter::{AMBER, Align, GOLD, GREEN, Ink, PALE, Painter, Pen, WHI
 use crate::hud_relief::{Landing, Relief, STEEP};
 use crate::hud_signs::{Sign, way};
 use crate::hud_stands::{Room, Stands};
-use crate::onland::Print;
+use crate::onland::{Print, colours};
 
 /// The places tried: so far apart, so many each way round where it is.
 const CELL: f64 = 2.2;
 const OUT: i64 = 9;
 const SIDE: usize = 2 * OUT as usize + 1;
-/// None farther than so far; each at least so far from the last, a jumper's length; so many at the most.
+/// None farther than so far; so many at the most.
 const NEAR: f64 = 20.0;
-const APART: f64 = 7.5;
 const MOST: usize = 5;
 /// So many tried a frame; so many things standing near them kept, so far round where it is.
 const TRIED: usize = 40;
@@ -41,8 +41,31 @@ const UP: f64 = 3.0;
 const SOON: f64 = 1.0;
 const LEADS: f64 = 15.0;
 const DRIFTS: f64 = 0.3;
-/// The outline of its feet on the ground, right and ahead of its middle, m.
-const PRINT: [P2; 5] = [[-1.9, -4.7], [1.9, -4.7], [1.9, 2.8], [0.0, 4.7], [-1.9, 2.8]];
+/// A ship's outline has so many corners at the most (`Spec::outline`).
+const CORNERS: usize = 16;
+/// What stands in its way that its mark shows, so many at the most.
+const SHOWN: usize = 4;
+
+/// Each clear place at least so far from the last, m: a ship's length, nearly.
+fn apart(craft: Craft) -> f64 {
+    0.82 * craft.numbers().room[2]
+}
+/// What refuses its own outline on the land, where that is: what stands in its way (`Room::shows`), and where its ground does (by `Room::points`).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Against {
+    pub stands: [Option<[f64; 3]>; SHOWN],
+    pub ill: [bool; 9],
+}
+impl Against {
+    fn of(r: &Relief, near: &[Stands], room: &Room) -> Against {
+        let mut to = Against::default();
+        for (t, s) in to.stands.iter_mut().zip(near.iter().filter(|s| room.holds(s))) {
+            *t = Some(room.shows(s));
+        }
+        to.ill = room.points().map(|q| r.wet(q) == Some(true) || r.slope(q).is_some_and(|s| s > STEEP));
+        to
+    }
+}
 
 type Key = [i64; 2];
 fn at([i, j]: Key) -> P2 {
@@ -71,6 +94,8 @@ pub struct State {
     now: f64,
     /// The outlines it has on the land this frame (`on_land`, read by `onland.rs`): its own, a clear place's.
     pub(crate) prints: [Option<Print>; 2],
+    /// What refuses the first, if anything does.
+    pub(crate) against: Against,
 }
 impl Default for State {
     fn default() -> State {
@@ -88,6 +113,7 @@ impl Default for State {
             high: 0.0,
             landing: None,
             prints: [None; 2],
+            against: Against::default(),
             now: 0.0,
         }
     }
@@ -157,7 +183,7 @@ impl State {
         self.many = 0;
         for s in &all[..n] {
             let (p, few) = (at(s.1), self.list());
-            if few.iter().all(|f| (at(f.1)[0] - p[0]).hypot(at(f.1)[1] - p[1]) > APART) {
+            if few.iter().all(|f| (at(f.1)[0] - p[0]).hypot(at(f.1)[1] - p[1]) > apart(room.craft)) {
                 self.spots[self.many] = *s;
                 self.many += 1;
                 if self.many == MOST {
@@ -185,38 +211,43 @@ impl State {
 
     /// What of it lies on the land itself (`onland.rs`), its going over the land (m/s, on the chart), the display so far out: its own outline, where it will be in a
     /// second, by the rule the landing is told by; the clear place the hologram has: the one it is guided to, the one in hand, the nearest where it may not set down.
-    pub fn on_land(&self, r: &Relief, going: P2, out: f64) -> [Option<Print>; 2] {
+    pub fn on_land(&self, r: &Relief, going: P2, out: f64) -> ([Option<Print>; 2], Against) {
         let fast = going[0].hypot(going[1]);
         let lead = if fast > DRIFTS { SOON.min(LEADS / fast) } else { 0.0 };
         let there = Room { at: [self.room.at[0] + lead * going[0], self.room.at[1] + lead * going[1]], ..self.room };
         let landing = if lead > 0.0 { judged(r, &self.near, &there) } else { self.landing };
         let refused = |l: Option<Landing>| matches!(l, Some(Landing::Refused(_)));
+        let [clear, not] = colours(self.room.craft);
         let of = |at: P2, colour: [f32; 3], refused: bool, strong: f64| Print { at, ahead: self.room.ahead, colour, refused, strong };
         let own = match landing {
-            Some(Landing::Clear) => of(there.at, GREEN, false, 1.0),
-            Some(Landing::Refused(_)) => of(there.at, AMBER, true, 1.0),
+            Some(Landing::Clear) => of(there.at, clear, false, 1.0),
+            Some(Landing::Refused(_)) => of(there.at, not, true, 1.0),
             None => of(there.at, PALE, false, 0.4),
         };
         let shown = |k: Key, colour, strong| of(at(k), colour, false, strong);
         let place = match (self.guide.zip(self.guided()), out > 0.3) {
-            (Some((k, (_, ok))), _) => Some(shown(k, if ok { GREEN } else { WHITE }, 0.9)),
+            (Some((k, (_, ok))), _) => Some(shown(k, if ok { clear } else { WHITE }, 0.9)),
             (None, true) => self.list().get(self.index()).map(|s| shown(s.1, WHITE, 0.7)),
-            (None, false) => self.list().first().filter(|_| refused(self.landing)).map(|s| shown(s.1, GREEN, 0.7)),
+            (None, false) => self.list().first().filter(|_| refused(self.landing)).map(|s| shown(s.1, clear, 0.7)),
         };
-        [Some(own), place]
+        ([Some(own), place], if own.refused { Against::of(r, &self.near, &there) } else { Against::default() })
     }
 
     /// On the hologram of its ground (`v`), the display so far out: the clear places, the one in hand white; or the one it is guided to, the way over to it.
     pub fn lay(&self, p: &mut Painter, v: &View, r: &Relief, out: f64) {
-        let inside = |o: P2| o[0].abs().max(o[1].abs()) < v.radius - 3.0;
+        let edge = |o: P2| {
+            let l = o[0].hypot(o[1]).max(1e-6);
+            v.edge([o[0] / l, o[1] / l])
+        };
+        let inside = |o: P2| o[0].hypot(o[1]) < edge(o) - 2.0;
         let on = |o: P2, up: f64| v.seen(v.at(o, r.height(v.chart(o)).map_or(0.0, |g| g - v.under) + up)).map(|w| w.0);
         let print = |p: &mut Painter, o: P2, pen: &Pen| {
-            let mut points = [[0.0; 2]; PRINT.len()];
-            for (q, f) in points.iter_mut().zip(PRINT) {
+            let (mut points, outline) = ([[0.0; 2]; CORNERS], self.room.craft.spec().outline);
+            for (q, f) in points.iter_mut().zip(outline) {
                 let Some(w) = on([o[0] + f[0], o[1] + f[1]], 0.05) else { return };
                 *q = w;
             }
-            p.path(&points, pen, true);
+            p.path(&points[..outline.len()], pen, true);
         };
         if let Some((o, ok)) = self.guided() {
             let ok = ok || self.down();
@@ -226,7 +257,7 @@ impl State {
             }
             if !ok {
                 // (Dashes that run from under it to the place, as far as the hologram goes.)
-                let reach = (v.radius - 1.0) / o[0].abs().max(o[1].abs()).max(1e-6);
+                let reach = edge(o) / o[0].hypot(o[1]).max(1e-6);
                 let end = o.map(|c| c * reach.min(1.0));
                 let long = end[0].hypot(end[1]);
                 let each = 0.09 * v.radius;
@@ -373,8 +404,9 @@ mod tests {
         let (mut r, mut s) = (Relief::default(), State::default());
         while r.beat((of.0, of.1, 0), spot, &mut |_| Some((0.0, false))) > 0 {}
         let room = Room { at: spot, ahead: [0.0, -1.0], ..Room::default() };
-        for _ in 0..SHARES {
-            r.stood(&room, &mut |out| trees.iter().for_each(|t| out(tree(*t))));
+        // (Each tree told in one share alone, as the game tells them.)
+        for k in 0..SHARES {
+            r.stood(&room, &mut |out| trees.iter().filter(|_| k == 0).for_each(|t| out(tree(*t))));
         }
         let landing = r.landing(&room);
         for _ in 0..=SIDE * SIDE / TRIED {
@@ -388,19 +420,24 @@ mod tests {
     #[test]
     fn the_outline_on_the_land_is_judged_as_the_hologram_s() {
         let (r, mut s) = seen(&[[3.0, -7.0], [1.0, -4.0]], [3.0, -7.0]);
-        let told = |s: &State, going: P2, out: f64| s.on_land(&r, going, out).map(|q| q.expect("both"));
+        let [clear, not] = colours(Craft::Jumper);
+        let told = |s: &State, going: P2, out: f64| s.on_land(&r, going, out).0.map(|q| q.expect("both"));
         let [own, place] = told(&s, [0.0; 2], 0.0);
-        assert!(s.landing.is_some_and(|l| l != Landing::Clear) && own.refused && own.colour == AMBER && own.at == [3.0, -7.0]);
-        assert!(!place.refused && place.colour == GREEN && place.at == at(s.spots[0].1));
+        assert!(s.landing.is_some_and(|l| l != Landing::Clear) && own.refused && own.colour == not && own.at == [3.0, -7.0]);
+        assert!(!place.refused && place.colour == clear && place.at == at(s.spots[0].1));
         let [own, _] = told(&s, [9.0, 0.0], 0.0);
-        assert!(!own.refused && own.colour == GREEN && own.at == [12.0, -7.0]);
+        assert!(!own.refused && own.colour == clear && own.at == [12.0, -7.0]);
+        // (What is in the way is shown where it is: a trunk right under it, one two metres to its left and three behind. Over the clear place, nothing.)
+        let against = s.on_land(&r, [0.0; 2], 0.0).1;
+        assert_eq!(against.stands.iter().flatten().map(|a| [a[0], a[1]]).collect::<Vec<_>>(), [[0.0, 0.0], [-2.0, -3.0]]);
+        assert!(against.ill == [false; 9] && s.on_land(&r, [9.0, 0.0], 0.0).1 == Against::default());
         s.aside(1);
         assert_eq!(told(&s, [0.0; 2], 1.0)[1].at, at(s.spots[s.index()].1));
         s.done();
         assert_eq!(told(&s, [0.0; 2], 0.0)[1].colour, WHITE);
         // (In the open it is clear, and no other place is shown for it.)
         let (r, s) = seen(&[], [3.0, -7.0]);
-        let [own, place] = s.on_land(&r, [0.0; 2], 0.0);
+        let [own, place] = s.on_land(&r, [0.0; 2], 0.0).0;
         assert!(own.is_some_and(|q| !q.refused) && place.is_none());
     }
 
@@ -412,7 +449,7 @@ mod tests {
         assert!(s.spots[0].0 < CELL && s.list().windows(2).all(|w| w[0].0 <= w[1].0));
         for (i, a) in s.list().iter().enumerate() {
             for b in &s.list()[i + 1..] {
-                assert!((at(a.1)[0] - at(b.1)[0]).hypot(at(a.1)[1] - at(b.1)[1]) > APART);
+                assert!((at(a.1)[0] - at(b.1)[0]).hypot(at(a.1)[1] - at(b.1)[1]) > apart(Craft::Jumper));
             }
         }
         // (A trunk under it: it may not set down there, the nearest is told, and which way.)
