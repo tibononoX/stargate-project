@@ -229,6 +229,31 @@ impl Children {
         let least = self.land[k][1..].iter().fold(f64::INFINITY, |m, v| m.min(f64::from(*v)));
         hangs_by(self.trough(k, ice, (bed, area)), river.trough).min(0.5 * (least - UNDER - bed)).max(0.0)
     }
+    /// What each child's stream drains, those that run into it too, m²: cells so wide, m.
+    fn drained(&self, cell_m: f64) -> [f64; N] {
+        let mut area = [cell_m * cell_m; N];
+        for k in self.order.into_iter().rev() {
+            let to = if self.down[k] >= 0 { self.down[k] } else { self.met[k] };
+            if to >= 0 {
+                area[to as usize] += area[k];
+            }
+        }
+        area
+    }
+    /// Whether a child's stream, its bed from `most` down to `base`, m, would run under a volcano, across its side or over a narrow one.
+    fn through(&self, k: usize, cut: &Cutter<'_>, (most, base): (f64, f64), cell_m: f64) -> bool {
+        let (way, to, at, cones) = (self.ways[k], self.end(k), self.places(k), cut.cones);
+        let deep = |i: usize| f64::from(self.land[k][i]) - (most + (base - most) * ASKED[i]) > THROUGH;
+        // (Where one stands highest over it, too: a narrow one lies between those places.)
+        let under = |(t, up): (f64, f64)| {
+            let p = unit(core::array::from_fn(|i| way[i] + t * (to[i] - way[i])));
+            up > THROUGH / 2.0 && coarse(cut.map, p).0 + up - cones.rise(p, cut.cell_rad, true) - (most + (base - most) * t) > THROUGH
+        };
+        cones.narrow(way, to, cell_m)
+            || at.iter().any(|p| cones.aslant(*p, (way, to)))
+            || cones.over(way, to).is_some_and(under)
+            || (0..4).any(|i| deep(i) && cones.rise(at[i], 0.0, false) > THROUGH / 2.0)
+    }
     /// Where a child's stream ends.
     fn end(&self, k: usize) -> V3 {
         if self.down[k] >= 0 { self.ways[self.down[k] as usize] } else { self.join[k] }
@@ -459,13 +484,7 @@ impl Twigs {
         };
         let step = f64::from(cut.plan.marks.step[cell]).max(0.0);
         let young = cut.plan.ground.land.young;
-        let mut area = [cell_m * cell_m; N];
-        for k in c.order.into_iter().rev() {
-            let to = if c.down[k] >= 0 { c.down[k] } else { c.met[k] };
-            if to >= 0 {
-                area[to as usize] += area[k];
-            }
-        }
+        let area = c.drained(cell_m);
         let main = mains(&c.down, &area);
         // (Which river's trough each hangs over, with all that runs into it: that one's wall is no land it must lie under.)
         let (mut bed, mut owns, mut over, ice) = ([0.0; N], [Chord::default(); N], [0; N], cut.plan.valleys.ice[cell]);
@@ -501,17 +520,7 @@ impl Twigs {
                 (f64::INFINITY, 0.0)
             };
             // (Nor under a volcano, nor across its side, on a wall of its own (world 114, 39.19 N 137.89 W): one that would is none. Its water runs straight down.)
-            let through = cut.ours && {
-                let at = c.places(k);
-                let deep = |i: usize| f64::from(c.land[k][i]) - (most + (base - most) * ASKED[i]) > THROUGH;
-                // (Where one stands highest over it, too: a narrow one lies between those places.)
-                let under = |(t, up): (f64, f64)| {
-                    let p = unit(core::array::from_fn(|i| way[i] + t * (to[i] - way[i])));
-                    up > THROUGH / 2.0 && coarse(cut.map, p).0 + up - cut.cones.rise(p, cut.cell_rad, true) - (most + (base - most) * t) > THROUGH
-                };
-                cut.cones.narrow(way, to, cell_m) || at.iter().any(|p| cut.cones.aslant(*p, (way, to))) || cut.cones.over(way, to).is_some_and(under) || (0..4).any(|i| deep(i) && cut.cones.rise(at[i], 0.0, false) > THROUGH / 2.0)
-            };
-            let hung = low > HUNG || (cut.ours && (other.wide <= 0.0 || through));
+            let hung = low > HUNG || (cut.ours && (other.wide <= 0.0 || c.through(k, cut, (most, base), cell_m)));
             bed[k] = match ours {
                 Some(summit) => bed_under(summit, c.mount[k], level as usize, (base, down, steep)),
                 None => base.max(ridge.min((base + steep * down).max(ridge - relief_of(c.mount[k]) / f64::from(1 << level)))),

@@ -54,6 +54,14 @@ impl Bare<'_> {
         s.bareAt(M8::all(true), q);
         (s.g_h + s.g_rise).array()
     }
+    /// How high at eight places of the way from the one to the other, both among them.
+    fn along(&self, a: V3, b: V3) -> [f32; 8] {
+        self.high(&core::array::from_fn(|k| part_way(a, b, k as f64 / 7.0)))
+    }
+}
+/// So far from the one to the other, 0 to 1, straight.
+fn part_way(a: V3, b: V3, t: f64) -> V3 {
+    unit(core::array::from_fn(|i| a[i] + t * (b[i] - a[i])))
 }
 
 /// Each cell's river's bed where it leaves the cell, where it begins there (none comes in), and at a quarter, half and three quarters of its way through the next, m over the sea; how far
@@ -115,6 +123,22 @@ struct Piece {
     from_least: f64,
 }
 impl Fine {
+    /// A piece's from the one place to the other, where it runs over a volcano: with how wide a trough its old ice wore there, by how mountainous its cell is, what it drains, km², its ice's lines.
+    fn of(bare: &Bare<'_>, (a, b): (V3, V3), (mountains, drains, ice): (f64, f64, [f32; 2])) -> Option<Box<Fine>> {
+        if !bare.cones.on(a, b) {
+            return None;
+        }
+        let ways: [V3; PLACES] = core::array::from_fn(|k| part_way(a, b, k as f64 / (PLACES - 1) as f64));
+        let mut land = [0.0; PLACES];
+        for (land, ways) in land.chunks_exact_mut(8).zip(ways.chunks_exact(8)) {
+            land.copy_from_slice(&bare.high(&core::array::from_fn(|k| ways[k])));
+        }
+        let trough = core::array::from_fn(|k| {
+            let (high, mountains) = (f64::from(land[k]), mountains.max(bare.cones.rough(ways[k])));
+            trough_of(ice, high - GULLY, mountains, drains * fed_of(ice, high, mountains)).min(TROUGH) as f32
+        });
+        Some(Box::new(Fine { land, trough }))
+    }
     /// The highest its bed may be by its land at one of its places, m: in a gully, the less deep the nearer its sea or its lake (`least`).
     fn under(&self, k: usize, least: f64) -> f64 {
         let own = |k: usize| {
@@ -146,6 +170,37 @@ impl Fine {
         }
         // (In as many figures as the beds it runs between are kept in, `Beds::leaves`: the one ends where the next begins, to the bit.)
         kept.into_iter().map(|k| Step { along: k as f64 / (PLACES - 1) as f64, bed: f64::from(all[k] as f32), trough: f64::from(self.trough[k]) }).collect()
+    }
+}
+/// The four of a river's way through a cell: which beds they run between; out of a lake its first piece no lower than `still`, m; its ice as `Fine::of` asks it.
+fn pieces_of(bare: &Bare<'_>, way: &Bent, (nodes, still): ([usize; 5], f32), ice: (f64, f64, [f32; 2])) -> [Piece; 4] {
+    core::array::from_fn(|k| {
+        let (a, b) = (way.at(k as f64 / 4.0), way.at((k + 1) as f64 / 4.0));
+        let mut piece = Piece {
+            from: nodes[k],
+            to: nodes[k + 1],
+            land: bare.along(a, b),
+            climbs: Fine::of(bare, (a, b), ice),
+            from_least: if k == 1 { f64::from(still) - UNDER - 3.0 } else { f64::NEG_INFINITY },
+        };
+        if k == 0 {
+            piece.lands().iter_mut().for_each(|v| *v = v.max(still));
+            piece.land.iter_mut().for_each(|v| *v = v.max(still));
+        }
+        piece
+    })
+}
+/// The beds from place to place of a cell's pieces that run over a volcano (`Beds::steps`), no lower than `least`, m.
+fn steps_of(c: usize, pieces: &[Piece], beds: &[f64], least: f64) -> impl Iterator<Item = ((u32, u32), Vec<Step>)> {
+    pieces.iter().enumerate().filter_map(move |(k, p)| Some(((c as u32, k as u32), p.climbs.as_ref()?.steps([beds[p.from], beds[p.to]], least))))
+}
+impl Piece {
+    /// Its land as it was asked: from place to place on a volcano, at eight places elsewhere.
+    fn lands(&mut self) -> &mut [f32] {
+        match &mut self.climbs {
+            Some(fine) => &mut fine.land,
+            None => &mut self.land,
+        }
     }
 }
 /// Those of a cell: four of each river that comes in, or one from its source.
@@ -206,53 +261,14 @@ impl Beds {
         let mut all: Vec<Pieces> = crew.fill(n, |c| {
             let Some(d) = next(c) else { return Pieces::new() };
             let (here, end) = (wander[c], mid(wander[c], wander[d]));
-            let land = |a: V3, b: V3| {
-                bare.high(&core::array::from_fn(|k| {
-                    let t = k as f64 / 7.0;
-                    unit(core::array::from_fn(|i| a[i] + t * (b[i] - a[i])))
-                }))
-            };
-            // (On a volcano, from place to place; with how wide a trough its old ice wore there.)
-            let fine = |a: V3, b: V3| {
-                cones.on(a, b).then(|| {
-                    let ways: [V3; PLACES] = core::array::from_fn(|k| {
-                        let t = k as f64 / (PLACES - 1) as f64;
-                        unit(core::array::from_fn(|i| a[i] + t * (b[i] - a[i])))
-                    });
-                    let mut land = [0.0; PLACES];
-                    for (land, ways) in land.chunks_exact_mut(8).zip(ways.chunks_exact(8)) {
-                        land.copy_from_slice(&bare.high(&core::array::from_fn(|k| ways[k])));
-                    }
-                    let trough = core::array::from_fn(|k| {
-                        let (high, mountains) = (f64::from(land[k]), f64::from(map.cells[4 * c + 3]).max(cones.rough(ways[k])));
-                        let fed = f64::from(w.drains[c]) * fed_of(v.ice[c], high, mountains);
-                        trough_of(v.ice[c], high - GULLY, mountains, fed).min(TROUGH) as f32
-                    });
-                    Box::new(Fine { land, trough })
-                })
-            };
+            let ice = (f64::from(map.cells[4 * c + 3]), f64::from(w.drains[c]), v.ice[c]);
             let ups = v.into_cell(c);
             let mut out = Pieces::with_capacity(4 * ups.len() + 4);
             let mut lay = |way: Bent, u: usize, to: usize| {
                 let nodes = [u, told.on(u, 0), told.on(u, 1), told.on(u, 2), to];
                 // (Out of a lake its first piece is level with it: under its water, whatever its shore.)
                 let still = level(u).filter(|_| to == c).map_or(f32::NEG_INFINITY, |l| (l + UNDER) as f32 + 0.5);
-                out.extend((0..4).map(|k| {
-                    let (a, b) = (way.at(k as f64 / 4.0), way.at((k + 1) as f64 / 4.0));
-                    let crossed = land(a, b);
-                    Piece {
-                        from: nodes[k],
-                        to: nodes[k + 1],
-                        land: if k == 0 { crossed.map(|v| v.max(still)) } else { crossed },
-                        climbs: fine(a, b).map(|mut f| {
-                            if k == 0 {
-                                f.land.iter_mut().for_each(|v| *v = v.max(still));
-                            }
-                            f
-                        }),
-                        from_least: if k == 1 { f64::from(still) - UNDER - 3.0 } else { f64::NEG_INFINITY },
-                    }
-                }));
+                out.extend(pieces_of(&bare, &way, (nodes, still), ice));
             };
             for u in ups.iter().map(|u| *u as usize) {
                 lay(way_in(u, c, d), u, c);
@@ -261,7 +277,7 @@ impl Beds {
                 lay(Bent::straight(end, grid.ways[d]), c, told.begins(d));
             }
             if ups.is_empty() {
-                out.insert(0, Piece { from: told.begins(c), to: c, land: land(here, end), climbs: fine(here, end), from_least: f64::NEG_INFINITY });
+                out.insert(0, Piece { from: told.begins(c), to: c, land: bare.along(here, end), climbs: Fine::of(&bare, (here, end), ice), from_least: f64::NEG_INFINITY });
             }
             out
         });
@@ -283,12 +299,7 @@ impl Beds {
         }
         settle(&mut told.beds, &all, (&down, &least));
         debug_assert_eq!(map.size * map.size * 6, n);
-        let mut steps = HashMap::new();
-        for c in &down {
-            for (k, p, fine) in all[*c].iter().enumerate().filter_map(|(k, p)| Some((k, p, p.climbs.as_ref()?))) {
-                steps.insert((*c as u32, k as u32), fine.steps([told.beds[p.from], told.beds[p.to]], least[*c]));
-            }
-        }
+        let steps = down.iter().flat_map(|c| steps_of(*c, &all[*c], &told.beds, least[*c])).collect();
         Beds {
             tile: Box::new(tile),
             leaves: told.beds[..n].iter().map(|v| *v as f32).collect(),
@@ -314,8 +325,7 @@ fn side_by_side(pieces: &mut [Piece], beds: &[f64], ways: &[(Bent, bool)], radiu
             let (ab, ap) = (sub(b, a), sub(p, a));
             let t = (dot(ap, ab) / dot(ab, ab).max(1e-30)).clamp(0.0, 1.0);
             let most = lines[m][0] + t * (lines[m][1] - lines[m][0]) + BESIDE * radius_m * long(sub(p, on(a, b, t))) + UNDER;
-            let piece = &mut pieces[n];
-            let land = piece.climbs.as_mut().map_or(&mut piece.land[..], |f| &mut f.land[..]);
+            let land = pieces[n].lands();
             land[k] = land[k].min(most as f32);
         }
     }
