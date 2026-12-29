@@ -28,7 +28,7 @@ fn besideSuns_(uv: vec2f) -> vec2f {
   return vec2f(left, with_ - left);
 }
 // As bright as the brightest rim, times the eye's white: the sliver of a sun is a thousand times that.
-const SLIVER_ = 8.0;
+const SLIVER_ = 40.0;
 
 @fragment
 fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
