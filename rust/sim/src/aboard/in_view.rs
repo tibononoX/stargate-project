@@ -156,7 +156,7 @@ mod tests {
     #[test]
     fn a_way_goes_out_by_a_window_and_not_through_a_wall() {
         let rooms = Craft::Teltak.spec().rooms.as_ref().expect("its rooms");
-        let eyes = Craft::Teltak.spec().eyes;
+        let eyes = Craft::Teltak.numbers().eyes;
         let pilot = [eyes[0], eyes[1] - crate::ship::STANDS, eyes[2]];
         let out = |way: V3| (rooms.seen)([0.0; 2], &[1.0; 6], &along(pilot, unit3(way))).expect("in them").out;
         assert_eq!([out([0.0, 0.1, 1.0]), out([0.0, 0.0, -1.0]), out([0.0, -1.0, 0.1])], [1.0, 0.0, 0.0]);
