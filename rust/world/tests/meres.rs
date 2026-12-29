@@ -153,7 +153,8 @@ fn a_smallest_lake_s_bank_is_no_row_of_teeth() {
 fn no_fold_runs_along_its_map_s_cells() {
     // (That line there: 22 m west of the middle, leaning by one to the west for 7.9 south.)
     let along = slopes_across([1.3365, 48.826], 2.5, (-22.5, 0.127), 10.0);
-    assert!(along.windows(3).all(|s| (s[0] - s[2]).abs() < 0.1), "a fold: {along:?}");
+    // (By the line itself, 20 m to either side: further west its land bends down to a stream, as a valley's side does.)
+    assert!(along[4..].windows(3).all(|s| (s[0] - s[2]).abs() < 0.1), "a fold: {along:?}");
 }
 /// Nor along any line of its cells on steep land, a tile's edge or not: its slope turned there more than half way between two lines, as its tiles' edges were read straight
 /// and its spurs' height over their streams everywhere, and a bog and a slope's bare rock ended there as by a ruler (34.0162 S, 120.0636 E, by such an edge: ticket 186).

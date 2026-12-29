@@ -14,7 +14,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md); it is item 9 of [better land](08-better-la
 - **What is lacking is at the largest size**: the land is not graded to its rivers. A continent's heights come from a rule that knows no river, and a bed may lie at most 150 m under quiet land: so a great river stands as high as the plain it crosses, in a trench all across it, and our low insides stand twice as high as the Earth's (438 m against 241, 200 to 300 km from a quiet coast, world 3000). Read in the code; how often, ER0 measures first.
 - **The mend is one sum more up the rivers the map already has** (ER1): each river's falling line, how far a cut has had time to travel up it, and the land brought down to that line and what it keeps over it. Under 1 ms a map, nothing in a frame, and `cut` gives the graded beds by itself.
 - **The map keeps the accounts, the tiles draw the forms.** No finer map and no second level: a finer map breaks the 500 ms by its climate alone, and a second level of water would lay the tiles' streams a second way.
-- **Three smaller faults**: nothing is laid at a range's foot (ER2); a delta and a fan are not sized by their river's load (ER3); glaciers carved by the map's cell, 58 to 133 km, not by height (ER4).
+- **Three smaller faults**: nothing is laid at a range's foot (ER2); a delta and a fan are not sized by their river's load (ER3); glaciers carved by the map's cell, 58 to 133 km, not by height (ER4, mended on 2026-12-29).
 
 ## The steps
 
@@ -24,7 +24,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md); it is item 9 of [better land](08-better-la
 | ER1 | **Built on 2026-12-27** ([as built, with its figures](25-erosion/03-the-steps.md#er1-the-land-graded-to-its-great-rivers)). **The land graded to its great rivers**: quiet land comes down to them, mountains keep their height | 10 to 16 | RW2, merged |
 | ER2 | **Not built: [ours rise already](25-erosion/03-the-steps.md#er2-a-ranges-foot), measured beside the Earth's.** A range's foot: plains that rise to their mountains | 3 to 5 | ER1 |
 | ER3 | **Built on 2026-12-28** ([its figures](25-erosion/03-the-steps.md#er3-one-load)). **One load**: deltas and fans by what their rivers bring | 4 to 7 | Nothing: `map/shapes.rs` is free (Rivers and lakes, 2026-12-27; tell it when it is in) |
-| ER4 | **Ice by height**: troughs where the ice was, as wide as it was, side valleys too | 10 to 16 | Rivers and lakes: RW5, and its word on its files |
+| ER4 | **Built on 2026-12-29** ([its figures](25-erosion/03-the-steps.md#er4-ice-by-height)). **Ice by height**: troughs where the ice was, as wide as it was, side valleys too | 10 to 16 | Rivers and lakes: RW5, and its word on its files |
 | ER5 | **Shown**, for the owner's yes | 3 to 5 | The others |
 
 34 to 55 hours. **Beside Rivers and lakes, now**: ER0, and ER3 once told. **After RW2**: ER1 and ER2, which touch neither `map/water.rs`, `map/valleys.rs` nor its tiles' rivers (a new `map/graded.rs`, `making.rs`, one plane, `laidAt`). **In its files, with its word**: ER4.

@@ -6,6 +6,7 @@ use base::sums;
 use super::Planes;
 use super::beds::{Bare, Beds, bent};
 use crate::map::crew::Crew;
+use crate::map::ice::over_floor;
 use crate::map::valleys::{MEANDER, Valleys, side_of, width_of};
 use crate::map::ways::{Grid, V3, angle, cross, dot, long, noise3, unit};
 use crate::map::{GlobeMap, MapPlan};
@@ -23,6 +24,7 @@ pub struct Chord {
     pub bed_b: f64,
     pub side: f64,
     pub floor: f64,
+    pub trough: f64,
     pub reach: f64,
     pub wide: f64,
     pub phase: f64,
@@ -47,6 +49,10 @@ impl Chord {
     /// By its own line gone on it came to no bank of that one again, and ran on into the grass, 200 m of it, by a meadow of world 4 (2026-12-27).
     pub fn under(&self, turns: i8, (next, bed): (V3, f64)) -> Option<(V3, f64)> {
         (self.last && turns != 0 && self.left == (turns > 0)).then(|| (mid(self.b, next), (self.bed_b + bed) / 2.0))
+    }
+    /// How high its valley leaves the land over its bed so far off it, m.
+    pub fn over(&self, off: f64) -> f64 {
+        over_floor(off - self.floor, self.side, self.trough)
     }
     /// Itself, and what goes on of it past its mouth.
     pub fn whole(&self, radius_m: f64) -> [Option<Chord>; 2] {
@@ -207,6 +213,7 @@ impl<'a> Cutter<'a> {
         let all = Chord {
             side: if self.ours { steep } else { f64::from(v.side[c]) },
             floor: f64::from(v.floor[c]),
+            trough: f64::from(v.trough[c]),
             reach: REACH * self.cell_rad * self.radius_m,
             wide,
             pattern: self.plan.shapes.pattern[c],
