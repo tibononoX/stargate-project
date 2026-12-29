@@ -80,7 +80,7 @@ mod tests {
     fn each_ship_has_its_rooms_its_door_and_its_hatch() {
         for craft in ALL {
             let ship = (craft.spec().model)(3);
-            let look = Look { lift: 0.0, power: [0.0; 2], panels: None, dials: None, groups: None, drive: 0.0, turn: 0.0, pods: 1.0, door: 0.0, head: 0.0, weapons: 0.0, gear: 1.0, hood: 0.0 };
+            let look = Look { lift: 0.0, power: [0.0; 2], panels: None, dials: None, groups: None, drive: 0.0, turn: 0.0, pods: 1.0, door: 0.0, head: 0.0, weapons: 0.0, gear: 1.0, hood: 0.0, whites: 0.0 };
             let all = |look: &Look| {
                 let mut list = Vec::new();
                 parts(&ship, look, &mut |part, what, at| list.push((part, what, at)));
@@ -99,7 +99,7 @@ mod tests {
     /// Each ship is seen from outside by its own hull and what moves on it, no more parts than the hologram is told twice over; what goes in or out as it flies is elsewhere then.
     #[test]
     fn each_ship_is_seen_from_outside_as_it_is() {
-        let look = Look { lift: 0.0, power: [0.0; 2], panels: None, dials: None, groups: None, drive: 0.0, turn: 0.0, pods: 0.0, door: 0.0, head: 0.0, weapons: 0.0, gear: 1.0, hood: 0.0 };
+        let look = Look { lift: 0.0, power: [0.0; 2], panels: None, dials: None, groups: None, drive: 0.0, turn: 0.0, pods: 0.0, door: 0.0, head: 0.0, weapons: 0.0, gear: 1.0, hood: 0.0, whites: 0.0 };
         let room = forms::jumper::told::Room::new();
         for craft in ALL {
             let ship = (craft.spec().model)(3);

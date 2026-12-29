@@ -26,6 +26,8 @@ const DARK: [f64; 2] = [0.04, 0.25];
 const LEAST: f64 = 2e-5;
 /// The edges in the dark: whole under so high over the ground, m, gone at the second.
 const HIGH: [f64; 2] = [12_000.0, 25_000.0];
+/// Its cabin's white lights are let down for it under so much light outside, lux, none of them over the second (by what lights the land, not by how open the eye is: they open it themselves).
+const NIGHT: [f64; 2] = [2.0, 40.0];
 /// Night vision's colour, by the ship's HUD: the blue of the jumper's rim, the coral of the Tel'tak's screens.
 const BLUE: [f32; 3] = [0.26, 0.66, 1.0];
 const EMBER: [f32; 3] = [1.3, 0.60, 0.32];
@@ -68,6 +70,8 @@ pub struct OnLand {
     pub much: Much,
     /// Night vision, on or off.
     pub night: bool,
+    /// Whether it lets the cabin's bright white lights down.
+    pub whites: bool,
     pub(crate) turned: core::cell::Cell<bool>,
     /// How many of the dark's edges and the sweep were laid last.
     laid: u8,
@@ -152,6 +156,12 @@ impl Against {
     }
 }
 impl crate::flown::Flown {
+    /// How far night vision has the white lights of the ship flown down, 0 to 1: as dark as it is outside, while it is on.
+    pub(crate) fn whites_asked(&self) -> f64 {
+        let o = &self.hud.onland;
+        let Some(p) = self.ship.as_ref().filter(|_| self.hud.up && !self.hud.hid && o.night && o.whites) else { return 0.0 };
+        if p.mode().out() { 0.0 } else { (1.0 - past(NIGHT, self.outside())) * edges(p.high.unwrap_or(f64::INFINITY)) }
+    }
     /// What lies on the land this frame, from the frame's own eye (its HUD laid already: `asked.rs`), told the scene.
     pub(crate) fn onland_laid(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
         let block = self.onland_now(scene.size());

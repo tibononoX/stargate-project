@@ -172,6 +172,7 @@ impl Flown {
             let b = &mut self.berths.all[k];
             b.pilot.rechart(&chart, r);
             b.pilot.switches.beat(s);
+            b.pilot.switches.whites_to(0.0, s);
             let (ship, set) = (b.pilot.flying.ship, b.pilot.switches.set);
             if let Some(inside) = &mut b.boarding {
                 inside.beats(&ship, &Who { set, out, ..Who::NOBODY }, &mut |_, _| f64::NEG_INFINITY, s);

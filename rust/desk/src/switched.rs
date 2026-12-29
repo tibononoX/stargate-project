@@ -1,6 +1,6 @@
 //! What the player sets of the ship flown, on its own screen (`displays/deck.rs`; rust/docs/systems/the-ships-own-screen.md): what was asked there done, and kept with that ship (`fleet.rs`);
 //! what it shows, told. Its engine and its headlight go by their own keys (`beats.rs`), its doors by what opens them for one on foot (`boarding.rs`).
-use sim::aboard::groups::{Held, Lit, times};
+use sim::aboard::groups::{GROUPS, Held, Lit, times};
 
 use draw::scene::Scene;
 
@@ -105,7 +105,7 @@ impl Flown {
         Now {
             plan,
             set: p.switches.set,
-            levels: plan.left(lit, self.outside(), self.ship_flown(self.boarding.as_ref())),
+            levels: times(plan.left(lit, self.outside(), self.ship_flown(self.boarding.as_ref())), plan.without([1.0; GROUPS], p.switches.taken()).map(f64::sqrt)),
             power: self.power.on,
             engine: b.on,
             head: self.torch.head && self.power.on,

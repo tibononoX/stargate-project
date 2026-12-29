@@ -21,7 +21,7 @@ fn holeStream_(k: i32, d: vec3f, sunway: vec3f, way: vec3f, rs: f32, px: f32) ->
   let wide = rs * 0.85 * exp(-0.5 * out_) + mix(0.0016, 0.024, smoothstep(0.0, 0.75, u)) * (1.0 - 0.45 * smoothstep(0.75, 1.0, u / end));
   let far_ = length(off);
   if (far_ > 1.6 * wide + px * deep) { return vec4f(0.0); }
-  let runs = suns_.sun[0].close.x * 0.125;
+  let runs = suns_.sun[0].close.x * 0.5;
   // (Its clumps as long as it is wide there: four times as many by the sun.)
   let near_ = 1.0 - exp(-50.0 * u);
   let clump = sunSoft_(vec3f(u * 11.0 + near_ - runs, 3.3, 0.5));

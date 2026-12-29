@@ -106,6 +106,7 @@ pub mod opening;
 mod opens;
 pub mod packed;
 pub mod pads;
+pub mod placed;
 pub mod played;
 pub mod piloting;
 pub mod personed;

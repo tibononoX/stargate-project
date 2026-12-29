@@ -43,8 +43,9 @@ impl crate::flown::Flown {
         m.each.extend(tracks.into_iter().flat_map(|t| t.near(up, ROUND, r)).filter_map(|t| Some((far(t), *t, hull(t)?))).take(LOOKED));
         m.each.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
     }
-    /// A beat: all of them told.
+    /// A beat: the tracks on the ground (`tracked.rs`), then all of these told.
     pub(crate) fn presses_beat(&mut self, scene: &mut Scene, queue: &wgpu::Queue, s: f64) {
+        self.tracks_beat(scene, queue, s);
         self.marks_near(s);
         let (eye, r, chart, now) = (self.eye_there(), self.over.radius(), &self.over.under.chart, self.when.time / 1000.0);
         let low = |p: &crate::piloting::Piloting| p.flying.aloft.is_none() && p.high.is_some_and(|h| h < HIGH);

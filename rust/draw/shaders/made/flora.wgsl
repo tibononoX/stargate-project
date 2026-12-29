@@ -5196,7 +5196,7 @@ fn shutIn_(n: vec3f, ramp: bool, near: vec2f) -> ShutIn_ {
     let facing: f32 = smoothstep(0.5, 0.8, dot(n, vec3f(0.0, 0.4886, 0.8725)));
     kept = mix(max(smoothstep(-0.0605, -0.0615, out), facing * smoothstep(-0.055, -0.0595, out)), 1.0, smoothstep(0.02, 0.3, shp.u_turn.w));
   }
-  let lamp: vec3f = kept * (vec3f(1.0, 0.9, 0.74) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + SIDE_WARM * (1.5 * near.x) * panels(v_hull, n).x + paleOf(v_hull, n) * near.y * panels(v_hull, n).y);
+  let lamp: vec3f = kept * (dimmed_(vec3f(1.0, 0.9, 0.74)) * (0.68 * lamps(n, 1.0 - outside) + beams(n)) + dimmed_(SIDE_WARM) * (1.5 * near.x) * panels(v_hull, n).x + dimmed_(paleOf(v_hull, n)) * near.y * panels(v_hull, n).y);
   return ShutIn_(min(day, 1.0), lamp * 318.3098861837907 * shp.u_cd);
 }
 

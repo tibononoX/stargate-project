@@ -4,7 +4,7 @@ use core::cell::Cell;
 
 use ui::settings::{Game, HUD_LIGHTS, OnLand, WorldNames};
 
-use crate::displays::go::options::{AVOIDS, BRINGS, LIGHT, MANY, NAMES, NIGHT, ON_LAND, ORBITS, OUTSIDE, SCREENS, SHIP, Set};
+use crate::displays::go::options::{AVOIDS, BRINGS, DIMS, LIGHT, MANY, NAMES, NIGHT, ON_LAND, ORBITS, OUTSIDE, SCREENS, SHIP, Set};
 use crate::hud::Hud;
 
 /// How bright the HUD is, of 1; whether an option was turned from the list since the screens last looked, which keep it.
@@ -30,7 +30,7 @@ fn lit(light: f32) -> u8 {
 }
 
 impl Hud {
-    /// As it is at first, its displays put away, nowhere picked; kept: the options as they are, the marks the player made, its small pictures on the card.
+    /// As it is at first, its displays put away, nowhere picked; kept: the options as they are, its small pictures on the card.
     pub(crate) fn anew(&mut self, binds: &sim::binds::Binds) {
         let was = std::mem::take(self);
         let mut own = Game::default();
@@ -39,7 +39,7 @@ impl Hud {
         self.kept(&own);
         // (One turned a moment ago is in the settings yet.)
         self.options.turned.set(true);
-        (self.displays.small, self.displays.go.kept) = (was.displays.small, was.displays.go.kept);
+        self.displays.small = was.displays.small;
         self.displays.named(binds);
     }
     /// Before its list is laid: what was turned in it put to work, and each told it as it is now.
@@ -55,6 +55,7 @@ impl Hud {
         set[AVOIDS] = u8::from(self.avoids.on());
         set[BRINGS] = u8::from(!self.modes.arriving.bringing.off);
         set[NIGHT] = u8::from(self.onland.night);
+        set[DIMS] = u8::from(self.onland.whites);
         set[LIGHT] = lit(self.options.light);
         set[NAMES] = nth(&WORLDS, &self.modes.places.worlds);
         set[ORBITS] = u8::from(self.modes.orbits);
@@ -70,6 +71,7 @@ impl Hud {
             AVOIDS => *self.avoids.one() = on,
             BRINGS => self.modes.arriving.bringing.off = !on,
             NIGHT => self.onland.night = on,
+            DIMS => self.onland.whites = on,
             LIGHT => self.options.light = HUD_LIGHTS[n],
             NAMES => self.modes.places.worlds = WORLDS[n],
             ORBITS => self.modes.orbits = on,
@@ -86,7 +88,7 @@ impl Hud {
         self.modes.arriving.bringing.off = !g.brings;
         (self.outside.on, self.onland.much, self.avoids.each) = (g.hud_outside, g.on_land, [g.avoids, g.avoids_teltak]);
         (self.options.light, self.modes.places.worlds, self.modes.orbits) = (g.hud_light, g.world_names, g.orbit_lines);
-        (self.displays.tablet.parted, self.onland.night) = (g.hud_sides, g.night_vision);
+        (self.displays.tablet.parted, self.onland.night, self.onland.whites) = (g.hud_sides, g.night_vision, g.night_dims);
     }
     /// What was turned, by its key or in the list, since this was last asked: put in the player's settings. Whether there was any.
     pub(crate) fn keep(&self, g: &mut Game) -> bool {
@@ -95,7 +97,7 @@ impl Hud {
             (g.brings, g.hud_outside) = (!self.modes.arriving.bringing.off, self.outside.on);
             (g.on_land, [g.avoids, g.avoids_teltak]) = (self.onland.much, self.avoids.each);
             (g.hud_light, g.world_names, g.orbit_lines) = (self.options.light, self.modes.places.worlds, self.modes.orbits);
-            (g.hud_sides, g.night_vision) = (self.displays.tablet.parted, self.onland.night);
+            (g.hud_sides, g.night_vision, g.night_dims) = (self.displays.tablet.parted, self.onland.night, self.onland.whites);
         }
         any
     }

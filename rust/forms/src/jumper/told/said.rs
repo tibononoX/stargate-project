@@ -21,6 +21,8 @@ pub struct Look {
     pub weapons: f64,
     pub gear: f64,
     pub hood: f64,
+    /// How much of its white lights' light is taken (night vision).
+    pub whites: f64,
 }
 /// The eye, on the chart: where, its right and its up.
 #[derive(Clone, Copy, Debug, PartialEq)]

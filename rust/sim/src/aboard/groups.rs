@@ -9,6 +9,8 @@ pub type Lit = [f64; GROUPS];
 /// A level set takes so long from nothing to all, s; its power off, its lights go down so fast.
 const COMES: f64 = 0.5;
 const STEPS: f64 = 10.0;
+/// How much of its bright white lights' light night vision takes, whole (the owner, 2026-12-29: "should automatically dim the cockpit's lights, only the bright, whiter ones").
+const TAKEN: f64 = 0.9;
 
 /// Its power as its player has it: as the ship holds itself up (`power.rs`), held on, off.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -74,6 +76,8 @@ pub struct Switches {
     was: Lit,
     now: Lit,
     up: f64,
+    /// How far night vision has its white lights down, 0 to 1.
+    whites: f64,
 }
 impl Default for Switches {
     fn default() -> Switches {
@@ -82,10 +86,18 @@ impl Default for Switches {
 }
 impl From<Set> for Switches {
     fn from(set: Set) -> Switches {
-        Switches { set, was: set.levels.map(|l| if l > 0.0 { l } else { 1.0 }), now: set.levels, up: if set.power == Held::Off { 0.0 } else { 1.0 } }
+        Switches { set, was: set.levels.map(|l| if l > 0.0 { l } else { 1.0 }), now: set.levels, up: if set.power == Held::Off { 0.0 } else { 1.0 }, whites: 0.0 }
     }
 }
 impl Switches {
+    /// A beat on for its white lights, asked down so far by night vision.
+    pub fn whites_to(&mut self, to: f64, dt: f64) {
+        self.whites += (to - self.whites).clamp(-dt / COMES, dt / COMES);
+    }
+    /// How much of a white light's is taken now.
+    pub fn taken(&self) -> f64 {
+        TAKEN * self.whites
+    }
     pub fn beat(&mut self, dt: f64) {
         let by = dt / COMES;
         for (now, to) in self.now.iter_mut().zip(self.set.levels) {
@@ -165,6 +177,18 @@ mod tests {
         s.turned(3);
         assert_eq!(s.set.levels[3], 1.0);
     }
+    /// Night vision lets the white lights down in half a second, nine tenths of them, and up again as it is off; what is set stays.
+    #[test]
+    fn night_vision_lets_white_lights_down() {
+        let mut s = Switches::default();
+        s.whites_to(1.0, 0.25);
+        assert!((s.taken() - 0.5 * TAKEN).abs() < 1e-9);
+        (0..4).for_each(|_| s.whites_to(1.0, 0.25));
+        assert!((s.taken() - TAKEN).abs() < 1e-9 && s.set == Set::FIRST && s.lit() == [1.0; GROUPS]);
+        (0..4).for_each(|_| s.whites_to(0.0, 0.25));
+        assert_eq!(s.taken(), 0.0);
+    }
+
     /// By day nothing is dimmed; by night on the ground all alike; off it, the cockpit's lamps are gone, its panels low, the rest as it was.
     #[test]
     fn the_night_dims_each_as_it_should() {

@@ -4,11 +4,11 @@ Made from the code by `tools docs`, never by hand.
 
 | Crate | Stands on | Built or tried with | Files | Lines |
 |---|---|---|---|---|
-| `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 180 | 26338 |
+| `ascended` | `base`, `desk`, `draw`, `forms`, `frames`, `make`, `packet`, `rules`, `sim`, `sound`, `ui`, `world` |  | 180 | 26340 |
 | `base` |  |  | 21 | 3841 |
-| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 293 | 64973 |
-| `draw` | `base`, `packet`, `rules`, `world` | `make` | 440 | 35204 |
-| `forms` | `base`, `rules` |  | 246 | 50722 |
+| `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 296 | 65646 |
+| `draw` | `base`, `packet`, `rules`, `world` | `make` | 440 | 35413 |
+| `forms` | `base`, `rules` |  | 246 | 50724 |
 | `frames` | `draw`, `packet`, `ui` |  | 32 | 8051 |
 | `land_given` | `base` | `make` | 2 | 77 |
 | `land_ground` | `base`, `land_given` |  | 2 | 10 |
@@ -17,11 +17,11 @@ Made from the code by `tools docs`, never by hand.
 | `make` |  |  | 13 | 2186 |
 | `overview` | `ui` |  | 103 | 22900 |
 | `packet` |  |  | 4 | 284 |
-| `rules` | `base` | `today` | 85 | 16844 |
-| `sim` | `base`, `rules`, `forms` |  | 142 | 24703 |
+| `rules` | `base` | `today` | 85 | 16849 |
+| `sim` | `base`, `rules`, `forms` |  | 144 | 25406 |
 | `site` |  | `base`, `desk`, `sound` | 7 | 440 |
 | `sound` | `base`, `rules` |  | 120 | 24796 |
 | `today` | `base` |  | 2 | 294 |
 | `tools` | `draw`, `make` |  | 101 | 12004 |
-| `ui` | `base`, `packet`, `rules`, `sim` |  | 33 | 10351 |
-| `world` | `base`, `forms`, `land_given`, `land_ground`, `land_places`, `land_rest`, `packet`, `rules` | `packet`, `today`, `make` | 323 | 57325 |
+| `ui` | `base`, `packet`, `rules`, `sim` |  | 35 | 10987 |
+| `world` | `base`, `forms`, `land_given`, `land_ground`, `land_places`, `land_rest`, `packet`, `rules` | `packet`, `today`, `make` | 323 | 57343 |

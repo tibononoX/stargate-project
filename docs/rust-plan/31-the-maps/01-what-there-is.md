@@ -1,6 +1,6 @@
 # The maps, 1: what there is today
 
-Part of [the maps made anew](../31-the-maps.md). Read in the code on 2026-12-29 (paths from `rust/`), and in our pages. **Nothing was looked at in the running game**: step MP0 does that. Marks: **[C]** read in the code; **[D]** in our pages; [M] my judgement.
+Part of [the maps made anew](../31-the-maps.md). Read in the code on 2026-12-29 (paths from `rust/`), and in our pages. Gone through in an open copy the same day (step MP0): [what was seen](#gone-through-in-an-open-copy-mp0). Marks: **[C]** read in the code; **[D]** in our pages; [M] my judgement.
 
 ## The four levels
 
@@ -20,7 +20,7 @@ They are drawn on the card, over the whole view, with no frame [D: `docs/systems
 From [the maps' first description](../../webgl-features/01-maps.md), which the Rust map follows level by level [D: `screens.md`, "as today's"], and from the code. **MP0 ticks each one in an open copy**; none may be lost.
 
 1. M opens and shuts; Esc back a step; the level that fits, marked with a dot; a hint in the bottom right corner.
-2. Ground: the wheel's height kept while the game runs; dragging; "back over you"; walking on while it is open; the gate's mark and its legend; the panel's three figures; marks shown or not.
+2. Ground: the wheel's height kept while the game runs; dragging; "back over you"; the gate's mark and its legend; the panel's three figures; marks shown or not.
 3. The compass on foot: 120 degrees wide, the gate's bearing and how far [C: `ground::Compass`, `BAND`].
 4. Planet and Star system: turn, slide, wheel (Ctrl faster); a click picks and flies there; wheeling in over a body picks it; wheeling out goes up to what it goes round, then to the galaxy.
 5. Arrows to sister bodies, up and down the tree; Home; plus and minus; Space stops the clock, N back to now.
@@ -34,6 +34,42 @@ From [the maps' first description](../../webgl-features/01-maps.md), which the R
 13. Routes: two-way, one-way, unreachable, a gate gone [C: `book::Route`, `Entry::gone`]; a scale bar in light years.
 14. Into a system and out in one movement, the point growing into its star [D].
 15. A star's sector, 1 of 24, among its figures [C: `rules/src/galaxy/region.rs`].
+
+## Gone through in an open copy (MP0)
+
+2026-12-29, world 3000, by orders: on foot by the gate and 249 m from it, then on its second moon. A tick: seen to work. "Not tried" is so.
+
+| | Seen | |
+|---|---|---|
+| 1 | M, Esc, the dot on the level that fits, the hint | Yes. Esc shuts the map from the body one opened on; elsewhere it goes up a step |
+| 2 | The ground: wheel, drag, back over you, legend, figures, marks put out, the height kept when shut and opened | Yes; **oneself not drawn**, one's height goes up with the view (ticket 218). One does not walk on while it is open: the keys never reach him, whatever this page said |
+| 3 | The compass | Yes; the gate on it by itself since MPG |
+| 4 | Turn, slide, wheel, a click picks | Yes, on planets; **a moon neared vanished** (ticket 215). Wheeling out reaches the galaxy. Ctrl not tried |
+| 5 | Arrows, up and down, Home, Space, N | Yes. Plus and minus not tried |
+| 6 | Names, one's dot at the edge with its arrow, "in the pull of" | Names never lie over one another, but over balls, and are not pressed (ticket 219). The fading of sister moons not tried |
+| 7 | Bodies, Whole system, Habitable zone, True scale, Set destination | Yes |
+| 8 | A body's card | Yes; "You are here" of the wrong world from a moon (ticket 216); a moon's name ran into its button (217). When it next hides the sun: not seen on those opened |
+| 9 | Distances in km | Yes; light-seconds between bodies not looked at |
+| 10 | The other worlds' grounds | The gate's world from its moon was drawn by a guess (216). The others not looked at close |
+| 11 | The galaxy: wheel, Enter, Here, Whole galaxy | Yes. Double click and the arrows not tried |
+| 12 | Search by name, Favourites only, a star | Yes; the star's button is a square (217). By glyphs, One-way, Unreachable: not tried |
+| 13 | A two-way route, the scale bar | Yes. The other routes not tried |
+| 14 | Into a system and out | Into one by its button, out by Esc: yes. The movement itself not looked at |
+| 15 | A star's sector | Not looked at |
+
+One picture a level is kept beside the repository, `stargate-build/ui/kept-maps-2026-12-29/`: MP6 is held against them.
+
+**What each level costs a frame** (a timing, alone, 2026-12-29: world 3000 by the gate, 1600 x 900, RTX 4060 Ti; 60 frames a second held at every level, the longest frame of five seconds 17.2 ms; the map's own drawing on the card has no time of its own yet):
+
+| | Card, all its passes told, ms | Processor, the whole frame, ms | Of which the screens, ms |
+|---|---|---|---|
+| Playing, on foot by the gate | 6.2 to 6.7 | 5.2 to 6.1 | - |
+| Ground | 4.7 to 4.8 | 4.0 to 4.2 | under 0.5 |
+| Planet | 4.7 to 4.9 | 4.8 to 4.9 | 0.9 to 1.0 |
+| Star system | 4.7 to 4.8 | 4.6 to 5.0 | 0.8 to 0.9 |
+| Galaxy, whole or by one's own system | 4.7 to 4.9 | 4.6 to 5.0 | 0.9 to 1.1 |
+
+The card's memory goes up by 2 MB at most from play to any level. **The land is drawn whole under the three upper levels, where nothing of it is seen** (ticket 220): those 4.7 ms are the land's. To mend with MP5.
 
 ## What one keeps today: five stores that do not know each other
 
