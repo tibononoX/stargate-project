@@ -1,10 +1,12 @@
 //! Its rivers' beds as its land lets them be (rust-plan/24, RW1). A bed is told from its map's cells, some 104 km wide, mixed evenly from one to the next: where a range ends within one, or a
 //! coast lies there, the land a river really crosses falls hundreds of metres under it, and its water stood on a dike or hung over the sea. Here each comes down to that land, asked of the
 //! rule that makes the tiles (`world/rules/tile.wgsl` `bareAt`), and still falls all the way to where it ends.
+use std::collections::HashMap;
+
 use base::num::{M8, V2, V3 as Way, V4, Wide};
 
 use super::chords::{Bent, mid, sub};
-use super::cones::{Cones, MOST};
+use super::cones::{Cones, GULLY, MOST};
 use crate::given::Tile_;
 use crate::map::crew::Crew;
 use crate::map::ways::{Grid, V3, dot, long, unit};
@@ -61,6 +63,15 @@ pub struct Beds {
     pub begins: Vec<f32>,
     pub on: Vec<[f32; 3]>,
     pub far: Vec<f64>,
+    /// On a volcano, a piece's bed at the eight places its land is asked, m, by its cell and which of that cell's it is (`steps`).
+    pub steps: HashMap<(u32, u32), [f32; 8]>,
+}
+impl Beds {
+    /// Its bed at eight places of a cell's piece, where it runs over a volcano: the river that comes in the so manieth, in four (its source's way out, alone: 0); past them all, in four, on into the
+    /// lake it ends in.
+    pub fn steps(&self, c: usize, piece: usize) -> Option<&[f32; 8]> {
+        self.steps.get(&(c as u32, piece as u32))
+    }
 }
 /// A piece of a river: which beds it runs between (`Told`), its land along it from the one to the other.
 #[derive(Clone, Copy, Default)]
@@ -68,8 +79,26 @@ struct Piece {
     from: usize,
     to: usize,
     land: [f32; 8],
+    /// Whether it runs over a volcano: its bed goes by its land there from place to place, and not straight from the one end to the other. A piece is some 25 km long, and one that came down into the sea
+    /// had all of it at the sea's level: up a volcano 13 km high that stands in the sea, a gorge 1,900 m deep (ticket 214).
+    climbs: bool,
     /// Where it begins no lower than this: the lake it came out of, as it leaves its shore.
     from_least: f64,
+}
+impl Piece {
+    /// The highest its bed may be by its land at one of its eight places, m, on a volcano: in a gully, the less deep the nearer its sea or its lake (`least`).
+    fn under(&self, k: usize, least: f64) -> f64 {
+        let land = f64::from(self.land[k]);
+        (land - (0.1 * (land - least)).clamp(UNDER, GULLY)).max(least)
+    }
+    /// Its bed at each of the eight, down all the way between its two ends.
+    fn steps(&self, [from, to]: [f64; 2], least: f64) -> [f32; 8] {
+        let mut at = from;
+        core::array::from_fn(|k| {
+            at = if k == 7 { to } else { at.min(if k == 0 { from } else { self.under(k, least) }).max(to) };
+            at as f32
+        })
+    }
 }
 /// Those of a cell: four of each river that comes in, or one from its source.
 type Pieces = Vec<Piece>;
@@ -142,11 +171,13 @@ impl Beds {
                 // (Out of a lake its first piece is level with it: under its water, whatever its shore.)
                 let still = level(u).filter(|_| to == c).map_or(f32::NEG_INFINITY, |l| (l + UNDER) as f32 + 0.5);
                 out.extend((0..4).map(|k| {
-                    let crossed = land(way.at(k as f64 / 4.0), way.at((k + 1) as f64 / 4.0));
+                    let (a, b) = (way.at(k as f64 / 4.0), way.at((k + 1) as f64 / 4.0));
+                    let crossed = land(a, b);
                     Piece {
                         from: nodes[k],
                         to: nodes[k + 1],
                         land: if k == 0 { crossed.map(|v| v.max(still)) } else { crossed },
+                        climbs: cones.on(a, b),
                         from_least: if k == 1 { f64::from(still) - UNDER - 3.0 } else { f64::NEG_INFINITY },
                     }
                 }));
@@ -158,7 +189,7 @@ impl Beds {
                 lay(Bent::straight(end, grid.ways[d]), c, told.begins(d));
             }
             if ups.is_empty() {
-                out.insert(0, Piece { from: told.begins(c), to: c, land: land(here, end), from_least: f64::NEG_INFINITY });
+                out.insert(0, Piece { from: told.begins(c), to: c, land: land(here, end), climbs: cones.on(here, end), from_least: f64::NEG_INFINITY });
             }
             out
         });
@@ -180,12 +211,19 @@ impl Beds {
         }
         settle(&mut told.beds, &all, (&down, &least));
         debug_assert_eq!(map.size * map.size * 6, n);
+        let mut steps = HashMap::new();
+        for c in &down {
+            for (k, p) in all[*c].iter().enumerate().filter(|(_, p)| p.climbs) {
+                steps.insert((*c as u32, k as u32), p.steps([told.beds[p.from], told.beds[p.to]], least[*c]));
+            }
+        }
         Beds {
             tile: Box::new(tile),
             leaves: told.beds[..n].iter().map(|v| *v as f32).collect(),
             begins: told.beds[n..2 * n].iter().map(|v| *v as f32).collect(),
             on: told.beds[2 * n..].chunks_exact(3).map(|v| core::array::from_fn(|k| v[k] as f32)).collect(),
             far: to_go(plan, (grid, wander)),
+            steps,
         }
     }
 }
@@ -211,8 +249,13 @@ fn settle(beds: &mut [f64], all: &[Pieces], (down, least): (&[usize], &[f64])) {
     for _ in 0..SWEEPS {
         for (c, p) in down.iter().rev().flat_map(|c| all[*c].iter().map(move |p| (*c, p))) {
             let [mut a, mut b] = [beds[p.from], beds[p.to]];
+            if p.climbs {
+                // (Under its land where it begins; where it ends, under all it has crossed.)
+                a = a.min(p.under(0, least[c]));
+                b = (0..8).fold(b, |b, k| b.min(p.under(k, least[c])));
+            }
             // (Its line's ends brought down as little as sets it so far under its land all along.)
-            for (k, land) in p.land.iter().enumerate() {
+            for (k, land) in p.land.iter().enumerate().filter(|_| !p.climbs) {
                 let t = k as f64 / 7.0;
                 let over = a + (b - a) * t - (f64::from(*land) - UNDER).max(least[c]);
                 if over > 0.0 {

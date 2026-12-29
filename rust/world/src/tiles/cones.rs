@@ -103,6 +103,10 @@ impl Cones {
         let d = self.read(way);
         near.iter().map(|n| &self.all[*n as usize]).filter(|c| c.on_map || !on_map).map(|c| by(&c.of, angle(c.of.at, d))).sum()
     }
+    /// Whether a piece of a river runs over one, the land lifted by it somewhere along it.
+    pub fn on(&self, a: V3, b: V3) -> bool {
+        [a, mid(a, b), b].into_iter().any(|p| self.rise(p, 0.0, false) > LEAST) || self.over(a, b).is_some_and(|(_, up)| up > LEAST)
+    }
     /// Whether a piece of a stream runs over one too narrow for streams so far apart (m) to run down it: over its very top as likely as round it, with more water than ever fell there.
     pub fn narrow(&self, a: V3, b: V3, apart: f64) -> bool {
         let (first, last) = (self.near(a), self.near(b));
