@@ -1,4 +1,4 @@
-//! uses: grass/grasses, fields, fieldsSeen, fromHigh, landTone, made/blocks, made/flora, made/globe, made/groundPaint, made/inputs, made/look, made/turf, soils, tufts
+//! uses: grass/grasses, fields, fieldsSeen, fromHigh, landTone, made/blocks, made/flora, made/globe, made/groundPaint, made/inputs, made/look, made/turf, pressing, soils, tufts
 
 // A tuft's numbers worked out, near on its patch or far on its card (`tf.u_far`): today's `TUFT_VS`, as it was made into made/pass_tufts_corners.
 // Run by pass/tufts.wgsl.
@@ -97,11 +97,11 @@ fn main_() {
   let own: vec3f = toneOnGround(tone_, q_, vec3f(p.x, y, p.y), n, vec3f(wider, chance, turf.w));
   // (The gust crossing it: where its front is, in its own phase.)
   let gust: f32 = dot(p + fr.u_unrolled, fr.u_wind.xy) * 0.045 + 0.35 * lookAt_(22, LOOK22_, q_, 36);
-  // (As dense to the eye the farther, their blades wider; a card's scale, its own. 64 more to its kind: one of those near the feet alone, no seed stems.)
+  // (As dense to the eye the farther, their blades wider; a card's scale, its own. 64 more to its kind: one of those near the feet alone, no seed stems. 128 more: a ship may be over it, or was.)
   t_root = vec4f(p.x, y, p.y, wider / there);
   t_form = vec4f(lowIn_((0.09 + 0.25 * turf.z) * k0.x / 0.32, low_) * shown, turn, chance, gust);
   t_tone = vec4f(own, shown);
-  t_lie = vec4f(n.xz, fade, f32(max(kind, 0) + select(0, 64, order > 0.25)));
+  t_lie = vec4f(n.xz, fade, f32(max(kind, 0) + select(0, 64, order > 0.25) + select(0, 128, tf.u_far < 0.5 && nearPress_(vec3f(p.x, y, p.y)))));
 }
 
 // How tall a tuft is, `low` of the way into a field of flowers: no taller there than 12 cm, whatever grass it is, or they were lost in it.

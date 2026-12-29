@@ -6,6 +6,7 @@ use overview::live::{Watch, a_while, busy, run, shares, takers};
 use overview::pages::issues::{Picked, pick, sent, whom};
 use overview::pages::{Page, Shown, Writing};
 use overview::read::docs::{Bug, Mend};
+use overview::read::heat::{Heat, heat};
 use overview::read::issues::{Draft, Issue, Kind, OWNER, Reading, State, convert, issue, more, open};
 use overview::read::logs;
 use overview::renew::rests;
@@ -185,6 +186,29 @@ fn two_looks_too_near_say_nothing_of_the_processor() {
         let mean = p.threads.iter().sum::<f32>() / many as f32;
         assert!(p.threads.len() == many && (mean - p.processor).abs() < 0.25, "{many} threads, {mean}: {p:?}");
     }
+}
+
+/// The processor's heat and watts out of Core Temp's memory: the hottest core's; no watts where it tells none; nothing at all from an empty one.
+#[test]
+fn the_processors_heat_is_read_from_core_temp() {
+    let shared = |fahrenheit: u8, down: u8, watts: u8, cores: [f32; 2]| {
+        let mut m = vec![0u8; 4096];
+        let mut put = |at: usize, b: &[u8]| m[at..at + b.len()].copy_from_slice(b);
+        put(1024, &90u32.to_le_bytes());
+        put(1536, &2u32.to_le_bytes());
+        put(1540, &1u32.to_le_bytes());
+        put(1544, &cores[0].to_le_bytes());
+        put(1548, &cores[1].to_le_bytes());
+        put(2684, &[fahrenheit, down, 1, watts]);
+        put(2688, &2u32.to_le_bytes());
+        put(3204, &76.86f32.to_le_bytes());
+        m
+    };
+    assert_eq!(heat(&shared(0, 0, 1, [66.2, 74.5])), Some(Heat { heat: 74.5, watts: Some(76.86) }));
+    assert_eq!(heat(&shared(0, 0, 0, [66.2, 74.5])), Some(Heat { heat: 74.5, watts: None }));
+    assert_eq!(heat(&shared(1, 0, 0, [122.0, 140.0])), Some(Heat { heat: 60.0, watts: None }));
+    assert_eq!(heat(&shared(0, 1, 0, [30.0, 20.0])), Some(Heat { heat: 70.0, watts: None }));
+    assert_eq!((heat(&[0; 4096]), heat(&[]), heat(&shared(0, 0, 1, [0.0, 0.0]))), (None, None, None));
 }
 
 /// For a trial by hand, beside Windows' own counters: the live figures, two seconds at a time.

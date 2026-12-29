@@ -40,7 +40,7 @@ fn racks(mesh: &Mesh, inner: &Surface) {
         for r in teeth(inner) {
             let step = 2.0 * PI * PITCH / TEETH as f64;
             let tooth = [[u - half, r - step * 0.24], [u + half, r - step * 0.24], [u + half, r + step * 0.24], [u - half, r + step * 0.24]];
-            mesh.slab(inner, &tooth, BED, BED + TEETH_HIGH, mul(TAN, 1.25), METAL, None);
+            mesh.slab(inner, &tooth, BED, BED + TEETH_HIGH, mul(TAN, 1.25), METAL);
         }
     }
 }
@@ -134,7 +134,7 @@ pub fn dressed(mesh: &Mesh, side: &Surface) {
 fn tray(mesh: &Mesh, inner: &Surface) {
     let hull = colour(mat::HULL);
     let (dark, steel): (V3, V3) = ([0.1, 0.105, 0.1], [0.3, 0.305, 0.3]);
-    let boxed = |u0: f64, u1: f64, r0: f64, r1: f64, h: f64, col: V3| mesh.slab(inner, &[[u0, r0], [u1, r0], [u1, r1], [u0, r1]], -0.01, h, col, mat::BELLY, None);
+    let boxed = |u0: f64, u1: f64, r0: f64, r1: f64, h: f64, col: V3| mesh.slab(inner, &[[u0, r0], [u1, r0], [u1, r1], [u0, r1]], -0.01, h, col, mat::BELLY);
     for (u, r) in [(2.78, 2.34), (3.14, 2.3), (3.5, 2.3)] {
         boxed(u, u + 0.05, r, 2.84, 0.022, mul(hull, 0.95));
     }

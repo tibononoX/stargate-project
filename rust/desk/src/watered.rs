@@ -54,7 +54,7 @@ impl crate::flown::Flown {
     pub(crate) fn flown_out(&mut self, b: &Body, centre: f64, looked: &At) {
         let (Some(was), Some(there)) = (self.ship.take(), self.gated.as_ref().map(|g| g.horizon.centre())) else { return };
         let (chart, r) = (Chart::default(), self.over.radius());
-        let mut p = Piloting::parked(was.id, &chart, r, &mut |_, _| 0.0);
+        let mut p = Piloting::parked((was.id, was.flying.ship.numbers), &chart, r, &mut |_, _| 0.0);
         p.flying.ship = comes_out(b, centre, there);
         let at = p.flying.ship.at;
         p.up = chart.way([at[0], at[2]], r);

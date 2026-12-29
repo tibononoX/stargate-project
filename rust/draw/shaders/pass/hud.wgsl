@@ -152,7 +152,7 @@ fn pixels(in: HudSeen) -> @location(0) vec4f {
   } else if (m3.x < 2.5) {
     cover = 1.0;
   } else if (m3.x < 3.5) {
-    return warmed_(holoAt_(in.local), m3.y) * c.a * lit_();
+    return holoAt_(in.local) * c.a * lit_();
   } else if (m3.x > 15.5) {
     // (A light on a ship's map: added to it, hiding none of it.)
     let t = boxAt_(in.local, vec2f(length(hudMarks[4u * in.mark].zw), m1.x), m1, m3.z, clamp(max(length(dx), length(dy)), 0.25, 8.0));

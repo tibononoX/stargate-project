@@ -109,7 +109,7 @@ pub fn flare(mesh: &Mesh) {
         return;
     }
     let seam = inset(&outline, 0.05);
-    mesh.groove(&top, &[&seam[..], &seam[..1]].concat(), 0.01, -0.0015, None);
+    mesh.groove(&top, &[&seam[..], &seam[..1]].concat(), 0.01, -0.0015);
     mesh.laid(&top, &[[x1 + 0.012, SLIDE_Z - 0.43], [x1 + 0.022, SLIDE_Z - 0.43], [x1 + 0.022, SLIDE_Z + 0.43], [x1 + 0.012, SLIDE_Z + 0.43]], 0.0018, WHITE, METAL, false, None);
 }
 /// The knuckle: its body, its nose lower and narrower, their mouth dark; a pale band round it, a groove across its top.

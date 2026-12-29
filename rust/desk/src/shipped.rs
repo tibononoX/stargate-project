@@ -8,8 +8,9 @@ use draw::scene::Scene;
 use draw::ship::{Given, Onto, with_smaller};
 use forms::jumper::hull::{Jumper, level_for};
 use forms::jumper::mesh::indexed;
-use forms::nooks::Nooks;
 use forms::jumper::told::{Eye, Look, Parked, Part, Pass, Room, Step, WorldLight, glows, head_glow};
+use forms::nooks::Nooks;
+use sim::craft::sole::{Sole, sole};
 use sim::craft::{Craft, ShipId};
 
 use crate::card::Card;
@@ -22,10 +23,10 @@ pub struct Seen {
     pub px: f64,
     pub size: (f64, f64),
 }
-/// A level worked out: its model, its meshes as the card is given them, the glyphs' picture's bytes where the scene had none.
-type Made = (Jumper, Vec<(usize, Vec<f32>, Vec<u32>)>, Option<Vec<u8>>);
+/// A level worked out: its model, it seen from under, its meshes as the card is given them, the glyphs' picture's bytes where the scene had none.
+type Made = ((Jumper, Sole), Vec<(usize, Vec<f32>, Vec<u32>)>, Option<Vec<u8>>);
 /// The same on the card.
-type Ready = (Arc<Jumper>, Given);
+type Ready = (Arc<(Jumper, Sole)>, Given);
 /// A level the jobs are at: worked out first, then put on the card (`laying::beside`). A frame does neither, unless all is asked now: a whole Tel'tak given to the card in one
 /// was a quarter of a second (2026-12-28).
 enum Coming {
@@ -59,11 +60,26 @@ pub struct Shipped {
 }
 impl Default for Shipped {
     fn default() -> Shipped {
-        Shipped { who: None, craft: Craft::Jumper, ready: Default::default(), given: [false; 4], coming: Default::default(), nooks: (None, None), nooked: None, level: 3, pinned: None, room: Room::new(), cast: None, before: None, still: 0.0, alone: false }
+        Shipped {
+            who: None,
+            craft: Craft::Jumper,
+            ready: Default::default(),
+            given: [false; 4],
+            coming: Default::default(),
+            nooks: (None, None),
+            nooked: None,
+            level: 3,
+            pinned: None,
+            room: Room::new(),
+            cast: None,
+            before: None,
+            still: 0.0,
+            alone: false,
+        }
     }
 }
 /// A mesh's own number among the scene's: its level's two hundred, then its part.
-fn number(level: usize, part: Part) -> usize {
+pub(crate) fn number(level: usize, part: Part) -> usize {
     200 * level
         + match part {
             Part::Outside => 0,
@@ -89,12 +105,18 @@ fn meshes(level: usize, j: &Jumper) -> Vec<(usize, Vec<f32>, Vec<u32>)> {
     let (glows, head) = (glows(), head_glow());
     all.extend(glows.iter().enumerate().map(|(k, g)| (Part::Glow(k), &g[..])));
     all.push((Part::HeadGlow, &head));
-    all.into_iter().map(|(part, data)| { let (c, t) = indexed(data); (number(level, part), c, t) }).collect()
+    all.into_iter()
+        .map(|(part, data)| {
+            let (c, t) = indexed(data);
+            (number(level, part), c, t)
+        })
+        .collect()
 }
 fn worked_out(craft: Craft, level: usize, had: bool) -> Made {
     let ship = (craft.spec().model)(level);
     let meshes = meshes(level, &ship);
-    (ship, meshes, (!had).then(|| with_smaller(&glyph_picture())))
+    let under = sole(craft, &ship);
+    ((ship, under), meshes, (!had).then(|| with_smaller(&glyph_picture())))
 }
 fn laid(card: (&wgpu::Device, &wgpu::Queue), (ship, meshes, bytes): Made, had: Option<wgpu::TextureView>) -> Ready {
     (Arc::new(ship), Given::made(card, &meshes, had.ok_or(bytes.as_deref().unwrap_or_default())))
@@ -113,10 +135,15 @@ fn glyph_picture() -> Vec<u8> {
         for row in lo..hi {
             for s in 0..4 {
                 let y = row as f64 + (f64::from(s) + 0.5) / 4.0;
-                let mut xs: Vec<f64> = rings.iter().flat_map(|r| (0..r.len()).filter_map(move |i| {
-                    let (a, b) = (r[i], r[(i + 1) % r.len()]);
-                    ((a[1] <= y) != (b[1] <= y)).then(|| a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]))
-                })).collect();
+                let mut xs: Vec<f64> = rings
+                    .iter()
+                    .flat_map(|r| {
+                        (0..r.len()).filter_map(move |i| {
+                            let (a, b) = (r[i], r[(i + 1) % r.len()]);
+                            ((a[1] <= y) != (b[1] <= y)).then(|| a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0]))
+                        })
+                    })
+                    .collect();
                 xs.sort_by(f64::total_cmp);
                 for pair in xs.chunks_exact(2) {
                     let (from, to) = (pair[0].clamp(0.0, w as f64), pair[1].clamp(0.0, w as f64));
@@ -155,12 +182,15 @@ fn see_of(s: &Seen) -> [f64; 16] {
 }
 
 impl Shipped {
-    /// What of it as it is drawn now its inside is seen from above by (`draw::cutaway`), its parts where that look has them, put in that list; none, where none of it is on the card yet.
-    pub(crate) fn opened(&self, look: &Look, list: &mut Vec<draw::cutaway::Drawn>) {
-        list.clear();
-        let level = (0..4).filter(|k| self.ready[*k].is_some() && self.given[*k]).min_by_key(|k| k.abs_diff(self.level));
-        let Some((level, (ship, _))) = level.and_then(|k| Some((k, self.ready[k].as_ref()?))) else { return };
-        crate::displays::deck::parts::parts(ship, look, &mut |part, what, at| list.push(draw::cutaway::Drawn { mesh: number(level, part), what, at }));
+    /// Its model at a level this scene has, and which: the nearest to the one it is drawn at, or the least there is.
+    pub(crate) fn on_card(&self, least: bool) -> Option<(usize, &Jumper)> {
+        let there = (0..4).filter(|k| self.ready[*k].is_some() && self.given[*k]);
+        let level = if least { there.max() } else { there.min_by_key(|k| k.abs_diff(self.level)) }?;
+        Some((level, &self.ready[level].as_ref()?.0.0))
+    }
+    /// Where its pods are, so far out.
+    pub(crate) fn pods(&self, out: f64) -> [forms::jumper::pods::Place; forms::jumper::pods::PARTS] {
+        self.room.pods(out)
     }
     pub fn level(&self) -> usize {
         self.level
@@ -244,7 +274,16 @@ impl Shipped {
     /// A frame: where it is parked and how it is shown, the sun's way on the chart, the light where it is, the view of the sun's map drawn this frame, the near one or the other
     /// sun's (none: it casts nothing there), the eye (none: out of the view).
     #[allow(clippy::too_many_arguments)]
-    pub fn beat(&mut self, (card, pool, now): (&Card, &Pool, bool), scene: &mut Scene, (parked, look): (&Parked, &Look), sun: [f64; 3], lit: &WorldLight, map: Option<(usize, &[f32; 16])>, seen: Option<&Seen>) -> Result<(), String> {
+    pub fn beat(
+        &mut self,
+        (card, pool, now): (&Card, &Pool, bool),
+        scene: &mut Scene,
+        (parked, look): (&Parked, &Look),
+        sun: [f64; 3],
+        lit: &WorldLight,
+        map: Option<(usize, &[f32; 16])>,
+        seen: Option<&Seen>,
+    ) -> Result<(), String> {
         let by = (&card.device, &card.queue);
         scene.ship_begun();
         if let Some(s) = seen {
@@ -266,12 +305,13 @@ impl Shipped {
             _ => 1.0,
         };
         (self.nooked, self.room.nooked) = (Some(nooked), nooked);
-        let ship: &Jumper = ship;
+        let (ship, under): (&Jumper, &Sole) = (&ship.0, &ship.1);
         if !scene.ship_has() {
             self.given = [false; 4];
         }
         if !self.given[level] {
             scene.ship_put(by.0, on_card)?;
+            scene.sole_given(by.1, (self.craft.number(), level), (under.from, under.cell), [&under.layers[0], &under.layers[1], &under.outline]);
             self.given[level] = true;
         }
         if map.is_some_and(|m| m.0 == draw::suns::NEAR) {
@@ -280,7 +320,13 @@ impl Shipped {
         // (Drawn into the map as it moves, it stands there for that frame alone: what shades it from near by would blink.)
         let rests = self.before.replace(*parked).is_some_and(|was| as_it_stood(&was, parked, AT_REST));
         let still = rests && !self.alone && self.cast.as_ref().is_some_and(|was| as_it_stood(was, parked, AS_CAST));
-        self.still = if !still { 0.0 } else if now { 1.0 } else { (self.still + 1.0 / COMES).min(1.0) };
+        self.still = if !still {
+            0.0
+        } else if now {
+            1.0
+        } else {
+            (self.still + 1.0 / COMES).min(1.0)
+        };
         scene.ship_stands(ship.holds, self.still);
         let mut failed = None;
         let mut sun_drawn = false;

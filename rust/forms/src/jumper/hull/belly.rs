@@ -112,16 +112,16 @@ fn aft(pts: &[P2], meet: f64) -> Vec<P2> {
 /// In the field: the spine, and either side alike the panels of the hull's own paint, a block, the fins across the channel.
 fn relief(solid: &Mesh, floor: &Surface, meet: f64) {
     let col = colour(mat::HULL);
-    let raise = |poly: &[P2], up: f64, col: V3| solid.slab(floor, poly, -BELLY.deep, -BELLY.deep + up, col, mat::BELLY, None);
+    let raise = |poly: &[P2], up: f64, col: V3| solid.slab(floor, poly, -BELLY.deep, -BELLY.deep + up, col, mat::BELLY);
     raise(&fore(FORE_SPINE, meet), BELLY.deep - BELLY.spine, METAL);
     raise(&aft(AFT_SPINE, meet), BELLY.deep - BELLY.spine, METAL);
     raise(&aft(AFT_SPINE_END, meet), BELLY.deep - 0.104, METAL);
     for flip in [false, true] {
         let m = |p: &[P2]| if flip { mirror(p) } else { p.to_vec() };
         for panel in fore_panels() {
-            solid.slab(floor, &fore(&m(&panel), meet), -BELLY.deep, -BELLY.deep + FORE_PANEL_UP, mul(col, 1.4), mat::HULL, None);
+            solid.slab(floor, &fore(&m(&panel), meet), -BELLY.deep, -BELLY.deep + FORE_PANEL_UP, mul(col, 1.4), mat::HULL);
         }
-        solid.slab(floor, &aft(&m(AFT_BLOCK), meet), -BELLY.deep, -BELLY.spine, mul(col, 1.4), mat::HULL, None);
+        solid.slab(floor, &aft(&m(AFT_BLOCK), meet), -BELLY.deep, -BELLY.spine, mul(col, 1.4), mat::HULL);
         for k in 0..FINS.n {
             let v = FINS.from + ((FINS.to - FINS.from) * k as f64) / (FINS.n - 1) as f64;
             let reach = if v > FINS.until { FINS.short } else { FINS.reach };
