@@ -135,7 +135,7 @@ mod tests {
             assert!((CABIN.flown..0.3).contains(&out.opens) && out.opens == ahead.opens && out.day == ahead.day, "{set:?}: {out:?}");
             assert!((aft.opens - 1.0).abs() < 1e-9 && (aft.share - 1.0).abs() < 1e-9 && aft.day < 0.5 * out.day, "{set:?}, turned aft: {aft:?} for {out:?}");
         }
-        let eyes = Craft::Teltak.spec().eyes;
+        let eyes = Craft::Teltak.numbers().eyes;
         let pilot = [eyes[0], eyes[1] - crate::ship::STANDS, eyes[2]];
         let console = [0.9, pilot[1] + 0.3, 7.6];
         for (at, name, most) in [(pilot, "seat", CABIN.flown + 1e-9), (console, "console", 0.6)] {
@@ -168,7 +168,7 @@ mod tests {
     /// Turned slowly round, nothing jumps: the eye settles by it from one frame to the next.
     #[test]
     fn it_goes_smoothly_as_one_turns() {
-        let eyes = Craft::Teltak.spec().eyes;
+        let eyes = Craft::Teltak.numbers().eyes;
         let all: Vec<f64> = (0..=360).map(|d| teltak([eyes[0], eyes[1] - crate::ship::STANDS, eyes[2]], [f64::from(d), 0.0], [0.0; 2]).opens).collect();
         let most = all.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0, f64::max);
         assert!(most < 0.2, "{most:.2} in a degree");

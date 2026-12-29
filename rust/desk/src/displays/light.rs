@@ -113,7 +113,7 @@ mod tests {
     fn nothing_of_the_ship_stands_before_it() {
         let ship = forms::teltak::make_teltak(0);
         // (The model's foot is at its own nothing; the ship's own frame has it where its skids stand.)
-        let [x, y, z] = sim::craft::Craft::Teltak.spec().eyes;
+        let [x, y, z] = sim::craft::Craft::Teltak.numbers().eyes;
         for side in [1.0, -1.0] {
             let eye = [side * x, y - sim::ship::STANDS, z];
             let near = |f: &[V3; 3]| (0..3).all(|k| f.iter().any(|c| c[k] < eye[k] + 1.0) && f.iter().any(|c| c[k] > eye[k] - 1.0));

@@ -44,7 +44,7 @@ pub fn title(of: Craft) -> String {
 }
 /// Its pilot's eye in the frame its model is made in, m.
 pub fn eye_of(of: Craft) -> [f64; 3] {
-    let [x, y, z] = of.spec().eyes;
+    let [x, y, z] = of.numbers().eyes;
     [x, y - STANDS, z]
 }
 /// It seen from there, ahead, as high as the game's own view is.
