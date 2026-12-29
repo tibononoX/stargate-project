@@ -506,7 +506,7 @@ pub(crate) type Through = crate::through::Block;
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
 pub(crate) const WAITED: [&str; 59] = [
     // (A world's clouds, its weather's map: `Scene::clouds_put`.)
-    "clouded_", "u_cloudShapes", "weatherHeld_", "u_weather", "u_weatherColumns", "u_weatherNear", "u_weatherNearColumns",
+    "clouded_", "u_cloudShapes", "weatherHeld_", "u_weather", "u_weatherColumns", "u_weatherNear", "u_weatherNearColumns", "u_weatherShowers",
     "wrn",
     "gatesOf", "dh", "u_symbols", "hzn", "sht", "u_phaseMap", "u_disc_", "fom", "blr", "u_drawn", "pff", "lyd", "u_picture", "u_plumeDeep", "trp", "u_ways", "u_clouds", "u_wall", "u_was",
     "u_halved", "u_glowFrom", "whitened", "prs", "shp", "u_sunDeep", "u_glyphs", "u_nooks", OTHERS[0][0], OTHERS[0][1], OTHERS[1][0], OTHERS[1][1], OTHERS[2][0], OTHERS[2][1],

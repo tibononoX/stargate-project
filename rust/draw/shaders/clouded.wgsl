@@ -58,7 +58,9 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool, few: bool) 
   let low: f32 = under.x;
   let over: vec4f = textureSampleLevel(u_weather, weatherHolds_, at, 5 * half + 1, soft);
   let towers: vec4f = textureSampleLevel(u_weather, weatherHolds_, at, 5 * half + 2, soft);
-  let tower: f32 = towers.x;
+  // (Round the eye each shower is itself, where it stands now: `showersSeen_`.)
+  let own: vec4f = showersSeen_(d);
+  let tower: f32 = mix(towers.x, own.y, own.x);
   var out: Cloud_;
   if (low + over.x + over.z + tower + towers.y < 0.004) { return out; }
   let p: vec3f = at * km;
