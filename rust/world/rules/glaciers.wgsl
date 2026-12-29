@@ -45,6 +45,9 @@ fn glacierTongues(ice: f32, summer: f32, river: f32, mountains: f32, sea: f32, r
 // What its land keeps of its glacier there for after its rivers' beds are cut in (glacierOn): its ice's top (less from_; far under where none), how
 // much colder than the land there its ice keeps it, °C.
 var<private> glacierTop_: f32 = -30000.0;
+// Its ground there before what is cut after it (its river's valley, a canyon), and how much of its ice's top is told by that: none on its edge, all of it half-way in.
+var<private> glacierBed_: f32 = 0.0;
+var<private> glacierHolds_: f32 = 0.0;
 var<private> glacierCold_: f32 = 0.0;
 // How bare its ice is there in summer (0 at its snow line, 1 at its snout), how far across its tongue (-1 to 1): what its look goes by (ice.wgsl).
 var<private> glacierBare_: f32 = 0.0;
@@ -109,6 +112,7 @@ const TROUGH_: f32 = 80.0;
 // relief has it.
 fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, from_: f32, q: vec3f) -> f32 {
   glacierTop_ = -30000.0;
+  glacierHolds_ = 0.0;
   glacierCold_ = 0.0;
   glacierBare_ = 0.0;
   glacierInside_ = -2.0;
@@ -188,10 +192,12 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
       glacierAcross_ = clamp(r.x / iced, -1.0, 1.0) * (1.0 - before);
     }
     glacierTop_ = max(glacierTop_, stands);
+    glacierHolds_ = max(glacierHolds_, held * smoothstep(0.0, 0.5, in_ / max(iced, 1.0)));
   }
   // (Not down to its river's line, which rules its valley's floor: lined.wgsl.)
   let deep: f32 = min(TROUGH_, 0.85 * worn * max(0.0, fineRise_));
   let out: f32 = h - deep * letBe_(-deep, overLine_);
+  glacierBed_ = out;
   if (glacierTop_ > 0.0) {
     glacierTop_ += out;
   } else {
@@ -226,7 +232,9 @@ fn iceTold_(bare: f32, across: f32, salt: f32) -> vec4f {
 fn glacierOn(h: f32) -> f32 {
   lastMap.y -= glacierCold_;
   let told: vec4f = iceTold_(glacierBare_, glacierAcross_, lastWater.z);
-  if (glacierTop_ <= h) {
+  // (Down to its ground as it is cut at its edge: where a valley was cut beside it its ice ended in a plumb step, up to 77 m high.)
+  let top: f32 = glacierTop_ - (1.0 - glacierHolds_) * max(0.0, glacierBed_ - h);
+  if (top <= h) {
     if (glacierBare_ > 0.0 && lastWater.x < -5.0) {
       lastWater = vec4f(told.x, lastWater.y, told.z, lastWater.w);
     }
@@ -234,5 +242,5 @@ fn glacierOn(h: f32) -> f32 {
   }
   lastWater = told;
   lastRivers = vec3u(0u);
-  return glacierTop_;
+  return top;
 }
