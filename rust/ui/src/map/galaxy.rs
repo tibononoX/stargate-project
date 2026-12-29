@@ -642,7 +642,7 @@ mod tests {
     fn each_system_is_where_its_address_puts_it_and_the_galaxy_keeps_them_in() {
         let e = |id: u32| {
             let address = rules::address::seeded_address(id, |_| false).map(|a| a.0).unwrap_or_default();
-            book::Entry { id, name: format!("World {id}"), address, poo: 'a', route: Route::TwoWay, gone: None, about: None }
+            book::Entry { id, name: format!("World {id}"), address, poo: 'a', route: Route::TwoWay, gone: None, about: None, apart: None }
         };
         for id in [3000, 41, 107] {
             let galaxy = rules::galaxy::Galaxy::new();

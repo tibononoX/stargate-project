@@ -63,6 +63,10 @@ impl Reports {
         });
         r
     }
+    /// Whether the last run that kept its reports in `folder` ended well (or there was none): asked before `start`, which takes its word away.
+    pub fn ended_well(folder: &Path) -> bool {
+        !folder.join(RUNNING).exists()
+    }
     /// Where its files are written.
     pub fn folder(&self) -> &Path {
         &self.folder

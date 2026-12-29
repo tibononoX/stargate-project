@@ -7,7 +7,8 @@ use ui::told::{Found, figure, into_view};
 use winit::keyboard::KeyCode;
 
 use super::goals::{Goal, Going};
-use super::orders::{Button, For, HELP, Order, Place, To, typed};
+use super::look::Look;
+use super::orders::{Button, For, HELP, Order, Place, SETTLES, To, typed};
 use super::{Drives, Input, Sat};
 
 /// A key or a button is down so long at the least (s, and frames): a beat reads what is held, so one pressed and let go of between two is not heard.
@@ -96,8 +97,9 @@ enum Act {
     Tell(bool),
     /// Gone about by a goal (`goals.rs`).
     Goal,
-    /// The program's own to do.
+    /// The program's own to do; the same, one a look is made of.
     Own,
+    Does(Order),
 }
 
 /// An order in hand.
@@ -109,6 +111,8 @@ pub struct Hand {
     going: Option<Going>,
     /// All waited to be in round the eye: whether it is not, out of time.
     pub lacks: Option<bool>,
+    /// What a look's next picture is told with.
+    notes: Vec<String>,
     /// Turned as far as it goes, short of what was asked.
     short: bool,
 }
@@ -175,19 +179,66 @@ fn plan(order: &Order, held: &Held) -> Vec<Act> {
         Order::Frames(s) => vec![Act::Frames(*s)],
         Order::Screen(..) => vec![Act::Tell(true)],
         Order::Here(_) => vec![Act::Tell(false)],
+        Order::Look(l) => looks(l),
         // (The view first, for those that look at what they use.)
         Order::Goal(Goal::Engine(_) | Goal::Leave) => vec![Act::Goal],
         Order::Goal(_) => vec![Act::Catch(true), Act::Goal],
         Order::Shot(..) | Order::Sheet(_) | Order::World(_) | Order::Respawn | Order::Go(..) | Order::Near(..) | Order::Spot(_) | Order::Be(_) | Order::Hour(_) | Order::Worn(_) | Order::Flare(..) | Order::Weather(_) | Order::State(_) | Order::Ground(_) | Order::Grounds(..) | Order::Sound(_) | Order::Sounds(..) | Order::Wormhole(_) | Order::Wormholes(..) => vec![Act::Own],
-        Order::Stay(_) | Order::Stops | Order::Help | Order::Close => Vec::new(),
+        Order::Eye(_) | Order::Level | Order::Looked | Order::SheetOf(..) | Order::Stay(_) | Order::Stops | Order::Help | Order::Close => Vec::new(),
     }
 }
 
+/// So many frames of a thing that stands still, and its edges are smoothed of nothing that was before.
+const STOOD: u32 = 24;
+/// A look's: each eye put there, all of it waited for, its height put right by its ground, its picture; those of several on one sheet, each by itself in a folder of its name.
+fn looks(l: &Look) -> Vec<Act> {
+    let many = l.film.map_or(l.eyes.len(), |f| f.0 as usize);
+    let folder = l.to.with_extension("");
+    let of = |name: &str| if many > 1 { folder.join(format!("{}.png", name.trim())) } else { l.to.clone() };
+    let mut acts = Vec::new();
+    for (name, eye) in &l.eyes {
+        acts.extend([Act::Does(Order::Eye(Box::new(eye.clone()))), Act::Till(For::Settled(false), SETTLES), Act::Does(Order::Level), Act::Rest(STOOD, 0.0)]);
+        if let Some((n, every)) = l.film {
+            acts.push(Act::Does(Order::Looked));
+            acts.extend((0..n).flat_map(|k| [Act::Does(Order::Shot(of(&format!("{} s", (f64::from(k) * every * 100.0).round() / 100.0)), l.view)), Act::Rest(1, if k + 1 < n { every } else { 0.0 })]));
+        } else {
+            acts.push(Act::Does(Order::Shot(of(name), l.view)));
+        }
+    }
+    acts.push(Act::Does(Order::Looked));
+    if many > 1 {
+        acts.push(Act::Does(Order::SheetOf(l.to.clone(), many)));
+    }
+    acts
+}
+
 impl Hand {
+    /// A part of a look done: its pictures told, one or their sheet, with what is to be said of them.
+    fn looked(&mut self, of: &Order, said: String) {
+        let many = matches!(&self.order, Order::Look(l) if l.eyes.len() > 1 || l.film.is_some());
+        match of {
+            Order::Level if !said.is_empty() => {
+                self.left.insert(1, Act::Till(For::Settled(false), SETTLES));
+                self.notes.push(said);
+            }
+            Order::Shot(to, _) => {
+                let notes = std::mem::take(&mut self.notes).join("; ");
+                let name = to.file_stem().map_or(String::new(), |n| n.to_string_lossy().into_owned());
+                match (many, notes.is_empty()) {
+                    (false, true) => self.said.push(said),
+                    (false, false) => self.said.push(format!("{said}; {notes}")),
+                    (true, true) => {}
+                    (true, false) => self.said.push(format!("{name}: {notes}")),
+                }
+            }
+            Order::SheetOf(..) => self.said.insert(0, said),
+            _ => self.notes.extend((!said.is_empty()).then_some(said)),
+        }
+    }
     pub fn new(order: Order, held: &Held) -> Hand {
         let going = if let Order::Goal(g) = &order { Some(Going::new(g.clone())) } else { None };
         let said = if order == Order::Help { vec![HELP.into()] } else { Vec::new() };
-        Hand { left: plan(&order, held).into(), order, now: Now::default(), said, going, lacks: None, short: false }
+        Hand { left: plan(&order, held).into(), order, now: Now::default(), said, going, lacks: None, notes: Vec::new(), short: false }
     }
     pub fn order(&self) -> &Order {
         &self.order
@@ -268,6 +319,14 @@ impl Hand {
             Act::Own => match p.does(&self.order, self.now.frames == 0) {
                 Poll::Ready(Ok(said)) => self.said.extend((!said.is_empty()).then_some(said)),
                 Poll::Ready(Err(e)) => return Poll::Ready(Err(e)),
+                Poll::Pending => return Poll::Pending,
+            },
+            Act::Does(o) => match p.does(o, self.now.frames == 0) {
+                Poll::Ready(Ok(said)) => self.looked(o, said),
+                Poll::Ready(Err(e)) => {
+                    let _ = p.does(&Order::Looked, true);
+                    return Poll::Ready(Err(e));
+                }
                 Poll::Pending => return Poll::Pending,
             },
         }
@@ -605,7 +664,15 @@ impl Hand {
         };
         // (All in, or not in time: gone on, unless it is to stop there; the pictures say it.)
         if let For::Settled(stops) = what {
-            self.lacks = Some(!there);
+            let looks = matches!(self.order, Order::Look(_));
+            self.lacks = Some(!there && !looks);
+            if there && looks {
+                return Poll::Ready(Ok(()));
+            }
+            if !there && looks && gone >= most {
+                self.notes.push(format!("not all in after {gone:.0} s: {}", p.waits().unwrap_or_default()));
+                return Poll::Ready(Ok(()));
+            }
             if !there && !stops && gone >= most {
                 self.said.push(format!("{lacks}, after {gone:.1} s: gone on"));
                 return Poll::Ready(Ok(()));
