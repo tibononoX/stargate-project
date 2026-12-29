@@ -4,11 +4,12 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use egui::{Align2, Color32, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos2, vec2};
+use egui::{Align2, Color32, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuilder, Vec2, pos2, vec2};
 use sim::places::store::{Icon, LETTERS, Mark, Marks};
-use sim::places::{Key, Place, Spot, between, way};
+use sim::places::{Key, Place, Spot, System, between, way};
+use sim::way::{self, To};
 
-use super::stands::{Stood, What};
+use super::stands::{Stands, Stood, What};
 use crate::look::{self, AMBER, CYAN, SECOND, TEXT, UNIT};
 
 /// What is asked of the player's places.
@@ -23,6 +24,8 @@ pub enum Placing {
     /// One changed: its name, its icon.
     Put(Mark),
     Gone(u64),
+    /// Where one goes from now on; none, nowhere any more.
+    Go(Option<To>),
 }
 
 /// What the screens are told of the player's places: the store (none, no game to keep one), the land's rules now, the last mark made in this run.
@@ -31,6 +34,8 @@ pub struct Places {
     pub marks: Option<Arc<Marks>>,
     pub land: u32,
     pub made: Option<u64>,
+    /// The way to where one goes (the store's `to`), as it is now.
+    pub going: Option<super::going::Going>,
 }
 impl Places {
     /// Whether a system is bookmarked, by its gate's seed.
@@ -116,7 +121,7 @@ impl Pin<'_> {
         }
         if lit || self.named {
             let galley = p.layout_no_wrap(self.name.to_string(), look::read(0.85), TEXT);
-            let r = Rect::from_min_size(at + vec2(self.size * 0.95, -galley.size().y * 0.5), galley.size());
+            let r = beside(at, self.size * 0.95, galley.size(), ui.ctx().content_rect().right());
             p.rect_filled(r.expand2(vec2(4.0, 1.0)), 0.0, look::faded(Color32::BLACK, 0.45));
             p.galley(r.min, galley, TEXT);
         }
@@ -125,6 +130,11 @@ impl Pin<'_> {
         }
         hit
     }
+}
+/// Where a name so large is written beside an icon, so far from its middle: on its right, on its left where it would run off the view's right edge.
+fn beside(at: Pos2, off: f32, size: Vec2, edge: f32) -> Rect {
+    let x = if at.x + off + size.x + 4.0 > edge { at.x - off - size.x } else { at.x + off };
+    Rect::from_min_size(pos2(x, at.y - size.y * 0.5), size)
 }
 /// The star that bookmarks a system: a button, filled once it is.
 pub fn star(ui: &mut Ui, on: bool) -> egui::Response {
@@ -191,20 +201,41 @@ pub struct Marked {
     pub to: Option<u64>,
     /// What stands on the world besides: which kinds are shown, the one picked. One thing of a map is picked at a time, a mark or one of these.
     pub stood: Stood,
+    /// What one goes to, or by: of what stands there, of the marks.
+    pub goes: (Option<What>, Option<u64>),
     named: Option<(u64, String)>,
     taking: bool,
     made: Option<u64>,
 }
 impl Marked {
+    /// What is gone to, of what this map shows: a system (`seed`), where one is in `own`. While one goes by it, the gate here.
+    pub fn follows(&mut self, told: &Places, stands: &Stands, seed: u32, own: u32) {
+        self.goes = (None, None);
+        let Some(to) = told.to() else { return };
+        self.goes = match to.what {
+            way::What::Mark(id) => (None, Some(id)),
+            way::What::Ship(id) => (Some(What::Ship(id)), None),
+            way::What::Gate if to.place.system == System::Gate(seed) => (Some(What::Gate), None),
+            way::What::Sight(k) if to.place.system == System::Gate(own) => {
+                let Some(Spot::On { lat, lon, .. }) = to.place.spot else { return };
+                let same = |s: &super::sights::Sight| s.kind as u8 == k && (s.at[0] - lat).abs() + (s.at[1] - lon).abs() < 1e-4;
+                (stands.sights.iter().position(same).map(What::Sight), None)
+            }
+            _ => (None, None),
+        };
+        if seed == own && told.by_gate() {
+            self.goes.0 = Some(What::Gate);
+        }
+    }
     /// These on a map, each where it is (the first of those over one another, with how many more are under it); one clicked is picked.
     pub fn on_map(&mut self, ui: &Ui, mut all: Vec<(&Mark, Pos2)>) {
         // (The one picked is never the one hidden.)
-        all.sort_by_key(|(m, _)| self.picked != Some(m.id));
+        all.sort_by_key(|(m, _)| self.picked != Some(m.id) && self.goes.1 != Some(m.id));
         for (k, under) in apart(all.iter().map(|(_, at)| *at), SIZE * 0.9) {
             let (m, at) = all[k];
             let draws = |p: &egui::Painter, at: Pos2, size: f32, c: Color32| icon(p, at, size, m.icon, c);
             let pin = Pin { id: egui::Id::NULL.with(("own mark", m.id)), name: &m.name, size: SIZE, draws: &draws, colours: [CYAN, look::WHITE], named: false, alpha: 1.0 };
-            let hit = pin.at(ui, at, self.picked == Some(m.id));
+            let hit = pin.at(ui, at, self.picked == Some(m.id) || self.goes.1 == Some(m.id));
             more(ui.painter(), at, under, SIZE);
             self.over |= hit.hovered();
             if hit.clicked() {
@@ -230,7 +261,7 @@ impl Marked {
         }
     }
     /// The card of the one picked, from the top right corner of its place down. `far`: how far it is from one, along the ground, m; `land`: the land's rules now.
-    pub fn card(&mut self, ui: &mut Ui, top: Pos2, marks: &Marks, (far, land): (Option<f64>, u32), asks: &mut Vec<Placing>) {
+    pub fn card(&mut self, ui: &mut Ui, top: Pos2, marks: &Marks, (far, land): (Option<f64>, u32), own: &mut Own) {
         let Some(m) = self.picked.and_then(|id| marks.get(id)) else { return };
         let room = Rect::from_min_size(pos2(top.x - 20.0 * UNIT, top.y), vec2(20.0 * UNIT, 14.0 * UNIT));
         let behind = ui.painter().add(Shape::Noop);
@@ -242,7 +273,7 @@ impl Marked {
                 let edit = egui::TextEdit::singleline(name).font(look::read(1.05)).char_limit(LETTERS).desired_width(12.0 * UNIT).hint_text("Its name");
                 let written = ui.add(edit).on_hover_text("Its name");
                 if written.lost_focus() && !name.trim().is_empty() && name.trim() != &*m.name {
-                    asks.push(Placing::Put(m.clone().named(name)));
+                    own.asks.push(Placing::Put(m.clone().named(name)));
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| shut = look::button(ui, "×", true, false).on_hover_text("Shut").clicked());
             });
@@ -255,7 +286,7 @@ impl Marked {
                 }
             });
             if to != m.icon {
-                asks.push(Placing::Put(m.clone().iconed(to)));
+                own.asks.push(Placing::Put(m.clone().iconed(to)));
             }
             let row = |ui: &mut Ui, a: &str, b: String| {
                 ui.horizontal(|ui| {
@@ -275,10 +306,11 @@ impl Marked {
             if m.moved(land) {
                 ui.label(egui::RichText::new("The land has changed here").font(look::read(0.85)).color(AMBER));
             }
+            super::going::on_card(ui, own, To::new(m.place.clone(), way::What::Mark(m.id), &m.name));
             let word = if self.taking { "Take it off for good" } else { "Take off" };
             if look::button(ui, word, true, self.taking).clicked() {
                 if self.taking {
-                    asks.push(Placing::Gone(m.id));
+                    own.asks.push(Placing::Gone(m.id));
                     shut = true;
                 }
                 self.taking = true;
@@ -307,6 +339,12 @@ mod tests {
     fn those_over_one_another_are_shown_as_one() {
         let at = [[100.0, 100.0], [101.0, 101.0], [300.0, 40.0], [100.5, 100.2]].map(|[x, y]| pos2(x, y));
         assert_eq!(apart(at.into_iter(), SIZE * 0.9), [(0, 2), (2, 0)]);
+    }
+    /// A name is on its icon's right, on its left at the view's edge.
+    #[test]
+    fn a_name_never_runs_off_the_view() {
+        let at = |x: f32| beside(pos2(x, 50.0), 16.0, vec2(60.0, 12.0), 800.0).x_range();
+        assert_eq!([at(400.0), at(772.0)].map(|r| [r.min, r.max]), [[416.0, 476.0], [696.0, 756.0]]);
     }
     /// Every icon is drawn, inside its box, each its own.
     #[test]

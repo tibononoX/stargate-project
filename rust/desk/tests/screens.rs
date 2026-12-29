@@ -11,7 +11,7 @@ const BEHIND: [f64; 3] = [0.25, 0.32, 0.4];
 fn book() -> ui::book::Book {
     let mut d = desk::dialled::Dialled::new(3000, None);
     let abydos = (1..=d.machine.count()).find(|id| d.machine.world(*id).is_some_and(|w| w.name == "Chulak")).expect("Chulak");
-    d.pick(abydos);
+    d.lights(Some(abydos));
     desk::booked::book_of(&d)
 }
 
@@ -35,7 +35,7 @@ fn here() -> Here {
         aim: false,
         toast: None,
         fits: Some(MapLevel::Ground),
-        compass: Some(ui::ground::Compass { heading: 30.0, gate: Some((60.0, 4200.0)), set: false }),
+        compass: Some(ui::ground::Compass { heading: 30.0, to: Some(ui::ground::Pointed { bearing: 60.0, far: 4200.0, rise: 0.0, sign: ui::going::Sign::Gate }) }),
         loading: None,
         tunnel: false,
     }
