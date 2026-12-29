@@ -12,7 +12,8 @@ pub const MOST: usize = 12;
 /// A thing as the eye sees it: the eye's place in the thing's own frame, then the eye's right, up and ahead there; its least corner and its greatest: across, up, along; `slope`: how much
 /// higher it lies a metre farther along. `round`: across is how far round its middle (radians, from straight along), along how far out of it. `line`: its
 /// outline in that box, across and along, `MOST` points at the most (none: the box is). `flat`: that outline itself, at 0 up,
-/// not what of the picture lies in it: a way through.
+/// not what of the picture lies in it: a way through. `narrows`: from so far along its last axis it is so much less wide on
+/// either side a metre on (0: it is not).
 #[derive(Clone, Copy, Debug)]
 pub struct Seen<'a> {
     pub eye: [[f64; 3]; 4],
@@ -21,6 +22,7 @@ pub struct Seen<'a> {
     pub slope: f64,
     pub round: bool,
     pub flat: bool,
+    pub narrows: [f64; 2],
     pub line: &'a [[f64; 2]],
 }
 
@@ -57,7 +59,7 @@ impl Block {
             eye: s.eye.map(|v| four(v, 0.0)),
             lo: four(s.lo, s.slope),
             hi: four(s.hi, f64::from(u8::from(s.round))),
-            points: [s.line.len().min(MOST) as f32, f32::from(u8::from(s.flat)), 0.0, 0.0],
+            points: [s.line.len().min(MOST) as f32, f32::from(u8::from(s.flat)), s.narrows[0] as f32, s.narrows[1] as f32],
             line,
         }
     }
@@ -126,7 +128,7 @@ mod tests {
     #[test]
     fn a_line_is_looked_for_about_the_thing_alone() {
         let straight = [[0.0; 3], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
-        let s = Seen { eye: straight, lo: [-0.1, -0.2, 2.0], hi: [0.1, 0.0, 3.0], slope: 0.0, round: false, flat: false, line: &[] };
+        let s = Seen { eye: straight, lo: [-0.1, -0.2, 2.0], hi: [0.1, 0.0, 3.0], slope: 0.0, round: false, flat: false, narrows: [0.0; 2], line: &[] };
         let near = |a: [f64; 4], b: [f64; 4]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-9);
         assert!(near(about([1600.0, 900.0], 800.0, &s), [756.0, 366.0, 844.0, 454.0]));
         assert!(near(about([1600.0, 900.0], 800.0, &Seen { lo: [-0.1, -0.2, -1.0], ..s }), [0.0, 0.0, 1600.0, 900.0]));

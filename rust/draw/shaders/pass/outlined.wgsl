@@ -36,7 +36,9 @@ fn within_(p: vec2i, far: f32) -> bool {
     q = vec3f(atan2(-q.x, q.z), q.y, length(q.xz));
   }
   q.y = select(q.y - outlined.lo.w * (q.z - outlined.lo.z), 0.0, outlined.points.y > 0.5);
-  if (any(q < outlined.lo.xyz) || any(q > outlined.hi.xyz)) {
+  // (Less wide the further on: a seat's back towards its head.)
+  let less = vec3f(0.0, outlined.points.w * max(0.0, q.z - outlined.points.z), 0.0);
+  if (any(q < outlined.lo.xyz + less) || any(q > outlined.hi.xyz - less)) {
     return false;
   }
   // (Within its outline: a way out of it crosses that an odd number of times.)

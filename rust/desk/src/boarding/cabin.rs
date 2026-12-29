@@ -155,7 +155,7 @@ impl Inside for Cabin {
                 let [head, foot] = [PASSAGE.high, 0.0];
                 Lined::Through([corner(-1.0, foot), corner(1.0, foot), corner(1.0, head), corner(-1.0, head), corner(-1.0, head), corner(-1.0, head)])
             }
-            ShipPart::Place(k) if k < seats().len() => Lined::Side(spot, [spot.lo[2] + 0.12, spot.lo[1]], &SEAT_SIDE),
+            ShipPart::Place(k) if k < seats().len() => Lined::Side(spot, [spot.lo[2] + 0.12, spot.lo[1]], &SEAT_SIDE, [0.0; 2]),
             _ => Lined::within(spot),
         }
     }

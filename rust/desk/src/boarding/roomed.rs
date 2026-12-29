@@ -103,7 +103,7 @@ impl Inside for Roomed {
             ShipPart::Door if !is_small(&spot) => Lined::Through(self.craft.spec().openings[3]),
             ShipPart::Place(k) if flies_from(self.craft, k) => {
                 let ([x0, y0, z0], [x1, ..]) = (spot.lo, spot.hi);
-                Lined::Side(Spot { lo: [x0 - 0.015, y0, z0], hi: [x1 + 0.015, spot.hi[1], spot.hi[2]] }, [z0 + 0.72, y0], self.rooms.seat)
+                Lined::Side(Spot { lo: [x0 - 0.015, y0, z0], hi: [x1 + 0.015, spot.hi[1], spot.hi[2]] }, [z0 + 0.72, y0], self.rooms.seat, [1.3, 0.55])
             }
             _ => Lined::within(spot),
         }

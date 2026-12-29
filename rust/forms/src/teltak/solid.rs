@@ -272,7 +272,7 @@ pub fn stage(open: f64, steps: usize) -> usize {
 }
 /// Its hatch's face, that so far open, or the side it is behind (`used`), its own frame: how it is outlined.
 pub fn mouth([aft, open]: [f64; 2]) -> [[f64; 3]; 6] {
-    super::hatch::face(if aft < 1.0 { SIDE_OUT } else { OUT - drawn_in(open) / SCALE }).map(placed)
+    super::hatch::face(if aft < 1.0 { SIDE_OUT } else { OUT - drawn_in(open) / SCALE })
 }
 /// Where its hatch is looked at, its landing gear so far out and it so far open: its leaves, or the side they are behind; and its hold's door, the panel by it too: a box of its own frame each,
 /// least corner and greatest.

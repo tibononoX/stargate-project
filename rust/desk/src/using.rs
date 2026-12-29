@@ -114,7 +114,7 @@ impl Flown {
                         (axes, flat) = flattened(ring, into_ship(&parked, [lens.eye[0], lens.eye[1] - STANDS, lens.eye[2]], false));
                         (axes, ring[0])
                     }
-                    Lined::Side(_, [z, y], _) => ([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], [0.0, *y, *z]),
+                    Lined::Side(_, [z, y], ..) => ([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], [0.0, *y, *z]),
                     _ => ([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], [0.0; 3]),
                 };
                 let turned = |p: V3| {
@@ -129,13 +129,14 @@ impl Flown {
                 };
                 let ends = |of: &[[f64; 2]], k: usize| of.iter().fold([f64::INFINITY, f64::NEG_INFINITY], |[a, b], p| [a.min(p[k]), b.max(p[k])]);
                 let (up, line): ([f64; 2], &[[f64; 2]]) = match &lined {
-                    Lined::Within(s) => return Some(told(&Seen { eye: seen(&place, &way), lo: s.lo, hi: s.hi, slope: 0.0, round: false, flat: false, line: &[] })),
-                    Lined::Side(s, _, line) => ([s.lo[0], s.hi[0]], line),
+                    Lined::Within(s) => return Some(told(&Seen { eye: seen(&place, &way), lo: s.lo, hi: s.hi, slope: 0.0, round: false, flat: false, narrows: [0.0; 2], line: &[] })),
+                    Lined::Side(s, _, line, _) => ([s.lo[0], s.hi[0]], line),
                     Lined::Ramp(s, line, _) => ([s.lo[1], s.hi[1]], line),
                     Lined::Through(_) => ([0.0; 2], &flat),
                 };
                 let ([x0, x1], [z0, z1]) = (ends(line, 0), ends(line, 1));
-                Some(told(&Seen { eye: seen(&place, &way), lo: [x0, up[0], z0], hi: [x1, up[1], z1], slope: 0.0, round: false, flat: matches!(lined, Lined::Through(_)), line }))
+                let narrows = if let Lined::Side(.., by) = lined { by } else { [0.0; 2] };
+                Some(told(&Seen { eye: seen(&place, &way), lo: [x0, up[0], z0], hi: [x1, up[1], z1], slope: 0.0, round: false, flat: matches!(lined, Lined::Through(_)), narrows, line }))
             }
             Outlined::Dhd(part) => {
                 let g = self.gated.as_ref()?;
@@ -147,7 +148,7 @@ impl Flown {
                 let round = |[x, y, z]: V3| [x * c + z * s, y, z * c - x * s];
                 let way = |w: V3| round(to_head(at.turn, w));
                 let place = |p: V3| way([0, 1, 2].map(|k| p[k] - o[k]));
-                Some(told(&Seen { eye: seen(&place, &way), lo, hi, slope, round: true, flat: false, line: &[] }))
+                Some(told(&Seen { eye: seen(&place, &way), lo, hi, slope, round: true, flat: false, narrows: [0.0; 2], line: &[] }))
             }
         }
     }

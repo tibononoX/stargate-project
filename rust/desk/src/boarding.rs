@@ -41,8 +41,8 @@ impl Who {
 pub enum Lined {
     /// What of it lies in a box.
     Within(Spot),
-    /// A seat: what lies in a box, and in an outline of it from its side (fore of a place, over it).
-    Side(Spot, [f64; 2], &'static [[f64; 2]]),
+    /// A seat: what lies in a box, and in an outline of it from its side (fore of a place, over it); from what height over that it narrows, and how much a metre.
+    Side(Spot, [f64; 2], &'static [[f64; 2]], [f64; 2]),
     /// The jumper's ramp: a box as it is drawn shut (`ramp::on_rear`), its outline there; turned down so far, radians.
     Ramp(Spot, &'static [[f64; 2]], f64),
     /// A way through: its own outline, open or shut.
