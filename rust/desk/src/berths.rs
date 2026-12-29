@@ -172,6 +172,7 @@ impl Flown {
             let b = &mut self.berths.all[k];
             b.pilot.rechart(&chart, r);
             b.pilot.switches.beat(s);
+            b.pilot.switches.whites_to(0.0, s);
             let (ship, set) = (b.pilot.flying.ship, b.pilot.switches.set);
             if let Some(inside) = &mut b.boarding {
                 inside.beats(&ship, &Who { set, out, ..Who::NOBODY }, &mut |_, _| f64::NEG_INFINITY, s);
@@ -182,11 +183,6 @@ impl Flown {
             }
         }
         self.ships_wear(s);
-        // (Where the Tel'tak lies, for the grass under it.)
-        self.over.under.landed = self.vessel(Craft::Teltak).map(|v| v.0.flying.ship).filter(|b| b.touching).map(|b| {
-            let p = parked_of(&b).at;
-            [[p[0], p[2]], b.round()]
-        });
     }
     /// Whether that ship is on this world.
     fn is_here(&self, id: ShipId) -> bool {
@@ -200,7 +196,7 @@ impl Flown {
         if self.berths.on != Some(which) && self.posed.is_none() {
             while let Some(left) = self.fleet.comes(which) {
                 if !self.is_here(left.id) {
-                    let pilot = left.again(r).set(self.fleet.set_of(left.id));
+                    let pilot = left.again(self.fleet.by(left.id.craft), r).set(self.fleet.set_of(left.id));
                     self.berths.all.push(Berth { head: left.head, ..Berth::of(pilot, None) });
                 }
             }
@@ -214,7 +210,7 @@ impl Flown {
             }
             let Some(squares) = self.made.squares() else { return };
             let (under, mut whole) = (&mut self.over.under, true);
-            let pilot = Piloting::parked(id, &chart, r, &mut |x, z| {
+            let pilot = Piloting::parked((id, self.fleet.by(craft)), &chart, r, &mut |x, z| {
                 let ground = under.bed(chart.way([x, z], r), squares, f64::INFINITY);
                 whole &= ground.is_some();
                 ground.unwrap_or(f64::NEG_INFINITY)
@@ -283,7 +279,7 @@ mod tests {
     /// No tree nor stone is where they are parked.
     #[test]
     fn their_places_are_kept_clear() {
-        assert_eq!(world::woods::TELTAK.0, Craft::Teltak.spec().spot.0);
+        assert_eq!(world::woods::TELTAK.0, Craft::Teltak.numbers().spot.0);
     }
     #[test]
     fn how_far_a_hull_is() {

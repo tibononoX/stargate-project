@@ -16,9 +16,6 @@ fn skinWorn_(s: Skin_, px: f32) -> Skin_ {
   let w: Wears_ = wornShip_(s.col, s.n, clamp(1.2 * (1.0 - s.open), 0.0, 1.0), 1.0, px);
   return Skin_(w.colour, metalOut_(s.n, w.slope), mix(s.rough, 0.88, w.over), s.metal * (1.0 - w.over), s.open, s.lit);
 }
-// How much less of the star's or of a lamp's out there, then of its rooms' lamps', comes to a place little of the light all round gets to, by how open that is: its sheets' edges and its bays throw no shade of their own on it, but these.
-const NOOK_STAR_: f32 = 0.5;
-const NOOK_LAMPS_: f32 = 0.35;
 // Its hull as the world lights it.
 fn hullLit_(s: Skin_) -> vec3f {
   let v: vec3f = normalize(shp.u_shipEye - v_world);
@@ -66,7 +63,7 @@ fn roomed_(s: Skin_, n_in: vec3f, floor_: bool) -> vec3f {
   let lamp: f32 = 318.3098861837907 * shp.u_cd;
   let golden: vec3f = golden_(v_hull) * grouped_(0);
   let down: vec3f = normalize(GOLDEN_ - v_hull);
-  let near: vec3f = (emberFalls_(v_hull, s.n) + rose_(v_hull, s.n) + orbFalls_(v_hull, s.n) * hoodOpen_()) * grouped_(1) + podFalls_(v_hull, s.n) * grouped_(3) + golden * max(dot(s.n, down), 0.0);
+  let near: vec3f = (emberFalls_(v_hull, s.n) + rose_(v_hull, s.n) + orbFalls_(v_hull, s.n) * hoodOpen_()) * grouped_(1) + dimmed_(podFalls_(v_hull, s.n)) * grouped_(3) + golden * max(dot(s.n, down), 0.0);
   let falls: vec3f = dayOf_(open__ship(s.n)) * min(day.x, 1.0) * open + fallsShip_().direct * sun * max(nl, 0.0) + (own.round_ * open + (own.falls + near) * lit) * lamp + lamps_(s.n);
   let shines: vec3f = ((own.shines + 0.5 * golden * lobe_(s.n, v, down, sqrt(rough * rough + 0.03))) * lit * lamp + fallsShip_().direct * sun * lobe_(s.n, v, fallsShip_().to, max(rough, 0.24))) * f0;
   return seen__ship(c * (1.0 - 0.5 * s.metal) * falls + shines + give * open * (roomSeen_(v_hull, r, rough, power) * lamp + dayOf_(open__ship(r)) * back), 1.0);
@@ -133,7 +130,7 @@ fn teltakIn_(mat: i32, col: vec3f, n: vec3f, m: Metal_, w: SkinWays_, px: f32) -
     let off: vec2f = 2.0 * v_local_ship.xy / size - 1.0;
     // (But the cold strip over its front console's works: a glare from end to end.)
     let glow: f32 = select(select(1.0, 1.35 - 0.55 * dot(off, off), size.x < 900.0), 5.0, col.z > col.x);
-    return seen__ship(reflects(col) * (0.15 * open__ship(n) + vec3f(6500.0 * glow * min(power, 2.0) * shp.u_cd)), 1.0);
+    return seen__ship(reflects(col) * 0.15 * open__ship(n) + glowsLow_(reflects(col)) * (6500.0 * glow * min(power, 2.0) * shp.u_cd), 1.0);
   }
   if (mat == 37) {
     return embers_(col);

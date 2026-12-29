@@ -48,8 +48,14 @@ fn main() -> Result<(), Box<dyn Error>> {
         let share = squares.len() as f64 / f64::from(asked);
         println!("{seed}: dry lava on {:.3} % of it; {} squares, {} caves, {hills} from a hillside; {:.1} ms a square, {:.0} the worst", 100.0 * share, squares.len(), found.len(), 1000.0 * from.elapsed().as_secs_f64() / squares.len().max(1) as f64, 1000.0 * worst);
         for f in found.iter().take(3) {
-            let [lat, lon] = lat_lon_on_planet(*seed, p.globe.to_map(f.chart.turn[1])).map(f64::to_degrees);
+            // (Two views as `spot` takes them: from before its mouth, looking in; from over it.)
+            let place = |z: f64| lat_lon_on_planet(*seed, p.globe.to_map(f.chart.way([0.0, z], p.globe.radius))).map(f64::to_degrees);
+            let [lat, lon] = place(0.0);
+            let ([a, b], [c, d]) = (place(-14.0), place(14.0));
+            let way = ((d - b) * lat.to_radians().cos()).atan2(c - a).to_degrees().rem_euclid(360.0);
+            let told = |[lat, lon]: [f64; 2], rest: String| format!("{:.6}{} {:.6}{} {rest}", lat.abs(), if lat < 0.0 { 'S' } else { 'N' }, lon.abs(), if lon < 0.0 { 'W' } else { 'E' });
             println!("    {lat:.5} {lon:.5}  {:?}, {:.0} m long, {:.1} wide", f.tube.mouth, f.tube.line.long(), 2.0 * f.tube.half);
+            println!("      {}\n      {}", told([a, b], format!("3m h{way:.0} d12")), told(place(-30.0), format!("22m h{way:.0} d28")));
         }
     }
     Ok(())

@@ -1,0 +1,185 @@
+//! The caves near the eye (docs/rust-plan/27-caves.md, C3): each square of ground round it asked of the jobs for its cave, one at a time, the nearest first; its walls
+//! kept on the card, and the few nearest told to it each beat, where they lie on the chart now and what they are painted as.
+use std::sync::Arc;
+
+use base::jobs::{At, Hand, Need, Pool, Wanted};
+use base::sums::length;
+use draw::caves::{Corner, MOST, Told, Walls};
+use draw::scene::Scene;
+use forms::rocks::families::Family;
+use world::caves::walled::{Opening, Walled};
+use world::caves::{Cell, Site, cave_of, cells_round};
+use world::moment::Chart;
+use world::worlds::{Ground, Own, Placed};
+
+use crate::card::Card;
+use crate::flown::Flown;
+
+type V = [f64; 3];
+/// The squares so near the eye are asked for their caves, m; those farther than the second let go.
+const REACH: [f64; 2] = [2000.0, 4000.0];
+/// A cave is drawn from so near its mouth, m.
+const DRAWN: f64 = 1500.0;
+/// So many squares known at the most.
+const KNOWN: usize = 128;
+/// Old lava's colour, as the eye has it, and how much of its ground's lies on its floor; how glazed its walls are.
+const LAVA: [f32; 3] = [0.235, 0.215, 0.205];
+const DUST: f32 = 0.85;
+const GLAZE: f32 = 0.5;
+
+/// A cave known: where it is, its opening, its walls on the card, and the ball they lie in, in its own places.
+pub(crate) struct Cave {
+    pub site: Site,
+    pub opening: Opening,
+    walls: Walls,
+    middle: V,
+    round: f64,
+}
+/// Where a square's cave is looked for and made.
+struct Room {
+    of: Option<(Arc<Placed>, Cell, wgpu::Device)>,
+    ground: Option<(usize, Ground, Own)>,
+    made: Option<Cave>,
+}
+pub struct Caved {
+    world: Option<Arc<Placed>>,
+    hand: Hand<Room>,
+    asked: Option<Cell>,
+    /// Squares known, each with its cave if it has one.
+    known: Vec<(Cell, Option<Cave>)>,
+    round: Vec<Cell>,
+    /// Which is drawn at each of the card's numbers.
+    shown: [Option<Cell>; MOST],
+}
+impl Default for Caved {
+    fn default() -> Caved {
+        let hand = Hand::new(Room { of: None, ground: None, made: None }, made);
+        Caved { world: None, hand, asked: None, known: Vec::with_capacity(KNOWN), round: Vec::with_capacity(KNOWN), shown: [None; MOST] }
+    }
+}
+
+/// A square's cave found, its walls made and put on the card: the hand's work.
+fn made(room: &mut Room, _: &Wanted<'_>) {
+    room.made = None;
+    let Some((p, cell, device)) = room.of.take() else { return };
+    let size = p.mapped.map.size;
+    if room.ground.as_ref().is_none_or(|g| g.0 != size) {
+        room.ground = Some((size, Ground::new(size), Own::default()));
+    }
+    let Some((_, ground, own)) = &mut room.ground else { return };
+    let Some(site) = cave_of(&p, cell, ground, own) else { return };
+    let Some(Walled { mesh, sky, over, opening, lid }) = site.walled(&p, ground, own) else { return };
+    let corners: Vec<Corner> = mesh.corners.iter().zip(sky.iter().zip(&over)).map(|(c, (sky, over))| Corner { at: c.at, out: c.out, sky: *sky, over: *over }).collect();
+    let low: V = core::array::from_fn(|k| corners.iter().map(|c| f64::from(c.at[k])).fold(f64::MAX, f64::min));
+    let high: V = core::array::from_fn(|k| corners.iter().map(|c| f64::from(c.at[k])).fold(f64::MIN, f64::max));
+    let middle = core::array::from_fn(|k| (low[k] + high[k]) / 2.0);
+    let round = length(core::array::from_fn::<f64, 3, _>(|k| high[k] - middle[k]));
+    room.made = Some(Cave { walls: Walls::of(&device, (&corners, &mesh.faces), (&lid.0, &lid.1)), site, opening, middle, round });
+}
+
+impl Cave {
+    /// Its ways on a chart (its x and its z, level both), and where its mouth lies on it.
+    fn laid(&self, chart: &Chart, radius: f64) -> ([V; 2], V) {
+        let [right, up, back] = self.site.chart.turn;
+        let dot = |a: V, b: V| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        let on = |w: V| -> V {
+            let (x, z) = (dot(w, chart.turn[0]), dot(w, chart.turn[2]));
+            let l = length([x, z]).max(1e-9);
+            [x / l, 0.0, z / l]
+        };
+        let [x, z] = chart.flat(up, radius);
+        ([on(right), on(back)], [x, self.site.high, z])
+    }
+}
+
+impl Caved {
+    /// A beat's: the squares round the eye asked for, those far let go; the nearest caves' walls given to the scene.
+    fn beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), p: &Arc<Placed>, up: V) {
+        let radius = p.globe.radius;
+        if self.world.as_ref().is_none_or(|w| !Arc::ptr_eq(w, p)) {
+            self.hand.stop();
+            (self.world, self.asked) = (Some(p.clone()), None);
+            self.known.clear();
+            self.shown = [None; MOST];
+            (0..MOST).for_each(|k| scene.cave_walls(k, None));
+        }
+        match self.hand.take(|r| r.made.take()) {
+            At::Done(cave) => {
+                if let Some(cell) = self.asked.take() {
+                    self.known.push((cell, cave));
+                }
+            }
+            At::Failed => self.known.extend(self.asked.take().map(|c| (c, None))),
+            _ => {}
+        }
+        let off = |c: &Cell| length(core::array::from_fn::<f64, 3, _>(|k| p.globe.from_map(c.way([0.5, 0.5], radius))[k] - up[k])) * radius;
+        self.known.retain(|(c, _)| off(c) < REACH[1]);
+        if self.asked.is_none() && self.known.len() < KNOWN {
+            cells_round(p, up, REACH[0], &mut self.round);
+            let next = self.round.iter().filter(|c| !self.known.iter().any(|k| k.0 == **c)).min_by(|a, b| off(a).total_cmp(&off(b)));
+            if let Some(c) = next.copied()
+                && self.hand.ask(pool, Need::Idle, |r| r.of = Some((p.clone(), c, card.device.clone())))
+            {
+                self.asked = Some(c);
+            }
+        }
+        // (Its walls stay at the number they were given while they are among those near.)
+        let near = |k: &&(Cell, Option<Cave>)| k.1.as_ref().is_some_and(|c| length(core::array::from_fn::<f64, 3, _>(|i| c.site.chart.turn[1][i] - up[i])) * radius < DRAWN + c.round);
+        for (k, at) in self.shown.iter_mut().enumerate() {
+            if at.is_some_and(|c| !self.known.iter().filter(near).any(|n| n.0 == c)) {
+                *at = None;
+                scene.cave_walls(k, None);
+            }
+        }
+        for n in self.known.iter().filter(near) {
+            if self.shown.contains(&Some(n.0)) {
+                continue;
+            }
+            if let (Some(k), Some(c)) = (self.shown.iter().position(Option::is_none), &n.1) {
+                self.shown[k] = Some(n.0);
+                scene.cave_walls(k, Some(c.walls.clone()));
+            }
+        }
+    }
+    /// Those drawn now, each at the card's number.
+    pub(crate) fn near(&self) -> [Option<&Cave>; MOST] {
+        self.shown.map(|c| self.known.iter().find(|k| Some(k.0) == c).and_then(|k| k.1.as_ref()))
+    }
+}
+
+impl Flown {
+    /// The caves near: found, given to the card, and told to it as they lie now.
+    pub(crate) fn caves_beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), place: &Arc<Placed>) -> Result<(), String> {
+        let mut caved = std::mem::take(&mut self.caved);
+        caved.beat((card, scene, pool), place, self.at.up);
+        let near = caved.near();
+        if near.iter().any(Option::is_some) && !scene.caves_has() {
+            scene.caves_put(&card.device)?;
+        }
+        let (chart, radius) = (&self.over.under.chart, self.over.radius());
+        let layers = [Family::Volcanic, Family::Pyroclastic].map(|f| self.forest.things().stones().rock_worn(f));
+        let told = near.map(|c| {
+            let c = c?;
+            let ([right, back], at) = c.laid(chart, radius);
+            let [x, y, z] = c.middle;
+            let middle = [at[0] + right[0] * x + back[0] * z, at[1] + y, at[2] + right[2] * x + back[2] * z];
+            let four = |v: V, w: f32| [v[0] as f32, v[1] as f32, v[2] as f32, w];
+            let seen = self.sight.in_view(middle, c.round);
+            seen.then(|| Told {
+                right: four(right, 0.0),
+                up: [0.0, 1.0, 0.0, 0.0],
+                back: four(back, 0.0),
+                at: four(at, 0.0),
+                rock: [LAVA[0], LAVA[1], LAVA[2], layers[0].or(layers[1]).unwrap_or(-1.0)],
+                dust: [1.7 * LAVA[0], 1.62 * LAVA[1], 1.5 * LAVA[2], DUST],
+                how: [layers[1].or(layers[0]).unwrap_or(-1.0), GLAZE, c.site.cell.i as f32 * 0.618_034 % 1.0, 0.0],
+                mouth: four(c.opening.at, 0.0),
+                wide: four(c.opening.axes[0], 0.0),
+                tall: four(c.opening.axes[1], 0.0),
+            })
+        });
+        scene.caves_told(&card.queue, &told);
+        self.caved = caved;
+        Ok(())
+    }
+}

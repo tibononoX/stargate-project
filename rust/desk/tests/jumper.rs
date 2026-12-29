@@ -28,7 +28,7 @@ fn the_jumper_is_sat_in_flown_and_left() {
     let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
     let mut f = begun(&card, &pool);
     let on_foot = Asked { walks: true, pace: 1, ..Asked::default() };
-    let ([x, _], _) = sim::craft::Craft::Jumper.spec().spot;
+    let ([x, _], _) = sim::craft::Craft::Jumper.numbers().spot;
     f.step(&on_foot);
     let ship = f.vessel(sim::craft::Craft::Jumper).expect("it is parked by the gate").0.flying.ship;
     assert!(ship.asleep && !ship.on && (ship.at[0] - x).abs() < 1e-9 && ship.at[1].abs() < 30.0, "{ship:?}");

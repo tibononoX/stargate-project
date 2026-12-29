@@ -409,7 +409,7 @@ impl Order {
             "sunseen" => targets(colours, of).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { write_mask: wgpu::ColorWrites::empty(), ..t })).collect(),
             "globed" => vec![Some(crate::globed::FORMAT.into())],
             "baked" => BAKED.map(|f| Some(f.into())).into(),
-            "holoflat" => vec![Some(crate::holo::FORMAT.into())],
+            "holoflat" | "hologround" | "holoship" => vec![Some(crate::holo::FORMAT.into())],
             // (The hologram's trees over what is behind them, as much as they cover: the jumper seen a little through one before it.)
             "holocards" => vec![Some(wgpu::ColorTargetState { format: crate::holo::FORMAT, blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING), write_mask: wgpu::ColorWrites::ALL })],
             base if crate::solids::is(base) => vec![Some(crate::solids::target(base))],
@@ -550,7 +550,7 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
     let face = |compare, pass_op| wgpu::StencilFaceState { compare, fail_op: S::Keep, depth_fail_op: S::Keep, pass_op };
     let marks = |compare, pass_op, read_mask, write_mask| wgpu::StencilState { front: face(compare, pass_op), back: face(compare, pass_op), read_mask, write_mask };
     // (What lies over the land is told at no depth: it is drawn where something is nearer.)
-    let writes = matches!(d, Deep::New | Deep::On) && !lit_after(base) && !matches!(base, "over" | "gateLines" | "sheet" | "lay" | "shipGlass" | "shipGlow" | "sunseen" | "beyond" | "beyondHim" | "imprint");
+    let writes = matches!(d, Deep::New | Deep::On) && !lit_after(base) && !matches!(base, "over" | "caveLid" | "gateLines" | "sheet" | "lay" | "shipGlass" | "shipGlow" | "sunseen" | "beyond" | "beyondHim" | "imprint");
     let stencil = match base {
         "pack" => marks(C::Always, S::Replace, 0xff, 0xff),
         // (A tile's own pixels, 1 in their two lowest bits, given their kind above them.)
@@ -566,6 +566,9 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
         // (Himself: the place behind the gate's water is laid round him, not over him.)
         // (And the ship he is in, while it is in there: `frame.rs`.)
         "person" | "ship_early" => marks(C::Always, S::Replace, 0, 0xff),
+        // (The land over a cave's mouth, where it is the nearest; then that land gone: caves.rs.)
+        "caveLid" => marks(C::Always, S::Replace, 0, 0xff),
+        "caveHole" => marks(C::Equal, S::Zero, 0xff, 0xff),
         "beyond" => marks(C::NotEqual, S::Keep, crate::frame::OF_HIM, 0),
         "beyondHim" => marks(C::Equal, S::Keep, crate::frame::OF_HIM, 0),
         // (Where it is the nearest, no land to work out under it.)
@@ -577,7 +580,7 @@ fn deep(base: &str, r: Res, d: Deep) -> wgpu::DepthStencilState {
         depth_write_enabled: Some(writes),
         depth_compare: Some(if base == "over" {
             C::Less
-        } else if matches!(base, "beyond" | "beyondHim") {
+        } else if matches!(base, "beyond" | "beyondHim" | "caveHole") {
             C::Always
         } else if lit_after(base) {
             // (Lit where its own depth, drawn first, is the nearest.)
@@ -632,7 +635,7 @@ mod tests {
             let Into::Colours { depth: Some((r, d)), .. } = p.into else { panic!("{base}: no depth") };
             assert!(!matches!(base, "gateLines" | "shipGlass" | "shipGlow" | "onland" | "sped" | "hud" | "over") && crate::horizon::targets(base, &[]).is_none(), "{base} is laid over what is there");
             let of = deep(base, r, d);
-            let clears = of.stencil.front.pass_op == (if matches!(base, "gate_early" | "person" | "ship_early") { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Zero }) && of.stencil.write_mask == 0xff;
+            let clears = of.stencil.front.pass_op == (if matches!(base, "gate_early" | "person" | "ship_early" | "caveLid") { wgpu::StencilOperation::Replace } else { wgpu::StencilOperation::Zero }) && of.stencil.write_mask == 0xff;
             // (Lit where their depth, drawn first, is the nearest: that one cleared it.)
             assert_eq!(clears, !lit_after(base), "{base}");
         }
@@ -725,7 +728,7 @@ mod tests {
     #[test]
     fn a_thing_s_numbers_are_asked_by_its_own_programs() {
         // (The jumper's, who sits in it too: he is lit as its cabin is.)
-        let own = [("shp", "ship"), ("prs", "person"), ("dh", "dhd"), ("gatesOf", "gate"), ("trp", "trip"), ("hzn", "horizon"), ("fom", "foam"), ("hud", "hud"), ("sped", "sped"), ("onland", "onland"), ("solidOf", "solid"), ("cut", "cut")];
+        let own = [("shp", "ship"), ("prs", "person"), ("dh", "dhd"), ("gatesOf", "gate"), ("trp", "trip"), ("hzn", "horizon"), ("fom", "foam"), ("hud", "hud"), ("sped", "sped"), ("onland", "onland"), ("solidOf", "solid"), ("cut", "cut"), ("cavesOf", "cave")];
         for p in made::PROGRAMS {
             for (block, of) in own.iter().filter(|(block, _)| p.own.iter().any(|b| b.name == *block)) {
                 assert!(p.name.starts_with(of) || (*block == "shp" && p.name.starts_with("person")), "{} asks for {block}", p.name);

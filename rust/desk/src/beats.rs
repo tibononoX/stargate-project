@@ -179,8 +179,10 @@ impl Flown {
     }
     /// Its power as its player has it, or by itself; its lights on their way to where they are set.
     fn powered(&mut self) {
+        let whites = self.whites_asked();
         let (engine, set) = self.ship.as_mut().map_or((false, groups::Held::Auto), |s| {
             s.switches.beat(BEAT);
+            s.switches.whites_to(whites, BEAT);
             (s.flying.ship.on, s.switches.set.power)
         });
         self.power = self.power.beat((self.pilots(), engine), set, BEAT);

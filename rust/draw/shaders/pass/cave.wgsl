@@ -42,7 +42,7 @@ fn caveSun_(c: CaveOf, at: vec3f, to: vec3f, ragged: f32) -> f32 {
 @fragment
 fn pixels(in: CaveSeen) -> @location(0) vec4f {
   // (What of it would stand out of the land, by its mouth, is not there.)
-  if (in.told.y < 0.0) {
+  if (in.told.y < -0.08) {
     discard;
   }
   grainAt_ = in.at.xy;

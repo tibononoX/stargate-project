@@ -71,6 +71,8 @@ pub struct Scene {
     pub gate: crate::gate::Gate,
     /// The puddle jumper.
     pub ship: crate::ship::Ship,
+    /// The ships seen from under, by which they press down what grows.
+    pub(crate) soles: crate::pressed::Soles,
     /// The other ships there are, drawn as the jumper is, each in its turn (`Scene::ship_in_turn`); whose turn it is: 0 the jumper's.
     pub(crate) moored: Vec<crate::ship::Ship>,
     pub(crate) in_turn: usize,
@@ -160,6 +162,7 @@ impl Scene {
             programs.share(&by.programs);
         }
         let mut data = Data::new(device, queue, &given)?;
+        data.pressed_begun(device);
         data.no_shade_in_the_air(device);
         if !beside_only {
             data.grass(device);
@@ -223,6 +226,7 @@ impl Scene {
             cutaway: Default::default(),
             ship: Default::default(),
             moored: Vec::new(),
+            soles: Default::default(),
             in_turn: 0,
             dhd: Default::default(),
             horizon: Default::default(),
@@ -352,6 +356,7 @@ impl Scene {
             return Err("another kind of world, or of view: it must be opened anew".into());
         }
         let mut data = Data::new(device, queue, &given)?;
+        data.pressed_begun(device);
         data.no_shade_in_the_air(device);
         if self.data.has_grass() {
             data.grass(device);
@@ -518,6 +523,7 @@ pub(crate) const WAITED: [&str; 58] = [
     crate::rings::MEANT,
     // (Its hologram's block and picture, made as the HUD is first put: `Scene::holo_sized`.)
     "holo",
+    "holoLand",
     "u_holo",
     // (Its displays' solids, given as the HUD is first put: `Scene::solids_put`.)
     "solidOf",

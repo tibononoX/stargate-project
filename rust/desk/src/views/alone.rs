@@ -242,14 +242,15 @@ impl Flown {
         Ok(())
     }
 }
-/// The jumper one sits in put over a place, the way there from the planet's middle, so high over its ground as its map has it, m: level, its nose and its
+/// The jumper one sits in put over a place, the way there from the planet's middle, so high over its ground (as its map has it, where its squares are not at hand yet), m: level, its nose and its
 /// speed as they were by the chart laid there.
 pub(crate) fn put_flown(f: &mut Flown, up: [f64; 3], high: f64) {
     let r = f.over.radius();
     let mut at = world::moment::At { up, y: high, yaw: 0.0, pitch: 0.0, roll: 0.0 };
     f.over.follow(&mut at);
+    let bed = f.made.squares().and_then(|s| f.over.under.bed(up, s, f64::INFINITY));
     let under = &f.over.under;
-    let ground = under.coarse(up).max(under.sea().unwrap_or(f64::NEG_INFINITY));
+    let ground = bed.unwrap_or_else(|| under.coarse(up)).max(under.sea().unwrap_or(f64::NEG_INFINITY));
     let Some(p) = f.ship.as_mut() else { return };
     let was = p.flying.ship;
     let ([x, z], nose) = (under.chart.flat(up, r), sim::drive::nose_of(was.q));

@@ -23,6 +23,8 @@ pub struct Walled {
     pub sky: Vec<f32>,
     pub over: Vec<f32>,
     pub opening: Opening,
+    /// The land over what of it is open, a sheet cut out of the land there: its corners, its triangles.
+    pub lid: (Vec<[f32; 3]>, Vec<[u32; 3]>),
 }
 /// Its opening as an oval, in the cave's own places: its middle; its two ways, each over how far it reaches along it, so that what is in it is less than 1 from its middle by them.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -57,7 +59,7 @@ impl Site {
         let over: Vec<f32> = land.iter().zip(&mesh.corners).map(|(l, c)| (l - self.high) as f32 - c.at[1]).collect();
         let pieces = opened(&mesh, &over);
         let sky = self.seen(&mesh, &pieces);
-        Some(Walled { opening: Opening::of(&pieces), mesh, sky, over })
+        Some(Walled { opening: Opening::of(&pieces), lid: lid(&mesh, &over), mesh, sky, over })
     }
     /// How much of the sky each corner sees: of each piece of the opening, as much as it fills of what the corner looks at; then what the walls round it give back.
     fn seen(&self, mesh: &Mesh, pieces: &[Piece]) -> Vec<f32> {
@@ -108,16 +110,32 @@ impl Site {
         ((spare + 0.3) / 0.8).clamp(0.0, 1.0)
     }
 }
-/// What of it is open to the sky: where the land lies between its floor and its roof, in pieces.
-fn opened(mesh: &Mesh, over: &[f32]) -> Vec<Piece> {
-    let (many, columns) = (mesh.rings.len(), mesh.columns);
-    let land = |r: usize, k: usize| -> V3 {
-        let n = r * mesh.ring + k;
-        let [x, y, z] = mesh.corners[n].at.map(f64::from);
-        [x, y + f64::from(over[n]), z]
-    };
+/// The land over a corner of its floor.
+fn land(mesh: &Mesh, over: &[f32], r: usize, k: usize) -> V3 {
+    let n = r * mesh.ring + k;
+    let [x, y, z] = mesh.corners[n].at.map(f64::from);
+    [x, y + f64::from(over[n]), z]
+}
+/// What of it is open to the sky: where the land lies between its floor and its roof, a cell between two rings and two columns each.
+fn cells<'a>(mesh: &'a Mesh, over: &'a [f32]) -> impl Iterator<Item = (usize, usize)> + 'a {
     let open = |r: usize, k: usize| over[r * mesh.ring + k] > 0.0 && over[mesh.roof(r, k)] < 0.0;
-    let cells: Vec<(usize, usize)> = (0..many - 1).flat_map(|r| (0..columns).map(move |k| (r, k))).filter(|(r, k)| open(*r, *k) && open(r + 1, k + 1)).collect();
+    let all = (0..mesh.rings.len() - 1).flat_map(|r| (0..mesh.columns).map(move |k| (r, k)));
+    all.filter(move |(r, k)| open(*r, *k) && open(r + 1, *k) && open(r + 1, k + 1) && open(*r, k + 1))
+}
+fn lid(mesh: &Mesh, over: &[f32]) -> (Vec<[f32; 3]>, Vec<[u32; 3]>) {
+    let (mut corners, mut faces) = (Vec::new(), Vec::new());
+    for (r, k) in cells(mesh, over) {
+        let first = corners.len() as u32;
+        corners.extend([(r, k), (r + 1, k), (r + 1, k + 1), (r, k + 1)].map(|(r, k)| land(mesh, over, r, k).map(|c| c as f32)));
+        faces.extend([[first, first + 1, first + 2], [first, first + 2, first + 3]]);
+    }
+    (corners, faces)
+}
+/// The same in pieces.
+fn opened(mesh: &Mesh, over: &[f32]) -> Vec<Piece> {
+    let columns = mesh.columns;
+    let land = |r: usize, k: usize| land(mesh, over, r, k);
+    let cells: Vec<(usize, usize)> = cells(mesh, over).collect();
     let Some((first, last)) = cells.iter().map(|c| c.0).min().zip(cells.iter().map(|c| c.0).max()) else { return Vec::new() };
     let mut all = vec![([0.0; 3], [0.0; 3], 0.0); PIECES[0] * PIECES[1]];
     for (r, k) in cells {

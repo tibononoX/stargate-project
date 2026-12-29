@@ -10,6 +10,7 @@ use nvml_wrapper::enum_wrappers::device::TemperatureSensor;
 use sysinfo::{DiskRefreshKind, DiskUsage, Disks, ProcessRefreshKind, ProcessesToUpdate, System};
 
 use crate::clock::now;
+use crate::read::heat::{Heat, Told};
 use crate::read::machine;
 
 /// How long a sample is kept: what the page shows, ms.
@@ -60,6 +61,8 @@ pub struct Live {
     pub points: Vec<Point>,
     pub memory: [f32; 2],
     pub card: Option<Card>,
+    /// None where Core Temp does not run.
+    pub heat: Option<Heat>,
     /// MB a second, read and written, by the disks' own count: what the programs ask for is mostly in memory already, or no file at all.
     pub disks: [f32; 2],
     pub takers: Vec<Taker>,
@@ -135,6 +138,7 @@ struct Looked {
     threads: Option<System>,
     /// None with no NVIDIA card, or its driver away: nothing is told of the card then.
     card: Option<Nvml>,
+    heat: Told,
     /// What the processor had done at the last look: its time idle, and in all.
     done: [u64; 2],
     /// When it was looked at last, and the programs with the disks, 0 for not yet.
@@ -150,7 +154,7 @@ impl Looked {
         let mut threads = System::new().ok();
         threads.iter_mut().for_each(System::refresh_cpu_usage);
         let card = Nvml::init().ok();
-        Looked { system: None, threads, card, done: machine::processor().unwrap_or_default(), last: now(), then: 0, disks: None, spent: HashMap::new() }
+        Looked { system: None, threads, card, heat: Told::default(), done: machine::processor().unwrap_or_default(), last: now(), then: 0, disks: None, spent: HashMap::new() }
     }
 
     fn sample(&mut self, live: &mut Live, programs: bool) {
@@ -180,6 +184,7 @@ impl Looked {
         });
         let mut p = Point { at, processor, threads: each.unwrap_or_default(), memory: memory[0] / memory[1].max(1.0), ..Point::default() };
         live.memory = memory;
+        live.heat = self.heat.look(at);
         let card = self.card.as_ref().and_then(|c| c.device_by_index(0).ok());
         let card = card.and_then(|d| {
             let (load, memory) = (d.utilization_rates().ok()?.gpu, d.memory_info().ok()?);

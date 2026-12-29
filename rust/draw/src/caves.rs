@@ -1,11 +1,15 @@
 //! The caves near, on the card (rust/docs/systems/caves-made.md; docs/rust-plan/27-caves.md, C3): each its walls' mesh, given once as it is made, and what it is told each
 //! frame, where it lies and what it is painted as. Drawn with what stands on the land, before the land's colour.
+//! The hole in the land (C4): the land is drawn whole, as it was; the sheet of it over a cave's mouth is then drawn over it, marking where it is the nearest (`caveLid`), and
+//! there the land is taken away again, its depth and its mark (`caveHole`): the cave's walls lie behind.
 use base::bytemuck::{self, Pod, Zeroable};
 use wgpu::util::DeviceExt;
 
 /// Their list, as the shaders name it (`cave.wgsl`); so many at once at the most.
 pub const BLOCK: &str = "cavesOf";
 pub const MOST: usize = 4;
+/// The mark of the land over their mouths, till it is taken away.
+const MARK: u32 = 0x80;
 
 /// A wall's corner: where it is in the cave, m; its way out, into the cave; how much of the sky it sees, 0 to 1; how much land lies over it, m.
 #[repr(C)]
@@ -33,21 +37,28 @@ pub struct Told {
     pub wide: [f32; 4],
     pub tall: [f32; 4],
 }
-/// A cave's walls on the card, made on any thread that has it.
+/// A mesh on the card.
 #[derive(Clone)]
-pub struct Walls {
+struct Laid {
     corners: wgpu::Buffer,
     faces: wgpu::Buffer,
     count: u32,
 }
+/// A cave's walls on the card, and the land over what of it is open, made on any thread that has it.
+#[derive(Clone)]
+pub struct Walls {
+    walls: Laid,
+    lid: Option<Laid>,
+}
 impl Walls {
-    pub fn of(device: &wgpu::Device, corners: &[Corner], faces: &[[u32; 3]]) -> Walls {
+    pub fn of(device: &wgpu::Device, (corners, faces): (&[Corner], &[[u32; 3]]), (over, lid): (&[[f32; 3]], &[[u32; 3]])) -> Walls {
         let buffer = |label, contents: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some(label), contents, usage });
-        Walls {
-            corners: buffer("a cave's corners", bytemuck::cast_slice(corners), wgpu::BufferUsages::VERTEX),
+        let laid = |corners: &[u8], faces: &[[u32; 3]]| Laid {
+            corners: buffer("a cave's corners", corners, wgpu::BufferUsages::VERTEX),
             faces: buffer("a cave's triangles", bytemuck::cast_slice(faces), wgpu::BufferUsages::INDEX),
             count: 3 * faces.len() as u32,
-        }
+        };
+        Walls { walls: laid(bytemuck::cast_slice(corners), faces), lid: (!lid.is_empty()).then(|| laid(bytemuck::cast_slice(over), lid)) }
     }
 }
 
@@ -62,10 +73,12 @@ impl Caves {
     pub(crate) fn drawn(&self) -> bool {
         self.drawn != 0
     }
-    pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>) {
+    /// Their walls, or the lids over them.
+    pub(crate) fn draw(&self, p: &mut wgpu::RenderPass<'_>, base: &str) {
         let Some(which) = &self.which else { return };
+        p.set_stencil_reference(MARK);
         for (k, w) in self.walls.iter().enumerate().filter(|(k, _)| self.drawn >> k & 1 == 1) {
-            let Some(w) = w else { continue };
+            let Some(w) = w.as_ref().and_then(|w| if base == "cave" { Some(&w.walls) } else { w.lid.as_ref() }) else { continue };
             p.set_vertex_buffer(0, w.corners.slice(..));
             p.set_vertex_buffer(1, which.slice(..));
             p.set_index_buffer(w.faces.slice(..), wgpu::IndexFormat::Uint32);

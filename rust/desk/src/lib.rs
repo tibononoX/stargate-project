@@ -15,6 +15,7 @@ pub mod boarding;
 pub mod card;
 pub mod booked;
 pub mod caught;
+mod caved;
 pub mod chased;
 pub mod clocked;
 pub mod clouded;
@@ -138,6 +139,7 @@ pub mod round;
 pub mod scales;
 pub mod screened;
 pub mod shaped;
+mod pressing;
 pub mod shipped;
 pub mod shot;
 #[cfg(all(windows, feature = "watch"))]

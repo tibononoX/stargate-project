@@ -3,22 +3,32 @@
 ## Job
 
 Where a world's caves are, and each one's shape, from its seed: a floor and a roof over one place, along a middle line that bends, and the blocks fallen from its roof. One kind so far, the lava tube. The same to the bit for every player.
-**Not its job**: their walls' mesh and paint, the hole in the land, their light and sound, walking in them: not built ([the plan](../../../docs/rust-plan/27-caves.md), C3 to C8).
+Then its walls in the land, their paint, the light that comes in by its mouth, and the hole in the land there.
+**Not its job**: walking in them, their sound, what lies by their mouth: not built ([the plan](../../../docs/rust-plan/27-caves.md), C6 to C8).
 
 ## Owns
 
 - `forms/src/caves/mod.rs`
 - `forms/src/caves/sheets.rs`
 - `forms/src/caves/tube.rs`
+- `forms/src/caves/mesh.rs`
 - `forms/tests/caves.rs`
 - `forms/examples/cave_plan.rs`
 - `world/src/caves.rs`
+- `world/src/caves/walled.rs`
 - `world/tests/caves.rs`
 - `world/examples/caves.rs`
+- `draw/src/caves.rs`
+- `draw/shaders/cave.wgsl`
+- `draw/shaders/pass/cave.wgsl`
+- `draw/shaders/pass/cave_corners.wgsl`
+- `draw/shaders/pass/caveLid_corners.wgsl`
+- `draw/shaders/pass/caveHole_corners.wgsl`
+- `desk/src/caved.rs`
 
-**Door**: `caves::sheets`: `Line` (`place`, `beside`, `long`), `Sheets` (`floor`, `roof`, `room`), `Block`, `STEP`; `caves::tube`: `Tube` (`new`, `high_of`, `at`, `line`, `blocks`), `Mouth` (`Hillside`, `Fallen`, `ramp`); `world::caves`: `Cell` (`of`, `way`), `cells_round`, `lava_ran`, `cave_of`, `Site` (`chart`, `high`, `tube`, `open`), `OVER`, `FROM_GATE`
+**Door**: `caves::sheets`: `Line` (`place`, `beside`, `long`), `Sheets` (`floor`, `roof`, `room`), `Block`, `STEP`; `caves::tube`: `Tube` (`new`, `high_of`, `at`, `line`, `blocks`), `Mouth` (`Hillside`, `Fallen`, `ramp`); `world::caves`: `Cell` (`of`, `way`), `cells_round`, `lava_ran`, `cave_of`, `Site` (`chart`, `high`, `tube`, `open`), `OVER`, `FROM_GATE`; `caves::mesh::Mesh`; `Site::walled` (`Walled`, `Opening`); `draw::caves` (`Walls`, `Corner`, `Told`; `Scene::caves_put`, `cave_walls`, `caves_told`)
 
-Door sum: `1edc2e26`
+Door sum: `a857b4a1`
 
 ## In and out
 
@@ -30,6 +40,9 @@ In: a seed, how much one weighs there (m/s²), how one comes in. Out: at a place
 **The tube**: a flat arch a third as high as wide, wider on a lighter world, its floor falling half a degree to one; ledges where its lava stood; a heap, and a higher roof, where it came down.
 **Its mouth**: level from a hillside, where it runs out some way over the land; or where its roof fell in, a ramp of what fell, from the open land down to its floor.
 **Where they are** (`world/src/caves.rs`): each square of the ground, a kilometre wide or about, has one at the most, by its number and the world's seed. Tubes are where a shield volcano's runny lava ran (`lava_ran`), none in lava over ten million years old where water runs. Half of those squares try for one, at up to eight places: from 15 degrees on one walks in from the hillside, on flatter ground its roof fell in. It is there only if the land holds it (`Site::fits`): all of it in its own square, so that no two meet.
+**Its walls** (`mesh.rs`): rings across it, 0.2 to 0.4 m apart, each its floor, a wall, its roof back, the other wall; whole but at its mouth. In the land (`walled.rs`) each corner keeps how much land lies over it (what would stand out of the land is not drawn) and how much of the sky it sees: of each piece of the opening, by a sum, then a quarter of what falls on the walls round it. The sun comes in where the line to it goes through the opening, told as one oval.
+**The hole in the land** (`draw/src/caves.rs`): the land is drawn whole. The sheet of it over the opening is drawn over it, a little nearer, marking where it is the nearest (`caveLid`); there the land's depth and mark are taken away (`caveHole`), and the walls drawn behind show. The land's own program is untouched.
+**Those near** (`desk/src/caved.rs`): the squares within 2 km asked of one hand of the jobs, the nearest first; four caves at the most on the card, from 1.5 km.
 **Its numbers** are its seed's own stream (`base::stream::Stream`): caves near each other have seeds near each other, and must not look alike.
 
 ## What is modular
@@ -42,6 +55,7 @@ Another kind of cave: a file beside `tube.rs`, telling a `Sheets` a place, its `
 - Where its roof fell in one comes in on foot: `a_fallen_roof_is_a_way_in`.
 - Every player's the same to the bit, and nothing in it but numbers: `a_tube_is_every_player_s_own_same_one`; so no `f64::sin` or the like but `base::sums`.
 - Two metres of rock over it past its mouth, no water in it, 60 m from the gate, no step at its mouth: `a_world_s_caves_fit_its_land`.
+- No gap in its walls, all seen from inside: `its_walls_are_whole_and_seen_from_inside`. Next to no light far in: `light_comes_in_by_its_mouth_alone`.
 - The next seed's is nothing like it: `the_next_seed_s_tube_is_nothing_like_it`.
 
 ## Why so

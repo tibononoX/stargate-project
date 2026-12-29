@@ -77,6 +77,9 @@ static SPOTS: [Laid; 1] = [laid(16, Vertex, &SPOT)];
 // (A flat face's corner of the hologram: its place, its colour: holo.rs `Flat`.)
 const FLAT: [Attribute; 2] = attributes![0 => Float32x4, 1 => Float32x4];
 static FLATS: [Laid; 1] = [laid(32, Vertex, &FLAT)];
+// (A corner of the ship on it, then where that part of it is: holo.rs `Hull`.)
+const HOLO_PART: [Attribute; 5] = attributes![5 => Float32x4, 6 => Float32x4, 7 => Float32x4, 8 => Float32x4, 9 => Float32x4];
+static HOLO_SHIP: [Laid; 2] = [laid(64, Vertex, &HULL), laid(80, Instance, &HOLO_PART)];
 
 // (A corner of a solid of the displays: its place, its way out, its part; of a piece of land in small; then which of the solids told it is: solids.rs.)
 const LIT: [Attribute; 3] = attributes![0 => Float32x3, 1 => Float32x3, 2 => Float32];
@@ -93,6 +96,7 @@ const OPENED: [Attribute; 1] = attributes![5 => Uint32];
 static OPEN: [Laid; 2] = [laid(64, Vertex, &HULL), laid(4, Instance, &OPENED)];
 
 // (A corner of a cave's wall: its place, its way out, how much of the sky it sees and how much land is over it; then which cave: caves.rs.)
+static LIDS: [Laid; 2] = [laid(12, Vertex, &SMALL), laid(4, Instance, &LIT_WHICH)];
 static CAVES: [Laid; 2] = [laid(32, Vertex, &KEYED), laid(4, Instance, &LIT_WHICH)];
 
 /// What a program's corners are read from, by its name.
@@ -105,10 +109,12 @@ pub(crate) fn of(base: &str) -> &'static [Laid] {
         "dotted" | "shadow" => &TILED,
         "stones" | "stoneShade" => &THINGS,
         "cave" => &CAVES,
+        "caveLid" | "caveHole" => &LIDS,
         "sown" | "sown_early" | "sownShade" => &PLANTS,
         "sownFar" | "stoneFar" => &SPECKS,
         "sunseen" => &SPOTS,
         "holoflat" => &FLATS,
+        "holoship" => &HOLO_SHIP,
         "solid" | "solidEdges" => &LITS,
         "solidLand" => &SMALLS,
         "solidWorld" => &BALLS,
