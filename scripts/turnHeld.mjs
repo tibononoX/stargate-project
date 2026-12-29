@@ -33,7 +33,7 @@ export async function holds(dir, timing, { kept = [], ticket = '', purpose, test
   none();
   process.on('exit', none);
   // (By `start`, on its own: it outlives the turn by a moment, to let go of what does too, where Node ends what it started itself.)
-  const child = spawn('cmd', ['/d', '/c', 'start', '/b', 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(process.pid), '-Dir', dir, '-Slow', String(MODES.slow.cap), '-Normal', String(timing ? 0 : MODES.normal.cap), '-Full', String(MODES.full.cap), ...(kept.length ? ['-Also', kept.join(',')] : ['-Ticket', ticket, '-Still', String(Math.ceil(STILL_MS / 1000)), '-Long', String(Math.ceil(longest(purpose, tested) / 1000)), ...(share ? ['-Share', share, '-Jobs', counter(ticket)] : [])])], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+  const child = spawn('cmd', ['/d', '/c', 'start', '/b', 'powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(process.pid), '-Dir', dir, '-Slow', String(MODES.slow.cap), '-Normal', String(timing ? 0 : MODES.normal.cap), '-Full', String(MODES.full.cap), ...(process.env.STARGATE_TURNS ? [] : ['-Server']), ...(kept.length ? ['-Also', kept.join(',')] : ['-Ticket', ticket, '-Still', String(Math.ceil(STILL_MS / 1000)), '-Long', String(Math.ceil(longest(purpose, tested) / 1000)), ...(share ? ['-Share', share, '-Jobs', counter(ticket)] : [])])], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
   const held = await new Promise((done) => {
     child.on('error', () => done(false));
     child.stdout.once('end', () => done(false));

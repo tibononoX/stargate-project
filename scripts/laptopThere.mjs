@@ -113,8 +113,9 @@ export function says(base, words, now = Date.now()) {
   for (const [, id, ms] of words.matchAll(/([\w-]+)=(\d+)/g)) all[id] = { at: now, lasts: Number(ms) };
   try { put(file, all); } catch { /* read just then: at the next call */ }
 }
-/** Whether the desktop, which speaks of each job every twenty seconds, has not spoken of this one, begun at `from`, for three minutes: it is off, or the network is (a power cut, 2026-12-29: two jobs went on for nobody). */
-export const nobodys = (base, id, from, now = Date.now()) => now - Math.max(from, json(text(path.join(turns(base), 'desktop-says.json')), {})[id]?.at ?? 0) > 3 * 60_000;
+/** Whether the desktop, which speaks of each job every twenty seconds, has not spoken of this one for three minutes, having done so before (an older one never does): it is off, or the network is (a power cut,
+ *  2026-12-29: two jobs went on for nobody). */
+export const nobodys = (base, id, now = Date.now()) => now - (json(text(path.join(turns(base), 'desktop-says.json')), {})[id]?.at ?? now) > 3 * 60_000;
 /** A job begins, beside those of `about.with`: what any other left behind, lost, is ended and put away. */
 export function begins(base, about, now = Date.now()) {
   mkdirSync(turns(base), { recursive: true });
@@ -203,11 +204,10 @@ function run(base, name, id, words) {
   };
   const reads = setInterval(read, 300); // Not an animation: a script's own look.
   const beat = setInterval(beats, 30_000); // Not an animation: a script's own look.
-  const began = Date.now();
   let lost = false;
   let shut = false;
   const stop = () => { lost = true; kill(child.pid); };
-  const looks = setInterval(() => { if (!shut && !watched(base)) { shut = true; stop(); } else if (!lost && nobodys(base, id, began)) stop(); }, 2000); // Not an animation: a script's own look.
+  const looks = setInterval(() => { if (!shut && !watched(base)) { shut = true; stop(); } else if (!lost && nobodys(base, id)) stop(); }, 2000); // Not an animation: a script's own look.
   process.stdout.on('error', () => { /* nobody hears it any more */ });
   process.stdin.on('end', stop).on('error', stop).resume();
   const ends = (code) => {

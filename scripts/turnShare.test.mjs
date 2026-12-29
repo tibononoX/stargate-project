@@ -71,12 +71,16 @@ test.runIf(process.platform === 'win32')('compilers beyond its share go after th
     mine.push(...pids);
     const [ours, other] = [pids.slice(0, 3), pids[3]];
     const was = has(other);
-    const held = starts('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(turn.pid), '-Dir', dir, '-Slow', '50', '-Normal', '75', '-Full', '0', '-Ticket', 'a', '-Share', share, '-Jobs', `stargate-try-back-${process.pid}`]);
+    const held = starts('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(turn.pid), '-Dir', dir, '-Slow', '50', '-Normal', '75', '-Full', '0', '-Server', '-Ticket', 'a', '-Share', share, '-Jobs', `stargate-try-back-${process.pid}`]);
     expect(await says(held)).toBe('held');
     const { PRIORITY_BELOW_NORMAL: BELOW, PRIORITY_NORMAL: USUAL } = os.constants.priority;
     writeFileSync(share, '1');
     expect(await until(() => ours.every((p) => has(p) === BELOW))).toBe(true);
-    expect(has(other)).toBe(was);
+    // (But for one that a real turn's helper held meanwhile, as it does all that such a server starts: to fewer threads, which stepping back is not.)
+    const threads = () => execFileSync('powershell', ['-NoProfile', '-Command', `(Get-Process -Id ${turn.pid}, ${other}).ProcessorAffinity -join ' '`], { encoding: 'utf8' }).trim().split(' ');
+    const now = has(other);
+    const [all, its] = threads();
+    expect(now === was || its !== all).toBe(true);
     writeFileSync(share, '7');
     expect(await until(() => ours.every((p) => has(p) === USUAL))).toBe(true);
   } finally {

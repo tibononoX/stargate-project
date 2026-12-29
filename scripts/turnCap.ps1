@@ -10,10 +10,11 @@
 # session is told by that. The reason goes in <-Of>.stopped, beside the turns.
 # It says as well what the turn is at, by the programs that run: `<-Ticket>.steps`, beside the turns, {steps: [{kind, from, marks: [[name, at], ...]}], now}, times in ms since it
 # began (the owner, 2026-12-25: "to actually show the progression of the current thing being done"). A mark: a crate compiled, a program of tests over.
+#   -Server  the compilers' server of the computer, which all the turns share, is held too: the real turns' alone, or a try would slow what they build
 #   -Share   a file with the threads the turn may take now (scripts/turnShare.mjs), and -Jobs the name of the counter it hands them out by, to cargo and its compilers
 #   -Still   so many seconds with next to nothing done by any of it; 0, never      -Long   so many seconds in all; 0, never
 # (Not a group of Windows' own, a job object: Node ties what it starts to itself by one, and with another around it an open game was closed with its turn.)
-param([int]$Of, [string]$Dir, [int]$Slow, [int]$Normal, [int]$Full, [string]$Also, [string]$Ticket, [int]$Still, [int]$Long, [string]$Share, [string]$Jobs)
+param([int]$Of, [string]$Dir, [int]$Slow, [int]$Normal, [int]$Full, [string]$Also, [string]$Ticket, [int]$Still, [int]$Long, [string]$Share, [string]$Jobs, [switch]$Server)
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System;
@@ -253,6 +254,7 @@ public static class Turns {
     }
     // Whether one made at `made`, whose parent had the number that was given to the turn's own at `ours`, came of that one: not where another has the
     // number since (`there`, when that one was made; 0, nobody).
+    public static bool server;
     public static bool Came(long ours, long there, long made) { return made >= ours && (there == ours || there == 0 || made < there); }
     // What came of them since the last look. Those over are forgotten at once: Windows gives their numbers again, a build's by the hundred, and what those
     // others start is not the turn's.
@@ -267,6 +269,7 @@ public static class Turns {
             // (One that a program of the turn started asks that server for it, and is the turn's own.)
             string by;
             if (ours.ContainsKey(e.Parent) && !shared.Contains(e.Parent) && names.TryGetValue(e.Parent, out by) && by != "sccache.exe") { asks = true; continue; }
+            if (!server) continue;
             if (!ours.ContainsKey(e.Id)) Add(e.Id);
             shared.Add(e.Id);
         }
@@ -370,6 +373,9 @@ public static class Turns {
 '@
 $turn = [Diagnostics.Process]::GetProcessById($Of)
 [void]$turn.Handle
+[Turns]::server = $Server
+# (Next to no work, but it must come by the processor where that is full: ten seconds went by there before it looked again.)
+(Get-Process -Id $PID).PriorityClass = 'AboveNormal'
 if (-not [Turns]::Add($Of)) { throw 'no such turn' }
 if ($Ticket) { [Turns]::Marked($Ticket, $Of) }
 foreach ($id in ($Also -split ',' | Where-Object { $_ })) { [void][Turns]::Add([uint32]$id) }

@@ -218,10 +218,11 @@ test('each call of the desktop says that it is there', () => within((base) => {
 test('a job the desktop speaks of no more is nobody\'s after three minutes', () => within((base) => {
   mkdirSync(path.join(base, 'turns'), { recursive: true });
   const min = 60_000;
-  expect([nobodys(base, '1-a', 0, 2 * min), nobodys(base, '1-a', 0, 4 * min)]).toEqual([false, true]);
+  // (Never spoken of: by a desktop older than this.)
+  expect(nobodys(base, '1-a', 40 * min)).toBe(false);
   says(base, '1-a=5000,2-b=0', 3 * min);
   says(base, '2-b=700', 5 * min);
-  expect([nobodys(base, '1-a', 0, 5.5 * min), nobodys(base, '1-a', 0, 7 * min), nobodys(base, '2-b', 0, 7 * min)]).toEqual([false, true, false]);
+  expect([nobodys(base, '1-a', 5.5 * min), nobodys(base, '1-a', 7 * min), nobodys(base, '2-b', 7 * min)]).toEqual([false, true, false]);
   expect(JSON.parse(readFileSync(path.join(base, 'turns', 'desktop-says.json'), 'utf8'))).toEqual({ '1-a': { at: 3 * min, lasts: 5000 }, '2-b': { at: 5 * min, lasts: 700 } });
 }));
 
