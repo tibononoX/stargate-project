@@ -170,7 +170,7 @@ pub(super) fn third(ui: &Ui, r: Rect, t: &Told) {
     place(ui.painter(), r, t.open, if t.open { "Third turn open:" } else { "Third turn locked:" }, &t.words);
 }
 /// A turn's empty place with its padlock: its state, then by what, beside it or, where there is the room, under it.
-fn place(p: &Painter, r: Rect, open: bool, name: &str, why: &str) {
+pub(super) fn place(p: &Painter, r: Rect, open: bool, name: &str, why: &str) {
     let (tone, words) = if open { (look::GREEN, look::TEXT) } else { (look::SECOND, look::SECOND) };
     p.rect_stroke(r, 0.0, Stroke::new(1.0, look::faded(if open { look::GREEN } else { look::LINE }, if open { 0.7 } else { 0.4 })), StrokeKind::Inside);
     let at = pos2(r.left() + (1.1 + jobs::SIZE) * UNIT, r.center().y);

@@ -470,6 +470,9 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
         }
         x = place.right();
     }
+    if let Some(f) = v.far.as_ref().filter(|_| v.small) {
+        laptop::joined(ui, pos2(x, r.center().y), f);
+    }
     ui.painter().hline(r.left()..=r.right() - 0.8 * UNIT, r.bottom() + 0.45 * UNIT, Stroke::new(1.0, look::faded(look::LINE, 0.6)));
     let mut right = r.right();
     for (what, does) in [("close", Asked::Close), ("full", Asked::Full), ("away", Asked::PutAway)] {
