@@ -11,6 +11,8 @@ use super::orders::Words;
 pub enum Where {
     On(Option<Which>, [f64; 2]),
     By(String),
+    /// The same on another world than one is on: found there (`finds`).
+    In(Which, String),
 }
 /// Which side of a thing, by its own front.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -38,10 +40,16 @@ pub struct Eye {
     pub weather: bool,
     /// Filmed: what moves by itself goes on.
     pub moves: bool,
+    /// Its own spot told, to be pasted (`find`).
+    pub told: bool,
 }
 impl Eye {
     pub fn which(&self) -> Option<Which> {
-        if let Some(Where::On(which, _)) = &self.place { *which } else { None }
+        match &self.place {
+            Some(Where::On(which, _)) => *which,
+            Some(Where::In(which, _)) => Some(*which),
+            _ => None,
+        }
     }
 }
 /// A look: into which file, the view alone or the whole window; each of its eyes, by a name of its own if they are several; so many pictures, so many s apart.
@@ -77,6 +85,22 @@ fn on(text: &str) -> Option<(Where, Option<f64>)> {
     Some((Where::On(which, [at[0]?, at[1]?]), high))
 }
 
+/// A name of what is there; its world's number first: of what is found on that one ("20 a lake").
+fn named(text: &str) -> Where {
+    let world = text.split_once(' ').filter(|(w, rest)| w.parse::<u32>().is_ok() && !rest.trim().is_empty());
+    match world.and_then(|(w, rest)| Some((crate::spot::which(w)?, rest))) {
+        Some((which, rest)) => Where::In(which, rest.trim().into()),
+        None => Where::By(text.into()),
+    }
+}
+/// The words after `find`: what, in quotes or not, and how it is to be.
+pub(super) fn find(words: Vec<String>) -> Result<Look, String> {
+    let place = named(&words.join(" "));
+    if let Where::By(name) | Where::In(_, name) = &place {
+        super::finds::Sought::read(name)?;
+    }
+    Ok(Look { to: PathBuf::new(), view: false, eyes: vec![(String::new(), Eye { place: Some(place), told: true, ..Eye::default() })], film: None })
+}
 /// What is looked at from several places, or at several times.
 enum Several {
     Hours(Vec<f64>),
@@ -97,7 +121,7 @@ pub(super) fn read(w: &mut Words, film: bool) -> Result<Look, String> {
                 // (A whole spot, as the developer's panel tells one: its place, its look.)
                 None => match crate::spot::Spot::read(&word) {
                     Ok(s) => eye = Eye { place: Some(Where::On(Some(s.which), s.on)), high: Some(s.high), way: Some(s.facing), up: Some(s.up), ..eye },
-                    Err(_) => eye.place = Some(Where::By(word)),
+                    Err(_) => eye.place = Some(named(&word)),
                 },
             },
             "view" => view = true,
@@ -143,7 +167,7 @@ pub(super) fn read(w: &mut Words, film: bool) -> Result<Look, String> {
         }
     }
     eye.moves = film;
-    let by = matches!(eye.place, Some(Where::By(_)));
+    let by = matches!(eye.place, Some(Where::By(_) | Where::In(..)));
     // (A place on the land has no side: from how far is how high.)
     if !by && eye.far.is_some() {
         eye.high = eye.far.take();
@@ -220,6 +244,20 @@ mod tests {
         let by = look("look a.png \"the jumper\" from 20 m left").eyes.remove(0).1;
         assert_eq!(by, Eye { place: Some(Where::By("the jumper".into())), far: Some(20.0), side: Some(Side::Left), ..Eye::default() });
         for (line, why) in [("look", "which file"), ("look a.png 30", "30 what"), ("look a.png sideways", "sideways"), ("look a.png left", "side of what"), ("look a.png round 5 hours 1 2 3 4 5", "at the most"), ("film a.png", "how many")] {
+            let e = crate::driven::orders::read(line).expect_err(line);
+            assert!(e.contains(why), "{line}: {e}");
+        }
+    }
+
+    /// A place by what it is: here, or on a world named first; for a look and for `find` alone.
+    #[test]
+    fn a_place_is_asked_for_by_what_it_is() {
+        assert_eq!(look("look a.png \"a lake 2\" at 13").eyes[0].1.place, Some(Where::By("a lake 2".into())));
+        let on = look("look a.png \"20 a river 5 m wide\" from 30 m").eyes.remove(0).1;
+        assert_eq!((on.which(), on.place, on.far), (Some(Which::gate(20)), Some(Where::In(Which::gate(20), "a river 5 m wide".into())), Some(30.0)));
+        let Ok(Some(Order::Find(l))) = crate::driven::orders::read("find \"a river\" 5 m wide") else { panic!("no find") };
+        assert_eq!((l.eyes[0].1.place.clone(), l.eyes[0].1.told), (Some(Where::By("a river 5 m wide".into())), true));
+        for (line, why) in [("find", "what?"), ("find \"a river\" very wide", "very"), ("what is it", "what is")] {
             let e = crate::driven::orders::read(line).expect_err(line);
             assert!(e.contains(why), "{line}: {e}");
         }

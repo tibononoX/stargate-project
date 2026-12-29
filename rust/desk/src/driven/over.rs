@@ -28,12 +28,15 @@ pub struct Over {
     up: bool,
     /// A look's eye, as it is put there (`looked.rs`).
     pub(super) eye: super::looked::Put,
+    /// The view's size and where it begins, px, as the last frame had it.
+    seen: ([u32; 2], [f32; 2]),
     /// The worlds' clock is held, by a sun (`near`).
     holds: bool,
 }
 impl Over {
     /// Where one is, as the last frame had it; the DHD's keys as they are on the view, `size` px, laid into the screen from `at` on.
     pub fn look(&mut self, f: &Flown, size: [u32; 2], (screen, at): (&mut Screen, [f32; 2])) {
+        self.seen = (size, at);
         crate::whereabouts::here_of(&mut self.here, &mut self.galaxy, f, (Some(&mut self.watch), size));
         Screen { controls: super::by_gate::dhd_keys(f, size), ..Screen::default() }.laid_into(screen, at);
     }
@@ -104,6 +107,7 @@ impl Over {
                 Poll::Ready(put.map(|()| "its worlds' clock held, till another world, a place or an hour is asked".into()))
             }
             Order::Eye(e) => self.looks(f, pool, e, first),
+            Order::What(at) => Poll::Ready(Ok(super::what::what(f, *at, self.seen))),
             Order::Level => Poll::Ready(Ok(self.levels(f))),
             Order::Looked => {
                 self.looked(f);

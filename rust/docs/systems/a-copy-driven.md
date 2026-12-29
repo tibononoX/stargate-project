@@ -15,6 +15,8 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `desk/src/driven/in_a_page.rs` (in its place in a page: its orders by the browser's storage, [the page](the-page.md))
 - `desk/src/driven/over.rs`
 - `desk/src/driven/look.rs`, `desk/src/driven/looked.rs`, `desk/src/driven/sides.rs`
+- `desk/src/driven/finds/mod.rs`, `desk/src/driven/finds/land.rs`, `desk/src/driven/finds/grown.rs`, `desk/src/driven/what.rs`
+- `desk/examples/finds.rs`
 - `desk/src/driven/pictured.rs`
 - `desk/src/driven/sheet.rs`
 - `desk/src/driven/round.rs`
@@ -26,7 +28,7 @@ The game and the Ascended Editor used while open by who works on them without a 
 - `desk/src/driven/dial.rs`
 - `desk/src/driven/be.rs`
 - `desk/src/driven/sat.rs`
-- `desk/tests/driven.rs`
+- `desk/tests/driven.rs`, `desk/tests/finds.rs`
 - `desk/src/driven/tests.rs`
 - `desk/src/window/driven.rs`
 - `desk/src/ear.rs`
@@ -57,6 +59,8 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 
 **A look** (`look.rs`: its words, and the eyes they make; `looked.rs`: an eye put there; `sides.rs`: what it looks at, and from which side): `hand.rs` makes one of parts it does in a row, for each eye `Eye` (its world opened, its place, its ground read, what it looks at there and in sight by `meets.rs`, its hour, its weather clear, the clock held), all of it waited for, `Level` (its height put right by the ground as it is by then: the first read is of a coarser piece), its picture; then `Looked`, the clock and the weather as they were, and the sheet.
 
+**A place by what it is** (`finds/`): a name is a sight, a water, a cover or a ground on any world (`finds::known`), else a plant or a stone of this one (`grown::kinds`). A job looks for it (`Finder`), from the map's cells that may have it, the likeliest first, to the ground itself as it is drawn by (`Reads`), some 4 s at the most: a cover where most of the 45 m round is the same; a shore by halves between a dry cell and a wet one; a river down its own distance to its middle; a kind where its world's rules placed it. What is found has a middle and a place to stand; `looked.rs` puts the eye there. `what` goes along the look till it meets the ground.
+
 **By goal** (`goals.rs`): `walk`, `use`, `sit`, `power`, `leave`, `dial`, `through`. Each frame it is asked anew, of the world as it is, what is lacking (in a seat: up first; the ramp up: that first), and that one step is done with the keys and the mouse, through `Drives::hears` as the rest; nothing in the world is set. A thing is what `here` calls it (`things.rs`); where one stands to use it is found, not written: the nearest place of the way from which `looked_within` has F act on it, and not in the way of what closes. The way (`way.rs`, pure): squares of 25 cm, 40 m wide, or half that where one stands in a ship's rooms, laid along the ship one is in, or goes to, whose doors are hardly wider than one (`meets.rs`, `lie`); shut where `Ground::fits` says he does not (`sim/src/foot/walls.rs`, the walk's own rule); the shortest over them, its corners cut straight. What he meets (`meets.rs`): what `walking.rs` gathers, 30 m round and all of the jumper. Held up 2 s, a new way once, then what is before him is said. A dial (`dial.rs`, pure): what to press next is told by how the gate's machine is, each symbol looked at and pressed through his own eyes; no address book. Put in a seat or before the gate at once, with no walk: `be` alone (`be.rs`), and its answer says so; its seat is the one a resumed run takes (`resume.rs`, `sat_in`).
 
 **Out of its owner's way**: its window opens behind the others and never takes the focus; events from its owner's hands are not heard, but the window's own (its size, its end); the pointer never caught nor hidden, no pad read, no sound; settings, state and where the game was read, never written; ten frames a second while no order is in hand.
@@ -84,6 +88,7 @@ In: `--drive=<folder>`, files of orders in it (`<name>.orders`, a line each, wri
 - What an order changed told, one gone wrong with where one is and a picture: `an_order_tells_what_it_changed_and_one_gone_wrong_where_one_is_with_a_picture`, `only_what_an_order_changed_is_told_after_it`; each seat by a name of its own: `each_seat_has_a_name_of_its_own`; what the use key would do, near the ramp, too far, turned away: `what_the_use_key_would_do_is_told_as_it_is` (desk/tests/driven.rs).
 - The view clicked by itself, never a menu: `the_view_is_clicked_by_itself_when_the_mouse_is_to_turn_it`; the compass's figures aside: `what_slides_by_is_told_only_where_all_is_asked`; the pictures in one sheet: `the_pictures_since_the_last_sheet_lie_side_by_side_each_with_its_name`.
 - By goal: a way straight over open ground, round a wall and through a door, none, to the squares' edge, up a ramp and not under its floor: `over_open_ground_it_goes_straight`, `round_a_wall_and_through_a_door_one_wide`, `shut_in_it_says_how_near_one_comes`, `a_place_far_off_is_gone_toward_to_the_squares_edge`, `a_floor_is_come_onto_by_its_ramp_never_from_under_it`; a thing by its name: `a_thing_is_found_by_its_name_or_its_beginning_and_several_are_told`; the jumper boarded from its nose, powered, left, shut in it, out to the DHD: `the_jumper_is_boarded_from_its_nose_by_one_order`; the DHD used from flight, a world dialled, he put in the seat and before the gate, then into it: `a_world_is_dialled_and_the_gate_gone_into_by_one_order_each` (both desk/tests/driven.rs); what is pressed next, from a gate at rest, with another's symbols on it, open to elsewhere: `what_is_told_next_opens_the_gate_there`; a world by its name: `a_world_is_found_by_its_name_its_address_or_its_number`; every symbol pressed from before the dial, on a slope too: `every_symbol_is_pressed_from_level_ground_and_from_a_slope`; where one may be put: `a_place_to_be_put_is_a_seat_or_the_gate`.
+- A place asked for as one says it, each cover by its name: `what_is_sought_is_read_as_it_is_said`, `every_cover_is_known_by_its_name`, `a_place_is_asked_for_by_what_it_is`; found and told: `a_place_found_is_told_and_so_is_what_one_looks_at`; the 32 covers, each on a world that has it: `every_cover_is_found_where_it_is`.
 - One program alone driven from a folder: `a_folder_drives_one_program_alone`.
 - A control named by its row, two alike told apart: `a_dropdown_and_a_bar_are_named_by_their_row`, `two_alike_are_told_apart_by_their_rows_or_their_number`; one out of sight told so, brought into view: `one_scrolled_out_of_sight_cannot_be_reached_till_it_is_brought_into_view`; figures read in metres: `a_figure_is_read_out_of_its_words_lengths_in_metres`.
 

@@ -13,6 +13,7 @@ mod files;
 #[cfg(target_arch = "wasm32")]
 #[path = "in_a_page.rs"]
 mod files;
+pub mod finds;
 mod goals;
 mod hand;
 mod look;
@@ -30,6 +31,7 @@ mod tests;
 mod things;
 mod walk;
 mod way;
+mod what;
 
 use std::collections::VecDeque;
 use std::path::Path;

@@ -180,6 +180,8 @@ fn plan(order: &Order, held: &Held) -> Vec<Act> {
         Order::Screen(..) => vec![Act::Tell(true)],
         Order::Here(_) => vec![Act::Tell(false)],
         Order::Look(l) => looks(l),
+        Order::Find(l) => vec![Act::Does(Order::Eye(Box::new(l.eyes[0].1.clone()))), Act::Rest(FRAMES, 0.0), Act::Does(Order::Looked)],
+        Order::What(_) => vec![Act::Own],
         // (The view first, for those that look at what they use.)
         Order::Goal(Goal::Engine(_) | Goal::Leave) => vec![Act::Goal],
         Order::Goal(_) => vec![Act::Catch(true), Act::Goal],
@@ -232,6 +234,7 @@ impl Hand {
                 }
             }
             Order::SheetOf(..) => self.said.insert(0, said),
+            Order::Looked if matches!(self.order, Order::Find(_)) => self.said.append(&mut self.notes),
             _ => self.notes.extend((!said.is_empty()).then_some(said)),
         }
     }

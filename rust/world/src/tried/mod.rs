@@ -70,7 +70,8 @@ fn biome(b: Biome) -> String {
         b => format!("{b:?}").to_lowercase(),
     }
 }
-fn ground(c: Cover) -> String {
+/// A cover by its name in plain words ("green river bank").
+pub fn ground(c: Cover) -> String {
     match c {
         Cover::Map(q) => {
             // (Its words run together in its name: "HeathAndMoor".)

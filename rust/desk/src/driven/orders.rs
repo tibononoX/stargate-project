@@ -46,6 +46,11 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
                     from where one is; a spot of the panel's is a place too
   look a.png \"the jumper\" from 20 m left   the same by a thing (\"the gate\", \"the DHD\", a ship): on the ground beside it, looking at it; behind, right, front; none said: from
                     its left front, or round it till nothing stands between
+  find \"a lake\"     a place by what it is, the eye put before it, its spot told: a sight (volcano, canyon, peak, glacier, fjord, lake...), a water (sea, shore, lake shore,
+                    river 5 m wide), any cover (badlands, bog, mangrove...), the ground now (snow, sand, mud...), a plant or a stone by its world's name (birch, golden
+                    avel); steep, flat, nearest, 2 for the second; \"20 a lake\": on world 20; one unknown tells them all
+  look a.png \"a birch\" from 8 m   any of these is a place for a look too, all its words in the quotes: \"a river 5 m wide\", \"the nearest snow steep\"
+  what [812,300]    what is in the middle of the view, or there: the ship's part, the plant, the stone, the ground's covers, height, slope, water, warmth, and how far
   look a.png ... weather   its weather as it is (else clear, and the clock held: twice the same look is twice the same picture)
   look a.png ... hours 6 13 19 22, or from 5 20 100 m, or round 4   a picture each (in a folder of its name), all on that one sheet with their names
   film a.png 8 every 0.5 [the same words]   so many pictures of one place, so many seconds apart, on one sheet: for what moves
@@ -149,6 +154,10 @@ pub enum Order {
     Shot(PathBuf, bool),
     /// An eye put somewhere, waited for and taken; its several ones on a sheet.
     Look(Box<Look>),
+    /// A place found by what it is, the eye put before it.
+    Find(Box<Look>),
+    /// What is in the middle of the view, or at a place of the window.
+    What(Option<[f64; 2]>),
     /// What a look is made of (`hand.rs`), no line of its own: its eye put there; its height over the ground put right, once that is all read; over; its pictures laid in one.
     Eye(Box<Eye>),
     Level,
@@ -201,7 +210,7 @@ impl Order {
         match self {
             Order::World(_) | Order::Spot(_) | Order::Respawn => true,
             Order::Go(..) | Order::Be(_) | Order::Near(..) => !lost,
-            Order::Look(l) => !lost || l.eyes[0].1.which().is_some(),
+            Order::Look(l) | Order::Find(l) => !lost || l.eyes[0].1.which().is_some(),
             Order::Sound(words) | Order::Sounds(words, _) | Order::Wormhole(words) => !words.is_empty(),
             Order::Ground(_) | Order::Grounds(..) | Order::Wormholes(..) | Order::State(_) => true,
             _ => false,
@@ -209,7 +218,7 @@ impl Order {
     }
     /// Whether one is on another world after it.
     pub fn moves_world(&self) -> bool {
-        matches!(self, Order::Look(l) if l.eyes[0].1.which().is_some()) || matches!(self, Order::World(_) | Order::Spot(_) | Order::Respawn | Order::Goal(Goal::Through))
+        matches!(self, Order::Look(l) | Order::Find(l) if l.eyes[0].1.which().is_some()) || matches!(self, Order::World(_) | Order::Spot(_) | Order::Respawn | Order::Goal(Goal::Through))
     }
 }
 
@@ -418,6 +427,11 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         "here" => Order::Here(w.word("all")),
         "sheet" => Order::Sheet(w.text("into which file")?.into()),
         "look" | "film" => Order::Look(Box::new(super::look::read(&mut w, first == "film")?)),
+        "find" => Order::Find(Box::new(super::look::find(w.rest())?)),
+        "what" => match (w.pair(), w.next()) {
+            (at, None) => Order::What(at),
+            (_, Some((word, _))) => return Err(format!("what {word}? (what, or what 812,300; a place by its name: find)")),
+        },
         "shot" => Order::Shot(w.text("into which file")?.into(), w.word("view")),
         "world" => {
             let named = w.text("which world")?;
@@ -591,6 +605,8 @@ mod tests {
             ("turn 40 -5", Order::Turn([40.0, -5.0], 0.5)),
             ("turn 90", Order::Turn([90.0, 0.0], 0.5)),
             ("face \"DHD\"", Order::Face("DHD".into(), 0.5)),
+            ("what", Order::What(None)),
+            ("what 812,300", Order::What(Some([812.0, 300.0]))),
             ("mouse 300 -20 1", Order::Mouse([300.0, -20.0], 1.0)),
             ("pad X+left:-1,0 1", Order::Pad(super::super::Pad { sticks: [-1.0, 0.0, 0.0, 0.0], down: vec![2] }, Some(1.0))),
             ("pad hold d-pad-up", Order::Pad(super::super::Pad { sticks: [0.0; 4], down: vec![12] }, None)),
@@ -709,7 +725,7 @@ mod tests {
     #[test]
     fn each_order_has_its_line_of_help() {
         for word in [
-            "sit", "use", "walk", "engine", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "pad", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "spot", "hour", "worn",
+            "find", "what", "sit", "use", "walk", "engine", "leave", "dial", "through", "be", "key", "hold", "release", "type", "turn", "mouse", "pad", "point", "click", "drag", "wheel", "pick", "set", "frames", "wait", "screen", "here", "shot", "sheet", "world", "go", "spot", "hour", "worn",
             "state", "stay", "close", "wormhole",
         ] {
             assert!(HELP.lines().any(|l| l.split([' ', ':', ',']).any(|w| w == word)), "{word}");
