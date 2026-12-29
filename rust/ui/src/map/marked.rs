@@ -8,6 +8,7 @@ use egui::{Align2, Color32, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos
 use sim::places::store::{Icon, LETTERS, Mark, Marks};
 use sim::places::{Key, Place, Spot, between, way};
 
+use super::stands::{Stood, What};
 use crate::look::{self, AMBER, CYAN, SECOND, TEXT, UNIT};
 
 /// What is asked of the player's places.
@@ -50,7 +51,8 @@ impl Own<'_> {
 }
 
 /// An icon's lines, in a box from -1 to 1, x to the right and y down: open lines, then rings (their middle and radius).
-fn lines(i: Icon) -> (&'static [&'static [[f32; 2]]], &'static [[f32; 3]]) {
+pub type Lines = (&'static [&'static [[f32; 2]]], &'static [[f32; 3]]);
+fn lines(i: Icon) -> Lines {
     match i {
         Icon::Pin => (&[&[[-0.42, -0.1], [0.0, 0.95], [0.42, -0.1]]], &[[0.0, -0.38, 0.5]]),
         Icon::Water => (
@@ -74,8 +76,11 @@ fn lines(i: Icon) -> (&'static [&'static [[f32; 2]]], &'static [[f32; 3]]) {
 }
 /// It drawn `size` points across.
 pub fn icon(p: &egui::Painter, at: Pos2, size: f32, i: Icon, colour: Color32) {
+    lined(p, at, size, lines(i), colour);
+}
+/// An icon of such lines, `size` points across.
+pub fn lined(p: &egui::Painter, at: Pos2, size: f32, (open, rings): Lines, colour: Color32) {
     let (k, s) = (size * 0.5, Stroke::new((size / 13.0).max(1.1), colour));
-    let (open, rings) = lines(i);
     for l in open {
         p.add(Shape::line(l.iter().map(|[x, y]| at + vec2(*x, *y) * k).collect(), s));
     }
@@ -132,17 +137,17 @@ pub fn star(ui: &mut Ui, on: bool) -> egui::Response {
     icon(ui.painter(), r.center(), 16.0, Icon::Star, c);
     hit
 }
-/// How many a body or a system has, small, its left edge there: a pin and the count.
-pub fn many(p: &egui::Painter, left: Pos2, n: usize) {
+/// How many a body or a system has, small, its left edge there: a pin and the count. Where it ends.
+pub fn many(p: &egui::Painter, left: Pos2, n: usize) -> Pos2 {
     icon(p, left + vec2(5.0, 0.0), 10.0, Icon::Pin, CYAN);
-    p.text(left + vec2(12.0, 0.0), Align2::LEFT_CENTER, n.to_string(), look::read(0.75), CYAN);
+    p.text(left + vec2(12.0, 0.0), Align2::LEFT_CENTER, n.to_string(), look::read(0.75), CYAN).right_center()
 }
-/// Those of a map that lie over one another shown as one: which of these places is shown, the first come first, and how many more are under it.
-fn apart(at: impl Iterator<Item = Pos2>) -> Vec<(usize, usize)> {
+/// Those of a map that lie over one another, in squares so many points a side, shown as one: which of these places is shown, the first come first, and how many more are under it.
+pub(super) fn apart(at: impl Iterator<Item = Pos2>, side: f32) -> Vec<(usize, usize)> {
     let mut cells: HashMap<[i32; 2], usize> = HashMap::new();
     let mut out: Vec<(usize, usize)> = Vec::new();
     for (k, p) in at.enumerate() {
-        let cell = [p.x, p.y].map(|v| (v / (SIZE * 0.9)).floor() as i32);
+        let cell = [p.x, p.y].map(|v| (v / side).floor() as i32);
         match cells.get(&cell).and_then(|i| out.get_mut(*i)) {
             Some(first) => first.1 += 1,
             None => {
@@ -153,22 +158,26 @@ fn apart(at: impl Iterator<Item = Pos2>) -> Vec<(usize, usize)> {
     }
     out
 }
-/// How many more are under one shown, small, at its corner.
-fn more(p: &egui::Painter, at: Pos2, n: usize) {
+/// How many more are under one shown so large, small, at its corner.
+pub(super) fn more(p: &egui::Painter, at: Pos2, n: usize, size: f32) {
     if n > 0 {
-        p.text(at + vec2(SIZE * 0.55, -SIZE * 0.35), Align2::LEFT_BOTTOM, format!("+{n}"), look::read(0.7), TEXT);
+        p.text(at + vec2(size * 0.55, -size * 0.35), Align2::LEFT_BOTTOM, format!("+{n}"), look::read(0.7), TEXT);
     }
 }
 /// A row of a list: its icon, its name, how far. Clicked, it is picked.
 pub fn row(ui: &mut Ui, m: &Mark, far: &str, picked: bool) -> egui::Response {
+    rowed(ui, &|p, at| icon(p, at, 13.0, m.icon, CYAN), &m.name, far, picked)
+}
+/// The same of whatever has an icon, drawn by `draws` at its place, and a name.
+pub(super) fn rowed(ui: &mut Ui, draws: &dyn Fn(&egui::Painter, Pos2), name: &str, far: &str, picked: bool) -> egui::Response {
     let (line, response) = ui.allocate_exact_size(vec2(ui.available_width(), 1.5 * UNIT), Sense::click());
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &*m.name));
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
     let p = ui.painter();
     if picked || response.hovered() {
         p.rect_filled(line, 0.0, if picked { look::CHOSEN } else { look::DEEP });
     }
-    icon(p, pos2(line.left() + 0.6 * UNIT, line.center().y), 13.0, m.icon, CYAN);
-    p.text(pos2(line.left() + 1.4 * UNIT, line.center().y), Align2::LEFT_CENTER, &*m.name, look::read(0.9), TEXT);
+    draws(p, pos2(line.left() + 0.6 * UNIT, line.center().y));
+    p.text(pos2(line.left() + 1.4 * UNIT, line.center().y), Align2::LEFT_CENTER, name, look::read(0.9), TEXT);
     p.text(pos2(line.right(), line.center().y), Align2::RIGHT_CENTER, far, look::read(0.85), SECOND);
     response
 }
@@ -180,6 +189,8 @@ pub struct Marked {
     /// One is pointed at: the wheel is the map's still. The one its ball is to turn to.
     pub over: bool,
     pub to: Option<u64>,
+    /// What stands on the world besides: which kinds are shown, the one picked. One thing of a map is picked at a time, a mark or one of these.
+    pub stood: Stood,
     named: Option<(u64, String)>,
     taking: bool,
     made: Option<u64>,
@@ -189,12 +200,12 @@ impl Marked {
     pub fn on_map(&mut self, ui: &Ui, mut all: Vec<(&Mark, Pos2)>) {
         // (The one picked is never the one hidden.)
         all.sort_by_key(|(m, _)| self.picked != Some(m.id));
-        for (k, under) in apart(all.iter().map(|(_, at)| *at)) {
+        for (k, under) in apart(all.iter().map(|(_, at)| *at), SIZE * 0.9) {
             let (m, at) = all[k];
             let draws = |p: &egui::Painter, at: Pos2, size: f32, c: Color32| icon(p, at, size, m.icon, c);
             let pin = Pin { id: egui::Id::NULL.with(("own mark", m.id)), name: &m.name, size: SIZE, draws: &draws, colours: [CYAN, look::WHITE], named: false, alpha: 1.0 };
             let hit = pin.at(ui, at, self.picked == Some(m.id));
-            more(ui.painter(), at, under);
+            more(ui.painter(), at, under, SIZE);
             self.over |= hit.hovered();
             if hit.clicked() {
                 self.pick(if self.picked == Some(m.id) { None } else { Some(m.id) });
@@ -202,7 +213,12 @@ impl Marked {
         }
     }
     pub fn pick(&mut self, id: Option<u64>) {
-        (self.picked, self.named, self.taking) = (id, None, false);
+        (self.picked, self.named, self.taking, self.stood.picked) = (id, None, false, None);
+    }
+    /// What else stands there picked in its place; none: nothing is.
+    pub fn picks(&mut self, what: Option<What>) {
+        self.pick(None);
+        self.stood.picked = what;
     }
     /// The last one made, told by the game: its card comes, to be named. One made before the map opened is let be.
     pub fn told(&mut self, made: Option<u64>, opens: bool) {
@@ -290,7 +306,7 @@ mod tests {
     #[test]
     fn those_over_one_another_are_shown_as_one() {
         let at = [[100.0, 100.0], [101.0, 101.0], [300.0, 40.0], [100.5, 100.2]].map(|[x, y]| pos2(x, y));
-        assert_eq!(apart(at.into_iter()), [(0, 2), (2, 0)]);
+        assert_eq!(apart(at.into_iter(), SIZE * 0.9), [(0, 2), (2, 0)]);
     }
     /// Every icon is drawn, inside its box, each its own.
     #[test]

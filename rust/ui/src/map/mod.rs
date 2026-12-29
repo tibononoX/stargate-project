@@ -11,6 +11,8 @@ mod laid;
 mod looks;
 pub mod marked;
 mod painted;
+pub mod sights;
+pub mod stands;
 mod system;
 mod view;
 
@@ -25,6 +27,7 @@ use crate::look::{self, AMBER, CYAN, SECOND, TEXT, UNIT};
 use crate::settings::Settings;
 pub use grounds::{Kept, Want};
 pub use laid::{decimals, kind, radius_km};
+pub use stands::Stands;
 use marked::{Marked, Own};
 pub use system::Went;
 
@@ -74,6 +77,8 @@ pub struct Map {
     /// The body whose pull holds one, as the rules name it; as a place has it (`sim::places`).
     pub on: Option<String>,
     pub body: String,
+    /// What it is called.
+    pub called: String,
     /// The scene's moment, ms.
     pub now: f64,
     pub chart: Option<Chart>,
@@ -83,6 +88,7 @@ pub struct Map {
     pub seen: Option<ground::Seen>,
     /// The other worlds' grounds kept on the card, as the game has them (today's ground.ts): what their balls are drawn with.
     pub grounds: Vec<Kept>,
+    pub stands: Stands,
 }
 
 /// Along the ground from one place to another, m, on a ball so big.
@@ -157,7 +163,7 @@ impl State {
     }
     /// Esc: back a step inside the map. False: nothing to go back from, the map is shut.
     pub fn back(&mut self, level: &mut Level) -> bool {
-        if self.marked.picked.is_some() && *level != Level::Galaxy {
+        if (self.marked.picked.is_some() || self.marked.stood.picked.is_some()) && *level != Level::Galaxy {
             self.marked.pick(None);
             return true;
         }
@@ -239,7 +245,7 @@ pub fn shown(ui: &mut Ui, screen: Rect, (open, words, time): (f32, f32, f64), (m
         }
         Level::Galaxy => {
             let placed = state.placed.get_or_insert_with(|| Arc::new(rules::galaxy::Galaxy::new())).clone();
-            let g = galaxy::Told { book: m.book.as_ref(), galaxy: &placed, here: m.seed, keys: &state.keys, shift: state.shift, ctrl: state.ctrl, dt, still };
+            let g = galaxy::Told { book: m.book.as_ref(), galaxy: &placed, here: m.seed, ships: &m.stands.ships, keys: &state.keys, shift: state.shift, ctrl: state.ctrl, dt, still };
             match state.galaxy.drawn(ui, (screen, inner), &g, (&mut s.book, &mut changed, own), &mut state.painted) {
                 Some(galaxy::Went::Into(seed)) => {
                     state.visiting = (seed != m.seed).then_some(seed);
@@ -295,7 +301,7 @@ pub fn framed(seed: u32, own: bool, size: [f32; 2], now: f64) -> packet::map::Ma
         draws.clear();
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(size[0], size[1]))), ..Default::default() };
         let mut o = ctx.run_ui(input, |ui| {
-            let t = system::Told { world: "", now, on: None, chart: None, keys: &[], shift: false, ctrl: false, dt: 0.016, still: true, lit: None, grounds: &[] };
+            let t = system::Told { world: "", now, on: None, chart: None, keys: &[], shift: false, ctrl: false, dt: 0.016, still: true, lit: None, grounds: &[], stands: &Default::default() };
             let r = ui.max_rect();
             let (told, mut asks) = Default::default();
             x.drawn(ui, (r, r), &t, (&mut Own { told: &told, asks: &mut asks }, &mut Marked::default()), &mut draws);
@@ -318,6 +324,10 @@ fn systems(ui: &mut Ui, (screen, inner): (Rect, Rect), (m, own): (&Map, &mut Own
             state.home = if state.visiting.is_none() { x.picked() } else { None };
         }
         state.sys = Some(x);
+        // (What was picked was another system's, or another world's.)
+        if state.visiting.is_some() {
+            state.marked.stood.picked = None;
+        }
     }
     let x = state.sys.as_mut()?;
     let on = m.on.as_ref().filter(|_| x.own).and_then(|id| x.b.bodies.iter().position(|y| y.id == *id));
@@ -333,6 +343,7 @@ fn systems(ui: &mut Ui, (screen, inner): (Rect, Rect), (m, own): (&Map, &mut Own
         still,
         lit: m.book.as_ref().and_then(|b| b.lit),
         grounds: &m.grounds,
+        stands: &m.stands,
     };
     let went = x.drawn(ui, (screen, inner), &told, (own, &mut state.marked), &mut state.painted);
     state.wanted = x.wanted.clone();

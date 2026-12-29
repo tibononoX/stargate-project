@@ -1,6 +1,6 @@
 //! The Ground level, as today's (MapScreen.tsx, mapLevels.ts, Compass.tsx, PoiIcon.tsx): the land round one seen from above by the game's own view,
 //! the camera over the player as high as the wheel asks (150 m to 6 km, eased), dragged to look elsewhere and brought back over one; the places
-//! worth going to marked on it (the gate only for now), kept at the view's edge the way they lie; the "Round you" panel (where one is, how high over
+//! worth going to marked on it: the gate and the ships, kept at the view's edge the way they lie, the sights that are near (`stands.rs`), one's own marks; the "Round you" panel (where one is, how high over
 //! the sea, the view from how high up; the places, each put on the compass or taken off it); the legend and the way back over one at the bottom
 //! right. And the compass at the top of the view on foot, with the place picked on it.
 use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos2, vec2};
@@ -8,7 +8,9 @@ use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuil
 use sim::places::{Key, way};
 
 use super::marked::{self, Marked, Own, Placing};
-use super::{Map, along, latitude_longitude, metres};
+use super::sights;
+use super::stands::{self, Bright, Said, Sort, What};
+use super::{Map, latitude_longitude, metres};
 use crate::look::{self, SECOND, TEXT, UNIT};
 
 /// The ground's view, how high over the player (m), from so near to so far; a notch of the wheel takes it so much nearer or farther; how fast it
@@ -19,6 +21,8 @@ const NOTCH: f64 = 1.25;
 pub const FIRST_HIGH: f64 = 900.0;
 /// So many of one's own marks are listed at the most, the nearest.
 const LISTED: usize = 60;
+/// So many of the sights are, on the ground.
+const SIGHTS: usize = 5;
 /// Today's orange, its marks' (the player's dot, the chevrons, the compass's middle).
 const ORANGE: Color32 = Color32::from_rgb(238, 127, 79);
 
@@ -38,13 +42,15 @@ impl Default for Ground {
 }
 
 /// What the game tells the ground's view: where the gate is on the window (px; none, behind the eye), whether the view was moved off the player,
-/// how high one is over the sea (none: no sea); the player's own marks round one, each where it is on the window, px.
+/// how high one is over the sea (none: no sea); the player's own marks round one, each where it is on the window, px; the ships and the sights, by their places in `Stands`, likewise.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Seen {
     /// Oneself.
     pub you: Option<[f32; 2]>,
     pub gate: Option<[f32; 2]>,
     pub marks: Vec<(u64, [f32; 2])>,
+    pub ships: Vec<(usize, [f32; 2])>,
+    pub sights: Vec<(usize, [f32; 2])>,
     pub panned: bool,
     pub sea: Option<f64>,
 }
@@ -132,23 +138,13 @@ pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground
     let none = Seen::default();
     let seen = m.seen.as_ref().unwrap_or(&none);
     let set = m.book.as_ref().is_some_and(|b| b.lit.is_some());
-    let distance = m.chart.as_ref().and_then(|c| Some(along(c.here?, c.gate?, c.radius * 1000.0)));
-    // (The gate's mark on the land, kept at the view's edge the way it lies; clicked, on the compass or off it.)
-    if let (true, Some([x, y])) = (g.marks && m.chart.is_some(), seen.gate) {
-        let (at, off) = kept_on(pos2(x / scale, y / scale), screen, 28.0);
-        let mark = Rect::from_center_size(at, vec2(22.0, 22.0));
-        let r = ui.interact(mark, egui::Id::NULL.with("ground gate"), Sense::click()).on_hover_text(format!("The Stargate. {}", compass_tip(g.picked, set)));
-        let p = ui.painter();
-        p.circle_filled(at, 12.0, look::faded(Color32::BLACK, 0.25));
-        icon(p, at, 22.0, false, if off { 0.6 } else { 1.0 });
-        if on_compass(g.picked, set) {
-            p.circle_stroke(at, 12.0, Stroke::new(2.0, ORANGE));
-        }
-        if r.clicked() && !set {
-            g.picked = !g.picked;
-        }
+    let tip = format!("The Stargate. {}", compass_tip(g.picked, set));
+    let said = Said { ringed: on_compass(g.picked, set).then_some(What::Gate), tip: Some((What::Gate, tip)), clear: Vec::new() };
+    if g.marks && marked.stood.shows(Sort::Sights) {
+        let there = |(k, [x, y]): &(usize, [f32; 2])| Some((*k, m.stands.sights.get(*k)?, pos2(x / scale, y / scale), 1.0)).filter(|s| screen.contains(s.2));
+        sights::on_map(ui, seen.sights.iter().filter_map(there).collect(), marked);
     }
-    if let (true, Some(all)) = (g.marks, own.told.marks.clone()) {
+    if let (true, Some(all)) = (g.marks && marked.stood.shows(Sort::Marks), own.told.marks.clone()) {
         let there = |(id, [x, y]): &(u64, [f32; 2])| {
             let at = pos2(x / scale, y / scale);
             // (Off the view, only the one picked is kept at its edge.)
@@ -157,29 +153,61 @@ pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground
         };
         marked.on_map(ui, seen.marks.iter().filter_map(there).collect());
     }
+    // (Kept at the edge of what the panel, the hour over it and the hints under it leave.)
+    let clear = Rect::from_min_max(screen.min, pos2(inner.right() - 20.5 * UNIT, screen.bottom()));
+    let clicked = if g.marks { on_land(ui, (clear, scale), m, (seen, &said), marked) } else { None };
     // (Oneself, over what stands where one is.)
     if let Some([x, y]) = seen.you.filter(|_| g.marks) {
         icon(ui.painter(), pos2(x / scale, y / scale), 13.0, true, 1.0);
     }
-    panel(ui, inner, m, g, (seen, distance, set), (&*own, &mut *marked));
+    let clicked = panel(ui, inner, m, g, (seen, &said), (&*own, &mut *marked)).or(clicked);
+    // (The gate, pressed: on the compass, or off it; nothing while an address set holds it there. Anything else: its card.)
+    match clicked {
+        Some(What::Gate) if set => {}
+        Some(What::Gate) => g.picked = !g.picked,
+        Some(what) => marked.picks((marked.stood.picked != Some(what)).then_some(what)),
+        None => {}
+    }
+    let top = pos2(inner.right() - 20.5 * UNIT, inner.top() + 8.0 * UNIT);
+    if let Some(about) = marked.stood.picked.and_then(|w| stands::about_here(w, m)) {
+        stands::card(ui, top, &about, marked);
+    }
     if let (Some(all), Some(c)) = (own.told.marks.clone(), &m.chart) {
         let far = marked.picked.and_then(|id| all.get(id)).filter(|k| k.place.system.key() == Key::Gate(m.seed) && k.place.body.as_deref() == Some(&*m.body)).and_then(|k| marked::far(k, c.here, c.radius * 1000.0));
-        marked.card(ui, pos2(inner.right() - 20.5 * UNIT, inner.top() + 8.0 * UNIT), &all, (far, own.told.land), own.asks);
+        marked.card(ui, top, &all, (far, own.told.land), own.asks);
     }
     asks.home = corner(ui, inner, g, seen.panned);
     asks
 }
 
-/// "Round you": where one is, how high over the sea, the view from how high up; the places marked or not; each, on the compass or off it.
-fn panel(ui: &mut Ui, r: Rect, m: &Map, g: &mut Ground, (seen, distance, set): (&Seen, Option<f64>, bool), (own, marked): (&Own, &mut Marked)) {
-    let room = Rect::from_min_size(pos2(r.right() - 20.0 * UNIT, r.top() + 8.0 * UNIT), vec2(20.0 * UNIT, 26.0 * UNIT));
+/// The gate and the ships on the land, one out of the view at its edge the way it lies. The one clicked.
+fn on_land(ui: &Ui, (screen, scale): (Rect, f32), m: &Map, (seen, said): (&Seen, &Said), marked: &mut Marked) -> Option<What> {
+    let gate = seen.gate.filter(|_| m.chart.is_some() && marked.stood.shows(Sort::Gate)).map(|at| (What::Gate, "The Stargate", at));
+    let ships = seen.ships.iter().filter(|_| marked.stood.shows(Sort::Ships)).filter_map(|(k, at)| m.stands.ships.get(*k).map(|s| (What::Ship(s.id), &*s.name, *at)));
+    let all: Vec<Bright> = gate
+        .into_iter()
+        .chain(ships)
+        .map(|(what, name, [x, y])| {
+            let there = pos2(x / scale, y / scale);
+            let (at, off) = kept_on(there, screen, 34.0);
+            let side = if off && at.x > screen.center().x { -1.0 } else { 1.0 };
+            Bright { what, name, at, off: off.then(|| (there - at).normalized()), side }
+        })
+        .collect();
+    stands::brights(ui, &all, said, marked)
+}
+
+/// "Round you": where one is, how high over the sea, the view from how high up; the places marked or not, by kind; the gate, the ships, the sights near, one's own marks. The one pressed.
+fn panel(ui: &mut Ui, r: Rect, m: &Map, g: &mut Ground, (seen, said): (&Seen, &Said), (own, marked): (&Own, &mut Marked)) -> Option<What> {
+    let mut clicked = None;
+    let room = Rect::from_min_size(pos2(r.right() - 20.0 * UNIT, r.top() + 8.0 * UNIT), vec2(20.0 * UNIT, 34.0 * UNIT));
     let behind = ui.painter().add(Shape::Noop);
     let held = ui.scope_builder(UiBuilder::new().max_rect(room.shrink(UNIT)), |ui| {
         ui.horizontal(|ui| {
             ui.label(egui::RichText::new("ROUND YOU").font(look::titled(1.0)).color(look::HEADING));
             look::help(
                 ui,
-                "The land round you from above, turned as you look. Drag it to look elsewhere (the button at the bottom right brings it back over you); the wheel brings it nearer or takes it farther. The places worth going to are marked: the gate is put on the compass at the top of the view by a click. P marks the place under the pointer as your own; click a mark to name it. The planet, its star system and the galaxy are the next levels out.",
+                "The land round you from above, turned as you look. Drag it to look elsewhere (the button at the bottom right brings it back over you); the wheel brings it nearer or takes it farther. The bright icons are the gate and your ships, at the edge of the view when they are out of it; the small ones the sights of this world. A click on the gate puts it on the compass at the top of the view; on another, tells what it is. The icons over the list put a kind out, or show it again. P marks the place under the pointer as your own; click a mark to name it. The planet, its star system and the galaxy are the next levels out.",
             );
         });
         let Some(c) = &m.chart else {
@@ -202,28 +230,16 @@ fn panel(ui: &mut Ui, r: Rect, m: &Map, g: &mut Ground, (seen, distance, set): (
             g.marks = !g.marks;
         }
         ui.add_space(0.4 * UNIT);
-        match distance {
-            Some(d) => {
-                let (line, response) = ui.allocate_exact_size(vec2(ui.available_width(), 1.5 * UNIT), Sense::click());
-                let response = response.on_hover_text(compass_tip(g.picked, set));
-                let p = ui.painter();
-                let on = on_compass(g.picked, set);
-                if on || response.hovered() {
-                    p.rect_filled(line, 0.0, if on { look::CHOSEN } else { look::DEEP });
-                }
-                icon(p, pos2(line.left() + 0.6 * UNIT, line.center().y), 14.0, false, 1.0);
-                p.text(pos2(line.left() + 1.4 * UNIT, line.center().y), Align2::LEFT_CENTER, "The Stargate", look::read(0.9), TEXT);
-                p.text(pos2(line.right(), line.center().y), Align2::RIGHT_CENTER, metres(d), look::read(0.85), SECOND);
-                if response.clicked() && !set {
-                    g.picked = !g.picked;
-                }
-            }
-            None => {
-                ui.label(egui::RichText::new("None on this world.").font(look::read(0.85)).color(SECOND));
-            }
+        let ships = || m.stands.on(m.seed, &m.body);
+        let marks = own.told.marks.as_ref().is_some_and(|k| k.many_on(Key::Gate(m.seed), &m.body) > 0);
+        stands::kinds(ui, [c.gate.is_some(), ships().next().is_some(), !m.stands.sights.is_empty(), marks], &mut marked.stood);
+        if c.gate.is_none() {
+            ui.label(egui::RichText::new("No gate on this world.").font(look::read(0.85)).color(SECOND));
         }
+        let rows = stands::listed(&m.stands, ships(), (c.gate.map(Some), SIGHTS), c.here.map(|h| (h, c.radius * 1000.0)), &marked.stood);
+        clicked = stands::shown(ui, &rows, &m.stands, |w| marked.stood.picked == Some(w) || said.ringed == Some(w), said.tip.as_ref());
         // (One's own, the nearest first.)
-        if let (Some(all), Some(here)) = (&own.told.marks, c.here) {
+        if let (Some(all), Some(here)) = (own.told.marks.as_ref().filter(|_| marked.stood.shows(Sort::Marks)), c.here) {
             let near = all.nearest(Key::Gate(m.seed), &m.body, way(here), LISTED);
             look::list(ui, egui::ScrollArea::vertical().id_salt("marks round you").max_height(12.0 * UNIT).auto_shrink([false, true]), |ui| {
                 for k in near {
@@ -237,6 +253,7 @@ fn panel(ui: &mut Ui, r: Rect, m: &Map, g: &mut Ground, (seen, distance, set): (
     });
     let around = Rect::from_min_max(room.min, pos2(room.right(), held.response.rect.bottom() + UNIT));
     ui.painter().set(behind, Shape::Vec(look::framed(around, 1.0, look::glassed(ui))));
+    clicked
 }
 
 /// The bottom right corner, over the hints: the legend, and over it the way back over one once the view was moved. True: asked back.
@@ -254,13 +271,15 @@ fn corner(ui: &mut Ui, r: Rect, g: &mut Ground, panned: bool) -> bool {
     }
     icon(ui.painter(), at.center(), 18.0, false, 1.0);
     if g.legend {
-        let list = Rect::from_min_size(pos2(at.right() - 11.0 * UNIT, at.top() - 5.1 * UNIT), vec2(11.0 * UNIT, 4.9 * UNIT));
+        let list = Rect::from_min_size(pos2(at.right() - 11.0 * UNIT, at.top() - 8.1 * UNIT), vec2(11.0 * UNIT, 7.9 * UNIT));
         let p = ui.painter();
         p.extend(look::framed(list, 1.0, look::glassed(ui)));
-        for (k, name) in ["The Stargate", "You", "Your marks"].into_iter().enumerate() {
+        for (k, name) in ["The Stargate", "You", "Your ships", "Sights", "Your marks"].into_iter().enumerate() {
             let y = list.top() + (0.95 + 1.5 * k as f32) * UNIT;
             match k {
-                2 => marked::icon(p, pos2(list.left() + UNIT, y), 13.0, sim::places::store::Icon::Pin, look::CYAN),
+                2 => stands::ship(p, pos2(list.left() + UNIT, y), 16.0, sim::craft::Craft::Jumper, look::WHITE),
+                3 => sights::icon(p, pos2(list.left() + UNIT, y), 13.0, sights::Kind::Peak, SECOND),
+                4 => marked::icon(p, pos2(list.left() + UNIT, y), 13.0, sim::places::store::Icon::Pin, look::CYAN),
                 _ => icon(p, pos2(list.left() + UNIT, y), 14.0, k == 1, 1.0),
             }
             p.text(pos2(list.left() + 1.9 * UNIT, y), Align2::LEFT_CENTER, name, look::read(0.85), TEXT);
