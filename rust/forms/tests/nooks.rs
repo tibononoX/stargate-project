@@ -4,7 +4,7 @@ use forms::jumper::hull::make_jumper;
 use forms::jumper::mesh::mat;
 use forms::jumper::shape::SHAPE;
 use forms::jumper::{V3, nooks as jumper};
-use forms::nooks::{Field, Tri, open_by, read, room_for};
+use forms::nooks::{Field, Tri, open_by, read, room_for, toward};
 use forms::teltak::moves::stands_lower;
 use forms::teltak::nooks::{FIELDS, stands};
 
@@ -243,6 +243,18 @@ fn the_jumper_is_dark_in_its_bays_and_under_it_alone() {
     assert!(mean(1, mat::BELLY, &bays, 0) < 0.55, "its bays' backs");
     assert!(mean(0, mat::HULL, &|p, n| n[1] > 0.7 && p[1] > 2.0 && p[0] > 0.0, 0) > 0.9, "its roof");
     assert!(mean(0, mat::BELLY, &|p, n| n[1] < -0.9 && p[1] < 0.0 && p[0] > 0.0, 1) < 0.4, "its belly, of the ground's light");
+    // (The long recess high on its side: dark to the sky under its upper edge, to the ground at its foot.)
+    let corners = j.outside.chunks_exact(16).filter(|c| f64::from(c[13]) == mat::ROUGH).map(|c| [0, 3].map(|k| [0, 1, 2].map(|i| f64::from(c[k + i]))));
+    let recess: Vec<[V3; 2]> = corners.filter(|[p, _]| p[0] > 0.9 && p[2] > 0.8 && p[2] < 3.4).collect();
+    let [foot, top] = recess.iter().fold([f64::MAX, f64::MIN], |m, [p, _]| [m[0].min(p[1]), m[1].max(p[1])]);
+    let edge = |y: f64, up: f64| {
+        let by = recess.iter().filter(|[p, _]| (p[1] - y).abs() < 0.02);
+        let of: Vec<f64> = by.map(|[p, n]| toward(&jumper::FIELDS[0], &open[0], *p, *n, [n[0], n[1] + up, n[2]])).collect();
+        println!("the recess at {y:.2} of {foot:.2} to {top:.2}, asked {up}: {} corners, {:.2}", of.len(), of.iter().sum::<f64>() / of.len() as f64);
+        of.iter().sum::<f64>() / of.len() as f64
+    };
+    assert!(edge(top, 0.7) < edge(foot, 0.7) - 0.1, "darker under its upper edge, to what comes from above");
+    assert!(edge(foot, -0.7) < edge(top, -0.7) - 0.1, "darker at its foot, to what comes from below");
     let room = |z: f64| {
         let y = all[2].iter().filter_map(|t| under(t, 0.0, z)).filter(|y| *y < 1.0).fold(f64::NEG_INFINITY, f64::max);
         read(&jumper::FIELDS[2], &open[2], [0.0, y, z], UP)[0]

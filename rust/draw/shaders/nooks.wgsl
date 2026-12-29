@@ -9,22 +9,38 @@ struct Nook_ {
   // (Where it is in the picture: its first slice across, its first row up.)
   first: vec2f,
 }
-// How open a face turned `n` is there, 0 to 1; how much of the ground's light is left. Asked a place's width out of it, so that it is not in the way of itself. (All of it, where a ship has none.)
-fn nookIn_(f: Nook_, p: vec3f, n: vec3f) -> vec2f {
+// What the picture has of a place: how much is open its six ways, with the ground's light (`ahead.w`); how far it is told of it at all.
+struct By_ {
+  ahead: vec4f,
+  back: vec4f,
+  told: f32,
+}
+// What is by a face turned `n` there: asked a place's width out of it, so that it is not in the way of itself.
+fn nookBy_(f: Nook_, p: vec3f, n: vec3f) -> By_ {
   let all: vec3f = vec3f(textureDimensions(u_nooks));
+  // (All of it open, where a ship has none.)
   if (all.x < 2.0) {
-    return vec2f(1.0);
+    return By_(vec4f(1.0), vec4f(1.0), 0.0);
   }
   let q: vec3f = p / f.cell + n - f.at / f.cell;
   let at: vec3f = clamp(q, vec3f(0.5), f.size - 0.5);
   let first: vec3f = vec3f(at.z, at.y + f.first.y, at.x + f.first.x) / all;
   let ahead: vec4f = textureSampleLevel(u_nooks, held, first, 0.0);
   let back: vec4f = textureSampleLevel(u_nooks, held, first + vec3f(0.0, 0.0, f.size.x / all.z), 0.0);
-  let by: vec3f = n * n;
-  // (The six ways are each half of all there is to see: a flat face turned between them would shade itself by so much.)
-  let open: f32 = min(dot(by, select(back.xyz, ahead.xyz, n > vec3f(0.0))) / (0.5 + 0.5 * dot(by, abs(n))), 1.0);
   // (Off its grid nothing is by it; and it comes on softly, where the ship was there before it.)
-  return mix(vec2f(1.0), vec2f(open, ahead.w), shp.u_nooked * (1.0 - smoothstep(0.7, 6.0, length(q - at))));
+  return By_(ahead, back, shp.u_nooked * (1.0 - smoothstep(0.7, 6.0, length(q - at))));
+}
+// How much of what a face turned `n` would see that way (`way`, of any length) by itself is open there, 0 to 1.
+fn nookTo_(by: By_, n: vec3f, way: vec3f) -> f32 {
+  let share: vec3f = way * way / dot(way, way);
+  // (The six ways are each half of all there is to see: of each the face's own plane leaves it so much, and it is not in the way of itself.)
+  let own: f32 = dot(share, 0.5 + 0.5 * n * sign(way));
+  return mix(1.0, min(dot(share, select(by.back.xyz, by.ahead.xyz, way > vec3f(0.0))) / max(own, 0.05), 1.0), by.told);
+}
+// How open that face is there, 0 to 1; how much of the ground's light is left.
+fn nookIn_(f: Nook_, p: vec3f, n: vec3f) -> vec2f {
+  let by: By_ = nookBy_(f, p, n);
+  return vec2f(nookTo_(by, n, n), mix(1.0, by.ahead.w, by.told));
 }
 // What of the light all round is left there on a face of that colour: it goes back and forth between what stands close, so that more is left between pale things, and it takes their hue: gold's nooks are
 // deep and warm, not black (J. Jimenez and others, 2016, "Practical Realtime Strategies for Accurate Indirect Occlusion", its curve).

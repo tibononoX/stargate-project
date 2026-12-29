@@ -10,9 +10,10 @@ fn paint_ship(col: vec3f, n: vec3f, sheen: f32) -> vec3f {
   let open: vec3f = nookHue_(jumperNook_.x, c);
   // (All of it, not half as on the Tel'tak: so its paint had it on every light, and it is what makes its brow and its recesses stand out.)
   let star: f32 = jumperNook_.x;
-  // (Under it the ground is as dark as little light gets there.)
-  let under: vec3f = fallsShip_().ground * (0.5 - 0.5 * n.y) * (1.0 - jumperNook_.y);
-  var lit: vec3f = c * ((open__ship(n) - under + wideShip_(n) + besideShip_(n)) * open + (fallsShip_().direct * max(nl, 0.0) * sunShip_ + lamps_(n)) * star);
+  // (The sky's by how much of what is above it sees, the ground's of what is below; and under it the ground is as dark as little light gets there.)
+  let ground: vec3f = fallsShip_().ground * (0.5 - 0.5 * n.y);
+  let low: vec3f = nookHue_(jumperNook_.z, c) * jumperNook_.y;
+  var lit: vec3f = c * ((open__ship(n) - ground + wideShip_(n) + besideShip_(n)) * open + ground * low + (fallsShip_().direct * max(nl, 0.0) * sunShip_ + lamps_(n)) * star);
   lit += sheen * (fallsShip_().direct * 0.07 * pow(max(dot(n, normalize(v + fallsShip_().to)), 0.0), 36.0) * step(0.0, nl) * sunShip_ * star + sky_ship(reflect(-v, n), 1.0) * open * 0.25 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0));
   return seen__ship(lit, 1.0);
 }
