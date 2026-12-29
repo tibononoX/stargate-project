@@ -359,10 +359,10 @@ mod tests {
             let mut again = Own::default();
             assert!(again.lay(SHIPS, "jumper", &all).is_empty() && again == o);
         }
-        // (The Tel'tak has no pods; what is past an end, or no figure, is refused.)
+        // (What is past an end, or no figure, is refused.)
         let was = o;
         for (ship, wrong) in
-            [("teltak", number("pods", &[1.0])), ("jumper", number("engine", &[40.0])), ("jumper", number("depth", &[f64::NAN])), ("jumper", number("wings", &[1.0]))]
+            [("teltak", number("pods", &[7.0])), ("jumper", number("engine", &[40.0])), ("jumper", number("depth", &[f64::NAN])), ("jumper", number("wings", &[1.0]))]
         {
             assert_eq!(o.lay(SHIPS, ship, &[wrong]).len(), 1, "{ship}");
         }

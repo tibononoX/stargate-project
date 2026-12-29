@@ -474,8 +474,12 @@ impl Jumper {
     }
     /// Its screens change, for who is in its cabin (a ship with no sound for it: nothing).
     pub fn screens(&mut self, h: &mut Hearing, j: &JumperNow) {
+        self.touched(h, j, Shot::Screen);
+    }
+    /// A key of its panel, or its screen: heard by who is aboard alone.
+    pub(crate) fn touched(&mut self, h: &mut Hearing, j: &JumperNow, shot: Shot) {
         if self.from(j) == Whence::Within {
-            self.shot_heard(h, j, Whence::Within, Shot::Screen);
+            self.shot_heard(h, j, Whence::Within, shot);
         }
     }
     /// What of it is heard once: from each of its sides where it has two, from where it is on it, or round who is in it.
