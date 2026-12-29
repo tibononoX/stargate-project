@@ -173,7 +173,7 @@ impl Painter {
         let f = |v: f64| v as f32;
         self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), 0.0, 0.0], Self::colour(colour, f(cover)), [13.0, f(lit[0]), f(lit[1]), f(lit[2])]]);
     }
-    /// What was laid since the mark `from`, each colour as `map` has it; the pictures laid as warm as they were cool (`hud.wgsl`, `warmed_`); a ship's map and its lamps as they are told.
+    /// What was laid since the mark `from`, each colour as `map` has it; its displays' solids as warm as they were cool (`hud.wgsl`, `warmed_`); the ground's hologram, a ship's map and its lamps as they are told.
     pub fn toned(&mut self, from: usize, map: &dyn Fn([f32; 3]) -> [f32; 3]) {
         for m in self.marks.iter_mut().skip(from) {
             match m[3][0] as u32 {
@@ -182,16 +182,16 @@ impl Painter {
                     let c = map([r / a, g / a, b / a]);
                     m[2] = [c[0] * a, c[1] * a, c[2] * a, a];
                 }
-                3 | 6 => m[3][1] = 1.0,
+                6 => m[3][1] = 1.0,
                 _ => {}
             }
         }
     }
-    /// The hologram's picture laid on the window (`draw::holo`): its top left, its top right and its bottom left (px), how far into the picture its
-    /// far corner is (0 to 1 across and down), so much of it.
-    pub fn picture(&mut self, [a, b, c]: [[f64; 2]; 3], far: [f32; 2], alpha: f32) {
+    /// The hologram's picture laid on the window (`draw::holo`): its top left, its top right and its bottom left (px), its near corner in that
+    /// picture and its far one (0 to 1 across and down), so much of it.
+    pub fn picture(&mut self, [a, b, c]: [[f64; 2]; 3], (near, far): ([f32; 2], [f32; 2]), alpha: f32) {
         let f = |v: f64| v as f32;
-        self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), far[0], far[1]], [alpha; 4], [3.0, 0.0, 0.0, 0.0]]);
+        self.push([[f(a[0]), f(a[1]), f(b[0]), f(b[1])], [f(c[0]), f(c[1]), far[0], far[1]], [alpha; 4], [3.0, 0.0, near[0], near[1]]]);
     }
     /// A ring about a place, so wide (points).
     pub fn ring(&mut self, at: [f64; 2], r: f64, pen: &Pen) {

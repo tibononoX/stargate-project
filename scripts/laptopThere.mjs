@@ -98,6 +98,13 @@ const SHUT_MS = 15_000;
 const slower = (base) => json(text(path.join(turns(base), 'mode.json')), {}).mode === 'slow';
 /** Whether it takes a job now; `mine`, not counted. */
 export const opens = (base, mine) => (!watched(base) ? 'closed' : paused(base) ? 'no' : slower(base) && tickets(base).some((t) => t.id !== mine) ? 'full' : 'yes');
+/** The desktop is there: each of its calls says so, for the laptop's own overview (the owner, 2026-12-29: "add a "connected" status in the header of the laptop's overview"). */
+export function called(base, now = Date.now()) {
+  try {
+    mkdirSync(turns(base), { recursive: true });
+    writeFileSync(path.join(turns(base), 'desktop-called.json'), JSON.stringify({ at: now }));
+  } catch { /* Two calls at once: the other says it. */ }
+}
 /** A job begins, beside those of `about.with`: what any other left behind, lost, is ended and put away. */
 export function begins(base, about, now = Date.now()) {
   mkdirSync(turns(base), { recursive: true });
@@ -210,6 +217,7 @@ async function main([what, name, ...rest]) {
   process.env.PATH = [path.join(base, 'rust', 'bin'), path.join(base, 'node'), process.env.PATH].join(path.delimiter);
   process.env.CARGO_HOME = path.join(base, 'cargo');
   if (name && !/^[\w.-]+$/.test(name)) throw new Error(`no checkout is named ${name}`);
+  called(base);
   if (what === 'open') console.log(opens(base));
   else if (what === 'has') {
     const about = JSON.parse(Buffer.from(rest[0], 'base64url').toString());

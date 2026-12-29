@@ -10,7 +10,10 @@ fn stages(b: &Bind) -> wgpu::ShaderStages {
     use wgpu::ShaderStages as At;
     match b.name {
         _ if b.what == What::List(true) => At::COMPUTE,
-        crate::sway::LIST => At::VERTEX,
+        crate::sway::LIST | crate::pressed::SOLES => At::VERTEX,
+        crate::pressed::BLOCK => At::VERTEX | At::COMPUTE,
+        // (Read by no corner: room for what presses down the plants seen far off.)
+        "mounds_" => At::FRAGMENT | At::COMPUTE,
         "suns_" => At::FRAGMENT,
         _ => At::VERTEX_FRAGMENT | At::COMPUTE,
     }
@@ -171,7 +174,7 @@ mod tests {
                 let Some(text) = text else { continue };
                 let given = shared.iter().copied().chain(p.own).filter(|b| matches!(b.what, What::Numbers | What::Draw) && stages(b).contains(stage)).count();
                 assert!(given <= most as usize, "{}: {given} blocks in {stage:?}, of {most}", p.name);
-                for b in p.own.iter().filter(|b| !stages(b).contains(stage)) {
+                for b in shared.iter().copied().chain(p.own).filter(|b| !stages(b).contains(stage)) {
                     let reads = text.lines().any(|l| !l.contains("var<") && l.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|w| w == b.name));
                     assert!(!reads, "{}: {} is read in {stage:?}, where it is not given", p.name, b.name);
                 }

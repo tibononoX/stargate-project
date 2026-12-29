@@ -1,12 +1,12 @@
 //! uses: bound, ground/drift
 
-// What crossed the ground and left its mark on it (sim/src/tracks.rs), laid as the rings are painted: a boot's print, the jumper's belly and what its breath swept. Each kind of ground says how it takes one (docs/rust-plan/26-tracks.md,
+// What crossed the ground and left its mark on it (sim/src/tracks.rs), laid as the rings are painted: a boot's print, what a ship bears on and what its breath swept. Each kind of ground says how it takes one (docs/rust-plan/26-tracks.md,
 // "What a print is"): deep and sharp in snow and mud, slumped in dry sand, a crust broken, grass and leaves pressed, none on rock, stones or ice. Its hollow is the ground's own relief
 // from then on, seen in depth, shaded and wet as the rest.
 //
 // The list (draw/src/tracked.rs): its first four: whether its world has no air (1); then the chart in squares of 2 m, 128 each way, wrapped round, sixteen prints a square at the most, each by
 // its number and one more; then the prints they name. One is two fours: its middle on the chart and the way its front points; what it is (sim/src/tracks.rs `What`), how hard pressed, how much is
-// left of it (0 to 1), a number of its own from 0 to 1.
+// left of it (0 to 1), a number of its own from 0 to 1. A place a ship bears on (`Spec::marks`): its way as long as it goes along either way, m, and how far across in how hard's place.
 @group(3) @binding(130) var<storage, read> tracks_: array<vec4u>;
 const SQUARES_AT_: u32 = 1u;
 const EACH_AT_: u32 = 65537u;
@@ -66,13 +66,14 @@ struct Takes_ {
   hull: f32,
   loose: f32,
 }
-// Where the jumper was set down: a smooth flat box, 2.5 by 7.4 m, its edge soft; round it what is loose swept away from it, in streaks, to some 2 m. u: across it and along it; left: how much
+// Where a ship was set down: a smooth flat box, `half` of it across and along (the jumper's 1.25 by 3.7 m), its edge soft; round it what is loose swept away from it, in streaks, to some 2 m. u: across it and along it; left: how much
 // of it is left; own: its own number.
-fn oneHull_(u: vec2f, left: f32, own: f32, g: Takes_, px: f32, all: ptr<function, Tracked_>) {
-  let core_: vec2f = vec2f(0.80, 3.25);
+fn oneHull_(u: vec2f, half: vec2f, left: f32, own: f32, g: Takes_, px: f32, all: ptr<function, Tracked_>) {
+  let round_: f32 = min(0.45, 0.9 * min(half.x, half.y));
+  let core_: vec2f = half - round_;
   let from_: vec2f = clamp(u, -core_, core_);
   let q: vec2f = abs(u) - core_;
-  let d: f32 = length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0) - 0.45 + 0.05 * patches_(u, 1.1, own * 5.0, 215u, px) + 0.06 * patches_(u, 0.13, own * 6.0, 219u, px);
+  let d: f32 = length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0) - round_ + 0.05 * patches_(u, 1.1, own * 5.0, 215u, px) + 0.06 * patches_(u, 0.13, own * 6.0, 219u, px);
   let e: f32 = max(0.13 * (2.0 - left), 1.2 * px);
   let in_: f32 = 1.0 - smoothstep(-0.6 * e, 0.5 * e, d);
   let high: f32 = (d - 0.5 * e - 0.03) / (0.6 * e + 0.03);
@@ -98,17 +99,19 @@ fn oneTrack_(k: u32, p: vec2f, g: Takes_, px: f32, all: ptr<function, Tracked_>)
   let at: vec4f = bitcast<vec4f>(tracks_[k]);
   let off: vec2f = p - at.xy;
   let far: f32 = dot(off, off);
-  if (far > 47.0) { return; }
   let what: vec4f = bitcast<vec4f>(tracks_[k + 1u]);
   let hull: bool = what.x > 1.5;
-  if (!hull && far > 0.19) { return; }
+  // (As far as `What::swept`, sim/src/tracks.rs.)
+  let along: f32 = length(at.zw);
+  let reach: f32 = length(vec2f(what.y, along)) + 3.0;
+  if (far > select(0.19, reach * reach, hull)) { return; }
   let left: f32 = what.z;
   if (left <= 0.0) { return; }
   let press: f32 = what.y * left;
   // (Its front points along `at.zw`; its right lies a quarter round; its outer side is the left boot's left.)
   let u: vec2f = vec2f(dot(off, vec2f(-at.w, at.z)), dot(off, at.zw));
   if (hull) {
-    oneHull_(u, left, what.w, g, px, all);
+    oneHull_(u / along, vec2f(what.y, along), left, what.w, g, px, all);
     return;
   }
   let side: vec2f = vec2f(select(u.x, -u.x, what.x < 0.5), u.y);

@@ -89,6 +89,8 @@ pub struct Flown {
     pub placed: crate::placed::OwnPlaces,
     /// Of them, what the card was told.
     pub(crate) shown: Option<crate::tracked::Shown>,
+    /// The marks of ships near, which keep down what grew there.
+    pub(crate) marks: crate::pressing::Marks,
     /// How long since one that fades was looked for, s.
     pub(crate) fade: f64,
     /// What of it one walks on, its ramp, its door, its lamps; one being set down into it.
@@ -260,7 +262,7 @@ impl Flown {
         let (mut when, pace) = crate::clocked::starts(from, &place.gate.env.day);
         crate::clocked::at_hour(&mut over, &mut when, from.hour);
         let (still, moment, last) = (from.now.is_some(), Moment::default(), Instant::now());
-        let mut flown = Flown { clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, shine: Default::default(), fires: Vec::new(), lava: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: Box::new(crate::walking::Walking::of(from.who)), paced: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), placed: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
+        let mut flown = Flown { marks: Default::default(), clouded: Default::default(), posed: None, creepers: None, wading: None, lowest: crate::walking::EYES, gated: None, dialled: from.dialled, shine: Default::default(), fires: Vec::new(), lava: Default::default(), uses: false, made, over, at, start, home: crate::anew::Home::new(which, from), walks: false, walking: Box::new(crate::walking::Walking::of(from.who)), paced: Default::default(), ship: None, shipped: Vec::new(), chased: None, tracks: Default::default(), placed: Default::default(), shown: None, fade: 0.0, outside_far: Default::default(), trail: Default::default(), boarding: None, seated: false, controls: Default::default(), others: Default::default(), trip: Default::default(), crossing: Default::default(), screen: window.1, trust, wide, when, pace, still, moment, began, last, forest, sight: Default::default(), lay: Default::default(), whole: false, bare: false, shadows: true, crowns_told: false, motion: 1.0, rays: 1.0, detail: Detail::default(), kept_season: None, kept_on: None, finer: 1.0, reference: false, power: Default::default(), torch: Default::default(), kit: Default::default(), before_air: false, parts: Vec::new(), berths: pool.into(), fleet: Default::default(), hud: Default::default(), opening: Default::default(), remade: Default::default(), landing, load: Default::default(), drawn: false };
         // (And its squares and its woods' tiles meanwhile: they were begun once the last shader was there, 13 to 60 s after, until 2026-12-23.)
         flown.clouded.on = from.weather && !from.clear;
         // (Not with today's look, which is told after: `look_from_high`.)
@@ -565,7 +567,7 @@ impl Flown {
         self.light_told(view.tall);
         self.suns_told(!scene.suns_there());
         self.over.air_shade.on = true;
-        self.tracks_beat(scene, &card.queue, s);
+        self.presses_beat(scene, &card.queue, s);
         self.placed_beat(pool);
         let squares = self.made.squares().ok_or("no world")?;
         let part = (&"the moment, its light and air", Instant::now());

@@ -11,7 +11,7 @@ fn every_place_is_sat_in_and_two_fly() {
     let pilot = || pilot_of(craft);
     let flown: Vec<usize> = (0..all.len()).filter(|&k| sim::seated::flies_from(craft, k)).collect();
     assert!(flown.len() == 2 && flown.contains(&pilot()) && flown.iter().all(|&k| k < 4 && all[k].way == [0.0, 1.0]), "{flown:?}");
-    let pilots = craft.spec().eyes;
+    let pilots = craft.numbers().eyes;
     assert_eq!(sim::seated::eyes_of(craft, pilot()), pilots);
     let p = all[pilot()].hips;
     for (k, place) in all.iter().enumerate() {

@@ -78,7 +78,7 @@ pub fn pictured(base: &str) -> Option<wgpu::TextureFormat> {
 }
 pub fn pictured_depth(base: &str) -> Option<wgpu::DepthStencilState> {
     match base {
-        "holoflat" | "holocards" => Some(crate::holo::depth()),
+        "holoflat" | "holocards" | "hologround" | "holoship" => Some(crate::holo::depth()),
         "cutRoom" => crate::cutaway::depth(base),
         _ => crate::solids::is(base).then(|| crate::solids::depth(base)),
     }

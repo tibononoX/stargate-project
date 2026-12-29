@@ -367,11 +367,11 @@ impl Small {
     /// The jumper, stood by `model` (its own frame: port, up, ahead).
     pub fn ship(&mut self, v: &View, model: &M4, s: &Ship) {
         let Some((craft, posed)) = self.craft.as_ref().filter(|_| self.has(2 * LITTLE)) else { return };
-        let little = &craft.spec().little;
+        let (little, [size, lower]) = (&craft.spec().little, craft.numbers().small);
         const HERE: Place = Place { x: [1.0, 0.0, 0.0], y: [0.0, 1.0, 0.0], z: [0.0, 0.0, 1.0], at: [0.0; 3] };
         let mut places = [HERE; LITTLE];
         let many = posed([s.ramp, s.pods, s.gear], &mut places);
-        let model = &turns::all([*model, turns::moved([0.0, -little.lower, 0.0]), turns::scaled(little.size)]);
+        let model = &turns::all([*model, turns::moved([0.0, -lower, 0.0]), turns::scaled(size)]);
         for lines in [false, true] {
             if lines && s.lines <= 0.0 {
                 continue;
@@ -390,7 +390,7 @@ impl Small {
                 stood: f32s(*model),
                 eye: four(v.eye, s.formed),
                 how: [1.0, first as f32, 0.0, 0.0],
-                grows: [0.0, 0.0, (-little.size / 9.4) as f32, 0.5],
+                grows: [0.0, 0.0, (-size / 9.4) as f32, 0.5],
                 ..Solid::default()
             };
             if let Some(which) = self.solid(solid) {
