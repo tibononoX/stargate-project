@@ -128,7 +128,7 @@ impl Tube {
         tube
     }
     /// Its half width so far along: wider and narrower by a tenth or two, drawn in at its low place.
-    fn half_at(&self, s: f64) -> f64 {
+    pub(super) fn half_at(&self, s: f64) -> f64 {
         let wave = 1.0 + 0.13 * along(s / (5.0 * self.half), self.own) + 0.05 * along(s / 4.0, self.own ^ 1);
         self.half * wave * (1.0 - 0.25 * self.lowers(s))
     }
@@ -146,7 +146,10 @@ impl Tube {
     }
     /// Its floor and its roof at a place; none outside its walls. What stands over the land is the land's to leave out: from a hillside it runs out some way before its mouth.
     pub fn at(&self, place: [f64; 2]) -> Option<Sheets> {
-        let [s, right] = self.line.beside(place);
+        self.here(self.line.beside(place))
+    }
+    /// The same so far along its middle line, and so far to its right, m.
+    pub fn here(&self, [s, right]: [f64; 2]) -> Option<Sheets> {
         let half = self.half_at(s);
         let t = right / half;
         // (Its inner end is round.)

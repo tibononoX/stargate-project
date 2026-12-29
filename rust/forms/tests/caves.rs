@@ -1,6 +1,7 @@
 //! Caves' two sheets, over a thousand seeds: one can walk them from end to end, and each is every player's own same one.
 #![allow(clippy::unwrap_used)]
 use base::sums::length;
+use forms::caves::mesh::Mesh;
 use forms::caves::sheets::{STEP, Sheets};
 use forms::caves::tube::{Mouth, Tube};
 
@@ -91,4 +92,51 @@ fn a_tube_is_every_player_s_own_same_one() {
     }
     let [a, b] = [1, 2].map(|seed| Tube::new(seed, 9.81, Mouth::Hillside));
     assert!((a.half - b.half).abs() > 1e-3 && told(&a) != told(&b));
+}
+
+/// Its mesh is whole but at its mouth, looks into the cave everywhere, and lies on its two sheets.
+#[test]
+fn its_walls_are_whole_and_seen_from_inside() {
+    let mut most = 0;
+    for (seed, t) in tubes().step_by(9) {
+        let open = if t.mouth == Mouth::Hillside { 4.0 * (t.high + 2.0) } else { t.mouth.ramp() };
+        let m = Mesh::of(&t, open);
+        most = most.max(m.faces.len());
+        assert!(m.corners.iter().all(|c| c.at.iter().chain(&c.out).all(|v| v.is_finite())), "{seed}");
+        // (Two corners in one place are one: a wall of no height.)
+        let mut one = std::collections::HashMap::new();
+        let same: Vec<usize> = m.corners.iter().enumerate().map(|(k, c)| *one.entry(c.at.map(f32::to_bits)).or_insert(k)).collect();
+        let mut edges = std::collections::HashMap::new();
+        for f in &m.faces {
+            let f = f.map(|i| same[i as usize]);
+            for (a, b) in [(f[0], f[1]), (f[1], f[2]), (f[2], f[0])] {
+                if a != b {
+                    *edges.entry((a.min(b), a.max(b))).or_insert(0) += if a < b { 1 } else { -1 };
+                }
+            }
+        }
+        let torn = edges.iter().filter(|(e, n)| **n != 0 && e.1 >= m.ring).count();
+        assert!(torn == 0, "{seed}: {torn} edges of its walls have nothing beside them");
+        // (Sideways alone: where a roof fell in, its broken edge stands as high as the rock was thick.)
+        let far = |a: u32, b: u32| length([0, 2].map(|k| f64::from(m.corners[a as usize].at[k] - m.corners[b as usize].at[k])));
+        let longest = m.faces.iter().map(|f| far(f[0], f[1]).max(far(f[1], f[2]))).fold(0.0, f64::max);
+        assert!(longest < 3.0, "{seed}: a triangle {longest:.1} m wide");
+        // (Its middle at half its height sees the face of all that is round it: its floor looks up, its roof down.)
+        for (n, c) in m.corners.iter().enumerate().step_by(7) {
+            // (Those of its walls between the two apart.)
+            let k = n % m.ring;
+            let floor = k <= m.columns;
+            if !floor && !(m.roof(0, m.columns)..=m.roof(0, 0)).contains(&k) {
+                continue;
+            }
+            let [x, y, z] = c.at.map(f64::from);
+            let [s, right] = t.line.beside([x, z]);
+            let Some(h) = t.here([s, right * 0.98]) else { continue };
+            if right.abs() < 0.6 * t.half && s > open && s < t.line.long() - 2.0 * t.half {
+                assert!((c.out[1] > 0.0) == floor && (y - if floor { h.floor } else { h.roof }).abs() < 0.3, "{seed}: {c:?} by {h:?}");
+            }
+        }
+    }
+    println!("{most} triangles at the most");
+    assert!(most < 220_000);
 }

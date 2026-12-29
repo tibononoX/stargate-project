@@ -78,6 +78,8 @@ pub struct Scene {
     pub person: crate::person::Person,
     /// What the jumper's HUD lays on the land; what is seen of its speed, and its HUD.
     pub(crate) onland: crate::onland::OnLand,
+    /// The caves near.
+    pub(crate) caves: crate::caves::Caves,
     /// Its world's clouds from high up.
     pub(crate) clouds: crate::clouds::Clouds,
     pub(crate) sped: crate::sped::Sped,
@@ -212,6 +214,7 @@ impl Scene {
             gate: Default::default(),
             person: Default::default(),
             onland: Default::default(),
+            caves: Default::default(),
             clouds: Default::default(),
             sped: Default::default(),
             hud: Default::default(),
@@ -497,7 +500,7 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
 pub(crate) type Through = crate::through::Block;
 
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
-pub(crate) const WAITED: [&str; 57] = [
+pub(crate) const WAITED: [&str; 58] = [
     // (A world's clouds, its weather's map: `Scene::clouds_put`.)
     "clouded_", "u_cloudShapes", "weatherHeld_", "u_weather", "u_weatherColumns", "u_weatherNear", "u_weatherNearColumns",
     "wrn",
@@ -507,6 +510,8 @@ pub(crate) const WAITED: [&str; 57] = [
     // land: `Scene::onland_put`.)
     "hud",
     "onland",
+    // (Its caves' list, made as the first is given: `Scene::caves_put`.)
+    "cavesOf",
     "sped",
     "spedMarks",
     // (Its near ground's rings': `Rings::new`.)

@@ -83,3 +83,31 @@ fn a_world_s_caves_fit_its_land() {
     }
     assert!(all >= 10, "{all} caves, {fallen} by a fallen roof");
 }
+
+/// Its walls stand in the land but at its mouth; the sky's light comes in there and is all but gone far in; the sun's way in lies by its mouth.
+#[test]
+fn light_comes_in_by_its_mouth_alone() {
+    let pool = Pool::for_this_computer();
+    let p = frame::world(Which::gate(3000), &pool).0;
+    let (mut ground, mut own) = (Ground::new(p.mapped.map.size), Own::default());
+    let sites: Vec<Site> = on_lava(&p, 60).into_iter().filter_map(|c| cave_of(&p, c, &mut ground, &mut own)).take(6).collect();
+    assert!(sites.len() == 6);
+    for site in &sites {
+        let begun = std::time::Instant::now();
+        let w = site.walled(&p, &mut ground, &mut own).unwrap();
+        let took = begun.elapsed().as_millis();
+        let many = w.mesh.rings.len();
+        let mean = |from: f64, to: f64| {
+            let some = (0..many * w.mesh.ring).filter(|n| w.over[*n] > 0.0 && (from..to).contains(&w.mesh.rings[n / w.mesh.ring]));
+            let (sum, count) = some.fold((0.0, 0.0), |(s, c), n| (s + f64::from(w.sky[n]), c + 1.0));
+            sum / f64::max(count, 1.0)
+        };
+        let open = site.open();
+        let [by, past, far] = [mean(-3.0, 0.5 * open), mean(open, open + 8.0), mean(open + 40.0, 400.0)];
+        println!("{:?}, {:.1} high, {:.1} wide: {} corners, {took} ms; its sky {by:.3} by its mouth, {past:.4} past it, {far:.5} far in; {:?}", site.tube.mouth, site.tube.high, 2.0 * site.tube.half, w.sky.len(), w.opening);
+        assert!(by > 0.05 && past < 0.2 * by && far < 0.01, "{:?}", site.cell);
+        assert!(w.over.iter().enumerate().all(|(n, o)| *o > 0.0 || n / w.mesh.ring >= many || w.mesh.rings[n / w.mesh.ring] < open + 1.0), "it stands out of the land far in");
+        let [x, y, z] = w.opening.at;
+        assert!(z < open + 2.0 && x.abs() < 2.0 * site.tube.half + 3.0 && y > -1.0, "{:?}", w.opening);
+    }
+}

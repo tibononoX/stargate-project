@@ -529,7 +529,9 @@ fn targets(colours: &[(Res, bool)], screen: wgpu::TextureFormat) -> Vec<Option<w
 /// How a program's triangles are laid. The ships' glass from both sides: from within only what lies on it is drawn
 /// (`ship_glass.wgsl`), what is out there as it is outside.
 fn primitive(base: &str, strip: bool) -> wgpu::PrimitiveState {
-    wgpu::PrimitiveState { topology: crate::shafts::topology(base, strip), ..Default::default() }
+    // (A cave's walls from inside alone: from over its mouth one sees in, past the back of what is nearer. The picture is upside down: what looks at the eye goes round the other way.)
+    let cull_mode = (base == "cave").then_some(wgpu::Face::Front);
+    wgpu::PrimitiveState { topology: crate::shafts::topology(base, strip), cull_mode, ..Default::default() }
 }
 
 /// Whether a program draws before the land's colour, which is then left out where it drew.

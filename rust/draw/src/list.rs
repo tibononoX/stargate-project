@@ -105,7 +105,7 @@ pub const FRAME: &[Pass] = &[
     // (A world's own things the same, its bushes' leaves as thick.)
     drawn("early", &["gate_early", "dhd_early", "ship_early", "trees_early", "sown_early"], &[Res::FarAir], &[], Some((Res::Depth, Deep::On))),
     // (What lies among the trees, by its model's corners.)
-    drawn("things", &["gate", "dhd", "person", "ship", "stones", "sownFar", "stoneFar", "blades", "cards"], &[Res::FarAir], &[(Res::Colour, true)], Some((Res::Depth, Deep::On))),
+    drawn("things", &["gate", "dhd", "person", "ship", "stones", "cave", "sownFar", "stoneFar", "blades", "cards"], &[Res::FarAir], &[(Res::Colour, true)], Some((Res::Depth, Deep::On))),
     // (The trees by their corners: where they are the nearest.)
     drawn("trees", &["trees", "sown"], &[Res::FarAir], &[(Res::Colour, false)], Some((Res::Depth, Deep::Read))),
     // (Those farther, by their pictures from all sides: each pixel at the depth its picture has there.)

@@ -31,7 +31,7 @@ pub const LAYERS: [(Layer, &str, &[&str]); 16] = [
     (Layer::Dhd, "DHD", &["dhd_early", "dhd"]),
     (Layer::Person, "Person", &["person"]),
     (Layer::Jumper, "Jumper", &["ship_early", "ship", "shipGlass", "shipGlow"]),
-    (Layer::Rocks, "Rocks and stones", &["stones"]),
+    (Layer::Rocks, "Rocks and stones", &["stones", "cave"]),
     (Layer::Plants, "Plants", &["sown_early", "sown", "under"]),
     (Layer::FarThings, "Far things", &["sownFar", "stoneFar"]),
     (Layer::GrassNear, "Grass near", &["blades"]),

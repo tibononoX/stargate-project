@@ -336,6 +336,12 @@ impl Scene {
             "over" if !self.northern => {}
             "rays" if !self.sun_laid => {}
             "onland" if !self.onland.drawn() => {}
+            "cave" if !self.caves.drawn() => {}
+            "cave" => {
+                if self.with(p, base, None).is_some() {
+                    self.caves.draw(p);
+                }
+            }
             "sped" if self.sped.drawn() && self.with(p, base, None).is_some() => self.sped.draw(p),
             "hud" if self.hud.drawn() && self.with(p, base, None).is_some() => self.hud.draw(p),
             "sped" | "hud" => {}
