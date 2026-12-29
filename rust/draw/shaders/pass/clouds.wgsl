@@ -8,8 +8,7 @@ const FROM_LAND_: f32 = 0.12;
 // How much of the light on the land a thick cloud over its sun takes, seen from near.
 const SHADED_: f32 = 0.55;
 // A low sun on their undersides: how much of its light they show, till which height of it (its sine), and how much deeper its colour is on them than it comes to them (its
-// blue most, its green a little: orange; all alike, it went coral red). The
-// last two as the land has them (world/src/sky/light.rs `under_clouds`).
+// blue most, its green a little: orange; all alike, it went coral red). The last two as the land has them (world/src/sky/light.rs `under_clouds`).
 const LIT_: f32 = 0.3;
 const LOW_SUN_: f32 = 0.3;
 const DEEPER_: vec3f = vec3f(0.0, 0.3, 1.4);
@@ -111,8 +110,8 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
 
   // (Not from far off: a world's evening edge is as its light is.)
   let evening: f32 = (1.0 - smoothstep(0.0, LOW_SUN_, mu)) * (1.0 - smoothstep(1.5, 4.0, wide));
-  // (Gold round the sun, deeper away from it.)
-  let deeper: vec3f = DEEPER_ * evening * (1.0 - 0.6 * pow(max(dot(to, fr.u_sunAt), 0.0), 6.0));
+  // (Gold round the sun, deeper away from it; little of it while the sun is still some way up, or they were mustard.)
+  let deeper: vec3f = DEEPER_ * evening * evening * (1.0 - 0.6 * pow(max(dot(to, fr.u_sunAt), 0.0), 6.0));
   let warm: vec3f = direct * pow(max(direct / max(max(direct.x, max(direct.y, direct.z)), 1e-9), vec3f(1e-6)), deeper);
 
   var cloud: vec3f;
@@ -146,10 +145,9 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
       let rise: f32 = clamp((ahead.stands - c.stands) / step_, -1.0, 1.0);
       lit = mix(lit, max(0.0, mu - rise * along) / sqrt(1.0 + rise * rise), sides);
     }
-    let back: f32 = sentBack_(thick, clamp(mu, 0.05, 1.0));
-    // (A low sun lights a thin edge as much as a thick middle: they were plates with rims.)
-    let edges: f32 = mix(1.0, 1.0 - exp(-0.15 * thick), evening);
-    cloud = 0.97 * (back * lit * edges * warm + sentBack_(thick, 0.5) * ambient);
+    // (By a low sun's own slant a thin edge gives back as much as a thick middle: they were plates with rims. So as by a higher one's.)
+    let back: f32 = sentBack_(thick, clamp(mix(mu, 0.7, evening), 0.05, 1.0));
+    cloud = 0.97 * (back * lit * warm + sentBack_(thick, 0.5) * ambient);
     hides = any * clouded_.much;
     left = mix(1.0, min(under_, 1.0), clouded_.much);
   }

@@ -67,13 +67,14 @@ impl Sky {
     /// What the clouds overhead, lit from beneath, give the land: its evening's and its morning's colour.
     pub(super) fn under_clouds(&self, h: &Hour) -> V3 {
         let (Some([_, over]), sine) = (self.clouds, h.sun.at[1]) else { return [0.0; 3] };
-        let much = UNDER * over * h.over_land() * (1.0 - smooth(0.0, LOW_SUN, sine));
+        let evening = 1.0 - smooth(0.0, LOW_SUN, sine);
+        let much = UNDER * over * h.over_land() * evening;
         if much <= 0.0 || sine < -0.1 {
             return [0.0; 3];
         }
         let comes = times(h.star, sun_on_land(self.air_now(), super::SHEET / self.radius, sine, self.dry));
         let most = comes.iter().fold(1e-12, |a: f64, b| a.max(*b));
-        each(|i| much * comes[i] * pow(comes[i] / most, DEEPER[i]))
+        each(|i| much * comes[i] * pow(comes[i] / most, DEEPER[i] * evening * evening))
     }
     /// Where the sky has a body that gives light: right, up, ahead.
     pub(super) fn seen_at(&self, h: &Hour, k: usize) -> V3 {
