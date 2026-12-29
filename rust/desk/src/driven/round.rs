@@ -200,7 +200,7 @@ pub fn use_key(f: &Flown) -> Option<(String, String, Option<f64>)> {
 }
 /// What of the ship at hand is in the middle of the view, and how far off, m.
 pub fn looked(f: &Flown) -> Option<(ShipPart, f64)> {
-    f.boarding.as_ref()?.looked(f.looks_in()?, SEEN)
+    f.boarding.as_ref()?.looked(f.looks_in()?, SEEN).map(|m| (m.what, m.off))
 }
 pub fn named(craft: Craft, part: ShipPart) -> String {
     let door = |k: usize| whose(craft) + craft.rooms().map_or(["ramp", "door"][k], |r| r.doors[k].name);

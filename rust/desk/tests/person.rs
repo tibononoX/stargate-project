@@ -103,12 +103,14 @@ fn aboard_and_sat(who: Figure) {
         };
         to_its_ramp(f, scene, &turned);
         // (Up it and along, then the use key now and then on what is ahead and a little down, till he sits.)
-        let (mut k, mut off, mut cabin) = (0, 0.0_f64, 0);
+        // (Both where he is reckoned, the ship level: it leans with the ground it rests on.)
+        let (mut k, mut off, mut cabin, mut upright) = (0, 0.0_f64, 0, 0.0_f64);
         while k < 1200 && !f.boarding.as_ref().is_some_and(|b| b.sitting.is_some()) {
             // (In its cabin, past the ramp's top: the ground his body's feet are put on against where he stands, which is its floor.)
             let z = chart_z(f);
-            if let (Some(feet), Some(on), true) = (f.walking.feet(), f.walking.person.as_ref().and_then(desk::personed::Personed::footing), z < 4.0 && z > 1.5) {
+            if let (Some((feet, true)), Some(on), true) = (f.walking.reckoned(), f.walking.person.as_ref().and_then(desk::personed::Personed::footing), z < 4.0 && z > 1.5) {
                 off = off.max((on[0] - feet[1]).abs()).max((on[1] - feet[1]).abs());
+                upright = upright.max(f.walking.feet().map_or(0.0, |p| (on[0] - p[1]).abs()));
                 cabin += 1;
             }
             // (Inside, turned to the pilot's seat, the use key on it.)
@@ -130,6 +132,7 @@ fn aboard_and_sat(who: Figure) {
         }
         let (b, ship) = (f.boarding.as_ref().expect("at its ramp"), f.ship.as_ref().expect("parked").flying.ship);
         println!("sitting down after {k} beats; he went up to {:.2} m over its foot; in its cabin {cabin} beats, his body's feet put on ground {off:.3} m from its floor at most", f.walking.feet().map_or(f64::NAN, |p| p[1] - sim::views::foot_of(&ship)[1]));
+        println!("against the world's upright {upright:.3} m");
         assert!(cabin > 30 && off < 0.01, "his feet put on its floor along its cabin, not on the land under it: {off:.3} m from it at most, over {cabin} beats");
         assert!(b.sitting.is_some(), "sat down in its pilot's seat");
         for _ in 0..150 {
