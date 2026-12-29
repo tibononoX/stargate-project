@@ -82,33 +82,37 @@ fn canyonWalls_(q: vec3f, d: vec3f, high: f32, over: f32, px: f32) -> f32 {
   // (A metre along the slope, in this pair's own height.)
   let one_: f32 = max(steep, 0.15) / (thick * CANYON_BED_);
   // (Bays and buttresses, a house's to a tower's size; none where one pair gives way to the next. A bay is a gully the falling stones have cut: what fell lies under it.)
+  // (Each gone to its mean before the land's points are too far apart to follow it: past that each point stood out or back by chance, and the wall was a row of spikes and lone cones.)
   let mid: f32 = 4.0 * u * (1.0 - u);
-  let bay: f32 = smoothstep(0.36, 0.76, sheetSoft_(p, 27, 7306).x);
-  let turn_: f32 = sheetSoft_(p, 17, 7302).x;
+  let apart: f32 = apart_(px);
+  let turned: f32 = 1.0 - lost(apart, 30.0);
+  let near_: f32 = 1.0 - lost(apart, 7.0);
+  let bay: f32 = mix(0.35, smoothstep(0.36, 0.76, sheetSoft_(p, 27, 7306).x), 1.0 - lost(apart, 18.0));
+  let turn_: f32 = mix(0.5, sheetSoft_(p, 17, 7302).x, turned);
   let turns: f32 = 0.24 * (turn_ - 0.5);
   // (A metre out from its wall in that height too: more where it turns fast. By the slope alone a heap stood three times as steep as loose stones lie, and was taken for rock.)
-  let by_: vec2f = 0.24 * mid * (vec2f(sheetSoft_(p + vec2f(6.0, 0.0), 17, 7302).x, sheetSoft_(p + vec2f(0.0, 6.0), 17, 7302).x) - turn_) / 6.0;
+  let by_: vec2f = 0.24 * mid * (mix(vec2f(0.5), vec2f(sheetSoft_(p + vec2f(6.0, 0.0), 17, 7302).x, sheetSoft_(p + vec2f(0.0, 6.0), 17, 7302).x), turned) - turn_) / 6.0;
   let out_: f32 = length(vec3f(by_, one_));
   // (Great slabs side by side, each its own way out: flat faces and sharp corners, where a soft noise alone made round towers.)
   let stands: f32 = canyonSlab_(p);
-  let slab: f32 = 8.0 * stands * (1.0 - lost(px, 9.0));
+  let slab: f32 = 8.0 * stands * near_;
   let at: f32 = u + mid * turns + min(1.0, 1.5 * mid) * one_ * (slab - 6.0 * bay);
-  // (Never under one and a half of the land's points across, more from far off: under that a point is on its top or at its foot, and both its edges were a row of teeth.)
-  let face: f32 = max(CANYON_FACE_, (1.6 + 0.9 * smoothstep(3.0, 9.0, px)) * px * out_);
+  // (Never too few of the land's points across: lattice.wgsl `WALL_POINTS_`. So wide from far off, it begins lower on its slope.)
+  let face: f32 = min(max(CANYON_FACE_, WALL_POINTS_ * apart * out_), 0.8);
   // (Its lip in pieces, some sunk, some gone, and let down over a bay: never one height for long.)
-  let near_: f32 = 1.0 - lost(px, 9.0);
-  let broken: f32 = near_ * (0.08 * smoothstep(0.5, 0.75, sheetSoft_(p, 97, 7305).x) + 0.05 * bay);
-  let foot: f32 = CANYON_SLOPE_.x;
+  let broken: f32 = near_ * (0.08 * smoothstep(0.42, 0.85, sheetSoft_(p, 61, 7305).x) + 0.05 * bay);
+  let foot: f32 = min(CANYON_SLOPE_.x, 0.96 - face);
+  let low_: f32 = CANYON_SLOPE_.y * foot / CANYON_SLOPE_.x;
   let rise: f32 = smoothstep(0.0, 1.0, (at - foot) / face);
   let below: f32 = min(at / foot, 1.0);
   let above: f32 = clamp((at - foot - face) / (1.0 - foot - face), 0.0, 1.0);
   let lip: f32 = CANYON_WALL_ - broken;
   let hard: f32 = mix(0.72, 1.0, one3(vec3i(i32(k), 43, 7), 7304));
   let tall: f32 = hard * thick * CANYON_BED_;
-  let wall: f32 = (lip - CANYON_SLOPE_.y) * rise;
+  let wall: f32 = (lip - low_) * rise;
   // (The heap under a bay: a third of the wall high against it, as steep as loose stones lie, thinning out down the slope.)
   // (And a low one all along its foot: bare, the grass met the rock in a row of teeth.)
-  let most: f32 = max(0.32 * bay * (lip - CANYON_SLOPE_.y) * tall, 3.4 + 3.0 * stands) * (1.0 - lost(px, 30.0));
+  let most: f32 = max(0.32 * bay * (lip - low_) * tall, 3.4 + 3.0 * stands) * (1.0 - lost(px, 30.0));
   let run: f32 = (foot - at) / out_;
   let e: f32 = clamp(1.0 - 0.36 * max(run, 0.0) / max(most, 0.01), 0.0, 1.0);
   // (On up against the wall: with a level top it was a ledge of grass half-way up.)
@@ -116,7 +120,7 @@ fn canyonWalls_(q: vec3f, d: vec3f, high: f32, over: f32, px: f32) -> f32 {
   // (The wall's share goes out over some of the land's points on either side, so that its edge lies on the level ground past its lip: on its face it was a row of notches. Which of the
   // two it is by how high the land stands over the heap, nought all over the heap: so its top keeps one height, where a line on the map ran up and down so steep a face in spikes.)
   let on_: f32 = (at - foot) / face;
-  let edge: f32 = 2.0 * px * out_ / face;
+  let edge: f32 = 2.0 * apart * out_ / face;
   let stone: f32 = min(1.0, 1.6 * much) * clamp(1.45 + min(on_, 1.0 - on_) / edge, 0.0, 1.0);
   let heaped: f32 = much * smoothstep(0.8, 1.8, most) * smoothstep(0.0, 0.12, e) * clamp(1.0 - on_, 0.0, 1.0);
   // (In fifteenths, as it is kept, made/pieces.wgsl `formKept_`: a heap never rounded down to a wall, nor the least of a wall up to a heap.)
@@ -124,6 +128,6 @@ fn canyonWalls_(q: vec3f, d: vec3f, high: f32, over: f32, px: f32) -> f32 {
   let over_: f32 = wall * tall - heap;
   let less: f32 = max(15.0 * (FELL_TOLD_ - WALL_TOLD_) * clamp(over_ / 40.0, 0.0, 1.0), clamp(2.0 * over_, 0.0, 1.0));
   canyonTold_ = vec2f(some, max(-floor(0.01 - FELL_TOLD_ * some) - less * some / 15.0, 0.0)) / 15.0;
-  let to: f32 = CANYON_SLOPE_.y * below * mix(0.55, 1.0, below) + max(wall, heap / tall) + (1.0 - lip) * above;
+  let to: f32 = low_ * below * mix(0.55, 1.0, below) + max(wall, heap / tall) + (1.0 - lip) * above;
   return max(much * tall * (to - u), -0.6 * over);
 }

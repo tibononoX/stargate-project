@@ -116,7 +116,7 @@ fn fireAt(q: vec3f, px: f32) {
       if (e <= 0.0) {
         continue;
       }
-      let high: f32 = F.z * smoothstep(0.0, max(22.0, 2.0 * px), e);
+      let high: f32 = F.z * smoothstep(0.0, max(22.0, WALL_POINTS_ * px), e);
       fireThick_ = max(fireThick_, high + 0.45 * smoothstep(0.0, 10.0, e) * (1.0 - smoothstep(1.5, 5.0, px)) * (0.6 * rag(p, 3.1, sways.x) + 0.4 * rag(p, 1.3, sways.x + 4.0)));
       if (years < fireYears_) {
         fireYears_ = years;
@@ -271,9 +271,10 @@ fn lavaShape_(px: f32) -> f32 {
   let on_: f32 = smoothstep(2.0, 16.0, e);
   if (fireYears_ == 0.0) {
     let within: f32 = lavaChannel_(p, lavaOn_, lavaLong_);
-    let wide: f32 = max(1.0, 1.4 * px);
-    let in_: f32 = smoothstep(-wide, 0.6 * wide, within);
-    let bank: f32 = 3.0 * exp2_(-max(-within, 0.0) / 6.0) * smoothstep(0.0, 0.1, lavaOn_.x / lavaLong_) * (1.0 - smoothstep(0.86, 0.97, lavaOn_.x / lavaLong_));
+    // (Its banks as wide as the land's points can follow, all of it outside the lava: over a metre and a half their edge hung over it in saw teeth, ticket 212.)
+    let wide: f32 = WALL_POINTS_ * apart_(px);
+    let in_: f32 = smoothstep(-wide, 0.0, within);
+    let bank: f32 = 3.0 * exp2_(-max(-within - wide, 0.0) / 6.0) * smoothstep(0.0, 0.1, lavaOn_.x / lavaLong_) * (1.0 - smoothstep(0.86, 0.97, lavaOn_.x / lavaLong_));
     let clinker: f32 = 1.5 * (lavaSoft_(p, 5.0, 23.0) - 0.5) + rough * 1.1 * (lavaSoft_(p, 1.7, 29.0) - 0.5);
     return on_ * (bank * (1.0 - in_) + 1.1 * in_ + clinker * (1.0 - in_));
   }

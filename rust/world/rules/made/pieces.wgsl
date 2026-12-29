@@ -446,7 +446,8 @@ fn landAt(d: vec3f, x: vec3f, ab: vec2f, px: f32, level: i32, gatePx: f32) -> f3
   h += (fireThick_ + lavaShape_(px) + pooled(px)) * off_;
   // (Its small bumps let be where its forms are, to their own mean: to the gate's own bump, all such land stood metres off, and an island of a small lake rose sheer from it, 2026-12-26.)
   let plain: f32 = 1.0 - max(formsLevel_(), 0.6 * formsBy_.y);
-  h += bumped(over) * mereBy_ * banks.w * even_ * mix(fr.u_fine, FINE_MEAN_ + plain * (fine - FINE_MEAN_), smoothstep(20.0, 50.0, gate));
+  glacierBumps_ = bumped(over) * mereBy_ * banks.w * even_ * mix(fr.u_fine, FINE_MEAN_ + plain * (fine - FINE_MEAN_), smoothstep(20.0, 50.0, gate));
+  h += glacierBumps_;
   // (Its frost's cracks where its year is cold, its peat's gullies where it is wet and cool, none round the gate: relief.ts frostOf, peatOf, its map's
   // year, summer and rain, globe.ts yearOf; its relief's slopes as reliefOf left them.)
   // (Cut into its ground alone, after its glaciers are laid by it: their ice had the same net of cracks over it.)

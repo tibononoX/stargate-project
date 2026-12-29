@@ -72,14 +72,14 @@ fn glacierKeeps(summer: f32, inside: f32) -> f32 {
 }
 // How a tongue ends there (rust-plan/20, part 15, I6): .x how high a wall of its ice it ends in, m, none where it thins out to nothing, by a wide noise of the place, so that
 // one tongue in two has some and none has it alike all along; .y how much of that height its block has, .z how far that block stands out or back, m of its valley's fall. (Blocks
-// some 18 m wide, cut straight from one another; lost as what draws them is too coarse.)
+// some 18 m wide, cut straight from one another; gone past the finest land, whose points alone are near enough together to follow them.)
 fn glacierEnds_(q: vec3f, px: f32) -> vec3f {
   let some: f32 = smoothstep(0.44, 0.6, lattice_(4, R4_, q, 6071));
   if (some <= 0.0) {
     return vec3f(0.0);
   }
   let c: vec3i = lattices.cell[14].xyz + vec3i(floor(lattices.within[14].xyz + R14_ * q));
-  let whole_: f32 = 1.0 - lost(px, 18.0);
+  let whole_: f32 = 1.0 - lost(apart_(px), 8.0);
   return vec3f(some * mix(13.0, 48.0, lattice_(5, R5_, q, 6072)), 1.0 - 0.34 * whole_ * one3(c, 6073), 1.8 * whole_ * (one3(c, 6074) - 0.5));
 }
 // How far over its tongue's end a valley's floor is where such a wall stands, m: before it, snow and its ice's own rubble on its floor, some fifteen metres of it on a hillside,
@@ -94,6 +94,8 @@ const APRON_: f32 = 7.0;
 // it, some 400 to 600 m where it is all mountains. Its ice fills it no higher than some two thirds of that and 20 m: a glacier lies in its trough,
 // under its shoulders, not on a ridge of its own over a plain.
 var<private> glacierDeep_: f32 = 0.0;
+// How high its ground's small bumps stand there, m (landAt).
+var<private> glacierBumps_: f32 = 0.0;
 // How much a trough wears its valley's floor at most, m.
 const TROUGH_: f32 = 80.0;
 
@@ -132,12 +134,16 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     ends = glacierEnds_(q, px);
     ends.x *= smoothstep(0.0, 0.35, iceYears_(reach - 1.0));
   }
-  let front: f32 = over - APRON_ - ends.z;
+  // (By its ground without its small bumps: by them its line went out and back by metres from a point to the next. So wide, in its valley's fall there, as the land's points can follow:
+  // lattice.wgsl `WALL_POINTS_`; half a metre of fall was one point where the valley is steep, and the wall a saw.)
+  let apart: f32 = apart_(px);
+  let front: f32 = over - glacierBumps_ - APRON_ - ends.z;
+  let ramp: f32 = max(0.5, WALL_POINTS_ * apart * clamp(sqrt(max(slopes_, 0.0)), 0.03, 0.6));
   // (Its lower blocks a step before the rest, each its own way before it: over some metres of fall it was a smooth ramp above the wall, as if snow had been blown on it.)
   let step_: f32 = 1.6 + 3.2 * fract(61.0 * ends.y);
-  let wall: f32 = ends.x * mix(ends.y, 1.0, smoothstep(step_, step_ + max(0.5, 0.12 * px), front)) * smoothstep(0.0, max(0.5, 0.12 * px), front) * (1.0 - smoothstep(150.0, 400.0, over));
+  let wall: f32 = ends.x * mix(ends.y, 1.0, smoothstep(step_, step_ + ramp, front)) * smoothstep(0.0, ramp, front) * (1.0 - smoothstep(150.0, 400.0, over));
   // (All its ice begins at that wall, what lies before it snow on its floor: thinned out over that fall it was a ramp of ice as steep as the wall, half as high.)
-  let foot: f32 = mix(1.0, smoothstep(0.0, max(0.5, 0.12 * px), front), smoothstep(0.0, 6.0, ends.x));
+  let foot: f32 = mix(1.0, smoothstep(0.0, ramp, front), smoothstep(0.0, 6.0, ends.x));
   // (Along its sides the same: so far out from such a wall, m, uneven, snow and what broke off it. Straight on its valley's gravel its foot was a row of teeth.)
   let shed: f32 = (11.0 + 8.0 * ends.z) * smoothstep(2.0, 12.0, ends.x) * (1.0 - smoothstep(150.0, 400.0, over));
   var before: f32 = 0.0;
@@ -167,7 +173,7 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
     // (Flat across, falling to its edges, there level with its ground: with a fold as sharp as its sides are steep, no mesh followed it, and its outline rose and
     // fell by half a metre from a point to the next, in teeth; over its ground as worn, below.)
     let in_: f32 = max(iced - abs(r.x), 0.0);
-    let ice: f32 = 1.0 - in_ * in_ / max((in_ + 0.08 * iced) * iced, 1e-3);
+    let ice: f32 = 1.0 - in_ * in_ / max((in_ + max(0.08 * iced, 1.5 * apart)) * iced, 1e-3);
     let stands: f32 = thick * (1.0 - ice * ice * ice * ice);
     // (How far across the one whose ice stands highest there, outside them all the nearest: by which it is the furthest inside, told no further than some cells, it hung on
     // which came first.)

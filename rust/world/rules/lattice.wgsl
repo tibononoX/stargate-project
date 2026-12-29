@@ -65,6 +65,13 @@ fn lost(px: f32, size: f32) -> f32 {
   return smoothstep(0.22, 0.8, px / size);
 }
 
+// A wall's least width, in the points it is drawn by (rust-plan/20, part 41, "No teeth"): over fewer its line goes from point to point as a saw's, a quarter of its height at one and
+// a half, a twelfth at this. How far apart those stand, m: the finest land's, told as none (0), stand so far all the same.
+const WALL_POINTS_: f32 = 3.5;
+fn apart_(px: f32) -> f32 {
+  return max(px, world_.spacing_ / 65536.0);
+}
+
 fn latticeD_(i: i32, m: mat3x3f, q: vec3f, n: i32, slot: i32) -> vec4f {
   let p: vec3f = lattices.within[i].xyz + m * q;
   let cell: vec3f = floor(p);

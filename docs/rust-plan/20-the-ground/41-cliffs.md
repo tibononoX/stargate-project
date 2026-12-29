@@ -61,10 +61,28 @@ What the first five lacked, by my own look at them; the owner said only "Improve
 ## Rules
 
 - **A cliff has a cause**: a hard layer on a steep slope (today's `cliff_`), **a river cut down through one (a canyon, a gap)**, a river's outer bend, a shore, a glacier's trough, a crater's or a volcano's rim. None without.
+- **No teeth, anywhere** (the owner, 2026-12-29, on a crop of the basalt cliff from the air: "This kind of spikyness i've seen it on many places, glaciers etcmostly places with "cliffs", it needs to be avoided, happens near the ground too"):
+  what follows holds for every wall of the land, ice's and lava's too: [no teeth](#no-teeth).
 - Straight cracks and level beds, never waves; blocks of very unequal size; the beds of one hill go on from one cliff to the next.
 - Near is as far: from space a line of its stone's colour, from some km its bands and its shade, near its blocks. Nothing appears at a line on the way down.
 - One walks along its top and its foot, and falls off it, as it is drawn.
 - **Its cost**: the ice's wall took 16.9 ms a frame at 2560 by 1440, against 12.1 without (2026-12-25): at the very limit of 60 a second. Rock's cliffs stand on many worlds, so they must cost less; timed before it is handed over.
+
+## No teeth
+
+**Asked for on 2026-12-29, in hand.** The teeth are in the land's shape, not in its paint alone. The land is drawn by points 2.4 m apart up to some 300 m from the eye, twice that at twice as far, and so on; a wall is a fast change between two heights.
+Drawn over too few points, its line can only go by whole points, and comes out as a saw. Measured outside the game, a straight wall at every angle over such triangles, its worst teeth and their mean as a share of its height:
+
+| Its width, in points | 1 | 1.6 | 2.5 | 3.5 | 4 | 6 |
+|---|---|---|---|---|---|---|
+| Teeth | 41 %, 27 | 25 %, 14 | 13 %, 6 | 8 %, 3 | 6 %, 2 | 3 %, 1 |
+
+Two causes, both against a rule from now on:
+
+1. **Too thin**: canyons' walls were 1.6 to 2.5 points wide, a glacier's end 1. A wall is at least 3.5 points wide, the finest land's too.
+2. **Bends finer than the points can follow**: its bays and turns (17 and 27 m) went on where the points stood 10 and 20 m apart, each point then in or out by chance: the lone cones. A bend is faded to its mean before its points stand a quarter of its length apart.
+
+A tool finds them on the game's own rules with no game open (`teeth`, outside the repository): the land's triangles against the rule between their corners, over places all round a world, near and far, and what made each.
 
 ## The steps
 
