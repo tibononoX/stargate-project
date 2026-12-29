@@ -17,6 +17,7 @@ use base::num::{F8, I8, M8, V4, Wide};
 use base::sums;
 
 pub use chords::{Chord, Cutter, NARROWEST};
+pub use lakes::Kind as LakeKind;
 pub use lists::{Lists, set_up};
 
 use crate::map::crew::Crew;
@@ -83,6 +84,8 @@ pub struct Planes {
     pub(crate) beds: beds::Beds,
     /// Whether it has lake districts at all.
     pub(crate) ponds: bool,
+    /// Whether tarns lie in its mountains.
+    pub(crate) tarns: bool,
     standing: Vec<Standing>,
     /// Its coarser tiles' heights, kept for the levels under them.
     pub levels: levels::Levels,
@@ -114,6 +117,7 @@ impl Planes {
             wander,
             grid,
             ponds: plan.shapes.lake_share.iter().any(|v| *v > 0.0),
+            tarns: plan.shapes.tarns.iter().any(|v| *v > 0.0),
             standing,
             levels: levels::Levels::new(),
             near: near::Near::new(),
