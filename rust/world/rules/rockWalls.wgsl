@@ -243,6 +243,10 @@ fn rubbleMet_(at: vec3f, way: vec3f, out_: vec3f, much: f32, px: f32) -> Broke_ 
   }
   return Broke_(way * t, normalize(mix(out_, n + 0.12 * out_, seen)), t * into, 1.0, false);
 }
+// How much of what is rock by its steepness alone is shown to a pixel so wide, m: its blocks (made/pass_pack.wgsl `rockMet_`) go as it does.
+fn steepShown_(px: f32) -> f32 {
+  return 1.0 - smoothstep(0.12, 0.5, px);
+}
 // How much of the pixel is a wall of rock, by how steep the face is that is drawn, not its land's big forms, by which its covers are told: a wall narrower than those was painted as
 // the meadow over it. Ragged, and from the slope at its foot on: by the steepness of each triangle alone it ended in a row of teeth.
 fn rockWall_(p: vec2f, px: f32) -> f32 {
@@ -250,9 +254,9 @@ fn rockWall_(p: vec2f, px: f32) -> f32 {
     return 0.0;
   }
   let ragged: f32 = 0.55 * (mix(same(p / 5.5, 7416), 0.5, lost(px, 5.5)) - 0.5) + 0.3 * (mix(same(p / 1.3, 7417), 0.5, lost(px, 1.3)) - 0.5);
-  // (From some 300 m on, where nothing tells it for a canyon's wall, it comes softly: a low bank's steepest triangles, one in and the next out, made a comb of dark teeth from the air.)
-  let soft: f32 = 0.3 * smoothstep(0.1, 0.4, px) * (1.0 - smoothstep(0.5, 1.0, pieceForm_.x + pieceForm_.y));
-  return smoothstep(1.12 - soft, 1.34 + soft, iceFalls_ + ragged * (1.0 - smoothstep(1.4, 2.1, iceFalls_)));
+  // (Only what stands steeper than some 57 degrees, a canyon's walls being told by its points; and lost by some 300 m: a low bank of sand had dark smudges on it, and its steepest
+  // triangles, one in and the next out, made a comb of dark teeth from the air, 2026-12-29.)
+  return steepShown_(px) * smoothstep(1.48, 1.68, iceFalls_ + ragged * (1.0 - smoothstep(1.8, 2.4, iceFalls_)));
 }
 // Its stone's own colour, freshly broken (rules' `rock_colors`), and how much of it a wall shows: its land's, by which all other rock is told, is worn, and dusted by its ground, so
 // that a desert's basalt was as pale as granite. (Granite's is its land's.)

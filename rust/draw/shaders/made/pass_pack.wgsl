@@ -101,7 +101,7 @@ fn rockMet_(n: ptr<function, vec3f>, rel: vec3f, step_: f32, wide: ptr<function,
   // (None by its steepness alone where the ground is told a badland's clay or a bog's peat, forms.wgsl `sidesTold_`: no rock shows through either, and a snowy ravine's sides were cut into
   // blocks all the same, as pale flat panels of the snow, the owner, 2026-12-29.)
   let soft: f32 = smoothstep(0.1, 0.3, pieceForm_.x + pieceForm_.y - 1.0) * (1.0 - smoothstep(0.05, 0.12, abs(pieceForm_.x - pieceForm_.y)));
-  let steep: f32 = max(max(fell, 0.7 * told.x), (1.0 - soft) * smoothstep(1.3, 2.1, length((*n).xz) / max((*n).y, 0.05)));
+  let steep: f32 = max(max(fell, 0.7 * told.x), (1.0 - soft) * steepShown_(0.7 * far * step_) * smoothstep(1.5, 2.2, length((*n).xz) / max((*n).y, 0.05)));
   let seen: f32 = 0.7 * far * step_ / max(-dot(*n, way), 0.3);
   // (Seen from straight above, for the ground's kept paint, none: iceMet_.)
   if (steep <= 0.0 || seen > 9.0 || (dr.u_see[0].w == 0.0 && dr.u_see[1].w == 0.0 && dr.u_see[2].w == 0.0)) {
