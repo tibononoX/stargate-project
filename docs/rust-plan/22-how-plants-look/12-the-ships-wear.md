@@ -76,7 +76,7 @@ Four, each 0 to 1, each slower the more there is (`world/src/moment/ship_aged.rs
 | | How it looks | What makes it |
 |---|---|---|
 | Faded | paler and greyer where the day falls on it | 80 hours of flight, or 60 days standing |
-| Rubbed | bare metal along its plates' edges, chips by them | 40 hours of flight, 10 with sand on it, 4 in a dust storm; 30 days standing in sand |
+| Rubbed | bare metal along stretches of its plates' edges, chips by them | 40 hours of flight, 10 with sand on it, 4 in a dust storm; 30 days standing in sand |
 | Stained | brown in the seams, down from them, at its foot | 30 days green, 10 days of hard rain |
 | Scratched | thin straight scratches low down and on its nose; hairlines and pits on its glass | what it strikes at over 3 m/s, a third of what is left at the most each time |
 
@@ -88,4 +88,4 @@ Each ship begins with a few of its own. No scorch from heat: a jumper does not g
 |---|---|---|---|
 | SW1 | The marks on both ships, by their place; each ship its own, kept; laid and gone in time; a pick in the Model Viewer, an order for a driven copy (`worn 20`: twenty minutes on) | looked at in sand, ice, a wood and a jungle; one flown from sand to ice seen beside that world's own; timed | Done 2026-12-29 |
 | SW1b | A better look with no patterns, up to 12 hours, a little on the glass (the owner, 2026-12-29) | both ships looked at in the Model Viewer by each kind of place, and from the seats | Done and timed 2026-12-29 |
-| SW2 | Marks that never quite go: paint faded and rubbed, scratches, by the hours it was flown and the places it stood in | looked at new, worn and very worn; kept from one run to the next; timed | Begun 2026-12-29 |
+| SW2 | Marks that never quite go: paint faded and rubbed, scratches, by the hours it was flown and the places it stood in | looked at new, worn and very worn; kept from one run to the next; timed | Done 2026-12-29, the glass made anew with it; to be timed |
