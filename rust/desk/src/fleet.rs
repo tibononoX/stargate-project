@@ -54,7 +54,7 @@ impl Left {
     }
 }
 /// What is known of one: the world it was left on and how, none while it is on the world one is on; where it last stood on the ground; what its player has set of its lights and its power;
-/// what it bears of the places it stood in.
+/// what it bears of the places it stood in, and the marks it keeps for good.
 struct Known {
     id: ShipId,
     away: Option<(Which, Left)>,
@@ -251,7 +251,7 @@ fn read_worn(line: &str) -> Option<(ShipId, Bears)> {
     let mut parts = line.strip_prefix(WORN)?.split(' ');
     let id = ShipId::named(parts.next()?)?;
     let v: Vec<f64> = parts.map(|p| p.parse().ok()).collect::<Option<_>>()?;
-    Some((id, Bears::read(v.try_into().ok()?)?))
+    Some((id, Bears::read(id, &v)?))
 }
 /// A line that cannot be read is left out; a file of another making, all of it.
 fn read(text: &str) -> (Vec<(Which, Left)>, Vec<(ShipId, Set)>) {
@@ -312,7 +312,7 @@ mod tests {
         let set = Set { power: Held::On, dims: false, levels: [1.0, 0.5, 0.0, 1.0, 1.0, 0.3] };
         fleet.sets(b, set);
         // (What the one moved bears goes with it, wherever it is.)
-        let bears = Bears { lain: world::moment::ship_worn::shown(1, 0.5), seen: 60_000.0 * 29_700_000.0 };
+        let bears = Bears { lain: world::moment::ship_worn::shown(1, 0.5), aged: world::moment::ship_aged::AGES[1].1, seen: 60_000.0 * 29_700_000.0 };
         fleet.wears(a, bears);
         fleet.wears(b, bears);
         fleet.writes();
