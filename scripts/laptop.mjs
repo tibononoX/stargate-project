@@ -3,7 +3,7 @@
 // reached is told in `laptop.json` beside the turns, never in the repository: `{ config, host, address, folder }`, ssh's own settings and the laptop's folder. No such file, or `laptop-off.json` there: no such place.
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -82,6 +82,20 @@ export async function asks(l, every = 10_000, ask = answers) {
     }
     return yes;
   };
+}
+
+/** Whether the job `me` only runs tests, of crates that may be tested there, but by a script of its own round them (its words, `text`): it could go there, asked for plainly. (Of a day's jobs,
+ *  2026-12-29, 59 could go there, and 224 more, sixteen hours of them, but for that.) */
+export const hidden = (me, text, tests) => {
+  const crates = tests?.calls ? tests.words.filter((w) => !w.startsWith('--')).map((w) => w.split(':')[0]) : [...text.matchAll(/\s-p\s+([\w-]+)/g)].map((m) => m[1]);
+  return !me.far && !me.timing && me.lasts > 5 * 60_000 && Boolean(me.plan?.includes('test')) && me.plan.every((k) => k === 'build' || k === 'test') && crates.length > 0 && crates.every((c) => CRATES.includes(c));
+};
+export const HIDDEN = '[turn] it only runs tests: asked for as one plain call of scripts/rustTests.mjs, with no script of yours round it, such a job may be done on the laptop, beside those here (docs/workflow/16-the-laptop.md)';
+
+/** Written down as one that the laptop gave back, for the owner's overview (2026-12-29: "make sure the desktop knows the history of the laptop's jobs"): it is no turn that ended, and no guess goes by it. */
+export function gaveBack(dir, me, why) {
+  const { who, purpose, kind, root, asked, started } = me;
+  appendFileSync(path.join(dir, 'laptop-back.jsonl'), `${JSON.stringify({ who, purpose, kind, root, asked, started, ended: Date.now(), away: true, why })}\n`);
 }
 
 const lost = (dir, id) => path.join(dir, `${id}.lost`);
