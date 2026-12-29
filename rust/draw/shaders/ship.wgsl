@@ -10,8 +10,8 @@ fn shade_u_sunDeep(q: vec3f) -> f32 { return textureSampleCompareLevel(u_sunDeep
 fn whiteOf_(c: vec3f, from_: f32, to: f32) -> f32 { return smoothstep(from_, to, min(c.x, min(c.y, c.z)) / max(max(c.x, max(c.y, c.z)), 1e-6)); }
 fn dimmed_(c: vec3f) -> vec3f { return c * (1.0 - whiteOf_(c, 0.42, 0.60) * shp.u_groups[1].w); }
 // The same of a face or a strip that glows itself, looked right into: many times as bright as what it lights. What is white of it as good as out; what is coloured down with it to a third, or the eye,
-// opened by the dark round it, has a red strip pink. (White, some thousand times down, and a cream too, as the jumper's console is: at a three hundredth it still glared, to an eye fifty times as open as by day.)
-fn glowsLow_(c: vec3f) -> vec3f { return c * pow(1.0 - whiteOf_(c, 0.30, 0.46) * shp.u_groups[1].w, 2.5) * (1.0 - 0.7 * shp.u_groups[1].w); }
+// opened by the dark round it, has a red strip pink. (White, some ten thousand times down, and a cream too, as the jumper's console is: at a three hundredth it still glared, to an eye fifty times as open as by day.)
+fn glowsLow_(c: vec3f) -> vec3f { return c * pow(1.0 - whiteOf_(c, 0.30, 0.46) * shp.u_groups[1].w, 3.6) * (1.0 - 0.7 * shp.u_groups[1].w); }
 struct ShipCorner {
   @location(0) a_at: vec3f,
   @location(1) a_normal: vec3f,
