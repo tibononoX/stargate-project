@@ -33,4 +33,4 @@ Part of [16. Flying better](../16-flying-better.md). **Asked by the owner on 202
 
 Not in it: trees, which a ship does not lie on; stones; the wind of its engines on the grass.
 
-**A ship parked by its gate stands on the ground** (the owner, 2026-12-29: "the jumper spawns a bit too high and not on ground by default"): it was put level on the highest ground under its hull, and hung over the rest. Let down there on its feet instead, as one that has landed, whatever ship (`sim/src/craft.rs` `Body::by_gate`): written that day, to be looked at.
+**A ship parked by its gate stands on the ground** (the owner, 2026-12-29: "the jumper spawns a bit too high and not on ground by default"): it was put level on the highest ground under its hull, and hung over the rest. Let down there on its feet instead, as one that has landed, whatever ship (`sim/src/craft.rs` `Body::by_gate`): **built and looked at**, both ships, on worlds 3000 and 27, 2026-12-29.
