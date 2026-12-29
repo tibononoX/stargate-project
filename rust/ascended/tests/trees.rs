@@ -82,7 +82,11 @@ fn a_viewer_s_view_turns_round_its_spot() {
     v.moved(200.0, 0.0);
     v.clicked(true, false);
     assert!(!v.catches(), "let go, freed");
-    frames(&mut v, 60);
+    // (It eases there by the clock, however fast its frames come: some seconds at most.)
+    let from = std::time::Instant::now();
+    while (v.flown.at.yaw - (aim.round - 1.0)).abs() >= 0.05 && from.elapsed().as_secs() < 5 {
+        frames(&mut v, 10);
+    }
     assert!((v.flown.at.yaw - (aim.round - 1.0)).abs() < 0.05, "turned round: {}", v.flown.at.yaw);
     // (The right button held slides its spot over the ground, the ground following the mouse; where it was framed stays.)
     let was = v.orbit.as_ref().unwrap().asked.at;

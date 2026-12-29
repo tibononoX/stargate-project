@@ -2,7 +2,8 @@
 
 **Asked**, the owner, 2026-12-27, to Game - Spaceships: "Have @[Tool - Ascended Editor] make us a Spaceship editor in the AE". Then, 2026-12-28, to this
 plan's session: "Include a sound editor in the spaceship editor, to edit the sound of each ships too (with simple enough controls)".
-**Agreed** (the owner, 2026-12-29, shown the mockup, [12-spaceship-editor/mockup.html](12-spaceship-editor/mockup.html): "Build it"). SE1 begun the same day.
+**Agreed** (the owner, 2026-12-29, shown the mockup, [12-spaceship-editor/mockup.html](12-spaceship-editor/mockup.html): "Build it"). SE1 begun the same day: its tab, its view and its pages to look at
+(Specs, Flight, Seats and eye, From outside) are built and tried on both ships; its Sound page is written and waits for Game - Sound's side of it.
 
 It stands on the owner's word of the same evening: "Make the spaceships coding modular, we'll add more ships in the future so make it with scaling in mind". Each
 ship is one file, its `Spec` (`rust/sim/src/craft/<ship>.rs`; how one is added: [a ship](../../rust/docs/recipes/a-ship.md)), and its sounds one block
