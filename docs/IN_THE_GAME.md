@@ -86,7 +86,7 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 
 ## 8. The editor and its tools
 
-- **Edit a world while standing in it**: the Ascended Editor: the game's world open beside every number it is made of; its Spaceship editor sets how each ship flies, looks from outside and sounds, tried at once in flight
+- **Edit a world while standing in it**: the Ascended Editor: the game's world open beside every number it is made of; its Spaceship editor sets how each ship flies and is seen from outside, tried at once in flight, and plays its sounds
 - **See how a planet is made (Planet Viewer)**: step by step, flat or as a globe
 - **Look at each model (Model Viewer)**: the gate, the DHD, the jumper, the man and the woman, rocks and plants, one at a time
 - **Compare grounds (Texture Viewer)**: each kind alone in a good light, beside propositions
