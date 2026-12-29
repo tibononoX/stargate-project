@@ -82,12 +82,12 @@ impl Seen {
 }
 
 /// How much more of a glare the first of a sun has (`glares_by`), a share of a high one's; half of it by that much light.
-const FIRST_GLARE: [f64; 2] = [0.05, 0.002];
+const FIRST_GLARE: [f64; 2] = [0.04, 0.002];
 /// What the air leaves of a sun's light, as an eye dazzled by it has it: past the edge ozone takes most of its red once, for a second or two, and it is bright enough by then
 /// to be seen near white, a little blue, never cyan. A low sun, red or orange, as it is.
 fn dazzles([r, g, b]: V3) -> V3 {
     let bright = lum([r, g, b]);
-    [r.max(0.95 * bright * smooth(0.02, 0.2, bright)), g, b]
+    [r.max(0.95 * bright * smooth(0.01, 0.06, bright)), g, b]
 }
 /// The same for its glare. `GLARE` is a high sun's, some hundred times under what an eye's own is, or nothing would be seen by day; the first of a sun after a night, a
 /// thousandth of that, had none by it: a white disc stood on the rim with no glow round it, and the red and the orange were never seen. So the faint has more of its own,
