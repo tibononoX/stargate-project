@@ -141,7 +141,7 @@ impl Flown {
             if !moves {
                 // (Set down into its seat, one goes on with it as it flies.)
                 self.at = self.walking.carried(&self.at, (&self.over.under.chart, self.over.radius())).unwrap_or(self.at);
-                return;
+                return self.sits_down(a.head);
             }
             return self.timed(&"play: on foot", |f| f.afoot(a));
         }

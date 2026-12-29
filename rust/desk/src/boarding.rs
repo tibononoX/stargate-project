@@ -16,14 +16,15 @@ use sim::seated::{Seat, Stood};
 use sim::ship::{Body, V3, Way, matrix_of};
 use sim::used::{Entry, Event, Met, Outlined};
 
-/// Sitting down: so far set into it (0 to 1), how he stood, where, which place; his eyes in its own frame once he is set down (today's
-/// `sitting.eye`): the view from the seat is from them.
+/// Sitting down: so far set into it (0 to 1), how he stood, where, which place; his eyes in its own frame as he will be set down: the view from the seat is from them; and where they
+/// are as he stands and then, where he is reckoned: the view goes down with him.
 pub struct Sitting {
     pub t: f64,
     pub from: Stood,
     pub seat: Seat,
     pub place: usize,
     pub eye: Option<[f64; 3]>,
+    pub heads: Option<[V3; 2]>,
 }
 /// Who is by it or in it: where one's feet are on the chart (none: no number), whether one sits where it is flown from; what its player has set of it.
 pub struct Who {

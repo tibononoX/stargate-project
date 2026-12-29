@@ -167,16 +167,15 @@ impl Stood {
         Stood { at, hold: w.hold, feet: [w.feet[0].at, w.feet[1].at] }
     }
 }
+/// How much of the way into it he is, so far set down: his body, and the view with it.
+pub fn eased(t: f64) -> f64 {
+    let t = t.clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
 /// Him seated, so far set down into it (`t`: 0 as he stood, 1 in it): his place, his hold and his feet each the share of the way, eased; every
 /// bone from that and his skin with it, refilled. What else of him is as it was. Where he is (`foot::Mover`) is the seat's `at` meanwhile.
 pub fn seated(mut w: Walker, model: &Model, from: &Stood, seat: &Seat, t: f64) -> Walker {
-    let k = if t <= 0.0 {
-        0.0
-    } else if t >= 1.0 {
-        1.0
-    } else {
-        t * t * (3.0 - 2.0 * t)
-    };
+    let k = eased(t);
     let mix = |a: f64, b: f64| a + (b - a) * k;
     let turn_to = |a: f64, b: f64| a + atan2(sin(b - a), cos(b - a)) * k;
     let size = model.size;
