@@ -1,5 +1,5 @@
 //! The light on the land where an eye is: what comes one way, and what the whole sky sends down. As light off a white ground, as open as the eye is.
-use base::sums::{asin, cos, length, smooth, tan};
+use base::sums::{asin, cos, length, pow, smooth, tan};
 use rules::light::air::{mist_at_eye, mist_veil, sun_on_land};
 use rules::light::atmosphere::DUST_ALBEDO;
 pub use rules::light::sky_light::SkyLight;
@@ -57,7 +57,24 @@ fn plus(a: V3, b: V3, k: f64) -> V3 {
     each(|i| a[i] + b[i] * k)
 }
 
+/// Clouds over a low sun: how much of its light so high up their undersides send down where they cover the whole sky, till which height of it (its sine), and how much deeper
+/// its colour is on them than it comes to them. The last two as `pass/clouds.wgsl` draws them.
+const UNDER: f64 = 0.3;
+const LOW_SUN: f64 = 0.3;
+const DEEPER: f64 = 0.8;
+
 impl Sky {
+    /// What the clouds overhead, lit from beneath, give the land: its evening's and its morning's colour.
+    pub(super) fn under_clouds(&self, h: &Hour) -> V3 {
+        let (Some([_, over]), sine) = (self.clouds, h.sun.at[1]) else { return [0.0; 3] };
+        let much = UNDER * over * h.over_land() * (1.0 - smooth(0.0, LOW_SUN, sine));
+        if much <= 0.0 || sine < -0.1 {
+            return [0.0; 3];
+        }
+        let comes = times(h.star, sun_on_land(self.air_now(), super::SHEET / self.radius, sine, self.dry));
+        let most = comes.iter().fold(1e-12, |a: f64, b| a.max(*b));
+        comes.map(|c| much * c * pow(c / most, DEEPER))
+    }
     /// Where the sky has a body that gives light: right, up, ahead.
     pub(super) fn seen_at(&self, h: &Hour, k: usize) -> V3 {
         let b = &h.lights[k];
@@ -120,7 +137,7 @@ impl Sky {
                 }
             }
         }
-        ambient = plus(ambient, self.night, k * h.clear);
+        ambient = plus(plus(ambient, self.night, k * h.clear), h.under, k);
         let from = if from[1] > 0.0 { [from[0], from[1], -from[2]] } else { [0.0, 1.0, 0.0] };
         let n = length(from);
         let from = from.map(|c| c / n);

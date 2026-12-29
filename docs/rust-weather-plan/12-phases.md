@@ -51,6 +51,7 @@ wind over a few short straight steps, as the high ones' streaks are now, never b
 **Clouds from the ground, a stand-in, before weather 5** (the owner, 2026-12-29: "Is there a way you could display the clouds from the ground already? Can be a placeholder flat version of the ones you have from space right now, set high up, just to
 have some shadow and cloud coverage over the land initially"). It comes before the rest of slice 3. The same clouds, the same pass: one flat sheet some 6 km up, seen from under it and from over it, its shade laid on all that stands under it, the
 sun's glare dimmed as much as it is covered. Begun that day. **Not in it, left to weather 5**: any thickness, a cloud one flies through, clouds mirrored in water, the land's light turned grey under a deck, the eye opening for it.
+**Sunsets and sunrises more vibrant** (the owner, the same day, of a picture of one: "I'd enjoy having more vibrant clouds during sunset and sunrise, to really give that orange vibe on the ground and sky you know?"): the clouds' undersides a deeper colour of their low sun's, and the land under them lit by it. Begun that day, handed over with the stand-in.
 
 Till weather 1b the shares by layer come from the map's rain, warmth, dryness, seas and coasts by a rule of the weather's own (`world/src/weather/shares.rs`): 1b makes them in the map, in its place.
 

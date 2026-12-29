@@ -6,6 +6,7 @@ use base::jobs::{Asked, Need, Pool, State};
 use draw::clouds::{Block, shapes};
 use draw::scene::Scene;
 use world::moment::{At, Over};
+use world::sky::SHEET;
 use world::weather::Hours;
 use world::weather::systems::Made;
 use world::worlds::Placed;
@@ -13,9 +14,8 @@ use world::worlds::Placed;
 use crate::card::Card;
 use crate::clouded_before::Before;
 
-/// How high the flat sheet they are drawn on stands, m over the sea on an Earth, seen from the first height down: over most mountains; from the second up it lies where
+/// The flat sheet they are drawn on stands at `SHEET` on an Earth, seen from the first height down: over most mountains; from the second up it lies where
 /// low and middle clouds do. It is a stand-in (weather 5): within so far of it, m, none of it is seen, whole from the second.
-const SHEET: f64 = 6000.0;
 const SINKS: [f64; 2] = [18_000.0, 45_000.0];
 const THROUGH: [f64; 2] = [150.0, 1200.0];
 /// How long they take to come, s, once their map is there.
@@ -165,15 +165,16 @@ impl Clouded {
         let whole = scene.clouds_told(queue, encoder, (weather, p), (hours, p.globe.to_map(at.up)), &block);
         self.came = if whole { (self.came + s / COMES).min(1.0) } else { 0.0 };
     }
-    /// How much of the sun they hide from the eye this frame (`Before`), `s` seconds on: none told while they are not drawn.
-    pub(crate) fn before(&mut self, pool: &Pool, over: &Over, at: &At, s: f64) -> Option<f64> {
+    /// How much of the sun they hide from the eye this frame and of the sky overhead (`Before`), `s` seconds on: none told while they are not drawn.
+    pub(crate) fn before(&mut self, pool: &Pool, over: &Over, at: &At, s: f64) -> Option<[f64; 2]> {
         let Some(of) = self.weather.as_ref().filter(|_| self.on && self.came > 0.0) else {
             self.sun = Before::default();
             return None;
         };
         let (light, rise) = (&over.light.hour, (SHEET - at.y).max(0.0) / over.radius());
         let hidden = self.sun.beat(pool, of, (Hours::of(light.time).told(), at.up, light.heavens.sun, rise), s);
-        Some(self.came * hidden * (1.0 - base::sums::smooth(SHEET - THROUGH[1], SHEET, at.y)))
+        let shown = self.came * (1.0 - base::sums::smooth(SHEET - THROUGH[1], SHEET, at.y));
+        Some(hidden.map(|h| shown * h))
     }
     /// Switched and given the shapes as another has them: those of a world beside, as its own.
     pub(crate) fn as_of(&mut self, own: &(bool, Option<Arc<Vec<u8>>>)) {
