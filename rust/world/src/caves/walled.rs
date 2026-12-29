@@ -27,6 +27,8 @@ const PAST: f64 = 0.08;
 /// The rock along the lid's edge, from so far over the land to so far: by its floor, by its roof. A corner is on that edge to so much, m.
 const RIMS: [[f64; 2]; 2] = [[-PAST, PAST], [-PAST, 0.0]];
 const ON: f64 = 1e-7;
+/// How much of the sky that by its floor sees at least: it stands on the land.
+const IN_THE_OPEN: f64 = 0.9;
 /// So many shapes of blocks; one is that much wider than its floor hides of it.
 const SHAPES: usize = 4;
 const SUNK: f64 = 0.1;
@@ -258,7 +260,7 @@ fn lid(mesh: &Mesh, (sky, over): (&[f32], &[f32]), rocks: &mut (Vec<(Corner, f32
                 for (by, [low, high]) in RIMS.into_iter().enumerate() {
                     if a.1[by].abs() < ON && b.1[by].abs() < ON {
                         let first = rocks.0.len() as u32;
-                        let at = |(p, told): &Told, up: f64| (Corner { at: [p[0], p[1] + up, p[2]].map(|c| c as f32), out: [0.0, 1.0, 0.0] }, told[2 + by] as f32);
+                        let at = |(p, told): &Told, up: f64| (Corner { at: [p[0], p[1] + up, p[2]].map(|c| c as f32), out: [0.0, 1.0, 0.0] }, (if by == 0 { told[2].max(IN_THE_OPEN) } else { told[3] }) as f32);
                         rocks.0.extend([at(a, low), at(b, low), at(b, high), at(a, high)]);
                         rocks.1.extend([[first, first + 1, first + 2], [first, first + 2, first + 3]]);
                     }

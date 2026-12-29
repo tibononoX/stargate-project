@@ -42,7 +42,9 @@ fn main_() {
   var beside_: vec3f = vec3f(0.0);
   if (!aboard_) {
     // (In a cave, no more of the sky's light and of the sun's than comes in to him.)
-    l = Falls_(l.to, l.direct * (1.0 - prs.u_from.y), l.ambient * (1.0 - prs.u_from.x), l.ground * (1.0 - prs.u_from.x));
+    // (As its walls are, by its floor in the sun as well: `cave.wgsl`.)
+    let sees_: f32 = pow(1.0 - prs.u_from.x, 0.85);
+    l = Falls_(l.to, l.direct * (1.0 - prs.u_from.y), (l.ambient + l.direct * (0.13 * max(l.to.y, 0.0) * prs.u_from.x)) * sees_, l.ground * sees_);
     beside_ = besideFalls_(v_at, n);
   }
   c = person_person(l, n, -way, open_);

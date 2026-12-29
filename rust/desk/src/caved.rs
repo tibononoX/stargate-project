@@ -24,6 +24,8 @@ const REACH: [f64; 2] = [2000.0, 4000.0];
 const DRAWN: f64 = 1500.0;
 /// So many squares known at the most.
 const KNOWN: usize = 128;
+/// The eye opens to a cave's dark so much of the way (in its log): it stays a dark place, and a lamp is worth having.
+const OPENS: f64 = 0.75;
 /// So many degrees warmer than elsewhere the last of its snow goes.
 const LASTS: f64 = 2.5;
 /// Whoever is so near its floor or its roof, m, is in it.
@@ -228,10 +230,11 @@ impl Flown {
     /// The cave the eye is in, as it is metered: the darker it is there, the more of what it sees is that.
     pub(crate) fn cave_seen(&self) -> Option<world::moment::Room> {
         let [day, _] = self.cave_lit(self.eye_there())?;
-        Some(world::moment::Room { share: 1.0 - day, opens: 1.0 - day, lux: 0.0, day, lighting: false })
+        Some(world::moment::Room { share: 1.0 - day, opens: OPENS * (1.0 - day), lux: 0.0, day, lighting: false })
     }
     /// The caves near: found, given to the card, and told to it as they lie now.
     pub(crate) fn caves_beat(&mut self, (card, scene, pool): (&Card, &mut Scene, &Pool), place: &Arc<Placed>) -> Result<(), String> {
+        let eye = self.cave_lit(self.eye_there()).map_or(1.0, |l| l[0] as f32);
         let mut caved = std::mem::take(&mut self.caved);
         caved.beat((card, scene, pool), place, self.at.up);
         let near = caved.near();
@@ -255,7 +258,7 @@ impl Flown {
                 at: four(at, snow_in(&c.here, year).max(c.ice)),
                 rock: [LAVA[0], LAVA[1], LAVA[2], layers[0].or(layers[1]).unwrap_or(-1.0)],
                 dust: [1.21 * LAVA[0], 1.14 * LAVA[1], 1.06 * LAVA[2], DUST],
-                how: [layers[1].or(layers[0]).unwrap_or(-1.0), GLAZE, c.site.cell.i as f32 * 0.618_034 % 1.0, 0.0],
+                how: [layers[1].or(layers[0]).unwrap_or(-1.0), GLAZE, c.site.cell.i as f32 * 0.618_034 % 1.0, eye],
                 mouth: four(c.opening.at, 0.0),
                 wide: four(c.opening.axes[0], 0.0),
                 tall: four(c.opening.axes[1], 0.0),

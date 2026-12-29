@@ -101,5 +101,6 @@ fn pixels(in: CaveSeen) -> @location(0) vec4f {
   let fallen_: vec3f = lampsFall_(rel, face, 0.0, vec3f(0.0));
   let low: f32 = 1.0 - max(dot(-way, face), 0.0);
   lit += fallen_ * (has + (*c).how.y * (1.0 - settles) * (0.02 + 0.2 * low * low * low * low * low));
-  return vec4f(dithered(asSeen(lit * in.shine.xyz + in.air.xyz)), 1.0);
+  // (The air before it is lit by as much of the day as comes in to it, or to the eye.)
+  return vec4f(dithered(asSeen(lit * in.shine.xyz + in.air.xyz * max((*c).how.w, min(in.told.x, 1.0)))), 1.0);
 }
