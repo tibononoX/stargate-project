@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: fires, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, relief, rockWalls, shed, stains, world
+//! uses: fires, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/met, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, relief, rockWalls, shed, stains, world
 
 var<private> v_at: vec3f;
 
@@ -239,24 +239,30 @@ fn main_() {
     var gWa: f32 = -1.0;
     var gWb: f32 = -1.0;
     var gWc: f32 = 0.0;
+    var gKc: i32 = 0;
     for (var k: i32 = 0; k < KINDS_; k++) {
       // (Snow, and past the eleventh the three ices: ground/ice_tones.wgsl.)
       let w: f32 = select(select(select(select(select(select(select(select(select(select(select(gBareE * gMud, gBareE * gCrust, k == 9), gBareE * gGrav, k == 8), gBareE * gHum * (1.0 - gMud), k == 7), gGround * gBare * gSand, k == 6), 0.0, k == 5), gRock * (1.0 - gSteep), k == 4), gRock * gSteep, k == 3), gGround * gLitter, k == 2), gBareE * gEarth * (1.0 - gMud), k == 1), gGround * gGrass, k == 0), iceShare_(k, gSnow), k == 5 || k > 10);
       if (w > gWa) {
+        gKc = select(gKc, gKb, gWb > gWc);
         gWc = max(gWc, gWb);
         gWb = gWa;
         gKb = gKa;
         gWa = w;
         gKa = k;
       } else if (w > gWb) {
+        gKc = select(gKc, gKb, gWb > gWc);
         gWc = max(gWc, gWb);
         gWb = w;
         gKb = k;
       } else {
+        gKc = select(gKc, k, w > gWc);
         gWc = max(gWc, w);
       }
     }
     // (Then which looks of theirs: ground/looks.wgsl.)
+    let gThree: vec3i = vec3i(gKa, gKb, gKc);
+    let gStrong: vec3f = max(vec3f(gWa, gWb, gWc), vec3f(0.0));
     let gPair: Pair_ = pairOf_(gKa, gKb, twoOf_(gWa, gWb, gWc), v_at.xz, px);
     let gA: i32 = gPair.a;
     let gB: i32 = gPair.b;
@@ -397,13 +403,15 @@ fn main_() {
     }
     let gLin: f32 = gWa / max(gWa + max(gWb, 0.0), 1e-5);
     var gBy: f32 = gLin;
-    if (gWb > 0.01 && gHa >= 0.0) {
-      let gOver: vec2f = overBy_(gA, gB, gHa, gHb, gLin, px);
+    if (gOne < 1.0) {
+      var gOver: vec2f = vec2f(1.0);
+      if (gWb > 0.01 && gHa >= 0.0) {
+        gOver = overBy_(gA, gB, gHa, gHb, gLin, px);
+      }
       gBy = mix(gOver.x, gLin, gOne);
-      c *= mix(gOver.y, 1.0, gOne);
-      let colA: vec3f = select(select(select(select(select(select(select(select(select(select(select(soilC_ * 0.62, soilC_ * 1.08, gKa == 9), mix(soilC_, stone_, stoneIn_()), gKa == 8), soilC_ * 0.58, gKa == 7), soilC_ * 1.05, gKa == 6), fr.u_snow, gKa == 5), mix(stone_, soilC_, 0.35), gKa == 4), stone_, gKa == 3), fr.u_floor, gKa == 2), soilC_, gKa == 1), meadow_, gKa == 0), iceMean_(gKa), gKa > 10);
-      let colB: vec3f = select(select(select(select(select(select(select(select(select(select(select(soilC_ * 0.62, soilC_ * 1.08, gKb == 9), mix(soilC_, stone_, stoneIn_()), gKb == 8), soilC_ * 0.58, gKb == 7), soilC_ * 1.05, gKb == 6), fr.u_snow, gKb == 5), mix(stone_, soilC_, 0.35), gKb == 4), stone_, gKb == 3), fr.u_floor, gKb == 2), soilC_, gKb == 1), meadow_, gKb == 0), iceMean_(gKb), gKb > 10);
-      c *= mix(colB, colA, gBy) / max(mix(colB, colA, gLin), vec3f(0.02));
+      if (gStrong.y > 0.01) {
+        c *= mix(gOver.y * metBy_(gKa, gKb, gOver.x, gThree, gStrong), vec3f(1.0), gOne);
+      }
     }
     // (Its bare ground's own colour: humus darker, gravel greyer, a crust paler, mud darker.)
     c *= mix(select(select(select(select(vec3f(1.0), vec3f(0.74, 0.72, 0.7), gKb == 10), mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), saltK_), gKb == 9), mix(vec3f(1.0), stone_ / max(soilC_, vec3f(0.02)), stoneIn_() * (1.0 - bared_)), gKb == 8), vec3f(0.76, 0.73, 0.7), gKb == 7), select(select(select(select(vec3f(1.0), vec3f(0.74, 0.72, 0.7), gKa == 10), mix(vec3f(1.1, 1.08, 1.04), vec3f(1.0), saltK_), gKa == 9), mix(vec3f(1.0), stone_ / max(soilC_, vec3f(0.02)), stoneIn_() * (1.0 - bared_)), gKa == 8), vec3f(0.76, 0.73, 0.7), gKa == 7), gBy);

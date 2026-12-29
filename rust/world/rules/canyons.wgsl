@@ -150,7 +150,9 @@ fn canyonWalls_(q: vec3f, d: vec3f, high: f32, climbs: f32, over: f32, px: f32) 
   let on_: f32 = (at - foot) / face;
   // (Both go out evenly over four of the land's points, and end where three quarters of them are left, rockWalls.wgsl `rockForm_`: a point past its lip.)
   let edge: f32 = 4.0 * apart * out_ / face;
-  let held: f32 = min(1.0, 1.6 * much);
+  // (And all of it wherever the wall stands steeper than some 40 degrees as the finest land has it, none under some 28: by how much of a canyon it is alone, a lower wall was told three
+  // quarters of it all along, the very line it ends at, and each point fell on one side or the other by chance: teeth again, and lone dark scraps past its end.)
+  let held: f32 = smoothstep(0.55, 1.1, much * tall * (lip - low_) * out_ / max(CANYON_FACE_, WALL_POINTS_ * apart_(0.0) * out_));
   let stone: f32 = held * clamp(0.95 + min(on_, 1.0 - on_) / edge, 0.0, 1.0);
   let heaped: f32 = held * smoothstep(0.8, 1.8, most) * clamp(0.7 + (most - 0.36 * max(run, 0.0)) / (1.44 * apart), 0.0, 1.0) * clamp(1.0 - on_, 0.0, 1.0);
   // (In fifteenths, as it is kept, made/pieces.wgsl `formKept_`: a heap never rounded down to a wall, nor the least of a wall up to a heap.)
