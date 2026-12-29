@@ -94,7 +94,8 @@ impl crate::flown::Flown {
             scene.ship_in_turn(k);
             scene.ship_has_him(s.who.is_some() && inside == s.who, s.who.is_some() && own == s.who);
         }
-        let mut done = Ok(());
+        scene.ship_in_turn(0);
+        let mut done = scene.ship_lights_him(&by.0.device);
         for k in 0..shipped.len() {
             scene.ship_in_turn(k);
             let (before, from) = shipped.split_at_mut(k);
@@ -175,6 +176,7 @@ impl crate::flown::Flown {
         let seen = self.sight.shows(parked.at, craft.spec().reach).then_some(&eye);
         // (It stood still on its chart there, and the near map's own grain speckled its rim, till another world's frame took it: 2026-12-25.)
         shipped.alone = space.is_some();
+        scene.ship_worn(self.ship_worn(p.id));
         shipped.beat((card, pool, self.whole), scene, (&parked, &look), sun, &lit, map.as_ref().map(|(k, see)| (*k, see)), seen)
     }
 }

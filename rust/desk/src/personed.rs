@@ -73,6 +73,8 @@ struct Tread {
     heading: f64,
     tilt: f64,
 }
+/// Of his parts, what his own eyes do not see: they are in the midst of it.
+const HEADS: [&str; 4] = ["head", "eyes", "hair", "cap"];
 /// A foot's print is no farther from his hips than this, m.
 const BY_HIM: f64 = 1.5;
 /// A boot is as flat as it was at its flattest within this, m.
@@ -106,6 +108,38 @@ impl Personed {
         let model = forms::person::made::dressed(&made.looks, &read_model(made.uniform)?)?;
         let motion = forms::person::pack::unpacked(made.motion).and_then(|m| motion_of(&m));
         Ok(Personed { who, model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()), held: None, skin: Vec::new(), stood: [None; 2], left: [None; 2] })
+    }
+    /// Which of its triangles' corners its own eyes see: all but its head's.
+    fn own_sees(&self) -> Vec<core::ops::Range<u32>> {
+        let seen = self.model.parts.iter().filter(|p| !HEADS.iter().any(|h| p.name.starts_with(h)));
+        seen.map(|p| p.from as u32..(p.from + p.count) as u32).fold(Vec::new(), |mut runs: Vec<core::ops::Range<u32>>, r| {
+            match runs.last_mut() {
+                Some(last) if last.end == r.start => last.end = r.end,
+                _ => runs.push(r),
+            }
+            runs
+        })
+    }
+    /// Where its collar opens at its throat, where it is reckoned: its head left out, one would look down into it.
+    #[cfg(test)]
+    pub(crate) fn own_throat(&self) -> [f64; 3] {
+        let p = &self.walker.as_ref().expect("it stands").pose;
+        let b = forms::person::skeleton::bone::NECK;
+        let ahead = forms::person::math::turn(p.turns[b], [0.0, 0.0, 0.05]);
+        [0, 1, 2].map(|k| p.at[b][k] + ahead[k])
+    }
+    /// Where each of its corners is now, where it is reckoned, and which of them its own eyes see.
+    #[cfg(test)]
+    pub(crate) fn own_corners(&self) -> (Vec<[f64; 3]>, Vec<usize>) {
+        let at = self.walker.as_ref().map(|w| forms::person::skin::corners_at(&self.model, &w.skin)).unwrap_or_default();
+        let of = |i: usize| match &self.model.triangles {
+            Triangles::Short(t) => usize::from(t[i]),
+            Triangles::Wide(t) => t[i] as usize,
+        };
+        let mut seen: Vec<usize> = self.own_sees().into_iter().flatten().map(|i| of(i as usize)).collect();
+        seen.sort_unstable();
+        seen.dedup();
+        (at, seen)
     }
     /// How high its eyes are over its feet as it stands, m.
     pub fn eyes(&self) -> f64 {
@@ -274,10 +308,10 @@ impl Personed {
         }
     }
     /// This frame: his bones' places told to the scene (none: he is not here); reckoned from the eye on the chart; `aboard`: he goes with a ship (told, the smoothing over
-    /// frames looks for him where that was), or is in the Tel'tak; `seen`: whether the view sees him.
-    pub fn beat(&mut self, card: &Card, scene: &mut Scene, eye: [f64; 3], (here, aboard): (bool, bool), seen: bool) -> Result<(), String> {
+    /// frames looks for him where that was) and stands in its light; `shows`: how the view shows him.
+    pub fn beat(&mut self, card: &Card, scene: &mut Scene, eye: [f64; 3], (here, aboard): (bool, Option<sim::craft::Craft>), shows: draw::person::Shows) -> Result<(), String> {
         let Some(w) = self.walker.as_ref().filter(|_| here) else {
-            scene.person_told(&card.queue, None, false);
+            scene.person_told(&card.queue, None, shows);
             return Ok(());
         };
         let whose = self.who as u8;
@@ -286,13 +320,19 @@ impl Personed {
                 Triangles::Short(t) => t.clone(),
                 Triangles::Wide(t) => t.iter().map(|i| *i as u16).collect(),
             };
-            scene.person_put(&card.device, whose, &self.model.corners, &triangles)?;
+            scene.person_put(&card.device, whose, &self.model.corners, (&triangles, self.own_sees()))?;
         }
         self.held.unwrap_or(Held::NONE).skin(&w.skin, eye, &mut self.skin);
         draw::person::put(&mut self.told, "u_bones", &self.skin);
         draw::person::put(&mut self.told, "u_from", &[0.0, 0.0]);
-        draw::person::put(&mut self.told, "u_there", &[if aboard { 2.0 } else { 1.0 }]);
-        scene.person_told(&card.queue, Some((&self.told, eye)), seen);
+        // (Whose light he stands in, as `pass_person` reads it: the world's, the jumper's cabin's, the Tel'tak's rooms'.)
+        let lit = match aboard {
+            None => 1.0,
+            Some(sim::craft::Craft::Jumper) => 2.0,
+            Some(sim::craft::Craft::Teltak) => 3.0,
+        };
+        draw::person::put(&mut self.told, "u_there", &[lit]);
+        scene.person_told(&card.queue, Some((&self.told, eye)), shows);
         Ok(())
     }
 }
