@@ -15,10 +15,10 @@ Made from the code by `tools docs`, never by hand.
 | `land_places` | `base`, `land_given` |  | 2 | 10 |
 | `land_rest` | `base`, `land_given` |  | 2 | 19 |
 | `make` |  |  | 13 | 2186 |
-| `overview` | `ui` |  | 103 | 22882 |
+| `overview` | `ui` |  | 103 | 22889 |
 | `packet` |  |  | 4 | 284 |
 | `rules` | `base` | `today` | 85 | 16822 |
-| `sim` | `base`, `rules`, `forms` |  | 137 | 23612 |
+| `sim` | `base`, `rules`, `forms` |  | 137 | 23618 |
 | `site` |  | `base`, `desk`, `sound` | 7 | 440 |
 | `sound` | `base`, `rules` |  | 116 | 24237 |
 | `today` | `base` |  | 2 | 294 |
