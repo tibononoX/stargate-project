@@ -106,8 +106,8 @@ impl<'a> Land<'a> {
         self.by_it <= 0.0
     }
     /// A square made already.
-    pub(super) fn keep(&mut self, key: TileKey, tile: &TileNumbers) {
-        self.kept.entry(key).or_insert_with(|| Arc::new(tile.clone()));
+    pub(super) fn keep(&mut self, key: TileKey, tile: &Arc<TileNumbers>) {
+        self.kept.entry(key).or_insert_with(|| tile.clone());
     }
     /// Which were asked for since `afresh`.
     pub(super) fn asked(&mut self) -> HashSet<TileKey> {
