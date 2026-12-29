@@ -5,9 +5,10 @@ import path from 'node:path';
 import { inflateSync } from 'node:zlib';
 import { png } from './today/compare.mjs';
 
-/** A colour further apart than so, of 255, is another; so small a share of a picture that is, is nothing (a pixel at an edge). */
-const OVER = 8;
-const ALIKE = 0.0005;
+/** A colour further apart than so, of 255, is another, than so, plainly another; so small a share of a picture that is, is nothing: specks along leaves (two copies of the same game,
+    2026-12-29: 0.3 % at the most, and 0.07 % plainly). */
+const OVER = [8, 16];
+const ALIKE = [0.005, 0.001];
 /** The sheet: each picture no wider than so, so far apart, on such a grey. */
 const [WIDE, GAP, GREY] = [800, 8, 24];
 
@@ -40,21 +41,23 @@ function nearest(a, b, c) {
   return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
 }
 
-/** What share of two pictures differs, and where the most of it is, in words; another size: all of it. */
+/** What share of two pictures differs, what share plainly, and where the most of it is, in words; another size: all of it. */
 export function apart(a, b) {
-  if (a.width !== b.width || a.height !== b.height) return { share: 1, where: `another size, ${a.width} x ${a.height} then ${b.width} x ${b.height}` };
+  if (a.width !== b.width || a.height !== b.height) return { share: 1, plain: 1, where: `another size, ${a.width} x ${a.height} then ${b.width} x ${b.height}` };
   const ninths = new Array(9).fill(0);
+  let plain = 0;
   for (let p = 0; p < a.width * a.height; p++) {
     let d = 0;
     for (let k = 0; k < 3; k++) d = Math.max(d, Math.abs(a.rgb[3 * p + k] - b.rgb[3 * p + k]));
-    if (d > OVER) ninths[3 * Math.floor((3 * Math.floor(p / a.width)) / a.height) + Math.floor((3 * (p % a.width)) / a.width)]++;
+    if (d > OVER[1]) plain++;
+    if (d > OVER[0]) ninths[3 * Math.floor((3 * Math.floor(p / a.width)) / a.height) + Math.floor((3 * (p % a.width)) / a.width)]++;
   }
   const all = ninths.reduce((s, n) => s + n, 0);
   const most = ninths.indexOf(Math.max(...ninths));
   const [row, column] = [['at the top', 'in the middle', 'at the bottom'][Math.floor(most / 3)], ['left', '', 'right'][most % 3]];
   // (Spread about evenly: all over it.)
   const where = ninths[most] < 0.2 * all ? 'all over it' : `most of it ${row}${column ? `, ${column}` : ''}`;
-  return { share: all / (a.width * a.height), where };
+  return { share: all / (a.width * a.height), plain: plain / (a.width * a.height), where };
 }
 
 /** No wider than so, each pixel the mean of those it takes the place of. */
@@ -102,8 +105,8 @@ export function compared(before, after, to) {
   const own = is.filter((f) => was.includes(f) && !/^wrong(-\d+)?\.png$/.test(f) && !(f.includes('/') && is.includes(`${path.posix.dirname(f)}.png`)));
   for (const f of own) {
     const pair = [read(before, f), read(after, f)];
-    const { share, where } = apart(...pair);
-    if (share < ALIKE) alike.push(f);
+    const { share, plain, where } = apart(...pair);
+    if (share < ALIKE[0] && plain < ALIKE[1]) alike.push(f);
     else {
       shown.push(pair);
       lines.push(`${shown.length}. ${f}: ${share < 0.01 ? (100 * share).toFixed(1) : Math.round(100 * share)} % differs, ${where}`);

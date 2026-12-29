@@ -1,7 +1,7 @@
 # The Ascended Editor, part 13: driving by orders, its shortcomings mended
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). What comes after [part 08](08-driving-by-goals.md), whose orders all stay. Written 2026-12-29 by Doc - Research and
-plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). DG5 and DG6 are built; DG7 next.**
+plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). DG5, DG6 and DG7 are built; of the rest none is begun.**
 Kept true from here on by Tool - Ascended Editor.
 
 ## What the owner asked (2026-12-29)
@@ -71,8 +71,8 @@ the air; standing, one's head is, by free view.
 ### DG6. One line, one picture (built, 2026-12-29)
 
 As written below, but for this: what is not said is not "as it was" but the plainest (1.7 m high, level, north; the weather clear; only the hour stays), or the same line would give another picture
-after another list. The wind too stands at one moment for a picture, but for a gate at work, and blows in a film. A thing by the gate is found from anywhere on its world. The same line
-twice, tried: a fiftieth of the picture differs, specks along leaves and blades. In the editor, a look at a place is the World view's; the other views' eye goes round their own spot.
+after another list. The wind too stands at one moment for a picture, but for a gate at work, and blows in a film. A thing by the gate is found from anywhere on its world. The edges' smoothing is
+begun anew as a picture is to be taken (`Smooth::begins`): the same line twice, tried, is the same picture to the last pixel. In the editor, a look at a place is the World view's; the other views' eye goes round their own spot.
 
 `look k1.png "20 76.806N 23.375E" 30 m north down 16 at 13 clear`: the place, how high, which way, the hour, the weather; gone to, settled, taken. What is not said stays as it was.
 
@@ -85,7 +85,10 @@ twice, tried: a fiftieth of the picture differs, specks along leaves and blades.
 
 **It ends when** four looks that take 24 lines today take four, with no `wait` among them, and the same list run twice gives the same pictures but for what moves by itself.
 
-### DG7. One command to build, try and compare
+### DG7. One command to build, try and compare (built, 2026-12-29)
+
+As written below. Tried on the same game twice: 0.1 to 0.3 % of a picture differs from one copy to the other, faint specks along leaves, so pairs no further apart than that are told as alike
+(`tools/paired.mjs`, `ALIKE`). `--keep=<name>` keeps one build, the last one kept let go of.
 
 `node tools/drive.mjs <folder> --build --do=<list>`, in a turn: built in one's own folder, the game copied aside (so that the next build may begin), opened, the list done, closed, the
 short answer. A build that fails gives its errors alone, and opens nothing.

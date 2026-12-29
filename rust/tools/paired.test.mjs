@@ -45,7 +45,9 @@ test('how much of a pair differs, and where the most of it is', () => {
   assert.equal(apart(was, drawn(land)).share, 0);
   assert.equal(apart(was, drawn((x, y) => land(x, y).map((v) => Math.min(255, v + 8)))).share, 0, 'less than one sees');
   const corner = apart(was, drawn((x, y) => (x >= 20 && y < 6 ? [255 - land(x, y)[0], 255, 255] : land(x, y))));
-  assert.ok(Math.abs(corner.share - 1 / 9) < 0.01 && corner.where === 'most of it at the top, right', JSON.stringify(corner));
+  assert.ok(Math.abs(corner.share - 1 / 9) < 0.01 && corner.plain === corner.share && corner.where === 'most of it at the top, right', JSON.stringify(corner));
+  const faint = apart(was, drawn((x, y) => land(x, y).map((v) => (v < 128 ? v + 12 : v - 12))));
+  assert.deepEqual([faint.share, faint.plain], [1, 0], 'seen, not plainly');
   assert.equal(apart(was, drawn(() => [255, 0, 255])).where, 'all over it');
   assert.match(apart(was, drawn(land, [10, 6])).where, /another size, 30 x 18 then 10 x 6/);
   assert.deepEqual([smaller(was, 10).width, smaller(was, 10).height], [10, 6]);
