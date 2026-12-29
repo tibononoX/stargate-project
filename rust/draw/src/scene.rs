@@ -497,12 +497,12 @@ fn moved<'a>(arena: &'a Arena, g: &Given, eye: &Eye, tall: f32, climbed: bool, f
 pub(crate) type Through = crate::through::Block;
 
 /// What a program may wait for, given after a scene is made: the gate's block, its DHD's, the keys' symbols (`gate.rs`, `dhd.rs`).
-const WAITED: [&str; 56] = [
+const WAITED: [&str; 57] = [
     // (A world's clouds, its weather's map: `Scene::clouds_put`.)
     "clouded_", "u_cloudShapes", "weatherHeld_", "u_weather", "u_weatherColumns", "u_weatherNear", "u_weatherNearColumns",
     "wrn",
     "gatesOf", "dh", "u_symbols", "hzn", "sht", "u_phaseMap", "u_disc_", "fom", "blr", "u_drawn", "pff", "lyd", "u_picture", "u_plumeDeep", "trp", "u_ways", "u_clouds", "u_wall", "u_was",
-    "u_halved", "u_glowFrom", "whitened", "prs", "shp", "u_sunDeep", "u_glyphs", OTHERS[0][0], OTHERS[0][1], OTHERS[1][0], OTHERS[1][1], OTHERS[2][0], OTHERS[2][1],
+    "u_halved", "u_glowFrom", "whitened", "prs", "shp", "u_sunDeep", "u_glyphs", "u_nooks", OTHERS[0][0], OTHERS[0][1], OTHERS[1][0], OTHERS[1][1], OTHERS[2][0], OTHERS[2][1],
     // (The jumper's HUD's block, its lists and letters made as it is first put: `Scene::hud_put`; what is seen of its speed: `Scene::sped_put`; what it lays on the
     // land: `Scene::onland_put`.)
     "hud",

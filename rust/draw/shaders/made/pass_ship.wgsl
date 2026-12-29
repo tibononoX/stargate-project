@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls/ship, made/flora, made/globe, metal, ship, ship_worn, teltak_lit
+//! uses: falls/ship, glass_edge, made/flora, made/globe, metal, ship, ship_worn, teltak_lit
 
 var<private> v_at: vec3f;
 
@@ -49,6 +49,11 @@ fn main_() {
     let seen_ship: vec3f = sky_ship(r, 0.0) + fallsShip_().direct * pow(max(dot(r, fallsShip_().to), 0.0), 400.0) * 64.0 * sunShip_;
     let shows: f32 = mirror + tint * (1.0 - mirror);
     o = vec4f(seen__ship(seen_ship * mirror + reflects(col) * (open__ship(n) + besideShip_(n) + lamps_(n)) * tint * (1.0 - mirror), shows), shows);
+    return;
+  }
+  // (Its windshield's edge, either ship's: glass_edge.wgsl.)
+  if (mat == 43) {
+    o = vec4f(glassEdge_(col, n), 1.0);
     return;
   }
   // (The Tel'tak's: teltak_lit.wgsl.)
