@@ -9,6 +9,7 @@ use rules::collapsed::collapsed;
 use rules::gate::{GateEvent, GateState, GateWorld, Outcome, StepContext, gate_of, next_wake_at, resting_gate, step};
 use rules::glyphs::{GlyphId, glyph_by_letter};
 use rules::timings::TIMINGS;
+use world::tried::{self, For};
 
 /// The planet one is on, among the book's: the first.
 pub const HERE: u32 = 1;
@@ -22,6 +23,8 @@ pub struct World {
     pub poo: GlyphId,
     pub gone: Option<&'static str>,
     pub about: Option<&'static str>,
+    /// Listed to be tested on, and for what (`world::tried`): in the book for who works on the game alone.
+    pub tried: Option<For>,
 }
 impl World {
     /// The world of a seed: the canon one, or one of its own (today's `worldOf`: "World <seed>", its seed's address and its own point of origin).
@@ -30,14 +33,18 @@ impl World {
             Some(c) => World::from(c),
             None => {
                 let (address, poo) = seeded_address(seed, |_| false).unwrap_or_default();
-                World { name: format!("World {seed}"), seed, address, poo, gone: None, about: None }
+                World { name: format!("World {seed}"), seed, address, poo, gone: None, about: None, tried: None }
             }
         }
+    }
+    /// A gate to test on: its world's, by the name of what it stands on.
+    fn tried((what, seed): (For, u32)) -> World {
+        World { name: what.name(), tried: Some(what), ..World::of(seed) }
     }
 }
 impl From<&rules::canon::Canon> for World {
     fn from(c: &rules::canon::Canon) -> World {
-        World { name: c.name.into(), seed: c.seed, address: c.address.into(), poo: c.poo, gone: c.gone, about: c.about }
+        World { name: c.name.into(), seed: c.seed, address: c.address.into(), poo: c.poo, gone: c.gone, about: c.about, tried: None }
     }
 }
 
@@ -57,10 +64,11 @@ pub struct Dialling {
 /// So many cues kept.
 const CUES: usize = 64;
 impl Dialling {
-    /// The book of the world of `here`: it first, then the canon worlds, Earth first (today's `canonGates`). Every gate dials with its DHD and none
+    /// The book of the world of `here`: it first, then the canon worlds, Earth first (today's `canonGates`), then the gates to test on, whether the book lists them or not (`booked.rs`). Every gate dials with its DHD and none
     /// has an iris, in 3D (docs/webgl-features/03-dialling.md).
     pub fn new(here: u32) -> Dialling {
-        let worlds: Vec<World> = std::iter::once(World::of(here)).chain(CANON.iter().filter(|c| c.seed != here).map(World::from)).collect();
+        let (canon, tried) = (CANON.iter().filter(|c| c.seed != here).map(World::from), tried::gates().filter(|t| t.1 != here).map(World::tried));
+        let worlds: Vec<World> = std::iter::once(World::of(here)).chain(canon).chain(tried).collect();
         let planets = (1..)
             .zip(&worlds)
             .filter(|(id, w)| *id == HERE || w.gone.is_none())
@@ -173,12 +181,13 @@ mod tests {
     fn the_book_is_today_s_canon_worlds_with_the_one_one_is_on() {
         let d = Dialling::new(3000);
         assert_eq!(d.world(HERE).map(|w| (w.name.as_str(), w.poo)), Some(("World 3000", rules::glyphs::OWN_ORIGIN)));
-        assert_eq!(d.count() as usize, CANON.len() + 1);
+        let tried = tried::gates().count();
+        assert_eq!(d.count() as usize, CANON.len() + 1 + tried);
         assert_eq!(d.world(2).map(|w| w.name.as_str()), Some("Earth"));
         // (On a canon world, it is that one, not twice.)
         let abydos = CANON.iter().find(|c| c.name == "Abydos").expect("Abydos");
         let there = Dialling::new(abydos.seed);
-        assert_eq!((there.world(HERE).map(|w| w.address.as_str()), there.count() as usize), (Some("aGOfLd"), CANON.len()));
+        assert_eq!((there.world(HERE).map(|w| w.address.as_str()), there.count() as usize), (Some("aGOfLd"), CANON.len() + tried));
         // (A gone gate is not there to answer.)
         let gone = (1..=d.count()).find(|id| d.world(*id).is_some_and(|w| w.gone.is_some())).expect("a gone one");
         assert!(d.planet(gone).is_none() && d.planet(2).is_some());
