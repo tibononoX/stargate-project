@@ -11,6 +11,7 @@ use sound::dsp::{Biquad, Kind};
 use sound::ears::{Ears, HEADS, Layout};
 use sound::events::{Jumper, JumperNow, More};
 use sound::frame::Frame;
+use sound::layers::{Layer, Layers};
 use sound::life::Moment;
 use sound::loudness::Range;
 use sound::made::{ClipPlay, Gen};
@@ -58,6 +59,8 @@ fn going(clips: &Arc<Clips>, ship: Ship, fast: f32) -> Vec<f32> {
     b.every = 1.0 / 60.0;
     let f = Frame::at(AT, [1.0, 0.0, 0.0]);
     let l = Listener { at: AT, ahead: f.planet_way(Vec3::Z), top: f.planet_way(Vec3::Y), up: [1.0, 0.0, 0.0], air: EARTH };
+    // (The ship alone: the land's wind comes and goes.)
+    b.hearing.layers = Layers::alone(Layer::Jumper);
     let mut j = Jumper::default();
     let x = b.render(10.0, |h, t| {
         h.beat(t, &l, &Nothing, &Flat, &NOON, &STILL);

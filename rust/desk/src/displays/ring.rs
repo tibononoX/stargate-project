@@ -137,11 +137,13 @@ pub fn wrong(f: &Flown<'_>) -> Wrong {
     let mut w = Wrong::default();
     if f.parts.waits || (f.parts.ramp[1] > 0.0 && f.mode != Mode::Hover) {
         let mut said = Words::default();
-        let words = match (f.body.craft, f.parts.waits) {
-            (sim::craft::Craft::Jumper, true) => "Lower the ramp? Press again",
-            (sim::craft::Craft::Jumper, false) => "Ramp open",
-            (_, true) => "Open the hatch? Press again",
-            (_, false) => "Hatch open",
+        let words = match (f.body.craft, f.parts.waits, f.air) {
+            (_, true, None) => "No air outside. Press again",
+            (_, true, Some(p)) if sim::airs::thin(p) >= 1.0 => "Thin air outside. Press again",
+            (sim::craft::Craft::Jumper, true, _) => "Lower the ramp? Press again",
+            (sim::craft::Craft::Jumper, false, _) => "Ramp open",
+            (_, true, _) => "Open the hatch? Press again",
+            (_, false, _) => "Hatch open",
         };
         let _ = said.write_str(words);
         w.said[Icon::Ship as usize] = Some(said);

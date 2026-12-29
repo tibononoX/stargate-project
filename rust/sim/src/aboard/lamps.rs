@@ -1,11 +1,16 @@
 //! The jumper's lamps (today's `jumperHere.ts`: `LAMPS_*`, `lampsAsked`, `lampsKept`, `cabinFor`, `lampsOn`, `lampsSoon`, `lampsLook`, `lampsDim`,
 //! `flownOn`, `dimFlown`, `panelsDim`, `lampsShown`, `CABIN`, `DIMMED`, its dimmers, `HEADLAMP`): lit stage by stage as one comes in, kept a few
 //! seconds once one has left, coming up and dying down, dimmed by the light outside; how much of what the eye sees is its cabin.
+use super::in_view::{Gaze, NO_WAY, Shell, Way, dark_of, in_view};
 use super::{V3, into};
+use crate::craft::Craft;
 use base::sums::{power, round, smooth};
+use forms::jumper::bulkhead::PASSAGE;
 use forms::jumper::cabin::{bulkhead_at, floor};
-use forms::jumper::ramp::hinge;
-use forms::jumper::told::Parked;
+use forms::jumper::hull::on_glass;
+use forms::jumper::ramp::{FOOT, LONG, REAR_SUNK, hinge, rear_surface};
+use forms::jumper::shape::SHAPE;
+use forms::jumper::told::{Parked, into_ship};
 
 /// Where they are asked for, m: the aft cabin's once one's feet are within `on` of its way in (along it from the ramp's hinge), out once `off`
 /// further back; within `half` of its middle, no more than `over` over its floor nor `under` under it (one on the ground outside is), no further than
@@ -83,8 +88,8 @@ pub fn dimmer_turned(set: f64, notches: f64) -> f64 {
     round((set - notches * 0.1).max(0.0).min(1.0) * 100.0) / 100.0
 }
 /// What the eye takes in it: how much of what it sees is its cabin, where that is brighter than outside (it closes for its lamps) and where it is darker
-/// (`opens`: by the windshield it is used to the day it looks out at, little opened by the dark round it); the light of the room's lamps there (lux), the
-/// share of the day let in.
+/// (`opens`: with the outside on screen it is used to that, little opened by the dark round it: `in_view`); the light of the lamps on what it sees of the rooms (lux), the share of the day let in
+/// there.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct InCabin {
     pub share: f64,
@@ -92,19 +97,51 @@ pub struct InCabin {
     pub lux: f64,
     pub day: f64,
 }
-/// For an eye on the chart, its lamps' `power` ([cockpit, aft]), its panels lit so (none: as the cockpit's lamps), so far flown.
-pub fn cabin_for(p: &Parked, power: [f64; 2], eye: V3, panels: Option<f64>, flown: f64) -> InCabin {
-    let [x, y, z] = into(p, eye);
+/// None of it.
+pub const OUT_OF_IT: InCabin = InCabin { share: 0.0, opens: 0.0, lux: 0.0, day: 0.0 };
+impl InCabin {
+    /// An eye so much in its rooms (`share`), so much of its view the outside, the rest of it lit so; how much less it closes for them with that on screen.
+    pub fn seen(share: f64, (out, [lux, day]): (f64, [f64; 2]), dark: f64) -> InCabin {
+        let opens = dark_of(out, day).max(CABIN.flown);
+        InCabin { share: share * (1.0 + dark * (opens - 1.0)), opens: share * opens, lux, day }
+    }
+}
+/// Its windshield's outline, about, of one pane; its ramp's in its rear; its doorway's between its rooms (`craft::Spec::openings`).
+pub fn openings() -> [[V3; 6]; 4] {
+    let (rear, at, fl) = (rear_surface(&SHAPE), bulkhead_at(), floor());
+    let door = |x: f64, y: f64| [x * PASSAGE.half, fl + y, at];
+    let ramp = |x: f64, v: f64| rear.at(x, v, -REAR_SUNK);
+    [
+        [[-1.1, 1.9], [1.1, 1.9], [1.1, 2.6], [0.6, 3.55], [-0.6, 3.55], [-1.1, 2.6]].map(|[x, v]| on_glass(x, v)),
+        NO_WAY.ring,
+        [ramp(-0.86, FOOT), ramp(0.86, FOOT), ramp(0.86, FOOT + LONG), ramp(-0.86, FOOT + LONG), ramp(-0.86, FOOT + LONG), ramp(-0.86, FOOT + LONG)],
+        [door(-1.0, 0.0), door(1.0, 0.0), door(1.0, PASSAGE.high), door(-1.0, PASSAGE.high), door(-1.0, PASSAGE.high), door(-1.0, PASSAGE.high)],
+    ]
+}
+/// For an eye on the chart, its lamps' `power` ([cockpit, aft]), its panels lit so (none: as the cockpit's lamps), so far flown; its ramp and its door so far open.
+pub fn cabin_for(p: &Parked, power: [f64; 2], eye: &Gaze, panels: Option<f64>, flown: f64, [ramp, door]: [f64; 2]) -> InCabin {
+    let g = eye.told(|at| into(p, at), |way| into_ship(p, way, true));
+    let [x, y, z] = g.at;
     let s = |a: f64, b: f64, v: f64| ((v - a) / (b - a)).max(0.0).min(1.0);
     let (fl, h) = (floor(), hinge()[1]);
     let share = s(1.15, 0.95, x.abs()) * s(fl + 2.3, fl + 2.0, y) * s(fl - 0.3, fl + 0.2, y) * s(h - 0.5, h + 0.1, z) * s(4.2, 3.8, z);
-    let fore = z > bulkhead_at();
-    let seen = if fore { 1.0 + (CABIN.flown - 1.0) * flown } else { 1.0 };
-    let glow = if fore { panels.unwrap_or(power[0]) - power[0] } else { 0.0 };
-    // (At the windshield the same whatever its engine, its mode and its HUD do: parked or hovering by day, the land outside went white, and came back as it flew; the
+    if share <= 0.0 {
+        return OUT_OF_IT;
+    }
+    let (wall, [glass, _, rear, between]) = (bulkhead_at(), *Craft::Jumper.spec().openings);
+    let shell = Shell {
+        holds: [[-1.05, fl, h], [1.05, fl + 2.1, 4.0]],
+        wall,
+        door: Way { ring: between, open: door },
+        outs: [[Way { ring: glass, open: 1.0 }, NO_WAY, NO_WAY], [Way { ring: rear, open: ramp }, NO_WAY, NO_WAY]],
+    };
+    let glow = (panels.unwrap_or(power[0]) - power[0]).max(0.0);
+    // (The day falls on what is by its windshield; the wall behind its seats is as its aft cabin.)
+    let day = |z: f64| CABIN.day[0] + (CABIN.day[1] - CABIN.day[0]) * s(wall + 0.3, wall + 1.5, z);
+    let lit = |room: usize, [_, _, z]: V3| if room == 0 { [CABIN.lux * power[0] + CABIN.glow * glow, day(z)] } else { [CABIN.lux * power[1], CABIN.day[0]] };
+    // (With the outside on screen the same whatever its engine, its mode and its HUD do: parked or hovering by day, the land outside went white, and came back as it flew; the
     // owner, 2026-12-28.)
-    let opens = share * if fore { CABIN.flown } else { 1.0 };
-    InCabin { share: share * seen, opens, lux: CABIN.lux * if fore { power[0] } else { power[1] } + CABIN.glow * glow.max(0.0), day: if fore { CABIN.day[1] } else { CABIN.day[0] } }
+    InCabin::seen(share, in_view(&g, &shell, lit), flown)
 }
 
 /// How far each of its lamps is on its way, 0 out, 1 lit.

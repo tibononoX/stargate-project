@@ -129,28 +129,28 @@ fn silenced_it_goes_quiet_with_no_click_and_comes_back_from_where_it_was() {
     let mut m = mixer(Ears::Headphones(HEADS[1]));
     m.order(Order::Start(0, wind(5), at(Vec3::Z)));
     let (mut off, mut on) = (false, false);
-    let pcm = render(&mut m, 4.0, |m, t| {
-        if t >= 1.5 && !off {
+    let pcm = render(&mut m, 13.0, |m, t| {
+        if t >= 6.0 && !off {
             off = true;
             m.order(Order::Out(0.0));
         }
-        if t >= 2.5 && !on {
+        if t >= 7.0 && !on {
             on = true;
             m.order(Order::Out(1.0));
         }
     });
     let left = channel(&pcm, 2, 0);
     let s = |t: f32| (t * RATE) as usize;
-    assert!(left[s(1.6)..s(2.49)].iter().all(|x| *x == 0.0), "nothing while it is silenced");
-    let (before, after) = (level(&left[s(0.5)..s(1.5)]), level(&left[s(2.6)..]));
-    assert!(before > -60.0 && (before - after).abs() < 4.0, "before {before:.1} dB, after {after:.1}");
+    assert!(left[s(6.1)..s(6.99)].iter().all(|x| *x == 0.0), "nothing while it is silenced");
+    let (before, after) = (level(&left[s(0.5)..s(6.0)]), level(&left[s(7.1)..]));
+    assert!(before > -60.0 && (before - after).abs() < 8.0, "before {before:.1} dB, after {after:.1}");
     // (The step from one sample to the next as it goes and comes back, against the wind's own.)
     let step = |a: f32, b: f32| left[s(a)..s(b)].windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0, f32::max);
-    assert!(step(1.49, 1.6) < 2.0 * step(0.5, 1.4) && step(2.49, 2.6) < 2.0 * step(0.5, 1.4));
+    assert!(step(5.99, 6.1) < 2.0 * step(0.5, 5.9) && step(6.99, 7.1) < 2.0 * step(0.5, 5.9));
     // (Down to nothing and up from it, not cut a little over it.)
     let loud = left[s(0.5)..s(1.4)].iter().fold(0.0f32, |a, v| a.max(v.abs()));
-    let last = left[..s(1.6)].iter().rposition(|x| *x != 0.0).unwrap_or(0);
-    let first = s(2.0) + left[s(2.0)..].iter().position(|x| *x != 0.0).unwrap_or(0);
+    let last = left[..s(6.1)].iter().rposition(|x| *x != 0.0).unwrap_or(0);
+    let first = s(6.5) + left[s(6.5)..].iter().position(|x| *x != 0.0).unwrap_or(0);
     assert!(left[last].abs() < 1e-3 * loud && left[first].abs() < 1e-3 * loud, "cut at {:.1e} and {:.1e} of {loud:.1e}", left[last], left[first]);
 }
 

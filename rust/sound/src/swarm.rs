@@ -3,6 +3,7 @@
 //! Those near are callers in their places (`nights`).
 use crate::calls::{Call, ChorusKind, Pulse};
 use crate::dsp::{Biquad, Kind, Noise, hann, smooth};
+use crate::turbulence::{Eddies, torn};
 
 /// So many are heard through it on one side.
 const FEW: usize = 5;
@@ -71,6 +72,8 @@ pub struct Swarm {
     /// Its swell: from what it goes to what, 0 to 1, how long since it began to, how long it takes, s.
     swell: [f32; 4],
     was: f32,
+    /// The air between, never still: they come nearer and go.
+    air: Eddies,
     noise: Noise,
     bands: [Biquad; 2],
     /// How much higher than at its mildest they sing, as warm as it was when the bands were set.
@@ -85,6 +88,7 @@ impl Swarm {
             One { t: next * noise.share(), next, loud: 0.0, shade: if frogs { 0.88 + 0.24 * noise.share() } else { 0.96 + 0.08 * noise.share() }, tone: [1.0, 0.0], was: 0.0 }
         });
         let bands = how.apart.map(|a| Biquad::new(Kind::Band, (call.hz * a).min(0.4 * rate), how.q, rate));
+        let air = Eddies::new(0.35, &mut noise);
         Swarm {
             pace: 1.0,
             call,
@@ -95,6 +99,7 @@ impl Swarm {
             few,
             swell: [noise.share(), noise.share(), 0.0, how.slow * (2.0 + 6.0 * noise.share())],
             was: how.floor,
+            air,
             noise,
             bands,
             warm: 1.0,
@@ -143,7 +148,7 @@ impl Swarm {
         }
         let [a, b, since, whole] = self.swell;
         let many = a + (b - a) * smooth(0.0, whole, since);
-        let waves = 1.0 + self.how.swells * (2.0 * many - 1.0);
+        let waves = torn(self.air.on(step, &mut self.noise), 0.17) * (1.0 + self.how.swells * (2.0 * many - 1.0));
         let mut now = [0.0; FEW];
         for (k, now) in now.iter_mut().enumerate() {
             let mut one = self.few[k];

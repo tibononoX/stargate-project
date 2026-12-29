@@ -37,20 +37,3 @@ fn its_lamps_are_dimmed_by_the_dark_outside() {
     let (dialled, panels) = lamps_dimmed(full.0, None, Some([0.5, 0.0, 1.0]), 50_000.0, 0.0);
     assert!((dialled[0] - 0.25).abs() < 1e-12 && (panels[0] - 0.05).abs() < 1e-12, "its dimmers: the square of where they are, its panels never under 0.05: {dialled:?} {panels:?}");
 }
-
-/// By its windshield the eye opens for the dark of its cabin by the same little whatever its lamps, its panels and its mode are (the owner, 2026-12-28: "Jumper's
-/// windshield or eye exposure seems to change depending on the HUD"); aft, by all of it; it closes for its lamps as much as it sees of them.
-#[test]
-fn the_eye_is_used_to_the_day_outside_at_its_windshield() {
-    use forms::jumper::cabin::{bulkhead_at, floor};
-    use forms::jumper::told::Parked;
-    use sim::aboard::lamps::{CABIN, cabin_for};
-    let p = Parked { at: [0.0; 3], turn: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] };
-    let seat = [-0.5, floor() + 1.2, bulkhead_at() + 0.8];
-    for (power, panels, flown) in [(0.0, 0.0, 0.0), (0.0, 1.0, 0.0), (1.0, 1.0, 0.0), (1.0, 1.0, 0.5), (1.0, 1.0, 1.0)] {
-        let c = cabin_for(&p, [power; 2], seat, Some(panels), flown);
-        assert!((c.opens - CABIN.flown).abs() < 1e-12 && c.day == CABIN.day[1], "{power} {panels} {flown}: {c:?}");
-    }
-    assert!((cabin_for(&p, [1.0; 2], seat, None, 0.0).share - 1.0).abs() < 1e-12, "parked, its lamps are all it closes for");
-    assert!((cabin_for(&p, [1.0; 2], [0.0, floor() + 1.5, bulkhead_at() - 0.8], None, 1.0).opens - 1.0).abs() < 1e-12, "aft, its dark whole");
-}

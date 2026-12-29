@@ -40,32 +40,36 @@ fn mixed(mut v: [f32; LINES]) -> [f32; LINES] {
     v
 }
 
-/// The air round a big sound: what the ground, the grass and the trees about it throw back at once from every side, dense, over in half a second. It is
-/// what makes a gate fill the place before one; no echo comes back late from it (under an open sky there is none).
+/// What a wood gives back of all that sounds in it: trunk after trunk, leaf after leaf, dense and from every side, dull, over in a second or so; no echo to be told in it.
+/// Its lines stray a little all the time, as leaves do, so that no note rings on in them.
 pub struct Bloom {
     first: Unlike,
     low: OnePole,
     lines: [Delay; LINES],
-    late: [usize; LINES],
+    late: [f32; LINES],
     damp: [OnePole; LINES],
     feed: [f32; LINES],
     from: [Round; LINES],
+    /// Where each line's straying is.
+    strays: [f32; LINES],
     /// Samples since anything came in: past its length nothing is worked out.
     quiet: usize,
     rate: f32,
 }
 /// s it takes to fall by 60 dB; ms: its lines' lengths; Hz it keeps, and from which on.
-const BLOOMS: f32 = 0.55;
-const BLOOM: [f32; LINES] = [13.0, 17.0, 19.0, 23.0, 29.0, 31.0, 37.0, 41.0];
-const KEEPS: f32 = 6500.0;
-const OVER: f32 = 90.0;
+const BLOOMS: f32 = 1.15;
+const BLOOM: [f32; LINES] = [31.0, 41.0, 47.0, 59.0, 67.0, 79.0, 89.0, 101.0];
+const KEEPS: f32 = 4200.0;
+const OVER: f32 = 200.0;
+/// How far each line strays, ms, and how many times a second.
+const STRAYS: (f32, f32) = (0.35, 0.31);
 impl Bloom {
     pub fn new(rate: f32) -> Bloom {
-        let late = BLOOM.map(|m| (m * 0.001 * rate) as usize);
+        let late = BLOOM.map(|m| m * 0.001 * rate);
         Bloom {
             first: Unlike::new([4.7, 7.3, 11.9], rate),
             low: OnePole::new(OVER, rate),
-            lines: late.map(|n| Delay::new(n + 2)),
+            lines: late.map(|n| Delay::new((n + STRAYS.0 * 0.001 * rate) as usize + 4)),
             late,
             damp: [OnePole::new(KEEPS, rate); LINES],
             feed: BLOOM.map(|m| 10f32.powf(-3.0 * m * 0.001 / BLOOMS) * 0.353_553_4),
@@ -73,6 +77,7 @@ impl Bloom {
                 let a = (i as f32 * 135.0 + 22.5).to_radians();
                 encode(Vec3::new(a.sin(), 0.25, a.cos()), 0.15).map(|g| g * 0.24)
             }),
+            strays: std::array::from_fn(|i| i as f32 / LINES as f32),
             quiet: usize::MAX,
             rate,
         }
@@ -83,9 +88,18 @@ impl Bloom {
         if self.quiet as f32 > 2.0 * BLOOMS * self.rate {
             return;
         }
+        let long = send.len() as f32;
+        let [from, to] = [0.0, long].map(|n| {
+            std::array::from_fn::<f32, LINES, _>(|i| {
+                let hz = STRAYS.1 * (1.0 + 0.13 * i as f32);
+                self.late[i] + STRAYS.0 * 0.001 * self.rate * (std::f32::consts::TAU * (self.strays[i] + hz * n / self.rate)).sin()
+            })
+        });
+        self.strays.iter_mut().enumerate().for_each(|(i, s)| *s = (*s + STRAYS.1 * (1.0 + 0.13 * i as f32) * long / self.rate).fract());
         for (k, x) in send.iter().enumerate() {
+            let at = k as f32 / long;
             let into = self.first.run(*x - self.low.low(*x));
-            let outs: [f32; LINES] = std::array::from_fn(|i| self.lines[i].back(self.late[i] - 1));
+            let outs: [f32; LINES] = std::array::from_fn(|i| self.lines[i].read(from[i] + (to[i] - from[i]) * at - 1.0));
             for (i, m) in mixed(outs).into_iter().enumerate() {
                 self.lines[i].push(self.damp[i].low(m * self.feed[i]) + into);
                 for c in 0..4 {

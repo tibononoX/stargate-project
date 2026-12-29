@@ -235,7 +235,7 @@ impl Flown {
         let a = &self.led_way(BEAT).map_or(*a, |foot| Asked { foot, pace: 0, ..*a });
         let Some(squares) = self.made.squares() else { return };
         let (place, feet) = (self.over.place().clone(), self.feet_by());
-        let forest = (!self.bare).then_some(&self.forest);
+        let forest = (!self.bare).then_some(&*self.forest);
         // (The gate's own where the chart is its: its event horizon a wall till its wormhole is calm.)
         let wormhole = self.gated.as_ref().and_then(|g| g.dialled.as_ref()).and_then(|d| d.moves).and_then(|m| m.wormhole);
         let gate = self.by_gate().map(|_| wormhole.is_some_and(|w| !w.ready));

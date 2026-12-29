@@ -6,8 +6,9 @@ mod roomed;
 use forms::jumper::solid::Floor;
 use forms::jumper::told::{Look, Parked};
 use sim::aboard::groups::{Lit, Set};
+use sim::aboard::in_view::Gaze;
 use sim::aboard::lamps::{InCabin, flown_on};
-use sim::aboard::used::ShipPart;
+use sim::aboard::used::{ShipPart, Twice};
 use sim::aboard::{REACH, Spot};
 use sim::craft::Craft;
 use sim::foot::Solid;
@@ -76,8 +77,8 @@ pub trait Inside: Send {
         None
     }
     fn waits(&self) -> bool;
-    /// What it says meanwhile: in the air, where there is none, and what asking again does.
-    fn confirms(&self) -> [&'static str; 3];
+    /// What it says meanwhile: in the air, where there is none, where there is too little, and what asking again does.
+    fn confirms(&self) -> [&'static str; 4];
     /// What keeps its hatch from opening, or its landing gear where it is, just asked for it.
     fn warns(&self) -> Option<&'static str> {
         None
@@ -94,7 +95,7 @@ pub trait Inside: Send {
     /// How lit each group of its lights is (`craft::Plan::groups`), whatever its player has them at: now, and those asked for lit.
     fn lamps(&self) -> [Lit; 2];
     /// What an eye there takes in it, its lights as they are dimmed, so far flown.
-    fn seen(&self, p: &Parked, lit: &Lit, eye: V3, flown: f64) -> InCabin;
+    fn seen(&self, p: &Parked, lit: &Lit, eye: &Gaze, flown: f64) -> InCabin;
     /// What of its floors one walks on, in its own frame.
     fn floors(&self) -> &[Floor];
     /// What of it one stands on and bumps into round his feet (`reach` m; none: as far as he may go in a beat), added to those lists: its floors only where it is square to the chart, ...
@@ -147,6 +148,10 @@ pub struct Boarding {
     pub flown: f64,
     /// Its rooms' air.
     pub airs: sim::airs::Held,
+    /// The air outside it (`Who::out`).
+    pub out: Option<sim::airs::Gas>,
+    /// Its hatch (0) or its door (1), asked for where it would leave a room without air: it waits to be asked again.
+    sure: (usize, Twice),
     ground: ShipGround,
 }
 /// Where it stands, as what one walks on in it reckons: the foot of its own frame, turned as it is.
@@ -208,12 +213,14 @@ impl Boarding {
     /// As it is parked, what one walks on in it made already.
     pub fn with(inside: Box<dyn Inside>) -> Boarding {
         let ground = ShipGround { solids: Vec::new(), blocks: Vec::new(), parked: Parked { at: [0.0; 3], turn: [0.0; 9] }, feet: [0.0; 3] };
-        Boarding { inside, sitting: None, flown: 0.0, airs: Default::default(), ground }
+        Boarding { inside, sitting: None, flown: 0.0, airs: Default::default(), out: None, sure: Default::default(), ground }
     }
     /// What is in it, and its cockpit's lamps, `dt` s on.
     pub fn beats(&mut self, b: &Body, who: &Who, ground: &mut dyn FnMut(f64, f64) -> f64, dt: f64) {
         self.inside.beat(b, who, ground, dt);
         self.airs_on(who, dt);
+        let still = self.sure.1.waits() && self.empties(self.sure.0).contains(&true);
+        self.sure.1 = self.sure.1.beat(still, dt);
         self.flown = flown_on(self.flown, who.set.dims && (!b.touching || b.on && b.flies), dt);
     }
     /// What one walks on near his feet, it standing so (`parked`: as it is; for who is aboard, as he is reckoned), its floors only where that is square
@@ -228,7 +235,7 @@ impl Boarding {
     }
     /// What of it is there to be used, one looking so: its part looked at, within reach.
     pub fn to_use(&self, looks: Looks) -> Option<Entry> {
-        self.looked(looks, REACH).map(|(part, off)| Entry { event: Event::Ship(part), says: Some(self.says(part)), off: Some(off) })
+        self.looked(looks, REACH).map(|(part, off)| Entry { event: Event::Ship(part), says: Some(self.warning().filter(|w| w.0 == part).map_or_else(|| self.says(part), |w| w.2)), off: Some(off) })
     }
     /// A part of it used: what is left to do of it (`Asks`), else the hatch, the door or the hood sent the other way.
     pub fn uses(&mut self, part: ShipPart, b: &Body) -> Option<Asks> {
@@ -236,10 +243,36 @@ impl Boarding {
             ShipPart::Place(k) => return Some(Asks::Sits(k)),
             ShipPart::Starter => return Some(Asks::Starts),
             ShipPart::Hood => self.hood(),
-            ShipPart::Ramp => self.ramp(b),
-            ShipPart::Door => self.door(),
+            ShipPart::Ramp => self.sends(0, b),
+            ShipPart::Door => self.sends(1, b),
         }
         None
+    }
+    /// Its hatch (0) or its door (1) asked the other way, at once or, where it would leave a room without air, once it is asked again. (Off the ground its hatch asks twice by itself.)
+    pub fn sends(&mut self, k: usize, b: &Body) {
+        let opens = self.inside.goes()[k][1] <= 0.0;
+        let asks = opens && (k == 1 || b.touching) && self.empties(k).contains(&true);
+        let (twice, goes) = (if self.sure.0 == k { self.sure.1 } else { Twice::default() }).asked(opens, asks);
+        self.sure = (k, twice);
+        match (goes, k) {
+            (false, _) => {}
+            (true, 0) => self.inside.ramp(b),
+            (true, _) => self.inside.door(),
+        }
+    }
+    /// Which of the two waits to be asked again.
+    pub fn waiting(&self) -> Option<usize> {
+        if self.inside.waits() { Some(0) } else { self.sure.1.waits().then_some(self.sure.0) }
+    }
+    /// That one, what is said of it meanwhile, and what asking again does.
+    pub fn warning(&self) -> Option<(ShipPart, &'static str, &'static str)> {
+        let [flying, airless, thin, sure] = self.confirms();
+        Some(match (self.waiting()?, self.out.map(|a| a.hpa())) {
+            (0, Some(p)) if p <= crate::piloting::NO_AIR => (ShipPart::Ramp, airless, sure),
+            (0, Some(p)) if sim::airs::thin(p) >= 1.0 => (ShipPart::Ramp, thin, sure),
+            (0, _) => (ShipPart::Ramp, flying, sure),
+            _ => (ShipPart::Door, "It would let the air out. Press again to open the door", "Confirm: open the door"),
+        })
     }
 }
 
@@ -275,6 +308,42 @@ mod tests {
             g.hood();
             on(&mut g, &b, false, 2.0);
             assert_eq!(g.look(&b).hood, 1.0, "its hood open");
+        }
+    }
+    /// What would leave a room without air is asked for twice, in every ship: its hatch on the ground too, where there is none outside; the door between its rooms, with the void behind it. At once where
+    /// there is air on both sides.
+    #[test]
+    fn what_would_empty_a_room_is_asked_for_twice() {
+        for craft in ALL {
+            let (mut g, b) = (Boarding::from(craft), Body::parked_as(craft, [0.0, 10.0, 0.0], 0.0));
+            let on = |g: &mut Boarding, out: sim::airs::Gas, s: f64| (0..(s * 60.0) as usize).for_each(|_| g.beats(&b, &Who { out: Some(out), ..Who::NOBODY }, &mut |_, _| 0.0, 1.0 / 60.0));
+            let shut = |g: &Boarding, k: usize| g.goes()[k][1] == 0.0;
+            on(&mut g, sim::airs::KEPT, 0.1);
+            if !shut(&g, 1) {
+                g.sends(1, &b);
+            }
+            on(&mut g, sim::airs::KEPT, 6.0);
+            g.sends(0, &b);
+            assert!(!shut(&g, 0) && g.waiting().is_none(), "{craft:?}: with air outside, at once");
+            g.sends(0, &b);
+            on(&mut g, sim::airs::VOID, 12.0);
+            assert_eq!(g.empties(0).iter().filter(|e| **e).count(), 1, "{craft:?}: its door shut");
+            g.sends(0, &b);
+            assert!(shut(&g, 0) && g.waiting() == Some(0) && g.warning().is_some_and(|w| w.1.starts_with("No air outside")), "{craft:?}");
+            on(&mut g, sim::airs::VOID, 5.0);
+            assert_eq!(g.waiting(), None, "{craft:?}: let go of");
+            (0..2).for_each(|_| g.sends(0, &b));
+            assert!(!shut(&g, 0) && g.waiting().is_none(), "{craft:?}");
+            on(&mut g, sim::airs::VOID, 20.0);
+            g.sends(1, &b);
+            assert!(shut(&g, 1) && g.waiting() == Some(1) && g.warning().is_some_and(|w| w.0 == ShipPart::Door), "{craft:?}: {}", g.airs_said());
+            g.sends(1, &b);
+            assert!(!shut(&g, 1));
+            on(&mut g, sim::airs::VOID, 20.0);
+            g.sends(1, &b);
+            assert!(shut(&g, 1), "{craft:?}: shut at once");
+            g.sends(1, &b);
+            assert!(!shut(&g, 1), "{craft:?}: nothing left to lose, opened at once");
         }
     }
     /// Every ship's hatch, off the ground, opens only as it is asked for twice within four seconds, warned of meanwhile; it shuts at once, and on the ground opens at once (the owner,
