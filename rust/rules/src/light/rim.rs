@@ -69,8 +69,9 @@ impl Numbers {
 }
 
 /// How much its air slows light at the ground: the Earth's, `bends` times. Never so much that a way would go round the world in it.
+/// (2.5e-4 where the Earth's is 2.8e-4: its low air thins out more slowly than ours, which has one scale all the way up; so a setting sun is turned as much as it is.)
 fn slows(a: &AirLayers, bends: f64) -> f64 {
-    (2.9e-4 * bends).min(0.5 * a.gas)
+    (2.5e-4 * bends).min(0.5 * a.gas)
 }
 /// From so high towards what looks so high there (its sine): how high it truly is, and what the air takes of it on its bent way. None: the ground is there.
 fn way_bent(a: &AirLayers, n: &Numbers, slows: f64, high: f64, sine: f64) -> Option<(f64, W4)> {
@@ -79,7 +80,7 @@ fn way_bent(a: &AirLayers, n: &Numbers, slows: f64, high: f64, sine: f64) -> Opt
     for _ in 0..2000 {
         let r = (x * x + y * y).sqrt();
         let (h, up) = (r - 1.0, (x * dx + y * dy) / r);
-        if h < -0.002 * a.gas {
+        if h < -2e-5 * a.gas {
             return None;
         }
         if h > a.top && up >= 0.0 {
@@ -120,6 +121,7 @@ fn sine_of(column: usize) -> f64 {
     let v = 2.0 * column as f64 / (WIDE - 1) as f64 - 1.0;
     0.9 * v * v.abs() + 0.1 * v
 }
+#[cfg(test)]
 fn column_of(sine: f64) -> f64 {
     let v = (-0.1 + (0.01 + 3.6 * sine.abs()).sqrt()) / 1.8;
     (sine.signum() * v + 1.0) / 2.0 * (WIDE - 1) as f64

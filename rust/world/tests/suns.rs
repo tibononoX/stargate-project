@@ -302,7 +302,7 @@ fn the_air_raises_a_sun_and_its_glare_as_much() {
         assert!(bends <= sky.refract + 1e-6 && (y < 1e5 || bends < 1e-6), "{y} m: {bends}");
         // (Bennett's, as pass_sky.wgsl has it: from where a pixel is to what it shows.)
         let e = seen.max(-1.0);
-        let shows = seen - bends / 60.0 / (e + 7.31 / (e + 4.4)).to_radians().tan() - sky.turned(seen.to_radians(), y).to_degrees();
+        let shows = seen - bends / 60.0 / (e + 7.31 / (e + 4.4)).to_radians().tan() - sky.bent_down(seen.to_radians(), y).to_degrees();
         assert!((shows - there).abs() < 0.01, "{y} m: at {there}, seen at {seen}, where the sky has {shows}");
         low += i32::from(y == 0.0 && seen - there > 0.3);
     }

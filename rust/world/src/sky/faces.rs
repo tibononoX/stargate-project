@@ -524,7 +524,7 @@ impl Sky {
         smooth(0.3, 1.0, high / self.air_now().top) * (1.0 - smooth(4.0, 12.0, high))
     }
     /// By how much a way that looks so high, radians, is turned down round the world, in through its rim and out again.
-    pub fn turned(&self, up: f64, y: f64) -> f64 {
+    pub fn bent_down(&self, up: f64, y: f64) -> f64 {
         let much = self.rim_turns(y);
         if much <= 0.0 || up >= 0.0 { 0.0 } else { much * self.turns.turn((1.0 + y / self.radius) * sin(up + PI / 2.0) - 1.0) }
     }
@@ -539,14 +539,14 @@ impl Sky {
         let (mut under, mut over) = (there, there + most);
         for _ in 0..40 {
             let mid = 0.5 * (under + over);
-            if mid - self.turned(mid, y) < there { under = mid } else { over = mid }
+            if mid - self.bent_down(mid, y) < there { under = mid } else { over = mid }
         }
         over * 180.0 / PI
     }
     /// Where the world ends, seen from so high, m: how high its edge looks, and how high truly is what is seen just over it, radians.
     pub(super) fn edge(&self, y: f64) -> [f64; 2] {
         let looks = -acos(((1.0 + self.rim_turns(y) * self.turns.least) / (1.0 + y.max(0.0) / self.radius)).min(1.0));
-        [looks, looks - self.turned(looks, y)]
+        [looks, looks - self.bent_down(looks, y)]
     }
     /// How much of a sun's disc is seen over the world's edge from so high, m, its middle so high, radians: of all the light it sends when nothing hides it. Seen
     /// through the rim it is pressed flat, a lens many times as wide as high, as bright a place of it as ever: less of it by as much.
@@ -561,9 +561,9 @@ impl Sky {
         let (low, high) = (at(there - radius).max(looks), at(there + radius));
         let step = (high - low) / PLACES as f64;
         let (mut looked, mut true_) = (0.0, 0.0);
-        let mut was = low - self.turned(low, y);
+        let mut was = low - self.bent_down(low, y);
         for k in 0..PLACES {
-            let next = { let a = low + step * (k + 1) as f64; a - self.turned(a, y) };
+            let next = { let a = low + step * (k + 1) as f64; a - self.bent_down(a, y) };
             let off = 0.5 * (was + next) - there;
             let wide = (radius * radius - off * off).max(0.0).sqrt();
             (looked, true_) = (looked + wide * step, true_ + wide * (next - was));
