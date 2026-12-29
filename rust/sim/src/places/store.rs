@@ -6,6 +6,7 @@ use core::fmt::Write;
 use std::collections::BTreeMap;
 
 use super::{Key, Place, Spot, V3, way};
+use crate::way::{To, What};
 
 /// Its first line, its number after it. A file of a later number is read for what is known of it.
 const KIND: &str = "stargate places ";
@@ -140,11 +141,12 @@ fn clean(t: &str, most: usize) -> Box<str> {
     plain.trim_end().into()
 }
 
-/// What is done to the store: a mark made, or put in the place of the one of its id; one taken off.
+/// What is done to the store: a mark made, or put in the place of the one of its id; one taken off; a destination set, or let go.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Change {
     Put(Mark),
     Gone(u64),
+    To(Option<To>),
 }
 impl Change {
     /// The line it adds at the file's end.
@@ -152,9 +154,13 @@ impl Change {
         match self {
             Change::Put(m) => m.line(),
             Change::Gone(id) => format!("gone {id:x}"),
+            Change::To(to) => To::line(to.as_ref()),
         }
     }
     fn read(t: &str) -> Option<Change> {
+        if let Some(to) = To::read(t) {
+            return Some(Change::To(to));
+        }
         match t.strip_prefix("gone ") {
             Some(id) => u64::from_str_radix(id, 16).ok().map(Change::Gone),
             None => Mark::read(t).map(Change::Put),
@@ -174,6 +180,8 @@ pub struct Marks {
     /// Its first line, where it was not this game's.
     head: Option<Box<str>>,
     all: BTreeMap<u64, Mark>,
+    /// Where one goes; none: nowhere set.
+    pub to: Option<To>,
     within: BTreeMap<Key, Within>,
     /// Lines that could not be read, as they are.
     others: Vec<Box<str>>,
@@ -217,6 +225,10 @@ impl Marks {
             t += &m.line();
             t.push('\n');
         }
+        if self.to.is_some() {
+            t += &To::line(self.to.as_ref());
+            t.push('\n');
+        }
         for l in &self.others {
             t += l;
             t.push('\n');
@@ -240,7 +252,11 @@ impl Marks {
                 }
                 self.all.insert(m.id, m);
             }
-            Change::Gone(id) => self.out(id),
+            Change::Gone(id) => {
+                self.out(id);
+                self.to.take_if(|to| to.what == What::Mark(id));
+            }
+            Change::To(to) => self.to = to,
         }
     }
     fn out(&mut self, id: u64) {
@@ -346,6 +362,20 @@ mod tests {
         m
     }
 
+    /// Where one goes is a line of the same file, the last one's holding; the mark gone to taken off, it is let go.
+    #[test]
+    fn a_destination_goes_with_its_mark() {
+        let mut m = of([spot(1, "3000", 1.0, 2.0), spot(2, "3000", 3.0, 4.0)]);
+        let to = |id: u64| To::new(Place::world("3000").unwrap().on(1.0, 2.0, 0.0), What::Mark(id), "Lake");
+        m.does(Change::To(Some(to(1))));
+        assert_eq!(Marks::read(&m.written()).unwrap().to, Some(to(1)));
+        m.does(Change::Gone(2));
+        assert!(m.to.is_some());
+        m.read_on(&format!("{}\n{}\n", Change::To(Some(to(2))).line(), Change::To(Some(to(1))).line()));
+        assert_eq!(m.to, Some(to(1)));
+        m.does(Change::Gone(1));
+        assert_eq!((m.to.clone(), Marks::read(&m.written()).unwrap().to), (None, None));
+    }
     /// At every depth, a star with no gate and a spot in space among them: written and read the same.
     #[test]
     fn marks_written_are_read_the_same() {

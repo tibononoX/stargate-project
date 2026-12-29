@@ -140,7 +140,7 @@ impl Sys {
         let rows = stands::listed(t.stands, t.stands.on(self.seed, body), (there[0].then(|| self.gate_spot(t)), sights), here, &marked.stood);
         if !rows.is_empty() {
             look::list(ui, egui::ScrollArea::vertical().id_salt("what stands on a body").max_height(10.5 * UNIT).auto_shrink([false, true]), |ui| {
-                if let Some(what) = stands::shown(ui, &rows, t.stands, |w| marked.stood.picked == Some(w), None) {
+                if let Some(what) = stands::shown(ui, &rows, t.stands, |w| [marked.stood.picked, marked.goes.0].contains(&Some(w)), None) {
                     marked.picks(Some(what));
                     marked.stood.to = Some(what);
                 }
@@ -229,14 +229,19 @@ impl Sys {
         if let Some((what, (i, at))) = marked.stood.picked.and_then(|w| Some((w, self.spot_of(w, t)?))) {
             let here = t.chart.filter(|_| self.own && t.on == Some(i));
             let far = here.and_then(|c| Some(super::along(c.here?, at?, c.radius * 1000.0)));
-            if let Some(about) = stands::about(what, t.stands, &self.name(i, t.world), at, far) {
-                stands::card(ui, top, &about, marked);
+            if let Some(about) = stands::about(what, t.stands, (&self.name(i, t.world), stands::body_of(self.seed, self.called[i].as_deref().unwrap_or(""))), at, far) {
+                stands::card(ui, top, &about, (own, marked));
             }
             return;
         }
         let Some(marks) = own.told.marks.clone() else { return };
         let on = |m: &Mark| self.own && m.place.system == System::Gate(self.seed) && t.on.is_some_and(|i| self.called[i] == m.place.body);
+        // (One of another world is no longer the one picked.)
+        let shown = |m: &Mark| m.place.system == System::Gate(self.seed) && self.picked.is_none_or(|i| self.called[i] == m.place.body);
+        if marked.picked.and_then(|id| marks.get(id)).is_some_and(|m| !shown(m)) {
+            marked.pick(None);
+        }
         let far = marked.picked.and_then(|id| marks.get(id)).filter(|m| on(m)).and_then(|m| marked::far(m, t.chart?.here, t.chart?.radius * 1000.0));
-        marked.card(ui, top, &marks, (far, own.told.land), own.asks);
+        marked.card(ui, top, &marks, (far, own.told.land), own);
     }
 }

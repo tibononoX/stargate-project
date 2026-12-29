@@ -1,12 +1,15 @@
 //! The Ground level, as today's (MapScreen.tsx, mapLevels.ts, Compass.tsx, PoiIcon.tsx): the land round one seen from above by the game's own view,
 //! the camera over the player as high as the wheel asks (150 m to 6 km, eased), dragged to look elsewhere and brought back over one; the places
 //! worth going to marked on it: the gate and the ships, kept at the view's edge the way they lie, the sights that are near (`stands.rs`), one's own marks; the "Round you" panel (where one is, how high over
-//! the sea, the view from how high up; the places, each put on the compass or taken off it); the legend and the way back over one at the bottom
+//! the sea, the view from how high up; the places, each with its card, the gate put on the compass or taken off it); the legend and the way back over one at the bottom
 //! right. And the compass at the top of the view on foot, with the place picked on it.
 use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos2, vec2};
 
-use sim::places::{Key, way};
+use sim::places::store::Mark;
+use sim::places::{Key, System, way};
+use sim::way::{To, What as Of};
 
+use super::going::Sign;
 use super::marked::{self, Marked, Own, Placing};
 use super::sights;
 use super::stands::{self, Bright, Said, Sort, What};
@@ -26,18 +29,17 @@ const SIGHTS: usize = 5;
 /// Today's orange, its marks' (the player's dot, the chevrons, the compass's middle).
 const ORANGE: Color32 = Color32::from_rgb(238, 127, 79);
 
-/// What the ground keeps while the game runs: how high its view is and is going, the places marked or not, the legend open, the gate on the compass.
+/// What the ground keeps while the game runs: how high its view is and is going, the places marked or not, the legend open.
 #[derive(Clone, Debug)]
 pub struct Ground {
     pub high: f64,
     pub to: f64,
     pub marks: bool,
     pub legend: bool,
-    pub picked: bool,
 }
 impl Default for Ground {
     fn default() -> Ground {
-        Ground { high: FIRST_HIGH, to: FIRST_HIGH, marks: true, legend: false, picked: false }
+        Ground { high: FIRST_HIGH, to: FIRST_HIGH, marks: true, legend: false }
     }
 }
 
@@ -61,23 +63,29 @@ pub struct Asks {
     pub drag: [f32; 2],
     pub home: bool,
 }
-/// Where one looks on foot (degrees from the north), and the gate's way and how far (degrees, m): the compass.
+/// Where one looks on foot (degrees from the north), and where the leg in hand of the way goes: the compass.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Compass {
     pub heading: f64,
-    pub gate: Option<(f64, f64)>,
-    /// An address is set (lit on the DHD): the gate is on the compass by itself.
-    pub set: bool,
+    pub to: Option<Pointed>,
 }
-/// Whether the gate is on the compass: picked on the map, or an address set that is dialled there.
-pub fn on_compass(picked: bool, set: bool) -> bool {
-    picked || set
+/// What it points at: its way and how far (degrees, m), how much higher than oneself, m; what it is shown by.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Pointed {
+    pub bearing: f64,
+    pub far: f64,
+    pub rise: f64,
+    pub sign: Sign,
 }
-/// What a press on the gate's mark does to the compass; nothing while an address set holds it there.
-fn compass_tip(picked: bool, set: bool) -> &'static str {
-    match (set, picked) {
-        (true, _) => "On the compass while an address is set",
-        (_, true) => "Off the compass",
+/// Whether that is higher (1) or lower (-1) than oneself by enough to say so: by some metres, and by a twentieth of how far it is.
+pub fn higher(rise: f64, far: f64) -> i8 {
+    if rise.abs() < 8.0f64.max(0.05 * far) { 0 } else { rise.signum() as i8 }
+}
+/// What a press on the gate's mark does: `gone_to`, it is where one goes; `by`, one goes farther by it, and it is not taken for that.
+fn gate_tip(gone_to: bool, by: bool) -> &'static str {
+    match (gone_to, by) {
+        (true, _) => "Off the compass",
+        (_, true) => "On the compass while you go by it",
         _ => "On the compass",
     }
 }
@@ -137,9 +145,10 @@ pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground
     }
     let none = Seen::default();
     let seen = m.seen.as_ref().unwrap_or(&none);
-    let set = m.book.as_ref().is_some_and(|b| b.lit.is_some());
-    let tip = format!("The Stargate. {}", compass_tip(g.picked, set));
-    let said = Said { ringed: on_compass(g.picked, set).then_some(What::Gate), tip: Some((What::Gate, tip)), clear: Vec::new() };
+    let gone_to = own.told.to().is_some_and(|to| to.what == Of::Gate && to.place.system == System::Gate(m.seed));
+    let by = own.told.by_gate() && !gone_to;
+    let tip = format!("The Stargate. {}", gate_tip(gone_to, by));
+    let said = Said { tip: Some((What::Gate, tip)), clear: Vec::new() };
     if g.marks && marked.stood.shows(Sort::Sights) {
         let there = |(k, [x, y]): &(usize, [f32; 2])| Some((*k, m.stands.sights.get(*k)?, pos2(x / scale, y / scale), 1.0)).filter(|s| screen.contains(s.2));
         sights::on_map(ui, seen.sights.iter().filter_map(there).collect(), marked);
@@ -147,8 +156,8 @@ pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground
     if let (true, Some(all)) = (g.marks && marked.stood.shows(Sort::Marks), own.told.marks.clone()) {
         let there = |(id, [x, y]): &(u64, [f32; 2])| {
             let at = pos2(x / scale, y / scale);
-            // (Off the view, only the one picked is kept at its edge.)
-            let at = if marked.picked == Some(*id) { kept_on(at, screen, 28.0).0 } else { at };
+            // (Off the view, only the one picked and the one gone to are kept at its edge.)
+            let at = if marked.picked == Some(*id) || marked.goes.1 == Some(*id) { kept_on(at, screen, 28.0).0 } else { at };
             Some((all.get(*id)?, at)).filter(|(_, at)| screen.contains(*at))
         };
         marked.on_map(ui, seen.marks.iter().filter_map(there).collect());
@@ -161,20 +170,29 @@ pub fn shown(ui: &mut Ui, (screen, inner): (Rect, Rect), m: &Map, g: &mut Ground
         icon(ui.painter(), pos2(x / scale, y / scale), 13.0, true, 1.0);
     }
     let clicked = panel(ui, inner, m, g, (seen, &said), (&*own, &mut *marked)).or(clicked);
-    // (The gate, pressed: on the compass, or off it; nothing while an address set holds it there. Anything else: its card.)
+    // (The gate, pressed: where one goes, so on the compass, or no more; nothing while one goes farther by it. Anything else: its card.)
     match clicked {
-        Some(What::Gate) if set => {}
-        Some(What::Gate) => g.picked = !g.picked,
+        Some(What::Gate) if by => {}
+        Some(What::Gate) => {
+            let world = stands::body_of(m.seed, &m.body);
+            let gate = m.chart.as_ref().and_then(|c| c.gate).map(|[lat, lon]| To::new(world.on(lat, lon, 0.0), Of::Gate, "The Stargate"));
+            own.asks.push(Placing::Go(gate.filter(|_| !gone_to)));
+        }
         Some(what) => marked.picks((marked.stood.picked != Some(what)).then_some(what)),
         None => {}
     }
     let top = pos2(inner.right() - 20.5 * UNIT, inner.top() + 8.0 * UNIT);
     if let Some(about) = marked.stood.picked.and_then(|w| stands::about_here(w, m)) {
-        stands::card(ui, top, &about, marked);
+        stands::card(ui, top, &about, (&mut *own, &mut *marked));
     }
     if let (Some(all), Some(c)) = (own.told.marks.clone(), &m.chart) {
-        let far = marked.picked.and_then(|id| all.get(id)).filter(|k| k.place.system.key() == Key::Gate(m.seed) && k.place.body.as_deref() == Some(&*m.body)).and_then(|k| marked::far(k, c.here, c.radius * 1000.0));
-        marked.card(ui, top, &all, (far, own.told.land), own.asks);
+        // (One of another world is no longer the one picked.)
+        let here = |k: &Mark| k.place.system.key() == Key::Gate(m.seed) && k.place.body.as_deref() == Some(&*m.body);
+        if marked.picked.and_then(|id| all.get(id)).is_some_and(|k| !here(k)) {
+            marked.pick(None);
+        }
+        let far = marked.picked.and_then(|id| all.get(id)).and_then(|k| marked::far(k, c.here, c.radius * 1000.0));
+        marked.card(ui, top, &all, (far, own.told.land), own);
     }
     asks.home = corner(ui, inner, g, seen.panned);
     asks
@@ -207,7 +225,7 @@ fn panel(ui: &mut Ui, r: Rect, m: &Map, g: &mut Ground, (seen, said): (&Seen, &S
             ui.label(egui::RichText::new("ROUND YOU").font(look::titled(1.0)).color(look::HEADING));
             look::help(
                 ui,
-                "The land round you from above, turned as you look. Drag it to look elsewhere (the button at the bottom right brings it back over you); the wheel brings it nearer or takes it farther. The bright icons are the gate and your ships, at the edge of the view when they are out of it; the small ones the sights of this world. A click on the gate puts it on the compass at the top of the view; on another, tells what it is. The icons over the list put a kind out, or show it again. P marks the place under the pointer as your own; click a mark to name it. The planet, its star system and the galaxy are the next levels out.",
+                "The land round you from above, turned as you look. Drag it to look elsewhere (the button at the bottom right brings it back over you); the wheel brings it nearer or takes it farther. The bright icons are the gate and your ships, at the edge of the view when they are out of it; the small ones the sights of this world. A click on the gate puts it on the compass at the top of the view; on another, tells what it is, and its card takes you there. The icons over the list put a kind out, or show it again. P marks the place under the pointer as your own; click a mark to name it. The planet, its star system and the galaxy are the next levels out.",
             );
         });
         let Some(c) = &m.chart else {
@@ -237,7 +255,7 @@ fn panel(ui: &mut Ui, r: Rect, m: &Map, g: &mut Ground, (seen, said): (&Seen, &S
             ui.label(egui::RichText::new("No gate on this world.").font(look::read(0.85)).color(SECOND));
         }
         let rows = stands::listed(&m.stands, ships(), (c.gate.map(Some), SIGHTS), c.here.map(|h| (h, c.radius * 1000.0)), &marked.stood);
-        clicked = stands::shown(ui, &rows, &m.stands, |w| marked.stood.picked == Some(w) || said.ringed == Some(w), said.tip.as_ref());
+        clicked = stands::shown(ui, &rows, &m.stands, |w| [marked.stood.picked, marked.goes.0].contains(&Some(w)), said.tip.as_ref());
         // (One's own, the nearest first.)
         if let (Some(all), Some(here)) = (own.told.marks.as_ref().filter(|_| marked.stood.shows(Sort::Marks)), c.here) {
             let near = all.nearest(Key::Gate(m.seed), &m.body, way(here), LISTED);
@@ -322,9 +340,13 @@ pub fn off_heading(bearing: f64, heading: f64) -> f64 {
     ((bearing - heading) % 360.0 + 540.0) % 360.0 - 180.0
 }
 
+/// How clear the figure of where one looks is, what is pointed at so many points off it.
+fn figure_clear(off: f32) -> f32 {
+    ((off - 28.0) / 12.0).clamp(0.0, 1.0)
+}
 /// The compass at the top of the view on foot (Compass.tsx): the cardinal points and the degrees sliding as one turns, where one looks in the
-/// middle; the gate on it once picked or an address is set, how far under it, at its edge when it is behind.
-pub fn compass(p: &egui::Painter, screen: Rect, c: &Compass, picked: bool) {
+/// middle; on it where the way to one's destination goes now, by its own sign, how far under it, an arrow if it is higher or lower; at its edge when it is behind.
+pub fn compass(p: &egui::Painter, screen: Rect, c: &Compass) {
     let per = WIDE / BAND as f32;
     let left = screen.center().x - WIDE / 2.0;
     let top = screen.top() + 8.0;
@@ -366,13 +388,21 @@ pub fn compass(p: &egui::Painter, screen: Rect, c: &Compass, picked: bool) {
     // (Where one looks: the middle.)
     let mid = screen.center().x;
     p.add(Shape::convex_polygon(vec![pos2(mid - 4.0, top + 19.0), pos2(mid + 4.0, top + 19.0), pos2(mid, top + 23.0)], look::faded(ORANGE, 0.7), Stroke::NONE));
-    p.text(pos2(mid, top + 25.0), Align2::CENTER_TOP, format!("{}°", c.heading.round().rem_euclid(360.0)), font(10.0), shown(1.0));
-    if let (true, Some((bearing, distance))) = (on_compass(picked, c.set), c.gate) {
-        let off = off_heading(bearing, c.heading);
+    // (Its figure gives way to how far what is pointed at is, as that comes to the middle.)
+    let clear = c.to.map_or(1.0, |to| figure_clear(off_heading(to.bearing, c.heading).abs() as f32 * per));
+    p.text(pos2(mid, top + 25.0), Align2::CENTER_TOP, format!("{}°", c.heading.round().rem_euclid(360.0)), font(10.0), shown(clear));
+    if let Some(to) = c.to {
+        let off = off_heading(to.bearing, c.heading);
         let x = mid + off.clamp(-BAND / 2.0, BAND / 2.0) as f32 * per;
         let edge = off.abs() > BAND / 2.0;
-        icon(p, pos2(x, top + 9.5), 11.0, false, 0.7 * if edge { 0.6 } else { 1.0 });
-        p.text(pos2(x, top + 28.0), Align2::CENTER_TOP, far_words(distance), font(10.0), look::faded(Color32::from_rgb(200, 220, 255), 0.7));
+        to.sign.draws(p, pos2(x, top + 9.5), 11.0, 0.7 * if edge { 0.6 } else { 1.0 });
+        let pale = look::faded(Color32::from_rgb(200, 220, 255), 0.7);
+        let r = p.text(pos2(x, top + 28.0), Align2::CENTER_TOP, far_words(to.far), font(10.0), pale);
+        let up = f32::from(higher(to.rise, to.far));
+        if up != 0.0 {
+            let at = pos2(r.right() + 6.0, r.center().y);
+            p.add(Shape::convex_polygon(vec![at + vec2(0.0, -3.5 * up), at + vec2(3.5, 2.5 * up), at + vec2(-3.5, 2.5 * up)], pale, Stroke::NONE));
+        }
     }
 }
 
@@ -387,6 +417,14 @@ mod tests {
         assert_eq!(far_words(12_400.0), "12 km");
     }
 
+    #[test]
+    fn higher_or_lower_is_said_once_it_is_so() {
+        assert_eq!([(5.0, 20.0), (12.0, 100.0), (-12.0, 100.0), (60.0, 4000.0), (400.0, 4000.0)].map(|(rise, far)| higher(rise, far)), [0, 1, -1, 0, 1]);
+    }
+    #[test]
+    fn the_heading_gives_way_to_how_far_at_the_middle() {
+        assert_eq!([0.0, 28.0, 34.0, 60.0].map(figure_clear), [0.0, 0.0, 0.5, 1.0]);
+    }
     #[test]
     fn a_bearing_off_where_one_looks() {
         assert_eq!(off_heading(10.0, 350.0), 20.0);
