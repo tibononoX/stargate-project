@@ -32,7 +32,7 @@ Part of [the maps made anew](../31-the-maps.md). Small, each played by itself; w
 - Checked by: a test of that; in an open copy, an address set far from the gate: its bearing and how far at once.
 - MP2 later puts the leg in hand in its place.
 
-**MP0. Looked at and measured.** An open copy driven through [part 1](01-what-there-is.md)'s fifteen features, each ticked or ticketed; one kept picture a level; the map's cost a level, in a timing turn. The plan's goals of cost are set against those figures.
+**MP0. Looked at and measured.** **Done**, 2026-12-29: [part 1](01-what-there-is.md#gone-through-in-an-open-copy-mp0) has what was seen, what was not tried and each level's cost; tickets 215 to 220, the first four mended with MP1. An open copy driven through [part 1](01-what-there-is.md)'s fifteen features, each ticked or ticketed; one kept picture a level; the map's cost a level, in a timing turn. The plan's goals of cost are set against those figures.
 
 **MP1. One store of places.** `sim/src/places.rs`, `places/store.rs`; `desk/src/placed.rs`; `displays/marks.rs` and `book::Shown::stars` read once and moved; `displays/go.rs` reads the store; `ui/src/map/ground.rs` and `system.rs` draw marks; a mark's card.
 - Checked by: tests (a place written and read at every depth, to a centimetre, a star with no gate and a spot in space among them; `marks.txt` and the stars moved with none lost; a file of a later version read and written back whole; 100,000 marks held, none dropped, a world's found at once; a mark added writes one line; a mark set on ground that moved); in an open copy: a mark made in the jumper seen in the map and after a restart.
@@ -50,11 +50,11 @@ Part of [the maps made anew](../31-the-maps.md). Small, each played by itself; w
 **MP4. Marks on foot.** The mark key on what one looks at ([the person](../30-the-person/04-seeing-and-using.md)'s list of what can be used, or a key of its own until PE4); marks "shown in the view" on the compass and at their place.
 - Checked by: a mark made on a far slope lies on it; ten marks shown do not hide the view's middle.
 
-**MP5. One wheel.** `ui/src/map/ladder.rs`; `Level` grows a stop; the passage between Region and Ground by the backlog's recipe (`desk/src/walking.rs` `aloft`, the game's own camera); the trail; the tabs kept, five. **By [the feel of the zoom](03-one-zoom.md#the-feel-of-the-zoom-the-owner-2026-12-29)**: nothing moves but by the player.
+**MP5. One wheel.** Ticket 220 with it: no land drawn while the map covers it. `ui/src/map/ladder.rs`; `Level` grows a stop; the passage between Region and Ground by the backlog's recipe (`desk/src/walking.rs` `aloft`, the game's own camera); the trail; the tabs kept, five. **By [the feel of the zoom](03-one-zoom.md#the-feel-of-the-zoom-the-owner-2026-12-29)**: nothing moves but by the player.
 - Checked by: tests (the wheel let go anywhere, the view is still within 0.3 s; no frame's zoom greater than its share of the notch; wheeling in then out by as many notches ends where it began; Esc from any stop reaches the one opened on); in an open copy: from the galaxy to one's feet and back, no cut, no ground arriving, by day and under cloud; tried by the owner.
 - Risk: the two cameras not agreeing on the light at the passage (both must show the same moment [D: `backlog/04`]).
 
-**MP6. The menus put right.** `trail.rs`, `list.rs`, `card.rs`, `search.rs` from the three levels' own; by [UI_STYLE](../../UI_STYLE.md). The card's summary of a planet picked, at every stop ([part 3](03-one-zoom.md)), every figure of today's in it.
+**MP6. The menus put right.** Ticket 219 with it: names off the balls, and pressed as the ball is. `trail.rs`, `list.rs`, `card.rs`, `search.rs` from the three levels' own; by [UI_STYLE](../../UI_STYLE.md). The card's summary of a planet picked, at every stop ([part 3](03-one-zoom.md)), every figure of today's in it.
 - Checked by: every act of part 1's list still reachable, each in at most two presses; the "?" texts true; pictures against MP0's.
 
 **MP7. By a controller.** `ui/src/map/` reads the pad as `ui/src/padded.rs` does for the menus.
