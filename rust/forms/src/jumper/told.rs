@@ -87,6 +87,10 @@ impl Default for Room {
     }
 }
 impl Room {
+    /// Its pods' parts so much of the way out (`hull::pod_at`).
+    pub fn pods(&self, out: f64) -> [super::pods::Place; super::pods::PARTS] {
+        self.ways.places(out)
+    }
     pub fn new() -> Room {
         let (rear, d) = (rear_surface(&SHAPE), door());
         let lid = [0, 1, 2, 3, 8, 9].map(|i| rear.at(d[i][0], d[i][1], -REAR_SUNK));
@@ -223,10 +227,10 @@ impl Room {
         // (Its cockpit's, its console's, then all the others', as `draw/shaders/teltak_room.wgsl` has them.)
         let [fore, aft] = look.power;
         let [a, b, c, d, e, f] = look.groups.unwrap_or([fore, look.panels.map_or(fore, |p| p[1]), aft, aft, aft, aft]);
-        // (And how far its console's hood is open.)
-        self.f64s("u_groups", &[a, b, c, d, e, f, look.hood, 0.0]);
+        // (And how far its console's hood is open; how much of what is white is taken.)
+        self.f64s("u_groups", &[a, b, c, d, e, f, look.hood, look.whites]);
         self.f64s("u_dials", &look.dials.unwrap_or([1.0; 3]).map(dial_turn));
-        self.f64s("u_stood", &[look.gear, look.low]);
+        self.f64s("u_stood", &[look.gear, look.low, look.pods, look.weapons]);
         self.f64s("u_nooked", &[self.nooked]);
         self.f64s("u_door", &[look.door]);
         self.f64s("u_head", &[look.head]);

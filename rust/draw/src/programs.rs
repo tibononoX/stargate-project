@@ -409,7 +409,7 @@ impl Order {
             "sunseen" => targets(colours, of).into_iter().map(|t| t.map(|t| wgpu::ColorTargetState { write_mask: wgpu::ColorWrites::empty(), ..t })).collect(),
             "globed" => vec![Some(crate::globed::FORMAT.into())],
             "baked" => BAKED.map(|f| Some(f.into())).into(),
-            "holoflat" => vec![Some(crate::holo::FORMAT.into())],
+            "holoflat" | "hologround" | "holoship" => vec![Some(crate::holo::FORMAT.into())],
             // (The hologram's trees over what is behind them, as much as they cover: the jumper seen a little through one before it.)
             "holocards" => vec![Some(wgpu::ColorTargetState { format: crate::holo::FORMAT, blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING), write_mask: wgpu::ColorWrites::ALL })],
             base if crate::solids::is(base) => vec![Some(crate::solids::target(base))],

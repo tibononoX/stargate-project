@@ -42,6 +42,8 @@ pub struct Group {
     pub says: &'static str,
     pub mark: Mark,
     pub night: Night,
+    /// How much of its light is white, 0 to 1: what night vision takes of it (the shaders go by each light's own colour: `dimmed_`, draw/shaders/ship.wgsl; this is what the eye is metered by).
+    pub white: f64,
     pub tint: Tint,
     pub lamps: &'static [Lamp],
     pub glows: &'static [Glow],
@@ -104,6 +106,11 @@ impl Plan {
     pub fn left(&self, levels: Lit, outside: f64, flown: f64) -> Lit {
         self.by(levels, |n| n.leaves(outside, flown))
     }
+    /// Each with so much of what is white in it taken (`Switches::taken`).
+    pub fn without(&self, mut lit: Lit, taken: f64) -> Lit {
+        lit.iter_mut().zip(self.groups).for_each(|(l, g)| *l *= 1.0 - taken * g.white);
+        lit
+    }
     fn by(&self, mut of: Lit, f: impl Fn(Night) -> f64) -> Lit {
         of.iter_mut().zip(self.groups).for_each(|(l, g)| *l *= f(g.night));
         of
@@ -128,6 +135,8 @@ mod tests {
     fn each_ship_has_its_plan() {
         for c in ALL {
             let (p, name) = (&c.spec().plan, c.spec().name);
+            assert!(p.groups.iter().all(|g| (0.0..=1.0).contains(&g.white)) && p.groups.iter().any(|g| g.white > 0.0), "{name}: what is white of its lights");
+            assert!(p.without([1.0; GROUPS], 0.0) == [1.0; GROUPS] && p.without([1.0; GROUPS], 0.9).iter().all(|l| *l > 0.09));
             assert!((1..=GROUPS).contains(&p.groups.len()) && p.groups.iter().map(|g| g.lamps.len()).sum::<usize>() <= LAMPS, "{name}: its groups");
             let on = |x: f64, z: f64| (p.spans[0][0]..p.spans[1][0]).contains(&x) && (p.spans[0][1]..p.spans[1][1]).contains(&z);
             for g in p.groups {

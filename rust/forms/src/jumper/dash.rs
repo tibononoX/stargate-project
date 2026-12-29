@@ -178,14 +178,14 @@ fn hump(mesh: &Mesh, floor: f64, from: f64) {
     prism(mesh, floor, &low, -0.205, 0.205, mul(PAINT, 0.95), mat::CABIN, None);
     prism(mesh, floor, &[[z(2.84), 0.8], [z(2.84), 0.868], [z(2.882), 0.866], [z(2.888), 0.843], [z(2.888), 0.8]], -0.155, 0.155, mul(PAINT, 1.12), mat::CABIN, None);
     let slope = face(floor, [z(2.755), 0.992], [z(2.868), 0.87]);
-    mesh.slab(&slope.surf, &rect(-0.1, 0.1, -0.004, slope.long - 0.004), -0.03, 0.014, mul(PAINT, 0.78), mat::CABIN, None);
+    mesh.slab(&slope.surf, &rect(-0.1, 0.1, -0.004, slope.long - 0.004), -0.03, 0.014, mul(PAINT, 0.78), mat::CABIN);
     for k in 0..7 {
         let k = f64::from(k);
         mesh.laid(&slope.surf, &rect(-0.073, 0.073, 0.024 + k * 0.0145, 0.0295 + k * 0.0145), 0.0155, CREAM, mat::LAMP, false, None);
     }
     for x in [-0.088, 0.088] {
         for d in [0.012, slope.long - 0.018] {
-            mesh.slab(&slope.surf, &six(x, d, 0.004), 0.014, 0.017, mul(PAINT, 1.5), mat::CABIN, None);
+            mesh.slab(&slope.surf, &six(x, d, 0.004), 0.014, 0.017, mul(PAINT, 1.5), mat::CABIN);
         }
     }
     for side in [1.0, -1.0] {

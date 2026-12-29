@@ -1,0 +1,48 @@
+# One release: the page and a launcher, both from the site
+
+Part of [17. In the browser](../17-in-the-browser.md). **Proposed on 2026-12-29, waiting for the owner's OK; nothing of it is built.** The owner, that day: "Can we have both the browser version AND a way to download the
+standalone game, from the VPS itself? Ideally we'd have a proper Stargate Galaxy launcher that'd fetch the VPS for updated builds, so I can distribute it to my friends / The browser version would follow the uploaded build too".
+It would do the installer's work too (F5 of [the finishing touches](../14-finishing-the-game.md#the-finishing-touches)). The launcher of our own builds (`rust/tools/launcher.ps1`) is another thing: it stays the sessions' and the owner's.
+
+## How it would go
+
+1. **On the owner's computer, one command makes a release**: from one commit, the Windows game and the page, both built and opened once, then packed with a small list: its number, each file's size and sum, what is new. The list is signed
+   with a key that stays on that computer.
+2. **It is sent to the site**, which keeps it beside its database (`/app/data`), as the friends' page is already (`server/src/friends.ts`): in pieces, with the sender's key, of which the site knows the sum alone. The VPS builds nothing.
+3. **It is made the current one only once whole and checked**, for the page and the launcher at the same moment. The one before is kept: a bad release is undone by one order, and a page open during the change still finds its files.
+4. **The launcher** asks the site for the list as it opens, downloads what changed, checks the signature and the sums, and starts the game. With no network it starts the one it has. It brings itself up to date the same way.
+5. **The page** is served from the current release, no more from the site's image.
+
+What it changes for us: a new version of the game goes out **without a push to GitHub**, so without its page's build there (the job `galaxy` goes). A push is for the site's own code. One is needed first, for the site to take releases.
+And the page and the desktop game are always the same build, which [playing together](../23-playing-together.md) asks for ("Two builds are two lands").
+
+## What the game lacks today to run at a friend's
+
+Read in the code and in one build of 2026-12-29 (`better-land/live/desk.exe`, 50 MB; 19 MB by gzip, 12 by xz); not tried on another computer.
+
+| | Now | To do |
+|---|---|---|
+| **Its folder** | It stops at once where the repository's `rust/draw/shaders` is not found (`desk/src/files.rs` `root`, `main.rs`), and keeps its settings, logs and cache there | A folder of the player's own, when it is no checkout |
+| **Microsoft's C++ library** | Asks for `VCRUNTIME140.dll`, which not every Windows has | Built in (`+crt-static`) |
+| **The shader compiler** | Looked for in the Windows SDK alone (`files.rs` `dxc`); without it, Windows' old one, not tried with the shaders of today | `dxcompiler.dll` sent with the game, its licence with it |
+| **Our tools** | The file sessions run holds the orders, the shaders' reloading and the rest (`watch`) | Built without them (`--no-default-features`) |
+| **The owner's folders** | The Windows user's name is in it 798 times, in the paths errors are told by | Taken out as it is built (`--remap-path-prefix`) |
+| **Older computers** | Needs a processor with AVX2 and a DirectX 12 card; quality levels for weaker cards are F3, not done | Said on the download's page, and by the launcher |
+
+**No new dependency is foreseen**: Windows itself downloads (WinHTTP) and checks sums and signatures (CNG), by `windows-sys`, which the game has; `flate2`, in our lock file already, unpacks.
+
+## The steps
+
+| Step | What it brings | Done when |
+|---|---|---|
+| RL1 | **The game runs away from the repository**: the table above | It starts and plays from an empty folder, and on a Windows without our tools |
+| RL2 | **The site takes and gives releases**, and serves its page from the current one | Tests of its routes: a wrong key, a cut upload, a wrong sum, the change of release, going back |
+| RL3 | **One command to release**, one to go back | A release made and sent to a test server here, the page and the game both from it |
+| RL4 | **The launcher**, in the gate room's look ([UI_STYLE](../../UI_STYLE.md)): its version, what is new (the words of the friends' page), a bar while it downloads, Play; installed for the player alone, with no administrator's rights | It installs, brings the game up to date, refuses a file changed on the way, plays with no network |
+| RL5 | **The download's page and the first release**, [/legal](../../../web/src/pages/LegalPage.tsx) with it | A friend installs it and plays |
+
+## For the owner to say
+
+- **Who may have it.** The page is for admins alone today. Proposed: whoever has the link, as for the friends' page, for the launcher and the page alike, no account asked; playing together, later, keeps its own rule (admins, signed in). The hub's tools stay the admins'.
+- **When a release goes out**: on the owner's word, as each push. Or each night by itself, once it has been steady for a while.
+- **Windows' warning**: a program signed by nobody Windows knows is stopped at its first start by a blue window ("More info", then "Run anyway"), and some antiviruses may complain. Only a paid certificate lessens it: its price and whether a private person in France can have one are not looked up. Proposed: without, for friends.

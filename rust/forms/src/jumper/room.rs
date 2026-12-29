@@ -178,7 +178,7 @@ pub fn outlined(mesh: &Mesh, surf: &Surface, shape: &[P2], lo: f64, hi: f64, kee
 /// A shape sunk in a surface so deep: its floor, the shade along its sides dying out on that, its sides, the surface's own edge round it catching
 /// the light. (The surface cut out round it is the caller's.)
 pub fn sunken(mesh: &Mesh, surf: &Surface, shape: &[P2], deep: f64, col: V3) {
-    mesh.shaded(surf, shape, -deep, col, mat::CABIN, &|_, _| 1.0, 0.14);
+    mesh.squared(surf, shape, -deep, col, mat::CABIN, 0.14);
     mesh.wall(surf, shape, [-deep, 0.0], mul(col, 0.7), mat::CABIN, true, &every);
     let (within, rim) = (inset(shape, 0.024), inset(shape, -0.0035));
     let on = |[x, y]: P2, lit: f64| Corner { p: surf.at(x, y, 0.0008 - deep), n: surf.out(x, y), l: None, lit: Some(lit) };

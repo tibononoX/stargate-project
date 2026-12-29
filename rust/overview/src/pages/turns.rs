@@ -10,7 +10,7 @@ use crate::clock::{between, near, now, since};
 use crate::parts::{ALL, OPEN, YOURS, bar, columns, counting, filled, heading, laid, say, sheet, tip, under};
 use crate::read::guess::whole;
 use crate::read::steps::{Way, part};
-use crate::read::turns::Mode;
+use crate::read::turns::{Mode, WITH_ROOM};
 use crate::view::third::Told;
 use crate::view::{Slot, View, places};
 
@@ -99,7 +99,7 @@ fn cards(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     {
         return slot(ui, r, 0, Some(s), v);
     }
-    shown.places = places(&shown.places, &v.slots);
+    shown.places = places(&shown.places, &v.slots, WITH_ROOM);
     let (n, gap) = (shown.places.len() as f32, 1.2 * UNIT);
     let wide = (r.width() - gap * (n - 1.0)) / n;
     let third = v.third.told(&shown.live, now());
@@ -127,7 +127,7 @@ pub(super) fn modes(ui: &mut Ui, v: &View, shown: &mut Shown) {
     ui.spacing_mut().item_spacing.x = 0.25 * UNIT;
     for mode in Mode::ALL.into_iter().rev() {
         let on = mode == v.mode;
-        if choice(ui, mode.name(), on, takes(mode)) && !on {
+        if choice(ui, mode.name(), on, if v.small { laptop::takes(mode) } else { takes(mode) }) && !on {
             shown.asked.push(Asked::Mode(mode));
         }
     }
@@ -170,7 +170,7 @@ pub(super) fn third(ui: &Ui, r: Rect, t: &Told) {
     place(ui.painter(), r, t.open, if t.open { "Third turn open:" } else { "Third turn locked:" }, &t.words);
 }
 /// A turn's empty place with its padlock: its state, then by what, beside it or, where there is the room, under it.
-fn place(p: &Painter, r: Rect, open: bool, name: &str, why: &str) {
+pub(super) fn place(p: &Painter, r: Rect, open: bool, name: &str, why: &str) {
     let (tone, words) = if open { (look::GREEN, look::TEXT) } else { (look::SECOND, look::SECOND) };
     p.rect_stroke(r, 0.0, Stroke::new(1.0, look::faded(if open { look::GREEN } else { look::LINE }, if open { 0.7 } else { 0.4 })), StrokeKind::Inside);
     let at = pos2(r.left() + (1.1 + jobs::SIZE) * UNIT, r.center().y);

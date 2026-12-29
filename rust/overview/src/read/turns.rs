@@ -104,7 +104,7 @@ pub struct Ticket {
     pub what: String,
     pub purpose: String,
     pub root: String,
-    /// The steps it is to go through, by its scripts; those it went through; the crate or the tests it is at (`read/steps.rs`).
+    /// The steps it is to go through, by its scripts; those it went through; the crate or the tests it is at, or its own words (`read/steps.rs`).
     pub plan: Vec<String>,
     pub steps: Vec<Step>,
     pub now: String,
@@ -120,11 +120,15 @@ pub struct Ticket {
     pub play: bool,
     /// On the laptop: no place here is taken by it, nothing of what it took tells of this computer.
     pub away: bool,
+    /// It may go there, once there is a place.
+    pub far: bool,
+    /// It takes so much memory that nothing goes beside it there (`big` of scripts/laptop.mjs).
+    pub big: bool,
 }
 impl Turns {
     /// All that runs, the laptop's too.
     pub fn at_work(&self) -> impl Iterator<Item = &Ticket> {
-        self.running.iter().chain(self.laptop.iter().flat_map(|l| &l.job))
+        self.running.iter().chain(self.laptop.iter().flat_map(|l| &l.jobs))
     }
 }
 impl Ticket {
@@ -265,6 +269,8 @@ pub struct Turns {
     pub pace: Option<Pace>,
     /// The last of them, from the oldest.
     pub done: Vec<Done>,
+    /// The jobs the laptop gave back, done here after.
+    pub back: Vec<Done>,
     /// All those of a month, from the oldest.
     pub past: Arc<Vec<Past>>,
     /// The jobs of a month found not to compile while they waited (scripts/turnCheck.mjs): when, whose.
@@ -275,7 +281,7 @@ pub struct Turns {
     pub notes: Vec<Note>,
 }
 
-fn ticket(v: &Value) -> Ticket {
+pub(super) fn ticket(v: &Value) -> Ticket {
     Ticket {
         id: text(v, "id"),
         who: text(v, "who"),
@@ -299,6 +305,8 @@ fn ticket(v: &Value) -> Ticket {
         kept: v.get("kept").is_some(),
         play: yes(v, "play"),
         away: yes(v, "away"),
+        far: yes(v, "far"),
+        big: yes(v, "big"),
     }
 }
 
@@ -709,7 +717,7 @@ impl Reading {
             let of = of.map(|v| (steps(&v), text(&v, "now"))).or_else(|| self.at_work.remove(&t.id));
             (t.steps, t.now) = of.unwrap_or_default();
         }
-        self.at_work = tickets.iter().filter(|t| !t.steps.is_empty()).map(|t| (t.id.clone(), (t.steps.clone(), t.now.clone()))).collect();
+        self.at_work = tickets.iter().filter(|t| !t.steps.is_empty() || !t.now.is_empty()).map(|t| (t.id.clone(), (t.steps.clone(), t.now.clone()))).collect();
         let first = lifted(&put(dir), &tickets);
         let told = std::fs::read_to_string(dir.join(FAVOUR)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).unwrap_or(Value::Null);
         let pace = std::fs::read_to_string(dir.join(PACE)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).and_then(|v| Pace::of(&v));
@@ -757,10 +765,11 @@ impl Reading {
         }
         let told = std::fs::read_to_string(dir.join(MODE)).ok().and_then(|t| serde_json::from_str(&t).ok()).map_or(String::new(), |v| text(&v, "mode"));
         let mode = Mode::ALL.into_iter().find(|m| m.word() == told).unwrap_or_default();
-        let job = tickets.iter().position(|t| t.away && t.started.is_some()).map(|k| tickets.remove(k));
+        let (mut jobs, tickets): (Vec<Ticket>, Vec<Ticket>) = tickets.into_iter().partition(|t| t.away && t.started.is_some());
+        jobs.sort_by_key(|t| t.started);
         // (Its file taken away while it has a job, that is still told.)
         let link = self.laptop.look(dir, now);
-        let laptop = (link.is_some() || job.is_some()).then(|| Laptop { link: link.unwrap_or(Link::Off), job });
+        let laptop = (link.is_some() || !jobs.is_empty()).then(|| Laptop { link: link.unwrap_or(Link::Off), jobs });
         let next = queue(&tickets, now, mode);
         let paused = std::fs::read_to_string(dir.join(PAUSED)).ok().map(|t| serde_json::from_str(&t).ok().and_then(|v| whole(&v, "at")).unwrap_or(now));
         let mut running: Vec<Ticket> = tickets.into_iter().filter(|t| t.started.is_some()).collect();
@@ -776,6 +785,7 @@ impl Reading {
             favour,
             pace,
             done: self.done.clone(),
+            back: super::laptop::back(dir),
             past: self.past.clone(),
             caught: self.caught.clone(),
             names: self.names.clone(),

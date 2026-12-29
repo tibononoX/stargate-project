@@ -199,6 +199,8 @@ pub struct Shown {
     pub down: Option<f32>,
     /// The places of the turns that run, side by side: since when each does, and whose.
     pub places: Vec<Option<(i64, String)>>,
+    /// The same of the laptop's.
+    pub far: Vec<Option<(i64, String)>>,
     /// The session picked, by its name in the Claude app.
     pub session: Option<String>,
     /// The computer's last two minutes; the processor's threads shown one by one.
@@ -467,6 +469,9 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
             );
         }
         x = place.right();
+    }
+    if let Some(f) = v.far.as_ref().filter(|_| v.small) {
+        laptop::joined(ui, pos2(x, r.center().y), f);
     }
     ui.painter().hline(r.left()..=r.right() - 0.8 * UNIT, r.bottom() + 0.45 * UNIT, Stroke::new(1.0, look::faded(look::LINE, 0.6)));
     let mut right = r.right();

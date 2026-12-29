@@ -334,6 +334,16 @@ fn the_processor_is_seen_whole_or_thread_by_thread() {
         assert_eq!((shown.threads, thread(15).is_some(), thread(16)), (is, is, None));
         assert_eq!((way(0), way(1)), (Some(whole), Some(each)), "where they were");
     }
+    // Its heat beside them, whichever is lit; none, where Core Temp does not run.
+    let heat = || ctx.read_response(egui::Id::unique("the processor's heat")).map(|r| r.rect.right());
+    assert_eq!(heat(), None);
+    shown.live.heat = Some(overview::read::heat::Heat { heat: 100.4, watts: Some(142.0) });
+    for at in [whole, each] {
+        click(&ctx, &v, &mut shown, false, at, &mut time);
+        click(&ctx, &v, &mut shown, false, nowhere, &mut time);
+        let icon = ctx.read_response(egui::Id::unique(("the processor's ways", 0usize))).expect("an icon").rect.left();
+        assert!(heat().is_some_and(|right| right <= icon + 1.0 && right > icon - 24.0), "{:?} beside {icon}", heat());
+    }
     let (first, last) = (thread(0).expect("drawn"), thread(15).expect("drawn"));
     assert!(first.right() < last.left() && first.bottom() < last.top(), "two rows of them: {first:?} {last:?}");
     shown.live.points = points(0);
@@ -348,4 +358,33 @@ fn the_processor_is_seen_whole_or_thread_by_thread() {
     let after = by_steps(&of, 0);
     assert_eq!(before[..before.len() - 1], after[..before.len() - 1]);
     assert!(before.iter().all(|s| s.0 % 4000 == 0) && by_steps(&of, 1).is_empty(), "{before:?}");
+}
+
+/// A line longer than the window is scrolled in its place, those done still under it (the owner, 2026-12-29: "should have its height clamped to fit the screen at
+/// all times"); at its end the wheel takes the page down.
+#[test]
+fn a_long_line_is_scrolled_in_its_place() {
+    let ctx = egui::Context::default();
+    ui::look::set(&ctx);
+    let mut all = All::made();
+    all.turns.next = (0..30).map(|k| ticket(&format!("t{k}"), "plants", NOW - k * MINUTE)).collect();
+    let (v, mut time) = (all.view(NOW), 0.0);
+    let mut shown = Shown { page: Page::Turns, down: Some(0.0), ..Shown::default() };
+    let at = egui::Pos2::new(500.0, 600.0);
+    // (The line's own ends that fade: the page's clip reaches wider than the line's.)
+    let mut look = |shown: &mut Shown, down: f32| {
+        time += 0.1;
+        let wheel = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -down), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: egui::Modifiers::NONE };
+        let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1900.0, 1000.0))), time: Some(time), events: vec![egui::Event::PointerMoved(at), wheel], ..RawInput::default() };
+        let _ = ctx.run_ui(raw, |ui| pages::draw(ui, &v, shown, false));
+        overview::parts::fades(&ctx).into_iter().filter(|f| f.clip.right() < 1400.0 && f.clip.contains(at)).map(|f| (f.clip, f.ends)).collect::<Vec<_>>()
+    };
+    let first = look(&mut shown, 0.0);
+    assert_eq!((first.len(), first[0].1), (1, [0.0, 1.0]), "it goes on at its foot: {first:?}");
+    assert!(first[0].0.bottom() < 1000.0 - 3.0 * 2.4 * ui::look::UNIT, "{first:?}");
+    (0..12).for_each(|_| _ = look(&mut shown, 20.0));
+    let on = look(&mut shown, 0.0);
+    assert!(shown.at < 0.1 && on[0].1[0] > 0.0 && on[0].0 == first[0].0, "the line alone: {} {on:?}", shown.at);
+    (0..40).for_each(|_| _ = look(&mut shown, 200.0));
+    assert!(shown.at > 5.0, "then the page: {}", shown.at);
 }

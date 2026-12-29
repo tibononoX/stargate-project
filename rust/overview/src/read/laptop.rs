@@ -8,15 +8,23 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-use super::turns::Ticket;
+use super::turns::{Done, Mode, Ticket, ticket};
 
 /// As scripts/laptop.mjs has them.
 const TOLD: &str = "laptop.json";
 const OFF: &str = "laptop-off.json";
+/// Written by its own overview while that is open, and by its age alone: no job is done there without it (the owner, 2026-12-29: "it shouldn't connect or do jobs if
+/// the overviewer is not running"; `SHUT_MS` of scripts/laptopThere.mjs).
+const OPEN: &str = "overview-open.json";
+const BEATS: i64 = 4000;
+/// So many jobs at once there, `PLACES` of scripts/laptop.mjs.
+pub const PLACES: usize = 2;
 /// How often it is asked, how long it is waited for, ms; so many times without an answer, it is away: one is lost on a Wi-Fi now and then.
 const EVERY: i64 = 15_000;
 const WAITS: u64 = 1500;
 const MISSED: u32 = 2;
+/// The desktop has not called for so long, ms: it is not there.
+const SILENT: i64 = 90_000;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Link {
@@ -27,15 +35,19 @@ pub enum Link {
     Off,
     /// It answers, and its owner lets no job in, by its own overview.
     Refuses,
+    /// It answers, and its own overview is closed: it does nothing.
+    Shut,
+    /// It answers, and takes nothing beside the job it has: its owner set it to one at a time, by its own overview.
+    Full,
     /// It does not answer; since when, where it did before.
     Away(Option<i64>),
     Here,
 }
-/// That place: how it is, and the job it does.
+/// That place: how it is, and the jobs it does, the first begun first.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Laptop {
     pub link: Link,
-    pub job: Option<Ticket>,
+    pub jobs: Vec<Ticket>,
 }
 
 /// What it says, asked once.
@@ -45,6 +57,10 @@ pub enum Said {
     Yes,
     /// It is there, and takes no job.
     No,
+    /// It is there, its own overview closed.
+    Shut,
+    /// It takes nothing beside the job it has.
+    Full,
 }
 /// Whether it answers, kept from one look to the next.
 #[derive(Default)]
@@ -92,8 +108,10 @@ impl Asking {
         self.link = match self.link {
             _ if said == Said::Yes => Link::Here,
             _ if said == Said::No => Link::Refuses,
-            Link::Here | Link::Refuses if self.missed < MISSED => self.link,
-            Link::Here | Link::Refuses => Link::Away(Some(now)),
+            _ if said == Said::Shut => Link::Shut,
+            _ if said == Said::Full => Link::Full,
+            Link::Here | Link::Refuses | Link::Shut | Link::Full if self.missed < MISSED => self.link,
+            Link::Here | Link::Refuses | Link::Shut | Link::Full => Link::Away(Some(now)),
             Link::Away(since) => Link::Away(since),
             Link::Asked | Link::Off => Link::Away(None),
         };
@@ -113,22 +131,45 @@ fn answers(door: &Door) -> Said {
     }
     let Some((config, host, folder)) = &door.asked else { return Said::Yes };
     let mut c = Command::new("C:/Windows/System32/OpenSSH/ssh.exe");
-    c.args(config.iter().flat_map(|f| ["-F", f.as_str()])).arg(host).arg(format!("if exist {}\\turns\\{OFF} (echo no) else (echo yes)", folder.replace('/', "\\")));
+    c.args(config.iter().flat_map(|f| ["-F", f.as_str()])).arg(host).arg(format!("{}\\node\\node.exe {folder}/there.mjs open", folder.replace('/', "\\")));
     c.stdin(Stdio::null()).stderr(Stdio::null());
     #[cfg(windows)]
     std::os::windows::process::CommandExt::creation_flags(&mut c, super::git::QUIETLY);
     match c.output() {
-        Ok(o) if o.status.success() => {
-            if String::from_utf8_lossy(&o.stdout).trim() == "no" {
-                Said::No
-            } else {
-                Said::Yes
-            }
-        }
+        Ok(o) if o.status.success() => match String::from_utf8_lossy(&o.stdout).trim() {
+            "no" => Said::No,
+            "closed" => Said::Shut,
+            "full" => Said::Full,
+            _ => Said::Yes,
+        },
         _ => Said::Nothing,
     }
 }
 
+/// The last jobs it gave back, from the oldest, each with why in place of what it is at (`gaveBack` of scripts/laptop.mjs).
+pub(super) fn back(dir: &Path) -> Vec<Done> {
+    let all = std::fs::read_to_string(dir.join("laptop-back.jsonl")).unwrap_or_default();
+    let lines: Vec<Value> = all.lines().rev().take(40).filter_map(|l| serde_json::from_str(l).ok()).collect();
+    let why = |v: &Value| v.get("why").and_then(Value::as_str).unwrap_or_default().to_string();
+    let of = |v: &Value| Done { ticket: Ticket { now: why(v), ..ticket(v) }, ended: v.get("ended").and_then(Value::as_i64).unwrap_or(0), ..Done::default() };
+    lines.iter().rev().map(of).collect()
+}
+/// Says that the laptop's own overview is open, every so often, `last` when it last did: for scripts/laptopThere.mjs, which has another user's rights and sees no program of
+/// this one's. Never taken away: one renewed is closed after the new one began. The first time, the jobs may take all of it, till its owner picks another mode.
+pub fn open(dir: &Path, last: &mut i64, now: i64) {
+    if *last == 0 && !dir.join(OPEN).exists() {
+        super::turns::pick(dir, Mode::Normal, now).ok();
+    }
+    if (now - *last).abs() >= BEATS && std::fs::write(dir.join(OPEN), format!(r#"{{"at":{now}}}"#)).is_ok() {
+        *last = now;
+    }
+}
+/// Since when the desktop has not called this laptop; `Some(None)`, it never did; none, it is there. It calls every 15 s while its overview is seen, every minute while it is not, and as
+/// a turn waits or runs there (`called` of scripts/laptopThere.mjs).
+pub fn silent(dir: &Path, now: i64) -> Option<Option<i64>> {
+    let last = super::mark(&dir.join("desktop-called.json")).map(|m| m.0);
+    (last.is_none_or(|at| (now - at).abs() >= SILENT)).then_some(last)
+}
 /// Switched on or off, on this side for the desktop's overview, on its own for the laptop's (the owner, 2026-12-29: "a button to accept or reject jobs from the laptop
 /// interface itself, kinda like a pause button"): what runs there goes on to its end.
 pub fn switch(dir: &Path, on: bool, now: i64) -> std::io::Result<()> {

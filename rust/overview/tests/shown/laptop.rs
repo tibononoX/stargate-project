@@ -1,9 +1,9 @@
 //! The laptop's place, over the network (the owner, 2026-12-29: "show a separate "over network" turn slot, with its status"), and its own small overview.
 use overview::read::laptop::{Asking, Laptop, Link, Said, switch};
 use overview::read::place::Place;
-use overview::read::turns::Reading;
+use overview::read::turns::{Mode, Reading};
 use overview::reader::Small;
-use overview::view::laptop::Stands;
+use overview::view::laptop::{ALONE, Empty, Far, Stands};
 
 use super::pages_of::clicks;
 use super::*;
@@ -24,6 +24,8 @@ fn it_is_gone_once_it_missed_two() {
     );
     // Paused by its owner on the laptop itself: there, and taking nothing.
     assert_eq!([(Said::No, 9), (Said::Nothing, 10), (Said::Yes, 11)].map(|(said, at)| a.answered(said, at)), [Link::Refuses, Link::Refuses, Link::Here]);
+    // Its own overview closed there.
+    assert_eq!([(Said::Shut, 12), (Said::Nothing, 13), (Said::Nothing, 14)].map(|(said, at)| a.answered(said, at)), [Link::Shut, Link::Shut, Link::Away(Some(14))]);
 }
 
 /// Its job takes no turn of this computer; no file that tells of it, no such place; switched off by the owner, and on again.
@@ -40,12 +42,12 @@ fn its_job_is_apart_from_the_turns() {
     assert_eq!(read().laptop, None);
     put("far", r#","away":true"#);
     let t = read();
-    assert_eq!((t.running.len(), t.laptop.as_ref().and_then(|l| l.job.as_ref()).map(|j| j.id.as_str())), (1, Some("far")));
+    assert_eq!((t.running.len(), t.laptop.as_ref().map_or(vec![], |l| l.jobs.iter().map(|j| j.id.as_str()).collect())), (1, vec!["far"]));
     assert_eq!(t.at_work().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["here", "far"]);
     std::fs::remove_file(dir.join("far.ticket")).expect("over");
     // (An address nobody has: nothing is reached by a test.)
     std::fs::write(dir.join("laptop.json"), r#"{"host":"l","address":"192.0.2.1","folder":"D:/x"}"#).expect("written");
-    assert_eq!(read().laptop, Some(Laptop { link: Link::Asked, job: None }));
+    assert_eq!(read().laptop, Some(Laptop { link: Link::Asked, jobs: vec![] }));
     switch(&dir, false, now).expect("written");
     assert_eq!(read().laptop.map(|l| l.link), Some(Link::Off));
     switch(&dir, true, now).expect("taken away");
@@ -60,20 +62,108 @@ fn its_state_is_told() {
     assert!(all.view(NOW).far.is_none());
     let job =
         Ticket { id: "2".into(), who: "plants".into(), kind: "tests".into(), purpose: "The leaves, 3 min".into(), away: true, started: Some(NOW - MINUTE), ..Ticket::default() };
-    let mut told = |link: Link, job: Option<Ticket>, paused: Option<i64>| {
-        (all.turns.laptop, all.turns.paused) = (Some(Laptop { link, job }), paused);
+    let mut told = |link: Link, jobs: Vec<Ticket>, paused: Option<i64>| {
+        (all.turns.laptop, all.turns.paused) = (Some(Laptop { link, jobs }), paused);
         let v = all.view(NOW);
         let f = v.far.clone().expect("told");
         (f.stands(), f.name(), f.words(NOW), v.slots.len(), v.cards.iter().find(|c| c.title == "Plants").map(|c| c.doing))
     };
-    let (stands, name, words, slots, plants) = told(Link::Here, Some(job.clone()), None);
+    let (stands, name, words, slots, plants) = told(Link::Here, vec![job.clone()], None);
     assert_eq!((stands, name, words.as_str(), slots, plants), (Stands::Ready, "Connected", "The leaves, 3 min", 1, Some(Doing::Turn)));
-    assert_eq!(told(Link::Here, None, None).2, "free, for the next tests that can go there");
-    assert_eq!(told(Link::Here, None, Some(NOW)).2, "paused");
-    let gone = told(Link::Away(Some(NOW - 5 * MINUTE)), None, None);
+    assert_eq!(told(Link::Here, vec![], None).2, "free, for the next tests that can go there");
+    assert_eq!(told(Link::Here, vec![], Some(NOW)).2, "paused");
+    let gone = told(Link::Away(Some(NOW - 5 * MINUTE)), vec![], None);
     assert_eq!((gone.0, gone.1), (Stands::Gone, "Not connected"));
     assert!(gone.2.starts_with("for 5"), "{}", gone.2);
-    assert_eq!([Link::Off, Link::Refuses].map(|l| told(l, None, None)).map(|t| (t.0, t.1)), [(Stands::Off, "Switched off"), (Stands::Off, "Paused there")]);
+    assert_eq!([Link::Off, Link::Refuses, Link::Shut].map(|l| told(l, vec![], None)).map(|t| (t.0, t.1)), [(Stands::Off, "Switched off"), (Stands::Off, "Paused there"), (Stands::Off, "Closed there")]);
+}
+
+/// A place of its own with no job is free, or has its padlock and why: by how it is, by the job there, by what comes next in line.
+#[test]
+fn its_empty_places_are_free_or_locked() {
+    let mut all = All::made();
+    let of = |id: &str, root: &str, far: bool, big: bool| Ticket { id: id.into(), root: root.into(), far, big, ..Ticket::default() };
+    let there = |root: &str, big: bool| vec![Ticket { away: true, started: Some(NOW), ..of("there", root, true, big) }];
+    let mut stands = |link: Link, jobs: Vec<Ticket>, next: Vec<Ticket>, paused: bool| {
+        (all.turns.laptop, all.turns.next, all.turns.paused) = (Some(Laptop { link, jobs }), next, paused.then_some(NOW));
+        all.view(NOW).far.expect("told").empty(NOW)
+    };
+    let locked = |e: Empty, why: &str| matches!(&e, Empty::Locked(w) if w.contains(why)) || panic!("{e:?}, not {why}");
+    let light = || vec![of("n", "b", true, false)];
+    assert_eq!(stands(Link::Here, there("a", false), light(), false), Empty::Free("free"));
+    assert_eq!(stands(Link::Here, vec![], vec![], false), Empty::Free("free"));
+    assert!(matches!(stands(Link::Here, vec![], vec![of("n", "b", false, false)], false), Empty::Free(w) if w.contains("nothing in line")));
+    assert_eq!(stands(Link::Here, vec![], vec![of("n", "b", true, true)], false), Empty::Free("free"), "alone there, it may go");
+    locked(stands(Link::Here, there("a", false), vec![of("n", "b", true, true)], false), "needs all its memory");
+    locked(stands(Link::Here, there("a", false), vec![of("n", "a", true, false)], false), "same session");
+    assert_eq!(stands(Link::Here, there("a", false), vec![of("n", "b", true, true), of("m", "c", true, false)], false), Empty::Free("free"), "the second may go");
+    assert_eq!(stands(Link::Here, there("a", true), light(), false), Empty::Locked(ALONE.into()));
+    locked(stands(Link::Full, there("a", false), light(), false), "Slower");
+    locked(stands(Link::Here, vec![], light(), true), "paused");
+    for (link, why) in [(Link::Off, "no job"), (Link::Refuses, "paused"), (Link::Shut, "overview is not open"), (Link::Away(None), "out of reach")] {
+        locked(stands(link, vec![], light(), false), why);
+    }
+}
+
+/// A job it gave back stands among those done, where it ended there, with why; it is no turn that failed.
+#[test]
+fn a_job_it_gave_back_is_among_those_done() {
+    let dir = folder("back");
+    let line = format!(r#"{{"who":"weather","purpose":"The clouds, 7 min","asked":{0},"started":{0},"ended":{1},"away":true,"why":"it was cut off"}}"#, NOW - HOUR, NOW - MINUTE);
+    std::fs::write(dir.join("laptop-back.jsonl"), format!("{line}\nbroken\n")).expect("written");
+    let t = Reading::default().read(&dir, NOW);
+    assert_eq!((t.back.len(), t.done.len(), t.past.len()), (1, 0, 0));
+    let mut all = All::made();
+    (all.turns.back, all.turns.done) = (t.back, vec![Done { ticket: Ticket::default(), ended: NOW, good: true, load: None }]);
+    let v = all.view(NOW);
+    assert_eq!(v.done.iter().map(|d| (d.laptop.is_some(), d.end.starts_with("given back"), d.whole.contains("it was cut off"))).collect::<Vec<_>>(), [(false, false, false), (true, true, true)]);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// What it is at before anything is built there, and between, is told in its own words.
+#[test]
+fn it_tells_what_it_sends_and_fetches() {
+    use overview::read::steps::{Step, way};
+    let mut t = Ticket { plan: vec!["build".into(), "test".into()], started: Some(NOW), now: "> Sending its files, 12 of 53 MB".into(), away: true, ..Ticket::default() };
+    let says = |t: &Ticket| way(&[], t).map(|w| w.says);
+    assert_eq!(says(&t).as_deref(), Some("Sending its files, 12 of 53 MB"));
+    t.steps = vec![Step { kind: "build".into(), from: 9000, ..Step::default() }];
+    t.now = "> Fetching code libraries".into();
+    assert_eq!(says(&t).as_deref(), Some("Fetching code libraries, 1 of 2"));
+    t.now = "world".into();
+    assert_eq!(says(&t).as_deref(), Some("Building the land, 1 of 2"));
+}
+
+/// Its own overview says that it is open, every so often; that is all scripts/laptopThere.mjs goes by.
+#[test]
+fn it_says_that_it_is_open() {
+    let dir = folder("open");
+    let mut last = 0;
+    let mut told = |now: i64| {
+        overview::read::laptop::open(&dir, &mut last, now);
+        std::fs::read_to_string(dir.join("overview-open.json")).unwrap_or_default()
+    };
+    assert_eq!([100_000, 101_000, 104_000].map(&mut told), [r#"{"at":100000}"#, r#"{"at":100000}"#, r#"{"at":104000}"#]);
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// Its header says whether the desktop is there, by its last call; one at work for it, it is.
+#[test]
+fn it_says_whether_the_desktop_is_there() {
+    let home = folder("joined");
+    let turns = home.join("turns");
+    std::fs::create_dir_all(&turns).expect("made");
+    std::fs::write(turns.join("laptop.json"), r#"{"address":"192.0.2.1"}"#).expect("written");
+    let now = overview::clock::now();
+    let joined = |now: i64| Small::default().look(&Place::small(&home), now).far.expect("told").joined(now);
+    assert!(matches!(joined(now), (false, w) if w.contains("not called this laptop yet")));
+    std::fs::write(turns.join("desktop-called.json"), "{}").expect("written");
+    assert!(joined(now + 60_000).0);
+    assert!(matches!(joined(now + 5 * MINUTE), (false, w) if w.contains("ago")));
+    std::fs::write(turns.join("a.ticket"), format!(r#"{{"id":"a","who":"sea","asked":{now},"started":{now},"pid":1}}"#)).expect("written");
+    assert!(joined(now + 95_000).0, "it works for it");
+    assert!(!Far { link: Link::Away(None), ..Far::default() }.joined(now).0, "its own door is shut");
+    std::fs::remove_dir_all(&home).ok();
 }
 
 /// Its switch, clicked where it stands on the turns' page, asks for the other; without a laptop there is none.
@@ -86,8 +176,8 @@ fn it_is_switched_off_and_on_by_its_own_icon() {
         (20..70).map(|k| 10.0 * k as f32).find_map(at)
     };
     assert_eq!(asked(&all.view(NOW)), None);
-    for (link, wants) in [(Link::Here, false), (Link::Away(None), false), (Link::Refuses, false), (Link::Off, true)] {
-        all.turns.laptop = Some(Laptop { link, job: None });
+    for (link, wants) in [(Link::Here, false), (Link::Away(None), false), (Link::Refuses, false), (Link::Shut, false), (Link::Off, true)] {
+        all.turns.laptop = Some(Laptop { link, jobs: vec![] });
         assert_eq!(asked(&all.view(NOW)), Some(wants), "{link:?}");
     }
 }
@@ -120,7 +210,39 @@ fn the_laptop_s_own_shows_its_jobs_alone() {
         assert_eq!(asked(&Small::default().look(&Place::small(&home), now)), Some(on));
         switch(&turns, on, now).expect("written");
     }
+    // Its modes, beside it: the one that holds is not asked for again.
+    let modes = |v: &View| {
+        let at = |x: f32| clicks(v, &shown, x, 8..16).into_iter().flat_map(|s| s.asked).find_map(|a| if let pages::Asked::Mode(m) = a { Some(m) } else { None });
+        let mut all: Vec<_> = (105..124).filter_map(|k| at(20.0 * k as f32)).collect();
+        all.dedup();
+        all
+    };
+    let mut last = 0;
+    overview::read::laptop::open(&turns, &mut last, now);
+    assert_eq!(modes(&Small::default().look(&Place::small(&home), now)), [Mode::Slower, Mode::Slow]);
+    overview::read::turns::pick(&turns, Mode::Slow, now).expect("picked");
+    overview::read::laptop::open(&turns, &mut 0, now);
+    assert_eq!(modes(&Small::default().look(&Place::small(&home), now)), [Mode::Slower, Mode::Normal]);
     // No other page is reached, by a key or a click on where their names would be.
     assert!((30..150).flat_map(|k| clicks(&v, &shown, 10.0 * k as f32, 3..5)).all(|s| s.page == Page::Turns));
     std::fs::remove_dir_all(&home).ok();
+}
+
+/// What it did stands with its icon among those done; what was done here has none.
+#[test]
+fn what_it_did_is_marked_among_those_done() {
+    let mut all = All::made();
+    let done = |away: bool| Done { ticket: Ticket { who: "plants".into(), away, started: Some(NOW - MINUTE), ..Ticket::default() }, ended: NOW, good: true, load: None };
+    all.turns.done = vec![done(true), done(false)];
+    assert_eq!(all.view(NOW).done.iter().map(|d| (d.laptop.is_some(), d.whole.contains("laptop"))).collect::<Vec<_>>(), [(false, false), (true, true)]);
+}
+
+/// In line, those that may go there have its icon too, and only those; one that goes alone says so.
+#[test]
+fn those_in_line_that_may_go_there_are_marked() {
+    let mut all = All::made();
+    let of = |id: &str, far: bool, big: bool| Ticket { id: id.into(), who: "sea".into(), asked: NOW, far, big, ..Ticket::default() };
+    all.turns.next = vec![of("a", true, false), of("b", false, false), of("c", true, true)];
+    let marks: Vec<_> = all.view(NOW).next.iter().map(|n| n.laptop).collect();
+    assert!(matches!(marks[..], [Some(a), None, Some(c)] if a != c && c.contains("memory")), "{marks:?}");
 }

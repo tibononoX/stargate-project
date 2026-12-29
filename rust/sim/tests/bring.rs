@@ -66,7 +66,7 @@ fn brought(craft: Craft, from: V3, to: &To, bodies: &[space::Body], set: f64, gr
         };
         let high = f.ship.at[1] - ground(f.ship.at[0], f.ship.at[2]);
         least = least.min(high);
-        let rules = Rules::of(&EARTH, bodies, set, &craft.spec().flight);
+        let rules = Rules::of(&EARTH, bodies, set, craft.flight());
         let (gives, stands) = hand.beat(&Sees { flying: &f, at, v, frame, high, ground: &under, rules: &rules, to }, dt);
         if k % 60 == 0 {
             let route = Route::told(at, to, &rules);
@@ -106,7 +106,7 @@ fn brought(craft: Craft, from: V3, to: &To, bodies: &[space::Body], set: f64, gr
             f.ship = f.ship.flight_mode(!f.ship.flies);
         }
         // (As in the game, `Piloting::brings`.)
-        beat(&mut f, &Beat { ask: gives.ask, throttle: gives.throttle, here: &EARTH, land: &land, sky: &sky, step: dt, flight: &craft.spec().flight.brought() });
+        beat(&mut f, &Beat { ask: gives.ask, throttle: gives.throttle, here: &EARTH, land: &land, sky: &sky, step: dt, flight: &craft.flight().brought() });
     }
     panic!("it never came there");
 }
@@ -125,7 +125,7 @@ fn it_stops_over_a_body() {
     let [a, b] = home();
     let bodies = [a, b, planet];
     for craft in ALL {
-        let over = Rules::of(&EARTH, &bodies, 1.0, &craft.spec().flight).over(planet.key);
+        let over = Rules::of(&EARTH, &bodies, 1.0, craft.flight()).over(planet.key);
         let to = To { on: Which::Planet(0), at: there, from_middle: over, ground: false };
         let came = brought(craft, [0.0, 0.0, EARTH.radius + 2000.0], &to, &bodies, 1.0, &|_, _| 0.0);
         let high = length([0, 1, 2].map(|k| came.at[k] - there[k])) - planet.radius;

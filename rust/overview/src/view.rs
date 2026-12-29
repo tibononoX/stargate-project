@@ -176,6 +176,8 @@ pub struct Row {
     pub heavy: bool,
     /// The owner's own game: the same.
     pub play: bool,
+    /// It has the laptop's icon: what the laptop has to do with it.
+    pub laptop: Option<&'static str>,
     pub good: bool,
     pub whole: String,
     /// A turn in line that the owner may put first, or has: its number, and whether they have.
@@ -532,6 +534,7 @@ fn in_line(r: &Read, now: i64) -> Vec<Row> {
         // (The one that goes next has nobody to pass; a timing in Slower starts for nobody.)
         put: ((k > 0 || t.put.is_some()) && !t.play && (!t.timing || r.turns.mode.timings())).then(|| (t.id.clone(), t.put.is_some())),
         id: if t.play || (t.timing && !r.turns.mode.timings()) { String::new() } else { t.id.clone() },
+        laptop: t.far.then_some(if t.big { laptop::LONE } else { laptop::MAY }),
         needs: r.turns.next.iter().filter(|o| turns::uses(t, o)).map(|o| o.id.clone()).collect(),
         starts: start.filter(|_| r.turns.paused.is_none()),
         long: usual(&r.turns.done, t),
@@ -544,14 +547,14 @@ fn in_line(r: &Read, now: i64) -> Vec<Row> {
     }).collect()
 }
 /// The places of those that run, side by side, by when each began and whose it is: one keeps its place until it is over, and a new one takes the first that
-/// is free, so that none moves while it is read.
-pub fn places(before: &[Option<(i64, String)>], slots: &[Slot]) -> Vec<Option<(i64, String)>> {
+/// is free, so that none moves while it is read. `room`, how many there are at least.
+pub fn places(before: &[Option<(i64, String)>], slots: &[Slot], room: usize) -> Vec<Option<(i64, String)>> {
     let of = |s: &Slot| (s.since, s.who.clone());
     let mut out: Vec<_> = before.iter().map(|p| p.clone().filter(|p| slots.iter().any(|s| of(s) == *p))).collect();
-    while out.len() > turns::WITH_ROOM && out.last() == Some(&None) {
+    while out.len() > room && out.last() == Some(&None) {
         out.pop();
     }
-    out.resize(out.len().max(turns::WITH_ROOM), None);
+    out.resize(out.len().max(room), None);
     for s in slots.iter().map(of) {
         if out.contains(&Some(s.clone())) {
             continue;
@@ -666,7 +669,10 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
     let plans = plans::all(&plans::Of { told: &r.told.plans, read: &r.trunk.plans, categories: &r.trunk.categories, hands: &r.trunk.hands }, r.told.pinned.as_deref(), |who| titled(r, who, now));
     let stems: Vec<&Stem> = tree.stems.iter().chain([&tree.trunk]).collect();
     let sessions = sessions::all(r, &next, &stems, &plans, clock, now);
-    let done = r.turns.done.iter().rev().take(40).map(|d| Row {
+    // (Those the laptop gave back among them, where they ended there: done here since, or in line again.)
+    let mut over: Vec<&turns::Done> = r.turns.done.iter().chain(&r.turns.back).collect();
+    over.sort_by_key(|d| d.ended);
+    let done = over.into_iter().rev().take(40).map(|d| Row {
         when: when(d.ended),
         job: Some(job(&d.ticket)),
         who: turned(r, &d.ticket.who),
@@ -674,9 +680,10 @@ pub fn view(r: &Read, clock: Clock, now: i64) -> View {
         timing: d.ticket.timing,
         heavy: turns::heavy(&d.ticket),
         play: d.ticket.play,
-        end: format!("{}{}", if d.good { "" } else { "failed, " }, counted(d.ended - d.ticket.started.unwrap_or(d.ended))),
+        laptop: d.ticket.away.then_some(if laptop::gave(d) { "The laptop gave it back" } else { "Done on the laptop" }),
+        end: format!("{}{}", if d.good { "" } else if laptop::gave(d) { "given back, " } else { "failed, " }, counted(d.ended - d.ticket.started.unwrap_or(d.ended))),
         good: d.good,
-        whole: format!("{}{}{}{}{}", about(&d.ticket), if d.ticket.away { "\n\nThe laptop did it." } else { "" }, weighs(turns::heavy(&d.ticket), "It was heavy: it built Rust"), waited(&d.ticket), d.load.as_ref().map_or(String::new(), meanwhile)),
+        whole: format!("{}{}{}{}{}", about(&d.ticket), laptop::did(d), weighs(turns::heavy(&d.ticket), "It was heavy: it built Rust"), waited(&d.ticket), d.load.as_ref().map_or(String::new(), meanwhile)),
         ..Row::default()
     });
     let game = |t: &&turns::Ticket| turns::plays(t) && !t.play;

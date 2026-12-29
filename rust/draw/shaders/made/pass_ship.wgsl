@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls/ship, glass_edge, made/flora, made/globe, metal, ship, ship_glass, ship_worn, teltak_lit
+//! uses: falls/ship, glass_edge, jumper_lit, jumper_nooks, made/flora, made/globe, metal, ship, ship_glass, ship_worn, teltak_lit
 
 var<private> v_at: vec3f;
 
@@ -70,6 +70,8 @@ fn main_() {
     o = vec4f(teltak_(mat, col, n), 1.0);
     return;
   }
+  // (How much of the light all round gets there: jumper_nooks.wgsl.)
+  jumperNooks_(mat, n);
   // (Its hull's paint: `worn_ship` below.)
   if (mat == 0 || mat == 2 || mat == 11 || (mat >= 13 && mat <= 16)) {
     wearsHull_();
@@ -136,7 +138,7 @@ fn main_() {
   // (Out, as what is by them; lit, their own light.)
   if (mat == 5 || mat == 17) {
     let r: vec3f = reflects(col);
-    o = vec4f(seen__ship(r * (0.22 * (fallsShip_().ambient + lamps_(n)) + ((4000.0 * glowing(v_hull, n)) * shp.u_cd) * glowTint(v_hull, n)), 1.0), 1.0);
+    o = vec4f(seen__ship(r * 0.22 * (fallsShip_().ambient + lamps_(n)) + glowsLow_(r * glowTint(v_hull, n)) * ((4000.0 * glowing(v_hull, n)) * shp.u_cd), 1.0), 1.0);
     return;
   }
   if (mat == 9) {

@@ -163,7 +163,7 @@ fn row(h: &mut Hand<'_>, s: &State, i: usize, out: f64, n: &Near<'_>) {
         return;
     }
     let by = (1.0 - (i as f64 - s.lit).abs()).clamp(0.0, 1.0);
-    let (x, end, chosen) = (go_spine(y) + IN * r.deep as f64, far_side(y), s.picked == Some(r.of));
+    let (x, end, chosen) = (go_spine(y) + IN * steps(r) as f64, far_side(y), s.picked == Some(r.of));
     let c = come(out, (i as f64 - s.top_at).max(0.0), SHOWN);
     let gold = |c: [f32; 3]| if chosen { GOLD } else { c };
     let set = if let Of::Option(k) = r.of { Some((k, s.set[k])) } else { None };
@@ -224,6 +224,11 @@ fn row(h: &mut Hand<'_>, s: &State, i: usize, out: f64, n: &Near<'_>) {
     });
 }
 
+/// How many steps in a row stands: an option under another one more, or the list's slant hides that it is under it.
+fn steps(r: &Row) -> usize {
+    r.deep + usize::from(r.deep > 0 && matches!(r.of, Of::Option(_)))
+}
+
 /// The line from a row to the one it is under, or to the one before it that is under the same.
 fn under(h: &mut Hand<'_>, s: &State, i: usize, x: f64) {
     let (deep, y) = (s.rows[i].deep, s.y(i as f64));
@@ -231,10 +236,11 @@ fn under(h: &mut Hand<'_>, s: &State, i: usize, x: f64) {
         return;
     }
     let look = Look::of(BLUE, 1.0).op(0.6).glow(0.0);
-    let column = |y: f64| go_spine(y) + IN * (deep - 1) as f64;
+    let steps = steps(&s.rows[i]);
+    let column = |y: f64| go_spine(y) + IN * (steps - 1) as f64;
     let from = (0..i).rev().find(|k| s.rows[*k].deep <= deep).map_or(y, |k| s.y(k as f64) + if s.rows[k].deep < deep { 8.0 } else { 0.0 });
     // (Under a star, the list's own spine is its line.)
-    if deep > 1 {
+    if steps > 1 {
         let from = from.max(TOP - 14.0);
         h.line(&[[column(from), from], [column(y), y]], &look);
     }

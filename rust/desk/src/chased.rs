@@ -106,7 +106,7 @@ impl Chased {
     }
     /// The eye `dt` s on, round the jumper; `seat`: where it is from its seat, slid out from and back to; `ground`: the land's height on the chart.
     pub fn eye(&mut self, p: &Piloting, (chart, r): (&Chart, f64), ground: impl Fn(f64, f64) -> f64, asks: &Asks, seat: At, dt: f64) -> At {
-        let (b, own) = (&p.flying.ship, &p.flying.ship.craft.spec().outside);
+        let (b, own) = (&p.flying.ship, &p.flying.ship.numbers.outside);
         let big = own.far;
         let m = matrix_of(b.q);
         let goes = p.goes(r);

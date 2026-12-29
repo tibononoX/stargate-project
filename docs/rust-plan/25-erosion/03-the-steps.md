@@ -8,11 +8,11 @@ Each is finished, checked and merged alone. The first moves nothing; each of the
 
 | | Step, and what the player sees | Hours | Waits for |
 |---|---|---|---|
-| ER0 | **The measure, kept.** Nothing | 4 to 6 | Nothing |
+| ER0 | **Done on 2026-12-26.** **The measure, kept.** Nothing | 4 to 6 | Nothing |
 | ER1 | **Built on 2026-12-27. The land graded to its great rivers.** From orbit, continents with low insides tilted to their rivers and high land kept far from them and in dry country. From a jumper, a great river level with its plain, no more in a trench all across it | 10 to 16 | RW2, merged |
 | ER2 | **Measured on 2026-12-27, not built: ours rise already.** **A range's foot.** Plains that rise to their mountains over one to three hundred km; gravel rivers run steeper on them | 3 to 5 | ER1 |
 | ER3 | **Built on 2026-12-28.** **One load.** A delta, a fan, as large as what its river brings: wide below wet young ranges, small below old plains | 4 to 7 | A word with Rivers and lakes |
-| ER4 | **Ice by height.** A glacier's trough from its range's heads down to where the ice ended, wide for a great glacier and narrow for a small one, round across; side valleys carved too, hanging over it | 10 to 16 | Rivers and lakes: RW5, and its word on its files |
+| ER4 | **Built on 2026-12-29.** **Ice by height.** A glacier's trough from its range's heads down to where the ice ended, wide for a great glacier and narrow for a small one, round across; side valleys carved too, hanging over it | 10 to 16 | Rivers and lakes: RW5, and its word on its files |
 | ER5 | **Done on 2026-12-29** ([shown](04-shown.md)). **Shown, for the owner's yes.** The same views before and after, the figures beside the Earth's, the costs | 3 to 5 | The others |
 
 34 to 55 hours.
