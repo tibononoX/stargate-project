@@ -18,7 +18,7 @@ struct OnLand {
   // The sweep: the ground it goes out from, for how long it has gone, s (none: under 0); the gate's middle, how far round it reaches (none: 0).
   sweep: vec4f,
   gate: vec4f,
-  // The colour of the land's edges in the dark: the ship's own.
+  // Night vision's colour: the ship's own; how many times the light a white sheet on the land gives makes one of day.
   edge: vec4f,
   // The ship's outline (`u_outlines`): its first place in its own frame, port and nose, m; how many places a metre (0: not there yet); its layer.
   sole: vec4f,

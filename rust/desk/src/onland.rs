@@ -22,9 +22,11 @@ const OUTLINED: [f64; 2] = [50.0, 60.0];
 const STANDS: [f64; 2] = [0.05, 0.5];
 /// How bright a white sheet on the land is to the eye as it is open now (1: by day): under the first it lacks light wholly, over the second it has enough.
 const DARK: [f64; 2] = [0.04, 0.25];
+/// Under so little light on the land night vision lifts what there is no further.
+const LEAST: f64 = 2e-5;
 /// The edges in the dark: whole under so high over the ground, m, gone at the second.
 const HIGH: [f64; 2] = [12_000.0, 25_000.0];
-/// Their colour, by the ship's HUD: the blue of the jumper's rim, the coral of the Tel'tak's screens.
+/// Night vision's colour, by the ship's HUD: the blue of the jumper's rim, the coral of the Tel'tak's screens.
 const BLUE: [f32; 3] = [0.26, 0.66, 1.0];
 const EMBER: [f32; 3] = [1.3, 0.60, 0.32];
 /// Where one may land and where not, by the ship: the jumper's clear blue-green and orange; the Tel'tak's gold and deep red.
@@ -95,10 +97,18 @@ impl OnLand {
 fn past([from, to]: [f64; 2], v: f64) -> f64 {
     soft((v - from) / (to - from))
 }
-/// How much the eye lacks light, by how bright a white sheet on the land is to it.
-fn lacks(light: [f32; 3]) -> f64 {
+/// How bright a white sheet on the land is to the eye, all its colours one.
+fn sheet(light: [f32; 3]) -> f64 {
     let [r, g, b] = light.map(f64::from);
-    1.0 - past(DARK, 0.2126 * r + 0.7152 * g + 0.0722 * b)
+    0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+/// How much the eye lacks light, by that.
+fn lacks(sheet: f64) -> f64 {
+    1.0 - past(DARK, sheet)
+}
+/// How many times what light there is night vision makes of it: a white sheet as by day, however dark the night, but where there is next to none.
+fn lifts(sheet: f64) -> f32 {
+    (1.0 / sheet.max(LEAST)) as f32
 }
 /// How much of the dark's edges is laid, so high over the ground: it fades far up.
 fn edges(high: f64) -> f64 {
@@ -167,7 +177,8 @@ impl crate::flown::Flown {
         let strong = if mode == Mode::Hover { outlined(high) } else { 0.0 };
         // (A white sheet's: what fog gives back is all that falls.)
         let g = self.moment.frame.u_mistFog;
-        let dark = if mode.out() || !self.hud.onland.night { 0.0 } else { lacks([g.x, g.y, g.z]) * edges(high) };
+        let lies = sheet([g.x, g.y, g.z]);
+        let dark = if mode.out() || !self.hud.onland.night { 0.0 } else { lacks(lies) * edges(high) };
         if much == Much::Off && dark == 0.0 {
             return none;
         }
@@ -185,7 +196,7 @@ impl crate::flown::Flown {
             per_px: (1.0 / lens.focal) as f32,
             bright: (self.power.up * seen) as f32 * self.hud.options.light.min(1.0),
             up: four(lens.turned([0.0, 1.0, 0.0]), dark),
-            edge: if b.craft.spec().hud == Hud::Tablet { [EMBER[0], EMBER[1], EMBER[2], 0.0] } else { [BLUE[0], BLUE[1], BLUE[2], 0.0] },
+            edge: if b.craft.spec().hud == Hud::Tablet { [EMBER[0], EMBER[1], EMBER[2], lifts(lies)] } else { [BLUE[0], BLUE[1], BLUE[2], lifts(lies)] },
             middle: four([0, 1, 2].map(|k| feet[k] + under[k]), f64::from(u8::from(!outside))),
             port: four(own([1.0, 0.0, 0.0]), half),
             top: four(own([0.0, 1.0, 0.0]), 0.5 * tall + MORE[1]),
@@ -230,8 +241,10 @@ mod tests {
     /// By day none of the dark's edges; under a dark sky all, however low; they fade far up, where the outline is whole low and gone at 60 m.
     #[test]
     fn it_is_laid_only_where_the_eye_lacks_light_and_low() {
-        assert_eq!([lacks([0.8; 3]), lacks([0.3; 3]), lacks([0.01; 3])], [0.0, 0.0, 1.0]);
-        assert!(lacks([0.12; 3]) > 0.2 && lacks([0.12; 3]) < 0.8, "dusk: some");
+        assert_eq!([lacks(0.8), lacks(0.3), lacks(sheet([0.01; 3]))], [0.0, 0.0, 1.0]);
+        assert!(lacks(0.12) > 0.2 && lacks(0.12) < 0.8, "dusk: some");
+        // (What it lifts is as by day, by a moon or by stars alone; no more where there is no light at all.)
+        assert!([0.02, 1e-3, 1e-4].iter().all(|s| (f64::from(lifts(*s)) * s - 1.0).abs() < 1e-5) && lifts(0.0).is_finite());
         assert_eq!([edges(0.0), edges(200.0), edges(30_000.0)], [1.0, 1.0, 0.0]);
         assert_eq!([outlined(0.0), outlined(30.0), outlined(61.0), outlined(f64::INFINITY)], [0.0, 1.0, 0.0, 0.0]);
     }

@@ -272,7 +272,8 @@ fn lavaShape_(px: f32) -> f32 {
   if (fireYears_ == 0.0) {
     let within: f32 = lavaChannel_(p, lavaOn_, lavaLong_);
     let wide: f32 = max(1.0, 1.4 * px);
-    let in_: f32 = smoothstep(-wide, 0.6 * wide, within);
+    // (Level to a cell of the mesh past its edge, where its bank begins: the edge halfway up it ran in saw's teeth, one a cell, ticket 212.)
+    let in_: f32 = smoothstep(-2.6 * wide, -0.8 * wide, within);
     let bank: f32 = 3.0 * exp2_(-max(-within, 0.0) / 6.0) * smoothstep(0.0, 0.1, lavaOn_.x / lavaLong_) * (1.0 - smoothstep(0.86, 0.97, lavaOn_.x / lavaLong_));
     let clinker: f32 = 1.5 * (lavaSoft_(p, 5.0, 23.0) - 0.5) + rough * 1.1 * (lavaSoft_(p, 1.7, 29.0) - 0.5);
     return on_ * (bank * (1.0 - in_) + 1.1 * in_ + clinker * (1.0 - in_));
