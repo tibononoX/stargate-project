@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, utimesSync,
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { asked, behind, cleared, done, driven, held, sent, timing, whole } from './drive.mjs';
+import { apartNamed, errors, asked, behind, cleared, done, driven, held, sent, timing, whole } from './drive.mjs';
 
 /** A folder, with a program that takes its orders and answers `says` to each file of them. */
 function copy(t, says) {
@@ -34,6 +34,18 @@ test('what is asked: orders, or a program opened with its own options', () => {
   const l = asked(['out', '--open=desk.exe', '--do=a.orders', '--world=3000']);
   assert.deepEqual([l.list, l.options, l.most, o.list, o.most], ['a.orders', ['--world=3000'], 900, undefined, 110]);
   assert.throws(() => asked(['out', '--do=a.orders']), /--open/);
+});
+test('the program built in the place of one named, and the one of before', () => {
+  const a = asked(['out', '--build', '--do=a.txt', '--before=before', '--world=3000']);
+  assert.deepEqual([a.build, a.before, a.list, a.options, a.orders], ['desk', 'before', 'a.txt', ['--world=3000'], []]);
+  assert.deepEqual([asked(['out', '--build=ascended', '--keep=before']).build, asked(['out', '--build', '--keep=before']).keep], ['ascended', 'before']);
+  for (const wrong of [['--build', '--open=a.exe'], ['--build=web'], ['--before=a.exe', '--build'], ['--keep=before', '--open=a.exe'], ['--build', '--keep=../up']]) assert.throws(() => asked(['out', ...wrong]), wrong.join(' '));
+  assert.equal(apartNamed('look a.png north\nshot F:/pics/b.png view'), 'F:/pics/b.png');
+  assert.equal(apartNamed('look a.png "the gate" from 5 m\nshot b.png'), undefined);
+});
+test('of a build that failed its errors alone', () => {
+  const said = 'warning: unused\n --> a.rs:1\n\nerror[E0425]: no `x`\n --> b.rs:2\n  |\n\n   Compiling desk\nerror: could not compile `desk`\n';
+  assert.equal(errors(said), 'error[E0425]: no `x`\n --> b.rs:2\n  |\n\nerror: could not compile `desk`\n');
 });
 test('what was left for the copy before is no order of the next one', (t) => {
   const folder = mkdtempSync(path.join(tmpdir(), 'drive-'));

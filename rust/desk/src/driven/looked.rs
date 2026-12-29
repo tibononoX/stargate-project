@@ -10,8 +10,7 @@ use super::by_gate::toward;
 use super::look::{Eye, Where};
 use super::meets::Meets;
 use super::over::Over;
-use super::sides::{by_gate, thing};
-use super::things::Thing;
+use super::sides::{by_gate, of_one_ship, thing};
 use crate::clocked::Pace;
 use crate::flown::Flown;
 
@@ -177,8 +176,7 @@ impl Over {
         let share = ((far - 0.6 * of.size) / far).max(0.0);
         let to = [x + (of.at[0] - x) * share, z + (of.at[2] - z) * share];
         let between = Meets::of(f).between(f, [x, y.max(f.over.under.high), z], to);
-        let own = |w: &str| ALL.iter().any(|c| c.spec().name == w) && named_thing(f, w).ok().zip(named_thing(f, name).ok()).is_some_and(|(a, b)| ship_of(a) == ship_of(b));
-        match between.filter(|w| !own(w)) {
+        match between.filter(|w| !of_one_ship(f, w, name)) {
             Some(_) if e.side.is_none() && self.eye.tries + 1 < ASIDE.len() => {
                 (self.eye.tries, self.eye.placed) = (self.eye.tries + 1, None);
                 None
@@ -197,6 +195,7 @@ impl Over {
 
     /// All in round it: so high over its ground still, or put so again, and told by how much it was off.
     pub(super) fn levels(&mut self, f: &mut Flown) -> String {
+        f.paced.begins = true;
         let Some(high) = self.eye.high.filter(|_| !f.walks && !f.seated) else { return String::new() };
         let off = f.high() - high;
         if off.abs() < LEVEL {
@@ -215,9 +214,6 @@ impl Over {
             f.hold_clear(clear);
         }
     }
-}
-fn ship_of(t: Thing) -> Option<sim::craft::Craft> {
-    if let Thing::Part(craft, _) = t { Some(craft) } else { None }
 }
 /// Looking that way by the compass, so far up, degrees.
 fn turned(f: &mut Flown, way: f64, up: f64) {

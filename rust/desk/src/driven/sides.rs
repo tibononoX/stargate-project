@@ -56,6 +56,12 @@ pub(super) fn by_gate(f: &Flown, name: &str) -> bool {
     there && (["gate", "dhd"].iter().any(|n| name.ends_with(n)) || ALL.iter().any(|c| name.contains(&c.spec().name.to_lowercase())))
 }
 
+/// Whether what stands between (a ship, by its name) is the one the thing looked at is of.
+pub(super) fn of_one_ship(f: &Flown, between: &str, name: &str) -> bool {
+    let ship_of = |n: &str| if let Ok(Thing::Part(craft, _)) = named_thing(f, n) { Some(craft) } else { None };
+    ALL.iter().any(|c| c.spec().name == between) && ship_of(between) == ship_of(name)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
