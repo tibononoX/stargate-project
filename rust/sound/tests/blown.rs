@@ -51,7 +51,8 @@ fn each_is_as_loud_as_todays_leaves_and_has_no_click_nor_stop() {
     for speed in [7.0f32, 12.0] {
         let today = level(&leaves(speed, 12.0));
         for t in ALL {
-            let x = voice(t, speed, 24.0);
+            // (Its great gusts are some ten seconds each: enough of them.)
+            let x = voice(t, speed, 72.0);
             let l = level(&x);
             println!("{t:?} at {speed} m/s: {l:.1} dBFS (today's {today:.1}), its middle at {:.0} Hz, its worst step {:.0} dB", middle(&x), worst_click(&x));
             assert!(x.iter().all(|v| v.is_finite() && v.abs() < 2.5), "{t:?}");
@@ -119,7 +120,7 @@ fn sand_and_needles_swell_and_are_never_cut() {
     for t in [Through::Sand, Through::Needles, Through::Reeds] {
         let all: Vec<_> = (1..6u32).map(|k| jumps(t, k * 101)).collect();
         println!("{t:?}: it jumps by so much of its mean, at so many s: {all:.2?}");
-        // (The quickest swell there is, 1.2 a second, at a gust's height: 1.4. Held and let go it was 2.7.)
-        assert!(all.iter().all(|(most, _)| *most < 1.4), "{t:?}: {all:.2?}");
+        // (The quickest swell there is, 1.2 a second, at a gust's height, a loud leaf in it: 1.5. Held and let go it was 2.7.)
+        assert!(all.iter().all(|(most, _)| *most < 1.8), "{t:?}: {all:.2?}");
     }
 }

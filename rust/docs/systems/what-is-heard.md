@@ -10,6 +10,8 @@ The game's side of the sound: what plays, from where, and how loud at the ear, s
 - `sound/src/score.rs`
 - `sound/src/score/begun.rs`: how it begins: silent while its world loads, then little by little
 - `sound/src/score/sent.rs`: what is said to the mixer, once or again
+- `sound/src/score/airs.rs`: the air and the woods between, one's own wind
+- `sound/tests/airs.rs`
 - `sound/src/score/shut.rs`: what keeps the world from the ear: a cabin's walls, a gate's water
 - `sound/src/beds.rs`
 - `sound/src/life.rs`
@@ -56,6 +58,8 @@ For a tool, never the game ([the Audio Tuner](the-audio-tuner.md)): each sound h
 
 **Said once, never lost**: where the mixer takes nothing for a while (its device stands still), what is said again each beat is dropped and a quarter of the ring kept for what is said once, which then waits its turn (`owed`); what would be heard once is not kept for later. Who plays it by a device says so at once (`is_played`): else, a device late to wake was taken for none, and all it had missed began together. A hearing nobody ever takes from (a tool's, a test's) goes on telling what would be heard.
 
+**The air and the woods between** (`score/airs.rs`, 2026-12-29), for what lives, the land's, water's and one's steps, **never the gate's, the DHD's or a ship's**: what comes from afar wavers, a sound by itself, its highs more, by how far it is and how hard it blows; in a wood, the trunks and leaves round one give back a dull soft tail of it (`echoes::Bloom`, over in a second), the more of it the farther it calls, none in the open; and one's own way through the air is wind at one's ears (a run, a fall; up to 9 m/s of it, none past 15: nobody goes so fast on foot).
+
 **As a world opens** (`waits`, `score/begun.rs`): nothing is heard while the loading screen is up, the screens' own sounds neither; once all of it is in, it comes little by little over 1.5 s, the ear used to the place from the first. (It began used to a quiet room, and heard the wind some 10 dB too loud for a second or two; and it was heard behind the loading screen: the owner, 2026-12-25, "sound should be heard only once everything loaded".) The trip through the gate has no loading screen: its ride is heard.
 
 **Sat in the jumper** (`shut_in`): the world outside comes through its walls, softer and dull, by how far its ramp is up; not one's own steps in it. Behind a gate's water (`beyond`) the same, by far more ([the ride heard](the-ride-heard.md)). The ear gets less used to a ship's own sounds than to the rest (`A_SHIP`): it is to be heard all the time.
@@ -72,6 +76,7 @@ Another line of a cover's voices: its row in `covers.rs`, and what would be fals
 
 ## What must hold
 
+- A wood gives back what lives in it, and nothing of the gate or a ship: `a_wood_gives_back_what_lives_in_it_and_nothing_of_the_gate_or_a_ship`; what is far wavers, they do not: `what_is_far_wavers_and_the_gate_and_the_ships_do_not`; one who runs makes one's own wind: `one_who_runs_makes_ones_own_wind_and_a_jump_from_place_to_place_makes_none`.
 - Each thing the gate does is heard once, though it was told by the frame before's clock (its shutting behind one was not, till 2026-12-25): `a_gate_is_heard_shutting_behind_whoever_came_and_again_when_it_led_nowhere`; what it did before one came is over: `what_was_done_before_one_came_is_over`. (Taped in an open copy, 2026-12-25: Chulak's gate, P3W-451's on arrival and again after it opened to nowhere, each time its own recording, once.)
 - A world opened is heard once it is in, and never louder than it stays: `a_world_is_heard_once_it_is_in_and_never_louder_than_it_stays`.
 - The device is taken for what it is, the player's choice wins where the device can, each speaker is given its own channel: `the_device_is_taken_for_what_it_is`, `the_players_choice_wins_where_the_device_can`, `only_what_the_device_can_play_is_offered`, `each_speaker_is_given_its_own_channel`.
