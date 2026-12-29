@@ -261,7 +261,7 @@
 3000-96 plan.shapes.fanOf.i32 4951731f0a770325
 3000-96 plan.shapes.lakeShare.f32 c1f80adcea770325
 3000-96 plan.shapes.mouthOf.i32 d2f5fb1f0a770325
-3000-96 plan.shapes.pattern.u8 d42c331f0a770325
+3000-96 plan.shapes.pattern.u8 470c331f0a770325
 3000-96 plan.shelves.f32 48f5c57c1575a325
 3000-96 plan.shore.f32 9afbb38e4a770325
 3000-96 plan.summers.f32 4d45acd03e020dbf
@@ -269,7 +269,7 @@
 3000-96 plan.valleys.bed.f32 8a5751329c6d408d
 3000-96 plan.valleys.floor.f32 5568d2850a770325
 3000-96 plan.valleys.glacial.u8 db44331f0a770325
-3000-96 plan.valleys.mouth.f32 15942f545003e447
+3000-96 plan.valleys.mouth.f32 3dd806851003e447
 3000-96 plan.valleys.phase.f64 08546cb08ea9bea0
 3000-96 plan.valleys.side.f32 4cdde7b4ca770325
 3000-96 plan.valleys.stem.u16 8abf0f1f0a770325
