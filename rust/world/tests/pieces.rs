@@ -156,6 +156,50 @@ fn opened_of(seed: u32, pool: &Pool) -> (Worlds, Id<World>, std::sync::Arc<Place
     let p = worlds.get(id).unwrap().placed().unwrap().clone();
     (worlds, id, p)
 }
+/// By world 7's gate its land takes nearly all the room there is: whichever way one looks, its shadow comes to an end with what there is
+/// (ticket 213: some of it was lacked for ever, and drawn again four times a second).
+#[test]
+fn a_shadow_is_whole_whichever_way_one_looks() {
+    let pool = Pool::for_this_computer();
+    let (mut worlds, id, p) = opened_of(7, &pool);
+    let chart = world::moment::Chart::default();
+    let up = [0.0, 1.0, 0.0];
+    let ground = p.high(up);
+    let axes = chart.frame(up);
+    let (mut now, from, mut never) = (100.0, Instant::now(), 0);
+    for sun in [[0.42, 0.561, -0.713], [-0.6, 0.6, 0.529], [0.8, 0.2, 0.566]] {
+        let (mut land, mut shade) = (Land::new(&p, Detail::default()), Shade::default());
+        for k in 0..12 {
+            let (s, c) = (f64::from(k) * std::f64::consts::TAU / 12.0).sin_cos();
+            // (Turned about its own up: right and back.)
+            let axes = [core::array::from_fn(|n| c * axes[0][n] - s * axes[2][n]), axes[1], core::array::from_fn(|n| s * axes[0][n] + c * axes[2][n])];
+            let sides = [[1.0, 0.0, -1.03, 0.0], [-1.0, 0.0, -1.03, 0.0], [0.0, 1.0, -0.58, 0.0], [0.0, -1.0, -0.58, 0.0]];
+            let eye = Seen { up, high: ground + 1.7, ground, axes, sides, pixel: 1e-3 };
+            let on = Eye { at: p.globe.to_map(up).map(|v| v * (1.0 + eye.high / p.globe.radius)), high: eye.high, reach: 4.2353 };
+            let (mut began, mut beats) = (now, 0);
+            let sun = [c * sun[0] - s * sun[2], sun[1], s * sun[0] + c * sun[2]];
+            while beats < 3 || land.waiting() > 0 || shade.owes {
+                worlds.beat(&[(id, on)], &pool);
+                now += 1.0 / 60.0;
+                land.beat(&p, &worlds.get(id).unwrap().squares, &eye, now, 16);
+                shade.beat(&mut land, &p, &eye, &By { sun, bright: 1.0, pixel: 1.0, now });
+                worlds.also(id, &land.wanted);
+                beats += 1;
+                // (Its squares are made on their own time, all else by its beats: so long after the last of what is in sight.)
+                if land.waiting() > 0 {
+                    began = now;
+                    std::thread::sleep(Duration::from_millis(1));
+                } else if now - began > 20.0 {
+                    never += 1;
+                    break;
+                }
+                assert!(from.elapsed() < Duration::from_secs(120), "{}", land.told());
+            }
+            println!("sun {:.1}, heading {k}: {:.1} s, {}, {}", sun[1], now - began, if shade.owes { "never" } else { "whole" }, land.told());
+        }
+    }
+    assert!(never == 0, "{never} of 36 never whole");
+}
 /// So high over the ground at its map's top, through those sides.
 fn over(p: &Placed, high: f64, sides: [[f64; 4]; 4]) -> (Seen, Eye) {
     let ground = p.globe.land[0].max(0.0);
