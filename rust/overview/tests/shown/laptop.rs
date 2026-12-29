@@ -1,9 +1,9 @@
 //! The laptop's place, over the network (the owner, 2026-12-29: "show a separate "over network" turn slot, with its status"), and its own small overview.
 use overview::read::laptop::{Asking, Laptop, Link, Said, switch};
 use overview::read::place::Place;
-use overview::read::turns::Reading;
+use overview::read::turns::{Mode, Reading};
 use overview::reader::Small;
-use overview::view::laptop::Stands;
+use overview::view::laptop::{Far, Stands};
 
 use super::pages_of::clicks;
 use super::*;
@@ -24,6 +24,8 @@ fn it_is_gone_once_it_missed_two() {
     );
     // Paused by its owner on the laptop itself: there, and taking nothing.
     assert_eq!([(Said::No, 9), (Said::Nothing, 10), (Said::Yes, 11)].map(|(said, at)| a.answered(said, at)), [Link::Refuses, Link::Refuses, Link::Here]);
+    // Its own overview closed there.
+    assert_eq!([(Said::Shut, 12), (Said::Nothing, 13), (Said::Nothing, 14)].map(|(said, at)| a.answered(said, at)), [Link::Shut, Link::Shut, Link::Away(Some(14))]);
 }
 
 /// Its job takes no turn of this computer; no file that tells of it, no such place; switched off by the owner, and on again.
@@ -40,12 +42,12 @@ fn its_job_is_apart_from_the_turns() {
     assert_eq!(read().laptop, None);
     put("far", r#","away":true"#);
     let t = read();
-    assert_eq!((t.running.len(), t.laptop.as_ref().and_then(|l| l.job.as_ref()).map(|j| j.id.as_str())), (1, Some("far")));
+    assert_eq!((t.running.len(), t.laptop.as_ref().map_or(vec![], |l| l.jobs.iter().map(|j| j.id.as_str()).collect())), (1, vec!["far"]));
     assert_eq!(t.at_work().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["here", "far"]);
     std::fs::remove_file(dir.join("far.ticket")).expect("over");
     // (An address nobody has: nothing is reached by a test.)
     std::fs::write(dir.join("laptop.json"), r#"{"host":"l","address":"192.0.2.1","folder":"D:/x"}"#).expect("written");
-    assert_eq!(read().laptop, Some(Laptop { link: Link::Asked, job: None }));
+    assert_eq!(read().laptop, Some(Laptop { link: Link::Asked, jobs: vec![] }));
     switch(&dir, false, now).expect("written");
     assert_eq!(read().laptop.map(|l| l.link), Some(Link::Off));
     switch(&dir, true, now).expect("taken away");
@@ -60,20 +62,51 @@ fn its_state_is_told() {
     assert!(all.view(NOW).far.is_none());
     let job =
         Ticket { id: "2".into(), who: "plants".into(), kind: "tests".into(), purpose: "The leaves, 3 min".into(), away: true, started: Some(NOW - MINUTE), ..Ticket::default() };
-    let mut told = |link: Link, job: Option<Ticket>, paused: Option<i64>| {
-        (all.turns.laptop, all.turns.paused) = (Some(Laptop { link, job }), paused);
+    let mut told = |link: Link, jobs: Vec<Ticket>, paused: Option<i64>| {
+        (all.turns.laptop, all.turns.paused) = (Some(Laptop { link, jobs }), paused);
         let v = all.view(NOW);
         let f = v.far.clone().expect("told");
         (f.stands(), f.name(), f.words(NOW), v.slots.len(), v.cards.iter().find(|c| c.title == "Plants").map(|c| c.doing))
     };
-    let (stands, name, words, slots, plants) = told(Link::Here, Some(job.clone()), None);
+    let (stands, name, words, slots, plants) = told(Link::Here, vec![job.clone()], None);
     assert_eq!((stands, name, words.as_str(), slots, plants), (Stands::Ready, "Connected", "The leaves, 3 min", 1, Some(Doing::Turn)));
-    assert_eq!(told(Link::Here, None, None).2, "free, for the next tests that can go there");
-    assert_eq!(told(Link::Here, None, Some(NOW)).2, "paused");
-    let gone = told(Link::Away(Some(NOW - 5 * MINUTE)), None, None);
+    assert_eq!(told(Link::Here, vec![], None).2, "free, for the next tests that can go there");
+    assert_eq!(told(Link::Here, vec![], Some(NOW)).2, "paused");
+    let gone = told(Link::Away(Some(NOW - 5 * MINUTE)), vec![], None);
     assert_eq!((gone.0, gone.1), (Stands::Gone, "Not connected"));
     assert!(gone.2.starts_with("for 5"), "{}", gone.2);
-    assert_eq!([Link::Off, Link::Refuses].map(|l| told(l, None, None)).map(|t| (t.0, t.1)), [(Stands::Off, "Switched off"), (Stands::Off, "Paused there")]);
+    assert_eq!([Link::Off, Link::Refuses, Link::Shut].map(|l| told(l, vec![], None)).map(|t| (t.0, t.1)), [(Stands::Off, "Switched off"), (Stands::Off, "Paused there"), (Stands::Off, "Closed there")]);
+    // Beside its job: free, or why nothing more goes there.
+    let beside = |link, big| Far { link, big, ..Far::default() }.beside();
+    assert_eq!([beside(Link::Here, false), beside(Link::Off, false)], ["Free", "Takes no more"]);
+    assert!(beside(Link::Here, true).contains("memory"));
+}
+
+/// What it is at before anything is built there, and between, is told in its own words.
+#[test]
+fn it_tells_what_it_sends_and_fetches() {
+    use overview::read::steps::{Step, way};
+    let mut t = Ticket { plan: vec!["build".into(), "test".into()], started: Some(NOW), now: "> Sending its files, 12 of 53 MB".into(), away: true, ..Ticket::default() };
+    let says = |t: &Ticket| way(&[], t).map(|w| w.says);
+    assert_eq!(says(&t).as_deref(), Some("Sending its files, 12 of 53 MB"));
+    t.steps = vec![Step { kind: "build".into(), from: 9000, ..Step::default() }];
+    t.now = "> Fetching code libraries".into();
+    assert_eq!(says(&t).as_deref(), Some("Fetching code libraries, 1 of 2"));
+    t.now = "world".into();
+    assert_eq!(says(&t).as_deref(), Some("Building the land, 1 of 2"));
+}
+
+/// Its own overview says that it is open, every so often; that is all scripts/laptopThere.mjs goes by.
+#[test]
+fn it_says_that_it_is_open() {
+    let dir = folder("open");
+    let mut last = 0;
+    let mut told = |now: i64| {
+        overview::read::laptop::open(&dir, &mut last, now);
+        std::fs::read_to_string(dir.join("overview-open.json")).unwrap_or_default()
+    };
+    assert_eq!([100_000, 101_000, 104_000].map(&mut told), [r#"{"at":100000}"#, r#"{"at":100000}"#, r#"{"at":104000}"#]);
+    std::fs::remove_dir_all(&dir).ok();
 }
 
 /// Its switch, clicked where it stands on the turns' page, asks for the other; without a laptop there is none.
@@ -86,8 +119,8 @@ fn it_is_switched_off_and_on_by_its_own_icon() {
         (20..70).map(|k| 10.0 * k as f32).find_map(at)
     };
     assert_eq!(asked(&all.view(NOW)), None);
-    for (link, wants) in [(Link::Here, false), (Link::Away(None), false), (Link::Refuses, false), (Link::Off, true)] {
-        all.turns.laptop = Some(Laptop { link, job: None });
+    for (link, wants) in [(Link::Here, false), (Link::Away(None), false), (Link::Refuses, false), (Link::Shut, false), (Link::Off, true)] {
+        all.turns.laptop = Some(Laptop { link, jobs: vec![] });
         assert_eq!(asked(&all.view(NOW)), Some(wants), "{link:?}");
     }
 }
@@ -120,6 +153,19 @@ fn the_laptop_s_own_shows_its_jobs_alone() {
         assert_eq!(asked(&Small::default().look(&Place::small(&home), now)), Some(on));
         switch(&turns, on, now).expect("written");
     }
+    // Its modes, beside it: the one that holds is not asked for again.
+    let modes = |v: &View| {
+        let at = |x: f32| clicks(v, &shown, x, 8..16).into_iter().flat_map(|s| s.asked).find_map(|a| if let pages::Asked::Mode(m) = a { Some(m) } else { None });
+        let mut all: Vec<_> = (105..124).filter_map(|k| at(20.0 * k as f32)).collect();
+        all.dedup();
+        all
+    };
+    let mut last = 0;
+    overview::read::laptop::open(&turns, &mut last, now);
+    assert_eq!(modes(&Small::default().look(&Place::small(&home), now)), [Mode::Slower, Mode::Slow]);
+    overview::read::turns::pick(&turns, Mode::Slow, now).expect("picked");
+    overview::read::laptop::open(&turns, &mut 0, now);
+    assert_eq!(modes(&Small::default().look(&Place::small(&home), now)), [Mode::Slower, Mode::Normal]);
     // No other page is reached, by a key or a click on where their names would be.
     assert!((30..150).flat_map(|k| clicks(&v, &shown, 10.0 * k as f32, 3..5)).all(|s| s.page == Page::Turns));
     std::fs::remove_dir_all(&home).ok();
