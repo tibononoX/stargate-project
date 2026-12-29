@@ -7,6 +7,7 @@ use std::sync::atomic::Ordering::Relaxed;
 use std::time::Duration;
 
 use base::jobs::{Need, Pool};
+use common::shared::on_3000;
 use common::{card, scene};
 use desk::flown::{Flown, Hands};
 use desk::start::From;
@@ -76,28 +77,25 @@ fn a_beat_of_worlds_asks_for_no_memory() {
 /// A whole world flown over, low and fast, then higher: a beat of it, all it is told and drawn by, asks for no memory once it has had what it needs.
 #[test]
 fn a_beat_of_a_whole_world_asks_for_no_memory() {
-    let pool = Pool::new(6);
-    let Some(card) = card(false) else { return };
-    let trust = desk::open::trust(&card, Default::default(), &std::path::PathBuf::from("../cache"));
-    let from = From { hour: Some(10.0), now: Some(1.797e12), ..From::default() };
-    let (mut f, mut s) = Flown::new(&card, &pool, world::worlds::Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
-    f.settled(&card, &pool, &mut s).expect("settled");
-    for k in 0..600 {
-        ON.set(k > 200 && k % 13 == 0);
-        f.go(&Hands { go: [0.3, if k < 400 { 0.0 } else { 1.0 }, 1.0], fast: 1.0 }, 2.0, 1.0 / 60.0);
-        let mut encoder = card.device.create_command_encoder(&Default::default());
-        let there = f.beat(&card, &pool, &mut s, &mut encoder, 1.0 / 60.0).expect("a beat");
-        if there {
-            s.draw(&card.queue, &mut encoder, None, None);
+    on_3000(From { hour: Some(10.0), now: Some(1.797e12), ..From::default() }, [640, 360], |card, pool, f, s| {
+        f.settled(card, pool, s).expect("settled");
+        for k in 0..600 {
+            ON.set(k > 200 && k % 13 == 0);
+            f.go(&Hands { go: [0.3, if k < 400 { 0.0 } else { 1.0 }, 1.0], fast: 1.0 }, 2.0, 1.0 / 60.0);
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            let there = f.beat(card, pool, s, &mut encoder, 1.0 / 60.0).expect("a beat");
+            if there {
+                s.draw(&card.queue, &mut encoder, None, None);
+            }
+            card.queue.submit([encoder.finish()]);
+            s.sent(&mut f.over.back);
+            ON.set(false);
+            card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
+            std::thread::sleep(Duration::from_millis(2));
         }
-        card.queue.submit([encoder.finish()]);
-        s.sent(&mut f.over.back);
-        ON.set(false);
-        card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
-        std::thread::sleep(Duration::from_millis(2));
-    }
-    println!("{:.1} km up at its end; asked {} times, wgpu's included", f.high() / 1000.0, ASKED.replace(0));
-    assert_eq!(OURS.replace(0), 0, "a beat of ours asks for memory");
+        println!("{:.1} km up at its end; asked {} times, wgpu's included", f.high() / 1000.0, ASKED.replace(0));
+        assert_eq!(OURS.replace(0), 0, "a beat of ours asks for memory");
+    });
 }
 
 /// On foot by the parked jumper, its ramp lowered, up it and aboard; sat down on a bench of its cabin and seated a while (its power asked for in
@@ -106,67 +104,64 @@ fn a_beat_of_a_whole_world_asks_for_no_memory() {
 /// person's body with it (`sim::person`: refilled each beat, made anew where he stands up in the body he had).
 #[test]
 fn a_beat_at_the_jumper_asks_for_no_memory() {
-    let pool = Pool::new(6);
-    let Some(card) = card(false) else { return };
-    let trust = desk::open::trust(&card, Default::default(), &std::path::PathBuf::from("../cache"));
-    let from = From { hour: Some(14.0), now: Some(1_765_000_000_000.0), place: [11.0, 12.0, 1.7, 0.0, 0.0], ..From::default() };
-    let (mut f, mut s) = Flown::new(&card, &pool, world::worlds::Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
-    f.settled(&card, &pool, &mut s).expect("settled");
-    let beat = |f: &mut Flown, s: &mut draw::scene::Scene, a: &Asked, told: bool| {
-        ON.set(told);
-        for _ in 0..16 {
-            f.step(a);
+    on_3000(From { hour: Some(14.0), now: Some(1_765_000_000_000.0), place: [11.0, 12.0, 1.7, 0.0, 0.0], ..From::default() }, [640, 360], |card, pool, f, s| {
+        f.settled(card, pool, s).expect("settled");
+        let beat = |f: &mut Flown, s: &mut draw::scene::Scene, a: &Asked, told: bool| {
+            ON.set(told);
+            for _ in 0..16 {
+                f.step(a);
+            }
+            ON.set(false);
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            if f.beat(card, pool, s, &mut encoder, 16.0 / 60.0).expect("a beat") {
+                s.draw(&card.queue, &mut encoder, None, None);
+            }
+            card.queue.submit([encoder.finish()]);
+            s.sent(&mut f.over.back);
+            ON.set(false);
+            card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
+        };
+        let on_foot = Asked { walks: true, pace: 1, ..Asked::default() };
+        // (Its ramp lowered, as the use key on it does: `person.rs`.)
+        beat(f, s, &on_foot, false);
+        let b = f.ship.as_ref().expect("parked by the gate").flying.ship;
+        f.boarding.as_mut().expect("parked by the gate").ramp(&b);
+        for _ in 0..20 {
+            beat(f, s, &on_foot, false);
         }
-        ON.set(false);
-        let mut encoder = card.device.create_command_encoder(&Default::default());
-        if f.beat(&card, &pool, s, &mut encoder, 16.0 / 60.0).expect("a beat") {
-            s.draw(&card.queue, &mut encoder, None, None);
+        let chart_z = |f: &Flown| f.over.under.chart.flat(f.at.up, f.over.radius())[1];
+        for told in [false, true] {
+            let mut k = 0;
+            while k < 80 && chart_z(f) > 0.85 {
+                beat(f, s, &Asked { foot: [0.0, -1.0], ..on_foot }, told);
+                k += 1;
+            }
+            let ship = f.ship.as_ref().expect("parked").flying.ship;
+            let up = f.walking.feet().map_or(f64::NAN, |p| p[1] - sim::views::foot_of(&ship)[1]);
+            println!("aboard after {k} frames, {up:.2} m over its foot; asked {} times", ASKED.replace(0));
+            assert!(k < 80 && up > 0.3, "walked aboard");
+            // (Set down on the port bench's middle place, as the use key on it does.)
+            let place = 5;
+            let seat = sim::seated::seat_of(&ship.craft.seats()[place], &desk::boarding::parked_of(&ship), sim::ship::STANDS, 1.0, [0.0; 2]);
+            let from = f.walking.stood_at().expect("standing");
+            f.boarding.as_mut().expect("aboard").sitting = Some(desk::boarding::Sitting { t: 0.0, from, seat, place, eye: None });
+            for k in 0..15 {
+                beat(f, s, &Asked { does: if k == 8 { sim::beat::ENGINE } else { 0 }, ..on_foot }, told);
+            }
+            println!("seated; asked {} times", ASKED.replace(0));
+            assert!(f.seated && !f.pilots() && !f.ship.as_ref().expect("parked").flying.ship.on, "seated on its bench, not its pilot");
+            beat(f, s, &Asked { does: sim::beat::LEAVE, ..on_foot }, told);
+            assert!(!f.seated && f.walks, "up again");
+            let mut k = 0;
+            while k < 80 && chart_z(f) < 12.0 {
+                beat(f, s, &Asked { foot: if k < 3 { [0.0; 2] } else { [0.0, 1.0] }, ..on_foot }, told);
+                k += 1;
+            }
+            println!("out again after {k} frames; asked {} times", ASKED.replace(0));
+            assert!(k < 80, "walked out");
         }
-        card.queue.submit([encoder.finish()]);
-        s.sent(&mut f.over.back);
-        ON.set(false);
-        card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
-    };
-    let on_foot = Asked { walks: true, pace: 1, ..Asked::default() };
-    // (Its ramp lowered, as the use key on it does: `person.rs`.)
-    beat(&mut f, &mut s, &on_foot, false);
-    let b = f.ship.as_ref().expect("parked by the gate").flying.ship;
-    f.boarding.as_mut().expect("parked by the gate").ramp(&b);
-    for _ in 0..20 {
-        beat(&mut f, &mut s, &on_foot, false);
-    }
-    let chart_z = |f: &Flown| f.over.under.chart.flat(f.at.up, f.over.radius())[1];
-    for told in [false, true] {
-        let mut k = 0;
-        while k < 80 && chart_z(&f) > 0.85 {
-            beat(&mut f, &mut s, &Asked { foot: [0.0, -1.0], ..on_foot }, told);
-            k += 1;
-        }
-        let ship = f.ship.as_ref().expect("parked").flying.ship;
-        let up = f.walking.feet().map_or(f64::NAN, |p| p[1] - sim::views::foot_of(&ship)[1]);
-        println!("aboard after {k} frames, {up:.2} m over its foot; asked {} times", ASKED.replace(0));
-        assert!(k < 80 && up > 0.3, "walked aboard");
-        // (Set down on the port bench's middle place, as the use key on it does.)
-        let place = 5;
-        let seat = sim::seated::seat_of(&ship.craft.seats()[place], &desk::boarding::parked_of(&ship), sim::ship::STANDS, 1.0, [0.0; 2]);
-        let from = f.walking.stood_at().expect("standing");
-        f.boarding.as_mut().expect("aboard").sitting = Some(desk::boarding::Sitting { t: 0.0, from, seat, place, eye: None });
-        for k in 0..15 {
-            beat(&mut f, &mut s, &Asked { does: if k == 8 { sim::beat::ENGINE } else { 0 }, ..on_foot }, told);
-        }
-        println!("seated; asked {} times", ASKED.replace(0));
-        assert!(f.seated && !f.pilots() && !f.ship.as_ref().expect("parked").flying.ship.on, "seated on its bench, not its pilot");
-        beat(&mut f, &mut s, &Asked { does: sim::beat::LEAVE, ..on_foot }, told);
-        assert!(!f.seated && f.walks, "up again");
-        let mut k = 0;
-        while k < 80 && chart_z(&f) < 12.0 {
-            beat(&mut f, &mut s, &Asked { foot: if k < 3 { [0.0; 2] } else { [0.0, 1.0] }, ..on_foot }, told);
-            k += 1;
-        }
-        println!("out again after {k} frames; asked {} times", ASKED.replace(0));
-        assert!(k < 80, "walked out");
-    }
-    assert_eq!(OURS.replace(0), 0, "a beat at the jumper asks for memory");
+        assert_eq!(OURS.replace(0), 0, "a beat at the jumper asks for memory");
+    });
 }
 
 /// Sat at the jumper's controls, powered, hovering, then flown in flight mode over a whole world: a frame of it, its HUD laid and drawn on the glass
@@ -174,91 +169,88 @@ fn a_beat_at_the_jumper_asks_for_no_memory() {
 /// its lines are hidden, but read; then seen from outside, what stands round it looked at), asks for no memory once it has had what it needs (the HUD's letters and its reader of the land made with its first).
 #[test]
 fn a_frame_at_the_jumper_s_controls_asks_for_no_memory() {
-    let pool = Pool::new(6);
-    let Some(card) = card(false) else { return };
-    let trust = desk::open::trust(&card, Default::default(), &std::path::PathBuf::from("../cache"));
-    let from = From { hour: Some(10.0), now: Some(1.797e12), ..From::default() };
-    let (mut f, mut s) = Flown::new(&card, &pool, world::worlds::Which::gate(3000), &from, ([640, 360], common::PLAIN), trust).expect("a world");
-    // (What is still waited for comes in the frames before those told.)
-    if let Err(e) = f.settled(&card, &pool, &mut s) {
-        println!("{e}");
-    }
-    let sat = Asked { walks: true, ..Asked::default() };
-    f.step(&sat);
-    f.sit();
-    f.step(&Asked { does: sim::beat::ENGINE, ..sat });
-    let framed = |f: &mut Flown, s: &mut draw::scene::Scene, on: bool| {
-        ON.set(on);
-        let mut encoder = card.device.create_command_encoder(&Default::default());
-        if f.beat(&card, &pool, s, &mut encoder, 1.0 / 60.0).expect("a beat") {
-            s.draw(&card.queue, &mut encoder, None, None);
+    on_3000(From { hour: Some(10.0), now: Some(1.797e12), ..From::default() }, [640, 360], |card, pool, f, s| {
+        // (What is still waited for comes in the frames before those told.)
+        if let Err(e) = f.settled(card, pool, s) {
+            println!("{e}");
         }
-        card.queue.submit([encoder.finish()]);
-        s.sent(&mut f.over.back);
-        ON.set(false);
-        card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
-    };
-    // (Lifted, hovering: its relief read, the frames after told.)
-    for _ in 0..400 {
-        f.step(&Asked { fly: [0.0, 0.0, 0.6, 0.0, 0.0, 0.0], ..sat });
-    }
-    // (Two of its displays out all the while: what is under it, the jumper; in flight, where to go too, one after another.)
-    use desk::controls::Act;
-    let mut relief = 0;
-    for k in 0..200 {
+        let sat = Asked { walks: true, ..Asked::default() };
         f.step(&sat);
-        if k == 40 || k == 60 {
-            f.hud_act(Act::One(if k == 40 { 2 } else { 1 }));
+        f.sit();
+        f.step(&Asked { does: sim::beat::ENGINE, ..sat });
+        let framed = |f: &mut Flown, s: &mut draw::scene::Scene, on: bool| {
+            ON.set(on);
+            let mut encoder = card.device.create_command_encoder(&Default::default());
+            if f.beat(card, pool, s, &mut encoder, 1.0 / 60.0).expect("a beat") {
+                s.draw(&card.queue, &mut encoder, None, None);
+            }
+            card.queue.submit([encoder.finish()]);
+            s.sent(&mut f.over.back);
+            ON.set(false);
+            card.device.poll(wgpu::PollType::wait_indefinitely()).expect("drawn");
+        };
+        // (Lifted, hovering: its relief read, the frames after told.)
+        for _ in 0..400 {
+            f.step(&Asked { fly: [0.0, 0.0, 0.6, 0.0, 0.0, 0.0], ..sat });
         }
-        framed(&mut f, &mut s, k > 120 && k % 7 == 0);
-        if k > 120 {
-            relief = relief.max(f.hud_relief());
+        // (Two of its displays out all the while: what is under it, the jumper; in flight, where to go too, one after another.)
+        use desk::controls::Act;
+        let mut relief = 0;
+        for k in 0..200 {
+            f.step(&sat);
+            if k == 40 || k == 60 {
+                f.hud_act(Act::One(if k == 40 { 2 } else { 1 }));
+            }
+            framed(f, s, k > 120 && k % 7 == 0);
+            if k > 120 {
+                relief = relief.max(f.hud_relief());
+            }
+            std::thread::sleep(Duration::from_millis(2));
         }
-        std::thread::sleep(Duration::from_millis(2));
-    }
-    println!("hovering, its relief read at {relief} points; asked {} times, wgpu's included", ASKED.replace(0));
-    assert!(relief > 200, "its relief under it, read, in the frames told");
-    for k in 0..900 {
-        f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { sim::beat::MODE } else { 0 }, throttle: 0.5, ..sat });
-    }
-    let mut laid = 0;
-    for k in 0..420 {
-        // (From outside from the 300th on; its first frames there not told.)
-        for j in 0..2 {
-            f.step(&Asked { throttle: 0.5, does: if (k, j) == (300, 0) { sim::beat::VIEW } else { 0 }, ..sat });
+        println!("hovering, its relief read at {relief} points; asked {} times, wgpu's included", ASKED.replace(0));
+        assert!(relief > 200, "its relief under it, read, in the frames told");
+        for k in 0..900 {
+            f.step(&Asked { fly: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], does: if k == 800 { sim::beat::MODE } else { 0 }, throttle: 0.5, ..sat });
         }
-        // (The list called for the frames told, gone through; a place marked: a run of this test keeps none.)
-        match k {
-            100 => f.hud_act(Act::One(0)),
-            160..=230 if k % 5 == 0 => f.hud_act(if k % 10 == 0 { Act::Down } else { Act::Right }),
-            240 => f.hud_act(Act::One(2)),
-            250 => f.hud_act(Act::Do),
-            _ => {}
+        let mut laid = 0;
+        for k in 0..420 {
+            // (From outside from the 300th on; its first frames there not told.)
+            for j in 0..2 {
+                f.step(&Asked { throttle: 0.5, does: if (k, j) == (300, 0) { sim::beat::VIEW } else { 0 }, ..sat });
+            }
+            // (The list called for the frames told, gone through; a place marked: a run of this test keeps none.)
+            match k {
+                100 => f.hud_act(Act::One(0)),
+                160..=230 if k % 5 == 0 => f.hud_act(if k % 10 == 0 { Act::Down } else { Act::Right }),
+                240 => f.hud_act(Act::One(2)),
+                250 => f.hud_act(Act::Do),
+                _ => {}
+            }
+            framed(f, s, k > 150 && !(300..360).contains(&k) && k % 7 == 0);
+            laid = laid.max(f.hud_marks());
+            std::thread::sleep(Duration::from_millis(2));
         }
-        framed(&mut f, &mut s, k > 150 && !(300..360).contains(&k) && k % 7 == 0);
-        laid = laid.max(f.hud_marks());
-        std::thread::sleep(Duration::from_millis(2));
-    }
-    let b = f.ship.as_ref().expect("its jumper").flying.ship;
-    println!("{:.0} m up, {} marks laid at the most; asked {} times, wgpu's included", b.at[1], laid, ASKED.replace(0));
-    assert!(b.on && b.flies && laid > 100, "flown, its HUD laid: on {}, flies {}, {laid} marks", b.on, b.flies);
-    assert!(f.hud_out().iter().filter(|v| **v > 0.9).count() == 2, "two displays out at its end: {:?}", f.hud_out());
-    // (Its own screen opened from its options; its map drawn, its lights gone through and set, its door opened, in the frames told.)
-    for k in 0..300 {
-        f.step(&Asked { throttle: 0.5, ..sat });
-        match k {
-            // (Called, or called again if it was out: the one in hand from there.)
-            0 => f.hud_act(Act::One(0)),
-            20 if f.hud_out()[0] < 0.5 => f.hud_act(Act::One(0)),
-            30..=60 if k % 5 == 0 && f.hud_list().1 != Some("Ship") => f.hud_act(Act::Tab(1)),
-            70 => f.hud_act(Act::Do),
-            160..=260 if k % 10 == 0 => f.hud_act([Act::Down, Act::Left, Act::Down, Act::Do][k / 10 % 4]),
-            _ => {}
+        let b = f.ship.as_ref().expect("its jumper").flying.ship;
+        println!("{:.0} m up, {} marks laid at the most; asked {} times, wgpu's included", b.at[1], laid, ASKED.replace(0));
+        assert!(b.on && b.flies && laid > 100, "flown, its HUD laid: on {}, flies {}, {laid} marks", b.on, b.flies);
+        assert!(f.hud_out().iter().filter(|v| **v > 0.9).count() == 2, "two displays out at its end: {:?}", f.hud_out());
+        // (Its own screen opened from its options; its map drawn, its lights gone through and set, its door opened, in the frames told.)
+        for k in 0..300 {
+            f.step(&Asked { throttle: 0.5, ..sat });
+            match k {
+                // (Called, or called again if it was out: the one in hand from there.)
+                0 => f.hud_act(Act::One(0)),
+                20 if f.hud_out()[0] < 0.5 => f.hud_act(Act::One(0)),
+                30..=60 if k % 5 == 0 && f.hud_list().1 != Some("Ship") => f.hud_act(Act::Tab(1)),
+                70 => f.hud_act(Act::Do),
+                160..=260 if k % 10 == 0 => f.hud_act([Act::Down, Act::Left, Act::Down, Act::Do][k / 10 % 4]),
+                _ => {}
+            }
+            framed(f, s, k > 150 && k % 7 == 0);
+            std::thread::sleep(Duration::from_millis(2));
         }
-        framed(&mut f, &mut s, k > 150 && k % 7 == 0);
-        std::thread::sleep(Duration::from_millis(2));
-    }
-    println!("its own screen {:?}; asked {} times, wgpu's included", f.hud_deck(), ASKED.replace(0));
-    assert!(f.hud_deck().0 > 0.99 && f.hud_deck().1, "its own screen open, its map drawn: {:?}", f.hud_deck());
-    assert_eq!(OURS.replace(0), 0, "a frame at the jumper's controls asks for memory");
+        println!("its own screen {:?}; asked {} times, wgpu's included", f.hud_deck(), ASKED.replace(0));
+        assert!(f.hud_deck().0 > 0.99 && f.hud_deck().1, "its own screen open, its map drawn: {:?}", f.hud_deck());
+        assert_eq!(OURS.replace(0), 0, "a frame at the jumper's controls asks for memory");
+    });
 }

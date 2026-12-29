@@ -60,7 +60,7 @@ impl<'a> Trodden<'a> {
     /// Its world, its gate where its seed draws it, its finest squares made meanwhile with it.
     /// `turns`: it is turned to the best of what lies round it there (`turned`).
     pub fn drawn(mapped: &'a Arc<Mapped>, places: &Places<'_>, turns: bool, crew: Crew<'a>) -> Placed {
-        let (m, under) = (&**mapped, Underfoot::new(&mapped.plan, &mapped.map, &mapped.planes, mapped.facts.ranges));
+        let (m, under) = (&**mapped, Underfoot::new(&mapped.plan, &mapped.map, &mapped.planes, mapped.facts.ranges, crew));
         let world = Placed::standing(mapped.clone(), m.stated(places, UP, 0.0));
         let mut t = Trodden { under, world, ground: Ground::new(m.map.size), around: Vec::new() };
         let (cold, seed) = (|d: V3| off_fires(&m.map.fires, d, m.map.radius_km * 1000.0), m.facts.seed);
@@ -123,6 +123,10 @@ impl<'a> Trodden<'a> {
         }
         all.sort_by(|a, b| b.shows.total_cmp(&a.shows));
         all
+    }
+    /// The finest squares of these places made ready for when they are gone to.
+    pub(super) fn ahead(&self, places: impl Iterator<Item = V3>) {
+        self.under.ahead(places);
     }
     pub(super) fn world(&self) -> &Placed {
         &self.world
@@ -209,9 +213,7 @@ impl Finest for Trodden<'_> {
         }
         p.globe = Globe::new(&p.mapped.map, turned(d, facing), 0.0, p.mapped.carved());
         p.lattice.reads(tile_at(p.lattice, d).0, &mut self.around);
-        for key in &self.around {
-            under.tile(*key);
-        }
+        under.all(&self.around);
         self.ground.moved();
         // (All its rings are on its own tile's ground: a tile is read some way past its edges.)
         if !self.ground.hold(p, UP, |k| under.kept(k)) {

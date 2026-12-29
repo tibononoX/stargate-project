@@ -148,7 +148,7 @@ pub struct Held {
     pub ankles: [V3; 2],
 }
 /// A kept bone's turn.
-fn at(b: usize) -> usize {
+pub(super) fn at(b: usize) -> usize {
     kept_of(b).unwrap_or(0)
 }
 /// An arm in a style: swung, bent, turned out.

@@ -1,6 +1,6 @@
 //! His body as a recording has it, and his feet where they hold (today's `recorded.ts`: `jointed`, `footed`, `recordedBody`).
 use super::eases::{ANKLES, Ease, Going, axis_of, fading, of_axis};
-use super::{Recorded, last, style_of};
+use super::{Recorded, on_from, style_of};
 use crate::person::feet::Land;
 use crate::person::footing::{FootTo, Footing, Leg, Stepped, ankled, slack_of, stepped};
 use crate::person::motion::{KEPT, Motion, bone_kept, kept_of};
@@ -144,7 +144,7 @@ pub fn recorded_body(r: &Recorded, motion: &Motion, model: &Model, g: &Land, dt:
     let way = turn_y(r.heading);
     let mut turns = [NO_TURN; BONES];
     let style = style_of(motion, r);
-    let held = styled(&now, style.as_ref(), r.styled);
+    let held = r.turned.over(styled(&now, style.as_ref(), r.styled));
     for i in 0..KEPT {
         turns[bone_kept(i)] = times(way, held.turns[i]);
     }
@@ -179,10 +179,10 @@ pub fn recorded_body(r: &Recorded, motion: &Motion, model: &Model, g: &Land, dt:
     // (His legs' turns as they came out: how they go on is from there.)
     let turns = pose.turns;
     // How it goes on, a moment later.
-    let soon = motion.moment_at(least(last(motion, r.at), r.at + 1.0));
+    let soon = motion.moment_at(on_from(motion, r.at, 1.0, r.turned.back));
     let per = motion.rate * r.rate;
     let later = turn_y(r.heading + soon.heading - now.heading);
-    let then = styled(&soon, style.as_ref(), r.styled);
+    let then = r.turned.over(styled(&soon, style.as_ref(), r.styled));
     let longer = style.map_or(1.0, |s| s.s.stride);
     let on = add(root, turn(turn_y(r.heading - now.heading), [(soon.x - now.x) * longer, 0.0, (soon.z - now.z) * longer]));
     let turned = std::array::from_fn(|b| kept_of(b).map_or([0.0; 3], |i| scale(axis_of(times(times(sole_of(b).map_or(NO_TURN, |side| laid[side]), times(later, then.turns[i])), undo(turns[b]))), per)));
@@ -194,7 +194,7 @@ pub fn recorded_body(r: &Recorded, motion: &Motion, model: &Model, g: &Land, dt:
         }
         let mut t = 0.02;
         while t < SOON {
-            if motion.moment_at(least(last(motion, r.at), r.at + t * per)).down[side] {
+            if motion.moment_at(on_from(motion, r.at, t * per, r.turned.back)).down[side] {
                 return t;
             }
             t += 0.02;
