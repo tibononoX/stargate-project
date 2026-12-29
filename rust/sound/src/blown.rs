@@ -8,6 +8,7 @@ use rules::environment::Season;
 use crate::beds::{DISTS, Of, Patch, Ring, Water, side_of};
 use crate::dsp::{Biquad, Kind, Noise, smooth};
 use crate::mixer::STREAMS;
+use crate::turbulence::{Eddies, torn};
 
 /// What the wind has to play on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -263,10 +264,10 @@ pub const fn nature(t: Through) -> Nature {
         Through::Needles => Nature { from: 0.6, touch: touch((2600.0, 8000.0), (0.0003, 0.001), 0.8, 450.0, (0.6, 1.5)), sough: sough((0.9, 1.4), 0.9, 3.0), k: 0.2 },
         Through::BroadLeaves => Nature { from: 0.8, touch: touch((1300.0, 6500.0), (0.0004, 0.0015), 0.35, 1300.0, (3.0, 6.0)), sough: sough((5.0, 9.0), 0.7, 0.45), k: 1.1 },
         Through::BareTwigs => Nature { from: 3.0, touch: touch((900.0, 5000.0), (0.0004, 0.001), 0.1, 45.0, (1.0, 3.0)), sough: sough((2.5, 6.0), 2.2, 4.0), k: 0.31 },
-        Through::HardLeaves => Nature { from: 1.5, touch: touch((750.0, 5500.0), (0.0005, 0.0018), 0.2, 850.0, (2.0, 4.5)), sough: sough((5.0, 10.0), 0.7, 0.4), k: 1.34 },
-        Through::Reeds => Nature { from: 1.2, touch: touch((1000.0, 7500.0), (0.0004, 0.0014), 0.6, 500.0, (1.0, 2.5)), sough: sough((2.0, 4.0), 1.0, 0.6), k: 0.96 },
+        Through::HardLeaves => Nature { from: 1.5, touch: touch((750.0, 5500.0), (0.0005, 0.0018), 0.2, 850.0, (2.0, 4.5)), sough: sough((5.0, 10.0), 0.7, 0.4), k: 1.48 },
+        Through::Reeds => Nature { from: 1.2, touch: touch((1000.0, 7500.0), (0.0004, 0.0014), 0.6, 500.0, (1.0, 2.5)), sough: sough((2.0, 4.0), 1.0, 0.6), k: 1.07 },
         Through::StiffGrass => Nature { from: 1.0, touch: touch((2600.0, 12000.0), (0.0002, 0.0007), 0.5, 1000.0, (3.0, 8.0)), sough: sough((0.8, 1.6), 0.7, 0.6), k: 0.68 },
-        Through::Meadow => Nature { from: 1.2, touch: touch((2500.0, 9000.0), (0.0004, 0.0012), 0.75, 700.0, (1.5, 4.0)), sough: sough((1.2, 2.2), 0.6, 0.5), k: 0.83 },
+        Through::Meadow => Nature { from: 1.2, touch: touch((2500.0, 9000.0), (0.0004, 0.0012), 0.75, 700.0, (1.5, 4.0)), sough: sough((1.2, 2.2), 0.6, 0.5), k: 1.0 },
         Through::Heather => Nature { from: 2.0, touch: touch((3000.0, 9000.0), (0.0002, 0.0008), 0.5, 600.0, (4.0, 9.0)), sough: sough((0.6, 1.2), 1.0, 1.5), k: 0.36 },
         // (Grains strike one another and the ground: finer, shorter, far more of them; a guess, by reasoning.)
         Through::Sand => Nature { from: 5.5, touch: touch((4500.0, 14000.0), (0.000_08, 0.0003), 0.9, 14_000.0, (0.3, 1.2)), sough: None, k: 0.76 },
@@ -285,15 +286,13 @@ pub struct Blown {
     pub passing: f32,
     follows: f32,
     noise: Noise,
-    /// Its own gusts: two slow turns, where each is.
-    gust: [f32; 2],
-    /// A branch's trembling: from what to what it goes, how far it is on its way, how much of it a sample.
+    /// How the air comes and goes through it.
+    air: Eddies,
+    branches: [Branch; BRANCHES],
+    /// Its leaves' touches, dying away: the quick ones, the longer.
+    env: [f32; 2],
+    /// How loud its whirls were as the last block ended.
     was: f32,
-    want: f32,
-    on: f32,
-    by: f32,
-    /// Each leaf's touch, dying away: its knock, its scrape.
-    env: f32,
     knock: [Biquad; 2],
     scrape: [Biquad; 2],
     sough: [Biquad; 2],
@@ -309,11 +308,36 @@ fn going(from: f32, v: f32) -> f32 {
 pub fn pitch(speed: f32, mm: f32) -> f32 {
     (200.0 * speed / mm).clamp(90.0, 7000.0)
 }
+/// So many branches tremble on a side, each by itself: all of it as one was heard to flutter.
+const BRANCHES: usize = 5;
+/// One's trembling: from what to what it goes, 0 to 1, how far it is on its way, how much of it a second.
+#[derive(Clone, Copy, Debug, Default)]
+struct Branch {
+    was: f32,
+    want: f32,
+    on: f32,
+    by: f32,
+}
+impl Branch {
+    /// So long on, s; how much its leaves go now. Always on its way, never held and let go: held, a hiss over sand was cut and began again.
+    fn on(&mut self, dt: f32, (busy, trembles): (f32, (f32, f32)), noise: &mut Noise) -> f32 {
+        self.on += self.by * dt;
+        if self.on >= 1.0 {
+            *self = Branch { was: self.want, want: noise.share().powf(busy), on: 0.0, by: trembles.0 + (trembles.1 - trembles.0) * noise.share() };
+        }
+        self.was + (self.want - self.was) * self.on * self.on * (3.0 - 2.0 * self.on)
+    }
+}
+/// How loud one touch is, of one drawn 0 to 1: most hardly heard, one in some twenty-five a leaf by itself; as strong in the mean as they were all alike.
+fn touched(share: f32) -> f32 {
+    0.400 * share.max(0.04).powf(-0.4)
+}
+
 impl Blown {
     pub fn new(nature: Nature, seed: u32, speed: f32, rate: f32) -> Blown {
         let n = nature;
         let mut noise = Noise::new(seed);
-        let at = [noise.share(), noise.share()];
+        let air = Eddies::new(0.12, &mut noise);
         let mm = n.sough.map_or(1.0, |s| s.mm.0 + (s.mm.1 - s.mm.0) * noise.share());
         let t = n.touch;
         let (lo, hi) = t.map_or((1000.0, 6000.0), |t| t.band);
@@ -322,13 +346,11 @@ impl Blown {
             speed,
             passing: 0.0,
             follows: 1.0,
+            air,
+            branches: std::array::from_fn(|_| Branch { was: noise.share(), want: noise.share(), on: noise.share(), by: 1.0 }),
             noise,
-            gust: at,
-            was: 0.5,
-            want: 0.5,
-            on: 1.0,
-            by: 0.0,
-            env: 0.0,
+            env: [0.0; 2],
+            was: 0.0,
             knock: [Biquad::new(Kind::Band, lo * 1.4, 1.2, rate), Biquad::new(Kind::Band, (lo * hi).sqrt() * 1.2, 1.0, rate)],
             scrape: [Biquad::new(Kind::High, lo, 0.7, rate), Biquad::new(Kind::Low, hi, 0.7, rate)],
             sough: [Biquad::default(); 2],
@@ -337,11 +359,11 @@ impl Blown {
     }
     pub fn fill(&mut self, out: &mut [f32], rate: f32) -> bool {
         let n = self.nature;
-        let per = rate / out.len() as f32;
-        // (A gust some 12 to 20 s apart, a flurry each few seconds.)
-        let [slow, quick] = [(0, 0.06), (1, 0.23)].map(|(k, hz)| crate::dsp::turn(&mut self.gust[k], hz, per));
-        self.follows += (if self.passing > 0.0 { self.passing } else { 1.0 + 0.22 * slow } - self.follows) * (8.0 / per).min(1.0);
-        let g = self.follows + 0.12 * quick;
+        let dt = out.len() as f32 / rate;
+        // (Gusts, flurries, puffs, each in the one before; told of a gust, its own great ones are less.)
+        let strays = self.air.on(dt, &mut self.noise);
+        self.follows += (if self.passing > 0.0 { self.passing } else { 1.0 } - self.follows) * (8.0 * dt).min(1.0);
+        let g = self.follows * torn(strays, if self.passing > 0.0 { 0.12 } else { 0.18 });
         let v = self.speed.max(0.0) * g;
         let all = going(n.from, v);
         // (Today's level is by the wind's mean speed; a gust's own rise and fall is here.)
@@ -351,39 +373,43 @@ impl Blown {
                 b.set(Kind::Band, pitch(v, wide * self.mm), s.q, rate);
             }
         }
-        let share = n.sough.map_or(0.0, |s| s.share * s.q.sqrt());
         let t = n.touch.unwrap_or(STILL);
+        let (noise, busy) = (&mut self.noise, 1.6 - all);
+        let branches = self.branches.each_mut().map(|b| b.on(dt, (busy, t.trembles), noise));
+        let mean = branches.iter().sum::<f32>() / BRANCHES as f32;
+        let share = n.sough.map_or(0.0, |s| s.share * s.q.sqrt()) * (0.75 + 0.25 * mean) * loud;
+        let (from, slope) = (self.was, (share - self.was) / out.len() as f32);
+        self.was = share;
         // (Few at a time, each stands alone; many, they add up as noise does: their sum is kept level.)
         let many = t.many * (0.08 + 0.92 * all);
         let chance = (many / rate).min(0.5);
         let lasts = t.lasts.0 + (t.lasts.1 - t.lasts.0) * 0.5;
-        let dies = (-1.0 / (lasts * rate)).exp();
-        let even = 1.0 / (many * lasts).max(0.05).sqrt();
-        for o in out.iter_mut() {
-            // (Always on its way, never held and let go: held, a hiss over sand was cut and began again.)
-            if self.on >= 1.0 {
-                self.was = self.want;
-                self.want = self.noise.share().powf(1.6 - all);
-                (self.on, self.by) = (0.0, (t.trembles.0 + (t.trembles.1 - t.trembles.0) * self.noise.share()) / rate);
-            }
-            self.on += self.by;
-            let branch = self.was + (self.want - self.was) * self.on * self.on * (3.0 - 2.0 * self.on);
+        let dies = [0.6, 1.45].map(|k| (-1.0 / (k * lasts * rate)).exp());
+        let even = loud / (many * lasts).max(0.05).sqrt();
+        for (k, o) in out.iter_mut().enumerate() {
             let mut y = 0.0;
             if t.many > 0.0 {
-                let hit = if self.noise.share() < chance { 0.3 + 0.7 * self.noise.share() } else { 0.0 };
-                self.env = self.env * dies + hit;
-                let grit = self.noise.white() * self.env;
-                let struck = if hit > 0.0 { hit * self.noise.white().signum() } else { 0.0 };
-                let knock = self.knock[0].run(struck) + self.knock[1].run(struck);
+                self.env = [self.env[0] * dies[0], self.env[1] * dies[1]];
+                let mut struck = [0.0; 2];
+                let drawn = self.noise.share();
+                if drawn < chance {
+                    // (Whose leaf it is: a branch, each with its own share of the pitches.)
+                    let of = (drawn / chance * BRANCHES as f32) as usize % BRANCHES;
+                    let hit = touched(self.noise.share()) * branches[of];
+                    self.env[of % 2] += hit;
+                    struck[of % 2] = hit * self.noise.white().signum();
+                }
+                let grit = self.noise.white() * (self.env[0] + self.env[1]);
+                let knock = self.knock[0].run(struck[0] + 0.5 * struck[1]) + self.knock[1].run(struck[1] + 0.5 * struck[0]);
                 let high = self.scrape[0].run(grit);
                 let scrape = self.scrape[1].run(high);
-                y += (knock * (1.0 - t.scrape) * 3.0 + scrape * (0.5 + t.scrape)) * branch * even;
+                y += (knock * (1.0 - t.scrape) * 4.0 + scrape * (0.5 + t.scrape)) * even;
             }
-            if share > 0.0 {
-                let x = self.noise.white();
-                y += (self.sough[0].run(x) + self.sough[1].run(x)) * share * (0.75 + 0.25 * branch);
+            if share > 0.0 || from > 0.0 {
+                let x = self.noise.white() * (from + slope * k as f32);
+                y += self.sough[0].run(x) + self.sough[1].run(x);
             }
-            *o = y * loud;
+            *o = y;
         }
         true
     }

@@ -29,7 +29,7 @@ impl Run {
 /// How white, and carrying how much, it was measured; how much louder than a brook over its stones it comes out by itself there, dB (`tests/flowing.rs` prints it).
 pub const WHITES: [f32; 6] = [0.0, 0.2, BROOK, 0.55, 0.75, 1.0];
 pub const CARRIES: [f32; 3] = [0.15, 0.5, 0.9];
-const OVER: [[f32; 6]; 3] = [[-4.1, -0.8, 0.0, 2.7, 9.0, 12.1], [-5.7, -2.8, 0.0, 4.4, 11.2, 14.4], [-9.9, -2.4, 0.0, 8.8, 16.6, 19.7]];
+const OVER: [[f32; 6]; 3] = [[-4.5, -1.7, 0.0, 4.1, 10.1, 12.6], [-5.8, -1.2, 0.0, 5.8, 12.5, 15.9], [-10.2, -2.9, 0.0, 9.2, 16.8, 21.1]];
 fn over(white: f32, carries: f32) -> f32 {
     // (Which two of a list a number lies between, and how far on from the first.)
     let between = |all: &[f32], x: f32| {

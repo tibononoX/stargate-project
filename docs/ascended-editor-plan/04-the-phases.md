@@ -99,8 +99,8 @@ world's pool, which slices 2 and 3 widen (kinds 12 and 18); the eye written from
 ## A3. Worlds and windows
 
 Four steps, each committed. **Done** (2026-12-22): any world opened in place (the system's bodies and the canon worlds as dropdowns, the owner: "Always
-prefer dropdown menu"; the address book not yet), the tabs docked with egui_tiles, the frame tiles one of them, our own frame; a tab taken out by its menu (not yet by
-a drag past the edge, nor from one window onto another).
+prefer dropdown menu"; the address book not yet), the tabs docked with egui_tiles, the frame tiles one of them, our own frame; a tab taken out by its menu; since
+2026-12-27 by a drag past the edge too, and a window out dropped where one wants it in the editor. Left: the address book, and several tabs in one window out, if asked.
 
 1. **Worlds opened in place**: their doors (part 02 §2, §3: `Flown::open`, a new system's night sky); the Worlds tab (the canon worlds, the address book, the
    system's bodies with ground, a seed, a place, where the game was), "busy" said, the eye at the start place.

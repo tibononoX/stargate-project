@@ -3,6 +3,7 @@
 #![allow(clippy::unwrap_used)]
 use std::sync::{Arc, Mutex};
 
+use ascended::dock::Kept;
 use ascended::layout::{Layout, Out};
 use ascended::outs::redraws;
 use ascended::sounds::aside::Where;
@@ -29,10 +30,22 @@ fn input(viewport: ViewportId) -> RawInput {
 }
 
 /// A pass of the editor's window (`out`: none) or of a tab's window out.
-fn pass(ctx: &egui::Context, layout: &mut Layout, views: &mut Views, (pool, root): (&Pool, &std::path::Path), out: Option<Which>) {
+fn pass(ctx: &egui::Context, layout: &mut Layout, views: &mut Views, with: (&Pool, &std::path::Path), out: Option<Which>) {
+    passed(ctx, layout, views, with, (out, Vec::new()));
+}
+/// The left button pressed at the first place of the window, taken to the second, let go of there, a pass each.
+fn hand(ctx: &egui::Context, layout: &mut Layout, views: &mut Views, with: (&Pool, &std::path::Path), (out, [from, to]): (Option<Which>, [egui::Pos2; 2])) {
+    use egui::Event::PointerMoved;
+    let button = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    let half = from + 0.5 * (to - from);
+    for events in [vec![PointerMoved(from)], vec![button(from, true)], vec![PointerMoved(half)], vec![PointerMoved(to)], vec![button(to, false)], Vec::new()] {
+        passed(ctx, layout, views, with, (out, events));
+    }
+}
+fn passed(ctx: &egui::Context, layout: &mut Layout, views: &mut Views, (pool, root): (&Pool, &std::path::Path), (out, events): (Option<Which>, Vec<egui::Event>)) {
     let mut toast = None;
     let viewport = out.map_or(ViewportId::ROOT, Out::viewport_of);
-    let mut full = ctx.run_ui(input(viewport), |ui| {
+    let mut full = ctx.run_ui(RawInput { events, ..input(viewport) }, |ui| {
         let mut host = Host { views, pool, toast: &mut toast, keyed: true, ctx, root, front: layout.front };
         match out {
             Some(w) => drop(layout.ui_out(ui, &mut host, w, false)),
@@ -122,6 +135,9 @@ fn a_tab_taken_out_redraws_when_its_thread_asks() {
         assert_eq!(redraws(a, &outs), [outs[0].viewport(), outs[1].viewport()], "every window out drawn again");
     }
     assert_eq!(redraws(outs[1].viewport(), &outs), [outs[1].viewport()], "its own ask: it alone");
+    // (One that asks at once is drawn again in a while: the editor's window has its turn between.)
+    let ms = std::time::Duration::from_millis;
+    assert_eq!([ms(0), ms(40), ms(90_000)].map(ascended::outs::again), [Some(ms(8)), Some(ms(40)), None]);
 }
 
 /// The card lost with a window out: every tab made again from what it kept, the one out still out and laid out in its window.
@@ -236,4 +252,103 @@ fn beside_then_out() {
     layout.dock.remove(Which::SoundMap);
     frames(&mut layout, &mut vs, 1);
     assert!(vs.sounds.is_none() && vs.world.sounding().is_none() && vs.shown == Shown::World);
+}
+
+/// A tab dragged past the window's edge and let go there is taken out into a window of its own, its heading under the pointer; let go inside, it stays in the
+/// dock; the View, dragged out, stays.
+#[test]
+fn a_tab_dragged_past_the_edge_is_taken_out() {
+    roomy(dragged_out);
+}
+fn dragged_out() {
+    use ascended::brought::Stand;
+    let (Ok(card), pool) = (Card::new(By::default()), Pool::for_this_computer()) else { return };
+    let root = desk::files::root().unwrap();
+    let mut vs = views(&card, &pool, &root);
+    let ctx = context();
+    // (Beside the View, alone under its title.)
+    let alone = |w| Kept::Tabs(vec![Kept::Tab(w)], 0);
+    let dock = Kept::Row(vec![(alone(Which::View), 3.0), (alone(Which::Worlds), 1.0)]).written();
+    let mut layout = Layout::new(Which::Worlds, serde_json::Map::new(), (Some(&dock), &[]));
+    layout.stands.main = Stand { at: [100.0, 50.0], ppp: 1.5 };
+    // (From a tab's title, just over what it holds, to a place; or from the bar it is alone in, beside it.)
+    let mut drag_by = |layout: &mut Layout, which: Which, by: f32, to: egui::Pos2| {
+        pass(&ctx, layout, &mut vs, (&pool, &root), None);
+        let from = layout.dock.rect_of(which).unwrap().left_top() + egui::vec2(by, -10.0);
+        hand(&ctx, layout, &mut vs, (&pool, &root), (None, [from, to]));
+    };
+    drag_by(&mut layout, Which::Worlds, 300.0, egui::pos2(1600.0, 200.0));
+    assert!(!layout.dock.has(Which::Worlds) && layout.out.len() == 1, "by its bar");
+    layout.put_back(Which::Worlds);
+    let mut drag = |layout: &mut Layout, which: Which, to: egui::Pos2| drag_by(layout, which, 20.0, to);
+    drag(&mut layout, Which::Worlds, egui::pos2(300.0, 300.0));
+    assert!(layout.dock.has(Which::Worlds) && layout.out.is_empty(), "let go inside, it stays");
+    drag(&mut layout, Which::Worlds, egui::pos2(1600.0, 200.0));
+    assert!(!layout.dock.has(Which::Worlds), "out of the dock");
+    let [out] = layout.out[..] else { panic!("one window out: {:?}", layout.out) };
+    let [x, y] = out.at.expect("where it was let go").map(|v| v as f32);
+    // (Let go at 1600, 200 points: 2500, 350 px of the screen.)
+    assert!(out.which == Which::Worlds && (2200.0..2500.0).contains(&x) && (280.0..350.0).contains(&y), "under the pointer: {out:?}");
+    drag(&mut layout, Which::View, egui::pos2(1600.0, 200.0));
+    assert!(layout.dock.has(Which::View) && layout.out.len() == 1, "the View never");
+    // (Back, then past its left edge.)
+    layout.put_back(Which::Worlds);
+    drag(&mut layout, Which::Worlds, egui::pos2(-400.0, 300.0));
+    assert!(!layout.dock.has(Which::Worlds) && layout.out.len() == 1, "past its left edge as past its right one");
+    // (Back, then on the left of all: as wide there as a tab one can use.)
+    layout.put_back(Which::Worlds);
+    drag(&mut layout, Which::Worlds, egui::pos2(6.0, 400.0));
+    pass(&ctx, &mut layout, &mut vs, (&pool, &root), None);
+    let r = layout.dock.rect_of(Which::Worlds).unwrap();
+    assert!(r.left() < 100.0 && r.width() > 200.0, "on the left, half of what the View had: {r:?}");
+}
+
+/// A window out brought back by its handle: pressed, its tab is back in the dock; dragged over the editor's window, it shows where it would land and lands
+/// there, half of the place it was let go in or with its tabs; let go over nothing, it stays out.
+#[test]
+fn a_window_out_lands_where_it_is_let_go() {
+    roomy(brought_back);
+}
+fn brought_back() {
+    use ascended::brought::{Stand, placed};
+    let (Ok(card), pool) = (Card::new(By::default()), Pool::for_this_computer()) else { return };
+    let root = desk::files::root().unwrap();
+    let mut vs = views(&card, &pool, &root);
+    let ctx = context();
+    let alone = |w| Kept::Tabs(vec![Kept::Tab(w)], 0);
+    let dock = Kept::Row(vec![(alone(Which::View), 3.0), (alone(Which::Light), 1.0)]).written();
+    let mut layout = Layout::new(Which::View, serde_json::Map::new(), (Some(&dock), &[]));
+    // (The window out 2000 px right of the editor's, at another scale.)
+    (layout.stands.main, layout.stands.out) = (Stand { at: [100.0, 50.0], ppp: 1.0 }, Stand { at: [2100.0, 50.0], ppp: 2.0 });
+    let mut heading = egui::Pos2::ZERO;
+    for (part, side) in [(egui::vec2(0.5, 0.95), "below"), (egui::vec2(0.03, 0.5), "left"), (egui::vec2(0.5, 0.52), "with")] {
+        layout.take_out(Which::Worlds);
+        pass(&ctx, &mut layout, &mut vs, (&pool, &root), None);
+        pass(&ctx, &mut layout, &mut vs, (&pool, &root), Some(Which::Worlds));
+        // (The heading's row as `ui::chrome::window` lays it, three buttons at its right.)
+        let u = ui::look::UNIT;
+        let row = egui::Rect::from_min_max(egui::pos2(0.0, 0.8 * u), egui::pos2(1400.0 - 1.0 * u - 3.0 * 2.4 * u - 1.0 * u, 3.2 * u));
+        heading = placed(row).0.center();
+        let light = layout.dock.rect_of(Which::Light).unwrap();
+        let to = light.min + part * light.size();
+        let t = layout.dock.target(to).unwrap();
+        assert_eq!(format!("{:?}", t.side).to_lowercase(), side, "at {to:?}");
+        let held = layout.stands.out.within(layout.stands.main.on_screen(to));
+        hand(&ctx, &mut layout, &mut vs, (&pool, &root), (Some(Which::Worlds), [heading, held]));
+        assert!(layout.out.is_empty() && layout.brought.is_none() && layout.front == Which::Worlds, "{side}: back in the editor");
+        let Kept::Row(parts) = layout.dock.kept() else { panic!("a row: {:?}", layout.dock.kept()) };
+        assert_eq!(parts[0].0, alone(Which::View), "{side}: the View as it was");
+        match side {
+            "below" => assert!(matches!(&parts[1].0, Kept::Column(c) if c[0].0 == alone(Which::Light) && c[1].0 == alone(Which::Worlds)), "{parts:?}"),
+            "left" => assert!(parts[1].0 == alone(Which::Worlds) && parts[2].0 == alone(Which::Light), "{parts:?}"),
+            _ => assert_eq!(parts[1].0, Kept::Tabs(vec![Kept::Tab(Which::Light), Kept::Tab(Which::Worlds)], 1)),
+        }
+    }
+    layout.take_out(Which::Worlds);
+    pass(&ctx, &mut layout, &mut vs, (&pool, &root), None);
+    pass(&ctx, &mut layout, &mut vs, (&pool, &root), Some(Which::Worlds));
+    hand(&ctx, &mut layout, &mut vs, (&pool, &root), (Some(Which::Worlds), [heading, egui::pos2(1500.0, 200.0)]));
+    assert!(layout.out.len() == 1 && layout.brought.is_none(), "let go past the editor's window, it stays out");
+    hand(&ctx, &mut layout, &mut vs, (&pool, &root), (Some(Which::Worlds), [heading, heading]));
+    assert!(layout.out.is_empty() && layout.dock.has(Which::Worlds), "pressed, it is back");
 }

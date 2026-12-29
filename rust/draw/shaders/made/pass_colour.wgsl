@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: bound, craters, falls, falls/lamps, falls/shade, falls/suns, fires, ground/lake_flat, ice, kit, made/airFar, made/airNear, made/blocks, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/inputs, made/look, made/nearWaterPaint, made/pieces, planet, shed, world
+//! uses: bound, craters, falls, falls/lamps, falls/shade, falls/suns, fires, ground/lake_flat, ice, kit, made/airFar, made/airNear, made/blocks, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/inputs, made/look, made/nearWaterPaint, made/pieces, planet, rockWalls, shed, world
 
 var<private> v_at: vec3f;
 
@@ -32,6 +32,7 @@ fn main_() {
     t1_ = 0.0;
   }
   sealess_ = t1_;
+  wallHere_ = rockTold_(v_at.xz, px, n);
   // (Its covers after its slopes, by its big forms' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)
   // (A world without water's high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight.)
   if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {
