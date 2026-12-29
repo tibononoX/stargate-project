@@ -7,6 +7,7 @@ use draw::clouds::{Block, shapes};
 use draw::scene::Scene;
 use world::moment::{At, Over, SHEET};
 use world::weather::Hours;
+use world::weather::round::Round;
 use world::weather::systems::Made;
 use world::worlds::Placed;
 
@@ -17,8 +18,9 @@ use crate::clouded_before::Before;
 /// low and middle clouds do. It is a stand-in (weather 5): within so far of it, m, none of it is seen, whole from the second.
 const SINKS: [f64; 2] = [18_000.0, 45_000.0];
 const THROUGH: [f64; 2] = [150.0, 1200.0];
-/// How long they take to come, s, once their map is there.
+/// How long they take to come, s, once their map is there; the showers round the eye too, each itself, seen from up to so high, m: from over that the map's towers alone.
 const COMES: f64 = 1.5;
+const SINGLY: [f64; 2] = [15_000.0, 60_000.0];
 
 /// A world and its weather's systems.
 pub(crate) type Weather = Arc<(Arc<Placed>, Made)>;
@@ -68,6 +70,10 @@ pub struct Clouded {
     weather: Option<Weather>,
     making: Option<Asked<Weather>>,
     came: f64,
+    /// The showers round the eye; how far they have come, and whether they still do.
+    round: Round,
+    singly: f64,
+    comes: bool,
     /// How long the last frame was, s: for the worlds beside.
     pub(crate) step: f64,
     /// Whether the world it is over has any, worked out once.
@@ -104,7 +110,7 @@ fn block(p: &Placed, gas: f64, came: f64, (y, deep): (f64, f64)) -> Block {
 impl Clouded {
     /// Whether this world has some, not all come yet.
     pub(crate) fn waits(&self) -> bool {
-        self.on && self.any.as_ref().is_some_and(|w| w.1) && self.came < 1.0
+        self.on && self.any.as_ref().is_some_and(|w| w.1) && (self.came < 1.0 || self.comes)
     }
     fn any(&mut self, place: &Arc<Placed>) -> bool {
         if self.any.as_ref().is_none_or(|(p, _)| !Arc::ptr_eq(p, place)) {
@@ -120,7 +126,7 @@ impl Clouded {
     }
     fn weather(&mut self, place: &Arc<Placed>, pool: &Pool) -> Option<&Weather> {
         if self.weather.as_ref().is_some_and(|w| !Arc::ptr_eq(&w.0, place)) {
-            self.weather = None;
+            (self.weather, self.round, self.singly) = (None, Round::default(), 0.0);
         }
         if self.weather.is_none() {
             let of = place.clone();
@@ -156,12 +162,22 @@ impl Clouded {
         scene.clouds_put((&card.device, &card.queue, pool), place, &shapes)
     }
     /// This frame's, `s` seconds on, once all of it is there: `scene` was just told its moment, its eye at `at` over `over`, its gas so deep (`Frame.u_airs`).
-    pub(crate) fn told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, scene: &mut Scene, (over, at, gas): (&Over, &At, f32), s: f64) {
-        let Some((p, weather)) = self.weather.as_deref().filter(|_| scene.clouds_has()) else { return };
+    pub(crate) fn told(&mut self, pool: Option<&Pool>, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, scene: &mut Scene, (over, at, gas): (&Over, &At, f32), s: f64) {
+        let Some(of) = self.weather.as_ref().filter(|_| scene.clouds_has()) else { return };
+        let (p, weather) = &**of;
         let gas = f64::from(gas) * over.radius();
         let block = block(p, gas, self.came, (at.y, over.under.deep));
         let hours = Hours::of(over.light.hour.time).told();
-        let whole = scene.clouds_told(queue, encoder, (weather, p), (hours, p.globe.to_map(at.up)), &block);
+        let eye = p.globe.to_map(at.up);
+        let low = 1.0 - base::sums::smooth(SINGLY[0], SINGLY[1], at.y);
+        if low > 0.0
+            && let Some(pool) = pool
+        {
+            self.round.beat(pool, of, (hours, eye));
+        }
+        self.singly = if low > 0.0 && self.round.whole(hours) { (self.singly + s / COMES).min(1.0) } else { (self.singly - s / COMES).max(0.0) };
+        self.comes = pool.is_some() && low > 0.0 && self.singly < 1.0;
+        let whole = scene.clouds_told(queue, encoder, (weather, p), (hours, eye), ((self.round.showers(), (low * self.singly) as f32), &block));
         self.came = if whole { (self.came + s / COMES).min(1.0) } else { 0.0 };
     }
     /// How much of the sun they hide from the eye this frame and of the sky overhead (`Before`), `s` seconds on: none told while they are not drawn.
@@ -171,7 +187,7 @@ impl Clouded {
             return None;
         };
         let (light, rise) = (&over.light.hour, (SHEET - at.y).max(0.0) / over.radius());
-        let hidden = self.sun.beat(pool, of, (Hours::of(light.time).told(), at.up, light.heavens.sun, rise), s);
+        let hidden = self.sun.beat(pool, (of, self.round.showers(), self.singly), (Hours::of(light.time).told(), at.up, light.heavens.sun, rise), s);
         let shown = self.came * (1.0 - base::sums::smooth(SHEET - THROUGH[1], SHEET, at.y));
         Some(hidden.map(|h| shown * h))
     }
@@ -190,7 +206,7 @@ impl crate::flown::Flown {
     /// Its clouds this frame, `s` seconds on.
     pub(crate) fn clouds_beat(&mut self, with: (&Card, &Pool), scene: &mut Scene, encoder: &mut wgpu::CommandEncoder, s: f64) -> Result<(), String> {
         self.clouded.readied(with, scene, self.over.place())?;
-        self.clouded.told(&with.0.queue, encoder, scene, (&self.over, &self.at, self.moment.frame.u_airs.x), s);
+        self.clouded.told(Some(with.1), &with.0.queue, encoder, scene, (&self.over, &self.at, self.moment.frame.u_airs.x), s);
         self.clouded.step = s;
         self.over.light.sky.clouds = self.clouded.before(with.1, &self.over, &self.at, s);
         Ok(())
