@@ -137,6 +137,7 @@ fn aboard_and_sat(who: Figure) {
         }
         assert!(f.seated, "its pilot once set down");
         assert_eq!(scene.person.shows(), draw::person::Shows::OwnEyes, "he sees himself sat there");
+        assert!(scene.ship_shades_him(), "shaded by the walls he sits within, not another ship's");
         // (The view from the seat is from his eyes as he sits there, as today's: it was far lower, the owner's play-through, 2026-12-21.)
         let eye = f.walking.person.as_ref().and_then(|p| p.head(sim::bob::EYES)).expect("his head");
         let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());

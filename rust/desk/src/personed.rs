@@ -308,8 +308,8 @@ impl Personed {
         }
     }
     /// This frame: his bones' places told to the scene (none: he is not here); reckoned from the eye on the chart; `aboard`: he goes with a ship (told, the smoothing over
-    /// frames looks for him where that was), or is in the Tel'tak; `shows`: how the view shows him.
-    pub fn beat(&mut self, card: &Card, scene: &mut Scene, eye: [f64; 3], (here, aboard): (bool, bool), shows: draw::person::Shows) -> Result<(), String> {
+    /// frames looks for him where that was) and stands in its light; `shows`: how the view shows him.
+    pub fn beat(&mut self, card: &Card, scene: &mut Scene, eye: [f64; 3], (here, aboard): (bool, Option<sim::craft::Craft>), shows: draw::person::Shows) -> Result<(), String> {
         let Some(w) = self.walker.as_ref().filter(|_| here) else {
             scene.person_told(&card.queue, None, shows);
             return Ok(());
@@ -325,7 +325,13 @@ impl Personed {
         self.held.unwrap_or(Held::NONE).skin(&w.skin, eye, &mut self.skin);
         draw::person::put(&mut self.told, "u_bones", &self.skin);
         draw::person::put(&mut self.told, "u_from", &[0.0, 0.0]);
-        draw::person::put(&mut self.told, "u_there", &[if aboard { 2.0 } else { 1.0 }]);
+        // (Whose light he stands in, as `pass_person` reads it: the world's, the jumper's cabin's, the Tel'tak's rooms'.)
+        let lit = match aboard {
+            None => 1.0,
+            Some(sim::craft::Craft::Jumper) => 2.0,
+            Some(sim::craft::Craft::Teltak) => 3.0,
+        };
+        draw::person::put(&mut self.told, "u_there", &[lit]);
         scene.person_told(&card.queue, Some((&self.told, eye)), shows);
         Ok(())
     }

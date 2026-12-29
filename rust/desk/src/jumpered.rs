@@ -94,7 +94,8 @@ impl crate::flown::Flown {
             scene.ship_in_turn(k);
             scene.ship_has_him(s.who.is_some() && inside == s.who, s.who.is_some() && own == s.who);
         }
-        let mut done = Ok(());
+        scene.ship_in_turn(0);
+        let mut done = scene.ship_lights_him(&by.0.device);
         for k in 0..shipped.len() {
             scene.ship_in_turn(k);
             let (before, from) = shipped.split_at_mut(k);
