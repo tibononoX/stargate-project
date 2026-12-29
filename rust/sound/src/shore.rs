@@ -4,6 +4,7 @@
 //! (`flowing.rs`) has the same swell: a great wave is great along the whole shore.
 use crate::dsp::{Biquad, Kind, Noise, OnePole, smooth, turn};
 use crate::flowing::wave_of;
+use crate::turbulence::{Eddies, Tumbling, along, torn};
 
 /// So many stretches of the shore are told apart on one side, a crest comes to them within so long, s; to one side it comes so much later than to another, at the most.
 const STRETCHES: usize = 3;
@@ -31,7 +32,7 @@ pub struct Shore {
     was: Option<[f32; 3]>,
     noise: Noise,
     bands: [Biquad; 3],
-    tumbles: OnePole,
+    tumbles: Tumbling,
     deep: OnePole,
 }
 /// How loud a wave's roar, its crash and its foam are, s after it breaks.
@@ -48,7 +49,8 @@ impl Shore {
         let wave = (clock / f64::from(every)).floor();
         let bands = [Biquad::new(Kind::Low, 300.0, 0.6, rate), Biquad::new(Kind::Band, 750.0, 0.45, rate), Biquad::new(Kind::Band, 2900.0, 0.45, rate)];
         let t = (clock - wave * f64::from(every)) as f32;
-        Shore { heavy, swell, every, wave: wave.max(0.0) as u32, t, late, was: None, noise, bands, tumbles: OnePole::new(9.0, rate), deep: OnePole::new(150.0, rate) }
+        let tumbles = Tumbling::new([0.4, 0.8, 0.6], &mut noise);
+        Shore { heavy, swell, every, wave: wave.max(0.0) as u32, t, late, was: None, noise, bands, tumbles, deep: OnePole::new(150.0, rate) }
     }
     /// The sea's size; what the clock says, in whole seconds, and one (0: not told). A side turned away from the shore is not played, and its waves stand still:
     /// taken back to where all the others are.
@@ -84,16 +86,16 @@ impl Shore {
         }
         let to = self.now();
         self.was = Some(to);
+        // (Water that tumbles, its roar, its crash and its foam each by itself: never an even hiss.)
+        let tumbles = self.tumbles.on(long / rate, [0.2, 0.36, 0.26], &mut self.noise);
         for (k, o) in out.iter_mut().enumerate() {
-            let at = |i: usize| from[i] + (to[i] - from[i]) * k as f32 / long;
+            let at = |i: usize| (from[i] + (to[i] - from[i]) * k as f32 / long) * along(tumbles[i], k as f32 / long);
             // (One noise for all three, each its own band of it.)
             let white = self.noise.white();
-            // (Water that tumbles: never an even hiss.)
-            let tumbling = (0.95 + 18.0 * self.tumbles.low(white)).max(0.1);
             let low = self.bands[0].run(self.deep.low(white)) * at(0) * 6.6;
             let crash = self.bands[1].run(white) * at(1) * 0.75;
             let foam = self.bands[2].run(white) * at(2) * 0.72;
-            *o = LEVELS.0 * (low + (crash + foam) * tumbling);
+            *o = LEVELS.0 * (low + crash + foam);
         }
         true
     }
@@ -117,6 +119,8 @@ pub struct Open {
     pub wind: f32,
     every: f32,
     phase: [f32; 2],
+    /// How its roar comes and goes besides.
+    heaves: Eddies,
     noise: Noise,
     deep: OnePole,
     low: Biquad,
@@ -129,7 +133,8 @@ impl Open {
         let mut noise = Noise::new(seed);
         let phase = [noise.share(), noise.share()];
         let bands = PITCHES.map(|hz| Biquad::new(Kind::Band, hz, 0.6, rate));
-        Open { wind, every, phase, noise, deep: OnePole::new(150.0, rate), low: Biquad::new(Kind::Low, 280.0, 0.6, rate), crests: [None; CRESTS], bands, was: [0.0; 2] }
+        let heaves = Eddies::new(0.25, &mut noise);
+        Open { wind, every, phase, heaves, noise, deep: OnePole::new(150.0, rate), low: Biquad::new(Kind::Low, 280.0, 0.6, rate), crests: [None; CRESTS], bands, was: [0.0; 2] }
     }
     /// The crests on by a block, one more by chance; how loud they are together in each band, over a wash that never stops.
     fn breaking(&mut self, step: f32) -> [f32; 2] {
@@ -159,6 +164,7 @@ impl Open {
         let (long, blocks) = (out.len() as f32, rate / out.len() as f32);
         // (Two swells that cross: never the same rise twice.)
         let swell = 0.7 + 0.2 * turn(&mut self.phase[0], 1.0 / self.every, blocks) + 0.12 * turn(&mut self.phase[1], 1.0 / (1.37 * self.every), blocks);
+        let swell = swell * torn(self.heaves.on(long / rate, &mut self.noise), 0.16);
         let (from, to) = (self.was, self.breaking(long / rate));
         self.was = to;
         for (k, o) in out.iter_mut().enumerate() {
