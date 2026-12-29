@@ -188,6 +188,7 @@ run ring_mean pass/ring_mean.means
 # The weather's map: none of a frame's, made only once it is asked for (draw/src/weather_map.rs).
 run weather_worked pass/weather_map.worked
 run weather_halved pass/weather_map.halved
+run weather_showers pass/weather_showers.laid
 run weather_asked pass/weather_asked.asked
 run heights pass/make.heights world
 run fine pass/make.fine world

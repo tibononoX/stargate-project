@@ -5,6 +5,7 @@ pub mod shapes;
 use base::bytemuck::{self, Pod, Zeroable};
 use base::jobs::Pool;
 use wgpu::util::DeviceExt;
+use world::weather::cells::Shower;
 use world::weather::systems::Made as Weather;
 use world::worlds::Placed;
 
@@ -59,7 +60,7 @@ impl Scene {
         };
         let shapes = device.create_texture_with_data(queue, &d, wgpu::util::TextureDataOrder::MipMajor, &crate::trip::with_smaller(block, shapes::SIDE));
         self.data.pictures.insert(SHAPES.into(), shapes.create_view(&Default::default()));
-        for (name, view) in READ[1..5].iter().zip(&map.views) {
+        for (name, view) in READ[1..6].iter().zip(&map.views) {
             self.data.pictures.insert((*name).into(), view.clone());
         }
         self.data.buffers.insert(READ[0].into(), map.told.clone());
@@ -74,7 +75,7 @@ impl Scene {
             return Ok(());
         }
         self.clouds = std::mem::take(&mut was.clouds);
-        for name in READ[1..5].iter().chain([&SHAPES]) {
+        for name in READ[1..6].iter().chain([&SHAPES]) {
             self.data.pictures.extend(was.data.pictures.get(*name).map(|v| ((*name).into(), v.clone())));
         }
         for name in [READ[0], BLOCK] {
@@ -96,7 +97,7 @@ impl Scene {
     /// All of it gone, its memory with it.
     pub fn clouds_gone(&mut self, device: &wgpu::Device) -> Result<(), String> {
         self.clouds = Clouds::default();
-        for name in READ[1..5].iter().chain([&SHAPES]) {
+        for name in READ[1..6].iter().chain([&SHAPES]) {
             self.data.pictures.remove(*name);
         }
         for name in [READ[0], BLOCK] {
@@ -104,11 +105,12 @@ impl Scene {
         }
         self.regroup(device)
     }
-    /// A beat: its map's share of it, `hours` since the epoch, the eye the way `eye` in its map's frame, then this frame's block. Whether its map is whole; its clouds
+    /// A beat: its map's share of it, `hours` since the epoch, the eye the way `eye` in its map's frame, the showers round it and how much of them is seen, then this frame's block. Whether its map is whole; its clouds
     /// are drawn once it is.
-    pub fn clouds_told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, of: (&Weather, &Placed), at: (f64, [f64; 3]), block: &Block) -> bool {
+    pub fn clouds_told(&mut self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, of: (&Weather, &Placed), at: (f64, [f64; 3]), (showers, block): ((&[Shower], f32), &Block)) -> bool {
         let ready = crate::list::FRAME.iter().find(|p| p.name == "clouds").is_some_and(|p| self.programs.ready(p));
         let Some(map) = &mut self.clouds.map else { return false };
+        map.rained(queue, encoder, showers.0, at, showers.1);
         map.beat(queue, encoder, of, at, 1);
         let whole = map.whole() && ready;
         self.clouds.shown = whole && (block.much > 0.0 || block.rests[1] > 0.0);

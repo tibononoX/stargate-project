@@ -15,6 +15,8 @@ use desk::told::By;
 use draw::weather_map::{WINDOWS, WeatherMap, asked};
 use world::map::ways::V3;
 use world::weather::Grounds;
+use world::weather::cells::under;
+use world::weather::round::Round;
 use world::weather::systems::{Lows, Made, Systems, Systems_, over, way};
 use world::worlds::{Placed, Which, Worlds};
 
@@ -123,6 +125,59 @@ fn it_holds_what_the_processor_has() {
             png::written(&format!("{file}-{seed}.png"), wide, tall, &rgb).expect("written");
         }
     }
+}
+
+/// Round the eye each shower stands on the card where the processor has it at that very moment, between the map's hours too; with none told, the map's towers.
+#[test]
+fn the_showers_stand_where_the_processor_has_them() {
+    let (Some(card), pool) = (common::card(false), Pool::for_this_computer()) else { return };
+    let (d, q) = (&card.device, &card.queue);
+    let p = placed(3000, &pool);
+    let of = Arc::new((p.clone(), p.weather()));
+    let (hours, km) = (HOUR + 0.37, p.mapped.map.radius_km);
+    // (Where most of it towers then.)
+    let ways = all_over(2000);
+    let towers = own(&p, &of.1, hours, &ways);
+    let most = (0..ways.len()).max_by(|a, b| towers[*a][3].total_cmp(&towers[*b][3])).expect("some");
+    let eye = world::map::ways::unit([ways[most][0], ways[most][1], ways[most][2]].map(f64::from));
+    let (mut round, from) = (Round::default(), Instant::now());
+    while !round.whole(hours) {
+        round.beat(&pool, &of, (hours, eye));
+        assert!(from.elapsed().as_secs() < 60, "they do not come");
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    let took = from.elapsed();
+    let mut m = map(&card, &pool, &p);
+    let near: Vec<[f32; 4]> = (0..4000)
+        .map(|k| {
+            let (r, a) = (190.0 / km * (f64::from(k) / 4000.0).sqrt(), f64::from(k) * 2.4);
+            let east = world::map::ways::unit([eye[2], 0.0, -eye[0]]);
+            let north = world::map::ways::cross(eye, east);
+            let d = world::map::ways::unit(std::array::from_fn(|c| eye[c] + r * (a.cos() * east[c] + a.sin() * north[c])));
+            [d[0] as f32, d[1] as f32, d[2] as f32, 0.05]
+        })
+        .collect();
+    let from = Instant::now();
+    let told = loop {
+        let mut encoder = d.create_command_encoder(&Default::default());
+        m.rained(q, &mut encoder, round.showers(), (hours, eye), 1.0);
+        m.beat(q, &mut encoder, (&of.1, &p), (hours, eye), 6);
+        q.submit([encoder.finish()]);
+        assert!(m.failed().is_none(), "{:?}", m.failed());
+        if m.whole() && m.showers_come() {
+            break asked(d, q, &m, &near).expect("asked");
+        }
+        assert!(from.elapsed().as_secs() < 120, "its programs do not come");
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    };
+    let (mut apart, mut cover) = (0.0, 0.0);
+    for (w, t) in near.iter().zip(&told) {
+        let is = under(round.showers(), km, hours, [w[0], w[1], w[2]].map(f64::from))[0];
+        apart += (is - f64::from(t[3])).abs() / near.len() as f64;
+        cover += is / near.len() as f64;
+    }
+    println!("{} showers in {took:.0?}, {cover:.3} covered, {apart:.4} apart", round.showers().len());
+    assert!(cover > 0.02 && apart < 0.01, "{apart} apart, {cover} covered");
 }
 
 /// No world's own number stands in a program's text: every text is the build's, and the only numbers given to one as it is made are the kind of a tile and
