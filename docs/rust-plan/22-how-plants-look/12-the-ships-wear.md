@@ -43,6 +43,9 @@ some faint layer of dirt accumulation/moss etc, like the rest of the ship does, 
 reflect properly to light too, a scratch should be visible under specific light". So: dirt lights up before the sun, moss lets light through where it is thin; a scratch, on the glass or on the hull, sends
 the sun to the eye only square to itself (`catches_`): in arcs round the sun when one looks towards it, next to nothing elsewhere.
 
+And: "make sure the outside wear/dirt matches from inside too". Each mark was at the same place and covered as much from both sides, but sand by a low sun shone from the seat and moss was near black: from
+within all of it now has nearly the light it has outside (`glassMarks_`).
+
 And of the jumper's outline: "make sure it correctly follows the outlines of the windshields, on the jumper some parts are ignored". Its rim was a box with round corners, up to a hand off at the steps of its
 foot and head; it is now the opening's own lines (`jumperIn_`), each corner of the glass within 12 mm of them by the test (`forms/tests/glass.rs`).
 

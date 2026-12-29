@@ -189,11 +189,12 @@ fn glassMarks_(n: vec3f, within: bool, px: f32) -> vec4f {
   let sun: vec3f = fallsShip_().direct * sunShip_;
   var falls: vec3f = open__ship(m) + wideShip_(n) + besideShip_(n) + lamps_(n);
   if (within) {
-    // (Dirt lights up before the sun, the more the closer to it one looks; moss lets a little through where it is thin.)
+    // (The owner, 2026-12-29: "make sure the outside wear/dirt matches from inside too": the light it has outside, a little less of it; dirt lights up some before the sun, moss lets a little
+    // through where it is thin.)
     let on: f32 = max(dot(n, to), 0.0);
     let ahead: f32 = max(-dot(v, to), 0.0);
-    let thin: f32 = 0.3 * on + smoothstep(0.0, 0.1, on) * (0.3 * pow(ahead, 3.0) + 1.1 * pow(ahead, 14.0));
-    falls = 0.6 * falls + sun * mix(thin, (0.1 + 0.6 * (1.0 - o.thick)) * max(dot(m, to), 0.0), o.moss);
+    let thin: f32 = 0.7 * on + smoothstep(0.0, 0.1, on) * (0.1 * pow(ahead, 3.0) + 0.6 * pow(ahead, 14.0));
+    falls = 0.85 * falls + sun * mix(thin, (0.45 + 0.4 * (1.0 - o.thick)) * max(dot(m, to), 0.0), o.moss);
   } else {
     falls += sun * max(dot(m, to), 0.0);
   }
