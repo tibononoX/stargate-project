@@ -328,9 +328,9 @@ impl Branch {
         self.was + (self.want - self.was) * self.on * self.on * (3.0 - 2.0 * self.on)
     }
 }
-/// How loud one touch is, of one drawn 0 to 1: most hardly heard, one in some fifty a leaf by itself; as strong in the mean as they were all alike.
+/// How loud one touch is, of one drawn 0 to 1: most hardly heard, one in some twenty-five a leaf by itself; as strong in the mean as they were all alike.
 fn touched(share: f32) -> f32 {
-    0.382 * share.max(0.02).powf(-0.4)
+    0.400 * share.max(0.04).powf(-0.4)
 }
 
 impl Blown {
