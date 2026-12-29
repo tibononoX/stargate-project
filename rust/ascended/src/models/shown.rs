@@ -184,6 +184,7 @@ impl Shown {
             weapons,
             gear: 0.0,
             hood: 0.0,
+            low: 0.0,
         }
     }
     /// Where the model stands in this view's world, once its ground is there.

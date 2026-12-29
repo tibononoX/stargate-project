@@ -9,8 +9,6 @@ const TELTAK_POST_: vec4f = vec4f(0.94473, -0.28134, -0.16831, 2.58772);
 const TELTAK_FOOT_: vec4f = vec4f(-0.08150, 0.52315, -0.84833, 6.97422);
 const TELTAK_OUT_: vec4f = vec4f(-0.92882, 0.37053, 0.00302, -0.58503);
 const TELTAK_HEAD_: vec4f = vec4f(0.59397, -0.56766, 0.57005, -3.13403);
-// How much of the glass by its rim is behind its frame from the seats, m: the jumper's, which is deep; the Tel'tak's, laid over its panes.
-const FRAMED_: vec2f = vec2f(0.1, 0.055);
 // How far a place is from a line, its two ends told one after the other.
 fn besideLine_(q: vec2f, l: vec4f) -> f32 {
   let a: vec2f = q - l.xy;
@@ -99,9 +97,8 @@ const UP_GLASS_: vec3f = vec3f(0.0, 0.60704, -0.79467);
 // (The owner, 2026-12-29: "too simple, and only on the rim very strongly / The whole windshield needs some faint layer of dirt accumulation/moss etc, like the rest of the ship does, just make sure it
 // doesn't fully obstruct the view (some little dirt is fine, like a real windshield would)": a thin veil over all of it, thicker here than there, washed down in tracks by the rain; more along its rim,
 // in some stretches of it; its moss in colonies, most by the rim, a tuft here and there further in.)
-fn onGlass_(p: vec3f, within: bool, px: f32) -> OnGlass_ {
-  // (From within its rim is where its frame ends.)
-  let in_: vec2f = glassIn_(p) - select(0.0, select(FRAMED_.x, FRAMED_.y, p.z > 5.0), within);
+fn onGlass_(p: vec3f, px: f32) -> OnGlass_ {
+  let in_: vec2f = glassIn_(p);
   let at: vec3f = v_at + shp.u_worn[3].w;
   let p1: vec3f = noiseTurned_(at);
   let p2: vec3f = noiseTurned_(p1);
@@ -181,7 +178,7 @@ fn glassMarks_(n: vec3f, within: bool, px: f32) -> vec4f {
   if (shp.u_worn[0].w + shp.u_worn[1].w + shp.u_worn[2].w + shp.u_worn[3].x + shp.u_worn[3].y + dot(shp.u_scars, vec4f(1.0)) <= 0.0) {
     return vec4f(0.0);
   }
-  let o: OnGlass_ = onGlass_(v_hull, within, px);
+  let o: OnGlass_ = onGlass_(v_hull, px);
   let v: vec3f = normalize(shp.u_shipEye - v_world);
   let to: vec3f = fallsShip_().to;
   let m: vec3f = metalOut_(n, o.slope);

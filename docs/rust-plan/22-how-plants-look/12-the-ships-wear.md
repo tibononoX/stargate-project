@@ -31,10 +31,9 @@ No plant climbs it. Its lamps, its nozzles and its inside stay clean, the windsh
 
 ## On the glass
 
-The owner, 2026-12-29: "The marks on the windshield should also be visible from inside the ship too". The frames are deep and hide the first centimetres of the glass from the seats, so from there its
-crust begins where the frame ends (`FRAMED_`); looked at from the pilots' seats of both ships, in a jungle and on an ice sheet. The Model Viewer lays its plain backdrop over what is seen through the
-glass, its marks too: from the seats they are judged in the game. When the panes are moved out (3D design, 2026-12-29: "it shows the jumper's windshield lacks thickness"), the crust's width from the
-seats is to be looked at again: `FRAMED_` may go.
+The owner, 2026-12-29: "The marks on the windshield should also be visible from inside the ship too". Looked at from the pilots' seats of both ships, in a jungle and on an ice sheet. The Model Viewer lays its plain backdrop over what is seen through the
+glass, its marks too: from the seats they are judged in the game. The panes are thick since that day (3D design: "it shows the jumper's windshield lacks thickness"), seen
+from the seats out to their own rim, so nothing is taken off for a frame any more.
 
 `draw/shaders/ship_glass.wgsl`, both windshields, seen from outside and from the seats: a thin veil of dirt over all of the glass, thicker here than there, washed down in tracks by the rain, with specks;
 more along the rim, in some stretches of it; moss in colonies, most by the rim, a tuft here and there further in. The veil never covers more than some 36 hundredths away from the rim. Snow heaps at the foot, frost grows in from the rim.
