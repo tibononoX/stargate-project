@@ -35,17 +35,19 @@ pub struct Going {
     pub air: f64,
     pub star: f64,
 }
-/// Low over a star its own air presses on it, however fast it goes: glowing gas that rises and falls all the time. So high over it, a share of its radius.
+/// Low over a star its own air presses on it, however fast it goes, so high over it, a share of its radius: heard, and nothing else (the owner, 2026-12-29: "get rid of
+/// the effect that shakes the ship when getting too close").
 pub fn star_presses(high: f64) -> f64 {
     0.95 * exp(-high.max(0.0) / 0.007)
 }
 /// What is felt of it, each from 0, nothing of it, to 1: how fast it feels; how hard it is pushed ahead (down to -1: held back); how hard the air presses
-/// on it, 1 as hard as when it goes as fast as that air lets it. (None for heat: a jumper does not glow as it comes into an air, the owner, 2026-12-24.)
+/// on it, a star's own with it, 1 as hard as when it goes as fast as that air lets it; how hard its world's alone does, by which its seat trembles. (None for heat: a jumper does not glow as it comes into an air, the owner, 2026-12-24.)
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Felt {
     pub fast: f64,
     pub pushed: f64,
     pub pressed: f64,
+    pub trembles: f64,
 }
 /// How fast a speed feels, 0 to 1: as much more from 100 m/s to 1 km/s as from there to some thousands of km/s.
 pub fn fast_of(speed: f64) -> f64 {
@@ -64,7 +66,7 @@ pub fn felt(g: &Going, air: Option<&Air>) -> Felt {
     let drive = drive_of(g);
     let limit = air_limit(air, g.altitude);
     let pressed = (g.air / limit) * (g.air / limit);
-    Felt { fast: fast_of(g.speed), pushed: (own + drive).max(-1.0).min(1.0), pressed: pressed.max(g.star).min(1.0) }
+    Felt { fast: fast_of(g.speed), pushed: (own + drive).max(-1.0).min(1.0), pressed: pressed.max(g.star).min(1.0), trembles: pressed.min(1.0) }
 }
 
 /// The mode it flies in, as what changes with it is felt and heard.
@@ -235,10 +237,10 @@ pub fn seat_push(f: &Feeling) -> f64 {
 const WAVES: [[f64; 2]; 3] = [[0.9, 0.5], [1.6, 0.3], [2.7, 0.2]];
 const TURNS: V3 = [0.0014, 0.0007, 0.0012];
 const MOVES: [f64; 2] = [0.001, 0.002];
-/// How far its seat trembles now, turned (its nose's rise, round, rolled) and moved (aside, up), by how hard the air presses on it: none of it where it
-/// presses little, nor in space; `comfort`, the player's, 0 none.
+/// How far its seat trembles now, turned (its nose's rise, round, rolled) and moved (aside, up), by how hard its world's air presses on it: none of it where it
+/// presses little, nor in space, nor by a star; `comfort`, the player's, 0 none.
 pub fn trembles(f: &Feeling, comfort: f64) -> (V3, [f64; 2]) {
-    let much = smooth(0.06, 1.0, f.now.pressed) * comfort.max(0.0).min(1.0);
+    let much = smooth(0.06, 1.0, f.now.trembles) * comfort.max(0.0).min(1.0);
     if much <= 0.0 {
         return ([0.0; 3], [0.0; 2]);
     }
@@ -363,11 +365,15 @@ mod tests {
         println!("at its widest {most:.3} of the most, left at 100 m/s {:.3}, {step:.5} a beat", f.wide);
         assert!((0.6..=1.0).contains(&most) && f.wide < 0.25 && step < 0.02);
     }
-    /// Low over a star its seat trembles as in an air, the more the lower, though it hardly moves and there is none of a world's; a tenth of its radius up, not at all.
+    /// Low over a star its air is heard on the hull, the more the lower, a tenth of its radius up not at all; however low, its seat never trembles by it.
     #[test]
-    fn a_star_makes_it_tremble() {
-        let at = |high: f64| felt(&Going { speed: 5.0, altitude: 1e11, star: star_presses(high), ..Going::default() }, None).pressed;
-        let all = [0.1, 0.02, 0.005, 1e-4].map(at);
+    fn a_star_is_heard_and_never_shakes_it() {
+        let at = |high: f64| felt(&Going { speed: 5.0, altitude: 1e11, star: star_presses(high), ..Going::default() }, None);
+        for high in [0.1, 0.02, 0.005, 1e-4, 0.0] {
+            let f = Feeling { now: at(high), time: 3.0, ..Feeling::default() };
+            assert_eq!(trembles(&f, 1.0), ([0.0; 3], [0.0; 2]), "{high}");
+        }
+        let all = [0.1, 0.02, 0.005, 1e-4].map(|h| at(h).pressed);
         assert!(all[0] < 1e-4 && all.windows(2).all(|w| w[1] > w[0]) && all[3] > 0.9 && all[3] <= 1.0, "{all:?}");
     }
     /// It trembles only where the air presses, never past its most, none of it at 0 % comfort; from one beat to the next hardly moved: never a shake.
