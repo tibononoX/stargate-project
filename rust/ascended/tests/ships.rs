@@ -24,7 +24,7 @@ fn a_ship_s_sheet_is_its_own_numbers() {
                 println!("{} | {part} | {} | {:?}", title(of), r.name, r.told);
                 let words = match &r.told {
                     Told::One(w) => vec![w.as_str()],
-                    Told::Two([a, b]) => vec![a, b],
+                    Told::Two(two) => two.iter().map(String::as_str).collect(),
                     Told::Show(w) => vec![*w],
                 };
                 assert!(words.iter().all(|w| !w.is_empty() && !w.contains("NaN") && !w.contains("inf")), "{of:?}: {}: {words:?}", r.name);
