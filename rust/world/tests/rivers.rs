@@ -30,17 +30,10 @@ fn bad(s: &walk::Stretch) -> bool {
     s.back > MAY || s.told.farther >= FARTHER
 }
 
-/// Rivers of world 3000 known to climb, each with its ticket: left out within so far, km, and taken out of here once mended. (A great one goes 210 m over a hill: ticket 211.)
-const KNOWN: [[f64; 2]; 1] = [[-55.46, -69.50]];
-const ROUND: f64 = 60.0;
-fn known(s: &walk::Stretch) -> bool {
-    KNOWN.iter().any(|q| s.between.iter().any(|b| apart(way_on_planet(3000, q[0], q[1]), *b, 7589.0) < ROUND))
-}
-
 /// The walks, once for both tests that ask for them.
 fn walked() -> &'static [walk::Stretch] {
     static WALKED: std::sync::OnceLock<Vec<walk::Stretch>> = std::sync::OnceLock::new();
-    WALKED.get_or_init(|| walked_over(PLACES).into_iter().filter(|s| !known(s)).collect())
+    WALKED.get_or_init(|| walked_over(PLACES))
 }
 const THREADS: usize = 6;
 fn from_one(p: &world::worlds::Placed, way: V3) -> Vec<walk::Stretch> {
@@ -123,11 +116,13 @@ fn no_river_climbs() {
 
 /// Where rivers climbed, by 1.6 to 33 m, till 2026-12-27, each with a place a little further along: by one it ran into, steep and beside it on its way; with low land beside; by a small lake that stood
 /// over it; between two that ran side by side, one 90 m over the other. (World 4's second is where that river runs since its land came down to its great rivers. The two side by side were world 3000's, by 37.905, -34.973, till the rain's lines were mended: they are not there any more.)
-const CLIMBED: [(u32, [[f64; 2]; 2]); 4] = [
+const CLIMBED: [(u32, [[f64; 2]; 2]); 5] = [
     (4, [[21.53764, 23.82365], [21.53742, 23.82365]]),
     (4, [[-5.68871, 24.33152], [-5.68808, 24.33285]]),
     (14, [[-17.50662, -57.44771], [-17.51837, -57.43678]]),
     (66, [[-41.42440, 80.22273], [-41.42465, 80.22306]]),
+    // (A great one, 210 m over a hill that was a lake's land, till 2026-12-29: ticket 211.)
+    (3000, [[-55.44337, -69.49940], [-55.44672, -69.49760]]),
 ];
 #[test]
 fn no_river_climbs_where_one_did() {
