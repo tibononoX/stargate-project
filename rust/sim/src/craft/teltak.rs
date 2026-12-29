@@ -80,8 +80,12 @@ pub static SPEC: Spec = Spec {
         hull: 10.7,
         pods: WINGS,
     },
-    marks: &[[-5.4, -4.8, 0.3, 3.6], [5.4, -4.8, 0.3, 3.6]],
-    outline: &[[-7.6, -11.5], [7.6, -11.5], [7.6, 0.0], [1.5, 11.5], [-1.5, 11.5], [-7.6, 0.0]],
+    // (Its two skids, which open out aft: each as two.)
+    marks: &[[-5.28, -3.1, 0.26, 1.8], [5.28, -3.1, 0.26, 1.8], [-5.74, -6.5, 0.26, 1.8], [5.74, -6.5, 0.26, 1.8]],
+    outline: &[
+        [-4.3, -10.7], [4.3, -10.7], [6.2, -9.1], [6.7, -7.1], [5.0, -0.6], [3.0, 1.8], [2.9, 6.5], [0.85, 12.0],
+        [-0.85, 12.0], [-2.9, 6.5], [-3.0, 1.8], [-5.0, -0.6], [-6.7, -7.1], [-6.2, -9.1],
+    ],
     // (On the gate's left, its nose along -z as the jumper's, so that its hatch, to starboard, opens on the gate's side.)
     // (Its wings' whole reach with it, so that they have room to come out.)
     room: [15.2, 9.6, 23.1],

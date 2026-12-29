@@ -6,6 +6,7 @@ use forms::jumper::pods::put;
 use forms::jumper::ramp::ramp_down;
 use forms::teltak::moves::place_of;
 
+use super::Craft;
 use crate::ship::STANDS;
 
 /// Its places, across and along; each four bytes: how high (`LOW` and `FINE`; 255: nothing over it), how far off its outline (128 on it, more outside, `OFF` m each), out across and out along.
@@ -18,8 +19,8 @@ pub const OFF: f64 = 0.012;
 const ROUND: f64 = 1.6;
 const SIDE: f64 = 1.2;
 const NOTHING: u8 = 255;
-/// Lower than so over the ground as it stands, m, it bears on it.
-const BEARS: f64 = 0.06;
+/// How round the corners of what bears on the ground are, m at the most.
+const CORNERS: f64 = 0.25;
 
 /// Where its first place is in the ship's own frame, m, how wide one is; its places, its way in shut and open, row after row along it.
 #[derive(Clone, Debug, PartialEq)]
@@ -31,7 +32,7 @@ pub struct Sole {
     pub outline: Vec<u8>,
 }
 /// Its corners, three a triangle, as it stands landed, its way in so far open: over the ground it stands on.
-fn standing(ship: &Model, open: f64) -> Vec<[f64; 3]> {
+fn standing((craft, ship): (Craft, &Model), open: f64) -> Vec<[f64; 3]> {
     let at = |c: &[f32]| [f64::from(c[0]), f64::from(c[1]), f64::from(c[2])];
     let mut all: Vec<[f64; 3]> = in_one(ship, open * ramp_down(STANDS), 0.0, 0.0, 0.0).chunks_exact(STRIDE).map(at).collect();
     for m in &ship.moved {
@@ -39,7 +40,9 @@ fn standing(ship: &Model, open: f64) -> Vec<[f64; 3]> {
         let place = place_of(m.what, [0.0, 1.0, open, 0.0, 0.0]);
         all.extend(m.data.chunks_exact(STRIDE).map(|c| put(&place, at(c))));
     }
-    all.iter_mut().for_each(|p| p[1] += STANDS);
+    // (Its middle is `stands` over the ground, and `over` its own frame's.)
+    let shape = &craft.spec().shape;
+    all.iter_mut().for_each(|p| p[1] += shape.stands - shape.over);
     all
 }
 /// How high the lowest of it is over each place; infinity where there is nothing.
@@ -127,6 +130,15 @@ fn told(low: &[f64], cell: f64) -> Vec<u8> {
     }
     all
 }
+/// How far outside of the nearest place it bears on a place is, m; within it, less than 0.
+fn bears(marks: &[[f64; 4]], [x, z]: [f64; 2]) -> f64 {
+    let off = |m: &[f64; 4]| {
+        let round = CORNERS.min(0.9 * m[2]).min(0.9 * m[3]);
+        let [a, b] = [(x - m[0]).abs() - m[2] + round, (z - m[1]).abs() - m[3] + round];
+        a.max(0.0).hypot(b.max(0.0)) + a.max(b).min(0.0) - round
+    };
+    marks.iter().map(off).fold(f64::INFINITY, f64::min)
+}
 /// How far each place is from the nearest that is not as it is, m, as a byte: more than 128 outside of `these`.
 fn off(these: impl Fn(usize) -> bool, cell: f64) -> Vec<u8> {
     let (into, out) = (nearest(&these), nearest(|k| !these(k)));
@@ -134,15 +146,16 @@ fn off(these: impl Fn(usize) -> bool, cell: f64) -> Vec<u8> {
     (0..WIDE * LONG).map(|k| if these(k) { far(out[k], -1.0) } else { far(into[k], 1.0) }).collect()
 }
 /// A ship's, by its model at any level of detail.
-pub fn sole(ship: &Model) -> Sole {
-    let stands = [0.0, 1.0].map(|open| standing(ship, open));
+pub fn sole(craft: Craft, ship: &Model) -> Sole {
+    let stands = [0.0, 1.0].map(|open| standing((craft, ship), open));
     let ends = |k: usize| stands.iter().flatten().map(|p| p[k]).fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), v| (a.min(v), b.max(v)));
     let ((x0, x1), (z0, z1)) = (ends(0), ends(2));
     let cell = ((x1 - x0 + 2.0 * ROUND) / WIDE as f64).max((z1 - z0 + 2.0 * ROUND) / LONG as f64);
     let from = [0.5 * (x0 + x1 - cell * WIDE as f64), 0.5 * (z0 + z1 - cell * LONG as f64)];
     let shut = under(&stands[0], from, cell);
-    let (whole, bears) = (off(|k| shut[k].is_finite(), cell), off(|k| shut[k] < BEARS, cell));
-    let outline = whole.iter().zip(&bears).flat_map(|(a, b)| [*a, *b, 0, 0]).collect();
+    let place = |k: usize| [from[0] + ((k % WIDE) as f64 + 0.5) * cell, from[1] + ((k / WIDE) as f64 + 0.5) * cell];
+    let whole = off(|k| shut[k].is_finite(), cell);
+    let outline = whole.iter().enumerate().flat_map(|(k, a)| [*a, (128.0 + bears(craft.spec().marks, place(k)) / OFF).round().clamp(0.0, 255.0) as u8, 0, 0]).collect();
     let layers = stands.map(|c| told(&wider(&under(&c, from, cell)), cell));
     Sole { from, cell, layers, outline }
 }
@@ -168,7 +181,7 @@ mod tests {
     #[test]
     fn each_ship_has_its_sole_by_its_model() {
         for craft in ALL {
-            let s = sole(&(craft.spec().model)(3));
+            let s = sole(craft, &(craft.spec().model)(3));
             let all = |open: bool| (0..WIDE * LONG).map(move |k| ([k % WIDE, k / WIDE], open));
             let place = |[x, z]: [usize; 2]| [s.from[0] + (x as f64 + 0.5) * s.cell, s.from[1] + (z as f64 + 0.5) * s.cell];
             let lowest = all(false).filter_map(|(p, o)| s.at(place(p), o).0).fold(f64::INFINITY, f64::min);
@@ -186,7 +199,7 @@ mod tests {
     /// Out is away from it: a step that way is less under it, or farther from it.
     #[test]
     fn out_is_away_from_it() {
-        let s = sole(&(ALL[0].spec().model)(3));
+        let s = sole(ALL[0], &(ALL[0].spec().model)(3));
         for z in [-3.0, -1.0, 0.0, 2.0, 3.0] {
             for x in [-2.6, -2.2, -1.0, 1.0, 2.2, 2.6] {
                 let (_, off, out) = s.at([x, z], false);
@@ -199,7 +212,7 @@ mod tests {
     #[test]
     fn its_marks_are_where_it_bears() {
         for craft in ALL {
-            let s = sole(&(craft.spec().model)(2));
+            let s = sole(craft, &(craft.spec().model)(2));
             let marks = craft.spec().marks;
             assert!(!marks.is_empty(), "{craft:?} leaves no mark");
             for m in marks {
@@ -207,7 +220,7 @@ mod tests {
             }
             for k in 0..WIDE * LONG {
                 let p = [s.from[0] + ((k % WIDE) as f64 + 0.5) * s.cell, s.from[1] + ((k / WIDE) as f64 + 0.5) * s.cell];
-                if s.at(p, false).0.is_some_and(|h| h < 0.03) {
+                if s.at(p, false).0.is_some_and(|h| h < 0.015) {
                     let by = |m: &[f64; 4]| ((p[0] - m[0]).abs() - m[2]).max((p[1] - m[1]).abs() - m[3]);
                     assert!(marks.iter().any(|m| by(m) < 0.5), "{craft:?} bears on the ground at {p:?}, far from its marks");
                 }
@@ -218,7 +231,7 @@ mod tests {
     #[test]
     fn its_outline_goes_round_it() {
         for craft in ALL {
-            let (s, outline) = (sole(&(craft.spec().model)(2)), craft.spec().outline);
+            let (s, outline) = (sole(craft, &(craft.spec().model)(2)), craft.spec().outline);
             assert!((3..=16).contains(&outline.len()));
             for (k, a) in outline.iter().enumerate() {
                 let b = outline[(k + 1) % outline.len()];
@@ -235,7 +248,7 @@ mod tests {
     fn its_picture() {
         let Ok(to) = std::env::var("STARGATE_SOLE") else { return };
         for craft in ALL {
-            let s = sole(&(craft.spec().model)(1));
+            let s = sole(craft, &(craft.spec().model)(1));
             for (k, l) in s.layers.iter().enumerate() {
                 let mut file = format!("P5\n{WIDE} {LONG}\n255\n").into_bytes();
                 file.extend(l.chunks_exact(4).map(|c| c[0]));

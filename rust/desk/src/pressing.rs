@@ -49,7 +49,10 @@ impl crate::flown::Flown {
         let (eye, r, chart, now) = (self.eye_there(), self.over.radius(), &self.over.under.chart, self.when.time / 1000.0);
         let low = |p: &crate::piloting::Piloting| p.flying.aloft.is_none() && p.high.is_some_and(|h| h < HIGH);
         let ships = self.vessels().filter(|v| low(v.0)).filter_map(|(p, inside)| {
-            let at = parked_of(&p.flying.ship);
+            let b = &p.flying.ship;
+            // (Where the ground is under it as it stands: its middle is so high over that, along its own up.)
+            let mut at = parked_of(b);
+            at.at = [0, 1, 2].map(|k| b.at[k] - b.shape().stands * at.turn[3 + k]);
             let near = (at.at[0] - eye[0]).hypot(at.at[2] - eye[2]) < FAR;
             near.then(|| Press { kind: p.flying.ship.craft.number(), at: at.at, turn: at.turn, open: inside.map_or(0.0, |b| b.goes()[0][0]), left: None })
         });

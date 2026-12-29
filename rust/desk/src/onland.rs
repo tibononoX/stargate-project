@@ -44,7 +44,7 @@ const NEAR_IT: f64 = 0.15;
 const GAP: f64 = 1.35;
 const CLOSES: f64 = 12.0;
 /// A ship's own hull round its middle, more than half of its room (`Spec::room`) by so much across, up and along, m; how far the jumper's pods go out as it flies.
-const MORE: V = [0.6, 0.18, 0.85];
+const MORE: V = [0.6, -0.04, 0.85];
 const PODS: f64 = 4.6;
 /// The gate's middle over its ground, and how far round it reaches, m.
 const GATE: [f64; 2] = [3.3, 4.6];
@@ -172,9 +172,9 @@ impl crate::flown::Flown {
         let (turn, which) = (matrix_of(b.q), self.over.under.place.mapped.facts.which);
         let own = |v: V| lens.turned(out_of(&turn, v));
         let from_eye = |c: V| lens.turned([c[0] - lens.eye[0], c[1] - lens.eye[1], c[2] - lens.eye[2]]);
-        let [wide, tall, long] = b.craft.spec().room;
+        let ([wide, _, long], tall) = (b.craft.spec().room, b.craft.spec().tall);
         let half = if mode == Mode::Hover { 0.5 * wide + MORE[0] } else { (0.5 * wide + MORE[0]).max(PODS) };
-        let under = own([0.0, 0.5 * tall + 0.22, 0.0]);
+        let under = own([0.0, 0.5 * tall - b.shape().stands, 0.0]);
         let feet = from_eye(b.at);
         let mut told = Block {
             window: size.map(|s| s as f32),

@@ -89,7 +89,7 @@ fn meshes(level: usize, j: &Jumper) -> Vec<(usize, Vec<f32>, Vec<u32>)> {
 fn worked_out(craft: Craft, level: usize, had: bool) -> Made {
     let ship = (craft.spec().model)(level);
     let meshes = meshes(level, &ship);
-    let under = sole(&ship);
+    let under = sole(craft, &ship);
     ((ship, under), meshes, (!had).then(|| with_smaller(&glyph_picture())))
 }
 fn laid(card: (&wgpu::Device, &wgpu::Queue), (ship, meshes, bytes): Made, had: Option<wgpu::TextureView>) -> Ready {
