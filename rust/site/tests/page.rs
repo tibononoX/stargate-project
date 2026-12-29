@@ -44,10 +44,12 @@ fn a_page_s_shaders_leave_the_computer_room() {
 /// What a page has not, or has otherwise, by the words that ask for it: std's clock, a thread started or put to sleep, another program.
 const NOT_THERE: [&str; 6] = ["std::time::Instant", "std::time::SystemTime", "thread::spawn(", "thread::sleep(", "Command::new(", "process::id()"];
 /// Files where they may be: a page runs none of it, or does without.
-const APART: [&str; 19] = [
+const APART: [&str; 21] = [
     "main.rs", "kept.rs", "stood.rs", "watch.rs", "tries.rs", "shot.rs", "weigh.rs", "views.rs", "pops.rs", "scales.rs", "reference.rs", "tour.rs", "live.rs", "render.rs",
     // (Whoever waits for all of a world with no window; `Pool::rest`, whose page's half does its jobs; the reports' own thread; a file's age.)
     "flown.rs", "boarding.rs", "jobs.rs", "reports.rs", "files.rs",
+    // (Its owner's ear in a copy of a session's, asked for by this computer's files alone; the pause between two large things, a computer's job's.)
+    "ear.rs", "laying.rs",
 ];
 fn sources(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
     for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
