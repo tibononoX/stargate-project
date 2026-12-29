@@ -115,9 +115,12 @@ fn told(all: &[Shower], (hours, radius): (f64, f64), [eye, east, north]: [V3; 3]
     'all: for s in all {
         let age = s.age(hours);
         let stands = Shower::shown(age);
+        if !(0.0..1.0).contains(&age) || stands <= 0.0 {
+            continue;
+        }
         let at = s.at(hours);
         let up = dot(at, eye);
-        if !(0.0..1.0).contains(&age) || stands <= 0.0 || up < 0.5 {
+        if up < 0.5 {
             continue;
         }
         let [x, y] = [dot(at, east), -dot(at, north)].map(|v| v / up * radius);

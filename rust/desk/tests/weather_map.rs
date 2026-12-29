@@ -134,7 +134,7 @@ fn the_showers_stand_where_the_processor_has_them() {
     let (d, q) = (&card.device, &card.queue);
     let p = placed(3000, &pool);
     let of = Arc::new((p.clone(), p.weather()));
-    let (hours, km) = (29_561_280.0 + 13.37, p.mapped.map.radius_km);
+    let (hours, km) = (492_688.0 + 0.37, p.mapped.map.radius_km);
     // (Where most of it towers then.)
     let ways = all_over(2000);
     let towers = own(&p, &of.1, hours, &ways);
@@ -176,12 +176,16 @@ fn the_showers_stand_where_the_processor_has_them() {
         apart += (is - f64::from(t[3])).abs() / near.len() as f64;
         cover += is / near.len() as f64;
     }
-    println!(
-        "{} showers in {took:.0?}, {cover:.3} covered, {apart:.4} apart; round {:.2} north, {:.2} (x to z)",
-        round.showers().len(),
-        eye[1].asin() / RAD,
-        eye[0].atan2(eye[2]) / RAD
-    );
+    println!("{} showers in {took:.0?}, {cover:.3} covered, {apart:.4} apart", round.showers().len());
+    // (Where to go and look at them by day: over land where they stand apart, then where they crowd.)
+    let grounds = Grounds::new(&p.mapped.plan.weather, of.1.tracks.clock.season_at(hours));
+    let place = |k: usize| world::other_world::lat_lon_on_planet(p.mapped.facts.seed, [ways[k][0], ways[k][1], ways[k][2]].map(f64::from)).map(f64::to_degrees);
+    let by_day = |k: &usize| (-150.0..-60.0).contains(&place(*k)[1]) && grounds.at([ways[*k][0], ways[*k][1], ways[*k][2]].map(f64::from)).land > 0.9;
+    for much in [0.25_f32, 0.6] {
+        let of = |k: usize| (towers[k][3] - much).abs();
+        let k = (0..ways.len()).filter(by_day).min_by(|a, b| of(*a).total_cmp(&of(*b))).expect("some");
+        println!("towers {:.2} at {:.2} {:.2}", towers[k][3], place(k)[0], place(k)[1]);
+    }
     assert!(cover > 0.02 && apart < 0.01, "{apart} apart, {cover} covered");
 }
 

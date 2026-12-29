@@ -100,6 +100,8 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool, few: bool) 
   // (From afar a cluster is a few round heads, whole, their ice drawn off along the wind: its small heaps are for nearer.)
   let near_: f32 = 1.0 - 0.8 * far_;
   let grown: f32 = 0.2 * fray + evened_((0.45 * groups.x + 0.4 * masses.x * far_ + near_ * (0.35 * heaps.x + 0.12 * heaps.w + 0.08 * edges.x)) / (0.45 + 0.4 * far_ + 0.55 * near_) + torn, mix(sqrt(0.202 + 0.143 * small + torn2), 0.75, far_));
+  // (One shower is some 10 to 25 km wide: torn by what is smaller than it, or it was a plain disc.)
+  let torn_: f32 = evened_(0.3 * heaps.x + 0.45 * heaps.w + 0.25 * edges.x + torn, sqrt(0.09 + 0.2025 * small + 0.0625 * near * near + torn2));
   // (Heaps too small for a pixel are a thin haze from there, not grains.)
   let hazed: f32 = max(blur, heaped * 0.85 * smoothstep(1.5, 9.0, px));
   // (From afar a sheet is thinner where there is less of it, never the same sheet in more pieces: the shapes only fray it, and the map's own cover tells how thick.)
@@ -107,7 +109,7 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool, few: bool) 
   let veil: f32 = 0.3 * far_;
   let l: vec2f = cut_(low, 0.5 + calm * (mix(deck, fair, heaped) - 0.5), mix(1.1, 0.9, heaped), mix(mix(0.34, 0.2, heaped), 0.42, far_), max(hazed, veil));
   let m: vec2f = cut_(over.x, 0.5 + calm * (mix(sheet, fair, 0.4 * over.y * (1.0 - comb)) - 0.5), 1.15, 0.36, max(blur, veil));
-  let t: vec2f = cut_(tower, grown, 0.7, mix(0.16, 0.42, far_), max(blur, 0.5 * veil));
+  let t: vec2f = cut_(tower, mix(grown, torn_, own.x), 0.7, mix(0.16, 0.42, far_), max(blur, 0.5 * veil));
   var h: vec2f = vec2f(0.0);
   if (whole && over.z + towers.y > 0.004) {
     // (Ice falling along the wind: the same soft shape seen on the whole a way down it, so its streaks are straight.)
