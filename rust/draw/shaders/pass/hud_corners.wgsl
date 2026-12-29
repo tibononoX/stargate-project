@@ -155,6 +155,10 @@ fn corners(@builtin(vertex_index) v: u32, @builtin(instance_index) i: u32) -> Hu
     // (A corner of the solids' picture: from its near corner in that picture to its far one.)
     px = m0.xy + s.x * (m0.zw - m0.xy) + s.y * (m1.xy - m0.xy);
     local = mix(m3.zw, m1.zw, s);
+  } else if (m3.x < 3.5) {
+    // (A piece of the hologram's picture: from its near corner in that picture to its far one.)
+    px = m0.xy + s.x * (m0.zw - m0.xy) + s.y * (m1.xy - m0.xy);
+    local = mix(m3.zw, m1.zw, s);
   } else {
     // (Its top left, its top right, its bottom left; how far into the picture its far corner is; a pane's, how wide and high it is, px.)
     px = m0.xy + s.x * (m0.zw - m0.xy) + s.y * (m1.xy - m0.xy);

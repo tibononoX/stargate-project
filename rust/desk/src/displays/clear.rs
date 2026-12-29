@@ -235,7 +235,11 @@ impl State {
 
     /// On the hologram of its ground (`v`), the display so far out: the clear places, the one in hand white; or the one it is guided to, the way over to it.
     pub fn lay(&self, p: &mut Painter, v: &View, r: &Relief, out: f64) {
-        let inside = |o: P2| o[0].abs().max(o[1].abs()) < v.radius - 3.0;
+        let edge = |o: P2| {
+            let l = o[0].hypot(o[1]).max(1e-6);
+            v.edge([o[0] / l, o[1] / l])
+        };
+        let inside = |o: P2| o[0].hypot(o[1]) < edge(o) - 2.0;
         let on = |o: P2, up: f64| v.seen(v.at(o, r.height(v.chart(o)).map_or(0.0, |g| g - v.under) + up)).map(|w| w.0);
         let print = |p: &mut Painter, o: P2, pen: &Pen| {
             let (mut points, outline) = ([[0.0; 2]; CORNERS], self.room.craft.spec().outline);
@@ -253,7 +257,7 @@ impl State {
             }
             if !ok {
                 // (Dashes that run from under it to the place, as far as the hologram goes.)
-                let reach = (v.radius - 1.0) / o[0].abs().max(o[1].abs()).max(1e-6);
+                let reach = edge(o) / o[0].hypot(o[1]).max(1e-6);
                 let end = o.map(|c| c * reach.min(1.0));
                 let long = end[0].hypot(end[1]);
                 let each = 0.09 * v.radius;

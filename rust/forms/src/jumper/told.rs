@@ -85,6 +85,10 @@ impl Default for Room {
     }
 }
 impl Room {
+    /// Its pods' parts so much of the way out (`hull::pod_at`).
+    pub fn pods(&self, out: f64) -> [super::pods::Place; super::pods::PARTS] {
+        self.ways.places(out)
+    }
     pub fn new() -> Room {
         let (rear, d) = (rear_surface(&SHAPE), door());
         let lid = [0, 1, 2, 3, 8, 9].map(|i| rear.at(d[i][0], d[i][1], -REAR_SUNK));

@@ -1,74 +1,178 @@
-//! The hologram's own picture (rust/docs/systems/the-jumpers-hud.md, phase 3; the owner, 2026-12-22: "Build the pass, but only for near trees anyway,
-//! not far ones"): what it is told this frame, laid by `hud_holo.rs` (its eye as the block's, its ground's depth, what stands by a solid of its form,
-//! the trees it shows (`hud_relief::KEPT`) by their pictures, `draw::holo`), and its mark on the glass, between the ground and the jumper.
-use draw::holo::{Block, FLATS, Flat};
+//! The hologram's own picture (rust/docs/systems/the-jumpers-hud.md, phase 3; docs/rust-plan/16-flying-better/12-the-ground-under-a-hover.md): what it is told this frame, laid by
+//! `hud_holo.rs` (its eye as the block's; its ground's heights and where a ship would be clear, at places of the chart, so that nothing of it swims as one turns; what stands by a solid
+//! of its form; the trees it shows (`hud_relief::KEPT`) by their pictures; the ship by its own model's parts), and its marks on the glass.
+use draw::holo::{Block, FLATS, Flat as Corner, Hull, PARTS, PLACES};
 use draw::trees::Stood;
+use sim::craft::Craft;
 
-use crate::hud_holo::{EASE, P3, SIDE, View};
-use crate::hud_stands::{Stands, Tree};
+use crate::hud_holo::{EASE, FADES, Looks, P3, SIDE, View};
+use crate::hud_relief::{CELLS, KEPT, Landing, RADII, Relief};
+use crate::hud_stands::{HEADROOM, LOW, ROOM, Stands, Tree, outline};
 
 /// Its picture's side is made in steps of so many px: it is made again only as the window or the view changes it by so much; one it was made at is kept
 /// while the block fits in it, and is under so many steps smaller (the view widens and comes back with the speed).
 const STEP: u32 = 64;
 const LOOSE: u32 = 3;
+/// So many of its pixels for one of the window's, either way: the ship's own model is small there, its edges need it.
+const FINE: f64 = 2.0;
 /// Its picture's longer side at the most, px: larger on the window than this (seen aslant, on a sheet of light one turns one's head from), it is drawn coarser there. A card holds 8,192.
 const FINEST: f64 = 2048.0;
 /// So many trees on it at the most.
 const TREES: usize = 4096;
 
+/// The ship from its side, beside its map: the panel's four corners on the window (px: its top left, top right, bottom left, bottom right); how far ahead of its middle and behind it is
+/// seen, how much of the height, m; how far under the spot's ground its foot is, how high over it the ship's feet are shown, m.
+#[derive(Clone, Copy, Debug)]
+pub struct Aside {
+    pub corners: [[f64; 2]; 4],
+    pub span: [f64; 2],
+    pub low: f64,
+    pub feet: f64,
+}
 /// What its picture is told this frame (none laid: not drawn), kept from frame to frame.
 #[derive(Default)]
 pub struct Pictured {
     pub block: Block,
-    /// How much of its picture it draws into, and how large the picture is (px).
+    /// How much of its picture it draws into, how much of that from the left is its ground's, and how large the picture is (px).
     pub used: [u32; 2],
+    pub split: u32,
     pub size: [u32; 2],
-    pub flat: Vec<Flat>,
+    pub flat: Vec<Corner>,
     pub stood: Vec<Stood>,
+    pub land: Vec<[f32; 4]>,
+    pub parts: (Vec<usize>, Vec<Hull>),
+    pub aside: Option<Aside>,
     pub laid: bool,
     /// Where on the window its picture's top left, top right and bottom left are (px).
     corners: [[f64; 2]; 3],
 }
 impl Pictured {
-    /// A frame's begun for a view: its lists emptied (their room made once), its eye the block's, its picture as large as the block is seen there.
-    pub fn begin(&mut self, v: &View, (light, shade): (P3, f64), (thing, room): (([f32; 3], f32), ([f32; 3], f32))) {
+    /// A frame's begun for a view: its lists emptied (their room made once), its eye the block's, its picture as large as the block is seen there; `dim`: how much of the trees is
+    /// seen, in the ship's room or not.
+    pub fn begin(&mut self, v: &View, (light, shade): (P3, f64), (looks, dim): (&Looks, [f32; 2])) {
         if self.flat.capacity() < FLATS {
             self.flat.reserve(FLATS);
             self.stood.reserve(TREES);
+            self.parts.0.reserve(PARTS);
+            self.parts.1.reserve(PARTS);
         }
         self.flat.clear();
         self.stood.clear();
+        self.parts.0.clear();
+        self.parts.1.clear();
         self.laid = false;
-        // (The block as far as it may reach, seen: its sides, its ground eased no higher or lower than so far.)
-        let mut box_ = [f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY];
-        for k in 0..8 {
-            let q = [if k & 1 == 0 { -SIDE } else { SIDE }, if k & 2 == 0 { -EASE } else { EASE }, if k & 4 == 0 { -SIDE } else { SIDE }];
-            if let Some(([x, y], _)) = v.projected(q) {
-                box_ = [box_[0].min(x - 2.0), box_[1].max(x + 2.0), box_[2].min(y - 2.0), box_[3].max(y + 2.0)];
-            }
-        }
+        let box_ = seen_box(v);
         let [x0, x1, y0, y1] = box_;
-        let unit = v.unit().min(FINEST / (x1 - x0).max(y1 - y0).max(1.0));
-        self.used = [((x1 - x0) * unit).ceil().max(1.0) as u32, ((y1 - y0) * unit).ceil().max(1.0) as u32];
+        let more = if v.flat.is_some() { self.aside.map_or(0.0, |a| across(&a.corners)) } else { 0.0 };
+        let wide = (x1 - x0) * v.unit() + more;
+        let fine = FINE.min(FINEST / wide.max((y1 - y0) * v.unit()).max(1.0));
+        let px = |points: f64| (points * v.unit() * fine).ceil().max(1.0) as u32;
+        self.split = px(x1 - x0);
+        self.used = [self.split + (more * fine).ceil() as u32, px(y1 - y0)];
         let was = self.size;
         self.size = [0, 1].map(|k| if self.used[k] <= was[k] && was[k] - self.used[k] < LOOSE * STEP { was[k] } else { self.used[k].div_ceil(STEP) * STEP });
         self.corners = [v.window([x0, y1]), v.window([x1, y1]), v.window([x0, y0])];
         let f = |v: f64| v as f32;
-        let [fx, fz] = v.shown.ahead;
-        let eye = v.eye();
+        let four = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];
+        let ([fx, fz], eye) = (v.shown.ahead, v.eye());
+        let (above, reach) = match &v.flat {
+            Some(flat) => (1.0, [f(flat.span[0]), f(flat.span[1]), 90.0, 91.0]),
+            None => (0.0, [f(SIDE), f(SIDE), f(FADES[0]), f(FADES[1])]),
+        };
+        let refused = matches!(v.shown.landing, Some(Landing::Refused(_)));
         self.block = Block {
-            see: see(v.camera(), box_),
+            see: if v.flat.is_some() { from_above(box_) } else { see(v.camera(), box_) },
+            aside: self.aside.filter(|_| v.flat.is_some()).map_or([0.0; 16], |a| from_aside(&a)),
             ways: [f(fx), f(fz), f(v.k), f(SIDE)],
             light: [f(light[0]), f(light[1]), f(light[2]), f(shade)],
-            thing: [thing.0[0], thing.0[1], thing.0[2], thing.1],
-            room: [room.0[0], room.0[1], room.0[2], room.1],
+            thing: four(looks.thing.0, looks.thing.1 * dim[0]),
+            room: four(looks.room.0, looks.room.1 * dim[1]),
             eye: [f(eye[0]), f(eye[1]), f(eye[2]), 1.0],
+            land: [0.0; 4],
+            reach,
+            how: [above, looks.hides, f(v.unit() * fine), f(EASE)],
+            lines: [0.0, 0.0, 1.0, looks.line.1],
+            clear: four(looks.clear, 0.0),
+            held: four(looks.held, 0.0),
+            steep: four(looks.steep, 0.0),
+            sea: four(looks.sea, 0.0),
+            line: four(looks.line.0, 0.0),
+            rim: four(looks.rim, 0.0),
+            hull: four(looks.gilt.0, looks.gilt.1),
+            sole: [0.0, 0.0, 0.0, v.shown.craft.number() as f32],
+            print: four(looks.print[usize::from(refused)], if refused { 1.0 } else { 0.0 }),
         };
+    }
+    /// Its ground: at places of the chart itself, the relief's own, how high it is, how clear of what stands a ship set down there facing as it does now would be, whether it is the sea.
+    pub fn ground(&mut self, r: &Relief, v: &View) {
+        let size = RADII.iter().map(|r| r / CELLS as f64).find(|s| s * CELLS as f64 >= 0.999 * v.radius).unwrap_or(RADII[RADII.len() - 1] / CELLS as f64);
+        let from = v.shown.at.map(|c| (c / size).floor() as i64 - (PLACES as i64 / 2 - 1));
+        let place = |i: usize, k: usize| (from[k] + i as i64) as f64 * size;
+        let far = v.flat.as_ref().map_or(v.radius, |f| f.span[0].hypot(f.span[1]) / v.k) + 2.5 * size;
+        let [wide, tall, long] = outline(v.shown.craft);
+        // (Past what is told of what stands, not known: held.)
+        let (known, open) = (KEPT - 0.5 * long.hypot(wide) - ROOM, 2.0 + 2.0 * size);
+        self.land.clear();
+        self.land.resize(PLACES * PLACES, [0.0; 4]);
+        for i in 0..PLACES {
+            for j in 0..PLACES {
+                let c = [place(i, 0), place(j, 1)];
+                let off = (c[0] - v.shown.at[0]).hypot(c[1] - v.shown.at[1]);
+                if let Some((h, sea)) = r.ground(c).filter(|_| off <= far) {
+                    self.land[i * PLACES + j] = [(h - v.under) as f32, open.min(known - off) as f32, if sea { 1.0 } else { 0.0 }, 1.0];
+                }
+            }
+        }
+        let half = [0.5 * wide, 0.5 * long];
+        for s in r.stands_round(v.shown.at, KEPT).filter(|s| s.form.top() > LOW) {
+            let (hard, leaves) = s.form.reaches(tall + HEADROOM);
+            let most = half[0].hypot(half[1]) + ROOM + hard.max(leaves) + open;
+            let span = |k: usize| {
+                let at = |m: f64| (s.at[k] + m) / size - from[k] as f64;
+                at(-most).ceil().clamp(0.0, PLACES as f64) as usize..(at(most).floor().clamp(-1.0, PLACES as f64 - 1.0) + 1.0) as usize
+            };
+            for i in span(0) {
+                for j in span(1) {
+                    let (o, q) = (v.own(s.at), v.own([place(i, 0), place(j, 1)]));
+                    let to = &mut self.land[i * PLACES + j][1];
+                    *to = to.min(clear_by([o[0] - q[0], o[1] - q[1]], half, [hard, leaves]) as f32);
+                }
+            }
+        }
+        let each = size * CELLS as f64 / 5.0;
+        let f = |v: f64| v as f32;
+        self.block.land = [f(v.shown.at[0] / size - from[0] as f64), f(v.shown.at[1] / size - from[1] as f64), f(1.0 / size), PLACES as f32];
+        self.block.lines = [f(v.shown.at[0].rem_euclid(each)), f(v.shown.at[1].rem_euclid(each)), f(each), self.block.lines[3]];
+    }
+    /// A part of the ship as it is now: which of its meshes on the card, where it is in the ship's own frame; seen on the block, and from its side where that is shown.
+    pub fn part(&mut self, v: &View, craft: Craft, (mesh, at): (usize, [f32; 16])) {
+        let spec = craft.spec();
+        let ways = v.shown.ways.map(|w| {
+            let [fx, fz] = v.shown.ahead;
+            [-w[0] * fz + w[2] * fx, w[1], w[0] * fx + w[2] * fz]
+        });
+        // (Its model's foot is `over` under where the ship is; that is `stands` over its feet.)
+        let mut put = |k: f64, feet: f64, aside: f32| {
+            if self.parts.1.len() < PARTS {
+                let [x, y, z] = ways.map(|w| w.map(|c| c * k));
+                let to = [x, y, z, [-y[0] * spec.shape.over, feet + k * spec.shape.stands - y[1] * spec.shape.over, -y[2] * spec.shape.over]];
+                self.parts.0.push(mesh);
+                self.parts.1.push(Hull { at: within(&to, &at), how: [aside, 0.0, 0.0, 0.0] });
+            }
+        };
+        put(v.k, v.lift(v.shown.high.max(0.0)), 0.0);
+        if let Some(a) = self.aside.filter(|_| v.flat.is_some()) {
+            put(1.0, a.feet, 1.0);
+        }
+    }
+    /// What the scene is told of it, the ship on it that one of those drawn.
+    pub fn told(&self, ship: usize) -> draw::holo::Told<'_> {
+        draw::holo::Told { used: self.used, split: self.split, flat: &self.flat, stood: &self.stood, land: &self.land, ship, hulls: (&self.parts.0, &self.parts.1) }
     }
     /// A tree on it by its pictures, so much of it seen: its foot on the relief's ground there (m over the spot's), eased as the block eases it; none past its sides.
     pub fn tree(&mut self, v: &View, (st, tree): (&Stands, &Tree), ground: f64, (in_room, seen): (bool, f32)) {
         let at = v.own(st.at);
-        if at[0].abs() > v.radius || at[1].abs() > v.radius || self.stood.len() >= TREES {
+        if !v.holds(at, 6.0) || self.stood.len() >= TREES {
             return;
         }
         let foot = v.at(at, ground);
@@ -84,15 +188,74 @@ impl Pictured {
             bend: draw::trees::BEND,
         });
     }
-    /// The trees told.
-    pub fn told(&mut self) {
-        self.laid = true;
+    /// Its marks on the window, its picture as much as it was drawn into: one; a map, seen aslant on its screen, in pieces, and the ship from its side beside it.
+    pub fn mark(&self, p: &mut crate::hud_painter::Painter, v: &View) {
+        let share = |w: u32, k: usize| w as f32 / self.size[k].max(1) as f32;
+        let (map, down) = (share(self.split, 0), share(self.used[1], 1));
+        let Some(flat) = &v.flat else {
+            p.picture(self.corners, ([0.0; 2], [map, down]), 1.0);
+            return;
+        };
+        pieces(p, &flat.corners, [6, 3], [[0.0, 0.0], [map, down]]);
+        if let Some(a) = &self.aside {
+            pieces(p, &a.corners, [3, 3], [[map, 0.0], [share(self.used[0], 0), down]]);
+        }
     }
-    /// Its mark on the window, its picture as much as it was drawn into.
-    pub fn mark(&self, p: &mut crate::hud_painter::Painter) {
-        let far = [self.used[0] as f32 / self.size[0].max(1) as f32, self.used[1] as f32 / self.size[1].max(1) as f32];
-        p.picture(self.corners, far, 1.0);
+}
+/// How clear a ship is, m, of something so far right and ahead of its middle, half of the ship so wide and so long: of what is hard in it, by the room it keeps; of its leaves, by its own
+/// outline (`hud_stands::Room::holds`); under 0, not at all.
+fn clear_by(o: [f64; 2], half: [f64; 2], [hard, leaves]: [f64; 2]) -> f64 {
+    let off = |room: f64| {
+        let d = [o[0].abs() - half[0] - room, o[1].abs() - half[1] - room];
+        d[0].max(0.0).hypot(d[1].max(0.0)) + d[0].max(d[1]).min(0.0)
+    };
+    let by = |room: f64, reach: f64| if reach > 0.0 { off(room) - reach } else { f64::INFINITY };
+    by(ROOM, hard).min(by(0.0, leaves))
+}
+/// A picture between four corners of the window (its top left, top right, bottom left, bottom right) in so many pieces across and down, from its near corner to its far one.
+fn pieces(p: &mut crate::hud_painter::Painter, [a, b, c, d]: &[[f64; 2]; 4], [across, down]: [usize; 2], [near, far]: [[f32; 2]; 2]) {
+    let at = |s: f64, t: f64| [0, 1].map(|k| (a[k] + (b[k] - a[k]) * s) * (1.0 - t) + (c[k] + (d[k] - c[k]) * s) * t);
+    for i in 0..across {
+        for j in 0..down {
+            let ([s0, s1], [t0, t1]) = ([i, i + 1].map(|v| v as f64 / across as f64), [j, j + 1].map(|v| v as f64 / down as f64));
+            let of = |s: f64, t: f64| [near[0] + (far[0] - near[0]) * s as f32, near[1] + (far[1] - near[1]) * t as f32];
+            p.picture([at(s0, t0), at(s1, t0), at(s0, t1)], (of(s0, t0), of(s1, t1)), 1.0);
+        }
     }
+}
+fn across([a, b, ..]: &[[f64; 2]; 4]) -> f64 {
+    (b[0] - a[0]).hypot(b[1] - a[1])
+}
+/// How much of what the eye sees is the block's, as far as it may reach (across, from and to; up, from and to; points): its sides, its ground eased no higher or lower than so far.
+fn seen_box(v: &View) -> [f64; 4] {
+    if let Some(f) = &v.flat {
+        return [-f.span[0], f.span[0], -f.span[1], f.span[1]];
+    }
+    let mut box_ = [f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY];
+    for k in 0..8 {
+        let q = [if k & 1 == 0 { -SIDE } else { SIDE }, if k & 2 == 0 { -EASE } else { EASE }, if k & 4 == 0 { -SIDE } else { SIDE }];
+        if let Some(([x, y], _)) = v.projected(q) {
+            box_ = [box_[0].min(x - 2.0), box_[1].max(x + 2.0), box_[2].min(y - 2.0), box_[3].max(y + 2.0)];
+        }
+    }
+    box_
+}
+/// Four columns of three (the last where it is) after a four by four, by columns.
+fn within(to: &[P3; 4], at: &[f32; 16]) -> [f32; 16] {
+    core::array::from_fn(|n| {
+        let (c, r) = (n / 4, n % 4);
+        if r == 3 { at[n] } else { (0..4).map(|k| to[k][r] * f64::from(at[4 * c + k])).sum::<f64>() as f32 }
+    })
+}
+/// From the block's frame to its picture seen from straight above; from the ship's own, m (right, up over the spot's ground, ahead), to its panel, its nose to the right: what is to its
+/// starboard the nearest.
+fn from_above([x0, x1, y0, y1]: [f64; 4]) -> [f32; 16] {
+    let (sx, sy, deep) = (2.0 / (x1 - x0), 2.0 / (y1 - y0), 0.4 / (2.0 * EASE));
+    [sx, 0.0, 0.0, 0.0, 0.0, 0.0, -deep, 0.0, 0.0, sy, 0.0, 0.0, -0.5 * (x0 + x1) * sx, -0.5 * (y0 + y1) * sy, 0.5, 1.0].map(|v| v as f32)
+}
+fn from_aside(a: &Aside) -> [f32; 16] {
+    let (sx, sy) = (1.0 / a.span[0], 2.0 / a.span[1]);
+    [0.0, 0.0, -0.01, 0.0, 0.0, sy, 0.0, 0.0, sx, 0.0, 0.0, 0.0, 0.0, a.low * sy - 1.0, 0.5, 1.0].map(|v| v as f32)
 }
 
 /// From the block's frame to its picture, for its eye (its height's sine and cosine, how far it is, points) and so much of what it sees (across, from
@@ -119,19 +282,19 @@ mod tests {
         let wide = |unit: f64| {
             let v = View::of(25.0, ([792.0, 700.0], [1.0, 0.0], [0.0, -1.0], unit), shown, 0.0);
             let mut p = Pictured::default();
-            p.begin(&v, ([0.0, 1.0, 0.0], 0.35), (([1.0; 3], 1.0), ([1.0; 3], 1.0)));
+            p.begin(&v, ([0.0, 1.0, 0.0], 0.35), (&crate::hud_holo::BLUE, [1.0; 2]));
             assert!(p.size.iter().all(|s| f64::from(*s) <= FINEST + f64::from(STEP)), "{unit}: {:?}", p.size);
             (p.corners[1][0] - p.corners[0][0], p.used[0])
         };
         let (one, many) = (wide(1.0), wide(40.0));
         assert!((many.0 / one.0 - 40.0).abs() < 1e-6 && many.1 > one.1, "{one:?} {many:?}");
-        assert!((f64::from(one.1) - one.0).abs() <= 1.0, "a pixel of it for one of the window's");
+        assert!((f64::from(one.1) - FINE * one.0).abs() <= 1.0, "two pixels of it for one of the window's");
     }
     #[test]
     fn the_picture_sees_as_the_block_does() {
         let v = crate::hud_holo::tests::view(25.0);
         let mut p = Pictured::default();
-        p.begin(&v, ([0.0, 1.0, 0.0], 0.35), (([1.0; 3], 1.0), ([1.0; 3], 1.0)));
+        p.begin(&v, ([0.0, 1.0, 0.0], 0.35), (&crate::hud_holo::BLUE, [1.0; 2]));
         let m = p.block.see;
         let clip = |q: P3| -> [f64; 4] { core::array::from_fn(|r| (0..4).map(|c| f64::from(m[c * 4 + r]) * [q[0], q[1], q[2], 1.0][c]).sum()) };
         let mut depths = Vec::new();
@@ -157,20 +320,70 @@ mod tests {
     fn a_tree_is_told_where_it_stands() {
         let v = crate::hud_holo::tests::view(25.0);
         let mut p = Pictured::default();
-        p.begin(&v, ([0.0, 1.0, 0.0], 0.35), (([1.0; 3], 1.0), ([1.0; 3], 1.0)));
+        p.begin(&v, ([0.0, 1.0, 0.0], 0.35), (&crate::hud_holo::BLUE, [1.0; 2]));
         let tree = |which: u32, tall: f64| Tree { which, turn: 0.5, size: 1.2, lies: false, south: false, tall };
         let st = |at: [f64; 2]| Stands { at, foot: 0.0, form: crate::hud_stands::Form::Round { wide: 1.0, high: 1.0 }, what: "TREES", drawn: true, tree: None };
         let (shown, ahead) = (v.shown.at, v.shown.ahead);
         let at = |a: f64, b: f64| [shown[0] - a * ahead[1] + b * ahead[0], shown[1] + a * ahead[0] + b * ahead[1]];
         p.tree(&v, (&st(at(5.0, 10.0)), &tree(3, 4.0)), 0.0, (false, 1.0));
         p.tree(&v, (&st(at(-8.0, 2.0)), &tree(1, 40.0)), 2.0, (true, 1.0));
-        p.tree(&v, (&st(at(40.0, 0.0)), &tree(2, 4.0)), 0.0, (false, 1.0));
-        p.told();
+        p.tree(&v, (&st(at(20.0, 20.0)), &tree(2, 4.0)), 0.0, (false, 1.0));
         assert_eq!(p.stood.len(), 2, "none past its sides");
         let (low, tall) = (&p.stood[0], &p.stood[1]);
         assert_eq!((low.which, tall.which), (3, 1));
         assert!((low.place[0] as f64 - 5.0 * v.k).abs() < 1e-3 && (low.place[2] as f64 - 10.0 * v.k).abs() < 1e-3 && low.place[1].abs() < 1e-3);
         assert!(low.how[1] > 0.9 && tall.how[1] < 0.5 && tall.how[2] == 1.0, "{:?} {:?}", low.how, tall.how);
         assert!((f64::from(tall.place[1]) + f64::from(tall.how[1]) * 40.0 * v.k - v.lift(42.0)).abs() < 1e-3);
+    }
+
+    /// Ground where a ship would find something standing in its room is told as held, by as much as it is; past a tree's reach it is clear; past what is told of what stands, held.
+    #[test]
+    fn its_ground_says_where_a_ship_would_be_clear() {
+        use crate::hud_stands::{Form, Room, SHARES};
+        let tree = Stands { at: [100.0, 40.0], foot: 0.0, form: Form::Crown { low: 2.0, high: 10.0, wide: 2.0, trunk: 0.3 }, what: "TREES", drawn: true, tree: None };
+        for radius in [25.0, 400.0] {
+            let v = crate::hud_holo::tests::view(radius);
+            let room = Room { at: v.shown.at, ahead: v.shown.ahead, craft: v.shown.craft };
+            let mut r = Relief::default();
+            let k = RADII.iter().position(|r| *r == radius).expect("one of its radii");
+            while r.beat((world::worlds::Which::gate(3000), world::moment::Chart::default(), k), v.shown.at, &mut |_| Some((0.0, false))) > 0 {}
+            for _ in 0..SHARES {
+                r.stood(&room, &mut |out| out(tree));
+            }
+            let mut p = Pictured::default();
+            p.ground(&r, &v);
+            let size = 1.0 / f64::from(p.block.land[2]);
+            for i in 0..PLACES {
+                for j in 0..PLACES {
+                    let [_, clear, _, known] = p.land[i * PLACES + j];
+                    let at = [v.shown.at[0] + (i as f64 - f64::from(p.block.land[0])) * size, v.shown.at[1] + (j as f64 - f64::from(p.block.land[1])) * size];
+                    if known > 0.5 && clear.abs() > 1e-3 {
+                        let off = (at[0] - 100.0).hypot(at[1] - 50.0);
+                        let holds = Room { at, ..room }.holds(&tree) || off > KEPT - 6.0;
+                        assert_eq!(clear < 0.0, holds, "{at:?}, {off} m off: {clear}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// The ship's parts are where the ship is: over the spot, as high as it is, its nose ahead, as large as the block has a metre.
+    #[test]
+    fn the_ship_is_its_own_model_where_it_is() {
+        let v = crate::hud_holo::tests::view(25.0);
+        let mut p = Pictured::default();
+        p.begin(&v, ([0.0, 1.0, 0.0], 0.35), (&crate::hud_holo::BLUE, [1.0; 2]));
+        let here = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+        let craft = v.shown.craft;
+        p.part(&v, craft, (7, here));
+        assert_eq!((p.parts.0.as_slice(), p.parts.1.len()), (&[7usize][..], 1), "seen on the block alone");
+        let m = p.parts.1[0].at;
+        let to = |q: P3| -> [f64; 3] { core::array::from_fn(|r| (0..4).map(|c| f64::from(m[4 * c + r]) * [q[0], q[1], q[2], 1.0][c]).sum()) };
+        let shape = &craft.spec().shape;
+        // (Its feet, in its model's own frame.)
+        let feet = to([0.0, shape.over - shape.stands, 0.0]);
+        assert!(feet[0].abs() < 1e-3 && (feet[1] - v.lift(v.shown.high)).abs() < 1e-3 && feet[2].abs() < 1e-3, "{feet:?}");
+        let (nose, port) = (to([0.0, 0.0, 4.0]), to([1.5, 0.0, 0.0]));
+        assert!((nose[2] - 4.0 * v.k).abs() < 1e-3 && (port[0] + 1.5 * v.k).abs() < 1e-3, "{nose:?} {port:?}");
     }
 }

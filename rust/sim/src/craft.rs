@@ -50,8 +50,6 @@ pub struct Little {
     pub size: f64,
     pub lower: f64,
     pub corners: fn(f64) -> [V3; 7],
-    /// It as a solid of three sections, as the ground right under it is shown: each so far along it from its middle, over its length, so wide and so tall, over its own.
-    pub sections: [V3; 3],
 }
 /// So many parts at the most.
 pub const LITTLE: usize = forms::jumper::lit::PARTS;

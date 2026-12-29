@@ -1,5 +1,6 @@
 //! What the HUD's modes lay past its edge (rust/docs/systems/the-jumpers-hud.md): in flight its horizon (`hud_flight.rs`), in hover its
 //! relief under it (`hud_relief.rs`, `hud_holo.rs`) and what stands there (`hud_stands.rs`); what they keep from frame to frame.
+mod flat;
 pub mod tablet;
 
 use sim::ship::Body;
@@ -275,7 +276,7 @@ impl ByMode {
         self.room = room;
         let near = Near::of(place, chart, spot, ((RADII[k] * core::f64::consts::SQRT_2).min(KEPT) + 8.0, self.relief.share()));
         self.relief.stood(&room, &mut |out| around(forest, ((gate, chart.at_gate && gated), Some(land.moored)), &near, out));
-        let shown = Shown { at: spot, ahead, high: high.unwrap_or(0.0), gate: gated.then_some(gate), landing: self.relief.landing(&room), craft: b.craft };
+        let shown = Shown { at: spot, ahead, high: high.unwrap_or(0.0), gate: gated.then_some(gate), landing: self.relief.landing(&room), craft: b.craft, ways: ways_in(b.q) };
         let clear = &mut shows.under.clear;
         clear.beat(&self.relief, &room, ((place.mapped.facts.which, *chart), shown.high, shown.landing));
         (clear.prints, clear.against) = clear.on_land(&self.relief, [b.v[0], b.v[2]], out);
@@ -319,5 +320,10 @@ impl ByMode {
     /// What the hologram's picture is told this frame, if it was laid.
     pub fn pictured(&self) -> Option<&crate::hud_pictured::Pictured> {
         self.holo.picture.laid.then_some(&self.holo.picture)
+    }
+    /// The same to be told the ship on it, and how it is seen.
+    pub fn picturing(&mut self) -> Option<(&mut crate::hud_pictured::Pictured, crate::hud_holo::View)> {
+        let view = self.holo.view.filter(|_| self.holo.picture.laid)?;
+        Some((&mut self.holo.picture, view))
     }
 }

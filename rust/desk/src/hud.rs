@@ -366,10 +366,7 @@ impl crate::flown::Flown {
             scene.solids_sized(&card.device, h.displays.small.size())?;
             h.displays.small.told(&card.queue, scene);
         }
-        if let Some(pic) = h.modes.pictured() {
-            scene.holo_sized(&card.device, pic.size)?;
-            scene.holo_told((&card.device, &card.queue), &pic.block, pic.used, &pic.flat, &pic.stood);
-        }
+        self.holo_drawn(card, scene)?;
         self.deck_drawn(card, scene)
     }
     /// How many marks its HUD laid this frame.
