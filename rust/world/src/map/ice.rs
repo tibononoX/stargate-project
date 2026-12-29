@@ -34,6 +34,12 @@ pub fn trough_of([_, low]: [f32; 2], bed: f64, mountains: f64, fed: f64) -> f64 
     let whole = (TROUGH.0 * sums::pow(fed, TROUGH.1)).clamp(TROUGH.2[0], TROUGH.2[1]);
     whole * (ENDS.1 + (1.0 - ENDS.1) * smooth(0.0, ENDS.0, over))
 }
+/// A small glacier's valley hangs over a great one's floor by so much of what the one's half width is over the other's: its ice was so much thinner.
+const HANGS: f64 = 0.25;
+/// How high the lower end of a side valley hangs over the bed of the one it comes to, m, by half their troughs, m.
+pub fn hangs_by(own: f64, other: f64) -> f64 {
+    HANGS * (other - own).max(0.0)
+}
 /// How high a valley's side stands over its bed so far out from its floor's edge, m: up a parabola as wide as its trough, then as straight as its side; straight from the edge where it has none
 /// (`rules/tileRivers.wgsl` `rise`, which has its mean over a cell).
 pub fn over_floor(out: f64, side: f64, trough: f64) -> f64 {

@@ -5,8 +5,10 @@
 //! `… steep <places>`: how much of its mountains' rivers is as steep as each kind of bed asks, and the widest of each kind.
 //! `… across <lat,lon> …`: the land across the river nearest each place, and along it.
 //! `… open`: brooks and rivers of its warm open land, to stand a test or a picture by, and which way each runs.
+//! `… troughs <many>`: its deepest valleys, its glaciers' and its rivers' own: where, and how much of a U each is.
 //! `… lakes`: the forty lakes most water runs to, and where the greatest river of each comes to it.
 mod steep;
+mod troughs;
 mod walk;
 
 use std::error::Error;
@@ -283,6 +285,12 @@ fn one_asked(p: &Placed, seed: u32, threads: usize, rest: &[String]) -> Told<boo
         && steep == "steep"
     {
         steep::told(p, seed, threads, many.parse()?, told);
+        return Ok(true);
+    }
+    if let [troughs, many] = rest
+        && troughs == "troughs"
+    {
+        troughs::told(p, seed, many.parse()?);
         return Ok(true);
     }
     if rest.first().is_some_and(|r| r == "open") {

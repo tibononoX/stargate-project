@@ -325,11 +325,12 @@ mod tests {
         let cut = Cutter::of(&plan, &map, &planes, 400.0, true);
         let cells: Vec<usize> = (0..plan.water.down.len()).filter(|c| plan.valleys.runs(*c)).step_by(97).collect();
         let (mut all, mut many, mut most, mut near) = (0, 0, 0.0_f64, Twigs::default());
-        let (mut ends, mut lost, mut far, mut hung) = (0, 0, 0, [0; 3]);
+        let (mut ends, mut lost, mut far, mut dry, mut hung) = (0, 0, 0, 0, [0; 3]);
         for c in &cells {
             near.clear(TRIBUTARIES);
             let streams = streams(&cut, *c);
             let crossed = over(&streams);
+            dry += streams.iter().filter(|(p, k)| p.level > 0 && k.wide <= 0.0).count();
             (all, many, most) = (all + streams.len(), many + crossed.0, most.max(crossed.1));
             for (p, k) in streams.iter().filter(|(p, k)| p.level > 0 && k.wide >= NARROWEST) {
                 let hangs = hangs(k, &streams, cut.radius_m);
@@ -344,6 +345,7 @@ mod tests {
             }
         }
         println!("{} cells, {all} pieces of rivers: {many} go over another, by {most:.1} m at the most; of {ends} ends {lost} are in none, {far} where none is told", cells.len());
+        println!("{dry} are dry, their land too far under what they run into");
         println!("over the land another's valley leaves by over 3, 10, 30 m: {hung:?}");
         assert!(many * 1000 < all, "{many} of {all} go over another");
         assert!(lost * 100 < ends && far * 500 < ends, "of {ends} ends {lost} in none, {far} where none is told");

@@ -10,7 +10,7 @@ use base::sums::{self, smooth};
 use super::beds::{Bare, UNDER};
 use super::chords::*;
 use crate::map::grain::Across;
-use crate::map::ice::{fed_of, trough_of};
+use crate::map::ice::{fed_of, hangs_by, trough_of};
 use crate::map::valleys::{bed_under, relief_of, ridge_over, river_number, side_of, sides_for, summit_over, wall_of, width_of};
 use crate::map::ways::{V3, cross, dot, face_way, long, unit, way_face};
 
@@ -207,6 +207,24 @@ impl Children {
     fn trough(&self, k: usize, ice: [f32; 2], (bed, area): (f64, f64)) -> f64 {
         trough_of(ice, bed, self.mount[k], 1e-6 * area * fed_of(ice, self.ground[k], self.mount[k]))
     }
+    /// Where a child joins a stream past the brink that one falls from into a glacier's trough, it comes to the trough's wall, not to that stream's line, up in the air there.
+    fn brinks(&mut self, told: &[Known], radius_m: f64) {
+        for k in 0..N {
+            let into = self.joined[k].0.into;
+            let trough = told.iter().map(|r| &r.0).filter(|r| into != 0 && r.stem == into && r.trough > 0.0);
+            self.join_bed[k] = self.join_bed[k].min(beside::left_by(self.join[k], radius_m, trough));
+        }
+    }
+    /// How high over the river it joins, in that one's trough, a child's stream ends, m, its bed there and what it drains (m²) told: no higher than half way up to its own land, and none by that
+    /// river's source, where it is that river going on (`Twigs::feed`).
+    fn hangs(&self, k: usize, ice: [f32; 2], (bed, area): (f64, f64), radius_m: f64) -> f64 {
+        let river = &self.joined[k].0;
+        if river.trough <= 0.0 || (river.head && long(sub(self.join[k], river.a)) * radius_m < HEAD.min(0.8 * length(river) * radius_m)) {
+            return 0.0;
+        }
+        let least = self.land[k][1..].iter().fold(f64::INFINITY, |m, v| m.min(f64::from(*v)));
+        hangs_by(self.trough(k, ice, (bed, area)), river.trough).min(0.5 * (least - UNDER - bed)).max(0.0)
+    }
     /// Where a child's stream ends.
     fn end(&self, k: usize) -> V3 {
         if self.down[k] >= 0 { self.ways[self.down[k] as usize] } else { self.join[k] }
@@ -351,6 +369,7 @@ impl Twigs {
             self.round(cut, parent);
             let mut c = self.children(cut, parent, from..rivers, rivers..self.told.len());
             c.meet(&self.told[rivers..]);
+            c.brinks(&self.told[from..], cut.radius_m);
             if cut.ours {
                 c.crossed(&cut.bare());
             }
@@ -438,15 +457,9 @@ impl Twigs {
                 area[to as usize] += area[k];
             }
         }
-        // (Which river each is: the greatest of those that meet goes on.)
-        let mut main = [None; N];
-        for k in (0..N).filter(|k| c.down[*k] >= 0) {
-            let d = c.down[k] as usize;
-            if main[d].is_none_or(|m: usize| area[k] > area[m]) {
-                main[d] = Some(k);
-            }
-        }
-        let (mut bed, mut owns) = ([0.0; N], [Chord::default(); N]);
+        let main = mains(&c.down, &area);
+        // (Which river's trough each hangs over, with all that runs into it: that one's wall is no land it must lie under.)
+        let (mut bed, mut owns, mut over, ice) = ([0.0; N], [Chord::default(); N], [0; N], cut.plan.valleys.ice[cell]);
         for (n, k) in c.order.into_iter().enumerate() {
             let (d, m) = (usize::try_from(c.down[k]).ok(), usize::try_from(c.met[k]).ok());
             let (way, to) = (c.ways[k], c.end(k));
@@ -454,16 +467,23 @@ impl Twigs {
             let other = d.or(m).map_or(c.joined[k].0, |o| owns[o]);
             let base = match (d, m) {
                 (Some(d), _) => bed[d],
-                (None, Some(_)) => other.bed_a + (other.bed_b - other.bed_a) * c.along[k],
+                (None, Some(o)) => {
+                    let line = other.bed_a + (other.bed_b - other.bed_a) * c.along[k];
+                    line.min(beside::left_by(to, cut.radius_m, self.told[rivers.start..round].iter().map(|r| &r.0).filter(|r| over[o] != 0 && r.stem == over[o])))
+                }
                 _ => c.join_bed[k],
             };
+            let hang = if cut.ours && d.is_none() && m.is_none() { c.hangs(k, ice, (base, area[k]), cut.radius_m) } else { 0.0 };
+            let base = base + hang;
+            over[k] = if hang > 0.0 { other.stem } else { d.or(m).map_or(0, |o| over[o]) };
             let (steep, down) = (steady(c.mount[k], young, area[k]), long(sub(to, way)) * cut.radius_m);
             let ours = cut.ours.then(|| c.ground[k] + summit_over(c.mount[k], c.ground[k], way, cut.radius_m / 1000.0));
             let ridge = c.ground[k] + ridge_over(c.mount[k], c.ground[k]);
             // (Never over the land it crosses, all along; where that lies far under what it runs into, no water: nor in those that run into it.)
             let (most, low) = if cut.ours {
                 // (As the valleys of the rivers round it leave it, those of its own level laid already too.)
-                let laid = || self.told[rivers.start..round].iter().map(|r| &r.0).chain(c.order[..n].iter().map(|o| &owns[*o]));
+                let hangs_over = over[k];
+                let laid = || self.told[rivers.start..round].iter().map(|r| &r.0).chain(c.order[..n].iter().map(|o| &owns[*o])).filter(|r| hangs_over == 0 || r.stem != hangs_over);
                 let cuts = c.places(k).map(|p| beside::left_by(p, cut.radius_m, laid()));
                 (0..4).for_each(|i| c.land[k][i] = c.land[k][i].min(cuts[i] as f32));
                 c.lets(k, base)
@@ -476,7 +496,7 @@ impl Twigs {
                 None => base.max(ridge.min((base + steep * down).max(ridge - relief_of(c.mount[k]) / f64::from(1 << level)))),
             }
             .min(most);
-            let trough = c.trough(k, cut.plan.valleys.ice[cell], (0.5 * (bed[k] + base), area[k]));
+            let trough = c.trough(k, ice, (0.5 * (bed[k] + base), area[k]));
             let side = match ours {
                 Some(_) if level < self.most => side_of(c.mount[k], trough > 0.0),
                 Some(summit) => wall_of(summit, c.mount[k], bed[k].min(base), cell_m),
@@ -559,6 +579,17 @@ impl Twigs {
     }
 }
 
+/// Which river each is: the greatest of those that meet goes on.
+fn mains(down: &[i8; N], area: &[f64; N]) -> [Option<usize>; N] {
+    let mut main = [None; N];
+    for k in (0..N).filter(|k| down[*k] >= 0) {
+        let d = down[k] as usize;
+        if main[d].is_none_or(|m: usize| area[k] > area[m]) {
+            main[d] = Some(k);
+        }
+    }
+    main
+}
 /// The corners of a cell's streams: where the one that goes on (`main`, of each) turns back into the next, its outer side; the others that come to it there from out there go on under it.
 fn turned(owns: &mut [Chord; N], down: &[i8; N], main: &[Option<usize>; N]) {
     for (d, k) in main.iter().enumerate().filter_map(|(d, k)| k.map(|k| (d, k))) {
