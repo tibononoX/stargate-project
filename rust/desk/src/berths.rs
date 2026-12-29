@@ -3,6 +3,7 @@
 //! `Flown::ship`, with what is in it `Flown::boarding`; the others stand by here, each whole, till one on foot is nearer to it than to that one: then the two change places. So all that is
 //! told of a ship, its doors, its seats, its HUD, is told of the one at hand, whichever that is.
 use base::jobs::Pool;
+use sim::craft::numbers::Numbers;
 use sim::craft::{ALL, Craft, ShipId};
 use sim::foot::Solid;
 use sim::ship::{Body, STANDS, V3};
@@ -136,6 +137,15 @@ impl Flown {
         let eye = self.eye_there();
         let far = |v: &(&Piloting, Option<&Boarding>)| off(&v.0.flying.ship, eye);
         own.or_else(|| self.vessels().filter(of).min_by(|a, b| far(a).total_cmp(&far(b))))
+    }
+    /// What a craft's go by here; and those from now on, the ones here at once, in flight too (the Ascended Editor's, tried).
+    pub fn goes_by(&self, craft: Craft) -> &'static Numbers {
+        self.fleet.by(craft)
+    }
+    pub fn go_by(&mut self, craft: Craft, numbers: &'static Numbers) {
+        self.fleet.go_by(craft, numbers);
+        let all = self.ship.iter_mut().chain(self.berths.all.iter_mut().map(|b| &mut b.pilot));
+        all.map(|p| &mut p.flying.ship).filter(|b| b.craft == craft).for_each(|b| b.numbers = numbers);
     }
     /// The ships as another world is gone to: each kept as it is left on the one it was on (`fleet.rs`), but the one that goes with one (`with`).
     pub(crate) fn ships_left(&mut self, was: Which, r: f64, with: bool) {

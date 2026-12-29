@@ -56,6 +56,8 @@ pub struct Views {
     /// Its ship heard alone; its page asked for this frame.
     pub ship_heard: Box<crate::ships::heard::Heard>,
     pub ship_page: bool,
+    /// The ships' numbers in hand, by which those of the world's view go.
+    pub ship_tried: Box<crate::ships::tried::Tried>,
     /// The Nature Viewer's and the Model Viewer's while they are made, each on a thread of its own.
     pub trees_coming: Option<Maker>,
     pub models_coming: Option<Maker>,
@@ -85,6 +87,7 @@ impl Views {
             over_ship: Default::default(),
             ship_heard: Default::default(),
             ship_page: false,
+            ship_tried: Default::default(),
             trees_coming: None,
             models_coming: None,
             planet: None,
@@ -268,6 +271,7 @@ impl Views {
             t.frame((card, pool, root), &self.world, encoder);
             t.lend(painter, &card.device);
         }
+        self.ship_tried.frame(&mut self.world.flown);
         // (One sound at a time in the editor: a ship heard alone hushes the world and the tuner.)
         let paged = std::mem::take(&mut self.ship_page) && self.shown == Shown::Ship;
         self.ship_heard.frame(paged, &self.world, (pool, root));

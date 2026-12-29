@@ -10,11 +10,12 @@ use crate::models::facts::Counted;
 use crate::models::shown::Shown;
 use crate::ships::flown::Flying;
 use crate::ships::over::Drawn;
-use crate::ships::sheet::{Row, Told, feels, outside, sheet};
-use crate::ships::{Page, from_its_eye, title};
+use crate::ships::sheet::{Row, Told, sheet, speeds_up};
+use crate::ships::{Page, bars, from_its_eye, title};
 use crate::tab::{Group, Host, Tab};
 use crate::views::Shown as View;
 
+mod numbers;
 mod sound;
 
 pub struct Ships {
@@ -24,10 +25,11 @@ pub struct Ships {
     counted: Counted,
     flying: Flying,
     sound: sound::Page,
+    numbers: numbers::Page,
 }
 impl Default for Ships {
     fn default() -> Ships {
-        let mut s = Ships { of: Craft::Jumper, page: Page::default(), shown: Shown::default(), counted: Counted::default(), flying: Flying::default(), sound: Default::default() };
+        let mut s = Ships { of: Craft::Jumper, page: Page::default(), shown: Shown::default(), counted: Counted::default(), flying: Flying::default(), sound: Default::default(), numbers: Default::default() };
         s.look(Craft::Jumper, Page::default());
         s
     }
@@ -82,6 +84,10 @@ impl Tab for Ships {
                 name: "Sound",
                 does: "The ship heard alone, from inside or from outside, doing what you pick; the world is silent meanwhile. Each bar changes one thing you hear, once it is let go of. Saved, it is the game's once that is built again.",
             },
+            Part {
+                name: "Flight, From outside",
+                does: "A bar for each thing that may be moved. Fly it: you are in its pilot's seat in the World's view, and it goes by the bars at once. An amber figure is not what is saved: click it to have that back. Saved for the game, both pages at once.",
+            },
         ],
         keys: &[
             Key { key: "Left mouse", verb: Verb::Hold, does: "In its view: turns round it" },
@@ -106,11 +112,16 @@ impl Tab for Ships {
 
     fn ui(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
         look::heading(ui, "The ship");
-        if host.views.shown != View::Ship {
+        host.views.ship_tried.begins(host.root);
+        // (Its figures are moved beside the World's view too, where it is flown by them.)
+        let there = host.views.shown == View::Ship;
+        if !there {
             if look::button(ui, "Show the ship", true, false).clicked() {
                 host.views.want_ship();
             }
-            return;
+            if host.views.shown != View::World || !self.page.moves() {
+                return;
+            }
         }
         let ships = ALL.map(title);
         if let Some(k) = pick(ui, ("ships ship", "Ship"), &ships, self.of.number(), Ships::HELP.part("Ship")) {
@@ -119,9 +130,15 @@ impl Tab for Ships {
         let pages = Page::ALL.map(|p| p.name().to_string());
         if let Some(k) = pick(ui, ("ships page", "Page"), &pages, Page::ALL.iter().position(|p| *p == self.page).unwrap_or(0), Ships::HELP.part("Page")) {
             self.look(self.of, Page::ALL[k]);
+            if !there && !self.page.moves() {
+                host.views.want_ship();
+            }
         }
         self.counted.beat(self.of, host.pool);
-        self.flying.beat(self.of, host.pool);
+        let tried = &host.views.ship_tried;
+        if !tried.held {
+            self.flying.beat(self.of, &tried.of(self.of).flight, host.pool);
+        }
         self.page(ui, host);
         if let Some(view) = host.views.round(View::Ship) {
             self.shown.beat(view);
@@ -135,15 +152,19 @@ impl Tab for Ships {
 impl Ships {
     fn page(&mut self, ui: &mut egui::Ui, host: &mut Host<'_>) {
         match self.page {
-            Page::Specs => sheet(self.of, self.counted.flying(), self.flying.goes.as_ref()).iter().for_each(|(name, rows)| part(ui, name, rows)),
+            Page::Specs => {
+                let by = host.views.ship_tried.of(self.of);
+                sheet(self.of, by, self.counted.flying(), self.flying.goes.as_ref()).iter().for_each(|(name, rows)| part(ui, name, rows));
+            }
             Page::Sound => {
                 host.views.ship_page = true;
                 self.sound.ui(ui, &mut host.views.ship_heard, self.of, host.root);
             }
             Page::Flight => {
-                let all = sheet(self.of, None, self.flying.goes.as_ref());
-                all.iter().filter(|(name, _)| matches!(*name, "How fast" | "How fast it turns")).for_each(|(name, rows)| part(ui, name, rows));
-                part(ui, "How it feels", &feels(self.of));
+                numbers::Page::flies(ui, host, self.of, false);
+                let tried = &mut host.views.ship_tried;
+                part(ui, "So it goes", &speeds_up(&tried.of(self.of).flight, self.flying.goes.as_ref()));
+                self.numbers.ui(ui, tried, self.of, (&bars::FLIGHT, host.root));
             }
             Page::Seats => {
                 look::heading(ui, "Its seats");
@@ -167,7 +188,10 @@ impl Ships {
                     }
                 });
             }
-            Page::Outside => part(ui, "The camera", &outside(self.of)),
+            Page::Outside => {
+                numbers::Page::flies(ui, host, self.of, true);
+                self.numbers.ui(ui, &mut host.views.ship_tried, self.of, (&bars::OUTSIDE, host.root));
+            }
         }
     }
 }
