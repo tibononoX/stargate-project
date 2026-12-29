@@ -57,7 +57,7 @@ fn cruise(f: &Flight) -> f64 {
 /// How big it is: its length, its width, its height, m, landed and, where it is another size then, flying (`flying`: its model's own, once counted: the figures drawn round it).
 fn size(of: Craft, flying: Option<[f64; 3]>) -> Vec<Row> {
     let s = of.spec();
-    let [wide, _, long] = s.room;
+    let [wide, _, long] = of.numbers().room;
     // (Landed, its file's round figure: another size is one a tenth or two off it.)
     let told = |landed: f64, k: usize| match flying {
         Some(f) if (f[k] - landed).abs() > 0.15 => format!("{landed:.1} m landed, {:.1} m flying", f[k]),
@@ -66,7 +66,7 @@ fn size(of: Craft, flying: Option<[f64; 3]>) -> Vec<Row> {
     };
     // (Without wings it is as high either way: its hull's own height.)
     let tall = if s.rooms.is_some() { s.tall } else { flying.map_or(s.tall, |f| f[2]) };
-    let mass = one("Mass", format!("{} t", plain(s.flight.mass / 1000.0)));
+    let mass = one("Mass", format!("{} t", plain(of.flight().mass / 1000.0)));
     vec![one("Length", told(long, 0)), one("Width", told(wide, 1)).help("Its pods in, if it has any."), one("Height", told(tall, 2)), mass]
 }
 fn fast(f: &Flight) -> Vec<Row> {
@@ -119,7 +119,7 @@ fn aboard(of: Craft) -> Vec<Row> {
 fn takes(of: Craft) -> Vec<Row> {
     let s = of.spec();
     let time = |name, t: f64| one(name, format!("{t:.1} s"));
-    let mut all = vec![time(if of == Craft::Jumper { "Pods out" } else { "Wings out" }, s.shape.pods[0])];
+    let mut all = vec![time(if of == Craft::Jumper { "Pods out" } else { "Wings out" }, of.shape().pods[0])];
     match &s.rooms {
         Some(r) => {
             all.push(time("Landing gear", r.gear.0[0]));
@@ -127,7 +127,7 @@ fn takes(of: Craft) -> Vec<Row> {
         }
         None => all.extend([time("Ramp", forms::jumper::ramp::SECONDS), time("Cabin door", forms::jumper::bulkhead::DOORS[0])]),
     }
-    all.push(time("Power up", s.flight.power_up));
+    all.push(time("Power up", of.flight().power_up));
     all
 }
 /// What the ship has: in the game, then in the show alone (`Spec::known`).
@@ -166,7 +166,7 @@ pub fn feels(of: Craft) -> Vec<Row> {
 }
 /// How it is seen from outside, beside the jumper.
 pub fn outside(of: Craft) -> Vec<Row> {
-    let o = &of.spec().outside;
+    let o = &of.numbers().outside;
     let down = o.down.to_degrees();
     let looks = if down.abs() < 0.5 { "as the jumper's".into() } else { format!("{:.0}° farther {}", down.abs(), if down < 0.0 { "up" } else { "down" }) };
     vec![
