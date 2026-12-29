@@ -9,7 +9,7 @@ import { appendFileSync, closeSync, copyFileSync, existsSync, mkdirSync, mkdtemp
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { SHUT, begin, cargo, cut, doubtful, isLost, laptop, loses, over as overThere } from './laptop.mjs';
+import { DOUBT, SHUT, begin, cargo, cut, doubtful, isLost, laptop, loses, over as overThere } from './laptop.mjs';
 import { tells } from './laptopThere.mjs';
 import { folder } from './turn.mjs';
 import { tell as tellTurn } from './turnTests.mjs';
@@ -318,10 +318,10 @@ async function main(args) {
       return gone(code === SHUT ? 'its own overview was closed' : 'it was cut off');
     }
     const got = tell(true);
-    if (far && some.some(({ unit }) => !got[unit]?.ok) && doubtful(name, readFileSync(log, 'utf8'))) doubt = true;
+    if (far && some.some(({ unit }) => !got[unit]?.ok) && doubtful(readFileSync(log, 'utf8'))) doubt = true;
     if (some.some(({ unit }) => !got[unit])) console.log(readFileSync(log, 'utf8').split(/\r?\n/).filter((l) => /^error/.test(l)).slice(0, 8).join('\n'));
   }
-  if (doubt) return gone('what draws failed there, and has another graphics card there');
+  if (doubt) return gone(DOUBT);
   console.log(wrong ? `${wrong} wrong; all they said: ${logs}` : 'all passed');
   if (!wrong) rmSync(logs, { recursive: true, force: true });
   return wrong ? 1 : 0;

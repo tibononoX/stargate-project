@@ -12,10 +12,10 @@ import { LONG } from './rustTests.mjs';
 
 /** Those whose tests need nothing of this computer but their checkout: not `overview`, which asks git, nor `frames`, which has ffmpeg read videos. */
 export const CRATES = ['ascended', 'base', 'cache', 'desk', 'draw', 'forms', 'packet', 'rules', 'sim', 'sound', 'tools', 'ui', 'world'];
-/** Of them, those that draw by the graphics card, another there (tried on 2026-12-29: the libraries of desk and draw, `hud`, `memory` and `ships` pass there too, in the time they take here). */
-const DRAW = ['ascended', 'desk', 'draw'];
-/** Whether what `log` says of a crate that went wrong there may be the other card's doing: it is run again here before it counts. One that does not compile would not here either. */
-export const doubtful = (crate, log) => DRAW.includes(crate) && !/^error: could not compile/m.test(log);
+/** Whether what `log` says of a crate that went wrong there may be that computer's doing: it is run again here before it counts. Its graphics card is another, and it is slower: a test of the world's that waits so long for
+ *  the land ran out of time there (rivers, 2026-12-29). One that does not compile would not here either. */
+export const doubtful = (log) => !/^error: could not compile/m.test(log);
+export const DOUBT = 'what failed there may be its slower processor or its other graphics card';
 /** So many jobs at once there (the owner, 2026-12-29: "you can give it a 2nd slot, the laptop"). */
 export const PLACES = 2;
 /** GB of memory the laptop must have free for a job; for a `big` one. */
@@ -167,8 +167,8 @@ export function wasLost(dir, id) {
 const SHORT = /memory allocation of \d+ bytes failed|os error 1455|paging file is too small|out of memory|LNK1102/i;
 /** How a run there ends that was stopped as the laptop's own overview was closed (scripts/laptopThere.mjs). */
 export const SHUT = 97;
-/** Whether a run that ended with `code`, having said `text`, says nothing of the code it was to test: the network, the disk there, a crate that could not be fetched. */
-export const cut = (code, text) => ![0, 101].includes(code) || (code === 101 && SHORT.test(text)) || (code === 101 && !/^error\[E\d+\]|^test result:/m.test(text) && /failed to (?:download|get|fetch|query)|no matching package|not enough space on the disk|os error 112/i.test(text));
+/** Whether a run that ended with `code`, having said `text` (a program's own, `runs`: it ends as it likes, ssh's own word being 255), says nothing of the code it was to test: the network, the disk there, a crate that could not be fetched. */
+export const cut = (code, text, runs = false) => (runs ? [-1, 255, SHUT].includes(code) : ![0, 101].includes(code)) || SHORT.test(text) || (code === 101 && !/^error\[E\d+\]|^test result:/m.test(text) && /failed to (?:download|get|fetch|query)|no matching package|not enough space on the disk|os error 112/i.test(text));
 
 /** Whether it answers just now, and takes a job: its owner may have paused it on the laptop itself, by its own overview, or closed that. */
 export const answers = async (l, ms = 1500) => (await opens(l, ms)) && (!l.host || ask(l, ['open'], undefined, 15_000).then((said) => said.trim() === 'yes', () => false));

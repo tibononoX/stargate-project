@@ -30,7 +30,7 @@ The owner, 2026-12-29: "I have a laptop I could use, it's less powerful than thi
 - **What it is at** is on its card, there and here: what is sent, how much of it, the libraries it fetches, then what it builds and tests. Nothing comes back but what is said: what it built stays there.
 - **It goes away in the middle** (asleep, off, the Wi-Fi): within a minute the job is back in line here with the place it had. What had passed is kept, and not run again. It is written in `laptop-back.jsonl`, for the overview's list of what finished: no turn that
   failed, and no guess goes by it. The first (2026-12-29): the desk's `opening`, its card's 4 GB full.
-- **Its graphics card is another** (an RTX 3050 beside the RTX 4060 Ti here): a test of `ascended`, `desk` or `draw` that fails there is run again here before it counts.
+- **What fails there is run again here before it counts**: its graphics card is another (an RTX 3050 beside the RTX 4060 Ti here), and it is slower (a test of the land's with a time of its own ran out of it, 2026-12-29).
 - **Its figures say nothing of this computer**: what it did is marked (`away`) and left out of the estimates of builds, of what a job takes, and of the places used.
 
 ## How it is set up

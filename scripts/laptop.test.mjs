@@ -195,8 +195,10 @@ test('a job cut off there is told from one whose tests fail', () => {
   expect(cut(101, 'error[E0425]: cannot find value\nerror: failed to get')).toBe(false);
   expect(cut(101, 'test result: FAILED. 1 passed; 1 failed')).toBe(false);
   expect(cut(101, 'test result: ok.\nmemory allocation of 4096 bytes failed')).toBe(true);
-  // What draws is run again here, where it compiled: the card is another.
-  expect([['desk', 'test result: FAILED'], ['desk', 'error: could not compile `desk`'], ['world', 'test result: FAILED']].map((w) => doubtful(...w))).toEqual([true, false, false]);
+  // A program's own end is its own, but for the network's.
+  expect([1, 2, 255, -1, SHUT].map((c) => cut(c, '', true))).toEqual([false, false, true, true, true]);
+  // What failed is run again here, where it compiled: it is slower, and its card another.
+  expect(['test result: FAILED', 'error: could not compile `desk`'].map((w) => doubtful(w))).toEqual([true, false]);
 });
 
 test('it takes jobs while its own overview is open, unless paused there; one at a time in its slowest mode', () => within((base) => {

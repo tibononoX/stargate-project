@@ -209,6 +209,11 @@ function run(base, name, id, words) {
   const log = path.join(home, 'said.txt');
   const fd = openSync(log, 'w');
   writeFileSync(path.join(home, 'began'), '');
+  // (A folder that git leaves out is not sent: a picture asked for in `out/` has nowhere to go.)
+  for (const w of words) {
+    const [, to] = /^--\w+=((?:[\w.-]+\/)+)/.exec(w) ?? [];
+    if (to && !to.split('/').includes('..')) mkdirSync(path.join(home, 'src', 'rust', to), { recursive: true });
+  }
   // (A program's own answer is apart from cargo's words, as it is here: a script may keep it in a file.)
   const apart = words[0] === 'run';
   const child = spawn('cargo', words, { cwd: path.join(home, 'src', 'rust'), stdio: ['ignore', apart ? 'pipe' : fd, apart ? 'pipe' : fd], env, detached: process.platform !== 'win32', windowsHide: true });

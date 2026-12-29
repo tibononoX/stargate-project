@@ -5,7 +5,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { SHUT, begin, cargo, cut, doubtful, isLost, laptop, loses, may, wrote } from './laptop.mjs';
+import { DOUBT, SHUT, begin, cargo, cut, doubtful, isLost, laptop, loses, may, wrote } from './laptop.mjs';
 import { tells } from './laptopThere.mjs';
 import { treeOf } from './rustTests.mjs';
 import { folder } from './turn.mjs';
@@ -54,8 +54,8 @@ async function main(words) {
     run.on('error', () => done(-1));
     run.on('close', (c) => { clearTimeout(late); done(c ?? -1); });
   });
-  if (code && cut(code, said)) return gone(code === SHUT ? 'its own overview was closed' : 'it was cut off');
-  if (code && words[0] === 'test' && doubtful(crate, said)) return gone('what draws failed there, and has another graphics card there');
+  if (code && cut(code, said, words[0] === 'run')) return gone(code === SHUT ? 'its own overview was closed' : 'it was cut off');
+  if (code && (words[0] === 'test' || crate === 'desk') && doubtful(said)) return gone(DOUBT);
   try {
     const files = await wrote(far, root);
     const kept = putBack(root, files, tree, files.length ? treeOf(root) : tree);
