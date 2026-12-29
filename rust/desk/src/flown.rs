@@ -577,7 +577,7 @@ impl Flown {
         let squares = self.made.squares().ok_or("no world")?;
         let part = (&"the moment, its light and air", Instant::now());
         self.over.at(&self.at, &view, squares, &self.when, &mut self.moment);
-        self.land_from_under();
+        self.caved.from_under(self.eye_there(), &mut self.over, &mut self.moment);
         moment_told(&mut self.moment, &self.others, self.over.light.hour.planets.iter().map(|p| p.body), (self.before_air, self.reference));
         // (The near ground's rings made once its eye comes down near its land: a world's scene drawn beside never has them.)
         scene.ground_rings(&card.device, self.high(), view.narrowest())?;

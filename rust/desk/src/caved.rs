@@ -10,7 +10,7 @@ use draw::caves::{Corner, MOST, Told, Walls};
 use draw::scene::Scene;
 use world::caves::walled::{Opening, Rubble, Walled};
 use world::caves::{Cell, Site, cells_round};
-use world::moment::Chart;
+use world::moment::{Chart, Moment, Over};
 use world::sky::seasons::{Year, snow_on};
 use world::worlds::{Ground, Here, Own, Placed};
 
@@ -197,6 +197,17 @@ impl Caved {
             (c.site.clone(), ways, at)
         })
     }
+    /// How much of the sky's light and of the sun's comes to a place of the chart, if it is in one of them.
+    fn lit(&self, p: V, over: &Over, moment: &Moment) -> Option<[f64; 2]> {
+        let (on, to) = ((&over.under.chart, over.radius()), moment.frame.u_sunTo);
+        self.near().into_iter().flatten().find_map(|c| c.lit(on, p, [to.x, to.y, to.z].map(f64::from)))
+    }
+    /// From in one, under the land, the walls that hang from its pieces' edges would stand before all else: none then.
+    pub(crate) fn from_under(&self, eye: V, over: &mut Over, moment: &mut Moment) {
+        if self.lit(eye, over, moment).is_some() {
+            (over.land.hung, moment.frame.u_range[0].y) = (0.0, 0.0);
+        }
+    }
     /// Those drawn now, each at the card's number.
     pub(crate) fn near(&self) -> [Option<&Cave>; MOST] {
         self.shown.map(|c| self.known.iter().find(|k| Some(k.0) == c).and_then(|k| k.1.as_ref()))
@@ -206,15 +217,7 @@ impl Caved {
 impl Flown {
     /// How much of the sky's light and of the sun's comes to a place of the chart: all of it but in a cave.
     pub(crate) fn cave_lit(&self, p: V) -> Option<[f64; 2]> {
-        let on = (&self.over.under.chart, self.over.radius());
-        let to = self.moment.frame.u_sunTo;
-        self.caved.near().into_iter().flatten().find_map(|c| c.lit(on, p, [to.x, to.y, to.z].map(f64::from)))
-    }
-    /// From in a cave, under the land, the walls that hang from its pieces' edges would stand before all else: none then.
-    pub(crate) fn land_from_under(&mut self) {
-        if self.cave_lit(self.eye_there()).is_some() {
-            (self.over.land.hung, self.moment.frame.u_range[0].y) = (0.0, 0.0);
-        }
+        self.caved.lit(p, &self.over, &self.moment)
     }
     /// The cave the eye is in, as it is metered: the darker it is there, the more of what it sees is that.
     pub(crate) fn cave_seen(&self) -> Option<world::moment::Room> {
