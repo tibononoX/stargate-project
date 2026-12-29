@@ -55,6 +55,7 @@ pub struct Screened {
     fresh: Fresh,
     /// The world last named for the map, and the body its system's map calls it.
     galaxy: Option<crate::whereabouts::Named>,
+    sights: crate::whereabouts::standing::Sights,
     /// What the developer's panel is told of the frames and of how fast one goes.
     pub watch: crate::watched::Watch,
     /// The mouse turns the view (the window's catch): the dot in its middle.
@@ -83,6 +84,7 @@ impl Screened {
             fresh: Fresh::default(),
             built: None,
             galaxy: None,
+            sights: Default::default(),
             watch: Default::default(),
             aim: false,
             full: None,
@@ -200,6 +202,9 @@ impl Screened {
             }
         }
         if let Some(m) = self.here.map.as_mut() {
+            if let Some(f) = flown.filter(|_| full) {
+                m.stands = self.sights.stands(f, &kept);
+            }
             m.grounds = kept;
         }
         let gated = flown.and_then(|f| f.gated.as_ref());

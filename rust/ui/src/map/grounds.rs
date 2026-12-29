@@ -26,6 +26,17 @@ pub struct Kept {
     pub frame: [f64; 9],
     /// Its map's longitude, degrees, of the meridian that frame has first: what its ball is turned by.
     pub zero: f64,
+    /// Its gate's latitude and longitude, degrees; none, it has none.
+    pub gate: Option<[f64; 2]>,
+    /// How its map lies from the ways its land is told by, by columns, and the seed its map's meridian goes by: the game's own, to tell what stands on it by.
+    pub lies: ([f64; 9], u32),
+}
+impl Kept {
+    /// A way of its land as a way of its map.
+    pub fn on_map(&self, d: [f64; 3]) -> [f64; 3] {
+        let m = &self.lies.0;
+        core::array::from_fn(|r| m[r] * d[0] + m[3 + r] * d[1] + m[6 + r] * d[2])
+    }
 }
 
 impl Sys {
@@ -111,7 +122,7 @@ mod tests {
             let mut draws = Vec::new();
             let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 720.0))), ..Default::default() };
             let mut o = ctx.run_ui(input, |ui| {
-                let t = Told { world: "", now: 1.765e12, on: Some(moon), chart: Some(&chart), keys: &[], shift: false, ctrl: false, dt: 0.1, still: true, lit: None, grounds: &[] };
+                let t = Told { world: "", now: 1.765e12, on: Some(moon), chart: Some(&chart), keys: &[], shift: false, ctrl: false, dt: 0.1, still: true, lit: None, grounds: &[], stands: &Default::default() };
                 let r = ui.max_rect();
                 let (told, mut asks) = Default::default();
                 x.drawn(ui, (r, r), &t, (&mut super::super::Own { told: &told, asks: &mut asks }, &mut Default::default()), &mut draws);
@@ -153,7 +164,7 @@ mod tests {
             let mut draws = Vec::new();
             let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 720.0))), ..Default::default() };
             let mut o = ctx.run_ui(input, |ui| {
-                let t = Told { world: "", now: 1.765e12, on: None, chart: None, keys: &[], shift: false, ctrl: false, dt: 0.1, still: true, lit: None, grounds };
+                let t = Told { world: "", now: 1.765e12, on: None, chart: None, keys: &[], shift: false, ctrl: false, dt: 0.1, still: true, lit: None, grounds, stands: &Default::default() };
                 let r = ui.max_rect();
                 let (told, mut asks) = Default::default();
                 x.drawn(ui, (r, r), &t, (&mut super::super::Own { told: &told, asks: &mut asks }, &mut Default::default()), &mut draws);
@@ -165,7 +176,7 @@ mod tests {
         let want = *x.wanted.last().expect("a neighbour asked for");
         let rocky = |w: &super::Want| w.seed == 3000 && w.planet.is_some_and(|k| !b.system.planets[k].gate && !matches!(b.system.planets[k].kind, rules::system::PlanetKind::GasGiant | rules::system::PlanetKind::IceGiant));
         assert!(x.wanted.iter().all(rocky), "{:?}", x.wanted);
-        let kept = [super::Kept { want, key: 7, frame: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], zero: 0.0 }];
+        let kept = [super::Kept { want, key: 7, frame: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], zero: 0.0, gate: None, lies: ([0.0; 9], 0) }];
         let cubed = |draws: &[Draw]| -> Vec<f32> {
             draws
                 .iter()
