@@ -10,6 +10,7 @@ use sound::ears::{Ears, HEADS};
 use sound::events::{self, Alarm, Body, From, GateLoops, GateNow, Jumper, JumperNow, Stands, of_cue};
 use sound::foley::{Ground, HitKind};
 use sound::frame::Frame;
+use sound::layers::{Layer, Layers};
 use sound::life::Moment;
 use sound::loudness::Range;
 use sound::made::{Gen, Wind};
@@ -155,6 +156,8 @@ fn ones_own_steps_and_the_interface_are_heard_without_air_and_the_jumper_from_ou
     let clips = todays();
     let step = |air, ground| {
         let pcm = heard(&clips, air, 1.0, |h, _, t| {
+            // (Itself, not the wind it is heard in.)
+            h.layers = Layers::alone(Layer::Steps);
             if t == 0.0 {
                 events::body(h, Body::Step, ground, 0.5, 0.0, None, 3);
             }
