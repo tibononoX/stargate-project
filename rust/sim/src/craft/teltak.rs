@@ -3,18 +3,20 @@
 use std::sync::LazyLock;
 
 use forms::jumper::V3;
-use forms::teltak::bulkhead::{AT, LEAVES};
-use forms::teltak::{hood, lit, panel};
-use forms::teltak::moves::{DOOR, GEAR, HATCH, HOOD, WINGS, goes};
-use forms::teltak::room::{AFT, FLOOR, UP};
-use forms::teltak::shape::{GROUND, SCALE, placed};
+use forms::teltak::bulkhead::{AT, DOOR_HIGH, LEAVES};
+use forms::teltak::hatch::doorway;
+use forms::teltak::moves::{COME, DOOR, GEAR, HATCH, HOOD, WINGS, goes};
+use forms::teltak::room::{AFT, BEHIND, FLOOR, UP};
+use forms::teltak::shape::{GROUND, SCALE, pane_in, placed};
 use forms::teltak::solid::{floor_in, room_at, sill, solid_of, used};
+use forms::teltak::{hood, lit, panel};
 
 use super::plan::{Group, Lamp, Mark, Tint, Way};
 use super::{Door, FromOutside, Hud, Little, Plan, Rooms, Shape, Spec, Start, eight};
 use crate::aboard::Spot;
 use crate::aboard::groups::{Lit, Night};
 use crate::airs::{Airs, Hole, Room};
+use crate::aboard::in_view::{Gaze, NO_WAY, Shell, Way as Through, in_view};
 use crate::aboard::lamps::{CABIN, InCabin};
 use crate::seated::{Arms, Place};
 use crate::ship::{FLIGHT, Flight, Limits, STANDS};
@@ -85,6 +87,7 @@ pub static SPEC: Spec = Spec {
     spot: ([-18.0, 2.0], core::f64::consts::PI),
     // (Its pilot to starboard, its copilot to port: the owner, 2026-12-27.)
     seats: LazyLock::new(|| vec![seat("Sit in the pilot\u{2019}s seat", -1.0), seat("Sit in the co-pilot\u{2019}s seat", 1.0)]),
+    openings: LazyLock::new(openings),
     eyes: {
         let [x, y, z] = EYE;
         [-SCALE * x, SCALE * (y + 3.3) + STANDS, SCALE * (z + 1.15)]
@@ -220,6 +223,7 @@ const PLAN: Plan = Plan {
         // (Its hatch's housing comes out before its leaves open.)
         holes: &[Hole { of: 0, to: None, wide: 3.7, by: [forms::teltak::moves::COME, 1.0] }, Hole { of: 0, to: Some(1), wide: 1.9, by: [0.0, 1.0] }],
     },
+    air_at: &[[1.45, 2.6], [0.0, -2.3]],
     aft: f64::NEG_INFINITY,
     // (Its rooms' lamps go by the groups themselves: `u_groups`.)
     named: [0, 5, 1, 1],
@@ -244,24 +248,50 @@ fn seat(name: &'static str, side: f64) -> Place {
         floor: fl,
     }
 }
-/// How bright its rooms are to an eye there (its own frame), by the lamps of the one it is in: the most of the day in its cockpit, by its windshield; by its hatch as that is open; in its hold least.
-fn seen([hatch, door]: [f64; 2], lit: &Lit, [x, y, z]: V3) -> Option<InCabin> {
-    let (fl, aft) = (placed([0.0, FLOOR, 0.0])[1], placed([0.0, 0.0, AFT])[2]);
+/// Its windshield's two panes, about; its hatch's way out, at its housing's end once that is out; its hold's door.
+fn openings() -> [[V3; 6]; 4] {
+    let ring = |c: [V3; 4]| [c[0], c[1], c[2], c[3], c[3], c[3]];
+    let pane = |side: f64| ring(pane_in(BEHIND).map(|[x, y, z]| placed([side * x, y, z])));
+    let ([l, r], out) = (forms::teltak::bulkhead::DOOR, sill(1.0).x0);
+    let hatch = doorway().map(|[z, y]| {
+        let [_, y, z] = placed([0.0, y, z]);
+        [out, y, z]
+    });
+    [pane(1.0), pane(-1.0), hatch, ring([[l, FLOOR], [r, FLOOR], [r, DOOR_HIGH], [l, DOOR_HIGH]].map(|[x, y]| placed([x, y, LEAVES])))]
+}
+/// How bright its rooms are to an eye in them (in its own frame), by what of them and of the outside it has on screen: the most of the day in its cockpit, by its windshield; by its hatch as that is open;
+/// in its hold least.
+fn seen([hatch, door]: [f64; 2], lit: &Lit, eye: &Gaze) -> Option<InCabin> {
+    let ([x, y, z], fl, aft) = (eye.at, DECK, along(AFT));
     let s = |a: f64, b: f64, v: f64| ((v - a) / (b - a)).clamp(0.0, 1.0);
     // (As high and as wide as they are there; out by the hatch's way in as far as that goes.)
     let ([top, wide], by) = (room_at(z), x < 0.0 && x.abs() > room_at(z)[1] && floor_in([x, z]).is_some() && x > sill(hatch).x0);
     let across = if by { s(3.5, 2.36, -x) } else { s(wide + 0.3, wide, x.abs()) };
     let share = across * s(fl - 0.3, fl + 0.2, y) * s(top + 0.3, top, y) * s(aft, aft + 0.4, z) * s(10.0, 9.5, z);
+    if share <= 0.0 {
+        return None;
+    }
     // (Its openings are small: with the jumper's shares its rooms were seen near black by day.)
-    let out = 0.02 + 0.04 * hatch;
-    let hold = z < along(LEAVES);
-    let day = if hold { 0.012 + 0.3 * door * out } else { out.max(0.08 * s(2.95, 5.9, z)) };
-    // (By its windshield, as the jumper's: the eye is used to the day outside.)
-    let opens = share * (1.0 + (CABIN.flown - 1.0) * s(2.95, 5.9, z));
+    let (out, wall) = (0.02 + 0.04 * hatch, along(LEAVES));
     // (Its console's light, where its cockpit's lamps are out: a third of theirs.)
     let fore = lit[0].max(0.3 * lit[1]);
-    let lamps = if hold { lit[5] } else if by { lit[4] } else { lit[2] + (fore - lit[2]) * s(4.1, 4.5, z) };
-    (share > 0.0).then_some(InCabin { share, opens, lux: CABIN.lux * lamps, day })
+    let there = |room: usize, [_, _, z]: V3| {
+        if room == 1 {
+            return [CABIN.lux * lit[5], 0.012 + 0.3 * door * out];
+        }
+        let lamps = if by { lit[4] } else { lit[2] + (fore - lit[2]) * s(4.1, 4.5, z) };
+        // (The day falls on its desk and on what is by it: from its rooms' other end the console and the seats hide those, and its cockpit's walls are as dark as the rest. Read off pictures, 2026-12-29.)
+        [CABIN.lux * lamps, out.max(0.02 + 0.06 * s(7.5, 9.5, z) * s(4.5, 7.0, eye.at[2]))]
+    };
+    let [port, starboard, way, between] = *SPEC.openings;
+    let shell = Shell {
+        holds: [[-wide, fl, aft], [wide, top, 9.8]],
+        wall,
+        door: Through { ring: between, open: door },
+        // (Its leaves part once its housing is out.)
+        outs: [[Through { ring: port, open: 1.0 }, Through { ring: starboard, open: 1.0 }, Through { ring: way, open: s(COME, 1.0, hatch) }], [NO_WAY; 3]],
+    };
+    Some(InCabin::seen(share, in_view(eye, &shell, there), 0.0))
 }
 
 #[cfg(test)]
@@ -274,7 +304,7 @@ mod tests {
         assert!((forms::teltak::moves::stands_lower() + SINKS - FOOT).abs() < 1e-9 && (SPEC.shape.stands + FOOT - MIDDLE).abs() < 1e-9);
         let [x, y, z] = placed([-EYE[0], EYE[1], EYE[2]]);
         // (All of its lamps' light where its pilot's eye is, close to its windshield.)
-        assert!(seen([0.0; 2], &[1.0; 6], [x, y, z]).is_some_and(|c| c.share > 0.99 && c.opens < 0.25), "its pilot is in its light, and used to the day outside");
+        assert!(seen([0.0; 2], &[1.0; 6], &Gaze { at: [x, y, z], axes: [[-1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, -1.0]], half: [0.77, 0.43] }).is_some_and(|c| c.share > 0.99 && c.opens < 0.25), "its pilot is in its light, and used to the day outside");
         assert!(base::sums::length([x - SPEC.eyes[0], y + STANDS - SPEC.eyes[1], z - SPEC.eyes[2]]) < 1e-9);
     }
 }

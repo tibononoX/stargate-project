@@ -13,6 +13,7 @@ The land's height between what the map holds and the pebbles: hills, uplands, ma
 - `world/rules/lined.wgsl`
 - `world/rules/steps.wgsl`
 - `world/rules/fromHigh.wgsl`, `world/rules/landTone.wgsl` (what each ground shows from 300 m up: patches and their grain)
+- `world/rules/canyons.wgsl` (a canyon's walls, their lip, the heaps at their foot, as the land's own points have them), `world/rules/rockWalls.wgsl` (what a pixel meets on a wall of rock, and among the boulders fallen from it)
 - `world/rules/craters.wgsl`
 - `world/rules/glaciers.wgsl`, `world/rules/iceOpens.wgsl`, `world/rules/iceCracks.wgsl` (a crack's outline), `world/rules/iceWalls.wgsl` (what a pixel meets in a crack or a wall), `world/rules/iceYears.wgsl` (where ice lasts)
 - `world/rules/shallows.wgsl`
