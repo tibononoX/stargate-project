@@ -224,18 +224,19 @@ fn steps_of(c: usize, pieces: &[Piece], beds: &[f64], least: f64) -> impl Iterat
     pieces.iter().enumerate().filter_map(move |(k, p)| Some(((c as u32, k as u32), p.climbs.as_ref()?.steps([beds[p.from], beds[p.to]], least))))
 }
 impl Piece {
-    /// How high its line runs at eight places of it, where its land has to lie over it (`settle`).
+    /// How high its line runs at eight places of it, where its land has to lie over it (`settle`); where it runs as low as it ever may, none is asked.
     fn line(&self, (a, b): (V3, V3), beds: &[f64], least: f64) -> Line {
         let [from, to] = [beds[self.from], beds[self.to]];
         let steps = self.climbs.as_ref().map(|f| f.steps([from, to], least));
         let high = core::array::from_fn(|k| {
             let t = k as f64 / 7.0;
-            steps.as_deref().and_then(|s| s.windows(2).find(|s| t <= s[1].along)).map_or(from + (to - from) * t, |s| {
+            let high = steps.as_deref().and_then(|s| s.windows(2).find(|s| t <= s[1].along)).map_or(from + (to - from) * t, |s| {
                 let [p, q] = [s[0], s[1]];
                 p.bed + (q.bed - p.bed) * ((t - p.along) / (q.along - p.along)).clamp(0.0, 1.0)
-            })
+            });
+            if high > least + 0.5 { high } else { f64::NAN }
         });
-        Line { ways: core::array::from_fn(|k| part_way(a, b, k as f64 / 7.0)), high, least }
+        Line { ways: core::array::from_fn(|k| part_way(a, b, k as f64 / 7.0)), high }
     }
     /// Its land as it was asked: from place to place on a volcano, at eight places elsewhere.
     fn lands(&mut self) -> &mut [f32] {

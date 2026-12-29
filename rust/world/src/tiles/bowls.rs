@@ -36,20 +36,11 @@ pub struct Bowls {
     pub craters: Vec<Volcano>,
     told: Vec<[V4<f32>; 3]>,
 }
-/// Eight places along a river: where, how high its line runs there, m, and the level it ends at. Down on that level nothing is asked of land that lies under it without a crater too: the floor of
-/// the sea or the lake it ends in. Of a crater in land over it all is: one was left 40 m under the river's end, which ran down into it (world 2500, 63.98 S 160.71 W).
+/// Eight places along a river: where, how high its line runs there, m, NaN where nothing is asked of its land.
 #[derive(Clone, Copy, Default)]
 pub struct Line {
     pub ways: [V3; 8],
     pub high: [f64; 8],
-    pub least: f64,
-}
-impl Line {
-    /// How low the land may lie at one of its places, that high with no crater, m; none where nothing is asked.
-    fn asks(&self, k: usize, top: f64) -> Option<f64> {
-        let high = self.high[k];
-        (high > self.least + 0.5 || top > self.least).then_some(high + UNDER)
-    }
 }
 impl Bowls {
     pub fn new(plan: &MapPlan, cones: &Cones, grid: &Grid) -> Bowls {
@@ -99,6 +90,9 @@ impl Bowls {
             .iter()
             .map(|l| {
                 core::array::from_fn(|k| {
+                    if l.high[k].is_nan() {
+                        return Vec::new();
+                    }
                     let d = cones.read(l.ways[k]);
                     self.by.near(d, usize::MAX).iter().copied().filter(|n| angle(self.all[*n as usize].made.at, d) < self.all[*n as usize].made.crater).collect()
                 })
@@ -110,8 +104,7 @@ impl Bowls {
             self.dug(cones, &share);
             let (now, was) = (high(self, cones), share.clone());
             for (l, k) in (0..lines.len()).flat_map(|l| (0..8).map(move |k| (l, k))).filter(|(l, k)| !on[*l][*k].is_empty()) {
-                let (top, now) = (f64::from(top[l][k]), f64::from(now[l][k]));
-                let Some(line) = lines[l].asks(k, top) else { continue };
+                let (top, now, line) = (f64::from(top[l][k]), f64::from(now[l][k]), lines[l].high[k] + UNDER);
                 if now >= line - RIGHT || top - now < 1.0 {
                     continue;
                 }
