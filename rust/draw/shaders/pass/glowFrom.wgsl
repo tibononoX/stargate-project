@@ -27,8 +27,9 @@ fn besideSuns_(uv: vec2f) -> vec2f {
   }
   return vec2f(left, with_ - left);
 }
-// As bright as the brightest rim, times the eye's white: the sliver of a sun is a thousand times that.
-const SLIVER_ = 40.0;
+// So many times as bright as it is there on the whole, and between these, times the eye's white: a rim all as bright glows whole, the sliver of a sun, a thousand times that,
+// hardly (a small box of light stood under it).
+const SLIVER_ = vec3f(4.0, 4.0, 40.0);
 
 @fragment
 fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
@@ -51,12 +52,13 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   if (beyond) { return vec4f(0.0, 0.0, 0.0, stops); }
   let squeezed = squeeze_(light, uv);
   let beside = besideSuns_(uv);
+  let sliver = clamp(SLIVER_.x * exp2(stops), SLIVER_.y, SLIVER_.z);
   var sum = vec3f(0.0);
   for (var k = 0; k < 16; k++) {
     let x = squeezed * all[k];
     sum += beside.x * x * x / (2.0 + x);
     if (beside.y > 0.0) {
-      let y = x * min(1.0, SLIVER_ / max(1e-6, max(x.x, max(x.y, x.z))));
+      let y = x * min(1.0, sliver / max(1e-6, max(x.x, max(x.y, x.z))));
       sum += beside.y * y * y / (2.0 + y);
     }
   }
