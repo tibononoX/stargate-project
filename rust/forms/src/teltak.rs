@@ -16,6 +16,7 @@ pub mod lit;
 pub mod low;
 pub mod marks;
 pub mod moves;
+pub mod nooks;
 pub mod paint;
 pub mod panel;
 mod pod;
@@ -212,6 +213,13 @@ impl Making<'_> {
         }
         for plate in shape::sides() {
             fit.glazed(plate, 0.05 * shape::SCALE, placed([9.0, 5.0, 6.0]), [frame, (paint::SIGNS, mat::SIGNS)]);
+        }
+        // (Its windshield, let in to its frame: that one's lip round it.)
+        let [rim, sunk] = [0.0, shape::LET_IN].map(|deep| shape::pane_in(deep).map(placed));
+        let middle = mul(sunk.iter().fold([0.0; 3], |s, p| add(s, *p)), 0.25);
+        for k in 0..4 {
+            let j = (k + 1) % 4;
+            fit.piece(&[rim[k], rim[j], sunk[j], sunk[k]], middle, (dark, mat::STONE));
         }
         let over = shape::shield();
         let face = self.flat(&over, [1.0, 0.9], [0.2, 0.7, 1.0]);

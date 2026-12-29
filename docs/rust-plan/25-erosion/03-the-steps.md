@@ -74,7 +74,7 @@ Its figures, on the seventeen worlds (the middle one; world 3000 beside), before
 
 The Earth's quiet land 300 to 500 km from the sea stands at 290 m, on a finer grid. **What it does not do**: a great river's bed still lies some 107 m under the middle of its cell's land (69 before): it is the hills' height over it, half of `relief_of`, and one bed in four still lies as deep as it is let. A plain as flat as the Mississippi's own, a cell wide, is a valley floor's work, not this rule's.
 
-**Left of it, first thing when this goes on again** (merging's word, 2026-12-27): tests whose places the land moved, to be given new places, not looser limits: `world/tests/glaciers.rs` `a_crack_is_open_in_the_ice_alone`, `no_crack_is_shut_by_a_sheer_wall`; `desk/tests/sea.rs` `a_warm_river_is_no_ice_at_one_s_feet`, `one_walks_into_a_river_and_sees_its_bed`, `a_brook_s_water_runs_downstream` (`world/examples/waters.rs` finds such places), `the_open_sea_gives_back_its_star_and_its_sky`; `world/tests/pieces.rs` `a_land_comes_whole_at_each_place_far_apart`, by 46.8864 S 2.5948 E: slower, or never whole? And world 3000 opens slower: to be timed once its gate is back in its jungle.
+**Left of it**: nothing. The seven tests whose places the land moved have places of their own again (Debug - Tickets, 2026-12-28), and how long world 3000 takes to open is the loading's own work since (the session `optimization`).
 
 **What it costs**, timed alone, three times each, the same code without it and with it: a map 152 to 162 ms with the pool's threads and 160 to 179 with it, 427 to 443 and 429 to 442 on one; a square of land 2.6 to 2.8 ms and 2.7 to 2.8. Nothing is added to a frame: the seventh plane is read only as a square is made.
 
@@ -145,6 +145,33 @@ So the plains rise to their mountains as they are, by the Earth's own measure of
 
 ### ER4. Ice by height
 
+**Built on 2026-12-29** (`map/ice.rs`, `map/valleys.rs`, `tiles/twigs.rs`, `tiles/twigs/beside.rs`, `rules/tileRivers.wgsl` `rise`), with Rivers and lakes' word on each file of its. As below but for what follows:
+
+- **Where**: a piece of a river is a glacier's where its bed stands over the ice age's snow line less the reach of its tongues, 3 to 8 °C of warmth by its rain (`line_of`). On seventeen worlds none lies lower any more; before, 13 % (world 3000) to 84 % of the glaciers' valleys lay under their snow line.
+- **How wide**: half a trough is `120 × A^0.3` m, `A` the km² over the snow line that fed it, 150 m to 2 km (`trough_of`). By `75 × A^0.4`, tried first, all were at the widest.
+- **Side valleys hang**: a stream that ends in a trough wider than its own ends a quarter of the difference of their half widths over that one's bed (`hangs_by`), some 100 to 400 m, half way up to its own land at the most; then it falls down the wall by two turns of the U (`way_down`), in a gully as steep as fresh rock (`ROCK`). Without it the U was there and could not be seen: every side stream was laid straight down to the main river's bed, a notch through the wall.
+- **What it took for no water to stand in the air**, each found by naming the streams that did: a fall goes to the first river its way meets (`falls_to`: it went over a nearer one, 350 m up); no point of its way down stands over the straight line from its brink (it climbed 190 m by a nearer valley's wall); a stream that hangs is no more there past its brink for those that would run into it (`as_they_fall`); all that runs into it is free of the trough's wall (`lay` `over`, Rivers and lakes' point).
+
+| World 3000's streams, 268 cells | Before | After, with the small lakes and the mended rain |
+|---|---|---|
+| Go over another | 57, by 119 m at the most | 51, by 68 m |
+| Climb by over 1 m | 4 | 3 |
+| Stand over 30 m above another's valley, of 76,000 pieces | 22 | 17 |
+
+On the land without those two, 46 stood so: most of the 24 more by valleys whose sides are all but level for kilometres, some ten truly, by deep troughs.
+
+| The land as drawn, up to 30 valleys a world, the middle one | 150 m up its walls | 600 m up |
+|---|---|---|
+| World 7, glaciers' and rivers' own | 890 m out and 940 | 2,170 m out and 2,460 |
+| World 8 | 1,200 and 880 | 3,020 and 2,080 |
+| World 9 (no river's own so deep) | 920 | 1,600 |
+
+- **Seen**, before and after from the same eyes, on worlds 3000, 7, 8 and 9: a stream leaves its high valley and comes down 400 m of dark wall to a green floor (world 7, 43.466 N 71.288 E), a small glacier comes down steeply onto a great one (world 3000, 4.158 N 47.452 E). **Odd, left as it is**: where a small glacier ends at its brink its front stands as a block of ice over the land beside it (world 3000, 51.131 S 21.126 E): the ice's own thickness does it, as it did.
+- **What it costs**, timed alone, three times, the small lakes, the mended rain and ER4 together: a map 178 to 196 ms with the pool's threads (160 to 179 before the three) and 459 to 485 on one (429 to 442), under the 500 of the bar; a square of land's rule 3.4 to 5.5 ms by its level, its lists 0.5 to 1.7. How much of it each took is not known. Nothing is added to a frame: `rise` is read only as a square is made.
+- **Tests**: all of `world` and `desk:sea`, `desk:opening` pass, but `world:bamboo` (5 worlds of 60 with bamboo in their cloud forests, more than 5 asked): it failed on the shared game before ER4 was in it, and is World - Weather's, for the mended rain.
+- **To find them**: `rivers <threads> <world> falls <valleys>`, the widest falls into its deepest troughs; `… troughs <valleys>`, how much of a U each is.
+- **For Game - Rust conversion**: how wide a trough is, a cell (`Valleys::trough`) and a piece of river (`Chord::trough`); the near troughs under today's glaciers (`rules/glaciers.wgsl` `glacierTrough`) have still to meet it.
+
 - **The rule**: a piece of a river or a stream is a glacier's where the ice lay in its cell and its bed stands over the ice age's snow line less the tongue's reach below it (the tile has both: `madeAt`'s `cap`); its floor's half width by the land it drains over that line, 150 m to 2 km in place of 700 for all [M: no figure found]; across, a parabola (b = 2) in place of a flat floor and straight walls; where a small one meets a great one it hangs (`hung_over` does it).
 - **Touches**: `tiles/chords.rs`, `tiles/twigs.rs` (who is a glacier's), `rules/tileRivers.wgsl` `rise` (a third shape), `map/valleys.rs` `floor_of`. A trough is a square's form, so Better land's; these files are Rivers and lakes', where beds and banks are made.
 - **Waits on Rivers and lakes**: its falls merged (RW5), and its word on `rise` and `floor_of` before they are touched; a river's bed and banks inside the trough stay theirs.
@@ -155,6 +182,8 @@ So the plains rise to their mountains as they are, by the Earth's own measure of
 ### ER5. Shown
 
 As [18](../18-where-mountains-stand/04-shown.md)'s step 7: the same eyes before and after on four unlike worlds, ER0's tables beside the Earth's, the map's and a tile's time.
+
+**What it needs**: the tables, `cargo run --profile live -p world --example graded` (`world/examples/graded.rs`) and `rivers` (`world/examples/rivers/troughs.rs`); a "before" is a build of `rust-conversion` from before ER1, and the lands' rivers have moved since: eyes over ranges and coasts, which stand still, not over a river. The times are in ER1 and ER4. ER3's and ER4's own before and after are looked at already.
 
 ## The owner's choices
 

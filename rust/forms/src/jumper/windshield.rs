@@ -3,11 +3,12 @@
 //! port side +) and up it (m). Sums in today's order.
 pub mod glyphs;
 
-use super::P2;
 use super::laid::{Worn, every};
-use super::mesh::{Mesh, colour, mat, mul, with_hole};
+use super::mesh::{Corner, How, Mesh, colour, cross, dot, mat, mul, sub, unit, with_hole};
 use super::relief::Surface;
+use super::{P2, V3};
 use crate::jumper::trig::{cos, sin};
+use base::sums::length;
 use glyphs::{GLYPHS, SCREWS, STEM};
 use std::f64::consts::PI;
 
@@ -51,8 +52,10 @@ pub const GLYPH_UP: f64 = 0.006;
 /// Four rings among the glyphs, six-sided, each with a blob in it: where, how big, how far turned (degrees).
 const RINGS: [(P2, f64, f64); 4] = [([-1.162, 2.352], 0.054, 90.0), ([1.169, 2.692], 0.052, 90.0), ([-0.745, 3.552], 0.05, 35.0), ([0.735, 3.502], 0.05, -40.0)];
 const RING_WIDE: f64 = 0.013;
-/// How far behind the plate its pane is; how far back its opening goes in the plate, inside of which it is the cabin's.
+/// Its pane, 6 cm thick (the owner, 2026-12-29: "the jumper's windshield lacks thickness"): how far behind the plate its inner face is, that the HUD is drawn on; its outer one, two centimetres
+/// under its frame's face, as the show's; how far back its opening goes in the plate, past the seal, inside of which it is the cabin's.
 pub const PANE: f64 = 0.05;
+const OUTER: f64 = -0.01;
 pub const BEHIND: f64 = PANE + 0.012;
 
 /// A six-sided ring's outline, about a place, so big, so far turned (degrees), squashed across so much.
@@ -81,6 +84,20 @@ pub fn glyph_outlines() -> Vec<Glyph> {
     }
     all
 }
+/// The edge of a thick pane as one sees it in the glass itself, from the corners of its inner face to those of its outer one, facing `middle`; it tells how far in from the outer face each place of
+/// it is, and how thick the pane is, m: what is further in is the seal it is set in.
+pub fn edge(mesh: &Mesh, [inner, outer]: [&[V3]; 2], thick: f64, middle: V3) {
+    const GREEN: V3 = [0.16, 0.21, 0.19];
+    for (k, &a) in inner.iter().enumerate() {
+        let j = (k + 1) % inner.len();
+        let c = [a, inner[j], outer[j], outer[k]];
+        let across = unit(cross(sub(c[1], a), sub(c[3], a)));
+        let n = if dot(across, sub(middle, a)) < 0.0 { mul(across, -1.0) } else { across };
+        let deep = length(sub(c[3], a));
+        let corners: Vec<Corner> = c.iter().zip([deep, deep, 0.0, 0.0]).map(|(p, d)| Corner { p: *p, n, l: Some([d, thick]), lit: None }).collect();
+        mesh.poly(&corners, GREEN, mat::PANE_EDGE, How::facing(n));
+    }
+}
 /// The windshield on the face, set back `sunk` from the nose's plane; its frame's face says where each place of it is on the face (for its glyphs).
 pub fn windshield(solid: &Mesh, pane: &Mesh, surf: &Surface, sunk: f64) {
     let plate = colour(mat::BEZEL);
@@ -89,12 +106,18 @@ pub fn windshield(solid: &Mesh, pane: &Mesh, surf: &Surface, sunk: f64) {
     solid.laid(surf, &with_hole(&frame, &glass), top, plate, mat::BEZEL, false, Some(&|x, v| [x, v]));
     solid.worn(surf, &frame, top, plate, Worn::default());
     solid.worn(surf, &glass, top, plate, Worn { hole: true, ..Worn::default() });
-    // (Lit round where they bend round: the opening's is seen from the seats.)
+    // (Lit round where they bend round: the opening's is seen from the seats. From far off its pane's edge is the plate's as well.)
+    let near = solid.level < 2;
+    let [out, deep] = [-sunk - OUTER, -sunk - BEHIND];
     solid.rounded(25.0, || {
         solid.wall(surf, &frame, [-sunk, top], mul(plate, 0.86), mat::BEZEL, false, &every);
-        solid.wall(surf, &glass, [-sunk - BEHIND, top], mul(plate, 0.7), mat::BEZEL, true, &every);
+        solid.wall(surf, &glass, [if near { out } else { deep }, top], mul(plate, 0.7), mat::BEZEL, true, &every);
+        if near {
+            let [inner, outer] = [deep, out].map(|h| glass.iter().map(|p| surf.at(p[0], p[1], h)).collect::<Vec<V3>>());
+            edge(solid, [&inner, &outer], PANE - OUTER, surf.at(0.0, 2.73, deep));
+        }
     });
-    pane.laid(surf, &glass, -sunk - PANE, colour(mat::GLASS), mat::GLASS, false, None);
+    pane.laid(surf, &glass, out, colour(mat::GLASS), mat::GLASS, false, None);
     for &[x, v] in SCREWS {
         let round: Vec<P2> = (0..8).map(|k| [x + 0.007 * cos((f64::from(k) * PI) / 4.0), v + 0.007 * sin((f64::from(k) * PI) / 4.0)]).collect();
         solid.laid(surf, &round, top + 0.002, colour(mat::GAP), mat::GAP, false, None);
