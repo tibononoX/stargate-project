@@ -144,7 +144,8 @@ impl Fine {
             i = (i + 2..PLACES).take_while(|j| fits(i, *j)).last().unwrap_or(i + 1);
             kept.push(i);
         }
-        kept.into_iter().map(|k| Step { along: k as f64 / (PLACES - 1) as f64, bed: all[k], trough: f64::from(self.trough[k]) }).collect()
+        // (In as many figures as the beds it runs between are kept in, `Beds::leaves`: the one ends where the next begins, to the bit.)
+        kept.into_iter().map(|k| Step { along: k as f64 / (PLACES - 1) as f64, bed: f64::from(all[k] as f32), trough: f64::from(self.trough[k]) }).collect()
     }
 }
 /// Those of a cell: four of each river that comes in, or one from its source.
