@@ -28,9 +28,10 @@ fn what_a_person_costs() {
     on_3000(from, SIZE, |card, pool, f, scene| {
         f.settled(card, pool, scene).expect("settled");
         // (Through his eyes, then the view key: near, middle.)
-        for view in ["his eyes", "near", "middle"] {
+        for view in ["his eyes", "his eyes, looking down", "near", "middle"] {
+            f.at.pitch = if view.ends_with("down") { 80.0_f64.to_radians() } else { 0.0 };
             for k in 0..90 {
-                beats(f, if k == 1 && view != "his eyes" { VIEW } else { 0 }, [0.0; 2]);
+                beats(f, if k == 1 && !view.starts_with("his eyes") { VIEW } else { 0 }, [0.0; 2]);
                 f.frame(card, pool, scene, BEAT).expect("a frame");
             }
             // The passes of a frame drawn over and over, he told again to be there or not: his shadow is not in them.
@@ -39,7 +40,7 @@ fn what_a_person_costs() {
                 scene.person.more = people.saturating_sub(1);
                 f.frame(card, pool, scene, BEAT).expect("a frame");
                 if people == 0 {
-                    scene.person_told(&card.queue, None, false);
+                    scene.person_told(&card.queue, None, draw::person::Shows::Not);
                 }
                 let t = bench::timed(card, scene, 400).expect("timed");
                 let all: Vec<(&str, f64)> = t.passes.iter().map(|(n, v)| (*n, middle(v))).collect();
@@ -106,7 +107,7 @@ fn on_the_processor(who: Figure) {
             let took: Vec<f64> = (0..900)
                 .map(|beat| {
                     let turn = f64::from(beat) * 0.004;
-                    let asked = Input { x: much * turn.sin(), z: much * turn.cos(), pace, jump: false, crouch: false };
+                    let asked = Input { x: much * turn.sin(), z: much * turn.cos(), pace, jump: false, crouch: false, faces: None };
                     let from = Instant::now();
                     for (p, m) in &mut people[..n] {
                         *m = moved(&p.drive(m), &asked, &ground, BEAT, 1.0);

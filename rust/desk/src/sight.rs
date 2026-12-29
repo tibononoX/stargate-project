@@ -159,7 +159,7 @@ mod tests {
     const ASKS: &[(&[&str], &str, &str)] = &[
         (&["gate_early", "gate", "gateLines", "dhd_early", "dhd", "sheetdeep", "sheet", "lay"], include_str!("stands.rs"), "let in_view = self.sight.shows(BALL.0, BALL.1);"),
         (&["imprint"], include_str!("crossing.rs"), "in_view: self.sight.shows(BALL.0, BALL.1),"),
-        (&["person"], include_str!("flown.rs"), "self.sight.shows([f[0], f[1] + 0.9, f[2]], 1.3)"),
+        (&["person"], include_str!("walking/eyes.rs"), "sight.shows([f[0], f[1] + 0.9, f[2]], 1.3)"),
         (&["ship_early", "ship", "shipGlass", "shipGlow"], include_str!("jumpered.rs"), "self.sight.shows(parked.at, craft.spec().reach).then_some(&eye)"),
         (&["stones", "sown_early", "sown", "under"], include_str!("lying.rs"), "if off > far * far || !sight.shows(middle, now.radius * size) "),
         (&["sownFar", "stoneFar"], include_str!("specked.rs"), "h.near && sight.shows_under(h.now(h.middle), h.radius, h.top)"),
@@ -197,7 +197,7 @@ mod tests {
         let flown = include_str!("flown.rs");
         let at = |s: &str| flown.find(s).unwrap_or_else(|| panic!("flown.rs: {s}"));
         assert!(at("self.forest.occlude(&mut self.sight, &self.over.under.chart, r);") < at("self.sight.rise();"));
-        for later in ["self.gate_beat(", "self.ships_beat(", "p.beat(card, scene, eye, (here, aboard), seen_him)", "self.forest.beat("] {
+        for later in ["self.gate_beat(", "self.ships_beat(", "p.beat(card, scene, eye, (here, aboard), shows)", "self.forest.beat("] {
             assert!(at("self.sight.rise();") < at(later), "{later} before the sight is risen");
         }
         assert!(include_str!("forest.rs").contains("self.afield.occlude(sight, chart, radius);"));
