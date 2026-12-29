@@ -287,6 +287,16 @@ fn dragged_out() {
     assert!(out.which == Which::Worlds && (2200.0..2500.0).contains(&x) && (280.0..350.0).contains(&y), "under the pointer: {out:?}");
     drag(&mut layout, Which::View, egui::pos2(1600.0, 200.0));
     assert!(layout.dock.has(Which::View) && layout.out.len() == 1, "the View never");
+    // (Back, then past its left edge.)
+    layout.put_back(Which::Worlds);
+    drag(&mut layout, Which::Worlds, egui::pos2(-400.0, 300.0));
+    assert!(!layout.dock.has(Which::Worlds) && layout.out.len() == 1, "past its left edge as past its right one");
+    // (Back, then on the left of all: as wide there as a tab one can use.)
+    layout.put_back(Which::Worlds);
+    drag(&mut layout, Which::Worlds, egui::pos2(6.0, 400.0));
+    pass(&ctx, &mut layout, &mut vs, (&pool, &root), None);
+    let r = layout.dock.rect_of(Which::Worlds).unwrap();
+    assert!(r.left() < 100.0 && r.width() > 200.0, "on the left, half of what the View had: {r:?}");
 }
 
 /// A window out brought back by its handle: pressed, its tab is back in the dock; dragged over the editor's window, it shows where it would land and lands

@@ -294,7 +294,27 @@ impl Dock {
         }
         let mut b = Laid { pane, titles, past: past.is_some(), done };
         self.tree.ui(&mut b, ui);
-        b.done
+        let done = b.done;
+        self.evened();
+        done
+    }
+    /// A tab the library just put in a row or a column has a share of 1 there, the others theirs in points (`fit`): it is given half of the larger of its
+    /// neighbours', as one put there by us (`halved`).
+    fn evened(&mut self) {
+        for tile in self.tree.tiles.tiles_mut() {
+            let Tile::Container(Container::Linear(l)) = tile else { continue };
+            if l.children.iter().map(|c| l.shares[*c]).sum::<f32>() <= 100.0 {
+                continue;
+            }
+            for (k, c) in l.children.clone().into_iter().enumerate().filter(|(_, c)| l.shares[*c] <= 1.0).collect::<Vec<_>>() {
+                let beside = [k.checked_sub(1), Some(k + 1)].into_iter().flatten().filter_map(|n| l.children.get(n).copied());
+                if let Some(n) = beside.max_by(|a, b| l.shares[*a].total_cmp(&l.shares[*b])) {
+                    let half = 0.5 * l.shares[n];
+                    l.shares.set_share(n, half);
+                    l.shares.set_share(c, half);
+                }
+            }
+        }
     }
 }
 

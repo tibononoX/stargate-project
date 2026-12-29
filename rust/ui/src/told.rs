@@ -388,6 +388,7 @@ mod tests {
         }
         fn pass(&mut self, events: Vec<Event>) {
             let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(700.0, 400.0))), events, focused: true, viewport_id: self.window, ..Default::default() };
+            let raw = RawInput { viewports: [(self.window, Default::default())].into_iter().collect(), ..raw };
             let ctx = self.ctx.clone();
             let full = ctx.run_ui(raw, |ui| {
                 ui.checkbox(&mut self.ticked, "Its grass");
