@@ -123,7 +123,7 @@ fn canyonWalls_(q: vec3f, d: vec3f, high: f32, over: f32, px: f32) -> f32 {
   let some: f32 = floor(15.0 * max(stone, heaped) + 0.5);
   let over_: f32 = wall * tall - heap;
   let less: f32 = max(15.0 * (FELL_TOLD_ - WALL_TOLD_) * clamp(over_ / 40.0, 0.0, 1.0), clamp(2.0 * over_, 0.0, 1.0));
-  canyonTold_ = vec2f(some, max(ceil(FELL_TOLD_ * some - 0.01) - less * some / 15.0, 0.0)) / 15.0;
+  canyonTold_ = vec2f(some, max(-floor(0.01 - FELL_TOLD_ * some) - less * some / 15.0, 0.0)) / 15.0;
   let to: f32 = CANYON_SLOPE_.y * below * mix(0.55, 1.0, below) + max(wall, heap / tall) + (1.0 - lip) * above;
   return max(much * tall * (to - u), -0.6 * over);
 }
