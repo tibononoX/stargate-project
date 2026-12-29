@@ -48,7 +48,7 @@ fn main_() {
   // (Under a ship, or where one lay: tuft.wgsl says which may be. One that lies all under its hull is seen by nobody.)
   var press: Pressed_ = Pressed_(tall, 9.0, vec2f(0.0), 9.0, vec2f(0.0));
   if (a_lie.w > 127.5) {
-    press = pressed_(vec3f(p.x, y, p.y), tall, true);
+    press = pressedHere_(vec3f(p.x, y, p.y), tall, true);
     if (press.high <= 0.0 && press.under < -tall) {
       gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
       return;

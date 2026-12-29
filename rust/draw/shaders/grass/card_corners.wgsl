@@ -22,7 +22,7 @@ fn main_() {
   v_fade = comes(flat_, crd.u_ring.x, crd.u_ring.y, own) * (1.0 - comes(flat_, crd.u_ring.z, crd.u_ring.w, own)) * (1.0 - smoothstep(0.75 * fr.u_grassReach, fr.u_grassReach, off));
   // (As low as a ship over it leaves it, or one that lay there: pressed.wgsl.)
   let grows: f32 = a_form.x * 1.35;
-  let tall: f32 = pressed_(a_tuftRoot.xyz, grows, true).high;
+  let tall: f32 = pressedHere_(a_tuftRoot.xyz, grows, true).high;
   let share: f32 = tall / max(grows, 1e-3);
   // (A tenth wider than its share: so turned, that much less of it is seen on the mean.)
   let across: f32 = a_corner.x * 0.55 * a_tuftRoot.w * min(1.0, a_tone.w * 2.0);

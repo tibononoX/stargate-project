@@ -12,7 +12,7 @@ What grows gives way to a ship that lies or hovers low on it, by the shape of th
 - `draw/shaders/pressing.wgsl`, `draw/shaders/pressed.wgsl`: whether anything presses there; how high what grows may stand, and which way it lies
 - `desk/src/pressing.rs`: each frame, the ships and the prints near the eye
 
-**Door**: `sim::craft::sole::{Sole, sole}`, `Spec::{marks, outline}`; `draw::pressed::{Press, PRESSES}`, `Scene::{sole_given, pressed}`; `pressed_`, `laidLow_`, `nearPress_` in the shaders.
+**Door**: `sim::craft::sole::{Sole, sole}`, `Spec::{marks, outline}`; `draw::pressed::{Press, PRESSES}`, `Scene::{sole_given, pressed}`; `pressedHere_`, `laidLow_`, `nearPress_` in the shaders.
 
 Door sum: `00000000`
 

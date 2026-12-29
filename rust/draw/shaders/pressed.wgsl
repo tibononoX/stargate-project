@@ -23,7 +23,7 @@ fn soleAt_(on: vec2i, layer: i32) -> Sole_ {
   return Sole_(select(0.01 * s.x - 0.2, 6.0, s.x > 254.5), 0.012 * (s.y - 128.0), (s.zw - 128.0) / 127.0);
 }
 // What grows at `at` on its ground, `tall` m. `lasts`: whether a print keeps it down too.
-fn pressed_(at: vec3f, tall: f32, lasts: bool) -> Pressed_ {
+fn pressedHere_(at: vec3f, tall: f32, lasts: bool) -> Pressed_ {
   var all_: Pressed_ = Pressed_(tall, 9.0, vec2f(0.0), 9.0, vec2f(0.0));
   if (presses_.many.x < 0.5 || distance(at.xz, presses_.round.xy) > presses_.round.z) { return all_; }
   for (var k: i32 = 0; k < i32(presses_.many.x); k++) {
@@ -59,7 +59,7 @@ fn pressed_(at: vec3f, tall: f32, lasts: bool) -> Pressed_ {
 fn laidLow_(at: vec3f, foot: vec3f, tall: f32, lasts: bool) -> vec4f {
   let up: f32 = at.y - foot.y;
   if (up <= 0.0) { return vec4f(0.0, 0.0, 0.0, 1.0); }
-  let p: Pressed_ = pressed_(vec3f(at.x, foot.y, at.z), up, lasts);
+  let p: Pressed_ = pressedHere_(vec3f(at.x, foot.y, at.z), up, lasts);
   if (p.high >= up) { return vec4f(0.0, 0.0, 0.0, 1.0); }
   // (Its top over its foot still, or all of it were one sheet.)
   let high: f32 = p.high * mix(0.5, 1.0, clamp(up / max(tall, up), 0.0, 1.0));

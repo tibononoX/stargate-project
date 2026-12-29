@@ -14,7 +14,7 @@ fn corners(s: Speck) -> Specked {
   // (Laid flat by a ship, or where one lay: its picture stands, so there is none.)
   let far_: i32 = sownOf(i32(a_own.x + 0.5));
   let high_: f32 = (sownKinds.balls[far_].y + sownKinds.balls[far_].w) * a_place.w;
-  if (pressed_(a_place.xyz, high_, !sownLeft(far_)).high < 0.5 * high_) {
+  if (pressedHere_(a_place.xyz, high_, !sownLeft(far_)).high < 0.5 * high_) {
     gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
   }
   // (Its square's corners in the order today's specks have them, `SPECK_SQUARE_`.)
