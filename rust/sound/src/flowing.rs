@@ -39,11 +39,11 @@ pub struct Nature {
 }
 pub const fn nature(v: Voice) -> Nature {
     match v {
-        Voice::Brook => Nature { runs: 7.0, alone: 60.0, size: [1.0, 4.5], rings: 1.0, splashes: 20.0, splash: 0.5, rush: 0.4, stones: 0.0, k: 0.91 },
+        Voice::Brook => Nature { runs: 16.0, alone: 900.0, size: [1.0, 4.5], rings: 1.0, splashes: 20.0, splash: 0.5, rush: 0.7, stones: 0.0, k: 0.8 },
         Voice::Lap => Nature { runs: 2.0, alone: 3.0, size: [1.4, 6.0], rings: 1.0, splashes: 0.4, splash: 0.7, rush: 1.0, stones: 0.0, k: 2.6 },
-        Voice::Sand => Nature { runs: 0.0, alone: 1500.0, size: [0.3, 1.2], rings: 1.0, splashes: 60.0, splash: 1.0, rush: 1.0, stones: 0.0, k: 1.27 },
-        Voice::Shingle => Nature { runs: 0.0, alone: 800.0, size: [0.4, 1.6], rings: 1.0, splashes: 70.0, splash: 1.0, rush: 0.5, stones: 900.0, k: 1.13 },
-        Voice::Rocks => Nature { runs: 1.2, alone: 600.0, size: [4.0, 13.0], rings: 1.0, splashes: 520.0, splash: 1.7, rush: 0.2, stones: 0.0, k: 1.14 },
+        Voice::Sand => Nature { runs: 0.0, alone: 2000.0, size: [0.3, 1.2], rings: 1.0, splashes: 60.0, splash: 0.5, rush: 1.4, stones: 0.0, k: 1.3 },
+        Voice::Shingle => Nature { runs: 0.0, alone: 500.0, size: [0.4, 1.6], rings: 1.0, splashes: 70.0, splash: 0.5, rush: 0.8, stones: 700.0, k: 0.97 },
+        Voice::Rocks => Nature { runs: 1.2, alone: 600.0, size: [4.0, 13.0], rings: 1.0, splashes: 520.0, splash: 0.8, rush: 1.2, stones: 0.0, k: 1.72 },
     }
 }
 
@@ -54,7 +54,7 @@ pub fn bubble(radius: f32) -> (f32, f32) {
 }
 
 /// So many ring at once at a point: past them the new ones are not heard.
-const RINGING: usize = 20;
+const RINGING: usize = 28;
 /// One that rings: its turning pair, its pitch, how fast it dies, how much its pitch climbs meanwhile (Hz a second), from which sample of the block it is there.
 #[derive(Clone, Copy, Debug, Default)]
 struct Ringing {
@@ -93,6 +93,8 @@ impl Rings {
         }
     }
 }
+/// So many hollows let go at once.
+const RUNS: usize = 8;
 /// A run of bubbles from one hollow: how many are left, samples to the next, between two of them, their size (m), how loud.
 #[derive(Clone, Copy, Debug, Default)]
 struct Run {
@@ -125,7 +127,7 @@ pub struct Flowing {
     whitens: f32,
     noise: Noise,
     rings: Rings,
-    runs: [Run; 4],
+    runs: [Run; RUNS],
     /// To the next run, the next lone bubble, the next splash, the next wave on a bank, each in the mean time between two of them now.
     waits: [f32; 4],
     /// The splashes in the air, dying.
@@ -135,7 +137,7 @@ pub struct Flowing {
     wave: u32,
     t: f32,
     swell: u32,
-    bands: [Biquad; 3],
+    bands: [Biquad; 4],
     tumbles: Tumbling,
     drops: OnePole,
 }
@@ -164,6 +166,8 @@ fn next(n: &mut Noise) -> f32 {
 }
 /// s: a river's sound follows how it runs in about so long.
 const WHITENS: f32 = 0.6;
+/// How loud the pebbles that roll are together, for each that is told apart a second.
+const CLATTER: f32 = 0.0037;
 /// s before it breaks a wave is first heard.
 const HEAVES: f32 = 1.1;
 /// How a wave goes on a beach, s after it breaks: what lies low in it, its foam's hiss, its foam's pops, what it draws back.
@@ -201,14 +205,14 @@ impl Flowing {
             whitens: BROOK,
             noise,
             rings: Rings::default(),
-            runs: [Run::default(); 4],
+            runs: [Run::default(); RUNS],
             waits,
             spatter: 0.0,
             sloshes: [Slosh { since: 1e3, ..Slosh::default() }; 2],
             wave: 0,
             t: 0.0,
             swell: 0,
-            bands: [Biquad::default(); 3],
+            bands: [Biquad::default(); 4],
             tumbles,
             drops: OnePole::new(if voice == Voice::Brook { 45.0 } else { 160.0 }, rate),
         }
@@ -294,21 +298,24 @@ impl Flowing {
             let left = 3 + (8.0 * f.noise.share()) as u32;
             // (Bigger bubbles come slower.)
             let gap = scaled(&mut f.noise, [0.008, 0.03]) * grown.min(1.8) * rate;
-            let gain = g.held * between(&mut f.noise, 0.2, 0.75);
+            let gain = 0.5 * g.held * between(&mut f.noise, 0.2, 0.75);
             f.run(Run { left, wait: at as f32, gap, radius, gain });
         });
-        self.chances(1, n.alone * (0.3 * g.babble + 0.7 * babbles), out.len(), rate, |f, at| {
-            let radius = scaled(&mut f.noise, [0.0005, 0.0018]);
-            let gain = g.held * (0.05 + 0.25 * f.noise.share().powi(2));
+        // (Hundreds a second, most hardly heard: sixty as loud as one another were a patter over a hush. In the foam, greater ones and louder.)
+        self.chances(1, n.alone * (0.3 * g.babble + 0.7 * babbles + 1.1 * g.foam), out.len(), rate, |f, at| {
+            let radius = scaled(&mut f.noise, [0.0005, 0.0018 + 0.0014 * g.foam]);
+            let gain = 0.06 * g.held * (1.0 + 2.4 * g.foam) * f.noise.share().max(0.01).powf(-0.45 - 0.15 * g.foam);
             f.rings.ring(at, gain, bubble(radius), 0.1);
         });
         let splashes = n.splashes * (0.4 + 1.6 * c) * g.splashes;
         self.bands[0].set(Kind::Band, (1500.0 - 1050.0 * c) * g.low, 0.5, rate);
         self.bands[1].set(Kind::High, 700.0 - 300.0 * c, 0.7, rate);
-        self.bands[2].set(Kind::Low, 5500.0 - 3000.0 * c, 0.7, rate);
+        self.bands[2].set(Kind::Low, 12_000.0 - 5000.0 * c, 0.7, rate);
+        // (A drop into foam is heard as a drop: no softer at its start than half a millisecond.)
+        self.drops.k = crate::dsp::corner(45.0 + 355.0 * g.foam, rate);
         let dies = (-1.0 / ((0.008 + 0.03 * c) * g.lasts * rate)).exp();
         let mut hits = [0.0f32; crate::BLOCK];
-        self.chances(2, splashes, out.len(), rate, |f, at| hits[at.min(crate::BLOCK - 1)] += between(&mut f.noise, 0.2, 0.7));
+        self.chances(2, splashes, out.len(), rate, |f, at| hits[at.min(crate::BLOCK - 1)] += 0.3 * f.noise.share().max(0.01).powf(-0.5 * g.foam));
         let rush = n.rush * (0.6 + 1.6 * c) * g.rush;
         // (Over each stone it runs its own way, never evenly: a rush of one strength is a tap left on.)
         let tumbles = self.tumbles.on(out.len() as f32 / rate, [0.26, 0.3, 0.34], &mut self.noise);
@@ -397,14 +404,14 @@ impl Flowing {
         self.chances(1, n.alone * popping, out.len(), rate, |f, at| {
             let radius = if f.voice == Voice::Rocks { scaled(&mut f.noise, [0.0004, 0.002]) } else { 0.001 * scaled(&mut f.noise, n.size) };
             // (Most hardly heard, one in some fifty by itself: it fizzes, it does not hiss.)
-            let gain = 0.034 * f.noise.share().max(0.02).powf(-0.5) * (0.4 + 0.6 * popping);
+            let gain = if f.voice == Voice::Sand { 0.018 } else { 0.034 } * f.noise.share().max(0.02).powf(-0.5) * (0.4 + 0.6 * popping);
             f.rings.ring(at, gain, bubble(radius), 0.0);
         });
         let rattles = 0.5 * (now[3] + then[3]);
         if n.stones > 0.0 {
             self.chances(0, n.stones * (rattles + 0.25 * popping), out.len(), rate, |f, at| {
-                let hz = scaled(&mut f.noise, [1100.0, 5200.0]);
-                let gain = (0.25 + 1.3 * f.noise.share().powi(3)) * (0.3 + 0.7 * rattles.max(popping));
+                let hz = scaled(&mut f.noise, [600.0, 3600.0]);
+                let gain = 0.22 * (0.25 + 1.3 * f.noise.share().powi(3)) * (0.3 + 0.7 * rattles.max(popping));
                 f.rings.ring(at, gain, (hz, 0.35 * hz), 0.0);
             });
         } else if n.runs > 0.0 {
@@ -422,8 +429,18 @@ impl Flowing {
         let mut hits = [0.0f32; crate::BLOCK];
         self.chances(2, n.splashes * (now[1] + 0.8 * popping), out.len(), rate, |f, at| hits[at.min(crate::BLOCK - 1)] += 0.1 + 0.5 * f.noise.share().powi(2));
         self.bands[0].set(Kind::Low, if self.voice == Voice::Rocks { 420.0 } else { 650.0 }, 0.7, rate);
-        self.bands[1].set(Kind::Band, 2300.0, 0.42, rate);
-        self.bands[2].set(Kind::High, 1800.0, 0.7, rate);
+        // (A real beach's foam is loudest near 1 kHz: a hiss at 2.3 left a hole under it.)
+        let foams = match self.voice {
+            Voice::Shingle => 1000.0,
+            Voice::Sand => 1200.0,
+            _ => 1400.0,
+        };
+        self.bands[1].set(Kind::Band, foams, 0.42, rate);
+        // (Thousands of pebbles roll at once: too many to ring one by one, they are a clatter, over which the nearest are told apart.)
+        self.bands[3].set(Kind::Band, 1000.0, 0.5, rate);
+        let clatter = CLATTER * n.stones;
+        // (Spray too has less and less at the top: a hiss up to where nothing more is heard is a tyre's.)
+        self.bands[2].set(Kind::Band, 2800.0, 0.4, rate);
         let dies = (-1.0 / (0.006 * rate)).exp();
         let long = out.len() as f32;
         // (The water tumbles as it falls, its roar, its foam and its spray each by itself: never an even hiss.)
@@ -437,7 +454,8 @@ impl Flowing {
             let foam = self.bands[1].run(w) * at(1) * n.rush * 1.5;
             // (Each drop soft at its start, in a millisecond: water, no tick.)
             let spray = self.bands[2].run(w * self.drops.low(self.spatter)) * n.splash * 0.5;
-            *o += low * roars + foam * foams + spray * sprays;
+            let rolls = if clatter > 0.0 { self.bands[3].run(self.noise.white()) * clatter * (at(3) + 0.25 * at(2)) } else { 0.0 };
+            *o += low * roars + foam * foams + (spray + rolls) * sprays;
         }
         self.t += step;
         if self.t >= every {
