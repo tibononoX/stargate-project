@@ -8,8 +8,7 @@ pub const SIDE: usize = 128;
 pub const COARSE: usize = SIDE / 4;
 pub fn coarser(block: &[u8]) -> Vec<u8> {
     let mut all = crate::trip::with_smaller(block, SIDE);
-    all.drain(..4 * (SIDE * SIDE * SIDE + (SIDE / 2).pow(3)));
-    all
+    all.split_off(4 * (SIDE * SIDE * SIDE + (SIDE / 2).pow(3)))
 }
 
 /// A place's own numbers in a lattice so many cells round, three of them, 0 to 1.
