@@ -126,22 +126,7 @@ impl Personed {
         })
     }
     /// Where its collar opens at its throat, where it is reckoned: its head left out, one would look down into it.
-    impl Flown {
-    /// The person one plays, this frame: where he is, how he is shown and how dark it is there told to the scene.
-    pub(crate) fn person_beat(&mut self, (card, scene): (&Card, &mut Scene), s: f64) -> Result<(), String> {
-        let (sits, posed) = (self.boarding.as_ref().is_some_and(|b| b.sitting.is_some()), crate::posed::man_posed(self.posed, self.walking.person.as_mut(), s));
-        let (eye, here, aboard, behind) = (self.eye_there(), (self.walks || sits || posed) && !self.trip.going(), self.aboard_what().map(|s| s.craft), posed || (self.walking.behind() && !self.seated) || self.chased.is_some());
-        let shows = self.walking.shown_to(&self.sight, eye, (behind, !(self.seated || sits || posed || self.chased.is_some()), posed, self.out_of_sight()));
-        let dark = self.walking.feet().filter(|_| aboard.is_none()).and_then(|[x, y, z]| self.cave_lit([x, y + 1.0, z])).map_or([0.0; 2], |l| l.map(|v| 1.0 - v as f32));
-        if let Some(p) = &mut self.walking.person {
-            p.dark = dark;
-            p.beat(card, scene, eye, (here, aboard), shows)?;
-        }
-        Ok(())
-    }
-}
-
-#[cfg(test)]
+    #[cfg(test)]
     pub(crate) fn own_throat(&self) -> [f64; 3] {
         let p = &self.walker.as_ref().expect("it stands").pose;
         let b = forms::person::skeleton::bone::NECK;
@@ -362,6 +347,21 @@ impl Personed {
         };
         draw::person::put(&mut self.told, "u_there", &[lit]);
         scene.person_told(&card.queue, Some((&self.told, eye)), shows);
+        Ok(())
+    }
+}
+
+impl Flown {
+    /// The person one plays, this frame: where he is, how he is shown and how dark it is there told to the scene.
+    pub(crate) fn person_beat(&mut self, (card, scene): (&Card, &mut Scene), s: f64) -> Result<(), String> {
+        let (sits, posed) = (self.boarding.as_ref().is_some_and(|b| b.sitting.is_some()), crate::posed::man_posed(self.posed, self.walking.person.as_mut(), s));
+        let (eye, here, aboard, behind) = (self.eye_there(), (self.walks || sits || posed) && !self.trip.going(), self.aboard_what().map(|s| s.craft), posed || (self.walking.behind() && !self.seated) || self.chased.is_some());
+        let shows = self.walking.shown_to(&self.sight, eye, (behind, !(self.seated || sits || posed || self.chased.is_some()), posed, self.out_of_sight()));
+        let dark = self.walking.feet().filter(|_| aboard.is_none()).and_then(|[x, y, z]| self.cave_lit([x, y + 1.0, z])).map_or([0.0; 2], |l| l.map(|v| 1.0 - v as f32));
+        if let Some(p) = &mut self.walking.person {
+            p.dark = dark;
+            p.beat(card, scene, eye, (here, aboard), shows)?;
+        }
         Ok(())
     }
 }
