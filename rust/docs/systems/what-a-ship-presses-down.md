@@ -44,7 +44,7 @@ The owner, 2026-12-29: "make sure that grass and vegetation flattens when ships 
 
 ## Cost
 
-Not timed.
+Seen from the ground, both ships by their gate, on worlds 27 and 3000, 1584 x 861, an RTX 4060 Ti, timed alone (2026-12-29), the game held to 60 frames a second: 60.0, no frame over 17.4 ms. What it takes of a frame by itself: not timed.
 
 ## State
 

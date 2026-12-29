@@ -60,7 +60,7 @@ By the depth, not by the land's own meshes: one pass whatever is drawn there, ex
 
 ## Cost
 
-On the card, 2560 x 1440, an RTX 4060 Ti, timed alone (2026-12-27; world 3000's gate, a night without a moon, on and off twice): the ridges over a dark wood from 90 m 0.047 ms a frame, the landing's outline alone from 15 m 0.035. The sweep not timed.
+On the card, 2560 x 1440, an RTX 4060 Ti, timed alone (2026-12-27; world 3000's gate, a night without a moon, on and off twice): the ridges over a dark wood from 90 m 0.047 ms a frame, the landing's outline alone from 15 m 0.035. Night vision's faint land from the jumper's seat, on worlds 27 and 3000, 1584 x 861, an RTX 4060 Ti, timed alone (2026-12-29), the game held to 60 frames a second: 60.0, no frame over 17.4 ms; by itself not timed. The sweep not timed.
 
 ## State
 
