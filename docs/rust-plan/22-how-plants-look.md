@@ -17,7 +17,7 @@ timed for it. It builds on [the ground](20-the-ground.md) (its parts 8, 9 and 10
 | [09-the-right-plants.md](22-how-plants-look/09-the-right-plants.md) | Which plants stood where they could not live, twenty points, and what each has become |
 | [10-the-gate-s-wear.md](22-how-plants-look/10-the-gate-s-wear.md) | The gate and the DHD greened by the plant that climbs them, mossy, dusty, sandy, frosted, under snow, by their place |
 | [11-what-glows-by-night.md](22-how-plants-look/11-what-glows-by-night.md) | Plants that glow by night, of every family (PL10, 2026-12-26 and 27, done): on which worlds, which parts, how bright, their light on the ground; the steps |
-| [12-the-ships-wear.md](22-how-plants-look/12-the-ships-wear.md) | The jumper and the Tel'tak sandy, mossy, frosted, under snow, by where each stood; laid and gone in time, each ship its own (done 2026-12-29; marks that never quite go: not agreed yet) |
+| [12-the-ships-wear.md](22-how-plants-look/12-the-ships-wear.md) | The jumper and the Tel'tak sandy, mossy, frosted, under snow, by where each stood; laid and gone in time, each ship its own (done 2026-12-29); marks that never quite go (agreed 2026-12-29) |
 | [Render tricks, 22](../render-tricks/14-plants-lit-and-detailed.md) | What Crysis, Unreal, SpeedTree and others do for leaves at a low cost, with their formulas; cut-outs and thin things far off; what fails; what was looked for and not found |
 
 How each fact is marked, in every part: **[C]** read in the code that day; **[P]** seen in the pictures; **[R]** a page read, named in the part's sources; **[S]** a search's summary, the page not

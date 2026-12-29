@@ -172,7 +172,7 @@ fn main_() {
   let takes_: f32 = select(select(select(1.0, 0.45, v_part_dhd == 3), 0.12, v_part_dhd == 4), 0.3 * (1.0 - min(1.0, dh.u_dome.x + dh.u_dome.y)), v_part_dhd == 6);
   // (What blows about stays along its keys' edges, between them and in its pleats.)
   let held_: f32 = select(max(0.5 * hollow_, 0.8 * brim_), 0.45, v_part_dhd == 2 || v_part_dhd == 5 || v_part_dhd == 11);
-  let wears_: Wears_ = wornOn_(c, v_at * 1.5 + 5.3, (dh.u_put * vec4f(n, 0.0)).y, held_, v_world.y - dh.u_foot.w, wrn.cold.z, takes_, 1.05 * length(fwidth(v_world)));
+  let wears_: Wears_ = wornOn_(c, v_at * 1.5 + 5.3, n, (dh.u_put * vec4f(n, 0.0)).y, held_, v_world.y - dh.u_foot.w, wrn.cold.z, takes_, 1.05 * length(fwidth(v_world)));
   c = wears_.colour;
   // (Lit, a key, its symbol, the dome are of their lamp's colours by the day's light too; what glows is added below.)
   c = min(c + glow, vec3f(1.0));

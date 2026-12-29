@@ -15,6 +15,7 @@ The gate where it stands on its world, drawn as today's Play in 3D draws it (`tu
 - `draw/shaders/worn.wgsl`
 - `draw/shaders/wear.wgsl`
 - `draw/shaders/ship_worn.wgsl`
+- `draw/shaders/ship_glass.wgsl`
 - `world/src/moment/ship_worn.rs`
 - `desk/src/ships_worn.rs`
 - `draw/src/worn.rs`
@@ -62,7 +63,7 @@ In: the gate's four pieces ([made](the-gate-made.md)); what it does now (`Doing`
 
 **Left out when unseen**: on another world, on a chart that is not its own, or with its ball (today's `STONES`, 9.5 m round it and its DHD) out of the view, nothing of it is drawn; out of the view alone, it still casts its shadow.
 
-**What a ship bears of the places it stood in** (the owner, 2026-12-29; [the plan's page](../../../docs/rust-plan/22-how-plants-look/12-the-ships-wear.md)): what the gate bears, by the ground under each ship (`gate_worn::lain`), laid and gone in minutes (`ship_worn.rs` `goes_on`), told on twice a second for the ships here (`ships_worn.rs`), kept by its ID with the moment it was last told (`fleet.rs`), so that the time away or shut counts. One seen for the first time bears all of it. Painted on the outside of both hulls (`ship_worn.wgsl`: `paintWorn_`; `teltak_lit.wgsl` `skinWorn_`), in the ship's own frame; its noise worked out once a pixel.
+**What a ship bears of the places it stood in** (the owner, 2026-12-29; [the plan's page](../../../docs/rust-plan/22-how-plants-look/12-the-ships-wear.md)): what the gate bears, by the ground under each ship (`gate_worn::lain`), laid and gone in hours (`ship_worn.rs` `goes_on`), told on twice a second for the ships here (`ships_worn.rs`), kept by its ID with the moment it was last told (`fleet.rs`), so that the time away or shut counts. One seen for the first time bears all of it. Painted on the outside of both hulls (`ship_worn.wgsl`: `paintWorn_`; `teltak_lit.wgsl` `skinWorn_`), in the ship's own frame; its noise worked out once a pixel.
 
 ## What is modular
 
@@ -73,7 +74,7 @@ Another gate's ring: `Gated::new` with its address and point of origin. Another 
 - Its legs as the ground's shader has them are the ring's own: `the_ground_meets_the_gate_s_legs_by_their_own_outline` (forms' `gate.rs`).
 - Its foot is its own ground, on eight worlds: the height under its legs is the ground's along its water, its covers whole, its colours light it gives back in every season: `a_gate_s_foot_is_its_own_ground`.
 - A frame with it asks for no memory: the draw list is told in a room kept from one frame to the next (`told::Room`), each draw laid as it comes: `a_beat_of_a_whole_world_asks_for_no_memory`.
-- What a ship bears is gone in an hour at the most, ice in minutes where it is warm; another place lays its own over it: `all_is_gone_in_an_hour`, `a_place_lays_its_own_over_what_was`. Each its own, through the gate too: `a_jumper_flown_through_the_gate_stands_beside_the_one_there` (`desk/tests/ships.rs`).
+- What a ship bears is gone in twelve hours at the most, ice in minutes where it is warm; another place lays its own over it: `all_is_gone_in_twelve_hours`, `a_place_lays_its_own_over_what_was`. Each its own, through the gate too: `a_jumper_flown_through_the_gate_stands_beside_the_one_there` (`desk/tests/ships.rs`).
 
 ## Why so
 
