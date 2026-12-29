@@ -194,8 +194,9 @@ mod tests {
             // (In to its end, and out.)
             let mut m = Mover::standing([0.0, deep, -2.0], 0.0);
             let (mut s, mut back, mut beats) = (0.0, false, 0);
-            // (Stopped by a block, he goes round it: a little back and to one side, then the other.)
-            let (mut was, mut round) = ([m.x, m.z], 0);
+            // (Stopped by a block, he steps back and goes by one side of it, then by the other, farther out each time, till he is 3 m past it.)
+            let (mut stopped, mut tries, mut backs) = (0.0f64, 0, 0);
+            let mut was = [m.x, m.z];
             while beats < 30 * 240 && !(back && s < 0.5) {
                 beats += 1;
                 let [on, aside] = line.beside([m.x, m.z]);
@@ -203,12 +204,19 @@ mod tests {
                     back = true;
                 }
                 s = on;
+                let ahead = if back { -1.5 } else { 1.5 };
                 if beats % 30 == 0 {
-                    round = if length([m.x - was[0], m.z - was[1]]) < 0.6 { round + 1 } else { 0 };
+                    if length([m.x - was[0], m.z - was[1]]) < 0.6 {
+                        (stopped, tries, backs) = (on, tries + 1, 15);
+                    }
                     was = [m.x, m.z];
                 }
-                let ahead = if back { -1.5 } else { 1.5 };
-                let to = line.place(if round > 0 { [on - 0.2 * ahead, aside + if round / 2 % 2 == 0 { 1.5 } else { -1.5 }] } else { [on + ahead, aside * 0.5] });
+                if (on - stopped) * ahead > 4.5 {
+                    tries = 0;
+                }
+                backs = (backs - 1).max(0);
+                let side = if tries == 0 { aside * 0.5 } else { f64::from(tries.min(8)) * 0.4 * if tries % 2 == 0 { 1.0 } else { -1.0 } };
+                let to = line.place([on + if backs > 0 { -ahead } else { ahead }, side]);
                 let l = length([to[0] - m.x, to[1] - m.z]).max(1e-6);
                 m = goes(&m, &Input { x: (to[0] - m.x) / l, z: (to[1] - m.z) / l, pace: Pace::Run, ..STILL });
             }
