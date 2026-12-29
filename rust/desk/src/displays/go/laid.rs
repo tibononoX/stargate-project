@@ -401,18 +401,17 @@ pub fn on_the_land(h: &mut Hand<'_>, s: &State, n: &Near<'_>) {
     // (Where each is seen, how far; what is picked before all of them.)
     let mut seen = [None; MARKS + 1];
     for (p, m) in seen.iter_mut().zip(&s.marks) {
-        let far = if s.picked == Some(Of::Mark(m.n)) { 0.0 } else { length(n.here.from.way(m.at)) };
+        let far = if s.picked == Some(Of::Mark(m.id)) { 0.0 } else { length(n.here.from.way(m.at)) };
         *p = on(h, m.at).map(|p| (p, far));
     }
     // (The gate's own name before any mark's.)
     seen[MARKS] = n.here.gate.and_then(|g| on(h, g)).map(|p| (p, 0.0));
     for (k, m) in s.marks.iter().enumerate().take(MARKS) {
-        let chosen = s.picked == Some(Of::Mark(m.n));
+        let chosen = s.picked == Some(Of::Mark(m.id));
         if let Some(([x, y], _)) = seen[k] {
             h.mark([x, y], Kind::Mark, if chosen { GOLD } else { CYAN }, 0.95, (1.0, 4.0));
             if !chosen && named(&seen, k) {
-                let mut name = Words::default();
-                let _ = write!(name, "Mark {}", m.n);
+                let name = &m.name;
                 // (Over the sill's figures where they are beside it: on the sheet, right and left as it is laid.)
                 let say = Say::of(12.0, WHITE);
                 let (side, u, wide) = (h.s.side, h.p.unit, h.wide(name.as_str(), &say));
