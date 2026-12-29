@@ -6,9 +6,12 @@
 //! `… across <lat,lon> …`: the land across the river nearest each place, and along it.
 //! `… open`: brooks and rivers of its warm open land, to stand a test or a picture by, and which way each runs.
 //! `… cones <many>`: how far under its land its rivers run by so many of its volcanoes.
+//! `… troughs <many>`: its deepest valleys, its glaciers' and its rivers' own: where, and how much of a U each is. `… falls <many>`: the widest falls
+//! of side streams into so many of its glaciers' valleys, to stand a picture by.
 //! `… lakes`: the forty lakes most water runs to, and where the greatest river of each comes to it.
 mod cones;
 mod steep;
+mod troughs;
 mod walk;
 
 use std::error::Error;
@@ -292,6 +295,18 @@ fn one_asked(p: &Placed, seed: u32, threads: usize, rest: &[String]) -> Told<boo
         && cones == "cones"
     {
         cones::told(p, seed, threads, many.parse()?, told);
+        return Ok(true);
+    }
+    if let [troughs, many] = rest
+        && troughs == "troughs"
+    {
+        troughs::told(p, seed, many.parse()?);
+        return Ok(true);
+    }
+    if let [falls, many] = rest
+        && falls == "falls"
+    {
+        troughs::falls_told(p, seed, many.parse()?);
         return Ok(true);
     }
     if rest.first().is_some_and(|r| r == "open") {

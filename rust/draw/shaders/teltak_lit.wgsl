@@ -1,4 +1,4 @@
-//! uses: falls/ship, made/flora, metal, noised, ship_worn, teltak, teltak_room
+//! uses: falls/ship, made/flora, metal, nooks, noised, ship_worn, teltak, teltak_nooks, teltak_room
 
 // The light on the Tel'tak's surfaces (teltak.wgsl, teltak_room.wgsl), in and out: each as rough as it is and as much of a metal: what falls on it, and what it gives back of the lamps, of
 // the star, of the sky and of the room round it.
@@ -16,6 +16,9 @@ fn skinWorn_(s: Skin_, px: f32) -> Skin_ {
   let w: Wears_ = wornShip_(s.col, s.n, clamp(1.2 * (1.0 - s.open), 0.0, 1.0), 1.0, px);
   return Skin_(w.colour, metalOut_(s.n, w.slope), mix(s.rough, 0.88, w.over), s.metal * (1.0 - w.over), s.open, s.lit);
 }
+// How much less of the star's or of a lamp's out there, then of its rooms' lamps', comes to a place little of the light all round gets to, by how open that is: its sheets' edges and its bays throw no shade of their own on it, but these.
+const NOOK_STAR_: f32 = 0.5;
+const NOOK_LAMPS_: f32 = 0.35;
 // Its hull as the world lights it.
 fn hullLit_(s: Skin_) -> vec3f {
   let v: vec3f = normalize(shp.u_shipEye - v_world);
@@ -24,8 +27,14 @@ fn hullLit_(s: Skin_) -> vec3f {
   let f0: vec3f = mix(vec3f(0.045), min(1.5 * c, vec3f(1.0)), s.metal);
   let rough: f32 = rougher_(s.rough, s.n);
   let give: vec3f = mirrors_(f0, rough, clamp(dot(s.n, v), 0.03, 1.0));
-  let falls: vec3f = (open__ship(s.n) + wideShip_(s.n) + besideShip_(s.n)) * s.open + f.direct * max(dot(s.n, f.to), 0.0) * sunShip_ * s.lit + lamps_(s.n);
-  let shines: vec3f = f.direct * lobe_(s.n, v, f.to, max(rough, 0.24)) * sunShip_ * s.lit * f0 + sky_ship(reflect(-v, s.n), 1.0) * s.open * give;
+  let nook: vec2f = hullNook_(v_hull, normalize(v_normal));
+  let open: vec3f = s.open * nookHue_(nook.x, c);
+  let star: f32 = sunShip_ * s.lit * mix(1.0, nook.x, NOOK_STAR_);
+  let r: vec3f = reflect(-v, s.n);
+  // (Under it the ground is as dark as little light gets there.)
+  let under: vec3f = f.ground * (0.5 - 0.5 * s.n.y) * (1.0 - nook.y);
+  let falls: vec3f = (open__ship(s.n) - under + wideShip_(s.n) + besideShip_(s.n)) * open + f.direct * max(dot(s.n, f.to), 0.0) * star + lamps_(s.n) * mix(1.0, nook.x, NOOK_STAR_);
+  let shines: vec3f = f.direct * lobe_(s.n, v, f.to, max(rough, 0.24)) * star * f0 + sky_ship(r, 1.0) * mix(1.0, nook.y, smoothstep(0.15, -0.25, r.y)) * open * give;
   return seen__ship((c * (1.0 - 0.6 * s.metal) * falls + shines) * dayPast_(), 1.0);
 }
 // The same inside: its lamps' light, the day's through its windshield and its open hatch, the star's where it falls in.
@@ -35,7 +44,9 @@ fn roomed_(s: Skin_, n_in: vec3f, floor_: bool) -> vec3f {
   let f0: vec3f = mix(vec3f(select(0.045, 0.085, floor_)), min(1.5 * c, vec3f(1.0)), s.metal);
   let rough: f32 = rougher_(s.rough, s.n);
   let give: vec3f = mirrors_(f0, rough, clamp(dot(s.n, v), 0.03, 1.0));
-  let open: f32 = s.open * roomOpen_(v_hull, n_in);
+  let nook: f32 = roomNook_(v_hull, n_in);
+  let open: vec3f = s.open * nookHue_(nook, c);
+  let lit: f32 = s.lit * mix(1.0, nook, NOOK_LAMPS_);
   let r: vec3f = reflect(-v, s.n);
   let hatch: f32 = select(shp.u_door, 0.0, v_hull.z < HOLD_);
   let day: vec2f = vec2f(dayIn_(v_hull, s.n, WINDOW_) + hatch * dayIn_(v_hull, s.n, HATCH_), dayIn_(v_hull, r, WINDOW_) + hatch * dayIn_(v_hull, r, HATCH_));
@@ -56,8 +67,8 @@ fn roomed_(s: Skin_, n_in: vec3f, floor_: bool) -> vec3f {
   let golden: vec3f = golden_(v_hull) * grouped_(0);
   let down: vec3f = normalize(GOLDEN_ - v_hull);
   let near: vec3f = (emberFalls_(v_hull, s.n) + rose_(v_hull, s.n) + orbFalls_(v_hull, s.n) * hoodOpen_()) * grouped_(1) + podFalls_(v_hull, s.n) * grouped_(3) + golden * max(dot(s.n, down), 0.0);
-  let falls: vec3f = dayOf_(open__ship(s.n)) * min(day.x, 1.0) * open + fallsShip_().direct * sun * max(nl, 0.0) + (own.round_ * open + (own.falls + near) * s.lit) * lamp + lamps_(s.n);
-  let shines: vec3f = ((own.shines + 0.5 * golden * lobe_(s.n, v, down, sqrt(rough * rough + 0.03))) * s.lit * lamp + fallsShip_().direct * sun * lobe_(s.n, v, fallsShip_().to, max(rough, 0.24))) * f0;
+  let falls: vec3f = dayOf_(open__ship(s.n)) * min(day.x, 1.0) * open + fallsShip_().direct * sun * max(nl, 0.0) + (own.round_ * open + (own.falls + near) * lit) * lamp + lamps_(s.n);
+  let shines: vec3f = ((own.shines + 0.5 * golden * lobe_(s.n, v, down, sqrt(rough * rough + 0.03))) * lit * lamp + fallsShip_().direct * sun * lobe_(s.n, v, fallsShip_().to, max(rough, 0.24))) * f0;
   return seen__ship(c * (1.0 - 0.5 * s.metal) * falls + shines + give * open * (roomSeen_(v_hull, r, rough, power) * lamp + dayOf_(open__ship(r)) * back), 1.0);
 }
 // A red ball: cloudy glass lit from within, brightest where one looks straight into it, its lamps' shine on it.

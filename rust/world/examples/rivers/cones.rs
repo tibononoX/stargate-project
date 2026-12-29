@@ -13,13 +13,23 @@ const DEEP: [f32; 4] = [400.0, 700.0, 1500.0, 3000.0];
 /// How much of a river it has to be there, of 127.
 const WHOLE: f32 = 20.0;
 
-pub fn told(p: &Placed, seed: u32, threads: usize, many: usize, told: impl Fn(u32, V3) -> String + Sync) {
+/// So many of a world's volcanoes looked at.
+pub struct Looked {
+    pub stand: usize,
+    pub some: usize,
+    pub land: usize,
+    /// Cells by a river; of these those whose land stands so far over it (`DEEP`).
+    pub by: usize,
+    pub deep: [usize; 4],
+    /// The worst of each: how far, where, the river's number, how high it is.
+    pub worst: Vec<(f32, V3, i32, f64)>,
+}
+pub fn looked(p: &Placed, threads: usize, many: usize) -> Looked {
     let radius_km = p.mapped.map.radius_km;
     let mut all: Vec<_> = p.mapped.planes.cones.all.iter().filter(|c| c.of.high > 800.0 && c.of.wide * radius_km > 4.0).collect();
     let stand = all.len();
     all.sort_by(|a, b| b.of.high.total_cmp(&a.of.high));
     let some: Vec<_> = all.iter().step_by((all.len() / many.max(1)).max(1)).take(many).collect();
-    // (Cells by a river; of these so many whose land stands so far over it; the worst: how far, where, its number.)
     let sum = Mutex::new(([0usize; 6], Vec::<(f32, V3, i32, f64)>::new()));
     let next = AtomicUsize::new(0);
     std::thread::scope(|s| {
@@ -66,8 +76,12 @@ pub fn told(p: &Placed, seed: u32, threads: usize, many: usize, told: impl Fn(u3
     });
     let (n, mut worst) = sum.into_inner().unwrap_or_else(|e| e.into_inner());
     worst.sort_by(|a, b| b.0.total_cmp(&a.0));
-    println!("world {seed}: {} of its {stand} volcanoes: {} cells of land, {} by a river, whose land stands over it by over {DEEP:?} m: {:?}", some.len(), n[0], n[1], &n[2..]);
-    for (deep, at, which, high) in worst.iter().take(6) {
+    Looked { stand, some: some.len(), land: n[0], by: n[1], deep: [n[2], n[3], n[4], n[5]], worst }
+}
+pub fn told(p: &Placed, seed: u32, threads: usize, many: usize, told: impl Fn(u32, V3) -> String) {
+    let l = looked(p, threads, many);
+    println!("world {seed}: {} of its {} volcanoes: {} cells of land, {} by a river, whose land stands over it by over {DEEP:?} m: {:?}", l.some, l.stand, l.land, l.by, l.deep);
+    for (deep, at, which, high) in l.worst.iter().take(6) {
         println!("  {deep:.0} m over river {which} at {} (read from the map), on one {high:.0} m high", told(seed, *at));
     }
 }

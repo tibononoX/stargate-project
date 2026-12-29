@@ -6,6 +6,8 @@ use world::other_world::{Body, Which, lat_lon_on_planet};
 
 use crate::flown::Flown;
 
+pub mod standing;
+
 /// What lays the gate's world's ground on its ball in the star map (`Placed::ground_frame`).
 pub fn ground_frame(p: &world::worlds::Placed) -> [f64; 9] {
     p.ground_frame()
@@ -56,7 +58,7 @@ pub fn here_of(here_is: &mut ui::Here, on: &mut Option<Named>, f: &Flown, (dev, 
     here_is.world = on.as_ref().map(|o| o.2.clone()).unwrap_or_default();
     let book = here_is.map.as_mut().and_then(|m| m.book.take());
     let gate_world = rules::names::gate_world(which.seed);
-    here_is.map = Some(ui::Map { world: gate_world, seed: which.seed, on: on.as_ref().and_then(|o| o.1.clone()), body: crate::placed::body_of(which), now: f.now(), chart: Some(chart), book, seen: ground_seen(f, size), grounds: Vec::new() });
+    here_is.map = Some(ui::Map { world: gate_world, seed: which.seed, on: on.as_ref().and_then(|o| o.1.clone()), body: crate::placed::body_of(which), called: here_is.world.clone(), now: f.now(), chart: Some(chart), book, seen: ground_seen(f, size), grounds: Vec::new(), stands: Default::default() });
     here_is.dev = dev.map(|w| w.lines(f, (here, gate)));
 }
 
@@ -83,6 +85,15 @@ fn on_window(e: &sim::rig::Eye, p: [f64; 3], (focal, [w, h]): (f64, [f64; 2])) -
     let z = dot3(d, ahead);
     (z > 0.1).then(|| [(w / 2.0 + focal * dot3(d, right) / z) as f32, (h / 2.0 - focal * dot3(d, up) / z) as f32])
 }
+/// A place far out of the map's view brought nearer along the way to it, still out of it: one thousands of km off would be behind an eye that does not look straight down, and is still to be
+/// told at the view's edge, the way it lies. `feet`: how high one stands.
+fn brought_near(e: &sim::rig::Eye, p: [f64; 3], feet: f64) -> [f64; 3] {
+    let (x, z) = (p[0] - e.at[0], p[2] - e.at[2]);
+    let k = OUT * (e.at[1] - feet).max(50.0) / x.hypot(z);
+    if k >= 1.0 { p } else { [e.at[0] + x * k, feet, e.at[2] + z * k] }
+}
+/// So many times as far as the eye is high is out of the map's view on any side.
+const OUT: f64 = 3.0;
 /// Its right, its up and where it looks, on the chart.
 fn axes(e: &sim::rig::Eye) -> [[f64; 3]; 3] {
     let [sy, cy, sp, cp] = [e.yaw.sin(), e.yaw.cos(), e.pitch.sin(), e.pitch.cos()];
@@ -108,7 +119,9 @@ fn ground_seen(f: &Flown, size: [u32; 2]) -> Option<ui::ground::Seen> {
     let focal = f64::from(size[0]) / (2.0 * f64::from(f.wide()));
     let by = (focal, size.map(f64::from));
     let gated = f.over.place().mapped.facts.which.body == Body::Gate;
-    let gate = on_window(&e, gate, by).filter(|_| gated);
+    let feet = f.walking.feet().map_or(f.at.y, |p| p[1]);
+    let bright = |p: [f64; 3]| on_window(&e, brought_near(&e, p, feet), by);
+    let gate = bright(gate).filter(|_| gated);
     let you = f.walking.feet().filter(|_| f.walks).and_then(|p| on_window(&e, p, by));
     let r = f.over.radius();
     let there = |n: &crate::placed::Near| {
@@ -116,8 +129,8 @@ fn ground_seen(f: &Flown, size: [u32; 2]) -> Option<ui::ground::Seen> {
         Some((n.id, on_window(&e, [x, n.high + n.over, z], by)?))
     };
     let marks = f.placed.near.iter().filter_map(there).collect();
-    let feet = f.walking.feet().map_or(f.at.y, |p| p[1]);
-    Some(ui::ground::Seen { you, gate, marks, panned: f.walking.is_panned(), sea: f.over.under.sea().map(|s| feet - s) })
+    let (ships, sights) = standing::seen(f, bright, |p| on_window(&e, p, by));
+    Some(ui::ground::Seen { you, gate, marks, ships, sights, panned: f.walking.is_panned(), sea: f.over.under.sea().map(|s| feet - s) })
 }
 
 /// The compass on foot: where the view looks, degrees from the north, the gate's way and how far along the ground, whether an address is set (today's mapLevels.ts
@@ -194,6 +207,21 @@ mod tests {
         let d = unit(core::array::from_fn(|k| ahead[k] + a * right[k] + b * up[k]));
         let to = unit(core::array::from_fn(|k| p[k] - e.at[k]));
         assert!((dot3(d, to) - 1.0).abs() < 1e-9, "{d:?} {to:?}");
+    }
+
+    /// A ship on the other side of the world is told at the map's edge, the way it lies, wherever that is; one in view is where it is.
+    #[test]
+    fn what_is_far_off_lies_out_of_the_map_s_view_its_own_way() {
+        let e = sim::rig::Eye { at: [0.0, 1000.0, 0.0], yaw: 0.0, pitch: 1.45, roll: 0.0 };
+        let by = (800.0, [1600.0, 900.0]);
+        for a in (0..12).map(|k| f64::from(k) * 0.5236) {
+            let p = [1.6e7 * a.sin(), 300.0, -1.6e7 * a.cos()];
+            let [x, y] = on_window(&e, brought_near(&e, p, 100.0), by).expect("before the eye");
+            let (x, y) = (f64::from(x) - 800.0, f64::from(y) - 450.0);
+            assert!(x.abs() > 800.0 || y.abs() > 450.0, "at {a}: {x} {y} in the view");
+            assert!(((x.atan2(-y) - a + 3.1416).rem_euclid(6.2832) - 3.1416).abs() < 0.3, "at {a}: {x} {y}");
+        }
+        assert_eq!(brought_near(&e, [50.0, 120.0, 20.0], 100.0), [50.0, 120.0, 20.0]);
     }
 
     /// An eye goes round the world by far places, its chart laid anew at each: the compass tells the same way just before and just after.

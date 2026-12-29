@@ -33,7 +33,7 @@ use sim::binds::Key;
 use map::marked::Own;
 
 pub use map::{decimals as pull_decimals, kind as body_kind, radius_km as body_radius_km};
-pub use map::{Chart, EARTH, Kept, Level as MapLevel, Map, Want, framed as map_framed, ground};
+pub use map::{Chart, EARTH, Kept, Level as MapLevel, Map, Stands, Want, framed as map_framed, ground};
 pub use map::marked::{Placing, Places};
 pub use settings::Settings;
 

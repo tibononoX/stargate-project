@@ -9,7 +9,7 @@ use sound::render::{band, channel, level, write_wav};
 const FAST: [f32; 7] = [0.0, 0.06, 0.15, 0.3, 0.5, 0.75, 1.0];
 const HELD: f32 = 4.0;
 fn flown(clips: &Clips, ship: Ship, aboard: bool, up: f32, strain: f32) -> Vec<f32> {
-    let mut sides = [0, 1].map(|k| Engine::of(ship, clips, k, aboard, 77, RATE));
+    let mut sides = [0, 1].map(|k| Engine::of((ship, &ship.voice()), clips, k, aboard, 77, RATE));
     let mut all = Vec::new();
     for fast in FAST {
         for _ in 0..(HELD * RATE) as usize / 128 {

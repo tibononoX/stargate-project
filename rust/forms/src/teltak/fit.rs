@@ -17,6 +17,24 @@ fn facing(c: &[V3], within: V3) -> V3 {
     let n = unit(cross(sub(c[1], c[0]), sub(c[2], c[0])));
     if dot(n, sub(within, c[0])) < 0.0 { mul(n, -1.0) } else { n }
 }
+/// The middle of four corners that lie in a plane; what goes round them, cut aslant at each as a window's frame is: how far from corner `k` a place of that is, so far outward across the two sides that
+/// meet there and so far up from the plane, towards `eye`.
+pub fn mitred(c: [V3; 4], eye: V3) -> (V3, impl Fn(usize, f64, f64) -> V3) {
+    let middle = mul(c.into_iter().fold([0.0; 3], add), 0.25);
+    // (The way out of its plane; the way outward across each side.)
+    let out = facing(&c, eye);
+    let sides: [V3; 4] = std::array::from_fn(|k| {
+        let (a, b) = (c[k], c[(k + 1) % 4]);
+        let mid = mul(add(a, b), 0.5);
+        let side = unit(cross(sub(b, a), out));
+        if dot(side, sub(mid, middle)) < 0.0 { mul(side, -1.0) } else { side }
+    });
+    let at = move |k: usize, wide: f64, high: f64| {
+        let (s, t) = (sides[(k + 3) % 4], sides[k]);
+        mul(add(mul(add(cross(t, out), cross(out, s)), wide), mul(cross(s, t), high)), 1.0 / dot(s, cross(t, out)))
+    };
+    (middle, at)
+}
 /// How long and how high a four-cornered face is, in the mean.
 fn sides(c: &[V3; 4]) -> P2 {
     let far = |a: usize, b: usize| length(sub(c[a], c[b]));
@@ -170,23 +188,12 @@ impl Fit<'_> {
     /// A frame round these corners, flat on the plane they lie in, so far within them and beyond, so thick towards `eye`'s side of it and so deep on the other: cut aslant at each, as a
     /// window's is, any two of its bars sharing that cut; none goes further than `far` out past one.
     pub fn framed(&self, c: [V3; 4], ([within, beyond], [thick, deep], far): (P2, P2, f64), eye: V3, paint: (V3, f64)) {
-        let middle = mul(c.into_iter().fold([0.0; 3], add), 0.25);
-        // (The way out of its plane; the way outward across each bar.)
-        let out = facing(&c, eye);
-        let sides: [V3; 4] = std::array::from_fn(|k| {
-            let (a, b) = (c[k], c[(k + 1) % 4]);
-            let mid = mul(add(a, b), 0.5);
-            let side = unit(cross(sub(b, a), out));
-            if dot(side, sub(mid, middle)) < 0.0 { mul(side, -1.0) } else { side }
-        });
+        let (middle, at) = mitred(c, eye);
         // (At a corner: its outer edge's place and its inner one's, on the wall, then as high as it is thick: where both bars' edges are, so that each is as wide all along.)
         let cut: [[V3; 4]; 4] = std::array::from_fn(|k| {
-            let (s, t) = (sides[(k + 3) % 4], sides[k]);
-            let all = dot(s, cross(t, out));
-            let at = |wide: f64, high: f64| mul(add(mul(add(cross(t, out), cross(out, s)), wide), mul(cross(s, t), high)), 1.0 / all);
-            let outer = at(beyond, 0.0);
+            let outer = at(k, beyond, 0.0);
             let drawn = mul(outer, (far / length(outer)).min(1.0) - 1.0);
-            [add(outer, drawn), at(-within, -deep), add(at(beyond, thick), drawn), at(-within, thick)].map(|p| add(c[k], p))
+            [add(outer, drawn), at(k, -within, -deep), add(at(k, beyond, thick), drawn), at(k, -within, thick)].map(|p| add(c[k], p))
         });
         for k in 0..4 {
             let (a, b) = (cut[k], cut[(k + 1) % 4]);
