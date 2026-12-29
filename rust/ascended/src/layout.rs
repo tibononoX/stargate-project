@@ -217,6 +217,7 @@ impl Layout {
         match (which, views) {
             (Which::Nature, Some(vs)) => vs.shut(Shown::Nature),
             (Which::Models, Some(vs)) => vs.shut(Shown::Models),
+            (Which::Ships, Some(vs)) => vs.shut(Shown::Ship),
             (Which::Textures, Some(vs)) => (vs.textures, vs.shown) = (None, Shown::World),
             (Which::Wormhole, Some(vs)) => (vs.wormhole, vs.shown) = (None, Shown::World),
             (Which::Sounds, Some(vs)) => vs.sounds_shut(false, self.open.iter().any(|o| o.which() == Which::SoundMap)),
@@ -259,6 +260,7 @@ impl Layout {
                             match (w, &mut views) {
                                 (Which::Nature, Some(vs)) => vs.want_trees(),
                                 (Which::Models, Some(vs)) => vs.want_models(),
+                                (Which::Ships, Some(vs)) => vs.want_ship(),
                                 (Which::Textures, Some(vs)) => _ = vs.want_textures(),
                                 (Which::Sounds, Some(vs)) => _ = vs.want_sounds(),
                                 (Which::Wormhole, Some(vs)) => _ = vs.want_wormhole(),

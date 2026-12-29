@@ -34,13 +34,14 @@ fn what_the_use_key_would_do_is_told_as_it_is() {
     (0..4).for_each(|_| on(&mut f, 0.0, (0.0, 0.1), 0));
     assert!(does(&f).starts_with("nothing: the ramp is too far, 2 m at the most"), "from 12 m: {}", does(&f));
     for _ in 0..900 {
-        if f.over.under.chart.flat(f.at.up, f.over.radius())[1] < 7.2 {
+        // (His eyes are a little ahead of his feet: from within what the ramp sweeps, nothing of it is used.)
+        if f.over.under.chart.flat(f.at.up, f.over.radius())[1] < 7.6 {
             break;
         }
         on(&mut f, 1.0, (0.0, 0.5), 0);
     }
     (0..30).for_each(|_| on(&mut f, 0.0, (0.0, 0.5), 0));
-    assert_eq!(does(&f), "lower the ramp", "near it, up");
+    assert_eq!(does(&f), "lower the ramp", "near it, up; the view {:?}, on the chart {:?}\n{}", f.at, f.over.under.chart.flat(f.at.up, f.over.radius()), desk::driven::round::told(&f, true));
     on(&mut f, 0.0, (3.0, 0.1), 0);
     assert_eq!(does(&f), "nothing in reach", "turned from it");
     let was = states(&f);
@@ -48,7 +49,8 @@ fn what_the_use_key_would_do_is_told_as_it_is() {
     on(&mut f, 0.0, (0.0, 0.5), USE);
     (0..10).for_each(|_| on(&mut f, 0.0, (0.0, 0.5), 0));
     let changed = desk::driven::round::changed(&was, &states(&f));
-    assert_eq!(changed, "F: raise the ramp; the ramp: going down");
+    // (Its rooms' air too, let out.)
+    assert!(changed.starts_with("F: raise the ramp; the ramp: going down"), "{changed}");
     for _ in 0..600 {
         on(&mut f, 0.0, (0.0, 0.5), 0);
     }
@@ -63,6 +65,8 @@ struct Played<'a> {
     held: desk::controls::Held,
     screen: ui::told::Screen,
     over: desk::driven::Over,
+    /// The program's clock, on from one list to the next, s.
+    now: f64,
 }
 impl Drives for Played<'_> {
     fn hears(&mut self, i: Input) {
@@ -87,7 +91,7 @@ impl Drives for Played<'_> {
         [320, 180]
     }
     fn facing(&self) -> Result<Facing, String> {
-        if self.f.seated { Err("sat in the jumper".into()) } else { Ok(over::facing(&self.f, 320)) }
+        Ok(over::facing(&self.f, 320))
     }
     fn catches(&self) -> Result<Option<[f64; 2]>, String> {
         Ok(None)
@@ -120,7 +124,7 @@ fn opened<'a>(card: &'a desk::card::Card, pool: &'a Pool, name: &str) -> (Played
     let held = desk::controls::Held { looking: true, wide: (320, f64::from(f.wide())), ..Default::default() };
     let folder = std::env::temp_dir().join(format!("stargate-goals-{name}-{}", std::process::id()));
     let mut d = Driver::new(&folder, Some("a test")).expect("driven");
-    let mut p = Played { f, of: (card, pool, scene), held, screen: Default::default(), over: Default::default() };
+    let mut p = Played { f, of: (card, pool, scene), held, screen: Default::default(), over: Default::default(), now: 0.0 };
     // (The jumper is parked in the first beats.)
     p.done(&mut d, "wait 0.5");
     (p, d, folder)
@@ -136,12 +140,13 @@ impl Played<'_> {
         let _ = std::fs::remove_file(&answer);
         std::fs::write(d.folder().join("a.orders"), text).expect("written");
         const EACH: f64 = 1.0 / 60.0;
-        let mut since = 0.0;
+        let (mut since, from) = (0.0, self.now);
         for k in 0..60 * 120 {
-            let now = f64::from(k) * EACH;
-            d.beat(self, now);
-            if let Ok(said) = std::fs::read_to_string(&answer) {
-                return (said, now);
+            self.now += EACH;
+            let now = self.now - from;
+            d.beat(self, self.now);
+            if answer.exists() {
+                return (std::fs::read_to_string(d.folder().join("answer.txt")).expect("all of it beside"), now);
             }
             if so(&self.f) {
                 return (String::new(), now);
@@ -171,7 +176,7 @@ fn the_jumper_is_boarded_from_its_nose_by_one_order() {
     // (Up again, back to raise the ramp from within it; then the DHD, which is outside.)
     let (said, took) = p.done(&mut d, "engine off\nleave\nuse \"the ramp\"\nwalk \"the DHD\"");
     println!("{took:.1} s\n{said}");
-    assert!(said.starts_with("stopped at 4 of 4") && said.contains("the ramp: up") && said.contains("no way to its DHD") && said.contains("the jumper between"), "{said}");
+    assert!(said.starts_with("3 of 4 done") && said.contains("the ramp: up") && said.contains("no way to its DHD") && said.contains("the jumper between"), "{said}");
     // (Out of it again, to the DHD.)
     let (said, took) = p.done(&mut d, "use \"the ramp\"\nwalk \"the DHD\"");
     println!("{took:.1} s\n{said}");
@@ -189,15 +194,26 @@ fn a_world_is_dialled_and_the_gate_gone_into_by_one_order_each() {
     // (From flying freely by it.)
     let (said, took) = p.done(&mut d, "walk \"the DHD\"\nkey F6\nuse \"the DHD\"\nuse \"the gate\"");
     println!("{took:.1} s\n{said}");
-    assert!(said.starts_with("stopped at 4 of 4") && said.contains("the address book: open") && said.contains("the gate is not used"), "{said}");
+    assert!(said.starts_with("3 of 4 done") && said.contains("the address book: open") && said.contains("the gate is not used"), "{said}");
     // (Its clock held, the gate takes nothing: told so.)
     let (said, _) = p.done(&mut d, "dial \"Chulak\"");
-    assert!(said.starts_with("stopped") && said.contains("the clock is held"), "{said}");
+    assert!(said.starts_with("0 of 1 done") && said.contains("the clock is held"), "{said}");
     p.f.paced(sim::clock::Pace::Times(1.0));
     let (said, took) = p.done(&mut d, "dial \"Chulak\"\ndial \"Chulak\"\nbe \"the pilot's seat\"");
     println!("{took:.1} s\n{said}");
     assert!(said.starts_with("done 3 of 3") && said.contains("to Chulak (world 1700000203), ready to go through") && said.contains("it leads there already"), "{said}");
     assert!(p.f.pilots() && p.f.ship.as_ref().unwrap().flying.ship.drive == 1.0 && p.f.hud_keys().is_some(), "seated, powered, its HUD up: {said}\n{}", p.here(false));
+    // (Standing, his head is turned; in the air the jumper is, by its stick: both to where it was asked.)
+    let turned = |was: f64, p: &Played<'_>| (over::way(&p.f)[0] - was).rem_euclid(360.0);
+    let was = over::way(&p.f)[0];
+    let (said, took) = p.done(&mut d, "turn 60 -10");
+    println!("{took:.1} s\n{said}");
+    assert!((turned(was, &p) - 60.0).abs() < 1.0, "his head: {said}");
+    let (said, _) = p.done(&mut d, "key Alt\nkey Space 2\nwait 2");
+    let was = over::way(&p.f)[0];
+    let (more, took) = p.done(&mut d, "turn 90");
+    println!("{took:.1} s\n{said}{more}");
+    assert!((turned(was, &p) - 90.0).abs() < 1.5 && !more.contains("as far as it goes"), "the jumper: {said}{more}");
     let (said, took) = p.done(&mut d, "be \"the gate\"");
     println!("{took:.1} s\n{said}");
     assert!(said.starts_with("done 1 of 1") && p.f.walks && !p.f.seated, "{said}\n{}", p.here(false));

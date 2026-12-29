@@ -4,6 +4,7 @@
 //! stays out of its owner's way: behind the other windows, taking neither the focus nor the mouse, deaf to all but its orders, a few frames a second
 //! while it has none. For who works on the game: built with `driven`, in no player's build; in a page too, its orders by the
 //! browser's storage (`in_a_page.rs`).
+mod answer;
 mod be;
 pub mod by_gate;
 mod dial;
@@ -19,6 +20,7 @@ pub mod orders;
 pub mod over;
 mod pictured;
 pub mod round;
+mod sat;
 mod sheet;
 #[cfg(test)]
 mod tests;
@@ -37,6 +39,7 @@ use winit::keyboard::KeyCode;
 use winit::window::{WindowAttributes, WindowLevel};
 
 use crate::flown::Flown;
+use answer::{Answer, CLOSED, Failed, told};
 use files::Files;
 use hand::{Hand, Held};
 pub use goals::{Goal, to_walk};
@@ -52,12 +55,6 @@ const IDLE: Duration = Duration::from_millis(100);
 /// With no order for so long, s, it closes by itself (`stay`: later): it stands still on its owner's screen and holds a turn that others wait for (the owner,
 /// 2026-12-25: "some session recently seems to just hang and nothing moves even tho the game is open fine").
 const LEFT: f64 = 180.0;
-/// Told in an answer where it closes though not all was done.
-const CLOSED: &str = "closed all the same, as its last order says\n";
-
-/// The picture taken by itself as an order goes wrong, in the orders' folder.
-const WRONG: &str = "wrong.png";
-
 /// What a hand does to the window, as Windows' events tell it.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Input {
@@ -96,12 +93,20 @@ impl Pad {
 }
 
 /// Where the view looks, degrees to the right (round from its own north) and up; how much a pixel of the mouse, right and down, turns each; the button
-/// to be held for it to, and where (none: the mouse is caught).
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// to be held for it to, and where (none: the mouse is caught); how it is of one sat in a ship.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Facing {
     pub way: [f64; 2],
     pub each: [f64; 2],
     pub by: Option<(Button, [f64; 2])>,
+    pub sat: Option<Sat>,
+}
+/// Sat at a ship's controls, what the mouse does there: nothing, till this key is tapped for it to turn one's head; or it is the ship's stick, that stands so (right
+/// and down, 1 at its end), so many px from the middle to its end.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Sat {
+    Tap(KeyCode),
+    Stick([f64; 2], f64),
 }
 
 /// A program that is driven.
@@ -139,12 +144,42 @@ struct Batch {
     name: String,
     left: VecDeque<(String, Order)>,
     many: usize,
+    /// The one in hand: its line, since when.
     hand: Option<(String, Hand, f64)>,
-    told: String,
+    answer: Answer,
     /// How all was before the order in hand.
     was: Vec<State>,
-    /// One went wrong: how the answer begins, those left undone; its picture is what is in hand.
-    wrong: Option<(String, String)>,
+    /// It stops at the first that goes wrong.
+    stops: bool,
+    /// What is in hand is the picture of one gone wrong: whether the world one is on is not the one that was meant.
+    wrong: Option<bool>,
+    /// Not all was in round the eye when it was to be: a picture taken since says what is still waited for.
+    lacks: bool,
+}
+impl Batch {
+    /// The next ones left that hung on one gone wrong: on to the first that begins anew, or that closes. The hour and the weather hang on nothing: they are kept. `lost`: on another world
+    /// than was meant, what begins anew says which world.
+    fn leaves(&mut self, mut lost: bool) -> Vec<String> {
+        let (mut left, mut kept) = (Vec::new(), Vec::new());
+        while let Some((line, order)) = self.left.pop_front() {
+            if order == Order::Close || !self.stops && order.begins_anew(lost) {
+                self.left.push_front((line, order));
+                break;
+            }
+            lost |= order.moves_world();
+            if !self.stops && matches!(order, Order::Hour(_) | Order::Weather(_)) {
+                kept.push((line, order));
+            } else {
+                left.push(line);
+            }
+        }
+        // (With nothing after them, they are nothing's.)
+        if self.left.iter().all(|l| l.1 == Order::Close) {
+            left.extend(kept.drain(..).map(|k| k.0));
+        }
+        kept.into_iter().rev().for_each(|k| self.left.push_front(k));
+        left
+    }
 }
 
 /// Its orders looked for, done and answered.
@@ -194,8 +229,9 @@ impl Driver {
         let (Some(b), Some(close)) = (&self.batch, self.batch.as_ref().and_then(|_| self.files.closing(self.now))) else { return false };
         self.held.let_go(p);
         let left: String = b.hand.iter().map(|h| &h.0).chain(b.left.iter().map(|l| &l.0)).map(|l| format!("not done  {l}\n")).collect();
-        self.files.answer(&b.name, &format!("closed at {} of {}\n{}{left}", b.many - b.left.len(), b.many, b.told));
-        self.files.answer(&close, &format!("done 1 of 1\n{}", answered("ok", 0.0, "close", "")));
+        let sum = format!("closed at {} of {}\n", b.many - b.left.len(), b.many);
+        self.files.answer(&b.name, &format!("{sum}{}{left}", b.answer.short), Some(&format!("{sum}{}{left}", b.answer.whole)));
+        self.files.answer(&close, "done 1 of 1\n", None);
         (self.closes, self.batch) = (true, None);
         true
     }
@@ -210,76 +246,66 @@ impl Driver {
             let Some((name, text)) = self.files.next(now) else { return self.left_alone() };
             self.since = now;
             match orders_of(&text) {
-                Ok(orders) => self.batch = Some(Batch { name, many: orders.len(), left: orders.into(), hand: None, told: String::new(), was: p.states(), wrong: None }),
+                Ok(orders) => self.batch = Some(Batch { name, many: orders.len(), left: orders.into(), hand: None, answer: Answer::default(), was: p.states(), stops: false, wrong: None, lacks: false }),
                 Err(wrong) => {
                     self.closes |= text.lines().filter_map(|l| orders::read(l).transpose()).last() == Some(Ok(Order::Close));
-                    return self.files.answer(&name, &format!("nothing done: not all of it is understood\n{wrong}{}", if self.closes { CLOSED } else { "" }));
+                    return self.files.answer(&name, &format!("nothing done: not all of it is understood\n{wrong}{}", if self.closes { CLOSED } else { "" }), None);
                 }
             }
         }
         let Some(b) = &mut self.batch else { return };
         loop {
-            let (line, hand, began) = match &mut b.hand {
-                Some(h) => h,
-                None => {
-                    let Some((line, order)) = b.left.pop_front() else {
-                        let held = if self.held.keys.is_empty() { String::new() } else { format!(", still held: {:?}", self.held.keys) };
-                        self.files.answer(&b.name, &format!("done {0} of {0}{held}\n{1}", b.many, b.told));
-                        (self.batch, self.since) = (None, now);
-                        return;
-                    };
-                    self.closes |= order == Order::Close;
-                    if let Order::Stay(s) = order {
-                        self.stays = s;
-                    }
-                    b.hand.insert((line, Hand::new(order, &self.held), now))
+            if b.hand.is_none() {
+                let Some((line, order)) = b.left.pop_front() else {
+                    let held = if self.held.keys.is_empty() { String::new() } else { format!(", still held: {:?}", self.held.keys) };
+                    let sum = format!("{}{held}", b.answer.sum(b.many));
+                    self.files.answer(&b.name, &format!("{sum}\n{}", b.answer.short), Some(&format!("{sum}\n{}", b.answer.whole)));
+                    (self.batch, self.since) = (None, now);
+                    return;
+                };
+                self.closes |= order == Order::Close;
+                b.stops |= order == Order::Stops;
+                if let Order::Stay(s) = order {
+                    self.stays = s;
                 }
-            };
-            let went = hand.beat(p, &mut self.held, now);
-            if let (Some((begins, left)), Poll::Ready(said)) = (&b.wrong, &went) {
+                b.hand = Some((line, Hand::new(order, &self.held), now));
+            }
+            let Some((line, hand, began)) = &mut b.hand else { return };
+            let Poll::Ready(went) = hand.beat(p, &mut self.held, now) else { return };
+            if let Some(lost) = b.wrong.take() {
                 // (Its picture taken, or none could be.)
-                let seen = said.as_ref().map_or(String::new(), |s| format!("    as it was: {s}\n"));
-                self.closes |= b.left.back().is_some_and(|l| l.1 == Order::Close);
-                self.files.answer(&b.name, &format!("{begins}{}{seen}{left}{}", b.told, if self.closes { CLOSED } else { "" }));
-                (self.batch, self.since) = (None, now);
-                return;
+                let left = b.leaves(lost);
+                b.answer.left(went.ok(), left);
+                (b.hand, b.was) = (None, p.states());
+                continue;
             }
             match went {
-                Poll::Pending => return,
-                Poll::Ready(Ok(said)) => {
+                Ok(mut said) => {
                     let is = p.states();
                     let changed = round::changed(&b.was, &is);
                     b.was = is;
-                    let said = [said, changed].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>();
-                    b.told += &answered("ok", now - *began, line, &said.join(if said.iter().any(|s| s.contains('\n')) { "\n" } else { "; " }));
+                    b.lacks = hand.lacks.unwrap_or(b.lacks);
+                    if let (Order::Shot(..), true, Some(what)) = (hand.order(), b.lacks, p.waits()) {
+                        said += &format!("; not all in yet: {what}");
+                    }
+                    b.answer.done((&*line, hand.order()), now - *began, [&*said, &*changed]);
+                    if hand.lacks == Some(true) {
+                        b.answer.short += &told("", line, &said);
+                    }
                     b.hand = None;
                 }
-                Poll::Ready(Err(e)) => {
+                Err(why) => {
                     // (With it all one needs to know why: where one is, and a picture.)
-                    b.told += &answered("wrong", now - *began, line, &format!("{e}\n{}", p.here(false)));
+                    let failed = Failed { nth: b.many - b.left.len(), line: line.clone(), why, ..Failed::default() };
+                    b.wrong = Some(hand.order().moves_world());
+                    b.answer.wrong(now - *began, failed, &p.here(false));
                     self.held.let_go(p);
-                    let at = b.many - b.left.len();
-                    let left: String = b.left.iter().filter(|(_, o)| *o != Order::Close).map(|(l, _)| format!("not done  {l}\n")).collect();
-                    b.wrong = Some((format!("stopped at {at} of {}\n", b.many), left));
-                    b.hand = Some((String::new(), Hand::new(Order::Shot(WRONG.into(), false), &self.held), now));
+                    let shot = Order::Shot(answer::wrong(b.answer.failed.len()).into(), false);
+                    b.hand = Some((String::new(), Hand::new(shot, &self.held), now));
                 }
             }
         }
     }
-}
-
-/// An order's answer: how it went, how long it took, itself, then what it tells, further in.
-fn answered(how: &str, s: f64, line: &str, said: &str) -> String {
-    let mut out = format!("{how:<5} {s:>6.2} s  {line}");
-    match said.lines().count() {
-        0 => out.push('\n'),
-        1 => out += &format!("  ->  {said}\n"),
-        _ => {
-            out.push('\n');
-            said.lines().for_each(|l| out += &format!("    {l}\n"));
-        }
-    }
-    out
 }
 
 /// A file's orders, each with its line; or every line that is not one, with why.
