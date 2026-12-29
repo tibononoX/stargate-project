@@ -113,6 +113,7 @@ impl Default for State {
             high: 0.0,
             landing: None,
             prints: [None; 2],
+            against: Against::default(),
             now: 0.0,
         }
     }
