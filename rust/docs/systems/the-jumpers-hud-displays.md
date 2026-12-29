@@ -13,7 +13,7 @@ their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and
 - `desk/src/displays.rs`, `desk/src/displays/asked.rs`, `desk/src/displays/called.rs`, `desk/src/displays/hand.rs`
 - `desk/src/displays/sheet.rs`, `desk/src/displays/ring.rs`, `desk/src/displays/small.rs`
 - `desk/src/displays/hints.rs`, `desk/src/hud_signs.rs`
-- `desk/src/displays/go.rs`, `desk/src/displays/go/laid.rs`, `desk/src/displays/go/tree.rs`, `desk/src/displays/go/about.rs`, `desk/src/displays/marks.rs`, `desk/src/displays/heights.rs`
+- `desk/src/displays/go.rs`, `desk/src/displays/go/laid.rs`, `desk/src/displays/go/tree.rs`, `desk/src/displays/go/about.rs`, `desk/src/displays/go/marks.rs`, `desk/src/displays/heights.rs`
 - `desk/src/displays/go/options.rs`, `desk/src/hud_options.rs`
 - `desk/src/displays/ship.rs`, `desk/src/displays/under.rs`, `desk/src/displays/lying.rs`, `desk/src/displays/ahead.rs`, `desk/src/displays/globe.rs`
 - `desk/src/displays/clear.rs`, `desk/src/displays/point.rs`, `desk/src/hud_land.rs`
@@ -23,17 +23,17 @@ their keys read ([a world flown over](a-world-flown-over.md), `controls.rs`) and
 **Door**: `displays::clear::State::on_land` and `prints`, `Displays::swept`, `Displays::fewer` (for [the marks on the land](marks-on-the-land.md)); `displays::point::met_along`, `Ray`, `FAR` (where a way looked along meets the ground, what is there: [the developer's panel](screens.md) asks it too); `desk::displays`: `Displays` (`asked`, `begun`, `lay`, `hints`, `free`, `takes`, `named`, `point`, `click`, `wheel`, `boxes`, `let_go`, `lost`; `presses`, `hurry`), `Flown` (`of`; its ship's `Parts`: engine, lamps, ramp, landing gear), `Told`,
 `Glass` (`flat`: from outside, the window's own points; `sheet`), `Hints`, `With`, `Free`, `SOON`; on the game (`asked.rs`): `Flown::hud_act`, `hud_takes`, `hud_keys`, `hud_cursor`, `hud_pointer`, `hud_click`, `hud_wheel`, `hud_keeps`, `hud_tabs` (whether one that is out has tabs), `hud_zooms` (whether the one in hand is what is under it), `hud_under` (whether that is out: the developer's Page Up and Down then change no hour), and for the tests
 `hud_hurry`, `hud_list`, `hud_out`, `hud_deck` ([the ship's own screen](the-ships-own-screen.md)). `called::Called` (which are out, the ring), `hand::Hand` (what they are drawn with on the sheet), `hand::rooted` (a strength as the glass's light takes it, which goes by its square), `sheet::Sheet` (`flat`, `moves`), `sheet::Rest`, `small::Small` (their solids),
-`go::State` (`aim`: where the place kept is, for [the arrival](the-arrival.md)), `go::Near`, `go::Dial`, `marks::Kept`, `heights::Heights`, `heights::Reads`, `ahead::Ahead`, `ship::engine_does`, `under::State` (`holo`: how much of the hover's hologram there is, none over 200 m), `under::Below`, `clear::State`, `clear::reach`, `globe::falls`,
+`go::State` (`aim`: where the place kept is, for [the arrival](the-arrival.md)), `go::Near`, `go::Dial`, `go::Mark` and `go::Marks` (told by [one's own places](ones-own-places.md), asked of them), `heights::Heights`, `heights::Reads`, `ahead::Ahead`, `ship::engine_does`, `under::State` (`holo`: how much of the hover's hologram there is, none over 200 m), `under::Below`, `clear::State`, `clear::reach`, `globe::falls`,
 `point::Point`. `desk::hud_land`: `cover_name`. `desk::hud_signs`, for the whole HUD: `Sign` (`EVERY`, `bits`), `Bit`, `laid`, `why`, `way`. `forms::jumper::lit`: `lit` (the jumper as they draw it: `Lit`), `posed`, `HULL`, `GLASS`, `RAMP`, `PODS`, `PARTS`; `forms::gate::lit`: `lit` (the gate as they draw it), `FRAME`, `RING`, `STONES`, `LAMPS`, `PARTS`.
 
-Door sum: `171ca534`
+Door sum: `b5b44756`
 
 ## In and out
 
 In: what their bindings asked (`controls::Shown`), the cursor (the use key held), the flight (`Flown::of`), the gate's chevrons and how long it stays open (`Gated::dial`), the land's
 places and the sky's bodies ([places](the-jumpers-hud-places.md)), the land itself (`Ground`, on the jobs' threads), its path in space ([in space](the-jumpers-hud-space.md)), the relief it
 hovers over ([the HUD](the-jumpers-hud.md)). Out: marks on the glass; its solids' picture; the jumper's own buttons pressed (engine, lights, ramp), for the controls' next beat; one's own
-marks, in `rust/marks.txt`.
+marks, asked of [their store](ones-own-places.md).
 
 ## How it is built
 
@@ -52,7 +52,7 @@ from our own gate's measures, what is too small to be read there left out (`form
 
 **Where to go** (`go.rs`): every body of the system under what it goes round (`tree::order`: each star, its planets, their moons; the owner, 2026-12-26: "Star nesting its planets nesting their moons"), and under the world the jumper is by its Stargate, one's own marks and the 24 nearest of its places, listed no higher over it than its own radius (`CLOSE`). Eight rows shown, faded where there is more; the icons over it
 keep a part of them: this world and its moons, the sky's bodies, one's marks. A world whose air one flies in is no place to go to (`State::goes`). A planet picked stays so on the way to another world of the system. No more than three of a kind of place where all is listed (`EACH`). **What is in hand is told of on a screen of its own** on the glass's other side (`about.rs`; the owner, 2026-12-26), its key to the right (`State::told_more`) taking it away or bringing it back, once a press, `its_details_come_and_go_once_a_press`: what it is and, of a body, its figures, the star map's own; away while the jumper's display is out, which lies there. The row in hand is large, its fact and its time there, and it is seen in small, on that screen or, with it away, beside the list: the gate with its chevrons, a world, the land itself there (`heights.rs`, 96 by 96 heights). Picked,
-it is marked gold on the glass and the list goes. One's own marks are kept by world (`marks.rs`), 32 a world, the oldest making room; the key that picks one, held on it, takes it off, the row's foot lit as far as it is held.
+it is marked gold on the glass and the list goes. One's own marks are the 32 nearest of [their store](ones-own-places.md), the last made first, the one picked among them however far (`go/marks.rs`); the key that picks one, held on it, takes it off, the row's foot lit as far as it is held.
 Of marks seen one over another the nearest is named. A mark or a place picked is let go once it is come to (`comes`), its brackets opening from it.
 
 **The jumper's options** (`go/options.rs`, `hud_options.rs`; the owner, 2026-12-27: "Have a new gear icon in the tab menu, it'll list jumper options"): the list's last tab, the gear: ground avoidance, auto-approach, [night vision](marks-on-the-land.md), brightness, the names over worlds, the bodies' own orbits ([in space](the-jumpers-hud-space.md)), the marks on the ground, the HUD from outside. Each row a light, its name, what it is now; the key that picks, or a click, goes to the next. What the one in hand does is told on the screen at the right, called and put away as a place's is (`about::option`). They are here alone, on no page of the menu; kept with the player's settings (`Hud::keep`, `Hud::kept`), whose Game page put back to its defaults leaves them. Over 100 % the light alone grows (`lit_`, `pass/hud.wgsl`). The first of them, Ship, is no option: it opens [the ship's own screen](the-ships-own-screen.md) in the list's place, its lights, its doors and its power.
