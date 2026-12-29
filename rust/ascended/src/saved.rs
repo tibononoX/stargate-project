@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 pub use desk::saved::heard_on_disk;
 use desk::saved::{WORMHOLE, Way};
+use sim::craft::Craft;
+use sim::craft::numbers::Numbers;
 use sound::craft::Ship;
 use sound::own::{Own, SHIPS};
 use world::saved::{Saved, file_of, rows_of};
@@ -36,13 +38,23 @@ pub fn write_heard(root: &Path, own: &Own, family: &str, thing: &str) -> Result<
     let numbers = own.numbers_of(family, thing).ok_or(format!("{family}: no {thing}"))?;
     written(root, (family, thing), numbers.into_iter().map(|(n, v)| (n.to_string(), told(&v))).collect())
 }
+/// A ship's own numbers, what of them differs from its own file's alone; nothing does: its file taken away, if it has one.
+pub fn write_numbers(root: &Path, of: Craft, numbers: &Numbers) -> Result<(), String> {
+    let (key, changed) = (of.spec().key, numbers.changed(of.numbers()));
+    if let Some((name, _)) = changed.iter().find(|c| !c.1.is_finite()) {
+        return Err(format!("{name}: a figure without an end is not saved"));
+    }
+    written_or_gone(root, (desk::saved::SHIPS, key), changed)
+}
 /// A ship's own sound, what of it differs from the code's alone; nothing does: its file taken away, if it has one.
 pub fn write_ship(root: &Path, own: &Own, ship: Ship) -> Result<(), String> {
-    let changed = own.ship_changed(ship);
+    written_or_gone(root, (SHIPS, ship.key()), own.ship_changed(ship))
+}
+fn written_or_gone(root: &Path, (family, thing): (&str, &str), changed: Vec<(&'static str, f64)>) -> Result<(), String> {
     if !changed.is_empty() {
-        return written(root, (SHIPS, ship.key()), changed.into_iter().map(|(n, v)| (n.to_string(), told(&[v]))).collect()).map(|_| ());
+        return written(root, (family, thing), changed.into_iter().map(|(n, v)| (n.to_string(), told(&[v]))).collect()).map(|_| ());
     }
-    let there = file(root, SHIPS, ship.key());
+    let there = file(root, family, thing);
     if there.exists() { std::fs::remove_file(&there).map_err(|e| format!("{}: {e}", there.display())) } else { Ok(()) }
 }
 /// A group of the wormhole's own numbers (`desk::saved::Way`), written whole the same way.
