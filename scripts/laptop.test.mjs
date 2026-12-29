@@ -1,9 +1,10 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, vi } from 'vitest';
-import { answers, asks, beside, big, cut, doubtful, free, goes, knows, laptop, loses, named, pack, wasLost } from './laptop.mjs';
+import { SHUT, answers, asks, beside, big, cut, doubtful, free, goes, knows, laptop, loses, named, pack, wasLost } from './laptop.mjs';
 import { begins, cleared, held, opens, over, take, tells } from './laptopThere.mjs';
 import { here, mayStart } from './turn.mjs';
 import { wanted } from './turnTests.mjs';
@@ -168,6 +169,26 @@ test('those there now are told to the one that goes beside them', () => within((
   const told = { a: { away: true, started: 1 }, b: { started: 1 }, c: { away: true, started: 1 }, d: { far: true } };
   for (const [id, t] of Object.entries(told)) writeFileSync(path.join(dir, `${id}.ticket`), JSON.stringify({ id, ...t }));
   expect(beside(dir, 'c')).toEqual(['a']);
+}));
+
+test('a job there is stopped once its own overview is closed, and put away as lost', () => within(async (base) => {
+  const turns = path.join(base, 'turns');
+  for (const d of ['turns', 'rust/bin', 'w/sea/src/rust']) mkdirSync(path.join(base, d), { recursive: true });
+  copyFileSync(path.join(import.meta.dirname, 'laptopThere.mjs'), path.join(base, 'there.mjs'));
+  copyFileSync(path.join(import.meta.dirname, 'turnCap.ps1'), path.join(base, 'turnCap.ps1'));
+  // (Node in the place of cargo: it says that it began, and goes on without end.)
+  copyFileSync(process.execPath, path.join(base, 'rust', 'bin', process.platform === 'win32' ? 'cargo.exe' : 'cargo'));
+  const open = path.join(turns, 'overview-open.json');
+  writeFileSync(open, '{}');
+  begins(base, { id: 'a', who: 'sea', checkout: 'sea' });
+  const run = spawn(process.execPath, [path.join(base, 'there.mjs'), 'run', 'sea', 'a', '-e', 'console.log("began"); setInterval(() => {}, 1000)'], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const over = new Promise((done) => run.on('exit', done));
+  await new Promise((done) => run.stdout.once('data', done));
+  expect(existsSync(path.join(turns, 'a.ticket'))).toBe(true);
+  utimesSync(open, new Date(Date.now() - 20_000), new Date(Date.now() - 20_000));
+  expect(await over).toBe(SHUT);
+  expect(readdirSync(turns).sort()).toEqual(['done.jsonl', 'overview-open.json']);
+  expect(JSON.parse(readFileSync(path.join(turns, 'done.jsonl'), 'utf8'))).toMatchObject({ id: 'a', code: 1, lost: true });
 }));
 
 test('why it was lost is read once', () => within((dir) => {
