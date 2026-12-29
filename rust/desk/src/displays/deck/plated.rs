@@ -6,7 +6,7 @@ use super::super::hand::{Hand, Look, P2, Say, soft};
 use super::super::plates::{BAR, CREAM, GOLD, cut};
 use super::super::tablet::title;
 use super::map::View;
-use super::{Deck, MOST, Spot, rows};
+use super::{Deck, MOST, Spot, aired, rows};
 use crate::hud_painter::{Align, Words};
 
 type Box = [f64; 4];
@@ -64,6 +64,6 @@ pub fn whole(h: &mut Hand<'_>, d: &Deck, b: Box, ship: &str) {
     let Some(n) = d.now else { return };
     h.alpha(soft((d.out() - 0.3) * 1.6), |h| View::of(n.plan, d.full, map(b), h.s.side).lay(h, d));
     h.alpha(soft((d.out() - 0.7) * 4.0), |h| {
-        h.word([b[2] - END, b[3] - 13.0], d.says(), &Say::of(12.5, CREAM).to(Align::End));
+        aired::says(h, d, [b[2] - END, b[3] - 13.0], &Say::of(12.5, CREAM).to(Align::End));
     });
 }

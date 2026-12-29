@@ -90,6 +90,13 @@ fn lit_(p: vec2i, uv: vec2f) -> vec4f {
     var body = line * fill + mix(line, tone, 0.82) * lit * (0.30 + 0.70 * a.bright) * (0.45 + 0.55 * face);
     let drawn = max(0.95 * edge, 0.42 * bend);
     var stroke = mix(line, mix(line, tone, 0.45), lit) * drawn * (0.55 + 0.55 * lit) * cut.pick.w;
+    // (A room without air: its light gone from it, striped on the slant.)
+    let airless = select(cut.airs.y, cut.airs.x, on.x > cut.wall.x) * step(a.what, 1.5);
+    if (airless > 0.0) {
+      let stripe = smoothstep(0.26, 0.34, abs(fract((flat_.x + flat_.y) * cut.airs.z) - 0.5));
+      body = mix(body, 0.4 * body + cut.wrong.rgb * (0.05 + 0.34 * stripe * (1.0 - smoothstep(0.5, 1.3, a.high))), airless);
+      stroke = mix(stroke, 0.7 * mix(stroke, cut.wrong.rgb * drawn, 0.5), airless);
+    }
     if (a.what > 1.5) {
       let door = cut.doors[u32(a.what) - 2u];
       let c = select(mix(vec3f(0.9), cut.open.rgb, door.y), cut.wrong.rgb, door.x > 0.5);
