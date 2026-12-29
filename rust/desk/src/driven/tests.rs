@@ -1,6 +1,7 @@
 //! Orders done on a program of the test's own: what it hears and when, by a clock of its own, 60 frames a second.
 use std::path::PathBuf;
 
+use super::look::Where;
 use super::*;
 use ui::told::Control;
 
@@ -31,6 +32,10 @@ struct Page {
     /// Sat in a ship: its head's key to be tapped, or its stick, that turns it the faster the farther it is pushed (`spins`, degrees a second).
     sat: Option<Sat>,
     spins: [f64; 2],
+    /// How many looks it let go of.
+    looks: u32,
+    /// Its ground comes in lower once.
+    lower: bool,
 }
 fn control(id: u64, what: &str, name: &str, at: Option<[f32; 4]>) -> Control {
     Control { id, what: what.into(), name: name.into(), value: String::new(), row: String::new(), at, clicks: true, dimmed: false }
@@ -140,6 +145,16 @@ impl Drives for Page {
             Order::Hour(_) => Poll::Pending,
             Order::Shot(to, _) if self.asked == 2 => Poll::Ready(Ok(to.display().to_string())),
             Order::Shot(..) => Poll::Pending,
+            // (A look's: its eye there at the second frame.)
+            Order::Eye(e) if e.place == Some(Where::By("the moon".into())) => Poll::Ready(Err("no \"the moon\" here".into())),
+            Order::Eye(_) if self.asked == 2 => Poll::Ready(Ok(String::new())),
+            Order::Eye(_) => Poll::Pending,
+            Order::Level => Poll::Ready(Ok(if std::mem::take(&mut self.lower) { "its ground came in 2.0 m lower: put over it again".into() } else { String::new() })),
+            Order::Looked => {
+                self.looks += 1;
+                Poll::Ready(Ok(String::new()))
+            }
+            Order::SheetOf(to, many) => Poll::Ready(Ok(format!("{}, {many} on it", to.display()))),
             _ => Poll::Ready(Err("not here".into())),
         }
     }
@@ -287,6 +302,29 @@ fn a_bar_is_moved_till_its_figure_is_the_one_asked() {
     let ((mut d, folder), mut p) = (driver("bars"), Page::new());
     let said = answered_to(&mut p, &mut d, "set \"Height\" 2.5\nset \"Height\" 40%");
     assert!(said.contains("set \"Height\" 2.5  ->  250 cm") && said.contains("40%  ->  4") && !p.down, "{said}");
+    drop(d);
+    std::fs::remove_dir_all(folder).expect("its folder let go of");
+}
+
+/// One line, one picture (`look.rs`): its eye put there, all of it waited for, its height put right, taken; several, on one sheet; a wrong one costs its own alone.
+#[test]
+fn a_look_is_one_line_and_several_are_one_sheet() {
+    let ((mut d, folder), mut p) = (driver("looks"), Page::new());
+    p.waits_till = 1.0;
+    let said = shortly(&mut p, &mut d, "look a.png 5,6 30 m north");
+    assert!(p.now > 1.0 && said == "done 1 of 1\na.png\n" && p.looks == 1, "waited for: {said}");
+    p.lower = true;
+    let said = shortly(&mut p, &mut d, "look a.png 5,6 30 m north");
+    assert!(said.contains("a.png; its ground came in 2.0 m lower"), "{said}");
+    p.lower = true;
+    let said = shortly(&mut p, &mut d, "look a.png 5,6 hours 6 13 19");
+    assert!(said.contains("a.png, 3 on it") && said.contains("1 6 h: its ground came in 2.0 m lower") && !said.contains("13 h"), "the sheet, and what is to be said of one: {said}");
+    let (from, said) = (p.now, shortly(&mut p, &mut d, "film a.png 4 every 0.5 5,6"));
+    assert!(said.contains("a.png, 4 on it") && p.now - from > 1.5, "{said}");
+    // (One it cannot do is said, let go of, and the next goes on: it says where itself.)
+    p.looks = 0;
+    let said = shortly(&mut p, &mut d, "look a.png \"the moon\"\nlook b.png 5,6");
+    assert!(said.starts_with("1 of 2 done; the 1st not") && said.contains("no \"the moon\" here") && said.contains("b.png") && p.looks == 2, "{said}");
     drop(d);
     std::fs::remove_dir_all(folder).expect("its folder let go of");
 }

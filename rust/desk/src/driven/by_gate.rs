@@ -47,8 +47,9 @@ pub fn toward(f: &Flown, name: &str) -> Result<[f64; 2], String> {
     });
     // (As he is reckoned, aboard: the mouse turns him in it, however it is tilted.)
     let d = f.walking.own_way([to[0] - x, to[1] - y, to[2] - z]);
-    let (far, right) = aside([0.0; 2], f.at.yaw, [d[0], d[2]]);
-    Ok([right, d[1].atan2(far).to_degrees() - way(f)[1]])
+    let eye = super::sat::eye(f);
+    let (far, right) = aside([0.0; 2], eye.yaw, [d[0], d[2]]);
+    Ok([right, (d[1].atan2(far) + eye.pitch).to_degrees()])
 }
 
 /// How far a place of the chart is from another, m, and how much one looking that way (`yaw`) turns right to face it, degrees.

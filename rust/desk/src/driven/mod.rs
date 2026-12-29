@@ -15,6 +15,8 @@ mod files;
 mod files;
 mod goals;
 mod hand;
+mod look;
+mod looked;
 mod meets;
 pub mod orders;
 pub mod over;

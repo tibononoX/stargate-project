@@ -1,7 +1,7 @@
 # The Ascended Editor, part 13: driving by orders, its shortcomings mended
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). What comes after [part 08](08-driving-by-goals.md), whose orders all stay. Written 2026-12-29 by Doc - Research and
-plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). DG5 is built; DG6 next.**
+plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). DG5 is built; DG6 is written, to be tried.**
 Kept true from here on by Tool - Ascended Editor.
 
 ## What the owner asked (2026-12-29)
@@ -76,8 +76,8 @@ the air; standing, one's head is, by free view.
 - **Several at once**: `hours 6 13 19 22`, `from 5 20 100 m`, `round 4`: a picture each, on one sheet with their names.
 - **In time**: `film a.png 8 every 0.5`: eight pictures half a second apart on one sheet, for what moves (a walk, a wake, a flare, a pop).
 - **The same light each time**: the hour held and the weather clear unless asked, so that no "before" is taken in the rain.
-- **Settled means all**: the ships and their marks waited for too; and one placing enough. *To find out first*: why sessions place the eye twice (one saw a ship at another height the
-  first time); the cause is mended, not worked round.
+- **Settled means all**: the ships and their marks waited for too; and one placing enough. Why sessions place the eye twice: its height is set by the ground first read there, that of a coarse piece
+  of the land; the fine ones come in seconds later and the ground moves under it. So a look measures again once all is in, and puts itself right (`Over::levels`).
 
 **It ends when** four looks that take 24 lines today take four, with no `wait` among them, and the same list run twice gives the same pictures but for what moves by itself.
 
