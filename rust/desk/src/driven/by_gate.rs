@@ -26,11 +26,13 @@ pub(super) fn stands(f: &Flown) -> Vec<(&'static str, [f64; 3])> {
 pub fn toward(f: &Flown, name: &str) -> Result<[f64; 2], String> {
     let all = stands(f);
     let want = name.to_lowercase();
+    // (As he is reckoned, on foot aboard: the mouse turns him in it, however it is tilted. Sat in it, his eye is told on the chart, its tilt in it already.)
+    let own = |v| if f.seated { v } else { f.walking.own_way(v) };
     if want.ends_with("sun") {
         // (As the land lies, the sky's third way is its other way round.)
         let hour = &f.over.light.hour;
         let [x, y, z] = if want.contains("other") { hour.suns.first().ok_or("no other sun")?.at } else { hour.sun.at };
-        let d = f.walking.own_way([x, y, -z]);
+        let d = own([x, y, -z]);
         let (far, right) = aside([0.0; 2], f.at.yaw, [d[0], d[2]]);
         return Ok([right, d[1].atan2(far).to_degrees() - way(f)[1]]);
     }
@@ -45,10 +47,10 @@ pub fn toward(f: &Flown, name: &str) -> Result<[f64; 2], String> {
         let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());
         [x, f.at.y, z]
     });
-    // (As he is reckoned, aboard: the mouse turns him in it, however it is tilted.)
-    let d = f.walking.own_way([to[0] - x, to[1] - y, to[2] - z]);
-    let (far, right) = aside([0.0; 2], f.at.yaw, [d[0], d[2]]);
-    Ok([right, d[1].atan2(far).to_degrees() - way(f)[1]])
+    let d = own([to[0] - x, to[1] - y, to[2] - z]);
+    let eye = super::sat::eye(f);
+    let (far, right) = aside([0.0; 2], eye.yaw, [d[0], d[2]]);
+    Ok([right, (d[1].atan2(far) + eye.pitch).to_degrees()])
 }
 
 /// How far a place of the chart is from another, m, and how much one looking that way (`yaw`) turns right to face it, degrees.

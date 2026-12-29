@@ -39,7 +39,7 @@ impl Answer {
         let all: Vec<&str> = [said, changed].into_iter().filter(|s| !s.is_empty()).collect();
         self.whole += &told(&format!("ok    {s:>6.2} s  "), line, &all.join(if all.iter().any(|s| s.contains('\n')) { "\n" } else { "; " }));
         match order {
-            Order::Shot(..) | Order::Sheet(_) => self.short += &format!("{said}\n"),
+            Order::Shot(..) | Order::Sheet(_) | Order::Look(_) => self.short += &format!("{said}\n"),
             _ if asks(order) && !said.is_empty() => self.short += &told("", line, said),
             _ if acts(order) && !changed.is_empty() => self.short += &told("", line, changed),
             _ => {}

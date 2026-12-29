@@ -20,6 +20,15 @@ pub struct Paced {
     /// Where all was after the last two, for the frames drawn between them.
     pub(crate) between: crate::evenly::Between,
     kept: Option<Vec<Asked>>,
+    /// The next frame's edges smoothed of nothing before it (`Smooth::begins`): a picture is to be taken, alike each time.
+    pub(crate) begins: bool,
+}
+impl Paced {
+    pub(crate) fn begins(&mut self, scene: &mut draw::scene::Scene) {
+        if std::mem::take(&mut self.begins) {
+            scene.smoothing().begins();
+        }
+    }
 }
 impl Flown {
     /// Carried on by a test's hands: flying a free eye as fast as it is high, or on foot (up a jump, down a crouch, faster a sprint).

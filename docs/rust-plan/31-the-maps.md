@@ -43,7 +43,7 @@ Researched on 2026-12-29 from the code, our pages and other games' maps; nothing
 | MP1 | **One store of places**: **Built**, 2026-12-29 | 10 to 14 | MP0 |
 | MPS | **What stands on a world**: gate, ships, sights: **built**, 2026-12-29 ([its page](../../rust/docs/systems/what-stands-on-a-world.md)) | 6 to 10 | MP1 |
 | MP2 | **One destination, everywhere**: **built**, 2026-12-29 ([its page](../../rust/docs/systems/one-destination.md)) | 12 to 18 | MP1 |
-| MPT | **Gates to test on**, in the address book, by a developers' switch: asked for by the owner, 2026-12-29 | 4 to 7 | MP2 |
+| MPT | **Gates to test on**, in the address book, by a developers' switch: **built**, 2026-12-29 ([its page](../../rust/docs/systems/the-gate-dialled.md)) | 4 to 7 | MP2 |
 | MP3 | **By the gate** | 4 to 8 | MP2 |
 | MP4 | **Marks on foot** | 6 to 10 | MP1 |
 | MP5 | **One wheel** | 14 to 22 | MP0 |

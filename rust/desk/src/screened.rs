@@ -208,11 +208,13 @@ impl Screened {
             m.grounds = kept;
         }
         let gated = flown.and_then(|f| f.gated.as_ref());
+        let tried = self.ui.settings.book.tried;
+        let book = |d: &crate::dialled::Dialled| crate::booked::book_of(d, tried);
         // (The galaxy's systems are the address book's.)
         if let Some(m) = self.here.map.as_mut().filter(|_| full) {
-            m.book = gated.and_then(|g| g.dialled.as_ref()).map(crate::booked::book_of);
+            m.book = gated.and_then(|g| g.dialled.as_ref()).map(book);
         }
-        self.here.book = gated.filter(|g| g.hand.book() != sim::dhd_use::Book::Shut).and_then(|g| g.dialled.as_ref()).map(crate::booked::book_of);
+        self.here.book = gated.filter(|g| g.hand.book() != sim::dhd_use::Book::Shut).and_then(|g| g.dialled.as_ref()).map(book);
         self.here.aim = self.aim && flown.is_some_and(|f| f.walks && !f.seated);
         // (A world being opened: its loading screen, nothing else of play's; none told where there is no world yet, `loading`.)
         if let Some(f) = flown {

@@ -132,6 +132,10 @@ impl Smooth {
     pub fn anew(&mut self) {
         self.last = None;
     }
+    /// The same, its places within a pixel begun from the first: a still thing is the same picture so many frames later, whenever it is taken.
+    pub fn begins(&mut self) {
+        (self.last, self.frame) = (None, 0);
+    }
     /// A frame more: by how much of the window's half width and height it is seen aside, and what its pass is told.
     pub fn step(&mut self, now: Option<Stood>, size: [u32; 2]) -> ([f32; 2], Block) {
         let mut b = Block { exposed: 1.0, ..Block::zeroed() };
@@ -179,6 +183,16 @@ mod tests {
     use super::*;
 
     const STILL: Stood = Stood { at: [0.0, 10.0, 0.0], axes: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], wide: [1.0, 0.5] };
+
+    #[test]
+    fn begun_again_it_goes_through_the_same_places() {
+        let mut s = Smooth::default();
+        let mut some = |s: &mut Smooth, n: u32| (0..n).map(|_| (s.step(Some(STILL), [800, 400]).0, s.grain())).collect::<Vec<_>>();
+        let first = some(&mut s, 5);
+        some(&mut s, 7);
+        s.begins();
+        assert_eq!(some(&mut s, 5), first);
+    }
 
     /// What is kept is light in the units of the eye that saw it: as that eye opens, or as another world's takes over, it is told by how much.
     #[test]

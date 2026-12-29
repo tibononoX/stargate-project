@@ -188,6 +188,13 @@ impl Flown {
     fn is_here(&self, id: ShipId) -> bool {
         self.vessels().any(|v| v.0.id == id)
     }
+    /// Whether a ship that stands here is not there yet, or what is in it.
+    pub(crate) fn ships_wait(&self) -> bool {
+        let (which, alone) = (self.which(), self.posed.is_some() || self.by_gate().is_none());
+        let id = |craft| if alone { ShipId::lent(which.seed, craft) } else { ShipId::own(which.seed, craft) };
+        let comes = |craft: Craft| !self.is_here(id(craft)) && !self.fleet.is_away(id(craft)) && !(alone && (craft != ALL[0] || self.ship.is_some()));
+        self.over.under.chart.at_gate && ALL.into_iter().any(comes) || self.posed.is_none() && self.vessels().any(|v| v.1.is_none())
+    }
     /// Those left on this world put where they were, as one comes to it; its gate's own that are nowhere else parked by it.
     fn moored(&mut self) {
         let which = self.which();
