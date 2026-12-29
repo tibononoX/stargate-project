@@ -191,7 +191,7 @@ impl World {
     /// (d) Its glaciers' valleys, km, and how many of those lie under its ice age's snow line.
     fn ice(&self, told: &mut Told) {
         let (plan, v) = (&self.m.plan, &self.m.plan.valleys);
-        let (mut all, mut under) = (0.0, 0.0);
+        let (mut all, mut under, mut below, mut wide) = (0.0, 0.0, 0.0, Vec::new());
         for c in self.land().filter(|c| v.glacial[*c] == 1 && v.runs(*c)) {
             let long = plan.water.next(c).map_or(0.0, |d| self.km(c, d));
             let latitude = self.grid.ways[c][1].clamp(-1.0, 1.0).asin().to_degrees();
@@ -200,9 +200,15 @@ impl World {
             let line = ice_cap(&plan.history, plan.ground.land.lapse, summer) - 300.0;
             all += long;
             under += if f64::from(v.bed[c]) < line { long } else { 0.0 };
+            below += if v.bed[c].max(0.0) < v.ice[c][1] { long } else { 0.0 };
+            wide.push(2.0 * f64::from(v.trough[c]));
         }
         told.push(("(d) glaciers' valleys, km".into(), all));
         told.push(("(d) of them, their bed under the ice age's snow line, %".into(), 100.0 * under / all));
+        told.push(("(d) of them, lower than its tongues came, %".into(), 100.0 * below / all));
+        for (share, name) in [(0.1, "one in ten under"), (0.5, "the middle one"), (0.9, "one in ten over")] {
+            told.push((format!("(d) a trough from wall to wall, m, {name}"), at(&mut wide, share)));
+        }
     }
     /// (f) Its canyons.
     fn canyons(&self, told: &mut Told) {
@@ -230,6 +236,18 @@ impl World {
         let long = sum.iter().map(|v| v * v).sum::<f64>().sqrt();
         let [lat, lon] = at(sum.map(|v| v / long));
         eprintln!("{seed} most {lat:.4} {lon:.4}");
+        // (Its widest troughs in high mountains; and mountains' rivers under where its ice came to, whose valleys are their own.)
+        let ice = &p.valleys.ice;
+        let bed = |c: usize| p.valleys.bed[c];
+        let high = |c: &usize| p.valleys.runs(*c) && self.mountains(*c) > 0.5 && w.lake_of(*c).is_none();
+        let mut iced: Vec<usize> = self.land().filter(|c| high(c) && p.valleys.trough[*c] > 0.0).collect();
+        iced.sort_by(|a, b| (p.valleys.trough[*b] * self.mountains(*b)).total_cmp(&(p.valleys.trough[*a] * self.mountains(*a))));
+        let mut bare: Vec<usize> = self.land().filter(|c| high(c) && ice[*c][0] < 1e5 && w.ground[*c] > ice[*c][0] && bed(*c) + 100.0 < ice[*c][1]).collect();
+        bare.sort_by(|a, b| self.mountains(*b).total_cmp(&self.mountains(*a)));
+        for (kind, c) in iced.into_iter().take(8).map(|c| ("trough", c)).chain(bare.into_iter().take(8).map(|c| ("no trough", c))) {
+            let ([lat, lon], v) = (at(self.grid.ways[c]), &p.valleys);
+            eprintln!("{seed} {kind} {lat:.4} {lon:.4} half {:.0} m, bed {:.0} m, land {} m, ice over {:.0} and down to {:.0} m, mountains {:.2}, flow {:.0}", v.trough[c], bed(c), w.ground[c], ice[c][0], ice[c][1], self.mountains(c), w.flow[c]);
+        }
         for m in &p.shapes.mouths {
             let ([lat, lon], load) = (at(self.grid.ways[m.cell as usize]), w.silt[m.cell as usize]);
             eprintln!("{seed} mouth {:?} {lat:.4} {lon:.4} reaches {:.0} km, flow {:.0}, brings {load:.4} km³ a year", m.kind, m.radius / 1000.0, m.flow);

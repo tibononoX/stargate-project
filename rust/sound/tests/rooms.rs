@@ -76,7 +76,7 @@ fn what_is_outside_comes_by_the_air_of_both() {
     let engine = |outside, within| {
         heard(outside, within, |h, f, t| {
             if t == 0.0 {
-                let g = Engine::of(Ship::Jumper, h.clips(), 0, false, 3, RATE);
+                let g = Engine::of((Ship::Jumper, &Ship::Jumper.voice()), h.clips(), 0, false, 3, RATE);
                 h.play("engine", Some(f.planet(Vec3::new(0.0, 0.0, 20.0))), 0.0, Gen::Engine(g), true);
             }
         })[0]
