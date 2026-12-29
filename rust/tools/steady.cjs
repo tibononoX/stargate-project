@@ -48,11 +48,21 @@ function tidy(kept) {
   }
 }
 
+/** Crates whose tests draw: more than four worlds at once fill the graphics card. */
+const DRAW = ['ascended', 'desk', 'draw'];
+/** So many tests at once as the turn may take threads now (scripts/turnShare.mjs), eight at most, where it was told the usual four and no other number. */
+function threads(env, crate = env.CARGO_PKG_NAME) {
+  if (!env.STARGATE_SHARE || env.RUST_TEST_THREADS !== '4' || DRAW.includes(crate)) return env;
+  let n = 0;
+  try { n = Number(fs.readFileSync(env.STARGATE_SHARE, 'utf8')); } catch { /* None told: as it was. */ }
+  return n > 4 ? { ...env, RUST_TEST_THREADS: String(Math.min(n, 8)) } : env;
+}
+
 /** The program started with its arguments, in this one's place: its windows, its words, its Ctrl+C and its exit code are its own. */
 function run([program, ...args]) {
   // (Ctrl+C reaches both: the program says how it ends, this one waits for it.)
   for (const s of ['SIGINT', 'SIGBREAK']) process.on(s, () => {});
-  const child = spawn(steady(path.resolve(program)), args, { stdio: 'inherit' });
+  const child = spawn(steady(path.resolve(program)), args, { stdio: 'inherit', env: threads(process.env) });
   child.on('error', (e) => {
     console.error(`${program} did not start: ${e.message}`);
     process.exitCode = 101;
@@ -60,4 +70,4 @@ function run([program, ...args]) {
   child.on('exit', (code) => (process.exitCode = code ?? 1));
 }
 
-module.exports = { steady, run };
+module.exports = { steady, threads, run };

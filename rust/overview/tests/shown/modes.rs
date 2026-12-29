@@ -343,6 +343,11 @@ fn the_processor_is_seen_whole_or_thread_by_thread() {
         click(&ctx, &v, &mut shown, false, nowhere, &mut time);
         let icon = ctx.read_response(egui::Id::unique(("the processor's ways", 0usize))).expect("an icon").rect.left();
         assert!(heat().is_some_and(|right| right <= icon + 1.0 && right > icon - 24.0), "{:?} beside {icon}", heat());
+        if at == each {
+            // (The owner, 2026-12-29, a picture: "56 %75 °C, 76 W".)
+            let [figure, heat] = ["the processor's figure", "the processor's heat"].map(|id| ctx.read_response(egui::Id::unique(id)).expect("drawn").rect);
+            assert!(figure.right() + 8.0 < heat.left(), "{figure:?} runs into {heat:?}");
+        }
     }
     let (first, last) = (thread(0).expect("drawn"), thread(15).expect("drawn"));
     assert!(first.right() < last.left() && first.bottom() < last.top(), "two rows of them: {first:?} {last:?}");
@@ -360,8 +365,8 @@ fn the_processor_is_seen_whole_or_thread_by_thread() {
     assert!(before.iter().all(|s| s.0 % 4000 == 0) && by_steps(&of, 1).is_empty(), "{before:?}");
 }
 
-/// A line longer than the window is scrolled in its place, those done still under it (the owner, 2026-12-29: "should have its height clamped to fit the screen at
-/// all times"); at its end the wheel takes the page down.
+/// A line longer than the window goes down to its foot and is scrolled in its place (the owner, 2026-12-29: "should have its height clamped to fit the screen at
+/// all times", "go down to the bottom"); over it the wheel never moves the page, at its end neither ("should prevent you from scrolling the main page").
 #[test]
 fn a_long_line_is_scrolled_in_its_place() {
     let ctx = egui::Context::default();
@@ -370,21 +375,24 @@ fn a_long_line_is_scrolled_in_its_place() {
     all.turns.next = (0..30).map(|k| ticket(&format!("t{k}"), "plants", NOW - k * MINUTE)).collect();
     let (v, mut time) = (all.view(NOW), 0.0);
     let mut shown = Shown { page: Page::Turns, down: Some(0.0), ..Shown::default() };
-    let at = egui::Pos2::new(500.0, 600.0);
+    let line = egui::Pos2::new(500.0, 600.0);
     // (The line's own ends that fade: the page's clip reaches wider than the line's.)
-    let mut look = |shown: &mut Shown, down: f32| {
+    let mut look = |shown: &mut Shown, at: egui::Pos2, down: f32| {
         time += 0.1;
         let wheel = egui::Event::MouseWheel { unit: egui::MouseWheelUnit::Point, delta: vec2(0.0, -down), phase: egui::TouchPhase::Move, source: egui::MouseWheelSource::Wheel, modifiers: egui::Modifiers::NONE };
         let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1900.0, 1000.0))), time: Some(time), events: vec![egui::Event::PointerMoved(at), wheel], ..RawInput::default() };
         let _ = ctx.run_ui(raw, |ui| pages::draw(ui, &v, shown, false));
-        overview::parts::fades(&ctx).into_iter().filter(|f| f.clip.right() < 1400.0 && f.clip.contains(at)).map(|f| (f.clip, f.ends)).collect::<Vec<_>>()
+        overview::parts::fades(&ctx).into_iter().filter(|f| f.clip.right() < 1400.0 && f.clip.contains(line)).map(|f| (f.clip, f.ends)).collect::<Vec<_>>()
     };
-    let first = look(&mut shown, 0.0);
+    let first = look(&mut shown, line, 0.0);
     assert_eq!((first.len(), first[0].1), (1, [0.0, 1.0]), "it goes on at its foot: {first:?}");
-    assert!(first[0].0.bottom() < 1000.0 - 3.0 * 2.4 * ui::look::UNIT, "{first:?}");
-    (0..12).for_each(|_| _ = look(&mut shown, 20.0));
-    let on = look(&mut shown, 0.0);
+    assert!((1000.0 - 7.0 * ui::look::UNIT..1000.0).contains(&first[0].0.bottom()), "down to the foot of the window: {first:?}");
+    (0..12).for_each(|_| _ = look(&mut shown, line, 20.0));
+    let on = look(&mut shown, line, 0.0);
     assert!(shown.at < 0.1 && on[0].1[0] > 0.0 && on[0].0 == first[0].0, "the line alone: {} {on:?}", shown.at);
-    (0..40).for_each(|_| _ = look(&mut shown, 200.0));
-    assert!(shown.at > 5.0, "then the page: {}", shown.at);
+    (0..40).for_each(|_| _ = look(&mut shown, line, 200.0));
+    let end = look(&mut shown, line, 0.0);
+    assert!(shown.at < 0.1 && end[0].1[1] == 0.0, "at its end, and the page still where it was: {} {end:?}", shown.at);
+    (0..5).for_each(|_| _ = look(&mut shown, egui::Pos2::new(1600.0, 600.0), 200.0));
+    assert!(shown.at > 5.0, "beside it, the page: {}", shown.at);
 }

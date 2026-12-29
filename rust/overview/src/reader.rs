@@ -92,6 +92,8 @@ pub struct Reader {
     /// When the words were last made.
     said: i64,
     turns: (turns::Reading, Turns),
+    /// The sessions' titles as last written for the laptop.
+    titles: BTreeMap<String, String>,
     sessions: (sessions::Reading, Vec<Session>),
     git: (Beside<git::Reading>, Trunk),
     told: (told::Reading, Told),
@@ -197,6 +199,12 @@ impl Reader {
         }
         self.said = now;
         let seen = view(&self.read(), self.clock, now);
+        if self.beside && !self.sessions.1.is_empty() {
+            let titles = crate::view::titles(&self.read());
+            if titles != self.titles && crate::read::laptop::names(&place.turns, &titles).is_ok() {
+                self.titles = titles;
+            }
+        }
         // (A session favoured by its kind is new, or named anew: the turns' script knows its name alone. By the window alone, never by a picture of it.)
         if self.beside && seen.favour != self.turns.1.favour {
             turns::favour(&place.turns, &seen.favour).ok();
@@ -260,12 +268,18 @@ pub struct Small {
 impl Small {
     pub fn look(&mut self, place: &Place, now: i64) -> View {
         self.machine = machine::read(&self.machine, ['C', 'D']);
-        let seen = Reader { turns: (turns::Reading::default(), self.turns.read(&place.turns, now)), machine: self.machine.clone(), clock: machine::clock(), ..Reader::default() };
-        let mut v = View { small: true, ..view(&seen.read(), seen.clock, now) };
-        // (Its jobs are its own turns here; one at work, the desktop is there, which it says to.)
-        let jobs = &seen.turns.1.running;
+        let mut turns = self.turns.read(&place.turns, now);
+        crate::read::laptop::as_there(&place.turns, &mut turns.running);
+        let seen = Reader { turns: (turns::Reading::default(), turns), machine: self.machine.clone(), clock: machine::clock(), ..Reader::default() };
+        let read = seen.read();
+        // (Whose they are, as the desktop names them.)
+        for t in read.turns.running.iter().chain(read.turns.done.iter().map(|d| &d.ticket)).filter(|t| !t.whose.is_empty()) {
+            read.names.0.borrow_mut().insert(t.who.clone(), t.whose.clone());
+        }
+        let mut v = View { small: true, ..view(&read, seen.clock, now) };
         if let Some(f) = &mut v.far {
-            (f.big, f.silent) = (jobs.iter().any(|t| t.big), crate::read::laptop::silent(&place.turns, now).filter(|_| jobs.is_empty()));
+            // (Its jobs are its own turns here.)
+            (f.big, f.silent) = (seen.turns.1.running.iter().any(|t| t.big), crate::read::laptop::silent(&place.turns, now));
         }
         v
     }
