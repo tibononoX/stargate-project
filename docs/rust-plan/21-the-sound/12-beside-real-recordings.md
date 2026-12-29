@@ -47,6 +47,8 @@ Two of the tests' old limits were wrong by the recordings, and are changed: need
 
 What holds it: `sound/tests/beside_real.rs`, each measure of each beside the recording's figures, written there; `sound/examples/places.rs` writes whole places as they are heard, `textures.rs` each sound bare.
 
+**As loud as before**: half an hour of play is −23.6 LUFS in Normal (−23.7 before), no peak over −4.5 dB; the ships' passes and the gate hold by their own tests.
+
 **It costs what it did** (timed alone): the fullest scene 4.25 % of a core through headphones (4.26 before), 4.12 in 7.1 (4.11), 5 at the most; a wood at dawn by a brook 1.84 (1.79). A brook's reach is
 the one dearer thing, 0.29 a point where it was 0.17: more bubbles ring at once.
 
