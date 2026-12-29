@@ -61,8 +61,8 @@ impl Inside for Roomed {
     fn craft(&self) -> Craft {
         self.craft
     }
-    fn confirms(&self) -> [&'static str; 3] {
-        ["In flight. Press again to open the hatch", "No air outside. Press again to open the hatch", "Confirm: open the hatch"]
+    fn confirms(&self) -> [&'static str; 4] {
+        ["In flight. Press again to open the hatch", "No air outside. Press again to open the hatch", "Thin air outside. Press again to open the hatch", "Confirm: open the hatch"]
     }
     fn beat(&mut self, b: &Body, who: &Who, ground: &mut dyn FnMut(f64, f64) -> f64, dt: f64) {
         let met = in_hatch(&self.doors, &Stands::of(b), who.feet);

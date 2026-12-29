@@ -223,6 +223,7 @@ const PLAN: Plan = Plan {
         // (Its hatch's housing comes out before its leaves open.)
         holes: &[Hole { of: 0, to: None, wide: 3.7, by: [forms::teltak::moves::COME, 1.0] }, Hole { of: 0, to: Some(1), wide: 1.9, by: [0.0, 1.0] }],
     },
+    air_at: &[[1.45, 2.6], [0.0, -2.3]],
     aft: f64::NEG_INFINITY,
     // (Its rooms' lamps go by the groups themselves: `u_groups`.)
     named: [0, 5, 1, 1],
