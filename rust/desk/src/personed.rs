@@ -77,6 +77,8 @@ struct Tread {
 const HEADS: [&str; 4] = ["head", "eyes", "hair", "cap"];
 /// A foot's print is no farther from his hips than this, m.
 const BY_HIM: f64 = 1.5;
+/// What his hand goes to is within so far of his hips, m.
+const BY_HAND: f64 = 2.0;
 /// A boot is as flat as it was at its flattest within this, m.
 const FLAT: f64 = 0.002;
 
@@ -167,6 +169,18 @@ impl Personed {
     /// The rules' mover with what his legs do (today's `driven`).
     pub fn drive(&self, m: &Mover) -> Mover {
         self.walker.as_ref().map_or(*m, |w| driven(m, w, &self.model))
+    }
+    /// His hand put out to what he uses, and what his head turns to, told before he walks on.
+    pub(crate) fn reaches(&mut self, out: Option<sim::person::reaches::Reach>, heeds: Option<[f64; 3]>) {
+        if let Some(w) = &mut self.walker {
+            // (Told from elsewhere than he is, his chart laid anew under him: let go.)
+            let near = |p: &[f64; 3]| base::sums::length([0, 1, 2].map(|k| p[k] - w.pose.at[0][k])) < BY_HAND;
+            (w.reach, w.heeds) = (out.filter(|r| near(&r.touch.at)), heeds);
+        }
+    }
+    /// Whether a hand of his comes to it from where he stands.
+    pub(crate) fn touches(&self, t: &sim::used::Touch) -> bool {
+        self.walker.as_ref().is_some_and(|w| sim::person::reaches::within(&self.model, &w.pose, t))
     }
     /// His body `dt` s on, after the mover the rules moved.
     pub fn walk(&mut self, m: &Mover, ground: &Ground, dt: f64) {

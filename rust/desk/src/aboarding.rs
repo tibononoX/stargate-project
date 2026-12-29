@@ -89,8 +89,13 @@ impl crate::flown::Flown {
         }
         // (What the use key is for, as one looked when it was pressed: the ship's done here, any other kept for the gate and its DHD, `stands.rs`.)
         let presses = a.does & USE != 0 && self.walks && !self.seated;
-        let ships = presses.then(|| self.to_use()).flatten().and_then(|e| if let Event::Ship(part) = e.event { Some(part) } else { None });
-        self.uses |= presses && ships.is_none();
+        // (His hand goes to it; what it does happens as that arrives, or now if none goes.)
+        let arrived = self.hand_goes(dt);
+        let ship = presses.then(|| self.to_use()).flatten().filter(|e| matches!(e.event, Event::Ship(_)));
+        self.uses |= presses && ship.is_none();
+        let eye = self.looks().0;
+        let [first, then] = ship.map_or([None; 2], |e| self.used.reaches_for(&self.walking, eye, e.event, e.at));
+        let ships = self.used.ships([arrived, first, then]);
         let out = self.ship.as_ref().and_then(|p| self.air_there(p.flying.ship.at[1]));
         let (Some(ship), chart, r) = (&self.ship, self.over.under.chart, self.over.radius()) else { return true };
         let way = self.looks().1;
@@ -153,7 +158,7 @@ impl crate::flown::Flown {
             return false;
         }
         // (Any of its places, as today's.)
-        let asks = ships.and_then(|part| boarding.uses(part, &b));
+        let asks = ships.into_iter().flatten().fold(None, |asks, part| boarding.uses(part, &b).or(asks));
         if asks == Some(Asks::Starts)
             && let Some(ship) = &mut self.ship
         {

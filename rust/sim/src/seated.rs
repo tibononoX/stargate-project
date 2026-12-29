@@ -187,7 +187,7 @@ pub fn seated(mut w: Walker, model: &Model, from: &Stood, seat: &Seat, t: f64) -
         FootAt { x: mix(a.x, b.x), y: mix(a.y, b.y), z: mix(a.z, b.z), heading: turn_to(a.heading, b.heading), knee: if k > 0.5 { b.knee } else { a.knee }, ..b }
     });
     let pose = posed(model, at, &hold, &feet, None, None);
-    skin_into(model, (&pose.turns, pose.at[0], &w.swings.turns), &mut w.skin, &mut w.room.skinning);
+    skin_into(model, (&pose.turns, pose.at[0], &w.swings.turns, pose.points), &mut w.skin, &mut w.room.skinning);
     Walker { hold, pose, moving: false, at_rest: k >= 1.0, ..w }
 }
 /// Up again: where he stands on the chart (unshifted), in the aisle by it on its first floor (`floor_top`: `ShipSolid::floors[0].top0`), facing

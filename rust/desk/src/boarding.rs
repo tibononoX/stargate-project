@@ -14,7 +14,7 @@ use sim::craft::Craft;
 use sim::foot::Solid;
 use sim::seated::{Seat, Stood};
 use sim::ship::{Body, V3, Way, matrix_of};
-use sim::used::{Entry, Event};
+use sim::used::{Entry, Event, Hand, Met};
 
 /// Sitting down: so far set into it (0 to 1), how he stood, where, which place; his eyes in its own frame once he is set down (today's
 /// `sitting.eye`): the view from the seat is from them.
@@ -60,7 +60,9 @@ pub trait Inside: Send {
         Default::default()
     }
     /// What of it one looks at, within `reach` m of one's eyes, and how far from them.
-    fn looked(&self, looks: Looks, reach: f64) -> Option<(ShipPart, f64)>;
+    fn looked(&self, looks: Looks, reach: f64) -> Option<Met<ShipPart>>;
+    /// How far along a look what is solid of it is met, its doors as they are, `far` m at the most.
+    fn met_at(&self, looks: Looks, far: f64) -> f64;
     /// Where a part of it is looked at, in its own frame; whether he stands where it would close on him.
     fn spot(&self, part: ShipPart) -> Option<Spot>;
     fn in_its_way(&self, _part: ShipPart, _parked: &Parked, _him: V3) -> bool {
@@ -235,7 +237,13 @@ impl Boarding {
     }
     /// What of it is there to be used, one looking so: its part looked at, within reach.
     pub fn to_use(&self, looks: Looks) -> Option<Entry> {
-        self.looked(looks, REACH).map(|(part, off)| Entry { event: Event::Ship(part), says: Some(self.warning().filter(|w| w.0 == part).map_or_else(|| self.says(part), |w| w.2)), off: Some(off) })
+        let Met { what: part, off, spot } = self.looked(looks, REACH)?;
+        let says = self.warning().filter(|w| w.0 == part).map_or_else(|| self.says(part), |w| w.2);
+        // (His hand on what his look meets there: none where nothing is, a door's way open; nor for a seat, which he sits down in.)
+        let (_, eye, way) = looks;
+        let far = self.met_at(looks, REACH);
+        let at = (far < REACH && !matches!(part, ShipPart::Place(_))).then(|| ([0, 1, 2].map(|k| eye[k] + way[k] * far), Hand::on(&spot)));
+        Some(Entry { says: Some(says), off: Some(off), lit: Some(spot), at, ..Entry::of(Event::Ship(part)) })
     }
     /// A part of it used: what is left to do of it (`Asks`), else the hatch, the door or the hood sent the other way.
     pub fn uses(&mut self, part: ShipPart, b: &Body) -> Option<Asks> {

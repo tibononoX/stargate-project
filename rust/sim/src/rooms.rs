@@ -10,12 +10,12 @@ use crate::aboard::groups::Lit;
 use crate::aboard::in_view::Gaze;
 use crate::aboard::lamps::InCabin;
 use crate::aboard::used::{ShipPart, Twice};
-use crate::aboard::{REACH, Spot, block_by, floor_over, is_square, through};
+use crate::aboard::{REACH, Spot, block_by, floor_over, is_square};
 use crate::craft::{Craft, Rooms};
 use crate::foot::{Solid, TALL};
+use crate::used::Met;
 use crate::ship::{Body, STANDS, Way, matrix_of, way_on};
 use crate::views::foot_of;
-use base::sums::length;
 
 /// Of what is over one's feet and under them, so much is gathered, m: no more of it is met in a beat.
 const OVER: f64 = 2.0 * TALL + 0.5;
@@ -257,29 +257,31 @@ pub fn room_seen(doors: &Doors, stands: &Stands, lit: &Lit, eye: &Gaze) -> Optio
     (stands.rooms()?.seen)(doors.open(), lit, &eye.told(|at| stands.own(at), |way| stands.own_way(way)))
 }
 /// What of it is in the middle of the view: an eye on the chart looking along a way (a unit long), within `reach` m, nothing of it before that; and how far off.
-pub fn looked(s: &HullSolid, doors: &Doors, stands: &Stands, (eye, way): (V3, V3), reach: f64) -> Option<(ShipPart, f64)> {
+pub fn looked(s: &HullSolid, doors: &Doors, stands: &Stands, (eye, way): (V3, V3), reach: f64) -> Option<Met<ShipPart>> {
     let (from, to, boxes) = (stands.own(eye), stands.own_way(way), doors.boxes(s));
     let hood = doors.goes(ShipPart::Hood)[0];
-    let mut best: Option<(ShipPart, f64)> = None;
     let inside = within(doors, stands, eye);
     let used = (stands.rooms()?.used)(doors.way_in()).map(|[lo, hi]| Spot { lo, hi });
-    let doors = [ShipPart::Ramp, ShipPart::Door].into_iter().zip(used).enumerate().map(|(k, (part, spot))| (part, spot, k));
-    let panels = [ShipPart::Ramp, ShipPart::Door].into_iter().zip((stands.rooms()?.panels)()).map(|(part, [lo, hi])| (part, Spot { lo, hi }, 2));
-    let seats = stands.craft.seats().iter().enumerate().map(|(k, p)| (ShipPart::Place(k), p.spot, 2));
+    let doors = [ShipPart::Ramp, ShipPart::Door].into_iter().zip(used).enumerate().map(|(k, (part, spot))| ((part, k), spot));
+    let panels = [ShipPart::Ramp, ShipPart::Door].into_iter().zip((stands.rooms()?.panels)()).map(|(part, [lo, hi])| ((part, 2), Spot { lo, hi }));
+    let seats = stands.craft.seats().iter().enumerate().map(|(k, p)| ((ShipPart::Place(k), 2), p.spot));
     let start = stands.rooms()?.start.map(|s| (s.used)(hood)).unwrap_or_default();
-    let start = [ShipPart::Hood, ShipPart::Starter].into_iter().zip(start).filter_map(|(part, b)| b.map(|[lo, hi]| (part, Spot { lo, hi }, 2)));
+    let start = [ShipPart::Hood, ShipPart::Starter].into_iter().zip(start).filter_map(|(part, b)| b.map(|[lo, hi]| ((part, 2), Spot { lo, hi })));
     // (What is in its rooms, only from in them: landed, its windshield is as high as one's eyes.)
-    for (part, spot, k) in doors.chain(panels).chain(seats).chain(start).filter(|l| inside || l.0 == ShipPart::Ramp) {
-        // (Not from within it: in the way in, what is looked at is elsewhere. A door's own leaves are not in its way, nor a seat's own back in its.)
-        let Some([at, _]) = through(from, to, &spot).filter(|h| h[0] > 0.0 && h[0] * length(to) <= reach) else { continue };
+    let all = doors.chain(panels).chain(seats).chain(start).filter(|l| inside || l.0.0 == ShipPart::Ramp);
+    // (A door's own leaves are not in its way, nor a seat's own back in its.)
+    let met = crate::used::looked(all, (from, to, from), reach, |(_, k), at| {
         let clear = |b: &[Box]| clear_in(&s.cells, b, from, to, at + 0.05, 0.0) >= at - 0.05;
-        if best.is_none_or(|b| at < b.1) && if k < 2 { clear(boxes[1 - k]) } else { boxes.into_iter().all(clear) } {
-            best = Some((part, at));
-        }
-    }
-    best
+        if k < 2 { clear(boxes[1 - k]) } else { boxes.into_iter().all(clear) }
+    })?;
+    Some(Met { what: met.what.0, off: met.off, spot: met.spot })
+}
+/// How far along a look what is solid of it is met, its doors as they are; `far` at the most.
+pub fn met_at(s: &HullSolid, doors: &Doors, stands: &Stands, (eye, way): (V3, V3), far: f64) -> f64 {
+    let (from, to) = (stands.own(eye), stands.own_way(way));
+    doors.boxes(s).into_iter().map(|b| clear_in(&s.cells, b, from, to, far, 0.0)).fold(far, f64::min)
 }
 /// The same within one's reach: what the use key acts on.
 pub fn in_reach(s: &HullSolid, doors: &Doors, stands: &Stands, looks: (V3, V3)) -> Option<ShipPart> {
-    looked(s, doors, stands, looks, REACH).map(|l| l.0)
+    looked(s, doors, stands, looks, REACH).map(|l| l.what)
 }

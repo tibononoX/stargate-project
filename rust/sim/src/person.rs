@@ -6,6 +6,7 @@ pub mod footing;
 pub mod holds;
 pub mod motion;
 pub(crate) mod over;
+pub use over::reaches;
 pub mod recorded;
 pub mod style;
 pub mod told;

@@ -74,12 +74,19 @@ impl crate::flown::Flown {
         if let Some(dhd) = &mut gated.dhd {
             // (Used by hand on foot: `dhd_hand.rs`.)
             if let (true, Some(high), true) = (chart.at_gate, gated.dhd_high, self.walks && !self.seated) {
+                let place = forms::dhd::told::place_at(high);
                 let size = sim::dhd_use::Size { w: f64::from(size[0]), h: f64::from(size[1]) };
                 let drawn = sim::dhd_use::Eye { x: eye[0], y: eye[1], z: eye[2], pitch: self.at.pitch, yaw: self.at.yaw, level: 0.5, roll: self.at.roll };
                 let told = crate::dhd_hand::Told { now, key: sim::dhd_use::Key { pressed: self.uses, down: self.controls.using() }, feet: self.walking.feet(), eyes: !self.walking.behind(), eye: drawn, focal, size, idle: sim::dhd_use::idle(dialled.machine.gate(dialled.here).as_ref()) };
-                gated.hand.beat(&told, high, &dhd.keys, |part| dialled.press_part(part, &dhd.keys, now));
+                let mut pressed = None;
+                gated.hand.beat(&told, high, &dhd.keys, |part| pressed = Some((part, sim::dhd_use::pressed_at(part, &place, &dhd.keys))));
+                // (His hand goes to it, and presses it as it arrives.)
+                let own_eye = self.walking.feet().map_or(eye, |[x, y, z]| [x, y + crate::walking::EYES, z]);
+                self.used.dhds(&self.walking, own_eye, pressed).into_iter().flatten().for_each(|part| dialled.press_part(part, &dhd.keys, now));
+                dhd.over = gated.hand.on.filter(|_| self.used.dials);
             } else {
                 gated.hand.leave();
+                dhd.over = None;
             }
             gated.doing = dialled.beat(&dhd.keys, now, &mut dhd.look);
         }

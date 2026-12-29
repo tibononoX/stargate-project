@@ -20,6 +20,8 @@ pub struct Dhded {
     pictures: Vec<Picture>,
     /// How its keys and its dome stand (nothing dialled, till its gate's machine says), and their lights as they come on and go out.
     pub look: Look,
+    /// The part a press is for now (`Hand::on`): it lights a little.
+    pub(crate) over: Option<told::Spot>,
     lights: DhdLights,
     room: Room,
     told: Box<made::Dhd>,
@@ -39,7 +41,7 @@ impl Dhded {
         let mut pictures = smaller(&first);
         pictures.insert(0, first);
         let mesh = dhd_mesh(&keys).map_err(|e| println!("the DHD's model: {e}")).ok()?;
-        Some(Dhded { mesh, places: key_places(&keys), look: look_of(&keys, None, ""), keys, pictures, lights: DhdLights::default(), room: Room::default(), told: Box::new(bytemuck::Zeroable::zeroed()), kept: None })
+        Some(Dhded { mesh, places: key_places(&keys), look: look_of(&keys, None, ""), keys, pictures, over: None, lights: DhdLights::default(), room: Room::default(), told: Box::new(bytemuck::Zeroable::zeroed()), kept: None })
     }
     pub(crate) fn kept(&self) -> Option<&draw::dhd::Kept> {
         self.kept.as_ref()
@@ -62,7 +64,7 @@ impl Dhded {
     /// A frame: its lights a step on (`beat`: the clock, ms), and it told to the scene as it is seen; none: it is not here. `high`: its ground's
     /// height where it stands, m; `ground`: the light off the ground; `in_view`: whether it is drawn (out of the view it still casts its shadow).
     pub fn beat(&mut self, card: &Card, scene: &mut Scene, beat: f64, seen: Option<(&Seen, f64, [f64; 3])>, in_view: bool) {
-        let look = told::Look { keys: &self.look.keys, dome: self.look.dome, dome_next: self.look.dome_next, down: None, over: None };
+        let look = told::Look { keys: &self.look.keys, dome: self.look.dome, dome_next: self.look.dome_next, down: None, over: self.over };
         self.lights.step(&look, beat);
         let Some((s, high, ground)) = seen else { return scene.dhd_told(&card.queue, None, false) };
         // (A scene that has not its model yet: another card's, or its world's come back to.)

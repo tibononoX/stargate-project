@@ -34,7 +34,7 @@ impl PartialEq for Room {
 /// His springs `dt` s on with his bones in `pose` (`swing_on`, from how they were), then every joint for the card (`skin_into`), each in place.
 pub fn dressed(model: &Model, pose: &Posed, (swings, skin, room): (&mut Swings, &mut Vec<f32>, &mut Room), dt: f64) {
     swing_on(model, pose, (swings, true), dt, &mut room.joints);
-    skin_into(model, (&pose.turns, pose.at[0], &swings.turns), skin, &mut room.skinning);
+    skin_into(model, (&pose.turns, pose.at[0], &swings.turns, pose.points), skin, &mut room.skinning);
 }
 /// Further than this in one go, it was put somewhere else: it hangs.
 const PUT: f64 = 0.7;

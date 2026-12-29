@@ -36,7 +36,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-27: "Make a 
 | PE2 | **Dressed in parts**, today's uniform | Play | 14 to 22 | PE1 |
 | PE3 | **His body through his eyes**; sidesteps: **done**, 2026-12-29 | Play | 12 to 18 | PE1 |
 | PE5 | **The moves that lack** | Play | 18 to 27 | PF; the recordings' download |
-| PE4 | **One way of using things** | Play | 8 to 12 | PF, PE1 |
+| PE4 | **One way of using things**: begun, 2026-12-29 | Play | 8 to 12 | PF, PE1 |
 | PE7 | **The kit** | Play | 12 to 19 | PF, PE4; the scanner looked into first |
 | PE6 | **A body that feels** | Play | 10 to 15 | PF, PE3 |
 | PE10 | **Shown**, all of the play | Play | 4 to 6 | Those above |

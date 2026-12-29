@@ -32,3 +32,16 @@ fn a_part_pressed_asks_its_own_thing_of_the_gate() {
     }
     assert_eq!(pressed(Spot::Key(99), &keys, 7, false), None);
 }
+/// Where each part of it is pressed is that part, looked down on from over it: his finger goes to the key he looks at.
+#[test]
+fn a_key_is_pressed_where_it_is_looked_at() {
+    use forms::dhd::told::{Spot, place_at};
+    let (place, keys) = (place_at(0.3), forms::dhd::layout::dhd_keys(&forms::dhd::layout::dhd_glyphs(1, None)));
+    for part in (0..keys.len()).map(Spot::Key).chain([Spot::Dome]) {
+        let [x, y, z] = sim::dhd_use::pressed_at(part, &place, &keys).expect("a place of it");
+        let eye = [x, y + 0.7, z + 0.2];
+        let way = [0.0, -0.7, -0.2].map(|v: f64| v / (0.7f64 * 0.7 + 0.2 * 0.2).sqrt());
+        assert_eq!(sim::dhd_use::part_on(eye, way, &place, &keys), Some(part));
+    }
+    assert_eq!(sim::dhd_use::pressed_at(Spot::Key(99), &place, &keys), None);
+}

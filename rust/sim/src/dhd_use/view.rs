@@ -120,6 +120,20 @@ pub fn part_on(eye: V3, way: V3, place: &DhdPlace, keys: &[DhdKey]) -> Option<Sp
     found
 }
 
+/// Where a part of it is pressed, in its land's frame: the middle of a key's top, the dome's top. None: no such key.
+pub fn pressed_at(part: Spot, place: &DhdPlace, keys: &[DhdKey]) -> Option<V3> {
+    let own = match part {
+        Spot::Dome => [0.0, DOME_BASE + DOME_RISE, 0.0],
+        Spot::Key(k) => {
+            let key = keys.get(k)?;
+            let step = HEAD.of(key.ring);
+            let r = (step.r0 + step.r1) / 2.0;
+            [-sin(key.angle) * r, dial_height(key.ring, r) + KEY_HEIGHT, cos(key.angle) * r]
+        }
+    };
+    Some(to_world(place, own))
+}
+
 /// How far round (to the left) and down a way goes, from where an eye looks (its yaw, its pitch), radians.
 pub fn aside_of(yaw: f64, pitch: f64, way: V3) -> [f64; 2] {
     let round = atan2(-way[0], -way[2]) - yaw;

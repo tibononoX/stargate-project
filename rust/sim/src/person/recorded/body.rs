@@ -35,7 +35,7 @@ pub fn jointed(model: &Model, mut turns: [Quat; BONES], hips: V3, ankles: Option
             }
         }
     }
-    Posed { turns, at }
+    Posed { turns, at, points: [0.0; 2] }
 }
 
 /// What his feet are given to hold by: how each held (`was`), him as last drawn and how that went on (`shown`), whether each should be down, how

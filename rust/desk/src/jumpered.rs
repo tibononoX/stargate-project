@@ -177,6 +177,7 @@ impl crate::flown::Flown {
         // (It stood still on its chart there, and the near map's own grain speckled its rim, till another world's frame took it: 2026-12-25.)
         shipped.alone = space.is_some();
         scene.ship_worn(self.ship_worn(p.id));
+        scene.ship_used(if self.ship.as_ref().is_some_and(|own| own.id == p.id) { self.used.told() } else { [[0.0; 4]; 2] });
         shipped.beat((card, pool, self.whole), scene, (&parked, &look), sun, &lit, map.as_ref().map(|(k, see)| (*k, see)), seen)
     }
 }

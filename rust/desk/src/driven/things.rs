@@ -129,7 +129,7 @@ impl Acts {
             by.iter().map(|k| out(&ship.1, at(spot, *k))).filter(move |to| {
                 let d: [f64; 3] = std::array::from_fn(|k| to[k] - eye[k]);
                 let n = d[0].hypot(d[1]).hypot(d[2]).max(1e-9);
-                ship.0.looked((ship.1, eye, d.map(|v| v / n)), REACH - 0.05).is_some_and(|(p, _)| p == part)
+                ship.0.looked((ship.1, eye, d.map(|v| v / n)), REACH - 0.05).is_some_and(|m| m.what == part)
             })
         });
         let dial = if let Acts::Dial { place, keys, part, by } = self { Some((place, keys, *part, by)) } else { None };

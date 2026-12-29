@@ -59,7 +59,14 @@ As planned: `forms/src/person/made/` (new): readers of MakeHuman's body, shapes,
 - **Found on the way, and mended**: in any ship but the first of the scene's he was lit through its walls, shaded by the first one's picture from the sun (`Scene::ship_lights_him`); in the Tel'tak its lamps never fell on him, since the ships became many (`fallsTeltak_`, `u_there` 3).
 - **What the next steps need to know**: which of his parts his own eyes do not see is `HEADS` (`desk/src/personed.rs`): a thing worn on the head (PE7) goes in it. The view on foot is `desk/src/walking/eyes.rs` `through_him`, from a seat `desk/src/piloting.rs` `eye_from`; how far he bends his neck, `sim::bob::bent`, one for both. Aside and back are the walks turned (`sim/src/person/recorded/turned.rs`, `motion.rs` `nearest_loop`): PE5's own recordings of them take its place there. A hand put on a thing (PE4) is seen by its owner now: `nothing_of_him_cuts_the_view` is where a reach is held to.
 
-**PE4. One way of using things.** The list is PF's. `desk/src/boarding.rs` `looked_at`, `says`, `used`; `sim/src/dhd_use.rs`; the Tel'tak's doors: each loses its own looking. `desk/src/hinted.rs` reads the list. `sim/src/person/over/` reach and fingers; the edge's light in the things' shader.
+**PE4. One way of using things.** Begun on 2026-12-29 (the owner: "Using things (PE4)"). How it is built:
+- **One look for the ships** (`sim/src/used.rs` `looked`): the jumper's and the Tel'tak's own, two copies of one another, become one; each gives its boxes and what is in the way. The DHD keeps its dial's own shape (`part_on`: which of 39 keys), and is put in the same list.
+- **The thing lights** only while F would do something to it: a ship's part by its box, told in the ships' block (`u_used`); a key or the dome by the light the DHD had for the one pointed at, which nothing told since the port.
+- **The corner says it for the DHD too** (its hints were never ported): press the symbol, press the red button, open the address book, use the DHD, or hold for the mouse.
+- **His hand goes where he looks**, on what the look meets: a finger on what is small (a key, a panel), the flat of it on the rest; 0.25 s there, what it does happening as it arrives, as long back. Too far for his arm he leans, 12 degrees at the most; farther still, or a seat he sits down in, it happens at once: nothing used today is refused. A second press before the first arrived: the first is done at once, so quick dialling loses nothing.
+- **From behind, his head turns to it.** Through his eyes it is there already.
+
+As planned: The list is PF's. `desk/src/boarding.rs` `looked_at`, `says`, `used`; `sim/src/dhd_use.rs`; the Tel'tak's doors: each loses its own looking. `desk/src/hinted.rs` reads the list. `sim/src/person/over/` reach and fingers; the edge's light in the things' shader.
 - Checked by: every thing used today still is, by the same key, with the same hint (their tests as they are); his finger on the DHD's key pressed, his hand on the seat's back; the light on a thing only while F would act.
 - With others: 4 bytes a use.
 

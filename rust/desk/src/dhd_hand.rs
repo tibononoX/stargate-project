@@ -5,6 +5,7 @@
 use sim::dhd_use::{self, Book, Does, Eye, Key, Near, Size, Spot, Use, Using};
 use world::moment::At;
 
+type V3 = [f64; 3];
 /// Within so far of it (m, his feet to its foot), one is beside it and the camera stays over its dial (today's `BESIDE_DHD`).
 const BESIDE: f64 = 2.5;
 
@@ -34,6 +35,8 @@ pub struct Hand {
     pub pointer: Pointer,
     last: Option<f64>,
     book: Book,
+    /// The part of it a press is for now: what the mouse is on, freed; through his eyes, what is in the middle of the view. It lights.
+    pub on: Option<Spot>,
 }
 
 /// What a beat of it is told: the world's clock (ms); the use key; his feet on the chart (none: not on foot); seen through his eyes; the eye
@@ -66,6 +69,7 @@ impl Hand {
         }
         self.book = dhd_use::book_after(self.book, Does::Away);
         (self.used, self.over, self.turned, self.pointer.clicks) = (dhd_use::UNUSED, None, [[0.0; 2]; 2], 0);
+        self.on = None;
     }
     /// The address book: open or shut.
     pub fn book(&self) -> Book {
@@ -121,9 +125,13 @@ impl Hand {
         }
         // (The mouse freed, over the dial or the key held: what it is on, pressed by a click.)
         let way = self.pointer.at.filter(|_| self.used.using != Using::No).map(|[x, y]| dhd_use::way_at(&t.eye, t.focal, t.size, x * t.size.w, y * t.size.h));
-        if let (Some(way), true) = (way, clicks > 0)
-            && let Some(part) = dhd_use::part_on([t.eye.x, t.eye.y, t.eye.z], way, &place, keys)
-        {
+        let on = |way: V3| dhd_use::part_on([t.eye.x, t.eye.y, t.eye.z], way, &place, keys);
+        self.on = match way {
+            Some(way) => on(way),
+            None if t.eyes && near == Some(Near::Reach) => on(dhd_use::way_at(&t.eye, t.focal, t.size, t.size.w / 2.0, t.size.h / 2.0)),
+            None => None,
+        };
+        if let (true, Some(part)) = (way.is_some() && clicks > 0, self.on) {
             press(part);
         }
         self.over = (self.used.using == Using::Dial).then(|| over(&place, t));

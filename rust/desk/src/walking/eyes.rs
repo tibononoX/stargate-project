@@ -157,6 +157,49 @@ mod tests {
         }
     }
 
+    /// His hand put out to what he looks at, there and back, standing and walking to it: it is in the view, and nothing of it nor of his arm is cut open by the view's near edge.
+    #[test]
+    fn a_hand_put_out_does_not_cut_the_view() {
+        use sim::person::reaches::Reach;
+        use sim::used::{Hand, Touch};
+        let level = |_: f64, _: f64| 0.0;
+        let ground = Ground { earth: &level, solids: &[], blocks: &[] };
+        for who in [Figure::Man, Figure::Woman] {
+            for (ahead, high, aside, hand) in [(0.55, 0.98, 0.0, Hand::Finger), (0.62, 1.02, -0.15, Hand::Finger), (0.6, 1.45, 0.0, Hand::Flat), (0.45, 1.3, 0.05, Hand::Flat), (0.6, 1.5, 0.3, Hand::Finger)] {
+                for goes in [0.0, 0.25] {
+                    let mut w = Walking::of(who);
+                    let (mut m, mut near, mut seen_of) = (Mover::standing([0.0; 3], 0.0), f64::INFINITY, 0);
+                    for k in 0..(1.6 / BEAT) as usize {
+                        let t = k as f64 * BEAT;
+                        let at = [aside, high, ahead + goes * 1.6];
+                        let (y, z) = (at[1] - w.eyes_of(&m), at[2] - m.z);
+                        let (yaw, pitch) = (core::f64::consts::PI + base::sums::atan2(at[0] - m.x, z), -base::sums::atan2(y, z));
+                        let share = if t < 1.0 { 0.0 } else { ((t - 1.0) / 0.25).min((1.6 - t) / 0.25).clamp(0.0, 1.0) };
+                        let touch = Touch { side: usize::from(aside < 0.18), at, way: [0.0, y / y.hypot(z), z / y.hypot(z)], hand };
+                        let p = w.person.as_mut().expect("him");
+                        p.reaches((share > 0.0).then_some(Reach { touch, share }), None);
+                        m = moved(&p.drive(&m), &Input { faces: Some(0.0), z: if goes > 0.0 { 1.0 } else { 0.0 }, pace: Pace::Walk, ..STILL }, &ground, BEAT, 1.0);
+                        p.walk(&m, &ground, BEAT);
+                        let behind = Eye { at: [0.0; 3], yaw, pitch, roll: 0.0 };
+                        let e = w.through_him(&m, (yaw, pitch), behind, BEAT);
+                        if share == 0.0 || k % 3 > 0 {
+                            continue;
+                        }
+                        let (corners, of) = w.person.as_ref().expect("him").own_corners();
+                        for i in of {
+                            let [x, y, z] = before(&e, corners[i]);
+                            if z > 0.0 && x.abs() < WIDE[0] * z.max(NEAREST) && y.abs() < WIDE[1] * z.max(NEAREST) {
+                                (near, seen_of) = (near.min(z), seen_of + 1);
+                            }
+                        }
+                    }
+                    println!("{who:?}, {hand:?} at {ahead} {high} {aside}, going {goes}: nearest {near:.2} m, {seen_of} corners seen");
+                    assert!(near > NEAREST * 1.5 && seen_of > 500, "{who:?}, {hand:?} at {ahead} {high} {aside}: {near} {seen_of}");
+                }
+            }
+        }
+    }
+
     /// The view is as steady as it was when it was told from over his feet, his head's own moves over that: how fast its speed changes, m/s², the middle of all beats.
     #[test]
     fn the_view_is_steady_in_his_head() {

@@ -2,7 +2,7 @@
 //! `inItsWay`): its ramp, its door between its rooms, a place to sit (`seated::places`).
 use super::{V3, into};
 use crate::seated::places;
-use base::sums::length;
+use crate::used::{Met, looked};
 use forms::jumper::cabin::{bulkhead_at, floor};
 use forms::jumper::ramp::hinge;
 use forms::jumper::solid::plate::Now;
@@ -54,33 +54,23 @@ pub fn through(from: V3, way: V3, spot: &Spot) -> Option<[f64; 2]> {
 /// What of it is in the middle of the view: an eye on the chart looking along a way (a unit long), his eyes (`head`, on the chart) within `REACH`
 /// of where it is met, nothing of the ship met before it but itself (its moving parts as they are: `now`, each part's own left out of its way).
 pub fn looked_at(solid: &ShipSolid, now: &Now, p: &Parked, eye: V3, way: V3, head: V3) -> Option<ShipPart> {
-    looked_within(solid, now, p, (eye, way, head), REACH).map(|m| m.0)
+    looked_within(solid, now, p, (eye, way, head), REACH).map(|m| m.what)
 }
-/// The same, as far from his eyes as `reach`: and how far from them it is met.
-pub fn looked_within(solid: &ShipSolid, now: &Now, p: &Parked, (eye, way, head): (V3, V3, V3), reach: f64) -> Option<(ShipPart, f64)> {
+/// The same, as far from his eyes as `reach`: with how far from them it is met, and its box.
+pub fn looked_within(solid: &ShipSolid, now: &Now, p: &Parked, (eye, way, head): (V3, V3, V3), reach: f64) -> Option<Met<ShipPart>> {
     let (from, to, own) = (into(p, eye), into_ship(p, way, true), into(p, head));
-    let mut best: Option<(ShipPart, f64, f64)> = None;
-    for (part, spot) in used_by(solid) {
-        // (Not from within its box: in the doorway, on the ramp, what is looked at is elsewhere.)
-        let Some([at, _]) = through(from, to, &spot).filter(|h| h[0] > 0.0) else { continue };
-        let q = [from[0] + to[0] * at, from[1] + to[1] * at, from[2] + to[2] * at];
-        let off = length([q[0] - own[0], q[1] - own[1], q[2] - own[2]]);
-        if off > reach {
-            continue;
-        }
+    looked(used_by(solid), (from, to, own), reach, |part, at| {
         let others = match part {
             ShipPart::Door => &now.ramp,
             ShipPart::Ramp => &now.door,
             ShipPart::Place(_) | ShipPart::Hood | ShipPart::Starter => &now.moving,
         };
-        if clear_for(solid, others, from, to, at + 0.05, 0.0) < at - 0.05 {
-            continue;
-        }
-        if best.is_none_or(|b| at < b.1) {
-            best = Some((part, at, off));
-        }
-    }
-    best.map(|b| (b.0, b.2))
+        clear_for(solid, others, from, to, at + 0.05, 0.0) >= at - 0.05
+    })
+}
+/// How far along a look what is solid of it is met, its moving parts as they are; `far` at the most.
+pub fn met_at(solid: &ShipSolid, now: &Now, p: &Parked, (eye, way): (V3, V3), far: f64) -> f64 {
+    clear_for(solid, &now.moving, into(p, eye), into_ship(p, way, true), far, 0.0)
 }
 /// What its key does to it now, as said beside the hand (`ramp`, `door`: how far each is on its way to open): its ramp down or going down
 /// raised, else lowered; its door the same; a place's own name.

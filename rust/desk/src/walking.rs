@@ -10,6 +10,8 @@ use sim::ship::times;
 use sim::foot::{Ground, Input, Mover, Solid, moved};
 use sim::met::rocks_top;
 use sim::person::body::Did;
+use sim::person::reaches::Reach;
+use sim::used::{Hand, Touch};
 use sim::person::holds::Figure;
 use sim::bob::Bob;
 use sim::tracks::{Track, What as Left};
@@ -377,6 +379,23 @@ impl Walking {
     /// Where his feet are under his eye there.
     fn under_eye(&self, [x, z]: [f64; 2]) -> [f64; 2] {
         [x - self.aside[0], z - self.aside[1]]
+    }
+    /// His hand put out so far, where he is reckoned; and what his head turns to, on the chart.
+    pub(crate) fn hand_told(&mut self, out: Option<(Touch, f64)>, heeds: Option<[f64; 3]>) {
+        let held = self.held();
+        if let Some(p) = &mut self.person {
+            p.reaches(out.map(|(touch, share)| Reach { touch, share }), heeds.map(|p| held.map_or(p, |h| h.back(p))));
+        }
+    }
+    /// The hand he would put on a place of the chart, his look going that `way` (a unit long), where he is reckoned: his right, but for what is well to his left; the one that is out
+    /// already (`out`). None: out of his reach, or behind him.
+    pub(crate) fn touches(&self, (at, hand): ([f64; 3], Hand), way: [f64; 3], out: Option<usize>) -> Option<Touch> {
+        let (m, held) = (self.walker?, self.held());
+        let (at, way) = held.map_or((at, way), |h| (h.back(at), h.back_way(way)));
+        let (to, (s, c)) = ([at[0] - m.x, at[2] - m.z], m.facing.sin_cos());
+        let (ahead, left) = (to[0] * s + to[1] * c, to[0] * c - to[1] * s);
+        let t = Touch { side: out.unwrap_or(usize::from(left < 0.18)), at, way, hand };
+        (ahead > 0.0 && self.person.as_ref()?.touches(&t)).then_some(t)
     }
     /// Whether he is seen from behind him, not through his eyes.
     pub fn behind(&self) -> bool {

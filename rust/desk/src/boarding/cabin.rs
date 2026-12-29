@@ -12,11 +12,12 @@ use forms::jumper::told::{Look, Parked, into_ship, out_of_ship};
 use sim::aboard::groups::{Held, Lit};
 use sim::aboard::in_view::Gaze;
 use sim::aboard::lamps::{InCabin, LAMPS_ALL, LAMPS_DARK, LampsKept, LampsWay, cabin_for, lamps_asked, lamps_kept, lamps_on, lamps_shown, lamps_soon};
-use sim::aboard::used::{ShipPart, Twice, does_to, looked_within, used_by};
+use sim::aboard::used::{ShipPart, Twice, does_to, looked_within, met_at, used_by};
 use sim::aboard::{PARKED_LOOK, Spot, blocks_near_in, down, floor_at, floors_near_in, in_its_way, ship_room};
 use sim::craft::Craft;
 use sim::foot::Solid;
 use sim::ship::{Body, STANDS, V3, Way, way_on};
+use sim::used::Met;
 
 use super::{Inside, Looks, Post, Who, parked_of};
 
@@ -132,8 +133,11 @@ impl Inside for Cabin {
         let l = self.kept.lamps;
         (self.ramp.0, [l.aft, l.cockpit, l.sides, l.dash])
     }
-    fn looked(&self, (p, eye, way): Looks, reach: f64) -> Option<(ShipPart, f64)> {
+    fn looked(&self, (p, eye, way): Looks, reach: f64) -> Option<Met<ShipPart>> {
         looked_within(&self.solid, &self.now, &p, (eye, way, eye), reach)
+    }
+    fn met_at(&self, (p, eye, way): Looks, far: f64) -> f64 {
+        met_at(&self.solid, &self.now, &p, (eye, way), far)
     }
     fn spot(&self, part: ShipPart) -> Option<Spot> {
         used_by(&self.solid).find(|u| u.0 == part).map(|u| u.1)
