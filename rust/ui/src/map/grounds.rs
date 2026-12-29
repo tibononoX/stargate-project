@@ -2,6 +2,7 @@
 //! how each it has is drawn, faded in as it comes.
 use egui::Pos2;
 use rules::bodies::Role;
+use rules::system::PlanetKind;
 
 use super::system::{Sys, Told};
 
@@ -23,9 +24,28 @@ pub struct Kept {
     pub want: Want,
     pub key: i32,
     pub frame: [f64; 9],
+    /// Its map's longitude, degrees, of the meridian that frame has first: what its ball is turned by.
+    pub zero: f64,
 }
 
 impl Sys {
+    /// The world a body is, as its ground is asked for; none: it has none of its own.
+    pub(super) fn want(&self, i: usize) -> Option<Want> {
+        let x = &self.b.bodies[i];
+        if x.gate {
+            return Some(Want { seed: self.seed, planet: None });
+        }
+        let rocky = x.planet.as_ref().filter(|p| x.role == Role::Planet && !p.gate && !matches!(p.kind, PlanetKind::GasGiant | PlanetKind::IceGiant));
+        rocky.and_then(|p| self.b.system.planets.iter().position(|q| q.id == p.id)).map(|k| Want { seed: self.seed, planet: Some(k) })
+    }
+    /// The longitude of its map a body's ball is turned by, degrees: that of the ground it is drawn with (`frame`), or none told.
+    pub(super) fn zero(&self, i: usize, t: &Told) -> f64 {
+        if let Some(g) = t.chart.filter(|c| self.own && i == self.gate() && c.ground.is_some()).and_then(|c| c.gate) {
+            return g[1];
+        }
+        let want = self.want(i);
+        t.grounds.iter().find(|k| Some(k.want) == want).map_or(0.0, |k| k.zero)
+    }
     /// Each body's ground, if the card has it (today's glMap.ts `wanted` and `others`, `groundShown`): the world one is on's, its own (`cube` 0),
     /// once baked; another's as kept. Faded in from nothing over 0.8 s if its ball was drawn without it just before, else all there at once. And those
     /// asked for (today's StarMap.tsx `neighbourGrounds`): another rocky planet, or another system's gate's world, its ball 6 px or more round its middle.
@@ -38,17 +58,12 @@ impl Sys {
         let mut out = vec![None; n];
         // (None of the Solar System's but Earth's own picture: Play in 3D has none of its worlds.)
         let none = self.seed == super::EARTH && !self.own;
+        // (The gate's world has its own while one is on it; from another of its bodies it is asked for as the rest.)
+        let own = |gate: bool| gate && self.own && t.chart.is_none_or(|c| c.ground.is_some());
         let mut asked: Vec<(f32, Want)> = Vec::new();
         for (i, x) in b.bodies.iter().enumerate() {
-            let want = if none {
-                None
-            } else if x.gate {
-                (!self.own).then_some(Want { seed: self.seed, planet: None })
-            } else {
-                let rocky = x.planet.as_ref().filter(|p| x.role == Role::Planet && !p.gate && !matches!(p.kind, rules::system::PlanetKind::GasGiant | rules::system::PlanetKind::IceGiant));
-                rocky.and_then(|p| b.system.planets.iter().position(|q| q.id == p.id)).map(|k| Want { seed: self.seed, planet: Some(k) })
-            };
-            let had = if x.gate && self.own {
+            let want = self.want(i).filter(|_| !(none || own(x.gate)));
+            let had = if own(x.gate) {
                 t.chart.and_then(|c| c.ground).map(|g| (0, g))
             } else {
                 want.and_then(|w| t.grounds.iter().find(|k| k.want == w)).map(|k| (k.key, k.frame))
@@ -81,6 +96,48 @@ mod tests {
 
     use super::super::system::{Sys, Told};
 
+    /// A moon neared by the wheel stays drawn, its planet behind the eye by then (it was taken for one lying over it, and went; 2026-12-29); and standing on it, the gate's world is not
+    /// where one is, its ground asked for as another's.
+    #[test]
+    fn a_moon_neared_stays_and_the_gate_s_world_is_asked_for_from_it() {
+        let env = rules::environment::seeded_planet(3000);
+        let b = Arc::new(rules::bodies::system_bodies(&rules::system::star_system(&env, 3000), &env, 3000));
+        let mut x = Sys::new(3000, b.clone(), true);
+        let gate = b.bodies.iter().position(|y| y.gate).expect("the gate's world");
+        let moon = b.bodies.iter().position(|y| y.role == rules::bodies::Role::Moon && y.parent.as_deref() == Some(&*b.bodies[gate].id)).expect("a moon of it");
+        let ctx = egui::Context::default();
+        let chart = super::super::Chart { radius: 1820.0, here: Some([40.0, -86.0]), ..Default::default() };
+        let frame = |x: &mut Sys| {
+            let mut draws = Vec::new();
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 720.0))), ..Default::default() };
+            let mut o = ctx.run_ui(input, |ui| {
+                let t = Told { world: "", now: 1.765e12, on: Some(moon), chart: Some(&chart), keys: &[], shift: false, ctrl: false, dt: 0.1, still: true, lit: None, grounds: &[] };
+                let r = ui.max_rect();
+                let (told, mut asks) = Default::default();
+                x.drawn(ui, (r, r), &t, (&mut super::super::Own { told: &told, asks: &mut asks }, &mut Default::default()), &mut draws);
+            });
+            o.textures_delta.clear();
+            // (How large the largest ball is, px round its middle, as much as it shows.)
+            let of = |d: &Draw, name: &str, k: usize| if let Draw::Quad { program: packet::map::Program::World, told, .. } = d {
+                told.iter().find(|(n, _)| *n == name).and_then(|(_, v)| if let packet::map::Value::F(f) = v { f.get(k).copied() } else { None })
+            } else {
+                None
+            };
+            draws.iter().filter_map(|d| Some(of(d, "u_quad", 3)? * of(d, "u_show", 0)?)).fold(0.0_f32, f32::max)
+        };
+        x.pick(moon);
+        let framed = frame(&mut x);
+        assert!(framed > 100.0, "{framed}");
+        for k in 0..6 {
+            x.cam.to.far *= 0.8;
+            let near = frame(&mut x);
+            assert!(near > framed * 1.1, "nearer by {} notches: {near} px, {framed} at first", k + 1);
+        }
+        x.pick(gate);
+        frame(&mut x);
+        assert!(x.wanted.contains(&super::Want { seed: 3000, planet: None }), "{:?}", x.wanted);
+    }
+
     /// The other worlds' grounds (today's StarMap.tsx `neighbourGrounds`, glMap.ts `groundShown`): its rocky neighbours asked for once their balls
     /// are big enough, the biggest last; one the card keeps drawn with its cube, named by its number, faded in over 0.8 s as it comes.
     #[test]
@@ -98,7 +155,8 @@ mod tests {
             let mut o = ctx.run_ui(input, |ui| {
                 let t = Told { world: "", now: 1.765e12, on: None, chart: None, keys: &[], shift: false, ctrl: false, dt: 0.1, still: true, lit: None, grounds };
                 let r = ui.max_rect();
-                x.drawn(ui, (r, r), &t, &mut draws);
+                let (told, mut asks) = Default::default();
+                x.drawn(ui, (r, r), &t, (&mut super::super::Own { told: &told, asks: &mut asks }, &mut Default::default()), &mut draws);
             });
             o.textures_delta.clear();
             draws
@@ -107,7 +165,7 @@ mod tests {
         let want = *x.wanted.last().expect("a neighbour asked for");
         let rocky = |w: &super::Want| w.seed == 3000 && w.planet.is_some_and(|k| !b.system.planets[k].gate && !matches!(b.system.planets[k].kind, rules::system::PlanetKind::GasGiant | rules::system::PlanetKind::IceGiant));
         assert!(x.wanted.iter().all(rocky), "{:?}", x.wanted);
-        let kept = [super::Kept { want, key: 7, frame: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0] }];
+        let kept = [super::Kept { want, key: 7, frame: [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0], zero: 0.0 }];
         let cubed = |draws: &[Draw]| -> Vec<f32> {
             draws
                 .iter()

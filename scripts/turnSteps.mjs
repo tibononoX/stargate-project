@@ -10,6 +10,7 @@ const OF = [
   [/\bcargo(?:\.exe)?\s+(?:\+\S+\s+)?(?:clippy|check|c)\b/g, ['check']],
   [/\bcargo(?:\.exe)?\s+(?:\+\S+\s+)?(?:build|b|run|r)\b/g, ['build']],
   [/\bcargo(?:\.exe)?\s+(?:\+\S+\s+)?(?:test|t|bench)\b/g, ['build', 'test']],
+  [/\brustTests\.mjs["']?[ \t]+(?![^\n;|&]*--list)[\w-]/g, ['build', 'test']],
   [/\bvitest\b/g, ['test']],
   [/\bdrive\.mjs\b[^\n]*--open|\b(?:desk|ascended)[\w-]*\.exe/g, ['game']],
 ];
@@ -42,6 +43,7 @@ export function gone(dir, id, began = 0) {
     }
   };
   const all = read(taken('steps'))?.steps ?? [];
+  taken('tests');
   const loads = taken('loaded').split('\n').map(read).filter((l) => l?.took >= 0);
   const steps = all.length || !loads.length ? all : [{ kind: 'game', from: 0, marks: [] }];
   for (const { at, took, shaders } of loads) {
@@ -54,7 +56,7 @@ export function gone(dir, id, began = 0) {
 
 /** What a turn that was ended from outside left behind. */
 export function swept(dir, now, day = 24 * 3600_000) {
-  for (const f of readdirSync(dir).filter((f) => /\.(steps(\.new)?|loaded)$/.test(f))) {
+  for (const f of readdirSync(dir).filter((f) => /\.(steps(\.new)?|loaded|tests)$/.test(f))) {
     const file = path.join(dir, f);
     if (now - (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? now) > day) rmSync(file, { force: true });
   }
