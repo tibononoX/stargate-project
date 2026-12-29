@@ -3,7 +3,7 @@ use overview::read::laptop::{Asking, Laptop, Link, Said, switch};
 use overview::read::place::Place;
 use overview::read::turns::{Mode, Reading};
 use overview::reader::Small;
-use overview::view::laptop::{ALONE, Empty, Stands};
+use overview::view::laptop::{ALONE, Empty, Far, Stands};
 
 use super::pages_of::clicks;
 use super::*;
@@ -96,6 +96,7 @@ fn its_empty_places_are_free_or_locked() {
     assert_eq!(stands(Link::Here, vec![], vec![of("n", "b", true, true)], false), Empty::Free("free"), "alone there, it may go");
     locked(stands(Link::Here, there("a", false), vec![of("n", "b", true, true)], false), "needs all its memory");
     locked(stands(Link::Here, there("a", false), vec![of("n", "a", true, false)], false), "same session");
+    assert_eq!(stands(Link::Here, there("a", false), vec![of("n", "b", true, true), of("m", "c", true, false)], false), Empty::Free("free"), "the second may go");
     assert_eq!(stands(Link::Here, there("a", true), light(), false), Empty::Locked(ALONE.into()));
     locked(stands(Link::Full, there("a", false), light(), false), "Slower");
     locked(stands(Link::Here, vec![], light(), true), "paused");
@@ -161,6 +162,7 @@ fn it_says_whether_the_desktop_is_there() {
     assert!(matches!(joined(now + 5 * MINUTE), (false, w) if w.contains("ago")));
     std::fs::write(turns.join("a.ticket"), format!(r#"{{"id":"a","who":"sea","asked":{now},"started":{now},"pid":1}}"#)).expect("written");
     assert!(joined(now + 95_000).0, "it works for it");
+    assert!(!Far { link: Link::Away(None), ..Far::default() }.joined(now).0, "its own door is shut");
     std::fs::remove_dir_all(&home).ok();
 }
 

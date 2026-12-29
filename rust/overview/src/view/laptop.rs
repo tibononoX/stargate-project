@@ -33,12 +33,18 @@ pub fn far(r: &Read, now: i64) -> Option<Far> {
 /// Why its free place takes nothing of those in line: locked, what comes next cannot go beside its job (the owner, 2026-12-29: "Make sure slots are padlocked for
 /// the laptop on both interfaces when appropriate").
 fn idle(l: &Laptop, next: &[Ticket]) -> Option<Empty> {
-    match next.iter().find(|t| t.far) {
+    let beside = |t: &Ticket| match () {
+        _ if t.big && !l.jobs.is_empty() => Some(Empty::Locked("the next one needs all its memory".into())),
+        _ if l.jobs.iter().any(|j| j.root == t.root) => Some(Empty::Locked("the next one is of the same session, one at a time".into())),
+        _ => None,
+    };
+    // (One that must wait there holds back nobody, `free` of scripts/laptop.mjs: locked, where all of them must; by the first.)
+    let all: Vec<Option<Empty>> = next.iter().filter(|t| t.far).map(beside).collect();
+    match all.first() {
         None if next.is_empty() => None,
         None => Some(Empty::Free("free: nothing in line can go there")),
-        Some(t) if t.big && !l.jobs.is_empty() => Some(Empty::Locked("the next one needs all its memory".into())),
-        Some(t) if l.jobs.iter().any(|j| j.root == t.root) => Some(Empty::Locked("the next one is of the same session, one at a time".into())),
-        Some(_) => None,
+        Some(_) if all.contains(&None) => None,
+        Some(first) => first.clone(),
     }
 }
 /// A place there with no job in it.
@@ -69,6 +75,7 @@ impl Far {
     /// On the laptop's own overview, whether the desktop is there, and what of it.
     pub fn joined(&self, now: i64) -> (bool, String) {
         match self.silent {
+            _ if matches!(self.link, Link::Away(_)) => (false, "Windows' SSH service does not answer on this laptop, so the desktop cannot come in.".into()),
             None => (true, "The desktop reaches this laptop, and can send it jobs.".into()),
             Some(at) => {
                 let last = at.map_or("The desktop has not called this laptop yet".into(), |at| format!("The desktop last called this laptop {} ago", since(at, now)));
