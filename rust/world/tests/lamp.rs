@@ -25,8 +25,12 @@ fn at_the_gate(pool: &Pool, hour: f64) -> (Worlds, Over, At, View, f64) {
     at_the_gate_of(3000, pool, hour)
 }
 fn at_the_gate_of(seed: u32, pool: &Pool, hour: f64) -> (Worlds, Over, At, View, f64) {
+    standing_on((seed, Stand::Drawn), pool, hour)
+}
+/// The same where one is said to stand.
+fn standing_on((seed, stand): (u32, Stand), pool: &Pool, hour: f64) -> (Worlds, Over, At, View, f64) {
     let mut worlds = Worlds::new(1, 128, pool.threads());
-    let id = worlds.ask_at(Which::gate(seed), Stand::Drawn, Need::Ahead, pool).unwrap();
+    let id = worlds.ask_at(Which::gate(seed), stand, Need::Ahead, pool).unwrap();
     let from = Instant::now();
     while !worlds.get(id).unwrap().ready() {
         worlds.beat(&[], pool);
@@ -287,9 +291,11 @@ fn by_a_window_the_eye_is_used_to_the_day() {
 #[test]
 fn a_lamp_on_snow_by_night_is_told_for_snow() {
     let pool = Pool::for_this_computer();
-    let (mut worlds, mut over, at, v, _) = at_the_gate_of(1_700_000_335, &pool, 1.0);
+    // (Its own place, no gate's: those move, and one came to stand where the sun is up all night in summer, ticket 210. Here every night is dark.)
+    let there = (3000, Stand::Landing([52.0, 100.0]));
+    let (mut worlds, mut over, at, v, _) = standing_on(there, &pool, 1.0);
     let mut m = Moment::default();
-    let id = worlds.ask_at(Which::gate(1_700_000_335), Stand::Drawn, Need::Ahead, &pool).unwrap();
+    let id = worlds.ask_at(Which::gate(there.0), there.1, Need::Ahead, &pool).unwrap();
     over.back.light = Some(rules::light::sky_light::SkyLight { values: vec![[0.0; 3]; 64 * 16], top: 1.0 });
     let (mut least, mut most) = (f64::MAX, 0.0f64);
     for month in 0..12 {
@@ -302,6 +308,7 @@ fn a_lamp_on_snow_by_night_is_told_for_snow() {
             assert!((month == 0 && n == 0) || (now / was).max(was / now) < 1.4, "it jumped from {was} to {now}");
             was = now;
         }
+        assert!(m.sun[1] <= 0.0, "a night with its sun up: {:?}", m.sun);
         let used = over.light.used_to([800.0 / rules::light::SUN_CD; 3]);
         let seen = was * 800.0 / rules::light::SUN_CD / std::f64::consts::PI * used.open;
         println!("month {month}: the land gives back {was:.3}, in the beam 3 m off {seen:.2} of white");
