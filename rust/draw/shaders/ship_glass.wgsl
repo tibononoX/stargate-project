@@ -11,6 +11,8 @@ const TELTAK_POST_: vec4f = vec4f(0.94473, -0.28134, -0.16831, 2.58772);
 const TELTAK_FOOT_: vec4f = vec4f(-0.08150, 0.52315, -0.84833, 6.97422);
 const TELTAK_OUT_: vec4f = vec4f(-0.92882, 0.37053, 0.00302, -0.58503);
 const TELTAK_HEAD_: vec4f = vec4f(0.59397, -0.56766, 0.57005, -3.13403);
+// How much of the glass by its rim is behind its frame from the seats, m: the jumper's, which is deep; the Tel'tak's, laid over its panes.
+const FRAMED_: vec2f = vec2f(0.1, 0.055);
 // How far in from the rim a place of the glass is, how far over its foot, m.
 fn glassIn_(p: vec3f) -> vec2f {
   if (p.z > 5.0) {
@@ -41,9 +43,9 @@ fn overIt_(was: vec4f, c: vec3f, much: f32) -> vec4f {
   return vec4f((was.xyz * left + c * much) / max(left + much, 1e-4), left + much);
 }
 // What lies there: its colour, how much of the glass it covers.
-fn onGlass_(p: vec3f, px: f32) -> vec4f {
-  // (Its rim is seen from the seats too: the panes are thick, and their edge shows beyond it, glass_edge.wgsl.)
-  let in_: vec2f = glassIn_(p);
+fn onGlass_(p: vec3f, within: bool, px: f32) -> vec4f {
+  // (From within its rim is where its frame ends.)
+  let in_: vec2f = glassIn_(p) - select(0.0, select(FRAMED_.x, FRAMED_.y, p.z > 5.0), within);
   let at: vec3f = v_at + shp.u_worn[3].w;
   let p1: vec3f = noiseTurned_(at);
   let p2: vec3f = noiseTurned_(p1);
@@ -55,7 +57,7 @@ fn onGlass_(p: vec3f, px: f32) -> vec4f {
   let g: vec4f = mix(roundNoise_(p2 * 290.0 + 0.5 * e.xyz), vec4f(0.0, 0.0, 0.0, 0.5), smoothstep(0.0011, 0.0032, px));
   let big: vec4f = wearSpread_(vec4f(b.w, c.w, d.w, e.w));
   let grit: f32 = clamp(0.5 + 1.3 * (e.w - 0.5) + 1.7 * (g.w - 0.5), 0.0, 1.0);
-  // (How far in the crust comes: a few fingers here, a hand or two there, more at the foot.)
+  // (How far in the crust comes: a few fingers here, a hand or two there, more at the foot. Its frame is deep: from the seats the glass's first four to nine centimetres are hidden behind it.)
   let reach: f32 = mix(0.07, 0.34, big.x * big.y) + 0.1 * big.y * smoothstep(0.35, 0.0, in_.y);
   let ragged: f32 = 0.45 * (g.w - 0.5) + max(in_.x, 0.0) / reach + 0.55 * (big.y - 0.5) + 0.5 * (big.z - 0.5) + 0.35 * (big.w - 0.5);
   let edge: f32 = 1.0 - smoothstep(-0.1, 1.1, ragged);
@@ -83,7 +85,7 @@ fn glassMarks_(n: vec3f, within: bool, px: f32) -> vec4f {
   if (shp.u_worn[0].w + shp.u_worn[1].w + shp.u_worn[2].w + shp.u_worn[3].x + shp.u_worn[3].y <= 0.0) {
     return vec4f(0.0);
   }
-  let o: vec4f = onGlass_(v_hull, px);
+  let o: vec4f = onGlass_(v_hull, within, px);
   let falls: vec3f = open__ship(n) + wideShip_(n) + besideShip_(n) + lamps_(n) + fallsShip_().direct * max(dot(n, fallsShip_().to), 0.0) * sunShip_;
   return vec4f(reflects(o.xyz) * falls * select(1.0, 0.6, within) * o.w, o.w);
 }
