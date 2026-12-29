@@ -10,6 +10,7 @@ mod edges;
 pub mod fire;
 pub mod graded;
 pub mod grain;
+pub mod ice;
 pub mod kit;
 mod land;
 pub mod lattices;
