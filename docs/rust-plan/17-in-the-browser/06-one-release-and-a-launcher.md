@@ -16,11 +16,11 @@ It does the installer's work too (F5 of [the finishing touches](../14-finishing-
 What it changes for us: a new version of the game goes out **without a push to GitHub**, so without its page's build there (the job `galaxy` goes). A push is for the site's own code. One is needed first, for the site to take releases.
 And the page and the desktop game are always the same build, which [playing together](../23-playing-together.md) asks for ("Two builds are two lands").
 
-## What the game lacks today to run at a friend's
+## What the game lacked to run at a friend's
 
-Read in the code and in one build of 2026-12-29 (`better-land/live/desk.exe`, 50 MB; 19 MB by gzip, 12 by xz); not tried on another computer.
+**All of it built on 2026-12-29** but the last row. As it was that morning, read in the code and in one build of 2026-12-29 (`better-land/live/desk.exe`, 50 MB; 19 MB by gzip, 12 by xz); not tried on another computer.
 
-| | Now | To do |
+| | Then | Since |
 |---|---|---|
 | **Its folder** | It stops at once where the repository's `rust/draw/shaders` is not found (`desk/src/files.rs` `root`, `main.rs`), and keeps its settings, logs and cache there | A folder of the player's own, when it is no checkout |
 | **Microsoft's C++ library** | Asks for `VCRUNTIME140.dll`, which not every Windows has | Built in (`+crt-static`) |
@@ -31,13 +31,15 @@ Read in the code and in one build of 2026-12-29 (`better-land/live/desk.exe`, 50
 
 **No new dependency is foreseen**: Windows itself downloads (WinHTTP) and checks sums and signatures (CNG), by `windows-sys`, which the game has; `flate2`, in our lock file already, unpacks.
 
+**What the next steps need to know**: the first start compiles every shader (some two minutes there, beside other work), kept after that in the player's folder, 97 MB of it after one world; a computer whose processor has no AVX2 is to be told so by the launcher, for the game itself stops before a word; the world of a first start is 3000 at the hour it is there, which may be the middle of the night.
+
 ## The steps
 
 Hours are guesses.
 
 | Step | What it brings | Done when | Hours |
 |---|---|---|---|
-| RL1 | **The game runs away from the repository**: the table above. **Begun**, 2026-12-29: `node tools/away.mjs` (from `rust/`) puts it together in one folder; `desk/src/away.rs` is what the game does otherwise there | It starts and plays from an empty folder, and on a Windows without our tools | 1 to 3 |
+| RL1 | **The game runs away from the repository**: the table above. **Begun**, 2026-12-29: `node tools/away.mjs` (from `rust/`) puts it together in one folder; `desk/src/away.rs` is what the game does otherwise there. Tried the same day on this computer, from a folder elsewhere, the Windows SDK and our repository out of its reach: opened twice, walked, its sounds told, two pictures. 72 MB, 89 sounds. **Left: a Windows that never had our tools**, and a player's own first start by a double click | It starts and plays from an empty folder, and on a Windows without our tools | 1 to 3 |
 | RL2 | **The site takes and gives releases**, and serves its page from the current one | Tests of its routes: a wrong key, a cut upload, a wrong sum, the change of release, going back | 2 to 4 |
 | RL3 | **One command to release**, one to go back | A release made and sent to a test server here, the page and the game both from it | 1 to 3 |
 | RL4 | **The launcher**, in the gate room's look ([UI_STYLE](../../UI_STYLE.md)): its version, what is new (the words of the friends' page), a bar while it downloads, Play; installed for the player alone, with no administrator's rights | It installs, brings the game up to date, refuses a file changed on the way, plays with no network | 3 to 6 |
