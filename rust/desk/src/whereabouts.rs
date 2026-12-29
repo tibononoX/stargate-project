@@ -35,34 +35,70 @@ pub fn here_of(here_is: &mut ui::Here, on: &mut Option<Named>, f: &Flown, (dev, 
     let in_space = f.ship.as_ref().is_some_and(|s| s.flying.aloft.is_some());
     // (The hour at the gate, and as far again as one is east of it.)
     here_is.hour = Some((heavens.hour + (here[1] - gate[1]) / 15.0).rem_euclid(24.0));
-    here_is.on = (!in_space).then_some([here[0], here[1], f.high()]);
+    // (On foot, of the feet: the eye goes up with the map.)
+    let high = f.walking.feet().filter(|_| f.walks && !f.seated).map_or_else(|| f.high(), |p| (p[1] - f.over.under.high).max(0.0));
+    here_is.on = (!in_space).then_some([here[0], here[1], high]);
+    // (The gate stands on its own world alone: elsewhere that place is only where one comes down.)
+    let gated = facts.which.body == Body::Gate;
     let chart = ui::Chart {
         radius: f.over.radius() / 1000.0,
         day: day_hours(facts.env.day.minutes),
         gravity: facts.body.mass / (facts.body.radius * facts.body.radius),
-        gate: Some(gate),
+        gate: gated.then_some(gate),
         here: (!in_space).then_some(here),
-        high: f.high(),
-        ground: (facts.which.body == Body::Gate).then(|| ground_frame(f.over.place())),
+        high,
+        ground: gated.then(|| ground_frame(f.over.place())),
     };
     let which = facts.which;
     if on.as_ref().is_none_or(|on| on.0 != which) {
-        let bodies = rules::bodies::system_bodies(&facts.system, &facts.home, which.seed);
-        let id = match which.body {
-            Body::Gate => Some(bodies.gate().id.clone()),
-            Body::Planet(i) => facts.system.planets.get(usize::from(i)).map(|p| p.id.clone()),
-            Body::Moon(m) => m.of(&bodies).map(|b| b.id.clone()),
-        };
-        let world = rules::names::gate_world(seed);
-        let at = id.as_ref().and_then(|id| bodies.bodies.iter().position(|b| b.id == *id));
-        let name = at.map_or_else(|| world.clone(), |i| rules::names::body(&bodies, &rules::names::star_of(seed), i, &world));
-        *on = Some((which, id, name));
+        *on = Some(named_of(place));
     }
     here_is.world = on.as_ref().map(|o| o.2.clone()).unwrap_or_default();
     let book = here_is.map.as_mut().and_then(|m| m.book.take());
     let gate_world = rules::names::gate_world(which.seed);
-    here_is.map = Some(ui::Map { world: gate_world, seed: which.seed, on: on.as_ref().and_then(|o| o.1.clone()), now: f.now(), chart: Some(chart), book, seen: ground_seen(f, size), grounds: Vec::new() });
+    here_is.map = Some(ui::Map { world: gate_world, seed: which.seed, on: on.as_ref().and_then(|o| o.1.clone()), body: crate::placed::body_of(which), now: f.now(), chart: Some(chart), book, seen: ground_seen(f, size), grounds: Vec::new() });
     here_is.dev = dev.map(|w| w.lines(f, (here, gate)));
+}
+
+/// A world, its body as its system has it, what it is called.
+pub fn named_of(place: &world::worlds::Placed) -> Named {
+    let facts = &place.mapped.facts;
+    // (Named by its system, whatever its own land is seeded with.)
+    let (which, seed) = (facts.which, facts.which.seed);
+    let bodies = rules::bodies::system_bodies(&facts.system, &facts.home, which.seed);
+    let id = match which.body {
+        Body::Gate => Some(bodies.gate().id.clone()),
+        Body::Planet(i) => facts.system.planets.get(usize::from(i)).map(|p| p.id.clone()),
+        Body::Moon(m) => m.of(&bodies).map(|b| b.id.clone()),
+    };
+    let world = rules::names::gate_world(seed);
+    let at = id.as_ref().and_then(|id| bodies.bodies.iter().position(|b| b.id == *id));
+    let name = at.map_or_else(|| world.clone(), |i| rules::names::body(&bodies, &rules::names::star_of(seed), i, &world));
+    (which, id, name)
+}
+/// The map's eye over the ground: a place of the chart on the window (px), if it is before it; the px a unit across is at a unit away.
+fn on_window(e: &sim::rig::Eye, p: [f64; 3], (focal, [w, h]): (f64, [f64; 2])) -> Option<[f32; 2]> {
+    let d: [f64; 3] = core::array::from_fn(|i| p[i] - e.at[i]);
+    let [right, up, ahead] = axes(e);
+    let z = dot3(d, ahead);
+    (z > 0.1).then(|| [(w / 2.0 + focal * dot3(d, right) / z) as f32, (h / 2.0 - focal * dot3(d, up) / z) as f32])
+}
+/// Its right, its up and where it looks, on the chart.
+fn axes(e: &sim::rig::Eye) -> [[f64; 3]; 3] {
+    let [sy, cy, sp, cp] = [e.yaw.sin(), e.yaw.cos(), e.pitch.sin(), e.pitch.cos()];
+    [[cy, 0.0, -sy], [-sy * sp, cp, -cy * sp], [-sy * cp, -sp, -cy * cp]]
+}
+/// The way looked along from the map's eye through a place of the window (px): from the planet's middle, m, and a unit way. None: not up at the map.
+pub fn looked_along(f: &Flown, [x, y]: [f32; 2], size: [u32; 2]) -> Option<([f64; 3], [f64; 3])> {
+    let (e, ..) = f.walking.map_eye?;
+    let focal = f64::from(size[0]) / (2.0 * f64::from(f.wide()));
+    let [right, up, ahead] = axes(&e);
+    let (a, b) = ((f64::from(x) - f64::from(size[0]) / 2.0) / focal, (f64::from(size[1]) / 2.0 - f64::from(y)) / focal);
+    let d: [f64; 3] = core::array::from_fn(|k| ahead[k] + a * right[k] + b * up[k]);
+    let (chart, r) = (&f.over.under.chart, f.over.radius());
+    let over = chart.way([e.at[0], e.at[2]], r);
+    let frame = chart.frame(over);
+    Some((over.map(|v| v * (r + e.at[1])), unit(core::array::from_fn(|c| (0..3).map(|k| frame[k][c] * d[k]).sum()))))
 }
 
 /// The ground's view as the game drew it: where the gate is on the window (today's mapLevels.ts `onScreen`, px), the view moved off him, how high
@@ -70,14 +106,18 @@ pub fn here_of(here_is: &mut ui::Here, on: &mut Option<Named>, f: &Flown, (dev, 
 fn ground_seen(f: &Flown, size: [u32; 2]) -> Option<ui::ground::Seen> {
     let (e, _, gate) = f.walking.map_eye?;
     let focal = f64::from(size[0]) / (2.0 * f64::from(f.wide()));
-    let (w, h) = (f64::from(size[0]), f64::from(size[1]));
-    let [sy, cy, sp, cp] = [e.yaw.sin(), e.yaw.cos(), e.pitch.sin(), e.pitch.cos()];
-    let d: [f64; 3] = core::array::from_fn(|i| gate[i] - e.at[i]);
-    let dot = |a: [f64; 3]| d[0] * a[0] + d[1] * a[1] + d[2] * a[2];
-    let z = dot([-sy * cp, -sp, -cy * cp]);
-    let gate = (z > 0.1).then(|| [(w / 2.0 + focal * dot([cy, 0.0, -sy]) / z) as f32, (h / 2.0 - focal * dot([-sy * sp, cp, -cy * sp]) / z) as f32]);
+    let by = (focal, size.map(f64::from));
+    let gated = f.over.place().mapped.facts.which.body == Body::Gate;
+    let gate = on_window(&e, gate, by).filter(|_| gated);
+    let you = f.walking.feet().filter(|_| f.walks).and_then(|p| on_window(&e, p, by));
+    let r = f.over.radius();
+    let there = |n: &crate::placed::Near| {
+        let [x, z] = f.over.under.chart.flat(n.way, r);
+        Some((n.id, on_window(&e, [x, n.high + n.over, z], by)?))
+    };
+    let marks = f.placed.near.iter().filter_map(there).collect();
     let feet = f.walking.feet().map_or(f.at.y, |p| p[1]);
-    Some(ui::ground::Seen { gate, panned: f.walking.is_panned(), sea: f.over.under.sea().map(|s| feet - s) })
+    Some(ui::ground::Seen { you, gate, marks, panned: f.walking.is_panned(), sea: f.over.under.sea().map(|s| feet - s) })
 }
 
 /// The compass on foot: where the view looks, degrees from the north, the gate's way and how far along the ground, whether an address is set (today's mapLevels.ts
@@ -92,7 +132,7 @@ pub fn compass_of(f: &Flown) -> Option<ui::ground::Compass> {
     let along: [f64; 3] = core::array::from_fn(|i| gate[i] - way[i] * dot3(way, gate));
     let distance = f.over.radius() * length3(cross3(way, gate)).atan2(dot3(way, gate));
     let set = f.gated.as_ref().and_then(|g| g.dialled.as_ref()).is_some_and(|d| d.lit_planet().is_some());
-    Some(ui::ground::Compass { heading, gate: Some((bearing_of(way, along, axis), distance)), set })
+    Some(ui::ground::Compass { heading, gate: (place.mapped.facts.which.body == Body::Gate).then(|| (bearing_of(way, along, axis), distance)), set })
 }
 /// The compass's way an eye there looks along the ground, degrees from the north, 90 the east.
 pub fn heading(f: &Flown, at: &At) -> f64 {
@@ -141,6 +181,19 @@ mod tests {
         assert!((bearing_of(way, [0.0, 1.0, 0.0], axis) - 0.0).abs() < 1e-9);
         assert!((bearing_of(way, cross3([0.0, 1.0, 0.0], way), axis) - 90.0).abs() < 1e-9);
         assert!((bearing_of(way, [0.0, -1.0, 0.0], axis) - 180.0).abs() < 1e-9);
+    }
+
+    /// What is on the window under a place is looked along through it: a place of the chart there and back.
+    #[test]
+    fn the_window_and_the_way_through_it_agree() {
+        let e = sim::rig::Eye { at: [10.0, 900.0, -40.0], yaw: 0.7, pitch: 1.1, roll: 0.0 };
+        let (focal, size, p) = (800.0, [1920.0, 1080.0], [-300.0, 20.0, -420.0]);
+        let [x, y] = on_window(&e, p, (focal, size)).expect("before it").map(f64::from);
+        let [right, up, ahead] = axes(&e);
+        let (a, b) = ((x - size[0] / 2.0) / focal, (size[1] / 2.0 - y) / focal);
+        let d = unit(core::array::from_fn(|k| ahead[k] + a * right[k] + b * up[k]));
+        let to = unit(core::array::from_fn(|k| p[k] - e.at[k]));
+        assert!((dot3(d, to) - 1.0).abs() < 1e-9, "{d:?} {to:?}");
     }
 
     /// An eye goes round the world by far places, its chart laid anew at each: the compass tells the same way just before and just after.

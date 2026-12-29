@@ -7,8 +7,10 @@ use std::sync::Arc;
 use egui::{Align2, Color32, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos2, vec2};
 use packet::map::{Draw, Meets};
 use rules::bodies::Role;
+use sim::places::Key;
 
 use super::laid;
+use super::marked::{self, Own, Places};
 use super::painted::{self, C3, LinePoint, Mark, ORANGE, PICKED, Ribbons, Spot};
 use super::view::{self, Camera, Eased, Seen, V};
 use crate::book::{self, Route};
@@ -107,6 +109,8 @@ const PALE: C3 = [0.72, 0.8, 1.0];
 /// What it keeps while the map is open: its view, what was picked, the list and its search.
 pub struct Gal {
     cam: Eased,
+    /// Where its panels last were: no name is put under them.
+    held: Vec<Rect>,
     pub picked: Option<u32>,
     hovered: Option<u32>,
     list: bool,
@@ -121,7 +125,7 @@ pub struct Gal {
 impl Default for Gal {
     fn default() -> Gal {
         let whole = Camera { at: [0.0; 3], far: RADIUS * 3.2, yaw: -1.2, pitch: 0.9 };
-        Gal { cam: Eased { now: whole, to: whole }, picked: None, hovered: None, list: true, query: String::new(), points: Vec::new(), made: Vec::new(), begun: false, stars: None }
+        Gal { cam: Eased { now: whole, to: whole }, held: Vec::new(), picked: None, hovered: None, list: true, query: String::new(), points: Vec::new(), made: Vec::new(), begun: false, stars: None }
     }
 }
 impl Gal {
@@ -164,7 +168,7 @@ impl Gal {
         }
     }
 
-    pub fn drawn(&mut self, ui: &mut Ui, (whole, r): (Rect, Rect), t: &Told, (shown, changed): (&mut book::Shown, &mut bool), out: &mut Vec<Draw>) -> Option<Went> {
+    pub fn drawn(&mut self, ui: &mut Ui, (whole, r): (Rect, Rect), t: &Told, (shown, changed, own): (&mut book::Shown, &mut bool, &mut Own), out: &mut Vec<Draw>) -> Option<Went> {
         let Some(b) = t.book else {
             ui.painter().text(r.center(), Align2::CENTER_CENTER, "No address book here: no gate to dial.", look::read(1.2), SECOND);
             return None;
@@ -221,13 +225,14 @@ impl Gal {
         }
         self.paint(&seen, &shown_at, b.lit, (ui.ctx().pixels_per_point(), out));
         let p = ui.painter_at(whole);
-        self.named(&p, &seen, &shown_at, b.lit, shown);
+        self.named(&p, &seen, &shown_at, b.lit, own.told);
+        self.held.clear();
         went = self.tools(ui, r).or(went);
         if self.list {
-            went = self.listed(ui, r, b, shown, changed).or(went);
+            went = self.listed(ui, r, b, (shown, changed, own.told)).or(went);
         }
         if let Some(id) = self.picked {
-            went = self.card(ui, r, id, b, shown, changed).or(went);
+            went = self.card(ui, r, id, b, own).or(went);
         }
         went
     }
@@ -398,7 +403,7 @@ impl Gal {
     }
 
     /// Their names, and the scale bar.
-    fn named(&self, p: &egui::Painter, seen: &Seen, shown_at: &[Option<(Pos2, f64)>], lit: Option<u32>, shown: &book::Shown) {
+    fn named(&self, p: &egui::Painter, seen: &Seen, shown_at: &[Option<(Pos2, f64)>], lit: Option<u32>, places: &Places) {
         // (Names without overlap: under the pointer, picked, destination, one's own, the bookmarked, then the rest; those that cannot be dialled grey.)
         let rank = |q: &Point| {
             if Some(q.id) == self.hovered {
@@ -409,7 +414,7 @@ impl Gal {
                 2
             } else if q.here {
                 3
-            } else if shown.stars.contains(&q.id) {
+            } else if places.starred(q.id) {
                 4
             } else {
                 5
@@ -418,6 +423,8 @@ impl Gal {
         let mut order: Vec<usize> = (0..self.points.len()).collect();
         order.sort_by_key(|i| rank(&self.points[*i]));
         let mut taken: Vec<Rect> = vec![Rect::from_min_size(seen.r.min, vec2(seen.r.width() * 0.45, 7.5 * UNIT))];
+        // (Nor under the panels, as they last were.)
+        taken.extend(&self.held);
         for i in order {
             let (q, Some((at, _))) = (&self.points[i], shown_at[i]) else { continue };
             let colour = match () {
@@ -434,6 +441,11 @@ impl Gal {
             }
             taken.push(place);
             p.galley(place.min, galley, colour);
+            // (How many of one's own marks its bodies have.)
+            let marks = places.marks.as_ref().map_or(0, |m| m.many(Key::Gate(q.id)));
+            if marks > 0 {
+                marked::many(p, place.right_center() + vec2(6.0, 0.0), marks);
+            }
         }
         // (A scale bar, light years: a round length some fifth of the view across, at what it looks at.)
         let per_px = self.cam.now.far / seen.f();
@@ -474,7 +486,7 @@ impl Gal {
     }
 
     /// The Systems list: its search, the address book's filters (changing one changes both), each system with its distance.
-    fn listed(&mut self, ui: &mut Ui, r: Rect, b: &book::Book, shown: &mut book::Shown, changed: &mut bool) -> Option<Went> {
+    fn listed(&mut self, ui: &mut Ui, r: Rect, b: &book::Book, (shown, changed, places): (&mut book::Shown, &mut bool, &Places)) -> Option<Went> {
         let room = Rect::from_min_size(r.min + vec2(UNIT, 7.5 * UNIT), vec2(19.0 * UNIT, (r.height() - 13.0 * UNIT).max(8.0 * UNIT)));
         let behind = ui.painter().add(Shape::Noop);
         let here = self.points.iter().find(|p| p.here).map(|p| p.at);
@@ -483,7 +495,7 @@ impl Gal {
             ui.spacing_mut().item_spacing = vec2(0.4 * UNIT, 0.4 * UNIT);
             let search = egui::TextEdit::singleline(&mut self.query).hint_text("Search a system or an address").font(look::read(0.95)).desired_width(f32::INFINITY).char_limit(60);
             let typed = ui.add_sized(vec2(ui.available_width(), 1.8 * UNIT), search);
-            let (found_here, others, _) = book::listed(b, shown, &self.query);
+            let (found_here, others, _) = book::listed(b, (&*shown, places), &self.query);
             let found: Vec<&book::Entry> = found_here.into_iter().chain(others).collect();
             if typed.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                 picked = found.first().map(|e| e.id);
@@ -529,12 +541,13 @@ impl Gal {
             self.fly_to(id);
         }
         let around = Rect::from_min_max(room.min, pos2(room.right(), held.response.rect.bottom() + 0.8 * UNIT));
+        self.held.push(around);
         ui.painter().set(behind, Shape::Vec(look::framed(around, 1.0, look::glassed(ui))));
         None
     }
 
     /// A system's card: its name and kind, its star to bookmark it, a close; Set destination, Star system, To the DHD; its figures.
-    fn card(&mut self, ui: &mut Ui, r: Rect, id: u32, b: &book::Book, shown: &mut book::Shown, changed: &mut bool) -> Option<Went> {
+    fn card(&mut self, ui: &mut Ui, r: Rect, id: u32, b: &book::Book, own: &mut Own) -> Option<Went> {
         let q = self.point(id)?.clone();
         let mut went = None;
         let room = Rect::from_min_size(pos2(r.right() - 21.0 * UNIT, r.top() + 8.0 * UNIT), vec2(20.0 * UNIT, r.height() - 15.0 * UNIT));
@@ -549,15 +562,10 @@ impl Gal {
                     if look::button(ui, "×", true, false).on_hover_text("Back to every system").clicked() {
                         shut = true;
                     }
-                    let starred = shown.stars.contains(&id);
+                    let starred = own.told.starred(id);
                     let tip = if starred { "Bookmarked: click to remove it from your favourites" } else { "Bookmark this address" };
-                    if look::button(ui, if starred { "★" } else { "☆" }, true, starred).on_hover_text(tip).clicked() {
-                        if starred {
-                            shown.stars.retain(|s| *s != id);
-                        } else {
-                            shown.stars.push(id);
-                        }
-                        *changed = true;
+                    if marked::star(ui, starred).on_hover_text(tip).clicked() {
+                        own.star(id, &q.name);
                     }
                 });
             });
@@ -609,6 +617,7 @@ impl Gal {
             row("Planets", if q.moons > 0 { format!("{}, with {} big moons", q.planets, q.moons) } else { q.planets.to_string() });
         });
         let around = Rect::from_min_max(room.min, pos2(room.right(), held.response.rect.bottom() + UNIT));
+        self.held.push(around);
         ui.painter().set(behind, Shape::Vec(look::framed(around, 1.0, look::glassed(ui))));
         if shut {
             self.picked = None;
