@@ -1,4 +1,4 @@
-//! uses: sway, bound, piece, specks, sown/far
+//! uses: sway, bound, piece, pressed, specks, sown/far
 
 // A thing of a world's own kind lying far (sown/far), seen by its pictures: all it can know worked out here, once a corner; its square as wide
 // as today's point, so many pixels, at its ball's near side's depth (how far that is, told in the place of today's depth).
@@ -11,6 +11,12 @@ fn corners(s: Speck) -> Specked {
   a_own = s.a_own;
   a_more = s.a_more;
   main_();
+  // (Laid flat by a ship, or where one lay: its picture stands, so there is none.)
+  let far_: i32 = sownOf(i32(a_own.x + 0.5));
+  let high_: f32 = (sownKinds.balls[far_].y + sownKinds.balls[far_].w) * a_place.w;
+  if (pressed_(a_place.xyz, high_, !sownLeft(far_)).high < 0.5 * high_) {
+    gl_Position = vec4f(2.0, 2.0, 2.0, 1.0);
+  }
   // (Its square's corners in the order today's specks have them, `SPECK_SQUARE_`.)
   let c: vec2f = vec2f(f32(s.corner & 1u), f32(s.corner >> 1u)) * 2.0 - 1.0;
   var at: vec4f = gl_Position;

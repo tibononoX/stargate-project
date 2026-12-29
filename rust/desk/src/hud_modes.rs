@@ -278,7 +278,7 @@ impl ByMode {
         let shown = Shown { at: spot, ahead, high: high.unwrap_or(0.0), gate: gated.then_some(gate), landing: self.relief.landing(&room), craft: b.craft };
         let clear = &mut shows.under.clear;
         clear.beat(&self.relief, &room, ((place.mapped.facts.which, *chart), shown.high, shown.landing));
-        clear.prints = clear.on_land(&self.relief, [b.v[0], b.v[2]], out);
+        (clear.prints, clear.against) = clear.on_land(&self.relief, [b.v[0], b.v[2]], out);
         (self.holo.wide, self.holo.word, self.holo.nearest) = (Some(wide), 1.0 - 2.0 * out, clear.nearest());
         (self.holo.view, self.holo.through) = (None, out);
         Some((shown, out))

@@ -107,6 +107,8 @@ impl Data {
         buffers.insert(crate::trees::LIST.into(), buffer(crate::trees::LIST, &vec![0; crate::trees::MOST * size_of::<made::Tree>()], wgpu::BufferUsages::STORAGE));
         // (How supple each of them and of the things' kinds is: still till it is told, `Scene::supple_told`.)
         buffers.insert(crate::sway::LIST.into(), buffer(crate::sway::LIST, &vec![0; crate::sway::BYTES], wgpu::BufferUsages::UNIFORM));
+        // (What presses down what grows: nothing till it is told, `Scene::pressed`.)
+        buffers.insert(crate::pressed::BLOCK.into(), buffer(crate::pressed::BLOCK, &[0; size_of::<crate::pressed::Block>()], wgpu::BufferUsages::UNIFORM));
         // (What crossed the ground near: none till it is told, `Scene::tracks_told`.)
         buffers.insert(crate::tracked::LIST.into(), buffer(crate::tracked::LIST, &vec![0; crate::tracked::BYTES], wgpu::BufferUsages::STORAGE));
         buffers.insert(crate::pages::WHICH.into(), buffer(crate::pages::WHICH, &vec![0; 8 * g.pieces.len()], wgpu::BufferUsages::STORAGE));
@@ -128,6 +130,9 @@ impl Data {
             };
             bytes += size;
             pictures.insert(p.name.clone(), view);
+        }
+        for of in [(crate::pressed::SOLES, 2), (crate::pressed::OUTLINES, 1)] {
+            pictures.insert(of.0.to_string(), crate::pressed::picture(device, of));
         }
         // (What a mean is taken of: a point, till a tree's pictures are made.)
         for name in crate::pictured::FINE.into_iter().chain(crate::pictured::NAMES).chain(crate::pictured::FAR_NAMES).chain(crate::pictured::SMALL).chain(crate::specks::NAMES).chain([crate::looks::NAME, crate::meadow::PICTURES]) {

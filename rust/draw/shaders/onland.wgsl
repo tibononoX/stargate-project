@@ -20,5 +20,15 @@ struct OnLand {
   gate: vec4f,
   // The colour of the land's edges in the dark: the ship's own.
   edge: vec4f,
+  // The ship's outline (`u_outlines`): its first place in its own frame, port and nose, m; how many places a metre (0: not there yet); its layer.
+  sole: vec4f,
+  // The first outline: how far out of it the second line lies, m, by how high the ship is; how far off its plane a pixel is still the ground, m; half of the ship's length and of its breadth, with the
+  // room it keeps.
+  how: vec4f,
+  // What stands in its way: right of its middle and ahead of it, how far round it reaches, m, 1 where there is one.
+  against: array<vec4f, 4>,
+  // Where its ground refuses it, 0 to 1: three rows across, left, middle, right, each from its back to its nose.
+  ill: array<vec4f, 3>,
 }
+@group(3) @binding(152) var u_outlines: texture_2d_array<f32>;
 @group(3) @binding(128) var<uniform> onland: OnLand;

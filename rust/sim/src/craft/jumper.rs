@@ -32,6 +32,8 @@ pub static SPEC: Spec = Spec {
         hull: 5.2,
         pods: [2.4, 0.5],
     },
+    marks: &[[0.0, 0.0, 1.25, 3.7]],
+    outline: &[[-1.8, -4.55], [1.8, -4.55], [1.8, 2.8], [0.9, 4.55], [-0.9, 4.55], [-1.8, 2.8]],
     room: [WIDE, 2.75, LONG],
     orbits_open: false,
     spot: (crate::aboard::SPOT, crate::aboard::SPOT_YAW),

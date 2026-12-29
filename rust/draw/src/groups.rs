@@ -10,7 +10,8 @@ fn stages(b: &Bind) -> wgpu::ShaderStages {
     use wgpu::ShaderStages as At;
     match b.name {
         _ if b.what == What::List(true) => At::COMPUTE,
-        crate::sway::LIST => At::VERTEX,
+        crate::sway::LIST | crate::pressed::SOLES => At::VERTEX,
+        crate::pressed::BLOCK => At::VERTEX | At::COMPUTE,
         "suns_" => At::FRAGMENT,
         _ => At::VERTEX_FRAGMENT | At::COMPUTE,
     }

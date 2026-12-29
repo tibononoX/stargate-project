@@ -15,6 +15,8 @@ current HUD, should information be directly overlayed on land for example?"; the
 | [07-on-the-land.md](16-flying-better/07-on-the-land.md) | Phase 5 step by step: where to set down, seeing in the dark, names, the sweep; no ribbon to the target |
 | [08-engineering.md](16-flying-better/08-engineering.md) | Ship, under a ship's options: its power, engine and headlight, its groups of lights and its doors, on a map of its real inside from above; [mocked up](16-flying-better/engineering.html) for both ships, agreed on 2026-12-28, built, tried and timed that evening |
 | [09-the-air-in-a-ship.md](16-flying-better/09-the-air-in-a-ship.md) | Each room of a ship with its own air: its pressure, its gases, what goes through an open door; how sound travels in it, later what one breathes; steps 1 to 3 of 5 done on 2026-12-28, the next waits for the owner's word |
+| [10-what-a-ship-presses-down.md](16-flying-better/10-what-a-ship-presses-down.md) | Grass and plants laid flat under a landed ship by the shape of its underside; its mark on the ground |
+| [11-the-landing-mark.md](16-flying-better/11-the-landing-mark.md) | The mark on the ground under a ship about to land: its own shape and colours, how high it still is, what is in the way |
 
 ## In short
 

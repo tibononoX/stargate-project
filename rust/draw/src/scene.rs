@@ -71,6 +71,8 @@ pub struct Scene {
     pub gate: crate::gate::Gate,
     /// The puddle jumper.
     pub ship: crate::ship::Ship,
+    /// The ships seen from under, by which they press down what grows.
+    pub(crate) soles: crate::pressed::Soles,
     /// The other ships there are, drawn as the jumper is, each in its turn (`Scene::ship_in_turn`); whose turn it is: 0 the jumper's.
     pub(crate) moored: Vec<crate::ship::Ship>,
     pub(crate) in_turn: usize,
@@ -220,6 +222,7 @@ impl Scene {
             cutaway: Default::default(),
             ship: Default::default(),
             moored: Vec::new(),
+            soles: Default::default(),
             in_turn: 0,
             dhd: Default::default(),
             horizon: Default::default(),

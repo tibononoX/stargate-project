@@ -212,11 +212,21 @@ impl Room {
         let off = |room: f64| (along.abs() - (0.5 * long + room)).max(0.0).hypot((across.abs() - (0.5 * wide + room)).max(0.0));
         off(ROOM) < hard || off(0.0) < leaves
     }
-    /// Its corners, middles of its sides and middle on the chart: where its ground is read for how it slopes and whether it is the sea.
+    /// What stands in it as its mark on the land shows it: right of its middle and ahead of it, how far round it is in the way, m.
+    pub fn shows(&self, s: &Stands) -> [f64; 3] {
+        let (hard, leaves) = s.form.reaches(outline(self.craft)[1] + HEADROOM);
+        let (d, [fx, fz]) = ([s.at[0] - self.at[0], s.at[1] - self.at[1]], self.ahead);
+        [-d[0] * fz + d[1] * fx, d[0] * fx + d[1] * fz, hard.max(leaves).max(0.4)]
+    }
+    /// Half of its length and of its breadth on the ground, with the room it keeps, m.
+    pub fn half(&self) -> [f64; 2] {
+        let [wide, _, long] = outline(self.craft);
+        [0.5 * long + ROOM, 0.5 * wide + ROOM]
+    }
+    /// Its corners, middles of its sides and middle on the chart, three rows across, each from its back to its nose: where its ground is read for how it slopes and whether it is the sea.
     pub fn points(&self) -> [[f64; 2]; 9] {
         let [fx, fz] = self.ahead;
-        let [wide, _, long] = outline(self.craft);
-        let (l, w) = (0.5 * long + ROOM, 0.5 * wide + ROOM);
+        let [l, w] = self.half();
         core::array::from_fn(|k| {
             let (a, b) = ((k % 3) as f64 - 1.0, (k / 3) as f64 - 1.0);
             [self.at[0] + a * l * fx - b * w * fz, self.at[1] + a * l * fz + b * w * fx]

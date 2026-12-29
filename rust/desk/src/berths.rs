@@ -182,11 +182,6 @@ impl Flown {
             }
         }
         self.ships_wear(s);
-        // (Where the Tel'tak lies, for the grass under it.)
-        self.over.under.landed = self.vessel(Craft::Teltak).map(|v| v.0.flying.ship).filter(|b| b.touching).map(|b| {
-            let p = parked_of(&b).at;
-            [[p[0], p[2]], b.round()]
-        });
     }
     /// Whether that ship is on this world.
     fn is_here(&self, id: ShipId) -> bool {

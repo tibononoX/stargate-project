@@ -18,6 +18,7 @@ use crate::ship::{Body, Flight, V3};
 pub mod jumper;
 pub mod known;
 pub mod plan;
+pub mod sole;
 pub mod teltak;
 pub use known::ShipId;
 pub use plan::Plan;
@@ -72,6 +73,10 @@ pub struct Spec {
     pub tall: f64,
     pub flight: Flight,
     pub shape: Shape,
+    /// Where it bears on the ground as it stands, m, each in its own frame: its middle, port and nose, how far across it goes either way, how far along (`sole`): the marks it leaves there (`tracks`).
+    pub marks: &'static [[f64; 4]],
+    /// Its outline seen from above, right of its middle and ahead of it, m, as a hologram draws it: sixteen corners at the most (`sole`).
+    pub outline: &'static [[f64; 2]],
     /// The room it takes on the ground as it lands, its wings or its pods in, m: across, up, along.
     pub room: V3,
     /// Its wings kept out in orbit mode (the owner, 2026-12-28: "Orbit mode in the tel'tak should keep its wings out"); the jumper's pods go in.

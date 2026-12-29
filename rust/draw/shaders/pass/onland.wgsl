@@ -8,16 +8,32 @@ fn near_(p: vec2i) -> f32 {
   return textureLoad(u_onceDepth, clamp(p, vec2i(0), vec2i(onland.window) - 1), 0);
 }
 
-// How far inside (under 0) or outside the outline of its feet a place is (m: right of its middle, ahead of it): straight sides, its nose pointed
-// (desk/src/displays/clear.rs `PRINT`).
-fn printed_(q: vec2f) -> f32 {
-  let a = vec2f(abs(q.x), q.y);
-  return max(max(a.x - 1.9, -4.7 - a.y), dot(a - vec2f(1.9, 2.8), vec2f(0.7071)));
+// How far outside its outline a place is, and what bears on the ground (m; under 0: within), right of its middle and ahead of it; evenly between the picture's places.
+fn printed_(q: vec2f) -> vec2f {
+  let on = (vec2f(-q.x, q.y) - onland.sole.xy) * onland.sole.z - 0.5;
+  let most = vec2f(textureDimensions(u_outlines)) - 1.0;
+  if (any(on < vec2f(0.0)) || any(on >= most)) {
+    return vec2f(9.0);
+  }
+  let k = vec2i(on);
+  let by = fract(on);
+  let layer = i32(onland.sole.w);
+  let low = mix(textureLoad(u_outlines, k, layer, 0).xy, textureLoad(u_outlines, k + vec2i(1, 0), layer, 0).xy, by.x);
+  let high = mix(textureLoad(u_outlines, k + vec2i(0, 1), layer, 0).xy, textureLoad(u_outlines, k + vec2i(1, 1), layer, 0).xy, by.x);
+  return (mix(low, high, by.y) * 255.0 - 128.0) * 0.012;
 }
-// An outline on the ground there: its line, the light round it, a little of it inside; where the ground refuses it, bars across. `fine`: how wide a pixel is there, m.
+// How much its ground refuses it there.
+fn ill_(q: vec2f) -> f32 {
+  let on = clamp(vec2f(q.y / onland.how.z, q.x / onland.how.w) + 1.0, vec2f(0.0), vec2f(1.999));
+  let k = vec2u(on);
+  let by = fract(on);
+  return mix(mix(onland.ill[k.y][k.x], onland.ill[k.y][k.x + 1u], by.x), mix(onland.ill[k.y + 1u][k.x], onland.ill[k.y + 1u][k.x + 1u], by.x), by.y);
+}
+// Where the ship may set down (docs/rust-plan/16-flying-better/11-the-landing-mark.md): its own outline seen from above; the first of the two also what will bear on the ground, an arrow head to its
+// nose, a second line round it that closes on it as it comes down, and what refuses it, where that is. Broken where it is refused. `fine`: how wide a pixel is there, m.
 fn outline_(k: u32, at: vec3f, fine: f32) -> vec4f {
   let m = onland.prints[4u * k];
-  if (m.w <= 0.0) {
+  if (m.w <= 0.0 || onland.sole.z <= 0.0) {
     return vec4f(0.0);
   }
   let right = onland.prints[4u * k + 1u];
@@ -25,20 +41,45 @@ fn outline_(k: u32, at: vec3f, fine: f32) -> vec4f {
   let look = onland.prints[4u * k + 3u];
   let d = at - m.xyz;
   let q = vec2f(dot(d, right.xyz), dot(d, ahead.xyz));
-  if (dot(q, q) > 49.0) {
+  if (any(abs(q) > onland.how.wz + 2.0)) {
     return vec4f(0.0);
   }
   // (On the ground alone, not on what stands there: so near the plane it lies in.)
   let off = abs(dot(d, onland.up.xyz) - q.x * right.w - q.y * ahead.w);
-  let ground = 1.0 - smoothstep(0.7, 1.4, off);
+  let ground = 1.0 - smoothstep(0.5 * onland.how.y, onland.how.y, off);
   let out = printed_(q);
-  let half = max(0.045, 0.8 * fine);
-  let line = 1.0 - smoothstep(half, half + max(0.03, fine), abs(out));
-  let round = 0.35 * pow(clamp(1.0 - abs(out) / 0.55, 0.0, 1.0), 2.0);
-  let bars = smoothstep(0.0, 0.08, abs(fract((q.x + q.y) / 0.9) - 0.5) - 0.32);
-  let inside = select(0.0, mix(0.13, 0.10 + 0.32 * bars, look.w), out < 0.0);
-  let lit = max(max(line, round), inside) * ground * m.w;
-  return vec4f(look.rgb * lit, 0.8 * lit);
+  let half = max(0.05, 0.9 * fine);
+  let soft = max(0.03, fine);
+  // (Broken: so much of it, so much none.)
+  let bars = smoothstep(0.0, 0.10, abs(fract((q.x + q.y) / 0.9) - 0.5) - 0.24);
+  let refused = look.w > 0.5;
+  var lit = (1.0 - smoothstep(half, half + soft, abs(out.x))) * select(1.0, bars, refused);
+  lit = max(lit, 0.32 * pow(clamp(1.0 - abs(out.x) / 0.6, 0.0, 1.0), 2.0));
+  if (k == 0u) {
+    let inside = 1.0 - smoothstep(-soft, 0.0, out.x);
+    lit = max(lit, 0.10 * inside);
+    // (What bears on the ground: filled, its edge a little brighter.)
+    lit = max(lit, (1.0 - smoothstep(0.0, soft, out.y)) * mix(0.34, 0.62, smoothstep(-0.22, 0.0, out.y)) * select(1.0, 0.45, refused));
+    // (Its nose's way.)
+    let size = 0.10 * onland.how.z;
+    let head = abs(q.y - 0.62 * onland.how.z + 0.9 * abs(q.x)) * 0.74;
+    lit = max(lit, 0.9 * (1.0 - smoothstep(1.4 * half, 1.4 * half + soft, head)) * (1.0 - smoothstep(size, size + soft, abs(q.x))));
+    // (How high it is.)
+    let gap = onland.how.x;
+    lit = max(lit, 0.75 * smoothstep(0.0, 0.10, gap) * (1.0 - smoothstep(0.6 * half, 0.6 * half + soft, abs(out.x - gap))));
+    if (refused) {
+      lit = max(lit, 0.62 * bars * smoothstep(0.35, 0.65, ill_(q)) * inside);
+      for (var j = 0u; j < 4u; j++) {
+        let s = onland.against[j];
+        if (s.w > 0.0) {
+          let by = distance(q, s.xy) - s.z;
+          lit = max(lit, max(1.0 - smoothstep(1.5 * half, 1.5 * half + soft, abs(by)), 0.42 * (1.0 - smoothstep(-soft, 0.0, by))) * s.w);
+        }
+      }
+    }
+  }
+  lit *= ground * m.w;
+  return vec4f(look.rgb * lit, 0.92 * lit);
 }
 
 // How much nearer a pixel is than what is beside it, so many pixels either way along a line of the window: 0 along a plane, however it leans; up to 1 at the

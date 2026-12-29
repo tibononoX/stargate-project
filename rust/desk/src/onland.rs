@@ -5,13 +5,16 @@
 use base::sums::smooth;
 use draw::onland::{Block, Print as Told};
 use draw::scene::Scene;
+use sim::craft::{Craft, Hud};
 use sim::ship::{matrix_of, out_of};
 use ui::settings::OnLand as Much;
 use world::worlds::Which;
 
 use crate::card::Card;
+use crate::displays::clear::Against;
 use crate::hud_edge::Mode;
 use crate::hud_lens::Lens;
+use crate::hud_stands::Room;
 
 type V = [f64; 3];
 /// Its outline is whole under so high over the ground, m, gone at the second; standing on its legs, gone too.
@@ -24,14 +27,24 @@ const HIGH: [f64; 2] = [12_000.0, 25_000.0];
 /// Their colour, by the ship's HUD: the blue of the jumper's rim, the coral of the Tel'tak's screens.
 const BLUE: [f32; 3] = [0.26, 0.66, 1.0];
 const EMBER: [f32; 3] = [1.3, 0.60, 0.32];
+/// Where one may land and where not, by the ship: the jumper's clear blue-green and orange; the Tel'tak's gold and deep red.
+pub fn colours(craft: Craft) -> [[f32; 3]; 2] {
+    match craft.spec().hud {
+        Hud::Rim => [[0.22, 0.98, 0.76], [1.0, 0.36, 0.13]],
+        Hud::Tablet => [[1.0, 0.74, 0.24], [1.0, 0.10, 0.09]],
+    }
+}
 /// The sweep's light goes out in so long, s (`pass/onland.wgsl`); none sent from higher over the ground, m.
 const SWEEPS: f64 = 3.6;
 const SENT_UNDER: f64 = 3_000.0;
-/// How far round the ground is read for how an outline lies on it, m; the jumper's middle over its feet, half of its room across, up and along, m: across as
-/// it flies, its pods out, and as it hovers.
-const LEANS: f64 = 3.0;
-const MIDDLE: f64 = 1.6;
-const HALF: V = [2.4, 1.55, 5.4];
+/// How far round the ground is read for how an outline lies on it, by a ship's length; how far off that a pixel is still the ground, the same.
+const LEANS: f64 = 0.33;
+const NEAR_IT: f64 = 0.15;
+/// How far out of its outline the line lies that closes on it as it comes down, m at the most; how high it is as that is two thirds of it.
+const GAP: f64 = 1.35;
+const CLOSES: f64 = 12.0;
+/// A ship's own hull round its middle, more than half of its room (`Spec::room`) by so much across, up and along, m; how far the jumper's pods go out as it flies.
+const MORE: V = [0.6, 0.18, 0.85];
 const PODS: f64 = 4.6;
 /// The gate's middle over its ground, and how far round it reaches, m.
 const GATE: [f64; 2] = [3.3, 4.6];
@@ -98,11 +111,11 @@ fn four(v: V, w: f64) -> [f32; 4] {
 impl Print {
     /// It as the card is told it, in the eye's frame, so much of it: on the ground as `floor` has it (m over the gate's ground), leaning as it does under it;
     /// none where that is not read yet.
-    fn told(&self, lens: &Lens, much: f64, floor: &mut dyn FnMut([f64; 2]) -> Option<f64>) -> Option<Told> {
+    fn told(&self, lens: &Lens, (much, leans): (f64, f64), floor: &mut dyn FnMut([f64; 2]) -> Option<f64>) -> Option<Told> {
         let [fx, fz] = self.ahead;
         let right = [-fz, fx];
         let mut at = |a: f64, b: f64| floor([self.at[0] + a * right[0] + b * fx, self.at[1] + a * right[1] + b * fz]);
-        let (middle, e) = (at(0.0, 0.0)?, LEANS);
+        let (middle, e) = (at(0.0, 0.0)?, leans);
         let rises = [(at(e, 0.0)? - at(-e, 0.0)?) / (2.0 * e), (at(0.0, e)? - at(0.0, -e)?) / (2.0 * e)];
         let place = lens.turned([self.at[0] - lens.eye[0], middle - lens.eye[1], self.at[1] - lens.eye[2]]);
         let [r, g, b] = self.colour;
@@ -111,6 +124,19 @@ impl Print {
     }
 }
 
+impl Against {
+    /// What is in the way of the first outline, and how that is for a ship so high, as the card is told them.
+    fn told(&self, to: &mut Block, craft: Craft, high: f64) {
+        let [long, wide] = Room { craft, ..Room::default() }.half();
+        to.how = [GAP * (1.0 - base::sums::exp(-high.max(0.0) / CLOSES)), (NEAR_IT * craft.spec().room[2]).min(2.4), long, wide].map(|v| v as f32);
+        for (t, s) in to.against.iter_mut().zip(self.stands) {
+            *t = s.map_or([0.0; 4], |[right, ahead, round]| [right, ahead, round, 1.0].map(|v| v as f32));
+        }
+        for (k, ill) in self.ill.into_iter().enumerate() {
+            to.ill[k / 3][k % 3] = f32::from(u8::from(ill));
+        }
+    }
+}
 impl crate::flown::Flown {
     /// What lies on the land this frame, from the frame's own eye (its HUD laid already: `asked.rs`), told the scene.
     pub(crate) fn onland_laid(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
@@ -146,27 +172,30 @@ impl crate::flown::Flown {
         let (turn, which) = (matrix_of(b.q), self.over.under.place.mapped.facts.which);
         let own = |v: V| lens.turned(out_of(&turn, v));
         let from_eye = |c: V| lens.turned([c[0] - lens.eye[0], c[1] - lens.eye[1], c[2] - lens.eye[2]]);
-        let half = if mode == Mode::Hover { HALF[0] } else { PODS };
-        let under = own([0.0, MIDDLE, 0.0]);
+        let [wide, tall, long] = b.craft.spec().room;
+        let half = if mode == Mode::Hover { 0.5 * wide + MORE[0] } else { (0.5 * wide + MORE[0]).max(PODS) };
+        let under = own([0.0, 0.5 * tall + 0.22, 0.0]);
         let feet = from_eye(b.at);
         let mut told = Block {
             window: size.map(|s| s as f32),
             per_px: (1.0 / lens.focal) as f32,
             bright: (self.power.up * seen) as f32 * self.hud.options.light.min(1.0),
             up: four(lens.turned([0.0, 1.0, 0.0]), dark),
-            edge: if b.craft.spec().hud == sim::craft::Hud::Tablet { [EMBER[0], EMBER[1], EMBER[2], 0.0] } else { [BLUE[0], BLUE[1], BLUE[2], 0.0] },
+            edge: if b.craft.spec().hud == Hud::Tablet { [EMBER[0], EMBER[1], EMBER[2], 0.0] } else { [BLUE[0], BLUE[1], BLUE[2], 0.0] },
             middle: four([0, 1, 2].map(|k| feet[k] + under[k]), f64::from(u8::from(!outside))),
             port: four(own([1.0, 0.0, 0.0]), half),
-            top: four(own([0.0, 1.0, 0.0]), HALF[1]),
-            nose: four(own([0.0, 0.0, 1.0]), HALF[2]),
+            top: four(own([0.0, 1.0, 0.0]), 0.5 * tall + MORE[1]),
+            nose: four(own([0.0, 0.0, 1.0]), 0.5 * long + MORE[2]),
+            sole: [0.0, 0.0, 0.0, b.craft.number() as f32],
             ..none
         };
+        self.hud.displays.under.clear.against.told(&mut told, b.craft, high);
         let Some(squares) = self.made.squares() else { return none };
         let land = &mut self.over.under;
         let mut floor = |c: [f64; 2]| land.floor(chart.way(c, r), squares);
         // (Its outline, where it may set down.)
         for (t, print) in told.prints.iter_mut().zip(self.hud.displays.under.clear.prints).filter(|_| strong > 0.0 && much != Much::Off) {
-            if let Some(rows) = print.and_then(|q| q.told(&lens, strong, &mut floor)) {
+            if let Some(rows) = print.and_then(|q| q.told(&lens, (strong, LEANS * long), &mut floor)) {
                 *t = rows;
             }
         }
@@ -211,7 +240,7 @@ mod tests {
         let lens = Lens { eye: [3.0, 22.0, -8.0], axes, focal: 771.0, size: [1584.0, 861.0], still: None };
         let ground = |c: [f64; 2]| 4.0 + 0.2 * c[0] - 0.1 * c[1];
         let print = Print { at: [12.0, -30.0], ahead: [0.6, -0.8], colour: [0.3, 0.9, 0.6], refused: true, strong: 0.5 };
-        let told = print.told(&lens, 0.8, &mut |c| Some(ground(c))).expect("its ground is read");
+        let told = print.told(&lens, (0.8, 3.0), &mut |c| Some(ground(c))).expect("its ground is read");
         assert!((told[0][3] - 0.4).abs() < 1e-6 && told[3] == [0.3, 0.9, 0.6, 1.0]);
         let v = |r: usize| [0, 1, 2].map(|k| f64::from(told[r][k]));
         let up = lens.turned([0.0, 1.0, 0.0]);
@@ -225,7 +254,7 @@ mod tests {
                 assert!((q - truly[k]).abs() < 0.01, "{a} {b}: {q} for {}", truly[k]);
             }
         }
-        assert!(print.told(&lens, 1.0, &mut |_| None).is_none(), "its ground not read yet");
+        assert!(print.told(&lens, (1.0, 3.0), &mut |_| None).is_none(), "its ground not read yet");
     }
 
     /// Its key goes round the three; a sweep is gone once its light is, or on another world.

@@ -9,6 +9,7 @@ use draw::ship::{Given, Onto, with_smaller};
 use forms::jumper::hull::{Jumper, level_for};
 use forms::jumper::mesh::indexed;
 use forms::jumper::told::{Eye, Look, Parked, Part, Pass, Room, Step, WorldLight, glows, head_glow};
+use sim::craft::sole::{Sole, sole};
 use sim::craft::{Craft, ShipId};
 
 use crate::card::Card;
@@ -20,10 +21,10 @@ pub struct Seen {
     pub px: f64,
     pub size: (f64, f64),
 }
-/// A level worked out: its model, its meshes as the card is given them, the glyphs' picture's bytes where the scene had none.
-type Made = (Jumper, Vec<(usize, Vec<f32>, Vec<u32>)>, Option<Vec<u8>>);
+/// A level worked out: its model, it seen from under, its meshes as the card is given them, the glyphs' picture's bytes where the scene had none.
+type Made = ((Jumper, Sole), Vec<(usize, Vec<f32>, Vec<u32>)>, Option<Vec<u8>>);
 /// The same on the card.
-type Ready = (Arc<Jumper>, Given);
+type Ready = (Arc<(Jumper, Sole)>, Given);
 /// A level the jobs are at: worked out first, then put on the card (`laying::beside`). A frame does neither, unless all is asked now: a whole Tel'tak given to the card in one
 /// was a quarter of a second (2026-12-28).
 enum Coming {
@@ -88,7 +89,8 @@ fn meshes(level: usize, j: &Jumper) -> Vec<(usize, Vec<f32>, Vec<u32>)> {
 fn worked_out(craft: Craft, level: usize, had: bool) -> Made {
     let ship = (craft.spec().model)(level);
     let meshes = meshes(level, &ship);
-    (ship, meshes, (!had).then(|| with_smaller(&glyph_picture())))
+    let under = sole(&ship);
+    ((ship, under), meshes, (!had).then(|| with_smaller(&glyph_picture())))
 }
 fn laid(card: (&wgpu::Device, &wgpu::Queue), (ship, meshes, bytes): Made, had: Option<wgpu::TextureView>) -> Ready {
     (Arc::new(ship), Given::made(card, &meshes, had.ok_or(bytes.as_deref().unwrap_or_default())))
@@ -152,7 +154,7 @@ impl Shipped {
         list.clear();
         let level = (0..4).filter(|k| self.ready[*k].is_some() && self.given[*k]).min_by_key(|k| k.abs_diff(self.level));
         let Some((level, (ship, _))) = level.and_then(|k| Some((k, self.ready[k].as_ref()?))) else { return };
-        crate::displays::deck::parts::parts(ship, look, &mut |part, what, at| list.push(draw::cutaway::Drawn { mesh: number(level, part), what, at }));
+        crate::displays::deck::parts::parts(&ship.0, look, &mut |part, what, at| list.push(draw::cutaway::Drawn { mesh: number(level, part), what, at }));
     }
     pub fn level(&self) -> usize {
         self.level
@@ -229,12 +231,13 @@ impl Shipped {
         // (Drawn at the level asked for, or meanwhile at the nearest made; not yet, where none is.)
         let Some(level) = (0..4).filter(|k| self.ready[*k].is_some()).min_by_key(|k| k.abs_diff(self.level)) else { return Ok(()) };
         let Some((ship, on_card)) = &self.ready[level] else { return Ok(()) };
-        let ship: &Jumper = ship;
+        let (ship, under): (&Jumper, &Sole) = (&ship.0, &ship.1);
         if !scene.ship_has() {
             self.given = [false; 4];
         }
         if !self.given[level] {
             scene.ship_put(by.0, on_card)?;
+            scene.sole_given(by.1, (self.craft.number(), level), (under.from, under.cell), [&under.layers[0], &under.layers[1], &under.outline]);
             self.given[level] = true;
         }
         if map.is_some_and(|m| m.0 == draw::suns::NEAR) {
