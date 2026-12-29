@@ -37,6 +37,9 @@ scripts/turnCap.ps1   holds all that a turn runs to the mode's share of the proc
 scripts/turnBoard.mjs stopped since 2026-12-23, the owner's overview has taken its place: a page that showed them live (turnBoard.html); its test beside it
 scripts/mergeDocs.mjs a finished piece that is docs alone, merged into rust-conversion by its own session (docs/WORKFLOW.md, 3); its test beside it
 scripts/rustTests.mjs the Rust game's tests, but the programs nothing has changed for since they passed, in any session (docs/workflow/15-tests-not-run-twice.md); its test beside it
+scripts/laptop.mjs   the owner's laptop, a fourth place for the jobs that only run the Rust game's tests (docs/workflow/16-the-laptop.md); laptop.test.mjs
+scripts/laptopThere.mjs its other side, sent there with each job: takes what changed of a checkout, builds and tests it, keeps what it does for the laptop's own overview
+scripts/turnHeld.mjs what a turn runs, held to its share of the processor and stopped where it hangs (starts turnCap.ps1)
 scripts/showRef.mjs   references (what the owner sends, pictures and clips of the show) kept in their folder, tagged, found again (docs/WORKFLOW.md, 10); its test beside it
 scripts/workflowHook.mjs run by Claude Code itself in every session here: the rules given at its start, heavy work outside a turn refused, untold commits told, a feature list too long told, what was in hand given back after a summing up (docs/WORKFLOW.md, 7); its test beside it
 scripts/piece.mjs     a file of code or a page in short (its pieces, each with its line), or one piece whole and where it is used (docs/workflow/12-reading-less.md); its test beside it

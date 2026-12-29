@@ -681,6 +681,7 @@ fn what_is_asked_for_is_said_at_the_next_look() {
         app: file("app"),
         records: file("records"),
         own: true,
+        small: false,
     };
     let (mut reader, now) = (Reader::default(), overview::clock::now());
     assert!(reader.look(&place, now).is_some_and(|v| v.runs.is_none()), "nobody asks for the runs");

@@ -14,12 +14,14 @@ pub enum Shown {
     Nature,
     Planet,
     Models,
+    /// The Spaceship editor's ship: the Model Viewer's own view, lent (`Views::round`).
+    Ship,
     Textures,
     Sounds,
     Wormhole,
 }
 impl Shown {
-    pub const ALL: [Shown; 7] = [Shown::World, Shown::Nature, Shown::Planet, Shown::Models, Shown::Textures, Shown::Sounds, Shown::Wormhole];
+    pub const ALL: [Shown; 8] = [Shown::World, Shown::Nature, Shown::Planet, Shown::Models, Shown::Ship, Shown::Textures, Shown::Sounds, Shown::Wormhole];
     /// The viewers with a view of their own, another copy of the world.
     pub const OWN: [Shown; 2] = [Shown::Nature, Shown::Models];
     pub fn name(self) -> &'static str {
@@ -28,6 +30,7 @@ impl Shown {
             Shown::Nature => "Nature Viewer",
             Shown::Planet => "Planet",
             Shown::Models => "Models",
+            Shown::Ship => "Spaceship",
             Shown::Textures => "Textures",
             Shown::Sounds => "Sound",
             Shown::Wormhole => "Wormhole",
@@ -45,6 +48,14 @@ pub struct Views {
     /// The Model Viewer's, round what stands by its gate, once it is asked for and made; asked for.
     pub models: Option<View>,
     pub models_wanted: bool,
+    /// Whose tab is open, the Model Viewer's and the Spaceship editor's: that view is one, for either; which of them it was last told by.
+    pub models_for: [bool; 2],
+    pub told_by: Shown,
+    /// What the Spaceship editor draws over its ship.
+    pub over_ship: crate::ships::over::Drawn,
+    /// Its ship heard alone; its page asked for this frame.
+    pub ship_heard: Box<crate::ships::heard::Heard>,
+    pub ship_page: bool,
     /// The Nature Viewer's and the Model Viewer's while they are made, each on a thread of its own.
     pub trees_coming: Option<Maker>,
     pub models_coming: Option<Maker>,
@@ -69,6 +80,11 @@ impl Views {
             wanted: false,
             models: None,
             models_wanted: false,
+            models_for: [false; 2],
+            told_by: Shown::Models,
+            over_ship: Default::default(),
+            ship_heard: Default::default(),
+            ship_page: false,
             trees_coming: None,
             models_coming: None,
             planet: None,
@@ -81,13 +97,13 @@ impl Views {
     /// The view shown: a viewer's while it is chosen and made, else the world's.
     pub fn shown(&mut self) -> &mut View {
         match (self.shown, &mut self.trees, &mut self.models) {
-            (Shown::Nature, Some(v), _) | (Shown::Models, _, Some(v)) => v,
+            (Shown::Nature, Some(v), _) | (Shown::Models | Shown::Ship, _, Some(v)) => v,
             _ => &mut self.world,
         }
     }
     pub fn seen(&self) -> &View {
         match (self.shown, &self.trees, &self.models) {
-            (Shown::Nature, Some(v), _) | (Shown::Models, _, Some(v)) => v,
+            (Shown::Nature, Some(v), _) | (Shown::Models | Shown::Ship, _, Some(v)) => v,
             _ => &self.world,
         }
     }
@@ -97,7 +113,7 @@ impl Views {
     }
     /// Whether the view chosen is a viewer's not made yet.
     pub fn making(&self) -> bool {
-        matches!((self.shown, &self.trees, &self.models), (Shown::Nature, None, _) | (Shown::Models, _, None))
+        matches!((self.shown, &self.trees, &self.models), (Shown::Nature, None, _) | (Shown::Models | Shown::Ship, _, None))
     }
     /// Whether what is shown is no world's view: that one hears nothing then.
     pub fn apart(&self) -> bool {
@@ -105,6 +121,7 @@ impl Views {
     }
     /// Which can be chosen: the world's, the others once asked for.
     pub fn choices(&self) -> impl Iterator<Item = Shown> + use<> {
+        let [of_models, of_ships] = self.models_for;
         let (trees, planet, models, textures, sounds, wormhole) = (
             self.trees.is_some() || self.wanted || self.trees_coming.is_some(),
             self.planet.is_some(),
@@ -117,7 +134,8 @@ impl Views {
             Shown::World => true,
             Shown::Nature => trees,
             Shown::Planet => planet,
-            Shown::Models => models,
+            Shown::Models => models && of_models,
+            Shown::Ship => models && of_ships,
             Shown::Textures => textures,
             Shown::Sounds => sounds,
             Shown::Wormhole => wormhole,
@@ -127,12 +145,12 @@ impl Views {
     /// have opened in place; the Model Viewer's, its system's gate's, by which what it shows stands.
     pub(crate) fn copied(&self, own: Shown) -> Which {
         let now = self.world.flown.which();
-        if own == Shown::Models { Which::gate(now.seed) } else { now }
+        if matches!(own, Shown::Models | Shown::Ship) { Which::gate(now.seed) } else { now }
     }
     /// A viewer's view, whether it is asked for, it while it is made.
     pub(crate) fn own(&mut self, own: Shown) -> (&mut Option<View>, &mut bool, &mut Option<Maker>) {
         match own {
-            Shown::Models => (&mut self.models, &mut self.models_wanted, &mut self.models_coming),
+            Shown::Models | Shown::Ship => (&mut self.models, &mut self.models_wanted, &mut self.models_coming),
             _ => (&mut self.trees, &mut self.wanted, &mut self.trees_coming),
         }
     }
@@ -148,8 +166,17 @@ impl Views {
             }
         }
     }
-    /// A viewer's tab shut: its view let go of, made or not, the world's shown.
+    /// A viewer's tab shut: its view let go of, made or not, the world's shown; the ships' and the models' one once neither tab is open.
     pub fn shut(&mut self, own: Shown) {
+        match own {
+            Shown::Models => self.models_for[0] = false,
+            Shown::Ship => self.models_for[1] = false,
+            _ => {}
+        }
+        if self.models_for != [false; 2] && matches!(own, Shown::Models | Shown::Ship) {
+            self.shown = if self.shown == own { Shown::World } else { self.shown };
+            return;
+        }
         let (view, wanted, coming) = self.own(own);
         (*view, *wanted, *coming) = (None, false, None);
         self.shown = Shown::World;
@@ -173,7 +200,7 @@ impl Views {
             Shown::Sounds => return world.filter(|_| self.sounds.as_ref().is_some_and(|s| s.look.cover.is_none())),
             Shown::Planet => return None,
             Shown::Nature => (&self.trees, &self.trees_coming),
-            Shown::Models => (&self.models, &self.models_coming),
+            Shown::Models | Shown::Ship => (&self.models, &self.models_coming),
         };
         match view {
             _ if world.is_some_and(|l| l.step < desk::loading::ROUND) => world,
@@ -241,7 +268,12 @@ impl Views {
             t.frame((card, pool, root), &self.world, encoder);
             t.lend(painter, &card.device);
         }
+        // (One sound at a time in the editor: a ship heard alone hushes the world and the tuner.)
+        let paged = std::mem::take(&mut self.ship_page) && self.shown == Shown::Ship;
+        self.ship_heard.frame(paged, &self.world, (pool, root));
         match &mut self.sounds {
+            Some(s) if self.ship_heard.plays.is_some() => s.hushed(&mut self.world),
+            None if self.ship_heard.plays.is_some() => self.world.sounds_as(crate::view::Its::Hushed),
             Some(s) => s.frame(&mut self.world, (pool, root)),
             None => self.world.sounds_as(crate::view::Its::Own),
         }
@@ -272,8 +304,23 @@ impl Views {
     }
     /// The Model Viewer's view asked for, and shown.
     pub fn want_models(&mut self) {
+        self.models_for[0] = true;
         self.models_wanted |= self.models.is_none() && self.models_coming.is_none();
         self.shown = Shown::Models;
+    }
+    /// The same view asked for by the Spaceship editor.
+    pub fn want_ship(&mut self) {
+        self.models_for[1] = true;
+        self.models_wanted |= self.models.is_none() && self.models_coming.is_none();
+        self.shown = Shown::Ship;
+    }
+    /// That view while it is shown for this one of the two; told anew what it shows, its eye with it, if the other had it last.
+    pub fn round(&mut self, own: Shown) -> Option<&mut View> {
+        let v = self.models.as_mut().filter(|_| self.shown == own)?;
+        if std::mem::replace(&mut self.told_by, own) != own {
+            v.flown.posed = None;
+        }
+        Some(v)
     }
     /// The Nature Viewer's view asked for, and shown.
     pub fn want_trees(&mut self) {

@@ -2,6 +2,7 @@
 pub mod frames;
 pub mod models;
 pub mod planet;
+pub mod ships;
 pub mod sound_map;
 pub mod sounds;
 pub mod textures;
