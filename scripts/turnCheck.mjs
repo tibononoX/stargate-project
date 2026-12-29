@@ -25,6 +25,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms)); // Not an animation:
 export function textOf(command, cwd = process.cwd()) {
   const files = command.flatMap((c) => c.split(/\s+/)).map((w) => w.replace(/^["']|["']$/g, '')).filter((w) => /\.(sh|mjs|js|ps1|cmd|bat)$/i.test(w));
   const read = (f) => {
+    // (The tests' own script: what it says of itself is no step of a job's.)
+    if (/\brustTests\.mjs$/.test(f)) return '';
     try {
       const file = path.resolve(cwd, f);
       return statSync(file).size < 200_000 ? readFileSync(file, 'utf8') : '';
@@ -36,7 +38,7 @@ export function textOf(command, cwd = process.cwd()) {
 }
 /** The checkout whose Rust code a job builds; undefined, it builds none, or it is not known which. */
 export function builds(text, root) {
-  if (!/\bcargo(\.exe)?\s+(\+\S+\s+)?(b|build|c|check|t|test|clippy|r|run|bench)\b/.test(text)) return undefined;
+  if (!/\bcargo(\.exe)?\s+(\+\S+\s+)?(b|build|c|check|t|test|clippy|r|run|bench)\b|\brustTests\.mjs["']?[ \t]+\w/.test(text)) return undefined;
   // (A script may go to a folder of its own first.)
   const to = [...text.matchAll(/(?:^|[\s;&(])cd\s+["']?((?:[A-Za-z]:|\/[A-Za-z])\/[^\s"';&|)]+)/g)].map((m) => m[1].replace(/^\/([A-Za-z])\//, '$1:/'));
   let at = to.length ? path.resolve(to[0]) : root;
