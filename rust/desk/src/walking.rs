@@ -507,6 +507,7 @@ impl Walking {
             (None, Some(h)) => h.land(&bed, [x, z], y),
             (None, None) => bed(x, z),
         };
+        self.sees_anew();
         self.gathers((forest, (ship, hull), gate), (place, &chart), [x, z]);
         let rocks = if aboard.is_some() { &[][..] } else { &self.met.rocks[..] };
         // (Where the jumper stands turned off square, its floors are the ground there.)
@@ -522,7 +523,6 @@ impl Walking {
         // (Stood anew: on what is under his feet there, the jumper's floors too. And never under the land: where its ground came only after he was
         // put there (a place far from the gate, its squares made after), he is stood on it, his body with him (docs/BUGS.md, the owner twice,
         // 2026-12-22: "You're still under the ground").)
-        self.sees_anew();
         let was = match self.walker.take() {
             Some(w) if aboard.is_none() && w.y < land(w.x, w.z) + OVER_GROUND - UNDER_LAND => {
                 if let Some(p) = &mut self.person {

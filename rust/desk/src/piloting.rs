@@ -21,6 +21,8 @@ pub(crate) const NO_AIR: f64 = 0.05;
 
 /// The earth's pull, m/s².
 const G: f64 = 9.806_65;
+/// Looking so far down from a seat whose view ahead was settled, radians, it begins to be from one's own eyes, and is.
+const DOWN_AT: [f64; 2] = [0.25, 0.9];
 
 pub struct Piloting {
     /// Which ship it is, wherever it goes.
@@ -300,7 +302,12 @@ impl Piloting {
             [0, 1, 2].map(|k| port[k] * x + up[k] * y + nose[k] * z)
         };
         let (foot, shove) = (foot_of(b), self.seat.map_or([0.0; 3], |s| out_of(&sim::ship::matrix_of(b.q), s.pushed())));
-        let seat = out_of(&sim::ship::matrix_of(b.q), eye.unwrap_or_else(|| sim::seated::eyes_of(b.craft, place)));
+        let settled = sim::seated::eyes_of(b.craft, place);
+        // (Looking down at himself he bends his neck, as on foot; and it is from his own eyes, wherever the view ahead was settled.)
+        let his = if b.craft.spec().own_eyes { 1.0 } else { sim::rig::smooth(DOWN_AT[0], DOWN_AT[1], pitch) };
+        let from = eye.map_or(settled, |eye| [0, 1, 2].map(|k| settled[k] + (eye[k] - settled[k]) * his));
+        let ([bends, lowers], faced) = (sim::bob::bent(pitch), faces.map_or([0.0, 0.0, 1.0], |p| sim::seated::turned_to(&p, [-yaw.sin(), 0.0, yaw.cos()])));
+        let seat = out_of(&sim::ship::matrix_of(b.q), [from[0] + faced[0] * bends, from[1] - lowers, from[2] + faced[2] * bends]);
         // (His seat trembles as the air presses on it: himself in it, his head with him.)
         let ([dips, rounds, rolls], [aside, lifts]) = felt::trembles(&self.feeling, self.motion);
         let at = [0, 1, 2].map(|k| foot[k] + seat[k] + shove[k] + port[k] * aside + up[k] * lifts);

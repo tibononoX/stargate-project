@@ -66,13 +66,17 @@ pub fn placed(was: Option<Place>, head: [f64; 3], stands: [f64; 3], pitch: f64, 
         core::array::from_fn(|i| chase(was[i], to[i], rate, dt))
     })
 }
+/// How far ahead his eyes go, and how much lower, as he bends his neck to look so far down, m.
+pub fn bent(pitch: f64) -> [f64; 2] {
+    BENDS.map(|b| b * sin(pitch.max(0.0)))
+}
 /// The eye there, over his feet (`him`), looking so far down, radians.
 pub fn eye_at(him: [f64; 3], place: &Place, (yaw, pitch): (f64, f64), facing: f64) -> Eye {
     let (s, c) = (sin(facing), cos(facing));
-    let down = sin(pitch.max(0.0));
+    let [bends, lowers] = bent(pitch);
     let [ahead, right, up] = place.map(|p| p.v);
-    let ahead = ahead + BENDS[0] * down;
-    Eye { at: [him[0] + ahead * s - right * c, him[1] + up - BENDS[1] * down, him[2] + ahead * c + right * s], yaw, pitch, roll: 0.0 }
+    let ahead = ahead + bends;
+    Eye { at: [him[0] + ahead * s - right * c, him[1] + up - lowers, him[2] + ahead * c + right * s], yaw, pitch, roll: 0.0 }
 }
 /// An eye moved with his head, `much` of it (1: as his head is); `facing`: the way he faces.
 pub fn bob_eye(eye: Eye, b: Option<&Bob>, facing: f64, much: f64) -> Eye {
