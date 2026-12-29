@@ -43,8 +43,6 @@ const BANK: (f64, f64) = (0.03, 1.2);
 const BENDS: f64 = 2.5;
 /// Its water is told so far over its shore at least, m: what the land's own bumps round it are kept over.
 const OVER: f64 = 0.5;
-/// And so far under land that lies lower than that, m: what the near land's curve takes off it (`lakeShore_`, pieces.wgsl) left puddles there.
-const UNDER: f64 = 4.0;
 /// How far under the sea its water is told where it holds its land no more, m: from there on its land stands over the sea alone.
 const SUNK: f64 = 30.0;
 /// From so many cells past its shore to so many its told water sinks there: the cells round a place in its water all tell it. Its land's hills go by how
@@ -273,7 +271,7 @@ impl Lake {
         } else {
             // (Told past its shore, so that it is found between the cells, never over lower land; then under its land, soon to under the sea:
             // its land's relief goes by how high it stands over water told, `overWater`, and stood up in a step along the cells where it was told no more.)
-            let stands = if high >= self.level + OVER.min(self.bank() * shore) { self.level } else { (high - UNDER).min(self.level) };
+            let stands = if high >= self.level + OVER.min(self.bank() * shore) { self.level } else { (high - OVER).min(self.level) };
             out.water[c] = (stands + (stands.min(0.0) - SUNK - stands) * smooth(SINKS[0] * self.cell, SINKS[1] * self.cell, out_)) as f32;
         }
         // (No river's bed beside under what its land is filled to: the valley was dug down to it again, and stood full of the lake's water, cut off where that

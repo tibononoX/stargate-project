@@ -166,11 +166,13 @@ Two rivers ran into another out of nothing, by 21.536 N 23.825 E on world 4, one
 
 **Left**: a brook's first 20 m at its source, 1.2 m up (48.84579 S 35.03757 W, world 3000).
 
-## RW7, begun (2026-12-28), paused by the owner
+## RW7, small lakes: craters', valleys', mountains' (2026-12-29)
 
-Not finished, not handed over: on the branch `claude/rivers-and-lakes-3da9d0` alone, in a commit marked WIP.
+**What the player sees**: a round lake inside the rim of a wet crater or caldera; tarns in mountains the ice has left, a stream running out; lakes in such valleys, with streams in and out. Every small lake's shore is a curve now, the ones there before too: they were polygons, a corner at each of the map's cells.
 
-- **There**: lakes in wet craters and calderas (`Bowl`), tarns where a stream begins in once icy mountains (`Tarn`), lakes held up in such valleys (`Dammed`): `tiles/lakes/kinds.rs` (`gather_kinds`, `seen`, `level_of`, `bed_by`), called by `tiles/lakes.rs`; where tarns may be, `map/shapes.rs` `tarns`.
-- **Checked**: it builds; `lakes` (3 tests) and `rivers` (7) pass with it.
-- **Not known yet**: whether those lakes are right, or are there at all. Their own test, `world/tests/small_lakes.rs`, was stopped at its 7 minutes without having told of its first world. Either the test reads too many squares (`MOUNTAINS`, 60 places and 40 calderas a world) or finding these lakes makes each square slow. None was looked at in the game.
-- **Next**: time one square of the mountains with and without `gather_kinds` (it asks for every stream's cell within reach, and `level_of` for the land at 24 places a lake); cut the test down to a minute; then one of each looked at. After that ponds behind a moraine, old bends beside a wandering river, and a crater's lake that touches a great one.
+- **How**: `tiles/lakes/kinds.rs`: `gather_kinds` (which may stand), `level_of` (how high the water; none where nothing holds one), `spills` (a bowl's lowest way out), `bed_by` (the rivers' beds by them); laid by `tiles/lakes.rs`. How many tarns and valley lakes: `map/shapes.rs` `tarns`. The shore's curve: `made/pieces.wgsl` `lakeShore_`.
+- **None** in a volcano that erupts, in a crater a river over 60 m wide runs through or close by, nor where today's glaciers still reach. Old lava may lie into a crater's lake (world 3000, 3.6 S 85.8 W): let be.
+- **How many**: on the squares the test reads (worlds 3000, 4, 7, 2500), 16 craters', 14 valleys', 253 tarns, those all on world 7. Of 24 worlds counted on 2026-12-28 with a looser rule, 5 had tarns, 17 a wet crater.
+- **What it costs** (world 7, by itself, one core): a finest square in mountains 37.3 ms with them, 33.4 without; by craters 22.9 and 21.3; the third level 75.5 and 61.7, 37.8 and 32.8. Made on the side, nothing added to a frame.
+- **What went wrong on the way**: a square told lakes that do not touch it, by land it had no rivers of: two mends and some pictures went to lakes that were never there. A test that counts what is told asks too whether it is laid where it says (`in_its_middle`). Dark pools in the grass by a tarn are a bog's (`wetGround.wgsl` `poolOf`), not the lake's.
+- **Left of RW7**: ponds behind a moraine, old bends beside a wandering river (both by the near rule, `rules/meres.wgsl`), a crater's lake that touches a great one (world 3000, 20 S 83.5 W). Once Better land's glaciers' valleys (ER4) are in: count the tarns again and place them by where a glacier began and ended.

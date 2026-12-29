@@ -77,14 +77,17 @@ const LEAST: f64 = 1.15;
 const BOWL: f64 = 1.5;
 const RAIN: f64 = 0.45;
 const FULL: [f64; 2] = [0.3, 0.8];
+/// As wide as this a river opens a bowl for good, m.
+const GREAT: f64 = 60.0;
 /// How far the ways its rivers are told by lie aside at the most, m (`Cutter::warp`).
 const ASIDE: f64 = 9000.0;
 
-/// A river as a place knows it: which place's ring, how far it lies from the lake's middle, m; how far off it is, its line, its number, how much of a river it is yet.
+/// A river as a place knows it: which place's ring, how far it lies from the lake's middle, m; how far off it is, how wide, its line, its number, how much of a river it is yet.
 struct River {
     ring: usize,
     far: f64,
     off: f64,
+    wide: f64,
     line: f64,
     stem: u16,
     whole: f64,
@@ -170,6 +173,7 @@ fn seen<const N: usize>(s: &mut State<'_>, l: &Lake, rings: [f64; N], radius: f6
                 ring,
                 far: far(k),
                 off: f64::from(off[k].abs()),
+                wide: f64::from((wide[k] / 128.0).floor()) / 10.0,
                 line: f64::from((line[k] / 64.0).floor()) / 8.0 - 12_000.0,
                 stem: whose[k] as u16,
                 whole: f64::from(wide[k] - 128.0 * (wide[k] / 128.0).floor()) / 127.0,
@@ -182,6 +186,10 @@ fn seen<const N: usize>(s: &mut State<'_>, l: &Lake, rings: [f64; N], radius: f6
 pub(super) fn level_of(s: &mut State<'_>, l: &Lake, radius: f64) -> Option<(f64, u16)> {
     if l.kind == Kind::Bowl {
         let (high, rivers) = seen(s, l, [0.45, 1.0, 1.15], radius)?;
+        // (None a great river runs through or close by: it has cut its rim, and a lake's bank lay across it.)
+        if rivers.iter().any(|r| r.wide > GREAT && r.off < r.wide + 0.4 * l.r) {
+            return None;
+        }
         let mut floor: [f64; 8] = core::array::from_fn(|k| high[k]);
         floor.sort_unstable_by(f64::total_cmp);
         // (Its rim where it is lowest; no higher than the river that leaves it runs: its line is the lowest of those that cross it.)

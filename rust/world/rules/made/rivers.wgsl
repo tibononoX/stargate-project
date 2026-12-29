@@ -307,9 +307,7 @@ fn overWater(high: f32, s: f32, calm: f32) -> f32 {
   let own: f32 = min(high - s, abs(high));
   // (Over a water far under it its own height alone: a lake's surface falls away under its land at its end, by some 90 m a metre, and told by both the land stood up
   // to 200 m higher over it than one step on, its hills with it, in walls and fins up to 20 m high.)
-  // (Nor its own on land a few metres over a lake's: its bumps, by the height of the hill it is the foot of, went down under that water, in puddles past its shore.)
-  let foot: f32 = smoothstep(2.0, 4.0, s) * (1.0 - smoothstep(4.0, 16.0, high - s));
-  return mix(high - s, own, max(calm * (1.0 - foot), smoothstep(40.0, 160.0, high - s)));
+  return mix(high - s, own, max(calm, smoothstep(40.0, 160.0, high - s)));
 }
 
 // Its rivers under a lake's water, so high its land (m): narrower as the lake is deeper over them, to none. (One ran on along its bed to the lake's middle, a dark line on the water from high up.)
