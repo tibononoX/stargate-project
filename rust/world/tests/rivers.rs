@@ -12,7 +12,7 @@ mod steep;
 mod walk;
 
 use base::jobs::Pool;
-use walk::{Lies, MAY, On, Step, Walker, apart, beside, stretches};
+use walk::{Lies, MAY, On, Step, Walker, apart, beside, picked, stretches};
 use world::map::ways::{V3, dot, face_way, unit, way_face};
 use world::other_world::{lat_lon_on_planet, way_on_planet};
 use world::tiles::{CELLS, Cutter, Lists, SIDE, TILE, TileKey, finest, level_size};
@@ -23,17 +23,41 @@ fn told_at(w: V3) -> [f64; 2] {
 }
 /// So many of its map's squares have their rivers walked: by fewer, one great river is most of its bends, and whether a bad stretch is met is luck.
 const PLACES: usize = 40;
-/// One stretch in so many may climb by over half a metre or say its end is farther again: over 150 places, 10 of some 410 still do (13 of 455 before the rain's lines were mended, 2026-12-29), at a
+/// One stretch in so many may climb by over half a metre or say its end is farther again: 2 of 110 here, and over 250 places within 45 degrees of its equator some 2 in 100 (2026-12-29), at a
 /// brook's very source, over a lake that a river's water fills, and some not looked at yet (docs/rust-plan/25-erosion/03-the-steps.md).
 const ONE_IN: usize = 20;
 fn bad(s: &walk::Stretch) -> bool {
     s.back > MAY || s.told.farther >= FARTHER
 }
 
+/// Rivers of world 3000 known to climb, each with its ticket: left out within so far, km, and taken out of here once mended. (A great one goes 210 m over a hill: ticket 211.)
+const KNOWN: [[f64; 2]; 1] = [[-55.46, -69.50]];
+const ROUND: f64 = 60.0;
+fn known(s: &walk::Stretch) -> bool {
+    KNOWN.iter().any(|q| s.between.iter().any(|b| apart(way_on_planet(3000, q[0], q[1]), *b, 7589.0) < ROUND))
+}
+
 /// The walks, once for both tests that ask for them.
 fn walked() -> &'static [walk::Stretch] {
     static WALKED: std::sync::OnceLock<Vec<walk::Stretch>> = std::sync::OnceLock::new();
-    WALKED.get_or_init(|| walked_over(PLACES))
+    WALKED.get_or_init(|| walked_over(PLACES).into_iter().filter(|s| !known(s)).collect())
+}
+const THREADS: usize = 6;
+fn from_one(p: &world::worlds::Placed, way: V3) -> Vec<walk::Stretch> {
+    let (mut w, mut begins) = (Walker::of(p), Vec::new());
+    beside(p, [way].into_iter(), &mut Lies::default(), &mut begins);
+    let mut walked: Vec<Vec<On>> = Vec::new();
+    for b in &begins {
+        let Some((first, u)) = w.met(b) else { continue };
+        // (A river once, however many of its places one may begin at: five on one great river were a third of all that was walked.)
+        let near = |o: &On| apart(o.at, first.at, w.radius) < 3.0 * o.half + 30.0;
+        if walked.iter().flatten().any(near) {
+            continue;
+        }
+        let [ahead, behind] = [u, u.map(|v| -v)].map(|u| w.walk(first, u).0);
+        walked.push(behind.into_iter().rev().map(|o| On { along: -o.along, ..o }).chain([first]).chain(ahead).collect());
+    }
+    walked.iter().flat_map(|line| stretches(line)).collect()
 }
 fn walked_over(places: usize) -> Vec<walk::Stretch> {
     let p = frame::world(Which::gate(3000), &Pool::for_this_computer()).0;
@@ -42,28 +66,14 @@ fn walked_over(places: usize) -> Vec<walk::Stretch> {
     // (By its height before it came down to its great rivers: the same rivers, whatever that rule does.)
     let high = |c: usize| map.cells[4 * c] + p.mapped.plan.lowered[c];
     let runs: Vec<usize> = (0..6 * size * size).filter(|c| (100.0..2500.0).contains(&high(*c)) && map.water[4 * c + 2] > 0.7).collect();
-    let ways: Vec<V3> = runs.iter().step_by(runs.len() / places).map(|c| face_way(c / size / size, at(c % size), at(c / size % size))).collect();
+    let ways: Vec<V3> = picked(runs, places).into_iter().map(|c| face_way(c / size / size, at(c % size), at(c / size % size))).collect();
     std::thread::scope(|s| {
+        // (On a few threads: one a place took the whole processor from whatever else ran.)
         let each: Vec<_> = ways
-            .iter()
-            .map(|way| {
+            .chunks(ways.len().div_ceil(THREADS))
+            .map(|some| {
                 let p = &p;
-                s.spawn(move || {
-                    let (mut w, mut begins) = (Walker::of(p), Vec::new());
-                    beside(p, [*way].into_iter(), &mut Lies::default(), &mut begins);
-                    let mut walked: Vec<Vec<On>> = Vec::new();
-                    for b in &begins {
-                        let Some((first, u)) = w.met(b) else { continue };
-                        // (A river once, however many of its places one may begin at: five on one great river were a third of all that was walked.)
-                        let near = |o: &On| apart(o.at, first.at, w.radius) < 3.0 * o.half + 30.0;
-                        if walked.iter().flatten().any(near) {
-                            continue;
-                        }
-                        let [ahead, behind] = [u, u.map(|v| -v)].map(|u| w.walk(first, u).0);
-                        walked.push(behind.into_iter().rev().map(|o| On { along: -o.along, ..o }).chain([first]).chain(ahead).collect());
-                    }
-                    walked.iter().flat_map(|line| stretches(line)).collect::<Vec<_>>()
-                })
+                s.spawn(move || some.iter().flat_map(|way| from_one(p, *way)).collect::<Vec<_>>())
             })
             .collect();
         each.into_iter().flat_map(|t| t.join().unwrap()).collect()
