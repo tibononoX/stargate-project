@@ -62,7 +62,7 @@ test.runIf(process.platform === 'win32')('compilers beyond its share go after th
   const says = (c) => new Promise((r) => c.stdout.once('data', (d) => r(String(d).trim())));
   try {
     writeFileSync(path.join(dir, 'mode.json'), '{"mode":"full"}');
-    const share = path.join(dir, 'a.share');
+    const [share, log] = [path.join(dir, 'a.share'), path.join(dir, 'moved.txt')];
     writeFileSync(share, '14');
     const turn = starts(process.execPath, ['-e', 'setInterval(() => {}, 1000)']);
     // Three of ours and one of another turn, none of which the turn started.
@@ -70,19 +70,15 @@ test.runIf(process.platform === 'win32')('compilers beyond its share go after th
     const pids = four.split(' ').map(Number);
     mine.push(...pids);
     const [ours, other] = [pids.slice(0, 3), pids[3]];
-    const was = has(other);
-    const held = starts('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(turn.pid), '-Dir', dir, '-Slow', '50', '-Normal', '75', '-Full', '0', '-Server', '-Ticket', 'a', '-Share', share, '-Jobs', `stargate-try-back-${process.pid}`]);
+    const held = starts('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'turnCap.ps1'), '-Of', String(turn.pid), '-Dir', dir, '-Slow', '50', '-Normal', '75', '-Full', '0', '-Server', '-Ticket', 'a', '-Share', share, '-Jobs', `stargate-try-back-${process.pid}`], { env: { ...process.env, STARGATE_CAPLOG: log } });
     expect(await says(held)).toBe('held');
     const { PRIORITY_BELOW_NORMAL: BELOW, PRIORITY_NORMAL: USUAL } = os.constants.priority;
     writeFileSync(share, '1');
     expect(await until(() => ours.every((p) => has(p) === BELOW))).toBe(true);
-    // (But for one that a real turn's helper held meanwhile, as it does all that such a server starts: to fewer threads, which stepping back is not.)
-    const threads = () => execFileSync('powershell', ['-NoProfile', '-Command', `(Get-Process -Id ${turn.pid}, ${other}).ProcessorAffinity -join ' '`], { encoding: 'utf8' }).trim().split(' ');
-    const now = has(other);
-    const [all, its] = threads();
-    expect(now === was || its !== all).toBe(true);
     writeFileSync(share, '7');
     expect(await until(() => ours.every((p) => has(p) === USUAL))).toBe(true);
+    const moved = new Set(readFileSync(log, 'utf8').trim().split('\n').map((l) => Number(l.split(' ')[0])));
+    expect([ours.every((p) => moved.has(p)), moved.has(other)]).toEqual([true, false]);
   } finally {
     for (const p of mine) try { process.kill(p); } catch { /* over */ }
     await new Promise((r) => setTimeout(r, 500));

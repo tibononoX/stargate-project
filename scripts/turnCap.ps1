@@ -332,8 +332,11 @@ public static class Turns {
             if (over) back.Add(one.Key); else back.Remove(one.Key);
         }
     }
+    // (For its tests: whom it moved, as other programs may move them too.)
+    static void Told(uint id, uint to) { string file = Environment.GetEnvironmentVariable("STARGATE_CAPLOG"); if (file != null) try { System.IO.File.AppendAllText(file, id + " " + to + "\n"); } catch { } }
     static void Class(uint id, uint to) {
         if (Made(id) != ours[id]) return;
+        Told(id, to);
         IntPtr h = OpenProcess(0x1200, false, id);
         if (h == IntPtr.Zero) return;
         SetPriorityClass(h, to);

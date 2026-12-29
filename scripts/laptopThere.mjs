@@ -3,14 +3,15 @@
 //   node there.mjs has <checkout> <about>      a job begins: what is held of its checkout, and with what it is built; `about`, its ticket
 //   node there.mjs take <checkout>             what changed of it, from its input (`pack` of scripts/laptop.mjs)
 //   node there.mjs run <checkout> <id> ...     cargo with those words in it, until its input ends: the job was stopped, or the network lost
+//   node there.mjs wrote <checkout>            what its last run wrote in the checkout, packed
 //   node there.mjs over <checkout> <id> <code> the job is done
 // What it does is kept in `turns` as scripts/turn.mjs keeps the turns, `<id>.ticket`, `<id>.steps` and `done.jsonl`: the laptop's own overview reads them the same way.
 import { execFileSync, spawn } from 'node:child_process';
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, renameSync, rmSync, statSync, statfsSync, writeFileSync } from 'node:fs';
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, renameSync, rmSync, statSync, statfsSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 
 /** Free on the disk, GB, under which the checkouts not used for the longest time are taken away. */
 const ROOM_GB = 40;
@@ -78,6 +79,26 @@ export function cleared(base, name, room = () => free(base)) {
   return out;
 }
 
+const BACK_MB = 50;
+/** What the last run wrote in a checkout, `[path, contents]`: all that is newer than its beginning (`began`). */
+export function wrote(base, name) {
+  const [src, since] = [path.join(homes(base), name, 'src'), statSync(path.join(homes(base), name, 'began'), { throwIfNoEntry: false })?.mtimeMs ?? Infinity];
+  const files = [];
+  let size = 0;
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const at = path.join(dir, e.name);
+      if (e.isDirectory()) { if (!['target', 'node_modules', '.git'].includes(e.name)) walk(at); continue; }
+      const s = statSync(at);
+      if (s.mtimeMs <= since) continue;
+      if ((size += s.size) > BACK_MB * 1e6) throw new Error(`more than ${BACK_MB} MB`);
+      files.push([path.relative(src, at).replaceAll('\\', '/'), readFileSync(at)]);
+    }
+  };
+  if (existsSync(src)) walk(src);
+  return files;
+}
+
 const kill = (pid) => {
   try {
     if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
@@ -112,6 +133,8 @@ export function says(base, words, now = Date.now()) {
   const all = Object.fromEntries(Object.entries(json(text(file), {})).filter(([, t]) => now - t.at < 60 * 60_000));
   for (const [, id, ms] of words.matchAll(/([\w-]+)=(\d+)/g)) all[id] = { at: now, lasts: Number(ms) };
   try { put(file, all); } catch { /* read just then: at the next call */ }
+  // (Between two calls of cargo nothing else says that the job is there still.)
+  for (const [, id] of words.matchAll(/([\w-]+)=\d+/g)) try { utimesSync(ticketOf(base, id), new Date(), new Date()); } catch { /* not begun, or over */ }
 }
 /** Whether the desktop, which speaks of each job every twenty seconds, has not spoken of this one for three minutes, having done so before (an older one never does): it is off, or the network is (a power cut,
  *  2026-12-29: two jobs went on for nobody). */
@@ -120,13 +143,15 @@ export const nobodys = (base, id, now = Date.now()) => now - (json(text(path.joi
 export function begins(base, about, now = Date.now()) {
   mkdirSync(turns(base), { recursive: true });
   const { waited = 0, with: beside = [], ...told } = about;
-  for (const t of tickets(base).filter((t) => !beside.includes(t.id))) {
+  // (The same job once more: its script calls cargo again.)
+  const again = json(text(ticketOf(base, about.id)), undefined);
+  for (const t of tickets(base).filter((t) => t.id !== about.id && !beside.includes(t.id))) {
     if (t.pid) kill(t.pid);
     over(base, t.id, 1, now, { lost: true });
   }
   // (Written once more by one that was cut off, after it was put away.)
-  for (const f of readdirSync(turns(base)).filter((f) => f.endsWith('.steps') && !beside.includes(path.basename(f, '.steps')))) rmSync(path.join(turns(base), f), { force: true });
-  put(ticketOf(base, about.id), { ...told, kind: 'tests', plan: ['build', 'test'], root: '', asked: now - waited, started: now });
+  for (const f of readdirSync(turns(base)).filter((f) => f.endsWith('.steps') && ![about.id, ...beside].includes(path.basename(f, '.steps')))) rmSync(path.join(turns(base), f), { force: true });
+  put(ticketOf(base, about.id), { ...told, kind: 'tests', plan: ['build', 'test'], root: '', asked: again?.asked ?? now - waited, started: again?.started ?? now });
   doing(turns(base), about.id, 'Receiving its files');
 }
 /** It is done, or was lost: its line with the others, its files taken away. */
@@ -183,7 +208,10 @@ function run(base, name, id, words) {
   // (Both of cargo's voices to one file, as scripts/rustTests.mjs has them, so that each result stays under its program's name.)
   const log = path.join(home, 'said.txt');
   const fd = openSync(log, 'w');
-  const child = spawn('cargo', words, { cwd: path.join(home, 'src', 'rust'), stdio: ['ignore', fd, fd], env, detached: process.platform !== 'win32', windowsHide: true });
+  writeFileSync(path.join(home, 'began'), '');
+  // (A program's own answer is apart from cargo's words, as it is here: a script may keep it in a file.)
+  const apart = words[0] === 'run';
+  const child = spawn('cargo', words, { cwd: path.join(home, 'src', 'rust'), stdio: ['ignore', apart ? 'pipe' : fd, apart ? 'pipe' : fd], env, detached: process.platform !== 'win32', windowsHide: true });
   closeSync(fd);
   ticket.pid = child.pid;
   // (Held to its owner's mode, picked meanwhile too, as the turns of the desktop are: the last threads, which both jobs share. It ends with cargo.)
@@ -202,12 +230,15 @@ function run(base, name, id, words) {
       hears(d.toString('latin1'), crate);
     }
   };
+  child.stdout?.on('data', (d) => process.stdout.write(d));
+  child.stderr?.on('data', (d) => { process.stderr.write(d); hears(d.toString('latin1'), crate); });
   const reads = setInterval(read, 300); // Not an animation: a script's own look.
   const beat = setInterval(beats, 30_000); // Not an animation: a script's own look.
   let lost = false;
   let shut = false;
   const stop = () => { lost = true; kill(child.pid); };
-  const looks = setInterval(() => { if (!shut && !watched(base)) { shut = true; stop(); } else if (!lost && nobodys(base, id)) stop(); }, 2000); // Not an animation: a script's own look.
+  // (Again at each look while it is there: once was not always enough on a full computer.)
+  const looks = setInterval(() => { if (!shut && !watched(base)) { shut = true; stop(); } else if (lost || nobodys(base, id)) stop(); }, 2000); // Not an animation: a script's own look.
   process.stdout.on('error', () => { /* nobody hears it any more */ });
   process.stdin.on('end', stop).on('error', stop).resume();
   const ends = (code) => {
@@ -220,7 +251,7 @@ function run(base, name, id, words) {
     process.stdout.write('', () => process.exit(shut ? 97 : code));
   };
   child.on('error', (e) => { console.error(`error: ${e.message}`); ends(127); });
-  child.on('exit', (code) => ends(code ?? 1));
+  child.on(apart ? 'close' : 'exit', (code) => ends(code ?? 1));
 }
 
 async function main([what, name, ...rest]) {
@@ -247,7 +278,8 @@ async function main([what, name, ...rest]) {
     take(base, name, Buffer.concat(parts));
     console.log(JSON.stringify({ taken: true, gone }));
   } else if (what === 'run') run(base, name, rest[0], rest.slice(1));
+  else if (what === 'wrote') process.stdout.write(gzipSync(JSON.stringify(wrote(base, name).map(([p, d]) => [p, d.toString('base64')]))).toString('base64'));
   else if (what === 'over') over(base, rest[0], Number(rest[1]));
-  else throw new Error('open, has, take, run or over');
+  else throw new Error('open, has, take, run, wrote or over');
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2)).catch((e) => { console.error(e.message); process.exit(2); });

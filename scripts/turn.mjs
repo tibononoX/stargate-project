@@ -21,7 +21,7 @@ import { clears, targets } from './turnClear.mjs';
 import { handOver, pictures } from './turnPictures.mjs';
 import { renewed, renews } from './turnRenew.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
-import { HIDDEN, asks, big, free, gaveBack, goes, hidden, knows, laptop, wasLost } from './laptop.mjs';
+import { HIDDEN, asks, away, big, free, gaveBack, goes, hidden, instead, knows, laptop, wasLost } from './laptop.mjs';
 import { holds, longest, stopped } from './turnHeld.mjs';
 import { asksFrames, fits, refused } from './turnTimed.mjs';
 import { first, follow, round, wanted } from './turnTests.mjs';
@@ -634,7 +634,7 @@ async function main() {
   const tests = text && builder ? wanted(text) : undefined;
   const about = tests?.calls ? { ...round(past, t.who, plan(tests.rest)), later: !!plan(tests.after) } : undefined;
   if (about) me.tested = first(tests, about, builder);
-  // (Nothing but tests that need no more than their checkout: it may go to the laptop. docs/workflow/16-the-laptop.md)
+  // (Nothing heavy but tests, or a search, that need no more than their checkout: it may go to the laptop. docs/workflow/16-the-laptop.md)
   const far = tests && !t.timing && !process.env.STARGATE_HERE && goes(tests) && knows(text) ? laptop(dir) : undefined;
   me.far = far ? true : undefined;
   me.big = (far && big(tests)) || undefined;
@@ -728,7 +728,7 @@ async function main() {
   t.play ? delete env.STARGATE_TIMING : (env.STARGATE_TIMING = t.timing ? '1' : '0');
   for (const k of NEVER) delete env[k];
   const most = me.tested;
-  if (me.away) env.STARGATE_AWAY = String(longest(me.purpose, most));
+  const there = me.away && away(env, dir, far, me, longest(me.purpose, most));
   const share = t.timing || me.away ? undefined : follows(dir, me.id, () => ready(dir), () => mode(dir));
   const held = !me.away && (await holds(dir, t.timing, { ticket: me.id, purpose: me.purpose, tested: most, share: share?.file }));
   Object.assign(env, share?.env(held));
@@ -737,7 +737,7 @@ async function main() {
   const slows = setInterval(() => { me.slow ||= mode(dir) === 'slow' || undefined; share?.look(); }, BEAT_MS); // Not an animation: a script's own look.
   const seen = watch(() => ready(dir), me.id, t.timing);
   let code = await new Promise((done) => {
-    const [cmd, ...rest] = t.command;
+    const [cmd, ...rest] = there ? instead(t.command) : t.command;
     // (npm and the like are .cmd files, which Windows starts through its shell only.)
     const child = /^(npm|npx)$/.test(cmd) ? spawn(`${cmd}.cmd`, rest, { stdio: 'inherit', env, shell: true }) : spawn(cmd, rest, { stdio: 'inherit', env });
     child.on('error', (e) => {
@@ -759,6 +759,7 @@ async function main() {
   const load = me.away ? (seen(), undefined) : seen();
   // (Cut off there, it goes back to the place it had, for this computer: what had passed is not run again.)
   const why = me.away && wasLost(dir, me.id);
+  if (there) await there(why ? undefined : code);
   if (why) {
     const { id, who, kind, asked } = me;
     gaveBack(dir, me, why);
