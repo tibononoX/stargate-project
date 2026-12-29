@@ -2,7 +2,7 @@
 use super::super::hand::{Hand, Look, P2, Say, mix, soft};
 use super::super::sheet::{go_spine, pillar_x};
 use super::map::View;
-use super::{Deck, MOST, SHOWN, Spot, rows};
+use super::{Deck, MOST, SHOWN, Spot, aired, rows};
 use crate::hud_painter::{Align, CYAN, GOLD, WHITE};
 
 /// Its first row, how far each is under the last, how wide they are.
@@ -93,6 +93,6 @@ pub fn whole(h: &mut Hand<'_>, d: &Deck, v: f64) {
     let Some(view) = map(d, h.s.side) else { return };
     h.alpha(v * soft((d.out() - 0.3) * 1.6), |h| view.lay(h, d));
     h.alpha(v * soft((d.out() - 0.7) * 4.0), |h| {
-        h.word([SAYS, MAP[3] + 14.0], d.says(), &Say::of(13.0, d.style.dim).to(Align::End));
+        aired::says(h, d, [SAYS, MAP[3] + 14.0], &Say::of(13.0, d.style.dim).to(Align::End));
     });
 }

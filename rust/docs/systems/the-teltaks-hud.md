@@ -37,6 +37,7 @@ In: what the jumper's HUD is told ([displays](the-jumpers-hud-displays.md), "In 
 
 ## What must hold
 
+- In its list a planet has its ringed sign, a moon a small ring, each joined by a line to the one it goes round (the owner, 2026-12-29: "doesn't list the system's bodies properly it seems": both were near the same ball): `each_body_is_joined_to_the_one_it_goes_round`.
 - It stands still in the ship as the eye turns: `it_stands_in_the_ship`; the level is where it truly is: `the_level_is_where_it_truly_is`; no frame of the cockpit cuts into it, from either seat: `nothing_of_the_ship_stands_before_it`.
 - Its screens each at their place, coming and parting: `its_screens_have_their_places`, `they_come_and_part`; what the cursor is on is what is drawn there: `its_rows_are_under_the_cursor_where_they_are`, `its_buttons_are_under_the_cursor`.
 
