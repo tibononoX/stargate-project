@@ -1,7 +1,7 @@
 # 27. Caves and overhangs
 
 Part of [RUST_PLAN](../RUST_PLAN.md); it is item 13 of [better land](08-better-land.md), which asked for a plan of its own first: this one. Asked by the owner on 2026-12-26 ("a detailed, step by step research on your plans
-first"). Researched the same day by Doc - Research and plans, for World - Better land. **Agreed by the owner on 2026-12-26: the item, and [the five choices at the end](#the-owners-choices-answered). Not begun.** Nothing was built, tried or timed.
+first"). Researched the same day by Doc - Research and plans, for World - Better land. **Agreed by the owner on 2026-12-26: the item, and [the five choices at the end](#the-owners-choices-answered). Begun on 2026-12-29: C1 built.** Nothing else is built, tried or timed.
 
 Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page read, Wikipedia's of that name; **[S]** told by a search's answer, the page not opened; **[sum]** worked out here; **[M]** from memory or a guess.
 
@@ -57,7 +57,7 @@ Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page re
 
 | | What | Touches | Hours |
 |---|---|---|---|
-| **C1** | A cave's two sheets, from its seed | `forms/src/caves/` (new: `sheets.rs`, `tube.rs`) | 5 to 8 |
+| **C1** | **Built on 2026-12-29** ([as built](#c1-its-two-sheets)). A cave's two sheets, from its seed | `forms/src/caves/` (new: `sheets.rs`, `tube.rs`) | 5 to 8 |
 | **C2** | Where they are | `world/src/caves.rs` (new) | 4 to 7 |
 | **C3** | Its walls: a mesh and their paint | `forms/src/caves/mesh.rs`, `draw/src/caves.rs`, `draw/shaders/pass/cave.wgsl` (new) | 6 to 10 |
 | **C4** | The hole in the land | `draw/shaders/pass/pack.wgsl` (a second program of it), `draw/src/ground.rs` | 5 to 8 |
@@ -72,6 +72,16 @@ Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page re
 C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a hole one falls through is worse than none. C10 waits for nobody.
 
 ### C1. Its two sheets
+
+**Built on 2026-12-29**, [a system of its own](../../rust/docs/systems/caves-made.md): `forms/src/caves/sheets.rs` (what every cave is told by), `tube.rs` (the lava tube). As planned below, but for:
+
+- **Never lower than 2.9 m**: a third of a small tube's width is too low to walk in.
+- **One tube in five has a low place**, 1.3 to 1.6 m of room for under 6 m of its way: one stoops, and walks on.
+- **The way through its blocks is left open**, 0.8 m each side of its middle, and "no floor over 25°" is held there; its ledges' sides are steeper.
+- **Where the roof fell in, a ramp of what fell** goes from the open land down to its floor, some 18° at its steepest as told: it is a way in and out on foot.
+- **To look at one**: `cargo run --profile live -p forms --example cave_plan -- <into.ppm> <pull> <how deep it fell in, 0 a hillside> <seed>...`: its plan, its side, five cuts.
+
+**What C2 needs**: `Tube::new(seed, pull, mouth)`, its place 0 at its mouth and its way along +z at first; `Tube::line` (`place`: where so many m along it lies); `Tube::at`, told in m over its floor at the mouth; `Mouth::ramp` long, the land over it is left out.
 
 - A tube: 4 to 15 m wide (more by 1/√g on a lighter world, 40 at the most), a third as high, falling 0.5 to 1°, 60 to 200 m long with two or three soft bends; ledges at one or two heights; blocks under one place in four, heaped where the roof fell in.
 - **Checked**: tests over a thousand seeds: 2.2 m of room along the whole middle line, or 1.2 in one short place at the most; no floor over 25°; the same to the bit twice, by `base::sums`, since every player's must be one. Its plan and its side drawn to a picture to look at.
