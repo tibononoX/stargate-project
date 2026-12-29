@@ -49,7 +49,7 @@ A world's `Facts` say whether its land has its mountains' ranges (`ranges`) and 
 
 ## Cost
 
-2026-12-17, the pool's six threads: eight worlds asked together, all ready in 0.9 s; one alone some 0.5 s, on one thread beside the frame. A world holds some 33 MB, and 0.35 a square (64 to 128 squares: 22 to 45 MB); a `Ground` 4. The ground at a place 14 us with all it tells.
+Timed alone, 2026-12-29, eight gates' worlds one after another, each its map and its gate's place (looked for till its sight is good): 4.2 s by one thread, 2.2 with six, 2.1 with fourteen. The game opening world 1021: 1.0 s, now 0.6. A world holds some 33 MB, and 0.35 a square (64 to 128 squares: 22 to 45 MB); a `Ground` 4. The ground at a place 14 us with all it tells.
 Squares kept as 32-bit numbers: packed, as the plan has it, they would take half.
 
 ## State

@@ -179,7 +179,7 @@ impl Worlds {
         }
         let (which, facts) = (facts.which, Arc::new(facts));
         let f = facts.clone();
-        // (With whichever threads have nothing more needed to do: some 3 s of one alone, its map and its gate's place, 2026-12-29.)
+        // (With whichever threads have nothing more needed to do: its map and its gate's place are 4.2 s of one alone, 2.2 with six, over eight worlds, 2026-12-29.)
         let asks = pool.asker_for(need);
         let next = Next::Mapped(pool.ask(need, move |_| Mapped::new(f, Crew(Some(&asks)))));
         let id = self.table.add(World { which, land, stage: Stage::Facts(facts), next, need, squares })?;
