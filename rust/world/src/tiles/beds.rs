@@ -19,13 +19,15 @@ const SWEEPS: usize = 4;
 /// 90 m over the other 100 m off it, and a brook that came down to the one was lifted by the other, by 33 m: 2026-12-27.)
 const BESIDE: f64 = 0.05;
 
-/// Its land as its tiles make it, its volcanoes over it but not their craters, before any valley is cut in it.
+/// Its land as its tiles make it, its volcanoes over it, before any valley is cut in it.
 #[derive(Clone, Copy)]
 pub struct Bare<'a> {
     pub tile: &'a Tile_,
     pub cells: &'a [V4<f32>],
     pub summers: &'a [f32],
     pub cones: &'a Cones,
+    /// Their craters filled to the brim: a great river's bed was brought down to the floor of one, and all below it with it, in a gorge through its rim.
+    pub lids: bool,
 }
 impl Bare<'_> {
     /// How high it stands where a river told to run by these crosses it, m over its sea.
@@ -41,7 +43,7 @@ impl Bare<'_> {
         let mut lists = [V4::new(0.0, 0.0, 0.0, 0.0); 6 * MOST];
         let mut many = 0;
         for n in first.iter().chain(last.iter().filter(|n| !first.contains(n))) {
-            lists[3 * many..][..3].copy_from_slice(&self.cones.told[*n as usize]);
+            lists[3 * many..][..3].copy_from_slice(&self.cones.told[usize::from(self.lids)][*n as usize]);
             many += 1;
         }
         let tile = Tile_ { volcanoes: V2::new(0, many as i32), ..*self.tile };
@@ -89,7 +91,7 @@ impl Beds {
     pub fn new(plan: &MapPlan, map: &GlobeMap, (grid, wander): (&Grid, &[V3]), (tile, cells, cones): (Tile_, &[V4<f32>], &Cones), crew: Crew<'_>) -> Beds {
         let (w, v) = (&plan.water, &plan.valleys);
         let n = w.down.len();
-        let bare = Bare { tile: &tile, cells, summers: &plan.summers, cones };
+        let bare = Bare { tile: &tile, cells, summers: &plan.summers, cones, lids: true };
         let bed = |c: usize| f64::from(v.bed[c]);
         // (Where it leaves a cell: halfway to the next one's bed, or to its lake's level; its mouth.)
         let under = |c: usize, d: usize| if v.runs(d) { bed(d) } else { w.lake_of(d).map_or(bed(c), |l| l.level) };

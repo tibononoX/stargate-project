@@ -10,7 +10,7 @@ use crate::map::MapPlan;
 use crate::map::crew::Crew;
 use crate::map::lattices::span;
 use crate::map::volcanoes::Volcano;
-use crate::map::ways::{Grid, V3, angle, cell_of, dot, unit};
+use crate::map::ways::{Grid, V3, angle, cell_of, cross, dot, unit};
 
 /// The lowest that counts, m.
 const LEAST: f64 = 150.0;
@@ -21,6 +21,12 @@ const BY: f64 = 1.0;
 const LED: f64 = 200.0;
 const TRIED: i32 = 4;
 const FURTHER: f64 = 0.01;
+/// How deep under its land all along one down a volcano's side runs, m, at the most (`twigs.rs` `lay`); so far beside it, m, its side is looked at.
+pub const GULLY: f64 = 60.0;
+const BESIDE: f64 = 400.0;
+/// One whose foot is no further from its middle than so many times as far as its streams lie apart has none on it, where it stands so high, m.
+const NARROW: f64 = 3.0;
+const STANDS: f64 = 250.0;
 
 /// One: where a river told to run by crosses its top; whether its map's cells hold it themselves, spread over them.
 pub struct Cone {
@@ -28,11 +34,15 @@ pub struct Cone {
     pub top: V3,
     pub on_map: bool,
 }
+/// One with no crater.
+fn lid(v: &Volcano) -> Volcano {
+    Volcano { deep: 0.0, crater: 0.0, ..*v }
+}
 #[derive(Default)]
 pub struct Cones {
     pub all: Vec<Cone>,
-    /// As the rule reads them (`world/rules/tilePlates.wgsl` `volcano`).
-    pub told: Vec<[V4<f32>; 3]>,
+    /// As the rule reads them (`world/rules/tilePlates.wgsl` `volcano`): with their craters, for its streams; without, for its rivers' beds.
+    pub told: [Vec<[V4<f32>; 3]>; 2],
     /// Where those by each cell begin; which they are, the highest first.
     rows: Vec<u32>,
     which: Vec<u32>,
@@ -42,8 +52,7 @@ pub struct Cones {
 impl Cones {
     pub fn new<'a>(plan: &MapPlan, small: impl Iterator<Item = &'a Volcano>, grid: &Grid) -> Cones {
         let (size, radius_km) = (grid.size, plan.ground.radius_km);
-        // (Without their craters: a river goes round their feet, and a hole at the top of one is not its land's.)
-        let of = |v: &Volcano, on_map: bool| (!v.is_crater() && v.high > LEAST).then(|| Cone { of: Volcano { deep: 0.0, crater: 0.0, ..*v }, top: warped(v.at, radius_km, 0.0), on_map });
+        let of = |v: &Volcano, on_map: bool| (!v.is_crater() && v.high > LEAST).then(|| Cone { of: *v, top: warped(v.at, radius_km, 0.0), on_map });
         let all: Vec<Cone> = plan.volcanoes.iter().filter_map(|v| of(v, true)).chain(small.filter_map(|v| of(v, false))).collect();
         let cell = PI / 2.0 / size as f64;
         let mut by: Vec<(u32, u32)> = Vec::new();
@@ -63,7 +72,14 @@ impl Cones {
         let mut rows = vec![0; grid.len() + 1];
         by.iter().for_each(|(k, _)| rows[*k as usize + 1] += 1);
         (0..grid.len()).for_each(|k| rows[k + 1] += rows[k]);
-        Cones { told: all.iter().map(|c| super::lists::told(&c.of)).collect(), which: by.into_iter().map(|b| b.1).collect(), all, rows, size, radius_km }
+        Cones {
+            told: [all.iter().map(|c| super::lists::told(&c.of)).collect(), all.iter().map(|c| super::lists::told(&lid(&c.of))).collect()],
+            which: by.into_iter().map(|b| b.1).collect(),
+            all,
+            rows,
+            size,
+            radius_km,
+        }
     }
     /// Those by a way.
     pub fn near(&self, d: V3) -> &[u32] {
@@ -73,12 +89,29 @@ impl Cones {
     }
     /// How high they lift the land a river told to run by there crosses, m, as cells so wide (radians) show them; those its map's cells hold alone, or all.
     pub fn rise(&self, way: V3, cell: f64, on_map: bool) -> f64 {
+        self.lifts(way, |v, off| v.rise(off, cell), on_map)
+    }
+    /// The same, their craters filled to the brim.
+    fn lidded(&self, way: V3) -> f64 {
+        self.lifts(way, |v, off| lid(v).rise(off, 0.0), false)
+    }
+    fn lifts(&self, way: V3, by: impl Fn(&Volcano, f64) -> f64, on_map: bool) -> f64 {
         let near = self.near(way);
         if near.is_empty() {
             return 0.0;
         }
         let d = self.read(way);
-        near.iter().map(|n| &self.all[*n as usize]).filter(|c| c.on_map || !on_map).map(|c| c.of.rise(angle(c.of.at, d), cell)).sum()
+        near.iter().map(|n| &self.all[*n as usize]).filter(|c| c.on_map || !on_map).map(|c| by(&c.of, angle(c.of.at, d))).sum()
+    }
+    /// Whether a piece of a stream runs over one too narrow for streams so far apart (m) to run down it: over its very top as likely as round it, with more water than ever fell there.
+    pub fn narrow(&self, a: V3, b: V3, apart: f64) -> bool {
+        let (first, last) = (self.near(a), self.near(b));
+        let ab = sub(b, a);
+        let wide = NARROW * apart / (self.radius_km * 1000.0);
+        first.iter().chain(last.iter().filter(|n| !first.contains(n))).map(|n| &self.all[*n as usize]).filter(|c| c.of.wide < wide).any(|c| {
+            let t = (dot(sub(c.top, a), ab) / dot(ab, ab).max(1e-30)).clamp(0.0, 1.0);
+            lid(&c.of).rise(angle(c.top, unit(core::array::from_fn(|i| a[i] + t * ab[i]))), 0.0) > STANDS
+        })
     }
     /// Where one stands highest over a piece of a river: how far along it, 0 to 1, and how high they lift the land there, m.
     pub fn over(&self, a: V3, b: V3) -> Option<(f64, f64)> {
@@ -91,11 +124,21 @@ impl Cones {
             .map(|n| {
                 let c = &self.all[*n as usize];
                 let t = (dot(sub(c.top, a), ab) / dot(ab, ab).max(1e-30)).clamp(0.0, 1.0);
-                (t, c.of.rise(angle(c.top, at(t)), 0.0))
+                (t, lid(&c.of).rise(angle(c.top, at(t)), 0.0))
             })
             .max_by(|x, y| x.1.total_cmp(&y.1))
             .filter(|(_, up)| *up > 0.0)
-            .map(|(t, _)| (t, self.rise(at(t), 0.0, false)))
+            .map(|(t, _)| (t, self.lidded(at(t))))
+    }
+    /// Whether a stream from the one place towards the other runs across a volcano's side there, and not down it: the land so far beside it falls under it by more than its gully is deep.
+    pub fn aslant(&self, p: V3, (from, to): (V3, V3)) -> bool {
+        let here = self.rise(p, 0.0, false);
+        if here < LEAST {
+            return false;
+        }
+        let out = unit(cross(p, sub(to, from)));
+        let by = BESIDE / (self.radius_km * 1000.0);
+        [by, -by].into_iter().any(|by| here - self.rise(unit(core::array::from_fn(|i| p[i] + by * out[i])), 0.0, false) > GULLY)
     }
     /// The place whose rivers are read there (`warped`).
     fn read(&self, way: V3) -> V3 {

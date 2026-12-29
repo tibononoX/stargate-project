@@ -9,7 +9,7 @@ use base::sums::{self, smooth};
 
 use super::beds::{Bare, UNDER};
 use super::chords::*;
-use super::cones::Cones;
+use super::cones::{Cones, GULLY};
 use crate::map::grain::Across;
 use crate::map::ice::{fed_of, hangs_by, trough_of};
 use crate::map::valleys::{bed_under, relief_of, ridge_over, river_number, side_of, sides_for, summit_over, wall_of, width_of};
@@ -141,8 +141,8 @@ const HUNG: f64 = 20.0;
 /// What a metre up a volcano counts to where a stream goes, m of its way: it runs down its sides, round and not over it. How far under one's sides a stream may run, m.
 const CLIMB: f64 = 10.0;
 const THROUGH: f64 = 700.0;
-/// How deep under its land all along one down a volcano's side runs, m, at the most.
-const GULLY: f64 = 60.0;
+/// So much deeper at the most where the old ice came down it, m: as thick as today's lies (`world/rules/glaciers.wgsl` `glacierThick`) and some.
+const ICED: f64 = 180.0;
 /// Where along it its land is asked after, from its source down.
 const ASKED: [f64; 4] = [0.0, 0.25, 0.5, 0.75];
 
@@ -502,7 +502,7 @@ impl Twigs {
             } else {
                 (f64::INFINITY, 0.0)
             };
-            // (Nor under a volcano: one that would run through it is none.)
+            // (Nor under a volcano, nor across its side, on a wall of its own (world 114, 39.19 N 137.89 W): one that would is none. Its water runs straight down.)
             let through = cut.ours && {
                 let at = c.places(k);
                 let deep = |i: usize| f64::from(c.land[k][i]) - (most + (base - most) * ASKED[i]) > THROUGH;
@@ -511,7 +511,7 @@ impl Twigs {
                     let p = unit(core::array::from_fn(|i| way[i] + t * (to[i] - way[i])));
                     up > THROUGH / 2.0 && coarse(cut.map, p).0 + up - cut.cones.rise(p, cut.cell_rad, true) - (most + (base - most) * t) > THROUGH
                 };
-                cut.cones.over(way, to).is_some_and(under) || (0..4).any(|i| deep(i) && cut.cones.rise(at[i], 0.0, false) > THROUGH / 2.0)
+                cut.cones.narrow(way, to, cell_m) || at.iter().any(|p| cut.cones.aslant(*p, (way, to))) || cut.cones.over(way, to).is_some_and(under) || (0..4).any(|i| deep(i) && cut.cones.rise(at[i], 0.0, false) > THROUGH / 2.0)
             };
             let hung = low > HUNG || (cut.ours && (other.wide <= 0.0 || through));
             bed[k] = match ours {
@@ -520,8 +520,10 @@ impl Twigs {
             }
             .min(most);
             if c.rise[k] > 0.0 {
-                // (Down a volcano's side a gully, however steep: it has cut no valley there.)
-                bed[k] += smooth(50.0, 400.0, c.rise[k]) * (most - GULLY - bed[k]).max(0.0);
+                // (Down a volcano's side a gully, however steep: it has cut no valley there. Where the old ice came down it, one its ice lies in: in a gully alone it stood out of it as a
+                // slab with walls of its own.)
+                let gully = GULLY + (0.6 * c.trough(k, ice, (most - GULLY, area[k]))).min(ICED);
+                bed[k] += smooth(50.0, 400.0, c.rise[k]) * (most - gully - bed[k]).max(0.0);
             }
             let trough = c.trough(k, ice, (0.5 * (bed[k] + base), area[k]));
             let side = match ours {

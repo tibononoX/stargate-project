@@ -2,7 +2,7 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use world::map::ways::{V3, cross, face_way, unit};
+use world::map::ways::{V3, cross, face_way, laid, unit};
 use world::patch::held;
 use world::tiles::{CELLS, Lists, SIDE, TILE, finest, level_size};
 use world::worlds::Placed;
@@ -10,6 +10,7 @@ use world::worlds::Placed;
 /// How near a river its land is asked, m; how far under it counts, m.
 const NEAR: f32 = 600.0;
 const DEEP: [f32; 4] = [400.0, 700.0, 1500.0, 3000.0];
+const UNDER: f32 = 60.0;
 /// How much of a river it has to be there, of 127.
 const WHOLE: f32 = 20.0;
 
@@ -21,8 +22,12 @@ pub struct Looked {
     /// Cells by a river; of these those whose land stands so far over it (`DEEP`).
     pub by: usize,
     pub deep: [usize; 4],
+    /// Those whose land lies so far under it (`UNDER`): it stands on a wall.
+    pub under: usize,
     /// The worst of each: how far, where, the river's number, how high it is.
     pub worst: Vec<(f32, V3, i32, f64)>,
+    /// The same of the furthest under.
+    pub lowest: Vec<(f32, V3, i32, f64)>,
 }
 pub fn looked(p: &Placed, threads: usize, many: usize) -> Looked {
     let radius_km = p.mapped.map.radius_km;
@@ -30,7 +35,7 @@ pub fn looked(p: &Placed, threads: usize, many: usize) -> Looked {
     let stand = all.len();
     all.sort_by(|a, b| b.of.high.total_cmp(&a.of.high));
     let some: Vec<_> = all.iter().step_by((all.len() / many.max(1)).max(1)).take(many).collect();
-    let sum = Mutex::new(([0usize; 6], Vec::<(f32, V3, i32, f64)>::new()));
+    let sum = Mutex::new(([0usize; 7], Vec::<(f32, V3, i32, f64)>::new(), Vec::new()));
     let next = AtomicUsize::new(0);
     std::thread::scope(|s| {
         for _ in 0..threads {
@@ -45,7 +50,8 @@ pub fn looked(p: &Placed, threads: usize, many: usize) -> Looked {
                     held::under(finest(radius_km), [0.2, 0.45, 0.7].into_iter().flat_map(|f| (0..6).map(move |k| (f, f64::from(k) * 1.0472))).map(|(f, t)| way(f, t)), &mut keys);
                     keys.sort_unstable_by_key(|k| (k.face, k.j, k.i));
                     keys.dedup();
-                    let (mut n, mut worst) = ([0usize; 6], (0.0f32, at, 0, c.of.high));
+                    let (mut n, mut worst) = ([0usize; 7], (0.0f32, at, 0, c.of.high));
+                    let mut low = worst;
                     for key in keys {
                         let tile = p.mapped.square(key, &mut lists);
                         let across = f64::from(level_size(key.level));
@@ -60,28 +66,35 @@ pub fn looked(p: &Placed, threads: usize, many: usize) -> Looked {
                             });
                             let Some((deep, which)) = deep.filter(|_| land > 5.0).max_by(|a, b| a.0.total_cmp(&b.0)) else { continue };
                             n[1] += 1;
+                            n[6] += usize::from(deep < -UNDER);
                             (0..4).for_each(|d| n[2 + d] += usize::from(deep > DEEP[d]));
-                            if deep > worst.0 {
+                            if deep > worst.0 || deep < low.0 {
                                 let on = |i: u32, x: usize| (f64::from(i * TILE) + x as f64 - 0.5) / across;
-                                worst = (deep, face_way(key.face as usize, on(key.i, k % SIDE), on(key.j, k / SIDE)), which, c.of.high);
+                                *(if deep > worst.0 { &mut worst } else { &mut low }) =
+                                    (deep, face_way(key.face as usize, on(key.i, k % SIDE), on(key.j, k / SIDE)), which, c.of.high);
                             }
                         }
                     }
                     let mut sum = sum.lock().unwrap_or_else(|e| e.into_inner());
-                    (0..6).for_each(|i| sum.0[i] += n[i]);
+                    (0..7).for_each(|i| sum.0[i] += n[i]);
                     sum.1.push(worst);
+                    sum.2.push(low);
                 }
             });
         }
     });
-    let (n, mut worst) = sum.into_inner().unwrap_or_else(|e| e.into_inner());
+    let (n, mut worst, mut lowest) = sum.into_inner().unwrap_or_else(|e| e.into_inner());
     worst.sort_by(|a, b| b.0.total_cmp(&a.0));
-    Looked { stand, some: some.len(), land: n[0], by: n[1], deep: [n[2], n[3], n[4], n[5]], worst }
+    lowest.sort_by(|a, b| a.0.total_cmp(&b.0));
+    Looked { stand, some: some.len(), land: n[0], by: n[1], deep: [n[2], n[3], n[4], n[5]], under: n[6], worst, lowest }
 }
 pub fn told(p: &Placed, seed: u32, threads: usize, many: usize, told: impl Fn(u32, V3) -> String) {
     let l = looked(p, threads, many);
-    println!("world {seed}: {} of its {} volcanoes: {} cells of land, {} by a river, whose land stands over it by over {DEEP:?} m: {:?}", l.some, l.stand, l.land, l.by, l.deep);
-    for (deep, at, which, high) in l.worst.iter().take(6) {
-        println!("  {deep:.0} m over river {which} at {} (read from the map), on one {high:.0} m high", told(seed, *at));
+    println!(
+        "world {seed}: {} of its {} volcanoes: {} cells of land, {} by a river, whose land stands over it by over {DEEP:?} m: {:?}; lies over {UNDER} m under it: {}",
+        l.some, l.stand, l.land, l.by, l.deep, l.under
+    );
+    for (deep, at, which, high) in l.worst.iter().take(4).chain(l.lowest.iter().take(3)) {
+        println!("  {deep:.0} m over river {which} at {}, on one {high:.0} m high", told(seed, laid(*at, p.mapped.map.radius_km)));
     }
 }

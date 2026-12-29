@@ -232,3 +232,56 @@ fn no_quilt_lies_on_the_snow_by_a_lake() {
     assert!(turns.len() > 20_000, "no land by a lake there: {}", turns.len());
     assert!(at(0.99) < 0.02, "a quilt: {:.4}", at(0.99));
 }
+
+/// The smallest lakes round a place, 3 km of it, points 30 m apart: how many lie in one; how far the water of each stands over the lowest dry land within 60 m of it, m, the most.
+fn over_their_land(seed: u32, at: [f64; 2], pool: &Pool) -> (usize, f64) {
+    const SIDE: i32 = 100;
+    let mut worlds = Worlds::new(1, 256, pool.threads());
+    // (None lies by a gate.)
+    let stand = Stand::Landing([at[0] + 0.15, at[1]]);
+    let id = worlds.ask_at(Which::gate(seed), stand, Need::Ahead, pool).unwrap();
+    until(&mut worlds, &[], pool, |w| w.get(id).unwrap().ready());
+    let mut none = Placed::new(worlds.get(id).unwrap().placed().unwrap().mapped.clone(), stand, Crew(Some(pool)));
+    none.numbers.meres_ = 0.0;
+    let per = f64::from(none.numbers.R_) * std::f64::consts::PI / 180.0;
+    let mut ground = Ground::new(96);
+    // (Its bed, its water, whether it is one of theirs.)
+    let mut all = Vec::new();
+    for k in 0..SIDE * SIDE {
+        let [i, j] = [k % SIDE, k / SIDE].map(|v| f64::from(v - SIDE / 2) * 30.0 / per);
+        let way = way_on_planet(seed, at[0] - j, at[1] + i / at[0].to_radians().cos());
+        let d = none.globe.from_map(way);
+        until(&mut worlds, &[(id, Eye { at: way, high: 0.0, reach: 0.4 })], pool, |w| {
+            let world = w.get(id).unwrap();
+            ground.hold(world.placed().unwrap(), d, |k| world.squares.get(k))
+        });
+        let world = worlds.get(id).unwrap();
+        let (bed, deep) = ground.wet(world.placed().unwrap(), d);
+        assert!(ground.hold(&none, d, |k| world.squares.get(k)));
+        all.push((bed, deep, deep > 0.05 && ground.wet(&none, d).1 <= 0.0));
+    }
+    let round = |k: i32| (-2..=2).flat_map(move |a| (-2..=2).map(move |b| (k % SIDE + a, k / SIDE + b))).filter(|(i, j)| (0..SIDE).contains(i) && (0..SIDE).contains(j));
+    let theirs = (0..SIDE * SIDE).filter(|k| all[*k as usize].2);
+    let most = theirs.clone().fold(0.0f64, |most, k| {
+        let low = round(k).map(|(i, j)| all[(j * SIDE + i) as usize]).filter(|o| o.1 <= 0.0).fold(f64::MAX, |low, o| low.min(o.0));
+        most.max(all[k as usize].0 + all[k as usize].1 - low)
+    });
+    (theirs.count(), most)
+}
+
+/// None of them stands in the air (ticket 223): by a stream, whose valley was cut down through it, its water was left up to 82 m over the land beside it at five places of these six, a cylinder with
+/// teeth. Those a stream does not reach are still there.
+#[test]
+fn none_of_its_smallest_lakes_stands_in_the_air() {
+    let pool = Pool::for_this_computer();
+    let mut many = 0;
+    for (seed, at) in
+        [(14, [-16.4584, 141.4503]), (14, [-20.0496, -96.567]), (14, [64.3915, -151.7528]), (3000, [52.756, -37.746]), (3000, [-52.0486, -64.7973]), (4, [-66.2629, -63.4656])]
+    {
+        let (points, most) = over_their_land(seed, at, &pool);
+        println!("world {seed} at {at:?}: {points} points in them, their water {most:.1} m over the land by them at the most");
+        assert!(most < 3.0, "world {seed} at {at:?}: one stands {most:.1} m over the land by it");
+        many += points;
+    }
+    assert!(many > 800, "only {many} points in them");
+}

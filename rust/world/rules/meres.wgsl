@@ -1,4 +1,4 @@
-//! uses: forms, gullies, kit, lattice, made/blocks, made/globe, made/inputs, made/pieces, made/relief, made/rivers, overBeds, relief, thaw, world
+//! uses: forms, gullies, kit, lattice, lined, made/blocks, made/globe, made/inputs, made/pieces, made/relief, made/riverBends, made/rivers, overBeds, relief, thaw, world
 
 // A lake district's smallest lakes drawn near (9b, q; the owner: the same lakes from orbit and on the ground). A district's lakes come in three sizes,
 // 16, 4 and 1 km apart, each some 0.165 of its land where there is one (tileShapes.wgsl districtLake); a level of the map draws a lake only where it is
@@ -253,6 +253,45 @@ fn mereMiddle() -> vec2f {
   return vec2f(a, calm);
 }
 
+// Over how much more than a river draws land in is a mere by it there or not, m.
+const MERE_CLEAR_: f32 = 100.0;
+// The river nearest a mere's middle x (its step from the frame's middle, m), read a little aside as the land by it reads it (landAt's last reading): how far off its bed's edge, m; its line,
+// m over its sea; how much it holds of its land; half its width, m. (Its middle knew of none: a mere stood at its hill's height by a stream, whose valley was then cut down through it to that
+// stream's line, and its water was left in the air on teeth of the mesh, up to 100 m over the land beside it: world 14, 16.46 S 141.45 E, ticket 223.)
+fn mereRiver_(x: vec3f, level: i32) -> vec4f {
+  local_ += bendsAt(x);
+  let there: vec4f = mapThere(level);
+  if (read_ < 0 || there.x < -20000.0) {
+    return vec4f(0.0);
+  }
+  let mid: vec2i = clamp(readAt_ + vec2i(step(vec2f(0.5), readIn_)), vec2i(1), vec2i(64));
+  let wx: vec3f = nineBy_(readAt_.x, mid.x, readIn_.x);
+  let wy: vec3f = nineBy_(readAt_.y, mid.y, readIn_.y);
+  var some: f32 = 0.0;
+  var held: f32 = 0.0;
+  var off: vec2f = vec2f(0.0);
+  var runs: vec2f = vec2f(0.0);
+  for (var k: i32 = 0; k < 9 + fr.u_zero; k++) {
+    let o: vec2i = vec2i(k % 3, k / 3);
+    let v: vec4f = fetch_u_tiles(vec3i(mid + o - 1, read_ + 256), 0);
+    if (v.y > 0.0) {
+      let by: f32 = wx[o.x] * wy[o.y];
+      let wide: f32 = floor(v.y / 128.0);
+      some += by;
+      held += by * holds_((v.y - 128.0 * wide) / 127.0);
+      off += by * vec2f(v.x, abs(v.x));
+      runs += by * vec2f(floor(v.z / 64.0) / 8.0 - 12000.0, 0.1 * wide);
+    }
+  }
+  if (some <= 0.0) {
+    return vec4f(0.0);
+  }
+  off /= some;
+  runs /= some;
+  // (Of one river, as far as it is; of two, either hand of it, as far as they are on the mean, less what cells on both sides of one say too much.)
+  return vec4f(max(abs(off.x), off.y - 0.75 * world_.R_ / MERE_FINEST_) - bedOf(runs.y, 0.0) - bankOf(runs.y) / 0.35, runs.x, held, runs.y);
+}
+
 // The mere by a place: d its way (the gate's land's frame), own its step from the frame's middle (m), w its map's water there (landAt's, less
 // from_), px the spacing of what draws it (m), level its map's level, gate how far from the gate (m: none within 500 m of it). Where the map is read
 // is put back as it was.
@@ -291,6 +330,7 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
   let thereIn: vec2f = readIn_;
   let thereRead: i32 = read_;
   let thereTile: vec3i = readTile_;
+  let river: vec4f = mereRiver_(x, level);
   way_ = kept.xyz;
   readCell_ = kept.w;
   axis_ = keptAt.x;
@@ -318,7 +358,7 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
   read_ = thereRead;
   readTile_ = thereTile;
   // (As high as the land round it is told, by the curve.)
-  let high_: f32 = there.x + curved_(water.y).x;
+  var high_: f32 = there.x + curved_(water.y).x;
   lieThere(x, high_ + fr.u_high);
   let over: f32 = overWater(high_ + fr.u_high, water.x, water.y);
   let rolls: f32 = streamed(midHere(x, 0.44 * px), over, bedUnder_);
@@ -330,13 +370,26 @@ fn mereAt(d: vec3f, own: vec3f, w: Water_, px: f32, level: i32, gate: f32, mean:
   mereHill_ = mereBroad(x, land, 0.44 * px);
   // (Its hills levelled as the land's are there.)
   mereHill_ = mix(mereHill_, mereMean_, levelsAt_(there.y, there.y + summer - mean, there.z / max(0.02, 0.02 * there.y + rains), steep * steep));
+  // (By a river, as low as its valley leaves the land there, and as little of its hills: rivers.wgsl banksAt.)
+  let line: f32 = river.y - fr.u_high;
+  high_ += river.z * (1.0 - smoothstep(0.0, max(max(450.0, 2.0 * river.w), min(min(1900.0, reaches_()), 1.3 * (high_ - line))), river.x)) * min(0.0, line - high_);
+  mereHill_ *= 1.0 - river.z * (1.0 - smoothstep(0.0, 800.0 + 2.0 * river.w, river.x));
   uphill_ = lies.xyz;
   overBed_ = lies.w;
   mapHigh_ = high.x;
   bedUnder_ = high.y;
   mereLevel_ = high_ + shored(over, rolls * water.y, mereHill_, mereHill_);
+  // (None whose shore that river would draw to its line, lined.wgsl broughtTo_: its shore draws back from it, and so where it may not lie, till none of its land is held. By less of its ground alone
+  // its water stood over what was left.)
+  let pulls: f32 = min(40.0 + 6.0 * abs(mereLevel_ - line), reaches_());
+  let whole: f32 = may * (1.0 - river.z * (1.0 - smoothstep(0.0, MERE_CLEAR_, river.x - 1.3 * mereR_ - pulls)));
+  let was: f32 = mereOff_;
+  mereOff_ += (1.0 - whole) * (mereR_ + mereHolds_ + mereMost_);
+  let left: f32 = clamp(mereOff_ / min(was, -1e-3), 0.0, 1.0);
+  mereDeep_ *= left;
+  mereKnob_ *= left;
   // (A frozen plain's lakes on its level ground alone.)
-  mereHeld_ = smoothstep(1.0, 2.0, mereR_ / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate) * mereBorder_ * may * select(1.0, step(steep, 0.022), thawed);
+  mereHeld_ = smoothstep(1.0, 2.0, mereR_ / max(px, 1e-3)) * smoothstep(500.0, 1500.0, gate) * mereBorder_ * select(1.0, step(steep, 0.022), thawed);
 }
 
 // Its broadest hills at a step q from the frame's middle (m), its map's land (landAt's up) there and a piece so fine (relief.wgsl reliefOf's, the

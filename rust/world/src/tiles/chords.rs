@@ -185,7 +185,7 @@ impl<'a> Cutter<'a> {
     }
     /// Its land before any valley is cut in it.
     pub fn bare(&self) -> Bare<'a> {
-        Bare { tile: &self.beds.tile, cells: self.cells, summers: &self.plan.summers, cones: self.cones }
+        Bare { tile: &self.beds.tile, cells: self.cells, summers: &self.plan.summers, cones: self.cones, lids: false }
     }
     fn valleys(&self) -> &Valleys {
         &self.plan.valleys

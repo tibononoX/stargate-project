@@ -157,6 +157,7 @@ fn no_river_runs_through_a_volcano() {
         let [_, high, wall, _] = l.deep;
         println!("world {seed}: {} cells by a river on {} volcanoes; land over it by over 700 m {high}, 1500 m {wall}", l.by, l.some);
         assert!(l.by > 1000 && high * 50 < l.by && wall * 1000 < l.by, "world {seed}: {high} and {wall} of {}, the worst {:?}", l.by, l.worst.first());
+        assert!(l.under * 100 < l.by, "world {seed}: {} of {} on walls, the worst {:?}", l.under, l.by, l.lowest.first());
     }
 }
 
