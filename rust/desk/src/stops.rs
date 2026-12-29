@@ -16,7 +16,7 @@ const MOST: usize = 200;
 const GIVES: f64 = 0.15;
 const LEAST: f64 = 0.6;
 
-/// The hard things near, by share, on the chart they were told on; how fast it last struck one, m/s.
+/// The hard things near, by share, on the chart they were told on; how fast it last struck one, m/s; all it struck harder than leaves a mark, by how much, since it was made here.
 #[derive(Default)]
 pub struct Stops {
     near: [Vec<Hard>; SHARES],
@@ -24,6 +24,7 @@ pub struct Stops {
     share: usize,
     chart: Option<Chart>,
     pub struck: f64,
+    pub blows: f64,
 }
 /// A thing as the hull meets it: a tree its trunk, up to its top; a rock itself; leaves and bushes nothing.
 fn hard(s: &Stands) -> Option<Hard> {
@@ -37,6 +38,11 @@ fn hard(s: &Stands) -> Option<Hard> {
     }
 }
 impl Stops {
+    /// It struck something so fast, m/s.
+    pub(crate) fn strikes(&mut self, hit: f64) {
+        self.struck = hit;
+        self.blows += (hit - world::moment::ship_aged::SOFT).max(0.0);
+    }
     /// A frame on: a share of them told anew round where it is (`at`, going `v`, `high` over the ground); none from so high up that nothing stands
     /// there. `gate`: how high its ring's middle and its DHD's foot are, on its own chart.
     pub fn told(&mut self, p: &world::worlds::Placed, chart: &Chart, forest: &crate::forest::Forest, (at, v, high): (V3, V3, f64), (gate, moored): (Option<(f64, Option<f64>)>, &crate::berths::Berths)) {
