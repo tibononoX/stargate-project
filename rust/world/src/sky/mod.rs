@@ -186,6 +186,8 @@ impl Sky {
         let home_seen = home_seen(&home_bodies, index, surface);
         let radius = facts.body.radius_km * 1000.0;
         let air = air_layers(env, facts.body.scale_height * 1000.0, radius);
+        // (What its suns are seen through is what its sky is drawn by, `air_now`: by the land's own haze, a noon's glare was a quarter weaker.)
+        let everywhere = air_layers_everywhere(env, facts.body.scale_height * 1000.0, radius);
         let (colors, hue) = (colors_of(env, facts.seed), star_color(env.star.temperature));
         let glow = Glow { at: air.glow, ..glow_of(env, &air) };
         let mut earthly = env.clone();
@@ -207,7 +209,7 @@ impl Sky {
             longitude: if gated { 0.0 } else { lat_lon_on_planet(facts.seed, place.up)[1] },
             night: night_light(&air, &glow),
             refract,
-            turns: Turns::of(&air, refract),
+            turns: Turns::of(&everywhere, refract),
             exposure: suns.lit.exposure,
             from_high: true,
             tinted: false,
@@ -229,7 +231,7 @@ impl Sky {
             dry: p.mapped.map.kit.no_water > 0.5,
             env: Environment { year: Some(year), ..env.clone() },
             body: facts.body.clone(),
-            air_everywhere: air_layers_everywhere(env, facts.body.scale_height * 1000.0, radius),
+            air_everywhere: everywhere,
             air,
             glow,
             colors,
@@ -268,7 +270,10 @@ impl Sky {
     }
     /// The look from high up, or today's: its air, and the balls of its planets in it (`Neighbour::seen_through`).
     pub fn look_from_high(&mut self, on: bool) {
-        self.from_high = on;
+        if self.from_high != on {
+            self.from_high = on;
+            self.turns = Turns::of(self.air_now(), self.refract);
+        }
         let hazy = self.hazy();
         self.neighbours.iter_mut().chain(&mut self.home_seen).for_each(|n| n.seen_through(hazy));
         if let Some(h) = &self.home_seen {

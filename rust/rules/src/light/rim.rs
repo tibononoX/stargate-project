@@ -89,7 +89,8 @@ fn way_bent(a: &AirLayers, n: &Numbers, slows: f64, high: f64, sine: f64) -> Opt
             break;
         }
         let step = ((h.max(0.0) + 0.4 * a.gas) * 0.15 / up.abs().max(0.15)).clamp(0.05 * a.gas, 2.0 * a.gas);
-        let d = densities(a, h.max(0.0));
+        // (As thick as it is halfway through the step: by where it begins, the lowest dust was counted a fifth too thick.)
+        let d = densities(a, (h + 0.5 * step * up).max(0.0));
         let takes = n.takes(d);
         (0..4).for_each(|k| depth[k] += takes[k] * step);
         let turn = -slows * d[0] / a.gas;

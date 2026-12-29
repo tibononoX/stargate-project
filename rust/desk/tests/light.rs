@@ -124,11 +124,19 @@ fn the_light_is_given_to_the_screen_at_the_end() {
     let is = lit(&open);
     let share = is.map(|v| 100.0 * v / is.iter().sum::<f64>());
     println!("the open gate at noon: {is:.3?} of the most a pixel gives, its colours {share:.1?} of a hundred");
-    scene.squeeze_as(0.0);
-    f.settled(&card, &pool, &mut scene).expect("settled");
-    let as_it_is = desk::bench::picture(&card, &mut scene).expect("the open gate, not squeezed");
-    println!("not squeezed: {:.3?}; {:?} apart", lit(&as_it_is), apart(&open, &as_it_is));
-    scene.squeeze_as(1.0);
+    // (With the range of light squeezed and not, no time gone by between the two, as its water moves: by day on foot the view is the same.)
+    let mut told = |squeeze: f64| {
+        scene.squeeze_as(squeeze);
+        let mut encoder = card.device.create_command_encoder(&Default::default());
+        f.beat(&card, &pool, &mut scene, &mut encoder, 0.0).expect("a beat");
+        card.queue.submit([encoder.finish()]);
+        f.sent(&mut scene);
+        desk::bench::picture(&card, &mut scene).expect("the open gate, squeezed or not")
+    };
+    let (as_it_is, squeezed) = (told(0.0), told(1.0));
+    let (less, at_most) = apart(&squeezed, &as_it_is);
+    println!("the open gate at noon, squeezed or not: {less:.3} of 255 apart, {at_most} at the most");
+    assert!(less < 0.3, "by day on foot the squeeze changes the view by {less} of 255");
     assert!(is[1] > GLOWS, "the open gate by day gives off its light");
     assert!(share.iter().zip(ITS_COLOURS).all(|(a, b)| (a - b).abs() < 3.0), "the event horizon's colour is not touched");
     behind_the_gate(&card, &pool, &mut f, &mut scene);
