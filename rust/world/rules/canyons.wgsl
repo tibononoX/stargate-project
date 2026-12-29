@@ -1,4 +1,4 @@
-//! uses: hash, made/blocks, made/inputs, made/pieces, overBeds, sheet, steps, sums, world
+//! uses: hash, made/blocks, made/inputs, made/pieces, made/rivers, overBeds, sheet, steps, sums, world
 
 // A canyon's walls (rust-plan/20-the-ground, part 41, C3). A river that runs dry land deep cuts down through beds of rock laid one on another: a hard one stands as a wall, what
 // falls from it lies on the softer one under it in a slope, and the next wall begins at that slope's foot. The map tells which river does and how deep (tile.wgsl), but its cells are
@@ -14,8 +14,11 @@ const CANYON_FACE_: f32 = 0.045;
 
 // How much of a canyon a place lies in, 0 to 1, as the map's squares read last have it.
 var<private> canyon_: f32 = 0.0;
+// How fast its map climbs there, rise over run, by the four of its cells it is read between.
+var<private> canyonClimbs_: f32 = 0.0;
 fn canyonThere_() {
   canyon_ = 0.0;
+  canyonClimbs_ = 0.0;
   if (read_ < 0) {
     return;
   }
@@ -23,11 +26,33 @@ fn canyonThere_() {
   let a: vec4f = vec4f(fetch_u_tiles(vec3i(readAt_, z), 0).w, fetch_u_tiles(vec3i(readAt_ + vec2i(1, 0), z), 0).w, fetch_u_tiles(vec3i(readAt_ + vec2i(0, 1), z), 0).w, fetch_u_tiles(vec3i(readAt_ + vec2i(1, 1), z), 0).w);
   let b: vec2f = mix(a.xz, a.yw, readIn_.x);
   canyon_ = smoothstep(0.1, 0.5, mix(b.x, b.y, readIn_.y));
+  if (canyon_ > 0.0) {
+    let h: vec4f = vec4f(fetch_u_tiles(vec3i(readAt_, read_), 0).x, fetch_u_tiles(vec3i(readAt_ + vec2i(1, 0), read_), 0).x, fetch_u_tiles(vec3i(readAt_ + vec2i(0, 1), read_), 0).x, fetch_u_tiles(vec3i(readAt_ + vec2i(1, 1), read_), 0).x);
+    canyonClimbs_ = length(vec2f(mix(h.y - h.x, h.w - h.z, readIn_.y), mix(h.z - h.x, h.w - h.y, readIn_.x))) / readCell_;
+  }
 }
 
 // How much of a canyon's side it is: none of the level land round it, however near its river.
 fn canyonSide_() -> f32 {
   return canyon_ * smoothstep(0.04, 0.10, length(uphill_));
+}
+
+// How fast its ground climbs there without its relief: its map's own, and how its river's banks bring that down to its line (made/rivers.wgsl `banksAt`, which `high` and `from_` are as of).
+fn canyonClimb_(w: Water_, high: f32, from_: f32) -> f32 {
+  var climbs: f32 = canyonClimbs_;
+  for (var i: i32 = 0; i < 4 + fr.u_zero; i++) {
+    let held: f32 = heldBy_(i);
+    if (held <= 0.0) {
+      continue;
+    }
+    let r: vec4f = w.r[i];
+    let off: f32 = abs(r.x) - bedOf(r.y, w.threads[i]) - bankOf(r.y) / 0.35;
+    let down: f32 = max(high + from_ - r.z, 0.0);
+    let wide: f32 = max(max(450.0, 2.0 * r.y), min(min(1900.0, reaches_()), 1.3 * down));
+    let t: f32 = clamp(off / wide, 0.0, 1.0);
+    climbs = max(climbs, mix(canyonClimbs_, canyonClimbs_ * t * t * (3.0 - 2.0 * t) + 6.0 * t * (1.0 - t) * down / wide, held));
+  }
+  return climbs;
 }
 
 // Where the k-th pair of beds begins, in their thickness.
@@ -44,7 +69,8 @@ fn canyonSlab_(p: vec2f) -> f32 {
   let g: vec2f = p * (64.0 / SHEET_) - 0.5;
   let o: vec2f = floor(g);
   let c: vec2i = sheetCell_.xy * 64 + vec2i(o);
-  var least: f32 = 9.0;
+  // (Each into the next over two of the land's points: an edge between them, up to 8 m deep, was a blade of rock one point wide.)
+  var all: f32 = 0.0;
   var out_: f32 = 0.0;
   for (var k: i32 = 0; k < 4; k++) {
     let by: vec2i = vec2i(k & 1, k >> 1u);
@@ -52,19 +78,19 @@ fn canyonSlab_(p: vec2f) -> f32 {
     let q: vec2f = g - o - vec2f(by) - 0.7 * (one.xy - 0.5);
     let t: f32 = 1.2 * (one.z - 0.5);
     let far: f32 = max(abs(q.x + t * q.y), abs(q.y - t * q.x)) + 0.2 * one.x;
-    if (far < least) {
-      least = far;
-      out_ = one.w - 0.5 + 0.35 * dot(q, one.zy - 0.5);
-    }
+    let own: f32 = exp2_(-7.0 * far);
+    all += own;
+    out_ += own * (one.w - 0.5 + 0.35 * dot(q, one.zy - 0.5));
   }
-  return out_;
+  return out_ / all;
 }
 
-// What its walls add to a place's height, m: `high` over its sea (m), `over` its river's line (m), on a piece with points so far apart (px, m); q: the place on the planet, d: the way up.
-fn canyonWalls_(q: vec3f, d: vec3f, high: f32, over: f32, px: f32) -> f32 {
-  // (As steep as its ground is with all its relief on it: by its map's slope alone a wall came out two or three times thinner than it was asked, and stood in folds a point wide.)
-  // (Its map's slope and its relief's together: by the steeper of the two alone it stood on ground half as steep again as told, up to three times, and a wall of basalt was a saw from the air.)
-  let steep: f32 = 1.15 * length(uphill_ + slopeWay_);
+// What its walls add to a place's height, m: `high` over its sea without its relief (m) and how fast that climbs, `over` its river's line (m), on a piece with points so far apart (px, m);
+// q: the place on the planet, d: the way up.
+// (Its line and its width by its ground without its relief, which climbs evenly and as fast as is told: by the ground with every bump on it a wall came out two to three times thinner than
+// it was asked and turned within a point, a saw from the air and in folds from its foot, 2026-12-29. Its relief lies over it as it is.)
+fn canyonWalls_(q: vec3f, d: vec3f, high: f32, climbs: f32, over: f32, px: f32) -> f32 {
+  let steep: f32 = 1.2 * climbs;
   let much: f32 = canyonSide_() * smoothstep(4.0, 34.0, over) * (1.0 - lost(px, 90.0));
   canyonTold_ = vec2f(0.0);
   if (much <= 0.0) {

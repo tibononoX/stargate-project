@@ -47,8 +47,9 @@ fn badlands_(q: vec3f, d: vec3f, p: vec2f, inside: f32, px: f32) -> vec3f {
   let worn: f32 = smoothstep(0.35, 1.0, inside);
   // (Its crests rounded and its ribs gone before the land's points are too far apart to follow them: lattice.wgsl `WALL_POINTS_`. Sharp, and with ribs three points wide, every ridge
   // was a saw, near by and from the air: the owner, 2026-12-29.)
+  // (Rounded no more than so: by a half of points 70 m apart, as its big forms are read, each crest lay a hundred metres down.)
   let apart: f32 = apartBy_(px);
-  let round_: f32 = 0.5 * apart;
+  let round_: f32 = min(0.5 * apart, 5.0);
   let ribbed: vec2f = vec2f(lost(apart, 14.0), lost(apart, 6.0));
   var sum: f32 = 0.0;
   for (var i: i32 = 0; i < 25 + lattices.zero; i++) {
@@ -62,8 +63,10 @@ fn badlands_(q: vec3f, d: vec3f, p: vec2f, inside: f32, px: f32) -> vec3f {
       let way: vec2f = hagAt_[to_].xy - a;
       let t: f32 = clamp(dot(f - a, way) / dot(way, way), 0.0, 1.0);
       let off: f32 = length(f - a - t * way) * wide;
-      // (Past the reach of the widest floor and the highest side.)
-      if (off > 84.0) {
+      // (Past the reach of the widest floor and the highest side. Let go of by degrees: left out at a line, each way ended there in a step of its big forms, metres high where they are
+      // rounded most, which the ground's paint took for bare rock: jagged brown trails and beads over sand and snow, the owner, 2026-12-29.)
+      let kept: f32 = 1.0 - smoothstep(50.0, 76.0, off);
+      if (kept <= 0.0) {
         continue;
       }
       let runs: f32 = hagRuns_(me, to_, hagSteep_[me]);
@@ -77,7 +80,7 @@ fn badlands_(q: vec3f, d: vec3f, p: vec2f, inside: f32, px: f32) -> vec3f {
       let great: f32 = abs(fract(along / 19.0) - 0.5) * 2.0;
       let small: f32 = abs(fract(along / 12.0 + 0.3) - 0.5) * 2.0;
       let ribs: f32 = 0.7 + 0.3 * mix(smoothstep(0.0, 1.0, great), 0.5, ribbed.x) + min(1.0, 4.0 / max(side_, 0.1)) * 0.12 * (mix(small, 0.5, ribbed.y) - 0.5);
-      sum += exp2_(-(-deep * (0.55 + 0.45 * met) + 0.86 * side_ * ribs + 0.02 * off + 45.0 * (1.0 - runs)) / round_);
+      sum += kept * min(1.0, 5.0 * runs) * exp2_(-(-deep * (0.55 + 0.45 * met) + 0.86 * side_ * ribs + 0.02 * off + 45.0 * (1.0 - runs)) / round_);
     }
   }
   // (The lowest of them all, rounded where two are as low: a crest. None that reaches it: far over the plain.)
