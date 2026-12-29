@@ -36,7 +36,7 @@ fn measured(w: &mut Walker<'_>, seed: u32, f: &Found) -> Option<Valley> {
             for k in 1..=(OUT.0 / OUT.1) as i32 {
                 let off = f64::from(k) * OUT.1;
                 let up = w.top(to(along, side * off)) - level;
-                (0..2).filter(|n| up >= HIGH[*n]).for_each(|n| drop(met[n].get_or_insert(off)));
+                (0..2).filter(|n| up >= HIGH[*n]).for_each(|n| met[n] = met[n].or(Some(off)));
                 if met[1].is_some() {
                     break;
                 }
