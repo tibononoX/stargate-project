@@ -66,11 +66,11 @@ the features present in the rust-conversion branch (the one I play)"; [the overv
 - **Get up and walk about in flight**: walk in, sit, get up; its floor holds as it flies
 - **Fly to a star or another planet quickly and smoothly**, over lines that rush by beneath the ship; every star, planet and moon is in the list of places, nested, with a screen of details
 - **Any lever, pedal or stick can be bound as a button**
-- **Speed, height and places on the glass**: heading and a ladder of angles too, shown on the windshield; the greatest canyons, peaks and volcanoes named; near a star, how high one is over it
+- **Speed, height and places on the glass**: heading and a ladder of angles too, shown on the windshield, a thick pane whose edge one sees; the greatest canyons, peaks and volcanoes named; near a star, how high one is over it
 - **Screens to choose where to go**: the jumper itself, the body that holds it (its star too), and marks of your own that are kept; under a gear, the jumper's options: ground avoidance, brightness, names over worlds, the bodies' orbits; and each ship's own screen: its power, headlight, groups of lights and doors, on a map of its real inside, with the air of each room: a door that would let it out warns first
 - **It lands itself at the place you pick**: it brings itself in; any touch gives it back
 - **Seen from outside, pods that open**: the camera trails it and leans with it; drive pods and weapon bays open and close as on the show
-- **A Goa'uld cargo ship by the gate**: the Tel'tak stands on its left; its hatch and its hold's door open, and one walks through it to its cockpit, sits down and flies it: slower and heavier than the jumper, its wings out as it flies, its landing gear in or out by a key of its own (J), with a display of its own that stands over its console; every ship is one of its own, found again where you left it
+- **A Goa'uld cargo ship by the gate**: the Tel'tak stands on its left; its hatch and its hold's door open, and one walks through it to its cockpit, sits down and flies it: slower and heavier than the jumper, its wings out as it flies, its landing gear in or out by a key of its own (J), with a display of its own that stands over its console; every ship is one of its own, found again where you left it. Soft shade lies in its corners, inside and out
 - To come: the last polish of the glass (The jumper's HUD); landing spots shown on the land (Flying better)
 
 ## 7. The sound

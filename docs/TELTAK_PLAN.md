@@ -87,7 +87,7 @@ floor are level so, and its pilot looks straight ahead; to have its nose level i
 
 ### For later
 
-What the show has of it and ours has not, none of it asked for yet but the first (the owner, 2026-12-28, of the green ball: "surrounded by red lights spinning when the ship is in self destruct"): those red lights; a second door at the end of the hatch's passage, as an airlock's; the rings' plate raised and lit from under as the rings come; the hold's lit niches; two lamps in the recess over the hatch, a small dark recess under the nose; the double lines and the clasps of the arches' plates; the hood's own sound as it opens.
+What the show has of it and ours has not, none of it asked for yet but the first (the owner, 2026-12-28, of the green ball: "surrounded by red lights spinning when the ship is in self destruct"): those red lights; a second door at the end of the hatch's passage, as an airlock's; the rings' plate raised and lit from under as the rings come; the hold's lit niches; two lamps in the recess over the hatch, a small dark recess under the nose; the double lines and the clasps of the arches' plates; the hood's own sound as it opens; the fine saw teeth of the sun's shade along the groove of its windshield's middle beam (seen on 2026-12-29).
 
 ## Its HUD
 
