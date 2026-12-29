@@ -319,6 +319,8 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   let lain_: f32 = snowNow_ * smoothstep(0.70, 0.82, n.y);
   snowNow_ = mix(snowNow_, 1.0, lines_.x * smoothstep(0.0, 0.1, lain_));
   lines_.x *= 1.0 - lain_;
+  // (None holds on a wall's face, only on its ledges and on what fell from it: it was one white sheet with its joints drawn on it, 2026-12-29.)
+  snowNow_ *= mix(1.0, smoothstep(0.42, 0.74, n.y), wallHere_);
 }
 
 // (The ground at one's feet: the far land's own covers under its detail, its snow lying now among them, docs/land-up-close-plan/10 R1.)
