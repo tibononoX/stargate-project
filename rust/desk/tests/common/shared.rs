@@ -12,6 +12,7 @@ use desk::flown::Flown;
 use desk::start::From;
 use desk::told::By;
 use draw::scene::Scene;
+use draw::smooth::Edges;
 use world::worlds::Which;
 
 /// The world as a test has it.
@@ -48,6 +49,8 @@ pub fn on_3000(from: From, size: [u32; 2], test: impl FnOnce(&Card, &Pool, &mut 
             match world {
                 Some(w) => {
                     w.scene.resize(&w.card.device, &w.card.queue, size).expect("a picture so large");
+                    // (Its edges smoothed as a run begins, whatever the test before drew them by.)
+                    w.scene.smoothing().edges = Edges::default();
                     w.flown.begun_as(&from, &w.card, &mut w.scene);
                 }
                 None => *world = opened(&from, size),
