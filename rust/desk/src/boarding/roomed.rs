@@ -26,6 +26,8 @@ const MET: usize = 4096;
 /// How long its lamps take to come up with its power, and to go out, s (S04E14, 12:47 to 12:49).
 const COMES: f64 = 1.6;
 const GOES: f64 = 0.8;
+/// How high over the ground its shade under it is felt from below, m: from there on the ground is as light as any.
+const REACH: f64 = 6.0;
 
 #[derive(Clone)]
 pub struct Roomed {
@@ -41,6 +43,8 @@ pub struct Roomed {
     /// Its power, by the rule every ship's goes by, and how far its lamps have come up with it: without it none of them is lit (the owner, 2026-12-28).
     power: Power,
     lit: f64,
+    /// How near the ground it is (`Look::low`).
+    low: f64,
 }
 /// It made from its model, by a thread of the jobs as the run begins.
 pub fn made(craft: Craft, rooms: &'static Rooms) -> Box<dyn Inside> {
@@ -50,7 +54,7 @@ impl Roomed {
     fn with(craft: Craft, rooms: &'static Rooms, solid: Arc<HullSolid>) -> Roomed {
         let (doors, mut floors) = (Doors::default(), Vec::new());
         floors_in(&mut floors, craft, &solid, &doors);
-        Roomed { craft, rooms, solid, doors, floors, at: 0.0, kept: (Twice::default(), ""), power: Power::default(), lit: 0.0 }
+        Roomed { craft, rooms, solid, doors, floors, at: 0.0, kept: (Twice::default(), ""), power: Power::default(), lit: 0.0, low: 1.0 }
     }
     fn keeps(&mut self, why: &'static str) {
         self.kept = (Twice::default().asked(true, true).0, why);
@@ -69,7 +73,10 @@ impl Inside for Roomed {
     fn beat(&mut self, b: &Body, who: &Who, ground: &mut dyn FnMut(f64, f64) -> f64, dt: f64) {
         let met = in_hatch(&self.doors, &Stands::of(b), who.feet);
         let ground = RefCell::new(ground);
-        let must = gear_must(b, || b.height_over(&|x, z| ground.borrow_mut()(x, z)), self.rooms.gear.0[0]);
+        // (Stood on it, it is not asked; in flight mode, its landing gear in, it matters to nothing.)
+        let mut over = if b.touching { 0.0 } else { REACH };
+        let must = gear_must(b, || { over = b.height_over(&|x, z| ground.borrow_mut()(x, z)); over }, self.rooms.gear.0[0]);
+        self.low = 1.0 - (over / REACH).clamp(0.0, 1.0);
         self.doors.beat(self.rooms, dt, (met, !b.touching), must);
         self.kept.0 = self.kept.0.beat(true, dt);
         self.power = self.power.beat((who.flies, b.on), who.set.power, dt);
@@ -158,7 +165,7 @@ impl Inside for Roomed {
     }
     fn look(&self, b: &Body) -> Look {
         let ([hatch, door], hood) = (self.doors.open(), self.doors.goes(ShipPart::Hood)[0]);
-        Look { drive: b.drive, turn: hatch, pods: b.pods.at, door: hatch, weapons: door, gear: self.doors.way_in()[0], hood, ..PARKED_LOOK }
+        Look { drive: b.drive, turn: hatch, pods: b.pods.at, door: hatch, weapons: door, gear: self.doors.way_in()[0], hood, low: self.low, ..PARKED_LOOK }
     }
     fn lamps(&self) -> [Lit; 2] {
         // (Up with its power, gently; asked for lit as soon as that is on.)

@@ -21,6 +21,8 @@ pub struct Look {
     pub weapons: f64,
     pub gear: f64,
     pub hood: f64,
+    /// How near the ground it is, 1 stood on it, 0 out of its reach (`draw/shaders/teltak_nooks.wgsl`: how dark that is under it).
+    pub low: f64,
 }
 /// The eye, on the chart: where, its right and its up.
 #[derive(Clone, Copy, Debug, PartialEq)]
