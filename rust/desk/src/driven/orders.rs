@@ -5,6 +5,7 @@ use winit::keyboard::KeyCode;
 use world::worlds::Which;
 
 use super::goals::Goal;
+use super::look::{Eye, Look};
 
 pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its number after it if there are several, or its row's before it (\"Seed ›\"); # a remark
  One gone wrong: told, with a picture (wrong.png, wrong-2.png); what hung on it is left, and the list goes on at its next world, spot, go, be or respawn (or, in the
@@ -40,6 +41,14 @@ pub const HELP: &str = "a line each, done in turn; a name in \"quotes\", its num
                     pictures say what is not in (wait settled or stop: it goes wrong); wait \"Saved\" [10]: till it is on the screen; wait no \"Saved\" [10]
   here [all]        where one is, what stands round one, what F would do; all: the frames' figures, the clock and the like too
   screen [all | \"words\"]  the same, then the screen as text, its controls and its words (all: the compass's too); or its lines with those words alone
+  look a.png \"20 76.806N 23.375E\" 30 m north down 16 at 13 [view]   one line, one picture: the eye put on that world (none: this one) at that latitude and longitude, so high
+                    (1.7 m if not said), looking that way (level, north), at that hour; all of it waited for; taken. Each word may be left out, in any order: with no place,
+                    from where one is; a spot of the panel's is a place too
+  look a.png \"the jumper\" from 20 m left   the same by a thing (\"the gate\", \"the DHD\", a ship): on the ground beside it, looking at it; behind, right, front; none said: from
+                    its left front, or round it till nothing stands between
+  look a.png ... weather   its weather as it is (else clear, and the clock held: twice the same look is twice the same picture)
+  look a.png ... hours 6 13 19 22, or from 5 20 100 m, or round 4   a picture each (in a folder of its name), all on that one sheet with their names
+  film a.png 8 every 0.5 [the same words]   so many pictures of one place, so many seconds apart, on one sheet: for what moves
   shot a.png [view] the window's picture, or the view's alone, written in the folder the orders come from
   sheet a.png       the pictures taken since the last sheet, small, side by side, each with its name
   frames [5]        how many frames a second, and the longest, over so many seconds; in a timing alone
@@ -138,6 +147,13 @@ pub enum Order {
     Here(bool),
     /// Written where, the view alone or the whole window.
     Shot(PathBuf, bool),
+    /// An eye put somewhere, waited for and taken; its several ones on a sheet.
+    Look(Box<Look>),
+    /// What a look is made of (`hand.rs`), no line of its own: its eye put there; its height over the ground put right, once that is all read; over; its pictures laid in one.
+    Eye(Box<Eye>),
+    Level,
+    Looked,
+    SheetOf(PathBuf, usize),
     /// The pictures since the last, in one.
     Sheet(PathBuf),
     /// Counted over so many seconds.
@@ -185,6 +201,7 @@ impl Order {
         match self {
             Order::World(_) | Order::Spot(_) | Order::Respawn => true,
             Order::Go(..) | Order::Be(_) | Order::Near(..) => !lost,
+            Order::Look(l) => !lost || l.eyes[0].1.which().is_some(),
             Order::Sound(words) | Order::Sounds(words, _) | Order::Wormhole(words) => !words.is_empty(),
             Order::Ground(_) | Order::Grounds(..) | Order::Wormholes(..) | Order::State(_) => true,
             _ => false,
@@ -192,7 +209,7 @@ impl Order {
     }
     /// Whether one is on another world after it.
     pub fn moves_world(&self) -> bool {
-        matches!(self, Order::World(_) | Order::Spot(_) | Order::Respawn | Order::Goal(Goal::Through))
+        matches!(self, Order::Look(l) if l.eyes[0].1.which().is_some()) || matches!(self, Order::World(_) | Order::Spot(_) | Order::Respawn | Order::Goal(Goal::Through))
     }
 }
 
@@ -201,7 +218,7 @@ const RESTS: f64 = 60.0;
 /// Minutes kept open with no order, at the most.
 const STAYS: f64 = 30.0;
 /// How long what is waited for may take where nothing is said, s.
-const SETTLES: f64 = 120.0;
+pub(super) const SETTLES: f64 = 120.0;
 const COMES: f64 = 10.0;
 
 /// A line's words, what is in quotes one (told apart: `true`).
@@ -225,14 +242,17 @@ fn cut(line: &str) -> Result<Vec<(String, bool)>, String> {
 }
 
 /// The words after the first, taken one by one.
-struct Words {
+pub(super) struct Words {
     all: std::iter::Peekable<std::vec::IntoIter<(String, bool)>>,
 }
 impl Words {
+    pub fn next(&mut self) -> Option<(String, bool)> {
+        self.all.next()
+    }
     fn rest(&mut self) -> Vec<String> {
         self.all.by_ref().map(|w| w.0).collect()
     }
-    fn number(&mut self) -> Option<f64> {
+    pub fn number(&mut self) -> Option<f64> {
         let v = self.all.peek().filter(|w| !w.1).and_then(|w| w.0.parse::<f64>().ok()).filter(|v| v.is_finite())?;
         self.all.next();
         Some(v)
@@ -248,10 +268,10 @@ impl Words {
             None => self.number().map(To::Figure),
         }
     }
-    fn needed(&mut self, what: &str) -> Result<f64, String> {
+    pub fn needed(&mut self, what: &str) -> Result<f64, String> {
         self.number().ok_or(format!("{what}?"))
     }
-    fn word(&mut self, is: &str) -> bool {
+    pub fn word(&mut self, is: &str) -> bool {
         self.all.next_if(|w| !w.1 && w.0 == is).is_some()
     }
     fn on(&mut self) -> Result<bool, String> {
@@ -266,7 +286,7 @@ impl Words {
             Button::Left
         }
     }
-    fn text(&mut self, what: &str) -> Result<String, String> {
+    pub fn text(&mut self, what: &str) -> Result<String, String> {
         self.all.next().map(|w| w.0).ok_or(format!("{what}?"))
     }
     fn quoted(&mut self) -> Option<String> {
@@ -297,7 +317,7 @@ impl Words {
         named.split('+').map(|k| key(k).ok_or(format!("no key named \"{k}\""))).collect()
     }
 }
-fn pair(text: &str) -> Option<[f64; 2]> {
+pub(super) fn pair(text: &str) -> Option<[f64; 2]> {
     let (a, b) = text.split_once(',')?;
     Some([a.parse().ok()?, b.parse().ok()?])
 }
@@ -397,6 +417,7 @@ pub fn read(line: &str) -> Result<Option<Order>, String> {
         "screen" => Order::Screen(w.word("all"), w.quoted()),
         "here" => Order::Here(w.word("all")),
         "sheet" => Order::Sheet(w.text("into which file")?.into()),
+        "look" | "film" => Order::Look(Box::new(super::look::read(&mut w, first == "film")?)),
         "shot" => Order::Shot(w.text("into which file")?.into(), w.word("view")),
         "world" => {
             let named = w.text("which world")?;
