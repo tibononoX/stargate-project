@@ -87,7 +87,7 @@ impl Over {
                 // (The worlds' clock held first: a sun goes round its world's sky by hundreds of thousands of km a second.)
                 f.paced(crate::clocked::Pace::Times(0.0));
                 if first {
-                    f.when.time += later * 1000.0 * sim::clock::REAL;
+                    f.seconds_on(*later);
                 }
                 if self.frames < 2 {
                     return Some(Poll::Pending);

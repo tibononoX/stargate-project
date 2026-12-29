@@ -46,6 +46,9 @@ Found on 2026-12-29. The tests now go by a game's beat, and `near 3 1` puts one 
 5. **A black hole's disc turns**, once in twenty seconds, its finer streaks faster; the gas it draws off a sun flows. Both stood still.
 A greater star is a little slower than a small one. The great flashes are as they were.
 
+**A flare from close** (the owner, 2026-12-29, on a picture of one: "What's that white shape bug?"): it was a flat blue-white disc laid on the star, a hard white dot for a red dwarf's small one. Now two torn ribbons, white hot, that churn, a lace
+of fire between them and the ground lit up round them, all of the star's own tone (`sunBurns_`, `draw/shaders/life.wgsl`); a small one is a spark with a soft glow. From its world its light is as it was.
+
 ## Step 4: the sun as it breaks a world's edge, seen from orbit (after step 3, with "World - New light")
 
 The owner to that session, 2026-12-29: "The sunrise/set from space needs to be much more improved", then "See with World - Suns about this actually"; no lens flare or camera glare. Their film is kept:
@@ -60,3 +63,8 @@ before the straight edge clears: the disc's lift has to agree with it. Step 4 wa
 
 **Shared out anew** (2026-12-29, the owner to that session: "Also focus on the sun itself precisely"): "World - New light" does 1 and 2 too, the disc looked for along the bent way (`Sky::bends`, `raised`, `lifted`, `Hour::hides`, the sky's pass), since
 its `rim.rs` follows such ways already. Left to this session: 3, the glare's colour and strength there, and a look over what it does to `Hour::hides`.
+
+## What it costs
+
+Timed alone, twice, on 2026-12-29 (2560 × 1440, the sky's pass on the card; `timed/others.txt`): the yellow sun 7.7 ms from 1.5 radii and 9.4 from 1.01 (7.9 and 9.6 on 2026-12-27, before the new pace), the red dwarf 7.3 (9.1);
+the pulsar 4.0 from 3 radii and 3.0 from 300, the magnetar 3.1 and 2.6, the Wolf-Rayet 4.6 and 7.3 from 1.2, the hot blue star 5.3, the white dwarf 7.0. None costs more than the suns did.

@@ -145,6 +145,41 @@ fn sunAlive_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, mottled: f32) -> 
   return vec2f(more, left);
 }
 
+// A flare from close, over its ground's light `c` there: as on the real one two torn ribbons, white hot, that part along the line its arches stand over, a lace of fire between them, and
+// the ground lit up round it; all of the star's own fire, no patch laid over it (the owner, 2026-12-29).
+fn sunBurns_(k: i32, n: vec3f, c: vec3f, fine: f32) -> vec3f {
+  let patch_ = suns_.sun[k].flare;
+  let w = patch_.w;
+  let p = (n - patch_.xyz) / w;
+  let far2 = dot(p, p);
+  // (Few pixels wide it is one spark, with a soft glow, no disc.)
+  let e = fine / w;
+  let told = 1.0 - smoothstep(0.1, 0.25, e);
+  let s2 = far2 / max(1.0, 9.0 * e * e);
+  if (far2 > 6.0 && s2 > 6.0) { return c; } // passed by
+  let spark = c + (1.0 - told) * suns_.sun[k].disc.xyz * vec3f(1.0, 0.86, 0.72) * (4.0 * exp(-7.0 * s2) + 0.6 * exp(-1.6 * s2)) * (1.0 - smoothstep(4.0, 6.0, s2));
+  if (told <= 0.0) { return spark; }
+  let along = suns_.sun[k].flares[1].xyz;
+  let side = cross(patch_.xyz, along);
+  let runs = suns_.sun[k].pace.x;
+  // (Torn by its ground's own stirring, each size in its own time; those finer than a pixel are not told apart.)
+  let q = sunOwn_(k, n) / w;
+  let a = sunStirs_(q * 1.7 + vec3f(0.11, -0.09, 0.1) * runs);
+  let b = sunStirs_(q * 4.9 - vec3f(0.17, 0.2, -0.15) * runs + 7.1) * (1.0 - smoothstep(0.04, 0.12, e));
+  let d = sunStirs_(q * 14.0 + vec3f(0.3, -0.26, 0.28) * runs - 3.7) * (1.0 - smoothstep(0.015, 0.04, e));
+  let u = dot(p, along);
+  let v = dot(p, side) + 0.75 * a + 0.32 * b + 0.12 * d;
+  let ends = 1.0 - smoothstep(0.55, 1.5, abs(u + 0.5 * b));
+  let knots = max(0.0, 0.55 + 1.5 * b + 1.3 * d);
+  let off = (abs(v) - 0.34) / 0.1;
+  let ribbon = exp(-off * off) * ends * (0.35 + 1.3 * knots);
+  let lace = (1.0 - smoothstep(0.2, 0.75, abs(v))) * ends * knots * knots;
+  let lit = exp(-1.7 * far2) * (1.0 - smoothstep(4.0, 6.0, far2));
+  let heat = 1.5 * ribbon + 0.5 * lace + 0.3 * lit;
+  let tone = mix(vec3f(1.0, 0.66, 0.42), vec3f(1.0, 0.97, 0.95), smoothstep(0.25, 1.4, heat));
+  return spark + told * (1.6 * c * lit + suns_.sun[k].disc.xyz * tone * (3.2 * ribbon + 1.1 * lace + 0.25 * lit) + min(0.05 * suns_.sun[k].burns.xyz, vec3f(2.0)) * ribbon * ribbon);
+}
+
 // Their gas, `heat` 0 to 1: of the tone its hot ground has, white where it is hottest.
 fn sunFanned_(heat: f32) -> vec3f { let h = min(heat, 1.0); return vec3f(1.0, 0.62 + 0.38 * h, 0.4 + 0.6 * h); }
 // Its thin outer gas, that shines on past its edge, over the place `stands` there, `q` radii from its middle: measured on the real one, a dozen times as bright here as there. A thin
