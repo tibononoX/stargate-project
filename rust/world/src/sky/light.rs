@@ -59,9 +59,9 @@ fn plus(a: V3, b: V3, k: f64) -> V3 {
 
 /// Clouds over a low sun: how much of its light so high up their undersides send down where they cover the whole sky, till which height of it (its sine), and how much deeper
 /// its colour is on them than it comes to them. The last two as `pass/clouds.wgsl` draws them.
-const UNDER: f64 = 0.3;
+const UNDER: f64 = 0.17;
 const LOW_SUN: f64 = 0.3;
-const DEEPER: f64 = 0.8;
+const DEEPER: V3 = [0.0, 0.3, 1.4];
 
 impl Sky {
     /// What the clouds overhead, lit from beneath, give the land: its evening's and its morning's colour.
@@ -73,7 +73,7 @@ impl Sky {
         }
         let comes = times(h.star, sun_on_land(self.air_now(), super::SHEET / self.radius, sine, self.dry));
         let most = comes.iter().fold(1e-12, |a: f64, b| a.max(*b));
-        comes.map(|c| much * c * pow(c / most, DEEPER))
+        each(|i| much * comes[i] * pow(comes[i] / most, DEEPER[i]))
     }
     /// Where the sky has a body that gives light: right, up, ahead.
     pub(super) fn seen_at(&self, h: &Hour, k: usize) -> V3 {

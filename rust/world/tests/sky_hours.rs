@@ -160,7 +160,7 @@ fn clouds_lit_by_a_low_sun_light_the_land() {
         let ((whole, sine), (half, _), (none, _)) = (under(Some([0.0, 1.0])), under(Some([0.0, 0.5])), under(None));
         assert_eq!(none, [0.0; 3]);
         if (0.0..0.1).contains(&sine) {
-            assert!(whole[0] > 0.02 && whole[0] > 2.0 * whole[2], "{sine}: {whole:?}");
+            assert!(whole[0] > 0.01 && whole[0] > 2.0 * whole[2], "{sine}: {whole:?}");
             assert!((half[0] / whole[0] - 0.5).abs() < 1e-9);
             low += 1;
         } else if !(-0.1..0.3).contains(&sine) {
