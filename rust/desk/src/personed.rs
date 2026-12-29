@@ -93,6 +93,8 @@ pub struct Personed {
     left: [Option<Tread>; 2],
     /// From where he is reckoned to the chart (`sim::aboard::within`: he is aboard); none: he is on it. His joints there, in the room they had.
     pub(crate) held: Option<Held>,
+    /// Whether he is seen through his own eyes: no hand of his goes before them.
+    pub(crate) own_eyes: bool,
     skin: Vec<f32>,
 }
 impl Personed {
@@ -107,7 +109,7 @@ impl Personed {
         let made = made_of(who);
         let model = forms::person::made::dressed(&made.looks, &read_model(made.uniform)?)?;
         let motion = forms::person::pack::unpacked(made.motion).and_then(|m| motion_of(&m));
-        Ok(Personed { who, model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()), held: None, skin: Vec::new(), stood: [None; 2], left: [None; 2] })
+        Ok(Personed { who, model, motion, walker: None, was: None, told: Box::new(base::bytemuck::Zeroable::zeroed()), held: None, own_eyes: false, skin: Vec::new(), stood: [None; 2], left: [None; 2] })
     }
     /// Which of its triangles' corners its own eyes see: all but its head's.
     fn own_sees(&self) -> Vec<core::ops::Range<u32>> {
@@ -141,6 +143,15 @@ impl Personed {
         seen.dedup();
         (at, seen)
     }
+    /// What his hands are at now, if they are; how far into it he is, 0 to 1.
+    #[cfg(test)]
+    pub(crate) fn does(&self) -> Option<&'static sim::person::over::gestures::Gesture> {
+        self.walker.as_ref()?.gesture.filter(|g| g.1 > 0.0).map(|g| &sim::person::over::gestures::GESTURES[g.0])
+    }
+    #[cfg(test)]
+    pub(crate) fn hands_in(&self) -> f64 {
+        self.walker.as_ref().and_then(|w| w.gesture).map_or(0.0, |(k, t)| sim::person::over::gestures::into_gesture(&sim::person::over::gestures::GESTURES[k], t.max(0.0)))
+    }
     /// How high its eyes are over its feet as it stands, m.
     pub fn eyes(&self) -> f64 {
         let made = made_of(self.who);
@@ -170,7 +181,7 @@ impl Personed {
     }
     /// His body `dt` s on, after the mover the rules moved.
     pub fn walk(&mut self, m: &Mover, ground: &Ground, dt: f64) {
-        let (who, manner) = (Who { model: &self.model, motion: self.motion.as_ref(), jogs: sim::person::recorded::JOGS }, made_of(self.who).manner);
+        let (who, manner) = (Who { model: &self.model, motion: self.motion.as_ref(), jogs: sim::person::recorded::JOGS, own_eyes: self.own_eyes }, made_of(self.who).manner);
         let w = match self.walker.take() {
             Some(w) => walked(w, m, ground, dt, &who),
             None => match self.was.take() {

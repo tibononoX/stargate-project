@@ -79,8 +79,13 @@ fn they_cover_what_the_climate_asks() {
     let (middle, _) = w.stormiest();
     let (mut covered, mut asked, mut rains, mut wants, mut fell, mut falls) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
     let (mut n, mut mean) = (0.0, 0.0);
-    for k in 0..120 {
-        let hours = FROM + 31.7 * f64::from(k);
+    // (The same weeks of many years: its grounds are of one season, and one year's may be a wet one.)
+    let year = w.made.tracks.clock.hours();
+    for k in 0..240 {
+        let hours = FROM + year * f64::from(k / 10) + 31.7 * f64::from(k % 10);
+        if k % 60 == 0 && k > 0 {
+            println!("after {k}: covered {:.4} for {:.4}; raining {:.4} for {:.4} at {:.4} of its towers", covered / n, asked / n, rains / n, wants * asked / mean / n, asked / mean);
+        }
         let (_, told) = w.told(hours);
         let near = w.round(hours, middle, 330.0);
         for i in 0..144 {

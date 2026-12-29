@@ -74,15 +74,17 @@ pub struct Afar {
     beats: u64,
     /// The weather's switch, the shapes its clouds are cut to once they are there (`Clouded::own`).
     pub clouds: Option<Arc<Vec<u8>>>,
+    /// The ball of the world one is on, with its clouds: for the map.
+    pub(crate) home: Option<crate::clouded_home::Home>,
 }
 impl Default for Afar {
     fn default() -> Afar {
-        Afar { worlds: None, making: None, kept: Vec::new(), never: Vec::new(), halver: None, key: 1, beats: 0, clouds: None }
+        Afar { worlds: None, making: None, kept: Vec::new(), never: Vec::new(), halver: None, key: 1, beats: 0, clouds: None, home: None }
     }
 }
 
 /// Its six faces asked back, as they are, not waited for (the card's polled each frame).
-fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, cube: &wgpu::Texture) -> (wgpu::Buffer, Arc<AtomicBool>) {
+pub(crate) fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, cube: &wgpu::Texture) -> (wgpu::Buffer, Arc<AtomicBool>) {
     let side = cube.width();
     let row = side * 4;
     let usage = wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ;
@@ -130,12 +132,14 @@ impl Afar {
     pub fn clouded(&mut self, shapes: Option<Arc<Vec<u8>>>) {
         if self.clouds.is_some() != shapes.is_some() {
             self.kept.clear();
+            self.home = None;
         }
         self.clouds = shapes;
     }
     /// The card lost, and every cube with it: those still wanted are baked again on the next.
     pub fn lost(&mut self) {
         self.kept.clear();
+        self.home = None;
     }
     /// A frame: those asked for (by the map and the sky) marked wanted, finer ones not let go, the last of those not kept made (`time`: the game's, its
     /// seasons'), baked by `scene` once made.

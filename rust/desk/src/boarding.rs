@@ -14,16 +14,17 @@ use sim::craft::Craft;
 use sim::foot::Solid;
 use sim::seated::{Seat, Stood};
 use sim::ship::{Body, V3, Way, matrix_of};
-use sim::used::{Entry, Event};
+use sim::used::{Entry, Event, Met, Outlined};
 
-/// Sitting down: so far set into it (0 to 1), how he stood, where, which place; his eyes in its own frame once he is set down (today's
-/// `sitting.eye`): the view from the seat is from them.
+/// Sitting down: so far set into it (0 to 1), how he stood, where, which place; his eyes in its own frame as he will be set down: the view from the seat is from them; and where they
+/// are as he stands and then, where he is reckoned: the view goes down with him.
 pub struct Sitting {
     pub t: f64,
     pub from: Stood,
     pub seat: Seat,
     pub place: usize,
     pub eye: Option<[f64; 3]>,
+    pub heads: Option<[V3; 2]>,
 }
 /// Who is by it or in it: where one's feet are on the chart (none: no number), whether one sits where it is flown from; what its player has set of it.
 pub struct Who {
@@ -35,6 +36,29 @@ pub struct Who {
 }
 impl Who {
     pub const NOBODY: Who = Who { feet: [f64::NAN; 3], flies: false, set: Set::FIRST, out: None };
+}
+/// How a door or a seat of a ship is outlined, in its own frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Lined<'a> {
+    /// What of it lies in a box.
+    Within(Spot),
+    /// A seat: what lies in a box, and in an outline of it from its side (fore of a place, over it); from what height over that it narrows, and how much a metre.
+    Side(Spot, [f64; 2], &'a [[f64; 2]], [f64; 2]),
+    /// The jumper's ramp: a box as it is drawn shut (`ramp::on_rear`), its outline there; turned down so far, radians.
+    Ramp(Spot, &'a [[f64; 2]], f64),
+    /// A way through: its own outline, open or shut.
+    Through([V3; 6]),
+}
+impl Lined<'_> {
+    /// What stands in a box: not the floor it stands on.
+    fn within(Spot { mut lo, hi }: Spot) -> Self {
+        lo[1] += 0.07;
+        Lined::Within(Spot { lo, hi })
+    }
+}
+/// A panel, or a ball: no side of it so long, m.
+fn is_small(s: &Spot) -> bool {
+    (0..3).all(|k| s.hi[k] - s.lo[k] < 0.45)
 }
 /// Where a ship stands, one's eyes and the way they look.
 pub type Looks = (Parked, V3, V3);
@@ -60,7 +84,10 @@ pub trait Inside: Send {
         Default::default()
     }
     /// What of it one looks at, within `reach` m of one's eyes, and how far from them.
-    fn looked(&self, looks: Looks, reach: f64) -> Option<(ShipPart, f64)>;
+    fn looked(&self, looks: Looks, reach: f64) -> Option<Met<ShipPart>>;
+    /// How a part of it is outlined as it is looked at (`spot`, the box it is looked at in): its doors and its seats, nothing else (the owner, 2026-12-29: "keep outlines for stuff like
+    /// doors and seats for now").
+    fn lined(&self, part: ShipPart, spot: Spot) -> Option<Lined<'_>>;
     /// Where a part of it is looked at, in its own frame; whether he stands where it would close on him.
     fn spot(&self, part: ShipPart) -> Option<Spot>;
     fn in_its_way(&self, _part: ShipPart, _parked: &Parked, _him: V3) -> bool {
@@ -235,7 +262,9 @@ impl Boarding {
     }
     /// What of it is there to be used, one looking so: its part looked at, within reach.
     pub fn to_use(&self, looks: Looks) -> Option<Entry> {
-        self.looked(looks, REACH).map(|(part, off)| Entry { event: Event::Ship(part), says: Some(self.warning().filter(|w| w.0 == part).map_or_else(|| self.says(part), |w| w.2)), off: Some(off) })
+        let Met { what: part, off, spot } = self.looked(looks, REACH)?;
+        let says = self.warning().filter(|w| w.0 == part).map_or_else(|| self.says(part), |w| w.2);
+        Some(Entry { says: Some(says), off: Some(off), lined: self.lined(part, spot).map(|_| Outlined { part, spot }), ..Entry::of(Event::Ship(part)) })
     }
     /// A part of it used: what is left to do of it (`Asks`), else the hatch, the door or the hood sent the other way.
     pub fn uses(&mut self, part: ShipPart, b: &Body) -> Option<Asks> {
@@ -282,6 +311,19 @@ mod tests {
     use sim::aboard::groups::{GROUPS, Held};
     use sim::craft::ALL;
 
+    /// A line goes round every ship's doors and seats, and round nothing else: no panel that works a door, no hood, no ball (the owner, 2026-12-29).
+    #[test]
+    fn doors_and_seats_alone_are_outlined() {
+        let small = Spot { lo: [0.0; 3], hi: [0.2; 3] };
+        for craft in ALL {
+            let g = Boarding::from(craft);
+            let lined = |part| g.spot(part).is_some_and(|spot| g.lined(part, spot).is_some());
+            assert!(lined(ShipPart::Ramp) && lined(ShipPart::Door), "{craft:?}: its ways in");
+            assert!((0..craft.seats().len()).all(|k| lined(ShipPart::Place(k))), "{craft:?}: its seats");
+            assert!([ShipPart::Hood, ShipPart::Starter].iter().all(|p| g.lined(*p, small).is_none()), "{craft:?}: what starts it");
+            assert!(craft.rooms().is_none() || [ShipPart::Ramp, ShipPart::Door].iter().all(|p| g.lined(*p, small).is_none()), "{craft:?}: its doors' panels");
+        }
+    }
     /// A ship with rooms of its own is dark until it is powered, from its pilot's seat or by its engine started; its lamps come up with that and go out some seconds after it (the owner,
     /// 2026-12-28); its hood lets the green ball's light out.
     #[test]

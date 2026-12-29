@@ -19,7 +19,7 @@ fn file(name: &str) -> Vec<u8> {
 /// Him asked, beat by beat, a way (degrees to the right of where he looks; none: nothing), a pace, where he looks (degrees).
 fn goes(looks_there: bool, asked: impl Fn(f64) -> (Option<f64>, Pace, f64), seconds: f64, mut each: impl FnMut(f64, &Mover, &Walker)) {
     let (model, motion) = (read_model(&file(FIGURES[0].1)).unwrap(), motion_of(&unpacked(&file(FIGURES[0].2)).unwrap()).unwrap());
-    let who = Who { model: &model, motion: Some(&motion), jogs: JOGS };
+    let who = Who { model: &model, motion: Some(&motion), jogs: JOGS, own_eyes: false };
     let ground = Ground { earth: &|_, _| 0.0, solids: &[], blocks: &[] };
     let mut m = Mover::standing([0.0; 3], 0.0);
     let mut w = walker_at(&m, &ground, &model, MAN, 1);

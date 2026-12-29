@@ -52,6 +52,8 @@ pub const HUD_LIGHTS: [f32; 5] = [0.5, 0.75, 1.0, 1.25, 1.5];
 #[serde(default)]
 pub struct Game {
     pub person: Person,
+    /// Through one's own eyes one's body is not drawn (its shadow is).
+    pub bodiless: bool,
     /// How wide the view is, from its left edge to its right, degrees.
     pub wide: f32,
     /// How much the view moves with what one does (the jumper's inertia, one's head with one's steps), 0 to 1; 1 as the game has it, 0 still.
@@ -87,7 +89,7 @@ pub const WIDE: f32 = 91.5;
 pub const WIDES: [f32; 2] = [60.0, 110.0];
 impl Default for Game {
     fn default() -> Game {
-        Game { person: Person::Man, wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, avoids_teltak: false, hud_outside: true, on_land: OnLand::All, night_vision: true, night_dims: true, hud_light: 1.0, world_names: WorldNames::Looked, orbit_lines: false, hud_sides: false, units: Units::Metres }
+        Game { person: Person::Man, bodiless: false, wide: WIDE, motion: 1.0, rays: 1.0, brings: true, avoids: true, avoids_teltak: false, hud_outside: true, on_land: OnLand::All, night_vision: true, night_dims: true, hud_light: 1.0, world_names: WorldNames::Looked, orbit_lines: false, hud_sides: false, units: Units::Metres }
     }
 }
 
@@ -252,12 +254,14 @@ pub struct Interface {
     pub glass: f32,
     /// How clear the dot in the view's middle is: 0 not drawn, 1 as it is drawn at first.
     pub reticle: f32,
+    /// Whether what the use key would act on is outlined in the view.
+    pub outlines: bool,
 }
 /// The glass at first (the owner, 2026-12-21).
 pub const GLASS: f32 = 0.75;
 impl Default for Interface {
     fn default() -> Interface {
-        Interface { glass: GLASS, reticle: 1.0 }
+        Interface { glass: GLASS, reticle: 1.0, outlines: true }
     }
 }
 

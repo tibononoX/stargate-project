@@ -70,7 +70,7 @@ How they are kept: fingers and face only within 15 m; the search for his motion 
 | A thing used (which, what) | 4 | Once |
 | His looks ([part 9](09-a-creator.md)) | 12 to 80, 128 at the most | Once, as he comes, and when changed |
 
-His fingers, his reach, his springs, his shiver: worked out on each machine.
+His fingers, his springs, his shiver: worked out on each machine.
 
 ## Who builds what
 
