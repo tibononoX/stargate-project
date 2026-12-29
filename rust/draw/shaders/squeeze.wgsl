@@ -7,9 +7,11 @@
 // The logarithm (of two) of the light, the mean of so many pixels: the glow's pictures keep it beside their colours (glow.rs), from an eighth of the window on.
 @group(3) @binding(151) var u_broad: texture_2d<f32>;
 
-// From how bright it is squeezed, the eye's units (1: what it sees near white); of each stop past that, how much is kept, once well past.
+// From how bright it is squeezed, the eye's units (1: what it sees near white); how many stops past that a broad part of the view is told, however bright; how sharply it
+// comes to them: what is but a little past, the open gate or a dome close by, stays as it was.
 const SQUEEZED_FROM_ = 1.2;
-const STOPS_KEPT_ = 0.3;
+const STOPS_KEPT_ = 0.65;
+const SHARPLY_ = 4.0;
 // How far round it looks, a share of the window's height; how many places; how far from its own light one still is of the same part, stops.
 const ROUND_IT_ = 0.07;
 const PLACES_ = 12;
@@ -38,5 +40,6 @@ fn squeeze_(x: vec3f, uv: vec2f) -> f32 {
   }
   let past = max(sum / max(all, 1e-4) - from_, 0.0);
   let broad = smoothstep(0.08, 0.3, all / f32(PLACES_)) * smoothstep(from_ - 1.0, from_, own);
-  return exp2(-shafts.squeeze * broad * (1.0 - STOPS_KEPT_) * past * past / (past + 0.5));
+  let kept = past * pow(1.0 + pow(past / STOPS_KEPT_, SHARPLY_), -1.0 / SHARPLY_);
+  return exp2(-shafts.squeeze * broad * (past - kept));
 }
