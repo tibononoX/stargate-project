@@ -46,7 +46,7 @@ fn lit(p: &[u8]) -> [f64; 3] {
     sum.map(|s| s / f64::max(n, 1.0))
 }
 
-/// In the morning, two of its suns right behind it: no glare of theirs over its water. There was till 2026-12-25: how much of a sun is seen was
+/// In the morning, its sun right behind it (another of its suns too till some day before 2026-12-28, no more in its opening since): no glare of it over its water. There was till 2026-12-25: how much of a sun is seen was
 /// counted before that water was drawn, and another sun's glare was held by nothing. With the water away, the same view is full of it.
 fn behind_the_gate(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) {
     // (Back from noon till its sun is low, then he stands where the gate is before it.)
@@ -92,8 +92,10 @@ fn behind_the_gate(card: &Card, pool: &Pool, f: &mut Flown, scene: &mut Scene) {
         let middle = |p: &[u8]| p.chunks_exact(4 * 640).skip(60).take(200).flat_map(|r| r[4 * 220..4 * 460].to_vec()).collect::<Vec<u8>>();
         let (mean, most) = apart(&middle(&with), &middle(&without));
         println!("the suns behind the open gate, its water {water}, so much of each seen {:?}: {mean:.3} of 255 for their glare, {most} at the most", f.over.back.sun_seen);
-        assert!(f.over.back.sun_seen.is_some(), "the suns are in the view, and counted");
-        assert!(if water { mean < 0.1 } else { mean > 2.0 }, "the suns do not shine through the event horizon");
+        let its = f.over.back.sun_seen.expect("the suns are in the view, and counted")[0];
+        assert!(if water { its < 0.1 } else { its > 0.9 }, "its sun is hidden by the water, and by nothing else");
+        // (1.7 for the one sun.)
+        assert!(if water { mean < 0.1 } else { mean > 1.0 }, "the suns do not shine through the event horizon");
     }
     f.later(back);
 }

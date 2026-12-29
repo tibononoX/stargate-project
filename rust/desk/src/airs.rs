@@ -2,7 +2,7 @@
 use forms::jumper::told::into_ship;
 use sim::aboard::groups::Held;
 use sim::air::{Air, air_of, air_over};
-use sim::airs::{Gas, HOLES, VOID};
+use sim::airs::{Gas, HOLES, ROOMS, VOID};
 use sim::craft::plan::Plan;
 use sound::events::Leaks;
 
@@ -59,7 +59,12 @@ impl Boarding {
     /// Its rooms' air, `dt` s on.
     pub(crate) fn airs_on(&mut self, who: &Who, dt: f64) {
         let (plan, open) = (&self.inside.craft().spec().plan, self.opens());
+        self.out = who.out;
         self.airs.beat(&plan.airs, &open, who.out.as_ref(), who.set.power != Held::Off, dt);
+    }
+    /// Which of its rooms its hatch (0) or its door (1) would leave without air.
+    pub(crate) fn empties(&self, k: usize) -> [bool; ROOMS] {
+        self.airs.empties(&self.inside.craft().spec().plan.airs, &self.opens(), k, self.out.as_ref())
     }
     fn heard_in(&self, plan: &Plan, ear: [f64; 3]) -> Option<Aboard> {
         let (room, open) = (plan.room_of(ear[2])?, self.opens());
