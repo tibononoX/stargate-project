@@ -53,8 +53,8 @@ A planet's map [C: `world/src/map/mod.rs` `GlobeMap`; D: `rust/docs/systems/a-pl
 
 ## Their look
 
-- **No line of equal height**, on the land's own view (the owner's rule) nor, as proposed here, on the map: relief is told by tint and shade. Whether a map's layer may carry them is [the owner's choice 4](10-choices-and-sources.md); my advice is none.
-- **No marbled bands**: every scale of colour is smooth, five stops at the most; the key carries the figures.
+- **Relief: tint, shade, and faint lines where one tint meets the next** (the owner, 2026-12-29: "with faint contour lines too to delimit them"). So a line always says a height that is in the key, and there are few: five to ten heights in a view, round figures, closer together as one nears. One pixel wide, a third as strong as a border, smooth-edged; broken off where they would crowd into a band on a cliff. They are the map's alone: **none on the land's own view** (the owner, 2026-12-23), so none at the Ground stop.
+- **No marbled bands**: every other scale of colour is smooth, with no lines; the key carries the figures.
 - **Colours of our interface** over the dark of space ([UI_STYLE](../../UI_STYLE.md)): cyan for what is measured, amber for what warns; covers in the land's own colours [D: `rust/docs/systems/the-lands-colours.md`], so that layer reads as the world itself made plain.
 - **The key** opens from the corner's button, as the marks' legend does today: the scale with its figures and unit, or the icons with their names. **Under the pointer**: the value there, in the corner ("14 °C", "1.2 m a year", "taiga").
 - Never colour alone ([part 2](02-how-others-do-it.md)).
