@@ -10,7 +10,8 @@ use forms::rocks::families::Family;
 use world::caves::walled::{Opening, Walled};
 use world::caves::{Cell, Site, cells_round};
 use world::moment::Chart;
-use world::worlds::{Ground, Own, Placed};
+use world::sky::seasons::{Year, snow_on};
+use world::worlds::{Ground, Here, Own, Placed};
 
 use crate::card::Card;
 use crate::flown::Flown;
@@ -30,6 +31,8 @@ const GLAZE: f32 = 0.5;
 /// A cave known: where it is, its opening, its walls on the card, and the ball they lie in, in its own places.
 pub(crate) struct Cave {
     pub site: Arc<Site>,
+    /// The land at its mouth, for the season's snow.
+    here: Here,
     pub opening: Opening,
     walls: Walls,
     middle: V,
@@ -68,13 +71,17 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
     }
     let Some((_, ground, own)) = &mut room.ground else { return };
     let Some(site) = p.cave(cell, ground, own) else { return };
-    let Some(Walled { mesh, sky, over, opening, lid }) = site.walled(&p, ground, own) else { return };
-    let corners: Vec<Corner> = mesh.corners.iter().zip(sky.iter().zip(&over)).map(|(c, (sky, over))| Corner { at: c.at, out: c.out, sky: *sky, over: *over }).collect();
+    let Some(Walled { mesh, sky, over, opening, lid, blocks }) = site.walled(&p, ground, own) else { return };
+    let mut corners: Vec<Corner> = mesh.corners.iter().zip(sky.iter().zip(&over)).map(|(c, (sky, over))| Corner { at: c.at, out: c.out, sky: *sky, over: *over }).collect();
+    // (Its blocks with them: none of a block is left out for standing out of the land.)
+    let (first, mut faces) = (corners.len() as u32, mesh.faces);
+    corners.extend(blocks.0.iter().map(|(c, sky)| Corner { at: c.at, out: c.out, sky: *sky, over: 1.0 }));
+    faces.extend(blocks.1.iter().map(|f| f.map(|k| k + first)));
     let low: V = core::array::from_fn(|k| corners.iter().map(|c| f64::from(c.at[k])).fold(f64::MAX, f64::min));
     let high: V = core::array::from_fn(|k| corners.iter().map(|c| f64::from(c.at[k])).fold(f64::MIN, f64::max));
     let middle = core::array::from_fn(|k| (low[k] + high[k]) / 2.0);
     let round = length(core::array::from_fn::<f64, 3, _>(|k| high[k] - middle[k]));
-    room.made = Some(Cave { walls: Walls::of(&device, (&corners, &mesh.faces), (&lid.0, &lid.1)), site, opening, middle, round });
+    room.made = Some(Cave { walls: Walls::of(&device, (&corners, &faces), (&lid.0, &lid.1)), here: ground.here(&p, site.chart.turn[1]), site, opening, middle, round });
 }
 
 impl Cave {
@@ -131,7 +138,19 @@ impl Caved {
                 scene.cave_walls(k, None);
             }
         }
-        for n in self.known.iter().filter(near) {
+        // (The nearest first: one of those shown gives way to one a good deal nearer.)
+        let off_mouth = |c: &Cave| length(core::array::from_fn::<f64, 3, _>(|i| c.site.chart.turn[1][i] - up[i])) * radius;
+        let mut all: Vec<_> = self.known.iter().filter(near).filter_map(|n| n.1.as_ref().map(|c| (n.0, off_mouth(c)))).collect();
+        all.sort_by(|a, b| a.1.total_cmp(&b.1));
+        if let Some((_, last)) = all.get(MOST - 1) {
+            for (k, at) in self.shown.iter_mut().enumerate() {
+                if at.is_some_and(|c| all.iter().any(|n| n.0 == c && n.1 > last + 100.0)) {
+                    *at = None;
+                    scene.cave_walls(k, None);
+                }
+            }
+        }
+        for n in all.iter().take(MOST).filter_map(|a| self.known.iter().find(|n| n.0 == a.0)) {
             if self.shown.contains(&Some(n.0)) {
                 continue;
             }
@@ -158,6 +177,7 @@ impl Flown {
         }
         let (chart, radius) = (&self.over.under.chart, self.over.radius());
         let layers = [Family::Volcanic, Family::Pyroclastic].map(|f| self.forest.things().stones().rock_worn(f));
+        let year = Year::at(self.over.light.hour.season, Year::of(place, 0.0).snows);
         let told = near.map(|c| {
             let c = c?;
             let ([right, back], at) = c.laid(chart, radius);
@@ -169,7 +189,7 @@ impl Flown {
                 right: four(right, 0.0),
                 up: [0.0, 1.0, 0.0, 0.0],
                 back: four(back, 0.0),
-                at: four(at, 0.0),
+                at: four(at, snow_on(&c.here, year) as f32),
                 rock: [LAVA[0], LAVA[1], LAVA[2], layers[0].or(layers[1]).unwrap_or(-1.0)],
                 dust: [1.7 * LAVA[0], 1.62 * LAVA[1], 1.5 * LAVA[2], DUST],
                 how: [layers[1].or(layers[0]).unwrap_or(-1.0), GLAZE, c.site.cell.i as f32 * 0.618_034 % 1.0, 0.0],

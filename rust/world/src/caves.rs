@@ -26,6 +26,8 @@ const TRIES: usize = 8;
 pub const OVER: f64 = 2.0;
 /// From this rise over run on, 15 degrees, one walks in from the hillside; on flatter land its roof fell in.
 const STEEP: f64 = 0.268;
+/// Nobody walks up to a mouth in a slope steeper than this, 38 degrees.
+const CLIFF: f64 = 0.78;
 /// How far it stays from the gate, and from a river's water, m; how high its floor is over the sea.
 pub const FROM_GATE: f64 = 60.0;
 const FROM_RIVER: f64 = 80.0;
@@ -124,6 +126,9 @@ pub fn cave_of(p: &Placed, cell: Cell, ground: &mut Ground, own: &mut Own) -> Op
         let bed = |at: [f64; 2]| ground.bed(p, flat.way(at, radius));
         let leans = [(bed([6.0, 0.0]) - bed([-6.0, 0.0])) / 12.0, (bed([0.0, 6.0]) - bed([0.0, -6.0])) / 12.0];
         let steep = length(leans);
+        if steep > CLIFF {
+            return None;
+        }
         let (mouth, [x, z]) = if steep >= STEEP {
             // (Into the hill, within half a turn's seventh of straight up it.)
             let (a, [x, z]) = (0.9 * (turn - 0.5), leans.map(|l| l / steep));

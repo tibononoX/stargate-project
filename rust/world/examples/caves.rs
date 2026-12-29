@@ -28,7 +28,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         let mut squares: Vec<Cell> = Vec::new();
         let dry = |q: V3| p.high(p.globe.from_map(q)) > p.globe.land[0] + 5.0;
         let mut asked = 0;
-        while squares.len() < *many as usize && asked < 20_000 {
+        while squares.len() < *many as usize && asked < 200_000 {
             asked += 1;
             let v: V3 = std::array::from_fn(|_| random.between(-1.0, 1.0));
             let long = dot(v, v).sqrt();
@@ -47,7 +47,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         let hills = found.iter().filter(|f| f.tube.mouth == Mouth::Hillside).count();
         let share = squares.len() as f64 / f64::from(asked);
         println!("{seed}: dry lava on {:.3} % of it; {} squares, {} caves, {hills} from a hillside; {:.1} ms a square, {:.0} the worst", 100.0 * share, squares.len(), found.len(), 1000.0 * from.elapsed().as_secs_f64() / squares.len().max(1) as f64, 1000.0 * worst);
-        for f in found.iter().take(3) {
+        // (Two of a kind at the most.)
+        let kind = |m: Mouth| found.iter().filter(move |f| (f.tube.mouth == Mouth::Hillside) == (m == Mouth::Hillside)).take(2);
+        for f in kind(Mouth::Hillside).chain(kind(Mouth::Fallen { deep: 0.0 })) {
             // (Views as `spot` takes them, each at its mouth over the land as it lies: from before it, from near it, from over it.)
             let way = |z: f64| f.chart.way([0.0, z], p.globe.radius);
             let place = |z: f64| lat_lon_on_planet(*seed, p.globe.to_map(way(z))).map(f64::to_degrees);
@@ -68,7 +70,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                 let [lat, lon] = place(z);
                 let down = (bed(z) + up - aim).atan2(4.0 - z).to_degrees();
                 let [ns, ew] = [if lat < 0.0 { 'S' } else { 'N' }, if lon < 0.0 { 'W' } else { 'E' }];
-                println!("      {:.6}{ns} {:.6}{ew} {up}m h{to:.0} {}{:.0}", lat.abs(), lon.abs(), if down < 0.0 { 'u' } else { 'd' }, down.abs());
+                println!("      {seed} {:.6}{ns} {:.6}{ew} {up}m h{to:.0} {}{:.0}", lat.abs(), lon.abs(), if down < 0.0 { 'u' } else { 'd' }, down.abs());
             }
         }
     }

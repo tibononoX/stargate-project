@@ -77,6 +77,9 @@ fn pixels(in: CaveSeen) -> @location(0) vec4f {
   let settles: f32 = smoothstep(0.35, 0.75, n.y + 0.45 * (mid.x - 0.5) + 0.35 * (broad.x - 0.5) - 0.5 * tone) * (*c).dust.w;
   col = mix(col, (*c).dust.xyz * (1.0 + 0.35 * tone + 0.2 * (mid.x - 0.5)), settles);
   n = normalize(mix(n, n0, 0.6 * settles * floor_));
+  // The season's snow, where it falls in: on what lies flat under the open sky, thinner towards the dark, its edge ragged.
+  let snow_: f32 = (*c).at.w * smoothstep(0.3, 0.6, in.told.x + 0.25 * (broad.x - 0.5) + 0.12 * (mid.x - 0.5)) * smoothstep(0.35, 0.7, n.y + 0.3 * (mid.x - 0.5));
+  col = mix(col, fr.u_snow, snow_);
   if (fr.u_albedo > 0.5) {
     return vec4f(min(col, vec3f(1.0)), 1.0);
   }

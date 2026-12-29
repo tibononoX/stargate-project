@@ -1,8 +1,12 @@
 //! A cave's walls where it lies in the land (docs/rust-plan/27-caves.md, C3 and C5): its mesh, each corner with how much land lies over it and how much of the sky it
 //! sees through what is open of it; and that opening as one flat oval, through which the sun comes in.
-use base::sums::{length, sqrt};
+use base::sums::{atan2, cos, length, sin, sqrt};
 use core::f64::consts::PI;
-use forms::caves::mesh::Mesh;
+use forms::caves::mesh::{Corner, Mesh};
+use forms::rocks::families::Family;
+use forms::rocks::kinds::{Place, Stone, Way};
+use forms::rocks::whole::{CORNER, Form, form_of};
+use std::sync::OnceLock;
 
 use super::Site;
 use crate::map::ways::{V3, dot};
@@ -15,6 +19,13 @@ const ASKED: usize = 4;
 const LOOKS: usize = 10;
 /// What its walls give back of what falls on them.
 const BACK: f64 = 0.25;
+/// A piece nearer than this many times its size (both squared) is told by its edges.
+const NEAR: f64 = 14.0;
+/// The hole in the land, and what is drawn of the walls (`cave.wgsl`), go so much past where the two meet, m: the land is drawn some centimetres off its own height.
+const PAST: f64 = 0.08;
+/// So many shapes of blocks; one is that much wider than its floor hides of it.
+const SHAPES: usize = 4;
+const SUNK: f64 = 0.1;
 
 /// A cave's walls: its mesh; at each corner, how much of the sky it sees (0 to 1), and how much land lies over it, m (less than 0: it stands out of the land).
 #[derive(Clone, Debug, PartialEq)]
@@ -25,6 +36,8 @@ pub struct Walled {
     pub opening: Opening,
     /// The land over what of it is open, a sheet cut out of the land there: its corners, its triangles.
     pub lid: (Vec<[f32; 3]>, Vec<[u32; 3]>),
+    /// The blocks on its floor, the same: their corners, each with how much of the sky it sees; their triangles.
+    pub blocks: (Vec<(Corner, f32)>, Vec<[u32; 3]>),
 }
 /// Its opening as an oval, in the cave's own places: its middle; its two ways, each over how far it reaches along it, so that what is in it is less than 1 from its middle by them.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -37,6 +50,26 @@ pub struct Opening {
 struct Piece {
     at: V3,
     out: V3,
+    /// Its four corners, going round it as `out` has it; how much of what is between them is open.
+    round: [V3; 4],
+    share: f64,
+}
+impl Piece {
+    /// How much it fills of what a place looks at, its way out so: by its edges near it, as one spot farther off.
+    fn fills(&self, at: V3, out: V3) -> f64 {
+        let to = less(self.at, at);
+        let (far, size) = (length(to).max(1e-6), length(self.out));
+        if far * far > NEAR * size {
+            return (dot(to, out) / far).max(0.0) * (dot(to, self.out) / far).max(0.0) / (PI * far * far);
+        }
+        let r = self.round.map(|c| less(c, at));
+        let edge = |k: usize| {
+            let v = cross(r[k], r[(k + 1) % 4]);
+            let l = length(v);
+            if l > 1e-9 { atan2(l, dot(r[k], r[(k + 1) % 4])) * dot(out, v) / l } else { 0.0 }
+        };
+        ((0..4).map(edge).sum::<f64>() / (2.0 * PI)).max(0.0) * self.share
+    }
 }
 fn less(a: V3, b: V3) -> V3 {
     core::array::from_fn(|k| a[k] - b[k])
@@ -59,7 +92,8 @@ impl Site {
         let over: Vec<f32> = land.iter().zip(&mesh.corners).map(|(l, c)| (l - self.high) as f32 - c.at[1]).collect();
         let pieces = opened(&mesh, &over);
         let sky = self.seen(&mesh, &pieces);
-        Some(Walled { opening: Opening::of(&pieces), lid: lid(&mesh, &over), mesh, sky, over })
+        let blocks = self.blocks(&mesh, &sky);
+        Some(Walled { blocks, opening: Opening::of(&pieces), lid: lid(&mesh, &over), mesh, sky, over })
     }
     /// How much of the sky each corner sees: of each piece of the opening, as much as it fills of what the corner looks at; then what the walls round it give back.
     fn seen(&self, mesh: &Mesh, pieces: &[Piece]) -> Vec<f32> {
@@ -74,10 +108,7 @@ impl Site {
             let b = (a + 1).min(clear.len() - 1);
             let (at, out) = (c.at.map(f64::from), c.out.map(f64::from));
             sky[n] = pieces.iter().enumerate().map(|(k, e)| {
-                let to = less(e.at, at);
-                let far = length(to).max(1e-6);
-                let faces = (dot(to, out) / far).max(0.0) * (dot(to, e.out) / far).max(0.0);
-                faces / (PI * far * far + length(e.out)) * (clear[a][k] * (1.0 - on) + clear[b][k] * on)
+                e.fills(at, out) * (clear[a][k] * (1.0 - on) + clear[b][k] * on)
             }).sum::<f64>().min(1.0);
             mean[r] += sky[n] / mesh.ring as f64;
         }
@@ -93,6 +124,43 @@ impl Site {
             BACK * sum / by.max(1e-9)
         }).collect();
         sky.iter().enumerate().map(|(n, s)| (s + given[(n / mesh.ring).min(many - 1)]).min(1.0) as f32).collect()
+    }
+    /// Its blocks, each a fallen rock of its lava, sunk a little in its floor, as light as the floor there.
+    fn blocks(&self, mesh: &Mesh, sky: &[f32]) -> (Vec<(Corner, f32)>, Vec<[u32; 3]>) {
+        static FORMS: OnceLock<Vec<Form>> = OnceLock::new();
+        let forms = FORMS.get_or_init(|| {
+            let kind = Stone::of(1, (Family::Volcanic, Way::Fallen), &Place { mean: 8.0, half: 8.0, wets: 0.3, share: 0.2 }, (true, false));
+            (0..SHAPES).map(|n| form_of(&kind, n)).collect()
+        });
+        let (mut corners, mut faces) = (Vec::new(), Vec::new());
+        for (n, b) in self.tube.blocks.iter().enumerate() {
+            let Some(h) = self.tube.at(b.at) else { continue };
+            let form = &forms[n % SHAPES];
+            let model = if b.wide > 0.6 { &form.middle } else { &form.rough };
+            let [s, right] = self.tube.line.beside(b.at);
+            let ring = mesh.rings.partition_point(|r| *r < s).min(mesh.rings.len() - 1);
+            let off = |k: &usize| { let c = mesh.corners[ring * mesh.ring + k].at; (self.tube.line.beside([c[0], c[2]].map(f64::from))[1] - right).abs() };
+            let under = (0..=mesh.columns).min_by(|a, b| off(a).total_cmp(&off(b))).unwrap_or(0);
+            let light = sky[ring * mesh.ring + under];
+            let (sin, cos) = (sin(b.turned), cos(b.turned));
+            let turned = |v: &[f32]| [f64::from(v[0]) * cos - f64::from(v[2]) * sin, f64::from(v[1]), f64::from(v[0]) * sin + f64::from(v[2]) * cos];
+            let first = corners.len() as u32;
+            corners.extend(model.corners.chunks_exact(CORNER).map(|c| {
+                let (at, out) = (turned(&c[..3]), turned(&c[3..6]));
+                let at = [b.at[0] + at[0] * b.wide, h.floor + (at[1] - SUNK) * b.wide, b.at[1] + at[2] * b.wide];
+                // (Its sides see half as much, its hollows less.)
+                (Corner { at: at.map(|v| v as f32), out: out.map(|v| v as f32) }, light * c[7].min(1.0) * (0.6 + 0.4 * out[1] as f32).max(0.2))
+            }));
+            for t in model.triangles.chunks_exact(3) {
+                let t = [t[0], t[1], t[2]].map(|k| first + u32::from(k));
+                let [a, b, c] = t.map(|k| corners[k as usize].0);
+                let v = cross(less(b.at.map(f64::from), a.at.map(f64::from)), less(c.at.map(f64::from), a.at.map(f64::from)));
+                let out: V3 = core::array::from_fn(|k| f64::from(a.out[k] + b.out[k] + c.out[k]));
+                // (Turned as its walls are.)
+                faces.push(if dot(v, out) < 0.0 { [t[0], t[2], t[1]] } else { t });
+            }
+        }
+        (corners, faces)
     }
     /// How freely its middle so far along looks at a place: 1 with half a metre to spare all the way, 0 through its rock.
     fn clear(&self, s: f64, to: V3) -> f64 {
@@ -140,7 +208,7 @@ fn cut(shape: &[(V3, [f64; 2])], by: usize) -> Vec<(V3, [f64; 2])> {
 /// The land over its opening, cut along the very lines where its floor and its roof come out of the land: by the same triangles as its walls'.
 fn lid(mesh: &Mesh, over: &[f32]) -> (Vec<[f32; 3]>, Vec<[u32; 3]>) {
     let (mut corners, mut faces) = (Vec::new(), Vec::new());
-    let told = |r: usize, k: usize| (land(mesh, over, r, k), [f64::from(over[r * mesh.ring + k]), -f64::from(over[mesh.roof(r, k)])]);
+    let told = |r: usize, k: usize| (land(mesh, over, r, k), [f64::from(over[r * mesh.ring + k]) + PAST, PAST - f64::from(over[mesh.roof(r, k)])]);
     for (r, k) in (0..mesh.rings.len() - 1).flat_map(|r| (0..mesh.columns).map(move |k| (r, k))) {
         for three in [[(r, k), (r + 1, k), (r + 1, k + 1)], [(r, k), (r + 1, k + 1), (r, k + 1)]] {
             let left = cut(&cut(&three.map(|(r, k)| told(r, k)), 0), 1);
@@ -157,7 +225,7 @@ fn opened(mesh: &Mesh, over: &[f32]) -> Vec<Piece> {
     let land = |r: usize, k: usize| land(mesh, over, r, k);
     let cells: Vec<(usize, usize)> = cells(mesh, over).collect();
     let Some((first, last)) = cells.iter().map(|c| c.0).min().zip(cells.iter().map(|c| c.0).max()) else { return Vec::new() };
-    let mut all = vec![([0.0; 3], [0.0; 3], 0.0); PIECES[0] * PIECES[1]];
+    let mut all = vec![([0.0; 3], [0.0; 3], 0.0, [usize::MAX, 0, usize::MAX, 0]); PIECES[0] * PIECES[1]];
     for (r, k) in cells {
         let [a, b, c, d] = [land(r, k), land(r + 1, k), land(r + 1, k + 1), land(r, k + 1)];
         let out = cross(less(c, a), less(d, b)).map(|v| v / 2.0);
@@ -170,8 +238,16 @@ fn opened(mesh: &Mesh, over: &[f32]) -> Vec<Piece> {
             one.1[i] += out[i];
         }
         one.2 += size;
+        one.3 = [one.3[0].min(r), one.3[1].max(r + 1), one.3[2].min(k), one.3[3].max(k + 1)];
     }
-    all.into_iter().filter(|(_, _, size)| *size > 0.0).map(|(at, out, size)| Piece { at: at.map(|v| v / size), out }).collect()
+    all.into_iter().filter(|a| a.2 > 0.0).map(|(at, out, size, [r0, r1, k0, k1])| {
+        let mut round = [land(r0, k0), land(r1, k0), land(r1, k1), land(r0, k1)];
+        let whole = cross(less(round[2], round[0]), less(round[3], round[1])).map(|v| v / 2.0);
+        if dot(whole, out) < 0.0 {
+            round.reverse();
+        }
+        Piece { at: at.map(|v| v / size), out, round, share: (size / length(whole).max(1e-6)).min(1.0) }
+    }).collect()
 }
 impl Opening {
     /// The oval that lies as they do: as far across each way as they are spread.

@@ -3,6 +3,7 @@ struct CaveOf {
   right: vec4f,
   up: vec4f,
   back: vec4f,
+  // How much of the ground round it lies under snow now, last.
   at: vec4f,
   // Its rock's colour, and the layer of its picture (none: -1); its floor's dust, and how much of it lies there; its roof's rock's layer, how glazed its
   // walls are, a number of its own.
