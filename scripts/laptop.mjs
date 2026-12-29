@@ -168,7 +168,7 @@ const SHORT = /memory allocation of \d+ bytes failed|os error 1455|paging file i
 /** How a run there ends that was stopped as the laptop's own overview was closed (scripts/laptopThere.mjs). */
 export const SHUT = 97;
 /** Whether a run that ended with `code`, having said `text` (a program's own, `runs`: it ends as it likes, ssh's own word being 255), says nothing of the code it was to test: the network, the disk there, a crate that could not be fetched. */
-export const cut = (code, text, runs = false) => (runs ? [-1, 255, SHUT].includes(code) : ![0, 101].includes(code)) || SHORT.test(text) || (code === 101 && !/^error\[E\d+\]|^test result:/m.test(text) && /failed to (?:download|get|fetch|query)|no matching package|not enough space on the disk|os error 112/i.test(text));
+export const cut = (code, text, runs = false) => (runs ? [-1, 255, SHUT].includes(code) : ![0, 101].includes(code)) || (code !== 0 && SHORT.test(text)) || (code === 101 && !/^error\[E\d+\]|^test result:/m.test(text) && /failed to (?:download|get|fetch|query)|no matching package|not enough space on the disk|os error 112/i.test(text));
 
 /** Whether it answers just now, and takes a job: its owner may have paused it on the laptop itself, by its own overview, or closed that. */
 export const answers = async (l, ms = 1500) => (await opens(l, ms)) && (!l.host || ask(l, ['open'], undefined, 15_000).then((said) => said.trim() === 'yes', () => false));
