@@ -103,9 +103,7 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
   let any: f32 = anyOf_(c);
   let thick: f32 = thickHere_(c);
   let mu: f32 = dot(on, sun);
-  var direct: vec3f;
-  var ambient: vec3f;
-  var from_: vec3f;
+  var direct: vec3f; var ambient: vec3f; var from_: vec3f;
   starLitAt(d, high + fr.u_land.x, &direct, &ambient, &from_);
 
   // (Not from far off: a world's evening edge is as its light is.)
@@ -141,7 +139,8 @@ fn pixels(@builtin(position) px: vec4f, @location(0) window: vec2f) -> @location
     var lit: f32 = max(mu, 0.0);
     if (sides > 0.0 && any > 0.02 && along > 1e-3 && mu > -0.1) {
       let ahead: Cloud_ = cloudAt_(normalize(on + flat_ / along * step_ / weatherHeld_.hour.z), wide, false, false);
-      let rise: f32 = clamp((ahead.stands - c.stands) / step_, -1.0, 1.0);
+      // (Never a wall: a tower's foot in a deck stood as a raised plate, a line of light round it.)
+      let rise: f32 = 0.6 * (ahead.stands - c.stands) / (step_ + 1.5 * abs(ahead.stands - c.stands));
       lit = mix(lit, max(0.0, mu - rise * along) / sqrt(1.0 + rise * rise), sides);
     }
     // (By a low sun's own slant a thin edge gives back as much as a thick middle: they were plates with rims. So as by a higher one's.)

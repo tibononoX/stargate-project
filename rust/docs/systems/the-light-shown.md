@@ -19,9 +19,9 @@ From the light the scene's programs work out to the screen's numbers: the eye's 
 - `draw/shaders/northern.wgsl`
 - `desk/tests/light.rs`
 
-**Door**: `Scene::glow_as`, `Scene::glows`, `Scene::squeeze_as`, `Scene::squeezes`, `Scene::much`, `Scene::much_as` (`glow::Much`, `turned`: F2); in the shaders, `made/globe.wgsl`: `asSeen`, `dithered`, `shown`, `painted`, `paintedOn`, `paintedOver`; `glows.wgsl`: `glows_`, `lampStrong_`.
+**Door**: `Scene::glow_as`, `Scene::glows`, `Scene::squeeze_as`, `Scene::squeezes`, `Scene::much`, `Scene::much_as`, `Scene::much_told` (`glow::Much`, `turned`: F2); in the shaders, `made/globe.wgsl`: `asSeen`, `dithered`, `shown`, `painted`, `paintedOn`, `paintedOver`; `glows.wgsl`: `glows_`, `lampStrong_`.
 
-Door sum: `0dfa9834`
+Door sum: `6e9328a4`
 
 ## In and out
 

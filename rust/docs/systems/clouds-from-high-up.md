@@ -14,7 +14,7 @@ A world's clouds as one sees them from orbit, from very high, and, a stand-in ti
 
 **Door**: `draw::clouds`: `Block`, `Clouds`; `shapes`: `SIDE`, `COARSE`, `PARTS`, `part`, `made`, `coarser`; `Scene::clouds_put`, `clouds_has`, `clouds_drawn`, `clouds_failed`, `clouds_from`, `clouds_gone`, `clouds_told`. `desk::clouded`: `Clouded` (`on`); `Flown::clouds_beat`. `desk::clouded_balls`: `Cloudy`, `Picture`; `Afar::cloudy_of`. `desk::clouded_home`: `Home`; `Afar::home_beat`, `home_or`.
 
-Door sum: `5db07c9f`
+Door sum: `71108a23`
 
 ## In and out
 
@@ -53,6 +53,8 @@ cover there is a faint veil and much of it whole. Fair weather's heaps are a haz
 
 A kind of cloud is a share in `Cloud_.covers`, a top in `Block.tops`, a thickness in `thickness_`. A world's own: its tops by how deep its air is, its thickness by its pressure, whether it has any (`any`: an air, and rain somewhere).
 
+- **Near the eye its towers are the showers themselves** (`Clouded::round`, up to 15 km high, gone by 60): each is born, drifts and dies where the weather has it; farther and higher the map's cover cut by the shapes. The sun is hidden by them too (`clouded_before.rs`).
+
 ## What must hold
 
 - With the switch off nothing runs and nothing is kept on the card (`When::Clouded`, `clouds_gone`), `they_come_with_the_switch_and_go_with_it`.
@@ -66,7 +68,7 @@ No streak is made by stretching the globe's own coordinates along a wind that tu
 
 ## Cost
 
-2.05 ms a frame at 2560 × 1440 in its test's view, from 2,500 km (the pass 1.95 ms; the land 7.68 ms without, 9.73 with; 117 frames a second, then 94), RTX 4060 Ti, 2026-12-27, `desk/tests/clouds.rs` in a `--timing` turn. Off: nothing. By height, the pass alone, then frames a second with and without, the same card and size, world 3000, 2026-12-29: on foot at its gate 2.01 ms (77, 92), in its wood 1.39 (92, 107), 60 m up looking at the sky 0.48 (131, 142), at 2.5 km 0.35 (82, 84), at 12 km 0.65 (78, 83), at 900 km 1.71 (122, 157), at 2,500 km 4.42 (71, 108): dearest where the globe fills the picture. Each world drawn beside with its own adds its own pass, not timed. On the card, while on: the weather's map at 256 points a face (143 MB at 512: from high up it is read coarser than either) and the shapes (some 10 MB), for this world and for each drawn beside.
+2.05 ms a frame at 2560 × 1440 in its test's view, from 2,500 km (the pass 1.95 ms; the land 7.68 ms without, 9.73 with; 117 frames a second, then 94), RTX 4060 Ti, 2026-12-27, `desk/tests/clouds.rs` in a `--timing` turn. Off: nothing. By height, the pass alone, then frames a second with and without, the same card and size, world 3000, 2026-12-29: on foot at its gate 2.01 ms (77, 92), in its wood 1.39 (92, 107), 60 m up looking at the sky 0.48 (131, 142), at 2.5 km 0.35 (82, 84), at 12 km 0.65 (78, 83), at 900 km 1.71 (122, 157), at 2,500 km 4.42 (71, 108): dearest where the globe fills the picture. With the showers themselves near the eye, over a stormy land (2.7 N, 79.2 W), the same day: 200 m up 1.36 ms (123, 148), 13 km up 1.81 (66, 76), both timed before their edges were torn (`torn_`, `clouded.wgsl`), not since; all the showers of one eye, some 20,000, are born on a thread in 20 ms. Each world drawn beside with its own adds its own pass, not timed. On the card, while on: the weather's map at 256 points a face (143 MB at 512: from high up it is read coarser than either) and the shapes (some 10 MB), for this world and for each drawn beside.
 
 ## State
 

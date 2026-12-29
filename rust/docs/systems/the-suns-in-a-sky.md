@@ -7,7 +7,7 @@ Each sun of a sky as it truly is, in [the light shown](the-light-shown.md): how 
 
 ## Owns
 
-- `world/src/sky/faces.rs`
+- `world/src/sky/faces.rs`, `world/src/sky/edge.rs`
 - `world/src/sky/looks.rs`
 - `world/src/sky/regions.rs`
 - `world/tests/suns.rs`
@@ -30,7 +30,7 @@ Each sun of a sky as it truly is, in [the light shown](the-light-shown.md): how 
 
 **Door**: `Sky::comes`, `Sky::seen_past_rim`, `Sky::bent_down` (a sun over the world's edge, `edge.rs`), `Sky::rays` (the player's comfort), `Sky::ordered` (`Ordered`: a flare made for a driven copy, `flare`); `Hour::star` (its light now, its flare in it), `Hour::faces` (`SunFace`), `Hour::left`, `Hour::hides` (how much of each sun is hidden from the eye where it is), `Hour::left_there`; `Sky::give_faces` (`Told`, `SunTold`: the block `suns_`); `spots_on`, `spotted`, `Spot`, `SPOTS`. `LandLight::beside` and `Told::lit_beside` (the strongest other sun, for what it lights from its own side). `SunTold::seen_whole` (a star's own, for what measures its disc). In shaders: `whitened_`, `sunWide_`, `sunOff_`, `onSun_`, `sunDisc_`, `sunCorona_`, `sunVeil_`; `besideFalls_` (on what stands), `besideLand_` (on the land).
 
-Door sum: `8e6f9f43`
+Door sum: `b9574ee2`
 
 ## In and out
 
@@ -54,8 +54,7 @@ In: a sky, told each beat how strong the player wants their rays (Settings, Game
 - **Each kind of star is two tones of its own light** (`looks.rs`, `kinds.wgsl`), one laid over the other: by a swollen star's great cells, by a brown dwarf's straight bands, by a fast hot star's poles over its waist. Each tone is as warm a
   surface as it is bright, and the two together are the star's whole light. The cells and the bands lie where the star map lays them, by the same sums (`map/star.wgsl`): one star has one face.
 - **The oval** is met as the ball it is pressed from, all ways stretched along its axis as much: its edge, its latitudes and its darkening are then exact, near or far (`onSun_`). Seen from its world it is too narrow to show; from space and on the map it does.
-- **A black hole's disc** lies as wide as the rules have it: a line with a swollen middle, or an open face, white within and orange at its rim, darkened outwards by a quarter of what is true (all of it, only the middle would be seen). It hides the
-  stars behind it.
+- **A black hole's disc** lies as wide as the rules have it: a line with a swollen middle, or an open face, white within and orange at its rim, darkened outwards by a quarter of what is true (all of it, only the middle would be seen). It hides the stars behind it.
 - **P3W-451 is the show's** (A Matter of Time; `collapsed.rs`), and has a seed of our own (`ours.ts`: the 2D game keeps its own). One of its two suns has collapsed: the hole goes round the other with the world, always 64° east of it, so it is up with the sun by
   day and alone in the evening. It is told in its own radii (`faces.rs`: `hole_shown`, `wide_from`): 139 of them away, 26° wide, its arms wound in, violet-white, its long side toward the sun, its light bent as any near one's. It gives a hundredth of the sun's light: a violet
   dusk. Nothing grows there. **The gas it draws off the sun** (`stream.wgsl`) is a straight way in space between them, met where the look passes nearest: a cone at the sun, then a long clumped stream, orange, pink, violet, to the disc's rim. The map has both (`map/bodies.rs`, `gas_drawn`).

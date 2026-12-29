@@ -40,6 +40,10 @@ impl Scene {
             g.much = much;
         }
     }
+    /// As it is told to begin with, each as the game has it where it is not.
+    pub fn much_told(&mut self, glow: Option<f64>, squeeze: Option<f64>) {
+        self.much_as(crate::glow::Much { glow: glow.unwrap_or(1.0), squeeze: squeeze.unwrap_or(1.0) });
+    }
     /// The glow's pictures for the window as it is, given to the last pass (whose group is then made again); none for one drawn beside.
     pub(crate) fn glow_sized(&mut self, device: &wgpu::Device, much: Much) -> Result<(), String> {
         if !self.beside_only {

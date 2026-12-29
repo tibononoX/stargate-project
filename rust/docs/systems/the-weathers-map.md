@@ -8,14 +8,16 @@ A world's weather as pictures on the card: over the whole world and finer round 
 ## Owns
 
 - `draw/src/weather_map.rs`
+- `draw/src/weather_map/showers.rs`
 - `draw/shaders/pass/weather_map.wgsl`
 - `draw/shaders/pass/weather_asked.wgsl`
+- `draw/shaders/pass/weather_showers.wgsl`
 - `draw/shaders/weather_seen.wgsl`
 - `desk/tests/weather_map.rs`
 
-**Door**: `WeatherMap` (`new`, `beat`, `whole`, `failed`, `bytes`, its `views`, `told` and `smooth` by the names of `READ`), `asked` (tests and tools alone); in a shader, `weatherSeen`
+**Door**: `WeatherMap` (`new`, `rained`, `beat`, `whole`, `failed`, `bytes`, its `views`, `told` and `smooth` by the names of `READ`), `asked` (tests and tools alone); in a shader, `weatherSeen`
 
-Door sum: `d8cba8a9`
+Door sum: `7deb6f12`
 
 ## In and out
 
@@ -38,7 +40,9 @@ In: a `Placed`, its `Made` weather, the hours since the epoch, the way to the ey
 - Its climate's grounds (`Grounds`: land, warmth, dryness, each layer's share, how often and how hard it rains) are a cube of the map's own cells in three layers, turned once a day of the weather's.
 - **Moved, not laid over**: each moment is read back along its own wind aloft by its time from now, so a band goes on rather than paling and coming again.
 - **The windows** (512 and 51 km wide) are planes round the eye's way, one moved made anew for both hours in one beat, once the eye is 0.3 of a half from its middle. They hold
-  what the rule has there; the processor's own cells (showers, storms) come into them with weather 2c.
+  what the rule has there.
+- **The showers round the eye** have a picture of their own (`showers.rs`, 512 km wide, a point a kilometre): one lives half an hour to an hour, so the map's whole hours would show each as a ghost of itself. Each frame
+  `rained` tells those alive (`world::weather::round`) by the square of 32 km they reach into and lays them where they stand now; `showersSeen_` reads them, and they take the place of the map's towers near the eye.
 - It binds only the world's block in the first group and its own in the fourth: it needs no scene.
 
 ## What is modular

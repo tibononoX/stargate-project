@@ -20,9 +20,9 @@ The weather of a world, a function of its seed, the shared moment and the place:
 - `rules/src/ground.rs`
 - `rules/src/lightning.rs`
 
-**Door**: `Clock`, `Hours`; `Table` (`land_at`), `Belts` (`give`), `in_season`, `falls_in`; `Ground` (`on`), `Grounds` (`new`, `turned`, `at`); `cells`: `Cells` (`born`, `slot`, `slots`), `Shower`, `under`; `flashes`: `flashes`, `Flash`, `rate`; `wind_at`, `Wind`, `pushes`; `systems`: `Made` (`at`, `find`), `Systems` (`give`), `over` (`Over`, its `combed`: the wind its clouds are combed by); of the 2D game's: `Skies` (`of`, `at`, `worked_out`, `between`, `shown`, `round`), `weather_at`, `climate`, `storm_power`, `local_temperature`; `wind_at`, `gust_factor`, `squalls_between`; `ground_since`, `ground_wetness`, `ground_after`; `storm_flashes`, `flashes_of`, `lightning_at`.
+**Door**: `Clock`, `Hours`; `Table` (`land_at`), `Belts` (`give`), `in_season`, `falls_in`; `Ground` (`on`), `Grounds` (`new`, `turned`, `at`); `cells`: `Cells` (`born`, `slot`, `slots`), `Shower`, `under`; `flashes`: `flashes`, `Flash`, `rate`; `round`: `Round` (`beat`, `whole`, `showers`), `born`; `wind_at`, `Wind`, `pushes`; `systems`: `Made` (`at`, `find`), `Systems` (`give`), `over` (`Over`, its `combed`: the wind its clouds are combed by); of the 2D game's: `Skies` (`of`, `at`, `worked_out`, `between`, `shown`, `round`), `weather_at`, `climate`, `storm_power`, `local_temperature`; `wind_at`, `gust_factor`, `squalls_between`; `ground_since`, `ground_wetness`, `ground_after`; `storm_flashes`, `flashes_of`, `lightning_at`.
 
-Door sum: `f52ec5bd`
+Door sum: `db0999ae`
 
 ## In and out
 
@@ -48,8 +48,8 @@ In: an environment, its seed, the server's ms. Out: a `Weather` (parts from 0 to
   km long; for the same reason nothing a system brings may begin at once (a front's cells, a wave's high cloud), and a front's line is pushed about by the noise. Where one shows: `weather <seed> jumps` ([a sheet](../recipes/a-sheet-of-the-weather.md)).
 - **What kind they are** (`Sky_.kinds`, `heights`): heaped or a sheet, streaked, how far anvils spread, how high the low ones' bases (by how dry the air is) and tops stand.
 - **Its showers and storms** (`cells.rs`) are born in a grid of 8 km on the map's cube, slot by slot of half an hour, each decided once by a hash and by its place's towers then: so many that together they
-  cover what the climate asks (`1 − e^(−ρA)`). Towers come all at once or hardly, so how much of a shower it rains on is solved for that (`raining`), or it rained a quarter too much. `Cells::born` lists a slot's within reach, on a thread; `Shower` says where it stands, how much it covers and rains at any moment after.
-- **Its lightning** (`flashes.rs`): the world in cubes of 20 km, eight turns of 1.1 s dealt so that no two that touch share one: never two in a neighbourhood within 0.9 s. **Neither is in the game yet.**
+  cover what the climate asks (`1 − e^(−ρA)`). Towers come all at once or hardly, so how much of a shower it rains on is solved for that (`raining`), or it rained a quarter too much. `Cells::born` lists a slot's within reach, on a thread; `Shower` says where it stands, how much it covers and rains at any moment after. `round.rs` keeps those round an eye, slot by slot, on a thread: in the game they are the towers of the clouds near it.
+- **Its lightning** (`flashes.rs`): the world in cubes of 20 km, eight turns of 1.1 s dealt so that no two that touch share one: never two in a neighbourhood within 0.9 s. **Not in the game yet.**
 - **In the game they are [the clouds from high up](clouds-from-high-up.md)**, through [the card's map](the-weathers-map.md); the sky from the ground is still the 2D game's. To look at them: [a sheet](../recipes/a-sheet-of-the-weather.md).
 
 The 2D game's, as moved:

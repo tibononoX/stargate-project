@@ -244,8 +244,7 @@ impl Running {
         };
         scene.resize(&screen.card.device, &screen.card.queue, size)?;
         scene.smoothing().edges = o.told.edges.unwrap_or_default();
-        scene.glow_as(o.told.glow.unwrap_or(1.0));
-        scene.squeeze_as(o.told.squeeze.unwrap_or(1.0));
+        scene.much_told(o.told.glow, o.told.squeeze);
         o.reports.card(&screen.card);
         o.reports.watch(&mut scene);
         screened.mapping.ask(&screen.card, &o.pool, screen.config.format);
