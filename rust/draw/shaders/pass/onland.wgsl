@@ -102,7 +102,7 @@ fn ridge_(p: vec2i, d: f32) -> f32 {
 // What night vision makes of a thing itself: a hologram of it, only faintly lit (the owner, 2026-12-29: "should really be only faintly lit, in a "holo" effect, just enough to distinguish the ground
 // and what's on it"): in the ship's own colour, hardly any of its own. How much of the light there is each gives back, its root, so that snow is no more than twice a dark wood; the ground
 // lowest, what stands on it a little over it (but of leaves, which would each be lit one by one); paler far off. Nothing of what the eye sees well by itself: a lamp's light, a fire.
-const FAINT_: f32 = 0.13;
+const FAINT_: f32 = 0.16;
 const OWN_: f32 = 0.12;
 const SEES_ = vec2f(0.03, 0.25);
 @group(3) @binding(1) var u_smoothed: texture_2d<f32>;
