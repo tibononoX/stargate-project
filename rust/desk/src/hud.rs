@@ -316,7 +316,7 @@ impl crate::flown::Flown {
         h.painter.begin(unit);
         h.painter.own = own;
         let day = dot(self.at.up, self.over.light.hour.heavens.sun) > DUSK;
-        let (ramp, waits) = self.boarding.as_ref().map_or(([0.0; 2], false), |b| (b.goes()[0], b.waits()));
+        let (ramp, waits) = self.boarding.as_ref().map_or(([0.0; 2], false), |b| (b.goes()[0], b.waiting() == Some(0)));
         let dial = self.gated.as_ref().map_or_else(Default::default, |g| g.dial(self.when.played));
         // (Not warned of the ground it is brought down to: the hand that has it slows for it.)
         let own = !h.modes.arriving.bringing.has_it();
