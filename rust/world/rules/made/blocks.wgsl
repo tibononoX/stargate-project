@@ -565,6 +565,8 @@ struct Ship {
   u_wide: vec4f,
   // (How lit each group of its lamps is: `sim::aboard::groups`. At its end: nothing before it moves.)
   u_groups: array<vec4f, 2>,
+  // (What it bears of the places it stood in: ship_worn.wgsl.)
+  u_worn: array<vec4f, 4>,
 }
 
 struct Bake {

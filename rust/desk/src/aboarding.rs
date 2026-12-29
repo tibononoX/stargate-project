@@ -31,7 +31,12 @@ impl crate::flown::Flown {
     }
     /// One's eyes on the chart and the way they look: aboard, by the jumper as it is, tilted or turned since.
     pub(crate) fn looks(&self) -> ([f64; 3], [f64; 3]) {
-        let (eye, way) = looks(&self.at, &self.over.under.chart, self.over.radius());
+        let (chart, r) = (&self.over.under.chart, self.over.radius());
+        let (mut eye, way) = looks(&self.at, chart, r);
+        // (Through his eyes, from where the view is.)
+        if let Some(e) = self.walking.sees_from().filter(|_| self.walks && !self.seated) {
+            eye = looks(e, chart, r).0;
+        }
         // (Seated, the view is told on the chart already: `Piloting::eye_from`.)
         (eye, if self.seated { way } else { self.walking.way(way) })
     }
@@ -116,8 +121,9 @@ impl crate::flown::Flown {
                     s.t = 2.0;
                 }
             }
-            // (Set down, his eyes as he sits kept in its own frame: the view from the seat is from them as it flies, as today's.)
-            if s.t >= 1.0 && s.eye.is_none() && craft.spec().own_eyes {
+            // (Set down, his eyes as he sits kept in its own frame: the view from the seat is from them as it flies, as today's; in a craft whose view was settled otherwise, as
+            // he looks down at himself.)
+            if s.t >= 1.0 && s.eye.is_none() {
                 s.eye = p.own_head(sim::bob::EYES).map(|h| forms::jumper::told::into_ship(&own, h, false));
             }
         }

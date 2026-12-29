@@ -87,7 +87,7 @@ impl Hearing {
         // (Where some of them have a voice, it is by the crowns' wind.)
         let own = through.iter().any(Option::is_some);
         let v = if own { self.crowns } else { self.wind.speed };
-        let much = |p: &beds::Patch| blown::at(p).filter(|t| voiced(t.0.in_season(season))).map_or(p.trees + 0.3 * p.grass, |t| t.1);
+        let much = |p: &beds::Patch| blown::at(p).filter(|t| voiced(t.0.in_season(season))).map_or(p.trees + 0.3 * p.grass, |(t, much)| blown::heard(t, much, p));
         let voices = through.map(|t| t.and_then(|t| self.own.voice(t)));
         let make = |s: usize, seed| voices[s].map_or_else(|| Gen::Leaves(Leaves::new(seed, v, crate::RATE)), |n| Gen::Blown(Blown::new(n, seed, v, crate::RATE)));
         // (Trees are over one; grass, reeds, sand, round one's feet.)

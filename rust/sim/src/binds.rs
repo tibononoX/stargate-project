@@ -483,7 +483,7 @@ pub fn from_keys(down: &[Key], k: &FootKeys) -> Input {
     };
     let shifts = [Key::of("ShiftLeft"), Key::of("ShiftRight")];
     let sprints = if shifts.contains(&k.sprint) { down.iter().any(|d| shifts.contains(d)) } else { down.contains(&k.sprint) };
-    Input { x: x / n, z: z / n, pace: if sprints { Pace::Sprint } else { Pace::Run }, jump: down.contains(&k.jump), crouch: down.contains(&k.crouch) }
+    Input { x: x / n, z: z / n, pace: if sprints { Pace::Sprint } else { Pace::Run }, jump: down.contains(&k.jump), crouch: down.contains(&k.crouch), ..STILL }
 }
 /// A controller's left stick (or its cross, unless `cross` is false: something else has it), A and B; it sprints while the stick is pressed.
 pub fn from_pad(pad: &Pad, cross: bool, dead: f64) -> Input {

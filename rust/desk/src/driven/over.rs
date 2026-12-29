@@ -83,9 +83,12 @@ impl Over {
                 }
                 landed
             }
-            Order::Near(radii) => {
+            Order::Near(radii, later) => {
                 // (The worlds' clock held first: a sun goes round its world's sky by hundreds of thousands of km a second.)
                 f.paced(crate::clocked::Pace::Times(0.0));
+                if first {
+                    f.seconds_on(*later);
+                }
                 if self.frames < 2 {
                     return Some(Poll::Pending);
                 }
@@ -101,6 +104,7 @@ impl Over {
                 }
                 None => wrong("no hour here"),
             },
+            Order::Worn(minutes) => Poll::Ready(Ok(f.ships_later(*minutes))),
             Order::Weather(on) => {
                 f.clouded.on = *on;
                 done()

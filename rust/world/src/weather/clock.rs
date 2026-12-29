@@ -47,6 +47,10 @@ impl Clock {
     pub fn lean_at(&self, hours: f64) -> f64 {
         self.lean(hours * 3_600_000.0 / EARTH_PACE)
     }
+    /// The season its grounds are told of at those hours: the same all day long, so that all have one.
+    pub fn season_at(&self, hours: f64) -> f64 {
+        self.phase_at((hours / 24.0).floor() * 24.0)
+    }
     pub fn phase_at(&self, hours: f64) -> f64 {
         self.phase(hours * 3_600_000.0 / EARTH_PACE)
     }

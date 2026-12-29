@@ -90,9 +90,9 @@ pub fn eye_within(own: [f64; 3], eye: [f64; 3], centre: f64) -> bool {
 pub fn eye_held(own: [f64; 3], eye: [f64; 3], centre: f64) -> [f64; 3] {
     let to = [0, 1, 2].map(|k| eye[k] - own[k]);
     let far = length(to);
-    // (Through one's own eyes: they are where they are.)
+    // (Through one's own eyes: they are where they are, a little ahead of one's feet; at the water with them, for it is crossed as they do.)
     if far < 0.6 {
-        return eye;
+        return [eye[0], eye[1], own[2] + to[2] * smooth(0.0, 0.3, own[2].abs())];
     }
     let on = |k: f64| [0, 1, 2].map(|i| own[i] + to[i] * k);
     // (Deeper in than one: near from the start. Behind one still, nearer as one goes on.)

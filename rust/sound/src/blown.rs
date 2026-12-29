@@ -120,6 +120,15 @@ pub fn at(p: &Patch) -> Option<(Through, f32)> {
     let much = if matches!(t, Sand | Edges | Gully) { if p.water == Water::Dry { 0.3 } else { 0.0 } } else { p.trees + 0.3 * p.grass };
     Some((t, much))
 }
+/// How much of what is there is heard. Grass lies low under the ear, and its hiss with it: on a plain as recorded what lies over 4 kHz is some 20 dB under the wind's body. As loud as reeds
+/// it was a hiss over all.
+pub fn heard(t: Through, much: f32, p: &Patch) -> f32 {
+    match t {
+        StiffGrass | Meadow => p.trees + 0.1 * (much - p.trees),
+        Heather => p.trees + 0.2 * (much - p.trees),
+        _ => much,
+    }
+}
 /// The one voice of most of the land near; none where nothing speaks.
 pub fn most(r: &Ring) -> Option<Through> {
     let mut sums = [0.0f32; ALL.len()];
@@ -195,7 +204,7 @@ const MANY: Named = ("touches a second", [0.0, 40_000.0], false);
 const TREMBLES: Named = ("trembles Hz", [0.1, 30.0], true);
 const THICK: Named = ("whirls off mm", [0.2, 60.0], true);
 const NARROW: Named = ("whirls narrow", [0.2, 40.0], false);
-const SHARE: Named = ("whirls", [0.0, 20.0], false);
+const SHARE: Named = ("whirls", [0.0, 60.0], false);
 const LEVEL: Named = ("level", [0.0, 10.0], false);
 impl Nature {
     /// Its numbers by name, as a file holds them: those of its touch, those of its whirls, where it has them.
@@ -261,19 +270,19 @@ const fn sough(mm: (f32, f32), q: f32, share: f32) -> Option<Sough> {
 }
 pub const fn nature(t: Through) -> Nature {
     match t {
-        Through::Needles => Nature { from: 0.6, touch: touch((2600.0, 8000.0), (0.0003, 0.001), 0.8, 450.0, (0.6, 1.5)), sough: sough((0.9, 1.4), 0.9, 3.0), k: 0.2 },
-        Through::BroadLeaves => Nature { from: 0.8, touch: touch((1300.0, 6500.0), (0.0004, 0.0015), 0.35, 1300.0, (3.0, 6.0)), sough: sough((5.0, 9.0), 0.7, 0.45), k: 1.1 },
-        Through::BareTwigs => Nature { from: 3.0, touch: touch((900.0, 5000.0), (0.0004, 0.001), 0.1, 45.0, (1.0, 3.0)), sough: sough((2.5, 6.0), 2.2, 4.0), k: 0.31 },
-        Through::HardLeaves => Nature { from: 1.5, touch: touch((750.0, 5500.0), (0.0005, 0.0018), 0.2, 850.0, (2.0, 4.5)), sough: sough((5.0, 10.0), 0.7, 0.4), k: 1.48 },
-        Through::Reeds => Nature { from: 1.2, touch: touch((1000.0, 7500.0), (0.0004, 0.0014), 0.6, 500.0, (1.0, 2.5)), sough: sough((2.0, 4.0), 1.0, 0.6), k: 1.07 },
-        Through::StiffGrass => Nature { from: 1.0, touch: touch((2600.0, 12000.0), (0.0002, 0.0007), 0.5, 1000.0, (3.0, 8.0)), sough: sough((0.8, 1.6), 0.7, 0.6), k: 0.68 },
-        Through::Meadow => Nature { from: 1.2, touch: touch((2500.0, 9000.0), (0.0004, 0.0012), 0.75, 700.0, (1.5, 4.0)), sough: sough((1.2, 2.2), 0.6, 0.5), k: 1.0 },
-        Through::Heather => Nature { from: 2.0, touch: touch((3000.0, 9000.0), (0.0002, 0.0008), 0.5, 600.0, (4.0, 9.0)), sough: sough((0.6, 1.2), 1.0, 1.5), k: 0.36 },
+        Through::Needles => Nature { from: 0.6, touch: touch((2600.0, 8000.0), (0.0003, 0.001), 0.8, 450.0, (0.6, 1.5)), sough: sough((1.6, 3.4), 0.45, 40.0), k: 0.037 },
+        Through::BroadLeaves => Nature { from: 0.8, touch: touch((1300.0, 6500.0), (0.0004, 0.0015), 0.35, 2600.0, (3.0, 6.0)), sough: sough((1.6, 4.0), 0.45, 2.2), k: 0.51 },
+        Through::BareTwigs => Nature { from: 3.0, touch: touch((900.0, 5000.0), (0.0004, 0.001), 0.1, 45.0, (1.0, 3.0)), sough: sough((2.5, 6.0), 2.2, 4.0), k: 0.395 },
+        Through::HardLeaves => Nature { from: 1.5, touch: touch((750.0, 5500.0), (0.0005, 0.0018), 0.2, 1700.0, (2.0, 4.5)), sough: sough((1.8, 4.5), 0.45, 2.2), k: 0.588 },
+        Through::Reeds => Nature { from: 1.2, touch: touch((900.0, 9000.0), (0.0004, 0.0014), 0.6, 2200.0, (1.0, 2.5)), sough: sough((2.0, 4.0), 1.0, 0.6), k: 0.808 },
+        Through::StiffGrass => Nature { from: 1.0, touch: touch((2600.0, 12000.0), (0.0002, 0.0007), 0.5, 2200.0, (3.0, 8.0)), sough: sough((0.8, 1.6), 0.7, 0.6), k: 0.87 },
+        Through::Meadow => Nature { from: 1.2, touch: touch((2500.0, 9000.0), (0.0004, 0.0012), 0.75, 1500.0, (1.5, 4.0)), sough: sough((1.2, 2.2), 0.6, 0.5), k: 0.92 },
+        Through::Heather => Nature { from: 2.0, touch: touch((3000.0, 9000.0), (0.0002, 0.0008), 0.5, 600.0, (4.0, 9.0)), sough: sough((0.6, 1.2), 1.0, 1.5), k: 0.48 },
         // (Grains strike one another and the ground: finer, shorter, far more of them; a guess, by reasoning.)
-        Through::Sand => Nature { from: 5.5, touch: touch((4500.0, 14000.0), (0.000_08, 0.0003), 0.9, 14_000.0, (0.3, 1.2)), sough: None, k: 0.76 },
+        Through::Sand => Nature { from: 5.5, touch: touch((4500.0, 14000.0), (0.000_08, 0.0003), 0.9, 14_000.0, (0.3, 1.2)), sough: None, k: 0.89 },
         // (An edge some centimetres thick, a hollow some metres long: low, narrow.)
-        Through::Edges => Nature { from: 3.0, touch: None, sough: sough((3.0, 7.0), 9.0, 1.0), k: 1.65 },
-        Through::Gully => Nature { from: 2.0, touch: None, sough: sough((8.0, 14.0), 5.0, 1.0), k: 2.2 },
+        Through::Edges => Nature { from: 3.0, touch: None, sough: sough((3.0, 7.0), 9.0, 1.0), k: 2.0 },
+        Through::Gully => Nature { from: 2.0, touch: None, sough: sough((8.0, 14.0), 5.0, 1.0), k: 2.6 },
     }
 }
 
@@ -296,6 +305,7 @@ pub struct Blown {
     knock: [Biquad; 2],
     scrape: [Biquad; 2],
     sough: [Biquad; 2],
+    dulls: Biquad,
     mm: f32,
 }
 /// m/s at which a gale has all of it going.
@@ -308,6 +318,8 @@ fn going(from: f32, v: f32) -> f32 {
 pub fn pitch(speed: f32, mm: f32) -> f32 {
     (200.0 * speed / mm).clamp(90.0, 7000.0)
 }
+/// Whirls have less and less over so many times their pitch.
+const DULLS: f32 = 1.6;
 /// So many branches tremble on a side, each by itself: all of it as one was heard to flutter.
 const BRANCHES: usize = 5;
 /// One's trembling: from what to what it goes, 0 to 1, how far it is on its way, how much of it a second.
@@ -354,6 +366,7 @@ impl Blown {
             knock: [Biquad::new(Kind::Band, lo * 1.4, 1.2, rate), Biquad::new(Kind::Band, (lo * hi).sqrt() * 1.2, 1.0, rate)],
             scrape: [Biquad::new(Kind::High, lo, 0.7, rate), Biquad::new(Kind::Low, hi, 0.7, rate)],
             sough: [Biquad::default(); 2],
+            dulls: Biquad::default(),
             mm,
         }
     }
@@ -372,6 +385,8 @@ impl Blown {
             for (b, wide) in self.sough.iter_mut().zip([0.9, 1.2]) {
                 b.set(Kind::Band, pitch(v, wide * self.mm), s.q, rate);
             }
+            // (Whirls have a size: over their pitch there is soon nothing. A band alone let noise through up to the top, and a pine hissed.)
+            self.dulls.set(Kind::Low, DULLS * pitch(v, self.mm), 0.6, rate);
         }
         let t = n.touch.unwrap_or(STILL);
         let (noise, busy) = (&mut self.noise, 1.6 - all);
@@ -407,7 +422,8 @@ impl Blown {
             }
             if share > 0.0 || from > 0.0 {
                 let x = self.noise.white() * (from + slope * k as f32);
-                y += self.sough[0].run(x) + self.sough[1].run(x);
+                let whirls = self.sough[0].run(x) + self.sough[1].run(x);
+                y += self.dulls.run(whirls);
             }
             *o = y;
         }

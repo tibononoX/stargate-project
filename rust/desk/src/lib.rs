@@ -106,6 +106,7 @@ pub mod opening;
 mod opens;
 pub mod packed;
 pub mod pads;
+pub mod placed;
 pub mod played;
 pub mod piloting;
 pub mod personed;
@@ -179,6 +180,7 @@ pub mod tries;
 #[cfg(feature = "watch")]
 pub mod watch;
 mod weathered;
+pub mod ships_worn;
 pub mod weigh;
 #[cfg(target_arch = "wasm32")]
 pub mod web;

@@ -141,6 +141,12 @@ impl Screened {
         }
         g.hand.shut_book();
     }
+    /// What was asked of the player's own places done; the bookmarks the settings had are moved among them.
+    pub fn placed(&mut self, flown: Option<&mut Flown>, asks: Vec<ui::Placing>) {
+        if flown.is_some_and(|f| f.places_asked(asks, &mut self.ui.settings.book.stars, self.input.size)) {
+            self.write();
+        }
+    }
     /// A key pressed in play: the address book's, the player's, opens or shuts it; at the jumper's controls with its HUD up, a key that is also its
     /// displays' is theirs.
     pub fn book_key(&self, key: KeyCode, flown: Option<&mut Flown>) {
@@ -212,7 +218,12 @@ impl Screened {
         self.here.aim &= !loading;
         // (The compass at the top of the view on foot, no screen open; none in the place behind a gate's water, which has no north.)
         self.here.compass = flown.filter(|f| self.ui.shown.is_none() && !loading && !f.crossing.within).and_then(crate::whereabouts::compass_of);
+        // (One's own places are lent to the screens for this frame alone.)
+        if let Some(f) = flown.filter(|_| full || self.here.book.is_some()) {
+            self.here.places = f.places_lent();
+        }
         let (shapes, asked) = self.ui.frame(&mut self.input, &self.here);
+        self.here.places.marks = None;
         self.mapper = self.mapper.take().or_else(|| self.mapping.take());
         if let Some(map) = &shapes.map {
             let mapper = self.mapper.get_or_insert_with(|| draw::map::Mapper::new(&card.device, format));
