@@ -9,7 +9,7 @@ import { appendFileSync, closeSync, copyFileSync, existsSync, mkdirSync, mkdtemp
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { bring, cargo, cut, doubtful, laptop, loses, over as overThere, send } from './laptop.mjs';
+import { SHUT, beside, bring, cargo, cut, doubtful, laptop, loses, over as overThere, send } from './laptop.mjs';
 import { doing, tells } from './laptopThere.mjs';
 import { folder } from './turn.mjs';
 import { tell as tellTurn } from './turnTests.mjs';
@@ -259,8 +259,8 @@ async function main(args) {
     if (!far) return gone('it was switched off');
     try {
       bring(far);
-      const { who, purpose, asked, started, lasts, tested } = JSON.parse(readFileSync(path.join(folder(), `${id}.ticket`), 'utf8'));
-      const { count, mb } = await send(far, root, treeOf(root), tool, { id, who, purpose, lasts, tested, waited: started - asked }, (words) => doing(folder(), id, words));
+      const { who, purpose, asked, started, lasts, tested, big } = JSON.parse(readFileSync(path.join(folder(), `${id}.ticket`), 'utf8'));
+      const { count, mb } = await send(far, root, treeOf(root), tool, { id, who, purpose, lasts, tested, big, waited: started - asked, with: beside(folder(), id) }, (words) => doing(folder(), id, words));
       console.log(`[laptop] done there: ${count} files sent, ${mb.toFixed(1)} MB`);
     } catch (e) {
       return gone(e.message);
@@ -316,7 +316,7 @@ async function main(args) {
     clearTimeout(late);
     if (far && cut(code, readFileSync(log, 'utf8'))) {
       tell(false);
-      return gone('it was cut off');
+      return gone(code === SHUT ? 'its own overview was closed' : 'it was cut off');
     }
     const got = tell(true);
     if (far && some.some(({ unit }) => !got[unit]?.ok) && doubtful(name, readFileSync(log, 'utf8'))) doubt = true;
