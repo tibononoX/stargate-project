@@ -168,7 +168,7 @@ impl Piloting {
             let hit;
             (self.flying.ship, hit) = sim::struck::struck(was.at, &self.flying.ship, self.stops.on(&chart, wet));
             if hit > 0.0 {
-                self.stops.struck = hit;
+                self.stops.strikes(hit);
             }
         }
         let was = self.high;
@@ -178,7 +178,8 @@ impl Piloting {
             let sea = self.flying.ship.on && was.is_some_and(|w| w > -0.1);
             let (ship, hit) = sim::struck::grounded(&self.flying.ship, if sea { &radio } else { &ground });
             if hit > 0.0 {
-                (self.flying.ship, self.stops.struck) = (ship, hit.max(self.stops.struck));
+                self.flying.ship = ship;
+                self.stops.strikes(hit);
                 self.high = Some(self.flying.ship.height_over(&radio));
             }
         }

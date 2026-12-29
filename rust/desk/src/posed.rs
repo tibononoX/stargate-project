@@ -25,6 +25,8 @@ pub struct Posed {
     pub craft: sim::craft::Craft,
     /// What it bears of a place.
     pub worn: world::moment::gate_worn::Lain,
+    /// The marks it keeps for good.
+    pub aged: world::moment::ship_aged::Aged,
     /// The level the jumper is drawn at, 0 its finest, 3 its coarsest; none: by its size on the screen.
     pub level: Option<usize>,
     pub gate: Option<Doing>,
