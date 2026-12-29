@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: fires, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, relief, shed, stains, world
+//! uses: fires, ground/ice_flat, ground/ice_tones, ground/lake_flat, ground/leaves_laid, ground/looks, ground/stones_laid, ground/tones, ice, kit, ledges, made/airFar, made/airNear, made/blocks, made/bulges, made/cover, made/crowns, made/fire, made/firePaint, made/globe, made/ground, made/groundPaint, made/inputs, made/lamps, made/light, made/look, made/nearWaterPaint, made/pieces, made/relief, made/rivers, made/turf, mossed, relief, rockWalls, shed, stains, world
 
 var<private> v_at: vec3f;
 
@@ -71,6 +71,7 @@ fn main_() {
     t1_ = 0.0;
   }
   sealess_ = t1_;
+  wallHere_ = rockTold_(v_at.xz, px, n);
   // (Its covers after its slopes, by its big forms' (mesh): the same seen from any distance, docs/land-up-close-plan/10 R1.)
   // (A world without water's high ground and plains told by its ground under its craters: cover.ts craterUnder_, as land.ts craterHeight.)
   if (isDry() > 0.5 && world_.craterRule_.x > 0.0) {
@@ -409,7 +410,11 @@ fn main_() {
     if (gKa == 0 || gKb == 0) {
       swardHere_(soilC_, summerOwn(v_at.y));
     }
+    // (A wall of rock is cut in blocks: its face between them smooth, hardly any of the small stones its paint is laid in.)
+    let gWhole: vec3f = c;
     c = groundToned_(c, stone_, gT.x, gA, gB, mix(gBy, 1.0, gOne), (gWa + gWb) / (gWa + gWb + max(gCanopy, 0.0) + 0.0001), gAt, gPlanes, px) * (1.0 - 0.15 * gHollow * gDeep);
+    c = mix(c, gWhole, 0.45 * wallHere_);
+    gT = vec4f(gT.x, gT.yzw * (1.0 - 0.5 * wallHere_));
     stonesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gA, gB, gBy, px);
     leavesLaid_(&c, &gT, gAt.xz, gdx.xz, gdy.xz, gNear * (1.0 - gSnow) * (1.0 - clamp(waterK_ + saltK_, 0.0, 1.0)) * smoothstep(0.70, 0.86, min(mesh.y, n.y)), px);
     // (Shut in where it meets the gate's legs and the DHD's feet, as against a stone: a little darker against them, made/bulges `gateBy_`.)
