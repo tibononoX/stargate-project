@@ -198,11 +198,7 @@ fn glacierTrough(w: Water_, h: f32, map: vec4f, half_: f32, px: f32, gate: f32, 
   let deep: f32 = min(TROUGH_, 0.85 * worn * max(0.0, fineRise_));
   let out: f32 = h - deep * letBe_(-deep, overLine_);
   glacierBed_ = out;
-  if (glacierTop_ > 0.0) {
-    glacierTop_ += out;
-  } else {
-    glacierTop_ = -30000.0;
-  }
+  glacierTop_ = select(-30000.0, glacierTop_ + out, glacierTop_ > 0.0);
   // (That snow's rim over some metres, not a cell: it ended in a row of teeth.)
   glacierCold_ = glacierKeeps(summer, min(inside, mix(3.0, rim, before)));
   glacierInside_ = inside;
