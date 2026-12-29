@@ -4,8 +4,6 @@ use super::model::{Extra, Model};
 use super::skeleton;
 use base::sums::{atan2, cos, sin, sqrt};
 
-/// What the first finger's joints are named by.
-const FIRST: &str = "Index";
 /// Where a bent joint is widened, as a bent tube is across the bend.
 fn widened(a: Quat, b: Quat) -> f64 {
     let d = (dot(turn(a, [0.0, 1.0, 0.0]), turn(b, [0.0, 1.0, 0.0])) + 1.0).abs() / 2.0;
@@ -15,7 +13,7 @@ fn widened(a: Quat, b: Quat) -> f64 {
 /// world) and the hips take it. `swings`: how far each spring has swung, by its joint's number.
 pub fn skin_of(model: &Model, turns: &[Quat], hips: V3, swings: &[(usize, Quat)]) -> Vec<f32> {
     let mut out = Vec::new();
-    skin_into(model, (turns, hips, swings, [0.0; 2]), &mut out, &mut Skinning::default());
+    skin_into(model, (turns, hips, swings), &mut out, &mut Skinning::default());
     out
 }
 /// What `skin_into` works with, kept from one time to the next so that it asks for no memory again: each joint's turn and place.
@@ -31,8 +29,7 @@ impl PartialEq for Skinning {
     }
 }
 /// `skin_of` written into `out` (made as long as it needs), with `kept`'s room: the same numbers, no memory asked once both are as long.
-/// `points`: how far each hand's first finger is held out of the others (`Posed::points`).
-pub fn skin_into(model: &Model, (turns, hips, swings, points): (&[Quat], V3, &[(usize, Quat)], [f64; 2]), out: &mut Vec<f32>, kept: &mut Skinning) {
+pub fn skin_into(model: &Model, (turns, hips, swings): (&[Quat], V3, &[(usize, Quat)]), out: &mut Vec<f32>, kept: &mut Skinning) {
     let Model { nodes, made, .. } = model;
     let there = |b: usize| times(turns[b], undo(made[b]));
     let root = model.node_of(0).map_or([0.0; 3], |n| nodes[n].at);
@@ -67,11 +64,6 @@ pub fn skin_into(model: &Model, (turns, hips, swings, points): (&[Quat], V3, &[(
                 }
                 Extra::Bends { bone, share } => {
                     let own = times(undo(skeleton::parent(bone).map_or(NO_TURN, there)), there(bone));
-                    // (The finger that points is as straight as it is held out.)
-                    let share = match points {
-                        [0.0, 0.0] => share,
-                        _ => share * (1.0 - n.name.contains(FIRST).then(|| points[usize::from(n.name.starts_with("right"))]).unwrap_or(0.0)),
-                    };
                     // (Half of it and half again: more than the whole of a turn is asked of some.)
                     let half = blend(NO_TURN, own, share / 2.0);
                     q = times(t[up], times(half, half));

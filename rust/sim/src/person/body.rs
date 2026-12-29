@@ -148,9 +148,6 @@ pub struct Walker {
     pub onto: f64,
     pub shift: f64,
     pub gesture: Option<(usize, f64)>,
-    /// His hand put out to what he uses; what there is to use that his head turns to, seen from behind him (m, where he is reckoned): told him each beat.
-    pub reach: Option<super::over::reaches::Reach>,
-    pub heeds: Option<V3>,
     /// How tired he is, 0 to 1; his breath, 0 to 1 round.
     pub tired: f64,
     pub breath: f64,
@@ -211,7 +208,7 @@ fn made_at(at: &Mover, ground: &Ground, model: &Model, (manner, seed): (Manner, 
     did.clear();
     swing_on(model, &pose, (&mut swings, false), 0.0, &mut room.joints);
     let follows = std::array::from_fn(|f| eased(if f == follows::HIPS || f == follows::SHOULDERS { m.facing } else if f == follows::LOW && m.crouched { 1.0 } else { 0.0 }));
-    skin_into(model, (&pose.turns, pose.at[0], &swings.turns, pose.points), &mut skin, &mut room.skinning);
+    skin_into(model, (&pose.turns, pose.at[0], &swings.turns), &mut skin, &mut room.skinning);
     Walker {
         manner,
         phase: 0.0,
@@ -236,8 +233,6 @@ fn made_at(at: &Mover, ground: &Ground, model: &Model, (manner, seed): (Manner, 
         onto: 1.0,
         shift: 0.9,
         gesture: None,
-        reach: None,
-        heeds: None,
         tired: 0.0,
         breath: 0.0,
         hold,
@@ -270,9 +265,6 @@ pub fn shifted(w: &mut Walker, by: V3) {
             on(&mut l.x, &mut l.y, &mut l.z);
             on(&mut l.ground.x, &mut l.ground.y, &mut l.ground.z);
         }
-    }
-    for [x, y, z] in w.reach.iter_mut().map(|r| &mut r.touch.at).chain(&mut w.heeds) {
-        on(x, y, z);
     }
     on(&mut w.last.x, &mut w.last.y, &mut w.last.z);
     w.last.carried += by[1];

@@ -3,10 +3,10 @@
 //! world's frame takes the jumper in is no longer than the one before it (the owner, 2026-12-25: "user shouldn't be able to tell when it happens").
 use crate::data::Data;
 use crate::scene::Scene;
-use crate::{cutaway, holo, hud, onland, person, ship, solids, sped, suns};
+use crate::{cutaway, holo, hud, onland, outlined, person, ship, solids, sped, suns};
 
 /// Its blocks and its lists, its pictures, as the shaders name them.
-const BUFFERS: [&str; 14] = [cutaway::BLOCK, cutaway::PARTS, ship::BLOCK, person::BLOCK, hud::BLOCK, hud::MARKS, hud::GLASS, holo::BLOCK, solids::SOLIDS, solids::PARTS, solids::HIGHS, onland::BLOCK, sped::BLOCK, sped::MARKS];
+const BUFFERS: [&str; 15] = [cutaway::BLOCK, cutaway::PARTS, ship::BLOCK, person::BLOCK, hud::BLOCK, hud::MARKS, hud::GLASS, holo::BLOCK, solids::SOLIDS, solids::PARTS, solids::HIGHS, onland::BLOCK, outlined::BLOCK, sped::BLOCK, sped::MARKS];
 /// (The sun's maps too, though not read till they are its own, `takes`: what the jumper is drawn by binds them, and was made again as they came.)
 const PICTURES: [&str; 10] = [cutaway::PICTURE, cutaway::ROOMS, cutaway::HULL, ship::SUN, ship::GLYPHS, hud::LETTERS, holo::PICTURE, solids::PICTURE, suns::NAMES[0], suns::NAMES[1]];
 

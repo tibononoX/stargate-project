@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use forms::jumper::cabin::bulkhead_at;
 use forms::jumper::hull::make_jumper;
-use forms::jumper::ramp::{EASE, SECONDS, hinge, ramp_down, ramp_end};
+use forms::jumper::ramp::{EASE, SECONDS, THICK, hinge, ramp_down, ramp_end};
 use forms::jumper::shape::SHAPE;
 use forms::jumper::solid::plate::Now;
 use forms::jumper::solid::{Floor, ShipSolid, solid_now, solid_of};
@@ -12,14 +12,14 @@ use forms::jumper::told::{Look, Parked, into_ship, out_of_ship};
 use sim::aboard::groups::{Held, Lit};
 use sim::aboard::in_view::Gaze;
 use sim::aboard::lamps::{InCabin, LAMPS_ALL, LAMPS_DARK, LampsKept, LampsWay, cabin_for, lamps_asked, lamps_kept, lamps_on, lamps_shown, lamps_soon};
-use sim::aboard::used::{ShipPart, Twice, does_to, looked_within, met_at, used_by};
+use sim::aboard::used::{ShipPart, Twice, does_to, looked_within, used_by};
 use sim::aboard::{PARKED_LOOK, Spot, blocks_near_in, down, floor_at, floors_near_in, in_its_way, ship_room};
 use sim::craft::Craft;
 use sim::foot::Solid;
 use sim::ship::{Body, STANDS, V3, Way, way_on};
 use sim::used::Met;
 
-use super::{Inside, Looks, Post, Who, parked_of};
+use super::{Inside, Lined, Looks, Post, Who, parked_of};
 
 /// So far round him what of it he may meet is gathered, m (today's).
 const NEAR: f64 = 2.0;
@@ -36,6 +36,8 @@ const POSTS: [Post; 8] = [
     ([-0.75, 3.4], 2.6, 1.05),
     ([0.75, 3.4], 2.6, 1.05),
 ];
+/// What is outlined of its ramp: so much more than its plate, m.
+const PROUD: f64 = 0.06;
 const SURE_SAYS: &str = "Confirm: lower the ramp";
 
 #[derive(Clone)]
@@ -136,8 +138,22 @@ impl Inside for Cabin {
     fn looked(&self, (p, eye, way): Looks, reach: f64) -> Option<Met<ShipPart>> {
         looked_within(&self.solid, &self.now, &p, (eye, way, eye), reach)
     }
-    fn met_at(&self, (p, eye, way): Looks, far: f64) -> f64 {
-        met_at(&self.solid, &self.now, &p, (eye, way), far)
+    /// (Its ramp by its plate, however far down it is; its door by its leaves, till they are away.)
+    fn lined(&self, part: ShipPart, spot: Spot) -> Lined {
+        let of = |b: &Solid| Spot { lo: [b.x0, b.low, b.z0], hi: [b.x1, b.top, b.z1] };
+        match part {
+            ShipPart::Ramp => {
+                let d = self.solid.deck;
+                let slope = (d.top1 - d.top0) / (d.z1 - d.z0);
+                let spot = Spot { lo: [d.x0 - PROUD, d.top0 - THICK - PROUD, d.z0 - PROUD], hi: [d.x1 + PROUD, d.top0 + PROUD, d.z1] };
+                Lined { turned: self.solid.down * (1.0 - self.ramp.0.at), slope, ..Lined::of(spot) }
+            }
+            ShipPart::Door if self.door.0.at < 0.9 => {
+                let leaves = self.now.door.iter().map(of).reduce(|a, b| Spot { lo: [0, 1, 2].map(|k| a.lo[k].min(b.lo[k])), hi: [0, 1, 2].map(|k| a.hi[k].max(b.hi[k])) });
+                Lined::of(leaves.unwrap_or(spot))
+            }
+            _ => Lined::within(spot),
+        }
     }
     fn spot(&self, part: ShipPart) -> Option<Spot> {
         used_by(&self.solid).find(|u| u.0 == part).map(|u| u.1)

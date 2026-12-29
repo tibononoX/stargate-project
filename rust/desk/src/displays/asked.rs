@@ -18,6 +18,7 @@ impl crate::flown::Flown {
         }
         self.hud_laid(card, scene)?;
         self.onland_laid(card, scene)?;
+        self.outline_laid(card, scene)?;
         self.sped_laid(card, scene)
     }
     /// While it is up: its small pictures' meshes on the card; the land read for them since the last frame laid there, more asked for.

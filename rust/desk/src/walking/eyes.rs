@@ -15,13 +15,14 @@ const INTO_HIS_EYES: f64 = 0.3;
 
 impl Walking {
     /// How the view shows him from `eye`; `behind`: from behind him, or from outside what he is in. In his head (his own eyes, or a seat's view that is near them), all but
-    /// that; on its way there, whole until it is nearly in it.
+    /// that; on its way there, whole until it is nearly in it. `bodiless`: in his head, nothing.
     pub(crate) fn shows_him(&self, eye: [f64; 3], behind: bool) -> Option<Shows> {
         /// Nearer than this his head would be in the way, m.
         const IN_HIS_HEAD: f64 = 0.4;
         let head = self.person.as_ref()?.head(sim::bob::EYES)?;
         let near = base::sums::length([0, 1, 2].map(|k| eye[k] - head[k])) < IN_HIS_HEAD;
-        Some(if near || (!behind && self.into >= 1.0 && self.map_eye.is_none()) { Shows::OwnEyes } else { Shows::Whole })
+        let own = if self.bodiless { Shows::Not } else { Shows::OwnEyes };
+        Some(if near || (!behind && self.into >= 1.0 && self.map_eye.is_none()) { own } else { Shows::Whole })
     }
     /// The same, as far as `eye` sees him: his body's ball, 1.3 m round his middle (`posed`, by a tool: always). Through his own eyes wherever he is: the eye is in him,
     /// and his feet are not told as he sits. `out`: he is not there to be seen.
@@ -157,46 +158,20 @@ mod tests {
         }
     }
 
-    /// His hand put out to what he looks at, there and back, standing and walking to it: it is in the view, and nothing of it nor of his arm is cut open by the view's near edge.
+    /// Hidden by the player's setting, nothing of him is shown through his own eyes; from behind he is there.
     #[test]
-    fn a_hand_put_out_does_not_cut_the_view() {
-        use sim::person::reaches::Reach;
-        use sim::used::{Hand, Touch};
-        let level = |_: f64, _: f64| 0.0;
-        let ground = Ground { earth: &level, solids: &[], blocks: &[] };
-        for who in [Figure::Man, Figure::Woman] {
-            for (ahead, high, aside, hand) in [(0.55, 0.98, 0.0, Hand::Finger), (0.62, 1.02, -0.15, Hand::Finger), (0.6, 1.45, 0.0, Hand::Flat), (0.45, 1.3, 0.05, Hand::Flat), (0.6, 1.5, 0.3, Hand::Finger)] {
-                for goes in [0.0, 0.25] {
-                    let mut w = Walking::of(who);
-                    let (mut m, mut near, mut seen_of) = (Mover::standing([0.0; 3], 0.0), f64::INFINITY, 0);
-                    for k in 0..(1.6 / BEAT) as usize {
-                        let t = k as f64 * BEAT;
-                        let at = [aside, high, ahead + goes * 1.6];
-                        let (y, z) = (at[1] - w.eyes_of(&m), at[2] - m.z);
-                        let (yaw, pitch) = (core::f64::consts::PI + base::sums::atan2(at[0] - m.x, z), -base::sums::atan2(y, z));
-                        let share = if t < 1.0 { 0.0 } else { ((t - 1.0) / 0.25).min((1.6 - t) / 0.25).clamp(0.0, 1.0) };
-                        let touch = Touch { side: usize::from(aside < 0.18), at, way: [0.0, y / y.hypot(z), z / y.hypot(z)], hand };
-                        let p = w.person.as_mut().expect("him");
-                        p.reaches((share > 0.0).then_some(Reach { touch, share }), None);
-                        m = moved(&p.drive(&m), &Input { faces: Some(0.0), z: if goes > 0.0 { 1.0 } else { 0.0 }, pace: Pace::Walk, ..STILL }, &ground, BEAT, 1.0);
-                        p.walk(&m, &ground, BEAT);
-                        let behind = Eye { at: [0.0; 3], yaw, pitch, roll: 0.0 };
-                        let e = w.through_him(&m, (yaw, pitch), behind, BEAT);
-                        if share == 0.0 || k % 3 > 0 {
-                            continue;
-                        }
-                        let (corners, of) = w.person.as_ref().expect("him").own_corners();
-                        for i in of {
-                            let [x, y, z] = before(&e, corners[i]);
-                            if z > 0.0 && x.abs() < WIDE[0] * z.max(NEAREST) && y.abs() < WIDE[1] * z.max(NEAREST) {
-                                (near, seen_of) = (near.min(z), seen_of + 1);
-                            }
-                        }
-                    }
-                    println!("{who:?}, {hand:?} at {ahead} {high} {aside}, going {goes}: nearest {near:.2} m, {seen_of} corners seen");
-                    assert!(near > NEAREST * 1.5 && seen_of > 500, "{who:?}, {hand:?} at {ahead} {high} {aside}: {near} {seen_of}");
-                }
-            }
+    fn a_body_hidden_is_hidden_through_his_own_eyes_alone() {
+        for (bodiless, own) in [(false, Shows::OwnEyes), (true, Shows::Not)] {
+            let mut w = Walking::of(Figure::Man);
+            let ground = Ground { earth: &|_, _| 0.0, solids: &[], blocks: &[] };
+            let m = Mover::standing([0.0; 3], 0.0);
+            let p = w.person.as_mut().expect("him");
+            p.drive(&m);
+            p.walk(&m, &ground, BEAT);
+            (w.walker, w.bodiless, w.into) = (Some(m), bodiless, 1.0);
+            assert_eq!(w.shows_him([0.0, 1.7, 0.1], false), Some(own));
+            w.view = sim::rig::View::Near;
+            assert_eq!(w.shows_him([0.0, 2.0, -3.0], true), Some(Shows::Whole));
         }
     }
 

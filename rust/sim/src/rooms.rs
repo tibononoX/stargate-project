@@ -276,11 +276,6 @@ pub fn looked(s: &HullSolid, doors: &Doors, stands: &Stands, (eye, way): (V3, V3
     })?;
     Some(Met { what: met.what.0, off: met.off, spot: met.spot })
 }
-/// How far along a look what is solid of it is met, its doors as they are; `far` at the most.
-pub fn met_at(s: &HullSolid, doors: &Doors, stands: &Stands, (eye, way): (V3, V3), far: f64) -> f64 {
-    let (from, to) = (stands.own(eye), stands.own_way(way));
-    doors.boxes(s).into_iter().map(|b| clear_in(&s.cells, b, from, to, far, 0.0)).fold(far, f64::min)
-}
 /// The same within one's reach: what the use key acts on.
 pub fn in_reach(s: &HullSolid, doors: &Doors, stands: &Stands, looks: (V3, V3)) -> Option<ShipPart> {
     looked(s, doors, stands, looks, REACH).map(|l| l.what)

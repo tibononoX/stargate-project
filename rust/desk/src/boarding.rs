@@ -14,7 +14,7 @@ use sim::craft::Craft;
 use sim::foot::Solid;
 use sim::seated::{Seat, Stood};
 use sim::ship::{Body, V3, Way, matrix_of};
-use sim::used::{Entry, Event, Hand, Met};
+use sim::used::{Entry, Event, Met, Outlined};
 
 /// Sitting down: so far set into it (0 to 1), how he stood, where, which place; his eyes in its own frame once he is set down (today's
 /// `sitting.eye`): the view from the seat is from them.
@@ -35,6 +35,29 @@ pub struct Who {
 }
 impl Who {
     pub const NOBODY: Who = Who { feet: [f64::NAN; 3], flies: false, set: Set::FIRST, out: None };
+}
+/// What of a ship is outlined: what of it lies in a box of its own frame; `turned`: that box turned about the jumper's ramp's hinge, radians, from the ramp down; `slope`: it rises so much a metre
+/// along it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lined {
+    pub spot: Spot,
+    pub turned: f64,
+    pub slope: f64,
+}
+impl Lined {
+    fn of(spot: Spot) -> Lined {
+        Lined { spot, turned: 0.0, slope: 0.0 }
+    }
+    /// What stands in a box: not the floor it stands on; a small thing's a little wider than it, or its own face would lie on the box's.
+    fn within(Spot { mut lo, mut hi }: Spot) -> Lined {
+        const SMALL: f64 = 0.45;
+        let small = (0..3).all(|k| hi[k] - lo[k] < SMALL);
+        for k in [0, 2].into_iter().filter(|_| small) {
+            (lo[k], hi[k]) = (lo[k] - 0.012, hi[k] + 0.012);
+        }
+        lo[1] += if small { 0.006 } else { 0.07 };
+        Lined::of(Spot { lo, hi })
+    }
 }
 /// Where a ship stands, one's eyes and the way they look.
 pub type Looks = (Parked, V3, V3);
@@ -61,8 +84,10 @@ pub trait Inside: Send {
     }
     /// What of it one looks at, within `reach` m of one's eyes, and how far from them.
     fn looked(&self, looks: Looks, reach: f64) -> Option<Met<ShipPart>>;
-    /// How far along a look what is solid of it is met, its doors as they are, `far` m at the most.
-    fn met_at(&self, looks: Looks, far: f64) -> f64;
+    /// What of a part of it is outlined as it is looked at (`spot`, the box it is looked at in).
+    fn lined(&self, _part: ShipPart, spot: Spot) -> Lined {
+        Lined::within(spot)
+    }
     /// Where a part of it is looked at, in its own frame; whether he stands where it would close on him.
     fn spot(&self, part: ShipPart) -> Option<Spot>;
     fn in_its_way(&self, _part: ShipPart, _parked: &Parked, _him: V3) -> bool {
@@ -239,11 +264,7 @@ impl Boarding {
     pub fn to_use(&self, looks: Looks) -> Option<Entry> {
         let Met { what: part, off, spot } = self.looked(looks, REACH)?;
         let says = self.warning().filter(|w| w.0 == part).map_or_else(|| self.says(part), |w| w.2);
-        // (His hand on what his look meets there: none where nothing is, a door's way open; nor for a seat, which he sits down in.)
-        let (_, eye, way) = looks;
-        let far = self.met_at(looks, REACH);
-        let at = (far < REACH && !matches!(part, ShipPart::Place(_))).then(|| ([0, 1, 2].map(|k| eye[k] + way[k] * far), Hand::on(&spot)));
-        Some(Entry { says: Some(says), off: Some(off), lit: Some(spot), at, ..Entry::of(Event::Ship(part)) })
+        Some(Entry { says: Some(says), off: Some(off), lined: Some(Outlined::Ship(part, spot)), ..Entry::of(Event::Ship(part)) })
     }
     /// A part of it used: what is left to do of it (`Asks`), else the hatch, the door or the hood sent the other way.
     pub fn uses(&mut self, part: ShipPart, b: &Body) -> Option<Asks> {

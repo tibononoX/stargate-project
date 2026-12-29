@@ -10,8 +10,6 @@ use sim::ship::times;
 use sim::foot::{Ground, Input, Mover, Solid, moved};
 use sim::met::rocks_top;
 use sim::person::body::Did;
-use sim::person::reaches::Reach;
-use sim::used::{Hand, Touch};
 use sim::person::holds::Figure;
 use sim::bob::Bob;
 use sim::tracks::{Track, What as Left};
@@ -121,6 +119,8 @@ pub struct Walking {
     own_eye: Option<(Eye, [f64; 3])>,
     /// How far his eyes are aside of his feet on the chart, m, off the jumper and still leaning from its upright: his feet are found from them.
     aside: [f64; 2],
+    /// Through his own eyes nothing of him is drawn (the player's setting).
+    pub(crate) bodiless: bool,
 }
 impl Walking {
     /// The map open by the beat's asks (today's M, at any of its levels): the view up, at the height last asked, if the ground's view has not set one.
@@ -185,7 +185,7 @@ impl Walking {
     fn with(person: Option<crate::personed::Personed>) -> Walking {
         /// Room from the start for so many things met round one: a list that grows as one walks asks for memory in the midst of a frame.
         const MET: usize = 3072;
-        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::with_capacity(MET), floors: Vec::with_capacity(MET), within: false, person, reading: None, rig: None, view: View::Eyes, drawn: None, done: Default::default(), prints: [None; 2], bob: None, place: None, into: 1.0, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2] }
+        Walking { walker: None, gathered: [f64::NAN; 2], met: Default::default(), joined: Vec::with_capacity(MET), floors: Vec::with_capacity(MET), within: false, person, reading: None, rig: None, view: View::Eyes, drawn: None, done: Default::default(), prints: [None; 2], bob: None, place: None, into: 1.0, motion: 1.0, soft: RIG.soft, map: None, pan: [0.0; 2], homing: false, high: ui::ground::FIRST_HIGH, map_eye: None, aboard: None, lean: Lean(UPRIGHT), own_eye: None, aside: [0.0; 2], bodiless: false }
     }
 }
 impl Walking {
@@ -379,23 +379,6 @@ impl Walking {
     /// Where his feet are under his eye there.
     fn under_eye(&self, [x, z]: [f64; 2]) -> [f64; 2] {
         [x - self.aside[0], z - self.aside[1]]
-    }
-    /// His hand put out so far, where he is reckoned; and what his head turns to, on the chart.
-    pub(crate) fn hand_told(&mut self, out: Option<(Touch, f64)>, heeds: Option<[f64; 3]>) {
-        let held = self.held();
-        if let Some(p) = &mut self.person {
-            p.reaches(out.map(|(touch, share)| Reach { touch, share }), heeds.map(|p| held.map_or(p, |h| h.back(p))));
-        }
-    }
-    /// The hand he would put on a place of the chart, his look going that `way` (a unit long), where he is reckoned: his right, but for what is well to his left; the one that is out
-    /// already (`out`). None: out of his reach, or behind him.
-    pub(crate) fn touches(&self, (at, hand): ([f64; 3], Hand), way: [f64; 3], out: Option<usize>) -> Option<Touch> {
-        let (m, held) = (self.walker?, self.held());
-        let (at, way) = held.map_or((at, way), |h| (h.back(at), h.back_way(way)));
-        let (to, (s, c)) = ([at[0] - m.x, at[2] - m.z], m.facing.sin_cos());
-        let (ahead, left) = (to[0] * s + to[1] * c, to[0] * c - to[1] * s);
-        let t = Touch { side: out.unwrap_or(usize::from(left < 0.18)), at, way, hand };
-        (ahead > 0.0 && self.person.as_ref()?.touches(&t)).then_some(t)
     }
     /// Whether he is seen from behind him, not through his eyes.
     pub fn behind(&self) -> bool {

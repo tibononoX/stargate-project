@@ -2,7 +2,6 @@
 //! they are, his back bone by bone, his arms by their joints or by where his hands hold on, his legs by where his feet are. Whatever moves him
 //! (`sim::person`) makes a `Hold`; holds blend into one another. Pure.
 mod arms;
-pub use arms::put_out;
 
 use super::math::{NO_TURN, Quat, RAD, V3, across, add, add_k, arc, clamp, cross, facing, length, mix, scale, sub, times, turn, turn_x, turn_y, turn_z, unit};
 use super::model::Model;
@@ -150,12 +149,11 @@ pub fn limb(root: V3, end: V3, a: f64, b: f64, pole: V3, back: bool) -> (Quat, Q
     (bone(first), bone(second), last)
 }
 
-/// The turns of every bone, in the world, and where each joint is; how far each hand's first finger is held out of the others, 0 to 1 (his left first).
+/// The turns of every bone, in the world, and where each joint is.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Posed {
     pub turns: [Quat; BONES],
     pub at: [V3; BONES],
-    pub points: [f64; 2],
 }
 /// Where he is: his feet's place, the way he faces.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -223,7 +221,7 @@ pub fn posed(model: &Model, at: Spot, hold: &Hold, feet: &[FootAt; 2], clear: Op
     for side in 0..2 {
         p.arm(side, hold, clear, &mut gently);
     }
-    Posed { turns: p.turns, at: p.places, points: [0.0; 2] }
+    Posed { turns: p.turns, at: p.places }
 }
 
 /// A hand's place and a point's on him, for a grip on himself (his cap, his belt): `p` from a bone's joint, m.

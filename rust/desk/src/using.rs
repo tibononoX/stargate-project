@@ -1,76 +1,42 @@
 //! What there is to use round one on foot, gathered each time it is asked: the ship at hand's part one looks at, the DHD (`sim::used`: the list, and which one a press is for). Its hint is
-//! told by `hinted.rs`; it lights while the key would do something to it (a ship's part in the ship's block, the DHD's keys by its own lights); pressed, his hand goes to it, and what the
-//! press does happens as it arrives, done by who made the entry: the ship's in `aboarding.rs`, the DHD's in `stands.rs`.
-use sim::aboard::{ShipPart, Spot as Boxed};
-use sim::dhd_use::{Eye, How, Size, Spot, Using, What, dhd_hint, idle, part_on, pressed_at, way_at};
-use sim::used::{Entry, Event, Hand, Reaching, chosen};
+//! told by `hinted.rs`; a thin line goes round it in the view (`draw::outlined`), if the player has it so; the press is acted on at once by who made the entry: the ship's in `aboarding.rs`,
+//! the DHD's in `dhd_hand.rs`.
+use draw::outlined::{Block, Seen};
+use draw::scene::Scene;
+use forms::dhd::place::{to_head, to_world};
+use forms::dhd::told::place_at;
+use forms::jumper::ramp::ramp_at;
+use forms::jumper::told::into_ship;
+use sim::dhd_use::{Eye, How, Size, Spot, Using, What, dhd_hint, idle, outline_of, part_on, way_at};
+use sim::ship::STANDS;
+use sim::used::{Entry, Event, Outlined, chosen};
 
+use crate::boarding::parked_of;
+use crate::card::Card;
 use crate::flown::Flown;
-use crate::walking::Walking;
 
-/// How long a thing takes to light as it is looked at, and to go out, s.
-const LIGHTS: f64 = 0.12;
-const GOES_OUT: f64 = 0.2;
+type V3 = [f64; 3];
+/// How long the line round a thing takes to come as it is looked at, and to go, s.
+const COMES: f64 = 0.12;
+const GOES: f64 = 0.2;
 
-/// His hand's business with what he uses, and what is lit of the ship at hand.
-#[derive(Default)]
+/// What is outlined, and how much of its line is there, 0 to 1.
 pub struct Used {
-    pub(crate) reaching: Reaching,
-    /// What his hand has come to that another than who beats it does: the DHD's part pressed by the next frame, the ship's by the next beat.
-    late: Option<Event>,
-    /// What of the ship is lit, and how much, 0 to 1.
-    lit: Option<(Boxed, f64)>,
-    /// Whether a press now would be the DHD's.
-    pub(crate) dials: bool,
+    lined: Option<(Outlined, f64)>,
+    /// Whether the player has it outlined.
+    pub(crate) outlines: bool,
+}
+impl Default for Used {
+    fn default() -> Used {
+        Used { lined: None, outlines: true }
+    }
 }
 impl Used {
-    /// What of the ship at hand is lit, as its block has it: its box, from its lowest corner to its highest, how much after the first.
-    pub(crate) fn told(&self) -> [[f32; 4]; 2] {
-        let Some((b, much)) = self.lit else { return [[0.0; 4]; 2] };
-        let of = |p: [f64; 3], w: f64| [p[0], p[1], p[2], w].map(|v| v as f32);
-        [of(b.lo, much * much * (3.0 - 2.0 * much)), of(b.hi, 0.0)]
-    }
-    /// A thing pressed: his hand put out to where his look meets it (`at`, on the chart; `eye`: his eyes there), if it comes there; what happens at once.
-    pub(crate) fn reaches_for(&mut self, walking: &Walking, eye: [f64; 3], event: Event, at: Option<([f64; 3], Hand)>) -> [Option<Event>; 2] {
-        let touch = at.and_then(|(p, hand)| {
-            let way = [0, 1, 2].map(|k| p[k] - eye[k]);
-            let far = base::sums::length(way).max(1e-6);
-            walking.touches((p, hand), way.map(|v| v / far), self.reaching.side())
-        });
-        self.reaching.asks(event, touch)
-    }
-    /// Of what happens, the ship's; the DHD's is kept for the frame that presses it.
-    pub(crate) fn ships(&mut self, of: [Option<Event>; 3]) -> [Option<ShipPart>; 4] {
-        let late = if let Some(Event::Ship(part)) = self.late { Some(part) } else { None };
-        self.late = self.late.filter(|_| late.is_none());
-        let [a, b, c] = of.map(|e| match e? {
-            Event::Ship(part) => Some(part),
-            e => {
-                self.late = Some(e);
-                None
-            }
-        });
-        [late, a, b, c]
-    }
-    /// The DHD's, the ship's kept for the next beat: what was late, then a part pressed now (`eye`: his; `at`: where on the chart), once his hand is there.
-    pub(crate) fn dhds(&mut self, walking: &Walking, eye: [f64; 3], pressed: Option<(Spot, Option<[f64; 3]>)>) -> [Option<Spot>; 3] {
-        let late = if let Some(Event::Dhd(part)) = self.late { part } else { None };
-        self.late = self.late.filter(|e| !matches!(e, Event::Dhd(_)));
-        let now = pressed.map_or([None; 2], |(part, at)| self.reaches_for(walking, eye, Event::Dhd(Some(part)), at.map(|at| (at, dhd_hand(part)))));
-        let [a, b] = now.map(|e| match e? {
-            Event::Dhd(part) => part,
-            e => {
-                self.late = Some(e);
-                None
-            }
-        });
-        [late, a, b]
-    }
-    /// `dt` s on, `now` looked at: what was lit goes out before another lights.
-    fn lights(&mut self, now: Option<Boxed>, dt: f64) {
-        self.lit = match (self.lit, now) {
-            (Some((was, much)), Some(b)) if was == b => Some((b, (much + dt / LIGHTS).min(1.0))),
-            (Some((was, much)), _) if much > dt / GOES_OUT => Some((was, much - dt / GOES_OUT)),
+    /// `dt` s on, `now` looked at: the line round one goes before another's comes.
+    fn beat(&mut self, now: Option<Outlined>, dt: f64) {
+        self.lined = match (self.lined, now.filter(|_| self.outlines)) {
+            (Some((was, much)), Some(b)) if was.same(&b) => Some((b, (much + dt / COMES).min(1.0))),
+            (Some((was, much)), _) if much > dt / GOES => Some((was, much - dt / GOES)),
             (_, now) => now.map(|b| (b, 0.0)),
         };
     }
@@ -88,37 +54,74 @@ impl Flown {
     pub fn use_says(&self) -> Option<&'static str> {
         self.to_use()?.says
     }
-    /// A beat of it, before anything is used: what is looked at lights, his head turns to it, his hand goes on; what happens as it arrives.
-    pub(crate) fn hand_goes(&mut self, dt: f64) -> Option<Event> {
-        let to = self.to_use();
-        self.used.lights(to.and_then(|e| e.lit), dt);
-        self.used.dials = to.is_some_and(|e| matches!(e.event, Event::Dhd(_)));
-        if !self.walks || self.seated {
-            self.used.reaching.leave();
-            self.used.late = None;
+    /// A beat of what is outlined.
+    pub(crate) fn outlined(&mut self, dt: f64) {
+        let now = self.to_use().and_then(|e| e.lined);
+        self.used.beat(now, dt);
+    }
+    /// Its line this frame, from the frame's own eye, told the scene. (Its place on the card made as one is first on foot, not as something is first looked at.)
+    pub(crate) fn outline_laid(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
+        if self.walks && !scene.outlined_has() {
+            scene.outlined_put(&card.device)?;
         }
-        let done = self.used.reaching.beat(dt);
-        let heeds = to.filter(|_| self.walking.behind()).and_then(|e| e.at).map(|a| a.0);
-        self.walking.hand_told(self.used.reaching.out(), heeds);
-        done
+        let block = self.outline_now(scene.size()).unwrap_or_default();
+        scene.outlined_told(&card.queue, &block);
+        Ok(())
+    }
+    fn outline_now(&self, size: [u32; 2]) -> Option<Block> {
+        let (what, much) = self.used.lined?;
+        let lens = self.lens(size);
+        // (The eye, then its right, its up and ahead, in the thing's own frame.)
+        let seen = |place: &dyn Fn(V3) -> V3, way: &dyn Fn(V3) -> V3| {
+            let [right, up, back] = lens.axes;
+            [place(lens.eye), way(right), way(up), way(back.map(|v| -v))]
+        };
+        let told = match what {
+            Outlined::Ship(part, spot) => {
+                let parked = parked_of(&self.ship.as_ref()?.flying.ship);
+                let lined = self.boarding.as_ref()?.lined(part, spot);
+                let turned = |p: V3| if lined.turned == 0.0 { p } else { ramp_at(p, lined.turned) };
+                let place = |[x, y, z]: V3| turned(into_ship(&parked, [x, y - STANDS, z], false));
+                let still = turned([0.0; 3]);
+                let way = |w: V3| {
+                    let to = turned(into_ship(&parked, w, true));
+                    [0, 1, 2].map(|k| to[k] - still[k])
+                };
+                Seen { eye: seen(&place, &way), lo: lined.spot.lo, hi: lined.spot.hi, slope: lined.slope, round: false }
+            }
+            Outlined::Dhd(part) => {
+                let g = self.gated.as_ref()?;
+                let ([lo, hi], slope, middle) = outline_of(part, &g.dhd.as_ref()?.keys)?;
+                let at = place_at(g.dhd_high?);
+                let o = to_world(&at, [0.0; 3]);
+                // (Turned round its middle till the key's is straight ahead.)
+                let (s, c) = middle.sin_cos();
+                let round = |[x, y, z]: V3| [x * c + z * s, y, z * c - x * s];
+                let way = |w: V3| round(to_head(at.turn, w));
+                let place = |p: V3| way([0, 1, 2].map(|k| p[k] - o[k]));
+                Seen { eye: seen(&place, &way), lo, hi, slope, round: true }
+            }
+        };
+        Some(Block::of(size, lens.focal, much * much * (3.0 - 2.0 * much), &told))
     }
     /// The DHD, within reach: what a press does there, as its hint says it. (The camera over its dial, or its key held, the next press is its own, whatever else is there.)
     fn dhd_to_use(&self) -> Option<Entry> {
         let g = self.gated.as_ref()?;
-        let bare = Entry::of(Event::Dhd(None));
+        // (The mouse freed: what it is on.)
+        let bare = Entry { lined: g.hand.on.map(Outlined::Dhd), ..Entry::of(Event::Dhd(None)) };
         match g.hand.using() {
             Using::No => {}
             Using::Dial => return Some(Entry { says: Some("Step back"), off: Some(0.0), ..bare }),
             Using::Held => return Some(Entry { off: Some(0.0), ..bare }),
         }
         let (part, eyes) = (self.dhd_aimed()?, !self.walking.behind());
-        let place = forms::dhd::told::place_at(g.dhd_high?);
-        let far = |[x, y, z]: [f64; 3]| {
-            let [ex, ey, ez] = self.looks().0;
-            base::sums::length([x - ex, y - ey, z - ez])
-        };
         // (From behind him it is not what is looked at that is pressed: the camera goes over its dial.)
-        let off = part.filter(|_| eyes).map(|_| far(forms::dhd::place::to_world(&place, [0.0, 0.06, 0.0])));
+        let aimed = part.filter(|_| eyes);
+        let place = place_at(g.dhd_high?);
+        let off = aimed.map(|_| {
+            let ([ex, ey, ez], [x, y, z]) = (self.looks().0, to_world(&place, [0.0, 0.06, 0.0]));
+            base::sums::length([x - ex, y - ey, z - ez])
+        });
         let rests = g.dialled.as_ref().is_none_or(|d| idle(d.machine.gate(d.here).as_ref()));
         let hint = dhd_hint(eyes, rests, part);
         let says = match hint.what {
@@ -128,14 +131,13 @@ impl Flown {
             What::Symbol => "Press the symbol",
             What::Mouse => "Free the mouse",
         };
-        let at = g.dhd.as_ref().zip(part).and_then(|(d, part)| Some((pressed_at(part, &place, &d.keys)?, dhd_hand(part))));
-        Some(Entry { event: Event::Dhd(part), says: Some(says), held: hint.how == How::Hold, off, lit: None, at })
+        Some(Entry { event: Event::Dhd(part), says: Some(says), held: hint.how == How::Hold, off, lined: aimed.map(Outlined::Dhd) })
     }
     /// What of the DHD is in the middle of his view, one within its reach (none of it: none); none: he is not.
     pub(crate) fn dhd_aimed(&self) -> Option<Option<Spot>> {
         let g = self.gated.as_ref().filter(|_| self.over.under.chart.at_gate)?;
         let (dhd, high, [x, y, z]) = (g.dhd.as_ref()?, g.dhd_high?, self.walking.feet()?);
-        let place = forms::dhd::told::place_at(high);
+        let place = place_at(high);
         if !forms::dhd::place::at_dhd(&place, [x, y - high, z]) {
             return None;
         }
@@ -146,27 +148,25 @@ impl Flown {
         Some(part_on([eye.x, eye.y, eye.z], way_at(&eye, 1.0, Size { w: 2.0, h: 2.0 }, 1.0, 1.0), &place, &dhd.keys))
     }
 }
-/// A finger on its keys, the flat of his hand on its dome.
-pub(crate) fn dhd_hand(part: Spot) -> Hand {
-    if part == Spot::Dome { Hand::Flat } else { Hand::Finger }
-}
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    /// The line comes as a thing is looked at, and goes before another's comes; none with the player's setting off.
     #[test]
-    fn a_thing_lights_as_it_is_looked_at_and_out_before_another() {
-        let of = |x: f64| Boxed { lo: [x, 0.0, 0.0], hi: [x + 1.0, 1.0, 1.0] };
+    fn a_line_comes_round_what_is_looked_at_and_goes_before_another() {
+        let of = |k| Some(Outlined::Dhd(Spot::Key(k)));
         let (mut u, dt) = (Used::default(), 0.02);
-        let much = |u: &Used| u.told()[0][3];
-        (0..20).for_each(|_| u.lights(Some(of(0.0)), dt));
-        assert!(much(&u) == 1.0 && u.told()[1][0] == 1.0);
-        u.lights(Some(of(5.0)), dt);
-        assert!(u.told()[0][0] == 0.0 && much(&u) < 1.0, "the first goes out");
-        (0..30).for_each(|_| u.lights(Some(of(5.0)), dt));
-        assert!(u.told()[0][0] == 5.0 && much(&u) == 1.0);
-        (0..30).for_each(|_| u.lights(None, dt));
-        assert_eq!(u.told(), [[0.0; 4]; 2]);
+        let now = |u: &Used| u.lined.map(|(what, much)| (Some(what), much));
+        (0..20).for_each(|_| u.beat(of(1), dt));
+        assert_eq!(now(&u), Some((of(1), 1.0)));
+        u.beat(of(2), dt);
+        assert!(now(&u).is_some_and(|(what, much)| what == of(1) && much < 1.0), "the first goes");
+        (0..30).for_each(|_| u.beat(of(2), dt));
+        assert_eq!(now(&u), Some((of(2), 1.0)));
+        u.outlines = false;
+        (0..30).for_each(|_| u.beat(of(2), dt));
+        assert_eq!(now(&u), None);
     }
 }

@@ -567,8 +567,6 @@ struct Ship {
   u_groups: array<vec4f, 2>,
   // (What it bears of the places it stood in: ship_worn.wgsl.)
   u_worn: array<vec4f, 4>,
-  // (What of it is looked at to be used, a box of its own frame, and how much it is lit: pass/ship.wgsl.)
-  u_used: array<vec4f, 2>,
 }
 
 struct Bake {

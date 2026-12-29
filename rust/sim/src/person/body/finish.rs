@@ -2,7 +2,6 @@
 use super::{Walker, follows as fl};
 use crate::person::holds::Figure;
 use crate::person::recorded::{Ease, Feet, Going, ease_from, eased_on, footed, going_from, jointed};
-use crate::person::over::reaches::reached;
 use crate::person::over::springs::dressed;
 use base::sums::sqrt;
 use crate::foot::{Mover, Solid};
@@ -134,10 +133,9 @@ pub(super) fn finish(mut w: Walker, model: &Model, spot: Spot, hold: Hold, dt: f
     if w.follows[fl::TALLER].v > 1e-5 {
         pose = jointed(model, pose.turns, add(pose.at[0], [0.0, w.follows[fl::TALLER].v, 0.0]), Some([pose.at[ANKLES[0]], pose.at[ANKLES[1]]]));
     }
-    let pose = w.reach.map_or(pose, |r| reached(model, &pose, &r));
     dressed(model, &pose, (&mut w.swings, &mut w.skin, &mut w.room), dt);
     Walker {
-        at_rest: quiet && w.reach.is_none() && eases.is_none() && footings[0].is_none() && w.swings.calm,
+        at_rest: quiet && eases.is_none() && footings[0].is_none() && w.swings.calm,
         ease: eases,
         footings,
         goes: if dt > 0.0 { Some(going_from(&w.pose, &pose, dt)) } else { w.goes },

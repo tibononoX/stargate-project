@@ -1,6 +1,5 @@
 //! An arm of a pose (today's `posed`, its arms): by its joints; from there to what its hand holds, or clear of himself and of what he stands by.
-use super::{Clear, Gently, Grip, Hold, Posed, Posing, limb};
-use crate::person::model::Model;
+use super::{Clear, Gently, Hold, Posing, limb};
 use crate::person::math::{NO_TURN, Quat, V3, across, add, add_k, arc, blend, clamp, cross, dot, facing, least, length, mix, scale, sub, times, turn, turn_x, turn_y, turn_z, undo, unit};
 use crate::person::skeleton::{BONES, Sided, bone, sided};
 use base::sums::{atan2, cos, sin};
@@ -56,39 +55,6 @@ impl Posing<'_> {
             self.place(b);
         }
     }
-    /// The way his elbow points, his arm as it is; and out, down and back: where an elbow goes from one way to another, never in through him.
-    fn elbow_ways(&self, side: usize) -> [V3; 2] {
-        let s = if side == 1 { -1.0 } else { 1.0 };
-        let [arm, fore, hand] = [Sided::UpperArm, Sided::LowerArm, Sided::Hand].map(|b| sided(b, side));
-        let crook = add(across(sub(self.places[fore], self.places[arm]), unit(sub(self.places[hand], self.places[arm]))), turn(self.turns[arm], [0.0, 0.0, -0.02]));
-        [crook, turn(self.turns[bone::UPPER_CHEST], [s, -0.7, -0.4])]
-    }
-    /// His hand to what it holds, from where it is by his joints (`elbow_ways`); the way his elbow points then.
-    fn grips(&mut self, side: usize, g: &Grip, [crook, outward]: [V3; 2]) -> V3 {
-        let (s, share) = (if side == 1 { -1.0 } else { 1.0 }, g.share);
-        let [arm, fore, hand, fingers] = [Sided::UpperArm, Sided::LowerArm, Sided::Hand, Sided::Fingers].map(|b| sided(b, side));
-        // The hand as it holds: its fingers along y, down; its palm towards his middle.
-        let y = scale(unit(g.fingers), -1.0);
-        let inward = unit(across(g.palm, y));
-        let x = scale(inward, -s);
-        let held = facing(x, y, cross(x, y));
-        // (On his forearm, it turns from one way to the other as a wrist does.)
-        let own = times(undo(self.turns[fore]), self.turns[hand]);
-        let from = self.places[hand];
-        let wrist = sub(g.at, turn(held, self.model.offsets[fingers]));
-        let mut pole = g.elbow;
-        self.reach([arm, fore, hand], wrist, pole);
-        let then = times(undo(self.turns[fore]), held);
-        if share < 0.999 {
-            // (Round his shoulder, not through it.)
-            let (a, b) = (sub(from, self.places[arm]), sub(wrist, self.places[arm]));
-            let to = add_k(self.places[arm], turn(blend(NO_TURN, arc(unit(a), unit(b)), share), unit(a)), mix(length(a), length(b), share));
-            pole = swept(crook, g.elbow, share, unit(sub(to, self.places[arm])), outward);
-            self.reach([arm, fore, hand], to, pole);
-        }
-        self.turns[hand] = times(self.turns[fore], blend(own, then, share));
-        pole
-    }
     pub(super) fn arm(&mut self, side: usize, hold: &Hold, clear: Option<Clear>, gently: &mut Option<Gently>) {
         let (size, chest) = (self.model.size, bone::UPPER_CHEST);
         let s = if side == 1 { -1.0 } else { 1.0 };
@@ -107,9 +73,32 @@ impl Posing<'_> {
         let g = hold.grips[side].filter(|g| g.share > 0.001);
         let share = g.map_or(0.0, |g| g.share);
         // Where his hand is by his joints; from there to what it holds, or clear of himself and of what he stands by.
-        let ways = self.elbow_ways(side);
-        let outward = ways[1];
-        let pole = g.map_or(ways[0], |g| self.grips(side, &g, ways));
+        let crook = add(across(sub(self.places[fore], self.places[arm]), unit(sub(self.places[hand], self.places[arm]))), turn(self.turns[arm], [0.0, 0.0, -0.02]));
+        // (Out, down and back: where an elbow goes from one way to another, never in through him.)
+        let outward = turn(self.turns[chest], [s, -0.7, -0.4]);
+        let mut pole = crook;
+        if let Some(g) = g {
+            // The hand as it holds: its fingers along y, down; its palm towards his middle.
+            let y = scale(unit(g.fingers), -1.0);
+            let inward = unit(across(g.palm, y));
+            let x = scale(inward, -s);
+            let held = facing(x, y, cross(x, y));
+            // (On his forearm, it turns from one way to the other as a wrist does.)
+            let own = times(undo(self.turns[fore]), self.turns[hand]);
+            let from = self.places[hand];
+            let wrist = sub(g.at, turn(held, knuckles));
+            pole = g.elbow;
+            self.reach([arm, fore, hand], wrist, pole);
+            let then = times(undo(self.turns[fore]), held);
+            if share < 0.999 {
+                // (Round his shoulder, not through it.)
+                let (a, b) = (sub(from, self.places[arm]), sub(wrist, self.places[arm]));
+                let to = add_k(self.places[arm], turn(blend(NO_TURN, arc(unit(a), unit(b)), share), unit(a)), mix(length(a), length(b), share));
+                pole = swept(crook, g.elbow, share, unit(sub(to, self.places[arm])), outward);
+                self.reach([arm, fore, hand], to, pole);
+            }
+            self.turns[hand] = times(self.turns[fore], blend(own, then, share));
+        }
         let own = self.places[hand];
         let tip = turn(self.turns[hand], scale(knuckles, 1.4));
         let mut push = [0.0; 3];
@@ -141,23 +130,4 @@ impl Posing<'_> {
         self.turns[tips] = times(self.turns[fingers], turn_z(-s * a.fist * 1.15));
         self.turns[thumb] = times(self.turns[hand], times(turn_x(a.fist * 0.12), turn_z(-s * a.fist * 0.4)));
     }
-}
-/// Someone in a pose already made, one hand put out to what it holds (`g`), its fingers closed by so much (`fist`, radians), its first finger out of them as `points` has it: nothing else of him moves.
-pub fn put_out(model: &Model, pose: &Posed, side: usize, g: &Grip, (fist, points): (f64, f64)) -> Posed {
-    if g.share <= 0.0 {
-        return *pose;
-    }
-    let mut p = Posing { model, turns: pose.turns, places: pose.at };
-    let [hand, thumb, fingers, tips] = [Sided::Hand, Sided::Thumb, Sided::Fingers, Sided::Fingertips].map(|b| sided(b, side));
-    let s = if side == 1 { -1.0 } else { 1.0 };
-    let within = |of: usize, b: usize| times(undo(pose.turns[of]), pose.turns[b]);
-    p.grips(side, g, p.elbow_ways(side));
-    // (Its fingers from how they were in it to how they hold.)
-    for (of, b, to) in [(hand, fingers, turn_z(-s * fist)), (fingers, tips, turn_z(-s * fist * 1.15)), (hand, thumb, times(turn_x(fist * 0.12), turn_z(-s * fist * 0.4)))] {
-        p.place(b);
-        p.turns[b] = times(p.turns[of], blend(within(of, b), to, g.share));
-    }
-    let mut pointed = pose.points;
-    pointed[side] = mix(pointed[side], points, g.share);
-    Posed { turns: p.turns, at: p.places, points: pointed }
 }

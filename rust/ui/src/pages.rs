@@ -109,6 +109,9 @@ fn interface(ui: &mut Ui, i: &mut Interface) -> bool {
     changed |= row(ui, "Aiming dot", "How clear the dot in the middle of the view is, that shows what you aim at: 0 % none, 100 % as at first.", |ui| {
         bar(ui, &mut i.reticle, [0.0, 1.0, 0.05], |v| format!("{:.0} %", v * 100.0))
     });
+    changed |= row(ui, "Outline what you can use", "On foot, a thin line goes round what your use key would act on: a door, a seat, a symbol of the DHD. What the key does there is said in the corner either way.", |ui| {
+        choices(ui, &mut i.outlines, &[(true, "On"), (false, "Off")])
+    });
     changed
 }
 
@@ -117,6 +120,9 @@ fn game(ui: &mut Ui, g: &mut Game) -> bool {
     look::heading(ui, "Your person");
     changed |= row(ui, "You play", "Whom you play: a man or a woman, each with their own way of walking and their own eyes' height. Changed at once, wherever you are.", |ui| {
         choices(ui, &mut g.person, &[(Person::Man, "Man"), (Person::Woman, "Woman")])
+    });
+    changed |= row(ui, "Hide your body in first person", "Through your own eyes, on foot and in a seat, your body and hands are not drawn; your shadow still is. Seen from behind, you are there as ever.", |ui| {
+        choices(ui, &mut g.bodiless, &[(false, "Off"), (true, "On")])
     });
     look::heading(ui, "The view");
     changed |= row(ui, "Width of the view", "How wide the view is, from its left edge to its right: on foot, through one's eyes and flying alike.", |ui| {

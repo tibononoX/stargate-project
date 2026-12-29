@@ -5,7 +5,6 @@
 use sim::dhd_use::{self, Book, Does, Eye, Key, Near, Size, Spot, Use, Using};
 use world::moment::At;
 
-type V3 = [f64; 3];
 /// Within so far of it (m, his feet to its foot), one is beside it and the camera stays over its dial (today's `BESIDE_DHD`).
 const BESIDE: f64 = 2.5;
 
@@ -35,7 +34,7 @@ pub struct Hand {
     pub pointer: Pointer,
     last: Option<f64>,
     book: Book,
-    /// The part of it a press is for now: what the mouse is on, freed; through his eyes, what is in the middle of the view. It lights.
+    /// The part of it the mouse is on, freed.
     pub on: Option<Spot>,
 }
 
@@ -125,13 +124,8 @@ impl Hand {
         }
         // (The mouse freed, over the dial or the key held: what it is on, pressed by a click.)
         let way = self.pointer.at.filter(|_| self.used.using != Using::No).map(|[x, y]| dhd_use::way_at(&t.eye, t.focal, t.size, x * t.size.w, y * t.size.h));
-        let on = |way: V3| dhd_use::part_on([t.eye.x, t.eye.y, t.eye.z], way, &place, keys);
-        self.on = match way {
-            Some(way) => on(way),
-            None if t.eyes && near == Some(Near::Reach) => on(dhd_use::way_at(&t.eye, t.focal, t.size, t.size.w / 2.0, t.size.h / 2.0)),
-            None => None,
-        };
-        if let (true, Some(part)) = (way.is_some() && clicks > 0, self.on) {
+        self.on = way.and_then(|way| dhd_use::part_on([t.eye.x, t.eye.y, t.eye.z], way, &place, keys));
+        if let Some(part) = self.on.filter(|_| clicks > 0) {
             press(part);
         }
         self.over = (self.used.using == Using::Dial).then(|| over(&place, t));

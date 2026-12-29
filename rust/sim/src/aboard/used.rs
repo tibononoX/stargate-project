@@ -68,10 +68,6 @@ pub fn looked_within(solid: &ShipSolid, now: &Now, p: &Parked, (eye, way, head):
         clear_for(solid, others, from, to, at + 0.05, 0.0) >= at - 0.05
     })
 }
-/// How far along a look what is solid of it is met, its moving parts as they are; `far` at the most.
-pub fn met_at(solid: &ShipSolid, now: &Now, p: &Parked, (eye, way): (V3, V3), far: f64) -> f64 {
-    clear_for(solid, &now.moving, into(p, eye), into_ship(p, way, true), far, 0.0)
-}
 /// What its key does to it now, as said beside the hand (`ramp`, `door`: how far each is on its way to open): its ramp down or going down
 /// raised, else lowered; its door the same; a place's own name.
 pub fn does_to(part: ShipPart, [ramp, door]: [f64; 2]) -> &'static str {

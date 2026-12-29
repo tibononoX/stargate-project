@@ -13,7 +13,7 @@ use sim::aboard::used::{ShipPart, Twice};
 use sim::aboard::{PARKED_LOOK, Spot};
 use sim::craft::{Craft, Rooms};
 use sim::foot::Solid;
-use sim::rooms::{Doors, Stands, floor, floors_in, gear_must, in_hatch, looked, met_at, near_in, room, room_seen, within};
+use sim::rooms::{Doors, Stands, floor, floors_in, gear_must, in_hatch, looked, near_in, room, room_seen, within};
 use sim::ship::{Body, V3, Way};
 use sim::used::Met;
 
@@ -94,9 +94,6 @@ impl Inside for Roomed {
     }
     fn looked(&self, (p, eye, way): Looks, reach: f64) -> Option<Met<ShipPart>> {
         looked(&self.solid, &self.doors, &self.stands(&p), (eye, way), reach)
-    }
-    fn met_at(&self, (p, eye, way): Looks, far: f64) -> f64 {
-        met_at(&self.solid, &self.doors, &self.stands(&p), (eye, way), far)
     }
     fn spot(&self, part: ShipPart) -> Option<Spot> {
         let used = (self.rooms.used)(self.doors.way_in()).map(|[lo, hi]| Spot { lo, hi });

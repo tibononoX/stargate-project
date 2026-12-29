@@ -93,8 +93,6 @@ pub struct Ship {
     stands: ([[f32; 3]; 2], f32),
     /// What it bears of the places it stood in (`ship_worn.wgsl`).
     worn: [[f32; 4]; 4],
-    /// What of it is lit as one looks at it to use it: its box, how much after its lowest corner.
-    used_box: [[f32; 4]; 2],
     /// Whether the person is in it, lit as it is within; whether it goes with the one who plays.
     his: bool,
     with: bool,
@@ -235,10 +233,6 @@ impl crate::scene::Scene {
     pub fn ship_worn(&mut self, worn: [[f32; 4]; 4]) {
         self.ship.worn = worn;
     }
-    /// Told before its draws: the box of it, in its own frame, that is lit since one may use what is in it; how much, after its lowest corner.
-    pub fn ship_used(&mut self, used: [[f32; 4]; 2]) {
-        self.ship.used_box = used;
-    }
     /// Whether who one plays is in it: he is lit by its block (by the jumper's, in none); whether it is the one that goes with him. Told of each before any is drawn.
     pub fn ship_has_him(&mut self, his: bool, with: bool) {
         (self.ship.his, self.ship.with) = (his, with);
@@ -284,7 +278,7 @@ impl crate::scene::Scene {
         for (to, (c, w)) in block.u_holds.iter_mut().zip(holds.into_iter().zip([still, if self.ship.with { 1.0 } else { 0.0 }])) {
             *to = [c[0], c[1], c[2], w].into();
         }
-        for (to, v) in block.u_worn.iter_mut().zip(self.ship.worn).chain(block.u_used.iter_mut().zip(self.ship.used_box)) {
+        for (to, v) in block.u_worn.iter_mut().zip(self.ship.worn) {
             *to = v.into();
         }
         queue.write_buffer(&self.ship.slots[slot], 0, bytemuck::bytes_of(&block));

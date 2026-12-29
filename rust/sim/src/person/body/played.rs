@@ -3,7 +3,6 @@ use super::steps::{Frame, Spare};
 use super::{Cue, Did, Last, Part, Walker};
 use crate::person::feet::{BODY, Foot, Spot, come_down, even_at, foot_at_home, gait_of, lifted};
 use crate::person::recorded::{Feet, ease_from, eased_on, footed, going_from, hips_of, legs_of, played, recorded_body, settles};
-use crate::person::over::reaches::reached;
 use crate::person::over::springs::dressed;
 use base::sums::{asin, atan2, cos, sin};
 use forms::person::math::{between, clamp, eased, hypot2, mix, most, scale, sub, turn};
@@ -79,7 +78,6 @@ impl Frame<'_> {
             ups: Some(body.ups),
         };
         let (pose, footings) = footed(model, &body.pose, eases.as_ref(), &feet);
-        let pose = w.reach.map_or(pose, |r| reached(model, &pose, &r));
         let runs = speed > 2.2;
         let force = most(if runs { STRIKE } else { 0.0 }, mix(0.1, 0.88, between(0.4, 6.0, speed)));
         // (Backwards, his soles come down whole.)

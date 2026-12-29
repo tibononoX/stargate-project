@@ -290,6 +290,7 @@ impl Screened {
         if let Some(f) = flown {
             f.widen(s.game.wide);
             f.walking.plays(s.game.person.figure());
+            (f.walking.bodiless, f.used.outlines) = (s.game.bodiless, s.interface.outlines);
             (f.motion, f.rays) = (f64::from(s.game.motion), f64::from(s.game.rays));
             f.hud.kept(&s.game);
             let c = s.controls.controls();
