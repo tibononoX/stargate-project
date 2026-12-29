@@ -62,7 +62,7 @@ Part of [the maps made anew](../31-the-maps.md). Small, each played by itself; w
 - Checked by: every act of part 1's list still reachable, each in at most two presses; the "?" texts true; pictures against MP0's.
 
 **MP7. By a controller.** `ui/src/map/` reads the pad as `ui/src/padded.rs` does for the menus.
-- Checked by: every act of MP6 done with the mouse unplugged.
+- Checked by: each act of the menus (MP6) carried out with the mouse unplugged.
 
 **MP8. Layers.** `world/src/map/layers.rs` (taken from `ascended/src/planet/` `coloured`, `Key`), baked by `desk`, read by the ball's program; the layers' dropdown, the key, the value under the pointer; relief's faint lines where its tints meet.
 - Checked by: tests (`a_layer_is_listed_only_where_it_shows` over a dry moon, a giant, a living world; the editor and the game give a cell the same colour); looked at on four worlds.

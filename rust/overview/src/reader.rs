@@ -271,11 +271,15 @@ pub fn run(place: &Place, ask: &Receiver<Want>, mut send: impl FnMut(View)) {
     let mut reader = Reader { beside: true, ..Reader::default() };
     let mut last: Option<View> = None;
     let mut looked = 0;
+    let mut open = 0;
     // (What is told is watched with the window put away too: a notice waits for nobody to look.)
     let words = place.told.join("told.jsonl");
     let mut told = mark(&words);
     loop {
         let at = now();
+        if place.small {
+            crate::read::laptop::open(&place.turns, &mut open, at);
+        }
         let new = mark(&words);
         if std::mem::replace(&mut told, new) != new {
             looked = 0;

@@ -1,6 +1,6 @@
 # 28. The water made anew: seas first, then every water
 
-Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-26 ("start a new high intensity research to make a plan about oceans and improving our water render in general"); it is the page "the water is to be made anew" (the owner, 2026-12-25) had not, which [rivers and lakes](24-rivers-and-lakes.md) waits for. Researched on 2026-12-27 by Doc - High Intensity. **Registered on 2026-12-27 on the owner's word ("Only register it"): nothing starts, and no session has it, until the owner says; the five choices are still to be answered.** Nothing was built, tried, timed or looked at for it.
+Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-26 ("start a new high intensity research to make a plan about oceans and improving our water render in general"); it is the page "the water is to be made anew" (the owner, 2026-12-25) had not, which [rivers and lakes](24-rivers-and-lakes.md) waits for. Researched on 2026-12-27 by Doc - High Intensity. **Registered on 2026-12-27 on the owner's word ("Only register it"): nothing starts, and no session has it, until the owner says; the five choices are still to be answered.** Nothing was built, tried, timed or looked at for it. Read again on 2026-12-29: [what was built since](28-water/05-the-steps.md#what-was-built-since).
 
 | Part | What it holds |
 |---|---|
@@ -28,7 +28,7 @@ Part of [RUST_PLAN](../RUST_PLAN.md). Asked by the owner on 2026-12-26 ("start a
 | WA0 | **The views kept, and today's costs** | 4 to 6 | 0 | Nothing |
 | WA1 | **One set of waves**: heights, swell, gravity, air, the wind's room | 8 to 12 | 0 to +0.1 | Nothing |
 | WA2 | **White on the sea** | 8 to 14 | +0.2 to 0.4 | WA1 |
-| WA3 | **The water apart from its bed** | 25 to 40 | +0.3 to 0.8 | Best after RW5 |
+| WA3 | **The water apart from its bed** | 25 to 40 | +0.3 to 0.8 | Nothing: RW5 is built |
 | WA4 | **Light on the bed** | 5 to 8 | +0.1 to 0.2 | WA3 |
 | WA5 | **A mirror in a calm** | 10 to 16 | +0.3 to 0.6 | WA3 |
 | WA6 | **The sea moved** (choice 1) | 12 to 20 | +0.1 to 0.3 | WA1, WA3 |
