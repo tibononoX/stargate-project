@@ -30,6 +30,12 @@ fn besideSuns_(uv: vec2f) -> vec2f {
 // So many times as bright as it is there on the whole, and between these, times the eye's white: a rim all as bright glows whole, the sliver of a sun, a thousand times that,
 // hardly (a small box of light stood under it).
 const SLIVER_ = vec3f(6.0, 4.0, 400.0);
+// A point alone, a star or a planet a few pixels wide and thousands of times the eye's white, glows as one so many times white: with all its own, the picture's points showed as
+// a small square of light round it. What is as bright all round it, a moon, a lamp close by, glows whole.
+const POINT_ = 12.0;
+
+// `x`, held to so much, its colour kept.
+fn heldTo_(x: vec3f, most: f32) -> vec3f { return x * min(1.0, most / max(1e-6, max(x.x, max(x.y, x.z)))); }
 
 @fragment
 fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
@@ -52,13 +58,14 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   if (beyond) { return vec4f(0.0, 0.0, 0.0, stops); }
   let squeezed = squeeze_(light, uv);
   let beside = besideSuns_(uv);
-  let sliver = clamp(SLIVER_.x * exp2(stops), SLIVER_.y, SLIVER_.z);
+  let around = SLIVER_.x * exp2(stops);
+  let sliver = clamp(around, SLIVER_.y, SLIVER_.z);
   var sum = vec3f(0.0);
   for (var k = 0; k < 16; k++) {
-    let x = squeezed * all[k];
+    let x = heldTo_(squeezed * all[k], max(POINT_, around));
     sum += beside.x * x * x / (2.0 + x);
     if (beside.y > 0.0) {
-      let y = x * min(1.0, sliver / max(1e-6, max(x.x, max(x.y, x.z))));
+      let y = heldTo_(x, sliver);
       sum += beside.y * y * y / (2.0 + y);
     }
   }

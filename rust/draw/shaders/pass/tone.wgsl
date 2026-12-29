@@ -8,6 +8,14 @@
 @group(3) @binding(125) var u_glow: texture_2d<f32>;
 var<private> gl_FragCoord: vec4f;
 
+// It there, its points run into one another by a curve: read straight between them, a star far brighter than white stood in a small square of light.
+fn glowAt_(uv: vec2f) -> vec3f {
+  let half_ = 0.5 / vec2f(textureDimensions(u_glow));
+  var sum = vec3f(0.0);
+  for (var k = 0; k < 4; k++) { sum += textureSampleLevel(u_glow, held, uv + half_ * (vec2f(vec2i(k & 1, k >> 1u)) * 2.0 - 1.0), 0.0).rgb; }
+  return 0.25 * sum;
+}
+
 @fragment
 fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   gl_FragCoord = at;
@@ -21,6 +29,6 @@ fn pixels(@builtin(position) at: vec4f) -> @location(0) vec4f {
   // (White is what its suns light, for an eye that has lived there an hour: part of the way, suns.wgsl.)
   x = whitened_(x);
   var over = sunInEye_(at.xy / size);
-  if (shafts.glows > 0.0) { over += whitened_(shafts.glows * textureSampleLevel(u_glow, held, 0.25 * at.xy / vec2f(textureDimensions(u_glow)), 0.0).rgb); }
+  if (shafts.glows > 0.0) { over += whitened_(shafts.glows * glowAt_(0.25 * at.xy / vec2f(textureDimensions(u_glow)))); }
   return vec4f(noised(encoded(1.0 - (1.0 - curved(x)) * exp(-over))), 1.0);
 }
