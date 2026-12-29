@@ -50,4 +50,4 @@ most of their moss is, and their foot takes less sand than a ship's. One side of
    Timed alone against the first, twice, as above: 0.1 to 0.3 ms more.
 4. The same noise elsewhere, looked for on 2026-12-26: `footAt` lays the soil on stones and the snow on leaves too, and no weave shows there (limestone on sand, world 28; a snowy bush, world 3000;
    each beside the round noise, from one start): a stone is hardly changed by it, the snow falls on other leaves. Left as they are.
-5. Uneven, with the ships' paint: begun 2026-12-29.
+5. Uneven, with the ships' paint: done, 2026-12-29. Looked at on 24, 3000 and 3374, the gate from 8 m and the DHD close by, beside the old. To be timed with SW2.

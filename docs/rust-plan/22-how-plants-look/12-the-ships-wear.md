@@ -31,7 +31,12 @@ No plant climbs it. Its lamps, its nozzles and its inside stay clean, the windsh
 
 ## On the glass
 
-`draw/shaders/ship_glass.wgsl`, both windshields, seen from outside and from the seats: a crust along the rim, a few centimetres here and a hand there, more at the foot; further in a haze of a few
+The owner, 2026-12-29: "The marks on the windshield should also be visible from inside the ship too". The frames are deep and hide the first centimetres of the glass from the seats, so from there its
+crust begins where the frame ends (`FRAMED_`); looked at from the pilots' seats of both ships, in a jungle and on an ice sheet. The Model Viewer lays its plain backdrop over what is seen through the
+glass, its marks too: from the seats they are judged in the game. When the panes are moved out (3D design, 2026-12-29: "it shows the jumper's windshield lacks thickness"), the crust's width from the
+seats is to be looked at again: `FRAMED_` may go.
+
+`draw/shaders/ship_glass.wgsl`, both windshields, seen from outside and from the seats: a crust along the rim, a few fingers here and a hand or two there, more at the foot; further in a haze of a few
 hundredths and small specks, never more than a fifth covered, so that nothing out there is hidden. Snow heaps at the foot, frost grows in from the rim.
 
 ## How fast, in real time
@@ -61,5 +66,5 @@ For SW2: what a ship has been through is not kept yet; `fleet.rs` `Known` is the
 | Step | What | Done when | How it stands |
 |---|---|---|---|
 | SW1 | The marks on both ships, by their place; each ship its own, kept; laid and gone in time; a pick in the Model Viewer, an order for a driven copy (`worn 20`: twenty minutes on) | looked at in sand, ice, a wood and a jungle; one flown from sand to ice seen beside that world's own; timed | Done 2026-12-29 |
-| SW1b | A better look with no patterns, up to 12 hours, a little on the glass (the owner, 2026-12-29) | both ships looked at in the Model Viewer by each kind of place, and from the seats | Begun 2026-12-29 |
-| SW2 | Marks that never quite go: paint faded and rubbed, scratches, by the hours it was flown and the places it stood in | looked at new, worn and very worn; kept from one run to the next; timed | Agreed 2026-12-29 |
+| SW1b | A better look with no patterns, up to 12 hours, a little on the glass (the owner, 2026-12-29) | both ships looked at in the Model Viewer by each kind of place, and from the seats | Done 2026-12-29; to be timed with SW2 |
+| SW2 | Marks that never quite go: paint faded and rubbed, scratches, by the hours it was flown and the places it stood in | looked at new, worn and very worn; kept from one run to the next; timed | Begun 2026-12-29 |

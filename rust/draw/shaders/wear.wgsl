@@ -131,7 +131,7 @@ fn wearDust_(was: Wears_, l: Lies_, g: WearGrains_, p: WearAt_, flat_: f32, over
 // Rime and snow on it: a pale bloom, its needles in ragged patches, most on the side the wind came from; snow where it can lie and in what is shut in, swept off here and there, a sprinkling of it
 // past its edge.
 fn wearCold_(was: Wears_, l: Lies_, g: WearGrains_, p: WearAt_) -> Wears_ {
-  let needles: f32 = 0.5 * (1.0 - abs(2.0 * g.small.y - 1.0)) + 0.5 * (1.0 - abs(2.0 * g.small.z - 1.0));
+  let needles: f32 = 0.6 + 0.45 * (g.small.y - 0.5) + 0.7 * (g.small.z - 0.5);
   let lies: f32 = 1.15 * g.lies + 0.22 * p.side + 0.1 * (1.0 - p.low) + 0.12 * p.up - 0.1 * p.hollow;
   let rime: f32 = l.cold.y * p.takes * (0.12 + 0.55 * smoothstep(-0.4, 0.45, lies) + 0.33 * smoothstep(-2.5 * p.soft, 2.5 * p.soft, lies)) * (0.55 + 0.6 * needles);
   var d: vec3f = mix(was.colour, vec3f(0.7, 0.78, 0.85) * (0.78 + 0.34 * needles), min(0.8 * rime, 0.92));
