@@ -13,7 +13,7 @@ Each is finished, checked and merged alone. The first moves nothing; each of the
 | ER2 | **Measured on 2026-12-27, not built: ours rise already.** **A range's foot.** Plains that rise to their mountains over one to three hundred km; gravel rivers run steeper on them | 3 to 5 | ER1 |
 | ER3 | **Built on 2026-12-28.** **One load.** A delta, a fan, as large as what its river brings: wide below wet young ranges, small below old plains | 4 to 7 | A word with Rivers and lakes |
 | ER4 | **Ice by height.** A glacier's trough from its range's heads down to where the ice ended, wide for a great glacier and narrow for a small one, round across; side valleys carved too, hanging over it | 10 to 16 | Rivers and lakes: RW5, and its word on its files |
-| ER5 | **Shown, for the owner's yes.** The same views before and after, the figures beside the Earth's, the costs | 3 to 5 | The others |
+| ER5 | **Done on 2026-12-29** ([shown](04-shown.md)). **Shown, for the owner's yes.** The same views before and after, the figures beside the Earth's, the costs | 3 to 5 | The others |
 
 34 to 55 hours.
 
@@ -180,6 +180,8 @@ On the land without those two, 46 stood so: most of the 24 more by valleys whose
 - **Risks**: the near troughs (`glacierTrough`) must meet the tile's: told to Game - Rust conversion before ER4 is merged; the finest cells are 407 m, so a trough under 1 km wide is not this step's.
 
 ### ER5. Shown
+
+**Done on 2026-12-29: [what is seen, and the figures](04-shown.md).** As it was planned:
 
 As [18](../18-where-mountains-stand/04-shown.md)'s step 7: the same eyes before and after on four unlike worlds, ER0's tables beside the Earth's, the map's and a tile's time.
 

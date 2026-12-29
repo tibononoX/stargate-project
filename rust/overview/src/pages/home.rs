@@ -7,7 +7,7 @@ use super::issues::at_right;
 use super::openers::pin;
 use super::plans::pieces;
 use super::telemetry::rates;
-use super::{Asked, Page, Shown, computer::trace, jobs, trends, turns};
+use super::{Asked, Page, Shown, computer::trace, jobs, laptop, trends, turns};
 use crate::clock::{left, now};
 use crate::gate;
 use crate::live::Point;
@@ -48,7 +48,7 @@ pub fn draw(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     working(ui, place, v, shown);
     tokens(ui, under(rest, APART).1, v, shown);
 
-    let (place, rest) = under(second, TURNS + 4.0);
+    let (place, rest) = under(second, turns_high(v) + 4.0);
     at_computer(ui, place, v, shown);
     let (place, rest) = under(under(rest, APART).1, 10.6);
     computer(ui, place, v, shown);
@@ -272,6 +272,10 @@ fn tokens(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     });
 }
 
+/// The room of the turns: a line more where the laptop has a place.
+fn turns_high(v: &View) -> f32 {
+    TURNS + if v.far.is_some() { THIRD + 0.6 } else { 0.0 }
+}
 fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let line = if v.next.is_empty() { "nobody in line".into() } else { format!("{} in line", v.next.len()) };
     let line = if v.paused { format!("paused, {line}") } else { line };
@@ -284,7 +288,7 @@ fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     let words = laid(ui.painter(), &line, look::read(1.0), look::TEXT, r.width() - 24.0 * UNIT, 1);
     say(ui.painter(), pos2(right - 1.0 * UNIT - words.size().x, r.top() + 0.1 * UNIT), words);
     // (One room for all of it, whatever runs: what the turns leave is the line's.)
-    let foot = place.top() + TURNS * UNIT;
+    let foot = place.top() + turns_high(v) * UNIT;
     let mut rest = Rect::from_min_max(place.min, pos2(place.right(), foot));
     let mut put = |ui: &mut Ui, high: f32, k: usize, s: Option<&Slot>| {
         let (one, below) = under(rest, high);
@@ -304,6 +308,11 @@ fn at_computer(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown) {
     if let Some(told) = v.third.told(&shown.live, now()) {
         let (one, below) = under(rest, THIRD);
         turns::third(ui, one, &told);
+        rest = under(below, 0.6).1;
+    }
+    if let Some(far) = &v.far {
+        let (one, below) = under(rest, THIRD);
+        laptop::short(ui.painter(), one, far);
         rest = under(below, 0.6).1;
     }
     let lines = (rest.height() / (ROW * UNIT) + 0.01) as usize;

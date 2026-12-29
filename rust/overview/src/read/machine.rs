@@ -53,8 +53,8 @@ pub fn clock() -> Clock {
 const PROGRAMS: [(&str, &str); 3] = [("desk", "The game"), ("ascended", "The Ascended Editor"), ("frames", "Frame tiles")];
 
 /// What it is now, `before` what it was at the last look.
-pub fn read(before: &Machine) -> Machine {
-    let disks: Vec<Disk> = ['C', 'F'].into_iter().filter_map(disk).collect();
+pub fn read(before: &Machine, disks: [char; 2]) -> Machine {
+    let disks: Vec<Disk> = disks.into_iter().filter_map(disk).collect();
     Machine { low: low(&before.low, &disks), disks, open: open().unwrap_or_default() }
 }
 fn disk(name: char) -> Option<Disk> {

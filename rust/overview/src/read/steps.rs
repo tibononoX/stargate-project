@@ -41,7 +41,7 @@ const LAST: usize = 5;
 
 /// Those of that kind in the turns that went well, the last first: whose, the step, how long.
 fn like<'a>(done: &'a [Done], kind: &'a str) -> impl Iterator<Item = (&'a str, &'a Step, i64)> {
-    done.iter().rev().filter(|d| d.good && !d.ticket.play).flat_map(move |d| {
+    done.iter().rev().filter(|d| d.good && !d.ticket.play && !d.ticket.away).flat_map(move |d| {
         let all = &d.ticket.steps;
         let ended = d.ended - d.ticket.started.unwrap_or(d.ended);
         let one = move |(k, s): (usize, &'a Step)| (d.ticket.who.as_str(), s, all.get(k + 1).map_or(ended, |n| n.from) - s.from);
