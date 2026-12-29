@@ -126,6 +126,14 @@ fn formSettled_() {
   let low: f32 = max(pieceForm_.y, min(pieceForm_.x, 0.83 - pieceForm_.y));
   pieceForm_.x = mix(low, pieceForm_.x, smoothstep(0.0, 0.1, pieceRock_));
 }
+// What a pixel of a piece that turns into its parent is told, `by` of the way: `a` by its own points, `b` by its parent's; how much of each is a wall of rock or what fell from one.
+// (A wall's rock as far as either has it, the whole way but its ends: its shape is half-way between two walls, the parent's the wider, and by halves of both shares the strip that is one's
+// alone was sand down a steep face, in teeth, 2026-12-29.)
+fn formBetween_(a: vec2f, b: vec2f, rockA: f32, rockB: f32, by: f32) -> vec2f {
+  let even: vec2f = mix(a, b, by);
+  let some: f32 = max(a.x * (1.0 - smoothstep(0.7, 1.0, by)), b.x * smoothstep(0.0, 0.3, by));
+  return mix(even, some * vec2f(1.0, even.y / max(even.x, 0.01)), smoothstep(0.0, 0.1, max(rockA, rockB)));
+}
 
 fn slopesAt(slot: i32, t: vec2f) -> vec4f {
   let base: vec2i = vec2i(slot % 32, slot / 32) * 65;
