@@ -85,6 +85,15 @@ fn canyonSlab_(p: vec2f) -> f32 {
   return out_ / all;
 }
 
+// How its walls turn there, and 6 m on either way, by a noise of so many turns (`n`) a sheet.
+// (On gentle ground by one of twice the size: so much turn cuts lone hills off it, and by the small one those were cones, too narrow for a top; by the large one they are mesas.)
+fn canyonTurns_(p: vec2f, n: i32, some: bool) -> vec3f {
+  if (!some) {
+    return vec3f(0.5);
+  }
+  return vec3f(sheetSoft_(p, n, 7302).x, sheetSoft_(p + vec2f(6.0, 0.0), n, 7302).x, sheetSoft_(p + vec2f(0.0, 6.0), n, 7302).x);
+}
+
 // What a place's walls are worked out from, whatever its land's points are apart: how high it stands in its pair of beds (u, 0 to 1), how thick that is (m) and how hard its wall; a
 // metre along the slope, in that height; how high it is over its river's line, m; how much of a canyon's side it is; its bays, its turns (there, and 6 m on either way), its slab, its lip.
 struct CanyonAt_ { u: f32, tall: f32, one: f32, over: f32, side: f32, bay: f32, turns: vec3f, stands: f32, torn: f32 }
@@ -110,7 +119,8 @@ fn canyonWalls_(q: vec3f, d: vec3f, high: f32, climbs: f32, over: f32, px: f32) 
   let from_: f32 = canyonBed_(k);
   let thick: f32 = canyonBed_(k + 1.0) - from_;
   let hard: f32 = mix(0.72, 1.0, one3(vec3i(i32(k), 43, 7), 7304));
-  let turns: vec3f = vec3f(sheetSoft_(p, 17, 7302).x, sheetSoft_(p + vec2f(6.0, 0.0), 17, 7302).x, sheetSoft_(p + vec2f(0.0, 6.0), 17, 7302).x);
+  let gentle: f32 = 1.0 - smoothstep(0.25, 0.5, 1.2 * climbs);
+  let turns: vec3f = mix(canyonTurns_(p, 17, gentle < 1.0), canyonTurns_(p, 9, gentle > 0.0), gentle);
   // (Great slabs side by side, each its own way out: flat faces and sharp corners, where a soft noise alone made round towers.)
   let c: CanyonAt_ = CanyonAt_((x - from_) / thick, hard * thick * CANYON_BED_, max(1.2 * climbs, 0.15) / (thick * CANYON_BED_), over, side, smoothstep(0.36, 0.76, sheetSoft_(p, 27, 7306).x), turns, canyonSlab_(p), smoothstep(0.42, 0.85, sheetSoft_(p, 61, 7305).x));
   let high_: f32 = canyonShape_(c, px);
