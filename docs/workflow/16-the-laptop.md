@@ -11,7 +11,7 @@ The owner, 2026-12-29: "I have a laptop I could use, it's less powerful than thi
     cargo test --profile live -p world --test mere -- --nocapture          cargo run --profile live -p world --example gates_to_test -- 4 300
 
 - **What goes there** (`goes`, `scripts/laptop.mjs`): calls of the tests' script, `cargo test -p`, and `cargo run -p ... --example` or `--bin` of a crate that opens no window (`RUNS`: `base`, `forms`, `packet`, `rules`, `sim`, `world`).
-  A script may say more round them: its own functions and loops, what git tells (`show`, `log`), `grep`, `cut`, `cp`, the docs' check. Of the crates that need nothing of this computer but their
+  A script may say more round them: its own functions and loops, what git tells (`show`, `log`), `grep`, `cut`, `cp`, the docs' check; the tests' script under a name (`R="node .../rustTests.mjs"`), a hand-over in parts (`case $1 in`). Of the crates that need nothing of this computer but their
   checkout: `ascended`, `base`, `cache`, `desk`, `draw`, `forms`, `packet`, `rules`, `sim`, `sound`, `tools`, `ui`, `world`; not `overview` (git), `frames` (videos).
 - **What keeps a job here**: the desk's `jumper`, whole `desk` too (its flight to a moon does not fit in the card's 4 GB, even alone: 2026-12-29), a build whose program is wanted here, the game, pictures, a timing, clippy, any `.exe` by its name, Python, answers kept anew (`STARGATE_KEEP`), another script of Node's, a folder of this computer among cargo's words.
   So **a search is asked for by `cargo run`**, not by `cargo build` and its `.exe`; and a tests' script called is the main folder's: a checkout's own from before 2026-12-29 does not know the laptop.

@@ -30,7 +30,7 @@ their clouds laid into their ground's picture on a job's thread.
 
 **Slices 1 and 2 are built** (2026-12-29), with the rain map's own faults mended first ([terrain 4.10, "The rain's lines"](../terrain/4.10-the-earth-check.md#the-rains-lines-2026-12-29); the owner that day: "Can you check our planet generation maps too?"). An Earth-like
 world's sea is 0.70 covered (the Earth's 0.72), its land 0.45 (0.55). **Slice 3 is begun**: `world/src/weather/cells.rs` and `flashes.rs`, by their tests alone. In it, unlike [part 04](04-the-model.md): flashes have eight turns of 1.1 s in cubes
-of space, not four of 0.9 s in squares, so that no seam of the map's cube parts them. Next in it: the showers alive round an eye, kept slot by slot on a thread, then drawn in the map's windows.
+of space, not four of 0.9 s in squares, so that no seam of the map's cube parts them. **The showers alive round an eye are in the clouds** (the same day): kept slot by slot on a thread (`round.rs`), laid each frame in a picture of their own (`draw/src/weather_map/showers.rs`), not in the map's windows as planned, for one lives an hour at the most and the map holds whole hours. Their rain is in that picture too, read by nothing till weather 7; the flashes are drawn by weather 10. Next in it: the place's own (the day's heat, lift, fog, breezes).
 
 **The clouds seen from space, once more** (the owner, 2026-12-29: "Clouds from space needs improvements", with a video of a year of the Earth's clouds, kept: `earth-clouds-a-year`, tags Clouds, Space). It comes before the rest
 of slice 3. The video is infrared: high, cold clouds are white in it and low ones hardly told, so it is the measure of shapes, not of how much low cloud there is. Against it (31 March 2022, laid on a ball beside world 3000):
@@ -52,7 +52,7 @@ wind over a few short straight steps, as the high ones' streaks are now, never b
 have some shadow and cloud coverage over the land initially"). It comes before the rest of slice 3. The same clouds, the same pass: one flat sheet some 6 km up, seen from under it and from over it, its shade laid on all that stands under it, the
 sun's glare dimmed as much as it is covered. Built, looked at and timed that day: 0.35 to 2 ms a frame from the ground to 12 km, every view over 60 frames a second at 2560 × 1440. A world gone to by its gate or opened in place keeps the switch (it had lost its clouds). **Not in it, left to weather 5**: any thickness, a cloud one flies through, clouds mirrored in water, the land's light turned grey under a deck, the eye opening for it.
 **Sunsets and sunrises more vibrant** (the owner, the same day, of a picture of one: "I'd enjoy having more vibrant clouds during sunset and sunrise, to really give that orange vibe on the ground and sky you know?"): the clouds' undersides a deeper colour of their low sun's, and the land under them lit by it (`LOW_SUN`, `DEEPER`, `UNDER` in `world/src/sky/light.rs`, the same in `pass/clouds.wgsl`). Built and looked at that day, handed over with the stand-in.
-**Seen since, to be put right with slice 3's build**: from some 2,000 km, over a thick deck (world 114), the side light on the clouds' tops makes hard raised plates of them.
+From some 2,000 km over a thick deck (world 114) the side light on the clouds' tops made hard raised plates of them: softened with slice 3.
 
 Till weather 1b the shares by layer come from the map's rain, warmth, dryness, seas and coasts by a rule of the weather's own (`world/src/weather/shares.rs`): 1b makes them in the map, in its place.
 

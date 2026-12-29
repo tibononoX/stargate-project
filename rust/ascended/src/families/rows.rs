@@ -9,7 +9,7 @@ use ui::look;
 const NAME: f32 = 0.36;
 const NARROW: f32 = 22.0;
 /// A number's figure, at the right of its bar, units.
-const FIGURE: f32 = 4.2;
+const FIGURE: f32 = 4.6;
 
 /// How wide the viewer's patch is across (`View::reach`, its half): the world's trees in it alone, its land a little wider (`bounded::ground`),
 /// past it a plain backdrop. The owner, 2026-12-22: "make the patch larger too, at least 2/3 times larger" (than 250 m across, all cut there).
@@ -71,12 +71,14 @@ fn row(ui: &mut Ui, name: &str, top: bool, inside: impl FnOnce(&mut Ui)) {
 /// A row's name in its column, what it is in the next.
 fn laid(ui: &mut Ui, (name, w, top): (&str, f32, bool), inside: impl FnOnce(&mut Ui)) {
     let layout = Layout::left_to_right(if top { Align::Min } else { Align::Center });
-    ui.allocate_ui_with_layout(vec2(w, 0.0), layout, |ui| {
+    ui.allocate_ui_with_layout(vec2(w, 1.7 * look::UNIT), layout, |ui| {
         ui.allocate_ui_with_layout(vec2(w * NAME, 1.7 * look::UNIT), Layout::left_to_right(Align::Center), |ui| {
             ui.set_width(w * NAME - 0.4 * look::UNIT);
             ui.add(egui::Label::new(RichText::new(name).font(look::read(0.9)).color(look::SECOND)).wrap());
         });
-        ui.allocate_ui_with_layout(vec2(ui.available_width(), 0.0), Layout::top_down(Align::Min), |ui| {
+        // (One line of it is level with its name: as high, its middle on the same line; more of them begin at the top.)
+        let (high, beside) = if top { (0.0, Layout::top_down(Align::Min)) } else { (1.7 * look::UNIT, Layout::left_to_right(Align::Center)) };
+        ui.allocate_ui_with_layout(vec2(ui.available_width(), high), beside, |ui| {
             ui.set_width(ui.available_width());
             inside(ui);
         });
@@ -174,16 +176,29 @@ pub fn stepped(ui: &mut Ui, name: &str, shown: &str, help: &str) -> Option<isize
 
 /// A number tried by its bar, in a row: its name, the bar (`share` of it), its figure in `colour` (its own told as the figure is pointed at).
 /// Gives the share it is moved to.
-pub fn number(ui: &mut Ui, name: &str, (figure, own, colour): (&str, &str, egui::Color32), share: f64) -> Option<f64> {
+pub fn number(ui: &mut Ui, name: &str, told: (&str, &str, egui::Color32), share: f64) -> Option<f64> {
+    moved(ui, name, told, share, false).and_then(|m| if let Moves::To(share) = m { Some(share) } else { None })
+}
+/// What a number's row was asked: another share of its bar; back to what it was.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Moves {
+    To(f64),
+    Back,
+}
+/// The same; its figure clicked puts it back, where it has something to go `back` to.
+pub fn moved(ui: &mut Ui, name: &str, (figure, own, colour): (&str, &str, egui::Color32), share: f64, back: bool) -> Option<Moves> {
     let mut to = None;
     row(ui, name, false, |ui| {
         ui.horizontal(|ui| {
             let wide = (ui.available_width() - FIGURE * look::UNIT).max(look::UNIT);
             ui.allocate_ui_with_layout(vec2(wide, 1.2 * look::UNIT), Layout::left_to_right(Align::Center), |ui| {
                 ui.set_width(wide);
-                to = crate::editor::light::bar(ui, Some(share));
+                to = crate::editor::light::bar(ui, Some(share)).map(Moves::To);
             });
-            ui.label(RichText::new(figure).font(look::strong(0.9)).color(colour)).on_hover_text(own);
+            let figure = egui::Label::new(RichText::new(figure).font(look::strong(0.9)).color(colour));
+            if ui.add(if back { figure.sense(egui::Sense::click()) } else { figure }).on_hover_text(own).clicked() {
+                to = Some(Moves::Back);
+            }
         });
     });
     to
