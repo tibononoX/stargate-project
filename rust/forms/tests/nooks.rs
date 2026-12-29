@@ -1,6 +1,9 @@
-//! How open the places by a thing are to the light all round (`forms::nooks`), and the Tel'tak's own (`forms::teltak::nooks`).
+//! How open the places by a thing are to the light all round (`forms::nooks`), and the two ships' own (`forms::teltak::nooks`, `forms::jumper::nooks`).
 #![allow(clippy::unwrap_used)]
-use forms::jumper::V3;
+use forms::jumper::hull::make_jumper;
+use forms::jumper::mesh::mat;
+use forms::jumper::shape::SHAPE;
+use forms::jumper::{V3, nooks as jumper};
 use forms::nooks::{Field, Tri, open_by, read, room_for};
 use forms::teltak::moves::stands_lower;
 use forms::teltak::nooks::{FIELDS, stands};
@@ -92,49 +95,62 @@ fn its_two_sides_are_one_told_once() {
     }
 }
 
+/// A ship, where its shaders are told its grids, those, and what stands in each.
+type Ship = (&'static str, &'static str, [Field; 3], [Vec<Tri>; 3]);
+fn ships() -> [Ship; 2] {
+    [("the Tel'tak", "teltak_nooks.wgsl", FIELDS, stands()), ("the jumper", "jumper_nooks.wgsl", jumper::FIELDS, jumper::stands())]
+}
 /// How far what stands in a field goes, each way.
 fn span(all: &[Tri]) -> [[f64; 2]; 3] {
     [0, 1, 2].map(|k| all.iter().flatten().fold([f64::INFINITY, f64::NEG_INFINITY], |[a, b], p| [a.min(p[k]), b.max(p[k])]))
 }
 #[test]
 fn the_grids_hold_the_ship() {
-    for (k, (f, all)) in FIELDS.iter().zip(stands()).enumerate() {
-        for (i, [lo, hi]) in span(&all).into_iter().enumerate() {
-            let (from, to) = (f.at[i], f.at[i] + f.cell * f.size[i] as f64);
-            // (A place or more round it, or a face at its edge would read what is beyond; the ground is its landed one's foot.)
-            let foot = (i == 0 && f.mirrored) || (i == 1 && f.grounded);
-            let to = to + if i == 1 { f.cell * f.over as f64 } else { 0.0 };
-            assert!(foot || from <= lo - f.cell, "field {k}, {i}: from {from:.2}, the ship from {lo:.2}");
-            assert!(to >= hi + f.cell, "field {k}, {i}: to {to:.2}, the ship to {hi:.2}");
+    for (k, (ship, _, fields, all)) in ships().iter().enumerate() {
+        for (j, (f, all)) in fields.iter().zip(all).enumerate() {
+            for (i, [lo, hi]) in span(all).into_iter().enumerate() {
+                let (from, to) = (f.at[i], f.at[i] + f.cell * f.size[i] as f64);
+                // (A place or more round it, or a face at its edge would read what is beyond; the ground is its landed one's foot.)
+                let foot = (i == 0 && f.mirrored) || (i == 1 && f.grounded);
+                // (The jumper's sides out: told no further than its bays go.)
+                let ahead = (k, j, i) == (1, 1, 2);
+                let to = to + if i == 1 { f.cell * f.over as f64 } else { 0.0 };
+                assert!(foot || from <= lo - f.cell, "{ship}, field {j}, {i}: from {from:.2}, the ship from {lo:.2}");
+                assert!(ahead || to >= hi + f.cell, "{ship}, field {j}, {i}: to {to:.2}, the ship to {hi:.2}");
+            }
         }
+        // (None over another in the picture they share.)
+        for (j, a) in fields.iter().enumerate() {
+            for b in &fields[j + 1..] {
+                let apart = |i: usize, na: usize, nb: usize| a.laid[i] + na <= b.laid[i] || b.laid[i] + nb <= a.laid[i];
+                assert!(apart(0, 2 * a.size[0], 2 * b.size[0]) || apart(1, a.size[1], b.size[1]), "{ship}: {a:?} over {b:?}");
+            }
+        }
+        // (No picture of three ways is larger than 2,048 each way, on any card.)
+        let size = room_for(fields);
+        println!("{ship}: {size:?}, {} MB", size.iter().product::<usize>() * 4 / 1_000_000);
+        assert!(size.iter().all(|n| *n <= 2048) && size.iter().product::<usize>() * 4 < 60_000_000, "{ship}: {size:?}");
     }
     // (Landed, its lowest places are on the ground: its skids 12 cm in that, `sim::craft::teltak::SINKS`.)
     assert!((FIELDS[1].at[1] - stands_lower() - 0.124).abs() < 0.01, "{}", stands_lower());
-    // (None over another in the picture they share.)
-    for (k, a) in FIELDS.iter().enumerate() {
-        for b in &FIELDS[k + 1..] {
-            let apart = |i: usize, na: usize, nb: usize| a.laid[i] + na <= b.laid[i] || b.laid[i] + nb <= a.laid[i];
-            assert!(apart(0, 2 * a.size[0], 2 * b.size[0]) || apart(1, a.size[1], b.size[1]), "{a:?} over {b:?}");
-        }
-    }
-    // (No picture of three ways is larger than 2,048 each way, on any card.)
-    let size = room_for(&FIELDS);
-    println!("{size:?}, {} MB", size.iter().product::<usize>() * 4 / 1_000_000);
-    assert!(size.iter().all(|n| *n <= 2048) && size.iter().product::<usize>() * 4 < 60_000_000, "{size:?}");
 }
 #[test]
 fn the_shaders_have_the_same_grids() {
-    let text = std::fs::read_to_string("../draw/shaders/teltak_nooks.wgsl").unwrap();
-    let told: Vec<Vec<f64>> = text
-        .lines()
-        .filter(|l| l.contains(": Nook_ = Nook_("))
-        .map(|l| {
-            let l = l.split("= Nook_(").nth(1).unwrap().replace("vec3f", "").replace("vec2f", "");
-            l.split(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-')).filter_map(|n| n.parse().ok()).collect()
-        })
-        .collect();
-    let want: Vec<Vec<f64>> = FIELDS.iter().map(|f| f.at.into_iter().chain([f.cell]).chain(f.size.map(|n| n as f64)).chain(f.laid.map(|n| n as f64)).collect()).collect();
-    assert_eq!(told, want, "teltak_nooks.wgsl has not the grids of forms::teltak::nooks::FIELDS");
+    for (ship, file, fields, _) in ships() {
+        let text = std::fs::read_to_string(format!("../draw/shaders/{file}")).unwrap();
+        let told: Vec<Vec<f64>> = text
+            .lines()
+            .filter(|l| l.contains(": Nook_ = Nook_("))
+            .map(|l| {
+                let l = l.split("= Nook_(").nth(1).unwrap().replace("vec3f", "").replace("vec2f", "");
+                l.split(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-')).filter_map(|n| n.parse().ok()).collect()
+            })
+            .collect();
+        let want: Vec<Vec<f64>> = fields.iter().map(|f| f.at.into_iter().chain([f.cell]).chain(f.size.map(|n| n as f64)).chain(f.laid.map(|n| n as f64)).collect()).collect();
+        assert_eq!(told, want, "{file} has not the grids of {ship}");
+    }
+    let text = std::fs::read_to_string("../draw/shaders/jumper_nooks.wgsl").unwrap();
+    assert!(text.contains(&format!("const PARTS_AT_: f32 = {:?};", jumper::PARTS_AT)));
 }
 /// Where little light gets in, and where it does: on its own hull and in its own rooms.
 #[test]
@@ -183,6 +199,11 @@ fn under(t: &Tri, x: f64, z: f64) -> Option<f64> {
 #[test]
 #[ignore = "a print, to size the grids by"]
 fn spans() {
+    for (k, all) in jumper::stands().iter().enumerate() {
+        let t = std::time::Instant::now();
+        let open = open_by(&jumper::FIELDS[k], all.iter().copied());
+        println!("the jumper's {k}: {} triangles, {:.2?}, {:.2} s, {} places", all.len(), span(all), t.elapsed().as_secs_f64(), open.ahead.len());
+    }
     for (k, all) in stands().iter().enumerate() {
         println!("{k}: {} triangles, {:.2?}", all.len(), span(all));
         let t = std::time::Instant::now();
@@ -205,43 +226,27 @@ fn spans() {
     }
 }
 
+/// The jumper's own: its bays dark within, the pods out, its belly from the ground it stands on; its roof in the open, its rooms' middle light.
 #[test]
-#[ignore = "a print, to size the jumper's grids by"]
-fn jumpers() {
-    use forms::jumper::nooks as its;
-    use forms::jumper::{hull::make_jumper, shape::SHAPE};
-    let all = its::stands();
-    let mut fields = Vec::new();
-    for (k, (f, stands)) in its::FIELDS.iter().zip(&all).enumerate() {
-        println!("{k}: {} triangles, {:.2?}", stands.len(), span(stands));
-        println!("   its grid from {:.2?} to {:.2?}", f.at, [0, 1, 2].map(|i| f.at[i] + f.cell * f.size[i] as f64));
-        fields.push(open_by(f, stands.iter().copied()));
-    }
-    // (What its paint has of the day where that was worked out or set, against how open the grid has it there, by the hull's materials.)
-    let j = make_jumper(&SHAPE, 0);
-    let base = |m: f32| forms::jumper::mesh::mat::colour(f64::from(m))[0] as f32;
-    for (name, of, field) in [("shut", &j.outside, 0usize), ("open", &j.outside, 1)] {
-        let mut by: std::collections::BTreeMap<(i32, i32, i32), Vec<(f64, f64)>> = Default::default();
-        for c in j_corners(of) {
-            if !(c.m == 0.0 || c.m == 15.0 || c.m == 8.0) || c.p[0] < 0.0 || (field == 1 && (c.p[0] < 0.95 || c.p[2] > 2.0)) {
-                continue;
-            }
-            let open = read(&its::FIELDS[field], &fields[field], c.p, c.n)[0];
-            by.entry((c.m as i32, (c.p[2] * 1.0).round() as i32, (4.0 * f64::from(c.col / base(c.m))).round() as i32)).or_default().push((f64::from(c.col / base(c.m)), open));
-        }
-        println!("{name}: material, metres along, in its paint -> how open");
-        for (k, v) in by.iter().filter(|(_, v)| v.len() > 60) {
-            let n = v.len() as f64;
-            println!("  {:?}: {} corners, {:.2} -> {:.2}", (k.0, k.1), v.len(), v.iter().map(|a| a.0).sum::<f64>() / n, v.iter().map(|a| a.1).sum::<f64>() / n);
-        }
-    }
-}
-struct Of {
-    p: V3,
-    n: V3,
-    col: f32,
-    m: f32,
-}
-fn j_corners(data: &[f32]) -> impl Iterator<Item = Of> + '_ {
-    data.chunks_exact(16).map(|c| Of { p: [0, 1, 2].map(|k| f64::from(c[k])), n: [3, 4, 5].map(|k| f64::from(c[k])), col: c[6], m: c[13] })
+fn the_jumper_is_dark_in_its_bays_and_under_it_alone() {
+    let (all, j) = (jumper::stands(), make_jumper(&SHAPE, 1));
+    let open: Vec<_> = jumper::FIELDS.iter().zip(&all).map(|(f, all)| open_by(f, all.iter().copied())).collect();
+    // (How open its corners of a material that face so are on the whole, in one of its fields.)
+    let mean = |k: usize, m: f64, which: &dyn Fn(V3, V3) -> bool, way: usize| {
+        let at = j.outside.chunks_exact(16).filter(|c| f64::from(c[13]) == m).map(|c| ([0, 1, 2].map(|i| f64::from(c[i])), [3, 4, 5].map(|i| f64::from(c[i]))));
+        let of: Vec<f64> = at.filter(|(p, n)| which(*p, *n)).map(|(p, n)| read(&jumper::FIELDS[k], &open[k], p, n)[way]).collect();
+        println!("{} corners, {:.2}", of.len(), of.iter().sum::<f64>() / of.len() as f64);
+        assert!(of.len() > 20, "{} corners", of.len());
+        of.iter().sum::<f64>() / of.len() as f64
+    };
+    let bays = |p: V3, n: V3| n[0] > 0.9 && p[0] > 0.95 && p[2] < 2.0;
+    assert!(mean(1, mat::BELLY, &bays, 0) < 0.55, "its bays' backs");
+    assert!(mean(0, mat::HULL, &|p, n| n[1] > 0.7 && p[1] > 2.0 && p[0] > 0.0, 0) > 0.9, "its roof");
+    assert!(mean(0, mat::BELLY, &|p, n| n[1] < -0.9 && p[1] < 0.0 && p[0] > 0.0, 1) < 0.4, "its belly, of the ground's light");
+    let room = |z: f64| {
+        let y = all[2].iter().filter_map(|t| under(t, 0.0, z)).filter(|y| *y < 1.0).fold(f64::NEG_INFINITY, f64::max);
+        read(&jumper::FIELDS[2], &open[2], [0.0, y, z], UP)[0]
+    };
+    println!("its cabin's floor, its middle: {:.2}", room(-1.5));
+    assert!(room(-1.5) > 0.8, "{}", room(-1.5));
 }

@@ -1,8 +1,7 @@
 //! Convex polygons cut into the squares of one grid (today's `ships/relief.ts` `cells`): what a room's lamps' light is worked out at. In the order each
 //! square was first met, as a JavaScript map gives them back.
 use super::P2;
-use super::relief::{area2, keep_side, least, most, triangles};
-use base::sums::round;
+use super::relief::{area2, keep_side, least, most};
 use std::collections::HashMap;
 
 /// A whole number as JavaScript writes it in a key: -0 is 0.

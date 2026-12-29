@@ -88,8 +88,7 @@ impl Mesh {
             for half in [[a, b, c], [a, c, d]] {
                 for whole in pieces(&half, &surf.bends) {
                     let piece = how.cut.map_or(whole.clone(), |cut| cut(whole));
-                    let corners: Vec<Corner> =
-                        piece.iter().map(|&p| Corner { p: surf.at(p[0], p[1], h + 0.002), n: surf.out(p[0], p[1]), l: Some(off(p)), lit: None }).collect();
+                    let corners: Vec<Corner> = piece.iter().map(|&p| Corner { p: surf.at(p[0], p[1], h + 0.002), n: surf.out(p[0], p[1]), l: Some(off(p)), lit: None }).collect();
                     self.poly(&corners, col, mat::RIM, How::facing(corners.iter().fold([0.0; 3], |m, q| add(m, q.n))));
                 }
             }

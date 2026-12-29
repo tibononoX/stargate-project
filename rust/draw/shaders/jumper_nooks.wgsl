@@ -2,8 +2,8 @@
 
 // Where the jumper's own grids are (forms::jumper::nooks `FIELDS`, held to them by `forms/tests/nooks.rs`): its hull, all of it shut, the ground under it; its sides, its pods and its weapon bays out; its rooms.
 const NOOKS_SHUT_: Nook_ = Nook_(vec3f(0.0, -0.37, -4.95), 0.045, vec3f(44.0, 72.0, 214.0), vec2f(0.0, 0.0));
-const NOOKS_OUT_: Nook_ = Nook_(vec3f(0.855, -0.37, -4.95), 0.045, vec3f(60.0, 72.0, 160.0), vec2f(88.0, 0.0));
-const NOOKS_CABIN_: Nook_ = Nook_(vec3f(-1.4, -0.12, -4.1), 0.04, vec3f(70.0, 62.0, 200.0), vec2f(0.0, 72.0));
+const NOOKS_OUT_: Nook_ = Nook_(vec3f(0.855, -0.46, -4.95), 0.045, vec3f(62.0, 74.0, 160.0), vec2f(88.0, 0.0));
+const NOOKS_CABIN_: Nook_ = Nook_(vec3f(-1.72, 0.04, -3.95), 0.04, vec3f(86.0, 66.0, 203.0), vec2f(0.0, 74.0));
 // Aft of here its sides are by its pods, before it by its weapon bays, m (`PARTS_AT`).
 const PARTS_AT_: f32 = 0.75;
 // How much of its rooms' lamps' light goes with it: more than the Tel'tak's (`NOOK_LAMPS_`), a quarter of what those overhead give being told as from all round (`lamps`).

@@ -13,8 +13,8 @@ use crate::nooks::{Field, Nooks, Tri, open_by, together};
 const HULL: Field = Field { at: [0.0, -TRAY.deep, -4.95], cell: 0.045, size: [44, 72, 214], over: 0, fades: 1.2, mirrored: true, grounded: true, laid: [0, 0] };
 pub const FIELDS: [Field; 3] = [
     HULL,
-    Field { at: [0.855, -TRAY.deep, -4.95], size: [60, 72, 160], grounded: false, laid: [88, 0], ..HULL },
-    Field { at: [-1.4, -0.12, -4.1], cell: 0.04, size: [70, 62, 200], fades: 0.35, mirrored: false, grounded: false, laid: [0, 72], over: 0 },
+    Field { at: [0.855, -0.46, -4.95], size: [62, 74, 160], grounded: false, laid: [88, 0], ..HULL },
+    Field { at: [-1.72, 0.04, -3.95], cell: 0.04, size: [86, 66, 203], fades: 0.35, mirrored: false, grounded: false, laid: [0, 74], over: 0 },
 ];
 /// Of its sides, what is aft of here is by a pod, what is before it by a weapon bay, m.
 pub const PARTS_AT: f64 = 0.75;
