@@ -37,10 +37,10 @@ upgrade straight away?"). **Agreed by the owner the same day** ("Yes, add it"), 
 | 6 | Detail chosen by its error on the screen | **During**, the old choice kept for comparing | phase 5b, with [part 11](11-planets-from-space.md) | in it | yes, a little: agreed |
 | 7 | The ground asked by place and height | **During** (a door for caves) | phase 5, walking | under 1 h | no |
 | 8 | Finer shapes: gullies, ledges, stream beds | **After** | after phase 9 | 3 to 5 h, then | yes |
-| 9 | Richer erosion | **After** | after phase 9, before 8 | 34 to 55 h ([its steps](25-erosion/03-the-steps.md#the-steps)), then | yes |
+| 9 | Richer erosion. **Done**, 2026-12-29 | **After** | after phase 9, before 8 | 34 to 55 h ([its steps](25-erosion/03-the-steps.md#the-steps)), then | yes |
 | 10 | New kinds of ground | **After**, one at a time | after phase 9 | under 1 h each, then | yes |
-| 12 | Things that last: tracks, landing marks | **After** | after phase 9 | 29 to 45 h ([its steps](26-tracks.md#the-steps)), then | yes |
-| 13 | Caves and overhangs | **After**, a plan of its own | after all the others | 53 to 88 h ([its steps](27-caves.md#the-steps)), then | yes |
+| 12 | Things that last: tracks, landing marks. **Done**, 2026-12-27 | **After** | after phase 9 | 29 to 45 h ([its steps](26-tracks.md#the-steps)), then | yes |
+| 13 | Caves and overhangs. **Moved**, 2026-12-29, to its own steps, C1 to C11, counted there | **After**, a plan of its own | after all the others | 53 to 88 h ([its steps](27-caves.md#the-steps)), then | yes |
 
 In all some 2 to 4 h more during the conversion. 8 to 12 can come sooner, after phase 6, if phase 9's views of the land are compared with today's first: phases 7 and 8 (sound, screens) do not look at the land.
 
