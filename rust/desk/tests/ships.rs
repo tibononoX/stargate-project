@@ -152,7 +152,7 @@ fn begun_again((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown
     assert!((f.now() - from.time(day)).abs() < 60_000.0, "its clock where it began: {} for {}", f.now(), from.time(day));
     assert_eq!(ids(f), ["3000-jumper-1", "3000-teltak-1"]);
     for (p, _) in f.vessels() {
-        let ([x, z], _) = p.id.craft.spec().spot;
+        let ([x, z], _) = p.id.craft.numbers().spot;
         let at = p.flying.ship.at;
         assert!((at[0] - x).hypot(at[2] - z) < 0.5, "{} by its gate: {at:?}", p.id);
     }
@@ -164,7 +164,7 @@ fn begun_again((card, pool): (&desk::card::Card, &Pool), (f, scene): (&mut Flown
         f.frame(card, pool, scene, 1.0 / 60.0).expect("a frame");
         f.step(&Asked { walks: f.walks, ..Asked::default() });
     }
-    let ([x, z], _) = Craft::Jumper.spec().spot;
+    let ([x, z], _) = Craft::Jumper.numbers().spot;
     let at = f.vessel(Craft::Jumper).unwrap().0.flying.ship.at;
     assert!((at[0] - x).hypot(at[2] - z) < 0.5 && f.by_the_gate().is_some_and(|[x, z]| x.hypot(z) < 30.0), "{at:?}, {:?}", f.by_the_gate());
 }

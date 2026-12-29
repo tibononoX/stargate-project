@@ -21,7 +21,7 @@ pub const ROOM: f64 = 1.0;
 pub const HEADROOM: f64 = 0.5;
 /// A ship's outline on the ground, m: how wide, how tall, how long.
 pub fn outline(craft: Craft) -> [f64; 3] {
-    craft.spec().room
+    craft.numbers().room
 }
 
 /// A thing's form, m over its foot: a crown on a stem (a tree: its crown's foot and top, how far it reaches round, its trunk's radius at its foot);

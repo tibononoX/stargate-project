@@ -21,7 +21,7 @@ pub type Q = [f64; 4];
 /// body takes at the most it allows, s (`space::WELL_TIME`); its inertia (the owner, 2026-12-24): how fast it goes as half of what it may lose of its turning
 /// is lost, m/s, and what is left of it at the fastest; how long its path trails its nose, s of its turning; while its pods move, how much its push ahead
 /// changes a second at the most, m/s³; in flight mode, how hard it is pushed on ahead and slowed at the most, m/s² (what keeps it off a body is not held to it); whether in flight mode it keeps itself off the ground, or goes into it if it is flown there.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Flight {
     pub mass: f64,
     pub closed: Limits,
@@ -63,7 +63,7 @@ impl Flight {
         Flight { turns: [1.0, 1.0], trails: 0.0, shifts: f64::INFINITY, settles: FIRM, ..self }
     }
 }
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Limits {
     pub up: f64,
     pub down: f64,
@@ -146,7 +146,7 @@ pub fn way_on(Way { at, speed }: Way, to: f64, after: f64, [seconds, ease]: [f64
     if on <= 0.0 || on >= 1.0 { Way { at: on.min(1.0).max(0.0), speed: 0.0 } } else { Way { at: on, speed: next } }
 }
 
-/// It: which ship it is (`craft`); its own frame's middle on the chart; its speed there, m/s; how it is turned (its own frame to the chart's); its turning about its own axes
+/// It: which ship it is (`craft`), and the numbers it goes by, the game's for that ship but for one being tried; its own frame's middle on the chart; its speed there, m/s; how it is turned (its own frame to the chart's); its turning about its own axes
 /// (across to its left, up, along to its nose), radians a second; powered, and how far its power has come up; asleep (nothing moving it, nothing
 /// asked); some of its belly on the ground; its push ahead now; in flight mode, and how far its pods are out; what it felt over the last beat, all
 /// that pushed it but the pull, and of that its drive's alone, m/s²; how far its nose is turned ahead of its path, radians about its own axes (`Flight::trails`); whether its push
@@ -154,6 +154,7 @@ pub fn way_on(Way { at, speed }: Way, to: f64, after: f64, [seconds, ease]: [f64
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Body {
     pub craft: Craft,
+    pub numbers: &'static Numbers,
     pub at: V3,
     pub v: V3,
     pub q: Q,
@@ -277,6 +278,7 @@ impl Body {
     pub fn parked_as(craft: Craft, at: V3, yaw: f64) -> Body {
         Body {
             craft,
+            numbers: craft.numbers(),
             at: [at[0], at[1] + craft.shape().stands, at[2]],
             v: [0.0; 3],
             q: round_up(yaw),
@@ -667,6 +669,7 @@ pub fn flown(b: &Body, ask: &Ask, world: &World, dt: f64, f: &Flight) -> Body {
     let rest = |v: V3| if still { [0.0; 3] } else { v };
     Body {
         craft: b.craft,
+        numbers: b.numbers,
         held: b.held,
         at: now.at,
         v: rest(now.v),

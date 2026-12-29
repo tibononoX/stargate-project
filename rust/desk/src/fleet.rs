@@ -167,7 +167,7 @@ impl Fleet {
     }
     /// One stands here: kept if it was ever moved from its place by its gate.
     pub(crate) fn stands(&mut self, world: Which, left: Left) {
-        let ([x, z], _) = left.id.craft.spec().spot;
+        let ([x, z], _) = left.id.craft.numbers().spot;
         // (One whose lights alone were set is still nobody's move.)
         let moved = |k: &Known| k.id == left.id && (k.stood.is_some() || k.away.is_some());
         let home = world == Which::gate(left.id.home) && left.chart.at_gate && (left.at[0] - x).hypot(left.at[2] - z) < MOVED;
@@ -287,7 +287,7 @@ mod tests {
         let (a, b) = (ShipId::own(3000, Craft::Jumper), ShipId::own(3000, Craft::Teltak));
         let mut fleet = Fleet::default();
         fleet.keeps(&root);
-        let ([x, z], _) = Craft::Teltak.spec().spot;
+        let ([x, z], _) = Craft::Teltak.numbers().spot;
         fleet.stands(A, Left { at: [x, 0.0, z], ..left(b, x, true) });
         fleet.stands(A, left(a, 70.0, true));
         fleet.leaves(B, left(a, 9000.0, false));

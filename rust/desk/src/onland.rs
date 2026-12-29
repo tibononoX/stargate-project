@@ -132,7 +132,7 @@ impl Against {
     /// What is in the way of the first outline, and how that is for a ship so high, as the card is told them.
     fn told(&self, to: &mut Block, craft: Craft, high: f64) {
         let [long, wide] = Room { craft, ..Room::default() }.half();
-        to.how = [GAP * (1.0 - (-high.max(0.0) / CLOSES).exp()), (NEAR_IT * craft.spec().room[2]).min(2.4), long, wide].map(|v| v as f32);
+        to.how = [GAP * (1.0 - (-high.max(0.0) / CLOSES).exp()), (NEAR_IT * craft.numbers().room[2]).min(2.4), long, wide].map(|v| v as f32);
         for (t, s) in to.against.iter_mut().zip(self.stands) {
             *t = s.map_or([0.0; 4], |[right, ahead, round]| [right, ahead, round, 1.0].map(|v| v as f32));
         }
@@ -176,7 +176,7 @@ impl crate::flown::Flown {
         let (turn, which) = (matrix_of(b.q), self.over.under.place.mapped.facts.which);
         let own = |v: V| lens.turned(out_of(&turn, v));
         let from_eye = |c: V| lens.turned([c[0] - lens.eye[0], c[1] - lens.eye[1], c[2] - lens.eye[2]]);
-        let ([wide, _, long], tall) = (b.craft.spec().room, b.craft.spec().tall);
+        let ([wide, _, long], tall) = (b.numbers.room, b.craft.spec().tall);
         let half = if mode == Mode::Hover { 0.5 * wide + MORE[0] } else { (0.5 * wide + MORE[0]).max(PODS) };
         let under = own([0.0, 0.5 * tall - b.shape().stands, 0.0]);
         let feet = from_eye(b.at);

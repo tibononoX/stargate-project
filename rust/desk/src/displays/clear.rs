@@ -48,7 +48,7 @@ const SHOWN: usize = 4;
 
 /// Each clear place at least so far from the last, m: a ship's length, nearly.
 fn apart(craft: Craft) -> f64 {
-    0.82 * craft.spec().room[2]
+    0.82 * craft.numbers().room[2]
 }
 /// What refuses its own outline on the land, where that is: what stands in its way (`Room::shows`), and where its ground does (by `Room::points`).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

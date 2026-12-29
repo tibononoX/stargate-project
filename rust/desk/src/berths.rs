@@ -278,7 +278,7 @@ mod tests {
     /// No tree nor stone is where they are parked.
     #[test]
     fn their_places_are_kept_clear() {
-        assert_eq!(world::woods::TELTAK.0, Craft::Teltak.spec().spot.0);
+        assert_eq!(world::woods::TELTAK.0, Craft::Teltak.numbers().spot.0);
     }
     #[test]
     fn how_far_a_hull_is() {

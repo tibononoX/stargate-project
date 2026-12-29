@@ -379,7 +379,7 @@ mod tests {
         assert_eq!((p.parts.0.as_slice(), p.parts.1.len()), (&[7usize][..], 1), "seen on the block alone");
         let m = p.parts.1[0].at;
         let to = |q: P3| -> [f64; 3] { core::array::from_fn(|r| (0..4).map(|c| f64::from(m[4 * c + r]) * [q[0], q[1], q[2], 1.0][c]).sum()) };
-        let shape = &craft.spec().shape;
+        let shape = craft.shape();
         // (Its feet, in its model's own frame.)
         let feet = to([0.0, shape.over - shape.stands, 0.0]);
         assert!(feet[0].abs() < 1e-3 && (feet[1] - v.lift(v.shown.high)).abs() < 1e-3 && feet[2].abs() < 1e-3, "{feet:?}");
