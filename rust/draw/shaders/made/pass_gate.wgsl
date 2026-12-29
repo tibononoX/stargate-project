@@ -100,7 +100,7 @@ fn main_() {
   let takes_: f32 = select(select(select(1.0, 0.58, part == 1), 0.6, part >= 7), 0.42 * (1.0 - 0.85 * gt.u_lit), part == 5 || part == 6);
   // (A sign's own strokes, by what they are made of.)
   let signed_: bool = ring_ && min(distance(v_color, gt.u_stone[gt.u_first + 3].xyz), distance(v_color, gt.u_stone[gt.u_first + 4].xyz)) < 1e-5;
-  let wears_: Wears_ = wornOn_(c, own_, (gt.u_place * vec4f(n.xy, 0.0, 0.0)).y, hollow_, v_world.y - gt.u_foot.w, plantRound_(own_.xy), select(takes_, 0.12, signed_), 0.7 * length(fwidth(v_world)));
+  let wears_: Wears_ = wornOn_(c, own_, vec3f(n.xy, n.z * gt.u_side), (gt.u_place * vec4f(n.xy, 0.0, 0.0)).y, hollow_, v_world.y - gt.u_foot.w, plantRound_(own_.xy), select(takes_, 0.12, signed_), 0.7 * length(fwidth(v_world)));
   c = wears_.colour;
   var slope_: vec3f = select(vec3f(0.0), metal.slope * (1.0 - 0.8 * wears_.over), part < 5);
   slope_ = vec3f(select(slope_.xy, turned_gate(slope_.xy), ring_), slope_.z);
