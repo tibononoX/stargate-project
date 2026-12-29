@@ -21,7 +21,7 @@ Part of [16. Flying better](../16-flying-better.md). **Asked by the owner on 202
 - what grows beside a ship does not lean in through its side;
 - once the ship has gone, its print stays flat, then stands again as the ground's mark fades (some 18 hours of the world's time to a third: 18 minutes of ours).
 
-**The ground's mark by each ship**: where it bears on the ground is told in its own file (`Spec::marks`): the jumper's belly; the Tel'tak's skids and keel.
+**The ground's mark by each ship**: where it bears on the ground is told in its own file (`Spec::marks`): the jumper's belly; the Tel'tak's belly, its nose and its two skids (measured: it lies on all of them).
 
 ## The steps
 

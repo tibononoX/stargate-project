@@ -55,7 +55,7 @@ fn main_() {
     }
   }
   let whole: f32 = tall;
-  let laid: vec2f = laid_(press, tall, &to, fract(w_ * 29.3));
+  let laid: vec2f = flattened_(press, tall, &to, fract(w_ * 29.3));
   tall = laid.x;
   // (Gusts cross it: quick to bend, slow to let go.)
   let front: f32 = fract(a_form.w - fr.u_wind.w * 0.16);
@@ -116,7 +116,7 @@ fn main_() {
 
 // How a blade `tall` m lies where a ship is over it, or was: how high its tip then is and how far out, its own way `to` turned as it was pushed (pressed.wgsl). As long as it was: what it
 // loses of its height it lies along the ground. `own`: its own chance.
-fn laid_(press: Pressed_, tall: f32, to: ptr<function, vec2f>, own: f32) -> vec2f {
+fn flattened_(press: Pressed_, tall: f32, to: ptr<function, vec2f>, own: f32) -> vec2f {
   if (press.high >= tall) { return vec2f(tall, 0.0); }
   let lies: f32 = 1.0 - press.high / tall;
   // (Outwards by its outline and under what is higher; its own way farther in, but never back in.)
