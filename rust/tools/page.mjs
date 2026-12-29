@@ -133,7 +133,10 @@ const evaluated = async (js) => (await ask('Runtime.evaluate', { expression: js,
 // (Its frames as the page has them, and its titles, each with its time: kept from before the game's own code runs.)
 const WATCH = `window.watched = { frames: [], titles: [] };
 (() => { let was = performance.now(); const on = (t) => { window.watched.frames.push([t, t - was]); if (window.watched.frames.length > 40000) window.watched.frames.shift(); was = t; requestAnimationFrame(on); }; requestAnimationFrame(on);
-addEventListener('DOMContentLoaded', () => new MutationObserver(() => window.watched.titles.push([performance.now(), document.title])).observe(document.querySelector('title'), { childList: true })); })();`;
+addEventListener('DOMContentLoaded', () => new MutationObserver(() => window.watched.titles.push([performance.now(), document.title])).observe(document.querySelector('title'), { childList: true }));
+// (Why the browser refuses a shader, and the line: its own error says neither.)
+const was_ = GPUDevice.prototype.createShaderModule; GPUDevice.prototype.createShaderModule = function (d) { const made = was_.call(this, d);
+  made.getCompilationInfo().then((i) => i.messages.filter((m) => m.type === 'error').forEach((m) => console.error(d.label + ', line ' + m.lineNum + ': ' + m.message + ': ' + d.code.split('\\n')[m.lineNum - 1]?.trim().slice(0, 300)))); return made; }; })();`;
 
 // (The computer's own controllers reach a page with no window too, and turned its view: left out, unless --pads. And such a page is never given the mouse:
 // --lock has it answered as a browser does, held once asked for and let go of by 'eval document.exitPointerLock()', as Esc does in a window.)
@@ -154,17 +157,17 @@ const layout = (l) => (typeof l === 'string' ? l : at.get(l));
 keep('createBindGroupLayout', 'layouts', plain);
 keep('createPipelineLayout', 'sets', (d) => Array.from(d.bindGroupLayouts, (l) => (l ? at.get(l) : null)));
 keep('createShaderModule', 'modules', (d) => text(d.code));
-keep('createRenderPipeline', 'render', (d) => ({ ...plain({ ...d, layout: undefined, vertex: undefined, fragment: undefined }), layout: layout(d.layout), vertex: stage(d.vertex), fragment: stage(d.fragment) }));
-keep('createComputePipeline', 'compute', (d) => ({ label: d.label, layout: layout(d.layout), compute: stage(d.compute) })); })();`;
+for (const how of ['', 'Async']) { keep('createRenderPipeline' + how, 'render', (d) => ({ ...plain({ ...d, layout: undefined, vertex: undefined, fragment: undefined }), layout: layout(d.layout), vertex: stage(d.vertex), fragment: stage(d.fragment) }));
+keep('createComputePipeline' + how, 'compute', (d) => ({ label: d.label, layout: layout(d.layout), compute: stage(d.compute) })); } })();`;
 
 // (What it has the card make, by kind: how many made, let go of by the browser since, destroyed by the game: --counted, in window.counted.
-// Its shaders in window.compiled: the name, asked for and there at, ms.)
-const COUNT = `window.counted = {}; window.compiled = []; (() => { const gone = new FinalizationRegistry((k) => { window.counted[k][1]++; });
-const kinds = ['Buffer', 'Texture', 'BindGroup', 'BindGroupLayout', 'PipelineLayout', 'ShaderModule', 'RenderPipelineAsync', 'ComputePipelineAsync', 'CommandEncoder', 'QuerySet', 'Sampler'];
+// Its shaders in window.compiled: the name, asked for and there at, ms. Those made at once, all else of the card's waiting: in window.atOnce, the same.)
+const COUNT = `window.counted = {}; window.compiled = []; window.atOnce = []; (() => { const gone = new FinalizationRegistry((k) => { window.counted[k][1]++; });
+const kinds = ['Buffer', 'Texture', 'BindGroup', 'BindGroupLayout', 'PipelineLayout', 'ShaderModule', 'RenderPipelineAsync', 'ComputePipelineAsync', 'RenderPipeline', 'ComputePipeline', 'CommandEncoder', 'QuerySet', 'Sampler'];
 for (const [of, names] of [[GPUDevice.prototype, kinds.map((k) => 'create' + k)], [GPUTexture.prototype, ['createView']]]) for (const n of names) {
   const [was, c] = [of[n], window.counted[n.slice(6)] = [0, 0, 0]];
   of[n] = function (...a) { const made = was.apply(this, a); c[0]++; const see = (m) => gone.register(m, n.slice(6));
-    if (made instanceof Promise) { const one = [a[0].label, Math.round(performance.now()), 0]; window.compiled.push(one); made.then((m) => { one[2] = Math.round(performance.now()); see(m); }, () => {}); } else see(made); return made; };
+    if (made instanceof Promise) { const one = [a[0].label, Math.round(performance.now()), 0]; window.compiled.push(one); made.then((m) => { one[2] = Math.round(performance.now()); see(m); }, () => {}); } else { see(made); if (/Pipeline$/.test(n)) { const one = [a[0].label, Math.round(performance.now()), 0]; window.atOnce.push(one); this.queue.onSubmittedWorkDone().then(() => { one[2] = Math.round(performance.now()); }, () => {}); } } return made; };
 }
 for (const [of, k] of [[GPUBuffer.prototype, 'Buffer'], [GPUTexture.prototype, 'Texture']]) { const was = of.destroy; of.destroy = function () { window.counted[k][2]++; return was.call(this); }; } })();`;
 
