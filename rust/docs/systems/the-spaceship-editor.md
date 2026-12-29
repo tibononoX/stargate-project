@@ -1,0 +1,59 @@
+# The Spaceship editor
+
+## Job
+
+A tool of the Ascended Editor (the owner, 2026-12-27: "Have @[Tool - Ascended Editor] make us a Spaceship editor in the AE"; its plan [12](../../../docs/ascended-editor-plan/12-the-spaceship-editor.md)): one ship of the game at a time, turned round by hand, a page at a time: its specs, how it flies, its seats and its pilot's eye, how it is seen from outside. What a page tells of is drawn over the ship.
+**Not its job**: what a ship is ([another ship](../recipes/a-ship.md): its `Spec`, in `sim`) or how it flies ([play](play.md)); drawing it ([the jumper](the-jumper.md)); its view, which is [the Model Viewer](the-model-viewer.md)'s.
+
+## Owns
+
+- `ascended/src/ships/mod.rs`
+- `ascended/src/ships/sheet.rs`
+- `ascended/src/ships/flown.rs`
+- `ascended/src/ships/over.rs`
+- `ascended/src/tools/ships.rs`
+- `ascended/tests/ships.rs`
+
+**Door**: in the editor, Windows › Tools › Spaceship editor, and "Spaceship" over the View. In the crate: `ascended::tools::ships` (`Ships`, `Ships::look`), `ascended::ships` (`Page`, `title`, `eye_of`, `from_its_eye`), `ascended::ships::sheet` (`sheet`, `feels`, `outside`, `Row`, `Told`, `plain`), `ascended::ships::flown` (`goes`, `Goes`, `Flying`), `ascended::ships::over` (`Drawn`), `Views::want_ship`, `Views::over_ship`, `Orbit::seen` (a place near by as the eye last put sees it), `families::rows::{pair, heads}` (two figures of a thing side by side).
+
+Door sum: `00000000`
+
+## In and out
+
+In: every ship's `Spec` (`sim::craft::ALL`), its size as its model is made (`models::facts::Counted`). Out: what is drawn over the ship; what the editor keeps of it (which ship, which page).
+
+## How it is built
+
+**Its sheet** (`sheet.rs`; the owner, 2026-12-29: "listing stuff like I sent on the screen (Tel'Tak specs), a summup of its speeds, rotation rate, accelleration etc"): rows of words by parts, read off the ship's own file as it is asked, no figure written here. What only the show's ship has is told dim: each ship's file has it (`Spec::known`).
+
+**How it goes** (`flown.rs`): how long to 100 m/s, to its full speed (95 % of its most), how far to a stop are nobody's numbers: the ship is flown, on the pool, once, by the game's own `sim::ship::flown` over flat ground, at full throttle till it gains no more, then with none. Without its keeping off the ground and its least speed, or it would not go level, or not stop.
+
+**Drawn over it** (`over.rs`): lines, dots and words in the frame its model is made in, put on the chart by where it stands (`models::shown::Stands`) and seen by the eye the orbit last put (`Orbit::seen`), over the view's picture (`editor/seen.rs`). None from its pilot's eye: they would be before that eye.
+
+**From its pilot's eye**: `Shown::look_from`, a view made from `Spec::eyes`, as high as the game's own.
+
+## What is modular
+
+- **A ship**: nothing: all of it is asked of its `Spec`.
+- **A page**: its line in `Page`, what it tells in `tools/ships.rs`, what it draws in `Drawn::of`, the view it opens on (`Page::view`).
+- **A row**: in its part of `sheet.rs`.
+
+## What must hold
+
+- Every ship has its sheet whole, its own numbers in it: `a_ship_s_sheet_is_its_own_numbers`.
+- How it goes is what flying it gives: `a_ship_goes_as_the_game_flies_it`.
+- A page sees its ship from where it tells most: `a_page_sees_its_ship_from_where_it_tells_most`.
+- What is drawn over the ship is where the ship is seen: `every_model_is_drawn_alone_before_its_backdrop` (its `drawn_over_its_ship`).
+- Its view is the Model Viewer's, kept while either tab is open: `a_view_hears_nothing_till_its_world_is_in`.
+
+## Why so
+
+One view for the two tabs: a third copy of the world on the card would show the same ship. The times are flown, not reckoned: a change of the flight's rules changes them by itself.
+
+## Cost
+
+No more than the Model Viewer's view. A ship is flown on paper once, on the pool.
+
+## State
+
+Built (2026-12-29), looked at only: its flight, its seats and its outside view are moved nowhere yet (SE2 of its plan).

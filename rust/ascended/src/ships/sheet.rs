@@ -59,9 +59,11 @@ fn cruise(f: &Flight) -> f64 {
 fn size(of: Craft, flying: Option<[f64; 3]>) -> Vec<Row> {
     let s = of.spec();
     let [wide, _, long] = s.room;
-    let tall = match flying.filter(|f| of != Craft::Jumper && (f[2] - s.tall).abs() > 0.05) {
-        Some(f) => format!("{} m landed, {} m flying", plain(s.tall), plain(f[2])),
-        None => format!("{} m", plain(s.tall)),
+    // (Without wings it is as high either way: its hull's own height.)
+    let tall = match flying {
+        Some(f) if s.rooms.is_some() && (f[2] - s.tall).abs() > 0.05 => format!("{:.1} m landed, {:.1} m flying", s.tall, f[2]),
+        Some(f) => format!("{:.1} m", f[2]),
+        None => "…".into(),
     };
     let mass = one("Mass", format!("{} t", plain(s.flight.mass / 1000.0)));
     vec![one("Length", format!("{long:.1} m")), one("Width", format!("{wide:.1} m")).help("Landed: its wings or its pods in."), one("Height", tall), mass]
@@ -127,31 +129,11 @@ fn takes(of: Craft) -> Vec<Row> {
     all.push(time("Power up", s.flight.power_up));
     all
 }
-/// What the ship has: in the game, and in the show alone. (A new ship: its own list here, the compiler asks for it.)
+/// What the ship has: in the game, then in the show alone (`Spec::known`).
 fn has(of: Craft) -> Vec<Row> {
-    let show = |name, words| Row { name, told: Told::Show(words), help: "" };
-    match of {
-        Craft::Jumper => vec![
-            one("Engines", "Two drive pods".into()),
-            show("Sensors", "Life signs"),
-            show("Hides by", "Cloaking device"),
-            show("Weapons", "Six drones"),
-            show("Other", "Dials the gate from its seat"),
-        ],
-        // (The sheet the owner sent, 2026-12-29: tag `Tel'tak`, "teltak specifications".)
-        Craft::Teltak => vec![
-            one("Engines", "Sublight engines".into()),
-            show("Hyperdrive", "Goa'uld, between the stars"),
-            show("Power", "Naquadah generator"),
-            show("Shields", "Goa'uld shields"),
-            show("Sensors", "Goa'uld sensors"),
-            show("Hides by", "Cloaking device"),
-            show("Weapons", "None; staff cannons once added"),
-            show("Passengers", "25 at the most"),
-            show("Cargo", "35 t"),
-            show("Other", "Transport rings, escape pods, self-destruct").help("Its pods and its rings' plate are in its rooms, to look at only."),
-        ],
-    }
+    let engines = one("Engines", if of == Craft::Jumper { "Two drive pods" } else { "Sublight engines" }.into());
+    let shown = of.spec().known.iter().map(|(name, words)| Row { name, told: Told::Show(words), help: "" });
+    core::iter::once(engines).chain(shown).collect()
 }
 /// All of it.
 pub fn sheet(of: Craft, flying: Option<[f64; 3]>, goes: Option<&Goes>) -> Sheet {

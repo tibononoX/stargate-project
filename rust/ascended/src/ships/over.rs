@@ -37,11 +37,11 @@ impl Drawn {
         }
         d
     }
-    /// Its length under its port side, its width under its nose, its height behind it.
+    /// Its length under its keel, its width under its nose, its height behind it.
     fn sized(&mut self, [lo, hi]: [V3; 2]) {
         let off = 0.04 * (hi[2] - lo[2]);
-        let (y, x, z, aft) = (lo[1] - off, hi[0] + off, hi[2] + off, lo[2] - off);
-        for (from, to) in [([x, y, lo[2]], [x, y, hi[2]]), ([lo[0], y, z], [hi[0], y, z]), ([0.0, lo[1], aft], [0.0, hi[1], aft])] {
+        let (y, z, aft) = (lo[1] - off, hi[2] + off, lo[2] - off);
+        for (from, to) in [([0.0, y, lo[2]], [0.0, y, hi[2]]), ([lo[0], y, z], [hi[0], y, z]), ([0.0, lo[1], aft], [0.0, hi[1], aft])] {
             let long = (0..3).map(|k| to[k] - from[k]).sum::<f64>();
             self.lines.push(Line { from, to, colour: look::CYAN, barred: true });
             self.words.push((core::array::from_fn(|k| 0.5 * (from[k] + to[k])), format!("{long:.1} m")));

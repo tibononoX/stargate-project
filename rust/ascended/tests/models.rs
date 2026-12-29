@@ -75,6 +75,7 @@ fn every_model_is_drawn_alone_before_its_backdrop() {
 }
 fn each_model() {
     let Some(mut b) = Bench::new() else { return };
+    drawn_over_its_ship(&mut b);
     let all = kinds(&b.view);
     println!("its things: {all:?}");
     assert!(all.iter().any(|k| k.0 == b.shown.kind) && all.iter().any(|k| forms::things::stone_of(k.0).is_none()), "{all:?}");
@@ -113,7 +114,6 @@ fn each_model() {
             }
         }
     }
-    drawn_over_its_ship(&mut b);
 }
 
 /// What the Spaceship editor draws over a ship is where that ship is seen: the box round its hull, in the picture, holds all that is drawn of it and little more.

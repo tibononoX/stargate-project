@@ -116,6 +116,7 @@ impl Views {
     }
     /// Which can be chosen: the world's, the others once asked for.
     pub fn choices(&self) -> impl Iterator<Item = Shown> + use<> {
+        let [of_models, of_ships] = self.models_for;
         let (trees, planet, models, textures, sounds, wormhole) = (
             self.trees.is_some() || self.wanted || self.trees_coming.is_some(),
             self.planet.is_some(),
@@ -128,8 +129,8 @@ impl Views {
             Shown::World => true,
             Shown::Nature => trees,
             Shown::Planet => planet,
-            Shown::Models => models && self.models_for[0],
-            Shown::Ship => models && self.models_for[1],
+            Shown::Models => models && of_models,
+            Shown::Ship => models && of_ships,
             Shown::Textures => textures,
             Shown::Sounds => sounds,
             Shown::Wormhole => wormhole,

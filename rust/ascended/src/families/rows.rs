@@ -97,7 +97,6 @@ pub fn fact_helped(ui: &mut Ui, name: &str, (value, colour): (&str, egui::Color3
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             look::help(ui, help);
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                ui.add_space(0.2 * look::UNIT);
                 ui.add(egui::Label::new(RichText::new(value).font(look::strong(0.95)).color(colour)).truncate());
             });
         });
