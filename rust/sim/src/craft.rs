@@ -182,9 +182,11 @@ impl Craft {
         ALL.into_iter().find(|c| c.spec().key == key)
     }
 }
-/// Ground no more uneven than so under its feet, m, is level; how many beats of 1/120 s one parked is let down for.
+/// Ground no more uneven than so under its feet, m, is level; how many beats one parked is let down for, and how long each is, s: long ones,
+/// since what gains next to nothing in a beat is held to be at rest (`flown`), and in a short one it was stopped as it still tipped, its fore feet in the air.
 const EVEN: f64 = 0.001;
-const SETTLES: usize = 360;
+const SETTLES: usize = 24;
+const SETTLING: f64 = 1.0 / 6.0;
 impl Body {
     /// How it is turned about the upright: the cosine and the sine.
     pub fn round(&self) -> [f64; 2] {
@@ -221,7 +223,7 @@ impl Body {
         }
         let near = |x: f64, z: f64| under.iter().min_by(|a, b| (a[0] - x).hypot(a[2] - z).total_cmp(&(b[0] - x).hypot(b[2] - z))).map_or(high, |p| p[1]);
         let world = World::plain(G0, &near);
-        let rests = (0..SETTLES).fold(on, |b, _| flown(&Body { asleep: false, ..b }, &Ask::default(), &world, 1.0 / 120.0, b.flight()));
+        let rests = (0..SETTLES).fold(on, |b, _| flown(&Body { asleep: false, ..b }, &Ask::default(), &world, SETTLING, b.flight()));
         Body { at: rests.at, q: rests.q, ..on }
     }
     pub fn flight(&self) -> &'static Flight {
@@ -264,8 +266,9 @@ mod tests {
             let level = Body::by_gate(c, &mut |_, _| 3.0);
             assert!(feet(&level, &|_, _| 3.0).iter().all(|h| h.abs() < 1e-9) && matrix_of(level.q)[4] > 1.0 - 1e-12, "{c:?}");
             let slope = |x: f64, z: f64| 0.05 * z - 0.03 * x;
+            // (Waves of 12 cm from their feet to their tops: no foot is farther from the ground than that.)
             let rough = |x: f64, z: f64| 0.05 * z + 0.06 * (1.3 * x).sin() * (0.9 * z).cos();
-            for (ground, off) in [(&slope as &dyn Fn(f64, f64) -> f64, 0.04), (&rough, 0.12)] {
+            for (ground, off) in [(&slope as &dyn Fn(f64, f64) -> f64, 0.02), (&rough, 0.12)] {
                 let b = Body::by_gate(c, &mut |x, z| ground(x, z));
                 let over = feet(&b, ground);
                 println!("{c:?}: its feet over the ground {over:.3?}");
