@@ -277,11 +277,11 @@ impl Walking {
     pub fn reckoned(&self) -> Option<([f64; 3], bool)> {
         self.walker.map(|m| ([m.x, m.y, m.z], self.aboard.is_some()))
     }
-    /// His body's joints told where he is reckoned.
+    /// His body's joints told where he is reckoned; himself, whether he is seen through his own eyes.
     fn keeps(&mut self) {
-        let held = self.held();
+        let (held, own_eyes) = (self.held(), !self.behind());
         if let Some(p) = &mut self.person {
-            p.held = held;
+            (p.held, p.own_eyes) = (held, own_eyes);
         }
     }
     /// His eye on the chart where it is now, and the one the view is drawn from, nothing of him moving but what he is aboard: as he is set down into
@@ -537,9 +537,7 @@ impl Walking {
         };
         let was = self.person.as_ref().map_or(was, |p| p.drive(&was));
         let m = moved(&Mover { x, z, ..was }, &input, &ground, s, 1.0);
-        let own_eyes = !self.behind();
         if let Some(p) = &mut self.person {
-            p.own_eyes = own_eyes;
             // (His body reads the ground's height alone (`sim::person`): what he stands on that is built on it, the jumper's floors square to the
             // chart, is put in it, up to a step over his feet as today's feet reach for it (`feet.ts` `high`). Without them his feet were set on the
             // land under its floor: the owner's play-through, 2026-12-21, "floor in slippery, player clipping through".)
