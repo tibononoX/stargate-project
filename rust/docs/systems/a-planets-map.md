@@ -15,6 +15,7 @@ From a world's own numbers, once: its map, six faces of 96 by 96 cells (some 120
 - `world/src/map/wet.rs`
 - `world/src/map/grain.rs`
 - `world/src/map/graded.rs`
+- `world/src/map/ice.rs`
 - `world/tests/map.rs`
 - `world/tests/graded.rs`
 
@@ -34,6 +35,7 @@ In this order, each step reading only those before (`globe_plan`). A small moon'
 1. Its cells, their neighbours (`Grid`); its plates and continents (`Crust`); its land as they, its volcanoes and its craters make it (`Raw`); the level that covers its share of sea.
 2. Its warmth by latitude (`Warmths`); its land worn to its sea, its history, its shelves, its glaciers' work (`Sea`).
 3. `Top`: its climate; its runoff, its rivers and lakes; where their rock settled; its canyons chosen; its quiet land brought down to its great rivers (`graded.rs`, rust-plan/25, ER1: `MapPlan::lowered`, m, a plane of its tiles' too), its canyons and mountains left standing; its past climates' marks; its valleys; its rivers' shapes; its loess.
+   Where its glaciers came, and how wide a trough they left (`ice.rs`, rust-plan/25, ER4): over the ice age's snow line less their tongues' reach, by the land over that line that fed them; its rivers' valleys and its streams' both ask it.
 4. `Told`: its water as it is drawn, its kit, its craters' numbers, its live volcanoes; which way its mountains lie (`grain.rs`, rust-plan/18, A6), a cell: the way its heights change the most over some 300 km round it, whatever made them, so that no belt's own lengths have to meet another's. Its tiles' streams go by it ([its tiles](tiles-of-the-map.md)).
 
 What a world can have (`kit`): liquid water, plants, ice caps; on a dry world, over what its old high ground lies and under what its old seas' floors.
