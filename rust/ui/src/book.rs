@@ -32,6 +32,14 @@ pub struct Entry {
     pub gone: Option<String>,
     /// What the game says of it.
     pub about: Option<String>,
+    /// In a group of its own, after the others.
+    pub apart: Option<Apart>,
+}
+/// The gates to test on, for who works on the game: one for each biome, one for each kind of ground.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Apart {
+    Biomes,
+    Grounds,
 }
 /// The book as the game has it: where one is, the others, the one lit on the DHD.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -54,12 +62,14 @@ pub struct Shown {
     pub one_way: bool,
     pub unreachable: bool,
     pub favourites: bool,
+    /// The gates to test on too: the developer's panel alone turns it.
+    pub tried: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub stars: Vec<u32>,
 }
 impl Default for Shown {
     fn default() -> Shown {
-        Shown { one_way: true, unreachable: false, favourites: false, stars: Vec::new() }
+        Shown { one_way: true, unreachable: false, favourites: false, tried: false, stars: Vec::new() }
     }
 }
 
@@ -80,7 +90,7 @@ fn fold(t: &str) -> String {
 }
 
 /// What it lists (today's `addressBook` and `addressBookView`): where one is if the search keeps it; the others, by its filters and the search,
-/// the bookmarked first, each by name; the count ("4 addresses", "2 of 4" while searching).
+/// the bookmarked first, the gates to test on last, each by name; the count ("4 addresses", "2 of 4" while searching).
 pub fn listed<'a>(book: &'a Book, (shown, places): (&Shown, &Places), query: &str) -> (Option<&'a Entry>, Vec<&'a Entry>, String) {
     let starred = |e: &Entry| places.starred(e.id);
     let mut all: Vec<&Entry> = book
@@ -89,7 +99,7 @@ pub fn listed<'a>(book: &'a Book, (shown, places): (&Shown, &Places), query: &st
         .filter(|e| (e.route != Route::Unreachable || shown.unreachable) && (e.route != Route::OneWay || shown.one_way))
         .filter(|e| !shown.favourites || starred(e))
         .collect();
-    all.sort_by(|a, b| starred(b).cmp(&starred(a)).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
+    all.sort_by(|a, b| starred(b).cmp(&starred(a)).then(a.apart.cmp(&b.apart)).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
     let total = all.len() + 1;
     let (q, typed) = (fold(query), query.trim());
     let found = |e: &Entry| q.is_empty() || fold(&e.name).contains(&q) || e.address.contains(typed);
@@ -190,12 +200,20 @@ pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, (shown, own): (&mut Shown, 
         look::list(ui, egui::ScrollArea::vertical().id_salt("book").auto_shrink([false, true]), |ui| {
             let p = ui.painter().clone();
             let any_starred = others.iter().any(|e| own.told.starred(e.id));
-            for (i, e) in others.iter().enumerate() {
-                // (The bookmarked first, under their own heading when there are some.)
-                let first_other = !own.told.starred(e.id) && (i == 0 || own.told.starred(others[i - 1].id));
-                if any_starred && !shown.favourites && (i == 0 || first_other) {
-                    look::heading(ui, if own.told.starred(e.id) { "Favourites" } else { "All the others" });
+            let mut under = None;
+            for e in &others {
+                // (The bookmarked first, under their own heading when there are some; the gates to test on under theirs.)
+                let heading = match e.apart {
+                    _ if shown.favourites => None,
+                    _ if own.told.starred(e.id) => Some("Favourites"),
+                    Some(Apart::Biomes) => Some("Test gates: biomes"),
+                    Some(Apart::Grounds) => Some("Test gates: grounds"),
+                    None => any_starred.then_some("All the others"),
+                };
+                if let Some(h) = heading.filter(|_| heading != under) {
+                    look::heading(ui, h);
                 }
+                under = heading;
                 let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW * UNIT), Sense::hover());
                 // (Unreachable ones faded, and picked too, as today's.)
                 let can = e.route != Route::Unreachable;
@@ -300,7 +318,7 @@ mod tests {
     use super::*;
 
     fn entry(id: u32, name: &str, address: &str, route: Route) -> Entry {
-        Entry { id, name: name.into(), address: address.into(), poo: 'z', route, gone: None, about: None }
+        Entry { id, name: name.into(), address: address.into(), poo: 'z', route, gone: None, about: None, apart: None }
     }
     fn book() -> Book {
         Book {
@@ -325,6 +343,16 @@ mod tests {
         s.favourites = true;
         assert_eq!(names(&s, &places, ""), ["Éden"]);
         assert_eq!(listed(&b, (&s, &places), "").2, "2 addresses");
+    }
+
+    #[test]
+    fn the_gates_to_test_on_come_last_in_their_groups_and_are_found_as_the_rest() {
+        let (mut b, s, none) = (book(), Shown::default(), Places::default());
+        b.others.insert(0, Entry { apart: Some(Apart::Grounds), ..entry(5, "Ground: bog", "aaaaaa", Route::TwoWay) });
+        b.others.insert(0, Entry { apart: Some(Apart::Biomes), ..entry(6, "Biome: tundra", "bbbbbb", Route::TwoWay) });
+        let found = |q: &str| listed(&b, (&s, &none), q).1.iter().map(|e| e.id).collect::<Vec<_>>();
+        assert_eq!(found(""), [2, 3, 6, 5]);
+        assert_eq!(found("bog"), [5]);
     }
 
     #[test]
