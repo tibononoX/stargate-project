@@ -32,17 +32,19 @@ export const LATELY_MS = 30_000;
 /** What Windows and the owner's own programs take, percent, which each `alone` holds too; a job never measured. */
 const REST = 8;
 const UNKNOWN = 26;
+const SHARED = 32;
 /** The memory that must be left for a third, GB; the card's held at most with one more copy of the game, which takes some 3 of its 16 GB, MB. */
 const FREE_GB = 12;
 const CARD_MB = 13_000;
 const GAME_MB = 3_000;
 
-/** What such a turn takes of the processor by itself, percent: the middle one of the last five of its session and kind measured alone, else of its kind. */
+/** What such a turn takes of the processor by itself, percent, but builds and tests beside others no more than the threads they are left there (scripts/turnShare.mjs): the middle one of the last five of its session and kind measured alone, else of its kind. */
 export function takes(done, t) {
   const like = (of, n) => done.filter((d) => d.kind === t.kind && !d.timing && !d.slow && d.load?.alone !== undefined && of(d)).slice(-n).map((d) => d.load.alone).sort((a, b) => a - b);
   const own = like((d) => d.who === t.who, 5);
   const all = own.length >= 3 ? own : like(() => true, 40);
-  return all.length ? Math.max(all[Math.floor(all.length / 2)] - REST, 5) : UNKNOWN;
+  const most = ['build', 'tests'].includes(t.kind) ? SHARED : 100;
+  return all.length ? Math.min(Math.max(all[Math.floor(all.length / 2)] - REST, 5), most) : UNKNOWN;
 }
 
 /** Whether there is room for one more job that takes `need`: `busy`, the processor of late, undefined until it was watched long enough; `young`, what those

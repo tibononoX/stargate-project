@@ -21,18 +21,17 @@ import { clears, targets } from './turnClear.mjs';
 import { handOver, pictures } from './turnPictures.mjs';
 import { renewed, renews } from './turnRenew.mjs';
 import { gone, plan, swept } from './turnSteps.mjs';
-import { HIDDEN, asks, big, free, gaveBack, goes, hidden, knows, laptop, wasLost } from './laptop.mjs';
+import { HIDDEN, asks, away, big, free, gaveBack, goes, hidden, instead, knows, laptop, wasLost } from './laptop.mjs';
 import { holds, longest, stopped } from './turnHeld.mjs';
 import { asksFrames, fits, refused } from './turnTimed.mjs';
 import { first, follow, round, wanted } from './turnTests.mjs';
+import { NEVER, follows } from './turnShare.mjs';
 import { asked, brief, ended, lasts, long, what } from './turnTold.mjs';
 
 /** One more, while there is room for it (scripts/turnLoad.mjs, `roomy`; the owner's yes, 2026-12-24: "make turns more dynamic"). */
 export const WITH_ROOM = 3;
-/** Heavy jobs at once, and the threads each is told to take: together half of this computer's 16. (A crate's own compiler, a test that shares out its
- *  work and the game itself take more: scripts/turnLoad.mjs measures it.) */
+/** Heavy jobs at once; the threads each may take go by how many run (scripts/turnShare.mjs). */
 export const AT_ONCE = 2;
-export const THREADS = 4;
 /** A run of pictures lets others go before it, while another one runs, for this long at most. */
 export const PASSED_MS = 5 * 60_000;
 /** Who may ask to go first: `merging`, for the owner's overview (the owner, 2026-12-23: "it needs to be up to date fast"); and a session whose feature the owner
@@ -635,7 +634,7 @@ async function main() {
   const tests = text && builder ? wanted(text) : undefined;
   const about = tests?.calls ? { ...round(past, t.who, plan(tests.rest)), later: !!plan(tests.after) } : undefined;
   if (about) me.tested = first(tests, about, builder);
-  // (Nothing but tests that need no more than their checkout: it may go to the laptop. docs/workflow/16-the-laptop.md)
+  // (Nothing heavy but tests, or a search, that need no more than their checkout: it may go to the laptop. docs/workflow/16-the-laptop.md)
   const far = tests && !t.timing && !process.env.STARGATE_HERE && goes(tests) && knows(text) ? laptop(dir) : undefined;
   me.far = far ? true : undefined;
   me.big = (far && big(tests)) || undefined;
@@ -691,7 +690,8 @@ async function main() {
       const all = here(every);
       const on = ways(me, all, now);
       me.away = (!on.stopped && answers() && free(every, me)) || undefined;
-      if (me.away || mayStart(all, me.id, now, on)) {
+      // (`STARGATE_THERE`: for a trial of the laptop, never here.)
+      if (me.away || (!(far && process.env.STARGATE_THERE) && mayStart(all, me.id, now, on))) {
         me.started = now;
         me.mode = on.how; // (The one it began in: what the turns do is compared by it.)
         me.slow = on.how === 'slow' || undefined;
@@ -721,22 +721,24 @@ async function main() {
   if (cleared) console.log(`[turn] ${cleared} old scraps of the compiler cleared from your build folder, untouched for 8 hours`);
   const beside = t.timing ? [...open()].map(([pid, name]) => `${name} (${pid})`) : [];
   if (beside.length) console.log(`[turn] open beside this timing: ${beside.join(', ')}. Its figures count only once they are closed.`);
-  const env = { ...process.env, STARGATE_TURN: t.who, STARGATE_TICKET: me.id, STARGATE_LOADED: path.join(dir, `${me.id}.loaded`), STARGATE_TICKETS: `${process.env.STARGATE_TICKETS ?? ';'}${me.id};`, STARGATE_FOR: t.play ? '' : what(me.purpose), CARGO_BUILD_JOBS: process.env.CARGO_BUILD_JOBS ?? String(THREADS), RUST_TEST_THREADS: process.env.RUST_TEST_THREADS ?? String(THREADS), VITEST_MAX_WORKERS: process.env.VITEST_MAX_WORKERS ?? String(THREADS) };
+  const env = { ...process.env, STARGATE_TURN: t.who, STARGATE_TICKET: me.id, STARGATE_LOADED: path.join(dir, `${me.id}.loaded`), STARGATE_TICKETS: `${process.env.STARGATE_TICKETS ?? ';'}${me.id};`, STARGATE_FOR: t.play ? '' : what(me.purpose) };
   // (A timing keeps the threads the game has for the owner.)
   // (Where the owner's overview says whether hidden runs are seen, rust/desk/src/shown.rs, and open copies heard, ear.rs. A timing is seen and not heard; the owner's own game is told nothing.)
   for (const [k, file] of [['STARGATE_SHOW', 'show.json'], ['STARGATE_SOUND', 'sound.json']]) (k === 'STARGATE_SHOW' ? t.play : t.timing) ? delete env[k] : (env[k] = path.join(dir, file));
   // (By it the game and its tools tell frame figures or none: rust/desk/src/bench.rs. The owner's own game is told nothing.)
   t.play ? delete env.STARGATE_TIMING : (env.STARGATE_TIMING = t.timing ? '1' : '0');
-  if (t.timing) for (const k of ['CARGO_BUILD_JOBS', 'RUST_TEST_THREADS', 'VITEST_MAX_WORKERS']) if (process.env[k] === undefined) delete env[k];
+  for (const k of NEVER) delete env[k];
   const most = me.tested;
-  if (me.away) env.STARGATE_AWAY = String(longest(me.purpose, most));
-  else await holds(dir, t.timing, { ticket: me.id, purpose: me.purpose, tested: most });
+  const there = me.away && away(env, dir, far, me, longest(me.purpose, most));
+  const share = t.timing || me.away ? undefined : follows(dir, me.id, () => ready(dir), () => mode(dir));
+  const held = !me.away && (await holds(dir, t.timing, { ticket: me.id, purpose: me.purpose, tested: most, share: share?.file }));
+  Object.assign(env, share?.env(held));
   const beat = setInterval(write, 30_000);
   const deaf = tests?.calls === 1 ? follow(dir, me, about, write) : undefined;
-  const slows = setInterval(() => (me.slow ||= mode(dir) === 'slow' || undefined), BEAT_MS); // Not an animation: a script's own look.
+  const slows = setInterval(() => { me.slow ||= mode(dir) === 'slow' || undefined; share?.look(); }, BEAT_MS); // Not an animation: a script's own look.
   const seen = watch(() => ready(dir), me.id, t.timing);
   let code = await new Promise((done) => {
-    const [cmd, ...rest] = t.command;
+    const [cmd, ...rest] = there ? instead(t.command) : t.command;
     // (npm and the like are .cmd files, which Windows starts through its shell only.)
     const child = /^(npm|npx)$/.test(cmd) ? spawn(`${cmd}.cmd`, rest, { stdio: 'inherit', env, shell: true }) : spawn(cmd, rest, { stdio: 'inherit', env });
     child.on('error', (e) => {
@@ -747,6 +749,7 @@ async function main() {
   });
   clearInterval(beat);
   clearInterval(slows);
+  share?.end();
   deaf?.();
   const hung = stopped(dir, me.purpose, most);
   if (hung) {
@@ -757,6 +760,7 @@ async function main() {
   const load = me.away ? (seen(), undefined) : seen();
   // (Cut off there, it goes back to the place it had, for this computer: what had passed is not run again.)
   const why = me.away && wasLost(dir, me.id);
+  if (there) await there(why ? undefined : code);
   if (why) {
     const { id, who, kind, asked } = me;
     gaveBack(dir, me, why);

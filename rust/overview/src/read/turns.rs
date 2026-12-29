@@ -88,6 +88,8 @@ const NOTES: usize = 200;
 pub struct Ticket {
     pub id: String,
     pub who: String,
+    /// Its session's title, on the laptop, which knows none.
+    pub whose: String,
     pub timing: bool,
     /// Before all the others: a merge of this very app.
     pub first: bool,
@@ -285,6 +287,7 @@ pub(super) fn ticket(v: &Value) -> Ticket {
     Ticket {
         id: text(v, "id"),
         who: text(v, "who"),
+        whose: text(v, "whose"),
         timing: yes(v, "timing"),
         first: yes(v, "first"),
         brief: yes(v, "brief"),
@@ -768,7 +771,7 @@ impl Reading {
         let (mut jobs, tickets): (Vec<Ticket>, Vec<Ticket>) = tickets.into_iter().partition(|t| t.away && t.started.is_some());
         jobs.sort_by_key(|t| t.started);
         // (Its file taken away while it has a job, that is still told.)
-        let link = self.laptop.look(dir, now);
+        let link = self.laptop.look(dir, &jobs, now);
         let laptop = (link.is_some() || !jobs.is_empty()).then(|| Laptop { link: link.unwrap_or(Link::Off), jobs });
         let next = queue(&tickets, now, mode);
         let paused = std::fs::read_to_string(dir.join(PAUSED)).ok().map(|t| serde_json::from_str(&t).ok().and_then(|v| whole(&v, "at")).unwrap_or(now));

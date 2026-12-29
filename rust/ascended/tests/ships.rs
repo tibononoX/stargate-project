@@ -2,11 +2,14 @@
 //! sees it from.
 #![allow(clippy::unwrap_used)]
 use ascended::models::Model;
+use ascended::ships::bars::{self, Bar};
 use ascended::ships::flown::goes;
 use ascended::ships::heard::{Heard, PARTS, Plays, does, told, voiced};
 use ascended::ships::sheet::{Told, plain, sheet};
+use ascended::ships::tried::Tried;
 use ascended::ships::{Page, title};
 use ascended::tools::ships::Ships;
+use sim::craft::numbers::FIGURES;
 use sim::craft::{ALL, Craft};
 use sound::clips::Clips;
 use sound::craft::tried::State;
@@ -14,7 +17,7 @@ use sound::craft::voice::CONTROLS;
 use sound::layers::Layer;
 
 fn sheet_told(of: Craft, part: &str, name: &str) -> Told {
-    let all = sheet(of, None, Some(&goes(of, of.flight())));
+    let all = sheet(of, of.numbers(), None, Some(&goes(of, of.flight())));
     let (_, rows) = all.iter().find(|p| p.0 == part).unwrap();
     rows.iter().find(|r| r.name == name).unwrap_or_else(|| panic!("no {name}")).told.clone()
 }
@@ -23,7 +26,7 @@ fn sheet_told(of: Craft, part: &str, name: &str) -> Told {
 #[test]
 fn a_ship_s_sheet_is_its_own_numbers() {
     for of in ALL {
-        for (part, rows) in sheet(of, None, Some(&goes(of, of.flight()))) {
+        for (part, rows) in sheet(of, of.numbers(), None, Some(&goes(of, of.flight()))) {
             assert!(!rows.is_empty(), "{of:?}: {part}");
             for r in rows {
                 println!("{} | {part} | {} | {:?}", title(of), r.name, r.told);
@@ -142,4 +145,58 @@ fn every_bar_of_a_ship_s_sound_is_on_its_page() {
         assert!(keys.contains(&c.key) && !does(k).is_empty(), "{}", c.key);
         assert!(c.ends.iter().all(|v| !told(k, *v).is_empty()));
     }
+}
+
+fn bars() -> impl Iterator<Item = &'static Bar> {
+    bars::FLIGHT.iter().chain(&bars::OUTSIDE).flat_map(|p| p.1.iter())
+}
+/// Every figure a ship may have saved has its bar once, but those that change nothing; each ship's own is within its ends, told in words, and a bar put where it is gives that figure to its step.
+#[test]
+fn every_figure_of_a_ship_has_its_bar() {
+    let mut keys: Vec<&str> = bars().map(|b| b.key).chain(bars::NONE).collect();
+    keys.sort_unstable();
+    let mut all: Vec<&str> = FIGURES.iter().map(|f| f.key).collect();
+    all.sort_unstable();
+    assert_eq!(keys, all);
+    for b in bars() {
+        assert!(!b.does.is_empty() && b.ends[0] < b.ends[1]);
+        for of in ALL {
+            let own = b.figure().get(*of.numbers());
+            let told = own * b.told.0;
+            assert!(!own.is_finite() || (b.ends[0]..=b.ends[1]).contains(&told), "{of:?} {}: {told}", b.key);
+            let again = b.at(b.share(own), own);
+            assert!(again == own || (again - own).abs() * b.told.0 <= 0.51 * b.step, "{of:?} {}: {again} for {own}", b.key);
+            let words = b.words(own);
+            assert!(!words.contains("inf") && !words.contains("NaN"), "{words}");
+            let [low, high] = [0.0, 0.999].map(|t| b.at(t, 1.0) * b.told.0);
+            assert!((low - b.ends[0]).abs() < 1e-6 && (high - b.ends[1]).abs() < 1e-6, "{}: {low} {high}", b.key);
+        }
+    }
+}
+/// A ship's figures moved are in hand alone till they are saved; saved, only what differs from its own is in its file, and it is read back the same as the game reads it; what no ship holds together
+/// by is not saved; its own again, no file is left.
+#[test]
+fn a_ship_s_numbers_are_moved_then_saved() {
+    let root = std::env::temp_dir().join(format!("ascended-ships-numbers-{}", std::process::id()));
+    let of = Craft::Teltak;
+    let bar = |key: &str| bars().find(|b| b.key == key).unwrap();
+    let mut t = Tried::default();
+    t.begins(&root);
+    t.set(of, bar("flying ahead").figure(), 300.0);
+    t.set(of, bar("outside far").figure(), 1.9);
+    assert!(t.of(of).flight.open.forward == 300.0 && t.saved_of(of) == of.numbers());
+    t.save(&root, of).unwrap();
+    let file = ascended::saved::file(&root, desk::saved::SHIPS, "teltak");
+    let text = std::fs::read_to_string(&file).unwrap();
+    println!("{text}");
+    assert!(text.contains("\"flying ahead\": 300") && text.contains("\"outside far\": 1.9") && text.lines().count() == 4, "only what differs: {text}");
+    let mut again = Tried::default();
+    again.begins(&root);
+    assert!(again.refused.is_empty() && again.of(of) == t.of(of) && again.of(Craft::Jumper) == Craft::Jumper.numbers(), "{:?}", again.refused);
+    t.set(of, bar("least").figure(), 900.0);
+    assert!(t.save(&root, of).is_err() && again.saved_of(of) == t.saved_of(of), "a least speed over its fastest");
+    t.set_all(of, of.numbers());
+    t.save(&root, of).unwrap();
+    assert!(!file.exists() && t.saved_of(of) == of.numbers());
+    std::fs::remove_dir_all(&root).unwrap();
 }
