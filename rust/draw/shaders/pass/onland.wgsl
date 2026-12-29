@@ -87,10 +87,13 @@ fn outline_(k: u32, at: vec3f, fine: f32) -> vec4f {
 fn stands_(p: vec2i, by: vec2i, d: f32) -> f32 {
   let a = near_(p + by);
   let b = near_(p - by);
-  let gap = 0.05 / max(min(a, b), 1e-7) - 0.05 / d;
-  return (2.0 * d - a - b) / d * smoothstep(NEXT_.x, NEXT_.y, gap);
+  let far = 0.05 / d;
+  let gap = 0.05 / max(min(a, b), 1e-7) - far;
+  // (Near by, what has far land on both its sides is a leaf, a twig or a blade: no line, or each would have its own.)
+  let thin = smoothstep(0.08, 0.25, min(d - a, d - b) / d) * (1.0 - smoothstep(25.0, 120.0, far));
+  return (2.0 * d - a - b) / d * smoothstep(clamp(0.15 * far, 3.0, NEXT_.x), clamp(0.5 * far, 9.0, NEXT_.y), gap) * (1.0 - thin);
 }
-// Night vision: a line on the edge of land before land farther off, or before the sky.
+// Night vision: a line on the edge of land, or of what stands on it, before land farther off, or before the sky.
 fn ridge_(p: vec2i, d: f32) -> f32 {
   var most = 0.0;
   for (var k = 1; k <= 2; k++) {
@@ -148,7 +151,8 @@ fn even_(p: vec2i, d: f32) -> f32 {
   return 1.0 - smoothstep(0.10, 0.35, max(x, y) / (d * f32(k) * onland.per_px));
 }
 
-// What stands behind a ridge is so much farther than it, m: none of a line under the first, all of it past the second.
+// What stands behind a ridge is so much farther than it, m: none of a line under the first, all of it past the second; less near by, by how far off it is (the owner, 2026-12-29: "Outline should work
+// for close objects too").
 const NEXT_ = vec2f(40.0, 140.0);
 const SWEPT_ = vec3f(0.30, 0.86, 1.0);
 const WATER_ = vec3f(0.16, 0.42, 1.0);
@@ -210,8 +214,8 @@ fn pixels(@builtin(position) px: vec4f) -> @location(0) vec4f {
   if (dark > 0.0 || onland.sweep.w >= 0.0) {
     if (dark > 0.0) {
       let line = ridge_(p, d);
-      // (No line on what is right before the eye.)
-      let there = 0.62 * line * smoothstep(25.0, 120.0, far);
+      // (No line on what is right before the eye, the grass one stands in.)
+      let there = 0.62 * line * smoothstep(4.0, 12.0, far);
       lit += vec4f(max(onland.edge.rgb * there, thing_(p, far)), 0.0) * dark;
     }
     if (onland.sweep.w >= 0.0) {
