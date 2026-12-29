@@ -223,7 +223,8 @@ export function LegalPage() {
               tab also notes for itself, until it is closed, that it has reloaded once to get the new version.
             </li>
             <li>
-              <strong>What Stargate Galaxy keeps</strong>, the 3D game: its settings, where you left your ships, and what it
+              <strong>What Stargate Galaxy keeps</strong>, the 3D game: its settings, where you left your ships, the places you marked
+              and the systems you bookmarked, with the names you gave them, and what it
               worked out of the last worlds you went to (what grows and lies where, their heights), up to 400 MB, so that they open
               faster the next time.
               Stored in your own browser, never sent to the server; emptying this website&apos;s data there removes it. What your

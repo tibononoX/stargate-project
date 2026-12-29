@@ -235,6 +235,9 @@ pub struct Flares {
 }
 /// A second of life in the rules' clock's time, which runs its worlds so many times as fast (`EARTH_PACE`): what is told in life's hours and minutes below.
 const LIFE: f64 = 1.0 / EARTH_PACE;
+/// How many times as fast as in life what stands over a star is shown: its rains, a flare's loops, the gas a storm throws. An hour of its life goes by in a minute, so that one
+/// sees it move (the owner, 2026-12-29). When a storm flares and when it comes are life's own.
+pub const QUICKER: f64 = 60.0;
 /// What a flare's wind takes to cross an AU, ms, the greatest's and the least's: one to three days of life from the Sun to the Earth.
 const CROSSES: [f64; 2] = [24.0 * HOUR * LIFE, 72.0 * HOUR * LIFE];
 /// Farther than this no wind of a star's brings a storm worth a flash, AU.
@@ -349,24 +352,23 @@ impl Flares {
     /// The last gas its storms threw, while it can be seen: from its first swelling till it is `THROWN_SEEN` radii out.
     pub fn thrown(&self, now: f64) -> Option<Thrown> {
         // (A flash is so long before its storm begins, a storm at its height a slot after that at most: as in `at`.)
-        let one = |strength: f64| self.crosses(strength) * self.radius / self.distance;
+        let one = |strength: f64| self.crosses(strength) * self.radius / self.distance / QUICKER;
         let (soonest, latest) = (now - THROWN_SEEN * one(0.0) + self.crosses(1.0), now + SWELLS * one(0.0) + self.crosses(0.0));
         let mut last: Option<(f64, i64, f64)> = None;
         for slot in SpaceWeather::slot(soonest)..=SpaceWeather::slot(latest) + 1 {
             let Some(storm) = self.weather.from_its_star(slot) else { continue };
             let flash = self.flash(&storm);
-            if last.is_none_or(|l| flash > l.0) && (THROWN_FROM..THROWN_SEEN).contains(&self.gone(storm.strength, now - flash)) {
+            if last.is_none_or(|l| flash > l.0) && (THROWN_FROM..THROWN_SEEN).contains(&self.gone(storm.strength, (now - flash) * QUICKER)) {
                 last = Some((flash, slot, storm.strength));
             }
         }
         let (flash, slot, strength) = last?;
         let (at, lies) = self.stands(slot);
-        Some(Thrown { at, lies, out: self.gone(strength, now - flash), strength })
+        Some(Thrown { at, lies, out: self.gone(strength, (now - flash) * QUICKER), strength })
     }
     /// The loops its last storm's flare left, while they rain.
     pub fn rained(&self, now: f64) -> Option<Rained> {
-        // (In real time, as all that lives on it is seen: only its flash and its gas go by the worlds' clock.)
-        let hour = HOUR;
+        let hour = HOUR * LIFE / QUICKER;
         // (A storm begins as long after its flash as its wind takes: in one of these slots.)
         let (soonest, latest) = (now - RAINS * hour + self.crosses(1.0), now + self.crosses(0.0));
         let storms = (SpaceWeather::slot(soonest) - 1..=SpaceWeather::slot(latest) + 1).filter_map(|slot| Some((slot, self.weather.from_its_star(slot)?)));
@@ -377,12 +379,12 @@ impl Flares {
     }
     /// Those of a flare made to order, the greatest storm's.
     pub fn rained_of(&self, minutes: f64) -> Option<Rained> {
-        let hours = minutes / 60.0;
+        let hours = minutes * QUICKER / 60.0;
         (0.0..RAINS).contains(&hours).then_some(Rained { at: ORDERED_AT, lies: 1.3, hours, strength: 1.0 })
     }
     /// The gas of a flare made to order (`flare_of`), of the greatest storm's, so many minutes of life after it.
     pub fn thrown_of(&self, minutes: f64) -> Option<Thrown> {
-        let out = self.gone(1.0, minutes * MINUTE * LIFE);
+        let out = self.gone(1.0, minutes * QUICKER * MINUTE * LIFE);
         (THROWN_FROM..THROWN_SEEN).contains(&out).then_some(Thrown { at: ORDERED_AT, lies: 1.3, out, strength: 1.0 })
     }
 }

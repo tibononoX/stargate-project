@@ -1,5 +1,5 @@
 // Made from the game's shaders by tools/today/modules.mjs.
-//! uses: falls/ship, made/flora, made/globe, metal, ship, ship_worn, teltak_lit
+//! uses: falls/ship, made/flora, made/globe, metal, ship, ship_glass, ship_worn, teltak_lit
 
 var<private> v_at: vec3f;
 
@@ -41,6 +41,13 @@ fn main_() {
   if (shp.u_pass == 2) {
     // The glass: the sky_ship in it, the more the flatter one looks along it; a faint tint of its own.
     let v: vec3f = normalize(shp.u_shipEye - v_world);
+    // (What lies on it: from within, that alone.)
+    let within: bool = dot(n, v) < 0.0;
+    let lies: vec4f = glassMarks_(n, within, pixel());
+    if (within) {
+      o = vec4f(seen__ship(lies.xyz, lies.w), lies.w);
+      return;
+    }
     let c: f32 = max(dot(n, v), 0.0);
     let mirror: f32 = 0.05 + 0.95 * pow(1.0 - c, 5.0);
     let r: vec3f = reflect(-v, n);
@@ -48,7 +55,9 @@ fn main_() {
     // (The sky in it as it is that way, with the trees round it, the ground as bright as it lights level ground; the star's glint as a mirror's, a rough one's; its own tint lit by the sky_ship.)
     let seen_ship: vec3f = sky_ship(r, 0.0) + fallsShip_().direct * pow(max(dot(r, fallsShip_().to), 0.0), 400.0) * 64.0 * sunShip_;
     let shows: f32 = mirror + tint * (1.0 - mirror);
-    o = vec4f(seen__ship(seen_ship * mirror + reflects(col) * (open__ship(n) + besideShip_(n) + lamps_(n)) * tint * (1.0 - mirror), shows), shows);
+    let glass: vec3f = seen_ship * mirror + reflects(col) * (open__ship(n) + besideShip_(n) + lamps_(n)) * tint * (1.0 - mirror);
+    let all: f32 = lies.w + shows * (1.0 - lies.w);
+    o = vec4f(seen__ship(lies.xyz + glass * (1.0 - lies.w), all), all);
     return;
   }
   // (The Tel'tak's: teltak_lit.wgsl.)

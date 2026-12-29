@@ -7,6 +7,7 @@
 use egui::{Align2, Color32, Pos2, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos2, vec2};
 use serde::{Deserialize, Serialize};
 
+use crate::map::marked::{Own, Places};
 use crate::look::{self, AMBER, CHOSEN, CYAN, DEEP, GREEN, LINE, SECOND, TEXT, UNIT};
 
 /// The route to a planet from where one is (`rules::address::route_kind`).
@@ -45,13 +46,15 @@ pub enum Asks {
     Pick(u32),
     Shut,
 }
-/// What it shows, kept: today's filters (the players' and the canon worlds' aside) and its stars.
+/// What it shows, kept: today's filters (the players' and the canon worlds' aside). Its stars are the player's own places' (`Places`); those the settings had, from before there was
+/// a store of them, are moved into it (the game's `Screened::placed`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Shown {
     pub one_way: bool,
     pub unreachable: bool,
     pub favourites: bool,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub stars: Vec<u32>,
 }
 impl Default for Shown {
@@ -78,8 +81,8 @@ fn fold(t: &str) -> String {
 
 /// What it lists (today's `addressBook` and `addressBookView`): where one is if the search keeps it; the others, by its filters and the search,
 /// the bookmarked first, each by name; the count ("4 addresses", "2 of 4" while searching).
-pub fn listed<'a>(book: &'a Book, shown: &Shown, query: &str) -> (Option<&'a Entry>, Vec<&'a Entry>, String) {
-    let starred = |e: &Entry| shown.stars.contains(&e.id);
+pub fn listed<'a>(book: &'a Book, (shown, places): (&Shown, &Places), query: &str) -> (Option<&'a Entry>, Vec<&'a Entry>, String) {
+    let starred = |e: &Entry| places.starred(e.id);
     let mut all: Vec<&Entry> = book
         .others
         .iter()
@@ -137,11 +140,11 @@ fn star(p: &egui::Painter, c: Pos2, r: f32, on: bool, lit: bool) {
 }
 
 /// The book drawn down the view's left side: what was asked of the game, and whether its settings changed.
-pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, shown: &mut Shown, query: &mut String, asked: &mut Option<Asks>) -> bool {
+pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, (shown, own): (&mut Shown, &mut Own), query: &mut String, asked: &mut Option<Asks>) -> bool {
     let mut changed = false;
     let room = Rect::from_min_max(pos2(screen.left() + 2.0 * UNIT, screen.top() + 4.0 * UNIT), pos2(screen.left() + (2.0 + WIDE) * UNIT, screen.bottom() - 6.0 * UNIT));
     let behind = ui.painter().add(Shape::Noop);
-    let (here, others, count) = listed(book, shown, query);
+    let (here, others, count) = listed(book, (&*shown, own.told), query);
     let held = ui.scope_builder(UiBuilder::new().max_rect(room.shrink(1.2 * UNIT)), |ui| {
         ui.spacing_mut().item_spacing = vec2(0.4 * UNIT, 0.5 * UNIT);
         // (Its title, its count, its close.)
@@ -180,18 +183,18 @@ pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, shown: &mut Shown, query: &
             p.text(r.right_top() + vec2(-2.4 * UNIT, 0.4 * UNIT), Align2::RIGHT_TOP, "Point of origin", look::read(0.8), SECOND);
             let size = 1.8 * UNIT * 0.86;
             sign(&p, Rect::from_min_size(r.right_bottom() + vec2(-2.4 * UNIT - size, -0.55 * UNIT - size), vec2(size, size)), h.poo, &h.address, CYAN);
-            changed |= starred(ui, &p, r, h.id, shown);
+            starred(ui, &p, r, h, own);
         }
         // (All of them, scrolled within the book: ticket 107, the 183 of them ran off the bottom of the screen.)
         ui.spacing_mut().scroll.floating_allocated_width = 0.7 * UNIT;
         look::list(ui, egui::ScrollArea::vertical().id_salt("book").auto_shrink([false, true]), |ui| {
             let p = ui.painter().clone();
-            let any_starred = others.iter().any(|e| shown.stars.contains(&e.id));
+            let any_starred = others.iter().any(|e| own.told.starred(e.id));
             for (i, e) in others.iter().enumerate() {
                 // (The bookmarked first, under their own heading when there are some.)
-                let first_other = !shown.stars.contains(&e.id) && (i == 0 || shown.stars.contains(&others[i - 1].id));
+                let first_other = !own.told.starred(e.id) && (i == 0 || own.told.starred(others[i - 1].id));
                 if any_starred && !shown.favourites && (i == 0 || first_other) {
-                    look::heading(ui, if shown.stars.contains(&e.id) { "Favourites" } else { "All the others" });
+                    look::heading(ui, if own.told.starred(e.id) { "Favourites" } else { "All the others" });
                 }
                 let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW * UNIT), Sense::hover());
                 // (Unreachable ones faded, and picked too, as today's.)
@@ -219,7 +222,7 @@ pub fn shown(ui: &mut Ui, screen: Rect, book: &Book, shown: &mut Shown, query: &
                 if response.clicked() {
                     *asked = Some(Asks::Pick(e.id));
                 }
-                changed |= starred(ui, &p, r, e.id, shown);
+                starred(ui, &p, r, e, own);
             }
         });
         if others.is_empty() {
@@ -268,20 +271,14 @@ pub fn sign(p: &egui::Painter, square: Rect, poo: char, address: &str, colour: C
 }
 
 /// The star at a row's right: a click bookmarks it, or no more.
-fn starred(ui: &Ui, p: &egui::Painter, r: Rect, id: u32, shown: &mut Shown) -> bool {
+fn starred(ui: &Ui, p: &egui::Painter, r: Rect, e: &Entry, own: &mut Own) {
     let at = Rect::from_center_size(pos2(r.right() - 1.0 * UNIT, r.center().y), vec2(1.8 * UNIT, 1.8 * UNIT));
-    let on = shown.stars.contains(&id);
-    let response = ui.interact(at, egui::Id::NULL.with(("star", id)), Sense::click()).on_hover_text(if on { "Bookmarked: click to remove it from your favourites" } else { "Bookmark this address" });
+    let on = own.told.starred(e.id);
+    let response = ui.interact(at, egui::Id::NULL.with(("star", e.id)), Sense::click()).on_hover_text(if on { "Bookmarked: click to remove it from your favourites" } else { "Bookmark this address" });
     star(p, at.center(), 0.6 * UNIT, on, response.hovered());
     if response.clicked() {
-        if on {
-            shown.stars.retain(|s| *s != id);
-        } else {
-            shown.stars.push(id);
-        }
-        return true;
+        own.star(e.id, &e.name);
     }
-    false
 }
 
 /// The dot in the middle of the view: what the use key acts on through one's eyes. Small, light, a dark ring round it to be seen on snow;
@@ -297,6 +294,9 @@ pub fn reticle(p: &egui::Painter, screen: Rect, clear: f32) {
 
 #[cfg(test)]
 mod tests {
+    use sim::places::store::{Change, Icon, Mark, Marks};
+    use sim::places::{Place, System};
+
     use super::*;
 
     fn entry(id: u32, name: &str, address: &str, route: Route) -> Entry {
@@ -314,24 +314,27 @@ mod tests {
     fn as_todays_the_bookmarked_first_each_by_name_by_its_filters() {
         let b = book();
         let mut s = Shown::default();
-        let names = |s: &Shown, q: &str| listed(&b, s, q).1.iter().map(|e| e.name.clone()).collect::<Vec<_>>();
-        assert_eq!(names(&s, ""), ["World 41", "Éden"], "one-way shown, unreachable not, by name");
+        let mut places = Places::default();
+        let names = |s: &Shown, p: &Places, q: &str| listed(&b, (s, p), q).1.iter().map(|e| e.name.clone()).collect::<Vec<_>>();
+        assert_eq!(names(&s, &places, ""), ["World 41", "Éden"], "one-way shown, unreachable not, by name");
         s.unreachable = true;
-        s.stars = vec![3];
-        assert_eq!(names(&s, ""), ["Éden", "Abydos", "World 41"], "the bookmarked first");
+        let mut marks = Marks::default();
+        marks.does(Change::Put(Mark::new(7, Place::system(System::Gate(3)), "Éden").iconed(Icon::Star)));
+        places.marks = Some(marks.into());
+        assert_eq!(names(&s, &places, ""), ["Éden", "Abydos", "World 41"], "the bookmarked first");
         s.favourites = true;
-        assert_eq!(names(&s, ""), ["Éden"]);
-        assert_eq!(listed(&b, &s, "").2, "2 addresses");
+        assert_eq!(names(&s, &places, ""), ["Éden"]);
+        assert_eq!(listed(&b, (&s, &places), "").2, "2 addresses");
     }
 
     #[test]
     fn its_search_finds_names_without_case_or_accents_and_addresses_glyph_for_glyph() {
-        let (b, s) = (book(), Shown { unreachable: true, ..Shown::default() });
-        let found = |q: &str| listed(&b, &s, q).1.iter().map(|e| e.id).collect::<Vec<_>>();
+        let (b, s, none) = (book(), Shown { unreachable: true, ..Shown::default() }, Places::default());
+        let found = |q: &str| listed(&b, (&s, &none), q).1.iter().map(|e| e.id).collect::<Vec<_>>();
         assert_eq!(found("eden"), [3]);
         assert_eq!(found("ABYD"), [4]);
         assert_eq!(found("bcd"), [2], "glyph letters keep their case");
-        assert_eq!(listed(&b, &s, "world").2, "2 of 4 addresses", "where one is counted, as today's");
-        assert!(listed(&b, &s, "eden").0.is_none(), "where one is, only if it matches");
+        assert_eq!(listed(&b, (&s, &none), "world").2, "2 of 4 addresses", "where one is counted, as today's");
+        assert!(listed(&b, (&s, &none), "eden").0.is_none(), "where one is, only if it matches");
     }
 }

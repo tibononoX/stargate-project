@@ -111,6 +111,8 @@ pub struct Ticket {
     pub started: Option<i64>,
     /// How long it should take, ms, as its ticket says it (`lasts` of scripts/turnTold.mjs).
     pub lasts: Option<i64>,
+    /// `lasts` goes by the tests it is to run, not by its session's words (scripts/turnTests.mjs): what it came to as it was asked for.
+    pub tested: Option<i64>,
     /// What it ran is over, but left a copy of the game or of the editor open: it holds the turn until that is closed.
     pub kept: bool,
     /// The owner's own game: a timing to the others, before all of them, until it is closed.
@@ -271,6 +273,7 @@ fn ticket(v: &Value) -> Ticket {
         kind: text(v, "kind"),
         copies: texts(v, "copies"),
         lasts: whole(v, "lasts"),
+        tested: whole(v, "tested"),
         what: text(v, "what"),
         purpose: text(v, "purpose"),
         root: text(v, "root"),
