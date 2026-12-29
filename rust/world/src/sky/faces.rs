@@ -747,8 +747,8 @@ impl Sky {
                 [(h.time * EARTH_PACE / BOILS).rem_euclid(512.0), arches, near, 0.0].map(|v| v as f32)
             };
             // (Hidden by a moon, not by the world's own edge, which is no hole in its glare. Never in `close`, whose fourth says it is a black hole: its disc was gone as it rose.)
-            let edge = self.edge(eye.y)[1];
-            s.rest[3] = smooth(edge + radius, edge + 3.0 * radius, there) as f32;
+            // (By how much more is hidden than the edge hides: by the sun's height alone, the hole stood grey under the rim of a world whose air lifts it far.)
+            s.rest[3] = smooth(0.0, 0.02, hidden - (1.0 - shows)) as f32;
             // (While but a part of it is over the edge.)
             s.askew_rest[3] = (1.0 - smooth(PART[0], PART[1], shows)) as f32;
             s.pace = f.pace(h.time);
