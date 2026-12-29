@@ -194,6 +194,7 @@ impl Shown {
             weapons,
             gear: 0.0,
             hood: 0.0,
+            whites: 0.0,
             low: if self.flies() { 0.0 } else { 1.0 },
         }
     }
@@ -207,7 +208,7 @@ impl Shown {
             Model::Jumper | Model::Teltak => {
                 let b = &v.flown.ship.as_ref()?.flying.ship;
                 let ([x, y, z], up) = (sim::views::foot_of(b), self.look_of_ship().lift);
-                Stands { at: [x, z], foot: y, up, turn: Craft::Jumper.spec().spot.1 }
+                Stands { at: [x, z], foot: y, up, turn: Craft::Jumper.numbers().spot.1 }
             }
             Model::Man | Model::Woman => Stands { at: FRONT, foot: land(FRONT)?, up: 0.0, turn: 0.0 },
             Model::Thing => {

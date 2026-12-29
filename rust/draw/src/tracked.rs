@@ -20,7 +20,7 @@ pub const BYTES: usize = 16 * (EACH_AT + 2 * ROOM);
 pub const AWAY: f64 = 16.0;
 pub const REACH: f64 = 0.5 * SQUARE * ACROSS as f64 - AWAY;
 
-/// A print on the chart: its middle, m; the way its front points, one long; what it is (`sim::tracks::What`); how hard pressed; how much is left of it, 0 to 1;
+/// A print on the chart: its middle, m; the way its front points, one long; what it is (`sim::tracks::What`); how hard pressed (a ship's: how far across it goes either way, m, and `to` as long as it goes along); how much is left of it, 0 to 1;
 /// how far it reaches, m; when it was left and how long it lasts, as who tells it has them (`Scene::tracks_fade`).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Told {

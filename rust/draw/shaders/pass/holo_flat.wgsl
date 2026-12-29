@@ -1,10 +1,11 @@
 //! uses: holo
 
-// Its pixel as it was laid, none past the block's sides.
+// Its pixel as it was laid, gone toward the block's rim.
 @fragment
 fn pixels(in: HoloFlat) -> @location(0) vec4f {
-  if (holoOff_(in.place)) {
+  let there = holoThere_(in.place);
+  if (there <= 0.0) {
     discard;
   }
-  return in.colour;
+  return in.colour * there;
 }

@@ -1,14 +1,17 @@
 //! What the player sets of the ship flown, on its own screen (`displays/deck.rs`; rust/docs/systems/the-ships-own-screen.md): what was asked there done, and kept with that ship (`fleet.rs`);
 //! what it shows, told. Its engine and its headlight go by their own keys (`beats.rs`), its doors by what opens them for one on foot (`boarding.rs`).
-use sim::aboard::groups::{Held, Lit, times};
+use sim::aboard::groups::{GROUPS, Held, Lit, times};
 
 use draw::scene::Scene;
+use forms::jumper::told::Look;
 
 use crate::boarding::Boarding;
 use crate::card::Card;
-use crate::displays::deck::{Ask, Door, Now, map};
+use crate::displays::deck::{Ask, Door, Now, map, parts};
 use crate::flown::Flown;
+use crate::hud_pictured::On;
 use crate::piloting::Piloting;
+use crate::shipped::{Shipped, number};
 
 /// Left or right on all of its lights: so much more or less than the brightest of them.
 const STEP: f64 = 0.1;
@@ -70,9 +73,26 @@ impl Flown {
         let look = self.ship_look(&p.flying.ship, self.boarding.as_ref());
         if let (Some(look), Some(k)) = (look, self.shipped.iter().position(|s| s.who == Some(p.id))) {
             let deck = &mut self.hud.displays.deck;
-            self.shipped[k].opened(&look, &mut deck.opened);
+            opened(&self.shipped[k], &look, &mut deck.opened);
             deck.drawn = scene.cutaway_told(&card.queue, k, &block, &deck.opened);
         }
+        Ok(())
+    }
+    /// The ground under a hover told the scene, on it each ship by its own model as that is now, the one flown and those that stand by, whatever ship it is (the owner, 2026-12-29: "make sure
+    /// for the ships too (make it "native" so it works for later ships too)").
+    pub(crate) fn holo_drawn(&mut self, card: &Card, scene: &mut Scene) -> Result<(), String> {
+        let (own, posed) = (self.ship.as_ref().map(|p| p.id), self.posed.and_then(|p| p.ship));
+        let Some((pic, view)) = self.hud.modes.picturing() else { return Ok(()) };
+        let here = self.ship.iter().map(|p| (p, self.boarding.as_ref())).chain(self.berths.all.iter().map(|b| (&b.pilot, b.boarding.as_ref())));
+        for (p, inside) in here {
+            let b = &p.flying.ship;
+            let on = if Some(p.id) == own { Some(On::flown(&view)) } else { On::other(&view, b).filter(|_| b.touching) };
+            let (Some(on), Some(k)) = (on, self.shipped.iter().position(|s| s.who == Some(p.id))) else { continue };
+            let Some(look) = posed.or_else(|| inside.map(|g| g.look(b))) else { continue };
+            outer(&self.shipped[k], &look, &mut |(mesh, at)| pic.part(&view, &on, ((k, mesh), at)));
+        }
+        scene.holo_sized(&card.device, pic.size)?;
+        scene.holo_told((&card.device, &card.queue), &pic.block, &pic.told());
         Ok(())
     }
     /// It as its screen shows it.
@@ -87,7 +107,7 @@ impl Flown {
         Now {
             plan,
             set: p.switches.set,
-            levels: plan.left(lit, self.outside(), self.ship_flown(self.boarding.as_ref())),
+            levels: times(plan.left(lit, self.outside(), self.ship_flown(self.boarding.as_ref())), plan.without([1.0; GROUPS], p.switches.taken()).map(f64::sqrt)),
             power: self.power.on,
             engine: b.on,
             head: self.torch.head && self.power.on,
@@ -99,4 +119,15 @@ impl Flown {
             airs: self.boarding.as_ref().map_or_else(Default::default, |g| g.airs),
         }
     }
+}
+/// What of a ship as it is drawn now its inside is seen from above by (`draw::cutaway`), its parts where that look has them, put in that list; none, where none of it is on the card yet.
+fn opened(of: &Shipped, look: &Look, list: &mut Vec<draw::cutaway::Drawn>) {
+    list.clear();
+    let Some((level, ship)) = of.on_card(false) else { return };
+    parts::parts(ship, look, &mut |part, what, at| list.push(draw::cutaway::Drawn { mesh: number(level, part), what, at }));
+}
+/// What of it is seen from outside, by its own model as it is now: each part's mesh on the card and where it is in the ship's frame, at the least level there is; none on the card yet, none.
+fn outer(of: &Shipped, look: &Look, each: &mut dyn FnMut((usize, [f32; 16]))) {
+    let Some((level, ship)) = of.on_card(true) else { return };
+    parts::outer(ship, look, &of.pods(look.pods), &mut |part, at| each((number(level, part), at)));
 }
