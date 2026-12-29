@@ -113,6 +113,9 @@ fn canyonWalls_(q: vec3f, d: vec3f, high: f32, over: f32, px: f32) -> f32 {
   // (On up against the wall: with a level top it was a ledge of grass half-way up.)
   let heap: f32 = most * e * sqrt(sqrt(e)) + smoothstep(1.5, 4.0, most) * 0.5 * clamp(-run, 0.0, 6.0);
   canyonFell_ = much * smoothstep(0.8, 1.8, most) * smoothstep(0.0, 0.12, e) * (1.0 - smoothstep(0.0, 3.0, wall * tall - heap));
+  // (From far off its wall is as wide as the land's points there need, and no steeper than a hill: told as its stone too, or grass grew over it and a few loose pieces of it were seen.)
+  let on_: f32 = (at - foot) / face;
+  canyonFell_ = max(canyonFell_, min(1.0, 1.6 * much) * smoothstep(-0.35, 0.0, on_) * (1.0 - smoothstep(1.0, 1.35, on_)) * smoothstep(3.0, 6.0, px));
   let to: f32 = CANYON_SLOPE_.y * below * mix(0.55, 1.0, below) + max(wall, heap / tall) + (1.0 - lip) * above;
   return max(much * tall * (to - u), -0.6 * over);
 }

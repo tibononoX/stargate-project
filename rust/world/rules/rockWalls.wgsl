@@ -10,7 +10,7 @@ fn rockCut_() -> vec4f {
     case 1: { return vec4f(11.0, 2.6, 1.7, 0.07); }
     case 2: { return vec4f(5.2, 8.5, 3.4, 0.26); }
     case 3: { return vec4f(3.8, 6.0, 3.2, 0.36); }
-    case 4: { return vec4f(7.5, 3.6, 2.0, 0.75); }
+    case 4: { return vec4f(26.0, 2.3, 1.9, 0.22); }
     case 5: { return vec4f(4.6, 4.6, 2.4, 0.80); }
     default: { return vec4f(24.0, 9.0, 4.2, 0.36); }
   }
@@ -43,9 +43,13 @@ fn rockBlock_(at: vec3f, high: f32, wide_: f32, lean: f32, n: i32) -> RockBlock_
   let col: f32 = select(row, 8.0 * pack, whole);
   // (Basalt cooled into columns instead: all of a width, upright, side by side as a comb's cells are.)
   let columns: bool = fr.u_paint_rock == 1;
+  // (Slate splits in sheets, longer than they are thick, all leaning one way.)
+  let sheets: bool = fr.u_paint_rock == 4;
+  let long_: vec2f = select(vec2f(1.0), vec2f(1.0, 2.6), sheets);
+  let leans: vec2f = select(vec2f(0.0), vec2f(0.55, 0.18), sheets);
   let wide: f32 = select(wide_ * clamp(0.45 + 0.4 * thick / high, 0.5, 1.7) * mix(0.65, 1.9, own.z * own.z), wide_ * mix(0.8, 1.2, own.z), columns);
   // (Its joints, each bed's its own.)
-  let p: vec2f = at.xz / wide + 17.0 * own.yz;
+  let p: vec2f = (at.xz + leans * at.y) / (wide * long_) + 17.0 * own.yz;
   let o: vec2f = floor(p - 0.5);
   let loose: f32 = select(0.8, 0.34, columns);
   var least: f32 = 9.0;
@@ -81,7 +85,8 @@ fn rockBlock_(at: vec3f, high: f32, wide_: f32, lean: f32, n: i32) -> RockBlock_
     side = select(vec3f(0.0, 0.0, sign(by.y)), vec3f(sign(by.x), 0.0, 0.0), abs(by.x) > abs(by.y));
     side = select(normalize(vec3f(side.x - t * side.z, 0.0, side.z + t * side.x)), normalize(vec3f(by.x, 1e-4, by.y)), columns);
   }
-  let mid: vec2f = (who + 0.5 + vec2f(select(0.0, fract(0.5 * who.y), columns), 0.0) + loose * (a.xy - 0.5) - 17.0 * own.yz) * wide;
+  side = select(side, normalize(vec3f(side.x, dot(side.xz, leans), side.z)), sheets && across < up);
+  let mid: vec2f = -leans * at.y + long_ * (who + 0.5 + vec2f(select(0.0, fract(0.5 * who.y), columns), 0.0) + loose * (a.xy - 0.5) - 17.0 * own.yz) * wide;
   return RockBlock_(vec3i(vec2i(who), i32(row)).xzy, 0.72 * b.x * b.x + 0.28 * own.y, (b.yzx - 0.5) * vec3f(lean, 0.5 * lean, lean), vec3f(mid.x, at.y + (0.5 * (ends.x + ends.y) - f) * 3.0 * high, mid.y), min(across, up), side);
 }
 fn rockBack_(b: RockBlock_, at: vec3f, most: f32) -> f32 {
@@ -260,7 +265,8 @@ fn rockTold_(p: vec2f, px: f32, n: vec3f) -> f32 {
   }
   let its_: vec4f = rockOwn_();
   let fresh: vec3f = mix(vec3f(1.0), its_.xyz / max(fr.u_rock, vec3f(0.05)), its_.w);
-  if (ends > 0.02) {
+  // (Far off the wall itself is told so too, canyons.wgsl: by how steep it is, then, which of the two.)
+  if (ends > 0.02 && iceFalls_ < mix(9.0, 0.75, lost(px, 2.0))) {
     // (Each face of a boulder its own tone, paler on top, dark where two meet and where one sees down between them.)
     let on: Rubble_ = rubble_(vec3f(p.x, iceHigh_, p.y), RUBBLE_.x, 0.2, 7431, vec4f(0.0, 0.0, 0.0, 1e6));
     let near: f32 = 1.0 - lost(px, RUBBLE_.x);
