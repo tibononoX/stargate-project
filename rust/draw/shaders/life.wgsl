@@ -1,12 +1,12 @@
 //! uses: suns_told, kinds, close, suns
 
 // A sun's life, from close (docs/rust-plan/19-the-suns/08-a-suns-life.md): over its boiling ground its restless regions, the fans of threads that stand in them, the small
-// eruptions all over it, its dark filaments. All in real time (`SunFace.pace`): what is wide hardly stirs, what is small is quick.
+// eruptions all over it, its dark filaments. All of it far quicker than in truth (`SunFace.pace`), so that one sees it move from wherever one is: a liberty.
 
-// How many lives a cell of 2^-`m` radii has had: the Sun's cells of 1,000 km live eight minutes, a smaller one less by the power two thirds of its width, none under four seconds.
+// How many lives a cell of 2^-`m` radii has had: the widest patches one sees live some thirteen seconds, a smaller one less, by the fourth root of its width, none under four.
 fn sunLives_(k: i32, m: i32) -> f32 {
   let pace = suns_.sun[k].pace;
-  return pace.x * min(pace.y * exp2(0.6666667 * f32(m)), 0.25);
+  return pace.x * min(pace.y * exp2(0.25 * f32(m)), 0.25);
 }
 // The `i`th of its restless regions: where, one of its own numbers, how wide (`SunTold::settled`). Its arches stand there too (`sunArches_`).
 struct SunPlace_ { up: vec3f, b: vec3f, reach: f32 }
@@ -100,7 +100,7 @@ fn sunBurst_(k: i32, cell: SunCell_, out_: vec3f, eye: vec3f, mu: f32, thin: f32
   // (Many small ones, few great. It flares up, then dies down, never steady.)
   let size = mix(0.07, 0.26, q.y * q.y * q.y);
   let part = goes - turn;
-  let lit = smoothstep(0.0, 0.12, part) * pow(1.0 - part, 1.3) * (0.75 + 0.25 * sin(40.0 * part + 6.0 * h.z) * sin(23.0 * part));
+  let lit = smoothstep(0.0, 0.12, part) * pow(1.0 - part, 1.3) * (0.75 + 0.25 * sin(22.0 * part + 6.0 * h.z) * sin(13.0 * part));
   // (Its plume: up and to one side, laid where the look meets the ground behind it.)
   let a_ = 6.2831853 * q.z;
   let e_ = normalize(cross(out_, vec3f(0.31, 0.87, 0.38)));
@@ -125,13 +125,13 @@ fn sunBurst_(k: i32, cell: SunCell_, out_: vec3f, eye: vec3f, mu: f32, thin: f32
   let within = there * (1.0 - smoothstep(0.25, 0.45, abs(deep))) * smoothstep(0.0, 0.14, min(sides.x, min(sides.y, sides.z)));
   return within * (0.7 + 1.9 * r.z * r.z) * lit * (1.5 * head + plume);
 }
-// All of them there: on the Sun some hundred and fifty at once on a face, from 0.008 of its radius, half of them gone in eighteen minutes; campfires from nearer; sparks from low over it.
+// All of them there: on the Sun some hundred and fifty at once on a face, from 0.008 of its radius; campfires from nearer; sparks from low over it.
 fn sunSmall_(k: i32, at: SunAt_, n: vec3f, mu: f32, fine: f32, grain: f32, stir: f32) -> f32 {
   let own = u32(suns_.sun[k].prime.w);
   // (Gathered in places, few in others.)
   let more = (0.35 + 0.65 * suns_.sun[k].pace.w) * max(0.25, 1.0 + 3.0 * sunStirs_(sunOwn_(k, n) * 5.0 - 3.3)) + 1.2 * stir;
-  return sunBursts_(k, at, n, mu, fine, grain, 3, 0.4 * more, 2000.0, own + 4u) + sunBursts_(k, at, n, mu, fine, grain, 4, 0.7 * more, 1000.0, own) + 0.85 * sunBursts_(k, at, n, mu, fine, grain, 7, 0.3 * more, 260.0, own + 1u)
-    + 0.7 * sunBursts_(k, at, n, mu, fine, grain, 10, 0.18 * more, 60.0, own + 2u) + 0.6 * sunBursts_(k, at, n, mu, fine, grain, 13, 0.12 * more, 14.0, own + 3u);
+  return sunBursts_(k, at, n, mu, fine, grain, 3, 0.4 * more, 24.0, own + 4u) + sunBursts_(k, at, n, mu, fine, grain, 4, 0.7 * more, 17.0, own) + 0.85 * sunBursts_(k, at, n, mu, fine, grain, 7, 0.3 * more, 11.0, own + 1u)
+    + 0.7 * sunBursts_(k, at, n, mu, fine, grain, 10, 0.18 * more, 7.0, own + 2u) + 0.6 * sunBursts_(k, at, n, mu, fine, grain, 13, 0.12 * more, 5.0, own + 3u);
 }
 
 // What of all that is on its ground: how much brighter it is there, over `mottled`, its own hot patches; and how much of its light the dark things leave.
@@ -174,9 +174,11 @@ fn sunAura_(k: i32, t: vec3f, way: vec3f, stands: vec3f, ahead: f32, q: f32, mu:
   let aside = sunOwn_(k, normalize(cross(t, way) + vec3f(1e-7, 0.0, 0.0)));
   let from_ = at + aside * (1.6 * sunStirs_(at * 3.4 + own + 9.0) * up_);
   // (Three widths of them; those finer than a pixel are not told apart.)
-  let wide_ = sunStirs_(from_ * 15.0 - own);
-  let mid = sunStirs_(from_ * 47.0 + 5.3) * (1.0 - smoothstep(0.15, 0.5, fine * 47.0));
-  let small = sunStirs_(from_ * 140.0 - 8.1) * (1.0 - smoothstep(0.15, 0.5, fine * 140.0));
+  let wide_ = sunStirs_(from_ * 15.0 - own + suns_.sun[k].pace.x * vec3f(0.05, 0.06, -0.05));
+  // (They stream outward.)
+  let goes = suns_.sun[k].pace.x * suns_.sun[k].pace.z - 0.7 * up_;
+  let mid = sunStirs_(from_ * 47.0 + 5.3 - goes * vec3f(19.0, -23.0, 17.0)) * (1.0 - smoothstep(0.15, 0.5, fine * 47.0));
+  let small = sunStirs_(from_ * 140.0 - 8.1 - goes * vec3f(-25.0, 22.0, 28.0)) * (1.0 - smoothstep(0.15, 0.5, fine * 140.0));
   tall *= max(0.6, 1.0 + 0.8 * wide_);
   let plumes = max(0.3, 1.0 + smoothstep(0.0, 0.08, up_) * (0.5 * wide_ + 0.6 * mid + 0.4 * small));
   let light = (0.55 + 0.5 * stirred) * exp(-up_ / tall) * plumes + line + (0.05 + 0.08 * stirred) * exp(-up_ / 0.11) * (0.5 + 0.5 * plumes);
