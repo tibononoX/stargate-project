@@ -6,6 +6,7 @@ pub mod features;
 pub mod friends;
 pub mod git;
 pub mod guess;
+pub mod heat;
 pub mod issues;
 pub mod kept;
 pub mod laptop;
