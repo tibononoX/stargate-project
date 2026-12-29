@@ -138,6 +138,10 @@ pub struct Hour {
     /// How much it is night; how much of the sky its clouds hide; how much of the planet they cover.
     pub night: f64,
     pub overcast: f64,
+    /// How much of its suns' glare and rays its clouds hide: the same, but where its clouds are drawn (`Sky::clouds`).
+    pub before: f64,
+    /// What its clouds, lit from beneath by a low sun, send down to the land, a share of the star's as `Sky::night` is (`Sky::under_clouds`).
+    pub under: V3,
     pub cover: f64,
     /// How much of a night's lights the clouds let down to the land.
     pub clear: f64,
@@ -199,7 +203,11 @@ impl Sky {
         self.weather(time, forced, out);
         // (Over its clouds none of them hides the sky: out in space the stars went dim over a world whose weather was dark under one, 2026-12-25.)
         out.overcast *= 1.0 - smooth(OVER_CLOUDS[0], OVER_CLOUDS[1], eye.high);
-        out.clear = if self.from_high { 1.0 - CLOUDED * out.overcast } else { 1.0 };
+        out.before = self.clouds.map_or(out.overcast, |c| c[0]);
+        out.clear = if self.from_high { 1.0 - CLOUDED * out.before } else { 1.0 };
+        if self.clouds.is_some() {
+            out.overcast = 0.0;
+        }
         self.aurora(time, out);
         self.lights(out);
         let space = eye.aloft.is_some() && eye.y > ORBIT_FROM;
@@ -215,6 +223,7 @@ impl Sky {
             self.hidden_in_space(at, smooth(ORBIT_FROM, 2.0 * ORBIT_FROM, eye.y), &frame, out);
         }
         out.sun.glare = self.raised(out.sun.glare, eye.y);
+        out.under = self.under_clouds(out);
     }
     /// How its world is turned at a time and where its sky's bodies are, alone, before the rest of its hour is told (`at`): an eye over another
     /// world is carried over to it by them.
