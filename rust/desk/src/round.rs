@@ -104,7 +104,7 @@ impl Around for InCave<'_> {
         let turned = |v: Vec3| [f64::from(v.x), f64::from(v.y), -f64::from(v.z)];
         let begins = turned(from);
         let (t, n) = self.hollows.met(core::array::from_fn(|k| self.ear[k] + begins[k]), turned(dir), f64::from(far), self.land)?;
-        Some(Met { far: t as f32, normal: Vec3::new(n[0] as f32, n[1] as f32, -n[2] as f32), stuff: Stuff::Rock })
+        Some(Met { far: t as f32, normal: Vec3::new(n[0] as f32, n[1] as f32, -n[2] as f32), stuff: Stuff::Lava })
     }
 }
 /// How much of the wind and of what is outside a cave keeps out where no daylight comes in.

@@ -76,8 +76,8 @@ impl Gap {
         }
         let step = (high - low) / (GAP - 1) as f32;
         let sides = core::array::from_fn(|k| {
-            // (As far as it reaches half a step either way: at its ends it is a corner alone.)
-            let [near, far] = [-0.5, 0.5].map(|by| low + step * (k as f32 + by));
+            // (As far as it reaches a step either way: nothing of it is out of what lies between two of them.)
+            let [near, far] = [-1.0, 1.0].map(|by| low + step * (k as f32 + by));
             let edges = faces.iter().flat_map(|f| (0..3).map(|n| [f[n], f[(n + 1) % 3]].map(|c| corners[c as usize])));
             let on = edges.filter(|[a, b]| a[2].min(b[2]) <= far && a[2].max(b[2]) >= near).flat_map(|[a, b]| {
                 let long = b[2] - a[2];
