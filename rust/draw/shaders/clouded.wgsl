@@ -31,6 +31,13 @@ fn cut_(much: f32, shape: f32, whole: f32, soft: f32, blur: f32) -> vec2f {
   return mix(vec2f(smoothstep(-edge, edge, over), clamp((over + edge) / whole, 0.0, 1.0)), vec2f(much, 0.45), blur) * smoothstep(0.0, 0.03, much);
 }
 
+// The shapes' mean over seven steps along a wind, those at the ends lighter.
+fn combed_along_(p: vec3f, step_: vec3f, wide: f32, px: f32) -> f32 {
+  var sum: f32 = 0.0;
+  for (var k: i32 = -3; k <= 3; k++) { sum += (4.0 - abs(f32(k))) / 32.0 * dot(shape_(p + step_ * f32(k), wide, px).xz, vec2f(1.0)); }
+  return sum;
+}
+
 // One of the map's two hours at a place, carried along its wind aloft to now.
 fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool) -> Cloud_ {
   let km: f32 = weatherHeld_.hour.z;
@@ -65,20 +72,20 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool) -> Cloud_ {
   let swift: f32 = length(tells);
   let comb: f32 = smoothstep(3.0, 16.0, swift);
   let way: vec3f = (tells.x * east + tells.y * cross(d, east)) / max(swift, 0.5);
-  // (Steps shorter than what is combed, those at the ends lighter, or each shape stands there several times, in ribs. Fine fibres and long ones: those a pixel can hold.)
+  // (Steps shorter than what is combed, those at the ends lighter, or each shape stands there several times, in ribs. Fine fibres and long ones, each laid at its own
+  // width and one giving way to the other: a width that goes by how far the pixel is bends them into rings round the eye.)
   let far_: f32 = smoothstep(1.5, 7.0, px);
-  let along: vec3f = way.zxy * mix(13.0, 75.0, far_);
-  let laid: f32 = mix(1.6 * HEAPS_, 2.6 * GROUPS_, far_);
-  var fibres: vec2f = vec2f(0.0);
-  for (var k: i32 = -3; k <= 3; k++) { fibres += (4.0 - abs(f32(k))) / 16.0 * shape_(p.zxy + along * f32(k), laid, px).xz; }
-  let combed: f32 = evened_(0.5 * fibres.x + 0.5 * fibres.y, 0.5);
+  var fibres: vec2f = vec2f(0.5);
+  if (far_ < 1.0) { fibres.x = combed_along_(p.zxy, 13.0 * way.zxy, 1.6 * HEAPS_, px); }
+  if (far_ > 0.0) { fibres.y = combed_along_(p.zxy, 75.0 * way.zxy, 2.6 * GROUPS_, px); }
+  let combed: f32 = evened_(mix(fibres.x, fibres.y, far_), 0.5 * sqrt(1.0 - 2.0 * far_ + 2.0 * far_ * far_));
   let heaped: f32 = smoothstep(0.25, 0.75, under.y);
   let deck: f32 = mix(1.0, mix(0.65, 0.4, far_), comb) * (evened_(0.3 * masses.z + 0.25 * groups.z + 0.25 * heaps.y + 0.12 * heaps.z + 0.08 * heaps.w, sqrt(0.153 + 0.083 * small)) - 0.5) + 0.5 + mix(0.35, 0.6, far_) * comb * (combed - 0.5) + 0.08 * fray;
   let fair: f32 = 0.2 * fray + evened_(0.15 * masses.x + 0.3 * groups.x + 0.3 * heaps.y + 0.11 * heaps.w + 0.08 * edges.x, sqrt(0.112 + 0.109 * small));
   let sheet: f32 = 0.5 + 0.08 * fray + 0.5 * comb * (combed - 0.5) + mix(1.0, 0.5, comb) * (evened_(0.35 * masses.z + 0.3 * groups.z + 0.2 * heaps.x + 0.1 * heaps.w + 0.05 * edges.w, sqrt(0.212 + 0.052 * small)) - 0.5);
   // (From afar a cluster is a few round heads, whole, their ice drawn off along the wind: its small heaps are for nearer.)
   let near_: f32 = 1.0 - 0.8 * far_;
-  let grown: f32 = 0.2 * fray + evened_((0.45 * groups.x + 0.2 * masses.x * far_ + near_ * (0.35 * heaps.x + 0.12 * heaps.w + 0.08 * edges.x)) / (0.45 + 0.2 * far_ + 0.55 * near_), mix(sqrt(0.202 + 0.143 * small), 0.75, far_));
+  let grown: f32 = 0.2 * fray + evened_((0.45 * groups.x + 0.4 * masses.x * far_ + near_ * (0.35 * heaps.x + 0.12 * heaps.w + 0.08 * edges.x)) / (0.45 + 0.4 * far_ + 0.55 * near_), mix(sqrt(0.202 + 0.143 * small), 0.75, far_));
   // (Heaps too small for a pixel are a thin haze from there, not grains.)
   let hazed: f32 = max(blur, heaped * 0.85 * smoothstep(1.5, 9.0, px));
   // (From afar a sheet is thinner where there is less of it, never the same sheet in more pieces: the shapes only fray it, and the map's own cover tells how thick.)
@@ -86,7 +93,7 @@ fn cloudHalf_(d: vec3f, px: f32, half: i32, hours: f32, whole: bool) -> Cloud_ {
   let veil: f32 = 0.3 * far_;
   let l: vec2f = cut_(low, 0.5 + calm * (mix(deck, fair, heaped) - 0.5), mix(1.1, 0.9, heaped), mix(mix(0.34, 0.2, heaped), 0.42, far_), max(hazed, veil));
   let m: vec2f = cut_(over.x, 0.5 + calm * (mix(sheet, fair, 0.4 * over.y * (1.0 - comb)) - 0.5), 1.15, 0.36, max(blur, veil));
-  let t: vec2f = cut_(tower, grown, 0.7, mix(0.16, 0.3, far_), blur);
+  let t: vec2f = cut_(tower, grown, 0.7, mix(0.16, 0.42, far_), max(blur, 0.5 * veil));
   var h: vec2f = vec2f(0.0);
   if (whole && over.z + towers.y > 0.004) {
     // (Ice falling along the wind: the same soft shape seen on the whole a way down it, so its streaks are straight.)
