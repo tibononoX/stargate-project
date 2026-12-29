@@ -10,9 +10,9 @@ Paths from `rust/` unless they start with `server/`. Budgets are ceilings propos
 | TG20 | **A ship told by what carries it.** A group flies up out of the air and round its planet; one on the ground sees them go | TG19 | 5 to 8 |
 | TG21 | **From world to world, each on his own machine.** They cross to a moon and land, with no cover and no wait, each on his own machine | TG20 | 3 to 5 |
 | TG22 | **The star map shows the others.** The star map shows where each of the others is, and each jumper | TG10, TG15 | 2 to 3 |
-| TG23 | **A jumper through the gate, with all aboard.** A jumper flown through the gate with all aboard: all arrive together in it | TG21; **the game alone first** ([the backlog](../../backlog/03-the-3d-game.md)) | 5 to 8 |
+| TG23 | **A jumper through the gate, with all aboard.** A jumper flown through the gate with all aboard: all arrive together in it | TG21; the game alone has it since 2026-12-28 | 4 to 6 |
 | TG24 | **The others heard.** The others' steps and their jumpers heard, where they are | TG5, TG17; the sound's steps on the same file merged | 3 to 5 |
-| TG25 | **The grass bends under them.** The grass bends under the others too | TG5 | 2 to 3 |
+| TG25 | **The ground answers them.** The grass bends under the others too, and their prints stay | TG5 | 3 to 4 |
 | TG26 | **Playing together in the menu, and who is here.** Playing together turned on in the menu, with its sign-in; who is here; a name by each player | TG10; a mockup the owner agreed to | 6 to 10 |
 | TG27 | **Measured.** Figures of an evening from two homes; a yes or no on a second road | All before; a push to `rebuild` | 4 to 6 |
 
@@ -35,52 +35,53 @@ Paths from `rust/` unless they start with `server/`. Budgets are ceilings propos
   the ship. The pilot's machine says so once; the server changes the ship's world, and with it the list of all aboard. **A passenger's machine makes the next world from the same `Body`**, so it
   should by itself: this step is where that is seen to be so, or mended.
 - **Test**: two driven copies, pilot and passenger, from the gate of world 3000 to one of its moons and down (`world`'s way of naming a body). Shots of both at six moments: the same world
-  ahead, the same moment it takes them. Then the passenger's copy made slow on purpose: he sees the moon coarser for a while, and nothing waits for him. The moon's gate has the jumpers of who
-  is there, and the one flown in.
+  ahead, the same moment it takes them. Then the passenger's copy made slow on purpose: he sees the moon coarser for a while, and nothing waits for him. The moon's gate has its own ships,
+  and the one flown in.
 - **Budget**: one message as a body takes the ship. A frame: making a world ahead costs each machine what it costs alone today.
 - **Not in it**: a gate gone through by ship (TG23).
 
 ### The star map shows the others (TG22)
 
 - **Touches**: `desk/src/whereabouts.rs`, which tells the screens where one is, and `ui/src/map/`. The server already tells who is on which world, and each ship's; the map marks them, and on
-  one's own world where they are.
+  one's own world where they are, as places of its one store ([the maps](../31-the-maps.md), MP1), so that one can be set as where one goes (MP2).
 - **Test**: two driven copies on two worlds: `screen` of the map names the other and his world; both on one world, 3 km apart: his mark is where his `here` says.
 - **Budget**: none more.
-- **Not in it**: a way to go to him.
+- **Not in it**: a mark shown to the others, a ping: the maps' MP14.
 
 ### A jumper through the gate, with all aboard (TG23)
 
-The owner, 2026-12-24: "Jumper will be able to go through the stargate later on". **It is a thing of the game alone first**, in no plan before that day: [the backlog](../../backlog/03-the-3d-game.md)
-says what it needs. This step comes after it.
+The owner, 2026-12-24: "Jumper will be able to go through the stargate later on". **The game alone has it since 2026-12-28** ("Yes, it went through!"): flown in hover mode, its pods in, nose first; the wormhole takes it once its tail is
+through; it is carried out of the gate there, then its pilot's again (`sim/src/flown_through.rs`, `desk/src/watered.rs`). The Tel'tak is wider than the ring and does not go.
 
-- **Touches**: `desk/src/tripping.rs`, as the game alone will have made it for a ship; `server/src/together/ships.ts`, `gates.ts`.
+- **Touches**: `desk/src/watered.rs` (`wets`, `flown_out`), `tripping.rs`, `Flown::ships_left` (`berths.rs`); `server/src/together/ships.ts`, `gates.ts`.
 - **What**: the pilot's machine tells the gate's door that the ship goes in. The server takes the ship and all aboard out of that world's list, **together**, and puts them in the other's when
   the machine that holds the ship says it has that world. Each rider's machine makes the far world as the wormhole opens, as alone. One whose machine is slower rides on in the ship as the
   others have it, and sees the far world come in round him as his machine has it: nobody waits, and nobody is left in the wormhole or on the first world.
 - **Test**: three driven copies in one jumper, one made slow on purpose: through the gate and out. All three `others` have all three aboard on the far world; TG18's check of a rider: no beat
-  out, through the ride and the arrival; a fourth copy on the far world sees the ship come out and its ramp go down.
+  out, through the ride and the arrival; a fourth copy on the far world sees the ship come out nose first.
 - **Budget**: a few messages a crossing.
-- **Not in it**: all that the game alone must do first: that the ship fits the ring, its path in, the ride seen from a seat, the arrival in flight, the vortex and the ramp.
+- **Not in it**: the gate dialled from inside the jumper, which is the game alone's, for later ([the backlog](../../backlog/03-the-3d-game.md)).
 
 ## All the rest
 
 ### The others heard (TG24)
 
 - **Touches**: `desk/src/heard.rs`. `steps` makes one's own steps by `sound::events::body`, whose `at` is "none for one's own": **it takes another's place already**. Each other on foot within
-  earshot makes his steps there, on his own ground; each jumper one is not in is heard from outside, where it is (`ship_heard`). All through the place, as every sound. The gate's sounds come by
+  earshot makes his steps there, on his own ground; each ship one is not in is heard from outside, where it is and by its own craft's sounds, late by its distance and with its rip past the speed of sound (`desk/src/heard/ship.rs`), which who flies it does not hear. All through the place, as every sound. The gate's sounds come by
   its cues (TG12).
 - **Test**: a driven copy is silent: what is heard is asked in words (the hearing's own list of what sounds, where and how loud; an order for it in the game if the editor's `sound` does not
   serve). The other walks round one at 5 m on gravel, then on grass: his steps are told on the right side, of the right ground. A jumper passes at 100 m.
 - **Budget**: no bytes: worked out from what is told already.
 - **Not in it**: voices; anything the sound's own plan has not made.
 
-### The grass bends under them (TG25)
+### The ground answers them (TG25)
 
 - **Touches**: `world/src/moment/trodden.rs`: `Trail` keeps 16 places (`TRAIL`) of one walker, and `Flown.trail` is told to the card by `Scene::grass_trodden`. The others near enough to be seen
-  in the grass get theirs, the card told the nearest places of all.
-- **Test**: two driven copies in tall grass: a shot of the other walking through it, and of the way he left.
-- **Budget**: a frame: the same block, filled from more feet.
-- **Not in it**: a way left for those who come later.
+  in the grass get theirs, the card told the nearest places of all. `sim/src/tracks.rs`: each other shown leaves his prints as oneself does (`desk/src/personed.rs` `treads`), and each ship its marks (`tracked.rs` `hull_lies`), in
+  one's own list of that world; a page keeps none past its visit, as alone.
+- **Test**: two driven copies in tall grass: a shot of the other walking through it, and of the way he left. The same on snow: his prints lie where he walked, on both machines within 0.1 m.
+- **Budget**: no bytes. A frame: the same block, filled from more feet; the ground painted again for each print, at the most two boxes a frame as today.
+- **Not in it**: the grass's way, and the prints of who walked there before one came.
 
 ### Playing together in the menu, and who is here (TG26)
 
@@ -107,7 +108,7 @@ says what it needs. This step comes after it.
 
 - **A server that runs the rules**, against cheats: the day something can be won ([part 2](02-the-layouts.md), layout B).
 - **Anyone who is no admin**; friends; **speech**; **written chat**.
-- **A jumper locked to its player.**
-- **Things carried, stones or plants moved**: the game has none to move today. The day it has, each is its mover's until let go ([part 6](06-how-others-do-it.md), Fiedler's rule).
-- **Another's lamp lighting the land**: after the new light's many lamps.
+- **A ship locked to its player.**
+- **Things handed over or put down, stones or plants moved**: what one carries is one's own ([the kit](../30-the-person.md)); the game has none to move today. The day it has, each is its mover's until let go ([part 6](06-how-others-do-it.md), Fiedler's rule).
+- **Another's lamp lighting the land**: the new light's many lamps are there since 2026-12-24 (L3c); what one more costs is looked at with TG5.
 - **The 2D game**: untouched, its gates its own.

@@ -77,7 +77,7 @@ that anyone may board anyone's jumper and take its pilot's seat (TG16); the way 
 ## What could not be verified
 
 - **Every figure of traffic, delay and frame cost**: worked out by hand or guessed. Nothing was run.
-- **That the land is the same on a desktop and in a browser**: its build says so but for one leak known in the orbits' sums ([part 1](01-what-holds-today.md)); no test compares them.
+- **That the land is the same on a desktop and in a browser**: its build says so, the one leak known in the orbits' sums mended since ([part 1](01-what-holds-today.md)); no test compares them.
 - **That the Rust game reads the server's gate messages as they are**: written to, never tried.
 - **What a person or a jumper costs a frame**: not in our docs.
 - **The server's size, its traffic's terms, how the other site is kept apart from ours**: not in the docs, and not to be written in a public repository.

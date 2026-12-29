@@ -46,13 +46,13 @@ Read from the words of both games' menus and panels, and from the Rust game's ow
 
 | In Play in 3D | In the Rust game | The owner's word on it |
 |---|---|---|
-| **Clouds**, few to storm, picked in its panel | None | "Clouds for later" (2026-12-21): they come with [the weather](../../RUST_WEATHER_PLAN.md), after the new light |
+| **Clouds**, few to storm, picked in its panel | From orbit, by the world's own weather, since 2026-12-27; from the ground not yet | "Clouds for later" (2026-12-21): the rest come with [the weather](../../RUST_WEATHER_PLAN.md), 5 and 6 |
 | Towns and fields seen from orbit | None | "We won't need human marks for now" (2026-12-21) |
-| The woman | Her figure is read by the code, she is not played | "not bother with the woman character" (2026-12-21) |
+| The woman | Played since 2026-12-28, a choice in the menu | "not bother with the woman character" (2026-12-21) |
 | Any world by its number, typed in a panel | By the page's address (`?world=…`); in the game, by the address book and the DHD | to say |
 | Tuners in the game: how the person moves, how the jumper flies, saved as the game's defaults | Not in the game; whether the Ascended Editor has the like is to be looked at | to say |
 
-So far, clouds are the one thing a player would miss at once: the page takes its place without them till the weather comes (the owner, 2026-12-23).
+So far, clouds seen from the ground are the one thing a player would miss at once: the page takes its place without them till the weather brings them (the owner, 2026-12-23).
 
 ## For the owner to say, not needed to begin
 

@@ -9,7 +9,7 @@ Part of [the water made anew](../28-water.md). In building order; each is finish
 | WA0 | **The views kept, and today's costs.** Nothing | 4 to 6 | 0 | Nothing |
 | WA1 | **One set of waves.** Seas by their world's pull and air; a long swell on the oceans; a pond calmer than a lake, a lake than a sea | 8 to 12 | 0 to +0.1 | Nothing |
 | WA2 | **White on the sea.** Whitecaps from a fresh breeze up, foam left behind them, streaks in a gale, a white sea in a storm | 8 to 14 | +0.2 to 0.4 on sea | WA1 |
-| WA3 | **The water apart from its bed.** At a shore, a lake, a river: the bed seen through and bent, deeper water thicker, legs, stones and the gate's foot under the top, a clean waterline | 25 to 40 | +0.3 to 0.8 | Nothing; best after RW5 |
+| WA3 | **The water apart from its bed.** At a shore, a lake, a river: the bed seen through and bent, deeper water thicker, legs, stones and the gate's foot under the top, a clean waterline | 25 to 40 | +0.3 to 0.8 | Nothing: RW5 is built |
 | WA4 | **Light on the bed.** The bright net that dances in the shallows | 5 to 8 | +0.1 to 0.2 | WA3 |
 | WA5 | **A mirror in a calm.** A still lake gives back its far bank, its trees, the hills, the gate, the jumper | 10 to 16 | +0.3 to 0.6, in a calm only | WA3 |
 | WA6 | **The sea moved** (the owner's choice 1). Crests that hide what is behind them, rise on rocks and against the sky | 12 to 20 | +0.1 to 0.3 | WA1, WA3 |
@@ -20,6 +20,23 @@ Part of [the water made anew](../28-water.md). In building order; each is finish
 | WA11 | **Shown**, for the owner's yes | 4 to 6 | | The others |
 
 130 to 211 hours. One sees the first change after WA2, the largest after WA3 and WA7.
+
+## What was built since
+
+Read on 2026-12-29 by Doc - Research and plans (the owner: "see [...] if any needs rework to adapt to our new features"). The design holds; its first four steps gain by it. The hours stand [M].
+
+| Step | What is there now | What it changes |
+|---|---|---|
+| WA0 | Rapids, pools and falls (RW5), lakes' true shores (RW6), small lakes in craters, valleys and mountains (RW7), glaciers' valleys, the Tel'tak | Four views more: a fall and its pool, a round crater lake, a tarn under its wall, the Tel'tak over a lake. The cliff at a canyon's river too. Its orders are one line a picture once [driving is mended](../../ascended-editor-plan/13-driving-better.md) (DG6) |
+| WA1 | A small lake is told its kind and its size (`tiles/lakes/kinds.rs`) | The wind's room over it is known: a tarn in its hollow lies calmer than its size says, the walls round it breaking the wind |
+| WA3 | Falls and rapids, whose white and height are their own (`rules/runs.wgsl`, `flow.wgsl`); streams that run in and out of lakes; **RW5 is built: nothing to wait for** | A fall stays the land's sheet at first, as ice does; the pass begins at its pool. To be looked at first where a stream meets its lake, two heights and two speeds in one picture |
+| WA5 | Tarns and crater lakes, which are most often calm and shut in by walls | The best place for the mirror, and the hardest: the wall it gives back is often out of the screen. One of its three pictures is a tarn |
+| WA7 | Wet sand and mud hold prints (`sim/src/tracks.rs`); the surf held to a real recording (S21) | The run-up washes out the prints it goes over: one loss more in `lasts`; the surf is heard at the breaker that is seen |
+| WA8 | Two ships, each with its own shape (`Spec::shape`), landing gear, a hatch; one's own legs seen through one's own eyes (PE3) | The wake by the ship's own width and foot; one's own legs are the first thing looked at. Rings at a ship's skids as it settles in shallows |
+| WA9 | A ship's rooms with their own air and hatches that open; the view from inside told by what the windshield shows | A ship under water is part of its pictures: the haze outside its glass, none within. Water let in by an open hatch is not in this plan |
+| All | Clouds from orbit and, later, near; stars that flare | What the water gives back asks the one sky the game has then: nothing of its own to add for clouds |
+
+**Still waiting for the owner**: the word to begin, and [the five choices](06-who-and-choices.md#the-owners-choices).
 
 ## Each step
 
@@ -42,7 +59,7 @@ Part of [the water made anew](../28-water.md). In building order; each is finish
 - Ice, floes and a frozen river stay the land's sheet: no top is drawn there.
 - Checked by: a test that the pass and the far sheet give the same colour over the same bed at the band's two ends, within 2 of 255; `a_warm_river_is_no_ice_at_one_s_feet`; pictures: WA0's beach, knee-deep, lake and river views, and walking from 500 m to the water with no line seen; a walker's legs under the top; the gate standing in a lake.
 - Risks: the join (the test above, and the walk); the bed's ground and things must be what belongs under water (reeds, stones: the land's lists say); two shadings of one pixel near a shore (the budget); the browser (a picture more: some 30 MB at this size [sum]).
-- Why best after RW5: rivers and lakes change the water's height where it is told (`lined.wgsl`) until their falls are in.
+- It waited for RW5, whose falls changed the water's height where it is told (`lined.wgsl`): built on 2026-12-27.
 
 **WA4. Light on the bed.** The land's made shaders where the ground is under water (`bedUnder`): its direct light times the gathering; `sea.wgsl` a small `seaGathers_` (five sizes). Checked by: pictures in 0.5, 2 and 8 m of water, calm and breezy; it moves with the ripples over it; none under ice, in shade, or deeper than 12 m.
 
