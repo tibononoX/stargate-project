@@ -20,7 +20,7 @@ const PLAIN: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
 fn main() {
     let began = Instant::now();
-    #[cfg(feature = "watch")]
+    #[cfg(feature = "driven")]
     if let Some(all) = desk::told::reads(std::env::args()) {
         std::process::exit(i32::from(!all));
     }
@@ -45,8 +45,8 @@ fn main() {
             std::process::exit(1);
         }
     };
-    // (A picture or a timing is asked for by who reads what it prints.)
-    let played = AWAY && t.window();
+    // (A picture or a timing is asked for by who reads what it prints; a driven copy too.)
+    let played = AWAY && t.window() && t.drive.is_none();
     let reports = Reports::start(&t.logs.as_ref().map_or_else(|| root.join("logs"), PathBuf::from), &t);
     let ran = if played {
         // (A panic too: the hook has written its report, and the window would only be gone.)

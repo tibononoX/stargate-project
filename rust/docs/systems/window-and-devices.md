@@ -19,6 +19,7 @@ The program itself: what it is told, its window, its keys, its card, its files, 
 - `desk/src/card.rs`
 - `desk/src/files.rs`
 - `desk/src/away.rs`
+- `tools/away.mjs`
 - `desk/src/screened.rs`
 - `desk/src/hinted.rs`
 - `desk/src/whereabouts.rs`
