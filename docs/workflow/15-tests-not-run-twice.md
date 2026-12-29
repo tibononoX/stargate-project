@@ -1,10 +1,24 @@
-# 15. Tests are not run twice
+# 15. Which tests to run, and when; none twice
 
 Part of [sessions side by side](../WORKFLOW.md). The owner, 2026-12-28, of the long tests, an hour each time: "How can we make the long tests shorter?", then, to the two answers: "Yes to both, and make
 sure it's a baseline from now on, to save as much time as we can". The first is here, by Tool - Merging; the second, the slowest tests made shorter, is BT6 of
 [build and test times](14-build-and-test-times.md), with Debug - Optimization.
 
-## The rule, for every session
+## Which, and when, for every session
+
+The owner, 2026-12-29, of a job on the windshields' dirt that also flew the jumper through the gate: "Sessions should only do tests on what they're working on, then they're full longer test should happen
+only when handing off to make sure they didn't break anything before".
+
+- **While you work on a piece**: only the tests of the very thing you are changing, a few named programs or one test by its name. Not what it merely touches, not a whole crate, not the long ones. For a
+  change of a look alone (a colour, a mark, how strong it is), the build and the pictures are enough: no tests.
+- **Once, as you hand the piece over**: `rust-conversion` merged in, then all that the piece may have broken, the long ones too, in a job of their own. If one fails: mend it, run that one again, and what
+  the mend itself changes, not the whole list.
+- **A look and the long tests are never one job.** The look first; the tests on the version that is kept. Nothing tested is then thrown away because the picture was wrong.
+- Say which in the turn's `--for`: "tests of the glass alone" or "all its tests, to hand it over". A rule the piece stands on (the land's sums, what is kept on disk) still has its own test run as soon as it is written.
+
+In the day before: 397 minutes of tests that passed, `merging`'s apart, 219 of them of programs the same session had run already that day (`desk` ships six times by one, three minutes each).
+
+## How they are run, for every session
 
 **The Rust game's tests are run by `scripts/rustTests.mjs`**, from your own folder, in a turn, not by `cargo test`:
 
