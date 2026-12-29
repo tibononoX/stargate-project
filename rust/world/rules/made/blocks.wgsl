@@ -567,6 +567,8 @@ struct Ship {
   u_groups: array<vec4f, 2>,
   // (What it bears of the places it stood in: ship_worn.wgsl.)
   u_worn: array<vec4f, 4>,
+  // (The marks it keeps for good: ship_aged.wgsl.)
+  u_scars: vec4f,
 }
 
 struct Bake {

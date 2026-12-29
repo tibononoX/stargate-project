@@ -96,8 +96,11 @@ fn through_the_windshield_the_land_is_as_outside() {
         println!("flying: {e}");
     }
     let id = ShipId::own(3000, Craft::Jumper);
-    let bears = |f: &mut Flown, k: usize| f.fleet.wears(id, desk::ships_worn::Bears { lain: world::moment::ship_worn::SHOWN[k].1, seen: desk::clocked::now_ms() });
-    bears(&mut f, 0);
+    let bears = |f: &mut Flown, k: usize, old: usize| {
+        let (lain, aged) = (world::moment::ship_worn::SHOWN[k].1, world::moment::ship_aged::AGES[old].1);
+        f.fleet.wears(id, desk::ships_worn::Bears { lain, aged, seen: desk::clocked::now_ms() });
+    };
+    bears(&mut f, 0, 0);
     let [with, without] = [true, false].map(|glass| pictured(&card, &pool, (&mut f, &mut s), if glass { "flight" } else { "flight-bare" }, glass));
     // (The windshield's land, and its sky: as without its glass, but for the land gone by between.)
     for (part, at) in [("land", [600, 1500, 470, 620]), ("sky", [600, 1500, 100, 380])] {
@@ -105,15 +108,18 @@ fn through_the_windshield_the_land_is_as_outside() {
         println!("through the windshield, its {part}: {a:.1?} with its glass, {b:.1?} without");
         assert!((0..3).all(|c| (a[c] - b[c]).abs() < 2.0), "its {part} through the windshield as without its glass: {a:.1?}, {b:.1?}");
     }
-    // (All it can bear on it: seen at its rim, the middle of the view hardly changed.)
+    // (All it can bear on it, on glass as old as can be: seen at its rim, the middle of the view hardly changed.)
     for (k, name) in [(1, "sand"), (3, "moss"), (4, "ice")] {
-        bears(&mut f, k);
+        bears(&mut f, k, 3);
         let marked = pictured(&card, &pool, (&mut f, &mut s), name, true);
         let seen = marked.chunks_exact(4).zip(with.chunks_exact(4)).filter(|(a, b)| (0..3).any(|c| a[c].abs_diff(b[c]) > 16)).count();
         let middle = [700, 1000, 250, 550];
         let (a, b) = (mean(&marked, middle), mean(&with, middle));
         println!("{name} on its windshield: {seen} pixels, its middle {a:.1?} where {b:.1?}");
+        // (A thin veil over all of it: "The whole windshield needs some faint layer of dirt".)
+        let veiled = (250..550).flat_map(|y| (700..1000).map(move |x| (y * SIZE[0] as usize + x) * 4)).filter(|i| (0..3).any(|c| marked[i + c].abs_diff(with[i + c]) > 1)).count();
+        assert!(veiled > 45_000, "{name} in the middle: {veiled} of 90,000 pixels");
         assert!(seen > 4000, "{name} seen from the seat: {seen} pixels");
-        assert!((0..3).all(|c| (a[c] - b[c]).abs() < 10.0), "{name} on it: {a:.1?}, {b:.1?}");
+        assert!((0..3).all(|c| (a[c] - b[c]).abs() < 16.0), "{name} on it: {a:.1?}, {b:.1?}");
     }
 }

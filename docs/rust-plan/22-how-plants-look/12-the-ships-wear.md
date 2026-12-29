@@ -36,8 +36,16 @@ crust begins where the frame ends (`FRAMED_`); looked at from the pilots' seats 
 glass, its marks too: from the seats they are judged in the game. When the panes are moved out (3D design, 2026-12-29: "it shows the jumper's windshield lacks thickness"), the crust's width from the
 seats is to be looked at again: `FRAMED_` may go.
 
-`draw/shaders/ship_glass.wgsl`, both windshields, seen from outside and from the seats: a crust along the rim, a few fingers here and a hand or two there, more at the foot; further in a haze of a few
-hundredths and small specks, never more than a fifth covered, so that nothing out there is hidden. Snow heaps at the foot, frost grows in from the rim.
+`draw/shaders/ship_glass.wgsl`, both windshields, seen from outside and from the seats: a thin veil of dirt over all of the glass, thicker here than there, washed down in tracks by the rain, with specks;
+more along the rim, in some stretches of it; moss in colonies, most by the rim, a tuft here and there further in. The veil never covers more than three tenths away from the rim. Snow heaps at the foot, frost grows in from the rim.
+
+The owner, the same day, of the first one (a crust at the rim, hardly anything within): "the moss from the cockpit doesn't look right, too simple, and only on the rim very strongly / The whole windshield needs
+some faint layer of dirt accumulation/moss etc, like the rest of the ship does, just make sure it doesn't fully obstruct the view (some little dirt is fine, like a real windshield would)"; and "Make it
+reflect properly to light too, a scratch should be visible under specific light". So: dirt lights up before the sun, moss lets light through where it is thin; a scratch, on the glass or on the hull, sends
+the sun to the eye only square to itself (`catches_`): in arcs round the sun when one looks towards it, next to nothing elsewhere.
+
+And of the jumper's outline: "make sure it correctly follows the outlines of the windshields, on the jumper some parts are ignored". Its rim was a box with round corners, up to a hand off at the steps of its
+foot and head; it is now the opening's own lines (`jumperIn_`), each corner of the glass within 12 mm of them by the test (`forms/tests/glass.rs`).
 
 ## How fast, in real time
 
@@ -57,14 +65,28 @@ From none to all, and from all to none where nothing hastens it: the constants o
   rime after three minutes, none of its sand left after an hour (`worn 3`, `worn 60`). The test flies one through the gate: `desk/tests/ships.rs`.
 - The Tel'tak shows less sand than the jumper: its slopes are steep and it mirrors the sky.
 - **What it costs**, alone, 2560 x 1440, the ships from close by, with their marks and without, twice: the Tel'tak 0.3 to 0.45 ms a frame, the jumper 0.2 and less.
+  The uneven paint against the first (SW1b, that day, twice, worlds 3000 and 3374, both ships from close by and the gate from 5 m): 0.1 to 0.3 ms more in the jungle, none on the ice, where the gate is
+  0.2 ms quicker; what others had merged meanwhile is in it.
 - Not seen: marks washed off by rain or in water, blown off in flight, a dust storm (their rules are tested: `ship_worn.rs`); the browser's version.
 
-For SW2: what a ship has been through is not kept yet; `fleet.rs` `Known` is the place for it, `ship_worn.wgsl` `wornShip_` for its paint.
+## The marks for good (SW2)
+
+The owner, 2026-12-29: "Eventually I'd like these effect to slowly build up on the ships too, see it as wear & tear, so ships carry marks of their time you know?", then "yes start on marks that never fully go".
+Four, each 0 to 1, each slower the more there is (`world/src/moment/ship_aged.rs`); two thirds of what is left comes in:
+
+| | How it looks | What makes it |
+|---|---|---|
+| Faded | paler and greyer where the day falls on it | 80 hours of flight, or 60 days standing |
+| Rubbed | bare metal along its plates' edges, chips by them | 40 hours of flight, 10 with sand on it, 4 in a dust storm; 30 days standing in sand |
+| Stained | brown in the seams, down from them, at its foot | 30 days green, 10 days of hard rain |
+| Scratched | thin straight scratches low down and on its nose; hairlines and pits on its glass | what it strikes at over 3 m/s, a third of what is left at the most each time |
+
+Each ship begins with a few of its own. No scorch from heat: a jumper does not glow (the owner's word, `sim/src/felt.rs`). In the Model Viewer: "Its age".
 
 ## The steps
 
 | Step | What | Done when | How it stands |
 |---|---|---|---|
 | SW1 | The marks on both ships, by their place; each ship its own, kept; laid and gone in time; a pick in the Model Viewer, an order for a driven copy (`worn 20`: twenty minutes on) | looked at in sand, ice, a wood and a jungle; one flown from sand to ice seen beside that world's own; timed | Done 2026-12-29 |
-| SW1b | A better look with no patterns, up to 12 hours, a little on the glass (the owner, 2026-12-29) | both ships looked at in the Model Viewer by each kind of place, and from the seats | Done 2026-12-29; to be timed with SW2 |
+| SW1b | A better look with no patterns, up to 12 hours, a little on the glass (the owner, 2026-12-29) | both ships looked at in the Model Viewer by each kind of place, and from the seats | Done and timed 2026-12-29 |
 | SW2 | Marks that never quite go: paint faded and rubbed, scratches, by the hours it was flown and the places it stood in | looked at new, worn and very worn; kept from one run to the next; timed | Begun 2026-12-29 |
