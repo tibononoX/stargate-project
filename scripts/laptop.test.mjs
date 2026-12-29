@@ -170,6 +170,7 @@ test('the laptop keeps its jobs as the turns are kept: one at a time, the lost o
   begins(base, about('a'), 10_000);
   expect(JSON.parse(readFileSync(path.join(turns, 'a.ticket'), 'utf8'))).toMatchObject({ who: 'sea', kind: 'tests', asked: 8000, started: 10_000, lasts: 60_000 });
   tells(turns, 'a', () => 12_000, 10_000)('   Compiling sim v0.1.0\n', 'sim');
+  writeFileSync(path.join(turns, 'gone.steps'), '{}');
   begins(base, about('b'), 20_000);
   over(base, 'b', 0, 30_000);
   over(base, 'b', 0, 31_000);

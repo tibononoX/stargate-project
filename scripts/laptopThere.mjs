@@ -96,6 +96,8 @@ export function begins(base, about, now = Date.now()) {
     if (t.pid) kill(t.pid);
     over(base, path.basename(f, '.ticket'), 1, now, { lost: true });
   }
+  // (Written once more by one that was cut off, after it was put away.)
+  for (const f of readdirSync(turns(base)).filter((f) => f.endsWith('.steps'))) rmSync(path.join(turns(base), f), { force: true });
   const { waited = 0, ...told } = about;
   put(ticketOf(base, about.id), { ...told, kind: 'tests', plan: ['build', 'test'], root: '', asked: now - waited, started: now });
 }
