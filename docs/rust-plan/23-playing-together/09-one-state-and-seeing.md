@@ -18,12 +18,13 @@ dependency and no sign-in: they hold for any layout. Paths from `rust/`, as on `
 ### Several people on the card (TG1)
 
 - **Touches**: `draw/src/person.rs`. Today `Person` holds one block, `prs` (72 joints of 12 numbers), one `here` and `shown`, one group for his shadow; `Scene::person_told(queue, now, seen)` takes
-  one person and `person_cast` casts one. His corners stay laid once (`person_put`); each person shown gets a block and a group of his own, as each of the jumper's draw calls has (`draw/src/ship.rs`
+  one person (`Shows`: whole, or as his own eyes see him) and `person_cast` casts one. The corners of each body, a man's and a woman's, stay laid once (`person_put`); each person shown gets a block and a group of his own, as each of the jumper's draw calls has (`draw/src/ship.rs`
   `ship_drawn`); `person_told` and `person_cast` go by a person's number. `desk/src/personed.rs` `Personed::beat`, which tells `u_bones`, passes its number.
 - **Makes**: an order, `doubles 8` (`desk/src/driven/orders.rs`): so many more of oneself drawn in a row, 1.5 m apart, each with one's own bones moved aside. For who builds alone.
 - **Test**: one driven copy: `be "the gate"`, the view from behind, `doubles 8`, `shot`. Then, alone in a turn of its own, `frames 5` with 0, 1, 4, 8 and 16 of them, in the view and behind one's back.
   The figures go in this page and in `rust/docs/systems/the-person.md`.
 - **Budget**: no bytes. A frame: 1 ms at the most for eight in view, drawing and shadows together; the card, 3,456 bytes a person. **This step is what measures it**: no such figure is in our docs.
+- **Others are always whole**: `Shows` is for oneself alone, since one sees one's own body through one's eyes (2026-12-29).
 - **Not in it**: a body of their own (each has one's own pose); anything of a network.
 
 ### Oneself, the first of a list (TG2)
@@ -31,8 +32,8 @@ dependency and no sign-in: they hold for any layout. Paths from `rust/`, as on `
 - **Touches**: `desk/src/walking.rs`. `Walking` holds his mover (`walker`) and his body (`person`) beside what is one's own alone: the camera (`rig`, `view`, `drawn`, `bob`), the map's view (`map`,
   `pan`), what he bumps into (`met`, `joined`). The mover and the body leave it for the list; `Walking` keeps the rest and reads and writes oneself there. Who reads `walking.person` today, and then
   reads the list: `flown.rs` `seen_beat` (his body told to the card), `torch.rs` `torch_beat` (his chest, for the lamp), `aboarding.rs` (sitting down), `ascended/src/models/facts.rs`.
-  `desk/src/torch.rs` `Torch { lit, head }`: `lit` is his and goes with him; `head` is the jumper's and stays.
-- **Makes**: `sim/src/people.rs`: `Someone` (his `sim::foot::Mover`, his body `sim::person::body::Walker`, his lamp lit, the seat he is in) and `People`, the list, oneself first; pure, no card, no
+  What he carries (`Flown::kit`, `sim/src/kit.rs`, his flashlight in it) goes with him; the ship's headlight (`desk/src/torch.rs` `Torch::head`) is the ship's. His prints (`Walking::prints`) are told as his.
+- **Makes**: `sim/src/people.rs`: `Someone` (his `sim::foot::Mover`, his body `sim::person::body::Walker`, which body it is, his `sim::kit::Kit`, the seat he is in) and `People`, the list, oneself first; pure, no card, no
   key. `desk/src/people.rs`: what the card is told for each, with the model and the recorded motion read once for all (`Personed::new` reads them for one today, some 0.6 s).
 - **Test**: nothing may change. The tests of `desk` that walk and sit; then one driven copy: `sit "the pilot's seat"`, `leave`, `dial "Chulak"`, `through`, a shot at each, laid on one sheet beside
   the same shots taken before the step. A run kept by `--resume` is read as before (`resume.rs`).
@@ -45,7 +46,7 @@ dependency and no sign-in: they hold for any layout. Paths from `rust/`, as on `
   - `net/src/place.rs`: a place as it is told. The world's body; the way from its middle as a face of the planet's cube, a cell and millimetres within it (`base/src/place.rs` `Ground::of` and
     `face_of`, used in play for the first time); a height in millimetres. 12 bytes. And back.
   - `net/src/told.rs`: the messages, written and read by hand as `sim/src/beat.rs` `written` and `read` are. First `Walks`, some 30 bytes: the moment, his place, his speed, the way he faces, where
-    he looks, and one byte for on the ground, crouched, leaping, lamp lit.
+    he looks, one byte for the move he is in (on the ground, crouched, leaping, and those [the person's plan](../30-the-person.md) adds: climbing, swimming), one for what he carries that is on.
   - `net/src/shown.rs`: for each other, the last eight moments told, and where he is shown at a moment given: between two of them, by a curve that uses their speeds, 100 to 150 ms behind as his
     line asks; still after 1 s without news, as the 2D game has it; gone after 5.
   - `net/src/line.rs`: the trait `Line`, to send bytes and to take those come, and `Poor`: a line that gives back what it was sent, late, unevenly, some of it lost, by a seeded sum.
@@ -85,7 +86,7 @@ dependency and no sign-in: they hold for any layout. Paths from `rust/`, as on `
 - **Test**: two driven copies. Shots of the other from 2 m, 20 m, 200 m and 2 km (`go`), on a slope and by the DHD; he jumps off a stone; `line cut 3` while he runs, a shot each half second
   after it; behind a hill, `frames 5` shows he costs nothing.
 - **Budget**: TG1's and TG3's ceilings held with eight; no more bytes.
-- **Not in it**: his name over him (TG26); his lamp lighting the land (after the new light's many lamps: until then it is seen lit and lights nothing); his head turned to where he looks, which
+- **Not in it**: his name over him (TG26); his lamp lighting the land (the new light's many lamps would take it, L3c: a step's end if TG1's figures leave room; until then it is seen lit and lights nothing); his head turned to where he looks, which
   one's own body does not do today either; speech.
 
 ## What the next phase needs from these

@@ -60,7 +60,7 @@ impl Shooting {
         if let Some((to, alone)) = self.wanted.take() {
             let name = to.file_name().map_or(String::new(), |n| n.to_string_lossy().into_owned());
             self.done = Some(read(card, picture, view.filter(|_| alone)).and_then(|p| {
-                if name != super::WRONG {
+                if !super::answer::is_wrong(&name) {
                     self.kept.keep(&name, &p);
                 }
                 written(&p, &to)

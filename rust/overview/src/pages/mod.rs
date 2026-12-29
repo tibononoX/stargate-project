@@ -8,6 +8,7 @@ mod home;
 pub mod inside;
 pub mod issues;
 pub mod jobs;
+mod laptop;
 pub mod large;
 mod line;
 pub mod openers;
@@ -106,6 +107,8 @@ pub enum Asked {
     Seen(bool),
     /// The sessions' open copies heard while one's window has the focus, or not.
     Heard(bool),
+    /// The laptop given jobs, or not.
+    Laptop(bool),
     /// What came in with that commit is hidden from the friends' page, or shown there again.
     Hide(String, bool),
     /// How much of the computer they may take.
@@ -244,13 +247,14 @@ Today: over the line, the tokens it wrote each hour, the highest its busiest; un
 Its answer is its last one whole, under what you last told it. A line of its work or of what it did lately opens the page that has it."
         }
         Page::Turns => {
-            "Two jobs run at once, a third while there is room (its padlock tells), a timing alone. Two run the game at most. A weight marks the heavy ones, that build; an open copy holds its turn until closed.\n\n\
+            "Two jobs run at once, a third while there is room (its padlock tells), a timing alone. Two run the game at most. A weight marks those that build; an open copy holds its turn until closed.\n\n\
 Slower: 50 % of the processor, one game at a time, no timing. Slow: 75 %. Normal: all of it. It holds what runs already.\n\n\
 Pause: what runs ends, nothing new starts until Start. Your own game goes first, alone.\n\n\
+The laptop does a job of tests beside all that; its icon switches it off.\n\n\
 Next in line: before the line of now, how long each has waited; after it, when it should run, how long. Drag one to move it.\n\n\
-Jobs of a minute go first, until longer ones have waited 15. A timing runs alone: while it waits, only what should be over before it can start does.\n\n\
-Bars: by a job's steps and its time.\n\n\
-Looking back, below: usual waits and runs; a timing counts for two. This week: since your plan's reset.\n\n\
+Jobs of a minute go first, until longer ones have waited 15. While a timing waits, only what should be over before it can start does.\n\n\
+Bars: a job's steps and time.\n\n\
+Looking back, below: a timing counts for two. This week: since your plan's reset.\n\n\
 Task Manager counts raised speed: it tells more."
         }
         Page::Plans => {
@@ -297,6 +301,9 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
     let screen = ui.max_rect();
     parts::fades_anew(ui.ctx());
     edge(ui.painter(), screen);
+    if v.small {
+        return small(ui, screen, v, shown, full);
+    }
     keys(ui, shown);
     header(ui, Rect::from_min_max(screen.min + vec2(2.4, 0.9) * UNIT, pos2(screen.right() - 1.6 * UNIT, screen.top() + 3.3 * UNIT)), v, shown, full);
     let body = Rect::from_min_max(screen.min + vec2(2.8, 5.4) * UNIT, screen.max - vec2(2.8, 3.0) * UNIT);
@@ -355,6 +362,17 @@ pub fn draw(ui: &mut Ui, v: &View, shown: &mut Shown, full: bool) {
         look::hinted(ui.painter(), pos2(left - 1.2 * UNIT, foot.y), "Turn", "Wheel", "to look back", 0.85);
     }
     shown.typing = ui.ctx().text_edit_focused();
+}
+
+/// The laptop's own overview, all of it: its page, no other.
+fn small(ui: &mut Ui, screen: Rect, v: &View, shown: &mut Shown, full: bool) {
+    shown.page = Page::Turns;
+    if ui.input(|i| i.key_pressed(Key::Escape)) {
+        shown.asked.push(Asked::PutAway);
+    }
+    header(ui, Rect::from_min_max(screen.min + vec2(2.4, 0.9) * UNIT, pos2(screen.right() - 1.6 * UNIT, screen.top() + 3.3 * UNIT)), v, shown, full);
+    laptop::page(ui, Rect::from_min_max(screen.min + vec2(2.8, 5.4) * UNIT, screen.max - vec2(2.8, 3.0) * UNIT), v, shown);
+    look::hint(ui.painter(), pos2(screen.right() - 2.4 * UNIT, screen.bottom() - 1.3 * UNIT), "Esc", "put it away", 0.85);
 }
 
 fn edge(p: &Painter, r: Rect) {
@@ -416,9 +434,9 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
     } else if bar.drag_started() && !full {
         shown.asked.push(Asked::Drag);
     }
-    let title = ui.painter().text(pos2(r.left(), r.center().y), Align2::LEFT_CENTER, "STARGATE GALAXY // OVERVIEW", look::titled(1.25), look::CYAN);
+    let title = ui.painter().text(pos2(r.left(), r.center().y), Align2::LEFT_CENTER, if v.small { "STARGATE GALAXY // LAPTOP" } else { "STARGATE GALAXY // OVERVIEW" }, look::titled(1.25), look::CYAN);
     let mut x = title.right() + 3.0 * UNIT;
-    for (page, name, _) in PAGES {
+    for (page, name, _) in PAGES.into_iter().filter(|_| !v.small) {
         let words = parts::laid(ui.painter(), name, look::strong(1.15), look::SECOND, r.width(), 1);
         let place = Rect::from_min_size(pos2(x, r.top()), vec2(words.size().x + 1.6 * UNIT, r.height()));
         let seen = ui.interact(place, ui.scope_id().with(("tab", name)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -460,8 +478,11 @@ fn header(ui: &mut Ui, r: Rect, v: &View, shown: &mut Shown, full: bool) {
         }
     }
     let mark = Rect::from_center_size(pos2(right - 1.2 * UNIT, r.center().y), vec2(1.3, 1.3) * UNIT);
-    ui.scope_builder(egui::UiBuilder::new().max_rect(mark), |ui| look::help(ui, help(shown.page)));
+    ui.scope_builder(egui::UiBuilder::new().max_rect(mark), |ui| look::help(ui, if v.small { laptop::HELP } else { help(shown.page) }));
     let hour = ui.painter().text(pos2(mark.left() - 1.0 * UNIT, r.center().y), Align2::RIGHT_CENTER, format!("{}  {}", v.day, v.hour), look::strong(1.15), look::LIME);
+    if v.small {
+        return;
+    }
     if let Some(what) = openers::draw(ui, pos2(hour.left() - 1.6 * UNIT, r.center().y)) {
         shown.asked.push(Asked::Open(what));
     }

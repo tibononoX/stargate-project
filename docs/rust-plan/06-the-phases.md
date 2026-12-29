@@ -54,6 +54,8 @@ both at once: a wrong pixel would have two causes. The same for rules: ported to
 
 ## Left for later, by phase
 
+**Read again on 2026-12-29** (F1 of [Finishing the game](14-finishing-the-game.md#the-finishing-touches), on hold by the owner). Done since, by other plans: trees' shadows, a species' making and a world's autumn (phase 4); the shade in the air between peaks (9: L4a); clouds from orbit, with the weather; the sun reworked (19). Still left: the one budget shared by squares, pieces and trees; what the row of phase 5 says; the dial's old answers, let go with the old game (2026-12-26); the glyphs' labels, not looked for in the code.
+
 | Phase | What |
 |---|---|
 | 4 | The one budget shared by squares, pieces and trees; the woods' colour from afar, read off their trees' pictures (a first guess till then); trees' shadows; a species' making (boughs, leaves, its year, its ages); a world's autumn, its barks' tints, its flowers' colours (today's `forms.ts`); what the gate keeps off it |

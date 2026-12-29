@@ -32,6 +32,8 @@ speak of is the web's; the ideas are for the Rust game. **Nothing here is starte
 
 ## The maps and the menus
 
+In hand since 2026-12-29 in [the maps made anew](../rust-plan/31-the-maps.md): the one movement down to the ground (MP5), places marked on a planet (MPS, built), marks as icons (MP15). Kept here for how the web did it.
+
 - **One movement from the planet to the ground and back** (the owner, 2026-12-13: "the ground to planet transition needs to be worked on, current way you implemented it is perfectly fine but
   needs to be smoother"). Made on the web, not found in the Rust game. How: each frame the map tells where it drew the planet (its middle, its radius r in pixels, its axes); the
   3D camera is put at `R / sin(atan(r / f))` from its middle, turned by those axes, `f = min(h, 0.95 w) / 2 / tan(fov / 2)`, so both draw it the same; the map fades out in 0.3 s; down in

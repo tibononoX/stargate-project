@@ -95,7 +95,7 @@ pub fn usual(done: &[Done], t: &Ticket) -> Option<i64> {
     }
     // (One that opens a copy goes on until it is closed; a timing has the computer alone: each by its own.)
     let class = |t: &Ticket| (t.kept || t.kind == OPENS, t.timing);
-    let like = || done.iter().rev().filter(|d| d.good && !d.ticket.play && class(&d.ticket) == class(t));
+    let like = || done.iter().rev().filter(|d| d.good && !d.ticket.play && !d.ticket.away && class(&d.ticket) == class(t));
     let own = || like().filter(|d| d.ticket.who == t.who);
     let guess = if let Some(ms) = said(&t.purpose) {
         let off = |d: &Done| said(&d.ticket.purpose).map(|ms| took(d) - (ms as f64).ln());

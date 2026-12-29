@@ -15,6 +15,12 @@ use crate::ship::{FLIGHT, HANG, LONG, STANDS, WIDE};
 
 pub static SPEC: Spec = Spec {
     name: "the jumper",
+    known: &[
+        ("Sensors", "Life signs"),
+        ("Hides by", "Cloaking device"),
+        ("Weapons", "Six drones"),
+        ("Other", "Dials the gate from its seat"),
+    ],
     key: "jumper",
     hud: super::Hud::Rim,
     sign: "THE JUMPER",

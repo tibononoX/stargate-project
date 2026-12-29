@@ -11,8 +11,11 @@ only when handing off to make sure they didn't break anything before".
 
 - **While you work on a piece**: only the tests of the very thing you are changing, a few named programs or one test by its name. Not what it merely touches, not a whole crate, not the long ones. For a
   change of a look alone (a colour, a mark, how strong it is), the build and the pictures are enough: no tests.
-- **Once, as you hand the piece over**: `rust-conversion` merged in, then all that the piece may have broken, the long ones too, in a job of their own. If one fails: mend it, run that one again, and what
+- **Once, as you hand the piece over**: `rust-conversion` merged in, then all that the piece may have broken, the long ones too, in jobs of their own. If one fails: mend it, run that one again, and what
   the mend itself changes, not the whole list.
+- **A long run is cut in parts** (the owner, 2026-12-29, of Game - Person's hand-over in four: "splitting the tests is a very good idea! All sessions should do it when they can"): each part a job of its own,
+  some 5 to 10 minutes, by subject (the quick ones; ships and flights; the land; what is saved), "1 of 4" in its `--for`; the quick ones and the likeliest to fail first. They run side by side as places
+  free, others' jobs get in between, and a part that fails is run again alone. Change nothing in your folder until the last part has ended: all of them are of one version. Under some 8 minutes in all, one job.
 - **A look and the long tests are never one job.** The look first; the tests on the version that is kept. Nothing tested is then thrown away because the picture was wrong.
 - Say which in the turn's `--for`: "tests of the glass alone" or "all its tests, to hand it over". A rule the piece stands on (the land's sums, what is kept on disk) still has its own test run as soon as it is written.
 

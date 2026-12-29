@@ -12,7 +12,7 @@ pub struct ShipId {
 }
 impl ShipId {
     /// The one a gate has by it.
-    pub fn own(home: u32, craft: Craft) -> ShipId {
+    pub const fn own(home: u32, craft: Craft) -> ShipId {
         ShipId { home, craft, nth: 1 }
     }
     pub fn lent(home: u32, craft: Craft) -> ShipId {

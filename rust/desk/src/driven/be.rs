@@ -67,17 +67,23 @@ fn place(what: &str) -> Result<Option<(Craft, usize)>, String> {
         _ => None,
     })
 }
-/// Over the ground before the gate, looking at it: stood there once that ground is read.
-fn by_the_gate(f: &mut Flown) -> Result<(), String> {
-    if f.over.place().mapped.facts.which.body != world::other_world::Body::Gate {
-        return Err("no gate on this world: `world 3000` opens one that has".into());
-    }
-    if f.seated {
+/// Up from any seat, at once: whether one was sat.
+pub(super) fn up(f: &mut Flown) -> bool {
+    let sat = f.seated;
+    if sat {
         (f.seated, f.chased) = (false, None);
         if let Some(b) = &mut f.boarding {
             b.sitting = None;
         }
     }
+    sat
+}
+/// Over the ground before the gate, looking at it: stood there once that ground is read.
+fn by_the_gate(f: &mut Flown) -> Result<(), String> {
+    if f.over.place().mapped.facts.which.body != world::other_world::Body::Gate {
+        return Err("no gate on this world: `world 3000` opens one that has".into());
+    }
+    up(f);
     if f.walks {
         f.walk();
     }

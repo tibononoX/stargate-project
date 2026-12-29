@@ -115,7 +115,7 @@ Three ways were held against one another.
   and before them the map's own facts (the world's orbit, its seasons' moments, its climate at so many cells), summed the same way.
 - **Test**: two copies whose computers' clocks are set apart by the test's own offset (never the machine's clock itself): `here all` gives the same world's moment within 50 ms. **The land,
   tried for the first time across machines**: `land 100000` on world 3000 and on two more, one at least with an oval orbit, in a desktop copy and in a driven page: the same figures, for the
-  facts and for the heights. The leak known in the orbits' sums ([part 1](01-what-holds-today.md), promise 3) is mended by its ticket first. If they differ, the first place that does is found
+  facts and for the heights. The leak known in the orbits' sums ([part 1](01-what-holds-today.md), promise 3) is mended. If they differ, the first place that does is found
   and the fault is the land's rules', mended there before any later step.
 - **Budget**: five messages on joining, one every five minutes.
 - **Not in it**: the weather, which follows the moment by itself; a time sped up for several.

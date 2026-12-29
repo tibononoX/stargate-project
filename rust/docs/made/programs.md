@@ -149,9 +149,9 @@ Told in `draw/shaders/programs.txt`: a name, its world's kind, its tiles' kind. 
 | mean4 | 25 | means, pass/{mean4, window} |
 | mean2 | 25 | means, pass/{mean2, window} |
 | others | 773 | bound, fromHigh, made/{air, airFar, blocks, globe, pass_sky_corners, sky}, pass/{others, sky_corners}, world |
-| sky | 3078 | bent, bound, close, dead, fromHigh, gullies, hash, kinds, lattice, life, made/{air, airFar, blocks, cover, crowns, globe, ground, inputs, pass_sky, pass_sky_corners, sky, turf}, northern, pass/{sky, sky_corners}, relief, soils, stream, suns, suns_told, world |
+| sky | 3123 | bent, bound, close, dead, fromHigh, gullies, hash, kinds, lattice, life, made/{air, airFar, blocks, cover, crowns, globe, ground, inputs, pass_sky, pass_sky_corners, sky, turf}, northern, pass/{sky, sky_corners}, relief, soils, stream, suns, suns_told, swift, world |
 | clouds | 933 | bound, clouded, fromHigh, kit, lattice, made/{air, airFar, blocks, globe, ground, inputs, pass_sky_corners}, northernOn, pass/{clouds, sky_corners}, weather_seen, world |
-| smooth | 395 | bound, made/blocks, pass/{smooth, window}, piece, smoothing, swift, tables |
+| smooth | 398 | bound, made/blocks, pass/{smooth, window}, piece, smoothing, swift, tables |
 | tone | 534 | bound, falls, kinds, made/{blocks, globe}, pass/{tone, window}, piece, shafts, smoothing, suns, suns_told |
 | glowFrom | 414 | bound, falls, made/blocks, pass/{glowFrom, window}, piece, shafts, smoothing, suns_told |
 | glowDown | 18 | bound, glowing, pass/{glowDown, window} |

@@ -19,7 +19,7 @@ const LEFT: i64 = 7 * crate::clock::DAY;
 const COMMITS: &str = "-500";
 const OWN: &str = "-40";
 /// No window of the console's for each (CREATE_NO_WINDOW), and after everything else that runs (IDLE_PRIORITY_CLASS).
-const QUIETLY: u32 = 0x0800_0000 | 0x40;
+pub(super) const QUIETLY: u32 = 0x0800_0000 | 0x40;
 /// A commit's line: its own short name, its date, its parents, its first words, the features it names ("Feature: Clear ice", docs/workflow/3), its sentence for the owner's friends.
 const LINE: &str = "--format=%h%x1f%ct%x1f%p%x1f%s%x1f%(trailers:key=Feature,valueonly,unfold,separator=%x2C)%x1f%(trailers:key=Friends,valueonly,unfold,separator=%x20)";
 
