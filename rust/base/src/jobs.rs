@@ -101,13 +101,19 @@ struct Shared {
     closing: AtomicBool,
     /// How many of its other threads work too (`Pool::hands_but`).
     more: AtomicUsize,
+    /// How many shares of jobs' own loops (`Job::Beside`) nobody has come to yet.
+    late: AtomicUsize,
     /// How long its threads have worked in all, ns; and by where their jobs were asked.
     worked: AtomicU64,
     by: Mutex<Vec<Worked>>,
 }
 impl Shared {
     fn pop(&self, from: usize, to: usize) -> Option<(Job, Place)> {
-        self.queues[from..to].iter().find_map(ArrayQueue::pop)
+        let job = self.queues[from..to].iter().find_map(ArrayQueue::pop);
+        if let Some((Job::Beside(_), _)) = job {
+            self.late.fetch_sub(1, Relaxed);
+        }
+        job
     }
     /// A job done by one of its threads, its time told.
     fn timed(&self, (job, place): (Job, Place)) {
@@ -315,6 +321,7 @@ impl Pool {
             queues: core::array::from_fn(|_| ArrayQueue::new(ROOM)),
             closing: AtomicBool::new(false),
             more: AtomicUsize::new(0),
+            late: AtomicUsize::new(0),
             worked: AtomicU64::new(0),
             by: Mutex::new(Vec::with_capacity(PLACES)),
         });
@@ -463,15 +470,19 @@ impl Pool {
     #[track_caller]
     fn each_beside(&self, n: usize, f: &(dyn Fn(usize) + Sync)) -> bool {
         let hands = if self.shared.more.load(Relaxed) > 0 { self.at_work() } else { self.at_work().div_ceil(2) };
-        let shares = hands.min(n.saturating_sub(1));
+        // (No more than there are hands for: with every thread at work nobody comes to them, and a line full of them takes no job in any more.)
+        let shares = hands.min(n.saturating_sub(1)).min(hands.saturating_sub(self.shared.late.load(Relaxed)));
         let l = Loop { f, next: AtomicUsize::new(0), n, shares: AtomicUsize::new(0), broken: AtomicBool::new(false) };
         if shares > 0 {
             // SAFETY: only its time is changed: nobody is within it past `shut`, and none of what is between can fail (`run` catches what its closure does).
             let of = unsafe { core::mem::transmute::<*const Loop<'_>, *const Loop<'static>>(&raw const l) };
             let door = Arc::new(Door { of, within: AtomicUsize::new(0) });
             for _ in 0..shares {
-                // (No room for it: the others do its part.)
-                let _ = self.shared.queues[self.need as usize].push((Job::Beside(door.clone()), Location::caller()));
+                // (Told before it is there to be taken. No room for it: the others do its part.)
+                self.shared.late.fetch_add(1, Relaxed);
+                if self.shared.queues[self.need as usize].push((Job::Beside(door.clone()), Location::caller())).is_err() {
+                    self.shared.late.fetch_sub(1, Relaxed);
+                }
             }
             self.wake(shares.max(2));
             l.run();
@@ -716,6 +727,19 @@ mod tests {
             met.wait();
         }));
         assert!(!pool.asker_for(Need::Ahead).each(9, |k| assert!(k != 5, "on purpose")), "one that fails is told");
+    }
+
+    #[test]
+    fn a_job_s_loops_leave_room_for_other_jobs() {
+        // (Its one thread is at the job itself: nobody comes to any share of its loops.)
+        let pool = Pool::new(1);
+        let asks = pool.asker_for(Need::Ahead);
+        let mut after = pool.ask(Need::Ahead, move |_| {
+            assert!((0..2 * ROOM).all(|_| asks.each(9, |_| {})));
+            (0..100u64).map(|k| asks.ask(Need::Ahead, move |_| k)).collect::<Vec<_>>()
+        });
+        let mut all = wait(&mut after).expect("its loops done");
+        assert_eq!(all.iter_mut().map(wait).collect::<Option<Vec<_>>>().map(|v| v.iter().sum::<u64>()), Some(4950), "none was refused");
     }
 
     #[test]

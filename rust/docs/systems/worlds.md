@@ -24,6 +24,7 @@ In: which world (`Which`: [other worlds](other-worlds.md)), how soon, and where 
 ## How it is built
 
 1. `ask`: facts now, the map asked of the pool. `beat` takes each stage as it is done and asks for the next. Each is a type: what needs the map cannot be called before there is one.
+   Both stages share their loops out with whichever threads have nothing more needed to do (`Pool::asker_for`): by one alone until 2026-12-29.
 2. `Placed::new` draws the gate's place, makes the finest squares under it, and sets the sea as far below as the gate's ground stands over it: the gate is at height 0 and nothing is levelled for it.
 3. Each beat a world wants its gate's own squares always (one may come through), and round each eye every level that can be seen, as far as 34 of its own cells. A finer level's farthest comes after a coarser one's nearest, so that there is always land to stand in.
 4. `Makers`: a few hands for all the worlds, each in a room of its own; the best square wanted by any world goes first. A square let go gives its room to the next.

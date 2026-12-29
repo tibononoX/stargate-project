@@ -105,7 +105,7 @@ impl<'a> Underfoot<'a> {
     /// These tiles, those made that are not: once for all who read them (`near`), side by side.
     pub fn all(&mut self, keys: &[TileKey]) {
         let not: Vec<TileKey> = keys.iter().copied().filter(|k| self.kept(*k).is_none()).collect();
-        let made = self.crew.few(not.len(), |k| self.made(not[k]));
+        let made = self.crew.few(not.len(), |k| self.one(not[k]));
         self.kept.extend(not.iter().copied().zip(made));
     }
     /// The tiles these places are in made ready side by side, for whoever may ask for them next one after another; none of them is kept here for it: what is kept
@@ -120,9 +120,9 @@ impl<'a> Underfoot<'a> {
                 keys.push(key);
             }
         }
-        self.crew.few(keys.len(), |k| self.made(keys[k]));
+        self.crew.few(keys.len(), |k| self.one(keys[k]));
     }
-    fn made(&self, key: TileKey) -> Arc<TileNumbers> {
+    fn one(&self, key: TileKey) -> Arc<TileNumbers> {
         self.planes.near.square(key, |out| make(self.plan, self.map, self.planes, key, &mut Lists::default(), out, self.held))
     }
     /// A tile, made if it is not: where it is kept.
