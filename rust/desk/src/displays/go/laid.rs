@@ -273,7 +273,7 @@ pub(super) fn sight(h: &mut Hand<'_>, (small, heights): (&mut Small, &mut Height
     match r.of {
         Of::Gate => gate(h, small, s, ([x, y], form), t),
         // (Nowhere: `go` and `details` ask for none.)
-        Of::Option(_) => {}
+        Of::Option(_) | Of::Spot => {}
         Of::Body(id) => {
             let Some(q) = s.known.get(id as usize) else { return };
             let way = |at: V3| n.here.glass.lens.turned(n.here.from.way(at));

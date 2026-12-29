@@ -21,6 +21,7 @@ A build, a test run, a run of pictures, a full check:
   took and how much of that its shaders were waited for, ms, from the program's first line (the editor's: its world's) to all of it in round the eye; pictures with no window and tests that open a world too.
 - **A third job** (the owner, 2026-12-24: "make turns more dynamic to have computer loaded more often on average") starts beside two while the processor, by its last half
   minute and what such a job takes, stays under the mode's limit (in Normal there is none). Nothing to do for it. From the day's 880 turns: 88 h waited for 35 h of work, 42 % of it for the one copy then allowed.
+- **A fourth place, on the owner's laptop** (2026-12-29), for a job that is one plain call of `scripts/rustTests.mjs`: it goes there by itself where the laptop is free, beside all that runs here ([part 16](16-the-laptop.md)).
 - **Short jobs first** (the owner's yes, 2026-12-24): one told a minute or less goes before the longer ones, until one of those has waited 15 minutes. By what you tell in `--for`, put right by
   how your last ones turned out: told a minute and taking four, they are short no more. That morning 89 turns under a minute had run 51 minutes and waited 8 hours.
 - **Three modes** (the same day: "there'll be 3 modes "Slow, normal, full" to cap how much the sessions can use from the computer"), which the owner picks beside the pause, theirs alone
@@ -64,7 +65,7 @@ A build, a test run, a run of pictures, a full check:
 - **The owner may pause the turns** (2026-12-23: "it'd wait for turns to end but not fill newly emptied slots until Started again"), by a button of their overview: what runs ends, everything else waits in line, a merge and
   a timing too, until they press Start. Your waiting command says so and keeps its place: leave it there, write on meanwhile. The pause is theirs alone (`paused.json`, beside the turns): never write it nor take it away.
 - **What hangs is stopped** (2026-12-24: "Prevent sessions from having hanging stuff like this, make them check on their turn"; a timing had hung for thirteen minutes, seven jobs waiting): where nothing of a turn used
-  the processor for 3 minutes, or it goes on past four times what you told (15 minutes at least, 30 where nothing was told), all it runs is ended, and your command ends with 124 and the words "STOPPED". Find out why before
+  the processor for 3 minutes nor asked for it (what works on a full computer, and gets next to nothing of it, is left alone: 2026-12-29), or it goes on past four times what you told (15 minutes at least, 30 where nothing was told), all it runs is ended, and your command ends with 124 and the words "STOPPED". Find out why before
   you ask again; whatever may wait without end (a test on the card, a page to load, a loop until a file is there) gets a time limit of its own. Past the time you told, look at its log.
 - **The owner may put a job in line first** (2026-12-24: "a button for me to do that manually when needed"), by the arrow on its row, or lay the line in the order they want by dragging: before a merge of the overview and the timings too; a timing put first waits
   for no other to join it; what a job waits for of its own session goes with it, just before it. `first.json`, beside the turns, is theirs alone as well. By the buttons beside "Next in line" they favour kinds of

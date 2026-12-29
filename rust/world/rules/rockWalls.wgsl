@@ -250,7 +250,9 @@ fn rockWall_(p: vec2f, px: f32) -> f32 {
     return 0.0;
   }
   let ragged: f32 = 0.55 * (mix(same(p / 5.5, 7416), 0.5, lost(px, 5.5)) - 0.5) + 0.3 * (mix(same(p / 1.3, 7417), 0.5, lost(px, 1.3)) - 0.5);
-  return smoothstep(1.12, 1.34, iceFalls_ + ragged * (1.0 - smoothstep(1.4, 2.1, iceFalls_)));
+  // (From some 300 m on, where nothing tells it for a canyon's wall, it comes softly: a low bank's steepest triangles, one in and the next out, made a comb of dark teeth from the air.)
+  let soft: f32 = 0.3 * smoothstep(0.1, 0.4, px) * (1.0 - smoothstep(0.5, 1.0, pieceForm_.x + pieceForm_.y));
+  return smoothstep(1.12 - soft, 1.34 + soft, iceFalls_ + ragged * (1.0 - smoothstep(1.4, 2.1, iceFalls_)));
 }
 // Its stone's own colour, freshly broken (rules' `rock_colors`), and how much of it a wall shows: its land's, by which all other rock is told, is worn, and dusted by its ground, so
 // that a desert's basalt was as pale as granite. (Granite's is its land's.)

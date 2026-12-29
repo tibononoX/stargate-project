@@ -153,12 +153,15 @@ fn canyonWalls_(q: vec3f, d: vec3f, high: f32, climbs: f32, over: f32, px: f32) 
   // (And all of it wherever the wall stands steeper than some 40 degrees as the finest land has it, none under some 28: by how much of a canyon it is alone, a lower wall was told three
   // quarters of it all along, the very line it ends at, and each point fell on one side or the other by chance: teeth again, and lone dark scraps past its end.)
   let held: f32 = smoothstep(0.55, 1.1, much * tall * (lip - low_) * out_ / max(CANYON_FACE_, WALL_POINTS_ * apart_(0.0) * out_));
-  let stone: f32 = held * clamp(0.95 + min(on_, 1.0 - on_) / edge, 0.0, 1.0);
+  // (And over its top into the next pair of beds: on steep ground a wall fills the whole of its pair, with no room past its lip for its share to go out in, and the rock ended where the
+  // next begins, at whichever point came first: the last of the teeth on basalt from the air, 2026-12-29.)
+  let past: f32 = held * clamp(0.95 - 0.25 * (u + max(1.0 - foot - face, 0.0)) / (apart * out_), 0.0, 1.0);
+  let stone: f32 = max(held * clamp(0.95 + min(on_, 1.0 - on_) / edge, 0.0, 1.0), past);
   let heaped: f32 = held * smoothstep(0.8, 1.8, most) * clamp(0.7 + (most - 0.36 * max(run, 0.0)) / (1.44 * apart), 0.0, 1.0) * clamp(1.0 - on_, 0.0, 1.0);
   // (In fifteenths, as it is kept, made/pieces.wgsl `formKept_`: a heap never rounded down to a wall, nor the least of a wall up to a heap.)
   let some: f32 = floor(15.0 * max(stone, heaped) + 0.5);
   let over_: f32 = wall * tall - heap;
-  let less: f32 = max(15.0 * (FELL_TOLD_ - WALL_TOLD_) * clamp(over_ / 40.0, 0.0, 1.0), clamp(2.0 * over_, 0.0, 1.0));
+  let less: f32 = max(15.0 * (FELL_TOLD_ - WALL_TOLD_) * max(clamp(over_ / 40.0, 0.0, 1.0), step(heaped + 0.01, past)), clamp(2.0 * over_, 0.0, 1.0));
   canyonTold_ = vec2f(some, max(-floor(0.01 - FELL_TOLD_ * some) - less * some / 15.0, 0.0)) / 15.0;
   let to: f32 = low_ * below * mix(0.55, 1.0, below) + max(wall, heap / tall) + (1.0 - lip) * above;
   return max(much * tall * (to - u), -0.6 * over);

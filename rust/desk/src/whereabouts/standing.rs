@@ -78,7 +78,7 @@ impl Sights {
         self.list.clone()
     }
 }
-fn kind(k: Kind) -> ui::map::sights::Kind {
+pub(crate) fn kind(k: Kind) -> ui::map::sights::Kind {
     use ui::map::sights::Kind as To;
     match k {
         Kind::Burning => To::Burning,

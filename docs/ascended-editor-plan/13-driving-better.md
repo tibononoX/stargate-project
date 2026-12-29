@@ -1,7 +1,7 @@
 # The Ascended Editor, part 13: driving by orders, its shortcomings mended
 
 Part of [ASCENDED_EDITOR_PLAN](../ASCENDED_EDITOR_PLAN.md). What comes after [part 08](08-driving-by-goals.md), whose orders all stay. Written 2026-12-29 by Doc - Research and
-plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"); none begun yet.**
+plans, for Tool - Ascended Editor, which keeps the tool. **Agreed, all seven steps (the owner, 2026-12-29: "Build all seven"). DG5 is built; DG6 next.**
 Kept true from here on by Tool - Ascended Editor.
 
 ## What the owner asked (2026-12-29)
@@ -49,7 +49,11 @@ Hours are of a session's own work, not counting the wait for a turn. Each leaves
 16 to 28 hours. **DG5, DG6 and DG7 first** (6 to 11): they mend what costs the most, and need nothing of the others. DG8 to DG11 can come in any order.
 Each is handed over as it is finished, so that the sessions have it at once.
 
-### DG5. Nothing lost to one wrong order
+### DG5. Nothing lost to one wrong order (built, 2026-12-29)
+
+As written below, but for this: `hour` and `weather` hang on nothing, so they are done though they lie between; if the world itself was not reached (`world`, `spot`, `through`
+failed), only what names a world begins anew, or a picture would be of the wrong one; the editor's `wormhole`, `ground`, `sound` with their words begin anew too. The ship is turned by its stick in
+the air; standing, one's head is, by free view.
 
 - **After a wrong order, on to the next that begins anew**: `world`, `spot`, `go`, `be`, `respawn`, `look`. What lies between is left, as it hung on what failed; the rest is done.
   The list still ends as wrong, and says so first: "4 of 5 done; the third not: no way to the ramp". A list that is one long walk (`stop at the first`, its first line) stops as today.

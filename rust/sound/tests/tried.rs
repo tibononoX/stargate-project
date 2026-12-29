@@ -76,7 +76,7 @@ fn throbs(x: &[f32]) -> f32 {
 fn each_state_is_heard_then_what_ends_is_silent() {
     for ship in Ship::ALL {
         for state in State::ALL {
-            for aboard in [true, false].into_iter().filter(|a| !a || state.from_within()) {
+            for aboard in [true, false].into_iter().filter(|a| if *a { state.from_within() } else { state.from_outside(ship) }) {
                 let (mut t, mut goes) = (Tried::new(ship, state, aboard), Vec::new());
                 let x = heard(16.0, &Own::game(), |h, _| goes.push(t.beat(h, 7)));
                 let (loudest, last) = (x.chunks(RATE as usize / 2).map(level).fold(-240.0, f32::max), level(part(&x, 15.0, 16.0)));
@@ -84,7 +84,7 @@ fn each_state_is_heard_then_what_ends_is_silent() {
                 assert!(loudest > -45.0 && click(&x) < 40.0, "{ship:?} {state:?} {aboard}");
                 // (Once it is over it says so, and stays so.)
                 let ends = goes.iter().position(|g| !g);
-                let once = matches!(state, State::PowersUp | State::PowersDown | State::FliesBy | State::FasterThanSound);
+                let once = matches!(state, State::PowersUp | State::PowersDown | State::FliesBy | State::FasterThanSound | State::Pods | State::Doors | State::Panel);
                 assert_eq!(ends.is_some(), once, "{state:?}");
                 assert!(ends.is_none_or(|k| goes[k..].iter().all(|g| !g)) && (!once || last < -90.0), "{state:?}: {last:.1}");
             }
@@ -144,15 +144,16 @@ fn each_figure_does_what_it_says() {
                 "cabin" => (State::FullSpeed, true),
                 "passing" => (State::FliesBy, false),
                 "faster" => (State::FasterThanSound, false),
-                // (The game's own doors, pods and lamps move by themselves: none of the states has them.)
-                "pods" | "doors" | "panel" => continue,
+                "pods" => (State::Pods, false),
+                "doors" => (State::Doors, false),
+                "panel" => (State::Panel, true),
                 _ => (State::FullSpeed, false),
             };
             let [low, high] = c.ends.map(|e| alone(ship, state, aboard, 13.0, &[(c.key, e as f32)]));
             let lands = |x: &[f32]| [60.0, 250.0, 1000.0, 4000.0].map(|lo| band(x, lo, 4.0 * lo, RATE));
             let (a, b) = (lands(&low), lands(&high));
             let most = a.iter().zip(b).map(|(a, b)| (b - a).abs()).fold(0.0, f32::max);
-            println!("{ship:?}, {} from {} to {}: {a:.1?}, {b:.1?}", c.name, c.ends[0], c.ends[1]);
+            println!("{ship:?}, {} from {} to {}: {a:.1?}, {b:.1?}", ship.called(k), c.ends[0], c.ends[1]);
             assert!(low.iter().chain(&high).all(|v| v.is_finite()) && click(&low).max(click(&high)) < 40.0, "{ship:?} {}", c.key);
             // (A throb makes it no louder in the mean.)
             let throb = (throbs(part(&high, 3.5, 7.0)) - throbs(part(&low, 3.5, 7.0))).abs();

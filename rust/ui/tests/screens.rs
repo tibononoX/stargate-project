@@ -490,20 +490,19 @@ fn the_pointer_is_a_hand_over_a_system_of_the_star_map() {
     assert_eq!(looks(&mut s, [960.0, 540.0]), ui::CursorIcon::Default, "the map shut");
 }
 
-/// On foot, an address set puts the gate on the compass by itself, how far it is under it, and takes it off once let go; picked on the map, it is there without one.
+/// On foot, where one goes is on the compass, how far it is under it, and off it once let go.
 #[test]
-fn an_address_set_puts_the_gate_on_the_compass() {
+fn where_one_goes_is_on_the_compass() {
     let mut s = Screens::new(Settings::default(), false);
     s.tells();
     let mut t = 0.0;
     let mut far = |s: &mut Screens, set: bool| {
         t += 0.05;
-        let compass = Some(ui::ground::Compass { heading: 30.0, gate: Some((60.0, 4240.0)), set });
+        let compass = Some(ui::ground::Compass { heading: 30.0, to: set.then_some(ui::ground::Pointed { bearing: 60.0, far: 4240.0, rise: 300.0, sign: ui::going::Sign::Gate }) });
         s.frame(&mut Input { size: [1920, 1080], time: t, ..Input::default() }, &Here { compass, ..Here::default() });
         s.told.as_ref().is_some_and(|told| told.told(true).contains("4.2 km"))
     };
-    assert_eq!([false, true, true, false].map(|set| far(&mut s, set)), [false, true, true, false], "there while the address is");
-    assert_eq!([(false, false), (true, false), (false, true), (true, true)].map(|(picked, set)| ui::ground::on_compass(picked, set)), [false, true, true, true]);
+    assert_eq!([false, true, true, false].map(|set| far(&mut s, set)), [false, true, true, false], "there while one goes there");
 }
 
 /// One's own marks are on the planet's ball and its card at the star map, and each is told where it is there; P marks the place under the pointer, which is asked of the game as the
@@ -515,7 +514,7 @@ fn a_mark_is_made_and_seen_on_the_planet_s_ball() {
     let world = Place::world("3000").expect("a world");
     let mut here = Here {
         map: Some(ui::Map { world: "World 3000".into(), seed: 3000, now: 1.765e12, chart: Some(ui::Chart { radius: 6100.0, gate: Some([31.0, 12.0]), here: Some([31.2, 12.4]), ..Default::default() }), ..Default::default() }),
-        places: ui::Places { marks: Some(Default::default()), land: 1, made: None },
+        places: ui::Places { marks: Some(Default::default()), land: 1, made: None, going: None },
         ..Here::default()
     };
     let env = rules::environment::seeded_planet(3000);

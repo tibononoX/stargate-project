@@ -4,6 +4,7 @@ pub mod flora;
 pub mod gate;
 pub mod grass;
 pub mod builds;
+pub mod caves;
 pub mod climbers;
 pub mod dhd;
 pub mod grow;

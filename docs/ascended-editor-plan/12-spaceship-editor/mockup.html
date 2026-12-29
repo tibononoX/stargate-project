@@ -43,6 +43,9 @@ select{background:#031a29;color:var(--text);border:1px solid var(--line);font:60
 .saved{margin-top:14px;color:var(--green);border-color:var(--green)}.saved:before{content:'';display:inline-block;width:9px;height:9px;background:currentColor;margin-right:9px}
 .saved.diff{color:var(--amber);border-color:var(--amber)}
 .fact{display:grid;grid-template-columns:172px 1fr;gap:8px;border-bottom:1px solid #2aa9cf22;padding:4px 0}.fact span{color:var(--second)}
+.spec{display:grid;grid-template-columns:172px 1fr 1fr 20px;gap:8px;align-items:start;border-bottom:1px solid #2aa9cf22;padding:4px 0}
+.spec>span{color:var(--second)}.spec.one>div:nth-child(2){grid-column:2/4}.spec.heads{color:var(--second);font-size:14px;padding:0}
+.spec .show{color:var(--second)}.spec .show:after{content:'the show\2019 s';margin-left:9px;padding:0 6px;border:1px solid var(--second);font-size:11px;line-height:15px;display:inline-block;vertical-align:1px}
 #set{color:var(--second);font-size:14px;margin:8px 0 0}#set b{color:var(--amber);font-weight:600}
 footer{grid-column:1/3;display:flex;gap:26px;align-items:center;padding:0 16px;font-weight:600;font-size:15px}footer small{font-family:Michroma;font-size:9px;color:var(--second);margin-right:7px;font-weight:400}
 #mock{margin-left:auto;color:var(--amber);font-size:14px}
@@ -90,7 +93,33 @@ const OUTSIDE=[['The camera',[
  ['How far',50,400,5,pc,100,230,'How far behind it the camera stands, the jumper\u2019s way being 100 %.',1],
  ['How high it looks',-50,50,1,pc,0,-15,'Where the ship is in the window: under 0, over its middle.',1],
  ['Looks down',-30,30,1,v=>v+'\u00b0',0,-7,'How much the camera looks down at it: under 0, up.',1]]]]
-const SHIPS=['The puddle jumper','The Tel\u2019tak'],PAGES=['Sound','Flight','Shape','Seats and eye','From outside']
+const ACCEL=[
+ ['From rest',null,'4.7 m/s\u00b2'],['At the most','100 m/s\u00b2','21 m/s\u00b2'],['0 to 100 m/s','1.3 s','10.9 s'],['0 to full speed','6.7 s','25.7 s','To 95 % of its most, near the ground.'],['Slows by','100 m/s\u00b2 at the most','16 m/s\u00b2 at the most'],['Full speed to a stop','12.6 s, over 1.4 km','35.7 s, over 5.1 km','Its throttle let go. The jumper in flight mode keeps 30 m/s: this is as if it had no least speed.'],['Hover, 0 to full speed','1.7 s','3.9 s']]
+// A ship's sheet, by groups: a row is its name, the jumper's and the Tel'tak's (null: that ship has none), its help. A pair: hovering, flying. '*' before: the show's, not in the game.
+const SHEET=[['Its size',0,[
+ ['Length','9.1 m','23.1 m','Sheets of the show say 15 m for the Tel\u2019tak: you settled ours at 23 m, so that one can walk in it.'],
+ ['Width','3.6 m, its pods in','15.2 m'],['Height','2.9 m','9.6 m landed, 11.2 m flying'],['Mass','10 t','120 t']]],
+['How fast',1,[
+ ['Ahead',['12 m/s','500 m/s'],['10 m/s','400 m/s'],'Near the ground.'],
+ ['Higher up',['up to 6 times, from 107 m','541 m/s at 1 km, 1,541 at 10 km'],['up to 6 times, from 112 m','433 m/s at 1 km, 1,232 at 10 km'],'What the height over the ground adds.'],
+ ['Back',['4 m/s','none'],['3.2 m/s','none']],['Up',['3 m/s','15 m/s'],['2.5 m/s','10 m/s']],['Down',['2 m/s','15 m/s'],['1.8 m/s','10 m/s']],['Aside',['3 m/s','15 m/s'],['2.5 m/s','10 m/s']],
+ ['Least speed',['none','30 m/s'],['none','none']]]],
+['In space',0,[['At the most','2,000 times light','1,600 times light','Far from every star and world; less near one.']]],
+['How it speeds up',0,ACCEL],
+['How fast it turns',1,[['To a side',['30 \u00b0/s','60 \u00b0/s'],['17 \u00b0/s','30 \u00b0/s'],'The faster it flies, the less, down to half.'],['Nose up, down',['20 \u00b0/s','45 \u00b0/s'],['11 \u00b0/s','24 \u00b0/s']],['Rolls',['40 \u00b0/s','90 \u00b0/s'],['18 \u00b0/s','42 \u00b0/s']]]],
+['What it has',0,[
+ ['Engines','Two drive pods','Sublight engines'],['Hyperdrive',null,'*Goa\u2019uld, between the stars'],['Power',null,'*Naquadah generator'],['Shields',null,'*Goa\u2019uld shields'],['Sensors','*Life signs','*Goa\u2019uld sensors'],
+ ['Hides by','*Cloaking device','*Cloaking device'],['Weapons','*Six drones','*None; staff cannons once added'],['Other','*Dials the gate from its seat','*Transport rings, escape pods, self-destruct','The Tel\u2019tak\u2019s pods and the rings\u2019 plate are in its rooms, to look at only.']]],
+['Aboard',0,[
+ ['Crew','Pilot, co-pilot','Pilot, co-pilot'],['Seats','10','2'],['Passengers',null,'*25 at the most'],['Cargo',null,'*35 t'],
+ ['Rooms','Cockpit 10.9 m\u00b3, aft cabin 9.9 m\u00b3','Cockpit and pod room 100 m\u00b3, hold 66 m\u00b3','The air each holds.']]],
+['How long it takes',0,[['Pods out','2.4 s',null],['Wings out',null,'4.7 s'],['Landing gear',null,'2.6 s'],['Hatch',null,'3.6 s'],['Power up','1.5 s','2.6 s']]]]
+function specs(p){for(const [head,two,list] of SHEET){p.append(el('h2','',head))
+ if(two){const h=el('div','spec heads');h.append(el('div'),el('div','','hovering'),el('div','','flying'));p.append(h)}
+ for(const r of list){const v=r[1+ship];if(v===null)continue;const d=el('div','spec'+(two?'':' one'));d.append(el('span','',r[0]))
+  for(const x of two?v:[v])d.append(el('div',x[0]==='*'?'show':'',x.replace(/^\*/,'')))
+  if(r[3]){const q=el('div','q','?');q.dataset.t=r[3];d.append(q)}p.append(d)}}}
+const SHIPS=['The puddle jumper','The Tel\u2019tak'],PAGES=['Specs','Sound','Flight','Seats and eye','From outside']
 const HEAR={inside:['At rest','Hovering','Full speed','Pushed','Eased','Powers up','Powers down'],outside:['At rest','Hovering','Full speed','Pushed','Eased','Powers up','Powers down','Flies by','Faster than sound']}
 let ship=1,page=0,where='inside',heard=null;const hand={}
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
@@ -111,22 +140,22 @@ const facts=(p,list)=>list.forEach(([a,b])=>{const d=el('div','fact');d.append(e
 function draw(){const p=document.getElementById('panel');p.textContent=''
  p.append(el('h2','','The ship'),pick('Ship',SHIPS,ship,i=>{ship=i;heard=null;draw()}),pick('Page',PAGES,page,i=>{page=i;draw()}))
  const whose=ship?'the Tel\u2019tak\u2019s ':'the jumper\u2019s '
- if(page===0){p.append(el('h2','','Hear it'),pick('From',['Inside','Outside'],where==='inside'?0:1,i=>{where=i?'outside':'inside';heard=null;draw()}))
+ if(page===1){p.append(el('h2','','Hear it'),pick('From',['Inside','Outside'],where==='inside'?0:1,i=>{where=i?'outside':'inside';heard=null;draw()}))
   const k=el('div','keys');HEAR[where].forEach(h=>{const b=el('button',h===heard?'on':'',h);b.onclick=()=>{heard=heard===h?null:h;draw()};k.append(b)});p.append(k)
   rows(p,SOUND.filter(g=>g[0]!==(where==='inside'?'From outside':'From inside')),whose+'sound')}
- if(page===1){const k=el('div','keys'),b=el('button','','Try it in the World\u2019s view');k.append(b);rows(p,FLIGHT,whose+'flight');p.insertBefore(k,p.children[3])}
- if(page===2){p.append(el('h2','','Its shape'));facts(p,ship?[['Across, up, along','8.8 m, 5.7 m, 23.1 m'],['Mass','120 t'],['Stands on','six feet, 5.7 m aside at most'],['Weight','4.8 m aft of its middle, between its feet'],['Meets things by','eight balls, 2.7 m round each'],['Wings','out and in as its model has them']]:[['Mass','10 t']])}
+ if(page===2){const k=el('div','keys'),b=el('button','','Try it in the World\u2019s view');k.append(b);rows(p,FLIGHT,whose+'flight');p.insertBefore(k,p.children[3])}
+ if(page===0)specs(p)
  if(page===3){p.append(el('h2','','Its seats'));facts(p,ship?[['Pilot','to starboard'],['Co-pilot','to port'],['The pilot\u2019s eye','as you settled it']]:[['Pilot','to port'],['Co-pilot','to starboard']]);const k=el('div','keys');k.append(el('button','','See from the pilot\u2019s eye'));p.append(k)}
  if(page===4)rows(p,OUTSIDE,whose+'outside view')
- const pic=document.getElementById('pic');pic.src='pictures/'+(ship?['teltak-aslant','teltak-aslant','teltak-side','teltak-side','teltak-aslant'][page]:'jumper-aslant')+'.jpg'
+ const pic=document.getElementById('pic');pic.src='pictures/'+(ship?['teltak-side','teltak-aslant','teltak-aslant','teltak-side','teltak-aslant'][page]:page===0?'jumper-side':'jumper-aslant')+'.jpg'
  over();fship.textContent=SHIPS[ship];fpage.textContent=PAGES[page];fheard.textContent=heard?heard+', from '+where:'nothing'}
 // What a page is about, drawn over the Tel'tak's side as its file has it: m along its nose and over its model's foot, laid on the picture (20.4 px a metre).
 const at=(z,y)=>[268.5-20.4*z,295.5-20.4*(y-5.104)]
-function over(){const o=document.getElementById('over');let h='';if(ship){
+// Its length under it and its height behind it, between the picture's own ends of it, px.
+const sized=([l,r],[t,b],long,tall)=>`<path d="M${l} ${b+26}H${r}M${l} ${b+20}v12M${r} ${b+20}v12M${r+14} ${t}V${b}M${r+8} ${t}h12M${r+8} ${b}h12" stroke="#7fe9ff" fill="none"/><text x="${(l+r)/2}" y="${b+44}" text-anchor="middle">${long}</text><text x="${r+20}" y="${t-8}" text-anchor="end">${tall}</text>`
+function over(){const o=document.getElementById('over');let h=ship||page?'':sized([30,506],[218,376],'9.1 m','2.9 m');if(ship){
  const mark=(z,y,c,name,dx=8,dy=-7)=>{const [a,b]=at(z,y);h+=`<circle cx="${a}" cy="${b}" r="4" fill="${c}"/><text x="${a+dx}" y="${b+dy}">${name}</text>`}
- if(page===2){for(const [z,d] of [[-7.7,0],[-2.75,0],[2.15,0],[7.3,-.3]]){const [a,b]=at(z,3.83+d);h+=`<circle cx="${a}" cy="${b}" r="${2.7*20.4}" fill="none" stroke="#7fe9ff" stroke-width="1.3" stroke-dasharray="5 4"/>`}
-  const [a0,g]=at(1.2,1.85),[a1]=at(-9.6,1.85);h+=`<path d="M${a0} ${g}H${a1}" stroke="#cbe83a" stroke-width="1.5"/>`
-  mark(-1.36,1.85,'#cbe83a','');mark(-4.8,1.85,'#cbe83a','its feet, on the ground',-30,20);mark(-8.2,1.85,'#cbe83a','');mark(-4.8,3.83,'#ffb02e','its weight');h+=`<text x="${at(7.3,0)[0]-30}" y="${at(0,7)[1]}">what it meets things by</text>`}
+ if(page===0)h+=sized([30,503],[175,428],'23.1 m','11.2 m, flying')
  if(page===3){mark(8.98,3.59,'#ffb02e','the pilot\u2019s eye',-20,-44);const [a,b]=at(8.98,3.59);h+=`<path d="M${a} ${b-6}V${b-40}" stroke="#ffb02e"/><path d="M${a} ${b}L${a-75} ${b-16}M${a} ${b}L${a-75} ${b+14}" stroke="#ffb02e" stroke-dasharray="4 3"/>`;mark(9.06,2.75,'#7fe9ff','the two seats',-10,40);const [c,d]=at(9.06,2.75);h+=`<path d="M${c} ${d+6}V${d+30}" stroke="#7fe9ff"/>`}}
  o.innerHTML=h}
 draw()
