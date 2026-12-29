@@ -30,13 +30,13 @@ impl Act {
     fn load(self) -> Load {
         let l = |span, weight, blow, edge, drag, long| Load { span, weight, blow, edge, drag, long };
         match self {
-            Act::Heel => l(0.1, 1.0, 1.0, 1.0, false, 0.26),
-            Act::Ball => l(0.15, 0.9, 0.4, 0.45, false, 0.3),
-            Act::Run => l(0.13, 1.5, 1.5, 1.0, false, 0.38),
+            Act::Heel => l(0.1, 1.0, 1.0, 1.0, false, 0.42),
+            Act::Ball => l(0.15, 0.9, 0.4, 0.45, false, 0.44),
+            Act::Run => l(0.13, 1.5, 1.5, 1.0, false, 0.52),
             Act::Push => l(0.1, 0.5, 0.0, 0.2, true, 0.22),
             Act::Scuff => l(0.34, 0.9, 0.0, 0.2, true, 0.5),
             Act::Skid => l(0.95, 2.2, 0.5, 0.5, true, 1.15),
-            Act::Land => l(0.17, 2.3, 2.2, 1.0, false, 0.7),
+            Act::Land => l(0.17, 2.3, 2.2, 1.0, false, 0.85),
         }
     }
     /// How loud it is at the same force as a heel coming down, dB.
@@ -65,29 +65,29 @@ pub fn loud(on: Ground) -> f32 {
 }
 /// What brings each to one level (its loudest twentieth of a second, as the ear weighs it), dB, by `ACTS`: measured (`each_ground_and_act_is_as_loud`).
 const EVEN: [[f32; ACTS.len()]; crate::foley::GROUNDS.len()] = [
-    [1.6, 1.6, -0.8, -1.3, -3.4, -5.4, -2.0],
-    [3.8, 4.4, 1.0, 3.1, 0.1, -3.8, -1.3],
-    [1.4, 1.0, -1.1, 0.7, -2.3, -4.6, -2.1],
-    [0.6, 9.8, -3.0, -3.0, -6.7, -10.0, -6.2],
-    [-7.1, -7.7, -9.7, -7.5, -10.5, -14.1, -10.5],
-    [-3.3, -4.5, -6.7, -4.4, -7.2, -11.5, -7.0],
-    [-0.3, 11.4, -3.9, 1.6, -1.5, -5.1, -7.5],
-    [-4.3, -5.2, -7.5, -5.1, -9.4, -12.3, -7.8],
-    [-8.0, -7.3, -10.9, -3.4, -5.9, -10.3, -10.6],
-    [-5.6, 6.2, -9.2, 3.6, 0.2, -2.9, -12.7],
-    [0.4, 11.7, -3.2, 3.8, -0.2, -3.0, -6.7],
-    [2.2, 1.5, -0.1, 0.5, 1.4, 1.9, -0.7],
-    [7.1, 7.1, 4.8, 6.5, 3.3, -0.1, 2.1],
-    [-0.4, -0.5, -2.4, 0.1, -3.3, -7.1, -3.8],
-    [-0.1, 1.5, -1.4, 5.5, -0.3, -1.5, -3.3],
-    [0.0, 8.0, -3.0, 2.7, -0.2, -3.5, -6.2],
-    [1.6, 1.4, -0.9, 0.3, -3.8, -7.0, -2.8],
-    [0.9, -0.4, -1.7, 1.2, -4.1, -7.9, -3.5],
-    [-3.0, -3.2, -5.5, -1.8, -5.4, -8.8, -5.9],
-    [-3.5, -4.5, -5.9, -4.5, -8.4, -12.4, -7.5],
-    [1.2, 11.8, -2.2, 1.9, -2.1, -5.3, -5.5],
-    [4.0, 2.9, 2.6, 2.9, 2.3, 1.4, 2.1],
-    [9.0, 9.7, 7.0, 9.8, 6.5, 3.2, 2.5],
+    [-3.3, 0.1, -6.0, -1.3, -3.4, -5.6, -9.4],
+    [-2.2, 2.7, -5.7, 3.7, 0.6, -2.9, -9.0],
+    [-1.5, 1.3, -4.0, 1.4, -1.6, -3.8, -7.6],
+    [-2.1, 6.7, -5.2, 0.5, -3.3, -6.7, -9.2],
+    [-7.5, -7.6, -9.6, -7.5, -10.5, -14.0, -11.1],
+    [-3.6, -3.2, -5.4, -3.8, -6.6, -10.6, -8.4],
+    [-2.4, 7.2, -6.0, 3.8, 0.7, -2.4, -9.8],
+    [-5.5, -3.9, -8.2, -4.3, -8.6, -11.6, -10.8],
+    [-8.0, -7.5, -10.7, -3.4, -5.9, -10.4, -12.2],
+    [-7.0, 3.3, -10.5, 5.3, 2.0, -1.0, -13.6],
+    [-2.9, 6.2, -6.4, 5.7, 1.6, -0.5, -10.0],
+    [-0.7, 1.6, -3.6, 0.5, 1.4, 0.9, -7.7],
+    [1.8, 6.8, -1.3, 7.3, 4.1, 0.5, -6.0],
+    [-0.4, -0.4, -2.5, 0.4, -3.0, -6.8, -6.3],
+    [-1.7, 1.4, -4.2, 5.5, -0.3, -3.1, -8.8],
+    [-2.5, 4.6, -6.0, 2.7, -0.2, -3.3, -9.9],
+    [-2.5, 1.1, -5.9, 1.1, -3.1, -6.4, -9.3],
+    [-2.7, -0.1, -5.7, 1.9, -3.5, -6.9, -8.9],
+    [-2.8, -3.3, -5.0, -1.2, -4.9, -8.2, -7.5],
+    [-4.4, -3.9, -6.4, -3.6, -7.7, -11.9, -8.7],
+    [-2.6, 6.1, -6.0, 5.1, 1.0, -1.9, -9.7],
+    [-0.4, 2.8, -3.4, 3.4, 2.7, 2.6, -7.4],
+    [1.8, 8.4, -1.5, 9.3, 6.0, 2.5, -6.2],
 ];
 
 /// Notes, how many cycles each lasts, its share.
@@ -118,10 +118,42 @@ impl Foot<'_> {
             return;
         }
         let struck = hz * self.t.between(0.88, 1.13) * if self.l.blow > 2.0 { 0.8 } else { 1.0 };
-        let (level, twice) = (0.65 * level * self.l.blow * self.t.between(0.85, 1.1), self.t.between(1.8, 2.2));
+        let (level, twice) = (0.5 * level * self.l.blow * self.t.between(0.85, 1.1), self.t.between(1.8, 2.2));
         self.t.knock(self.at, level, &[(struck, cycles, 1.0), (struck * twice, 0.8 * cycles, 0.4)]);
         // (Flesh, sock and rubber: no edge to it, a short soft breath of noise.)
         self.t.burst(self.at, 0.9 * level, 0.009, [40.0, 4.5 * hz], 0.003);
+        // (The sole giving, and the ground under it: from some 200 to 700 Hz, where real boots were measured the loudest and this one had a hole.)
+        let gives = 0.017 * self.t.between(0.8, 1.25);
+        self.t.burst(self.at + 0.001, 5.5 * level, gives, [1.8 * hz, 7.0 * hz], 0.004);
+    }
+    /// What was moved comes to rest: a real step is a tenth of a second and more in dying, never cut off with its blow.
+    fn settles(&mut self, g: Ground) {
+        use Ground::*;
+        let (level, edges, rough) = match g {
+            Sand | Ash => (0.34, [900.0, 4800.0], 0.35),
+            DampSand | Dirt => (0.3, [320.0, 2200.0], 0.7),
+            Snow | HardSnow => (0.42, [260.0, 1900.0], 0.8),
+            Mud | Slush => (0.32, [350.0, 3200.0], 1.0),
+            Moss => (0.2, [180.0, 1100.0], 0.4),
+            Grass | Litter | WetLitter => (0.28, [500.0, 6000.0], 0.8),
+            Gravel | Salt | Crystal => (0.26, [900.0, 4500.0], 1.0),
+            Rock | Stone | Ice | Metal | Wood => (0.16, [300.0, 2000.0], 0.8),
+            // (What is under the water, and behind a gate's, has its own; a splash its spray.)
+            Water | Seabed | Pale => return,
+        };
+        let (from, long) = (self.at + 0.35 * self.l.span, self.t.between(0.24, 0.34));
+        let level = level * self.l.weight.sqrt() * self.t.between(0.6, 1.3);
+        let grain = self.t.between(35.0, 90.0);
+        self.t.rub((from, long), 1.41 * level, edges, Shape::Falls(1.9), (rough, grain));
+        // (And a few last grains, stones or stems of it, late and faint.)
+        let each = match g {
+            Gravel | Salt => Each::Stone([1100.0, 4200.0]),
+            Crystal => Each::Chip([2600.0, 7000.0]),
+            Grass | Litter | WetLitter | Rock | Stone | Sand | Dirt | Ash => Each::Burst([0.0005, 0.002], 700.0, [2600.0, 6500.0], 0.0003),
+            _ => return,
+        };
+        let n = self.t.between(2.0, 7.0);
+        self.t.shower(Shower { each, n, level: 0.45, from: self.at + self.l.span, over: 0.2, early: 1.3, shape: Shape::Falls(1.2), steady: false });
     }
     /// What breaks or turns over as the load comes on: `n` at full weight.
     fn grains(&mut self, n: f32, level: f32, each: Each) {
@@ -177,6 +209,9 @@ impl Foot<'_> {
             Sand | DampSand | Dirt | Ash | Mud | Snow | HardSnow | Slush | Moss | Seabed | Pale => self.on_soft(g),
             Grass | Litter | WetLitter | Gravel | Salt | Crystal | Water => self.on_loose(g),
             Rock | Stone | Ice | Metal | Wood => self.on_hard(g),
+        }
+        if !self.l.drag {
+            self.settles(g);
         }
     }
     fn on_soft(&mut self, g: Ground) {
@@ -404,6 +439,17 @@ impl Foot<'_> {
         self.t.shower(Shower { each: Each::Spray, n, level: 3.0 * level, from: self.at + 0.03, over, early: 1.4, shape: Shape::Falls(0.7), steady: false });
     }
 }
+/// The highs a rubber sole leaves of its blow on each, Hz: on rock a real one has next to nothing over some 3 kHz.
+fn keeps(on: Ground) -> f32 {
+    use Ground::*;
+    match on {
+        Rock | Stone | Wood | Moss | Pale | Seabed => 3200.0,
+        Dirt | DampSand | WetLitter | Mud => 4500.0,
+        Metal | Snow | HardSnow | Slush => 6500.0,
+        Ice | Gravel | Ash => 8000.0,
+        _ => 20_000.0,
+    }
+}
 /// What rings, or falls back, goes on longer.
 fn lasts(on: Ground) -> f32 {
     match on {
@@ -427,5 +473,5 @@ pub fn tread(on: Ground, act: Act, seed: u32, rate: f32) -> Take {
     } else {
         Foot { t: &mut t, act, at, l }.on(on);
     }
-    t.heard(level, 20_000.0, 0.0)
+    t.heard(level, keeps(on), 0.0)
 }
