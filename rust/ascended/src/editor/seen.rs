@@ -167,6 +167,8 @@ impl Tab for Seen {
             let _ = self.seed.ui(ui, (host.views, host.pool), crate::editor::seed::corner(r, None));
             return;
         }
+        // (What the Spaceship editor tells of its ship.)
+        let over = (host.views.shown == crate::views::Shown::Ship).then(|| std::mem::take(&mut host.views.over_ship));
         let view = host.views.shown();
         view.rect = (!making).then_some([px(r.left()), px(r.top()), px(r.width()), px(r.height())]);
         let p = ui.painter_at(r);
@@ -181,6 +183,9 @@ impl Tab for Seen {
             None => {
                 p.text(r.center(), Align2::CENTER_CENTER, "MAKING THE WORLD…", look::titled(0.9), look::SECOND);
             }
+        }
+        if let Some(o) = over.filter(|_| loading.is_none()) {
+            o.ui(&p, r, view);
         }
         if let Some(l) = loading {
             ui::loading::drawn(ui.painter(), &desk::loading::shown(l), r, (ui.input(|i| i.time), false));

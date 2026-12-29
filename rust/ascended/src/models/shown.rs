@@ -67,6 +67,8 @@ pub struct Shown {
     pub model: Model,
     /// The view last asked of it, by its place among the model's.
     pub view: usize,
+    /// Seen from elsewhere than its list has it (a ship from its pilot's eye), till another view is asked.
+    pub from: Option<Seen>,
     pub kind: usize,
     pub before: usize,
     pub spins: bool,
@@ -91,6 +93,7 @@ impl Default for Shown {
         Shown {
             model: Model::Gate,
             view: 0,
+            from: None,
             kind: 1,
             before: 0,
             spins: false,
@@ -129,12 +132,19 @@ impl Stands {
 impl Shown {
     /// Another model, or another view of it: the eye sent there, what the view shows of the jumper asked out.
     pub fn look(&mut self, model: Model, view: usize) {
-        (self.model, self.view, self.framing) = (model, view.min(model.views().len() - 1), true);
+        (self.model, self.view, self.from, self.framing) = (model, view.min(model.views().len() - 1), None, true);
         let Asks { flying, pods, ramp, weapons, gear, hood } = self.model.views()[self.view].asks;
         let s = &mut self.ship;
         (s.flying, s.pods) = (flying.unwrap_or(s.flying), pods.unwrap_or(s.pods));
         (s.ramp, s.weapons, s.gear) = (ramp.unwrap_or(s.ramp), weapons.unwrap_or(s.weapons), gear.unwrap_or(s.gear));
         s.hood = hood.unwrap_or(s.hood);
+    }
+    /// From there.
+    pub fn look_from(&mut self, from: Seen) {
+        (self.from, self.framing) = (Some(from), true);
+    }
+    fn seen(&self) -> Seen {
+        self.from.unwrap_or(self.model.views()[self.view])
     }
     /// The jumper's parts `dt` s nearer to what is asked, in the times the game gives them.
     fn moved(&mut self, dt: f64) {
@@ -227,7 +237,7 @@ impl Shown {
         (v.reach, v.grown) = if alone { (Some(FAR_OFF), Grown::NONE) } else { (None, Grown::ALL) };
         let [w, h] = v.scene.size().map(f64::from);
         let as_high = |high: f64| 2.0 * ((high / 2.0).to_radians().tan() * w / h).atan().to_degrees();
-        v.flown.widen(self.model.views()[self.view].high.map_or_else(|| wide_for(v.scene.size()), |high| as_high(high) as f32));
+        v.flown.widen(self.seen().high.map_or_else(|| wide_for(v.scene.size()), |high| as_high(high) as f32));
         let stands = self.stands(v);
         self.posed(v, stands);
         let Some(stands) = stands else { return };
@@ -237,7 +247,7 @@ impl Shown {
         o.alone = Some(Alone { far: self.model.reach(), lift: [-1.5, 1.5], foot: stands.foot, over: (!alone).then_some(OVER) });
         // (Its floor rises as it flies: the eye goes up with it.)
         if std::mem::take(&mut self.framing) {
-            o.jump(stands.aim(&self.model.views()[self.view], size));
+            o.jump(stands.aim(&self.seen(), size));
         } else if self.up != stands.up {
             o.raised(stands.up - self.up);
         }

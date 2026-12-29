@@ -113,6 +113,34 @@ fn each_model() {
             }
         }
     }
+    drawn_over_its_ship(&mut b);
+}
+
+/// What the Spaceship editor draws over a ship is where that ship is seen: the box round its hull, in the picture, holds all that is drawn of it and little more.
+fn drawn_over_its_ship(b: &mut Bench) {
+    use sim::craft::Craft;
+    for of in sim::craft::ALL {
+        let k = Model::of(of).views().iter().position(|v| v.name == "Its side").unwrap();
+        b.shown.look(Model::of(of), k);
+        let p = b.drawn();
+        let backdrop = b.view.backdrop.map(|c| (c * 255.0).round() as u8);
+        let mut seen = egui::Rect::NOTHING;
+        for (i, _) in p.chunks_exact(4).enumerate().filter(|(_, q)| (0..3).any(|c| q[c].abs_diff(backdrop[c]) > 1)) {
+            seen.extend_with(egui::pos2((i % SIZE[0] as usize) as f32, (SIZE[1] as usize - 1 - i / SIZE[0] as usize) as f32));
+        }
+        let hull = (of.spec().model)(0);
+        let r = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(SIZE[0] as f32, SIZE[1] as f32));
+        let drawn = ascended::ships::over::Drawn::of(ascended::ships::Page::Specs, of, b.shown.stands(&b.view).unwrap(), None);
+        let mut over = egui::Rect::NOTHING;
+        for c in 0..8 {
+            let at = core::array::from_fn(|k| if c >> k & 1 == 0 { hull.lo[k] } else { hull.hi[k] });
+            over.extend_with(drawn.at(at, r, &b.view).expect("before the eye"));
+        }
+        println!("{of:?}: seen {seen:?}, its box {over:?}");
+        // (The Tel'tak's wings, out, are in its box; a jumper's pods, in, too.)
+        assert!(over.expand(3.0).contains_rect(seen), "{of:?}: {seen:?} in {over:?}");
+        assert!(over.width() < 1.25 * seen.width() && (of == Craft::Teltak || over.height() < 1.4 * seen.height()), "{of:?}: {seen:?} in {over:?}");
+    }
 }
 
 /// How it is shown is kept and read again the same, within its bounds; every model has a first view and every thing a name.
