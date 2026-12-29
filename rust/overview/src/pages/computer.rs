@@ -47,6 +47,9 @@ pub(super) fn draw(ui: &mut Ui, r: Rect, v: &View, live: &Live, each: &mut bool)
         column(ui, place, |ui| none(ui, "Looking."));
     }
     column(ui, place, |ui| live.takers.iter().take(TAKERS).for_each(|t| taker(ui, t)));
+    if v.small {
+        return disks(ui, lower(place, TAKERS as f32 * TAKER + 1.2), v, live);
+    }
     // (Their room whatever they are, or what is under them would move.)
     let [open, holds] = columns(lower(place, TAKERS as f32 * TAKER + 1.2), [19.0, 15.0], 2.4);
     let place = lower(heading(ui, open, "Games and tools open"), 0.2);
