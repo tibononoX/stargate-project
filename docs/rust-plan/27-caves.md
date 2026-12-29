@@ -1,7 +1,7 @@
 # 27. Caves and overhangs
 
 Part of [RUST_PLAN](../RUST_PLAN.md); it is item 13 of [better land](08-better-land.md), which asked for a plan of its own first: this one. Asked by the owner on 2026-12-26 ("a detailed, step by step research on your plans
-first"). Researched the same day by Doc - Research and plans, for World - Better land. **Agreed by the owner on 2026-12-26: the item, and [the five choices at the end](#the-owners-choices-answered). Begun on 2026-12-29: C1 built.** Nothing else is built, tried or timed.
+first"). Researched the same day by Doc - Research and plans, for World - Better land. **Agreed by the owner on 2026-12-26: the item, and [the five choices at the end](#the-owners-choices-answered). Begun on 2026-12-29: C1 and C2 built.** Nothing else is built, tried or timed.
 
 Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page read, Wikipedia's of that name; **[S]** told by a search's answer, the page not opened; **[sum]** worked out here; **[M]** from memory or a guess.
 
@@ -58,7 +58,7 @@ Marks: **[C]** read in the code that day (paths from `rust/`); **[R]** a page re
 | | What | Touches | Hours |
 |---|---|---|---|
 | **C1** | **Built on 2026-12-29** ([as built](#c1-its-two-sheets)). A cave's two sheets, from its seed | `forms/src/caves/` (new: `sheets.rs`, `tube.rs`) | 5 to 8 |
-| **C2** | Where they are | `world/src/caves.rs` (new) | 4 to 7 |
+| **C2** | **Built on 2026-12-29** ([as built](#c2-where-they-are)). Where they are | `world/src/caves.rs` (new) | 4 to 7 |
 | **C3** | Its walls: a mesh and their paint | `forms/src/caves/mesh.rs`, `draw/src/caves.rs`, `draw/shaders/pass/cave.wgsl` (new) | 6 to 10 |
 | **C4** | The hole in the land | `draw/shaders/pass/pack.wgsl` (a second program of it), `draw/src/ground.rs` | 5 to 8 |
 | **C5** | Its light, and its dark | `cave.wgsl`, `world/src/moment/light.rs` | 5 to 8 |
@@ -87,6 +87,16 @@ C1 to C3 show nothing to the player; **C4 to C7 go to the game together**, for a
 - **Checked**: tests over a thousand seeds: 2.2 m of room along the whole middle line, or 1.2 in one short place at the most; no floor over 25°; the same to the bit twice, by `base::sums`, since every player's must be one. Its plan and its side drawn to a picture to look at.
 
 ### C2. Where they are
+
+**Built on 2026-12-29**: `world/src/caves.rs` `cave_of` (a square's cave, if it has one), `cells_round` (the squares near a place). As planned below, but for:
+
+- **On the flanks of shield volcanoes**, not on the cover "lava plain": the map gives that cover by its climate. Lava over ten million years old holds none where water runs.
+- **All of a cave lies in its own square**, so no two ever meet; 80 m from any river.
+- **Not kept by place yet**: C3's jobs make a cave's place and its mesh together, so its keeper is made with them.
+
+**Counted** on dry land, up to 60 squares of lava a world, sixteen worlds: 63 caves in 297 squares, one in five, on eleven of the sixteen; 11 of them from a hillside, the others by a fallen roof. Of the land, only 0.005 to 0.5 % is such lava: caves are rare on a world and close together on a volcano. World 3000's shields: 27 in 60. `caves <threads> <squares> <seed>...` (`world/examples/caves.rs`) counts them and tells where the first three of each are.
+
+**What C3 needs**: `Site`: its `chart` (its x to the right, its z in from the mouth), `high` (its mouth's floor over the gate's ground), `tube`, `open()`: how far in the land may lie open over it. The land over a corner: `Ground::hold_own`, then `beds`.
 
 - **A cell of the planet of 1 km, by its number and the world's seed, holds at most one cave.** On a lava plain within a volcano's reach: a tube in half of them. Tries for its mouth, eight at the most: a slope of 15° and more, or a flat plain with the roof fallen in.
 - **Kept only if it fits**: over its whole length but its mouths, land at least 2 m over its roof; its floor over the sea and over every river and lake near; 60 m clear of a gate. The land's own finest answers are asked, as the gate's place does (`map/place.rs` `Finest`).

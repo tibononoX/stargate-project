@@ -8,7 +8,7 @@ Made from the code by `tools docs`, never by hand.
 | `base` |  |  | 21 | 3841 |
 | `desk` | `base`, `draw`, `forms`, `make`, `packet`, `rules`, `sim`, `ui`, `world`, `sound` |  | 300 | 66256 |
 | `draw` | `base`, `packet`, `rules`, `world` | `make` | 436 | 35099 |
-| `forms` | `base`, `rules` |  | 254 | 51921 |
+| `forms` | `base`, `rules` |  | 254 | 51929 |
 | `frames` | `draw`, `packet`, `ui` |  | 32 | 8051 |
 | `land_given` | `base` | `make` | 2 | 77 |
 | `land_ground` | `base`, `land_given` |  | 2 | 10 |
@@ -24,4 +24,4 @@ Made from the code by `tools docs`, never by hand.
 | `today` | `base` |  | 2 | 294 |
 | `tools` | `draw`, `make` |  | 101 | 12018 |
 | `ui` | `base`, `packet`, `rules`, `sim` |  | 38 | 12190 |
-| `world` | `base`, `forms`, `land_given`, `land_ground`, `land_places`, `land_rest`, `packet`, `rules` | `packet`, `today`, `make` | 326 | 57964 |
+| `world` | `base`, `forms`, `land_given`, `land_ground`, `land_places`, `land_rest`, `packet`, `rules` | `packet`, `today`, `make` | 329 | 58296 |

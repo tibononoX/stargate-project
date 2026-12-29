@@ -77,14 +77,22 @@ fn within(r: &mut Stream, [from, to]: [f64; 2]) -> f64 {
 }
 
 impl Tube {
-    /// By its seed, where one weighs `pull` m/s²: a roof bears a wider span on a lighter world.
-    pub fn new(seed: u32, pull: f64, mouth: Mouth) -> Tube {
-        let r = &mut Stream::new(seed, SALT);
+    /// How high the tube of a seed is, m, before it is known where its mouth is.
+    pub fn high_of(seed: u32, pull: f64) -> f64 {
+        Tube::sized(&mut Stream::new(seed, SALT), pull)[1]
+    }
+    /// Its half width and its height, m.
+    fn sized(r: &mut Stream, pull: f64) -> [f64; 2] {
         let lighter = sqrt(9.81 / pull.max(0.5)).max(1.0);
         // (More small ones than great.)
         let t = r.share();
         let half = (mix(WIDE[0], WIDE[1], t * sqrt(t)) * lighter).min(WIDEST) / 2.0;
-        let high = (half * 2.0 / 3.0 * mix(0.9, 1.1, r.share())).max(LOWEST);
+        [half, (half * 2.0 / 3.0 * mix(0.9, 1.1, r.share())).max(LOWEST)]
+    }
+    /// By its seed, where one weighs `pull` m/s²: a roof bears a wider span on a lighter world.
+    pub fn new(seed: u32, pull: f64, mouth: Mouth) -> Tube {
+        let r = &mut Stream::new(seed, SALT);
+        let [half, high] = Tube::sized(r, pull);
         let ramp = mouth.ramp();
         let long = within(r, LONG).max(half * 10.0).max(ramp + 40.0);
         let rises = within(r, FALLS) * PI / 180.0 * if r.share() < 0.5 { 1.0 } else { -1.0 };
