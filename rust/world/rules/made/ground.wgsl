@@ -120,6 +120,10 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   formTold_ = pieceForm_;
   plainHere_ = frozenPlain_(warm, summer, wetTan_ * wetTan_) * (1.0 - smoothstep(0.0002, 0.0008, wetTan_ * wetTan_));
   coverWeights(summer, warm, warm - half_, wets, growing, dryOf(rainHere, k_.z), own_.z, 0.0, ends_, s, above_);
+  // (Nor does the snow that lies all year on a wall's face: what falls there now, below.)
+  let faces_: f32 = wallHere_ * (1.0 - smoothstep(0.42, 0.74, n.y));
+  cw1_ += faces_ * cw0_;
+  cw0_ *= 1.0 - faces_;
   // (Such a moon's ice lies over its rock, as from afar (globe.wgsl groundAt): by how high it stands all its ground was bare rock's (steepOver), and a moon
   // of ice, pale from afar, went dark as one came near.)
   if (world_.R_ < ROCK_UNDER_) {
@@ -320,7 +324,7 @@ fn coversHere(q: vec3f, high: f32, n_in: vec3f, px: f32, way: vec3f) {
   snowNow_ = mix(snowNow_, 1.0, lines_.x * smoothstep(0.0, 0.1, lain_));
   lines_.x *= 1.0 - lain_;
   // (None holds on a wall's face, only on its ledges and on what fell from it: it was one white sheet with its joints drawn on it, 2026-12-29.)
-  snowNow_ *= mix(1.0, smoothstep(0.42, 0.74, n.y), wallHere_);
+  snowNow_ *= 1.0 - faces_;
 }
 
 // (The ground at one's feet: the far land's own covers under its detail, its snow lying now among them, docs/land-up-close-plan/10 R1.)

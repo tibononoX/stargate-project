@@ -197,12 +197,16 @@ fn rubble_(at: vec3f, size: f32, least: f32, n: i32, top: vec4f) -> Rubble_ {
   }
   return met;
 }
-// How much of the pixel such a heap is, by its forms, its edge torn: against its wall it ended by the land's own triangles, in teeth.
-fn rubbleHere_(p: vec2f, px: f32) -> f32 {
+// How much of the pixel is a canyon's wall (x) and how much such a heap (y), as the land's points tell it (canyons.wgsl `canyonTold_`), their edges torn: by the land's own triangles
+// they ended in teeth.
+fn rockForm_(p: vec2f, px: f32) -> vec2f {
   if (pieceForm_.x - pieceForm_.y < 0.05) {
-    return 0.0;
+    return vec2f(0.0);
   }
-  return fellBy_(pieceForm_, 1.7 * (same(p / 2.9, 7420) - 0.5) * (1.0 - lost(px, 2.9)) + 0.8 * (same(p / 1.0, 7421) - 0.5) * (1.0 - lost(px, 1.0)));
+  let by: f32 = 1.7 * (same(p / 2.9, 7420) - 0.5) * (1.0 - lost(px, 2.9)) + 0.8 * (same(p / 1.0, 7421) - 0.5) * (1.0 - lost(px, 1.0));
+  let which: f32 = smoothstep(0.44, 0.51, pieceForm_.y / max(pieceForm_.x, 0.01) + 0.06 * by);
+  let wall: f32 = smoothstep(0.12, 0.3, pieceForm_.x - pieceForm_.y) * smoothstep(0.02, 0.16, pieceForm_.x + pieceForm_.y - 1.0 + 0.12 * by);
+  return vec2f(wall * (1.0 - which), fellBy_(pieceForm_, by) * which);
 }
 // On from a place of such a heap, as rockWallMet_ on from a wall's: the pixel's way down between its great ones, a step at a time as far as the nearest is off, and the small ones
 // where it comes between them all.
@@ -258,15 +262,15 @@ var<private> rockTone_: vec3f = vec3f(1.0);
 fn rockTold_(p: vec2f, px: f32, n: vec3f) -> f32 {
   rockTone_ = vec3f(1.0);
   // (What fell from it is its stone too, its edge torn where the last blocks lie in the grass.)
-  let ends: f32 = rubbleHere_(p, px);
-  let wall: f32 = max(rockWall_(p, px), ends);
+  let both: vec2f = rockForm_(p, px);
+  let ends: f32 = both.y;
+  let wall: f32 = max(max(rockWall_(p, px), both.x), ends);
   if (wall <= 0.0) {
     return wall;
   }
   let its_: vec4f = rockOwn_();
   let fresh: vec3f = mix(vec3f(1.0), its_.xyz / max(fr.u_rock, vec3f(0.05)), its_.w);
-  // (Far off the wall itself is told so too, canyons.wgsl: by how steep it is, then, which of the two.)
-  if (ends > 0.02 && iceFalls_ < mix(9.0, 0.75, lost(px, 2.0))) {
+  if (ends > max(both.x, 0.02)) {
     // (Each face of a boulder its own tone, paler on top, dark where two meet and where one sees down between them.)
     let on: Rubble_ = rubble_(vec3f(p.x, iceHigh_, p.y), RUBBLE_.x, 0.2, 7431, vec4f(0.0, 0.0, 0.0, 1e6));
     let near: f32 = 1.0 - lost(px, RUBBLE_.x);

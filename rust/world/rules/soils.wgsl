@@ -45,6 +45,9 @@ var<private> fell_: f32 = 0.0;
 fn fellBy_(told: vec2f, by: f32) -> f32 {
   return smoothstep(0.12, 0.3, told.x - told.y) * smoothstep(0.12, 0.42, told.x + told.y - 1.0 + 0.3 * by);
 }
+// How high it is told for how low, on a wall of rock and on what fell from it (canyons.wgsl).
+const WALL_TOLD_: f32 = 0.35;
+const FELL_TOLD_: f32 = 0.6;
 
 fn stonyBy(up: f32, over: f32, ridge: f32, wide: f32) {
   stony_ = 0.0;
