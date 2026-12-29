@@ -149,8 +149,8 @@ fn silenced_it_goes_quiet_with_no_click_and_comes_back_from_where_it_was() {
     assert!(step(5.99, 6.1) < 2.0 * step(0.5, 5.9) && step(6.99, 7.1) < 2.0 * step(0.5, 5.9));
     // (Down to nothing and up from it, not cut a little over it.)
     let loud = left[s(0.5)..s(1.4)].iter().fold(0.0f32, |a, v| a.max(v.abs()));
-    let last = left[..s(1.6)].iter().rposition(|x| *x != 0.0).unwrap_or(0);
-    let first = s(2.0) + left[s(2.0)..].iter().position(|x| *x != 0.0).unwrap_or(0);
+    let last = left[..s(6.1)].iter().rposition(|x| *x != 0.0).unwrap_or(0);
+    let first = s(6.5) + left[s(6.5)..].iter().position(|x| *x != 0.0).unwrap_or(0);
     assert!(left[last].abs() < 1e-3 * loud && left[first].abs() < 1e-3 * loud, "cut at {:.1e} and {:.1e} of {loud:.1e}", left[last], left[first]);
 }
 

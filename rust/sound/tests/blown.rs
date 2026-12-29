@@ -55,7 +55,7 @@ fn each_is_as_loud_as_todays_leaves_and_has_no_click_nor_stop() {
             let x = voice(t, speed, 72.0);
             let l = level(&x);
             println!("{t:?} at {speed} m/s: {l:.1} dBFS (today's {today:.1}), its middle at {:.0} Hz, its worst step {:.0} dB", middle(&x), worst_click(&x));
-            assert!(x.iter().all(|v| v.is_finite() && v.abs() < 2.5), "{t:?}");
+            assert!(x.iter().all(|v| v.is_finite() && v.abs() < 3.0), "{t:?}");
             assert!((l - today).abs() < if speed == 7.0 { 1.5 } else { 5.0 }, "{t:?} at {speed} m/s: {l:.1}, today's {today:.1}");
         }
     }

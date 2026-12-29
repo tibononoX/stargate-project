@@ -1,6 +1,8 @@
 //! How moving air comes and goes (docs/systems/the-lands-voices.md): great eddies that break into lesser ones, those into lesser still, each half as long and some four fifths
 //! as strong (Kolmogorov's cascade). A wind is no even hiss swelling to a slow beat: it buffets at every pace at once, now still for a while, now torn.
-use crate::dsp::{Biquad, Kind, Noise, even, smooth};
+use base::num::F8;
+
+use crate::dsp::{Biquad, Biquads, Kind, Noise, even, smooth};
 
 /// So many sizes of eddy, each twice as quick as the one before.
 const SIZES: usize = 6;
@@ -112,11 +114,10 @@ pub struct Wind {
     noise: Noise,
     all: Eddies,
     each: [Eddies; PARTS.len()],
-    bands: [Biquad; PARTS.len()],
-    was: [f32; PARTS.len()],
+    /// Its parts' bands, then its whistle's two: run side by side, as one.
+    bands: [Biquad; 8],
+    was: [f32; 8],
     falls: Biquad,
-    edge: [Biquad; 2],
-    whistled: f32,
 }
 impl Wind {
     pub fn new(seed: u32, speed: f32) -> Wind {
@@ -124,19 +125,7 @@ impl Wind {
         noise.white();
         let all = Eddies::new(ALL.0, &mut noise);
         let each = std::array::from_fn(|k| Eddies::new(PARTS[k].slowest, &mut noise));
-        Wind {
-            speed,
-            passing: 0.0,
-            follows: 1.0,
-            noise,
-            all,
-            each,
-            bands: Default::default(),
-            was: [0.0; PARTS.len()],
-            falls: Biquad::default(),
-            edge: Default::default(),
-            whistled: 0.0,
-        }
+        Wind { speed, passing: 0.0, follows: 1.0, noise, all, each, bands: Default::default(), was: [0.0; 8], falls: Biquad::default() }
     }
     pub(crate) fn fill(&mut self, out: &mut [f32], rate: f32) -> bool {
         let long = out.len() as f32;
@@ -148,7 +137,7 @@ impl Wind {
         let v = self.speed.max(0.0) * self.follows * (0.5 * deep * together).exp();
         // (Its level is by its mean speed; a gust's own rise is here.)
         let swell = LEVEL * self.follows.max(0.0).powf(1.6) * torn(together, deep);
-        let mut now = [0.0; PARTS.len()];
+        let mut now = [0.0; 8];
         for (k, p) in PARTS.iter().enumerate() {
             let strays = self.each[k].on(dt, &mut self.noise);
             let hz = p.hz.0 + p.hz.1 * v;
@@ -159,26 +148,21 @@ impl Wind {
         self.falls.set(Kind::Low, FALLS.0 + FALLS.1 * v, 0.5, rate);
         let strays = self.each[2].on(0.0, &mut self.noise);
         let edge = (470.0 + 45.0 * v) * (STRAYS * strays).exp2();
-        for (e, k) in self.edge.iter_mut().zip([1.0, 1.62]) {
+        for (e, k) in self.bands[PARTS.len()..].iter_mut().zip([1.0, 1.62]) {
             e.set(Kind::Band, k * edge, WHISTLES, rate);
         }
         // (It comes with a buffet and goes with it.)
-        let whistle = 0.32 * smooth(8.0, 22.0, v) * swell * torn(strays, 0.7) * even(edge, WHISTLES, rate);
-        let (was, whistled) = (std::mem::replace(&mut self.was, now), std::mem::replace(&mut self.whistled, whistle));
-        for (i, o) in out.iter_mut().enumerate() {
-            let t = i as f32 / long;
-            let x = self.noise.white();
-            let mut y = 0.0;
-            for k in 0..PARTS.len() {
-                y += self.bands[k].run(x * (was[k] + (now[k] - was[k]) * t));
-            }
-            let mut y = self.falls.run(y);
-            if whistle > 0.0 || whistled > 0.0 {
-                let x = x * (whistled + (whistle - whistled) * t);
-                y += self.edge[0].run(x) + 0.35 * self.edge[1].run(x);
-            }
-            *o = y;
+        let whistle = 0.4 * smooth(8.0, 22.0, v) * swell * torn(strays, 0.7) * even(edge, WHISTLES, rate);
+        (now[PARTS.len()], now[PARTS.len() + 1]) = (whistle, 0.35 * whistle);
+        let was = std::mem::replace(&mut self.was, now);
+        let (mut all, step) = (Biquads::of(self.bands), F8::of(std::array::from_fn(|k| (now[k] - was[k]) / long)));
+        let mut loud = F8::of(was);
+        for o in out.iter_mut() {
+            *o = self.falls.run(all.run(F8::all(self.noise.white()) * loud).array().iter().sum());
+            loud = loud + step;
         }
+        let z = all.states();
+        self.bands.iter_mut().enumerate().for_each(|(k, b)| b.left([z[0][k], z[1][k]]));
         true
     }
 }

@@ -60,8 +60,10 @@ impl Hearing {
     }
     /// The wind at one's ears: that of the place, and one's own way through the air, unless one is shut in.
     fn at_ones_ears(&self) -> (f32, Vec3) {
-        let blows = self.wind.from * self.wind.speed + self.airs.goes.clamp_length_max(OWN.0) * (1.0 - self.shut.out().0 / 20.0).clamp(0.0, 1.0);
-        (blows.length().max(self.wind.speed * 0.6), blows.normalize_or(self.wind.from))
+        let place = self.wind.from * self.wind.speed;
+        let blows = place + self.airs.goes.clamp_length_max(OWN.0) * (1.0 - self.shut.out().0 / 20.0).clamp(0.0, 1.0);
+        // (Stood still it is the place's to the last digit, from no side too: the ear is used to it, and all else is let out by that.)
+        ((self.wind.speed + blows.length() - place.length()).max(self.wind.speed * 0.6), blows.normalize_or(self.wind.from))
     }
     /// The wide sounds from the land round the ear, their levels and sides.
     pub(super) fn wide(&mut self, m: &Moment, high: f32, dt: f32) {
