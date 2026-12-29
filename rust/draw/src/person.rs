@@ -73,6 +73,12 @@ impl Person {
     }
 }
 
+impl Person {
+    /// How the view shows him, as last told.
+    pub fn shows(&self) -> Shows {
+        self.shows
+    }
+}
 impl crate::scene::Scene {
     /// His model given: whose it is, its corners (36 bytes each: forms::person::model `BUFFER`), its triangles and which of them his own eyes see; from then on his programs have their block.
     pub fn person_put(&mut self, device: &wgpu::Device, whose: u8, corners: &[u8], (triangles, own): (&[u16], Vec<core::ops::Range<u32>>)) -> Result<(), String> {

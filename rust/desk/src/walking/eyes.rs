@@ -2,7 +2,7 @@
 //! shows him there, all of him but his head.
 use draw::person::Shows;
 use sim::bob::{bob_eye, bobbed, eye_at, head_from, placed};
-use sim::foot::Mover;
+use sim::foot::{Input, Mover};
 use sim::rig::Eye;
 use world::moment::At;
 
@@ -22,6 +22,23 @@ impl Walking {
         let head = self.person.as_ref()?.head(sim::bob::EYES)?;
         let near = base::sums::length([0, 1, 2].map(|k| eye[k] - head[k])) < IN_HIS_HEAD;
         Some(if near || (!behind && self.into >= 1.0 && self.map_eye.is_none()) { Shows::OwnEyes } else { Shows::Whole })
+    }
+    /// The same, as far as `eye` sees him: his body's ball, 1.3 m round his middle (`posed`, by a tool: always). Through his own eyes wherever he is: the eye is in him,
+    /// and his feet are not told as he sits. `out`: he is not there to be seen.
+    pub(crate) fn shown_to(&self, sight: &crate::sight::Sight, eye: [f64; 3], (behind, posed, out): (bool, bool, bool)) -> Shows {
+        let seen = || self.feet().filter(|_| !posed).is_none_or(|f| sight.shows([f[0], f[1] + 0.9, f[2]], 1.3));
+        self.shows_him(eye, behind).filter(|shows| !out && (*shows == Shows::OwnEyes || seen())).unwrap_or_default()
+    }
+    /// What is asked of him, by the way the view looks: on the chart; through his eyes he faces that way, whichever way he goes.
+    pub(super) fn asked_by(&self, asked: &Input, yaw: f64) -> Input {
+        let (sin, cos) = yaw.sin_cos();
+        Input { x: asked.x * cos + asked.z * sin, z: -asked.x * sin + asked.z * cos, faces: (!self.behind()).then_some(yaw + core::f64::consts::PI), ..*asked }
+    }
+    /// Stood anew somewhere, the view is at once where it belongs, on no way there.
+    pub(super) fn sees_anew(&mut self) {
+        if self.walker.is_none() {
+            (self.place, self.into) = (None, if self.behind() { 0.0 } else { 1.0 });
+        }
     }
     /// Whether the view is through his own eyes now, all the way in them.
     pub(crate) fn in_his_eyes(&self) -> bool {
@@ -56,7 +73,7 @@ mod tests {
     use super::*;
     use base::sums::length;
     use sim::beat::BEAT;
-    use sim::foot::{Ground, Input, Pace, STILL, moved};
+    use sim::foot::{Ground, Pace, STILL, moved};
     use sim::person::holds::Figure;
 
     /// How wide and how high the view is, the tangents of its halves (91.5 degrees, 16 by 9); how near its near edge is, m (piece.wgsl `NEAREST_`).

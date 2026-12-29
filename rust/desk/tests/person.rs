@@ -29,6 +29,7 @@ fn he_is_seen_from_behind() {
         let drawn = f.walking.drawn.expect("seen from behind him");
         let [ex, ez] = chart.flat(drawn.up, r);
         let (back, up) = (((ex - x).powi(2) + (ez - z).powi(2)).sqrt(), drawn.y - (f.at.y - desk::walking::EYES));
+        assert_eq!(scene.person.shows(), draw::person::Shows::Whole, "all of him from behind");
         println!("the camera {back:.2} m back and {up:.2} m up from his feet; he went from 9 m before the gate to {x:.2}, {z:.2}");
         assert!(f.walking.view == sim::rig::View::Middle && (3.0..8.0).contains(&back) && (0.5..4.0).contains(&up), "{back}, {up}");
         if let Ok(to) = std::env::var("PERSON_SHOTS") {
@@ -135,6 +136,7 @@ fn aboard_and_sat(who: Figure) {
             turned(f, scene, [0.0; 2], (0.0, 0.0), 0);
         }
         assert!(f.seated, "its pilot once set down");
+        assert_eq!(scene.person.shows(), draw::person::Shows::OwnEyes, "he sees himself sat there");
         // (The view from the seat is from his eyes as he sits there, as today's: it was far lower, the owner's play-through, 2026-12-21.)
         let eye = f.walking.person.as_ref().and_then(|p| p.head(sim::bob::EYES)).expect("his head");
         let [x, z] = f.over.under.chart.flat(f.at.up, f.over.radius());

@@ -516,16 +516,13 @@ impl Walking {
             let floor = floor(x, z);
             if aboard.is_some() && floor.is_finite() { floor + OVER_GROUND } else { land(x, z).max(rocks_top(rocks, x, z)).max(floor) + OVER_GROUND }
         };
-        let (sin, cos) = (at.yaw.sin(), at.yaw.cos());
-        let input = Input { x: asked.x * cos + asked.z * sin, z: -asked.x * sin + asked.z * cos, faces: (!self.behind()).then_some(at.yaw + core::f64::consts::PI), ..*asked };
+        let input = self.asked_by(asked, at.yaw);
         // (The chart may have been laid anew since: he is where the eye is on it. Under the Earth's pull on every world, as today's game has him.)
         let ground = Ground { earth: &earth, solids: &self.floors, blocks: &self.joined };
         // (Stood anew: on what is under his feet there, the jumper's floors too. And never under the land: where its ground came only after he was
         // put there (a place far from the gate, its squares made after), he is stood on it, his body with him (docs/BUGS.md, the owner twice,
         // 2026-12-22: "You're still under the ground").)
-        if self.walker.is_none() {
-            (self.place, self.into) = (None, if self.behind() { 0.0 } else { 1.0 });
-        }
+        self.sees_anew();
         let was = match self.walker.take() {
             Some(w) if aboard.is_none() && w.y < land(w.x, w.z) + OVER_GROUND - UNDER_LAND => {
                 if let Some(p) = &mut self.person {
