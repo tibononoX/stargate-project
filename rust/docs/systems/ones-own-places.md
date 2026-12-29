@@ -4,21 +4,22 @@
 
 The one store of what the player keeps of where they have been: marks on the ground of any world, systems bookmarked in the address book; each a place written one way at every depth
 (a system, a body of it, a spot of its ground, a point in space beside it), with a name, an icon, what is there and when it was made.
-**Not its job**: drawing the star map ([the screens](screens.md)); the list of where to go and the marks on a ship's glass ([its displays](the-jumpers-hud-displays.md)), which are told the nearest of them.
+**Not its job**: the way to the one gone to ([one destination](one-destination.md)), which is kept here; drawing the star map ([the screens](screens.md)); the list of where to go and the marks on a ship's glass ([its displays](the-jumpers-hud-displays.md)), which are told the nearest of them.
 
 ## Owns
 
 - `sim/src/places.rs`
 - `sim/src/places/store.rs`
 - `desk/src/placed.rs`
-- `desk/src/placed/*`
+- `desk/src/placed/asked.rs`
+- `desk/src/placed/looked.rs`
 - `ui/src/map/marked.rs`
 - `ui/src/map/balls.rs`
 
 **Door**: `sim::places` (`Place`, `System`, `Star`, `Key`, `Spot`; `body_in` and `in_map`: a body of a system's map as a place names it, and back; `way`, `between`), `store` (`Marks`, `Mark`, `Icon`, `Change`, `LETTERS`);
 `desk::placed`: `OwnPlaces` (`keeps`, `beat`, `make`, `does`, `star`, `near`, `told`, `last`), `Near`, `FILE`, `Flown::places_lent` and `places_asked`; `ui::Places` (lent to the screens for a frame), `ui::Placing` (what they ask).
 
-Door sum: `10862a93`
+Door sum: `a094dfd8`
 
 ## In and out
 

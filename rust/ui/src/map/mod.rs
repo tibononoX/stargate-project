@@ -6,6 +6,7 @@ mod bodies;
 mod clock;
 mod galaxy;
 mod grounds;
+pub mod going;
 pub mod ground;
 mod laid;
 mod looks;
@@ -233,6 +234,7 @@ pub fn shown(ui: &mut Ui, screen: Rect, (open, words, time): (f32, f32, f64), (m
         }
     }
     state.marked.told(own.told.made, state.drawn.is_none());
+    state.marked.follows(own.told, &m.stands, state.visiting.filter(|_| *level != Level::Ground).unwrap_or(m.seed), m.seed);
     match *level {
         Level::Ground => {
             let marks = state.keys.iter().any(|k| k == balls::MARKS);
