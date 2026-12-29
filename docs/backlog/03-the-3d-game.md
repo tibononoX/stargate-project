@@ -56,6 +56,8 @@ world, who found one first, perhaps naming it. To settle: the key and the look (
 the generator's version, so that what was found stays what it was. Waits on: the plan's phase 4 (its species standing in Play in 3D).
 The owner, 2026-12-28, of the person's camera: "could be used to scan plants etc, or used as a full blown scanner actually, we'll have to dig into that". To be researched by Doc - Research and plans before the kit is built
 ([the person made anew](../rust-plan/30-the-person.md), PE7): one thing or two, what it can scan (plants, stones, stars, ruins), what it tells, what is kept.
+The owner, 2026-12-29: "Scanning gameplay will also give the player the ability to scan each individual plants and trees, get their names and comp and statistics etc, info coming from the generation framed in a scientific way you know? We'll need a place to list the discovered ones too".
+The place that lists them, what the game knows of a plant already, and what is left for the scanning's plan: [the maps, 11](../rust-plan/31-the-maps/11-the-catalogue.md).
 
 ### Being hurt, and surviving (the owner, 2026-12-28: "full player damage/survival will be a thing for later")
 Falls, cold, no air, clothes against them, dying and coming back, going limp and getting up: left out of [the person made anew](../rust-plan/30-the-person.md), which keeps the room for them. What was worked out is there:
