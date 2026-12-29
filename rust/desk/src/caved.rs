@@ -11,7 +11,7 @@ use draw::scene::Scene;
 use world::caves::walled::{Opening, Rubble, Walled};
 use world::caves::{Cell, Site, cells_round};
 use world::moment::{Chart, Moment, Over};
-use world::sky::seasons::{Year, snow_on};
+use world::sky::seasons::{SNOWS, Year, warmth};
 use world::worlds::{Ground, Here, Own, Placed};
 
 use crate::card::Card;
@@ -24,10 +24,12 @@ const REACH: [f64; 2] = [2000.0, 4000.0];
 const DRAWN: f64 = 1500.0;
 /// So many squares known at the most.
 const KNOWN: usize = 128;
+/// So many degrees warmer than elsewhere the last of its snow goes.
+const LASTS: f64 = 2.5;
 /// Whoever is so near its floor or its roof, m, is in it.
 const IN: f64 = 0.3;
 /// Old lava's colour, as the eye has it, and how much of its ground's lies on its floor; how glazed its walls are.
-const LAVA: [f32; 3] = [0.235, 0.215, 0.205];
+const LAVA: [f32; 3] = [0.33, 0.305, 0.29];
 const DUST: f32 = 0.85;
 const GLAZE: f32 = 0.5;
 
@@ -92,6 +94,10 @@ fn made(room: &mut Room, _: &Wanted<'_>) {
     room.made = Some(Cave { ice, day, walls: Walls::of(&device, (&corners, &faces), (&lid.0, &lid.1)), here: ground.here(&p, site.chart.turn[1]), site, opening, middle, round });
 }
 
+/// How much snow lies on what of a cave's floor is open to the sky, 0 to 1: longer than on level ground, as it does in all that lies low (`ground.wgsl` `snowNow_`).
+fn snow_in(h: &Here, year: Year) -> f32 {
+    if year.snows { ((SNOWS + LASTS - warmth(h, year)) / LASTS).clamp(0.0, 1.0) as f32 } else { 0.0 }
+}
 impl Cave {
     /// Its ways on a chart (its x and its z, level both), and where its mouth lies on it.
     fn laid(&self, chart: &Chart, radius: f64) -> ([V; 2], V) {
@@ -246,9 +252,9 @@ impl Flown {
                 right: four(right, 0.0),
                 up: [0.0, 1.0, 0.0, 0.0],
                 back: four(back, 0.0),
-                at: four(at, (snow_on(&c.here, year) as f32).max(c.ice)),
+                at: four(at, snow_in(&c.here, year).max(c.ice)),
                 rock: [LAVA[0], LAVA[1], LAVA[2], layers[0].or(layers[1]).unwrap_or(-1.0)],
-                dust: [1.7 * LAVA[0], 1.62 * LAVA[1], 1.5 * LAVA[2], DUST],
+                dust: [1.21 * LAVA[0], 1.14 * LAVA[1], 1.06 * LAVA[2], DUST],
                 how: [layers[1].or(layers[0]).unwrap_or(-1.0), GLAZE, c.site.cell.i as f32 * 0.618_034 % 1.0, 0.0],
                 mouth: four(c.opening.at, 0.0),
                 wide: four(c.opening.axes[0], 0.0),

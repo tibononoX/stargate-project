@@ -323,7 +323,7 @@ impl Flown {
     }
     fn light_told(&mut self, tall: f32) {
         // (The eye metered by a ship's cabin as much as it sees of it: else, at night, its lamps blew it white.)
-        self.over.light.room = self.cabin_seen(tall.into()).map(|(c, lighting)| Room { share: c.share, opens: c.opens, lux: c.lux, day: c.day, lighting }).or_else(|| self.cave_seen());
+        self.over.light.room = self.cabin_seen(tall.into()).filter(|(c, _)| c.share > 0.0).map(|(c, lighting)| Room { share: c.share, opens: c.opens, lux: c.lux, day: c.day, lighting }).or_else(|| self.cave_seen());
         self.over.light.sky.rays = self.rays;
     }
     /// The suns' maps of what stands: drawn again as its trees come, or not at all.
