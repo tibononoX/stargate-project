@@ -18,6 +18,7 @@ pub mod planet;
 pub mod textures;
 pub mod saved;
 pub mod settings;
+pub mod ships;
 pub mod sounds;
 pub mod state;
 pub mod stood;

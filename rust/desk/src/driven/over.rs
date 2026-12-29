@@ -24,6 +24,8 @@ pub struct Over {
     frames: u32,
     /// The eye is at the spot asked, its world open.
     placed: bool,
+    /// Up from a seat for it.
+    up: bool,
     /// The worlds' clock is held, by a sun (`near`).
     holds: bool,
 }
@@ -58,7 +60,6 @@ impl Over {
                 put_flown(f, up, *high);
                 done()
             }
-            Order::Spot(_) if f.seated => wrong("out of the jumper first: its own flight takes it"),
             Order::Go(on, high) => {
                 if first {
                     put(f, *on, *high);
@@ -67,6 +68,9 @@ impl Over {
             }
             Order::Spot(s) => {
                 self.placed &= !first;
+                if first {
+                    self.up = super::be::up(f);
+                }
                 if first && f.over.place().mapped.facts.which != s.which && !f.open(s.which, None, pool) {
                     return Some(wrong("no such world, or no room for it now"));
                 }
@@ -81,7 +85,8 @@ impl Over {
                 if landed.is_ready() {
                     s.stands(f);
                 }
-                landed
+                let up = |said: String| if self.up { ["up from the seat first", &said].join(if said.is_empty() { "" } else { "; " }) } else { said };
+                landed.map_ok(up)
             }
             Order::Near(radii, later) => {
                 // (The worlds' clock held first: a sun goes round its world's sky by hundreds of thousands of km a second.)
@@ -186,9 +191,12 @@ pub fn loads(l: &crate::loading::Loading) -> String {
 
 /// Where the eye looks, and how much a pixel of the mouse turns it in a view so wide, px, while the mouse is caught (`Controls::read`).
 pub fn facing(f: &Flown, wide: u32) -> Facing {
+    if f.seated {
+        return super::sat::sat(f);
+    }
     let each = 2.0 * f64::from(f.wide()) / f64::from(wide.max(1)) * f.controls.speed;
     let up = if f.controls.looks.invert { 1.0 } else { -1.0 };
-    Facing { way: way(f), each: [each, up * each].map(f64::to_degrees), by: None }
+    Facing { way: way(f), each: [each, up * each].map(f64::to_degrees), ..Facing::default() }
 }
 /// Where the eye looks, degrees from the north round by the east, as the compass tells it (ticket 113: it was by the chart's own axes), and up.
 pub fn way(f: &Flown) -> [f64; 2] {
